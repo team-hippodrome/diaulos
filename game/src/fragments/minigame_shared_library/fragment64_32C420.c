@@ -131,54 +131,36 @@ extern void *func_8004DC6C(s32);
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern void func_8004DCFC(u8 *, s32 *);
 
-void func_87F09EBC(u8 *arg0, s32 arg1) {
-    u8 *sp2C;
-    s32 sp28;
-    void *var_v1;
+// The player panel shown before a game starts (state + 0x73C54 in furret, +0x724 in donphan ...): four UI scripts
+// (archives 0x5D-0x60, one per panel size) and their node trees, and the input reader that confirms it.
+// PORT: as host struct Fragment64PanelState (the archives and trees are pointers; the decomp kept them in s32).
+void func_87F09EBC(Fragment64PanelState *state, u8 *session) {
+    void *pool;
+    s32 status;
+    s32 i;
 
-    func_87F0E390((MinigameInput *)(arg0 + 0x58), (u8 *)arg1); // TODO(port): this block is read at N64 offsets
-    *(s32 *)(arg0 + 0) = func_8004DC6C(0x5D);
-    if (*(s32 *)(arg0 + 0) != 0) {
-        sp2C = MainPool_AllocState(main_pool_get_available(), 0);
-        *(s32 *)(arg0 + 0x10) = func_8004EB58((s32)sp2C, *(s32 *)(arg0 + 0));
-        MainPool_FinalizeAllocation(sp2C);
+    func_87F0E390((MinigameInput *)state->input, session);
+    for (i = 0; i < 4; i++) {
+        state->archives[i] = func_8004DC6C(0x5D + i);
+        if (state->archives[i] != 0) {
+            pool = MainPool_AllocState(main_pool_get_available(), 0);
+            state->trees[i] = (Fragment64ModelPosition *)func_8004EB58(pool, state->archives[i]);
+            MainPool_FinalizeAllocation(pool);
+        }
     }
-    *(s32 *)(arg0 + 4) = func_8004DC6C(0x5E);
-    if (*(s32 *)(arg0 + 4) != 0) {
-        sp2C = MainPool_AllocState(main_pool_get_available(), 0);
-        *(s32 *)(arg0 + 0x14) = func_8004EB58((s32)sp2C, *(s32 *)(arg0 + 4));
-        MainPool_FinalizeAllocation(sp2C);
+    for (i = 0; i < 4; i++) {
+        func_8004DCFC((u8 *)state->archives[i], &status);
+        state->status |= status;
     }
-    *(s32 *)(arg0 + 8) = func_8004DC6C(0x5F);
-    if (*(s32 *)(arg0 + 8) != 0) {
-        sp2C = MainPool_AllocState(main_pool_get_available(), 0);
-        *(s32 *)(arg0 + 0x18) = func_8004EB58((s32)sp2C, *(s32 *)(arg0 + 8));
-        MainPool_FinalizeAllocation(sp2C);
-    }
-    *(s32 *)(arg0 + 0xC) = func_8004DC6C(0x60);
-    if (*(s32 *)(arg0 + 0xC) != 0) {
-        sp2C = MainPool_AllocState(main_pool_get_available(), 0);
-        *(s32 *)(arg0 + 0x1C) = func_8004EB58((s32)sp2C, *(s32 *)(arg0 + 0xC));
-        MainPool_FinalizeAllocation(sp2C);
-    }
-    func_8004DCFC((u8 *)*(s32 *)(arg0 + 0), &sp28);
-    *(s32 *)(arg0 + 0x20) |= sp28;
-    func_8004DCFC((u8 *)*(s32 *)(arg0 + 4), &sp28);
-    *(s32 *)(arg0 + 0x20) |= sp28;
-    func_8004DCFC((u8 *)*(s32 *)(arg0 + 8), &sp28);
-    *(s32 *)(arg0 + 0x20) |= sp28;
-    func_8004DCFC((u8 *)*(s32 *)(arg0 + 0xC), &sp28);
-    *(s32 *)(arg0 + 0x20) |= sp28;
     func_8004C8C0(444);
     func_8004C8C0(445);
-    var_v1 = *(void **)(arg0 + 0x10);
-    *(s32 *)(arg0 + 0x38) = 0;
-    *(void **)(arg0 + 0x24) = var_v1;
-    *(s16 *)((u8 *)var_v1 + 0xA) = -0xF0;
-    *(s32 *)(arg0 + 0x30) = 0;
-    *(s32 *)(arg0 + 0x34) = 0;
-    *(f32 *)(arg0 + 0x28) = -240.0f;
-    *(f32 *)(arg0 + 0x2C) = 0.0f;
+    state->flags = 0;
+    state->model = state->model_one;
+    state->model->unk_0A = -0xF0;
+    state->wait_frames = 0;
+    state->elapsed_frames = 0;
+    state->y = -240.0f;
+    state->velocity = 0.0f;
 }
 extern void func_87F0A688(TreeNode_80050428 *, s32, s32);
 extern void func_80027774(u16, u8);
@@ -306,7 +288,7 @@ s32 Fragment64_UpdateBounceAndConfirm(Fragment64PanelState *state) {
 }
 
 extern void func_800503A4(u8 *arg0);// PORT: as defined in game/src/4F800.c
-void func_87F0A5BC(void *arg0) {
-    func_800503A4(*(s32 *)((u8 *)arg0 + 0x24));
-    Fragment64_DrawExpandingPanel((Fragment64MotionState *)((u8 *)arg0 + 0x3C));
+void func_87F0A5BC(Fragment64PanelState *state) {
+    func_800503A4((u8 *)state->model);
+    Fragment64_DrawExpandingPanel(&state->panel);
 }

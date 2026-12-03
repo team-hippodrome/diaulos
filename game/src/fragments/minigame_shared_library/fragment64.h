@@ -119,12 +119,14 @@ typedef struct {
 } Fragment64ModelPosition;
 
 typedef struct {
-    s32 resource_ids[4];
-    Fragment64ModelPosition * model_one;
-    Fragment64ModelPosition * model_two;
-    Fragment64ModelPosition * model_three;
-    Fragment64ModelPosition * default_model;
-    s32 unk_20;
+    void *archives[4];                                // func_8004DC6C(0x5D + i): the UI scripts
+    union {
+        Fragment64ModelPosition *trees[4];             // func_8004EB58 of each script
+        struct {
+            Fragment64ModelPosition *model_one, *model_two, *model_three, *default_model;
+        };
+    };
+    s32 status;                                       // func_8004DCFC of each script, ORed
     Fragment64ModelPosition * model;
     f32 y, velocity;
     s32 wait_frames, elapsed_frames, flags;
@@ -400,10 +402,10 @@ void func_87F09870(s32 *arg0);
 void func_87F0989C(void *arg0);
 void Fragment64_AdvancePanelAnimation(Fragment64MotionState *state);
 void Fragment64_DrawExpandingPanel(Fragment64MotionState *state);
-void func_87F09EBC(u8 *arg0, s32 arg1);
+void func_87F09EBC(Fragment64PanelState *arg0, u8 *session);
 void Fragment64_StartPlayerPanel(Fragment64PanelState *state, u8 *root, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6);
 s32 Fragment64_UpdateBounceAndConfirm(Fragment64PanelState *state);
-void func_87F0A5BC(void *arg0);
+void func_87F0A5BC(Fragment64PanelState *arg0);
 void func_87F0A5F0(s32 arg0);
 void *func_87F0A61C(void);
 void func_87F0A66C(u8 *arg0, u32 *arg1, u32 *arg2);
