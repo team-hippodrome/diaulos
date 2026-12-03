@@ -1,0 +1,18 @@
+# Title -> main menu -> Mini-Game Park -> 1P -> game grid (DOWN picks Pichu's Power Plant) -> its instructions
+# screen -> START. Other games: change the DOWN on the p1 line (check the grid in ares's p1 picture).
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600 shot:enter
+A 400 shot:a1
+DOWN 60 A 400 shot:p1
+A 400 shot:p2
+A 400 shot:p3
+A 600 shot:p4
+A 600 shot:p5
+600 shot:p6
+1200 shot:p7

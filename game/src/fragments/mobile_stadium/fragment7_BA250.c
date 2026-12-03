@@ -10,6 +10,7 @@
 #include "71E10.h"
 #include "3A00.h"
 #include "78D0.h"
+u8 *func_818054D0(void *arg0, u8 arg1); // PORT: as defined in src/fragments/menu_ui_support/fragment4_B2D00.c
 #include "641E0.h"
 #include "audio_cue_dispatch.h"
 #include "44E70.h"
