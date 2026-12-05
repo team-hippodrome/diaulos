@@ -1176,7 +1176,8 @@ void Fragment51_UpdateSpawnCount(void) {
             }
             ((Fragment51SpawnContext *)D_863075D8)->elapsed_frames = 0;
         }
-        if (((Fragment51SpawnContext *)D_863075D8)->actor_count < ((Fragment51SpawnContext *)D_863075D8)->desired_count) {
+        // PORT: the ball pool's in-use count lives in the host pool (was N64 offset 0xDB8, poolDB4.used)
+        if (MM_HOST->poolDB4.used < ((Fragment51SpawnContext *)D_863075D8)->desired_count) {
             func_86306D3C();
         }
     }

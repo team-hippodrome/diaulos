@@ -25,9 +25,9 @@ typedef struct {
 
 typedef struct {
     u8 unk_00[12];
-    void *game_context;
+    u32 game_context;  // PORT: N64 pointer words (the host keeps them in MM_HOST); u32 keeps the N64 offsets
     u8 unk_10[208];
-    void *resources[4][2];
+    u32 resources[4][2];
     u8 unk_100[0x8E24];
     f32 offset_scale;
 } Fragment51PlayerSetupContext;
@@ -51,15 +51,15 @@ typedef struct {
 typedef struct {
     s32 state;
     u8 unk_04[4];
-    void *scene;
-    void *game_context;
+    u32 scene;  // PORT: N64 pointer words (the host keeps them in MM_HOST); u32 keeps the N64 offsets
+    u32 game_context;
     u8 unk_10[208];
-    void *player_resources[4][2];
-    void *models_100[5];
-    void *models_114[3];
-    void *model_120;
-    void *graph_124;
-    void *graph_128;
+    u32 player_resources[4][2];
+    u32 models_100[5];
+    u32 models_114[3];
+    u32 model_120;
+    u32 graph_124;
+    u32 graph_128;
     u8 unk_12C[0x8DF4];
     s32 resource_8F20;
     u8 unk_8F24[48];
@@ -75,9 +75,7 @@ typedef struct {
 } Fragment51ResultFrameContext;
 
 typedef struct {
-    u8 unk_0000[0xDB8];
-    s32 actor_count;
-    u8 unk_0DBC[0x816C];
+    u8 unk_0000[0x8F28]; // PORT: 0xDB8 was the ball pool's in-use count (MM_HOST->poolDB4.used on the host)
     s32 desired_count;
     s32 elapsed_frames;
     s32 remaining_frames;
@@ -284,5 +282,11 @@ extern Fragment51State *D_863075D8;
 extern S1_GraphNode D_863075C0[1];
 #define MM_HOST (&D_863075D8->host)
 #define MM_ADDR(off) ((u8 *)D_863075D8 + (off)) // a field of the N64 part
+
+/* PORT: these overlays address the N64 blob (Fragment51State.n64); keep their N64 offsets */
+_Static_assert(offsetof(Fragment51PlayerSetupContext, offset_scale) == 0x8F24, "N64 offset");
+_Static_assert(offsetof(Fragment51InitContext, unk_8F54) == 0x8F54, "N64 offset");
+_Static_assert(offsetof(Fragment51InitContext, config_index) == 0x8FE0, "N64 offset");
+_Static_assert(offsetof(Fragment51SpawnContext, desired_count) == 0x8F28, "N64 offset");
 
 #endif // _FRAGMENT51_H_
