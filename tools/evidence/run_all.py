@@ -1,0 +1,133 @@
+#!/usr/bin/env python3 -I
+"""Runs every recording listed in replays/replays.txt in the instrumented port, several at a time, then reports the
+merged coverage (tools/evidence/report.py).
+
+Usage:
+  tools/evidence/run_all.py <out dir> [--bin build-evidence/diaulos] [--rom ROM] [--jobs N] [--all] [--timeout SECONDS]
+                            [--replays DIR] [--callgraph callgraph.json] [--no-report] [name ...]
+Each entry of replays/replays.txt ("name [stopframe] [long] [KEY=value ...]  # comment") runs replays/<name>.rec from a
+fresh copy of replays/<name>.flash (else replays/default.flash, else a blank save) up to its stop frame (default the
+recording's "# end"), with its KEY=value settings in the environment. "long" entries run only with --all or when named
+(names select entries). An entry whose cartridge file (gb/..., not in the repository) is missing is skipped, and so is
+one without a recording.
+Output: <out dir>/runs/<name>/ (tools/evidence/run.py output), <out dir>/summary.json, and the report in <out dir>
+(COVERAGE.md, coverage.json, UNREACHED.md). A run that crashes, freezes or times out is listed in the report; the exit
+status is 1 then.
+"""
+import json, os, shutil, sys, time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
+from evcommon import DEFAULT_BIN, REPLAYS, ROOT, default_rom, end_frame, manifest
+import run as evrun
+
+
+def fixture(value, replays):
+    """a value naming a file of the repository (gb/..., replays/...) becomes its absolute path; None when missing"""
+    for base in (replays, ROOT):
+        p = os.path.join(base, value)
+        if os.path.isfile(p):
+            return p
+    return None
+
+
+def prepare_env(env_extra, replays):
+    """(env, missing): the manifest settings with repository file names resolved"""
+    env, missing = {}, []
+    for k, v in env_extra.items():
+        if v.startswith(("gb/", "replays/")) or k in ("PORT_GB_ROM", "PORT_GB_ROM2", "PORT_GB_SAVE", "PORT_GB_SAVE2"):
+            p = fixture(v, replays)
+            if p is None:
+                missing.append(v)
+                continue
+            env[k] = p
+        else:
+            env[k] = v
+    return env, missing
+
+
+def one(name, stop, env_extra, args):
+    rec = os.path.join(args["replays"], name + ".rec")
+    out = os.path.join(args["out"], "runs", name)
+    if not os.path.exists(rec):
+        return name, "SKIPPED", "no recording %s" % rec
+    env, missing = prepare_env(env_extra, args["replays"])
+    if missing:
+        return name, "SKIPPED", "missing %s (not in the repository: your own cartridge dump)" % ", ".join(missing)
+    flash = next((p for p in (os.path.join(args["replays"], name + ".flash"),
+                              os.path.join(args["replays"], "default.flash")) if os.path.exists(p)), None)
+    st = evrun.run_replay(out, rec, args["bin"], args["rom"], stop or end_frame(rec), flash, env, args["timeout"])
+    return name, st["status"], st.get("crash") or "%d functions seen, %s s" % (st["functions_seen"], st["seconds"])
+
+
+def main():
+    argv = sys.argv[1:]
+    if not argv or argv[0].startswith("-"):
+        print(__doc__)
+        sys.exit(1)
+    out = os.path.abspath(argv.pop(0))
+    args = {"out": out, "bin": DEFAULT_BIN, "rom": default_rom(), "timeout": None, "replays": REPLAYS}
+    jobs, run_all, report, callgraph, names = max(1, (os.cpu_count() or 4) // 2), False, True, None, []
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--all":
+            run_all = True
+        elif a == "--no-report":
+            report = False
+        elif a in ("--bin", "--rom", "--timeout", "--replays", "--jobs", "--callgraph"):
+            v = argv[i + 1]
+            i += 1
+            if a == "--jobs":
+                jobs = int(v)
+            elif a == "--callgraph":
+                callgraph = os.path.abspath(v)
+            else:
+                args[a[2:]] = os.path.abspath(v) if a in ("--bin", "--rom", "--replays") else v
+        else:
+            names.append(os.path.basename(a)[:-4] if a.endswith(".rec") else a)
+        i += 1
+    if not args["rom"] or not os.path.exists(args["rom"]):
+        sys.exit("ROM not found: %s (--rom, or the environment variable ROM)" % args["rom"])
+    listed = manifest(os.path.join(args["replays"], "replays.txt"))
+    todo = [(n, s, e) for n, (s, e, long_run) in listed.items()
+            if (not names or n in names) and (not long_run or run_all or names)]
+    unknown = [n for n in names if n not in listed]
+    if unknown:
+        sys.exit("not in replays.txt: %s" % ", ".join(unknown))
+    if not todo:
+        sys.exit("no matching replays")
+    os.makedirs(out, exist_ok=True)
+    start = time.time()
+    rows = []
+    with ThreadPoolExecutor(max_workers=jobs) as pool:
+        futures = {pool.submit(one, *t, args): t[0] for t in todo}
+        for fut in as_completed(futures):
+            try:
+                row = fut.result()
+            except BaseException as error:  # (run.py exits with a message when the binary or ROM is missing)
+                row = (futures[fut], "ERROR", "%s: %s" % (type(error).__name__, error))
+            rows.append(row)
+            print("%s: %s %s" % row, flush=True)
+    rows.sort()
+    json.dump({"bin": args["bin"], "seconds": round(time.time() - start), "runs": [
+        {"name": n, "status": s, "note": note} for n, s, note in rows]}, open(os.path.join(out, "summary.json"), "w"),
+        indent=1)
+    bad = [r for r in rows if r[1] not in ("ok", "SKIPPED")]
+    print("%d runs: %d ok, %d skipped, %d not ok (%d s)" % (
+        len(rows), sum(r[1] == "ok" for r in rows), sum(r[1] == "SKIPPED" for r in rows), len(bad),
+        time.time() - start))
+    if report and any(r[1] != "SKIPPED" for r in rows):
+        import subprocess
+        cmd = [sys.executable, "-I", os.path.join(HERE, "report.py"), os.path.join(out, "runs"), "--bin", args["bin"],
+               "--out", out]
+        if callgraph:
+            cmd += ["--callgraph", callgraph]
+        subprocess.run(cmd, check=False)
+    sys.exit(1 if bad else 0)
+
+
+if __name__ == "__main__":
+    main()

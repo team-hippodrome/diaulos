@@ -2,6 +2,7 @@
 """Plays one route on the port and on ares with the same input and saves the pictures at its checkpoints.
 
 Usage: tools/screen_diff/run.py <route file> <out dir> [--port-only | --ares-only | --reuse-ares] [--window B,A] [--port-env K=V ...]
+       tools/screen_diff/run.py <route file> <out dir> --emit-rec    only write <out>/port.rec and <out>/port.env (no game, no ROM)
 
 The route (tools/screen_diff/routes/*.route) is a list of tokens, counted in VI frames from power-on, as tools/tour.py:
   A B Z START L R UP DOWN LEFT RIGHT CU CD CL CR, A+B ...   tap (held 6 frames, then 1 idle)
@@ -224,7 +225,7 @@ def make_save(tokens, path, order, base=None):
     subprocess.run(args, check=True)
 
 
-def run_port(r, out, extra_env):
+def run_port(r, out, extra_env, emit=False):
     rec = os.path.join(out, "port.rec")
     lines = ["# pokestadium input recording v1: frame, then button stick_x stick_y for pads 1-4\n",
              "# game audio\n", "# load waits\n", "# paced logo hold\n", "# tpak timing\n"]
@@ -282,23 +283,23 @@ def run_port(r, out, extra_env):
     if pads_used(r) > 1:
         env["PORT_PADS"] = str(pads_used(r))
     if r["gb"]:
-        env["PORT_GB_ROM"] = os.environ["GB_ROM_" + r["gb"]]
+        env["PORT_GB_ROM"] = gb_rom(r["gb"], emit)
         # the battery RAM always lives in <out>: without PORT_GB_SAVE the port writes it next to the ROM, and a later
         # run would then boot with that save
         gbsav = os.path.join(out, "port_gb.sav")
         if os.path.exists(gbsav):
             os.remove(gbsav)
-        if r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]:
+        if not emit and (r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]):
             shutil.copyfile(os.environ[r["gbsav"]], gbsav)
         env["PORT_GB_SAVE"] = gbsav
     if r["gb2"]:
-        env["PORT_GB_ROM2"] = os.environ["GB_ROM_" + r["gb2"]]
+        env["PORT_GB_ROM2"] = gb_rom(r["gb2"], emit)
         # the battery RAM always lives in <out>: without PORT_GB_SAVE2 the port writes it next to the ROM, and a later
         # run would then boot with that save
         gbsav = os.path.join(out, "port_gb2.sav")
         if os.path.exists(gbsav):
             os.remove(gbsav)
-        if r["gbsav2"] in os.environ or r["gbsav2"] != "GB_SAV_" + r["gb2"]:
+        if not emit and (r["gbsav2"] in os.environ or r["gbsav2"] != "GB_SAV_" + r["gb2"]):
             shutil.copyfile(os.environ[r["gbsav2"]], gbsav)
         env["PORT_GB_SAVE2"] = gbsav
     if r["syncs"]:
@@ -319,6 +320,16 @@ def run_port(r, out, extra_env):
     for key, value in r["fixture"].items():
         env["PORT_XCHECK_" + key.upper()] = str(value)
     env.update(extra_env)
+    if emit:
+        # what a stored replay needs beside port.rec (replays/): the game's own settings, not the run's paths
+        keys = ("PORT_SYNC", "PORT_PADS", "PORT_GB_ROM", "PORT_GB_ROM2", "PORT_GB_RTC")
+        with open(os.path.join(out, "port.env"), "w") as f:
+            for k in sorted(env):
+                if k == "PORT_GB_RTC" and not (r["gb"] or r["gb2"]):
+                    continue  # (set for every run; only a Transfer Pak's clock depends on it)
+                if k in keys or k.startswith("PORT_XCHECK_") or k in extra_env:
+                    f.write("%s=%s\n" % (k, env[k]))
+        return
     binary = os.path.abspath(os.environ.get("PORT_BIN", os.path.join(ROOT, "build", "diaulos")))
     error = None
     hung = None
@@ -349,6 +360,13 @@ def run_port(r, out, extra_env):
         print("port: no picture for", " ".join(missing))
     if error:
         raise error
+
+
+def gb_rom(name, emit):
+    """The Game Boy ROM for a @gb name: $GB_ROM_<NAME>; with --emit-rec, a placeholder path (gb/<name>.gb)."""
+    if emit:
+        return "gb/%s.gb" % name.lower()
+    return os.environ["GB_ROM_" + name]
 
 
 def gb_board(rom):
@@ -503,7 +521,8 @@ def main():
         sys.exit(__doc__)
     route, out = args[0], os.path.abspath(args[1])
     flags = args[2:]
-    if "ROM" not in os.environ:
+    emit = "--emit-rec" in flags
+    if "ROM" not in os.environ and not emit:
         sys.exit("set ROM to the Pokemon Stadium 2 (USA) .z64")
     r = parse_route(route)
     if "--window" in flags:
@@ -515,6 +534,12 @@ def main():
             k, v = flags[i + 1].split("=", 1)
             extra[k] = v
     os.makedirs(out, exist_ok=True)
+    if emit:
+        # --emit-rec: writes <out>/port.rec (the input recording) and <out>/port.env (the env the port needs for it)
+        # and stops; the game is not run, ares is not run, no pictures are taken
+        run_port(r, out, extra, emit=True)
+        print("%s: %d frames -> %s/port.rec, port.env" % (os.path.basename(route), r["end"], out))
+        return
     with open(os.path.join(out, "route.txt"), "w") as f:
         f.write("route %s\nwindow %d %d\nboot_offset %d\n" % ((os.path.abspath(route),) + r["window"] + (r["boot_offset"],)))
         for fr, label in r["shots"]:

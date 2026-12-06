@@ -1,0 +1,56 @@
+# replays/replays.txt: name [stopframe] [long] [KEY=value ...]  # comment
+# generated from tools/screen_diff/routes/*.route by tools/screen_diff/run.py --emit-rec; see README.md
+academy  # Title, main menu, White City: Earl's Academy
+academy_battle PORT_XCHECK_RNG=1234  # Academy Classroom: Trainer Class Skill Test (VS)
+battle_now PORT_XCHECK_RNG=1234  # Battle Now! random teams for both sides (@rng)
+battle_quit_prompt PORT_SYNC=11501:cmd PORT_XCHECK_RNG=1  # Free Battle: START opens QUIT? prompt, hand moves NO/YES (@rng)
+debug_menu  # Game Pak Check -> Options -> debug menu; needs the debug-menu ROM (tools/debug_menu/make_rom.sh)
+event_battle PORT_PADS=2 PORT_XCHECK_RNG=1234  # Event Battle rule select screens, back out with B (@rng)
+event_battle_red PORT_GB_ROM=gb/red.gb PORT_GB_RTC=0 PORT_PADS=2 PORT_XCHECK_RNG=1234  # Event Battle with Red in controller 1's Transfer Pak; no save (@rng)
+free_battle  # Free Battle 1P vs COM, Rental Only, FREE BATTLE stage
+free_battle_2p_gb PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0 PORT_PADS=2 PORT_XCHECK_RNG=1234  # Free Battle 1P vs 2P, Red (pak 1) and Blue (pak 2) GB teams; needs $GB_SAV_RED_LAB, $GB_SAV_BLUE_LAB (@rng)
+gb_tower_crystal PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0  # GB Tower with Pokemon Crystal, no save: the Game Boy boots
+gb_tower_gold PORT_GB_ROM=gb/gold.gb PORT_GB_RTC=0  # GB Tower with Pokemon Gold, no save: the Game Boy boots
+gb_tower_no_pak  # GB Tower: Transfer Pak select screen (no pak)
+gb_tower_red PORT_GB_ROM=gb/red.gb PORT_GB_RTC=0  # GB Tower with Pokemon Red, no save: the Game Boy boots
+gb_tower_silver PORT_GB_ROM=gb/silver.gb PORT_GB_RTC=0  # GB Tower with Pokemon Silver, no save: the Game Boy boots
+gym_leader_castle_battle PORT_XCHECK_RNG=1234  # Gym Leader Castle, Violet Gym battle vs Matt (Rental Only) (@rng)
+gym_leader_castle_entry  # Gym Leader Castle entry
+intro  # Boot: N64 logo, opening, title; no input
+lab_no_pak  # Pokemon Lab: Transfer Pak select screen (no pak)
+lab_pc2_1p_boxes PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0  # Lab PC, two carts, 1P Red picked: Boxes mode; needs $GB_SAV_RED_LAB, $GB_SAV_BLUE_LAB
+lab_pc2_2p PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0  # Lab PC, two carts, 2P Blue picked: List mode; needs $GB_SAV_RED_LAB, $GB_SAV_BLUE_LAB
+lab_trade2 PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0  # Lab Trade Machine, two carts (Red pak 1, Blue pak 2); needs $GB_SAV_RED_LAB, $GB_SAV_BLUE_LAB
+minigame_barrierball  # Mini-Game Park: Barrier Ball instructions (1P vs 3 COM)
+minigame_chansey  # Mini-Game Park: Egg Emergency (1P vs 3 COM)
+minigame_chansey_rng PORT_SYNC=5859:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Egg Emergency (1P vs 3 COM), sync:load (@rng)
+minigame_cleffa  # Mini-Game Park: Streaming Stampede (1P vs 3 COM)
+minigame_cleffa_rng PORT_SYNC=5658:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Streaming Stampede, sync:load (@rng)
+minigame_delibird  # Mini-Game Park: Delibird's Delivery (1P vs 3 COM)
+minigame_delibird_rng PORT_SYNC=5792:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Delibird's Delivery, sync:load (@rng)
+minigame_donphan  # Mini-Game Park: Rampage Rollout (1P vs 3 COM)
+minigame_donphan_rng PORT_SYNC=5591:seed PORT_XCHECK_RNG=1234  # Mini-Game Park: Rampage Rollout, sync:seed (@rng)
+minigame_eevee  # Mini-Game Park: Eager Eevee (1P vs 3 COM)
+minigame_eevee_rng PORT_SYNC=5926:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Eager Eevee, sync:load (@rng)
+minigame_furret  # Mini-Game Park: Furret's Frolic (1P vs 3 COM)
+minigame_furret_rng PORT_SYNC=5658:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Furret's Frolic, sync:load (@rng)
+minigame_golbat  # Mini-Game Park: Gutsy Golbat (1P vs 3 COM)
+minigame_golbat_rng PORT_SYNC=5859:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Gutsy Golbat, sync:load (@rng)
+minigame_hitmontop  # Mini-Game Park: Topsy-Turvy (1P vs 3 COM)
+minigame_mrmime  # Mini-Game Park: Barrier Ball (1P vs 3 COM)
+minigame_mrmime_rng PORT_SYNC=5591:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Barrier Ball, sync:load (@rng)
+minigame_pichu  # Mini-Game Park: Pichu's Power Plant (1P vs 3 COM)
+minigame_pichu_rng PORT_SYNC=5424:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Pichu's Power Plant, sync:load (@rng)
+minigame_scyther  # Mini-Game Park: Clear Cut Challenge (1P vs 3 COM)
+minigame_scyther_rng PORT_SYNC=5725:load PORT_XCHECK_RNG=1234  # Mini-Game Park: Clear Cut Challenge, sync:load (@rng)
+minigame_togepi  # Mini-Game Park: Tumbling Togepi (1P vs 3 COM)
+my_room_no_pak  # My Room: Transfer Pak select screen (no pak)
+mystery_gift_no_pak  # Mystery Gift: Transfer Pak select screen (no pak)
+options  # Options: cycle Sound, back out via Save and quit? dialog
+quiz PORT_XCHECK_RNG=1234  # Mini-Game Park: 1P Quiz (@rng)
+quiz_for_all PORT_PADS=2 PORT_XCHECK_RNG=1234  # Mini-Game Park: Quiz for All, 1P and 2P (@rng)
+rule_edit  # Options -> Rule Edit: Make rules, walk the settings; blank save
+rule_edit_name  # Rule Edit: rule name entry on the keyboard; blank save
+stadium_entry  # White City: Stadium cup list and the first cup's entry
+vs_rival PORT_XCHECK_RNG=1234  # Round 1 cleared, rival waiting (@save round1:rival: needs replays/vs_rival.flash) (@rng)
+white_city_tour  # White City: the cursor visits every area

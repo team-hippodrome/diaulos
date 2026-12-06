@@ -122,6 +122,7 @@ static LONG WINAPI CrashHandler(EXCEPTION_POINTERS* ep) {
             (unsigned long)ep->ExceptionRecord->ExceptionCode, ep->ExceptionRecord->ExceptionAddress, Port_ImageSlide(),
             (unsigned long long)Port_ViTick());
     Port_InputFinish();
+    Port_EvidenceFlush();
     for (int i = 0; i < n; i++) {
         fprintf(stderr, "  %p\n", frames[i]);
     }
@@ -177,6 +178,7 @@ static void CrashHandler(int sig, siginfo_t* info, void* uctx) {
         dprintf(2, "  %p\n", frames[i]);
     }
     Port_InputFinish(); // the input recording now ends at the crash: replay it with PORT_REPLAY
+    Port_EvidenceFlush();
 #if defined(__ANDROID__)
     usleep(300000); // let ForwardStdioToLogcat pass the stack on before the process ends
 #endif
@@ -315,6 +317,7 @@ static int RunGame(int argc, char** argv) {
     Port::StopDevices();
     // Window closed: end the process at once, as on SIGTERM (static destructors would run while game threads still run).
     Port_InputFinish();
+    Port_EvidenceFlush();
     fflush(nullptr);
     _exit(0);
 }

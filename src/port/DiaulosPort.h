@@ -31,6 +31,13 @@ extern "C" {
 
 // Retraces (N64 vertical blanks) since boot, on the port's clock: virtual in lockstep mode.
 uint64_t Port_ViTick(void);
+// Coverage runs (cmake/evidence.cmake, tools/evidence/): writes the call data and the LLVM profile. Called where the
+// port ends the process with _exit (clean quit, PORT_STOP_AT, freeze, crash); nothing in an ordinary build.
+#ifdef PORT_EVIDENCE
+void Port_EvidenceFlush(void);
+#else
+static inline void Port_EvidenceFlush(void) {}
+#endif
 // For a game loop that spins until another thread finishes (Audio_WaitForIdle): lets the other threads run. In
 // lockstep mode it waits for the next retrace, since a spinning thread keeps the virtual clock (and so the audio
 // thread's frames) from advancing.

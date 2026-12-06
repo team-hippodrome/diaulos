@@ -1304,6 +1304,7 @@ void LockstepClock() {
                 }
                 if (getenv("PORT_EXIT_ON_FREEZE") && tick - changed > limit * 3) {
                     Port_InputFinish();
+                    Port_EvidenceFlush();
                     fflush(stderr);
                     _exit(3);
                 }
@@ -1863,6 +1864,7 @@ static void TryPresentCpuFrame() {
             if (stopFrame) {
                 fprintf(stderr, "[stop] reached frame %llu\n", (unsigned long long)gTick.load());
                 Port_InputFinish();
+                Port_EvidenceFlush();
                 fflush(stderr);
                 _exit(0);
             }
@@ -1881,6 +1883,7 @@ static void TryPresentCpuFrame() {
         if (stopFrame) {
             fprintf(stderr, "[stop] reached frame %llu\n", (unsigned long long)gTick.load());
             Port_InputFinish();
+            Port_EvidenceFlush();
             fflush(stderr);
             _exit(0);
         }
@@ -1962,6 +1965,7 @@ void Port::PumpRspTasks() {
             if (stopFrame) {
                 fprintf(stderr, "[stop] reached frame %llu\n", (unsigned long long)gTick.load());
                 Port_InputFinish();
+                Port_EvidenceFlush();
                 fflush(stderr);
                 _exit(0);
             }
