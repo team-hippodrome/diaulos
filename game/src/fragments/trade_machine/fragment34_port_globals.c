@@ -21,9 +21,16 @@ unk_D_88523148 D_88523148;
 // symbols (D_8850E361 at 0xC89, D_88518038 = side 1's first byte, D_88518040, D_88518CC1), which the lifter gave
 // separate storage, so side 1 read and wrote past D_8850D6D8's 0xC88 bytes into whatever the host linker put next
 // (the trade's 2P banner came out in 1P's colour). One block at the N64 layout (bytes only); the others alias it.
-__attribute__((aligned(16))) u8 D_8850D6D8[2 * 0xA960];
-// The names the map gives to places inside the block (fields of the two sides) are offsets into it.
-#define F34_BLOCK_NAME(name, off) ".globl " #name "\n.set " #name ", D_8850D6D8 + " #off "\n"
+// (nocommon: Apple clang makes an uninitialised global a common symbol, which an assembler .set cannot point into)
+__attribute__((aligned(16), nocommon)) u8 D_8850D6D8[2 * 0xA960];
+// The names the map gives to places inside the block (fields of the two sides) are offsets into it. Mach-O prefixes
+// the C names with an underscore, which asm text has to spell out.
+#if defined(__APPLE__)
+#define F34_SYM(name) "_" #name
+#else
+#define F34_SYM(name) #name
+#endif
+#define F34_BLOCK_NAME(name, off) ".globl " F34_SYM(name) "\n.set " F34_SYM(name) ", " F34_SYM(D_8850D6D8) " + " #off "\n"
 __asm__(F34_BLOCK_NAME(D_8850D6D9, 0x1)       // side 0's byte at 0x1
         F34_BLOCK_NAME(D_8850D6E0, 0x8)       // side 0's CopyRecord88500020
         F34_BLOCK_NAME(D_8850E361, 0xC89)     // side 0's byte at 0xC89
