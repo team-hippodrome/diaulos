@@ -22,7 +22,7 @@ void func_8822E88C(void) {
 
 void func_88802DCC(s32 mode, u8 *pokemon, void (*open)(void), void (*draw)(void), void (*close)(void), void *swap, u8 arg6, u8 arg7);// PORT: as defined in game/src/fragments/lab_ui_support/fragment37_code.c
 extern u8 func_882313A4;
-void func_8822E8D8(s32 arg0, s32 arg1) {
+void func_8822E8D8(u8 *arg0, s32 arg1) { // PORT: a pointer to the record (was s32, truncated)
     func_88802DCC(arg1, arg0, func_8822E870, func_8822E88C, func_8822E87C, &func_882313A4, 0, 0);
     D_88234960 = arg1;
     D_880068B4 = 0;

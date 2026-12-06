@@ -61,7 +61,9 @@ void func_88001C6C(void *arg0, u16 arg1, u8 arg2, s16 arg3, u8 arg4, s16 arg5, s
 s32 func_88005B60(s32, s32 *, s32 *, s32 *);
 void func_882011E0(void *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_174460.c
 void func_88204080(void *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_1768F0.c
-s32 func_88205EB0(s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, void (*)());
+// PORT: the definition (fragment31_179030.c) takes s16/u8 parameters, which AAPCS64 (Apple) packs to their own
+// size on the stack; an s32 prototype passed 4-byte slots and the callee read the wrong values.
+extern void func_88205EB0(s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, u8, u8, void (*)(void));
 s32 func_8822E950();
 s32 func_88800020();
 // PORT: main_pool_push_state is declared in main_pool.h
@@ -224,15 +226,15 @@ void func_882105B0(void)
 extern s32 func_880007B0(u8 *);
 s32 func_88210D48(void *arg0) {
     s32 result;
-    s32 *ptr;
+    u8 **ptr; // PORT: host pointers (was s32 words read at box+0x10)
     u32 i;
 
     result = 0;
-    ptr = *(s32 **)((u8 *)arg0 + 0x10);
+    ptr = (u8 **)((Box *)arg0)->entries;
     i = 0;
     if (*(u8 *)((u8 *)arg0 + 0x15) != 0) {
         do {
-            if (func_880007B0((u8 *)(*ptr + 8)) == 0) {
+            if (func_880007B0(*ptr + 8) == 0) {
                 result = 1;
                 break;
             }
@@ -416,7 +418,7 @@ void func_88211168(s32 arg0, s8 *arg1) {
 
     start = ((unk_D_88234720 *)D_88234720)[*(u8 *)D_88234720].unk_16;
     mode = ((s16 *)D_88234720)[4] + 9;
-    motion = Util_Malloc(0x50);
+    motion = Util_Malloc(sizeof(*motion)); // PORT: was 0x50, the N64 size; the host pointers make it 0x58
     motion->rename = arg0;
     switch (mode) {
     case 11:
