@@ -103,7 +103,6 @@ s32 func_8F103194(void);
 s32 func_8F103478(s32 arg0);
 
 
-extern Unk8F101318_AnimRec *D_8F1DECA0;
 extern Vec3s D_8F1DEE50;
 
 #endif // _FRAGMENT69_H_

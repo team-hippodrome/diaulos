@@ -95,6 +95,8 @@ void Port_BeginFlashBankWrite(void);
 void Port_EndFlashBankWrite(void);
 void Port_BeginSramWrite(void); // brackets one chunked SRAM transfer: the save file is written once, at the end
 void Port_EndSramWrite(void);
+// The flash save's path (UTF-8): enhancements keep their side files beside it (<save>.hue).
+const char* Port_FlashFilePath(void);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Graphics and data translation (src/port/gfx_translate.cpp, interp.cpp, gb_core.c, libultraship fork)

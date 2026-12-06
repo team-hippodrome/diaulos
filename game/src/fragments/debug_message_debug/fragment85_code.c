@@ -11,6 +11,17 @@
 #include "4CC20.h"
 #include "8470.h"
 #include "3280.h"
+
+/* PORT: the state from 0x8FD02188 is cleared as one 0x2128-byte object (func_8FD01E58), which runs past the image's
+ * bss and so past the lifted storage the names would otherwise share. It is one host block here and the old names are
+ * macros into it. */
+static u8 sMsgState[0x2128];
+#define D_8FD02188 sMsgState[0]
+#define D_8FD02194 (*(s16 *)(sMsgState + 0xC))
+#define D_8FD02198 (sMsgState + 0x10)
+#define D_8FD0219C (sMsgState + 0x14)
+#define D_8FD021A8 (sMsgState + 0x20)
+#define D_8FD022A8 (*(u16 *)(sMsgState + 0x120))
 extern void _bzero(u8 *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
@@ -691,6 +702,8 @@ extern s32 Type_ChartIndexToId(s32);
 extern void *func_8FD01AB8(u8);
 void func_8FD01B90(void) {
     void *value; // PORT: a pointer (was 32-bit)
+    const char *text;
+    s32 width;
     s32 i;
     s32 best;
     s32 best_i;
@@ -706,61 +719,56 @@ void func_8FD01B90(void) {
     best_i = 1;
     i = 1;
     while (i < 252) {
-        value = (s32)func_80062CE0(i);
-        value = func_80049148(2, -1, (const char *)value);
-        if (best < value) {
-            best = value;
+        width = func_80049148(2, -1, (const char *)func_80062CE0(i));
+        if (best < width) {
+            best = width;
             best_i = i;
         }
         i += 1;
     }
     i = (u8)best_i;
-    value = (s32)func_80062CE0(i);
+    value = func_80062CE0(i);
     func_8004C54C(29, value);
-    value = (s32)func_80062CE0(i);
+    value = func_80062CE0(i);
     best_i = 1;
     func_8004C54C(30, value);
     i = 1;
     best = 0;
     while (i < 256) {
-        value = (s32)func_800635E0(i);
-        value = func_80049148(2, -1, (const char *)value);
-        if (best < value) {
-            best = value;
+        width = func_80049148(2, -1, (const char *)func_800635E0(i));
+        if (best < width) {
+            best = width;
             best_i = i;
         }
         i += 1;
     }
     best = 0;
-    value = (s32)func_800635E0(best_i);
+    value = func_800635E0(best_i);
     best_i = 1;
     func_8004C54C(42, value);
     i = 0;
     while (i < 8) {
-        value = (s32)func_8FD01AB8(i);
-        value = func_80049148(2, -1, (const char *)value);
-        if (best < value) {
-            best = value;
+        width = func_80049148(2, -1, (const char *)func_8FD01AB8(i));
+        if (best < width) {
+            best = width;
             best_i = i;
         }
         i += 1;
     }
     best = 0;
-    value = (s32)func_8FD01AB8(best_i);
+    value = func_8FD01AB8(best_i);
     func_8004C54C(43, value);
     i = 0;
     while (i != 18) {
-        value = Type_ChartIndexToId(i);
-        value = func_80063270(value);
-        value = func_80049148(2, -1, (const char *)value);
+        text = func_80063270(Type_ChartIndexToId(i));
+        width = func_80049148(2, -1, text);
         i += 1;
-        if (best < value) {
-            best = value;
+        if (best < width) {
+            best = width;
         }
     }
-    value = Type_ChartIndexToId(i);
-    value = func_80063270(value);
-    func_8004C54C(44, value);
+    text = func_80063270(Type_ChartIndexToId(i));
+    func_8004C54C(44, text);
 }
 
 // Centers the rendered widths (func_80049148) of texts (74, 7) and (74, 8) from

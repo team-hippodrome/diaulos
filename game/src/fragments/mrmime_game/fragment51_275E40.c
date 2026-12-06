@@ -358,19 +358,20 @@ extern u32 func_8003570C(void);
 void Fragment51_ComputeActorInput(s32 *arg0, s32 *arg1) {
     f32 scale;
     s32 i;
-    // PORT: func_86300818 writes arg0[0] and arg0[1] while arg1 and arg2 point at the second and third float, as the
-    // N64 frame laid x, y, z out; separate locals let the host compiler place them anywhere, so arg0[1] overran x
-    // and smashed the stack.
-    f32 pos[3];
+    // PORT: on the N64, func_86300818's arg0[1] write fell into unused padding past x, so y stayed the length. On host
+    // it overran x. xy[2] gives arg0[1] its own slot, and y is left as the length, as on console.
+    f32 xy[2]; // func_86300818 writes two floats here; the second went to unused stack padding on the N64
+    f32 y;     // gets *arg1 (the length) only
+    f32 z;
     *arg0 = *arg1 = 0;
     scale = (*(f32 *)((u8 *)D_863075D8 + 0x8F3C));
     for (i = 0; i < (MM_HOST->poolDB4.used) - 1; i++) {
         scale *= (*(f32 *)((u8 *)D_863075D8 + 0x8F40));
     }
-    if (func_86300818(&pos[0], &pos[1], &pos[2], scale) != 0) {
-        *arg0 = pos[0] - ((MinigameModelSlot *)D_87F119DC)->model.unk_024.x;
+    if (func_86300818(xy, &y, &z, scale) != 0) {
+        *arg0 = xy[0] - ((MinigameModelSlot *)D_87F119DC)->model.unk_024.x;
         if ((func_8003570C() / 4294967296.0f) < (*(f32 *)((u8 *)D_863075D8 + 0x8F44))) {
-            if (pos[1] < 42.0f) {
+            if (y < 42.0f) {
                 *arg1 = 0x8000;
             }
         }

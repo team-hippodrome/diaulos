@@ -115,7 +115,7 @@ void func_8822B80C(void) {
 }
 
 s32 func_8821C0B0();
-extern void func_8822AF00(s32);
+extern void func_8822AF00(void *);
 
 
 void func_8822B8FC(void) {

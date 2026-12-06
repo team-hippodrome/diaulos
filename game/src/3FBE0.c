@@ -3,6 +3,7 @@
 #include "4C2E0.h"
 #include "615D0.h"
 #include "C180.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice hook
 
 
 void ModelRenderer_InitDisplayRoots(void) {
@@ -254,6 +255,8 @@ ColorAdjustment func_8003F5AC(unk_func_8003F5AC_arg1 *arg1) {
         }
         sp3C.unk_00 = ((((sp38 - sp3A) << 6) * var_a0) / 255) + (sp3A << 6);
     }
+    // PORT: the player's hue choice (an enhancement, on by default; src/port/enhancements/hue_choice.c)
+    sp3C.unk_00 = Port_HueShift((const u8 *)arg1, arg1->species, sp3C.unk_00);
     return sp3C;
 }
 /* mkdraft:func_8003F5AC end */
@@ -293,6 +296,8 @@ ColorAdjustment func_8003F6E0(u8 *arg1, s32 arg2)
         }
         result.unk_00 = (s16)(((high - low) << 6) * sum / 255 + (low << 6));
     }
+    // PORT: the player's hue choice for the user, held in the target species' range (hue_choice.c)
+    result.unk_00 = Port_HueShift(arg1, arg2, result.unk_00);
     return result;
 }
 /* mkdraft:func_8003F6E0 end */

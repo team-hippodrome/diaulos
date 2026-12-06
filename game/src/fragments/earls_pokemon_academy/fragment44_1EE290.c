@@ -707,7 +707,7 @@ u8 func_8AF01654(u8 arg0) {
     return result;
 }
 
-void func_8AF016BC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
+void func_8AF016BC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 *arg4, u8 *arg5) {
     gSPDisplayList(D_800D0510++, D_80094E38);
     Ui_DrawGradientPanel(arg0, arg1, arg2, arg3, arg4, arg5);
 }

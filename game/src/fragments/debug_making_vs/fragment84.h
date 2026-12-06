@@ -14,6 +14,10 @@ typedef struct {
     s16 cursor;
     s8 text[32];
     u16 cap;
+    s32 multiline;  // D_8FC0C798
+    u16 held;       // D_8FC0C79C
+    u16 pressed;    // D_8FC0C79E
+    u16 repeated;   // D_8FC0C7A0
 } Fragment84TextEntryState;
 
 
@@ -70,7 +74,6 @@ void func_8FC02168(void);
 void func_8FC021D0(void);
 
 
-extern u8 D_8FC0C6FB;
 extern Fragment84TextEntryState D_8FC0C768;
 
 

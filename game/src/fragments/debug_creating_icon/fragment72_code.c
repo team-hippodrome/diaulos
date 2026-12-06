@@ -12,11 +12,13 @@
 #include "4CC20.h"
 #include "47580.h"
 #include "controller.h"
+#include "43700.h"
+#include "44300.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void Font_DisableTwoCycleTexturing(void);
 void Font_EnableTwoCycleTexturing(void);
-void Ui_DrawGradientPanel(s32, s32, s32, s32, s32, s32);
+void Ui_DrawGradientPanel(s32, s32, s32, s32, u8 *, u8 *);
 void func_800495BC(s32, s32, const char*, ...);
 void func_800495F8(s32, s32, s32, const char*, ...);
 void func_800496A4(s32, s32);
@@ -37,9 +39,57 @@ void* func_8004B7A4(s32);
  * gives the two pair stores one lui only when the symbol is defined in this file.
  * FAKE: the one-element arrays, indexed by variables in func_8F4009A4, keep IDO
  * from loading the address into a base register. */
-static Fragment72State sState;
+/* PORT: the object lived at N64 0x8F4020C0..0x8F402108 and was reached both by the D_8F4020xx names and by raw
+ * offsets from D_8F4020C0. Its pointer fields (the load context, the preview, the icon list, the image buffers and
+ * the data tables) are host pointers, so it is one host struct here and the old names are macros for its fields. */
+typedef struct CreatingIconState {
+    s16 mode;       // D_8F4020C0: the menu row, 4 = the model viewer
+    s16 species;    // D_8F4020C2
+    s16 countdown;  // D_8F4020C4
+    s16 pad06;
+    struct SceneLoadContext *loadContext; // D_8F4020C8
+    ModelPreviewState *preview;           // D_8F4020CC
+    PokeIconList44300 *iconList;          // D_8F4020D0
+    u8 *image;                            // D_8F4020D4: the 40x40 color image
+    u8 *pixels;                           // D_8F4020D8
+    u8 *data0;                            // D_8F4020DC
+    u8 *data1;                            // D_8F4020E0
+    u8 *cur;                              // D_8F4020E4
+    s16 sel;                              // D_8F4020E8
+    s16 pad4A;
+    s16 flags[8];                         // D_8F4020EC..D_8F4020FA
+    s16 mode2;                            // D_8F4020FC
+    s16 state;                            // D_8F4020FE
+    s16 index;                            // D_8F402100
+    s16 counter;                          // D_8F402102
+    s16 total;                            // D_8F402104
+    s16 timer;                            // D_8F402106
+} CreatingIconState;
+static CreatingIconState sCi;
+#define D_8F4020C2 sCi.species
+#define D_8F4020C4 sCi.countdown
+#define D_8F4020C8 sCi.loadContext
+#define D_8F4020CC sCi.preview
+#define D_8F4020D0 sCi.iconList
+#define D_8F4020D4 sCi.image
+#define D_8F4020D8 sCi.pixels
+#define D_8F4020E4 sCi.cur
+#define D_8F4020E8 sCi.sel
+#define D_8F4020EC sCi.flags[0]
+#define D_8F4020EE sCi.flags[1]
+#define D_8F4020F0 sCi.flags[2]
+#define D_8F4020F2 sCi.flags[3]
+#define D_8F4020F4 sCi.flags[4]
+#define D_8F4020F6 sCi.flags[5]
+#define D_8F4020F8 sCi.flags[6]
+#define D_8F4020FA sCi.flags[7]
+#define D_8F4020FC sCi.mode2
+#define D_8F4020FE sCi.state
+#define D_8F402100 sCi.index
+#define D_8F402102 sCi.counter
+#define D_8F402104 sCi.total
+#define D_8F402106 sCi.timer
 
-extern void *ModelPreview_Create();
 extern s32 func_80042D54(u8 *arg0, u16 arg1);
 extern s32 func_80042FBC(void *state, s32 species);
 
@@ -49,55 +99,50 @@ extern s32 func_80042FBC(void *state, s32 species);
 
 
 void func_8F400020(void) {
-    s32 state_index;
+    s32 i;
     s32 width;
     s32 height;
-    u8 *state;
 
-    for (state_index = 0; state_index < 8; state_index += 4) {
-        *((s16 *)(&D_8F4020C0 + state_index * 2) + 22) = 1;
-        *((s16 *)(&D_8F4020C0 + state_index * 2) + 23) = 1;
-        *((s16 *)(&D_8F4020C0 + state_index * 2) + 24) = 1;
-        *((s16 *)(&D_8F4020C0 + state_index * 2) + 25) = 1;
+    for (i = 0; i < 8; i++) {
+        sCi.flags[i] = 1;
     }
-    switch (*((s16 *)&D_8F4020C0)) {
+    switch (sCi.mode) {
     case 0:
         width = 118;
         height = 144;
-        D_8F4020E4 = D_8F4020DC;
+        sCi.cur = sCi.data0;
         break;
     case 1:
         width = 132;
         height = 105;
-        D_8F4020E4 = 0;
-        D_8F4020F4 = 0;
-        D_8F4020F8 = 0;
+        sCi.cur = NULL;
+        sCi.flags[4] = 0;
+        sCi.flags[6] = 0;
         break;
     case 3:
         width = 80;
         height = 80;
-        D_8F4020E4 = D_8F4020E0;
+        sCi.cur = sCi.data1;
         break;
     default:
         width = 40;
         height = 40;
-        D_8F4020E4 = 0;
-        D_8F4020F4 = 0;
+        sCi.cur = NULL;
+        sCi.flags[4] = 0;
         break;
     }
-    state = (u8 *)&D_8F4020C0;
-    D_8F4020D0 = 0;
-    *(void **)(state + 0xC) = ModelPreview_Create((void *)D_8F4020C8, width, height);
-    if (*(s16 *)state == 2) {
-        func_80042D54(*(u16 **)(state + 0xC), 0x7BDF);
+    sCi.iconList = NULL;
+    sCi.preview = ModelPreview_Create(sCi.loadContext, width, height);
+    if (sCi.mode == 2) {
+        func_80042D54((u8 *)sCi.preview, 0x7BDF);
     }
-    *(*(u16 **)(state + 0xC)) &= 0xFFFD;
-    *(*(u16 **)(state + 0xC)) &= 0xFEFF;
-    if (*(s16 *)state != 1) {
-        *(*(u16 **)(state + 0xC)) &= 0xFFFB;
+    sCi.preview->flags &= 0xFFFD;
+    sCi.preview->flags &= 0xFEFF;
+    if (sCi.mode != 1) {
+        sCi.preview->flags &= 0xFFFB;
     }
-    func_80042FBC(*(u16 **)(state + 0xC), *((s16 *)(state + 2)));
-    D_8F4020E8 = 0;
+    func_80042FBC(sCi.preview, sCi.species);
+    sCi.sel = 0;
 }
 
 extern void Dma_CopyChunks(u8 *arg0, u8 *arg1, u8 *arg2);// PORT: as defined in game/src/4420.c
@@ -130,7 +175,6 @@ extern void func_8004BFC4(s32, s32, s16);
 
 void func_8F4001CC(void)
 {
-  u8 *state;
   s16 index;
   s32 species;
   f32 vec[3];
@@ -140,9 +184,8 @@ void func_8F4001CC(void)
   u16 buttons;
   f32 fvalue;
   s16 *ptr;
-  state = &D_8F4020C0;
-  index = *((s16 *) (state + 0x28));
-  species = *((s16 *) (state + 2));
+  index = sCi.sel;
+  species = sCi.species;
   ptr = &D_8F4020E8;
   if ((*((u16 *) (((u8 *) D_80087200) + 0xC))) & 0x800)
   {
@@ -154,7 +197,7 @@ void func_8F4001CC(void)
         *ptr = 7;
       }
     }
-    while ((((s16 *) state)[(*((s16 *) (state + 0x28))) + 0x16]) == 0);
+    while (sCi.flags[sCi.sel] == 0);
   }
   if ((*((u16 *) (((u8 *) D_80087200) + 0xC))) & 0x400)
   {
@@ -169,9 +212,9 @@ void func_8F4001CC(void)
         }
       }
     }
-    while ((((s16 *) state)[(*((s16 *) (state + 0x28))) + 0x16]) == 0);
+    while (sCi.flags[sCi.sel] == 0);
   }
-  if (index != (*((s16 *) state)))
+  if (index != sCi.mode)
   {
     func_800226C0(1);
   }
@@ -337,7 +380,7 @@ void func_8F4001CC(void)
       if (D_8F4020E4 != 0)
     {
       value = func_8004BC6C(D_8F4020E4, D_8F4020C2);
-      maximum = *((s16 *) (((u8 *) (*((u8 **) (((u8 *) (*((u8 **) (((u8 *) D_8F4020CC) + 0x1C)))) + 0x44)))) + 0xA));
+      maximum = ((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_040.unk_04->unk_0A;
       ;
       if ((*((u16 *) (((u8 *) D_80087200) + 0xC))) & 0x200)
       {
@@ -354,7 +397,7 @@ void func_8F4001CC(void)
       return;
     }
       value = func_8004BA34(D_8F4020C2);
-      maximum = *((s16 *) (((u8 *) (*((u8 **) (((u8 *) (*((u8 **) (((u8 *) D_8F4020CC) + 0x1C)))) + 0x44)))) + 0xA));
+      maximum = ((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_040.unk_04->unk_0A;
       if ((*((u16 *) (((u8 *) D_80087200) + 0xC))) & 0x200)
     {
       if (value > 0)
@@ -388,32 +431,26 @@ void func_8F4001CC(void)
 
 }
 
-extern void *func_800437B4(void *, s32, s32, s32);
 // PORT: func_800071A4 is declared in port_types.h
-extern s32 func_80043B8C(void *, s32, u16);
 
 // Sets up the pair values from the mode at 0x3C, then creates the render list and
 // its image and marks the list when that mode is 1.
 void func_8F4009A4(void) {
-    u8 *state = &D_8F4020C0;
-    s32 i = 0; // FAKE: constant indices written as variables (see Fragment72State)
-    s32 j = 1;
-
-    *(s16 *)(state + 0x3E) = 0;
-    if (*(s16 *)(state + 0x3C) == 2) {
-        sState.pairs[i].unk_00 = 0xEB;
-        sState.pairs[j].unk_00 = 9;
+    sCi.state = 0;
+    if (sCi.mode2 == 2) {
+        sCi.index = 0xEB;
+        sCi.total = 9;
     } else {
-        sState.pairs[i].unk_00 = 1;
-        sState.pairs[j].unk_00 = 0x117;
+        sCi.index = 1;
+        sCi.total = 0x117;
     }
-    sState.pairs[i].unk_02 = -1;
-    sState.pairs[j].unk_02 = 0;
-    sState.playback[i].iconList = func_800437B4(sState.unk_08[i], 1, 0xA0, 0xA0);
-    sState.playback[i].image = func_800071A4(0, 2, 0x28, 0x28, 0);
-    func_80043B8C(sState.playback[i].iconList, 0, 0x7BDE);
-    if (sState.unk_3C[i] == 1) {
-        *sState.playback[i].iconList |= 0x100;
+    sCi.counter = -1;
+    sCi.timer = 0;
+    sCi.iconList = func_800437B4(sCi.loadContext, 1, 0xA0, 0xA0);
+    sCi.image = func_800071A4(0, 2, 0x28, 0x28, 0);
+    func_80043B8C(sCi.iconList, 0, 0x7BDE);
+    if (sCi.mode2 == 1) {
+        sCi.iconList->flags |= 0x100;
     }
 }
 
@@ -468,85 +505,59 @@ void func_8F400C08(s32 arg0, s32 arg1) {
 }
 
 /* mkdraft:func_8F400C58 begin */
-extern void func_80043A0C(void* arg0, void* arg1, s32 arg2);
 extern u8 *func_8004410C(); // PORT: returns the icon image (44300.c)
 extern s32 func_80044144();
 extern void func_80044250(s8 value);
 
 
 void func_8F400C58(void) {
-    s16 state;
-    s16* state_ptr;
-    s16* counter_ptr;
-    s16* timer_ptr;
-    s16* index_ptr;
-    s16* mode_ptr;
-    s32* base_ptr;
-
-    state_ptr = &D_8F4020FE;
-    counter_ptr = &D_8F402102;
-    timer_ptr = &D_8F402106;
-    index_ptr = &D_8F402100;
-    mode_ptr = &D_8F4020FC;
-    base_ptr = &D_8F4020D0;
-    state = *state_ptr;
-    switch (state) {
+    switch (sCi.state) {
     case 0:
-        func_80043A0C(*base_ptr, 0, *index_ptr);
-        if (*mode_ptr == 2) {
-            func_80044250((*counter_ptr) + 1);
+        func_80043A0C(sCi.iconList, 0, sCi.index);
+        if (sCi.mode2 == 2) {
+            func_80044250(sCi.counter + 1);
         }
-        *state_ptr = 1;
-        *timer_ptr = 0;
+        sCi.state = 1;
+        sCi.timer = 0;
         break;
     case 1:
-        if (func_80044144(*base_ptr) != 0) {
-            *timer_ptr += 1;
-            if (*timer_ptr >= 2) {
-                *state_ptr = 2;
-                *timer_ptr = 0;
+        if (func_80044144(sCi.iconList) != 0) {
+            sCi.timer += 1;
+            if (sCi.timer >= 2) {
+                sCi.state = 2;
+                sCi.timer = 0;
             }
         }
         break;
     case 2:
-        *counter_ptr += 1;
-        func_8F400B88(*(u16**)((u8*)D_8F4020D4 + 8), (u16 *)func_8004410C(*base_ptr, 0));
-        func_8F400C08(*counter_ptr, *(u16**)((u8*)D_8F4020D4 + 8));
-        if (*counter_ptr < (D_8F402104 - 1)) {
-            *state_ptr = 0;
-            if (state_ptr[-1] != 2) { // FAKE: D_8F4020FC read through state_ptr (diff score 420 without it); same base symbol stops IDO hoisting the load above the store.
-                *index_ptr += 1;
+        sCi.counter += 1;
+        func_8F400B88(*(u16 **)(sCi.image + 8), (u16 *)func_8004410C(sCi.iconList, 0));
+        func_8F400C08(sCi.counter, *(u16 **)(sCi.image + 8));
+        if (sCi.counter < (sCi.total - 1)) {
+            sCi.state = 0;
+            if (sCi.mode2 != 2) {
+                sCi.index += 1;
             }
         } else {
-            *state_ptr = 3;
+            sCi.state = 3;
         }
         break;
     }
 }
 /* mkdraft:func_8F400C58 end */
 
-extern void *PokeIcon_AllocLoadContext(s32); // PORT: void * where the definition takes a pointer
 extern u8 *func_8004BA70(s32);
 extern void PokeIcon_InitResourceArchives(void);
 
-/* The fragment's 0x48-byte runtime block is sState, which
- * linker_scripts/us/datamig_bss.ld pins at 0x8F4020C0. */
 
 
 void func_8F400DE8(void) {
-    Fragment72RuntimeBlock *block = (Fragment72RuntimeBlock *)&sState;
-
-    _bzero(block, 0x48);
-    block->unk_02 = 0x98;
-    block->unk_04 = -1;
-    block->unk_08 = PokeIcon_AllocLoadContext(5);
-    block->unk_0C = 0;
-    block->unk_10 = 0;
-    block->unk_14 = 0;
-    block->unk_18 = 0;
-    block->unk_1C = (s32)func_8004BA70(0);
-    block->unk_20 = (s32)func_8004BA70(1);
-    block->unk_24 = 0;
+    _bzero(&sCi, sizeof(sCi));
+    sCi.species = 0x98;
+    sCi.countdown = -1;
+    sCi.loadContext = PokeIcon_AllocLoadContext(5);
+    sCi.data0 = func_8004BA70(0);
+    sCi.data1 = func_8004BA70(1);
     PokeIcon_InitResourceArchives();
 }
 
@@ -578,7 +589,7 @@ void func_8F400EE0(s32 arg0, s32 arg1) {
         func_8004972C(0, 0, 0xFF, 0xFF);
         func_800497E4(0, 0xFF, 0xFF, 0xFF);
         func_800496A4(8, 0);
-        func_800495F8(320, 64, 1, func_8004C874(66, D_8F402030[*(s16 *)&D_8F4020C0]));
+        func_800495F8(320, 64, 1, func_8004C874(66, D_8F402030[sCi.mode]));
     }
     if (arg1 != 0) {
         func_8004972C(0, 0, 0xFF, 0xFF);
@@ -610,17 +621,17 @@ void func_8F400EE0(s32 arg0, s32 arg1) {
         func_800495F8(400, 100, 0, "%03d", D_8F4020C2);
         func_800495F8(400, 120, 0, "%s", func_8004B7A4(D_8F4020C2));
         func_8F400E74(D_8F4020E8, 1, D_8F4020EE);
-        func_800495F8(400, 140, 0, "%4d", (s32)*(f32 *)(*(u8 **)((u8 *)D_8F4020CC + 0x1C) + 0x24));
+        func_800495F8(400, 140, 0, "%4d", (s32)((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_024.x);
         func_8F400E74(D_8F4020E8, 2, D_8F4020F0);
-        func_800495F8(400, 160, 0, "%4d", (s32)*(f32 *)(*(u8 **)((u8 *)D_8F4020CC + 0x1C) + 0x28));
+        func_800495F8(400, 160, 0, "%4d", (s32)((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_024.y);
         func_8F400E74(D_8F4020E8, 3, D_8F4020F2);
-        func_800495F8(400, 180, 0, "%4d", (s32)*(f32 *)(*(u8 **)((u8 *)D_8F4020CC + 0x1C) + 0x2C));
+        func_800495F8(400, 180, 0, "%4d", (s32)((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_024.z);
         func_8F400E74(D_8F4020E8, 4, D_8F4020F4);
-        func_800495F8(400, 200, 0, "%04X", *(u16 *)(*(u8 **)((u8 *)D_8F4020CC + 0x1C) + 0x20));
+        func_800495F8(400, 200, 0, "%04X", ((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_01E.y);
         func_8F400E74(D_8F4020E8, 5, D_8F4020F6);
-        func_800495F8(400, 220, 0, "%5.2f", *(f32 *)((u8 *)D_8F4020CC + 0x10));
+        func_800495F8(400, 220, 0, "%5.2f", sCi.preview->scale);
         func_8F400E74(D_8F4020E8, 6, D_8F4020F8);
-        func_800495F8(400, 240, 0, "%3d", *(s32 *)(*(u8 **)((u8 *)D_8F4020CC + 0x1C) + 0x48) >> 16);
+        func_800495F8(400, 240, 0, "%3d", ((S1_unk_D_86002F58_004_000 *)sCi.preview->model)->unk_040.unk_08 >> 16);
     }
     func_800499EC();
 }
@@ -640,7 +651,7 @@ void func_8F401464(void) {
     func_800495BC(140, 140, func_8004C874(66, 19));
     Font_DisableTwoCycleTexturing();
     func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    selection = (s16 *)&D_8F4020C0;
+    selection = &sCi.mode;
     extra = &D_8F4020FC;
     for (i = 0, y = 180; i < 5; i++, y += 22) {
         if (i != *selection) {
@@ -687,11 +698,11 @@ void func_8F401750(void) {
     s32 temp_t3;
     s32 temp_t7;
 
-    temp_t2 = (u8 *)(u32)(*(u32 *)((u8 *)&D_8F4020C0 + 0xC));
-    temp_a2 = *(s32 *)((u8 *)&D_8F4020C0 + 0x18);
+    temp_t2 = (u8 *)sCi.preview;
+    temp_a2 = (intptr_t)sCi.pixels;
     if ((temp_t2 != NULL) && (temp_a2 != 0)) {
-        temp_a3 = *(s16 *)(temp_t2 + 4);
-        temp_t3 = *(s16 *)(temp_t2 + 6);
+        temp_a3 = sCi.preview->width;
+        temp_t3 = sCi.preview->height;
         temp_t7 = (0x800 / temp_a3) & ~1;
         gSPDisplayList(GFX_DL++, D_80094E38);
         gDPSetRenderMode(GFX_DL++, 0x0F0A4000, 0);
@@ -723,13 +734,12 @@ void func_8F401828(void) {
         y = (*index / 16) % 10;
         gSPDisplayList(GFX_DL++, D_80094E38);
         Gfx_DrawTextureRgba16((x * 40) + D_8F402048, (y * 40) + D_8F40204C, 40, 40,
-                              *(u8 **)((u8 *)D_8F4020D4 + 8), 40, 0);
+                              *(u8 **)(sCi.image + 8), 40, 0);
     }
 }
 /* mkdraft:func_8F401828 end */
 
 extern void BgStage_DrawFrame(void);
-extern s32 func_80043E70(u8 *arg0, s32 arg1);// PORT: as defined in game/src/44300.c
 extern void func_8F400EE0(s32, s32);
 
 // Per-frame draw callback; arg0 1/2/3 selects the mode-specific setup.
@@ -737,19 +747,17 @@ extern void func_8F400EE0(s32, s32);
 void func_8F401918(s32 arg0) {
     s32 sp1C;
     s32 sp18;
-    u8 *state;
 
     sp1C = 0;
     sp18 = 0;
-    state = (u8 *)&D_8F4020C0;
-    if (*(void **)(state + 0x10) != NULL) {
-        func_80043E70(*(void **)(state + 0x10), 1);
+    if (sCi.iconList != NULL) {
+        func_80043E70(sCi.iconList, 1);
     }
     BgStage_DrawFrame();
-    if (*(s16 *)(state + 4) != 0) {
+    if (sCi.countdown != 0) {
         GfxImage_FillCurrent(&D_800D0510, 0x7BDF);
-        if (*(s16 *)(state + 4) > 0) {
-            *(s16 *)(state + 4) -= 1;
+        if (sCi.countdown > 0) {
+            sCi.countdown -= 1;
         }
     }
     if (arg0 == 1) {
@@ -770,7 +778,8 @@ void func_8F401918(s32 arg0) {
 }
 
 
-s32 func_8F401A08(s16 *arg0) {
+s32 func_8F401A08(void) {
+    s16 *arg0 = &sCi.mode;
     s32 sp1C;
     s32 previous;
 
@@ -793,15 +802,15 @@ s32 func_8F401A08(s16 *arg0) {
     }
     if (*arg0 == 4) {
         if (*(u16 *)((u8 *)D_80087200 + 0xC) & 0x200) {
-            *(s16 *)((u8 *)arg0 + 0x3C) -= 1;
-            if (*(s16 *)((u8 *)arg0 + 0x3C) < 0) {
-                *(s16 *)((u8 *)arg0 + 0x3C) = 0;
+            sCi.mode2 -= 1;
+            if (sCi.mode2 < 0) {
+                sCi.mode2 = 0;
             }
         }
         if (*(u16 *)((u8 *)D_80087200 + 0xC) & 0x100) {
-            *(s16 *)((u8 *)arg0 + 0x3C) += 1;
-            if (*(s16 *)((u8 *)arg0 + 0x3C) >= 3) {
-                *(s16 *)((u8 *)arg0 + 0x3C) = 2;
+            sCi.mode2 += 1;
+            if (sCi.mode2 >= 3) {
+                sCi.mode2 = 2;
             }
         }
     }
@@ -850,7 +859,6 @@ s32 func_8F401BC4(s32 arg0) {
 // PORT: main_pool_push_state is declared in main_pool.h
 
 s32 func_8F401C30(s32 arg0) {
-    Fragment72PlaybackResources *playback = &sState.playback[0];
     s32 var_s0 = arg0;
     s32 temp_v0;
 
@@ -861,11 +869,11 @@ s32 func_8F401C30(s32 arg0) {
             }
             break;
         case 1:
-            temp_v0 = func_8F401A08(&D_8F4020C0);
+            temp_v0 = func_8F401A08();
             if (temp_v0 != 0) {
                 if (temp_v0 > 0) {
                     main_pool_push_state(D_8F40203C);
-                    if (*(s16 *)&D_8F4020C0 != 4) {
+                    if (sCi.mode != 4) {
                         var_s0 = 2;
                         func_8F400020();
                     } else {
@@ -880,19 +888,19 @@ s32 func_8F401C30(s32 arg0) {
             }
             break;
         case 2:
-            if (func_8F401B74((s32)&D_8F4020C0)) {
+            if (func_8F401B74(0)) {
                 var_s0 = 1;
                 main_pool_pop_state(D_8F40203C);
-                D_8F4020CC = 0;
+                sCi.preview = NULL;
                 D_8F4020D8 = 0;
             }
             break;
         case 3:
-            if (func_8F401BC4((s32)&D_8F4020C0)) {
+            if (func_8F401BC4(0)) {
                 var_s0 = 1;
                 main_pool_pop_state(D_8F40203C);
-                playback->iconList = 0;
-                playback->image = 0;
+                sCi.iconList = NULL;
+                sCi.image = NULL;
                 D_8F4020C4 = -1;
             }
             break;
@@ -907,8 +915,6 @@ s32 func_8F401C30(s32 arg0) {
 /* mkdraft:func_8F401C30 end */
 
 /* mkdraft:func_8F401D88 begin */
-extern s32 func_80043064();
-extern s32 func_80043678(u8 *arg0);// PORT: as defined in game/src/43700.c
 extern s32 func_8004B7E0(s32, void *);
 extern f32 func_8004B888(s32);
 extern s32 func_8004BA34(s32);
@@ -920,11 +926,6 @@ extern void func_80064D28(void);
 
 
 void func_8F401D88(void) {
-    s32 *pcc = &D_8F4020CC;
-    s32 *pe4 = &D_8F4020E4;
-    s16 *pc2 = &D_8F4020C2;
-    s32 *pd8 = &D_8F4020D8;
-    s16 *pf8 = &D_8F4020F8;
     s32 var_s0;
 
     var_s0 = 0;
@@ -932,23 +933,26 @@ void func_8F401D88(void) {
     StageFade_StartFromOpaque(5);
     do {
         func_80064D28();
-        if (*pcc != 0) {
-            if (func_80043064(*pcc) != 0) {
-                *(s16 *)(*(u8 **)(*pcc + 0x1C) + 0x1E) = 0;
+        if (sCi.preview != NULL) {
+            ModelPreviewState *preview = sCi.preview;
+            S1_unk_D_86002F58_004_000 *model = (S1_unk_D_86002F58_004_000 *)preview->model;
+
+            if (func_80043064((u8 *)preview) != 0) {
+                model->unk_01E.x = 0;
             }
-            if (*pe4 != 0) {
-                *(f32 *)(*pcc + 0x10) = func_8004BAE8(*pe4, *pc2);
-                *(s16 *)(*(u8 **)(*pcc + 0x1C) + 0x20) = func_8004BB58(*pe4, *pc2);
-                func_8004BBA8(*pe4, *pc2, *(u8 **)(*pcc + 0x1C) + 0x24);
-                ModelAnim_SetFrame(*(u8 **)(*pcc + 0x1C), (s16)func_8004BC6C(*pe4, *pc2));
+            if (sCi.cur != NULL) {
+                preview->scale = func_8004BAE8(sCi.cur, sCi.species);
+                model->unk_01E.y = func_8004BB58(sCi.cur, sCi.species);
+                func_8004BBA8(sCi.cur, sCi.species, &model->unk_024);
+                ModelAnim_SetFrame((u8 *)model, (s16)func_8004BC6C(sCi.cur, sCi.species));
             } else {
-                *(f32 *)(*pcc + 0x10) = func_8004B888(*pc2);
-                func_8004B7E0(*pc2, *(u8 **)(*pcc + 0x1C) + 0x24);
-                if (*pf8 != 0) {
-                    ModelAnim_SetFrame(*(u8 **)(*pcc + 0x1C), (s16)func_8004BA34(*pc2));
+                preview->scale = func_8004B888(sCi.species);
+                func_8004B7E0(sCi.species, &model->unk_024);
+                if (sCi.flags[6] != 0) {
+                    ModelAnim_SetFrame((u8 *)model, (s16)func_8004BA34(sCi.species));
                 }
             }
-            *pd8 = func_80043678(*pcc);
+            sCi.pixels = func_80043678((u8 *)preview);
         }
         func_8F401918(var_s0);
         var_s0 = func_8F401C30(var_s0);

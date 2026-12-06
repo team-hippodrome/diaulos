@@ -10,6 +10,14 @@
 
 
 
+// PORT: host layout of the block behind D_882348E0 (0x208 bytes on the N64: window pointer at 0, text at 4, result at 0x204).
+typedef struct LabPCTextPrompt {
+    u8 *window;
+    char text[0x200];
+    s32 result;
+} LabPCTextPrompt;
+#define PROMPT ((LabPCTextPrompt *)D_882348E0)
+
 void func_8822AA20(void) {
     func_88001900();
     D_889041B4 = 1;
@@ -18,7 +26,7 @@ void func_8822AA20(void) {
 
 // PORT: Util_Free is declared in port_types.h
 void func_8822AA50(void) {
-    if (*(s32 *)((u8 *)(u32)D_882348E0 + 0x204) == 0) {
+    if (PROMPT->result == 0) {
         func_88001900();
         D_889041B4 = 0;
     }
@@ -27,7 +35,7 @@ void func_8822AA50(void) {
 
 
 void func_8822AA9C(s32 arg0) {
-    func_88004990(*(*(u8 **)((u8 *)(u32)D_882348E0 + (0))), 0);
+    func_88004990(PROMPT->window[0], 0);
     if (arg0 != 0) {
         D_8800EF54 = arg0;
         func_800226C0(0x5D);
@@ -38,7 +46,7 @@ void func_8822AA9C(s32 arg0) {
     } else {
         D_889041B4 = 2;
     }
-    (*(s32 *)((u8 *)(u32)D_882348E0 + (0x204))) = arg0;
+    PROMPT->result = arg0;
 }
 
 // PORT: func_8004C874 is declared in port_types.h
@@ -52,7 +60,7 @@ void func_8822AB28(void) {
     func_800498C4();
     func_800496A4(4, 1);
     func_80048E30(D_8800687C, 178, 157, func_8004C874(37, 72), 1);
-    func_80048E30(D_8800687C, 182, 189, (const char *)(u32)D_882348E0 + 4, 1);
+    func_80048E30(D_8800687C, 182, 189, PROMPT->text, 1);
     func_800499EC();
 }
 // PORT: Util_Malloc is declared in port_types.h
@@ -64,16 +72,16 @@ extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: a
 void func_8822ABE8(u8 *arg0) {
     s32 result;
 
-    D_882348E0 = (s32)Util_Malloc(0x208);
+    D_882348E0 = Util_Malloc(sizeof(LabPCTextPrompt));
     result = func_88004804(0, 3, 0xA7, 0x92, 0, 1, 0xDC, 0xDC, 0xB4,
                            D_88000E4C, func_8822AB28, func_8822AA20, func_8822AA50, 2, 0);
-    *(void **)D_882348E0 = (u8 *)&D_8800ED50[result];
-    *(s16 *)(*(s32 *)D_882348E0 + 0x10) = 0xE5;
-    *(s16 *)(*(s32 *)D_882348E0 + 0x12) = 0x81;
-    *(s32 *)(*(s32 *)D_882348E0 + 0x2C) = 0;
+    PROMPT->window = (u8 *)&D_8800ED50[result];
+    *(s16 *)(PROMPT->window + 0x10) = 0xE5;
+    *(s16 *)(PROMPT->window + 0x12) = 0x81;
+    *(s32 *)(PROMPT->window + 0x2C) = 0;
     func_8004C54C(0x1A, arg0 + 0x34);
     func_8004C54C(0x1B, func_800635E0(arg0[1]));
-    func_8004C8A0((u8 *)D_882348E0 + 4, 0x200, 0x25, 0x49);
+    func_8004C8A0(PROMPT->text, 0x200, 0x25, 0x49);
     D_880068B4 = 0;
     D_88234746 = 3;
 }

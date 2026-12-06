@@ -127,7 +127,7 @@ void Fragment16_DrawSelectionList(void) {
     s16 *entry;
     s32 y;
 
-    Ui_DrawGradientPanel(100, 30, 300, 420, (s32)&top, (s32)&bottom);
+    Ui_DrawGradientPanel(100, 30, 300, 420, (u8 *)&top, (u8 *)&bottom);
     func_800498C4();
     func_800496A4(8, 0);
     for (i = 0, entry = D_82001C10, y = 50; i < 19; i++, entry++, y += 20) {
@@ -156,7 +156,7 @@ void Fragment16_DrawSelectionPopup(void) {
             sprintf(buffer, D_82001D2C, D_82001EB0);
         }
         width = func_80049148(8, 0, buffer);
-        Ui_DrawGradientPanel(140, 140, width + 40, 60, (s32)&top, (s32)&bottom);
+        Ui_DrawGradientPanel(140, 140, width + 40, 60, (u8 *)&top, (u8 *)&bottom);
         func_800498C4();
         func_800496A4(8, 0);
         func_8004972C(255, 255, 255, 255);

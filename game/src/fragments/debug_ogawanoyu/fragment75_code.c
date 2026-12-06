@@ -17,6 +17,7 @@
 #include "4420.h"
 
 
+static u8 *D_8FA02028; // PORT: a texture record pointer (func_8004C990); was an s32 global
 extern Gfx *D_800D0510;
 extern s32 func_8004CA10(u8 *);
 extern s32 func_8004CA24(u8 *);
@@ -130,6 +131,14 @@ s32 func_8FA00534(s32 arg0, SceneDirectionalLight *arg1) {
     return 0;
 }
 
+// PORT: these held N64 pointers in s32 globals (D_8FA01D30/38/40, D_8FA02010/14); host pointers are 8 bytes and the
+// model objects are host-sized, so they live here as host variables instead.
+static void *D_8FA01D38;
+static SceneLoadContext *D_8FA01D30[2];
+static struct S1_unk_D_86002F58_004_000 D_8FA01D40[2];
+static struct S1_unk_D_86002F58_004_000 *D_8FA02010;
+static SceneLoadContext *D_8FA02014;
+
 extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
 extern void Camera_ComputeEyeFromAngles(f32 *, s32 *, f32, s16, s32);
 extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
@@ -140,8 +149,8 @@ void func_8FA005A0(f32 arg0, void *arg1) {
 
     Vec3f_SetComponentsDuplicate(position, 0.0f, 250.0f / arg0, 0.0f);
     Camera_ComputeEyeFromAngles(position, output, 1650.0f / arg0, *(s16 *)((u8 *)arg1 + 0), *(s16 *)((u8 *)arg1 + 2));
-    func_80038E14(*(s32 *)((u8 *)(u32)D_8FA01D38 + 0xC), output[0], output[1], output[2], position[0], position[1], position[2], 0);
-    GeoCamera_SetPerspective((void *)(u32)*(s32 *)((u8 *)(u32)D_8FA01D38 + 0xC), 30.0f, 100.0f / arg0, 12800.0f / arg0);
+    func_80038E14(((S1_GraphNode *)D_8FA01D38)->unk_0C, output[0], output[1], output[2], position[0], position[1], position[2], 0);
+    GeoCamera_SetPerspective(((S1_GraphNode *)D_8FA01D38)->unk_0C, 30.0f, 100.0f / arg0, 12800.0f / arg0);
 }
 
 void func_8FA00694_padding(void) {}
@@ -183,7 +192,7 @@ extern F75Arg4 D_8FA02040;
 extern Vec3s D_800948DC;
 extern s32 D_8FA01950[];
 void func_8FA00724(void) {
-    s32 alloc;
+    void *alloc;
     s32 i;
 
     alloc = MainPool_AllocState(main_pool_get_available(), 0);
@@ -226,12 +235,12 @@ void func_8FA00724(void) {
     ModelRenderer_InitDisplayRoots();
     PokeIcon_InitResourceArchives();
     for (i = 0; i < 2; i++) {
-        D_8FA02010 = (s32)(D_8FA01D40 + i * 0x168);
+        D_8FA02010 = &D_8FA01D40[i];
         D_8FA02034 = D_8FA01950[i];
-        func_8003F018((void *)D_8FA02010);
-        *(f32 *)(D_8FA02010 + 0x24) = (i - 1) * 50.0f;
-        *(f32 *)(D_8FA02010 + 0x28) = 0.0f;
-        *(f32 *)(D_8FA02010 + 0x2C) = 0.0f;
+        func_8003F018(D_8FA02010);
+        D_8FA02010->unk_024.x = (i - 1) * 50.0f;
+        D_8FA02010->unk_024.y = 0.0f;
+        D_8FA02010->unk_024.z = 0.0f;
         D_8FA02014 = D_8FA01D30[i] = PokeIcon_AllocLoadContext(1);
         func_80041FA0(D_8FA02014, D_8FA02034, (Func80041FA0State){ .word = D_8FA02040.w }); // PORT: the same word
         func_800428F8(D_8FA02014);
@@ -239,8 +248,8 @@ void func_8FA00724(void) {
         // Reading D_8FA02038 back raises its uopt priority so its address gets s3.
         D_8FA0203C = D_8FA02038;
         func_8003F1DC(D_8FA02010);
-        func_8003F114(D_8FA02010, 0, D_8FA02034, **(s32 **)(*(s32 *)(D_8FA02014 + 0x38) + 8));
-        ModelAnim_SetResourceAnimation(D_8FA02014, D_8FA02010, D_8FA02038);
+        func_8003F114(D_8FA02010, 0, D_8FA02034, PokeIcon_GetLoadedGeometry(D_8FA02014));
+        ModelAnim_SetResourceAnimation(D_8FA02014, (u8 *)D_8FA02010, D_8FA02038);
         ModelAnim_SetEventTrack(D_8FA02010, 0);
     }
     func_8FA0069C();
@@ -267,9 +276,9 @@ void func_8FA00AC8(void) {
     func_800496A4(2, 0);
     func_8004972C(255, 255, 255, 255);
     // "モデル %dK" in EUC-JP (asm-processor no longer runs on this file to convert it).
-    func_800495BC(30, 190, "\xA5\xE2\xA5\xC7\xA5\xEB %dK", (u32)(*(s32 *)(D_8FA02014 + 0x2C) + 0x3FF) >> 10);
+    func_800495BC(30, 190, "\xA5\xE2\xA5\xC7\xA5\xEB %dK", (u32)(D_8FA02014->modelSize + 0x3FF) >> 10);
     // "アニメ %dK" in EUC-JP.
-    func_800495BC(30, 210, "\xA5\xA2\xA5\xCB\xA5\xE1 %dK", (u32)(*(s32 *)(D_8FA02014 + 0x34) + 0x3FF) >> 10);
+    func_800495BC(30, 210, "\xA5\xA2\xA5\xCB\xA5\xE1 %dK", (u32)(D_8FA02014->curveSize + 0x3FF) >> 10);
     {
         u8 *p;
         for (i = 0, p = b5C; i < 16; i++) {
@@ -313,28 +322,19 @@ extern void func_8FA00020(s16, s16, s16, s16);
 
 
 void func_8FA00E2C(void) {
-    u8 *anim;
-    s32 *entry;
-    s32 *end;
+    s32 i;
 
-    entry = D_8FA01D30; // FAKE: dead store, re-initialised after the three calls. Without it IDO
-                        // gives entry s1 and anim s0 instead of entry s0 and anim s1 (score 70).
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&D_800D0510, 0x5295);
     func_8006D2C0();
-    anim = D_8FA01D40; entry = D_8FA01D30; end = &D_8FA01D38; do {
-        D_8FA02014 = *entry;
-        D_8FA02010 = (s32)anim;
-        if ((D_8FA02038 >= 2) && (ModelAnim_IsFinished(anim) != 0)) {
+    for (i = 0; i < 2; i++) {
+        D_8FA02014 = D_8FA01D30[i];
+        D_8FA02010 = &D_8FA01D40[i];
+        if ((D_8FA02038 >= 2) && (ModelAnim_IsFinished(D_8FA02010) != 0)) {
             D_8FA02038 = 0;
-            if (D_8FA02038 == 0) { } // FAKE: empty block. Needed together with the one below to
-                                     // color the three globals s2/s3/s4 (score 40 without this).
-            ModelAnim_SetResourceAnimation(D_8FA02014, D_8FA02010, 0);
+            ModelAnim_SetResourceAnimation(D_8FA02014, (u8 *)D_8FA02010, 0);
         }
-        if (D_8FA02010 == 0) { } // FAKE: empty block (score 60 without it; without both, 60).
-        entry++;
-        anim += 0x168;
-    } while (entry != end);
+    }
     GeoRender_AdvanceFrameCounter();
     Geo_RenderRootNode(D_8FA01D38);
     func_8FA00020(0xC8, 0x8C, 0x40, 0x40);

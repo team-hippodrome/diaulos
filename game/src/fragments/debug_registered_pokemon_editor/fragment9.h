@@ -42,7 +42,7 @@ struct MsgState { u8 pad[0x40]; u32 flags; };
 typedef u8 Fragment9SelectionColumn[0x220];
 
 typedef struct unk_D_8FB03DF8 {
-    /* 0x00 */ void *images[6];
+    /* 0x00 */ u8 pad_00[0x18]; // PORT: the images are host pointers (sF9Images)
     /* 0x18 */ s32 available[6];
     /* 0x30 */ s32 unk_30;
     /* 0x34 */ s32 index;

@@ -54,7 +54,7 @@ void TextRenderer_FlushQueuedStrings(Gfx **arg0, s32 arg1) {
             do {
                 temp_s1 = (FlushTextQueueNode *)var_s0->next;
                 TextRenderer_DrawString(var_s0->x, var_s0->y, var_s0->text, arg1);
-                Util_Free((s32)var_s0);
+                Util_Free(var_s0);
                 var_s0 = temp_s1;
             } while (temp_s1 != NULL);
         }
@@ -78,14 +78,14 @@ void TextRenderer_FlushQueuedStrings(Gfx **arg0, s32 arg1) {
 }
 
 void TextRenderer_ClearQueuedStrings(void) {
-    s32 *temp_s1;
-    s32 *var_s0;
+    TextQueueNode *temp_s1;
+    TextQueueNode *var_s0;
 
-    var_s0 = D_80087314;
+    var_s0 = (TextQueueNode *)D_80087314;
     if (var_s0 != NULL) {
         do {
-            temp_s1 = *var_s0;
-            Util_Free((s32) var_s0);
+            temp_s1 = var_s0->next;
+            Util_Free(var_s0);
             var_s0 = temp_s1;
         } while (temp_s1 != NULL);
     }
@@ -95,6 +95,7 @@ void TextRenderer_ClearQueuedStrings(void) {
 void *TextRenderer_FormatCopy(void *dest, const void *src, s32 size) { return (u8 *)memcpy(dest, src, size) + size; }
 
 #include <stdarg.h>
+#include <stddef.h>
 // PORT: Util_Malloc is declared in port_types.h
 s32 HAL_Printf(s16 arg0, s16 arg1, const char *fmt, ...) {
     s32 result;
@@ -106,13 +107,13 @@ s32 HAL_Printf(s16 arg0, s16 arg1, const char *fmt, ...) {
     result = _Printf(TextRenderer_FormatCopy, buf, fmt, args);
     va_end(args);
     if (result > 0) {
-        node = Util_Malloc(result + 0xC);
+        node = Util_Malloc(offsetof(TextQueueNode, text) + result + 1);
         if (node != NULL) {
             node->x = arg0;
             node->y = arg1;
             memcpy(node->text, buf, result);
             node->text[result] = 0;
-            node->next = (s32)D_80087310;
+            node->next = (TextQueueNode *)D_80087310;
             D_80087310 = node;
         }
     }
@@ -128,13 +129,13 @@ s32 TextRenderer_QueuePersistentString(s16 x, s16 y, const char *fmt, ...) {
     va_start(args, fmt);
     result = _Printf(TextRenderer_FormatCopy, buffer, fmt, args);
     if (result > 0) {
-        node = Util_Malloc(result + 0xC);
+        node = Util_Malloc(offsetof(TextQueueNode, text) + result + 1);
         if (node != 0) {
             node->x = x;
             node->y = y;
             memcpy(node->text, buffer, result);
             node->text[result] = 0;
-            node->next = (s32)D_80087314;
+            node->next = (TextQueueNode *)D_80087314;
             D_80087314 = (s32 *)node;
         }
     }

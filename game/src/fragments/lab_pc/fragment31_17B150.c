@@ -217,7 +217,7 @@ s32 func_88208B38(u8 *arg0) {
     s32 flag;
     s32 same;
     UNUSED u8 pad; // FAKE: unused local; its declaration widens the frame by 8 bytes, placing arg0 and every later slot at retail offsets
-    s32 p;
+    u8 *p; // PORT: a pointer (was s32, truncated)
     s32 other;
     s32 e;
 
@@ -226,11 +226,11 @@ s32 func_88208B38(u8 *arg0) {
 
     result = 0;
     flag = func_8800005C();
-    p = (s32)(arg0 + 8);
-    same = func_88201F7C((void *)p);
+    p = arg0 + 8;
+    same = func_88201F7C(p);
     if (*(s32 *)((u8 *)D_88234700 + 4) == 0) {
         if ((D_882346F0 == 0) && (*(s16 *)((u8 *)D_88234700 + 8) == 2)) {
-            if ((slot_a == 2) && (slot_b != 2) && (flag != 0) && (func_880007B0((u8 *)p) == 0)) {
+            if ((slot_a == 2) && (slot_b != 2) && (flag != 0) && (func_880007B0(p) == 0)) {
                 result = 1;
             } else {
                 e = func_80063754(arg0[9]);
@@ -247,7 +247,7 @@ s32 func_88208B38(u8 *arg0) {
                 }
             }
         } else if ((D_882346F0 == 0) && (*(s16 *)((u8 *)D_88234700 + 8) == 4)) {
-            if ((slot_a == 2) && (slot_b != 2) && (flag != 0) && (func_880007B0((u8 *)p) == 0)) {
+            if ((slot_a == 2) && (slot_b != 2) && (flag != 0) && (func_880007B0(p) == 0)) {
                 result = 1;
             } else {
                 e = func_80063754(arg0[9]);
@@ -268,7 +268,7 @@ s32 func_88208B38(u8 *arg0) {
                 }
             }
         } else if (D_882346F0 == 3) {
-            if ((slot_a == 2) && (slot_b != 2) && (flag != 0) && (func_880007B0((u8 *)p) == 0)) {
+            if ((slot_a == 2) && (slot_b != 2) && (flag != 0) && (func_880007B0(p) == 0)) {
                 result = 1;
             } else {
                 other = func_80063754(((u8 *)func_88207F18(1, (1 - D_88234700->index) & 0xFF))[9]);

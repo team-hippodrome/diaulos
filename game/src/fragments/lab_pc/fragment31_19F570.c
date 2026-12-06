@@ -29,7 +29,7 @@ void func_8822C2FC(void) {
 }
 
 extern s32 func_8821C0B0(void);
-extern void func_8822AF00(s8 *);
+extern void func_8822AF00(void *);
 
 
 void func_8822C30C(void) {

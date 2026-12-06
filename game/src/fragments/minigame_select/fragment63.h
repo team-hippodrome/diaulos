@@ -604,11 +604,11 @@ void func_87E0072C(void);
 void func_87E00BDC(s32 *arg0);
 void func_87E00C70(s32 *arg0);
 void func_87E00D54(void);
-void func_87E00E04(s32 arg0);
-void func_87E00ED4(s32 arg0);
-void func_87E00F4C(s32 arg0);
+void func_87E00E04(s32 *arg0);
+void func_87E00ED4(s32 *arg0);
+void func_87E00F4C(s32 *arg0);
 void func_87E0101C(s32 *state);
-void func_87E01128(u8 *arg0);// PORT: as defined in game/src/fragments/minigame_select/fragment63_303990.c
+void func_87E01128(s32 *arg0);
 void func_87E0123C(s32 *arg0);
 void func_87E013AC(void);
 s32 func_87E01424(s32 arg0, u8 *arg1);

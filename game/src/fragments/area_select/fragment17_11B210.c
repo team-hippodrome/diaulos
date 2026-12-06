@@ -219,7 +219,7 @@ void func_8220BE94(void *arg0) {
 void *D_82210C40;
 
 /* mkdraft:func_8220BF68 begin */
-s32 func_80054E10(void);
+s32 func_80054E10(u16 *arg0); // PORT: as defined in src/517E0.c (the decomp omitted the argument)
 
 
 void func_8220BF68(void *arg0) { // PORT: a pointer (was s32)
@@ -227,7 +227,8 @@ void func_8220BF68(void *arg0) { // PORT: a pointer (was s32)
     s32 index;
 
     _bzero((s32 *)&sSuspendPrompt, sizeof(sSuspendPrompt)); // PORT: the N64 fragment loader zeroes this bss
-    if (func_80054E10() != 0) {
+    // PORT: the only caller passes the slide state's unk_20 + 8, the same record func_8220BF68's other user checks with func_80054E10
+    if (func_80054E10((u16 *)arg0) != 0) {
         sSuspendPrompt.menu.enabled = 1;
     } else {
         sSuspendPrompt.menu.enabled = 0;

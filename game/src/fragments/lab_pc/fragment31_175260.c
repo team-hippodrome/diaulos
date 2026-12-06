@@ -223,7 +223,7 @@ void func_882026A4(u8 *arg0, s32 arg1) {
         arg0[0x27] = 0;
     }
     arg0[9] = 0;
-    *(s32 *)(*(u8 **)arg0 + 0xC) = 1;
+    ((BoxEntry58 *)arg0)->box->changed = 1; // PORT: was *(s32 *)(*(u8 **)arg0 + 0xC); the box is a host pointer at +0x60
 }
 
 /* mkdraft:func_882027F0 begin */
@@ -581,7 +581,7 @@ void func_882033B0(u8 *arg0, u8 *arg1) {
         arg0[0x24] = value;
     }
 
-    *(s32 *)(*(u8 **)arg0 + 0xC) = 1;
+    ((BoxEntry58 *)arg0)->box->changed = 1; // PORT: was *(s32 *)(*(u8 **)arg0 + 0xC)
     func_88202F0C(arg1);
 }
 /* mkdraft:func_882033B0 end */

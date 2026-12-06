@@ -189,7 +189,7 @@ s32 func_8F8006B0(void) {
 
     Ui_DrawGradientPanel(state->numeric.geometry[0] - 0x28, state->numeric.geometry[1] - 0xA,
                          state->numeric.geometry[2] + 0x1E, state->numeric.geometry[3] + 0x14,
-                         (s32)&D_8F803470, (s32)&D_8F803474);
+                         (u8 *)&D_8F803470, (u8 *)&D_8F803474);
     func_800498C4();
     func_800496A4(8, 0);
     x = 0;
@@ -236,7 +236,7 @@ void func_8F800924(void) {
 
     Ui_DrawGradientPanel(state->numeric.geometry[0] - 10, state->numeric.geometry[1] - 10,
                          state->numeric.geometry[2] + 20, state->numeric.geometry[3] + 20,
-                         (s32)&D_8F803470, (s32)&D_8F803474);
+                         (u8 *)&D_8F803470, (u8 *)&D_8F803474);
     func_800498C4();
     func_800496A4(4, 0);
     index = 0;
@@ -328,7 +328,7 @@ void func_8F800E50(void) {
 
     Ui_DrawGradientPanel(state->numeric.geometry[0] - 10, state->numeric.geometry[1] - 10,
                          state->numeric.geometry[2] + 20, state->numeric.geometry[3] + 20,
-                         (s32)&D_8F803470, (s32)&D_8F803474);
+                         (u8 *)&D_8F803470, (u8 *)&D_8F803474);
     func_800498C4();
     func_800496A4(4, 0);
     for (index = state->numeric.last; index >= 0; index--) {
@@ -346,7 +346,7 @@ void func_8F800F7C(void) {
 
     Ui_DrawGradientPanel(state->numeric.geometry[0] - 10, state->numeric.geometry[1] - 10,
                          state->numeric.geometry[2] + 20, state->numeric.geometry[3] + 20,
-                         (s32)&D_8F803470, (s32)&D_8F803474);
+                         (u8 *)&D_8F803470, (u8 *)&D_8F803474);
     func_800498C4();
     func_800496A4(4, 0);
     for (index = state->numeric.last; index >= 0; index--) {

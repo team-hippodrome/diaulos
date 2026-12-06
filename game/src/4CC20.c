@@ -910,6 +910,11 @@ void *func_8004DC6C(s32 arg0) {
     return var_v1;
 }
 
+// PORT: the resource manager's archive by index (fragments read the N64 manager's archive pointers at +4 + index * 4)
+void *ResourceManager_GetArchive(s32 index) {
+    return D_80097120 != NULL ? D_80097120->archives[index] : NULL;
+}
+
 s32 func_8004DCB4(s32 arg0) {
     s32 var_v1 = 0;
     if (D_80097120 != NULL && D_80097120->archives[6] != NULL) {

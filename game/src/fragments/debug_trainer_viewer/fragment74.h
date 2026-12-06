@@ -4,7 +4,10 @@
 #include "global.h"
 
 
-typedef struct F74PrefixBF0 { s32 context; s16 unk_04; s16 unk_06; } F74PrefixBF0;
+#include "4420.h"
+
+typedef struct F74PrefixBF0 { BinArchive *context; // PORT: the trainer image archive (was a 32-bit pointer to the resource manager)
+    s16 unk_04; s16 unk_06; } F74PrefixBF0;
 
 typedef struct F74RuntimeState {
     F74PrefixBF0 prefix;
@@ -12,17 +15,6 @@ typedef struct F74RuntimeState {
     s16 unk_10[4];
     u8 image[8200];
 } F74RuntimeState;
-
-typedef struct F74Archive {
-    /* 0x00 */ u8 pad_00[4];
-    /* 0x04 */ u8 *data;
-    /* 0x08 */ u8 pad_08[8];
-    /* 0x10 */ struct F74Entry {
-        /* 0x00 */ s32 offset;
-        /* 0x04 */ u8 pad_04[0xC];
-    } entries[1];
-} F74Archive;
-
 
 /* Function prototypes */
 void func_8F60009C(s16 *arg0, s32 arg1, s32 arg2);
@@ -37,6 +29,6 @@ void func_8F6009F0(void);
 s32 fragment74_main(s32 arg0, s32 arg1);
 
 
-void func_8F600020(s32 arg0);
+void func_8F600020(void *arg0);
 
 #endif // _FRAGMENT74_H_

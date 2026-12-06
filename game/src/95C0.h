@@ -4,15 +4,16 @@
 #include "global.h"
 
 
-typedef struct {
-    s32 next;
+// PORT: `next` held an N64 address in an s32; the queue nodes live in the host Util pool, so it is a pointer.
+typedef struct FlushTextQueueNode {
+    struct FlushTextQueueNode *next;
     s16 x;
     s16 y;
     s8 text[1];
 } FlushTextQueueNode;
 
-typedef struct {
-    s32 next;
+typedef struct TextQueueNode {
+    struct TextQueueNode *next;
     s16 x;
     s16 y;
     u8 text[1];

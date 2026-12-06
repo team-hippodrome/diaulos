@@ -4,11 +4,10 @@
 #include "global.h"
 
 
-typedef struct TargetGraphNode TargetGraphNode;
-
+#include "4EE50.h"
 
 /* Function prototypes */
-s32 func_8F200020(s32 kind, TargetGraphNode* node);
+s32 func_8F200020(s32 kind, UiNode* node);
 void func_8F20015C(void);
 void func_8F200214(void);
 void func_8F200250(void);

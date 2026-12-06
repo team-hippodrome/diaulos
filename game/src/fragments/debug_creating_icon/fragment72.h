@@ -55,7 +55,7 @@ void func_8F401464(void);
 void func_8F401750(void);
 void func_8F401828(void);
 void func_8F401918(s32 arg0);
-s32 func_8F401A08(s16 *arg0);
+s32 func_8F401A08(void);
 s32 func_8F401B74(s32 arg0);
 s32 func_8F401BC4(s32 arg0);
 s32 func_8F401C30(s32 arg0);
@@ -66,21 +66,5 @@ s32 fragment72_main(s32 arg0, s32 arg1);
 void func_8F4001CC(void);
 void func_8F400EE0(s32 arg0, s32 arg1);
 void func_8F4015FC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5);
-
-/* Accessed through D_8F4020CC in fragment debug_creating_icon; fields are the offsets those accesses use. */
-typedef struct unk_D_8F4020CC {
-    /* 0x00 */ char unk_00[0x10];
-    /* 0x10 */ f32 unk_10;
-    /* 0x14 */ char unk_14[0x8];
-    /* 0x1C */ void *unk_1C;
-} unk_D_8F4020CC;
-extern u8 *D_8F4020CC; // PORT: untyped (was unk_D_8F4020CC *): the block is allocated and read at N64 offsets
-
-/* Accessed through D_8F4020D4 in fragment debug_creating_icon; fields are the offsets those accesses use. */
-typedef struct unk_D_8F4020D4 {
-    /* 0x00 */ char unk_00[0x8];
-    /* 0x08 */ void *unk_08;
-} unk_D_8F4020D4;
-extern u8 *D_8F4020D4; // PORT: untyped (was unk_D_8F4020D4 *): the block is allocated and read at N64 offsets
 
 #endif // _FRAGMENT72_H_

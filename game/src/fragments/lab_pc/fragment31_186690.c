@@ -226,7 +226,7 @@ extern u8 func_88903B00[];
 
 extern void func_88001900(void);
 extern void func_882064B4(s32, s32 *, void *, void *);
-extern void func_88221034(s16, s16, s32, s32);
+extern void func_88221034(s16, s16, const void *, const void *);
 extern void func_88203BE4(u8 *, void *, s8);
 extern s32 func_88204050(void);
 extern void *func_8820137C(void *arg0); // PORT: as defined in src/fragments/lab_pc/fragment31_174460.c

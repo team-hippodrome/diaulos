@@ -19,40 +19,27 @@ static F74RuntimeState sRuntimeState;
 /* mkdraft:func_8F600020 begin */
 
 
-void func_8F600020(s32 arg0) {
-    struct InputState { u8 unk_00[40]; s32 unk_28; };
-    s16 *field_04;
-    s32 source_address;
-    s16 *field_08;
-    s16 *field_0e;
-    s16 *field_10;
-    s16 *field_12;
-    s16 *field_14;
-    s16 *field_16;
-    field_04 = &sRuntimeState.prefix.unk_04;
-    field_08 = &sRuntimeState.unk_08[0];
-    field_0e = &sRuntimeState.unk_08[3];
-    field_10 = &sRuntimeState.unk_10[0];
-    field_12 = &sRuntimeState.unk_10[1];
-    field_14 = &sRuntimeState.unk_10[2];
-    field_16 = &sRuntimeState.unk_10[3];
-    source_address = ((struct InputState *)arg0)->unk_28;
+// PORT: the input is the resource manager; the state keeps its trainer image archive (BinArchive, was a 32-bit
+// pointer read through N64 offsets +0x28, +0xC)
+void func_8F600020(void *arg0) {
+    BinArchive *archive = (BinArchive *)ResourceManager_GetArchive(9);
+
     _bzero(&sRuntimeState, sizeof(sRuntimeState));
-    sRuntimeState.prefix.context = arg0;
-    *field_04 = 1;
-    *field_08 = 1;
-    *field_0e = 1;
-    *field_10 = -1;
-    *field_12 = -1;
-    *field_14 = *(s32 *)((u8 *)(u32)source_address + 12);
-    *field_16 = 0;
+    sRuntimeState.prefix.context = archive;
+    sRuntimeState.prefix.unk_04 = 1;
+    sRuntimeState.unk_08[0] = 1;
+    sRuntimeState.unk_08[3] = 1;
+    sRuntimeState.unk_10[0] = -1;
+    sRuntimeState.unk_10[1] = -1;
+    sRuntimeState.unk_10[2] = archive != NULL ? (s16)archive->num_files : 0;
+    sRuntimeState.unk_10[3] = 0;
 }
 /* mkdraft:func_8F600020 end */
 
 void func_8F60009C(s16 *arg0, s32 arg1, s32 arg2) {
     arg0[0] = arg1;
     arg0[1] = arg2;
-    if (D_8F600BFE == 0) {
+    if (sRuntimeState.unk_08[3] == 0) {
         arg0[0] = arg0[0] / 2;
         arg0[1] = arg0[1] / 2;
     }
@@ -84,11 +71,11 @@ void func_8F6001FC(void) {
 
     packet = D_800D0510++;
     gSPDisplayList(packet, D_80094E38);
-    if (D_8F600BFE == 1) {
-        func_8F6000EC(172, 240, D_8F600C08);
+    if (sRuntimeState.unk_08[3] == 1) {
+        func_8F6000EC(172, 240, sRuntimeState.image);
     }
     func_8F60009C(coordinates, 340, 240);
-    func_8004D19C(coordinates[0], coordinates[1], D_8F600C08, 0, 0);
+    func_8004D19C(coordinates[0], coordinates[1], sRuntimeState.image, 0, 0);
 }
 
 // PORT: func_8004C874 is declared in port_types.h
@@ -101,7 +88,7 @@ void func_8F60028C(void) {
     s32 font;
 
     func_800498C4();
-    mode = &D_8F600BFE;
+    mode = &sRuntimeState.unk_08[3];
     font = *mode == 1 ? 16 : 2;
     func_800496A4(font, 0);
     Font_EnableTwoCycleTexturing();
@@ -113,7 +100,7 @@ void func_8F60028C(void) {
     font = *mode == 1 ? 8 : 1;
     func_800496A4(font, 0);
     for (i = 0, y = 70, label = D_8F600BC0; i < 3; i++, y += 22, label++) {
-        if (i != D_8F600BF6) {
+        if (i != sRuntimeState.prefix.unk_06) {
             func_8004972C(255, 255, 255, 255);
         } else {
             func_8004972C(255, 255, 0, 255);
@@ -122,13 +109,13 @@ void func_8F60028C(void) {
         func_800495F8(coordinates[0], coordinates[1], 2, func_8004C874(0x42, *label));
         switch (i) {
         case 0:
-            func_800495F8(coordinates[0], coordinates[1], 0, func_8004C874(0x42, D_8F600BC8[D_8F600BF4]));
+            func_800495F8(coordinates[0], coordinates[1], 0, func_8004C874(0x42, D_8F600BC8[sRuntimeState.prefix.unk_04]));
             break;
         case 1:
-            func_800495F8(coordinates[0], coordinates[1], 0, D_8F600BD0, D_8F600BFA, D_8F600C04 - 1);
+            func_800495F8(coordinates[0], coordinates[1], 0, D_8F600BD0, sRuntimeState.unk_08[1], sRuntimeState.unk_10[2] - 1);
             break;
         case 2:
-            func_800495F8(coordinates[0], coordinates[1], 0, D_8F600BDC, D_8F600BFC, D_8F600C06 - 1);
+            func_800495F8(coordinates[0], coordinates[1], 0, D_8F600BDC, sRuntimeState.unk_08[2], sRuntimeState.unk_10[3] - 1);
             break;
         }
     }
@@ -154,29 +141,24 @@ extern void func_8004E0F0(u8 *, s32, s32);
 // unk_08[2]) differs from the loaded one (unk_10[0], unk_10[1]), loads it into the image view,
 // records it as loaded and stores the first word of its decompressed 16-byte header in unk_10[3].
 void func_8F60051C(void) {
-    struct InputState { u8 unk_00[40]; F74Archive *unk_28; };
-    s32 pad[1]; // FAKE: with pad2, gives the 0x30-byte frame and src at sp+0x20
-    F74Archive *archive;
-    struct F74Entry *entry;
-    u8 *src;
-    s32 pad2; // FAKE
-    u8 *buf;
+    BinArchive *archive = sRuntimeState.prefix.context;
     F74RuntimeState *state = &sRuntimeState;
+    u8 *src;
+    u8 *buf;
 
-    archive = ((struct InputState *)sRuntimeState.prefix.context)->unk_28;
-    if (sRuntimeState.unk_08[0] != 0) {
+    if (archive != NULL && state->unk_08[0] != 0) {
         state->unk_08[0] = 0;
         if (state->unk_10[0] != state->unk_08[1] || state->unk_10[1] != state->unk_08[2]) {
-            entry = &archive->entries[state->unk_08[1]];
-            src = archive->data + entry->offset;
+            // PORT: the file's ROM address (the archive's romStart + the entry's offset)
+            src = (u8 *)(uintptr_t)(archive->romStart + archive->files[state->unk_08[1]].offset);
             func_8004E0F0(state->image, state->unk_08[1], state->unk_08[2]);
             state->unk_10[0] = state->unk_08[1];
             state->unk_10[1] = state->unk_08[2];
             buf = (u8 *)main_pool_alloc(0x10, 1);
             if (buf != NULL) {
                 func_80003F74(buf, src, src + 0x10, 0);
-                state->unk_10[3] = *(s32 *)buf;
-                main_pool_try_free((s32)buf);
+                state->unk_10[3] = PORT_BE32(*(u32 *)buf); // PORT: the file's big-endian count
+                main_pool_try_free(buf);
             }
         }
     }
@@ -310,12 +292,12 @@ void func_8F6009F0(void) {
     s32 state = 0;
     s32 repeat;
     s32 running;
-    s8* mode;
+    s32 mode;
 
-    mode = &D_8F600BFF;
+    mode = (s8)sRuntimeState.unk_08[3]; // PORT: the state is C-owned (the lifted D_8F600BF0.. copy is never written)
     do {
         main_pool_push_state(0x64697370);
-        func_80008514(StageContext_Allocate(*mode, 0, 2, 0, 2, 1));
+        func_80008514(StageContext_Allocate(mode, 0, 2, 0, 2, 1));
         func_800086A4(2);
         StageFade_StartFromOpaque(5);
         do {

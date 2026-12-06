@@ -1,0 +1,19 @@
+# Hue choice (src/port/enhancements/hue_choice.c): Free Battle -> Rental Only -> Abra's card, then R R (+15, +30: the
+# end of Abra's range, R dims), L (+15) and Z (back to the game's own hue). The port draws the hue bar over the card's
+# model picture; ares shows the card without it. Port-only picker inputs: add stick:-30:0:20 to turn it smoothly.
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400 shot:rental_1p
+A 100 shot:info
+R 60 shot:r1
+R 60 shot:r2
+L 60 shot:l1
+Z 60 shot:z

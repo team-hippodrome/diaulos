@@ -13,7 +13,7 @@ void StorageList_DrawCategoryLabel(s16, s16, u8, u8, u8);
 
 
 extern s32 func_8821C0B0(void);
-extern void func_8822AF00(s8 *);
+extern void func_8822AF00(void *);
 extern void func_88220AD0(s16, s16);
 
 
@@ -58,7 +58,7 @@ void func_882310A0(void) {
     func_88005B60(1, func_88230F5C, func_88230FF4, func_88230EE0);
     D_882349C0 = Util_Malloc(8);
     D_882349C0->unk_00[0] = ((BoxEntry58 *)D_882345F4)->box->group->index;
-    D_882349C0->unk_00[1] = ((u8 *)*(void **)D_882345F4)[4];
+    D_882349C0->unk_00[1] = ((BoxEntry58 *)D_882345F4)->box->index; // PORT: was ((u8 *)*(void **)D_882345F4)[4], the N64 box pointer
     D_882349C0->x = func_88216D98(0, 4);
     D_882349C0->y = D_88006890;
     D_882349C0->width = func_88216E28(0, 4);

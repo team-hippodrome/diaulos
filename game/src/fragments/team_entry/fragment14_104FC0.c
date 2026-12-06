@@ -11,6 +11,7 @@
 #include "audio_cue_dispatch.h"
 #include "fragments/menu_widget_library/fragment11.h"
 #include "controller.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice (an enhancement)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 func_80049148(s32, s32, const char*, ...);
@@ -261,6 +262,8 @@ void func_8130D6A4(Fragment14Detail *arg0) {
         }
 
         gSPDisplayList(D_800D0510++, D_80094F50);
+        // PORT: the hue choice enhancement's bar over the model picture (nothing while it is off)
+        Port_HuePickerDraw(start_y + 8, text_y + 8, 0x36, 0x36, (const u8 *)arg0->data);
         func_81607408();
     }
 }
@@ -619,6 +622,20 @@ extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispat
 #define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
 
 
+// PORT: the hue choice enhancement changed the card's Pokémon's colour: build its model again with the new hue
+// (func_8003F5AC applies it as the model loads), turned as it was.
+static void Fragment14_PortHueChanged(Fragment14Detail *arg0) {
+    ModelPreviewState *preview = arg0->model;
+    Vec3s rotation;
+
+    if (preview == NULL || preview->model == NULL || arg0->data == NULL) {
+        return;
+    }
+    rotation = ((S1_unk_D_86002F58_004_000 *)preview->model)->unk_01E;
+    func_80042F94(preview, arg0->data);
+    ((S1_unk_D_86002F58_004_000 *)preview->model)->unk_01E = rotation;
+}
+
 void func_8130EC9C(Fragment14Detail *arg0) {
     s32 sp34;
     ControllerState *temp_v1;
@@ -715,6 +732,9 @@ void func_8130EC9C(Fragment14Detail *arg0) {
         } else {
             func_800226C0(5);
         }
+    }
+    if (arg0->state == 1 && sp28 < 0 && arg0->timer == 0 && Port_HuePickerInput((const u8 *)sp2C, temp_v1)) {
+        Fragment14_PortHueChanged(arg0); // PORT: L / R / Z and the stick pick its hue (an enhancement)
     }
     arg0->moveProgress = 0.0f;
 }

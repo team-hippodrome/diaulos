@@ -42,7 +42,7 @@ extern s8 *func_8004C8A0(void *, s32, s32, s32);
 extern void func_8821B980(u16, s32);
 extern s32 func_8821C0B0(void);
 extern void func_882206A0(s32);
-extern void func_88225BC0(s32);
+extern void func_88225BC0(u8 *);
 extern void func_8822B43C(u8);
 extern void func_8822BE00(s32);
 // Input handler for the menu at D_88234820; nothing runs while D_889041B8 is set. A calls
@@ -80,7 +80,7 @@ void func_8822128C(void) {
                     break;
                 case 3:
                     func_8822123C(0);
-                    func_88225BC0((s32)(D_882345F4 + 8));
+                    func_88225BC0(D_882345F4 + 8);
                     break;
                 case 4:
                     func_8822123C(0);

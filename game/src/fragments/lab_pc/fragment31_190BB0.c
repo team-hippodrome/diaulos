@@ -79,8 +79,8 @@ void func_8821DAC0(void *pool, StorageListView *arg1, StorageListView *arg2) { /
     s32 i;
 
     count = GbSave_GetRecordCapacity(0x22) + func_80053230(0x12) * 2 + 0x72;
-    arg1->entries = mem_pool_alloc(pool, count * 4);
-    arg2->entries = mem_pool_alloc(pool, count * 4);
+    arg1->entries = mem_pool_alloc(pool, count * sizeof(u8 *)); // PORT: host pointer slots (were 4 bytes)
+    arg2->entries = mem_pool_alloc(pool, count * sizeof(u8 *));
     p = arg1;
     for (i = 0; i < 2; i++) {
         // PORT: the scroll record at N64 +8 (was p + 2 on a u8 **, +16 on the host)
@@ -104,9 +104,9 @@ void func_8821DC48(void *pool, u8 *arg1, u8 *arg2, u8 *arg3) {
     entries[2] = arg3;
     for (i = 0; i < 3; i++) {
         if (i == 0) {
-            *(void **)entries[i] = mem_pool_alloc(pool, count * 4);
+            *(void **)entries[i] = mem_pool_alloc(pool, count * sizeof(u8 *)); // PORT: host pointer slots (were 4 bytes)
         } else {
-            *(void **)entries[i] = mem_pool_alloc(pool, D_882345F0 * 4);
+            *(void **)entries[i] = mem_pool_alloc(pool, D_882345F0 * sizeof(u8 *));
         }
         func_88001C6C(entries[i] + 8, 1, 7, 0xC7, 23, 12,
                       (s32)(540.0f / func_80001FF0() + ((540.0f / func_80001FF0() > 0.0f) ? 0.5f : -0.5f)),
@@ -114,13 +114,40 @@ void func_8821DC48(void *pool, u8 *arg1, u8 *arg2, u8 *arg3) {
     }
 }
 
+// PORT: host layout of the block behind D_882347F0 (the Lab PC item screens that func_882206A0 opens, 0x4A8 bytes on
+// the N64). Offsets in comments are the N64's. The window, list and scroll pointers, the embedded choice dialog and move
+// pane and the key function are host-sized, so the fields after 0x08 sit at other host offsets.
+typedef struct LabPCUseItem {
+    /* 0x00 */ s32 mode;                        // func_882206A0's argument: 0..5
+    /* 0x04 */ s32 phase;                       // 1 browsing, 2 chosen, 3/4 move or item pane, 5..7 asking
+    /* 0x08 */ LabWindowNode *window;           // the list window
+    /* 0x0C */ StorageListView *list;           // entries and scroll record of the list shown
+    /* 0x10 */ StorageListScrollRecord *scroll; // &list->scroll
+    /* 0x14 */ LabPCChoiceDialog choice;        // the two-choice dialog (window at 0x14, text list at 0x18, result at 0x54)
+    /* 0x58 */ LabPCControllerMovePane pane;    // the move pane (window at 0x58, state at 0x68)
+    /* 0x6C */ s16 x, y, left, top, width, row_height;
+    /* 0x78 */ u32 color1;
+    /* 0x7C */ s16 x2, y2, width2, height2;
+    /* 0x84 */ u32 color2;
+    /* 0x88 */ s16 x3, y3, width3, height3;
+    /* 0x90 */ u32 color3;
+    /* 0x94 */ s16 text_x, text_y, text_x2, text_x3;
+    /* 0x9C */ u8 states[0x400];                // per list entry: 1 disabled, 2 marked
+    /* 0x49C */ s32 confirmed;
+    /* 0x4A0 */ u8 delay;
+    /* 0x4A4 */ u8 (*sortKey)(u8);              // maps a species to its sort key (func_8821FFB4)
+    /*       */ s16 count;                      // N64: the word at +4 of the list (the entries found by func_88220050)
+} LabPCUseItem;
+#define USE_ITEM ((LabPCUseItem *)D_882347F0)
+#define USE_WINDOW(node) ((LabWindowNode *)(node))
+
 void func_8821DE04(void) {
-    if ((*(s32 *)((u8 *)(D_882347F0) + 0)) == 0) {
+    if (USE_ITEM->mode == 0) {
         func_8821E0BC();
         return;
     }
-    (*(s32 *)((u8 *)(D_882347F0) + 4)) = 1;
-    (*(s32 *)((u8 *)(*(void **)((u8 *)(D_882347F0) + 8)) + 0x2C)) = 1;
+    USE_ITEM->phase = 1;
+    USE_ITEM->window->window.updateEnabled = 1;
 }
 
 
@@ -140,30 +167,30 @@ void func_8821DE58(void) {
     if (((*(u8 *)((u8 *)D_882345F4 + 0xA)) != 0) && ((*(u8 *)((u8 *)D_882345F4 + 0xB)) != 0) &&
         ((*(u8 *)((u8 *)D_882345F4 + 0xC)) != 0) && ((*(u8 *)((u8 *)D_882345F4 + 0xD)) != 0) &&
         (func_88202158(D_88234620, 2) != 0)) {
-        *(s32 *)((u8 *)D_882347F0 + 4) = 3;
+        USE_ITEM->phase = 3;
         func_8821EB00();
         return;
     }
     if (func_88202158(D_88234620, 0x200) != 0) {
-        *(s32 *)((u8 *)D_882347F0 + 4) = 4;
+        USE_ITEM->phase = 4;
         func_8821EB00();
         return;
     }
     if ((*(u8 *)((u8 *)D_882345F4 + 9) == 0x70) && (func_88202158(D_88234620, 0xFC00) != 0)) {
         LabPC_OpenMessageDialog(
-            func_8004C874(0x25, 0x63), (s16)(*(s16 *)((u8 *)D_882347F0 + 0x6C) + 0xAB),
-            (s16)(*(s16 *)((u8 *)D_882347F0 + 0x6E) + 0xA3), 4, 0xFF, 0xAA, 0x8C, 2, 2,
-            (s32 *)((u8 *)*(s32 *)((u8 *)D_882347F0 + 8) + 0x2C),
-            (s32 *)((u8 *)*(s32 *)((u8 *)D_882347F0 + 8) + 0x30), (s32 *)D_88000E4C, func_8821DE04);
+            func_8004C874(0x25, 0x63), (s16)(USE_ITEM->x + 0xAB),
+            (s16)(USE_ITEM->y + 0xA3), 4, 0xFF, 0xAA, 0x8C, 2, 2,
+            &USE_ITEM->window->window.updateEnabled,
+            &USE_ITEM->window->window.drawEnabled, (s32 *)D_88000E4C, func_8821DE04);
         return;
     }
     if (((*(u8 *)((u8 *)D_882345F4 + 0x26) & 2) != 0) && (func_88202158(D_88234620, 0x1000) != 0)) {
         func_8004C54C(0x1A, ((u8 *)D_882345F4 + 0x3C));
         LabPC_OpenMessageDialog(
-            func_8004C8A0(buffer, 0x80, 0x25, 0x65), (s16)(*(s16 *)((u8 *)D_882347F0 + 0x6C) + 0xAB),
-            (s16)(*(s16 *)((u8 *)D_882347F0 + 0x6E) + 0xA3), 4, 0xFF, 0xAA, 0x8C, 2, 2,
-            (s32 *)((u8 *)*(s32 *)((u8 *)D_882347F0 + 8) + 0x2C),
-            (s32 *)((u8 *)*(s32 *)((u8 *)D_882347F0 + 8) + 0x30), (s32 *)D_88000E4C, func_8821DE04);
+            func_8004C8A0(buffer, 0x80, 0x25, 0x65), (s16)(USE_ITEM->x + 0xAB),
+            (s16)(USE_ITEM->y + 0xA3), 4, 0xFF, 0xAA, 0x8C, 2, 2,
+            &USE_ITEM->window->window.updateEnabled,
+            &USE_ITEM->window->window.drawEnabled, (s32 *)D_88000E4C, func_8821DE04);
         return;
     }
     func_8821E73C(5);
@@ -171,14 +198,13 @@ void func_8821DE58(void) {
 
 
 void func_8821E0BC(void) {
-    unk_func_8821E0BC *state;
+    LabPCUseItem *state = USE_ITEM;
 
-    state = (unk_func_8821E0BC *)D_882347F0;
-    D_88234620 = state->unk_0C->unk_00[state->unk_10->unk_08];
-    if (state->unk_00 == 0) {
-        state->unk_08->unk_2C = 0;
-        ((unk_func_8821E0BC *)D_882347F0)->unk_04 = 2;
-        *((u8 *)D_882347F0 + 1184) = 2;
+    D_88234620 = state->list->entries[state->scroll->position];
+    if (state->mode == 0) {
+        state->window->window.updateEnabled = 0;
+        state->phase = 2;
+        state->delay = 2;
     } else {
         func_8821DE58();
     }
@@ -198,19 +224,19 @@ void func_8821E13C(s32 arg0) {
 
 void func_8821E174(s32 arg0) {
     D_889041B4 = 0;
-    (*(s32 *)((u8 *)(*(void **)((u8 *)(D_882347F0) + 8)) + 0x2C)) = 1;
-    (*(s32 *)((u8 *)(*(void **)((u8 *)(D_882347F0) + 8)) + 0x30)) = 1;
-    (*(s32 *)((u8 *)(*(void **)((u8 *)(D_882347F0) + 8)) + 0x34)) = 1;
+    USE_ITEM->window->window.updateEnabled = 1;
+    USE_ITEM->window->window.drawEnabled = 1;
+    USE_ITEM->window->window.frameVisible = 1;
     if (arg0 != 0) {
         func_8821DE58();
         return;
     }
-    (*(s32 *)((u8 *)(D_882347F0) + 4)) = 1;
+    USE_ITEM->phase = 1;
     func_88001900();
 }
 
 void func_8821E1E4(void) {
-    func_88004990(*(*(u8 **)((u8 *)(D_882347F0) + (8))), 0);
+    func_88004990(USE_ITEM->window->id, 0);
     D_880068B8 = 1;
 }
 
@@ -227,17 +253,17 @@ void func_8821E21C(u8 arg0, s32 arg1) {
     func_8004C54C(0x1E, LabPC_FormatColoredMoveName(sp150, arg0));
     switch (arg1) {
     case 0:
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x61), 0x24D, 0x118, 2, 0xFFU, 0xAAU, 0x8CU, 2U, 2U, (s32 *)(*(s32 *)((u8 *)D_882347F0 + 0x58) + 0x2C), (s32 *)(*(s32 *)((u8 *)D_882347F0 + 8) + 0x30), (s32 *) D_88000E4C, D_88000E4C);
+        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x61), 0x24D, 0x118, 2, 0xFFU, 0xAAU, 0x8CU, 2U, 2U, &USE_WINDOW(USE_ITEM->pane.window)->window.updateEnabled, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
         return;
     case 1:
         func_8004C54C(0x1D, D_882345F4 + 0x3C);
         LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x62), 0x17C, 0x11F, 4, 0xDBU, 0xDCU, 0xB4U, 2U, 0U, &D_880068B4,&D_880068B8, (s32 *) func_88903B00, D_88000E4C);
         return;
     case 2:
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x64), 0x1F6, 0xA1, 2, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, (s32 *)(*(s32 *)((u8 *)D_882347F0 + 8) + 0x30), (s32 *) D_88000E4C, D_88000E4C);
+        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x64), 0x1F6, 0xA1, 2, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
         return;
     case 3:
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x64), 0x1FC, 0x1AC, 8, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, (s32 *)(*(s32 *)((u8 *)D_882347F0 + 8) + 0x30), (s32 *) D_88000E4C, D_88000E4C);
+        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x64), 0x1FC, 0x1AC, 8, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
         return;
     }
 }
@@ -256,9 +282,9 @@ extern void func_882033B0(void *, void *);
 void func_8821E4B4(void)
 {
   s32 temp_v0;
-  if (*((s32 *) (((u8 *) D_882347F0) + 0x54)))
+  if (USE_ITEM->choice.result)
   {
-    temp_v0 = *((s32 *) (((u8 *) D_882347F0) + 4));
+    temp_v0 = USE_ITEM->phase;
     switch (temp_v0)
     {
       case 5:
@@ -266,13 +292,13 @@ void func_8821E4B4(void)
         return;
 
       case 6:
-        *((s32 *) (((u8 *) D_882347F0) + 4)) = 3;
-        *((s32 *) (((u8 *) (*((s32 *) (((u8 *) D_882347F0) + 0x58)))) + 0x2C)) = 1;
+        USE_ITEM->phase = 3;
+        USE_WINDOW(USE_ITEM->pane.window)->window.updateEnabled = 1;
         return;
 
       case 7:
-        *((s32 *) (((u8 *) D_882347F0) + 4)) = 4;
-        *((s32 *) (((u8 *) (*((s32 *) (((u8 *) D_882347F0) + 0x58)))) + 0x2C)) = 1;
+        USE_ITEM->phase = 4;
+        USE_WINDOW(USE_ITEM->pane.window)->window.updateEnabled = 1;
  do { } while (0);  // FAKE: temp-pool perturbation; without this empty statement IDO hoists
                         // the D_88234620/2 compare constants late and the score is 340.
         return;
@@ -285,7 +311,7 @@ void func_8821E4B4(void)
   }
   else
   {
-    temp_v0 = *((s32 *) (((u8 *) D_882347F0) + 4));
+    temp_v0 = USE_ITEM->phase;
     if ((temp_v0 != 5) && (temp_v0 != 6))
     {
       if (temp_v0 == 7)
@@ -313,45 +339,43 @@ void func_8821E4B4(void)
 /* mkdraft:func_8821E4B4 end */
 
 void func_8821E5F8(void) {
-    void *temp_v0;
+    LabPCTextList *temp_v0;
     u16 temp_a0;
     s16 temp_v1;
     s32 temp_v0_2;
 
     temp_a0 = D_80087200->buttonsPressed;
-    temp_v0 = (u8 *)(u32)D_882347F0 + 0x18;
+    temp_v0 = &USE_ITEM->choice.layout;
     if (!temp_v0) {
     }
     if (temp_a0 & 0x8000) {
-        func_88004990(*(u8 *)(*(void **)((u8 *)(u32)D_882347F0 + 0x14)), 0);
-        temp_v1 = *(s16 *)((u8 *)temp_v0 + 0x28);
+        func_88004990(*USE_ITEM->choice.window, 0);
+        temp_v1 = temp_v0->selected;
         if (temp_v1 == 0) {
             func_800226C0(0x5F);
             func_8821E1E4();
-            temp_v0_2 = *(s32 *)((u8 *)(u32)D_882347F0 + 4);
+            temp_v0_2 = USE_ITEM->phase;
             if ((temp_v0_2 == 6) || (temp_v0_2 == 7)) {
-                func_88004990(*(u8 *)(*(void **)((u8 *)(u32)D_882347F0 + 0x58)), 0);
+                func_88004990(*USE_ITEM->pane.window, 0);
             }
         } else if (temp_v1 == 1) {
             func_800226C0(0x48);
-            *(s32 *)((u8 *)(u32)D_882347F0 + 0x54) = 1;
+            USE_ITEM->choice.result = 1;
         }
     } else {
         if (temp_a0 & 0x4000) {
             func_800226C0(0x48);
-            func_88004990(*(u8 *)(*(void **)((u8 *)(u32)D_882347F0 + 0x14)), 0);
-            *(s32 *)((u8 *)(u32)D_882347F0 + 0x54) = 1;
+            func_88004990(*USE_ITEM->choice.window, 0);
+            USE_ITEM->choice.result = 1;
             return;
         }
-        func_88002720((u8 *)temp_v0 + 0x28,
-                      *(u16 *)((u8 *)temp_v0 + 0xC),
-                      (u8 *)temp_v0 + 0x2C);
+        func_88002720(&temp_v0->selected, temp_v0->count, &temp_v0->mask);
     }
 }
 
 // PORT: LabPC_DrawSelectableTextList is declared in fragment38.h
 void func_8821E710(void) {
-    LabPC_DrawSelectableTextList((*(void **)((u8 *)(D_882347F0) + (0x14))), D_882347F0 + 0x18);
+    LabPC_DrawSelectableTextList(USE_ITEM->choice.window, &USE_ITEM->choice.layout);
 }
 
 /* mkdraft:func_8821E73C begin */
@@ -365,15 +389,15 @@ s32 func_8821E73C(s32 arg0) {
     s16 y;
     u8 button;
 
-    *(s32 *)((u8 *)(D_882347F0) + 4) = arg0;
-    LabPC_InitTwoChoiceDialog((u8 *)(D_882347F0) + 0x14);
+    USE_ITEM->phase = arg0;
+    LabPC_InitTwoChoiceDialog(&USE_ITEM->choice);
     if (arg0 == 5) {
         y = 0x83;
     } else {
         y = 0x162;
     }
     result = func_88004804(
-        ((u8 *)(D_882347F0) + 0x18),
+        &USE_ITEM->choice.layout,
         0,
         0x24D,
         y,
@@ -389,12 +413,11 @@ s32 func_8821E73C(s32 arg0) {
         0,
         3
     );
-    *(void **)((u8 *)(D_882347F0) + 0x14) =
-        (void *)&D_8800ED50[result];
-    *(s32 *)((u8 *)(*(void **)((u8 *)(D_882347F0) + 8)) + 0x2C) = 0;
+    USE_ITEM->choice.window = (u8 *)&D_8800ED50[result];
+    USE_ITEM->window->window.updateEnabled = 0;
     if (arg0 == 5 || arg0 == 6) {
         button = func_88201FE0(D_88234620);
-        if (*(u8 *)(*(s32 *)(*(s32 *)D_882345F4) + 8) != 2) goto done;
+        if (((BoxEntry58 *)D_882345F4)->box->group->index != 2) goto done; // PORT: named pointers
         if (!func_880007B0((u8 *)D_882345F4 + 8)) goto done;
         if (button < 0xA6) goto done;
         func_8821E21C(button, arg0 == 5 ? 2 : 3);
@@ -411,36 +434,36 @@ void func_8821E8C8(void) {
 void func_8821E8EC(void) {
     s32 state_mode;
 
-    if ((*(s32 *)((u8 *)(D_882347F0) + 0x68) != 0) &&
-        ((state_mode = *(s32 *)((u8 *)(D_882347F0) + 4), (state_mode == 3) || (state_mode == 4)))) {
-        if (*(s32 *)((u8 *)(D_882347F0) + 0) == 0) {
+    if ((USE_ITEM->pane.state != 0) &&
+        ((state_mode = USE_ITEM->phase, (state_mode == 3) || (state_mode == 4)))) {
+        if (USE_ITEM->mode == 0) {
             func_8821E0BC();
             return;
         }
-        (*(s32 *)((u8 *)(D_882347F0) + 4)) = 1;
-        (*(s32 *)((u8 *)(*(void **)((u8 *)(D_882347F0) + 8)) + 0x2C)) = 1;
+        USE_ITEM->phase = 1;
+        USE_ITEM->window->window.updateEnabled = 1;
     }
 }
 
 
 void func_8821E964(void) {
-    u8 *record;
-    record = (u8 *)D_882347F0 + 0x58;
+    LabPCControllerMovePane *record = &USE_ITEM->pane;
+    u8 *pokemon = record->pokemon;
 
     if (D_80087200->buttonsPressed & A_BUTTON) {
-        *(s32 *)(*(u8 **)record + 0x2C) = 0;
-        D_889041A0 = *(s16 *)(record + 0xC);
-        if (*(s32 *)((u8 *)D_882347F0 + 4) == 3) {
+        USE_WINDOW(record->window)->window.updateEnabled = 0;
+        D_889041A0 = record->selected;
+        if (USE_ITEM->phase == 3) {
             func_800226C0(71);
             func_8821E73C(6);
-        } else if (*(s32 *)((u8 *)D_882347F0 + 4) == 4) {
-            if (((*(s16 *)(record + 0xC) + *(u8 **)(record + 0x8))[0x18] & 0xC0) >> 6 == 3 ||
-                (*(s16 *)(record + 0xC) + *(u8 **)(record + 0x8))[2] == 166) {
+        } else if (USE_ITEM->phase == 4) {
+            if (((record->selected + pokemon)[0x18] & 0xC0) >> 6 == 3 ||
+                (record->selected + pokemon)[2] == 166) {
                 func_800226C0(73);
-                func_8821E21C((*(s16 *)(record + 0xC) + *(u8 **)(record + 0x8))[2], 0);
-            } else if ((*(s16 *)(record + 0xC) + *(u8 **)(record + 0x8))[2] == 252) {
+                func_8821E21C((record->selected + pokemon)[2], 0);
+            } else if ((record->selected + pokemon)[2] == 252) {
                 func_800226C0(73);
-                *(s32 *)(*(u8 **)record + 0x2C) = 1;
+                USE_WINDOW(record->window)->window.updateEnabled = 1;
             } else {
                 func_800226C0(71);
                 func_8821E73C(7);
@@ -448,10 +471,10 @@ void func_8821E964(void) {
         }
     } else if (D_80087200->buttonsPressed & B_BUTTON) {
         func_800226C0(72);
-        func_88004990(**(u8 **)record, 0);
-        *(s32 *)(record + 0x10) = 1;
+        func_88004990(*record->window, 0);
+        record->state = 1;
     } else {
-        func_88002720(record + 0xC, record[0xE], D_88006020);
+        func_88002720(&record->selected, record->count, D_88006020);
     }
 }
 
@@ -459,26 +482,24 @@ void func_8821E964(void) {
 
 // PORT: LabPC_DrawMoveDetails is declared in fragment38.h
 void func_8821EAD8(void) {
-    LabPC_DrawMoveDetails((D_882347F0 + 88));
+    LabPC_DrawMoveDetails(&USE_ITEM->pane);
 }
 
 
 
 extern void func_889035A0(void *, void *, s16, s16);
 void func_8821EB00(void) {
-    u32 *global;
     s32 result;
 
-    func_889035A0((void *)((u8 *)(D_882347F0) + 0x58),
+    func_889035A0(&USE_ITEM->pane,
                   (void *)((u8 *)(D_882345F4) + 8), 0x3D, 9);
     result = func_88004804(0, 3, 0x190, 0xA1, 0, 1, 0xDC, 0xDC, 0xB4,
                            func_8821E964, func_8821EAD8,
                            func_8821E8C8, func_8821E8EC, 0, 1);
-    global = &D_882347F0;
-    (*(void **)((u8 *)(*global) + 0x58)) = (u8 *)&D_8800ED50[result];
-    (*(s16 *)((u8 *)(*(void **)((u8 *)(*global) + 0x58)) + 0x10)) = 0xBE;
-    (*(s16 *)((u8 *)(*(void **)((u8 *)(*global) + 0x58)) + 0x12)) = 0xC5;
-    (*(s32 *)((u8 *)(*(void **)((u8 *)(*global) + 8)) + 0x2C)) = 0;
+    USE_ITEM->pane.window = (u8 *)&D_8800ED50[result];
+    USE_WINDOW(USE_ITEM->pane.window)->window.targetWidth = 0xBE; // N64 +0x10, +0x12 of the node
+    USE_WINDOW(USE_ITEM->pane.window)->window.targetHeight = 0xC5;
+    USE_ITEM->window->window.updateEnabled = 0;
 }
 
 void func_8821EC10(void) {
@@ -497,39 +518,39 @@ void func_8821EC34(void) {
     s32 result = 0;
     s32 state;
 
-    state = *(s32 *)((u8 *)D_882347F0);
-    if (state == 3 && *(s32 *)((u8 *)D_882347F0 + 0x49C) != 0) {
+    state = USE_ITEM->mode;
+    if (state == 3 && USE_ITEM->confirmed != 0) {
         result = 1;
-    } else if (state == 5 && *(s32 *)((u8 *)D_882347F0 + 0x49C) != 0) {
+    } else if (state == 5 && USE_ITEM->confirmed != 0) {
         func_882142DC();
         func_88001900();
         D_880068B4 = 1;
-    } else if (state == 4 && *(s32 *)((u8 *)D_882347F0 + 0x49C) != 0) {
+    } else if (state == 4 && USE_ITEM->confirmed != 0) {
         if (((u8 *)D_882345F4)[9] != 0) {
             func_88230B64();
         } else {
             func_88214330();
         }
-    } else if (state == 2 && *(s32 *)((u8 *)D_882347F0 + 0x49C) != 0) {
+    } else if (state == 2 && USE_ITEM->confirmed != 0) {
         if (func_80063754(*(u8 *)D_88234620) != 0) {
             func_88220E08(0);
         } else {
             func_88221034(0x17C, 0x11F,
-                          (s32)(((u8 *)D_882345F4) + 0x3C),
+                          ((u8 *)D_882345F4) + 0x3C,
                           func_800635E0(*(u8 *)D_88234620));
             func_88202FA0((void *)D_882345F4, D_88234620);
         }
     } else {
         Input_SetRepeatController(D_80087200);
         func_88001900();
-        if (*(s32 *)((u8 *)D_882347F0 + 4) != 5 &&
-            *(s32 *)((u8 *)D_882347F0 + 4) != 6 &&
-            *(s32 *)((u8 *)D_882347F0 + 4) != 7) {
+        if (USE_ITEM->phase != 5 &&
+            USE_ITEM->phase != 6 &&
+            USE_ITEM->phase != 7) {
             D_880068B4 = 1;
         }
         D_882346F4 = 0;
     }
-    Util_Free((void *)D_882347F0);
+    Util_Free(D_882347F0);
     if (result != 0) {
         func_882206A0(4);
     }
@@ -551,17 +572,17 @@ extern s32 func_880020CC();
 
 void func_8821EE00(void) {
     s32 pressed;
-    unk_func_8821EE00_state *state;
-    unk_func_8821EE00_selection *selection;
-    unk_func_8821EE00_selection *selected;
+    LabPCUseItem *state;
+    StorageListScrollRecord *selection;
+    StorageListScrollRecord *selected;
 
     if (*(u8 *)&D_889041B8 != 0) {
         return;
     }
-    state = (unk_func_8821EE00_state *)D_882347F0;
-    selection = state->unk_10;
+    state = USE_ITEM;
+    selection = state->scroll;
     selected = selection;
-    if (selected->unk_00 == 0 && selected->unk_04 == 0 && selected->unk_22 == 0) {
+    if (selected->unk_00 == 0 && selected->unk_04 == 0 && selected->residual == 0) {
         pressed = 1;
     } else {
         pressed = 0;
@@ -571,40 +592,39 @@ void func_8821EE00(void) {
         func_8821E1E4();
         return;
     }
-    if (selected->unk_00 == 0 && selected->unk_04 == 0 && selected->unk_22 == 0) {
+    if (selected->unk_00 == 0 && selected->unk_04 == 0 && selected->residual == 0) {
         pressed = 1;
     } else {
         pressed = 0;
     }
     if (pressed && (D_80087200->buttonsPressed & A_BUTTON)) {
-        if (state->unk_0C->unk_04 == 0 ||
-            *(u8 *)((u8 *)state + selected->unk_08 + 0x9C) == 1) {
+        if (state->count == 0 ||
+            state->states[selected->position] == 1) {
             func_800226C0(0x49);
             return;
         }
-        if (state->unk_00 == 4 &&
-            *(u8 *)((u8 *)state->unk_0C->unk_00[selected->unk_08] + 9) == 0) {
+        if (state->mode == 4 &&
+            state->list->entries[selected->position][9] == 0) {
             func_88214394();
         } else {
             func_800226C0(0x47);
         }
-        if (*(s32 *)((u8 *)D_882347F0 + 4) == 1) {
+        if (state->phase == 1) {
             func_8821E0BC();
             return;
         }
         func_8821E1E4();
-        *(s32 *)((u8 *)D_882347F0 + 0x49C) = 1;
-        state = (unk_func_8821EE00_state *)D_882347F0;
-        switch (state->unk_00) {
+        state->confirmed = 1;
+        switch (state->mode) {
             case 0:
             case 1:
             case 2:
             case 3:
-                D_88234620 = state->unk_0C->unk_00[state->unk_10->unk_08];
+                D_88234620 = state->list->entries[state->scroll->position];
                 break;
             case 4:
             case 5:
-                D_882345F4 = state->unk_0C->unk_00[state->unk_10->unk_08];
+                D_882345F4 = state->list->entries[state->scroll->position];
                 break;
         }
     } else {
@@ -623,10 +643,10 @@ void func_8821F01C(void) {
     register u8 type;
     void *title;
     u8 buffer[256];
-    s16 left = ((unk_func_8821EE00_state *)D_882347F0)->left;
-    s16 top = ((unk_func_8821EE00_state *)D_882347F0)->top;
+    s16 left = USE_ITEM->left;
+    s16 top = USE_ITEM->top;
     s16 pad1;
-    s16 height = ((unk_func_8821EE00_state *)D_882347F0)->y - ((unk_func_8821EE00_state *)D_882347F0)->top + 246;
+    s16 height = USE_ITEM->y - USE_ITEM->top + 246;
     u8 color[4];
     s16 x, y;
     s32 highlight;
@@ -634,40 +654,40 @@ void func_8821F01C(void) {
 
     s32 upper;
     gSPDisplayList(D_800D0510++,D_80094DE0);
-    func_880008B0(((unk_func_8821EE00_state *)D_882347F0)->x+11,((unk_func_8821EE00_state *)D_882347F0)->y+37,317);
-    x=((unk_func_8821EE00_state *)D_882347F0)->x+18;
-    y=((unk_func_8821EE00_state *)D_882347F0)->y+263;
+    func_880008B0(USE_ITEM->x+11,USE_ITEM->y+37,317);
+    x=USE_ITEM->x+18;
+    y=USE_ITEM->y+263;
     gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, 0x6B5B6B5B);
     gDPFillRectangle(D_800D0510++,x,y,x+302,y+43);
-    count = (*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 34)) == 0 ? 7 : 8;
-    y = ((unk_func_8821EE00_state *)D_882347F0)->top-(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 34));
+    count = USE_ITEM->scroll->residual == 0 ? 7 : 8;
+    y = USE_ITEM->top-USE_ITEM->scroll->residual;
     for(i=0;i<count;i++,y+=23) {
-        row_top=y; row_bottom=y+((unk_func_8821EE00_state *)D_882347F0)->row_height-1;
+        row_top=y; row_bottom=y+USE_ITEM->row_height-1;
         if(i==0) { if(y<top) row_top=top; }
         else if(i==7) { if(row_bottom>top+height-1) row_bottom=top+height-1; }
         gDPPipeSync(D_800D0510++);
-        if ((*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C) + 4))==0 || i>=(*(u16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 12))) {
+        if (USE_ITEM->count==0 || i>=USE_ITEM->scroll->count) {
             gDPSetFillColor(D_800D0510++,0x39CF39CF);
-            gDPFillRectangle(D_800D0510++,((unk_func_8821EE00_state *)D_882347F0)->left,row_top,((unk_func_8821EE00_state *)D_882347F0)->left+302,row_bottom);
+            gDPFillRectangle(D_800D0510++,USE_ITEM->left,row_top,USE_ITEM->left+302,row_bottom);
         } else {
             highlight=0;
-            if (i==(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 8))-(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 10))) {
-                switch(((unk_func_8821EE00_state *)D_882347F0)->unk_04) { case 2: case 3: case 4: case 5: case 6: case 7: highlight=1; break; }
+            if (i==USE_ITEM->scroll->position-USE_ITEM->scroll->start) {
+                switch(USE_ITEM->phase) { case 2: case 3: case 4: case 5: case 6: case 7: highlight=1; break; }
             }
-            gDPSetFillColor(D_800D0510++,highlight ? 0x2AFF2AFF : ((unk_func_8821EE00_state *)D_882347F0)->color1);
-            gDPFillRectangle(D_800D0510++,((unk_func_8821EE00_state *)D_882347F0)->left,row_top,((unk_func_8821EE00_state *)D_882347F0)->left+((unk_func_8821EE00_state *)D_882347F0)->width-1,row_bottom);
-            gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, highlight ? 0x332D332D : ((unk_func_8821EE00_state *)D_882347F0)->color2);
-            gDPFillRectangle(D_800D0510++,((unk_func_8821EE00_state *)D_882347F0)->x2,row_top,((unk_func_8821EE00_state *)D_882347F0)->x2+((unk_func_8821EE00_state *)D_882347F0)->width2-1,row_bottom);
-            highlight=((unk_func_8821EE00_state *)D_882347F0)->unk_00;
+            gDPSetFillColor(D_800D0510++,highlight ? 0x2AFF2AFF : USE_ITEM->color1);
+            gDPFillRectangle(D_800D0510++,USE_ITEM->left,row_top,USE_ITEM->left+USE_ITEM->width-1,row_bottom);
+            gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, highlight ? 0x332D332D : USE_ITEM->color2);
+            gDPFillRectangle(D_800D0510++,USE_ITEM->x2,row_top,USE_ITEM->x2+USE_ITEM->width2-1,row_bottom);
+            highlight=USE_ITEM->mode;
             if(highlight==4 || highlight==5) {
-                gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, ((unk_func_8821EE00_state *)D_882347F0)->color3);
-                gDPFillRectangle(D_800D0510++,((unk_func_8821EE00_state *)D_882347F0)->x3,row_top,((unk_func_8821EE00_state *)D_882347F0)->x3+((unk_func_8821EE00_state *)D_882347F0)->width3-1,row_bottom);
+                gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, USE_ITEM->color3);
+                gDPFillRectangle(D_800D0510++,USE_ITEM->x3,row_top,USE_ITEM->x3+USE_ITEM->width3-1,row_bottom);
             }
         }
         row_bottom++;
         if(row_bottom<=top+height-1) {
             gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, 0x7D3F7D3F);
-            gDPFillRectangle(D_800D0510++,((unk_func_8821EE00_state *)D_882347F0)->left,row_bottom,((unk_func_8821EE00_state *)D_882347F0)->left+302,row_bottom);
+            gDPFillRectangle(D_800D0510++,USE_ITEM->left,row_bottom,USE_ITEM->left+302,row_bottom);
         }
     }
     gSPDisplayList(D_800D0510++,D_80094E38);
@@ -675,20 +695,20 @@ void func_8821F01C(void) {
     func_8004D1FC(D_8800ECFC);
     func_8004D27C(D_8800ED04,32,1);
     func_8004D27C(D_8800ECC8,256,2);
-    func_88002EC0(((unk_func_8821EE00_state *)D_882347F0)->x+15,((unk_func_8821EE00_state *)D_882347F0)->y+66,309,244,3);
-    func_88002EC0(((unk_func_8821EE00_state *)D_882347F0)->x+18,((unk_func_8821EE00_state *)D_882347F0)->y+69,303,17,2);
-    func_88002EC0(((unk_func_8821EE00_state *)D_882347F0)->x+18,((unk_func_8821EE00_state *)D_882347F0)->y+246,303,17,2);
-    upper=((*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 10))==0 && (*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 34))==0)?0:1;
-    highlight=((*(u16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 12))-(*(u8 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10)+14))==(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 10)))?0:1;
-    func_88000C2C(upper,((unk_func_8821EE00_state *)D_882347F0)->x+143,((unk_func_8821EE00_state *)D_882347F0)->y+73,((unk_func_8821EE00_state *)D_882347F0)->x+161,((unk_func_8821EE00_state *)D_882347F0)->y+73,highlight,((unk_func_8821EE00_state *)D_882347F0)->x+161,((unk_func_8821EE00_state *)D_882347F0)->y+250,((unk_func_8821EE00_state *)D_882347F0)->x+181,((unk_func_8821EE00_state *)D_882347F0)->y+250);
+    func_88002EC0(USE_ITEM->x+15,USE_ITEM->y+66,309,244,3);
+    func_88002EC0(USE_ITEM->x+18,USE_ITEM->y+69,303,17,2);
+    func_88002EC0(USE_ITEM->x+18,USE_ITEM->y+246,303,17,2);
+    upper=(USE_ITEM->scroll->start==0 && USE_ITEM->scroll->residual==0)?0:1;
+    highlight=(USE_ITEM->scroll->count-USE_ITEM->scroll->visible==USE_ITEM->scroll->start)?0:1;
+    func_88000C2C(upper,USE_ITEM->x+143,USE_ITEM->y+73,USE_ITEM->x+161,USE_ITEM->y+73,highlight,USE_ITEM->x+161,USE_ITEM->y+250,USE_ITEM->x+181,USE_ITEM->y+250);
     func_800498C4(); func_8004989C(20); func_880006BC(&D_88005FA0);
-    if(count>=(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C) + 4))) count=(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C) + 4));
+    if(count>=USE_ITEM->count) count=USE_ITEM->count;
     func_800496A4(8,1);
-    x=((unk_func_8821EE00_state *)D_882347F0)->x+15;
-    y=((unk_func_8821EE00_state *)D_882347F0)->y+11;
-    switch(((unk_func_8821EE00_state *)D_882347F0)->unk_00) {
+    x=USE_ITEM->x+15;
+    y=USE_ITEM->y+11;
+    switch(USE_ITEM->mode) {
     case 0: case 1:
-        switch(((unk_func_8821EE00_state *)D_882347F0)->unk_04) {case 1: text_id=90;break;case 2:text_id=91;break;case 3:text_id=93;break;case 4:text_id=92;break;case 5:case 6:case 7:text_id=94;break;}
+        switch(USE_ITEM->phase) {case 1: text_id=90;break;case 2:text_id=91;break;case 3:text_id=93;break;case 4:text_id=92;break;case 5:case 6:case 7:text_id=94;break;}
         title=func_8004C874(37,text_id); break;
     case 2: title=func_8004C874(37,96);break;
     case 3: title=func_8004C874(35,26);break;
@@ -697,12 +717,12 @@ void func_8821F01C(void) {
     }
     func_80048E30(D_8800687C,x,y,title,1);
     func_800496A4(4,1);
-    x=((unk_func_8821EE00_state *)D_882347F0)->x+168;
-    y=((unk_func_8821EE00_state *)D_882347F0)->y+46;
-    switch(((unk_func_8821EE00_state *)D_882347F0)->unk_00) {
+    x=USE_ITEM->x+168;
+    y=USE_ITEM->y+46;
+    switch(USE_ITEM->mode) {
     case 0: title=func_8004C874(37,89);break;
     case 1:case 2:
-        if(((unk_func_8821EE00_state *)D_882347F0)->unk_00==1)text_id=88;else text_id=95;
+        if(USE_ITEM->mode==1)text_id=88;else text_id=95;
         func_8004C54C(25,D_882345F4+60);
         title=func_8004C8A0(buffer,256,37,text_id);break;
     case 3:title=func_8004C874(35,27);break;
@@ -710,64 +730,64 @@ void func_8821F01C(void) {
     case 5:title=func_8004C874(35,29);break;
     }
     func_80049064(x,y,1,title);
-    x=((unk_func_8821EE00_state *)D_882347F0)->x+26;
-    y=((unk_func_8821EE00_state *)D_882347F0)->y+267;
-    switch(((unk_func_8821EE00_state *)D_882347F0)->unk_00) {
+    x=USE_ITEM->x+26;
+    y=USE_ITEM->y+267;
+    switch(USE_ITEM->mode) {
     case 0:case 1:case 2:case 3:
-        if((*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C) + 4)))func_882027F0((*(u8 ***)((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C))[(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 8))],y,((unk_func_8821EE00_state *)D_882347F0)->y+287,x,((unk_func_8821EE00_state *)D_882347F0)->x+146,((unk_func_8821EE00_state *)D_882347F0)->x+221,((unk_func_8821EE00_state *)D_882347F0)->x+161);
+        if(USE_ITEM->count)func_882027F0(USE_ITEM->list->entries[USE_ITEM->scroll->position],y,USE_ITEM->y+287,x,USE_ITEM->x+146,USE_ITEM->x+221,USE_ITEM->x+161);
         break;
     case 5:
-        if((*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C) + 4))) {func_80047634(1);title=func_8820137C((*(u8 ***)((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C))[(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 8))]);func_80049064(((unk_func_8821EE00_state *)D_882347F0)->x+171,y,1,title);func_80047650(1);}break;
+        if(USE_ITEM->count) {func_80047634(1);title=func_8820137C(USE_ITEM->list->entries[USE_ITEM->scroll->position]);func_80049064(USE_ITEM->x+171,y,1,title);func_80047650(1);}break;
     case 4:
         func_8004C594(4,func_88203FB4());
         title=func_8004C8A0(buffer,256,35,35);
         func_80048E30(D_8800687C,x,y,title,1);break;
     }
     Gfx_SetScissorRect(&D_800D0510,left,top,303,height);
-    switch(((unk_func_8821EE00_state *)D_882347F0)->unk_00) {
+    switch(USE_ITEM->mode) {
     case 0:case 1:case 2:case 3:
-        entry=(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 10))+(*(u8 ***)((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C));
-        y=((unk_func_8821EE00_state *)D_882347F0)->text_y-(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 34));
+        entry=USE_ITEM->scroll->start+USE_ITEM->list->entries;
+        y=USE_ITEM->text_y-USE_ITEM->scroll->residual;
         for(i=0;i<count;i++,y+=23,entry++) {
-            highlight=((unk_func_8821EE00_state *)D_882347F0)->states[(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 10))+i];
+            highlight=USE_ITEM->states[USE_ITEM->scroll->start+i];
             switch(highlight) {
             case 0:func_880006E0(&D_88005FA0);break;
             case 1:func_880006E0(Color_SetRGB(color,150,150,150));break;
             case 2:func_880006E0(Color_SetRGB(color,255,200,50));break;
             }
             func_800496A4(4,2);
-            text=func_88A00938(*entry);func_80048E30(D_8800687C,((unk_func_8821EE00_state *)D_882347F0)->text_x,y,text,1);
+            text=func_88A00938(*entry);func_80048E30(D_8800687C,USE_ITEM->text_x,y,text,1);
             func_800496A4(4,1);
-            if((((unk_func_8821EE00_state *)D_882347F0)->unk_00!=0 && ((unk_func_8821EE00_state *)D_882347F0)->unk_00!=1) || !func_88202158(*entry,1)) {
-                text=func_8004C874(31,21);func_800495F8(((unk_func_8821EE00_state *)D_882347F0)->text_x2,y,0,"%s%02d",text,(*entry)[1]);
+            if((USE_ITEM->mode!=0 && USE_ITEM->mode!=1) || !func_88202158(*entry,1)) {
+                text=func_8004C874(31,21);func_800495F8(USE_ITEM->text_x2,y,0,"%s%02d",text,(*entry)[1]);
             }
             switch(func_88A0083C(*entry)) {
             case 0:if(func_8800005C())text_id=22;else text_id=23;break;
             case 1:text_id=24;break;case 2:text_id=25;break;case 3:text_id=26;break;
             }
-            text=func_8004C874(31,text_id);func_80048E30(D_8800687C,((unk_func_8821EE00_state *)D_882347F0)->text_x3,y,text,1);
+            text=func_8004C874(31,text_id);func_80048E30(D_8800687C,USE_ITEM->text_x3,y,text,1);
         }break;
     case 4:case 5:
-        entry=(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 10))+(*(u8 ***)((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_0C));
-        y=((unk_func_8821EE00_state *)D_882347F0)->text_y-(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 34));
+        entry=USE_ITEM->scroll->start+USE_ITEM->list->entries;
+        y=USE_ITEM->text_y-USE_ITEM->scroll->residual;
         for(i=0;i<count;i++,y+=23,entry++) {
-            func_800496A4(4,2);func_80048E30(D_8800687C,((unk_func_8821EE00_state *)D_882347F0)->text_x,y,*entry+60,1);
+            func_800496A4(4,2);func_80048E30(D_8800687C,USE_ITEM->text_x,y,*entry+60,1);
             func_800496A4(4,1);
-            type=(*(u8 **)(*(u8 **)*entry))[8];
+            type=((BoxEntry58 *)*entry)->box->group->index; // PORT: named pointers
             func_880006E0(&D_88233700[type]);
-            if(type==0) {text=func_8004C874(35,type+32);func_80048E30(D_8800687C,((unk_func_8821EE00_state *)D_882347F0)->text_x2,y,text,1);}
-            else {text=func_8004C874(35,type+32);func_800495F8(((unk_func_8821EE00_state *)D_882347F0)->text_x2,y,0,"%s %d",text,(*(u8 **)*entry)[4]+1);}
+            if(type==0) {text=func_8004C874(35,type+32);func_80048E30(D_8800687C,USE_ITEM->text_x2,y,text,1);}
+            else {text=func_8004C874(35,type+32);func_800495F8(USE_ITEM->text_x2,y,0,"%s %d",text,((BoxEntry58 *)*entry)->box->index+1);}
             func_880006E0(&D_88005FA0);
-            text=(void *)func_800635E0((*entry)[9]);func_80048E30(D_8800687C,((unk_func_8821EE00_state *)D_882347F0)->text_x3,y,text,1);
+            text=(void *)func_800635E0((*entry)[9]);func_80048E30(D_8800687C,USE_ITEM->text_x3,y,text,1);
         }break;
     }
     Gfx_SetScissorRect(&D_800D0510,0,0,640,480);
     func_800499EC();
-    func_880009A8(*(s32 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_08)+44),left,(*(s16 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_10) + 16)),303,((unk_func_8821EE00_state *)D_882347F0)->row_height,3,3);
-    if(((unk_func_8821EE00_state *)D_882347F0)->delay!=0) {
-        ((unk_func_8821EE00_state *)D_882347F0)->delay = ((unk_func_8821EE00_state *)D_882347F0)->delay - 1;
-        if(((unk_func_8821EE00_state *)D_882347F0)->delay==0) {
-            *(s32 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_08)+48)=0; *(s32 *)(((u8 *)((unk_func_8821EE00_state *)D_882347F0)->unk_08)+52)=0;
+    func_880009A8(USE_ITEM->window->window.updateEnabled,left,USE_ITEM->scroll->scroll,303,USE_ITEM->row_height,3,3);
+    if(USE_ITEM->delay!=0) {
+        USE_ITEM->delay = USE_ITEM->delay - 1;
+        if(USE_ITEM->delay==0) {
+            USE_ITEM->window->window.drawEnabled=0; USE_ITEM->window->window.frameVisible=0;
             D_880068B4=1;D_880068B8=1;D_889041B4=3;func_88216EFC(1);
         }
     }
@@ -777,8 +797,7 @@ void func_8821F01C(void) {
 s32 func_8821FFB4(u8 *arg0, u8 *arg1) {
     s32 difference;
 
-    difference = ((unk_D_882347F0 *)D_882347F0)->unk_4A4(*arg0) -
-                 ((unk_D_882347F0 *)D_882347F0)->unk_4A4(*arg1);
+    difference = USE_ITEM->sortKey(*arg0) - USE_ITEM->sortKey(*arg1);
     return (difference != 0) ? difference : (arg0 == arg1) ? 0 : (arg0 < arg1) ? -1 : 1;
 }
 
@@ -787,7 +806,7 @@ extern u8 *func_88A00710(s32, s32);
 extern u8 func_88A007BC(s32);
 
 
-void func_88220050(s32 arg0, u8 *arg1) {
+void func_88220050(s32 arg0, StorageListView *list) {
     u32 pass;
     s32 pad[4];
     volatile u16 sp42;
@@ -799,8 +818,8 @@ void func_88220050(s32 arg0, u8 *arg1) {
     u8 *entry;
     u32 count;
 
-    *(s16 *)(arg1 + 4) = 0;
-    dst = *(u8 ***)arg1;
+    USE_ITEM->count = 0;
+    dst = list->entries;
     pass = 0;
     ok = sp42;
     do {
@@ -844,7 +863,7 @@ void func_88220050(s32 arg0, u8 *arg1) {
                 i += 1;
                 if (ok != 0) {
                     *dst++ = entry;
-                    *(s16 *)(arg1 + 4) = (s16) (*(s16 *)(arg1 + 4) + 1);
+                    USE_ITEM->count = (s16) (USE_ITEM->count + 1);
                 }
                 entry += 2;
             } while (i < count);
@@ -854,13 +873,13 @@ next:
     } while (pass != 4);
     sp42 = ok;
     if ((func_8800005C() != 0) && ((arg0 == 0) || (arg0 == 1))) {
-        ((unk_D_882347F0 *)D_882347F0)->unk_4A4 = func_80073600; // PORT: was an s32 store at 0x4A4
+        USE_ITEM->sortKey = func_80073600;
     } else {
-        ((unk_D_882347F0 *)D_882347F0)->unk_4A4 = func_800735A0; // PORT: was an s32 store at 0x4A4
+        USE_ITEM->sortKey = func_800735A0;
     }
-    temp_a1 = *(s16 *)(arg1 + 4);
+    temp_a1 = USE_ITEM->count;
     if (temp_a1 >= 2) {
-        func_88004B60(*(void ***)arg1, temp_a1, (s32 (*)(void *, void *))func_8821FFB4);
+        func_88004B60((void **)list->entries, temp_a1, (s32 (*)(void *, void *))func_8821FFB4);
     }
 }
 /* mkdraft:func_88220050 end */
@@ -872,8 +891,8 @@ s32 func_88220248(u8 *arg0) {
     if ((arg0[0x26] & 1) == 0 &&
         arg0[8] != 0xFC &&
         ((func_8800005C() == 0 &&
-          (*(u8 **)(*(u8 **)(arg0 + 0)))[8] == 0) ||
-         ((*(u8 **)(*(u8 **)(arg0 + 0)))[8] == 2 &&
+          ((BoxEntry58 *)arg0)->box->group->index == 0) || // PORT: named pointers
+         (((BoxEntry58 *)arg0)->box->group->index == 2 &&
           (func_80063754(arg0[9]) != 0 || func_88203FB4() != 0)))) {
         result = 1;
     }
@@ -923,34 +942,34 @@ s32 func_882202E8(u8 species, u8 item) {
 }
 
 // PORT: D_88A01C38 is declared in fragment30_globals.h
-void func_88220400(s32 mode, u8 *list) {
-    u8 *entry;
+void func_88220400(s32 mode, StorageListView *list) {
+    BoxEntry58 *entry; // PORT: typed (the stride is sizeof, not 0x60)
     u8 **dst;
     u32 i;
     u16 ok;
 
-    *(s16 *)(list + 4) = 0;
-    dst = *(u8 ***)list;
+    USE_ITEM->count = 0;
+    dst = list->entries;
     entry = D_88A01C38;
-    for (i = 0; i < D_882345F0; i++, entry += 0x60) {
+    for (i = 0; i < D_882345F0; i++, entry++) {
         switch (mode) {
             case 4:
-                ok = func_88220248(entry);
+                ok = func_88220248((u8 *)entry);
                 break;
             case 5:
-                ok = func_80063754(entry[9]);
+                ok = func_80063754(((u8 *)entry)[9]);
                 break;
         }
         if (ok) {
-            *dst++ = entry;
-            (*(s16 *)(list + 4))++;
+            *dst++ = (u8 *)entry;
+            USE_ITEM->count++;
         }
     }
 }
 
 extern s32 func_88202FD4(void *, void *);
 
-void func_882204F8(s32 mode, u8 *list) {
+void func_882204F8(s32 mode, StorageListView *list) {
     s32 kind = mode;
     u32 i;
     u8 **entry;
@@ -969,10 +988,10 @@ void func_882204F8(s32 mode, u8 *list) {
         func_88220400(kind, list);
         break;
     }
-    _bzero((u8 *)D_882347F0 + 0x9C, *(s16 *)(list + 4));
+    _bzero(USE_ITEM->states, USE_ITEM->count);
     if (kind == 1 || kind == 2) {
-        flags = (u8 *)D_882347F0 + 0x9C;
-        for (i = 0, entry = *(u8 ***)list; i < *(s16 *)(list + 4); i++, entry++, flags++) {
+        flags = USE_ITEM->states;
+        for (i = 0, entry = list->entries; i < USE_ITEM->count; i++, entry++, flags++) {
             if (mode == 1) {
                 ok = func_88202FD4((void *)D_882345F4, *entry) == 0;
             } else {
@@ -991,96 +1010,94 @@ void func_882204F8(s32 mode, u8 *list) {
 
 
 void func_882206A0(s32 arg0) {
-    u32 *global;
     s32 result;
 
-    global = (u32 *)(u32)&D_882347F0;
-    *global = (u32)Util_Malloc(0x4A8);
+    D_882347F0 = Util_Malloc(sizeof(LabPCUseItem));
+    _bzero(D_882347F0, sizeof(LabPCUseItem));
     if ((arg0 != 0) && (arg0 != 1)) {
-        (*(s32 *)((u8 *)(*global) + 4)) = 0;
+        USE_ITEM->phase = 0;
     } else {
-        (*(s32 *)((u8 *)(*global) + 4)) = 1;
+        USE_ITEM->phase = 1;
     }
     switch (arg0) {
     case 0:
     case 1:
     case 2:
-        (*(s16 *)((u8 *)(*global) + 0x6C)) = 0xFD;
-        (*(s16 *)((u8 *)(*global) + 0x6E)) = 0x7C;
-        (*(s16 *)((u8 *)(*global) + 0x70)) = 0x10F;
-        (*(s16 *)((u8 *)(*global) + 0x72)) = 0xD2;
-        (*(s16 *)((u8 *)(*global) + 0x74)) = 0xC4;
-        (*(s16 *)((u8 *)(*global) + 0x76)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x78)) = 0x9A909A9;
-        (*(s16 *)((u8 *)(*global) + 0x7C)) = 0x1D3;
-        (*(s16 *)((u8 *)(*global) + 0x7E)) = 0xD2;
-        (*(s16 *)((u8 *)(*global) + 0x80)) = 0x6B;
-        (*(s16 *)((u8 *)(*global) + 0x82)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x84)) = 0xDF00DF;
-        (*(s16 *)((u8 *)(*global) + 0x94)) = 0x117;
-        (*(s16 *)((u8 *)(*global) + 0x96)) = 0xD5;
-        (*(s16 *)((u8 *)(*global) + 0x98)) = 0x19D;
-        (*(s16 *)((u8 *)(*global) + 0x9A)) = 0x1DB;
+        USE_ITEM->x = 0xFD;
+        USE_ITEM->y = 0x7C;
+        USE_ITEM->left = 0x10F;
+        USE_ITEM->top = 0xD2;
+        USE_ITEM->width = 0xC4;
+        USE_ITEM->row_height = 0x16;
+        USE_ITEM->color1 = 0x9A909A9;
+        USE_ITEM->x2 = 0x1D3;
+        USE_ITEM->y2 = 0xD2;
+        USE_ITEM->width2 = 0x6B;
+        USE_ITEM->height2 = 0x16;
+        USE_ITEM->color2 = 0xDF00DF;
+        USE_ITEM->text_x = 0x117;
+        USE_ITEM->text_y = 0xD5;
+        USE_ITEM->text_x2 = 0x19D;
+        USE_ITEM->text_x3 = 0x1DB;
         break;
     case 3:
-        (*(s16 *)((u8 *)(*global) + 0x6C)) = 0x97;
-        (*(s16 *)((u8 *)(*global) + 0x6E)) = 0x71;
-        (*(s16 *)((u8 *)(*global) + 0x70)) = 0xA9;
-        (*(s16 *)((u8 *)(*global) + 0x72)) = 0xC7;
-        (*(s16 *)((u8 *)(*global) + 0x74)) = 0xC4;
-        (*(s16 *)((u8 *)(*global) + 0x76)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x78)) = 0x9A909A9;
-        (*(s16 *)((u8 *)(*global) + 0x7C)) = 0x16D;
-        (*(s16 *)((u8 *)(*global) + 0x7E)) = 0xC7;
-        (*(s16 *)((u8 *)(*global) + 0x80)) = 0x6B;
-        (*(s16 *)((u8 *)(*global) + 0x82)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x84)) = 0xDF00DF;
-        (*(s16 *)((u8 *)(*global) + 0x94)) = 0xB1;
-        (*(s16 *)((u8 *)(*global) + 0x96)) = 0xCA;
-        (*(s16 *)((u8 *)(*global) + 0x98)) = 0x137;
-        (*(s16 *)((u8 *)(*global) + 0x9A)) = 0x175;
+        USE_ITEM->x = 0x97;
+        USE_ITEM->y = 0x71;
+        USE_ITEM->left = 0xA9;
+        USE_ITEM->top = 0xC7;
+        USE_ITEM->width = 0xC4;
+        USE_ITEM->row_height = 0x16;
+        USE_ITEM->color1 = 0x9A909A9;
+        USE_ITEM->x2 = 0x16D;
+        USE_ITEM->y2 = 0xC7;
+        USE_ITEM->width2 = 0x6B;
+        USE_ITEM->height2 = 0x16;
+        USE_ITEM->color2 = 0xDF00DF;
+        USE_ITEM->text_x = 0xB1;
+        USE_ITEM->text_y = 0xCA;
+        USE_ITEM->text_x2 = 0x137;
+        USE_ITEM->text_x3 = 0x175;
         break;
     case 4:
     case 5:
-        (*(s16 *)((u8 *)(*global) + 0x6C)) = 0x97;
-        (*(s16 *)((u8 *)(*global) + 0x6E)) = 0x71;
-        (*(s16 *)((u8 *)(*global) + 0x70)) = 0xA9;
-        (*(s16 *)((u8 *)(*global) + 0x72)) = 0xC7;
-        (*(s16 *)((u8 *)(*global) + 0x74)) = 0x5C;
-        (*(s16 *)((u8 *)(*global) + 0x76)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x78)) = 0x9A909A9;
-        (*(s16 *)((u8 *)(*global) + 0x7C)) = 0x105;
-        (*(s16 *)((u8 *)(*global) + 0x7E)) = 0xC7;
-        (*(s16 *)((u8 *)(*global) + 0x80)) = 0x4D;
-        (*(s16 *)((u8 *)(*global) + 0x82)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x84)) = 0xDF00DF;
-        (*(s16 *)((u8 *)(*global) + 0x88)) = 0x152;
-        (*(s16 *)((u8 *)(*global) + 0x8A)) = 0xC7;
-        (*(s16 *)((u8 *)(*global) + 0x8C)) = 0x86;
-        (*(s16 *)((u8 *)(*global) + 0x8E)) = 0x16;
-        (*(s32 *)((u8 *)(*global) + 0x90)) = 0x9A909A9;
-        (*(s16 *)((u8 *)(*global) + 0x94)) = 0xB1;
-        (*(s16 *)((u8 *)(*global) + 0x96)) = 0xCA;
-        (*(s16 *)((u8 *)(*global) + 0x98)) = 0x10D;
-        (*(s16 *)((u8 *)(*global) + 0x9A)) = 0x159;
+        USE_ITEM->x = 0x97;
+        USE_ITEM->y = 0x71;
+        USE_ITEM->left = 0xA9;
+        USE_ITEM->top = 0xC7;
+        USE_ITEM->width = 0x5C;
+        USE_ITEM->row_height = 0x16;
+        USE_ITEM->color1 = 0x9A909A9;
+        USE_ITEM->x2 = 0x105;
+        USE_ITEM->y2 = 0xC7;
+        USE_ITEM->width2 = 0x4D;
+        USE_ITEM->height2 = 0x16;
+        USE_ITEM->color2 = 0xDF00DF;
+        USE_ITEM->x3 = 0x152;
+        USE_ITEM->y3 = 0xC7;
+        USE_ITEM->width3 = 0x86;
+        USE_ITEM->height3 = 0x16;
+        USE_ITEM->color3 = 0x9A909A9;
+        USE_ITEM->text_x = 0xB1;
+        USE_ITEM->text_y = 0xCA;
+        USE_ITEM->text_x2 = 0x10D;
+        USE_ITEM->text_x3 = 0x159;
         break;
     }
-    (*(u8 **)((u8 *)(*global) + 0xC)) = func_8821DA70(arg0);
-    (*(u8 **)((u8 *)(*global) + 0x10)) = (u8 *)(*(u8 **)((u8 *)(*global) + 0xC)) + 8;
-    func_882204F8(arg0, *(u8 **)((u8 *)(*global) + 0xC));
-    func_88001C24(*(void **)((u8 *)(*global) + 0x10),
-                  *(u16 *)((u8 *)(*(void **)((u8 *)(*global) + 0xC)) + 4), 7);
-    func_88001D0C(*(void **)((u8 *)(*global) + 0x10));
-    result = func_88004804(0, 3, *(s16 *)((u8 *)(*global) + 0x6C),
-                           *(s16 *)((u8 *)(*global) + 0x6E), 0, 1, 0xDC, 0xDC, 0xB4,
+    USE_ITEM->list = (StorageListView *)func_8821DA70(arg0);
+    USE_ITEM->scroll = &USE_ITEM->list->scroll;
+    func_882204F8(arg0, USE_ITEM->list);
+    func_88001C24(USE_ITEM->scroll, USE_ITEM->count, 7);
+    func_88001D0C(USE_ITEM->scroll);
+    result = func_88004804(0, 3, USE_ITEM->x,
+                           USE_ITEM->y, 0, 1, 0xDC, 0xDC, 0xB4,
                            func_8821EE00, func_8821F01C,
                            func_8821EC10, func_8821EC34, 2, 0);
-    (*(void **)((u8 *)(*global) + 8)) = (u8 *)&D_8800ED50[result];
-    (*(s16 *)((u8 *)(*(void **)((u8 *)(*global) + 8)) + 0x10)) = 0x156;
-    (*(s16 *)((u8 *)(*(void **)((u8 *)(*global) + 8)) + 0x12)) = 0x146;
-    (*(u32 *)((u8 *)(*global) + 0)) = arg0;
-    (*(s32 *)((u8 *)(*global) + 0x49C)) = 0;
-    (*(u8 *)((u8 *)(*global) + 0x4A0)) = 0;
+    USE_ITEM->window = &D_8800ED50[result];
+    USE_ITEM->window->window.targetWidth = 0x156; // N64 +0x10, +0x12 of the node
+    USE_ITEM->window->window.targetHeight = 0x146;
+    USE_ITEM->mode = arg0;
+    USE_ITEM->confirmed = 0;
+    USE_ITEM->delay = 0;
     D_880068B4 = 0;
 }
 /* mkdraft:func_882206A0 end */

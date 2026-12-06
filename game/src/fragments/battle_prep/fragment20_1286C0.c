@@ -27,7 +27,7 @@ void func_826005FC(void) {
     u8 *entry;
     s32 highlighted;
 
-    Ui_DrawGradientPanel(100, 120, 320, 280, (s32)&top, (s32)&bottom);
+    Ui_DrawGradientPanel(100, 120, 320, 280, (u8 *)&top, (u8 *)&bottom);
     func_800498C4();
     func_800496A4(8, 0);
     func_8004972C(255, 255, 255, 255);

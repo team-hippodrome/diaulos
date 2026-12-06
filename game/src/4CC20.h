@@ -126,4 +126,6 @@ u8 *func_8004CA60(u8 *arg0);
 // PORT: func_8004D19C is declared in port_types.h
 s32 func_8004D1FC(u8 *arg0);
 
+void *ResourceManager_GetArchive(s32 index); // PORT: archives[index] of the resource manager
+
 #endif // _4CC20_H_

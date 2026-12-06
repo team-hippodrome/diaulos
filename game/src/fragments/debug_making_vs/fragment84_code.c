@@ -13,6 +13,46 @@
 #include "517E0.h"
 #include "controller.h"
 
+/* PORT: 0x8FC02830..0x8FC0C768 is one N64 object (cleared with one _bzero and walked with raw offsets), but the lifted
+ * data gives each named piece its own storage. It is one host block here and the old names are macros into it. */
+static u8 sVs[0x9F38];
+/* The item table D_8FC0244C is lifted as bytes, so its pointer at +0xC is still an N64 address into this block (or
+ * into the text entry state at 0x8FC0C768): resolve it to the host storage. */
+static u32 F84_Be32(const u8 *p) { return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3]; }
+static u16 F84_Be16(const u8 *p) { return (u16)((p[0] << 8) | p[1]); }
+static void *F84_Addr(u32 n64) {
+    if (n64 >= 0x8FC02830 && n64 < 0x8FC0C768) {
+        return sVs + (n64 - 0x8FC02830);
+    }
+    if (n64 >= 0x8FC0C768 && n64 < 0x8FC0C768 + 0x3A) {
+        return (u8 *)&D_8FC0C768 + (n64 - 0x8FC0C768);
+    }
+    return NULL;
+}
+#define D_8FC02830 sVs[0x0]
+#define D_8FC02831 sVs[0x1]
+#define D_8FC02832 sVs[0x2]
+#define D_8FC02833 sVs[0x3]
+#define D_8FC02858 sVs[0x28]
+#define D_8FC02859 sVs[0x29]
+#define D_8FC02865 sVs[0x35]
+#define D_8FC07598 sVs[0x4D68]
+#define D_8FC075A5 sVs[0x4D75]
+#define D_8FC0C2D8 sVs[0x9AA8]
+#define D_8FC0C2D9 sVs[0x9AA9]
+#define D_8FC0C2E5 sVs[0x9AB5]
+#define D_8FC0C468 sVs[0x9C38]
+#define D_8FC0C4C1 sVs[0x9C91]
+#define D_8FC0C644 sVs[0x9E14]
+#define D_8FC0C6FB sVs[0x9ECB]
+#define D_8FC0C740 sVs[0x9F10]
+#define D_8FC0C766 sVs[0x9F36]
+#define D_8FC0C776 (D_8FC0C768.text)
+#define D_8FC0C798 D_8FC0C768.multiline
+#define D_8FC0C79C D_8FC0C768.held
+#define D_8FC0C79E D_8FC0C768.pressed
+#define D_8FC0C7A0 D_8FC0C768.repeated
+
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void func_800496A4(s32, s32);
 void func_8004989C(s32);
@@ -130,7 +170,7 @@ void func_8FC00774(void) {
 
 extern void func_80049064(s32 x, s32 y, s32 mode, const char *text);// PORT: as defined in game/src/47580.c
 // PORT: func_8004C874 is declared in port_types.h
-extern u8 D_8FC02831;
+
 void func_8FC007E0(void) {
     if (D_8FC02831 != 0) {
         func_80049064(0xDC, 0x64, 0, func_8004C874(0x4B, *(&D_8FC0242F + D_8FC02831)));
@@ -147,29 +187,29 @@ void func_8FC0082C(u8 *item) {
     case 1:
     case 2:
     case 3:
-        func_80049064(*(u16 *)(item + 4), *(u16 *)(item + 6), 0, func_8004C874(0x4B, item[1]));
+        func_80049064(F84_Be16(item + 4), F84_Be16(item + 6), 0, func_8004C874(0x4B, item[1]));
         break;
     case 4:
-        str = *(s8 **)(item + 0xC);
+        str = F84_Addr(F84_Be32(item + 0xC));
         if (str[0] == 0) {
-            func_80049064(0x140, *(u16 *)(item + 6), 1, func_8004C874(0x4B, item[1]));
+            func_80049064(0x140, F84_Be16(item + 6), 1, func_8004C874(0x4B, item[1]));
         } else {
-            func_80049064(0x140, *(u16 *)(item + 6), 1, (s32)str);
+            func_80049064(0x140, F84_Be16(item + 6), 1, str);
         }
         break;
     case 5:
-        str = *(s8 **)(item + 0xC);
+        str = F84_Addr(F84_Be32(item + 0xC));
         if (str[0] == 0) {
-            func_80049064(*(u16 *)(item + 4), *(u16 *)(item + 6), 0, func_8004C874(0x4B, item[1]));
+            func_80049064(F84_Be16(item + 4), F84_Be16(item + 6), 0, func_8004C874(0x4B, item[1]));
         } else {
-            func_80049064(*(u16 *)(item + 4), *(u16 *)(item + 6), 0, (s32)str);
+            func_80049064(F84_Be16(item + 4), F84_Be16(item + 6), 0, str);
         }
         break;
     case 6:
         if ((&D_8FC02830)[0] == 1 && item == &D_8FC0244C + (&D_8FC02830)[2] * 16) {
             func_8004972C(0xFF, 0xFF, 0, 0xFF);
         }
-        func_800495BC(*(u16 *)(item + 4), *(u16 *)(item + 6), "%s %3d", func_8004C874(0x4B, item[1]), **(u8 **)(item + 0xC));
+        func_800495BC(F84_Be16(item + 4), F84_Be16(item + 6), "%s %3d", func_8004C874(0x4B, item[1]), *(u8 *)F84_Addr(F84_Be32(item + 0xC)));
         func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
         break;
     }
@@ -186,7 +226,7 @@ void func_8FC009C4(void) {
     u8 *names;
 
     // FAKE: the preheader assignments and the loop must share one source line; with the loop on separate lines IDO emits the "%d" address addiu last instead of first, moving four prologue addiu instructions (diff score 55)
-    if (D_8FC0C6FB > 0) { records = (u8 *)&D_8FC0C2D8; ids = D_8FC02448; names = D_8FC02859; do { func_80049064(*ids + 0x1E, 0x136, 0, (s32)names); for (j = 0; j < 3; j++) { func_800495BC(*ids + *(u8 *)(records + 0x1D4 + j) * 0x26 + 0x19, 0x17C, "%d", j + 1); } records += 0x1DC; ids++; names += 0x4D40; } while (names != &D_8FC0C2D9); }
+    if (D_8FC0C6FB > 0) { records = (u8 *)&D_8FC0C2D8; ids = D_8FC02448; names = D_8FC02859; do { func_80049064(*ids + 0x1E, 0x136, 0, names); for (j = 0; j < 3; j++) { func_800495BC(*ids + *(u8 *)(records + 0x1D4 + j) * 0x26 + 0x19, 0x17C, "%d", j + 1); } records += 0x1DC; ids++; names += 0x4D40; } while (names != &D_8FC0C2D9); }
 }
 /* mkdraft:func_8FC009C4 end */
 
@@ -321,8 +361,8 @@ void func_8FC00FF8(void *dst, volatile u8 index) {
     u8 *end;
 
     if (index != 0) {
-        func_80003F74((u8 *)((u32)scratch & ~7U), (end = D_15833A0 + index * 0x44) - 0x44, end, 0);
-        _bcopy((s32 *)((u32)scratch & ~7U), dst, 0x44);
+        func_80003F74((u8 *)((uintptr_t)scratch & ~(uintptr_t)7), (end = D_15833A0 + index * 0x44) - 0x44, end, 0);
+        _bcopy((s32 *)((uintptr_t)scratch & ~(uintptr_t)7), dst, 0x44);
     }
 }
 
@@ -348,11 +388,11 @@ M2C_UNK func_80054E48(M2C_UNK);                     /* extern */
 M2C_UNK func_80055948(M2C_UNK);                     /* extern */
 u8 *func_8006218C(s32 arg0, s32 arg1, s32 arg2, s32 arg3); /* extern */ // PORT: as defined in game/src/615D0.c
 s32 func_80062304(u8 *arg0);                         /* extern */ // PORT: as defined in game/src/615D0.c
-extern M2C_UNK D_8FC0C2E5;
-extern M2C_UNK D_8FC0C468;
-extern M2C_UNK D_8FC0C4C1;
-extern M2C_UNK D_8FC0C644;
-extern M2C_UNK D_8FC0C740;
+
+
+
+
+
 
 void func_8FC01068(void) {
     s32 sp1C;
@@ -469,7 +509,7 @@ void func_8FC01288(void) {
     *(u8 *)((u8 *)&D_8FC02830 + 1) = 0;
 }
 
-extern u8 D_8FC02831; extern u8 D_8FC0C6FB; extern u8 func_8005D8CC(s32); extern u8 func_8005D92C(s32); extern void func_8FC00FD0(void); extern void func_80057908(u8); extern void func_8FC0117C(void); extern void func_8FC01288(void);
+extern u8 func_8005D8CC(s32); extern u8 func_8005D92C(s32); extern void func_8FC00FD0(void); extern void func_80057908(u8); extern void func_8FC0117C(void); extern void func_8FC01288(void);
 void func_8FC0135C(void) {
     s32 result;
     D_8FC02831 = 4;
@@ -501,13 +541,13 @@ void func_8FC01480(void) {
     u8 *record = (u8 *)((D_8FC02832 * 0x10) + &D_8FC0244C);
     switch (record[0]) {
     case 4:
-        _bcopy(*(s32 *)(record + 0xC), &D_8FC0C776, 0x20);
+        _bcopy(F84_Addr(F84_Be32(record + 0xC)), &D_8FC0C776, 0x20);
         *(u16 *)((u8 *)&D_8FC0C768 + 0x2E) = 0x1F;
         *(u16 *)((u8 *)&D_8FC0C768 + 0xC) = 0;
         *(s32 *)((u8 *)&D_8FC0C768 + 0x30) = 0;
         break;
     case 5:
-        _bcopy(*(s32 *)(record + 0xC), &D_8FC0C776, 0x16);
+        _bcopy(F84_Addr(F84_Be32(record + 0xC)), &D_8FC0C776, 0x16);
         *(u16 *)((u8 *)&D_8FC0C768 + 0x2E) = 0x15;
         *(u16 *)((u8 *)&D_8FC0C768 + 0xC) = 0;
         *(s32 *)((u8 *)&D_8FC0C768 + 0x30) = 1;
@@ -523,10 +563,10 @@ void func_8FC01530(void) {
     temp_v1 = (*(u8 *)((u8 *)(temp_v0) + (0)));
     switch (temp_v1) {                              /* irregular */
     case 4:
-        _bcopy(&D_8FC0C776, (*(s32 *)((u8 *)(temp_v0) + (0xC))), 0x20);
+        _bcopy(&D_8FC0C776, F84_Addr(F84_Be32((u8 *)(temp_v0) + 0xC)), 0x20);
         return;
     case 5:
-        _bcopy(&D_8FC0C776, (*(s32 *)((u8 *)(temp_v0) + (0xC))), 0x16);
+        _bcopy(&D_8FC0C776, F84_Addr(F84_Be32((u8 *)(temp_v0) + 0xC)), 0x16);
         return;
     }
 }

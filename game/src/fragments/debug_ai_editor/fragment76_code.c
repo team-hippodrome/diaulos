@@ -59,12 +59,12 @@ void func_8F700028(void* opaque) {
     }
 }
 
-extern F76MenuEntry D_8F701358[];
+extern F76MenuEntry D_8F701358[]; // PORT: lifted with the host layout (the N64 entries are 0x30 bytes, these are not)
 extern s32 D_8F701350, D_8F701354;
 void func_8F700420(void) {
     s32 index;
 
-    Ui_DrawGradientPanel(0, 0, 640, 480, (s32)&D_8F701350, (s32)&D_8F701354);
+    Ui_DrawGradientPanel(0, 0, 640, 480, (u8 *)&D_8F701350, (u8 *)&D_8F701354);
     func_800498C4();
     func_800496A4(16, 0);
     func_800495F8(320, 40, 1, D_8F7022D4);
@@ -85,20 +85,24 @@ void func_8F700420(void) {
 }
 
 
+// PORT: the 0x44-byte AI record copied from ROM. D_8F702368 was declared as one byte, so its lifted storage was
+// 4 bytes and each copy overwrote the menu bank and cursor words that follow it.
+static u8 sAiRecord[0x44];
+
 void func_8F700538(u8 arg0) {
     u8 *temp_a2;
 
     if (!arg0) {
         return;
     }
-    func_80003F74(&D_8F702368, (temp_a2 = D_15833A0 + arg0 * 0x44) - 0x44, temp_a2, 0);
+    func_80003F74(sAiRecord, (temp_a2 = D_15833A0 + arg0 * 0x44) - 0x44, temp_a2, 0);
 }
 void func_8F70058C(u8 arg0) {
     u8 *temp_a2;
     u8 temp_a3 = arg0;
     if (temp_a3 != 0) {
         temp_a2 = (u8 *)((u32)&D_15833A0 + (temp_a3 * 0x44));
-        Dma_CopyChunks(&D_8F702368, temp_a2 - 0x44, temp_a2);
+        Dma_CopyChunks(sAiRecord, temp_a2 - 0x44, temp_a2);
     }
 }
 
@@ -159,9 +163,9 @@ void func_8F7007B8(u8 arg0) {
     s32 sp1C;
 
     func_800226C0(1);
-    func_8F7005D8((D_8F7023B4 * 0x30) + ((u8*)D_8F701358), &sp1C);
-    func_8F700624((D_8F7023B4 * 0x30) + ((u8*)D_8F701358), &sp1C, arg0);
-    func_8F7006F0((D_8F7023B4 * 0x30) + ((u8*)D_8F701358), sp1C);
+    func_8F7005D8(&D_8F701358[D_8F7023B4], &sp1C);
+    func_8F700624(&D_8F701358[D_8F7023B4], &sp1C, arg0);
+    func_8F7006F0(&D_8F701358[D_8F7023B4], sp1C);
 }
 
 s32 func_8F700858(void *arg0) {
@@ -401,12 +405,12 @@ void func_8F700EF4(void) {
     s32 index = 0;
     if (((u8*)D_8F701358)[0] != 8) {
         do {
-            if (((u8*)D_8F701358)[index * 0x30 + 1] == D_8F7023B0) {
+            if (D_8F701358[index].bank == D_8F7023B0) {
                 D_8F7023B4 = index;
                 return;
             }
             index++;
-        } while (((u8*)D_8F701358)[index * 0x30] != 8);
+        } while (D_8F701358[index].kind != 8);
     }
 }
 
@@ -430,7 +434,7 @@ void func_8F700F90(void) {
 
 void func_8F700FD8(void) {
     s32 temp_v0;
-    temp_v0 = ((u8*)D_8F701358)[D_8F7023B4 * 0x30];
+    temp_v0 = D_8F701358[D_8F7023B4].kind;
     switch (temp_v0) {
     case 0:
         D_8F7023B8 = 0;

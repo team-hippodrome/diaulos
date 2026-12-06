@@ -8,52 +8,37 @@
 #include "65820.h"
 #include "78D0.h"
 #include "audio_cue_dispatch.h"
+#include "43700.h"
+#include "229E0.h"
 
 
-extern void *PokeIcon_AllocLoadContext(s32); // PORT: void * where the definition takes a pointer
 extern void PokeIcon_InitResourceArchives(void);
-extern s16 func_8002263C(void);
-extern u8 *ModelPreview_Create(void *, s32, s32); // PORT: void * where the definition takes a pointer
-extern void func_80042D54(u8 *, s32);
-extern void func_80042FBC(u8 *, s32);
-extern void Camera_ComputeEyeFromAngles(u8 *, u8 *, f32, s32, s32);
 extern f32 D_8F500990[];
 void func_8F500020(void) {
-    // Preview state at 0x8F5009A0 (cleared from +8). IDO shares one lui across
-    // neighbouring field stores only for a function-scope static; datamig_bss.ld
-    // pins this object's .bss at 0x8F5009A0.
-    static struct {
-        s32 unk_00;
-        s32 unk_04;
-        s16 unk_08;
-        s16 unk_0A;
-        s16 unk_0C;
-        s16 unk_0E;
-        s16 unk_10;
-        void *unk_14;
-        u8 *unk_18;
-        s32 unk_1C;
-    } D_8F5009A0;
-    u8 *p;
-    s32 sp20 = PokeIcon_AllocLoadContext(1);
+    // PORT: the decomp keeps the preview state in a function-scope static pinned at 0x8F5009A0 (datamig_bss.ld); on the
+    // host that is a private copy the later readers (D_8F5009A8.., D_8F5009B4, D_8F5009B8) never see. Write the
+    // lifted globals instead, with the host pointers (were s32 / N64 offsets into the preview state).
+    ModelPreviewState *preview;
+    S1_unk_D_86002F34_00C *camera;
+    void *context = PokeIcon_AllocLoadContext(1);
 
     PokeIcon_InitResourceArchives();
-    _bzero(&D_8F5009A0.unk_08, 0x18);
-    D_8F5009A0.unk_08 = 0;
-    D_8F5009A0.unk_0A = 0;
-    D_8F5009A0.unk_0C = 1;
-    D_8F5009A0.unk_0E = func_8002263C();
-    D_8F5009A0.unk_10 = 0;
-    D_8F5009A0.unk_18 = ModelPreview_Create((s32)(D_8F5009A0.unk_14 = (void *)sp20), 0x80, 0x80);
-    func_80042D54(D_8F5009A0.unk_18, 0);
-    D_8F5009A0.unk_1C = 0;
-    *(u16 *)D_8F5009A0.unk_18 &= 0xFFFD;
-    *(u16 *)D_8F5009A0.unk_18 &= 0xFFFB;
-    func_80042FBC(D_8F5009A0.unk_18, 0xAC);
-    *(f32 *)(D_8F5009A0.unk_18 + 0x10) *= D_8F500990[0];
-    if (*(u8 **)(*(u8 **)(D_8F5009A0.unk_18 + 0x18) + 0xC)) {} // FAKE: moves the camera pointer from v0 to v1.
-    p = *(u8 **)(*(u8 **)(D_8F5009A0.unk_18 + 0x18) + 0xC);
-    Camera_ComputeEyeFromAngles(p + 0xB4, p + 0xA8, 1250.0f, 0x71C, 0);
+    D_8F5009A8 = 0;
+    D_8F5009AA = 0;
+    D_8F5009AC = 1;
+    (&D_8F5009AC)[1] = func_8002263C();
+    D_8F5009B0 = 0;
+    D_8F5009B4 = context;
+    preview = ModelPreview_Create(context, 0x80, 0x80);
+    D_8F5009B8 = (u8 *)preview;
+    func_80042D54((u8 *)preview, 0);
+    D_8F5009BC = NULL;
+    preview->flags &= 0xFFFD;
+    preview->flags &= 0xFFFB;
+    func_80042FBC(preview, 0xAC);
+    preview->scale *= D_8F500990[0];
+    camera = ((S1_GraphNode *)preview->layout)->unk_0C;
+    Camera_ComputeEyeFromAngles(&camera->unk_60.at, &camera->unk_60.eye, 1250.0f, 0x71C, 0);
 }
 
 extern void func_8004972C(s32, s32, s32, s32);
@@ -118,7 +103,6 @@ f32 D_8F500990[4] = { 0.6f, 0.0f, 0.0f, 0.0f };
 
 extern s32 ModelAnim_IsFinished(void*);
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-extern u8 *func_80043678(void*); // PORT: returns the pixels
 u8 *D_8F5009BC; // PORT: C-owned so it holds the 8-byte pixel pointer
 extern void BgStage_DrawFrame(void);
 extern void func_800468A0(u8 *);
@@ -126,7 +110,7 @@ extern void Ui_DrawAnimatedTextureMarker(s16, s16);
 extern void func_80008648(void);
 void func_8F500414(void) {
     s16* animation;
-    u8* node = *(u8**)(D_8F5009B8 + 0x1C);
+    u8* node = ((ModelPreviewState *)D_8F5009B8)->model; // PORT: typed (was +0x1C)
 
     animation = &D_8F5009B0;
     if (ModelAnim_IsFinished(node)) {

@@ -211,6 +211,13 @@ void SramWriteFile() {
 bool IsFlash(OSPiHandle* h) { return h->type == DEVICE_TYPE_FLASH; }
 } // namespace
 
+// The flash save's path (PORT_FLASH_FILE, else diaulos.flash): enhancements keep their side files beside it.
+extern "C" const char* Port_FlashFilePath(void) {
+    static std::string path;
+    path = FlashPath();
+    return path.c_str();
+}
+
 
 extern "C" void Port_BeginFlashBankWrite() {
     gFlashBankWrite = true;

@@ -4,6 +4,7 @@
 #include "3280.h"
 #include "4420.h"
 #include "47580.h"
+#include "4420.h"
 #include "4CC20.h"
 #include "4EE50.h"
 #include "4F800.h"
@@ -15,7 +16,7 @@
 #include "8470.h"
 
 
-s32 func_8F200020(s32 kind, TargetGraphNode* node) {
+s32 func_8F200020(s32 kind, UiNode* node) { // PORT: a host UiNode (x, y at +8, +0xA)
     switch (kind) {
     case 0:
         break;
@@ -65,18 +66,18 @@ extern void func_8004DCFC(u8*, s32*);
 // PORT: func_8004E308 is declared in 4EE50.h
 
 void func_8F20015C(void) {
-    s32 allocation;
-    s32 script;
+    void *allocation; // PORT: pointers (were s32)
+    void *script;
 
     if (D_8F200904 != D_8F200908) {
         main_pool_pop_state(0x73636C64);
         main_pool_push_state(0x73636C64);
         script = func_8004DC6C(D_8F200908 = D_8F200904);
-        func_8004DCFC((u8*)(u32)script, NULL);
+        func_8004DCFC(script, NULL);
         allocation = MainPool_AllocState(main_pool_get_available(), 0);
         D_8F20090C = func_8004EB58(allocation, script);
         MainPool_FinalizeAllocation(allocation);
-        func_8004E308((TargetGraphNode*)(u32)D_8F20090C, func_8F200020, NULL);
+        func_8004E308(D_8F20090C, func_8F200020, NULL);
     }
 }
 
@@ -137,18 +138,18 @@ void func_8F200258(void) {
         y = 215;
     }
     if (func_8003514C() == 0) {
-        func_800495BC(x, y, D_8F2008D0, *(s16*)((u8*)(u32)D_8F20090C + 8), *(s16*)((u8*)(u32)D_8F20090C + 0xA));
+        func_800495BC(x, y, D_8F2008D0, D_8F20090C->x, D_8F20090C->y);
     } else {
-        func_800495BC(x, y, D_8F2008E4, *(s16*)((u8*)(u32)D_8F20090C + 8), *(s16*)((u8*)(u32)D_8F20090C + 0xA));
+        func_800495BC(x, y, D_8F2008E4, D_8F20090C->x, D_8F20090C->y);
     }
     func_800499EC();
 }
 
 void func_8F200424(void) {
-    u8 *value;
+    UiNode *value;
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&D_800D0510, 0x5295);
-    value = (u8 *)D_8F20090C;
+    value = D_8F20090C;
     if (value != NULL) {
         func_800503A4(value);
     }
@@ -161,16 +162,16 @@ void func_8F200424(void) {
 
 
 s32 func_8F200494(void) {
-    u8* table = *(u8**)((u8*)(u32)D_8F200900 + 0x1C);
+    s32 count = ((BinArchive *)ResourceManager_GetArchive(6))->num_files; // PORT: was the archive's N64 header (+0x1C, +0xC)
     s32 result = 0;
 
     if (D_80087200->buttonsRepeat & 0x200) {
         if (--D_8F200904 < 0) {
-            D_8F200904 = *(u32*)(table + 0xC) - 1;
+            D_8F200904 = count - 1;
         }
     }
     if (D_80087200->buttonsRepeat & 0x100) {
-        if (++D_8F200904 > *(u32*)(table + 0xC) - 1) {
+        if (++D_8F200904 > count - 1) {
             D_8F200904 = 0;
         }
     }
@@ -228,7 +229,7 @@ void func_8F20063C(void) {
     do {
         main_pool_push_state(0x7265736F);
         /* The original configuration reads the signed low byte of this halfword. */
-        func_80008514(StageContext_Allocate(*((s8*)&D_8F200870 + 1), 0, 2, 0, 2, 1));
+        func_80008514(StageContext_Allocate((s8)D_8F200870 /* PORT: the low byte of the s16 (+1 on the big-endian N64) */, 0, 2, 0, 2, 1));
         func_800086A4(2);
         StageFade_StartFromOpaque(5);
         main_pool_push_state(0x73636C64);

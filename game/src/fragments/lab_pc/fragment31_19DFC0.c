@@ -14,6 +14,23 @@
 
 
 
+// PORT: the blocks behind D_882348F0 and D_88234900 as host structs (the N64 packed 4-byte pointers at +0/+4/+0x38, which
+// truncated host pointers, and the text at +8 overlapped the 8-byte entry pointer).
+typedef struct LabPCTipDialog {
+    u8 *window;
+    LabPCTextList list;
+    u8 *line; // the list's single string
+    char text[0x200];
+} LabPCTipDialog;
+#define TIP_DLG ((LabPCTipDialog *)D_882348F0)
+
+typedef struct LabPCEntryDialog {
+    u8 *window;
+    u8 *entry;
+    char title[0x40];
+} LabPCEntryDialog;
+#define ENTRY_DLG ((LabPCEntryDialog *)D_88234900)
+
 void func_8822AD40(void) {
     D_880068B8 = 0;
 }
@@ -35,14 +52,14 @@ void func_8822AD4C(void) {
 
 void func_8822ADB0(void) {
     if (D_80087200->buttonsPressed & 0xC000) {
-        func_88004990(**(u8 **)D_882348F0, 0);
+        func_88004990(TIP_DLG->window[0], 0);
         D_880068B8 = 1;
     }
 }
 
 extern void func_889033A0(void *arg0);// PORT: as defined in game/src/fragments/lab_widget_tree/fragment38_1D8990.c
 void func_8822AE04(void) {
-    func_889033A0((D_882348F0 + 4));
+    func_889033A0(&TIP_DLG->list);
 }
 
 // RGB text colors; the format strings push them as <COL1,PUSH,r,g,b,255>.
@@ -68,21 +85,21 @@ extern s32 func_8004C594(s32 index, s32 value);
 void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
 
 
-void func_8822AF00(s32 arg0) {
+void func_8822AF00(const void *arg0) { // PORT: a pointer (was s32, truncated)
     s32 pad; // FAKE: unused local, only forces retail's frame (0x160) so result lands at 0x158
     s32 result;
     u8 buf1[0x80];
     u8 buf2[0x80];
 
     if (D_882347BC != 0) {
-        D_882348F0 = (u32)Util_Malloc(0x23C);
+        D_882348F0 = Util_Malloc(sizeof(LabPCTipDialog));
         func_8004C54C(0x1A, arg0);
         switch (D_882347BC) {
         case 0x800:
             func_8004C54C(0x25, func_8822AE2C((char *)buf1, ((u8 *)D_8800EF54)[0], ((u8 *)D_8800EF54)[1]));
             func_8004C54C(0x28, func_8822AE2C((char *)buf2,
-                                                      *(u8 *)(*(s32 *)*(s32 *)D_882345F4 + 8),
-                                                      *(u8 *)(*(s32 *)D_882345F4 + 4)));
+                                                      ((BoxEntry58 *)D_882345F4)->box->group->index,
+                                                      ((BoxEntry58 *)D_882345F4)->box->index));
             result = 0x76;
             break;
         case 1:
@@ -125,9 +142,9 @@ void func_8822AF00(s32 arg0) {
             result = 0x81;
             break;
         }
-        *(s32 *)(D_882348F0 + 0x38) = func_8004C8A0((void *)(D_882348F0 + 0x3C), 0x200, 0x25, result);
-        func_88002AA8((void *)(D_882348F0 + 4), 0, (void *)(D_882348F0 + 0x38), 1, 8, 1, 6, 0xF, 0x12, 0xD, 0x10, 0, 0, &D_88006020);
-        *((void **)((u8 *)D_882348F0)) = (void *)((u8 *)&D_8800ED50[func_88004804((D_882348F0 + 4), 0, 0x17C, 0x11F, 4, 1, 0xFF, 0xAA, 0x8C, &func_8822ADB0, &func_8822AE04, &func_8822AD40, &func_8822AD4C, 0, 0)]);
+        TIP_DLG->line = func_8004C8A0(TIP_DLG->text, 0x200, 0x25, result);
+        func_88002AA8(&TIP_DLG->list, 0, &TIP_DLG->line, 1, 8, 1, 6, 0xF, 0x12, 0xD, 0x10, 0, 0, &D_88006020);
+        TIP_DLG->window = (u8 *)&D_8800ED50[func_88004804(&TIP_DLG->list, 0, 0x17C, 0x11F, 4, 1, 0xFF, 0xAA, 0x8C, &func_8822ADB0, &func_8822AE04, &func_8822AD40, &func_8822AD4C, 0, 0)];
         D_880068B4 = 0;
         D_882347BC = 0;
     }
@@ -146,7 +163,7 @@ void func_8822B24C(void) {
 
 void func_8822B284(void) {
     if (D_80087200->buttonsPressed & 0xC000) {
-        func_88004990(**(u8 **)D_88234900, 0);
+        func_88004990(ENTRY_DLG->window[0], 0);
         D_880068B8 = 1;
     }
 }
@@ -174,18 +191,18 @@ void func_8822B2D8(void) {
     func_880008B0(210, 257, 332);
     func_800498C4();
     func_800496A4(4, 1);
-    func_80048E30(D_8800687C, 210, 235, (const char *)(D_88234900 + 8), 1);
-    if (*(s8 *)(*(u8 **)(D_88234900 + 4) + 0x66) != 0) {
+    func_80048E30(D_8800687C, 210, 235, ENTRY_DLG->title, 1);
+    if (*(s8 *)(ENTRY_DLG->entry + 0x66) != 0) {
         func_80048E30(D_8800687C, 280, 321,
-                      (const char *)(*(u8 **)(D_88234900 + 4) + 0x66), 1);
+                      (const char *)(ENTRY_DLG->entry + 0x66), 1);
         func_80048E30(D_8800687C, 365, 321, (const char *)func_8004C874(13, 9), 1);
         func_80049668(0);
         func_800495F8(400, 321, 0, D_882344F0,
-                      *(u16 *)(*(u8 **)(D_88234900 + 4) + 0x72));
+                      *(u16 *)(ENTRY_DLG->entry + 0x72));
         func_800496A4(8, 1);
         func_8004989C(26);
         func_80047634(1);
-        func_80049064(376, 267, 1, *(u8 **)(D_88234900 + 4));
+        func_80049064(376, 267, 1, (const char *)ENTRY_DLG->entry);
         func_80047650(1);
     }
 }
@@ -201,12 +218,12 @@ void *func_8820137C(void *arg0); // PORT: as defined in src/fragments/lab_pc/fra
 
 void func_8822B43C(u8 arg0)
 {
-  D_88234900 = Util_Malloc(0x48);
-  *((s32 *) (((u8 *) D_88234900) + 4)) = func_8820137C(D_882345F4);
+  D_88234900 = Util_Malloc(sizeof(LabPCEntryDialog));
+  ENTRY_DLG->entry = func_8820137C(D_882345F4);
   func_8004C54C(0x18, func_800635E0(arg0));
-  func_8004C8A0(D_88234900 + 8, 0x40, 0x25, 0x75);
-  *((void **) (((u8 *) D_88234900) + 0)) = (void *) ((u8 *)&D_8800ED50[func_88004804(0, 3, 0xC7, 0xE0, 0, 1, 0xDC, 0xDC, 0xB4, &func_8822B284, &func_8822B2D8, &func_8822B240, &func_8822B24C, 2, 0)]);
-  *((s16 *) (((u8 *) (*((void **) (((u8 *) D_88234900) + 0)))) + 0x10)) = 0x165;
-  *((s16 *) (((u8 *) (*((void **) (((u8 *) D_88234900) + 0)))) + 0x12)) = 0x81;
+  func_8004C8A0(ENTRY_DLG->title, 0x40, 0x25, 0x75);
+  ENTRY_DLG->window = (u8 *)&D_8800ED50[func_88004804(0, 3, 0xC7, 0xE0, 0, 1, 0xDC, 0xDC, 0xB4, &func_8822B284, &func_8822B2D8, &func_8822B240, &func_8822B24C, 2, 0)];
+  *(s16 *)(ENTRY_DLG->window + 0x10) = 0x165;
+  *(s16 *)(ENTRY_DLG->window + 0x12) = 0x81;
   D_880068B4 = 0;
 }

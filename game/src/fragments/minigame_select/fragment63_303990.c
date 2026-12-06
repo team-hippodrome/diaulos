@@ -429,7 +429,7 @@ void func_87E00D54(void) {
 }
 /* mkdraft:func_87E00D54 end */
 
-void func_87E00E04(s32 arg0) {
+void func_87E00E04(s32 *arg0) {
     D_87E1BA20->unk_3114 += 1;
     if (D_87E1BA20->unk_3114 >= 5) {
         func_87F0EFA0(D_87E1BA20->session, (D_87E1BA20->session)[0x2182], 1);
@@ -453,7 +453,7 @@ void func_87E00E04(s32 arg0) {
     }
 }
 
-void func_87E00ED4(s32 arg0) {
+void func_87E00ED4(s32 *arg0) {
     s32 temp_v0;
     temp_v0 = func_87E04114(&D_87E1BA20->unk_2B0);
     if (temp_v0 != 2) {
@@ -470,7 +470,7 @@ void func_87E00ED4(s32 arg0) {
 }
 
 
-void func_87E00F4C(s32 arg0) {
+void func_87E00F4C(s32 *arg0) {
     s32 state = func_87E04ED4(&D_87E1BA20->unk_4B8);
 
     if (state != 5) {
@@ -535,7 +535,7 @@ void func_87E0101C(s32 *state) {
     }
 }
 
-void func_87E01128(u8 *arg0) {
+void func_87E01128(s32 *arg0) {
     s32 mode = func_87E0A620(&D_87E1BA20->unk_8C4);
     switch (mode) {
     case 3:
@@ -545,7 +545,7 @@ void func_87E01128(u8 *arg0) {
         return;
     case 1:
         D_87E1BA20->result = *(s8 *)(D_87E1BA20->session + 0x2183);
-        *(s32 *)arg0 = 2;
+        *arg0 = 2; // PORT: arg0 is the loop state pointer (was cast through s32, truncating the host pointer)
         StageFade_StartFromTransparent(5);
         return;
     case 2:
@@ -579,19 +579,19 @@ void func_87E0123C(s32 *arg0) {
             func_87E00C70(arg0);
             break;
         case 1:
-            func_87E00ED4((s32)arg0);
+            func_87E00ED4(arg0);
             break;
         case 2:
-            func_87E00E04((s32)arg0);
+            func_87E00E04(arg0);
             break;
         case 3:
-            func_87E00F4C((s32)arg0);
+            func_87E00F4C(arg0);
             break;
         case 4:
             func_87E0101C(arg0);
             break;
         case 5:
-            func_87E01128((s32)arg0);
+            func_87E01128(arg0);
             break;
         case 6:
             func_87E00BDC(arg0);

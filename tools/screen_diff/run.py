@@ -265,8 +265,10 @@ def run_port(r, out, extra_env, emit=False):
     # Stadium 2 saves to the flash: a fresh (erased) one per run, or the port would read build/diaulos.flash, left by
     # earlier runs (White City showed Round 2)
     flash = os.path.join(out, "port.flash")
-    if os.path.exists(flash):
-        os.remove(flash)
+    # and the enhancements' side files beside it (<flash>.hue: the hue choice), so each run starts from no choices
+    for path in (flash, flash + ".hue"):
+        if os.path.exists(path):
+            os.remove(path)
     if r["flash"]:
         shutil.copyfile(r["flash"], flash)
     if r["save"]:

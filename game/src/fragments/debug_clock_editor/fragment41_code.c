@@ -487,8 +487,8 @@ void func_88C015DC(void) {
         D_88C01A60->unk2E = 0x1FF;
         status = D_88C01A60->unk28;
         if (D_88C01A60->unk28 != 2) {
-            func_8005F3B0(0, (s32) &((Frag41_SaveState *) D_88C01A60)->unk10, (s32) &((Frag41_SaveState *) D_88C01A60)->unk12,
-                          (s32) &((Frag41_SaveState *) D_88C01A60)->unk13, (s32) &((Frag41_SaveState *) D_88C01A60)->unk14);
+            func_8005F3B0(0, &((Frag41_SaveState *) D_88C01A60)->unk10, &((Frag41_SaveState *) D_88C01A60)->unk12,
+                          &((Frag41_SaveState *) D_88C01A60)->unk13, &((Frag41_SaveState *) D_88C01A60)->unk14);
             day_delta = (state->unk00 - ((Frag41_SaveState *) D_88C01A60)->unk10) & 0xFF;
             ((Frag41_SaveState *) D_88C01A60)->unk2C = day_delta;
             D_88C01A60->unk2E = day_delta + 0x1FF;
@@ -526,7 +526,7 @@ s32 fragment41_main(s32 arg0, s32 arg1) {
     func_88C01494();
     func_88C014D8();
     func_80008574();
-    Util_Free((s32) D_88C01A60);
+    Util_Free(D_88C01A60); // PORT: no s32 cast (it truncated the host pointer)
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

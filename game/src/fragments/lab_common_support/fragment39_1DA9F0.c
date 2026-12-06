@@ -230,8 +230,7 @@ void func_88A00D0C(void *arg0) { // PORT: arg0 is the memory pool (was s32)
     _bcopy(ITEM_SOURCE->lists[2], ITEM_STORAGE->lists[2], *(u8 *)((u8 *)D_88A01C60 + 0xA8) * 2);
     *(u8 *)((u8 *)D_88A01C64 + 0xFC) = *(u8 *)((u8 *)D_88A01C60 + 0xA8);
     for (var_s1 = 0; var_s1 != 4; var_s1++) {
-        temp_s1 = var_s1 * 4;
-        ITEM_STORAGE->dirty[temp_s1] = 0;
+        ITEM_STORAGE->dirty[var_s1] = 0; // PORT: was indexed by the N64 byte offset (var_s1 * 4), which cleared the list pointers behind dirty[]
         func_88A015A0(var_s1);
     }
 }
