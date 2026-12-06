@@ -4157,7 +4157,7 @@ extern s16 D_8AB17244;
 extern s16 D_8AB17246;
 extern s16 D_8AB17248;
 extern s16 D_8AB1724A;
-extern u8 D_8AB17260[];
+extern u8 D_8AB17260[0x100]; // PORT: sized (the Trainer Class test's 256-byte message buffer); unsized it was lifted as 4 bytes and _bzero(D_8AB17260, 256) cleared D_8AB17380
 extern s16 D_8AB17400;
 extern s32 D_8AB17408;
 extern u8* D_8AB17438;

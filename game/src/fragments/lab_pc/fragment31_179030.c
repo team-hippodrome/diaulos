@@ -15,8 +15,12 @@
 
 // PORT: Util_Free is declared in port_types.h
 
+// PORT: the close callback func_88205EB0 stores; the N64 keeps it in the word at D_882346F8 + 0x9C, which a host
+// pointer does not fit (and its callers' 8-byte pointer is not an s32).
+static void (*sCloseCallback)(void);
+
 void func_88205DB0(void) {
-    (*(s32 (**)())((u8 *)D_882346F8 + 0x9C))();
+    sCloseCallback();
     Util_Free(D_882346F8);
 }
 
@@ -44,7 +48,7 @@ extern s32 func_8004C8C0(u16 arg0);
 extern void func_88200020(u8 count);
 
 
-void func_88205EB0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8, s16 arg9, s16 arg10, s16 arg11, s16 arg12, s16 arg13, s16 arg14, s16 arg15, s16 arg16, s16 arg17, s16 arg18, s16 arg19, s16 arg20, s16 arg21, s16 arg22, s16 arg23, s16 arg24, s16 arg25, s16 arg26, s16 arg27, s16 arg28, s16 arg29, s16 arg30, s16 arg31, s16 arg32, s16 arg33, s16 arg34, s16 arg35, s16 arg36, s16 arg37, s16 arg38, s16 arg39, s16 arg40, s16 arg41, s16 arg42, s16 arg43, s16 arg44, s16 arg45, s16 arg46, s16 arg47, s16 arg48, s16 arg49, s16 arg50, s16 arg51, s16 arg52, s16 arg53, s16 arg54, s16 arg55, s16 arg56, s16 arg57, s16 arg58, s16 arg59, s16 arg60, s16 arg61, s16 arg62, s16 arg63, s16 arg64, s16 arg65, s16 arg66, s16 arg67, s16 arg68, s16 arg69, s16 arg70, s16 arg71, s16 arg72, s16 arg73, s16 arg74, s16 arg75, u8 arg76, u8 arg77, s32 arg78) {
+void func_88205EB0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8, s16 arg9, s16 arg10, s16 arg11, s16 arg12, s16 arg13, s16 arg14, s16 arg15, s16 arg16, s16 arg17, s16 arg18, s16 arg19, s16 arg20, s16 arg21, s16 arg22, s16 arg23, s16 arg24, s16 arg25, s16 arg26, s16 arg27, s16 arg28, s16 arg29, s16 arg30, s16 arg31, s16 arg32, s16 arg33, s16 arg34, s16 arg35, s16 arg36, s16 arg37, s16 arg38, s16 arg39, s16 arg40, s16 arg41, s16 arg42, s16 arg43, s16 arg44, s16 arg45, s16 arg46, s16 arg47, s16 arg48, s16 arg49, s16 arg50, s16 arg51, s16 arg52, s16 arg53, s16 arg54, s16 arg55, s16 arg56, s16 arg57, s16 arg58, s16 arg59, s16 arg60, s16 arg61, s16 arg62, s16 arg63, s16 arg64, s16 arg65, s16 arg66, s16 arg67, s16 arg68, s16 arg69, s16 arg70, s16 arg71, s16 arg72, s16 arg73, s16 arg74, s16 arg75, u8 arg76, u8 arg77, void (*arg78)(void)) {
     s32 unk_01;
 
     D_882346F8 = Util_Malloc(0xA0);
@@ -139,7 +143,7 @@ void func_88205EB0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s
     *(s16 *)((u8 *)D_882346F8 + 0x98) = arg75;
     *(u8 *)((u8 *)D_882346F8 + 0) = arg76;
     *(u8 *)((u8 *)D_882346F8 + 1) = arg77;
-    *(s32 *)((u8 *)D_882346F8 + 0x9C) = arg78;
+    sCloseCallback = arg78;
     func_88200020(4);
     unk_01 = *(u8 *)((u8 *)D_882346F8 + 1);
     // The 4th argument scales the value at +0x50 by the byte at +1 (minus one
