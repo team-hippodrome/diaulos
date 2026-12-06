@@ -117,6 +117,10 @@ extern void func_88205EB0(s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16,
 #define RAND_OFFSET(k) ((f32)(k) * func_80001FF0() / 60.0f + ((func_80001FF0() * (f32)(k) / 60.0f > 0.0f) ? 0.5f : -0.5f))
 
 
+// PORT: the N64 kept this pointer in a 4-byte slot at D_88234700+0x1990; a host pointer is 8 bytes, so it was truncated
+// (crash in _Printf) and the width bytes at +0x1994.. overwrote its upper half. It lives here instead.
+static void *sD_88234700_Text1990;
+
 void func_88208174(void) {
     u32 i;
     void *pool; // PORT: mem_pool_try_init result (was s32, truncated)
@@ -150,10 +154,10 @@ void func_88208174(void) {
         370, 79, 80, 112, 249, 112, 379, 112, 548, 112,
         144, 112, 162, 112, 162, 290, 182, 290, 443, 112,
         461, 112, 461, 290, 481, 290, 6, 34, func_88207ED0);
-    *(s32 *)((u8 *)D_88234700 + 0x1990) = func_8004C874(0xD, 0x15);
-    ((u8 *)D_88234700)[0x1994] = func_80049148(4, 1, "%s%d", *(s32 *)((u8 *)D_88234700 + 0x1990), 9);
-    ((u8 *)D_88234700)[0x1995] = func_80049148(4, 1, "%s%d", *(s32 *)((u8 *)D_88234700 + 0x1990), 0x63);
-    ((u8 *)D_88234700)[0x1996] = func_80049148(4, 1, "%s%d", *(s32 *)((u8 *)D_88234700 + 0x1990), 0x64);
+    sD_88234700_Text1990 = func_8004C874(0xD, 0x15);
+    ((u8 *)D_88234700)[0x1994] = func_80049148(4, 1, "%s%d", sD_88234700_Text1990, 9);
+    ((u8 *)D_88234700)[0x1995] = func_80049148(4, 1, "%s%d", sD_88234700_Text1990, 0x63);
+    ((u8 *)D_88234700)[0x1996] = func_80049148(4, 1, "%s%d", sD_88234700_Text1990, 0x64);
     ((u8 *)D_88234700)[0x1997] = func_80049290(4, 1, "9");
     ((u8 *)D_88234700)[0x1998] = func_80049290(4, 1, "99");
     ((u8 *)D_88234700)[0x1999] = func_80049290(4, 1, "999");
@@ -763,7 +767,8 @@ void func_8820A638(u8 arg0, u8 arg1)
   s16 bottom;
   u32 row;
   void **entry;
-  entry = &(*((void ***) (func_88201ED0(((u8 *) D_88234700)[(((u32) arg0) * 2) + 0xA], ((u8 *) D_88234700)[(((u32) arg0) * 2) + 0xB]) + 0x10)))[D_88234700->records[arg0].unk_12];
+  // PORT: the entries pointer is the host field at the end of Box; +0x10 is the N64 4-byte slot (garbage here)
+  entry = &((void **)((Box *)func_88201ED0(((u8 *) D_88234700)[(((u32) arg0) * 2) + 0xA], ((u8 *) D_88234700)[(((u32) arg0) * 2) + 0xB]))->entries)[D_88234700->records[arg0].unk_12];
   x = (!arg0) ? (0x47) : (0x170);
   // FAKE: dead assignment. Its only effect is the comparison temporary: CSE creates a
   // stack temp for (arg0 != 0) before arg1's narrowed u8 temp, which moves that temp
@@ -904,7 +909,7 @@ void func_8820AAD0(s16 arg0, s16 arg1, u8 *arg2) {
             x--;
         }
 
-        func_80048E30(D_8800687C, x, y, *(s32 *)((u8 *)D_88234700 + 0x1990), 1);
+        func_80048E30(D_8800687C, x, y, sD_88234700_Text1990, 1);
     }
 }
 
@@ -928,7 +933,8 @@ void func_8820ACD0(u8 slot, u8 limit) {
             Color88217F70 gray;
             u8 **entry;
 
-            entry = (u8 **)(*(u32 *)(func_88201ED0(((u8 *)D_88234700)[((u32)slot) * 2 + 0xA], ((u8 *)D_88234700)[((u32)slot) * 2 + 0xB]) + 0x10) + D_88234700->records[slot].unk_12 * 4);
+            // PORT: the entries pointer is the host field at the end of Box (+0x10 is the N64 4-byte slot)
+            entry = (u8 **)((Box *)func_88201ED0(((u8 *)D_88234700)[((u32)slot) * 2 + 0xA], ((u8 *)D_88234700)[((u32)slot) * 2 + 0xB]))->entries + D_88234700->records[slot].unk_12;
             color = slot == 0 ? 0x4D : 0x176;
             {
                 u16 available = *(u16 *)D_88234700->records[slot].unk_14;
@@ -1217,8 +1223,8 @@ void func_8820B6C8(void) {
             for(x=174,i=0;i!=4;i+=2,x+=290) {
                 switch(((u8 *)D_88234700 + i)[10]) {
                 case 0:label=func_8004C874(32,0);break;
-                case 1:func_8005EE88(D_88006868,((u8 *)D_88234700 + i)[11],text);label=(s32)text;break;
-                case 2:func_80053524(((u8 *)D_88234700 + i)[11],text);label=(s32)text;break;
+                case 1:func_8005EE88(D_88006868,((u8 *)D_88234700 + i)[11],text);label=text; /* PORT: was (s32)text, truncating the host pointer */break;
+                case 2:func_80053524(((u8 *)D_88234700 + i)[11],text);label=text; /* PORT: was (s32)text, truncating the host pointer */break;
                 }
                 func_80049064(x,83,1,label);
             }

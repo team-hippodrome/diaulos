@@ -59,11 +59,23 @@ void func_8822C374(s32 arg0) {
 
 // PORT: func_8004C874 is declared in port_types.h
 
+// PORT: host layout of the block behind D_88234920 (0x50 bytes on the N64: window pointer at 0, the slot at 4, four string
+// pointers at 8, the text menu at 0x18, the cursor at 0x40 inside it, the per-entry reject flags at 0x4C). Its pointers
+// are 8 bytes here, so the N64 byte offsets overlapped each other.
+typedef struct LabPCItemMenu {
+    u8 *window;
+    u8 slot;
+    u8 *strings[4];
+    LabPCTextList list;
+    u8 flags[4];
+} LabPCItemMenu;
+#define ITEM_MENU ((LabPCItemMenu *)D_88234920)
+
 void func_8822C4A0(void) {
     s32 sp1C;
     s32 var_a1;
 
-    switch (*(s16 *)((u8 *) D_88234920 + 0x40)) {
+    switch (ITEM_MENU->list.selected) {
     case 0:
         if (func_8800005C() != 0) {
             var_a1 = 0x16;
@@ -103,7 +115,7 @@ void func_8822C570(void) {
 }
 
 void func_8822C5AC(void) {
-    func_88004990(**D_88234920, 0);
+    func_88004990(ITEM_MENU->window[0], 0);
     D_880068B8 = 1;
     D_88234714 = 0;
 }
@@ -116,24 +128,24 @@ void func_8822C5EC(void) {
 
     pressed = *(u16 *)((u8 *)D_80087200 + 8);
     if (pressed & A_BUTTON) {
-        if (((unk_D_88234920 *)D_88234920)->unk_4C[((unk_D_88234920 *)D_88234920)->cursor] != 0) {
+        if (ITEM_MENU->flags[ITEM_MENU->list.selected] != 0) {
             func_800226C0(73);
         } else {
             func_800226C0(71);
-            func_8820C114(((unk_D_88234920 *)D_88234920)->unk_04, ((unk_D_88234920 *)D_88234920)->cursor);
+            func_8820C114(ITEM_MENU->slot, ITEM_MENU->list.selected);
             func_8822C5AC();
         }
     } else if (pressed & B_BUTTON) {
         func_800226C0(72);
         func_8822C5AC();
     } else {
-        func_88002720(&((unk_D_88234920 *)D_88234920)->cursor, ((unk_D_88234920 *)D_88234920)->unk_24, D_88006020);
+        func_88002720(&ITEM_MENU->list.selected, ITEM_MENU->list.count, D_88006020);
     }
 }
 
 // PORT: LabPC_DrawSelectableTextList is declared in fragment38.h
 void func_8822C6AC(void) {
-    LabPC_DrawSelectableTextList(*D_88234920, (u8 *)D_88234920 + 0x18);
+    LabPC_DrawSelectableTextList(ITEM_MENU->window, &ITEM_MENU->list);
 }
 
 // PORT: Util_Malloc is declared in port_types.h
@@ -149,34 +161,34 @@ void func_8822C6D8(u8 arg0, s32 *arg1, u8 *arg2) {
         u8 *flags;
     } mask;
 
-    D_88234920 = Util_Malloc(80);
+    D_88234920 = Util_Malloc(sizeof(LabPCItemMenu));
+    _bzero(D_88234920, sizeof(LabPCItemMenu));
     if (func_8800005C() != 0) {
         text_id = 17;
     } else {
         text_id = 18;
     }
-    D_88234920[2] = func_8004C874(33, text_id);
-    D_88234920[3] = arg2;
-    D_88234920[4] = func_8004C874(33, 20);
-    D_88234920[5] = func_8004C874(33, 21);
+    ITEM_MENU->strings[0] = func_8004C874(33, text_id);
+    ITEM_MENU->strings[1] = arg2;
+    ITEM_MENU->strings[2] = func_8004C874(33, 20);
+    ITEM_MENU->strings[3] = func_8004C874(33, 21);
     mask.enabled = 1;
-    mask.flags = (u8 *)D_88234920 + 76;
-    _bzero((u8 *)D_88234920 + 76, 4);
+    mask.flags = ITEM_MENU->flags;
     for (i = 0; i < 2; i++, arg1++) {
-        ((u8 *)D_88234920)[*arg1 + 76] = 1;
+        ITEM_MENU->flags[*arg1] = 1;
     }
-    func_88002AA8((u8 *)D_88234920 + 24, 0, D_88234920 + 2, 4,
+    func_88002AA8(&ITEM_MENU->list, 0, ITEM_MENU->strings, 4,
                   8, 1, 6, 15, 16, 13, 16, 0, 0, &mask);
-    ((u8 *)D_88234920)[4] = arg0;
+    ITEM_MENU->slot = arg0;
     if (arg0 == 0) {
         x = 163;
     } else {
         x = 474;
     }
-    slot = func_88004804(((u8 *)D_88234920 + 24), 0, (s16)x, 104, 1, 1,
+    slot = func_88004804(&ITEM_MENU->list, 0, (s16)x, 104, 1, 1,
                          220, 220, 180, (s32 *)func_8822C5EC, (s32 *)func_8822C6AC,
                          (s32 *)func_8822C53C, (s32 *)func_8822C570, 0, 0);
-    *D_88234920 = (u8 *)&D_8800ED50[slot];
+    ITEM_MENU->window = (u8 *)&D_8800ED50[slot];
     D_880068B4 = 0;
 }
 

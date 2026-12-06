@@ -659,7 +659,7 @@ void func_8821811C(void) {
     // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
                 for (i = 0; i != n; i++, y += 0x14) {
                     func_882180C4(i, y, &r0, &r1);
-    if (c) { } // FAKE
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
                     if ((((*(s16 *)(D_88006880 + 0xA)) + i) & 1) == 0) {
                         gDPFillRectangle(D_800D0510++, 48, r0, 77, r1);
                     } else {
@@ -689,7 +689,7 @@ void func_8821811C(void) {
                     s3 += *s4;
                 }
             }
-            gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, (FILLCOL(D_88233B60 + 6) << 16) | (FILLCOL(D_88233B60 + 6) + c * 0)); // FAKE
+            gDPPipeSync(D_800D0510++); gDPSetFillColor(D_800D0510++, (FILLCOL(D_88233B60 + 6) << 16) | FILLCOL(D_88233B60 + 6)); // PORT: decomp FAKE dropped: `+ c * 0` read an uninitialised local (UB)
             if ((SB->active != 0 && (s0 = (*(s16 *)(D_88006880 + 0xA) == 0 && *(s16 *)(D_88006880 + 0x22) == 0) ? 0 : 1)) || D_889041B4 == 3) {
                 gDPFillRectangle(D_800D0510++, 78, 125, 165, 144); }
             if (SB->active != 0) {

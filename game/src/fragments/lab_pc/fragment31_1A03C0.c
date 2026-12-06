@@ -232,81 +232,83 @@ void func_8822DB00(void) {
 }
 
 
+#define CHOICE ((LabPCListChoiceState *)D_88234950)
+
 // Free both child-allocation lists, their backing buffers and the shared owner.
 void LabPC_DestroyOwnedLists(void) {
     u32 i;
 
     Input_SetRepeatController(D_80087200);
     D_880068B4 = 1;
-    for (i = 0; i < *(u16 *)((u8 *)D_88234950 + 0x38); i++) {
-        Util_Free((*(s32 **)((u8 *)D_88234950 + 0x60))[i]);
+    for (i = 0; i < CHOICE->pair.lists[0].count; i++) {
+        Util_Free(CHOICE->names1[i]);
     }
-    for (i = 0; i < *(u16 *)((u8 *)D_88234950 + 0x48); i++) {
-        Util_Free((*(s32 **)((u8 *)D_88234950 + 0x64))[i]);
+    for (i = 0; i < CHOICE->pair.lists[1].count; i++) {
+        Util_Free(CHOICE->names2[i]);
     }
-    Util_Free(*(s32 *)((u8 *)D_88234950 + 0x40));
-    Util_Free(*(s32 *)((u8 *)D_88234950 + 0x50));
-    Util_Free(*(s32 *)((u8 *)D_88234950 + 0x60));
-    Util_Free(*(s32 *)((u8 *)D_88234950 + 0x64));
+    Util_Free(CHOICE->pair.lists[0].mask.flags);
+    Util_Free(CHOICE->pair.lists[1].mask.flags);
+    Util_Free(CHOICE->names1);
+    Util_Free(CHOICE->names2);
     Util_Free(D_88234950);
 }
 
 void func_8822DC34(void) {
-    func_88004990(*(*(u8 **)((u8 *)(D_88234950) + (4))), 0);
-    func_88004990(*(*(u8 **)((u8 *)(D_88234950) + (8))), 0);
+    func_88004990(CHOICE->unk_04[0], 0);
+    func_88004990(CHOICE->unk_08[0], 0);
     D_880068B8 = 1;
 }
 
 // Handle menu/list selection and tint the choice window for the active list.
 void LabPC_UpdateListChoiceDialogInput(void) {
-    u8 *list;
+    LabListColumn *list = NULL;
     s32 mode;
 
-    mode = *(s16 *)((u8 *)D_88234950 + 16);
+    mode = CHOICE->unk_10;
     switch (mode) {
     case 1:
-        list = (u8 *)D_88234950 + 0x34;
+        list = &CHOICE->pair.lists[0];
         break;
     case 2:
-        list = (u8 *)D_88234950 + 0x44;
+        list = &CHOICE->pair.lists[1];
         break;
     }
-    if (*(s32 *)((u8 *)D_88234950 + 12)) {
+    if (CHOICE->unk_0C) {
         if (D_80087200->buttonsPressed & B_BUTTON) {
             func_800226C0(72);
             func_8822DC34();
         } else if (D_80087200->buttonsPressed & A_BUTTON) {
             func_800226C0(71);
-            if (*(s16 *)((u8 *)D_88234950 + 16) == 0) {
-                func_88208010(*(u8 *)D_88234950, 0, 0);
+            if (CHOICE->unk_10 == 0) {
+                func_88208010(CHOICE->unk_00, 0, 0);
                 func_8822DC34();
             } else {
-                *(s32 *)((u8 *)D_88234950 + 12) = 0;
+                CHOICE->unk_0C = 0;
             }
         } else {
-            func_88002720((u8 *)D_88234950 + 16, 3, (u8 *)D_88234950 + 20);
+            func_88002720(&CHOICE->unk_10, 3, &CHOICE->mask);
         }
     } else {
         if (D_80087200->buttonsPressed & B_BUTTON) {
             func_800226C0(72);
-            *(s32 *)((u8 *)D_88234950 + 12) = 1;
+            CHOICE->unk_0C = 1;
         } else if (D_80087200->buttonsPressed & A_BUTTON) {
             func_800226C0(71);
-            func_88208010(*(u8 *)D_88234950, *((u8 *)D_88234950 + 17), list[7]);
+            func_88208010(CHOICE->unk_00, (u8)CHOICE->unk_10, (u8)list->selection);
             func_8822DC34();
         } else if (mode == 1 || mode == 2) {
-            func_88002720(list + 6, *(u16 *)(list + 4), list + 8);
+            func_88002720(&list->selection, list->count, &list->mask);
         }
     }
-    mode = *(s16 *)((u8 *)D_88234950 + 16);
+    mode = CHOICE->unk_10;
     if (mode != 1 && mode != 2) {
-        (*(u8 **)((u8 *)D_88234950 + 8))[28] = 150;
-        (*(u8 **)((u8 *)D_88234950 + 8))[29] = 150;
-        (*(u8 **)((u8 *)D_88234950 + 8))[30] = 130;
+        CHOICE->unk_08[28] = 150;
+        CHOICE->unk_08[29] = 150;
+        CHOICE->unk_08[30] = 130;
     } else {
-        (*(u8 **)((u8 *)D_88234950 + 8))[28] = 220;
-        (*(u8 **)((u8 *)D_88234950 + 8))[29] = 220;
-        (*(u8 **)((u8 *)D_88234950 + 8))[30] = 180;
+        CHOICE->unk_08[28] = 220;
+        CHOICE->unk_08[29] = 220;
+        CHOICE->unk_08[30] = 180;
     }
 }
 
@@ -317,56 +319,56 @@ void LabPC_DrawListChoiceDialog(void) {
     s16 x;
     s16 y;
     s16 cursor_y;
-    u8 *list;
-    u8 *entry;
+    LabListColumn *list = NULL;
+    Box *entry = NULL; // PORT: the group's boxes are host-sized Box records (was a 24-byte stride)
     s16 row;
 
-    switch (*(s16 *)((u8 *)D_88234950 + 16)) {
+    switch (CHOICE->unk_10) {
     case 1:
-        entry = (u8 *)&D_88A01C34[D_88A01C30[0].count];
-        list = (u8 *)D_88234950 + 0x34;
+        entry = &D_88A01C34[D_88A01C30[0].count];
+        list = &CHOICE->pair.lists[0];
         break;
     case 2:
-        entry = (u8 *)&D_88A01C34[D_88A01C30[0].count + D_88A01C30[1].count];
-        list = (u8 *)D_88234950 + 0x44;
+        entry = &D_88A01C34[D_88A01C30[0].count + D_88A01C30[1].count];
+        list = &CHOICE->pair.lists[1];
         break;
     }
     gSPDisplayList(D_800D0510++, D_80094E38);
     func_88002BA0(255, 255, 255);
     func_8004D334(239, 0);
     func_8004D40C(2);
-    func_8004D5B8(*(s16 *)((u8 *)D_88234950 + 0x2E), *(s16 *)(*(u8 **)((u8 *)D_88234950 + 4) + 14) + 19,
+    func_8004D5B8(CHOICE->unk_2E, *(s16 *)(CHOICE->unk_04 + 14) + 19,
         0, D_88234540, D_88A01C34[0].count, D_88A01C34[0].capacity);
-    if (*(s16 *)((u8 *)D_88234950 + 16) == 1 || *(s16 *)((u8 *)D_88234950 + 16) == 2) {
-        x = *(u16 *)((u8 *)D_88234950 + 0x5C) + *(s16 *)(*(u8 **)((u8 *)D_88234950 + 8) + 12) + 30;
-        y = *(s16 *)(*(u8 **)((u8 *)D_88234950 + 8) + 14) + 12;
-        for (i = 0; i < *(u16 *)(list + 4); i++) {
-            func_88000FC4(x, y, 1, 2, entry[21], entry[20]);
+    if (CHOICE->unk_10 == 1 || CHOICE->unk_10 == 2) {
+        x = CHOICE->pair.width + *(s16 *)(CHOICE->unk_08 + 12) + 30;
+        y = *(s16 *)(CHOICE->unk_08 + 14) + 12;
+        for (i = 0; i < list->count; i++) {
+            func_88000FC4(x, y, 1, 2, entry->count, entry->capacity);
             y += 20;
-            entry += 24;
+            entry++;
         }
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
     func_800498C4();
     func_800496A4(4, 1);
-    if (*(s16 *)((u8 *)D_88234950 + 16) == 1 || *(s16 *)((u8 *)D_88234950 + 16) == 2) {
-        func_88002820(*(s16 *)(*(u8 **)((u8 *)D_88234950 + 8) + 12) + 24,
-            *(s16 *)(*(u8 **)((u8 *)D_88234950 + 8) + 14) + 11, 0,
-            *(u8 ***)list, *(u16 *)(list + 4), *(s16 *)((u8 *)D_88234950 + 0x5A), (F31TextMask *)(list + 8));
+    if (CHOICE->unk_10 == 1 || CHOICE->unk_10 == 2) {
+        func_88002820(*(s16 *)(CHOICE->unk_08 + 12) + 24,
+            *(s16 *)(CHOICE->unk_08 + 14) + 11, 0,
+            list->strings, list->count, CHOICE->pair.spacingY, (F31TextMask *)&list->mask);
     }
-    x = *(s16 *)(*(u8 **)((u8 *)D_88234950 + 4) + 12) + 15;
-    y = *(s16 *)(*(u8 **)((u8 *)D_88234950 + 4) + 14) + 13;
+    x = *(s16 *)(CHOICE->unk_04 + 12) + 15;
+    y = *(s16 *)(CHOICE->unk_04 + 14) + 13;
     func_800496A4(8, 1);
-    func_88002820(x, y, 0, (u8 **)((u8 *)D_88234950 + 0x20), 3, 6, (F31TextMask *)((u8 *)D_88234950 + 20));
+    func_88002820(x, y, 0, CHOICE->labels, 3, 6, &CHOICE->mask);
     func_800499EC();
     cursor_y = y;
-    func_880009A8(*(s32 *)((u8 *)D_88234950 + 12), x, (cursor_y += 26 * *(s16 *)((u8 *)D_88234950 + 16)),
-        *(s16 *)((u8 *)D_88234950 + 0x2C), 20, 5, 5);
-    if (*(s32 *)((u8 *)D_88234950 + 12) == 0) {
-        row = (*(s16 *)((u8 *)D_88234950 + 16) == 1) ? *(s16 *)((u8 *)D_88234950 + 0x3A) : *(s16 *)((u8 *)D_88234950 + 0x4A);
-        func_8004B314(*(s16 *)(*(u8 **)((u8 *)D_88234950 + 8) + 12) + 19,
-            20 * row + *(s16 *)(*(u8 **)((u8 *)D_88234950 + 8) + 14) + 6,
-            *(u16 *)((u8 *)D_88234950 + 0x5E) + 10, 26);
+    func_880009A8(CHOICE->unk_0C, x, (cursor_y += 26 * CHOICE->unk_10),
+        CHOICE->unk_2C, 20, 5, 5);
+    if (CHOICE->unk_0C == 0) {
+        row = (CHOICE->unk_10 == 1) ? CHOICE->pair.lists[0].selection : CHOICE->pair.lists[1].selection;
+        func_8004B314(*(s16 *)(CHOICE->unk_08 + 12) + 19,
+            20 * row + *(s16 *)(CHOICE->unk_08 + 14) + 6,
+            CHOICE->pair.totalWidth + 10, 26);
     }
 }
 
@@ -375,7 +377,7 @@ extern s32 func_80049290(s32, s32, const char *);
 void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
     u32 i;
     u8 mode;
-    LabPCOwnedList *list;
+    LabListColumn *list;
     u8 *box;
     u8 rgb[3];
     s16 side_x;
@@ -383,30 +385,30 @@ void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
     s32 side;
 
     D_88234950 = Util_Malloc(sizeof(LabPCListChoiceState));
-    ((LabPCListChoiceState *)D_88234950)->unk_00 = arg0;
-    ((LabPCListChoiceState *)D_88234950)->unk_0C = 1;
-    ((LabPCListChoiceState *)D_88234950)->unk_10 = 0;
-    _bzero(((LabPCListChoiceState *)D_88234950)->unk_1C, 3);
-    ((LabPCListChoiceState *)D_88234950)->unk_14 = 0;
-    ((LabPCListChoiceState *)D_88234950)->unk_18 = ((LabPCListChoiceState *)D_88234950)->unk_1C;
+    CHOICE->unk_00 = arg0;
+    CHOICE->unk_0C = 1;
+    CHOICE->unk_10 = 0;
+    _bzero(CHOICE->unk_1C, 3);
+    CHOICE->mask.enabled = 0;
+    CHOICE->mask.flags = CHOICE->unk_1C;
     if (arg1->first == 0 || arg2->first == 0) {
-        ((LabPCListChoiceState *)D_88234950)->unk_14 = 1;
-        ((LabPCListChoiceState *)D_88234950)->unk_1C[0] = 1;
-        ((LabPCListChoiceState *)D_88234950)->unk_10 = 1;
+        CHOICE->mask.enabled = 1;
+        CHOICE->unk_1C[0] = 1;
+        CHOICE->unk_10 = 1;
         Color_SetRGB((Color_RGBA8 *)rgb, 220, 220, 180);
     } else Color_SetRGB((Color_RGBA8 *)rgb, 150, 150, 130);
     for (i = 0; i < 3; i++) {
-        ((LabPCListChoiceState *)D_88234950)->unk_20[i] = func_8004C874(32, i + 16);
+        CHOICE->labels[i] = func_8004C874(32, i + 16);
     }
-    label_width = func_80049290(8, 1, ((LabPCListChoiceState *)D_88234950)->unk_20[0]);
-    ((LabPCListChoiceState *)D_88234950)->unk_2C = label_width + 34;
+    label_width = func_80049290(8, 1, CHOICE->labels[0]);
+    CHOICE->unk_2C = label_width + 34;
     for (i = 0; i < 2; i++) {
-        ((LabPCListChoiceState *)D_88234950)->unk_2C = func_80049290(8, 1, ((LabPCListChoiceState *)D_88234950)->unk_20[i + 1]) < ((LabPCListChoiceState *)D_88234950)->unk_2C ?
-            ((LabPCListChoiceState *)D_88234950)->unk_2C : func_80049290(8, 1, ((LabPCListChoiceState *)D_88234950)->unk_20[i + 1]);
+        CHOICE->unk_2C = func_80049290(8, 1, CHOICE->labels[i + 1]) < CHOICE->unk_2C ?
+            CHOICE->unk_2C : func_80049290(8, 1, CHOICE->labels[i + 1]);
     }
-    ((LabPCListChoiceState *)D_88234950)->unk_04 = D_8800ED50 + func_88004804(0, 3, 0, 0, 0, 1, 220, 220, 180,
-        (s32 *)LabPC_UpdateListChoiceDialogInput, (s32 *)LabPC_DrawListChoiceDialog, (s32 *)func_8822DB00, (s32 *)LabPC_DestroyOwnedLists, 0, 0) * 76;
-    box = (((LabPCListChoiceState *)D_88234950)->unk_04 + 4);
+    CHOICE->unk_04 = (u8 *)&D_8800ED50[func_88004804(0, 3, 0, 0, 0, 1, 220, 220, 180,
+        (s32 *)LabPC_UpdateListChoiceDialogInput, (s32 *)LabPC_DrawListChoiceDialog, (s32 *)func_8822DB00, (s32 *)LabPC_DestroyOwnedLists, 0, 0)]; // PORT: was D_8800ED50 + slot * 76 (N64 byte stride)
+    box = (CHOICE->unk_04 + 4);
     if (arg0 == 0) {
         *(s16 *)(box + 8) = 169;
         *(s16 *)(box + 10) = 104;
@@ -414,10 +416,10 @@ void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
         *(s16 *)(box + 8) = 468;
         *(s16 *)(box + 10) = 104;
     }
-    *(u16 *)(box + 12) = ((LabPCListChoiceState *)D_88234950)->unk_2C + 31;
+    *(u16 *)(box + 12) = CHOICE->unk_2C + 31;
     *(u16 *)(box + 14) = 101;
     func_88003480(1, *(u16 *)(box + 12), *(u16 *)(box + 14), (s16 *)(box + 8), (s16 *)(box + 10));
-    ((LabPCListChoiceState *)D_88234950)->unk_2E = *(s16 *)(box + 8) + label_width + 21;
+    CHOICE->unk_2E = *(s16 *)(box + 8) + label_width + 21;
     if (arg0 == 0) {
         side = 0;
         side_x = *(u16 *)(box + 12) + *(s16 *)(box + 8) + 4;
@@ -425,42 +427,42 @@ void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
         side = 2;
         side_x = *(s16 *)(box + 8) - 5;
     }
-    ((LabPCListChoiceState *)D_88234950)->unk_30 = 0;
-    ((LabPCListChoiceState *)D_88234950)->unk_54 = 4;
-    ((LabPCListChoiceState *)D_88234950)->unk_58 = 1;
-    ((LabPCListChoiceState *)D_88234950)->unk_5A = 4;
+    CHOICE->pair.unk_00 = 0;
+    CHOICE->pair.font = 4;
+    CHOICE->pair.spacingX = 1;
+    CHOICE->pair.spacingY = 4;
     for (mode = 1; mode < 3; mode++) {
         if (mode == 1) {
-            list = &((LabPCListChoiceState *)D_88234950)->list1;
+            list = &CHOICE->pair.lists[0];
             list->count = func_8005CB38(D_88006868, 33);
-            ((LabPCListChoiceState *)D_88234950)->unk_60 = Util_Malloc(list->count * 4);
+            CHOICE->names1 = Util_Malloc(list->count * sizeof(u8 *));
             for (i = 0; i < list->count; i++) {
-                ((LabPCListChoiceState *)D_88234950)->unk_60[i] = Util_Malloc(9);
-                func_8005EE88(D_88006868, i, ((LabPCListChoiceState *)D_88234950)->unk_60[i]);
+                CHOICE->names1[i] = Util_Malloc(9);
+                func_8005EE88(D_88006868, i, CHOICE->names1[i]);
             }
-            list->items = ((LabPCListChoiceState *)D_88234950)->unk_60;
+            list->strings = CHOICE->names1;
         } else if (mode == 2) {
-            list = &((LabPCListChoiceState *)D_88234950)->list2;
+            list = &CHOICE->pair.lists[1];
             list->count = func_800532C4(17);
-            ((LabPCListChoiceState *)D_88234950)->unk_64 = Util_Malloc(list->count * 4);
+            CHOICE->names2 = Util_Malloc(list->count * sizeof(u8 *));
             for (i = 0; i < list->count; i++) {
-                ((LabPCListChoiceState *)D_88234950)->unk_64[i] = Util_Malloc(18);
-                func_80053524(i, ((LabPCListChoiceState *)D_88234950)->unk_64[i]);
+                CHOICE->names2[i] = Util_Malloc(18);
+                func_80053524(i, CHOICE->names2[i]);
             }
-            list->items = ((LabPCListChoiceState *)D_88234950)->unk_64;
+            list->strings = CHOICE->names2;
         }
-        list->cursor = 0;
-        list->blocked = 0;
-        list->flags = Util_Malloc(list->count);
+        list->selection = 0;
+        list->mask.enabled = 0;
+        list->mask.flags = Util_Malloc(list->count);
         for (i = 0; i < list->count; i++) {
             if ((mode == arg1->first && i == arg1->second) || (mode == arg2->first && i == arg2->second)) {
-                list->blocked = 1;
-                list->flags[i] = 1;
-                if (i == list->cursor) list->cursor++;
-            } else list->flags[i] = 0;
+                list->mask.enabled = 1;
+                list->mask.flags[i] = 1;
+                if (i == list->selection) list->selection++;
+            } else list->mask.flags[i] = 0;
         }
     }
-    ((LabPCListChoiceState *)D_88234950)->unk_08 = D_8800ED50 + func_88004804(&((LabPCListChoiceState *)D_88234950)->unk_30, 1, side_x, 104, side, 1, rgb[0], rgb[1], rgb[2],
-        (s32 *)D_88000E4C, (s32 *)D_88000E4C, (s32 *)D_88000E4C, (s32 *)D_88000E4C, 0, 0) * 76;
+    CHOICE->unk_08 = (u8 *)&D_8800ED50[func_88004804(&CHOICE->pair, 1, side_x, 104, side, 1, rgb[0], rgb[1], rgb[2],
+        (s32 *)D_88000E4C, (s32 *)D_88000E4C, (s32 *)D_88000E4C, (s32 *)D_88000E4C, 0, 0)]; // PORT: was D_8800ED50 + slot * 76 (N64 byte stride)
     D_880068B4 = 0;
 }

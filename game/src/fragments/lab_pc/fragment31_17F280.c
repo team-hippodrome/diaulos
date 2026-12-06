@@ -92,7 +92,7 @@ void func_8820C258(void) {
     void* pool;
 
     main_pool_push_state(0x41525249);
-    pool = (void*)(u32)mem_pool_try_init(0x14000, 0);
+    pool = mem_pool_try_init(0x14000, 0); // PORT: not cast through u32 (truncated the host pointer)
     D_88234710 = mem_pool_alloc(pool, 0xC8);
     func_8004C4B0(0x21);
     func_8004C4B0(9);

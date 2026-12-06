@@ -486,35 +486,23 @@ typedef struct LabPCSortControl {
     u8 (*rank)(u8);
 } LabPCSortControl;
 
+// PORT: host layout of the list-choice dialog state behind D_88234950 (0x68 bytes on the N64). Offsets in comments are the
+// N64's; the dialog's two window pointers, label pointers and the two-column list (a LabListPair, 0x30..0x5F) are 8-byte
+// host pointers, so the N64 byte offsets the code used no longer line up.
 typedef struct {
-    u8 **items;
-    u16 count;
-    s16 cursor;
-    s32 blocked;
-    u8 *flags;
-} LabPCOwnedList;
-
-typedef struct {
-    u8 unk_00;
-    u8 *unk_04;
-    u8 *unk_08;
-    s32 unk_0C;
-    s16 unk_10;
-    s32 unk_14;
-    u8 *unk_18;
-    u8 unk_1C[3];
-    void *unk_20[3];
-    u16 unk_2C;
-    s16 unk_2E;
-    s32 unk_30;
-    LabPCOwnedList list1;
-    LabPCOwnedList list2;
-    s32 unk_54;
-    s16 unk_58;
-    s16 unk_5A;
-    u8 unk_5C[4];
-    u8 **unk_60;
-    u8 **unk_64;
+    /* 0x00 */ u8 unk_00;
+    /* 0x04 */ u8 *unk_04;
+    /* 0x08 */ u8 *unk_08;
+    /* 0x0C */ s32 unk_0C;
+    /* 0x10 */ s16 unk_10;
+    /* 0x14 */ F31TextMask mask;     // enabled flag and the per-entry flags below
+    /* 0x1C */ u8 unk_1C[3];
+    /* 0x20 */ u8 *labels[3];
+    /* 0x2C */ u16 unk_2C;
+    /* 0x2E */ s16 unk_2E;
+    /* 0x30 */ LabListPair pair;     // list1 is lists[0] (0x34), list2 is lists[1] (0x44)
+    /* 0x60 */ u8 **names1;
+    /* 0x64 */ u8 **names2;
 } LabPCListChoiceState;
 
 /* The box contents grid (func_8822FA58): 6 x 5 cells over one box's records. Util_Malloc(0x30) on the N64;
