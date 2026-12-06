@@ -467,7 +467,7 @@ void func_88306B24(void) {
     func_88001C6C(D_8860189C, D_88601896, 7, 0x40, 30, 15,
                   (s32)(720.0f / func_80001FF0() + ((720.0f / func_80001FF0() > 0.0f) ? 0.5f : -0.5f)),
                   42, 42, 0xF00, 70);
-    D_88601898 = Util_Malloc(0x3EC);
+    D_88601898 = Util_Malloc(0x3EC / 4 * sizeof(void *)); // PORT: 251 host pointers (0x3EC bytes of 32-bit pointers on the N64)
     D_88601894[0] = D_88601894[1] = 0;
     *(s32 *)(D_88601890 + 0x244) = 0;
     p = (u16 *)(D_88601890 + 0x18);
