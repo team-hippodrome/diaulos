@@ -1436,7 +1436,7 @@ void func_83004FC0(s32 definition, void *memory, Vec2s *origin) {
     f32 weight;
     Vec2s rect;
     Vec2s rect2;
-    if (i == 0) {} // FAKE
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
 
     weight = func_818055E0((void *)definition, state);
     bank = ((T1B64 *)state)[state[0x3E]].b + 0x3872C;
@@ -1538,7 +1538,7 @@ void func_83005740(s32 definition, void *memory, Vec2s *origin) {
     Vec2s rect;
     Vec2s rect2;
 
-    if (desc == 0) {} // FAKE
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     weight = func_818055E0((void *)definition, state);
     WidgetResources_DrawRecords(definition, (s32)state, (s32)origin);
     if (weight < 0.01) {

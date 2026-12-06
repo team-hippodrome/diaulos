@@ -1320,7 +1320,7 @@ void func_8410F0D0(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1) {
 
     D_841911E8 = func_8410B330(arg0);
     // FAKE: empty test of distance before it is assigned grows the stack frame; diff score 42 without it.
-    if (!distance) {}
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     func_841203B4((u8 *)&D_841911E8->unk_44, 0.3f, 0.005f);
     func_841203B4(&arg0->unk_60.at.y, D_841911E8->unk_54, D_841911E8->unk_44);
     distance = arg0->unk_60.at.y - D_841911E8->unk_54;

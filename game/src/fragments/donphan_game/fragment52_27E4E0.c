@@ -2266,12 +2266,9 @@ void func_86405F28(void)
   D_86416C00->geo7B4 = process_geo_layout(pool, D_86409928);
   D_86416C00->geo7B8 = process_geo_layout(pool, D_8640995C);
   MainPool_FinalizeAllocation(pool);
-  // FAKE: emits no instructions; the comparison is the tint loop counter's first use, and
-  // uopt's allocation of that counter's web (s1 vs s2 across the loop body) depends on it.
-  // Removing it scores 140 (24 rows).
-  if (i == 4)
-  {
-  }
+  // PORT: the decomp has a dummy `if (i == 4) {}` here (a FAKE that steers uopt's register
+  // allocation for the tint loop counter). `i` is uninitialised at that point, so clang treats
+  // the read as UB and compiles everything after it to a trap (SIGTRAP at scene entry).
   for (i = 0; i < 4; i++)
   {
     func_8004DDF4(0x6C);

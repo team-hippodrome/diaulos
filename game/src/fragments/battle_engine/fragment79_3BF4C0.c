@@ -16,7 +16,7 @@ void func_8414FC30(u8 *plan, u8 side) {
 
     own = func_84154B64(side);
     other = func_84154B64(1 - side);
-    a3 += 0; // FAKE: starts a3's live range at entry (fixes spill slot order)
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     slot = plan;
     slot += side;
     slot += 4;

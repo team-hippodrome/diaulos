@@ -197,9 +197,9 @@ void func_8290367C(void) {
     // these four dead reads push value, rec, channel and row to the end of the walk in
     // that order, which is what gives the retail colors v0, v1, a0 and a1. Without the
     // block the score is 300.
-    if (value == 0) {}
-    if (rec == 0) {}
-    if (channel == 0) {}
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     color = D_829120A4;
     // FAKE: the four statements below share one source line on purpose. as1 orders the
     // hoisted preheader instructions by .loc line, and ugen already emits them in the

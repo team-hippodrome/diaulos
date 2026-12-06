@@ -66,7 +66,7 @@ void func_82F001CC(u8 *arg0, u8 *arg1, s32 arg2) {
     u8 version;
     u8 tmp;
     s32 j;
-    tmp += 0;
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     moveCount = 0;
     if (arg1[0] > 0) {
         p = (u8 *)func_80064800(arg1[0]);

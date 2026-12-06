@@ -541,7 +541,7 @@ void func_86701874(s32 idx, Ctx86701C6C *ctx) {
     } else {
         angle = tx - wall;
         angle = (sz + angle) / d;
-        if (v) {} // FAKE
+        // PORT: the decomp has a dummy `if (v) {}` here; `v` is uninitialised (UB: clang builds a trap or drops loop exits)
         if (idx == D_8670B390) {
             osSyncPrintf("(angle=%f)", angle);
         }
@@ -1606,7 +1606,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
     Stage55_UpdateModelFade(idx);
 
     if (PI(st, 0x2C) == 9) {
-    if (i == 360) { } // FAKE
+    // PORT: the decomp has a dummy `if (i == 360) {}` here; `i` is uninitialised (UB, see func_86701874)
         if (D_8670BE78 == FRAME(row) && PI(st, 0x90) == 0) {
             Audio_PlayDefaultSound(0x9F02);
             PI(st, 0x90) = 1;
@@ -1922,7 +1922,8 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
                         D_86711760[idx][i].unk_024.z += cc * (D_8670BD9C + PF(st, 0x5C)) * PF(st, 0x80);
                     }
                     reached = 0;
-                    if (v) { } // FAKE
+                    // PORT: dummy `if (v) {}` of the decomp dropped: `v` is uninitialised here, which let clang compile the
+                    // 60-slot loop above into one without an exit (SIGBUS at frame 6327 in the instrumented build)
                     fn1 = (-280.0f - PF(row, 0x2C)) * D_8670B384;
                     j = 0x3A;
                     fx0 = PF(st, 0x28);

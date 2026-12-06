@@ -930,7 +930,7 @@ void func_87E16FC4(void *arg0);
 s32 func_87E172F0(f32 arg0, f32 arg1, s32 arg2);
 s32 func_87E1733C(u8 *arg0);
 s32 func_87E17484(void *arg0);
-s32 func_87E176A0(s32 arg0, s32 arg1);
+s32 func_87E176A0(s32 arg0, void *arg1);
 void func_87E176FC(s32 arg0, s32 arg1);
 void func_87E176FC_padding(void);
 void func_87E17928(MinigameDice *arg0);

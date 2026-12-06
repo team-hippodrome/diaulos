@@ -1076,7 +1076,7 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
         if (temp_t2 == 0) {
             /* Dead read of temp_v1 keeps the counter web out of $v0, so the
                counter gets $v1 and the remainder gets $v0. */
-            if (temp_v1 == 15) {}
+            // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
             temp_v1 = *(u32 *) ((u8 *) &D_8220D844 - 4) + 1;
             temp_hi = temp_v1 % 45U;
             /* One source line for both statements: ugen emits one .loc per

@@ -596,7 +596,7 @@ void func_82D04DC8(Fragment82MenuRow *row) {
     Gfx *g;
 
     data = row->data;
-    if (uly) { } // FAKE
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     func_82D02B44(row->x + 0x1A, row->y + 0x29, 0x1F2, 0x131);
     gSPDisplayList(D_800D0510++, D_80094DE0);
     i = data->start;
@@ -633,7 +633,7 @@ void func_82D04DC8(Fragment82MenuRow *row) {
     } while (py != 0x131);
     ulx = (s16)(row->x + 0x6C); uly = (s16)(row->y + data->scroll + 0x29); SCIS_RECT_H(D_800D0510++, ulx, uly, ulx, 0x16C);
     px = 0x53; do {
-        if (0x3D * k) { } // FAKE
+        // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
         ulx = (s16)(row->x + px + 0x6C);
         uly = (s16)(row->y + data->scroll + 0x29);
         SCIS_RECT_H(D_800D0510++, ulx, uly, ulx, 0x16C);

@@ -2548,7 +2548,7 @@ void func_8260A6B4(BattlePrepPanel *arg0, s32 arg1) {
     textureHeight = texture[1];
     if (texture != 0) {
         yBaseA = 0xD;
-        if (yBaseB) {} // FAKE
+        // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
         yBaseB = 0xAC;
         originX = (*((s16 *) (((u8 *) arg0) + 0x14))) + (*((s16 *) (((u8 *) arg0) + 0x10)));
         originY = (*((s16 *) (((u8 *) arg0) + 0x16))) + (*((s16 *) (((u8 *) arg0) + 0x12)));
@@ -2920,8 +2920,8 @@ void func_8260C2B0(u8 *arg0, s32 arg1) {
     static s32 D_82615700 = 10;
     static s32 D_82615704 = 20;
 
-    if (originX + i * 0x86 + 7) { } // FAKE
-    if (originY + 5) { } // FAKE
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     sub = ((u8 *) arg0) + 0x30;
     width = 0x88;
     height = 0x88;
@@ -4109,7 +4109,7 @@ s32 func_8260F7FC(BattlePrepContext *arg0) {
     flags++; // FAKE
     flags--; // FAKE
     if (func_8004C8C0(0x68)) {
-        if (i == 0) {} // FAKE
+        // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     }
     if (flags == 0) {} // FAKE
     func_8004C8C0(0x71);

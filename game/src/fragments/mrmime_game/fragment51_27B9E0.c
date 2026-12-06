@@ -455,10 +455,8 @@ void func_86306AC0(void **arg0) {
     }
     object = ((MinigameModelSlot *)D_87F119DC)->data;
     func_86306638(object);
-    // FAKE: dead empty if on `scale` before its definition; emits no code but makes
-    // IDO colour the scale copy f16 and k f18 (score without: 40).
-    if (scale > 0.0f) {
-    }
+    // PORT: the decomp has a dead `if (scale > 0.0f) {}` here (an IDO register-colouring FAKE); `scale` is
+    // uninitialised at that point, which is UB and made clang compile this callback into a crash.
     k = D_863075AC;
     // FAKE: dead reload, folded into the load of object+0x18 below; emits no code but
     // colours the dx reload temp f0 and kb f2 (score without: 30).

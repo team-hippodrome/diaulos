@@ -446,7 +446,7 @@ void func_87E16DC0(void *a0) {
     s32 i;
 
     base = (f32 *)(arg0 + 0x40);
-    if (!zero) {} // FAKE
+    // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     p = base;
     for (i = 0; i < 8; i++) {
         p[3] += 3.0f * ((MinigameDiePhysics *)arg0)->shot;
@@ -569,10 +569,10 @@ s32 func_87E17484(void *arg0) {
 /* mkdraft:func_87E17484 end */
 
 // The die camera, from the scalars at die +0x1158 (unk_func_87F0C358).
-s32 func_87E176A0(s32 arg0, s32 arg1) {
+s32 func_87E176A0(s32 arg0, void *arg1) { // PORT: arg1 is the camera node (a pointer; was s32, which truncated it)
     f32 *camera = D_87E1EC88->camera;
 
-    func_80038E14((void *)(intptr_t)arg1, camera[0], camera[1], camera[2], camera[3], camera[4], camera[5], 0);
+    func_80038E14(arg1, camera[0], camera[1], camera[2], camera[3], camera[4], camera[5], 0);
     return 1;
 }
 
@@ -663,8 +663,7 @@ void func_87E179F4(MinigameDice *arg0, u8 *session) {
     func_8004DDF4(0x98);
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     arg0->geo = process_geo_layout(pool, D_87E1B270);
-    // TODO(port): WidgetTree_RunMessagePanelSilent's archive models are not 64-bit yet (4CC20.c).
-    arg0->model = (void *)(intptr_t)WidgetTree_RunMessagePanelSilent((s32)(intptr_t)pool, 0x98);
+    arg0->model = WidgetTree_RunMessagePanelSilent(pool, 0x98); // PORT: pool and result are pointers
     arg0->shadowGeo = process_geo_layout(pool, D_87E1B2DC);
     MainPool_FinalizeAllocation(pool);
     arg0->displayList = func_87F08E3C(func_8004C990(0x1B2, 6), 0x0F000000);

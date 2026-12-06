@@ -596,8 +596,8 @@ void func_87E14FF4(MinigamePodium *arg0, u8 *session) {
     c = MainPool_AllocAligned(pool, 2 * sizeof(MinigameModelSlot), 4);
     arg0->confettiGeo = process_geo_layout(pool, D_87E1ACE0);
     arg0->streamerGeo = process_geo_layout(pool, D_87E1AD14);
-    arg0->ballGeo = (void *)(intptr_t)WidgetTree_RunMessagePanelSilent((intptr_t)pool, 0xDC); // TODO(port): archive models (func_8004DF38) are not 64-bit yet
-    arg0->shadowGeo = (void *)(intptr_t)WidgetTree_RunMessagePanelSilent((intptr_t)pool, 0xDD);
+    arg0->ballGeo = WidgetTree_RunMessagePanelSilent(pool, 0xDC); // PORT: pool and result are pointers
+    arg0->shadowGeo = WidgetTree_RunMessagePanelSilent(pool, 0xDD);
     records = MainPool_AllocAligned(pool, 0x21 * sizeof(MinigamePodiumRecord), 4);
     pokemon = MainPool_AllocAligned(pool, 1 * sizeof(MinigamePodiumPokemon), 4);
     owners = MainPool_AllocAligned(pool, 2 * sizeof(MinigamePodium *), 4);
