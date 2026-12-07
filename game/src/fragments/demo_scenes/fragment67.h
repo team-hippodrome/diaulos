@@ -137,6 +137,26 @@ typedef struct unk_D_8291A7C0 {
     /* 0x1072 */ u8 unk_1072; // 0..8 frame counter (fragment67_33D6A0.c); PORT: was a raw +0x1072 byte access
 } unk_D_8291A7C0; // size = 0x1074
 
+// PORT: the champion scene's state (D_82918990 in the decomp, a 0x1078-byte block the code reads at raw N64 offsets).
+// The lifted block is 4216 bytes of N64 layout, but the scene keeps host pointers in it: a PokeIcon load context at +0
+// (stored as an s32), the Pokemon's model object at +4 and the banner's model object at +0x34C (the same objects the
+// record array of D_8291A7C0 holds, whose sizes differ on a 64-bit host), so the scene is this host struct instead
+// (gF67Champion, fragment67_33FAE0.c). The N64 offsets are given; the state/species fields were the lifted
+// D_829199F8 and D_829199FC aliases (+0x1068, +0x106C).
+typedef struct F67ChampionScene {
+    /* 0x000 */ SceneLoadContext *loadContext; // PokeIcon_AllocLoadContext(5) result, the Pokemon's resource
+    /* 0x004 */ S1_unk_D_86002F58_004_000 model; // the Pokemon (func_82903298)
+    /* 0x34C */ S1_unk_D_86002F58_004_000 banner; // D_82919A08 points here (func_829035C4)
+    /* 0x1068 */ s16 state; // 0..2 intro, 7..10 the title letters
+    /* 0x106A */ s16 unk_106A;
+    /* 0x106C */ s16 species; // display species of the shown Pokemon; func_82907274's argument
+    /* 0x106E */ s16 unk_106E;
+    /* 0x1070 */ u8 mode; // 0..5: the Pokemon shown, 6: the closing shot
+    /* 0x1071 */ u8 unk_1071;
+    /* 0x1072 */ u8 timer; // frame counter of the current step
+} F67ChampionScene;
+extern F67ChampionScene gF67Champion;
+
 extern unk_D_8291A7C0 D_829177F0;
 extern unk_D_8291A7C0_000 *D_8291889C; // the record being updated
 extern struct S1_unk_D_86002F34_00C *D_829188A0; // the scene camera node
@@ -245,7 +265,7 @@ typedef struct F67TextRow {
 } F67TextRow;
 
 /* Function prototypes */
-void func_82900020(s32 arg0, s32 arg1);
+void func_82900020(s32 arg0, uintptr_t arg1);
 void func_829000A0(void);
 void func_829000CC(void);
 void func_82900168(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
@@ -279,15 +299,15 @@ void func_82902694(void);
 void func_82902714(void);
 void func_8290298C(void);
 void func_8290298C_padding(void);
-void func_82903058(u8 *arg0, s32 arg1);
-void func_829031F4(void *arg0);
-void func_8290325C(void *arg0);
-void func_82903298(void *arg0);
+void func_82903058(struct F67ChampionScene *arg0, s32 arg1);
+void func_829031F4(struct F67ChampionScene *arg0);
+void func_8290325C(struct F67ChampionScene *arg0);
+void func_82903298(struct F67ChampionScene *arg0);
 void func_829033DC(f32 *arg0, f32 arg1, f32 arg2);
 void func_82903444(void);
-void func_829034B0(void *arg0);
+void func_829034B0(S1_unk_D_86002F34_00C *arg0);
 void func_8290351C(void);
-void func_8290379C(void *arg0);
+void func_8290379C(struct F67ChampionScene *arg0);
 void func_82903BA4(void);
 void func_82903CDC(void *arg0);
 void func_82903DC0(void *arg0);
@@ -297,20 +317,20 @@ void func_82904070(void);
 void func_82904160(void);
 void func_82904208(void);
 void func_829042A4(f32 *arg0, f32 arg1, f32 arg2);
-void func_8290430C(u8 *arg0);
-void func_829043B4(u8 *arg0);
+void func_8290430C(struct F67ChampionScene *arg0);
+void func_829043B4(struct F67ChampionScene *arg0);
 void func_82904554(void);
-s32 func_829045E4(void *arg0, s16 arg1, s16 arg2);
+s32 func_829045E4(S1_unk_D_86002F58_004_000 *arg0, s16 arg1, s16 arg2);
 void func_829046A8(void);
 void func_82904794(void);
-void func_82904824(void *arg0);
-void func_829048A0(void *arg0);
-void func_82904C28(void *arg0);
-void func_82904D78(s32 arg0);
-void func_82904E9C(u8 *arg0);
-void func_82904F78(u8 *arg0);
-void func_82905078(u8 *arg0);
-void func_829050C8(void *arg0);
+void func_82904824(struct F67ChampionScene *arg0);
+void func_829048A0(struct F67ChampionScene *arg0);
+void func_82904C28(struct F67ChampionScene *arg0);
+void func_82904D78(struct F67ChampionScene *arg0);
+void func_82904E9C(struct F67ChampionScene *arg0);
+void func_82904F78(struct F67ChampionScene *arg0);
+void func_82905078(struct F67ChampionScene *arg0);
+void func_829050C8(struct F67ChampionScene *arg0);
 void func_829051AC(void);
 void func_829053F8(void);
 void func_82905488(void);
@@ -472,13 +492,13 @@ void func_8290299C(u8 arg0);
 void func_82902AC0(u8 arg0);
 void func_82902FE0(f32 *arg0, f32 *arg1, s16 arg2);
 void func_829034D8(void);
-void func_829035C4(u8 *arg0);
+void func_829035C4(struct F67ChampionScene *arg0);
 void func_8290367C(void);
 void func_82903808(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
 void func_82904AC8(u8 *arg0, u16 *arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u16 arg6, u16 arg7, s16 step);
 s32 func_82905F40(s32 arg0);
 void func_82906170(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
-void func_829061CC(s32 arg0, void *arg1, s32 (*arg2)(s32, s32));
+void func_829061CC(s32 arg0, void *arg1, void *arg2);
 void func_829062B0(s32 arg0);
 void func_829064D0(s32 arg0, void *arg1);
 void func_82906A50(f32 *arg0, f32 *arg1, f32 *arg2, s16 arg3);
@@ -537,26 +557,9 @@ typedef struct unk_D_829188A0 {
     /* 0xBC */ f32 unk_BC;
 } unk_D_829188A0;
 
-/* Accessed through D_82919C38 in fragment demo_scenes; fields are the offsets those accesses use. */
-typedef struct unk_D_82919C38 {
-    /* 0x00 */ char unk_00[0x2C];
-    /* 0x2C */ f32 unk_2C;
-    /* 0x30 */ char unk_30[0x78];
-    /* 0xA8 */ f32 unk_A8;
-    /* 0xAC */ f32 unk_AC;
-    /* 0xB0 */ f32 unk_B0;
-    /* 0xB4 */ char unk_B4[0x4];
-    /* 0xB8 */ f32 unk_B8;
-} unk_D_82919C38;
-extern unk_D_82919C38 *D_82919C38;
-
-/* Accessed through D_82919A08 in fragment demo_scenes; fields are the offsets those accesses use. */
-typedef struct unk_D_82919A08 {
-    /* 0x00 */ char unk_00[0x1];
-    /* 0x01 */ u8 unk_01;
-    /* 0x02 */ char unk_02[0x26];
-    /* 0x28 */ f32 unk_28;
-} unk_D_82919A08;
-extern unk_D_82919A08 *D_82919A08;
+// PORT: D_82919C38 is the root's camera node and D_82919A08 the banner's model object (gF67Champion.banner); both were
+// typed as partial views read at N64 offsets (camera 0x2C / 0xA8 / 0xB4, model 0x24 / 0x28), which are not the host layouts.
+extern S1_unk_D_86002F34_00C *D_82919C38;
+extern S1_unk_D_86002F58_004_000 *D_82919A08;
 
 #endif // _FRAGMENT67_H_

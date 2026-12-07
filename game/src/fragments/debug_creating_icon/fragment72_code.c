@@ -167,10 +167,10 @@ extern void func_8004BCBC(s32, void *);
 extern void func_8004BD28(s32, f32);
 extern void func_8004BD78(s32, s16);
 extern void func_8004BE50();
-extern void func_8004BE84(s32, s32, f32);
-extern void func_8004BEEC(s32, s32, s16);
-extern void func_8004BF3C(s32, s32, void *);
-extern void func_8004BFC4(s32, s32, s16);
+extern void func_8004BE84(u8 *, s32, f32);
+extern void func_8004BEEC(u8 *, s32, s16);
+extern void func_8004BF3C(u8 *, s32, void *);
+extern void func_8004BFC4(u8 *, s32, s16);
 
 
 void func_8F4001CC(void)

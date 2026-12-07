@@ -152,8 +152,14 @@ extern s32 Audio_SetModeBlocking(s32, s32, s32);
 extern void Audio_RequestIfChanged(s32);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern u8 fragment17_ROM_START;
+extern int Port_BootSceneCommand(unsigned *command); // PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
 s32 func_800657B0(void) {
+    unsigned bootCommand; // PORT
     Audio_SetModeBlocking(1, 0, 0);
+    // PORT: PORT_BOOT_SCENE=scene:<case>[:<arg>]: the command the title screen would return, without the title screen
+    if (Port_BootSceneCommand(&bootCommand)) {
+        return (s32)bootCommand;
+    }
     Audio_RequestIfChanged(0x24);
     return Fragment_LoadAndCall(((u32)((s32)&D_82000000 & 0x0FF00000) >> 20) - 0x10,
         &fragment16_ROM_START, &fragment17_ROM_START, 0, 0);
@@ -245,10 +251,12 @@ void func_80065A18(void) {
 extern u8 fragment15_ROM_START;
 extern u8 fragment67_ROM_START;
 extern u8 fragment68_ROM_START;
+extern void Port_BootSceneApply(void); // PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
 void Game_State17_Boot(void) {
     Fragment_LoadAndCall(((u32)((s32)&D_83F00000 & 0x0FF00000) >> 20) - 0x10,
         &fragment15_ROM_START, &fragment16_ROM_START, 0, 0);
     Fragment_LoadAndCall(((u32)((s32)&D_82900000 & 0x0FF00000) >> 20) - 0x10,
         &fragment67_ROM_START, &fragment68_ROM_START, 0, 0);
     Game_SetState(1);
+    Port_BootSceneApply(); // PORT: PORT_BOOT_SCENE: the first boot goes on into the requested scene
 }

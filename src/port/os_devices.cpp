@@ -876,14 +876,20 @@ OSContPad gRecordLast[MAXCONTROLLERS];
 bool gRecordAny = false;
 
 void InputInit() {
+    (void)Port_BootSceneSpec(); // (parses PORT_BOOT_SCENE now: a bad value stops the run here, not at the jump)
     const char* rp = getenv("PORT_REPLAY");
     if (rp != nullptr) {
         if (FILE* f = fopen(rp, "r")) {
             char line[256];
+            std::string bootScene; // the recording's "# boot scene" line (PORT_BOOT_SCENE)
             while (fgets(line, sizeof line, f)) {
                 if (line[0] == '#') {
                     unsigned long long end;
                     if (sscanf(line, "# end %llu", &end) == 1) gReplayEnd = end;
+                    if (strncmp(line, "# boot scene ", 13) == 0) {
+                        bootScene = line + 13;
+                        while (!bootScene.empty() && (bootScene.back() == '\n' || bootScene.back() == '\r')) bootScene.pop_back();
+                    }
                     continue;
                 }
                 PadFrame pf = {};
@@ -902,6 +908,7 @@ void InputInit() {
                 gReplay.push_back(pf);
             }
             fclose(f);
+            Port_BootSceneCheckReplay(rp, bootScene.empty() ? nullptr : bootScene.c_str());
             if (!gReplay.empty()) gReplayEnd = std::max(gReplayEnd, gReplay.back().tick);
             if (Port_PlannerActive()) gReplayEnd = UINT64_MAX / 2; // (presses are added as the battle goes)
             fprintf(stderr, "[input] replaying %zu input changes from %s (until frame %llu)\n", gReplay.size(), rp,
@@ -933,6 +940,9 @@ void InputInit() {
         }
         if (Port_TpakTiming()) {
             fprintf(gRecord, "# tpak timing\n"); // (see Port_TpakTiming)
+        }
+        if (*Port_BootSceneSpec() != '\0') {
+            fprintf(gRecord, "# boot scene %s\n", Port_BootSceneSpec()); // the inputs start after this jump (boot_scene.cpp)
         }
         if (Port_ControllerBits() != 1) { // the controllers plugged in (see Port_ControllerBits)
             fprintf(gRecord, "# controllers");

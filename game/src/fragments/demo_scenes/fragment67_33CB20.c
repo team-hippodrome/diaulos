@@ -8,22 +8,22 @@ extern void func_82902808(s32 arg0, s32 arg1);
 extern void func_8290FB3C(s32 arg0, s32 arg1);
 extern void func_8291199C(s32 arg0, s32 arg1);
 
-void func_82900020(s32 arg0, s32 arg1) {
+void func_82900020(s32 arg0, uintptr_t arg1) { // PORT: fragment entry; arg1 is a pointer in mode 1 (the champion scene's record), was s32 and truncated it
     switch (arg0) {
         case 0:
-            func_82902808(arg0, arg1);
+            func_82902808(arg0, (s32)arg1);
             break;
         case 1:
-            func_829056A4((void *)arg0, (void *)arg1);
+            func_829056A4((void *)(uintptr_t)arg0, (void *)arg1);
             break;
         case 2:
-            func_82908A54(arg0, arg1);
+            func_82908A54(arg0, (s32)arg1);
             break;
         case 3:
-            func_8290FB3C(arg0, arg1);
+            func_8290FB3C(arg0, (s32)arg1);
             break;
         case 4:
-            func_8291199C(arg0, arg1);
+            func_8291199C(arg0, (s32)arg1);
             break;
     }
 }

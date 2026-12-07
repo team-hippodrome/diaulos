@@ -55,6 +55,16 @@ int Port_ZeroLogoHold(void);
 // The N64's loading time where the game's timing counts on it (the boot diorama's model loads, which the music is
 // timed around), as waits; off when replaying an input recording made before them.
 int Port_LoadWaits(void);
+// PORT_BOOT_SCENE=<spec> (boot_scene.cpp, docs/BOOT_SCENE.md): boot straight into a scene through the game's own scene
+// switch. The canonical spec ("" when unset) goes into recordings (# boot scene); a replay with another value stops.
+const char* Port_BootSceneSpec(void);
+void Port_BootSceneCheckReplay(const char* file, const char* header);
+// The hooks in the game's scene switch (Game_State17_Boot, func_800657B0, Game_State11_DebugMenu, func_800727D4).
+void Port_BootSceneApply(void);
+int Port_BootSceneCommand(unsigned* command);
+int Port_BootSceneDebugPending(void);
+int Port_BootSceneDebugChoice(void);
+int Port_BootSceneMinigame(int selectState);
 // The display worker's frame buffer for the task it submits (dp_intro.c DisplayTask_Submit), so a scene's new frame
 // buffer is known before its first swap.
 void Port_NoteFrameBuffer(const void* fb);

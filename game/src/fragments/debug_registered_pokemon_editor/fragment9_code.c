@@ -1,4 +1,5 @@
 #include "global.h"
+#include "port_endian.h"
 #include "fragment9.h"
 #include "47580.h"
 #include "517E0.h"
@@ -488,7 +489,7 @@ s32 func_8FB00F78(void *arg0, void *arg1) {
     (*(u16 *)((u8 *)(arg0) + (0))) = (u16) (*(u16 *)((u8 *)(temp_v0) + (4)));
     (*(u16 *)((u8 *)(arg0) + (2))) = (u16) (*(u16 *)((u8 *)(temp_v0) + (6)));
     (*(s16 *)((u8 *)(arg0) + (4))) = (s16) ((*(u16 *)((u8 *)(temp_v0) + (0xC))) * 0x14);
-    if (func_8FB00C1C(PORT_MISSING_ARG, PORT_MISSING_ARG) != 0) {
+    if (func_8FB00C1C(arg0, arg1) != 0) {
         (*(s16 *)((u8 *)(arg0) + (6))) = (s16) ((*(u16 *)((u8 *)(arg0) + (0xC))) * 0x14);
         return 1;
     }
@@ -605,7 +606,7 @@ void func_8FB011DC(void *arg0, void *arg1) {
                 func_80048E30(D_8FB03DF0,*(u16 *)((u8 *)arg0 + 0),*(u16 *)((u8 *)arg0 + 2) + i * 20,((unk_func_8FB02108 *)arg1)->rows[*(s32 *)((u8 *)arg1 + 56)].entries[(u32)*(s16 *)((u8 *)arg0 + 10)] + i * 88U + 52,1);
                 break;
             case 1:
-                func_80048E30(D_8FB03DF0,*(u16 *)((u8 *)arg0 + 0),*(u16 *)((u8 *)arg0 + 2) + i * 20,((u8 **)arg1 + *(s16 *)((u8 *)arg0 + 10))[i],1);
+                func_80048E30(D_8FB03DF0,*(u16 *)((u8 *)arg0 + 0),*(u16 *)((u8 *)arg0 + 2) + i * 20,(u8 *)sF9Images[*(s16 *)((u8 *)arg0 + 10) + i],1);
                 break;
             case 7:
                 value = func_80073420(*(s16 *)((u8 *)arg0 + 10) + i);
@@ -810,7 +811,7 @@ s32 func_8FB01C14(void *arg0, void *arg1, s32 arg2) {
     (*(u16 *)((u8 *)(arg0) + (6))) = 20;
     (*(s16 *)((u8 *)(arg0) + (8))) = 0;
     (*(u16 *)((u8 *)(arg0) + (0xA))) = (u16) ((*(u16 *)((u8 *)(*(void **)((u8 *)&sF9Record)) + (0xC))) - 1);
-    if (func_8FB01A74(PORT_MISSING_ARG, PORT_MISSING_ARG) != 0) {
+    if (func_8FB01A74(arg0, arg1) != 0) {
         var_v0 = (*(s32 *)((u8 *)(arg0) + (0x14)));
         var_v1 = 0;
         var_a0 = (u8 *)arg0;
@@ -1511,7 +1512,27 @@ extern void func_8FB032C4(s32, s32);
 extern void func_8FB03328(s32, s32);
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
+/* PORT: the 30 field records at D_8FB034A0 (0x24 bytes: nine u16 -- kind, flags, x, y and the page limits -- then the
+ * label) stay in the ROM's big-endian byte order, but the editor reads the u16s as host values: every record's kind came out
+ * as a large number, no field was drawn and no input did anything. Swap the u16s once (a swapped table has every kind <= 35). */
+static void Fragment9_SwapFieldRecords(void) {
+    s32 i;
+    s32 needs_swap = 0;
+
+    for (i = 0; i < 30; i++) {
+        if (*(u16 *)(D_8FB034A0 + i * 0x24) > 35) {
+            needs_swap = 1;
+        }
+    }
+    if (needs_swap) {
+        for (i = 0; i < 30; i++) {
+            Port_SwapHalves(D_8FB034A0 + i * 0x24, 9);
+        }
+    }
+}
+
 s32 fragment9_main(s32 arg0, s32 arg1) {
+    Fragment9_SwapFieldRecords();
     main_pool_push_state(0x52504D45);
     func_8FB03328(arg0, arg1);
     func_8FB032C4(arg0, arg1);

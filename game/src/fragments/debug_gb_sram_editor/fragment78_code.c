@@ -13,6 +13,22 @@
 #include "4420.h"
 #include "controller.h"
 
+/* PORT: the three button records (kind, x, y, ..., four neighbour bytes, label) at D_8F901534. The lifted D_8F901530 storage is
+ * 38 bytes, so the table overran it and was big-endian ROM data read as host u16s; the editor drew from garbage and crashed the
+ * renderer. Host-order copy of ROM 0x36F2C4.. (the neighbour bytes stay bytes). */
+typedef struct { u16 h[6]; u8 nav[4]; char label[18]; } F78Field;
+static F78Field sF78Fields[4] = {
+    { { 0, 380, 50, 0, 0, 0 }, { 0, 0, 2, 1 }, "Exit" },
+    { { 3, 180, 50, 0, 0, 0 }, { 1, 1, 0, 2 }, "Edit" },
+    { { 2, 280, 50, 0, 0, 0 }, { 2, 2, 1, 0 }, "Write" },
+    { { 0 }, { 0 }, "" },
+};
+#define D_8F901534 ((u16 (*)[17])sF78Fields)
+/* PORT: the cartridge's SRAM (0x8000 bytes, 0x10000 for a Gen 2 cart with a second bank) is read into D_8F901630, whose lifted
+ * storage is 1232 bytes: the read overwrote 64 KiB of the lifted data after it and the editor drew from the wreckage. */
+static u8 sF78Sram[0x10000];
+#define D_8F901630 sF78Sram[0]
+
 
 // Hex number editor state, laid out like the numeric view of fragment77's
 // F77EditorState; func_8F90083C clamps the entered value (words[5]) to 0-255.
@@ -270,7 +286,7 @@ s32 func_8F9009E8(void) {
 /* mkdraft:func_8F900A6C begin */
 
 
-u16 func_8F900A6C(s32 arg0) {
+u16 func_8F900A6C(void *arg0) {
 /* Menu-input auto-repeat for the controller whose state pointer is arg0: the all-button
    counterpart of Input_GetRepeatedDPad (@src/4AAD0.c), which repeats only U/D/L/R on
    D_801270AC. A fresh press is reported at once and reloads the countdown (D_8F90159C = 10)
@@ -285,7 +301,7 @@ u16 func_8F900A6C(s32 arg0) {
     s32 held;
     s16 interval;
 
-    pressed = *(u16 *)((u8 *)(u32)arg0 + 8);
+    pressed = *(u16 *)((u8 *)arg0 + 8);
     if (pressed & 0x200) {
         D_8F90159C = 0xA, D_8F9015A0 = 3;
         return 0x200;
@@ -346,7 +362,7 @@ u16 func_8F900A6C(s32 arg0) {
         if (D_8F9015A0 < 0) {
             D_8F9015A0 = 0;
         }
-        held = *(u16 *)((u8 *)(u32)arg0 + 6);
+        held = *(u16 *)((u8 *)arg0 + 6);
         if (held & 0x200) {
             interval = D_8F9015A0;
             D_8F9015A0 = interval - 1;
@@ -474,7 +490,7 @@ s32 func_8F900F14(void) {
 
 
 s32 func_8F901078(void) {
-    switch (func_8F900A6C((s32)D_80087200)) {
+    switch (func_8F900A6C(D_80087200)) {
     case 0x8000:
         func_8F9005B4();
         D_8F911648 = 2;

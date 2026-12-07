@@ -1,6 +1,7 @@
 #include "global.h"
 #include "geo_camera.h" // PORT: SceneDirectionalLight, the camera
 #include "fragment67.h"
+#include "memmap.h" // PORT: Port_CallBlobEntry
 #include "40600.h"
 #include "geo.h"
 
@@ -140,7 +141,23 @@ s32 func_82905EE4(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-s32 func_82905F00(s32 arg0, u8 *arg1) { if (arg0 == 0) *(s16 *)(arg1 + 0x1A) = 0; if (arg0 == 2) { if (D_829199F8 >= 7) *(s16 *)(arg1 + 0x1A) = 1; else *(s16 *)(arg1 + 0x1A) = 0; } return 0; }
+// PORT: the switch node's selection through the host node (was a raw +0x1A: the host graph node is larger, so the
+// selector was written into the node's pointers and Geo_NodeSwitchCase walked off its children)
+s32 func_82905F00(s32 arg0, u8 *arg1) {
+    S1_unk_D_86002F34_alt3 *node = (S1_unk_D_86002F34_alt3 *)arg1;
+
+    if (arg0 == 0) {
+        node->unk_1A = 0;
+    }
+    if (arg0 == 2) {
+        if (gF67Champion.state >= 7) {
+            node->unk_1A = 1;
+        } else {
+            node->unk_1A = 0;
+        }
+    }
+    return 0;
+}
 
 
 
@@ -166,20 +183,21 @@ s32 func_82905F40(s32 arg0) {
 /* mkdraft:func_829060BC begin */
 // PORT: D_800D0510 is declared in 229E0.h
 // PORT: GfxImage_ClearDepthRectangle is declared in 229E0.h
-extern void GfxImage_FillCurrent(u8 *, s32);
+extern void GfxImage_FillCurrent(void *, u16);
 extern s32 func_82905F40(s32);
 
+// PORT: the display list cursor is passed by address (was D_800D0510 by value, which the callee dereferenced as the cursor)
 void func_829060BC(void) {
     s32 value = D_82919DC8;
     if (value == 0) {
-        GfxImage_ClearDepthRectangle(D_800D0510, 0, 0, 0x140, 0xF0);
+        GfxImage_ClearDepthRectangle(&D_800D0510, 0, 0, 0x140, 0xF0);
     } else if (value == -1) {
-        GfxImage_FillCurrent(D_800D0510, 1);
+        GfxImage_FillCurrent(&D_800D0510, 1);
     } else if ((u32)value < 0x10000) {
         s32 converted = func_82905F40(value & 0xFFFF);
-        GfxImage_FillCurrent(D_800D0510, converted & 0xFFFF);
+        GfxImage_FillCurrent(&D_800D0510, converted & 0xFFFF);
     } else {
-        GfxImage_FillCurrent(D_800D0510, 1);
+        GfxImage_FillCurrent(&D_800D0510, 1);
     }
 }
 /* mkdraft:func_829060BC end */
@@ -213,16 +231,18 @@ void func_82906170(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
 extern void func_82906170(u8, u8, u8, u8);
 // PORT: process_geo_layout is declared in 229E0.h
 
-void func_829061CC(s32 arg0, void *arg1, s32 (*arg2)(s32, s32)) {
+// PORT: arg2 is the stage file the archive loaded: a relocatable blob whose entry is MIPS code, which cannot run on the
+// host (the decomp called it as arg2(0, 0) and arg2(1, 0)); Port_CallBlobEntry interprets it (as fragment46's func_8AE00CC8).
+void func_829061CC(s32 arg0, void *arg1, void *arg2) {
     D_82919D24 = arg0;
     func_82906170(255, 255, 255, 0);
     func_82906164(1.0f);
-    D_82919DC0 = arg2(0, 0);
+    D_82919DC0 = (s32)Port_CallBlobEntry(arg2, 0, 0);
     D_82919DC4 = process_geo_layout(arg1, D_82912228);
-    D_82919DC8 = arg2(1, 0);
+    D_82919DC8 = (s32)Port_CallBlobEntry(arg2, 1, 0);
 }
 
-void func_82906264(s32 (*arg0)(s32, s32)) {
-    D_82919DC0 = arg0(0, 0);
-    D_82919DC8 = arg0(1, 0);
+void func_82906264(void *arg0) { // PORT: the stage blob (see func_829061CC)
+    D_82919DC0 = (s32)Port_CallBlobEntry(arg0, 0, 0);
+    D_82919DC8 = (s32)Port_CallBlobEntry(arg0, 1, 0);
 }

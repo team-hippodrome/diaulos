@@ -7,6 +7,14 @@
 #include "65820.h"
 #include "78D0.h"
 #include "audio_cue_dispatch.h"
+#include "port_endian.h"
+
+// PORT: the champion scene's state block (D_82918990 in the decomp) as a host struct; see F67ChampionScene.
+F67ChampionScene gF67Champion;
+// PORT: D_82919D14 (the scene's BinArchive) and D_82919D1C (its message panel) were s32 slots (the first in the
+// 144-byte D_82919C88 block, right before D_82919D18's pointer); host pointers do not fit there, so they are file-local.
+static void *sBinArchive;
+static void *sMessagePanel;
 
 void func_82902FE0(f32 *arg0, f32 *arg1, s16 arg2) {
     s32 index;
@@ -28,7 +36,7 @@ extern void func_82902FE0(f32 *, f32 *, s16);
 // the actor's 0x28/0x30 fields, then the per-slot record (D_82912DB8) height,
 // rotation and scale, and finally hand the result to Camera_ComputeEyeFromAngles.
 
-void func_82903058(u8 *arg0, s32 arg1) {
+void func_82903058(F67ChampionScene *arg0, s32 arg1) {
     f32 recordScale;
     f32 pos[3];
     // FAKE: never read or written. IDO reserves the slot for recordScale anyway,
@@ -42,41 +50,43 @@ void func_82903058(u8 *arg0, s32 arg1) {
     *(f32 *)((u8 *)&D_82919C38 + 0x74) = *(f32 *)((u8 *)&D_82919CE0 + 0x04);
     *(f32 *)((u8 *)&D_82919C38 + 0x44) = 0.0f;
     func_82902FE0(pos, D_82919CF0, -0x4000);
-    pos[0] = *(f32 *)(arg0 + 0x28) + pos[0];
-    pos[2] = *(f32 *)(arg0 + 0x30) + pos[2];
+    pos[0] = arg0->model.unk_024.x + pos[0];
+    pos[2] = arg0->model.unk_024.z + pos[2];
     Vec3f_SetComponentsDuplicate(&D_82919C94, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
     Vec3f_SetComponentsDuplicate(&D_82919C88, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
-    Vec3f_SetComponentsDuplicate((u8 *)*(void **)((u8 *)&D_82919C38) + 0xB4, *(f32 *)((u8 *)&D_82919C38 + 0x5C), *(f32 *)((u8 *)&D_82919C38 + 0x60), *(f32 *)((u8 *)&D_82919C38 + 0x64));
-    *(s16 *)((u8 *)&D_82919C38 + 0x90) = *(s16 *)((u8 *)&D_82912DB8[arg0[0x1070]] + 0x00);
-    *(s16 *)&D_82919CCA = *(s16 *)(arg0 + 0x24) + *(s16 *)((u8 *)&D_82912DB8[arg0[0x1070]] + 0x02) * -1;
-    *(f32 *)((u8 *)&D_82919C38 + 0x74) = *(f32 *)((u8 *)&D_82912DB8[arg0[0x1070]] + 0x04) * *(f32 *)((u8 *)&D_82919C38 + 0x74);
-    recordScale = *(f32 *)((u8 *)&D_82912DB8[arg0[0x1070]] + 0x10);
-    *(f32 *)((u8 *)*(void **)((u8 *)&D_82919C38) + 0x2C) = recordScale;
+    Vec3f_SetComponentsDuplicate(&D_82919C38->unk_60.at, *(f32 *)((u8 *)&D_82919C38 + 0x5C), *(f32 *)((u8 *)&D_82919C38 + 0x60), *(f32 *)((u8 *)&D_82919C38 + 0x64));
+    *(s16 *)((u8 *)&D_82919C38 + 0x90) = *(s16 *)((u8 *)&D_82912DB8[arg0->mode] + 0x00);
+    *(s16 *)&D_82919CCA = arg0->model.unk_01E.y + *(s16 *)((u8 *)&D_82912DB8[arg0->mode] + 0x02) * -1;
+    *(f32 *)((u8 *)&D_82919C38 + 0x74) = *(f32 *)((u8 *)&D_82912DB8[arg0->mode] + 0x04) * *(f32 *)((u8 *)&D_82919C38 + 0x74);
+    recordScale = *(f32 *)((u8 *)&D_82912DB8[arg0->mode] + 0x10);
+    D_82919C38->unk_24.fovy = recordScale;
     *(f32 *)((u8 *)&D_82919C38 + 0x88) = recordScale;
-    Camera_ComputeEyeFromAngles((u8 *)*(void **)((u8 *)&D_82919C38) + 0xB4, (u8 *)*(void **)((u8 *)&D_82919C38) + 0xA8, *(f32 *)((u8 *)&D_82919C38 + 0x74), *(s16 *)((u8 *)&D_82919C38 + 0x90), *(s16 *)((u8 *)&D_82919C38 + 0x92));
+    Camera_ComputeEyeFromAngles(&D_82919C38->unk_60.at, &D_82919C38->unk_60.eye, *(f32 *)((u8 *)&D_82919C38 + 0x74), *(s16 *)((u8 *)&D_82919C38 + 0x90), *(s16 *)((u8 *)&D_82919C38 + 0x92));
 }
 
 extern u8 D_49B780;
 void func_80003F74(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3);
-extern void func_829034D8();
-extern void func_829035C4();
+
+
 extern void func_8290367C();
 extern u8 D_82919D48;
 void func_80003F74(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3);
-void func_829031F4(void *arg0) {
+void func_829031F4(F67ChampionScene *arg0) {
     u8 *temp_a1;
 
-    temp_a1 = ((s32) (((*(s16 *)((u8 *)(arg0) + (0x106C))) * 0x30) - 0x30 + &D_22E0) & 0xFFFFFF) + &D_49B780;
+    temp_a1 = ((s32) (((arg0->species) * 0x30) - 0x30 + &D_22E0) & 0xFFFFFF) + &D_49B780;
     func_80003F74(&D_82919CE0, temp_a1, temp_a1 + 0x30, 0);
+    // PORT: the 0x30-byte row (twelve f32: camera distance, height, ...) comes straight from the big-endian ROM
+    Port_SwapWords(&D_82919CE0, 12);
 }
 
 extern void PokeIcon_InitResourceArchives(void);
 // PORT: func_8003F018 is declared in 229E0.h
 // PORT: PokeIcon_AllocLoadContext is declared in 229E0.h
-void func_8290325C(void *arg0) {
+void func_8290325C(F67ChampionScene *arg0) {
     PokeIcon_InitResourceArchives();
-    func_8003F018((s32)((u8 *)arg0 + 4));
-    *(s32 *)arg0 = PokeIcon_AllocLoadContext(5);
+    func_8003F018(&arg0->model); // PORT: was (s32)((u8 *)arg0 + 4), which truncates the pointer
+    arg0->loadContext = PokeIcon_AllocLoadContext(5); // PORT: was stored through an s32
 }
 
 /* mkdraft:func_82903298 begin */
@@ -94,27 +104,28 @@ extern ColorAdjustment func_8003F5AC(u8 *); // PORT: returns by value (IDO's hid
 // Row of the table D_82919C14 points at, selected by the mode byte at arg0+0x1070; 0x58 bytes
 // per row. D_82919C18 receives the address of the Pokemon record at row offset 8.
 
-void func_82903298(void *arg0) {
+void func_82903298(F67ChampionScene *arg0) {
     u8 *model;
     s32 variant;
     Func80041FA0State adjustment;
 
-    model = (u8 *)arg0 + 4;
-    D_82919C18 = ((unk_D_82919C14_000 *)D_82919C14)[*(u8 *)((u8 *)arg0 + 0x1070)].unk_08;
-    *(u16 *)((u8 *)arg0 + 0x106C) = Pokemon_GetDisplaySpecies(D_82919C18);
+    model = (u8 *)&arg0->model;
+    D_82919C18 = ((unk_D_82919C14_000 *)D_82919C14)[arg0->mode].unk_08;
+    arg0->species = Pokemon_GetDisplaySpecies(D_82919C18);
     func_8003F1DC(model);
     adjustment.word = func_8003F5AC(D_82919C18).raw;
     variant = func_8006456C(*(u16 *)(D_82919C18 + 0x16));
-    func_80041FD0(*(s32 *)((u8 *)arg0 + 0), *(u16 *)((u8 *)arg0 + 0x106C), adjustment, variant);
-    func_800428F8(*(s32 *)((u8 *)arg0 + 0));
-    func_8003F114(model, 0, *(s16 *)((u8 *)arg0 + 0x106C),
-                  **(s32 **)(*(u8 **)((u8 *)*(s32 *)((u8 *)arg0 + 0) + 0x38) + 8));
-    SceneObject_SetModelVariant(model, *(s16 *)((u8 *)arg0 + 0x106C), *(u16 *)(D_82919C18 + 0x16));
-    ModelAnim_SetResourceAnimation(*(s32 *)((u8 *)arg0 + 0), model, 0);
-    Vec3s_SetComponents((u8 *)arg0 + 0x22, 0, -0x4000, 0);
-    Vec3f_SetComponentsDuplicate((u8 *)arg0 + 0x28, 0.0f, 0.0f, 0.0f);
+    func_80041FD0(arg0->loadContext, arg0->species, adjustment, variant);
+    func_800428F8(arg0->loadContext);
+    // PORT: the geometry pointer through the load context's host-typed model (as func_8290A3C4); the raw chain read a
+    // truncated s32 and N64 offsets
+    func_8003F114(model, 0, arg0->species, ((SceneProcessedModel *)arg0->loadContext->loadedModel)->geometry[0]);
+    SceneObject_SetModelVariant(model, arg0->species, *(u16 *)(D_82919C18 + 0x16));
+    ModelAnim_SetResourceAnimation(arg0->loadContext, model, 0);
+    Vec3s_SetComponents(&arg0->model.unk_01E, 0, -0x4000, 0); // PORT: the host model's offsets, not N64 +0x22 / +0x28
+    Vec3f_SetComponentsDuplicate(&arg0->model.unk_024, 0.0f, 0.0f, 0.0f);
     func_829031F4(arg0);
-    *(f32 *)((u8 *)arg0 + 0x2C) += D_82919CE8;
+    arg0->model.unk_024.y += D_82919CE8;
 }
 /* mkdraft:func_82903298 end */
 
@@ -133,53 +144,54 @@ void func_829033DC(f32 *arg0, f32 arg1, f32 arg2) {
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 // PORT: func_80004B4C is declared in port_types.h
-extern void func_829061CC(s32, void *, s32 (*)(s32, s32));
+extern void func_829061CC(s32, void *, void *);
 // PORT: main_pool_push_state is declared in main_pool.h
 void func_82903444(void) {
-    s32 sp1C;
+    void *sp1C; // PORT: a pointer (was s32)
     void *sp18; // PORT: a pointer (was 32-bit)
-    s32 temp_v0;
+    void *temp_v0;
 
     main_pool_push_state(0x53544144);
-    sp18 = func_80004B4C(D_82919D14, D_82919D24);
+    sp18 = func_80004B4C(sBinArchive, D_82919D24);
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C = temp_v0;
-    func_829061CC(D_82919D24, (void *)temp_v0, (s32 (*)(s32, s32))sp18);
+    func_829061CC(D_82919D24, temp_v0, sp18);
     MainPool_FinalizeAllocation(sp1C);
 }
 
-void func_829034B0(void *arg0) {
-    (*(f32 *)((u8 *)(arg0) + (0x34))) = 20.0f;
-    (*(f32 *)((u8 *)(arg0) + (0x38))) = 6400.0f;
-    (*(f32 *)((u8 *)(arg0) + (0x2C))) = 45.0f;
+void func_829034B0(S1_unk_D_86002F34_00C *arg0) { // PORT: the host camera node (was N64 offsets 0x34, 0x38, 0x2C)
+    arg0->unk_24.near = 20.0f;
+    arg0->unk_24.far = 6400.0f;
+    arg0->unk_24.fovy = 45.0f;
 }
 
 void func_829034D8(void) {
-    D_82919C38 = *(void **)((u8 *)D_82919DC4 + 0xC);
+    D_82919C38 = ((S1_GraphNode *)D_82919DC4)->unk_0C; // PORT: the root's camera (was a raw +0xC read)
     func_829034B0(D_82919C38);
-    func_82903058(D_82918990, 0);
+    func_82903058(&gF67Champion, 0);
 }
 
 // PORT: Vec3f_SetComponentsDuplicate is declared in 229E0.h
 // PORT: Camera_ComputeEyeFromAngles is declared in 229E0.h
 void func_8290351C(void) {
-    Vec3f_SetComponentsDuplicate((u8 *)D_82919C38 + 0xB4, D_82912098, D_8291209C, D_829120A0);
-    D_82919C38->unk_2C = 30.0f;
+    Vec3f_SetComponentsDuplicate(&D_82919C38->unk_60.at, D_82912098, D_8291209C, D_829120A0);
+    D_82919C38->unk_24.fovy = 30.0f;
     D_82919D34 = 800.0f;
     D_82919D2E = 0;
     D_82919D30 = -0x4000;
-    Camera_ComputeEyeFromAngles((u8 *)D_82919C38 + 0xB4, (u8 *)D_82919C38 + 0xA8, D_82919D34, D_82919D2E, D_82919D30);
+    Camera_ComputeEyeFromAngles(&D_82919C38->unk_60.at, &D_82919C38->unk_60.eye, D_82919D34, D_82919D2E, D_82919D30);
 }
 
 // PORT: func_8003F114 is declared in 229E0.h
 // PORT: Vec3s_SetComponents is declared in 229E0.h
-void func_829035C4(u8 *arg0) {
-    D_82919A08 = arg0 + 0x34C;
-    func_8003F018((s32)D_82919A08);
-    func_8003F114(D_82919A08, 0, -1, D_82919D1C);
-    Vec3f_SetComponentsDuplicate((u8 *)D_82919A08 + 0x24, 0.0f, *(f32 *)((u8 *)D_82911FD4 + D_82919C10 * 0x14), 0.0f);
-    Vec3s_SetComponents((u8 *)D_82919A08 + 0x1E, 0, -0x8000, 0);
-    *((u8 *)D_82919A08 + 1) &= 0xFFFE;
+void func_829035C4(F67ChampionScene *arg0) {
+    // PORT: D_82919A08 is the banner's model object; the offsets below (N64 0x24, 0x1E, 1) were applied to it raw
+    D_82919A08 = &arg0->banner;
+    func_8003F018(D_82919A08);
+    func_8003F114((u8 *)D_82919A08, 0, -1, sMessagePanel);
+    Vec3f_SetComponentsDuplicate(&D_82919A08->unk_024, 0.0f, *(f32 *)((u8 *)D_82911FD4 + D_82919C10 * 0x14), 0.0f);
+    Vec3s_SetComponents(&D_82919A08->unk_01E, 0, -0x8000, 0);
+    D_82919A08->unk_000.unk_01 &= 0xFE;
     *(s16 *)((u8 *)&D_82919A08 + 0x38) = 0;
     *(f32 *)((u8 *)&D_82919A08 + 0x30) = 0.0f;
 }
@@ -253,12 +265,12 @@ void func_8290367C(void) {
 }
 /* mkdraft:func_8290367C end */
 
-void func_8290379C(void *arg0) {
+void func_8290379C(F67ChampionScene *arg0) {
     func_829035C4(arg0);
-    (*(s16 *)((u8 *)(arg0) + (0x1068))) = 0;
-    (*(s8 *)((u8 *)(arg0) + (0x1072))) = 0;
-    (*(s8 *)((u8 *)(arg0) + (0x1070))) = 0;
-    (*(s16 *)((u8 *)(arg0) + (0x106C))) = -1;
+    arg0->state = 0;
+    arg0->timer = 0;
+    arg0->mode = 0;
+    arg0->species = -1;
     (*(s8 *)((u8 *)(&D_82919D48) + (0))) = 0;
     (*(f32 *)((u8 *)(&D_82919D48) + (4))) = 0.0f;
     (*(f32 *)((u8 *)(&D_82919D48) + (8))) = 0.0f;
@@ -406,7 +418,7 @@ void func_82904160(void) {
     u8 *p2;
     u8 *p3;
     func_82906808();
-    if (D_829199F8 == 10) { func_82904070(); }
+    if (gF67Champion.state == 10) { func_82904070(); }
     p1 = D_82919A88; p2 = D_82919AF8; p3 = D_82919B68; end = D_82919BD8;
     do {
         func_82903CDC(p1); func_82903E70(p2); func_82903F54(p3);
@@ -424,19 +436,19 @@ void func_82904208(void) {
     BgStage_DrawFrame();
     func_829060BC();
     GeoRender_AdvanceFrameCounter();
-    switch (D_829199F8) {
+    switch (gF67Champion.state) {
         case 0:
         case 1:
         case 2:
-            Geo_RenderRootNode((s32)D_82919DC4);
-            func_82907274(D_829199FC);
+            Geo_RenderRootNode(D_82919DC4);
+            func_82907274(gF67Champion.species);
             func_82903BA4();
             break;
         case 7:
         case 8:
         case 9:
         case 10:
-            Geo_RenderRootNode((s32)D_82919DC4);
+            Geo_RenderRootNode(D_82919DC4);
             func_82904160();
             break;
     }
@@ -455,12 +467,12 @@ void func_829042A4(f32 *arg0, f32 arg1, f32 arg2) {
 }
 
 /* mkdraft:func_8290430C begin */
-void func_8290430C(u8 *arg0) {
-    (*(s16 *)((u8 *)&D_82919C38 + 0x3C)) = D_82912DB8[arg0[0x1070]].unk_08;
-    (*(s16 *)((u8 *)&D_82919C38 + 0x3E)) = (*(s16 *)((u8 *)arg0 + 0x24)) + D_82912DB8[arg0[0x1070]].unk_0A * -1;
-    (*(f32 *)((u8 *)&D_82919C38 + 0x40)) = D_82912DB8[arg0[0x1070]].unk_0C * D_82919CE4;
-    (*(f32 *)((u8 *)&D_82919C38 + 0x4C)) = D_82912DB8[arg0[0x1070]].unk_14;
-    (*(f32 *)((u8 *)&D_82919C38 + 0x48)) = D_82912DB8[arg0[0x1070]].unk_18;
+void func_8290430C(F67ChampionScene *arg0) {
+    (*(s16 *)((u8 *)&D_82919C38 + 0x3C)) = D_82912DB8[arg0->mode].unk_08;
+    (*(s16 *)((u8 *)&D_82919C38 + 0x3E)) = (arg0->model.unk_01E.y) + D_82912DB8[arg0->mode].unk_0A * -1;
+    (*(f32 *)((u8 *)&D_82919C38 + 0x40)) = D_82912DB8[arg0->mode].unk_0C * D_82919CE4;
+    (*(f32 *)((u8 *)&D_82919C38 + 0x4C)) = D_82912DB8[arg0->mode].unk_14;
+    (*(f32 *)((u8 *)&D_82919C38 + 0x48)) = D_82912DB8[arg0->mode].unk_18;
 }
 /* mkdraft:func_8290430C end */
 
@@ -476,7 +488,7 @@ extern f32 Math_StepToF(f32, f32, f32, f32);
 // distance * 0x44 * 0.7f. The trailing blocks decay 0xAC 0.85 of the way back to
 // 6.0 from the captured speed[0], the second one only while 6.0 < 0xAC <= 7.0.
 
-void func_829043B4(u8 *arg0) {
+void func_829043B4(F67ChampionScene *arg0) {
     Vec3f eye;
     Vec3f position;
     f32 distance[1]; // FAKE: one-element array read as distance[0]; diff score 20 without it.
@@ -485,27 +497,27 @@ void func_829043B4(u8 *arg0) {
     f32 padding[2]; // FAKE: unused, reserves retail's 0x68-byte frame; diff score 114 without it.
 
     func_8290430C(arg0);
-    if (D_82919C38->unk_AC >= 6.0f) {
-        speed[0] = D_82919C38->unk_AC;
+    if (D_82919C38->unk_60.eye.y >= 6.0f) {
+        speed[0] = D_82919C38->unk_60.eye.y;
     } else {
         speed[0] = 6.0f;
     }
-    func_829042A4((f32 *)((u8 *)D_82919C38 + 0x2C), *(f32 *)((u8 *)&D_82919C38 + 0x88), 0.02f);
+    func_829042A4(&D_82919C38->unk_24.fovy, *(f32 *)((u8 *)&D_82919C38 + 0x88), 0.02f);
     *(f32 *)((u8 *)&D_82919C38 + 0x44) =
         Math_StepToF(*(f32 *)((u8 *)&D_82919C38 + 0x44), *(f32 *)((u8 *)&D_82919C38 + 0x4C),
                      *(f32 *)((u8 *)&D_82919C38 + 0x48), *(f32 *)((u8 *)&D_82919C38 + 0x48));
     Camera_ComputeEyeFromAngles(D_82919C88, &eye, *(f32 *)((u8 *)&D_82919C38 + 0x40),
                   *(s16 *)((u8 *)&D_82919C38 + 0x3C), *(s16 *)((u8 *)&D_82919C38 + 0x3E));
-    Vec3f_SetComponentsDuplicate(&position, D_82919C38->unk_A8,
-                                 D_82919C38->unk_AC, D_82919C38->unk_B0);
+    Vec3f_SetComponentsDuplicate(&position, D_82919C38->unk_60.eye.x,
+                                 D_82919C38->unk_60.eye.y, D_82919C38->unk_60.eye.z);
     func_80037120(&position, &eye, distance, &rotation[0], &rotation[1]);
-    Camera_ComputeEyeFromAngles(&position, (u8 *)D_82919C38 + 0xA8,
+    Camera_ComputeEyeFromAngles(&position, &D_82919C38->unk_60.eye,
                   *(f32 *)((u8 *)&D_82919C38 + 0x44) * distance[0] * 0.7f, rotation[0], rotation[1]);
-    if (D_82919C38->unk_AC <= 6.0f) {
-        D_82919C38->unk_AC = (speed[0] - 6.0f) * 0.85f + 6.0f;
+    if (D_82919C38->unk_60.eye.y <= 6.0f) {
+        D_82919C38->unk_60.eye.y = (speed[0] - 6.0f) * 0.85f + 6.0f;
     }
-    if (D_82919C38->unk_AC <= 7.0f && D_82919C38->unk_AC > 6.0f) {
-        D_82919C38->unk_AC = (speed[0] - 6.0f) * 0.85f + 6.0f;
+    if (D_82919C38->unk_60.eye.y <= 7.0f && D_82919C38->unk_60.eye.y > 6.0f) {
+        D_82919C38->unk_60.eye.y = (speed[0] - 6.0f) * 0.85f + 6.0f;
     }
 }
 /* mkdraft:func_829043B4 end */
@@ -529,28 +541,28 @@ s32 Intro_StepRotationOvershoot(S1_unk_D_86002F58_004_000* arg0, s16 arg1, s16 a
     return 0;
 }
 
-s32 func_829045E4(void *arg0, s16 arg1, s16 arg2) {
+s32 func_829045E4(S1_unk_D_86002F58_004_000 *arg0, s16 arg1, s16 arg2) {
     s16 current;
     s16 after;
     s32 delta;
     s32 quotient;
-    current = *(s16 *)((u8 *)arg0 + 0x20);
+    current = arg0->unk_01E.y;
     delta = current - arg2;
     quotient = delta / 182;
     if ((quotient >= -0x168) && (quotient < -0x149)) {
         arg1 = (s16)((s16)(delta + 0x10000) / 4);
     }
-    *(s16 *)((u8 *)arg0 + 0x20) = current - arg1;
+    arg0->unk_01E.y = current - arg1;
     if (arg1 > 0) {
-        after = *(s16 *)((u8 *)arg0 + 0x20);
+        after = arg0->unk_01E.y;
         if ((arg2 >= after) && (after >= (arg2 - arg1))) {
-            *(s16 *)((u8 *)arg0 + 0x20) = arg2;
+            arg0->unk_01E.y = arg2;
             return 1;
         }
     } else {
-        after = *(s16 *)((u8 *)arg0 + 0x20);
+        after = arg0->unk_01E.y;
         if ((after >= arg2) && ((arg2 - arg1) >= after)) {
-            *(s16 *)((u8 *)arg0 + 0x20) = arg2;
+            arg0->unk_01E.y = arg2;
             return 1;
         }
     }
@@ -559,17 +571,17 @@ s32 func_829045E4(void *arg0, s16 arg1, s16 arg2) {
 
 extern f32 Math_StepToF(f32, f32, f32, f32);
 void func_829046A8(void) {
-    unk_D_82919A08 *ptr;
+    S1_unk_D_86002F58_004_000 *ptr;
 
     if (*(s16 *)((u8 *)&D_82919A08 + 0x38) < 4) {
-        if (Intro_StepRotationOvershoot((S1_unk_D_86002F58_004_000 *)D_82919A08, 2548, 0x7FFF) != 0) {
+        if (Intro_StepRotationOvershoot(D_82919A08, 2548, 0x7FFF) != 0) {
             (*(s16 *)((u8 *)&D_82919A08 + 0x38)) += 1;
         }
     } else {
         func_829045E4(D_82919A08, 2002, 0x7FFF);
     }
     ptr = D_82919A08;
-    if (ptr->unk_28 <= 10.0f) {
+    if (ptr->unk_024.y <= 10.0f) {
         f32 step = 0.2f;
 
         *(f32 *)((u8 *)&D_82919A08 + 0x30) = Math_StepToF(*(f32 *)((u8 *)&D_82919A08 + 0x30), 3.0f, step, step);
@@ -577,24 +589,24 @@ void func_829046A8(void) {
     } else {
         *(f32 *)((u8 *)&D_82919A08 + 0x30) = 7.0f;
     }
-    D_82919A08->unk_28 = Math_StepToF(ptr->unk_28, 0.0f, *(f32 *)((u8 *)&D_82919A08 + 0x30), *(f32 *)((u8 *)&D_82919A08 + 0x30));
+    D_82919A08->unk_024.y = Math_StepToF(ptr->unk_024.y, 0.0f, *(f32 *)((u8 *)&D_82919A08 + 0x30), *(f32 *)((u8 *)&D_82919A08 + 0x30));
 }
 
 void func_82904794(void) {
-    func_829033DC((f32 *)((u8 *)D_82919C38 + 0xB8),
-                  D_82919A08->unk_28 + *(f32 *)((u8 *)D_82911FD0 + D_82919C10 * 20), 0.45f);
-    if (D_82919C38->unk_B8 > 450.0f) {
-        D_82919C38->unk_B8 = 450.0f;
+    func_829033DC(&D_82919C38->unk_60.at.y,
+                  D_82919A08->unk_024.y + *(f32 *)((u8 *)D_82911FD0 + D_82919C10 * 20), 0.45f);
+    if (D_82919C38->unk_60.at.y > 450.0f) {
+        D_82919C38->unk_60.at.y = 450.0f;
     }
 }
 
-void func_82904824(void *arg0) {
-    ((u8 *)arg0)[5] &= 0xFFFE;
-    D_82919A08->unk_01 |= 1;
+void func_82904824(F67ChampionScene *arg0) {
+    arg0->model.unk_000.unk_01 &= 0xFE;
+    D_82919A08->unk_000.unk_01 |= 1;
     func_829046A8();
     func_82904794();
-    if (D_82919A08->unk_28 == 0.0f) {
-        *(s16 *)((u8 *)arg0 + 0x1068) = 8;
+    if (D_82919A08->unk_024.y == 0.0f) {
+        arg0->state = 8;
         func_800226C0(0x7B);
     }
 }
@@ -607,7 +619,7 @@ extern u8 D_447D00[]; // PORT: declaration kept from the port branch (merge)
 
 extern Vec4 D_829120A8;
 
-void func_829048A0(void *arg0) {
+void func_829048A0(F67ChampionScene *arg0) {
     u8 *p;
     Vec4 sp28;
     s8 unk10;
@@ -664,7 +676,7 @@ void func_829048A0(void *arg0) {
         if (D_82919C14->unk_06 != 0) {
             D_82919A88[0x168] |= 1;
         }
-        *(s16 *)((u8 *)arg0 + 0x1068) = 9;
+        arg0->state = 9;
         func_800226C0(0x7C);
     }
 }
@@ -701,7 +713,7 @@ extern void func_82904AC8(u8 *, u16 *, u16, u16, u16, u16, u16, u16, s16);
 // alone: the 0x88 and 0xF8 offsets are records 5 and 9 of the flattened 0x1C stride.
 // func_82904AC8 re-toggles the flag of a block's record 0, which the final test reads.
 
-void func_82904C28(void *arg0) {
+void func_82904C28(F67ChampionScene *arg0) {
     s32 i;
 
     for (i = 0; i != 3; i += 1) {
@@ -713,13 +725,13 @@ void func_82904C28(void *arg0) {
     func_82904AC8(D_82919AF8, (u16 *)D_82919AF8, 0xFF, 0xFF, 0xFF, 0, 0xC8, 0xFF, 0x14);
     func_82904AC8(D_82919B68, (u16 *)D_82919B68, 0xFF, 0xFF, 0xFF, 0xFF, 0xC8, 0, 0x14);
     if ((D_82919A88[0x18] & 2) && (D_82919A88[0x88] & 2) && (D_82919A88[0xF8] & 2)) {
-        *(s16 *)((u8 *)arg0 + 0x1068) = 10;
+        arg0->state = 10;
     }
 }
 /* mkdraft:func_82904C28 end */
 
 extern void func_82904AC8(u8 *, u16 *, u16, u16, u16, u16, u16, u16, s16);
-void func_82904D78(s32 arg0) {
+void func_82904D78(F67ChampionScene *arg0) {
     func_82904AC8(D_82919A88, (u16 *)D_82919A88, 0xFF, 0xFF, 0xFF, 0, 0x64, 0xFF, 0x14);
     func_82904AC8(D_82919AF8, (u16 *)D_82919AF8, 0xFF, 0xFF, 0xFF, 0, 0x64, 0xFF, 0x14);
     if (!(D_82919B80 & 2)) {
@@ -731,27 +743,27 @@ void func_82904D78(s32 arg0) {
 
 extern void StageContext_SetClearColor(s32);
 extern void StageFade_StartFromTransparent(s32);
-void func_82904E9C(u8 *arg0) {
+void func_82904E9C(F67ChampionScene *arg0) {
     s16 limit;
     s32 hit;
 
     limit = 0x50;
-    if (arg0[0x1070] == 5) {
+    if (arg0->mode == 5) {
         limit = 0x78;
     }
-    hit = limit == arg0[0x1072];
-    arg0[0x1072]++;
+    hit = limit == arg0->timer;
+    arg0->timer++;
     if (hit) {
-        *(s16 *)(arg0 + 0x1068) = 1;
-        arg0[0x1072] = 0xE;
-        if (arg0[0x1070] == 5) {
+        arg0->state = 1;
+        arg0->timer = 0xE;
+        if (arg0->mode == 5) {
             StageContext_SetClearColor(0xFFFF);
         } else {
             StageContext_SetClearColor(1);
         }
         StageFade_StartFromTransparent(0xC);
     }
-    if (arg0[0x1072] >= limit / 3) {
+    if (arg0->timer >= limit / 3) {
         func_82907188();
     }
     func_829043B4(arg0);
@@ -759,25 +771,25 @@ void func_82904E9C(u8 *arg0) {
 
 extern void StageFade_StartFromOpaque(s32);
 extern u8 D_82919D48;
-void func_82904F78(u8 *arg0) {
+void func_82904F78(F67ChampionScene *arg0) {
     s32 active;
 
-    if (arg0[0x1072] != 0) {
+    if (arg0->timer != 0) {
         func_829043B4(arg0);
     }
-    active = arg0[0x1072] != 0;
-    arg0[0x1072]--;
+    active = arg0->timer != 0;
+    arg0->timer--;
     if (!active) {
-        arg0[0x1070]++;
-        if (arg0[0x1070] == 6) {
+        arg0->mode++;
+        if (arg0->mode == 6) {
             StageContext_SetClearColor(0xFFFF);
         } else {
             StageContext_SetClearColor(1);
         }
-        if (arg0[0x1070] == 6) {
-            arg0[0x1072] = 12;
-            *(s16 *)(arg0 + 0x1068) = 7;
-            func_82906680((u8 *)D_82919A08 + 0x24);
+        if (arg0->mode == 6) {
+            arg0->timer = 12;
+            arg0->state = 7;
+            func_82906680(&D_82919A08->unk_024);
             func_8290351C();
         } else {
             *(s8 *)&D_82919D48 = 0;
@@ -785,28 +797,28 @@ void func_82904F78(u8 *arg0) {
             *(f32 *)((u8 *)&D_82919D48 + 8) = 0.0f;
             func_82903298(arg0);
             func_82903058(arg0, 0);
-            arg0[0x1072] = 12;
-            *(s16 *)(arg0 + 0x1068) = 2;
+            arg0->timer = 12;
+            arg0->state = 2;
         }
         StageFade_StartFromOpaque(12);
     }
 }
 
-void func_82905078(u8 *arg0) {
+void func_82905078(F67ChampionScene *arg0) {
     s32 active;
 
-    if (arg0[0x1070] < 6) {
+    if (arg0->mode < 6) {
         func_829043B4(arg0);
     }
-    active = arg0[0x1072]-- != 0;
+    active = arg0->timer-- != 0;
     if (active == 0) {
-        arg0[0x1072] = 0;
-        *(s16 *)(arg0 + 0x1068) = 0;
+        arg0->timer = 0;
+        arg0->state = 0;
     }
 }
 
-void func_829050C8(void *arg0) {
-    switch (*(u16 *)((u8 *)arg0 + 0x1068)) {
+void func_829050C8(F67ChampionScene *arg0) {
+    switch ((u16)arg0->state) {
         case 0:
             func_82904E9C(arg0);
             break;
@@ -818,19 +830,19 @@ void func_829050C8(void *arg0) {
             break;
         case 7:
             func_82904824(arg0);
-            func_82906748((u8 *)D_82919A08 + 0x24);
+            func_82906748(&D_82919A08->unk_024);
             break;
         case 8:
             func_829048A0(arg0);
-            func_82906748((u8 *)D_82919A08 + 0x24);
+            func_82906748(&D_82919A08->unk_024);
             break;
         case 9:
             func_82904C28(arg0);
-            func_82906748((u8 *)D_82919A08 + 0x24);
+            func_82906748(&D_82919A08->unk_024);
             break;
         case 10:
-            func_82904D78((s32)arg0);
-            func_82906748((u8 *)D_82919A08 + 0x24);
+            func_82904D78(arg0);
+            func_82906748(&D_82919A08->unk_024);
             break;
     }
 }
@@ -921,8 +933,8 @@ void func_829053F8(void) {
     var_s0 = 1;
     do {
         func_80064D28();
-        func_829050C8(D_82918990);
-        if ((D_80087200->buttonsPressed & 0xD000) && (*(s16 *)((u8 *)D_82918990 + 0x1068) == 0xA)) {
+        func_829050C8(&gF67Champion);
+        if ((D_80087200->buttonsPressed & 0xD000) && (gF67Champion.state == 0xA)) {
             var_s0 = 0;
         }
         func_82904208();
@@ -938,7 +950,7 @@ void func_82905488(void) {
     func_800225C4(0x20);
     for (i = 0; i < 0x20; i++) {
         func_80064D28();
-        func_829050C8(&D_82918990);
+        func_829050C8(&gF67Champion);
         func_82904208();
     }
 }
@@ -950,8 +962,8 @@ extern s32 func_80055948(s32);
 extern void ModelRenderer_InitDisplayRoots(void);
 
 void func_829054F8(void) {
-    s32 sp1C;
-    s32 temp_v0;
+    void *sp1C; // PORT: pointers (were s32)
+    void *temp_v0;
 
     if (*(u16 *)D_82919C14 == 0) {
         D_82919C10 = 0;
@@ -991,11 +1003,11 @@ void func_829054F8(void) {
     D_82919D24 = D_82919C14->unk_04;
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C = temp_v0;
-    D_82919D1C = WidgetTree_RunMessagePanelSilent(temp_v0, *(s32 *)((u8 *)D_82911FD8 + (D_82919C10 * 0x14)));
+    sMessagePanel = WidgetTree_RunMessagePanelSilent(temp_v0, *(s32 *)((u8 *)D_82911FD8 + (D_82919C10 * 0x14)));
     MainPool_FinalizeAllocation(sp1C);
     func_82903444();
     ModelRenderer_InitDisplayRoots();
-    func_8290379C(&D_82918990);
+    func_8290379C(&gF67Champion);
     func_80055948(3);
 }
 /* mkdraft:func_829054F8 end */
@@ -1021,7 +1033,7 @@ s32 func_829056A4(void *arg0, void *arg1) {
     Gfx_InitDisplayListBuffers(0x18000, 0);
     sp24 = StageContext_Allocate(0, 1, 3, 1, 2, 1);
     func_80047588(0x13, 0);
-    D_82919D14 = BinArchive_Open(func_800356CC(0x10), 0, 1, 1);
+    sBinArchive = BinArchive_Open(func_800356CC(0x10), 0, 1, 1);
     D_82919C14 = (void *)arg1;
     func_8004C09C(0x23);
     func_8004C8C0(0x43);

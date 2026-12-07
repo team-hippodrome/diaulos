@@ -227,11 +227,11 @@ s32 func_8004BC6C(u8 *arg0, s32 arg1) {
     return result;
 }
 
-void func_8004BCBC(s32 arg0, s32 arg1) {
+void func_8004BCBC(s32 arg0, Vec3f *arg1) {
     s32 value = func_8004B754(arg0);
     struct { Vec3s vec; s16 pad[3]; } storage;
     if (value >= 0) {
-        Vec3s_FromVec3f(&storage.vec, (Vec3f *)(u32)arg1);
+        Vec3s_FromVec3f(&storage.vec, arg1);
         ((unk_D_801270B0 *)&D_801270B0)[value].unk_0C =
             ((((unsigned short)(storage.vec.x ^ 0)) << 22) |
              ((storage.vec.y & 0xFFF) << 10)) | (storage.vec.z & 0x3FF);
@@ -282,39 +282,43 @@ void func_8004BE50(void) {
     Port_SwapSpeciesTable();
 }
 
-void func_8004BE84(s32 arg0, s32 arg1, f32 arg2) {
+// PORT: arg0 is a host pointer to the pose table (func_8004BA70), big-endian rows of 12 bytes (readers: func_8004BAE8,
+// func_8004BB58, func_8004BBA8, func_8004BC6C); it was an s32 (truncated the pointer) written in host order
+void func_8004BE84(u8 *arg0, s32 arg1, f32 arg2) {
     s32 value = func_8004B754(arg1);
-    if ((arg0 != 0) && (value >= 0)) {
-        (value + (unk_func_8004BAE8 *)arg0)->unk_00 = (s16)(arg2 * 100.0f);
+    if ((arg0 != NULL) && (value >= 0)) {
+        Port_WriteBE16(arg0 + value * 0xC, (u16)(s16)(arg2 * 100.0f));
     }
 }
 
 s32 func_8004B754(s32);
-void func_8004BEEC(s32 arg0, s32 arg1, s16 arg2) {
+void func_8004BEEC(u8 *arg0, s32 arg1, s16 arg2) {
     s32 temp_v0;
 
     temp_v0 = func_8004B754(arg1);
-    if ((arg0 != 0) && (temp_v0 >= 0)) {
-        (temp_v0 + (unk_func_8004BAE8 *)arg0)->unk_02 = arg2;
+    if ((arg0 != NULL) && (temp_v0 >= 0)) {
+        Port_WriteBE16(arg0 + temp_v0 * 0xC + 2, (u16)arg2);
     }
 }
 
-void func_8004BF3C(s32 arg0, s32 arg1, s32 arg2) {
+void func_8004BF3C(u8 *arg0, s32 arg1, Vec3f *arg2) {
     s32 value = func_8004B754(arg1);
     struct { Vec3s vec; s16 pad[3]; } storage;
-    if ((arg0 != 0) && (value >= 0)) {
-        Vec3s_FromVec3f(&storage.vec, (Vec3f *)(u32)arg2);
-        (value + (unk_func_8004BAE8 *)arg0)->unk_04 =
-            ((((unsigned short)(storage.vec.x ^ 0)) << 22) |
-             ((storage.vec.y & 0xFFF) << 10)) | (storage.vec.z & 0x3FF);
+    if ((arg0 != NULL) && (value >= 0)) {
+        u32 packed;
+        Vec3s_FromVec3f(&storage.vec, arg2);
+        packed = ((((unsigned short)(storage.vec.x ^ 0)) << 22) |
+                  ((storage.vec.y & 0xFFF) << 10)) | (storage.vec.z & 0x3FF);
+        Port_WriteBE16(arg0 + value * 0xC + 4, (u16)(packed >> 16));
+        Port_WriteBE16(arg0 + value * 0xC + 6, (u16)packed);
     }
 }
 
-void func_8004BFC4(s32 arg0, s32 arg1, s16 arg2) {
+void func_8004BFC4(u8 *arg0, s32 arg1, s16 arg2) {
     s32 temp_v0;
 
     temp_v0 = func_8004B754(arg1);
-    if ((arg0 != 0) && (temp_v0 >= 0)) {
-        (temp_v0 + (unk_func_8004BAE8 *)arg0)->unk_08 = (u8) arg2;
+    if ((arg0 != NULL) && (temp_v0 >= 0)) {
+        arg0[temp_v0 * 0xC + 8] = (u8) arg2;
     }
 }

@@ -196,6 +196,8 @@ static s32 DebugMenu_RunFragment(s32 slot, s32 arg0, s32 arg1) {
     return Fragment_LoadAndCall(f->slot, (u8*)(uintptr_t)f->romStart, (u8*)(uintptr_t)f->romEnd, arg0, arg1);
 }
 
+extern int Port_BootSceneDebugPending(void); // PORT: PORT_BOOT_SCENE=debug:<n> (src/port/boot_scene.cpp)
+extern int Port_BootSceneDebugChoice(void); // PORT: PORT_BOOT_SCENE=debug:<n> (src/port/boot_scene.cpp)
 extern s32 func_8005D8C0(void); // the controllers with a Game Boy Game Pak in a Transfer Pak (bit 0 = controller 1)
 extern s32 Port_DebugMenuEnabled(void);
 extern void Audio_RequestIfChanged(s32);
@@ -205,11 +207,18 @@ extern void Audio_RequestIfChanged(s32);
 static void Game_State11_DebugMenu(void) {
     s32 choice = 0;
 
+    s32 bootChoice = Port_BootSceneDebugChoice(); // PORT: PORT_BOOT_SCENE=debug:<n>: run this tool before the menu first shows
+
     for (;;) {
-        Audio_RequestIfChanged(0x29);
-        main_pool_push_state(0x6462736C); // 'dbsl'
-        choice = DebugMenu_RunFragment(0xE0, choice, 0);
-        main_pool_pop_state(0x6462736C);
+        if (bootChoice > 0) {
+            choice = bootChoice;
+            bootChoice = 0;
+        } else {
+            Audio_RequestIfChanged(0x29);
+            main_pool_push_state(0x6462736C); // 'dbsl'
+            choice = DebugMenu_RunFragment(0xE0, choice, 0);
+            main_pool_pop_state(0x6462736C);
+        }
         if (choice == 0) {
             Game_SetState(2);
             return;
@@ -241,7 +250,7 @@ static void Game_State11_DebugMenu(void) {
 void Game_State11_Options(void) {
     s32 sp24;
 
-    if (Port_DebugMenuEnabled()) { // PORT
+    if (Port_DebugMenuEnabled() || Port_BootSceneDebugPending()) { // PORT
         Game_State11_DebugMenu();
         return;
     }

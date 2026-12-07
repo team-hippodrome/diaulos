@@ -1444,9 +1444,8 @@ extern s8 D_82918973;
 extern f32 D_82918974;
 extern f32 D_82918978;
 // PORT: D_82918984 is D_82918980.unk_04 (fragment67_33F420.c)
-extern u8 D_82918990[];
-extern s16 D_829199F8;
-extern s16 D_829199FC;
+// PORT: D_82918990, D_829199F8 and D_829199FC are gF67Champion (fragment67.h); D_82919D14 and D_82919D1C are file-local
+// in fragment67_33FAE0.c (host pointers do not fit their 4-byte slots)
 extern u8 D_82919A88[];
 extern u8 D_82919AA4[];
 extern u8 D_82919AF8[];
@@ -1465,9 +1464,7 @@ extern f32 D_82919CE4;
 extern f32 D_82919CE8;
 extern f32 D_82919CF0[];
 extern u8 D_82919D10;
-extern s32 D_82919D14;
 extern void* D_82919D18;
-extern s32 D_82919D1C;
 extern s32 D_82919D24;
 extern s16 D_82919D2E;
 extern s16 D_82919D30;

@@ -59,10 +59,9 @@ s32 func_8F8023B8(void);
 void func_8F8031F8(s32 id);
 
 
-extern u16 D_8F8034CC[][17];
+
 extern u8 D_8F803E08;
 extern F77EditorState D_8F809FC0;
-extern s32 D_8F809FEC;
 extern u16 D_8F809FF0;
 
 /* Accessed through D_8F809FB0 in fragment debug_pokemon_editor; fields are the offsets those accesses use. */

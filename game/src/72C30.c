@@ -261,6 +261,7 @@ extern u8 fragment27_ROM_START[];
 #define G ((u8 *)&D_801291E0)
 
 MinigameSession D_801291E0; // PORT: C-owned at host size (72C30.h)
+extern int Port_BootSceneMinigame(int selectState); // PORT: src/port/boot_scene.cpp
 void func_800727D4(s32 arg0) {
     s32 state;
     main_pool_push_state(0x6D696E69);
@@ -273,7 +274,7 @@ void func_800727D4(s32 arg0) {
     Minigame_SetModeDefaults((u8 *)&D_8012B3E8);
     switch (arg0) {
         case 0:
-            state = -1;
+            state = Port_BootSceneMinigame(-1); // PORT: PORT_BOOT_SCENE=minigame:<id> starts in that game instead of the select screen
             break;
         case 1:
             D_8009F870++;

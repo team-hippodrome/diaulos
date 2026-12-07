@@ -231,7 +231,7 @@ target_compile_options(diaulos_game PRIVATE
 # headers include <ultra64.h> themselves.
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
   src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp
-  src/port/transfer_pak.cpp src/port/gb_jp_save.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp)
+  src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp)
 target_include_directories(port_os PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk
