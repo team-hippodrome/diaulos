@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/enhancements.h"
 #include "fragment81.h"
 #include "615D0.h"
 #include "638E0.h"
@@ -883,7 +884,8 @@ void func_84302148(u8 *arg0, u8 arg1, s32 arg2) {
     D_84302C80 = arg0;
     if (D_84302C80 != NULL) {
         _bzero(&D_84302C88, 24);
-        func_80035700(Port_XcheckOsGetCount(2, "func_84302148", osGetCount())); // PORT: battle cross-check (xcheck.c)
+        // PORT: battle cross-check (xcheck.c); Seeded Challenge Cup enhancement (arg2: a trainer's team, 0: yours)
+        func_80035700(Port_Enh_SeedCupCount(Port_XcheckOsGetCount(2, "func_84302148", osGetCount()), arg1, arg2));
         D_84302C88.selector = func_8006A424() - 1;
         D_84302C88.unk_0C = 0;
         D_84302C88.stat_limit = 0;
@@ -899,5 +901,6 @@ void func_84302148(u8 *arg0, u8 arg1, s32 arg2) {
             D_84302C88.rules = &D_84302A44[func_8003570C() % 6];
         }
         func_84301DEC(arg0);
+        Port_Enh_SeedCupRolled(arg0); // PORT: Seeded Challenge Cup (PORT_ENH_LOG)
     }
 }

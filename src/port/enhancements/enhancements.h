@@ -41,6 +41,31 @@ int Port_Enh_HarderRivalEnabled(void);
 void Port_Enh_SetHarderRivalEnabled(int on);
 void Port_Enh_HarderRivalPatchTable(unsigned char* table, unsigned short mode, int round2);
 
+// Seeded Challenge Cup (game_specific/2/SEEDED_CHALLENGE_CUP): gEnhancements.SeededChallengeCup, OFF by default
+// (PORT_SEEDED_CUP=0/1 overrides it). seeded_cup.c rolls a division's teams from one seed; Z on the division screen
+// opens the seed window (drawn by seed_entry.cpp from what seeded_cup.c publishes).
+int Port_Enh_SeededCupEnabled(void);
+void Port_Enh_SetSeededCupEnabled(int on);
+#define PORT_SEED_ANIM 8
+typedef struct PortEnhSeedView {
+    int32_t open;   // 0: only the hint (or the window closing)
+    float anim;     // 0..1: the window's size
+    int32_t cursor; // the digit being edited
+    uint32_t value;
+    int32_t random; // no seed typed: the next division gets a random one
+    int32_t last;   // ...and the value is the last division's seed (else 0)
+} PortEnhSeedView;
+void Port_Enh_PublishSeedEntry(const PortEnhSeedView* view);
+int Port_Enh_LatestSeedEntry(PortEnhSeedView* out); // 0 when the window is not up
+// The game's hooks (seeded_cup.c): fragment19's division screen (func_82303308, entry func_82303B94) and fragment81's
+// team roll (func_84302148).
+int Port_Enh_SeedCupDivisionInput(int challenge, unsigned short pressed, unsigned short repeat);
+void Port_Enh_SeedCupDivisionChosen(int challenge);
+void Port_Enh_SeedCupLeft(void);
+uint32_t Port_Enh_SeedCupCount(uint32_t count, uint32_t round, int trainer);
+void Port_Enh_SeedCupPublish(void);
+void Port_Enh_SeedCupRolled(const unsigned char* team);
+
 // Trainer memory (TRAINER_MEMORY): gEnhancements.TrainerMemory (PORT_TRAINER_MEMORY=0/1 overrides it). The memory is
 // <save>.memory beside the save (read on first use), written when it changed. Battles keep it up to date even while
 // the setting is off; the setting decides whether the screen and the cards use it.

@@ -299,4 +299,5 @@ extern "C" void Port_Enh_InstallOverlay(void* gui) {
     static_cast<Ship::Gui*>(gui)->AddGuiWindow(w);
     w->Show();
     PortOverlay::InstallMemoryScreen(gui);
+    PortOverlay::InstallSeedEntry(gui);
 }

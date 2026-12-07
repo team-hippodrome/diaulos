@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment19.h"
+#include "enhancements/enhancements.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u8 StageContext_GetFadeMode(void);
@@ -1422,6 +1423,14 @@ s32 func_82303308(void)
     {
         return 0;
     }
+    // PORT: Seeded Challenge Cup enhancement. Z opens the seed window, which then takes the buttons.
+    // (ControllerState buttonsPressed at 8, buttonsRepeat at 0xC)
+    if (Port_Enh_SeedCupDivisionInput(gCupSelect.chosenCup == F19_CUP_CHALLENGE, *(u16 *) ((u8 *) D_80087200 + 8),
+                                      *(u16 *) ((u8 *) D_80087200 + 0xC))) {
+        Port_Enh_SeedCupPublish();
+        return 0;
+    }
+    Port_Enh_SeedCupPublish();
     if ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x200)
     {
         counterDown = (*counterPtr) - 1;
@@ -1453,6 +1462,7 @@ s32 func_82303308(void)
         selected = *counterPtr;
         gCupSelect.chosenLevel = selected;
         func_800226C0(0x8D);
+        Port_Enh_SeedCupDivisionChosen(gCupSelect.chosenCup == F19_CUP_CHALLENGE); // PORT: Seeded Challenge Cup
     }
     else if (buttons & 0x4000)
     {
@@ -1704,6 +1714,7 @@ s32 func_82303B94(s32 arg0, s8 *arg1) {
     var_s0 = 1;
     var_s3 = 1;
     D_82305A70 = arg1;
+    Port_Enh_SeedCupLeft(); // PORT: Seeded Challenge Cup: the cup list is up again
     main_pool_push_state(0x4350534C);
     func_80047588(0x1C, 0);
     Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);

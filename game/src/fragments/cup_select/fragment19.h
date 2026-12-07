@@ -91,6 +91,8 @@ typedef struct unk_D_82305A74 {
     /* 0x1C */ s16 unk_1C[4];    // twinkle size per level bit
 } unk_D_82305A74; // size = 0x24
 
+#define F19_CUP_CHALLENGE 3 // D_82305A74 row of the CHALLENGE CUP (its badges: sBadgeChallenge, clearedLevels[3])
+
 // The row bars behind the cup names (D_82305B04[8], func_823014EC). ROM data.
 typedef struct F19RowBar {
     /* 0x00 */ s16 flip;

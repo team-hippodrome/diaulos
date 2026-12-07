@@ -2229,6 +2229,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "Mew, Snorlax and Tyranitar in round 2. Off by default.",
                     Port_Enh_HarderRivalEnabled() != 0);
             if (c >= 0) Port_Enh_SetHarderRivalEnabled(c == 0);
+            c = row("Seeded Challenge Cup", "seeded-cup",
+                    "Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same\n"
+                    "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default.",
+                    Port_Enh_SeededCupEnabled() != 0);
+            if (c >= 0) Port_Enh_SetSeededCupEnabled(c == 0);
             return;
         }
         c = row("Order queueing", "queue",

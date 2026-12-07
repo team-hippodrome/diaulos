@@ -558,7 +558,7 @@ void func_8821EC34(void) {
 /* mkdraft:func_8821EC34 end */
 
 /* mkdraft:func_8821EE00 begin */
-extern s32 func_880020CC();
+extern void func_880020CC(void *);
 
 
 // `pressed` is set in both branches of the guard: IDO 7.1 then leaves the
@@ -628,7 +628,7 @@ void func_8821EE00(void) {
                 break;
         }
     } else {
-        func_880020CC();
+        func_880020CC(selected); // PORT: the scroll record is the argument (a0 on the N64); the call had no argument and read a garbage register
     }
 }
 /* mkdraft:func_8821EE00 end */

@@ -1,0 +1,27 @@
+# Seeded Challenge Cup (hippodrome-utils docs/specs/game_specific/2/SEEDED_CHALLENGE_CUP.md), port only (the window is
+# the port's): run with PORT_SEEDED_CUP=1 PORT_ENH_LOG=1. Challenge Cup -> division screen -> Z opens the seed window
+# -> seed 21000000 (UP UP on the first digit, RIGHT, UP on the second) -> A -> Poke Ball division -> your team and the
+# first trainer's. The log's "[enh] seeded cup: team" lines and the team shots are the same for any @rng.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+LEFT 100
+A 400 shot:division_hint
+Z 60
+UP 20
+UP 20
+RIGHT 20
+UP 30 shot:seed_window
+A 60 shot:seed_set
+A 400
+A 400 shot:team_a
+A 400 shot:team_b
+A 400 shot:team_c
+A 60 CL 60 CU 400 shot:order
+A 900 shot:battle

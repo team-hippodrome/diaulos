@@ -76,6 +76,14 @@ extern "C" void Port_Enh_SetHarderRivalEnabled(int on) {
     SetSetting("gEnhancements.HarderRival", on);
 }
 
+extern "C" int Port_Enh_SeededCupEnabled(void) {
+    return Setting("PORT_SEEDED_CUP", "gEnhancements.SeededChallengeCup", 0); // off by default (the spec)
+}
+
+extern "C" void Port_Enh_SetSeededCupEnabled(int on) {
+    SetSetting("gEnhancements.SeededChallengeCup", on);
+}
+
 extern "C" int Port_Enh_TrainerMemoryEnabled(void) {
     return Setting("PORT_TRAINER_MEMORY", "gEnhancements.TrainerMemory");
 }
@@ -177,6 +185,31 @@ extern "C" int Port_Enh_LatestMemory(PortEnhMemoryView* out) {
         return 0;
     }
     *out = gMemView;
+    return 1;
+}
+
+// ---- the Challenge Cup seed window (game thread -> render thread) ----
+
+namespace {
+std::mutex gSeedMutex;
+PortEnhSeedView gSeedView;
+std::chrono::steady_clock::time_point gSeedTime;
+bool gSeedSet = false;
+} // namespace
+
+extern "C" void Port_Enh_PublishSeedEntry(const PortEnhSeedView* view) {
+    std::lock_guard<std::mutex> lock(gSeedMutex);
+    gSeedView = *view;
+    gSeedTime = std::chrono::steady_clock::now();
+    gSeedSet = true;
+}
+
+extern "C" int Port_Enh_LatestSeedEntry(PortEnhSeedView* out) {
+    std::lock_guard<std::mutex> lock(gSeedMutex);
+    if (!gSeedSet || std::chrono::steady_clock::now() - gSeedTime > std::chrono::milliseconds(250)) {
+        return 0;
+    }
+    *out = gSeedView;
     return 1;
 }
 

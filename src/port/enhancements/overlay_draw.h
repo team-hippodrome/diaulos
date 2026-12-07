@@ -35,6 +35,9 @@ inline void Text(ImDrawList* dl, ImFont* f, float x, float y, float size, float 
 // The trainer memory screen's window (memory_screen.cpp), added with the summary bars'.
 void InstallMemoryScreen(void* gui);
 
+// The Seeded Challenge Cup's seed window (seed_entry.cpp), added with the summary bars'.
+void InstallSeedEntry(void* gui);
+
 } // namespace PortOverlay
 
 #endif
