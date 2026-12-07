@@ -73,24 +73,30 @@ s32 func_84109E18(s32 arg0, SceneDirectionalLight *arg1) {
     return 0;
 }
 
-// Geo layout callback (command 0x08 in D_84183548): copies the RGB color of
-// table entry D_84190208 (set by func_8410A524) into node bytes 0x18-0x1A.
-// With arg0 == 2 the color is scaled by D_84190218's color unless that is white.
+// Geo layout callback (command 0x08 in D_84183548) on the stage's ambient light node: copies the ambient color (bytes
+// 8-10) of table entry D_84190208 (set by func_8410A524) into the node's color, scaled by D_84190218's color unless
+// that is white.
+// PORT: the node is the ambient light (S1_unk_D_86002F34_alt19, three color bytes; was written through
+// SceneDirectionalLight, whose Color_RGBA8_u32 names its bytes in reverse on a little-endian host: red landed past
+// the color and green/blue swapped, so the ambient kept the geo layout's red. Ecruteak Gym's 0x37 grey ambient became
+// 0x64/0x37/0x37 and tinted every Pokemon pink).
 s32 func_8410A074(s32 arg0, u8 *node) {
+    S1_unk_D_86002F34_alt19 *ambient = (S1_unk_D_86002F34_alt19 *)node;
+
     if (arg0 == 0) {
-        ((SceneDirectionalLight *)node)->color.r = D_841833E0[D_84190208].r;
-        ((SceneDirectionalLight *)node)->color.g = D_841833E0[D_84190208].g;
-        ((SceneDirectionalLight *)node)->color.b = D_841833E0[D_84190208].b;
+        ambient->r = D_841833E0[D_84190208].r;
+        ambient->g = D_841833E0[D_84190208].g;
+        ambient->b = D_841833E0[D_84190208].b;
     }
     if (arg0 == 2) {
         if ((D_84190218.r & D_84190218.g & D_84190218.b) == 0xFF) {
-            ((SceneDirectionalLight *)node)->color.r = D_841833E0[D_84190208].r;
-            ((SceneDirectionalLight *)node)->color.g = D_841833E0[D_84190208].g;
-            ((SceneDirectionalLight *)node)->color.b = D_841833E0[D_84190208].b;
+            ambient->r = D_841833E0[D_84190208].r;
+            ambient->g = D_841833E0[D_84190208].g;
+            ambient->b = D_841833E0[D_84190208].b;
         } else {
-            ((SceneDirectionalLight *)node)->color.r = (D_841833E0[D_84190208].r * D_84190218.r) / 255;
-            ((SceneDirectionalLight *)node)->color.g = (D_841833E0[D_84190208].g * D_84190218.g) / 255;
-            ((SceneDirectionalLight *)node)->color.b = (D_841833E0[D_84190208].b * D_84190218.b) / 255;
+            ambient->r = (D_841833E0[D_84190208].r * D_84190218.r) / 255;
+            ambient->g = (D_841833E0[D_84190208].g * D_84190218.g) / 255;
+            ambient->b = (D_841833E0[D_84190208].b * D_84190218.b) / 255;
         }
     }
     return 0;

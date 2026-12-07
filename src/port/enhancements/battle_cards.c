@@ -1,0 +1,772 @@
+// The battle's side summary cards, speed estimates and trainer memory (hippodrome-utils docs/specs
+// PARTY_SUMMARY_BARS.md, SPEED_STAT_ESTIMATE.md, TRAINER_MEMORY.md), kept from the battle's own state. Stadion's
+// battle_enhancements.c, for Stadium 2's engine. Compiled with the game code, so game/ holds only decomp code.
+//
+// Stadium 2 runs its battle engine on a thread of its own (func_841347A0), which works out a whole turn before the
+// presentation (the UI loop, func_8413D37C) shows it. The cards change as the screen shows the change, so they follow
+// the presentation: the HP and status of the Pokémon out are the HUD's (D_84195218, the shown values), a send-out is
+// the HUD's (a BattleSnapshot side change of kind 4), a move is revealed when "<user> used <move>!" comes up. What
+// the engine decides (who moved first, from Speed) is kept until the turn's first move comes up on screen.
+//
+// Block layouts (team D_841951F8, party rows, battle state D_84195208): project memory diaulos-battle-state-layout.
+//
+// Held items: the viewer's own are known from the start; the others' come up when a battle message names them (the
+// messages with the item-name token #42, see Port_EnhBattleText). The card keeps the item it brought,
+// also once it is eaten or stolen.
+//
+// Trainer memory: against a COM trainer of a cup (not the Challenge Cup, whose teams are random), a Gym Leader Castle
+// room or the rival, what the cards learn is kept in <save>.memory: the team, each Pokémon sent out, each move used and
+// each narrowed speed estimate and each held item seen. With the setting on, the opponent's cards start from what the memory already knows.
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+
+#include "global.h"
+#include "6AA80.h"
+#include "641E0.h"
+#include "638E0.h"
+#include "fragments/battle_engine/fragment79.h"
+#include "fragments/battle_order_select/fragment12.h" // the order screen's state (D_81407BB8)
+
+#include "enhancements/enhancements.h"
+#include "enhancements/battle_cards.h"
+#include "enhancements/card_models.h"
+
+#include <hippodrome/speed_estimate.h>
+#include <hippodrome/summary_card.h>
+#include <hippodrome/trainer_memory.h>
+
+// Team block (D_841951F8[side]) bytes
+#define TEAM_PARTY_COUNT 7
+#define TEAM_BROUGHT 8
+#define TEAM_ACTIVE 10    // the engine's active row
+#define TEAM_ROWS 0x18    // 0x58-byte party rows
+#define TEAM_NAME 0x48C   // the trainer's name (8 bytes)
+#define TEAM_COM 0x49A    // the COM's AI level; 0 for a human trainer
+#define ROW_SIZE 0x58
+// Party row bytes
+#define ROW_SPECIES 0x00
+#define ROW_ITEM 0x01
+#define ROW_MOVES 0x02
+#define ROW_LEVEL 0x1D
+#define ROW_STATUS 0x24
+#define ROW_HP 0x26
+#define ROW_MAX_HP 0x28
+#define ROW_SPEED 0x2E
+// Battle state (D_84195208[side]) bytes
+#define STATE_SUBSTATUS4 0x10 // 0x10: behind a substitute
+#define STATE_SUBSTATUS5 0x11 // 0x01: badly poisoned, 0x08: transformed
+#define STATE_SPEED_STAGE 0x20 // 7 = no change
+#define STATE_SPEED_RAW 0x36
+#define STATE_SPEED 0x40       // with its stage and paralysis, as the turn order compares it
+// HUD values (D_84195218[side], BattleSnapshotDisplayState)
+typedef struct ShownMon {
+    /* 0x00 */ u32 name;
+    /* 0x04 */ f32 hp;
+    /* 0x08 */ u16 maxHp;
+    /* 0x0A */ u16 status;
+    /* 0x0C */ u16 dvs;
+    /* 0x0E */ u8 level;
+    /* 0x0F */ u8 species;
+    /* 0x10 */ u8 tail[8];
+} ShownMon;
+
+#define MOVE_TRANSFORM 144
+#define SPECIES_MAX 251
+
+extern u8 D_84195218[];
+extern u8* D_84193DD0;
+
+static void EnhLog(const char* fmt, ...) {
+    va_list ap;
+    if (!Port_Enh_Log()) return;
+    va_start(ap, fmt);
+    fprintf(stderr, "[enh] ");
+    vfprintf(stderr, fmt, ap);
+    fprintf(stderr, "\n");
+    va_end(ap);
+}
+
+static u8* Team(s32 s) {
+    return D_841951F8[s];
+}
+
+// On the battle order screen the cards read its own party records (sOrderRows, the same 0x58-byte rows); in battle,
+// the engine's team blocks.
+static s32 sOrderSelect;
+static u8* sOrderRows[2][6];
+
+static u8* Row(s32 s, s32 row) {
+    if (sOrderSelect) return sOrderRows[s][(row >= 0 && row < 6) ? row : 0];
+    return Team(s) + TEAM_ROWS + row * ROW_SIZE;
+}
+
+static u16 Half(const u8* p) {
+    u16 v;
+    memcpy(&v, p, 2); // (native order on the host)
+    return v;
+}
+
+static const ShownMon* Shown(s32 s) {
+    return (const ShownMon*)(D_84195218 + s * sizeof(ShownMon));
+}
+
+static u8 BaseSpeed(u8 species) {
+    return (species >= 1 && species <= SPECIES_MAX) ? Pokemon_GetBaseStat(species, 3) : 0;
+}
+
+static hu_status StatusOf(u8 condition, s32 toxic) {
+    if (condition & 0x07) return HU_STATUS_SLEEP;
+    if (condition & 0x20) return HU_STATUS_FREEZE;
+    if (condition & 0x10) return HU_STATUS_BURN;
+    if (condition & 0x40) return HU_STATUS_PARALYSIS;
+    if (condition & 0x08) return toxic ? HU_STATUS_TOXIC : HU_STATUS_POISON;
+    return HU_STATUS_NONE;
+}
+
+static s32 IsCom(s32 s) {
+    return Team(s) != NULL && Team(s)[TEAM_COM] != 0;
+}
+
+// ---- the trainer memory key ----
+
+// D_8009DF70's mode: the family in the high byte, the variant in the low one (func_8006A73C picks the trainer set).
+#define MODE_FAMILY_CUP 0x000    // Stadium: variant 0 Little Cup, 1 Poké Cup, 2 Challenge Cup, 3 Prime Cup
+#define MODE_FAMILY_CASTLE 0x300 // Gym Leader Castle: the room in unk_02 (5..24)
+#define MODE_FAMILY_RIVAL 0x600
+#define CUP_POKE 1
+#define CUP_CHALLENGE 2
+
+// A key is the trainer as the game picks it: `cup` the mode (family >> 4 | variant), `division` the Poké Cup's ball
+// class or the castle's room, `round` Round 1 / 2 and `trainer` the battle's place in the cup or room (D_8009DF70
+// unk_12, the order the trainers are met in, which is fixed; `trainer` < 0 takes it). Free Battle, Battle Now!, the
+// Challenge Cup (random teams) and the rest have no memory. (Also the memory screen's, memory_screen.c.)
+s32 PortEnh_TmKey(hu_tm_key* key, s32 trainer) {
+    const unk_D_8009DF70* ctx = D_8009DF70;
+    s32 family, variant, division;
+    if (ctx == NULL) return 0;
+    if (trainer < 0) trainer = ctx->unk_12;
+    if (trainer < 0 || trainer > 0xFF) return 0;
+    family = ctx->unk_00 & 0xFF00;
+    variant = ctx->unk_00 & 0xFF;
+    switch (family) {
+        case MODE_FAMILY_CUP:
+            if (variant > 3 || variant == CUP_CHALLENGE) return 0;
+            division = (variant == CUP_POKE) ? ctx->unk_02 : 0;
+            break;
+        case MODE_FAMILY_CASTLE:
+            division = ctx->unk_02;
+            break;
+        case MODE_FAMILY_RIVAL:
+            division = 0;
+            break;
+        default:
+            return 0;
+    }
+    key->game = HU_GAME_STADIUM_2;
+    key->cup = (u8)((family >> 4) | variant);
+    key->division = (u8)division;
+    key->round = (ctx->unk_04 & 1) ? 1 : 0;
+    key->trainer = (u8)trainer;
+    return 1;
+}
+
+// ---- the cards ----
+
+static hu_side sSides[2];
+static s8 sCardOfRow[2][6]; // party row -> card, -1 none
+static s8 sRowOfCard[2][6];
+static s32 sViewer = -1; // the side whose own Pokémon are fully known (1P against the COM), -1 with two humans
+static s32 sShownRow[2]; // the party row the HUD shows, -1 none yet
+static s32 sReady;
+static s32 sHasKey;
+static hu_tm_key sKey;
+
+// What the engine showed about Speed this turn, applied once the turn's first move comes up on screen.
+static struct {
+    s32 pending;
+    s32 card;
+    hu_turn_result result;
+    u16 opponentSpeed;
+    hu_speed_mods mods;
+    u16 trueSpeed;
+    hu_speed_range fallback;
+} sSpeedSeen;
+static s32 sSpeedCompared;
+static u16 sItem[2][6]; // each card's held item (the game's item id) once known, 0 otherwise
+static const u8* sTransformedInto[2][6]; // a transformed card's target (its party row), for its model
+
+static s32 CardOfRow(s32 s, s32 row) {
+    return (row >= 0 && row < 6) ? sCardOfRow[s][row] : -1;
+}
+
+// The hidden side's cards are in an order that does not tell which were brought: the engine keeps the brought ones in
+// its first rows (in the order they were picked), so the cards go by species and level instead.
+static void OrderCards(s32 s, s32 count, s32 hidden) {
+    s32 i, j;
+    for (i = 0; i < count; i++) sRowOfCard[s][i] = (s8)i;
+    for (i = 1; hidden && i < count; i++) {
+        for (j = i; j > 0; j--) {
+            const u8* a = Row(s, sRowOfCard[s][j - 1]);
+            const u8* b = Row(s, sRowOfCard[s][j]);
+            if (a[ROW_SPECIES] < b[ROW_SPECIES] ||
+                (a[ROW_SPECIES] == b[ROW_SPECIES] && a[ROW_LEVEL] <= b[ROW_LEVEL])) {
+                break;
+            }
+            s8 t = sRowOfCard[s][j - 1];
+            sRowOfCard[s][j - 1] = sRowOfCard[s][j];
+            sRowOfCard[s][j] = t;
+        }
+    }
+    memset(sCardOfRow[s], -1, sizeof(sCardOfRow[s]));
+    for (i = 0; i < count; i++) sCardOfRow[s][(s32)sRowOfCard[s][i]] = (s8)i;
+}
+
+static void InitSideOf(s32 s, s32 count, s32 brought) {
+    s32 i, k;
+    if (count < 1 || count > 6) count = 6;
+    if (brought < 1 || brought > count) brought = count;
+    if (sOrderSelect) {
+        // the order screen lists the party in its own order, for both sides: the cards follow it
+        for (i = 0; i < count; i++) sRowOfCard[s][i] = (s8)i;
+        memset(sCardOfRow[s], -1, sizeof(sCardOfRow[s]));
+        for (i = 0; i < count; i++) sCardOfRow[s][i] = (s8)i;
+        hu_side_init_order_select(&sSides[s], count, brought, s == sViewer ? HU_REVEAL_ALL : HU_REVEAL_AS_USED);
+    } else {
+        OrderCards(s, count, s != sViewer);
+        hu_side_init(&sSides[s], count, brought, s == sViewer ? HU_REVEAL_ALL : HU_REVEAL_AS_USED);
+    }
+    for (i = 0; i < count; i++) {
+        const u8* row = Row(s, sRowOfCard[s][i]);
+        u16 moves[HU_CARD_MOVES];
+        for (k = 0; k < HU_CARD_MOVES; k++) moves[k] = row[ROW_MOVES + k];
+        hu_side_set_mon(&sSides[s], i, row[ROW_SPECIES], row[ROW_LEVEL], Half(row + ROW_HP), Half(row + ROW_MAX_HP),
+                        moves, BaseSpeed(row[ROW_SPECIES]), s == sViewer ? Half(row + ROW_SPEED) : 0);
+        sItem[s][i] = (s == sViewer) ? row[ROW_ITEM] : 0;
+    }
+    if (s == sViewer && !sOrderSelect) {
+        u8 mask = 0;
+        for (i = 0; i < brought; i++) mask |= (u8)(1 << CardOfRow(s, i));
+        hu_side_set_picked(&sSides[s], mask); // (its own picks are known)
+    }
+    sShownRow[s] = -1;
+}
+
+static void InitSide(s32 s) {
+    InitSideOf(s, Team(s)[TEAM_PARTY_COUNT], Team(s)[TEAM_BROUGHT]);
+}
+
+static void ApplyMemory(s32 h);
+
+// The trainer memory of the COM's side: the team it showed, and what the memory already knows (moves seen, speeds).
+static void InitMemory(void) {
+    s32 h = (sViewer >= 0) ? !sViewer : -1;
+    hu_tm_team_entry team[HU_TM_TEAM_MAX];
+    char name[9];
+    s32 i, k;
+
+    sHasKey = h >= 0 && IsCom(h) && PortEnh_TmKey(&sKey, -1);
+    if (!sHasKey) {
+        return;
+    }
+    EnhLog("memory key: game %d cup 0x%02x division %d round %d trainer %d", sKey.game, sKey.cup, sKey.division,
+           sKey.round, sKey.trainer);
+    // (the order screen showed the whole team)
+    for (i = 0; i < sSides[h].count; i++) {
+        const u8* row = Row(h, i);
+        team[i].species = row[ROW_SPECIES];
+        team[i].level = row[ROW_LEVEL];
+        for (k = 0; k < HU_TM_MOVES; k++) team[i].moves[k] = row[ROW_MOVES + k];
+    }
+    hu_tm_record_team(Port_Enh_Memory(), sKey, team, sSides[h].count);
+    memcpy(name, Team(h) + TEAM_NAME, 8);
+    name[8] = '\0';
+    hu_tm_record_name(Port_Enh_Memory(), sKey, name);
+    Port_Enh_SaveMemory();
+
+    ApplyMemory(h);
+}
+
+// What the memory already knows of side `h` (the COM's) goes on its cards: the moves seen and the speed estimates.
+static void ApplyMemory(s32 h) {
+    const hu_tm_trainer* t = hu_tm_find(Port_Enh_Memory(), sKey);
+    s32 i, k;
+    if (!Port_Enh_TrainerMemoryEnabled() || t == NULL) {
+        return; // the memory is still kept, but these cards start from scratch
+    }
+    for (i = 0; i < sSides[h].count; i++) {
+        hu_card* c = &sSides[h].cards[i];
+        const hu_tm_mon* m = hu_tm_find_mon(t, c->species);
+        hu_speed_range known;
+        if (m == NULL) continue;
+        if (hu_tm_mon_speed(m, BaseSpeed(c->species), 0, HU_STAT_EXP_MAX, &known)) {
+            const u16 true_speed = Half(Row(h, sRowOfCard[h][i]) + ROW_SPEED);
+            bool was_reset = false;
+            c->speed = hu_speed_validate(hu_speed_intersect(c->speed, known), true_speed, c->speed, &was_reset);
+            if (was_reset) {
+                EnhLog("speed estimate failsafe: card %d memory %u-%u excludes its speed; reset", (int)i, known.min,
+                       known.max);
+                hu_tm_clear_speed(Port_Enh_Memory(), sKey, c->species);
+            }
+            c->transform_speed = c->speed;
+        }
+        for (k = 0; k < HU_CARD_MOVES; k++) {
+            if (hu_tm_move_seen(m, c->moves[k])) c->revealed |= (u8)(1 << k);
+        }
+        if (m->item != 0) sItem[h][i] = m->item;
+        EnhLog("memory: card %d (species %u) speed %u-%u, moves seen 0x%x, item %u", (int)i, c->species, c->speed.min,
+               c->speed.max, c->revealed, m->item);
+    }
+}
+
+void Port_EnhBattleBegin(void) {
+    if (sOrderSelect) Port_EnhOrderSelectEnd();
+    sReady = 0;
+    sSpeedSeen.pending = 0;
+    if (D_841951F8[0] == NULL || D_841951F8[1] == NULL) {
+        return;
+    }
+    sViewer = (!IsCom(0) && IsCom(1)) ? 0 : (IsCom(0) && !IsCom(1)) ? 1 : -1;
+    InitSide(0);
+    InitSide(1);
+    InitMemory();
+    memset(sTransformedInto, 0, sizeof(sTransformedInto));
+    PortEnh_CardModelsFree();
+    sReady = 1;
+    EnhLog("battle: viewer %d, cards %d/%d (brought %d/%d), mode 0x%04x", (int)sViewer, sSides[0].count,
+           sSides[1].count, sSides[0].brought, sSides[1].brought, D_8009DF70 != NULL ? D_8009DF70->unk_00 : 0xFFFF);
+}
+
+void Port_EnhSentOut(int side, int row) {
+    s32 c;
+    if (!sReady || side < 0 || side > 1) return;
+    c = CardOfRow(side, row);
+    sShownRow[side] = row;
+    if (c < 0) return;
+    hu_side_send_out(&sSides[side], c);
+    EnhLog("sent out: side %d card %d (species %u)", side, (int)c, sSides[side].cards[c].species);
+    if (sHasKey && side != sViewer) {
+        hu_tm_record_sent_out(Port_Enh_Memory(), sKey, sSides[side].cards[c].species, sSides[side].cards[c].level);
+    }
+}
+
+// How many times the paralysis cut has been applied to the Pokémon's Speed since it was last worked out: the cuts
+// that take its staged raw Speed to the Speed the turn order compares. Paralysis is shown on screen.
+static hu_speed_mods ModsOf(s32 s) {
+    const u8* st = D_84195208[s];
+    const u8* row = Row(s, Team(s)[TEAM_ACTIVE]);
+    hu_speed_mods m = hu_speed_mods_none();
+    u16 v;
+    m.stage = (s8)(st[STATE_SPEED_STAGE] - 7);
+    if (row[ROW_STATUS] & 0x40) {
+        v = hu_apply_stage(&hu_gb_speed_rules, Half(st + STATE_SPEED_RAW), m.stage);
+        while (v > Half(st + STATE_SPEED) && m.paralysis_cuts < 8) {
+            v = v >> 2;
+            if (v == 0) v = 1;
+            m.paralysis_cuts++;
+        }
+    }
+    return m;
+}
+
+void Port_EnhSpeedCompared(void) {
+    sSpeedCompared = 1;
+}
+
+// Speed decided the turn's order (func_8413207C: both used moves of the same priority bracket and no Quick Claw went
+// off): the hidden Pokémon is at least as fast as the viewer's if it moved first, at most as fast if second. Only
+// against the COM, and not while either side is transformed (a copied Speed says nothing of its own).
+void Port_EnhTurnOrder(int order) {
+    s32 compared = sSpeedCompared;
+    s32 h, card;
+    const u8 *mine, *theirs;
+    sSpeedCompared = 0;
+    if (!sReady) return;
+    sSpeedSeen.pending = 0;
+    if (sHasKey) {
+        Port_Enh_SaveMemory(); // last turn's moves and speeds (a battle can end by a reset)
+    }
+    if (!compared || sViewer < 0 || (order != 1 && order != 2)) return;
+    h = !sViewer;
+    mine = D_84195208[sViewer];
+    theirs = D_84195208[h];
+    card = CardOfRow(h, Team(h)[TEAM_ACTIVE]);
+    if (card < 0 || (mine[STATE_SUBSTATUS5] & 8) || (theirs[STATE_SUBSTATUS5] & 8)) return;
+    sSpeedSeen.pending = 1;
+    sSpeedSeen.card = card;
+    sSpeedSeen.result = (order - 1 == h) ? HU_MOVED_FIRST : HU_MOVED_SECOND;
+    sSpeedSeen.opponentSpeed = Half(mine + STATE_SPEED);
+    sSpeedSeen.mods = ModsOf(h);
+    sSpeedSeen.trueSpeed = Half(theirs + STATE_SPEED_RAW);
+    sSpeedSeen.fallback = hu_speed_initial(BaseSpeed(sSides[h].cards[card].species), sSides[h].cards[card].level);
+    EnhLog("turn: side %d first by Speed (%u vs stage %d)", order - 1, sSpeedSeen.opponentSpeed,
+           (int)sSpeedSeen.mods.stage);
+}
+
+static void ApplySpeedSeen(void) {
+    s32 h = !sViewer;
+    hu_card* c;
+    bool was_reset = false;
+    if (!sSpeedSeen.pending) return;
+    sSpeedSeen.pending = 0;
+    c = &sSides[h].cards[sSpeedSeen.card];
+    if (hu_speed_observe_checked(&c->speed, sSpeedSeen.result, sSpeedSeen.opponentSpeed, &hu_gb_speed_rules,
+                                 sSpeedSeen.mods, sSpeedSeen.trueSpeed, sSpeedSeen.fallback, &was_reset)) {
+        c->transform_speed = c->speed;
+        EnhLog("speed estimate: card %d now %u-%u", sSpeedSeen.card, c->speed.min, c->speed.max);
+        if (sHasKey) {
+            hu_tm_record_speed_se(Port_Enh_Memory(), sKey, c->species, BaseSpeed(c->species), c->speed, 0,
+                                  HU_STAT_EXP_MAX);
+        }
+    } else if (was_reset) {
+        c->transform_speed = c->speed;
+        EnhLog("speed estimate failsafe: card %d reset to %u-%u", sSpeedSeen.card, c->speed.min, c->speed.max);
+        if (sHasKey) hu_tm_clear_speed(Port_Enh_Memory(), sKey, c->species);
+    }
+}
+
+// "<user> used <move>!": the move is revealed (even if it then misses or fails; a Pokémon that could not act shows no
+// such line). Only a move of the card's own moveset, and not while it is transformed (its moves are copies). A move
+// another one calls (Sleep Talk, Mirror Move, Metronome) comes up the same way: one of its own moves is still one of
+// its own.
+void Port_EnhMovePresented(int side, int move) {
+    s32 c, k;
+    hu_card* card;
+    if (!sReady || side < 0 || side > 1) return;
+    ApplySpeedSeen(); // (the turn has started on screen)
+    c = CardOfRow(side, sShownRow[side]);
+    if (c < 0) return;
+    card = &sSides[side].cards[c];
+    if (!(card->flags & HU_CARD_F_TRANSFORMED)) {
+        for (k = 0; k < HU_CARD_MOVES; k++) {
+            if (card->moves[k] != 0 && card->moves[k] == move) {
+                hu_side_move_used(&sSides[side], c, k);
+                EnhLog("move: side %d card %d slot %d move %d", side, (int)c, (int)k, move);
+                if (sHasKey && side != sViewer) {
+                    hu_tm_record_move(Port_Enh_Memory(), sKey, card->species, (u16)move);
+                    Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
+                }
+                break;
+            }
+        }
+    }
+    if (move == MOVE_TRANSFORM && (D_84195208[side][STATE_SUBSTATUS5] & 8) && !(card->flags & HU_CARD_F_TRANSFORMED)) {
+        // the copied Speed: the viewer knows its own exactly; the other side's is its estimate
+        s32 o = !side;
+        s32 oc = CardOfRow(o, sShownRow[o]);
+        hu_speed_range copied = (oc >= 0) ? hu_card_shown_speed(&sSides[o].cards[oc]) : card->speed;
+        hu_side_transform(&sSides[side], c, D_84195208[side][0], copied);
+        if (c < 6) sTransformedInto[side][c] = Row(o, sShownRow[o]);
+        EnhLog("transform: side %d card %d into species %u", side, (int)c, D_84195208[side][0]);
+    }
+}
+
+// The battle messages that name a held item (text file 16; #42 is the item's name), each about the item's holder
+// (the record's side): THIEF taking it (45), LEFTOVERS (64), an item protecting from a status (71), a berry restoring
+// HP (72), curing confusion (95), FOCUS BAND (134), BERSERK GENE (151) and MYSTERYBERRY (153).
+#define TEXT_BATTLE 0x10
+#define TEXT_ITEM_TOKEN "#42"
+#define ITEM_MAX 255
+
+static s32 NamesItem(s32 textId) {
+    switch (textId) {
+        case 45: case 64: case 71: case 72: case 95: case 134: case 151: case 153: return 1;
+        default: return 0;
+    }
+}
+
+// The item a formatted line names: the template's text around #42 (from the last placeholder before it) must surround
+// the item's name exactly; the longest name that fits wins (GOLD BERRY over BERRY). 0 if none.
+static u16 ItemNamedBy(s32 textId, const char* line) {
+    const char* tpl = (const char*)func_8004C874(TEXT_BATTLE, textId);
+    const char *token, *lit, *p;
+    size_t litLen, postLen, lineLen;
+    s32 anchored = 1;
+    u16 best = 0;
+    size_t bestLen = 0;
+    s32 item;
+    if (tpl == NULL || line == NULL || (token = strstr(tpl, TEXT_ITEM_TOKEN)) == NULL) return 0;
+    lit = tpl;
+    for (p = tpl; p < token; p++) {
+        if (p[0] == '#' && p + 3 <= token) {
+            lit = p + 3;
+            anchored = 0;
+        }
+    }
+    litLen = (size_t)(token - lit);
+    postLen = strlen(token + 3);
+    lineLen = strlen(line);
+    for (item = 1; item <= ITEM_MAX; item++) {
+        const char* name = (const char*)func_800635E0((u8)item);
+        size_t nameLen = (name != NULL) ? strlen(name) : 0;
+        size_t tail = litLen + nameLen + postLen;
+        const char* at;
+        if (nameLen == 0 || nameLen <= bestLen || tail > lineLen || (anchored && tail != lineLen)) continue;
+        at = line + lineLen - tail;
+        if (memcmp(at, lit, litLen) == 0 && memcmp(at + litLen, name, nameLen) == 0 &&
+            memcmp(at + litLen + nameLen, token + 3, postLen) == 0) {
+            best = (u16)item;
+            bestLen = nameLen;
+        }
+    }
+    return best;
+}
+
+void Port_EnhBattleText(int side, int textId, const char* line) {
+    s32 c;
+    u16 item;
+    hu_card* card;
+    if (!sReady || side < 0 || side > 1 || !NamesItem(textId)) return;
+    c = CardOfRow(side, sShownRow[side]);
+    item = ItemNamedBy(textId, line);
+    if (c < 0 || item == 0) {
+        EnhLog("item message %d: side %d card %d, no item in \"%s\"", textId, side, (int)c, line);
+        return;
+    }
+    card = &sSides[side].cards[c];
+    if (sItem[side][c] != item) EnhLog("item: side %d card %d (species %u) holds item %u", side, (int)c, card->species, item);
+    sItem[side][c] = item;
+    if (sHasKey && side != sViewer) {
+        hu_tm_record_item(Port_Enh_Memory(), sKey, card->species, item);
+        Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
+    }
+}
+
+// GSC type ids (the move data's) -> hippodrome-utils' types
+u8 PortEnh_HuType(u8 t) {
+    switch (t) {
+        case 0x00: return HU_TYPE_NORMAL;
+        case 0x01: return HU_TYPE_FIGHTING;
+        case 0x02: return HU_TYPE_FLYING;
+        case 0x03: return HU_TYPE_POISON;
+        case 0x04: return HU_TYPE_GROUND;
+        case 0x05: return HU_TYPE_ROCK;
+        case 0x07: return HU_TYPE_BUG;
+        case 0x08: return HU_TYPE_GHOST;
+        case 0x09: return HU_TYPE_STEEL;
+        case 0x14: return HU_TYPE_FIRE;
+        case 0x15: return HU_TYPE_WATER;
+        case 0x16: return HU_TYPE_GRASS;
+        case 0x17: return HU_TYPE_ELECTRIC;
+        case 0x18: return HU_TYPE_PSYCHIC;
+        case 0x19: return HU_TYPE_ICE;
+        case 0x1A: return HU_TYPE_DRAGON;
+        case 0x1B: return HU_TYPE_DARK;
+        default: return HU_TYPE_UNKNOWN; // (0x13, Curse's ???)
+    }
+}
+
+#define TEXT_MOVE_NAMES 6 // func_8004C874 table: entry move - 1 (0 = POUND)
+#define ROW_NICKNAME 0x34
+#define NICKNAME_LEN 11
+
+// What the summary bars draw (summary_bars.cpp), each frame the HUD is up.
+static void Publish(void) {
+    static PortEnhBattleView v;
+    s32 s, i, k;
+    memset(&v, 0, sizeof(v));
+    v.viewer = sViewer;
+    v.orderSelect = (uint8_t)sOrderSelect;
+    for (s = 0; s < 2; s++) {
+        const s32 active = CardOfRow(s, sShownRow[s]);
+        v.sides[s] = sSides[s];
+        for (i = 0; i < sSides[s].count; i++) {
+            const hu_card* c = &sSides[s].cards[i];
+            const u8* r = Row(s, sRowOfCard[s][i]);
+            hu_speed_range sr = hu_card_shown_speed(c);
+            char nick[NICKNAME_LEN + 1];
+            // its nickname (an unnamed Pokémon's is its species name); it stays while transformed
+            memcpy(nick, r + ROW_NICKNAME, NICKNAME_LEN);
+            nick[NICKNAME_LEN] = '\0';
+            Port_TextToUtf8(nick, v.names[s][i], PORT_ENH_TEXT);
+            for (k = 0; k < HU_CARD_MOVES; k++) {
+                const u16 move = c->moves[k];
+                v.moveTypes[s][i][k] = HU_TYPE_UNKNOWN;
+                if (move >= 1 && move <= 251) {
+                    Port_TextToUtf8((const char*)func_8004C874(TEXT_MOVE_NAMES, move - 1), v.moves[s][i][k],
+                                    PORT_ENH_TEXT);
+                    v.moveTypes[s][i][k] = PortEnh_HuType(func_80062D98((u8)move));
+                }
+            }
+            // speed as the turn order compares it now: stage and paralysis applied to the active one
+            if (i == active && (c->flags & HU_CARD_F_ACTIVE)) {
+                if (s == sViewer && !(c->flags & HU_CARD_F_TRANSFORMED)) {
+                    sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
+                } else {
+                    sr = hu_speed_shown(sr, &hu_gb_speed_rules, ModsOf(s));
+                }
+            }
+            v.speed[s][i] = sr;
+            if (sItem[s][i] != 0) {
+                Port_TextToUtf8((const char*)func_800635E0((u8)sItem[s][i]), v.items[s][i], PORT_ENH_TEXT);
+            }
+            v.modelReady[s][i] = (u8)PortEnh_CardModelReady(s, i);
+            v.species[s][i] = c->model_species;
+        }
+    }
+    Port_Enh_PublishBattle(&v);
+}
+
+// Each frame: the HP and status the HUD shows for the Pokémon out, the party's for the others.
+void Port_EnhBattleFrame(void) {
+    s32 s, i;
+    if (!sReady) return;
+    for (s = 0; s < 2; s++) {
+        hu_side* side = &sSides[s];
+        for (i = 0; i < side->count; i++) {
+            const s32 row = sRowOfCard[s][i];
+            const u8* r = Row(s, row);
+            u16 hp;
+            hu_status status;
+            if (row == sShownRow[s]) {
+                const ShownMon* m = Shown(s);
+                hp = (m->hp > 1.0f) ? (u16)m->hp : (m->hp > 0.0f) ? 1 : 0; // (as the HUD shows it)
+                status = StatusOf((u8)m->status, (D_84195208[s][STATE_SUBSTATUS5] & 1) != 0);
+                hu_side_set_substitute(side, i, (D_84195208[s][STATE_SUBSTATUS4] & 0x10) != 0);
+            } else {
+                hp = Half(r + ROW_HP);
+                status = StatusOf(r[ROW_STATUS], 0);
+            }
+            hu_side_set_hp(side, i, hp);
+            hu_side_set_status(side, i, status);
+            if (hp == 0 && (side->cards[i].flags & HU_CARD_F_SENT_OUT)) {
+                if (!(side->cards[i].flags & HU_CARD_F_FAINTED)) EnhLog("fainted: side %d card %d", s, (int)i);
+                hu_side_faint(side, i);
+            }
+        }
+        hu_side_tick(side);
+    }
+    Publish();
+}
+
+// What side s's battle model shows from its species' battle cues (rows of 0x14 bytes: [0] animation, [1] event track,
+// -1 none): fainting (row 253, eyes at its byte 0xA: func_8411A3D4/func_8411A310), frozen (row 254 on frame 6, or 0
+// for the D_84183A50 species: func_84112464), asleep (row 261: its own animation for the func_84111C8C species,
+// otherwise the idle with the row's eyes: func_84112324).
+#define CUE_ROW(n) ((n) * 0x14)
+#define CUE_FAINT 253
+#define CUE_FREEZE 254
+#define CUE_SLEEP 261
+extern ActivePokemon* D_84191200[2];
+extern s32 func_84111C8C(ActivePokemon*);
+static void BattleCues(s32 s, PortEnhCardCues* cues) {
+    const ActivePokemon* a = D_84191200[s];
+    const u8* r;
+    memset(cues, 0, sizeof(*cues));
+    cues->card = -1;
+    if (a == NULL || a->animationRecords == NULL || sShownRow[s] < 0) return;
+    r = a->animationRecords;
+    cues->card = (s16)CardOfRow(s, sShownRow[s]);
+    cues->species = a->displayObject.modelId;
+    cues->battleAnim = a->displayObject.unk_040.unk_00;
+    cues->faintAnim = r[CUE_ROW(CUE_FAINT)];
+    cues->faintEvents = (s8)r[CUE_ROW(CUE_FAINT) + 1];
+    cues->faintEyesFrame = r[CUE_ROW(CUE_FAINT) + 0xA];
+    cues->freezeAnim = r[CUE_ROW(CUE_FREEZE)];
+    cues->freezeEvents = (s8)r[CUE_ROW(CUE_FREEZE) + 1];
+    cues->freezeFrame = func_8411DC80((u16)a->displayObject.modelId, D_84183A50, 10) ? 0 : 6;
+    cues->sleepAnim = func_84111C8C((ActivePokemon*)a) ? r[CUE_ROW(CUE_SLEEP)] : -1;
+    cues->sleepEvents = (s8)r[CUE_ROW(CUE_SLEEP) + 1];
+}
+
+// The cards' models: each card's own Pokémon (its target's while transformed), drawn after the HUD.
+void Port_EnhBattleDraw(void) {
+    PortEnhCardCues cues[2];
+    s32 s, i;
+    if (!sReady || !Port_Enh_SummaryBarsEnabled()) return;
+    for (s = 0; s < 2; s++) {
+        for (i = 0; i < sSides[s].count; i++) {
+            const u8* into = (sSides[s].cards[i].flags & HU_CARD_F_TRANSFORMED) ? sTransformedInto[s][i] : NULL;
+            PortEnh_CardModelsLoad(s, i, into != NULL ? into : Row(s, sRowOfCard[s][i]));
+        }
+    }
+    for (s = 0; s < 2; s++) BattleCues(s, &cues[s]);
+    PortEnh_CardModelsDraw(sSides, cues);
+}
+
+void Port_EnhBattleEnd(void) {
+    PortEnh_CardModelsFree();
+    if (sReady && sHasKey) {
+        Port_Enh_SaveMemory();
+    }
+    if (sReady && Port_Enh_Log()) {
+        s32 s, i;
+        for (s = 0; s < 2; s++) {
+            for (i = 0; i < sSides[s].count; i++) {
+                const hu_card* c = &sSides[s].cards[i];
+                EnhLog("end: side %d card %d species %u hp %u/%u state %d revealed 0x%x speed %u-%u", s, (int)i,
+                       c->species, c->hp, c->max_hp, (int)hu_card_get_state(c), c->revealed, c->speed.min,
+                       c->speed.max);
+            }
+        }
+    }
+    sReady = 0;
+}
+
+// ---- the battle order screen (fragment12) ----
+// The summary bars show both parties there too, as the battle will start them (PARTY_SUMMARY_BARS "State"): every card
+// starts Unknown, the viewer's picks mark theirs Picked (the rest Not Picked once all are picked); the COM's picks stay
+// hidden. The opponent's cards start from what the trainer memory knows. A tag battle (two trainers a side) has no
+// cards. The battle starts its own (Port_EnhBattleBegin).
+void Port_EnhOrderSelectFrame(void) {
+    Fragment12State* st = &D_81407BB8;
+    s32 s, i;
+
+    if (!Port_Enh_SummaryBarsEnabled()) return;
+    for (s = 0; s < 2; s++) {
+        const Fragment12Selection* sel = st->sides[s].selections[0];
+        if (sel == NULL || st->sides[s].selections[1] != NULL) return; // (none yet, or a tag battle)
+    }
+    if (!sOrderSelect) {
+        const Fragment12Selection* sel0 = st->sides[0].selections[0];
+        const Fragment12Selection* sel1 = st->sides[1].selections[0];
+        s32 count[2];
+        PortEnh_CardModelsFree();
+        sReady = 0;
+        sOrderSelect = 1;
+        sViewer = (sel0->controller >= 0 && sel1->controller < 0) ? 0 : (sel0->controller < 0 && sel1->controller >= 0) ? 1 : -1;
+        for (s = 0; s < 2; s++) {
+            const Fragment12Selection* sel = st->sides[s].selections[0];
+            count[s] = 0;
+            for (i = 0; i < 6; i++) {
+                sOrderRows[s][i] = (u8*)&sel->entries[i];
+                if (sOrderRows[s][i][ROW_SPECIES] != 0) count[s] = i + 1;
+            }
+            InitSideOf(s, count[s], sel->count);
+        }
+        sHasKey = sViewer >= 0 && PortEnh_TmKey(&sKey, -1);
+        if (sHasKey) ApplyMemory(!sViewer);
+        memset(sTransformedInto, 0, sizeof(sTransformedInto));
+        EnhLog("order select: viewer %d, cards %d/%d, picks %d/%d, memory %d, row0 species %u hp %u/%u speed %u", (int)sViewer,
+               sSides[0].count, sSides[1].count, sel0->count, sel1->count, (int)sHasKey, sOrderRows[0][0][ROW_SPECIES],
+               Half(sOrderRows[0][0] + ROW_HP), Half(sOrderRows[0][0] + ROW_MAX_HP), Half(sOrderRows[0][0] + ROW_SPEED));
+    }
+    // the viewer's picks (order[] holds the picked entries; the COM's are not shown, so its cards stay Unknown)
+    for (s = 0; s < 2; s++) {
+        const Fragment12Selection* sel = st->sides[s].selections[0];
+        u8 picked = 0;
+        if (s != sViewer) continue;
+        for (i = 0; i < 6; i++) {
+            if (sel->order[i] >= 0 && sel->order[i] < sSides[s].count) picked |= (u8)(1 << sel->order[i]);
+        }
+        for (i = 0; i < sSides[s].count; i++) { // (take-backs first)
+            if (!(picked & (1 << i))) hu_side_unpick(&sSides[s], i);
+        }
+        for (i = 0; i < sSides[s].count; i++) {
+            if (picked & (1 << i)) hu_side_pick(&sSides[s], i);
+        }
+    }
+    for (s = 0; s < 2; s++) {
+        hu_side_tick(&sSides[s]);
+        for (i = 0; i < sSides[s].count; i++) PortEnh_CardModelsLoad(s, i, Row(s, i));
+    }
+    PortEnh_CardModelsDraw(sSides, NULL);
+    Publish();
+}
+
+void Port_EnhOrderSelectEnd(void) {
+    if (!sOrderSelect) return;
+    PortEnh_CardModelsFree();
+    sOrderSelect = 0;
+    sViewer = -1;
+}

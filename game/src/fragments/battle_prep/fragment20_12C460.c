@@ -1,6 +1,8 @@
 #include "global.h"
 #include "fragment20.h"
 #include "controller.h"
+#include <stdio.h>
+#include "enhancements/enhancements.h" // PORT: infinite continues glitch fix
 extern s32 D_826153D4, D_826153D8, D_826153DC;
 
 extern s16 D_8261575C, D_82615760, D_82615764;
@@ -5703,6 +5705,8 @@ void func_826132D8(void *arg0) {
 }
 
 extern void func_8006CC18(s32, s32);
+// The "Suspended battle data exists. / Suspend battle?" dialog (texts 0x12/0x33..0x37, drawn by func_8260ED40): row 0
+// Suspend overwrites the old suspend, row 1 Continue w/o suspending.
 void func_826134DC(void *arg0) {
     u8 *first;
     u8 *second;
@@ -5759,6 +5763,16 @@ void func_826134DC(void *arg0) {
                         func_8006CC18(flag, *(s16 *)(state + 0x8C));
                         func_800226C0(131);
                     } else {
+                        // PORT: "Continue w/o suspending" (text 0x12/0x36) leaves with the menu's first entry's
+                        // result (its Continue) but never charged that entry's continue: the infinite continues glitch.
+                        // The fix charges it as picking Continue does (Port_Enh_ContinueGlitchFixEnabled).
+                        if (Port_Enh_ContinueGlitchFixEnabled() && ((BattlePrepPanel *)second)->u.d9.unk_08->unk_02 != 0 &&
+                            *(s16 *)(state + 0x8C) > 0) {
+                            (*(s16 *)(state + 0x8C))--;
+                            if (Port_Enh_Log()) {
+                                fprintf(stderr, "[enh] continue w/o suspending: continues left %d\n", *(s16 *)(state + 0x8C));
+                            }
+                        }
                         D_8261A490.context->result = ((BattlePrepPanel *)second)->u.d9.unk_08->unk_06;
                         func_800226C0(147);
                     }

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/battle_cards.h" // PORT
 #include "fragment14.h"
 #include "47580.h"
 #include "4CC20.h"
@@ -479,6 +480,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
 
     entry = &D_800CE060[arg0->unk_39];
     arg0->unk_30 = 16.0f;
+    Port_EnhEntryDialogFrame(arg0->unk_39); // PORT: the trainer memory screen (it takes the buttons while open)
     if (arg0->unk_A8 == 0) {
         func_800226C0(5);
         arg0->unk_38 = 2;

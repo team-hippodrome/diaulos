@@ -27,12 +27,14 @@
 
 #include "DiaulosPort.h"
 #include "enhancements/order_queue.h"
+#include "enhancements/enhancements.h"
 
 #include <hippodrome/order_queue.h>
 #include <hippodrome/window_anim.h>
 
 
-// Menu sounds (func_800226C0 cues as the command menus use them)
+// Menu sounds (the legacy func_800226C0 ids the command menus use), played on the enhancements' own sequence player
+// (Audio_PlayEnhancementMenuSound) so they never stop a move's sound
 #define SFX_OPEN 2 // func_841397FC: a menu opens
 #define SFX_BACK 3 // func_84139958: back to the command bar
 
@@ -114,6 +116,9 @@ static s32 IsCom(s32 s) {
 
 // One human trainer with one controller against the COM, in a battle the player plays (not a replay or the demo).
 static s32 QueueAllowed(s32 s) {
+    if (!Port_Enh_OrderQueueEnabled()) {
+        return 0; // (the launcher's Enhancements setting)
+    }
     if (D_841951F0 == NULL || D_841951F8[s] == NULL || D_841951F8[!s] == NULL || D_84195208[s] == NULL) {
         return 0;
     }
@@ -250,7 +255,7 @@ static void QueueInput(s32 s) {
         sSide[s].queuedMon = (s8)D_841951F8[s][TEAM_ACTIVE];
     }
     if (changed) {
-        func_800226C0(back ? SFX_BACK : SFX_OPEN);
+        Audio_PlayEnhancementMenuSound(back ? SFX_BACK : SFX_OPEN);
         QueueLog(s, "menu");
     }
     if (hu_oq_queued(q) && !OrderLegal(s, 0)) {
@@ -297,7 +302,7 @@ static s32 TakeBack(s32 s) {
     }
     hu_oq_z(&sSide[s].q);
     sSide[s].queuedMon = -1;
-    func_800226C0(SFX_BACK);
+    Audio_PlayEnhancementMenuSound(SFX_BACK);
     QueueLog(s, "Z: taken back");
     return 1;
 }

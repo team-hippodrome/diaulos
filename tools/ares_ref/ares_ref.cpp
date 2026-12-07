@@ -249,6 +249,8 @@ uint32_t parseButtons(const std::string& s) {
 // ARES_REF_MOVES1 / ARES_REF_MOVES2=<m1>,<m2>,<m3>,<m4>: every Pokémon of side 1 (1P) / side 2 gets these moves
 //   (decimal move ids, 0 = none; PP 5 each) when the battle starts, before Battle_InitState copies the active rows
 //   into the battle state: the move-animation tests (tools/move_anim) put the move under test on 1P and Splash on the COM.
+// ARES_REF_SPECIES1 / ARES_REF_SPECIES2=<s1>,...,<s6>: side 1's / 2's party rows (in team order) become these species
+//   (0 = unchanged; stats, moves and nickname stay), as the port's PORT_XCHECK_SPECIES1/2.
 // ARES_REF_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080's result in func_841284A4) counts
 //   as 0, the lowest roll (it is still drawn), as the port's PORT_XCHECK_HIT.
 // Sync events (script "sync <frame> <event>"): "cmd": the engine asks for 1P's action (func_84134098(0), about 100
@@ -338,6 +340,7 @@ u64 gFrame = 0;
 std::map<u32, u32> gCalls; // per function: calls since the battle started
 int gHpPercent[2] = {-1, -1}, gStatus[2] = {-1, -1};
 std::vector<u8> gMoves[2]; // ARES_REF_MOVES1 / ARES_REF_MOVES2
+std::vector<u8> gSpecies[2]; // ARES_REF_SPECIES1 / ARES_REF_SPECIES2
 bool gMovesDone = false;
 bool gCamera = false;
 bool gMesh = false;
@@ -499,7 +502,7 @@ u32 linkAddress(u32 link) {
 // every Pokémon of both teams gets the moves of ARES_REF_MOVES1 / 2 (party row: moves at +2, PP at +24)
 void applyMoves() {
     for (int side = 0; side < 2; side++) {
-        if (gMoves[side].empty() && gHpPercent[side] < 0 && gStatus[side] < 0) continue;
+        if (gMoves[side].empty() && gSpecies[side].empty() && gHpPercent[side] < 0 && gStatus[side] < 0) continue;
         u32 team = rd32(rt(kTeams) + side * 4);
         u32 count = rd8(team + 7);
         for (u32 j = 0; j < count && j < 12; j++) {
@@ -516,6 +519,7 @@ void applyMoves() {
                 wr16(row + 0x26, hp);
             }
             if (gStatus[side] >= 0 && gStatus[side] <= 255) wr8(row + 0x24, gStatus[side]);
+            if (j < gSpecies[side].size() && gSpecies[side][j]) wr8(row, gSpecies[side][j]);
         }
         if (gOut) fprintf(gOut, "M side=%d team=%08x count=%u\n", side + 1, team, count);
     }
@@ -935,6 +939,8 @@ void init() {
     }
     if (const char* m = getenv("ARES_REF_MOVES1")) gMoves[0] = parseMoves(m);
     if (const char* m = getenv("ARES_REF_MOVES2")) gMoves[1] = parseMoves(m);
+    if (const char* m = getenv("ARES_REF_SPECIES1")) gSpecies[0] = parseMoves(m);
+    if (const char* m = getenv("ARES_REF_SPECIES2")) gSpecies[1] = parseMoves(m);
     if (const char* l = getenv("ARES_REF_PEEK")) {
         gPeekLog = fopen(l, "w");
         std::string at = getenv("ARES_REF_PEEK_AT") ? getenv("ARES_REF_PEEK_AT") : "";
@@ -966,7 +972,7 @@ void init() {
     }
     if (const char* h = getenv("ARES_REF_HIT")) gHit = *h && *h != '0';
     if (const char* r = getenv("ARES_REF_RETRACES")) gRetraces = fopen(r, "w");
-    if (!rng && gSync.empty() && !gPeekLog && !gRetraces && gMoves[0].empty() && gMoves[1].empty() && !gHit && gHpPercent[0] < 0 && gHpPercent[1] < 0 && gStatus[0] < 0 && gStatus[1] < 0) return;
+    if (!rng && gSync.empty() && !gPeekLog && !gRetraces && gMoves[0].empty() && gMoves[1].empty() && gSpecies[0].empty() && gSpecies[1].empty() && !gHit && gHpPercent[0] < 0 && gHpPercent[1] < 0 && gStatus[0] < 0 && gStatus[1] < 0) return;
     gForce = rng != nullptr;
     if (rng) gSeed = (u32)strtoul(rng, nullptr, 0);
     if (const char* out = getenv("ARES_REF_XCHECK")) gOut = fopen(out, "w");

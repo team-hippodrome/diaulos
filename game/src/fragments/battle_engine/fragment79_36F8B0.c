@@ -1108,8 +1108,10 @@ void func_841027B4(BattleParticle *arg0) {
         arg0->model->unk_030.z = (f32) arg0->scale;
         // PORT: an effect placed along the camera's view ray (emitter flag 1: the full-screen glows of Leer, Scary Face,
         // Glare and Fly's dive, models 486, 469, 476 and 450) is sized for the 4:3 view and left the corners of a 16:9
-        // picture bare; widen it across the view like the effect grids (unchanged at 4:3).
-        if (sp24 != NULL && (sp24->flags & 1)) {
+        // picture bare; widen it across the view like the effect grids (unchanged at 4:3). Waterfall's falling-water
+        // wall (model 316) is placed at the attacker and sized with it; with a small attacker and a moving camera (Mantine
+        // in a gym) its sides showed in a 16:9 picture, so it is widened the same way.
+        if (sp24 != NULL && ((sp24->flags & 1) || (sp24->look != NULL && sp24->look->modelId == 316))) {
             arg0->model->unk_030.x = Port_WidenEffectGridX(arg0->model->unk_030.x);
             arg0->model->unk_030.z = Port_WidenEffectGridX(arg0->model->unk_030.z);
         }

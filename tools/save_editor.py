@@ -31,6 +31,13 @@ FIELDS = {  # name: (offset in the round record, struct format)
     "littlecup": (0x6, "B"), "pokecup": (0x7, "B"), "challengecup": (0x8, "B"), "primecup": (0x9, "B"),
     "rival_defeated": (0xA, "B"), "rival_arrives": (0xB, "B"), "gymleader_demo": (0xC, "B"),
 }
+# Fields of the record itself (not of a round): stages = the Free Battle stage list's unlock bits (func_80054AA0 /
+# func_80054AF4, one bit per stage id; fragment6 D_831038E0 lists ids 0x00-0x1D). all_stages sets every one.
+# round = the main menu's round switch (fragment17 func_8220B... toggles bit 0 of the u16 at record +6, read back by
+# func_80069F20 through func_8005487C): round=2 plays round 2 (the round 2 Rival, cups and castle). The game reads it
+# as a u16, so it is written as one in either byte order.
+RECORD_FIELDS = {"stages": (0x0C, "I"), "round": (0x06, "H")}
+ALL_STAGES = 0x3FFFFFFF
 # The values the Back Up Editor toggles to (fragment71 func_8F3003A0).
 FULL = {"johto": 0xFFFF, "kanto": 0xFF, "elite4": 0xFFFF, "littlecup": 15, "pokecup": 15, "challengecup": 15,
         "primecup": 15, "gymleader_demo": 0xFF}
@@ -84,7 +91,8 @@ def main():
                     help="port: host (little-endian) order, as the port's diaulos.flash; n64: as ares / a real cart")
     ap.add_argument("--preset", action="append", default=[],
                     help="ROUND:NAME, NAME one of %s (e.g. round1:rival)" % ", ".join(PRESETS))
-    ap.add_argument("--set", action="append", default=[], help="ROUND.FIELD=VALUE, e.g. round1.rival_arrives=1")
+    ap.add_argument("--set", action="append", default=[],
+                    help="ROUND.FIELD=VALUE (e.g. round1.rival_arrives=1), stages=VALUE (Free Battle stage bits) or round=2 (the round switch)")
     ap.add_argument("--show", action="store_true", help="print the round records after editing")
     a = ap.parse_args()
     e = "<" if a.order == "port" else ">"
@@ -103,17 +111,32 @@ def main():
 
     edits = []
     for p in a.preset:
+        if p == "all_stages":
+            edits.append((None, "stages", ALL_STAGES))
+            continue
         rnd, _, name = p.partition(":")
         if rnd not in ROUNDS or name not in PRESETS:
-            sys.exit("bad --preset %s" % p)
+            sys.exit("bad --preset %s (or all_stages)" % p)
         edits += [(rnd, f, v) for f, v in PRESETS[name].items()]
     for s in a.set:
         key, _, val = s.partition("=")
+        if key in RECORD_FIELDS:
+            edits.append((None, key, int(val, 0)))
+            continue
         rnd, _, field = key.partition(".")
         if rnd not in ROUNDS or field not in FIELDS:
             sys.exit("bad --set %s (fields: %s)" % (s, ", ".join(FIELDS)))
         edits.append((rnd, field, int(val, 0)))
     for rnd, field, val in edits:
+        if rnd is None and field == "round":
+            off, fmt = RECORD_FIELDS[field]
+            cur = struct.unpack_from(e + fmt, rec, off)[0]
+            struct.pack_into(e + fmt, rec, off, (cur | 1) if val == 2 else (cur & ~1))
+            continue
+        if rnd is None:
+            off, fmt = RECORD_FIELDS[field]
+            struct.pack_into(e + fmt, rec, off, val)
+            continue
         off, fmt = FIELDS[field]
         struct.pack_into(e + fmt, rec, ROUNDS[rnd] + off, val)
 

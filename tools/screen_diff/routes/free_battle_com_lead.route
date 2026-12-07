@@ -1,0 +1,35 @@
+# COM lead check: Free Battle, Rental Only for both sides (the same six), 1P leads Abra (B on the order screen), then
+# the battle's first command menu. The COM picks its order and lead from a reseed of the resident LCG off osGetCount
+# (fragment80 func_842033EC); @rng pins it on both sides. With it the COM's lead matches ares (seed 1234: Abra,
+# seed 77: Bayleef); without it the two consoles' CPU counts differ and so can the lead.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400 shot:rental_1p
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400 shot:team_order
+B 60 A 60 CL 60 CU 60 CD 60 CR 200
+A 600 shot:battle_start
+1800 shot:command_menu

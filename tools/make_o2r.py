@@ -15,7 +15,12 @@ extra = [value.split("=", 1) for flag, value in zip(args[1:], args[2:]) if flag 
 # the port's data files: archive path (the same as beside the executable; CMakeLists.txt copies them there too) ->
 # source path. The text fonts are hippodrome-utils' (shared with the other ports, text_font.h); the 3D-word outlines
 # are Plethron's own.
-DATA_FILES = {}
+DATA_FILES = {
+    # the port's own strings (src/port/port_text.cpp; Stadion's table, only its English column is read so far)
+    "translation/port.csv": "translation/port.csv",
+    # the summary bars' ♂ / ♀ (merged into the launcher's game-size font, src/port/launcher.cpp)
+    "fonts/unifont_subset.otf": "hippodrome-utils/assets/font/unifont_subset.otf",
+}
 out = pathlib.Path(args[0]) if args else root / "build/diaulos.o2r"
 out.parent.mkdir(parents=True, exist_ok=True)
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

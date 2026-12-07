@@ -139,6 +139,12 @@ u8 *main_pool_realloc(void *arg0, u32 arg1) {
     PoolBlock3280 *prior = (PoolBlock3280 *)((u8 *)arg0 - POOL_HDR);
     u8 *newaddr = NULL;
 
+    // PORT: a bump state outside the pool (the summary cards' model buffers are host allocations, card_models.c;
+    // MainPool_FinalizeAllocation reallocs every loaded model's state) has no block header in front: reading one there
+    // goes past the host allocation (a fault on Windows). Only a block of the pool can be the last one.
+    if ((u8 *)arg0 < (u8 *)POOL3280.start || (u8 *)arg0 >= (u8 *)POOL3280.end) {
+        return NULL;
+    }
     osRecvMesg(&POOL3280.queue, NULL, 1);
     if (prior->next == POOL3280.listHeadL) {
         size_t diff = (uintptr_t)prior->next - (uintptr_t)arg0;

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "controller.h"
 #include "fragment83.h"
+#include <string.h>
 void *D_82C04C50; // PORT: C-owned: the rules record shown (fragment83_main's arg1)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
@@ -12,6 +13,39 @@ void func_80064D28(void);
 
 static Fragment83OrderState D_82C05E80;
 
+
+// PORT: D_82C04900..D_82C04917 hold three rectangles (x, y, width, height) of big-endian s16 values,
+// and the lift tables keep that data as raw ROM bytes. Reading them as host s16 gave byte-swapped
+// rectangles (x 13824, width 5634, ...), which put every panel off screen. They are decoded once per
+// opening into these host-order copies; the original's raw copies between the three rectangles
+// (func_82C02440) are plain copies of the host rectangles.
+static s16 sScissorRect[4];  // was D_82C04900: the scissor of the panel pieces
+static s16 sOpenRect[4];     // was D_82C04908: the panel's resting rectangle
+static s16 sAltRect[4];      // was D_82C04910: the scissor used while the grid is shown
+
+static void Fragment83_LoadRect(s16 *dst, const u8 *src) {
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        dst[i] = (s16)((src[i * 2] << 8) | src[i * 2 + 1]);
+    }
+}
+
+static void Fragment83_LoadRects(void) {
+    Fragment83_LoadRect(sScissorRect, D_82C04900);
+    Fragment83_LoadRect(sOpenRect, D_82C04900 + 8);
+    Fragment83_LoadRect(sAltRect, D_82C04900 + 16);
+}
+
+// PORT: the text/rect records of the rule rows. On the N64 they follow the menu state D_82C04C38 (row i
+// at D_82C04C38 + 0x50 + i * 0x1CC), but the lift tables hold D_82C04C38 and D_82C04C54 as separate,
+// smaller objects, so every row after the first was written to and read from the wrong memory (the
+// first row sat in D_82C04C54's storage, the rest in whatever followed D_82C04C38). The records
+// live in this one contiguous buffer instead. Record layout (same as the N64 rows): +0 s32 flag,
+// +4 and +0x54 the two text strings, +0x1BC the wanted rectangle (x, y, w, h as s16), +0x1C4 the
+// rectangle drawn (func_82C02390 animates it).
+static u8 sRecords[16 * 0x1CC] __attribute__((aligned(8)));
+#define FRAGMENT83_RECORD(i) (sRecords + (s32)(i) * 0x1CC)
 
 void ParticleGfx_SetPrimColor_fragment83(u8 r, u8 g, u8 b, u8 a) {
     gDPSetPrimColor(D_800D0510++, 0, 0, r, g, b, a);
@@ -183,7 +217,7 @@ void func_82C00C78(void) {
             func_82C002EC(D_82C04C44 + 8, D_82C04C46 + 40, D_82C04C48 - 19, D_82C04C4A - 58);
             break;
         case 3:
-            rect = &((unk_D_82C04C38 *)&D_82C04C38)->entries[((unk_D_82C04C38 *)&D_82C04C38)->row].rect;
+            rect = (unk_D_82C04C38_rect *)(FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row) + 0x1C4);
             func_82C002B8((u8 *)rect);
             gSPDisplayList(D_800D0510++, D_80094DE0);
             func_82C0012C((u8 *)D_82C04918);
@@ -331,7 +365,7 @@ void func_82C00F20(void) {
 void func_82C019B4(void) {
     unk_D_82C04C38_rect *rect;
 
-    func_82C002B8(D_82C04900);
+    func_82C002B8((u8 *)sScissorRect);
     switch (((unk_D_82C04C38 *)&D_82C04C38)->mode) {
     case 1:
     case 2:
@@ -342,7 +376,7 @@ void func_82C019B4(void) {
         func_82C009F8(D_82C04C44 + 7, D_82C04C46 + 0x138, (D_82C04C48 - 0x11) & 0xFFFF, 0x22);
         break;
     case 3:
-        rect = &((unk_D_82C04C38 *)&D_82C04C38)->entries[((unk_D_82C04C38 *)&D_82C04C38)->row].rect;
+        rect = (unk_D_82C04C38_rect *)(FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row) + 0x1C4);
         gSPDisplayList(D_800D0510++, D_82C049A0);
         func_82C00078(D_82C0492C, 0xFF);
         func_82C009F8(rect->x + 7, rect->y + 7, (rect->width - 0x11) & 0xFFFF, 0x1E);
@@ -376,7 +410,7 @@ void func_82C019B4(void) {
 void func_82C01C38(void) {
     unk_D_82C04C38_rect *rect;
 
-    func_82C002B8(D_82C04900);
+    func_82C002B8((u8 *)sScissorRect);
     switch (((unk_D_82C04C38 *)&D_82C04C38)->mode) {
         case 1:
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
@@ -391,7 +425,7 @@ void func_82C01C38(void) {
             func_82C00444(D_82C04C44, D_82C04C46, D_82C04C48, D_82C04C4A);
             break;
         case 3:
-            rect = &((unk_D_82C04C38 *)&D_82C04C38)->entries[((unk_D_82C04C38 *)&D_82C04C38)->row].rect;
+            rect = (unk_D_82C04C38_rect *)(FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row) + 0x1C4);
             gSPDisplayList(D_800D0510++, D_82C04968);
             ParticleGfx_SetPrimColor_fragment83(255, 255, 255, 255);
             func_82C00444(rect->x, rect->y, rect->width, rect->height);
@@ -401,7 +435,7 @@ void func_82C01C38(void) {
             gSPDisplayList(D_800D0510++, D_82C04968);
             ParticleGfx_SetPrimColor_fragment83(255, 255, 255, 255);
             func_82C00444(D_82C04C44, D_82C04C46, D_82C04C48, D_82C04C4A);
-            rect = &((unk_D_82C04C38 *)&D_82C04C38)->entries[((unk_D_82C04C38 *)&D_82C04C38)->row].rect;
+            rect = (unk_D_82C04C38_rect *)(FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row) + 0x1C4);
             func_82C00444(rect->x, rect->y, rect->width, rect->height);
             break;
     }
@@ -496,21 +530,17 @@ void func_82C02078(void) {
                 } else {
                     func_8004972C(D_82C04924[0], D_82C04924[1], D_82C04924[2], ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[1]);
                 }
-                func_80049064(*panel_x + 0x4E, *panel_y + i * 0x1A + 0x31, 0, &D_82C04C8C + i * 0x1CC);
+                func_80049064(*panel_x + 0x4E, *panel_y + i * 0x1A + 0x31, 0, (s8 *)FRAGMENT83_RECORD(i) + 4);
                 i++;
             } while (i < ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[0]);
         }
         func_800499EC();
         return;
     case 3:
-        // The record base and the string block at 0x50 of it are addressed
-        // relative to D_82C04C38, 0x1CC bytes apart per row.
-        record = (u8 *)&D_82C04C38 + ((unk_D_82C04C38 *)&D_82C04C38)->row * 0x1CC;
-        rect = (unk_D_82C04C38_rect *)(record + 0x214);
-        text = record + 0x50;
-        // FAKE: dead store of the record base; without it the row base lands in
-        // a saved register instead of 0x214/0x50 offsets from it, diff score 670.
-        record = 0;
+        // The selected row's record (see FRAGMENT83_RECORD): text at +4 and +0x54, rectangle at +0x1C4.
+        record = FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row);
+        rect = (unk_D_82C04C38_rect *)(record + 0x1C4);
+        text = record;
         func_800498C4();
         func_800496A4(4, 1);
         func_80049064(rect->x + 0x14, rect->y + 0xE, 0, (s8 *)(text + 4));
@@ -574,12 +604,10 @@ void func_82C02390(void *arg0, void *arg1, s8 arg2) {
 void func_82C02440(void) {
     u8 *entry;
     s8 timer;
-    Blob8 *p;
-    Blob8 *q;
 
     switch (*(u8 *)((u8 *)&D_82C04C38 + 1)) {
         case 0:
-            func_82C02390(&D_82C04C44, (u8 *)D_82C04918 - 0x10, 1);
+            func_82C02390(&D_82C04C44, sOpenRect, 1);
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 *(u8 *)((u8 *)&D_82C04C38 + 1) = 1;
@@ -592,9 +620,7 @@ void func_82C02440(void) {
             }
             break;
         case 2:
-            entry = (u8 *)&D_82C04C38;
-            entry += *(s8 *)((u8 *)&D_82C04C38 + 2) * 0x1CC;
-            entry += 0x50;
+            entry = FRAGMENT83_RECORD(*(s8 *)((u8 *)&D_82C04C38 + 2));
             func_82C02390(entry + 0x1C4, entry + 0x1BC, 1);
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
@@ -602,9 +628,7 @@ void func_82C02440(void) {
             }
             break;
         case 4:
-            entry = (u8 *)&D_82C04C38;
-            entry += *(s8 *)((u8 *)&D_82C04C38 + 2) * 0x1CC;
-            entry += 0x50;
+            entry = FRAGMENT83_RECORD(*(s8 *)((u8 *)&D_82C04C38 + 2));
             func_82C02390(entry + 0x1C4, entry + 0x1BC, -1);
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
@@ -622,9 +646,7 @@ void func_82C02440(void) {
             }
             break;
         case 7:
-            p = (Blob8 *)((u8 *)D_82C04918 - 0x10);
-            q = (Blob8 *)(u8 *)D_82C04900;
-            *q = *p;
+            memcpy(sScissorRect, sOpenRect, sizeof(sScissorRect));
             timer = *(s8 *)((u8 *)&D_82C04C38 + 0xA);
             *(s16 *)((u8 *)&D_82C04C38 + 6) = timer - D_82C04A18;
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = timer - 1;
@@ -634,9 +656,7 @@ void func_82C02440(void) {
             }
             break;
         case 6:
-            p = (Blob8 *)(u8 *)D_82C04910;
-            q = (Blob8 *)(u8 *)D_82C04900;
-            *q = *p;
+            memcpy(sScissorRect, sAltRect, sizeof(sScissorRect));
             break;
         default:
             break;
@@ -761,10 +781,9 @@ void func_82C02950(void) {
 
 extern void func_800226C0(s32);
 void func_82C0298C(void) {
-    struct Record { u8 pad[0x50]; s32 value; u8 tail[0x178]; };
     s32 value;
 
-    value = ((struct Record *)&D_82C04C38)[*(s8 *)((u8 *)&D_82C04C38 + 2)].value;
+    value = *(s32 *)FRAGMENT83_RECORD(*(s8 *)((u8 *)&D_82C04C38 + 2));
     switch (value) {
     case 0:
         *(s8 *)((u8 *)&D_82C04C38 + 1) = 2;
@@ -1470,19 +1489,20 @@ s32 func_82C041CC(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
 
 extern s32 func_800472E0(void *);
 void func_82C0423C(void) {
-    typedef struct { u8 b[8]; } Blob;
-    typedef struct { u8 pad0[0x50]; s32 active; u8 pad1[0x168]; Blob src; Blob dst; u8 pad2[0x40]; s16 x; s16 y; s16 w; s16 h; } Rec;
-    Rec *s1; Rec *s2; Rec *s3; s16 *s0; s32 s4; s32 fp; s32 s7; s32 s6; s32 s5;
-    s4 = 0;
-    if ((s32)D_82C04C3B > 0) {
-        s1 = (Rec *)&D_82C04C38; s2 = (Rec *)&D_82C04C88; fp = 0x106; s7 = 0x1A; s6 = 0x207; s5 = 0x3D;
-        do {
-            s3 = s2; s0 = (s16 *)((u8 *)s1 + 0x20C);
-            if (*(s32 *)((u8 *)s1 + 0x50) == 0) {
-                s0[0] = s5; s0[2] = s6; s0[3] = (s16)(func_800472E0((u8 *)s2 + 0x54) * s7 + 0x3A); s0[1] = (s16)(fp - s0[3] / 2);
-            }
-            s3->dst = s3->src; s4++; s1 = (Rec *)((u8 *)s1 + 0x1CC); s2 = (Rec *)((u8 *)s2 + 0x1CC);
-        } while (s4 < (s32)D_82C04C3B);
+    s32 i;
+
+    for (i = 0; i < (s32)D_82C04C3B; i++) {
+        u8 *record = FRAGMENT83_RECORD(i);
+
+        if (*(s32 *)record == 0) {
+            s16 *rect = (s16 *)(record + 0x1BC);
+
+            rect[0] = 0x3D;
+            rect[2] = 0x207;
+            rect[3] = (s16)(func_800472E0(record + 0x54) * 0x1A + 0x3A);
+            rect[1] = (s16)(0x106 - rect[3] / 2);
+        }
+        memcpy(record + 0x1C4, record + 0x1BC, 8);
     }
 }
 
@@ -1525,22 +1545,22 @@ void func_82C04350(void) {
     settings = *(s32 *)(menu + 0x14);
     context = (u8 *)D_82C04C50;
     count = 0;
-    _bzero((s32 *)&D_82C04C88, 0x11F8);
-    count += func_82C0359C((s32 *)&D_82C04C88, settings, (u8 *)context);
-    count += func_82C03674((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C036E4((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C0383C((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03904((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03974((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03CA8((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03D50((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03DC0((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03EE0((s8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03F40((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C03FB4((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C0405C((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C0412C((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
-    count += func_82C041CC((u8 *)&D_82C04C38 + count * 0x1CC + 0x50, settings, context);
+    _bzero((s32 *)FRAGMENT83_RECORD(0), 0x11F8);
+    count += func_82C0359C((s32 *)FRAGMENT83_RECORD(0), settings, (u8 *)context);
+    count += func_82C03674(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C036E4(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C0383C(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03904(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03974(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03CA8(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03D50(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03DC0(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03EE0((s8 *)FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03F40(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C03FB4(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C0405C(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C0412C(FRAGMENT83_RECORD(count), settings, context);
+    count += func_82C041CC(FRAGMENT83_RECORD(count), settings, context);
     ((u8 *)&D_82C04C38)[3] = count;
 }
 /* mkdraft:func_82C04350 end */
@@ -1614,7 +1634,6 @@ s32 func_82C047C4(s32 arg0, uintptr_t arg1) { // PORT: arg1 is the rules record
     typedef struct { u8 bytes[8]; } Blob;
     typedef struct { u8 a, b, c, d, e, pad; s16 f, g; u8 h; u8 pad2[9]; s32 i, j; } State;
     State *state;
-    extern Blob D_82C04908;
     func_8004C09C(0xB);
     func_82C03524();
     func_82C03574();
@@ -1624,7 +1643,8 @@ s32 func_82C047C4(s32 arg0, uintptr_t arg1) { // PORT: arg1 is the rules record
     state->c = 0;
     state->e = 0xFF;
     state->h = D_82C04A14;
-    *(Blob *)&D_82C04C44 = D_82C04908;
+    Fragment83_LoadRects();
+    *(Blob *)&D_82C04C44 = *(Blob *)sOpenRect;
     state->f = 0;
     state->g = 0;
     state->i = arg0;

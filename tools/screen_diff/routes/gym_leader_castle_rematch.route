@@ -1,0 +1,37 @@
+# Title -> Gym Leader Castle with Violet and Azalea cleared (save editor) -> Goldenrod Gym, Lass Lois -> rentals ->
+# battle -> QUIT on the first turn -> Re-enter -> the order screen and the battle again (Windows rematch crash, PR #162).
+@save round1.johto=3
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 600 shot:castle_enter
+600 shot:castle_wait
+A 400 shot:castle_list
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:battle_start
+sync:cmd 120
+START 120 shot:quit_open
+RIGHT 60 shot:quit_yes
+A 600 shot:after_quit
+600 shot:after_quit2
+A 400 shot:re1
+A 400 shot:re2
+A 400 shot:re3
+A 60 CL 60 CU 400 shot:re_ok
+A 900 shot:re_battle
+1200 shot:re_battle2

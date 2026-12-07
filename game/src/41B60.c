@@ -218,7 +218,7 @@ done:
 // from those instructions. The table and the lists it points at stay big-endian with 32-bit addresses in the blob;
 // this builds the host SceneProcessedModel the game then uses, and remembers it for the blob (Port_SceneModelOf), since
 // the game later asks the blob's entry for the same table (ModelAnim_SetAnimation and the like).
-#define PORT_SCENE_MODELS 64
+#define PORT_SCENE_MODELS 128 // (the summary cards keep twelve models of their own loaded in battle)
 static struct {
     void *blob;
     SceneProcessedModel *model;
@@ -430,7 +430,11 @@ void func_800416C8(SceneWorkerMessageLoad *message) {
         message->data = NULL;
     }
     used = pool->size;
-    message->size = (used + 1039) & ~0x3FF;
+    // PORT: 1039 = 0x3FF + the N64's 0x10-byte pool header; the host header (BumpState3A00) is larger. With the N64
+    // size the animation pool that func_8004186C sets up right after the model (animationBuffers) put its header over
+    // the model's last allocation whenever the size rounded up by less than the host header: Moltres's ground shadow
+    // node (its last geo node) read size 0, so Moltres had no shadow.
+    message->size = (used + (s32)sizeof(BumpState3A00) + 0x3FF) & ~0x3FF;
     MainPool_FinalizeAllocation(pool);
 }
 
@@ -456,7 +460,7 @@ void PokeIcon_LoadResourceList(SceneWorkerMessageLoad *message) {
         count++;
     }
     output[count] = NULL;
-    message->size = pool->size + 0x10;
+    message->size = pool->size + sizeof(BumpState3A00); // PORT: the host pool header (was 0x10, the N64's)
 }
 
 /* mkdraft:func_8004186C begin */
@@ -529,7 +533,7 @@ void func_8004186C(void *arg0)
         message->data = NULL;
     }
     used = pool->size;
-    message->size = (used + 1055) & ~0x3FF;
+    message->size = (used + (s32)sizeof(BumpState3A00) + 0x40F) & ~0x3FF; // PORT: 1055 = 0x40F + the N64's 0x10-byte header
     MainPool_FinalizeAllocation(pool);
 }
 /* mkdraft:func_8004186C end */

@@ -105,8 +105,8 @@ void func_80010334(s32 seqId) {
     s32 i;
 
     for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
-        if (gAudioContext.seqPlayers[i].enabled && (gAudioContext.seqPlayers[i].seqId == seqId)) {
-            AudioSequence_Disable(gAudioContext.seqPlayerPtrs[i]);
+        if (AUDIO_SEQ_PLAYER(i)->enabled && (AUDIO_SEQ_PLAYER(i)->seqId == seqId)) {
+            AudioSequence_Disable(AUDIO_SEQ_PLAYER(i));
         }
     }
 }
@@ -428,8 +428,8 @@ void *func_80010ABC(s32 tableType, s32 size, s32 cache, s32 id) {
             if (tableType == 0) {
                 if (loadStatusEntry0 == 2) {
                     for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
-                        if (gAudioContext.seqPlayers[i].enabled &&
-                            (gAudioContext.seqPlayers[i].seqId == temporaryCache->entries[0].id)) {
+                        if (AUDIO_SEQ_PLAYER(i)->enabled &&
+                            (AUDIO_SEQ_PLAYER(i)->seqId == temporaryCache->entries[0].id)) {
                             break;
                         }
                     }
@@ -442,8 +442,8 @@ void *func_80010ABC(s32 tableType, s32 size, s32 cache, s32 id) {
 
                 if (loadStatusEntry1 == 2) {
                     for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
-                        if (gAudioContext.seqPlayers[i].enabled &&
-                            (gAudioContext.seqPlayers[i].seqId == temporaryCache->entries[1].id)) {
+                        if (AUDIO_SEQ_PLAYER(i)->enabled &&
+                            (AUDIO_SEQ_PLAYER(i)->seqId == temporaryCache->entries[1].id)) {
                             break;
                         }
                     }
@@ -797,7 +797,7 @@ s32 func_80011B78(void) {
     switch (gAudioContext.resetStatus) {
         case 5:
             for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
-                func_8001CA14(gAudioContext.seqPlayerPtrs[i]);
+                func_8001CA14(AUDIO_SEQ_PLAYER(i));
             }
             gAudioContext.audioResetFadeOutFramesLeft = 2 / count;
             gAudioContext.resetStatus--;
@@ -909,8 +909,12 @@ void func_80011E7C(void) {
 
     gAudioContext.numNotes = spec->numNotes;
     gAudioContext.audioBufferParameters.numSequencePlayers = spec->numSequencePlayers;
-    if (gAudioContext.audioBufferParameters.numSequencePlayers > 5) {
-        gAudioContext.audioBufferParameters.numSequencePlayers = 5;
+    if (gAudioContext.audioBufferParameters.numSequencePlayers > AUDIO_NUM_GAME_SEQ_PLAYERS) {
+        gAudioContext.audioBufferParameters.numSequencePlayers = AUDIO_NUM_GAME_SEQ_PLAYERS;
+    }
+    // PORT: every spec has the full five; the enhancements' player comes after them (audio_lib.h).
+    if (gAudioContext.audioBufferParameters.numSequencePlayers == AUDIO_NUM_GAME_SEQ_PLAYERS) {
+        gAudioContext.audioBufferParameters.numSequencePlayers = (AUDIO_NUM_GAME_SEQ_PLAYERS + 1);
     }
 
     gAudioContext.numAbiCmdsMax = 8;
@@ -995,7 +999,7 @@ void func_80011E7C(void) {
 
     for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
         AudioSequence_AllocateChannels(i);
-        func_8001F7F0(gAudioContext.seqPlayerPtrs[i]);
+        func_8001F7F0(AUDIO_SEQ_PLAYER(i));
     }
 
     func_80012598(spec->persistentSampleCacheSize, spec->temporarySampleCacheSize);

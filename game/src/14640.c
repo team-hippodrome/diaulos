@@ -506,7 +506,7 @@ s32 func_80014A18(s32 playerIndex, s32 seqId, s32 arg2) {
     if (gAudioContext.resetTimer != 0) {
         return 0;
     }
-    gAudioContext.seqPlayerPtrs[playerIndex]->skipTicks = 0;
+    AUDIO_SEQ_PLAYER(playerIndex)->skipTicks = 0;
     return func_80014AA8(playerIndex, seqId, arg2);
 }
 
@@ -515,13 +515,13 @@ s32 func_80014A5C(s32 playerIndex, s32 seqId, s32 skipTicks) {
     if (gAudioContext.resetTimer != 0) {
         return 0;
     }
-    gAudioContext.seqPlayerPtrs[playerIndex]->skipTicks = skipTicks;
+    AUDIO_SEQ_PLAYER(playerIndex)->skipTicks = skipTicks;
     return func_80014AA8(playerIndex, seqId, 0);
 }
 
 // Same code as Majora's Mask AudioLoad_SyncInitSeqPlayerInternal.
 s32 func_80014AA8(s32 playerIndex, s32 seqId, s32 arg2) {
-    SequencePlayer *seqPlayer = gAudioContext.seqPlayerPtrs[playerIndex];
+    SequencePlayer *seqPlayer = AUDIO_SEQ_PLAYER(playerIndex);
     u8 *seqData;
     s32 numFonts;
     u8 *fonts;

@@ -2013,7 +2013,7 @@ void Audio_UpdateSequencesAndNotes(s32 update_index) {
     gAudioContext.sampleStateOffset =
         gAudioContext.numNotes * (gAudioContext.audioBufferParameters.updatesPerFrame - update_index - 1);
     for (i = 0; i < (u32)gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
-        seqPlayer = &gAudioContext.seqPlayers[i];
+        seqPlayer = AUDIO_SEQ_PLAYER(i);
         if (seqPlayer->enabled == TRUE) {
             func_8001ED64(seqPlayer);
             AudioSequence_Update(seqPlayer);
@@ -2066,7 +2066,7 @@ void func_8001F7F0(SequencePlayer *seqPlayer) {
 // (sizeof(SequenceChannel)); the N64 allocates 0x100 bytes each.
 void AudioSequence_AllocateChannels(s32 player_index) {
     SequenceChannel *channel;
-    SequencePlayer *seqPlayer = &gAudioContext.seqPlayers[player_index];
+    SequencePlayer *seqPlayer = AUDIO_SEQ_PLAYER(player_index);
     s32 i;
     s32 j;
 
@@ -2113,8 +2113,11 @@ void func_8001F9B0(SequencePlayer *seqPlayer) {
     func_8001F7F0(seqPlayer);
 }
 
-// Initialize the sequence player pool: clear the 64 layers, initialize the five players, then the sound effect player
-// (sfxSeqPlayer) with its one channel (sfxChannel), which runs the driver's built-in script D_8008F988.
+SequencePlayer gAudioEnhancementSeqPlayer; // PORT: audio_lib.h
+
+// Initialize the sequence player pool: clear the 64 layers, initialize the five players (PORT: and the enhancements'),
+// then the sound effect player (sfxSeqPlayer) with its one channel (sfxChannel), which runs the driver's built-in
+// script D_8008F988.
 void func_8001FA80(void) {
     SequencePlayer *player;
     SequenceChannel *channel;
@@ -2130,6 +2133,7 @@ void func_8001FA80(void) {
         gAudioContext.seqPlayerPtrs[i] = &gAudioContext.seqPlayers[i];
         func_8001F9B0(&gAudioContext.seqPlayers[i]);
     }
+    func_8001F9B0(&gAudioEnhancementSeqPlayer); // PORT
     player = &gAudioContext.sfxSeqPlayer;
     func_8001F9B0(player);
     channel = &gAudioContext.sfxChannel;

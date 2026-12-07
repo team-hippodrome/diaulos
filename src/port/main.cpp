@@ -8,6 +8,7 @@
 #ifdef ENABLE_VULKAN
 #include <fast/backends/gfx_vulkan.h>
 #endif
+#include <fast/Fast3dWindow.h>
 
 #include <SDL3/SDL_messagebox.h>
 
@@ -22,6 +23,7 @@
 #include <thread>
 #include <csignal>
 #include "DiaulosPort.h"
+#include "enhancements/enhancements.h"
 #if defined(_WIN32)
 #include <exception>
 #include <io.h>
@@ -295,6 +297,7 @@ static int RunGame(int argc, char** argv) {
         }
     }
     Port::EnsureGameFonts(); // (the launcher loads them when it shows)
+    Port_Enh_InstallOverlay(Port::GetWindow()->GetGui().get()); // the summary bars beside the picture
     if (!Port::RunShaderWarmup()) {
         fflush(nullptr);
         _exit(0);

@@ -109,23 +109,25 @@ s32 func_82905A88(s32 arg0, SceneDirectionalLight *arg1) {
 }
 /* mkdraft:func_82905A88 end */
 
-// func_82905830's color step for the row's third color and the third tint.
+// func_82905830's color step for the row's third color (the ambient) and the third tint.
+// PORT: arg1 is the ambient light node (S1_unk_D_86002F34_alt19, three color bytes; was written through
+// SceneDirectionalLight, whose color bytes are named in reverse on a little-endian host), as func_8410A074.
 s32 func_82905CE4(s32 arg0, u8 *arg1) {
     if (arg0 == 0) {
-        ((SceneDirectionalLight *)arg1)->color.r = D_829120C0[D_82919D24 * 12 + 8];
-        ((SceneDirectionalLight *)arg1)->color.g = D_829120C0[D_82919D24 * 12 + 9];
-        ((SceneDirectionalLight *)arg1)->color.b = D_829120C0[D_82919D24 * 12 + 10];
+        ((S1_unk_D_86002F34_alt19 *)arg1)->r = D_829120C0[D_82919D24 * 12 + 8];
+        ((S1_unk_D_86002F34_alt19 *)arg1)->g = D_829120C0[D_82919D24 * 12 + 9];
+        ((S1_unk_D_86002F34_alt19 *)arg1)->b = D_829120C0[D_82919D24 * 12 + 10];
     }
     if (arg0 == 2) {
         if ((((Color_RGBA8 *)(D_82919DD0 + 8))->r & ((Color_RGBA8 *)(D_82919DD0 + 8))->g &
              ((Color_RGBA8 *)(D_82919DD0 + 8))->b) == 0xFF) {
-            ((SceneDirectionalLight *)arg1)->color.r = D_829120C0[D_82919D24 * 12 + 8];
-            ((SceneDirectionalLight *)arg1)->color.g = D_829120C0[D_82919D24 * 12 + 9];
-            ((SceneDirectionalLight *)arg1)->color.b = D_829120C0[D_82919D24 * 12 + 10];
+            ((S1_unk_D_86002F34_alt19 *)arg1)->r = D_829120C0[D_82919D24 * 12 + 8];
+            ((S1_unk_D_86002F34_alt19 *)arg1)->g = D_829120C0[D_82919D24 * 12 + 9];
+            ((S1_unk_D_86002F34_alt19 *)arg1)->b = D_829120C0[D_82919D24 * 12 + 10];
         } else {
-            ((SceneDirectionalLight *)arg1)->color.r = (((Color_RGBA8 *)(D_82919DD0 + 8))->r * D_829120C0[D_82919D24 * 12 + 8]) / 255;
-            ((SceneDirectionalLight *)arg1)->color.g = (((Color_RGBA8 *)(D_82919DD0 + 8))->g * D_829120C0[D_82919D24 * 12 + 9]) / 255;
-            ((SceneDirectionalLight *)arg1)->color.b = (((Color_RGBA8 *)(D_82919DD0 + 8))->b * D_829120C0[D_82919D24 * 12 + 10]) / 255;
+            ((S1_unk_D_86002F34_alt19 *)arg1)->r = (((Color_RGBA8 *)(D_82919DD0 + 8))->r * D_829120C0[D_82919D24 * 12 + 8]) / 255;
+            ((S1_unk_D_86002F34_alt19 *)arg1)->g = (((Color_RGBA8 *)(D_82919DD0 + 8))->g * D_829120C0[D_82919D24 * 12 + 9]) / 255;
+            ((S1_unk_D_86002F34_alt19 *)arg1)->b = (((Color_RGBA8 *)(D_82919DD0 + 8))->b * D_829120C0[D_82919D24 * 12 + 10]) / 255;
         }
     }
     return 0;

@@ -15,6 +15,8 @@
 //   ("A side=<n>"), as ares_ref's ARES_REF_XCHECK (frame numbers differ: the port's are route frames).
 // PORT_XCHECK_MOVES1 / PORT_XCHECK_MOVES2=<m1>,<m2>,<m3>,<m4>: every Pokémon of side 1 (1P) / 2 gets these moves (move
 //   ids, 0 = none; PP 5 each) when the battle starts (tools/move_anim: the move under test on 1P, Splash on the COM).
+// PORT_XCHECK_SPECIES1 / PORT_XCHECK_SPECIES2=<s1>,...,<s6>: side 1's / 2's party rows (in team order) become these
+//   species (0 = unchanged; stats, moves and nickname stay): a test aid for species-specific drawing (model effects).
 // PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080 in func_841284A4) counts as 0,
 //   the lowest roll (it is still drawn, so the random numbers after it stay the same). Moves that fail for another
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
@@ -50,6 +52,9 @@ static struct {
     uint32_t calls[8];
     uint8_t moves[2][4];
     int haveMoves[2];
+    uint8_t species[2][6];
+    int haveSpecies[2];
+    int item[2]; // PORT_XCHECK_ITEM1/2: every party member holds this item (test aid; -1 = leave)
     char* retraces; // PORT_RETRACES's text: "G <id>" lines, each followed by "<retraces>,<VI frames>" items
     size_t retracesLen, retracesPos;
     int retracesOn;
@@ -58,10 +63,10 @@ static struct {
     unsigned visualMove, visualSide, visualActorMask, visualBusy, visualEnded;
 } g;
 
-static void ParseMoves(const char* s, uint8_t* moves, int* have) {
+static void ParseList(const char* s, uint8_t* moves, int max, int* have) {
     int n = 0;
     if (s == NULL) return;
-    while (*s && n < 4) {
+    while (*s && n < max) {
         char* end;
         moves[n++] = (uint8_t)strtoul(s, &end, 0);
         s = *end == ',' ? end + 1 : end;
@@ -91,8 +96,12 @@ static void Init(void) {
         snprintf(key, sizeof(key), "PORT_XCHECK_STATUS%d", side + 1);
         v = getenv(key); g.status[side] = v ? atoi(v) : -1;
     }
-    ParseMoves(getenv("PORT_XCHECK_MOVES1"), g.moves[0], &g.haveMoves[0]);
-    ParseMoves(getenv("PORT_XCHECK_MOVES2"), g.moves[1], &g.haveMoves[1]);
+    ParseList(getenv("PORT_XCHECK_MOVES1"), g.moves[0], 4, &g.haveMoves[0]);
+    ParseList(getenv("PORT_XCHECK_MOVES2"), g.moves[1], 4, &g.haveMoves[1]);
+    ParseList(getenv("PORT_XCHECK_SPECIES1"), g.species[0], 6, &g.haveSpecies[0]);
+    ParseList(getenv("PORT_XCHECK_SPECIES2"), g.species[1], 6, &g.haveSpecies[1]);
+    g.item[0] = (v = getenv("PORT_XCHECK_ITEM1")) != NULL ? (int)strtol(v, NULL, 0) : -1;
+    g.item[1] = (v = getenv("PORT_XCHECK_ITEM2")) != NULL ? (int)strtol(v, NULL, 0) : -1;
     if ((v = getenv("PORT_RETRACES")) != NULL) {
         FILE* f = fopen(v, "rb");
         if (f != NULL) {
@@ -208,7 +217,9 @@ void Port_XcheckApplyMoves(uint8_t* const teams[2]) {
     for (side = 0; side < 2; side++) {
         uint8_t* team = teams[side];
         unsigned j, m, count;
-        if (team == NULL || (!g.haveMoves[side] && g.hpPercent[side] < 0 && g.status[side] < 0)) continue;
+        if (team == NULL ||
+            (!g.haveMoves[side] && !g.haveSpecies[side] && g.hpPercent[side] < 0 && g.status[side] < 0 &&
+             g.item[side] < 0)) continue;
         count = team[7];
         for (j = 0; j < count && j < 12; j++) {
             uint8_t* row = team + 24 + j * 88;
@@ -224,6 +235,8 @@ void Port_XcheckApplyMoves(uint8_t* const teams[2]) {
                 memcpy(row + 0x26, &hp, 2);
             }
             if (g.status[side] >= 0 && g.status[side] <= 255) row[0x24] = g.status[side];
+            if (g.haveSpecies[side] && j < 6 && g.species[side][j] != 0) row[0] = g.species[side][j];
+            if (g.item[side] >= 0 && g.item[side] <= 255) row[1] = (uint8_t)g.item[side];
         }
         if (g.out) fprintf(g.out, "M side=%d count=%u\n", side + 1, count), fflush(g.out);
     }

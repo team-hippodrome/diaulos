@@ -1,3 +1,4 @@
+#include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "global.h"
 #include "fragment79.h"
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
@@ -5129,6 +5130,7 @@ s32 func_8413202C(void) {
 }
 
 s32 func_8413207C(void) {
+    Port_EnhSpeedCompared(); // PORT: Speed orders the turn: speed estimates (src/port/enhancements/battle_cards.c)
     u16 y = ((unk_D_84195208 *)D_84195208[0])->unk_40;
     u16 x = ((unk_D_84195208 *)D_84195208[1])->unk_40;
     if (y == x) {
@@ -5960,8 +5962,10 @@ extern s32 Battle_ResolveSideAfterCommands(u8);
 void func_841343FC(void) {
     u8 side;
     s32 result;
+    s32 order = Battle_SelectTurnOrder();
 
-    switch (Battle_SelectTurnOrder()) {
+    Port_EnhTurnOrder(order); // PORT: speed estimates (src/port/enhancements/battle_cards.c)
+    switch (order) {
     case 1:
         func_84134CBC(0, 91);
         func_84136A9C(0, 5, 0, 6);

@@ -657,7 +657,7 @@ void TextMode8_HandleAnswerInput(void) {
                     func_8AB03DFC(player, 0);
                     func_8AB01454(player);
                     func_8AB0E9D8(row_address);
-                    *(u16 *)(*player_slot + 2) |= 2;
+                    (*player_slot)->status |= 2; // PORT: the N64 u16 at node +2; UiNode* + 2 would step two nodes
                     UI_IMAGE(*player_slot)->entry = 6;
                 }
                 row_address->unk_06 = 8;
@@ -672,7 +672,7 @@ void TextMode8_HandleAnswerInput(void) {
                     func_8AB03DFC(player, 1);
                     func_8AB01454(player);
                     func_8AB0E9D8(row_address);
-                    *(u16 *)(*player_slot + 2) |= 2;
+                    (*player_slot)->status |= 2; // PORT: the N64 u16 at node +2; UiNode* + 2 would step two nodes
                     UI_IMAGE(*player_slot)->entry = 6;
                 }
                 row_address->unk_06 = 1;
@@ -687,7 +687,7 @@ void TextMode8_HandleAnswerInput(void) {
                     func_8AB03DFC(player, 2);
                     func_8AB01454(player);
                     func_8AB0E9D8(row_address);
-                    *(u16 *)(*player_slot + 2) |= 2;
+                    (*player_slot)->status |= 2; // PORT: the N64 u16 at node +2; UiNode* + 2 would step two nodes
                     UI_IMAGE(*player_slot)->entry = 6;
                 }
                 row_address->unk_06 = 4;
@@ -702,7 +702,7 @@ void TextMode8_HandleAnswerInput(void) {
                     func_8AB03DFC(player, 3);
                     func_8AB01454(player);
                     func_8AB0E9D8(row_address);
-                    *(u16 *)(*player_slot + 2) |= 2;
+                    (*player_slot)->status |= 2; // PORT: the N64 u16 at node +2; UiNode* + 2 would step two nodes
                     UI_IMAGE(*player_slot)->entry = 6;
                 }
                 row_address->unk_06 = 2;
@@ -712,7 +712,7 @@ void TextMode8_HandleAnswerInput(void) {
             if (D_8AB17230 == 1) {
                 D_8AB112C0 = 1;
                 row_address->unk_08 = 1;
-                *(u16 *)(*player_slot + 2) &= ~2;
+                (*player_slot)->status &= ~2; // PORT: the N64 u16 at node +2
                 UI_IMAGE(*player_slot)->entry = 5;
             }
         }
@@ -943,7 +943,7 @@ s32 func_8AB0F5F8(s32 arg0) {
         *counter = 0;
         D_8AB16FC8->status = (u16) (D_8AB16FC8->status & 0xFFFE);
         func_8004C54C(0xF, func_8004C874(0x39, *(s8 *)(D_8AB11D0C + 0x14) + 0x269));
-        if (*(s16 *)(D_8AB12CB0 + D_8AB1721C * 0x94) == 2) {
+        if (D_8AB12CB0[D_8AB1721C].unk_00 == 2 /* PORT: N64 + slot * 0x94 */) {
             func_8004C8A0(D_8AB126A8, 0x100, 0x39, D_8AB1721C + 0x228);
         } else {
             func_8004C8A0(D_8AB126A8, 0x100, 0x39, D_8AB1721C + 0x224);

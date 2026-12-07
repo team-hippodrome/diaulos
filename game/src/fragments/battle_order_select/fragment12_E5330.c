@@ -1,4 +1,6 @@
 #include "global.h"
+#include "enhancements/battle_cards.h" // PORT: summary cards
+#include "enhancements/enhancements.h" // PORT
 #include "fragment12.h"
 #include "fragments/menu_widget_library/fragment11.h"
 #include "8470.h"
@@ -65,6 +67,7 @@ void func_81400194(void) {
     }
     func_81400098(D_814077A0);
     func_81407118(&D_81407BB8, D_814077A0);
+    Port_EnhOrderSelectFrame(); // PORT: the summary cards (src/port/enhancements/battle_cards.c)
     func_80008648();
 }
 
@@ -178,7 +181,7 @@ s32 fragment12_main(s32 arg0, void *arg1) {
     D_814077AC = arg1;
     D_814077A4 = D_814077AC->unk_840;
     main_pool_push_state(0x4F474E5A);
-    Gfx_InitDisplayListBuffers(0x50000, 0);
+    Gfx_InitDisplayListBuffers(0x50000 + Port_Enh_BattleDisplayListRoom(), 0); // PORT: room for the cards' models
     sp24 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
     func_8004C09C(0x4F);
     D_81407BB0 = func_81400398(D_814077AC);
@@ -190,6 +193,7 @@ s32 fragment12_main(s32 arg0, void *arg1) {
     func_81400124();
     func_80008514(sp24);
     func_814002E8();
+    Port_EnhOrderSelectEnd(); // PORT: the cards' models go before the screen's pool
     func_800086A4(3);
     if (D_814077A8 == 1) {
         func_81407310(&D_81407BB8);

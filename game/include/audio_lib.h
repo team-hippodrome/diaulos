@@ -1016,4 +1016,14 @@ typedef struct AudioContext {
 
 extern AudioContext gAudioContext;
 
+// PORT: the game's five sequence players (0 and 2 music, 1 effects, 3 voices, 4 announcer and cries) plus one the
+// port's enhancements play their menu sounds on, so those sounds never reload player 1 while a move's sound sequence
+// plays there (Audio_PlayEnhancementMenuSound). It lives outside gAudioContext, whose layout the data lifter maps from
+// the N64's, so the driver reaches every player through AUDIO_SEQ_PLAYER(index), and numSequencePlayers counts it.
+#define AUDIO_NUM_GAME_SEQ_PLAYERS 5
+#define AUDIO_SEQ_PLAYER_ENHANCEMENTS 5
+extern SequencePlayer gAudioEnhancementSeqPlayer;
+#define AUDIO_SEQ_PLAYER(index)                                                         \
+    ((index) == AUDIO_SEQ_PLAYER_ENHANCEMENTS ? &gAudioEnhancementSeqPlayer : &gAudioContext.seqPlayers[index])
+
 #endif

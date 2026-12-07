@@ -73,6 +73,12 @@ set(PORT_MAIN_SOURCES
   src/port/gb_cart_art.cpp
   src/port/graphics_advisor.cpp
   src/port/pad_assign.cpp
+  # the hippodrome-utils enhancements' settings and side files (the game-side parts are with the game code below)
+  src/port/enhancements/enhancements.cpp
+  src/port/enhancements/summary_bars.cpp
+  src/port/enhancements/memory_screen.cpp
+  # the port's own strings (translation/port.csv, English only so far)
+  src/port/port_text.cpp
   # data the decomp keeps in assembly: host storage for it, filled from the ROM at runtime (tools/lift/gen_lift.py,
   # src/port/data_lift.c). Compiled without the game headers: the storage is plain bytes.
   src/port/data_lift.c
@@ -164,7 +170,11 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/game_asm.c
      # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/hue_choice.c)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/battle_cards.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/card_models.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/memory_screen.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/hue_choice.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/harder_rival.c)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ultralib_sources.txt)
 # Game-code diagnostics: -Wall -Wextra without -Werror, minus the warnings decompiled code produces by design.
 set(PORT_GAME_WARNINGS
@@ -262,7 +272,7 @@ add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py
           ${CMAKE_BINARY_DIR}/generated/diaulos.o2r --c ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py ${CMAKE_CURRENT_SOURCE_DIR}/src/port/shader_warmup.txt
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py ${CMAKE_CURRENT_SOURCE_DIR}/translation/port.csv ${CMAKE_CURRENT_SOURCE_DIR}/src/port/shader_warmup.txt
           ${CMAKE_CURRENT_SOURCE_DIR}/src/port/vulkan_pipeline_warmup.txt ${PORT_O2R_INPUTS}
   COMMENT "Packing diaulos.o2r")
 target_sources(diaulos PRIVATE ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c)

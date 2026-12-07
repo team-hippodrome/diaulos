@@ -10,6 +10,7 @@ extern Func826002BCState *D_82615324; // PORT: before its first use (merge)
 #include "78D0.h"
 #include "8470.h"
 #include "36220.h"
+#include "enhancements/enhancements.h" // PORT: Harder vs Rival
 extern void _bzero(void *arg0, s32 arg1);
 
 
@@ -31,6 +32,8 @@ void func_82600020(BattlePrepContext *arg0) {
         s16 n = *(s16 *)((u8 *)D_82615324 + 4);
         if (n >= 0) {
             arg0->table = func_80004B4C(archive, n);
+            // PORT: Harder vs Rival (enhancements/harder_rival.c) adds three Pokémon to the Rival's row
+            Port_Enh_HarderRivalPatchTable(arg0->table, *(u16 *)((u8 *)D_82615324 + 8), *((u8 *)D_82615324 + 0xF));
         } else {
             arg0->table = NULL;
         }

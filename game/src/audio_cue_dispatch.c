@@ -2,6 +2,7 @@
 #include "audio_cue_dispatch.h"
 #include "audio_functions.h"
 #include "25B20.h"
+#include "audio_lib.h" // PORT: Audio_PlayEnhancementMenuSound
 
 
 void func_800226C0(u32 arg0) {
@@ -266,4 +267,32 @@ break;
 default: return;
 }
 D_800901B8 = arg0;
+}
+
+// PORT: plays one of the menu sounds the legacy path above plays (1 cursor, 2 confirm, 3 back, ...) for the port's
+// enhancements, on the enhancements' own sequence player (audio_lib.h AUDIO_SEQ_PLAYER_ENHANCEMENTS) instead of
+// player 1. The legacy path loads sequence 0 on player 1 whenever player 1 holds something else, and in battle that
+// something is the move's sound sequence (23DA0.c), so a menu sound during a move used to stop the move's sound.
+// Same steps as the legacy path: load sequence 0 once at the same volume, then alternate between its two channels so
+// a new sound does not cut the previous one, and restart the same channel when the same sound repeats.
+void Audio_PlayEnhancementMenuSound(s32 id) {
+    static u8 sChannel;
+    static s32 sLastId = -1;
+    SequencePlayer *player;
+
+    if (gAudioContext.audioBufferParameters.numSequencePlayers <= AUDIO_SEQ_PLAYER_ENHANCEMENTS) {
+        func_800226C0(id); // (no player of its own in this audio spec)
+        return;
+    }
+    player = AUDIO_SEQ_PLAYER(AUDIO_SEQ_PLAYER_ENHANCEMENTS);
+    if (!player->enabled || player->seqId != 0) {
+        func_80018728(0x82000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16), 0);
+        func_80018704(0x41000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16), 0.63f);
+        func_800187AC();
+    }
+    if (id != sLastId) {
+        sChannel ^= 1;
+    }
+    sLastId = id;
+    func_8001874C(0x06000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16) | (sChannel << 8), (s8)id);
 }

@@ -622,6 +622,7 @@ extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispat
 #define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
 
 
+extern u8 *func_8004D878(u8 *destination, s32 id, u8 *mon); // PORT: as defined in game/src/4CC20.c
 // PORT: the hue choice enhancement changed the card's Pokémon's colour: build its model again with the new hue
 // (func_8003F5AC applies it as the model loads), turned as it was.
 static void Fragment14_PortHueChanged(Fragment14Detail *arg0) {
@@ -634,6 +635,8 @@ static void Fragment14_PortHueChanged(Fragment14Detail *arg0) {
     rotation = ((S1_unk_D_86002F58_004_000 *)preview->model)->unk_01E;
     func_80042F94(preview, arg0->data);
     ((S1_unk_D_86002F58_004_000 *)preview->model)->unk_01E = rotation;
+    // and the entry's icon (the list's and, once picked, the party panel's copy of it), as the lists draw it
+    func_8004D878(arg0->data->icon, 0, (u8 *)arg0->data);
 }
 
 void func_8130EC9C(Fragment14Detail *arg0) {

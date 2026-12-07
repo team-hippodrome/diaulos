@@ -1,3 +1,4 @@
+#include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "global.h"
 #include "fragment79.h"
 u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c (an animation curve's end frame, raw or host data)
@@ -502,6 +503,7 @@ void func_841125F4(ActivePokemon *arg0, s32 arg1) {
 
     if (arg1 == 2) { // PORT: battle cross-check: a move's presentation starts (src/port/xcheck.c)
         Port_XcheckMoveStart(arg0 == D_84191208);
+        Port_EnhMovePresented(arg0 == D_84191208 ? 0 : 1, D_84193DD0 ? D_84193DD0[8] : 0); // PORT: summary cards
     }
 
     temp_v0 = &D_84183D54[arg1];

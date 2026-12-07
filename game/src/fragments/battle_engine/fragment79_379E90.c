@@ -2,6 +2,7 @@
 #include "controller.h"
 #include "fragment79.h"
 #include "geo.h"
+#include "DiaulosPort.h"
 // ControllerState (//@include/controller.h) read as halfwords: [3] buttonsHeld, [4] buttonsPressed.
 
 
@@ -93,7 +94,12 @@ void func_8410A884(void) {
     }
     if (D_841910E0.unk_00.unk_01 & 0x10) {
         if (D_841911E4->unk_9C != 0) {
-            Ui_DrawGradientQuad(0, D_841911E4->unk_9C - 1, 320, 2, &D_84183870, &D_84183874);
+            // PORT: the line between the two send-out views (top and bottom) runs on to the edges of a widescreen
+            // picture; NoCut keeps the 2D shape from being cut at the 4:3 sides. Unchanged at 4:3.
+            s32 margin = Port_WideMarginN64();
+            if (margin > 0) gDPPortNoCut(D_800D0510++);
+            Ui_DrawGradientQuad(-margin, D_841911E4->unk_9C - 1, 320 + 2 * margin, 2, &D_84183870, &D_84183874);
+            if (margin > 0) gDPPortAnchorEnd(D_800D0510++);
         } else {
             Ui_DrawGradientQuad(D_841911E4->unk_9A - 1, 0, 2, 240, &D_84183870, &D_84183874);
         }

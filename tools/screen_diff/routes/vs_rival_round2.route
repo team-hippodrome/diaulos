@@ -1,0 +1,31 @@
+# Round 2 (save editor round=2: the main menu's round switch) with the round 2 rival waiting -> Title -> main menu -> White City
+# -> evening map -> Game Boy Tower -> VS RIVAL -> Rental Only (Abra, Aipom,
+# Alakazam, Arbok, Bayleef, Beedrill) -> all six in order (A, C-left, C-up, B, C-down, C-right) -> the battle to its first command menu.
+@save round1:clear round1.rival_defeated=1 round2:rival round=2
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+600 shot:white_city_later
+1200 shot:white_city_late
+A 600 shot:evening_map
+DOWN 60 shot:gb_cursor
+RIGHT 60 shot:rival_cursor
+A 900 shot:rival_enter
+600 shot:rival_a0
+A 600 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 60 B 60 CD 60 CR 400 shot:is_this_ok
+A 900 shot:battle_start
+1800 shot:command_menu

@@ -64,6 +64,8 @@ and header lines:
   @moves1 <m1>,<m2>,<m3>,<m4>  every Pokémon of 1P gets these moves (Gold/Silver move ids, tools/move_anim/moves.tsv;
                        0 = none) when the battle starts (PORT_XCHECK_MOVES1 / ARES_REF_MOVES1)
   @moves2 <m1>,...     the same for side 2 (the COM): e.g. 150 (Splash) so that only 1P's moves animate
+  @species1 <s1>,...,<s6> / @species2 ...  side 1's / 2's party rows (team order) become these species when the
+                       battle starts (0 = unchanged; stats and moves stay): PORT_XCHECK_SPECIES1 / ARES_REF_SPECIES1
   @hp1 <1..100> / @hp2 <1..100>  initial HP percentage for every party member on that side
   @status1 <byte> / @status2 <byte>  initial status byte (e.g. 3 = asleep for three turns)
   @effect_clock <0..65535>  deterministic render-clock phase at each move presentation (requires @rng)
@@ -89,7 +91,7 @@ BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800,
 
 def parse_route(path):
     """-> dict(presses=[(frame, spec, hold)], shots=[(frame, label)], end, sram, gb, window)"""
-    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], fixture={}, hit=False, sticks=[])
+    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[])
     frame = 0
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
@@ -136,6 +138,8 @@ def parse_route(path):
                 r["fixture"][key] = value
             elif key in ("moves1", "moves2"):
                 r["moves"][int(key[-1]) - 1] = ",".join(str(int(v, 0)) for v in val.replace(" ", "").split(","))
+            elif key in ("species1", "species2"):
+                r["species"][int(key[-1]) - 1] = ",".join(str(int(v, 0)) for v in val.replace(" ", "").split(","))
             else:
                 sys.exit("%s: unknown header @%s" % (path, key))
             continue
@@ -312,13 +316,16 @@ def run_port(r, out, extra_env, emit=False):
         # the console's lag, recorded by ares (run first): the port's frames take as many retraces as ares's did
         if os.path.exists(os.path.join(out, "ares_retraces.txt")):
             env["PORT_RETRACES"] = os.path.join(out, "ares_retraces.txt")
-    if r["rng"] or any(r["moves"]) or r["fixture"]:
+    if r["rng"] or any(r["moves"]) or any(r["species"]) or r["fixture"]:
         env["PORT_XCHECK"] = os.path.join(out, "port_rng.txt")
     if r["hit"]:
         env["PORT_XCHECK_HIT"] = "1"
     for side, moves in enumerate(r["moves"]):
         if moves:
             env["PORT_XCHECK_MOVES%d" % (side + 1)] = moves
+    for side, species in enumerate(r["species"]):
+        if species:
+            env["PORT_XCHECK_SPECIES%d" % (side + 1)] = species
     for key, value in r["fixture"].items():
         env["PORT_XCHECK_" + key.upper()] = str(value)
     env.update(extra_env)
@@ -468,13 +475,16 @@ def run_ares(r, out):
     if r["rng"]:
         env["ARES_REF_XCHECK_RNG"] = r["rng"]
         env["ARES_REF_RETRACES"] = os.path.join(out, "ares_retraces.txt")
-    if r["rng"] or any(r["moves"]) or r["fixture"]:
+    if r["rng"] or any(r["moves"]) or any(r["species"]) or r["fixture"]:
         env["ARES_REF_XCHECK"] = os.path.join(out, "ares_rng.txt")
     if r["hit"]:
         env["ARES_REF_HIT"] = "1"
     for side, moves in enumerate(r["moves"]):
         if moves:
             env["ARES_REF_MOVES%d" % (side + 1)] = moves
+    for side, species in enumerate(r["species"]):
+        if species:
+            env["ARES_REF_SPECIES%d" % (side + 1)] = species
     for key, value in r["fixture"].items():
         env["ARES_REF_" + key.upper()] = str(value)
     link = os.path.join(out, "rom.z64")  # nall rewrites path arguments with spaces

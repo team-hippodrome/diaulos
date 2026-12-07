@@ -72,17 +72,18 @@ void AudioChannel_Update(SequenceChannel *channel, s32 recalculateVolume, s32 ap
 // a sequence player. What each player plays: 0 the songs (title, battle themes); 2 the songs and jingles
 // func_80023A3C picks through player 2's IO port (the intro song); 1 the effects (sequence 0); 3 the Pokemon's
 // voices synced to their animations (func_80024974, per-species cue banks); 4 the announcer and the cries
-// (Audio_QueueDeferredSound; Audio_UpdateCommandQueue waits for player 4).
+// (Audio_QueueDeferredSound; Audio_UpdateCommandQueue waits for player 4); 5 the enhancements' menu sounds.
 // *changed: the gain differs from the one this player last used.
 static s32 Port_SeqPlayerGainQ15(SequencePlayer *seqPlayer, s32 *changed) {
-    static const u8 sPart[5] = { PORT_SOUND_MUSIC, PORT_SOUND_EFFECTS, PORT_SOUND_MUSIC, PORT_SOUND_VOICES,
-                                 PORT_SOUND_VOICES };
-    static s32 sLast[5] = { 32768, 32768, 32768, 32768, 32768 };
-    s32 index = seqPlayer - gAudioContext.seqPlayers;
+    static const u8 sPart[6] = { PORT_SOUND_MUSIC,  PORT_SOUND_EFFECTS, PORT_SOUND_MUSIC,
+                                 PORT_SOUND_VOICES, PORT_SOUND_VOICES,  PORT_SOUND_EFFECTS };
+    static s32 sLast[6] = { 32768, 32768, 32768, 32768, 32768, 32768 };
+    s32 index = seqPlayer == &gAudioEnhancementSeqPlayer ? AUDIO_SEQ_PLAYER_ENHANCEMENTS
+                                                         : seqPlayer - gAudioContext.seqPlayers;
     s32 gain;
 
     *changed = FALSE;
-    if (index < 0 || index >= 5) {
+    if (index < 0 || index >= 6) {
         return 32768;
     }
     gain = Port_SoundPartGainQ15(sPart[index]);
