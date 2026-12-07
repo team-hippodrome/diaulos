@@ -30,24 +30,31 @@ void func_800499EC(void);
 
 extern Gfx *D_800D0510;
 // PORT: func_8004C990 is declared in port_types.h
+// PORT: these were s32 words of the lifted block D_83503F50 (D_83503F54 = +4, D_83503F6C = +0x1C, D_835040D8 = +0x188,
+// D_835040DC = +0x18C); host pointers do not fit those slots (they overwrote D_83503F58 and D_83503F70)
+void *gCastleClear_83503F50;
+void *gCastleClear_83503F54;
+void *gCastleClear_83503F6C;
+void *gCastleClear_835040D8;
+void *gCastleClear_835040DC;
 void func_83500020(s32 arg0, s32 arg1) {
     s32 pad[2];
     if (arg0 == 0) {
-        D_835040DC = func_8004C990(0x136, 0);
+        gCastleClear_835040DC = func_8004C990(0x136, 0);
     }
     if (arg0 == 5) {
         gDPPipeSync(D_800D0510++);
         gDPSetPrimColor(D_800D0510++, 0, 0, 0, 0, 0, 0x80);
         gDPSetCombine(D_800D0510++, 0xFFB3FF, 0xFFFCFE38);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)D_835040DC));
-        gSPDisplayList(D_800D0510++, D_835040D8);
+        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)gCastleClear_835040DC));
+        gSPDisplayList(D_800D0510++, gCastleClear_835040D8);
         GeoRender_ApplyMaterialState();
     }
 }
 
 extern f32 D_80088E50[];
 
-s32 func_83500124(s32 arg0, s32 arg1) {
+s32 func_83500124(s32 arg0, S1_unk_D_86002F34_00C *arg1) { // PORT: arg1 is the camera node (was s32)
     func_80038E14(arg1, 0, 0.0f, D_80088E50[D_83503C20 >> 4] * 1700.0f, 0.0f, 0.0f, 0.0f, 0);
     return 0;
 }
@@ -88,17 +95,17 @@ void ModelRenderer_InitDisplayRoots(void);
 // PORT: func_87F02CB0 is declared in fragment64.h
 // PORT: func_8003F018 is declared in port_types.h
 void func_8350026C(void) {
-    s32 sp1C[3];
-    s32 temp_v0;
+    void *sp1C[3]; // PORT: a pool pointer (was s32)
+    void *temp_v0; // PORT: a pool pointer (was s32)
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C[0] = temp_v0;
-    D_83503F54 = process_geo_layout(temp_v0, &D_83503C24);
-    D_83503F6C = process_geo_layout(sp1C[0], &D_83503BEC);
+    gCastleClear_83503F54 = process_geo_layout(temp_v0, &D_83503C24);
+    gCastleClear_83503F6C = process_geo_layout(sp1C[0], &D_83503BEC);
     MainPool_FinalizeAllocation(sp1C[0]);
     ModelRenderer_InitDisplayRoots();
     PokeIcon_InitResourceArchives();
     func_87F02CB0(&D_83503F30, 0x64);
-    func_8003F018((s32) &D_83503F70);
+    func_8003F018((void *)&D_83503F70); // PORT: a pointer (was an s32 cast)
 }
 
 #define RAND01() (func_8003570C() / 4294967296.0f)
@@ -192,7 +199,7 @@ void func_83500708(void) {
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xE200001C; _g->words.w1 = 0x504240; }
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xFA000000; _g->words.w1 = -1U; }
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xFCFFFFFF; _g->words.w1 = 0xFFFCF67B; }
-        { Gfx *_g = D_800D0510++; _g->words.w0 = 0xFD100000; _g->words.w1 = (u32) &image[i]; }
+        { Gfx *_g = D_800D0510++; _g->words.w0 = 0xFD100000; _g->words.w1 = (uintptr_t) &image[i]; }
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF5100000; _g->words.w1 = 0x07000000; }
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xE6000000; _g->words.w1 = 0; }
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF3000000; _g->words.w1 = 0x0777F000; }
@@ -591,7 +598,7 @@ void func_83501DC0(void) {
                     D_83503AC0[4] = 1;
                     func_800226C0(0x66);
                     D_83503BCC = 1;
-                    func_8003F114(&D_83503F70, 0, -1, D_83503F6C);
+                    func_8003F114(&D_83503F70, 0, -1, gCastleClear_83503F6C);
                     ((f32 *)&D_83503F70)[10] = 115.0f;
                     ((f32 *)&D_83503F70)[14] = 3.3f;
                     ((f32 *)&D_83503F70)[13] = ((f32 *)&D_83503F70)[14];
@@ -730,11 +737,11 @@ extern void func_800468A0(u8 *);
 
 void func_83502EF0(void) {
     BgStage_DrawFrame();
-    if (D_83503F50 == 0) {
+    if (gCastleClear_83503F50 == 0) {
         GfxImage_FillCurrent(&D_800D0510, 1);
     } else {
         GfxImage_ClearDepthRectangle(&D_800D0510, 0, 0, 0x280, 0x1E0);
-        func_800468A0(D_83503F50);
+        func_800468A0(gCastleClear_83503F50);
     }
     /* Case labels are listed out of numeric order: ido emits the compare chain in
        ascending order with case 3's body inline after the last compare, and the
@@ -764,7 +771,7 @@ void func_83502EF0(void) {
             break;
     }
     GeoRender_AdvanceFrameCounter();
-    Geo_RenderRootNode(D_83503F54);
+    Geo_RenderRootNode(gCastleClear_83503F54);
     func_87F0DFB4(&D_83503F58);
     func_80008648();
 }
@@ -858,7 +865,7 @@ void func_83503188(void) {
         } else {
             var_fv1 = -0.5f;
         }
-        (*(s32 *) ((u8 *) ((u32) &D_83503AD4) + 0xC)) = (s32) (var_fv1 + var_fa1);
+        (*(s32 *) ((u8 *) &D_83503AD4 + 0xC)) = (s32) (var_fv1 + var_fa1); // PORT: no (u32) cast of the address
         D_83503AF0 = 0;
         if ((*((s32 *) (((u8 *) (&D_83503BA8)) + 0x10)) -= 2) < 0) {
             *((s32 *) (((u8 *) (&D_83503BA8)) + 0xC)) = 2;
@@ -917,7 +924,7 @@ void func_83503324(void) {
         // The (u32) cast is load-bearing: plain (u8 *) &D_83503AD4 folds the store into
         // lui at,%hi + sw %lo, while the cast keeps the base in $v1 and re-materialises it
         // after the call (diff score 340 without it).
-        *((s32 *) (((u8 *) ((u32) &D_83503AD4)) + 0x14)) = (s32) (var_fv1 + var_fa0);
+        *((s32 *) (((u8 *) &D_83503AD4) + 0x14)) = (s32) (var_fv1 + var_fa0); // PORT: no (u32) cast of the address
         D_83503AF4 = 0;
         return;
     }

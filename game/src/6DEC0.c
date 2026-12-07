@@ -39,7 +39,7 @@ s32 func_8006D424(void) { return D_80128C00; }
 
 void func_8006D430(void *arg0) {}
 
-void func_8006D438(s32 arg0) {}
+void func_8006D438(void *arg0) {}
 
 
 extern u8 D_81600000[]; extern u8 D_81800000[]; extern u8 D_82800000[]; extern u8 D_81C00000[]; extern u8 D_88000000[]; extern u8 D_88B00000[]; extern u8 D_437610[];

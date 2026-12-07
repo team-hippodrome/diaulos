@@ -255,7 +255,7 @@ void func_8820CAE4(u8 slot, u8 type) {
 
 void func_8820CB74(void) {
     u32 index;
-    F31Transfer* transfer = Util_Malloc(12);
+    F31Transfer* transfer = Util_Malloc(sizeof(F31Transfer)); // PORT: was 12 (the N64 size)
 
     transfer->other = func_8820C040(1, 1 - *(u8*)D_88234710);
     transfer->slot = 1 - *(u8*)D_88234710;
@@ -370,8 +370,8 @@ void func_8820CF8C(void) {
     u8 sp53;
     s16 diff;
     s16 sp4E;
-    u8 *e2;
-    u8 *ent;
+    LabPCPairMotion *e2;
+    LabPCPairMotion *ent;
 
     if (D_8800EF58 != 0) {
         return;
@@ -602,17 +602,17 @@ void func_8820CF8C(void) {
                 }
             }
             sp4E = ((F31SelectionState *)D_88234710)->records[SLOT].start;
-            e2 = Util_Malloc(0xC);
-            *(void **)e2 = func_8820C040(3, SLOT);
-            *(void **)(e2 + 4) = func_8820C040(1, SLOT);
+            e2 = Util_Malloc(sizeof(LabPCPairMotion)); // PORT: was 0xC; read back through LabPCPairMotion by func_88231698's callbacks
+            e2->entries[0] = (LabPCBytePair *)func_8820C040(3, SLOT);
+            e2->entries[1] = (LabPCBytePair *)func_8820C040(1, SLOT);
             diff = ST_S16(0xB8) - sp4E;
             if (diff >= 0 && diff < 8) {
-                e2[8] = diff;
+                e2->rows[0] = diff;
             } else {
-                ((s8 *)e2)[8] = -1;
+                e2->rows[0] = -1;
             }
-            e2[9] = ((F31SelectionState *)D_88234710)->records[SLOT].position - sp4E;
-            e2[10] = SLOT;
+            e2->rows[1] = ((F31SelectionState *)D_88234710)->records[SLOT].position - sp4E;
+            e2->column = SLOT;
             D_8800EF54 = e2;
             func_800226C0(0x5D);
             func_800226C0(0x63);
@@ -644,10 +644,10 @@ void func_8820CF8C(void) {
                 ERR(0xB);
                 goto end;
             }
-            ent = Util_Malloc(0xC);
+            ent = Util_Malloc(sizeof(LabPCPairMotion)); // PORT: was 0xC
             for (i = 0; i < 2; i++) {
-                *(void **)(ent + i * 4) = func_8820C040(1, (u8)i);
-                ent[8 + i] = ST_S16(0x1C + i * 44) - ST_S16(0x1E + i * 44);
+                ent->entries[i] = (LabPCBytePair *)func_8820C040(1, (u8)i);
+                ent->rows[i] = ST_S16(0x1C + i * 44) - ST_S16(0x1E + i * 44);
                 *(s32 *)(D_88A01C64 + *(s32 *)(ST + i * 4 + 0xC) * 4 + 0x104) = 1;
             }
             D_8800EF54 = ent;

@@ -52,9 +52,11 @@ extern void func_841551D4(u8 *, u8, u8);
 /* Side flags at 0x8419E918 (read back by the getters below as D_8419E918..B).
  * A function-scope static so as1 shares the `lui $at` for its stores; the TU's
  * .bss is pinned there by datamig_bss.ld. */
-// PORT: file scope so the getters below read the same storage; on the host D_8419E918..B are
-// separate lifted symbols, not this static.
-static F79Flags sFlags;
+// PORT: 0x8419E918 is D_8419E780 + 0x198: the last 4 bytes of the COM AI's 0x19C-byte planning block, which
+// BattleState_PushSnapshot/func_841557B0 save and restore and the planner reads and writes as
+// func_84154B0C()[0x198] (its simulated weather: Sunny Day, Solar Beam, Thunder, fire/water damage). A separate C
+// static here left that byte 0 on the host, so the COM planned every turn as if there were no weather.
+#define sFlags (*(F79Flags *)(D_8419E780 + 0x198))
 
 void func_84154948(u8 arg0) {
     u32 self;

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "language_rom.h" // PORT
 #include "color_adjustment.h"
 #include <stdarg.h>
 #include "4CC20.h"
@@ -55,6 +56,27 @@ void func_8004C020(void) {
     sBootText41 = func_80004B4C(archive, 0x41);
     sBootText0 = func_80004B4C(archive, 0);
     func_800049B8(archive);
+}
+
+// PORT: the text language changed (the Options' Language row, src/port/language_rom.cpp). The rebuilt text archive
+// keeps every file's offset and size whatever the language, so the text files already loaded (the boot text and the
+// resource manager's cached files) are read again in place and the next string the game looks up is in the new one.
+void Port_TextArchiveReload(void) {
+    void *archive;
+    void *data;
+    u32 i;
+
+    Port_TextFileReload(0x41, sBootText41);
+    Port_TextFileReload(0, sBootText0);
+    archive = D_80097120 != NULL ? D_80097120->archives[RM_TEXT] : NULL;
+    if (archive != NULL) {
+        for (i = 0; i < RM_NUM_FILES(archive); i++) {
+            data = Port_HandleToPtr(RM_FILE(archive, i)->cached);
+            if (data != NULL && data != sBootText41 && data != sBootText0) {
+                Port_TextFileReload(i, data);
+            }
+        }
+    }
 }
 
 void func_8004C088(u8 *block, intptr_t arg) {

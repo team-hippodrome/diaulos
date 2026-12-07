@@ -58,8 +58,8 @@ void SceneModels_CreatePairs(void) {
             func_8003F1DC((u8 *)&item->model);
             func_8003F114((u8 *)&item->model, 0, -1, FURRET_HOST->playerResources[index][0]);
             ModelAnim_SetAnimation((u8 *)&item->model, 0);
-            ModelAnim_SetFrame((u8 *)&item->model, func_8003570C() % (*(u16 *)(item->model.unk_040.unk_04 + 10) + 1));
-            func_87F06430((f32 *)(item + 72), index);
+            ModelAnim_SetFrame((u8 *)&item->model, func_8003570C() % (item->model.unk_040.unk_04->unk_0A + 1));
+            func_87F06430((f32 *)&item->model.unk_024, index); // PORT: was (item + 72), the N64 byte offset of the model position
             item->model.unk_030.z = 0.08f;
             item->model.unk_030.y = 0.08f;
             item->model.unk_030.x = 0.08f;
@@ -70,7 +70,7 @@ void SceneModels_CreatePairs(void) {
         if (item != 0) {
             func_8003F1DC((u8 *)&item->model);
             func_8003F114((u8 *)&item->model, 0, -1, FURRET_HOST->messagePanel);
-            func_87F06430((f32 *)(item + 72), index);
+            func_87F06430((f32 *)&item->model.unk_024, index); // PORT: was (item + 72), the N64 byte offset of the model position
             item->model.unk_030.z = 0.125f;
             item->model.unk_030.y = 0.125f;
             item->model.unk_030.x = 0.125f;

@@ -7,6 +7,10 @@
 extern void _bzero(s32 *, s32);
 extern void _bzero(s32 *, s32);
 
+/* PORT: the N64 used the memory after a list object (D_8AF26A20 .. +0xB00) as scratch for the move-info strings. List
+ * objects are bigger on the host and the byte offsets landed in different fields, so the strings get their own buffer. */
+static char sAcademyText[0xB00];
+
 
 s32 func_8AF0BB40(s16 move) {
     s32 result = 1;
@@ -36,26 +40,26 @@ s32 func_8AF0BB40(s16 move) {
 }
 
 void func_8AF0BBF0(void *arg0) { // arg0: an F44MoveSlot
-    sprintf((char *)D_8AF26A20 + 0x300, D_8AF2E8E8);
-    sprintf((char *)D_8AF26A20 + 0x400, D_8AF2E8E8);
-    sprintf((char *)D_8AF26A20 + 0x700, D_8AF2E8E8);
-    sprintf((char *)D_8AF26A20 + 0x800, D_8AF2E8E8);
-    sprintf((char *)D_8AF26A20 + 0x900, D_8AF2E8E8);
+    sprintf((sAcademyText + 0x300), D_8AF2E8E8);
+    sprintf((sAcademyText + 0x400), D_8AF2E8E8);
+    sprintf((sAcademyText + 0x700), D_8AF2E8E8);
+    sprintf((sAcademyText + 0x800), D_8AF2E8E8);
+    sprintf((sAcademyText + 0x900), D_8AF2E8E8);
     if (((F44MoveSlot *)arg0)->c[0] == 0) {
-        sprintf((char *)D_8AF26A20 + 0x500, D_8AF2E8E8);
+        sprintf((sAcademyText + 0x500), D_8AF2E8E8);
     } else {
-        sprintf((char *)D_8AF26A20 + 0x500, D_8AF2E8F0);
+        sprintf((sAcademyText + 0x500), D_8AF2E8F0);
     }
     if (((F44MoveSlot *)arg0)->c[1] == 0) {
-        sprintf((char *)D_8AF26A20 + 0x600, D_8AF2E8E8);
+        sprintf((sAcademyText + 0x600), D_8AF2E8E8);
     } else {
-        sprintf((char *)D_8AF26A20 + 0x600, D_8AF2E8F0);
+        sprintf((sAcademyText + 0x600), D_8AF2E8F0);
     }
     if (((F44MoveSlot *)arg0)->c[2] == 0) {
-        sprintf((char *)D_8AF26A20 + 0xA00, D_8AF2E8E8);
+        sprintf((sAcademyText + 0xA00), D_8AF2E8E8);
         return;
     }
-    sprintf((char *)D_8AF26A20 + 0xA00, D_8AF2E8F4);
+    sprintf((sAcademyText + 0xA00), D_8AF2E8F4);
 }
 
 /* mkdraft:func_8AF0BD2C begin */
@@ -69,39 +73,39 @@ void func_8AF0BD2C(void *arg0) {
     u8 name_kind_4;
 
     // Bytes 1 through 4 each pick one of three name formats rendered into
-    // (char *)D_8AF26A20 + 0x300 + 0x100 * i; kinds other than 0 and 1 share the
+    // (sAcademyText + 0x300) + 0x100 * i; kinds other than 0 and 1 share the
     // string at D_8AF29230 + 4 * i.
     name_kind = *(u8 *)((u8 *)arg0 + 1);
     if (name_kind == 0) {
-        sprintf((char *)D_8AF26A20 + 0x300, D_8AF2E8E8, name_kind);
+        sprintf((sAcademyText + 0x300), D_8AF2E8E8, name_kind);
     } else if (name_kind == 1) {
-        sprintf((char *)D_8AF26A20 + 0x300, D_8AF2E8E4, name_kind);
+        sprintf((sAcademyText + 0x300), D_8AF2E8E4, name_kind);
     } else {
-        sprintf((char *)D_8AF26A20 + 0x300, &D_8AF29230, name_kind);
+        sprintf((sAcademyText + 0x300), &D_8AF29230, name_kind);
     }
     name_kind_2 = *(u8 *)((u8 *)arg0 + 2);
     if (name_kind_2 == 0) {
-        sprintf((char *)D_8AF26A20 + 0x400, D_8AF2E8E8, name_kind_2);
+        sprintf((sAcademyText + 0x400), D_8AF2E8E8, name_kind_2);
     } else if (name_kind_2 == 1) {
-        sprintf((char *)D_8AF26A20 + 0x400, D_8AF2E8E4, name_kind_2);
+        sprintf((sAcademyText + 0x400), D_8AF2E8E4, name_kind_2);
     } else {
-        sprintf((char *)D_8AF26A20 + 0x400, &D_8AF29234, name_kind_2);
+        sprintf((sAcademyText + 0x400), &D_8AF29234, name_kind_2);
     }
     name_kind_3 = *(u8 *)((u8 *)arg0 + 3);
     if (name_kind_3 == 0) {
-        sprintf((char *)D_8AF26A20 + 0x500, D_8AF2E8E8, name_kind_3);
+        sprintf((sAcademyText + 0x500), D_8AF2E8E8, name_kind_3);
     } else if (name_kind_3 == 1) {
-        sprintf((char *)D_8AF26A20 + 0x500, D_8AF2E8E4, name_kind_3);
+        sprintf((sAcademyText + 0x500), D_8AF2E8E4, name_kind_3);
     } else {
-        sprintf((char *)D_8AF26A20 + 0x500, &D_8AF29238, name_kind_3);
+        sprintf((sAcademyText + 0x500), &D_8AF29238, name_kind_3);
     }
     name_kind_4 = *(u8 *)((u8 *)arg0 + 4);
     if (name_kind_4 == 0) {
-        sprintf((char *)D_8AF26A20 + 0x600, D_8AF2E8E8, name_kind_4);
+        sprintf((sAcademyText + 0x600), D_8AF2E8E8, name_kind_4);
     } else if (name_kind_4 == 1) {
-        sprintf((char *)D_8AF26A20 + 0x600, D_8AF2E8E4, name_kind_4);
+        sprintf((sAcademyText + 0x600), D_8AF2E8E4, name_kind_4);
     } else {
-        sprintf((char *)D_8AF26A20 + 0x600, &D_8AF2923C, name_kind_4);
+        sprintf((sAcademyText + 0x600), &D_8AF2923C, name_kind_4);
     }
     // Bytes 6 through 9 are scanned for the first nonzero value, which is
     // handed to func_8004C594(2, ...); 0x33 and above are stored reduced by
@@ -123,37 +127,37 @@ void func_8AF0BD2C(void *arg0) {
     } else if ((s32) * (u8 *)((u8 *)arg0 + 9) > 0) {
         func_8004C594(2, (s32) * (u8 *)((u8 *)arg0 + 9));
     }
-    // The same four bytes are rendered into (char *)D_8AF26A20 + 0x700 + 0x100 * i.
+    // The same four bytes are rendered into (sAcademyText + 0x700) + 0x100 * i.
     if (*(u8 *)((u8 *)arg0 + 6) == 0) {
-        sprintf((char *)D_8AF26A20 + 0x700, D_8AF2E8E8);
+        sprintf((sAcademyText + 0x700), D_8AF2E8E8);
     } else if ((s32) * (u8 *)((u8 *)arg0 + 6) < 0x33) {
-        func_8004C8A0((char *)D_8AF26A20 + 0x700, 0x100, 0x3B, 0x39);
+        func_8004C8A0((sAcademyText + 0x700), 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0((char *)D_8AF26A20 + 0x700, 0x100, 0x3B, 0x3A);
+        func_8004C8A0((sAcademyText + 0x700), 0x100, 0x3B, 0x3A);
     }
     if (*(u8 *)((u8 *)arg0 + 7) == 0) {
-        sprintf((char *)D_8AF26A20 + 0x800, D_8AF2E8E8, *(u8 *)((u8 *)arg0 + 7));
+        sprintf((sAcademyText + 0x800), D_8AF2E8E8, *(u8 *)((u8 *)arg0 + 7));
     } else if ((s32) * (u8 *)((u8 *)arg0 + 7) < 0x33) {
-        func_8004C8A0((char *)D_8AF26A20 + 0x800, 0x100, 0x3B, 0x39);
+        func_8004C8A0((sAcademyText + 0x800), 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0((char *)D_8AF26A20 + 0x800, 0x100, 0x3B, 0x3A);
+        func_8004C8A0((sAcademyText + 0x800), 0x100, 0x3B, 0x3A);
     }
     if (*(u8 *)((u8 *)arg0 + 8) == 0) {
-        sprintf((char *)D_8AF26A20 + 0x900, D_8AF2E8E8, *(u8 *)((u8 *)arg0 + 8));
+        sprintf((sAcademyText + 0x900), D_8AF2E8E8, *(u8 *)((u8 *)arg0 + 8));
     } else if ((s32) * (u8 *)((u8 *)arg0 + 8) < 0x33) {
-        func_8004C8A0((char *)D_8AF26A20 + 0x900, 0x100, 0x3B, 0x39);
+        func_8004C8A0((sAcademyText + 0x900), 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0((char *)D_8AF26A20 + 0x900, 0x100, 0x3B, 0x3A);
+        func_8004C8A0((sAcademyText + 0x900), 0x100, 0x3B, 0x3A);
     }
     if (*(u8 *)((u8 *)arg0 + 9) == 0) {
-        sprintf((char *)D_8AF26A20 + 0xA00, D_8AF2E8E8, *(u8 *)((u8 *)arg0 + 9));
+        sprintf((sAcademyText + 0xA00), D_8AF2E8E8, *(u8 *)((u8 *)arg0 + 9));
         return;
     }
     if ((s32) * (u8 *)((u8 *)arg0 + 9) < 0x33) {
-        func_8004C8A0((char *)D_8AF26A20 + 0xA00, 0x100, 0x3B, 0x39);
+        func_8004C8A0((sAcademyText + 0xA00), 0x100, 0x3B, 0x39);
         return;
     }
-    func_8004C8A0((char *)D_8AF26A20 + 0xA00, 0x100, 0x3B, 0x3A);
+    func_8004C8A0((sAcademyText + 0xA00), 0x100, 0x3B, 0x3A);
 }
 /* mkdraft:func_8AF0BD2C end */
 
@@ -190,26 +194,26 @@ void func_8AF0C1D8(void *arg0) {
         rounding_bias = -0.5f;
     }
     D_8AF2F988 = func_80062D98(id);
-    sprintf((char *)D_8AF26A20 + 0x100, &D_8AF292A0, pp);
+    sprintf((sAcademyText + 0x100), &D_8AF292A0, pp);
     hit_percent = ((f32)hit * 100.0f) / 255.0f;
-    sprintf((char *)D_8AF26A20 + 0x200, &D_8AF292A4, (s32)(rounding_bias + hit_percent) & 0xFF);
+    sprintf((sAcademyText + 0x200), &D_8AF292A4, (s32)(rounding_bias + hit_percent) & 0xFF);
     func_8004C54C(0x2F, func_8004C874(0xC, D_8AF263C4[func_8AF01530(D_8AF2F988)]));
-    func_8004C54C(0x31, (char *)D_8AF26A20 + 0x100);
-    func_8004C54C(0x32, (char *)D_8AF26A20 + 0x200);
+    func_8004C54C(0x31, (sAcademyText + 0x100));
+    func_8004C54C(0x32, (sAcademyText + 0x200));
     if (D_8AF2ECF8 == 1) {
         func_8AF0BBF0(arg0);
     } else {
         func_8AF0BD2C(arg0);
     }
-    func_8004C54C(0x33, (char *)D_8AF26A20 + 0x300);
-    func_8004C54C(0x34, (char *)D_8AF26A20 + 0x400);
-    func_8004C54C(0x37, (char *)D_8AF26A20 + 0x700);
-    func_8004C54C(0x38, (char *)D_8AF26A20 + 0x800);
+    func_8004C54C(0x33, (sAcademyText + 0x300));
+    func_8004C54C(0x34, (sAcademyText + 0x400));
+    func_8004C54C(0x37, (sAcademyText + 0x700));
+    func_8004C54C(0x38, (sAcademyText + 0x800));
     if (D_8AF26940 != 0) {
-        func_8004C54C(0x35, (char *)D_8AF26A20 + 0x500);
-        func_8004C54C(0x36, (char *)D_8AF26A20 + 0x600);
-        func_8004C54C(0x39, (char *)D_8AF26A20 + 0x900);
-        func_8004C54C(0x3A, (char *)D_8AF26A20 + 0xA00);
+        func_8004C54C(0x35, (sAcademyText + 0x500));
+        func_8004C54C(0x36, (sAcademyText + 0x600));
+        func_8004C54C(0x39, (sAcademyText + 0x900));
+        func_8004C54C(0x3A, (sAcademyText + 0xA00));
     } else {
         func_8004C54C(0x35, D_8AF2E8EC);
         func_8004C54C(0x36, D_8AF2E8EC);
@@ -234,11 +238,11 @@ void func_8AF0C1D8(void *arg0) {
     }
     // Power 0 and 1 print the shared blank string instead of a number.
     if (D_8AF2F989 >= 2) {
-        sprintf(D_8AF26A20, &D_8AF292BC, D_8AF2F989);
+        sprintf(sAcademyText, &D_8AF292BC, D_8AF2F989);
     } else {
-        sprintf(D_8AF26A20, D_8AF2E8E8, D_8AF2F989);
+        sprintf(sAcademyText, D_8AF2E8E8, D_8AF2F989);
     }
-    func_8004C54C(0x30, D_8AF26A20);
+    func_8004C54C(0x30, sAcademyText);
 }
 /* mkdraft:func_8AF0C1D8 end */
 

@@ -728,7 +728,7 @@ void func_88301C00(s32 arg0) {
     intptr_t t2;
     s16 x;
 
-    if (0) { func_8004972C(&count); } // FAKE
+    if (0) { func_8004972C(&count); } // FAKE // port_lint: ok missing_args (dead code, never executes)
     if (func_8830609C() == 0) {
         BgStage_DrawFrame();
         gSPDisplayList(D_800D0510++, D_80094DE0);

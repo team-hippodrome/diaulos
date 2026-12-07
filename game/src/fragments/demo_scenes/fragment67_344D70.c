@@ -693,7 +693,7 @@ extern unk_D_829139C0 D_829139C0[];
 void func_8290A3C4(s32 arg0, s32 arg1) {
     f32 scale;
 
-    func_8003F114(&D_8291A7C0.records[arg0].model, 0, ((u16 (*)[17])D_82913210)[D_8291A7C0.unk_1068][arg1], **(s32 **)(*(u8 **)(D_8291A7C0.records[arg0].loadContext + 0x38) + 8));
+    func_8003F114(&D_8291A7C0.records[arg0].model, 0, ((u16 (*)[17])D_82913210)[D_8291A7C0.unk_1068][arg1], ((SceneProcessedModel *)D_8291A7C0.records[arg0].loadContext->loadedModel)->geometry[0]);
     ModelAnim_SetResourceAnimation(D_8291A7C0.records[arg0].loadContext, &D_8291A7C0.records[arg0].model, 0);
     D_8291A7C0.records[arg0].model.unk_000.unk_02 &= ~0x40;
     Vec3f_SetComponentsDuplicate(D_8291A7C0.records[arg0].position, D_829139C0[D_8291A7C0.unk_1068].position[arg1][0], D_829139C0[D_8291A7C0.unk_1068].position[arg1][1], D_829139C0[D_8291A7C0.unk_1068].position[arg1][2]);
@@ -736,7 +736,7 @@ extern unk_D_82913820 D_82913820[];
 void func_8290A6F4(s32 arg0, s32 arg1) {
     f32 scale;
 
-    func_8003F114(&D_8291A7C0.records[arg0].model, 0, D_829137A8[arg1], **(s32 **)(*(u8 **)(D_8291A7C0.records[arg0].loadContext + 0x38) + 8));
+    func_8003F114(&D_8291A7C0.records[arg0].model, 0, D_829137A8[arg1], ((SceneProcessedModel *)D_8291A7C0.records[arg0].loadContext->loadedModel)->geometry[0]);
     ModelAnim_SetResourceAnimation(D_8291A7C0.records[arg0].loadContext, &D_8291A7C0.records[arg0].model, 0);
     D_8291A7C0.records[arg0].model.unk_000.unk_02 &= ~0x40;
     Vec3s_SetComponents(D_8291A7C0.records[arg0].rotation, 0, 0, 0);
@@ -777,7 +777,7 @@ void func_8290A920(s32 arg0, s32 arg1) {
     f32 scale;
 
     func_8003F1DC(&D_8291A7C0.records[arg0].model);
-    func_8003F114(&D_8291A7C0.records[arg0].model, 0, ((u16 (*)[17])D_82913210)[D_8291A7C0.unk_1068][arg1], **(s32 **)(*(u8 **)(D_8291A7C0.records[0].loadContext + 0x38) + 8));
+    func_8003F114(&D_8291A7C0.records[arg0].model, 0, ((u16 (*)[17])D_82913210)[D_8291A7C0.unk_1068][arg1], ((SceneProcessedModel *)D_8291A7C0.records[0].loadContext->loadedModel)->geometry[0]);
     ModelAnim_SetResourceAnimation(D_8291A7C0.records[0].loadContext, &D_8291A7C0.records[arg0].model, D_8291A7C0.records[0].model.unk_040.unk_00);
     D_8291A7C0.records[arg0].model.unk_000.unk_02 &= ~0x40;
     Vec3f_SetComponentsDuplicate(D_8291A7C0.records[arg0].position, D_829139C0[D_8291A7C0.unk_1068].position[arg1][0], D_829139C0[D_8291A7C0.unk_1068].position[arg1][1], D_829139C0[D_8291A7C0.unk_1068].position[arg1][2]);

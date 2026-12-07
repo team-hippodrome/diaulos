@@ -1415,7 +1415,17 @@ typedef struct unk_D_88234940 {
     /* 0xE0 */ void *unk_E0;
     /* 0xE4 */ char unk_E4[0x4];
 } unk_D_88234940;
-extern u8 *D_88234940; // PORT: untyped (was unk_D_88234940 *): the block is allocated and read at N64 offsets
+/* The sort dialog (fragment31_1A03C0.c, Util_Malloc(232) on the N64): the window slot, its kind-2 content (a heading over
+ * a two-entry menu), the two menu labels, the heading's text buffer and the sort control. N64 offsets noted.
+ * PORT: host layout (pointers are 8 bytes). */
+typedef struct LabPCSortDialog {
+    /* 0x00 */ LabWindowNode *window;
+    /* 0x04 */ LabHeadedText content;
+    /* 0x54 */ u8 *labels[2];
+    /* 0x5C */ u8 buffer[128];
+    /* 0xDC */ LabPCSortControl control;
+} LabPCSortDialog;
+extern u8 *D_88234940; // PORT: untyped (was unk_D_88234940 *): read it through LabPCSortDialog (allocated at host size)
 
 /* Accessed through D_88234900 in fragment lab_pc; fields are the offsets those accesses use, size from its allocation. */
 typedef struct unk_D_88234900 {

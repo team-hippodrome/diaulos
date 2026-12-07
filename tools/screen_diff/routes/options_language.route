@@ -1,0 +1,22 @@
+# Options: the Language row (port). Down twice from SOUND reaches it; A cycles English -> es -> fr -> de -> it -> pt -> English.
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600 shot:options
+DOWN 60 DOWN 60 shot:cursor_language
+A 300 shot:lang_es
+A 300 shot:lang_fr
+A 300 shot:lang_de
+A 300 shot:lang_it
+A 300 shot:lang_pt
+A 300 shot:lang_en
+A 300 shot:lang_es2
+DOWN 60 DOWN 60 shot:cursor_delete
+A 400 shot:delete_prompt
+B 400 shot:delete_cancel
+UP 60 UP 60 UP 60 shot:cursor_rule
+B 400 shot:save_prompt
+B 400 shot:save_prompt_cancel

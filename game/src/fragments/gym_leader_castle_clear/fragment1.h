@@ -15,9 +15,16 @@ typedef struct {
     s16 unk_06;
 } unk_D_83503E80;
 
+/* PORT: pointer variables that were s32 words of the lifted block D_83503F50 */
+extern void *gCastleClear_83503F50;
+extern void *gCastleClear_83503F54;
+extern void *gCastleClear_83503F6C;
+extern void *gCastleClear_835040D8;
+extern void *gCastleClear_835040DC;
+
 /* Function prototypes */
 void func_83500020(s32 arg0, s32 arg1);
-s32 func_83500124(s32 arg0, s32 arg1);
+s32 func_83500124(s32 arg0, S1_unk_D_86002F34_00C *arg1);
 s32 func_83500198(s32 arg0, SceneDirectionalLight *arg1);
 s32 func_83500200(s32 arg0, SceneDirectionalLight *arg1);
 void func_8350026C(void);

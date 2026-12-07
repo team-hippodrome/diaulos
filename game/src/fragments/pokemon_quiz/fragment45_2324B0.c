@@ -544,7 +544,7 @@ s32 TextMode8_HandlePrePromptState(s32 phase) {
 
         for (i = 0; i < 4; i++) {
             D_8AB17208[i]->status &= ~2;
-            if (*(s32 *)(D_8AB12CB0 + i * 148 + 12) != 0) {
+            if (D_8AB12CB0[i].unk_0C != 0) {
                 UI_IMAGE(D_8AB17190[i])->entry = 6;
             } else {
                 UI_IMAGE(D_8AB17190[i])->entry = 5;

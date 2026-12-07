@@ -40,7 +40,7 @@ f32 func_818006B4(void) {
 // Fills a black rectangle (arg0, arg1, arg2, 1) and a white one one row lower through
 // Gfx_FillRectRgb/Gfx_FillRectRgba (//@src/44E70.c), opaque when alpha exceeds D_81805C60
 // (the .data float 0.99) and with prim alpha 255 * alpha otherwise.
-void func_818006FC(s32 arg0, s32 arg1, s32 arg2, f32 alpha, s16 arg4, s16 arg5) {
+void func_818006FC(s32 arg0, s32 arg1, s32 arg2, f32 alpha) {
     if (alpha > 0.99f) {
         gSPDisplayList(D_800D0510++, D_80094D90);
         Gfx_FillRectRgb(arg0, arg1, arg2, 1, 0, 0, 0);

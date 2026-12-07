@@ -431,7 +431,7 @@ void func_84112324(ActivePokemon *arg0) {
         if (arg0->displayObject.modelId == 0x6E) {
             func_84111E50(arg0, *(s8 *)(arg0->animationRecords + 0x1465));
             if (*(s8 *)(arg0->animationRecords + 0x1465) >= 0) {
-                func_84111E80(arg0, *(u16 *)(arg0->displayObject.unk_054.unk_04 + 0xA) - 1);
+                func_84111E80(arg0, arg0->displayObject.unk_054.unk_04->unk_0A - 1);
             }
         }
         if (ModelAnim_IsFinished(arg0) != 0) {
@@ -442,7 +442,7 @@ void func_84112324(ActivePokemon *arg0) {
         func_84111D64(arg0, *(u8 *)(arg0->animationRecords + 0x1464));
         func_84111E50(arg0, *(s8 *)(arg0->animationRecords + 0x1465));
         if (*(s8 *)(arg0->animationRecords + 0x1465) >= 0) {
-            func_84111E80(arg0, *(u16 *)(arg0->displayObject.unk_054.unk_04 + 0xA) - 1);
+            func_84111E80(arg0, arg0->displayObject.unk_054.unk_04->unk_0A - 1);
         }
     }
 }
@@ -503,7 +503,12 @@ void func_841125F4(ActivePokemon *arg0, s32 arg1) {
 
     if (arg1 == 2) { // PORT: battle cross-check: a move's presentation starts (src/port/xcheck.c)
         Port_XcheckMoveStart(arg0 == D_84191208);
-        Port_EnhMovePresented(arg0 == D_84191208 ? 0 : 1, D_84193DD0 ? D_84193DD0[8] : 0); // PORT: summary cards
+    }
+    // PORT: summary cards: the move is revealed when it is presented: set 2, and the sets of the two-turn moves' charge
+    // turns (6 Fly, 7 Dig, 8 the others: SolarBeam, Skull Bash, Sky Attack...) and of Dig's strike from underground
+    // (15), which does not go through set 2 (seen in Free Battle runs with each move)
+    if (arg1 == 2 || arg1 == 6 || arg1 == 7 || arg1 == 8 || arg1 == 15) {
+        Port_EnhMovePresented(arg0 == D_84191208 ? 0 : 1, D_84193DD0 ? D_84193DD0[8] : 0);
     }
 
     temp_v0 = &D_84183D54[arg1];
@@ -3242,7 +3247,7 @@ void func_84119908(ActivePokemon *arg0) {
             if (*(s8 *)(arg0->animationRecords + 0x152D) < 0 || local.saved[5] <= 0) {
                 func_841120AC(arg0, 0x105, 0x14);
             } else {
-                func_841120AC(arg0, 0xFB, *(u16 *)(arg0->displayObject.unk_054.unk_04 + 0xA) + 0x36);
+                func_841120AC(arg0, 0xFB, arg0->displayObject.unk_054.unk_04->unk_0A + 0x36);
             }
         }
         func_84112324(arg0);

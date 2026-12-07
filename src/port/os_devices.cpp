@@ -9,6 +9,7 @@
 #include "Engine.h"
 #include "file_io.h"
 #include "interp.h"
+#include "language_rom.h"
 #include "pacing.h"
 
 #include <atomic>
@@ -310,7 +311,9 @@ s32 port_osEPiStartDma(OSPiHandle* h, OSIoMesg* mb, s32 direction) {
         }
     } else if (h->type == DEVICE_TYPE_CART && direction == OS_READ) {
         size_t off = mb->devAddr & 0x0FFFFFFF;
-        if (off < gRom.size()) {
+        if (Port_LangRomRead((u32)off, mb->dramAddr, mb->size)) {
+            // the language ROM's text or announcer (language_rom.h)
+        } else if (off < gRom.size()) {
             size_t n = std::min<size_t>(mb->size, gRom.size() - off);
             memcpy(mb->dramAddr, gRom.data() + off, n);
         }

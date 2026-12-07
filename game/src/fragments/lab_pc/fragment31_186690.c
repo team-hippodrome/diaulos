@@ -163,7 +163,7 @@ void func_88213BE4(s32 mode, s32 sound) {
     s16 otherPos;
     s16 delta;
 
-    msg = Util_Malloc(0xC);
+    msg = Util_Malloc(sizeof(StorageListMessage)); // PORT: was 0xC (the N64 size)
     column = *D_88234730;
     start = ((StorageListScrollRecord *)(D_88234730 + 12))[column].start;
     pos = ((StorageListScrollRecord *)(D_88234730 + 12))[column].position;

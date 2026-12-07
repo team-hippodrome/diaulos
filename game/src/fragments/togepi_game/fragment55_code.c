@@ -1763,7 +1763,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
                 PI(st, 0x94) = 1;
                 PI(st, 0x9C) = 0;
                 PI(st, 0x64) = 0;
-                *(u8 *)(mdl + 0x1D) = 0xFF;
+                mdl->materialAlpha = 0xFF;
             }
         }
 

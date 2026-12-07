@@ -189,7 +189,7 @@ extern Rect818017A8 D_81805F90;
 
 /* Function prototypes */
 f32 func_818006B4(void);
-void func_818006FC(s32 arg0, s32 arg1, s32 arg2, f32 alpha, s16 arg4, s16 arg5);
+void func_818006FC(s32 arg0, s32 arg1, s32 arg2, f32 alpha);
 void *func_818008E4(s32 arg0);
 void Gfx_SetupOrthoProjection(void);
 void func_81800C18(s32 arg0, s32 arg1, s32 arg2, s32 arg3);

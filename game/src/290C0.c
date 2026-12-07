@@ -1089,7 +1089,7 @@ void func_8002A830(AudioBattleState *arg0) {
 
     D_800D1B70 = arg0;
     D_800D1B78[0] = (u8 *)D_800D1B70;
-    D_800D1B78[1] = (u8 *)(D_800D1B70 + 1);
+    D_800D1B78[1] = (u8 *)(D_800D1B70 + 1); // port_lint: ok n64_offset (the second state follows the first; AudioBattleState has no pointers, 1248 bytes on both)
     D_800D1B98[0] = ((AudioRoster *)D_800D1B78[0])->metadata;
     D_800D1BEC[0] = ((AudioRoster *)D_800D1B78[1])->metadata;
     D_800D1B80[0] = (u8 *)D_800D1B98;

@@ -38,7 +38,7 @@ s32 func_82B00E34(s32 arg0) {
     temp_v1 = &((s16 *)D_82B12450)[var_v0];
     if ((*(s16 *)((u8 *)(temp_v1) + (0xFF4))) == 0) {
         sp1C = temp_v1;
-        func_800226C0();
+        func_800226C0(arg0);
         var_a1 = 1;
         (*(s16 *)((u8 *)(temp_v1) + (0xFF4))) = 1;
     }

@@ -3,6 +3,7 @@
 #include "fragment79.h"
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
 #include "color_adjustment.h"
+#include "moves.h" // PORT: WING_ATTACK/HORN_ATTACK for BattleMove_AnnounceUse
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 char* HAL_Memset(char*, s32, u32);
@@ -1339,7 +1340,11 @@ void BattleMove_AnnounceUse(void) {
     if (func_84124EFC(D_841951BF, D_841854B4)) message = 185;
     else if (func_84124EFC(D_841951BF, D_841854D4)) message = 166;
     else if (func_84124EFC(D_841951BF, D_841854DC)) message = 184;
-    else if (func_84124EFC(D_841951BF, D_841854E8)) message = 101;
+    // Move-text grammar lists (GSC's MoveGrammar): D_841854E8 holds the moves announced with text 101
+    // "#26's #29 attack!". PORT: the original list keeps WING ATTACK and HORN ATTACK, so English shows
+    // "WING ATTACK attack!"; those two take the plain "#26's #29!" (text 43) instead.
+    else if (D_841951BF != WING_ATTACK && D_841951BF != HORN_ATTACK && func_84124EFC(D_841951BF, D_841854E8))
+        message = 101;
     else message = 43;
     func_8004C54C(29, func_80062CE0(D_841951BF));
     if (D_84195208[D_841951BC][41] != 0) {

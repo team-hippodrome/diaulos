@@ -6,6 +6,7 @@
 #include "dp_intro.h"
 #include "3A00.h"
 #include "3280.h"
+#include "72C30.h" // PORT: MG_SESSION_MON
 extern void _bzero(void *, s32);
 
 void Fragment64_IncrementMatchingCounters(u8 *root, s32 slot) {
@@ -17,7 +18,7 @@ void Fragment64_IncrementMatchingCounters(u8 *root, s32 slot) {
     for (row = 0, cursor = root; row < 4; row++, cursor += 24) {
         if ((*(u16 *)(cursor + 0x21A6) >> 15) != 0) {
             for (kind = 0; kind < 18; kind++) {
-                if (D_87F113D0[kind] == (*(u8 **)(((Fragment64ModelSpan *)root)[row].bytes + slot * 4))[4]) {
+                if (D_87F113D0[kind] == MG_SESSION_MON(root, row, slot)[4]) {
                     counter = &((Fragment64CounterRow *)(root + 0x2194))[row].counts[kind];
                     break;
                 }

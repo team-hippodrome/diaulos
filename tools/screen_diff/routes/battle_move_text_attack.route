@@ -1,0 +1,47 @@
+# Battle text for the moves on the "attack" grammar list (text 101 "#26's #29 attack!"): WING ATTACK and
+# HORN ATTACK show the plain "#26's #29!" since the port fix in BattleMove_AnnounceUse, POUND keeps "POUND attack!".
+@rng 1234
+@moves1 17,30,1,0
+@moves2 150,0,0,0
+@hit
+@window 12 40
+@ares_delay 4
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+# wing_attack (slot 1): its "used" text box shows about 400 frames after the press (COM ABRA's SPLASH goes first)
+sync:cmd 120
+A 290 CU 400 shot:wing_attack_text
+# horn_attack (slot 2): its "used" text box shows about 400 frames after the press (COM ABRA's SPLASH goes first)
+sync:cmd 120
+A 290 CR 400 shot:horn_attack_text
+# pound (slot 3): its "used" text box shows about 400 frames after the press (COM ABRA's SPLASH goes first)
+sync:cmd 120
+A 290 CD 400 shot:pound_text
+600

@@ -72,7 +72,7 @@ void func_8F8000D0(void *arg0, s32 arg1) {
             {
                 slot = D_8F809FB0->unk_01;
                 if (slot != 0) {
-                    func_80048E30((u8 *)D_8F809FEC, *(u16 *)((u8 *)arg0 + 2), *(u16 *)((u8 *)arg0 + 4), (const char *)func_800635E0(), 1);
+                    func_80048E30((u8 *)D_8F809FEC, *(u16 *)((u8 *)arg0 + 2), *(u16 *)((u8 *)arg0 + 4), (const char *)func_800635E0(slot), 1);
                 }
             }
             break;

@@ -68,7 +68,9 @@ u8 GbText_DecodeCharForMode(u8 value, s32 mode) {
 }
 
 s32 func_80060B28(u8 arg0) {
-    u8 i;
+    // PORT: an int index. The N64 one is a u8 that wraps forever when arg0 is not in the table (a letter the table
+    // lacks, such as an accent from translated text with the English table); now it ends with 0, the not-found value.
+    s32 i;
     for (i = 0; i < 0x100; i++) {
         if (arg0 == D_80097680[i]) {
             return i;
@@ -80,7 +82,7 @@ s32 func_80060B28(u8 arg0) {
 s32 GbText_EncodeCharForMode(u8 value, s32 mode) {
     u8 *table;
     //!bug: the byte index wraps forever if value is absent from the table.
-    u8 i;
+    s32 i; // PORT: an int index, so an absent value ends with 0 (see func_80060B28)
     table = D_80097680;
     switch (mode) {
     case 1:

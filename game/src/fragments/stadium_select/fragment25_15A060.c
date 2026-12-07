@@ -631,7 +631,18 @@ void func_82101648(WhiteCityState *arg0) {
 WhiteCityState D_82104170; // PORT: C-owned with its host layout (was lifted as 0xA0 bytes)
 
 // PORT: main_pool_push_state is declared in main_pool.h
+extern u8 *D_82103DC8[3];
+extern u8 *D_82103DD4[3];
 s32 fragment25_main(s32 arg0, s32 arg1) {
+    s32 i;
+
+    // PORT: the N64 loader restores a fragment's .data on every load. The sparkle textures are cached in these
+    // arrays (func_82102444) and point into the fragment's pool, which is released when it ends, so a second visit
+    // drew from freed memory.
+    for (i = 0; i < 3; i++) {
+        D_82103DC8[i] = NULL;
+        D_82103DD4[i] = NULL;
+    }
     main_pool_push_state(0x50534C44);
     func_8210144C(&D_82104170, arg0);
     func_82101040(&D_82104170);

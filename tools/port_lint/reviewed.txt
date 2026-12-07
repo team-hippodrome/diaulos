@@ -1,0 +1,7 @@
+# Reviewed findings that are not bugs. One entry per line:  file:function:class   (# starts a comment)
+#   file      repo-relative path (or a trailing part of it, or an fnmatch pattern such as game/src/fragments/credits/*)
+#   function  the function the finding is in, or * for any
+#   class     ptr_trunc | n64_offset | n64_alloc | small_extern | missing_args | * for any
+# Say why next to the entry. Prefer a `// port_lint: ok <class>` comment at the site when it is one line of code.
+game/src/fragments/chansey_game/fragment56_code.c:func_86806E94:missing_args  # func_8680686C's K&R arg0 is a decomp-matching local, always assigned from buttonsHeld before it is read (N64 caller sets no a0)
+game/src/fragments/eevee_game/fragment61_code.c:func_86B01A94:missing_args  # func_86B01770's K&R counter is a FAKE local the real function never takes (the N64 call sets no a0); assigned before use

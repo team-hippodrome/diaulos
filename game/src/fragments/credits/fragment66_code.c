@@ -19,6 +19,16 @@
 #include "40600.h"
 #include "4CC20.h"
 #include "controller.h"
+
+/* The three render targets are adjacent words (D_82E07600 + index * 4) on the N64; on the host they are three
+ * separate 8-byte variables, so the index cannot be a byte stride. */
+static GfxImage *Fragment66_RenderTarget(s32 index) {
+    switch (index) {
+    case 0: return D_82E07600;
+    case 1: return D_82E07604;
+    default: return D_82E07608;
+    }
+}
 /* Two six-word bounds records used by the event callbacks and renderer. */
 static F66OutputBounds sFirstBounds;
 static F66OutputBounds sSecondBounds;
@@ -33,7 +43,16 @@ F66RecView;
 #else
 #define F66_RECS ((F66RecView *)0)
 #endif
-#define F66_TIMERS ((F66Timer *)&D_82E07130)
+// PORT: the lifted D_82E07130 is 4 bytes, but the scene keeps its frame counter (timer 0's first word), 100 timers and
+// the end frame (N64 offset 0x4B4) there. The timers hold host pointers (24 bytes each, 12 on the N64), so the end frame
+// is its own field after them, and the block is file-local.
+static struct {
+    F66Timer timers[100];
+    s32 endFrame;
+} sF66Timers;
+#define D_82E07130 (sF66Timers.timers[0].unk0)
+#define F66_TIMERS (sF66Timers.timers)
+#define F66_END_FRAME (sF66Timers.endFrame)
 extern F66TimerTable D_82E04F84;
 
 s32 func_82E00020(s32 arg0, u8 *arg1) {
@@ -155,7 +174,7 @@ s32 func_82E007F0(s32 arg0, u8 *arg1) {
     case 0:
         D_82E075E4 = arg1[0x2B] + (arg1[0x2A] << 8);
         if (D_82E05650 == 0) {
-            *(s32 *)((u8 *)&D_82E07130 + 0x4B4) = (*(s32 *)((u8 *)&D_82E07130 + 0x4B4) * 5) / 6;
+            F66_END_FRAME = (F66_END_FRAME * 5) / 6;
         }
         *(u16 *)(arg1 + 2) &= ~1;
         break;
@@ -296,7 +315,7 @@ s32 func_82E00E5C(s32 kind, u8 *event) {
             if (D_82E06168[0xFC0 / 4] == *(s32 *)(event + 0x20)) {
                 ((s32 *)&D_82E05950)[2] = ((s32 *)&D_82E07130)[0] - D_82E06138.value + 1;
                 ((s32 *)&D_82E05950)[3] = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] - D_82E06138.value + 1;
-                ((s32 *)&D_82E07130)[0x4B4 / 4] = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] + 1;
+                F66_END_FRAME = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] + 1;
                 D_82E06138.unused0C = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] - D_82E06138.value + 1;
             }
             *(u16 *)(event + 2) &= 0xFFFE;
@@ -332,7 +351,7 @@ s32 func_82E00E5C(s32 kind, u8 *event) {
             if (D_82E06168[0xFC0 / 4] == *(s32 *)(event + 0x20)) {
                 ((s32 *)&D_82E05950)[2] = ((s32 *)&D_82E07130)[0] - D_82E06138.value + 1;
                 ((s32 *)&D_82E05950)[3] = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] - D_82E06138.value + 1;
-                ((s32 *)&D_82E07130)[0x4B4 / 4] = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] + 1;
+                F66_END_FRAME = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] + 1;
                 D_82E06138.unused0C = ((s32 *)&D_82E05950)[5] + ((s32 *)&D_82E07130)[0] - D_82E06138.value + 1;
             }
             *(u16 *)(event + 2) &= 0xFFFE;
@@ -711,7 +730,7 @@ void func_82E02658(void) {
             main_pool_pop_state(0x6A706567);
         }
         BgStage_DrawFrame();
-        func_82E02EB0(0xA0, 0x78, (*(s32 **)((u8 *)&D_82E07600 + (D_82E06164 * 4)))[2]);
+        func_82E02EB0(0xA0, 0x78, (u8 *)Fragment66_RenderTarget(D_82E06164)->img_p);
         func_82E02F00(0xA0, 0x78, D_82E06163);
     }
     GeoRender_AdvanceFrameCounter();
@@ -840,16 +859,16 @@ void func_82E02CA4(s32 arg0) {
     func_82E02AA4(arg0);
 }
 
-void func_82E02CCC(s32 arg0, s32 arg1, s32 arg2)
+void func_82E02CCC(s32 arg0, s32 arg1, u8 *arg2)
 {
   s32 temp_t5;
   s32 var_t4;
   s32 height;
   s32 c0;
- do { c0 = arg0; height = 0xF0; for (var_t4 = arg1; var_t4 < (arg1 + height); var_t4 += 6) { temp_t5 = var_t4 + 6; { Gfx *_g = D_800D0510++; _g->words.w1 = (u32) arg2; _g->words.w0 = 0xFD10013F; } { Gfx *_g = D_800D0510++; _g->words.w1 = 0x07080200; _g->words.w0 = 0xF510A000; } arg2 += 0xF00; { Gfx *_g = D_800D0510++; _g->words.w1 = 0; _g->words.w0 = 0xE6000000; } { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF4000000; _g->words.w1 = 0x074FC014; } gDPPipeSync(D_800D0510++); { Gfx *_g = D_800D0510++; _g->words.w1 = 0x80200; _g->words.w0 = 0xF510A000; } { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF2000000; _g->words.w1 = 0x4FC014; } { Gfx *_g = D_800D0510++; _g->words.w0 = (((((c0 + 0x140) << 2) & 0xFFF) << 0xC) | 0xE4000000) | ((temp_t5 << 2) & 0xFFF); _g->words.w1 = (((c0 << 2) & 0xFFF) << 0xC) | ((var_t4 << 2) & 0xFFF); } { Gfx *_g = D_800D0510++; _g->words.w1 = 0; _g->words.w0 = 0xE1000000; } { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF1000000; _g->words.w1 = 0x04000400; } } } while (0);
+ do { c0 = arg0; height = 0xF0; for (var_t4 = arg1; var_t4 < (arg1 + height); var_t4 += 6) { temp_t5 = var_t4 + 6; { Gfx *_g = D_800D0510++; _g->words.w1 = (uintptr_t) arg2; _g->words.w0 = 0xFD10013F; } { Gfx *_g = D_800D0510++; _g->words.w1 = 0x07080200; _g->words.w0 = 0xF510A000; } arg2 += 0xF00; { Gfx *_g = D_800D0510++; _g->words.w1 = 0; _g->words.w0 = 0xE6000000; } { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF4000000; _g->words.w1 = 0x074FC014; } gDPPipeSync(D_800D0510++); { Gfx *_g = D_800D0510++; _g->words.w1 = 0x80200; _g->words.w0 = 0xF510A000; } { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF2000000; _g->words.w1 = 0x4FC014; } { Gfx *_g = D_800D0510++; _g->words.w0 = (((((c0 + 0x140) << 2) & 0xFFF) << 0xC) | 0xE4000000) | ((temp_t5 << 2) & 0xFFF); _g->words.w1 = (((c0 << 2) & 0xFFF) << 0xC) | ((var_t4 << 2) & 0xFFF); } { Gfx *_g = D_800D0510++; _g->words.w1 = 0; _g->words.w0 = 0xE1000000; } { Gfx *_g = D_800D0510++; _g->words.w0 = 0xF1000000; _g->words.w1 = 0x04000400; } } } while (0);
 }
 
-void func_82E02EB0(s32 arg0, s32 arg1, s32 arg2) {
+void func_82E02EB0(s32 arg0, s32 arg1, u8 *arg2) { // PORT: arg2 is the image pointer (was s32)
     Font_EndTexturedTextRendering_fragment66();
     func_82E02CCC(arg0, arg1, arg2);
 }
@@ -891,7 +910,7 @@ void func_82E030B0(void) {
 
     D_82E07130++;
     if (D_82E0543C != 11) {
-        if (D_82E07130 == *(s32 *)((u8 *)&D_82E07130 + 0x4B4)) {
+        if (D_82E07130 == F66_END_FRAME) {
             D_82E0543C = D_82E0543C % 11;
             func_82E04040(D_82E0543C);
             D_82E0543C++;

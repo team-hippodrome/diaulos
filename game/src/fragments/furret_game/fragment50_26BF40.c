@@ -295,7 +295,7 @@ void SceneModel_UpdateAlternateAnimation(u8 *metadata) {
             func_8003F1DC((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
             func_8003F114(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((ScenePlayerSelectionPrefix *)metadata)->player_index][1]);
             ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 3);
-            *(s16 *)(((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_04 + 6) = 66;
+            ((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_04->unk_06 = 66;
             return;
         }
         if (ModelAnim_HasCrossedFrame(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 69) && (MG_SESSION_MON(FURRET_HOST->session, ((ScenePlayerSelectionPrefix *)metadata)->player_index, 3))[4] == 162) {
@@ -323,7 +323,7 @@ void SceneModel_UpdateAlternateAnimation(u8 *metadata) {
             func_8003F1DC((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
             func_8003F114(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((ScenePlayerSelectionPrefix *)metadata)->player_index][1]);
             ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 4);
-            *(s16 *)(((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_04 + 6) = 116;
+            ((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_04->unk_06 = 116;
         }
     }
 }

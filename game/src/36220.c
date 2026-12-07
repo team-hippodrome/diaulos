@@ -1,5 +1,6 @@
 #include "229E0.h"
 #include "36220.h"
+#include "language_rom.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u8* func_800042C0(u8*, u8*, s32, s32);
@@ -20,6 +21,7 @@ void func_80035620(void) {
     for (i = 0; i < 19; i++) {
         D_80124D00[i] = PORT_BE32(src[i]); // PORT: the ROM table is big-endian
     }
+    Port_LangRomPatchRomTable(D_80124D00, 19); // PORT: the text archive of a language ROM (language_rom.h)
     main_pool_pop_state('ROMT');
 }
 

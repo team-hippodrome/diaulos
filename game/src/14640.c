@@ -10,6 +10,7 @@
 #include "global.h"
 #include "audio_lib.h"
 #include "audio_functions.h"
+#include "language_rom.h" // PORT: a language ROM's announcer
 #include <stdlib.h>
 #include <string.h>
 
@@ -1385,6 +1386,8 @@ void func_80015AB8(void *heap, s32 heapSize) {
     }
 
     if (!sTablesInHostOrder) {
+        // PORT: a language ROM's announcer comes with its own tables (language_rom.h)
+        Port_LangRomPatchAudioTables(D_80086420, D_80085D60, D_80086330, D_80086CC0);
         AudioLoad_TableToHostOrder((AudioTable *)D_80086420);
         AudioLoad_TableToHostOrder((AudioTable *)D_80085D60);
         AudioLoad_TableToHostOrder((AudioTable *)D_80086330);
@@ -1401,9 +1404,10 @@ void func_80015AB8(void *heap, s32 heapSize) {
     gAudioContext.resetStatus = 1;
     func_80011B78();
 
-    func_800143E8(gAudioContext.sequenceTable, (u32)(uintptr_t)D_14D6660, 0);
-    func_800143E8(gAudioContext.soundFontTable, (u32)(uintptr_t)D_4AD450, 0);
-    func_800143E8(gAudioContext.sampleBankTable, (u32)(uintptr_t)D_50F7E0, 0);
+    // PORT: the bases are a language ROM's when its tables were taken (language_rom.h)
+    func_800143E8(gAudioContext.sequenceTable, Port_LangRomAudioBase(0, (u32)(uintptr_t)D_14D6660), 0);
+    func_800143E8(gAudioContext.soundFontTable, Port_LangRomAudioBase(1, (u32)(uintptr_t)D_4AD450), 0);
+    func_800143E8(gAudioContext.sampleBankTable, Port_LangRomAudioBase(2, (u32)(uintptr_t)D_50F7E0), 0);
 
     numFonts = gAudioContext.soundFontTable->numEntries;
     gAudioContext.soundFontList = GbApu_Alloc(&gAudioContext.initPool, numFonts * sizeof(SoundFont));

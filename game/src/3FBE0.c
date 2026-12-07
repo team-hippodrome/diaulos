@@ -53,7 +53,7 @@ void func_8003F114(u8 *node, s16 animation, s16 model, void *data) {
 }
 
 void func_8003F1DC(void *arg0) {
-    func_8006D438();
+    func_8006D438(arg0);
     ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_0C = NULL; // PORT: typed (was a raw s32 store at +0xC)
     ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_01 &= ~1;
 }

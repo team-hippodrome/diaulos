@@ -1125,8 +1125,15 @@ static int realMain(int argc, char** argv) {
     std::string title((const char*)&rom[0x20], 20);
     while (!title.empty() && (title.back() == ' ' || title.back() == 0)) title.pop_back();
     cart->setAttribute("title", string{ title.c_str() });
-    cart->setAttribute("region", string{ "NTSC" });
-    cart->setAttribute("cic", string{ detectCic(&rom[0x40]).c_str() });
+    // The European ROMs (country code D, F, I, P, S, U, X or Y) are PAL: a PAL console, and the PAL twin of the CIC
+    // (7101 for 6102 and so on; the boot code is the same)
+    const bool pal = strchr("DFIPSUXY", rom[0x3E]) != nullptr && rom[0x3E] != 0;
+    std::string cic = detectCic(&rom[0x40]);
+    if (pal && cic.compare(0, 10, "CIC-NUS-61") == 0) {
+        cic = cic == "CIC-NUS-6101" ? "CIC-NUS-7102" : "CIC-NUS-71" + cic.substr(10);
+    }
+    cart->setAttribute("region", string{ pal ? "PAL" : "NTSC" });
+    cart->setAttribute("cic", string{ cic.c_str() });
     cart->append("program.rom", rom);
     // ARES_REF_SRAM=<file>: the cartridge's 32 KiB SRAM (N64 byte order, as the port's saves/stadium.sra). Without it
     // the game starts from a blank save (ares gives the cartridge empty SRAM from its database entry).
@@ -1161,7 +1168,7 @@ static int realMain(int argc, char** argv) {
     Nintendo64::option("Quality", "SD");
     Nintendo64::option("Recompiler", "true");
     Node::System root;
-    if (!Nintendo64::load(root, "[Nintendo] Nintendo 64 (NTSC)")) {
+    if (!Nintendo64::load(root, pal ? "[Nintendo] Nintendo 64 (PAL)" : "[Nintendo] Nintendo 64 (NTSC)")) {
         fprintf(stderr, "Nintendo64::load failed\n");
         return 1;
     }

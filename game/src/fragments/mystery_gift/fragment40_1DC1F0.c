@@ -252,7 +252,7 @@ void func_88B00700(s16 *arg0) {
 extern s32 D_88B05F64;
 extern s16 D_88B05F6C;
 extern s32 GbTower_PollPortState(s32);
-extern void *func_88B04420(void); // PORT: void * where the definition takes a pointer; the call count differs from the definition
+extern void *func_88B04420(u16 arg0); // PORT: void * (was s32)
 
 extern s32 func_8005A228(s8);
 
@@ -343,7 +343,7 @@ void func_88B007A0(void) {
                     } else {
                         sp3E = 9;
                     }
-                    func_8004C54C(0x46, func_88B04420());
+                    func_8004C54C(0x46, func_88B04420((u16)D_88B05F6C));
                     func_88B00020((s32)sp3E);
                 } else {
                     ST(s32, 0x468) = 0;

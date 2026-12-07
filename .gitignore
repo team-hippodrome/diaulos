@@ -96,3 +96,7 @@ Testing/
 *.rar
 *.7z
 *.zip
+
+# translation/README.md: your ROM's own text stays on your machine
+translation/rom-text/
+translation/work/

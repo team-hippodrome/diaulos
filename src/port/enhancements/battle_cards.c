@@ -588,8 +588,11 @@ static void Publish(void) {
                     v.moveTypes[s][i][k] = PortEnh_HuType(func_80062D98((u8)move));
                 }
             }
-            // speed as the turn order compares it now: stage and paralysis applied to the active one
-            if (i == active && (c->flags & HU_CARD_F_ACTIVE)) {
+            // speed as the turn order compares it now: stage and paralysis applied to the active one, while the
+            // engine's battle state is still that Pokémon's (the engine runs ahead of the screen: across a switch it
+            // already holds the incoming one's Speed while the HUD still shows the one leaving)
+            if (i == active && (c->flags & HU_CARD_F_ACTIVE) && Team(s) != NULL &&
+                Team(s)[TEAM_ACTIVE] == sShownRow[s]) {
                 if (s == sViewer && !(c->flags & HU_CARD_F_TRANSFORMED)) {
                     sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
                 } else {

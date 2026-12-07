@@ -13,6 +13,8 @@
 #include "fragments/pokemon_lab_support/fragment29.h"
 #include "fragment30_globals.h"
 
+#define SORT_DIALOG ((LabPCSortDialog *)D_88234940)
+
 
 void LabPC_SwapBytePairContents(LabPCBytePair *arg0, LabPCBytePair *arg1) {
     LabPCBytePair temp = *arg0;
@@ -42,8 +44,8 @@ s32 LabPC_CompareRankedBytePairs(LabPCBytePair *left, LabPCBytePair *right) {
     s32 result;
     u8 first_rank;
 
-    first_rank = (*(u8 (**)(u8))(((u8 *)D_88234940) + 0xE4))(left->first);
-    result = first_rank - (*(u8 (**)(u8))(((u8 *)D_88234940) + 0xE4))(right->first);
+    first_rank = SORT_DIALOG->control.rank(left->first);
+    result = first_rank - SORT_DIALOG->control.rank(right->first);
     if (result != 0) {
         return result;
     }
@@ -91,9 +93,9 @@ void LabPC_ApplyBytePairSortOrder(u8 mode) {
     u8 *first;
 
     changed = 0;
-    selected = *(LabPCBytePair *)func_88A00710(*(s32 *)((u8 *)D_88234940 + 0xDC), *(s16 *)(((LabPCSortControl *)(D_88234940 + 0xDC))->selection + 8));
+    selected = *(LabPCBytePair *)func_88A00710(SORT_DIALOG->control.collection, *(s16 *)(SORT_DIALOG->control.selection + 8));
     wrote = 0;
-    if (func_8800005C() == 0 && *(s32 *)(D_88234940 + 0xDC) == 0) {
+    if (func_8800005C() == 0 && SORT_DIALOG->control.collection == 0) {
         groups = 4;
     }
     for (group = 0; group != groups; group++) {
@@ -104,19 +106,19 @@ void LabPC_ApplyBytePairSortOrder(u8 mode) {
             first += 2 * (D_88A01C64 + group)[5];
             first += 9;
         } else {
-            first = func_88A00710(*(s32 *)(D_88234940 + 0xDC), 0);
-            count = func_88A007BC(*(s32 *)(D_88234940 + 0xDC));
+            first = func_88A00710(SORT_DIALOG->control.collection, 0);
+            count = func_88A007BC(SORT_DIALOG->control.collection);
         }
         if (count >= 2) {
             if (!wrote) {
-                *(s32 *)(D_88A01C64 + 4 * *(s32 *)((u8 *)D_88234940 + 0xDC) + 0x104) = 1;
+                *(s32 *)(D_88A01C64 + 4 * SORT_DIALOG->control.collection + 0x104) = 1;
                 alternate = func_88A008CC(first);
                 wrote = 1;
             }
             if (mode == 0) {
-                *(u8 (**)(u8))((u8 *)D_88234940 + 0xE4) = alternate ? LabPC_FindAlternateByteOrderIndex : LabPC_FindPrimaryByteOrderIndex;
+                SORT_DIALOG->control.rank = alternate ? LabPC_FindAlternateByteOrderIndex : LabPC_FindPrimaryByteOrderIndex;
             } else {
-                *(u8 (**)(u8))((u8 *)D_88234940 + 0xE4) = alternate ? func_80073600 : func_800735A0;
+                SORT_DIALOG->control.rank = alternate ? func_80073600 : func_800735A0;
             }
             for (j = 0, cursor = work; j < count; j++, cursor++) {
                 *cursor = (LabPCBytePair *)first;
@@ -127,13 +129,13 @@ void LabPC_ApplyBytePairSortOrder(u8 mode) {
         }
     }
     if (changed) {
-        first = func_88A00710(*(s32 *)(D_88234940 + 0xDC), 0);
-        count = func_88A007BC(*(s32 *)(D_88234940 + 0xDC));
+        first = func_88A00710(SORT_DIALOG->control.collection, 0);
+        count = func_88A007BC(SORT_DIALOG->control.collection);
         for (j = 0; j < count; j++, first += 2) {
             if (first[0] == selected.first && first[1] == selected.second) break;
         }
-        *(s16 *)(((LabPCSortControl *)(D_88234940 + 0xDC))->selection + 10) = j - (*(s16 *)(((LabPCSortControl *)(D_88234940 + 0xDC))->selection + 8) - *(s16 *)(((LabPCSortControl *)(D_88234940 + 0xDC))->selection + 10));
-        func_88001D0C(((LabPCSortControl *)(D_88234940 + 0xDC))->selection);
+        *(s16 *)(SORT_DIALOG->control.selection + 10) = j - (*(s16 *)(SORT_DIALOG->control.selection + 8) - *(s16 *)(SORT_DIALOG->control.selection + 10));
+        func_88001D0C(SORT_DIALOG->control.selection);
     }
 }
 
@@ -154,28 +156,28 @@ void func_8822D778(void) {
 
 // B closes the dialog; A applies the selected sort order before closing it.
 void LabPC_UpdateSortDialogInput(void) {
-    u8 *view;
+    LabPCTextList *view;
     u32 pressed;
 
     pressed = D_80087200->buttonsPressed;
-    view = (u8 *)D_88234940 + 0x20;
+    view = &SORT_DIALOG->content.text;
     if (pressed & B_BUTTON) {
         func_800226C0(72);
-        func_88004990((*(u8 **)D_88234940)[0], 0);
+        func_88004990(SORT_DIALOG->window->id, 0);
         D_880068B8 = 1;
     } else if (pressed & A_BUTTON) {
         func_800226C0(68);
-        LabPC_ApplyBytePairSortOrder(view[0x29]);
-        func_88004990((*(u8 **)D_88234940)[0], 0);
+        LabPC_ApplyBytePairSortOrder((u8)view->selected);
+        func_88004990(SORT_DIALOG->window->id, 0);
         D_880068B8 = 1;
     } else {
-        func_88002720(view + 0x28, *(u16 *)(view + 0xC), view + 0x2C);
+        func_88002720(&view->selected, view->count, &view->mask);
     }
 }
 
 extern void func_8821D930(u8 *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_190BB0.c
 void func_8822D874(void) {
-    func_8821D930(((u8 *)D_88234940) + 4);
+    func_8821D930((u8 *)&SORT_DIALOG->content);
 }
 
 // PORT: Util_Malloc is declared in port_types.h
@@ -191,13 +193,13 @@ void LabPC_CreateSortDialog(s32 collection, void *selection, void *label_overrid
     void *label;
     u32 i;
 
-    D_88234940 = Util_Malloc(232);
-    *(s32 *)(D_88234940 + 0xDC) = collection;
-    *(void **)(D_88234940 + 0xE0) = selection;
+    D_88234940 = Util_Malloc(sizeof(LabPCSortDialog)); // PORT: was 232 (the N64 size)
+    SORT_DIALOG->control.collection = collection;
+    SORT_DIALOG->control.selection = selection;
     for (i = 0; i < 2; i++) {
-        *(void **)(D_88234940 + 0x54 + i * 4) = func_8004C874(33, i + 28);
+        SORT_DIALOG->labels[i] = func_8004C874(33, i + 28);
     }
-    func_88002AA8((u8 *)D_88234940 + 0x20, 0, (u8 **)(D_88234940 + 0x54), 2, 8, 1, 6, 0, 0, 0, 0, 0, 0, D_88006020);
+    func_88002AA8(&SORT_DIALOG->content.text, 0, SORT_DIALOG->labels, 2, 8, 1, 6, 0, 0, 0, 0, 0, 0, D_88006020);
     switch (collection) {
     case 0:
         message = func_8800005C() ? 17 : 18;
@@ -214,14 +216,14 @@ void LabPC_CreateSortDialog(s32 collection, void *selection, void *label_overrid
         break;
     }
     func_8004C54C(74, label);
-    *(void **)(D_88234940 + 12) = func_8004C8A0((u8 *)D_88234940 + 0x5C, 128, 33, 27);
-    *(s32 *)(D_88234940 + 8) = 0;
-    *(s32 *)(D_88234940 + 16) = 4;
-    *(s16 *)(D_88234940 + 20) = 1;
-    *(s16 *)(D_88234940 + 22) = 4;
-    slot = func_88004804(D_88234940 + 4, 2, 320, 240, 4, 1, 220, 220, 180,
+    SORT_DIALOG->content.heading[0] = func_8004C8A0(SORT_DIALOG->buffer, 128, 33, 27);
+    SORT_DIALOG->content.align = 0;
+    SORT_DIALOG->content.font = 4;
+    SORT_DIALOG->content.spacingX = 1;
+    SORT_DIALOG->content.spacingY = 4;
+    slot = func_88004804(&SORT_DIALOG->content, 2, 320, 240, 4, 1, 220, 220, 180,
         (s32 *)LabPC_UpdateSortDialogInput, (s32 *)func_8822D874, (s32 *)func_8822D750, (s32 *)func_8822D778, 0, 0);
-    *(u8 **)D_88234940 = (u8 *)&D_8800ED50[slot];
+    SORT_DIALOG->window = &D_8800ED50[slot];
     D_880068B4 = 0;
 }
 

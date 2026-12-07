@@ -24,7 +24,7 @@ void *mem_pool_try_init(u32 arg0, s32 arg1) {
 
 void *mem_pool_init(void *arg0, s32 arg1) {
     MemPool3A00 *pool = arg0;
-    MemPoolBlock3A00 *first = (MemPoolBlock3A00 *)(pool + 1);
+    MemPoolBlock3A00 *first = (MemPoolBlock3A00 *)(pool + 1); // port_lint: ok n64_offset (the block after the header; the size above uses sizeof(MemPool3A00) too)
     s32 size = (arg1 & ~3) - (s32)sizeof(MemPool3A00);
 
     pool->available = size;
@@ -141,7 +141,7 @@ void MainPool_FinalizeAllocation(void *arg0) {
 
 void *MainPool_InitState(void *arg0, s32 arg1) {
     BumpState3A00 *state = arg0;
-    u8 *ptr = (u8 *)(state + 1);
+    u8 *ptr = (u8 *)(state + 1); // port_lint: ok n64_offset (the memory after the header; the size below uses sizeof(BumpState3A00) too)
 
     state->used = 0;
     state->freeSpace = (arg1 & ~3) - (s32)sizeof(BumpState3A00);
@@ -185,7 +185,7 @@ void MainPool_ResetStateToOffset(void *arg0, s32 arg1) {
 
 void MainPool_ResetState(void *arg0) {
     BumpState3A00 *state = arg0;
-    u8 *ptr = (u8 *)(state + 1);
+    u8 *ptr = (u8 *)(state + 1); // port_lint: ok n64_offset (the memory after the header)
 
     Port_VForgetRange(ptr, (size_t)state->used); // PORT: the blobs loaded into this state are released
 

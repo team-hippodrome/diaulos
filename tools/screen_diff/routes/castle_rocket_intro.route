@@ -1,0 +1,21 @@
+# Title -> Gym Leader Castle with the first six Johto gyms cleared (save editor): the cursor moves to the Team Rocket
+# Executive and the Rocket intro plays (fade 0x100: the castle dissolves through CellularTransition into the Rockets).
+# With smooth motion on, its in-between pictures showed streaks of the castle through the mask (libultraship
+# fix/interp-fill-rect-patterns). Check: PORT_INTERP_SHOTS=3570-3640 around the dissolve.
+@save round1.johto=63
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 600 shot:castle_enter
+600 shot:castle_wait
+A 400 shot:castle_a1
+A 400 shot:castle_a2
+300 shot:castle_a3
+300 shot:castle_a4
+300 shot:castle_a5
+300 shot:castle_a6

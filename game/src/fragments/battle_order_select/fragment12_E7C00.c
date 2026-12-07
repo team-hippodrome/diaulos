@@ -12,7 +12,7 @@ extern void func_800498C4(void); // PORT: declaration kept from the port branch 
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s8* HAL_Strcpy(s8*, s8*);
-void func_80023110(s32, s32);
+void func_80023110(s32, s32, s32);
 u8* func_8004D878(u8*, s32, u8*);
 
 
@@ -459,7 +459,7 @@ void func_81403938(Fragment12Side *arg0) {
         }
     }
     if (found) {
-        func_80023110(1, arg0->orientation /* PORT: extra argument dropped: 0 */);
+        func_80023110(1, arg0->orientation, 0);
     }
 }
 
@@ -522,11 +522,11 @@ void func_81403B7C(Fragment12Side *arg0, void *arg1)
         case 2: result = func_81403AE0(arg0); break;
     }
     if (arg0->rows.unk_CA8 > 410.0f) {
-        func_80023110(0, arg0->orientation /* PORT: extra argument dropped: 0 */);
+        func_80023110(0, arg0->orientation, 0);
     } else if (arg0->rows.unk_CA8 > 150.0f) {
-        func_80023110(0, arg0->orientation /* PORT: extra argument dropped: 1 */);
+        func_80023110(0, arg0->orientation, 1);
     } else if (arg0->rows.unk_CA8 > 20.0f) {
-        func_80023110(0, arg0->orientation /* PORT: extra argument dropped: 2 */);
+        func_80023110(0, arg0->orientation, 2);
     }
     func_81403828(arg0, out);
     func_81600A34(arg1, arg0, result, out[0], out[1], out[2], out[3]);

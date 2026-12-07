@@ -299,7 +299,7 @@ void func_87F0EE0C(unk_func_87F0EE0C *arg0) {
         arg0[i].unk_6B8_6 = 0;
         func_8005D9E0(i, arg0[i].unk_6A8);
     }
-    entry = (u8 *)(arg0 + 4);
+    entry = (u8 *)(arg0 + 4); // port_lint: ok n64_offset (4 whole ports of 0x6C0 bytes: the array end; host size == N64 size)
     for (i = 0; i < 18; i++) {
         func_87F0E978(entry, i);
         entry += 92;

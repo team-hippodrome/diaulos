@@ -1178,7 +1178,7 @@ void func_82405718(void *dst, void *state) {
         }
         if ((node >= base) && (phase < node->start)) {
             ratio = (((((f32) phase) + total) - ((f32) (node - 1)->end))) / (((f32) (node->start - (node - 1)->end)));
-            func_824054E4((u8 *) arg0, (u8 *) (node - 1), (u8 *) node, ratio);
+            func_824054E4((u8 *) arg0, (u8 *) (node - 1), (u8 *) node, ratio); // port_lint: ok n64_offset (node - 1 is the previous keyframe element)
             return;
         }
         node++;
@@ -1600,7 +1600,7 @@ void func_82406560(void *arg0)
     page = (*((s32 *) (state + 0x1D4))) / 5;
     value = ((*((s16 *) (((u8 (*)[2]) ((u8 *) state))[*((s32 *) (state + 0x1DC))] + 0x154))) + 5) / 5;
     current = *((s32 *) (state + 0x1D4));
-    if (((*((s32 *) (state + 0x1D4))) > 0) && ((*(u16 *) (controller + 0xC)) & 0x200))
+    if (((*((s32 *) (state + 0x1D4))) > 0) && (controller->buttonsRepeat & 0x200))
     {
       current--;
       // FAKE: empty statement present only for register allocation; without it the
@@ -1614,7 +1614,7 @@ void func_82406560(void *arg0)
       }
     }
     else
-      if (((*((s32 *) (state + 0x1D4))) < ((value * 5) - 1)) && ((*(u16 *) (controller + 0xC)) & 0x100))
+      if (((*((s32 *) (state + 0x1D4))) < ((value * 5) - 1)) && (controller->buttonsRepeat & 0x100))
     {
       current = *((s32 *) (state + 0x1D4));
       current = current + 1;
@@ -1625,14 +1625,14 @@ void func_82406560(void *arg0)
       changed = 1;
     }
     else
-      if ((page > 0) && ((*(u16 *) (controller + 0xC)) & 0x800))
+      if ((page > 0) && (controller->buttonsRepeat & 0x800))
     {
       current = *((s32 *) (state + 0x1D4));
       current = current - 5;
       changed = 1;
     }
     else
-      if ((page < (value - 1)) && ((*(u16 *) (controller + 0xC)) & 0x400))
+      if ((page < (value - 1)) && (controller->buttonsRepeat & 0x400))
     {
       current += 5;
       changed = 1;
@@ -1649,7 +1649,7 @@ void func_82406560(void *arg0)
       func_800226C0(1);
     }
     else
-      if (((*(u16 *) (controller + 0xC)) & 0x8000) && (!changed))
+      if ((controller->buttonsRepeat & 0x8000) && (!changed))
     {
       if ((func_824048A0(state, (*((s32 *) (state + 0x1D4)))) != 0) || ((*((s16 *) (((u8 (*)[2]) ((u8 *) state))[*((s32 *) (state + 0x1DC))] + 0x154))) < (*((s32 *) (state + 0x1D4)))))
       {

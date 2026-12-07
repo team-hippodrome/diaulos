@@ -28,6 +28,10 @@ s32 func_8006A600(u16, s32, s32);
 static void *sF9Images[6];
 static u8 *sF9Record;
 static u8 *sF9Mon;
+/* PORT: the editor state: a header, the 0x220-byte rows from 0x4C and the page state at 0x158C, about
+ * 0x15D0 bytes. The lifted D_8FB03DF8 storage is only 2488 bytes, so the rows and page state overwrote the lifted
+ * variables of the next fragment (and beyond). */
+static u8 sF9State[0x1800] __attribute__((aligned(16)));
 
 
 
@@ -1461,12 +1465,12 @@ void func_8FB031E0(void *arg0) {
 
 
 void func_8FB032C4(s32 arg0, s32 arg1) {
-    if ((*(s32 *)((u8 *)(&D_8FB03DF8) + (0x40))) != 2) {
+    if ((*(s32 *)((u8 *)(sF9State) + (0x40))) != 2) {
         do {
             func_80064D28();
-            func_8FB029B4(&D_8FB03DF8);
-            func_8FB031E0(&D_8FB03DF8);
-        } while ((*(s32 *)((u8 *)(&D_8FB03DF8) + (0x40))) != 2);
+            func_8FB029B4(sF9State);
+            func_8FB031E0(sF9State);
+        } while ((*(s32 *)((u8 *)(sF9State) + (0x40))) != 2);
     }
 }
 
@@ -1487,7 +1491,7 @@ void func_8FB03328(s32 arg0, s32 arg1) {
     func_8004C4B0(0xF);
     func_8004C4B0(0x2A);
     D_8FB03DF0 = func_80047588(0x1E, 0);
-    func_8FB02560((unk_D_8FB03DF8 *)&D_8FB03DF8);
+    func_8FB02560((unk_D_8FB03DF8 *)sF9State);
     func_80008514(sp24);
     func_800086A4(2);
     StageFade_StartFromOpaque(0x10);

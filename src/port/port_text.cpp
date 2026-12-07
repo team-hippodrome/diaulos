@@ -1,6 +1,6 @@
 // The port's own strings (translation/port.csv, the table Stadion uses; enhancements.h Port_PortString) and the game's
-// text as UTF-8 for the ImGui overlays (Port_TextToUtf8). Only the English column is read for now: translations and
-// subtitles are a later step.
+// text as UTF-8 for the ImGui overlays (Port_TextToUtf8). The overlays read the English column; the launcher's
+// language prompt reads the others (Port::PortString). Subtitles are a later step.
 #include "app_file.h"
 #include "enhancements/enhancements.h"
 
@@ -16,10 +16,8 @@
 #define PORT_TEXT_MALE 0xA9
 #define PORT_TEXT_FEMALE 0xBE
 
-namespace {
-
 // RFC 4180 rows (quoted cells may hold commas, doubled quotes and line breaks)
-std::vector<std::vector<std::string>> ParseCsvRows(const std::string& text) {
+std::vector<std::vector<std::string>> Port::ParseCsv(const std::string& text) {
     std::vector<std::vector<std::string>> rows(1);
     std::string cell;
     bool quoted = false;
@@ -53,9 +51,17 @@ std::vector<std::vector<std::string>> ParseCsvRows(const std::string& text) {
     return rows;
 }
 
-// id -> English cell
-const std::map<std::string, std::string>& Strings() {
-    static std::map<std::string, std::string> table;
+namespace {
+
+// id -> its cells (column index -> text), and the column of each language code
+struct StringTable {
+    std::map<std::string, std::vector<std::string>> rows;
+    std::map<std::string, size_t> columns;
+    size_t en = 1;
+};
+
+const StringTable& Table() {
+    static StringTable table;
     static std::once_flag once;
     std::call_once(once, [] {
         std::string text, where;
@@ -63,14 +69,14 @@ const std::map<std::string, std::string>& Strings() {
             fprintf(stderr, "[port text] %s not found: the port's strings show their ids\n", where.c_str());
             return;
         }
-        const auto rows = ParseCsvRows(text);
+        auto rows = Port::ParseCsv(text);
         if (rows.empty()) return;
-        size_t en = 1;
         for (size_t c = 0; c < rows[0].size(); c++) {
-            if (rows[0][c] == "en") en = c;
+            table.columns[rows[0][c]] = c;
+            if (rows[0][c] == "en") table.en = c;
         }
         for (size_t r = 1; r < rows.size(); r++) {
-            if (rows[r].size() > en) table[rows[r][0]] = rows[r][en];
+            if (!rows[r].empty()) table.rows[rows[r][0]] = std::move(rows[r]);
         }
     });
     return table;
@@ -79,9 +85,21 @@ const std::map<std::string, std::string>& Strings() {
 } // namespace
 
 extern "C" const char* Port_PortString(const char* id) {
-    const auto& t = Strings();
-    auto it = t.find(id != nullptr ? id : "");
-    return it != t.end() ? it->second.c_str() : id;
+    return Port::PortString(id != nullptr ? id : "", "en");
+}
+
+// The cell of `lang` (a port.csv column: en, es, jp, pt, de, ko, fr, it), the English one when it is empty
+const char* Port::PortString(const char* id, const char* lang) {
+    const StringTable& t = Table();
+    auto it = t.rows.find(id);
+    if (it == t.rows.end()) return id;
+    const std::vector<std::string>& cells = it->second;
+    auto col = t.columns.find(lang != nullptr ? lang : "en");
+    if (col != t.columns.end() && col->first != "id" && col->first != "note" && col->second < cells.size() &&
+        !cells[col->second].empty()) {
+        return cells[col->second].c_str();
+    }
+    return t.en < cells.size() ? cells[t.en].c_str() : id;
 }
 
 extern "C" int Port_TextToUtf8(const char* text, char* out, int size) {

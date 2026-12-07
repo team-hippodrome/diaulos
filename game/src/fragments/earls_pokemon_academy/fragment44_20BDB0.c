@@ -156,7 +156,7 @@ s16 func_8AF1E034(void) {
     result = 24;
     snapshot = D_8AF27930;
     sub = (u8 *)snapshot + 40;
-    cfg = (u8 *)snapshot + 68;
+    cfg = (u8 *)snapshot + 68; // port_lint: ok n64_offset (never read)
     if (func_8AF0326C(snapshot) == 0 && (state = snapshot->body.grid.moving) == 0) {
         {
             buttons = *(u16 *)((u8 *)D_8AF263C0 + 8);

@@ -21,23 +21,29 @@
 // count pointers from the arrays at unk_D_88104EA0.unk_38 (lists[0]) and unk_3C (lists[1]).
 //@src/fragments/29/fragment29_168330.c
 
+/* The GB Tower transfer screen (func_88104730; Util_Malloc(0x170) on the N64). N64 offsets noted.
+ * PORT: host layout: the window and string pointers the N64 keeps in 4-byte words are host pointers, and
+ * the Pokemon records (BoxEntry58) are host-sized, so everything after them moved. */
 typedef struct {
-    /* 0x000 */ u8 unk_00[12];
-    /* 0x00C */ unk_D_88104EA0_list lists[2];
-    /* 0x02C */ u8 unk_2C[20];
+    /* 0x000 */ LabWindowNode *windows[2];  // the menu and the two-column list windows (func_88004804 slots)
+    /* 0x008 */ LabListPair pair;            // kind-1 window content: lists[0] (N64 0x0C) and lists[1] (N64 0x1C)
+    /* 0x038 */ u8 **names[2];               // the name pointer tables behind pair.lists[i].strings
     /* 0x040 */ s32 unk_40;
     /* 0x044 */ s16 unk_44; // 0-2; func_88103DC8 passes it to func_88002720 with count 3
-    /* 0x046 */ u8 unk_46[2];
-    /* 0x048 */ u8 unk_48[90];
+    /* 0x048 */ F29TextMask menuMask;        // flags points at `flags`
+    /* 0x050 */ u8 flags[3];
+    /* 0x054 */ u8 *labels[3];               // func_8004C874(0x1E, 0x16 + i)
+    /* 0x060 */ u16 labelWidth;
+    /* 0x062 */ u8 buffer[0x40];
     /* 0x0A2 */ u8 selected;
     /* 0x0A3 */ u8 unk_A3;
     /* 0x0A4 */ BoxEntry58 entries[2]; // PORT: host-sized records (box pointer at the end)
-    /* 0x164 */ s32 unk_164;
-    /* 0x168 */ s32 unk_168;
-    /* 0x16C */ u8 unk_16C;
-    /* 0x16D */ s8 unk_16D;
-    /* 0x16E */ s8 unk_16E;
-    /* 0x16F */ s8 unk_16F; // copied to D_8800EF40 every frame by func_88103DC8
+    s32 unk_164;
+    s32 unk_168;
+    u8 unk_16C;
+    s8 unk_16D;
+    s8 unk_16E;
+    s8 unk_16F; // copied to D_8800EF40 every frame by func_88103DC8
 } unk_D_88104EA0;
 
 extern unk_D_88104EA0 *D_88104EA0;
@@ -55,10 +61,9 @@ void func_881038A0(void) {
     // state pointer is loaded through the byte array that precedes it: 0x88104EA0 is the
     // word at D_88104E80 + 0x20. IDO folds the addend into the %lo relocation, giving the
     // same lui/lw pair the target has.
-    mon = *(u8 **)(D_88104E80 + 0x20);
-    mon += (*(u8 **)(D_88104E80 + 0x20))[0xA2] * 0x60 + 0xAC;
+    mon = D_88104EA0->entries[D_88104EA0->selected].data; // PORT: was the N64 word at D_88104E80 + 0x20, + selected * 0x60 + 0xAC
     _bzero(mon, 0x58);
-    if ((*(u8 **)(D_88104E80 + 0x20))[0xA3] == 0x53) {
+    if (D_88104EA0->unk_A3 == 0x53) {
         mon[2] = D_88104E50;
         mon[3] = D_88104E51;
         mon[4] = D_88104E52;
@@ -80,7 +85,7 @@ void func_881038A0(void) {
     }
     func_80035700(guRandom() + osGetCount());
     *(u16 *)(mon + 0x16) = func_8003570C();
-    mon[0] = (*(u8 **)(D_88104E80 + 0x20))[0xA3];
+    mon[0] = D_88104EA0->unk_A3;
     *(u16 *)(mon + 6) = 0x7D0;
     mon[0x1D] = 5;
     mon[0x1C] = 0x46;
@@ -153,35 +158,20 @@ void func_88103B90(void) {
 
 // PORT: Util_Free is declared in port_types.h
 void func_88103BB8(void) {
-    u32 var_s0;
-    s32 offset;
-    void *state;
-    state = D_88104EA0;
-    var_s0 = 0;
-    offset = 0;
-    if (*(u16 *)((u8 *)state + 0x10) != 0) {
-        do {
-            Util_Free(*(void **)((u8 *)*(void **)((u8 *)state + 0x38) + offset));
-            state = D_88104EA0;
-            var_s0 += 1;
-            offset += 4;
-        } while (var_s0 < *(u16 *)((u8 *)state + 0x10));
-        var_s0 = 0;
+    unk_D_88104EA0 *state = D_88104EA0;
+    u32 i;
+
+    for (i = 0; i < state->pair.lists[0].count; i++) {
+        Util_Free(state->names[0][i]);
     }
-    if (*(u16 *)((u8 *)state + 0x20) != 0) {
-        offset = 0;
-        do {
-            Util_Free(*(void **)((u8 *)*(void **)((u8 *)state + 0x3C) + offset));
-            state = D_88104EA0;
-            var_s0 += 1;
-            offset += 4;
-        } while (var_s0 < *(u16 *)((u8 *)state + 0x20));
+    for (i = 0; i < state->pair.lists[1].count; i++) {
+        Util_Free(state->names[1][i]);
     }
-    Util_Free(*(void **)((u8 *)state + 0x18));
-    Util_Free(*(void **)((u8 *)D_88104EA0 + 0x28));
-    Util_Free(*(void **)((u8 *)D_88104EA0 + 0x38));
-    Util_Free(*(void **)((u8 *)D_88104EA0 + 0x3C));
-    Util_Free(D_88104EA0);
+    Util_Free(state->pair.lists[0].mask.flags);
+    Util_Free(state->pair.lists[1].mask.flags);
+    Util_Free(state->names[0]);
+    Util_Free(state->names[1]);
+    Util_Free(state);
 }
 
 
@@ -192,8 +182,8 @@ void func_88103CAC(void) {
 }
 
 void func_88103CE0(void) {
-    func_88004990(**(u8 **)((u8 *)D_88104EA0 + 0), 0);
-    func_88004990(**(u8 **)((u8 *)D_88104EA0 + 4), 0);
+    func_88004990(D_88104EA0->windows[0]->id, 0);
+    func_88004990(D_88104EA0->windows[1]->id, 0);
     D_880068B8 = 1;
 }
 
@@ -223,7 +213,7 @@ extern s32 GbTower_PollPortState(s32);
 // unk_16F is copied to D_8800EF40, and D_88006868 to D_8800EF41 unless unk_16F is -1.
 void func_88103DC8(void) {
     s32 pad; // FAKE: unused stack slot at sp+0x24; diff score 26 without it.
-    unk_D_88104EA0_list *list;
+    LabListColumn *list;
     Box *target;
     s32 row;
     s32 pressed;
@@ -287,12 +277,12 @@ void func_88103DC8(void) {
             row = D_88104EA0->unk_44;
             switch (row) {
                 case 1:
-                    list = &D_88104EA0->lists[0];
-                    target = &D_88A01C34[D_88A01C30[0].count + list->cursor];
+                    list = &D_88104EA0->pair.lists[0];
+                    target = &D_88A01C34[D_88A01C30[0].count + list->selection];
                     break;
                 case 2:
-                    list = &D_88104EA0->lists[1];
-                    target = &D_88A01C34[D_88A01C30[1].count + D_88A01C30[0].count + list->cursor];
+                    list = &D_88104EA0->pair.lists[1];
+                    target = &D_88A01C34[D_88A01C30[1].count + D_88A01C30[0].count + list->selection];
                     break;
             }
             if (D_88104EA0->unk_40 != 0) {
@@ -309,7 +299,7 @@ void func_88103DC8(void) {
                         D_88104EA0->unk_40 = 0;
                     }
                 } else {
-                    func_88002720(&D_88104EA0->unk_44, 3, D_88104EA0->unk_48);
+                    func_88002720(&D_88104EA0->unk_44, 3, &D_88104EA0->menuMask);
                 }
             } else {
                 pressed = D_80087200->buttonsPressed;
@@ -319,7 +309,7 @@ void func_88103DC8(void) {
                 } else if (pressed & A_BUTTON) {
                     func_88103D30(target);
                 } else if (row == 1 || row == 2) {
-                    func_88002720(&list->cursor, list->count, list->unk_08);
+                    func_88002720(&list->selection, list->count, &list->mask);
                 }
             }
         }
@@ -346,43 +336,43 @@ void func_88104214(void)
     s32 x;
     s32 y;
     s16 row;
-    u8 *list;
+    LabListColumn *list;
     u8 *entry;
     s32 var;
     u8 pad[4]; // FAKE: unused stack slot; without it the frame is 0x160, sp48 sits at sp+0x44, and the diff score is 95.
     u8 sp48[0x100];
 
-    if (*(u8 *)((u8 *)D_88104EA0 + 0x16C) != 0) {
+    if (D_88104EA0->unk_16C != 0) {
         func_800498C4();
         func_800496A4(8, 1);
         func_80049064(0xA9, 0xC1, 1, func_8004C874(0x1E, 0x1B));
         func_800499EC();
         return;
     }
-    switch (*(s16 *)((u8 *)D_88104EA0 + 0x44)) {
+    switch (D_88104EA0->unk_44) {
     case 1:
-        list = (u8 *)D_88104EA0 + 0xC;
+        list = &D_88104EA0->pair.lists[0];
         entry = (u8 *)&D_88A01C34[D_88A01C30[0].count];
         break;
     case 2:
-        list = (u8 *)D_88104EA0 + 0x1C;
+        list = &D_88104EA0->pair.lists[1];
         entry = (u8 *)&D_88A01C34[D_88A01C30[1].count + D_88A01C30[0].count];
         break;
     }
     gSPDisplayList(D_800D0510++, D_80094E38);
     func_88002BA0(0xFF, 0xFF, 0xFF);
     func_8004D334(0xEF, 0);
-    if (*(s32 *)((u8 *)D_88104EA0 + 0x164) == 0 && func_8800005C() == 0) {
+    if (D_88104EA0->unk_164 == 0 && func_8800005C() == 0) {
         func_8004D40C(2);
-        func_8004D5B8(func_80049290(8, 1, *(s32 *)((u8 *)D_88104EA0 + 0x54)) + 0x50,
+        func_8004D5B8(func_80049290(8, 1, (const char *)D_88104EA0->labels[0]) + 0x50,
             0xC9, 0, (const char *)D_88104E70, D_88A01C34[0].count, D_88A01C34[0].capacity);
     }
-    switch (*(s16 *)((u8 *)D_88104EA0 + 0x44)) {
+    switch (D_88104EA0->unk_44) {
     case 1:
     case 2:
-        x = *(u16 *)((u8 *)D_88104EA0 + 0x34) + 0x139;
+        x = D_88104EA0->pair.width + 0x139;
         y = 0x83;
-        for (i = 0; i < *(u16 *)(list + 4); i++) {
+        for (i = 0; i < list->count; i++) {
             func_88000FC4(x, y, 1, 2, ((Box *)entry)->count, ((Box *)entry)->capacity);
             y += 0x14;
             entry += sizeof(Box); // PORT: was 0x18
@@ -392,40 +382,40 @@ void func_88104214(void)
     gSPDisplayList(D_800D0510++, D_80094F50);
     func_800498C4();
     func_800496A4(4, 1);
-    switch (*(s16 *)((u8 *)D_88104EA0 + 0x44)) {
+    switch (D_88104EA0->unk_44) {
     case 1:
     case 2:
-        func_88002820(0x133, 0x82, 0, *(s32 *)list, *(u16 *)(list + 4),
-            *(s16 *)((u8 *)D_88104EA0 + 0x32), list + 8);
+        func_88002820(0x133, 0x82, 0, list->strings, list->count,
+            D_88104EA0->pair.spacingY, &list->mask);
         break;
     }
     func_800496A4(8, 1);
-    if (*(s32 *)((u8 *)D_88104EA0 + 0x164) != 0) {
+    if (D_88104EA0->unk_164 != 0) {
         var = func_800472E0(func_8004C874(0x1E, 0x19));
         var = var * 0x1A - 6;
         func_8004989C(0x1A);
-        func_8004C54C(0x19, func_8004B7A4(*(u8 *)((u8 *)D_88104EA0 + 0xA3)));
-        func_8004C54C(0x4B, ((s32 *)((u8 *)D_88104EA0 + 0x54))[*(s16 *)((u8 *)D_88104EA0 + 0x44)]);
+        func_8004C54C(0x19, func_8004B7A4(D_88104EA0->unk_A3));
+        func_8004C54C(0x4B, D_88104EA0->labels[D_88104EA0->unk_44]);
         func_80049064(0xA9, 0xCB - (var >> 1), 1, func_8004C8A0(sp48, 0x100, 0x1E, 0x19));
     } else {
         func_8004989C(0x1A);
-        func_80048E30(D_8800687C, 0x4A, 0x81, (u8 *)D_88104EA0 + 0x62, 1);
+        func_80048E30(D_8800687C, 0x4A, 0x81, D_88104EA0->buffer, 1);
         if (func_8800005C() != 0) {
-            func_80048E30(D_8800687C, 0x4A, 0xF7, *(u8 **)((u8 *)D_88104EA0 + 0x5C), 1);
+            func_80048E30(D_8800687C, 0x4A, 0xF7, D_88104EA0->labels[2], 1);
         } else {
-            func_88002820(0x4A, 0xC3, 0, (u8 *)D_88104EA0 + 0x54, 3, 6, (u8 *)D_88104EA0 + 0x48);
+            func_88002820(0x4A, 0xC3, 0, D_88104EA0->labels, 3, 6, &D_88104EA0->menuMask);
         }
     }
     func_800499EC();
-    if (*(s32 *)((u8 *)D_88104EA0 + 0x164) == 0) {
-        func_880009A8(*(s32 *)((u8 *)D_88104EA0 + 0x40), 0x4A,
-            *(s16 *)((u8 *)D_88104EA0 + 0x44) * 0x1A + 0xC3,
-            *(s16 *)((u8 *)D_88104EA0 + 0x60), 0x14, 5, 5);
+    if (D_88104EA0->unk_164 == 0) {
+        func_880009A8(D_88104EA0->unk_40, 0x4A,
+            D_88104EA0->unk_44 * 0x1A + 0xC3,
+            D_88104EA0->labelWidth, 0x14, 5, 5);
     }
-    if (*(s32 *)((u8 *)D_88104EA0 + 0x40) == 0) {
-        row = (*(s16 *)((u8 *)D_88104EA0 + 0x44) == 1) ? *(s16 *)((u8 *)D_88104EA0 + 0x12) : *(s16 *)((u8 *)D_88104EA0 + 0x22);
-        func_880009A8(*(s32 *)((u8 *)D_88104EA0 + 0x164) == 0, 0x133, row * 0x14 + 0x82,
-            *(s16 *)((u8 *)D_88104EA0 + 0x36), 0x10, 7, 5);
+    if (D_88104EA0->unk_40 == 0) {
+        row = (D_88104EA0->unk_44 == 1) ? D_88104EA0->pair.lists[0].selection : D_88104EA0->pair.lists[1].selection;
+        func_880009A8(D_88104EA0->unk_164 == 0, 0x133, row * 0x14 + 0x82,
+            D_88104EA0->pair.totalWidth, 0x10, 7, 5);
     }
 }
 /* mkdraft:func_88104214 end */
@@ -443,133 +433,108 @@ s32 func_88104730(u8 arg0) {
     u32 i;
     u32 j;
     u32 off;
-    u8 *list;
+    LabListColumn *list;
     u8 *entry;
+    unk_D_88104EA0 *state;
 
-    D_88104EA0 = Util_Malloc(0x170);
+    D_88104EA0 = Util_Malloc(sizeof(unk_D_88104EA0)); // PORT: was 0x170 (the N64 size)
+    state = D_88104EA0;
     if (arg0 == 0x53) {
-        ((u8 *)D_88104EA0)[0xA2] = 0;
+        state->selected = 0;
     } else {
-        ((u8 *)D_88104EA0)[0xA2] = 1;
+        state->selected = 1;
     }
-    ((u8 *)D_88104EA0)[0xA3] = arg0;
-    *(s32 *)((u8 *)D_88104EA0 + 0x8) = 0;
-    *(s32 *)((u8 *)D_88104EA0 + 0x2C) = 4;
-    *(s16 *)((u8 *)D_88104EA0 + 0x30) = 1;
-    *(s16 *)((u8 *)D_88104EA0 + 0x32) = 4;
+    state->unk_A3 = arg0;
+    state->pair.unk_00 = 0;
+    state->pair.font = 4;
+    state->pair.spacingX = 1;
+    state->pair.spacingY = 4;
     entry = (u8 *)&D_88A01C34[D_88A01C30[0].count];
     for (i = 0; i < 2; i++) {
         j = 0;
+        list = &state->pair.lists[i];
         if (i == 0) {
-            list = (u8 *)D_88104EA0 + 0xC;
-            *(u16 *)(list + 4) = func_8005CB38(D_88006868, 0x21);
-            *(void **)((u8 *)D_88104EA0 + 0x38) = Util_Malloc(*(u16 *)(list + 4) * 4);
-            if (*(u16 *)(list + 4) != 0) {
-                off = 0;
-                do {
-                    *(void **)((u8 *)*(void **)((u8 *)D_88104EA0 + 0x38) + off) = Util_Malloc(9);
-                    func_8005EE88(D_88006868, j, *(void **)((u8 *)*(void **)((u8 *)D_88104EA0 + 0x38) + off));
-                    j++;
-                    off += 4;
-                } while (j < *(u16 *)(list + 4));
-                j = 0;
-            }
-            *(void **)list = *(void **)((u8 *)D_88104EA0 + 0x38);
+            list->count = func_8005CB38(D_88006868, 0x21);
         } else {
-            list = (u8 *)D_88104EA0 + 0x1C;
-            *(u16 *)(list + 4) = func_800532C4(0x11);
-            *(void **)((u8 *)D_88104EA0 + 0x3C) = Util_Malloc(*(u16 *)(list + 4) * 4);
-            if (*(u16 *)(list + 4) != 0) {
-                off = 0;
-                do {
-                    *(void **)((u8 *)*(void **)((u8 *)D_88104EA0 + 0x3C) + off) = Util_Malloc(0x12);
-                    func_80053524(j, *(void **)((u8 *)*(void **)((u8 *)D_88104EA0 + 0x3C) + off));
-                    j++;
-                    off += 4;
-                } while (j < *(u16 *)(list + 4));
-                j = 0;
+            list->count = func_800532C4(0x11);
+        }
+        state->names[i] = Util_Malloc(list->count * sizeof(u8 *)); // PORT: was count * 4
+        for (j = 0; j < list->count; j++) {
+            if (i == 0) {
+                state->names[i][j] = Util_Malloc(9);
+                func_8005EE88(D_88006868, j, state->names[i][j]);
+            } else {
+                state->names[i][j] = Util_Malloc(0x12);
+                func_80053524(j, state->names[i][j]);
             }
-            *(void **)list = *(void **)((u8 *)D_88104EA0 + 0x3C);
         }
-        *(s16 *)(list + 6) = 0;
-        *(s32 *)(list + 8) = 0;
-        *(void **)(list + 0xC) = Util_Malloc(*(u16 *)(list + 4));
-        if (*(u16 *)(list + 4) != 0) {
-            do {
-                if (((Box *)entry)->capacity == ((Box *)entry)->count) {
-                    *(s32 *)(list + 8) = 1;
-                    ((u8 *)*(void **)(list + 0xC))[j] = 1;
-                    if (j == *(s16 *)(list + 6)) {
-                        *(s16 *)(list + 6) = *(s16 *)(list + 6) + 1;
-                    }
-                } else {
-                    ((u8 *)*(void **)(list + 0xC))[j] = 0;
+        list->strings = state->names[i];
+        list->selection = 0;
+        list->mask.enabled = 0;
+        list->mask.flags = Util_Malloc(list->count);
+        for (j = 0; j < list->count; j++) {
+            if (((Box *)entry)->capacity == ((Box *)entry)->count) {
+                list->mask.enabled = 1;
+                list->mask.flags[j] = 1;
+                if (j == list->selection) {
+                    list->selection = list->selection + 1;
                 }
-                j++;
-                entry += sizeof(Box); // PORT: was 0x18
-            } while (j < *(u16 *)(list + 4));
+            } else {
+                list->mask.flags[j] = 0;
+            }
+            entry += sizeof(Box); // PORT: was 0x18
         }
     }
-    *(s32 *)((u8 *)D_88104EA0 + 0x40) = 1;
-    *(s16 *)((u8 *)D_88104EA0 + 0x44) = 0;
-    _bzero((u8 *)D_88104EA0 + 0x50, 3);
-    *(s32 *)((u8 *)D_88104EA0 + 0x48) = 0;
-    *(u8 **)((u8 *)D_88104EA0 + 0x4C) = (u8 *)D_88104EA0 + 0x50;
+    state->unk_40 = 1;
+    state->unk_44 = 0;
+    _bzero(state->flags, 3);
+    state->menuMask.enabled = 0;
+    state->menuMask.flags = state->flags;
     if (func_8800005C() != 0 || D_88A01C34[0].capacity == D_88A01C34[0].count) {
-        *(s32 *)((u8 *)D_88104EA0 + 0x48) = 1;
-        *(u8 *)((u8 *)D_88104EA0 + 0x50) = 1;
-        *(s16 *)((u8 *)D_88104EA0 + 0x44) = 1;
+        state->menuMask.enabled = 1;
+        state->flags[0] = 1;
+        state->unk_44 = 1;
     }
-    if (func_8800005C() != 0 || *(u16 *)((u8 *)D_88104EA0 + 0x10) == *(s16 *)((u8 *)D_88104EA0 + 0x12)) {
-        *(s32 *)((u8 *)D_88104EA0 + 0x48) = 1;
-        *(u8 *)((u8 *)D_88104EA0 + 0x51) = 1;
-        if (*(s16 *)((u8 *)D_88104EA0 + 0x44) == 1) {
-            *(s16 *)((u8 *)D_88104EA0 + 0x44) = 2;
+    if (func_8800005C() != 0 || state->pair.lists[0].count == state->pair.lists[0].selection) {
+        state->menuMask.enabled = 1;
+        state->flags[1] = 1;
+        if (state->unk_44 == 1) {
+            state->unk_44 = 2;
         }
     }
-    if (*(u16 *)((u8 *)D_88104EA0 + 0x20) == *(s16 *)((u8 *)D_88104EA0 + 0x22)) {
-        *(s32 *)((u8 *)D_88104EA0 + 0x48) = 1;
-        *(u8 *)((u8 *)D_88104EA0 + 0x52) = 1;
-        if (*(s16 *)((u8 *)D_88104EA0 + 0x44) == 2) {
+    if (state->pair.lists[1].count == state->pair.lists[1].selection) {
+        state->menuMask.enabled = 1;
+        state->flags[2] = 1;
+        if (state->unk_44 == 2) {
             func_88103BB8();
             return 0;
         }
     }
-    /* FAKE: dead copy of the func_88004804 result into the scratch local `off`;
-       the copy is coalesced away, but its uop numbering makes IDO place the
-       D_8800ED50 lui one slot before the index subu. Score without: 60. */
     off = func_88004804(NULL, 3, 0x35, 0x70, 0, 3, 0xFF, 0xFF, 0xFF, func_88103DC8, func_88104214, func_88103B90, func_88103CAC, 0, 0);
-    *(void **)((u8 *)D_88104EA0 + 0) = &D_8800ED50[off];
-    *(s16 *)((u8 *)*(void **)((u8 *)D_88104EA0) + 0x10) = 0xE9;
-    *(s16 *)((u8 *)*(void **)((u8 *)D_88104EA0) + 0x12) = 0xB6;
-    *(void **)((u8 *)D_88104EA0 + 4) = &D_8800ED50[func_88004804((u8 *)D_88104EA0 + 8, 1, 0x11E, 0x70, 0, 3, 0xFF, 0xFF, 0xFF, D_88000E4C, D_88000E4C, D_88000E4C, D_88000E4C, 0, 0)];
+    state->windows[0] = &D_8800ED50[off];
+    state->windows[0]->window.targetWidth = 0xE9; // PORT: was the N64 words at window + 0x10 / 0x12
+    state->windows[0]->window.targetHeight = 0xB6;
+    state->windows[1] = &D_8800ED50[func_88004804(&state->pair, 1, 0x11E, 0x70, 0, 3, 0xFF, 0xFF, 0xFF, D_88000E4C, D_88000E4C, D_88000E4C, D_88000E4C, 0, 0)];
     D_880068B4 = 0;
     func_8004C54C(0x19, func_8004B7A4(arg0));
-    func_8004C8A0((u8 *)D_88104EA0 + 0x62, 0x40, 0x1E, 0x15);
-    j = 0;
-    for (; j < 3; j++) {
-        *(s32 *)((u8 *)D_88104EA0 + 0x54 + j * 4) = func_8004C874(0x1E, j + 0x16);
+    func_8004C8A0(state->buffer, 0x40, 0x1E, 0x15);
+    for (j = 0; j < 3; j++) {
+        state->labels[j] = func_8004C874(0x1E, j + 0x16);
     }
     if (func_8800005C() != 0) {
-        *(u16 *)((u8 *)D_88104EA0 + 0x60) = func_80049290(8, 1, *(void **)((u8 *)D_88104EA0 + 0x5C));
+        state->labelWidth = func_80049290(8, 1, (const char *)state->labels[2]);
     } else {
-        *(u16 *)((u8 *)D_88104EA0 + 0x60) = func_80049290(8, 1, *(void **)((u8 *)D_88104EA0 + 0x54)) + 0x22;
-        j = 0;
-        /* FAKE: keeps the max-loop counter web on s0/s1 (score without: 40). */
-        off = j;
-        do {
-            *(u16 *)((u8 *)D_88104EA0 + 0x60) =
-                (func_80049290(8, 1, *(void **)((u8 *)D_88104EA0 + 0x58 + off)) < *(u16 *)((u8 *)D_88104EA0 + 0x60))
-                    ? *(u16 *)((u8 *)D_88104EA0 + 0x60)
-                    : func_80049290(8, 1, *(void **)((u8 *)D_88104EA0 + 0x58 + off));
-            off += 4;
-        } while (off != 8);
+        state->labelWidth = func_80049290(8, 1, (const char *)state->labels[0]) + 0x22;
+        for (j = 1; j < 3; j++) {
+            s32 width = func_80049290(8, 1, (const char *)state->labels[j]);
+            state->labelWidth = (width < state->labelWidth) ? state->labelWidth : width;
+        }
     }
-    *(s32 *)((u8 *)D_88104EA0 + 0x164) = 0;
-    *(s32 *)((u8 *)D_88104EA0 + 0x168) = 1;
-    *(u8 *)((u8 *)D_88104EA0 + 0x16C) = 0;
-    *(u8 *)((u8 *)D_88104EA0 + 0x16D) = 0;
-    *(u8 *)((u8 *)D_88104EA0 + 0x16E) = 0;
-    *(s8 *)((u8 *)D_88104EA0 + 0x16F) = -1;
+    state->unk_164 = 0;
+    state->unk_168 = 1;
+    state->unk_16C = 0;
+    state->unk_16D = 0;
+    state->unk_16E = 0;
+    state->unk_16F = -1;
     return 1;
 }

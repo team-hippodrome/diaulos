@@ -1,5 +1,7 @@
 #include "Engine.h"
 #include "rom_check.h"
+#include "language_rom.h"
+#include <libultraship/bridge/consolevariablebridge.h>
 #include "interp.h"
 #include "port_platform.h"
 #include "launcher.h"
@@ -296,6 +298,25 @@ static int RunGame(int argc, char** argv) {
             return 1;
         }
     }
+    // A European ROM beside the US one: its text and announcer (language_rom.h). The launcher's Language button sets
+    // PORT_LANGUAGE_ROM=<path>; the command line can set it too.
+    if (const char* langRom = getenv("PORT_LANGUAGE_ROM"); langRom != nullptr && langRom[0] != '\0') {
+        const std::string error = Port::LoadLanguageRom(langRom);
+        if (!error.empty()) {
+            fprintf(stderr, "[language] %s %s: the game stays in English\n", langRom, error.c_str());
+        }
+    }
+    // The US ROM's text: English or an AI translation (translation/en.csv), rebuilt into a text archive the Options'
+    // Language row can switch in game. PORT_TEXT_LANGUAGE=<es|fr|de|it|pt>, else the setting gPort.TextLanguage (the
+    // launcher's Language and the Options' row). A language ROM comes first: it is the official script.
+    if (!Port_LangRomActive()) {
+        const char* lang = getenv("PORT_TEXT_LANGUAGE");
+        const std::string chosen = lang != nullptr ? lang : CVarGetString("gPort.TextLanguage", "");
+        if (const std::string error = Port::LoadTextTranslation(chosen.c_str()); !error.empty()) {
+            fprintf(stderr, "[language] text %s: %s; English instead\n", chosen.c_str(), error.c_str());
+            Port::LoadTextTranslation("");
+        }
+    }
     Port::EnsureGameFonts(); // (the launcher loads them when it shows)
     Port_Enh_InstallOverlay(Port::GetWindow()->GetGui().get()); // the summary bars beside the picture
     if (!Port::RunShaderWarmup()) {
@@ -305,6 +326,7 @@ static int RunGame(int argc, char** argv) {
     // The resident image's data (asm-side data, src/port/data_lift.c) is in place before the game starts, as the N64's
     // boot code copies it from ROM; fragments are lifted as they load (Port_FragmentLoaded).
     Lift_LoadImage(0);
+    Port_LangRomPatchResident();
     Lift_AuditAll();
     Main();
     // The window must be driven from the process's main thread; game threads run on host threads.

@@ -191,21 +191,21 @@ void func_864004B4(s32 arg0, s32 arg1) {
         return;
     }
     obj = (MinigameModelSlot *)D_8009491C->unk_000.unk_14;
-    idx = D_86409718[(*((s32 *)(obj + 0x1C)) % 16) / 2];
-    alpha = 255.0f; alpha -= (255.0f * (f32)*((s32 *)(obj + 0x1C))) / (f32)((((f32)func_80001FF0() / 60.0f) * 6.0f) >= 0.0f ? (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) + 0.5f) : (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) - 0.5f));
-    if (*((s32 *)(obj + 0xC)) & 0x01000000) {
+    idx = D_86409718[(obj->frames % 16) / 2];
+    alpha = 255.0f; alpha -= (255.0f * (f32)obj->frames) / (f32)((((f32)func_80001FF0() / 60.0f) * 6.0f) >= 0.0f ? (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) + 0.5f) : (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) - 0.5f));
+    if (obj->flags & 0x01000000) {
         r = 0x8C;
         g = 0x8C;
         b = 0xC8;
-    } else if (*((s32 *)(obj + 0xC)) & 0x02000000) {
+    } else if (obj->flags & 0x02000000) {
         r = 0x8C;
         g = 0xC8;
         b = 0x8C;
-    } else if (*((s32 *)(obj + 0xC)) & 0x04000000) {
+    } else if (obj->flags & 0x04000000) {
         r = 0xDC;
         g = 0x8C;
         b = 0x8C;
-    } else if (*((s32 *)(obj + 0xC)) & 0x08000000) {
+    } else if (obj->flags & 0x08000000) {
         r = 0xDC;
         g = 0x8C;
         b = 0x8C;

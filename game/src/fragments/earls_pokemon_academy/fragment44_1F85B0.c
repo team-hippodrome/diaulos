@@ -438,9 +438,9 @@ void func_8AF0ACDC(void) {
         func_8004C54C(0x2F, func_8004C874(0xC, D_8AF263C4[s1[0xD]]));
     } else {
         sa = func_8004C874(0xC, D_8AF263C4[s1[0xD]]);
-        sprintf((char *)(D_8AF26944 + 1), // PORT: was + 0x52C bytes, the next list object
+        sprintf((char *)(D_8AF26944 + 1), // PORT: was + 0x52C bytes, the next list object; port_lint: ok n64_offset
                 "%s/%s", sa, func_8004C874(0xC, D_8AF263C4[s1[0xE]]));
-        func_8004C54C(0x2F, (u8 *)(D_8AF26944 + 1));
+        func_8004C54C(0x2F, (u8 *)(D_8AF26944 + 1)); // port_lint: ok n64_offset (next list object as scratch, as above)
     }
 }
 

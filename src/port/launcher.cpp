@@ -3,8 +3,12 @@
 // cartridge ROM, gb_cart_art.h; game, trainer from the save, save file) and a bar with the Stadium 2 ROM, its save and
 // PLAY. The choices are remembered in diaulos.cfg.json and passed to the game the way the command line does
 // (PORT_FLASH_FILE, PORT_GB_ROM*, PORT_GB_SAVE*). Auto-play skips it next time (hold Shift while starting to see it
-// again); Debug adds the battle debug aids (Files & help). Not carried over from Stadion yet: the save editor and the
-// Stadium save repair (Stadium 1's save layout), cheats, the language prompt and Stadion's enhancements. Controls
+// again); Debug adds the battle debug aids (Files & help). Language picks the game's text: English, an AI translation
+// of the US text (translation/en.csv, gPort.TextLanguage, also the game's Options) or a European ROM beside the US one (language_rom.h,
+// PORT_LANGUAGE_ROM). The first time a Stadium 2 ROM is in, TRANSLATION.md's language prompt offers the AI translation
+// in the system language and the game's. Not carried
+// over from Stadion yet: the save editor and the Stadium save repair (Stadium 1's save layout), cheats and Stadion's
+// enhancements. Controls
 // swaps the player cards for the key and controller bindings of each player (libultraship's ControlDeck mappings).
 // Renderer picks libultraship's window backend (Window.Backend.Id); the window takes it only when it is created, so a
 // change shows a Restart button that starts the program again on the launcher (main.cpp RelaunchToLauncher).
@@ -24,6 +28,7 @@
 #include "save_file.h"
 #include "Engine.h"
 #include "rom_check.h"
+#include "language_rom.h"
 #include "pad_assign.h"
 #include "enhancements/enhancements.h"
 
@@ -82,6 +87,9 @@ struct GbSlot {
 
 struct State {
     std::string rom, save;
+    std::string languageRom;       // a European ROM beside the US one (language_rom.h), "" for English
+    std::string textLanguage;      // an AI translation of the US ROM's text (es, pt, de, fr, it), "" for none
+    bool languagePrompted = false; // the first-boot language prompt was answered
     std::array<GbSlot, 4> gb;
     bool autoPlay = false, debug = false;
     bool smooth = false; // frame interpolation (interp.cpp)
@@ -222,6 +230,9 @@ State Load() {
     const auto directory = fs::u8path(Ship::Context::GetAppDirectoryPath());
     s.rom = Port::ResolveLauncherPath(CVarGetString(Key("Rom").c_str(), ""), directory);
     s.save = Port::ResolveLauncherPath(CVarGetString(Key("Save").c_str(), DefaultSave().c_str()), directory);
+    s.languageRom = Port::ResolveLauncherPath(CVarGetString(Key("LanguageRom").c_str(), ""), directory);
+    s.textLanguage = CVarGetString("gPort.TextLanguage", "");
+    s.languagePrompted = CVarGetInteger(Key("LanguagePrompted").c_str(), 0) != 0;
     for (int i = 0; i < 4; i++) {
         s.gb[i].enabled = CVarGetInteger(GbKey(i, "Enabled").c_str(), 0) != 0;
         s.gb[i].rom = Port::ResolveLauncherPath(CVarGetString(GbKey(i, "Rom").c_str(), ""), directory);
@@ -243,6 +254,9 @@ void Store(const State& s) {
     const auto directory = fs::u8path(Ship::Context::GetAppDirectoryPath());
     CVarSetString(Key("Rom").c_str(), Port::StoreLauncherPath(s.rom, directory).c_str());
     CVarSetString(Key("Save").c_str(), Port::StoreLauncherPath(s.save, directory).c_str());
+    CVarSetString(Key("LanguageRom").c_str(), Port::StoreLauncherPath(s.languageRom, directory).c_str());
+    CVarSetString("gPort.TextLanguage", s.textLanguage.c_str());
+    CVarSetInteger(Key("LanguagePrompted").c_str(), s.languagePrompted ? 1 : 0);
     for (int i = 0; i < 4; i++) {
         CVarSetInteger(GbKey(i, "Enabled").c_str(), s.gb[i].enabled ? 1 : 0);
         CVarSetString(GbKey(i, "Rom").c_str(), Port::StoreLauncherPath(s.gb[i].rom, directory).c_str());
@@ -327,6 +341,98 @@ std::string CheckRom(const std::string& path) {
         sResult = Port::CheckRomDumpFile(path);
     }
     return sResult;
+}
+
+// ---- language: the language ROM and the first-boot prompt (hippodrome-utils docs/specs/TRANSLATION.md) ------------
+
+// The language ROM's code (es, fr, de, it; language_rom.h), "" when none is chosen or the port does not know the file.
+// Hashed once per file version (this runs every frame).
+std::string LanguageRomCode(const std::string& path) {
+    if (path.empty()) return "";
+    static std::string sPath, sCode;
+    static uintmax_t sSize = 0;
+    static fs::file_time_type sTime;
+    std::error_code ec;
+    const fs::path p = fs::u8path(path);
+    const uintmax_t size = fs::file_size(p, ec);
+    const fs::file_time_type time = ec ? fs::file_time_type() : fs::last_write_time(p, ec);
+    if (path != sPath || size != sSize || time != sTime) {
+        sPath = path;
+        sSize = size;
+        sTime = time;
+        sCode = ec ? "" : Port::IdentifyLanguageRom(path);
+    }
+    return sCode;
+}
+
+// The AI translations the game can draw: translation/en.csv's Latin-script columns (the game's font is Latin-1;
+// Japanese and Korean need a font of their own first)
+bool HasAiTranslation(const std::string& code) {
+    return code == "es" || code == "pt" || code == "de" || code == "fr" || code == "it";
+}
+
+// The language the game's text is in: the language ROM's (the official script comes first), else the AI
+// translation's, else the US ROM's
+std::string GameLanguage(const State& s) {
+    const std::string code = LanguageRomCode(s.languageRom);
+    if (!code.empty()) return code;
+    return HasAiTranslation(s.textLanguage) ? s.textLanguage : "en";
+}
+
+// The port.csv column (en, es, jp, pt, de, ko, fr, it) of the system's first preferred language, "" when the port has
+// none for it. (SDL reads LANGUAGE / LC_ALL / LC_MESSAGES / LANG on Linux, so LANG=es_ES.UTF-8 tests the prompt.)
+std::string SystemLanguage() {
+    static std::string cached;
+    static bool known = false;
+    if (known) return cached;
+    known = true;
+    int count = 0;
+    SDL_Locale** locales = SDL_GetPreferredLocales(&count);
+    if (locales == nullptr) return cached;
+    if (count > 0 && locales[0] != nullptr && locales[0]->language != nullptr) {
+        std::string lang = locales[0]->language;
+        for (char& c : lang) c = (char)tolower((unsigned char)c);
+        if (lang == "ja") lang = "jp"; // (the tables' column for Japanese)
+        for (const char* known : { "en", "es", "jp", "pt", "de", "ko", "fr", "it" }) {
+            if (lang == known) cached = lang;
+        }
+    }
+    SDL_free(locales);
+    return cached;
+}
+
+// The first-boot prompt (TRANSLATION.md, Language Selection Procedure) for the system language `locale` while the
+// game is in `game`: 0 none, 1 the official-language prompt (Spanish, French, German, Italian: an AI translation now,
+// the official script with that region's ROM), 2 the unofficial one (Portuguese), 3 Japanese, which the game can't
+// draw yet nor load a ROM of. Korean has no prompt until the game can draw Hangul.
+enum { kPromptNone, kPromptOfficial, kPromptUnofficial, kPromptJapanese };
+int LanguagePromptKind(const std::string& locale, const std::string& game) {
+    if (locale.empty() || locale == game) return kPromptNone;
+    if (locale == "es" || locale == "fr" || locale == "de" || locale == "it") return kPromptOfficial;
+    if (locale == "pt") return kPromptUnofficial;
+    if (locale == "jp") return kPromptJapanese;
+    return kPromptNone;
+}
+
+// The language `code`'s name inside a sentence in the language of column `lang` (LANGUAGE_NAME_*)
+std::string LanguageName(const std::string& code, const std::string& lang) {
+    std::string id = "LANGUAGE_NAME_";
+    for (char c : code) id += (char)toupper((unsigned char)c);
+    return Port::PortString(id.c_str(), lang.c_str());
+}
+
+// Port string `id` in language `lang` with {locale}, {rom} and {a_rom} (the English "a"/"an" form) filled in
+std::string PromptText(const char* id, const std::string& lang, const std::string& locale, const std::string& game) {
+    std::string t = Port::PortString(id, lang.c_str());
+    const std::string rom = LanguageName(game, lang);
+    const std::string aRom = (std::string(strchr("AEIOU", rom.empty() ? 'x' : rom[0]) != nullptr ? "an " : "a ")) + rom;
+    for (auto [key, value] : { std::pair<std::string, std::string>{ "{locale}", LanguageName(locale, lang) },
+                               { "{a_rom}", aRom }, { "{rom}", rom } }) {
+        for (size_t at = t.find(key); at != std::string::npos; at = t.find(key, at + value.size())) {
+            t.replace(at, key.size(), value);
+        }
+    }
+    return t;
 }
 
 // the label for a ROM CheckRom accepted
@@ -736,7 +842,24 @@ void LoadFonts(const State&) {
     // lacks, come from hippodrome-utils' Unifont subset (fonts/unifont_subset.otf in diaulos.o2r), merged in.
     static std::string unifont;
     if (unifont.empty() && !Port::ReadAppFile("fonts/unifont_subset.otf", unifont)) unifont.clear();
-    static const ImWchar kSymbols[] = { 0x2640, 0x2640, 0x2642, 0x2642, 0 };
+    // ♂ / ♀, and the letters past Latin-1 of the language prompt in the system language (Japanese, Korean): only the
+    // ones its strings use, so the atlas stays small
+    static ImVector<ImWchar> kSymbols;
+    if (kSymbols.empty()) {
+        ImFontGlyphRangesBuilder builder;
+        builder.AddChar(0x2640);
+        builder.AddChar(0x2642);
+        const std::string locale = SystemLanguage();
+        if (!locale.empty()) {
+            for (const char* id : { "LANGUAGE_PROMPT_LANGUAGE_ROM_UNSUPPORTED", "LANGUAGE_PROMPT_OK" }) { // (Japanese)
+                builder.AddText(Port::PortString(id, locale.c_str()));
+            }
+            for (const char* code : { "en", "es", "jp", "pt", "de", "ko", "fr", "it" }) {
+                builder.AddText(LanguageName(code, locale).c_str());
+            }
+        }
+        builder.BuildRanges(&kSymbols);
+    }
     auto add = [&](float size, float rasterScale, bool symbols = false) {
         ImFontConfig cfg;
         cfg.SizePixels = size * rasterScale;
@@ -746,7 +869,7 @@ void LoadFonts(const State&) {
             merge.MergeMode = true;
             merge.FontDataOwnedByAtlas = false;
             merge.SizePixels = size * rasterScale;
-            io.Fonts->AddFontFromMemoryTTF(unifont.data(), (int)unifont.size(), size * rasterScale, &merge, kSymbols);
+            io.Fonts->AddFontFromMemoryTTF(unifont.data(), (int)unifont.size(), size * rasterScale, &merge, kSymbols.Data);
         }
         font->Scale = 1.0f / rasterScale;
         return font;
@@ -1105,6 +1228,8 @@ class LauncherWindow : public Ship::GuiWindow {
             return;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
+        const bool prompt = LanguagePromptOpen(s);
+        ImGui::BeginDisabled(prompt);
 
         // header: title | subtitle, line
         Text(16, 10, "diaulos", gFonts.title);
@@ -1140,6 +1265,10 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::BeginDisabled(mCapture >= 0);
         BottomBar(0, 440, DesignW(), 116);
         ImGui::EndDisabled();
+        ImGui::EndDisabled();
+        if (prompt) {
+            LanguagePrompt(s);
+        }
         if (mChanged) {
             Store(s);
         }
@@ -2410,6 +2539,148 @@ class LauncherWindow : public Ship::GuiWindow {
         }
     }
 
+    // Language: the game's text (and with a language ROM its announcer and signs): English (the US ROM), a European
+    // ROM loaded beside it (the official script), or an AI translation of the US text (translation/en.csv)
+    void LanguageButton(State& s, float x, float y) {
+        Text(x, y + 6, "Language", gFonts.small, Theme::dim);
+        const std::string code = LanguageRomCode(s.languageRom);
+        auto native = [](const std::string& c) {
+            std::string id = "LANGUAGE_NATIVE_";
+            for (char ch : c) id += (char)toupper((unsigned char)ch);
+            return std::string(Port::PortString(id.c_str(), "en"));
+        };
+        std::string label = "English";
+        if (!code.empty()) {
+            label = native(code) + " (ROM)";
+        } else if (!s.languageRom.empty()) {
+            label = "Unknown ROM";
+        } else if (HasAiTranslation(s.textLanguage)) {
+            label = native(s.textLanguage) + " (AI)";
+        }
+        label += "##language";
+        if (Button(label.c_str(), x + 58, y, 150, 26)) {
+            ImGui::OpenPopup("##language-menu");
+        }
+        if (ImGui::IsItemHovered()) {
+            ImGui::SetTooltip(!s.languageRom.empty() && code.empty()
+                                  ? "This ROM is not one the port knows: the game stays in English. Use the original "
+                                    "Spanish, French, German or Italian Stadium 2 dump (.z64)."
+                                  : "ROM: the official text, signs and announcer from that country's Stadium 2 ROM "
+                                    "(the game still runs from the US ROM). AI: an AI translation of the US text.");
+        }
+        if (!s.languageRom.empty() && code.empty()) {
+            ImGui::GetWindowDrawList()->AddCircleFilled(P(x + 52, y + 13), 3 * mScale, Hex(Theme::red));
+        }
+        ImGui::SetNextWindowPos(P(x + 58, y - 4), ImGuiCond_Always, ImVec2(0, 1)); // (upward: the bar is at the bottom)
+        if (ImGui::BeginPopup("##language-menu")) {
+            // (the launcher brings its own window to the front every frame, Draw: the menu goes above it)
+            ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+            ImGui::SetWindowFontScale(mScale);
+            const bool english = s.languageRom.empty() && !HasAiTranslation(s.textLanguage);
+            if (ImGui::MenuItem("English", nullptr, english)) {
+                s.languageRom.clear();
+                s.textLanguage.clear();
+                mChanged = true;
+            }
+            ImGui::Separator();
+            for (const char* c : { "es", "fr", "de", "it", "pt" }) {
+                const bool on = s.languageRom.empty() && s.textLanguage == c;
+                if (ImGui::MenuItem((native(c) + " (AI translation)").c_str(), nullptr, on)) {
+                    s.languageRom.clear();
+                    s.textLanguage = c;
+                    mChanged = true;
+                }
+            }
+            ImGui::Separator();
+            const std::string romItem = code.empty() ? std::string("Load a language ROM...")
+                                                     : native(code) + " (ROM): change...";
+            if (ImGui::MenuItem(romItem.c_str(), nullptr, !code.empty())) {
+                Pick(&s.languageRom, false, kRomFilter, 2);
+            }
+            ImGui::SetWindowFontScale(1.0f);
+            ImGui::EndPopup();
+        }
+    }
+
+    // The first-boot language prompt (TRANSLATION.md, Language Selection Procedure), in the system language and the
+    // game's: once the Stadium 2 ROM is loaded, when the system language differs from the game's and the port has
+    // something for it. Stage 1 asks, stage 2 says where to change it.
+    int mPromptStage = -1; // -1 not worked out yet, 0 none
+    bool LanguagePromptOpen(const State& s) {
+        if (mPromptStage < 0 && !s.languagePrompted && CheckRom(s.rom).empty()) {
+            mPromptStage = LanguagePromptKind(SystemLanguage(), GameLanguage(s)) != 0 ? 1 : 0;
+        }
+        return mPromptStage > 0;
+    }
+
+    // design height of `t` wrapped to w
+    float TextHeight(float w, const std::string& t, ImFont* font) {
+        const float size = font->FontSize * font->Scale * mScale;
+        return font->CalcTextSizeA(size, FLT_MAX, w * mScale, t.c_str()).y / mScale;
+    }
+
+    void LanguagePrompt(State& s) {
+        const std::string locale = SystemLanguage(), game = GameLanguage(s);
+        const int kind = mPromptStage == 2 ? mPromptKind : LanguagePromptKind(locale, game);
+        if (kind == kPromptNone) {
+            mPromptStage = 0;
+            return;
+        }
+        mPromptKind = kind;
+        // (after Yes the game is in the locale's language: the closing text still names the ROM's)
+        const std::string rom = mPromptStage == 2 ? mPromptRom : game;
+        mPromptRom = rom;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(0, 0), P(DesignW(), kH), 0xB0000000);
+        auto in = [&](const char* id, const std::string& lang) { return PromptText(id, lang, locale, rom); };
+        std::vector<std::string> paragraphs;
+        std::vector<std::pair<std::string, int>> buttons; // label, what it does: 0 no, 1 yes, 2 OK
+        auto both = [&](const char* id) { // the button in both languages (once when they say the same)
+            const std::string first = in(id, locale), second = in(id, rom);
+            return first == second ? first : first + "\n" + second;
+        };
+        if (mPromptStage == 1 && kind == kPromptJapanese) {
+            for (const auto& lang : { locale, rom }) paragraphs.push_back(in("LANGUAGE_PROMPT_LANGUAGE_ROM_UNSUPPORTED", lang));
+            buttons = { { both("LANGUAGE_PROMPT_OK"), 2 } };
+        } else if (mPromptStage == 1) {
+            const char* id = kind == kPromptOfficial ? "LANGUAGE_PROMPT_OFFICIAL" : "LANGUAGE_PROMPT_UNOFFICIAL";
+            for (const auto& lang : { locale, rom }) {
+                paragraphs.push_back(in(id, lang) + "\n" + in("LANGUAGE_PROMPT_QUESTION", lang));
+            }
+            buttons = { { both("LANGUAGE_PROMPT_NO"), 0 }, { both("LANGUAGE_PROMPT_YES"), 1 } };
+        } else {
+            for (const auto& lang : { locale, rom }) paragraphs.push_back(in("LANGUAGE_PROMPT_AFTER", lang));
+            buttons = { { both("LANGUAGE_PROMPT_OK"), 2 } };
+        }
+        // the buttons one under the other at full width: the spec's Yes is long in some languages
+        const float w = 660, x = (DesignW() - w) / 2, pad = 24, textW = w - 2 * pad, bh = 42;
+        const float bw = buttons.size() == 1 ? 160 : textW;
+        float h = pad + buttons.size() * (bh + 10) - 10 + pad;
+        for (const auto& t : paragraphs) h += TextHeight(textW, t, gFonts.game) + 18;
+        const float y = std::max(12.0f, (kH - h) / 2);
+        dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
+        dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
+        float ty = y + pad;
+        for (size_t i = 0; i < paragraphs.size(); i++) {
+            ty += Paragraph(x + pad, ty, textW, paragraphs[i], gFonts.game, i == 0 ? Theme::text : Theme::dim) + 18;
+        }
+        const float bx = buttons.size() == 1 ? x + w - pad - bw : x + pad;
+        for (size_t i = 0; i < buttons.size(); i++) {
+            const std::string label = buttons[i].first + "##language-prompt" + std::to_string(i);
+            if (Button(label.c_str(), bx, ty, bw, bh, gFonts.body)) {
+                if (buttons[i].second == 1) {
+                    s.textLanguage = locale; // the AI translation (the language ROM, if any, is left as it was)
+                }
+                s.languagePrompted = true;
+                mChanged = true;
+                mPromptStage = buttons[i].second == 2 ? 0 : 2;
+            }
+            ty += bh + 10;
+        }
+    }
+    int mPromptKind = 0;
+    std::string mPromptRom;
+
     void BottomBar(float x, float y, float w, float h) {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -2437,6 +2708,7 @@ class LauncherWindow : public Ship::GuiWindow {
             Pick(&s.save, false, kSaveFilter, 2, s.save, true);
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Import a raw 128 KiB Stadium 2 cartridge save (FlashRAM). A working copy is saved beside the launcher; the original is kept.");
+        LanguageButton(s, x + 562, y + 56);
         Check("Debug", &s.debug, x + 164, y + 88);
         if (Button(mSound ? "Players" : "Sound", x + 234, y + 86, 96, 26)) {
             mSound = !mSound;
@@ -3076,6 +3348,11 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
             SetEnv(romVars[i], g.rom);
             SetEnv(saveVars[i], GbSave(g));
         }
+    }
+    // the language ROM (main.cpp loads it), unless the command line already named one; the AI translation is the
+    // setting gPort.TextLanguage, which main.cpp reads (and the Options' Language row changes)
+    if (getenv("PORT_LANGUAGE_ROM") == nullptr && !LanguageRomCode(state.languageRom).empty()) {
+        SetEnv("PORT_LANGUAGE_ROM", state.languageRom);
     }
     return state.rom;
 }

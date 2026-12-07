@@ -419,8 +419,8 @@ void func_88700CE4(void) {
                         }
                     }
                 }
-                if ((previous_position[0] != *(s16 *) ((u8 *) D_88701E00 + 0x58)) ||
-                   (previous_position[1] != *(s16 *) ((u8 *) D_88701E00 + 0x5A))) {
+                if ((previous_position[0] != D_88701E00->keyboard_column) ||
+                   (previous_position[1] != D_88701E00->keyboard_row)) {
                     func_800226C0(D_88701E00->unk_78);
                 }
             }
@@ -430,12 +430,12 @@ void func_88700CE4(void) {
 /* mkdraft:func_88700CE4 end */
 
 s16 func_8870118C(s16 arg0) {
-    return (s16) ((*(s16 *)((u8 *)(D_88701E00) + (0xC))) + (arg0 * 0x16) + ((arg0 / 13) * 0xC) + 0x17);
+    return (s16) ((D_88701E00->panel_x) + (arg0 * 0x16) + ((arg0 / 13) * 0xC) + 0x17);
 }
 
 s16 func_887011E8(s16 arg0)
 {
-  return (s16) ((((*((s16 *) (((u8 *) D_88701E00) + 0xE))) + (*((s16 *) (((u8 *) D_88701E00) + 0x5C)))) + (arg0 * 0x16)) + ((arg0 / 5) * 4));
+  return (s16) ((((D_88701E00->panel_y) + (D_88701E00->keyboard_y)) + (arg0 * 0x16)) + ((arg0 / 5) * 4));
 }
 
 // PORT: func_8004C990 is declared in port_types.h
