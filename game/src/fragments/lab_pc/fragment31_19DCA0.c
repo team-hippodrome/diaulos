@@ -34,7 +34,7 @@ void func_8822AA50(void) {
 }
 
 
-void func_8822AA9C(s32 arg0) {
+void func_8822AA9C(void *arg0) { // PORT: a host pointer (the LabPCFieldSwapMotion request), was s32
     func_88004990(PROMPT->window[0], 0);
     if (arg0 != 0) {
         D_8800EF54 = arg0;
@@ -46,7 +46,7 @@ void func_8822AA9C(s32 arg0) {
     } else {
         D_889041B4 = 2;
     }
-    PROMPT->result = arg0;
+    PROMPT->result = arg0 != 0; // PORT: arg0 is a pointer
 }
 
 // PORT: func_8004C874 is declared in port_types.h

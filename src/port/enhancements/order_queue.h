@@ -20,5 +20,7 @@ u8* Port_OrderQueuePanels(s32* count);
 // have drawn it.
 void Port_OrderQueueDrawIcon(u8* panel);
 void Port_OrderQueueDrawText(u8* panel);
+// The opacity a window panel's text is drawn at this frame (it fades as the window opens and closes).
+u8 Port_OrderQueueTextOpacity(const u8* panel);
 
 #endif

@@ -63,8 +63,8 @@ void LabPC_DrawFieldSwapLabels(void) {
         if (half == D_8800EF50.count) {
             func_88201A74(motion->entries[0], motion->entries[1]);
             func_882002F8(motion->entries[0] + 9, motion->entries[1] + 9);
-            *(s32 *)(*(u8 **)motion->entries[1] + 12) = 1;
-            *(s32 *)(*(u8 **)motion->entries[0] + 12) = *(s32 *)(*(u8 **)motion->entries[1] + 12);
+            ((BoxEntry58 *)motion->entries[1])->box->changed = 1; // PORT: was *(s32 *)(*(u8 **)entry + 12), the N64 box pointer
+            ((BoxEntry58 *)motion->entries[0])->box->changed = ((BoxEntry58 *)motion->entries[1])->box->changed;
         }
     }
     func_8004972C(255, 255, 255, alpha);

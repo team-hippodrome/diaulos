@@ -444,7 +444,7 @@ void func_8820CF8C(void) {
         if ((IDLE_A() ? 1 : 0) != 0 && (IDLE_B() ? 1 : 0) != 0 && (BTN & 0x4000)) {
             func_800226C0(0x48);
             func_882064B4(1, ST + 4, ST + 0x14, ST + 0x40);
-            Input_SetRepeatController(*(s32 *)&D_80087200);
+            Input_SetRepeatController(D_80087200); // PORT: a host pointer (was read through an s32)
             goto end;
         }
         if ((IDLE_A() ? 1 : 0) != 0 && (IDLE_B() ? 1 : 0) != 0 && (BTN & 0x8000)) {

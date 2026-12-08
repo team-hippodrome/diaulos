@@ -1308,20 +1308,9 @@ typedef struct LabPcCupGroupMenu {
 } LabPcCupGroupMenu;
 extern LabPcCupGroupMenu *D_882348D0;
 
-/* Accessed through D_88234840 in fragment lab_pc; fields are the offsets those accesses use, size from its allocation. */
-typedef struct unk_D_88234840 {
-    /* 0x00 */ char unk_00[0x4];
-    /* 0x04 */ s16 unk_04;
-    /* 0x06 */ s16 unk_06;
-    /* 0x08 */ u8 unk_08;
-    /* 0x09 */ char unk_09[0x1];
-    /* 0x0A */ s16 unk_0A;
-    /* 0x0C */ char unk_0C[0xC];
-    /* 0x18 */ s16 unk_18;
-    /* 0x1A */ s16 unk_1A;
-    /* 0x1C */ u16 unk_1C;
-    /* 0x1E */ char unk_1E[0x2];
-} unk_D_88234840;
+/* D_88234840: the Lab PC's level-range window (min and max level digits). PORT: host layout, shared with func_882226F0's view
+ * of it (the window pointer at 0 is 8 bytes; N64: 4, with the s16s at 4..0x1C). */
+typedef unk_func_882226F0 unk_D_88234840;
 extern unk_D_88234840 *D_88234840;
 
 /* A two- or three-choice confirmation: func_88228BCC (fragment31_19BCA0.c, D_88234890, 0x64 bytes on the N64,
@@ -1367,33 +1356,26 @@ typedef struct unk_D_882348A0 {
 extern LabPcConfirmDialog *D_882348A0;
 void func_88228F30(s16 x, s16 y, LabWindowCallback onConfirm);
 
-/* Accessed through D_88234910 in fragment lab_pc; fields are the offsets those accesses use, size from its allocation. */
-typedef struct unk_D_88234910 {
-    /* 0x00 */ void *unk_00;
-    /* 0x04 */ void *unk_04;
-    /* 0x08 */ char unk_08[0x4];
-    /* 0x0C */ s32 unk_0C;
-    /* 0x10 */ s32 unk_10;
-    /* 0x14 */ s32 unk_14;
-    /* 0x18 */ s16 unk_18;
-    /* 0x1A */ s16 unk_1A;
-    /* 0x1C */ char unk_1C[0x2C];
-    /* 0x48 */ s32 unk_48;
-    /* 0x4C */ s16 unk_4C;
-    /* 0x4E */ char unk_4E[0xE];
-    /* 0x5C */ s32 unk_5C;
-    /* 0x60 */ s32 unk_60;
-    /* 0x64 */ s32 unk_64;
-    /* 0x68 */ s16 unk_68;
-    /* 0x6A */ s16 unk_6A;
-    /* 0x6C */ char unk_6C[0x11D];
-    /* 0x189 */ u8 unk_189;
-    /* 0x18A */ char unk_18A[0x2];
-    /* 0x18C */ s32 unk_18C;
-    /* 0x190 */ s32 unk_190;
-    /* 0x194 */ s32 unk_194;
-} unk_D_88234910;
-extern u8 *D_88234910; // PORT: untyped (was unk_D_88234910 *): the block is allocated and read at N64 offsets
+/* D_88234910: the Lab PC's action menu for one Pokemon (func_8822BE00, fragment31_19E800.c; Util_Malloc(0x198) on the
+ * N64). A heading over up to five actions (the codes in D_88233910/14/1C); a code that needs a confirmation opens a
+ * second heading-over-two-choices window. N64 offsets noted. PORT: host layout (window, heading and label pointers are
+ * 8 bytes, and LabHeadedText is larger than the N64's 0x50). */
+typedef struct LabPCActionDialog {
+    /* 0x000 */ LabWindowNode *window;        // the action menu
+    /* 0x004 */ LabWindowNode *confirmWindow; // the yes/no confirmation (func_8822B80C)
+    /* 0x008 */ LabHeadedText content;        // heading (message 0x6D) over the actions
+    /* 0x058 */ LabHeadedText confirm;        // heading (message 0x6F) over the two choices
+    /* 0x0A8 */ u8 *labels[5];                // the action names (message 0x67 + code; code 3 uses `name`)
+    /* 0x0BC */ u8 *confirmLabels[2];         // messages 0x70, 0x71
+    /* 0x0C4 */ u8 flags[5];                  // greyed-out actions (content.text.mask.flags points here)
+    /* 0x0C9 */ u8 heading[0x80];
+    /* 0x149 */ u8 name[0x40];                // action 3's label (message 0x6A with D_8800686D)
+    /* 0x189 */ u8 species;
+    /* 0x18C */ s32 confirmed;                // the confirmation was answered yes
+    /* 0x190 */ s32 chosen;                   // an action was taken (func_8822B9EC reports it)
+    /* 0x194 */ s32 action;                   // its code (func_882026A4)
+} LabPCActionDialog;
+extern u8 *D_88234910; // PORT: untyped (was unk_D_88234910 *); read it through LabPCActionDialog (allocated at host size)
 
 /* Accessed through D_882345D0 in fragment lab_pc; fields are the offsets those accesses use. */
 typedef struct unk_D_882345D0 {
@@ -1452,13 +1434,16 @@ typedef struct LabPcDialog882349B0 {
 } LabPcDialog882349B0;
 extern u8 *D_882349B0; // PORT: untyped (was unk_D_882349B0 *): the block is allocated and read at N64 offsets
 
-/* Accessed through D_88234810 in fragment lab_pc; fields are the offsets those accesses use, size from its allocation. */
+/* D_88234810: the Lab PC's one-line text dialog (func_88221034; 0x240 bytes on the N64: window pointer at 0, a
+ * LabPCTextList at 4, its one string pointer at 0x38, the 512-byte text at 0x3C, close position at 0x23C).
+ * PORT: host layout (the pointers are 8 bytes and the text list is larger than the N64's 0x34). */
 typedef struct unk_D_88234810 {
-    /* 0x00 */ char unk_00[0x38];
-    /* 0x38 */ s32 unk_38;
-    /* 0x3C */ char unk_3C[0x200];
-    /* 0x23C */ s16 unk_23C;
-    /* 0x23E */ s16 unk_23E;
+    LabWindowNode *window;
+    LabPCTextList text;
+    u8 *line[1];
+    char buf[512];
+    s16 unk_23C;
+    s16 unk_23E;
 } unk_D_88234810;
 extern unk_D_88234810 *D_88234810;
 

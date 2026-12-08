@@ -15,7 +15,7 @@ typedef struct Lab37State {
     void (*close)(void);       // N64 0x54
     void *textures[18];        // N64 0x360..0x3A4: func_8004C990(0x14C, 0..17)
     void (*swap)(s8, s8, u16); // N64 0x58: called with the two picked slots (the byte at 0x5C follows it)
-    u8 *picked;                // N64 0x3AC: points at the picked-slot flags at 0x3B0
+    F29TextMask mask;          // N64 0x3A8 (enabled) and 0x3AC (flags, pointing at the picked-slot flags at 0x3B0): func_88002720 reads it as a host F29TextMask
 } Lab37State;
 #define LAB37 ((Lab37State *)D_88804050)
 
@@ -233,7 +233,7 @@ void func_888003EC(void)
       }
       else
       {
-        func_88002720((s16 *) (D_88804050 + 0x24), 4, D_88804050 + 0x3A8);
+        func_88002720((s16 *) (D_88804050 + 0x24), 4, &LAB37->mask);
       }
     }
   }
@@ -1048,8 +1048,8 @@ void func_88802DCC(s32 mode, u8 *pokemon, void (*open)(void), void (*draw)(void)
     default: {
         *(s16 *)(D_88804050 + 0x24) = 0;
         D_88804050[0x11] = 0;
-        *(s32 *)(D_88804050 + 0x3A8) = 1;
-        LAB37->picked = D_88804050 + 0x3B0; // PORT: host field (was textures[19], past the array)
+        LAB37->mask.enabled = 1; // PORT: host mask (was the s32 at N64 0x3A8 and the pointer at 0x3AC)
+        LAB37->mask.flags = D_88804050 + 0x3B0;
         for (i = 0; i < 4; i++) {
             if (pokemon[i + 2] == 0) break;
             if (pokemon[i + 2] == 252) strings[i] = func_8004C874(38, 42);

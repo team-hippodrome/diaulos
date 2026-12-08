@@ -95,6 +95,7 @@ void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...);
 void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...);
 void func_80049628(s32 arg0, s32 arg1, s32 arg2);
 void func_800496A4(s32 a0, s32 a1);
+void Port_TextSetOpacity(u8 opacity); // PORT
 void func_80049770(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 void func_800497E4(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_8004989C(s32 arg0);

@@ -304,7 +304,7 @@ void func_88217040(void) {
     u32 idle;
     s32 one;
     s32 key;
-    s8 *request;
+    LabPCFieldSwapMotion *request;
     s16 difference;
     if(D_8823474E) {
         if(--D_8823474E==0)func_8822C374(1);
@@ -403,12 +403,12 @@ mode0_done:
                     LabPC_OpenMessageDialog(func_8004C874(31,17),380,287,4,255,170,140,2,1,&D_880068B4,&D_880068B8,(s32 *)func_88903B00,D_88000E4C);
                     goto mode1_done;
                 }
-                request=Util_Malloc(12);
-                *(u8 **)request=D_882345F4;
-                *(u8 **)(request+4)=entry;
+                request=Util_Malloc(sizeof(*request)); // PORT: was 12 (two 4-byte pointers, two row bytes); host LabPCFieldSwapMotion
+                request->entries[0]=D_882345F4;
+                request->entries[1]=entry;
                 difference=D_88234740->unk_98-*(s16 *)(D_88006880+10);
-                if(difference>=0 && difference<14)request[8]=difference;else request[8]=-1;
-                request[9]=*(s16 *)(D_88006880+8)-*(s16 *)(D_88006880+10);
+                if(difference>=0 && difference<14)request->rows[0]=difference;else request->rows[0]=-1;
+                request->rows[1]=*(s16 *)(D_88006880+8)-*(s16 *)(D_88006880+10);
                 func_8822AA9C(request);
                 D_882345F4=entry;
             } else func_880020CC(D_88006880);

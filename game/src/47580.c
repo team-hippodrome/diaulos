@@ -114,6 +114,34 @@ s32 func_80046B2C(u8 *state, s32 mode, s32 font) {
     return result;
 }
 
+// PORT: the opacity text is drawn at (Port_TextSetOpacity), for the port's enhancement windows that fade their text
+// in and out with them. The colour stacks keep the colours the game set; only what reaches the RDP is scaled.
+extern u8 *D_80126F50;
+static u8 sPortTextOpacity = 255;
+
+static u8 Port_TextAlpha(u8 a) {
+    return (sPortTextOpacity == 255) ? a : (u8)((a * sPortTextOpacity) / 255);
+}
+
+void Port_TextSetOpacity(u8 opacity) {
+    u8 *state = D_80126F50;
+    u8 *color;
+
+    if (opacity == sPortTextOpacity) {
+        return;
+    }
+    sPortTextOpacity = opacity;
+    if (state == NULL) {
+        return;
+    }
+    // redraw the current colours at the new opacity
+    color = state + 0x54 + (state[0x7C] << 2);
+    gDPPipeSync(D_800D0510++);
+    gDPSetEnvColor(D_800D0510++, color[0], color[1], color[2], Port_TextAlpha(color[3]));
+    color = state + 0x64 + (state[0x7D] << 2);
+    gDPSetPrimColor(D_800D0510++, 0, 0, color[0], color[1], color[2], Port_TextAlpha(color[3]));
+}
+
 s32 func_80046BB4(u8 *arg0, s32 arg1, u8 *arg2) {
     s32 result;
     u8 value;
@@ -142,7 +170,7 @@ void func_80046C18(u8 *arg0) {
         arg0[0x7C]--;
         *(u32 *)&color = ((u32 *)(arg0 + 0x54))[arg0[0x7C]];
         gDPPipeSync(D_800D0510++);
-        gDPSetEnvColor(D_800D0510++, color.r, color.g, color.b, color.a);
+        gDPSetEnvColor(D_800D0510++, color.r, color.g, color.b, Port_TextAlpha(color.a));
     }
 }
 
@@ -159,7 +187,7 @@ s32 func_80046CA8(u8 *state, s32 mode, s32 r, s32 g, s32 b, s32 a) {
             result = func_80046BB4(state, mode, (u8 *)&color);
             if (result != 0) {
                 gDPPipeSync(D_800D0510++);
-                gDPSetEnvColor(D_800D0510++, color.r, color.g, color.b, color.a);
+                gDPSetEnvColor(D_800D0510++, color.r, color.g, color.b, Port_TextAlpha(color.a));
             }
         }
     }
@@ -194,7 +222,7 @@ void func_80046DD4(u8 *arg0) {
         arg0[0x7D]--;
         *(u32 *)&color = ((u32 *)(arg0 + 0x64))[arg0[0x7D]];
         gDPPipeSync(D_800D0510++);
-        gDPSetPrimColor(D_800D0510++, 0, 0, color.r, color.g, color.b, color.a);
+        gDPSetPrimColor(D_800D0510++, 0, 0, color.r, color.g, color.b, Port_TextAlpha(color.a));
     }
 }
 
@@ -211,7 +239,7 @@ s32 func_80046E64(u8 *state, s32 mode, s32 r, s32 g, s32 b, s32 a) {
             result = func_80046D70(state, mode, (u8 *)&color);
             if (result != 0) {
                 gDPPipeSync(D_800D0510++);
-                gDPSetPrimColor(D_800D0510++, 0, 0, color.r, color.g, color.b, color.a);
+                gDPSetPrimColor(D_800D0510++, 0, 0, color.r, color.g, color.b, Port_TextAlpha(color.a));
             }
         }
     }

@@ -33,15 +33,19 @@ M2C_UNK func_800226C0(M2C_UNK);                     /* extern */
 void func_88004990(u8, u8);                 /* extern */
 void func_882026A4(u8 *arg0, s32 arg1);                    /* extern */ // PORT: as defined in game/src/fragments/lab_pc/fragment31_175260.c
 
+// PORT: the 0x198-byte N64 block is read through its host layout (fragment31.h); the window, heading and label pointers
+// were 4-byte words at N64 offsets, so the heading and labels were truncated and the window sizing crashed.
+#define AD ((LabPCActionDialog *)D_88234910)
+
 void func_8822B580(s32 arg0) {
     func_800226C0(0x47);
     func_882026A4(D_882345F4, arg0);
-    M2C_FIELD(D_88234910, s32 *, 0x190) = 1;
-    M2C_FIELD(D_88234910, s32 *, 0x194) = arg0;
-    if (M2C_FIELD(D_88234910, s32 *, 0x18C) != 0) {
-        func_88004990(*M2C_FIELD(D_88234910, u8 **, 0), 8);
+    AD->chosen = 1;
+    AD->action = arg0;
+    if (AD->confirmed != 0) {
+        func_88004990(AD->window->id, 8);
     } else {
-        func_88004990(*M2C_FIELD(D_88234910, u8 **, 0), 0);
+        func_88004990(AD->window->id, 0);
     }
     D_880068B8 = 1;
 }
@@ -54,24 +58,24 @@ void func_8822B614(void) {
 }
 
 void func_8822B63C(void) {
-    if (*(s32 *)((u8 *)(D_88234910) + 0x18C) == 0) {
+    if (AD->confirmed == 0) {
         Input_SetRepeatController(D_80087200);
-        *(s32 *)((u8 *)(*(void **)((u8 *)(D_88234910) + 0)) + 0x2C) = 1;
-        *(s32 *)((u8 *)(D_88234910) + 0x48) = 1;
+        AD->window->window.updateEnabled = 1; // (N64: the word at window + 0x2C)
+        AD->content.text.active = 1;
         D_889041B8 = 2;
     }
 }
 
 void func_8822B6A4(void) {
     u32 buttons;
-    u8 *menu;
+    LabPCTextList *menu;
 
-    buttons = *(u16 *)((u8 *)D_80087200 + 8);
-    menu = (u8 *)(D_88234910 + 116);
+    buttons = D_80087200->buttonsPressed;
+    menu = &AD->confirm.text;
     if (buttons & 0x8000) {
-        if (*(s16 *)(menu + 40) == 0) {
-            *(s32 *)(D_88234910 + 396) = 1;
-            switch (*(s16 *)(D_88234910 + 76)) {
+        if (menu->selected == 0) {
+            AD->confirmed = 1;
+            switch (AD->content.text.selected) {
             case 2:
                 func_8822B580(2);
                 break;
@@ -87,30 +91,30 @@ void func_8822B6A4(void) {
             func_800226C0(72);
             D_880068B8 = 1;
         }
-        func_88004990(**(u8 **)(D_88234910 + 4), 0);
+        func_88004990(AD->confirmWindow->id, 0);
     } else if (buttons & 0x4000) {
         func_800226C0(72);
-        func_88004990(**(u8 **)(D_88234910 + 4), 0);
+        func_88004990(AD->confirmWindow->id, 0);
         D_880068B8 = 1;
     } else {
-        func_88002720((s16 *)(menu + 40), *(u16 *)(menu + 12), (unk_func_88002720 *)(menu + 44));
+        func_88002720(&menu->selected, menu->count, &menu->mask);
     }
 }
 
 extern void func_8821D930(u8 *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_190BB0.c
 void func_8822B7E4(void) {
-    func_8821D930((((u8 *)D_88234910) + 88));
+    func_8821D930((u8 *)&AD->confirm);
 }
 
 
 void func_8822B80C(void) {
     s32 index;
 
-    index = func_88004804(D_88234910 + 0x58, 2, 380, 287, 4, 1, 220, 220, 180, func_8822B6A4, func_8822B7E4,
+    index = func_88004804(&AD->confirm, 2, 380, 287, 4, 1, 220, 220, 180, func_8822B6A4, func_8822B7E4,
                           func_8822B614, func_8822B63C, 0, 1);
-    *(u8 **)(D_88234910 + 4) = (u8 *)&D_8800ED50[index];
-    *(s32 *)(*(u8 **)D_88234910 + 0x2C) = 0;
-    *(s32 *)(D_88234910 + 0x48) = 2;
+    AD->confirmWindow = &D_8800ED50[index];
+    AD->window->window.updateEnabled = 0;
+    AD->content.text.active = 2;
     D_880068B8 = 1;
 }
 
@@ -146,21 +150,21 @@ extern void func_88001900(void);
 // PORT: Util_Free is declared in port_types.h
 
 void func_8822B9EC(void) {
-    if (*(s32 *)(D_88234910 + 400) != 0) {
-        func_8004C54C(24, func_800635E0(*(u8 *)(D_88234910 + 393)));
-        if (*(s32 *)(D_88234910 + 404) == 4) {
-            if (*(s32 *)(D_88234910 + 396) != 0) {
+    if (AD->chosen != 0) {
+        func_8004C54C(24, func_800635E0(AD->species));
+        if (AD->action == 4) {
+            if (AD->confirmed != 0) {
                 func_8822B930(116);
             } else {
                 func_8822B930(108);
             }
         } else {
-            if (*(s32 *)(D_88234910 + 404) == 3) {
-                func_8004C54C(25, D_88234910 + 329);
+            if (AD->action == 3) {
+                func_8004C54C(25, AD->name);
             } else {
-                func_8004C54C(25, func_8004C874(37, *(s32 *)(D_88234910 + 404) + 103));
+                func_8004C54C(25, func_8004C874(37, AD->action + 103));
             }
-            if (*(s32 *)(D_88234910 + 396) != 0) {
+            if (AD->confirmed != 0) {
                 func_8822B930(115);
             } else {
                 func_8822B930(114);
@@ -179,17 +183,17 @@ extern s32 func_8800005C(void);
 
 
 void func_8822BAF8(void) {
-    u8 *base;
-    base = (u8 *)D_88234910 + 0x24;
+    LabPCTextList *base;
+    base = &AD->content.text;
     if (((u8 *)&D_889041B8)[0] == 0) {
-        if (*(u16 *)((u8 *)D_80087200 + 8) & 0x4000) {
+        if (D_80087200->buttonsPressed & 0x4000) {
             func_800226C0(0x48);
-            func_88004990(*(*(u8 **)((u8 *)D_88234910 + 0)), 0);
+            func_88004990(AD->window->id, 0);
             D_880068B8 = 1;
-        } else if (*(u16 *)((u8 *)D_80087200 + 8) & 0x8000) {
+        } else if (D_80087200->buttonsPressed & 0x8000) {
             // func_8800005C is s32 func_8800005C(void) (@src/fragments/29/fragment29_166060.c).
             if (func_8800005C() != 0) {
-                switch (*(s16 *)(base + 0x28)) {
+                switch (base->selected) {
                 case 0:
                     func_8822B580(1);
                     break;
@@ -198,11 +202,11 @@ void func_8822BAF8(void) {
                     func_8822B80C();
                     break;
                 }
-            } else if (func_80063754(*(u8 *)((u8 *)D_88234910 + 0x189)) != 0) {
-                switch (*(s16 *)(base + 0x28)) {
+            } else if (func_80063754(AD->species) != 0) {
+                switch (base->selected) {
                 case 0:
                 case 1:
-                    func_8822B580(*(s16 *)(base + 0x28));
+                    func_8822B580(base->selected);
                     break;
                 case 2:
                 case 3:
@@ -212,10 +216,10 @@ void func_8822BAF8(void) {
                     break;
                 }
             } else {
-                func_8822B580(*(s16 *)(base + 0x28) + 2);
+                func_8822B580(base->selected + 2);
             }
         } else {
-            func_88002720(base + 0x28, *(u16 *)(base + 0xC), base + 0x2C);
+            func_88002720(&base->selected, base->count, &base->mask);
         }
     }
 }
@@ -245,28 +249,28 @@ extern void func_8821D930(u8 *arg0);// PORT: as defined in game/src/fragments/la
 
 
 void func_8822BC58(void) {
-    u8 *menu = (u8 *)(D_88234910 + 0x24);
+    LabPCTextList *menu = &AD->content.text;
 
     gSPDisplayList(D_800D0510++, D_80094E38);
     func_88002BA0(255, 255, 255);
     func_8004D334(239, 0);
     func_8004D40C(1);
     if (func_8800005C() != 0) {
-        func_8004D5B8(*(s16 *)(menu + 0) + func_80049290(8, 1, *(char **)(*(u8 **)(menu + 8))) + 6,
-                     *(s16 *)(menu + 2) + 6, 0, "%d/%d",
+        func_8004D5B8(menu->x + func_80049290(8, 1, (const char *)menu->strings[0]) + 6,
+                     menu->y + 6, 0, "%d/%d",
                      ((LabPCStorageList *)D_88234630)[3].count,
                      ((LabPCStorageList *)D_88234630)[3].capacity);
-    } else if (func_80063754(*(u8 *)(D_88234910 + 0x189)) != 0) {
-        func_8004D5B8(*(s16 *)(menu + 0) + func_80049290(8, 1, *(char **)(*(u8 **)(menu + 8))) + 6,
-                     *(s16 *)(menu + 2) + 6, 0, "%d/%d",
+    } else if (func_80063754(AD->species) != 0) {
+        func_8004D5B8(menu->x + func_80049290(8, 1, (const char *)menu->strings[0]) + 6,
+                     menu->y + 6, 0, "%d/%d",
                      ((LabPCStorageList *)D_88234630)[1].count,
                      ((LabPCStorageList *)D_88234630)[1].capacity);
-        func_8004D5B8(*(s16 *)(menu + 0) + func_80049290(8, 1, *(char **)(*(u8 **)(menu + 8) + 4)) + 6,
-                     *(s16 *)(menu + 0x16) + *(s16 *)(menu + 2) + 26, 0, "%d/%d",
+        func_8004D5B8(menu->x + func_80049290(8, 1, (const char *)menu->strings[1]) + 6, // PORT: was a 4-byte stride
+                     menu->spacing_y + menu->y + 26, 0, "%d/%d",
                      ((LabPCStorageList *)D_88234630)[3].count,
                      ((LabPCStorageList *)D_88234630)[3].capacity);
     }
-    func_8821D930(D_88234910 + 8);
+    func_8821D930((u8 *)&AD->content);
 }
 /* mkdraft:func_8822BC58 end */
 
@@ -288,18 +292,18 @@ extern u8 D_88233910[], D_88233914[], D_8823391C[];
 void func_8822BE00(u8 arg0) {
     F31RowSet rows;
     s32 limit;
-    unk_func_88002720 mask;
+    F29TextMask mask;
     u8 i;
     s16 sel;
 
-    mask = *(unk_func_88002720 *)D_88006020;
+    mask = D_88006020[0];
     sel = 0;
-    D_88234910 = Util_Malloc(0x198);
-    *(u8 *)(D_88234910 + 0x189) = arg0;
-    *(s32 *)(D_88234910 + 0x18C) = 0;
-    *(s32 *)(D_88234910 + 0x190) = 0;
-    mask.unk_04 = (u8 *)(D_88234910 + 0xC4);
-    _bzero(mask.unk_04, 5);
+    D_88234910 = Util_Malloc(sizeof(LabPCActionDialog)); // PORT: was 0x198 (the N64 size)
+    AD->species = arg0;
+    AD->confirmed = 0;
+    AD->chosen = 0;
+    mask.flags = AD->flags;
+    _bzero(mask.flags, 5);
     if (func_8800005C() != 0) {
         if (func_80063754(arg0) != 0) {
             rows.count = 2;
@@ -322,13 +326,13 @@ void func_8822BE00(u8 arg0) {
         for (i = 0; i < limit; i++) {
             if (*rows.codes == 3) {
                 func_8004C54C(0x15, D_8800686D);
-                ((s32 *)(D_88234910 + 0xA8))[i] = (s32)func_8004C8A0((void *)(D_88234910 + 0x149), 0x40, 0x25, 0x6A);
+                AD->labels[i] = func_8004C8A0(AD->name, 0x40, 0x25, 0x6A);
             } else {
-                ((s32 *)(D_88234910 + 0xA8))[i] = func_8004C874(0x25, *rows.codes + 0x67);
+                AD->labels[i] = func_8004C874(0x25, *rows.codes + 0x67);
             }
             if (func_882025B4(*rows.codes, arg0) != 0) {
-                mask.unk_00 = 1;
-                mask.unk_04[i] = 1;
+                mask.enabled = 1;
+                mask.flags[i] = 1;
                 if (sel == i) {
                     sel++;
                 }
@@ -338,7 +342,7 @@ void func_8822BE00(u8 arg0) {
     }
     if (sel == limit) {
         LabPC_OpenMessageDialog((s8 *)func_8004C874(0x25, 0x6E), 0x17C, 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 0,
-                                (s32 *)D_880068B4, &D_880068B8, (s32 *)func_88903B00, (void (*)(void))D_88000E4C);
+                                &D_880068B4, &D_880068B8, (s32 *)func_88903B00, (void (*)(void))D_88000E4C); // PORT: was (s32 *)D_880068B4, the flag's value as an address
         Util_Free(D_88234910);
         return;
     }
@@ -349,28 +353,26 @@ void func_8822BE00(u8 arg0) {
         Util_Free(D_88234910);
         return;
     }
-    func_88002AA8((void *)(D_88234910 + 0x24), 0, (void *)(D_88234910 + 0xA8), rows.count, 8, 1, 6, 0, 0, 0, 0, 0,
-                  sel, &mask);
+    func_88002AA8(&AD->content.text, 0, AD->labels, rows.count, 8, 1, 6, 0, 0, 0, 0, 0, sel, &mask);
     func_8004C54C(0x18, func_800635E0(arg0));
-    *(s32 *)(D_88234910 + 0x10) = (s32)func_8004C8A0((void *)(D_88234910 + 0xC9), 0x80, 0x25, 0x6D);
-    *(s32 *)(D_88234910 + 0xC) = 0;
-    *(s32 *)(D_88234910 + 0x14) = 4;
-    *(s16 *)(D_88234910 + 0x18) = 1;
-    *(s16 *)(D_88234910 + 0x1A) = 4;
+    AD->content.heading[0] = func_8004C8A0(AD->heading, 0x80, 0x25, 0x6D);
+    AD->content.align = 0;
+    AD->content.font = 4;
+    AD->content.spacingX = 1;
+    AD->content.spacingY = 4;
     if (func_80063754(arg0) != 0) {
         for (i = 0; i < 2; i++) {
-            ((s32 *)(D_88234910 + 0xBC))[i] = func_8004C874(0x25, i + 0x70);
+            AD->confirmLabels[i] = func_8004C874(0x25, i + 0x70);
         }
-        func_88002AA8((void *)(D_88234910 + 0x74), 0, (void *)(D_88234910 + 0xBC), 2, 8, 1, 6, 0, 0, 0, 0, 0, 0,
-                      &D_88006020);
-    *(s32 *)(D_88234910 + 0x60) = func_8004C874(0x25, 0x6F);
-    *(s32 *)(D_88234910 + 0x5C) = 0;
-    *(s32 *)(D_88234910 + 0x64) = 4;
-    *(s16 *)(D_88234910 + 0x68) = 1;
-    *(s16 *)(D_88234910 + 0x6A) = 4;
+        func_88002AA8(&AD->confirm.text, 0, AD->confirmLabels, 2, 8, 1, 6, 0, 0, 0, 0, 0, 0, D_88006020);
+        AD->confirm.heading[0] = func_8004C874(0x25, 0x6F);
+        AD->confirm.align = 0;
+        AD->confirm.font = 4;
+        AD->confirm.spacingX = 1;
+        AD->confirm.spacingY = 4;
     }
-    *(void **)D_88234910 = &D_8800ED50[func_88004804((void *)(D_88234910 + 8), 2, 0xA8, 0x93, 0, 1, 0xDC, 0xDC, 0xB4,
-                                                      func_8822BAF8, func_8822BC58, func_8822B9C4, func_8822B9EC, 2,
-                                                      0) * 0x4C];
-    *(s32 *)D_880068B4 = 0;
+    // PORT: the slot index was also scaled by 0x4C (the N64 slot size) on top of the typed array's own stride
+    AD->window = &D_8800ED50[func_88004804(&AD->content, 2, 0xA8, 0x93, 0, 1, 0xDC, 0xDC, 0xB4, func_8822BAF8, func_8822BC58,
+                                           func_8822B9C4, func_8822B9EC, 2, 0)];
+    D_880068B4 = 0; // PORT: was *(s32 *)D_880068B4, a store through the flag's value
 }

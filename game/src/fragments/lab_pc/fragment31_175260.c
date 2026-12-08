@@ -410,7 +410,7 @@ void func_88202F0C(u8 *arg0) {
 
 void func_88202FA0(void *a0, u8 *a1) {
     *(u8 *)((u8 *)a0 + 9) = *(u8 *)a1;
-    *(s32 *)((u8 *)*(void **)a0 + 0xC) = 1;
+    ((BoxEntry58 *)a0)->box->changed = 1; // PORT: was *(s32 *)(*(u8 **)a0 + 0xC), through the N64 box pointer at +0
     func_88202F0C(a1);
 }
 

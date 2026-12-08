@@ -88,6 +88,7 @@ typedef struct OrderQueueSide {
     hu_order_queue q;
     hu_window_anim win;
     u8 shown;     // the hu_oq_state the window shows (it keeps showing it while it closes)
+    s8 shownSlot; // and the order's slot, which the bar keeps showing while it closes (the queue resets q.slot)
     s8 queuedMon; // the party slot that was out when the order was queued
     u8 entered;   // the queued state of the order being entered (Move_Queued or Switch_Queued)
 } OrderQueueSide;
@@ -96,6 +97,7 @@ static OrderQueueSide sSide[2];
 static u8 sPrevPhase;
 static s32 sTurnSeen; // a command phase came up in this battle (nothing to queue during the opening)
 static BattlePanel sPanels[2 * MAX_PANELS];
+static u8 sTextOpacity[2 * MAX_PANELS]; // each panel's text opacity this frame (Port_OrderQueueTextOpacity)
 static s32 sPanelCount;
 
 static s32 Log(void) {
@@ -193,6 +195,7 @@ void Port_OrderQueueBattleBegin(void) {
         hu_oq_init(&sSide[s].q, kOpenFrame, kPickFrame);
         hu_window_anim_init(&sSide[s].win, 6, 4);
         sSide[s].shown = HU_OQ_HIDDEN;
+        sSide[s].shownSlot = -1;
         sSide[s].queuedMon = -1;
     }
     sPrevPhase = D_84195278;
@@ -396,7 +399,14 @@ static s32 Framed(u8 kind) {
 static void Animate(BattlePanel* p, const hu_window_anim* w) {
     f32 size = hu_window_anim_size(w);
     f32 fill = hu_window_anim_fill(w);
+    u8* text = &sTextOpacity[p - sPanels];
+    *text = 255;
     if (Framed(p->kind)) {
+        // The lists' text fades as they fill and empty; the queued order's bar's button and name come in and go at
+        // once (that looked better than fading them).
+        if (p->unk_26[0] != BAR_MARK) {
+            *text = (u8)(255.0f * fill);
+        }
         if (fill <= 0.0f) {
             s16 W = (s16)(p->width * size), H = (s16)(p->height * size);
             p->flags |= 2;
@@ -408,6 +418,7 @@ static void Animate(BattlePanel* p, const hu_window_anim* w) {
         }
     } else {
         p->a = (u8)(p->a * (size + fill) / 2.0f);
+        *text = (u8)(255.0f * (size + fill) / 2.0f); // the button bar's labels fade with their buttons
     }
 }
 
@@ -465,6 +476,7 @@ void Port_OrderQueueFrame(void) {
         }
         if (hu_oq_visible(&side->q) && resolving) {
             side->shown = side->q.state;
+            side->shownSlot = side->q.slot;
             hu_window_anim_set(&side->win, 1);
         } else {
             hu_window_anim_set(&side->win, 0);
@@ -498,7 +510,7 @@ void Port_OrderQueueDrawIcon(u8* panel) {
     if (!IsBar(panel, &s)) {
         return;
     }
-    slot = sSide[s].q.slot < 0 ? 0 : sSide[s].q.slot;
+    slot = sSide[s].shownSlot < 0 ? 0 : sSide[s].shownSlot;
     if (sSide[s].shown == HU_OQ_MOVE_QUEUED) {
         icon = kMoveIcon[slot & 3];
     } else if (Brought(s) < 4) {
@@ -519,7 +531,7 @@ void Port_OrderQueueDrawText(u8* panel) {
     if (!IsBar(panel, &s)) {
         return;
     }
-    slot = sSide[s].q.slot < 0 ? 0 : sSide[s].q.slot;
+    slot = sSide[s].shownSlot < 0 ? 0 : sSide[s].shownSlot;
     if (sSide[s].shown == HU_OQ_MOVE_QUEUED) {
         u8 move = MON_MOVE(D_84195208[s], slot & 3);
         func_80048E30(D_8419A0B0, p->x + 22, p->y + 2, (const char*)func_80062CE0(move), 1);
@@ -527,6 +539,11 @@ void Port_OrderQueueDrawText(u8* panel) {
         u8* row = PARTY_ROW(D_841951F8[s], slot);
         func_80048E30(D_8419A0B0, p->x + 22, p->y + 2, (const char*)(row + 0x34), 1); // its nickname (func_84144634)
     }
+}
+
+u8 Port_OrderQueueTextOpacity(const u8* panel) {
+    const BattlePanel* p = (const BattlePanel*)panel;
+    return (p >= sPanels && p < sPanels + sPanelCount) ? sTextOpacity[p - sPanels] : 255;
 }
 
 u8* Port_OrderQueuePanels(s32* count) {

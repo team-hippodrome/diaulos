@@ -43,7 +43,7 @@ void func_882243E8(void) {
 
 extern void func_88004990(u8, s32);
 void func_88224424(void) {
-    func_88004990(*(*(u8 **)((u8 *)(D_88234860) + 0)), 0);
+    func_88004990(**(u8 **)((u8 *)D_88234860 + 0x144), 0); // PORT: window pointer moved out of the N64 +0 slot (8 bytes overlapped the record at +4)
     D_880068B8 = 1;
 }
 
@@ -484,13 +484,13 @@ void func_882254B8(void)
   u8 temp_t9;
   u8 temp_v0;
   void *temp_t0;
-  D_88234860 = Util_Malloc(0x144);
-    *((void **) (((u8 *) D_88234860) + 0)) = (void *) ((u8 *)&D_8800ED50[func_88004804(NULL, 3, 0xA7, 0x7C, 0, 1, 0xDC, 0xDC, 0xB4, &func_882246FC, &func_8822497C, (s32 *) func_882243C0, (s32 *) func_882243E8, 0, 0)]);
-    *((s16 *) (((u8 *) (*((void **) (((u8 *) D_88234860) + 0)))) + 0x10)) = 0x16F;
+  D_88234860 = Util_Malloc(0x14C); // PORT: was 0x144; the window pointer (8 bytes) lives at +0x144
+    *((void **) (((u8 *) D_88234860) + 0x144)) = (void *) ((u8 *)&D_8800ED50[func_88004804(NULL, 3, 0xA7, 0x7C, 0, 1, 0xDC, 0xDC, 0xB4, &func_882246FC, &func_8822497C, (s32 *) func_882243C0, (s32 *) func_882243E8, 0, 0)]);
+    *((s16 *) (((u8 *) (*((void **) (((u8 *) D_88234860) + 0x144)))) + 0x10)) = 0x16F;
       // FAKE: the stores below and the fill loop share one physical source
       // line. Splitting them changes IDO's line-based grouping of statements and
       // swaps addiu v0,v0,0 with move s1,zero (2 extra differing rows).
- var_s1 = 0; *((s16 *) (((u8 *) (*((void **) (((u8 *) D_88234860) + 0)))) + 0x12)) = 0x146; D_880068B4 = 0; *((s32 *) (((u8 *) D_88234860) + 0x30)) = 1; *((s16 *) (((u8 *) D_88234860) + 0x34)) = 0; do { *((u8 *) (((u8 *) D_88234860) + var_s1) + 0x36) = *((u8 *) (((u8 *) (&D_88234758[var_s1])) + 9)); var_s1 = (var_s1 + 1) & 0xFF; } while (var_s1 < 4);
+ var_s1 = 0; *((s16 *) (((u8 *) (*((void **) (((u8 *) D_88234860) + 0x144)))) + 0x12)) = 0x146; D_880068B4 = 0; *((s32 *) (((u8 *) D_88234860) + 0x30)) = 1; *((s16 *) (((u8 *) D_88234860) + 0x34)) = 0; do { *((u8 *) (((u8 *) D_88234860) + var_s1) + 0x36) = *((u8 *) (((u8 *) (&D_88234758[var_s1])) + 9)); var_s1 = (var_s1 + 1) & 0xFF; } while (var_s1 < 4);
       if (func_8800005C() != 0)
       {
         *((u8 *) (((u8 *) D_88234860) + 0x3A)) = 0xA4U;

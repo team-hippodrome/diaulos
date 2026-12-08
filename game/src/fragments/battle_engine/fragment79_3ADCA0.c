@@ -85,7 +85,13 @@ void func_8413E514(void)
   do { u8 **p; u8 value; p = D_841951F8; do { for (i = 0; i < (*p)[8]; i++) { for (j = 0; j < 4; j++) { value = ((Record *) (*p))[i].values[j]; if (value == 0) { break; } func_8413E410(value); } } p++; } while (p != D_841951F8 + 2); } while (0); // PORT: the two side pointers (was until the address D_84195200)
 }
 
+// PORT: the opacity the HUD's icons and digits are drawn at while an order queueing window fades (BattleHud_DrawOrderQueue)
+static u8 sPortHudContentOpacity = 255;
+
 void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a) {
+    if (sPortHudContentOpacity != 255) {
+        a = (u8)((a * sPortHudContentOpacity) / 255); // PORT
+    }
     gDPSetPrimColor(D_800D0510++, 0, 0, r, g, b, a);
 }
 
@@ -2470,12 +2476,28 @@ static void BattleHud_DrawOrderQueue(void (*pass)()) {
     s32 count, i;
     u8 *panels = Port_OrderQueuePanels(&count);
     for (i = 0; i < count; i++) {
+        u8 opacity = Port_OrderQueueTextOpacity(panels + i * 0x28);
         BattleHud_AnchorFor(panels + i * 0x28);
+        if (pass == (void (*)())func_84144C88) {
+            Port_TextSetOpacity(opacity); // the text fades with its window
+        } else if (panels[i * 0x28] >= 9 && (pass == (void (*)())func_84141768 || pass == (void (*)())func_84141F20 ||
+                                             pass == (void (*)())func_84143D8C || pass == (void (*)())func_841420A4 ||
+                                             pass == (void (*)())func_841427DC || pass == (void (*)())func_84145744)) {
+            // and so do the lists' contents: buttons, types, PP, HP bars, icons (not their frames; the button bar's
+            // contents already fade with its panel colour)
+            sPortHudContentOpacity = opacity;
+            ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF); // for what draws with the colour it finds
+        }
         pass(panels + i * 0x28);
+        if (sPortHudContentOpacity != 255) {
+            sPortHudContentOpacity = 255;
+            ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
+        }
         if (pass == (void (*)())func_84141768) {
             Port_OrderQueueDrawIcon(panels + i * 0x28);
         } else if (pass == (void (*)())func_84144C88) {
             Port_OrderQueueDrawText(panels + i * 0x28);
+            Port_TextSetOpacity(255);
         }
     }
     BattleHud_AnchorEnd();

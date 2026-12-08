@@ -28,7 +28,7 @@ void func_88223348(void) {
 }
 
 void func_88223384(void) {
-    func_88004990(*(*(u8 **)((u8 *)(D_88234850) + 0)), 0);
+    func_88004990(**(u8 **)((u8 *)D_88234850 + 0x38), 0); // PORT: window pointer moved out of the N64 +0 slot (8 bytes overlapped the record at +4)
     D_880068B8 = 1;
 }
 
@@ -366,13 +366,13 @@ void func_882241B8(void) {
     s32 index;
     s32 first_refresh_rate;
 
-    D_88234850 = Util_Malloc(0x38);
+    D_88234850 = Util_Malloc(0x40); // PORT: was 0x38; the window pointer (8 bytes) lives at +0x38
     result = func_88004804(0, 3, 167, 146, 0, 1, 220, 220, 180,
                            func_882235CC, func_88223850, func_88223320,
                            func_88223348, 0, 0);
-    *(void **)D_88234850 = (u8 *)&D_8800ED50[result];
-    *(s16 *)(*(s32 *)D_88234850 + 0x10) = 253;
-    *(s16 *)(*(s32 *)D_88234850 + 0x12) = 303;
+    *(void **)((u8 *)D_88234850 + 0x38) = (u8 *)&D_8800ED50[result];
+    *(s16 *)(*(u8 **)((u8 *)D_88234850 + 0x38) + 0x10) = 253;
+    *(s16 *)(*(u8 **)((u8 *)D_88234850 + 0x38) + 0x12) = 303;
     D_880068B4 = 0;
     *(s32 *)((u8 *)D_88234850 + 0x30) = 1;
     *(s16 *)((u8 *)D_88234850 + 0x34) = 0;

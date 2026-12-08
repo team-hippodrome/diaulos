@@ -153,27 +153,27 @@ void func_88220F4C(void) {
 
 void func_88220FB8(void) {
     if (D_80087200->buttonsPressed & 0xC000) {
-        func_88004990(**(u8 **)D_88234810, 0);
+        func_88004990(D_88234810->window->id, 0);
         D_880068B8 = 1;
     }
 }
 
 extern void func_889033A0(void *arg0);// PORT: as defined in game/src/fragments/lab_widget_tree/fragment38_1D8990.c
 void func_8822100C(void) {
-    func_889033A0((((u8 *)D_88234810) + 4));
+    func_889033A0(&D_88234810->text);
 }
 
 
 
 void func_88221034(s16 arg0, s16 arg1, const void *arg2, const void *arg3) {
-    D_88234810 = Util_Malloc(576);
+    D_88234810 = Util_Malloc(sizeof(*D_88234810)); // PORT: was 576
     D_88234810->unk_23C = arg0;
     D_88234810->unk_23E = arg1;
     func_8004C54C(23, arg2);
     func_8004C54C(24, arg3);
-    D_88234810->unk_38 = func_8004C8A0(((u8 *)D_88234810) + 0x3C, 512, 31, 20);
-    func_88002AA8(((u8 *)D_88234810) + 4, 0, ((u8 *)D_88234810) + 0x38, 1, 8, 1, 6, 15, 18, 13, 16, 0, 0, D_88006020);
-    *(s32 *)D_88234810 = (u8 *)&D_8800ED50[func_88004804(((u8 *)D_88234810) + 4, 0, arg0, arg1, 4, 1, 219, 220, 180, &func_88220FB8,
-                                       &func_8822100C, &func_88220F40, &func_88220F4C, 0, 0)];
+    D_88234810->line[0] = func_8004C8A0(D_88234810->buf, 512, 31, 20);
+    func_88002AA8(&D_88234810->text, 0, D_88234810->line, 1, 8, 1, 6, 15, 18, 13, 16, 0, 0, D_88006020);
+    D_88234810->window = &D_8800ED50[func_88004804(&D_88234810->text, 0, arg0, arg1, 4, 1, 219, 220, 180, &func_88220FB8,
+                                                   &func_8822100C, &func_88220F40, &func_88220F4C, 0, 0)];
     D_880068B4 = 0;
 }
