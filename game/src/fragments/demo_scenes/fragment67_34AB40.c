@@ -83,7 +83,7 @@ void func_8290E2FC(f32 *arg0, Vec3f *arg1, s16 arg2, s32 arg3) {
     D_8291BC08[arg3] = D_8291BC08[arg3] + 1.0f / (f32) ((s16 *) &D_8291BC00)[arg3];
 }
 
-s32 func_8290E438(s32 arg0, s32 arg1) {
+s32 func_8290E438(Vec3f *arg0, s32 arg1) { // PORT: arg0 is the position (a host pointer, was s32)
     f32 weights[4]; // Cubic B-spline basis weights filled by func_8290E0FC, func_8290E1D8 or func_8290E040.
 
     if (D_8291BC10[arg1] < D_8291BC04[arg1] + 3) {

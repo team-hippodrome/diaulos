@@ -215,21 +215,21 @@ void func_8822C93C(void)
   s32 dpad;
   if ((D_88234718 == 1) && (!((*((u16 *) (((u8 *) D_80087200) + 6))) & 0xC00)))
   {
-    *((s16 *) (((u8 *) D_88234930) + 0x10)) += 0x2000;
+    D_88234930->phase += 0x2000;
   }
   else
   {
-    *((s16 *) (((u8 *) D_88234930) + 0x10)) = 0;
+    D_88234930->phase = 0;
   }
   if ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x8000)
   {
     if (D_88234718 == 1)
     {
       D_88234718 = 2;
-      (*((void (**)(void)) (((u8 *) D_88234930) + 0x14)))();
-      *((s32 *) ((*((u8 **) ((u8 *) D_88234930))) + 0x2C)) = 0;
+      D_88234930->onConfirm();
+      D_88234930->window->window.updateEnabled = 0;
       D_880068B4 = 1;
-      D_88234934 = *((s16 *) (((u8 *) D_88234930) + 4));
+      D_88234934 = D_88234930->count;
     }
   }
   else
@@ -239,7 +239,7 @@ void func_8822C93C(void)
     {
       case 1:
         func_800226C0(0x48);
-        func_88004990(*(*((u8 **) ((u8 *) D_88234930))), 0);
+        func_88004990(D_88234930->window->id, 0);
         D_88234718 = 0;
         return;
 
@@ -253,24 +253,24 @@ void func_8822C93C(void)
   else
     if (D_88234718 == 1)
   {
-    if (((*((s16 *) (((u8 *) D_88234930) + 0xE))) == 1) && ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x200))
+    if (((D_88234930->digitSelected) == 1) && ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x200))
     {
       func_800226C0(0x46);
-      *((s16 *) (((u8 *) D_88234930) + 0xE)) = 0;
+      D_88234930->digitSelected = 0;
       Input_SetRepeatController(D_80087200);
       return;
     }
-    if (((*((s16 *) (((u8 *) D_88234930) + 0xE))) == 0) && ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x100))
+    if (((D_88234930->digitSelected) == 0) && ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x100))
     {
       func_800226C0(0x46);
-      *((s16 *) (((u8 *) D_88234930) + 0xE)) = 1;
+      D_88234930->digitSelected = 1;
       Input_SetRepeatController(D_80087200);
       return;
     }
     if (!((*((u16 *) (((u8 *) D_80087200) + 6))) & 0x300))
     {
       dpad = Input_GetRepeatedDPad();
-      temp_t1 = *((s16 *) (((u8 *) D_88234930) + 4));
+      temp_t1 = D_88234930->count;
       if ((dpad == 0x400) || (dpad == 0x800))
       {
         switch (dpad)
@@ -288,37 +288,37 @@ void func_8822C93C(void)
             break;
 
         }
-        if (((*((u8 *) (((u8 *) D_88234930) + 6))) == (*((s16 *) (((u8 *) D_88234930) + 4)))) && (dpad == 0x800))
+        if (((D_88234930->max) == (D_88234930->count)) && (dpad == 0x800))
         {
-          *((s16 *) (((u8 *) D_88234930) + 4)) = 1;
+          D_88234930->count = 1;
         }
         else
-          if (((*((s16 *) (((u8 *) D_88234930) + 4))) == 1) && (dpad == 0x400))
+          if (((D_88234930->count) == 1) && (dpad == 0x400))
         {
-          *((s16 *) (((u8 *) D_88234930) + 4)) = *((u8 *) (((u8 *) D_88234930) + 6));
+          D_88234930->count = D_88234930->max;
         }
         else
         {
-          if ((*((s16 *) (((u8 *) D_88234930) + 0xE))) == 0)
+          if ((D_88234930->digitSelected) == 0)
           {
-            *((s16 *) (((u8 *) D_88234930) + 4)) = (s16) ((*((s16 *) (((u8 *) D_88234930) + 4))) + (var_t2 * 0xA));
+            D_88234930->count = (s16) ((D_88234930->count) + (var_t2 * 0xA));
           }
           else
-            if ((*((s16 *) (((u8 *) D_88234930) + 0xE))) == 1)
+            if ((D_88234930->digitSelected) == 1)
           {
-            *((s16 *) (((u8 *) D_88234930) + 4)) = (s16) ((*((s16 *) (((u8 *) D_88234930) + 4))) + var_t2);
+            D_88234930->count = (s16) ((D_88234930->count) + var_t2);
           }
-          if ((*((s16 *) (((u8 *) D_88234930) + 4))) <= 0)
+          if ((D_88234930->count) <= 0)
           {
-            *((s16 *) (((u8 *) D_88234930) + 4)) = 1;
+            D_88234930->count = 1;
           }
           else
-            if ((*((u8 *) (((u8 *) D_88234930) + 6))) < (*((s16 *) (((u8 *) D_88234930) + 4))))
+            if ((D_88234930->max) < (D_88234930->count))
           {
-            *((s16 *) (((u8 *) D_88234930) + 4)) = *((u8 *) (((u8 *) D_88234930) + 6));
+            D_88234930->count = D_88234930->max;
           }
         }
-        if (temp_t1 != (*((s16 *) (((u8 *) D_88234930) + 4))))
+        if (temp_t1 != (D_88234930->count))
         {
           func_800226C0(0x46);
         }
@@ -341,17 +341,17 @@ void func_8822CC50(void) {
     u16 height;
     s8 *digit;
 
-    shade = (s8)(D_80087E50[(*(u16 *)((u8 *)D_88234930 + 0x10)) >> 4] * 2);
-    y = *(s16 *)(*(u8 **)((u8 *)D_88234930 + 0) + 0xE);
+    shade = (s8)(D_80087E50[(u16)D_88234930->phase >> 4] * 2);
+    y = D_88234930->window->window.targetY;
     func_800498C4();
     func_800496A4(8, 1);
-    func_80048E30(D_8800687C, D_88234930->unk_08, y + 19,
+    func_80048E30(D_8800687C, D_88234930->labelX, y + 19,
                   func_8004C874(33, 30), 1);
-    func_88000EC0(digits, D_88234930->unk_04, 1);
+    func_88000EC0(digits, D_88234930->count, 1);
     i = 2;
     digit = &digits[1];
     do {
-        func_80049628(*(s16 *)((u8 *)D_88234930 + 0xA + i), y + 19, *digit + 48);
+        func_80049628(D_88234930->digitX[i / 2], y + 19, *digit + 48);
         digit -= 1;
         i -= 2;
     } while ((u32)digit >= (u32)digits);
@@ -362,7 +362,7 @@ void func_8822CC50(void) {
         func_88002BA0(0xFF, 0xFF, 0);
     default:
         func_8004D1FC((u8 *)D_882345D0);
-        x = ((s16 *)((u8 *)D_88234930 + 0xC))[0 - ((D_88234930->unk_0E))] + 1;
+        x = D_88234930->digitX[1 - D_88234930->digitSelected] + 1;
         GfxRect_DrawTextured(x, (y + 9) + shade, D_882345D0->unk_00,
                              *(s16 *)((u8 *)D_882345D0 + 2), 0, 0, 0x400, 0x400, 0);
         height = D_882345D0->unk_02;
@@ -390,7 +390,7 @@ u8 *func_8822CED0(u8 arg0, s16 arg1, u8 arg2, void (*arg3)(void)) {
 
     digit_width = func_80049290(8, 1, "9");
     label_width = func_80049290(8, 1, func_8004C874(33, 30));
-    D_88234930 = (s32)Util_Malloc(24);
+    D_88234930 = Util_Malloc(sizeof(LabPCCountDialog));
     text_width = label_width;
     text_width += digit_width * 2;
     x = 255 - text_width;
@@ -404,23 +404,23 @@ u8 *func_8822CED0(u8 arg0, s16 arg1, u8 arg2, void (*arg3)(void)) {
     } else {
         y = arg1 + 27;
     }
-    D_88234930->unk_08 = x + 13;
-    position = D_88234930->unk_08 + label_width + 1;
+    D_88234930->labelX = x + 13;
+    position = D_88234930->labelX + label_width + 1;
     for (i = 1; i >= 0; position += digit_width + 1, i--) {
-        ((s16 *)((u8 *)D_88234930 + 10))[i] = position;
+        D_88234930->digitX[i] = position;
     }
-    D_88234930->unk_0E = 1;
-    D_88234930->unk_04 = arg2;
-    *((u8 *)D_88234930 + 6) = arg2;
-    D_88234930->unk_10 = 0;
-    *(void (**)(void))((u8 *)D_88234930 + 20) = arg3;
+    D_88234930->digitSelected = 1;
+    D_88234930->count = arg2;
+    D_88234930->max = arg2;
+    D_88234930->phase = 0;
+    D_88234930->onConfirm = arg3;
     slot = func_88004804(0, 3, x, y, 0, 1, 220, 220, 180,
                          (s32 *)func_8822C93C, (s32 *)func_8822CC50,
                          (s32 *)func_8822C8E0, (s32 *)func_8822C904, 2, 0);
-    *(u8 **)D_88234930 = (u8 *)&D_8800ED50[slot];
-    *(s16 *)(*(u8 **)D_88234930 + 16) = width;
-    *(s16 *)(*(u8 **)D_88234930 + 18) = 61;
+    D_88234930->window = &D_8800ED50[slot];
+    D_88234930->window->window.targetWidth = width;
+    D_88234930->window->window.targetHeight = 61;
     D_880068B4 = 0;
     D_88234718 = 1;
-    return *(u8 **)D_88234930;
+    return (u8 *)D_88234930->window;
 }

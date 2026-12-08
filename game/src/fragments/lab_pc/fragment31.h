@@ -1186,19 +1186,20 @@ typedef struct unk_D_88234950 {
 } unk_D_88234950;
 extern u8 *D_88234950; // PORT: untyped (was unk_D_88234950 *): the block is allocated and read at N64 offsets
 
-/* Accessed through D_88234930 in fragment lab_pc; fields are the offsets those accesses use, size from its allocation. */
-typedef struct unk_D_88234930 {
-    /* 0x00 */ char unk_00[0x4];
-    /* 0x04 */ s16 unk_04;
-    /* 0x06 */ u8 unk_06;
-    /* 0x07 */ char unk_07[0x1];
-    /* 0x08 */ s16 unk_08;
-    /* 0x0A */ char unk_0A[0x4];
-    /* 0x0E */ s16 unk_0E;
-    /* 0x10 */ s16 unk_10;
-    /* 0x12 */ char unk_12[0x6];
-} unk_D_88234930;
-extern unk_D_88234930 *D_88234930;
+/* D_88234930: the Lab PC's "how many?" counter for moving a stack of items (func_8822CED0, fragment31_19F570.c;
+ * Util_Malloc(24) on the N64). A small window with the label and a two-digit count the D-pad changes. N64 offsets
+ * noted. PORT: host layout (the window pointer and the callback are 8 bytes). */
+typedef struct LabPCCountDialog {
+    /* 0x00 */ LabWindowNode *window;
+    /* 0x04 */ s16 count;
+    /* 0x06 */ u8 max;
+    /* 0x08 */ s16 labelX;
+    /* 0x0A */ s16 digitX[2];       // x of each digit, drawn from the last one
+    /* 0x0E */ s16 digitSelected;   // 1: the ones digit steps by 1, 0: the tens digit steps by 10
+    /* 0x10 */ s16 phase;           // the pulse of the cursor under the digit (u16 counter)
+    /* 0x14 */ void (*onConfirm)(void);
+} LabPCCountDialog;
+extern LabPCCountDialog *D_88234930;
 
 /* Accessed through D_88234710 in fragment lab_pc; fields are the offsets those accesses use. */
 typedef struct unk_D_88234710 {

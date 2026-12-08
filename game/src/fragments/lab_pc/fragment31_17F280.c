@@ -271,7 +271,7 @@ void func_8820CB74(void) {
     func_88231AE8();
     if (D_88234718 == 2) {
         D_88234718 = 0;
-        func_88004990(**(u8**)((u8*)D_88234710 + 0xBC), 0);
+        func_88004990(D_88234930->window->id, 0);
     }
 }
 
@@ -494,7 +494,7 @@ void func_8820CF8C(void) {
                     goto done0;
                 }
                 played = 1;
-                ST_S32(0xBC) = func_8822CED0(SLOT, ((F31SelectionState *)D_88234710)->records[SLOT].scroll, r, func_8820CCA8);
+                func_8822CED0(SLOT, ((F31SelectionState *)D_88234710)->records[SLOT].scroll, r, func_8820CCA8);
                 break;
             case 2:
                 sp5C = ((F31SelectionState *)D_88234710)->records[SLOT].position;
@@ -566,7 +566,7 @@ void func_8820CF8C(void) {
             SLOT ^= 1;
             D_882346F0 = 0;
             if (D_88234718 == 2) {
-                *(s32 *)(ST_S32(0xBC) + 0x2C) = 1;
+                D_88234930->window->window.updateEnabled = 1;
                 D_880068B4 = 0;
             }
             goto end;

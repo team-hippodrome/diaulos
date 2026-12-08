@@ -361,7 +361,7 @@ void func_8290711C(s32 arg0);
 void func_82907188(void);
 s32 func_82908270(s32 arg0, SceneDirectionalLight *arg1);
 s32 func_82908370(s32 arg0, SceneDirectionalLight *arg1);
-s32 func_82908470(s32 arg0, u8 *arg1);
+s32 func_82908470(s32 arg0, S1_unk_D_86002F34_alt19 *arg1);
 void func_829084DC(void);
 void func_82908594(void);
 void func_82908608(void);
@@ -446,7 +446,7 @@ void func_8290E040(f32* arg0, f32 arg1);
 void func_8290E0FC(f32* arg0, f32 arg1);
 void func_8290E1D8(f32* arg0, f32 arg1);
 void func_8290E2FC(f32 *arg0, Vec3f *arg1, s16 arg2, s32 arg3);
-s32 func_8290E438(s32 arg0, s32 arg1);
+s32 func_8290E438(Vec3f *arg0, s32 arg1);
 void func_8290E5F0(void);
 void func_8290E6D4(void);
 void func_8290E76C(void);
@@ -521,7 +521,6 @@ void func_82910258(void);
 
 extern Rec28_82912DB8 D_82912DB8[];
 // PORT: D_829188A4 is declared above as the scene's geo root
-extern s32 D_8291A380;
 extern unk_D_8291A7C0_000_004 D_8291A388[3];
 extern s16 D_8291B85C;
 extern s16 D_8291B85E;
