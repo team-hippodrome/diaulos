@@ -69,6 +69,10 @@ void func_88A00D0C(void *);
 extern void func_88205EB0(s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, s16, u8, u8, void (*)(void));
 
 
+// PORT: the ten pairs of mail icon textures. The N64 keeps them as 4-byte pointers in D_88234730 at +0x74 + 8 * i
+// (and +4); a host pointer does not fit an s32.
+static u8 *sMailIcons[10][2];
+
 void func_88213530(void)
 {
   void *temp_v0; // PORT: mem_pool_try_init result (was s32, truncated)
@@ -90,8 +94,8 @@ void func_88213530(void)
     func_8004C4B0(0xB);
     func_8004C8C0(0xC3);
  for (var_s2 = &D_88233820, var_s0 = 0, var_s1 = &D_88233820 + 12; var_s1 < &D_88233820 + 22; var_s2 += 1, var_s1 += 1, var_s0 += 8) {
-      *((s32 *) ((D_88234730 + var_s0) - (-0x74))) = func_8004C990(0xC3, *var_s2);
-      *((s32 *) ((D_88234730 + var_s0) + 0x78)) = func_8004C990(0xC3, *var_s1);
+      sMailIcons[var_s0 / 8][0] = (u8 *)func_8004C990(0xC3, *var_s2);
+      sMailIcons[var_s0 / 8][1] = (u8 *)func_8004C990(0xC3, *var_s1);
     }
     func_882011E0(temp_v0);
     func_88A00D0C(temp_v0);
@@ -928,7 +932,7 @@ void func_88215E54(void)
     // FAKE: multiply by one, keeps the var_s6 web live across the loop; removal scores 365.
     // Score without: 365.
     var_s6 = var_s6 * 1;
-    temp_s0 = *((u8 **) (((D_88234730 + 0x74) + (var_s6 * 8)) + var_s2));
+    temp_s0 = sMailIcons[var_s6][var_s2 / 4];
     // FAKE: empty `if (1)` wrapper; removal scores 50. Score without: 50.
     if (1)
     {

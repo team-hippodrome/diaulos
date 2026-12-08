@@ -868,7 +868,8 @@ void func_882302C0(void);
 void func_882302F8(void);
 void func_8823031C(void);
 void func_88230384(void);
-s32 func_882304B0(u8 *node, u8 index);
+struct LabPCItemActionMenu;
+s32 func_882304B0(struct LabPCItemActionMenu *menu, u8 index);
 void func_882306E0(void);
 void func_88230708(void);
 void func_88230770(void);
@@ -1418,22 +1419,37 @@ typedef struct unk_D_88234900 {
 } unk_D_88234900;
 extern u8 *D_88234900; // PORT: untyped (was unk_D_88234900 *): the block is allocated and read at N64 offsets
 
-/* Accessed through D_882349A0 in fragment lab_pc; fields are the offsets those accesses use, size from its allocation. */
-typedef struct unk_D_882349A0 {
-    /* 0x00 */ char unk_00[0xE4];
-    /* 0xE4 */ s32 unk_E4;
-} unk_D_882349A0;
-extern unk_D_882349A0 *D_882349A0;
+/* What func_882304B0 builds for the item actions of one Pokemon (hold item, take item): a heading over up to three
+ * actions (messages 0x12..0x14), the ones that do not apply greyed out. N64 offsets noted (the block sits at +4 of its
+ * dialog, 0xE0 bytes). PORT: host layout (the heading and label pointers are 8 bytes). */
+typedef struct LabPCItemActionMenu {
+    /* 0x00 */ LabHeadedText content;
+    /* 0x50 */ u8 *labels[3];
+    /* 0x5C */ u8 flags[3];                   // greyed-out actions (content.text.mask.flags points here)
+    /* 0x5F */ u8 heading[0x80];
+    /* 0xDF */ u8 item;
+    /* 0xE0 */ s32 unused;
+} LabPCItemActionMenu;
 
-/* The two-window dialog fragment31_1A3960.c allocates at D_882349B0 (0x224 bytes on the N64).
- * PORT: its scalar fields stay at their N64 offsets in n64[] (0x08 the menu block func_882304B0 fills, 0xE8 the
- * cancelled flag, 0xEC an F29TextLayout, 0x124 the text); the pointers the N64 keeps in 4-byte words go at the end. */
-typedef struct LabPcDialog882349B0 {
-    u8 n64[0x224];
-    LabWindowNode *windows[2]; // N64 0x00 and 0x04: the D_8800ED50 slots of its two windows
-    u8 *strings[1];            // N64 0x120: the one-line string list of the text layout at 0xEC
-} LabPcDialog882349B0;
-extern u8 *D_882349B0; // PORT: untyped (was unk_D_882349B0 *): the block is allocated and read at N64 offsets
+/* D_882349A0: the one-window dialog of func_882308A0 (Util_Malloc(232) on the N64): the window and the menu above. */
+typedef struct LabPCItemActionDialog {
+    LabWindowNode *window;
+    LabPCItemActionMenu menu;
+    s32 cancelled;                             // N64 0xE4
+} LabPCItemActionDialog;
+extern LabPCItemActionDialog *D_882349A0;
+
+/* D_882349B0: the two-window dialog of func_88230B64 (0x224 bytes on the N64): the item menu, a question window over
+ * the Pokemon's held item. PORT: host layout. */
+typedef struct LabPCItemSwapDialog {
+    LabWindowNode *windows[2];                 // N64 0x00 and 0x04: the D_8800ED50 slots of its two windows
+    LabPCItemActionMenu menu;                        // N64 0x08
+    s32 cancelled;                             // N64 0xE8
+    LabPCTextList question;                    // N64 0xEC
+    u8 *strings[1];                            // N64 0x120: the question's one line
+    u8 text[256];                              // N64 0x124
+} LabPCItemSwapDialog;
+extern LabPCItemSwapDialog *D_882349B0;
 
 /* D_88234810: the Lab PC's one-line text dialog (func_88221034; 0x240 bytes on the N64: window pointer at 0, a
  * LabPCTextList at 4, its one string pointer at 0x38, the 512-byte text at 0x3C, close position at 0x23C).

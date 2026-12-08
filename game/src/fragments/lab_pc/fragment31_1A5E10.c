@@ -45,7 +45,7 @@ void LabPC_DrawRecordTransferEntries(void) {
         if (half == D_8800EF50.count) {
             switch (D_8800EF50.mode) {
             case 15:
-                func_88200458((u32 *)&motion->entries[0], (u32 *)&motion->entries[1]);
+                func_8820030C((void **)&motion->entries[0], (void **)&motion->entries[1]); // PORT: host pointer slots (was func_88200458 on u32)
                 break;
             case 16:
             case 17:

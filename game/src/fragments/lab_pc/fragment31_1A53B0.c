@@ -1,3 +1,4 @@
+#include <string.h>
 #include "global.h"
 #include "fragment31.h"
 #include "C180.h"
@@ -93,7 +94,6 @@ void LabPC_DrawListExchangeEntries(void) {
     s16 alpha;
     s16 x;
     s16 y;
-    LabPCExchangeEntries saved;
     u8 *saved_list;
 
     func_88230D80(&half, &alpha);
@@ -105,9 +105,20 @@ void LabPC_DrawListExchangeEntries(void) {
             case 11:
             case 12:
                 if (D_8800EF50.mode == 10) {
-                    saved = *(LabPCExchangeEntries *)(motion->lists[0] + 16);
-                    *(LabPCExchangeEntries *)(motion->lists[0] + 16) = *(LabPCExchangeEntries *)(motion->lists[1] + 16);
-                    *(LabPCExchangeEntries *)(motion->lists[1] + 16) = saved;
+                    // PORT: the entries pointer is a host pointer at the end of Box, not the N64's word at +0x10
+                    // (swapping 12 bytes from +0x10 overwrote the group pointer); the four bytes are capacity, count, ...
+                    {
+                        Box *box0 = (Box *)motion->lists[0];
+                        Box *box1 = (Box *)motion->lists[1];
+                        BoxEntry58 **entries = box0->entries;
+                        u8 metadata[4];
+
+                        box0->entries = box1->entries;
+                        box1->entries = entries;
+                        memcpy(metadata, &box0->capacity, 4);
+                        memcpy(&box0->capacity, &box1->capacity, 4);
+                        memcpy(&box1->capacity, metadata, 4);
+                    }
                     *(s32 *)(motion->lists[1] + 12) = 1;
                     *(s32 *)(motion->lists[0] + 12) = *(s32 *)(motion->lists[1] + 12);
                 } else {
