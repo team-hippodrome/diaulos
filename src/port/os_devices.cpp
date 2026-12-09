@@ -851,6 +851,7 @@ extern "C" int Port_ControllerBits(void) {
 static void Port_PlannerSyncEvent(const char* name); // (the battle planner, below)
 static bool Port_PlannerActive();
 static void Port_PlannerRetrace(uint64_t routeTick);
+static void Port_BotApply(uint64_t tick, OSContPad* pads); // (the player bot, below)
 
 // ---- Controller input: live, recorded, replayed -----------------------------------------------------
 // The window thread publishes the live pad state (PublishPads). In lockstep mode the clock latches one state per
@@ -1024,6 +1025,7 @@ void LatchPads(uint64_t tick) {
         memcpy(p, gReplayCur, sizeof p);
         if (tick == gReplayEnd) fprintf(stderr, "[input] replay finished at frame %llu, live input from here\n", (unsigned long long)tick);
     }
+    Port_BotApply(tick, p); // (PORT_BOT_*: an outside script decides the pads from this frame on)
     if (gRecord != nullptr) {
         bool changed = !gRecordAny;
         for (int i = 0; i < MAXCONTROLLERS; i++) {
@@ -1719,6 +1721,70 @@ static void Port_PlannerRetrace(uint64_t routeTick) {
     } else if (routeTick >= gPlanLastContact + gPlanIdle) {
         PlanExchange("idle", routeTick, false);
     }
+}
+
+
+// ---- Player bot (tools/bot) ----------------------------------------------------------------------------------------
+// PORT_BOT_OUT=<fifo>, PORT_BOT_IN=<fifo> and PORT_BOT_FROM=<frame>: from that route frame on, every retrace the port
+// writes one line of JSON, the game state Port_BotState gives ({"frame":N,"v":{"NAME":value or [values],...}}), and
+// waits for the script's reply, lines ended by "ok":
+//   pad <port 1-4> <buttons> <stick_x> <stick_y>   the pad the game reads during this frame (unlisted ports: all zero)
+//   stop                                            end the run after this frame (PORT_STOP_AT)
+// The pads go through the same latch as a recording's, so the run's own recording (PORT_RECORD, default
+// last_input.rec) is the plain replay of what the bot did. The exchange happens on the clock thread at the retrace,
+// with the game threads idle, so the run is deterministic: the same replies give the same run. Debug only: off
+// unless both fifos are set (the script opens them in the opposite order: OUT for reading first).
+extern "C" int Port_BotState(char* out, int size);
+namespace {
+FILE* gBotOut = nullptr;
+FILE* gBotIn = nullptr;
+bool gBotOpened = false;
+uint64_t gBotFrom = 0;
+
+bool BotOpen() {
+    if (gBotOpened) return gBotOut != nullptr;
+    gBotOpened = true;
+    const char* o = getenv("PORT_BOT_OUT");
+    const char* i = getenv("PORT_BOT_IN");
+    if (!o || !i) return false;
+    gBotOut = fopen(o, "w");
+    gBotIn = fopen(i, "r");
+    if (!gBotOut || !gBotIn) {
+        fprintf(stderr, "[bot] cannot open %s / %s\n", o, i);
+        gBotOut = nullptr;
+        return false;
+    }
+    if (const char* e = getenv("PORT_BOT_FROM")) gBotFrom = strtoull(e, nullptr, 10);
+    fprintf(stderr, "[bot] on, from frame %llu\n", (unsigned long long)gBotFrom);
+    return true;
+}
+} // namespace
+
+static void Port_BotApply(uint64_t tick, OSContPad* pads) {
+    if (!BotOpen() || tick < gBotFrom || gBotOut == nullptr) return;
+    static char buf[8192];
+    int n = Port_BotState(buf, sizeof buf);
+    fprintf(gBotOut, "{\"frame\":%llu,\"v\":{", (unsigned long long)tick);
+    fwrite(buf, 1, n, gBotOut);
+    fputs("}}\n", gBotOut);
+    fflush(gBotOut);
+    for (int i = 0; i < MAXCONTROLLERS; i++) pads[i] = OSContPad{};
+    char line[256];
+    while (fgets(line, sizeof line, gBotIn)) {
+        int port, b, x, y;
+        if (strncmp(line, "ok", 2) == 0) return;
+        if (sscanf(line, "pad %d %d %d %d", &port, &b, &x, &y) == 4 && port >= 1 && port <= MAXCONTROLLERS) {
+            pads[port - 1].button = (u16)b;
+            pads[port - 1].stick_x = (s8)x;
+            pads[port - 1].stick_y = (s8)y;
+        } else if (strncmp(line, "stop", 4) == 0) {
+            gStopAt = tick + 1;
+        } else {
+            fprintf(stderr, "[bot] unknown reply: %s", line);
+        }
+    }
+    fprintf(stderr, "[bot] the script closed its pipe\n");
+    gBotOut = nullptr;
 }
 
 extern "C" void Port_RequestCapture(uint64_t frame);

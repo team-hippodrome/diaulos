@@ -62,6 +62,7 @@ set(PORT_MAIN_SOURCES
   src/port/rom_check.cpp
   src/port/shader_warmup.cpp
   src/port/stubs.c
+  src/port/bot_state.c
   src/port/xcheck.c
   src/port/port_platform.c
   src/port/app_file.cpp

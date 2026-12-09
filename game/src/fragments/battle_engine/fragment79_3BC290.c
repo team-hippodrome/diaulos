@@ -201,7 +201,7 @@ void func_8414D008(void *state, u8 side, u8 move) {
     s32 hp;
     struct { Fragment79DamageContext ctx; s32 unk_20; s32 hp; } calc; // PORT: typed; N64 used 0x24 of the 0x28-byte frame slot as hp
     s32 amount;
-    u8 inner[0x48]; // mon record filled by func_84154FC4; calc+0x10 is pointed at it
+    u8 inner[0x4C]; // mon record filled by func_84154FC4 (it writes 0x4C bytes: the last is a word at +0x48); calc+0x10 is pointed at it
     s32 i;
 
     calc.hp = 0; // PORT: retail reads this stack word before ever writing it

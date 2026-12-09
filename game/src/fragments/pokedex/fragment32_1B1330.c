@@ -1288,7 +1288,7 @@ L_tail:
             }
             break;
         case 1:
-            gSPDisplayList(D_800D0510++, D_80094E00); func_880015F4(0x137, 0x40, 0x108, 0xD2, D_88308DEC, 0, 2, 0); break;
+            gSPDisplayList(D_800D0510++, D_80094E00); if (D_88308DEC != NULL) { /* PORT: NULL until the preview has rendered once; the N64 drew from address 0 */ func_880015F4(0x137, 0x40, 0x108, 0xD2, D_88308DEC, 0, 2, 0); } break;
         }
     }
     gSPDisplayList(D_800D0510++, D_80094F50); func_80008648();
