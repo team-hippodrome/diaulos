@@ -1,0 +1,173 @@
+# Gym Leader Castle (everything cleared) -> Kanto -> Cerulean Gym (Misty) -> Rental Only, every 1P Pokemon an Electabuzz
+# -> the send-outs to the first command menu. Electabuzz's send-out animation (153 frames) did not fit the model buffer
+# and the idle played instead (PokeIcon_AllocLoadContext)
+@save round1:clear round1.rival_defeated=1
+@rng 1234
+@window 6 30
+@species1 125,125,125,125,125,125
+2050
+50 START
+350
+50 A
+300
+A 400
+A 400
+A 400
+300
+UP 200 UP 200 UP 200 LEFT 200 LEFT 200
+A 600
+600
+CR 300 shot:kanto
+RIGHT 100
+A 400 shot:entry
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 100 shot:battle_start
+15 shot:s_001
+15 shot:s_002
+15 shot:s_003
+15 shot:s_004
+15 shot:s_005
+15 shot:s_006
+15 shot:s_007
+15 shot:s_008
+15 shot:s_009
+15 shot:s_010
+15 shot:s_011
+15 shot:s_012
+15 shot:s_013
+15 shot:s_014
+15 shot:s_015
+15 shot:s_016
+15 shot:s_017
+15 shot:s_018
+15 shot:s_019
+15 shot:s_020
+15 shot:s_021
+15 shot:s_022
+15 shot:s_023
+15 shot:s_024
+15 shot:s_025
+15 shot:s_026
+15 shot:s_027
+15 shot:s_028
+15 shot:s_029
+15 shot:s_030
+15 shot:s_031
+15 shot:s_032
+15 shot:s_033
+15 shot:s_034
+15 shot:s_035
+15 shot:s_036
+15 shot:s_037
+15 shot:s_038
+15 shot:s_039
+15 shot:s_040
+15 shot:s_041
+15 shot:s_042
+15 shot:s_043
+15 shot:s_044
+15 shot:s_045
+15 shot:s_046
+15 shot:s_047
+15 shot:s_048
+15 shot:s_049
+15 shot:s_050
+15 shot:s_051
+15 shot:s_052
+15 shot:s_053
+15 shot:s_054
+15 shot:s_055
+15 shot:s_056
+15 shot:s_057
+15 shot:s_058
+15 shot:s_059
+15 shot:s_060
+15 shot:s_061
+15 shot:s_062
+15 shot:s_063
+15 shot:s_064
+15 shot:s_065
+15 shot:s_066
+15 shot:s_067
+15 shot:s_068
+15 shot:s_069
+15 shot:s_070
+15 shot:s_071
+15 shot:s_072
+15 shot:s_073
+15 shot:s_074
+15 shot:s_075
+15 shot:s_076
+15 shot:s_077
+15 shot:s_078
+15 shot:s_079
+15 shot:s_080
+15 shot:s_081
+15 shot:s_082
+15 shot:s_083
+15 shot:s_084
+15 shot:s_085
+15 shot:s_086
+15 shot:s_087
+15 shot:s_088
+15 shot:s_089
+15 shot:s_090
+15 shot:s_091
+15 shot:s_092
+15 shot:s_093
+15 shot:s_094
+15 shot:s_095
+15 shot:s_096
+15 shot:s_097
+15 shot:s_098
+15 shot:s_099
+15 shot:s_100
+15 shot:s_101
+15 shot:s_102
+15 shot:s_103
+15 shot:s_104
+15 shot:s_105
+15 shot:s_106
+15 shot:s_107
+15 shot:s_108
+15 shot:s_109
+15 shot:s_110
+15 shot:s_111
+15 shot:s_112
+15 shot:s_113
+15 shot:s_114
+15 shot:s_115
+15 shot:s_116
+15 shot:s_117
+15 shot:s_118
+15 shot:s_119
+15 shot:s_120
+15 shot:s_121
+15 shot:s_122
+15 shot:s_123
+15 shot:s_124
+15 shot:s_125
+15 shot:s_126
+15 shot:s_127
+15 shot:s_128
+15 shot:s_129
+15 shot:s_130
+15 shot:s_131
+15 shot:s_132
+15 shot:s_133
+15 shot:s_134
+15 shot:s_135
+15 shot:s_136
+15 shot:s_137
+15 shot:s_138
+15 shot:s_139
+15 shot:s_140

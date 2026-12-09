@@ -531,6 +531,9 @@ void func_8004186C(void *arg0)
         message->data = result;
     } else {
         message->data = NULL;
+        // PORT: the caller keeps the previous curve (the actor then plays the wrong animation): say so
+        fprintf(stderr, "[animation-load] curve %d of model %d did not fit in %d bytes\n", message->buffer, message->id,
+                message->size);
     }
     used = pool->size;
     message->size = (used + (s32)sizeof(BumpState3A00) + 0x40F) & ~0x3FF; // PORT: 1055 = 0x40F + the N64's 0x10-byte header
@@ -606,12 +609,22 @@ void *PokeIcon_GetLoadedGeometry(SceneLoadContext *context) {
 SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags) {
     SceneLoadContext *context = (SceneLoadContext *)main_pool_alloc(sizeof(SceneLoadContext), 1);
     s32 doubleBuffered;
+    s32 capacity = 0x26000;
+#if defined(PORT_STATIC_FRAGMENTS) && UINTPTR_MAX > UINT32_MAX
+    // PORT: a model buffer holds the host model (Fragment_ProcessGeoLayout's pointer-width geometry and tables) and,
+    // after it, the animation curve func_8004186C decompresses into what is left (animationBuffers). The host model
+    // is larger than the N64's, so the 0x26000 of the N64 left too little for long curves: Electabuzz's send-out
+    // animation (track 1) did not fit in the 0x4C00 bytes left, the load returned nothing and the actor played its
+    // idle curve instead (55 frames for 153), so the send-out ended early. Same headroom as
+    // PokeIcon_AllocSpecialModelContext.
+    capacity *= sizeof(void *) / 4;
+#endif
     if (context != NULL) {
-        PokeIcon_InitLoadContext(context, flags, 0x26000);
+        PokeIcon_InitLoadContext(context, flags, capacity);
         if (flags & 1) {
-            context->modelBuffers[0] = (void *)main_pool_alloc(0x26000, 1);
+            context->modelBuffers[0] = (void *)main_pool_alloc(capacity, 1);
             if (flags & 4) {
-                context->modelBuffers[1] = (void *)main_pool_alloc(0x26000, 1);
+                context->modelBuffers[1] = (void *)main_pool_alloc(capacity, 1);
             }
         }
         if (flags & 2) {

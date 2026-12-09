@@ -78,18 +78,50 @@ s32 func_8AF17A5C(s32 mode, UiNode *record) {
 }
 /* mkdraft:func_8AF17A5C end */
 
+// PORT: D_8AF27170 / D_8AF27390 / D_8AF272B0 are the N64's raw big-endian 0x20-byte text-entry records (u8 blobs);
+// F43TextEntry is a host struct (a host pointer, 0x28 bytes), so func_8AC01354 and Fragment43_DrawTextEntries read
+// them as garbage (func_80049148 faulted on the "text" pointer). Decode them into host-order copies.
+// PORT: D_8AF34D78..D_8AF34EE0 are four 0x78-byte N64 blocks of lifted storage, too small for the host F43_49A8State
+// (it holds a copy of a UiImageNode); the four name/kokan/aka/kin image states live here instead.
+static F43_49A8State sItemMenuStates[4];
+static F43TextEntry sItemMenuEntries[10];
+static F43TextEntry sItemMenuEntriesSmall[5];
+static F43TextEntry sItemMenuEntriesLarge[7];
+
+static void Fragment44_DecodeTextEntries(F43TextEntry *dst, const u8 *src, s32 count) {
+    s32 i;
+
+    for (i = 0; i < count; i++, src += 0x20) {
+        memset(&dst[i], 0, sizeof(dst[i]));
+        dst[i].state = (s16)((src[0] << 8) | src[1]);
+        dst[i].x = (s16)((src[2] << 8) | src[3]);
+        dst[i].y = (s16)((src[4] << 8) | src[5]);
+        dst[i].unk_06 = (s16)((src[6] << 8) | src[7]);
+        dst[i].archive = (s32)(((u32)src[8] << 24) | (src[9] << 16) | (src[10] << 8) | src[11]);
+        dst[i].entry = (s32)(((u32)src[12] << 24) | (src[13] << 16) | (src[14] << 8) | src[15]);
+        dst[i].text = NULL;
+        dst[i].width = (s16)((src[0x14] << 8) | src[0x15]);
+        memcpy(dst[i].normal, src + 0x16, 4);
+        memcpy(dst[i].selected, src + 0x1A, 4);
+        memcpy(dst[i].unk_1E, src + 0x1E, 2);
+    }
+}
+
 void func_8AF17AF8(void) {
-    D_8AF35000 = D_8AF27170;
-    D_8AF27430 = func_8AC01354(D_8AF35000, 10);
+    Fragment44_DecodeTextEntries(sItemMenuEntries, D_8AF27170, 10);
+    D_8AF35000 = (u8 *)sItemMenuEntries;
+    D_8AF27430 = func_8AC01354(sItemMenuEntries, 10);
     D_8AF34D70 = D_8AF34FAC;
     switch (D_8AF34FAC) {
         case 2:
-            D_8AF35004 = D_8AF27390;
-            D_8AF27434 = func_8AC01354(D_8AF35004, 5);
+            Fragment44_DecodeTextEntries(sItemMenuEntriesSmall, D_8AF27390, 5);
+            D_8AF35004 = (u8 *)sItemMenuEntriesSmall;
+            D_8AF27434 = func_8AC01354(sItemMenuEntriesSmall, 5);
             return;
         case 3:
-            D_8AF35004 = D_8AF272B0;
-            D_8AF27434 = func_8AC01354(D_8AF35004, 7);
+            Fragment44_DecodeTextEntries(sItemMenuEntriesLarge, D_8AF272B0, 7);
+            D_8AF35004 = (u8 *)sItemMenuEntriesLarge;
+            D_8AF27434 = func_8AC01354(sItemMenuEntriesLarge, 7);
             return;
     }
 }
@@ -302,14 +334,14 @@ void func_8AF181F4(void) {
         UI_IMAGE(d_8af34fcc_val)->archive = 0x143;
         UI_IMAGE(d_8af34fcc_val)->entry = 1;
     }
-    func_8AC05E40(temp_v0, 0x6E616D65, &D_8AF34D78);
-    func_8AC05E40(temp_v0, 0x6B6F6B61, &D_8AF34DF0);
-    func_8AC05E40(temp_v0, 0x616B615F, &D_8AF34E68);
-    func_8AC05E40(temp_v0, 0x6B696E5F, &D_8AF34EE0);
-    D_8AF34F58 = &D_8AF34D78;
-    D_8AF34F5C = &D_8AF34DF0;
-    D_8AF34F60 = &D_8AF34E68;
-    D_8AF34F64 = &D_8AF34EE0;
+    func_8AC05E40(temp_v0, 0x6E616D65, &sItemMenuStates[0]);
+    func_8AC05E40(temp_v0, 0x6B6F6B61, &sItemMenuStates[1]);
+    func_8AC05E40(temp_v0, 0x616B615F, &sItemMenuStates[2]);
+    func_8AC05E40(temp_v0, 0x6B696E5F, &sItemMenuStates[3]);
+    D_8AF34F58 = &sItemMenuStates[0];
+    D_8AF34F5C = &sItemMenuStates[1];
+    D_8AF34F60 = &sItemMenuStates[2];
+    D_8AF34F64 = &sItemMenuStates[3];
     D_8AF34FB0 = func_8AC06D8C(temp_v0, 0x74655F31);
     D_8AF34FB4 = func_8AC06D8C(temp_v0, 0x74655F33);
     func_8004E308(D_8AF34FB0, func_8AF013D8, NULL);

@@ -4641,14 +4641,14 @@ extern u8 D_8AF31E41;
 extern u8 D_8AF31E48[];
 extern s16 D_8AF32C10;
 extern s16 D_8AF32C12;
-extern s8 D_8AF32E18;
-extern s8 D_8AF32F18;
-extern s8 D_8AF33018;
-extern s8 D_8AF33118;
-extern s8 D_8AF33218;
-extern s8 D_8AF33318;
-extern s8 D_8AF33418;
-extern s8 D_8AF33518;
+extern char D_8AF32E18[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF32F18[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF33018[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF33118[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF33218[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF33318[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF33418[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF33518[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
 extern s8* D_8AF33618;
 extern s8* D_8AF3361C;
 extern void *D_8AF33620; // PORT: holds a pointer
@@ -4711,12 +4711,12 @@ extern s16 D_8AF35008;
 extern s16 D_8AF3500A;
 extern s16 D_8AF3500C;
 extern s16 D_8AF35050;
-extern s8 D_8AF351A8;
-extern s8 D_8AF352A8;
-extern s8 D_8AF353A8;
-extern s8 D_8AF354A8;
-extern s8 D_8AF355A8;
-extern s8 D_8AF356A8;
+extern char D_8AF351A8[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF352A8[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF353A8[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF354A8[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF355A8[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
+extern char D_8AF356A8[]; // PORT: a text buffer (a one-byte object made sprintf fortify check trap)
 extern s16 D_8AF357A8;
 extern s16 D_8AF357AA;
 extern s16 D_8AF357AC;

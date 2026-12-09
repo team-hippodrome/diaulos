@@ -371,7 +371,7 @@ s32 func_8AE00FC4(u8 *arg0, u8 *arg1) {
     // the record loop; it is what puts the cases' shared 1 in s1 and result in s2.
     if (0) { }
     do {
-        entry = func_8AE00F84(arg1, ((u8 *)&D_8AE0A15C)[1]);
+        entry = func_8AE00F84(arg1, (u8)D_8AE0A15C);
         if (entry == NULL) return result;
         // entry[0] selects which 5-byte slot of arg0 the record fills: 1, 2, 4
         // and 8 are slots at 0x2, 0x7, 0xC and 0x11; 7 fills the first three.
@@ -604,7 +604,7 @@ void func_8AE018C4(s16 arg0, u8 *arg1) {
     Fragment46LookupEntry *entry;
     if (arg1 != 0) {
         for (changed = 0; ; changed = 0) {
-            arg1 = func_8AE00F84(arg1, ((u8 *)&D_8AE0A15C)[1]);
+            arg1 = func_8AE00F84(arg1, (u8)D_8AE0A15C);
             if (arg1 == 0) break;
             entry = func_8AE00E54(arg0);
             if (entry != NULL) {
@@ -623,7 +623,7 @@ void func_8AE019A0(s16 arg0, u8 *arg1) {
 
     if (arg1 != 0) {
         for (changed = 0;; changed = 0) {
-            arg1 = func_8AE00F84(arg1, ((u8 *)&D_8AE0A15C)[1]);
+            arg1 = func_8AE00F84(arg1, (u8)D_8AE0A15C);
             if (arg1 == 0) {
                 break;
             }
