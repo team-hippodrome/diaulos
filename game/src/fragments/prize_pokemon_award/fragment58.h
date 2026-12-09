@@ -101,6 +101,9 @@ void func_83400EA4(s32 arg0);
 s32 func_83402FE8(s32 arg0);
 
 
+// PORT: the scene's two display roots (the geo layout names them): host S1_GraphNode storage, not the N64 0x18 bytes
+extern S1_GraphNode D_83404130[1];
+extern S1_GraphNode D_83404148[1];
 extern Fragment58State188 D_83404188;
 extern Fragment58NodePair D_83404848;
 

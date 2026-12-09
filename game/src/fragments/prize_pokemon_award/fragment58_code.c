@@ -263,11 +263,51 @@ extern void func_8004DDF4(s32);
 extern void PokeIcon_InitResourceArchives(void);
 extern void func_87F024CC(void);
 extern void func_87F02CE0(void *, MinigameTwinklePool *, s32);
+// PORT: the lifted storage for these is N64-sized (0x168 bytes per model; a 0x38-byte root node). The host model
+// object and graph node are bigger, so the scene keeps its own.
+static u8 sPrizeModelA[0x400] __attribute__((aligned(16)));
+static u8 sPrizeModelB[0x400] __attribute__((aligned(16)));
+static u8 sPrizeModelC[0x400] __attribute__((aligned(16)));
+#define D_83404250 (*(u8 *)sPrizeModelA)
+#define D_83404688 (*(u8 *)sPrizeModelB)
+#define D_834043B8 (*(u8 *)sPrizeModelC)
+static SceneLoadContext *sPrizeCtx[1];
+static void *sPrizePanelA; // D_834047F8 (was an s32 holding a host pointer)
+static void *sPrizePanelB; // D_83404800
+static u8 *sPrizeGeo; // D_83404248 (was an s32 holding a host pointer)
+#define D_83404248 sPrizeGeo
+#define D_8340424C sPrizeCtx[0]
+#define D_834047F8 sPrizePanelA
+#define D_83404800 sPrizePanelB
 #define B250 (&D_83404250)
 #define B688 (&D_83404688)
 #define B3B8 (&D_834043B8)
-#define P164 ((u8 *)D_83404164)
-#define OF(p, o) (*(f32 *)((u8 *)(p) + (o)))
+// PORT: the 0x7F8-byte block D_83404164 points to, with host-sized pointers (offsets within it are only ours)
+typedef struct PrizeBlock {
+    u8 pad0[0x2D0];
+    void *archive;
+    u8 *entry;
+    u8 pad1[0x658 - 0x2E0];
+    s16 species;
+    u8 pad2[0x7F8 - 0x65A];
+} PrizeBlock;
+#define PZB ((PrizeBlock *)D_83404164)
+// PORT: the model objects are host S1_unk_D_86002F58_004_000 (a 0x30-byte graph node first), so the decomp's N64
+// offsets (0x24 position, 0x30 scale) map to typed fields.
+static f32 *PrizeF32(void *object, s32 offset) {
+    S1_unk_D_86002F58_004_000 *m = object;
+
+    switch (offset) {
+    case 0x24: return &m->unk_024.x;
+    case 0x28: return &m->unk_024.y;
+    case 0x2C: return &m->unk_024.z;
+    case 0x30: return &m->unk_030.x;
+    case 0x34: return &m->unk_030.y;
+    default:   return &m->unk_030.z; // 0x38
+    }
+}
+#define OF(p, o) (*PrizeF32((p), (o)))
+#define PM(sym) ((S1_unk_D_86002F58_004_000 *)&(sym))
 
 // Scene init: loads the message panels and the anim/model resources, then resets
 // the actor at D_83404250 (scale 4), D_83404688 and D_834043B8 (scale 1).
@@ -276,7 +316,7 @@ extern void func_87F02CE0(void *, MinigameTwinklePool *, s32);
 void func_83400B98(void) {
     void *block;
     s32 i;
-    s32 *new_var;
+    S1_GraphNode *new_var;
     s32 n;
 
     D_834047F0 = 0x53;
@@ -284,7 +324,7 @@ void func_83400B98(void) {
         D_834047F0 = 0xCF;
     }
     func_8004DDF4(0xDE);
-    new_var = &D_83404130;
+    new_var = D_83404130;
     func_8004DDF4(0xD9);
     block = MainPool_AllocState(main_pool_get_available(), 0);
     D_83404248 = process_geo_layout(block, D_83403E20);
@@ -314,16 +354,16 @@ void func_83400B98(void) {
         OF(B250 + i * 0x168, 0x38) = 4.0f;
         OF(B250 + i * 0x168, 0x34) = 4.0f;
         (&D_8340424C)[i] = PokeIcon_AllocLoadContext(1);
-        func_80041FA0((&D_8340424C)[i], *(u16 *)((u8 *)&D_834047F0 + 2), D_83403EFC);
+        func_80041FA0((&D_8340424C)[i], (u16)D_834047F0, D_83403EFC);
         func_800428F8((&D_8340424C)[i]);
         D_83404168 = main_pool_alloc(0x7F8, 0);
         _bzero(D_83404168, 0x7F8);
         D_83404164 = D_83404168;
-        *(s16 *)(P164 + 0x658) = D_834047F0;
-        *(s32 *)(P164 + 0x2D0) = BinArchive_Open(func_800356CC(0), 0, 1, 1);
-        *(void **)(P164 + 0x2D4) = func_80004B4C(*(s32 *)(P164 + 0x2D0), *(s16 *)(P164 + 0x658) - 1);
+        PZB->species = D_834047F0;
+        PZB->archive = BinArchive_Open(func_800356CC(0), 0, 1, 1);
+        PZB->entry = func_80004B4C(PZB->archive, PZB->species - 1);
     }
-    func_8003F03C(B688, (s32)new_var);
+    func_8003F03C(B688, new_var);
     OF(B688, 0x38) = 0.0f;
     OF(B688, 0x34) = OF(B688, 0x38);
     OF(B688, 0x30) = OF(B688, 0x34);
@@ -331,7 +371,7 @@ void func_83400B98(void) {
     OF(B688, 0x2C) = 0.0f;
     OF(B688, 0x28) = 0.0f;
     for (i = 0; i < 1; i++) {
-        func_8003F03C(B3B8 + i * 0x168, (s32)new_var);
+        func_8003F03C(B3B8 + i * 0x168, new_var);
         OF(B3B8 + i * 0x168, 0x24) = 0.0f;
         OF(B3B8 + i * 0x168, 0x2C) = 0.0f;
         OF(B3B8 + i * 0x168, 0x28) = 0.0f;
@@ -1048,7 +1088,7 @@ extern s32 StageFade_StartFromTransparent(s32);
 extern void func_83400038(s32 arg0);
 void func_83402A24(void) {
     if (D_83404188.unk_08 == 2) {
-        if ((D_80087200->buttonsPressed & A_BUTTON) && D_834048B8 == 0xFF) {
+        if ((D_80087200->buttonsPressed & A_BUTTON) && D_83404888.unk30 == 0xFF /* PORT: was D_834048B8, 0x30 into D_83404888 */) {
             func_800226C0(2);
             func_83400038(3);
             D_83404188.state = 7;
@@ -1056,7 +1096,7 @@ void func_83402A24(void) {
             D_83404188.unk_34 = 1;
             StageFade_StartFromTransparent(20);
         }
-    } else if ((D_80087200->buttonsPressed & A_BUTTON) && D_834048B8 == 0xFF) {
+    } else if ((D_80087200->buttonsPressed & A_BUTTON) && D_83404888.unk30 == 0xFF /* PORT: was D_834048B8, 0x30 into D_83404888 */) {
         func_800226C0(2);
         func_83400038(++D_83404188.unk_08);
     }
@@ -1076,43 +1116,43 @@ void func_83402B10(void) {
 
     D_834041B0 = 0;
     func_8003F1DC(&D_83404250);
-    func_8003F114(&D_83404250, 0, D_834047F2,
-                  **(s32 **)((u8 *)*(void **)((u8 *)D_8340424C + 0x38) + 8));
-    func_8003F114(&D_83404688, 0, -1, (void *)D_83404800);
-    *(u8 *)(&D_83404688 + 0x1D) = 0xFF;
-    model_scale = func_8004B888(*(s16 *)((u8 *)D_83404164 + 0x658));
-    *(f32 *)(&D_83404688 + 0x2C) = 0.0f;
-    *(f32 *)(&D_83404688 + 0x24) = *(f32 *)(&D_83404688 + 0x2C);
-    *(f32 *)(&D_83404250 + 0x24) = *(f32 *)(&D_83404688 + 0x24);
-    *(f32 *)(&D_83404688 + 0x28) = 300.0f;
-    *(f32 *)(&D_83404250 + 0x38) = model_scale;
-    *(f32 *)(&D_83404250 + 0x34) = model_scale;
-    *(f32 *)(&D_83404250 + 0x30) = model_scale;
-    *(f32 *)(&D_83404250 + 0x2C) = *(f32 *)(&D_83404688 + 0x2C);
-    *(f32 *)(&D_83404250 + 0x28) = *(f32 *)(&D_83404688 + 0x28);
+    func_8003F114(&D_83404250, 0, (s16)D_834047F0,
+                  PokeIcon_GetLoadedGeometry(D_8340424C));
+    func_8003F114(&D_83404688, 0, -1, D_83404800);
+    PM(D_83404688)->materialAlpha = 0xFF;
+    model_scale = func_8004B888(PZB->species);
+    OF(&D_83404688, 0x2C) = 0.0f;
+    OF(&D_83404688, 0x24) = OF(&D_83404688, 0x2C);
+    OF(&D_83404250, 0x24) = OF(&D_83404688, 0x24);
+    OF(&D_83404688, 0x28) = 300.0f;
+    OF(&D_83404250, 0x38) = model_scale;
+    OF(&D_83404250, 0x34) = model_scale;
+    OF(&D_83404250, 0x30) = model_scale;
+    OF(&D_83404250, 0x2C) = OF(&D_83404688, 0x2C);
+    OF(&D_83404250, 0x28) = OF(&D_83404688, 0x28);
     if (D_834047F0 != 83) {
-        *(f32 *)(&D_83404688 + 0x28) = 150.0f;
+        OF(&D_83404688, 0x28) = 150.0f;
         // Update the effect model first, then copy its height to the primary model.
         for (model_index = 0; model_index < 2; model_index++) {
             model = model_index == 0 ? &D_83404688 : &D_83404250;
-            *(f32 *)(model + 0x28) = model_index == 0 ? -150.0f : *(f32 *)(&D_83404688 + 0x28);
+            OF(model, 0x28) = model_index == 0 ? -150.0f : OF(&D_83404688, 0x28);
         }
     }
-    *(f32 *)(&D_83404688 + 0x38) = 0.0f;
-    *(f32 *)(&D_83404688 + 0x34) = *(f32 *)(&D_83404688 + 0x38);
-    *(f32 *)(&D_83404688 + 0x30) = *(f32 *)(&D_83404688 + 0x34);
-    ModelAnim_SetResourceAnimation(D_8340424C, (s32)&D_83404250, 0);
+    OF(&D_83404688, 0x38) = 0.0f;
+    OF(&D_83404688, 0x34) = OF(&D_83404688, 0x38);
+    OF(&D_83404688, 0x30) = OF(&D_83404688, 0x34);
+    ModelAnim_SetResourceAnimation(D_8340424C, &D_83404250, 0);
     ModelAnim_SetEventTrack(&D_83404250, 0);
-    *(u8 *)(&D_83404250 + 2) = *(u8 *)(&D_83404250 + 2) & 0xFFBF;
-    D_83404188.unk_14 = *(u8 *)((u8 *)*(void **)((u8 *)D_83404164 + 0x2D4) + 0x13B0);
-    D_83404188.unk_18 = *(s8 *)((u8 *)*(void **)((u8 *)D_83404164 + 0x2D4) + 0x13B1);
+    PM(D_83404250)->unk_000.unk_02 &= 0xBF;
+    D_83404188.unk_14 = PZB->entry[0x13B0];
+    D_83404188.unk_18 = (s8)PZB->entry[0x13B1];
 }
 /* mkdraft:func_83402B10 end */
 
 void *GeoRender_FindAnchorPosition(s32 *, s32, f32 *); // PORT: void * where the definition takes a pointer
 extern f32 *Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
 void func_83402C80(void) {
-    Vec3f_SetComponentsDuplicate(&D_834041D4, (*(f32 *)((u8 *)(&D_83404250) + (0x24))), (*(f32 *)((u8 *)(&D_83404250) + (0x28))), (*(f32 *)((u8 *)(&D_83404250) + (0x2C))));
+    Vec3f_SetComponentsDuplicate(&D_834041D4, (OF(&D_83404250, 0x24)), (OF(&D_83404250, 0x28)), (OF(&D_83404250, 0x2C)));
     if (GeoRender_FindAnchorPosition(&D_83404250, 0x64, &D_834041D4) == 0) {
         GeoRender_FindAnchorPosition(&D_83404250, 9, &D_834041D4);
         return;
@@ -1172,30 +1212,26 @@ void func_83402DA8(void) {
     // height caches the 0x38 value the comparison reads. The increment branch
     // re-reads it after the store; the call branch re-reads it after the call;
     // the decrement branch keeps the cached value because 0x38 is unchanged.
-    if ((height = *(f32 *)((u8 *)&D_83404688 + 0x38)) < D_83403D7C) {
-        *(f32 *)((u8 *)&D_83404688 + 0x38) = height + 0.0085;
-        height = *(f32 *)((u8 *)&D_83404688 + 0x38);
-    } else if (*(u8 *)((u8 *)&D_83404688 + 0x1D) < 0x19) {
+    if ((height = OF(&D_83404688, 0x38)) < D_83403D7C) {
+        OF(&D_83404688, 0x38) = height + 0.0085;
+        height = OF(&D_83404688, 0x38);
+    } else if (PM(D_83404688)->materialAlpha < 0x19) {
         func_8003F1DC(&D_83404688);
-        height = *(f32 *)((u8 *)&D_83404688 + 0x38);
+        height = OF(&D_83404688, 0x38);
     } else {
-        *(u8 *)((u8 *)&D_83404688 + 0x1D) -= 0x14;
+        PM(D_83404688)->materialAlpha -= 0x14;
     }
 
     var_a1 = 1;
-    if (*(u8 *)((u8 *)&D_83404688 + 0x1D) < 0x3C) {
+    if (PM(D_83404688)->materialAlpha < 0x3C) {
         var_a1 = 0;
     }
 
-    *(f32 *)((u8 *)&D_83404688 + 0x34) = height;
+    OF(&D_83404688, 0x34) = height;
 
-    *(u8 *)((u8 *)&D_83404250 + 0xA0) = 0xEE;
-    *(u8 *)((u8 *)&D_83404250 + 0xA1) = 0xFF;
-    *(u8 *)((u8 *)&D_83404250 + 0xA2) = 0xFF;
-    *(u8 *)((u8 *)&D_83404250 + 0xA3) =
-        var_a1 * (*(u8 *)((u8 *)&D_83404688 + 0x1D));
+    PM(D_83404250)->unk_0A0.rgba = 0xEEFFFF00U | (u8)(var_a1 * PM(D_83404688)->materialAlpha);
 
-    *(f32 *)((u8 *)&D_83404688 + 0x30) = *(f32 *)((u8 *)&D_83404688 + 0x34);
+    OF(&D_83404688, 0x30) = OF(&D_83404688, 0x34);
 }
 /* mkdraft:func_83402DA8 end */
 
@@ -1250,7 +1286,7 @@ s32 func_83402FE8(s32 arg0) {
 
     D_83404188.state = arg0;
     if (*(s32 *)((u8 *)&D_83404188 + 0x10) == 1) {
-        *(s32 *)((u8 *)&D_83404188 + 0xC) = (*(s32 *)((u8 *)&D_834043B8 + 0x48)) >> 16;
+        *(s32 *)((u8 *)&D_83404188 + 0xC) = ((S1_unk_D_86002F58_004_000 *)&D_834043B8)->unk_040.unk_08 >> 16;
     }
     switch (D_83404188.state) {
     case 0:
@@ -1262,7 +1298,7 @@ s32 func_83402FE8(s32 arg0) {
         D_83404848 = D_83403D8C;
         *(Fragment58StageRecord *)&D_83404188 = D_83403CC4;
         *(s32 *)((u8 *)&D_83404188 + 0x44) = 1;
-        ((s32 *)&D_83404164)[-1] = 0;
+        D_83404160 = 0; // PORT: was ((s32 *)&D_83404164)[-1]
         *(s32 *)((u8 *)&D_83404188 + 0xC) = 0;
         D_83403E18 = 0x4000;
         D_83403E1C = 0;
@@ -1274,7 +1310,7 @@ s32 func_83402FE8(s32 arg0) {
         D_83404188.state = 2;
         break;
     case 2:
-        D_83404160 = D_83404148[6] + 1;
+        D_83404160 = D_83404160 + 1;
         if (*(s32 *)((u8 *)&D_83404188 + 0x3C) == 0) {
             D_83404188.state = 7;
             D_83404188.unk_04 = 3;
@@ -1284,7 +1320,7 @@ s32 func_83402FE8(s32 arg0) {
     case 3:
         D_83404888 = D_83403DCC;
         *(s32 *)((u8 *)&D_83404188 + 0x10) = 1;
-        func_8003F114(&D_834043B8, 0, -1, (void *)D_834047F8);
+        func_8003F114(&D_834043B8, 0, -1, D_834047F8);
         ModelAnim_SetAnimation(&D_834043B8, 0);
         ModelAnim_SetFrame(&D_834043B8, 0);
         *(s32 *)((u8 *)&D_83404188 + 0xC) = 0;
@@ -1296,7 +1332,7 @@ s32 func_83402FE8(s32 arg0) {
         D_83404900 = 0;
         break;
     case 4:
-        frame = (*(s32 *)((u8 *)&D_834043B8 + 0x48)) >> 16;
+        frame = ((S1_unk_D_86002F58_004_000 *)&D_834043B8)->unk_040.unk_08 >> 16;
         switch (*(s32 *)((u8 *)&D_83404188 + 0x48)) {
         case 0:
             if (frame == (s32)(7.0f / D_83403C78)) {

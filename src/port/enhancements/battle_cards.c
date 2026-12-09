@@ -193,6 +193,12 @@ static struct {
     hu_speed_range fallback;
 } sSpeedSeen;
 static s32 sSpeedCompared;
+// A Quick Claw the viewer can work out (see Port_EnhTurnOrder), put on the card once the turn starts on screen.
+static struct {
+    s32 pending;
+    s32 card;
+    u16 item;
+} sQuickClawSeen;
 static u16 sItem[2][6]; // each card's held item (the game's item id) once known, 0 otherwise
 static const u8* sTransformedInto[2][6]; // a transformed card's target (its party row), for its model
 
@@ -369,6 +375,42 @@ static hu_speed_mods ModsOf(s32 s) {
     return m;
 }
 
+// Both used moves of the same priority bracket and Speed did not decide (Battle_SelectTurnOrder): a Quick Claw went off
+// for the side that moved first. Stadium 2 says nothing when it does, but the viewer can still work it out when the COM
+// moved first while even the top of its Speed estimate is below the viewer's Speed: then its card shows the item. When
+// the estimate still overlaps the viewer's Speed, moving first could have been Speed, so nothing is revealed.
+#define ITEM_EFFECT_QUICK_CLAW 74 // func_80063660: QUICK CLAW (item 73)
+static void QuickClawTurn(s32 h, s32 card, int order) {
+    const u8* row = Row(h, Team(h)[TEAM_ACTIVE]);
+    const u16 mySpeed = Half(D_84195208[sViewer] + STATE_SPEED);
+    hu_speed_range shown;
+    u8 item;
+    if (order - 1 != h || func_8413202C() != 0) return; // the viewer moved first, or priority decided
+    item = row[ROW_ITEM];
+    if (func_80063660(item) != ITEM_EFFECT_QUICK_CLAW || sItem[h][card] == item) return;
+    shown = hu_speed_shown(hu_card_shown_speed(&sSides[h].cards[card]), &hu_gb_speed_rules, ModsOf(h));
+    if (shown.max >= mySpeed) return; // (a tie is a coin flip)
+    sQuickClawSeen.pending = 1;
+    sQuickClawSeen.card = card;
+    sQuickClawSeen.item = item;
+    EnhLog("turn: side %d first by Quick Claw (estimate up to %u vs %u)", h, shown.max, mySpeed);
+}
+
+static void ApplyQuickClawSeen(void) {
+    const s32 h = !sViewer;
+    hu_card* c;
+    if (!sQuickClawSeen.pending) return;
+    sQuickClawSeen.pending = 0;
+    c = &sSides[h].cards[sQuickClawSeen.card];
+    sItem[h][sQuickClawSeen.card] = sQuickClawSeen.item;
+    EnhLog("item: side %d card %d (species %u) holds item %u (Quick Claw went off)", h, (int)sQuickClawSeen.card,
+           c->species, sQuickClawSeen.item);
+    if (sHasKey) {
+        hu_tm_record_item(Port_Enh_Memory(), sKey, c->species, sQuickClawSeen.item);
+        Port_Enh_SaveMemory();
+    }
+}
+
 void Port_EnhSpeedCompared(void) {
     sSpeedCompared = 1;
 }
@@ -383,15 +425,20 @@ void Port_EnhTurnOrder(int order) {
     sSpeedCompared = 0;
     if (!sReady) return;
     sSpeedSeen.pending = 0;
+    sQuickClawSeen.pending = 0;
     if (sHasKey) {
         Port_Enh_SaveMemory(); // last turn's moves and speeds (a battle can end by a reset)
     }
-    if (!compared || sViewer < 0 || (order != 1 && order != 2)) return;
+    if (sViewer < 0 || (order != 1 && order != 2)) return;
     h = !sViewer;
     mine = D_84195208[sViewer];
     theirs = D_84195208[h];
     card = CardOfRow(h, Team(h)[TEAM_ACTIVE]);
     if (card < 0 || (mine[STATE_SUBSTATUS5] & 8) || (theirs[STATE_SUBSTATUS5] & 8)) return;
+    if (!compared) {
+        QuickClawTurn(h, card, order);
+        return;
+    }
     sSpeedSeen.pending = 1;
     sSpeedSeen.card = card;
     sSpeedSeen.result = (order - 1 == h) ? HU_MOVED_FIRST : HU_MOVED_SECOND;
@@ -434,6 +481,7 @@ void Port_EnhMovePresented(int side, int move) {
     hu_card* card;
     if (!sReady || side < 0 || side > 1) return;
     ApplySpeedSeen(); // (the turn has started on screen)
+    ApplyQuickClawSeen();
     c = CardOfRow(side, sShownRow[side]);
     if (c < 0) return;
     card = &sSides[side].cards[c];
@@ -598,6 +646,12 @@ static void Publish(void) {
                 } else {
                     sr = hu_speed_shown(sr, &hu_gb_speed_rules, ModsOf(s));
                 }
+            } else if (r[ROW_STATUS] & 0x40) {
+                // a paralysed one on the bench: Battle_InitializeActivePokemon quarters its Speed again as it comes
+                // in (stages start neutral), so that is the Speed it will have
+                hu_speed_mods m = hu_speed_mods_none();
+                m.paralysis_cuts = 1;
+                sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
             }
             v.speed[s][i] = sr;
             if (sItem[s][i] != 0) {

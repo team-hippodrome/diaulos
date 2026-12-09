@@ -1847,8 +1847,7 @@ extern s32 D_83403E08[];
 extern s16 D_83403E18;
 extern s16 D_83403E1C;
 extern u8 D_83403E20[];
-extern s32 D_83404130;
-extern s32 D_83404148[7] __attribute__((aligned(4))); // PORT: a lift alias 24 bytes into its block: clang must not assume 16-byte alignment
+// PORT: D_83404130 and D_83404148 are declared in fragment58.h (host S1_GraphNode display roots)
 extern s32 D_83404160;
 extern u8* D_83404168;
 extern s16* D_8340416C;

@@ -33,8 +33,8 @@ typedef struct RivalMon {
 } RivalMon;
 
 // Hidden Power's type comes from the Attack and Defense DVs (4 * (Atk & 3) + (Def & 3)): Magneton's Ice (13) needs
-// Atk & 3 = 3 and Def & 3 = 1 (the spec's 26 Defense IV is DV 13); Tyranitar's Fighting (0) needs both & 3 = 0 and its
-// HP DV 3 (the spec's 6 HP IV) needs even Attack and Defense and odd Speed and Special: 12/12/15/15.
+// Atk & 3 = 3 and Def & 3 = 1 (the spec's 26 Defense IV is DV 13); Tyranitar's Bug (5) needs both & 3 = 1 (the spec's
+// 26 Attack and Defense IVs are DV 13), so 13/13/15/15: HP DV 15 and Hidden Power at its full 70 power.
 static const RivalMon kRound1[3] = {
     { SP_GENGAR, IT_BERSERK_GENE, { MV_EXPLOSION, MV_SUBMISSION, MV_SHADOW_BALL, MV_TOXIC }, 0 },
     { SP_CELEBI, IT_MIRACLE_SEED, { MV_GIGA_DRAIN, MV_PSYCHIC, MV_ANCIENTPOWER, MV_SAFEGUARD }, 0 },
@@ -43,7 +43,7 @@ static const RivalMon kRound1[3] = {
 static const RivalMon kRound2[3] = {
     { SP_MEW, IT_SCOPE_LENS, { MV_SWORDS_DANCE, MV_SUBMISSION, MV_EARTHQUAKE, MV_EXPLOSION }, 0 },
     { SP_SNORLAX, IT_POLKADOT_BOW, { MV_SLEEP_TALK, MV_REST, MV_CURSE, MV_BODY_SLAM }, 0 },
-    { SP_TYRANITAR, IT_BLACKGLASSES, { MV_HIDDEN_POWER, MV_EARTHQUAKE, MV_CRUNCH, MV_ROCK_SLIDE }, 0xCCFF },
+    { SP_TYRANITAR, IT_BLACKGLASSES, { MV_HIDDEN_POWER, MV_EARTHQUAKE, MV_CRUNCH, MV_ROCK_SLIDE }, 0xDDFF },
 };
 
 #define ROW_SIZE 152

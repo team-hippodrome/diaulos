@@ -1110,10 +1110,14 @@ void func_841027B4(BattleParticle *arg0) {
         // Glare and Fly's dive, models 486, 469, 476 and 450) is sized for the 4:3 view and left the corners of a 16:9
         // picture bare; widen it across the view like the effect grids (unchanged at 4:3). Waterfall's falling-water
         // wall (model 316) is placed at the attacker and sized with it; with a small attacker and a moving camera (Mantine
-        // in a gym) its sides showed in a 16:9 picture, so it is widened the same way.
-        if (sp24 != NULL && ((sp24->flags & 1) || (sp24->look != NULL && sp24->look->modelId == 316))) {
+        // in a gym) its sides showed in a 16:9 picture, so it is widened too, but along its x only: as drawn (rotation.y
+        // +-0x4000) its x runs across the view and its z away from the camera (checked by scaling each alone), and
+        // stretching z lowered its top edge into view (a strip of arena above the water late in the move, 16:9 only).
+        if (sp24 != NULL && (sp24->flags & 1)) {
             arg0->model->unk_030.x = Port_WidenEffectGridX(arg0->model->unk_030.x);
             arg0->model->unk_030.z = Port_WidenEffectGridX(arg0->model->unk_030.z);
+        } else if (sp24 != NULL && sp24->look != NULL && sp24->look->modelId == 316) {
+            arg0->model->unk_030.x = Port_WidenEffectGridX(arg0->model->unk_030.x);
         }
         arg0->model->unk_01E.x = (s16) arg0->rotation.x;
         arg0->model->unk_01E.y = (s16) arg0->rotation.y;
