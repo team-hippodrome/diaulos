@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/enhancements.h" // PORT: extra trainers prototype
 #include "fragment21.h"
 #include <string.h>
 
@@ -788,7 +789,11 @@ void func_82502634(s32 arg0, u16 arg1, u8 arg2, UiNode *arg3, CastleMenuEntry *a
         func_82502404(&p0->visible, &p0->enabled, arg0, arg1, arg2, i, rp->trainerId);
         p0->lcNode = func_8005049C(arg3, rp->nodeLC);
         p0->wiNode = func_8005049C(arg3, rp->nodeWI);
-        p0->trainerData = func_80004B4C(gCastleScreen.archive, func_8006AB68(0x300, rp->trainerId, D_82508680->flag));
+        {
+            s32 tableId = func_8006AB68(0x300, rp->trainerId, D_82508680->flag);
+            p0->trainerData = func_80004B4C(gCastleScreen.archive, tableId);
+            Port_ExtraTrainers_PatchTable(p0->trainerData, tableId); // PORT: extra trainers prototype
+        }
         if (p0->trainerData != NULL) {
             n = p0->trainerData[0];
             for (j = 0; j < 8; j++) {

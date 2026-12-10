@@ -1,0 +1,36 @@
+# Extra castle trainers prototype (DIAULOS_TEST_EARL=1, src/port/enhancements/extra_trainers.c): Gym Leader Castle ->
+# Violet Gym, where Bird Keeper Matt is now EARL -> Rental Only -> the first battle (EARL) to its first command menu.
+# Port only (ares has no EARL): run with --port-only --port-env DIAULOS_TEST_EARL=1.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 shot:wc_castle
+A 600 shot:castle_enter
+600 shot:castle_wait
+A 400 shot:castle_a1
+A 400 shot:castle_a2
+300 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 300 shot:battle_intro1
+300 shot:battle_intro2
+300 shot:battle_start
+200 shot:sendout1
+200 shot:sendout2
+200 shot:sendout3
+200 shot:sendout4
+200 shot:sendout5
+200 shot:sendout6
+600 shot:command_menu

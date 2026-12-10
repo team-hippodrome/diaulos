@@ -6,6 +6,7 @@
 #include "4420.h" // BinArchive
 #include "3FBE0.h"
 #include "port_endian.h" // PORT: Port_Swap16
+#include "enhancements/enhancements.h" // PORT: extra castle trainers prototype
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u16 Color_AdjustRGB5551(); // parameters of a type this file does not declare
@@ -221,6 +222,9 @@ s32 func_8004C4B0(s32 value) {
     if (ptr != NULL && ptr->archives[RM_TEXT] != NULL && func_8004C3EC(ptr->archives[RM_TEXT], value, 1) != NULL) {
         result = 1;
     }
+    if (Port_ExtraTrainers_TextCount(value) != 0) { // PORT: a text file of the extra trainers (extra_trainers.c)
+        result = 1;
+    }
     return result;
 }
 
@@ -230,6 +234,9 @@ s32 func_8004C504(s32 value) {
 
     if (ptr != NULL && ptr->archives[RM_TEXT] != NULL) {
         result = func_8004C468(ptr->archives[RM_TEXT], value);
+    }
+    if (Port_ExtraTrainers_TextCount(value) != 0) { // PORT: extra trainers (extra_trainers.c)
+        result = Port_ExtraTrainers_TextCount(value);
     }
     return result;
 }
@@ -318,6 +325,14 @@ void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId)
     void* result = NULL;
     u8 *table;
     u8* text;
+    const char* extra = Port_ExtraTrainers_Text(archiveId, entryId); // PORT: extra trainers (extra_trainers.c)
+    if (extra != NULL) {
+        if (destination == NULL) {
+            return (void*)extra;
+        }
+        func_8004C5E0(destination, capacity, (s8*)extra);
+        return destination;
+    }
     if (archiveId >= 0) {
         table = NULL;
         switch (archiveId) {
@@ -1087,6 +1102,13 @@ u8* func_8004E0F0(u8* destination, s32 id, s32 index) {
     BinArchive *archive;
     uintptr_t chunk;
     u32 *header;
+    {
+        s32 handled; // PORT: a picture of the extra trainers (extra_trainers.c)
+        u8* extra = Port_ExtraTrainers_Picture(destination, id, index, &handled);
+        if (handled) {
+            return extra;
+        }
+    }
     if (D_80097120 != NULL) {
         archive = D_80097120->archives[9];
         if (archive != NULL) {

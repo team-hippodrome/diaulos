@@ -34,6 +34,7 @@ void func_82600020(BattlePrepContext *arg0) {
             arg0->table = func_80004B4C(archive, n);
             // PORT: Harder vs Rival (enhancements/harder_rival.c) adds three Pokémon to the Rival's row
             Port_Enh_HarderRivalPatchTable(arg0->table, *(u16 *)((u8 *)D_82615324 + 8), *((u8 *)D_82615324 + 0xF));
+            Port_ExtraTrainers_PatchTable(arg0->table, n); // PORT: extra trainers prototype (extra_trainers.c)
         } else {
             arg0->table = NULL;
         }

@@ -145,6 +145,13 @@ int Port_TextToUtf8(const char* text, char* out, int size);
 // Adds the summary bars' and the trainer memory screen's ImGui windows to the window's Gui once (main.cpp, before the game starts).
 void Port_Enh_InstallOverlay(void* gui);
 
+// Extra castle trainers (extra_trainers.c): a PROTOTYPE, active only with DIAULOS_TEST_EARL=1 (Bird Keeper Matt
+// becomes EARL). Each hook answers only for the new numbers (table row, text file/entry, picture file).
+void Port_ExtraTrainers_PatchTable(uint8_t* table, int32_t file);
+const char* Port_ExtraTrainers_Text(int32_t file, int32_t entry);
+int32_t Port_ExtraTrainers_TextCount(int32_t file);
+uint8_t* Port_ExtraTrainers_Picture(uint8_t* destination, int32_t id, int32_t index, int32_t* handled);
+
 // The save's path (os_devices.cpp), which the side files are named after.
 const char* Port_FlashFilePath(void);
 
