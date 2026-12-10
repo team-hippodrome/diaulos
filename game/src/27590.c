@@ -3,6 +3,14 @@
 #include "audio_functions.h"
 
 
+// PORT: the sound effect engine's 16 channel records (12 bytes each). They were D_80090BB8, declared unsized, so the
+// lifted storage was 20 bytes and records 2..15 overwrote the neighbouring globals: the default record D_80090C78,
+// the 15 event slots D_80090C84 (func_80027490 stores each channel's IO port 2 in byte 8 of its record, which landed
+// on an event slot's state byte, so a finished sound was never released and its looping channel script ran on
+// forever), D_80090CFC and the tables after them. File-local storage of the right size; D_80090BBC (the pitch at
+// +4) and D_80090BC1 (the priority at +9) were the same array.
+static Candidate27F7CRecord sSfxChannelRecords[16];
+
 // Sounds per bank, summed by Audio_BuildAndDispatchSoundEvent.
 const u8 D_800A3990[] = { 8, 15, 18, 12, 8, 11, 13, 6, 26, 12, 12, 7, 25 };
 
@@ -128,7 +136,7 @@ void func_80026ED8(u8 arg0) {
 u8 Audio_SetupEventVoice(AudioChannelEvent *arg0, u8 request) {
     request = (u8)Audio_SelectEventChannel(arg0, request);
     Audio_UpdateEventVoiceParameters(arg0, request, 1);
-    D_80090BC1[request * 12] = ((u8 *)D_80090D28)[arg0->sound * 16 + 12];
+    ((u8 *)&sSfxChannelRecords[request])[9] = ((u8 *)D_80090D28)[arg0->sound * 16 + 12];
     func_8001874C(((0x06020000 | (((u32)request & 0xFF) << 8)) | 1), (s8)((u8 *)D_80090D28)[arg0->sound * 16]);
     func_8001874C((0x06020000 | (((u32)request & 0xFF) << 8)), 1);
     func_8001874C(((0x06020000 | (((u32)request & 0xFF) << 8)) | 3), (s8)((((u8 *)D_80090D28)[arg0->sound * 16] & 0x80) >> 7));
@@ -137,28 +145,28 @@ u8 Audio_SetupEventVoice(AudioChannelEvent *arg0, u8 request) {
 
 void Audio_UpdateEventVoiceParameters(void *arg0, u8 channel, u8 reset) {
     if (reset) {
-        ((u8 *)(&D_80090BB8[channel]))[0] = ((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 1];
-        ((s8 *)(&D_80090BB8[channel]))[1] = ((s8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 8];
+        ((u8 *)(&sSfxChannelRecords[channel]))[0] = ((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 1];
+        ((s8 *)(&sSfxChannelRecords[channel]))[1] = ((s8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 8];
     }
-    *(f32 *)((u8 *)(&D_80090BB8[channel]) + 4) = *(f32 *)((u8 *)D_80090D28 + ((AudioVoiceParameters *)arg0)->sound * 16 + 4) * ((AudioVoiceParameters *)arg0)->pitch;
-    if (*(f32 *)((u8 *)(&D_80090BB8[channel]) + 4) > 4.0) {
-        *(f32 *)((u8 *)(&D_80090BB8[channel]) + 4) = 4.0f;
-    } else if (*(f32 *)((u8 *)(&D_80090BB8[channel]) + 4) < 0.01) {
-        *(f32 *)((u8 *)(&D_80090BB8[channel]) + 4) = 0.01f;
+    *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = *(f32 *)((u8 *)D_80090D28 + ((AudioVoiceParameters *)arg0)->sound * 16 + 4) * ((AudioVoiceParameters *)arg0)->pitch;
+    if (*(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) > 4.0) {
+        *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = 4.0f;
+    } else if (*(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) < 0.01) {
+        *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = 0.01f;
     }
     if (((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] & 0xF0) {
-        *(f32 *)((u8 *)(&D_80090BB8[channel]) + 4) *= func_80026990(((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] >> 4);
+        *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) *= func_80026990(((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] >> 4);
     }
     if (((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] & 1) {
         if (*((AudioVoiceParameters *)arg0)->pan >= 64) {
-            ((u8 *)(&D_80090BB8[channel]))[2] = 127;
+            ((u8 *)(&sSfxChannelRecords[channel]))[2] = 127;
         } else if (*((AudioVoiceParameters *)arg0)->pan < -64) {
-            ((u8 *)(&D_80090BB8[channel]))[2] = 0;
+            ((u8 *)(&sSfxChannelRecords[channel]))[2] = 0;
         } else {
-            ((u8 *)(&D_80090BB8[channel]))[2] = *((AudioVoiceParameters *)arg0)->pan + 64;
+            ((u8 *)(&sSfxChannelRecords[channel]))[2] = *((AudioVoiceParameters *)arg0)->pan + 64;
         }
     } else {
-        ((u8 *)(&D_80090BB8[channel]))[2] = ((AudioVoiceParameters *)arg0)->balance;
+        ((u8 *)(&sSfxChannelRecords[channel]))[2] = ((AudioVoiceParameters *)arg0)->balance;
     }
 }
 
@@ -167,17 +175,17 @@ s32 Audio_SelectEventChannel(void *arg0, u8 request) {
     u8 scanned;
     u32 next;
     for (i = 0; i < 16; i++) {
-        ((u8 *)&D_80090BB8[(u32)i])[8] = func_80018C60(2, i, 2);
+        ((u8 *)&sSfxChannelRecords[(u32)i])[8] = func_80018C60(2, i, 2);
     }
     next = Audio_FindEnabledChannel((AudioChannelMask *)arg0, request, 0);
     request = next;
     scanned = 0;
-    while (((u8 *)&D_80090BB8[(u32)next])[8] == 1 && scanned < ((AudioChannelGroup *)arg0)->count) {
+    while (((u8 *)&sSfxChannelRecords[(u32)next])[8] == 1 && scanned < ((AudioChannelGroup *)arg0)->count) {
         next = Audio_FindEnabledChannel((AudioChannelMask *)arg0, request, 1);
         request = next;
         scanned++;
     }
-    if (((u8 *)&D_80090BB8[(u32)next])[8] == 1) {
+    if (((u8 *)&sSfxChannelRecords[(u32)next])[8] == 1) {
         request = Audio_FindLowestPriorityChannel((AudioChannelGroup *)arg0, request);
     }
     return request;
@@ -210,10 +218,10 @@ u8 Audio_FindLowestPriorityChannel(AudioChannelGroup *state, u8 channel) {
     u8 best = channel;
     u8 i;
     for (i = 1; i < state->count; i++) {
-        Candidate27F7CRecord *bestRecord = &D_80090BB8[best];
+        Candidate27F7CRecord *bestRecord = &sSfxChannelRecords[best];
         s32 next = Audio_FindEnabledChannel(&state->channels, channel, 1);
         channel = next;
-        if (((u8 *)&D_80090BB8[next])[9] < ((u8 *)bestRecord)[9]) {
+        if (((u8 *)&sSfxChannelRecords[next])[9] < ((u8 *)bestRecord)[9]) {
             best = next;
         }
     }
@@ -228,7 +236,7 @@ void func_80027490(void) {
     if ((u8)D_80090BB0 != 0) {
         func_80027634();
         for (i = 0; i < 16; i++) {
-            ((u8 *)&D_80090BB8[i])[8] = func_80018C60(2, i, 2);
+            ((u8 *)&sSfxChannelRecords[i])[8] = func_80018C60(2, i, 2);
         }
         for (i = 0; i < 15; i++) {
             p = (u8 *)&D_80090C84[i];
@@ -258,10 +266,10 @@ void func_80027490(void) {
     }
 }
 
-// Custom sequence function 0 (set by command 0xE4): the channel's pitch from the D_80090BB8 record for value.
+// Custom sequence function 0 (set by command 0xE4): the channel's pitch from the sSfxChannelRecords record for value.
 // The decomp's "return arg0" sits behind a test that always passes.
 u32 func_800275E8(s8 value, SequenceChannel *channel) {
-    channel->freqScale = D_80090BBC[(u8)value][0];
+    channel->freqScale = *(f32 *)((u8 *)&sSfxChannelRecords[(u8)value] + 4);
     channel->changes.s.freqScale = TRUE;
     return (u8)value;
 }
@@ -480,7 +488,7 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
 // func_80027E30 -- MATCHED (byte-identical, full ROM check passes)
 //
 // Start the fade, then dispatch command 0x1002xx00 with i in bits 8-15 and a
-// pointer to record i of D_80090BB8 for i = 0..15; finish with command
+// pointer to record i of sSfxChannelRecords for i = 0..15; finish with command
 // 0xE4000000 carrying the func_800275E8 callback.
 //
 // The loop index is s32 and is masked in the increment (`i = (i + 1) & 0xFF`):
@@ -494,7 +502,7 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
 // expand the x12 struct scale in place in a single pseudo (t9):
 //     sll t9,s0,2 ; subu t9,t9,s0 ; sll t9,t9,2
 // and software-pipeline its first shift into the preheader / branch delay slot.
-// Without the cast, `&D_80090BB8[i]` as the *second* argument takes the
+// Without the cast, `&sSfxChannelRecords[i]` as the *second* argument takes the
 // `li s3,12; multu s0,s3; mflo` path (and the loop is not rotated), and the
 // hand-written `(i * 4 - i) * 4` form gives the right chain but in three
 // rotating temps (t9 -> t0 -> t1, a 3-word residual). Only the cast yields a
@@ -515,7 +523,7 @@ void func_80027E30(void) {
     func_80018728(0x82020900, 0);
     func_80018704(0x41020000, 0.648f);
     for (i = 0; i < 16; i = (i + 1) & 0xFF) {
-        AudioThread_QueueCmdPtr(((u8)i << 8) | 0x10020000, &D_80090BB8[i]); // PORT: pointer data
+        AudioThread_QueueCmdPtr(((u8)i << 8) | 0x10020000, &sSfxChannelRecords[i]); // PORT: pointer data
     }
     AudioThread_QueueCmdPtr(0xE4000000, func_800275E8); // PORT: pointer data
 }
@@ -544,7 +552,7 @@ void func_80027F4C(void) {
     D_80090BB0 = 0;
 }
 
-void func_80027F7C(void) { u8 i; u8 j; for (i = 0; i < 15; i++) { D_80090C84[i] = D_80090CFC; } for (j = 0; j < 16; j++) { D_80090BB8[j] = D_80090C78; } }
+void func_80027F7C(void) { u8 i; u8 j; for (i = 0; i < 15; i++) { D_80090C84[i] = D_80090CFC; } for (j = 0; j < 16; j++) { sSfxChannelRecords[j] = D_80090C78; } }
 
 void func_80028014(void) {
     func_80027EE0(0xFFD);

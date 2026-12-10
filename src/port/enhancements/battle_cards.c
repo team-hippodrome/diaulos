@@ -472,12 +472,63 @@ static void ApplySpeedSeen(void) {
     }
 }
 
+// The moves that call another one: SLEEP TALK, METRONOME, MIRROR MOVE.
+#define MOVE_METRONOME 118
+#define MOVE_MIRROR_MOVE 119
+#define MOVE_SLEEP_TALK 214
+
+static s32 IsCallingMove(s32 move) {
+    return move == MOVE_METRONOME || move == MOVE_MIRROR_MOVE || move == MOVE_SLEEP_TALK;
+}
+
+// Reveals `move` on `side`'s card `c` when it is one of the card's own moves.
+static void RevealMove(int side, s32 c, int move) {
+    hu_card* card = &sSides[side].cards[c];
+    s32 k;
+    for (k = 0; k < HU_CARD_MOVES; k++) {
+        if (card->moves[k] != 0 && card->moves[k] == move) {
+            hu_side_move_used(&sSides[side], c, k);
+            EnhLog("move: side %d card %d slot %d move %d", side, (int)c, (int)k, move);
+            if (sHasKey && side != sViewer) {
+                hu_tm_record_move(Port_Enh_Memory(), sKey, card->species, (u16)move);
+                Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
+            }
+            return;
+        }
+    }
+}
+
+// The "used" move and its user's side announced in each battle record (D_84195280's 30 records), written on the
+// engine's thread ahead of the presentation.
+#define RECORD_COUNT 30
+static u8 sRecordMove[RECORD_COUNT];
+static u8 sRecordSide[RECORD_COUNT];
+
+void Port_EnhMoveAnnounced(int record, int side, int move) {
+    if (record < 0 || record >= RECORD_COUNT) return;
+    sRecordMove[record] = (u8)move;
+    sRecordSide[record] = (u8)side;
+}
+
+// A move calling another is announced in the same message as the called one ("ABRA used SLEEP TALK!" then "ABRA's
+// TACKLE!" in one box), and the "used" presentation that follows (Port_EnhMovePresented) only knows the called move:
+// the caller is revealed when that message comes up.
+void Port_EnhRecordPresented(int record) {
+    s32 side, c;
+    if (!sReady || record < 0 || record >= RECORD_COUNT || !IsCallingMove(sRecordMove[record])) return;
+    side = sRecordSide[record];
+    if (side > 1) return;
+    c = CardOfRow(side, sShownRow[side]);
+    if (c < 0 || (sSides[side].cards[c].flags & HU_CARD_F_TRANSFORMED)) return;
+    RevealMove(side, c, sRecordMove[record]);
+}
+
 // "<user> used <move>!": the move is revealed (even if it then misses or fails; a Pokémon that could not act shows no
 // such line). Only a move of the card's own moveset, and not while it is transformed (its moves are copies). A move
-// another one calls (Sleep Talk, Mirror Move, Metronome) comes up the same way: one of its own moves is still one of
-// its own.
+// another one calls comes up the same way (SLEEP TALK picks one of the card's own); the caller is revealed by
+// Port_EnhRecordPresented.
 void Port_EnhMovePresented(int side, int move) {
-    s32 c, k;
+    s32 c;
     hu_card* card;
     if (!sReady || side < 0 || side > 1) return;
     ApplySpeedSeen(); // (the turn has started on screen)
@@ -486,17 +537,7 @@ void Port_EnhMovePresented(int side, int move) {
     if (c < 0) return;
     card = &sSides[side].cards[c];
     if (!(card->flags & HU_CARD_F_TRANSFORMED)) {
-        for (k = 0; k < HU_CARD_MOVES; k++) {
-            if (card->moves[k] != 0 && card->moves[k] == move) {
-                hu_side_move_used(&sSides[side], c, k);
-                EnhLog("move: side %d card %d slot %d move %d", side, (int)c, (int)k, move);
-                if (sHasKey && side != sViewer) {
-                    hu_tm_record_move(Port_Enh_Memory(), sKey, card->species, (u16)move);
-                    Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
-                }
-                break;
-            }
-        }
+        RevealMove(side, c, move);
     }
     if (move == MOVE_TRANSFORM && (D_84195208[side][STATE_SUBSTATUS5] & 8) && !(card->flags & HU_CARD_F_TRANSFORMED)) {
         // the copied Speed: the viewer knows its own exactly; the other side's is its estimate

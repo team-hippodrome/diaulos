@@ -2142,8 +2142,16 @@ void func_8AC06DC8(UiNode *arg0, UiNode *arg1) { // PORT: typed nodes (were N64 
     if (arg0 == NULL) {
         return;
     }
-    slot[4] = 0;
-    *(s32 *)slot = arg0->id;
+    // PORT: the record table D_8AC08798 holds 0xE8 / 8 = 29 records, and a walk that leaves a
+    // NULL sibling without the matching decrement drifts past it (a Wisdom Test result page goes
+    // several hundred deep). The port packs the next data right after the table, so the
+    // overflow overwrote the confetti entries (D_8AC099D0) with node ids and the next draw
+    // crashed on a garbage texture pointer. Nothing reads the records, so only the in-range
+    // ones are written.
+    if (D_8AC08790 <= 0xE8 / 8) {
+        slot[4] = 0;
+        *(s32 *)slot = arg0->id;
+    }
     if (arg0->children != NULL) {
         func_8AC06DC8(arg0->children, arg0->children);
     }

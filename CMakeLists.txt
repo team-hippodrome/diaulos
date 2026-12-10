@@ -170,6 +170,7 @@ list(APPEND PORT_GAME_SOURCES ${PORT_ULTRALIB_SOURCES})
 list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/port_func_table.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/port_fragment_entries.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/game_asm.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/bot_state_game.c
      # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/battle_cards.c

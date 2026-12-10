@@ -516,7 +516,6 @@ extern u8 D_800D2651;
 extern u8 D_800D2652;
 extern u8 D_800D2710[];
 extern u8 D_800D27A0[];
-extern u16 D_800D27C6;
 extern u8 D_800D2B18;
 extern s8 D_800D2B19;
 extern f32 D_800D2B1C;

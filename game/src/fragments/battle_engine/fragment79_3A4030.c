@@ -379,6 +379,7 @@ void func_841358B0(void) {
         }
     } else {
         *(unk_D_84195280 *)D_84199D80 = ((unk_D_84195280 *)D_84195280)[D_84195280[0x4D80]];
+        Port_EnhRecordPresented(D_84195280[0x4D80]); // PORT: summary cards: which record D_84199D80 now holds
         func_84135808(D_84199D80);
         D_84195280[0x4D80]++;
         if (D_84195280[0x4D80] >= 30) {
@@ -834,6 +835,7 @@ void BattleRecord_AdvanceWriteSlot(void) {
         D_84195280[19841] = 0;
     }
     _bzero(&D_84195280[D_84195280[19841] * 640], 640);
+    Port_EnhMoveAnnounced(D_84195280[19841], 0, 0); // PORT: summary cards: the new record announces no move yet
 }
 
 extern u8 D_84195280[]; u8 *func_84136D00(void) { return &D_84195280[D_84195280[0x4D80] * 0x280]; }

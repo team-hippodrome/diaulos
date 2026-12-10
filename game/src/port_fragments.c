@@ -110,6 +110,11 @@ s32 Port_FragmentSlotOf(void* image, s32 fallback) {
 
 // Called once a fragment image is in memory: its data starts fresh, as the N64 reloads it from ROM on every load (the
 // asm-side data through the data lifter, src/port/data_lift.c).
+// The ROM address, name and retrace of the last code fragment loaded (the player bot's "which scene is this": src/port/bot_state_game.c).
+unsigned gPortLastFragmentRom;
+const char* gPortLastFragmentName;
+unsigned long long gPortLastFragmentTick;
+
 void Port_FragmentLoaded(u32 slot, uintptr_t romStart) {
     static int sTrace = -1;
     const struct PortFragmentEntry* e = Port_FindFragment(romStart);
@@ -124,6 +129,11 @@ void Port_FragmentLoaded(u32 slot, uintptr_t romStart) {
     }
     if (slot < 240) {
         sPortSlotRom[slot] = (unsigned)romStart;
+    }
+    if (e != NULL && e->name != NULL) { // (data-only fragments, loaded inside a scene, do not count)
+        gPortLastFragmentRom = (unsigned)romStart;
+        gPortLastFragmentName = e->name;
+        gPortLastFragmentTick = (unsigned long long)Port_ViTick();
     }
     for (i = 0; i < gLiftImageCount; i++) {
         if (gLiftImages[i].rom == romStart && (e != NULL || Port_RomHasCode(romStart))) {

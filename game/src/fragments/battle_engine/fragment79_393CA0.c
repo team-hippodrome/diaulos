@@ -1352,6 +1352,9 @@ void BattleMove_AnnounceUse(void) {
         func_84135B40(message);
     } else {
     BattleMoveState_UpdateMoveSlot(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[0]);
+    // PORT: summary cards: this record says "<user> used <move>!". The move a SLEEP TALK, METRONOME or MIRROR MOVE calls
+    // is announced into the same record (the branch above) and only the called move's own record follows.
+    Port_EnhMoveAnnounced(D_84195280[0x4D81], D_841951BC, D_841951BF);
     func_84136218(D_841951BC, 8);
     func_84136218(D_841951BC, 12);
     func_84136678(D_841951BC, -1);

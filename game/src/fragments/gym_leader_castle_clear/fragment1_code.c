@@ -213,7 +213,8 @@ void func_83500708(void) {
                              (s16) (s32) ROUND_MAX(1024.0f / D_83503BE8),
                              (s16) (s32) ROUND_MAX(1024.0f / D_83503BE8), 0);
         { Gfx *_g = D_800D0510++; _g->words.w0 = 0xFA000000; _g->words.w1 = -1U; }
-        GfxRect_DrawTextured(*(s16 *) ((u8 *) &D_83503AD4 + 2), (s16) (s32) ROUND_MAX((f32) y),
+        GfxRect_DrawTextured((s16) D_83503AD4, // PORT: the low half of the s32 (N64 read +2 big-endian)
+                             (s16) (s32) ROUND_MAX((f32) y),
                              (s16) (s32) ROUND_MAX(240.0f * D_83503BE8),
                              (s16) (s32) ROUND_MAX(8.0f * D_83503BE8), 0, 0,
                              (s16) (s32) ROUND_MAX(1024.0f / D_83503BE8),

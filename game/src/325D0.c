@@ -2,15 +2,23 @@
 #include "325D0.h"
 
 
+// PORT: the queue of delayed Game Boy sound register writes (100 entries; an entry is 8 bytes on the N64, 16 here).
+// It was D_800D27C0, whose lifted storage is only 16 bytes (the header declared it unsized), so the 99 other entries
+// and D_800D27C6 (the first entry's limit, at N64 offset 6) landed on the neighbouring globals (the queue
+// indices D_800D2AE0/4, the register shadow, the ROM table pointers D_800D2B24/28) and the audio thread later
+// wrote through a clobbered pointer. File-local storage of the right size and layout.
+typedef struct { u8 *ptr; u8 value; u8 pad; u16 limit; } GbRegWrite;
+static GbRegWrite sGbRegQueue[100];
+
 void GbAudio_QueueRegisterWrite(u16 address, u8 value, u16 delay) {
     u8 index = address;
-    D_800D27C0[D_800D2AE4].ptr = (u8 *)&D_800D2760 + index * 2 - 0x20;
-    D_800D27C0[D_800D2AE4].value = value;
-    D_800D27C0[D_800D2AE4].limit = delay + 1;
+    sGbRegQueue[D_800D2AE4].ptr = (u8 *)&D_800D2760 + index * 2 - 0x20;
+    sGbRegQueue[D_800D2AE4].value = value;
+    sGbRegQueue[D_800D2AE4].limit = delay + 1;
     D_800D2AD8[index] = value;
     D_800D2AE4++;
     D_800D2AE4 %= 100;
-    D_800D27C0[D_800D2AE4].limit = 0;
+    sGbRegQueue[D_800D2AE4].limit = 0;
 }
 
 u8 GbAudio_GetRegisterValue(u16 arg0)
@@ -83,7 +91,7 @@ void func_80031A6C(s32 arg0, void *arg1)
   }
 
   D_800D2AE4 = 0;
-  D_800D27C6 = 0;
+  sGbRegQueue[0].limit = 0;
   D_800D2AE0 = 0;
   D_800D26B0.time = 0;
   D_800D26B0.enabled = 0;
@@ -173,9 +181,9 @@ s32 func_80031C84(s16 *arg0, s32 arg1) {
 /* mkdraft:func_80031C84 end */
 
 void func_80031E6C(u16 arg0) {
-    while (D_800D27C0[D_800D2AE0].limit >= arg0) {
-        D_800D27C0[D_800D2AE0].ptr[0] = D_800D27C0[D_800D2AE0].value;
-        D_800D27C0[D_800D2AE0].ptr[1] = 1;
+    while (sGbRegQueue[D_800D2AE0].limit >= arg0) {
+        sGbRegQueue[D_800D2AE0].ptr[0] = sGbRegQueue[D_800D2AE0].value;
+        sGbRegQueue[D_800D2AE0].ptr[1] = 1;
         D_800D2AE0++;
         if ((u32)D_800D2AE0 >= 100U) D_800D2AE0 -= 100;
     }

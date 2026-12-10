@@ -19,6 +19,11 @@ int Port_Enh_BattleDisplayListRoom(void);
 void Port_EnhSpeedCompared(void);
 // The engine has ordered the turn (Battle_SelectTurnOrder's result: 1 side 0 first, 2 side 1 first, 3-5 switches).
 void Port_EnhTurnOrder(int order);
+// The engine writes "<user> used <move>!" about `side`'s Pokémon into battle record `record` (index in D_84195280;
+// BattleMove_AnnounceUse), or starts record `record` afresh (move 0).
+void Port_EnhMoveAnnounced(int record, int side, int move);
+// The presentation copies battle record `record` to D_84199D80 (func_841358B0): its message comes up on screen.
+void Port_EnhRecordPresented(int record);
 // "<user> used <move>!" starts on screen (func_841125F4 set 2).
 void Port_EnhMovePresented(int side, int move);
 // A battle message (text file 16 entry `textId`, formatted as `line`) about `side`'s Pokémon comes up on screen

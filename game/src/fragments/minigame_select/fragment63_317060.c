@@ -301,7 +301,9 @@ s32 func_87E14578(MinigamePodiumPokemon *arg0, s32 *arg1, s32 *arg2) {
                 break;
             }
         }
-    } while (arg0->pose == NULL);
+    // PORT: stop after one lap (`old` was unused: without this the loop never ends when no party record is present,
+    // e.g. a podium for a player with no Game Boy party, and the fallback below was dead code)
+    } while (arg0->pose == NULL && arg0->index != old);
     if (arg0->pose == NULL) {
         arg0->pose = D_87E1ADC0[0];
         *arg1 = D_87E1ADC0[0][1];

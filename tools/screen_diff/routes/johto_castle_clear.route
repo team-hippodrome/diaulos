@@ -1,0 +1,129 @@
+# Title -> Gym Leader Castle (save editor: the eight Johto gyms cleared, demos seen) -> Elite Four -> Rental Only ->
+# Will, Koga, Bruno, Karen, Lance (one-hit KOs: @hp2 1, Dragon Rage, which nothing is immune to in Gen 2) -> Lance's
+# speech -> the JOHTO / GYM LEADER CASTLE / CLEAR! banner (fragment1, shots c000..c1200; the solid strip sat at x=0 before the fix).
+@save round1.johto=511 round1.gymleader_demo=255
+@rng 1234
+@moves1 82,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 600 shot:castle_enter
+600 shot:castle_wait
+UP 200
+A 600
+600 shot:e4_list
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:will_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:will_win
+1600
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900 shot:koga_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:koga_win
+1600
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900 shot:bruno_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:bruno_win
+1600
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900 shot:karen_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:karen_win
+1600
+A 400
+A 400
+A 400
+# ares shows Lance's team select ~150 frames after the port: wait for it
+600 shot:lance_select
+A 60 CL 60 CU 400
+A 900 shot:lance_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:lance_win
+# Lance's speech is up on both sides by now; A ends it and the banner follows (port and ares in step)
+600 shot:lance_speech
+A 25 shot:c000
+25 shot:c050
+25 shot:c075
+25 shot:c100
+25 shot:c125
+25 shot:c150
+25 shot:c175
+25 shot:c200
+25 shot:c225
+25 shot:c250
+25 shot:c275
+25 shot:c300
+25 shot:c325
+25 shot:c350
+25 shot:c375
+25 shot:c400
+25 shot:c425
+25 shot:c450
+25 shot:c475
+25 shot:c500
+25 shot:c525
+25 shot:c550
+25 shot:c575
+25 shot:c600
+25 shot:c625
+25 shot:c650
+25 shot:c675
+25 shot:c700
+25 shot:c725
+25 shot:c750
+25 shot:c775
+25 shot:c800
+25 shot:c825
+25 shot:c850
+25 shot:c875
+25 shot:c900
+25 shot:c925
+25 shot:c950
+25 shot:c975
+25 shot:c1000
+25 shot:c1025
+25 shot:c1050
+25 shot:c1075
+25 shot:c1100
+25 shot:c1125
+25 shot:c1150
+25 shot:c1175
+25 shot:c1200

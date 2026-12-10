@@ -219,13 +219,11 @@ s32 Audio_ConfigureEventChannel(AudioChannelEvent *event, u8 request) ;
 void func_80026ED8(u8 arg0) ;
 
 extern s32 Audio_SelectEventChannel(void *, u8);
-extern u8 D_80090BC1[];
 extern u8 D_80090D28[][16];
 u8 Audio_SetupEventVoice(AudioChannelEvent *arg0, u8 request) ;
 
 typedef struct { u8 unknown00[6]; u16 mask; } AudioChannelMask;
 typedef struct { s32 w0; s32 w4; s32 w8; } Candidate27F7CRecord;
-extern Candidate27F7CRecord D_80090BB8[];
 extern Candidate27F7CRecord D_80090C78;
 typedef struct { AudioChannelMask channels; u8 count; } AudioChannelGroup;
 typedef struct AudioVoiceParameters {
@@ -249,7 +247,6 @@ s32 func_8002738C(u8 channel) ;
 
 u8 Audio_FindLowestPriorityChannel(AudioChannelGroup *state, u8 channel) ;
 
-extern f32 D_80090BBC[][3];
 typedef struct Candidate275E8State {
     u8 unk0;
     u8 flags;
@@ -458,8 +455,6 @@ void func_80031880(s32 arg0, s32 arg1) ;
 
 s32 func_800318C8(void) ;
 
-typedef struct { u8 *ptr; u8 value; u8 pad; u16 limit; } Func31Entry;
-extern Func31Entry D_800D27C0[];
 // Registers 0xFF10 through 0xFF3F alternate value and write-flag bytes.
 // GbAudio_QueueRegisterWrite marks the byte following each written value.
 typedef struct {
