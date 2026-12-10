@@ -19,6 +19,8 @@ s32 func_8004C8C0(s32);
 
 // Dialog geometry, transition state, counters and applied fraction.
 // Copied as a 48-byte record by func_83306D0C.
+// PORT: func_833003B0 sets the dialog up through D_8330AC08 (0x8330AC08 is sDialog, 0x30 bytes); the lifted D_8330AC08
+// had 8 bytes, so its stores and the 48-byte blob copy went past it and sDialog was never set up.
 // Loader-cleared runtime words just before sDialog: the message panel result
 // (0x8330ABF8) and the two battle-model work pointers (0x8330AC00, 0x8330AC04).
 // func_83303640's function-scope static D_8330ABFC lands between ABF8 and AC00.
@@ -138,10 +140,10 @@ void func_833003B0(s32 arg0) {
     s32 off;
     s32 temp;
 
-    *(s32 *)((u8 *)&D_8330AC08 + 0x20) = 0;
+    *(s32 *)((u8 *)&sDialog + 0x20) = 0;
     if (arg0 == 7) {
-        *(s32 *)((u8 *)&D_8330AC08 + 0x28) = 1;
-        *(s32 *)((u8 *)&D_8330AC08 + 0x24) = 5;
+        *(s32 *)((u8 *)&sDialog + 0x28) = 1;
+        *(s32 *)((u8 *)&sDialog + 0x24) = 5;
         return;
     }
     *(s32 *)((u8 *)&D_8330A2B0 + 8) = arg0;
@@ -159,36 +161,36 @@ void func_833003B0(s32 arg0) {
         case 15:
             return;
         case 16:
-            *(Func833003B0Blob *)&D_8330AC08 = *(Func833003B0Blob *)D_8330907C;
-            *(s32 *)((u8 *)&D_8330AC08 + 0x18) = 1;
+            *(Func833003B0Blob *)&sDialog = *(Func833003B0Blob *)D_8330907C;
+            *(s32 *)((u8 *)&sDialog + 0x18) = 1;
             break;
         }
     } else {
         off = *(s32 *)((u8 *)&D_8330A2B0 + 8) * 4;
         switch (*(s32 *)((u8 *)D_83308E38 + off)) {
         case 11:
-            *(Func833003B0Blob *)&D_8330AC08 = *(Func833003B0Blob *)D_8330907C;
-            *(s32 *)((u8 *)&D_8330AC08 + 0x28) = 1;
-            *(s32 *)((u8 *)&D_8330AC08 + 0x18) = 1;
+            *(Func833003B0Blob *)&sDialog = *(Func833003B0Blob *)D_8330907C;
+            *(s32 *)((u8 *)&sDialog + 0x28) = 1;
+            *(s32 *)((u8 *)&sDialog + 0x18) = 1;
             break;
         case 12:
         case 14:
-            *(Func833003B0Blob *)&D_8330AC08 = *(Func833003B0Blob *)D_8330907C;
-            *(s32 *)((u8 *)&D_8330AC08 + 0x18) = 1;
+            *(Func833003B0Blob *)&sDialog = *(Func833003B0Blob *)D_8330907C;
+            *(s32 *)((u8 *)&sDialog + 0x18) = 1;
             break;
         case 13:
-            *(s32 *)((u8 *)&D_8330AC08 + 0x28) = 1;
+            *(s32 *)((u8 *)&sDialog + 0x28) = 1;
             break;
         }
     }
-    *(s32 *)((u8 *)&D_8330AC08 + 0xC) = *(s32 *)((u8 *)D_833090B0 + off);
-    *(s32 *)((u8 *)&D_8330AC08 + 4) = func_83300398(*(s32 *)((u8 *)&D_8330AC08 + 0xC), *(s32 *)((u8 *)&D_8330AC08 + 0x14));
+    *(s32 *)((u8 *)&sDialog + 0xC) = *(s32 *)((u8 *)D_833090B0 + off);
+    *(s32 *)((u8 *)&sDialog + 4) = func_83300398(*(s32 *)((u8 *)&sDialog + 0xC), *(s32 *)((u8 *)&sDialog + 0x14));
     temp = D_83308E38[*(s32 *)((u8 *)&D_8330A2B0 + 8)];
     if (temp == 11) {
-        *(s32 *)((u8 *)&D_8330AC08 + 0x24) = D_83308E2C * 4;
+        *(s32 *)((u8 *)&sDialog + 0x24) = D_83308E2C * 4;
     }
     if (temp == 13) {
-        *(s32 *)((u8 *)&D_8330AC08 + 0x24) = (s32)((f64)D_83308E2C * 1.3);
+        *(s32 *)((u8 *)&sDialog + 0x24) = (s32)((f64)D_83308E2C * 1.3);
     }
     if (temp == 17) {
         *(s32 *)((u8 *)&D_8330A2B0 + 0x54) = -1;
@@ -814,7 +816,7 @@ s32 func_83301C60(void) {
 /* mkdraft:func_83302088 begin */
 
 // Zoom-in step on the record passed in arg0; its only caller, func_83302D8C,
-// enters with $a0 = &D_8330AC08 and does not reload it before the call.
+// enters with $a0 = &sDialog and does not reload it before the call.
 // 0x1C caches the offset's progress: -1 unstarted (reset to 0 here), 0 in
 // progress, 1 once the offset has clamped. The offset in D_833091E4 is reset to
 // 4.0, grows by 8 per step and is capped at half of the value at 0x10; 0x08 and
@@ -3141,7 +3143,7 @@ void func_83306D0C(void) {
         M2C_FIELD(&D_8330AA70, f32 *, 0x38) = (f32) M2C_FIELD(&D_8330AA70, f32 *, 0x34);
         M2C_FIELD(&D_8330A2B0, s32 *, 0) = 7;
         M2C_FIELD(&D_8330AA70, f32 *, 0x30) = (f32) M2C_FIELD(&D_8330AA70, f32 *, 0x38);
-        *(Func833003B0Blob *) &D_8330AC08 = *(Func833003B0Blob *) D_8330907C;
+        *(Func833003B0Blob *) &sDialog = *(Func833003B0Blob *) D_8330907C;
         func_800225C4(10);
         StageContext_SetClearColor(1);
         StageFade_StartFromTransparent(20);
@@ -3761,7 +3763,7 @@ s32 func_83307C7C(s32 arg0) {
         func_8003F1DC(&D_8330A4D0);
         func_8003F1DC(D_8330AA70);
         func_80021ED8(0x56);
-        *(Func83307C7CBlob48 *)&D_8330AC08 = *(Func83307C7CBlob48 *)D_8330907C;
+        *(Func83307C7CBlob48 *)&sDialog = *(Func83307C7CBlob48 *)D_8330907C;
         *(Func83307C7CBlob110 *)&D_8330A2B0 = *(Func83307C7CBlob110 *)D_83308F68;
         D_833090D4 = 0x4000;
         D_833090D8 = 0;

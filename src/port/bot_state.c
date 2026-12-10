@@ -26,6 +26,7 @@ static const BotVar sVars[] = {
 };
 
 extern int Port_BotGameState(char* out, int size); // bot_state_game.c (compiled with the game code)
+extern int Port_BotMinigameState(char* out, int size); // bot_state_minigames.c: the running game's own variables
 
 // writes the members ("NAME":value or "NAME":[v,...], comma-separated) to out; returns the length
 int Port_BotState(char* out, int size) {
@@ -54,5 +55,6 @@ int Port_BotState(char* out, int size) {
         n += snprintf(out + n, size - n, "]");
     }
     if (n < size - 64) n += Port_BotGameState(out + n, size - n);
+    if (n < size - 64) n += Port_BotMinigameState(out + n, size - n);
     return n < size ? n : size - 1;
 }

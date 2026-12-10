@@ -4,6 +4,12 @@
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
 
+// PORT: the four battle snapshot slots (the N64's D_84186160, D_84186164, D_84186168, D_8418616C, one pointer each).
+// They were declared as the unsized array D_84186160[], so the lifted storage was 8 bytes (the map's labels cut it to
+// one N64 pointer) and slots 2 and 3 only worked because the next, unused lifted symbols happened to follow it in the
+// link order. Host pointers are 8 bytes: file-local storage of four of them.
+static u8 *D_84186160[4];
+
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 char* HAL_Memset(char*, s32, u32);
 u16 Pokemon_GetDisplaySpecies(void *); // the declaration this file uses below
@@ -143,7 +149,6 @@ void func_84134D28(u8 arg0, u8 arg1) {
     BattleSnapshot_InitializeHeader(D_84195280 + idx * 0x280, arg0, arg1);
 }
 
-extern u8 *D_84186160[];
 extern void BattleSnapshot_InitializeHeader(u8 *, u8, u8);
 void func_84134D80(u8 arg0, u8 arg1, u8 arg2) {
     if (arg0 < 4) {
@@ -169,7 +174,6 @@ void func_84134E30(s32 arg0) {
     D_84195280[D_84195280[0x4D81] * 0x280 + 9] |= arg0;
 }
 
-extern u8 * D_84186160[];
 void func_84134E7C(u8 arg0, u8 arg1) {
     if (arg0 < 4) {
         u8 *ptr = D_84186160[arg0];
@@ -192,7 +196,6 @@ void func_84134EC8(u8 arg0) {
     record[9] |= arg0;
 }
 
-extern u8 *D_84186160[];
 void func_84134F0C(u8 arg0, u8 arg1) {
     if (arg0 < 4) {
         u8 *ptr = D_84186160[arg0];
@@ -445,7 +448,6 @@ void func_84135B40(u16 arg0) {
     BattleSnapshot_AppendText(D_84195280 + index * 0x280, arg0);
 }
 
-extern u8 *D_84186160[];
 extern void BattleSnapshot_AppendText(u8 *, u16);
 void func_84135B8C(u8 arg0, u16 arg1) {
     if (arg0 < 4) {
@@ -602,7 +604,6 @@ s32 func_84136124(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4) {
 }
 
 extern s32 func_84136014(void *, u8, s16, u16, s32, s32);
-extern u8 * D_84186160[];
 s32 func_84136194(u8 arg0, u8 arg1, s16 arg2, u16 arg3, u8 arg4, u8 arg5) {
     u8 *ptr;
     if (arg0 >= 4) return 0;
@@ -719,7 +720,6 @@ void func_841366C4(u8 arg0, s16 arg1) {
 }
 
 extern void func_841365F4(u8 *, u8, s16);
-extern u8 * D_84186160[];
 void func_84136720(u8 arg0, u8 arg1, s16 arg2) {
     if (arg0 < 4) {
         u8 *ptr = D_84186160[arg0];
@@ -816,7 +816,6 @@ void func_84136BEC(u8 arg0, u16 arg1, u16 arg2) {
 }
 
 extern void func_84136B60(void *, u8, s16, u16);
-extern u8 * D_84186160[];
 void func_84136C48(u8 arg0, u8 arg1, s32 arg2, u16 arg3) {
     u8 *ptr;
 
@@ -843,14 +842,12 @@ extern u8 D_84195280[]; u8 *func_84136D00(void) { return &D_84195280[D_84195280[
 extern u8 D_84195280[]; u8 *func_84136D20(void) { return &D_84195280[D_84195280[0x4D81] * 0x280]; }
 
 void func_84136D40(u8 arg0) {
-    extern u8 *D_84186160[];
     if (arg0 < 4) {
         D_84186160[arg0] = &D_84195280[D_84195280[0x4D81] * 0x280];
     }
 }
 
 extern u8 *D_84186164, *D_84186168, *D_8418616C;
-extern u8 * D_84186160[];
 // Snapshot destinations selected by func_84136D40 and read by the per-side writers.
 static u8 *sSnapshotPointers[4] = { 0 };
 

@@ -7,6 +7,19 @@
 #include "fragments/pokemon_lab_support/fragment29.h"
 #include "fragment30_globals.h"
 
+// PORT: the deck and gift lists live in one 0xD40-byte block (0x88B05F80..0x88B06CC0): the deck count byte and 50 entries
+// of 0x14 bytes (D_88B05F82), the gift count at +0x3EA and 100 entries of 0x10 bytes (D_88B0636C), then the two flag
+// tables D_88B069AC / D_88B069CE and the word D_88B069F4. The code addresses it all from D_88B05F80 with N64 offsets,
+// but the lifted D_88B05F80 had 4 bytes of storage (map labels inside the block cut it, the others got their own
+// storage): _bzero(D_88B05F80, 2674) and the list writes overran it by 2.6 KB. One file-local block instead.
+static u8 sMysteryGiftBlock[0xD40] __attribute__((aligned(8)));
+#define D_88B05F80 (sMysteryGiftBlock)
+#define D_88B05F82 (sMysteryGiftBlock + 0x2)
+#define D_88B0636C (sMysteryGiftBlock + 0x3EC)
+#define D_88B069AC (sMysteryGiftBlock + 0xA2C)
+#define D_88B069CE (sMysteryGiftBlock + 0xA4E)
+#define D_88B069F4 (*(s32 *)(sMysteryGiftBlock + 0xA74))
+
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 Deck_ReadEntries(u8*, s32, u8*);
 s32 Deck_WriteEntries(u8*, s32, u8*);

@@ -46,6 +46,11 @@ static S1_unk_D_86002F58_004_000 D_866098A0[4];
 // Unlabelled .bss gap, then func_86600298's two flags (one lui for both stores).
 static u8 sBss_86609E40[0xCC0];
 static s32 D_8660AB00[2];
+// PORT: the six per-axis deltas and the six scaled steps of the move loop (func_8660xxxx, i < 6). They were the
+// unsized f32 D_8660AB18[] / D_8660AB30[], so the lifted storage was 4 bytes each (map labels cut them to one N64
+// float) and elements 4 and 5 (past the 16-byte alignment padding) overwrote the next lifted global.
+static f32 D_8660AB18[6];
+static f32 D_8660AB30[6];
 // PORT: D_8660AAEC..D_8660AB00 (N64 0x8660AAEC, five words; D_8660AAF0 was the second) as one object: the decomp indexes it past [0]
 s32 D_8660AAEC[5];
 

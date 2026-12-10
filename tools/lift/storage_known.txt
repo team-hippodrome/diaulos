@@ -1,0 +1,8 @@
+# Symbols check_storage.py reports that were read and are not (or not yet) bugs; one name per line, `#` starts a comment.
+# A finding for a name listed here is printed with "(known)" and does not fail the run.
+D_800D05B0   # crash screen view (CrashScreenView is 48 bytes bigger on the host); the crash screen never runs on the host
+D_800D2AD8   # GB sound register shadow: the index is a register offset 0x10..0x3F, below the 76 bytes of storage
+D_83404188   # prize_pokemon_award's light editor (STATE->palettes): debug-only code, N64 view over neighbouring symbols
+D_8AB11D10   # quiz archive (598 entries): the `& 0xFFFF` mask is the only bound the checker sees, the data keeps it below 598
+D_8FC027B4   # debug_making_vs (developer fragment): a 10-entry halfword table whose map labels cut it to 4 bytes
+D_82919C38   # demo_scenes camera record: N64 byte offsets into a host struct whose fields are all inside its storage

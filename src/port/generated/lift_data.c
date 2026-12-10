@@ -76,7 +76,7 @@ extern unsigned char D_80090A50[];
 extern unsigned char D_80090A54[];
 extern unsigned char D_80090A80[];
 extern unsigned char D_80090A90[];
-LIFT_STORAGE(D_80090AAC, 280);
+LIFT_STORAGE(D_80090AAC, 268);
 extern unsigned char D_80090AC0[];
 extern unsigned char D_80090AD0[];
 extern unsigned char D_80090B5C[];
@@ -90,7 +90,6 @@ extern unsigned char D_80090B98[];
 extern unsigned char D_80090B9C[];
 extern unsigned char D_80090BA0[];
 extern unsigned char D_80090BA4[];
-extern unsigned char D_80090BB8[];
 LIFT_STORAGE(D_80090C78, 3200);
 extern unsigned char D_80090C84[];
 extern unsigned char D_80090CFC[];
@@ -349,7 +348,6 @@ extern unsigned char D_800D2710[];
 extern unsigned char D_800D2730[];
 extern unsigned char D_800D275C[];
 extern unsigned char D_800D2760[];
-LIFT_STORAGE(D_800D27C0, 16);
 LIFT_STORAGE(D_800D2AD8, 76);
 extern unsigned char D_800D2AE0[];
 extern unsigned char D_800D2AE4[];
@@ -1640,7 +1638,6 @@ extern unsigned char D_8330ABE8[];
 extern unsigned char D_8330ABEC[];
 extern unsigned char D_8330ABF0[];
 extern unsigned char D_8330ABF4[];
-LIFT_STORAGE(D_8330AC08, 8);
 LIFT_STORAGE(D_8330AC20, 4);
 LIFT_STORAGE(D_8330AC58, 16);
 extern unsigned char D_8330AC5C[];
@@ -1825,7 +1822,6 @@ LIFT_STORAGE(D_84186150, 16);
 extern unsigned char D_84186154[];
 extern unsigned char D_84186158[];
 extern unsigned char D_8418615C[];
-LIFT_STORAGE(D_84186160, 8);
 LIFT_STORAGE(D_84186164, 8);
 LIFT_STORAGE(D_84186168, 8);
 LIFT_STORAGE(D_8418616C, 8);
@@ -2665,8 +2661,6 @@ LIFT_STORAGE(D_8660A3E0, 1632);
 LIFT_STORAGE(D_8660A980, 4);
 LIFT_STORAGE(D_8660A990, 352);
 LIFT_STORAGE(D_8660AB00, 8);
-LIFT_STORAGE(D_8660AB18, 4);
-LIFT_STORAGE(D_8660AB30, 4);
 LIFT_STORAGE(D_86700000, 32);
 LIFT_STORAGE(D_8670AB90, 2260);
 extern unsigned char D_8670B350[];
@@ -3697,15 +3691,11 @@ extern unsigned char D_88B05BC8[];
 extern unsigned char D_88B05BD8[];
 extern unsigned char D_88B05D1C[];
 LIFT_STORAGE(D_88B05F60, 8);
-LIFT_STORAGE(D_88B05F64, 32);
+LIFT_STORAGE(D_88B05F64, 28);
 extern unsigned char D_88B05F68[];
 extern unsigned char D_88B05F6C[];
 extern unsigned char D_88B05F6E[];
 extern unsigned char D_88B05F70[];
-extern unsigned char D_88B05F80[];
-LIFT_STORAGE(D_88B0636C, 16);
-LIFT_STORAGE(D_88B069AC, 788);
-extern unsigned char D_88B069F4[];
 LIFT_STORAGE(D_88C01830, 64);
 LIFT_STORAGE(D_88C01850, 128);
 extern unsigned char D_88C018C0[];
@@ -5389,7 +5379,6 @@ enum LiftTypeId {
     LT_1e3f4fd42c, // fp
     LT_1e51a45a1f, // r:struct StorageListView@fragment31.h
     LT_1ea86681eb, // s1u
-    LT_1f14dd04ee, // r:Func31Entry@229E0.h
     LT_1f2f3464b5, // r:struct F34ConfirmMenu@fragment34.h
     LT_1fd507bb15, // aas2s[2][4]
     LT_1ffd2191f9, // r:struct unk_func_8AF0007C@fragment44.h
@@ -6050,8 +6039,7 @@ enum LiftOpStart {
     LO_1e3f4fd42c = LO_1e2b4adcfc + 10,
     LO_1e51a45a1f = LO_1e3f4fd42c + 1,
     LO_1ea86681eb = LO_1e51a45a1f + 9,
-    LO_1f14dd04ee = LO_1ea86681eb + 1,
-    LO_1f2f3464b5 = LO_1f14dd04ee + 3,
+    LO_1f2f3464b5 = LO_1ea86681eb + 1,
     LO_1fd507bb15 = LO_1f2f3464b5 + 6,
     LO_1ffd2191f9 = LO_1fd507bb15 + 1,
     LO_2021131f46 = LO_1ffd2191f9 + 3,
@@ -6711,7 +6699,6 @@ const LiftType gLiftTypes[] = {
     [LT_1e3f4fd42c] = { 4, 8, LO_1e3f4fd42c, 1 },
     [LT_1e51a45a1f] = { 48, 56, LO_1e51a45a1f, 9 },
     [LT_1ea86681eb] = { 1, 1, LO_1ea86681eb, 1 },
-    [LT_1f14dd04ee] = { 8, 16, LO_1f14dd04ee, 3 },
     [LT_1f2f3464b5] = { 48, 72, LO_1f2f3464b5, 6 },
     [LT_1fd507bb15] = { 16, 16, LO_1fd507bb15, 1 },
     [LT_1ffd2191f9] = { 40, 40, LO_1ffd2191f9, 3 },
@@ -7589,9 +7576,6 @@ const LiftOp gLiftOps[] = {
     { 0, 38, 42, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_1e51a45a1f
     { 0, 40, 44, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_1e51a45a1f
     { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_1ea86681eb
-    { 1, 0, 0, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_1f14dd04ee
-    { 0, 4, 8, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_1f14dd04ee
-    { 0, 6, 10, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_1f14dd04ee
     { 1, 0, 0, 4, 6, 4, 8, LT_847c1672af, 0, 0, 0, 0 }, // LT_1f2f3464b5
     { 0, 24, 48, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_1f2f3464b5
     { 0, 28, 52, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_1f2f3464b5
@@ -11513,7 +11497,6 @@ const LiftSym gLiftSyms[] = {
     { 0x80090B9C, 0x4, 4, LT_1ea86681eb, 0, 0, 0x9179C, D_80090B9C }, // D_80090B9C
     { 0x80090BA0, 0x4, 2, LT_bef219855a, 0, 0, 0x917A0, D_80090BA0 }, // D_80090BA0
     { 0x80090BA4, 0x14, 20, LT_1ea86681eb, 0, 0, 0x917A4, D_80090BA4 }, // D_80090BA4
-    { 0x80090BB8, 0xC, 1, LT_ec86493ce2, 0, 0, 0x917B8, D_80090BB8 }, // D_80090BB8
     { 0x80090C78, 0xC, 1, LT_ec86493ce2, 0, 0, 0x91878, D_80090C78 }, // D_80090C78
     { 0x80090C84, 0x78, 15, LT_96b5cee756, 0, 0, 0x91884, D_80090C84 }, // D_80090C84
     { 0x80090CFC, 0x8, 1, LT_96b5cee756, 0, 0, 0x918FC, D_80090CFC }, // D_80090CFC
@@ -11772,7 +11755,6 @@ const LiftSym gLiftSyms[] = {
     { 0x800D2730, 0x2C, 1, LT_5d91dfe966, 0, 1, 0x0, D_800D2730 }, // D_800D2730
     { 0x800D275C, 0x4, 1, LT_ab2c983274, 0, 1, 0x0, D_800D275C }, // D_800D275C
     { 0x800D2760, 0x60, 1, LT_db240e4f8d, 0, 1, 0x0, D_800D2760 }, // D_800D2760
-    { 0x800D27C0, 0x8, 1, LT_1f14dd04ee, 0, 1, 0x0, D_800D27C0 }, // D_800D27C0
     { 0x800D2AD8, 0x8, 8, LT_1ea86681eb, 0, 1, 0x0, D_800D2AD8 }, // D_800D2AD8
     { 0x800D2AE0, 0x4, 1, LT_81dce5633a, 0, 1, 0x0, D_800D2AE0 }, // D_800D2AE0
     { 0x800D2AE4, 0x34, 13, LT_ab2c983274, 0, 1, 0x0, D_800D2AE4 }, // D_800D2AE4
@@ -13063,7 +13045,6 @@ const LiftSym gLiftSyms[] = {
     { 0x8330ABEC, 0x4, 1, LT_81dce5633a, 55, 0, 0xABEC, D_8330ABEC }, // D_8330ABEC
     { 0x8330ABF0, 0x4, 1, LT_81dce5633a, 55, 0, 0xABF0, D_8330ABF0 }, // D_8330ABF0
     { 0x8330ABF4, 0x4, 1, LT_81dce5633a, 55, 0, 0xABF4, D_8330ABF4 }, // D_8330ABF4
-    { 0x8330AC08, 0x8, 2, LT_81dce5633a, 55, 0, 0xAC08, D_8330AC08 }, // D_8330AC08
     { 0x8330AC20, 0x4, 1, LT_81dce5633a, 55, 0, 0xAC20, D_8330AC20 }, // D_8330AC20
     { 0x8330AC58, 0x4, 1, LT_81dce5633a, 55, 0, 0xAC58, D_8330AC58 }, // D_8330AC58
     { 0x8330AC5C, 0x4, 1, LT_adfec5772a, 55, 0, 0xAC5C, D_8330AC5C }, // D_8330AC5C
@@ -13248,7 +13229,6 @@ const LiftSym gLiftSyms[] = {
     { 0x84186154, 0x4, 1, LT_81dce5633a, 79, 0, 0x86154, D_84186154 }, // D_84186154
     { 0x84186158, 0x4, 1, LT_81dce5633a, 79, 0, 0x86158, D_84186158 }, // D_84186158
     { 0x8418615C, 0x4, 4, LT_1ea86681eb, 79, 0, 0x8615C, D_8418615C }, // D_8418615C
-    { 0x84186160, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86160, D_84186160 }, // D_84186160
     { 0x84186164, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86164, D_84186164 }, // D_84186164
     { 0x84186168, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86168, D_84186168 }, // D_84186168
     { 0x8418616C, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x8616C, D_8418616C }, // D_8418616C
@@ -14088,8 +14068,6 @@ const LiftSym gLiftSyms[] = {
     { 0x8660A980, 0x4, 1, LT_81dce5633a, 52, 1, 0x0, D_8660A980 }, // D_8660A980
     { 0x8660A990, 0x160, 352, LT_1ea86681eb, 52, 1, 0x0, D_8660A990 }, // D_8660A990
     { 0x8660AB00, 0x8, 2, LT_81dce5633a, 52, 1, 0x0, D_8660AB00 }, // D_8660AB00
-    { 0x8660AB18, 0x4, 1, LT_adfec5772a, 52, 1, 0x0, D_8660AB18 }, // D_8660AB18
-    { 0x8660AB30, 0x4, 1, LT_adfec5772a, 52, 1, 0x0, D_8660AB30 }, // D_8660AB30
     { 0x86700000, 0x20, 32, LT_1ea86681eb, 53, 0, 0x0, D_86700000 }, // D_86700000
     { 0x8670AB90, 0x7C0, 496, LT_81dce5633a, 53, 0, 0xAB90, D_8670AB90 }, // D_8670AB90
     { 0x8670B350, 0x4, 1, LT_adfec5772a, 53, 0, 0xB350, D_8670B350 }, // D_8670B350
@@ -15125,10 +15103,6 @@ const LiftSym gLiftSyms[] = {
     { 0x88B05F6C, 0x2, 1, LT_00cbf98f79, 37, 0, 0x5F6C, D_88B05F6C }, // D_88B05F6C
     { 0x88B05F6E, 0x2, 1, LT_00cbf98f79, 37, 0, 0x5F6E, D_88B05F6E }, // D_88B05F6E
     { 0x88B05F70, 0x10, 4, LT_81dce5633a, 37, 0, 0x5F70, D_88B05F70 }, // D_88B05F70
-    { 0x88B05F80, 0x4, 4, LT_1ea86681eb, 37, 0, 0x5F80, D_88B05F80 }, // D_88B05F80
-    { 0x88B0636C, 0x10, 16, LT_1ea86681eb, 37, 0, 0x636C, D_88B0636C }, // D_88B0636C
-    { 0x88B069AC, 0x48, 72, LT_1ea86681eb, 37, 0, 0x69AC, D_88B069AC }, // D_88B069AC
-    { 0x88B069F4, 0x2CC, 179, LT_81dce5633a, 37, 0, 0x69F4, D_88B069F4 }, // D_88B069F4
     { 0x88C01830, 0x20, 8, LT_0cae1fa2f7, 38, 0, 0x1830, D_88C01830 }, // D_88C01830
     { 0x88C01850, 0x70, 112, LT_1ea86681eb, 38, 0, 0x1850, D_88C01850 }, // D_88C01850
     { 0x88C018C0, 0x10, 8, LT_bef219855a, 38, 0, 0x18C0, D_88C018C0 }, // D_88C018C0
