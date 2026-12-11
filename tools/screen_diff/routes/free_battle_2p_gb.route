@@ -6,7 +6,9 @@
 # Run with --port-env PORT_RENDER_EVERY=1.
 @rng 1234
 @gb red lab
+@gbsave replays/gb/red_lab.sav
 @gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
 2050
 B@2 20
 50 START

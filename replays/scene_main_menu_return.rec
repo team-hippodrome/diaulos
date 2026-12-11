@@ -1,0 +1,10 @@
+# pokestadium input recording v1: frame, then button stick_x stick_y for pads 1-4
+# game audio
+# load waits
+# paced logo hold
+# tpak timing
+# boot scene scene:14:0
+0 0 0 0 0 0 0 0 0 0 0 0 0
+2400 32768 0 0 0 0 0 0 0 0 0 0 0
+2408 0 0 0 0 0 0 0 0 0 0 0 0
+# end 3000

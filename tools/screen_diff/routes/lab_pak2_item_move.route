@@ -1,0 +1,35 @@
+# Lab PC ITEM mode with Gold, starts at PORT_BOOT_SCENE=state:5 (frames count from the jump, docs/BOOT_SCENE.md); recording replays/pak2_lab_item_move.rec
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 A 600
+RIGHT 60 DOWN 60 A 300
+A 300
+UP 40 DOWN 40 LEFT 40 UP 40 RIGHT 40 DOWN 40 DOWN 40
+B 300
+A 300
+A 500 shot:mv1
+600
+DOWN 60 DOWN 60 A 300
+UP 40 A 500 shot:mv2
+600
+B 300 shot:mv3
+DOWN 60 A 300
+A 300
+DOWN 60 A 500 shot:rd1
+B 300
+DOWN 60 A 300
+A 300
+DOWN 60 A 500 shot:ex1
+600
+B 300
+DOWN 60 A 400 shot:so1
+A 400 shot:so2
+600
+DOWN 60 A 400
+DOWN 60 A 400 shot:so3
+600
+L 300 shot:w1
+R 300 shot:w2

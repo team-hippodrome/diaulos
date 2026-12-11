@@ -1,0 +1,26 @@
+@gb red lab
+@gbsave replays/gb/red_lab.sav
+@gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 600 shot:pak_select
+RIGHT 60 shot:pak_2p
+A 400 shot:lab_2p
+A 400 shot:pc_menu
+A 300 shot:list1
+200 shot:list2
+200 shot:list3
+A 200 shot:list4
+200 shot:list5
+DOWN 60 shot:list6
+A 200 shot:list7
+200 shot:list8
+B 200 shot:list9
+B 200 shot:list10
+B 300 shot:list11

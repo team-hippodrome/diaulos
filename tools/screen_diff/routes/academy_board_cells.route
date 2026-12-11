@@ -1,0 +1,25 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Classroom board: the cursor over the MEDAL column and the
+# locked GYM LEADER and ELITE FOUR rows (A on a locked cell), then back out to the class menu.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+RIGHT 60 RIGHT 60 RIGHT 60 shot:bc_medal
+A 300 shot:bc_medal_a
+LEFT 60 LEFT 60 LEFT 60 DOWN 60 shot:bc_gym
+A 300 shot:bc_gym_a
+RIGHT 60 A 300 shot:bc_gym_test
+RIGHT 60 A 300 shot:bc_gym_vs
+LEFT 60 LEFT 60 DOWN 60 shot:bc_elite
+A 300 shot:bc_elite_a
+RIGHT 60 A 300 shot:bc_elite_lec
+UP 60 UP 60 shot:bc_up
+B 300 shot:bc_out
+B 300 shot:bc_out2

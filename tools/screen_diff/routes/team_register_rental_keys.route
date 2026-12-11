@@ -1,0 +1,48 @@
+# Free Battle -> Anything Goes -> Register POKéMON: pick five rental POKéMON, then work the rental list with every button (D-pad, B, L/R, START, Z, C buttons) before the Check and Delete screens.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30
+A 400
+A 100
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+# rental list (5 of 6 picked, dialog closed): every direction, page tabs, sort keys
+shot:n0
+UP 40 shot:n1 UP 40 LEFT 40 LEFT 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 shot:n2
+UP 40 UP 40 UP 40 UP 40 UP 40 UP 40
+RIGHT 40 RIGHT 40 LEFT 40 LEFT 40
+R 60 R 60 L 60 L 60 R 60 L 60
+CR 60 CR 60 CL 60 CU 60 CD 60 CD 60 CU 60 CL 60 CR 60 CR 60 shot:n3
+Z 60 START 80 shot:mash_end
+A 400
+A 400
+A 400
+A 400
+START 400
+A 400
+DOWN 40 A 600
+DOWN 40 A 600
+A 500
+A 500
+A 500
+B 500
+B 500
+DOWN 40 DOWN 40 A 600
+A 500
+A 500
+A 500
+B 500
+DOWN 40 DOWN 40 DOWN 40 A 700
+B 500

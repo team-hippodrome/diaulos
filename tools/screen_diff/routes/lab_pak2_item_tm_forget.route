@@ -1,0 +1,16 @@
+# Lab PC LIST, boot scene state:5; recording replays/pak2_lab_item_tm_forget.rec
+# Use item on PIDGEY (4 moves) with TM02 from the PC: Forget which move? (func_8821DE58 > func_8821EB00, 190BB0:169)
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+600
+DOWN 100 A 300
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 500 shot:u1
+A 500 shot:u2
+A 500 shot:u3

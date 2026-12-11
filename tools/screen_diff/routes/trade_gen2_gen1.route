@@ -1,0 +1,31 @@
+# Lab Trade Machine, Gold (Gen 2, pak 1) with Blue (Gen 1, pak 2): trades the first Pokemon of each (synthetic saves).
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:pak_select
+A 600 shot:lab_a1
+LEFT 80 LEFT 80 LEFT 80 shot:trade_sel
+A 700 shot:t1
+A 500 shot:t2
+A 500 shot:t3
+A 500 shot:t4
+A 500 shot:t5
+A 500 shot:t6
+A 500 shot:t7
+A 500 shot:t8
+A 500 shot:t9
+A 500 shot:t10
+A 700 shot:t11
+A 700 shot:t12
+A 700 shot:t13
+900 shot:t14
+A 700 shot:t15
+A 700 shot:t16

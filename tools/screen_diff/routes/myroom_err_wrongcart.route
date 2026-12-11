@@ -1,0 +1,17 @@
+# My Room with a Gen 1 cart (Red, not usable here) and a Gold with a bad checksum.
+@gb red
+@gbsave replays/gb/red_lab.sav
+@gb2 gold
+@gbsave2 replays/gb/gold_badsum.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 DOWN 60 shot:room_cursor
+A 700 shot:pak_screen
+A 500 shot:pick1
+B 300 shot:back1
+RIGHT 60 A 500 shot:pick2
+B 300 shot:back2

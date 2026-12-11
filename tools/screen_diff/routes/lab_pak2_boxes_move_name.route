@@ -1,0 +1,25 @@
+# Lab PC, starts at PORT_BOOT_SCENE=state:5 (frames count from the jump, docs/BOOT_SCENE.md); recording replays/pak2_lab_boxes_move_name.rec
+@gb red lab
+@gbsave replays/gb/red_lab.sav
+@gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
+1900
+A 400
+A 500
+DOWN 60 DOWN 60 A 600
+600
+RIGHT 100 DOWN 100 A 300
+A 400 shot:y1
+A 400 shot:y2
+A 600 shot:y3
+600 shot:y4
+B 300 shot:y5
+B 300 shot:y5b
+DOWN 100 DOWN 100 DOWN 100 A 400 shot:y6
+R 300 shot:y7
+A 400 shot:y8
+A 300
+RIGHT 60 A 300 RIGHT 60 A 300 DOWN 60 A 300 shot:y9
+START 400 shot:y10
+A 400 shot:y11
+600 shot:y12

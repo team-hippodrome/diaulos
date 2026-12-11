@@ -4,8 +4,19 @@ Goal: a number for how much of the game the stored replays (`replays/`) actually
 not, and a way to see what keeps the rest unreached. Ported from Stadion's `tools/evidence/` (replay mode only).
 
 The headline is **functions reached / total**: a function is reached when its llvm-cov execution count is above 0 in
-the merged profile of all runs; the total is the number of functions the static call graph (`callgraph.py`) finds in
+the merged profile of the runs; the total is the number of functions the static call graph (`callgraph.py`) finds in
 `game/src/`. Lines and branches are llvm-cov's over the same files.
+
+There are two headline rows:
+
+- **proven**: reached by runs that count as proven. A run is proven when it ends cleanly in the instrumented build
+  (`run_status.json` status `ok`: stop frame reached, exit 0, no crash, freeze or timeout, and no `[timg] bad` /
+  `[dma-bad]` line) **and** it is OK in the normal build (`verify.py`, with `report.py --verified verify.json`). Without
+  `--verified`, only the coverage build is checked. `--include-not-ok` ignores the status.
+- **reached (all runs)**: every run, whatever its status.
+
+Functions reached only by runs that did not end cleanly are listed in `UNREACHED.md` and `coverage.json`
+(`reached_only_by_not_ok`).
 
 ## Pieces
 
@@ -14,9 +25,12 @@ the merged profile of all runs; the total is the number of functions the static 
 | instrumented build | `cmake -S . -B build-evidence ... -DCMAKE_PROJECT_INCLUDE=$PWD/cmake/evidence.cmake` | the port with every `game/src/` file compiled with `-finstrument-functions` and clang source coverage, the hook runtime `src/port/evidence/evidence_rt.c`, `compile_commands.json`. An ordinary build does not include `evidence.cmake` and is unchanged |
 | one replay | `run.py <out> --rec R.rec` | `coverage.profraw`, `calls.txt`, `coverage.json` (per function: count, callers, call paths), `run_status.json` (ok / early_exit / crash / freeze / timeout), `port.log` |
 | all replays | `run_all.py <out>` | every entry of `replays/replays.txt`, in parallel, into `<out>/runs/<name>/`, then `report.py` |
-| the headline | `report.py <runs dir>...` | `COVERAGE.md`, `coverage.json`, `UNREACHED.md`: functions / lines / branches reached, the runs that crashed, froze or timed out, a per-file table, the unreached functions |
+| the headline | `report.py <runs dir>... [--verified verify.json]` | `COVERAGE.md`, `coverage.json`, `UNREACHED.md`: the proven and the all-runs headlines (functions / lines / branches), the replays by build, the runs that crashed, froze or timed out, a per-file table, the unreached functions |
+| normal-build check | `verify.py <out> [names]` | each replays.txt entry on `build/diaulos` (not instrumented), every frame drawn (`PORT_RENDER_EVERY=1`), fresh settings and save copies; `verify.json` (name to OK / CRASH / FREEZE / BADADDR / TIMEOUT / EARLY_EXIT / SKIPPED) and `verify_details.json` |
 | static call graph | `callgraph.py build-evidence callgraph.json` | functions (file:line, comment), edges `call` / `table` (function-pointer table) / `ref` (address taken); the denominator of the headline |
 | what keeps code unreached | `frontier.py callgraph.json <binary> <out> <runs>...` | gates (a reached caller, an unreached callee), the branch side never taken before the call with its source text and class, how many unreached functions each gate holds back; `--build build-evidence` also proposes `run.py --set` values for plain conditions |
+| what can never run | `reachability.py` (+ `unreachable.txt`) | classifies every unreached function: unreachable (no references, stubs, only dead callers, fragments nothing loads, ledger/override), reachable (a C chain from reached code), unsure (only a ROM table slot, callback stub or fragment entry); writes `unreachable.json`, `UNREACHABLE.md`, `unsure.md`; `report.py --unreachable` then prints the proven share of reachable code as a second headline |
+| shared target list | `targets.py build <frontier dir>`, then `list`, `claim`, `reached`, `dead`, `note` | one entry per frontier gate plus one per file for unreached functions with no gate; status, owner, route and findings survive rebuilds; writes TARGETS.md next to the ledger (default scratch/replay-coverage/targets/targets.json, or $EVID_TARGETS) |
 | batches | `compact_runs.py <out> <runs>...` | merges the runs' counters into `<out>/merged.profdata` and drops the raw files; `frontier.py`, `covdiff.py` accept that dir like a run dir |
 | what a lever adds | `covdiff.py <binary> <out.md> --base <runs>... --new <runs>...` | functions and source lines only the new runs reached |
 | a new route | `mkrec.py out.rec "1720 A" "1900 DOWN" ... [--end N]` | a recording with the same header as `replays/*.rec` (game audio, load waits, paced logo hold, Transfer Pak timing) |
@@ -43,7 +57,12 @@ python3 -I tools/evidence/callgraph.py build-evidence /path/to/out/callgraph.jso
 python3 -I tools/evidence/run.py /path/to/out/run1 --rec replays/free_battle.rec --bin build-evidence/diaulos
 # 3b. every replay of replays/replays.txt, 4 at a time, then the report
 python3 -I tools/evidence/run_all.py /path/to/out/all --jobs 4 --callgraph /path/to/out/callgraph.json
-#     --all also runs the "long" entries; names select entries; --timeout SECONDS bounds one run
+#     --all also runs the "long" entries; names select entries; --timeout SECONDS bounds one run; --render-every 1 draws every frame
+# 3c. the normal-build check of the same entries, then the proven headline
+python3 -I tools/evidence/verify.py /path/to/out/verify --jobs 3 [names]       # needs build/diaulos (cmake --build build)
+python3 -I tools/evidence/report.py /path/to/out/all/runs --callgraph /path/to/out/callgraph.json \
+        --verified /path/to/out/verify/verify.json --out /path/to/out/report
+#     the debug_* entries need the debug-flag ROM: run_all.py/verify.py on a separate pass with --rom
 
 # 4. the report of any runs (run.py or run_all.py output below the given dirs)
 python3 -I tools/evidence/report.py /path/to/out/all/runs --callgraph /path/to/out/callgraph.json --out evidence
@@ -57,6 +76,33 @@ python3 -I tools/evidence/frontier.py /path/to/out/callgraph.json build-evidence
 Logs and experiment output belong in `scratch/<task>/` (see the workspace layout), never in the repository; the
 build trees in `build-*/` are gitignored.
 
+## Milestone check: proven coverage
+
+A milestone number is the functions reached by replays that end cleanly in two builds: the instrumented coverage build
+with every frame drawn, and the ordinary build (`build/diaulos`) with every frame drawn. It is slow (about 5 minutes for a
+battle replay), so it is not part of ordinary runs. The default `run_all.py` and `report.py` rendering and headline stay
+as above; only the milestone uses these commands. Paths: `$V` = the scratch folder for the pass, `$ROM` = the base ROM.
+
+```sh
+# 1. coverage build, every frame drawn (the debug-flag entries are not in this pass: see step 4)
+python3 -I tools/evidence/run_all.py $V/proven/evidence --jobs 3 --render-every 1 \
+        --callgraph $V/callgraph.json <names, default all non-debug entries>
+# 2. normal build, every frame drawn: name -> OK / CRASH / FREEZE / BADADDR / TIMEOUT / EARLY_EXIT / SKIPPED
+python3 -I tools/evidence/verify.py $V/proven/verify --jobs 3 <same names>
+# 3. the proven headline (status ok AND normal-build OK), next to the all-runs headline; the status filter is on by default
+python3 -I tools/evidence/report.py $V/proven/evidence/runs --callgraph $V/callgraph.json \
+        --verified $V/proven/verify/verify.json --out $V/proven/report
+# 4. the debug-flag entries (debug_menu, debug_backup_editor) on their own ROM, then add them to step 3's report
+python3 -I tools/evidence/run_all.py $V/proven/evidence-debug --rom <debug_flag.z64> --render-every 1 --all --no-report debug_menu debug_backup_editor
+python3 -I tools/evidence/verify.py $V/proven/verify-debug --rom <debug_flag.z64> debug_menu debug_backup_editor
+python3 -I tools/evidence/report.py $V/proven/evidence/runs $V/proven/evidence-debug/runs --callgraph $V/callgraph.json \
+        --verified $V/proven/verify/verify.json --verified $V/proven/verify-debug/verify.json --out $V/proven/report
+```
+
+`report.py` writes both headlines (proven, reached over all runs), the replays by build (ok in both, failing only in the
+coverage build, failing only in the normal build, failing in both, with signal and frame where the crash gives them),
+and the functions reached only by runs that did not end cleanly.
+
 ## How a run ends and what is kept
 
 `run.py` runs the game the way `tools/screen_diff/run.py` does (hidden window, max speed, `PORT_STOP_AT` = the stop
@@ -68,9 +114,14 @@ skips the profile runtime's exit hook, so the port's exit paths call `Port_Evide
 runtime also dumps every `PORT_EVID_DUMP_EVERY` frames (300), so a run killed at its timeout keeps what it ran up to
 the last dump, and it hooks the fatal signals itself.
 
-`run_status.json` classifies the end: `ok` (stop frame reached, exit 0), `early_exit` (exit 0 without reaching the stop
-frame), `crash` (a `*** crash` line, exit above 128), `freeze` (exit 3 from `PORT_EXIT_ON_FREEZE`), `timeout`. The
-default timeout is `max(600, frames / 8)` seconds; instrumented runs are slower than plain ones.
+`run_status.json` classifies the end: `ok` (stop frame reached, exit 0, no `[timg] bad` / `[dma-bad]` line), `badaddr`
+(otherwise ok, but with such lines: `bad_lines`, `bad_first`), `early_exit` (exit 0 without reaching the stop frame),
+`crash` (a `*** crash` line, exit above 128), `freeze` (exit 3 from `PORT_EXIT_ON_FREEZE`), `timeout`. The default
+timeout is `max(600, frames / 8)` seconds; instrumented runs are slower than plain ones (`run_all.py --timeout`).
+
+Rendering is the port's default in `run_all.py` (with max speed it draws every tenth frame); `--render-every 1` draws
+every frame. `verify.py` always draws every frame (`PORT_RENDER_EVERY=1`, `--render-every N` overrides). See "Milestone
+check: proven coverage" below.
 
 Extra environment goes on the command line: `run.py out --rec R.rec PORT_GB_ROM=gb/yellow.gb PORT_GB_SAVE=gb/y.sav`
 (a save is copied into the run dir first: the game writes it back). `--flash FILE` starts from a Stadium 2 flash image.

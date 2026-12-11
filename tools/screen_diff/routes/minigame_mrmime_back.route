@@ -1,0 +1,17 @@
+# Title -> Mini-Game Park -> 1P vs 3 COM -> mrmime: B on the instructions screen (back to the Park). Blank save.
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600
+A 400
+DOWN 60 A 400
+A 500
+LEFT 60 100
+A 400
+B 300
+400

@@ -1,0 +1,41 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1, needs PR #280 and #281): main menu -> MOBILE STADIUM -> pak select (Crystal cart, 1P) ->
+# the menu (Battle Data / Friend's Data / Organize Data / How to play) -> Battle Data with no data -> Organize Data: Battle Data and
+# Rule Data banks (Crystal vs N64 Game Pak) -> How to play. A battle needs teams in a bank, which a US Crystal cart cannot provide.
+# Run with --port-env PORT_MOBILE_STADIUM=1 (and, for replays, PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav).
+@gb crystal
+@gbsave replays/gb/crystal_lab.sav
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300 shot:pak_select
+A 100
+200 shot:menu
+A 200
+A 200 shot:battle_pak_choice
+A 200 shot:battle_no_data
+B 100
+B 100
+200
+DOWN 30
+DOWN 30
+A 200 shot:organize
+A 300 shot:organize_battle
+B 100
+200
+DOWN 30
+A 200
+DOWN 30
+A 300 shot:organize_rule
+B 100
+B 100
+B 100
+200
+DOWN 30
+DOWN 30
+DOWN 30
+A 300 shot:how_to_play
+B 100
+B 500 shot:back_to_menu

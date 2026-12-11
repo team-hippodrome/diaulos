@@ -1,0 +1,24 @@
+# Event Battle -> Challenge Cup (controller 2 plugged in, no Game Boy Paks): ball pool, the random 1P / 2P teams, Battle, both players pick three
+# (A / C-left / C-up), confirm, fight a turn. Event Battle's cups other than Challenge need Game Boy Pak teams.
+@rng 1234
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+1200
+DOWN 60 A 800
+A 800
+A 800
+A 800
+A 800
+A 800
+A 100 CL 100 CU 300
+A@2 100 CL@2 100 CU@2 300
+A 600
+A@2 600
+1500
+A 300
+1500

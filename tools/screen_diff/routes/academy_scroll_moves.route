@@ -1,0 +1,25 @@
+# Earl's Academy Library > MOVES > Check by type > the first move's learners (226 Pokemon): the grid scrolled down by held DOWN and single steps, then back UP (scroll-up, row cull and shift paths)
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500
+UP 60 LEFT 60 LEFT 60 RIGHT 60 RIGHT 60 A 500
+RIGHT 60 A 500 A 500 A 500
+DOWN 40 DOWN 40 DOWN 40 DOWN 40
+hold:DOWN:240 60
+hold:DOWN:240 60
+UP 40 UP 40 UP 40 UP 40 UP 40
+hold:UP:240 60
+DOWN 40 DOWN 40 DOWN 40 DOWN 40
+hold:UP:240 60
+hold:UP:240 60
+hold:DOWN:120 60
+UP 40 UP 40 DOWN 40
+B 400 B 400 B 400 B 400

@@ -1,42 +1,25 @@
-# Pokemon Lab Trade Machine with two carts: Red in controller 1's Transfer Pak, Blue in controller 2's. ares gets both
-# paks too (tools/ares_ref/ares-multi-transfer-pak.patch gives each pak its own Game Boy cartridge).
-# Saves (Stadion's tools/gb_save.py; every DV is 10, so every Pokemon is shiny in Stadium 2):
-#   gb_save.py red_lab.sav  --player RED   --rival BLUE --party PIKACHU:25,BULBASAUR:20,RATTATA:12 --rom <Red> --got-pokedex
-#   gb_save.py blue_lab.sav --player GREEN --rival RED  --party SQUIRTLE:22,PIDGEY:15,CHARMANDER:18 --rom <Blue> --got-pokedex
-# GB_ROM_RED / GB_ROM_BLUE = the USA Red / Blue ROMs, GB_SAV_RED_LAB / GB_SAV_BLUE_LAB = those saves.
-# Trades RED's Pikachu for GREEN's Pidgey, then backs out.
-# The trade machine's Game Pak select draws only its windows over what the frame buffer already holds: run with
-# --port-env PORT_RENDER_EVERY=1, or the frames the port skips at full speed leave another screen behind it (i1_a14).
+# Pokemon Lab Trade Machine, Red (pak 1) with Blue (pak 2): picks a Pokemon, then cancels with B back out to the Lab (synthetic saves).
 @gb red lab
+@gbsave replays/gb/red_lab.sav
 @gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
 2050
 50 START
 350
 50 A
 300
-A 400 shot:white_city
+A 400
 RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
-A 600 shot:lab_enter
-A 400 shot:lab_1
-LEFT 60 shot:item3
-LEFT 60 shot:item2
-LEFT 60 shot:item1
-A 600 shot:i1_a1
-A 400 shot:i1_a2
-A 400 shot:i1_a3
-A 800 shot:i1_yes
-A 400 shot:i1_a4
-A 400 shot:i1_a5
-RIGHT 60 A 400 shot:i1_a6
-A 400 shot:i1_a7
-A 600 shot:i1_a8
-A 600 shot:i1_a9
-A 800 shot:i1_a10
-A 800 shot:i1_a11
-1500 shot:i1_w1
-A 800 shot:i1_a12
-A 800 shot:i1_a13
-A 800 shot:i1_a14
-B 800 shot:i1_b1
-B 800 shot:i1_b2
-B 800 shot:i1_b3
+A 700 shot:pak_select
+A 600 shot:lab_a1
+LEFT 80 LEFT 80 LEFT 80 shot:trade_sel
+A 700 shot:t1
+A 500 shot:t2
+A 500 shot:t3
+A 500 shot:t4
+A 500 shot:t5
+B 600 shot:b1
+B 600 shot:b2
+B 600 shot:b3
+B 800 shot:b4
+B 800 shot:b5

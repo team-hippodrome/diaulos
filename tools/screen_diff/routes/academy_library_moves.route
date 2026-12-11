@@ -1,0 +1,14 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> the six-book index (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# Library > MOVES: Check by name (letter list, a move, the Pokemon that learn it), Check by type, Check by effect (effect list, sub list, move list), backed out to the Library menu.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:lib
+UP 60 LEFT 60 LEFT 60 RIGHT 60 RIGHT 60 A 500 shot:m_menu A 500 shot:m_n1 A 500 shot:m_n2 A 500 shot:m_n3 DOWN 60 DOWN 60 DOWN 60 UP 60 shot:m_n4 B 400 shot:m_n5 B 400 shot:m_n6 B 400 shot:m_n7 RIGHT 60 A 500 shot:m_t1 DOWN 60 DOWN 60 RIGHT 60 LEFT 60 UP 60 A 500 shot:m_t2 A 500 shot:m_t3 DOWN 60 B 400 B 400 B 400 shot:m_t4 RIGHT 60 RIGHT 60 A 500 shot:m_e1 DOWN 60 A 500 shot:m_e2 A 500 shot:m_e3 A 500 shot:m_e4 A 500 shot:m_e5 B 400 B 400 B 400 B 400 shot:m_e6 LEFT 60 LEFT 60 B 500 shot:m_out 

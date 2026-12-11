@@ -1,0 +1,19 @@
+# Pokemon Lab with Pokemon Gold (replays/gb/gold_lab.sav): the Lab's machines, then the Pokedex.
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+LEFT 80 shot:left1
+LEFT 80 shot:left2
+LEFT 80 shot:left3
+LEFT 80 shot:left4
+RIGHT 80 RIGHT 80 shot:right2
+A 600 shot:dex_a1
+300 shot:dex_a2

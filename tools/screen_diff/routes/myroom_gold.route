@@ -1,0 +1,17 @@
+# My Room with Pokemon Gold (a synthetic save with a party, boxes and items; replays/gb/gold_lab.sav, tools/gb_saves.py).
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 DOWN 60 shot:cursor_my_room
+A 600 shot:tpak_screen
+A 400 shot:tpak_a
+A 400 shot:a2
+A 400 shot:a3
+A 400 shot:a4
+A 400 shot:a5
+A 400 shot:a6

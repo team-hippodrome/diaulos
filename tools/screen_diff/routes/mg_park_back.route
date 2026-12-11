@@ -1,0 +1,33 @@
+# Mini-Game Park back-outs: B on the park menu leaves to the map; B on the join screen; B on the COM level and the
+# game picker; B on the 1P Quiz level menu; finally B again out of the park.
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700 shot:park
+B 700 shot:left
+A 700 shot:park2
+A 500 shot:join
+B 500 shot:join_b
+A 500
+A 200
+B 300
+B 400
+A 500 shot:join3
+A 200
+DOWN 60 A 500 shot:level
+B 500 shot:level_b
+DOWN 60 A 500
+A 500 shot:easy
+A 600 shot:picker
+B 600 shot:picker_b
+600 shot:after_pb
+B 600
+B 600 shot:menu_again
+RIGHT 60 A 600 shot:quizlevel
+B 700 shot:quiz_b
+B 700 shot:menu3
+B 800 shot:out

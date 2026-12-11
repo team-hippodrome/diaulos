@@ -1,0 +1,23 @@
+# GB Tower with Pokemon blue and a synthetic save (replays/gb/blue_lab.sav, tools/gb_saves.py): the Game Boy game continues it.
+@gb blue
+@gbsave replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+DOWN 60 shot:cursor_gb_tower
+A 600 shot:tpak_screen
+A 200 shot:select
+100 shot:load1
+200 shot:load2
+300 shot:boot1
+300 shot:boot2
+300 shot:boot3
+300 shot:title1
+A 300 shot:title2
+A 300 shot:menu
+A 300 shot:cont1
+A 200 shot:loaded
+DOWN 60 A 100 UP 60 RIGHT 60 B 100 shot:end

@@ -1,0 +1,14 @@
+# Lab PC BOXES mode with gold_lab.sav (Gen 2 pak, GB boxes carry a custom/blank name), boot scene state:5; recording replays/pak2_lab_boxes_move_named.rec
+# Move BOX of a named box: 'Move the named BOX?' (fragment31_183700.c:663 > func_8823010C), Yes moves it, then the empty box gives 'no POKEMON to move'
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 A 600 shot:a
+600 shot:b
+RIGHT 100 DOWN 100 A 300 shot:c
+A 400 shot:d1
+A 400 shot:d2
+A 500 shot:d3
+A 500 shot:d4

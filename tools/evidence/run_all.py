@@ -4,12 +4,15 @@ merged coverage (tools/evidence/report.py).
 
 Usage:
   tools/evidence/run_all.py <out dir> [--bin build-evidence/diaulos] [--rom ROM] [--jobs N] [--all] [--timeout SECONDS]
-                            [--replays DIR] [--callgraph callgraph.json] [--no-report] [name ...]
+                            [--render-every N] [--replays DIR] [--callgraph callgraph.json] [--no-report] [name ...]
 Each entry of replays/replays.txt ("name [stopframe] [long] [KEY=value ...]  # comment") runs replays/<name>.rec from a
 fresh copy of replays/<name>.flash (else replays/default.flash, else a blank save) up to its stop frame (default the
 recording's "# end"), with its KEY=value settings in the environment. "long" entries run only with --all or when named
 (names select entries). An entry whose cartridge file (gb/..., not in the repository) is missing is skipped, and so is
 one without a recording.
+Rendering is the port's default (with max speed it draws every tenth frame). --render-every 1 draws every frame: the
+milestone check (README, "Milestone check: proven coverage"). The entry's own KEY=value settings win. Debug-flag ROM
+entries (debug_*) need their own ROM: run them on a separate pass with --rom.
 Output: <out dir>/runs/<name>/ (tools/evidence/run.py output), <out dir>/summary.json, and the report in <out dir>
 (COVERAGE.md, coverage.json, UNREACHED.md). A run that crashes, freezes or times out is listed in the report; the exit
 status is 1 then.
@@ -56,10 +59,13 @@ def one(name, stop, env_extra, args):
     env, missing = prepare_env(env_extra, args["replays"])
     if missing:
         return name, "SKIPPED", "missing %s (not in the repository: your own cartridge dump)" % ", ".join(missing)
+    if args["render_every"]:  # (opt-in: unset, the port's default rendering applies)
+        env = dict({"PORT_RENDER_EVERY": str(args["render_every"])}, **env)
     flash = next((p for p in (os.path.join(args["replays"], name + ".flash"),
                               os.path.join(args["replays"], "default.flash")) if os.path.exists(p)), None)
     st = evrun.run_replay(out, rec, args["bin"], args["rom"], stop or end_frame(rec), flash, env, args["timeout"])
-    return name, st["status"], st.get("crash") or "%d functions seen, %s s" % (st["functions_seen"], st["seconds"])
+    note = st.get("crash") or ("bad address lines, first: %s" % st["bad_first"] if st.get("bad_lines") else None)
+    return name, st["status"], note or "%d functions seen, %s s" % (st["functions_seen"], st["seconds"])
 
 
 def main():
@@ -68,7 +74,8 @@ def main():
         print(__doc__)
         sys.exit(1)
     out = os.path.abspath(argv.pop(0))
-    args = {"out": out, "bin": DEFAULT_BIN, "rom": default_rom(), "timeout": None, "replays": REPLAYS}
+    args = {"out": out, "bin": DEFAULT_BIN, "rom": default_rom(), "timeout": None, "replays": REPLAYS,
+            "render_every": None}
     jobs, run_all, report, callgraph, names = max(1, (os.cpu_count() or 4) // 2), False, True, None, []
     i = 0
     while i < len(argv):
@@ -77,11 +84,13 @@ def main():
             run_all = True
         elif a == "--no-report":
             report = False
-        elif a in ("--bin", "--rom", "--timeout", "--replays", "--jobs", "--callgraph"):
+        elif a in ("--bin", "--rom", "--timeout", "--replays", "--jobs", "--callgraph", "--render-every"):
             v = argv[i + 1]
             i += 1
             if a == "--jobs":
                 jobs = int(v)
+            elif a == "--render-every":
+                args["render_every"] = max(1, int(v))
             elif a == "--callgraph":
                 callgraph = os.path.abspath(v)
             else:

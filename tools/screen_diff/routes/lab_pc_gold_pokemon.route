@@ -1,0 +1,21 @@
+# Lab PC with Pokemon Gold (synthetic save): POKEMON mode.
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+DOWN 60 A 600 shot:p_a1
+A 400 shot:p_a2
+A 400 shot:p_a3
+RIGHT 60 A 400 shot:p_a4
+A 400 shot:p_a5
+B 400 shot:p_b1
+B 400 shot:p_b2
+B 400 shot:p_b3

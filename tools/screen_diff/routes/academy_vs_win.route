@@ -1,0 +1,53 @@
+# Academy Classroom -> Trainer Class Skill Test (VS): beat Camper Cole with 1P Tackle against a 1% HP team, results back in the Academy
+@moves1 33,33,33,33
+@moves2 150,150,150,150
+@hit
+@hp2 1
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 shot:academy_cursor
+A 600 shot:academy_enter
+600 shot:academy_later
+A 300 shot:classroom
+RIGHT 60 shot:test_cursor
+RIGHT 60 shot:vs_cursor
+A 600 shot:vs_enter
+A 600 shot:vs_a1
+A 600 shot:vs_a2
+A 600 shot:vs_a3
+A 900 shot:vs_a4
+1800 shot:team_select
+B 60 CL 60 CU 400 shot:picked
+A 400 shot:picked_a
+A 900 shot:battle_start
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+1200 shot:after1
+A 300 shot:after2
+A 300 shot:after3
+A 300 shot:after4
+A 600 shot:after5
+600 shot:after6

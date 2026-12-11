@@ -1,0 +1,3 @@
+# Functions decided unreachable by reading code: `function  reason` (tools/evidence/reachability.py).
+# Only unreached functions may be listed; one that a run reached is reported as a contradiction.
+fragment28_main  room_of_legend (fragment 28): its only loader is sDebugMenuFragments slot 0xEE in game/src/65820.c, and no entry of sDebugMenuChoices (which 14 "has no tool") yields 0xEE, so DebugMenu_RunFragment/LoadFragment never get that slot; the other loads of fragment 28 (69650.c:247, 674D0.c:217, 67F00.c:447, 65E20.c:54) name it only as the end of fragment 27's range

@@ -1,0 +1,60 @@
+# Lab PC with Pokemon Gold (replays/gb/gold_stones.sav, tools/gb_saves.py): Use item on each party member: a disabled item, cancelling the confirm, then Moon, Fire, Thunder, Water, Leaf and Sun Stone evolutions.
+@gb gold
+@gbsave replays/gb/gold_stones.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600
+A 400
+A 300
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 A 400 shot:m_dis
+DOWN 100 DOWN 100 A 500 shot:m_ok
+B 400 shot:m_no
+A 500 A 800 shot:m_evo
+900
+shot:m_done
+A 600 600 A 400
+DOWN 100 A 300 shot:f_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 shot:f_item
+A 500 A 800 shot:f_evo
+900
+shot:f_done
+A 600 600 A 400
+DOWN 100 DOWN 100 A 300 shot:t_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:t_item
+A 500 A 800 shot:t_evo
+900
+shot:t_done
+A 600 600 A 400
+DOWN 100 DOWN 100 DOWN 100 A 300 shot:w_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:w_item
+A 500 A 800 shot:w_evo
+900
+shot:w_done
+A 600 600 A 400
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 300 shot:l_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 DOWN 100 shot:l_item
+A 500 A 800 shot:l_evo
+900
+shot:l_done
+A 600 600 A 400
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 300 shot:s_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:s_item
+A 500 A 800 shot:s_evo
+900
+shot:s_done
+A 600 shot:fin

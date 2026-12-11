@@ -1,0 +1,24 @@
+# Free Battle, CHALLENGE CUP Rules with the Great Ball pool: random teams for both sides (battle_preview_ai), pick three with A / C-left / C-up, confirm, fight one turn.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 
+DOWN 40 DOWN 40 DOWN 40 DOWN 40
+A 300 DOWN 40 A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 300
+A 300
+A 600
+A 600
+1800
+A 300 CL 300 CU 300
+A 600
+1200

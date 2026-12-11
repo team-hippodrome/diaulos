@@ -1,0 +1,25 @@
+# Lab PC Use item: TM02 then TM01 on a Cyndaquil with four moves (forget-which-move pane, confirm, field animation)
+@gb gold
+@gbsave replays/gb/gold_learn.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600
+A 400
+A 300 shot:u_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:i1
+A 500 shot:i2
+A 500 shot:i3
+A 500 shot:i4
+A 500 shot:i5
+A 500 shot:i6
+A 500 shot:i7

@@ -1,6 +1,9 @@
-# Event Battle with a Transfer Pak + Pokémon Red (no save) in controller 1 and controller 2 without a pak.
+# Event Battle with a Transfer Pak + Pokémon Red (synthetic party saves for both: neither side has six registered Pokemon, so the rule is refused) in controller 1 and controller 2 without a pak.
 @rng 1234
 @gb red
+@gbsave replays/gb/red_full.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
 2050
 50 START
 350
@@ -10,9 +13,5 @@ RIGHT 60 shot:ev_cursor
 A 600 shot:ev_enter
 600 shot:ev_wait
 A 400 shot:ev_a1
-A 400 shot:ev_a2
-A 400 shot:ev_a3
-A 600 shot:ev_a4
 B 600 shot:ev_b1
 B 900 shot:ev_b2
-900 shot:ev_late

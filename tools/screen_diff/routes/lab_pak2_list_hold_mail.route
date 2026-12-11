@@ -1,0 +1,17 @@
+# Lab PC LIST mode, starts at PORT_BOOT_SCENE=state:5; recording replays/pak2_lab_list_hold_mail.rec
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500 shot:t0
+A 600
+600
+A 400
+A 300
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100
+A 500
+UP 40 UP 40 UP 40 UP 40 UP 40 UP 40 UP 40 UP 40 UP 40 UP 40 shot:t2
+DOWN 60 DOWN 60 shot:t2b
+A 400 shot:t3
+A 400 shot:t4
+600 shot:t5

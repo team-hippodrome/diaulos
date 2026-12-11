@@ -1,0 +1,36 @@
+# Lab PC Use item Rare Candy on a Cyndaquil with four moves: learn-move prompts, delete-older-move Yes/No, stop-learning Yes/No, forget-move pane scroll/cancel/confirm
+@gb gold
+@gbsave replays/gb/gold_learn.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600
+A 400
+A 300 shot:u_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 A 500 shot:k_ok
+A 500 shot:k_y
+A 500
+A 500 shot:k_del
+DOWN 100 A 500 shot:k_stop
+DOWN 100 A 500 shot:k_try2
+A 500 A 500
+A 500 shot:k_pane
+DOWN 100 UP 100 UP 100 UP 100 shot:k_wrap
+B 500 shot:k_stop2
+B 500 shot:k_cant
+A 500 A 500 shot:k_pane2
+A 500 shot:k_ok2
+B 500 shot:k_pane3
+A 500 A 500 shot:k_learned
+A 500 shot:k_a
+A 500 shot:k_b
+B 300 DOWN 100 A 300 shot:n_menu

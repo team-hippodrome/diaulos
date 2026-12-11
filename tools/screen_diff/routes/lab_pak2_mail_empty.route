@@ -1,0 +1,25 @@
+# Lab PC MAIL mode with gold_lab.sav (no mail anywhere), boot scene state:5; recording replays/pak2_lab_mail_empty.rec
+# every button on an empty mailbox shows its "no MAIL" message (fragment31_186690.c: Move 0xA, Re-order 0xC, Exchange 0xD,
+# the two Pokemon buttons 0xF / 0xE)
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600
+RIGHT 60 A 400
+A 300 shot:m0
+B 300 B 300
+DOWN 100 A 300
+A 300 shot:m1
+B 300 B 300
+DOWN 100 A 300
+A 300 shot:m2
+B 300 B 300
+DOWN 100 DOWN 100 DOWN 100 A 300
+A 300 shot:m5
+B 300 B 300
+DOWN 100 A 300
+A 300 shot:m6
+B 300 B 300
+B 200 shot:end

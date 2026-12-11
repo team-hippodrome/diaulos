@@ -1,0 +1,14 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> the six-book index (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# Library > EGG GROUPS: Check by name (Abra's single-group page, Bulbasaur's two-group page), Check by group, Check by baby (Abra's egg combinations), backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:lib
+UP 60 LEFT 60 LEFT 60 DOWN 60 RIGHT 60 RIGHT 60 A 500 shot:e1 A 500 shot:e2 A 500 shot:e3 A 500 shot:e4 DOWN 60 shot:e4b B 400 shot:e4c DOWN 60 DOWN 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 shot:e4d A 500 shot:e4e B 400 shot:e4f B 400 shot:e5 B 400 shot:e5b RIGHT 60 A 500 shot:e6 A 500 shot:e7 DOWN 60 shot:e7b B 400 shot:e8 B 400 shot:e9 RIGHT 60 A 500 shot:e10 A 500 shot:e11 A 500 shot:e12 DOWN 60 DOWN 60 shot:e12b B 400 shot:e12c B 400 shot:e12d B 400 shot:e13 B 500 

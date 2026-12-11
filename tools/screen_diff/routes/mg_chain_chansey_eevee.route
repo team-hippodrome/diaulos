@@ -1,0 +1,30 @@
+# Mini-Game Park: Egg Emergency (3 human), then Play a different game -> Eager Eevee, then Quit (@rng)
+@rng 21
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+A 300
+A@2 80
+A@3 80
+DOWN 60 A 400
+A 500
+RIGHT 60 RIGHT 60 RIGHT 60 UP 60 UP 60 100
+A 400
+START 300
+4500
+1000
+A 100
+DOWN 40 A 700
+UP 60
+A 400
+START 300
+4500
+1500
+A 100
+DOWN 40 DOWN 40 A 900
+600

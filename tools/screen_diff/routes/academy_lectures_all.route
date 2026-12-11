@@ -1,0 +1,21 @@
+# Earl's Academy Classroom with every class unlocked (replays/academy_lectures_all.flash): the Gym Leader and Elite Four class lecture topic lists, a topic of each paged through
+@save academy.class0=1 academy.class1=1 academy.class2=1 academy.medals=7
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+DOWN 60 A 300
+A 300
+DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 
+B 300 B 300 B 300 B 300
+DOWN 60 A 300
+A 300
+DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 DOWN 120 
+B 300 B 300 B 300 B 300

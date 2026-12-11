@@ -3,7 +3,9 @@
 # With two paks the Lab first asks "Please select GB Game Pak." (1P RED / 2P GREEN).
 # Run with --port-env PORT_RENDER_EVERY=1 (menus draw over the previous frame buffer).
 @gb red lab
+@gbsave replays/gb/red_lab.sav
 @gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
 2050
 50 START
 350

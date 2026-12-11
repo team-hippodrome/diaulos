@@ -31,10 +31,13 @@ and header lines:
                        relative to the route file or $DIAULOS_SAVES). Port only: its records are host order, so ares
                        gets no copy (run with --port-only)
   @save <edit>...      start from a flash save with the progress record edited by tools/save_editor.py (the debug
-                       Back Up Editor's fields): ROUND:PRESET (round1:rival) or ROUND.FIELD=VALUE (round1.pokecup=15);
+                       Back Up Editor's fields): ROUND:PRESET (round1:rival) or ROUND.FIELD=VALUE (round1.pokecup=15), or academy.class0=1 /
+                       academy.item3=1 / academy.medals=7 (the Earl's Academy completion bytes: all three activities of class 0, or one; the medal bits);
                        both sides get the same save (ares through ARES_REF_FLASH)
   @gb <name> [<save>]  a Transfer Pak with the Game Boy ROM $GB_ROM_<NAME> and the save $GB_SAV_<NAME> (if set), or
                        with <save>, $GB_SAV_<NAME>_<SAVE> (e.g. `@gb green lab`: $GB_SAV_GREEN_LAB, the Lab routes' save)
+  @gbsave <file>       the save of @gb is this file of the repository (replays/gb/<name>.sav, made by tools/gb_saves.py)
+                       instead of $GB_SAV_<NAME>; --emit-rec writes PORT_GB_SAVE=<file> into port.env. @gbsave2: for @gb2
   @gb2 <name> [<save>] the same for a second Transfer Pak, in controller 2 (the Lab's trade needs two paks). ares
                        gets it too (each pak holds its own cartridge with tools/ares_ref/ares-multi-transfer-pak.patch)
   @window <before> <after>  the ares frames kept around each checkpoint (default 12 before, 120 after): the port is
@@ -91,7 +94,7 @@ BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800,
 
 def parse_route(path):
     """-> dict(presses=[(frame, spec, hold)], shots=[(frame, label)], end, sram, gb, window)"""
-    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[])
+    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, gbfile=None, gbfile2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[])
     frame = 0
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
@@ -118,6 +121,8 @@ def parse_route(path):
                 sfx = key[2:]
                 r["gb" + sfx], _, sv = val.upper().partition(" ")
                 r["gbsav" + sfx] = "GB_SAV_" + r["gb" + sfx] + ("_" + sv.strip() if sv.strip() else "")
+            elif key in ("gbsave", "gbsave2"):  # a save file of the repository (replays/gb/...): not $GB_SAV_<NAME>
+                r["gbfile" + key[6:]] = val
             elif key == "window":
                 r["window"] = tuple(int(v) for v in val.split())
             elif key == "ares_delay":
@@ -225,7 +230,10 @@ def make_save(tokens, path, order, base=None):
     args = [sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "save_editor.py"), path,
             "--order", order] + (["--base", base] if base else [])
     for t in tokens:
-        args += ["--set", t] if "=" in t else ["--preset", t]
+        if t.startswith("academy."):
+            args += ["--academy", t[len("academy."):]]
+        else:
+            args += ["--set", t] if "=" in t else ["--preset", t]
     subprocess.run(args, check=True)
 
 
@@ -295,7 +303,12 @@ def run_port(r, out, extra_env, emit=False):
         gbsav = os.path.join(out, "port_gb.sav")
         if os.path.exists(gbsav):
             os.remove(gbsav)
-        if not emit and (r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]):
+        if r["gbfile"]:
+            if emit:
+                gbsav = r["gbfile"]
+            else:
+                shutil.copyfile(os.path.join(ROOT, r["gbfile"]), gbsav)
+        elif not emit and (r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]):
             shutil.copyfile(os.environ[r["gbsav"]], gbsav)
         env["PORT_GB_SAVE"] = gbsav
     if r["gb2"]:
@@ -305,7 +318,12 @@ def run_port(r, out, extra_env, emit=False):
         gbsav = os.path.join(out, "port_gb2.sav")
         if os.path.exists(gbsav):
             os.remove(gbsav)
-        if not emit and (r["gbsav2"] in os.environ or r["gbsav2"] != "GB_SAV_" + r["gb2"]):
+        if r["gbfile2"]:
+            if emit:
+                gbsav = r["gbfile2"]
+            else:
+                shutil.copyfile(os.path.join(ROOT, r["gbfile2"]), gbsav)
+        elif not emit and (r["gbsav2"] in os.environ or r["gbsav2"] != "GB_SAV_" + r["gb2"]):
             shutil.copyfile(os.environ[r["gbsav2"]], gbsav)
         env["PORT_GB_SAVE2"] = gbsav
     if r["syncs"]:
@@ -332,6 +350,10 @@ def run_port(r, out, extra_env, emit=False):
     if emit:
         # what a stored replay needs beside port.rec (replays/): the game's own settings, not the run's paths
         keys = ("PORT_SYNC", "PORT_PADS", "PORT_GB_ROM", "PORT_GB_ROM2", "PORT_GB_RTC")
+        if r["gbfile"]:
+            keys += ("PORT_GB_SAVE",)
+        if r["gbfile2"]:
+            keys += ("PORT_GB_SAVE2",)
         with open(os.path.join(out, "port.env"), "w") as f:
             for k in sorted(env):
                 if k == "PORT_GB_RTC" and not (r["gb"] or r["gb2"]):

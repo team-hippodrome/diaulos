@@ -1,0 +1,23 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Earl's class menu -> Library: the index's other letter
+# pages (RIGHT/LEFT), one list opened with DOWN, then backed out to the class menu.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+B 300 B 300 shot:lb_menu
+RIGHT 60 A 300 shot:lb_index
+RIGHT 60 shot:lb_next
+RIGHT 60 shot:lb_next2
+LEFT 60 LEFT 60 LEFT 60 shot:lb_prev
+A 300 shot:lb_list
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 shot:lb_list_d
+RIGHT 60 shot:lb_list_r
+B 300 shot:lb_index_back
+B 300 shot:lb_menu_back

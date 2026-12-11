@@ -1,0 +1,23 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Earl's class menu -> Library -> the A-C list: several
+# entries opened one after another (DOWN, A, B back to the list), then backed out to the class menu.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+B 300 B 300 shot:le_menu
+RIGHT 60 A 300 A 300 shot:le_list
+A 400 shot:le_e1
+B 300 DOWN 60 A 400 shot:le_e2
+B 300 DOWN 60 A 400 shot:le_e3
+B 300 DOWN 60 DOWN 60 A 400 shot:le_e4
+B 300 DOWN 60 A 400 shot:le_e5
+B 300 shot:le_list2
+B 300 shot:le_index
+B 300 shot:le_menu2

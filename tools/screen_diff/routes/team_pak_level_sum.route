@@ -1,0 +1,21 @@
+# Free Battle, POKé CUP rules: six Level 55 Game Pak POKéMON (gold_poke.sav) exceed the level sum, so the team entry shows its level-sum menu (team_entry party panel state 7)
+@rng 1234
+@gb gold
+@gbsave replays/gb/gold_poke.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 DOWN 40 DOWN 40 A 200 A 400
+A 600 A 600
+A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100
+A 300
+RIGHT 40 DOWN 40 LEFT 40 UP 40
+A 300 A 300
+B 300
+DOWN 40 A 300
+B 300 B 300 B 300

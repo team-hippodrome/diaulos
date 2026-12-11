@@ -1,0 +1,19 @@
+# Pokemon Lab with Pokemon Red (replays/gb/red_lab.sav): the Pokedex machine.
+@gb red
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+LEFT 80 shot:left1
+A 600 shot:dex_a1
+300 shot:dex_a2
+A 400 shot:a_det
+LEFT 120 shot:a_sel
+A 800 shot:a_map
+A 300 shot:a_m2

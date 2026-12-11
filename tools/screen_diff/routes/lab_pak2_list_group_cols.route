@@ -1,0 +1,21 @@
+# Lab PC LIST mode, starts at PORT_BOOT_SCENE=state:5; recording replays/pak2_lab_list_group_cols.rec
+# R puts the cursor on the column headers; A on Type (tab 1) opens Group by TYPE (func_88221F54(0,5) > func_882241B8),
+# CR CR flips to tab 3 (MOVE 1-4) where A opens Group by MOVE (func_88221F54(2,2) > func_882254B8)
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+600
+R 100
+RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 A 300 shot:ty
+B 300 shot:ty_b
+CR 100 CR 100 shot:t2
+A 300 shot:t2a
+A 200 shot:g1
+A 200 shot:g2
+B 200
+B 300 shot:end

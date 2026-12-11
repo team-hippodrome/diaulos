@@ -1,0 +1,49 @@
+# Free Battle vs HARD COM: Diglett (model 50) vs Dugtrio (model 51) both Dig (the burrow transition's model 50/51 branches)
+@rng 381
+@moves1 91,91,91,91
+@moves2 91,91,91,91
+@hit
+@species1 50,0,0,0,0,0
+@species2 51,0,0,0,0,0
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 UP 30 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+sync:cmd 120
+A 290 CU
+sync:cmd 120
+A 290 CU
+sync:cmd 120
+A 290 CU
+sync:cmd 120
+A 290 CU
+sync:cmd 120
+A 290 CU
+sync:cmd 120
+A 290 CU
+sync:cmd 200

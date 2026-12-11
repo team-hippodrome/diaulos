@@ -1,0 +1,23 @@
+# Title -> Options: Voice off/on, Delete Saved Data (No, then Yes), Sound through all four modes, Rule Edit: Make rules, rule 1,
+# walk its settings, name entry, back out; Quit -> Save and quit. Blank save.
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600
+DOWN 60 A 300
+A 300
+DOWN 60 DOWN 60 A 300
+UP 60 A 400
+A 300 A 500
+UP 60 UP 60 UP 60 A 200 A 200 A 200 A 200
+DOWN 60 DOWN 60 A 400
+A 300 A 300 A 200
+DOWN 40 RIGHT 40 DOWN 40 RIGHT 40 DOWN 40 RIGHT 40 DOWN 40 RIGHT 40 A 100
+DOWN 40 LEFT 40 DOWN 40 A 100 DOWN 40 A 100 UP 40 UP 40 UP 40
+B 300 B 300 B 300 B 300
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 400
+A 500
+A 600

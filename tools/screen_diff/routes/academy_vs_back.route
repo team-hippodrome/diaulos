@@ -1,0 +1,26 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Classroom board: the Trainer Class VS (team select),
+# backed out of before any battle starts, then back to the board and out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+RIGHT 60 RIGHT 60 shot:vb_cursor
+A 600 shot:vb_enter
+600 shot:vb_later
+A 600 shot:vb_a1
+600 shot:vb_team
+300 RIGHT 60 LEFT 60 shot:vb_team2
+B 300 shot:vb_back1
+B 300 shot:vb_back2
+B 300 shot:vb_back3
+A 600 shot:vb_again
+600 shot:vb_again_later
+B 300 shot:vb_again_b
+B 300 shot:vb_out

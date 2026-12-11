@@ -36,7 +36,9 @@ FIELDS = {  # name: (offset in the round record, struct format)
 # round = the main menu's round switch (fragment17 func_8220B... toggles bit 0 of the u16 at record +6, read back by
 # func_80069F20 through func_8005487C): round=2 plays round 2 (the round 2 Rival, cups and castle). The game reads it
 # as a u16, so it is written as one in either byte order.
-RECORD_FIELDS = {"stages": (0x0C, "I"), "round": (0x06, "H")}
+# academy_extra: the byte at +7 (bit 0 = 0x100 of the u16 at +6, the Academy's D_8AF2BE8A): with all three medals it makes
+# func_8AF00020 return 1 (func_8AF244D0), which unlocks the fourth move column of the Library's move lists.
+RECORD_FIELDS = {"stages": (0x0C, "I"), "round": (0x06, "H"), "academy_extra": (0x07, "B")}
 ALL_STAGES = 0x3FFFFFFF
 # The values the Back Up Editor toggles to (fragment71 func_8F3003A0).
 FULL = {"johto": 0xFFFF, "kanto": 0xFF, "elite4": 0xFFFF, "littlecup": 15, "pokecup": 15, "challengecup": 15,
@@ -48,6 +50,21 @@ PRESETS = {
     # the rival waiting in White City (RIVAL ARRIVES set, not defeated)
     "rival": dict(FULL, kanto=0x1FF, rival_arrives=1, rival_defeated=0),
 }
+
+
+# The Earl's Academy record (save record type 19, func_800510CC: bank 3 = func_80050D20(0x13) + 0x618, 0x54 bytes,
+# a copy at +0x10000): the nine completion bytes at +0x3F (func_8005453C / func_800545B4), index = activity * 3 + class
+# (activity 0 = lectures, 1 = Wisdom Test, 2 = Skill Test (VS); class 0 = Trainer Class, 1 = Gym Leader, 2 = Elite Four).
+# func_8AC004E0 (the medal check) wants all three activities of a class at 1. Template: the record the game writes on a blank save.
+RECORD19 = 3 * 0x4000 + 0x618
+SIZE19 = 0x54
+ACADEMY_ITEMS = 0x3F
+ACADEMY_MEDALS = 0x4B  # func_80054794 / func_800547F4
+ACADEMY_TEMPLATE = bytes.fromhex("01" + "00" * 71 + "190f05000000" + "3350" + "3076" + "5701")
+
+
+def academy_seal(rec, e):
+    struct.pack_into(e + "H", rec, SIZE19 - 2, sum(rec[:SIZE19 - 2]) & 0xFFFF)
 
 
 def checksum(rec):
@@ -93,6 +110,8 @@ def main():
                     help="ROUND:NAME, NAME one of %s (e.g. round1:rival)" % ", ".join(PRESETS))
     ap.add_argument("--set", action="append", default=[],
                     help="ROUND.FIELD=VALUE (e.g. round1.rival_arrives=1), stages=VALUE (Free Battle stage bits) or round=2 (the round switch)")
+    ap.add_argument("--academy", action="append", default=[],
+                    help="itemN=V (completion byte N 0-8 of the Academy record), classC=V (all three activities of class C 0-2) medals=V (the medal bits) vsC=MASK (the Skill Test students of class C beaten) or lessonC=MASK (the lecture questions of class C answered right, bit i = question i)")
     ap.add_argument("--show", action="store_true", help="print the round records after editing")
     a = ap.parse_args()
     e = "<" if a.order == "port" else ">"
@@ -143,6 +162,44 @@ def main():
     seal(rec, e)
     img[RECORD20:RECORD20 + SIZE20] = rec
     img[RECORD20 + BACKUP:RECORD20 + BACKUP + SIZE20] = rec
+    if a.academy:
+        arec = None
+        for off in (RECORD19, RECORD19 + BACKUP):
+            cand = img[off:off + SIZE19]
+            if cand[:SIZE19 - 2] != b"\xFF" * (SIZE19 - 2) and cand[0] & 1:
+                arec = bytearray(cand)
+                break
+        if arec is None:
+            arec = bytearray(ACADEMY_TEMPLATE)
+        for t in a.academy:
+            key, _, val = t.partition("=")
+            if key.startswith("item") and key[4:].isdigit() and int(key[4:]) < 9:
+                arec[ACADEMY_ITEMS + int(key[4:])] = int(val, 0)
+            elif key.startswith("lesson") and key[6:].isdigit() and int(key[6:]) < 3:
+                # lecture questions answered right (func_800542B0: byte i of the record at +2, bit C = class C):
+                # bit i of the value = question i (class 0 has 20 questions, classes 1 and 2 have 11)
+                for q in range(20):
+                    bit = 1 << int(key[6:])
+                    if int(val, 0) >> q & 1:
+                        arec[2 + q] |= bit
+                    else:
+                        arec[2 + q] &= ~bit
+            elif key.startswith("vs") and key[2:].isdigit() and int(key[2:]) < 3:
+                # Skill Test (VS) students beaten (func_80054410: byte +0x2F + index, 1 = won, 2 = lost): class 0 has
+                # 7 students (index 0-6), class 1 has 5 (7-11), class 2 has 4 (12-15); bit i of the value = student i
+                first, count = [(0, 7), (7, 5), (12, 4)][int(key[2:])]
+                for q in range(count):
+                    arec[0x2F + first + q] = 1 if int(val, 0) >> q & 1 else 0
+            elif key == "medals":  # func_80054794: the medal bits (bit C = class C's medal)
+                arec[ACADEMY_MEDALS] = int(val, 0)
+            elif key.startswith("class") and key[5:].isdigit() and int(key[5:]) < 3:
+                for activity in range(3):
+                    arec[ACADEMY_ITEMS + activity * 3 + int(key[5:])] = int(val, 0)
+            else:
+                sys.exit("bad --academy %s" % t)
+        academy_seal(arec, e)
+        img[RECORD19:RECORD19 + SIZE19] = arec
+        img[RECORD19 + BACKUP:RECORD19 + BACKUP + SIZE19] = arec
     open(a.out, "wb").write(img)
     if a.show:
         show(rec, e)

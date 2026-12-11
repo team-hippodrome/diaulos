@@ -1,0 +1,90 @@
+# Title -> White City with every cup and Johto cleared and Kanto cleared but the last room (save editor: johto=65535 kanto=255)
+# -> Gym Leader Castle -> C-right: Blue's "conquered JOHTO CASTLE" dialog, the Kanto castle with Red as the last room -> Rental Only ->
+# Red's three Pokemon (1% HP, no held items: PORT_XCHECK_ITEM2=0 takes the Focus Band away) -> win -> the "KANTO GYM LEADER CASTLE CLEAR!" scene
+# (gym_leader_castle_clear) -> White City (Doduo GB popup) -> the rival's challenge -> his entry screen.
+@save round1.johto=65535 round1.kanto=255 round1.elite4=65535 round1.littlecup=15 round1.pokecup=15 round1.challengecup=15 round1.primecup=15
+@moves1 33,33,33,33
+@moves2 150,150,150,150
+@hit
+@hp2 1
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+A 200
+A 300 shot:p2
+300
+RIGHT 60 UP 60 LEFT 60 LEFT 60 shot:p3
+A 600 shot:castle_enter
+600 shot:castle_wait
+CR 400
+A 300
+A 300
+A 300 shot:kanto_map
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:battle_start
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+L 100
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+L 100
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+L 100
+600 shot:win0
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+600 shot:win1
+A 200
+A 200
+A 200
+A 200
+A 200
+300 shot:final

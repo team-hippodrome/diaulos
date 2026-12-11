@@ -1,0 +1,22 @@
+# Lab PC, starts at PORT_BOOT_SCENE=state:5 (frames count from the jump, docs/BOOT_SCENE.md); recording replays/pak2_lab_mail_assign_delete.rec
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600
+RIGHT 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 shot:a0
+A 400 shot:a1
+A 400 shot:a2
+A 400 shot:a3
+A 400 shot:a4
+A 400
+A 400 shot:b1
+A 400 shot:b2
+A 400 shot:b3
+B 300 shot:b4
+DOWN 60 A 400 shot:d1
+A 400 shot:d2
+A 400 shot:d3
+A 400 shot:d4
+600 shot:d5

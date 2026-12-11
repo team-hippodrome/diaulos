@@ -1,0 +1,24 @@
+# Lab PC list: Group by MOVE dialog from the Move 1 header (move list, pick, Group, B to undo)
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600 shot:l_w1
+A 400 shot:l_a2
+300 shot:h_b
+UP 100 CR 200 CR 200 RIGHT 100 shot:m0
+A 500 shot:m1
+A 400
+A 400 shot:m2
+DOWN 100 DOWN 100 DOWN 100 shot:m3
+A 600 shot:m_grouped
+B 500 shot:m_ungrouped

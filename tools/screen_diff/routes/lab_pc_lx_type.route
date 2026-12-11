@@ -1,0 +1,27 @@
+# Lab PC with two carts, 2P's (Blue) Game Pak picked: List mode (party list, Group menu). The later Boxes steps stay in List mode.
+# Saves: see lab_trade2.route (Red = RED with Pikachu/Bulbasaur/Rattata, Blue = GREEN with Squirtle/Pidgey/Charmander).
+# With two paks the Lab first asks "Please select GB Game Pak." (1P RED / 2P GREEN).
+# Run with --port-env PORT_RENDER_EVERY=1 (menus draw over the previous frame buffer).
+@gb red lab
+@gbsave replays/gb/red_lab.sav
+@gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 600 shot:pak_select
+RIGHT 60 shot:pak_2p
+A 400 shot:lab_2p
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600 shot:l_w1
+A 400 shot:l_a2
+A 300 shot:t_menu
+DOWN 100 A 400 shot:t_a1
+A 300 shot:t_a2
+B 300 shot:t_b1
+B 300 shot:t_b2

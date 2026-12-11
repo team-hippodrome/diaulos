@@ -1,0 +1,24 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Classroom board: the Trainer Class VS. Camper Cole's
+# "Battle / Hint / Cancel" menu: Hint, then Cancel (no battle is started), and the team select's own back-out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+RIGHT 60 RIGHT 60 A 600 600 A 600
+600 shot:vh_team
+300 RIGHT 60 LEFT 60 shot:vh_team2
+A 300 shot:vh_confirm
+DOWN 60 A 300 shot:vh_hint
+A 300 shot:vh_hint2
+B 300 shot:vh_hint_back
+DOWN 60 DOWN 60 A 300 shot:vh_cancel
+B 300 shot:vh_back1
+B 300 shot:vh_back2
+B 300 shot:vh_out

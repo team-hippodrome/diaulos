@@ -1,0 +1,26 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Classroom board: the Trainer Class VS team select, the
+# seven students' portraits (RIGHT through them, each with its own text), a Hint for one of them, then backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+RIGHT 60 RIGHT 60 A 600 600 A 600
+600 shot:vr_team
+300
+RIGHT 60 shot:vr_p2
+RIGHT 60 shot:vr_p3
+RIGHT 60 shot:vr_p4
+RIGHT 60 shot:vr_p5
+RIGHT 60 shot:vr_p6
+RIGHT 60 shot:vr_p7
+LEFT 60 LEFT 60 LEFT 60 LEFT 60 LEFT 60 LEFT 60 shot:vr_p1
+B 300 shot:vr_back1
+B 300 shot:vr_back2
+B 300 shot:vr_out

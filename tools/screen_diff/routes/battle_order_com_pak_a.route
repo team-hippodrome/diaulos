@@ -1,0 +1,24 @@
+# Free Battle vs HARD COM: the COM enters with a Transfer Pak team (gold_com_a.sav: moves of 24 effect ids) and the order-select scorer (func_84200970) dispatches on every one (effects 1 25 27 28 30 35 36 42 46 57 65 79 82 84 86 90 93 94 98 100 102 106 107 109 -> battle_order_select_support)
+@rng 1234
+@gb gold
+@gbsave replays/gb/gold_com_a.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 UP 30 A 200 A 200 A 400
+RIGHT 30
+A 600
+A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100
+A 400
+A 600
+A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100 A 100
+A 300
+A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+800

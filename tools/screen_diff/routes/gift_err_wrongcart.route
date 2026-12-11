@@ -1,0 +1,16 @@
+# Mystery Gift with a Gen 1 cart (Red) and a Crystal with a bad check byte.
+@gb red
+@gbsave replays/gb/red_lab.sav
+@gb2 crystal
+@gbsave2 replays/gb/crystal_badbyte.sav
+2050
+50 START
+350
+50 A
+300
+RIGHT 60 UP 60 shot:gift_cursor
+A 700 shot:pak_screen
+A 500 shot:pick1
+B 300 shot:back1
+RIGHT 60 A 500 shot:pick2
+B 300 shot:back2

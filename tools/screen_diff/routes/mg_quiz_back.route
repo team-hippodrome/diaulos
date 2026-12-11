@@ -1,0 +1,14 @@
+# Mini-Game Park: 1P Quiz level menu, B drops the rows and backs out; then Champion join screen, B twice
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+RIGHT 60 A 800 shot:q
+B 800 shot:qb
+DOWN 60 A 600
+B 500
+B 800

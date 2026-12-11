@@ -3,7 +3,9 @@
 # With two paks the Lab first asks "Please select GB Game Pak." (1P RED / 2P GREEN).
 # Run with --port-env PORT_RENDER_EVERY=1 (menus draw over the previous frame buffer).
 @gb red lab
+@gbsave replays/gb/red_lab.sav
 @gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
 2050
 50 START
 350
@@ -14,7 +16,6 @@ RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
 A 600 shot:pak_select
 RIGHT 60 shot:pak_2p
 A 400 shot:lab_2p
-A 400 shot:lab_2p_pc
 A 400 shot:pc_menu
 DOWN 60 shot:pc_pokemon_sel
 A 600 shot:p_a1
@@ -28,9 +29,3 @@ A 400 shot:p_a6
 B 400 shot:p_b1
 B 400 shot:p_b2
 B 400 shot:p_b3
-DOWN 60 shot:pc_boxes_sel
-A 600 shot:b_a1
-600 shot:b_w1
-R 400 shot:b_r1
-A 400 shot:b_a2
-L 400 shot:b_l1

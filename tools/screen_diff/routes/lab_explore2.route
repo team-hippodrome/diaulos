@@ -1,0 +1,21 @@
+@gb red lab
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 600 shot:pak_select
+A 600 shot:s1
+A 400 shot:s2
+A 400 shot:s3
+A 300 shot:s4
+DOWN 60 A 300 shot:pokemon1
+300 shot:pokemon2
+A 300 shot:pokemon3
+A 300 shot:pokemon4
+B 300 shot:pokemon5
+B 300 shot:pokemon6
+B 300 shot:pokemon7

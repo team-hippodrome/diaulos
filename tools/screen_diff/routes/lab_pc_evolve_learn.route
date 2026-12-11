@@ -1,0 +1,27 @@
+# Lab PC Use item Rare Candy on Abra (gold_evolve.sav): evolution view, A through to the learn-move step (KADABRA learned CONFUSION), back to the list; needs PR 270
+@gb gold
+@gbsave replays/gb/gold_evolve.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600 shot:l_w1
+A 400 shot:l_a2
+A 300 shot:u_menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500
+DOWN 100 A 500 shot:c_ok
+A 200 shot:c_y
+1000 shot:t0
+A 300 shot:t1
+A 300 shot:t2
+A 300 shot:t3
+A 300 shot:t4
+A 300 shot:t5
+A 300 shot:t6

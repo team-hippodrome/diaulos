@@ -1,0 +1,44 @@
+# Lab PC with two carts, 1P's (Red) Game Pak picked: Boxes mode (GB boxes vs N64 boxes, L/R window switch).
+# Saves: see lab_trade2.route (Red = RED with Pikachu/Bulbasaur/Rattata, Blue = GREEN with Squirtle/Pidgey/Charmander).
+# With two paks the Lab first asks "Please select GB Game Pak." (1P RED / 2P GREEN).
+# Run with --port-env PORT_RENDER_EVERY=1 (menus draw over the previous frame buffer).
+@gb red lab
+@gbsave replays/gb/red_lab.sav
+@gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 600 shot:lab_enter
+A 400 shot:lab_1
+A 400 shot:pc_menu
+DOWN 60 DOWN 60 shot:pc_boxes_sel
+A 600 shot:b_a1
+600 shot:b_w1
+A 400 shot:b_a2
+A 400 shot:b_a3
+DOWN 80 DOWN 80 shot:x1
+A 300 shot:x2
+A 300 shot:x3
+RIGHT 100 RIGHT 100 shot:x4
+DOWN 100 shot:x5
+A 300 shot:x6
+A 300 shot:x7
+B 300 shot:x8
+L 300 shot:x9
+R 300 shot:x10
+R 300 shot:x11
+RIGHT 100 DOWN 100 A 300 shot:x12
+DOWN 100 DOWN 100 A 300 shot:x13
+B 300 shot:x14
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:r1
+A 500 shot:r2
+A 300 shot:r3
+A 300 shot:r4
+B 300 shot:r5
+B 300 shot:r6
+B 300 shot:r7

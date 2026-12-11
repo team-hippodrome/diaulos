@@ -1,0 +1,22 @@
+# Lab PC with Pokemon Gold (synthetic save): LIST mode (party list, Group menu), then POKEMON mode.
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+A 400 shot:l_a2
+A 400 shot:l_a3
+A 300 shot:m_menu
+DOWN 100 A 400 shot:m_g
+A 300 shot:m_g2
+B 300 shot:m_b1
+B 300 shot:m_b2
+B 300 shot:m_b3

@@ -1,0 +1,25 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy -> Classroom board: the TRAINER CLASS lecture topic list,
+# scrolled, one topic opened and paged (four pages; the lecture's own closing question is never reached), then backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+A 300 shot:ll_list
+DOWN 60 shot:ll_d1
+DOWN 60 DOWN 60 shot:ll_d3
+DOWN 60 shot:ll_d4
+UP 60 UP 60 UP 60 UP 60 shot:ll_top
+A 300 shot:ll_topic
+DOWN 120 shot:ll_page2
+DOWN 120 shot:ll_page3
+DOWN 120 shot:ll_page4
+DOWN 120 shot:ll_page5
+B 300 shot:ll_back1
+B 300 shot:ll_back2

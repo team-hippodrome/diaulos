@@ -1,0 +1,17 @@
+# Lab pak select with carts that have no Pokedex yet (Gold, Red).
+@gb gold
+@gbsave replays/gb/gold_nodex.sav
+@gb2 red
+@gbsave2 replays/gb/red_nodex.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:pak_screen
+A 500 shot:pick1
+B 300 shot:back1
+RIGHT 60 A 500 shot:pick2
+B 300 shot:back2

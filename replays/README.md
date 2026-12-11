@@ -32,3 +32,26 @@ which writes `port.rec` and `port.env` for a route without running the game or a
 Play one (ROM and build as usual):
 
     PORT_REPLAY=replays/<name>.rec PORT_QUIT_AT=<end> PORT_SPEED=max PORT_HIDDEN_WINDOW=1 <KEY=value ...> build/diaulos <ROM>
+
+## Game Boy saves (`replays/gb/*.sav`)
+
+The Transfer Pak replays start the cartridge from a synthetic battery save, so the Lab, My Room, Mystery Gift and the
+Game Boy Tower have a party, boxes, items and a Pokedex to read. The saves are 32 KiB, generated, and hold no ROM data
+(the ROMs `gb/<name>.gb` stay your own dumps). `tools/gb_saves.py` makes them:
+
+    python3 -I tools/gb_saves.py --all          # rewrites replays/gb/*.sav
+    python3 -I tools/gb_saves.py --list         # the presets
+    python3 -I tools/gb_saves.py red_lab out.sav
+
+- Gen 1 (Red/Blue/Yellow layout): names, trainer id, party, 12 boxes, bag and PC items, money, badges, Pokedex flags,
+  the "got the Pokedex" event bit, valid checksums. Gen 2 (Gold/Silver and Crystal): party, 14 boxes, item pockets,
+  the Pokedex status bit, event flags, room decorations, the saved map (the Lab wants a Pokemon Center) and checksums.
+  The overworld state is not a real one: the Game Boy game boots and shows CONTINUE, but a continued game draws a
+  black map. RTC and Mystery Gift flags are not modelled (`PORT_GB_RTC=0`).
+- Presets: `red_lab`, `blue_lab`, `gold_lab`, `silver_lab`, `crystal_lab` (ordinary carts), `red_full`, `gold_full`
+  (full party and boxes), `gold_deco`, `crystal_deco` (every decoration unlocked), `*_one` (one Pokemon), `red_empty_boxes`,
+  and the refusals: `red_badsum`, `gold_badsum` (bad checksum), `crystal_badbyte` (bad check byte), `red_nodex`,
+  `gold_nodex` (no Pokedex), `gold_nopc` (not saved at a Pokemon Center), `blank` (never saved, all 0xFF).
+- A route names its save with `@gbsave replays/gb/<preset>.sav` (`@gbsave2` for the second pak). `--emit-rec` then
+  writes `PORT_GB_SAVE=`/`PORT_GB_SAVE2=` into the manifest line; the evidence runner copies the file per run (the game
+  writes it back), so the files in `replays/gb/` are never modified.

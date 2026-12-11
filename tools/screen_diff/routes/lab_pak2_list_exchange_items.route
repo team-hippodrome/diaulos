@@ -1,0 +1,20 @@
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+A 300
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100
+A 500
+A 400 shot:h1
+A 400 shot:h2
+A 300 shot:m1
+DOWN 100 DOWN 100 shot:m2
+A 400 shot:m3
+DOWN 100 shot:m4
+A 400 shot:m5
+A 400 shot:m6
+600 shot:m7

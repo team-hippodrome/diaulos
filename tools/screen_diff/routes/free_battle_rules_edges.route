@@ -1,0 +1,13 @@
+# Free Battle rule select, four controllers plugged in: the combatants grid's cursor pushed past its edges (no neighbour: the angle search over the unmasked entries, func_81803D80)
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:b0 UP@4 10
+DOWN 40 shot:b1 DOWN 40 shot:b2 DOWN 40 shot:b3 DOWN 40 shot:b4
+UP 40 UP 40 UP 40 UP 40 shot:b5
+RIGHT 40 shot:b6 RIGHT 40 shot:b7 RIGHT 40 shot:b8
+LEFT 40 LEFT 40 LEFT 40 shot:b9

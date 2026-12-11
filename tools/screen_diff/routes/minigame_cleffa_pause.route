@@ -1,0 +1,20 @@
+# Title -> Mini-Game Park -> 1P vs 3 COM -> cleffa: START on the instructions, 800 frames of play, START opens the pause menu, DOWN, A (second entry). Blank save.
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600
+A 400
+DOWN 60 A 400
+A 500
+RIGHT 60 RIGHT 60 100
+A 400
+START 800
+START 40
+DOWN 30
+A 400
+400

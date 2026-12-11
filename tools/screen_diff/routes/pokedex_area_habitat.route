@@ -1,0 +1,33 @@
+# Pokedex area map with real habitat data (Red save, Pidgey): Pokemon Lab > Pokedex machine > Pidgey > Area. Needs the area-map version-key fix (PR 247) to show markers; D-pad up/down move between the habitat entries, C buttons, R/L change variant.
+@gb red
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+LEFT 80 shot:left1
+A 600 shot:dex_a1
+300 shot:dex_a2
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 shot:pidgey
+A 400 shot:p_det
+LEFT 120 shot:p_sel
+A 800 shot:p_map
+DOWN 60 shot:p_d1
+DOWN 60 shot:p_d2
+UP 60 shot:p_u1
+A 300 shot:p_zoom
+CD 60 shot:p_cd
+CU 60 shot:p_cu
+CL 60 CR 60 shot:p_clr
+B 300 shot:p_back
+R 120 shot:p_r
+R 120 shot:p_r2
+L 120 shot:p_l
+L 120 shot:p_l2
+DOWN 60 shot:p_d3
+B 400 shot:p_out

@@ -1,0 +1,25 @@
+@gb gold
+@gbsave replays/gb/gold_deco.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 DOWN 60 shot:cursor_my_room
+A 700 shot:tpak_screen
+A 500 shot:room
+A 200 shot:toolbox
+A 200 shot:tb2
+RIGHT 60 shot:tb3
+A 200 shot:tb4
+A 200 shot:tb5
+LEFT 60 shot:tb6
+A 200 shot:tb7
+B 200 shot:tb8
+DOWN 60 shot:tb9
+A 200 shot:tb10
+B 200 B 200 shot:tb11
+CU 30 CD 30 CL 30 CR 30 shot:cam
+B 300 shot:b1
+B 300 shot:b2

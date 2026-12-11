@@ -1,0 +1,14 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> the six-book index (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# Library > TYPE MATCH-UPS: the chart (cursor, C-up/C-right cell pick and the Pokemon list, C-down/C-left list), A for the two-type list and its C picks, backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:lib
+UP 60 LEFT 60 LEFT 60 DOWN 60 A 500 shot:t1 RIGHT 60 RIGHT 60 DOWN 60 DOWN 60 shot:t2 CU 500 shot:t3 DOWN 60 DOWN 60 UP 60 shot:t4 B 400 shot:t5 CL 500 shot:t6 B 400 shot:t7 A 600 shot:t8 RIGHT 60 DOWN 60 CU 500 shot:t9 DOWN 60 B 400 CL 500 shot:t10 B 400 shot:t11 B 600 shot:t12 B 500 shot:t13 LEFT 60 shot:t14 B 500 

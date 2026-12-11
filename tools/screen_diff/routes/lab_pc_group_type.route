@@ -1,0 +1,26 @@
+# Lab PC list: Group by TYPE dialog from the Type 1 header (scrolling type list, pick, Group, B to undo)
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+A 600 shot:l_a1
+600 shot:l_w1
+A 400 shot:l_a2
+300 shot:h_b
+UP 100 RIGHT 100 RIGHT 100 RIGHT 100 RIGHT 100 shot:h_t1
+A 500 shot:t1
+A 400 hold:DOWN:60 300 UP 100 shot:t2
+B 400 shot:t3
+A 400
+A 400 shot:t4
+DOWN 100 shot:t5
+A 600 shot:t_grouped
+B 500 shot:t_ungrouped

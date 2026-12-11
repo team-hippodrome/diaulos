@@ -1,0 +1,14 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> the six-book index (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# Library > ITEMS: Check by name / Check by effect books, the contents list, an A-B items list scrolled (D-pad and held DOWN), backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:lib
+UP 60 LEFT 60 LEFT 60 A 500 shot:i1 RIGHT 60 shot:i2 LEFT 60 A 600 shot:i3 RIGHT 60 LEFT 60 A 500 shot:i4 DOWN 60 UP 60 A 500 shot:i5 A 500 shot:i6 DOWN 60 RIGHT 60 LEFT 60 UP 60 shot:i7 press:DOWN:90 60 shot:i8 B 500 shot:i9 B 500 shot:i10 RIGHT 60 A 500 shot:i11 DOWN 60 A 500 shot:i12 A 500 shot:i13 B 500 B 500 B 500 B 500 shot:i14 

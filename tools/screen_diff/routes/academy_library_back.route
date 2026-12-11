@@ -1,0 +1,23 @@
+# Earl's Academy Library: the first book's two views (list and 18-icon grid), each backed out of with B (the cursor's return animation)
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+A 300
+A 300
+DOWN 120
+DOWN 120 DOWN 120
+B 200 B 200 B 300
+RIGHT 60 A 300
+A 300
+A 300
+B 500
+RIGHT 60 A 500
+DOWN 60 RIGHT 60 DOWN 60 B 600
+B 300 B 300

@@ -1,0 +1,23 @@
+# Mystery Gift with Pokemon Gold (synthetic save): completes the link and takes the gift.
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+RIGHT 60 UP 60 shot:cursor_gift
+A 600 shot:tpak_screen
+A 600 shot:a1
+A 400 shot:a2
+A 400 shot:a3
+A 400 shot:a4
+A 400 shot:a5
+A 500 shot:a6
+A 500 shot:a7
+A 500 shot:a8
+A 500 shot:a9
+A 500 shot:a10
+A 500 shot:a11
+A 500 shot:a12
+B 500 shot:b1

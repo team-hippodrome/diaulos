@@ -18,10 +18,14 @@ into the out dir first) or PORT_PADS=2.
 Every run is hermetic: a fresh settings directory (SHIP_HOME), its own save copies, the hidden window, max speed.
 Output in <out dir>:
   calls.txt / seq.txt   raw call data (src/port/evidence/evidence_rt.c)
-  coverage.profraw      the LLVM counters (lines, branches): tools/evidence/report.py merges them
+  coverage.profdata     the LLVM counters (lines, branches), compacted: the run's coverage.profraw (and forked .k<i>
+                        files) merged with llvm-profdata -sparse, which keeps only what ran, then deleted (a raw file
+                        is ~100-300 MB, the sparse one a few MB). EVID_KEEP_PROFRAW=1 keeps the raw files as well.
+                        tools/evidence/report.py and the other tools read either.
   port.log              the game's stdout and stderr
-  run_status.json       {"status": ok|early_exit|crash|freeze|timeout|error, "exit_code", "crash", "freeze",
-                         "timeout", "stop_reached", "frames", "seconds", "rec", "bin"}
+  run_status.json       {"status": ok|early_exit|crash|freeze|timeout|badaddr|error, "exit_code", "crash", "freeze",
+                         "timeout", "stop_reached", "frames", "seconds", "rec", "bin", "bad_lines", "bad_first"}
+                         (badaddr: the stop frame was reached, but the log has "[timg] bad" or "[dma-bad]" lines)
   coverage.json         {"functions": {name: {"count", "first_frame",
                                               "sites": [[instrumented caller, return-address function, count, frame, ctx]]}},
                          "paths": [[count, first_frame, [innermost..outer]]], "seq": [...]}
@@ -32,7 +36,7 @@ import bisect, json, os, re, shutil, struct, subprocess, sys, threading, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-from evcommon import DEFAULT_BIN, ROOT, default_rom, end_frame
+from evcommon import DEFAULT_BIN, ROOT, default_rom, end_frame, llvm_tool
 from runner_platform import process_options, backend_home
 
 _RESOLVERS = {}
@@ -143,34 +147,49 @@ def translate_calls(specs, res):
 
 
 def parse(out, res):
-    funcs, paths = {}, []
+    """reads calls.txt and seq.txt; a line that does not parse (a run killed or crashed mid-write leaves a torn line,
+    and parallel runs under load have shown one in seq.txt) is skipped and counted in "skipped_lines" """
+    funcs, paths, skipped = {}, [], 0
     calls = os.path.join(out, "calls.txt")
     if os.path.exists(calls):
-        for line in open(calls):
+        for line in open(calls, errors="replace"):
             p = line.split()
             if not p:
                 continue
-            if p[0] == "F":
-                fn, parent, site = res.fn(int(p[1], 16)), int(p[2], 16), int(p[3], 16)
-                count, frame = int(p[4]), int(p[5])
-                ctx = p[6] if len(p) > 6 else ""
-                f = funcs.setdefault(fn, {"count": 0, "first_frame": frame, "sites": []})
-                f["count"] += count
-                f["first_frame"] = min(f["first_frame"], frame)
-                # [instrumented caller or None, function holding the return address (site-1: inside the call), count,
-                #  first frame, ctx]
-                f["sites"].append([res.fn(parent) if parent else None, res.fn(site - 1), count, frame, ctx])
-            elif p[0] == "P":
-                paths.append([int(p[1]), int(p[2]), [res.fn(int(x, 16)) for x in p[3:]]])
+            try:
+                parse_call_line(p, res, funcs, paths)
+            except (ValueError, IndexError):
+                skipped += 1
     seq = []
     sp = os.path.join(out, "seq.txt")
     if os.path.exists(sp):
-        for line in open(sp):
+        for line in open(sp, errors="replace"):
             p = line.split()
             if p and line.endswith("\n") and p[0] == "C":
-                seq.append([int(p[1]), int(p[2]), res.fn(int(p[3], 16)), res.fn(int(p[4], 16) - 1),
-                            p[5] if len(p) > 5 else ""])
-    return {"functions": funcs, "paths": paths, "seq": seq}
+                try:
+                    seq.append([int(p[1]), int(p[2]), res.fn(int(p[3], 16)), res.fn(int(p[4], 16) - 1),
+                                p[5] if len(p) > 5 else ""])
+                except (ValueError, IndexError):
+                    skipped += 1
+    return {"functions": funcs, "paths": paths, "seq": seq, "skipped_lines": skipped}
+
+
+def parse_call_line(p, res, funcs, paths):
+    """one calls.txt record: F (a function's calls from one site) or P (a call path). Every field is parsed before
+    anything is recorded, so a torn line raises without leaving a partial record."""
+    if p[0] == "F":
+        fn, parent, site = res.fn(int(p[1], 16)), int(p[2], 16), int(p[3], 16)
+        count, frame = int(p[4]), int(p[5])
+        ctx = p[6] if len(p) > 6 else ""
+        caller = res.fn(parent) if parent else None
+        f = funcs.setdefault(fn, {"count": 0, "first_frame": frame, "sites": []})
+        f["count"] += count
+        f["first_frame"] = min(f["first_frame"], frame)
+        # [instrumented caller or None, function holding the return address (site-1: inside the call), count,
+        #  first frame, ctx]
+        f["sites"].append([caller, res.fn(site - 1), count, frame, ctx])
+    elif p[0] == "P":
+        paths.append([int(p[1]), int(p[2]), [res.fn(int(x, 16)) for x in p[3:]]])
 
 
 def read_tail(path, n=60000):
@@ -181,6 +200,27 @@ def read_tail(path, n=60000):
             return f.read().decode("utf-8", "replace")
     except OSError:
         return ""
+
+
+def compact_profile(out):
+    """merges the run's raw counter files into a sparse coverage.profdata and deletes them (EVID_KEEP_PROFRAW=1 keeps
+    them); returns whether the run has counters. A failed merge leaves the raw files in place."""
+    raws = [os.path.join(out, f) for f in sorted(os.listdir(out))
+            if f == "coverage.profraw" or f.startswith("coverage.profraw.k")]
+    prof = os.path.join(out, "coverage.profdata")
+    if not raws:
+        return os.path.exists(prof)
+    try:
+        subprocess.run([llvm_tool("llvm-profdata"), "merge", "-sparse", "-o", prof] + raws, check=True,
+                       capture_output=True)
+    except (OSError, subprocess.CalledProcessError) as e:
+        print("compacting the counters failed, the raw files stay: %s" % (getattr(e, "stderr", b"") or e),
+              file=sys.stderr)
+        return True
+    if os.environ.get("EVID_KEEP_PROFRAW") != "1":
+        for r in raws:
+            os.remove(r)
+    return True
 
 
 def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_extra=None, timeout=None, dump_every=None,
@@ -284,10 +324,18 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
     elif code is not None:
         status["status"] = "crash"
         status["crash"] = "exit %s" % code
+    # "[timg] bad" / "[dma-bad]": the renderer or a DMA met a wild address (tools/run_replays.py: BADADDR). A run that
+    # ends with such lines is not clean, whatever its exit status: it is "badaddr", not "ok"
+    with open(log_path, errors="replace") as log:
+        bad = [line.strip()[:160] for line in log if line.startswith(("[timg] bad", "[dma-bad]"))]
+    status["bad_lines"], status["bad_first"] = len(bad), (bad[0] if bad else None)
+    if bad and status["status"] == "ok":
+        status["status"] = "badaddr"
     cov = parse(out, res)
     json.dump(cov, open(os.path.join(out, "coverage.json"), "w"))
     status["functions_seen"] = len(cov["functions"])
-    status["profraw"] = os.path.exists(os.path.join(out, "coverage.profraw"))
+    status["skipped_lines"] = cov["skipped_lines"]  # (torn calls.txt / seq.txt lines, see parse)
+    status["profraw"] = compact_profile(out)  # (the key name predates compaction: the run has counters)
     json.dump(status, open(os.path.join(out, "run_status.json"), "w"), indent=1)
     return status
 

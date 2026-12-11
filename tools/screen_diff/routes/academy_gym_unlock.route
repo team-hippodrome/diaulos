@@ -1,0 +1,21 @@
+# Title -> main menu -> White City -> Earl's Pokémon Academy (a save with the round 1 castle cleared) -> Classroom board:
+# the GYM LEADER class row, its lecture and its MEDAL cell, then backed out.
+@rng 1234
+@save round1:clear
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300 shot:gu_board
+DOWN 60 shot:gu_gym
+A 300 shot:gu_gym_a
+B 300 shot:gu_gym_b
+RIGHT 60 RIGHT 60 shot:gu_gym_test
+RIGHT 60 shot:gu_gym_medal
+B 300 shot:gu_out
+B 300 shot:gu_out2

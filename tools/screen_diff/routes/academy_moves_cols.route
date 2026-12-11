@@ -1,0 +1,25 @@
+# Earl's Academy Library > an entry's Check moves: the move columns (level-up, TM/HM, egg moves) walked with LEFT/RIGHT and scrolled (the moves list's column modes 0/1/2) (all three medals earned: needs replays/academy_moves_cols.flash)
+@save academy.class0=1 academy.class1=1 academy.class2=1 academy.medals=7 academy_extra=1
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+A 300
+A 300
+DOWN 120
+DOWN 120 DOWN 120
+B 200 B 200 B 300
+RIGHT 60 A 300
+A 300
+A 300
+A 400
+DOWN 60 A 500
+A 400
+RIGHT 60 RIGHT 60 RIGHT 60 DOWN 60 DOWN 60 LEFT 60 LEFT 60 LEFT 60 DOWN 60 RIGHT 60 DOWN 60 DOWN 60 UP 60 RIGHT 60 LEFT 60
+B 300 B 300

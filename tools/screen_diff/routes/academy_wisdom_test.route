@@ -1,0 +1,62 @@
+# Earl's Academy (PORT_BOOT_SCENE=state:6) -> Classroom -> Trainer Class Wisdom Test: ten questions answered with the C buttons, then the result screens
+@rng 1234
+#@boot state:6
+1700
+A 400
+RIGHT 60
+A 400 A 400 A 400
+CU 300
+A 250
+A 250
+A 250
+CL 300
+A 250
+A 250
+A 250
+CR 300
+A 250
+A 250
+A 250
+CD 300
+A 250
+A 250
+A 250
+CU 300
+A 250
+A 250
+A 250
+CR 300
+A 250
+A 250
+A 250
+CL 300
+A 250
+A 250
+A 250
+CD 300
+A 250
+A 250
+A 250
+CU 300
+A 250
+A 250
+A 250
+CR 300
+A 250
+A 250
+A 250
+shot:r0
+A 300
+A 300
+A 300
+A 300
+A 300
+A 300
+shot:r1
+A 400
+A 400
+A 400
+A 400
+A 400
+A 400
+shot:r2
