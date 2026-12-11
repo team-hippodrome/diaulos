@@ -293,6 +293,10 @@ s32 Pokemon_IsSmeargleMoveAllowed(u8 move) {
     case STRUGGLE:
     case SKETCH:
     case SLEEP_TALK:
+    // PORT: Baton Pass is a developer oversight here: Smeargle can Sketch it on the cartridge (Sketch copies a Baton
+    // Pass that fails because its user has nothing to switch to). The list is kept as is because random teams and
+    // demo battles draw their moves through it too; only the illegal-move check (Port_MoveIsLegal,
+    // src/port/enhancements/legal_moves.c) lets a Smeargle know Baton Pass.
     case BATON_PASS:
         return 0;
     default:

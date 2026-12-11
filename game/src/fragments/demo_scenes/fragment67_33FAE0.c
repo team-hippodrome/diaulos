@@ -8,6 +8,7 @@
 #include "78D0.h"
 #include "audio_cue_dispatch.h"
 #include "port_endian.h"
+#include "DiaulosPort.h"
 
 // PORT: the champion scene's state block (D_82918990 in the decomp) as a host struct; see F67ChampionScene.
 F67ChampionScene gF67Champion;
@@ -37,31 +38,31 @@ extern void func_82902FE0(f32 *, f32 *, s16);
 // rotation and scale, and finally hand the result to Camera_ComputeEyeFromAngles.
 
 void func_82903058(F67ChampionScene *arg0, s32 arg1) {
+    // PORT: retail wrote this state as D_82919C38 + 0x50.. (the N64 block runs on into D_82919C88); on the host that
+    // landed in D_82919C38's own storage, so the camera looked at (0, 0, 0). The shot table is read through its fields.
+    F67ChampionCameraState *cam = F67_CHAMPION_CAMERA;
+    Rec28_82912DB8 *shot = &D_82912DB8[arg0->mode];
     f32 recordScale;
     f32 pos[3];
-    // FAKE: never read or written. IDO reserves the slot for recordScale anyway,
-    // so this pad only widens the frame to 0x40; without it every stack offset
-    // shifts down by 8 and the diff scores 71.
-    f32 pad28[2];
 
-    *(f32 *)((u8 *)&D_82919C38 + 0x84) = *(f32 *)((u8 *)&D_82919CE0 + 0x20);
-    *(f32 *)((u8 *)&D_82919C38 + 0x80) = *(f32 *)((u8 *)&D_82919CE0 + 0x1C);
-    *(f32 *)((u8 *)&D_82919C38 + 0x7C) = *(f32 *)((u8 *)&D_82919CE0 + 0x0C);
-    *(f32 *)((u8 *)&D_82919C38 + 0x74) = *(f32 *)((u8 *)&D_82919CE0 + 0x04);
-    *(f32 *)((u8 *)&D_82919C38 + 0x44) = 0.0f;
+    cam->unk_34 = *(f32 *)((u8 *)&D_82919CE0 + 0x20);
+    cam->unk_30 = *(f32 *)((u8 *)&D_82919CE0 + 0x1C);
+    cam->unk_2C = *(f32 *)((u8 *)&D_82919CE0 + 0x0C);
+    cam->distance = *(f32 *)((u8 *)&D_82919CE0 + 0x04);
+    F67_CHAMPION_ORBIT->zoom = 0.0f;
     func_82902FE0(pos, D_82919CF0, -0x4000);
     pos[0] = arg0->model.unk_024.x + pos[0];
     pos[2] = arg0->model.unk_024.z + pos[2];
-    Vec3f_SetComponentsDuplicate(&D_82919C94, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
-    Vec3f_SetComponentsDuplicate(&D_82919C88, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
-    Vec3f_SetComponentsDuplicate(&D_82919C38->unk_60.at, *(f32 *)((u8 *)&D_82919C38 + 0x5C), *(f32 *)((u8 *)&D_82919C38 + 0x60), *(f32 *)((u8 *)&D_82919C38 + 0x64));
-    *(s16 *)((u8 *)&D_82919C38 + 0x90) = *(s16 *)((u8 *)&D_82912DB8[arg0->mode] + 0x00);
-    *(s16 *)&D_82919CCA = arg0->model.unk_01E.y + *(s16 *)((u8 *)&D_82912DB8[arg0->mode] + 0x02) * -1;
-    *(f32 *)((u8 *)&D_82919C38 + 0x74) = *(f32 *)((u8 *)&D_82912DB8[arg0->mode] + 0x04) * *(f32 *)((u8 *)&D_82919C38 + 0x74);
-    recordScale = *(f32 *)((u8 *)&D_82912DB8[arg0->mode] + 0x10);
+    Vec3f_SetComponentsDuplicate(&cam->startAt, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
+    Vec3f_SetComponentsDuplicate(&cam->pivot, pos[0], *(f32 *)((u8 *)&D_82919CE0 + 0x14), pos[2]);
+    Vec3f_SetComponentsDuplicate(&D_82919C38->unk_60.at, cam->startAt.x, cam->startAt.y, cam->startAt.z);
+    cam->pitch = shot->startPitch;
+    cam->yaw = arg0->model.unk_01E.y + shot->startYawOffset * -1;
+    cam->distance = shot->startDistanceScale * cam->distance;
+    recordScale = shot->fovy;
     D_82919C38->unk_24.fovy = recordScale;
-    *(f32 *)((u8 *)&D_82919C38 + 0x88) = recordScale;
-    Camera_ComputeEyeFromAngles(&D_82919C38->unk_60.at, &D_82919C38->unk_60.eye, *(f32 *)((u8 *)&D_82919C38 + 0x74), *(s16 *)((u8 *)&D_82919C38 + 0x90), *(s16 *)((u8 *)&D_82919C38 + 0x92));
+    cam->fovyTarget = recordScale;
+    Camera_ComputeEyeFromAngles(&D_82919C38->unk_60.at, &D_82919C38->unk_60.eye, cam->distance, cam->pitch, cam->yaw);
 }
 
 extern u8 D_49B780;
@@ -189,7 +190,7 @@ void func_829035C4(F67ChampionScene *arg0) {
     D_82919A08 = &arg0->banner;
     func_8003F018(D_82919A08);
     func_8003F114((u8 *)D_82919A08, 0, -1, sMessagePanel);
-    Vec3f_SetComponentsDuplicate(&D_82919A08->unk_024, 0.0f, *(f32 *)((u8 *)D_82911FD4 + D_82919C10 * 0x14), 0.0f);
+    Vec3f_SetComponentsDuplicate(&D_82919A08->unk_024, 0.0f, D_82911FD0[D_82919C10].startY, 0.0f);
     Vec3s_SetComponents(&D_82919A08->unk_01E, 0, -0x8000, 0);
     D_82919A08->unk_000.unk_01 &= 0xFE;
     *(s16 *)((u8 *)&D_82919A08 + 0x38) = 0;
@@ -212,12 +213,13 @@ void func_8290367C(void) {
     // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
-    color = D_829120A4;
+    // PORT: D_829120A4 is u8[4]; channel walks its bytes in N64 order (an s32 copy reverses them on the host)
+    (void)color;
     // FAKE: the four statements below share one source line on purpose. as1 orders the
     // hoisted preheader instructions by .loc line, and ugen already emits them in the
     // retail order; on separate lines as1 re-sorts them (score 125). One line keeps
     // ugen's order and scores 0.
-    row = *(s8 *)((u8 *)D_82911FE0 + D_82919C10 * 0x14); rec = (unk_D_82919A88 *)D_82919A88; channel = (u8 *)&color; for (;;) {
+    row = D_82911FD0[D_82919C10].slideDirection; rec = (unk_D_82919A88 *)D_82919A88; channel = D_829120A4; for (;;) {
         value = *channel;
         value = *channel;
         rec->unk_18 = 0;
@@ -316,7 +318,9 @@ void func_82903808(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
     gSP2Triangles(D_800D0510++, 0, 2, 3, 0, 0, 3, 1, 0);
 }
 
+// The parade's letterbox: black bars over the top and bottom 30 lines, each with a 4-line edge.
 void func_82903BA4(void) {
+    gDPPortWideRectsBegin(D_800D0510++); // PORT: the bars span a widescreen picture's whole width (no-op at 4:3)
     gSPDisplayList(D_800D0510++, D_80094DB8);
     gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFE793C);
     gDPSetRenderMode(D_800D0510++, 0x00504240, 0);
@@ -325,7 +329,17 @@ void func_82903BA4(void) {
     gSPDisplayList(D_800D0510++, D_80094D90);
     Gfx_FillRectRgb(0, 0, 0x140, 0x1E, 0, 0, 0);
     Gfx_FillRectRgb(0, 0xD2, 0x140, 0x1E, 0, 0, 0);
+    gDPPortWideRectsEnd(D_800D0510++);
 }
+
+// The closing shot's text records (unk_D_82919A88, D_82919A88..): primitive colour from unk_00/02/04, environment
+// colour from unk_06/08/0A, both with alpha unk_19.
+#define F67_TEXT_PRIM_ENV(arg0)                                                                                      \
+    do {                                                                                                              \
+        unk_D_82919A88 *rec_ = (unk_D_82919A88 *)(arg0);                                                              \
+        func_829000F8((u8)rec_->unk_00, (u8)rec_->unk_02, (u8)rec_->unk_04, rec_->unk_19);                            \
+        func_829001E4((u8)rec_->unk_06, (u8)rec_->unk_08, (u8)rec_->unk_0A, rec_->unk_19);                            \
+    } while (0)
 
 // PORT: func_8004C990 is declared in port_types.h
 extern void func_829000F8(u8, u8, u8, u8);
@@ -333,11 +347,12 @@ extern void func_829001E4(u8, u8, u8, u8);
 // PORT: func_8004D19C is declared in port_types.h
 void func_82903CDC(void *arg0) {
     if (((u8 *)arg0)[0x18] & 1) {
-        D_82919D18 = (void *)func_8004C990(0x43, ((s32 *)D_82911FA0)[((u8 *)D_82911FDD)[D_82919C10 * 0x14]]);
+        D_82919D18 = (void *)func_8004C990(0x43, ((s32 *)D_82911FA0)[D_82911FD0[D_82919C10].imageIndex1]);
         func_829000CC();
-        func_829000F8((s32)((u8 *)arg0)[1], (s32)((u8 *)arg0)[3], (s32)((u8 *)arg0)[5], (s32)((u8 *)arg0)[0x19]);
-        func_829001E4((s32)((u8 *)arg0)[7], (s32)((u8 *)arg0)[9], (s32)((u8 *)arg0)[0xB], (s32)((u8 *)arg0)[0x19]);
-        func_8004D19C((s16)(s32)*(f32 *)((u8 *)arg0 + 0xC) - ((s32)*(u16 *)D_82919D18 / 2), 0x10, D_82919D18, 0, 0);
+        // PORT: the colours are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
+        // are the high bytes (0): the text drew black
+        F67_TEXT_PRIM_ENV(arg0);
+        func_8004D19C((s16)(s32)((unk_D_82919A88 *)arg0)->unk_0C - ((s32)*(u16 *)D_82919D18 / 2), 0x10, D_82919D18, 0, 0);
     }
 }
 
@@ -348,8 +363,7 @@ extern void func_829001E4(u8, u8, u8, u8);
 void func_82903DC0(void *arg0) {
     u8 *base;
     if (((u8 *)arg0)[0x18] & 1) {
-        base = (u8 *)D_82911FDF;
-        D_82919D18 = (void *)func_8004C990(0x43, ((s32 *)D_82911FC0)[base[D_82919C10 * 0x14]]);
+        D_82919D18 = (void *)func_8004C990(0x43, ((s32 *)D_82911FC0)[D_82911FD0[D_82919C10].imageIndex3]);
         func_829000CC();
         func_829000F8(0xFF, 0xFF, 0xFF, 0xFF);
         func_829001E4(0xFF, 0, 0, 0xFF);
@@ -363,11 +377,12 @@ extern void func_829000F8(u8, u8, u8, u8);
 extern void func_829001E4(u8, u8, u8, u8);
 void func_82903E70(void *arg0) {
     if (((u8 *)arg0)[0x18] & 1) {
-        D_82919D18 = (void *)func_8004C990(0x43, ((s32 *)D_82911FB0)[((u8 *)D_82911FDE)[D_82919C10 * 0x14]]);
+        D_82919D18 = (void *)func_8004C990(0x43, ((s32 *)D_82911FB0)[D_82911FD0[D_82919C10].imageIndex2]);
         func_829000CC();
-        func_829000F8((s32)((u8 *)arg0)[1], (s32)((u8 *)arg0)[3], (s32)((u8 *)arg0)[5], (s32)((u8 *)arg0)[0x19]);
-        func_829001E4((s32)((u8 *)arg0)[7], (s32)((u8 *)arg0)[9], (s32)((u8 *)arg0)[0xB], (s32)((u8 *)arg0)[0x19]);
-        func_8004D19C((s16)(s32)*(f32 *)((u8 *)arg0 + 0xC) - ((s32)*(u16 *)D_82919D18 / 2), 0x2C, D_82919D18, 0, 0);
+        // PORT: the colours are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
+        // are the high bytes (0): the text drew black
+        F67_TEXT_PRIM_ENV(arg0);
+        func_8004D19C((s16)(s32)((unk_D_82919A88 *)arg0)->unk_0C - ((s32)*(u16 *)D_82919D18 / 2), 0x2C, D_82919D18, 0, 0);
     }
 }
 
@@ -379,13 +394,14 @@ void func_82903F54(void *arg0) {
     if (((u8 *)arg0)[0x18] & 1) {
         D_82919D18 = (void *)func_8004C990(0x43, 4);
         func_829000CC();
-        func_829000F8((s32)((u8 *)arg0)[1], (s32)((u8 *)arg0)[3], (s32)((u8 *)arg0)[5], (s32)((u8 *)arg0)[0x19]);
-        func_829001E4((s32)((u8 *)arg0)[7], (s32)((u8 *)arg0)[9], (s32)((u8 *)arg0)[0xB], (s32)((u8 *)arg0)[0x19]);
+        // PORT: the colours are the records' s16 fields; retail read their low bytes as [1], [3].., which on the host
+        // are the high bytes (0): the text drew black
+        F67_TEXT_PRIM_ENV(arg0);
         if (*(u16 *)D_82919C14 == 2) {
-            func_8004D19C((s16)(s32)*(f32 *)((u8 *)arg0 + 0xC) - ((s32)*(u16 *)D_82919D18 / 2), 0x9E, D_82919D18, 0, 0);
+            func_8004D19C((s16)(s32)((unk_D_82919A88 *)arg0)->unk_0C - ((s32)*(u16 *)D_82919D18 / 2), 0x9E, D_82919D18, 0, 0);
             return;
         }
-        func_8004D19C((s16)(s32)*(f32 *)((u8 *)arg0 + 0xC) - ((s32)*(u16 *)D_82919D18 / 2), 0xAC, D_82919D18, 0, 0);
+        func_8004D19C((s16)(s32)((unk_D_82919A88 *)arg0)->unk_0C - ((s32)*(u16 *)D_82919D18 / 2), 0xAC, D_82919D18, 0, 0);
     }
 }
 
@@ -468,11 +484,13 @@ void func_829042A4(f32 *arg0, f32 arg1, f32 arg2) {
 
 /* mkdraft:func_8290430C begin */
 void func_8290430C(F67ChampionScene *arg0) {
-    (*(s16 *)((u8 *)&D_82919C38 + 0x3C)) = D_82912DB8[arg0->mode].unk_08;
-    (*(s16 *)((u8 *)&D_82919C38 + 0x3E)) = (arg0->model.unk_01E.y) + D_82912DB8[arg0->mode].unk_0A * -1;
-    (*(f32 *)((u8 *)&D_82919C38 + 0x40)) = D_82912DB8[arg0->mode].unk_0C * D_82919CE4;
-    (*(f32 *)((u8 *)&D_82919C38 + 0x4C)) = D_82912DB8[arg0->mode].unk_14;
-    (*(f32 *)((u8 *)&D_82919C38 + 0x48)) = D_82912DB8[arg0->mode].unk_18;
+    F67ChampionOrbit *orbit = F67_CHAMPION_ORBIT;
+
+    orbit->pitch = D_82912DB8[arg0->mode].pitch;
+    orbit->yaw = (arg0->model.unk_01E.y) + D_82912DB8[arg0->mode].yawOffset * -1;
+    orbit->distance = D_82912DB8[arg0->mode].distanceScale * D_82919CE4;
+    orbit->zoomTarget = D_82912DB8[arg0->mode].zoomTarget;
+    orbit->zoomStep = D_82912DB8[arg0->mode].zoomStep;
 }
 /* mkdraft:func_8290430C end */
 
@@ -495,6 +513,7 @@ void func_829043B4(F67ChampionScene *arg0) {
     s16 rotation[2];
     f32 speed[2];
     f32 padding[2]; // FAKE: unused, reserves retail's 0x68-byte frame; diff score 114 without it.
+    F67ChampionOrbit *orbit = F67_CHAMPION_ORBIT;
 
     func_8290430C(arg0);
     if (D_82919C38->unk_60.eye.y >= 6.0f) {
@@ -502,17 +521,15 @@ void func_829043B4(F67ChampionScene *arg0) {
     } else {
         speed[0] = 6.0f;
     }
-    func_829042A4(&D_82919C38->unk_24.fovy, *(f32 *)((u8 *)&D_82919C38 + 0x88), 0.02f);
-    *(f32 *)((u8 *)&D_82919C38 + 0x44) =
-        Math_StepToF(*(f32 *)((u8 *)&D_82919C38 + 0x44), *(f32 *)((u8 *)&D_82919C38 + 0x4C),
-                     *(f32 *)((u8 *)&D_82919C38 + 0x48), *(f32 *)((u8 *)&D_82919C38 + 0x48));
-    Camera_ComputeEyeFromAngles(D_82919C88, &eye, *(f32 *)((u8 *)&D_82919C38 + 0x40),
-                  *(s16 *)((u8 *)&D_82919C38 + 0x3C), *(s16 *)((u8 *)&D_82919C38 + 0x3E));
+    // PORT: the fovy target is D_82919C88's field (retail: D_82919C38 + 0x88), see func_82903058
+    func_829042A4(&D_82919C38->unk_24.fovy, F67_CHAMPION_CAMERA->fovyTarget, 0.02f);
+    orbit->zoom = Math_StepToF(orbit->zoom, orbit->zoomTarget, orbit->zoomStep, orbit->zoomStep);
+    Camera_ComputeEyeFromAngles(&F67_CHAMPION_CAMERA->pivot, &eye, orbit->distance, orbit->pitch, orbit->yaw);
     Vec3f_SetComponentsDuplicate(&position, D_82919C38->unk_60.eye.x,
                                  D_82919C38->unk_60.eye.y, D_82919C38->unk_60.eye.z);
     func_80037120(&position, &eye, distance, &rotation[0], &rotation[1]);
     Camera_ComputeEyeFromAngles(&position, &D_82919C38->unk_60.eye,
-                  *(f32 *)((u8 *)&D_82919C38 + 0x44) * distance[0] * 0.7f, rotation[0], rotation[1]);
+                  orbit->zoom * distance[0] * 0.7f, rotation[0], rotation[1]);
     if (D_82919C38->unk_60.eye.y <= 6.0f) {
         D_82919C38->unk_60.eye.y = (speed[0] - 6.0f) * 0.85f + 6.0f;
     }
@@ -594,7 +611,7 @@ void func_829046A8(void) {
 
 void func_82904794(void) {
     func_829033DC(&D_82919C38->unk_60.at.y,
-                  D_82919A08->unk_024.y + *(f32 *)((u8 *)D_82911FD0 + D_82919C10 * 20), 0.45f);
+                  D_82919A08->unk_024.y + D_82911FD0[D_82919C10].atYOffset, 0.45f);
     if (D_82919C38->unk_60.at.y > 450.0f) {
         D_82919C38->unk_60.at.y = 450.0f;
     }
@@ -630,11 +647,8 @@ void func_829048A0(F67ChampionScene *arg0) {
     if (1) {
         sp28 = D_829120A8;
     }
-    if (1) {
-        p = (u8 *)D_82911FD0 + D_82919C10 * 20;
-    }
-    unk10 = *(s8 *)(p + 0x10);
-    unk0C = *(u8 *)(p + 0x0C);    for (i = 0; i < 4; i++) {
+    unk10 = D_82911FD0[D_82919C10].slideDirection;
+    unk0C = D_82911FD0[D_82919C10].unk_0C;    for (i = 0; i < 4; i++) {
 
         p = &D_82919A88[i * 0x1C];
         v = sp28.unk_00[i];
@@ -999,11 +1013,11 @@ void func_829054F8(void) {
             D_82919C10 = 9;
         }
     }
-    func_8004DDF4(*(s32 *)((u8 *)D_82911FD8 + (D_82919C10 * 0x14)));
+    func_8004DDF4(D_82911FD0[D_82919C10].panelId);
     D_82919D24 = D_82919C14->unk_04;
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C = temp_v0;
-    sMessagePanel = WidgetTree_RunMessagePanelSilent(temp_v0, *(s32 *)((u8 *)D_82911FD8 + (D_82919C10 * 0x14)));
+    sMessagePanel = WidgetTree_RunMessagePanelSilent(temp_v0, D_82911FD0[D_82919C10].panelId);
     MainPool_FinalizeAllocation(sp1C);
     func_82903444();
     ModelRenderer_InitDisplayRoots();
@@ -1039,7 +1053,7 @@ s32 func_829056A4(void *arg0, void *arg1) {
     func_8004C8C0(0x43);
     func_8004C8C0(0x93);
     func_8004C4B0(0x33);
-    Asset_LoadToSegment(((u32)&D_1000000 & 0x0F000000) >> 24, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_829054F8();
     func_80008514(sp24);
     func_829051AC();

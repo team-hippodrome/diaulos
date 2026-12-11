@@ -2734,7 +2734,7 @@ s32 fragment54_main(s32 arg0, void *arg1) {
     func_8004C8C0(0x19A);
     func_8004C8C0(0x199);
     func_80047588(D_86607328 | 5 | D_86607378, 0);
-    Asset_LoadToSegment(1 /* segment of D_1000000 */, &D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
     func_87F00030();
     func_87F0C980();
     func_87F01F34(D_86607230);

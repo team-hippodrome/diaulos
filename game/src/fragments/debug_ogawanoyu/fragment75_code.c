@@ -670,7 +670,7 @@ s32 fragment75_main(s32 arg0, s32 arg1) {
     func_8004C8C0(0x99);
     D_8FA02028 = func_8004C990(0x99, 2);
     func_80047588(3, 0);
-    Asset_LoadToSegment(((u32)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8FA00724();
     func_80008514(configuration);
     func_8FA017B8();

@@ -506,8 +506,10 @@ void func_841125F4(ActivePokemon *arg0, s32 arg1) {
     }
     // PORT: summary cards: the move is revealed when it is presented: set 2, and the sets of the two-turn moves' charge
     // turns (6 Fly, 7 Dig, 8 the others: SolarBeam, Skull Bash, Sky Attack...) and of Dig's strike from underground
-    // (15), which does not go through set 2 (seen in Free Battle runs with each move)
-    if (arg1 == 2 || arg1 == 6 || arg1 == 7 || arg1 == 8 || arg1 == 15) {
+    // (15), which does not go through set 2 (seen in Free Battle runs with each move), and TRANSFORM's (13), whose card
+    // then turns into the target. Moves with yet other sets (SUBSTITUTE 11, CURSE, BIDE, BEAT UP) are revealed when
+    // their "used" message comes up (func_841358B0).
+    if (arg1 == 2 || arg1 == 6 || arg1 == 7 || arg1 == 8 || arg1 == 13 || arg1 == 15) {
         Port_EnhMovePresented(arg0 == D_84191208 ? 0 : 1, D_84193DD0 ? D_84193DD0[8] : 0);
     }
 

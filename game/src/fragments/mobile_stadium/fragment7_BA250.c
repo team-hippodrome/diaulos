@@ -3139,7 +3139,7 @@ s32 arg1;
 s32 arg2;
 {
     main_pool_push_state(0x4D535F32);
-    Asset_LoadToSegment(((u32)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_80055948(3);
     func_80047588(0x1C, 0);
     Fragment7_InitializeRecordPanel(&D_8300FD00, 0, (void *)(u32)arg1, arg2);

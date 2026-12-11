@@ -1425,7 +1425,7 @@ s32 Fragment51_Run(s32 arg0, void *arg1) {
     func_8004C8C0(415);
     func_87F061D0();
     func_80047588(MM_HOST->instructions.status | 8, 0);
-    Asset_LoadToSegment(1 /* segment of D_1000000 */, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     controller = D_800CE060; controllers_end = &D_800CE060[4];
     do {
         func_80006148(controller);

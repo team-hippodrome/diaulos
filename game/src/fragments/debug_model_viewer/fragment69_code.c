@@ -1720,7 +1720,7 @@ s32 func_8F1037C4(s32 arg0, s32 arg1) {
         var_s1 += 0xC80;
     } while (var_s0 != 280);
     func_80047588(63, 0);
-    Asset_LoadToSegment((0x01000000 /* D_1000000 */ & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8F100E78();
     func_80008514(sp34);
     func_8F1036F4();

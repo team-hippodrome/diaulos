@@ -2184,7 +2184,7 @@ s32 TextInterface_Run(s32 arg0, u8 *configuration) {
     if (D_8AB1269E != 11) {
         func_8AB00020();
     }
-    Asset_LoadToSegment(((u32)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     archive = BinArchive_Open(D_47D310, D_48B920, 1, 1);
     for (index = 0; index < 598; index++) {
         resource = func_80004B4C(archive, index);

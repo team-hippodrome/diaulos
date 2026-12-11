@@ -1,0 +1,39 @@
+# Summary cards: SUBSTITUTE (its move plays through presentation set 11, not the "used" set 2). The COM's ABRA only
+# knows SUBSTITUTE; the player's ARBOK uses TACKLE. ABRA's card must show SUBSTITUTE as used (PORT_ENH_LOG=1:
+# "move: side 1 ... move 164 (message)").
+@rng 1234
+@moves1 33,0,0,0
+@moves2 164,0,0,0
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+sync:cmd 120
+A 290 CU 1500 shot:after_turn1
+300

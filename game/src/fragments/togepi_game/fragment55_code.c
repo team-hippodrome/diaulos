@@ -3927,7 +3927,7 @@ s32 func_8670A96C(s32 arg0, u8 *arg1) {
     D_8670C96C = func_87F08E3C(func_8004C990(0xE3, 0), 0x0F000000);
     D_8670C958 = func_87F08E3C(func_8004C990(0xCD, 0), 0x0F000000);
     func_80047588(D_8670D888 | 5 | D_8670D8D8, 0);
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_87F00030();
     func_87F01F34(D_8670FEB0);
     func_87F0C980();

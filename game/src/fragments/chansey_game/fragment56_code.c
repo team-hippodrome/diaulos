@@ -2633,7 +2633,7 @@ s32 func_8680729C(s32 arg0, void *arg1) {
     D_868086C0[0] = func_8004D690(0x13);
     func_87F06EAC(0x6E, &D_86808558, D_86808590);
     func_80047588((D_86808558.status | 5) | D_868084F0.status, 0);
-    Asset_LoadToSegment(((((u32)(uintptr_t)&D_1000000) & 0x0F000000) >> 24), &D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
     func_87F00030(); func_87F01F34(D_86808590); func_86802740(); func_80008514(sp24); Fragment56_RunSceneLoop();
     func_80008574(); func_80047610(); func_8004C398(); Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4D523034); func_87F0F480(D_86808590); func_80027EE0(0xFFE);

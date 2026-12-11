@@ -1717,7 +1717,7 @@ s32 func_82303B94(s32 arg0, s8 *arg1) {
     Port_Enh_SeedCupLeft(); // PORT: Seeded Challenge Cup: the cup list is up again
     main_pool_push_state(0x4350534C);
     func_80047588(0x1C, 0);
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_80055948(3);
     var_a1 = 0;
     // FAKE: the redundant else arm keeps the two-arm block uopt folds into beqz/b/li (plain ``if (x) var_a1 = 1;'' gives no branch); 300 without

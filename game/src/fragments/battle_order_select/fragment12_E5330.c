@@ -189,7 +189,7 @@ s32 fragment12_main(s32 arg0, void *arg1) {
     func_8004C8C0(0x79);
     func_8160317C();
     func_814005B0();
-    Asset_LoadToSegment((u32)((uintptr_t)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_81400124();
     func_80008514(sp24);
     func_814002E8();

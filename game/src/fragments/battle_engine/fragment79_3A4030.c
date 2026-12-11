@@ -1335,7 +1335,7 @@ s32 func_8413860C(u8 arg0) {
 
 void func_84138658(void) {
     extern u8 D_84195218[];
-    extern s32 func_800643CC(s32, s32, s32);
+    extern s32 Port_MoveIsLegal(s32, s32, s32);
     s32 side;
     s32 i;
     s32 j;
@@ -1360,7 +1360,8 @@ void func_84138658(void) {
                 u8 *row = (u8 *)D_841951F8[side] + i * 88 + 24;
                 if (*(row + j + 2) == 0)
                     break;
-                if (func_800643CC(row[0], *(row + j + 2), row[29]) == 0) {
+                // PORT: the game's check plus Gen II PCNY event moves and Smeargle's Baton Pass (legal_moves.c)
+                if (Port_MoveIsLegal(row[0], *(row + j + 2), row[29]) == 0) {
                     // FAKE: `i << 0` is an arithmetic nop that keeps a separate
                     // copy of i for the divide and modulo pair. Without it the
                     // function scores 148.

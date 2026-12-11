@@ -508,7 +508,7 @@ s32 func_8290FB3C(s32 arg0, s32 arg1) {
     func_8004C8C0(0x32);
     func_8004C4B0(0x30);
     func_8290FB1C();
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_80008514(temp_s2);
     func_8290FA30();
     do {

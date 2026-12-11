@@ -1421,7 +1421,10 @@ M2C_UNK func_88305B84();                            /* extern */
 M2C_UNK func_88307C2C();                            /* extern */
 M2C_UNK func_88600270();                            /* extern */
 M2C_UNK func_88600CC8(u16);                         /* extern */
-extern M2C_UNK D_880068C0;
+// PORT: the N64 sound buffer sits at 0x880068C0 inside fragment 30's bss (0x8380 bytes). Here D_880068C0 aliases
+// D_88006860 + 96, whose storage is only 3120 bytes, so the audio DMA overwrote the globals that follow it (the same
+// overrun the Lab PC evolution view had). The sound engine gets a buffer of its own, the size the Quiz allocates.
+static u8 sPokedexAudioBuffer[0x8400] __attribute__((aligned(16)));
 
 
 extern M2C_UNK D_88308968;
@@ -1441,7 +1444,7 @@ void func_883051E4(s32 arg0, s32 arg1) {
     D_88006860 = 1;
     if (arg0 == 0) {
         D_88601890 = Util_Malloc(0x394);
-        Audio_InitializeBufferMemory(&D_880068C0);
+        Audio_InitializeBufferMemory(sPokedexAudioBuffer);
         if (func_8800005C() != 0) {
             M2C_FIELD(D_88601890, s32 *, 0) = 1;
             *D_88308DF8 = 1;

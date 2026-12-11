@@ -1,0 +1,122 @@
+# Challenge Cup (Poke Ball class) won, then the victory parade (fragment67's champion scene): each of the six
+# Pokemon with its name, then the closing shot (the trophy comes down, CHALLENGE CUP / POKe BALL / CLEAR!). 8 battles,
+# each won with Dragon Rage (82: no Gen 2 immunity) on 1%-HP COM Pokemon that only Splash. ~82k frames: port ~10 min,
+# ares ~75 min.
+# ares reaches the parade ~140 frames later than the port and falls ~12 more behind per Pokemon (model loading), ~200
+# at the closing shot, so its window is centred 170 frames after each checkpoint.
+@ares_delay 170
+@window 80 80
+@save round1.challengecup=0  # changes nothing: gives ares a flash chip
+@rng 1234
+@moves1 82,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+LEFT 100
+A 400
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win1
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win2
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win3
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win4
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win5
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win6
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:win7
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1000 shot:parade_0
+100 shot:parade_1
+100 shot:parade_2
+100 shot:parade_3
+100 shot:parade_4
+100 shot:parade_5
+100 shot:parade_6
+100 shot:parade_7
+100 shot:parade_8
+100 shot:parade_9
+100 shot:parade_10
+100 shot:parade_11
+100 shot:parade_12
+100 shot:closing_1
+100 shot:closing_2
+100 shot:closing_3
+100 shot:closing_4
+100 shot:closing_5
+100 shot:closing_6

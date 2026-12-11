@@ -557,7 +557,7 @@ u32 func_82B00BE0(uintptr_t arg0, uintptr_t arg1) { // PORT: fragment entry (poi
     Gfx_InitDisplayListBuffers(0x10000, 0);
     configuration = StageContext_Allocate(1, 0, 2, 0, 2, 1);
     func_80047588(0x1C, 0);
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_80055948(3);
     func_8005A014(0);
     func_8005A014(1);

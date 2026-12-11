@@ -331,7 +331,7 @@ s32 func_82504628(s32 arg0, InitCAE0 *arg1) {
     Gfx_InitDisplayListBuffers(0x10000, 0);
     config = StageContext_Allocate(1, 0, 2, 0, 2, 1);
     func_80047588(28, 0);
-    Asset_LoadToSegment(((u32)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_80055948(3);
     func_82502854(state);
     func_80008514(config);

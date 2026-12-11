@@ -38,7 +38,7 @@ void func_829062B0(s32 arg0) {
     gSPMatrix(D_800D0510++, sp30, G_MTX_PUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     temp_v0_2 = D_800D0510;
     D_800D0510 = temp_v0_2 + 1;
-    gSPVertex(temp_v0_2, &D_82912328, 4, 0); // PORT: was (u32)
+    gSPVertex(temp_v0_2, D_82912328, 4, 0); // PORT: was (u32)
     temp_v0_2 = D_800D0510;
     D_800D0510 = temp_v0_2 + 1;
     gSP2Triangles(temp_v0_2, 0, 1, 2, 0, 0, 2, 3, 0);

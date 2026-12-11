@@ -1328,20 +1328,14 @@ extern Gfx D_82911F70[];
 extern s32 D_82911FA0[];
 extern s32 D_82911FB0[];
 extern s32 D_82911FC0[];
-extern f32 D_82911FD0[];
-extern f32 D_82911FD4[];
-extern s32 D_82911FD8[];
-extern u8 D_82911FDD[];
-extern u8 D_82911FDE[];
-extern u8 D_82911FDF[];
-extern u8 D_82911FE0[];
+// PORT: D_82911FD0..D_82911FE0 are fields of one table, F67CupClearRow D_82911FD0[10] in fragment67.h
 extern f32 D_82912098;
 extern f32 D_8291209C;
 extern f32 D_829120A0;
-extern s32 D_829120A4;
+extern u8 D_829120A4[4]; // PORT: per-block text alphas read byte by byte (func_8290367C); as s32 the host order reversed them
 extern u8 D_829120C0[];
 extern u8 D_82912228[];
-extern s32 D_82912328;
+extern Vtx D_82912328[4]; // PORT: the closing shot's sparkle quad (func_829062B0): lifted as s32 words it had x/y and s/t swapped
 extern f32 D_82912370;
 extern f32 D_8291237C;
 extern f32 D_82912388;
@@ -1362,7 +1356,7 @@ extern f32 D_8291244C;
 extern f32 D_8291245C;
 extern f32 D_8291246C;
 extern f32 D_8291247C;
-extern u8 D_8291248C;
+extern f32 D_8291248C; // PORT: f32, not u8: the name's last colour target (RGBA floats), which the lifter left big-endian as bytes
 extern Gfx D_829124A0[];
 extern Gfx D_829124D0[];
 extern void* D_82912E80;

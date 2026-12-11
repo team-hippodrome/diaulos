@@ -25,7 +25,7 @@ s32 fragment28_main(UNUSED s32 arg0, UNUSED s32 arg1) {
     Gfx_InitDisplayListBuffers(0x30000, 0);
     StageContext_Allocate(0, 1, 3, 1, 2, 1);
     D_8FE00118 = func_80047588(7, 0);
-    Asset_LoadToSegment((((u32)&D_1000000 & 0x0F000000) >> 24), D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     Fragment_Load((((u32)&D_81000000 & 0x0FF00000) >> 20) - 0x10, fragment26_ROM_START, fragment27_ROM_START);
     func_80047610();
     Gfx_FreeDisplayListBuffers();

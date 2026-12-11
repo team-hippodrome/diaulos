@@ -143,7 +143,7 @@ s32 func_83F002F4(s32 arg0, M2C_UNK arg1) {
     func_8004C09C(3);
     func_8004C8C0(0xED);
     func_80047588(0x18, 0);
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_83F00020();
     func_80008514(sp24);
     func_83F00298();

@@ -1870,7 +1870,7 @@ s32 Fragment53_RunScene(s32 arg0, void *context) {
     D_8650DB18 = func_8004DEF8(0x3B);
     D_8650DB1C = (void *)func_8004D690(15);
     func_80047588(D_8650DAE0 | 5 | D_8650DA90, 0);
-    Asset_LoadToSegment((0x01000000 /* D_1000000 */ & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_87F00030();
     func_87F01F34(D_8650DB10);
     func_86505EA8();

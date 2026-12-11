@@ -912,7 +912,7 @@ void func_831020D0(s32 arg0, uintptr_t arg1) { // PORT: arg1 is the setup record
     void *sp24; // PORT: a pointer (was 32-bit)
     u8 *sp20;
 
-    Asset_LoadToSegment((s32)(((u32)(s32)&D_1000000 & 0x0F000000) >> 24), &D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
     func_80055948(3);
     sp20 = MainPool_AllocState(main_pool_get_available(), 0);
     D_83103CA4 = func_81600E28(sp20, 1, 0xA);

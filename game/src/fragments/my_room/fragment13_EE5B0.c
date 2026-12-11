@@ -240,7 +240,7 @@ s32 func_82400A9C(s32 arg0, s32 arg1) {
     fragment3_main(D_824092EC);
     func_80047588(0xF, 0);
     func_82401000();
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_80057908((u8)arg0);
     func_82400704(arg0);
     func_80008514(sp24);

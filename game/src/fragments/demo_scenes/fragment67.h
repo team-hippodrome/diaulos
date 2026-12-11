@@ -47,15 +47,72 @@ typedef struct unk_D_82911E50 {
     /* 0x20 */ unk_D_82911E50_Pair *unk_20;
 } unk_D_82911E50; // size = 0x24
 
+// The champion scene's camera shot per mode (F67ChampionScene.mode: 0..5 the Pokemon, 6 the closing shot). The first
+// three fields place the camera when a Pokemon appears (func_82903058), the next three are the orbit it then follows
+// (func_8290430C). ROM row 0: 1536, 0, 3.0, -910, -9102, 1.8, 45.0, 0.8, 0.001.
+// PORT: the first eight bytes and fovy were char padding, so the lifter left them big-endian (a ~0 fovy and distance:
+// the camera saw one flat colour).
 typedef struct Rec28_82912DB8 {
-    /* 0x00 */ char pad0[8];
-    /* 0x08 */ s16 unk_08;
-    /* 0x0A */ s16 unk_0A;
-    /* 0x0C */ f32 unk_0C;
-    /* 0x10 */ char pad10[4];
-    /* 0x14 */ f32 unk_14;
-    /* 0x18 */ f32 unk_18;
-} Rec28_82912DB8;
+    /* 0x00 */ s16 startPitch;
+    /* 0x02 */ s16 startYawOffset; // subtracted from the Pokemon's yaw
+    /* 0x04 */ f32 startDistanceScale; // times the species row's distance (D_82919CE0 + 4)
+    /* 0x08 */ s16 pitch;
+    /* 0x0A */ s16 yawOffset;
+    /* 0x0C */ f32 distanceScale; // times D_82919CE4
+    /* 0x10 */ f32 fovy;
+    /* 0x14 */ f32 zoomTarget;
+    /* 0x18 */ f32 zoomStep;
+} Rec28_82912DB8; // size = 0x1C
+
+// The cup-clear shot's row per cup and class (D_82919C10, set in func_829054F8: 0 for cup kind 0, 1 for kind 3,
+// 2..5 and 6..9 for kinds 1 and 2 by class). ROM row 0: 90.0, 800.0, 0x48, 00 00 00 00, ff.
+// PORT: one typed table; the decomp read it through D_82911FD4/FD8/FDD/FDE/FDF/FE0 at row * 0x14, and the lifter
+// typed only row 0's first words, so rows 1-9 stayed big-endian bytes (panel id, heights, image indices).
+typedef struct F67CupClearRow {
+    /* 0x00 */ f32 atYOffset;    // the camera's look-at height above the descending panel model (func_82904794)
+    /* 0x04 */ f32 startY;       // that model's starting height (func_829035C4)
+    /* 0x08 */ s32 panelId;      // func_8004DDF4 / WidgetTree_RunMessagePanelSilent (the model of the closing shot)
+    /* 0x0C */ u8 unk_0C;        // or-ed into the middle text block's flags (func_829048A0)
+    /* 0x0D */ u8 imageIndex1;   // index into D_82911FA0 (func_82903CDC, drawn at y 0x10)
+    /* 0x0E */ u8 imageIndex2;   // index into D_82911FB0 (func_82903E70, y 0x2C)
+    /* 0x0F */ u8 imageIndex3;   // index into D_82911FC0 (func_82903DC0, at 0x1A, 9)
+    /* 0x10 */ s8 slideDirection; // the third text block slides in from the right (<0) or the left (func_8290367C)
+    /* 0x11 */ u8 pad11[3];
+} F67CupClearRow; // size = 0x14
+extern F67CupClearRow D_82911FD0[10];
+
+// The champion scene's camera state at D_82919C88 (N64 layout: no pointers, and the lifted aliases D_82919C94 and
+// D_82919CCA sit at their N64 offsets in its storage). The retail code reached these fields as D_82919C38 + 0x50 and
+// up, because the N64 block at D_82919C38 runs on into D_82919C88.
+typedef struct F67ChampionCameraState {
+    /* 0x00 */ Vec3f pivot;      // D_82919C88: the orbit's centre (func_829043B4)
+    /* 0x0C */ Vec3f startAt;    // D_82919C94: where the camera looks when the Pokemon appears
+    /* 0x18 */ u8 unk_18[0xC];
+    /* 0x24 */ f32 distance;     // the species row's distance times the shot's startDistanceScale
+    /* 0x28 */ u8 unk_28[4];
+    /* 0x2C */ f32 unk_2C;       // the species row's +0x0C, +0x1C and +0x20
+    /* 0x30 */ f32 unk_30;
+    /* 0x34 */ f32 unk_34;
+    /* 0x38 */ f32 fovyTarget;   // the camera's fovy eases towards it (func_829043B4)
+    /* 0x3C */ u8 unk_3C[4];
+    /* 0x40 */ s16 pitch;
+    /* 0x42 */ s16 yaw;          // D_82919CCA
+} F67ChampionCameraState;
+#define F67_CHAMPION_CAMERA ((F67ChampionCameraState *)D_82919C88)
+
+// The orbit state that follows the camera pointer in D_82919C38's own storage (offsets 0x3C..0x4F are the N64 ones;
+// the host pointer is 8 bytes, which the padding absorbs).
+typedef struct F67ChampionOrbit {
+    /* 0x00 */ struct S1_unk_D_86002F34_00C *camera; // D_82919C38 itself
+    /* 0x08 */ u8 pad[0x3C - sizeof(void *)];
+    /* 0x3C */ s16 pitch;
+    /* 0x3E */ s16 yaw;
+    /* 0x40 */ f32 distance;
+    /* 0x44 */ f32 zoom;
+    /* 0x48 */ f32 zoomStep;
+    /* 0x4C */ f32 zoomTarget;
+} F67ChampionOrbit;
+#define F67_CHAMPION_ORBIT ((F67ChampionOrbit *)&D_82919C38)
 
 typedef struct {
     u8 unk_00[8];

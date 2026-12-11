@@ -112,7 +112,7 @@ s32 func_8600CFDC(u8 *arg0, void *arg1) {
     sp20 = StageContext_Allocate(0, 1, 3, 1, 2, 1);
     func_8004C09C(0x123);
     func_8004C8C0(0x97);
-    Asset_LoadToSegment(((u32)(uintptr_t)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8600CDD0(arg1);
     // PORT: D_8601569C is the instructions screen's status word (blob 0x7584 + 8: the fonts its UI tree needs, set by
     // func_8004DCFC); the screen lives in gF47.instructions, so the blob word stayed 0 and those fonts never loaded

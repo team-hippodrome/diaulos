@@ -2479,7 +2479,7 @@ s32 func_8AE0626C(s32 arg0, s32 arg1) {
         }
     }
     func_80047588(1, 0);
-    Asset_LoadToSegment((((u32)D_1000000 & 0x0F000000) >> 24), D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     Fragment_Load(((((u32)D_81000000 & 0x0FF00000) >> 20) - 0x10), fragment26_ROM_START, fragment27_ROM_START);
     func_8AE029D0();
     func_80008514(sp24);

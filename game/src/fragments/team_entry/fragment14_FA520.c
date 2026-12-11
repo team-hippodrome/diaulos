@@ -243,7 +243,7 @@ s32 func_813029F0(uintptr_t arg0, uintptr_t arg1) { // PORT: arg1 is the setup r
     D_81331970 = Fragment14_PreloadSelectionResource(D_8133197C);
     func_80047588(0x1C, 0);
     func_816031F4();
-    Asset_LoadToSegment((u32)((uintptr_t)D_1000000 & 0x0F000000) >> 0x18, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8130251C();
     if (D_81311D50 != 0) {
         func_80008514(sp24);

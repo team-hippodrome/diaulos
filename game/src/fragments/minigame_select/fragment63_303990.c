@@ -671,7 +671,7 @@ s32 func_87E01424(s32 arg0, u8 *arg1) { // PORT: arg1 is the session record (was
     D_87E1BA20->session = arg1;
     func_87F0DBE0(D_87E1BA20->unk_30F4, display);
     func_8004C09C(295);
-    Asset_LoadToSegment(((u32)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_87E1144C(&D_87E1BA20->unk_24C8, D_87E1BA20->session);
     func_80047588(D_87E1BA20->unk_24C8.errors | 1, 0); // N64 0x2784
     func_87F0EECC();

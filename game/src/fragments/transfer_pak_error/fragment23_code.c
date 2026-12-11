@@ -645,7 +645,7 @@ s32 fragment23_main(uintptr_t arg0, uintptr_t arg1) {
     func_8004C8C0(0x74);
     func_8004C8C0(0xE);
     func_80047588(0x1C, 0);
-    Asset_LoadToSegment((s32) ((u32) ((s32) D_1000000 & 0x0F000000) >> 0x18), &D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
     func_82A00C84((s32)arg0, (s32)arg1);
     func_80008514(sp24);
     func_82A016C4();

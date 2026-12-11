@@ -1506,7 +1506,7 @@ s32 func_83403560(s32 arg0, s16 *arg1) {
     func_8004C8C0(0xF9);
     func_8004C8C0(0xF8);
     func_80047588(0x13, 0);
-    Asset_LoadToSegment((u32) ((s32) &D_1000000 & 0x0F000000) >> 0x18, &D_446E30, &D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_83400B98();
     func_80008514(sp4C);
     func_87F0DBE0(&D_83404170, sp4C);

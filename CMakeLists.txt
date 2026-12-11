@@ -179,7 +179,8 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/memory_screen.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/hue_choice.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/harder_rival.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/seeded_cup.c)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/seeded_cup.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/legal_moves.c)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ultralib_sources.txt)
 # Game-code diagnostics: -Wall -Wextra without -Werror, minus the warnings decompiled code produces by design.
 set(PORT_GAME_WARNINGS

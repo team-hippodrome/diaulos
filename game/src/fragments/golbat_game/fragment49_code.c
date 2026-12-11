@@ -3262,7 +3262,7 @@ s32 fragment49_main(s32 arg0, void *arg1) {
     func_8004C8C0(0xDE);
     func_87F061D0();
     func_80047588(D_8610AD20->panel.status | (D_8610AD20->instructions.status | 0x28), 0);
-    Asset_LoadToSegment(1 /* segment of D_1000000 */, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_86107A20();
     func_80008514(stage);
     func_86109864();

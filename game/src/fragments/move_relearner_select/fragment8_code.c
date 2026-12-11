@@ -807,7 +807,7 @@ void func_81801794(void);
 void func_82F01DC4(s32 arg0, s32 arg1) {
     void *sp24; // PORT: a pointer (was 32-bit)
 
-    Asset_LoadToSegment((s32) ((u32) ((s32) D_1000000 & 0x0F000000) >> 0x18), &D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     sp24 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
     func_8004C09C(0x10F);

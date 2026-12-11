@@ -212,7 +212,7 @@ void func_882246FC(void) {
         /* Empty-state test evaluated twice: when the 0x4000 button test below
            falls through, it joins the second copy, which feeds the 0x8000 test. */
         if (((*(s16 *)((u8 *)D_88234860 + 4) == 0) &&
-             (*(void **)((u8 *)D_88234860 + 8) == NULL) &&
+             (*(s32 *)((u8 *)D_88234860 + 8) == 0) && // PORT: 4-byte widget flag (a host pointer read also covered cursor and top)
              (*(s16 *)((u8 *)D_88234860 + 0x26) == 0))) {
             state_empty = 1;
         } else {
@@ -226,7 +226,7 @@ void func_882246FC(void) {
             }
         }
         if (((*(s16 *)((u8 *)D_88234860 + 4) == 0) &&
-             (*(void **)((u8 *)D_88234860 + 8) == NULL) &&
+             (*(s32 *)((u8 *)D_88234860 + 8) == 0) && // PORT: 4-byte widget flag (a host pointer read also covered cursor and top)
              (*(s16 *)((u8 *)D_88234860 + 0x26) == 0))) {
             state_empty = 1;
         } else {

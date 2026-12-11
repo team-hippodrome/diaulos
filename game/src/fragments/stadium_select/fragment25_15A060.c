@@ -604,7 +604,7 @@ void func_8210144C(WhiteCityState *arg0, s32 arg1) {
         func_80057944((u8) var_s0);
         var_s0 += 1;
     } while (var_s0 != 4);
-    Asset_LoadToSegment((s32) ((u32) ((s32) D_1000000 & 0x0F000000) >> 0x18), D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     func_80047588(8, 0);
     func_80008514(StageContext_Allocate(1, 0, 2, 0, 2, 1));

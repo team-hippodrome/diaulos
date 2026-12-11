@@ -283,7 +283,7 @@ s32 func_822003EC(u32 arg0, intptr_t arg1) { // PORT: arg1 is Game_State02_Run's
     func_8004C09C(263);
     func_80055948(3);
     func_82200184(&sSlideState, arg1);
-    Asset_LoadToSegment(((u32)D_1000000 & 0x0F000000) >> 24, D_446E30, D_447D00, 0);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_80008514(configuration);
     while (phase >= 0) {
         main_pool_push_state(0x6D707263); // "mprc"

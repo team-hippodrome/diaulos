@@ -765,13 +765,18 @@ void func_88902624(s32 mode, u8 *pokemon, s8 level) {
 }
 
 extern void func_80042F94(void *, void *);
-extern u8 D_880068C0[];
 extern void func_88005048(void);
+
+// PORT: the N64 sound buffer sits at 0x880068C0 inside fragment 30's bss (0x8380 bytes, up to 0x8800EC40). Here D_880068C0
+// aliases D_88006860 + 96, whose storage is only 3120 bytes, so the audio DMA overwrote the globals that follow it (D_8800EF18,
+// the window open/close time, among them): the view's window then counted down in state 2 and closed by itself, handing
+// the input back to the list. The sound engine gets a buffer of its own.
+static u8 sEvolutionAudioBuffer[0x8400] __attribute__((aligned(16)));
 
 u8 LabPC_OpenEvolutionView(s32 kind, u8 *pokemon, s8 slot, s32 context,
                          s32 *cb2, s32 *cb3, void (*done)(void), u8 delay) {
     func_80042F94(D_88904190->unk_60, pokemon);
-    Audio_InitializeBufferMemory(D_880068C0);
+    Audio_InitializeBufferMemory(sEvolutionAudioBuffer);
     if (kind == 0) {
         D_88904190->unk_12D = -26;
         D_88904190->unk_12E = -57;
