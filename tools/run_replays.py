@@ -98,7 +98,8 @@ def run_one(name, stop, env_extra, rom, update):
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=(os.name == "nt")) as tmp:
         env = dict(os.environ)
         env.update({
-            "PORT_HIDDEN_WINDOW": "1", "PORT_SPEED": "max", "PORT_EXIT_ON_FREEZE": "1", "PORT_GB_RTC": "0",
+            "PORT_HIDDEN_WINDOW": "1", "PORT_SPEED": "max", "PORT_EXIT_ON_FREEZE": "1", "PORT_SCREENSHOT_NOSTOP": "1",  # (the picture is only wanted at the stop frame: no early stop on a still screen)
+            "PORT_GB_RTC": "0",
             "PORT_REPLAY": rec, "PORT_RECORD": os.path.join(tmp, "out.rec"),
             "PORT_STOP_AT": str(stop), "PORT_SCREENSHOT_DIR": tmp, "PORT_SRAM_FILE": os.path.join(tmp, "save.sra"),
             "PORT_FLASH_FILE": os.path.join(tmp, "save.flash"),
