@@ -130,6 +130,9 @@ typedef struct Fragment4DefinitionView {
 
 // The state every widget menu starts with (0x38 on the N64). Menus extend it; their scalar fields keep their N64
 // offsets relative to the end of this header (see Fragment4_StateField), and their pointers go after them.
+// PORT: packed to 4 so the header is 0x44 bytes (the N64's 0x38 plus the three pointers' extra 4 bytes each): the scalars
+// sit at their N64 offset + 0xC and a menu's extension at its N64 offset + 0xC, as the scripts' state offsets expect.
+#pragma pack(push, 4)
 typedef struct Fragment4StateView {
     /* 0x00 */ Fragment4DefinitionView **definitions;
     /* 0x04 */ void *unk_04; // the widget tree context (func_81600E28) or NULL (was an s32)
@@ -152,6 +155,8 @@ typedef struct Fragment4StateView {
     /* 0x30 */ s32 unk_30;
     /* 0x34 */ s32 unk_34;
 } Fragment4StateView;
+#pragma pack(pop)
+_Static_assert(sizeof(Fragment4StateView) == 0x44, "the host widget state header");
 
 // PORT: the host address of the state field a script names by its N64 offset: header fields keep their order, and
 // a menu's extension starts right after the host header.

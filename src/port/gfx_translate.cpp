@@ -8,6 +8,7 @@
 #include <ultra64.h>
 #include <port_compat.h>
 
+#include <algorithm>
 #include <cstdint>
 #include "port_platform.h"
 #include "interp.h"
@@ -32,6 +33,8 @@ uintptr_t Memmap_GetSegmentVaddr(uintptr_t mask);
 uintptr_t Memmap_GetFragmentVaddr(void* addr);
 }
 
+extern "C" unsigned char gPortHeap[96 * 1024 * 1024]; // the game's main pool (stubs.c)
+
 namespace {
 
 uintptr_t gListSegs[16]; // see TranslateList: segment bases set inside the lists being translated
@@ -42,12 +45,100 @@ std::unordered_map<const void*, void*> gPaletteDescCache; // Port_PaletteDescAt
 // Translated lists, vertices and matrices. When the cache is dropped the arena is retired, not freed: lists built
 // from it may still be queued for the renderer, so it is freed once a few frames have been rendered since
 // (Port_GfxFrameDone). Without this every flush kept a full copy of the scene (gigabytes within minutes in battle).
+//
+// A retired translation can still be pointed at long after that: game code that writes a display-list command (a G_DL
+// of gSPDisplayList) through Port_GfxPrepareDL stores the translation's address, and a list the game builds once and
+// draws for as long as its scene lasts (a model's list in the game heap, a lifted list patched in place) keeps that
+// address across any number of cache flushes. Freeing such a translation left the list calling freed memory that the
+// host allocator soon gave to something else (a log line, asset data): garbage opcodes, then a wild jump, in whatever
+// run happened to reuse the block first. So an arena past its grace period is only freed after a sweep (SweepRetired)
+// that finds no pointer into a translation in the game heap or in lifted data; those stay until nothing points at them.
 std::deque<std::vector<uint8_t>> gArena;
 size_t gArenaBytes = 0;
 uint64_t gFramesDone = 0;
 std::deque<std::pair<uint64_t, std::deque<std::vector<uint8_t>>>> gRetired; // frame count when retired, arena
-constexpr uint64_t kRetireFrames = 4;           // rendered frames before a retired arena is freed
+std::deque<std::vector<uint8_t>> gDue;      // retired translations past the grace period, waiting for a sweep
+size_t gDueBytes = 0;
+std::deque<std::vector<uint8_t>> gPinned;   // translations the last sweep found still referenced
+uint64_t gLastSweep = 0;
+std::mutex gSweepLock;                       // one sweep at a time (it runs without gLock)
+// PORT_ARENA_STRESS=1 (debugging): a short grace period, a sweep every few frames, and freed translations are filled
+// with 0xA5, so a list that still points at one fails at once and the same way in every run instead of when the
+// allocator happens to reuse the block.
+const bool kStress = getenv("PORT_ARENA_STRESS") != nullptr;
+const uint64_t kRetireFrames = kStress ? 1 : 4;  // rendered frames before a retired arena is swept
 constexpr size_t kArenaLimit = 32u << 20;       // vertices and matrices are translated on every use: retire when larger
+constexpr size_t kSweepBytes = 16u << 20;       // retired bytes that call for a sweep
+constexpr uint64_t kSweepFrames = 600;          // rendered frames after which retired bytes are swept anyway
+
+// The pointers into a set of translations found in memory the game writes its lists to.
+struct PointerIndex {
+    struct Range { uintptr_t lo, hi; size_t idx; };
+    std::vector<Range> ranges;   // sorted by address
+    std::vector<char> hit;       // per translation: something points into it
+    std::vector<size_t> work;    // newly hit translations whose own contents are still to be read
+    uintptr_t lo = UINTPTR_MAX, hi = 0;
+
+    explicit PointerIndex(const std::vector<std::vector<uint8_t>*>& v) : hit(v.size(), 0) {
+        for (size_t i = 0; i < v.size(); i++) {
+            if (v[i]->empty()) continue;
+            uintptr_t a = (uintptr_t)v[i]->data();
+            ranges.push_back({ a, a + v[i]->size(), i });
+            lo = std::min(lo, a);
+            hi = std::max(hi, a + v[i]->size());
+        }
+        std::sort(ranges.begin(), ranges.end(), [](const Range& a, const Range& b) { return a.lo < b.lo; });
+    }
+    // every aligned 8-byte word of [p, p + n) that points into a translation
+    void Scan(const void* p, size_t n) {
+        if (ranges.empty()) return;
+        const uintptr_t* w = (const uintptr_t*)(((uintptr_t)p + 7) & ~(uintptr_t)7);
+        const uintptr_t* e = (const uintptr_t*)(((uintptr_t)p + n) & ~(uintptr_t)7);
+        const uintptr_t span = hi - lo;
+        for (; w < e; w++) {
+            uintptr_t x = *w;
+            if (x - lo >= span) continue;
+            auto it = std::upper_bound(ranges.begin(), ranges.end(), x, [](uintptr_t v, const Range& r) { return v < r.lo; });
+            if (it == ranges.begin()) continue;
+            --it;
+            if (x < it->hi && !hit[it->idx]) {
+                hit[it->idx] = 1;
+                work.push_back(it->idx);
+            }
+        }
+    }
+};
+
+// Frees the retired translations that nothing points at any more. The roots are the game heap and the lifted data
+// (where game-built and patched lists live); a translation that is hit keeps what its own words point at (a
+// translated list calling others, its vertices) alive too. Runs without gLock: the translations are not reachable
+// from the cache any more, and the memory read is only written by game code (a word being copied while it is read
+// could be missed, but what game code stores comes from the current arena, not from a retired one).
+void SweepRetired(std::deque<std::vector<uint8_t>>& cands) {
+    std::vector<std::vector<uint8_t>*> v;
+    for (auto& c : cands) v.push_back(&c);
+    PointerIndex idx(v);
+    idx.Scan(gPortHeap, sizeof gPortHeap);
+    for (uint32_t i = 0; i < gLiftSymCount; i++) {
+        const LiftSym* sy = &gLiftSyms[i];
+        if (sy->host != nullptr) idx.Scan(sy->host, (size_t)gLiftTypes[sy->type].hostSize * sy->count);
+    }
+    while (!idx.work.empty()) {
+        size_t i = idx.work.back();
+        idx.work.pop_back();
+        idx.Scan(v[i]->data(), v[i]->size());
+    }
+    std::deque<std::vector<uint8_t>> kept;
+    for (size_t i = 0; i < v.size(); i++) {
+        if (idx.hit[i]) {
+            kept.push_back(std::move(*v[i]));
+        } else if (kStress) {
+            memset(v[i]->data(), 0xA5, v[i]->size());
+        }
+    }
+    cands.clear();
+    gPinned = std::move(kept);
+}
 
 void RetireArena() {
     gCache.clear();
@@ -571,12 +662,38 @@ void Port_GfxFlushCache(void) {
     RetireArena();
 }
 
-// A frame was rendered (or only tracked): frees arenas retired long enough ago that no queued list uses them.
+// A frame was rendered (or only tracked): retired arenas that were retired long enough ago that no queued list uses
+// them become due; due ones are swept now and then (SweepRetired).
 void Port_GfxFrameDone(void) {
-    std::lock_guard<std::mutex> g(gLock);
-    gFramesDone++;
-    while (!gRetired.empty() && gRetired.front().first + kRetireFrames <= gFramesDone) gRetired.pop_front();
-    if (gArenaBytes > kArenaLimit) RetireArena();
+    std::deque<std::vector<uint8_t>> cands;
+    {
+        std::lock_guard<std::mutex> g(gLock);
+        gFramesDone++;
+        while (!gRetired.empty() && gRetired.front().first + kRetireFrames <= gFramesDone) {
+            for (auto& v : gRetired.front().second) {
+                gDueBytes += v.size();
+                gDue.push_back(std::move(v));
+            }
+            gRetired.pop_front();
+        }
+        if (gArenaBytes > kArenaLimit) RetireArena();
+        if (gDueBytes >= kSweepBytes || (gDueBytes > 0 && gFramesDone >= gLastSweep + (kStress ? 8 : kSweepFrames))) {
+            cands = std::move(gDue);
+            gDue.clear();
+            gDueBytes = 0;
+            gLastSweep = gFramesDone;
+        }
+    }
+    if (cands.empty()) return;
+    std::unique_lock<std::mutex> sw(gSweepLock, std::try_to_lock);
+    if (!sw.owns_lock()) { // (another thread is sweeping: these wait for the next sweep)
+        std::lock_guard<std::mutex> g(gLock);
+        for (auto& v : cands) { gDueBytes += v.size(); gDue.push_back(std::move(v)); }
+        return;
+    }
+    for (auto& v : gPinned) cands.push_back(std::move(v)); // the survivors of the last sweep are looked at again
+    gPinned.clear();
+    SweepRetired(cands);
 }
 
 } // extern "C"

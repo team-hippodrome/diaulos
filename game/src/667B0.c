@@ -1,5 +1,6 @@
 #include "global.h"
 #include "667B0.h"
+#include "enhancements/enhancements.h"
 
 
 extern u8 fragment11_ROM_START[];
@@ -55,6 +56,10 @@ void Game_State02_Run(void) {
             break;
         case 4:
             Game_SetState(19);
+            break;
+        case 6:
+            // PORT: the Japanese version's Mobile Stadium entry (gEnhancements.MobileStadium; its menu entry is off otherwise)
+            Game_SetState(Port_Enh_MobileStadiumEnabled() ? 18 : 1);
             break;
         case 7:
             switch (sp30.unk_08 & 0xFF00) {

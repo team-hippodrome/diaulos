@@ -1,0 +1,104 @@
+# Title -> Gym Leader Castle (save editor: everything cleared except Red) -> Kanto -> Red (LEFT x3 from Brock) ->
+# Rental Only -> Red with one-hit KOs (@hp2 1, Dragon Rage, which nothing is immune to in Gen 2) ->
+# the KANTO / GYM LEADER CASTLE / CLEAR! banner (fragment1, shots c000..c1600). Johto counterpart: johto_castle_clear.route
+@save round1:clear round1.rival_defeated=1 round1.kanto=255
+@rng 1234
+@moves1 82,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+A 400
+A 400
+300
+UP 200 UP 200 UP 200 LEFT 200 LEFT 200
+A 600
+600
+CR 300 shot:kanto
+LEFT 100 LEFT 100 LEFT 100 shot:red_cursor
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:red_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+# no speech after Red: the banner follows the battle's end on its own (no presses, or the DODRIO GB award skips it)
+400 shot:c000
+25 shot:c0025
+25 shot:c0050
+25 shot:c0075
+25 shot:c0100
+25 shot:c0125
+25 shot:c0150
+25 shot:c0175
+25 shot:c0200
+25 shot:c0225
+25 shot:c0250
+25 shot:c0275
+25 shot:c0300
+25 shot:c0325
+25 shot:c0350
+25 shot:c0375
+25 shot:c0400
+25 shot:c0425
+25 shot:c0450
+25 shot:c0475
+25 shot:c0500
+25 shot:c0525
+25 shot:c0550
+25 shot:c0575
+25 shot:c0600
+25 shot:c0625
+25 shot:c0650
+25 shot:c0675
+25 shot:c0700
+25 shot:c0725
+25 shot:c0750
+25 shot:c0775
+25 shot:c0800
+25 shot:c0825
+25 shot:c0850
+25 shot:c0875
+25 shot:c0900
+25 shot:c0925
+25 shot:c0950
+25 shot:c0975
+25 shot:c1000
+25 shot:c1025
+25 shot:c1050
+25 shot:c1075
+25 shot:c1100
+25 shot:c1125
+25 shot:c1150
+25 shot:c1175
+25 shot:c1200
+25 shot:c1225
+25 shot:c1250
+25 shot:c1275
+25 shot:c1300
+25 shot:c1325
+25 shot:c1350
+25 shot:c1375
+25 shot:c1400
+25 shot:c1425
+25 shot:c1450
+25 shot:c1475
+25 shot:c1500
+25 shot:c1525
+25 shot:c1550
+25 shot:c1575
+25 shot:c1600

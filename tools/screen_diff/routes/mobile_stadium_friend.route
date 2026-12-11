@@ -1,0 +1,74 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal: Friend's Data (the profile the port seeds from the party) > Select rules >
+# COM's Level > team order (1P picks three with C-left, C-up and B; COM is already "All ready!" and waits for the
+# player) > "Is this OK?" > battle (four turns) > result > back to Friend's Data. The "All ready!" on the COM side is not a
+# stall: the screen ends when 1P has picked too. Run with PORT_MOBILE_STADIUM=1 set (the route cannot set it).
+@gb crystal lab
+@moves1 33,33,33,33
+@moves2 150,150,150,150
+@hit
+@hp2 1
+@rng 1234
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 40
+A 200
+A 300 shot:g0
+A 300 shot:g1
+A 300 shot:g2
+A 100 shot:g3
+300 shot:g3b
+CL 100 CU 100 B 100 shot:g4
+A 100 shot:g4b
+A 400 shot:g5
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+300 shot:u0
+300 shot:u1
+300 shot:u2
+300 shot:u3
+300 shot:u4
+300 shot:u5
+300 shot:u6
+300 shot:u7
+

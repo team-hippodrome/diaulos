@@ -41,6 +41,11 @@ int Port_Enh_HarderRivalEnabled(void);
 void Port_Enh_SetHarderRivalEnabled(int on);
 void Port_Enh_HarderRivalPatchTable(unsigned char* table, unsigned short mode, int round2);
 
+// Mobile Stadium (the Japanese version's sixth main menu entry, in fragment 7): gEnhancements.MobileStadium, OFF by
+// default (PORT_MOBILE_STADIUM=0/1 overrides it). On: the main menu's MOBILE STADIUM entry is enabled and runs it.
+int Port_Enh_MobileStadiumEnabled(void);
+void Port_Enh_SetMobileStadiumEnabled(int on);
+
 // Seeded Challenge Cup (game_specific/2/SEEDED_CHALLENGE_CUP): gEnhancements.SeededChallengeCup, OFF by default
 // (PORT_SEEDED_CUP=0/1 overrides it). seeded_cup.c rolls a division's teams from one seed; Z on the division screen
 // opens the seed window (drawn by seed_entry.cpp from what seeded_cup.c publishes).
@@ -88,6 +93,7 @@ typedef struct PortEnhBattleView {
     int32_t viewer; // the side whose own Pokémon are known (0 against the COM), -1 if none
     uint8_t modelReady[2][HU_SIDE_MAX]; // the card's 3D model is drawn into its cell of the side's picture
     uint8_t species[2][HU_SIDE_MAX];    // (the dex number shown while there is no model)
+    uint8_t gender[2][HU_SIDE_MAX];     // the game's func_80064474: 0 genderless, 1 male, 2 female
     uint8_t orderSelect; // the battle order screen's: a 2D screen kept 4:3, so the bars go beside its 4:3 frame
 } PortEnhBattleView;
 // The cards' 3D models (card_models.c) are drawn into one off-screen picture per side, a row of

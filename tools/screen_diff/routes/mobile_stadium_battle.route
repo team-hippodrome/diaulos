@@ -1,0 +1,74 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1) with a US Pokemon Crystal cartridge (@gb crystal lab: $GB_SAV_CRYSTAL_LAB, the
+# Lab routes' save, party Chikorita L15, Pidgey L10, Sentret L3, Lugia L50). Main menu -> MOBILE STADIUM -> Crystal version ->
+# Battle Data (the team the port seeds from the party) -> Battle -> pick the side -> Anything Goes -> team order -> four turns
+# -> the result -> back to the Battle Data screen. Run with PORT_MOBILE_STADIUM=1 set (the route cannot set it).
+@gb crystal lab
+@moves1 33,33,33,33
+@moves2 150,150,150,150
+@hit
+@hp2 1
+@rng 1234
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+A 200
+A 200
+A 300 shot:t0
+RIGHT 40 A 300 shot:t1
+A 300 shot:t2
+RIGHT 40 shot:t3
+A 500 shot:t4
+600 shot:t4b
+A 100 shot:t5
+CL 100 CU 100 B 100 shot:t6
+A 400 shot:t7
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+300 shot:u0
+300 shot:u1
+300 shot:u2
+300 shot:u3
+300 shot:u4
+300 shot:u5
+300 shot:u6
+300 shot:u7

@@ -521,3 +521,76 @@ void Port_GbCartFlush(int channel) {
 }
 
 } // extern "C"
+
+// Mobile Stadium's records for a cartridge (game/src/585D0.c). The Japanese Pokémon Crystal keeps them in battery RAM
+// that the US cartridge doesn't have (and a US cartridge's RAM at those addresses holds boxes), so they are kept in a
+// file next to the cartridge's save: <save>.mobile, never in the save itself, which stays valid for the Game Boy game.
+//   0x00  "PSMB"                      0x04  u32 version (1)           0x08  u32 Dld size (0x1000)
+//   0x0C  u32 Ptp size (0x220)        0x10  u8 profile count (0/1)    0x14  u32 CRC-32 of the two blocks
+//   0x40  Dld block (rules and teams)  0x40 + Dld size: Ptp block (the profile)
+// Integers are little-endian; the blocks are the game's records in host byte order (little-endian on every host).
+namespace {
+constexpr uint32_t kMobileMagic = 0x424D5350; // "PSMB"
+constexpr uint32_t kMobileVersion = 1;
+constexpr size_t kMobileHeader = 0x40;
+
+uint32_t MobileCrc(const uint8_t* p, size_t n, uint32_t crc = 0xFFFFFFFFu) {
+    while (n--) {
+        crc ^= *p++;
+        for (int k = 0; k < 8; k++) crc = (crc >> 1) ^ (0xEDB88320u & (0u - (crc & 1)));
+    }
+    return crc;
+}
+void MobilePut32(uint8_t* p, uint32_t v) { for (int i = 0; i < 4; i++) p[i] = (uint8_t)(v >> (8 * i)); }
+uint32_t MobileGet32(const uint8_t* p) { return p[0] | p[1] << 8 | p[2] << 16 | (uint32_t)p[3] << 24; }
+} // namespace
+
+extern "C" {
+// Fills dld[dldSize], ptp[ptpSize] and *profileCount from the cartridge's sidecar. 0 when there is none, or it is not a
+// valid sidecar of these sizes (the caller then starts a new one).
+int Port_GbMobileLoad(int channel, uint8_t* dld, uint32_t dldSize, uint8_t* ptp, uint32_t ptpSize, uint8_t* profileCount) {
+    std::lock_guard<std::mutex> g(gLock);
+    if (channel < 0 || channel > 3 || !gCarts[channel].present || gCarts[channel].savePath.empty()) {
+        return 0;
+    }
+    FILE* f = Port::OpenFileUtf8((gCarts[channel].savePath + ".mobile").c_str(), "rb");
+    if (f == nullptr) {
+        return 0;
+    }
+    std::vector<uint8_t> data(kMobileHeader + dldSize + ptpSize + 1);
+    size_t n = fread(data.data(), 1, data.size(), f);
+    fclose(f);
+    if (n != kMobileHeader + dldSize + ptpSize || MobileGet32(&data[0]) != kMobileMagic ||
+        MobileGet32(&data[4]) != kMobileVersion || MobileGet32(&data[8]) != dldSize || MobileGet32(&data[12]) != ptpSize ||
+        MobileGet32(&data[0x14]) != ~MobileCrc(&data[kMobileHeader], dldSize + ptpSize)) {
+        fprintf(stderr, "[gbpak] controller %d: %s.mobile is not a valid Mobile Stadium file; starting a new one\n", channel + 1,
+                gCarts[channel].savePath.c_str());
+        return 0;
+    }
+    memcpy(dld, &data[kMobileHeader], dldSize);
+    memcpy(ptp, &data[kMobileHeader + dldSize], ptpSize);
+    *profileCount = data[0x10];
+    return 1;
+}
+
+void Port_GbMobileStore(int channel, const uint8_t* dld, uint32_t dldSize, const uint8_t* ptp, uint32_t ptpSize, uint8_t profileCount) {
+    std::lock_guard<std::mutex> g(gLock);
+    if (channel < 0 || channel > 3 || !gCarts[channel].present || gCarts[channel].savePath.empty()) {
+        return;
+    }
+    std::vector<uint8_t> data(kMobileHeader + dldSize + ptpSize, 0);
+    MobilePut32(&data[0], kMobileMagic);
+    MobilePut32(&data[4], kMobileVersion);
+    MobilePut32(&data[8], dldSize);
+    MobilePut32(&data[12], ptpSize);
+    data[0x10] = profileCount;
+    memcpy(&data[kMobileHeader], dld, dldSize);
+    memcpy(&data[kMobileHeader + dldSize], ptp, ptpSize);
+    MobilePut32(&data[0x14], ~MobileCrc(&data[kMobileHeader], dldSize + ptpSize));
+    std::string error;
+    if (!Port::WriteProtectedSave(std::filesystem::u8path(gCarts[channel].savePath + ".mobile"), data.data(), data.size(), error)) {
+        Port::ReportSaveFailure(error);
+        fprintf(stderr, "[gbpak] MOBILE SAVE FAILED: %s\n", error.c_str());
+    }
+}
+} // extern "C"

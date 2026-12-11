@@ -48,6 +48,7 @@
 #define ROW_SPECIES 0x00
 #define ROW_ITEM 0x01
 #define ROW_MOVES 0x02
+#define ROW_DVS 0x16 // native u16
 #define ROW_LEVEL 0x1D
 #define ROW_STATUS 0x24
 #define ROW_HP 0x26
@@ -641,7 +642,10 @@ u8 PortEnh_HuType(u8 t) {
 
 #define TEXT_MOVE_NAMES 6 // func_8004C874 table: entry move - 1 (0 = POUND)
 #define ROW_NICKNAME 0x34
+#define NAME_MALE 0xA9   // the font's ♂ (text table 13 entry 29)
+#define NAME_FEMALE 0xBE // ♀ (entry 30)
 #define NICKNAME_LEN 11
+extern s32 func_80064474(u8 species, u16 dvs); // 641E0.c: 0 genderless, 1 male, 2 female
 
 // What the summary bars draw (summary_bars.cpp), each frame the HUD is up.
 static void Publish(void) {
@@ -661,6 +665,14 @@ static void Publish(void) {
             // its nickname (an unnamed Pokémon's is its species name); it stays while transformed
             memcpy(nick, r + ROW_NICKNAME, NICKNAME_LEN);
             nick[NICKNAME_LEN] = '\0';
+            // its gender as the game shows it after a name (the order screen's func_81405CC4: species and DVs); a
+            // name that ends with that same symbol (Nidoran's species names) gives it to the card's mark instead
+            v.gender[s][i] = (u8)func_80064474(r[ROW_SPECIES], Half(r + ROW_DVS));
+            if (v.gender[s][i] != 0) {
+                const u8 mark = v.gender[s][i] == 1 ? NAME_MALE : NAME_FEMALE;
+                const size_t len = strlen(nick);
+                if (len > 1 && (u8)nick[len - 1] == mark) nick[len - 1] = '\0';
+            }
             Port_TextToUtf8(nick, v.names[s][i], PORT_ENH_TEXT);
             for (k = 0; k < HU_CARD_MOVES; k++) {
                 const u16 move = c->moves[k];

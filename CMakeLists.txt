@@ -79,6 +79,7 @@ set(PORT_MAIN_SOURCES
   src/port/enhancements/summary_bars.cpp
   src/port/enhancements/memory_screen.cpp
   src/port/enhancements/seed_entry.cpp
+  src/port/enhancements/game_glyphs.cpp
   # the port's own strings (translation/port.csv, English only so far)
   src/port/port_text.cpp
   # data the decomp keeps in assembly: host storage for it, filled from the ROM at runtime (tools/lift/gen_lift.py,

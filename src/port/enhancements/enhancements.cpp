@@ -76,6 +76,14 @@ extern "C" void Port_Enh_SetHarderRivalEnabled(int on) {
     SetSetting("gEnhancements.HarderRival", on);
 }
 
+extern "C" int Port_Enh_MobileStadiumEnabled(void) {
+    return Setting("PORT_MOBILE_STADIUM", "gEnhancements.MobileStadium", 0); // off by default (the spec)
+}
+
+extern "C" void Port_Enh_SetMobileStadiumEnabled(int on) {
+    SetSetting("gEnhancements.MobileStadium", on);
+}
+
 extern "C" int Port_Enh_SeededCupEnabled(void) {
     return Setting("PORT_SEEDED_CUP", "gEnhancements.SeededChallengeCup", 0); // off by default (the spec)
 }

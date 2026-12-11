@@ -1,0 +1,27 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal: Organize Data > Battle Data > Move to N64 > Yes, then Save and quit. The
+# Crystal bank (the <save>.mobile sidecar) is empty and the N64 Game Pak holds the team in the next launch: run it, then
+# same entry again with the same port_gb.sav, port_gb.sav.mobile and flash (a route cannot keep them between runs).
+@gb crystal lab
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 40
+DOWN 40
+A 200
+A 300 shot:o0
+A 300
+A 300
+LEFT 30
+A 300
+A 300
+B 300
+B 300
+B 300
+A 800 shot:q0
+B 300 shot:q1

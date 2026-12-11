@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cstdint>
 
 namespace Port {
 int AspectSetting();            // Engine.cpp: 0 = 4:3, 1 = 16:9
@@ -31,6 +32,17 @@ inline void Text(ImDrawList* dl, ImFont* f, float x, float y, float size, float 
     dl->AddText(f, size, ImVec2(x, y), col, s);
     dl->PopClipRect();
 }
+
+// One of the game's own font glyphs (game_glyphs.cpp), for the symbols the overlay font draws differently: 0xA9 ♂
+// and 0xBE ♀. `width` is its inked width over its height (draw it h tall and h * width wide).
+struct GameGlyph {
+    ImTextureID texture;
+    float width;
+};
+// nullptr if the ROM's font has none (render thread)
+const GameGlyph* GetGameGlyph(uint8_t character);
+#define PORT_GLYPH_MALE 0xA9
+#define PORT_GLYPH_FEMALE 0xBE
 
 // The trainer memory screen's window (memory_screen.cpp), added with the summary bars'.
 void InstallMemoryScreen(void* gui);

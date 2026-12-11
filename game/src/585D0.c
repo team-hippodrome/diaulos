@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/enhancements.h"
 #include "585D0.h"
 #include "3280.h"
 #include "C180.h"
@@ -910,6 +911,113 @@ s32 func_80059DD0(s32 arg0)
     return result;
 }
 
+// PORT: Mobile Stadium's Crystal buffers (the JP build's flag 8 and 0x10 loads, absent from the US build). The JP code
+// reads the cart's Mobile data (battery RAM bank 7 at 0x0000 / 0x1000) in the JP record layout; a US cartridge has no
+// such RAM (its bank 7 is bank 3, the boxes), and this build's records differ (88-byte Pokemon, 1168-byte teams), so the
+// buffers hold the records in this build's layout and live in a file next to the cart's save, <save>.mobile
+// (Port_GbMobileLoad / Port_GbMobileStore, transfer_pak.cpp), which every record write updates. The cart's own save is
+// never touched. Layout of the Dld buffer: [0] team count, [1] rule count, rules (68 bytes) from +0x10, teams (1168
+// bytes) from +0x180; the Ptp buffer holds the one 544-byte profile (Fragment7ProfileRecord), its count is
+// D_80128744. A cart without a file starts empty and fragment7_cart.c fills it from the cart's own party.
+#define GBSAVE_DLD_SIZE 0x1000
+#define GBSAVE_DLD_RULES 0x10
+#define GBSAVE_DLD_TEAMS 0x180
+#define GBSAVE_PTP_SIZE 0x220
+// Fragment 7's banks for a Game Boy source hold at most 5 rules, 3 teams and 1 profile (the capacities of
+// Fragment7_InitializeRuleBank / TeamBank / ProfileBank with expanded == 0: fragment7_C4C10.c), so these slots fit the
+// 0x1000-byte buffer (rules end at 0x10 + 5 * 68 = 0x15C, teams at 0x180 + 3 * 1168 = 0xF30). The accessors refuse any
+// other slot instead of trusting the caller.
+#define GBSAVE_DLD_RULE_SLOTS 5
+#define GBSAVE_DLD_TEAM_SLOTS 3
+extern int Port_GbMobileLoad(int channel, u8 *dld, u32 dldSize, u8 *ptp, u32 ptpSize, u8 *profileCount);
+extern void Port_GbMobileStore(int channel, const u8 *dld, u32 dldSize, const u8 *ptp, u32 ptpSize, u8 profileCount);
+// 1: the cart's file has been read or written, 0: a new cart whose buffers fragment7_cart.c still has to fill
+static u8 sMobileFileKnown[4];
+
+// Writes the buffers to the cart's file (what is not in memory is kept as the file has it).
+static void GbSave_MobileFlush(s32 port) {
+    static u8 dld[GBSAVE_DLD_SIZE];
+    static u8 ptp[GBSAVE_PTP_SIZE];
+    u8 count = 0;
+
+    if (!Port_Enh_MobileStadiumEnabled() || port < 0 || port > 3) {
+        return;
+    }
+    memset(dld, 0, sizeof(dld));
+    memset(ptp, 0, sizeof(ptp));
+    Port_GbMobileLoad(port, dld, GBSAVE_DLD_SIZE, ptp, GBSAVE_PTP_SIZE, &count);
+    if (gGbSaveDldBuffers[port] != NULL) {
+        memcpy(dld, gGbSaveDldBuffers[port], GBSAVE_DLD_SIZE);
+    }
+    if (gGbSavePorts[port].unk_6C != NULL) {
+        memcpy(ptp, gGbSavePorts[port].unk_6C, GBSAVE_PTP_SIZE);
+        count = D_80128744[port];
+    }
+    Port_GbMobileStore(port, dld, GBSAVE_DLD_SIZE, ptp, GBSAVE_PTP_SIZE, count);
+    sMobileFileKnown[port] = 1;
+}
+
+// 1 when the cart's buffers are loaded and still have to be filled from the cart (fragment7_cart.c)
+s32 GbSave_MobileNeedsSeed(s32 port) {
+    return port >= 0 && port < 4 && !sMobileFileKnown[port] && gGbSaveDldBuffers[port] != NULL &&
+           gGbSavePorts[port].unk_6C != NULL;
+}
+
+// Reads the cart's file into the buffers that are in memory; 0 when the cart has none
+static s32 GbSave_MobileRestore(s32 port) {
+    static u8 dld[GBSAVE_DLD_SIZE];
+    static u8 ptp[GBSAVE_PTP_SIZE];
+    u8 count = 0;
+
+    sMobileFileKnown[port] = 0;
+    if (Port_GbMobileLoad(port, dld, GBSAVE_DLD_SIZE, ptp, GBSAVE_PTP_SIZE, &count) == 0) {
+        return 0;
+    }
+    if (gGbSaveDldBuffers[port] != NULL) {
+        memcpy(gGbSaveDldBuffers[port], dld, GBSAVE_DLD_SIZE);
+    }
+    if (gGbSavePorts[port].unk_6C != NULL) {
+        memcpy(gGbSavePorts[port].unk_6C, ptp, GBSAVE_PTP_SIZE);
+        D_80128744[port] = count;
+    }
+    sMobileFileKnown[port] = 1;
+    return 1;
+}
+
+static s32 GbSave_LoadPtpBuffer(s32 port) {
+    GbSavePortView *record = &gGbSavePorts[port];
+
+    if (record->flags & 8) {
+        return 1;
+    }
+    record->unk_6C = main_pool_alloc_with_func(GBSAVE_PTP_SIZE, 0, port + 0x50545030, func_800596D0);
+    if (record->unk_6C == NULL) {
+        return 0;
+    }
+    record->flags |= 8;
+    _bzero(record->unk_6C, GBSAVE_PTP_SIZE);
+    D_80128744[port] = 0;
+    GbSave_MobileRestore(port);
+    return 1;
+}
+
+static s32 GbSave_LoadDldBuffer(s32 port) {
+    GbSavePortView *record = &gGbSavePorts[port];
+
+    if (record->flags & 0x10) {
+        return 1;
+    }
+    gGbSaveDldBuffers[port] = main_pool_alloc_with_func(GBSAVE_DLD_SIZE, 0, port + 0x444C4430, func_800596D0);
+    if (gGbSaveDldBuffers[port] == NULL) {
+        return 0;
+    }
+    record->flags |= 0x10;
+    _bzero(gGbSaveDldBuffers[port], GBSAVE_DLD_SIZE);
+    D_80128740[port] = 1;
+    GbSave_MobileRestore(port);
+    return 1;
+}
+
 extern s8 GbSave_LoadMainSave(s32);
 extern s32 GbPak_ValidateAndRefresh(s32, u8 *, u8 *);
 extern s32 GbTower_CheckPakRemoved(s32, u8);
@@ -931,6 +1039,14 @@ s32 GbSave_LoadRequestedBuffers(s32 port, u8 flags) {
         }
         if (func_80057A80(port) == 0 && (flags & 2)) {
             result &= func_80059D00(port);
+        }
+        if (Port_Enh_MobileStadiumEnabled() && func_80057A80(port) == 0 && func_80057A5C(port) != 0) {
+            if (flags & 8) {
+                result &= GbSave_LoadPtpBuffer(port);
+            }
+            if (flags & 0x10) {
+                result &= GbSave_LoadDldBuffer(port);
+            }
         }
         if (GbTower_CheckPakRemoved(port, status) == 0) {
             Game_ShutdownAndLoadFragment(port, 2);
@@ -2154,6 +2270,17 @@ s32 GbSave_IsRecordTypeAvailable(u8 port, u8 selector) {
             break;
         }
         return 0;
+    case 38:
+    case 39:
+        if (gGbSavePorts[port].flags & 0x10) {
+            break;
+        }
+        return 0;
+    case 40:
+        if (gGbSavePorts[port].flags & 8) {
+            break;
+        }
+        return 0;
     }
     return 1;
 }
@@ -2256,7 +2383,7 @@ s32 GbSave_GetRecordSize(s32 selector) {
         result = 1168;
         break;
     case 40:
-        result = 437;
+        result = 544; // PORT: Fragment7ProfileRecord (the US ROM's 437 is a leftover)
         break;
     }
     return result;
@@ -2514,6 +2641,9 @@ void GbSave_TruncateCrystalRecordCount(s32 selector, s32 port, s32 box, s32 coun
             D_80128744[port] = count;
             break;
         }
+        if (selector >= 38 && selector <= 40) {
+            GbSave_MobileFlush(port);
+        }
     }
 }
 
@@ -2630,6 +2760,12 @@ void GbSave_IncrementCrystalRecordCount(s32 selector, s32 port, s32 box) {
         case 39:
             gGbSaveDldBuffers[port][0] = count;
             break;
+        case 40:
+            D_80128744[port] = count;
+            break;
+        }
+        if (selector >= 38 && selector <= 40) {
+            GbSave_MobileFlush(port);
         }
     }
 }
@@ -2685,8 +2821,17 @@ s32 GbSave_ReadRecord(s32 selector, s32 port, s32 box, s32 slot, u8 *output) {
             func_8005C8D8(output, port, slot);
             break;
         case 38:
+            if (slot >= 0 && slot < GBSAVE_DLD_RULE_SLOTS) {
+                memcpy(output, gGbSaveDldBuffers[port] + GBSAVE_DLD_RULES + slot * 68, 68);
+            }
+            break;
         case 39:
+            if (slot >= 0 && slot < GBSAVE_DLD_TEAM_SLOTS) {
+                memcpy(output, gGbSaveDldBuffers[port] + GBSAVE_DLD_TEAMS + slot * 1168, 1168);
+            }
+            break;
         case 40:
+            memcpy(output, gGbSavePorts[port].unk_6C, GBSAVE_PTP_SIZE);
             break;
         }
         result = 1;
@@ -2724,12 +2869,24 @@ s32 GbSave_WriteRecord(s32 selector, s32 port, s32 box, s32 slot, u8 *input) {
             func_8005C988(input, port, slot);
             break;
         case 38:
+            if (slot >= 0 && slot < GBSAVE_DLD_RULE_SLOTS) {
+                memcpy(gGbSaveDldBuffers[port] + GBSAVE_DLD_RULES + slot * 68, input, 68);
+            }
+            break;
         case 39:
+            if (slot >= 0 && slot < GBSAVE_DLD_TEAM_SLOTS) {
+                memcpy(gGbSaveDldBuffers[port] + GBSAVE_DLD_TEAMS + slot * 1168, input, 1168);
+            }
+            break;
         case 40:
+            memcpy(gGbSavePorts[port].unk_6C, input, GBSAVE_PTP_SIZE);
             break;
         }
         if (slot == count) {
             func_8005D610(selector, port, box);
+        }
+        if (selector >= 38 && selector <= 40) {
+            GbSave_MobileFlush(port);
         }
         result = 1;
     }

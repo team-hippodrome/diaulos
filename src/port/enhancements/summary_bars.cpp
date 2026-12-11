@@ -159,7 +159,20 @@ void DrawCard(ImDrawList* dl, ImFont* f, const PortEnhBattleView& v, int s, int 
         char lv[8];
         snprintf(lv, sizeof lv, "L%u", c.level);
         const float lw = f->CalcTextSizeA(ts * 0.8f, FLT_MAX, 0, lv).x;
-        Text(dl, f, x, y, ts, tw - lw - pad, v.names[s][i], white);
+        // the gender mark after the name: the game's own ♂ / ♀ glyph (font 0x10's 24-row cell, the symbol on the rows
+        // of the font's capitals), centred on the name's capitals and a little taller, so its strokes stay readable
+        const PortOverlay::GameGlyph* mark = nullptr;
+        if (v.gender[s][i] == 1 || v.gender[s][i] == 2) {
+            mark = PortOverlay::GetGameGlyph(v.gender[s][i] == 1 ? PORT_GLYPH_MALE : PORT_GLYPH_FEMALE);
+        }
+        const float gh = ts * 1.1f, gw = mark != nullptr ? gh * mark->width : 0.0f, gap = ts * 0.2f;
+        const float nameRoom = tw - lw - pad - (mark != nullptr ? gw + gap : 0.0f);
+        Text(dl, f, x, y, ts, nameRoom, v.names[s][i], white);
+        if (mark != nullptr) {
+            const float nw = std::min(f->CalcTextSizeA(ts, FLT_MAX, 0, v.names[s][i]).x, nameRoom);
+            const ImVec2 g0(x + nw + gap, y + ts * 0.42f - gh / 2);
+            dl->AddImage(mark->texture, g0, ImVec2(g0.x + gw, g0.y + gh), ImVec2(0, 0), ImVec2(1, 1), white);
+        }
         dl->AddText(f, ts * 0.8f, ImVec2(x + tw - lw, y + ts * 0.15f), Rgba(0xD0, 0xD0, 0xD0, alpha), lv);
     }
     y += row;
