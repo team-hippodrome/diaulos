@@ -1,4 +1,4 @@
-# Builds the port for Linux, macOS and Windows (Android has its own android.yml, not part of releases yet).
+# Builds the port for Linux, macOS and Windows (release.yml builds Android separately via android.yml).
 # Build only: running the game needs the user's own ROM.
 # Run by release.yml and nightly.yml, by hand (Actions tab -> Build -> Run workflow), and on pull requests that change
 # the packaging (this file, the release workflows, the packaging scripts).

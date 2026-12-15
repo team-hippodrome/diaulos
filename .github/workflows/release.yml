@@ -1,5 +1,5 @@
-# Manual release: builds Linux, macOS and Windows (build.yml), tags the commit as v<version> and moves the
-# "latest" tag to it, and publishes a GitHub release with the files of tools/package_release.sh. Run it from the Actions
+# Manual release: builds desktop and Android packages, tags the commit as v<version> and moves the
+# "latest" tag to it, and publishes a GitHub release with the desktop packages, signed APK and detached signatures. Run it from the Actions
 # tab on main. The builds carry the version (Info.plist, AppImage, the .exe's file version).
 # Release notes come from docs/release-notes/v<version>.md when there is one.
 name: Release
@@ -47,9 +47,16 @@ jobs:
     with:
       version: ${{ needs.version.outputs.version }}
 
+  android:
+    needs: version
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      release: true
+
   release:
     environment: minisign
-    needs: [version, build]
+    needs: [version, build, android]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -58,8 +65,35 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: "diaulos-*"
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-arm64-unsigned
+          path: android-release
       - name: Package
         run: bash tools/package_release.sh artifacts "v${{ needs.version.outputs.version }}"
+      - name: Install Android signing tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: Sign and verify Android APK
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          keystore=$(mktemp "$RUNNER_TEMP/diaulos.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset ANDROID_KEYSTORE_BASE64
+          apk="dist/diaulos-android-arm64-v$VERSION.apk"
+          "$signer" sign --ks "$keystore" --ks-key-alias diaulos --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --v4-signing-enabled false --out "$apk" android-release/app-release-unsigned.apk
+          unset ANDROID_KEYSTORE_PASSWORD
+          # Android updates must use the same signing certificate as the installed APK.
+          certificate=a1d934553681fcbdf136ad37a00c92429b95795afa58f66db4988c46bf20dea2
+          "$signer" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $certificate"
       - name: Install Minisign
         run: |
           sudo apt-get update
@@ -116,7 +150,7 @@ jobs:
           NOTES="docs/release-notes/v$VERSION.md"
           if [ ! -f "$NOTES" ]; then
             NOTES="$RUNNER_TEMP/notes.md"
-            echo "Builds for Windows (x64 and arm64), Linux (x86_64 AppImage), macOS (Apple Silicon). No game data included: you need your own Pokémon Stadium 2 (USA) ROM. See README.md." > "$NOTES"
+            echo "Builds for Windows (x64 and arm64), Linux (x86_64 AppImage), macOS (Apple Silicon) and Android (arm64, Android 10+). No game data included: you need your own Pokémon Stadium 2 (USA) ROM. See README.md." > "$NOTES"
           fi
           # the releases API sometimes answers HTTP 500 (Plethron v0.0.1's first run): try a few times; a release left
           # behind by a failed attempt gets its files (re)uploaded instead
