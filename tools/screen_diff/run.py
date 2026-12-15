@@ -26,7 +26,8 @@ The route (tools/screen_diff/routes/*.route) is a list of tokens, counted in VI 
                                                            put it right after the press that leads to the event
 and header lines:
   @sram <file>         start from this Stadium 2 SRAM (32 KiB, N64 byte order; relative to the route file or $DIAULOS_SAVES);
-                       default: a blank save on both sides
+                       default: a blank save on both sides (ares gets an erased flash chip, so saves made during
+                       the route are read back as on a console)
   @flash <file>        start the port from this flash image (128 KiB, the port's own diaulos.flash, host byte order;
                        relative to the route file or $DIAULOS_SAVES). Port only: its records are host order, so ares
                        gets no copy (run with --port-only)
@@ -64,7 +65,8 @@ and header lines:
                        timing after each mini-game's fragment (or the battle engine's) is mapped (<out>/ares_retraces.txt: how many retraces each game
                        frame took, and when it ended); the port's frames then take as long (PORT_RETRACES /
                        ARES_REF_RETRACES), so lag frames and the ~40 frames ares spends loading happen on both sides and
-                       presses and pictures land on the same game frames. Put a sync:load on the press that starts the
+                       presses and pictures land on the same game frames. Mystery Gift: its gift roll's seed and
+                       Credits_RandomRange (the girl's own item and replies) come from seeded streams too. Put a sync:load on the press that starts the
                        mini-game's loading (e.g. "A sync:load 400 shot:instructions") so the recording starts at the
                        same route frame on both sides
   @moves1 <m1>,<m2>,<m3>,<m4>  every Pokémon of 1P gets these moves (Gold/Silver move ids, tools/move_anim/moves.tsv;
@@ -492,6 +494,13 @@ def run_ares(r, out):
     if r["save"]:
         env["ARES_REF_FLASH"] = os.path.abspath(os.path.join(out, "ares.flash"))
         make_save(r["save"], env["ARES_REF_FLASH"], "n64")
+    elif "ARES_REF_FLASH" not in env:
+        # a blank (erased) flash chip, as the port's blank save: without ARES_REF_FLASH the cartridge has no flash chip,
+        # so whatever the game saves during the route is gone the next time it reads the save (Mystery Gift forgot the
+        # day's gift and gave a second one)
+        env["ARES_REF_FLASH"] = os.path.abspath(os.path.join(out, "ares.flash"))
+        with open(env["ARES_REF_FLASH"], "wb") as f:
+            f.write(b"\xff" * 0x20000)
     if r["gb"]:
         env["ARES_REF_GBROM"] = os.environ.get("GB_ARES_ROM_" + r["gb"], os.environ["GB_ROM_" + r["gb"]])
         if r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]:

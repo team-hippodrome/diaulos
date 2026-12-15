@@ -725,6 +725,9 @@ extern void func_88005740(void);
 extern s32 func_80008648(void);
 extern s32 func_8004C594(s32, s32);
 
+// PORT: the girl's blinking and talking draw from their own seeded stream with @rng (src/port/xcheck.c): how many
+// draws they make follows the frame timing, which would shift the draws for her item and replies.
+#define MG_FACE_RANDOM(n) (Port_XcheckForcingRandom() ? Port_XcheckRandomRange(9, (n)) : Credits_RandomRange(n))
 #define FRAMES(n) ((s32)((f32)(n) * func_80001FF0() / 60.0f + ((func_80001FF0() * (f32)(n) / 60.0f > 0.0f) ? 0.5f : -0.5f)))
 #define ROUND(x) ((s32)((x) + (((x) > 0.0f) ? 0.5f : -0.5f)))
 #define LERP(a, b, t) ((b) * (t) + (a) * (1.0f - (t)))
@@ -767,7 +770,7 @@ void func_88B01FE0(s32 arg0) {
                     }
                     *(s32 *)(R2_S + 4) = 1;
                     R2_S[0xB] = *(s32 *)(MG_SLOT_PTR(0x450) + 0xC);
-                    R2_S[3] = Credits_RandomRange(FRAMES(4)) + 1;
+                    R2_S[3] = MG_FACE_RANDOM(FRAMES(4)) + 1;
                 }
             } else if (R2_SB[1] == -1) {
                 if (R2_MODE == 3) {
@@ -781,7 +784,7 @@ void func_88B01FE0(s32 arg0) {
                     R2_S[3] = 3;
                     break;
                 default:
-                    R2_S[3] = FRAMES(12) + Credits_RandomRange(FRAMES(80) - FRAMES(12) + 1);
+                    R2_S[3] = FRAMES(12) + MG_FACE_RANDOM(FRAMES(80) - FRAMES(12) + 1);
                     break;
                 }
             }
@@ -813,7 +816,7 @@ void func_88B01FE0(s32 arg0) {
                         R2_S[0xA] = 1;
                     } else {
                         R2_S[9] = 2;
-                        R2_S[0xA] = Credits_RandomRange(2) + 1;
+                        R2_S[0xA] = MG_FACE_RANDOM(2) + 1;
                     }
                 } else if (R2_SB[8] == -1) {
                     if (*(s32 *)(R2_S + 0x238) != 0 && R2_MODE8 == 1) {
@@ -821,7 +824,7 @@ void func_88B01FE0(s32 arg0) {
                         R2_S[0xA] = 1;
                     } else {
                         R2_S[9] = 0;
-                        R2_S[0xA] = Credits_RandomRange(2) + 1;
+                        R2_S[0xA] = MG_FACE_RANDOM(2) + 1;
                     }
                 }
             } else {

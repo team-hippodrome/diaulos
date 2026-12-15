@@ -538,7 +538,13 @@ s16 func_8AF18888(void) {
             result = 20;
             func_8AF1A72C();
             switch (D_8AF34FAC) {
-            case 2: func_8AF1A1B8(D_8AF3500A, D_8AF2739E[D_8AF3500A][0]); break;
+            case 2: {
+                // PORT: D_8AF2739E is the N64's raw big-endian table; read the text id as big-endian (the native read
+                // gave a negative id, func_8004C874 returned NULL and the list title printed "(null)")
+                const u8 *id = (const u8 *)&D_8AF2739E[D_8AF3500A][0];
+                func_8AF1A1B8(D_8AF3500A, (s16)((id[0] << 8) | id[1]));
+                break;
+            }
             case 3: func_8AF1A0DC(D_8AF3500A); break;
             }
         } else if (*(u16 *)(((u8 *)D_8AF263C0) + 8) & 0x4000) {

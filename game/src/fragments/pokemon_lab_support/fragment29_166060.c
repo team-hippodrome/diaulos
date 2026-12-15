@@ -336,6 +336,11 @@ u32 Credits_RandomRange(u32 arg0) {
     if (arg0 == 0) {
         return 0U;
     }
+    // PORT: with @rng (src/port/xcheck.c) the draw comes from a seeded stream, as ares_ref's hook on this function: the
+    // retail draw times the CPU counter (Mystery Gift's own item and replies, the Lab), so it differs run to run.
+    if (Port_XcheckForcingRandom()) {
+        return Port_XcheckRandomRange(8, arg0);
+    }
     sp1C = guRandom();
     return (u32) ((u32) (osGetCount() + sp1C) / 10U) % arg0;
 }

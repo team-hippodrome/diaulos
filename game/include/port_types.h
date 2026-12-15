@@ -55,6 +55,8 @@ void Port_SpinWait(void); // PORT: lets other threads run during a busy wait (sr
    PORT_SYNC events) */
 void Port_XcheckBattleStart(void);
 unsigned int Port_XcheckOsGetCount(int fn, const char *name, unsigned int count);
+int Port_XcheckForcingRandom(void);
+unsigned int Port_XcheckRandomRange(unsigned int stream, unsigned int n);
 void Port_XcheckFragmentMapped(unsigned int id);
 void Port_XcheckApplyMoves(u8 *const teams[2]);
 void Port_XcheckMoveStart(int side1);

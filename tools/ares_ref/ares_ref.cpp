@@ -304,8 +304,18 @@ const Caller kCallers[] = { { kInitState, kInitStateEnd, "Battle_InitState" },
 constexpr u32 kLcgSeed = 0x80035700; // func_80035700(seed): main code
 const Caller kSeedCallers[] = { { 0x87E01424, 0x87E015C0, "func_87E01424" },   // the Mini-Game Park select screen
                                 { 0x86202AC4, 0x86202C14, "func_86202AC4" },   // Furret's Frolic
-                                { 0x86405CB4, 0x86405E08, "func_86405CB4" } }; // Rampage Rolling
+                                { 0x86405CB4, 0x86405E08, "func_86405CB4" },   // Rampage Rolling
+                                { 0x81C0034C, 0x81C00408, "MysteryGift_TryPrepareSelections" } }; // Mystery Gift's gift
+                                // roll (fragment88): seeds the LCG from osGetCount() (stream 7)
 constexpr u32 kSeedStream0 = 4;
+// Credits_RandomRange(n) (fragment29, link 0x88000E54: Mystery Gift's own item and replies, the Lab) returns
+// (osGetCount() + guRandom()) / 10 % n: with a seed it returns a value of stream 8 modulo n instead, as the port's
+// Port_XcheckRandomRange.
+// The girl's blinking and talking (func_88B01FE0, fragment40) draw from stream 9: how many draws they make follows
+// the frame timing, which would shift the draws for her item and replies.
+constexpr u32 kRandomRange = 0x88000E54;
+constexpr u32 kRandomRangeStream = 8;
+constexpr u32 kGiftFace = 0x88B01FE0, kGiftFaceEnd = 0x88B038E8;
 
 // ARES_REF_RETRACES=<file>: the console's timing in mini-games, for the port to replay (its PORT_RETRACES,
 // src/port/xcheck.c). func_80002014 returns how many retraces (VI frames) the last game frame took (the byte at
@@ -648,6 +658,16 @@ bool hook(u32 address) {
         gRetracesLast = gFrame - gSyncLag;
         return false;
     }
+    if (gForce && address && address == fragmentAt(kRandomRange)) { // Credits_RandomRange(n), as Port_XcheckRandomRange
+        u32 n = cpu.ipu.r[4].u32, ra = cpu.ipu.r[31].u32, face = fragmentAt(kGiftFace);
+        bool isFace = face && ra >= face && ra < face + (kGiftFaceEnd - kGiftFace);
+        u32 key = (isFace ? 9 : kRandomRangeStream) << 16;
+        if (n == 0) return returnWith(0); // (draws nothing)
+        u32 k = gCalls[key]++;
+        u32 v = streamValue(gSeed, key, k);
+        if (gOut) fprintf(gOut, "R Credits_RandomRange%s %u 0 %u frame=%llu\n", isFace ? "_face" : "", k, v, (unsigned long long)gFrame), fflush(gOut);
+        return returnWith(n ? v % n : 0);
+    }
     if (gForce && address == kOsGetCount) {
         u32 ra = (u32)cpu.ipu.r[31].u64;
         for (u32 fn = 0; fn < sizeof kCallers / sizeof kCallers[0]; fn++) {
@@ -885,6 +905,7 @@ void setHooks() {
         if (gHit) cpu.hostHooks.addresses.push_back(rt(kAccuracyRolled));
     }
     if (gForce && fragmentAt(kGameConfirm)) cpu.hostHooks.addresses.push_back(fragmentAt(kGameConfirm));
+    if (gForce && fragmentAt(kRandomRange)) cpu.hostHooks.addresses.push_back(fragmentAt(kRandomRange));
     if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kPartyRoll)); // (fragment20 wherever it is mapped)
     if (gRetraces) cpu.hostHooks.addresses.push_back(kRetraces);
     if (gForce) cpu.hostHooks.addresses.push_back(kOsGetCount); // main code: also the COM's pre-battle reseeds

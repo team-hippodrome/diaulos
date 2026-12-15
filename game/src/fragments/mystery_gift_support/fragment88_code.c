@@ -4,6 +4,7 @@
 #include "585D0.h"
 #include "615D0.h"
 #include "36300.h"
+#include "port_endian.h"
 extern void _bzero(void *, s32);
 
 
@@ -105,7 +106,8 @@ s32 MysteryGift_TryPrepareSelections_fragment88(u8 slot, u8 allow_special) {
     s32 result;
 
     result = 0;
-    func_80035700(osGetCount());
+    // PORT: with @rng the seed comes from a seeded stream, as ares_ref's (src/port/xcheck.c): it picks the gifts.
+    func_80035700(Port_XcheckOsGetCount(7, "MysteryGift_TryPrepareSelections", osGetCount()));
     save_index = slot;
     func_8005D9E0(save_index, metadata);
     func_80060A84(id_bytes, *(u16 *)metadata);
@@ -121,6 +123,11 @@ s32 MysteryGift_TryPrepareSelections_fragment88(u8 slot, u8 allow_special) {
     return result;
 }
 
+// PORT: D_81C008EA (the decoration rewards, u16 256 + decoration ID) sits in the lifted D_81C00830 block, which keeps
+// it in N64 byte order: read it big-endian (as host u16s the IDs came out as 0x0E01 for 0x010E: the girl asked for the
+// wrong doll and the gift record named another decoration).
+#define MG_DECORATION_REWARD(i) PORT_BE16(D_81C008EA[i])
+
 // Updates the saved gift and decoration flags for D_81C00972's selection.
 //@src/585D0.c
 u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
@@ -132,7 +139,7 @@ u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
         if (D_81C00972[2] < 37) {
             decoration = D_81C008C4[D_81C00972[2]];
             if (func_8005F790(slot, decoration) == 0) {
-                result = D_81C008EA[decoration];
+                result = MG_DECORATION_REWARD(decoration);
                 func_8005F7B8(slot, decoration);
                 func_8005F9CC(slot, fragment88_main(decoration));
             }
@@ -158,7 +165,7 @@ u16 MysteryGift_SelectReward_fragment88(u8 *decoration_flags_addr) { // PORT: a 
     result = 0;
     if (D_81C00976[0]) {
         if (D_81C00976[2] < 37) {
-            index = D_81C008EA[D_81C008C4[D_81C00976[2]]] - 256;
+            index = MG_DECORATION_REWARD(D_81C008C4[D_81C00976[2]]) - 256;
             if (*(index + (u8 *)decoration_flags_addr) == 0) {
                 result = index + 256;
             }

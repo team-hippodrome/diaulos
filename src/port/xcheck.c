@@ -11,6 +11,9 @@
 //   Mini-games: the Mini-Game Park select screen (fragment63 func_87E01424, stream 4), Furret's Frolic (func_86202AC4,
 //   stream 5) and Rampage Rolling (func_86405CB4, stream 6) seed the LCG from osGetTime(): with a seed they get
 //   splitmix64 values, and both generators restart when a mini-game's fragment is mapped (Port_XcheckFragmentMapped).
+//   Mystery Gift: the gift roll seeds the LCG from osGetCount() (fragment88 MysteryGift_TryPrepareSelections, stream
+//   7), and the girl's own item and replies come from Credits_RandomRange (osGetCount() + guRandom(), stream 8; her
+//   blinking and talking stream 9: Port_XcheckRandomRange): with a seed both get splitmix64 values.
 // PORT_XCHECK=<file>: the seeds drawn ("R <function> <call> 0 <value>"), battle starts ("B") and move presentations
 //   ("A side=<n>"), as ares_ref's ARES_REF_XCHECK (frame numbers differ: the port's are route frames).
 // PORT_XCHECK_MOVES1 / PORT_XCHECK_MOVES2=<m1>,<m2>,<m3>,<m4>: every Pokémon of side 1 (1P) / 2 gets these moves (move
@@ -49,7 +52,7 @@ static struct {
     int init, force, hit, camera, mesh, load, visual, readyClockArmed, moveActive, partyLogged;
     uint32_t seed;
     FILE* out;
-    uint32_t calls[8];
+    uint32_t calls[16];
     uint8_t moves[2][4];
     int haveMoves[2];
     uint8_t species[2][6];
@@ -201,13 +204,26 @@ void Port_XcheckBattleStart(void) {
 unsigned int Port_XcheckOsGetCount(int fn, const char* name, unsigned int count) {
     uint32_t v;
     Init();
-    if (!g.force || fn < 0 || fn >= 8) return count;
+    if (!g.force || fn < 0 || fn >= 8) return count; // (fn 8: Port_XcheckRandomRange)
     if (fn >= 1) RestartEffects(); // the COM's pre-battle reseeds also draw guRandom (func_842033EC): restart it alike
     v = StreamValue(g.seed, (uint32_t)fn << 16, g.calls[fn]);
     if (g.out) fprintf(g.out, "R %s %u 0 %u\n", name, g.calls[fn], v), fflush(g.out);
     g.calls[fn]++;
     if (fn >= 5) Port_SyncEvent("seed"); // a mini-game's own seed (not the menu's, fn 4): sync:seed in a route
     return v;
+}
+
+// Credits_RandomRange(n) (fragment29, shared by Mystery Gift and the Lab) with a seed: a value of stream 8 modulo n
+// (stream 9 for the Mystery Gift girl's blinking and talking, func_88B01FE0, whose number of draws follows the frame
+// timing), as ares_ref's hook on the function. Retail adds guRandom() to osGetCount(), so its draws follow the CPU counter.
+unsigned int Port_XcheckRandomRange(unsigned int stream, unsigned int n) {
+    uint32_t v;
+    Init();
+    if (stream >= 16) stream = 8;
+    v = StreamValue(g.seed, stream << 16, g.calls[stream]);
+    if (g.out) fprintf(g.out, "R Credits_RandomRange%s %u 0 %u\n", stream == 9 ? "_face" : "", g.calls[stream], v), fflush(g.out);
+    g.calls[stream]++;
+    return n ? v % n : 0;
 }
 
 // teams[side]: the side's team (24-byte header, its count at +7, then party rows of 88 bytes: moves at +2, PP at +24)

@@ -10,7 +10,7 @@ Diaulos is a native PC and Android port of the sequel to an N64 game, built on a
 
 To download the game, please see the [latest release](https://github.com/team-hippodrome/diaulos/releases/latest).
 
-> **Note:** You must supply your own big-endian `.z64` ROM (64 MiB) US rom (SHA-1: `d8343e69a7dc63b869cf6361d87cde64444281d3`) to play Diaulos. Non-US ROMs still require a US to play the port but can be sideloaded to use their localizations.
+> **Note:** You must supply your own big-endian `.z64` ROM (64 MiB) US rom (SHA-1: `d8343e69a7dc63b869cf6361d87cde64444281d3`) to play Diaulos. Non-US ROMs still require a US ROM to play the port but can be sideloaded to use their localizations.
 
 - [**Join our Discord server**](https://discord.com/invite/8EvuQxbxu8)
 - [**Report an issue**](https://github.com/team-hippodrome/diaulos/issues/new/choose)
@@ -48,18 +48,12 @@ To download the game, please see the [latest release](https://github.com/team-hi
 
 Part of the [R.A.I.D. (Retro AI Development) Community](https://discord.gg/tCpZzcFwv8)
 
-## Android
+## Verify a release download
 
-The ARM64 app requires Android 10 or newer and OpenGL ES 3. Initialize the submodules and install JDK 21,
-Android SDK 36, NDK 29.0.14206865 and CMake 3.31.6. With the SDK on PATH and ANDROID_HOME set, run
+For a release with [Minisign](https://jedisct1.github.io/minisign/) signatures, download the package and its matching `.minisig` file into the same directory. Replace `PACKAGE` with the package filename and run the following command.
 
 ```sh
-cd android
-./gradlew assembleDebug
-adb install -r app/build/outputs/apk/debug/app-debug.apk
+minisign -Vm PACKAGE -P RWRr+rK0dKvxwhsCRkosXJqlMER9uDB+5PtCH8ZYp/sZpaWb7y9DpPmi
 ```
 
-The handheld launcher rotates between both landscape orientations. Select **Load ROM** and choose your own
-Stadium 2 (USA) ROM. The picker copies selected files into the app's storage. Back up saves before uninstalling.
-The Android workflow builds an unsigned release APK and archives native symbols separately. For an installable
-local test build, use the debug command above.
+The [Team Hippodrome public key](team-hippodrome.pub) verifies release packages for Stadion, Plethron, and Diaulos. Check that the filename in the verified comment matches the package and version you intended to download.

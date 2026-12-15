@@ -395,8 +395,8 @@ s32 func_80062304(u8 *arg0);                         /* extern */ // PORT: as de
 
 
 void func_8FC01068(void) {
-    s32 sp1C;
-    s32 temp_v0;
+    u8 *sp1C; // PORT: pointers (were s32: the handle func_8006218C returns lost its upper half, Save crashed in Deck_WriteEntries)
+    u8 *temp_v0;
 
     if (D_8FC02831 == 0) {
         _bcopy(&D_8FC02865, &D_8FC0C2E5, 0x16);
@@ -795,23 +795,25 @@ s32 func_8FC01E28(void) {
 
 void func_8FC01E9C(void) {
     u8 *state = (u8 *)&D_8FC0244C + (D_8FC02832 << 4);
+    u8 *value; // PORT: the item's +0xC is an N64 address of the byte being edited (D_8FC02858 / D_8FC07598)
 
     if (state[0] != 6) {
         return;
     }
+    value = (u8 *)F84_Addr(F84_Be32(state + 0xC));
 
     if (D_8FC0C7A0 & 0x800) {
         func_800226C0(19);
-        **(u8 **)(state + 0xC) += 1;
+        *value += 1;
     } else if (D_8FC0C7A0 & 0x400) {
         func_800226C0(19);
-        **(u8 **)(state + 0xC) -= 1;
+        *value -= 1;
     } else if (D_8FC0C7A0 & 0x200) {
         func_800226C0(19);
-        **(u8 **)(state + 0xC) -= 10;
+        *value -= 10;
     } else if (D_8FC0C7A0 & 0x100) {
         func_800226C0(19);
-        **(u8 **)(state + 0xC) += 10;
+        *value += 10;
     }
 
     if (D_8FC0C79E & 0xC000) {

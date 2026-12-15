@@ -1,0 +1,165 @@
+# Manual release: builds desktop and Android packages, tags the commit as v<version> and moves the
+# "latest" tag to it, and publishes a GitHub release with the desktop packages, signed APK and detached signatures. Run it from the Actions
+# tab on main. The builds carry the version (Info.plist, AppImage, the .exe's file version).
+# Release notes come from docs/release-notes/v<version>.md when there is one.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, e.g. 0.0.2 (a leading v is fine too; the tag is v<version>)
+        required: true
+      replace:
+        description: Replace the files of this version's existing release (moves its tag here; only to a newer commit)
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  # the version without a leading "v" (Stadion once tagged "vv0.0.3")
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - id: v
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          VERSION="${INPUT#v}"
+          if ! echo "$VERSION" | grep -qE '^[0-9]+(\.[0-9]+)*$'; then
+            echo "::error::version must look like 0.0.2 (got '$INPUT')"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: version
+    uses: ./.github/workflows/build.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  android:
+    needs: version
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      release: true
+
+  release:
+    environment: minisign
+    needs: [version, build, android]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Font licences (hippodrome-utils/assets/font)
+        run: git submodule update --init --depth 1 hippodrome-utils
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: "diaulos-*"
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-arm64-unsigned
+          path: android-release
+      - name: Package
+        run: bash tools/package_release.sh artifacts "v${{ needs.version.outputs.version }}"
+      - name: Install Android signing tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0"'
+      - name: Sign and verify Android APK
+        shell: bash
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          signer="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          keystore=$(mktemp "$RUNNER_TEMP/diaulos.XXXXXXXX")
+          trap 'rm -f "$keystore"' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset ANDROID_KEYSTORE_BASE64
+          apk="dist/diaulos-android-arm64-v$VERSION.apk"
+          "$signer" sign --ks "$keystore" --ks-key-alias diaulos --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --v4-signing-enabled false --out "$apk" android-release/app-release-unsigned.apk
+          unset ANDROID_KEYSTORE_PASSWORD
+          # Android updates must use the same signing certificate as the installed APK.
+          certificate=a1d934553681fcbdf136ad37a00c92429b95795afa58f66db4988c46bf20dea2
+          "$signer" verify --print-certs "$apk" | grep -Fx "Signer #1 certificate SHA-256 digest: $certificate"
+      - name: Install Minisign
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y minisign
+      - name: Sign and verify release files
+        shell: bash
+        env:
+          MINISIGN_PRIVATE_KEY: ${{ secrets.MINISIGN_PRIVATE_KEY }}
+          MINISIGN_PASSWORD: ${{ secrets.MINISIGN_PASSWORD }}
+        run: |
+          set -euo pipefail
+          key=$(mktemp "$RUNNER_TEMP/minisign.XXXXXXXX")
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "${MINISIGN_PRIVATE_KEY:?}" > "$key"
+          unset MINISIGN_PRIVATE_KEY
+          files=(dist/*)
+          for file in "${files[@]}"; do
+            [[ -f "$file" && ! -L "$file" && "$file" != *.minisig ]]
+          done
+          minisign -S -s "$key" -m "${files[@]}" <<< "${MINISIGN_PASSWORD:?}"
+          unset MINISIGN_PASSWORD
+          for file in "${files[@]}"; do
+            minisign -V -p team-hippodrome.pub -m "$file"
+          done
+      - name: Tag and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+          REPLACE: ${{ inputs.replace }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # A run whose publish failed leaves the tag pushed without a release. A later run reuses that tag when it names
+          # this commit, and moves it here when it names an older commit of this branch (a fix landed in between);
+          # a tag that already has a release, or names a commit this one does not build on, is never moved, unless the
+          # run was asked to replace that release.
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            git fetch -q origin "refs/tags/v$VERSION:refs/tags/v$VERSION"
+            TAGGED=$(git rev-parse "v$VERSION^{commit}")
+            if [ "$TAGGED" != "$GITHUB_SHA" ]; then
+              STATUS=$(gh api "repos/$GITHUB_REPOSITORY/compare/$TAGGED...$GITHUB_SHA" --jq .status)
+              if { gh release view "v$VERSION" >/dev/null 2>&1 && [ "$REPLACE" != "true" ]; } || [ "$STATUS" != "ahead" ]; then
+                echo "::error::tag v$VERSION already exists on $TAGGED (compare: $STATUS)"; exit 1
+              fi
+              git tag -fa "v$VERSION" -m "diaulos v$VERSION" "$GITHUB_SHA"
+              git push -f origin "v$VERSION"
+            fi
+          else
+            git tag -a "v$VERSION" -m "diaulos v$VERSION" "$GITHUB_SHA"
+            git push origin "v$VERSION"
+          fi
+          git tag -f latest "$GITHUB_SHA"
+          git push -f origin latest
+          NOTES="docs/release-notes/v$VERSION.md"
+          if [ ! -f "$NOTES" ]; then
+            NOTES="$RUNNER_TEMP/notes.md"
+            echo "Builds for Windows (x64 and arm64), Linux (x86_64 AppImage), macOS (Apple Silicon) and Android (arm64, Android 10+). No game data included: you need your own Pokémon Stadium 2 (USA) ROM. See README.md." > "$NOTES"
+          fi
+          # the releases API sometimes answers HTTP 500 (Plethron v0.0.1's first run): try a few times; a release left
+          # behind by a failed attempt gets its files (re)uploaded instead
+          for attempt in 1 2 3 4; do
+            if gh release view "v$VERSION" >/dev/null 2>&1; then
+              gh release upload "v$VERSION" dist/* --clobber && exit 0
+            elif gh release create "v$VERSION" dist/* --title "v$VERSION" --target "$GITHUB_SHA" --notes-file "$NOTES"; then
+              exit 0
+            fi
+            sleep $((attempt * 20))
+          done
+          exit 1

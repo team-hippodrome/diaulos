@@ -1,0 +1,25 @@
+# Mystery Gift with a Gold cart ($GB_ROM_GOLD, $GB_SAV_GOLD_LAB: a save past the Lab gate, e.g. the GB cart sweep's
+# gs_lab.sav): the girl's greeting, the exchange (her own item, the gift), then a second visit the same day, which the
+# game turns away until the gift is picked up at the Lab ("Please receive a delivery at the LAB."). @rng pins the gift
+# roll and her item (src/port/xcheck.c); ares gets a blank flash chip (run.py), so the first visit is saved as on a
+# console. The waits let her text finish typing on both sides: the console enters Mystery Gift ~90 frames later (its
+# Transfer Pak reads), so short waits make the two sides' presses skip different lines.
+# Run with --port-env PORT_RENDER_EVERY=1 (menus draw over the previous frame buffer).
+@gb gold lab
+@rng 1234
+2050
+50 START
+350
+50 A
+300 shot:main_menu
+RIGHT 60 UP 60 shot:cursor_gift
+A 600 shot:pak_select
+A 500 shot:greeting
+A 300 shot:beep
+A 300 shot:press_a
+A 600 shot:her_item
+A 300 shot:gift
+A 300 shot:see_you
+A 600 shot:menu_again
+A 600 shot:second_visit
+B 600 shot:back

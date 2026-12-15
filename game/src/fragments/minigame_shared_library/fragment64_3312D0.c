@@ -80,7 +80,7 @@ s32 func_87F0E790(void *arg0, void *arg1, u8 arg2) {
         }
         func_80062304(handle);
     }
-    main_pool_try_free((s32)block);
+    main_pool_try_free(block); // PORT: was (s32)block, which cut the host pointer to 32 bits
     return result;
 }
 
@@ -92,7 +92,7 @@ extern s32 func_8005CB38(s32 arg0, s32 arg1);
 
 s32 func_87F0E84C(void *arg0, void *arg1, u8 arg2) {
     s32 i;
-    s32 block;
+    void *block; // PORT: a pointer (was s32: a host pointer does not fit)
     s32 count;
     s32 cap;
     s32 res;
