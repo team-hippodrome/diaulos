@@ -788,6 +788,11 @@ extern "C" int Port_LoadWaits(void) {
     return on;
 }
 
+// The game frame as recordings and PORT_STOP_AT count it (VI retraces, less the waits at sync points): 0 before the clock runs.
+extern "C" uint64_t Port_RouteFrame(void) {
+    return gTick.load() - gSyncLag.load();
+}
+
 // The Transfer Pak at the console's speed (transfer_pak.cpp PaceTransfer); "# tpak timing", PORT_TPAK_TIMING=0/1.
 extern "C" int Port_TpakTiming(void) {
     static const int on = Switch("PORT_TPAK_TIMING", "# tpak timing", "Transfer Pak timing");

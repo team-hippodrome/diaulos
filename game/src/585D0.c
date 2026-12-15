@@ -2913,7 +2913,9 @@ s32 GbSave_GetPortAvailability(s32 arg0) {
 
 extern u8 D_80128574[]; u8 func_8005D92C(s32 index) { return gGbSavePorts[index].version; }
 
-extern u8 D_801285B8[]; u8 func_8005D948(s32 index) { return D_801285B8[index * 112]; }
+// PORT: the number of 0x58-byte team entries on the cartridge (type 32 records). The N64 read the byte at
+// D_80128570 + 0x48 + index * 0x70; gGbSavePorts is C-owned, so D_801285B8 was never written and this always returned 0.
+u8 func_8005D948(s32 index) { return gGbSavePorts[index].unk_48; }
 
 extern s32 func_8005DA1C(s32 arg0);
 s32 func_8005D964(s32 arg0) {

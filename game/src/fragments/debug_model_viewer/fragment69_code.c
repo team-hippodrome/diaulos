@@ -19,6 +19,10 @@
 #include "36220.h"
 #include "65820.h"
 
+// PORT: D_80094BB0 is the shadow node of the loaded model (func_81005F80); its scale fields sit at the host layout's
+// offsets, not the N64's 0x1A/0x1C, so the viewer reads and writes them through the struct
+#define SHADOW_NODE() ((S1_unk_D_86002F34_alt12 *)D_80094BB0)
+
 /* PORT: the viewer's model object (0x8F1DECA8, 0x168 bytes on the N64) and the pointers around it (the load context at
  * 0x8F1DECA0, the geo root at 0x8F1DECA4) were reached by name and by N64 offsets. The object has host-sized
  * pointers and the neighbours would overlap, so they are host variables here and the old names are macros. */
@@ -784,9 +788,9 @@ void func_8F101318(void) {
                     func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
                 }
                 if (i == 0) {
-                    func_800495BC(0x1E, i * 7 * 2 + 0x32, "X %4d", *(s16 *)((u8 *)D_80094BB0 + 0x1A));
+                    func_800495BC(0x1E, i * 7 * 2 + 0x32, "X %4d", SHADOW_NODE()->unk_1A);
                 } else {
-                    func_800495BC(0x1E, 0x40, "Z %4d", *(s16 *)((u8 *)D_80094BB0 + 0x1C));
+                    func_800495BC(0x1E, 0x40, "Z %4d", SHADOW_NODE()->unk_1C);
                 }
                 i++;
             } while (i != 2);
@@ -1198,8 +1202,8 @@ void func_8F10282C(void)
       temp_v0 = temp_v0;
       func_8F1027F8();
     }
-    *((s16 *) (((u8 *) D_80094BB0) + 0x1A)) = (s16) (*((s16 *) (((u8 *) temp_v0) + 4)));
-    *((s16 *) (((u8 *) D_80094BB0) + 0x1C)) = (s16) (*((s16 *) (((u8 *) temp_v0) + 6)));
+    SHADOW_NODE()->unk_1A = (s16) (*((s16 *) (((u8 *) temp_v0) + 4)));
+    SHADOW_NODE()->unk_1C = (s16) (*((s16 *) (((u8 *) temp_v0) + 6)));
   }
 }
 
@@ -1429,8 +1433,8 @@ void func_8F102FB4(s32 arg0, s32 arg1) {
                 if (D_8F1DEE24 >= 0x98) {
                     values = (s16 *)(((D_8F1DEE24 * 8) - 0x4C0) + (u8 *)D_8F1DEE68);
                     if ((values[2] == -1) && (values[3] == -1)) {
-                        values[2] = *((s16 *)(((u8 *)D_80094BB0) + 0x1A));
-                        values[3] = *((s16 *)(((u8 *)D_80094BB0) + 0x1C));
+                        values[2] = SHADOW_NODE()->unk_1A;
+                        values[3] = SHADOW_NODE()->unk_1C;
                     }
                 }
             }

@@ -15,6 +15,11 @@
 //                               converted back on every write. So are Japanese and Korean Gold/Silver (gb_gen2_save.h). The GB
 //                               Tower, which runs the game itself (Port_GbPakRawSave), reads and writes the RAM as it is.
 //
+//   PORT_GB_UNPLUG=<n>:<from>-<to>[,...]  pulls the Transfer Pak of controller n (1-4) out between those game frames (route
+//                               frames, as PORT_STOP_AT counts; <to> empty or 0: for good) and puts it back at <to>: every
+//                               call finds no pak meanwhile (the removed-pak screens, the Tower's shutdown). The cartridge's
+//                               mapper starts afresh when it is back. A recording needs the same value to replay.
+//
 // The game reaches the cartridge through osGbpakReadWrite with Game Boy bus addresses: 0x0000-0x7FFF read ROM through
 // the cartridge's mapper and write mapper registers, 0xA000-0xBFFF read/write the battery RAM. The mapper (MBC1, MBC3
 // or MBC5, from the header) is emulated here.
@@ -32,10 +37,13 @@
 #include <string>
 #include <vector>
 
+extern "C" uint64_t Port_RouteFrame(void); // os_devices.cpp: the route frame (VI retraces minus sync waits)
+
 namespace {
 
 struct Cart {
-    bool present = false;
+    bool present = false; // in the Transfer Pak right now
+    bool loaded = false;  // a cartridge was given (PORT_GB_ROM): 'present' except while PORT_GB_UNPLUG has it out
     bool power = false;
     std::vector<uint8_t> rom;
     std::vector<uint8_t> ram;
@@ -271,6 +279,7 @@ void LoadCarts() {
         }
         RtcInit(c);
         c.present = true;
+        c.loaded = true;
         fprintf(stderr, "[gbpak] controller %d: %s, MBC%d, ROM %zu KB, RAM %zu KB\n", ch + 1, romPath, c.mbc,
                 c.rom.size() / 1024, c.ram.size() / 1024);
     }
@@ -378,7 +387,81 @@ void BusWrite(Cart& c, uint32_t a, uint8_t v, bool raw) {
     }
 }
 
+// PORT_GB_UNPLUG: the windows (game frames) in which a controller's Transfer Pak is out.
+struct UnplugWindow {
+    int channel;
+    uint64_t from;
+    uint64_t to; // 0: never put back
+};
+std::vector<UnplugWindow> gUnplug;
+bool gUnplugParsed = false;
+
+void ParseUnplug() {
+    gUnplugParsed = true;
+    const char* e = getenv("PORT_GB_UNPLUG");
+    if (e == nullptr) {
+        return;
+    }
+    std::string list(e);
+    size_t at = 0;
+    while (at < list.size()) {
+        size_t end = list.find(',', at);
+        if (end == std::string::npos) {
+            end = list.size();
+        }
+        std::string item = list.substr(at, end - at);
+        at = end + 1;
+        size_t colon = item.find(':');
+        size_t dash = item.find('-');
+        if (colon == std::string::npos || dash == std::string::npos || dash < colon) {
+            fprintf(stderr, "[gbpak] PORT_GB_UNPLUG: cannot read \"%s\" (<controller>:<from>-<to>)\n", item.c_str());
+            continue;
+        }
+        int ch = atoi(item.c_str()) - 1;
+        if (ch < 0 || ch > 3) {
+            continue;
+        }
+        gUnplug.push_back({ ch, strtoull(item.c_str() + colon + 1, nullptr, 10), strtoull(item.c_str() + dash + 1, nullptr, 10) });
+        fprintf(stderr, "[gbpak] controller %d: Transfer Pak out from game frame %llu%s\n", ch + 1,
+                (unsigned long long)gUnplug.back().from, gUnplug.back().to ? "" : " for good");
+    }
+}
+
+// Puts the pak in or out as the game frame says (gLock held). A pak that comes back has its mapper at power-on.
+void ApplyUnplug() {
+    if (!gUnplugParsed) {
+        ParseUnplug();
+    }
+    if (gUnplug.empty()) {
+        return;
+    }
+    const uint64_t frame = Port_RouteFrame();
+    for (int ch = 0; ch < 4; ch++) {
+        Cart& c = gCarts[ch];
+        if (!c.loaded) {
+            continue;
+        }
+        bool out = false;
+        for (const UnplugWindow& w : gUnplug) {
+            out = out || (w.channel == ch && frame >= w.from && (w.to == 0 || frame < w.to));
+        }
+        if (out && c.present) {
+            c.present = false;
+            c.power = false;
+            fprintf(stderr, "[gbpak] controller %d: Transfer Pak pulled out (game frame %llu)\n", ch + 1, (unsigned long long)frame);
+        } else if (!out && !c.present) {
+            c.present = true;
+            c.ramEnabled = false;
+            c.romBank = 1;
+            c.ramBank = 0;
+            c.mbc1Mode = 0;
+            fprintf(stderr, "[gbpak] controller %d: Transfer Pak put back (game frame %llu)\n", ch + 1, (unsigned long long)frame);
+        }
+    }
+}
+
 Cart* CartFor(OSPfs* pfs) {
+    ApplyUnplug();
     if (pfs == nullptr || pfs->channel < 0 || pfs->channel > 3) {
         return nullptr;
     }
@@ -393,6 +476,7 @@ extern "C" {
 s32 osPfsIsPlug(OSMesgQueue*, u8* pattern) {
     std::lock_guard<std::mutex> g(gLock);
     LoadCarts();
+    ApplyUnplug();
     *pattern = 0;
     for (int ch = 0; ch < 4; ch++) {
         if (gCarts[ch].present) {
@@ -405,6 +489,7 @@ s32 osPfsIsPlug(OSMesgQueue*, u8* pattern) {
 s32 osGbpakInit(OSMesgQueue* mq, OSPfs* pfs, int channel) {
     std::lock_guard<std::mutex> g(gLock);
     LoadCarts();
+    ApplyUnplug();
     pfs->queue = mq;
     pfs->channel = channel;
     pfs->status = 0;
@@ -522,14 +607,17 @@ void Port_GbPakRawSave(void* handle) {
 int Port_GbCartPresent(int channel) {
     std::lock_guard<std::mutex> g(gLock);
     LoadCarts();
+    ApplyUnplug();
     return channel >= 0 && channel < 4 && gCarts[channel].present;
 }
 uint8_t Port_GbCartRead(int channel, uint32_t address) {
     std::lock_guard<std::mutex> g(gLock);
+    ApplyUnplug();
     return gCarts[channel].present ? BusRead(gCarts[channel], address, true) : 0xFF;
 }
 void Port_GbCartWrite(int channel, uint32_t address, uint8_t value) {
     std::lock_guard<std::mutex> g(gLock);
+    ApplyUnplug();
     if (gCarts[channel].present) {
         BusWrite(gCarts[channel], address, value, true);
     }

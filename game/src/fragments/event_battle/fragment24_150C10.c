@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "global.h"
 #include "fragment24.h"
 
@@ -11,6 +12,9 @@
 extern u8 D_82B12450[0xFF8];
 // PORT: was a file static, split from the block every other function reads through D_82B12450 / D_82B12454.. (the
 // menu never saw its flags, so nothing drew); the state is the block's first 0x1C bytes
+// PORT: the event settings (time limits on/off, battle time, move selection time) are the s16 value4/6/8 of the InitA278
+// the caller passed; its first field is a host pointer, so they sit past offset 4/6/8 of the N64 layout. Offsets 4/6/8 name them.
+#define F24_OPT(p, o) (*(s16 *)((u8 *)(p) + offsetof(InitA278, value4) + ((o) - 4)))
 #define sState12450 (*(F24State12450 *)D_82B12450)
 
 /* mkdraft:func_82B00E10 begin */
@@ -1310,7 +1314,7 @@ void func_82B03978(u8 *arg0) {
             break;
         case 1:
         case 2:
-            if (*(s16 *)((u8 *)*opt + 4) == 0) {
+            if (F24_OPT(*opt, 4) == 0) {
                 off = 2;
             } else {
                 off = 1;
@@ -1339,20 +1343,20 @@ if (off) {} // FAKE
         switch (i) {
         case 1:
             if (D_82B12464[i] != 0 && i == *cur) {
-                if (*(s16 *)((u8 *)*opt + 6) != 5) {
+                if (F24_OPT(*opt, 6) != 5) {
                     flagA = 1;
                 }
-                if (*(s16 *)((u8 *)*opt + 6) != 0x5A) {
+                if (F24_OPT(*opt, 6) != 0x5A) {
                     flagB = (void *)1; // PORT: flagB doubles as the text pointer
                 }
             }
             break;
         case 2:
             if (D_82B12464[i] != 0 && i == *cur) {
-                if (*(s16 *)((u8 *)*opt + 8) != 10) {
+                if (F24_OPT(*opt, 8) != 10) {
                     flagA = 1;
                 }
-                if (*(s16 *)((u8 *)*opt + 8) != 0x5A) {
+                if (F24_OPT(*opt, 8) != 0x5A) {
                     flagB = (void *)1; // PORT: flagB doubles as the text pointer
                 }
             }
@@ -1388,18 +1392,18 @@ if (off) {} // FAKE
         }
         switch (i) {
         case 0:
-            flagB = func_8004C874(0x1B, D_82B08650[*(s16 *)((u8 *)*opt + 4)]);
+            flagB = func_8004C874(0x1B, D_82B08650[F24_OPT(*opt, 4)]);
             break;
         case 1:
-            func_8004C594(2, *(s16 *)((u8 *)*opt + 6));
-            if (*(s16 *)((u8 *)*opt + 6) % 10 != 0) {
+            func_8004C594(2, F24_OPT(*opt, 6));
+            if (F24_OPT(*opt, 6) % 10 != 0) {
                 flagB = func_8004C8A0(buffer, 0x80, 0x1B, 0x1F);
             } else {
                 flagB = func_8004C8A0(buffer, 0x80, 0x1B, 0x20);
             }
             break;
         case 2:
-            func_8004C594(2, *(s16 *)((u8 *)*opt + 8));
+            func_8004C594(2, F24_OPT(*opt, 8));
             flagB = func_8004C8A0(buffer, 0x80, 0x1B, 0x21);
             break;
         }
@@ -1838,7 +1842,7 @@ void func_82B05494(void *arg0, s32 arg1) {
 void func_82B0556C(void) {
     s32 result;
     result = 1;
-    if (*(s16 *)((u8 *)D_82B126A4 + 4) == 0) {
+    if (F24_OPT(D_82B126A4, 4) == 0) {
         result = 0;
     } else {
         result = 1;
@@ -1856,9 +1860,9 @@ void func_82B055A0(void) {
     s32 i;
     source = (u8 *)gF24Ptrs.unk_254; // PORT: block + 0x254
     *(s16 *)(D_82B12450 + 0xC) = 0;
-    *(s16 *)(D_82B12450 + 0xE) = *(s16 *)(source + 4);
-    *(s16 *)(D_82B12450 + 0x10) = *(s16 *)(source + 6);
-    *(s16 *)(D_82B12450 + 0x12) = *(s16 *)(source + 8);
+    *(s16 *)(D_82B12450 + 0xE) = F24_OPT(source, 4);
+    *(s16 *)(D_82B12450 + 0x10) = F24_OPT(source, 6);
+    *(s16 *)(D_82B12450 + 0x12) = F24_OPT(source, 8);
     i = 0;
     do {
         sState12450.enabled[i++] = 1;
@@ -1871,9 +1875,9 @@ extern u8 D_82B12450[0xFF8];
 void func_82B0560C(void) {
     u8 *base;
     base = (u8 *)&D_82B12450;
-    *(s16 *)((u8 *)gF24Ptrs.unk_254 /* PORT: block + 0x254 */ + 4) = *(s16 *)(base + 0xE);
-    *(s16 *)((u8 *)gF24Ptrs.unk_254 /* PORT: block + 0x254 */ + 6) = *(s16 *)(base + 0x10);
-    *(s16 *)((u8 *)gF24Ptrs.unk_254 /* PORT: block + 0x254 */ + 8) = *(s16 *)(base + 0x12);
+    F24_OPT(gF24Ptrs.unk_254, 4) = *(s16 *)(base + 0xE);
+    F24_OPT(gF24Ptrs.unk_254, 6) = *(s16 *)(base + 0x10);
+    F24_OPT(gF24Ptrs.unk_254, 8) = *(s16 *)(base + 0x12);
     func_82B0556C();
 }
 
@@ -2409,8 +2413,10 @@ extern void *D_80087200;
 extern void func_82B02A34(void *, s32);
 #define CUR (*cur)
 #define BTN(o) (*(u16 *)((u8 *)D_80087200 + (o)))
-#define OPT(o) (*(s16 *)((u8 *)*opt + (o)))
-#define ENABLED(b) (((s16 *)((b) + 0x14))[*(s16 *)((b) + 0xC)])
+#define OPT(o) F24_OPT(*opt, o)
+// PORT: the index is CUR, not a second read of base + 0xC: the compiler treats D_82B1245C and D_82B12450 as different
+// objects and hoisted that read out of the loops below, so a disabled row at the cursor looped forever.
+#define ENABLED(b) (((s16 *)((b) + 0x14))[CUR])
 void func_82B06C98(void) {
     void **opt = &D_82B126A4;
     s32 old[1];

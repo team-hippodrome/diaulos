@@ -190,7 +190,7 @@ void func_8820172C(u8 *arg0, u8 **arg1, s8 arg2) {
     s8 slot;
 
     ts.types[1] = ((BoxEntry58 *)arg0)->box->group->index; // PORT: named pointers
-    ts.types[0] = ((u8 *)*arg1)[8];
+    ts.types[0] = ((Box *)arg1)->group->index; // PORT: the N64 read the group pointer at word 0 of the box; host boxes name it
     entry = func_8820137C(arg0);
     if (ts.types[0] == 2) {
         if (ts.types[1] == 2) {
