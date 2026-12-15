@@ -15,6 +15,18 @@ typedef struct S1_unk_D_80068BB0 {
 /* Function prototypes */
 S1_unk_D_800A7440* GfxRect_SetBounds(S1_unk_D_800A7440* arg0, s16 x1, s16 y1, s16 x2, s16 y2);
 s32 GfxRect_ClipToScissor(S1_unk_D_800A7440 *arg0);
+// PORT: 2D drawing past the 4:3 frame's sides in a widescreen picture (see 7A50.c gPortWide2DMargin)
+extern s32 gPortWide2DMargin;
+void Gfx_SetWide2DMargin(s32 margin, s32 screenWidth);
+// PORT: gSPTextureRectangle, or its wide form (signed coordinates) while gPortWide2DMargin is set
+#define gSPPortTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy)                                      \
+    do {                                                                                                         \
+        if (gPortWide2DMargin > 0) {                                                                             \
+            gSPWideTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy);                                \
+        } else {                                                                                                 \
+            gSPTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy);                                    \
+        }                                                                                                        \
+    } while (0)
 void Gfx_SetScissorRect(Gfx **displayList, s16 x, s16 y, s16 width, s16 height);
 void GfxImage_Initialize(GfxImage *arg0, s32 fmt, s32 size, s32 width, s32 height, uintptr_t img_p); // PORT: host types, as in 7A50.c
 // PORT: func_800071A4 is declared in port_types.h

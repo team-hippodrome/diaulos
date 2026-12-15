@@ -1,0 +1,45 @@
+# Free Battle 1P & 2P vs 3P & 4P (four controllers), Anything Goes, FREE BATTLE stage, Rental Only for every player
+# (3 rentals each: Abra, Aipom, Alakazam; START ends a pick, A confirms). Shots of each player's entry dialog
+# and rental list (the tab above the prompt shows 1P..4P), then the VS screen.
+2050
+B@4 20
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+DOWN 60 A 200 shot:c1
+DOWN 60 DOWN 60 DOWN 60 RIGHT 60 shot:c2
+A 200 shot:c3
+A 200 shot:c4
+A 400 shot:e1
+RIGHT 30 RIGHT 30
+A 400 shot:r1
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+START 400 shot:e2_s
+A 400 shot:e2
+RIGHT@2 30 RIGHT@2 30
+A@2 400 shot:r2
+A@2 100 A@2 100
+RIGHT@2 20 A@2 100 A@2 100
+RIGHT@2 20 A@2 100 A@2 100
+START@2 400 shot:e3_s
+A@2 400 shot:e3
+RIGHT@3 30 RIGHT@3 30
+A@3 400 shot:r3
+A@3 100 A@3 100
+RIGHT@3 20 A@3 100 A@3 100
+RIGHT@3 20 A@3 100 A@3 100
+START@3 400 shot:e4_s
+A@3 400 shot:e4
+RIGHT@4 30 RIGHT@4 30
+A@4 400 shot:r4
+A@4 100 A@4 100
+RIGHT@4 20 A@4 100 A@4 100
+RIGHT@4 20 A@4 100 A@4 100
+START@4 400 shot:done_s
+A@4 400 shot:done

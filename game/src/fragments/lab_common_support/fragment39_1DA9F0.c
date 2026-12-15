@@ -200,6 +200,11 @@ void func_88A00D0C(void *arg0) { // PORT: arg0 is the memory pool (was s32)
     sp3C[0] = func_80053230(0x12);
     D_88A01C60 = mem_pool_alloc(arg0, sizeof(ItemDeckSource)); // PORT: was 0xB0
     D_88A01C64 = mem_pool_alloc(arg0, sizeof(ItemStorage)); // PORT: was 0x114
+    // PORT: start both from zero. When the cartridge's save is not loaded (a cart never saved to, which the debug
+    // menu's Item Editor still accepts), Deck_ReadEntries below reads nothing and func_88A00978 would take its counts
+    // from whatever the pool held, copying up to 255 pairs over the bag and the list pointers behind it (crash).
+    _bzero(D_88A01C60, sizeof(ItemDeckSource));
+    _bzero(D_88A01C64, sizeof(ItemStorage));
     ITEM_SOURCE->lists[0] = mem_pool_alloc(arg0, (sp38_arr[1] = temp_s1) * 2);
     ITEM_STORAGE->lists[0] = mem_pool_alloc(arg0, (sp38_arr[1] * 2) + 2);
     temp_s1_2 = sp3C[0] * 2;

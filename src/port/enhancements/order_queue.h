@@ -22,5 +22,9 @@ void Port_OrderQueueDrawIcon(u8* panel);
 void Port_OrderQueueDrawText(u8* panel);
 // The opacity a window panel's text is drawn at this frame (it fades as the window opens and closes).
 u8 Port_OrderQueueTextOpacity(const u8* panel);
+// The HP and status a party list draws for party row `row` (the value it would draw passed in): a window panel shows
+// the Pokémon out as the HUD shows it, since the engine is already at the end of the turn.
+u16 Port_OrderQueuePartyHp(const u8* panel, s32 row, u16 hp);
+u8 Port_OrderQueuePartyStatus(const u8* panel, s32 row, u8 status);
 
 #endif

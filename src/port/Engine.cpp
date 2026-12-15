@@ -28,6 +28,7 @@
 #include "sound_settings.h"
 
 #include <algorithm>
+#include <sstream>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
@@ -75,16 +76,18 @@ namespace {
 std::shared_ptr<Ship::Context> sContext;
 std::shared_ptr<Fast::Fast3dWindow> sWindow;
 
-// Default bindings, the same as pokemonStadiumRecomp's (src/main/input_bindings.cpp). Keyboard: X/Z = A/B, Shift or
-// Space = Z, Return (and keypad Enter, which libultraship reads as Return) = Start, arrows = D-pad, Q/E = L/R,
-// I/K/J/L = C-buttons, WASD = stick. Controller: A/B, either trigger = Z, Start, D-pad, shoulders = L/R, right stick =
-// C-buttons, left stick = stick.
+// Default bindings, the same as pokemonStadiumRecomp's (src/main/input_bindings.cpp) but for the port's extra button LZ
+// (hippodrome-utils docs/specs/LZ_BUTTON.md), which takes the left trigger and the left Shift from Z. Keyboard: X/Z =
+// A/B, Space or right Shift = Z, left Shift = LZ, Return (and keypad Enter, which libultraship reads as Return) = Start,
+// arrows = D-pad, Q/E = L/R, I/K/J/L = C-buttons, WASD = stick. Controller: A/B, right trigger = Z, left trigger = LZ,
+// Start, D-pad, shoulders = L/R, right stick = C-buttons, left stick = stick.
 std::shared_ptr<LUS::ControllerDefaultMappings> DefaultMappings() {
     using Ship::KbScancode;
     std::unordered_map<CONTROLLERBUTTONS_T, std::unordered_set<KbScancode>> keys = {
         { BTN_A, { KbScancode::LUS_KB_X } },
         { BTN_B, { KbScancode::LUS_KB_Z } },
-        { BTN_Z, { KbScancode::LUS_KB_SHIFT, KbScancode::LUS_KB_SPACE } },
+        { BTN_Z, { KbScancode::LUS_KB_SPACE, KbScancode::LUS_KB_RSHIFT } },
+        { PORT_BTN_LZ, { KbScancode::LUS_KB_SHIFT } },
         { BTN_START, { KbScancode::LUS_KB_ENTER } },
         { BTN_DUP, { KbScancode::LUS_KB_ARROWKEY_UP } },
         { BTN_DDOWN, { KbScancode::LUS_KB_ARROWKEY_DOWN } },
@@ -116,7 +119,8 @@ std::shared_ptr<LUS::ControllerDefaultMappings> DefaultMappings() {
         { BTN_R, { SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER } },
     };
     std::unordered_map<CONTROLLERBUTTONS_T, std::vector<std::pair<SDL_GamepadAxis, int32_t>>> padAxes = {
-        { BTN_Z, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 }, { SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1 } } },
+        { BTN_Z, { { SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 1 } } },
+        { PORT_BTN_LZ, { { SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 1 } } },
         { BTN_CUP, { { SDL_GAMEPAD_AXIS_RIGHTY, -1 } } },
         { BTN_CDOWN, { { SDL_GAMEPAD_AXIS_RIGHTY, 1 } } },
         { BTN_CLEFT, { { SDL_GAMEPAD_AXIS_RIGHTX, -1 } } },
@@ -136,14 +140,79 @@ std::shared_ptr<LUS::ControllerDefaultMappings> DefaultMappings() {
         padAxes, padStick);
 }
 
-// Configs written before these defaults hold libultraship's own ones (and nothing else: there was no way to change
-// them); they are dropped once so the defaults above apply.
-constexpr int32_t kControlsVersion = 1;
+// Version 2 added LZ (PORT_BTN_LZ), on the left trigger and the left Shift, which were Z's. A config from version 1
+// keeps the player's own bindings; only those two move from Z to LZ (on each player's controls where Z still has them
+// and LZ has nothing yet). The keys are libultraship's (ControllerButton::SaveButtonMappingIdsToConfig and the
+// mappings' SaveToConfig / GetButtonMappingId).
+void MoveZBindingsToLZ(const std::shared_ptr<Ship::ConsoleVariable>& cvars) {
+    for (int port = 1; port <= MAXCONTROLLERS; port++) {
+        const std::string zKey = "gControllers.Port" + std::to_string(port) + ".Buttons.ZButtonMappingIds";
+        const std::string lzKey = "gControllers.Port" + std::to_string(port) + ".Buttons.LZButtonMappingIds";
+        if (*cvars->GetString(lzKey.c_str(), "") != '\0') {
+            continue;
+        }
+        std::string keep, moved;
+        std::stringstream ids(cvars->GetString(zKey.c_str(), ""));
+        for (std::string id; std::getline(ids, id, ',');) {
+            if (id.empty()) {
+                continue;
+            }
+            const std::string from = "gControllers.ButtonMappings." + id;
+            const std::string kind = cvars->GetString((from + ".ButtonMappingClass").c_str(), "");
+            const int axis = cvars->GetInteger((from + ".SDLControllerAxis").c_str(), -1);
+            const int direction = cvars->GetInteger((from + ".AxisDirection").c_str(), 0);
+            const int scancode = cvars->GetInteger((from + ".KeyboardScancode").c_str(), 0);
+            std::string to;
+            if (kind == "SDLAxisDirectionToButtonMapping" && axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER && direction == 1) {
+                to = "P" + std::to_string(port - 1) + "-B" + std::to_string(PORT_BTN_LZ) + "-SDLA" + std::to_string(axis) +
+                     "-ADP";
+            } else if (kind == "KeyboardKeyToButtonMapping" && scancode == Ship::KbScancode::LUS_KB_SHIFT) {
+                to = "P" + std::to_string(port - 1) + "-B" + std::to_string(PORT_BTN_LZ) + "-KB" + std::to_string(scancode);
+            }
+            if (to.empty()) {
+                keep += (keep.empty() ? "" : ",") + id;
+                continue;
+            }
+            for (const char* field : { ".ButtonMappingClass", ".Bitmask", ".SDLControllerAxis", ".AxisDirection",
+                                       ".KeyboardScancode" }) {
+                cvars->ClearVariable((from + field).c_str());
+            }
+            const std::string base = "gControllers.ButtonMappings." + to;
+            cvars->SetString((base + ".ButtonMappingClass").c_str(), kind.c_str());
+            cvars->SetInteger((base + ".Bitmask").c_str(), PORT_BTN_LZ);
+            if (kind == "KeyboardKeyToButtonMapping") {
+                cvars->SetInteger((base + ".KeyboardScancode").c_str(), scancode);
+            } else {
+                cvars->SetInteger((base + ".SDLControllerAxis").c_str(), axis);
+                cvars->SetInteger((base + ".AxisDirection").c_str(), direction);
+            }
+            moved += (moved.empty() ? "" : ",") + to;
+        }
+        if (moved.empty()) {
+            continue;
+        }
+        if (keep.empty()) {
+            cvars->ClearVariable(zKey.c_str());
+        } else {
+            cvars->SetString(zKey.c_str(), keep.c_str());
+        }
+        cvars->SetString(lzKey.c_str(), moved.c_str());
+    }
+}
+
+// Configs written before version 1 hold libultraship's own defaults (and nothing else: there was no way to change
+// them); they are dropped once so the defaults above apply. Version 2: MoveZBindingsToLZ.
+constexpr int32_t kControlsVersion = 2;
 void MigrateControls(const std::shared_ptr<Ship::ConsoleVariable>& cvars) {
-    if (cvars->GetInteger("gPort.ControlsVersion", 0) >= kControlsVersion) {
+    const int32_t version = cvars->GetInteger("gPort.ControlsVersion", 0);
+    if (version >= kControlsVersion) {
         return;
     }
-    cvars->ClearBlock("gControllers");
+    if (version < 1) {
+        cvars->ClearBlock("gControllers");
+    } else {
+        MoveZBindingsToLZ(cvars);
+    }
     cvars->SetInteger("gPort.ControlsVersion", kControlsVersion);
     cvars->Save();
 }
@@ -280,6 +349,7 @@ bool Init() {
                                                               { BTN_L, "L" },
                                                               { BTN_R, "R" },
                                                               { BTN_Z, "Z" },
+                                                              { PORT_BTN_LZ, "LZ" },
                                                               { BTN_START, "Start" },
                                                               { BTN_CLEFT, "CLeft" },
                                                               { BTN_CRIGHT, "CRight" },

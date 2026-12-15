@@ -1,0 +1,18 @@
+# Title -> main menu -> White City -> Stadium cup list -> R opens the rules panel (fragment83): its frame, fill and
+# rows; A on "Qualifying POKéMON" opens the species grid (scrolled with DOWN, reordered with C-Right); B twice closes
+# the panel.
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+A 600 shot:stadium_enter
+600 shot:stadium_wait
+R 15 shot:rules_opening
+200 shot:rules_open
+A 200 shot:rules_grid
+press:DOWN:90 60 shot:rules_grid_scrolled
+CR 120 shot:rules_grid_reordered
+B 200 shot:rules_back
+B 200 shot:rules_closed

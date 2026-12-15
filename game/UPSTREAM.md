@@ -4,12 +4,11 @@ This directory is the `src/`, `include/` and `lib/ultralib/` of the Pokémon Sta
 [team-hippodrome/pokestadiumgs](https://github.com/team-hippodrome/pokestadiumgs), with the port's changes edited in
 place (marked `PORT` where they are port-only).
 
-Last synced with: `71c7527` (`master`, decomp PR #2823)
+Last synced with: `e35a843` (`master`, decomp PR #2824)
 
-Also taken ahead of the sync: decomp PR #2798 (merge `9ca4d700`, the GB Tower fragment
-`src/fragments/gb_tower_emulator/`), whose diff only adds files and applies cleanly on `78fd1791`. The Game Boy CPU,
-LCD and SGB core stays hand-written asm upstream; the port's native core replacing it is
-`src/fragments/gb_tower_emulator/gb_tower_emulator_core.c`. A later sync that reaches #2798 merges no-op there.
+The decomp's GB Tower fragment (`src/fragments/gb_tower_emulator/`, decomp PR #2798) keeps its Game Boy CPU, LCD and
+SGB core as hand-written asm; the port replaces it with a native core,
+`src/fragments/gb_tower_emulator/gb_tower_emulator_core.c`.
 
 `README.md` is the decomp's own README.
 
@@ -46,59 +45,3 @@ SceneBackgroundRequest, SceneLoadQueue, SceneLoadContext, SceneLoadResult, and G
 S1_unk_D_86002F34_000_014 and SceneAnimationBank, which are read from N64-layout data. Display objects that live in
 storage the lifter sizes for the N64 (`unsigned char[N64 size]` in lift_data.c, e.g. fragment 53's D_86510010) are
 not host objects: code that indexes them stays in the port's form until the lift gives them host-sized storage.
-
-Shared globals (decomp PR #2777): the decomp moved most local `extern` declarations into central headers
-(variables.h, fragment30_globals.h, fragment64_shared.h). Where a central type would change how the port's code or the
-data lifter treats a global, the port keeps its own view, with a PORT note:
-- `D_80126420` is declared in geo.h as `S1_GraphNode[1]` (the decomp's `u8[]` would let the lifter place the
-  0x30-byte host node in 0x18 N64 bytes).
-- `D_88006020` is `F29TextMask[1]` (moved to fragment30_globals.h) so it is lifted in host layout.
-- `D_87F11980` is `u8 *` and `D_87F119DC` is `void *`: both objects are read at N64 byte offsets and their decomp
-  types have pointer fields.
-When a global's central type becomes a pointer, check the port's own lines for integer arithmetic on it
-(`X += 8` on a `Gfx *` skips 8 commands).
-
-State structs (decomp PR #2778): the decomp typed fragment state blocks (lab PC, minigame select, Mr. Mime, area
-select, ...) with structs that hold pointers, but the blocks are still allocated with their N64 sizes
-(`Util_Malloc(0x144)`). Those structs are on the hold list, their globals are `u8 *` in the port, and functions that
-reach them through `G->` keep the port text (listed in sync_held.txt). Porting one means allocating it with `sizeof`
-and typing every access in the same change.
-
-Extern unify (decomp PR #2779): the decomp removed the remaining local `extern` declarations, so each global now has
-one type, and the data lifter sizes and byte-swaps its storage from that type alone. After a sync step like this one,
-diff `lift_data.c` against the previous step (storage sizes, element types, aliases) and give the central declaration
-the port's type where the lift got worse, with a PORT note: `D_8418CA20[256]` (unsized, the table was clipped to 31
-entries) and `D_8AB11D08` as `void *` (it holds a pointer; as `u32` it had 4 bytes of storage). Also check the port's
-own lines that used a removed local declaration with a different element size; `wrapold.py` in the sync notes casts
-those uses back to the old view.
-
-Battle engine raw offsets (decomp PR #2781, Dec 2026): the port's fragment 79 is host-typed (ActivePokemon and friends)
-well past the decomp's typing, and the line-level merge of this PR silently dropped whole port functions (diff3 on
-reformatted code). This step was merged function by function instead (`fmerge.py` in the sync notes): a function takes
-the decomp's text only if the port had left it as the decomp base had it (identifier renames allowed, PORT comments
-not) and the new text uses no layout-divergent struct; every other function and all top-level declarations keep the
-port's text. fragment79.h stays the port's, with the decomp's new typedefs appended at its end (unused by port code
-until someone ports them). Check a sync result with `lost_lines.py` (port lines that disappeared without the decomp
-deleting them) before building.
-
-Deslop sweep (decomp PRs #2783 to #2791, Dec 2026): merged the same way, function by function, with three more rules.
-Headers keep the port's text; the decomp's new typedefs and declarations are appended only when the port names them
-nowhere (the decomp's new `variables.h` externs are left out: the port declares those objects where it owns them). A
-decomp function that newly declares a function-scope `static`, or names a data symbol the port never names, keeps the
-port's text: the data migration (#2791) turns labelled data into statics, which the port's lifted data would no longer
-reach. A function that the build rejects after the merge goes back to the port's text. func_86106784 (Gutsy Golbat),
-hand assembly until #2783, is ported from the decomp's new C with host types.
-
-The data migration also drops labels from the link map and adds new ones, which would re-cut the lifted storage. The
-lift keeps the cuts of the map before the migration (`edc73b6` + PR #2798), committed as
-tools/lift/decomp_map/keep-labels-from.map next to this step's map (`3a9853a` + PR #2798): regen_lift.sh reads it
-through tools/lift/keep_labels.py, so tools/lift/regen_all.sh and the Lift tables workflow cut the data the same way.
-That is safe while the ROM stays byte-identical.
-
-Macros, fakes, GB Tower split, annotations (decomp PRs #2814 to #2823, Dec 2026): merged the same way. The decomp's new
-`#define`s are appended to the port's headers where the port names them nowhere, its new headers (items.h, moves.h,
-pokemon.h, types.h) are added whole, and a function taken from the decomp brings its new `#include` lines along.
-`M_PI` is defined in math.h when libultraship's gu.h doesn't define it. The GB Tower files (#2798) are the port's own
-since PR #35, so they are not merged. #2823 took the Diaulos names in tools/port_names.txt upstream, so those lines are
-gone. The committed map is now `71c7527`'s; keep-labels-from.map
-stays the pre-migration one, and keep_labels.py takes the newer map's name where only a label's name changed.

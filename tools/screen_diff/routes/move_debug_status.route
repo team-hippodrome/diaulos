@@ -1,0 +1,15 @@
+# Move Debug with a status move: Butterfree (12) and Sleep Powder (79), picked with the picker's controls. Sleep is
+# cured before each action, so the COM's Butterfree still uses it back. Run as move_debug.route.
+@rng 1234
+1800
+CL 30 LEFT 30 LEFT 30 LEFT 30 DOWN 30 LEFT 30 LEFT 30 LEFT 30 LEFT 30 LEFT 30 LEFT 30 shot:pick
+A 1200
+A 60 CL 60 CU 400
+A 1500
+sync:cmd 120
+A 60 CU sync:move 150 shot:use
+sync:move 150 shot:hit
+sync:cmd 120 shot:turn2
+A 60 CU sync:move 150 shot:turn2_use
+sync:move 150 shot:turn2_hit
+L+R 300 shot:back

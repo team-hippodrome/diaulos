@@ -1,0 +1,53 @@
+# Continues in the Gym Leader Castle ("On", PORT_GLC_CONTINUES=1; port only: a gameplay change, ares has none):
+# Violet Gym, Rental Only. Bird Keeper Matt: a no-faint win (one-hit KOs) earns a continue ("Keep battling?" shows
+# Continue = 1). Falkner: RUN (forfeit) loses; the loss menu offers Continue, which replays Falkner with 0 left.
+@rng 1234
+@moves1 82,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 600 shot:castle_enter
+600 shot:castle_wait
+A 400 shot:castle_list
+A 400 shot:entry_choose
+300
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:matt_start
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:matt_win
+1600 shot:keep_battling
+A 400 shot:after_continue
+A 400 shot:falkner_vs
+A 400 shot:falkner_team
+A 60 CL 60 CU 400
+A 900 shot:falkner_start
+sync:cmd 120 START 200 shot:run_prompt
+RIGHT 60 A 400 shot:run_confirm
+1200 shot:lost_menu
+A 400 shot:retry1
+400 shot:retry2
+400 shot:retry3
+A 400 shot:retry4
+A 400 shot:retry5
+A 60 CL 60 CU 400 shot:retry_ok
+A 900 shot:falkner_again
+sync:cmd 120 START 200 RIGHT 60 A 400
+1800 shot:lost_again_menu

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment21.h"
+#include "enhancements/enhancements.h" // PORT: the castle's Cup format
 #include "44E70.h"
 #include "4CC20.h"
 
@@ -138,7 +139,7 @@ s32 func_825001F8(s32 arg0, UiNode *arg1)
       color[1] = UI_IMAGE(arg1)->archive;
       var_s0 = (s16)UI_IMAGE(arg1)->entry;
     }
-    func_82502120((u8 *)&prim, (u8 *)&env, gCastle.cursor, gCastle.entryCount, config->unk_1A);
+    func_82502120((u8 *)&prim, (u8 *)&env, Port_GlcCup_DimEntry(gCastle.cursor), gCastle.entryCount, config->unk_1A); // PORT: Cup format
     packed = func_8004C990(color[1], var_s0);
     gSPDisplayList(D_800D0510++, D_82508760);
     gDPSetPrimColor(D_800D0510++, 0, 0xFF, prim.r, prim.g, prim.b, 0xFF);

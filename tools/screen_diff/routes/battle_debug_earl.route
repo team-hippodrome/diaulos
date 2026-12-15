@@ -1,0 +1,33 @@
+# The debug menu's Battle Debug (src/port/debug_battle.c), port only: run with --port-only
+# --port-env PORT_BOOT_SCENE=debug:17 --port-env PORT_BOOT_SCENE_CHECK=0 (run.py's recording has no boot scene line;
+# the boot reads no pads, so it stays in sync). The picker -> C-Down (next section: CAL, EARL) -> DOWN
+# (TEACHER EARL) -> A -> Rental
+# Only on the castle's team entry -> EARL's greeting -> order select -> the battle on the CLASSROOM to the first command
+# menu, then RUN (forfeit): the loss menu (Continues in the Gym Leader Castle on, the default) comes up on Re-enter,
+# which goes back to the picker (Continue would replay EARL), and B to the debug menu. For round 2, press L once before C-Down.
+@rng 1234
+1800 shot:picker
+CD 40 DOWN 60 shot:picker_earl
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 300 shot:battle_intro1
+300 shot:battle_intro2
+300 shot:battle_start
+200 shot:sendout1
+200 shot:sendout2
+200 shot:sendout3
+600 shot:command_menu
+sync:cmd 120 START 200 shot:run_prompt
+RIGHT 60 A 400 shot:run_confirm
+1200 shot:lost_menu
+A 600 shot:picker_again
+B 300 shot:debug_menu

@@ -36,6 +36,9 @@ and header lines:
                        both sides get the same save (ares through ARES_REF_FLASH)
   @gb <name> [<save>]  a Transfer Pak with the Game Boy ROM $GB_ROM_<NAME> and the save $GB_SAV_<NAME> (if set), or
                        with <save>, $GB_SAV_<NAME>_<SAVE> (e.g. `@gb green lab`: $GB_SAV_GREEN_LAB, the Lab routes' save)
+                       ares gets $GB_ARES_ROM_<NAME> and $GB_ARES_SAV_<NAME>[_<SAVE>] instead when set: a Japanese or Korean
+                       cartridge the port presents as a western one (Japanese/Korean Gold/Silver/Crystal) is
+                       compared with the US game holding the save the port presents (tools/gb_gen2_convert.cpp to-western)
   @gbsave <file>       the save of @gb is this file of the repository (replays/gb/<name>.sav, made by tools/gb_saves.py)
                        instead of $GB_SAV_<NAME>; --emit-rec writes PORT_GB_SAVE=<file> into port.env. @gbsave2: for @gb2
   @gb2 <name> [<save>] the same for a second Transfer Pak, in controller 2 (the Lab's trade needs two paks). ares
@@ -89,7 +92,8 @@ import json, os, runpy, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800, "DOWN": 0x0400, "LEFT": 0x0200,
-           "RIGHT": 0x0100, "L": 0x0020, "R": 0x0010, "CU": 0x0008, "CD": 0x0004, "CL": 0x0002, "CR": 0x0001}
+           "RIGHT": 0x0100, "L": 0x0020, "R": 0x0010, "CU": 0x0008, "CD": 0x0004, "CL": 0x0002, "CR": 0x0001,
+           "LZ": 0x0040}  # LZ: the port's extra button (DiaulosPort.h PORT_BTN_LZ); ares does not get it
 
 
 def parse_route(path):
@@ -270,15 +274,20 @@ def run_port(r, out, extra_env, emit=False):
     # SCREEN_DIFF_PORT_WINDOW=1280x720: the window's size (the shots are the whole window: a 4:3 picture in a wide
     # window shows what is drawn beside it, e.g. the summary bars with PORT_RESOLUTION=window); SCREEN_DIFF_PORT_ASPECT=16:9
     # for a widescreen picture
+    # Announcer subtitles are off: ares has none, and their box covered part of the picture in every battle shot
+    cfg = {"CVars": {"gPort": {"Subtitles": 0}}}
     if os.environ.get("SCREEN_DIFF_PORT_WINDOW"):
         ww, wh = (int(v) for v in os.environ["SCREEN_DIFF_PORT_WINDOW"].split("x"))
-        with open(os.path.join(home, "diaulos.cfg.json"), "w") as f:
-            f.write('{"Window": {"Width": %d, "Height": %d}}\n' % (ww, wh))
+        cfg["Window"] = {"Width": ww, "Height": wh}
+    with open(os.path.join(home, "diaulos.cfg.json"), "w") as f:
+        json.dump(cfg, f)
+        f.write("\n")
     # Stadium 2 saves to the flash: a fresh (erased) one per run, or the port would read build/diaulos.flash, left by
     # earlier runs (White City showed Round 2)
     flash = os.path.join(out, "port.flash")
-    # and the enhancements' side files beside it (<flash>.hue: the hue choice), so each run starts from no choices
-    for path in (flash, flash + ".hue"):
+    # and the enhancements' side files beside it (<flash>.hue / .shiny: the hue choice and LZ's shiny), so each run
+    # starts from no choices
+    for path in (flash, flash + ".hue", flash + ".shiny"):
         if os.path.exists(path):
             os.remove(path)
     if r["flash"]:
@@ -459,7 +468,10 @@ def run_ares(r, out):
     lines = []
     # ares frame n is the port's frame n-1 (the port's replay latches frame f's pad for the frame drawn after it)
     for f, spec, hold in r["presses"]:
-        lines.append("hold %d %d %s %d\n" % (f + 1, f + hold, spec.split("@", 1)[0], pad_of(spec)))
+        # LZ is the port's own button (DiaulosPort.h PORT_BTN_LZ): the N64 has none, so ares does not get it
+        names = "+".join(b for b in spec.split("@", 1)[0].split("+") if b.upper() != "LZ")
+        if names:
+            lines.append("hold %d %d %s %d\n" % (f + 1, f + hold, names, pad_of(spec)))
     for f, label in r["shots"]:
         d = os.path.join(adir, label)
         os.makedirs(d)
@@ -481,15 +493,15 @@ def run_ares(r, out):
         env["ARES_REF_FLASH"] = os.path.abspath(os.path.join(out, "ares.flash"))
         make_save(r["save"], env["ARES_REF_FLASH"], "n64")
     if r["gb"]:
-        env["ARES_REF_GBROM"] = os.environ["GB_ROM_" + r["gb"]]
+        env["ARES_REF_GBROM"] = os.environ.get("GB_ARES_ROM_" + r["gb"], os.environ["GB_ROM_" + r["gb"]])
         if r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]:
-            env["ARES_REF_GBSAV"] = os.environ[r["gbsav"]]
+            env["ARES_REF_GBSAV"] = os.environ.get(r["gbsav"].replace("GB_SAV_", "GB_ARES_SAV_", 1), os.environ[r["gbsav"]])
         env.setdefault("ARES_REF_GBBOARD", gb_board(env["ARES_REF_GBROM"]))
     if r["gb2"]:
         # controller 2's Transfer Pak holds its own cartridge (tools/ares_ref/ares-multi-transfer-pak.patch)
-        env["ARES_REF_GBROM2"] = os.environ["GB_ROM_" + r["gb2"]]
+        env["ARES_REF_GBROM2"] = os.environ.get("GB_ARES_ROM_" + r["gb2"], os.environ["GB_ROM_" + r["gb2"]])
         if r["gbsav2"] in os.environ or r["gbsav2"] != "GB_SAV_" + r["gb2"]:
-            env["ARES_REF_GBSAV2"] = os.environ[r["gbsav2"]]
+            env["ARES_REF_GBSAV2"] = os.environ.get(r["gbsav2"].replace("GB_SAV_", "GB_ARES_SAV_", 1), os.environ[r["gbsav2"]])
         env.setdefault("ARES_REF_GBBOARD2", gb_board(env["ARES_REF_GBROM2"]))
         env["ARES_REF_PADS"] = str(max(2, int(env.get("ARES_REF_PADS", "1"))))
     if r["syncs"]:

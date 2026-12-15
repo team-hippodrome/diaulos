@@ -1083,7 +1083,13 @@ void func_82605FE4(BattlePrepUi *arg0, BattlePrepPanel *arg1)
       break;
 
     case 0x300:
-      if (func_826058CC(type) == 0)
+      if (Port_Enh_GlcContinuesMode() != 0)
+    {
+      // PORT: Continues in the Gym Leader Castle: the cup menus, which show the continues left ("Keep battling?"
+      // after a win; Continue, Suspend, Re-enter, Cancel after a loss)
+      head->unk_00 = func_826058CC(type) == 0 ? 1 : 2;
+    }
+      else if (func_826058CC(type) == 0)
     {
       head->unk_00 = 4;
     }
@@ -1832,6 +1838,11 @@ void func_826078B4(void *arg0) {
                 entry[12] = -640;
                 entry[13] = 0;
                 break;
+        }
+        // PORT: in a widescreen picture the panel slides on until it has left the picture, not only the 4:3 frame (it
+        // would stop in the margin and vanish there); the same 640 at 4:3
+        if (entry[12] != 0) {
+            entry[12] = entry[12] / 640 * (640 + 2 * BattlePrep_WideMargin());
         }
     }
 }
@@ -4461,6 +4472,27 @@ s32 func_826101B4(BattlePrepContext *arg0) {
             *fp &= 0xFEFF;
             break;
         case 0x300:
+            // PORT: Continues in the Gym Leader Castle: a continue earned plays the cups' sparkle and fanfare
+            // (flag 2, panel 6), in both the On and the Cup format
+            if (Port_Enh_GlcContinuesMode() != 0) {
+                if (arg0->unk_10 != 0) {
+                    *fp |= 2;
+                } else {
+                    *fp &= 0xFFFD;
+                }
+            }
+            if (Port_GlcCup_Active() && func_826058CC(B[7]) == 0 &&
+                func_8006CBA0(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) == 0) {
+                // PORT: the castle's Cup format (glc_cups.c): a win before the cup's last shows the Stadium cups'
+                // board of the cup's eight trainers (state 12), as the cups' flags above; the castle's own trainer
+                // row (state 13) only holds one row of four. The last win keeps the castle's clear banner.
+                *fp |= 4;
+                *fp &= 0xFFDF;
+                *fp |= 0x40;
+                *fp &= ~0x100;
+                *fp |= 0x10;
+                break;
+            }
             *fp &= 0xFFDF;
             *fp |= 0x40;
             if (func_826058CC(B[7]) == 0) {
@@ -6411,6 +6443,7 @@ s32 func_82614BD0(void) {
     BattlePrepUi *s0 = &D_8261A490;
 
     if (*(u16 *)((u8 *)s0 + 4) & 1) {
+        BattlePrep_BeginWide2D(); // PORT: panels slide on to and off a widescreen picture's edges
         func_82613A4C(s0);
         func_826139D4(s0);
         func_82613B48(s0);
@@ -6438,6 +6471,7 @@ s32 func_82614BD0(void) {
         if (D_8261A490.unk_35BC.state) {
         }
         func_826148D4(s0);
+        BattlePrep_EndWide2D();
     }
     return (D_8261A490.flags & 1) != 0;
 }

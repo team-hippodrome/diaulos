@@ -22,6 +22,11 @@ DATA_FILES = {
     "translation/en.csv": "translation/en.csv",
     # the summary bars' ♂ / ♀ (merged into the launcher's game-size font, src/port/launcher.cpp)
     "fonts/unifont_subset.otf": "hippodrome-utils/assets/font/unifont_subset.otf",
+    # the glyphs the Portuguese, Japanese and Korean translations are drawn with in game (src/port/text_glyphs.cpp)
+    "fonts/unifont_subset.hex": "hippodrome-utils/assets/font/unifont_subset.hex",
+    "fonts/pop_subset.ttf": "hippodrome-utils/assets/font/pop_subset.ttf",
+    "fonts/LICENSE-unifont.txt": "hippodrome-utils/assets/font/LICENSE-unifont.txt",
+    "fonts/LICENSE-pop.txt": "hippodrome-utils/assets/font/LICENSE-pop.txt",
 }
 out = pathlib.Path(args[0]) if args else root / "build/diaulos.o2r"
 out.parent.mkdir(parents=True, exist_ok=True)

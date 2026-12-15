@@ -10,8 +10,22 @@ void func_80064D28(void);
 
 // Shuffle-order state at 0x82C05E80 (file-scope bss, pinned by
 // linker_scripts/us/datamig_bss.ld). order[] holds slot ids 1..251.
-
-static Fragment83OrderState D_82C05E80;
+//
+// PORT: on the N64 the state, its text window D_82C05E90 (+0x10) and the six species-grid pages D_82C05FC8 (+0x148,
+// 0x4B28 bytes each, see FRAGMENT83_GRID_PAGE) are one 0x1C4F8-byte block. The port had the state as a 0x14C-byte
+// static and the names inside it as separate lifted storage (334 bytes for D_82C05E82..D_82C05FC8), so the grid pages
+// were written past both: opening the species grid (A on "Qualifying POKéMON") overwrote D_82C04C50 and crashed, and
+// the scroll code (func_82C0329C, through D_82C05E82..D_82C05E90) never saw the state the drawing code used. One
+// C-owned block holds all of it; the names below are its N64 offsets.
+static u8 sOrderBlock[0x148 + 6 * 0x4B28] __attribute__((aligned(8)));
+#define D_82C05E80 (*(Fragment83OrderState *)sOrderBlock)
+#define D_82C05E82 (sOrderBlock[0x2])
+#define D_82C05E83 (sOrderBlock[0x3])
+#define D_82C05E84 (sOrderBlock[0x4])
+#define D_82C05E86 (sOrderBlock[0x6])
+#define D_82C05E88 (sOrderBlock[0x8])
+#define D_82C05E90 (sOrderBlock[0x10])
+#define D_82C05FC8 (sOrderBlock + 0x148)
 
 
 // PORT: D_82C04900..D_82C04917 hold three rectangles (x, y, width, height) of big-endian s16 values,
@@ -31,10 +45,13 @@ static void Fragment83_LoadRect(s16 *dst, const u8 *src) {
     }
 }
 
+// PORT: the three rectangles are three map symbols (D_82C04900, D_82C04908, D_82C04910), and the lift tables give each
+// its own storage: reading the second and third at D_82C04900 + 8 / + 16 ran past D_82C04900's 8 bytes and gave the
+// panel a garbage resting rectangle and grid scissor (no fill, no frame, rows cut off, stale pixels left behind).
 static void Fragment83_LoadRects(void) {
     Fragment83_LoadRect(sScissorRect, D_82C04900);
-    Fragment83_LoadRect(sOpenRect, D_82C04900 + 8);
-    Fragment83_LoadRect(sAltRect, D_82C04900 + 16);
+    Fragment83_LoadRect(sOpenRect, D_82C04908);
+    Fragment83_LoadRect(sAltRect, D_82C04910);
 }
 
 // PORT: the text/rect records of the rule rows. On the N64 they follow the menu state D_82C04C38 (row i

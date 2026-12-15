@@ -1,0 +1,48 @@
+# Battle cheats (launcher Debug > Cheats; src/port/cheats.h): a Free Battle where 1P's Pokémon know only TACKLE and
+# the COM's know TOXIC, THUNDER WAVE, HYPNOSIS and TACKLE, five turns. Run it with the cheats set from the environment,
+# e.g. --port-env PORT_CHEATS=InfiniteHp=1,InfinitePp=1,NoStatus=1,NeverMiss=1,MoveFirst=1,PerfectStats=1,FoeMinStats=1
+# (each cheat logs a "[cheats]" line on stderr when it changes something) or PORT_CHEATS=FoeNeverHits=1, and without
+# them for the game's own battle. Port only (ares has no cheats).
+@rng 1234
+@moves1 33,0,0,0
+@moves2 92,86,95,33
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+sync:cmd 120
+A 290 CU 1500 shot:after_turn1
+sync:cmd 120
+A 290 CU 1500 shot:after_turn2
+sync:cmd 120
+A 290 CU 1500 shot:after_turn3
+sync:cmd 120
+A 290 CU 1500 shot:after_turn4
+sync:cmd 120
+A 290 CU 1500 shot:after_turn5
+600

@@ -7,7 +7,7 @@
 //   state:<n>             Game_SetState(n): the top-level state machine (Game_Thread, 65820.c) runs state n's handler
 //   scene:<case>[:<arg>]  the title screen's command word 2 | case << 8 | arg << 16, which the command loop
 //                         (func_80065A18) hands to func_80065220(case, arg), the dispatcher that starts a scene
-//   debug:<n>             the debug menu's choice n (1-16), run by its driver (Game_State11_DebugMenu, 65820.c)
+//   debug:<n>             the debug menu's choice n (1-16; 17 on: the port's rows, debug_menu_extras.c), run by its driver (Game_State11_DebugMenu, 65820.c)
 //   minigame:<id>         the Mini-Game Select's choice id (0-11), run by func_800727D4 instead of the select screen
 //   credits               the ending: func_800697B8, which the cup states (func_80069900) run when a cup is won: the
 //                         demo scene (fragment 67, mode 2) that loads the resources the credits (fragment 66) read,
@@ -69,7 +69,7 @@ Spec Parse(const char* env) {
         s.kind = Kind::Scene;
         snprintf(buf, sizeof buf, "scene:%d:%d", s.a, s.arg);
     } else if (head == "debug") {
-        ok = ParseInt(rest.c_str(), &s.a, 1, 16);
+        ok = ParseInt(rest.c_str(), &s.a, 1, 16 + Port_DebugMenu_ExtraCount()); // 17+: the port's rows
         s.kind = Kind::Debug;
         snprintf(buf, sizeof buf, "debug:%d", s.a);
     } else if (head == "credits") {
@@ -84,7 +84,7 @@ Spec Parse(const char* env) {
     if (!ok) {
         fprintf(stderr,
                 "[boot-scene] cannot use PORT_BOOT_SCENE=%s (state:<1-19 but 12 and 17>, scene:<case 0-255>[:<arg>], "
-                "debug:<1-16>, minigame:<0-11>, credits)\n",
+                "debug:<1-16, 17+ the port's rows>, minigame:<0-11>, credits)\n",
                 env);
         exit(2);
     }

@@ -1,5 +1,7 @@
 #include "global.h"
+#include "enhancements/enhancements.h" // PORT: extra Gym Leader Castle trainers, the castle's Cup format
 #include "fragment21.h"
+#include "4F800.h" // PORT: UiTextNode_Draw / func_800501A0 for the Cup format's labels
 #include <string.h>
 
 // PORT: the fragment's .bss state, C-owned and host-typed (see fragment21.h).
@@ -31,6 +33,14 @@ extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 #endif
 
 // 'y_00'-style node of each entry: bobs next to the cursor entry while input is open.
+// PORT: the castle's Cup format (glc_cups.c) points a hand at every gym of the cursor's cup, as Stadion does; the
+// Elite Four room keeps one (its four rooms and Lance are one cup).
+static s32 Castle_CupHand(s32 index) {
+    return gCastle.config != &D_825086CC && gCastleSlots[index].visible != 0 &&
+           Port_GlcCup_SameCup(gCastle.config->entries[index].trainerId,
+                               gCastle.config->entries[gCastle.cursor].trainerId);
+}
+
 s32 func_82500BC0(s32 arg0, UiNode *arg1) {
     s32 index;
     CastleSlot *slot;
@@ -46,7 +56,7 @@ s32 func_82500BC0(s32 arg0, UiNode *arg1) {
             break;
         case 1:
             if (gCastle.unk_16 != 0) {
-                if (index != gCastle.cursor) {
+                if (index != gCastle.cursor && !Castle_CupHand(index)) {
                     arg1->status &= 0xFFFD;
                     arg0 = D_825087BC;
                 } else {
@@ -275,6 +285,11 @@ s32 func_82501490(s32 mode, s32 kind, CastleMenuEntry *config, u8 flags, s32 cou
         goto finished;
 
     case 1:
+        // PORT: the castle's Cup format (glc_cups.c) hides the Elite Four's node, so their intro plays at once
+        if (Port_GlcCup_Active() && Port_GlcCup_EliteFourIntroDue(D_82508680->flag != 0, flags)) {
+            result = 0x101;
+            goto finished;
+        }
         switch (config->trainerId) {
         case 0xB:
             if (flags & 1) {
@@ -419,6 +434,12 @@ void func_82501754(Fragment21Fade *fade) {
     if (mask != 0) {
         CASTLE_SAVE_FLAGS_SET(&gCastle, mask);
         enabled = (D_82508680->flag != 0) ? 1 : 0;
+        if (Port_GlcCup_Active()) {
+            // PORT: the castle's Cup format (glc_cups.c) keeps its cutscene flags apart from the save, which holds
+            // the castle's own progress (the map shows a view of the cup progress)
+            Port_GlcCup_SetDemo(enabled, CASTLE_SAVE_FLAGS(&gCastle));
+            return;
+        }
         func_80055F6C(&gCastle.save, enabled);
         func_80051D64(20, 0);
         func_80054E48(3);
@@ -469,6 +490,7 @@ void func_82501814(Fragment21Fade *fade) {
                 } else {
                     Fragment21_RequestClose();
                 }
+                Port_GlcCupCards_CursorMoved(); // PORT: the castle's Cup format
             }
         }
         break;
@@ -732,6 +754,10 @@ s32 func_82502404(s16 *arg0, s16 *arg1, s32 arg2, u16 arg3, u8 arg4, s32 arg5, s
             enabled = result;
             break;
     }
+    if (Port_GlcCup_HidesNode(arg2, arg6)) {
+        result = 0; // PORT: the castle's Cup format (glc_cups.c): no Elite Four node on Johto's map, no Red on Kanto's
+        enabled = 0;
+    }
     *arg0 = result;
     *arg1 = enabled;
     return result;
@@ -782,13 +808,19 @@ void func_82502634(s32 arg0, u16 arg1, u8 arg2, UiNode *arg3, CastleMenuEntry *a
     s32 a;
     s32 b;
 
+    Port_GlcCupCards_LoadColors(); // PORT: the castle's Cup format: each gym's card colour (glc_cup_cards.c)
     for (i = 0; i < arg5; i++) {
         p0 = &gCastleSlots[i];
         rp = &arg4[i];
         func_82502404(&p0->visible, &p0->enabled, arg0, arg1, arg2, i, rp->trainerId);
         p0->lcNode = func_8005049C(arg3, rp->nodeLC);
         p0->wiNode = func_8005049C(arg3, rp->nodeWI);
-        p0->trainerData = func_80004B4C(gCastleScreen.archive, func_8006AB68(0x300, rp->trainerId, D_82508680->flag));
+        {
+            s32 tableId = func_8006AB68(0x300, rp->trainerId, D_82508680->flag);
+            // PORT: Port_GlcCup_LoadTable gives the castle's Cup format its cup tables (glc_cups.c), else func_80004B4C
+            p0->trainerData = Port_GlcCup_LoadTable(gCastleScreen.archive, tableId);
+            Port_GlcExtra_TestPatchTable(p0->trainerData, tableId); // PORT: extra Gym Leader Castle trainers
+        }
         if (p0->trainerData != NULL) {
             n = p0->trainerData[0];
             for (j = 0; j < 8; j++) {
@@ -826,6 +858,14 @@ void func_82502854(s32 arg0) {
     gCastle.nextMenu = -1;
     enabled = (D_82508680->flag != 0) ? 1 : 0;
     func_80055EF0(&gCastle.save, enabled);
+    if (Port_GlcCup_Active()) {
+        // PORT: the castle's Cup format (glc_cups.c): the map shows the cup progress, not the castle's own
+        u16 menu2;
+        u8 demo;
+        Port_GlcCup_MapBits(enabled, &gCastle.save.unk_00, &gCastle.save.unk_02, &menu2, &demo);
+        CASTLE_SAVE_MENU2_FLAGS(&gCastle) = menu2;
+        CASTLE_SAVE_FLAGS(&gCastle) = demo;
+    }
 }
 
 s16 func_825028E8(u8 *arg0)
@@ -961,6 +1001,7 @@ void func_82502960(void) {
     if (selected->unk_2C != 0) {
         Fragment21_CreateType1RecordWithValues(1, color, selected->unk_22, entry->images[0], entry->images[1], entry->images[2], entry->images[3]);
     }
+    Port_GlcCupCards_HoverMade(); // PORT: the castle's Cup format shows a Johto cup's three leaders
     func_82507D90();
 }
 
@@ -1066,7 +1107,9 @@ void func_82502EBC(s32 arg0, s32 arg1) {
         list = cfg->entries;
         count = cfg->count;
         flag3C = 0;
-        if ((CASTLE_SAVE_FLAGS(&gCastle) & 1) && !(gCastle.save.unk_00 & 0x40)) {
+        if ((CASTLE_SAVE_FLAGS(&gCastle) & 1) &&
+            (Port_GlcCup_Active() ? Port_GlcCup_RocketHoldsCastle(D_82508680->flag != 0) // PORT: Cup format
+                                  : !(gCastle.save.unk_00 & 0x40))) {
             v4C = 0x45;
         } else {
             v4C = 0x3E;
@@ -1105,7 +1148,15 @@ void func_82502EBC(s32 arg0, s32 arg1) {
             }
             idx = func_82502E20(cfg->entries, cfg->count, args->value4);
             if (arg1 == 0) {
-                if (args->value4 != -1) {
+                s32 nextCup = Port_GlcCup_NextEntryGym(args->value4);
+                if (nextCup >= 0) {
+                    // PORT: the castle's Cup format (glc_cups.c): as the game moves the cursor to the node a gym win
+                    // opens, a cleared cup moves it to the next cup's first node, so the Rocket takeover plays at once
+                    s32 at = func_82502E20(cfg->entries, cfg->count, nextCup) - 1;
+                    if (at >= 0 && gCastleSlots[at].visible != 0) {
+                        args->value1 = at;
+                    }
+                } else if (args->value4 != -1) {
                     if (func_82502E60(gCastle.menuKind, args->value1 + 1, args->value4, gCastleSlots,
                                       CASTLE_SAVE_MENU2_FLAGS(&gCastle)) != 0) {
                         args->value1 = idx;
@@ -1211,7 +1262,7 @@ void func_82503750(void) {
     Color_RGBA8 prim;
     Color_RGBA8 env;
 
-    func_82502120((u8 *)&prim, (u8 *)&env, gCastle.cursor, gCastle.entryCount, gCastle.config->unk_1A);
+    func_82502120((u8 *)&prim, (u8 *)&env, Port_GlcCup_DimEntry(gCastle.cursor), gCastle.entryCount, gCastle.config->unk_1A); // PORT: Cup format
     gSPDisplayList(D_800D0510++, D_82508760);
     gDPSetPrimColor(D_800D0510++, 0, 0xFF, prim.r, prim.g, prim.b, 0xFF);
     gDPSetEnvColor(D_800D0510++, env.r, env.g, env.b, 0xFF);
@@ -1223,11 +1274,77 @@ extern void BgStage_DrawFrame();
 extern void func_81700908();
 extern void func_8250771C();
 
+// PORT: the castle's Cup format (glc_cups.c): labels for the C buttons that switch maps (fragment21_140B40.c
+// func_82503988): on the Johto and Kanto maps "C-Up ELITE FOUR" above the game's own C-Right / C-Left label, on the
+// Elite Four's map "C-Left JOHTO ..." and "C-Right KANTO ...". Drawn like the game's own label (the 'c_bt' icon:
+// image archive 51; the 'kant' text: font 8, text file 49), with nodes of the same settings.
+#define CUP_LABEL_ICON_ARCHIVE 51
+#define CUP_LABEL_TEXT_FILE 49
+static void Castle_DrawCupLabel(s32 x, s32 y, s32 icon, s32 text) {
+    UiImageNode image;
+    UiTextNode label;
+    memset(&image, 0, sizeof(image));
+    image.node.type = UI_NODE_IMAGE;
+    image.node.status = UI_NODE_STATUS_ACTIVE | UI_NODE_STATUS_VISIBLE;
+    image.node.width = 24;
+    image.node.height = 24;
+    image.archive = CUP_LABEL_ICON_ARCHIVE;
+    image.entry = icon;
+    image.renderMode = 1;
+    memset(image.primColor, 0xFF, 4);
+    memset(image.envColor, 0xFF, 4);
+    func_800501A0(&image.node, x, y);
+    memset(&label, 0, sizeof(label));
+    label.node.type = UI_NODE_TEXT;
+    label.node.status = UI_NODE_STATUS_ACTIVE | UI_NODE_STATUS_VISIBLE;
+    label.node.width = 32;
+    label.node.height = 24;
+    label.font = 8;
+    label.spacing = 22;
+    label.align = 0x22; // left-aligned
+    memset(label.color, 0xFF, 4);
+    memset(label.color2, 0xFF, 4);
+    label.archive = CUP_LABEL_TEXT_FILE;
+    label.entry = text;
+    UiTextNode_Draw(&label.node, x + 28, y);
+}
+
+// Archive 51 icons (checked by drawing entries 0-15): 0 A, 4 C-Left, 5 C-Right, 6 C-Up, 7 Start.
+#define CUP_ICON_C_LEFT 4
+#define CUP_ICON_C_RIGHT 5
+#define CUP_ICON_C_UP 6
+// Text file 49: 25 ELITE FOUR, 38 KANTO GYM LEADER CASTLE, 40 JOHTO GYM LEADER CASTLE.
+#define CUP_TEXT_ELITE_FOUR 25
+#define CUP_TEXT_KANTO 38
+#define CUP_TEXT_JOHTO 40
+// The game's own map-switch label (the 'c_bt' icon + 'kant' text) sits at (324, 419); ours go one row above.
+#define CUP_LABEL_X 324
+#define CUP_LABEL_Y 419
+#define CUP_LABEL_ROW 26
+// On the Elite Four's map the bottom right holds the ELITE FOUR window (top edge y 330): the labels sit above it.
+#define CUP_E4_LABEL_Y 304
+
+static void Castle_DrawCupLabels(void) {
+    if (!Port_GlcCup_Active() || !Port_GlcCup_EliteFourOpen(D_82508680->flag != 0)) {
+        return;
+    }
+    if (func_8004C990(CUP_LABEL_ICON_ARCHIVE, 0) == NULL) {
+        func_8004C8C0(CUP_LABEL_ICON_ARCHIVE); // the Elite Four's UI script loads no icon file of its own
+    }
+    if (gCastle.menuKind == 2) {
+        Castle_DrawCupLabel(CUP_LABEL_X, CUP_E4_LABEL_Y - CUP_LABEL_ROW, CUP_ICON_C_LEFT, CUP_TEXT_JOHTO);
+        Castle_DrawCupLabel(CUP_LABEL_X, CUP_E4_LABEL_Y, CUP_ICON_C_RIGHT, CUP_TEXT_KANTO);
+    } else {
+        Castle_DrawCupLabel(CUP_LABEL_X, CUP_LABEL_Y - CUP_LABEL_ROW, CUP_ICON_C_UP, CUP_TEXT_ELITE_FOUR);
+    }
+}
+
 void func_82503840(void) {
     BgStage_DrawFrame();
     if (func_8250865C() == 0) {
         func_82503750();
         func_800503A4(gCastleScreen.uiTree);
+        Castle_DrawCupLabels(); // PORT: the castle's Cup format
         func_8250771C();
         func_81700908();
     }
@@ -1240,6 +1357,10 @@ void func_825038A4(CastleSlot *arg0) {
     s32 var_s3 = tbl->count - 1;
     s32 var_s0;
     MsgEntry *var_v0;
+
+    if (Port_GlcCupCards_MakeRows(arg0)) { // PORT: the castle's Cup format lays its 8 cards out in two sets of 4
+        return;
+    }
 
     for (var_s0 = 0; var_s0 < var_s3; var_s0++) {
         var_v0 = &tbl->e[var_s0];
@@ -1290,6 +1411,41 @@ s32 func_82503988(void) {
     } else {
         r = -1;
     }
+    // PORT: the castle's Cup format (glc_cups.c) moves the cursor a whole cup at a time, like Stadion (every node of
+    // a cup shows as hovered): UP / RIGHT to the next cup on this map, DOWN / LEFT to the one before, onto its first
+    // node. With no such cup, a node of the cursor's cup that leaves the map that way (Clair's UP to the Elite Four)
+    // still does.
+    if ((b & 0xF00) && Port_GlcCup_Active()) {
+        s32 dir = (b & 0x800) ? 0 : (b & 0x400) ? 1 : (b & 0x200) ? 2 : 3;
+        s32 cup = Port_GlcCup_CupOfGym(menu->entries[prev].trainerId);
+        s32 i;
+        r = -1;
+        if (cup >= 0) {
+            s32 step = (dir == 0 || dir == 3) ? 1 : -1;
+            s32 target;
+            // the nearest cup that way with a node on this map (the Johto map's Elite Four node is the 5th cup's)
+            for (target = cup + step; r < 0 && target >= 0 && target < 5; target += step) {
+                s32 entry = Port_GlcCup_EntryGym(target);
+                for (i = 0; i < menu->count; i++) { // the cup's first node, else any of its nodes on this map
+                    if (gCastleSlots[i].visible != 0 && menu->entries[i].trainerId == entry) {
+                        r = i;
+                        break;
+                    }
+                }
+                for (i = 0; r < 0 && i < menu->count; i++) {
+                    if (gCastleSlots[i].visible != 0 && Port_GlcCup_CupOfGym(menu->entries[i].trainerId) == target) {
+                        r = i;
+                    }
+                }
+            }
+            for (i = 0; r < 0 && i < menu->count; i++) {
+                if (Port_GlcCup_SameCup(menu->entries[i].trainerId, menu->entries[prev].trainerId) &&
+                    func_82503954(menu->entries[i].next[dir]) == -2) {
+                    r = -2;
+                }
+            }
+        }
+    }
     switch (r) {
         case -2:
             flag = 1;
@@ -1314,6 +1470,7 @@ s32 func_82503988(void) {
         } else {
             Fragment21_RequestClose();
         }
+        Port_GlcCupCards_CursorMoved(); // PORT: the castle's Cup format
         func_800226C0(1);
     }
     if (res != 0) {
@@ -1326,8 +1483,25 @@ s32 func_82503988(void) {
         D_82508680->value4 = -1;
         func_800226C0(0x10E);
     } else {
+        s32 jump = -1;
         b = D_80087200->buttonsPressed;
-        if (b & 0x8000) {
+        // PORT: the castle's Cup format (glc_cups.c): the Elite Four come after the Kanto cup, so C-Up on the Johto or
+        // Kanto map goes to the Elite Four once they are open, and C-Left / C-Right there go back to Johto / Kanto.
+        if (Port_GlcCup_Active() && Port_GlcCup_EliteFourOpen(D_82508680->flag != 0)) {
+            if (gCastle.menuKind != 2 && (b & 0x0008)) {
+                jump = 2;
+            } else if (gCastle.menuKind == 2 && (b & 0x0002)) {
+                jump = 1;
+            } else if (gCastle.menuKind == 2 && (b & 0x0001)) {
+                jump = 3;
+            }
+        }
+        if (jump >= 0) {
+            ret = -3;
+            gCastle.nextMenu = jump;
+            func_82507BFC();
+            func_800226C0(0x10E);
+        } else if (b & 0x8000) {
             ret = gCastle.cursor + 1;
         } else if (rec->unk_2E != 0 && (b & 0x4000)) {
             if (menu->unk_0A == 1) {

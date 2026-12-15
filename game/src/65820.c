@@ -201,6 +201,8 @@ extern int Port_BootSceneDebugChoice(void); // PORT: PORT_BOOT_SCENE=debug:<n> (
 extern s32 func_8005D8C0(void); // the controllers with a Game Boy Game Pak in a Transfer Pak (bit 0 = controller 1)
 extern s32 Port_DebugMenuEnabled(void);
 extern void Audio_RequestIfChanged(s32);
+extern s32 Port_DebugMenu_ExtraCount(void); // PORT: the port's own debug menu rows (src/port/debug_menu_extras.c)
+extern void Port_DebugMenu_RunExtra(s32 index);
 
 // jrra's driver (0x8007AAD8). (It also tells a development board's host which tool runs, through PI registers at
 // 0x18000200 when 0x180002EC reads "UDEV"; a retail cartridge never does, so that is left out.)
@@ -234,6 +236,10 @@ static void Game_State11_DebugMenu(void) {
                 continue;
             }
             DebugMenu_RunFragment(sDebugMenuChoices[choice][0], 0, 0);
+        } else if (choice > 16) {
+            if (choice - 17 < Port_DebugMenu_ExtraCount()) { // PORT: a row the port adds (choice 17 + i)
+                Port_DebugMenu_RunExtra(choice - 17);
+            }
         } else if (choice == 16) {
             // the item editor fills the Game Boy game's item cases: it needs the lab's libraries loaded first
             if (func_8005D8C0() & 1) {

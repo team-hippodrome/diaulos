@@ -83,10 +83,28 @@ void Port_FragmentFree(uintptr_t romStart) {
     }
 }
 
+// Code fragments that are loaded as libraries rather than run: no header entry is expected, so their load is not worth
+// a log line. fragment26 (ROM 0x15E8B0, yamls/us/rom.yaml "model_callback_library") is the model callback library:
+// model data calls into its jump table (gPortFuncTable), never through an entry.
+static const unsigned sPortLibraryFragmentRoms[] = {
+    0x15E8B0, // fragment26: model callback library
+};
+
+static int Port_IsLibraryFragment(uintptr_t romStart) {
+    size_t i;
+
+    for (i = 0; i < sizeof(sPortLibraryFragmentRoms) / sizeof(sPortLibraryFragmentRoms[0]); i++) {
+        if (sPortLibraryFragmentRoms[i] == romStart) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 void* Port_FragmentEntry(uintptr_t romStart) {
     const struct PortFragmentEntry* e = Port_FindFragment(romStart);
 
-    if (e == NULL) {
+    if (e == NULL && !Port_IsLibraryFragment(romStart)) {
         fprintf(stderr, "[fragment] no statically linked fragment at ROM 0x%X\n", (unsigned)romStart);
     }
     return e ? e->entry : NULL;

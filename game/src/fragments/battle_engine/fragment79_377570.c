@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
 #include "fragment79.h"
 #include "641E0.h"
 #include "3E40.h"
@@ -239,7 +240,7 @@ void func_84108358(void) {
     s32 index;
 
     index = func_8411E1F8(D_84190194);
-    if (func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x14)) == 1) {
+    if (Port_BattleShiny(index, func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x14))) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
         D_8416A210 = 1;
     } else {
         D_8416A210 = 0;

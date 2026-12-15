@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "geo.h"
 #include "controller.h"
 #include "43700.h"
@@ -139,7 +140,7 @@ s32 ModelPreview_SetSelection(u8 *root, s32 from_record, intptr_t value, s32 loa
         variant = 0;
         func_80042B20(selection, from_record, value, &species, &adjustment.word);
         if (from_record != 0) {
-            variant = func_8006456C(*(u16 *)((u8 *)value + 0x16));
+            variant = Port_MonShiny((const u8 *)value); // PORT: LZ's shiny choice (was func_8006456C of its DVs)
         }
         if (load != 0) {
             result = func_80041FD0(((ModelPreviewState *)root)->resource, /* PORT: no s32 cast */ (u16)species, adjustment, variant);

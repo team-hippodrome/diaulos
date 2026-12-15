@@ -1,0 +1,21 @@
+# The debug menu's Message Debug (fragment85), Trainer Message and Check Trainer Message pages: run with the debug
+# menu ROM (jrra's patch, ROM = the patched copy) on both sides. Title -> main menu -> Options (= debug menu) ->
+# 12 x DOWN to Message Debug -> A. Trainer Message (row 2) shows a trainer's picture (chosen by the text's tags) and
+# text; DOWN steps the trainer, RIGHT moves the cursor to the entry number. B -> Check Trainer Message (row 4), which
+# steps through every trainer's text on its own. Both crashed on the port before the fix (divide by the 0 width of a
+# picture that was never loaded).
+2050 shot:title
+50 START
+350 shot:gpcheck
+50 A
+300 shot:mainmenu
+LEFT 60 UP 60 shot:options_cursor
+A 500 shot:debug_menu
+DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 30 shot:debug_menu_message
+A 300 shot:message_debug
+DOWN 30 shot:trainer_cursor
+A 120 shot:trainer_message
+DOWN 60 shot:trainer_message_next
+RIGHT 60 shot:trainer_message_right
+B 120 shot:back
+DOWN 30 DOWN 30 A 240 shot:check_trainer_message

@@ -2,6 +2,7 @@
 #include "290C0.h"
 #include "audio_functions.h"
 #include "26CC0.h"
+#include "enhancements/enhancements.h" // PORT: Port_GlcExtra_TakeCalOpening
 #include "638E0.h"
 #include "63CF0.h"
 #include "audio_cue_dispatch.h"
@@ -1252,6 +1253,12 @@ void func_8002B1CC(void) {
     s32 sel;
 
     D_80091A14 = 1;
+    if (Port_GlcExtra_TakeCalOpening()) { // PORT: CAL in the Gym Leader Castle (glc_extra_trainers.c)
+        func_800314D4(0x3115);
+        func_80031530(6);
+        func_800314D4(0x3113);
+        return;
+    }
     if (D_80090B98 == 0x28) {
         func_800314D4(0x3117);
         return;
@@ -3373,6 +3380,30 @@ s32 func_800318C8(void) {
     if (func_80019230(4, 1, 0) != 0) {
         return 1;
     }
+    return 0;
+}
+
+// PORT: whether the announcer is still talking or has a line waiting: the line playing (func_800318C8), one
+// Audio_QueueDeferredSound has yet to start (D_800D1A70[1]) or one in the command queue that will play once the
+// current line ends. Used to hold a battle's exit until the commentary is done (Port_Announcer_HoldBattleExit).
+static s32 Port_Announcer_Busy(void) {
+    return func_800318C8() || D_800D1A70[1] != -1 ||
+           ((u8)D_80091A0C && (u8)D_80091A10 && D_80091A28 < D_80091A24);
+}
+
+// PORT: called each frame while a finished battle is about to fade out (fragment79 func_841358B0). The game starts
+// the exit (and its sound fade, func_80035424(4) in func_8413E2EC) once the result presentation is done, whether or not
+// the announcer has finished: on ares the Poke Cup's "Congratulations! The champion has been decided!" ends just as
+// the fade starts, so a few frames' difference in when the line began cuts its end off. Diaulos holds the exit while
+// the announcer is busy, for at most 6 seconds, so the last line always finishes. Returns 1 to hold one more frame.
+s32 Port_Announcer_HoldBattleExit(void) {
+    static s32 sHeldFrames = 0;
+
+    if (Port_Announcer_Busy() && sHeldFrames < 6 * 60) {
+        sHeldFrames++;
+        return 1;
+    }
+    sHeldFrames = 0;
     return 0;
 }
 

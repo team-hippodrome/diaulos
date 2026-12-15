@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "fragment64_shared.h"
 #include "geo.h"
 #include "color_adjustment.h"
@@ -259,7 +260,7 @@ void func_87E14480(SceneLoadContext *resource, MinigamePodiumMon *slot, u8 *mode
         func_80041FA0(resource, Pokemon_GetDisplaySpecies(mon), (Func80041FA0State){ .word = slot->adjustment.raw }); // PORT: the same word
     } else {
         species = Pokemon_GetDisplaySpecies(mon);
-        func_80041FD0(resource, species, (Func80041FA0State){ .word = func_8003F5AC(mon).raw }, func_8006456C(*(u16 *)(mon + 0x16))); // PORT: the same word
+        func_80041FD0(resource, species, (Func80041FA0State){ .word = func_8003F5AC(mon).raw }, Port_MonShiny((const u8 *)mon)); // PORT: the same word; LZ's shiny choice
     }
     func_800428F8(resource);
     func_8003F114(model, 0, 0, PokeIcon_GetLoadedGeometry(resource)); // PORT: was loadedModel->geometry[0] at N64 offsets

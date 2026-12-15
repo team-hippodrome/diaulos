@@ -30,19 +30,43 @@ extern void func_8002A7E8(s32);
 
 extern u32 Port_ReadCartHalfLow(u32 offset); // src/port/os_devices.cpp
 
-// PORT: the Language row (the game's text: English, an AI translation or the language ROM's; src/port/language_rom.cpp).
-// It is kind-2 row 5, so the game's rows keep their indices (0 SOUND, 1 VOICE, 2 RULE EDIT, 3 DELETE SAVED DATA,
-// 4 QUIT), and is drawn third, under VOICE: a row's slot on screen is Port_OptionsSlot(row). The rows below it move
-// down one row (44 lines), and so do the dialogs' rows (kinds 3 and 4) and their messages, which sit below the rows.
+// PORT: two rows of the port's: Language (the game's text: English, an AI translation or the language ROM's;
+// src/port/language_rom.cpp) and Subtitles (the announcer's, the game's ON and OFF; src/port/enhancements/subtitles.c). They are kind-2 rows 5 and 6, so the game's rows keep their
+// indices (0 SOUND, 1 VOICE, 2 RULE EDIT, 3 DELETE SAVED DATA, 4 QUIT), and are drawn third and fourth, under VOICE:
+// a row's slot on screen is Port_OptionsSlot(row). Seven rows 44 lines apart would push the dialogs that open below
+// the rows (kinds 3 and 4: NO / YES of DELETE SAVED DATA, and their message in QUIT's place) off the screen, so the
+// rows and the dialogs' rows are 38 lines apart from y 120 (the game: 44 apart from y 126), and the dialogs and
+// their messages keep their places relative to QUIT (PORT_OPTIONS_QUIT_Y; the game's QUIT is at y 302).
 #include "language_rom.h"
 #define PORT_OPTIONS_LANGUAGE_ROW 5
-#define PORT_OPTIONS_ROWS 6
-#define PORT_OPTIONS_SHIFT 44
+#define PORT_OPTIONS_SUBTITLES_ROW 6
+#define PORT_OPTIONS_ROWS 7
+#define PORT_OPTIONS_TOP 120
+#define PORT_OPTIONS_STEP 38
+#define PORT_OPTIONS_QUIT_Y (PORT_OPTIONS_TOP + (PORT_OPTIONS_ROWS - 1) * PORT_OPTIONS_STEP)
+s32 Port_SubtitlesOn(void); // language_rom.cpp (gPort.Subtitles)
+void Port_SubtitlesSetOn(s32 on);
+const char *Port_SubtitlesLabel(void);
+static const s32 sPortOptionsOrder[PORT_OPTIONS_ROWS] = { 0, 1, PORT_OPTIONS_LANGUAGE_ROW, PORT_OPTIONS_SUBTITLES_ROW,
+                                                          2, 3, 4 };
 static s32 Port_OptionsSlot(s32 row) {
-    return row < 2 ? row : row == PORT_OPTIONS_LANGUAGE_ROW ? 2 : row + 1;
+    s32 slot;
+    for (slot = 0; slot < PORT_OPTIONS_ROWS; slot++) {
+        if (sPortOptionsOrder[slot] == row) return slot;
+    }
+    return 0;
 }
 static s32 Port_OptionsRowAt(s32 slot) {
-    return slot < 2 ? slot : slot == 2 ? PORT_OPTIONS_LANGUAGE_ROW : slot - 1;
+    return sPortOptionsOrder[slot];
+}
+// PORT: the VOICE row (row 1, the announcer on or off) also picks the announcer's language when the player provided
+// European or Japanese ROMs (language_rom.h): its values are then the languages (ENGLISH, ESPAÑOL, 日本語, ...) and
+// OFF last, instead of ON and OFF. Port_VoiceRowOff is the OFF value's index.
+static s32 Port_VoiceRowLanguages(void) {
+    return Port_AnnouncerCount() > 1;
+}
+static s32 Port_VoiceRowOff(void) {
+    return Port_VoiceRowLanguages() ? Port_AnnouncerCount() : 1;
 }
 s32 func_82700DD0(s32 value) {
     OSIntMask old_mask;
@@ -121,7 +145,8 @@ void func_82700EFC(Fragment22RowEntry *entry, s32 unused) {
 
     entry->width = 369;
     entry->layout_position.x = 640 - entry->width;
-    entry->layout_position.y = Port_OptionsSlot(entry->row_index) * 44 + 126; // PORT: the row's slot (was row_index)
+    // PORT: the row's slot (was row_index * 44 + 126)
+    entry->layout_position.y = Port_OptionsSlot(entry->row_index) * PORT_OPTIONS_STEP + PORT_OPTIONS_TOP;
     if (entry->row_index == PORT_OPTIONS_LANGUAGE_ROW) { // PORT: the Language row: its choices are the port's
         entry->position = entry->layout_position;
         entry->selection = Port_TextLanguageChoice();
@@ -129,23 +154,35 @@ void func_82700EFC(Fragment22RowEntry *entry, s32 unused) {
         entry->payload = NULL;
         return;
     }
+    if (entry->row_index == PORT_OPTIONS_SUBTITLES_ROW) { // PORT: ON, OFF (as the game's rows)
+        entry->position = entry->layout_position;
+        entry->selection = Port_SubtitlesOn() ? 0 : 1;
+        entry->option_count = 2;
+        entry->payload = NULL;
+        return;
+    }
     entry->position = entry->layout_position;
     entry->selection = 0;
     entry->option_count = option_counts.values[entry->row_index];
     entry->payload = D_8270329C[entry->row_index];
+    if (entry->row_index == 1) { // PORT: the announcer's languages and OFF
+        entry->option_count = Port_VoiceRowOff() + 1;
+    }
 }
 
 void func_82700FA4(Fragment22RowEntry *entry) {
     entry->width = 208;
     entry->layout_position.x = 640 - entry->width;
-    entry->layout_position.y = entry->row_index * 44 + 354 + PORT_OPTIONS_SHIFT; // PORT: below the Language row
+    // PORT: below the port's rows (was row_index * 44 + 354)
+    entry->layout_position.y = (entry->row_index + 1) * PORT_OPTIONS_STEP + 8 + PORT_OPTIONS_QUIT_Y;
     entry->position = entry->layout_position;
 }
 
 void func_82700FF0(Fragment22RowEntry *entry) {
     entry->width = 369;
     entry->layout_position.x = 640 - entry->width;
-    entry->layout_position.y = entry->row_index * 44 + 310 + PORT_OPTIONS_SHIFT; // PORT: below the Language row
+    // PORT: below the port's rows (was row_index * 44 + 310)
+    entry->layout_position.y = entry->row_index * PORT_OPTIONS_STEP + 8 + PORT_OPTIONS_QUIT_Y;
     entry->position = entry->layout_position;
 }
 
@@ -256,12 +293,13 @@ void func_82701300(void *arg0, u8 *arg1, s32 arg2) {
                 break;
             case 1:
                 if (arg1[1] & 1) {
-                    *(s16 *)((u8 *)entry + 0x20) = 0;
+                    // PORT: on is the announcer's language (0, ON, with English alone)
+                    *(s16 *)((u8 *)entry + 0x20) = Port_VoiceRowLanguages() ? Port_AnnouncerChoice() : 0;
                     if (arg2 != 0) {
                         func_8002A7E8(one);
                     }
                 } else {
-                    *(s16 *)((u8 *)entry + 0x20) = 1;
+                    *(s16 *)((u8 *)entry + 0x20) = Port_VoiceRowOff(); // PORT: (was 1)
                     if (arg2 != 0) {
                         func_8002A7E8(0);
                     }
@@ -309,7 +347,7 @@ s32 func_827013F0(Quad800548C4 *arg0, void *arg1) {
         if (entry != 0) {
             func_8270103C(entry, 1, 0);
         }
-        for (i = 0; i < PORT_OPTIONS_ROWS; i++) { // PORT: and the Language row (was 5)
+        for (i = 0; i < PORT_OPTIONS_ROWS; i++) { // PORT: and the Language and Subtitles rows (was 5)
             entry = func_82700E38(D_82703514, 0x10);
             if (!arg0) { // FAKE: keeps arg0 live into the loop so it doesn't share i's register
             }
@@ -361,7 +399,7 @@ void func_8270160C(void *arg0) {
     void *temp_v0;
     void *temp_v0_2;
 
-    count = PORT_OPTIONS_ROWS + 1; // PORT: the title and the rows with the Language row (was 6)
+    count = PORT_OPTIONS_ROWS + 1; // PORT: the title and the rows with the port's (was 6)
     sp34 = 1;
     if (*(s16 *)((u8 *)arg0 + 0xE) >= 0) {
         if ((*(s16 *)((u8 *)arg0 + 0xE) & 3) == 0) {
@@ -405,7 +443,7 @@ extern void * func_82700E70(s32 arg0, s32 arg1, void *arg2, s32 arg3);
 void func_8270174C(void *arg0) {
     s32 i; u8 *table; s32 one; s32 mask; void *entry;
     i=0; table=((u8 *)((Fragment22Menu *)arg0)->rows); one=1; mask=-2;
-    do { entry=func_82700E70(2,i,table,0x10); switch(i) { case 0: ((u8 *)((Fragment22Menu *)arg0)->settings)[0]=*(s16 *)((u8 *)entry+0x20); break; case 1: if(*(s16 *)((u8 *)entry+0x20)==0) ((u8 *)((Fragment22Menu *)arg0)->settings)[1]|=1; else ((u8 *)((Fragment22Menu *)arg0)->settings)[1]&=mask; break; } i++; } while(i!=5);
+    do { entry=func_82700E70(2,i,table,0x10); switch(i) { case 0: ((u8 *)((Fragment22Menu *)arg0)->settings)[0]=*(s16 *)((u8 *)entry+0x20); break; case 1: if(*(s16 *)((u8 *)entry+0x20)!=Port_VoiceRowOff()) /* PORT: any language is on (was == 0) */ ((u8 *)((Fragment22Menu *)arg0)->settings)[1]|=1; else ((u8 *)((Fragment22Menu *)arg0)->settings)[1]&=mask; break; } i++; } while(i!=5);
 }
 
 s32 func_82701820(s32 arg0, s32 arg1) {
@@ -502,8 +540,11 @@ void func_82701978(Fragment22Menu *menu) {
             func_800226C0(21);
             break;
         case 1:
-            if (choice->selection == 0) {
+            if (choice->selection != Port_VoiceRowOff()) { // PORT: any language is on (was == 0)
                 enabled = 1;
+                if (Port_VoiceRowLanguages()) {
+                    Port_AnnouncerSet(choice->selection); // PORT: the announcer switches at once
+                }
             } else {
                 enabled = 0;
             }
@@ -512,6 +553,10 @@ void func_82701978(Fragment22Menu *menu) {
             break;
         case PORT_OPTIONS_LANGUAGE_ROW: // PORT: the game's text switches at once
             Port_TextLanguageSet(choice->selection);
+            func_800226C0(18);
+            break;
+        case PORT_OPTIONS_SUBTITLES_ROW: // PORT: kept at once (gPort.Subtitles)
+            Port_SubtitlesSetOn(choice->selection == 0);
             func_800226C0(18);
             break;
         case 3:
@@ -539,7 +584,7 @@ void func_82701978(Fragment22Menu *menu) {
                     func_8270188C(2, i, entry->position.x, 51);
                 }
                 i++;
-            } while (i != PORT_OPTIONS_ROWS); // PORT: the Language row leaves too (was 5)
+            } while (i != PORT_OPTIONS_ROWS); // PORT: the port's rows leave too (was 5)
             func_800226C0(16);
             break;
         case 4:
@@ -1050,6 +1095,14 @@ void func_82702A2C(void *arg0, s32 arg1) {
         func_800499EC();
         return;
     }
+    if (panel->row_index == PORT_OPTIONS_SUBTITLES_ROW) { // PORT: the Subtitles row: the game's ON and OFF
+        func_800496A4(0x10, 0);
+        func_800495F8(panel->position.x + 0x40, panel->position.y + 4, 0, Port_SubtitlesLabel());
+        func_800495F8(panel->position.x + 0x126, panel->position.y + 4, 2,
+                      func_8004C874(0x1A, D_8270329C[1][panel->selection]));
+        func_800499EC();
+        return;
+    }
     if (((s16 *)&sp38)[*(s16 *)((u8 *)arg0 + 2)] >= 0) {
         func_800496A4(0x10, 0);
         func_800495F8(
@@ -1058,13 +1111,20 @@ void func_82702A2C(void *arg0, s32 arg1) {
             0,
             func_8004C874(0x1A, ((s16 *)&sp38)[*(s16 *)((u8 *)arg0 + 2)]));
     }
-    if (panel->payload != NULL && panel->payload[panel->selection] >= 0) {
+    if (panel->row_index == 1 && Port_VoiceRowLanguages() && panel->selection != Port_VoiceRowOff()) {
+        // PORT: the VOICE row's announcer language
+        func_800496A4(0x10, 0);
+        func_800495F8(panel->position.x + 0x126, panel->position.y + 4, 2, Port_AnnouncerName(panel->selection));
+    } else if (panel->payload != NULL &&
+               panel->payload[panel->row_index == 1 && Port_VoiceRowLanguages() ? 1 : panel->selection] >= 0) {
+        // PORT: OFF of the VOICE row with languages is the game's second value (was payload[selection])
+        s32 value = panel->row_index == 1 && Port_VoiceRowLanguages() ? 1 : panel->selection;
         func_800496A4(0x10, 0);
         func_800495F8(
             *(s16 *)((u8 *)arg0 + 0x12) + 0x126,
             *(s16 *)((u8 *)arg0 + 0x14) + 4,
             2,
-            func_8004C874(0x1A, panel->payload[panel->selection]));
+            func_8004C874(0x1A, panel->payload[value]));
     }
     func_800499EC();
 }
@@ -1163,15 +1223,15 @@ void func_82702E78(void *record) {
         func_8004972C(255, 255, 0, alpha);
         func_8004989C(26);
         if (menu->unk_10 == 1) {
-            func_800495F8(581, 300 + PORT_OPTIONS_SHIFT, 2, func_8004C874(26, 18)); // PORT: + the Language row
+            func_800495F8(581, PORT_OPTIONS_QUIT_Y - 2, 2, func_8004C874(26, 18)); // PORT: QUIT's place (was 300)
         } else {
-            func_800495F8(581, 300 + PORT_OPTIONS_SHIFT, 2, func_8004C874(26, 9));
+            func_800495F8(581, PORT_OPTIONS_QUIT_Y - 2, 2, func_8004C874(26, 9));
         }
     }
     alpha = menu->alpha;
     if (alpha > 0) {
         func_8004972C(255, 255, 0, alpha);
-        func_800495F8(581, 282 + PORT_OPTIONS_SHIFT, 2, func_8004C874(26, 19)); // PORT: + the Language row
+        func_800495F8(581, PORT_OPTIONS_QUIT_Y - 20, 2, func_8004C874(26, 19)); // PORT: (was 282)
     }
     func_800499EC();
 }

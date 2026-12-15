@@ -7,7 +7,7 @@ AI was used heavily in making this decompilation.
 A WIP decomp of Pokemon Stadium 2 (US/JP). This was originally based off work from pret/pokestadiumgs; however the vast majority of work originates from our original efforts.
 
 Current US decompilation progress, including a per-source-file breakdown, is
-documented in [COVERAGE.md](COVERAGE.md).
+documented in [COVERAGE.md](https://github.com/team-hippodrome/pokestadiumgs/blob/master/COVERAGE.md).
 
 It builds the following ROMs:
 

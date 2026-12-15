@@ -10,6 +10,8 @@
 
 #ifdef __cplusplus
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace Port {
 // Loads `path` as the language ROM. "" when it is one the port knows (Spanish, French, German, Italian), else a short
@@ -18,12 +20,19 @@ std::string LoadLanguageRom(const char* path);
 // The two-letter code (es, fr, de, it) of the language ROM at `path`, "" when it is not one the port knows (it reads
 // the whole file for its SHA-1)
 const char* IdentifyLanguageRom(const std::string& path);
-// The US ROM's text in `lang`: "" or "en" English, es, fr, de, it, pt an AI translation (the Latin-script columns of
-// translation/en.csv; its empty cells keep the English string). The text archive is rebuilt with it, every file in a
+// The US ROM's text in `lang`: "" or "en" English, es, fr, de, it, pt, jp, ko an AI translation (translation/en.csv's
+// columns; its empty cells keep the English string; pt, jp and ko are drawn in the Unicode glyphs). The text archive is rebuilt with it, every file in a
 // slot as large as its largest language (so the layout never changes and the Options can switch it in game), and the
 // game reads it at PORT_TEXT_ARCHIVE_BASE. "" when done, else why not. Only without a language ROM (an official ROM
 // comes first).
 std::string LoadTextTranslation(const char* lang);
+// The European and Japanese Stadium 2 ROMs in the US ROM `usRom`'s folder, as (code, path) in the project's language
+// order (es, jp, de, fr, it): told apart by their headers' game codes, not hashed (LoadLanguageRom checks the SHA-1).
+// The launcher offers them as language ROMs, as the Options' VOICE row offers them as announcers.
+std::vector<std::pair<std::string, std::string>> FindLanguageRomsBeside(const std::string& usRom);
+// Finds the announcers the player provided (the language ROM, European ROMs beside it or the US ROM `usRom`) and
+// loads the chosen one (gPort.Announcer; PORT_ANNOUNCER=<en|es|de|fr|it>). After LoadLanguageRom.
+void LoadAnnouncer(const std::string& usRom);
 } // namespace Port
 
 extern "C" {
@@ -37,19 +46,28 @@ extern "C" {
 // Whether a language ROM is loaded (and its two-letter code, "" without one)
 int Port_LangRomActive(void);
 const char* Port_LangRomCode(void);
-// After the resident image is lifted (main.cpp): its few language-specific values become the language ROM's
+// After the resident image is lifted (main.cpp): its few language-specific values become the language ROM's, and the
+// name orders (74020.c) follow the text: the language ROM's, the AI translation's names in order, else the US ones
 void Port_LangRomPatchResident(void);
 // Copies n bytes at cartridge offset `off` (PORT_LANGUAGE_ROM_BASE and up) to dst; 0 when off is not in it
 int Port_LangRomRead(uint32_t off, void* dst, size_t n);
 // The 19-word ROM table (36220.c, host order): the text archive and the archives of pictures with words on them are
 // pointed at the language ROM's
 void Port_LangRomPatchRomTable(int32_t* table, int count);
-// Before the audio tables are swapped to host order (14640.c): the sequence, sound font and sample bank tables and
-// the sequence-to-font table, still big-endian, become the language ROM's
-void Port_LangRomPatchAudioTables(uint8_t* seqTable, uint8_t* fontTable, uint8_t* sampleTable, uint8_t* seqFontTable);
-// The cartridge address the sequence (0), sound font (1) and sample bank (2) tables count from: the US one given, or
-// the language ROM's
-uint32_t Port_LangRomAudioBase(int kind, uint32_t usBase);
+// The announcer (the voice sample banks and sound fonts 5, 6, 8, and the comment lists) can come from any European
+// ROM the player provided, apart from the text. Before the audio tables are swapped to host order (14640.c): the
+// announcer's entries in the big-endian font and sample bank tables point at the chosen announcer
+void Port_LangRomPatchAudioTables(uint8_t* fontTable, uint8_t* sampleTable);
+// On the audio thread (14640.c): 1 when the announcer was switched, with the cartridge addresses and sizes of its
+// fonts and banks 5, 6, 8 (the loaded fonts are then read again)
+int Port_AnnouncerTakeSwitch(uint32_t* font, uint32_t* fontSize, uint32_t* bank, uint32_t* bankSize);
+// The Options' VOICE row (fragment22_14B090.c): the announcer languages provided (1: English alone), the current
+// one, a choice's name as game text in capitals, the switch; and the current one's code (en, es, de, fr, it)
+int Port_AnnouncerCount(void);
+int Port_AnnouncerChoice(void);
+const char* Port_AnnouncerName(int choice);
+void Port_AnnouncerSet(int choice);
+const char* Port_AnnouncerCode(void);
 
 // The Options screen's Language row (fragment22_14B090.c): the choices (the language ROM's language alone, else
 // English and the AI translations), the current one, the label and names as game text in capitals, and the switch
@@ -60,6 +78,15 @@ const char* Port_TextLanguageName(int choice);
 void Port_TextLanguageSet(int choice);
 // Copies text file `file` of the rebuilt text archive to dst (4CC20.c Port_TextArchiveReload); 0 without one
 int Port_TextFileReload(int file, void* dst);
+// A port.csv string (translation/port.csv) as game text in the current text language
+const char* Port_GameTextString(const char* id);
+
+// Whether the game's text is drawn in the Unicode glyphs (text_glyphs.h) rather than the game font: the Portuguese,
+// Japanese and Korean AI translations. A character past Latin-1 is two bytes in the rebuilt text (lead 0x81-0x8F,
+// trail 0x80-0xFF, in any language: the language names of the Options' Language row); Port_TextWideCodepoint gives
+// its code point, 0 when the bytes are not one.
+int Port_TextGlyphsActive(void);
+uint32_t Port_TextWideCodepoint(uint8_t lead, uint8_t trail);
 
 #ifdef __cplusplus
 }

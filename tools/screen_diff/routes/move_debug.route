@@ -1,0 +1,15 @@
+# Move Debug (debug menu row 18): Pikachu with Thunderbolt (the picker's start) on both sides. Turn 1: 1P's Pikachu
+# uses it, then the COM's (1P's hit reaction); turn 2 again; then L + R back to the picker.
+# Run with --port-only --port-env PORT_BOOT_SCENE=debug:18 --port-env PORT_BOOT_SCENE_CHECK=0
+@rng 1234
+1800 shot:pick
+A 1200 shot:prep
+A 60 CL 60 CU 400 shot:order
+A 1500
+sync:cmd 120 shot:battle
+A 60 CU sync:move 40 shot:use_a 80 shot:use_b 80 shot:use_c 80 shot:use_d
+sync:move 40 shot:hit_a 80 shot:hit_b 80 shot:hit_c 80 shot:hit_d
+sync:cmd 120 shot:turn2
+A 60 CU sync:move 200 shot:turn2_move
+sync:move 200 shot:turn2_move2
+L+R 300 shot:back

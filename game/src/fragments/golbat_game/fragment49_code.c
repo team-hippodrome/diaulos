@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment64_shared.h"
 #include "controller.h" // PORT: D_800CE060 (was a local u8[])
 #include "geo.h" // PORT: the render globals
@@ -1211,6 +1212,7 @@ s32 func_8610320C(void) {
 
     controller = &D_800CE060[((MinigameModelSlot *)D_87F119DC)->dataIndex];
     result = 0;
+    Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
     buttons = controller->buttonsHeld;
     if (buttons & 0x300) {
         movement = (f32)(((buttons & 0x100) > 0) - ((buttons & 0x200) > 0)) * 64.0f;

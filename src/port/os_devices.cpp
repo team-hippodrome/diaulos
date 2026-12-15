@@ -341,11 +341,12 @@ u32 port_rom_read_u32(u32 off) {
 }
 
 // The debug menu replaces the options menu (65820.c Game_State11_DebugMenu) when the ROM carries jrra's debug menu
-// patch (its `j 0x8007A8A4` at ROM 0x65A44, the start of Game_State11_Options) or the "Debug menu" enhancement
-// (gEnhancements.DebugMenu) is on.
+// patch (its `j 0x8007A8A4` at ROM 0x65A44, the start of Game_State11_Options), the launcher's Debug box is checked
+// (gLauncher.Debug) or the "Debug menu" enhancement (gEnhancements.DebugMenu) is on.
 extern "C" int32_t CVarGetInteger(const char* name, int32_t defaultValue);
 extern "C" s32 Port_DebugMenuEnabled(void) {
-    return port_rom_read_u32(0x65A44) == 0x0801EA29 || CVarGetInteger("gEnhancements.DebugMenu", 0) != 0;
+    return port_rom_read_u32(0x65A44) == 0x0801EA29 || CVarGetInteger("gLauncher.Debug", 0) != 0 ||
+           CVarGetInteger("gEnhancements.DebugMenu", 0) != 0;
 }
 
 // osVirtualToPhysical: libultraship's (libultra/os_vm.cpp, the same identity mapping); a second copy here is a
@@ -1052,9 +1053,29 @@ void Port::PublishPads(const void* pads) {
     memcpy(gPadSnapshot, pads, sizeof(gPadSnapshot));
 }
 
+// LZ (Port_LZPressed): held at the game's last pad read, and went down at it. Only the game's thread reads the pads.
+// Whether an enhancement uses LZ for itself at this read (Port_LZClaim) comes from Port_InputClaimsRead
+// (enhancements.cpp, hippodrome/analog_dpad.h); otherwise LZ is a second Z.
+static bool gLZHeld[MAXCONTROLLERS];
+static bool gLZPressed[MAXCONTROLLERS];
+
 extern "C" void port_osContGetReadData(OSContPad* pad) {
+    const bool lz_claimed = Port_InputClaimsRead() != 0; // once per read: counts the claims down
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(pad, Port_Lockstep() ? gPadLatched : gPadSnapshot, sizeof(gPadSnapshot));
+    for (int i = 0; i < MAXCONTROLLERS; i++) {
+        const bool held = (pad[i].button & PORT_BTN_LZ) != 0;
+        gLZPressed[i] = held && !gLZHeld[i];
+        gLZHeld[i] = held;
+        pad[i].button &= ~PORT_BTN_LZ; // not an N64 button: the game never sees it as such
+        if (held && !lz_claimed) {
+            pad[i].button |= CONT_G; // Z (bike: LZ is Z wherever nothing claims it)
+        }
+    }
+}
+
+extern "C" int Port_LZPressed(int pad) {
+    return pad >= 0 && pad < MAXCONTROLLERS && gLZPressed[pad];
 }
 
 // ---- VI retrace -----------------------------------------------------------------------------------

@@ -1,7 +1,8 @@
 # Decomp link map
 
-`pokestadiumgs-us.map` is the GNU ld link map of the decomp build the vendored `game/` is synced with
-(`game/UPSTREAM.md`: `71c7527`, which contains PR #2798). It holds section and symbol names, addresses and sizes
+`pokestadiumgs-us.map` is the GNU ld link map of the decomp build at `71c7527` (decomp PR #2823). The vendored `game/`
+is synced with a later commit (`game/UPSTREAM.md`), but the decomp PRs since then only added comments, so the map is
+the same. It holds section and symbol names, addresses and sizes
 only, nothing from the ROM. The generated tables in `src/port/generated/` are built from it
 (`tools/lift/regen_all.sh`), so they can be regenerated, here or by the Lift tables workflow on GitHub, without
 building the decomp and without a ROM.

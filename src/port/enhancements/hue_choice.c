@@ -4,7 +4,8 @@
 // replaces that hue wherever the game asks those two for it (the team entry card and lists, the order screen, battle,
 // the lab, the mini-games). The picker is on the Pokémon card of the team entry screen (fragment14: a rental, a Game
 // Boy Pokémon or a registered team's Pokémon before a cup, a castle or Free Battle): L / R step the hue round the
-// colour wheel by 15°, the stick turns it smoothly and Z goes back to the game's own hue.
+// colour wheel by 15°, the stick turns it smoothly, the D-pad's left / right by 1° and Z goes back to the game's own hue. In Stadium 2 the card's LZ
+// (the port's extra button, DiaulosPort.h PORT_BTN_LZ) also turns the Pokémon shiny, or back (Port_MonShiny).
 //
 // Restricted (the default, as the spec asks for Stadium 1 and 2) keeps the picker inside the species' own nickname
 // hue range, the two s16 in degrees of the species table D_801270B0 that func_8004B920 returns; Unrestricted allows
@@ -21,6 +22,7 @@
 #include "4C2E0.h"
 #include "47580.h"
 #include "audio_cue_dispatch.h"
+#include "641E0.h" // func_8006456C
 
 #include "DiaulosPort.h"
 #include "enhancements/hue_choice.h"
@@ -55,37 +57,53 @@ static s32 HueLog(void) {
     return PORT_GETENV_ONCE("PORT_HUE_LOG") != NULL;
 }
 
-// ---- the store, beside the save ----
+// ---- the stores, beside the save ----
 
-static hu_hue_store* sStore;
-static char sPath[1024];
+// <flash save>.hue: the hues picked. <flash save>.shiny: the Pokémon LZ turned shiny or back, in the same format and
+// under the same fingerprint, its value 1 (shiny) or 0 (not shiny); kept only while it differs from the game's own.
+typedef struct SideFile {
+    const char* ext;
+    hu_hue_store* store;
+    char path[1024];
+} SideFile;
 
-static hu_hue_store* Store(void) {
+static SideFile sHues = { "hue" };
+static SideFile sShinies = { "shiny" };
+
+static hu_hue_store* Load(SideFile* f) {
     hu_hue_io r;
-    if (sStore != NULL) {
-        return sStore;
+    if (f->store != NULL) {
+        return f->store;
     }
-    sStore = hu_hue_store_new();
-    snprintf(sPath, sizeof sPath, "%s.hue", Port_FlashFilePath());
-    r = hu_hue_load(sStore, sPath);
+    f->store = hu_hue_store_new();
+    snprintf(f->path, sizeof f->path, "%s.%s", Port_FlashFilePath(), f->ext);
+    r = hu_hue_load(f->store, f->path);
     if (r == HU_HUE_CORRUPT || r == HU_HUE_IO_ERROR) {
         // keep the damaged file as <file>.bad, so the next write does not lose what was in it
         char bad[1040];
-        snprintf(bad, sizeof bad, "%s.bad", sPath);
+        snprintf(bad, sizeof bad, "%s.bad", f->path);
         remove(bad);
-        rename(sPath, bad);
-        fprintf(stderr, "[hue] %s could not be read (%d), kept as %s\n", sPath, (int)r, bad);
+        rename(f->path, bad);
+        fprintf(stderr, "[hue] %s could not be read (%d), kept as %s\n", f->path, (int)r, bad);
     }
-    return sStore;
+    return f->store;
+}
+
+static void SaveFile(SideFile* f) {
+    if (f->store == NULL || !hu_hue_dirty(f->store)) {
+        return;
+    }
+    if (hu_hue_save(f->store, f->path) != HU_HUE_OK) {
+        fprintf(stderr, "[hue] could not write %s\n", f->path);
+    }
+}
+
+static hu_hue_store* Store(void) {
+    return Load(&sHues);
 }
 
 static void Save(void) {
-    if (sStore == NULL || !hu_hue_dirty(sStore)) {
-        return;
-    }
-    if (hu_hue_save(sStore, sPath) != HU_HUE_OK) {
-        fprintf(stderr, "[hue] could not write %s\n", sPath);
-    }
+    SaveFile(&sHues);
 }
 
 // ---- which Pokémon, and its hues ----
@@ -160,6 +178,94 @@ static s16 GameShift(const u8* mon) {
     return v.unk_00;
 }
 
+// ---- shiny (LZ) ----
+
+// What the game itself says (func_8006456C, the Game Boy rule: Defense, Speed and Special DVs 10, Attack 2, 3, 6, 7,
+// 10, 11, 14 or 15).
+static s32 GameShiny(const u8* mon) {
+    return func_8006456C(MON_DVS(mon)) != 0;
+}
+
+s32 Port_ShinyOf(const u8* mon, s32 game_shiny) {
+    s16 v;
+    if (mon == NULL || !ValidSpecies(MON_SPECIES(mon)) || HueMode() == HUE_OFF) {
+        return game_shiny;
+    }
+    return hu_hue_get(Load(&sShinies), HueId(mon), &v) ? v != 0 : game_shiny;
+}
+
+s32 Port_MonShiny(const u8* mon) {
+    return mon != NULL ? Port_ShinyOf(mon, GameShiny(mon)) : 0;
+}
+
+// LZ on the card: the other way round from what it shows now. 1 (it changed).
+static s32 ShinyToggle(const u8* mon) {
+    hu_hue_store* store = Load(&sShinies);
+    hu_hue_id id = HueId(mon);
+    s32 game = GameShiny(mon);
+    s32 next = !Port_MonShiny(mon);
+    if (next == game) {
+        hu_hue_unset(store, id);
+    } else {
+        hu_hue_set(store, id, (s16)next);
+    }
+    func_800226C0(next ? SFX_SCROLL : SFX_BACK);
+    SaveFile(&sShinies);
+    if (HueLog()) {
+        fprintf(stderr, "[hue] species %d id %016llx shiny %d (game %d)\n", MON_SPECIES(mon), (unsigned long long)id,
+                next, game);
+    }
+    return 1;
+}
+
+// The battle's presentation records (fragment79, D_84195280: 30 records the engine writes ahead of what the screen
+// shows, copied one at a time to D_84199D80) carry each side's DVs, not the whole Pokémon, so what LZ chose rides
+// beside them: set where a record takes a side's DVs from its party row, copied with the record, and read where the
+// battle asks func_8006456C. 0: the game's own, else 1 + what to show (0 / 1).
+#define BATTLE_RECORDS 30
+static s8 sRecordShiny[BATTLE_RECORDS][2];
+static s8 sShownShiny[2];
+
+void Port_BattleRecordClear(s32 record) {
+    if (record >= 0 && record < BATTLE_RECORDS) {
+        sRecordShiny[record][0] = sRecordShiny[record][1] = 0;
+    }
+}
+
+void Port_BattleRecordSide(s32 record, s32 side, const u8* row) {
+    s32 game, shown;
+    s8* slot;
+    if (side != 0 && side != 1) {
+        return;
+    }
+    if (record == -1) {
+        slot = &sShownShiny[side];
+    } else if (record >= 0 && record < BATTLE_RECORDS) {
+        slot = &sRecordShiny[record][side];
+    } else {
+        return;
+    }
+    game = row != NULL && GameShiny(row);
+    shown = row != NULL ? Port_ShinyOf(row, game) : game;
+    *slot = shown != game ? (s8)(1 + shown) : 0;
+}
+
+void Port_BattleRecordShown(s32 record) {
+    if (record >= 0 && record < BATTLE_RECORDS) {
+        sShownShiny[0] = sRecordShiny[record][0];
+        sShownShiny[1] = sRecordShiny[record][1];
+    } else {
+        sShownShiny[0] = sShownShiny[1] = 0;
+    }
+}
+
+s32 Port_BattleShiny(s32 side, s32 game_shiny) {
+    if ((side == 0 || side == 1) && sShownShiny[side] != 0) {
+        return sShownShiny[side] - 1;
+    }
+    return game_shiny;
+}
+
 // ---- the picker ----
 
 // L / R: a 15° step; Z: the game's own hue. 1 when the hue changed.
@@ -192,65 +298,73 @@ static s32 HueButtons(const u8* mon, u16 pressed) {
 
 // The stick turns the hue smoothly, for the hues between L / R's steps: its tilt left / right sets the speed, from
 // 1/64° an update at the edge of the dead zone to 3° an update at full tilt (squared, so a light touch is fine enough
-// to land on single degrees). Restricted stops at the ends of the species' range. The file is written once the stick
-// is let go. The game's own dead-zoned stick (stickXNorm, up to 64) drives it.
-#define HUE_STICK_FULL 64.0f
-#define HUE_STICK_MAX_UNITS 192.0f
-
-static s32 sStickDirty;
+// to land on single degrees). The D-pad's left / right move it by exactly 1° a press (and repeat while held, as the
+// game's menus do). Restricted stops at the ends of the species' range. The file is written once both are let go.
+// The game's own dead-zoned stick (stickXNorm, up to 64) drives it; the card claims the stick's X axis, so the analog to
+// digital enhancement leaves it to the hue there (Port_HuePickerClaim).
+// (The curve is hippodrome/hue_choice.h's hu_hue_stick_step, shared with Stadion and Plethron.)
+static s32 sNudgeDirty;
 static f32 sStickCarry; // the part of a unit not applied yet
 
-static s32 HueStick(const u8* mon, f32 stick_x) {
+// Turns the hue by `units` (1/64°). 1 when it changed; at an end of the species' range 0 (and a buzz, if `buzz`).
+static s32 HueNudge(const u8* mon, s32 units, s32 buzz) {
     s32 species = MON_SPECIES(mon);
-    hu_hue_id id;
-    s16 now, next, lo, hi;
-    f32 t, d;
-    s32 units;
+    hu_hue_id id = HueId(mon);
+    s16 now = Resolve(id, species, GameShift(mon));
+    s16 next, lo, hi;
 
-    if (stick_x == 0.0f) {
-        sStickCarry = 0.0f;
-        if (sStickDirty) {
-            sStickDirty = 0;
-            Save();
+    next = HueRange(species, &lo, &hi) ? hu_hue_turn_in_range(now, units, lo, hi) : hu_hue_turn(now, units);
+    if (hu_hue_signed(next) == hu_hue_signed(now)) {
+        if (buzz) {
+            func_800226C0(SFX_BUZZ); // at an end of the species' range
         }
         return 0;
     }
-    t = stick_x / HUE_STICK_FULL;
-    if (t > 1.0f) t = 1.0f;
-    if (t < -1.0f) t = -1.0f;
-    d = t * (t < 0.0f ? -t : t) * HUE_STICK_MAX_UNITS;
-    if (d > -1.0f && d < 1.0f) d = (d < 0.0f) ? -1.0f : 1.0f; // never stalls inside the live range
-    sStickCarry += d;
-    units = (s32)sStickCarry;
-    sStickCarry -= (f32)units;
-    if (units == 0) {
-        return 0;
-    }
-    id = HueId(mon);
-    now = Resolve(id, species, GameShift(mon));
-    next = (s16)(hu_hue_signed(now) + units);
-    if (HueRange(species, &lo, &hi)) {
-        next = hu_hue_clamp(next, lo, hi);
-    }
-    if (hu_hue_signed(next) == hu_hue_signed(now)) {
-        return 0; // at an end of the species' range
-    }
-    if (hu_hue_degrees(now) / 15 != hu_hue_degrees(next) / 15) {
+    if (hu_hue_crosses_step(now, next)) {
         func_800226C0(SFX_SCROLL); // a tick each time it crosses one of L / R's steps
     }
     hu_hue_set(Store(), id, next);
-    sStickDirty = 1;
+    sNudgeDirty = 1;
     return 1;
 }
 
+static s32 HueStick(const u8* mon, f32 stick_x) {
+    s32 units = hu_hue_stick_step(&sStickCarry, stick_x);
+    return units != 0 ? HueNudge(mon, units, 0) : 0;
+}
+
+void Port_HuePickerClaim(void) {
+    if (HueMode() != HUE_OFF) {
+        Port_LZClaim();
+        Port_StickClaim(PORT_STICK_X); // left / right turn the hue; up / down stay the D-pad's (the card's menu)
+    }
+}
+
 s32 Port_HuePickerInput(const u8* mon, const ControllerState* cont) {
+    s32 changed;
+
     if (mon == NULL || cont == NULL || !ValidSpecies(MON_SPECIES(mon)) || HueMode() == HUE_OFF) {
         return 0;
+    }
+    if (Port_LZPressed((s32)(cont - D_800CE060))) {
+        return ShinyToggle(mon);
     }
     if (cont->buttonsPressed & (L_TRIG | R_TRIG | Z_TRIG)) {
         return HueButtons(mon, cont->buttonsPressed);
     }
-    return HueStick(mon, cont->stickXNorm);
+    if (cont->buttonsRepeat & (L_JPAD | R_JPAD)) {
+        s32 dir = (cont->buttonsRepeat & R_JPAD) ? 1 : -1;
+        if ((cont->buttonsRepeat & (L_JPAD | R_JPAD)) == (L_JPAD | R_JPAD)) {
+            return 0;
+        }
+        return HueNudge(mon, dir * HU_HUE_UNITS_PER_DEGREE, (cont->buttonsPressed & (L_JPAD | R_JPAD)) != 0);
+    }
+    changed = HueStick(mon, cont->stickXNorm);
+    if (!changed && sNudgeDirty && cont->stickXNorm == 0.0f && !(cont->buttonsHeld & (L_JPAD | R_JPAD))) {
+        sNudgeDirty = 0;
+        Save(); // the stick and the D-pad were let go
+    }
+    return changed;
 }
 
 // ---- the hue bar ----
@@ -273,7 +387,7 @@ static void FillRect(s32 x, s32 y, s32 w, s32 h, u8 r, u8 g, u8 b, u8 a) {
 void Port_HuePickerDraw(s32 x, s32 y, s32 w, s32 h, const u8* mon) {
     char buf[16];
     s16 shift, lo = 0, hi = 0;
-    s32 chosen, restricted, tw;
+    s32 chosen, shiny_set, restricted, tw, lzw = 0;
     s32 dim_l = 0, dim_r = 0;
     s32 by = y + h - BAR_H;
     s32 species;
@@ -285,6 +399,7 @@ void Port_HuePickerDraw(s32 x, s32 y, s32 w, s32 h, const u8* mon) {
     species = MON_SPECIES(mon);
     id = HueId(mon);
     chosen = hu_hue_get(Store(), id, &shift);
+    shiny_set = hu_hue_get(Load(&sShinies), id, NULL);
     if (!chosen) {
         shift = GameShift(mon);
     }
@@ -292,8 +407,8 @@ void Port_HuePickerDraw(s32 x, s32 y, s32 w, s32 h, const u8* mon) {
     if (restricted) {
         shift = hu_hue_clamp(shift, lo, hi);
         // compared as signed hues: the store keeps a choice modulo a full turn (-20 degrees comes back as 340)
-        dim_l = hu_hue_signed(hu_hue_step_in_range(shift, -1, lo, hi)) == hu_hue_signed(shift);
-        dim_r = hu_hue_signed(hu_hue_step_in_range(shift, 1, lo, hi)) == hu_hue_signed(shift);
+        dim_l = hu_hue_at_limit(shift, -1, lo, hi);
+        dim_r = hu_hue_at_limit(shift, 1, lo, hi);
     }
     if (restricted && hi - lo < 360) {
         snprintf(buf, sizeof buf, "%+d", hu_hue_signed(shift) / HU_HUE_UNITS_PER_DEGREE);
@@ -312,6 +427,12 @@ void Port_HuePickerDraw(s32 x, s32 y, s32 w, s32 h, const u8* mon) {
         FillRect(x + w - KEY_W - 2, y, KEY_W + 2, BAR_H, 0x00, 0x00, 0x00, 0xA0);
         FillRect(x + w - KEY_W - 1, y + 1, KEY_W, BAR_H - 2, 0xFF, 0xFF, 0xFF, 0x48);
     }
+    if (shiny_set) {
+        // an LZ key in the top left corner while LZ has made it shiny (or not shiny): LZ turns it back
+        lzw = func_80049148(BAR_FONT, 1, "LZ") + 4;
+        FillRect(x, y, lzw + 2, BAR_H, 0x00, 0x00, 0x00, 0xA0);
+        FillRect(x + 1, y + 1, lzw, BAR_H - 2, 0xFF, 0xFF, 0xFF, 0x48);
+    }
     gSPDisplayList(D_800D0510++, D_80094E38); // the game's 2D state again
 
     func_800498C4();
@@ -325,6 +446,9 @@ void Port_HuePickerDraw(s32 x, s32 y, s32 w, s32 h, const u8* mon) {
     func_800495BC(x + KEY_W + 1 + (w - 2 * (KEY_W + 1) - tw) / 2, by + 1, "%s", buf); // between the keys
     if (chosen) {
         func_800495BC(x + w - KEY_W - 1 + (KEY_W - func_80049148(BAR_FONT, 1, "Z")) / 2, y + 1, "Z");
+    }
+    if (shiny_set) {
+        func_800495BC(x + 3, y + 1, "LZ");
     }
     func_800499EC();
     gSPDisplayList(D_800D0510++, D_80094F50);

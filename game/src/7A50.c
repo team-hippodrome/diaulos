@@ -25,11 +25,28 @@ S1_unk_D_800A7440* GfxRect_SetBounds(S1_unk_D_800A7440* arg0, s16 x1, s16 y1, s1
 
 extern S1_unk_D_80068BB0 *D_80087220;
 extern S1_unk_D_800A7440 D_800D0530;
+// PORT: pixels beside the 4:3 frame that 2D drawing may reach on each side of a widescreen picture (0: none, the N64's
+// cut at the scissor). Set with Gfx_SetWide2DMargin around a screen's drawing that runs on to the picture's edges; the
+// game's texture rectangles are then emitted as wide ones (signed coordinates, left of x 0). Always 0 at 4:3.
+s32 gPortWide2DMargin = 0;
+static s32 sPortWide2DScreenWidth = 0;
+
+// screenWidth: the frame buffer's width (320 or 640); only a scissor side on the screen's edge is widened, so boxes
+// with their own scissor (a scrolling message) still cut at their sides.
+void Gfx_SetWide2DMargin(s32 margin, s32 screenWidth) {
+    gPortWide2DMargin = margin > 0 ? margin : 0;
+    sPortWide2DScreenWidth = screenWidth;
+}
+
 s32 GfxRect_ClipToScissor(S1_unk_D_800A7440 *arg0) {
     s32 ret = 0;
     if (D_80087220 != NULL) {
-        if (arg0->x1 < D_800D0530.x1) arg0->x1 = D_800D0530.x1;
-        if (D_800D0530.y1 < arg0->y1) arg0->y1 = D_800D0530.y1;
+        // PORT: x1 = left, y1 = right (GfxRect_SetBounds); a side on the screen's edge is widened by gPortWide2DMargin
+        // (0 unless set)
+        s32 left = D_800D0530.x1 <= 0 ? D_800D0530.x1 - gPortWide2DMargin : D_800D0530.x1;
+        s32 right = D_800D0530.y1 >= sPortWide2DScreenWidth - 1 ? D_800D0530.y1 + gPortWide2DMargin : D_800D0530.y1;
+        if (arg0->x1 < left) arg0->x1 = left;
+        if (right < arg0->y1) arg0->y1 = right;
         if (arg0->y2 < D_800D0530.y2) arg0->y2 = D_800D0530.y2;
         if (D_800D0530.x2 < arg0->x2) arg0->x2 = D_800D0530.x2;
         ret = arg0->y1 >= arg0->x1 && arg0->x2 >= arg0->y2;

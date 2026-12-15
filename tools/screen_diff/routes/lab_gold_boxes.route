@@ -1,0 +1,28 @@
+# Lab PC with one Gold cart: Boxes mode (GB boxes vs N64 boxes), the party in the GB window, then PC boxes 1, 2 and 10.
+# For a Japanese or Korean cart (Japanese/Korean Gold), set $GB_ARES_ROM_GOLD / $GB_ARES_SAV_GOLD_LAB to the US Gold ROM and the
+# view the port presents (tools/gb_gen2_convert.cpp to-western): both sides then show the same Pokémon and names.
+# Run with --port-env PORT_RENDER_EVERY=1 (menus draw over the previous frame buffer).
+@gb gold lab
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 600 shot:lab_enter
+A 400 shot:lab_1
+A 400 shot:pc_menu
+DOWN 60 DOWN 60 shot:pc_boxes_sel
+A 600 shot:b_a1
+600 shot:b_w1
+A 400 shot:b_a2
+A 400 shot:b_a3
+R 400 shot:b_r1
+R 400 shot:b_r2
+L 400 shot:b_l1
+A 400 shot:b_a4
+A 400 shot:b_a5
+RIGHT 60 shot:b_right
+A 400 shot:b_a6
+A 400 shot:b_a7

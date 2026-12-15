@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment64_shared.h" // PORT: the twinkle pool types
 #include "geo.h" // PORT: the render globals
 #include "controller.h"
@@ -525,6 +526,7 @@ s32 func_833015C8(s32 arg0, u8 *arg1) {
         }
         dst[0x1B] = *(u8 *)((u8 *)&D_8330A2B0 + 0xE7);
         if (*(s32 *)((u8 *)&D_8330A2B0 + 0x18) == 2 && *(s32 *)((u8 *)&D_8330A2B0 + 0x1C) == 0) {
+            Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
             if (D_80087200->stickX >= 6) {
                 *(s16 *)((u8 *)&D_8330A2B0 + 0xF6) += 256;
             }
@@ -574,6 +576,7 @@ s32 func_8330173C(s32 arg0, u8 *arg1) {
         }
         dst[0x1B] = *(u8 *)((u8 *)&D_8330A2B0 + 0xFB);
         if (*(s32 *)((u8 *)&D_8330A2B0 + 0x18) == 2 && *(s32 *)((u8 *)&D_8330A2B0 + 0x1C) == 1) {
+            Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
             if (D_80087200->stickX >= 6) {
                 *(s16 *)((u8 *)&D_8330A2B0 + 0x10A) += 256;
             }

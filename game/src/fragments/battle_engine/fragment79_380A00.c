@@ -1,4 +1,5 @@
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
+#include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
 #include "global.h"
 #include "fragment79.h"
 u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c (an animation curve's end frame, raw or host data)
@@ -1926,7 +1927,7 @@ void func_84116460(ActivePokemon *arg0) {
     func_8411FEE8(0x258);
     arg0->unk_65C = *(u16 *)(((u8 (*)[0x10])D_84193DD0)[func_8411E1F8(arg0)] + 0xC);
     index = func_8411E1F8(arg0);
-    value = func_8006456C(*(u16 *)(((u8 (*)[0x10])D_84193DD0)[func_8411E1F8(arg0)] + 0x14));
+    value = Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(*(u16 *)(((u8 (*)[0x10])D_84193DD0)[func_8411E1F8(arg0)] + 0x14))); // PORT: LZ's shiny choice (hue_choice.c)
     func_84112FD0(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)(((u8 (*)[0x10])D_84193DD0)[index] + 0x18), value);
     func_84108A10(arg0);
     func_841126C8(arg0);
@@ -3673,7 +3674,7 @@ void BattleAnim_ResetPackedModelState(ActivePokemon *arg0) {
     func_8411FEE8(300);
     model.side = func_8411E1F8(arg0);
     model.format_input = ((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2];
-    variant = func_8006456C(model.format_input);
+    variant = Port_BattleShiny(model.side, func_8006456C(model.format_input)); // PORT: LZ's shiny choice (hue_choice.c)
     func_84112FD0(arg0->unk_5C0, arg0->unk_65C,
         *(Func80041FA0State *)(((u8 (*)[16])(D_84193DD0 + 16))[model.side] + 8), variant);
 arg0->callbacks[D_841911F4] = D_84183D50;
@@ -3720,7 +3721,7 @@ void func_8411A964(ActivePokemon *arg0) {
     func_84108A10(arg0);
     saved = (u8)func_8411E1F8(arg0);
     second = func_8411E1F8(arg0);
-    result = func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (second << 4) + 0x14));
+    result = Port_BattleShiny(second, func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (second << 4) + 0x14))); // PORT: LZ's shiny choice (hue_choice.c)
     func_84112FD0(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)((u8 *)D_84193DD0 + (saved << 4) + 0x18), result);
     func_841126C8(arg0);
 arg0->callbacks[D_841911F4] = D_84183D50;
@@ -3821,7 +3822,7 @@ void BattleAnim_Dispatch_101(ActivePokemon *arg0) {
 
 extern s32 func_8006456C(s32);
 extern u8 * D_84193DD0;
-void BattleAnim_Dispatch_099(ActivePokemon *arg0) { s32 first; s32 second; u8 saved; s32 result; first = func_8411E1F8(arg0); arg0->unk_65C = *(u16 *)((u8 *)D_84193DD0 + (first << 4) + 0xC); saved = (u8)func_8411E1F8(arg0); second = func_8411E1F8(arg0); result = func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (second << 4) + 0x14)); func_84112FD0(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)((u8 *)D_84193DD0 + (saved << 4) + 0x18), result); arg0->unk_7F6 = 3; }
+void BattleAnim_Dispatch_099(ActivePokemon *arg0) { s32 first; s32 second; u8 saved; s32 result; first = func_8411E1F8(arg0); arg0->unk_65C = *(u16 *)((u8 *)D_84193DD0 + (first << 4) + 0xC); saved = (u8)func_8411E1F8(arg0); second = func_8411E1F8(arg0); result = Port_BattleShiny(second, func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (second << 4) + 0x14))); func_84112FD0(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)((u8 *)D_84193DD0 + (saved << 4) + 0x18), result); arg0->unk_7F6 = 3; } // PORT: LZ's shiny choice (hue_choice.c)
 
 extern void func_800231A0(int, u32, s32, ...);
 // PORT: func_800427B8 is declared in port_types.h
@@ -4088,7 +4089,7 @@ void func_8411B75C(ActivePokemon *arg0) {
     func_8411FEE8(0x12C);
     arg0->unk_7E8 = 0;
     index = func_8411E1F8(arg0);
-    value = func_8006456C(*(u16 *)(((u8 (*)[0x10])D_84193DD0)[func_8411E1F8(arg0)] + 0x14));
+    value = Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(*(u16 *)(((u8 (*)[0x10])D_84193DD0)[func_8411E1F8(arg0)] + 0x14))); // PORT: LZ's shiny choice (hue_choice.c)
     func_84112FD0(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)(((u8 (*)[0x10])D_84193DD0)[index] + 0x18), value);
 arg0->callbacks[D_841911F4] = D_84183D50;
 }
@@ -4239,7 +4240,7 @@ void BattleAnim_InitializePackedModelState(ActivePokemon *arg0) {
     }
     model.side = func_8411E1F8(arg0);
     model.format_input = ((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2];
-    variant = func_8006456C(model.format_input);
+    variant = Port_BattleShiny(model.side, func_8006456C(model.format_input)); // PORT: LZ's shiny choice (hue_choice.c)
     func_84112FD0(arg0->unk_5C0, arg0->unk_65C,
         *(Func80041FA0State *)(((u8 (*)[16])(D_84193DD0 + 16))[model.side] + 8), variant);
 arg0->callbacks[D_841911F4] = D_84183D50;
@@ -4317,7 +4318,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             D_841911E0->unk_3C = 0;
         }
         if (arg0->unk_7E8 == 49) {
-            if (func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2]) == 1) func_80023A3C(61, 0, 0);
+            if (Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2])) == 1) func_80023A3C(61, 0, 0); // PORT: LZ's shiny choice (hue_choice.c)
             else func_80023A3C(60, 0, 0);
         }
         if (arg0->unk_7E8 == 62) D_841911E0->unk_44 = 0.0f;
@@ -4358,7 +4359,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             }
             break;
         case 35: case 42: case 57:
-            if (func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2]) == 1) {
+            if (Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 if (arg0->unk_7E8 == 16) func_8410890C(256, arg0);
             } else {
                 if (arg0->unk_7E8 == 6) func_8410890C(256, arg0);
@@ -4372,7 +4373,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             }
             break;
         case 36: case 43: case 58:
-            if (func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2]) == 1) {
+            if (Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 if (arg0->unk_7E8 == 16) func_8410890C(254, arg0);
             } else {
                 if (arg0->unk_7E8 == 6) func_8410890C(254, arg0);
@@ -4496,7 +4497,7 @@ void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
         D_841911E0->unk_9E = 320 - D_841911E4->unk_9E;
         if (D_841911E4->unk_9E == 30) {
             func_8410890C(292, D_8419120C);
-            if (func_8006456C(*(u16 *)(D_84193DD0 + 36)) == 1) func_80023A3C(61, 0, 0);
+            if (Port_BattleShiny(1, func_8006456C(*(u16 *)(D_84193DD0 + 36))) == 1) func_80023A3C(61, 0, 0); // PORT: LZ's shiny choice (hue_choice.c)
             else func_80023A3C(60, 0, 0);
         }
         if (D_841911E4->unk_9E == 320) {
@@ -4615,7 +4616,7 @@ void func_8411C9DC(ActivePokemon *arg0) {
         if (arg0->unk_7E8 == 0) { func_80023A3C(4, 0, 0); func_80023A3C(4, 1, 0); }
         break;
     case 2:
-        if (arg0->unk_7E8 == 0x6B) { s32 i = func_8411E1F8(arg0); if (func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (i << 4) + 0x14)) == 1) func_80023A3C(0x3D, 0, 0); else func_80023A3C(0x3C, 0, 0); }
+        if (arg0->unk_7E8 == 0x6B) { s32 i = func_8411E1F8(arg0); if (Port_BattleShiny(i, func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (i << 4) + 0x14))) == 1) func_80023A3C(0x3D, 0, 0); else func_80023A3C(0x3C, 0, 0); } // PORT: LZ's shiny choice (hue_choice.c)
         func_8411C7B8(D_84191208, D_841911E0, 0x78);
         func_8411C7B8(D_8419120C, D_841911E4, 0x78);
         if (arg0->unk_7E8 == 0xA0) { func_8410B104(); func_8411FEE8(0); arg0->unk_7F6 = 3; }
@@ -4727,7 +4728,7 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
         break;
     case 4:
         if (arg0->unk_7E8 == 107) {
-            if (func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(D_8419120C)][2]) == 1) {
+            if (Port_BattleShiny(func_8411E1F8(D_8419120C), func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(D_8419120C)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 func_80023A3C(61, 0, 0);
             } else {
                 func_80023A3C(60, 0, 0);
@@ -4802,7 +4803,7 @@ void BattleAnim_UpdateTimedEffectSequence(ActivePokemon *arg0) {
         break;
     case 2:
         if (arg0->unk_7E8 == 207) {
-            if (func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2]) == 1) {
+            if (Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 func_80023A3C(61, 0, 0);
             } else {
                 func_80023A3C(60, 0, 0);
@@ -4987,7 +4988,7 @@ void BattleAnim_InitializeActorFromSide(ActivePokemon *arg0) {
     requested_species = (u16 *)&arg0->unk_65C;
     arg0->unk_65C = arg0->unk_658 = ((s16 (*)[8])D_84193DD0)[func_8411E1F8(arg0)][6];
     side = func_8411E1F8(arg0);
-    variant = func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2]);
+    variant = Port_BattleShiny(func_8411E1F8(arg0), func_8006456C(((u16 (*)[8])(D_84193DD0 + 16))[func_8411E1F8(arg0)][2])); // PORT: LZ's shiny choice (hue_choice.c)
     func_84112FD0(arg0->unk_5C0, *requested_species, *(Func80041FA0State *)(((u8 (*)[16])(D_84193DD0 + 16))[side] + 8), variant);
     func_800428F8(arg0->unk_5C0);
     func_8411281C(arg0);

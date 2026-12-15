@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment64_shared.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -1625,6 +1626,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
     {
         ControllerState *pad_ = &D_800CE060[idx];
         if (idx) { } // FAKE
+        Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
         if ((pad_->buttonsHeld & 0xF00) != 0) {
             if (pad_->buttonsHeld & 0x100) {
                 dd = 60.0f;

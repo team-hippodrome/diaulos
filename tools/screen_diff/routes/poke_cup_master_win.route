@@ -1,0 +1,125 @@
+# Poke Cup, Master Ball class (unlocked by the save), won with the first six rentals (Abra .. Arbok); every battle with
+# Dragon Rage (82) on 1%-HP COM Pokemon that only Splash. Ends on the final battle's result: the announcer's
+# "Congratulations! The champion has been decided!" and the exit's sound fade (announcer cut-off check: record with
+# tools/audio_diff/record.sh). ~91k frames: port ~15 min, ares ~80 min. The menu presses are spaced for ares's loads.
+@save round1.pokecup=7
+@rng 1234
+@moves1 82,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 700
+A 600
+600
+A 700
+A 700
+RIGHT 60
+RIGHT 60
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 700
+A 60 CL 60 CU 400
+A 900
+1200
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 600 shot:final_ko
+150 shot:after_1
+150 shot:after_2
+150 shot:after_3
+150 shot:after_4
+150 shot:after_5
+150 shot:after_6
+150 shot:after_7
+150 shot:after_8
+150 shot:after_9
+150 shot:after_10
+150 shot:after_11
+150 shot:after_12

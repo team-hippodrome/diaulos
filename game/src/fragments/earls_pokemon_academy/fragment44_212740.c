@@ -198,15 +198,16 @@ void func_8AF24AE0(void) {
     s32 v;
 
     func_8AF24A7C();
-    UiColor_Set(UI_TEXT(D_8AF3A5F4)->color2, 0xBE8C28FF);
-    UiColor_Set(UI_TEXT(D_8AF3A5F8)->color2, 0xBE8C28FF);
-    UiColor_Set(UI_TEXT(D_8AF3A5FC)->color2, 0xBE8C28FF);
-    UiColor_Set(UI_TEXT(D_8AF3A600)->color2, 0x3CB45AFF);
-    UiColor_Set(UI_TEXT(D_8AF3A604)->color2, 0x3CB45AFF);
-    UiColor_Set(UI_TEXT(D_8AF3A608)->color2, 0x3CB45AFF);
-    UiColor_Set(UI_TEXT(D_8AF3A60C)->color2, 0x3C78B4FF);
-    UiColor_Set(UI_TEXT(D_8AF3A610)->color2, 0x3C78B4FF);
-    UiColor_Set(UI_TEXT(D_8AF3A614)->color2, 0x3C78B4FF);
+    // PORT: the 'oha1'..'btl3' nodes are images (type 3): the N64 word at 0x2C the code sets is their primColor
+    UiColor_Set(UI_IMAGE(D_8AF3A5F4)->primColor, 0xBE8C28FF);
+    UiColor_Set(UI_IMAGE(D_8AF3A5F8)->primColor, 0xBE8C28FF);
+    UiColor_Set(UI_IMAGE(D_8AF3A5FC)->primColor, 0xBE8C28FF);
+    UiColor_Set(UI_IMAGE(D_8AF3A600)->primColor, 0x3CB45AFF);
+    UiColor_Set(UI_IMAGE(D_8AF3A604)->primColor, 0x3CB45AFF);
+    UiColor_Set(UI_IMAGE(D_8AF3A608)->primColor, 0x3CB45AFF);
+    UiColor_Set(UI_IMAGE(D_8AF3A60C)->primColor, 0x3C78B4FF);
+    UiColor_Set(UI_IMAGE(D_8AF3A610)->primColor, 0x3C78B4FF);
+    UiColor_Set(UI_IMAGE(D_8AF3A614)->primColor, 0x3C78B4FF);
     // Each arm selects its 16-bit index with a conditional expression placed after the
     // arm's stores: IDO 7.1 hoists the false constant above those stores and moves the
     // true constant into the delay slot of the branch to the switch exit. A plain if
@@ -217,17 +218,17 @@ void func_8AF24AE0(void) {
             switch (D_8AF3A3CA) {
                 case 0:
                     D_8AF3A3D8[0]->status |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A5F4)->color2, 0xF0E66EFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A5F4)->primColor, 0xF0E66EFF);
                     v = D_8AF3A654 ? 61 : 49;
                     break;
                 case 1:
                     (D_8AF3A3E4->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A600)->color2, 0x8CFF8CFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A600)->primColor, 0x8CFF8CFF);
                     v = D_8AF3A658 ? 62 : 50;
                     break;
                 case 2:
                     (D_8AF3A3F0->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A60C)->color2, 0x1EFFFFFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A60C)->primColor, 0x1EFFFFFF);
                     v = D_8AF3A65C ? 63 : 51;
                     break;
             }
@@ -236,17 +237,17 @@ void func_8AF24AE0(void) {
             switch (D_8AF3A3CA) {
                 case 0:
                     (D_8AF3A3DC->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A5F8)->color2, 0xF0E66EFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A5F8)->primColor, 0xF0E66EFF);
                     v = D_8AF3A648 ? 64 : 52;
                     break;
                 case 1:
                     (D_8AF3A3E8->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A604)->color2, 0x8CFF8CFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A604)->primColor, 0x8CFF8CFF);
                     v = D_8AF3A64C ? 65 : 53;
                     break;
                 case 2:
                     (D_8AF3A3F4->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A610)->color2, 0x1EFFFFFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A610)->primColor, 0x1EFFFFFF);
                     v = D_8AF3A650 ? 66 : 54;
                     break;
             }
@@ -255,17 +256,17 @@ void func_8AF24AE0(void) {
             switch (D_8AF3A3CA) {
                 case 0:
                     (D_8AF3A3E0->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A5FC)->color2, 0xF0E66EFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A5FC)->primColor, 0xF0E66EFF);
                     v = D_8AF3A63C ? 67 : 55;
                     break;
                 case 1:
                     (D_8AF3A3EC->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A608)->color2, 0x8CFF8CFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A608)->primColor, 0x8CFF8CFF);
                     v = D_8AF3A640 ? 68 : 56;
                     break;
                 case 2:
                     (D_8AF3A3F8->status) |= 1;
-                    UiColor_Set(UI_TEXT(D_8AF3A614)->color2, 0x1EFFFFFF);
+                    UiColor_Set(UI_IMAGE(D_8AF3A614)->primColor, 0x1EFFFFFF);
                     v = D_8AF3A644 ? 69 : 57;
                     break;
             }

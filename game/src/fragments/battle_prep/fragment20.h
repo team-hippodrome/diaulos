@@ -641,6 +641,10 @@ void RecordSelection_RunPhaseLoop(void);
 void func_82603A90(s16 *arg0);
 s16 * func_82603A9C(s16 *arg0, s32 arg1);
 void TrailEffect_Advance(RecordTrail *arg0, s32 arg1);
+// PORT: widescreen 2D for the battle prep screens (fragment20_12BB60.c)
+s32 BattlePrep_WideMargin(void);
+void BattlePrep_BeginWide2D(void);
+void BattlePrep_EndWide2D(void);
 s32 TrailEffect_Initialize(void);
 s32 TrailEffect_DrawAll(void);
 s32 func_826046D0(s32 arg0, s32 arg1);

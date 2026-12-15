@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment63.h"
 #include "44E70.h"
 #include "4EE50.h"
@@ -242,6 +243,7 @@ void func_87E0F74C(s32 arg0, void *arg1)
       (*((u32 *) p))++;
       if (((state == 0) || (state == 1)) || (state == 2))
       {
+        Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
         if ((controller->stickXNorm != 0.0f) || (controller->stickYNorm != 0.0f))
         {
           if ((*((u32 *) (p + 4))) == 0)

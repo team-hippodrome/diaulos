@@ -1073,7 +1073,9 @@ void func_8AF233B4(void) {
                 D_8AF3A148 = 1;
                 D_8AF3A14C = slot;
             }
-            func_80054488(slot, ((u8 *)&D_8AF3A174)[1]);
+            // PORT: the N64 code passed byte 1 of the s16 result (its low byte, big-endian); the host's byte 1 is
+            // the high byte (0), which saved every Skill Test win as unplayed: no cleared mark and never a star
+            func_80054488(slot, (u8)D_8AF3A174);
             func_80051D64(19, 0);
             func_80054E48(3);
         }

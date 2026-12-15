@@ -1,0 +1,18 @@
+# Analog to digital (ANALOG_TO_DIGITAL.md), the stick half (port only: ares gets no stick): analog_to_digital_dpad.route
+# with each D-pad tap made with the stick, held as long (6 frames, then 1 idle). With the enhancement on (the default)
+# the pictures match the D-pad route's; with --port-env PORT_ANALOG_TO_DIGITAL=0 the stick does nothing, as on the N64.
+# The card's up / down are the stick's too (its menu), while its left / right turn the hue (the hue choice's).
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+stick:-80:0:6 60 stick:0:80:6 60 stick:80:0:6 60 stick:80:0:6 60 shot:wc_cursor
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+stick:80:0:6 30 stick:80:0:6 30 shot:rental_cursor
+A 400 shot:rental_1p
+A 100 shot:info
+stick:0:-80:6 30 shot:card_down
+stick:0:80:6 30 shot:card_up

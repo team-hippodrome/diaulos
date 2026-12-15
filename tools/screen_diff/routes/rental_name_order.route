@@ -1,0 +1,17 @@
+# Title -> White City -> Free Battle -> 1P rental list, which opens in name order (74020.c), then four rows down and
+# C-Right twice (old and new Pokedex order). Run with PORT_LANGUAGE_ROM=<European ROM> against ares on that ROM, or
+# PORT_TEXT_LANGUAGE=<code> for an AI translation.
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400 shot:rental_1p
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 60 shot:rental_down
+CR 120 shot:rental_sort2
+CR 120 shot:rental_sort3

@@ -10,6 +10,7 @@
 
 #include <stdint.h>
 
+#include <hippodrome/statexp_difficulty.h>
 #include <hippodrome/summary_card.h>
 #include <hippodrome/trainer_memory.h>
 
@@ -35,11 +36,23 @@ void Port_Enh_SetOrderQueueEnabled(int on);
 int Port_Enh_ContinueGlitchFixEnabled(void);
 void Port_Enh_SetContinueGlitchFixEnabled(int on);
 
+// Continues in the Gym Leader Castle (hippodrome-utils docs/specs/CONTINUES_IN_GLC.md): 0 Off, 1 On (the default:
+// no-faint castle wins earn continues, which a lost castle battle can use like a cup's), 2 Cup (On, and the castle
+// is played as cups of eight; until that is in, Cup plays as On). gEnhancements.GlcContinues, PORT_GLC_CONTINUES.
+int Port_Enh_GlcContinuesMode(void);
+void Port_Enh_SetGlcContinuesMode(int mode);
+
 // Harder vs Rival (game_specific/2/HARDER_VS_RIVAL): gEnhancements.HarderRival, OFF by default
 // (PORT_HARDER_RIVAL=0/1 overrides it). harder_rival.c gives the Rival six Pokémon.
 int Port_Enh_HarderRivalEnabled(void);
 void Port_Enh_SetHarderRivalEnabled(int on);
 void Port_Enh_HarderRivalPatchTable(unsigned char* table, unsigned short mode, int round2);
+
+// Focus Band / Future Sight fix (game_specific/2/FOCUS_BAND_FUTURE_SIGHT_FIX): gEnhancements.FocusBandFutureSightFix,
+// ON by default (PORT_FOCUS_BAND_FUTURE_SIGHT_FIX=0/1 overrides it). Battle_ResolveFutureSight reloads the held-item
+// cache so the Focus Band check reads the target's own item, as in Gold/Silver/Crystal.
+int Port_Enh_FocusBandFutureSightFixEnabled(void);
+void Port_Enh_SetFocusBandFutureSightFixEnabled(int on);
 
 // Mobile Stadium (the Japanese version's sixth main menu entry, in fragment 7): gEnhancements.MobileStadium, OFF by
 // default (PORT_MOBILE_STADIUM=0/1 overrides it). On: the main menu's MOBILE STADIUM entry is enabled and runs it.
@@ -70,6 +83,26 @@ void Port_Enh_SeedCupLeft(void);
 uint32_t Port_Enh_SeedCupCount(uint32_t count, uint32_t round, int trainer);
 void Port_Enh_SeedCupPublish(void);
 void Port_Enh_SeedCupRolled(const unsigned char* team);
+
+// Analog to digital (ANALOG_TO_DIGITAL): gEnhancements.AnalogToDigital, ON by default (PORT_ANALOG_TO_DIGITAL=0/1
+// overrides it). The stick also works as the D-pad wherever the game does not read the stick itself (DiaulosPort.h
+// Port_StickDpadAxes).
+int Port_Enh_AnalogToDigitalEnabled(void);
+void Port_Enh_SetAnalogToDigitalEnabled(int on);
+
+// Stat Exp difficulty (STATEXP_DIFFICULTY): a Minimum and a Maximum for rental Pokémon and for the opponents'
+// (hu_se_side), each Vanilla (the default), a preset or Custom. CVars gEnhancements.StatExp.<Rental|Opponent>.<Min|Max>
+// (the mode) and .<Min|Max>Custom (the Custom value). PORT_STATEXP=<rental min>,<rental max>,<opponent min>,<opponent
+// max> overrides them for tests: each a mode number (0 Vanilla ... 5 Kaizo) or c<value> for Custom.
+// statexp_difficulty.c applies them when a battle starts (not in Free Battle).
+void Port_Enh_StatExpBounds(int side, hu_se_bounds* out);
+void Port_Enh_SetStatExpBounds(int side, const hu_se_bounds* bounds);
+void Port_Enh_StatExpBattleStart(unsigned char* const teams[2]); // Battle_InitState, before the leads' state is copied
+// The stat exp range party row `row` of battle side `side` was held in this battle (0..65535 when none; returns 0).
+int Port_Enh_StatExpRange(int side, int row, unsigned short* se_min, unsigned short* se_max);
+// The range the next battle will hold the COM's Pokémon in (the Opponent bounds; 0..65535 when Vanilla or in Free
+// Battle): for speed estimates shown before the battle (the order screen, the trainer memory screen).
+void Port_Enh_StatExpOpponentRange(unsigned short* se_min, unsigned short* se_max);
 
 // Trainer memory (TRAINER_MEMORY): gEnhancements.TrainerMemory (PORT_TRAINER_MEMORY=0/1 overrides it). The memory is
 // <save>.memory beside the save (read on first use), written when it changed. Battles keep it up to date even while
@@ -121,6 +154,7 @@ typedef struct PortEnhMemoryMon {
     hu_speed_range speed;
     char moves[HU_TM_MOVES][PORT_ENH_TEXT]; // "" for an empty slot; "-" for one not seen yet
     uint8_t moveTypes[HU_TM_MOVES];         // hu_type
+    char item[PORT_ENH_TEXT];               // the held item's name once a battle message named it, "" otherwise
 } PortEnhMemoryMon;
 typedef struct PortEnhMemoryView {
     int32_t open;     // 0: only the hint shows
@@ -151,16 +185,83 @@ int Port_TextToUtf8(const char* text, char* out, int size);
 // Adds the summary bars' and the trainer memory screen's ImGui windows to the window's Gui once (main.cpp, before the game starts).
 void Port_Enh_InstallOverlay(void* gui);
 
+// The castle's Cup format (glc_cups.c; Port_Enh_GlcContinuesMode() == 2): five cups of eight battles. Each hook
+// answers only in the Cup format and only for castle numbers; otherwise it returns its "not mine" value.
+int Port_Enh_GlcCupState(int round2);
+void Port_Enh_SetGlcCupState(int round2, int state);
+int32_t Port_GlcCup_Active(void);
+int32_t Port_GlcCup_TableId(uint16_t code, int32_t gym, int32_t round2);  // -1: not a cup
+void* Port_GlcCup_LoadTable(void* archive, int32_t file);                 // func_80004B4C for the game's own
+int32_t Port_GlcCup_EntryNode(int32_t node);
+int32_t Port_GlcCup_SameCup(int32_t gymA, int32_t gymB); // two castle gyms of one cup (the map hovers a cup)
+int32_t Port_GlcCup_Stage(int32_t stage, int32_t gym, int32_t battle);
+int32_t Port_GlcCup_Music(int32_t gym, int32_t battle, int32_t* bank, int32_t* track);
+int32_t Port_GlcCup_Cleared(int32_t gym, int32_t round2);
+void Port_GlcCup_MapBits(int32_t round2, uint16_t* johto, uint16_t* kanto, uint16_t* elite4, uint8_t* demo);
+void Port_GlcCup_SetDemo(int32_t round2, uint8_t demo);
+int32_t Port_GlcCup_EliteFourOpen(int32_t round2);    // Cup format: the 4th cup cleared
+int32_t Port_GlcCup_RocketHoldsCastle(int32_t round2); // Cup format: the 3rd cup is the one being played
+int32_t Port_GlcCup_HidesNode(int32_t menuKind, int32_t gym);       // Johto's Elite Four node, Kanto's Red node
+int32_t Port_GlcCup_EliteFourIntroDue(int32_t round2, uint8_t demo); // Johto map: play scene 0x101 at once
+int32_t Port_GlcCup_FinalClearBanner(void);                          // fragment1: the clear banner names no region
+void Port_GlcCup_SetFinalClearBanner(int32_t on);
+void Port_GlcCup_MarkCastleBeaten(int32_t round2);                   // save: Red's clear bit (unlocks the Rival)
+int32_t Port_GlcCup_CupOfGym(int32_t gym); // -1: not in the Cup format or not a castle gym
+int32_t Port_GlcCup_EntryGym(int32_t cup);
+int32_t Port_GlcCup_NextEntryGym(int32_t gym); // after a Johto cup is cleared: the next Johto cup's first gym (else -1)
+int32_t Port_GlcCup_FightSource(int32_t cup, int32_t index, int32_t* gym, int32_t* row, int32_t* count);
+int32_t Port_GlcCup_Leaders(int32_t cup, int32_t* places);
+int32_t Port_GlcCup_MemoryKey(int32_t gym, int32_t index, int32_t* division, int32_t* trainer);
+int32_t Port_GlcCup_DimEntry(int32_t cursor); // the map entry whose time of day the cursor's node shows
+// The castle map's cards in the Cup format (glc_cup_cards.c; fragment21 types, hence void* here).
+void Port_GlcCupCards_LoadColors(void);
+void Port_GlcCupCards_HoverMade(void);
+void Port_GlcCupCards_SlideIn(void);
+void Port_GlcCupCards_CursorMoved(void);
+int32_t Port_GlcCupCards_MakeRows(void* slot);
+int32_t Port_GlcCupCards_Unfold(void* context);
+int32_t Port_GlcCupCards_Fold(void* context);
+
+// Extra Gym Leader Castle trainers (glc_extra_trainers.c): CAL and EARL, for the Cup format of Continues in the Gym
+// Leader Castle. Port_GlcExtra_WriteRow fills a 0x98-byte battle-prep row (round2: 0 or 1); Port_GlcExtra_Stage is
+// the trainer's stage (func_8006AD10's numbering). The text and picture hooks answer only for EARL's new numbers.
+// Test aid PORT_GLC_EXTRA_TRAINER=cal|earl: the trainer replaces Bird Keeper Matt (Violet Gym, first battle).
+enum { GLC_EXTRA_CAL, GLC_EXTRA_EARL, GLC_EXTRA_COUNT };
+void Port_GlcExtra_WriteRow(int32_t trainer, int32_t round2, uint8_t* row);
+int32_t Port_GlcExtra_Stage(int32_t trainer);
+// Before each castle / Battle Debug battle: CAL's fight (FREE BATTLE stage) gets his own announcer opening;
+// func_8002B1CC takes it once (1 = play it)
+void Port_GlcExtra_AnnouncerRules(int32_t stage);
+int32_t Port_GlcExtra_TakeCalOpening(void);
+void Port_GlcExtra_TestPatchTable(uint8_t* table, int32_t file);
+int32_t Port_GlcExtra_TestStage(int32_t stage, int32_t gym, int32_t battle);
+const char* Port_GlcExtra_Text(int32_t file, int32_t entry);
+int32_t Port_GlcExtra_TextCount(int32_t file);
+// Earl's battle remarks (fragment79 hooks; group = the side's text group, team block +0x49B).
+int32_t Port_GlcExtra_IsEarl(int32_t group);
+void Port_GlcExtra_NoteReturn(int32_t side, int32_t voluntary);
+int32_t Port_GlcExtra_CommentAllowed(int32_t side, int32_t group, int32_t entry);
+int32_t Port_GlcExtra_CommentCondition(int32_t group, int32_t code, int32_t param, int32_t moveType, int32_t type1,
+                                       int32_t type2);
+int32_t Port_GlcExtra_HitComment(int32_t attackerGroup, int32_t defenderGroup, int32_t move, int32_t type1,
+                                 int32_t type2, int32_t immune, int32_t* attackerSpeaks);
+uint8_t* Port_GlcExtra_Picture(uint8_t* destination, int32_t id, int32_t index, int32_t* handled);
+
 // The save's path (os_devices.cpp), which the side files are named after.
 const char* Port_FlashFilePath(void);
 
 #ifdef __cplusplus
 }
 
+#include <string>
+
 namespace Port {
 // A port string (translation/port.csv) in the language of column `lang` (en, es, jp, pt, de, ko, fr, it), the English
 // cell when that one is empty, the id when the table has no such row. Kept for the whole run.
 const char* PortString(const char* id, const char* lang);
+// The same, nullptr when the table has no such row or its cells are empty
+const char* FindPortString(const char* id, const char* lang);
+std::string PortStringColumn(const char* lang); // every cell of a port.csv column (port_text.cpp)
 } // namespace Port
 #endif
 

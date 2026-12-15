@@ -110,6 +110,15 @@ ROM). `kanji.csv` is `id,md5,address,kanji,note` with the same ids as `jp.csv`.
 The western ROMs' font draws byte 0xBE as ♀ and 0xA9 as ♂, and 0xA5 as the Pokédollar sign; the dumps and the cells
 show the characters themselves.
 
+## Drawing the translations
+
+The port rebuilds the US ROM's text archive with a column of `en.csv` (`src/port/language_rom.cpp`). `es`, `fr`, `de`
+and `it` are drawn in the game's own font, which has their letters. `pt`, `jp` and `ko` are drawn in hippodrome-utils'
+Unicode glyphs instead (`src/port/text_glyphs.cpp`, GNU Unifont or the prototype Pop font, the launcher's Text font
+setting), because the game font has no Ã/Õ, kana, kanji or Hangul. In the rebuilt archive a character past Latin-1 is
+two bytes (a lead byte 0x81-0x8F, a trail byte 0x80-0xFF), so no byte of it means anything to the game's markup or
+printf, and a five-character Japanese or Korean name fits the ten bytes the game keeps for a name.
+
 ## Tools
 
 The tools read the ROM only to check the tables against it; nothing they emit is committed except the id, md5, address
@@ -128,6 +137,7 @@ python3 tools/text/check_glyphs.py                         # every character is 
 python3 tools/text/report_drift.py <lang>                  # one English line, several translations
 python3 tools/text/audit_rom_match.py                      # cells that read like the same language's ROM
 python3 tools/text/audit_name_drift.py                     # cells that name a move or item another way
+python3 tools/text/source_batches.py prefill|export|glossary|check|import <src>   # the other sources, see below
 ```
 
 `check_tables.py --rom` reports a cell that matches another official ROM's own wording for the same id as a
@@ -156,3 +166,25 @@ ones, and a dash is `―` (U+2015), the one dash all the western ROMs contain.
 The `es` column takes its names from PokeAPI's Latin American list, so a handful of move names read differently from the
 Castilian ROM's (`TORBELLINO` for Whirlwind where the ROM has `REMOLINO`). That is the spec's dialect rule, not drift,
 and it is why `audit_name_drift.py` does not use the Castilian ROM as a source of alternative spellings for `es`.
+
+### The other sources
+
+`es.csv`, `fr.csv`, `de.csv`, `it.csv` and `jp.csv` are filled by `tools/text/source_batches.py`, one source ROM at
+a time. `prefill` writes the cells that need no translator (species, move, item names from PokeAPI, the `en` and `pt`
+columns taking the English official name in capitals; the T046/T047 half-capital species names; rows with no
+letters). `export` cuts the remaining distinct strings into batches of about 15,000 characters, `glossary` lists the
+official names each batch mentions, and one translator agent per batch writes every target column of that batch from
+the source text alone, following `tools/text/translator_guide.md`, with no access to the other sources' text or
+tables. `check` and `import` refuse a cell whose markup, placeholders or line breaks differ from its source.
+
+In every file T002/T003 (Pokédex heights and weights) and the ids whose source string is empty stay empty, as in
+`en.csv`. `check_glyphs.py` reports only `<TEX,１>` in `jp.csv` T03B_167, markup the JP ROM writes with a full-width
+digit and that the cells keep as the source has it.
+
+| File | Status |
+| --- | --- |
+| `es.csv` | all seven columns filled (Haiku agents, 28 batches) |
+| `fr.csv` | all seven columns filled (27 batches) |
+| `de.csv` | all seven columns filled (30 batches) |
+| `it.csv` | all seven columns filled (27 batches) |
+| `jp.csv` | all seven columns filled (32 batches); the JP ROM's full-width digits and punctuation in rows with no letters become ASCII in the Latin columns |

@@ -47,12 +47,13 @@
 #define TEXT_MOVE_NAMES 6    // entry move - 1
 #define SPECIES_MAX 251
 #define MOVE_MAX 251
+#define ITEM_MAX 255
 
 // The trainer sets (func_8006A73C's numbers) are files of ROM archive 0xB: a count byte, then the trainers' 0x98-byte
 // records from +4, in the order they are met (D_8009DF70 unk_12). A record's byte 3 is its text group: text table
 // 0x4C + group holds its lines, the first of them its picture (as the castle's trainer list reads it, fragment21).
 // Each set is read once.
-#define TRAINER_SETS 72
+#define TRAINER_SETS (72 + 10) // the archive's 72, then the castle Cup format's 5 cups x 2 rounds (glc_cups.c)
 #define TRAINER_RECORD 0x98
 #define TRAINER_TEXT_GROUP 3
 #define TEXT_TRAINER_LINES 0x4C
@@ -71,7 +72,8 @@ static const TrainerSet* ReadSet(s32 set) {
         sSets[set].count = -1;
         archive = BinArchive_Open((void*)(uintptr_t)func_800356CC(0xB), 0, 1, 0);
         if (archive != NULL) {
-            table = func_80004B4C(archive, set);
+            // (Port_GlcCup_LoadTable builds the Cup format's tables, numbers 72-81, and reads every other one)
+            table = Port_GlcCup_LoadTable(archive, set);
             if (table != NULL) {
                 if (table[0] > 0 && table[0] <= PORT_MEM_ROWS) {
                     sSets[set].count = table[0];
@@ -235,6 +237,7 @@ static void Enter(void) {
             const hu_tm_trainer* t;
             sKeys[i] = key;
             sKeys[i].trainer = (u8)i;
+            (void)PortEnh_TmKey(&sKeys[i], i); // (the castle's Cup format keys each fight by its own gym, glc_cups.c)
             // the met trainers' pictures only (the spec: nothing of a trainer not met yet), loaded now, not on opening
             t = hu_tm_find(tm, sKeys[i]);
             sPortrait[i] = (t != NULL && (t->flags & HU_TM_REACHED)) ? LoadPortrait(set->textGroup[i]) : -1;
@@ -291,8 +294,16 @@ static void Publish(void) {
             Utf8(func_8004C874(TEXT_SPECIES_NAMES, sp - 1), out->name, sizeof out->name);
         }
         out->level = m->level;
-        // (the opponents' stat experience is not known: the whole range)
-        out->hasSpeed = hu_tm_mon_speed(m, base, 0, HU_STAT_EXP_MAX, &out->speed) ? 1 : 0;
+        // (the opponents' stat experience is not known: the whole range the settings hold it in)
+        {
+            u16 lo, hi;
+            Port_Enh_StatExpOpponentRange(&lo, &hi); // Stat Exp difficulty: as the battle will hold them
+            out->hasSpeed = hu_tm_mon_speed(m, base, lo, hi, &out->speed) ? 1 : 0;
+        }
+        // the held item, once a battle message named it (TRAINER_MEMORY.md; battle_cards.c records it)
+        if (m->item >= 1 && m->item <= ITEM_MAX) {
+            Utf8(func_800635E0((u8)m->item), out->item, sizeof out->item);
+        }
         for (k = 0; k < HU_TM_MOVES; k++) {
             const u16 move = m->moves[k];
             out->moveTypes[k] = HU_TYPE_UNKNOWN;

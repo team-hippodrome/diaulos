@@ -6,7 +6,7 @@
 // (D_8152C270, D_8152CD40, D_8152D930) that turn the Game Boy picture into the frame buffer. Neither runs on the host.
 // This file is a C core behind the same four entry points the decompiled C calls (func_815099E0 init,
 // func_81509FB4 run, func_81509810 border, func_8150D444 ROM bank slot) plus Port_GbPresent, which composes the frame
-// the microcode would have. It is Stadion's core (src/port/gb_core.c there) adapted to Stadium 2's context, as Julius
+// the microcode would have. It is Stadion's core (src/port/gb_core.c there) adapted to Stadium 2's context, as bike
 // chose (2026-12-04): Stadium 2's own code still loads the cartridge through the Transfer Pak, keeps the clock, writes
 // the save back, mixes the sound, runs the menus and the Doduo/Dodrio speed-up.
 //
@@ -29,6 +29,7 @@
 #include "global.h"
 #include "gb_tower_emulator.h"
 #include "DiaulosPort.h"
+#include "cheats.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1384,12 +1385,21 @@ void func_815099E0(GbEmuContext* emu) {
     Reset(emu);
 }
 
+// GameShark writes go through the bus: D000-DFFF is the work RAM bank the game has switched in (SVBK, Game Boy Color)
+static void CheatWrite(u16 address, u8 value) {
+    const u16 w = (u16)(address - 0xC000);
+    G.wram[w < 0x1000 ? w : (G.svbk ? G.svbk : 1) * 0x1000 + (w - 0x1000)] = value;
+}
+
 // The end of one Game Boy frame (VBlank).
 static void FrameEnd(void) {
     GbEmuContext* emu = gEmu;
     if (G.trnFrames && --G.trnFrames == 0) {
         SgbTransfer(G.trnCmd, G.trnArg);
     }
+    // PORT: the launcher's Game Boy cheats (GameShark codes into work RAM, src/port/cheats.h) for this Transfer Pak's
+    // cartridge, where a GameShark writes them: at VBlank
+    Port_GbCheatsApply(CheatWrite, emu->pakPort & 3);
     // the frame goes to the microcode unless the screen is masked (the MIPS core hands over its line buffer only while
     // the mask in effect, unk_540D, is off): the last picture stays
     if (emu->sgbMaskShown == 0) {

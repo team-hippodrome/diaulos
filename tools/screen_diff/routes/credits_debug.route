@@ -1,0 +1,35 @@
+# Credits (debug menu row 19): the ending scene (fragment 67 mode 2), then the credits (fragment 66) to the closing
+# title card; A leaves it, back to the debug menu.
+# Run with --port-only --port-env PORT_BOOT_SCENE=debug:19 --port-env PORT_BOOT_SCENE_CHECK=0
+1500 shot:c00
+1500 shot:c01
+1500 shot:c02
+1500 shot:c03
+1500 shot:c04
+1500 shot:c05
+1500 shot:c06
+1500 shot:c07
+1500 shot:c08
+1500 shot:c09
+1500 shot:c10
+1500 shot:c11
+1500 shot:c12
+1500 shot:c13
+1500 shot:c14
+1500 shot:c15
+1500 shot:c16
+1500 shot:c17
+1500 shot:c18
+1500 shot:c19
+1500 shot:c20
+1500 shot:c21
+1500 shot:c22
+1500 shot:c23
+1500 shot:c24
+1500 shot:c25
+1500 shot:c26
+1500 shot:c27
+1500 shot:c28
+1500 shot:c29
+A 600 shot:card_a
+A 1200 shot:back

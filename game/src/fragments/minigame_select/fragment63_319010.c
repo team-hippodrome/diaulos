@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment64_shared.h"
 #include "geo.h"
 #include "color_adjustment.h"
@@ -393,6 +394,7 @@ void func_87E16B50(void *arg0) {
         // subscript shares one base+index web with the two reads below and
         // emits lui a2 / addiu a2 / addu a0,a2,t3 / move v1,a0 as retail.
         ctrl = &D_800CE060[D_87E1EC88->port];
+        Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
         if (ctrl->stickXNorm != 0.0f || ctrl->stickYNorm != 0.0f) {
             direction[0] = ctrl->stickXNorm;
             direction[2] = -ctrl->stickYNorm;

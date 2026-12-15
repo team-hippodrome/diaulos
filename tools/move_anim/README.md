@@ -4,8 +4,8 @@
 each move's animation at the same moments on both sides, and ranks the differences. It is meant to be run one Pokémon
 type at a time or in parallel processes, then the worst pictures are looked at by eye.
 
-Current visual-review exceptions, including Sand Attack and Sleep Powder after
-the noise rollback, are recorded in [KNOWN_DIFFERENCES.md](KNOWN_DIFFERENCES.md).
+Moves with accepted visual differences from ares (Sand Attack and Sleep Powder) are listed in
+[KNOWN_DIFFERENCES.md](KNOWN_DIFFERENCES.md).
 
 ## Strict move acceptance
 
@@ -130,7 +130,7 @@ float bit patterns for both cameras at the same update boundary.
 
 ## One-time setup (cloud container)
 
-1. Build the port (`cmake -G Ninja -B build && ninja -C build`, see the main README) and ares with the reference
+1. Build the port (see [docs/BUILDING.md](../../docs/BUILDING.md)) and ares with the reference
    driver: `tools/ares_ref/build.sh <work dir>` (about 10 minutes; needs `mesa-vulkan-drivers libvulkan-dev` for
    paraLLEl-RDP). `ares_ref` must be rebuilt after any change to `tools/ares_ref/ares_ref.cpp`.
 2. A virtual display for the port: `nohup Xvfb :99 -screen 0 1280x1024x24 &` and `export DISPLAY=:99`.
@@ -173,12 +173,6 @@ Never commit the pictures or anything taken from the ROM.
 
 ### macOS
 
-Use `port/debug-menu-move-tests` as the comparison baseline: main alone does not contain the battle runner and fixes.
-The `comparison/moves-2026-12-04` integration combines that branch at `028e687`, main at `078a424`, and the two main-menu
-fixes `212bba4` / `84a3249` from `port/non-battle-mode-routes`. Keep libultraship at `257a05c4`: it contains main's
-rendering fixes plus the fill-rectangle texture-coordinate fix. Other mode-specific branches include unfinished work
-and are not needed for the Free Battle move route.
-
 Install the build dependencies and image tools, then build both binaries:
 
 ```sh
@@ -187,7 +181,8 @@ brew install --cask ares-emulator
 python3 -m venv build-tools
 build-tools/bin/pip install cmake ninja numpy Pillow
 export PATH="$PWD/build-tools/bin:$PATH"
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=/opt/homebrew
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_PREFIX_PATH=/opt/homebrew \
+    -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 cmake --build build -j 6
 ARES_REF_JOBS=6 tools/ares_ref/build.sh build/ares
 export ROM='/absolute/path/to/Pokemon Stadium 2 (USA).z64'
@@ -223,8 +218,7 @@ tools/move_anim/move_anim.py run /tmp/ma_fire FIRE      # both games, then the r
 tools/move_anim/move_anim.py run /tmp/ma_fire FIRE --ares-only   # only ares (e.g. while the port cannot battle)
 ```
 
-Moves can also be named one by one (`EMBER 53 fire_blast`). NORMAL has 109 moves: split it between agents by id
-ranges (`move_anim.py list NORMAL`, then name the moves). Each batch of four moves is one battle: about 5 minutes of
+Moves can also be named one by one (`EMBER 53 fire_blast`). NORMAL has 109 moves: split it into id ranges (`move_anim.py list NORMAL`, then name the moves). Each batch of four moves is one battle: about 5 minutes of
 ares to reach the battle plus about 2 minutes per move, and less for the port. `--jobs N` runs N batches at once
 (default 2; each takes about one core per game).
 
@@ -265,7 +259,5 @@ ares to reach the battle plus about 2 minutes per move, and less for the port. `
 - `tools/move_anim/sheets.py <out> <dest>` turns a report into one contact sheet per move (`<dest>/<id>_<NAME>.jpg`:
   the port | ares | difference pictures every 45 frames, each labelled with its frame and score) and `<dest>/summary.md`
   (each move's worst picture and its scores by frame, and the runs' sync lines). This is what a per-type review reads.
-- Pictures shown to Julius: always the RGB diff method of the handoff (`compare.py`'s `cmp/<batch>__<label>.png`:
-  port | ares | difference, red where they differ), never a lone port or ares screenshot, unless the port side
-  could not run at all.
-- Do not fix the game from a type agent: list findings; fixes go to their own threads.
+- When sharing a finding, show `compare.py`'s `cmp/<batch>__<label>.png` (port | ares | difference, red where they
+  differ) rather than a lone port or ares screenshot.

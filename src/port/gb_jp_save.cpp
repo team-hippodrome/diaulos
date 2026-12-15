@@ -1,4 +1,5 @@
 #include "gb_jp_save.h"
+#include "gb_mon_origin.h"
 #include <algorithm>
 #include <cstring>
 
@@ -64,8 +65,8 @@ Kana Classify(uint8_t c, std::string& text) {
     return Kana::None;
 }
 
-// International character set: A-Z 0x80, a-z 0xA0, digits 0xF6, ♂ 0xEF, ♀ 0xF5.
-uint8_t EncodeIntl(char c) {
+// Western character set: A-Z 0x80, a-z 0xA0, digits 0xF6, ♂ 0xEF, ♀ 0xF5.
+uint8_t EncodeWestern(char c) {
     if (c >= 'A' && c <= 'Z') return static_cast<uint8_t>(0x80 + (c - 'A'));
     if (c >= '0' && c <= '9') return static_cast<uint8_t>(0xF6 + (c - '0'));
     switch (c) {
@@ -74,12 +75,13 @@ uint8_t EncodeIntl(char c) {
         case '?': return 0xE6;
         case '!': return 0xE7;
         case '.': return 0xE8;
+        case '&': return 0xE9; // Gold/Silver/Crystal only
         case '\x01': return 0xEF;
         case '\x02': return 0xF5;
         default: return 0;
     }
 }
-std::string DecodeIntl(const uint8_t* s, size_t n) {
+std::string DecodeWestern(const uint8_t* s, size_t n) {
     std::string out;
     for (size_t i = 0; i < n && s[i] != kEnd; i++) {
         const uint8_t c = s[i];
@@ -142,10 +144,10 @@ struct Layout {
     int BoxAddress(int box) const { return (box < boxesPerBank ? 0x4000 : 0x6000) + (box % boxesPerBank) * BoxListSize(); }
 };
 // Offsets: PKHeX SAV1Offsets (INT/JPN); list sizes: game/src/gb_data.h (both layouts).
-constexpr Layout kIntl{11, 20, 6, 0x2598, 0x25F6, 0x2CF4, 0x2F2C, 0x30C0, 0x284C, 0x3523};
+constexpr Layout kWestern{11, 20, 6, 0x2598, 0x25F6, 0x2CF4, 0x2F2C, 0x30C0, 0x284C, 0x3523};
 constexpr Layout kJp{6, 30, 4, 0x2598, 0x25F1, 0x2CA7, 0x2ED5, 0x302D, 0x2842, 0x3594};
-// Regions that are the same data in both layouts (Japanese offset, international offset, length).
-struct Segment { int jp, intl, length; };
+// Regions that are the same data in both layouts (Japanese offset, western offset, length).
+struct Segment { int jp, western, length; };
 constexpr Segment kSegments[] = {
     {0x0000, 0x0000, 0x2598},              // bank 0 (Hall of Fame, sprite buffers) and the start of bank 1
     {0x259E, 0x25A3, 0x53},                // Pokédex owned/seen, bag items, money
@@ -226,7 +228,7 @@ bool SameJapaneseName(const uint8_t* a, const uint8_t* b, int n) {
     return true;
 }
 
-Mon MonToIntl(const Mon& jp, GbJpSaveMap& map) {
+Mon MonToWestern(const Mon& jp, GbJpSaveMap& map) {
     Mon m = jp;
     const int species = SpeciesIndex(jp);
     std::array<uint8_t, 11> nick;
@@ -234,51 +236,45 @@ Mon MonToIntl(const Mon& jp, GbJpSaveMap& map) {
     if (speciesName && SameJapaneseName(jp.nick, speciesName, 5) &&
         (std::find(speciesName, speciesName + 5, kEnd) != speciesName + 5 || jp.nick[5] == kEnd)) {
         nick.fill(kEnd);
-        memcpy(nick.data(), kSpeciesNameIntl[species - 1], 10);
+        memcpy(nick.data(), kSpeciesNameWestern[species - 1], 10);
     } else {
-        nick = JapaneseNameToInternational(jp.nick, 10);
+        nick = JapaneseNameToWestern(jp.nick, 10);
     }
-    const auto ot = JapaneseNameToInternational(jp.ot, 7);
+    const auto ot = JapaneseNameToWestern(jp.ot, 7);
     memcpy(m.nick, nick.data(), 11);
     memcpy(m.ot, ot.data(), 11);
     std::array<uint8_t, 12> names;
     memcpy(names.data(), jp.nick, 6);
     memcpy(names.data() + 6, jp.ot, 6);
     map.mons.emplace(MonKey(m, m.nick, m.ot), names);
-    std::array<uint8_t, 6> j;
-    memcpy(j.data(), jp.nick, 6);
-    map.nicks.emplace(std::string(reinterpret_cast<const char*>(m.nick), 11), j);
-    memcpy(j.data(), jp.ot, 6);
-    map.ots.emplace(std::string(reinterpret_cast<const char*>(m.ot), 11), j);
+    RecordGbMonOrigin("1" + MonKey(m, m.nick, m.ot), GbScript::Japanese, std::vector<uint8_t>(jp.nick, jp.nick + 6),
+                      std::vector<uint8_t>(jp.ot, jp.ot + 6));
     return m;
 }
 
-Mon MonToJp(const Mon& intl, const GbJpSaveMap& map) {
-    Mon m = intl;
+Mon MonToJp(const Mon& western, const GbJpSaveMap& map) {
+    Mon m = western;
     memset(m.nick, kEnd, sizeof m.nick);
     memset(m.ot, kEnd, sizeof m.ot);
-    const auto known = map.mons.find(MonKey(intl, intl.nick, intl.ot));
+    const auto known = map.mons.find(MonKey(western, western.nick, western.ot));
     if (known != map.mons.end()) {
         memcpy(m.nick, known->second.data(), 6);
         memcpy(m.ot, known->second.data() + 6, 6);
         return m;
     }
-    const std::string nick(reinterpret_cast<const char*>(intl.nick), 11), ot(reinterpret_cast<const char*>(intl.ot), 11);
-    const int species = SpeciesIndex(intl);
-    if (auto n = map.nicks.find(nick); n != map.nicks.end()) {
-        memcpy(m.nick, n->second.data(), 6);
-    } else if (species && DecodeIntl(intl.nick, 11) == DecodeIntl(kSpeciesNameIntl[species - 1], 10)) {
-        memcpy(m.nick, kSpeciesNameJp[species - 1], 5);
-    } else {
-        const auto j = InternationalNameToJapanese(intl.nick);
-        if (j[0] == kEnd && species) memcpy(m.nick, kSpeciesNameJp[species - 1], 5);
-        else memcpy(m.nick, j.data(), 6);
+    // A Pokémon this cartridge didn't present (gb_mon_origin.h): another Japanese cartridge's keeps its names; one
+    // from a western cartridge gets the Japanese species name and the OT セイヨウ ("the West").
+    const GbMonOrigin origin = FindGbMonOrigin("1" + MonKey(western, western.nick, western.ot));
+    if (origin.script == GbScript::Japanese && origin.nick.size() == 6 && origin.ot.size() == 6) {
+        memcpy(m.nick, origin.nick.data(), 6);
+        memcpy(m.ot, origin.ot.data(), 6);
+        return m;
     }
-    if (auto o = map.ots.find(ot); o != map.ots.end()) {
-        memcpy(m.ot, o->second.data(), 6);
-    } else {
-        memcpy(m.ot, InternationalNameToJapanese(intl.ot).data(), 6);
-    }
+    const int species = SpeciesIndex(western);
+    if (species) memcpy(m.nick, kSpeciesNameJp[species - 1], 5);
+    else memcpy(m.nick, WesternNameToJapanese(western.nick).data(), 6);
+    const auto ot = RomajiToJapanese("SEIYOU", 5);
+    std::copy(ot.begin(), ot.end(), m.ot);
     return m;
 }
 
@@ -287,13 +283,14 @@ Mon MonToJp(const Mon& intl, const GbJpSaveMap& map) {
 namespace {
 // Romaji of a Japanese name, in Hepburn or Nihon-shiki. 'ends' gets the length of 'out' after each whole syllable
 // (a small ッ belongs to the syllable after it), so that a name can be shortened without cutting a syllable in half.
-std::string Romanize(const uint8_t* jp, bool nihonShiki, std::vector<size_t>& ends) {
+std::string Romanize(const uint8_t* jp, size_t length, bool nihonShiki, std::vector<size_t>& ends) {
     std::string out;  // ASCII, with \x01 = ♂ and \x02 = ♀
     std::string last; // the last syllable
     bool sokuon = false;
     std::string text;
     ends.clear();
-    for (int i = 0; i < 6 && jp[i] != kEnd; i++) {
+    for (size_t i = 0; i < length && jp[i] != kEnd; i++) {
+        if (jp[i] == 0x4E) { out += '\n'; last.clear(); sokuon = false; ends.push_back(out.size()); continue; } // line break (mail)
         const Kana kind = Classify(jp[i], text);
         if (kind == Kana::Syllable && nihonShiki) ToNihonShiki(text);
         switch (kind) {
@@ -339,36 +336,39 @@ std::string Romanize(const uint8_t* jp, bool nihonShiki, std::vector<size_t>& en
 }
 } // namespace
 
-std::array<uint8_t, 11> JapaneseNameToInternational(const uint8_t* jp, int maxChars) {
+std::array<uint8_t, 11> JapaneseNameToWestern(const uint8_t* jp, int maxChars) {
     const size_t limit = static_cast<size_t>(std::min(maxChars, 10));
     // Hepburn when it fits. A longer name (シシシシシ, SHISHISHISHISHI) has its three-letter syllables in Nihon-shiki
-    // (SISISISISI; FU and JI stay), which leaves at most two letters per kana, so a 5-kana nickname always fits in 10. A trainer name (7 letters) can still
-    // be too long in Nihon-shiki: it is shortened to the last whole syllable that fits (シシシシシ -> SISISI).
+    // (SISISISISI; FU and JI stay). If that is still too long, it is cut to one letter less than the field and ends
+    // in "." to show it was cut (a 7-letter trainer name: シシシシシ -> SISISI.).
     std::vector<size_t> ends;
-    std::string out = Romanize(jp, false, ends);
+    std::string out = Romanize(jp, 6, false, ends);
     if (out.size() > limit) {
-        out = Romanize(jp, true, ends);
+        out = Romanize(jp, 6, true, ends);
         if (out.size() > limit) {
-            size_t keep = 0;
-            for (size_t e : ends)
-                if (e <= limit) keep = e;
-            out.resize(keep ? keep : limit);
+            out.resize(limit - 1);
+            out += '.';
         }
     }
     std::array<uint8_t, 11> result;
     result.fill(kEnd);
     int n = 0;
     for (char c : out)
-        if (uint8_t e = EncodeIntl(c)) result[n++] = e;
+        if (uint8_t e = EncodeWestern(c)) result[n++] = e;
     return result;
 }
 
-std::array<uint8_t, 6> InternationalNameToJapanese(const uint8_t* intl) {
+std::string JapaneseTextToRomaji(const uint8_t* jp, size_t length) {
+    std::vector<size_t> ends;
+    return Romanize(jp, length, false, ends);
+}
+
+std::vector<uint8_t> RomajiToJapanese(const std::string& s, size_t maxKana) {
     static const std::vector<KanaCode> table = BuildReverse();
-    std::string s = DecodeIntl(intl, 11);
     std::vector<uint8_t> out;
-    auto push = [&](uint8_t c) { if (out.size() < 5) out.push_back(c); };
-    for (size_t i = 0; i < s.size() && out.size() < 5;) {
+    auto push = [&](uint8_t c) { if (out.size() < maxKana) out.push_back(c); };
+    for (size_t i = 0; i < s.size() && out.size() < maxKana;) {
+        if (s[i] == '\n') { push(0x4E); i++; continue; }
         const char c = s[i];
         if (c == ' ') { push(0x7F); i++; continue; }
         if (c == '-') { push(0xE3); i++; continue; }
@@ -403,10 +403,34 @@ std::array<uint8_t, 6> InternationalNameToJapanese(const uint8_t* intl) {
             if (syllable == k.romaji) { push(k.first); break; }
         i++;
     }
+    return out;
+}
+
+std::array<uint8_t, 6> WesternNameToJapanese(const uint8_t* western) {
+    const std::vector<uint8_t> out = RomajiToJapanese(DecodeWestern(western, 11), 5);
     std::array<uint8_t, 6> result;
     result.fill(kEnd);
     std::copy(out.begin(), out.end(), result.begin());
     return result;
+}
+
+std::string WesternTextToAscii(const uint8_t* western, size_t length) {
+    std::string out;
+    for (size_t i = 0; i < length && western[i] != kEnd; i++) {
+        if (western[i] == 0x4E) out += '\n';
+        else out += DecodeWestern(western + i, 1);
+    }
+    return out;
+}
+
+size_t EncodeWesternText(const std::string& text, uint8_t* out, size_t capacity) {
+    size_t n = 0;
+    for (char c : text) {
+        if (n == capacity) break;
+        if (c == '\n') out[n++] = 0x4E;
+        else if (uint8_t e = EncodeWestern(c)) out[n++] = e;
+    }
+    return n;
 }
 
 bool IsJapaneseGen1Rom(const uint8_t* rom, size_t size) {
@@ -417,13 +441,13 @@ bool IsJapaneseGen1Rom(const uint8_t* rom, size_t size) {
     return gen1 && rom[0x14A] == 0 && rom[0x149] == 3;
 }
 
-std::vector<uint8_t> OverseasRomImage(const std::vector<uint8_t>& rom) {
+std::vector<uint8_t> WesternRomImage(const std::vector<uint8_t>& rom) {
     std::vector<uint8_t> image(std::max<size_t>(rom.size(), 0x100000));
     for (size_t i = 0; i < image.size(); i++) image[i] = rom[i % rom.size()];
     image[0x14A] = 1;
     if (image.size() == 0x100000) image[0x148] = 5;
     // MBC1 (Japanese Red/Green/Blue) cannot select banks 0x20/0x40/0x60 the way the GB Tower reads a 1 MB cartridge
-    // (bank number, then upper bits), so the image says MBC3, the international carts' mapper. The Japanese games only
+    // (bank number, then upper bits), so the image says MBC3, the western carts' mapper. The Japanese games only
     // switch ROM banks below 0x20 and select RAM banks in MBC1's RAM banking mode, which MBC3 does the same way.
     if (image[0x147] >= 0x01 && image[0x147] <= 0x03) image[0x147] = 0x13;
     uint8_t header = 0;
@@ -437,33 +461,33 @@ std::vector<uint8_t> OverseasRomImage(const std::vector<uint8_t>& rom) {
     return image;
 }
 
-void JapaneseSaveToInternational(const uint8_t* jp, uint8_t* intl, GbJpSaveMap& map) {
+void JapaneseSaveToWestern(const uint8_t* jp, uint8_t* western, GbJpSaveMap& map) {
     map = GbJpSaveMap{};
-    memset(intl, 0, kGbSaveSize);
-    for (const auto& s : kSegments) memcpy(intl + s.intl, jp + s.jp, s.length);
-    map.player = JapaneseNameToInternational(jp + kJp.player, 7);
-    map.rival = JapaneseNameToInternational(jp + kJp.rival, 7);
-    memcpy(intl + kIntl.player, map.player.data(), 11);
-    memcpy(intl + kIntl.rival, map.rival.data(), 11);
+    memset(western, 0, kGbSaveSize);
+    for (const auto& s : kSegments) memcpy(western + s.western, jp + s.jp, s.length);
+    map.player = JapaneseNameToWestern(jp + kJp.player, 7);
+    map.rival = JapaneseNameToWestern(jp + kJp.rival, 7);
+    memcpy(western + kWestern.player, map.player.data(), 11);
+    memcpy(western + kWestern.rival, map.rival.data(), 11);
 
     // Day Care: in use, nickname, OT, box structure
-    intl[kIntl.dayCare] = jp[kJp.dayCare];
+    western[kWestern.dayCare] = jp[kJp.dayCare];
     {
         Mon m;
         memcpy(m.nick, jp + kJp.dayCare + 1, 6);
         memcpy(m.ot, jp + kJp.dayCare + 7, 6);
         memcpy(m.data, jp + kJp.dayCare + 13, 33);
-        const Mon u = jp[kJp.dayCare] ? MonToIntl(m, map) : m;
+        const Mon u = jp[kJp.dayCare] ? MonToWestern(m, map) : m;
         if (jp[kJp.dayCare]) {
-            memcpy(intl + kIntl.dayCare + 1, u.nick, 11);
-            memcpy(intl + kIntl.dayCare + 12, u.ot, 11);
+            memcpy(western + kWestern.dayCare + 1, u.nick, 11);
+            memcpy(western + kWestern.dayCare + 12, u.ot, 11);
         }
-        memcpy(intl + kIntl.dayCare + 23, m.data, 33);
+        memcpy(western + kWestern.dayCare + 23, m.data, 33);
     }
 
     MonList party;
-    for (const auto& m : ReadList(jp + kJp.party, 6, 44, 6)) party.push_back(MonToIntl(m, map));
-    WriteList(intl + kIntl.party, 6, 44, 11, party);
+    for (const auto& m : ReadList(jp + kJp.party, 6, 44, 6)) party.push_back(MonToWestern(m, map));
+    WriteList(western + kWestern.party, 6, 44, 11, party);
 
     map.currentBox = jp[kJp.currentBoxIndex];
     const int current = (map.currentBox & 0x7F) < 8 ? (map.currentBox & 0x7F) : 0;
@@ -475,50 +499,50 @@ void JapaneseSaveToInternational(const uint8_t* jp, uint8_t* intl, GbJpSaveMap& 
         if (b == current) jpBox = ReadList(jp + kJp.currentBox, 30, 33, 6);
         else if (initialized) jpBox = ReadList(jp + kJp.BoxAddress(b), 30, 33, 6);
         for (size_t i = 0; i < jpBox.size(); i++) {
-            const Mon m = MonToIntl(jpBox[i], map);
+            const Mon m = MonToWestern(jpBox[i], map);
             if (i < 20) boxes[b].push_back(m);
             else { boxes[8 + b / 2].push_back(m); overflow = true; }
         }
         if (b % 2 == 0) map.overflowSplit[b / 2] = static_cast<int>(boxes[8 + b / 2].size());
     }
-    intl[kIntl.currentBoxIndex] = static_cast<uint8_t>(current | ((initialized || overflow) ? 0x80 : 0));
-    for (int k = 0; k < 12; k++) WriteList(intl + kIntl.BoxAddress(k), 20, 33, 11, boxes[k]);
-    WriteList(intl + kIntl.currentBox, 20, 33, 11, boxes[current]);
-    SetChecksums(intl, kIntl);
+    western[kWestern.currentBoxIndex] = static_cast<uint8_t>(current | ((initialized || overflow) ? 0x80 : 0));
+    for (int k = 0; k < 12; k++) WriteList(western + kWestern.BoxAddress(k), 20, 33, 11, boxes[k]);
+    WriteList(western + kWestern.currentBox, 20, 33, 11, boxes[current]);
+    SetChecksums(western, kWestern);
 }
 
-void InternationalSaveToJapanese(const uint8_t* intl, uint8_t* jp, const GbJpSaveMap& map) {
-    for (const auto& s : kSegments) memcpy(jp + s.jp, intl + s.intl, s.length);
-    auto name = [&](int jpOffset, int intlOffset, const std::array<uint8_t, 11>& presented) {
-        if (memcmp(intl + intlOffset, presented.data(), 11) == 0) return; // unchanged: keep the cartridge's bytes
-        memcpy(jp + jpOffset, InternationalNameToJapanese(intl + intlOffset).data(), 6);
+void WesternSaveToJapanese(const uint8_t* western, uint8_t* jp, const GbJpSaveMap& map) {
+    for (const auto& s : kSegments) memcpy(jp + s.jp, western + s.western, s.length);
+    auto name = [&](int jpOffset, int westernOffset, const std::array<uint8_t, 11>& presented) {
+        if (memcmp(western + westernOffset, presented.data(), 11) == 0) return; // unchanged: keep the cartridge's bytes
+        memcpy(jp + jpOffset, WesternNameToJapanese(western + westernOffset).data(), 6);
     };
-    name(kJp.player, kIntl.player, map.player);
-    name(kJp.rival, kIntl.rival, map.rival);
+    name(kJp.player, kWestern.player, map.player);
+    name(kJp.rival, kWestern.rival, map.rival);
 
-    jp[kJp.dayCare] = intl[kIntl.dayCare];
-    if (intl[kIntl.dayCare]) {
+    jp[kJp.dayCare] = western[kWestern.dayCare];
+    if (western[kWestern.dayCare]) {
         Mon m;
-        memcpy(m.nick, intl + kIntl.dayCare + 1, 11);
-        memcpy(m.ot, intl + kIntl.dayCare + 12, 11);
-        memcpy(m.data, intl + kIntl.dayCare + 23, 33);
+        memcpy(m.nick, western + kWestern.dayCare + 1, 11);
+        memcpy(m.ot, western + kWestern.dayCare + 12, 11);
+        memcpy(m.data, western + kWestern.dayCare + 23, 33);
         const Mon j = MonToJp(m, map);
         memcpy(jp + kJp.dayCare + 1, j.nick, 6);
         memcpy(jp + kJp.dayCare + 7, j.ot, 6);
     }
-    memcpy(jp + kJp.dayCare + 13, intl + kIntl.dayCare + 23, 33);
+    memcpy(jp + kJp.dayCare + 13, western + kWestern.dayCare + 23, 33);
 
     MonList party;
-    for (const auto& m : ReadList(intl + kIntl.party, 6, 44, 11)) party.push_back(MonToJp(m, map));
+    for (const auto& m : ReadList(western + kWestern.party, 6, 44, 11)) party.push_back(MonToJp(m, map));
     WriteList(jp + kJp.party, 6, 44, 6, party);
 
-    const uint8_t view = intl[kIntl.currentBoxIndex];
+    const uint8_t view = western[kWestern.currentBoxIndex];
     const int viewCurrent = view & 0x7F;
     const bool viewInitialized = (view & 0x80) != 0;
     MonList boxes[12];
     for (int k = 0; k < 12; k++) {
-        if (k == viewCurrent) boxes[k] = ReadList(intl + kIntl.currentBox, 20, 33, 11);
-        else if (viewInitialized) boxes[k] = ReadList(intl + kIntl.BoxAddress(k), 20, 33, 11);
+        if (k == viewCurrent) boxes[k] = ReadList(western + kWestern.currentBox, 20, 33, 11);
+        else if (viewInitialized) boxes[k] = ReadList(western + kWestern.BoxAddress(k), 20, 33, 11);
         for (auto& m : boxes[k]) m = MonToJp(m, map);
     }
     MonList jpBoxes[8];
@@ -552,7 +576,7 @@ void InternationalSaveToJapanese(const uint8_t* intl, uint8_t* jp, const GbJpSav
 
 bool JapaneseSaveTrainer(const uint8_t* jp, size_t size, std::string& name, unsigned& id) {
     if (size < kGbSaveSize || jp[kJp.checksum] != Checksum(jp + kJp.player, kJp.checksum - kJp.player)) return false;
-    const auto n = JapaneseNameToInternational(jp + kJp.player, 7);
+    const auto n = JapaneseNameToWestern(jp + kJp.player, 7);
     name.clear();
     for (int i = 0; i < 11 && n[i] != kEnd; i++) {
         const uint8_t c = n[i];

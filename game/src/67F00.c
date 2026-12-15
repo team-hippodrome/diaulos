@@ -1,5 +1,6 @@
 #include "global.h"
 #include "67F00.h"
+#include "enhancements/enhancements.h" // PORT: Continues in the Gym Leader Castle, extra castle trainers
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 
@@ -306,6 +307,7 @@ void func_8006A328(s32);
 void func_8006A2EC(void);
 void Game_SetState(s32);
 void func_80065D90(s32);
+s32 func_8006B7D8(s32 value); // PORT: (6AA80.c) the continues count
 
 void func_80067B8C(void) {
     s32 state;
@@ -364,6 +366,7 @@ void func_80067B8C(void) {
         sp72 = func_8006A424();
     } else {
         func_8006A3B8(0x300);
+        func_8006B7D8(0); // PORT: Continues in the Gym Leader Castle: a castle visit starts with none
     }
     do {
         main_pool_push_state(0x62746C70);
@@ -380,7 +383,8 @@ void func_80067B8C(void) {
             } else if (temp_v0 == 0x64) {
                 state = 0xC;
             } else {
-                func_80067AE0(temp_v0, &sp2C4, &sp2C0);
+                // PORT: the castle's Cup format (glc_cups.c) enters a cup through its first node
+                func_80067AE0(Port_GlcCup_EntryNode(temp_v0), &sp2C4, &sp2C0);
                 if (func_8006A424() != 0xF) {
                     var_s3 = 1;
                     state = 3;
@@ -419,7 +423,12 @@ void func_80067B8C(void) {
                 Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START, fragment21_ROM_START, 1, context->unk_2C);
                 func_8006AC4C(*(s16 *)((u8 *)context->unk_2C + 0x88));
                 func_8006ACCC(*(s16 *)((u8 *)context->unk_2C + 0x8A));
-                func_8006AE90(func_8006AD10(func_8006A3E0(), func_8006A424(), func_8006AC70()));
+                // PORT: the extra Gym Leader Castle trainers' test aid (glc_extra_trainers.c) puts them on their own stage
+                // and the castle's Cup format (glc_cups.c) puts each battle on its own trainer's stage
+                func_8006AE90(Port_GlcCup_Stage(
+                    Port_GlcExtra_TestStage(func_8006AD10(func_8006A3E0(), func_8006A424(), func_8006AC70()),
+                                            func_8006A424(), func_8006AC70()),
+                    func_8006A424(), func_8006AC70()));
             }
             break;
         case 5:
@@ -438,12 +447,16 @@ void func_80067B8C(void) {
             var_s6 = -1;
             func_80026938(func_8006AEB4());
             state = 8;
-            if (sp2C0 != -1) {
+            { s32 bank, track; // PORT: the castle's Cup format (glc_cups.c): each battle's own trainer's music
+            if (Port_GlcCup_Music(func_8006A424(), func_8006AC70(), &bank, &track)) {
+                Audio_SetModeBlocking(8, bank, track);
+            } else if (sp2C0 != -1) {
                 Audio_SetModeBlocking(8, sp2C4, func_8006AC70() + sp2C0);
             } else {
                 Audio_SetModeBlocking(8, sp2C4, func_8006AC70() + 1);
-            }
+            } }
             Audio_RequestIfChanged(0x5A);
+            Port_GlcExtra_AnnouncerRules(func_8006AEB4()); // PORT: CAL's fight: the Prime Cup's rules line (glc_extra_trainers.c)
             Fragment_Load((((u32)D_81100000 & 0x0FF00000) >> 20) - 0x10, fragment27_ROM_START, fragment28_ROM_START);
             { s32 kind = func_8006AEB4(); // PORT: own variable (temp_s0_3 holds a pointer elsewhere)
             if (kind >= 0) {
@@ -453,9 +466,34 @@ void func_80067B8C(void) {
         case 8:
             Audio_SetModeBlocking(0xA, 0, 0);
             if (func_8006C644() != 0) {
-                switch (Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START, fragment21_ROM_START, 2, context->unk_2C)) {
+                s32 result = Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START, fragment21_ROM_START, 2, context->unk_2C);
+                if (Port_Enh_GlcContinuesMode() != 0) {
+                    // PORT: Continues in the Gym Leader Castle: keep the count fragment20 changed (earned or spent),
+                    // as the cups' driver does (674D0.c); Continue after a loss (6) replays the same battle
+                    func_8006B7D8(*(s16 *)((u8 *)context->unk_2C + 0x8C));
+                    if (result == 6) {
+                        result = 1;
+                    }
+                }
+                switch (result) {
+                case 1: // PORT: (only from the Continues in the Gym Leader Castle menus) the same battle again
+                    state = 4;
+                    break;
                 case 2:
-                    if (func_8006AC90() != 0) {
+                    if (func_8006AC90() != 0 && Port_GlcCup_Active()) {
+                        // PORT: the castle's Cup format (glc_cups.c): a cup cleared. The 3rd ends Johto, the 4th
+                        // Kanto, the 5th the castle: each plays its clear scene (state 12); the others go back to the map
+                        s32 cup = Port_GlcCup_Cleared(func_8006A424(), func_8006A388());
+                        // (the map's "just cleared" gym: the 5th cup's is the Elite Four's, whose return would play
+                        // Lance's "even the ELITE FOUR couldn't stop you" scene, so it reports none)
+                        var_s6 = cup == 4 ? -1 : func_8006A424();
+                        func_8006AC4C(0);
+                        func_8006B7D8(0);
+                        if (cup == 4) {
+                            Port_GlcCup_MarkCastleBeaten(func_8006A388()); // the Rival's unlock (func_800560F0)
+                        }
+                        state = cup >= 2 ? 0xC : 2;
+                    } else if (func_8006AC90() != 0) {
                         var_s6 = func_8006A424();
                         if (var_s6 == 0x18) {
                             state = 0xC;
@@ -472,6 +510,7 @@ void func_80067B8C(void) {
                 case 4:
                     state = 3;
                     func_8006AC4C(0);
+                    func_8006B7D8(0); // PORT: Continues in the Gym Leader Castle: re-entering starts over, as in a cup
                     if (func_8006A424() == 0xF) {
                         sp2B0 = 0;
                         func_80067AE0(0xA, &sp2C4, &sp2C0);
@@ -491,8 +530,26 @@ void func_80067B8C(void) {
                 }
             }
             break;
-        case 12:
-            switch (func_80067300((u8 *)context->unk_24)) {
+        case 12: {
+            // PORT: the castle's Cup format (glc_cups.c): after the Kanto cup (the 4th) the player stays in the castle,
+            // on the Johto map, where the Elite Four's intro plays; the 5th cup's banner names no region (the whole
+            // castle beaten), then the player leaves for White City as after Red
+            s32 cupClear = Port_GlcCup_CupOfGym(func_8006A424());
+            s32 clearResult;
+            Port_GlcCup_SetFinalClearBanner(cupClear == 4);
+            clearResult = func_80067300((u8 *)context->unk_24);
+            Port_GlcCup_SetFinalClearBanner(0);
+            if (cupClear == 3) {
+                state = 2;
+                var_s5 = 1;
+                sp2B8 = -1;
+                break;
+            }
+            if (cupClear == 4) {
+                state = 0;
+                break;
+            }
+            switch (clearResult) {
             case 0:
                 state = 0xD;
                 break;
@@ -505,6 +562,7 @@ void func_80067B8C(void) {
                 break;
             }
             break;
+        }
         case 13:
             func_800675F8(context);
             state = 2;

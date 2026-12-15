@@ -2,6 +2,8 @@
 #include "fragment20.h"
 #include "4CC20.h"
 #include "audio_cue_dispatch.h"
+#include "DiaulosPort.h"
+#include "7A50.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
@@ -11,6 +13,28 @@ void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 // The free-slot scan advances by 2068 bytes; update wraps the point index at 256.
 typedef char RecordTrailSize[sizeof(RecordTrail) == 2068 ? 1 : PORT_N64_LAYOUT_CHECK];
 // PORT: func_8004C990 is declared in port_types.h
+
+// PORT: the battle prep screens (640x480) in a widescreen picture: the star field and the panels run on past the 4:3
+// frame's sides to the picture's edges instead of being cut there (7A50.c gPortWide2DMargin, gDPPortNoCut). Nothing
+// changes at 4:3.
+s32 BattlePrep_WideMargin(void) {
+    return Port_WideMarginN64() * 2;
+}
+
+void BattlePrep_BeginWide2D(void) {
+    s32 margin = BattlePrep_WideMargin();
+    if (margin > 0) {
+        gDPPortNoCut(D_800D0510++);
+        Gfx_SetWide2DMargin(margin, 640);
+    }
+}
+
+void BattlePrep_EndWide2D(void) {
+    if (gPortWide2DMargin > 0) {
+        Gfx_SetWide2DMargin(0, 0);
+        gDPPortAnchorEnd(D_800D0510++);
+    }
+}
 
 void func_82603A90(s16 *arg0) {
     *arg0 = -1;
@@ -184,6 +208,9 @@ s32 func_82604170(void) {
                 // The 16-bit mask is redundant after the cast; it puts the index temporaries
                 // one register above the point-copy ones (t5-t7, not t4-t6).
                 point.y = D_80087E50[((u16)guRandom() & 0xFFFF) >> 4] * 240.0f + 240.0f;
+                // PORT: in a widescreen picture the trail starts as far left of the picture's edge as it starts left
+                // of the N64 screen's (unchanged at 4:3)
+                point.x -= BattlePrep_WideMargin();
                 func_82603AD8(trail, 0.5f, &velocity, &point);
             }
         }
@@ -208,9 +235,11 @@ s32 TrailEffect_DrawAll(void) {
         texture = (u16 *)func_8004C990(307, 2);
         if (func_8004D1FC((u8 *)texture) != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
+            BattlePrep_BeginWide2D(); // PORT: the stars run on to a widescreen picture's edges
             for (index = 0; index < 8; index++) {
                 func_82603D70(&D_826163E8[index], texture[0], texture[1]);
             }
+            BattlePrep_EndWide2D();
             gSPDisplayList(D_800D0510++, D_80094F50);
         }
     }

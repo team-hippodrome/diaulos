@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "controller.h"
 #include "fragment45.h"
 
@@ -2063,6 +2064,7 @@ void func_8AB05254(void) {
 
     var_v0 = D_8AB13F28->buttonsHeld;
     if ((D_8AB1269E == 4) || (D_8AB1269E == 6)) {
+        Port_StickClaim(PORT_STICK_XY); // PORT: the quiz's own stick-as-D-pad here (analog to digital leaves it alone)
         temp_a0 = D_8AB13F28->stickX;
         if (temp_a0 >= 6) {
             var_v0 |= 0x200;

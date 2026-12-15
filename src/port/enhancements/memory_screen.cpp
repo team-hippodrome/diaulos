@@ -186,9 +186,20 @@ class MemoryScreenWindow : public Ship::GuiWindow {
                     Col(0xD0, 0xD8, 0xF0, 0xFF));
             }
             Txt(textX, ry, 14.0f, movesX - textX - 6.0f, m.name, Col(0xFF, 0xFF, 0xFF, 0xFF));
+            float levelW = 0.0f;
             if (m.level != 0) {
                 snprintf(buf, sizeof buf, "L%u", m.level);
                 Txt(textX, ry + 15.0f, 12.0f, 0, buf, Col(0xE0, 0xE0, 0xE0, 0xFF));
+                levelW = TextW(12.0f, buf) + 10.0f;
+            }
+            // the held item once known, beside the level: the Speed line has no room for it, as the moves sit 2 x 2
+            // beside the name column (the summary cards keep it after the Speed)
+            if (m.item[0] != '\0') {
+                const float room = movesX - 12.0f - textX - levelW;
+                if (room > 0.0f) {
+                    Txt(textX + levelW, ry + 15.0f, 12.0f, std::min(TextW(12.0f, m.item), room), m.item,
+                        Col(0xF8, 0xD8, 0x78, 0xFF));
+                }
             }
             if (m.hasSpeed) {
                 const char* label = Port_PortString("PORT_SUMMARY_SPEED");

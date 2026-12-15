@@ -1,6 +1,7 @@
 // The port's own strings (translation/port.csv, the table Stadion uses; enhancements.h Port_PortString) and the game's
 // text as UTF-8 for the ImGui overlays (Port_TextToUtf8). The overlays read the English column; the launcher's
-// language prompt reads the others (Port::PortString). Subtitles are a later step.
+// language prompt reads the others (Port::PortString), and the announcer's subtitles the text language's
+// (language_rom.cpp Port_SubtitleText).
 #include "app_file.h"
 #include "enhancements/enhancements.h"
 
@@ -100,6 +101,28 @@ const char* Port::PortString(const char* id, const char* lang) {
         return cells[col->second].c_str();
     }
     return t.en < cells.size() ? cells[t.en].c_str() : id;
+}
+
+// The cell of `lang`, the English one when it is empty, nullptr when the row is missing or both are empty
+const char* Port::FindPortString(const char* id, const char* lang) {
+    const StringTable& t = Table();
+    if (t.rows.find(id) == t.rows.end()) return nullptr;
+    const char* s = PortString(id, lang);
+    return s != nullptr && s[0] != '\0' ? s : nullptr;
+}
+
+// Every cell of `lang`'s column, one after another (the characters the game's text may need, language_rom.cpp). The
+// announcer's subtitles are left out: they are drawn in the Unicode glyphs, never in the game's text.
+std::string Port::PortStringColumn(const char* lang) {
+    const StringTable& t = Table();
+    std::string all;
+    auto col = t.columns.find(lang != nullptr ? lang : "en");
+    if (col == t.columns.end()) return all;
+    for (const auto& row : t.rows) {
+        if (row.first.rfind("SUBTITLE_", 0) == 0) continue;
+        if (col->second < row.second.size()) all += row.second[col->second];
+    }
+    return all;
 }
 
 extern "C" int Port_TextToUtf8(const char* text, char* out, int size) {

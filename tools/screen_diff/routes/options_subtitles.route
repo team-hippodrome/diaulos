@@ -1,0 +1,16 @@
+# Options: the Subtitles row (port), fourth under SOUND, VOICE and LANGUAGE. A cycles OFF (the default) -> ON -> OFF;
+# then the DELETE SAVED DATA dialog, which opens below the seven rows.
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600 shot:options
+DOWN 60 DOWN 60 DOWN 60 shot:cursor_subtitles
+A 300 shot:subtitles_on
+A 300 shot:subtitles_off
+DOWN 60 DOWN 60 shot:cursor_delete
+A 400 shot:delete_prompt
+B 400 shot:delete_cancel
+DOWN 60 shot:cursor_quit

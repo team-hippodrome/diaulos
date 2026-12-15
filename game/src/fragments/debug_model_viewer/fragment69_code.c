@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "geo.h" // PORT: the render globals
 #include "controller.h"
 #include "fragment69.h"
@@ -875,6 +876,7 @@ void func_8F101CDC(void) {
 
 
 void func_8F101DA0(void) {
+    Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
     if (D_80087200->buttonsHeld & 4) {
         D_8F1DEE4C -= 0.1f;
         if (D_8F1DEE4C < 0.1f) {

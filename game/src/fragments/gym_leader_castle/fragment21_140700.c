@@ -2,6 +2,13 @@
 #include "fragment21.h"
 #include "audio_cue_dispatch.h"
 #include "4CC20.h"
+#include "enhancements/enhancements.h" // PORT: the castle's Cup format
+
+// PORT: the castle's Cup format (glc_cups.c): every node of the cursor's cup shows as hovered, not just the cursor's.
+static s32 Castle_IsHovered(s32 idx) {
+    return idx == gCastle.cursor ||
+           Port_GlcCup_SameCup(gCastle.config->entries[idx].trainerId, gCastle.config->entries[gCastle.cursor].trainerId);
+}
 
 /* func_82500780 is in its own file so that its function static
  * D_82508F7C can be pinned (see datamig_bss.ld). PORT: that static is
@@ -59,12 +66,12 @@ s32 func_82500780(s32 arg0, UiNode *arg1) {
                 case 1:
                     if (slot->enabled != 0) {
                         show = 1;
-                        if (idx != gCastle.cursor) {
+                        if (!Castle_IsHovered(idx)) {
                             alpha = 1.0f;
                         } else {
                             alpha = func_825003DC(D_82508798, D_825087AC, D_825087B0, D_825087B4, D_825087B8, &flag);
                         }
-                    } else if (idx != gCastle.cursor) {
+                    } else if (!Castle_IsHovered(idx)) {
                         show = 0;
                     } else {
                         alpha = func_825003DC(D_82508798, D_825087AC, D_825087B0, D_825087B4, D_825087B8, &flag);
@@ -74,7 +81,7 @@ s32 func_82500780(s32 arg0, UiNode *arg1) {
                 default:
                     if (slot->enabled != 0) {
                         show = 1;
-                        if (idx != gCastle.cursor) {
+                        if (!Castle_IsHovered(idx)) {
                             alpha = 1.0f;
                         } else {
                             alpha = func_825003DC(D_82508798, D_825087AC, D_825087B0, D_825087B4, D_825087B8, &flag);

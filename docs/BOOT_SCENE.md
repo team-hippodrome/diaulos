@@ -27,7 +27,7 @@ Every jump logs on stderr, with the frame (VI retrace) it happened at:
 |---|---|---|
 | `state:<n>` | Sets top-level state `n` (1-19 except 12 and 17) | `Game_SetState(n)`, then `Game_Thread` (`65820.c`) runs the state's handler |
 | `scene:<case>[:<arg>]` | The command the title screen returns: `2 \| case << 8 \| arg << 16`, taken by the command loop | `func_80065A18` -> `func_80065220(case, arg)` (`65E20.c`) |
-| `debug:<n>` | The debug menu's choice `n` (1-16) | `Game_State11_DebugMenu` (`65820.c`), the driver that runs the chosen tool |
+| `debug:<n>` | The debug menu's choice `n` (1-16, 17 on: the port's own rows) | `Game_State11_DebugMenu` (`65820.c`), the driver that runs the chosen tool |
 | `minigame:<id>` | Mini-Game `id` (0-11) instead of the Mini-Game select screen | `func_800727D4(0)` (`72C30.c`) |
 | `credits` | The ending: the cup states' `func_800697B8` (demo scene, then the credits) | `func_800697B8` (`69F70.c`) |
 
@@ -94,11 +94,11 @@ Fragment numbers are the decomp's.
 | 2, 3, 4, 5, 6, 8, 9 | `state:5`, `6`, `8`, `9`, `19`, `10`, `4` | | as the states |
 | 7 | Pokedex area map | 43, 46 | verified |
 | 10 | "You got the DODUO GB" (demo scene mode 4) | 67 | verified; the game then blocks, see below |
-| 11 | Prize Pokemon award | 64, 58 | crashes |
-| 12 | Hall of Fame (needs a record: with none the screen stays black) | 67 | black |
-| 13 | Credits alone | 66 | crashes |
+| 11 | Prize Pokemon award | 64, 58 | verified (waits at the award message) |
+| 12 | Hall of Fame, then the cup CLEAR! shot | 67 | verified (waits on the CLEAR! shot) |
+| 13 | Credits alone | 66 | verified (ends on the Nintendo logo) |
 | 14 | `state:18`, back to the main menu | | verified |
-| 15 | Demo scene mode 2 (the cups' ending scene) | 67 | crashes |
+| 15 | Demo scene mode 2 (the cups' ending scene); returns to the title screen | 67 | verified, returns |
 | 16 | Rival's speech (demo scene mode 3); returns to the title screen | 67 | verified, returns |
 | 17 | Move Relearner | 3, 64, 57 | crashes |
 | 18 | Gym Leader Castle clear | 64, 1 | crashes (frame 2122) |
@@ -127,6 +127,9 @@ the menu shows.
 | 14 | none (Room of Legend) | |
 | 15 | Clock editor | 41 |
 | 16 | Item editor (pak) | 42 |
+| 17 | Battle Debug (the port's row: a battle against any castle trainer, Cal or Earl) | `src/port/debug_battle.c` |
+| 18 | Move Debug (the port's row: one species and one move on both sides) | `src/port/debug_move.c` |
+| 19 | Credits (the port's row: the ending scene, then the credits) | 67, 66 (`src/port/debug_credits.c`) |
 
 Verified: 1-3, 5-13, 15 loaded their fragment.
 
@@ -154,8 +157,8 @@ screen as usual. Players and mode are the select screen's defaults.
 
 ### `credits`
 
-Runs `func_800697B8` as the cup states do: demo scene mode 2, then the credits (fragment 66). Currently crashes, as
-`scene:15` does, see below.
+Runs `func_800697B8` as the cup states do: demo scene mode 2, then the credits (fragment 66). Verified: the credits
+start at frame 22235 and run to the Nintendo logo.
 
 ## Crashes and hangs under a made-up state
 
@@ -164,11 +167,8 @@ they were not investigated further, and some are probably the missing state rath
 
 | Target | What happens |
 |---|---|
-| `scene:13` credits | `func_82E04040` calls `func_8004DCFC(func_8004DC6C(0xE4))`: `func_8004DC6C` reads the resource manager's archive 6 (opened only with flag `0x100`), which no scene has created: null |
-| `scene:15`, `credits` | demo scene mode 2: `[geo] bad command 0xff`, then `MainPool_AllocAligned` faults in `geo_layout_cmd_17` (a model or resource the cup states load first) |
-| `scene:11` | `func_80038F8C` fault at address 0x1108 (fragment 58 reads a null record) |
 | `scene:17` | `func_80041FD0` from `func_83301C60` (fragment 57, reads an unset Pokemon record) |
-| `scene:18` | null in `func_8003F54C` from `Geo_NodeModelPart`, at frame 2122, a second after the scene starts |
+| `scene:18` | call through a null pointer in `Port_SceneAnimationBank` (`func_8003F54C`, from `Geo_NodeModelPart`), at frame 2122, a second after the scene starts |
 | `minigame:3` Furret | null in `SceneModels_CreatePairs` from `func_86202AC4` |
 | `scene:0` | state 12 never leaves: hang |
 | `scene:10` | the scene works, but when it returns the game thread blocks in `Audio_SetModeBlocking(1, 0, 0)` at the top of the command loop (`func_800657B0`); the picture stays black |

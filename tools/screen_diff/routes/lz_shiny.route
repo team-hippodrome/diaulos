@@ -1,0 +1,41 @@
+# LZ shiny (hue choice, src/port/enhancements/hue_choice.c): Free Battle -> Rental Only -> Abra's card, then LZ
+# (shiny: the card's model and the list icon reload, an LZ key in the picture's corner), LZ (back), LZ (shiny again);
+# Abra is picked and leads, so its send-out and the first command menu show it shiny. LZ is port-only (ares ignores
+# the pad's spare bit): ares shows Abra as the game has it, so the diff marks the shiny colours. As
+# free_battle_com_lead.route otherwise (@rng 1234: the COM's picks match ares).
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400 shot:rental_1p
+A 100 shot:info
+LZ 60 shot:lz_on
+LZ 60 shot:lz_off
+LZ 60 shot:lz_on2
+A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400 shot:team_order
+B 60 A 60 CL 60 CU 60 CD 60 CR 200
+A 300 shot:send_out
+300 shot:battle_start
+1800 shot:command_menu

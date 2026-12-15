@@ -7,6 +7,7 @@ ROM is stored here.
 usage: find_addrs.py <US .z64> <European .z64>
 """
 import hashlib
+import re
 import struct
 import sys
 
@@ -79,6 +80,18 @@ def main():
     found = eu.find(us[lists_us + 0x10:lists_us + 0x40], lists_us)
     assert found > 0, "comment lists not found"
     print("comment_lists 0x%X" % (found - 0x10))
+
+    # the name order tables (US D_8009F87F and the seven after it): func_80073420 (74020.c) reads the first with a
+    # lui/lbu pair; its code is the same in every version but for the address, so look it up with the immediates masked
+    # (the functions of the moves order must follow at the US distances too)
+    fn_us = 0x80073420 - US_RES
+    pattern = b"".join(re.escape(us[fn_us + i:fn_us + i + 2]) + b".." for i in range(0, 0x30, 4))
+    starts = {m.start() for m in re.finditer(pattern, eu[:0x200000], re.S)}
+    fns = [f for f in sorted(starts) if all(f + d in starts for d in (0x30, 0xF0, 0x120))]
+    assert len(fns) == 1, "func_80073420 not found once"
+    hi = struct.unpack(">H", eu[fns[0] + 0x16:fns[0] + 0x18])[0]
+    lo = struct.unpack(">h", eu[fns[0] + 0x22:fns[0] + 0x24])[0]
+    print("name_orders 0x%X" % ((hi << 16) + lo - US_RES))
 
 
 if __name__ == "__main__":

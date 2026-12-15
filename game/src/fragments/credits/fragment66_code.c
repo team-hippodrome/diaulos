@@ -853,7 +853,7 @@ s32 func_82E0292C(s32 arg0, s16 *arg1) {
 }
 /* mkdraft:func_82E0292C end */
 
-void Font_EndTexturedTextRendering_fragment66(void) { Gfx *temp_v1 = D_800D0510++; temp_v1->words.w0 = 0xDE000000; temp_v1->words.w1 = (u32)D_82E05450; }
+void Font_EndTexturedTextRendering_fragment66(void) { gSPDisplayList(D_800D0510++, D_82E05450); /* PORT: was a hand-built G_DL storing a (u32) host pointer */ }
 
 void func_82E02A9C(void) {
 }

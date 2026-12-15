@@ -10,7 +10,7 @@
 #include "global.h"
 #include "audio_lib.h"
 #include "audio_functions.h"
-#include "language_rom.h" // PORT: a language ROM's announcer
+#include "language_rom.h" // PORT: the announcer of a European ROM (the Options' VOICE row)
 #include <stdlib.h>
 #include <string.h>
 
@@ -1386,8 +1386,8 @@ void func_80015AB8(void *heap, s32 heapSize) {
     }
 
     if (!sTablesInHostOrder) {
-        // PORT: a language ROM's announcer comes with its own tables (language_rom.h)
-        Port_LangRomPatchAudioTables(D_80086420, D_80085D60, D_80086330, D_80086CC0);
+        // PORT: the announcer's fonts and banks can be a European ROM's (language_rom.h)
+        Port_LangRomPatchAudioTables(D_80085D60, D_80086330);
         AudioLoad_TableToHostOrder((AudioTable *)D_80086420);
         AudioLoad_TableToHostOrder((AudioTable *)D_80085D60);
         AudioLoad_TableToHostOrder((AudioTable *)D_80086330);
@@ -1404,10 +1404,9 @@ void func_80015AB8(void *heap, s32 heapSize) {
     gAudioContext.resetStatus = 1;
     func_80011B78();
 
-    // PORT: the bases are a language ROM's when its tables were taken (language_rom.h)
-    func_800143E8(gAudioContext.sequenceTable, Port_LangRomAudioBase(0, (u32)(uintptr_t)D_14D6660), 0);
-    func_800143E8(gAudioContext.soundFontTable, Port_LangRomAudioBase(1, (u32)(uintptr_t)D_4AD450), 0);
-    func_800143E8(gAudioContext.sampleBankTable, Port_LangRomAudioBase(2, (u32)(uintptr_t)D_50F7E0), 0);
+    func_800143E8(gAudioContext.sequenceTable, (u32)(uintptr_t)D_14D6660, 0);
+    func_800143E8(gAudioContext.soundFontTable, (u32)(uintptr_t)D_4AD450, 0);
+    func_800143E8(gAudioContext.sampleBankTable, (u32)(uintptr_t)D_50F7E0, 0);
 
     numFonts = gAudioContext.soundFontTable->numEntries;
     gAudioContext.soundFontList = GbApu_Alloc(&gAudioContext.initPool, numFonts * sizeof(SoundFont));
@@ -1532,9 +1531,41 @@ void func_800160D4(AudioSlowLoad *slowLoad) {
 }
 
 // Same code as Majora's Mask AudioLoad_ProcessSlowLoads.
+// PORT: the Options' VOICE row switched the announcer (language_rom.h): its fonts' and banks' table entries take the
+// new cartridge addresses, and the announcer fonts already loaded are read again in place (every language's font has
+// the US size) and rebuilt against the new banks. The Options screen plays no voice, so no note uses them meanwhile;
+// func_800151E0 keeps a font's previous build alive for one more load anyway.
+static void AudioLoad_SwitchAnnouncer(void) {
+    static const s32 kEntries[3] = { 5, 6, 8 };
+    u32 font[3], fontSize[3], bank[3], bankSize[3];
+    SampleBankRelocInfo reloc;
+    s32 i;
+    void *ram;
+
+    if (!Port_AnnouncerTakeSwitch(font, fontSize, bank, bankSize)) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        gAudioContext.soundFontTable->entries[kEntries[i]].romAddr = font[i];
+        gAudioContext.sampleBankTable->entries[kEntries[i]].romAddr = bank[i];
+        gAudioContext.sampleBankTable->entries[kEntries[i]].size = bankSize[i];
+    }
+    for (i = 0; i < 3; i++) {
+        ram = func_80015148(1, kEntries[i]);
+        if (ram == NULL || gAudioContext.fontLoadStatus[kEntries[i]] == 1) {
+            continue;
+        }
+        AudioLoad_GetBankReloc(kEntries[i], &reloc, TRUE);
+        func_8001544C(font[i], ram, fontSize[i], gAudioContext.soundFontTable->entries[kEntries[i]].medium);
+        func_800151E0(kEntries[i], ram, &reloc);
+    }
+}
+
 void func_80016148(s32 resetStatus) {
     AudioSlowLoad *slowLoad;
     s32 i;
+
+    AudioLoad_SwitchAnnouncer(); // PORT
 
     for (i = 0; i < 2; i++) {
         slowLoad = &gAudioContext.slowLoads[i];

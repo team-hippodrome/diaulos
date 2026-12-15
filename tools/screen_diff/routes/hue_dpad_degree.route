@@ -1,0 +1,21 @@
+# Hue choice's D-pad (HUE_CHANGE.md): on Abra's card (Free Battle -> Rental Only, as hue_choice.route) the D-pad's
+# RIGHT turns the hue by exactly 1° a press, LEFT back; the stick (port only) turns it smoothly and its left / right
+# stay the hue's while analog to digital is on (the card claims the stick's X axis). R R reaches +30, the end of
+# Abra's range, where RIGHT buzzes. Run with --port-env PORT_HUE_LOG=1 to see the hue each step stores.
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400 shot:rental_1p
+A 100 shot:info
+RIGHT 20 RIGHT 20 RIGHT 20 shot:plus3
+LEFT 20 shot:plus2
+stick:60:0:40 shot:stick_right
+R 30 R 30 shot:end_of_range
+RIGHT 20 shot:right_at_end

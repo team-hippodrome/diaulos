@@ -1,0 +1,190 @@
+# Using Diaulos
+
+Detailed setup, configuration and recovery notes. For the overview, see the [README](../README.md).
+
+## Quick start
+
+Diaulos does not include game data. You must provide your own ROM dump. Transfer Pak and Game Boy Tower features
+also require your own Game Boy ROMs and saves.
+
+### 1. Verify your ROM
+
+Diaulos runs on the **US release** of Pokémon Stadium 2 only, in **big-endian `.z64` format**, 64 MiB
+(67,108,864 bytes):
+
+| Release | SHA-1 |
+| --- | --- |
+| USA | `d8343e69a7dc63b869cf6361d87cde64444281d3` |
+
+The same dump with jrra's Debug Menu Patch v1 is accepted too. The launcher verifies the dump before starting.
+Other revisions and regions, other patched ROMs, and byte-swapped `.n64` or `.v64` files are not accepted.
+
+#### Language ROMs (optional)
+
+The game's text can come from another official Stadium 2 ROM you own, side-loaded beside the US ROM. The US ROM still
+runs the game; the language ROM supplies its text, the pictures with words on them and its announcer:
+
+| Release | SHA-1 |
+| --- | --- |
+| Spain | `ab1cdf753bed70487923ea3129278e45d6325773` |
+| France | `d7e13535b671024a92822db01507e87bd42f68ec` |
+| Germany | `6de05180d77e73dcf32d57af7c8c1529c7acda59` |
+| Italy | `4926db649c76521f61ae51c13e452a2c8001354c` |
+| Japan | `05682e60b13479ca1c54656e5a5b1ee6d099c1a4` |
+
+Put the ROM in the same folder as the US ROM, then pick it from **Language** in the launcher. The same menu offers
+AI translations of the US text (Spanish, Japanese, Portuguese, German, Korean, French and Italian) when no language
+ROM is chosen. The game's own Options menu can switch the text language and the announcer in game.
+
+### 2. Download and launch
+
+Choose the package for your system from the
+[latest release](https://github.com/team-hippodrome/diaulos/releases/latest), extract it into a writable folder and
+run `diaulos` (`diaulos.exe` on Windows). On Android, install the APK and open the app.
+
+### 3. Select your files and play
+
+In the launcher, select your Stadium 2 ROM. Optionally use **Import save** to bring in an existing N64 cartridge save,
+and choose a Game Boy ROM and battery save for each player's Transfer Pak. Select **PLAY** to start; your choices are
+remembered. Tick **Auto-play** to start the game directly next time.
+
+**Files & help** checks your ROM, save files and Game Boy cartridges when it opens (**Check again** repeats it).
+Without an imported N64 save, Diaulos creates a fresh one the first time the game saves.
+
+## Configuration
+
+### Controllers and local multiplayer
+
+Controllers are detected automatically. Each one gets its own player in the order they were connected: the first is
+player 1 (on a handheld such as the AYN Thor, its built-in controls), the second player 2, and so on; the keyboard
+always plays player 1. Controllers SDL knows (Xbox, PlayStation, Switch Pro and most others) work with the default
+buttons; the Controls panel names them as printed on the controller (Cross and L1 on a PlayStation pad, for example).
+
+Use **Controls** in the launcher to change a player's buttons. Its header shows the player's controller with a light
+that shows button presses; **Change** gives the player another connected controller (the player who had it takes
+this one's place), and the choice is remembered. A player without a controller can still be marked **Plugged in**.
+A connected controller that SDL does not recognize is announced at the bottom of the panel: **Set it up** asks you to
+press each button in turn and saves the result to `gamecontrollerdb.txt` in the data folder, so it is recognized from
+then on.
+
+| N64 input | Keyboard | Controller |
+| --- | --- | --- |
+| A / B | X / Z | A / B |
+| Z | Space or Right Shift | Right trigger |
+| LZ | Left Shift | Left trigger |
+| Start | Return | Start |
+| L / R | Q / E | Shoulder buttons |
+| D-pad | Arrow keys | D-pad |
+| C-buttons | I / K / J / L | Right stick |
+| Analog stick | W / A / S / D | Left stick |
+
+LZ is an extra button of the port (it has no N64 counterpart). On a Pokémon's hue choice card it makes the Pokémon
+shiny, or turns it back. With the **Stick as D-pad** enhancement on (the default), the analog stick also works as the
+D-pad in the menus, except where the game uses the stick itself (mini-games, My Room's cursor) and on the hue choice
+card.
+
+### Display and graphics
+
+**Screen** selects 4:3 or 16:9. Widescreen shows more of 3D scenes at the sides.
+
+**Renderer** selects from the graphics backends included in your build: DirectX 11, OpenGL, Metal or Vulkan. A change
+applies when the game starts again: **Restart** reopens Diaulos on the launcher with the selected renderer. Vulkan
+requires a compatible driver; availability depends on the platform and build.
+
+**Graphics** opens the drawing settings; changes apply at once and are kept:
+- **Display**: windowed or fullscreen (borderless). F11 switches in-game.
+- **Internal resolution**: the pixels the game is drawn with. **Match window** draws every pixel of the window;
+  **Native** is the N64's own 320 x 240; **2x** to **6x** are multiples of it; **480p** to **2160p** are fixed
+  heights. Lower is much faster on integrated graphics.
+- **Scaling**: how a fixed resolution is stretched to the window. **Integer** uses the largest whole multiple that fits
+  (sharp, even pixels, black borders), **Sharp** fills the window without blurring, **Smooth** fills it with linear
+  filtering. Not used with Match window.
+- **Anti-aliasing**: MSAA off, 2x, 4x or 8x. It costs speed on weak chips.
+- **VSync**: on stops tearing.
+- **Smooth motion**: in-between frames for the 3D scenes the game draws at 30 or 20 per second. Doubles the drawing
+  work.
+- **Keep full speed**: when the graphics chip cannot keep up, frames are skipped so the game and its sound keep their
+  speed instead of slowing down.
+
+The **Font** tab sets the **Text font** for the Portuguese, Japanese and Korean translations: Unifont, or the
+prototype Pop.
+
+Two presets light up when the settings match them: **Recommended**, chosen for your graphics chip and window size (the
+default for a new configuration), and **Low-power** (for chips such as Intel HD 520: 2x, Smooth scaling,
+anti-aliasing and Smooth motion off, VSync and Keep full speed on).
+
+**Sound** opens the sound settings; changes apply at once and are kept:
+- **Master**, **Music**, **Sound effects**, **Voices** (Pokémon cries and the announcer) and **Game Boy** (the GB
+  Tower) volumes.
+- **Sound**: on or off. **In the background**: keep playing or mute while another window is in front.
+- **Sound delay**: long helps when the sound crackles on a slow PC; it applies when the game starts.
+
+Stereo or mono is set in the game's own Options menu.
+
+Compiled shaders are saved in `shadercache/` in the data folder. `PORT_TRACE_SHADER_CACHE=1` logs cache hits and
+writes, and `PORT_NO_SHADER_DISK_CACHE=1` disables this cache. `PORT_TRACE_RENDER_SPIKES=1` reports slow frames with
+their timings; `PORT_RENDER_SPIKE_MS` sets the threshold.
+
+### Enhancements
+
+**Enhancements** in the launcher lists the port's additions, on four pages: Quality of Life, Gameplay, Stat Exp and
+Aesthetics. Each row explains what it changes. See the README for the full list.
+
+### Transfer Pak and Game Boy Tower
+
+Select a Game Boy cartridge ROM and battery save for each player in the launcher. Red, Blue, Yellow, Gold, Silver and
+Crystal from every official region work, the Japanese and Korean releases included. Transfer Pak features use these
+files for cartridge access; the Game Boy Tower runs them through the built-in Game Boy core. Use a separate save
+file for each player. **Files & help** reports file and save-size problems before you start.
+
+### Debug, cheats and save editors
+
+Tick **Debug** in the launcher to show these. With Debug on, the main menu's Options opens the game's debug menu.
+
+**Cheats** sit beside **Save editor** (on handhelds: **Files & help** > **Cheats**). All are off by default; the
+button stays visible, in amber, while any cheat is set, and turning Debug off clears them.
+
+- **Stadium battles**: Infinite HP, Infinite PP, Status always good, Your moves never miss, Opponent never hits,
+  Always your turn first, Perfect stats and Opponent minimum stats. Each is ticked per player (1P to 4P, by controller
+  port) and never applies to the COM. They change the running battle only, never the N64 save.
+- **Game Boy**: GameShark codes (`01VVLLHH`, work RAM `C000`-`DFFF`) for the cartridge in each Transfer Pak, written
+  every Game Boy frame while the GB Tower runs it. If you save in the Game Boy game, what the codes changed is kept in
+  its save.
+
+**Save editor** edits Stadium 2's progress in the N64 save. **Edit save** on a Transfer Pak card edits that Game Boy
+save (western cartridges only).
+
+## Saves and settings
+
+On desktop, `diaulos.cfg.json`, `logs/` and the default `saves/` folder live beside the launcher. Keep these in a
+writable folder. Move the config and `saves/` with the launcher to keep your settings and progress. `SHIP_HOME`
+overrides the data folder.
+
+Android uses `Android/data/com.teamhippodrome.diaulos/files`. Files selected through its picker are copied into the
+app's `imported/` folder.
+
+**Import save** accepts raw 128 KiB Stadium 2 (USA) FlashRAM saves (`.flash`, `.fla`, `.sra`, `.sav` or `.bin`). It
+creates a working copy in `saves/` and preserves the original. Emulator save states and Controller Pak files are not
+cartridge saves.
+
+**Files & help** shows the active N64 save (size, last change, backups kept) with **Export save**, and where the
+settings and saves are; on desktop it can open those folders.
+
+Save writes go to a temporary file first, which then replaces the save. Before the first overwrite in each run, the
+previous save is backed up in `<save filename>.backups/`; the five newest are kept. To restore one, close the game,
+keep a copy of your current save, then copy the chosen backup over the active save file.
+
+## Help and recovery
+
+If **Auto-play** skips the launcher, hold **Shift** while starting, or run:
+
+```sh
+diaulos --launcher
+```
+
+If the game window stays black or crashes, run `diaulos --safe-mode` to reopen the launcher with OpenGL, or Metal on
+macOS (**Files & help → Use the safe renderer** does the same). Windows commands use `diaulos.exe`.
+
+Use **Files & help → Export diagnostics** when reporting a problem. Review the report before attaching it to an
+[issue](https://github.com/team-hippodrome/diaulos/issues/new/choose), along with your version, platform, renderer
+and steps to reproduce.

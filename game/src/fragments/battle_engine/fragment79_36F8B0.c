@@ -1113,11 +1113,15 @@ void func_841027B4(BattleParticle *arg0) {
         // in a gym) its sides showed in a 16:9 picture, so it is widened too, but along its x only: as drawn (rotation.y
         // +-0x4000) its x runs across the view and its z away from the camera (checked by scaling each alone), and
         // stretching z lowered its top edge into view (a strip of arena above the water late in the move, 16:9 only).
+        // Its y is widened as well, so the wall is taller: sized with a small attacker (Chinchou, Qwilfish, Mew,
+        // Flareon, Umbreon, Exeggcute, Nidorina) its top edge shows below the top of the picture, at 4:3 on the N64 too
+        // (a strip of arena above the water). bike chose to cover it at 16:9 only, so 4:3 still matches ares.
         if (sp24 != NULL && (sp24->flags & 1)) {
             arg0->model->unk_030.x = Port_WidenEffectGridX(arg0->model->unk_030.x);
             arg0->model->unk_030.z = Port_WidenEffectGridX(arg0->model->unk_030.z);
         } else if (sp24 != NULL && sp24->look != NULL && sp24->look->modelId == 316) {
             arg0->model->unk_030.x = Port_WidenEffectGridX(arg0->model->unk_030.x);
+            arg0->model->unk_030.y = Port_WidenEffectGridX(arg0->model->unk_030.y);
         }
         arg0->model->unk_01E.x = (s16) arg0->rotation.x;
         arg0->model->unk_01E.y = (s16) arg0->rotation.y;

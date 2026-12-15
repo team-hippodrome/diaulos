@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment64_shared.h"
 #include "geo.h" // PORT: the render globals
 #include "color_adjustment.h"
@@ -3527,6 +3528,8 @@ void func_86A0BB40(s32 arg0, s32 arg1) {
 
 s32 func_86A0BD34(s32 player_index, f32 *stick_x, f32 *stick_y) {
     s32 mode;
+
+    Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
 
     if (D_800CE060[player_index].buttonsHeld & R_JPAD) {
         D_800CE060[player_index].stickXNorm = 64.0f;

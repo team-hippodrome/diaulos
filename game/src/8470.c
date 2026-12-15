@@ -126,6 +126,7 @@ void func_80007E18(void) {
 extern s32 D_80087234;
 // PORT: GfxImage_SetRenderTarget is declared in 7A50.h
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+void Port_Subtitles_Draw(Gfx **gfx, s32 highResolution); // PORT: src/port/enhancements/subtitles.c
 void StageLoader_SetupFrame(void) {
     GfxImage_SetRenderTarget(&D_800D0510, D_800D0554->images[D_800D0554->currentImage]);
     guOrtho(&D_800D0558, 0.0f, 320.0f, 0.0f, 240.0f, -2.0f, 2.0f, 1.0f);
@@ -143,6 +144,7 @@ void StageLoader_SetupFrame(void) {
     StageFade_Update();
     if (D_80087230 != 0) { func_8000B0F0(); }
     TextRenderer_FlushQueuedStrings(&D_800D0510, StageContext_IsHighResolution());
+    Port_Subtitles_Draw(&D_800D0510, StageContext_IsHighResolution()); // PORT: the announcer's subtitles, on top
     if (D_80087230 != 0) { draw_profiler(D_80087230 - 1); }
     if (D_80087230 != 0) { if (D_80087234 != 0) { func_800034E4(&D_800D0510); } }
     gDPFullSync(D_800D0510++);

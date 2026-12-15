@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "fragment64.h"
 #include "controller.h"
 
@@ -56,6 +57,7 @@ void func_87F0C0FC(unk_87F0C0FC *arg0) {
     up.z = dir.x * lateral.y - dir.y * lateral.x;
     func_80035A10(&up);
 
+    Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
     if ((D_80087200->buttonsHeld & 0x8000) != 0) {
         f32 limit = D_87F11710;
 

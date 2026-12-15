@@ -13,12 +13,14 @@ void func_80028140(void) {
     (*(s8 *)((u8 *)(&D_800D1A82) + (1))) = 0;
 }
 
+void Port_Subtitles_OnLine(s32 sound); // PORT: src/port/enhancements/subtitles.c
 void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
     u16 channel;
     u8 mode = 0;
 
     channel = (sound >= 266) ? 1 : 0;
     if (channel == 1) {
+        Port_Subtitles_OnLine(sound); // PORT: an announcer line starts (enhancements/subtitles.c)
         mode = ((sound & 0xF000) == 0x3000) ? 2 : 1;
         sound &= 0xFFF;
     }

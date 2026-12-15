@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/enhancements.h" // PORT: the castle's Cup format
 #include "6AA80.h"
 #include "65820.h"
 #include "71E10.h"
@@ -346,6 +347,7 @@ s32 func_8006A600(u16 code, s32 arg1, s32 arg2) {
 
 s32 func_8006A73C(u16 arg0, s32 arg1, s32 arg2) {
  u16 high; s32 value; s32 low; s32 result; u16 *home=&arg0;
+ { s32 cup = Port_GlcCup_TableId(arg0, arg1, arg2); if (cup >= 0) return cup; } // PORT: the castle's Cup format (glc_cups.c)
  /* arg0's address is taken only to reproduce the 0(sp) store IDO emits in the prologue;
     no statement reads through home. Same declaration shape as func_8006CEE8. */
  high=arg0;

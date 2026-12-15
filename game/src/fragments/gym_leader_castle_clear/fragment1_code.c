@@ -2,6 +2,7 @@
 #include "fragment64_shared.h" // PORT: the twinkle pool types
 #include "geo.h" // PORT: the render globals
 #include "fragment1.h"
+#include "enhancements/enhancements.h" // PORT: the castle's Cup format
 #include "44E70.h"
 #include "7A50.h"
 #include "audio_cue_dispatch.h"
@@ -411,7 +412,10 @@ void func_83501D3C(void) {
         case 4:
             func_835012C8();
         case 1:
-            func_83500C14();
+            // PORT: the castle's Cup format (glc_cups.c): the last cup's banner names no region (the whole castle)
+            if (!Port_GlcCup_FinalClearBanner()) {
+                func_83500C14();
+            }
         case 0:
             func_83500708();
     }

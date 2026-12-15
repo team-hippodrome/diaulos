@@ -11,12 +11,16 @@
 // An order is dropped when the moves finish and it was not queued (the window was left open on a menu), when it can
 // no longer be given (the Pokémon fainted or was switched out, the move has no PP left or is disabled, the party
 // member fainted or is the one out), when the side gets no menu next turn (locked into a move, recharging) and when
-// the battle ends. Only for a single human trainer against the COM: with two humans the window would show one side's
+// the battle ends. The battle engine works the turn out ahead of what the screen shows, so while the turn plays out
+// the window only goes by what has been shown: the party list's HP and status for the Pokémon out are the HUD's
+// (D_84195218), and a faint or a forced switch-out the engine already knows about drops the order only when the next
+// menu comes up (the fainted Pokémon's replacement menu takes the window's place), never before the turn shows it. Only for a single human trainer against the COM: with two humans the window would show one side's
 // next order on the shared screen.
 //
 // The window is drawn with the battle HUD's own panels (copies of the side's command bar, move list, party list, and
 // the single-move and party-member panels the game shows when a choice is highlighted), opening as AGENTS.md design
 // principle 2 asks: the frame grows from its middle, then its contents come in.
+#include <stddef.h>
 #include <string.h>
 
 #include "global.h"
@@ -68,6 +72,8 @@
 #define MON_DISABLED_MOVE(st) ((st)[0x25])
 
 // Battle HUD panel kinds the window copies
+// The side's info card: the 1P/COM plate (0), the name, level and HP box (1) and the portrait (2)
+#define PANEL_PORTRAIT 2
 #define PANEL_BATTLE 4   // A BATTLE
 #define PANEL_POKEMON 5  // B POKéMON
 #define PANEL_MOVES 9    // the four moves around the C buttons
@@ -80,6 +86,8 @@
 #define BAR_MARK 0x51 // unk_26[0] of the bar's panel (unk_26[1]: 1 when its contents show)
 #define BAR_W 104
 #define BAR_H 16
+// The gap between the side's info card and the party list moved under it
+#define PARTY_GAP 4
 
 extern s32* func_80062CE0(u8 move); // a move's name (game/src/638E0.c)
 extern s32 func_80048E30(u8* state, s32 x, s32 y, const char* text, s32 draw); // prints text (game/src/47580.c)
@@ -138,6 +146,34 @@ static s32 Brought(s32 s) {
     return D_841951F8[s][TEAM_BROUGHT];
 }
 
+// The party row the HUD shows for the side (D_84195200[s], set when a send-out is shown), -1 if none.
+static s32 ShownRow(s32 s) {
+    u8* team = D_841951F8[s];
+    ptrdiff_t off;
+    if (team == NULL || D_84195200[s] == NULL) {
+        return -1;
+    }
+    off = D_84195200[s] - PARTY_ROW(team, 0);
+    if (off < 0 || off % 0x58 != 0 || off / 0x58 >= 6) {
+        return -1;
+    }
+    return (s32)(off / 0x58);
+}
+
+static const BattleSnapshotDisplay* Shown(s32 s) {
+    return &((const BattleSnapshotDisplay*)D_84195218)[s];
+}
+
+// A party member's HP as the screen shows it: the HUD's for the Pokémon out (rounded as the HUD rounds it, func_8414216C
+// kind 1), the party's for the rest (they do not change while the turn plays out).
+static u16 ShownHp(s32 s, s32 row) {
+    if (row == ShownRow(s)) {
+        f32 v = Shown(s)->value;
+        return (v > 1.0f) ? (u16)v : (v > 0.0f) ? 1 : 0;
+    }
+    return PARTY_HP(D_841951F8[s], row);
+}
+
 // A move the fight menu's C button takes (func_84139528): with no move left to use any C button picks Struggle.
 static s32 MoveLegal(s32 s, s32 slot) {
     u8* st = D_84195208[s];
@@ -154,8 +190,12 @@ static s32 MoveLegal(s32 s, s32 slot) {
 // when the command menu comes up (the battle sets and clears those flags while it plays the moves out).
 static s32 SwitchLegal(s32 s, s32 slot, s32 at_menu) {
     u8* team = D_841951F8[s];
-    if (slot < 0 || slot >= Brought(s) || PARTY_HP(team, slot) == 0 || slot == team[TEAM_ACTIVE]) {
+    if (slot < 0 || slot >= Brought(s)) {
         return 0;
+    }
+    if (at_menu ? (PARTY_HP(team, slot) == 0 || slot == team[TEAM_ACTIVE])
+                : (ShownHp(s, slot) == 0 || slot == ShownRow(s))) {
+        return 0; // fainted, or the one out (while the turn plays out: as the screen shows them)
     }
     if (at_menu && ((D_84195208[!s][0x11] & 0x80) || D_84195208[s][0x1B] > 0 || !func_8413882C((u8)s, (u8)slot))) {
         return 0; // held by a trapping move or Mean Look
@@ -166,10 +206,13 @@ static s32 SwitchLegal(s32 s, s32 slot, s32 at_menu) {
 static s32 OrderLegal(s32 s, s32 at_menu) {
     hu_order_queue* q = &sSide[s].q;
     u8* team = D_841951F8[s];
-    if (PARTY_HP(team, team[TEAM_ACTIVE]) == 0) {
+    // While the turn plays out the engine already knows whether the Pokémon out faints or is forced out (Roar,
+    // Whirlwind): dropping the order then would tell the player before the turn shows it. Those are checked when the
+    // next menu comes up.
+    if (at_menu && PARTY_HP(team, team[TEAM_ACTIVE]) == 0) {
         return 0; // fainted: the next menu is the forced replacement
     }
-    if (sSide[s].queuedMon >= 0 && team[TEAM_ACTIVE] != sSide[s].queuedMon) {
+    if (at_menu && sSide[s].queuedMon >= 0 && team[TEAM_ACTIVE] != sSide[s].queuedMon) {
         return 0; // another Pokémon is out now: the order was for the one before
     }
     if (q->state == HU_OQ_MOVE_QUEUED) {
@@ -390,6 +433,37 @@ static void AddBar(s32 s) {
     p->unk_26[1] = 1;
 }
 
+// The party list, under the side's own info card at 4:3. The game opens it at the top of the screen, where the other
+// side's card is hidden during the command phase; during the turn that card is up and, at 4:3, the list covered it.
+// In a widescreen picture the two sides' panels are anchored to opposite screen edges, so there is room: the list
+// keeps the game's place beside the card (bike, 2026-12-12). At 4:3 the list goes
+// under the side's card as the HUD shows it now (the live panels D_84186188: during the turn the 1P plate and the
+// portrait are hidden and the card sits higher than its command-phase place) and lines up with the card's outer
+// edge, so in a widescreen picture it keeps to the card's screen edge (BattleHud_AnchorFor anchors both by side).
+static void AddPartyList(s32 s) {
+    BattlePanel* p = AddPanel(Brought(s) < 4 ? PANEL_PARTY : PANEL_PARTY6, s, 0, 0);
+    s32 left = 0x7FFF, right = -0x7FFF, below = -0x7FFF;
+    s32 i;
+    if (Port_WideMarginN64Exact() > 0.0f) {
+        return;
+    }
+    for (i = 0; i < (s32)(sizeof(D_84186188) / sizeof(D_84186188[0])); i++) {
+        const BattlePanel* c = &D_84186188[i];
+        if (c->unk_01 == s && c->kind <= PANEL_PORTRAIT && !(c->flags & 1) && c->width > 0) {
+            left = c->x < left ? c->x : left;
+            right = c->x + c->width > right ? c->x + c->width : right;
+            below = c->y + c->height > below ? c->y + c->height : below;
+        }
+    }
+    if (below == -0x7FFF) {
+        return; // no card up: the list stays where the game puts it
+    }
+    p->x = s == 0 ? left : right - p->width;
+    p->y = below + PARTY_GAP;
+    p->unk_12 = p->x; // the rows' origin (func_84146610 / func_841466B0 copy the panel's place)
+    p->unk_14 = p->y;
+}
+
 static s32 Framed(u8 kind) {
     return kind >= PANEL_MOVE && kind <= PANEL_MEMBER;
 }
@@ -435,7 +509,7 @@ static void BuildPanels(s32 s) {
             AddPanel(PANEL_MOVES, s, 0, 0);
             break;
         case HU_OQ_SWITCH_SELECT: // the Pokémon menu's party list (BattleSelection_EnterRosterSelection), no hint
-            AddPanel(Brought(s) < 4 ? PANEL_PARTY : PANEL_PARTY6, s, 0, 0);
+            AddPartyList(s);
             break;
         case HU_OQ_MOVE_QUEUED:
         case HU_OQ_SWITCH_QUEUED:
@@ -544,6 +618,32 @@ void Port_OrderQueueDrawText(u8* panel) {
 u8 Port_OrderQueueTextOpacity(const u8* panel) {
     const BattlePanel* p = (const BattlePanel*)panel;
     return (p >= sPanels && p < sPanels + sPanelCount) ? sTextOpacity[p - sPanels] : 255;
+}
+
+// The party lists in the window show the Pokémon out with the HUD's HP and status, not the engine's, which is already
+// at the end of the turn (func_8414216C's HP bars, func_841427DC's status icons, BattlePanel_DrawPartyLevelHpColumns /
+// _Grid's numbers). Other panels, and other party members, keep the value they pass.
+static s32 OwnPanel(const u8* panel) {
+    const BattlePanel* p = (const BattlePanel*)panel;
+    return p >= sPanels && p < sPanels + sPanelCount;
+}
+
+u16 Port_OrderQueuePartyHp(const u8* panel, s32 row, u16 hp) {
+    s32 s;
+    if (!OwnPanel(panel)) {
+        return hp;
+    }
+    s = ((const BattlePanel*)panel)->unk_01 & 1;
+    return row == ShownRow(s) ? ShownHp(s, row) : hp;
+}
+
+u8 Port_OrderQueuePartyStatus(const u8* panel, s32 row, u8 status) {
+    s32 s;
+    if (!OwnPanel(panel)) {
+        return status;
+    }
+    s = ((const BattlePanel*)panel)->unk_01 & 1;
+    return row == ShownRow(s) ? (u8)Shown(s)->status : status;
 }
 
 u8* Port_OrderQueuePanels(s32* count) {

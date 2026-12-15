@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "controller.h"
 #include "fragment13.h"
 #include "47580.h"
@@ -1444,6 +1445,7 @@ void func_82406060(void *arg0) {
     }
 
     if (result == 0) {
+        Port_StickClaim(PORT_STICK_XY); // PORT: the stick moves the cursor here (analog to digital leaves it alone)
         // FAKE: D_800CE070+8 and D_800CE050+0x2C (same block, 0x10 apart) are
         // the analog X/Y inputs; the two bases keep the loads distinct.
         x_step = D_800CE060[0].stickXNorm * 0.015625f; // PORT: was D_800CE070 + 8

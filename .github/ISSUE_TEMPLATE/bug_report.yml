@@ -1,0 +1,163 @@
+name: Bug report
+description: Report a crash, graphics or sound problem, input problem, or a difference from the original game
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve Diaulos. Before filling this out, reproduce the problem once, close the game,
+        open the launcher and use **Files & help → Export diagnostics**. The report is saved in the `diagnostics/`
+        folder next to your settings.
+
+        Please check [Setup, settings and troubleshooting](https://github.com/team-hippodrome/diaulos/blob/main/docs/USAGE.md)
+        and the [existing issues](https://github.com/team-hippodrome/diaulos/issues) first.
+
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - Windows x64 (release)
+        - Windows ARM64 (release)
+        - macOS Apple Silicon (release)
+        - Linux AppImage (release)
+        - Android (release)
+        - Local build (say which system below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: language_rom
+    attributes:
+      label: Side-loaded language ROM
+      description: Diaulos always needs the US ROM. If you also side-load a non-English Stadium 2 ROM for its language, which one?
+      options:
+        - None (US ROM only)
+        - Spain
+        - Germany
+        - France
+        - Italy
+        - Japan
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The release you downloaded, or the commit you built. The diagnostic report's "Build" line has it too.
+      placeholder: "For example: 1.0.0 or a commit SHA"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: renderer
+    attributes:
+      label: Renderer
+      options:
+        - DirectX 11
+        - OpenGL
+        - Metal
+        - Vulkan
+        - Don't know
+    validations:
+      required: true
+
+  - type: dropdown
+    id: gb_rom
+    attributes:
+      label: Game Boy ROM
+      description: Your Game Boy cartridge in the Transfer Pak, if applicable
+      options:
+        - Pokemon - Gold Version (USA, Europe)
+        - Pokemon - Silver Version (USA, Europe)
+        - Pokemon - Crystal Version (USA)
+        - Pokemon - Crystal Version (USA, Europe) (Rev 1)
+        - Pokemon - Crystal Version (Australia)
+        - Pokemon - Edicion Oro (Spain)
+        - Pokemon - Edicion Plata (Spain)
+        - Pokemon - Edicion Cristal (Spain)
+        - Pokemon - Goldene Edition (Germany)
+        - Pokemon - Silberne Edition (Germany)
+        - Pokemon - Kristall-Edition (Germany)
+        - Pokemon - Version Or (France)
+        - Pokemon - Version Argent (France)
+        - Pokemon - Version Cristal (France)
+        - Pokemon - Versione Oro (Italy)
+        - Pokemon - Versione Argento (Italy)
+        - Pokemon - Versione Cristallo (Italy)
+        - Pocket Monsters Kin (Japan)
+        - Pocket Monsters Kin (Japan) (Rev 1)
+        - Pocket Monsters Gin (Japan)
+        - Pocket Monsters Gin (Japan) (Rev 1)
+        - Pocket Monsters - Crystal Version (Japan)
+        - Pocket Monsters Geum (Korea)
+        - Pocket Monsters Eun (Korea)
+        - Pokemon - Blue Version (USA, Europe)
+        - Pokemon - Red Version (USA, Europe)
+        - Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe)
+        - Pokemon - Edicion Roja (Spain)
+        - Pokemon - Edicion Azul (Spain)
+        - Pokemon - Edicion Amarilla - Edicion Especial Pikachu (Spain)
+        - Pocket Monsters - Midori (Japan)
+        - Pocket Monsters - Midori (Japan) (Rev 1)
+        - Pocket Monsters - Aka (Japan)
+        - Pocket Monsters - Aka (Japan) (Rev 1)
+        - Pocket Monsters - Ao (Japan)
+        - Pocket Monsters - Pikachu (Japan)
+        - Pocket Monsters - Pikachu (Japan) (Rev 1)
+        - Pocket Monsters - Pikachu (Japan) (Rev 2)
+        - Pocket Monsters - Pikachu (Japan) (Rev 3)
+        - Pokemon - Rote Edition (Germany)
+        - Pokemon - Blaue Edition (Germany)
+        - Pokemon - Gelbe Edition - Special Pikachu Edition (Germany)
+        - Pokemon - Version Rouge (France)
+        - Pokemon - Version Bleue (France)
+        - Pokemon - Version Jaune - Edition Speciale Pikachu (France)
+        - Pokemon - Versione Rossa (Italy)
+        - Pokemon - Versione Blu (Italy)
+        - Pokemon - Versione Gialla - Speciale Edizione Pikachu (Italy)
+        - Fan Translation
+        - Romhack
+    validations:
+      required: false
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Start ...
+        2. Go to ...
+        3. Do ...
+        4. The problem appears
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostic_report
+    attributes:
+      label: Diagnostic report
+      description: >
+        Paste the text from Files & help → Export diagnostics. Paths are redacted, but skim it once in case an error
+        message quotes something private.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Screenshots, video, or other details
+      description: >
+        Drag files here if they help show the problem. Never upload a ROM. Only attach a save file if a maintainer
+        asks for it.

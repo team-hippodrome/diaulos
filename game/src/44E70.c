@@ -21,7 +21,7 @@ void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16
             rect.y1++;
             rect.x2++;
         }
-        gSPTextureRectangle(D_800D0510++, rect.x1 << 2, rect.y2 << 2, rect.y1 << 2, rect.x2 << 2,
+        gSPPortTextureRectangle(D_800D0510++, rect.x1 << 2, rect.y2 << 2, rect.y1 << 2, rect.x2 << 2,
                            G_TX_RENDERTILE, s, t, dsdx, dtdy);
     }
 }
@@ -43,7 +43,7 @@ void func_80044424(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, 
             rect.y1++;
             rect.x2++;
         }
-        gSPTextureRectangle(D_800D0510++, rect.x1 << 2, rect.y2 << 2, rect.y1 << 2, rect.x2 << 2,
+        gSPPortTextureRectangle(D_800D0510++, rect.x1 << 2, rect.y2 << 2, rect.y1 << 2, rect.x2 << 2,
                            tile, s, t, dsdx, dtdy);
     }
 }

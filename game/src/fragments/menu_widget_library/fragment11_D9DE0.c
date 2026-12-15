@@ -732,7 +732,9 @@ extern void func_8004D1FC(void *);
 void func_81605F94(s32 arg0, s32 arg1, s32 arg2, u8 *arg3, f32 arg4) {
     Gfx *gfx;
     gSPDisplayList((*(Gfx **)&D_800D0510)++, ((u8 *)D_80094E38));
-    func_8004D1FC(D_8160BD78[arg2]);
+    // PORT: arg2 is the player (0-3 for 1P-4P) or -1 for the COM. Retail reads D_8160BD78[-1], which is D_8160BD74
+    // (resource 0x104 image 4, the "COM" tag); here the two are separate host globals, so pick it by name.
+    func_8004D1FC((arg2 < 0) ? D_8160BD74 : D_8160BD78[arg2]);
     gDPSetCombine((*(Gfx **)&D_800D0510)++, 0x119623, 0xFF2FFFFF);
     gfx = (*(Gfx **)&D_800D0510)++;
     gfx->words.w0 = 0xFA00FFFF;

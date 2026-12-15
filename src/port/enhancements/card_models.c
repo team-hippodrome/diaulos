@@ -21,6 +21,7 @@
 
 #include "enhancements/enhancements.h"
 #include "enhancements/card_models.h"
+#include "interp.h"
 
 #define CARD_LAYOUT_POOL 0x8000   // the preview scene's nodes
 #define CARD_MODEL_BUFFER 0x60000 // the model and one animation (PokeIcon_AllocLoadContext's 0x26000, host-sized)
@@ -79,6 +80,9 @@ static void FreeCard(s32 s, s32 i) {
     if (c->requested && !c->loaded) {
         func_800428F8(&c->load); // (wait for the worker: it writes into the buffer)
     }
+    // Smooth motion's in-between pictures draw the last frames again, cards included: none may read this memory once
+    // it is freed (an in-between picture being drawn finishes first)
+    Port_InterpMapsChanged();
     if (c->load.modelBuffers[0] != NULL) {
         Port_VForgetRange(c->load.modelBuffers[0], CARD_MODEL_BUFFER); // the model and animation blobs
         free(c->load.modelBuffers[0]);

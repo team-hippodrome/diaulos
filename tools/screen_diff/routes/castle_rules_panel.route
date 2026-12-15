@@ -1,0 +1,15 @@
+# Title -> main menu -> White City -> Gym Leader Castle -> R opens the rules panel (fragment83) -> B closes it.
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 shot:wc_castle
+A 600 shot:castle_enter
+600 shot:castle_wait
+R 15 shot:rules_opening
+200 shot:rules_open
+DOWN 30 A 200 shot:rules_detail
+B 200 shot:rules_back
+B 200 shot:rules_closed

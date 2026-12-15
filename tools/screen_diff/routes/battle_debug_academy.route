@@ -1,0 +1,8 @@
+# Battle Debug (debug menu row 17): Academy Camper Cole. Run with --port-only --port-env PORT_BOOT_SCENE=debug:17 --port-env PORT_BOOT_SCENE_CHECK=0
+@rng 1234
+1800
+CD 40 CD 40 shot:pick
+A 1200 shot:prep
+A 60 CL 60 CU 400 shot:is_this_ok
+A 1500 shot:battle
+1500 shot:battle2

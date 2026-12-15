@@ -157,6 +157,14 @@ s32 PortEnh_TmKey(hu_tm_key* key, s32 trainer) {
             break;
         case MODE_FAMILY_CASTLE:
             division = ctx->unk_02;
+            // the Cup format's fights are keyed as in the castle's own (glc_cups.c), so memory carries over
+            {
+                s32 d, t;
+                if (Port_GlcCup_MemoryKey(ctx->unk_02, trainer, &d, &t)) {
+                    division = d;
+                    trainer = t;
+                }
+            }
             break;
         case MODE_FAMILY_RIVAL:
             division = 0;
@@ -200,8 +208,22 @@ static struct {
     s32 card;
     u16 item;
 } sQuickClawSeen;
-static u16 sItem[2][6]; // each card's held item (the game's item id) once known, 0 otherwise
 static const u8* sTransformedInto[2][6]; // a transformed card's target (its party row), for its model
+
+// The stat exp range card `card` of side `s` is held in (Stat Exp difficulty, statexp_difficulty.c): the range its
+// party row got when the battle started; on the order screen (before the battle) the range the settings will give.
+static void SeRangeOf(s32 s, s32 card, u16* lo, u16* hi);
+
+static void SeRangeOf(s32 s, s32 card, u16* lo, u16* hi) {
+    *lo = 0;
+    *hi = HU_STAT_EXP_MAX;
+    if (s < 0 || s > 1 || card < 0 || card >= HU_SIDE_MAX) return;
+    if (!sOrderSelect) {
+        Port_Enh_StatExpRange(s, sRowOfCard[s][card], lo, hi);
+    } else if (sViewer >= 0 && s != sViewer) {
+        Port_Enh_StatExpOpponentRange(lo, hi); // the COM's, as the battle will hold it
+    }
+}
 
 static s32 CardOfRow(s32 s, s32 row) {
     return (row >= 0 && row < 6) ? sCardOfRow[s][row] : -1;
@@ -249,7 +271,15 @@ static void InitSideOf(s32 s, s32 count, s32 brought) {
         for (k = 0; k < HU_CARD_MOVES; k++) moves[k] = row[ROW_MOVES + k];
         hu_side_set_mon(&sSides[s], i, row[ROW_SPECIES], row[ROW_LEVEL], Half(row + ROW_HP), Half(row + ROW_MAX_HP),
                         moves, BaseSpeed(row[ROW_SPECIES]), s == sViewer ? Half(row + ROW_SPEED) : 0);
-        sItem[s][i] = (s == sViewer) ? row[ROW_ITEM] : 0;
+        sSides[s].cards[i].item = (s == sViewer) ? row[ROW_ITEM] : 0; // (the held item once known)
+        if (s != sViewer) {
+            u16 lo, hi;
+            SeRangeOf(s, i, &lo, &hi);
+            if (lo != 0 || hi != HU_STAT_EXP_MAX) { // the estimate starts from the held range
+                sSides[s].cards[i].speed = hu_speed_initial_se(BaseSpeed(row[ROW_SPECIES]), row[ROW_LEVEL], lo, hi);
+                sSides[s].cards[i].transform_speed = sSides[s].cards[i].speed;
+            }
+        }
     }
     if (s == sViewer && !sOrderSelect) {
         u8 mask = 0;
@@ -306,7 +336,9 @@ static void ApplyMemory(s32 h) {
         const hu_tm_mon* m = hu_tm_find_mon(t, c->species);
         hu_speed_range known;
         if (m == NULL) continue;
-        if (hu_tm_mon_speed(m, BaseSpeed(c->species), 0, HU_STAT_EXP_MAX, &known)) {
+        u16 lo, hi;
+        SeRangeOf(h, i, &lo, &hi);
+        if (hu_tm_mon_speed(m, BaseSpeed(c->species), lo, hi, &known)) {
             const u16 true_speed = Half(Row(h, sRowOfCard[h][i]) + ROW_SPEED);
             bool was_reset = false;
             c->speed = hu_speed_validate(hu_speed_intersect(c->speed, known), true_speed, c->speed, &was_reset);
@@ -320,7 +352,7 @@ static void ApplyMemory(s32 h) {
         for (k = 0; k < HU_CARD_MOVES; k++) {
             if (hu_tm_move_seen(m, c->moves[k])) c->revealed |= (u8)(1 << k);
         }
-        if (m->item != 0) sItem[h][i] = m->item;
+        if (m->item != 0) c->item = m->item;
         EnhLog("memory: card %d (species %u) speed %u-%u, moves seen 0x%x, item %u", (int)i, c->species, c->speed.min,
                c->speed.max, c->revealed, m->item);
     }
@@ -388,7 +420,7 @@ static void QuickClawTurn(s32 h, s32 card, int order) {
     u8 item;
     if (order - 1 != h || func_8413202C() != 0) return; // the viewer moved first, or priority decided
     item = row[ROW_ITEM];
-    if (func_80063660(item) != ITEM_EFFECT_QUICK_CLAW || sItem[h][card] == item) return;
+    if (func_80063660(item) != ITEM_EFFECT_QUICK_CLAW || sSides[h].cards[card].item == item) return;
     shown = hu_speed_shown(hu_card_shown_speed(&sSides[h].cards[card]), &hu_gb_speed_rules, ModsOf(h));
     if (shown.max >= mySpeed) return; // (a tie is a coin flip)
     sQuickClawSeen.pending = 1;
@@ -403,7 +435,7 @@ static void ApplyQuickClawSeen(void) {
     if (!sQuickClawSeen.pending) return;
     sQuickClawSeen.pending = 0;
     c = &sSides[h].cards[sQuickClawSeen.card];
-    sItem[h][sQuickClawSeen.card] = sQuickClawSeen.item;
+    c->item = sQuickClawSeen.item;
     EnhLog("item: side %d card %d (species %u) holds item %u (Quick Claw went off)", h, (int)sQuickClawSeen.card,
            c->species, sQuickClawSeen.item);
     if (sHasKey) {
@@ -446,7 +478,12 @@ void Port_EnhTurnOrder(int order) {
     sSpeedSeen.opponentSpeed = Half(mine + STATE_SPEED);
     sSpeedSeen.mods = ModsOf(h);
     sSpeedSeen.trueSpeed = Half(theirs + STATE_SPEED_RAW);
-    sSpeedSeen.fallback = hu_speed_initial(BaseSpeed(sSides[h].cards[card].species), sSides[h].cards[card].level);
+    {
+        u16 lo, hi;
+        SeRangeOf(h, card, &lo, &hi);
+        sSpeedSeen.fallback =
+            hu_speed_initial_se(BaseSpeed(sSides[h].cards[card].species), sSides[h].cards[card].level, lo, hi);
+    }
     EnhLog("turn: side %d first by Speed (%u vs stage %d)", order - 1, sSpeedSeen.opponentSpeed,
            (int)sSpeedSeen.mods.stage);
 }
@@ -463,8 +500,9 @@ static void ApplySpeedSeen(void) {
         c->transform_speed = c->speed;
         EnhLog("speed estimate: card %d now %u-%u", sSpeedSeen.card, c->speed.min, c->speed.max);
         if (sHasKey) {
-            hu_tm_record_speed_se(Port_Enh_Memory(), sKey, c->species, BaseSpeed(c->species), c->speed, 0,
-                                  HU_STAT_EXP_MAX);
+            u16 lo, hi;
+            SeRangeOf(h, sSpeedSeen.card, &lo, &hi);
+            hu_tm_record_speed_se(Port_Enh_Memory(), sKey, c->species, BaseSpeed(c->species), c->speed, lo, hi);
         }
     } else if (was_reset) {
         c->transform_speed = c->speed;
@@ -608,8 +646,8 @@ void Port_EnhBattleText(int side, int textId, const char* line) {
         return;
     }
     card = &sSides[side].cards[c];
-    if (sItem[side][c] != item) EnhLog("item: side %d card %d (species %u) holds item %u", side, (int)c, card->species, item);
-    sItem[side][c] = item;
+    if (card->item != item) EnhLog("item: side %d card %d (species %u) holds item %u", side, (int)c, card->species, item);
+    card->item = item;
     if (sHasKey && side != sViewer) {
         hu_tm_record_item(Port_Enh_Memory(), sKey, card->species, item);
         Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
@@ -701,8 +739,8 @@ static void Publish(void) {
                 sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
             }
             v.speed[s][i] = sr;
-            if (sItem[s][i] != 0) {
-                Port_TextToUtf8((const char*)func_800635E0((u8)sItem[s][i]), v.items[s][i], PORT_ENH_TEXT);
+            if (c->item != 0) {
+                Port_TextToUtf8((const char*)func_800635E0((u8)c->item), v.items[s][i], PORT_ENH_TEXT);
             }
             v.modelReady[s][i] = (u8)PortEnh_CardModelReady(s, i);
             v.species[s][i] = c->model_species;

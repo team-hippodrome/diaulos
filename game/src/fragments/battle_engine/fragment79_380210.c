@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "controller.h"
 #include "fragment79.h"
 
@@ -106,6 +107,7 @@ void BattleAnim_UpdateCameraFromInput(u8 *arg0, u8 *arg1) {
             break;
         }
     }
+    Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
     if (D_80087200->stickXNorm != 0.0f) {
         D_841911E8->unk_92 += (s16)(D_80087200->stickXNorm * 8.0f);
     }

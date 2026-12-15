@@ -72,36 +72,19 @@ void DrawMoveName(ImDrawList* dl, ImFont* font, float x, float y, float row, flo
     if (name == nullptr || *name == '\0' || width <= 0) return;
     const float size = row * 0.86f;
     const float textWidth = font->CalcTextSizeA(size, FLT_MAX, 0, name).x;
-    const float overflow = textWidth - width;
-    float offset = 0;
-    float drawSize = size;
-    float spaceTrim = 0;
-
-    if (overflow > width * 0.10f) {
-        // Pause at each end so both the start and the end of the name can be read.
-        const double hold = 0.75;
-        const double travel = overflow / (size * 2.0);
-        const double leg = hold + travel;
-        const double phase = std::fmod(ImGui::GetTime(), 2 * leg);
-        const double progress = std::clamp((std::fmod(phase, leg) - hold) / travel, 0.0, 1.0);
-        offset = overflow * (float)(phase < leg ? progress : 1.0 - progress);
-    } else if (overflow > 0) {
-        const auto spaces = std::count(name, name + std::char_traits<char>::length(name), ' ');
-        const float spaceWidth = font->CalcTextSizeA(size, FLT_MAX, 0, " ").x;
-        // Prefer slightly tighter word spacing to changing the text size. Unspaced names
-        // can still fit small overflows with a size adjustment of less than ten percent.
-        if (spaces > 0 && overflow <= spaces * spaceWidth * 0.5f) {
-            spaceTrim = overflow / spaces;
-        } else {
-            drawSize *= width / textWidth;
-        }
-    }
+    const int spaces = (int)std::count(name, name + std::char_traits<char>::length(name), ' ');
+    const float spaceWidth = font->CalcTextSizeA(size, FLT_MAX, 0, " ").x;
+    // (hippodrome-utils' fit, shared with Stadion and Plethron: tighter spaces or up to 10% smaller, else a scroll)
+    const hu_text_fit fit = hu_text_fit_line(textWidth, width, spaces, spaceWidth, size, ImGui::GetTime());
+    const float drawSize = size * fit.scale;
+    const float spaceTrim = fit.kind == HU_FIT_SPACES ? fit.space_trim : 0;
+    const float offset = fit.offset;
 
     const float textY = y + (row - drawSize) / 2;
     dl->PushClipRect(ImVec2(x, y), ImVec2(x + width, y + row), true);
     if (spaceTrim > 0) {
         float wordX = x;
-        const float advance = font->CalcTextSizeA(size, FLT_MAX, 0, " ").x - spaceTrim;
+        const float advance = spaceWidth - spaceTrim;
         for (const char* word = name; *word;) {
             const char* end = word;
             while (*end && *end != ' ') ++end; // ASCII space never splits a UTF-8 codepoint.

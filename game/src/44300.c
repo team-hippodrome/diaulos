@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "44300.h"
 #include "3FBE0.h"
 #include "4C2E0.h"
@@ -337,7 +338,7 @@ s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
                         adjustment2.word = func_8003F5AC((unk_func_8003F5AC_arg1 *)mon).raw;
                     }
                     monId = *(u16 *)(mon + 0x16);
-                    variant = func_8006456C(monId);
+                    variant = Port_ShinyOf(mon, func_8006456C(monId)); // PORT: LZ's shiny choice
                 } else {
                     species = slot->unk_1C;
                     adjustment2.word = 0;

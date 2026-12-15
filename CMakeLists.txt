@@ -67,6 +67,12 @@ set(PORT_MAIN_SOURCES
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
+  # the launcher's save editor (Debug): Stadium 2's progress record
+  src/port/save_editor/stadium2_progress.cpp
+  # and Stadion's save editor for the Game Boy saves (Red, Blue, Yellow; Stadion's own library)
+  src/port/save_editor/stadium_save.cpp
+  src/port/save_editor/gen2_save.cpp
+  src/port/save_editor/save_editor_ui.cpp
   # the launcher shown in the game window when no ROM is given (from Stadion; Game Boy cartridge art from the GB ROM)
   src/port/launcher.cpp
   src/port/launcher_files.cpp
@@ -77,11 +83,14 @@ set(PORT_MAIN_SOURCES
   # the hippodrome-utils enhancements' settings and side files (the game-side parts are with the game code below)
   src/port/enhancements/enhancements.cpp
   src/port/enhancements/summary_bars.cpp
+  src/port/enhancements/gsc_shiny.cpp
   src/port/enhancements/memory_screen.cpp
   src/port/enhancements/seed_entry.cpp
   src/port/enhancements/game_glyphs.cpp
   # the port's own strings (translation/port.csv, English only so far)
   src/port/port_text.cpp
+  # the Unicode glyphs (Unifont, Pop) the Portuguese, Japanese and Korean translations are drawn with
+  src/port/text_glyphs.cpp
   # data the decomp keeps in assembly: host storage for it, filled from the ROM at runtime (tools/lift/gen_lift.py,
   # src/port/data_lift.c). Compiled without the game headers: the storage is plain bytes.
   src/port/data_lift.c
@@ -173,15 +182,26 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/game_asm.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/bot_state_game.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/bot_state_minigames.c
+     # the debug menu's own rows (Battle Debug, Move Debug, Credits)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_menu_extras.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
      # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/subtitles.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/battle_cards.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/card_models.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/memory_screen.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/glc_extra_trainers.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/glc_cups.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/glc_cup_cards.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/hue_choice.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/harder_rival.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/statexp_difficulty.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/seeded_cup.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/legal_moves.c)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/legal_moves.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/cheats_battle.c)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ultralib_sources.txt)
 # Game-code diagnostics: -Wall -Wextra without -Werror, minus the warnings decompiled code produces by design.
 set(PORT_GAME_WARNINGS
@@ -236,7 +256,8 @@ target_compile_options(diaulos_game PRIVATE
 # headers include <ultra64.h> themselves.
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
   src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp
-  src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp)
+  src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
+  src/port/cheats.cpp)
 target_include_directories(port_os PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk
@@ -280,6 +301,9 @@ add_custom_command(
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py
           ${CMAKE_BINARY_DIR}/generated/diaulos.o2r --c ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py ${CMAKE_CURRENT_SOURCE_DIR}/translation/port.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/en.csv ${CMAKE_CURRENT_SOURCE_DIR}/src/port/shader_warmup.txt
+          ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/unifont_subset.hex
+          ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/unifont_subset.otf
+          ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/pop_subset.ttf
           ${CMAKE_CURRENT_SOURCE_DIR}/src/port/vulkan_pipeline_warmup.txt ${PORT_O2R_INPUTS}
   COMMENT "Packing diaulos.o2r")
 target_sources(diaulos PRIVATE ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c)

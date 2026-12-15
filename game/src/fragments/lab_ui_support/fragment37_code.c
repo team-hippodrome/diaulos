@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "fragment30_globals.h"
 void func_88002720(s16 *arg0, u16 arg1, F29TextMask *arg2); // PORT: as defined in fragment29_168330.c
 #include "fragment30_globals.h"
@@ -897,7 +898,7 @@ void func_88801554(void) {
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetAlphaCompare(D_800D0510++, G_AC_NONE);
         gDPSetRenderMode(D_800D0510++, 0x0F0A7008, 0);
-        if (func_8006456C(*(u16 *)(D_880068B0 + 22)) != 0) {
+        if (Port_MonShiny((const u8 *)D_880068B0) != 0) { // PORT: LZ's shiny choice
             alpha = Envelope_Advance(D_88804050 + 56);
             gDPSetEnvColor(D_800D0510++, alpha, alpha, 0, 0xFF);
             func_8004D19C(80, 217, D_8800ECF4, 0, 0);

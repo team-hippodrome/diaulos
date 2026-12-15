@@ -1,0 +1,157 @@
+# Round 1: the rival beaten, then the ending: the demo scene (fragment 67 mode 2), then the credits (fragment 66) to
+# the Nintendo logo. vs_rival.route's save and team, every rival Pokemon at 1% HP with Splash, won with Dragon Rage.
+@save round1:rival
+@rng 1234
+@moves1 82,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+600
+1200
+A 600
+DOWN 60
+RIGHT 60
+A 900
+600
+A 600
+RIGHT 60 RIGHT 60
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 1500
+A 60 CL 60 CU 60 B 60 CD 60 CR 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+600 shot:won
+300 shot:e000
+300 shot:e001
+300 shot:e002
+300 shot:e003
+300 shot:e004
+300 shot:e005
+300 shot:e006
+300 shot:e007
+300 shot:e008
+300 shot:e009
+300 shot:e010
+300 shot:e011
+300 shot:e012
+300 shot:e013
+300 shot:e014
+300 shot:e015
+300 shot:e016
+300 shot:e017
+300 shot:e018
+300 shot:e019
+300 shot:e020
+300 shot:e021
+300 shot:e022
+300 shot:e023
+300 shot:e024
+300 shot:e025
+300 shot:e026
+300 shot:e027
+300 shot:e028
+300 shot:e029
+300 shot:e030
+300 shot:e031
+300 shot:e032
+300 shot:e033
+300 shot:e034
+300 shot:e035
+300 shot:e036
+300 shot:e037
+300 shot:e038
+300 shot:e039
+300 shot:e040
+300 shot:e041
+300 shot:e042
+300 shot:e043
+300 shot:e044
+300 shot:e045
+300 shot:e046
+300 shot:e047
+300 shot:e048
+300 shot:e049
+300 shot:e050
+300 shot:e051
+300 shot:e052
+300 shot:e053
+300 shot:e054
+300 shot:e055
+300 shot:e056
+300 shot:e057
+300 shot:e058
+300 shot:e059
+300 shot:e060
+300 shot:e061
+300 shot:e062
+300 shot:e063
+300 shot:e064
+300 shot:e065
+300 shot:e066
+300 shot:e067
+300 shot:e068
+300 shot:e069
+300 shot:e070
+300 shot:e071
+300 shot:e072
+300 shot:e073
+300 shot:e074
+300 shot:e075
+300 shot:e076
+300 shot:e077
+300 shot:e078
+300 shot:e079
+300 shot:e080
+300 shot:e081
+300 shot:e082
+300 shot:e083
+300 shot:e084
+300 shot:e085
+300 shot:e086
+300 shot:e087
+300 shot:e088
+300 shot:e089
+300 shot:e090
+300 shot:e091
+300 shot:e092
+300 shot:e093
+300 shot:e094
+300 shot:e095
+300 shot:e096
+300 shot:e097
+300 shot:e098
+300 shot:e099
+300 shot:e100
+300 shot:e101
+300 shot:e102
+300 shot:e103
+300 shot:e104
+300 shot:e105
+300 shot:e106
+300 shot:e107
+300 shot:e108
+300 shot:e109
+300 shot:e110
+300 shot:e111
+300 shot:e112
+300 shot:e113
+300 shot:e114
+300 shot:e115
+300 shot:e116
+300 shot:e117
+300 shot:e118
+300 shot:e119

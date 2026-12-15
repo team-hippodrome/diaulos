@@ -1,0 +1,17 @@
+# Analog to digital (ANALOG_TO_DIGITAL.md), the D-pad half: White City -> Free Battle -> Rental Only -> Abra's card
+# with the D-pad, on both sides. analog_to_digital_stick.route presses the stick instead on the same frames (port
+# only): with the enhancement on its pictures match these (compare the stick run's port pictures with this run's ares).
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60 shot:wc_cursor
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30 shot:rental_cursor
+A 400 shot:rental_1p
+A 100 shot:info
+DOWN 30 shot:card_down
+UP 30 shot:card_up

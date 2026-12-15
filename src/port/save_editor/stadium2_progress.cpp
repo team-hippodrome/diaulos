@@ -1,0 +1,147 @@
+// Stadium 2's progress record (stadium2_progress.h): the C++ side of tools/save_editor.py.
+#include "save_editor/stadium2_progress.h"
+
+#include "save_file.h"
+
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+
+namespace Port {
+namespace Stadium2Save {
+namespace {
+
+constexpr size_t kRecord = 3 * 0x4000 + 0x1A0; // bank 3 (func_80050D20(0x14)), record at +0x1A0 (func_80051138)
+constexpr size_t kBackup = 0x10000;            // func_80054E48 writes the backup copy 0x200 pages later
+constexpr size_t kSize = 0x60;
+constexpr size_t kRoundBase[2] = { 0x1C, 0x34 };
+
+// host (little-endian) order, as the port's flash file holds the game's records
+uint16_t Get16(const uint8_t* p) { return (uint16_t)(p[0] | p[1] << 8); }
+uint32_t Get32(const uint8_t* p) { return (uint32_t)Get16(p) | (uint32_t)Get16(p + 2) << 16; }
+void Put16(uint8_t* p, uint16_t v) { p[0] = (uint8_t)v; p[1] = (uint8_t)(v >> 8); }
+void Put32(uint8_t* p, uint32_t v) { Put16(p, (uint16_t)v); Put16(p + 2, (uint16_t)(v >> 16)); }
+
+uint16_t Checksum(const uint8_t* rec) {
+    uint32_t sum = 0;
+    for (size_t i = 0; i < kSize - 2; i++) sum += rec[i]; // Save_Checksum: every byte but the checksum's own two
+    return (uint16_t)sum;
+}
+
+bool Valid(const uint8_t* rec) {
+    return Get16(rec + kSize - 6) == 0x5033 && Get16(rec + kSize - 4) == 0x7630 && Get16(rec + kSize - 2) == Checksum(rec);
+}
+
+// the game's reset of the record (func_80052928 case 20): the six stages a new save has
+void Reset(uint8_t* rec) {
+    std::memset(rec, 0, kSize);
+    rec[5] |= 1;
+    uint32_t flags = 0;
+    for (int bit : { 0x1C, 0x19, 0x18, 0x17, 0x1A, 0x1B }) flags |= 1u << bit; // func_80054AF4
+    Put32(rec + 0x0C, flags);
+    rec[0] |= 1;
+}
+
+void Seal(uint8_t* rec) {
+    Put16(rec + kSize - 6, 0x5033); // func_80051610: "P3" "v0"
+    Put16(rec + kSize - 4, 0x7630);
+    Put16(rec + kSize - 2, Checksum(rec));
+}
+
+} // namespace
+
+Round ClearedRound() {
+    Round r;
+    r.johto = 0xFFFF;
+    r.kanto = 0x1FF;
+    r.elite4 = 0xFFFF;
+    r.littleCup = r.pokeCup = r.challengeCup = r.primeCup = 15;
+    r.castleIntros = 0xFF;
+    return r;
+}
+
+bool File::Load(const std::string& path, std::string* error) {
+    std::error_code ec;
+    const auto p = std::filesystem::u8path(path);
+    if (!std::filesystem::exists(p, ec)) {
+        mImage.assign(kFlashSize, 0xFF); // an erased chip: the game makes its records at boot
+    } else {
+        std::ifstream f(p, std::ios::binary);
+        mImage.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
+        if (!f && !f.eof()) {
+            if (error) *error = "Could not read " + path;
+            return false;
+        }
+        if (mImage.size() != kFlashSize) {
+            if (error) *error = "Not a Stadium 2 save: it must be 128 KiB (this file is " + std::to_string(mImage.size()) + " bytes)";
+            return false;
+        }
+    }
+    mHadRecord = false;
+    for (size_t off : { kRecord, kRecord + kBackup }) {
+        if (Valid(mImage.data() + off)) {
+            std::memcpy(mRec, mImage.data() + off, kSize);
+            mHadRecord = true;
+            break;
+        }
+    }
+    if (!mHadRecord) Reset(mRec);
+    return true;
+}
+
+Progress File::Get() const {
+    Progress p;
+    for (int i = 0; i < 2; i++) {
+        const uint8_t* b = mRec + kRoundBase[i];
+        Round& r = p.rounds[i];
+        r.johto = Get16(b + 0);
+        r.kanto = Get16(b + 2);
+        r.elite4 = Get16(b + 4);
+        r.littleCup = b[6];
+        r.pokeCup = b[7];
+        r.challengeCup = b[8];
+        r.primeCup = b[9];
+        r.rivalDefeated = b[0xA];
+        r.rivalArrives = b[0xB];
+        r.castleIntros = b[0xC];
+    }
+    p.round2 = (Get16(mRec + 6) & 1) != 0;
+    p.stages = Get32(mRec + 0x0C);
+    return p;
+}
+
+void File::Set(const Progress& p) {
+    for (int i = 0; i < 2; i++) {
+        uint8_t* b = mRec + kRoundBase[i];
+        const Round& r = p.rounds[i];
+        Put16(b + 0, r.johto);
+        Put16(b + 2, r.kanto);
+        Put16(b + 4, r.elite4);
+        b[6] = r.littleCup;
+        b[7] = r.pokeCup;
+        b[8] = r.challengeCup;
+        b[9] = r.primeCup;
+        b[0xA] = r.rivalDefeated;
+        b[0xB] = r.rivalArrives;
+        b[0xC] = r.castleIntros;
+    }
+    const uint16_t sw = Get16(mRec + 6);
+    Put16(mRec + 6, p.round2 ? (uint16_t)(sw | 1) : (uint16_t)(sw & ~1));
+    Put32(mRec + 0x0C, p.stages);
+    Seal(mRec);
+    std::memcpy(mImage.data() + kRecord, mRec, kSize);
+    std::memcpy(mImage.data() + kRecord + kBackup, mRec, kSize);
+}
+
+bool File::Save(const std::string& path, std::string* error) {
+    std::string e;
+    if (!WriteProtectedSave(std::filesystem::u8path(path), mImage.data(), mImage.size(), e)) {
+        if (error) *error = e;
+        return false;
+    }
+    return true;
+}
+
+} // namespace Stadium2Save
+} // namespace Port

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "72C30.h" // PORT: MinigameSession
 #include "color_adjustment.h"
 #include "fragment64.h"
@@ -54,7 +55,7 @@ ColorAdjustment func_87F0ABA4(u8 *arg0, s32 mode) {
                          func_8004B920(*(u8 *)entry, 0)) << 6;
     } else {
         result = func_8003F5AC(entry);
-        if (func_8006456C(*(u16 *)(entry + 0x16)) != 0) {
+        if (Port_MonShiny((const u8 *)entry) != 0) { // PORT: LZ's shiny choice
             if (func_8004B98C(*(u8 *)entry) == 2) {
                 result = func_8004B9E0(*(u8 *)entry);
             }
@@ -86,7 +87,7 @@ ColorAdjustment func_87F0AD50(void *arg0, s32 arg1, s32 arg2) { // PORT: arg0 is
 s32 func_87F0AD98(void *arg0, s32 arg1, s32 arg2) { // PORT: the session (the Row view read the N64 pointer table)
     u8 *entry = MG_SESSION_MON(arg0, arg2, arg1);
     entry += 4;
-    return func_8006456C(*(u16 *)(entry + 0x16));
+    return Port_MonShiny((const u8 *)entry); // PORT: LZ's shiny choice
 }
 
 // PORT: main_pool_get_available is declared in main_pool.h

@@ -1,0 +1,58 @@
+# GSC shiny colours (src/port/enhancements/gsc_shiny.cpp): Free Battle -> Rental Only -> Scyther's card (row 45,
+# column 3 of the A-Z list), LZ (shiny), then it leads the battle. Port-only (ares has no LZ); run it twice with
+# --port-env PORT_GSC_SHINY=0 / =1 and PORT_GSC_SHINY_ROM=<Gold/Silver/Crystal ROM> to compare the two shinies.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400 shot:rental_1p
+DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 RIGHT 12 RIGHT 12 RIGHT 12 60
+A 100 shot:card_normal
+LZ 200 shot:card_shiny
+A 100
+UP 20 A 100 A 100
+UP 20 A 100 A 100
+UP 20 A 100 A 100
+UP 20 A 100 A 100
+UP 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400 shot:team_order
+B 60 A 60 CL 60 CU 60 CD 60 CR 200
+A 300 shot:send_out
+300 shot:battle_start
+40 shot:c1
+40 shot:c2
+40 shot:c3
+40 shot:c4
+40 shot:c5
+40 shot:c6
+40 shot:c7
+30 shot:c8
+30 shot:c9
+30 shot:c10
+30 shot:c11
+30 shot:c12
+30 shot:c13
+30 shot:c14
+30 shot:c15
+30 shot:c16
+30 shot:c17
+30 shot:c18
+30 shot:c19
+30 shot:c20
+300 shot:b3

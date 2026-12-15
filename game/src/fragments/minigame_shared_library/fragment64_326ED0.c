@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "controller.h"
 #include "fragment64.h"
 // PORT: the debug panel's tables, C-owned at host size (fragment64_shared.h)
@@ -175,6 +176,7 @@ void func_87F04894(void) {
     if (D_87F0FAE0 >= 0 && D_87F0FAE0 < 3) {
         entries = D_87F13BD8[D_87F0FAE0];
         grid = D_87F11A00[D_87F0FAE0];
+        Port_StickClaim(PORT_STICK_XY); // PORT: the stick is read here (analog to digital leaves it alone)
         step = (f32)D_80087208->stickX * 0.03;
         step *= step;
         if (step < 0.1) step = 0;

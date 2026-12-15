@@ -83,6 +83,14 @@ uint64_t gSubject = 0; // Port_InterpSubject
 uint64_t gSerial = 0;
 std::atomic<bool> gRecording{ false };
 std::atomic<uint64_t> gMapGen{ 0 };
+// Held by the window thread while it draws an in-between picture of an older frame. Those pictures run the frame's
+// display list again while the game goes on, so the game must not change memory such a list reads until the picture
+// being drawn is done: Port_InterpMapsChanged (called before data is unloaded, moved, freed or reused) takes it once,
+// and every picture checks gMapGen under it. Without it, a picture that began just before the change read the new
+// contents (or freed pages) as display list commands and textures: the Gym Leader Castle's order screen crashed on
+// Windows at "All ready!" (Dec 12, a texture address checked in gfx_set_timg_handler_rdp), when the battle's loads
+// reuse the order screen's memory. Recursive: the window thread may change maps itself while drawing.
+std::recursive_mutex gReplayLock;
 
 // window thread
 std::shared_ptr<Frame> gPrev;
@@ -675,6 +683,11 @@ void FinishPending(bool countDrop = true, bool behind = false) {
 }
 
 void DrawNext() {
+    std::lock_guard<std::recursive_mutex> replay(gReplayLock);
+    if (gMapGen.load() != gPending.mapGen) { // the game changed memory the display list may use (gReplayLock)
+        EndPending();
+        return;
+    }
     Pending& p = gPending;
     int j = p.next++;
     Replacements r;
@@ -734,7 +747,9 @@ extern "C" void Port_InterpTagMtx(const void* mtx, const void* site) {
 }
 
 extern "C" void Port_InterpMapsChanged(void) {
-    gMapGen.fetch_add(1, std::memory_order_relaxed);
+    gMapGen.fetch_add(1);
+    // an in-between picture already being drawn finishes before the caller changes the memory (gReplayLock)
+    std::lock_guard<std::recursive_mutex> replay(gReplayLock);
 }
 
 namespace Port {

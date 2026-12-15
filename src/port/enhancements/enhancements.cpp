@@ -1,12 +1,16 @@
 // Settings and side files of the hippodrome-utils enhancements (enhancements.h). Stadion's enhancements.cpp, cut to
 // what Diaulos has so far.
 #include "enhancements.h"
+#include "DiaulosPort.h" // Port_StickClaim
+
+#include <hippodrome/analog_dpad.h>
 
 #include <libultraship/libultraship.h>
 
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include <map>
 #include <string>
@@ -76,6 +80,14 @@ extern "C" void Port_Enh_SetHarderRivalEnabled(int on) {
     SetSetting("gEnhancements.HarderRival", on);
 }
 
+extern "C" int Port_Enh_FocusBandFutureSightFixEnabled(void) {
+    return Setting("PORT_FOCUS_BAND_FUTURE_SIGHT_FIX", "gEnhancements.FocusBandFutureSightFix"); // on by default
+}
+
+extern "C" void Port_Enh_SetFocusBandFutureSightFixEnabled(int on) {
+    SetSetting("gEnhancements.FocusBandFutureSightFix", on);
+}
+
 extern "C" int Port_Enh_MobileStadiumEnabled(void) {
     return Setting("PORT_MOBILE_STADIUM", "gEnhancements.MobileStadium", 0); // off by default (the spec)
 }
@@ -90,6 +102,135 @@ extern "C" int Port_Enh_SeededCupEnabled(void) {
 
 extern "C" void Port_Enh_SetSeededCupEnabled(int on) {
     SetSetting("gEnhancements.SeededChallengeCup", on);
+}
+
+extern "C" int Port_Enh_AnalogToDigitalEnabled(void) {
+    return Setting("PORT_ANALOG_TO_DIGITAL", "gEnhancements.AnalogToDigital"); // on by default
+}
+
+extern "C" void Port_Enh_SetAnalogToDigitalEnabled(int on) {
+    SetSetting("gEnhancements.AnalogToDigital", on);
+}
+
+// The stick as the D-pad and LZ (DiaulosPort.h): the claims of the screens that read them themselves, kept by
+// hippodrome/analog_dpad.h. Read once per controller read (Port_InputClaimsRead, from osContGetReadData).
+namespace {
+hu_input_claims gClaims;
+hu_input_read gRead = { HU_STICK_XY, false };
+} // namespace
+
+extern "C" void Port_StickClaim(int axes) {
+    hu_stick_claim(&gClaims, axes);
+}
+
+extern "C" void Port_LZClaim(void) {
+    hu_lz_claim(&gClaims);
+}
+
+extern "C" int Port_InputClaimsRead(void) {
+    gRead = hu_input_claims_read(&gClaims);
+    return gRead.lz_claimed ? 1 : 0;
+}
+
+extern "C" int Port_StickDpadAxes(void) {
+    return Port_Enh_AnalogToDigitalEnabled() ? gRead.dpad_axes : 0;
+}
+
+// Stat Exp difficulty (STATEXP_DIFFICULTY): four bounds, each a mode CVar and its Custom value.
+namespace {
+
+const char* StatExpSideName(int side) {
+    return side == HU_SE_RENTAL ? "Rental" : "Opponent";
+}
+
+// PORT_STATEXP=<rental min>,<rental max>,<opponent min>,<opponent max>: a mode number or c<custom value> each.
+bool StatExpEnv(int side, hu_se_bounds* out) {
+    const char* v = getenv("PORT_STATEXP");
+    if (v == nullptr || *v == '\0') return false;
+    hu_se_bound parsed[4];
+    for (int i = 0; i < 4; i++) {
+        parsed[i] = { HU_SE_VANILLA, static_cast<uint16_t>(i % 2 == 0 ? 0 : HU_STAT_EXP_MAX) };
+        if (*v == 'c' || *v == 'C') {
+            parsed[i].mode = HU_SE_CUSTOM;
+            long n = strtol(v + 1, nullptr, 10);
+            parsed[i].custom = static_cast<uint16_t>(n < 0 ? 0 : n > HU_STAT_EXP_MAX ? HU_STAT_EXP_MAX : n);
+        } else {
+            int m = atoi(v);
+            parsed[i].mode = static_cast<uint8_t>(m < 0 || m >= HU_SE_MODE_COUNT ? HU_SE_VANILLA : m);
+        }
+        v = strchr(v, ',');
+        if (v == nullptr) break;
+        v++;
+    }
+    const int base = side == HU_SE_RENTAL ? 0 : 2;
+    out->min = parsed[base];
+    out->max = parsed[base + 1];
+    return true;
+}
+
+} // namespace
+
+extern "C" void Port_Enh_StatExpBounds(int side, hu_se_bounds* out) {
+    *out = hu_se_bounds_vanilla();
+    if (StatExpEnv(side, out)) return;
+    const std::string base = std::string("gEnhancements.StatExp.") + StatExpSideName(side) + ".";
+    const int minMode = CVarGetInteger((base + "Min").c_str(), HU_SE_VANILLA);
+    const int maxMode = CVarGetInteger((base + "Max").c_str(), HU_SE_VANILLA);
+    const int minCustom = CVarGetInteger((base + "MinCustom").c_str(), 0);
+    const int maxCustom = CVarGetInteger((base + "MaxCustom").c_str(), HU_STAT_EXP_MAX);
+    auto mode = [](int m) { return static_cast<uint8_t>(m < 0 || m >= HU_SE_MODE_COUNT ? HU_SE_VANILLA : m); };
+    auto value = [](int v) { return static_cast<uint16_t>(v < 0 ? 0 : v > HU_STAT_EXP_MAX ? HU_STAT_EXP_MAX : v); };
+    out->min = { mode(minMode), value(minCustom) };
+    out->max = { mode(maxMode), value(maxCustom) };
+}
+
+extern "C" void Port_Enh_SetStatExpBounds(int side, const hu_se_bounds* bounds) {
+    const std::string base = std::string("gEnhancements.StatExp.") + StatExpSideName(side) + ".";
+    CVarSetInteger((base + "Min").c_str(), bounds->min.mode);
+    CVarSetInteger((base + "Max").c_str(), bounds->max.mode);
+    CVarSetInteger((base + "MinCustom").c_str(), bounds->min.custom);
+    CVarSetInteger((base + "MaxCustom").c_str(), bounds->max.custom);
+    CVarSave();
+}
+
+// Continues in the Gym Leader Castle (CONTINUES_IN_GLC): gEnhancements.GlcContinues 0 Off, 1 On (the default), 2 Cup;
+// PORT_GLC_CONTINUES=0/1/2 overrides it.
+extern "C" int Port_Enh_GlcContinuesMode(void) {
+    const char* v = getenv("PORT_GLC_CONTINUES");
+    int mode = (v != nullptr && *v != '\0') ? atoi(v) : CVarGetInteger("gEnhancements.GlcContinues", 1);
+    return mode < 0 || mode > 2 ? 1 : mode;
+}
+
+extern "C" void Port_Enh_SetGlcContinuesMode(int mode) {
+    CVarSetInteger("gEnhancements.GlcContinues", mode);
+    CVarSave();
+}
+
+// Cup format progress of the Gym Leader Castle (glc_cups.c), per round: bits 0-4 = cups cleared, bits 8-15 = the
+// castle's cutscene-seen flags (the save's GYMLEADER-DEMO byte, kept apart from the real save in the Cup format).
+// PORT_GLC_CUP_PROGRESS=<n> (test aid) starts with the first n cups cleared and their cutscenes seen.
+static int sGlcCupTest[2] = { -1, -1 };
+extern "C" int Port_Enh_GlcCupState(int round2) {
+    const char* v = getenv("PORT_GLC_CUP_PROGRESS");
+    if (v != nullptr && *v != '\0') {
+        if (sGlcCupTest[round2 != 0] < 0) {
+            int n = atoi(v);
+            n = n < 0 ? 0 : n > 5 ? 5 : n;
+            int demo = (n >= 2 ? 1 : 0) | (n >= 4 ? 2 | 8 : 0) | (n >= 3 ? 4 : 0);
+            sGlcCupTest[round2 != 0] = ((1 << n) - 1) | (demo << 8);
+        }
+        return sGlcCupTest[round2 != 0];
+    }
+    return CVarGetInteger(round2 ? "gEnhancements.GlcCup.Round2" : "gEnhancements.GlcCup.Round1", 0);
+}
+extern "C" void Port_Enh_SetGlcCupState(int round2, int state) {
+    const char* v = getenv("PORT_GLC_CUP_PROGRESS");
+    if (v != nullptr && *v != '\0') {
+        sGlcCupTest[round2 != 0] = state; // a test run leaves the player's progress alone
+        return;
+    }
+    CVarSetInteger(round2 ? "gEnhancements.GlcCup.Round2" : "gEnhancements.GlcCup.Round1", state);
+    CVarSave();
 }
 
 extern "C" int Port_Enh_TrainerMemoryEnabled(void) {

@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "geo.h"
 #include "controller.h"
 #include "fragment67.h"
@@ -115,7 +116,7 @@ void func_82903298(F67ChampionScene *arg0) {
     arg0->species = Pokemon_GetDisplaySpecies(D_82919C18);
     func_8003F1DC(model);
     adjustment.word = func_8003F5AC(D_82919C18).raw;
-    variant = func_8006456C(*(u16 *)(D_82919C18 + 0x16));
+    variant = Port_MonShiny((const u8 *)D_82919C18); // PORT: LZ's shiny choice (was func_8006456C of its DVs)
     func_80041FD0(arg0->loadContext, arg0->species, adjustment, variant);
     func_800428F8(arg0->loadContext);
     // PORT: the geometry pointer through the load context's host-typed model (as func_8290A3C4); the raw chain read a

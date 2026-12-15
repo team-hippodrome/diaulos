@@ -3,6 +3,7 @@
 #include "6670.h"
 #include "56F90.h"
 #include "BF50.h"
+#include "DiaulosPort.h" // PORT: Port_StickDpadAxes (analog to digital)
 
 
 // Defined in this file so IDO's assembler can give each port's status and pad
@@ -97,9 +98,12 @@ void func_80005F0C(void) {
     s32 var_s0;
     s32 var_v0;
 
+    s32 port_axes; // PORT: the axes the analog to digital enhancement folds into the D-pad (DiaulosPort.h)
+
     var_s1 = D_800CE060;
     osRecvMesg(&D_800CE100, NULL, 1);
     osContGetReadData(D_800CE130);
+    port_axes = Port_StickDpadAxes(); // PORT: after the read, which counts the claims down
     Cont_NoBlockEepromQueue();
     var_s2 = 0;
     do {
@@ -109,19 +113,23 @@ void func_80005F0C(void) {
             var_s1->stickX = (s16) temp_v0->stick_x;
             var_s1->stickY = (s16) temp_v0->stick_y;
             func_80005B88(var_s1);
-            if (var_s1->flags & 1) {
+            // PORT: the game's own stick-as-D-pad (flags bit 0) folds both axes; the analog to digital enhancement
+            // folds the axes nothing has claimed this frame (port_axes)
+            if ((var_s1->flags & 1) || port_axes != 0) {
+                s32 axes = (var_s1->flags & 1) ? PORT_STICK_XY : port_axes;
+
                 temp_fv0 = var_s1->stickXNorm;
-                if (temp_fv0 <= -32.0f) {
+                if ((axes & PORT_STICK_X) && temp_fv0 <= -32.0f) {
                     var_s0 = (var_s0 | 0x200) & 0xFFFF;
                 }
-                if (temp_fv0 >= 32.0f) {
+                if ((axes & PORT_STICK_X) && temp_fv0 >= 32.0f) {
                     var_s0 = (var_s0 | 0x100) & 0xFFFF;
                 }
                 temp_fv0_2 = var_s1->stickYNorm;
-                if (temp_fv0_2 <= -32.0f) {
+                if ((axes & PORT_STICK_Y) && temp_fv0_2 <= -32.0f) {
                     var_s0 = (var_s0 | 0x400) & 0xFFFF;
                 }
-                if (temp_fv0_2 >= 32.0f) {
+                if ((axes & PORT_STICK_Y) && temp_fv0_2 >= 32.0f) {
                     var_s0 = (var_s0 | 0x800) & 0xFFFF;
                 }
             }

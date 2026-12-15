@@ -26,6 +26,11 @@ extern void func_800498C4(void); // PORT: declaration kept from the port branch 
 extern void func_800499EC(void); // PORT: declaration kept from the port branch (merge)
 
 
+// PORT: rows the port adds after the ROM's 16 (debug_menu_extras.c): the driver (65820.c) runs choice 17 + i.
+extern s32 Port_DebugMenu_ExtraCount(void);
+extern const char *Port_DebugMenu_ExtraName(s32 index);
+#define DEBUG_MENU_ROWS (16 + Port_DebugMenu_ExtraCount())
+
 // PORT: PokeIcon_AllocLoadContext is declared in 229E0.h
 extern void PokeIcon_InitResourceArchives(void);
 // PORT: ModelPreview_Create is declared in 43700.h
@@ -84,6 +89,10 @@ void func_8F000098(void) {
             func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
         }
         func_80049064(((index / 10) * 320) + 160, ((index % 10) * 26) + 70, 1, text);
+    }
+    for (index = 16; index < DEBUG_MENU_ROWS; index++) { // PORT: the port's own rows, in the second column
+        func_8004972C(0xFF, 0xFF, index == D_8F000920 ? 0 : 0xFF, 0xFF);
+        func_80049064(((index / 10) * 320) + 160, ((index % 10) * 26) + 70, 1, Port_DebugMenu_ExtraName(index - 16));
     }
     func_800499EC();
 }
@@ -157,11 +166,11 @@ s32 func_8F000524(s32 incoming) {
     case 1:
         if (D_80087200->buttonsRepeat & 0x800) {
             if (--D_8F000920 < 0) {
-                D_8F000920 = 15;
+                D_8F000920 = DEBUG_MENU_ROWS - 1; // PORT: and the port's rows (was 15)
             }
         }
         if (D_80087200->buttonsRepeat & 0x400) {
-            if (++D_8F000920 >= 16) {
+            if (++D_8F000920 >= DEBUG_MENU_ROWS) { // PORT: (was 16)
                 D_8F000920 = 0;
             }
         }

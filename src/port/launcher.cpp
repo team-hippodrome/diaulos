@@ -22,15 +22,21 @@
 #include "app_file.h"
 #include "launcher_files.h"
 #include "gb_cart_art.h"
+#include "enhancements/gsc_shiny.h"
 #include "launcher_reliability.h"
 #include "graphics_advisor.h"
 #include "port_platform.h"
 #include "save_file.h"
 #include "Engine.h"
+#include "DiaulosPort.h" // PORT_BTN_LZ
 #include "rom_check.h"
 #include "language_rom.h"
 #include "pad_assign.h"
 #include "enhancements/enhancements.h"
+#include "cheats.h"
+#include "save_editor/stadium2_progress.h"
+#include "save_editor/save_editor_ui.h"
+#include "hippodrome/language_prompt.h"
 
 #include <chrono>
 #include <libultraship/libultraship.h>
@@ -59,6 +65,7 @@
 #include <algorithm>
 #include <array>
 #include <map>
+#include <set>
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
@@ -240,6 +247,7 @@ State Load() {
     }
     s.autoPlay = CVarGetInteger(Key("AutoPlay").c_str(), 0) != 0;
     s.debug = CVarGetInteger(Key("Debug").c_str(), 0) != 0;
+    if (!s.debug && Port::AnyCheatSet()) Port::ClearCheats(); // cheats only ever run with Debug on
     s.smooth = CVarGetInteger("gPort.Interpolate", 0) != 0;
     s.aspect = Port::AspectSetting();
     s.renderer = CVarGetInteger(Key("Renderer").c_str(), ActiveRenderer());
@@ -345,7 +353,7 @@ std::string CheckRom(const std::string& path) {
 
 // ---- language: the language ROM and the first-boot prompt (hippodrome-utils docs/specs/TRANSLATION.md) ------------
 
-// The language ROM's code (es, fr, de, it; language_rom.h), "" when none is chosen or the port does not know the file.
+// The language ROM's code (es, fr, de, it, jp; language_rom.h), "" when none is chosen or the port does not know the file.
 // Hashed once per file version (this runs every frame).
 std::string LanguageRomCode(const std::string& path) {
     if (path.empty()) return "";
@@ -365,10 +373,11 @@ std::string LanguageRomCode(const std::string& path) {
     return sCode;
 }
 
-// The AI translations the game can draw: translation/en.csv's Latin-script columns (the game's font is Latin-1;
-// Japanese and Korean need a font of their own first)
+// The AI translations of translation/en.csv: es, fr, de and it are drawn in the game's font, pt, jp and ko in the
+// Unicode glyphs (text_glyphs.h, Unifont or Pop: the game font has no Ã/Õ, kana, kanji or Hangul)
 bool HasAiTranslation(const std::string& code) {
-    return code == "es" || code == "pt" || code == "de" || code == "fr" || code == "it";
+    return code == "es" || code == "pt" || code == "de" || code == "fr" || code == "it" || code == "jp" ||
+           code == "ko";
 }
 
 // The language the game's text is in: the language ROM's (the official script comes first), else the AI
@@ -380,38 +389,35 @@ std::string GameLanguage(const State& s) {
 }
 
 // The port.csv column (en, es, jp, pt, de, ko, fr, it) of the system's first preferred language, "" when the port has
-// none for it. (SDL reads LANGUAGE / LC_ALL / LC_MESSAGES / LANG on Linux, so LANG=es_ES.UTF-8 tests the prompt.)
+// none for it (hippodrome/language_prompt.h). PORT_LOCALE=<code or locale such as ja_JP> overrides it, as in Stadion;
+// SDL also reads LANGUAGE / LC_ALL / LC_MESSAGES / LANG on Linux, so LANG=es_ES.UTF-8 tests the prompt.
 std::string SystemLanguage() {
     static std::string cached;
     static bool known = false;
     if (known) return cached;
     known = true;
+    if (const char* forced = getenv("PORT_LOCALE")) {
+        cached = hu_language_from_locale(forced);
+        return cached;
+    }
     int count = 0;
     SDL_Locale** locales = SDL_GetPreferredLocales(&count);
     if (locales == nullptr) return cached;
     if (count > 0 && locales[0] != nullptr && locales[0]->language != nullptr) {
-        std::string lang = locales[0]->language;
-        for (char& c : lang) c = (char)tolower((unsigned char)c);
-        if (lang == "ja") lang = "jp"; // (the tables' column for Japanese)
-        for (const char* known : { "en", "es", "jp", "pt", "de", "ko", "fr", "it" }) {
-            if (lang == known) cached = lang;
-        }
+        cached = hu_language_from_locale(locales[0]->language);
     }
     SDL_free(locales);
     return cached;
 }
 
 // The first-boot prompt (TRANSLATION.md, Language Selection Procedure) for the system language `locale` while the
-// game is in `game`: 0 none, 1 the official-language prompt (Spanish, French, German, Italian: an AI translation now,
-// the official script with that region's ROM), 2 the unofficial one (Portuguese), 3 Japanese, which the game can't
-// draw yet nor load a ROM of. Korean has no prompt until the game can draw Hangul.
-enum { kPromptNone, kPromptOfficial, kPromptUnofficial, kPromptJapanese };
-int LanguagePromptKind(const std::string& locale, const std::string& game) {
-    if (locale.empty() || locale == game) return kPromptNone;
-    if (locale == "es" || locale == "fr" || locale == "de" || locale == "it") return kPromptOfficial;
-    if (locale == "pt") return kPromptUnofficial;
-    if (locale == "jp") return kPromptJapanese;
-    return kPromptNone;
+// game is in `game` (hippodrome/language_prompt.h): the official-language prompt for Spanish, French, German and
+// Italian (an AI translation now, the official script with that region's ROM: language_rom.h), the unofficial one for
+// Portuguese and Korean, and for Japanese the AI translation only (the Japanese ROM's text does not load yet). None for
+// an English system: the US ROM is English, and a language ROM beside it was chosen in the launcher.
+hu_language_prompt_kind LanguagePromptKind(const std::string& locale, const std::string& game) {
+    if (locale == "en") return HU_LANGUAGE_PROMPT_NONE;
+    return hu_language_prompt_kind_for(locale.c_str(), game.c_str(), locale != "jp");
 }
 
 // The language `code`'s name inside a sentence in the language of column `lang` (LANGUAGE_NAME_*)
@@ -423,16 +429,11 @@ std::string LanguageName(const std::string& code, const std::string& lang) {
 
 // Port string `id` in language `lang` with {locale}, {rom} and {a_rom} (the English "a"/"an" form) filled in
 std::string PromptText(const char* id, const std::string& lang, const std::string& locale, const std::string& game) {
-    std::string t = Port::PortString(id, lang.c_str());
-    const std::string rom = LanguageName(game, lang);
-    const std::string aRom = (std::string(strchr("AEIOU", rom.empty() ? 'x' : rom[0]) != nullptr ? "an " : "a ")) + rom;
-    for (auto [key, value] : { std::pair<std::string, std::string>{ "{locale}", LanguageName(locale, lang) },
-                               { "{a_rom}", aRom }, { "{rom}", rom } }) {
-        for (size_t at = t.find(key); at != std::string::npos; at = t.find(key, at + value.size())) {
-            t.replace(at, key.size(), value);
-        }
-    }
-    return t;
+    const std::string t = Port::PortString(id, lang.c_str());
+    const std::string rom = LanguageName(game, lang), loc = LanguageName(locale, lang);
+    std::string out(hu_language_prompt_format(t.c_str(), rom.c_str(), loc.c_str(), nullptr, 0) + 1, '\0');
+    out.resize(hu_language_prompt_format(t.c_str(), rom.c_str(), loc.c_str(), out.data(), out.size()));
+    return out;
 }
 
 // the label for a ROM CheckRom accepted
@@ -806,6 +807,34 @@ void OfferExport(const std::string& path) {
 #endif
 }
 
+// ---- Game Boy save editor (debug option) ----------------------------------------------------------------------------
+
+Port::SaveEditor gSaveEditor; // Stadion's editor in Game Boy mode, drawn in place of the launcher's panels while open
+
+// A cartridge whose save the editor knows: western Red/Blue/Green/Yellow/Gold/Silver/Crystal (Japanese carts, header
+// destination byte 0x14A = 0, and Korean Gold/Silver, game code ending in K, lay their saves out differently).
+bool EditableGbCart(const std::string& rom, const std::string& kind) {
+    static const std::set<std::string> kinds = { "red", "blue", "green", "yellow", "gold", "silver", "crystal" };
+    if (!kinds.count(kind)) return false;
+    std::ifstream f(fs::u8path(rom), std::ios::binary);
+    char head[0x150] = {};
+    return f.read(head, sizeof(head)) && head[0x14A] != 0 && head[0x142] != 'J' && head[0x142] != 'K';
+}
+
+// Opens the save editor on the Game Boy save of the player card gbSlot (Stadium 2's own progress is the Save editor
+// panel's job: the Stadium save codec here is Stadium 1's).
+void OpenGbSaveEditor(const State& s, int gbSlot) {
+    std::vector<Port::SaveEditorGb> gbs;
+    for (int i = 0; i < 4; i++) {
+        const GbSlot& g = s.gb[i];
+        gbs.push_back({ "Player " + std::to_string(i + 1), i == gbSlot ? GbSave(g) : "", g.rom });
+    }
+    std::string error;
+    if (!gSaveEditor.Open("", gbs, gbSlot, &error)) {
+        SDL_Log("save editor: cannot open the Game Boy save: %s", error.c_str());
+    }
+}
+
 // ---- look: Launcher.swift's Theme and fonts --------------------------------------------------------------------------
 
 ImU32 Hex(uint32_t rgb, float a = 1.0f) {
@@ -842,8 +871,8 @@ void LoadFonts(const State&) {
     // lacks, come from hippodrome-utils' Unifont subset (fonts/unifont_subset.otf in diaulos.o2r), merged in.
     static std::string unifont;
     if (unifont.empty() && !Port::ReadAppFile("fonts/unifont_subset.otf", unifont)) unifont.clear();
-    // ♂ / ♀, and the letters past Latin-1 of the language prompt in the system language (Japanese, Korean): only the
-    // ones its strings use, so the atlas stays small
+    // ♂ / ♀, the letters past Latin-1 of the language prompt in the system language (Japanese, Korean) and of the
+    // languages' own names (the Language menu): only the ones these strings use, so the atlas stays small
     static ImVector<ImWchar> kSymbols;
     if (kSymbols.empty()) {
         ImFontGlyphRangesBuilder builder;
@@ -851,12 +880,17 @@ void LoadFonts(const State&) {
         builder.AddChar(0x2642);
         const std::string locale = SystemLanguage();
         if (!locale.empty()) {
-            for (const char* id : { "LANGUAGE_PROMPT_LANGUAGE_ROM_UNSUPPORTED", "LANGUAGE_PROMPT_OK" }) { // (Japanese)
+            for (const char* id : { "LANGUAGE_PROMPT_OFFICIAL", "LANGUAGE_PROMPT_OFFICIAL_UNSUPPORTED",
+                                    "LANGUAGE_PROMPT_UNOFFICIAL", "LANGUAGE_PROMPT_QUESTION", "LANGUAGE_PROMPT_NO",
+                                    "LANGUAGE_PROMPT_YES", "LANGUAGE_PROMPT_AFTER", "LANGUAGE_PROMPT_OK" }) {
                 builder.AddText(Port::PortString(id, locale.c_str()));
             }
             for (const char* code : { "en", "es", "jp", "pt", "de", "ko", "fr", "it" }) {
                 builder.AddText(LanguageName(code, locale).c_str());
             }
+        }
+        for (const char* id : { "LANGUAGE_NATIVE_JP", "LANGUAGE_NATIVE_KO" }) {
+            builder.AddText(Port::PortString(id, "en"));
         }
         builder.BuildRanges(&kSymbols);
     }
@@ -876,7 +910,7 @@ void LoadFonts(const State&) {
     };
     for (float scale : {0.625f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f}) {
         gFontSets.push_back(
-            {scale, {add(13, scale), add(11, scale), add(16, scale, true), add(20, scale), add(32, scale)}});
+            {scale, {add(13, scale, true), add(11, scale, true), add(16, scale, true), add(20, scale), add(32, scale)}});
     }
 }
 
@@ -908,8 +942,9 @@ struct Input {
 };
 const Input kInputs[] = {
     { "A", BTN_A, Ship::UP },           { "B", BTN_B, Ship::UP },
-    { "Z", BTN_Z, Ship::UP },           { "Start", BTN_START, Ship::UP },
-    { "L", BTN_L, Ship::UP },           { "R", BTN_R, Ship::UP },
+    { "Z", BTN_Z, Ship::UP },           { "LZ", PORT_BTN_LZ, Ship::UP }, // LZ: the port's extra button (Engine.cpp)
+    { "Start", BTN_START, Ship::UP },   { "L", BTN_L, Ship::UP },
+    { "R", BTN_R, Ship::UP },
     { "D-Pad Up", BTN_DUP, Ship::UP },  { "D-Pad Down", BTN_DDOWN, Ship::UP },
     { "D-Pad Left", BTN_DLEFT, Ship::UP }, { "D-Pad Right", BTN_DRIGHT, Ship::UP },
     { "C Up", BTN_CUP, Ship::UP },      { "C Down", BTN_CDOWN, Ship::UP },
@@ -1246,8 +1281,20 @@ class LauncherWindow : public Ship::GuiWindow {
         if (getenv("PORT_LAUNCHER_OPEN_ENHANCEMENTS") != nullptr && !mEnhancementsTestOpened) { // test hook
             mEnhancementsTestOpened = mEnhancements = true;
         }
-        if (mTools) {
+        if (getenv("PORT_LAUNCHER_OPEN_CHEATS") != nullptr && !mCheatsTestOpened) { // test hook (as OPEN_TOOLS)
+            mCheatsTestOpened = mCheats = true;
+        }
+        if (getenv("PORT_LAUNCHER_OPEN_SAVE_EDITOR") != nullptr && !mSaveEditorTestOpened) { // test hook (as OPEN_TOOLS)
+            mSaveEditorTestOpened = mSaveEditor = true;
+        }
+        if (gSaveEditor.IsOpen()) {
+            EditorPanel(16, 58, DesignW() - 32, kH - 58 - 16);
+        } else if (mTools) {
             ToolsPanel(16, 58, DesignW() - 32, 366);
+        } else if (mSaveEditor) {
+            SaveEditorPanel(16, 58, DesignW() - 32, 366);
+        } else if (mCheats) {
+            CheatsPanel(16, 58, DesignW() - 32, 366);
         } else if (mControls) {
             ControlsPanel(16, 58, DesignW() - 32, 366);
         } else if (mEnhancements) {
@@ -1262,9 +1309,11 @@ class LauncherWindow : public Ship::GuiWindow {
                 PlayerCard(i, 16 + i * (cardW + 14), 58, cardW, 366);
             }
         }
-        ImGui::BeginDisabled(mCapture >= 0);
-        BottomBar(0, 440, DesignW(), 116);
-        ImGui::EndDisabled();
+        if (!gSaveEditor.IsOpen()) { // (the editor takes the whole page under the header)
+            ImGui::BeginDisabled(mCapture >= 0);
+            BottomBar(0, 440, DesignW(), 116);
+            ImGui::EndDisabled();
+        }
         ImGui::EndDisabled();
         if (prompt) {
             LanguagePrompt(s);
@@ -1295,12 +1344,39 @@ class LauncherWindow : public Ship::GuiWindow {
     bool mToolsTestOpened = false, mTools = false;
     void Tools() {
         const bool testOpen = getenv("PORT_LAUNCHER_OPEN_TOOLS") != nullptr && !mToolsTestOpened;
-        ImGui::BeginDisabled(mCapture >= 0);
+        ImGui::BeginDisabled(mCapture >= 0 || (gSaveEditor.IsOpen() && !Handheld()));
         const bool opened = Button("Files & help", DesignW() - 160, 8, 144, 30);
+        // Cheats (Debug only, beside Files & help: turning Debug off clears them; on handhelds: Files & help > Cheats)
+        const bool cheatsSet = Port::AnyCheatSet();
+        if (!Handheld() && mState->debug) {
+            const uint32_t on = cheatsSet ? 0x8A5A12 : Theme::button; // amber while a cheat is set
+            if (ColorButton(mCheats ? "Players" : "Cheats", DesignW() - 270, 8, 100, 30, mCheats ? Theme::button : on,
+                            mCheats || !cheatsSet ? Theme::buttonHover : 0xA06A1A) && mCapture < 0) {
+                mCheats = !mCheats;
+                mCheatsLoaded = false;
+                mGraphics = mControls = mTools = mSound = mEnhancements = mSaveEditor = false;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip(cheatsSet ? "Cheats are on (they are kept for the next start). Click to see or turn them off."
+                                            : "Battle cheats for each player and Game Boy GameShark codes (all off)");
+            }
+        }
+        // Save editor (Debug, beside Cheats; on handhelds: Files & help > Save editor)
+        if (!Handheld() && mState->debug) {
+            if (Button(mSaveEditor ? "Players" : "Save editor", DesignW() - 390, 8, 110, 30) && mCapture < 0) {
+                mSaveEditor = !mSaveEditor;
+                mSaveEditorLoaded = false;
+                mGraphics = mControls = mTools = mSound = mEnhancements = mCheats = false;
+            }
+            if (ImGui::IsItemHovered()) {
+                ImGui::SetTooltip("Stadium 2 progress in the active save: castle, cups, Rival, round, Free Battle stages");
+            }
+        }
         ImGui::EndDisabled();
         if ((opened && mCapture < 0) || testOpen) {
             mToolsTestOpened = true;
             mTools = !mTools;
+            mCheats = mSaveEditor = false;
             mCheckFresh = false; // (the setup check runs again when the page opens)
             mToolsStatus.clear();
             if (Handheld()) GoToPage(mTools ? kPageTools : kPageHome);
@@ -1422,6 +1498,18 @@ class LauncherWindow : public Ship::GuiWindow {
             if (Check("COM Pokémon at 1 HP (one hit wins a round)", &weak, lx, ly)) {
                 CVarSetInteger("gLauncher.DebugWeakCom", weak ? 1 : 0);
             }
+            ly += bh + 4;
+            if (hh && Button(Port::AnyCheatSet() ? "Cheats (on)" : "Cheats", lx, ly, 120, bh)) { // (desktop: the header)
+                mTools = false;
+                GoToPage(kPageCheats);
+            }
+            if (hh && Button("Save editor", lx + 126, ly, 120, bh)) {
+                mTools = false;
+                GoToPage(kPageSaveEditor);
+            }
+            if (hh) ly += bh + 4;
+            // (Port_DebugMenuEnabled: with Debug checked, the main menu's Options opens the game's debug menu)
+            Text(lx, ly + 4, "Main menu > Options opens the debug menu (Battle Debug: its last row)", gFonts.small, Theme::dim);
             ly += bh + 4;
         }
 
@@ -1682,7 +1770,13 @@ class LauncherWindow : public Ship::GuiWindow {
             Pick(&g.save, false, kGbSaveFilter, 2, save);
         }
 
-        Text(x + 12, y + h - 26, "Transfer Pak · controller " + std::to_string(i + 1), gFonts.small, Theme::dim);
+        // Debug: edit the Game Boy save (western carts); the footer gets shorter
+        const bool editable = s.debug && !save.empty() && EditableGbCart(g.rom, info.kind);
+        Text(x + 12, y + h - 26, (editable ? "Controller " : "Transfer Pak · controller ") + std::to_string(i + 1),
+             gFonts.small, Theme::dim);
+        if (editable && Button("Edit save", x + w - 90, y + h - 33, 80, 26)) {
+            OpenGbSaveEditor(s, i);
+        }
         ImGui::PopID();
     }
 
@@ -2156,6 +2250,23 @@ class LauncherWindow : public Ship::GuiWindow {
         Text(x + 110, y + 15, "Changes apply at once and are kept for the next start.", gFonts.small, Theme::dim);
         if (Button("Done", x + w - 108, y + 9, 94, 26)) {
             mGraphics = false;
+            mGraphicsTab = 0;
+        }
+        // tabs left of Done: the picture settings and their presets, or the text font (it had no room above the presets)
+        if (getenv("PORT_LAUNCHER_GRAPHICS_TAB") != nullptr && !mGraphicsTabTestSet) { // test hook
+            mGraphicsTabTestSet = true;
+            mGraphicsTab = atoi(getenv("PORT_LAUNCHER_GRAPHICS_TAB")) != 0 ? 1 : 0;
+        }
+        {
+            const uint32_t lit = 0x23406B;
+            const char* tabs[] = { "Picture", "Font" };
+            for (int i = 0; i < 2; i++) {
+                const bool on = mGraphicsTab == i;
+                if (ColorButton(tabs[i], x + w - 108 - (2 - i) * 90, y + 9, 84, 26, on ? lit : Theme::button,
+                                on ? lit : Theme::buttonHover)) {
+                    mGraphicsTab = i;
+                }
+            }
         }
         dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
 
@@ -2165,6 +2276,15 @@ class LauncherWindow : public Ship::GuiWindow {
             Text(lx, ry + 5, name, gFonts.body);
             Text(tx, ry + 1, hint, gFonts.small, Theme::dim);
         };
+        if (mGraphicsTab == 1) {
+            // the glyphs of the Portuguese, Japanese and Korean translations (src/port/text_glyphs.cpp): Unifont by
+            // default, or the prototype Pop font (as Plethron's "Text font")
+            label("Text font", "Letters of the Portuguese, Japanese\nand Korean translations. Pop is a prototype.");
+            int c = Choice("textfont", { "Unifont", "Pop" }, CVarGetInteger("gPort.TextFont", 0) == 1 ? 1 : 0, cx, ry, 84);
+            if (c >= 0) CVarSetInteger("gPort.TextFont", c);
+            CVarSave();
+            return;
+        }
         auto onOff = [&](const char* id, bool on) { return Choice(id, { "On", "Off" }, on ? 0 : 1, cx, ry); };
 
         // Display: windowed or (borderless) fullscreen; the launcher keeps its own window, the game gets this on Play.
@@ -2259,6 +2379,7 @@ class LauncherWindow : public Ship::GuiWindow {
             if (c >= 0) CVarSetInteger("gPort.FrameSkip", c == 0 ? 1 : 0);
         }
 
+
         // presets: lit when the settings match one (Display is not part of them). Recommended is picked for this
         // machine's graphics chip and the game window's size (graphics_advisor.h).
         const Port::GraphicsPick& pick = Recommended();
@@ -2323,23 +2444,59 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE") != nullptr && !mEnhancementsPageTestSet) { // test hook
             mEnhancementsPageTestSet = true;
-            mEnhancementsPage = atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")) != 0 ? 1 : 0;
+            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 3);
         }
-        // two pages: the enhancements every Stadium port has (hippodrome-utils docs/specs) and this game's own
-        // (docs/specs/game_specific/2)
         {
-            const int p = Choice("enh-page", { "All games", "Stadium 2" }, mEnhancementsPage, lx, y + 56, 110);
+            const int p = Choice("enh-page", { "Quality of Life", "Gameplay", "Stat Exp", "Aesthetics" }, mEnhancementsPage, lx, y + 56, 110);
             if (p >= 0) mEnhancementsPage = p;
         }
+        if (mEnhancementsPage == 2) {
+            StatExpPanel(x, y + 86, w, h - 86);
+            return;
+        }
         float ry = y + 98;
+        // the Gameplay page holds six rows: a closer step keeps them inside the panel (three hint lines still fit)
+        const float step = mEnhancementsPage == 1 ? 44 : 52;
         auto row = [&](const char* name, const char* id, const char* hint, bool on) {
             Text(lx, ry + 5, name, gFonts.body);
             Text(tx, ry + 1, hint, gFonts.small, Theme::dim);
             const int c = Choice(id, { "On", "Off" }, on ? 0 : 1, cx, ry);
-            ry += 52;
+            ry += step;
             return c;
         };
         int c;
+        if (mEnhancementsPage == 3) { // Aesthetics: how the Pokémon look
+            {
+                // three wider choices (CVar gEnhancements.HueChoice: 2 restricted, 1 unrestricted, 0 off; hue_choice.c)
+                static const int kModes[3] = { 2, 1, 0 };
+                const int mode = CVarGetInteger("gEnhancements.HueChoice", 2);
+                int chosen = 2;
+                for (int i = 0; i < 3; i++) {
+                    if (kModes[i] == mode) chosen = i;
+                }
+                Text(lx, ry + 5, "Hue choice", gFonts.body);
+                c = Choice("hue", { "Restricted", "Unrestricted", "Off" }, chosen, cx, ry, 96);
+                // the hint beside the three wider choices (they reach past tx)
+                Text(cx + 3 * 96 + 24, ry + 1,
+                     "Pick each Pokémon's colour on its card in the team entry screens:\n"
+                     "L / R (15° steps), the stick (smooth) or the D-pad (1°), Z for the game's own.\n"
+                     "Restricted: only the hues a nickname can give that species.\n"
+                     "Kept in a file beside the save.",
+                     gFonts.small, Theme::dim);
+                if (c >= 0) {
+                    CVarSetInteger("gEnhancements.HueChoice", kModes[c]);
+                    CVarSave();
+                }
+                ry += 72; // its hint has four lines
+            }
+            c = row("GSC shiny colours\n(experimental)", "gsc-shiny",
+                    "EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes\n"
+                    "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
+                    "Needs a Gold, Silver or Crystal cart in a Transfer Pak slot. Off by default.",
+                    Port_Enh_GscShinyEnabled() != 0);
+            if (c >= 0) Port_Enh_SetGscShinyEnabled(c == 0);
+            return;
+        }
         if (mEnhancementsPage == 1) {
             c = row("Continues glitch fix", "continues",
                     "In a Stadium cup, \"Continue w/o suspending\" uses up a continue as Continue does, so a\n"
@@ -2353,6 +2510,18 @@ class LauncherWindow : public Ship::GuiWindow {
                     mContinueWarning = true;
                 }
             }
+            {
+                // three choices (CVar gEnhancements.GlcContinues: 0 Off, 1 On, 2 Cup; CONTINUES_IN_GLC.md's text)
+                Text(lx, ry + 5, "Continues in castle", gFonts.body);
+                c = Choice("glc-continues", { "Off", "On", "Cup" }, Port_Enh_GlcContinuesMode(), cx, ry, 50);
+                Text(tx, ry + 1,
+                     "Rewards continues for clearing Gym Leader Castle fights without a single Pokémon fainting. \"On\" keeps\n"
+                     "the current format, while \"Cup\" redesigns the castle to behave like the Stadium Cups, where players\n"
+                     "fight trainers in sets of 8 in a row. Additional trainers are added so each cup has 8 trainers.",
+                     gFonts.small, Theme::dim);
+                if (c >= 0) Port_Enh_SetGlcContinuesMode(c);
+                ry += step;
+            }
             c = row("Harder vs Rival", "rival",
                     "The Rival brings six Pokémon instead of three: Gengar, Celebi and Magneton join him in round 1,\n"
                     "Mew, Snorlax and Tyranitar in round 2. Off by default.",
@@ -2364,11 +2533,16 @@ class LauncherWindow : public Ship::GuiWindow {
                     Port_Enh_SeededCupEnabled() != 0);
             if (c >= 0) Port_Enh_SetSeededCupEnabled(c == 0);
             c = row("Mobile Stadium", "mobile-stadium",
-                    "Enables the main menu's MOBILE STADIUM entry (cut from the US version) for a Pokémon Crystal cartridge in\n"
-                    "the Transfer Pak: edit teams, rules and a profile and battle with them. A US cartridge has no Mobile data, so\n"
-                    "it is kept in <save>.mobile next to the save (the save is never touched), starting from your party. Off by default.",
+                    "Restores the main menu's MOBILE STADIUM (cut from the US release) for a Pokémon Crystal cart:\n"
+                    "edit teams, rules and a profile and battle with them. Its data is kept in <save>.mobile,\n"
+                    "starting from your party; the save itself is never touched. Off by default.",
                     Port_Enh_MobileStadiumEnabled() != 0);
             if (c >= 0) Port_Enh_SetMobileStadiumEnabled(c == 0);
+            c = row("Focus Band-Future Sight\ninteraction fix", "focus-band-future-sight",
+                    "When Future Sight lands, the Focus Band check uses the target's own item, as in Gold, Silver\n"
+                    "and Crystal. The original checks the item of the last move's target that turn instead.",
+                    Port_Enh_FocusBandFutureSightFixEnabled() != 0);
+            if (c >= 0) Port_Enh_SetFocusBandFutureSightFixEnabled(c == 0);
             return;
         }
         c = row("Order queueing", "queue",
@@ -2386,24 +2560,131 @@ class LauncherWindow : public Ship::GuiWindow {
                 "learned about its trainers: their teams, the moves seen and Speed estimates. Kept beside the save.",
                 Port_Enh_TrainerMemoryEnabled() != 0);
         if (c >= 0) Port_Enh_SetTrainerMemoryEnabled(c == 0);
-        {
-            // three wider choices (CVar gEnhancements.HueChoice: 2 restricted, 1 unrestricted, 0 off; hue_choice.c)
-            static const int kModes[3] = { 2, 1, 0 };
-            const int mode = CVarGetInteger("gEnhancements.HueChoice", 2);
-            int chosen = 2;
-            for (int i = 0; i < 3; i++) {
-                if (kModes[i] == mode) chosen = i;
+        c = row("Stick as D-pad", "analog-to-digital",
+                "The analog stick also works as the D-pad in the menus, except where the game uses the stick\n"
+                "itself (mini-games, My Room's cursor) and on the hue choice card.",
+                Port_Enh_AnalogToDigitalEnabled() != 0);
+        if (c >= 0) Port_Enh_SetAnalogToDigitalEnabled(c == 0);
+    }
+
+    // ---- Stat Exp difficulty (hippodrome-utils docs/specs/STATEXP_DIFFICULTY.md) ----
+    // Four bounds: the rental Pokémon's Minimum and Maximum, the opponents' Minimum and Maximum. Each is a list of
+    // Vanilla, the five presets and Custom (a slider, 0-65535). A Minimum above its Maximum moves the other bound
+    // (hu_se_bounds_fix). Saved at once (gEnhancements.StatExp.*, Port_Enh_SetStatExpBounds).
+    static std::string StatExpBoundText(const hu_se_bound& b, hu_se_side side, bool isMin) {
+        uint16_t v;
+        if (!hu_se_bound_value(&b, side, &v)) return isMin ? "no floor" : "no ceiling";
+        return std::to_string(v);
+    }
+    // one bound's list (a dropdown) and, for Custom, its slider; returns true when the bound changed
+    bool StatExpBoundControl(const char* id, hu_se_bound& b, hu_se_side side, bool isMin, float x, float y) {
+        bool changed = false;
+        const float fh = ImGui::GetFontSize();
+        ImGui::SetCursorScreenPos(P(x, y));
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * mScale, std::max(0.0f, (26 * mScale - fh) / 2)));
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, HexV(Theme::button));
+        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, HexV(Theme::buttonHover));
+        ImGui::PushStyleColor(ImGuiCol_Button, HexV(Theme::button));
+        ImGui::PushStyleColor(ImGuiCol_ButtonHovered, HexV(Theme::buttonHover));
+        ImGui::PushStyleColor(ImGuiCol_PopupBg, HexV(Theme::card));
+        ImGui::PushStyleColor(ImGuiCol_Header, HexV(0x23406B));
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, HexV(Theme::buttonHover));
+        ImGui::SetNextItemWidth(120 * mScale);
+        const std::string comboId = std::string("##se-") + id;
+        if (ImGui::BeginCombo(comboId.c_str(), hu_se_mode_name(b.mode), ImGuiComboFlags_HeightLargest)) {
+            ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+            ImGui::SetWindowFontScale(mScale);
+            for (int m = 0; m < HU_SE_MODE_COUNT; m++) {
+                ImGui::PushID(m);
+                if (ImGui::Selectable(hu_se_mode_name(m), m == b.mode) && m != b.mode) {
+                    b.mode = (uint8_t)m;
+                    changed = true;
+                }
+                if (m == b.mode && ImGui::IsWindowAppearing()) ImGui::SetItemDefaultFocus();
+                if (m >= HU_SE_CASUAL && m <= HU_SE_KAIZO) {
+                    const std::string v = std::to_string(hu_se_preset_value(m, side));
+                    ImGui::SameLine(ImGui::GetContentRegionMax().x - ImGui::CalcTextSize(v.c_str()).x);
+                    ImGui::TextColored(HexV(Theme::dim), "%s", v.c_str());
+                }
+                ImGui::PopID();
             }
-            Text(lx, ry + 5, "Hue choice", gFonts.body);
-            c = Choice("hue", { "Restricted", "Unrestricted", "Off" }, chosen, cx, ry, 96);
-            Text(lx, ry + 33,
-                 "Pick each Pokémon's colour on its card in the team entry screens: L / R (15° steps) or the stick (smooth),\n"
-                 "Z for the game's own. Restricted: only the hues a nickname can give that species. Kept in a file beside the save.",
-                 gFonts.small, Theme::dim);
-            if (c >= 0) {
-                CVarSetInteger("gEnhancements.HueChoice", kModes[c]);
-                CVarSave();
+            ImGui::EndCombo();
+        }
+        ImGui::PopStyleColor(7);
+        ImGui::PopStyleVar(1);
+        ImGui::SetWindowFontScale(1.0f);
+        const float sx = x + 132, sw = 300;
+        if (b.mode == HU_SE_CUSTOM) {
+            int v = b.custom;
+            const std::string sid = std::string("##se-slider-") + id;
+            if (Handheld()) { // the D-pad cannot drag a slider: - and + in steps of 1024
+                if (Button(("-" + sid).c_str(), sx, y, 34, 26)) v = std::max(0, v - 1024);
+                if (Button(("+" + sid).c_str(), sx + sw - 34, y, 34, 26)) v = std::min((int)HU_STAT_EXP_MAX, v + 1024);
+                ImGui::GetWindowDrawList()->AddRectFilled(P(sx + 40, y), P(sx + sw - 40, y + 26), Hex(Theme::button),
+                                                          5 * mScale);
+                Text(sx + sw / 2 - 20, y + 5, std::to_string(v), gFonts.body);
+            } else {
+                ImGui::SetCursorScreenPos(P(sx, y));
+                ImGui::SetNextItemWidth(sw * mScale);
+                ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * mScale, std::max(0.0f, (26 * mScale - fh) / 2)));
+                ImGui::PushStyleColor(ImGuiCol_FrameBg, HexV(Theme::button));
+                ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, HexV(Theme::buttonHover));
+                ImGui::PushStyleColor(ImGuiCol_FrameBgActive, HexV(Theme::buttonHover));
+                ImGui::PushStyleColor(ImGuiCol_SliderGrab, HexV(0x4A6FB8));
+                ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, HexV(0x6E95E6));
+                ImGui::SetWindowFontScale(mScale);
+                ImGui::SliderInt(sid.c_str(), &v, 0, HU_STAT_EXP_MAX, "%d", ImGuiSliderFlags_AlwaysClamp);
+                ImGui::SetWindowFontScale(1.0f);
+                ImGui::PopStyleColor(5);
+                ImGui::PopStyleVar(1);
             }
+            if (v != b.custom) {
+                b.custom = (uint16_t)v;
+                changed = true;
+            }
+        } else {
+            Text(sx, y + 5, StatExpBoundText(b, side, isMin), gFonts.small, Theme::dim);
+        }
+        return changed;
+    }
+
+    void StatExpPanel(float x, float y, float w, float h) {
+        const float lx = x + 14;
+        float ty = y + 12;
+        Text(lx, ty,
+             "Holds each Pokémon's Stat Exp (0-65535 per stat, Gen 2's EVs) between a Minimum and a Maximum.\n"
+             "Vanilla leaves the game's own values. Not used in Free Battle.",
+             gFonts.small, Theme::dim);
+        ty += 42;
+        struct Group {
+            hu_se_side side;
+            const char* title;
+            const char* hint;
+        };
+        static const Group kGroups[2] = {
+            { HU_SE_RENTAL, "Rental Pokémon", "Your rentals: higher is easier.\nYour own Game Boy Pokémon keep theirs." },
+            { HU_SE_OPPONENT, "Opponent Pokémon", "The COM trainers' Pokémon:\nhigher is harder." },
+        };
+        for (const Group& g : kGroups) {
+            hu_se_bounds b;
+            Port_Enh_StatExpBounds(g.side, &b);
+            Text(lx, ty + 5, g.title, gFonts.body);
+            Text(lx + 700, ty + 1, g.hint, gFonts.small, Theme::dim);
+            const std::string base = g.side == HU_SE_RENTAL ? "rental" : "opponent";
+            Text(lx + 160, ty + 5, "Minimum", gFonts.small, Theme::dim);
+            const bool minChanged = StatExpBoundControl((base + "-min").c_str(), b.min, g.side, true, lx + 230, ty);
+            Text(lx + 160, ty + 45, "Maximum", gFonts.small, Theme::dim);
+            const bool maxChanged = StatExpBoundControl((base + "-max").c_str(), b.max, g.side, false, lx + 230, ty + 40);
+            if (minChanged || maxChanged) {
+                hu_se_bounds_fix(&b, g.side, minChanged);
+                Port_Enh_SetStatExpBounds(g.side, &b);
+            }
+            ty += 90;
+        }
+        if (Button("All Vanilla##statexp", lx, ty, 120, 26)) {
+            const hu_se_bounds v = hu_se_bounds_vanilla();
+            Port_Enh_SetStatExpBounds(HU_SE_RENTAL, &v);
+            Port_Enh_SetStatExpBounds(HU_SE_OPPONENT, &v);
         }
     }
 
@@ -2435,6 +2716,282 @@ class LauncherWindow : public Ship::GuiWindow {
         if (Button("No", lx + 104, ty, 94, 28)) {
             mContinueWarning = false;
         }
+    }
+
+    // ---- Save editor (Debug): Stadium 2's progress record in the active save (save_editor/stadium2_progress.h), the
+    // fields the debug ROM's Back Up Editor sets. Edits are kept in the panel until Save writes them (the previous file
+    // goes to <save>.backups). Shown in place of the player cards.
+    Port::Stadium2Save::File mSaveFile;
+    Port::Stadium2Save::Progress mSaveEdit, mSaveLoaded;
+    bool mSaveEditorLoaded = false, mSaveEditorOk = false, mSaveEditorTestOpened = false;
+    std::string mSaveEditorStatus;
+    void LoadSaveEditor() {
+        std::string error;
+        mSaveEditorOk = mSaveFile.Load(mState->save, &error);
+        mSaveEditorLoaded = true;
+        if (mSaveEditorOk) {
+            mSaveEdit = mSaveLoaded = mSaveFile.Get();
+            mSaveEditorStatus = mSaveFile.HadRecord() ? "" : "No progress yet in this save: you start from a new game's.";
+        } else {
+            mSaveEditorStatus = error;
+        }
+    }
+    static bool SameProgress(const Port::Stadium2Save::Progress& a, const Port::Stadium2Save::Progress& b) {
+        if (a.round2 != b.round2 || a.stages != b.stages) return false;
+        for (int i = 0; i < 2; i++) {
+            const auto &x = a.rounds[i], &y = b.rounds[i];
+            if (x.johto != y.johto || x.kanto != y.kanto || x.elite4 != y.elite4 || x.littleCup != y.littleCup ||
+                x.pokeCup != y.pokeCup || x.challengeCup != y.challengeCup || x.primeCup != y.primeCup ||
+                x.rivalDefeated != y.rivalDefeated || x.rivalArrives != y.rivalArrives || x.castleIntros != y.castleIntros) {
+                return false;
+            }
+        }
+        return true;
+    }
+    // a hexadecimal value field; true when it changed
+    bool HexField(const char* id, uint16_t* v, float x, float y, float w) {
+        ImGui::SetCursorScreenPos(P(x, y));
+        ImGui::SetNextItemWidth(w * mScale);
+        if (gFonts.body != nullptr) ImGui::PushFont(gFonts.body);
+        ImGui::SetWindowFontScale(mScale);
+        const bool changed = ImGui::InputScalar(id, ImGuiDataType_U16, v, nullptr, nullptr, "%04X",
+                                                ImGuiInputTextFlags_CharsHexadecimal);
+        ImGui::SetWindowFontScale(1.0f);
+        if (gFonts.body != nullptr) ImGui::PopFont();
+        NavItem();
+        return changed;
+    }
+    void SaveEditorRound(int i, float x, float y, float w) {
+        using namespace Port::Stadium2Save;
+        Round& r = mSaveEdit.rounds[i];
+        Section(x, y, w, i == 0 ? "ROUND 1" : "ROUND 2");
+        float ry = y + 28;
+        const std::string n = std::to_string(i);
+        // castle rooms: the value as bits (the Back Up Editor sets them all at once)
+        struct Castle {
+            const char* label;
+            uint16_t* value;
+            uint16_t all;
+            const char* hint;
+        };
+        const Round full = ClearedRound();
+        const Castle castles[] = {
+            { "Castle: Johto", &r.johto, full.johto, "GYM LEADER-JYOTO: one bit per Johto castle room beaten (bit 8 opens the Elite Four)" },
+            { "Castle: Kanto", &r.kanto, full.kanto, "GYM LEADER-KANTO: one bit per Kanto castle room beaten" },
+            { "Elite Four", &r.elite4, full.elite4, "ELITE FOUR: one bit per Elite Four battle won" },
+        };
+        for (const Castle& c : castles) {
+            Text(x, ry + 4, c.label, gFonts.body);
+            ImGui::SetCursorScreenPos(P(x, ry));
+            ImGui::InvisibleButton((std::string(c.label) + "##tip" + n).c_str(), ImVec2(120 * mScale, 26 * mScale));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", c.hint);
+            HexField(("##" + std::string(c.label) + n).c_str(), c.value, x + 126, ry, 70);
+            if (Button(("All##" + std::string(c.label) + n).c_str(), x + 204, ry, 46, 26)) *c.value = c.all;
+            if (Button(("None##" + std::string(c.label) + n).c_str(), x + 256, ry, 52, 26)) *c.value = 0;
+            ry += 32;
+        }
+        // cups: four bits each, as the Back Up Editor sets them
+        struct Cup {
+            const char* label;
+            uint8_t* value;
+        };
+        const Cup cups[] = { { "Little Cup", &r.littleCup }, { "Poké Cup", &r.pokeCup },
+                             { "Prime Cup", &r.primeCup }, { "Challenge Cup", &r.challengeCup } };
+        for (int c = 0; c < 4; c++) {
+            const float cx = x + (c % 2) * (w / 2), cy = ry + (c / 2) * 30;
+            Text(cx, cy + 5, cups[c].label, gFonts.small);
+            for (int b = 0; b < 4; b++) {
+                bool on = (*cups[c].value >> b) & 1;
+                if (Check(("##cup" + n + std::to_string(c) + std::to_string(b)).c_str(), &on, cx + 80 + b * 19, cy)) {
+                    *cups[c].value = (uint8_t)(on ? (*cups[c].value | (1 << b)) : (*cups[c].value & ~(1 << b)));
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s: cleared bit %d (the Back Up Editor sets all four)", cups[c].label, b);
+            }
+        }
+        ry += 64;
+        bool defeated = r.rivalDefeated != 0, arrives = r.rivalArrives != 0, intros = r.castleIntros != 0;
+        if (Check(("Rival defeated##" + n).c_str(), &defeated, x, ry)) r.rivalDefeated = defeated ? 1 : 0;
+        if (Check(("Rival waiting##" + n).c_str(), &arrives, x + 136, ry)) r.rivalArrives = arrives ? 1 : 0;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("RIVAL ARRIVES: the Rival waits in White City");
+        ry += 28;
+        if (Check(("Castle intros seen##" + n).c_str(), &intros, x, ry)) r.castleIntros = intros ? 0xFF : 0;
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("GYMLEADER-DEMO: the castle's Team Rocket and Elite Four intros are skipped");
+        ry += 34;
+        if (Button(("Clear the round##" + n).c_str(), x, ry, 130, 26)) {
+            const uint8_t defeatedNow = r.rivalDefeated;
+            r = full;
+            r.rivalDefeated = defeatedNow;
+        }
+        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every castle room and cup cleared; the Rival comes on the next White City visit");
+        if (Button(("Rival waiting##preset" + n).c_str(), x + 136, ry, 116, 26)) {
+            r = full;
+            r.rivalArrives = 1;
+            r.rivalDefeated = 0;
+        }
+        if (Button(("Reset##" + n).c_str(), x + 258, ry, 56, 26)) r = Round{};
+    }
+    void SaveEditorPanel(float x, float y, float w, float h) {
+        using namespace Port::Stadium2Save;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
+        dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
+        Text(x + 14, y + 14, "SAVE EDITOR", gFonts.body, Theme::text);
+        Text(x + 130, y + 15, "Progress in " + FileName(mState->save) + " (the debug ROM's Back Up Editor fields)",
+             gFonts.small, Theme::dim);
+        if (!mSaveEditorLoaded) LoadSaveEditor();
+        const bool dirty = mSaveEditorOk && !SameProgress(mSaveEdit, mSaveLoaded);
+        ImGui::BeginDisabled(!dirty);
+        if (Button("Revert", x + w - 308, y + 9, 94, 26)) {
+            mSaveEdit = mSaveLoaded;
+            mSaveEditorStatus.clear();
+        }
+        if (Button("Save", x + w - 208, y + 9, 94, 26)) {
+            std::string error;
+            mSaveFile.Set(mSaveEdit);
+            if (mSaveFile.Save(mState->save, &error)) {
+                mSaveLoaded = mSaveEdit;
+                mSaveEditorStatus = "Saved. The previous save is kept in " + FileName(mState->save) + ".backups.";
+            } else {
+                mSaveEditorStatus = error;
+            }
+        }
+        ImGui::EndDisabled();
+        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+            mSaveEditor = false;
+            mSaveEditorLoaded = false;
+        }
+        dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
+        if (!mSaveEditorOk) {
+            Paragraph(x + 14, y + 60, w - 28, mSaveEditorStatus, gFonts.body, Theme::red);
+            return;
+        }
+        const float colW = (w - 28 - 2 * 24) / 3;
+        SaveEditorRound(0, x + 14, y + 56, colW);
+        SaveEditorRound(1, x + 14 + colW + 24, y + 56, colW);
+
+        // the save as a whole: the round switch and the Free Battle stages
+        const float gx = x + 14 + 2 * (colW + 24);
+        Section(gx, y + 56, colW, "WHOLE SAVE");
+        float gy = y + 84;
+        Text(gx, gy + 4, "Round played", gFonts.body);
+        const int round = Choice("round", { "Round 1", "Round 2" }, mSaveEdit.round2 ? 1 : 0, gx + 120, gy, 84);
+        if (round >= 0) mSaveEdit.round2 = round == 1;
+        gy += 40;
+        int stages = 0;
+        for (int b = 0; b < 30; b++) stages += (mSaveEdit.stages >> b) & 1;
+        Text(gx, gy + 4, "Free Battle stages: " + std::to_string(stages) + " of 30", gFonts.body);
+        gy += 30;
+        if (Button("All stages", gx, gy, 110, 26)) mSaveEdit.stages = kAllStages;
+        if (Button("As loaded", gx + 116, gy, 100, 26)) mSaveEdit.stages = mSaveLoaded.stages;
+        gy += 44;
+        Paragraph(gx, gy, colW, "Close the game before editing: the game writes the save itself. The values are the "
+                                "game's own bits; All sets what the Back Up Editor sets.", gFonts.small, Theme::dim);
+        if (!mSaveEditorStatus.empty()) {
+            Paragraph(x + 14, y + h - 30, w - 28, mSaveEditorStatus, gFonts.small,
+                      mSaveEditorStatus.rfind("Saved", 0) == 0 ? Theme::green : Theme::dim);
+        } else if (dirty) {
+            Text(x + 14, y + h - 30, "Not saved yet.", gFonts.small, Theme::dim);
+        }
+    }
+
+    // Cheats (cheats.h, as in Stadion and Plethron): battle cheats ticked per player, GameShark codes per Transfer Pak.
+    // All off by default; kept as port settings (gCheats.*), never in the N64 save. Shown in place of the player cards.
+    void CheatsPanel(float x, float y, float w, float h) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
+        dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
+        Text(x + 14, y + 14, "CHEATS", gFonts.body, Theme::text);
+        Text(x + 90, y + 15, "All off unless ticked. Kept for the next start; never written to the N64 save.",
+             gFonts.small, Theme::dim);
+        if (!mCheatsLoaded) {
+            for (int p = 0; p < 4; p++) {
+                const char* codes = CVarGetString(Port::GbCheatKey(p).c_str(), "");
+                snprintf(mGbCodes[p].data(), mGbCodes[p].size(), "%s", codes != nullptr ? codes : "");
+            }
+            mCheatsLoaded = true;
+        }
+        bool changed = false;
+        if (Button("All off", x + w - 208, y + 9, 94, 26)) {
+            Port::ClearCheats();
+            for (auto& codes : mGbCodes) codes[0] = '\0';
+            changed = true;
+        }
+        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+            mCheats = false;
+            mCheatsLoaded = false;
+        }
+        dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
+
+        // battle cheats (left): one row per cheat, a box per player
+        const float lx = x + 14, cx = x + 268;
+        Text(lx, y + 56, "Stadium 2 battles", gFonts.body);
+        for (int p = 0; p < 4; p++) {
+            Text(cx + p * 44 + 2, y + 58, std::to_string(p + 1) + "P", gFonts.small, Theme::dim);
+        }
+        float ry = y + 80;
+        for (int c = 0; c < PORT_CHEAT_COUNT; c++) {
+            const Port::CheatInfo& info = Port::Cheat(c);
+            const std::string key = std::string("gCheats.") + info.key;
+            Text(lx, ry + 4, info.label, gFonts.body);
+            ImGui::SetCursorScreenPos(P(lx, ry));
+            ImGui::InvisibleButton((key + "##tip").c_str(), ImVec2(240 * mScale, 26 * mScale));
+            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", info.hint);
+            int mask = CVarGetInteger(key.c_str(), 0);
+            for (int p = 0; p < 4; p++) {
+                bool on = (mask >> p) & 1;
+                const std::string id = "##" + key + std::to_string(p);
+                if (Check(id.c_str(), &on, cx + p * 44, ry)) {
+                    mask = on ? (mask | (1 << p)) : (mask & ~(1 << p));
+                    if (mask != 0) CVarSetInteger(key.c_str(), mask);
+                    else CVarClear(key.c_str());
+                    changed = true;
+                }
+                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s for player %d", info.label, p + 1);
+            }
+            ry += 30;
+        }
+        Text(lx, ry + 6, "Players by controller port. The COM never gets them.", gFonts.small, Theme::dim);
+
+        // Game Boy cheats (right): GameShark codes per Transfer Pak
+        const float gx = x + 520, gw = w - 520 - 14;
+        dl->AddRectFilled(P(gx - 14, y + 52), P(gx - 13, y + h - 12), Hex(Theme::cardBorder));
+        Text(gx, y + 56, "Game Boy (GameShark codes)", gFonts.body);
+        float gy = y + 82;
+        for (int p = 0; p < 4; p++) {
+            std::vector<std::string> errors;
+            const auto codes = Port::ParseGbCheats(mGbCodes[p].data(), &errors);
+            Text(gx, gy + 4, "Pak " + std::to_string(p + 1), gFonts.body);
+            ImGui::SetCursorScreenPos(P(gx + 56, gy));
+            ImGui::SetNextItemWidth((gw - 56) * mScale);
+            if (gFonts.body != nullptr) ImGui::PushFont(gFonts.body);
+            ImGui::SetWindowFontScale(mScale);
+            const std::string id = "##gbcodes" + std::to_string(p);
+            if (ImGui::InputTextWithHint(id.c_str(), "01VVLLHH codes, separated by spaces", mGbCodes[p].data(), mGbCodes[p].size(),
+                                         ImGuiInputTextFlags_CharsUppercase)) {
+                if (mGbCodes[p][0] != '\0') CVarSetString(Port::GbCheatKey(p).c_str(), mGbCodes[p].data());
+                else CVarClear(Port::GbCheatKey(p).c_str());
+                changed = true;
+            }
+            ImGui::SetWindowFontScale(1.0f);
+            if (gFonts.body != nullptr) ImGui::PopFont();
+            NavItem();
+            std::string status;
+            uint32_t color = Theme::dim;
+            if (!errors.empty()) {
+                status = "Not used: " + errors[0] + (errors.size() > 1 ? " (+" + std::to_string(errors.size() - 1) + ")" : "") +
+                         ". Codes are 01VVLLHH, address C000-DFFF.";
+                color = Theme::red;
+            } else if (!codes.empty()) {
+                status = std::to_string(codes.size()) + (codes.size() == 1 ? " code" : " codes") +
+                         " for the cartridge in Transfer Pak " + std::to_string(p + 1);
+            }
+            if (!status.empty()) Text(gx + 56, gy + 30, status, gFonts.small, color);
+            gy += 52;
+        }
+        Text(gx, gy + 2, "Written to the Game Boy's work RAM every frame while the GB Tower", gFonts.small, Theme::red);
+        Text(gx, gy + 18, "runs that cartridge. If you save in the Game Boy game, what they", gFonts.small, Theme::red);
+        Text(gx, gy + 34, "changed (money, items, badges...) is kept in its cartridge save.", gFonts.small, Theme::red);
+        if (changed) CVarSave();
     }
 
     void SoundPanel(float x, float y, float w, float h) {
@@ -2565,14 +3122,18 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         label += "##language";
         if (Button(label.c_str(), x + 58, y, 150, 26)) {
+            mRomsBeside = Port::FindLanguageRomsBeside(s.rom); // (looked for when the menu opens, not every frame)
             ImGui::OpenPopup("##language-menu");
         }
         if (ImGui::IsItemHovered()) {
             ImGui::SetTooltip(!s.languageRom.empty() && code.empty()
                                   ? "This ROM is not one the port knows: the game stays in English. Use the original "
-                                    "Spanish, French, German or Italian Stadium 2 dump (.z64)."
+                                    "Spanish, French, German, Italian or Japanese Stadium 2 dump (.z64)."
                                   : "ROM: the official text, signs and announcer from that country's Stadium 2 ROM "
-                                    "(the game still runs from the US ROM). AI: an AI translation of the US text.");
+                                    "(the game still runs from the US ROM; the menu lists those next to the US ROM). AI: an AI "
+                                    "translation of the US text. "
+                                    "The game's Options > VOICE picks the announcer among the Stadium 2 ROMs next to "
+                                    "the US ROM or this one.");
         }
         if (!s.languageRom.empty() && code.empty()) {
             ImGui::GetWindowDrawList()->AddCircleFilled(P(x + 52, y + 13), 3 * mScale, Hex(Theme::red));
@@ -2589,7 +3150,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 mChanged = true;
             }
             ImGui::Separator();
-            for (const char* c : { "es", "fr", "de", "it", "pt" }) {
+            for (const char* c : { "es", "fr", "de", "it", "pt", "jp", "ko" }) {
                 const bool on = s.languageRom.empty() && s.textLanguage == c;
                 if (ImGui::MenuItem((native(c) + " (AI translation)").c_str(), nullptr, on)) {
                     s.languageRom.clear();
@@ -2598,9 +3159,22 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
             }
             ImGui::Separator();
-            const std::string romItem = code.empty() ? std::string("Load a language ROM...")
-                                                     : native(code) + " (ROM): change...";
-            if (ImGui::MenuItem(romItem.c_str(), nullptr, !code.empty())) {
+            // the language ROMs in the US ROM's folder, then any other file (the same choices the VOICE row offers)
+            bool listed = false;
+            for (const auto& [c, path] : mRomsBeside) {
+                const bool on = !code.empty() && fs::u8path(s.languageRom) == fs::u8path(path);
+                listed = listed || on;
+                if (ImGui::MenuItem((native(c) + " (ROM)##" + path).c_str(), nullptr, on)) {
+                    s.languageRom = path;
+                    mChanged = true;
+                }
+                if (ImGui::IsItemHovered()) {
+                    ImGui::SetTooltip("%s", path.c_str());
+                }
+            }
+            const std::string romItem = code.empty() || listed ? std::string("Load a language ROM...")
+                                                               : native(code) + " (ROM): change...";
+            if (ImGui::MenuItem(romItem.c_str(), nullptr, !code.empty() && !listed)) {
                 Pick(&s.languageRom, false, kRomFilter, 2);
             }
             ImGui::SetWindowFontScale(1.0f);
@@ -2608,13 +3182,15 @@ class LauncherWindow : public Ship::GuiWindow {
         }
     }
 
+    std::vector<std::pair<std::string, std::string>> mRomsBeside; // the language ROMs beside the US ROM (code, path)
+
     // The first-boot language prompt (TRANSLATION.md, Language Selection Procedure), in the system language and the
     // game's: once the Stadium 2 ROM is loaded, when the system language differs from the game's and the port has
     // something for it. Stage 1 asks, stage 2 says where to change it.
     int mPromptStage = -1; // -1 not worked out yet, 0 none
     bool LanguagePromptOpen(const State& s) {
         if (mPromptStage < 0 && !s.languagePrompted && CheckRom(s.rom).empty()) {
-            mPromptStage = LanguagePromptKind(SystemLanguage(), GameLanguage(s)) != 0 ? 1 : 0;
+            mPromptStage = LanguagePromptKind(SystemLanguage(), GameLanguage(s)) != HU_LANGUAGE_PROMPT_NONE ? 1 : 0;
         }
         return mPromptStage > 0;
     }
@@ -2627,8 +3203,8 @@ class LauncherWindow : public Ship::GuiWindow {
 
     void LanguagePrompt(State& s) {
         const std::string locale = SystemLanguage(), game = GameLanguage(s);
-        const int kind = mPromptStage == 2 ? mPromptKind : LanguagePromptKind(locale, game);
-        if (kind == kPromptNone) {
+        const hu_language_prompt_kind kind = mPromptStage == 2 ? mPromptKind : LanguagePromptKind(locale, game);
+        if (kind == HU_LANGUAGE_PROMPT_NONE) {
             mPromptStage = 0;
             return;
         }
@@ -2645,11 +3221,8 @@ class LauncherWindow : public Ship::GuiWindow {
             const std::string first = in(id, locale), second = in(id, rom);
             return first == second ? first : first + "\n" + second;
         };
-        if (mPromptStage == 1 && kind == kPromptJapanese) {
-            for (const auto& lang : { locale, rom }) paragraphs.push_back(in("LANGUAGE_PROMPT_LANGUAGE_ROM_UNSUPPORTED", lang));
-            buttons = { { both("LANGUAGE_PROMPT_OK"), 2 } };
-        } else if (mPromptStage == 1) {
-            const char* id = kind == kPromptOfficial ? "LANGUAGE_PROMPT_OFFICIAL" : "LANGUAGE_PROMPT_UNOFFICIAL";
+        if (mPromptStage == 1) {
+            const char* id = hu_language_prompt_text_id(kind);
             for (const auto& lang : { locale, rom }) {
                 paragraphs.push_back(in(id, lang) + "\n" + in("LANGUAGE_PROMPT_QUESTION", lang));
             }
@@ -2684,7 +3257,7 @@ class LauncherWindow : public Ship::GuiWindow {
             ty += bh + 10;
         }
     }
-    int mPromptKind = 0;
+    hu_language_prompt_kind mPromptKind = HU_LANGUAGE_PROMPT_NONE;
     std::string mPromptRom;
 
     void BottomBar(float x, float y, float w, float h) {
@@ -2715,9 +3288,15 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (ImGui::IsItemHovered()) ImGui::SetTooltip("Import a raw 128 KiB Stadium 2 cartridge save (FlashRAM). A working copy is saved beside the launcher; the original is kept.");
         LanguageButton(s, x + 562, y + 56);
-        Check("Debug", &s.debug, x + 164, y + 88);
+        if (Check("Debug", &s.debug, x + 164, y + 88) && !s.debug) {
+            Port::ClearCheats(); // turning Debug off turns every cheat off (battle cheats and GameShark codes)
+            mCheatsLoaded = false;
+            mCheats = mSaveEditor = false;
+            mChanged = true;
+        }
         if (Button(mSound ? "Players" : "Sound", x + 234, y + 86, 96, 26)) {
             mSound = !mSound;
+            mCheats = mSaveEditor = false;
             mGraphics = mControls = mTools = mEnhancements = false;
         }
         if (ImGui::IsItemHovered()) {
@@ -2725,6 +3304,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (Button(mGraphics ? "Players" : "Graphics", x + 340, y + 86, 100, 26)) {
             mGraphics = !mGraphics;
+            mCheats = mSaveEditor = false;
             mControls = mTools = mSound = mEnhancements = false;
         }
         if (ImGui::IsItemHovered()) {
@@ -2732,10 +3312,12 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (Button(mControls ? "Players" : "Controls", x + 450, y + 86, 100, 26)) {
             mControls = !mControls;
+            mCheats = mSaveEditor = false;
             mGraphics = mTools = mSound = mEnhancements = false;
         }
         if (Button(mEnhancements ? "Players" : "Enhancements", x + 560, y + 86, 124, 26)) {
             mEnhancements = !mEnhancements;
+            mCheats = mSaveEditor = false;
             mGraphics = mControls = mTools = mSound = false;
         }
         if (ImGui::IsItemHovered()) {
@@ -2817,7 +3399,7 @@ class LauncherWindow : public Ship::GuiWindow {
             ImGui::SetTooltip("Start the game directly next time (hold Shift while starting to see this launcher)");
         }
         if (ImGui::IsKeyPressed(ImGuiKey_Enter) && romError.empty() && !mControls && !mTools && !mGraphics && !mSound &&
-            !mEnhancements) {
+            !mEnhancements && !mCheats && !mSaveEditor) {
             RequestPlay(s);
         }
         (void)mQuit;
@@ -2912,12 +3494,31 @@ class LauncherWindow : public Ship::GuiWindow {
         }
     }
 
+    // the Game Boy save editor in the rectangle (design coordinates), with the launcher's scale, fonts and focus
+    void EditorPanel(float x, float y, float w, float h) {
+        Port::SaveEditorStyle style;
+        style.scale = mScale;
+        style.body = gFonts.body;
+        style.small = gFonts.small;
+        style.game = gFonts.game;
+        style.title = gFonts.title;
+        style.handheld = Handheld();
+        style.navItem = [this] { return NavItem(); };
+        style.setDefaultFocus = [this] { mDefaultFocus = (int)mNavItems.size(); };
+        style.resetFocus = [this] { mFocusReset = true; };
+        gSaveEditor.Draw(style, P(x, y), P(x + w, y + h));
+    }
+
     void GoToPage(int page) {
         mPage = page;
         mControls = page == kPageControls;
         mGraphics = page == kPageGraphics;
         mSound = page == kPageSound;
         mEnhancements = page == kPageEnhancements;
+        mCheats = page == kPageCheats;
+        mCheatsLoaded = false;
+        mSaveEditor = page == kPageSaveEditor;
+        mSaveEditorLoaded = false;
         mFocus = -1; // the page's default item
         mNavItems.clear();
     }
@@ -2931,19 +3532,37 @@ class LauncherWindow : public Ship::GuiWindow {
             mNavBack = false;
         }
         if ((mPage == kPageControls && !mControls) || (mPage == kPageGraphics && !mGraphics) ||
-            (mPage == kPageSound && !mSound) || (mPage == kPageEnhancements && !mEnhancements)) { // the panel's Done button
+            (mPage == kPageSound && !mSound) || (mPage == kPageEnhancements && !mEnhancements) ||
+            (mPage == kPageCheats && !mCheats) || (mPage == kPageSaveEditor && !mSaveEditor)) { // the panel's Done button
             GoToPage(kPageHome);
+        }
+        if (mPage == kPageGbSaveEditor) {
+            if (mNavBack) { // B: out of a picker or the Pokémon dialog first, then close (asking about unsaved edits)
+                gSaveEditor.Back();
+                mNavBack = false;
+            }
+            if (!gSaveEditor.IsOpen()) {
+                GoToPage(kPageTransferPak);
+            }
+        } else if (gSaveEditor.IsOpen()) { // opened from a Transfer Pak card
+            GoToPage(kPageGbSaveEditor);
+            mFocusReset = true;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         Text(24, 14, "diaulos", gFonts.title);
         const char* pageName = mPage == kPageTransferPak ? "Transfer Pak" : mPage == kPageControls ? "Controls"
                                : mPage == kPageGraphics ? "Graphics" : mPage == kPageSound ? "Sound"
-                               : mPage == kPageEnhancements ? "Enhancements"
+                               : mPage == kPageEnhancements ? "Enhancements" : mPage == kPageCheats ? "Cheats"
+                               : mPage == kPageSaveEditor ? "Save editor"
+                               : mPage == kPageGbSaveEditor ? "Game Boy save"
                                : mPage == kPageTools ? "Files & help" : "";
         Text(220, 17, pageName, gFonts.body, Theme::dim);
         dl->AddRectFilled(P(0, 50), P(DesignW(), 51), Hex(Theme::cardBorder));
 
-        if (mPage == kPageTools) {
+        if (mPage == kPageGbSaveEditor) {
+            mDefaultFocus = 0; // (the editor names its own: the current section)
+            EditorPanel(16, 62, DesignW() - 32, 438);
+        } else if (mPage == kPageTools) {
             ToolsPanel(16, 62, DesignW() - 32, 430);
             mDefaultFocus = 2; // Check again (0: the header's Files & help, 1: Done)
         } else if (mPage == kPageTransferPak) {
@@ -2954,9 +3573,12 @@ class LauncherWindow : public Ship::GuiWindow {
             if (Button("Back", 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
-        } else if (mPage == kPageGraphics || mPage == kPageSound || mPage == kPageEnhancements) {
+        } else if (mPage == kPageGraphics || mPage == kPageSound || mPage == kPageEnhancements || mPage == kPageCheats ||
+                   mPage == kPageSaveEditor) {
             if (mPage == kPageGraphics) GraphicsPanel(16, 62, DesignW() - 32, 366);
             else if (mPage == kPageSound) SoundPanel(16, 62, DesignW() - 32, 366);
+            else if (mPage == kPageCheats) CheatsPanel(16, 62, DesignW() - 32, 366);
+            else if (mPage == kPageSaveEditor) SaveEditorPanel(16, 62, DesignW() - 32, 366);
             else EnhancementsPanel(16, 62, DesignW() - 32, 366);
             mDefaultFocus = 2; // the first setting (0: the header's Files & help, 1: Done)
             if (Button("Back", 16, 444, 160, 48, gFonts.game)) {
@@ -3063,7 +3685,8 @@ class LauncherWindow : public Ship::GuiWindow {
         ImVec2 min, max;
     };
     static constexpr int kPageHome = 0, kPageTransferPak = 1, kPageControls = 2, kPageTools = 3, kPageGraphics = 5,
-                         kPageSound = 6, kPageEnhancements = 7;
+                         kPageSound = 6, kPageEnhancements = 7, kPageCheats = 8, kPageSaveEditor = 9,
+                         kPageGbSaveEditor = 10;
     int mPage = kPageHome;
     std::vector<NavRect> mNavItems, mNavPrev; // this frame's and last frame's focus targets, in drawing order
     int mFocus = -1, mDefaultFocus = 0;
@@ -3079,6 +3702,11 @@ class LauncherWindow : public Ship::GuiWindow {
     Fast::Fast3dGui* mGui;
     std::shared_ptr<Ship::Window> mWindow;
     bool mControls = false; // the controls panel instead of the player cards
+    bool mCheats = false;   // the cheats panel instead of the player cards
+    bool mSaveEditor = false; // the save editor instead of the player cards
+    bool mCheatsTestOpened = false;
+    bool mCheatsLoaded = false; // the code fields hold the settings (read when the panel opens)
+    std::array<std::array<char, 512>, 4> mGbCodes{};
     bool mGraphics = false; // the graphics panel instead of the player cards
     Port::GpuFacts mGpu;     // the graphics chip (Recommended)
     bool mGpuKnown = false;
@@ -3086,7 +3714,9 @@ class LauncherWindow : public Ship::GuiWindow {
     bool mSound = false;    // the sound panel instead of the player cards
     bool mEnhancements = false; // the enhancements panel instead of the player cards
     bool mEnhancementsTestOpened = false;
-    int mEnhancementsPage = 0;           // the Enhancements panel's page: 0 all games, 1 Stadium 2
+    int mGraphicsTab = 0;                // the Graphics panel's tab: 0 Picture, 1 Font
+    bool mGraphicsTabTestSet = false;
+    int mEnhancementsPage = 0;           // the Enhancements panel's page: 0 quality of life, 1 gameplay, 2 Stat Exp, 3 aesthetics
     bool mEnhancementsPageTestSet = false;
     bool mContinueWarning = false;       // the continues glitch warning replaces the panel's rows
     bool mSoundTestOpened = false;
@@ -3311,6 +3941,7 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
             }
         }
         window->GetGui()->RemoveGuiWindow(launcher->GetName());
+        gSaveEditor.Close(); // (unsaved edits are dropped with the window)
         Store(state);
         if (!play || restart) {
             return "";
