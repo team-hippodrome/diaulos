@@ -1,0 +1,30 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy (Trainer Class and Gym Leader classes done) -> Classroom board:
+# the Elite Four class Skill Test (VS): the team select, the portraits, a Hint, then backed out.
+@save academy.class0=1 academy.class1=1
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+DOWN 60 DOWN 60 shot:e4_class
+RIGHT 60 RIGHT 60 shot:e4_vs A 600 shot:e4_i1 600 A 600 shot:e4_i2
+600 shot:e4_team
+300
+RIGHT 60 shot:e4_p2
+RIGHT 60 shot:e4_p3
+RIGHT 60 shot:e4_p4
+LEFT 60 LEFT 60 LEFT 60 shot:e4_p1
+A 300 shot:e4_confirm
+DOWN 60 A 300 shot:e4_hint
+A 300 shot:e4_hint2
+B 300 shot:e4_hint_back
+DOWN 60 DOWN 60 A 300 shot:e4_cancel
+B 300 shot:e4_back1
+B 300 shot:e4_back2
+B 300 shot:e4_out

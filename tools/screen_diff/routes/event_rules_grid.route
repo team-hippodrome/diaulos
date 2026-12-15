@@ -1,0 +1,23 @@
+# Event Battle with Transfer Paks (Red in controller 1, Blue in controller 2): the rules viewer for the Little Cup, whose
+# first row lists its qualifying Pokemon: A opens the species grid (fragment 83 mode 5 -> 6), scroll it to the bottom and back
+# with Up/Down (held, so the repeat paths run), cycle the three sort orders with C-Right, back out with B.
+# Coverage route: the grid draws nothing the screenshots need; the Event Battle rule select needs PORT_FREEZE_FRAMES.
+@rng 1234
+@gb red
+@gbsave replays/gb/red_full.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+600
+RIGHT 60 RIGHT 60 R 600 A 300 A 300 shot:g0
+DOWN 40 DOWN 40 DOWN 40 shot:g1
+hold:DOWN:400 100 shot:g2
+hold:UP:400 100 shot:g3
+CR 60 shot:g4 DOWN 40 DOWN 40 hold:DOWN:100 100 CR 60 shot:g5 hold:DOWN:100 100 CR 60 shot:g6 UP 40 UP 40
+B 300 shot:g7 B 300 shot:g8

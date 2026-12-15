@@ -1,0 +1,32 @@
+# Event Battle with Transfer Paks (Red in controller 1, Blue in controller 2): Prime Cup with both Game Boy teams: the team panel
+# (Battle / Rules / Quit), the rules viewer from it, Quit back to the cup grid, then Battle: each side checks its team (R),
+# cancels (L), picks three of six (A / C-left / C-up), confirm, fight a turn.
+# Coverage route: needs PORT_FREEZE_FRAMES (the rule select waits for input) and the Game Boy team count fix (PR 362).
+@rng 1234
+@gb red
+@gbsave replays/gb/red_full.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+600
+A 400 shot:p0
+RIGHT 40 A 700 shot:p1
+B 600 shot:p2
+RIGHT 40 A 600 shot:p3
+A 600 shot:p4
+A 1200 shot:p5
+R 100 shot:p6 B 200
+R@2 100 B@2 200 L 100 shot:p6b A 1000
+A 100 CL 100 CU 300 shot:p7
+A@2 100 CL@2 100 CU@2 300 shot:p8
+A 600
+A@2 600 shot:p9
+1500 shot:p10
+A 300
+1500 shot:p11

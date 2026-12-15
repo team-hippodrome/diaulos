@@ -1,0 +1,22 @@
+# Mystery Gift, then the Lab: the gift item waits in the Lab hall; send it to the PACK (starts at PORT_BOOT_SCENE=state:19; replays/gb/gold_gift.sav owns every decoration, so the gift is an item).
+@gb gold
+@gbsave replays/gb/gold_gift.sav
+1900
+A 700
+A 600
+A 400
+A 400
+A 400
+A 400
+A 500
+A 500
+A 500 shot:pak_check
+A 500 shot:main_menu
+A 600 shot:island
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:lab_pak
+A 700 shot:delivery
+A 600 shot:the_item
+A 500 shot:where
+A 500 shot:received_pack
+A 500 shot:hall

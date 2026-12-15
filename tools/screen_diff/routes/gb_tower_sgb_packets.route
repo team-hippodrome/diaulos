@@ -1,0 +1,18 @@
+# Title -> main menu -> White City -> GB Tower (DOWN from Stadium) with a test cartridge that sends SGB packets (tools/gb_test_rom.py sgb).
+@gb sgbtest
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+DOWN 60 shot:cursor_gb_tower
+A 600 shot:tpak_screen
+A 200 shot:select
+100 shot:load1
+200 shot:load2
+300 shot:boot1
+300 shot:boot2
+300 shot:boot3
+300 shot:title1
+A 300 shot:title2

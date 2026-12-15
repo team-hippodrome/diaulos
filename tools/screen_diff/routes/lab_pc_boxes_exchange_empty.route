@@ -1,0 +1,17 @@
+# Lab PC BOXES mode (gold_lab.sav, empty N64 boxes): Swap BOXes (the fourth icon) with every N64 box empty refuses; an empty GB box refuses too
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 A 600
+600
+DOWN 100 DOWN 100 DOWN 100 A 300 shot:op
+A 500 shot:e1
+A 500 shot:e1b
+DOWN 100 DOWN 100 A 500 shot:e2
+A 500 shot:e2b
+B 400 shot:end
+B 600 shot:quit_dlg
+A 1200 shot:left
+600 shot:fin

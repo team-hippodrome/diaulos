@@ -1,0 +1,45 @@
+# Gym Leader Castle, everything cleared: trainer list, entry screen and back, cursor moves on Johto/Kanto maps, Elite Four map (needs replays/gym_leader_castle_browse2.flash)
+@save round1.johto=65535 round1.kanto=255 round1.elite4=65535 round1.littlecup=15 round1.pokecup=15 round1.challengecup=15 round1.primecup=15
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+A 200
+A 300
+300
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 600
+600
+A 500
+B 400
+A 500 A 500
+B 400
+LEFT 120
+A 500
+B 400
+DOWN 120
+RIGHT 120
+UP 120
+LEFT 120 DOWN 120 LEFT 120 UP 120 RIGHT 120
+A 500 B 400
+UP 120 UP 120
+A 150 A 150 A 150 A 150
+500
+LEFT 120 RIGHT 120 DOWN 120 UP 120
+A 500
+B 500
+B 500
+CR 500
+A 300 A 300 A 300
+500
+UP 120
+LEFT 120
+DOWN 120
+RIGHT 120
+A 500
+B 400
+CL 500
+B 500

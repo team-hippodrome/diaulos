@@ -1,0 +1,20 @@
+# Lab PC POKEMON mode (gold_lab.sav): ops on the Party / GB BOX windows: re-order (op 3), swap across windows (op 4), move (op 2), Release (op 5, summary then A), then B asks to save the changes.
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 A 600
+600 shot:b
+DOWN 100 DOWN 100 DOWN 100 A 300 A 300 DOWN 100 A 600 shot:swapped
+B 300 DOWN 100 A 300 A 300 A 600 shot:cross
+B 300 UP 100 UP 100 A 300 A 300 A 600 shot:moved
+B 300 DOWN 100 DOWN 100 DOWN 100 shot:op5
+A 300 shot:rel1
+A 600 shot:rel_sum
+RIGHT 100 LEFT 100 A 1000 shot:rel_done
+600 shot:rel_after
+B 300 B 500 shot:b1
+DOWN 100 UP 100 DOWN 100 B 400 shot:b_cancel
+B 500 A 1200 shot:saved
+600 shot:end

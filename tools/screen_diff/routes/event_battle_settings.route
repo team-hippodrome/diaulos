@@ -1,0 +1,27 @@
+# Event Battle with Transfer Paks (Red in controller 1, Blue in controller 2): Event Battle Settings (the cup grid's last button):
+# every row with Up/Down/Left/Right/A, Time Limits off and back on, OK, then the settings again and out with B.
+# Coverage route: needs PORT_FREEZE_FRAMES (the rule select waits for input) and the Game Boy team count fix (PR 362) and the settings fixes (PR 363).
+@rng 1234
+@gb red
+@gbsave replays/gb/red_full.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+600
+RIGHT 60 RIGHT 60 DOWN 60 shot:s0
+A 400 shot:s1
+DOWN 40 shot:s2 RIGHT 40 RIGHT 40 RIGHT 40 LEFT 40 shot:s3
+DOWN 40 RIGHT 40 RIGHT 40 LEFT 40 LEFT 40 LEFT 40 shot:s4
+DOWN 40 UP 40 UP 40 UP 40 UP 40 DOWN 40
+A 40 shot:s5 A 40 shot:s6 LEFT 40 RIGHT 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 shot:s7
+UP 40 UP 40 UP 40 UP 40
+A 40 RIGHT 40 LEFT 40 shot:s8
+DOWN 40 DOWN 40 DOWN 40 A 400 shot:s9
+A 400 shot:s10 B 400 shot:s11
+B 900 shot:s12

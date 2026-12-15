@@ -1,0 +1,14 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> ITEMS (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# The book choice's second book (RIGHT, the large item list): its by-name list (A, then A on an entry), backed out, its by-effect list.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:lib
+UP 60 LEFT 60 LEFT 60 A 500 shot:b1 RIGHT 60 shot:b2 A 700 shot:b3 A 600 shot:b4 DOWN 60 A 600 shot:b5 A 500 shot:b6 B 500 shot:b7 B 500 shot:b8 shot:b9 RIGHT 60 shot:b10 A 600 shot:b11 A 600 shot:b12 DOWN 60 A 600 shot:b13 A 500 shot:b14 B 500 B 500 B 500 shot:b15

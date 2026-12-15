@@ -1,0 +1,14 @@
+# Lab PC POKEMON mode (gold_held.sav: party members holding a Potion and mails): the right window shows N64 BOX1; move Cyndaquil, then Pidgey with FLOWER MAIL into it, then Save and quit (writes the N64 list). Needs the fix for the null group read in func_8820172C (PR fix/lab-mail-move-crash); the current build crashes on the mail move.
+@gb gold
+@gbsave replays/gb/gold_held.sav
+1900
+A 700
+A 500
+DOWN 60 A 600
+600
+R 200 A 300 DOWN 100 A 400 A 600 shot:n64
+L 200 DOWN 100 DOWN 100 A 300 A 300 A 800 shot:mv1
+A 300 A 300 A 800 shot:mv2
+B 300 B 500 shot:quit
+A 1500 shot:saved
+600 shot:fin

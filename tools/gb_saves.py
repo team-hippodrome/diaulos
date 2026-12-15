@@ -330,7 +330,7 @@ DEFAULT_EVENTS = (31, 68, 716, 0x2A4, 0x2AF, 0x2C8, 0x340)  # flags Stadium 2 te
 
 def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(), key_items=(), balls=(),
          pc_items=(), ot_id=12345, current_box=1, bad_checksum=False, bad_check_byte=False, pokedex=True,
-         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=()):
+         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=()):
     """boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id]"""
     L = LAYOUT2[game]
     sav = bytearray(0x8000)
@@ -399,6 +399,20 @@ def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(
         sav[at + 33: at + 44] = text(author)
         sav[at + 44] = 0
         sav[at + 45:at + 47] = bytes([sp, kind])
+    # the party's mails (the 6 slots at +282 of the same block, one per party position; the Lab reads them with the
+    # mailbox's 47-byte layout): (message, author, species, mail item id) or None
+    for i, m in enumerate(party_mail[:6]):
+        if m:
+            msg, author, sp, kind = m
+            at = 0x600 + 282 + 47 * i
+            sav[at: at + 33] = text(msg, 33)[:32] + b"\x50"
+            sav[at + 33: at + 44] = text(author)
+            sav[at + 44] = 0
+            sav[at + 45:at + 47] = bytes([sp, kind])
+    # Stadium 2's own block after the mailbox (the Lab reads SRAM 0x600..0xC40 as one 0x640 buffer): 0x5F0.. = the
+    # decoration-owned bits (func_8005F668), so a Mystery Gift can only hand out an item
+    if gift_decos:
+        sav[0x600 + 0x5F0: 0x600 + 0x5FA] = b"\xFF" * 10
     total = sum(sav[0x2009: L["last"] + 1]) & 0xFFFF
     if bad_checksum:
         total ^= 0x1234
@@ -460,6 +474,22 @@ PRESETS = {
                                2: ["SCYTHER:20", "ARIADOS:15", "LEDYBA:5", "SPINARAK:5", "WOOPER:7", "GYARADOS:20", "QWILFISH:15",
                                    "LAPRAS:30", "STARYU:10", "HORSEA:10", "ONIX:10", "PSYDUCK:10"]},
                               G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # nothing in the party can fight (a fainted Pokemon and an egg): leaving a Lab PC mode asks the 3-choice question
+    # (func_88201F0C is true)
+    "gold_faint": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,hp=0", "TOGEPI:5,egg=1"],
+                               {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # held items: a Potion, then three mails (FLOWER 0x9E, SURF 0xB5, 0xB6), each with its party mail slot filled
+    "gold_held": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,item=0x12", "PIDGEY:10,item=0x9E", "PIKACHU:20,item=0xB5",
+                                                       "MAREEP:12,item=0xB6", "TOGEPI:5,egg=1"],
+                              {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS + [(0x9E, 1), (0xB5, 2)], [0x1D, 0x3C],
+                              G2_BALLS, G2_PC + [(0x9E, 3)],
+                              mailbox=[("HELLO FROM GOLD", "GOLD", 25, 0x9E)],
+                              party_mail=[None, ("PIDGEY MAIL", "GOLD", 16, 0x9E), ("PIKACHU MAIL", "GOLD", 25, 0xB5),
+                                          ("MAREEP MAIL", "GOLD", 179, 0xB6)]),
+    # every decoration already owned: the Mystery Gift hands out an item (the Lab then holds it for the cartridge)
+    "gold_gift": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
+                              {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC,
+                              gift_decos=True),
     "gold_mail": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
                               {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS + [(0x9E, 1), (0xB5, 2)], [0x1D, 0x3C],
                               G2_BALLS, G2_PC + [(0x9E, 3)],

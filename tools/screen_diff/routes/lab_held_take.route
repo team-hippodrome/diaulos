@@ -1,0 +1,34 @@
+# Lab PC LIST mode (starts at PORT_BOOT_SCENE=state:5), gold_held.sav: party members holding a Potion and mails. Read Mail, then Take item with each store choice (mail needs the confirm dialog: No, then Yes).
+@gb gold
+@gbsave replays/gb/gold_held.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+DOWN 60 shot:pidgey
+A 300 shot:menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:readmail_cursor
+A 500 shot:mail1
+A 500 shot:mail2
+UP 60 shot:cynda
+A 300 shot:cm
+UP 100 UP 100 shot:cm_take
+A 500 shot:c_dialog
+DOWN 60 A 500 shot:c_placed
+A 500 shot:c_after
+DOWN 60 DOWN 60 shot:pika
+A 300 shot:pm
+A 500 shot:p_dialog
+DOWN 60 DOWN 60 A 500 shot:p_confirm
+DOWN 60 A 500 shot:p_no
+A 500 shot:p_confirm2
+UP 60 A 500 shot:p_yes
+A 500 shot:p_after
+UP 60 shot:mareep
+A 300 shot:mm
+A 500 shot:m_dialog
+DOWN 60 A 500 shot:m_placed
+A 500 shot:m_after
+600 shot:end

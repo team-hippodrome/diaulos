@@ -1,0 +1,14 @@
+# Lab PC BOXES mode (gold_lab.sav): Check BOX, open box 1, A on a Pokemon opens its summary; Check move (C buttons) and Re-order moves (Start) there
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 A 600
+600
+A 300 A 400 A 700 shot:sum
+CU 100 CL 100 shot:cmove
+B 300 START 300 DOWN 100 A 300 DOWN 100 A 700 shot:swapped
+START 300 B 400 shot:back
+B 400 shot:b2
+B 400 shot:b3

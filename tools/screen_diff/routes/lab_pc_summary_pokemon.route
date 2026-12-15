@@ -1,0 +1,14 @@
+# Lab PC: the Check summary reached from POKEMON mode and from a BOXES mode box (gold_lab.sav): Re-order moves (Start) in each
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 A 600
+600 shot:b
+DOWN 100 A 300 A 700 shot:sum
+START 300 DOWN 100 A 300 DOWN 100 A 700 shot:swapped
+START 300 B 300 B 300 shot:back
+B 400 shot:back2
+B 500 shot:back3
+A 600 shot:ok

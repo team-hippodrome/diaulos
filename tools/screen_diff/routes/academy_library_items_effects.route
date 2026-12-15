@@ -1,0 +1,15 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> ITEMS (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# Check by effect: the small item book's first (TM/HM) and fifth (Other) effect groups, then the large book's second group (the two separator rows)
+# and its last group.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:lib
+UP 60 LEFT 60 LEFT 60 A 500 shot:e1 A 600 shot:e2 RIGHT 60 A 500 shot:e3 A 600 shot:e3a B 500 DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600 shot:e3b DOWN 60 DOWN 60 A 500 shot:e5 B 500 B 500 B 500 shot:e6 RIGHT 60 A 600 shot:e7 A 600 RIGHT 60 A 500 shot:e8 DOWN 60 A 600 shot:e9 B 500 DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600 shot:e10 DOWN 60 A 500 shot:e11 B 500 B 500 B 500 B 500 shot:e12

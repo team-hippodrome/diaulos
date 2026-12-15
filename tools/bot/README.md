@@ -33,6 +33,19 @@ the resulting route replays without the bot. The bot is only a way to *find* a w
 - `scyther` (Clear Cut Challenge): cut on the frame the game calls perfect (`D_8650C4DC + D_8650D9D4` against the log's
   frame counter `D_8650C5E4`, fragment53_code.c `func_86503178`); taps A outside the cut phase to move the screens on.
 - `idle`: no input (a baseline).
+- `qz_right` / `qz_wrong` (Pokemon Quiz, fragment 45: the Park's 1P Quiz and Earl's Academy tests): every 60 frames the C
+  button of the answer is tapped, then A in the middle of the period (rules pages, next question, results).
+  `qz_right` taps the right one (`QZ_answer`, D_8AB1269A: 0 C-up, 1 C-right, 2 C-down, 3 C-left), `qz_wrong` the one after
+  it. No stop condition: end the run with `--max-frames`. Checked against replays `academy_quiz_perfect` (prefix: the
+  recording up to frame 3000, `--env PORT_BOOT_SCENE=state:6`, 6400 frames; boot scene header comes from the env) and
+  `quiz_1p_level_back` (prefix up to frame 8960, 5200 frames): same functions reached in the instrumented build
+  (1167 and 1560); `qz_wrong` reproduces the recording's pad presses exactly up to the point where the replay's hand-written
+  tail (DOWN, A: the That's-it menu's Change level) starts.
+- `champ_slowquiz`: `champion_v1` (below) with a quiz policy that gives the first tiebreak question no answer until 1350
+  frames after the quiz fragment loaded (the question times out: nobody right, next question), then answers right as 1P
+  (replay `minigame_champion_quiz_timeout`; prefix: the route up to the first select-screen taps, frame 6480,
+  `--env PORT_PADS=4 PORT_XCHECK_RNG=3`). The select-screen taps land on other frames than in the replay, so the games
+  rolled after the first differ; all 65 fragment 45 functions the replay reaches are reached too.
 
 ## Mini-Game Champion (policies `champion_*`)
 
@@ -50,3 +63,17 @@ Four human ports (`PORT_PADS=4`, every pad is driven by the bot), token goal 5, 
 - **Pokemon Quiz** (fragment 45, a draw's tiebreak after most games): 1P presses the C button of the right answer
   (`QZ_answer`, D_8AB1269A: 0 C-up, 1 C-right, 2 C-down, 3 C-left) and wins the round: 1P is the Champion after enough rounds.
 - `stuck:<game>` stops a run whose game does not end (Pichu and Tumbling Togepi need real input; Donphan ends by itself).
+- `champ_prize`: `champion_v1` for a long run (the default 7 tokens, 1P the winner; pass `--env PORT_PADS=4`) that on the
+  podium's prize message first enters the 30-press button code of fragment 63 (`PRIZE_CODE`, D_87E1A180: L L L L L R R R R R
+  R R L L R R R R L L L L L L L R L L L L, read by `func_87E07CD0` while `func_87E09F20` shows the prize message) on 1P, then taps A.
+  With a Game Boy cartridge in port 1 (`PORT_GB_ROM`, `PORT_GB_SAVE`) the prize goes to the cartridge (select screen
+  states 5-7, `func_87E085CC` outcomes 0-3). The second code table (D_87E1A1BC) holds zeros after its 14th entry, so its
+  code can never be completed.
+
+## Prefixes kept in the repository
+
+`tools/bot/prefix/<replay>.route` is the route that plays the menus up to where a bot-played replay hands over to the
+bot (`tools/screen_diff/run.py <route> OUT --emit-rec`, then `bot.py --prefix OUT/port.rec`; a `@save` route also leaves
+`OUT/port.flash`, which the bot run must start from: `--env PORT_FLASH_FILE=<a copy of it>`). The finished replay is a plain
+recording of the prefix and the bot's pads: `academy_medal_elite4` (`qz_right`, 7000 frames, cut after the medal ceremony).
+

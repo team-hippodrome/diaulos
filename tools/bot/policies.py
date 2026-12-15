@@ -137,7 +137,7 @@ def pattern_pad(name, f, age=0):
     raise KeyError(name)
 
 
-def champion(game_policies, scan=False, pattern=None, stop_round=False, stuck_after=9000, win_state=5):
+def champion(game_policies, scan=False, pattern=None, stop_round=False, stuck_after=9000, win_state=5, quiz=None, prize_code=False):
     """stuck_after: stop (note "stuck:<game>") when one game has run this many frames; win_state: stop 700 frames after
     the select screen reaches this state (5 = the prize message, a human won the Champion)."""
     seen = [False]
@@ -161,8 +161,16 @@ def champion(game_policies, scan=False, pattern=None, stop_round=False, stuck_af
                     return {"pads": {}, "stop": True, "note": "champion %s" % v["MG_tokens"]}
             if stop_round and seen[0] and v.get("SEL_state") == 3 and v.get("SEL_frames", 0) > 200:
                 return {"pads": {}, "stop": True, "note": "round over, tokens %s" % v["MG_tokens"]}
+            if prize_code and v.get("SEL_state") == 5 and v.get("SEL_frames", 0) < 30 + 8 * len(PRIZE_CODE):
+                # the prize message: the 30-press code of func_87E07CD0 (fragment63) on 1P before anything else
+                age = v.get("SEL_frames", 0) - 30
+                if age < 0:
+                    return {"pads": {}}
+                return {"pads": {1: (PRIZE_CODE[age // 8] if age % 8 < 3 else 0, 0, 0)}}
             return {"pads": select_pads(v, f)}
         seen[0] = True
+        if frag == "fragment45" and quiz:
+            return {"pads": quiz(v, f - v.get("FRAG_TICK", 0), f)}
         if frag == "fragment45":
             # the Pokémon Quiz (a draw's tiebreak): the right answer's C button on 1P (QZ_answer, fragment45), tapped
             c = [0x8, 0x1, 0x4, 0x2][v["QZ_answer"] & 3]
@@ -261,7 +269,58 @@ def script():
     return policy
 
 
-POLICIES = {"script": script, "pichu": pichu, "togepi": togepi, "scyther": scyther, "idle": idle, "mash4": mash4, "champion_scan": lambda: champion({}, scan=True),
+L, R = 0x20, 0x10
+# the button code the prize message of the Champion's podium listens for (D_87E1A180, 30 presses: fragment63
+# func_87E07CD0; the second table D_87E1A1BC holds zeros after its 14th entry, so its code can never complete)
+PRIZE_CODE = [L] * 5 + [R] * 7 + [L, L] + [R] * 4 + [L] * 7 + [R] + [L] * 4
+QZ_C = [0x8, 0x1, 0x4, 0x2]   # the C button of answer 0..3 (C-up, C-right, C-down, C-left)
+
+
+def _quiz_pads(answer, f):
+    """the Pokemon Quiz (fragment 45, also Earl's Academy tests and the Park quiz): the C button `answer` is tapped at
+    the start of every 60-frame period, A in the middle of it (rules pages, 'next' screens, results)"""
+    if f % 60 < 6:
+        return {1: (QZ_C[answer & 3], 0, 0)}
+    if 30 <= f % 60 < 36:
+        return {1: (A, 0, 0)}
+    return {}
+
+
+def qz_right():
+    """every quiz question answered right: the C button of QZ_answer (D_8AB1269A, the right answer 0 C-up, 1 C-right,
+    2 C-down, 3 C-left), A in between (replays academy_quiz_perfect, ten of ten; the run ends by --max-frames)"""
+    return lambda state: {"pads": _quiz_pads(state["v"]["QZ_answer"], state["frame"])}
+
+
+def qz_wrong():
+    """every quiz question answered wrong: the C button after the right one (QZ_answer + 1); the clock runs out with
+    ten wrong answers (replay quiz_1p_level_back)"""
+    return lambda state: {"pads": _quiz_pads(state["v"]["QZ_answer"] + 1, state["frame"])}
+
+
+def champ_slowquiz(wait=1350):
+    """Mini-Game Champion like champion_v1, but the first tiebreak Pokemon Quiz question gets no answer until `wait` frames
+    after the quiz fragment loaded (it times out: nobody right, next question); then and in every later quiz 1P answers
+    right (replay minigame_champion_quiz_timeout). Stops when a game does not end (stuck:pichu)"""
+    first = {"tick": None}
+
+    def quiz(v, age, f):
+        tick = v.get("FRAG_TICK", 0)
+        if first["tick"] is None:
+            first["tick"] = tick
+        if tick == first["tick"] and age < wait:
+            return {}
+        return {1: (QZ_C[v["QZ_answer"] & 3] if f % 30 < 4 else 0, 0, 0)}
+    return champion({"scyther": _scyther_game()}, pattern="idleA", quiz=quiz)
+
+
+def champ_prize():
+    """champion_v1 with a long run (the default 7 tokens) whose winner is 1P: on the prize message 1P enters the button
+    code (PRIZE_CODE) before the A taps; the replays that use it differ by the Transfer Pak (replays minigame_champion_pak_*)"""
+    return champion({"scyther": _scyther_game()}, pattern="idleA", prize_code=True)
+
+
+POLICIES = {"champ_prize": champ_prize, "qz_right": qz_right, "qz_wrong": qz_wrong, "champ_slowquiz": champ_slowquiz, "script": script, "pichu": pichu, "togepi": togepi, "scyther": scyther, "idle": idle, "mash4": mash4, "champion_scan": lambda: champion({}, scan=True),
             "champion_pattern": lambda: champion({}, pattern=os.environ.get("BOT_PATTERN", "mashA"), stop_round=True),
             "champion_idleA": lambda: champion({}, pattern="idleA"),
             "champion_probe": lambda: champion_probe(int(os.environ["BOT_GAME"]), os.environ.get("BOT_PATTERN", "idleA")),

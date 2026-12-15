@@ -1,0 +1,11 @@
+# Earl's Academy (PORT_BOOT_SCENE=state:6) -> Classroom -> Trainer Class Wisdom Test: B on the "score eight out of ten" page leaves the test, then the test is entered again and B during the first question quits it (the quit message)
+@rng 1234
+#@boot state:6
+1700
+A 400
+RIGHT 60
+A 400
+B 400
+A 400
+A 700
+B 500

@@ -1,0 +1,17 @@
+# prefix: Classroom -> Elite Four class -> Wisdom Test intro (class 2 lecture and VS done, medals 0 and 1 held)
+@save academy.class0=1 academy.class1=1 academy.item2=1 academy.item8=1 academy.medals=3
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+DOWN 60 DOWN 60
+RIGHT 60
+A 400
+A 400

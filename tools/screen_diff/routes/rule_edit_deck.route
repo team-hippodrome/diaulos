@@ -1,0 +1,66 @@
+# Options (current build: Sound, Voice, Language, Subtitles, then Rule Edit) -> Rule Edit: Change/Delete/Re-ordering with no rules ('There are no rules.'), Make rules with a rule name typed on the keyboard and OK, the closed-empty name, qualifying POKéMON grid (invert, the 'select at least six' message, select six, views), level range and total level digits, Use/Hold items, save; two more rules, Change, Delete (cancel, then confirm), Re-ordering (swap, cancel), delete all, Cancel
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600
+DOWN 60 DOWN 60 DOWN 60 DOWN 60
+A 400
+DOWN 60 A 100 A 100
+DOWN 60 A 100 A 100
+DOWN 60 A 100 A 100
+UP 60 UP 60 UP 60
+A 150
+A 150
+A 300
+B 300
+A 300
+A 60 RIGHT 40 A 60
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 A 300
+DOWN 60 A 200
+CL 40 B 100 A 100
+CR 60 CR 60 CR 60 CL 40
+A 60 RIGHT 40 A 60 RIGHT 40 A 60 RIGHT 40 A 60 RIGHT 40 A 60 RIGHT 40 A 60
+B 100
+DOWN 60 A 100
+UP 20 UP 20 UP 20 RIGHT 20 UP 20 UP 20 RIGHT 20 DOWN 20
+LEFT 20 LEFT 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20
+RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20
+RIGHT 20 UP 20 LEFT 20 LEFT 20 LEFT 20 DOWN 20 DOWN 20 DOWN 20
+A 100
+DOWN 60 A 100
+UP 20 UP 20 UP 20 RIGHT 20 UP 20 LEFT 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20
+RIGHT 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20
+A 100
+DOWN 60 A 60 A 60
+DOWN 60 A 60 A 60
+B 300
+A 300
+B 300
+A 300 B 300
+B 300
+DOWN 60 A 150
+A 150
+B 300
+B 300
+DOWN 60 A 150
+A 150
+A 150
+A 150
+LEFT 30
+A 200
+B 300
+DOWN 60 A 150
+A 100
+DOWN 40
+A 200
+A 100 B 200
+B 300
+UP 60 A 150
+A 150 LEFT 30 A 200
+A 150 LEFT 30 A 300
+DOWN 60 A 100 A 100
+DOWN 60 A 300
+500

@@ -1,0 +1,16 @@
+# GB Tower with Pokemon Red: the Transfer Pak is pulled out of the controller (PORT_GB_UNPLUG, see replays.txt) while the Game Boy game runs.
+@gb red
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+DOWN 60
+A 600
+A 200
+3000 shot:running
+200 shot:out1
+200 shot:out2
+400 shot:out3

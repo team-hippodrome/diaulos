@@ -1,0 +1,26 @@
+# Debug menu -> Model Viewer, mode 7 (shadow X-Z) with a Gen 2 model: edit both values up and down, switch X/Z, write all data;
+# the quit dialog opens on No and Yes leaves. Needs the debug-flag ROM, and the model viewer fix (the shadow node's scale fields
+# sat at the N64 offsets, so the first edit overwrote a node pointer and crashed).
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 500
+A 600 shot:viewer
+RIGHT 20
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 shot:mode7
+LEFT 20 LEFT 20 shot:l2
+RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 shot:r4
+CL 20 LEFT 20 LEFT 20 RIGHT 20 RIGHT 20 RIGHT 20 shot:z
+CL 20
+A 40 shot:written
+RIGHT 20
+UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20
+RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 shot:mode7b
+LEFT 20 RIGHT 20 CL 20 LEFT 20 RIGHT 20
+B 60 shot:quit_open
+DOWN 20 shot:quit_yes
+A 600 shot:quit

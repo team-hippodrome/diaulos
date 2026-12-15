@@ -1,0 +1,78 @@
+# Debug menu -> Model Viewer: every mode (model, animation, event track, sum scan, min/max HP, offsets, X-Z, alpha, texture mode, pool),
+# the model picker, camera (stick, C-up/C-down), slow motion, info toggle, quit and save dialogs. Needs the debug-flag ROM (run_all --rom on a separate pass).
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 500
+A 600 shot:viewer
+# camera: stick, zoom, light toggle, info toggle, slow motion + frame advance
+stick:60:0:30 10
+stick:-60:40:30 10
+stick:0:-60:30 10
+hold:CD:30 10
+hold:CU:60 10
+Z 10
+Z 10
+R 10 shot:info_off
+R 10
+START 10
+A 10
+A 10
+START 10
+# mode 0: step, picker
+RIGHT 20 RIGHT 20 LEFT 20 L 10
+A 20
+RIGHT 20 DOWN 20 UP 20 LEFT 20
+CR 20 shot:picker_list2
+DOWN 20 DOWN 20
+CR 20
+B 30
+A 20 RIGHT 20 DOWN 20 A 60 shot:picked
+# mode 1: animation
+DOWN 20
+LEFT 20 RIGHT 20 RIGHT 20 A 120
+CL 150
+RIGHT 20 CR 150
+L 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 shot:anim
+START 10
+LEFT 20
+A 20
+START 10
+# mode 2: event track
+DOWN 20
+LEFT 20 RIGHT 20 RIGHT 20 A 60 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 shot:mode2
+# mode 4: min/max (Gen 2 model), rare colour
+DOWN 20 DOWN 20 shot:mode4
+RIGHT 20 RIGHT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20 LEFT 20
+CL 20 CR 20 A 20
+# mode 5, 6: offsets
+DOWN 20
+LEFT 20 LEFT 20 RIGHT 20 RIGHT 20 RIGHT 20 shot:mode5
+DOWN 20
+LEFT 20 LEFT 20 RIGHT 20 RIGHT 20 RIGHT 20 shot:mode6
+# mode 7: X-Z (visited, not edited: editing needs the shadow node fix, debug_model_viewer_shadow)
+DOWN 20 shot:mode7
+CL 20
+CL 20
+A 40
+# mode 8: alpha, 9: texture mode, 10: variant, 11: pool
+DOWN 20 LEFT 20 LEFT 20 RIGHT 20 RIGHT 20 RIGHT 20 shot:mode8
+DOWN 20 LEFT 20 LEFT 20 RIGHT 20 RIGHT 20 RIGHT 20 RIGHT 20 LEFT 20 shot:mode9
+DOWN 20 LEFT 20 RIGHT 20 RIGHT 20 LEFT 20 LEFT 20 RIGHT 20 shot:mode10
+DOWN 20 LEFT 20 LEFT 20 RIGHT 20 RIGHT 20 RIGHT 20 shot:mode11
+# the dialogs: save (Z+A), cancel and confirm; quit cancelled
+A+Z 60 shot:save_dialog
+DOWN 20 UP 20 A 60
+A+Z 60
+DOWN 20 A 100
+B 60 shot:quit_dialog
+B 60 shot:q1
+B 60
+B 60
+# mode 3: sum scan over every model and animation
+UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 shot:mode3
+A 9000 shot:scan_done
+A 100 shot:after_scan

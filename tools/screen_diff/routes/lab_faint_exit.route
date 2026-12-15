@@ -1,0 +1,22 @@
+# Lab PC with a party that cannot fight (gold_faint.sav: a fainted Pokemon and an egg), starts at PORT_BOOT_SCENE=state:5: leaving LIST mode asks "no Pokemon suitable for battle" (Cancel, then Save and quit), then POKEMON mode's B menu -> the same question (Cancel, then Quit without saving).
+@gb gold
+@gbsave replays/gb/gold_faint.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400 shot:list
+B 400 shot:no_battle_mon
+B 400 shot:cancelled
+B 400
+UP 60 A 800 shot:saved_quit
+600 shot:modes
+DOWN 60 A 800 shot:pokemon
+600
+B 500 shot:pokemon_menu
+B 500 shot:pokemon_quit
+B 500 shot:pokemon_cancel
+B 500 shot:pokemon_quit2
+A 800 shot:pokemon_out
+600 shot:end

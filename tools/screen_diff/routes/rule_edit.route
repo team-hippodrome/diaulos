@@ -6,7 +6,7 @@
 300
 LEFT 60 UP 60
 A 600 shot:options
-DOWN 60 DOWN 60 shot:cursor_rule_edit
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 UP 40 UP 40 shot:cursor_rule_edit
 A 400 shot:rule_edit
 DOWN 40 shot:cursor_change
 UP 40

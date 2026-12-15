@@ -1,0 +1,89 @@
+# Poke Cup (3 Pokemon), Rental Only: 1P at 1% HP with Splash, the COM Tackles, so each 1P Pokemon faints and the forced switch uses the 3-member roster input (BattleSelection_HandleSmallRosterInput), D-pad shortcuts and R
+@rng 21
+@moves1 150,150,150,150
+@moves2 33,33,33,33
+@hit
+@hp1 1
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+A 400
+A 400
+300
+RIGHT 60 RIGHT 60
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 1500
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120
+A 290 CU
+300
+A 110
+LEFT 110
+A 110
+RIGHT 110
+A 110
+UP 110
+A 110
+R 110
+A 110
+A 110
+A 110
+A 110
+600
+sync:cmd 120
+A 290 CU
+300
+A 110
+LEFT 110
+A 110
+RIGHT 110
+A 110
+UP 110
+A 110
+R 110
+A 110
+A 110
+A 110
+A 110
+600
+sync:cmd 120
+A 290 CU
+300
+A 110
+LEFT 110
+A 110
+RIGHT 110
+A 110
+UP 110
+A 110
+R 110
+A 110
+A 110
+A 110
+A 110
+600
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+60

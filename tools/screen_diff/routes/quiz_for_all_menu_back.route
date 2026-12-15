@@ -1,0 +1,42 @@
+# Mini-Game Park: Quiz for All (1P + 2P, Normal): B on the intro page backs out to the park menu; entered again, START during a question opens the menu and its second choice (Change level) leaves; entered once more, START and the third choice (Quit) leaves
+# Title -> main menu -> White City -> Mini-Game Park -> Quiz for All (RIGHT, DOWN on the park menu) with 1P and 2P
+# (2P joins with A on controller 2, DOWN to Ready!), Normal level. Both answer with the C buttons for a while, then 1P
+# quits with START. @rng seeds the questions alike on both sides.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+RIGHT 60 DOWN 60
+A 600
+A@2 200
+DOWN 200
+A 600
+A 400
+B 700
+A 600
+A@2 200
+DOWN 200
+A 600
+A 400
+A 400
+A 600
+1200
+START 300
+DOWN 60
+A 700
+A 600
+A@2 200
+DOWN 200
+A 600
+A 400
+A 400
+A 600
+1200
+START 300
+DOWN 60 DOWN 60
+A 700

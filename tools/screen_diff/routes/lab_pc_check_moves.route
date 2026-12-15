@@ -1,0 +1,29 @@
+# Lab PC list, Check summary (gold_learn.sav): Check move (C buttons: pick, switch, the same move again, an empty slot), then Re-order moves (Start: pick, swap, cancel, leave)
+@gb gold
+@gbsave replays/gb/gold_learn.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+A 300 DOWN 100 DOWN 100 DOWN 100 A 500 A 500 shot:s1
+CU 100 shot:cu
+CR 100 shot:cr
+CR 100 shot:cr2
+CD 100 shot:cd
+B 300 shot:closed
+START 300 shot:re1
+DOWN 100 A 300 shot:re_pick
+DOWN 100 A 600 shot:re_swap
+UP 100 A 300 shot:re_pick2
+B 300 shot:re_cancel
+START 300 shot:re_exit
+START 300 shot:re_again
+B 300 shot:re_b
+B 600 shot:s_closed
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 300 shot:pm
+A 500 A 500 shot:pidgey
+CL 100 shot:empty
+CD 100 shot:empty2
+B 300 B 500 shot:end

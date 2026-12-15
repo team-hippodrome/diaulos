@@ -1,0 +1,24 @@
+# Lab PC list, page 2: the Level column menu's third entry opens the "Enter Level" range dialog (min~max, digit cursor, Group / Cancel buttons)
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+UP 100 CR 100 RIGHT 100 shot:c1
+A 400 DOWN 100 DOWN 100 A 500 shot:lv
+DOWN 100 shot:wrap_dn
+UP 100 shot:wrap_up
+UP 100 UP 100 RIGHT 100 shot:d3
+DOWN 100 RIGHT 100 DOWN 100 RIGHT 100 DOWN 100 RIGHT 100 DOWN 100 shot:d_vals
+LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 shot:d_left
+DOWN 100 UP 100 shot:btn
+LEFT 100 shot:l_to_ok
+A 700 shot:grouped
+A 400 DOWN 100 DOWN 100 A 500 shot:lv2
+LEFT 100 DOWN 100 shot:btn_cancel
+A 600 shot:reset
+A 400 DOWN 100 DOWN 100 A 500 shot:lv3
+B 500 shot:closed

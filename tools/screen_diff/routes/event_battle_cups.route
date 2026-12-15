@@ -1,0 +1,30 @@
+# Event Battle with Transfer Paks (Red in controller 1, Blue in controller 2): the other cups with the Game Boy teams: Poke Cup (levels
+# 50-55: every Pokemon is out of range), Little Cup (species and level limits), Challenge Cup with paks, Edit Rule with no saved rule,
+# each opened with A and left with B or Quit.
+# Coverage route: needs PORT_FREEZE_FRAMES (the rule select waits for input) and the Game Boy team count fix (PR 362).
+@rng 1234
+@gb red
+@gbsave replays/gb/red_full.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500 shot:k0
+A 800 shot:k1
+B 600 shot:k2
+B 600 shot:k3
+RIGHT 60 A 500 shot:k4
+A 800 shot:k5
+B 600 B 600 shot:k6
+DOWN 60 LEFT 60 LEFT 60 shot:k7
+RIGHT 60 A 400 shot:k8
+A 400 B 400 shot:k9
+LEFT 60 A 800 shot:k10
+A 800 shot:k11
+B 800 shot:k12

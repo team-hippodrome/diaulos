@@ -38,7 +38,10 @@ FIELDS = {  # name: (offset in the round record, struct format)
 # as a u16, so it is written as one in either byte order.
 # academy_extra: the byte at +7 (bit 0 = 0x100 of the u16 at +6, the Academy's D_8AF2BE8A): with all three medals it makes
 # func_8AF00020 return 1 (func_8AF244D0), which unlocks the fourth move column of the Library's move lists.
-RECORD_FIELDS = {"stages": (0x0C, "I"), "round": (0x06, "H"), "academy_extra": (0x07, "B")}
+# prize0 / prize1: the two prize Pokemon waiting in the Lab (bytes +0x54 / +0x55, func_800549DC / func_80054A24; the prize
+# award sets one, the Lab hall shows it and hands it to a cartridge): 1 = waiting
+RECORD_FIELDS = {"stages": (0x0C, "I"), "round": (0x06, "H"), "academy_extra": (0x07, "B"),
+                 "prize0": (0x54, "B"), "prize1": (0x55, "B")}
 ALL_STAGES = 0x3FFFFFFF
 # The values the Back Up Editor toggles to (fragment71 func_8F3003A0).
 FULL = {"johto": 0xFFFF, "kanto": 0xFF, "elite4": 0xFFFF, "littlecup": 15, "pokecup": 15, "challengecup": 15,
