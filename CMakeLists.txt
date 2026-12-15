@@ -49,6 +49,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # fmt 10.1 (distro spdlog) + clang 20: FMT_STRING's consteval check fails to compile; plain constexpr is enough
   add_compile_definitions(FMT_CONSTEVAL=)
 endif()
+if(ANDROID)
+  set(USE_OPENGLES ON CACHE BOOL "" FORCE)
+endif()
 add_subdirectory(libultraship ${CMAKE_BINARY_DIR}/libultraship)
 # hippodrome-utils (submodule): the team's enhancement library shared by the ports
 add_subdirectory(hippodrome-utils ${CMAKE_BINARY_DIR}/hippodrome-utils)
@@ -57,6 +60,7 @@ find_package(Python3 REQUIRED COMPONENTS Interpreter)
 set(PORT_MAIN_SOURCES
   src/port/main.cpp
   src/port/Engine.cpp
+  src/port/touch_controls.cpp
   src/port/pacing.cpp
   src/port/interp.cpp
   src/port/rom_check.cpp
@@ -97,7 +101,15 @@ set(PORT_MAIN_SOURCES
   src/port/generated/lift_data.c
   src/port/generated/abs_syms.S
 )
-add_executable(diaulos ${PORT_MAIN_SOURCES})
+if(ANDROID)
+  add_library(diaulos SHARED ${PORT_MAIN_SOURCES} src/port/pacing_android.cpp)
+  set_target_properties(diaulos PROPERTIES OUTPUT_NAME main)
+  target_link_libraries(diaulos PRIVATE android log EGL)
+  # Keep the absolute N64 addresses in abs_syms.S bound within libmain.so.
+  target_link_options(diaulos PRIVATE -Wl,-Bsymbolic)
+else()
+  add_executable(diaulos ${PORT_MAIN_SOURCES})
+endif()
 # Disable builtin folding for compatibility routines that supply libc aliases.
 set_property(SOURCE src/port/stubs.c APPEND PROPERTY COMPILE_OPTIONS ${PORT_NO_BUILTIN})
 target_include_directories(diaulos PRIVATE
@@ -213,6 +225,10 @@ set(PORT_GAME_WARNINGS
   -Werror=implicit-function-declaration)
 set_source_files_properties(${PORT_ULTRALIB_SOURCES} PROPERTIES COMPILE_OPTIONS ${PORT_NO_WARNINGS})
 add_library(diaulos_game STATIC ${PORT_GAME_SOURCES})
+if(ANDROID)
+  # The vendored game passes ROM string tables to sprintf. Keep the NDK format diagnostics as warnings here.
+  target_compile_options(diaulos_game PRIVATE -Wno-error=format-security)
+endif()
 if(WIN32)
   target_compile_definitions(diaulos_game PRIVATE NOGDI)
 endif()
@@ -277,8 +293,12 @@ target_compile_definitions(diaulos PRIVATE PORT_BUILD_VERSION="${PORT_BUILD_DESC
 target_compile_definitions(port_os PRIVATE LANGUAGE_C _LANGUAGE_C F3DEX_GBI_2 NDEBUG _FINALROM N_MICRO VERSION_US=1 BUILD_VERSION=VERSION_I_P)
 target_compile_options(port_os PRIVATE ${PORT_DEBUG_INFO} ${PORT_FORCE_INCLUDE}${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk/port_compat.h
   ${PORT_ALL_WARNINGS} -Wno-error)
-find_path(PORT_SDL3_INCLUDE SDL3/SDL.h HINTS /opt/homebrew/include /usr/local/include)
-set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
+if(ANDROID)
+  target_link_libraries(port_os PRIVATE SDL3::Headers)
+else()
+  find_path(PORT_SDL3_INCLUDE SDL3/SDL.h HINTS /opt/homebrew/include /usr/local/include)
+  set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
+endif()
 target_link_libraries(diaulos PRIVATE port_os diaulos_game port_os)
 if(WIN32)
   target_link_libraries(diaulos PRIVATE winmm) # timeBeginPeriod (pacing.cpp)

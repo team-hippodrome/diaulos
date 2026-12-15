@@ -1,4 +1,5 @@
 #include "global.h"
+#include "DiaulosPort.h"
 #include "65E20.h"
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, BattleRules
 
@@ -107,16 +108,20 @@ void func_80065220(u32 arg0, s32 arg1) {
     case 13:
         _bzero(&sp2C, 4);
         Audio_SetModeBlocking(0xD, 0, 0);
+        Port_ForceClassicAspect(1); // PORT: the credits are always shown 4:3, as in func_800697B8
         Fragment_LoadAndCall(((u32) ((s32) &D_82E00000 & 0x0FF00000) >> 20) - 0x10,
             fragment66_ROM_START, &fragment67_ROM_START, 0U, (uintptr_t) &sp2C);
+        Port_ForceClassicAspect(0);
         break;
     case 14:
         Game_SetState(0x12);
         break;
     case 15:
         Audio_SetModeBlocking(0xD, 0, 0);
+        Port_ForceClassicAspect(1); // PORT: the ending's parade is always shown 4:3, as in func_800697B8
         Fragment_LoadAndCall(((u32) ((s32) &D_82900000 & 0x0FF00000) >> 20) - 0x10,
             &fragment67_ROM_START, &fragment68_ROM_START, 2U, 0U);
+        Port_ForceClassicAspect(0);
         break;
     case 16:
         Audio_SetModeBlocking(7, 0, 0);

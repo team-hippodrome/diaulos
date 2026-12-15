@@ -1,0 +1,80 @@
+name: Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (defaults to the CMake project version)
+        type: string
+        default: ''
+      release:
+        description: Build an unsigned release APK and archive native symbols
+        type: boolean
+        default: true
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+      version:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android toolchain
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platform-tools' 'platforms;android-36' \
+            'build-tools;36.0.0' 'ndk;29.0.14206865' 'cmake;3.31.6'
+      - name: Build Android launcher
+        working-directory: android
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION=${INPUT_VERSION#v}
+          VERSION=${VERSION:-$(grep -oE 'project\([A-Za-z]+ VERSION [0-9.]+' ../CMakeLists.txt | grep -oE '[0-9.]+$')}
+          sh gradlew --no-daemon -PportVersion="$VERSION" -PportVersionCode="$(git log -1 --format=%ct)" \
+            ${{ inputs.release && 'assembleRelease' || 'assembleDebug' }}
+      - name: Check handheld launcher in the packaged library
+        run: |
+          unzip -p android/app/build/outputs/apk/*/*.apk lib/arm64-v8a/libmain.so > "$RUNNER_TEMP/libmain.so"
+          strings "$RUNNER_TEMP/libmain.so" > "$RUNNER_TEMP/launcher-strings"
+          # DrawHandheld renders the touch and D-pad prompt. Only desktop builds read the layout override.
+          grep -F 'touch works too' "$RUNNER_TEMP/launcher-strings"
+          if grep -Fx 'PORT_LAUNCHER_HANDHELD' "$RUNNER_TEMP/launcher-strings"; then
+            echo "::error::The Android launcher must select the handheld layout unconditionally."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.release
+        with:
+          name: android-arm64-unsigned
+          path: android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+      - name: Archive native crash symbols
+        if: inputs.release
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-native-symbols
+          path: android/app/build/outputs/native-debug-symbols/release/native-debug-symbols.zip
+          compression-level: 0
+          if-no-files-found: error
+      - name: Archive debug APK
+        if: ${{ !inputs.release }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-arm64-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error

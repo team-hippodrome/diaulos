@@ -5,6 +5,7 @@
 #include "6AA80.h"
 #include "26CC0.h"
 #include "35D60.h"
+#include "DiaulosPort.h"
 
 
 extern SceneConfig69900 D_8009DF40;
@@ -137,6 +138,8 @@ s32 func_800697B8(void) {
     s32 var_v1;
 
     Audio_SetModeBlocking(0xD, 0, 0);
+    // PORT: the parade and the credits are made for the 4:3 picture (models pop in at its sides): always shown 4:3
+    Port_ForceClassicAspect(1);
     seg1 = (((u32)&D_82900000 & 0x0FF00000) >> 20) - 16;
     Fragment_LoadAndCall(seg1, fragment67_ROM_START, fragment68_ROM_START, 2, 0);
     var_v0[0] = func_8006A388();
@@ -146,6 +149,7 @@ s32 func_800697B8(void) {
     } else {
         var_v1 = 0;
     }
+    Port_ForceClassicAspect(0);
     return var_v1;
 }
 /* mkdraft:func_800697B8 end */

@@ -52,24 +52,20 @@ s32 func_88104730(u8 arg0);
 
 void func_8810009C(s32 arg0, s32 arg1);
 void func_88100264(void);
-void func_88101184(s32 center_x, s32 center_y, s32 texture, f32 scale);
+void func_88101184(s32 center_x, s32 center_y, void *texture, f32 scale); // PORT: a pointer (was s32)
 void func_8810179C(s32 arg0);
 void func_88104214(void);
 
-/* Accessed through D_88104E90 in fragment pokemon_lab; fields are the offsets those accesses use, size from its allocation. */
+/* The Lab's "send the Mystery Gift item to the cartridge" menu (func_881035C0), at D_88104E90. N64 offsets in the
+ * comments. PORT: host layout: the window node and the strings are 8-byte pointers and the text list is the host
+ * LabPCTextList, so offsets are no longer the N64's (the N64 block was 212 bytes). */
 typedef struct unk_D_88104E90 {
-    /* 0x00 */ char unk_00[0xC];
-    /* 0x0C */ s32 unk_0C;
-    /* 0x10 */ u16 unk_10;
-    /* 0x12 */ char unk_12[0x8];
-    /* 0x1A */ s16 unk_1A;
-    /* 0x1C */ char unk_1C[0x10];
-    /* 0x2C */ s16 unk_2C;
-    /* 0x2E */ char unk_2E[0x8A];
-    /* 0xB8 */ void *unk_B8;
-    /* 0xBC */ void *unk_BC;
-    /* 0xC0 */ void *unk_C0;
-    /* 0xC4 */ char unk_C4[0x3];
+    /* 0x00 */ LabWindowNode *node;
+    /* 0x04 */ LabPCTextList list;
+    /* 0x38 */ char title[64];
+    /* 0x78 */ char title2[64];
+    /* 0xB8 */ u8 *strings[3];
+    /* 0xC4 */ u8 flags[3];
     /* 0xC7 */ u8 unk_C7;
     /* 0xC8 */ s32 unk_C8;
     /* 0xCC */ s32 unk_CC;
@@ -78,6 +74,6 @@ typedef struct unk_D_88104E90 {
     /* 0xD2 */ s8 unk_D2;
     /* 0xD3 */ s8 unk_D3;
 } unk_D_88104E90;
-extern u8 *D_88104E90; // PORT: untyped (was unk_D_88104E90 *): the block is allocated and read at N64 offsets
+extern unk_D_88104E90 *D_88104E90;
 
 #endif // _FRAGMENT30_H_

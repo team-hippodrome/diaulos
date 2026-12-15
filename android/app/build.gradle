@@ -1,0 +1,65 @@
+// The Android app: SDL's Java activity (src/main/java/org/libsdl/app, from SDL 3.4.12, the version libultraship
+// fetches) loads the game, built from the repository's CMakeLists.txt as libmain.so.
+plugins {
+    id "com.android.application"
+}
+
+def repo = rootProject.projectDir.parentFile
+
+android {
+    namespace = "com.teamhippodrome.diaulos"
+    compileSdk = 36
+    ndkVersion = "29.0.14206865"
+
+    defaultConfig {
+        applicationId = "com.teamhippodrome.diaulos"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = (project.findProperty("portVersionCode") ?: "1").toInteger()
+        versionName = project.findProperty("portVersion") ?: "0.0.1"
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_STL=c++_static", "-DPORT_VERSION=${versionName}"
+                // -PportPathMap=<old>=<new>;...: path prefixes rewritten in the binary (cmake/BuildPaths.cmake)
+                def portPathMap = project.findProperty("portPathMap")
+                if (portPathMap) {
+                    arguments "-DPORT_PATH_MAP=${portPathMap}"
+                }
+                abiFilters "arm64-v8a"  // the game's code is 64-bit only
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // the game runs too slowly without optimization
+            externalNativeBuild { cmake { arguments "-DCMAKE_BUILD_TYPE=RelWithDebInfo" } }
+        }
+        release {
+            // Local release packages can use the developer key when the publishing key is unavailable.
+            if (project.hasProperty("localDebugSigning")) {
+                signingConfig = signingConfigs.debug
+            }
+            minifyEnabled = false
+            ndk { debugSymbolLevel = "FULL" }
+            externalNativeBuild { cmake { arguments "-DCMAKE_BUILD_TYPE=RelWithDebInfo" } }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("${repo}/CMakeLists.txt")
+            version = "3.31.6"
+        }
+    }
+
+    lint {
+        abortOnError = false
+    }
+}
+
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        variant.packaging.jniLibs.keepDebugSymbols.add("**/libmain.so")
+    }
+}

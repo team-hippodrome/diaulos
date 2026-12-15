@@ -22,6 +22,8 @@ class Rgba16BlendStore(unittest.TestCase):
         eligible = extract(interpreter, 'static bool Rgba16BlendStoreEligible(')
         metal = (ROOT / 'libultraship/src/fast/backends/gfx_metal.cpp').read_text()
         fallback = extract(metal, '    if (cc_features.opt_rgba16_blend_store &&\n')
+        opengl = (ROOT / 'libultraship/src/fast/backends/gfx_opengl.cpp').read_text()
+        gl_fallback = extract(opengl, '    if (cc_features.opt_rgba16_blend_store && (!FramebufferFetch()')
         samples = extract(metal, 'static uint32_t ShaderBuildSampleCount(')
         start = interpreter.index('Rgba16BlendStoreEligible(mRdp,')
         end = start + len('Rgba16BlendStoreEligible')
@@ -70,6 +72,12 @@ bool backend(bool apple,bool alpha,bool srgb,unsigned msaa_level) {
 ''' + fallback + r'''
  return cc_features.opt_rgba16_blend_store;
 }
+bool glBackend(bool fetch,bool alpha,bool mSrgbMode) {
+ auto FramebufferFetch = [fetch] {return fetch;};
+ struct {bool opt_rgba16_blend_store,opt_alpha;} cc_features{true,alpha};
+''' + gl_fallback + r'''
+ return cc_features.opt_rgba16_blend_store;
+}
 int main() {
  RDP r;
  auto allows=[&] {return Rgba16BlendStoreEligible(&r,true,1,false,false,false,"Metal");};
@@ -86,7 +94,10 @@ int main() {
  assert(!Rgba16BlendStoreEligible(&r,true,1,true,false,false,"Metal"));
  assert(!Rgba16BlendStoreEligible(&r,true,1,false,true,false,"Metal"));
  assert(!Rgba16BlendStoreEligible(&r,true,1,false,false,true,"Metal"));
- assert(!Rgba16BlendStoreEligible(&r,true,1,false,false,false,"OpenGL"));
+ assert(Rgba16BlendStoreEligible(&r,true,1,false,false,false,"OpenGL"));
+ assert(!Rgba16BlendStoreEligible(&r,true,1,false,false,false,"unsupported"));
+ for(bool fetch: {false,true}) for(bool alpha: {false,true}) for(bool srgb: {false,true})
+  assert(glBackend(fetch,alpha,srgb)==(fetch && alpha && !srgb));
  for(unsigned rgb=0;rgb<4;rgb++)for(unsigned alpha=0;alpha<4;alpha++) {
   r.other_mode_h=(0x982c0f&~0xf0u)|(rgb<<6)|(alpha<<4);
   assert(allows()==(rgb!=2&&alpha!=2));

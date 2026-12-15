@@ -417,7 +417,7 @@ extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32
 // so the band is stretched across it, and y advances by the band height between bands.
 
 
-void func_88101184(s32 center_x, s32 center_y, s32 texture, f32 scale) {
+void func_88101184(s32 center_x, s32 center_y, void *texture, f32 scale) { // PORT: a pointer (was s32, which cut off the host address)
     // FAKE: second view of the same texture pointer. The extra pointer local makes the frame
     // 0xB0 (with the half-height spill at 0x9C); a single view gives a 0xA8 frame with the spill
     // at 0x98 and a diff of 18. Unused s32 locals and arrays do not change the frame.

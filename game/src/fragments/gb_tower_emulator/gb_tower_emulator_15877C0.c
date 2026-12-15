@@ -2,6 +2,8 @@
 #include "gb_tower_emulator.h"
 #include "controller.h"
 #include "DiaulosPort.h"
+#include "language_rom.h"
+#include "text_glyphs.h"
 #include <stdio.h>
 
 // PORT: frame buffers and the decompressed GB Tower graphics hold RGBA5551 pixels in N64 byte order (the renderer and
@@ -1098,6 +1100,13 @@ void func_81501CDC(u16* dst, u16* src, s32 mode, s32 width, s32 height) {
     }
 }
 
+// PORT: Tower stores palette indices in the low nibble. The Unicode atlas is IA8,
+// so the dark outline contributes no ink even where its alpha is opaque.
+static s32 TowerGlyphInk(u8 texel, s32 unicode) {
+    s32 coverage = texel & 0xF;
+    return unicode ? ((texel >> 4) * coverage + 7) / 15 : coverage;
+}
+
 s32 func_81501DCC(u16* fb, s32 x, s32 y, s32 lineHeight, s32 fontSize, s32 palette, u8* str) {
     s32 glyph;
     s32 blended;
@@ -1110,7 +1119,7 @@ s32 func_81501DCC(u16* fb, s32 x, s32 y, s32 lineHeight, s32 fontSize, s32 palet
     s32 c;
     u16* pal;
     s32 col;
-    u8* src;
+    const u8* src;
     s32 maxX;
     s32 curX;
     s32 rows;
@@ -1216,42 +1225,59 @@ loop:
                     goto skip;
             }
             break;
-        default:
-            dst = row + curX;
-            if ((*D_8152EA70 == 1) || (c < 0x80)) {
-                glyph = func_800470B8(*str);
-            } else {
-                glyph = func_800470B8(((c << 8) | str[1]) & 0xFFFF);
+        default: {
+            // PORT: the translated text archive encodes Hangul as two-byte glyph indices.
+            // Tower draws into its own frame buffer, including a width-only pass for alignment.
+            int stride = 16;
+            int width, advance;
+            const u8* bitmap = NULL;
+            if (c >= 0x81 && c < 0x90 && str[1] >= 0x80 && Port_TextGlyphsActive()) {
+                u32 cp = Port_TextWideCodepoint(c, str[1]);
+                bitmap = Port_Font_Glyph(cp, fontSize, &stride, &width, &advance);
                 str++;
+                c = '?';
             }
-            src = glyphs + glyph * fontSize * 16;
+            s32 unicode = bitmap != NULL;
+            if (!unicode) {
+                if ((*D_8152EA70 == 1) || (c < 0x80)) {
+                    glyph = func_800470B8(c);
+                } else {
+                    glyph = func_800470B8(((c << 8) | str[1]) & 0xFFFF);
+                    str++;
+                }
+                bitmap = glyphs + glyph * fontSize * 16;
+                width = advance = widths[glyph];
+            }
+            dst = row + curX;
+            src = bitmap;
             p = dst;
             if (D_8152FC87 == 0) {
                 for (rows = fontSize; rows != 0; rows--) {
-                    for (col = widths[glyph]; col != 0; col--) {
-                        if (pal[*src & 0xFU] != 0) {
-                            *p = GB_PX(pal[*src & 0xFU]); // PORT: N64 byte order frame buffer
+                    for (col = width; col != 0; col--) {
+                        alpha = TowerGlyphInk(*src, unicode);
+                        if (pal[alpha] != 0) {
+                            *p = GB_PX(pal[alpha]); // PORT: N64 byte order frame buffer
                         }
                         p++;
                         src++;
                     }
-                    p = p - widths[glyph] + 320;
-                    src = src - widths[glyph] + 16;
+                    p = p - width + 320;
+                    src = src - width + stride;
                 }
             } else if (D_8152FC87 == 2) {
                 for (rows = fontSize; rows != 0; rows--) {
-                    for (col = widths[glyph]; col != 0; col--) {
-                        alpha = *src & 0xF;
-                        blended = (((pal[*src & 0xF] & 0xF800) * alpha) / 15 & 0xF800) + (GB_PX(*p) & 0xF800);
+                    for (col = width; col != 0; col--) {
+                        alpha = TowerGlyphInk(*src, unicode);
+                        blended = (((pal[alpha] & 0xF800) * alpha) / 15 & 0xF800) + (GB_PX(*p) & 0xF800);
                         if (blended > 0xF800) {
                             blended = 0xF800;
                         }
-                        channel = (((pal[*src & 0xF] & 0x7C0) * alpha) / 15 & 0x7C0) + (GB_PX(*p) & 0x7C0);
+                        channel = (((pal[alpha] & 0x7C0) * alpha) / 15 & 0x7C0) + (GB_PX(*p) & 0x7C0);
                         if (channel > 0x7C0) {
                             channel = 0x7C0;
                         }
                         blended |= channel;
-                        channel = (((pal[*src & 0xF] & 0x3E) * alpha) / 15 & 0x3E) + (GB_PX(*p) & 0x3E);
+                        channel = (((pal[alpha] & 0x3E) * alpha) / 15 & 0x3E) + (GB_PX(*p) & 0x3E);
                         if (channel > 0x3E) {
                             channel = 0x3E;
                         }
@@ -1259,11 +1285,12 @@ loop:
                         p++;
                         src++;
                     }
-                    p = p - widths[glyph] + 320;
-                    src = src - widths[glyph] + 16;
+                    p = p - width + 320;
+                    src = src - width + stride;
                 }
             }
-            curX += widths[glyph];
+            curX += advance;
+        }
         skip:
             str++;
             break;

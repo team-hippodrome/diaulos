@@ -10,6 +10,9 @@ Fragment79GridState *D_84187630;
 s16 D_841A4D70;
 float __sinf(float angle) { return sinf(angle); }
 
+// Use the 4:3 grid coordinates from Engine.cpp without linking the window and aspect settings.
+float Port_WidenEffectGridX(float x) { return x; }
+
 u32 func_841094EC(void) { return 0; }
 void func_80070C14(f32 *x, f32 *y, f32 *z) {
     float length = sqrtf(*x * *x + *y * *y + *z * *z);

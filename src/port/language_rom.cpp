@@ -89,9 +89,10 @@ constexpr uint32_t kCommentListsStart = 0x10; // the lists follow the root {call
 // ROM table entries taken from the language ROM: the archives whose files differ between the US and European ROMs,
 // with the same number of files (so the US code finds the same file at the same index): 1 textures (4CC20.c
 // RM_TEXTURES: menu signs and other pictures with words on them), 2 the text archive (RM_TEXT), 3, 8 (RM_IMAGES),
-// 11 (the Gym Leader Castle, team entry and battle prep archive), 12 and 13. Entry 9 differs too but is read by
+// 11 (the Gym Leader Castle, team entry and battle prep archive) and 13. Entry 12 holds relocatable model
+// code. My Room reads those descriptors with the US layout, so it uses the US models. Entry 9 is read by
 // offsets kept in code (the Game Boy Tower, the menu widgets), so it stays the US one.
-constexpr int kRomTableEntries[] = { 1, 2, 3, 8, 11, 12, 13 };
+constexpr int kRomTableEntries[] = { 1, 2, 3, 8, 11, 13 };
 
 // The AI translation (translation/en.csv, one column): the US text archive rebuilt with its strings, seen at cartridge
 // offset PORT_TEXT_ARCHIVE_BASE
@@ -845,6 +846,18 @@ extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
     }
     if (gLang == nullptr) {
         return;
+    }
+    if (count > 1 && strcmp(gLang->code, "jp") == 0) {
+        // Game Pak Check indexes 16 cartridge images in file 125 (Kin Gin has eight) and uses the
+        // second image in file 322 (Kin Gin has one). Keep the US files in the Japanese texture table.
+        // BinArchive adds the archive base back to these unsigned 32-bit offsets on each read.
+        const uint32_t textures = Be32(gLangRom.data() + gLang->romTable + 4);
+        for (int file : { 125, 322 }) {
+            const uint32_t slot = 16 + 16 * file;
+            const uint8_t* us = Port::RomData() + table[1] + slot;
+            PutBe32(gLangRom, textures + slot, table[1] + Be32(us) - (PORT_LANGUAGE_ROM_BASE + textures));
+            PutBe32(gLangRom, textures + slot + 4, Be32(us + 4));
+        }
     }
     for (int entry : kRomTableEntries) {
         if (entry < count) {

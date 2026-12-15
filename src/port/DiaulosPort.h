@@ -176,6 +176,9 @@ void Port_InterpSubject(const void* object, const void* kind, unsigned int id);
 // A horizontal view half-angle (binary angle, 0x10000 = 360 degrees) widened for the picture's shape: unchanged at
 // 4:3, wider at 16:9. For game checks of what the camera sees, which assume the N64's 4:3 picture.
 int16_t Port_WidenViewAngle(int16_t angle);
+// Show the game 4:3 (bars at the sides) while on is set, whatever the Screen setting: for scenes made only for the 4:3
+// picture (69F70.c, the ending's parade and credits). Nothing changes at 4:3.
+void Port_ForceClassicAspect(int on);
 // Horizontal camera spans follow the projection's width relative to the original 4:3 view.
 float Port_WidenViewSpan(float span);
 // N64 pixels beside the 4:3 frame on each side of a widescreen picture (0 at 4:3).

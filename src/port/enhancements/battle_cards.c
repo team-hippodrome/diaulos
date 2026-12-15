@@ -300,7 +300,7 @@ static void InitMemory(void) {
     s32 h = (sViewer >= 0) ? !sViewer : -1;
     hu_tm_team_entry team[HU_TM_TEAM_MAX];
     char name[9];
-    s32 i, k;
+    s32 i, k, count;
 
     sHasKey = h >= 0 && IsCom(h) && PortEnh_TmKey(&sKey, -1);
     if (!sHasKey) {
@@ -315,7 +315,23 @@ static void InitMemory(void) {
         team[i].level = row[ROW_LEVEL];
         for (k = 0; k < HU_TM_MOVES; k++) team[i].moves[k] = row[ROW_MOVES + k];
     }
-    hu_tm_record_team(Port_Enh_Memory(), sKey, team, sSides[h].count);
+    count = sSides[h].count;
+    // The Rival: Harder vs Rival (harder_rival.c) gives him three more Pokémon, which stay in the memory also after
+    // a battle with the option off (his own three only): what the memory knows of them is kept, after his team.
+    if (sKey.cup == (MODE_FAMILY_RIVAL >> 4)) {
+        const hu_tm_trainer* known = hu_tm_find(Port_Enh_Memory(), sKey);
+        for (i = 0; known != NULL && i < known->team_count && count < HU_TM_TEAM_MAX; i++) {
+            const hu_tm_mon* m = &known->team[i];
+            for (k = 0; k < count && team[k].species != m->species; k++) {
+            }
+            if (k < count || m->species == 0) continue; // (in this battle's team)
+            team[count].species = m->species;
+            team[count].level = m->level;
+            memcpy(team[count].moves, m->moves, sizeof(team[count].moves));
+            count++;
+        }
+    }
+    hu_tm_record_team(Port_Enh_Memory(), sKey, team, count);
     memcpy(name, Team(h) + TEAM_NAME, 8);
     name[8] = '\0';
     hu_tm_record_name(Port_Enh_Memory(), sKey, name);

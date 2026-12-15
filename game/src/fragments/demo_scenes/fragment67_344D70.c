@@ -715,7 +715,7 @@ void func_8290A358(s32 arg0, u16 arg1) {
     func_80041FA0(D_8291A7C0.records[arg0].loadContext, (u16)arg1, *(Func80041FA0State *)(&D_82912F10));
 }
 
-extern unk_D_829139C0 D_829139C0[];
+extern unk_D_829139C0 D_829139C0[39]; // 39 rows (gap to D_829168AC), one per parade group; the map labels D_829139E4 and D_82913ABC sit inside it
 // PORT: func_8003F114 is declared in 229E0.h
 // PORT: ModelAnim_SetResourceAnimation is declared in 229E0.h
 // PORT: Vec3s_SetComponents is declared in 229E0.h
