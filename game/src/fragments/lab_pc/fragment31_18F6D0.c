@@ -162,13 +162,16 @@ s32 func_8821C820(S1_unk_func_88316128 *arg0, S1_unk_func_88316128 *arg1) {
 }
 
 
-s32 func_8821C924(Func8821C924Item *arg0, Func8821C924Item *arg1) {
+// Sort by area: the record's group, then its box, then its position in the box.
+// PORT: the records are BoxEntry58 (host pointers box/group at the end); the N64 read the 4-byte pointers at
+// offset 0 of the record and the box, which on the host are garbage and crashed this sort.
+s32 func_8821C924(BoxEntry58 *arg0, BoxEntry58 *arg1) {
     s32 result;
-    result = arg0->unk_00->unk_00->unk_08 - arg1->unk_00->unk_00->unk_08;
+    result = arg0->box->group->index - arg1->box->group->index;
     if (result == 0) {
-        result = arg0->unk_00->unk_04 - arg1->unk_00->unk_04;
+        result = arg0->box->index - arg1->box->index;
         if (result == 0) {
-            result = arg0->unk_04 - arg1->unk_04;
+            result = arg0->index - arg1->index;
         }
     }
     return result;
