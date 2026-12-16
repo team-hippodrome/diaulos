@@ -47,7 +47,7 @@ void func_8F400198(void);
 void func_8F4009A4(void);
 u16 func_8F400A8C(u16* image, u16 stride);
 void func_8F400B88(u16* dest, u16* image);
-void func_8F400C08(s32 arg0, s32 arg1);
+void func_8F400C08(s32 arg0, u8 *arg1);
 void func_8F400C58(void);
 void func_8F400DE8(void);
 void func_8F400E74(s32 arg0, s32 arg1, s32 arg2);

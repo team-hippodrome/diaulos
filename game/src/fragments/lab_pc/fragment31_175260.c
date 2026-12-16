@@ -27,7 +27,7 @@ u8 func_88201FE0(u8 *arg0) {
         }
     } else {
         for (i = 0; i != 0x39; i++) {
-            if (arg0[0] == D_88A01B80[i]) {
+            if (arg0[0] == TMHM_SLOT_ITEM(i)) {
                 return func_80062F68(i + 1);
             }
         }

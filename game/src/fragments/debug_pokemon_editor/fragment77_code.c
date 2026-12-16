@@ -245,10 +245,10 @@ s32 func_8F8006B0(void) {
         y++;
     } while (row != end);
     func_800499EC();
-    func_8F800020(state->numeric.geometry[0] + D_8F809FCC * 11, state->numeric.geometry[1] + 0x14,
+    func_8F800020(state->numeric.geometry[0] + (*(s16 *)&D_8F809FC0.halfwords[6]) * 11, state->numeric.geometry[1] + 0x14,
                   0xA);
-    func_8F800020(state->numeric.geometry[0] + D_8F809FC8 * 12 + (D_8F809FC8 / 5) * 5 - 0x1E,
-                  state->numeric.geometry[1] + D_8F809FCA * 20 + 0x2E, 8);
+    func_8F800020(state->numeric.geometry[0] + (*(s16 *)&D_8F809FC0.halfwords[4]) * 12 + ((*(s16 *)&D_8F809FC0.halfwords[4]) / 5) * 5 - 0x1E,
+                  state->numeric.geometry[1] + (*(s16 *)&D_8F809FC0.halfwords[5]) * 20 + 0x2E, 8);
 }
 /* mkdraft:func_8F8006B0 end */
 
@@ -275,7 +275,7 @@ void func_8F800924(void) {
     func_800498C4();
     func_800496A4(4, 0);
     index = 0;
-    if (*(u16 *)&D_8F809FCC > 0) {  /* the file declares this global s16; the ROM reads it unsigned (lhu) */
+    if (D_8F809FC0.halfwords[6] > 0) {  /* the ROM reads it unsigned (lhu) */
         do {
             func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
             if (*(s16 *)((u8 *)state + 0xA) + index == 0) {
@@ -352,7 +352,7 @@ void func_8F800924(void) {
     }
     func_800499EC();
     func_8F800020(state->numeric.geometry[0],
-                  (D_8F809FC8 - *(s16 *)((u8 *)state + 0xA)) * 20 + 16 + state->numeric.geometry[1], D_8F809FC4);
+                  ((*(s16 *)&D_8F809FC0.halfwords[4]) - *(s16 *)((u8 *)state + 0xA)) * 20 + 16 + state->numeric.geometry[1], D_8F809FC0.halfwords[2]);
 }
 
 extern s32 D_8F803470, D_8F803474;
@@ -585,11 +585,11 @@ void func_8F8015A8(void) {
         D_8F809FC0.words[5] = D_8F809FB0->unk_32;
         break;
     case 31:
-        _bcopy(((u8 *)D_8F809FB0) + 52, &D_8F809FCE, 12);
+        _bcopy(((u8 *)D_8F809FB0) + 52, D_8F809FC0.text.buffer, 12);
         D_8F809FC0.text.cursor = 0;
         break;
     case 32:
-        _bcopy(((u8 *)D_8F809FB0) + 64, &D_8F809FCE, 12);
+        _bcopy(((u8 *)D_8F809FB0) + 64, D_8F809FC0.text.buffer, 12);
         D_8F809FC0.text.cursor = 0;
         break;
     case 21:
@@ -620,10 +620,10 @@ void func_8F801988(void) {
 
     switch (D_8F8034CC[D_8F809FB4][0]) {
     case 1:
-        func_8F8012C0(D_8F809FC9);
+        func_8F8012C0(((u8)D_8F809FC0.halfwords[4]));
         break;
     case 3:
-        value = func_80073420(D_8F809FC9);
+        value = func_80073420(((u8)D_8F809FC0.halfwords[4]));
         if (value < 252 && (!func_80057A80(D_8F809F98) || value < 152)) {
             D_8F809FB0->unk_00 = value;
             D_8F809FB0->unk_08 = func_80061B88(D_8F809FB0->unk_00, D_8F809FB0->unk_1D);
@@ -633,20 +633,20 @@ void func_8F801988(void) {
         }
         break;
     case 4:
-        D_8F809FB0->unk_01 = func_80073570(D_8F809FC9);
+        D_8F809FB0->unk_01 = func_80073570(((u8)D_8F809FC0.halfwords[4]));
         break;
     case 5:
     case 6:
     case 7:
     case 8:
-        value = func_80073510(D_8F809FC9);
+        value = func_80073510(((u8)D_8F809FC0.halfwords[4]));
         if (!func_80057A80(D_8F809F98) || value < 166) {
             *(((u8 *)D_8F809FB0) + D_8F8034CC[D_8F809FB4][0] - 3) = value;
-            *(((u8 *)D_8F809FB0) + D_8F8034CC[D_8F809FB4][0] + 0x13) = func_80062E10(func_80073510(D_8F809FC9));
+            *(((u8 *)D_8F809FB0) + D_8F8034CC[D_8F809FB4][0] + 0x13) = func_80062E10(func_80073510(((u8)D_8F809FC0.halfwords[4])));
         }
         break;
     case 9:
-        D_8F809FB0->unk_06 = D_8F809FD4;
+        D_8F809FB0->unk_06 = D_8F809FC0.words[5];
         break;
     case 22:
         D_8F809FB0->unk_1D = D_8F809FC0.words[5];
@@ -655,73 +655,73 @@ void func_8F801988(void) {
         D_8F809FB0->unk_26 = D_8F809FB0->unk_28;
         break;
     case 23:
-        D_8F809FB0->unk_20 = D_8F809FD4;
+        D_8F809FB0->unk_20 = D_8F809FC0.words[5];
         break;
     case 16:
-        D_8F809FB0->unk_16 = D_8F809FD4;
+        D_8F809FB0->unk_16 = D_8F809FC0.words[5];
         func_800619E8(D_8F809FB0);
         D_8F809FB0->unk_26 = D_8F809FB0->unk_28;
         break;
     case 24:
         hp = D_8F809FB0->unk_28;
-        if (D_8F809FD4 < hp) {
-            D_8F809FB0->unk_26 = D_8F809FD4;
+        if (D_8F809FC0.words[5] < hp) {
+            D_8F809FB0->unk_26 = D_8F809FC0.words[5];
         } else {
             D_8F809FB0->unk_26 = hp;
         }
         break;
     case 25:
-        D_8F809FB0->unk_0C = Pokemon_StatExpForTarget(0, D_8F809FB0->unk_00, D_8F809FD6, D_8F809FB0->unk_1D,
+        D_8F809FB0->unk_0C = Pokemon_StatExpForTarget(0, D_8F809FB0->unk_00, ((u16)D_8F809FC0.words[5]), D_8F809FB0->unk_1D,
                                                D_8F809FB0->unk_16);
         D_8F809FB0->unk_28 = Pokemon_CalculateStat(0, D_8F809FB0->unk_00, D_8F809FB0->unk_0C,
                                                D_8F809FB0->unk_1D, D_8F809FB0->unk_16);
         break;
     case 26:
-        D_8F809FB0->unk_0E = Pokemon_StatExpForTarget(1, D_8F809FB0->unk_00, D_8F809FD6, D_8F809FB0->unk_1D,
+        D_8F809FB0->unk_0E = Pokemon_StatExpForTarget(1, D_8F809FB0->unk_00, ((u16)D_8F809FC0.words[5]), D_8F809FB0->unk_1D,
                                                D_8F809FB0->unk_16);
         D_8F809FB0->unk_2A = Pokemon_CalculateStat(1, D_8F809FB0->unk_00, D_8F809FB0->unk_0E,
                                                D_8F809FB0->unk_1D, D_8F809FB0->unk_16);
         break;
     case 27:
-        D_8F809FB0->unk_10 = Pokemon_StatExpForTarget(2, D_8F809FB0->unk_00, D_8F809FD6, D_8F809FB0->unk_1D,
+        D_8F809FB0->unk_10 = Pokemon_StatExpForTarget(2, D_8F809FB0->unk_00, ((u16)D_8F809FC0.words[5]), D_8F809FB0->unk_1D,
                                                D_8F809FB0->unk_16);
         D_8F809FB0->unk_2C = Pokemon_CalculateStat(2, D_8F809FB0->unk_00, D_8F809FB0->unk_10,
                                                D_8F809FB0->unk_1D, D_8F809FB0->unk_16);
         break;
     case 28:
-        D_8F809FB0->unk_12 = Pokemon_StatExpForTarget(3, D_8F809FB0->unk_00, D_8F809FD6, D_8F809FB0->unk_1D,
+        D_8F809FB0->unk_12 = Pokemon_StatExpForTarget(3, D_8F809FB0->unk_00, ((u16)D_8F809FC0.words[5]), D_8F809FB0->unk_1D,
                                                D_8F809FB0->unk_16);
         D_8F809FB0->unk_2E = Pokemon_CalculateStat(3, D_8F809FB0->unk_00, D_8F809FB0->unk_12,
                                                D_8F809FB0->unk_1D, D_8F809FB0->unk_16);
         break;
     case 29:
-        D_8F809FB0->unk_14 = Pokemon_StatExpForTarget(4, D_8F809FB0->unk_00, D_8F809FD6, D_8F809FB0->unk_1D,
+        D_8F809FB0->unk_14 = Pokemon_StatExpForTarget(4, D_8F809FB0->unk_00, ((u16)D_8F809FC0.words[5]), D_8F809FB0->unk_1D,
                                                D_8F809FB0->unk_16);
         D_8F809FB0->unk_30 = Pokemon_CalculateStat(4, D_8F809FB0->unk_00, D_8F809FB0->unk_14,
                                                D_8F809FB0->unk_1D, D_8F809FB0->unk_16);
         break;
     case 30:
-        D_8F809FB0->unk_14 = Pokemon_StatExpForTarget(5, D_8F809FB0->unk_00, D_8F809FD6, D_8F809FB0->unk_1D,
+        D_8F809FB0->unk_14 = Pokemon_StatExpForTarget(5, D_8F809FB0->unk_00, ((u16)D_8F809FC0.words[5]), D_8F809FB0->unk_1D,
                                                D_8F809FB0->unk_16);
         D_8F809FB0->unk_32 = Pokemon_CalculateStat(5, D_8F809FB0->unk_00, D_8F809FB0->unk_14,
                                                D_8F809FB0->unk_1D, D_8F809FB0->unk_16);
         break;
     case 31:
-        if (D_8F809FCE != 0) {
+        if (D_8F809FC0.text.buffer[0] != 0) {
             _bcopy(D_8F809FC0.text.buffer, ((u8 *)D_8F809FB0) + 0x34, 12);
         } else {
             HAL_Strcpy((s8*)(((u8 *)D_8F809FB0) + 0x34), (s8*)func_800647C8(D_8F809FB0->unk_00));
         }
         break;
     case 32:
-        _bcopy(&D_8F809FCE, ((u8 *)D_8F809FB0) + 0x40, 12);
+        _bcopy(D_8F809FC0.text.buffer, ((u8 *)D_8F809FB0) + 0x40, 12);
         func_80060DDC(((u8 *)D_8F809FB0) + 0x4C, (s8*)(((u8 *)D_8F809FB0) + 0x40));
         break;
     case 21:
-        D_8F809FB0->unk_1C = D_8F809FD4;
+        D_8F809FB0->unk_1C = D_8F809FC0.words[5];
         break;
     case 33:
-        D_8F809FF0 = D_8F809FD4;
+        D_8F809FF0 = D_8F809FC0.words[5];
         break;
     }
 }

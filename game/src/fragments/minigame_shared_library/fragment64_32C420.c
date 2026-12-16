@@ -7,6 +7,7 @@
 #include "3A00.h"
 #include "3280.h"
 #include "72C30.h" // PORT: MG_SESSION_MON
+#include "fragment64_shared.h" // PORT: MG_SESSION_PLAYER
 extern void _bzero(void *, s32);
 
 void Fragment64_IncrementMatchingCounters(u8 *root, s32 slot) {
@@ -16,7 +17,7 @@ void Fragment64_IncrementMatchingCounters(u8 *root, s32 slot) {
     u8 value;
     u8 *cursor;
     for (row = 0, cursor = root; row < 4; row++, cursor += 24) {
-        if ((*(u16 *)(cursor + 0x21A6) >> 15) != 0) {
+        if (MG_SESSION_PLAYER(root, row)->flags & MG_PLAYER_SELECTED) { // PORT: the flags byte (was the BE halfword >> 15)
             for (kind = 0; kind < 18; kind++) {
                 if (D_87F113D0[kind] == MG_SESSION_MON(root, row, slot)[4]) {
                     counter = &((Fragment64CounterRow *)(root + 0x2194))[row].counts[kind];

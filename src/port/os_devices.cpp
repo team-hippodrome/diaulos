@@ -1064,6 +1064,20 @@ void Port::PublishPads(const void* pads) {
 static bool gLZHeld[MAXCONTROLLERS];
 static bool gLZPressed[MAXCONTROLLERS];
 
+// A real N64 controller that has L, R and START down together recalibrates its stick (the "reset" combination) and
+// reports it, instead of those inputs: START reads released, the RST bit (0x0080, n64brew's Joybus protocol page) is
+// set and the stick reads (0, 0); L and R stay down, so the button word of the combination is 0x00B0. Mini-Game
+// Champion's join icons test exactly that (buttonsHeld == 0xB0). Applied where the game reads the pads, after the
+// recording and the replay: a recording holds the physical buttons (L+R+START), never the reported word.
+#define PORT_CONT_RST 0x0080
+static void Port_ApplyControllerReset(OSContPad* pad) {
+    if ((pad->button & (CONT_L | CONT_R | CONT_START)) == (CONT_L | CONT_R | CONT_START)) {
+        pad->button = (pad->button & ~CONT_START) | PORT_CONT_RST;
+        pad->stick_x = 0;
+        pad->stick_y = 0;
+    }
+}
+
 extern "C" void port_osContGetReadData(OSContPad* pad) {
     const bool lz_claimed = Port_InputClaimsRead() != 0; // once per read: counts the claims down
     std::lock_guard<std::mutex> g(gPadLock);
@@ -1073,6 +1087,7 @@ extern "C" void port_osContGetReadData(OSContPad* pad) {
         gLZPressed[i] = held && !gLZHeld[i];
         gLZHeld[i] = held;
         pad[i].button &= ~PORT_BTN_LZ; // not an N64 button: the game never sees it as such
+        Port_ApplyControllerReset(&pad[i]);
         if (held && !lz_claimed) {
             pad[i].button |= CONT_G; // Z (bike: LZ is Z wherever nothing claims it)
         }

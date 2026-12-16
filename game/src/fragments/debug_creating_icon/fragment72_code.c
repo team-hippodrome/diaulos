@@ -497,11 +497,12 @@ void func_8F400B88(u16* dest, u16* image) {
     }
 }
 
-void func_8F400C08(s32 arg0, s32 arg1) {
+void func_8F400C08(s32 arg0, u8 *arg1) {
     s32 temp_a1;
 
+    // PORT: arg1 is the host pointer of the thumbnail buffer (it was an s32 and lost its high half).
     temp_a1 = func_800356CC(4) + (arg0 * 0xC80);
-    Dma_CopyChunks(arg1, temp_a1, temp_a1 + 0xC80);
+    Dma_CopyChunks(arg1, (u8 *)(uintptr_t)temp_a1, (u8 *)(uintptr_t)(temp_a1 + 0xC80));
 }
 
 /* mkdraft:func_8F400C58 begin */
@@ -532,7 +533,7 @@ void func_8F400C58(void) {
     case 2:
         sCi.counter += 1;
         func_8F400B88(*(u16 **)(sCi.image + 8), (u16 *)func_8004410C(sCi.iconList, 0));
-        func_8F400C08(sCi.counter, *(u16 **)(sCi.image + 8));
+        func_8F400C08(sCi.counter, *(u8 **)(sCi.image + 8));
         if (sCi.counter < (sCi.total - 1)) {
             sCi.state = 0;
             if (sCi.mode2 != 2) {

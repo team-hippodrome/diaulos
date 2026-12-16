@@ -5,6 +5,17 @@
 
 // PORT: the font item groups (D_8220EB10 on the N64, 4 x 0x10 bytes): host struct FontItemGroups are larger
 static struct FontItemGroup sFontGroups[4];
+// PORT: the two RGB triples the pulse blends between are the first six bytes of the 8-byte table D_8220D794 (N64 bytes D7 91 FF
+// and FF FF 00, the symbols D_8220D794 and D_8220D797). The table is two host words (so its bytes are swapped), and
+// lift_aliases.ld gave D_8220D797 the address of D_8220D794, so the pulse blended a colour with itself and read the
+// table's bytes in the wrong order. Read both from the words.
+static void F17_PulseColors(u8 a[3], u8 b[3]) {
+    u32 w0 = ((u32 *)&D_8220D794)[0];
+    u32 w1 = ((u32 *)&D_8220D794)[1];
+
+    a[0] = w0 >> 24; a[1] = w0 >> 16; a[2] = w0 >> 8;
+    b[0] = w0;       b[1] = w1 >> 24; b[2] = w1 >> 16;
+}
 u8 StageContext_GetFadeMode(void); // PORT: as in 8470.h
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void Font_DisableTwoCycleTexturing(void);
@@ -1058,8 +1069,9 @@ s32 func_82202B80(s32 arg0, u8 *arg1) {
 #endif
 
 s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
-    M2C_UNK *var_t0;
-    M2C_UNK *var_t1;
+    u8 *var_t0;
+    u8 *var_t1;
+    u8 colorA[3], colorB[3];
     s32 temp_t2;
     s32 var_a3;
     u32 temp_hi;
@@ -1067,6 +1079,7 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
     u32 var_a2;
     void *temp_a0_2;
 
+    F17_PulseColors(colorA, colorB);
     temp_t2 = (s32)(intptr_t)arg1->node.userData; // PORT: typed
     switch (arg0) {
     case 0:
@@ -1087,11 +1100,11 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
             if ((s32) temp_hi < 0x1E) {
                 var_a2 = temp_hi;
                 var_a3 = 0x1E;
-                var_t0 = &D_8220D794;
-                var_t1 = &D_8220D797;
+                var_t0 = colorA;
+                var_t1 = colorB;
             } else {
-                var_t0 = &D_8220D797;
-                var_t1 = &D_8220D794;
+                var_t0 = colorB;
+                var_t1 = colorA;
             }
             arg1->borderColor[0] = (s8) (M2C_FIELD(var_t0, u8 *, 0) + ((s32) ((M2C_FIELD(var_t1, u8 *, 0) - M2C_FIELD(var_t0, u8 *, 0)) * var_a2) / var_a3));
             arg1->borderColor[1] = (s8) (M2C_FIELD(var_t0, u8 *, 1) + ((s32) ((M2C_FIELD(var_t1, u8 *, 1) - M2C_FIELD(var_t0, u8 *, 1)) * var_a2) / var_a3));
@@ -1116,8 +1129,9 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
 /* mkdraft:func_82202BE4 end */
 
 s32 func_82202E0C(s32 arg0, u8 *arg1) {
-    s32 *var_t0;
-    s32 *var_t1;
+    u8 *var_t0;
+    u8 *var_t1;
+    u8 colorA[3], colorB[3];
     s32 mask;
     s32 var_a3;
     u32 temp_hi;
@@ -1125,6 +1139,7 @@ s32 func_82202E0C(s32 arg0, u8 *arg1) {
     u32 var_a2;
     s32 temp_t2;
 
+    F17_PulseColors(colorA, colorB);
     temp_t2 = ((UiNode *)arg1)->userData;
 
     if (arg0 == 0) {
@@ -1139,12 +1154,12 @@ s32 func_82202E0C(s32 arg0, u8 *arg1) {
             if ((s32) temp_hi < 0x1E) {
                 var_a2 = temp_hi;
                 var_a3 = 0x1E;
-                var_t0 = &D_8220D794;
-                var_t1 = &D_8220D797;
+                var_t0 = colorA;
+                var_t1 = colorB;
             } else {
                 var_a2 = temp_hi - 0x1E;
-                var_t0 = &D_8220D797;
-                var_t1 = &D_8220D794;
+                var_t0 = colorB;
+                var_t1 = colorA;
             }
             ((UiTextNode *)arg1)->color[0] = ((u8 *)var_t0)[0] + (s32)((((u8 *)var_t1)[0] - ((u8 *)var_t0)[0]) * var_a2) / var_a3;
             ((UiTextNode *)arg1)->color[1] = ((u8 *)var_t0)[1] + (s32)((((u8 *)var_t1)[1] - ((u8 *)var_t0)[1]) * var_a2) / var_a3;

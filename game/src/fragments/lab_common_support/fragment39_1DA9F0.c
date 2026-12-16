@@ -111,7 +111,7 @@ void func_88A00978(u8 *arg0, u8 *arg1) {
         for (i = 0; i < 57; i++) {
             if (arg0[i] != 0) {
                 arg1[3]++;
-                entry[0] = D_88A01B80[i];
+                entry[0] = TMHM_SLOT_ITEM(i);
                 entry[1] = arg0[i];
                 entry += 2;
             }
@@ -157,7 +157,7 @@ void func_88A00B44(u8 *arg0, u8 *arg1) {
         for (j = 0, i = 0; i < 57; i++) {
             if (j == arg0[3]) {
                 arg1[i] = 0;
-            } else if (entry[0] == D_88A01B80[i]) {
+            } else if (entry[0] == TMHM_SLOT_ITEM(i)) {
                 arg1[i] = entry[1];
                 entry += 2;
                 j++;

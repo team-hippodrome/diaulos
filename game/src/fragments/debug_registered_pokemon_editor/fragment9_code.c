@@ -1512,9 +1512,11 @@ extern void func_8FB032C4(s32, s32);
 extern void func_8FB03328(s32, s32);
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
-/* PORT: the 30 field records at D_8FB034A0 (0x24 bytes: nine u16 -- kind, flags, x, y and the page limits -- then the
- * label) stay in the ROM's big-endian byte order, but the editor reads the u16s as host values: every record's kind came out
- * as a large number, no field was drawn and no input did anything. Swap the u16s once (a swapped table has every kind <= 35). */
+/* PORT: the 30 field records at D_8FB034A0 (0x24 bytes: seven u16 at +0x0..+0xD -- kind, page, x, y, the value limits and
+ * the field width at +0xC -- then the four neighbour bytes up/down/left/right at +0xE and the label at +0x12) stay in the
+ * ROM's big-endian byte order, but the editor reads the u16s as host values: every record's kind came out as a large number,
+ * no field was drawn and no input did anything. Swap the seven u16s once (a swapped table has every kind <= 35). The
+ * neighbour bytes are bytes: swapping them as halves made up read as down and left as right. */
 static void Fragment9_SwapFieldRecords(void) {
     s32 i;
     s32 needs_swap = 0;
@@ -1526,7 +1528,7 @@ static void Fragment9_SwapFieldRecords(void) {
     }
     if (needs_swap) {
         for (i = 0; i < 30; i++) {
-            Port_SwapHalves(D_8FB034A0 + i * 0x24, 9);
+            Port_SwapHalves(D_8FB034A0 + i * 0x24, 7);
         }
     }
 }

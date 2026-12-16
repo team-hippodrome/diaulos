@@ -25,4 +25,9 @@ void func_88A014C8(s32 arg0, u8 arg1, s8 arg2);
 void func_88A015A0(s32 arg0);
 void func_88A01990(void);
 
+// PORT: D_88A01B80 is the byte table of TM/HM item ids (slot -> item) inside D_88A01B70, which the lifter keeps as host
+// s32 words (byte-swapped per word). A byte index into it must be flipped (i ^ 3), or the pack's TM slots map to the
+// wrong TM numbers (slot 0 read TM04, slot 3 TM01, ...).
+#define TMHM_SLOT_ITEM(i) (((u8 *)D_88A01B80)[(i) ^ 3])
+
 #endif // _FRAGMENT39_H_

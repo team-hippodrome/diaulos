@@ -1,5 +1,6 @@
 #include "global.h"
 #include "72C30.h"
+#include "fragment64_shared.h" // PORT: MG_SESSION_PLAYER
 
 
 extern s32 func_87F0EFA0;
@@ -68,15 +69,17 @@ void Minigame_MapControllerButtons(u8 *arg0, u8 *arg1) {
 }
 
 
+// PORT: the player's "selected" flag (word bit 15 of the record's halfword at +0x16, a big-endian read on the N64): the
+// flags byte on the host. The halfword reads here took bit 7 of the next byte instead, so no tied player ever counted as
+// selected and the tiebreak quiz was set up without its participants.
+#define SESSION_PLAYER_SELECTED(session, i) ((MG_SESSION_PLAYER((session), (i))->flags & MG_PLAYER_SELECTED) != 0)
 void func_80072264(u8 *arg0, u8 *arg1, s32 arg2) {
     s32 mode;
     s32 i;
 
     *(s16 *)(arg1 + 0) = 8;
-    if (((u32)*(u16 *)(arg0 + 0x21A6) >> 15) != 0 &&
-        ((u32)*(u16 *)(arg0 + 0x21BE) >> 15) != 0 &&
-        ((u32)*(u16 *)(arg0 + 0x21D6) >> 15) != 0 &&
-        ((u32)*(u16 *)(arg0 + 0x21EE) >> 15) != 0) {
+    if (SESSION_PLAYER_SELECTED(arg0, 0) && SESSION_PLAYER_SELECTED(arg0, 1) && SESSION_PLAYER_SELECTED(arg0, 2) &&
+        SESSION_PLAYER_SELECTED(arg0, 3)) {
         arg1[2] = 2;
     } else {
         mode = *(s8 *)(arg0 + 0x2181);
@@ -97,14 +100,14 @@ void func_80072264(u8 *arg0, u8 *arg1, s32 arg2) {
     i = 0;
     do {
         mode = 1 << (i + 4);
-        if (((u32)*(u16 *)((arg0 + 0x21A6) + (24 * i)) >> 15) != 0 || arg2 == 0) {
+        if (SESSION_PLAYER_SELECTED(arg0, i) || arg2 == 0) {
             if (arg0[0x2182] & (1 << i)) {
                 arg1[0xE] |= 1 << i;
             } else {
                 arg1[0xE] |= mode;
             }
         }
-        if (((u32)*(u16 *)((arg0 + 0x21BE) + (24 * i)) >> 15) != 0 || arg2 == 0) {
+        if (SESSION_PLAYER_SELECTED(arg0, i + 1) || arg2 == 0) {
             if (arg0[0x2182] & (1 << (i + 1))) {
                 arg1[0xE] |= 1 << (i + 1);
             } else {

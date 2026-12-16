@@ -6,7 +6,16 @@ plugins {
 
 def repo = rootProject.projectDir.parentFile
 
+def iconRes = layout.buildDirectory.dir("generated/diaulosIcon/res")
+def prepareLauncherIcon = tasks.register("prepareLauncherIcon", Sync) {
+    from("${repo}/tools/launcher/assets/diaulos.png")
+    into(iconRes.map { it.dir("drawable-nodpi") })
+}
+tasks.named("preBuild").configure { dependsOn(prepareLauncherIcon) }
+
 android {
+    sourceSets.main.res.srcDir(iconRes.get().asFile)
+
     namespace = "com.teamhippodrome.diaulos"
     compileSdk = 36
     ndkVersion = "29.0.14206865"
