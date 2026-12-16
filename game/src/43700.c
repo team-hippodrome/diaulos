@@ -187,7 +187,7 @@ s32 ModelPreview_TryCopySelection(ModelPreviewState *dest, ModelPreviewState *so
 s32 func_80043064(u8 *arg0) {
     s32 result = 0;
     if (func_800427B8(((ModelPreviewState *)arg0)->resource) != 0) { // PORT: it takes one argument
-        result = *(u16 *)((u8 *)((ModelPreviewState *)arg0)->resource + 0x38); // FIXME(port): +0x38 of the resource context is still a raw N64 offset
+        result = ((SceneProcessedModel *)((SceneLoadContext *)((ModelPreviewState *)arg0)->resource)->loadedModel)->species; // PORT: the loaded model's species (was a u16 read at N64 +0x38, the pointer's low half on the host)
         ModelPreview_RefreshSelection(arg0);
     }
     return result;

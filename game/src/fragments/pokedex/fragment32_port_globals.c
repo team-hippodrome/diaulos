@@ -15,3 +15,8 @@ u8 *D_88308DEC;
 u8 *D_88308DF4;
 #include "fragment30_globals.h"
 Fragment29Node D_88308ED0[2]; // PORT: host size; the Pokédex scrolling selections (N64 0x20 bytes each)
+
+// PORT: the type search's selectors (D_88601894, D_88601895) and result count (D_88601896): the lifter aliased the three
+// bytes to one host address, so they are C-owned (see fragment32.h).
+s8 gPokedexTypeSel[2];
+u8 gPokedexResultCount;

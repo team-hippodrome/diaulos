@@ -434,7 +434,7 @@ s32 GbSave_WriteGoldSilverMainSave(s32 port) {
     Arg1_80057F58 data;
     u8 backup_primary[0xBA0];
     u8 backup_secondary[0x1C0];
-    u8 backup_metadata[0x60];
+    u8 backup_metadata[0x60] = { 0 }; // PORT: bytes 0x50-0x5F are never filled but still written to cart RAM 0xBE70-0xBE7F (unused SRAM): zero, as on ares, not host stack
     data.p = gGbSavePorts[port].save_data;
     GbSave_ComputeChecksumRange(data.p + 9, data.p + 0xD68, data.p + 0xD69);
     gGbSavePorts[port].unk_06 = func_800579D0(data.p + 0xD69);
@@ -1559,7 +1559,7 @@ s32 func_8005AEA0(void) {
     func_80054E48(3);
 
     if (D_8012874C != 0) {
-        GbTower_SetPollMask(((unk_D_80128748 *)&D_80128748)->unk_03);
+        GbTower_SetPollMask((u8)D_80128748); // PORT: the N64 read byte 3 of this word (big endian: the low byte, the ports whose cartridge was identified); on a little-endian host byte 3 is the high byte, always 0, so removal polling never ran
     }
 
     return D_80128748;

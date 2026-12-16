@@ -41,7 +41,8 @@
 #define TEAM_BROUGHT 8
 #define TEAM_ACTIVE 10    // the engine's active row
 #define TEAM_ROWS 0x18    // 0x58-byte party rows
-#define TEAM_NAME 0x48C   // the trainer's name (8 bytes)
+#define TEAM_NAME 0x48C   // the trainer's name, NUL-ended: up to 10 game characters (73C80.c decodes the 10-byte GB
+                          // name into it), so it runs to TEAM_COM at most
 #define TEAM_COM 0x49A    // the COM's AI level; 0 for a human trainer
 #define ROW_SIZE 0x58
 // Party row bytes
@@ -299,7 +300,7 @@ static void ApplyMemory(s32 h);
 static void InitMemory(void) {
     s32 h = (sViewer >= 0) ? !sViewer : -1;
     hu_tm_team_entry team[HU_TM_TEAM_MAX];
-    char name[9];
+    char name[TEAM_COM - TEAM_NAME + 1];
     s32 i, k, count;
 
     sHasKey = h >= 0 && IsCom(h) && PortEnh_TmKey(&sKey, -1);
@@ -332,8 +333,9 @@ static void InitMemory(void) {
         }
     }
     hu_tm_record_team(Port_Enh_Memory(), sKey, team, count);
-    memcpy(name, Team(h) + TEAM_NAME, 8);
-    name[8] = '\0';
+    // (all of it: 8 bytes cut EXECUTIVE, and the other ROMs' EJECUTIVO, SIEGFRIED, DOMINIQUE, LENA&ALICE...)
+    memcpy(name, Team(h) + TEAM_NAME, TEAM_COM - TEAM_NAME);
+    name[TEAM_COM - TEAM_NAME] = '\0';
     hu_tm_record_name(Port_Enh_Memory(), sKey, name);
     Port_Enh_SaveMemory();
 

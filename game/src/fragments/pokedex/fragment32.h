@@ -156,4 +156,9 @@ extern u8 *D_88308DF0; // PORT: untyped (was unk_D_88308DF0 *): the block is all
 
 extern void **D_88601898;
 extern u8 *D_88601890;
+// PORT: the type search's two selectors and its result count. On the N64 they are bytes at D_88601894..96, but the lifter
+// gave all three the same host address (its 4-byte slot became an 8-byte one), so a result count of 1 read back as FIRE and
+// NORMAL. C-owned here (fragment32_port_globals.c).
+extern s8 gPokedexTypeSel[2];
+extern u8 gPokedexResultCount;
 #endif // _FRAGMENT32_H_
