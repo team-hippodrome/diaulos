@@ -1,6 +1,7 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
-    <path android:fillColor="#112345" android:pathData="M0,0h48v48h-48z" />
-    <path android:fillColor="#59E1CD" android:fillType="evenOdd"
-        android:pathData="M12,10h11a14,14 0,0 1,0 28h-11z M19,17v14h4a7,7 0,0 0,0 -14z" />
-</vector>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/white" />
+    <foreground>
+        <!-- Center the desktop badge inside the 66 dp safe zone of the 108 dp layer. -->
+        <inset android:drawable="@drawable/diaulos" android:inset="20%" />
+    </foreground>
+</adaptive-icon>
