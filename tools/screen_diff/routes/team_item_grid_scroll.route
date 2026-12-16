@@ -1,0 +1,27 @@
+# Free Battle with a Gold cart whose Pokémon hold many different items (replays/gb/gold_items.sav, tools/gb_saves.py): the item picker lists the cart's items after the berries, so its four-row window scrolls (team_entry item grid: DOWN/UP rows, C-down/C-up pages, a pick, B)
+@rng 1234
+@gb gold
+@gbsave replays/gb/gold_items.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+A 600
+A 100 A 100 A 100 A 100
+A 100 A 100 400
+DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30
+RIGHT 30 DOWN 30 LEFT 30
+UP 30 UP 30 UP 30 UP 30 UP 30 UP 30 UP 30 UP 30 UP 30 UP 30
+CD 40 CD 40 CD 40 CU 40 CU 40 CU 40
+hold:DOWN:60 40
+hold:UP:60 40
+LEFT 30 RIGHT 30 RIGHT 30
+CD 40 DOWN 30
+A 400
+B 400
+B 400

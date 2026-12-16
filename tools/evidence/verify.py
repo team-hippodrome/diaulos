@@ -54,6 +54,8 @@ def run_one(name, stop, env_extra, args):
     for key, copy in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav")):  # the game writes these back
         if key in env_res:
             shutil.copyfile(env_res[key], os.path.join(out, copy))
+            if os.path.exists(env_res[key] + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
+                shutil.copyfile(env_res[key] + ".mobile", os.path.join(out, copy + ".mobile"))
             env_res[key] = os.path.join(out, copy)
     # the inherited environment without the port's own settings (the manifest's settings are added below)
     env = {k: v for k, v in os.environ.items() if not k.startswith("PORT_")}

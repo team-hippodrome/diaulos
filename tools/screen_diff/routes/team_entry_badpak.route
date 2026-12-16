@@ -1,0 +1,19 @@
+# Free Battle with a Gold cart whose save fails its checksum (replays/gb/gold_badsum.sav): the 1P entry dialog's cart cannot be chosen ("Save file not found." menu, team_entry slot dialog state 2), then Rental Only
+@rng 1234
+@gb gold
+@gbsave replays/gb/gold_badsum.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+A 400
+A 300
+A 300
+B 300
+DOWN 30 RIGHT 30 RIGHT 30 A 600
+B 500

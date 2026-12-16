@@ -313,6 +313,7 @@ def gen2_mon(spec, player, ot_id, gen2_names=True):
     for i, m in enumerate(moves):
         b[23 + i] = PP.get(m, 20) if m else 0
     b[27] = 70
+    b[28] = int(o.get("pokerus", "0"), 0)  # Pokerus byte: high nibble strain, low nibble days left
     b[31] = level
     if len(b) > 32:
         b[32] = int(o.get("status", "0"), 0)
@@ -330,8 +331,9 @@ DEFAULT_EVENTS = (31, 68, 716, 0x2A4, 0x2AF, 0x2C8, 0x340)  # flags Stadium 2 te
 
 def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(), key_items=(), balls=(),
          pc_items=(), ot_id=12345, current_box=1, bad_checksum=False, bad_check_byte=False, pokedex=True,
-         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=()):
-    """boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id]"""
+         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=()):
+    """unowndex: Unown letters (1..26) in the order caught (the Pokedex's UNOWNDEX list);
+    boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id]"""
     L = LAYOUT2[game]
     sav = bytearray(0x8000)
     sav[0x2008] = 0x63
@@ -375,6 +377,9 @@ def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(
     sav[mp + 2], sav[mp + 3] = 5, 6
     deco = 0x2000 + (0x79D if L["crystal"] else 0x7C1)
     sav[deco:deco + 8] = bytes(decorations)
+    # the Unown dex (GbSave_GetUnownDexEntry: GS 0xA8C, Crystal 0xA67 into the save data, which starts at SRAM 0x2000)
+    ud = 0x2000 + (0xA67 if L["crystal"] else 0xA8C)
+    sav[ud:ud + len(unowndex)] = bytes(unowndex)
     boxes = dict(boxes or {})
     for n in range(1, 15):
         off = 0x4000 + (n - 1) * 0x450 if n <= 7 else 0x6000 + (n - 8) * 0x450
@@ -448,6 +453,10 @@ PRESETS = {
                                              "ABRA:11"],
                              {1: FULL20, 2: FULL20, 3: ["MEW:5"]}, [(0x14, i + 1) for i in range(10)],
                              [(0x14, 99)] * 50),
+    # a pack with item 69 (the Mini-Game Champion prize path's cartridge flag, GbSave_ port flags 0x4000: func_8005DED8), so the
+    # winner's cartridge gets the mini-game points (func_87E0835C)
+    "red_points": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "BULBASAUR:20", "RATTATA:12"],
+                               {1: BOX_A, 2: BOX_B, 12: ["PIDGEY:3"]}, G1_ITEMS + [(69, 1)], G1_PC, 12345, 0xFF),
     "red_one": lambda: gen1("RED", "BLUE", ["PIKACHU:25"], {}, [], []),
     "red_empty_boxes": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, []),
     "red_badsum": lambda: gen1("RED", "BLUE", ["PIKACHU:25"], {}, [], [], bad_checksum=True),
@@ -455,12 +464,26 @@ PRESETS = {
                               got_pokedex=False),
     "gold_lab": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
                              {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # Pokerus: Cyndaquil infected (low nibble set), Pidgey cured (strain only): the Other column's group menu offers
+    # the Pokerus entries (D_882347C0), and its disabled-entry checks (func_8821B8C8/8EC) run
+    "gold_pokerus": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,pokerus=0x42", "PIDGEY:10,pokerus=0x30", "PIKACHU:20",
+                                                          "TOGEPI:5,egg=1"],
+                                 {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # Lab PC ITEM mode fixture: the pack's key item is BICYCLE (0x07), the PC holds a Town Map (key item), Bicycle x99
+    # (a key item stack at the 99 cap, as the PC allows) and 99 Great Balls (the pack has 5). Moving a key item from the
+    # PC to the pack runs the key-item pocket paths; exchanging the 99 Bicycles with another key item hits the "stack
+    # would exceed 99" check (func_8820C94C / func_8820C8A0).
+    "gold_keypc": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
+                               {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x07], G2_BALLS,
+                               G2_PC + [(0x04, 99), (0x06, 1), (0x07, 99)]),
     "silver_lab": lambda: gen2("gs", "SILVER", "GOLD", ["TOTODILE:15", "RATTATA:10", "SENTRET:6", "MAREEP:12",
                                                          "HOOTHOOT:7", "WOOPER:9"],
                                {1: G2_BOX_B, 8: G2_BOX_A[:5]}, G2_ITEMS[:2], [0x1D], G2_BALLS[:1], G2_PC[:3],
                                ot_id=777),
     "crystal_lab": lambda: gen2("crystal", "KRIS", "SILVER", ["CHIKORITA:15", "PIDGEY:10", "SENTRET:3", "LUGIA:50"],
                                 {1: G2_BOX_A, 3: G2_BOX_B}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, ot_id=4321),
+    "crystal_held": lambda: gen2("crystal", "KRIS", "SILVER", ["CHIKORITA:15,item=146", "PIDGEY:10,item=30", "SENTRET:3,item=78", "LUGIA:50,item=0x12"],
+                                 {1: G2_BOX_A, 3: G2_BOX_B}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, ot_id=4321),
     "red_area": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "CATERPIE:5", "SPEAROW:10", "PIDGEY:5", "ZUBAT:9", "ABRA:11"],
                              {1: ["KRABBY:12", "DRATINI:10", "EEVEE:15", "MAGIKARP:5", "VOLTORB:20", "SNORLAX:30",
                                   "LAPRAS:30", "ARTICUNO:50", "MOLTRES:50", "ZAPDOS:50", "MEWTWO:70", "SCYTHER:20",
@@ -474,6 +497,14 @@ PRESETS = {
                                2: ["SCYTHER:20", "ARIADOS:15", "LEDYBA:5", "SPINARAK:5", "WOOPER:7", "GYARADOS:20", "QWILFISH:15",
                                    "LAPRAS:30", "STARYU:10", "HORSEA:10", "ONIX:10", "PSYDUCK:10"]},
                               G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # gold_area with held items the Register/Free Battle item picker lists (146 152 30 35 105 118 163 are the held items
+    # func_81601FA0 types by id; the picker adds the cartridge's own to the six rental berries, so with these it has 14 entries
+    # and its four-row window scrolls: team_entry item grid)
+    "gold_items": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,item=146", "SPEAROW:10,item=152", "HERACROSS:20,item=30",
+                                                         "AIPOM:15,item=35", "SHUCKLE:20,item=105", "CATERPIE:5,item=118"],
+                               {1: ["PINECO:10,item=163", "KRABBY:10,item=146", "MAGIKARP:5", "HOOTHOOT:5", "SENTRET:3", "DUNSPARCE:10"],
+                                2: ["SCYTHER:20", "ARIADOS:15", "LEDYBA:5", "SPINARAK:5", "WOOPER:7", "GYARADOS:20"]},
+                               G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
     # nothing in the party can fight (a fainted Pokemon and an egg): leaving a Lab PC mode asks the 3-choice question
     # (func_88201F0C is true)
     "gold_faint": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,hp=0", "TOGEPI:5,egg=1"],
@@ -507,6 +538,11 @@ PRESETS = {
                                                          "PIKACHU:20"],
                                {1: ["UNOWN:8,dv=0x1234", "UNOWN:9,dv=0xE7B1", "SMEARGLE:25,moves=166/19/118/102"]},
                                G2_ITEMS, [0x1D], G2_BALLS, G2_PC),
+    # the Pokedex's UNOWNDEX mode: a few letters, then all 26 (the list's dex-wide Unown toggle needs 26)
+    "gold_unowndex_few": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "UNOWN:10,dv=0x0000"],
+                                      {1: G2_BOX_A}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, unowndex=[1, 2, 3, 26, 13]),
+    "gold_unowndex": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "UNOWN:10,dv=0x0000"],
+                                  {1: G2_BOX_A}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, unowndex=list(range(1, 27))),
     "gold_full": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "SENTRET:6",
                                                         "MAREEP:12", "HOOTHOOT:7"],
                               {1: FULL20, 2: FULL20, 3: FULL20}, [(0x12, i + 1) for i in range(20)], [0x1D],
@@ -566,7 +602,42 @@ PRESETS = {
 }
 
 
+# Mobile Stadium's records of a Crystal cartridge (PORT_MOBILE_STADIUM=1): the port keeps them in <save>.mobile, next to the
+# save (tools/mobile_records.py has the layout). A preset named here also writes <preset>.sav.mobile; the replay runners
+# copy a sidecar next to the save they copy. Without one the port seeds a new file from the cartridge's party.
+CRYSTAL_SIX = ["CHIKORITA:15", "PIDGEY:10", "PIKACHU:20", "SENTRET:6", "MAREEP:12", "HOOTHOOT:7"]
+
+
+def _mobile_rules():
+    import mobile_records as m
+    # three "best three of six" rules (flags bit 31 clear: func_83000274 sums the best three levels with func_83000058, and
+    # asks for six Pokemon) and two "all six" ones
+    return [m.rule_record("CRYSTAL CUP A", m.FLAGS_THREE), m.rule_record("CRYSTAL CUP B", m.FLAGS_THREE, 5, 50, 150),
+            m.rule_record("CRYSTAL CUP C", m.FLAGS_THREE, 1, 100, 120), m.rule_record("CRYSTAL ALL A", m.FLAGS_ALL, 1, 100, 600),
+            m.rule_record("CRYSTAL ALL B", m.FLAGS_ALL, 10, 60, 300)]
+
+
+def _mobile_rules_sidecar():
+    import mobile_records as m
+    return m.sidecar([m.team_record("CRYSTAL TEAM")], _mobile_rules(), m.profile_record())
+
+
+def _mobile_full_sidecar():
+    import mobile_records as m
+    return m.sidecar([m.team_record("CRYSTAL TEAM %d" % i) for i in range(m.MAX_TEAMS)], _mobile_rules(), m.profile_record())
+
+
+# crystal_mobile_rules: a full party (so the rule checks of Mobile Stadium's Organize/Battle Data see six Pokemon) and a
+# Crystal side with a team, a profile and five rules. crystal_mobile_full: three teams (every bank slot of the cartridge's
+# side), for the moves into an N64 bank that is full (a flash from tools/save_editor.py --mobile-n64).
+PRESETS["crystal_mobile_rules"] = lambda: gen2("crystal", "KRIS", "SILVER", CRYSTAL_SIX, {1: G2_BOX_A}, G2_ITEMS, [0x1D, 0x3C],
+                                                G2_BALLS, G2_PC, ot_id=4321)
+PRESETS["crystal_mobile_full"] = PRESETS["crystal_mobile_rules"]
+MOBILE = {"crystal_mobile_rules": _mobile_rules_sidecar, "crystal_mobile_full": _mobile_full_sidecar}
+
+
 def main(argv):
+    sys.path.insert(0, HERE)  # -I leaves the script's folder out of the path
     if len(argv) >= 2 and argv[1] == "--list":
         print("\n".join(sorted(PRESETS)))
         return 0
@@ -576,11 +647,17 @@ def main(argv):
         for name, fn in sorted(PRESETS.items()):
             with open(os.path.join(out, name + ".sav"), "wb") as f:
                 f.write(fn())
+            if name in MOBILE:
+                with open(os.path.join(out, name + ".sav.mobile"), "wb") as f:
+                    f.write(MOBILE[name]())
         print("%d saves in %s" % (len(PRESETS), out))
         return 0
     if len(argv) == 3 and argv[1] in PRESETS:
         with open(argv[2], "wb") as f:
             f.write(PRESETS[argv[1]]())
+        if argv[1] in MOBILE:
+            with open(argv[2] + ".mobile", "wb") as f:
+                f.write(MOBILE[argv[1]]())
         return 0
     print(__doc__)
     return 1

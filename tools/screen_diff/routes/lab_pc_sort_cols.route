@@ -1,0 +1,22 @@
+# Lab PC list: column sorts that no recording picked (Attack, Spcl. Atk, Spcl. Def, Speed, ID, OT, Tame), both directions
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+UP 100
+CR 100
+RIGHT 100 RIGHT 100 RIGHT 100 A 400 A 600 shot:atk_d
+A 400 DOWN 100 A 600 shot:atk_a
+RIGHT 100 RIGHT 100 A 400 A 600 shot:spa_d
+A 400 DOWN 100 A 600 shot:spa_a
+RIGHT 100 A 400 A 600 shot:spd_d
+RIGHT 100 A 400 DOWN 100 A 600 shot:spe_a
+LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 CR 100 CR 100
+A 400 A 600 shot:id
+RIGHT 100 A 400 A 600 shot:ot
+RIGHT 100 A 400 A 600 shot:tame_d
+A 400 DOWN 100 A 600 shot:tame_a

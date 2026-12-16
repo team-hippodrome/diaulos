@@ -1,0 +1,24 @@
+# Backing out of the hub screens: title -> main menu -> B (back to the title) -> A (Game Pak Check) B (title) A A -> main menu -> White
+# City -> B (leaves White City, back to the main menu) -> White City again -> B; then Battle Now! (LEFT, A): "Who wants to
+# battle?" B (back to the main menu), again A A (COM's skill level) B (back to "Who wants to battle?"), B, B (title).
+2050
+50 START
+350
+50 A
+300 shot:main_menu
+B 500 shot:back_title
+A 500 shot:pak_check
+B 500 shot:pak_check_b
+A 500 shot:pak_check2
+A 500 shot:main_menu2
+A 500 shot:white_city
+B 700 shot:wc_back
+A 500 shot:white_city2
+B 700 shot:wc_back2
+LEFT 100 A 500 shot:bn_who
+B 500 shot:bn_back
+A 500 shot:bn_who2
+A 500 shot:bn_skill
+B 500 shot:bn_who3
+B 500 shot:bn_back2
+B 500 shot:back_title2

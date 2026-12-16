@@ -1,0 +1,31 @@
+# Pokedex with Pokemon Red (replays/gb/red_lab.sav): type search (Type 1 GRASS: 2 results, then GRASS+POISON), the OPTION menu's sort modes applied to a result list, and a search for a type with no result. Needs the type-search selector fix (PR 368).
+@gb red
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+LEFT 80 shot:left1
+A 600 shot:dex_a1
+300 shot:dex_a2
+L 300 shot:s_open
+RIGHT 60 RIGHT 60 RIGHT 60 shot:s_grass
+DOWN 60 DOWN 60 A 700 shot:s_res1
+R 300 shot:o_open
+A 500 shot:o_old
+R 300 DOWN 100 shot:o_atoz_sel
+A 500 shot:o_atoz
+DOWN 60 DOWN 60 UP 60 shot:l_scroll
+L 300 shot:s2_open
+DOWN 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 shot:s2_poison
+DOWN 60 A 700 shot:s2_res
+R 300 A 500 shot:o2_old
+L 300 UP 60 RIGHT 60 RIGHT 60 RIGHT 60 RIGHT 60 shot:s3_type
+DOWN 60 DOWN 60 DOWN 60 A 500 shot:s3_none
+B 300 shot:s3_b1
+B 400 shot:s3_b2

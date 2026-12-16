@@ -281,6 +281,8 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
     for key, name in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav")):
         if key in env_extra:
             shutil.copyfile(env_extra[key], os.path.join(out, name))
+            if os.path.exists(env_extra[key] + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
+                shutil.copyfile(env_extra[key] + ".mobile", os.path.join(out, name + ".mobile"))
             env_extra[key] = os.path.join(out, name)
     env.update(env_extra)
     # a recording started from an old save format etc. can wait on input for a long time: bound the run

@@ -119,6 +119,8 @@ def run_one(name, stop, env_extra, rom, update):
                 if k in ("PORT_GB_SAVE", "PORT_GB_SAVE2"):  # a Game Boy save: the run writes to a fresh copy
                     copy = os.path.join(tmp, k.lower() + ".sav")
                     shutil.copyfile(path, copy)
+                    if os.path.exists(path + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
+                        shutil.copyfile(path + ".mobile", copy + ".mobile")
                     path = copy
                 env[k] = path
             else:

@@ -1,0 +1,19 @@
+# Lab PC list page 4, Other column (gold_pokerus.sav: Cyndaquil infected, Pidgey cured): the group menu now lists Color POKeMON, the infected and the cured group; each is picked in turn and the menu reopened to see the used entry disabled
+@gb gold
+@gbsave replays/gb/gold_pokerus.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+UP 100
+CR 100 CR 100 CR 100
+RIGHT 100 RIGHT 100 RIGHT 100 RIGHT 100 RIGHT 100
+A 400 shot:menu
+DOWN 100 A 600 shot:infected
+A 400 shot:menu2
+UP 100 A 600 shot:color
+A 400 shot:menu3
+DOWN 100 DOWN 100 A 600 shot:cured
+A 400 shot:menu4

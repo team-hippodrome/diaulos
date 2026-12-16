@@ -1,0 +1,19 @@
+# Lab PC ITEM mode with Gold, the Transfer Pak pulled out for 600 frames while the item screen sits idle (PORT_GB_UNPLUG=1:6500-7100): the removal poll sees it (needs PR 366, GbTower_SetPollMask got the wrong byte on a little-endian host); the Lab then shows "The Transfer Pak is not set properly".
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+DOWN 60 DOWN 60 DOWN 60 A 600 shot:i_a1
+DOWN 60 A 300 A 300 A 500 A 500 600 shot:moved
+B 400 shot:b1
+B 400 shot:quit_dlg
+A 1500 shot:saved
+600 shot:fin

@@ -1,0 +1,34 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal with a full party and Crystal-side rules (replays/gb/crystal_mobile_rules.sav and its
+# .sav.mobile sidecar, both made by tools/gb_saves.py crystal_mobile_rules: six Pokemon, five rules, one team, one profile): Organize Data >
+# Rule Data > Move CRYSTAL CUP A to the N64 Game Pak (Yes, Yes), Save and quit; then Friend's Data > Select rules lists the moved rule next to the
+# fixed ones and checks the six-Pokemon party against it (the rule's "best three of six" level sum, func_83000058).
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_mobile_rules.sav
+@gb crystal
+@gbsave replays/gb/crystal_mobile_rules.sav
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 40
+DOWN 40
+A 200
+DOWN 40 DOWN 40 A 300
+A 300
+A 300 shot:m0
+LEFT 30 A 300 shot:m1
+A 300
+B 300
+B 300
+B 300
+A 800 shot:m2
+UP 40 A 200
+A 300 shot:f0
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 shot:f1
+600
+B 400
+B 400

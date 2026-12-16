@@ -1,0 +1,19 @@
+# prefix: Mini-Game Park -> Mini-Game Champion, 4 human ports, the default 7 tokens (none); bot policy champ_prize takes over at the end
+@rng 3
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+DOWN 60
+A 300
+A@2 80
+A@3 80
+A@4 80
+DOWN 60 A 400
+A 600
+A 400
+A 10

@@ -1,0 +1,3 @@
+breakpoint set -n func_81302EE4 -C "memory read -f x -s 1 -c 1 ($x0+0x4DD1)" -C "memory read -f x -s 1 -c 1 ($x0+0x4DD8)" -C "bt 3" -C "continue"
+breakpoint set -n func_81304AD0 -c "*(unsigned char*)($x0+0x4DD1)==0 && *(unsigned char*)($x0+0x4DD8)>=3" -C "memory read -f x -s 1 -c 1 ($x0+0x4DD8)" -C "bt 3" -C "continue"
+run

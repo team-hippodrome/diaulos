@@ -1,0 +1,20 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1) with a US Pokemon Crystal cartridge (replays/gb/crystal_lab.sav): MOBILE STADIUM -> Crystal version -> Battle Data -> Watch Battle (the recorded battle of the seeded team plays back with block byte 0x9C2 == 2: the replay turn loop and the end-of-record exit), then back to the Battle Data screen.
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav
+@gb crystal lab
+@rng 1234
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+A 200
+A 200
+A 300
+A 300
+A 300
+1500
+1500 shot:end

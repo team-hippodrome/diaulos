@@ -1,0 +1,11 @@
+# Lab PC list: List by Area on the AREA column (func_8821C924)
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+UP 100
+RIGHT 100 RIGHT 100 RIGHT 100 A 400 A 600 shot:area

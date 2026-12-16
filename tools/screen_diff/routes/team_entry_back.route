@@ -1,0 +1,42 @@
+# Free Battle 1P & 2P (two controllers), Anything Goes: 1P registers a rental set, then picks it from Registered POKéMON; 2P backs out (B) to 1P's box view (team_entry func_8130125C, remembered-box pick), 1P cancels, picks a six-rental team (OK to Register menu) and 2P backs out to it again
+@rng 1234
+2050
+B@2 20
+50 START
+350
+50 A
+300
+A 400 
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 DOWN 60 A 200 A 400 A 400
+RIGHT 30
+A 400
+A 300
+A 300
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+A 400
+DOWN 40 A 500
+DOWN 40 DOWN 40 DOWN 40 A 700
+A 500
+A 500
+A 500
+B@2 500
+B 500
+RIGHT 30 RIGHT 30
+A 500
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 500
+B@2 500
+B 500

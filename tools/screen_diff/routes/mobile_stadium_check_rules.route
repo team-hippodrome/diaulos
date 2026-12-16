@@ -1,0 +1,28 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal (replays/gb/crystal_lab.sav): Battle Data > Check Rules opens the rule viewer
+# (the Mobile panel loads fragment 83, battle_rules_viewer, when the panel's rule_pending byte D_8304FBCC is set by the team menu: func_8300A45C >
+# func_8300A208), More detail and back; then Battle > pick the side > Rules does the same from the side menu (the team part menu).
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav
+@gb crystal
+@gbsave replays/gb/crystal_lab.sav
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+A 200
+A 200
+A 300 shot:k0
+RIGHT 40 RIGHT 40 A 500 shot:k1
+A 600 shot:k2
+B 500
+B 500 shot:k3
+LEFT 40 A 300 shot:k4
+A 300 shot:k5
+A 500 shot:k6
+A 600
+B 500
+B 500 shot:k7

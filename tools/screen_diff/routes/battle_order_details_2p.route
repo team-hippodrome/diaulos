@@ -1,0 +1,51 @@
+# Battle order select, 1P vs 2P (Red/Blue Transfer Pak teams, as free_battle_2p_gb): each player holds R and a C button to see
+# that entry's details panel, then both order their teams (B, CL).
+# Run with --port-env PORT_RENDER_EVERY=1.
+@rng 1234
+@gb red lab
+@gbsave replays/gb/red_lab.sav
+@gb2 blue lab
+@gbsave2 replays/gb/blue_lab.sav
+2050
+B@2 20
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400 shot:combatants
+A 200 shot:c1
+DOWN 60 shot:c2
+A 200 shot:c3
+A 400 shot:c4
+A 400 shot:c5
+A 400 shot:e1
+A 100 A 300 shot:p1
+RIGHT 20 A 100 A 300 shot:p2
+RIGHT 20 A 100 A 300 shot:p3
+START 400 shot:p4
+A 400 shot:e2
+RIGHT@2 30 shot:e2r
+A@2 400 shot:q0
+A@2 100 A@2 300 shot:q1
+RIGHT@2 20 A@2 100 A@2 300 shot:q2
+RIGHT@2 20 A@2 100 A@2 300 shot:q3
+START@2 400 shot:q4
+A@2 400 shot:q5
+A 400 shot:x1
+press:R@2:150 press:CL@2:100 60 shot:d2
+150
+press:R:150 press:CL:100 60 shot:d1
+150
+press:R@2:150 press:CU@2:100 60 shot:d2b
+150
+press:R:150 press:B:100 60 shot:d1b
+150
+B 60 CL 60 shot:o1
+B@2 60 CL@2 60 shot:o2
+A 400 shot:o3
+A@2 400 shot:o4
+A 400 shot:o5
+A@2 400 shot:o6
+600 shot:end

@@ -1,0 +1,24 @@
+# Event Battle -> Challenge Cup with two controllers, START opens the QUIT? prompt at the first command menu, then nobody presses anything: the move-selection time limit closes it (func_8413C0A4 phase 8 -> func_84139D94)
+@rng 1234
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+1200
+DOWN 60 A 800
+A 800
+A 800
+A 800
+A 800
+A 800
+A 100 CL 100 CU 300
+A@2 100 CL@2 100 CU@2 300
+A 600
+A@2 600
+1500
+START 200
+2400
+600

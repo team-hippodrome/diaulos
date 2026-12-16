@@ -1,0 +1,21 @@
+# Lab PC BOXES mode with Gold (gold_lab.sav), boot scene state:5: name the first GB box (A) and the first N64 box (AA) with the Name BOX pen button, then B, B: Quit? Data has been changed, Save and quit writes the box names back (func_88200EDC: GbSave_WriteGen2BoxName and the N64 box names).
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 A 600
+600
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 400
+A 300 A 300
+START 500
+A 500
+600
+R 300
+A 400
+A 300 A 300 START 500
+A 500
+600
+B 500 B 500
+A 1500 shot:saved
+600 shot:fin

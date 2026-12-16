@@ -1,0 +1,13 @@
+# Battle fragment launched with an empty record (PORT_BOOT_SCENE=scene:1:3) with a Transfer Pak (Red, red_full.sav) in controller 1: Battle_InitState loads 1P's deck from the cartridge (Battle_LoadPlayerDeck, selector 32 team) and 2P's from the fallback team.
+@gb red
+@gbsave replays/gb/red_full.sav
+@rng 1234
+2000
+600
+A 150 A 150 A 150 A 150 700
+A 150 A 150 A 150 A 150 700
+A 150 A 150 A 150 A 150 700
+A 150 A 150 A 150 A 150 700
+A 150 A 150 A 150 A 150 700
+A 150 A 150 A 150 A 150 700
+300

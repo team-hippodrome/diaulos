@@ -1,0 +1,19 @@
+# Lab PC ITEM mode (gold_keypc.sav, tools/gb_saves.py): Move PC items to the pack: a Poke Ball (the pack cursor jumps to the balls pocket), then Carbos (a key item: the key-item pocket), then Exchange the PC's 99 Bicycles with the pack's Carbos (the stack would exceed 99: error) and with the pack's own Bicycle (done). Needs PR fix/lab-item-range
+@gb gold
+@gbsave replays/gb/gold_keypc.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 A 600 shot:i0
+R 300
+DOWN 100 A 400
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100
+A 400 A 800 A 1500 shot:m1
+DOWN 100 A 1500 shot:m2
+1000 shot:m3
+A 1500 shot:m4
+B 500
+DOWN 100 DOWN 100 A 400 shot:ex0
+DOWN 100 A 600 shot:e1
+A 800 shot:e2
+A 600 shot:e3

@@ -1,0 +1,40 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal whose party holds items (replays/gb/crystal_held.sav): Organize Data > Friend's Data: View the Crystal profile (its six item icons), Move it to the N64 Game Pak (Yes), Void it there (Yes), then Save and quit.
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_held.sav (the .mobile sidecar is created on the first launch, from the party).
+@gb crystal
+@gbsave replays/gb/crystal_held.sav
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 40
+DOWN 40
+A 200
+DOWN 40 A 300
+RIGHT 30 A 300
+LEFT 30
+A 400
+A 400
+B 400
+LEFT 30 A 300
+LEFT 30 A 400
+A 400
+B 300
+RIGHT 30 A 300
+RIGHT 30
+A 400
+A 400
+B 400
+RIGHT 30 RIGHT 30 A 300
+RIGHT 30
+A 400
+LEFT 30 A 500
+LEFT 30 A 600
+B 400
+B 400
+A 800
+B 300

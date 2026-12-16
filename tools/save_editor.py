@@ -18,6 +18,7 @@ Field names follow the Back Up Editor's labels (its menu text, fragment71 rows 3
   of round1 / round2 (the two 0x18-byte round records at record +0x1C / +0x34, func_80055EF0).
 """
 import argparse
+import os
 import struct
 import sys
 
@@ -115,6 +116,10 @@ def main():
                     help="ROUND.FIELD=VALUE (e.g. round1.rival_arrives=1), stages=VALUE (Free Battle stage bits) or round=2 (the round switch)")
     ap.add_argument("--academy", action="append", default=[],
                     help="itemN=V (completion byte N 0-8 of the Academy record), classC=V (all three activities of class C 0-2) medals=V (the medal bits) vsC=MASK (the Skill Test students of class C beaten) or lessonC=MASK (the lecture questions of class C answered right, bit i = question i)")
+    ap.add_argument("--mobile-n64", metavar="teams=N,rules=N,profiles=N",
+                    help="fill Mobile Stadium's N64 Game Pak banks (save records 25, 24 and 27) with that many copies of the "
+                         "records of tools/mobile_records.py: teams up to 6, rules up to 8, profiles up to 8 (Organize Data then "
+                         "has a full destination to replace into)")
     ap.add_argument("--show", action="store_true", help="print the round records after editing")
     a = ap.parse_args()
     e = "<" if a.order == "port" else ">"
@@ -203,6 +208,18 @@ def main():
         academy_seal(arec, e)
         img[RECORD19:RECORD19 + SIZE19] = arec
         img[RECORD19 + BACKUP:RECORD19 + BACKUP + SIZE19] = arec
+    if a.mobile_n64:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import mobile_records as mr
+        counts = {"teams": 0, "rules": 0, "profiles": 0}
+        for t in a.mobile_n64.split(","):
+            k, _, v = t.partition("=")
+            if k not in counts:
+                sys.exit("bad --mobile-n64 %s" % t)
+            counts[k] = int(v)
+        mr.write_n64_banks(img, teams=[mr.team_record("N64 TEAM %d" % i) for i in range(counts["teams"])],
+                           rules=[mr.rule_record("N64 RULE %d" % i, mr.FLAGS_THREE if i % 2 == 0 else mr.FLAGS_ALL) for i in range(counts["rules"])],
+                           profiles=[mr.profile_record("N64 PROF %d" % i) for i in range(counts["profiles"])])
     open(a.out, "wb").write(img)
     if a.show:
         show(rec, e)

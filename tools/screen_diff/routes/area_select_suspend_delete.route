@@ -1,0 +1,43 @@
+# Suspended battle data prompt (area_select's func_8220C1C4): Challenge Cup, win battle 1, Suspend, main menu No, Challenge Cup
+# again -> "Suspended battle data exists": Delete suspended battle -> "Is this OK?" (No = back to the list, Yes = delete),
+# then the prompt's other items (Continue, No).
+# ares needs a flash chip to keep the suspended data: any @save gives it one (this edit changes nothing)
+@save round1.challengecup=0
+@rng 1234
+@moves1 33,0,0,0
+@moves2 150,0,0,0
+@hp2 1
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+LEFT 100
+A 400
+A 400
+A 400
+A 400
+A 400
+A 60 CL 60 CU 400
+A 900
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+sync:cmd 120 A 60 CU 1500
+1200 shot:first_win
+DOWN 60
+A 400
+A 400
+A 400
+A 400 shot:resume_prompt
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 UP 60 UP 60 UP 60 UP 60 DOWN 60 DOWN 60 shot:delete_item
+A 400 shot:delete_confirm
+UP 60 UP 60 DOWN 60 DOWN 60 shot:delete_no_sel
+A 500 shot:delete_no
+B 300 shot:delete_b
+A 400 UP 60 UP 60 shot:delete_yes_sel
+A 600 shot:deleted
+600 shot:after_delete

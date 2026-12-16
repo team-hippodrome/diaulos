@@ -1,0 +1,25 @@
+# Pokemon Lab with Pokemon Gold (replays/gb/gold_unowndex.sav, all 26 Unown letters): the Pokedex's UNOWNDEX mode with the
+# complete set: R toggles the two orders, a letter's detail page, back. Needs PR 369 (the model preview returned the wrong
+# species: UNOWNDEX crashed).
+@gb gold
+@gbsave replays/gb/gold_unowndex.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+LEFT 80 shot:left1
+A 600 shot:dex_a1
+R 300 shot:o0
+DOWN 100 DOWN 100 DOWN 100 shot:o3
+A 500 shot:ud1
+DOWN 80 DOWN 80 shot:ud_dn
+R 400 shot:ud_r1
+R 400 shot:ud_r2
+A 700 shot:ud_detail
+B 500 shot:ud_back
+B 500 shot:ud_exit

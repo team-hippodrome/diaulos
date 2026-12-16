@@ -1,0 +1,19 @@
+# Lab PC ITEM mode with red (synthetic save red_lab.sav): move 5 Potions to the N64 PC (count dialog), then B, B: "Data has been changed", Save and quit writes the item pocket records back to the cartridge (selector 34 and 35 writes of the red version).
+@gb red
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_a1
+A 400 shot:pc_menu
+DOWN 60 DOWN 60 DOWN 60 A 600 shot:i_a1
+DOWN 60 A 300 A 300 A 500 A 500 600 shot:moved
+B 400 shot:b1
+B 400 shot:quit_dlg
+A 1500 shot:saved
+600 shot:fin

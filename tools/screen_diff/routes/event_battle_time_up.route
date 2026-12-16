@@ -1,0 +1,39 @@
+# Event Battle -> Event Battle Settings (Battle Time 5m., the shortest) -> Challenge Cup with two controllers, then nobody presses anything after the
+# first command menu: the move-selection limit auto-picks every turn (func_8413C0A4) until the 5 minute battle clock runs out (func_8413CE84 sets
+# D_84186158), Battle_UpdatePhase case 4 then ends the battle through func_8413C500 and the guarded-category camera command 104.
+# Coverage route: needs PORT_FREEZE_FRAMES (the rule select waits for input).
+@rng 1234
+2050
+50 START
+350
+50 A
+L@2 300
+RIGHT 60
+A 600
+600
+RIGHT 60 RIGHT 60 DOWN 60
+A 400
+DOWN 40 LEFT 40 LEFT 40 LEFT 40
+DOWN 40 DOWN 40 A 400 shot:u0
+LEFT 60 LEFT 60 shot:u00
+A 800
+A 800
+A 800
+A 800
+A 800
+A 800
+A 100 CL 100 CU 300
+A@2 100 CL@2 100 CU@2 300
+A 600
+A@2 600
+1500 shot:u1
+3000
+3000
+3000
+3000
+3000 shot:u2
+3000
+3000
+3000 shot:u3
+3000 shot:u4
+3000 shot:u5

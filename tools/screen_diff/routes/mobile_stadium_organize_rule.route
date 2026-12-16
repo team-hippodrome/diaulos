@@ -1,0 +1,49 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal (replays/gb/crystal_lab.sav): make a custom rule in Options > Rule Edit (save and quit), then Mobile Stadium > Organize Data > Rule Data: the rule sits in the N64 Game Pak bank (Move offers nothing), Re-order says there is no data, Void deletes it (Yes), Save and quit.
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav
+@gb crystal
+@gbsave replays/gb/crystal_lab.sav
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 UP 40 UP 40
+A 400
+A 300
+A 400
+DOWN 100 A 400
+A 300 RIGHT 100 A 300 CL 200 CL 200 CR 200 CR 200 CR 200
+B 300
+DOWN 100 A 400
+UP 100 UP 100 A 200
+RIGHT 100 UP 100 RIGHT 100 DOWN 100 A 300
+DOWN 100 A 400
+A 300 RIGHT 100 UP 100 A 300
+DOWN 100 A 300 UP 100 A 300
+DOWN 100 A 300
+DOWN 100 A 300
+DOWN 100 A 600
+A 600
+B 500
+B 500
+B 500
+B 500
+A 800
+RIGHT 60 UP 60 A 300
+A 100
+200
+DOWN 40
+DOWN 40
+A 200
+DOWN 40 DOWN 40 A 300
+RIGHT 30 RIGHT 30 RIGHT 30 A 300
+RIGHT 30
+A 400
+LEFT 30 A 500
+LEFT 30 A 600
+B 400
+B 400
+B 400
+A 800

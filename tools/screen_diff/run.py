@@ -312,13 +312,16 @@ def run_port(r, out, extra_env, emit=False):
         # the battery RAM always lives in <out>: without PORT_GB_SAVE the port writes it next to the ROM, and a later
         # run would then boot with that save
         gbsav = os.path.join(out, "port_gb.sav")
-        if os.path.exists(gbsav):
-            os.remove(gbsav)
+        for stale in (gbsav, gbsav + ".mobile"):  # the sidecar is Mobile Stadium's records of the cart
+            if os.path.exists(stale):
+                os.remove(stale)
         if r["gbfile"]:
             if emit:
                 gbsav = r["gbfile"]
             else:
                 shutil.copyfile(os.path.join(ROOT, r["gbfile"]), gbsav)
+                if os.path.exists(os.path.join(ROOT, r["gbfile"]) + ".mobile"):  # a preset's Mobile Stadium sidecar
+                    shutil.copyfile(os.path.join(ROOT, r["gbfile"]) + ".mobile", gbsav + ".mobile")
         elif not emit and (r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]):
             shutil.copyfile(os.environ[r["gbsav"]], gbsav)
         env["PORT_GB_SAVE"] = gbsav
@@ -327,13 +330,16 @@ def run_port(r, out, extra_env, emit=False):
         # the battery RAM always lives in <out>: without PORT_GB_SAVE2 the port writes it next to the ROM, and a later
         # run would then boot with that save
         gbsav = os.path.join(out, "port_gb2.sav")
-        if os.path.exists(gbsav):
-            os.remove(gbsav)
+        for stale in (gbsav, gbsav + ".mobile"):  # the sidecar is Mobile Stadium's records of the cart
+            if os.path.exists(stale):
+                os.remove(stale)
         if r["gbfile2"]:
             if emit:
                 gbsav = r["gbfile2"]
             else:
                 shutil.copyfile(os.path.join(ROOT, r["gbfile2"]), gbsav)
+                if os.path.exists(os.path.join(ROOT, r["gbfile2"]) + ".mobile"):  # a preset's Mobile Stadium sidecar
+                    shutil.copyfile(os.path.join(ROOT, r["gbfile2"]) + ".mobile", gbsav + ".mobile")
         elif not emit and (r["gbsav2"] in os.environ or r["gbsav2"] != "GB_SAV_" + r["gb2"]):
             shutil.copyfile(os.environ[r["gbsav2"]], gbsav)
         env["PORT_GB_SAVE2"] = gbsav
