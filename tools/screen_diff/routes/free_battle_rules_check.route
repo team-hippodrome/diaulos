@@ -1,0 +1,17 @@
+# Free Battle rule select: R (Check Rules) on a preset opens the rules viewer (fragment 83) over the list: the rule-select widget copies the preset into its state (func_83100FA4 > func_831005F0 sets the pending flag) and the draw handler (func_83101FFC) runs the viewer (func_83101EB0); B returns to the list. Anything Goes, then Prime Cup, then Little Cup.
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 shot:rules
+R 300 shot:viewer_anything
+A 200 shot:viewer_detail
+B 200 B 300 shot:back
+DOWN 40 R 300 shot:viewer_prime
+B 300
+DOWN 40 DOWN 40 DOWN 40 R 300 shot:viewer_little
+B 300 shot:back2

@@ -270,9 +270,10 @@ def script():
 
 
 L, R = 0x20, 0x10
-# the button code the prize message of the Champion's podium listens for (D_87E1A180, 30 presses: fragment63
-# func_87E07CD0; the second table D_87E1A1BC holds zeros after its 14th entry, so its code can never complete)
-PRIZE_CODE = [L] * 5 + [R] * 7 + [L, L] + [R] * 4 + [L] * 7 + [R] + [L] * 4
+# the button codes the prize message of the Champion's podium listens for (fragment63 func_87E07CD0, 30 presses read
+# from D_87E1A180 / D_87E1A1BC: both tables hold R R R R L L L L L L L R L L L L L L L L L R R R R R R R L L, so the one
+# entry completes both codes at once: func_87E07CB0 and func_87E07C90, which set the two unlock bits)
+PRIZE_CODE = [R] * 4 + [L] * 7 + [R] + [L] * 9 + [R] * 7 + [L] * 2
 QZ_C = [0x8, 0x1, 0x4, 0x2]   # the C button of answer 0..3 (C-up, C-right, C-down, C-left)
 
 
@@ -335,11 +336,11 @@ def champion_probe(game, pattern):
     return champion({"scyther": _scyther_game()}, pattern=pattern, stop_round=True)
 
 
-def _scyther_game():
+def _scyther_game(offsets=None):
     """Clear Cut Challenge inside the Champion (four human players): every player cuts each log, 1P on the perfect frame
     and the others 6 counter steps early (the game waits for all four humans; 1P wins on points). Other screens: taps."""
     pressed = {1: 0, 2: 0, 3: 0, 4: 0}
-    offsets = {1: 1, 2: 7, 3: 7, 4: 7}   # the press happens when the counter is `offset` short of the perfect one
+    offsets = offsets or {1: 1, 2: 7, 3: 7, 4: 7}   # the press happens when the counter is `offset` short of the perfect one
 
     def game(v, age, f):
         active = v["D_8650C5EC"] == 1 and v["D_8650C5E8"] != -2 and v["D_8650C610"] == 0
@@ -356,3 +357,134 @@ def _scyther_game():
         b = tap(f, START if (f // 60) % 2 else A)
         return {port: (b, 0, 0) for port in (1, 2, 3, 4)}
     return game
+
+
+def champ_tie():
+    """Mini-Game Champion (four human ports) steered toward the die's tie rules (fragment63 round results, func_87E088E0):
+    the die face's rule byte (MG_round[2], session 0x218E) is 1 or 2 only on the faces of the later die tables
+    (D_87E1A308/31C/330, picked by how far the leader is ahead), and what happens then depends on whether the leader
+    (best score) also won the round. Env: BOT_SHIFT  frames added to the select screen's tap clock (changes when the die
+    is thrown, hence its face); BOT_QZ  comma list of the ports that answer each tiebreak quiz right in turn (default 1;
+    a round decided by the Pokemon Quiz is won by that port, so "1,2" lets 2P win round 2 over a leader 1P);
+    BOT_WANT  comma list of rule:next pairs that end the run (SEL_next is MinigameSelectMain.nextMode: 2 leader loses
+    marks, 3 the rest gain, 0 the tie roulette); the run goes on 1200 frames past the first match. BOT_LOSE  comma
+    list of rounds (1 = the first game) in which 1P does not win Clear Cut Challenge (every player cuts equally early:
+    a draw, which the Pokemon Quiz decides for the BOT_QZ port); BOT_DYN  comma list of die rules (MG_round[2]) whose
+    round is played like that, decided when the game loads;
+    BOT_PREFER  the game the roller picks when a face gives the choice (default 2, Clear Cut Challenge: the one game
+    whose winner the bot decides by points, whoever has played it before)."""
+    shift = int(os.environ.get("BOT_SHIFT", "0"))
+    qz = [int(x) for x in os.environ.get("BOT_QZ", "1").split(",")]
+    want = {tuple(int(y) for y in x.split(":")) for x in os.environ.get("BOT_WANT", "1:2,1:0,2:2,2:3").split(",")}
+    global GAME_PREFERENCE
+    GAME_PREFERENCE = [int(x) for x in os.environ.get("BOT_PREFER", "2").split(",")]
+    lose = {int(x) for x in os.environ.get("BOT_LOSE", "").split(",") if x}
+    dyn = {int(x) for x in os.environ.get("BOT_DYN", "").split(",") if x}
+    swapped = {}   # game FRAG_TICK -> 2P takes 1P's part
+    quiz_ticks = []
+    games = []   # the FRAG_TICK of each game fragment loaded, in order: the round number
+    seen = {"round": None, "hit": None}
+
+    def quiz(v, age, f):
+        tick = v.get("FRAG_TICK", 0)
+        if tick not in quiz_ticks:
+            quiz_ticks.append(tick)
+        port = qz[(len(quiz_ticks) - 1) % len(qz)]
+        return {port: (QZ_C[v["QZ_answer"] & 3] if f % 30 < 4 else 0, 0, 0)}
+
+    win_game, draw_game = _scyther_game(), _scyther_game({1: 7, 2: 7, 3: 7, 4: 7})
+
+    def scyther_round(v, age, f):
+        return (draw_game if swapped.get(v.get("FRAG_TICK", 0)) else win_game)(v, age, f)
+
+    inner = champion({"scyther": scyther_round}, pattern="idleA", quiz=quiz)
+
+    def policy(state):
+        v, f = state["v"], state["frame"]
+        s = state
+        note = None
+        if v.get("FRAG") == "fragment63":
+            s = {"frame": f + shift, "v": v}
+            if v.get("SEL_state") == 3 and v.get("SEL_mode") == 4:
+                key = (len(quiz_ticks), tuple(v["MG_tokens"]), v["MG_round"][2], v["SEL_next"])
+                if seen["round"] != key:
+                    seen["round"] = key
+                    note = "results rule %d next %d tokens %s coins %d" % (v["MG_round"][2], v["SEL_next"], v["MG_tokens"], v["MG_round"][1])
+                    if seen["hit"] is None and (v["MG_round"][2], v["SEL_next"]) in want:
+                        seen["hit"] = f
+        frag = v.get("FRAG")
+        if frag in GAME_FRAGMENTS and frag != "fragment45":
+            tick = v.get("FRAG_TICK", 0)
+            if tick not in games:
+                games.append(tick)
+                swapped[tick] = len(games) in lose or v["MG_round"][2] in dyn
+        action = inner(s)
+        if note:
+            action = dict(action, note=note)
+        if seen["hit"] is not None and f - seen["hit"] > 1200:
+            return {"pads": {}, "stop": True, "note": "tie rule reached"}
+        return action
+    return policy
+
+
+POLICIES["champ_tie"] = champ_tie
+
+
+def champ_one():
+    """Mini-Game Champion with ONE human (PORT_PADS=1, three COMs; prefix: the Park's 1P Champion menu, COM level and token
+    goal picked). Like champ_tie but only port 1 plays: 1P cuts Clear Cut Challenge on the perfect frame (wins the round
+    over the COMs) except in the rounds of BOT_LOSE (comma list, 1 = the first game) where 1P cuts BOT_LOSEOFF (default 7)
+    counter steps early (a COM wins or the COMs draw). Env: BOT_SHIFT, BOT_WANT (rule:next pairs, see champ_tie), BOT_PREFER
+    as in champ_tie; BOT_NOSTOP=1 does not stop on a match (plays on to the podium). Notes: results rule R next N."""
+    shift = int(os.environ.get("BOT_SHIFT", "0"))
+    want = {tuple(int(y) for y in x.split(":")) for x in os.environ.get("BOT_WANT", "1:0").split(",") if x}
+    global GAME_PREFERENCE
+    GAME_PREFERENCE = [int(x) for x in os.environ.get("BOT_PREFER", "2").split(",")]
+    lose = {int(x) for x in os.environ.get("BOT_LOSE", "").split(",") if x}
+    loseoff = int(os.environ.get("BOT_LOSEOFF", "7"))
+    nostop = os.environ.get("BOT_NOSTOP") == "1"
+    games, swapped = [], {}
+    quiz_ticks = []
+    seen = {"round": None, "hit": None}
+    win_game, lose_game = _scyther_game(), _scyther_game({1: loseoff, 2: 7, 3: 7, 4: 7})
+
+    def scyther_round(v, age, f):
+        g = lose_game if swapped.get(v.get("FRAG_TICK", 0)) else win_game
+        return {p: x for p, x in g(v, age, f).items() if p == 1}
+
+    def quiz(v, age, f):
+        return {1: (QZ_C[v["QZ_answer"] & 3] if f % 30 < 4 else 0, 0, 0)}
+
+    inner = champion({"scyther": scyther_round}, pattern="idleA", quiz=quiz)
+
+    def policy(state):
+        v, f = state["v"], state["frame"]
+        s, note = state, None
+        if v.get("FRAG") == "fragment63":
+            s = {"frame": f + shift, "v": v}
+            if v.get("SEL_state") == 0:
+                return {"pads": {1: (tap(f, A, 24, 6), 0, 0)}}
+            if v.get("SEL_state") == 3 and v.get("SEL_mode") == 4:
+                key = (len(games), tuple(v["MG_tokens"]), v["MG_round"][2], v["SEL_next"])
+                if seen["round"] != key:
+                    seen["round"] = key
+                    note = "results rule %d next %d tokens %s coins %d flags %s" % (v["MG_round"][2], v["SEL_next"], v["MG_tokens"], v["MG_round"][1], v["SEL_menu"][6])
+                    if seen["hit"] is None and (v["MG_round"][2], v["SEL_next"]) in want:
+                        seen["hit"] = f
+        frag = v.get("FRAG")
+        if frag in GAME_FRAGMENTS and frag != "fragment45":
+            tick = v.get("FRAG_TICK", 0)
+            if tick not in games:
+                games.append(tick)
+                swapped[tick] = len(games) in lose
+        action = inner(s)
+        action = dict(action, pads={p: x for p, x in action.get("pads", {}).items() if p == 1})
+        if note:
+            action["note"] = note
+        if not nostop and seen["hit"] is not None and f - seen["hit"] > 1200:
+            return {"pads": {}, "stop": True, "note": "tie rule reached"}
+        return action
+    return policy
+
+
+POLICIES["champ_one"] = champ_one

@@ -1,0 +1,22 @@
+# Mini-Game Park -> Mini-Game Champion, 4 human ports: on the token goal picker hold L+R (the stick icons' flag), then L+R+START (the controller reports it as 0xB0: RST set, START released), then B (cancel the picker)
+@rng 3
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+DOWN 60
+A 300
+A@2 80
+A@3 80
+A@4 80
+DOWN 8
+hold:L+R:20
+hold:L+R+START:26
+60
+A 400
+B 400
+600

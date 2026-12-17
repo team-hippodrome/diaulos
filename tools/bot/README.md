@@ -64,11 +64,11 @@ Four human ports (`PORT_PADS=4`, every pad is driven by the bot), token goal 5, 
   (`QZ_answer`, D_8AB1269A: 0 C-up, 1 C-right, 2 C-down, 3 C-left) and wins the round: 1P is the Champion after enough rounds.
 - `stuck:<game>` stops a run whose game does not end (Pichu and Tumbling Togepi need real input; Donphan ends by itself).
 - `champ_prize`: `champion_v1` for a long run (the default 7 tokens, 1P the winner; pass `--env PORT_PADS=4`) that on the
-  podium's prize message first enters the 30-press button code of fragment 63 (`PRIZE_CODE`, D_87E1A180: L L L L L R R R R R
-  R R L L R R R R L L L L L L L R L L L L, read by `func_87E07CD0` while `func_87E09F20` shows the prize message) on 1P, then taps A.
+  podium's prize message first enters the 30-press button code of fragment 63 (`PRIZE_CODE`, D_87E1A180 and D_87E1A1BC, both
+  R R R R L L L L L L L R L L L L L L L L L R R R R R R R L L, read by `func_87E07CD0` while `func_87E09F20` shows the prize message) on 1P, then taps A.
   With a Game Boy cartridge in port 1 (`PORT_GB_ROM`, `PORT_GB_SAVE`) the prize goes to the cartridge (select screen
-  states 5-7, `func_87E085CC` outcomes 0-3). The second code table (D_87E1A1BC) holds zeros after its 14th entry, so its
-  code can never be completed.
+  states 5-7, `func_87E085CC` outcomes 0-3). The second code table (D_87E1A1BC) holds the same 30 presses, so one entry
+  completes both codes (`func_87E07CB0` and `func_87E07C90`).
 
 ## Prefixes kept in the repository
 

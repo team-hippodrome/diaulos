@@ -1,0 +1,19 @@
+# Lab PC ITEM mode with Gold (gold_tms.sav, tools/gb_saves.py): the TM / HM pocket. Exchange the pack's TM04 with the PC's 99 TM04, then the pack's TM01 with the TM04 stack: the pack would hold more than 99 of one TM (the Lab refuses)
+@gb gold
+@gbsave replays/gb/gold_tms.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 A 600 shot:i0
+DOWN 100 DOWN 100 DOWN 100 A 600 shot:ex1
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:ex2
+A 600
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:ex3
+A 800 shot:ex4
+A 600 shot:ex5
+A 600 shot:ex6
+DOWN 100 shot:ex7
+A 600 shot:ex8
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:ex9
+A 800 shot:ex10
+A 800 shot:ex11

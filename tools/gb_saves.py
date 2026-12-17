@@ -221,8 +221,10 @@ def _gen1_box(mons, player, ot_id):
 
 
 def gen1(player="RED", rival="BLUE", party=(), boxes=None, items=(), pc_items=(), money=3000, badges=0, ot_id=0x3039,
-         dex=(), got_pokedex=True, current_box=1, seen_all=False, bad_checksum=False):
-    """boxes: {1..12: [mon specs]}; items/pc_items: [(item id, count)]; box number current_box is the "current box"."""
+         dex=(), got_pokedex=True, current_box=1, seen_all=False, bad_checksum=False, boxes_init=True):
+    """boxes: {1..12: [mon specs]}; items/pc_items: [(item id, count)]; box number current_box is the "current box".
+    boxes_init=False: a cartridge whose PC was never used (bit 7 of the current box byte is clear), for which Stadium
+    creates empty boxes (func_80059DD0 > func_8005AFF4/func_80059670)."""
     sav = bytearray(0x8000)
     sav[0x2598:0x25A3] = text(player)
     sav[0x25F6:0x2601] = text(rival)
@@ -265,7 +267,7 @@ def gen1(player="RED", rival="BLUE", party=(), boxes=None, items=(), pc_items=()
     if got_pokedex:
         sav[0x29F7] |= 0x20
     # boxes: the current one lives in bank 1, the rest in banks 2 and 3
-    sav[0x284C] = 0x80 | (current_box - 1)
+    sav[0x284C] = (0x80 if boxes_init else 0) | (current_box - 1)
     cur = _gen1_box(boxes.get(current_box, []), player, ot_id)
     sav[0x30C0:0x30C0 + 0x462] = cur
     sav[0x3523] = gen1_sum(sav[0x2598:0x3523]) ^ (0x55 if bad_checksum else 0)
@@ -285,10 +287,10 @@ def gen1(player="RED", rival="BLUE", party=(), boxes=None, items=(), pc_items=()
 # ---------------------------------------------------------------------------------------------------- Gen 2
 LAYOUT2 = {  # party offset, last byte summed, checksum at, check byte 2, bag count, key count, ball count, PC count,
     #          current box byte
-    "gs": dict(party=0x288A, last=0x2D68, csum=0x2D69, chk2=0x2D6B, bag=0x241F, key=0x2449, ball=0x2464, pc=0x247E,
+    "gs": dict(party=0x288A, last=0x2D68, csum=0x2D69, chk2=0x2D6B, bag=0x241F, key=0x2449, ball=0x2464, pc=0x247E, tm=0x23E6,
                curbox=0x2724, crystal=False),
     "crystal": dict(party=0x2865, last=0x2B82, csum=0x2D0D, chk2=0x2D0F, bag=0x2420, key=0x244A, ball=0x2465,
-                    pc=0x247F, curbox=0x2700, crystal=True),
+                    pc=0x247F, tm=0x23E7, curbox=0x2700, crystal=True),
 }
 
 
@@ -331,9 +333,10 @@ DEFAULT_EVENTS = (31, 68, 716, 0x2A4, 0x2AF, 0x2C8, 0x340)  # flags Stadium 2 te
 
 def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(), key_items=(), balls=(),
          pc_items=(), ot_id=12345, current_box=1, bad_checksum=False, bad_check_byte=False, pokedex=True,
-         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=()):
+         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=(), tms=()):
     """unowndex: Unown letters (1..26) in the order caught (the Pokedex's UNOWNDEX list);
-    boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id]"""
+    boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id];
+    tms: [(slot 0..56, count)] the pack's TM/HM pocket (TM01 is item 0xBF, slot 0)"""
     L = LAYOUT2[game]
     sav = bytearray(0x8000)
     sav[0x2008] = 0x63
@@ -364,6 +367,8 @@ def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(
     sav[L["key"] + 1 + len(key_items)] = 0xFF
     pairs(L["ball"], list(balls), 12)
     pairs(L["pc"], list(pc_items), 50)
+    for slot, n in tms:
+        sav[L["tm"] + slot] = n
     sav[L["curbox"]] = current_box - 1
     # wStatusFlags: bit 0 = has the Pokedex (Stadium's Lab refuses a cartridge without it), bit 1 = Unown dex
     flags_at = 0x2009 + (977 if L["crystal"] else 976)
@@ -459,6 +464,7 @@ PRESETS = {
                                {1: BOX_A, 2: BOX_B, 12: ["PIDGEY:3"]}, G1_ITEMS + [(69, 1)], G1_PC, 12345, 0xFF),
     "red_one": lambda: gen1("RED", "BLUE", ["PIKACHU:25"], {}, [], []),
     "red_empty_boxes": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, []),
+    "red_nobox": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, [], boxes_init=False),
     "red_badsum": lambda: gen1("RED", "BLUE", ["PIKACHU:25"], {}, [], [], bad_checksum=True),
     "red_nodex": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {1: BOX_B}, G1_ITEMS, G1_PC,
                               got_pokedex=False),
@@ -476,6 +482,13 @@ PRESETS = {
     "gold_keypc": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
                                {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x07], G2_BALLS,
                                G2_PC + [(0x04, 99), (0x06, 1), (0x07, 99)]),
+    # Lab PC ITEM mode fixture for the TM/HM pocket (item class 4, the Lab's category 2): the pack holds TM01 x5 (slot 0)
+    # and TM04 x1 (slot 3), the PC a TM04 stack at the 99 cap. Exchanging the PC's 99 TM04 with the pack's TM01 would put
+    # 100 TM04 in the pack (func_8820C94C / func_8820C8A0: the "stack would exceed 99" check). Slots 0 and 3 are chosen
+    # because a build that reads the TM slot table word-swapped (slot 0 = TM04, slot 3 = TM01) lists the same two TMs.
+    "gold_tms": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
+                             {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x07], G2_BALLS,
+                             G2_PC + [(0xC2, 99)], tms=[(0, 5), (3, 1)]),
     "silver_lab": lambda: gen2("gs", "SILVER", "GOLD", ["TOTODILE:15", "RATTATA:10", "SENTRET:6", "MAREEP:12",
                                                          "HOOTHOOT:7", "WOOPER:9"],
                                {1: G2_BOX_B, 8: G2_BOX_A[:5]}, G2_ITEMS[:2], [0x1D], G2_BALLS[:1], G2_PC[:3],
@@ -590,6 +603,10 @@ PRESETS = {
                                ["CYNDAQUIL:11,moves=33/43/108/28", "CYNDAQUIL:11,moves=33/43/108/28",
                                 "CYNDAQUIL:11,moves=33/43", "CYNDAQUIL:11,moves=33/43/52/0", "PIDGEY:10", "PIKACHU:20"],
                                {}, [(0x20, 20), (0x12, 5)], [0x1D], G2_BALLS, G2_PC),
+    # PP UP (item 0x3E) on a Pokemon whose second move is SKETCH (move 166, whose PP cannot be raised): the Lab PC
+    # Use item screen's PP pane (func_8821E964 phase 4, func_8821E21C)
+    "gold_ppup": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,moves=33/166/108/28", "PIDGEY:10"],
+                              {}, [(0x3E, 5), (0x12, 5)], [0x1D], G2_BALLS, G2_PC),
     "gold_evolve": lambda: gen2("gs", "GOLD", "SILVER",
                                 ["ABRA:15", "MAGIKARP:19", "SLOWPOKE:36,moves=33/45/29/93", "CATERPIE:6", "ABRA:15",
                                  "MAGIKARP:19"],

@@ -1,0 +1,7 @@
+# Pokemon Red in the Transfer Pak, pulled out at the main menu (PORT_GB_UNPLUG, see replays.txt) while no Game Pak session runs: the removal poll (GbPak_PollConnection) forgets the cartridge (func_8005F04C, func_8005F0B8, GbSave_ResetPortState), then it is put back
+@gb red
+@gbsave replays/gb/red_lab.sav
+2050
+50 START
+2400
+A 300

@@ -1,0 +1,15 @@
+# Lab PC MAIL mode with Gold (gold_mail.sav): Move a mail to the N64 mailbox, then Exchange a GB mail with the N64 one. Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600
+RIGHT 60 A 400 shot:c1
+A 500 shot:c2
+A 1200 shot:c3
+B 400 shot:c4
+DOWN 100 DOWN 100 shot:c5
+A 500 shot:c6
+A 800 shot:c7
+A 1200 shot:c8

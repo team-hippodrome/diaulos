@@ -1,0 +1,56 @@
+# Debug menu -> Creating Icon (Transfer Pak red_full): the pose editor of the Eye Catcher, POKéDEX, Icon and Mini-Game rows with every parameter nudged left and right (the model-less ones included), then the Creating Icon row, which loads every icon and leaves with B once the last one is in (needs the debug-flag ROM)
+@gb red
+@gbsave replays/gb/red_full.sav
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 500
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 A 400
+
+DOWN 40 DOWN 40 DOWN 40 A 300
+hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 B 300
+B 400 A 400
+DOWN 40 DOWN 40 A 300
+hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 B 300
+B 400 A 400
+DOWN 40 A 300
+hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 B 300
+B 400 A 400
+A 300
+hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 hold:RIGHT:12 20 hold:RIGHT:12 20 hold:LEFT:12 20
+DOWN 30 B 300
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 A 60 4300 B 300 shot:icons_done

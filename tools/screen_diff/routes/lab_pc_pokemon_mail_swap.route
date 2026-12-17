@@ -1,0 +1,24 @@
+# Lab PC POKEMON mode with Gold (gold_held.sav: party members holding mail): Move Pidgey (mail) to N64 BOX1, then Exchange Pikachu (mail) with it across the windows (both Pokemon hold mail, one in the N64 box). Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_held.sav
+1900
+A 700
+A 500
+DOWN 60 A 600
+600 shot:b
+R 300 shot:r
+A 400 shot:q1
+DOWN 100 DOWN 100 DOWN 100 shot:q2
+A 500 shot:q3
+A 600 shot:q4
+L 300 shot:l1
+DOWN 100 DOWN 100 shot:l2
+A 300 DOWN 100 A 300 shot:l3
+A 800 shot:l4
+A 500 shot:s0
+B 400 shot:s0b
+DOWN 100 DOWN 100 shot:s1
+A 400 shot:s2
+A 500 shot:s3
+A 1200 shot:s4
+A 800 shot:s5

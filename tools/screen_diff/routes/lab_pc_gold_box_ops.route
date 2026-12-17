@@ -1,0 +1,27 @@
+# Lab PC BOXES mode with Gold (gold_lab.sav): Re-order BOXes (sort icon), Move a named BOX to the N64 pak, Exchange BOXes with it (the 'named BOXes' prompt). Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 A 600
+600 shot:b0
+DOWN 100 DOWN 100 shot:b1
+A 400 shot:b2
+A 500 shot:b3
+DOWN 100 shot:b4
+A 400 shot:b5
+A 1500 shot:b6
+B 400 shot:m0
+UP 100 shot:m0b
+A 400 shot:m1
+A 500 shot:m2
+A 1500 shot:m3
+A 1500 shot:m4
+B 400 shot:m5
+DOWN 100 DOWN 100 shot:e0
+A 400 UP 100 shot:e1
+A 500 shot:e2
+A 500 shot:e3
+A 1500 shot:e4
+A 1500 shot:e5

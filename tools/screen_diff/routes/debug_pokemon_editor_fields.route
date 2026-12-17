@@ -1,0 +1,24 @@
+# Debug menu -> POKéMON Editor (Transfer Pak, red_full): the list pickers for Pokémon, Item and the four moves (A picks, B cancels, a Gold/Silver-only entry is refused on a Red cart), the text editor for Name and Parent (keyboard grid, END), the hex editor for RANDOM. Needs the debug-flag ROM and the editor-state fix (the editor's popup state was split between two storages)
+@gb red
+@gbsave replays/gb/red_full.sav
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 500
+DOWN 60 DOWN 60 A 500 shot:editor
+B 40 DOWN 30 DOWN 30 A 80 DOWN 40 DOWN 40 A 80 A 80 UP 40 A 80 shot:poke
+B 40 DOWN 30 DOWN 30 DOWN 30 A 80 DOWN 40 DOWN 40 shot:item_list A 80 A 80 DOWN 40 B 80 shot:item_done
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 A 80 DOWN 40 A 80 A 80 UP 40 UP 40 B 80 shot:move1
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 A 80 DOWN 40 A 80 A 80 UP 40 UP 40 B 80 shot:move2
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 A 80 DOWN 40 A 80 A 80 UP 40 UP 40 B 80 shot:move3
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 A 80 DOWN 40 A 80 A 80 UP 40 UP 40 B 80 shot:move4
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 A 80 shot:name_open
+RIGHT 30 A 60 DOWN 30 A 60 CL 30 CD 30 CR 30 CR 30 A 60 CU 30 A 60 RIGHT 30 A 60 B 80
+A 60 DOWN 30 DOWN 30 A 60 RIGHT 30 A 60 START 40 A 80 shot:name_done
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 A 80 CU 30 RIGHT 30 RIGHT 30 A 60 RIGHT 30 A 60 START 40 A 80 shot:parent_done
+B 40 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 DOWN 30 RIGHT 40 A 80 shot:random_open
+UP 30 RIGHT 30 UP 30 UP 30 LEFT 30 DOWN 30 A 80 shot:random_done
+A 80 DOWN 30 B 80 shot:random_cancel

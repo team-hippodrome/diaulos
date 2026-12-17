@@ -1,0 +1,14 @@
+# Lab PC ITEM mode with Gold (gold_tms.sav, tools/gb_saves.py): R switches to the PC, Move (<-) the PC's 99 TM04 to the pack, which already holds 5 (a TM / HM stack is capped at 99; the rest stays in the PC), then a second Move is refused (the destination is full)
+@gb gold
+@gbsave replays/gb/gold_tms.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 A 600 shot:i0
+R 300
+DOWN 100 shot:mv00
+A 600 shot:mv0
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:mv1
+A 800 shot:mv2
+A 800 shot:mv3
+A 1500 shot:mv4

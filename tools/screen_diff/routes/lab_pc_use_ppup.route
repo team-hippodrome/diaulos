@@ -1,0 +1,18 @@
+# Lab PC LIST mode with Gold (gold_ppup.sav): Use item PP UP on a Cyndaquil: SKETCH's PP is maxed out (refused), then TACKLE's PP increased (Is this OK? Yes). Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_ppup.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400 shot:l0
+A 300 shot:menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 A 500 shot:ul
+DOWN 100 A 600 shot:p1
+DOWN 100 A 600 shot:sk
+A 600 shot:sk2
+UP 100 A 600 shot:ok
+A 900 shot:yes
+A 600 shot:after
+A 600 shot:after2

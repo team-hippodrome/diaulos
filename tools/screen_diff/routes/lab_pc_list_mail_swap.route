@@ -1,0 +1,20 @@
+# Lab PC LIST mode (starts at PORT_BOOT_SCENE=state:5), gold_held.sav: Exchange items between two Pokemon that both hold mail (Pidgey's SURF/FLOWER MAIL with Pikachu's), then Pikachu's mail with Cyndaquil's Potion
+@gb gold
+@gbsave replays/gb/gold_held.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+DOWN 60 shot:pidgey
+A 300 shot:menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:ex
+A 500 shot:x1
+DOWN 100 shot:x2
+A 600 shot:x3
+A 600 shot:x4
+A 500
+UP 100 UP 100 shot:x5
+A 600 shot:x6
+1500 shot:x7

@@ -1,0 +1,18 @@
+# Free Battle: after the rules, Select the Stage: Random Select (the first entry) spins the cursor through the stages (screen 8, func_83100ED4: the countdown picks a random entry every other frame, func_83100E98) and settles on one
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200
+DOWN 40 DOWN 40 DOWN 40 DOWN 40
+A 300 shot:pool_list
+A 400 shot:stage_list
+UP 40 A 100 shot:roulette1
+60 shot:roulette2
+600 shot:settled
+A 400 shot:next

@@ -1,0 +1,17 @@
+# Free Battle rule select with saved custom rules (replays/free_battle_saved_rules.flash: one rule, Edit rule 1, made in Options -> Rule Edit > Make rules > OK, its flash kept): Edit Rules opens the saved-rules list (Fragment6_DrawSavedEntryList), R on a saved rule checks it, A picks it (func_83101B60, func_83101764)
+@flash replays/free_battle_saved_rules.flash
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 shot:rules
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 shot:edit_rules_cursor
+A 300 shot:saved_list
+DOWN 40 shot:saved_2
+R 300 shot:saved_check
+B 300 shot:saved_back
+DOWN 40 A 200 shot:saved_empty_a R 200 shot:saved_empty_r UP 40 A 300 shot:saved_pick

@@ -41,8 +41,10 @@ FIELDS = {  # name: (offset in the round record, struct format)
 # func_8AF00020 return 1 (func_8AF244D0), which unlocks the fourth move column of the Library's move lists.
 # prize0 / prize1: the two prize Pokemon waiting in the Lab (bytes +0x54 / +0x55, func_800549DC / func_80054A24; the prize
 # award sets one, the Lab hall shows it and hands it to a cartridge): 1 = waiting
+# mg_unlocks: the first of the four u16 Mini-Game Park unlock flags (record +0x4C, func_8005493C): bit 2 (value 4, set by
+# func_87E07BD0) makes the Park's top COM level (session level 3, first row of the level menu) selectable
 RECORD_FIELDS = {"stages": (0x0C, "I"), "round": (0x06, "H"), "academy_extra": (0x07, "B"),
-                 "prize0": (0x54, "B"), "prize1": (0x55, "B")}
+                 "prize0": (0x54, "B"), "prize1": (0x55, "B"), "mg_unlocks": (0x4C, "H")}
 ALL_STAGES = 0x3FFFFFFF
 # The values the Back Up Editor toggles to (fragment71 func_8F3003A0).
 FULL = {"johto": 0xFFFF, "kanto": 0xFF, "elite4": 0xFFFF, "littlecup": 15, "pokecup": 15, "challengecup": 15,

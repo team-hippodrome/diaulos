@@ -1,0 +1,15 @@
+# MAIL mode as lab_pak2_mail_ops, then B,B and Save and quit: the GB mailbox (still holding mail) is written back (func_88200DCC > GbSave_WriteRecord 36/37). Starts at PORT_BOOT_SCENE=state:5
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600
+RIGHT 60 A 400 shot:c1
+A 500 shot:c2
+A 500 shot:c3
+600
+B 250 shot:q1
+B 400 shot:q2
+A 900 shot:q3
+300
