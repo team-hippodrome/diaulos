@@ -208,29 +208,72 @@ extern "C" void Port_Enh_SetGlcContinuesMode(int mode) {
 
 // Cup format progress of the Gym Leader Castle (glc_cups.c), per round: bits 0-4 = cups cleared, bits 8-15 = the
 // castle's cutscene-seen flags (the save's GYMLEADER-DEMO byte, kept apart from the real save in the Cup format).
+// It lives beside the save, in <flash save>.glccup ("round1 <n>" / "round2 <n>" lines), like trainer memory and the
+// hues: each save file has its own Cup progress. (It used to be one setting for every save, so a cup cleared on one
+// save counted on all of them, and a later cup cleared there skipped scenes on another.)
 // PORT_GLC_CUP_PROGRESS=<n> (test aid) starts with the first n cups cleared and their cutscenes seen.
-static int sGlcCupTest[2] = { -1, -1 };
+namespace {
+int gGlcCupTest[2] = { -1, -1 };
+int gGlcCup[2] = { 0, 0 };
+std::string gGlcCupPath; // the save whose progress gGlcCup holds
+} // namespace
+
+static void GlcCupLoad(void) {
+    std::string path = std::string(Port_FlashFilePath()) + ".glccup";
+    if (path == gGlcCupPath) {
+        return;
+    }
+    gGlcCupPath = path;
+    gGlcCup[0] = gGlcCup[1] = 0;
+    FILE* f = fopen(path.c_str(), "r");
+    if (f == nullptr) {
+        return;
+    }
+    char key[16];
+    int value;
+    while (fscanf(f, "%15s %i", key, &value) == 2) {
+        if (strcmp(key, "round1") == 0) {
+            gGlcCup[0] = value & 0xFFFF;
+        } else if (strcmp(key, "round2") == 0) {
+            gGlcCup[1] = value & 0xFFFF;
+        }
+    }
+    fclose(f);
+}
+
+static void GlcCupSave(void) {
+    FILE* f = fopen(gGlcCupPath.c_str(), "w");
+    if (f == nullptr) {
+        fprintf(stderr, "[enhancements] could not write %s\n", gGlcCupPath.c_str());
+        return;
+    }
+    fprintf(f, "round1 0x%04X\nround2 0x%04X\n", gGlcCup[0], gGlcCup[1]);
+    fclose(f);
+}
+
 extern "C" int Port_Enh_GlcCupState(int round2) {
     const char* v = getenv("PORT_GLC_CUP_PROGRESS");
     if (v != nullptr && *v != '\0') {
-        if (sGlcCupTest[round2 != 0] < 0) {
+        if (gGlcCupTest[round2 != 0] < 0) {
             int n = atoi(v);
             n = n < 0 ? 0 : n > 5 ? 5 : n;
             int demo = (n >= 2 ? 1 : 0) | (n >= 4 ? 2 | 8 : 0) | (n >= 3 ? 4 : 0);
-            sGlcCupTest[round2 != 0] = ((1 << n) - 1) | (demo << 8);
+            gGlcCupTest[round2 != 0] = ((1 << n) - 1) | (demo << 8);
         }
-        return sGlcCupTest[round2 != 0];
+        return gGlcCupTest[round2 != 0];
     }
-    return CVarGetInteger(round2 ? "gEnhancements.GlcCup.Round2" : "gEnhancements.GlcCup.Round1", 0);
+    GlcCupLoad();
+    return gGlcCup[round2 != 0];
 }
 extern "C" void Port_Enh_SetGlcCupState(int round2, int state) {
     const char* v = getenv("PORT_GLC_CUP_PROGRESS");
     if (v != nullptr && *v != '\0') {
-        sGlcCupTest[round2 != 0] = state; // a test run leaves the player's progress alone
+        gGlcCupTest[round2 != 0] = state; // a test run leaves the player's progress alone
         return;
     }
-    CVarSetInteger(round2 ? "gEnhancements.GlcCup.Round2" : "gEnhancements.GlcCup.Round1", state);
-    CVarSave();
+    GlcCupLoad();
+    gGlcCup[round2 != 0] = state & 0xFFFF;
+    GlcCupSave();
 }
 
 extern "C" int Port_Enh_TrainerMemoryEnabled(void) {

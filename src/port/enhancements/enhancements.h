@@ -205,7 +205,8 @@ int32_t Port_GlcCup_HidesNode(int32_t menuKind, int32_t gym);       // Johto's E
 int32_t Port_GlcCup_EliteFourIntroDue(int32_t round2, uint8_t demo); // Johto map: play scene 0x101 at once
 int32_t Port_GlcCup_FinalClearBanner(void);                          // fragment1: the clear banner names no region
 void Port_GlcCup_SetFinalClearBanner(int32_t on);
-void Port_GlcCup_MarkCastleBeaten(int32_t round2);                   // save: Red's clear bit (unlocks the Rival)
+int32_t Port_GlcCup_CastleBeaten(int32_t round2, int32_t saveBeaten); // Red's clear, or the 5th cup in the Cup format
+int32_t Port_GlcCup_Round2Open(void);                                // Round 2 open (the Round 1 Rival beaten)
 int32_t Port_GlcCup_CupOfGym(int32_t gym); // -1: not in the Cup format or not a castle gym
 int32_t Port_GlcCup_EntryGym(int32_t cup);
 int32_t Port_GlcCup_NextEntryGym(int32_t gym); // after a Johto cup is cleared: the next Johto cup's first gym (else -1)

@@ -489,9 +489,6 @@ void func_80067B8C(void) {
                         var_s6 = cup == 4 ? -1 : func_8006A424();
                         func_8006AC4C(0);
                         func_8006B7D8(0);
-                        if (cup == 4) {
-                            Port_GlcCup_MarkCastleBeaten(func_8006A388()); // the Rival's unlock (func_800560F0)
-                        }
                         state = cup >= 2 ? 0xC : 2;
                     } else if (func_8006AC90() != 0) {
                         var_s6 = func_8006A424();

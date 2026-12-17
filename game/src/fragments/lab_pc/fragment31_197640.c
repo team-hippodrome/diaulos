@@ -19,7 +19,9 @@ extern void _bzero(void *, s32);
 extern void _bzero(void *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-s32 LabPC_OpenMessageDialog(); // the declaration this file uses below
+// PORT: a real prototype: with the unprototyped declaration the int 0 for `cancel` was passed in a 4-byte stack slot (Apple
+// arm64 packs stack arguments) and the callee read a pointer with garbage in its upper half.
+void LabPC_OpenMessageDialog(s8 *, s16, s16, s32, u8, u8, u8, u8, u8, s32 *, s32 *, s32 *, void (*)(void));
 // PORT: main_pool_pop_state is declared in main_pool.h
 
 
@@ -1251,13 +1253,12 @@ void func_88227924(void) {
 }
 
 // PORT: func_8004C874 is declared in port_types.h
-extern s32 LabPC_OpenMessageDialog();
 extern void func_88903B00();
 void func_88227974(void *arg0) {
     void *temp;
 
     temp = func_8004C874(0x1F, arg0);
-    LabPC_OpenMessageDialog(temp, 0x17C, 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 1, (s32 *)(MOVE_DLG->window + 0x2C), 0, func_88903B00, D_88000E4C);
+    LabPC_OpenMessageDialog(temp, 0x17C, 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 1, (s32 *)(MOVE_DLG->window + 0x2C), NULL, (s32 *)func_88903B00, D_88000E4C);
 }
 
 extern void func_882017F8(u8 *arg0, u8 *arg1, s8 arg2);// PORT: as defined in game/src/fragments/lab_pc/fragment31_174460.c

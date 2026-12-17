@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment25.h"
 #include "controller.h"
+#include "enhancements/enhancements.h" // PORT: the Gym Leader Castle's Cup format
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void func_80051D64(s32, s32);
@@ -192,12 +193,14 @@ s32 func_821008BC(WhiteCityState *state) {
     state->saved = state->options;
     if ((s32)((state->options.unk_22 & 1) != 0) != 0) state->unk_28 = 1;
     else state->unk_28 = 0;
-    state->unk_2C = state->options.unk_13 != 0;
+    // PORT: in the castle's Cup format the Rival is there (and beaten) only once the 5th cup is cleared, whatever the
+    // save's own castle progress brought (glc_cups.c)
+    state->unk_2C = state->options.unk_13 != 0 && Port_GlcCup_CastleBeaten(state->unk_28, 1);
     if (!state->unk_2C && func_800560F0(state->unk_28)) {
         state->unk_38 = 1;
         state->options.unk_13 = 1;
     }
-    state->unk_30 = state->options.unk_12 != 0;
+    state->unk_30 = state->options.unk_12 != 0 && Port_GlcCup_CastleBeaten(state->unk_28, 1);
     state->unk_34 = state->unk_28 || (state->unk_2C && !state->unk_30) || state->unk_38;
     value = func_800561E4();
     first = value >= 3 ? 2 : value;

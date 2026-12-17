@@ -33,8 +33,13 @@ void func_88220AD0(s16 arg0, s16 arg1) {
     D_88234660 = 0;
 }
 
+// PORT: the N64 kept the window pointer in the first word of the 128-byte block at D_88234800, in front of the
+// text buffer at +4. A host pointer is 8 bytes and its upper half was overwritten by the first typed character
+// (then the done callback dereferenced garbage), so it lives in its own variable.
+static u8 *sKeyboardWindow;
+
 void func_88220B80(void) {
-    func_88004990(**D_88234800, 0);
+    func_88004990(*sKeyboardWindow, 0);
     D_880068B8 = 1;
 }
 
@@ -52,7 +57,7 @@ extern void func_80062C30(void *arg0);
 
 
 void func_88220BDC(void) {
-    s32 src;
+    void *src; // PORT: was s32, which truncated the host pointer
     s16 width;
     s16 height;
     s32 *sprite;
@@ -89,21 +94,19 @@ void func_88220BDC(void) {
     switch (((BoxEntry58 *)D_882345F4)->box->group->index) {
     case 0:
         *((u8 *)D_882345F4 + 0x27) = 0;
-        src = (s32)(*(s8 *)((u8 *)D_882345F4 + 4) * 0x76 +
-                    (u8 *)D_88234630[0].entries);
+        src = (u8 *)D_88234630[0].entries + *(s8 *)((u8 *)D_882345F4 + 4) * 0x76;
         D_88234630[0].changed = 1;
         break;
     case 2:
         *((u8 *)D_882345F4 + 0x27) = func_88204050() + 1;
         D_88A01C3F[*((u8 *)D_882345F4 + 0x27)] = 1;
         D_88234660 = 1;
-        src = (s32)(*((u8 *)D_882345F4 + 0x27) * 0x76 +
-                    (u8 *)D_88234630[2].entries - 0x76);
+        src = (u8 *)D_88234630[2].entries + *((u8 *)D_882345F4 + 0x27) * 0x76 - 0x76;
         D_88234630[2].changed = 1;
         break;
     }
 
-    _bcopy((u8 *)D_88234800 + 4, (void *)src, 0x76);
+    _bcopy((u8 *)D_88234800 + 4, src, 0x76);
     func_887009A0();
     Util_Free(D_88234800);
 }
@@ -124,9 +127,9 @@ void func_88220E08(s32 arg0) {
     index = func_88004804(0, 3, x, y, 0, 1, 220, 220, 180,
         (s32 *)func_88700CE4, (s32 *)func_88701240,
         (s32 *)func_88220BB8, (s32 *)func_88220BDC, 0, 0);
-    *D_88234800 = (u8 *)&D_8800ED50[index];
-    *(s16 *)(*D_88234800 + 16) = 385;
-    *(s16 *)(*D_88234800 + 18) = 348;
+    sKeyboardWindow = (u8 *)&D_8800ED50[index];
+    *(s16 *)(sKeyboardWindow + 16) = 385;
+    *(s16 *)(sKeyboardWindow + 18) = 348;
     D_880068B4 = 0;
 }
 

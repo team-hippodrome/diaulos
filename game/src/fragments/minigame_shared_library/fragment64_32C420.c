@@ -224,10 +224,15 @@ void Fragment64_StartPlayerPanel(Fragment64PanelState *state, u8 *root, s32 arg2
         state->y = -240.0f;
         state->velocity = 0.0f;
         if (root[0x2180] == 1) {
-            ((Fragment64CounterRow *)(root + 0x2194))[0].state.enabled = (arg3 != 0);
-            ((Fragment64CounterRow *)(root + 0x2194))[1].state.enabled = (arg4 != 0);
-            ((Fragment64CounterRow *)(root + 0x2194))[2].state.enabled = (arg5 != 0);
-            ((Fragment64CounterRow *)(root + 0x2194))[3].state.enabled = (arg6 != 0);
+            // PORT: the round's winners get the "selected" flag (bit 15 of the halfword at record + 0x14, a big-endian
+            // bitfield on the N64): the flags byte on the host. The little-endian bitfield wrote bit 0 of the other
+            // byte, so the game's winners were never marked and the Pokemon Quiz alone picked every round's winner.
+            s32 winners[4] = { arg3, arg4, arg5, arg6 };
+            s32 k;
+            for (k = 0; k < 4; k++) {
+                MinigamePlayerRecord *record = MG_SESSION_PLAYER(root, k);
+                record->flags = (record->flags & ~MG_PLAYER_SELECTED) | (winners[k] != 0 ? MG_PLAYER_SELECTED : 0);
+            }
         }
         if (state->model != state->default_model) {
             func_80021ED8(55);

@@ -24,8 +24,8 @@
 //   are kept apart, so gyms unlocked in one never unlock in the other.
 //   The Rocket takeover plays when the 3rd cup's nodes appear, the Kanto map opens after the 3rd cup (with the
 //   Johto clear scene), and after the Kanto cup the player stays in the castle, where the Elite Four's intro plays on
-//   the Johto map. Beating the 5th cup sets one save bit, Red's clear (Port_GlcCup_MarkCastleBeaten), which the Rival
-//   needs.
+//   the Johto map. The 5th cup stands for Red's clear wherever the game asks for it (the Rival, the round's clear
+//   marks, Round 2: Port_GlcCup_CastleBeaten), so the Rival and Round 2 follow the cup progress, not the save.
 #include <stdio.h>
 #include <string.h>
 
@@ -50,11 +50,6 @@
 extern void* func_80004B4C(void* archive, s32 file_number);
 extern s32 func_8006AD10(u16 code, s32 kind, s32 level);
 extern void func_80067930(s32 node, s32* bank, s32* track);
-extern void func_80055EF0(void* record, s32 round2); // the save's castle record of a round (517E0.c)
-extern void func_80055F6C(void* record, s32 round2);
-extern s32 func_80055948(s32 bank); // loads a save bank (517E0.c)
-extern void func_80051D64(s32 record, s32 arg1);
-extern s32 func_80054E48(s32 bank);
 
 typedef struct CupFight {
     s8 node; // castle map node, or EXTRA_*
@@ -209,18 +204,29 @@ s32 Port_GlcCup_Music(s32 gym, s32 battle, s32* bank, s32* track) {
     return 1;
 }
 
+static s32 CupsCleared(s32 round2);
+
+// The cutscenes (demo bits) that can have played with n cups cleared: the Rocket takeover (bit 0) plays during the 3rd
+// cup, the Kanto intro (bit 2) when the Kanto map opens after it, the Elite Four's intro (bit 1) after the 4th; bit 3
+// (the Kanto clear, which the Cup format never plays) is always kept.
+static u8 DemoSeenBy(s32 n) {
+    return 0x8 | (n >= 3 ? 0x1 : 0) | (n >= 4 ? 0x4 : 0) | (n >= 5 ? 0x2 : 0);
+}
+
+// The cups are cleared in order: winning the next cup marks it and drops any later cup's bit and any later scene's
+// "seen" bit (nothing later can have happened yet, so such bits are left over from elsewhere, and would open the later
+// cups' maps and skip their scenes); winning an earlier cup again changes nothing.
 s32 Port_GlcCup_Cleared(s32 gym, s32 round2) {
     s32 cup = Port_GlcCup_Active() ? CupOfGym(gym) : -1;
-    if (cup >= 0) {
-        Port_Enh_SetGlcCupState(round2, Port_Enh_GlcCupState(round2) | (1 << cup));
+    if (cup >= 0 && cup == CupsCleared(round2)) {
+        s32 demo = (Port_Enh_GlcCupState(round2) >> 8) & DemoSeenBy(cup + 1);
+        Port_Enh_SetGlcCupState(round2, (demo << 8) | ((2 << cup) - 1));
         if (Port_Enh_Log()) {
             fprintf(stderr, "[enh] glc cup: cup %d cleared (round %d)\n", cup + 1, round2 + 1);
         }
     }
     return cup;
 }
-
-static s32 CupsCleared(s32 round2);
 
 // The clear scene (fragment1) after a cup: the 5th cup has beaten the whole castle, so its banner names no region.
 static s32 sFinalClear;
@@ -231,23 +237,21 @@ void Port_GlcCup_SetFinalClearBanner(s32 on) {
     sFinalClear = on;
 }
 
-// The whole castle beaten in the Cup format (the 5th cup): the save's record gets Red's clear bit (Kanto +2, bit 8), as
-// fragment20 func_826036DC sets it after Red, since that bit (with the four Stadium cups) unlocks the Rival's battle
-// (func_800560F0). Only that bit: the rest of the castle's progress in the save stays the Off / On formats' own.
-void Port_GlcCup_MarkCastleBeaten(s32 round2) {
-    u8 rec[0x18];
-    // the castle driver runs between scenes, with the save's bank 3 unloaded: load it for this write, as the battle
-    // setup does (6AA80.c func_80069F20), then commit and flush it as the castle map does (func_82501754)
-    main_pool_push_state(0x676C6373); // 'glcs'
-    func_80055948(3);
-    func_80055EF0(rec, round2);
-    if (!(*(u16*)(rec + 2) & 0x100)) {
-        *(u16*)(rec + 2) |= 0x100;
-        func_80055F6C(rec, round2);
-        func_80051D64(20, 0);
-        func_80054E48(3);
+// The whole castle beaten, as the save's round record says it (Red's clear, Kanto +2 bit 8): in the Cup format, the
+// 5th cup cleared instead. With the four Stadium cups it brings the Rival (func_800560F0), it counts for the round's
+// clear marks (func_800561E4), and the Rival's win opens Round 2 (func_800562B8). The Cup format never writes it into
+// the save, whose castle progress stays the Off / On formats' own.
+s32 Port_GlcCup_CastleBeaten(s32 round2, s32 saveBeaten) {
+    if (!Port_GlcCup_Active()) {
+        return saveBeaten;
     }
-    main_pool_pop_state(0x676C6373);
+    return CupsCleared(round2) >= CUP_COUNT;
+}
+
+// Round 2 opens with the Round 1 Rival's win (func_800562B8, which in the Cup format also asks for the 5th cup).
+extern s32 func_800562B8(s32 round2);
+s32 Port_GlcCup_Round2Open(void) {
+    return func_800562B8(0);
 }
 
 static s32 CupsCleared(s32 round2) {

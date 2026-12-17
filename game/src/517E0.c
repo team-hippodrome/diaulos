@@ -6,6 +6,7 @@
 #include "35D60.h"
 #include "26850.h"
 #include "../../src/port/DiaulosPort.h" // PORT: Port_BeginFlashBankWrite
+#include "enhancements/enhancements.h" // PORT: the Gym Leader Castle's Cup format (glc_cups.c)
 
 
 // PORT: main_pool_push_state is declared in main_pool.h
@@ -1508,6 +1509,11 @@ u8 func_800547F4(u8 arg0) {
 void func_8005487C(Quad800548C4 *arg0) {
     Quad800548C4 *v0 = (Quad800548C4 *)((u8 *)func_80051138(0) + 0x4);
     *arg0 = *v0;
+    // PORT: in the castle's Cup format Round 2 is open only once the Round 1 Rival is beaten after the 5th cup: until
+    // then the round switch (bit 0 of record +6) reads Round 1 (glc_cups.c)
+    if (Port_GlcCup_Active() && !Port_GlcCup_Round2Open()) {
+        *(u16 *)((u8 *)arg0 + 2) &= ~1;
+    }
 }
 
 extern void * func_80051138(s32 arg0);
@@ -2186,7 +2192,8 @@ s32 func_800560F0(s32 arg0) {
     if ((rec.unk_07 & 0xF) != 0xF) result = 0;
     if ((rec.unk_08 & 0xF) != 0xF) result = 0;
     if ((rec.unk_09 & 1) != 1) result = 0;
-    if ((rec.unk_02 & 0x100) == 0) result = 0;
+    // PORT: in the castle's Cup format the 5th cup stands for Red's clear (glc_cups.c)
+    if (!Port_GlcCup_CastleBeaten(arg0 != 0, (rec.unk_02 & 0x100) != 0)) result = 0;
     return result;
 }
 
@@ -2224,7 +2231,7 @@ s32 func_800561E4(void) {
             func_80055EF0(record, index);
             score = 0;
             if (func_80056184(record) != 0) score = 1;
-            if ((*(u16 *)(record + 2) & 0x100) != 0) score++;
+            if (Port_GlcCup_CastleBeaten(index, (*(u16 *)(record + 2) & 0x100) != 0)) score++; // PORT: Cup format
             if (score > 0) {
                 if (index == 0) result = score;
                 else result = score + 2;
@@ -2248,7 +2255,9 @@ s32 func_800562B8(s32 arg0)
     result = 0;
     if ((*(s32 *)((u8 *)&sSaveBanks[idx]) & 1) != 0) {
         func_80055EF0(data, arg0 ? 1 : 0);
-        if (data[0xA] != 0) {
+        // PORT: in the castle's Cup format the Rival's win counts (Round 2, the title) only with the castle beaten in
+        // cups too, since the Rival comes only then (glc_cups.c)
+        if (data[0xA] != 0 && Port_GlcCup_CastleBeaten(arg0 != 0, 1)) {
             result = 1;
         }
     }

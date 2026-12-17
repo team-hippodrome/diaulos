@@ -289,11 +289,14 @@ def run_port(r, out, extra_env, emit=False):
     flash = os.path.join(out, "port.flash")
     # and the enhancements' side files beside it (<flash>.hue / .shiny: the hue choice and LZ's shiny), so each run
     # starts from no choices
-    for path in (flash, flash + ".hue", flash + ".shiny"):
+    for path in (flash, flash + ".hue", flash + ".shiny", flash + ".glccup"):
         if os.path.exists(path):
             os.remove(path)
     if r["flash"]:
         shutil.copyfile(r["flash"], flash)
+        # the Gym Leader Castle Cup format's progress beside it (<flash>.glccup), if the route's save has one
+        if os.path.exists(r["flash"] + ".glccup"):
+            shutil.copyfile(r["flash"] + ".glccup", flash + ".glccup")
     if r["save"]:
         make_save(r["save"], flash, "port", base=flash if r["flash"] else None)
     env = dict(os.environ, PORT_REPLAY=rec, PORT_STOP_AT=str(r["end"]), PORT_SCREENSHOT_DIR=shots,
