@@ -31,6 +31,12 @@ void Port_EnhMovePresented(int side, int move);
 void Port_EnhBattleText(int side, int textId, const char* line);
 // The HUD shows `side`'s party row `row` sent out (a BattleSnapshot side change of kind 4).
 void Port_EnhSentOut(int side, int row);
+// The party row the HUD shows for `side` (the send-out last shown, a BattleSnapshot side change of kind 4); -1 none yet.
+int32_t Port_EnhShownRow(int32_t side);
+// Party row `row` of `side` as the screen last showed it, while the engine has already sent it out ahead of the HUD
+// (across a switch the engine works out the whole turn first: end-of-turn burn or poison damage, Spikes, a status).
+// Nonzero, with its HP and GB status bits, while that holds; 0 when the party row itself is what the screen shows.
+int32_t Port_EnhHeldPartyRow(int32_t side, int32_t row, uint16_t* hp, uint8_t* status);
 
 // The battle order screen (fragment12) draws a frame (before func_80008648) / has ended.
 void Port_EnhOrderSelectFrame(void);

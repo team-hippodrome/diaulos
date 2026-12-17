@@ -32,6 +32,7 @@
 #include "DiaulosPort.h"
 #include "enhancements/order_queue.h"
 #include "enhancements/enhancements.h"
+#include "enhancements/battle_cards.h"
 
 #include <hippodrome/order_queue.h>
 #include <hippodrome/window_anim.h>
@@ -146,10 +147,16 @@ static s32 Brought(s32 s) {
     return D_841951F8[s][TEAM_BROUGHT];
 }
 
-// The party row the HUD shows for the side (D_84195200[s], set when a send-out is shown), -1 if none.
+// The party row the HUD shows for the side, -1 if none: the send-out last shown (battle_cards.c follows the
+// BattleSnapshot's kind 4 changes). D_84195200[s] is not it across a switch: it already points at the incoming
+// Pokémon while the HUD still shows the one leaving, so the window would give the incoming one the HUD's HP.
 static s32 ShownRow(s32 s) {
     u8* team = D_841951F8[s];
     ptrdiff_t off;
+    s32 shown = Port_EnhShownRow(s);
+    if (shown >= 0) {
+        return shown;
+    }
     if (team == NULL || D_84195200[s] == NULL) {
         return -1;
     }
@@ -165,11 +172,17 @@ static const BattleSnapshotDisplay* Shown(s32 s) {
 }
 
 // A party member's HP as the screen shows it: the HUD's for the Pokémon out (rounded as the HUD rounds it, func_8414216C
-// kind 1), the party's for the rest (they do not change while the turn plays out).
+// kind 1), the party's for the rest. The one the engine has already sent out ahead of the HUD (a switch: its party row
+// already holds the turn's end-of-turn damage) keeps what the screen last showed of it (battle_cards.c).
 static u16 ShownHp(s32 s, s32 row) {
+    u16 hp;
+    u8 status;
     if (row == ShownRow(s)) {
         f32 v = Shown(s)->value;
         return (v > 1.0f) ? (u16)v : (v > 0.0f) ? 1 : 0;
+    }
+    if (Port_EnhHeldPartyRow(s, row, &hp, &status)) {
+        return hp;
     }
     return PARTY_HP(D_841951F8[s], row);
 }
@@ -630,20 +643,27 @@ static s32 OwnPanel(const u8* panel) {
 
 u16 Port_OrderQueuePartyHp(const u8* panel, s32 row, u16 hp) {
     s32 s;
+    u16 held;
+    u8 heldStatus;
     if (!OwnPanel(panel)) {
         return hp;
     }
     s = ((const BattlePanel*)panel)->unk_01 & 1;
-    return row == ShownRow(s) ? ShownHp(s, row) : hp;
+    return (row == ShownRow(s) || Port_EnhHeldPartyRow(s, row, &held, &heldStatus)) ? ShownHp(s, row) : hp;
 }
 
 u8 Port_OrderQueuePartyStatus(const u8* panel, s32 row, u8 status) {
     s32 s;
+    u16 held;
+    u8 heldStatus;
     if (!OwnPanel(panel)) {
         return status;
     }
     s = ((const BattlePanel*)panel)->unk_01 & 1;
-    return row == ShownRow(s) ? (u8)Shown(s)->status : status;
+    if (row == ShownRow(s)) {
+        return (u8)Shown(s)->status;
+    }
+    return Port_EnhHeldPartyRow(s, row, &held, &heldStatus) ? heldStatus : status;
 }
 
 u8* Port_OrderQueuePanels(s32* count) {

@@ -222,6 +222,8 @@ void func_8FB002BC(NameEditBuffer *arg0, u16 arg1) {
 
 
 extern const u8 D_8FB038D8[];
+// PORT: D_8FB038D8 is a table of big-endian halfwords stored as bytes; the N64 read it as u16, a little-endian host must not.
+#define GLYPH_AT(i) ((u16)((D_8FB038D8[(i) * 2] << 8) | D_8FB038D8[(i) * 2 + 1]))
 extern void func_800226C0();
 // Text starts at byte 14; the capacity halfword follows it at byte 32.
 // func_8FB000D0 loads a name here and func_8FB001C0 copies it back.
@@ -264,7 +266,7 @@ s32 func_8FB005E4(u8 *arg0) {
         }
     }
     if (*(u16 *)((u8 *)D_80087200 + 12) & 0x8000) {
-        character = ((u16 (*)[15])D_8FB038D8)[*(s16 *)(arg0 + 10)][*(s16 *)(arg0 + 8)];
+        character = GLYPH_AT(*(s16 *)(arg0 + 10) * 15 + *(s16 *)(arg0 + 8));
         func_800226C0(2);
         if (*(u16 *)((u8 *)D_80087200 + 6) & 0x20) {
             if (((character >= 42155) && (character < 42185)) ||
@@ -348,8 +350,8 @@ void func_8FB009C0(void *arg0) {
         s16 unk_A;
         s16 text_size;
     } *state = arg0;
-    u16 *row;
-    u16 *last;
+    s32 row; // PORT: halfword index into D_8FB038D8 (was a u16 pointer)
+    s32 last;
     u8 *p;
     u8 *end;
     s32 i;
@@ -366,12 +368,12 @@ void func_8FB009C0(void *arg0) {
     // state in s4 and the row step in s5; that variant scores 170 in the differ.
     do {
         func_800496A4(4, 0);
-        row = (u16 *)D_8FB038D8; last = (u16 *)(D_8FB038D8 + 0x10E);
+        row = 0; last = 0x10E / 2;
         y = 0;
         do {
             for (i = 0; i != 15; i++) {
                 func_80049628(state->x + i * 20 + i / 5 * 5 - 60,
-                              state->y + y * 20 + 30, row[i]);
+                              state->y + y * 20 + 30, GLYPH_AT(row + i));
             }
             row += 15;
             y += 1;

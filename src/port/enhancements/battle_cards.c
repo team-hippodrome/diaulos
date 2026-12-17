@@ -74,6 +74,7 @@ typedef struct ShownMon {
 } ShownMon;
 
 #define MOVE_TRANSFORM 144
+#define MOVE_BATON_PASS 226
 #define SPECIES_MAX 251
 
 extern u8 D_84195218[];
@@ -188,6 +189,10 @@ static s8 sCardOfRow[2][6]; // party row -> card, -1 none
 static s8 sRowOfCard[2][6];
 static s32 sViewer = -1; // the side whose own Pokémon are fully known (1P against the COM), -1 with two humans
 static s32 sShownRow[2]; // the party row the HUD shows, -1 none yet
+// Each party row's HP and status (GB bits) as the screen last showed them: the HUD's for the Pokémon out, the party
+// row's for the others, held while the engine has sent one out ahead of the HUD (see Port_EnhBattleFrame).
+static u16 sPresentedHp[2][6];
+static u8 sPresentedStatus[2][6];
 static s32 sReady;
 static s32 sHasKey;
 static hu_tm_key sKey;
@@ -210,6 +215,11 @@ static struct {
     u16 item;
 } sQuickClawSeen;
 static const u8* sTransformedInto[2][6]; // a transformed card's target (its party row), for its model
+// Each side's Speed stage (-6..6) as the screen has shown it. The engine's (STATE_SPEED_STAGE) is already at the end of
+// the turn while it plays out (ICY WIND's drop, AGILITY's rise): the shown one moves when the message saying so comes
+// up (Port_EnhBattleText), and takes the engine's again when the next turn is ordered (both are then the same).
+static s8 sShownStage[2];
+static u8 sBatonPass[2]; // BATON PASS shown used: the Pokémon it sends out keeps the stages
 
 // The stat exp range card `card` of side `s` is held in (Stat Exp difficulty, statexp_difficulty.c): the range its
 // party row got when the battle started; on the order screen (before the battle) the range the settings will give.
@@ -281,6 +291,11 @@ static void InitSideOf(s32 s, s32 count, s32 brought) {
                 sSides[s].cards[i].transform_speed = sSides[s].cards[i].speed;
             }
         }
+    }
+    for (i = 0; i < 6; i++) {
+        const u8* row = Row(s, i);
+        sPresentedHp[s][i] = (i < count) ? Half(row + ROW_HP) : 0;
+        sPresentedStatus[s][i] = (i < count) ? row[ROW_STATUS] : 0;
     }
     if (s == sViewer && !sOrderSelect) {
         u8 mask = 0;
@@ -388,6 +403,8 @@ void Port_EnhBattleBegin(void) {
     InitSide(1);
     InitMemory();
     memset(sTransformedInto, 0, sizeof(sTransformedInto));
+    memset(sShownStage, 0, sizeof(sShownStage));
+    memset(sBatonPass, 0, sizeof(sBatonPass));
     PortEnh_CardModelsFree();
     sReady = 1;
     EnhLog("battle: viewer %d, cards %d/%d (brought %d/%d), mode 0x%04x", (int)sViewer, sSides[0].count,
@@ -399,6 +416,8 @@ void Port_EnhSentOut(int side, int row) {
     if (!sReady || side < 0 || side > 1) return;
     c = CardOfRow(side, row);
     sShownRow[side] = row;
+    if (!sBatonPass[side]) sShownStage[side] = 0; // (stages start neutral, unless BATON PASS passed them on)
+    sBatonPass[side] = 0;
     if (c < 0) return;
     hu_side_send_out(&sSides[side], c);
     EnhLog("sent out: side %d card %d (species %u)", side, (int)c, sSides[side].cards[c].species);
@@ -475,6 +494,14 @@ void Port_EnhTurnOrder(int order) {
     const u8 *mine, *theirs;
     sSpeedCompared = 0;
     if (!sReady) return;
+    // the turn's orders are in and no move has run: the engine's stages are what the screen has shown
+    for (h = 0; h < 2; h++) {
+        if (sShownStage[h] != (s8)(D_84195208[h][STATE_SPEED_STAGE] - 7)) {
+            EnhLog("speed stage: side %d shown %d, engine %d at the turn's start", h, sShownStage[h],
+                   D_84195208[h][STATE_SPEED_STAGE] - 7);
+        }
+        sShownStage[h] = (s8)(D_84195208[h][STATE_SPEED_STAGE] - 7);
+    }
     sSpeedSeen.pending = 0;
     sQuickClawSeen.pending = 0;
     if (sHasKey) {
@@ -569,6 +596,7 @@ void Port_EnhRecordPresented(int record) {
     if (side > 1) return;
     ApplySpeedSeen(); // (the turn has started on screen)
     ApplyQuickClawSeen();
+    if (sRecordMove[record] == MOVE_BATON_PASS) sBatonPass[side] = 1;
     c = CardOfRow(side, sShownRow[side]);
     if (c < 0 || (sSides[side].cards[c].flags & HU_CARD_F_TRANSFORMED)) return;
     RevealMove(side, c, sRecordMove[record], "message");
@@ -584,6 +612,7 @@ void Port_EnhMovePresented(int side, int move) {
     if (!sReady || side < 0 || side > 1) return;
     ApplySpeedSeen(); // (the turn has started on screen)
     ApplyQuickClawSeen();
+    if (move == MOVE_BATON_PASS) sBatonPass[side] = 1;
     c = CardOfRow(side, sShownRow[side]);
     if (c < 0) return;
     card = &sSides[side].cards[c];
@@ -652,11 +681,51 @@ static u16 ItemNamedBy(s32 textId, const char* line) {
     return best;
 }
 
+// The battle messages that change a Speed stage on screen (text file 16): #43 is "<Pokémon>'s <stat>" (stat names from
+// entry 13 on, SPEED being 13): "#43 fell!" / "sharply fell!" / "went up!" / "went way up!" (141-144), each about the
+// Pokémon of the line's side (the one whose stat changes: ICY WIND's target, AGILITY's user). HAZE: "All stat changes
+// were eliminated!" (104); PSYCH UP: "It copied the stat changes of #28!" (73).
+#define TEXT_STAT_SPEED 13
+#define TEXT_STAGES_COPIED 73
+#define TEXT_STAGES_CLEARED 104
+#define TEXT_STAT_FELL 141
+#define TEXT_STAT_SHARPLY_FELL 142
+#define TEXT_STAT_ROSE 143
+#define TEXT_STAT_SHARPLY_ROSE 144
+
+static void SpeedStageText(s32 side, s32 textId, const char* line) {
+    const char* speed;
+    s32 delta = 0;
+    switch (textId) {
+        case TEXT_STAGES_CLEARED:
+            sShownStage[0] = sShownStage[1] = 0;
+            EnhLog("speed stage: both sides 0 (all stat changes eliminated)");
+            return;
+        case TEXT_STAGES_COPIED:
+            sShownStage[side] = sShownStage[!side];
+            EnhLog("speed stage: side %d copied %d", (int)side, sShownStage[side]);
+            return;
+        case TEXT_STAT_FELL: delta = -1; break;
+        case TEXT_STAT_SHARPLY_FELL: delta = -2; break;
+        case TEXT_STAT_ROSE: delta = 1; break;
+        case TEXT_STAT_SHARPLY_ROSE: delta = 2; break;
+        default: return;
+    }
+    speed = (const char*)func_8004C874(TEXT_BATTLE, TEXT_STAT_SPEED);
+    if (speed == NULL || line == NULL || strstr(line, speed) == NULL) return;
+    sShownStage[side] = (s8)(sShownStage[side] + delta);
+    if (sShownStage[side] < -6) sShownStage[side] = -6;
+    if (sShownStage[side] > 6) sShownStage[side] = 6;
+    EnhLog("speed stage: side %d now %d (\"%s\")", (int)side, sShownStage[side], line);
+}
+
 void Port_EnhBattleText(int side, int textId, const char* line) {
     s32 c;
     u16 item;
     hu_card* card;
-    if (!sReady || side < 0 || side > 1 || !NamesItem(textId)) return;
+    if (!sReady || side < 0 || side > 1) return;
+    SpeedStageText(side, textId, line);
+    if (!NamesItem(textId)) return;
     c = CardOfRow(side, sShownRow[side]);
     item = ItemNamedBy(textId, line);
     if (c < 0 || item == 0) {
@@ -742,14 +811,28 @@ static void Publish(void) {
             // speed as the turn order compares it now: stage and paralysis applied to the active one, while the
             // engine's battle state is still that Pokémon's (the engine runs ahead of the screen: across a switch it
             // already holds the incoming one's Speed while the HUD still shows the one leaving)
-            if (i == active && (c->flags & HU_CARD_F_ACTIVE) && Team(s) != NULL &&
+            if (!sOrderSelect && i == active && (c->flags & HU_CARD_F_ACTIVE) && Team(s) != NULL &&
                 Team(s)[TEAM_ACTIVE] == sShownRow[s]) {
+                hu_speed_mods m = ModsOf(s);
+                // the engine is ahead of the screen while the turn plays out: the stage is the one shown (ICY WIND,
+                // AGILITY: sShownStage), and the paralysis cut follows the paralysis the HUD shows (the card's status;
+                // THUNDER WAVE, BODY SLAM's side effect, a PRZCUREBERRY)
+                const s32 shownPar = c->status == HU_STATUS_PARALYSIS;
+                s32 ahead = shownPar != (m.paralysis_cuts > 0) || m.stage != sShownStage[s];
+                if (shownPar != (m.paralysis_cuts > 0)) m.paralysis_cuts = shownPar ? 1 : 0;
+                m.stage = sShownStage[s];
                 if (s == sViewer && !(c->flags & HU_CARD_F_TRANSFORMED)) {
-                    sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
+                    if (!ahead) {
+                        sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
+                    } else {
+                        u16 v = hu_apply_stage(&hu_gb_speed_rules, Half(D_84195208[s] + STATE_SPEED_RAW), m.stage);
+                        if (shownPar) v = (v >> 2) ? (v >> 2) : 1;
+                        sr = hu_speed_exact(v);
+                    }
                 } else {
-                    sr = hu_speed_shown(sr, &hu_gb_speed_rules, ModsOf(s));
+                    sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
                 }
-            } else if (r[ROW_STATUS] & 0x40) {
+            } else if (sOrderSelect ? (r[ROW_STATUS] & 0x40) != 0 : c->status == HU_STATUS_PARALYSIS) {
                 // a paralysed one on the bench: Battle_InitializeActivePokemon quarters its Speed again as it comes
                 // in (stages start neutral), so that is the Speed it will have
                 hu_speed_mods m = hu_speed_mods_none();
@@ -765,6 +848,23 @@ static void Publish(void) {
         }
     }
     Port_Enh_PublishBattle(&v);
+}
+
+// The engine's active Pokémon of side s is party row `row` while the HUD still shows another (or none yet): the engine
+// has sent it out ahead of the screen, and its party row already holds what the turn will do to it.
+static s32 EngineAhead(s32 s, s32 row) {
+    return !sOrderSelect && Team(s) != NULL && Team(s)[TEAM_ACTIVE] == row && row != sShownRow[s];
+}
+
+int32_t Port_EnhShownRow(int32_t side) {
+    return (sReady && side >= 0 && side <= 1) ? sShownRow[side] : -1;
+}
+
+int32_t Port_EnhHeldPartyRow(int32_t side, int32_t row, uint16_t* hp, uint8_t* status) {
+    if (!sReady || side < 0 || side > 1 || row < 0 || row >= sSides[side].count || !EngineAhead(side, row)) return 0;
+    *hp = sPresentedHp[side][row];
+    *status = sPresentedStatus[side][row];
+    return 1;
 }
 
 // Each frame: the HP and status the HUD shows for the Pokémon out, the party's for the others.
@@ -783,10 +883,18 @@ void Port_EnhBattleFrame(void) {
                 hp = (m->hp > 1.0f) ? (u16)m->hp : (m->hp > 0.0f) ? 1 : 0; // (as the HUD shows it)
                 status = StatusOf((u8)m->status, (D_84195208[s][STATE_SUBSTATUS5] & 1) != 0);
                 hu_side_set_substitute(side, i, (D_84195208[s][STATE_SUBSTATUS4] & 0x10) != 0);
+                sPresentedStatus[s][row] = (u8)m->status;
+            } else if (EngineAhead(s, row)) {
+                // the engine has already sent it out while the HUD still shows the one leaving: its party row now
+                // runs ahead of the screen (the turn's end-of-turn burn or poison damage, Spikes, a status, paralysis),
+                // so the card keeps what was last shown until the HUD shows it come in
+                continue;
             } else {
                 hp = Half(r + ROW_HP);
                 status = StatusOf(r[ROW_STATUS], 0);
+                sPresentedStatus[s][row] = r[ROW_STATUS];
             }
+            sPresentedHp[s][row] = hp;
             hu_side_set_hp(side, i, hp);
             hu_side_set_status(side, i, status);
             if (hp == 0 && (side->cards[i].flags & HU_CARD_F_SENT_OUT)) {
