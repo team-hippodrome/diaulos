@@ -1,0 +1,19 @@
+# prefix: Mini-Game Park -> Mini-Game Champion, 4 human ports, the default 7 tokens, seed 5; bot policy champion_v1 takes over at the end (env BOT_SELSHIFT=11 BOT_PLAYALL=1, --env PORT_PADS=4 PORT_XCHECK_RNG=5)
+@rng 5
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+DOWN 60
+A 300
+A@2 80
+A@3 80
+A@4 80
+DOWN 60 A 400
+A 600
+A 400
+A 10

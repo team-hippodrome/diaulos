@@ -1,0 +1,19 @@
+# prefix: Mini-Game Park -> Mini-Game Champion, 4 human ports, token goal 5 (two DOWNs on the picker); bot policy champ_tie (BOT_WIN=2:2 BOT_SHIFT=0 BOT_QZ=1, seed 3) takes over at the end
+@rng 3
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+DOWN 60
+A 300
+A@2 80
+A@3 80
+A@4 80
+DOWN 60 A 400
+DOWN 60
+DOWN 60
+A 600

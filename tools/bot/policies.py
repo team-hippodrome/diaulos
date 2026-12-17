@@ -142,6 +142,7 @@ def champion(game_policies, scan=False, pattern=None, stop_round=False, stuck_af
     the select screen reaches this state (5 = the prize message, a human won the Champion)."""
     seen = [False]
     won = [0]
+    sel_shift = int(os.environ.get("BOT_SELSHIFT", "0"))   # frames added to the select screen's tap clock (changes when the die is thrown)
     sel = [None, 0]   # (select state, substate, die) and the frame it last changed at
     """Mini-Game Champion with four human players: the select screen above, and per game the policy in game_policies
     (name -> function (state, frames since the game's fragment loaded) -> {port: pad}); a game without one is idled
@@ -167,7 +168,7 @@ def champion(game_policies, scan=False, pattern=None, stop_round=False, stuck_af
                 if age < 0:
                     return {"pads": {}}
                 return {"pads": {1: (PRIZE_CODE[age // 8] if age % 8 < 3 else 0, 0, 0)}}
-            return {"pads": select_pads(v, f)}
+            return {"pads": select_pads(v, f + sel_shift)}
         seen[0] = True
         if frag == "fragment45" and quiz:
             return {"pads": quiz(v, f - v.get("FRAG_TICK", 0), f)}
@@ -325,7 +326,17 @@ POLICIES = {"champ_prize": champ_prize, "qz_right": qz_right, "qz_wrong": qz_wro
             "champion_pattern": lambda: champion({}, pattern=os.environ.get("BOT_PATTERN", "mashA"), stop_round=True),
             "champion_idleA": lambda: champion({}, pattern="idleA"),
             "champion_probe": lambda: champion_probe(int(os.environ["BOT_GAME"]), os.environ.get("BOT_PATTERN", "idleA")),
-            "champion_v1": lambda: champion({"scyther": _scyther_game()}, pattern="idleA")}
+            "champion_v1": lambda: champion(_v1_games(), pattern="idleA")}
+
+
+def _v1_games():
+    """champion_v1's game policies: Clear Cut Challenge; with BOT_PLAYALL=1 1P also plays Pichu's Power Plant and Tumbling
+    Togepi (idle never ends them), the other players idle (1P wins them on points)"""
+    games = {"scyther": _scyther_game()}
+    if os.environ.get("BOT_PLAYALL") == "1":
+        for name, make in (("pichu", pichu), ("togepi", togepi)):
+            games[name] = (lambda pol: lambda v, age, f: {1: x for p, x in pol({"frame": f, "v": v}).get("pads", {}).items() if p == 1})(make())
+    return games
 
 
 def champion_probe(game, pattern):
@@ -371,6 +382,8 @@ def champ_tie():
     list of rounds (1 = the first game) in which 1P does not win Clear Cut Challenge (every player cuts equally early:
     a draw, which the Pokemon Quiz decides for the BOT_QZ port); BOT_DYN  comma list of die rules (MG_round[2]) whose
     round is played like that, decided when the game loads;
+    BOT_WIN  comma list of round:port pairs (1 = the first game): in that round the port makes the perfect cut and the
+    others (1P too) cut early, so the port wins the game itself (the winners get the selected flag; PR fix/minigame-winner-flag);
     BOT_PREFER  the game the roller picks when a face gives the choice (default 2, Clear Cut Challenge: the one game
     whose winner the bot decides by points, whoever has played it before)."""
     shift = int(os.environ.get("BOT_SHIFT", "0"))
@@ -381,6 +394,8 @@ def champ_tie():
     lose = {int(x) for x in os.environ.get("BOT_LOSE", "").split(",") if x}
     dyn = {int(x) for x in os.environ.get("BOT_DYN", "").split(",") if x}
     swapped = {}   # game FRAG_TICK -> 2P takes 1P's part
+    winners = {}   # game FRAG_TICK -> the port that wins Clear Cut (BOT_WIN round:port list, 1 = the first game)
+    win_map = dict((int(x.split(":")[0]), int(x.split(":")[1])) for x in os.environ.get("BOT_WIN", "").split(",") if x)
     quiz_ticks = []
     games = []   # the FRAG_TICK of each game fragment loaded, in order: the round number
     seen = {"round": None, "hit": None}
@@ -394,8 +409,16 @@ def champ_tie():
 
     win_game, draw_game = _scyther_game(), _scyther_game({1: 7, 2: 7, 3: 7, 4: 7})
 
+    win_games = {}
+
     def scyther_round(v, age, f):
-        return (draw_game if swapped.get(v.get("FRAG_TICK", 0)) else win_game)(v, age, f)
+        tick = v.get("FRAG_TICK", 0)
+        if tick in winners:   # another port makes the perfect cut: the others cut early (1P included)
+            port = winners[tick]
+            if port not in win_games:
+                win_games[port] = _scyther_game(dict((p, 1 if p == port else 7) for p in (1, 2, 3, 4)))
+            return win_games[port](v, age, f)
+        return (draw_game if swapped.get(tick) else win_game)(v, age, f)
 
     inner = champion({"scyther": scyther_round}, pattern="idleA", quiz=quiz)
 
@@ -418,6 +441,8 @@ def champ_tie():
             if tick not in games:
                 games.append(tick)
                 swapped[tick] = len(games) in lose or v["MG_round"][2] in dyn
+                if len(games) in win_map:
+                    winners[tick] = win_map[len(games)]
         action = inner(s)
         if note:
             action = dict(action, note=note)
@@ -435,8 +460,10 @@ def champ_one():
     goal picked). Like champ_tie but only port 1 plays: 1P cuts Clear Cut Challenge on the perfect frame (wins the round
     over the COMs) except in the rounds of BOT_LOSE (comma list, 1 = the first game) where 1P cuts BOT_LOSEOFF (default 7)
     counter steps early (a COM wins or the COMs draw). Env: BOT_SHIFT, BOT_WANT (rule:next pairs, see champ_tie), BOT_PREFER
-    as in champ_tie; BOT_NOSTOP=1 does not stop on a match (plays on to the podium). Notes: results rule R next N."""
+    as in champ_tie; BOT_NOSTOP=1 does not stop on a match (plays on to the podium); BOT_PLAYALL=1 also plays Pichu and Togepi (idle never ends there); BOT_SHIFTS a per-round list of BOT_SHIFT (entry n is used for the die before game n+1), BOT_STOPGAME=n stops when game n loads (note: its name). Notes: results rule R next N."""
     shift = int(os.environ.get("BOT_SHIFT", "0"))
+    shifts = [int(x) for x in os.environ.get("BOT_SHIFTS", "").split(",") if x]   # per round: the select clock's shift before game n+1
+    stopgame = int(os.environ.get("BOT_STOPGAME", "0"))   # stop when this game (1 = the first) loads, noting its name
     want = {tuple(int(y) for y in x.split(":")) for x in os.environ.get("BOT_WANT", "1:0").split(",") if x}
     global GAME_PREFERENCE
     GAME_PREFERENCE = [int(x) for x in os.environ.get("BOT_PREFER", "2").split(",")]
@@ -455,13 +482,20 @@ def champ_one():
     def quiz(v, age, f):
         return {1: (QZ_C[v["QZ_answer"] & 3] if f % 30 < 4 else 0, 0, 0)}
 
-    inner = champion({"scyther": scyther_round}, pattern="idleA", quiz=quiz)
+    def as_game(make):   # a Park policy (state -> action) as a Champion game policy: 1P plays, the stop is dropped
+        pol = make()
+        return lambda v, age, f: {1: x for p, x in pol({"frame": f, "v": v}).get("pads", {}).items() if p == 1}
+
+    games_play = {"scyther": scyther_round}
+    if os.environ.get("BOT_PLAYALL") == "1":   # Pichu's Power Plant and Tumbling Togepi need real input (idle never ends)
+        games_play.update(pichu=as_game(pichu), togepi=as_game(togepi))
+    inner = champion(games_play, pattern="idleA", quiz=quiz)
 
     def policy(state):
         v, f = state["v"], state["frame"]
         s, note = state, None
         if v.get("FRAG") == "fragment63":
-            s = {"frame": f + shift, "v": v}
+            s = {"frame": f + (shifts[len(games)] if len(games) < len(shifts) else shift), "v": v}
             if v.get("SEL_state") == 0:
                 return {"pads": {1: (tap(f, A, 24, 6), 0, 0)}}
             if v.get("SEL_state") == 3 and v.get("SEL_mode") == 4:
@@ -477,6 +511,9 @@ def champ_one():
             if tick not in games:
                 games.append(tick)
                 swapped[tick] = len(games) in lose
+                if stopgame and len(games) == stopgame:
+                    return {"pads": {}, "stop": True, "note": "game %d is %s die rule %d coins %d tokens %s" % (
+                        stopgame, GAME_NAMES[GAME_FRAGMENTS[frag]], v["MG_round"][2], v["MG_round"][1], v["MG_tokens"])}
         action = inner(s)
         action = dict(action, pads={p: x for p, x in action.get("pads", {}).items() if p == 1})
         if note:

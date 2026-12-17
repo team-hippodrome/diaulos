@@ -1,0 +1,15 @@
+# Lab PC ITEM mode with Red (red_lab.sav): the organize icon, "Sort by kinds" (the Game Boy Gen 1 item order: LabPC_FindAlternateByteOrderIndex), then "Sort by A to Z". Boot scene state:5
+@gb red
+@gbsave replays/gb/red_lab.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 A 600
+600 shot:i0
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:i1
+A 600 shot:i2
+A 600 shot:i3
+DOWN 100 A 600 shot:i4
+A 600 shot:i5
+A 600 shot:i6
+DOWN 100 A 600 shot:i7

@@ -1,0 +1,13 @@
+# Lab PC MAIL mode (gold_held.sav): the "Accept MAIL" icon lists the Pokemon holding mail (func_882206A0(5)); pick Pidgey (FLOWER MAIL) and its mail moves into the GB mailbox. Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_held.sav
+1900
+A 700
+A 500
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 A 600
+600 shot:i0
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:i1
+A 600 shot:i3
+A 600 shot:i4
+A 600 shot:i5
+600 shot:i6

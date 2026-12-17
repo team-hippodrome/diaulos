@@ -1,0 +1,17 @@
+# Lab PC LIST mode (gold_held.sav): Pokemon menu, Move on Pidgey (holding FLOWER MAIL): the move dialog refuses GB BOXes ("mail can't go there"), then moves it to N64 BOX1. Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_held.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+DOWN 100 A 300 shot:menu
+DOWN 100 DOWN 100 shot:m2
+A 600 shot:d0
+A 600 shot:d1
+A 600 shot:d1b
+DOWN 100 A 600 shot:d2
+A 600 shot:d3
+A 600 shot:d4

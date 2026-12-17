@@ -69,6 +69,13 @@ Four human ports (`PORT_PADS=4`, every pad is driven by the bot), token goal 5, 
   With a Game Boy cartridge in port 1 (`PORT_GB_ROM`, `PORT_GB_SAVE`) the prize goes to the cartridge (select screen
   states 5-7, `func_87E085CC` outcomes 0-3). The second code table (D_87E1A1BC) holds the same 30 presses, so one entry
   completes both codes (`func_87E07CB0` and `func_87E07C90`).
+- `BOT_SELSHIFT=n` (any `champion_*` / `champ_prize` policy): frames added to the select screen's tap clock, which changes when
+  the die is thrown and so the games the seed rolls; try a few values for a run whose games the policy can all finish.
+  `BOT_PLAYALL=1` (`champion_v1`): 1P also plays Pichu's Power Plant (Tumbling Togepi still never ends with idle humans).
+- One human with three COMs (`champ_one`, `PORT_PADS=1`): `shift_search.py --greedy` keeps, per round, the shift that leaves 1P
+  furthest ahead (1P wins only the games it plays; the COMs decide the rest, and a draw, hence a Pokemon Quiz, is rare).
+- Since fix/minigame-winner-flag the games' winners decide the rounds (the Pokemon Quiz only settles real draws), so a run
+  where every player idles is no longer all quizzes: record the games the run should have by looking at the rolled games.
 
 ## Prefixes kept in the repository
 

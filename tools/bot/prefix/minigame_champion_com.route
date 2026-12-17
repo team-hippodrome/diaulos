@@ -1,0 +1,16 @@
+# prefix: Mini-Game Park -> Mini-Game Champion, 1P (3 COMs), seed 5; the bot takes over on the select screen
+@rng 5
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 700
+DOWN 60
+A 400
+DOWN 60 A 400
+A 500
+A 400
+LEFT 40 LEFT 40 A 600

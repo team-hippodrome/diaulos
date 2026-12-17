@@ -1,0 +1,19 @@
+# Lab PC LIST mode (gold_mail.sav): Give item to Cyndaquil, pick the FLOWER MAIL from the pack: the Write Mail keyboard opens (func_88220E08), type A, press OK; the mail is stored Boot scene state:5
+@gb gold
+@gbsave replays/gb/gold_mail.sav
+1900
+A 700
+A 500
+A 600
+600
+A 400
+A 300 shot:menu
+DOWN 100 DOWN 100 DOWN 100 DOWN 100 DOWN 100 shot:m5
+A 500 shot:g1
+DOWN 100 DOWN 100 shot:g2
+A 600 shot:g3
+A 300 shot:g4
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 shot:g5
+A 600 shot:g6
+A 600 shot:g7
+600 shot:g8
