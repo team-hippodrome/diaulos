@@ -37,6 +37,8 @@
 
 extern "C" void port_PostEvent(OSEvent event);
 extern "C" void port_PostMesgFromIrq(OSMesgQueue* mq, OSMesg msg);
+extern "C" bool Port_GameFibers(void);       // os_thread.cpp: the game threads are fibers on one host thread
+extern "C" uint32_t* Port_ThreadFpcCsr(void); // os_thread.cpp: the calling game thread's FPU control/status register
 
 // ---- Globals the SDK exposes ---------------------------------------------------------------------
 
@@ -373,10 +375,11 @@ void __osSetCount(u32) {}
 // drifted out of phase. The FP environment is per host thread and each OSThread is one (os_thread.cpp), so this only
 // changes game code. Only the rounding mode is mirrored (no traps; denormal results are rare enough to leave).
 u32 __osSetFpcCsr(u32 csr) {
-    static thread_local u32 sCsr = 0x01000800; // libultra's boot value: round to nearest, flush, trap invalid
+    // (libultra's boot value, 0x01000800: round to nearest, flush, trap invalid; kept per OSThread, os_thread.cpp)
+    u32* reg = Port_ThreadFpcCsr();
     static const int kModes[4] = { FE_TONEAREST, FE_TOWARDZERO, FE_UPWARD, FE_DOWNWARD };
-    u32 old = sCsr;
-    sCsr = csr;
+    u32 old = *reg;
+    *reg = csr;
     std::fesetround(kModes[csr & 3]);
     return old;
 }
@@ -1273,13 +1276,32 @@ class RetraceSchedule {
 
 // The lockstep clock: waits until the game is idle, then delivers the next event in virtual time (an OS timer or
 // the next VI retrace, throttled to PORT_SPEED times real time).
-void LockstepClock() {
-    const double periodUs = 16667.0 / Port_Speed();
+// It runs in one of two places: on a host thread of its own (LockstepClock, with one host thread per game thread), or
+// inline on the game host thread whenever no game thread is runnable (Port_SchedIdle, with fibers: os_thread.cpp). The
+// inline form saves the handoff between the clock thread and the game thread at every timer and retrace.
+struct ClockState {
     RetraceSchedule schedule;
-    if (Port_Speed() == 1.0) Port_PreciseTimingThread();
-    for (;;) {
-        auto waitStart = std::chrono::steady_clock::now();
-        bool reported = false;
+    std::chrono::steady_clock::time_point waitStart;
+    bool waiting = false;  // waitStart is valid: the clock is waiting for the game to go idle
+    bool reported = false;
+    bool started = false;
+};
+
+// One round: waits for the game to be idle and delivers one event. With 'inlineMode' it returns after one wait that
+// did not end in idle (the caller checks for runnable game threads first); returns false when the clock is to end.
+bool ClockStep(ClockState& cs, bool inlineMode) {
+    const double periodUs = 16667.0 / Port_Speed();
+    if (!cs.started) {
+        cs.started = true;
+        if (Port_Speed() == 1.0) Port_PreciseTimingThread();
+    }
+    if (!cs.waiting) {
+        cs.waitStart = std::chrono::steady_clock::now();
+        cs.reported = false;
+        cs.waiting = true;
+    }
+    auto& waitStart = cs.waitStart;
+    {
         // drained, idle, drained: the two are read under different locks; a completion posted after the first check
         // leaves a runnable thread, and a task submitted after the idle check shows in the second one
         for (;;) {
@@ -1289,7 +1311,7 @@ void LockstepClock() {
                 epoch = gIdleEpoch; // read before the checks: a change after them ends the wait below at once
             }
             if (TasksDrained() && port_ThreadsIdle() && TasksDrained()) break;
-            if (gStop) return;
+            if (gStop) return false;
             {   // (the timeout is only a safety net: every way into the idle state notifies)
                 std::unique_lock<std::mutex> g(gIdleLock);
                 gIdleCv.wait_for(g, std::chrono::milliseconds(1), [&] { return gIdleEpoch != epoch || gStop; });
@@ -1297,14 +1319,16 @@ void LockstepClock() {
             // (after 150 ms with PORT_TRACE_PACING=1, to see what a hitch waits for)
             static const auto reportAfter = getenv("PORT_TRACE_PACING") ? std::chrono::milliseconds(150)
                                                                          : std::chrono::milliseconds(3000);
-            if (!reported && std::chrono::steady_clock::now() - waitStart > reportAfter) {
-                reported = true; // a thread that never blocks stops the clock: say which one
+            if (!cs.reported && std::chrono::steady_clock::now() - waitStart > reportAfter) {
+                cs.reported = true; // a thread that never blocks stops the clock: say which one
                 fprintf(stderr, "[clock] frame %llu: game not idle for %lld ms (tasks drained: %d)\n",
                         (unsigned long long)gTick.load(), (long long)reportAfter.count(), (int)TasksDrained());
                 port_DumpThreads();
             }
+            if (inlineMode) return true; // (a game thread may have become runnable)
         }
-        if (gStop) return;
+        cs.waiting = false;
+        if (gStop) return false;
         uint64_t tick = gTick.load();
         // (a stop frame does not freeze the clock: the run ends at the first frame drawn at or after it, and the game
         // may not draw on every retrace)
@@ -1330,7 +1354,7 @@ void LockstepClock() {
         }
         if (haveTimer) {
             port_PostMesgFromIrq(due.mq, due.msg);
-            continue;
+            return true;
         }
         // PORT_TRACE_PACING=1: retraces that came late in wall-clock time (a visible hitch), with how long the clock
         // waited for the game to go idle
@@ -1346,7 +1370,7 @@ void LockstepClock() {
             }
             lastTick = now;
         }
-        schedule.Wait();
+        cs.schedule.Wait();
         Port_PacingNote(PORT_PACE_RETRACE, Port_SteadyNs());
         {
             std::lock_guard<std::mutex> g(gClockLock);
@@ -1400,12 +1424,46 @@ void LockstepClock() {
         if (q && (tick % every) == 0) {
             port_PostMesgFromIrq(q, m);
         }
+        return true;
     }
 }
+
+// The clock on its own host thread.
+void LockstepClock() {
+    ClockState cs;
+    while (ClockStep(cs, false)) {
+    }
+}
+
+// Fibers: the clock runs on the game host thread, between game threads.
+bool gInlineClock = false;
 } // namespace
 
 extern "C" void port_NotifyMaybeIdle(void) {
     NotifyMaybeIdle();
+}
+
+// Fiber mode (os_thread.cpp): the game host thread has no runnable game thread. With the lockstep clock running, this is
+// where it ticks: deliver the next event (a timer or retrace posts a message, which makes a thread runnable). Otherwise
+// (realtime mode, before the VI manager exists) sleep until another host thread posts something.
+extern "C" void Port_SchedIdle(void) {
+    if (gInlineClock) {
+        static ClockState cs;
+        if (!ClockStep(cs, true)) { // the run is ending (window closed)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return;
+    }
+    uint64_t epoch;
+    {
+        std::lock_guard<std::mutex> g(gIdleLock);
+        epoch = gIdleEpoch;
+    }
+    if (!port_ThreadsIdle()) {
+        return;
+    }
+    std::unique_lock<std::mutex> g(gIdleLock);
+    gIdleCv.wait_for(g, std::chrono::milliseconds(50), [&] { return gIdleEpoch != epoch; });
 }
 
 // The battle's portrait cameras, anchored to the picture's edges like its HUD (port_compat.h): registered every frame
@@ -1472,7 +1530,12 @@ void port_osCreateViManager(OSPri) {
         InputInit();
         SyncInit();
         if (getenv("PORT_STOP_AT")) gStopAt = strtoull(getenv("PORT_STOP_AT"), nullptr, 10);
-        std::thread(LockstepClock).detach();
+        if (Port_GameFibers()) {
+            gInlineClock = true; // (the game host thread ticks it whenever it has nothing to run)
+            NotifyMaybeIdle();
+        } else {
+            std::thread(LockstepClock).detach();
+        }
         return;
     }
     std::thread([]() {

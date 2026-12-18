@@ -2,10 +2,18 @@
 //
 // The N64 runs one thread at a time, always the highest-priority runnable one, and only switches
 // when a thread blocks, yields, changes priorities, or an interrupt makes a higher-priority thread
-// runnable. Each OSThread here gets a host thread, but a single "token" decides which one may run:
-// all other host threads sleep on their own condition variable. Switches happen at libultra calls
+// runnable. A single "token" (gCurrent) says which OSThread may run. Switches happen at libultra calls
 // (and when interrupt-like events post messages while no thread holds the token), so game code never
 // runs concurrently with other game code, matching the single-CPU assumptions in the decomp.
+//
+// Two ways to run the OSThreads (the scheduling decisions above are the same in both):
+//  * Fibers (default where fiber_ctx.h supports them): every OSThread is a user-space context on ONE host thread, the
+//    "game host thread". Passing the token is a direct context switch (a few ns), nothing sleeps or wakes. When no
+//    OSThread is runnable that host thread runs the lockstep clock inline (os_devices.cpp, Port_SchedIdle), which
+//    delivers the next timer or retrace; with nothing to deliver it sleeps until another host thread (window thread:
+//    RSP task completion, input; timers in realtime mode) posts something.
+//  * Host threads (PORT_HOST_THREADS=1, Emscripten, CPUs without a context switch): each OSThread gets a host thread
+//    and the token holder wakes the next one through its condition variable.
 #include <ultra64.h>
 #include <port_compat.h>
 
@@ -18,6 +26,9 @@
 #include <cstdio>
 #include <cstdlib>
 #include "port_platform.h"
+#include "fiber_ctx.h"
+#include <cfenv>
+#include <chrono>
 
 static bool TraceOn() {
     static const bool on = getenv("PORT_TRACE") != nullptr;
@@ -35,6 +46,7 @@ static void DumpStack(const char* what, int id) {
     fputc('\n', stderr);
 }
 extern "C" void port_NotifyMaybeIdle(void); // os_devices.cpp: wakes the lockstep clock
+extern "C" void Port_SchedIdle(void);        // os_devices.cpp: the game host thread has nothing to run (fibers)
 
 #define TRACE(...) do { if (TraceOn()) { fprintf(stderr, "[os] " __VA_ARGS__); fputc('\n', stderr); } } while (0)
 
@@ -50,7 +62,9 @@ struct Thread {
     void (*entry)(void*) = nullptr;
     void* arg = nullptr;
     std::thread host;
+    PortCtx ctx;                // the fiber's stack and saved registers (fiber mode)
     bool hostStarted = false;
+    uint32_t csr = 0x01000800;  // the FPU control/status register the game set (__osSetFpcCsr), per OSThread
     bool dead = false;
     uint64_t seq = 0;          // FIFO order among equal priorities
     std::condition_variable cv;
@@ -72,12 +86,52 @@ std::unordered_map<OSMesgQueue*, QueueWaiters> gWaiters;
 std::unordered_map<OSMesgQueue*, std::vector<void*>> gQueueStorage;
 Thread* gCurrent = nullptr;  // token holder; nullptr when every thread is blocked
 uint64_t gSeq = 0;
-thread_local Thread* tlsSelf = nullptr;
 bool gShuttingDown = false;
+
+// ---- Fiber mode ---------------------------------------------------------------------------------
+bool UseFibers() {
+    static const bool on = [] {
+#if !PORT_FIBERS_AVAILABLE
+        return false;
+#else
+        const char* host = getenv("PORT_HOST_THREADS");
+        if (host != nullptr && host[0] != '\0' && host[0] != '0') return false;
+        const char* fib = getenv("PORT_FIBERS");
+        if (fib != nullptr && fib[0] != '\0') return fib[0] != '0';
+#if defined(_WIN32) || defined(__ANDROID__)
+        return false; // (not yet exercised on these: PORT_FIBERS=1 tries it)
+#else
+        return true;
+#endif
+#endif
+    }();
+    return on;
+}
+size_t FiberStackBytes() {
+    static const size_t bytes = [] {
+        const char* e = getenv("PORT_FIBER_STACK_KB");
+        size_t kb = e ? (size_t)strtoull(e, nullptr, 10) : 0;
+        return (kb ? kb : 2048) * 1024; // host threads had 512 KB (macOS) to 8 MB (Linux); pages are committed on use
+    }();
+    return bytes;
+}
+PortCtx gSchedCtx;                 // the game host thread's own stack: the scheduler loop and the inline clock
+Thread* gRunning = nullptr;        // the fiber that runs on the game host thread now (nullptr: the scheduler loop)
+bool gHostStarted = false;         // (gLock) the game host thread exists
+thread_local bool tlsIsGameHost = false;
+thread_local Thread* tlsSelf = nullptr; // host-thread mode: this host thread's OSThread
+
+// The calling OSThread, or nullptr when the caller is not a game thread (window thread, the scheduler loop).
+inline Thread* Self() {
+    return UseFibers() ? (tlsIsGameHost ? gRunning : nullptr) : tlsSelf;
+}
+inline bool OnGameHost() {
+    return tlsIsGameHost;
+}
 
 Thread* Lookup(OSThread* t) {
     if (t == nullptr) {
-        return tlsSelf;
+        return Self();
     }
     auto it = gThreads.find(t);
     return it == gThreads.end() ? nullptr : it->second;
@@ -107,18 +161,102 @@ void Reschedule(bool force) {
         }
     }
     gCurrent = best;
-    if (best != nullptr) {
+    if (UseFibers()) {
+        // The switch itself happens when the caller yields (WaitForToken) or back in the scheduler loop. Another host
+        // thread's change may find the game host thread asleep in its idle wait: wake it.
+        if (!OnGameHost()) {
+            port_NotifyMaybeIdle();
+        }
+    } else if (best != nullptr) {
         best->cv.notify_all();
     } else {
         port_NotifyMaybeIdle(); // every game thread is blocked: the lockstep clock may go on (os_devices.cpp)
     }
 }
 
+// Fiber mode: continues 'to' (nullptr: the scheduler loop) on this host thread; returns when something switches back
+// to 'from'. Called without gLock. The FPU rounding mode belongs to the OSThread (the host kept it per host thread).
+void SwitchCtx(Thread* from, Thread* to) {
+    PortCtx* f = from ? &from->ctx : &gSchedCtx;
+    PortCtx* t = to ? &to->ctx : &gSchedCtx;
+    const int rounding = std::fegetround();
+    gRunning = to;
+    Port_CtxSwitch(f, t);
+    std::fesetround(rounding);
+}
+
 // Called with gLock held by the thread 'me' after it changed scheduler state.
 void WaitForToken(std::unique_lock<std::mutex>& lk, Thread* me) {
     Reschedule(true);
+    if (UseFibers()) {
+        while (gCurrent != me && !gShuttingDown) {
+            Thread* next = gCurrent; // nullptr: nothing runs, the scheduler loop delivers the next event
+            lk.unlock();
+            SwitchCtx(me, next);
+            lk.lock();
+        }
+        return;
+    }
     while (gCurrent != me && !gShuttingDown) {
         me->cv.wait(lk);
+    }
+}
+
+// A thread that never runs again (destroyed itself, or parked like the original idle thread).
+[[noreturn]] void ParkForever(std::unique_lock<std::mutex>& lk, Thread* me) {
+    if (UseFibers()) {
+        while (!gShuttingDown) {
+            WaitForToken(lk, me);
+        }
+        lk.unlock();
+        for (;;) {
+            std::this_thread::sleep_for(std::chrono::seconds(1));
+        }
+    }
+    for (;;) {
+        me->cv.wait(lk);
+    }
+}
+
+// Fiber mode: where an OSThread starts, on its own stack.
+void FiberMain(void* arg) {
+    Thread* t = static_cast<Thread*>(arg);
+    std::fesetround(FE_TONEAREST);
+    t->entry(t->arg);
+    std::unique_lock<std::mutex> lk(gLock);
+    t->dead = true;
+    t->state = State::Stopped;
+    if (gCurrent == t) {
+        gCurrent = nullptr;
+    }
+    for (;;) {
+        Reschedule(false);
+        Thread* next = gCurrent;
+        lk.unlock();
+        SwitchCtx(t, next); // (never resumed: a dead thread is not picked again)
+        lk.lock();
+    }
+}
+
+// Fiber mode: the game host thread. Runs the token holder; when there is none, the clock (os_devices.cpp).
+void GameHostMain() {
+    tlsIsGameHost = true;
+    Port_AltSignalStack();
+    Port_CtxInitThread(&gSchedCtx);
+    for (;;) {
+        Thread* next;
+        {
+            std::lock_guard<std::mutex> g(gLock);
+            if (gCurrent == nullptr) {
+                gCurrent = PickBest();
+            }
+            next = gCurrent;
+        }
+        if (next != nullptr) {
+            SwitchCtx(nullptr, next);
+        } else {
+            Port_SchedIdle();
+        }
     }
 }
 
@@ -206,16 +344,32 @@ void osStartThread(OSThread* t) {
     if (th == nullptr || th->dead) {
         return;
     }
-    TRACE("start thread id=%d (from %d)", (int)th->id, tlsSelf ? (int)tlsSelf->id : -1);
+    TRACE("start thread id=%d (from %d)", (int)th->id, Self() ? (int)Self()->id : -1);
     th->state = State::Runnable;
     th->seq = ++gSeq;
     if (!th->hostStarted) {
         th->hostStarted = true;
-        th->host = std::thread(ThreadMain, th);
-        th->host.detach();
+        if (UseFibers()) {
+            for (auto& kv : gThreads) { // stacks of threads that ended
+                if (kv.second->dead && kv.second->ctx.stackBase != nullptr && kv.second != Self()) {
+                    Port_CtxDestroy(&kv.second->ctx);
+                }
+            }
+            if (!Port_CtxCreate(&th->ctx, FiberStackBytes(), FiberMain, th)) {
+                fprintf(stderr, "[os] cannot allocate a stack for thread %d\n", (int)th->id);
+                abort();
+            }
+            if (!gHostStarted) {
+                gHostStarted = true;
+                std::thread(GameHostMain).detach();
+            }
+        } else {
+            th->host = std::thread(ThreadMain, th);
+            th->host.detach();
+        }
     }
-    if (tlsSelf != nullptr) {
-        WaitForToken(lk, tlsSelf);
+    if (Self() != nullptr) {
+        WaitForToken(lk, Self());
     } else {
         Reschedule(false);
     }
@@ -228,7 +382,7 @@ void osStopThread(OSThread* t) {
         return;
     }
     th->state = State::Stopped;
-    if (th == tlsSelf) {
+    if (th == Self()) {
         WaitForToken(lk, th);
     } else if (gCurrent == th) {
         gCurrent = nullptr;
@@ -250,11 +404,10 @@ void osDestroyThread(OSThread* t) {
     }
     // A thread destroying itself (osDestroyThread(NULL), e.g. the GB Tower's Game Boy Pak service thread when the
     // emulator closes) never returns, as on the N64. It used to: the thread then ran on with its message (NULL) and
-    // crashed the game. A dead thread is never scheduled again, so its host thread just waits for the process to end.
-    if (th == tlsSelf) {
-        for (;;) {
-            th->cv.wait(lk);
-        }
+    // crashed the game. A dead thread is never scheduled again, so it just stays where it is (its host thread waits
+    // for the process to end; a fiber is switched away from for good).
+    if (th == Self()) {
+        ParkForever(lk, th);
     }
 }
 
@@ -274,17 +427,14 @@ void osSetThreadPri(OSThread* t, OSPri pri) {
     if (th->os) {
         th->os->priority = pri;
     }
-    if (th == tlsSelf && pri == OS_PRIORITY_IDLE && th->id == 1) {
+    if (th == Self() && pri == OS_PRIORITY_IDLE && th->id == 1) {
         // The original idle thread drops to priority 0 and spins forever. Park it so it cannot hold the
         // token while everything else waits.
         th->state = State::Stopped;
         WaitForToken(lk, th);
-        while (!gShuttingDown) {
-            th->cv.wait(lk);
-        }
-        return;
+        ParkForever(lk, th);
     }
-    if (th == tlsSelf) {
+    if (th == Self()) {
         WaitForToken(lk, th);
     } else {
         Reschedule(false);
@@ -303,12 +453,12 @@ OSId osGetThreadId(OSThread* t) {
 
 void osYieldThread(void) {
     std::unique_lock<std::mutex> lk(gLock);
-    if (tlsSelf == nullptr) {
+    if (Self() == nullptr) {
         return;
     }
-    tlsSelf->seq = ++gSeq;
+    Self()->seq = ++gSeq;
     gCurrent = nullptr;
-    WaitForToken(lk, tlsSelf);
+    WaitForToken(lk, Self());
 }
 
 // ---- Message queues ----------------------------------------------------------------------------
@@ -336,19 +486,19 @@ void port_osCreateMesgQueue(OSMesgQueue* mq, OSMesg* msgBuf, s32 count) {
 s32 port_osSendMesg(OSMesgQueue* mq, OSMesg msg, s32 flag) {
     std::unique_lock<std::mutex> lk(gLock);
     while (mq->validCount >= mq->msgCount) {
-        if (flag == OS_MESG_NOBLOCK || tlsSelf == nullptr) {
+        if (flag == OS_MESG_NOBLOCK || Self() == nullptr) {
             return -1;
         }
-        tlsSelf->state = State::Waiting;
-        tlsSelf->waitingOn = mq;
-        gWaiters[mq].send.push_back(tlsSelf);
-        WaitForToken(lk, tlsSelf);
+        Self()->state = State::Waiting;
+        Self()->waitingOn = mq;
+        gWaiters[mq].send.push_back(Self());
+        WaitForToken(lk, Self());
     }
     static const bool traceOps = getenv("PORT_TRACE_OPS") != nullptr;
-    if (traceOps) fprintf(stderr, "[op] t%d send %p\n", tlsSelf ? (int)tlsSelf->id : -1, (void*)mq);
+    if (traceOps) fprintf(stderr, "[op] t%d send %p\n", Self() ? (int)Self()->id : -1, (void*)mq);
     PushLocked(mq, msg, false);
-    if (tlsSelf != nullptr) {
-        WaitForToken(lk, tlsSelf);
+    if (Self() != nullptr) {
+        WaitForToken(lk, Self());
     } else {
         Reschedule(false);
     }
@@ -358,17 +508,17 @@ s32 port_osSendMesg(OSMesgQueue* mq, OSMesg msg, s32 flag) {
 s32 port_osJamMesg(OSMesgQueue* mq, OSMesg msg, s32 flag) {
     std::unique_lock<std::mutex> lk(gLock);
     while (mq->validCount >= mq->msgCount) {
-        if (flag == OS_MESG_NOBLOCK || tlsSelf == nullptr) {
+        if (flag == OS_MESG_NOBLOCK || Self() == nullptr) {
             return -1;
         }
-        tlsSelf->state = State::Waiting;
-        tlsSelf->waitingOn = mq;
-        gWaiters[mq].send.push_back(tlsSelf);
-        WaitForToken(lk, tlsSelf);
+        Self()->state = State::Waiting;
+        Self()->waitingOn = mq;
+        gWaiters[mq].send.push_back(Self());
+        WaitForToken(lk, Self());
     }
     PushLocked(mq, msg, true);
-    if (tlsSelf != nullptr) {
-        WaitForToken(lk, tlsSelf);
+    if (Self() != nullptr) {
+        WaitForToken(lk, Self());
     } else {
         Reschedule(false);
     }
@@ -381,32 +531,32 @@ s32 port_osRecvMesg(OSMesgQueue* mq, OSMesg* msg, s32 flag) {
         if (flag == OS_MESG_NOBLOCK) {
             return -1;
         }
-        if (tlsSelf == nullptr) {
+        if (Self() == nullptr) {
             // Boot context blocking on a queue: poll, nothing else can make progress without the token.
             lk.unlock();
             std::this_thread::sleep_for(std::chrono::microseconds(200));
             lk.lock();
             continue;
         }
-        TRACE("thread %d blocks on recv %p", (int)tlsSelf->id, (void*)mq);
-        tlsSelf->blockedDepth = Port_BacktraceFast(tlsSelf->blockedAt, 16);
-        tlsSelf->blockCount++;
-        DumpStack("recv", (int)tlsSelf->id);
-        tlsSelf->state = State::Waiting;
-        tlsSelf->waitingOn = mq;
-        gWaiters[mq].recv.push_back(tlsSelf);
-        WaitForToken(lk, tlsSelf);
+        TRACE("thread %d blocks on recv %p", (int)Self()->id, (void*)mq);
+        Self()->blockedDepth = Port_BacktraceFast(Self()->blockedAt, 16);
+        Self()->blockCount++;
+        DumpStack("recv", (int)Self()->id);
+        Self()->state = State::Waiting;
+        Self()->waitingOn = mq;
+        gWaiters[mq].recv.push_back(Self());
+        WaitForToken(lk, Self());
     }
     static const bool traceOps = getenv("PORT_TRACE_OPS") != nullptr;
-    if (traceOps) fprintf(stderr, "[op] t%d recv %p\n", tlsSelf ? (int)tlsSelf->id : -1, (void*)mq);
+    if (traceOps) fprintf(stderr, "[op] t%d recv %p\n", Self() ? (int)Self()->id : -1, (void*)mq);
     if (msg != nullptr) {
         *msg = Buf(mq)[mq->first];
     }
     mq->first = (mq->first + 1) % mq->msgCount;
     mq->validCount--;
     WakeOne(gWaiters[mq].send);
-    if (tlsSelf != nullptr) {
-        WaitForToken(lk, tlsSelf);
+    if (Self() != nullptr) {
+        WaitForToken(lk, Self());
     } else {
         Reschedule(false);
     }
@@ -496,11 +646,26 @@ void port_DumpThreads(void) {
 }
 
 void port_ShutdownThreads(void) {
-    std::lock_guard<std::mutex> g(gLock);
-    gShuttingDown = true;
-    for (auto& kv : gThreads) {
-        kv.second->cv.notify_all();
+    {
+        std::lock_guard<std::mutex> g(gLock);
+        gShuttingDown = true;
+        for (auto& kv : gThreads) {
+            kv.second->cv.notify_all();
+        }
     }
+    port_NotifyMaybeIdle();
+}
+
+// The FPU control/status register the calling game thread has set (__osSetFpcCsr in os_devices.cpp): one per OSThread
+// (a host thread each before fibers), and one for any other host thread that asks.
+bool Port_GameFibers(void) {
+    return UseFibers();
+}
+
+uint32_t* Port_ThreadFpcCsr(void) {
+    static thread_local uint32_t other = 0x01000800;
+    Thread* t = Self();
+    return t != nullptr ? &t->csr : &other;
 }
 
 } // extern "C"
