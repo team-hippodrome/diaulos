@@ -3,7 +3,7 @@
 
 Usage: tools/run_replays.py [--all] [--update] [-j N] [--rom PATH] [name ...]   (or the environment variable ROM)
        [--port-bin PATH] [--backend directx|opengl|metal|vulkan] [--out DIR] [--reference-dir DIR] [--gb-dir DIR]
-       [--replay-dir DIR]
+       [--replay-dir DIR] [--no-render]
 
 Each recording runs at max speed with the game window hidden (PORT_HIDDEN_WINDOW=1), several at a time (-j, default:
 the number of CPU cores minus two), with a fresh settings directory and a fresh copy of its save
@@ -15,11 +15,15 @@ with another directory's, which must have them all). Results: OK, DIFF (picture 
 (the renderer or a DMA met a wild address: "[timg] bad", "[dma-bad]"; usually unswapped big-endian ROM data), FREEZE
 (the game stopped changing the picture), CRASH, TIMEOUT, SKIPPED (a Game Boy cartridge file that is not in the repository).
 Recordings marked "long" in the list run only with --all or when named. Exit status 1 when any recording did not pass.
+--no-render: no pictures are drawn (PORT_NO_RENDER=1: the same frames for about half the CPU), for a quick check that
+the recordings still play: a run passes when it reaches its stop frame, nothing is compared, and there is no freeze
+check, so each recording's time limit is 3x its last pipeline time (tools/replay_timeouts.py) instead of the fixed one.
 For coverage of the same recordings use tools/evidence/run_all.py.
 """
 import os, shutil, subprocess, sys, tempfile, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from runner_platform import BACKENDS, backend_home, actual_backend, process_options
+from replay_timeouts import timeout_for
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +34,7 @@ PORT_BIN = os.path.join(BUILD, "diaulos.exe" if os.name == "nt" else "diaulos")
 BACKEND = None
 REFERENCE_DIR = None
 GB_DIR = None
+NO_RENDER = False
 DEFAULT_ROM = os.environ.get("ROM") or os.environ.get("PORT_ROM")
 DIFF_LIMIT = 2.0  # mean absolute difference per sampled channel value that still counts as the same picture
 
@@ -109,6 +114,8 @@ def run_one(name, stop, env_extra, rom, update):
             "PORT_FLASH_FILE": os.path.join(tmp, "save.flash"),
         })
         env.setdefault("SDL_AUDIO_DRIVER", "dummy")
+        if NO_RENDER:
+            env["PORT_NO_RENDER"] = "1"
         # a file named by a setting that is not in the repository (a Game Boy cartridge dump) skips the recording
         files = {k: v for k, v in env_extra.items() if v.startswith(("gb/", "replays/")) or k.startswith("PORT_GB_")
                  and k != "PORT_GB_RTC"}
@@ -134,9 +141,12 @@ def run_one(name, stop, env_extra, rom, update):
         backend_home(env, home, BACKEND)
         log = open(os.path.join(OUT, name + ".log"), "w")
         try:
-            timeout = max(300 if os.name == "nt" else 120, stop / (40 if os.name == "nt" else 200))
-            # PORT_REPLAY_TIMEOUT=<s>: a longer budget (a slow machine, or a build with the coverage instrumentation)
-            timeout = max(timeout, float(os.environ.get("PORT_REPLAY_TIMEOUT", "0")))
+            if NO_RENDER:  # (no freeze check: a hang ends here; PORT_REPLAY_TIMEOUT still raises it)
+                timeout = timeout_for(name, stop)
+            else:
+                timeout = max(300 if os.name == "nt" else 120, stop / (40 if os.name == "nt" else 200))
+                # PORT_REPLAY_TIMEOUT=<s>: a longer budget (a slow machine, or a build with the coverage instrumentation)
+                timeout = max(timeout, float(os.environ.get("PORT_REPLAY_TIMEOUT", "0")))
             proc = subprocess.Popen([PORT_BIN, rom], cwd=tmp, env=env, stdout=log, stderr=subprocess.STDOUT,
                                     **process_options())
             try:
@@ -164,6 +174,13 @@ def run_one(name, stop, env_extra, rom, update):
             return name, "CRASH", secs, "exit %s, see build/replays/%s.log" % (code, name)
         if code == 3:
             return name, "FREEZE", secs, "see build/replays/%s.log" % name
+        if NO_RENDER:
+            bad = [l.strip()[:120] for l in text.splitlines() if l.startswith(("[timg] bad", "[dma-bad]"))]
+            if code != 0 or "[stop] reached frame" not in text:
+                return name, "CRASH", secs, "exit %s, stop frame not reached, see build/replays/%s.log" % (code, name)
+            if bad:
+                return name, "BADADDR", secs, "%d lines, first: %s" % (len(bad), bad[0])
+            return name, "OK", secs, "stop frame reached (no picture)"
         if code != 0 or not os.path.exists(shot):
             return name, "CRASH", secs, "exit %s, no picture at the stop frame, see build/replays/%s.log" % (code, name)
         bad = [l.strip()[:120] for l in text.splitlines() if l.startswith(("[timg] bad", "[dma-bad]"))]
@@ -182,10 +199,13 @@ def run_one(name, stop, env_extra, rom, update):
 
 
 def main():
-    global PORT_BIN, OUT, BACKEND, REFERENCE_DIR, GB_DIR, REPLAYS
+    global PORT_BIN, OUT, BACKEND, REFERENCE_DIR, GB_DIR, REPLAYS, NO_RENDER
     args = sys.argv[1:]
     run_all = "--all" in args
     update = "--update" in args
+    NO_RENDER = "--no-render" in args
+    if NO_RENDER and (update or "--reference-dir" in args):
+        sys.exit("--no-render draws no pictures: nothing to compare or update")
     jobs, rom, names = max(1, (os.cpu_count() or 4) - 2), DEFAULT_ROM, []
     i = 0
     while i < len(args):

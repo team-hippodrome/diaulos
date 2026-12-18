@@ -4,14 +4,19 @@ merged coverage (tools/evidence/report.py).
 
 Usage:
   tools/evidence/run_all.py <out dir> [--bin build-evidence/diaulos] [--rom ROM] [--jobs N] [--all] [--timeout SECONDS]
-                            [--render-every N] [--replays DIR] [--callgraph callgraph.json] [--no-report] [name ...]
+                            [--render] [--render-every N] [--replays DIR] [--callgraph callgraph.json] [--no-report]
+                            [name ...]
 Each entry of replays/replays.txt ("name [stopframe] [long] [KEY=value ...]  # comment") runs replays/<name>.rec from a
 fresh copy of replays/<name>.flash (else replays/default.flash, else a blank save) up to its stop frame (default the
 recording's "# end"), with its KEY=value settings in the environment. "long" entries run only with --all or when named
 (names select entries). An entry whose cartridge file (gb/..., not in the repository) is missing is skipped, and so is
 one without a recording.
-Rendering is the port's default (with max speed it draws every tenth frame). --render-every 1 draws every frame: the
-milestone check (README, "Milestone check: proven coverage"). The entry's own KEY=value settings win. Debug-flag ROM
+Pictures are not drawn (PORT_NO_RENDER=1): the game still builds and walks every frame, so frames and coverage are the
+same, for about half the CPU, and --jobs defaults to the number of CPU cores. Without pictures there is no freeze
+check: a hang ends at its time limit, --timeout or else 3x the replay's last pipeline time (tools/replay_timeouts.py).
+--render draws them (the port's default: every tenth frame at max speed; --jobs then defaults to half the cores), and
+--render-every N (implies --render) draws every Nth: --render-every 1 is the milestone check (README, "Milestone check:
+proven coverage"). The entry's own KEY=value settings win. Debug-flag ROM
 entries (debug_*) need their own ROM: run them on a separate pass with --rom.
 Output: <out dir>/runs/<name>/ (tools/evidence/run.py output), <out dir>/summary.json, and the report in <out dir>
 (COVERAGE.md, coverage.json, UNREACHED.md). A run that crashes, freezes or times out is listed in the report; the exit
@@ -63,7 +68,8 @@ def one(name, stop, env_extra, args):
         env = dict({"PORT_RENDER_EVERY": str(args["render_every"])}, **env)
     flash = next((p for p in (os.path.join(args["replays"], name + ".flash"),
                               os.path.join(args["replays"], "default.flash")) if os.path.exists(p)), None)
-    st = evrun.run_replay(out, rec, args["bin"], args["rom"], stop or end_frame(rec), flash, env, args["timeout"])
+    st = evrun.run_replay(out, rec, args["bin"], args["rom"], stop or end_frame(rec), flash, env, args["timeout"],
+                          render=args["render"], name=name)
     note = st.get("crash") or ("bad address lines, first: %s" % st["bad_first"] if st.get("bad_lines") else None)
     return name, st["status"], note or "%d functions seen, %s s" % (st["functions_seen"], st["seconds"])
 
@@ -75,13 +81,15 @@ def main():
         sys.exit(1)
     out = os.path.abspath(argv.pop(0))
     args = {"out": out, "bin": DEFAULT_BIN, "rom": default_rom(), "timeout": None, "replays": REPLAYS,
-            "render_every": None}
-    jobs, run_all, report, callgraph, names = max(1, (os.cpu_count() or 4) // 2), False, True, None, []
+            "render_every": None, "render": False}
+    jobs, run_all, report, callgraph, names = None, False, True, None, []
     i = 0
     while i < len(argv):
         a = argv[i]
         if a == "--all":
             run_all = True
+        elif a == "--render":
+            args["render"] = True
         elif a == "--no-report":
             report = False
         elif a in ("--bin", "--rom", "--timeout", "--replays", "--jobs", "--callgraph", "--render-every"):
@@ -91,6 +99,7 @@ def main():
                 jobs = int(v)
             elif a == "--render-every":
                 args["render_every"] = max(1, int(v))
+                args["render"] = True
             elif a == "--callgraph":
                 callgraph = os.path.abspath(v)
             else:
@@ -98,6 +107,8 @@ def main():
         else:
             names.append(os.path.basename(a)[:-4] if a.endswith(".rec") else a)
         i += 1
+    if jobs is None:  # (drawn pictures contend for the GPU and the window thread: half the cores then)
+        jobs = max(1, (os.cpu_count() or 4) // (2 if args["render"] else 1))
     if not args["rom"] or not os.path.exists(args["rom"]):
         sys.exit("ROM not found: %s (--rom, or the environment variable ROM)" % args["rom"])
     listed = manifest(os.path.join(args["replays"], "replays.txt"))

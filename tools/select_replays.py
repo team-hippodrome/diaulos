@@ -33,6 +33,8 @@ How it works
          (tools/evidence/run_all.py) and checks that the changed functions are really hit. Prints OK/CRASH/...
          per replay and the time taken; exit status 1 when one did not pass. --budget SECONDS keeps the best value
          per cost that fits the wall time and says what it dropped.
+         No pictures are drawn (PORT_NO_RENDER=1, about half the CPU): a replay passes when it reaches its stop frame,
+         and a hang ends at 3x its pipeline time (tools/replay_timeouts.py). --render draws them, as before.
 Every game launch sets PORT_HIDDEN_WINDOW=1 (run_replays.py / evidence/run.py do).
 
 Common options: --index F, --jobs N (6), --cover K, --smoke N, --no-smoke, --budget S, --json (plan as JSON),
@@ -679,12 +681,13 @@ def run_picked(args, names, ix, replay_dir, changed, scale):
         t0 = time.time()
         if args.evidence:
             cmd = [sys.executable, "-I", main, odir, "--bin", binary, "--rom", use, "--replays", replay_dir, "--jobs", "1",
-                   "--no-report", n]
+                   "--no-report", n] + (["--render"] if args.render else [])
         else:
             cmd = [sys.executable, "-I", main, "-j", "1", "--port-bin", binary, "--rom", use, "--out", odir,
-                   "--replay-dir", replay_dir, "--gb-dir", gb, n]
+                   "--replay-dir", replay_dir, "--gb-dir", gb, n] + ([] if args.render else ["--no-render"])
         env = dict(os.environ, PORT_HIDDEN_WINDOW="1")
-        env.setdefault("PORT_REPLAY_TIMEOUT", "900")  # (run_replays.py allows 120 s: too short on a busy machine)
+        if args.render:  # (with pictures run_replays.py allows 120 s: too short on a busy machine; without them each
+            env.setdefault("PORT_REPLAY_TIMEOUT", "900")  # replay gets 3x its pipeline time, tools/replay_timeouts.py)
         r = subprocess.run(cmd, capture_output=True, text=True, env=env, errors="replace")
         secs = time.time() - t0
         open(os.path.join(odir, "select.log"), "w").write(r.stdout + r.stderr)
@@ -895,6 +898,7 @@ def main():
     ap.add_argument("--solo-scale", type=float)
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--evidence", action="store_true")
+    ap.add_argument("--render", action="store_true")
     ap.add_argument("--port-bin", default=default_bin("build"))
     ap.add_argument("--bin", default=default_bin("build-evidence"))
     ap.add_argument("--rom")

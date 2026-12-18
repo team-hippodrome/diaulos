@@ -7,7 +7,7 @@ Usage:
                         [--flash FILE] [--timeout SECONDS] [--dump-every N] [--seq-max N] [--shots F1,F2,...]
                         [--set "Fn[#n][@exit]:sym[*][+off]...:size[|]=value;..."]
                         [--call "AtFn[#n][@exit]:Target:ret:args;..." [--call-file F] [--call-fork] [--call-buf HEX]]
-                        [KEY=VALUE ...]
+                        [--render] [KEY=VALUE ...]
 --rom: the Stadium 2 ROM (default: environment ROM or PORT_ROM). --frames: the stop frame (PORT_STOP_AT; default the
 recording's "# end" frame). --flash: the save the run starts from (a fresh copy per run; default a blank one). KEY=VALUE
 arguments (also --env KEY=VALUE) go into the game's environment, e.g. PORT_GB_ROM=... PORT_GB_SAVE=... (a save is copied
@@ -16,6 +16,9 @@ into the out dir first) or PORT_PADS=2.
 --call calls a function directly (PORT_EVID_CALL), for code nothing in the shipped game calls.
 
 Every run is hermetic: a fresh settings directory (SHIP_HOME), its own save copies, the hidden window, max speed.
+Pictures are not drawn (PORT_NO_RENDER=1: the same frames and coverage for about half the CPU) unless --render, --shots
+or PORT_NO_RENDER=0 asks for them. Without pictures there is no freeze check, so a hang ends at the time limit: --timeout,
+else 3x the replay's last pipeline time (tools/replay_timeouts.py), else 60 s + frames / 25.
 Output in <out dir>:
   calls.txt / seq.txt   raw call data (src/port/evidence/evidence_rt.c)
   coverage.profdata     the LLVM counters (lines, branches), compacted: the run's coverage.profraw (and forked .k<i>
@@ -24,7 +27,8 @@ Output in <out dir>:
                         tools/evidence/report.py and the other tools read either.
   port.log              the game's stdout and stderr
   run_status.json       {"status": ok|early_exit|crash|freeze|timeout|badaddr|error, "exit_code", "crash", "freeze",
-                         "timeout", "stop_reached", "frames", "seconds", "rec", "bin", "bad_lines", "bad_first"}
+                         "timeout", "stop_reached", "frames", "seconds", "rec", "bin", "bad_lines", "bad_first",
+                         "time_limit", "no_render"}
                          (badaddr: the stop frame was reached, but the log has "[timg] bad" or "[dma-bad]" lines)
   coverage.json         {"functions": {name: {"count", "first_frame",
                                               "sites": [[instrumented caller, return-address function, count, frame, ctx]]}},
@@ -38,6 +42,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from evcommon import DEFAULT_BIN, ROOT, default_rom, end_frame, llvm_tool
 from runner_platform import process_options, backend_home
+from replay_timeouts import timeout_for
 
 _RESOLVERS = {}
 _LOCK = threading.Lock()
@@ -224,8 +229,11 @@ def compact_profile(out):
 
 
 def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_extra=None, timeout=None, dump_every=None,
-               seq_max=40, shots=None, sets=None, calls=None, call_fork=False, call_buf=None):
-    """One hermetic replay in the instrumented port; returns the run_status dict (also written to run_status.json)"""
+               seq_max=40, shots=None, sets=None, calls=None, call_fork=False, call_buf=None, render=False, name=None):
+    """One hermetic replay in the instrumented port; returns the run_status dict (also written to run_status.json).
+    Pictures are not drawn (PORT_NO_RENDER=1: same frames and coverage, half the CPU) unless render or shots asks for
+    them; without pictures there is no freeze check, so the time limit is per replay (tools/replay_timeouts.py: 3x its
+    last pipeline time, name is the replays.txt name to look up) unless timeout gives one."""
     out = os.path.abspath(out)
     binary = os.path.abspath(binary or DEFAULT_BIN)
     rom = rom or default_rom()
@@ -263,6 +271,8 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
     env["PORT_SCREENSHOT_NOSTOP"] = "1"
     if dump_every:
         env["PORT_EVID_DUMP_EVERY"] = str(dump_every)
+    if not render and not shots and "PORT_NO_RENDER" not in env_extra:
+        env["PORT_NO_RENDER"] = "1"
     if shots:  # screenshots of these frames (<out>/shots/stop_<frame>.ppm), to see what a route reaches
         os.makedirs(os.path.join(out, "shots"), exist_ok=True)
         env.update(PORT_SHOT_AT=shots, PORT_SCREENSHOT_DIR=os.path.join(out, "shots"))
@@ -286,10 +296,17 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
             env_extra[key] = os.path.join(out, name)
     env.update(env_extra)
     # a recording started from an old save format etc. can wait on input for a long time: bound the run
-    timeout = float(timeout or max(600, frames / 8))
+    if timeout:
+        timeout = float(timeout)
+    elif env.get("PORT_NO_RENDER", "0") not in ("", "0"):
+        timeout = timeout_for(name or os.path.splitext(os.path.basename(rec))[0], frames)
+    else:  # (with pictures the freeze check ends a hang early: the old generous limit)
+        timeout = float(max(600, frames / 8))
+    status_limit = timeout
     log_path = os.path.join(out, "port.log")
     status = {"rec": rec, "bin": binary, "frames": frames, "env": env_extra, "status": "error", "exit_code": None,
-              "crash": None, "freeze": False, "timeout": False, "stop_reached": False}
+              "crash": None, "freeze": False, "timeout": False, "stop_reached": False, "time_limit": round(status_limit),
+              "no_render": env.get("PORT_NO_RENDER", "0") not in ("", "0")}
     start = time.time()
     try:
         with open(log_path, "w") as log:
@@ -355,7 +372,7 @@ def main():
     i = 0
     while i < len(args):
         a = args[i]
-        if a in ("--call-fork",):
+        if a in ("--call-fork", "--render"):
             flags.add(a)
         elif a == "--env":
             k, v = args[i + 1].split("=", 1)
@@ -377,7 +394,7 @@ def main():
         specs += ";" + ";".join(l.strip() for l in open(opt["--call-file"]) if l.strip() and not l.startswith("#"))
     st = run_replay(out, opt["--rec"], opt.get("--bin"), opt.get("--rom"), opt.get("--frames"), opt.get("--flash"), env,
                     opt.get("--timeout"), opt.get("--dump-every"), opt.get("--seq-max", 40), opt.get("--shots"),
-                    opt.get("--set"), specs, "--call-fork" in flags, opt.get("--call-buf"))
+                    opt.get("--set"), specs, "--call-fork" in flags, opt.get("--call-buf"), "--render" in flags)
     print("%s: %d functions seen, %s s%s" % (st["status"], st["functions_seen"], st["seconds"],
                                               ", " + st["crash"] if st["crash"] else ""))
     sys.exit(0 if st["status"] == "ok" else 1)

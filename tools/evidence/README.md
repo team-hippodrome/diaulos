@@ -57,7 +57,8 @@ python3 -I tools/evidence/callgraph.py build-evidence /path/to/out/callgraph.jso
 python3 -I tools/evidence/run.py /path/to/out/run1 --rec replays/free_battle.rec --bin build-evidence/diaulos
 # 3b. every replay of replays/replays.txt, 4 at a time, then the report
 python3 -I tools/evidence/run_all.py /path/to/out/all --jobs 4 --callgraph /path/to/out/callgraph.json
-#     --all also runs the "long" entries; names select entries; --timeout SECONDS bounds one run; --render-every 1 draws every frame
+#     --all also runs the "long" entries; names select entries; --timeout SECONDS bounds one run; no pictures unless
+#     --render (--render-every 1 draws every frame)
 # 3c. the normal-build check of the same entries, then the proven headline
 python3 -I tools/evidence/verify.py /path/to/out/verify --jobs 3 [names]       # needs build/diaulos (cmake --build build)
 python3 -I tools/evidence/report.py /path/to/out/all/runs --callgraph /path/to/out/callgraph.json \
@@ -116,11 +117,16 @@ the last dump, and it hooks the fatal signals itself.
 
 `run_status.json` classifies the end: `ok` (stop frame reached, exit 0, no `[timg] bad` / `[dma-bad]` line), `badaddr`
 (otherwise ok, but with such lines: `bad_lines`, `bad_first`), `early_exit` (exit 0 without reaching the stop frame),
-`crash` (a `*** crash` line, exit above 128), `freeze` (exit 3 from `PORT_EXIT_ON_FREEZE`), `timeout`. The default
-timeout is `max(600, frames / 8)` seconds; instrumented runs are slower than plain ones (`run_all.py --timeout`).
+`crash` (a `*** crash` line, exit above 128), `freeze` (exit 3 from `PORT_EXIT_ON_FREEZE`), `timeout`.
 
-Rendering is the port's default in `run_all.py` (with max speed it draws every tenth frame); `--render-every 1` draws
-every frame. `verify.py` always draws every frame (`PORT_RENDER_EVERY=1`, `--render-every N` overrides). See "Milestone
+`run.py` and `run_all.py` draw no pictures by default (`PORT_NO_RENDER=1`): the game still builds and walks every
+frame, so the frames and the coverage are the same (checked function for function), for about half the CPU, and
+`run_all.py --jobs` defaults to all cores. Twelve replays took 119 s at ten at once against 174 s with pictures.
+Without pictures there is no freeze check, so a hang ends at the run's time limit (`time_limit` in `run_status.json`):
+`--timeout`, else 3x the replay's time in the last pipeline (the `select_replays.py index`), capped at 60 s +
+frames / 50 (`tools/replay_timeouts.py`). `--render` draws pictures as before (the port's default, every tenth frame at
+max speed; the old `max(600, frames / 8)` limit and the freeze check apply), `--render-every N` implies it, and
+`--shots` in `run.py` turns them on too. `--render-every 1` draws every frame. `verify.py` always draws every frame (`PORT_RENDER_EVERY=1`, `--render-every N` overrides). See "Milestone
 check: proven coverage" below.
 
 Extra environment goes on the command line: `run.py out --rec R.rec PORT_GB_ROM=gb/yellow.gb PORT_GB_SAVE=gb/y.sav`
