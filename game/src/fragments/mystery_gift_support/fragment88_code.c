@@ -5,7 +5,19 @@
 #include "615D0.h"
 #include "36300.h"
 #include "port_endian.h"
+#include "enhancements/enhancements.h" // PORT: Mystery Gift roll fix
+#include <stdio.h> // PORT: its PORT_ENH_LOG line
 extern void _bzero(void *, s32);
+
+// PORT: Mystery Gift roll fix (an enhancement, gEnhancements.MysteryGiftRollFix, on by default). Every roll below
+// keeps one byte of the LCG func_8003570C (x * 0x19660D + 0x3C6EF35F). Retail keeps the LOW byte, and the low byte
+// of a power-of-two LCG is a generator of its own with period 256: the seed's low byte decides the whole visit, so a
+// visit has only 256 outcomes and two decorations (indices 34 and 36 of D_81C008C4, the very rare roll's 4th draw
+// below 154) never come up. The fix keeps the TOP byte, whose period is 2^32: same draws, odds and tables.
+static u8 MysteryGift_Random8(void) {
+    u32 value = func_8003570C();
+    return Port_Enh_MysteryGiftRollFixEnabled() ? (u8)(value >> 24) : (u8)value;
+}
 
 
 u16 fragment88_main(u8 arg0) {
@@ -24,9 +36,9 @@ u8 MysteryGift_RollItemIndex_fragment88(u8 first_bits, u8 second_bits) {
     u8 result;
     s32 bit_set;
 
-    if ((u8)func_8003570C() < 25U) {
-        if ((u8)func_8003570C() < 50U) {
-            if ((u8)func_8003570C() < 50U) {
+    if (MysteryGift_Random8() < 25U) {
+        if (MysteryGift_Random8() < 50U) {
+            if (MysteryGift_Random8() < 50U) {
                 if (first_bits & 0x80) {
                     result = 33;
                 } else {
@@ -36,13 +48,13 @@ u8 MysteryGift_RollItemIndex_fragment88(u8 first_bits, u8 second_bits) {
                 result = ((first_bits >> 4) & 7) + 24;
             }
         } else {
-            index = func_8003570C();
+            index = MysteryGift_Random8();
             index &= 3;
             bit_set = (first_bits & (1 << index)) ? 1 : 0;
             result = index * 2 + bit_set + 16;
         }
     } else {
-        index = func_8003570C();
+        index = MysteryGift_Random8();
         index &= 7;
         bit_set = (second_bits & (1 << index)) ? 1 : 0;
         result = index * 2 + bit_set;
@@ -56,11 +68,27 @@ u8 MysteryGift_RollDecorationIndex_fragment88(u8 first_bits, u8 second_bits, u8 
     u8 result;
     s32 bit_set;
 
-    if ((u8)func_8003570C() < 36U) {
-        if ((u8)func_8003570C() < 72U) {
-            if ((u8)func_8003570C() < 72U) {
-                result = func_8003570C() % 256;
-                if (result < 77) {
+    if (MysteryGift_Random8() < 36U) {
+        if (MysteryGift_Random8() < 72U) {
+            if (MysteryGift_Random8() < 72U) {
+                result = MysteryGift_Random8();
+                // PORT: with the roll fix, the very rare 4th draw also gives the Unown Doll (index 35, which retail
+                // never rolls): 0-49 Pikachu Bed (Round 2) or Tentacool Doll, 50-99 Tentacool Doll, 100-189 Unown
+                // Doll, 190-255 Big Lapras / Surf Pikachu Doll, so the Unown Doll comes up about 1 pick in 256 and the
+                // others keep their retail proportions (77 / 77 / 102)
+                if (Port_Enh_MysteryGiftRollFixEnabled()) {
+                    if (result < 50) {
+                        result = rare_choice ? 34 : 36;
+                    } else if (result < 100) {
+                        result = 36;
+                    } else if (result < 190) {
+                        result = 35;
+                    } else if (first_bits & 0x80) {
+                        result = 33;
+                    } else {
+                        result = 32;
+                    }
+                } else if (result < 77) {
                     if (rare_choice) {
                         result = 34;
                     } else {
@@ -77,13 +105,13 @@ u8 MysteryGift_RollDecorationIndex_fragment88(u8 first_bits, u8 second_bits, u8 
                 result = ((first_bits >> 4) & 7) + 24;
             }
         } else {
-            index = func_8003570C();
+            index = MysteryGift_Random8();
             index &= 3;
             bit_set = (first_bits & (1 << index)) ? 1 : 0;
             result = index * 2 + bit_set + 16;
         }
     } else {
-        index = func_8003570C();
+        index = MysteryGift_Random8();
         index &= 7;
         bit_set = (second_bits & (1 << index)) ? 1 : 0;
         result = index * 2 + bit_set;
@@ -92,7 +120,7 @@ u8 MysteryGift_RollDecorationIndex_fragment88(u8 first_bits, u8 second_bits, u8 
 }
 
 void func_81C002E4(void *arg0, void *arg1, u8 arg2) {
-    (*(s8 *)((u8 *)(arg1) + (0))) = (s8) (func_8003570C() & 1);
+    (*(s8 *)((u8 *)(arg1) + (0))) = (s8) (MysteryGift_Random8() & 1);
     (*(s8 *)((u8 *)(arg1) + (1))) = MysteryGift_RollItemIndex_fragment88((*(u8 *)((u8 *)(arg0) + (0))), (*(u8 *)((u8 *)(arg0) + (1))));
     (*(s8 *)((u8 *)(arg1) + (2))) = MysteryGift_RollDecorationIndex_fragment88((*(u8 *)((u8 *)(arg0) + (1))), (*(u8 *)((u8 *)(arg0) + (0))), arg2);
 }
@@ -118,6 +146,11 @@ s32 MysteryGift_TryPrepareSelections_fragment88(u8 slot, u8 allow_special) {
         func_8005E07C(save_index, count);
         func_81C002E4(id_bytes, D_81C00972, allow_special);
         func_81C002E4(id_bytes, D_81C00976, allow_special);
+        if (Port_Enh_Log()) { // PORT: the two picks (coin, item index, decoration index), for tests
+            fprintf(stderr, "[enh] mystery gift (roll fix %s): %d %d %d / %d %d %d\n",
+                    Port_Enh_MysteryGiftRollFixEnabled() ? "on" : "off", D_81C00972[0], D_81C00972[1],
+                    D_81C00972[2], D_81C00976[0], D_81C00976[1], D_81C00976[2]);
+        }
         result = 1;
     }
     return result;
@@ -166,7 +199,9 @@ u16 MysteryGift_SelectReward_fragment88(u8 *decoration_flags_addr) { // PORT: a 
     if (D_81C00976[0]) {
         if (D_81C00976[2] < 37) {
             index = MG_DECORATION_REWARD(D_81C008C4[D_81C00976[2]]) - 256;
-            if (*(index + (u8 *)decoration_flags_addr) == 0) {
+            // PORT: the flags (and the save's record of what the girl has) hold 36 decorations, 0x100-0x123. The
+            // Unown Doll (0x124, which only the roll fix rolls) has no slot there, so this pick gives its item instead
+            if (index < 36 && *(index + (u8 *)decoration_flags_addr) == 0) {
                 result = index + 256;
             }
         }

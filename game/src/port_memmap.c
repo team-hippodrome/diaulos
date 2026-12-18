@@ -34,6 +34,24 @@ struct PortVBlob {
     u32 link; // slot base the blob was linked at
 };
 static struct PortVBlob sVBlobs[PORT_VBLOBS];
+// Bounding range of the registered blobs: Port_VIsRaw runs for most pointers of a display list and almost all of them
+// are outside every blob. Widened when a blob is added, recomputed when one goes (so it is never narrower than the blobs).
+static const u8* sVLo = (const u8*)UINTPTR_MAX;
+static const u8* sVHi = NULL;
+
+static void Port_VUpdateBounds(void) {
+    int i;
+    const u8* lo = (const u8*)UINTPTR_MAX;
+    const u8* hi = NULL;
+    for (i = 0; i < PORT_VBLOBS; i++) {
+        if (sVBlobs[i].host != NULL) {
+            if (sVBlobs[i].host < lo) lo = sVBlobs[i].host;
+            if (sVBlobs[i].host + sVBlobs[i].size > hi) hi = sVBlobs[i].host + sVBlobs[i].size;
+        }
+    }
+    sVLo = lo;
+    sVHi = hi;
+}
 
 // Drops every blob that overlaps [start, start + size): its memory is being handed out again. The pools release blobs
 // without telling the port (a pool reset, a freed block), and a stale entry keeps the new contents looking like blob
@@ -53,6 +71,7 @@ void Port_VForgetRange(const void* start, size_t size) {
         }
     }
     if (dropped) {
+        Port_VUpdateBounds();
         Port_GfxFlushCache();
     }
 }
@@ -74,6 +93,7 @@ u32 Port_VAlloc(void* host, u32 size, u32 link) {
             sVBlobs[i].host = host;
             sVBlobs[i].size = size;
             sVBlobs[i].link = link;
+            Port_VUpdateBounds();
             if (PORT_GETENV_ONCE("PORT_TRACE_VBLOB"))
                 fprintf(stderr, "[vblob] alloc slot %d host %p size 0x%x link 0x%08x\n", i, host, size, link);
             return PORT_VBASE + (u32)i * 0x100000;
@@ -91,6 +111,7 @@ void Port_VFree(void* host) {
             sVBlobs[i].host = NULL;
         }
     }
+    Port_VUpdateBounds();
     Port_GfxFlushCache();
 }
 
@@ -107,6 +128,9 @@ void* Port_VResolve(uintptr_t addr) {
 
 int Port_VIsRaw(const void* p) {
     int i;
+    if ((const u8*)p < sVLo || (const u8*)p >= sVHi) {
+        return 0;
+    }
     for (i = 0; i < PORT_VBLOBS; i++) {
         if (sVBlobs[i].host != NULL && (const u8*)p >= sVBlobs[i].host &&
             (const u8*)p < sVBlobs[i].host + sVBlobs[i].size) {

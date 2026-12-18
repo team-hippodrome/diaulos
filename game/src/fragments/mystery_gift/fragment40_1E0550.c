@@ -43,6 +43,12 @@ void func_88B043B8(u8 arg0) {
 
 // PORT: func_8004C874 is declared in port_types.h
 void *func_88B043EC(u8 arg0) {
+    // PORT: D_88B05CF8 names decorations 0x100-0x123 only. 0x124, the Unown Doll (rolled only by the Mystery Gift roll
+    // fix, fragment88), is text 52 of the same table: My Room's own Unown Doll entry (fragment13, the item with
+    // value 0x2F) uses that label, which reads "UNOWN DOLL" in its Decoration list
+    if (arg0 >= 36) {
+        return func_8004C874(0x3C, 52);
+    }
     return func_8004C874(0x3C, D_88B05CF8[arg0]);
 }
 

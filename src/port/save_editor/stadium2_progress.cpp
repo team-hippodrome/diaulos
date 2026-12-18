@@ -3,6 +3,7 @@
 
 #include "save_file.h"
 
+#include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -61,6 +62,36 @@ Round ClearedRound() {
     return r;
 }
 
+uint16_t GlcCupProgress(int cups) {
+    cups = cups < 0 ? 0 : cups > 5 ? 5 : cups;
+    const int demo = 0x8 | (cups >= 3 ? 0x1 : 0) | (cups >= 4 ? 0x4 : 0) | (cups >= 5 ? 0x2 : 0);
+    return (uint16_t)(((1 << cups) - 1) | demo << 8);
+}
+
+int GlcCupCount(uint16_t progress) {
+    int n = 0;
+    while (n < 5 && (progress >> n & 1)) n++;
+    return n;
+}
+
+namespace {
+// <save>.glccup: "round1 0x...." / "round2 0x...." lines, as enhancements.cpp reads and writes them
+std::string GlcCupPath(const std::string& save) { return save + ".glccup"; }
+
+void LoadGlcCup(const std::string& save, uint16_t out[2]) {
+    out[0] = out[1] = 0;
+    FILE* f = fopen(GlcCupPath(save).c_str(), "r");
+    if (f == nullptr) return;
+    char key[16];
+    int value;
+    while (fscanf(f, "%15s %i", key, &value) == 2) {
+        if (std::strcmp(key, "round1") == 0) out[0] = (uint16_t)value;
+        else if (std::strcmp(key, "round2") == 0) out[1] = (uint16_t)value;
+    }
+    fclose(f);
+}
+} // namespace
+
 bool File::Load(const std::string& path, std::string* error) {
     std::error_code ec;
     const auto p = std::filesystem::u8path(path);
@@ -87,6 +118,7 @@ bool File::Load(const std::string& path, std::string* error) {
         }
     }
     if (!mHadRecord) Reset(mRec);
+    LoadGlcCup(path, mGlcCup);
     return true;
 }
 
@@ -105,6 +137,7 @@ Progress File::Get() const {
         r.rivalDefeated = b[0xA];
         r.rivalArrives = b[0xB];
         r.castleIntros = b[0xC];
+        r.glcCup = mGlcCup[i];
     }
     p.round2 = (Get16(mRec + 6) & 1) != 0;
     p.stages = Get32(mRec + 0x0C);
@@ -125,6 +158,7 @@ void File::Set(const Progress& p) {
         b[0xA] = r.rivalDefeated;
         b[0xB] = r.rivalArrives;
         b[0xC] = r.castleIntros;
+        mGlcCup[i] = r.glcCup;
     }
     const uint16_t sw = Get16(mRec + 6);
     Put16(mRec + 6, p.round2 ? (uint16_t)(sw | 1) : (uint16_t)(sw & ~1));
@@ -139,6 +173,18 @@ bool File::Save(const std::string& path, std::string* error) {
     if (!WriteProtectedSave(std::filesystem::u8path(path), mImage.data(), mImage.size(), e)) {
         if (error) *error = e;
         return false;
+    }
+    // the Cup format progress: no file while there is none, as the game leaves it
+    uint16_t had[2];
+    LoadGlcCup(path, had);
+    if (mGlcCup[0] != had[0] || mGlcCup[1] != had[1]) {
+        FILE* f = fopen(GlcCupPath(path).c_str(), "w");
+        if (f == nullptr) {
+            if (error) *error = "Saved the save, but could not write " + GlcCupPath(path);
+            return false;
+        }
+        fprintf(f, "round1 0x%04X\nround2 0x%04X\n", mGlcCup[0], mGlcCup[1]);
+        fclose(f);
     }
     return true;
 }

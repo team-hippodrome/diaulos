@@ -88,6 +88,14 @@ extern "C" void Port_Enh_SetFocusBandFutureSightFixEnabled(int on) {
     SetSetting("gEnhancements.FocusBandFutureSightFix", on);
 }
 
+extern "C" int Port_Enh_MysteryGiftRollFixEnabled(void) {
+    return Setting("PORT_MYSTERY_GIFT_ROLL_FIX", "gEnhancements.MysteryGiftRollFix"); // on by default
+}
+
+extern "C" void Port_Enh_SetMysteryGiftRollFixEnabled(int on) {
+    SetSetting("gEnhancements.MysteryGiftRollFix", on);
+}
+
 extern "C" int Port_Enh_MobileStadiumEnabled(void) {
     return Setting("PORT_MOBILE_STADIUM", "gEnhancements.MobileStadium", 0); // off by default (the spec)
 }
@@ -204,6 +212,16 @@ extern "C" int Port_Enh_GlcContinuesMode(void) {
 extern "C" void Port_Enh_SetGlcContinuesMode(int mode) {
     CVarSetInteger("gEnhancements.GlcContinues", mode);
     CVarSave();
+}
+
+// Kanto Cup difficulty (CONTINUES_IN_GLC, "Kanto Cup Difficulty"): gEnhancements.GlcKantoBalanced 0 Raw, 1 Balanced (the
+// default); only the Cup format reads it (glc_kanto_balance.c). PORT_GLC_KANTO_BALANCED=0/1 overrides it.
+extern "C" int Port_Enh_GlcKantoBalanced(void) {
+    return Setting("PORT_GLC_KANTO_BALANCED", "gEnhancements.GlcKantoBalanced", 1);
+}
+
+extern "C" void Port_Enh_SetGlcKantoBalanced(int on) {
+    SetSetting("gEnhancements.GlcKantoBalanced", on);
 }
 
 // Cup format progress of the Gym Leader Castle (glc_cups.c), per round: bits 0-4 = cups cleared, bits 8-15 = the

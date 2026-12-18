@@ -33,6 +33,7 @@
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <unistd.h>
 #include <chrono>
@@ -40,6 +41,7 @@
 #include <thread>
 #include <vector>
 #include "DiaulosPort.h"
+#include "pad_assign.h"
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
 #endif
@@ -245,6 +247,7 @@ extern "C" const size_t gPortO2rSize;
 #endif
 
 bool Init() {
+    NoRender(); // (PORT_NO_RENDER: sets the state pass's switch before the renderer's first frame)
     Fast::gPortAddressResolver = Port_ResolveN64Address;
     sContext = Ship::Context::CreateInstance("Diaulos", "diaulos");
     sContext->Init();
@@ -433,7 +436,7 @@ bool Init() {
     }
     // PORT_HIDDEN_WINDOW=1: render without showing the window (tools/run_replays.sh; screenshots still work).
     // PORT_HEADLESS=1 (tools/battle_xcheck.py without --anim, tools/evidence/run.py --rec: nothing to look at) hides it too
-    if (getenv("PORT_HIDDEN_WINDOW") || getenv("PORT_HEADLESS")) {
+    if (getenv("PORT_HIDDEN_WINDOW") || getenv("PORT_HEADLESS") || NoRender()) {
         int n = 0;
         SDL_Window** wins = SDL_GetWindows(&n);
         for (int i = 0; wins && i < n; i++) SDL_HideWindow(wins[i]);
@@ -726,6 +729,25 @@ static void UpdateFpsTitle() {
     last = now;
 }
 
+bool NoRender() {
+    static const bool on = [] {
+        const char* e = getenv("PORT_NO_RENDER");
+        if (e == nullptr || *e == '\0' || strcmp(e, "0") == 0) return false;
+        // The state pass for frames that are not drawn (TrackSegmentsOnly) asks for a frame to be drawn after all when
+        // it draws over the previous picture instead of repainting the screen: only the picture would lose something.
+        // With nothing shown it is skipped like any other (libultraship reads this switch on the first call).
+#ifdef _WIN32
+        _putenv_s("PORT_SKIP_INCREMENTAL", "1");
+#else
+        setenv("PORT_SKIP_INCREMENTAL", "1", 1);
+#endif
+        fprintf(stderr, "[no-render] pictures are not drawn: no screenshots, no freeze check; only frames that render into "
+                        "an off-screen target (read back by the game) use the renderer\n");
+        return true;
+    }();
+    return on;
+}
+
 // A frame that is not drawn still updates the RSP's persistent segment table, as on the N64; later frames rely on it.
 bool TrackFrame(void* gfxCommands) {
     if (auto interp = sWindow->GetInterpreterWeak().lock()) {
@@ -821,7 +843,7 @@ bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame,
             fprintf(stderr, "[quit] window close at frame %llu\n", (unsigned long long)Port_ViTick());
         }
     }
-    if (!sWindow->PictureOpen() && !sWindow->IsFrameReady()) {
+    if (!sWindow->PictureOpen() && (NoRender() || !sWindow->IsFrameReady())) {
         if (!TrackFrame(gfxCommands)) {
             Port_GfxFrameDone();
             return true;
@@ -875,7 +897,7 @@ bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame,
     }
     gPortDrawLog = false;
     Port_GfxFrameDone();
-    MaybeScreenshot();
+    if (!NoRender()) MaybeScreenshot(); // (reads the picture back: no picture, no screenshot or freeze check)
     UpdateFpsTitle();
     return true;
 }
@@ -935,6 +957,8 @@ bool PumpFrame() {
     }
     // Poll the controllers here, on the window thread.
     if (auto deck = ControllerGetControlDeck()) {
+        // each connected controller its own player, also one connected in game (cheap when nothing changed)
+        Port::UpdatePadAssignment();
         OSContPad pads[MAXCONTROLLERS] = {};
         // The game may not have requested controller initialization yet; polling an uninitialized deck throws
         // because its wheel handler has not been installed.

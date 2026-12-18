@@ -3,10 +3,9 @@
 
 #include "global.h"
 #include "geo.h"
+#include "port_endian.h" // PORT: Fragment13_ItemWord
 
 typedef struct { s32 a, b, c; } Unk12;
-
-typedef struct { s16 a, b, c, d, e, f; } Rec12;
 
 typedef struct {
     s16 unk_0;
@@ -16,11 +15,18 @@ typedef struct {
 } unk_D_82407458;
 
 struct Fragment13GroupItem {
-    u8 opaque[6];
+    u8 opaque[6]; // N64 byte order: three s16, read with Fragment13_ItemWord
     s16 labelIndex;
     s16 id;
     s16 value;
 };
+
+// PORT: an item's first three s16 (word 0: its model's resource id in the room; words 1 and 2: its two list pictures, in
+// asset files 0xE7 and 0xE9) are lifted as bytes, so they stay in N64 byte order. Read as host s16 they named models and
+// pictures that do not exist: no decoration was drawn in the room or in the list.
+static inline s16 Fragment13_ItemWord(const struct Fragment13GroupItem *item, s32 word) {
+    return (s16)Port_ReadBE16(&item->opaque[word * 2]);
+}
 
 struct Fragment13GroupAnchor {
     f32 x, y, z;

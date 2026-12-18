@@ -121,6 +121,11 @@ void UpdatePadAssignment() {
     gAppliedGeneration = gGeneration;
 }
 
+void RefreshPads() {
+    if (auto m = Manager()) m->RefreshConnectedSDLGamepads();
+    UpdatePadAssignment();
+}
+
 std::vector<PadInfo> ConnectedPads() {
     std::vector<PadInfo> pads;
     auto m = Manager();

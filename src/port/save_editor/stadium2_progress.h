@@ -22,7 +22,16 @@ struct Round {
     uint8_t rivalDefeated = 0; // RIVAL DEFEATED
     uint8_t rivalArrives = 0;  // RIVAL ARRIVES: the Rival waits in White City
     uint8_t castleIntros = 0;  // GYMLEADER-DEMO: the castle's intros already seen (bit 0 Rocket, bit 1 Elite Four)
+    // Not in the N64 save: the castle's Cup format progress (Continues in the Gym Leader Castle = Cup), kept beside the
+    // save in <save>.glccup (enhancements.cpp): bits 0-4 the cups cleared, bits 8-15 the castle's scenes seen there
+    uint16_t glcCup = 0;
 };
+
+// The Cup format progress with the first n cups cleared and the scenes that come with them seen (glc_cups.c
+// DemoSeenBy): the Rocket takeover after 3 cups, the Kanto intro after 4, the Elite Four's intro after 5
+uint16_t GlcCupProgress(int cups);
+// the cups cleared in a Cup format progress (counted in order, as glc_cups.c does)
+int GlcCupCount(uint16_t progress);
 
 struct Progress {
     Round rounds[2];
@@ -43,7 +52,8 @@ class File {
     bool HadRecord() const { return mHadRecord; }
     Progress Get() const;
     void Set(const Progress& p);
-    // Writes both copies, sealed, through WriteProtectedSave (the previous file goes to <save>.backups).
+    // Writes both copies, sealed, through WriteProtectedSave (the previous file goes to <save>.backups), and the Cup
+    // format progress to <save>.glccup.
     bool Save(const std::string& path, std::string* error);
     const std::vector<uint8_t>& Bytes() const { return mImage; }
 
@@ -51,6 +61,7 @@ class File {
     std::vector<uint8_t> mImage;
     uint8_t mRec[0x60] = {};
     bool mHadRecord = false;
+    uint16_t mGlcCup[2] = {};
 };
 
 } // namespace Stadium2Save

@@ -620,8 +620,8 @@ void func_82403C84(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     if (arg1 >= 0xF1) return;
     if (arg1 < 0x64) return;
     if (arg3 >= 0 && arg3 < D_82407370[arg2].count) {
-        assets[0] = func_8004C990(0xE7, *(s16 *)((u8 *)&D_82407370[arg2].items[arg3] + 2));
-        assets[1] = func_8004C990(0xE9, *(s16 *)((u8 *)&D_82407370[arg2].items[arg3] + 4));
+        assets[0] = func_8004C990(0xE7, Fragment13_ItemWord(&D_82407370[arg2].items[arg3], 1)); // PORT: N64 byte order
+        assets[1] = func_8004C990(0xE9, Fragment13_ItemWord(&D_82407370[arg2].items[arg3], 2)); // PORT: N64 byte order
     } else {
         assets[0] = func_8004C990(0xE7, 7);
         assets[1] = func_8004C990(0xE9, 7);

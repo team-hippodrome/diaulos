@@ -33,6 +33,7 @@
 #include <unordered_map>
 #include <unistd.h>
 #include "DiaulosPort.h"
+#include "pad_assign.h"
 
 extern "C" void port_PostEvent(OSEvent event);
 extern "C" void port_PostMesgFromIrq(OSMesgQueue* mq, OSMesg msg);
@@ -510,14 +511,22 @@ extern "C" void Port_ProcessControllerInitRequests(void) {
         // Both initialization and polling run on the window thread: the CVar map and partially installed
         // controller mappings must never be read by polling while initialization is changing them.
         int32_t result = LUS_osContInit(request->mq, request->bits, request->status);
+        // libultraship gives every gamepad to player 1 until pad_assign gives each its own player. The launcher does
+        // that while it shows, but a game started with a ROM argument (a front end such as RecompLauncher) never
+        // shows it, so assign them here too, after osContInit has opened the gamepads.
+        Port::RefreshPads();
         // libultraship sets only the port bits. Stadium 2 also checks each port's status type (func_8000644C keeps a
         // port only when it reports a standard controller), so report one on every connected port, and no response
         // on the others as the PIF does (the Free Battle player choices are offered by each port's err_no).
         // PORT_PADS=<n> (tools/screen_diff routes that press on controllers 2-4): controllers 1 to n are plugged in,
         // whatever devices the host has; the replay drives them.
+        // Otherwise the controllers the launcher gave a player, or plugged in by hand (Port_ControllerBits): without
+        // them the game saw controller 1 alone, so no second player could join a battle or a mini-game.
         if (const char* pads = getenv("PORT_PADS")) {
             int n = atoi(pads);
             if (n >= 1 && n <= 4) *request->bits = (u8)((1 << n) - 1);
+        } else {
+            *request->bits |= (u8)Port_ControllerBits();
         }
         for (int i = 0; i < 4; i++) {
             if (*request->bits & (1 << i)) {
@@ -639,8 +648,10 @@ std::atomic<uint64_t> gPictureChangedTick{ 0 }; // last game frame whose present
 // window thread hashes every presented frame and reports changes here; the clock reports a freeze when the picture
 // has not changed for PORT_FREEZE_FRAMES game frames (default 300 = 5 s), whether frames are still drawn or not.
 extern "C" bool Port_FreezeCheckEnabled() {
-    static bool on = getenv("PORT_FREEZE_CHECK") ? atoi(getenv("PORT_FREEZE_CHECK")) != 0
-                                                 : (getenv("PORT_REPLAY") != nullptr || getenv("PORT_SCREENSHOT_DIR") != nullptr);
+    // (it compares the presented pictures, which PORT_NO_RENDER does not draw)
+    static bool on = Port::NoRender() ? false
+                     : getenv("PORT_FREEZE_CHECK") ? atoi(getenv("PORT_FREEZE_CHECK")) != 0
+                                                   : (getenv("PORT_REPLAY") != nullptr || getenv("PORT_SCREENSHOT_DIR") != nullptr);
     return on;
 }
 
@@ -818,12 +829,14 @@ extern "C" int Port_ZeroLogoHold(void) {
 
 // The controllers plugged into the N64, as the game's controller bits (bit 0 = controller 1). libultraship's
 // ControlDeck::Init reports only controller 1, which greys out every multiplayer choice (Free Battle with 2-4
-// players, team battles, minigames for several players). Controller 1 is always plugged in; controllers 2-4 when the
-// launcher's Controls panel says so (gPort.Controller<N>.PluggedIn), when PORT_CONTROLLERS lists them ("1,2" or
-// "12"), or, replaying a recording, when its "# controllers" line does (a recording without it was made with
-// controller 1 alone, and replays that way whatever the settings say).
+// players, team battles, minigames for several players). Controller 1 is always plugged in; controllers 2-4 when a
+// connected controller plays them (pad_assign.h), when the launcher's Controls panel says so
+// (gPort.Controller<N>.PluggedIn), when PORT_CONTROLLERS lists them ("1,2" or "12"), or, replaying a recording, when
+// its "# controllers" line does (a recording without it was made with controller 1 alone, and replays that way
+// whatever the settings say).
 extern "C" int32_t CVarGetInteger(const char* name, int32_t defaultValue); // (libultraship's console variables)
 extern "C" int Port_ControllerBits(void) {
+    static bool fixed = false; // PORT_CONTROLLERS or a recording chose them: the connected controllers don't count
     static const int bits = [] {
         auto parse = [](const char* s) {
             int b = 1;
@@ -832,8 +845,12 @@ extern "C" int Port_ControllerBits(void) {
             }
             return b;
         };
-        if (const char* e = getenv("PORT_CONTROLLERS")) return parse(e);
+        if (const char* e = getenv("PORT_CONTROLLERS")) {
+            fixed = true;
+            return parse(e);
+        }
         if (const char* rp = getenv("PORT_REPLAY")) {
+            fixed = true;
             int b = 1;
             if (FILE* f = fopen(rp, "r")) {
                 char line[256];
@@ -851,7 +868,8 @@ extern "C" int Port_ControllerBits(void) {
         }
         return b;
     }();
-    return bits;
+    // and every player a connected controller plays (pad_assign.h), as assigned right now
+    return fixed ? bits : bits | Port::PadPortBits();
 }
 
 static void Port_PlannerSyncEvent(const char* name); // (the battle planner, below)
@@ -2077,7 +2095,12 @@ void Port::PumpRspTasks() {
                     mustDraw = true;
                 }
             }
-            if ((regular && !catchUp) || stopFrame || shotFrame || mustDraw || Port_XcheckWantDraw()) {
+            if (Port::NoRender()) {
+                // no picture to show: RunFrame walks the frame for the state later ones need and draws it only if it
+                // renders into an off-screen target, which the game reads back (Engine.cpp, RunFrameWith)
+                Port::CancelInterpolation();
+                Port::RunFrame(t->t.data_ptr);
+            } else if ((regular && !catchUp) || stopFrame || shotFrame || mustDraw || Port_XcheckWantDraw()) {
                 Port::RunGameFrame(t->t.data_ptr, stopFrame || shotFrame); // (interp.cpp: in-between frames)
             } else if (Port::TrackFrame(t->t.data_ptr)) { // not drawn, but its state changes must still happen
                 Port::CancelInterpolation();

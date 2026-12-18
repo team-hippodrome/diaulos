@@ -86,7 +86,7 @@ void func_824001C0(Fragment13RoomParts *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 
             cond = (val < D_82407370[i].count);
         }
         if (cond) {
-            ret = func_80071ADC(arg5, ((Rec12 *)D_82407370[i].items)[p[0]].a);
+            ret = func_80071ADC(arg5, Fragment13_ItemWord(&D_82407370[i].items[p[0]], 0)); // PORT: N64 byte order
         } else {
             ret = func_80071ADC(arg5, 1);
         }

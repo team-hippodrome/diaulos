@@ -18,6 +18,12 @@ bool Init();
 // Returns false once the window has been closed.
 bool RunFrame(void* gfxCommands);
 bool TrackFrame(void* gfxCommands);
+// PORT_NO_RENDER=1: the pictures the player would see are not drawn (no Fast3D pass, no frame buffer read back, no
+// present). Display lists are still built and walked for the state the game depends on, and frames that draw into an
+// off-screen target (the game reads those back from RDRAM) still go through the renderer. For runs nobody watches:
+// replays for coverage and checks. Screenshots, the stop frame's picture and the freeze check (they need a picture) are
+// not available in this mode.
+bool NoRender();
 // RunFrame with interpolated matrices (an std::unordered_map<Mtx*, MtxF>, or null); subFrame: the display list drawn
 // again for an in-between frame (interp.cpp)
 bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame, bool readBack = false);

@@ -38,6 +38,7 @@
 #define ROW_SIZE 0x98
 #define CUP_FIGHTS 8
 #define CUP_COUNT 5
+#define KANTO_CUP 3
 #define CUP_FIRST_TABLE 72 // archive 0xB has 72 files
 #define CASTLE_FIRST_GYM 5
 #define CASTLE_LAST_GYM 24
@@ -150,6 +151,9 @@ void* Port_GlcCup_LoadTable(void* archive, s32 file) {
                 memset(row, 0, ROW_SIZE);
             } else {
                 memcpy(row, srcTable + 4 + f->row * ROW_SIZE, ROW_SIZE);
+                if (cup == KANTO_CUP) {
+                    Port_GlcKanto_BalanceRow(archive, f->node, round2, row); // (Raw: leaves it alone)
+                }
             }
         }
     }

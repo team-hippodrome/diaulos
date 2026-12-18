@@ -25,6 +25,8 @@ struct PadInfo {
 // Applies the assignment when the connected controllers or the chosen players changed (cheap otherwise). Call it on
 // the thread that handles window events, each frame.
 void UpdatePadAssignment();
+// asks libultraship to open the gamepads SDL knows (osContInit opens them only as SDL reports them) and assigns them
+void RefreshPads();
 // the connected gamepads, by player (unassigned last)
 std::vector<PadInfo> ConnectedPads();
 // the players that have a controller, as N64 controller bits (bit 0 = player 1); safe from any thread

@@ -1078,6 +1078,21 @@ void func_84102750(S1_unk_D_86002F58_004_000 *arg0, BattleEffectEmitter *arg1) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
+// PORT: the move-effect sky backdrops drawn on the camera ray (see func_841027B4)
+static s32 Port_IsSkyBackdropModel(const BattleEffectLook *look) {
+    if (look == NULL) {
+        return 0;
+    }
+    switch (look->modelId) {
+        case 327: // Synthesis
+        case 329: // Morning Sun
+        case 334: // Moonlight
+        case 389: // Sunny Day
+            return 1;
+    }
+    return 0;
+}
+
 void func_841027B4(BattleParticle *arg0) {
     BattleEffectEmitter *sp24;
     u8 temp_v0;
@@ -1116,7 +1131,13 @@ void func_841027B4(BattleParticle *arg0) {
         // Its y is widened as well, so the wall is taller: sized with a small attacker (Chinchou, Qwilfish, Mew,
         // Flareon, Umbreon, Exeggcute, Nidorina) its top edge shows below the top of the picture, at 4:3 on the N64 too
         // (a strip of arena above the water). bike chose to cover it at 16:9 only, so 4:3 still matches ares.
-        if (sp24 != NULL && (sp24->flags & 1)) {
+        // The sky backdrops of Synthesis (model 327, a cloudy blue sky with a sun), Morning Sun (329, a dark dawn sky
+        // with a rising sun), Moonlight (334, a starry night sky with a full moon) and Sunny Day (389, a clear blue sky with a sun) are
+        // placed on the camera ray too, but they are built facing the camera along another axis: their y runs across
+        // the view, x up it and z away from the camera (checked by scaling each alone). Widened like the glows, the
+        // moon and suns came out as tall ovals and the sky itself was pushed out of view, leaving the arena behind
+        // them. They already cover a 16:9 picture as they are, so they are left at their 4:3 size.
+        if (sp24 != NULL && (sp24->flags & 1) && !Port_IsSkyBackdropModel(sp24->look)) {
             arg0->model->unk_030.x = Port_WidenEffectGridX(arg0->model->unk_030.x);
             arg0->model->unk_030.z = Port_WidenEffectGridX(arg0->model->unk_030.z);
         } else if (sp24 != NULL && sp24->look != NULL && sp24->look->modelId == 316) {

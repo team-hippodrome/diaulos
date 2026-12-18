@@ -1,0 +1,19 @@
+# My Room with a Gold cart whose room has two ornament dolls: the Unown Doll (left, deco 0x2F, owned through event 712)
+# and the Pikachu Doll (right, deco 0x1E, event 695), written into the GB cart sweep's gs_lab.sav at cart 0x27C6/0x27C7
+# (wDecoLeftOrnament/RightOrnament) with the event bits at 0x261F + n/8 and the checksum at 0x2D69 redone
+# ($GB_SAV_GOLD_ORNAMENTS). Both dolls stand on the table, then the Decoration list opens on the ornament spot with its
+# pictures. Matches ares (2.8-3.2).
+@gb gold ornaments
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 DOWN 60 shot:cursor_my_room
+A 600 shot:room_enter
+A 400 shot:room_1
+A 400 shot:room_2
+A 400 shot:room_3
+600 shot:room_4
+B 600 shot:room_b1

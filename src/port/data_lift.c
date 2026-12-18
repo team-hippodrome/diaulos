@@ -521,6 +521,98 @@ static int typeIsBytes(int type) {
     return 1;
 }
 
+// ---- Index of the named symbols' host ranges -----------------------------------------------------------------------
+// The renderer asks Lift_IsRaw / Lift_IsLifted for nearly every pointer in a display list, many thousands of times per
+// frame, and the answer used to be a scan of all ~21000 symbols (the top CPU item of a replay run). The symbols' host
+// addresses are fixed at link time, so the ranges are sorted once and searched by bisection. The result is the same
+// as the scan's: the first symbol (lowest table index) whose range holds the pointer. If two ranges ever overlap, the
+// index is not used and the scan stays.
+typedef struct SymSpan {
+    const uint8_t* lo;
+    const uint8_t* hi;
+    uint32_t idx;
+} SymSpan;
+static SymSpan* sSymSpans;
+static uint32_t sSymSpanCount;
+static int sSymIndexState; // 0: not built, 1: built, 2: ranges overlap (scan); read and set with acquire/release:
+                            // the renderer's thread may see it before the game thread's build otherwise
+
+static int spanCmp(const void* a, const void* b) {
+    const SymSpan* x = a;
+    const SymSpan* y = b;
+    return x->lo < y->lo ? -1 : x->lo > y->lo ? 1 : 0;
+}
+
+static void buildSymIndex(void) {
+    SymSpan* spans = malloc(sizeof(SymSpan) * (gLiftSymCount ? gLiftSymCount : 1));
+    uint32_t n = 0;
+    int state = 1;
+    for (uint32_t i = 0; i < gLiftSymCount; i++) {
+        const LiftSym* sy = &gLiftSyms[i];
+        size_t hs = (size_t)gLiftTypes[sy->type].hostSize * sy->count;
+        if (sy->host != NULL && hs > 0) {
+            spans[n].lo = (const uint8_t*)sy->host;
+            spans[n].hi = (const uint8_t*)sy->host + hs;
+            spans[n].idx = i;
+            n++;
+        }
+    }
+    qsort(spans, n, sizeof(SymSpan), spanCmp);
+    for (uint32_t i = 1; i < n; i++) {
+        if (spans[i].lo < spans[i - 1].hi) {
+            state = 2;
+            break;
+        }
+    }
+    if (state == 2) {
+        free(spans);
+        spans = NULL;
+        n = 0;
+    }
+    static int sBuilding;
+    if (__atomic_exchange_n(&sBuilding, 1, __ATOMIC_ACQ_REL) == 0) { // (one builder publishes; a second one drops its copy)
+        sSymSpans = spans;
+        sSymSpanCount = n;
+        __atomic_store_n(&sSymIndexState, state, __ATOMIC_RELEASE);
+    } else {
+        free(spans);
+        while (__atomic_load_n(&sSymIndexState, __ATOMIC_ACQUIRE) == 0) {
+        }
+    }
+}
+
+// Index of the symbol whose host range holds h (the lowest if several do), or -1.
+static int findSymByHost(const uint8_t* h) {
+    int state = __atomic_load_n(&sSymIndexState, __ATOMIC_ACQUIRE);
+    if (state == 0) {
+        buildSymIndex();
+        state = __atomic_load_n(&sSymIndexState, __ATOMIC_ACQUIRE);
+    }
+    if (state == 1) {
+        uint32_t lo = 0, hi = sSymSpanCount; // last span with lo <= h
+        while (lo < hi) {
+            uint32_t mid = (lo + hi) / 2;
+            if (sSymSpans[mid].lo <= h) {
+                lo = mid + 1;
+            } else {
+                hi = mid;
+            }
+        }
+        if (lo > 0 && h < sSymSpans[lo - 1].hi) {
+            return (int)sSymSpans[lo - 1].idx;
+        }
+        return -1;
+    }
+    for (uint32_t i = 0; i < gLiftSymCount; i++) {
+        const LiftSym* sy = &gLiftSyms[i];
+        size_t hs = (size_t)gLiftTypes[sy->type].hostSize * sy->count;
+        if (sy->host != NULL && h >= (const uint8_t*)sy->host && h < (const uint8_t*)sy->host + hs) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
 int Lift_IsRaw(const void* host) {
     const uint8_t* h = host;
     for (uint32_t i = 0; i < sLazyCount; i++) {
@@ -529,14 +621,8 @@ int Lift_IsRaw(const void* host) {
             return b->type < 0 || typeIsBytes(b->type);
         }
     }
-    for (uint32_t i = 0; i < gLiftSymCount; i++) {
-        const LiftSym* sy = &gLiftSyms[i];
-        size_t hs = (size_t)gLiftTypes[sy->type].hostSize * sy->count;
-        if (sy->host != NULL && h >= (const uint8_t*)sy->host && h < (const uint8_t*)sy->host + hs) {
-            return typeIsBytes(sy->type);
-        }
-    }
-    return 0;
+    int s = findSymByHost(h);
+    return s >= 0 ? typeIsBytes(gLiftSyms[s].type) : 0;
 }
 
 // The scalar size a host pointer's lifted data was converted with: 2 or 4 when it lies in data typed as an array of
@@ -597,14 +683,7 @@ int Lift_IsLifted(const void* host) {
             return 1;
         }
     }
-    for (uint32_t i = 0; i < gLiftSymCount; i++) {
-        const LiftSym* sy = &gLiftSyms[i];
-        size_t hs = (size_t)gLiftTypes[sy->type].hostSize * sy->count;
-        if (sy->host != NULL && h >= (const uint8_t*)sy->host && h < (const uint8_t*)sy->host + hs) {
-            return 1;
-        }
-    }
-    return 0;
+    return findSymByHost(h) >= 0;
 }
 
 uint32_t Lift_N64Addr(const void* host) {
