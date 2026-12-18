@@ -87,6 +87,10 @@ def fixture(value):
         local = os.path.join(REPLAYS, value)
         if os.path.isfile(local):
             return local
+    if REPLAYS != os.path.join(ROOT, "replays"):  # (--replay-dir of another checkout: its repo-relative fixtures)
+        other = os.path.join(os.path.dirname(REPLAYS), value)
+        if os.path.isfile(other):
+            return other
     return os.path.join(ROOT, value)
 
 

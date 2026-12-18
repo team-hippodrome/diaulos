@@ -139,3 +139,28 @@ Extra environment goes on the command line: `run.py out --rec R.rec PORT_GB_ROM=
 - Functions with the same name in several files (static helpers) count once, in the call graph and the report alike.
 - An instrumented build is slower and its timing differs from the plain one: a replay that depends on frame-exact
   timing may diverge (`early_exit`, `freeze`); `tools/run_replays.py` on the plain build is the arbiter of that.
+
+## Checking a change with only the replays that reach it
+
+`tools/select_replays.py` maps a diff to the functions it changed and runs just the replays whose coverage (from a
+pipeline's `coverage.json` files) reaches them, plus a small smoke set: minutes instead of the ~2 hours of all replays.
+
+```sh
+# once per pipeline run: replay -> functions index (default: the newest scratch/replay-coverage/verify/pipeline*)
+python3 -I tools/select_replays.py index [--pipeline DIR]
+# what would run for a branch / a PR (merged or open) / named functions
+python3 -I tools/select_replays.py plan --base origin/main
+python3 -I tools/select_replays.py plan --pr 384 --repo team-hippodrome/diaulos
+# run it: 6 at a time on the normal build (build/diaulos), pass/fail and the time taken
+python3 -I tools/select_replays.py run --base origin/main [--jobs 6] [--budget 300] [--port-bin build/diaulos]
+# the same on the instrumented build, confirming the changed functions were hit
+python3 -I tools/select_replays.py run --pr 384 --evidence --bin build-evidence/diaulos
+```
+
+Picks by greedy set cover (changed functions covered per estimated second, `--cover 2` replays per function by default)
+and, with `--pr N`, every replay whose `replays.txt` comment cites "PR N". The plan lists changed functions no replay
+reaches (new functions, code no route gets to). Changes to structs, tables, macros and prototypes are traced to the
+functions that use the names; changes in `src/` C++ or libultraship have no function map and run a bigger smoke set.
+Limits: function granularity (a reached function's changed branch may not run), the index reflects the pipeline it
+came from, the estimates assume an idle machine (`--solo-scale` adjusts). Cartridge dumps and saves are looked up in
+this checkout, else the main checkout (`--replay-dir`, `--gb-dir`), debug-menu replays need `--debug-rom`.

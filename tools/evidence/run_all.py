@@ -29,7 +29,7 @@ import run as evrun
 
 def fixture(value, replays):
     """a value naming a file of the repository (gb/..., replays/...) becomes its absolute path; None when missing"""
-    for base in (replays, ROOT):
+    for base in (replays, os.path.dirname(replays), ROOT):
         p = os.path.join(base, value)
         if os.path.isfile(p):
             return p
