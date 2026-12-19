@@ -15,9 +15,11 @@ What the record holds, as the Japanese Mobile Stadium's own battle records do (f
 random rolls are not the game's, so the steering file tells the port what each roll has to give (see replay_steer.c).
 The record holds 103 command phases; the steering file repeats every phase's commands (C lines) so the port plays
 battles up to the game's phase counter limit of 255. A 6-against-6 battle uses the port's extension of the record
-(part byte 0x1D3 = 6, order bytes 0x1D4-0x1D9; retail records hold 3 order bytes and a zero there).
+(part byte 0x1D3 = how many are brought, 1-6, with that many order bytes from 0x1D4; retail records hold 3 order
+bytes and a zero there). Pokémon the log never showed (a forfeit before the whole team came out) are left out.
 
-Showdown only reveals what was used: unrevealed moves are left empty and unrevealed items are none. Levels come from
+Showdown only reveals what was used: unrevealed moves are left empty and unrevealed items are none (except the
+items in SIGNATURE_ITEMS, such as Marowak's Thick Club, which never show in a log). Levels come from
 the log (100 when it names none), DVs and Stat Exp are the maximum (Showdown's Gen 2 defaults), happiness 255
 (Return) and every move has 3 PP Ups. A Hidden Power's type is the first of HP_PREFERENCE that gives every
 effectiveness message the log shows (or --hidden-power), and its DVs are the highest that give that type.
@@ -51,6 +53,8 @@ HP_PREFERENCE = ["ICE", "ELECTRIC", "GRASS", "FIRE", "BUG", "WATER", "FIGHTING",
 MOVE_ALIASES = {"FEINTATTACK": "FAINTATTACK", "HIGHJUMPKICK": "HIJUMPKICK", "VISEGRIP": "VICEGRIP",
                 "PSYCHIC": "PSYCHICM", "SMELLINGSALT": "SMELLINGSALTS"}
 ITEM_ALIASES = {"BRIGHTPOWDER": "BRIGHTPOWDER", "TWISTEDSPOON": "TWISTEDSPOON", "BLACKGLASSES": "BLACKGLASSES"}
+# items a Pokemon holds when the log never shows one: the ones it is only ever used with (the log cannot reveal them)
+SIGNATURE_ITEMS = {"MAROWAK": "Thick Club", "CUBONE": "Thick Club", "PIKACHU": "Light Ball", "FARFETCHD": "Stick"}
 PROTECT_MOVES = ("Protect", "Detect", "Endure")
 RAMPAGE_MOVES = ("Outrage", "Thrash", "Petal Dance")
 CALLING_MOVES = ("Metronome", "Mirror Move")   # the moves they call are not the caller's own
@@ -298,6 +302,11 @@ class Replay:
             self.active[side] = m
             return
         if t is None:
+            # before the first turn: items that act on switching in (Berserk Gene)
+            if tag == "-enditem" and side and len(f) > 3:
+                self.active[side].reveal_item(f[3])
+            elif tag in ("-boost", "-heal", "-damage") and side and "[from] item:" in frm:
+                self.active[side].reveal_item(frm.split("item:", 1)[1].strip())
             return
         cmd = self.phases[t["phase"]]
         i = 0 if side == "p1" else 1
@@ -415,6 +424,10 @@ class Replay:
         elif tag == "-activate" and side and len(f) > 3:
             what = f[3]
             if what == "confusion":
+                # the confused Pokemon's action starts here (it may hurt itself and not move)
+                t["actor"] = side
+                if t["first"] is None:
+                    t["first"] = side
                 self.act(side)["conf"] = "s"
                 self.act(side).setdefault("confhit", 0)
             elif what == "move: Attract":
@@ -428,6 +441,9 @@ class Replay:
         elif tag == "-end" and side and len(f) > 3:
             what = f[3]
             if what == "confusion" and "[silent]" not in f:
+                t["actor"] = side
+                if t["first"] is None:
+                    t["first"] = side
                 self.act(side)["conf"] = "w"
             elif what in ("Substitute", "move: Substitute") and actor and actor != side:
                 self.act(actor)["sub"] = 1
@@ -516,6 +532,8 @@ def build(args):
         for m in side:
             if "Hidden Power" in m.moves:
                 r.guess_hidden_power(m)
+            if not m.item_known and key(m.species) in SIGNATURE_ITEMS:
+                m.item = SIGNATURE_ITEMS[key(m.species)]
     phases = r.phases
     if len(phases) > MAX_PHASES:
         r.warnings.append("%d command phases: the game counts to %d, so the watch stops at %s" % (
@@ -582,12 +600,16 @@ def build(args):
         part[12] = 1
         part[13:13 + len(short)] = short.encode()
         struct.pack_into("<H", part, 0x24, tid)
-        for i, m in enumerate(r.teams[side]):
-            part[0x28 + i * 60: 0x28 + (i + 1) * 60] = entry(m, tid, short)
+        for i in range(6):
+            if i < len(r.teams[side]):
+                part[0x28 + i * 60: 0x28 + (i + 1) * 60] = entry(r.teams[side][i], tid, short)
+            else:
+                # a Pokemon the log never showed: an empty row, its names terminated (the Battle Data screen prints them)
+                part[0x28 + i * 60 + 0x24: 0x28 + i * 60 + 0x3B] = b"\x50" * 0x17
         n = len(r.teams[side])
-        part[0x1D3] = 6 if n > 3 else 0      # the port's 6-of-6 extension (73C80.c)
-        for i in range(6 if n > 3 else 3):
-            part[0x1D4 + i] = i if i < n else 0
+        part[0x1D3] = n                      # the port's extension (73C80.c): bring every Pokemon the log showed
+        for i in range(n):
+            part[0x1D4 + i] = i
         record[p * 476:(p + 1) * 476] = part
     rec = bytearray(0x6C)
     struct.pack_into("<I", rec, 0, args.seed)
