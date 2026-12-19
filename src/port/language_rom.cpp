@@ -1092,6 +1092,22 @@ extern "C" const char* Port_DebugTextTranslate(const char* text) {
     return it != ids.end() ? Port_GameTextString(it->second) : text;
 }
 
+// The debug menu's text file 0x42 keeps three names in romaji in the US ROM: the menu's おがわのゆ ("Ogawanoyu"), the
+// Back Up Editor's title バッかつくん ("BAKKATSUKUN"), as every western ROM does, and its ジムリーダー・ジョウト row
+// ("GYM LEADER-JYOTO"), which only the English text spells so (the other ROMs and the AI translations write JOHTO). The
+// Japanese ROM's font draws its own kana, so it keeps them.
+extern "C" const char* Port_DebugMenuTextOverride(int file, int index) {
+    if (file != 0x42 || JapaneseFont()) return nullptr;
+    switch (index) {
+        case 5: return Port_GameTextString("DEBUG_MENU_OGAWANOYU");
+        case 75: return Port_GameTextString("DEBUG_BACKUP_TITLE");
+        case 86:
+            return gLang == nullptr && CurrentTextLanguage() == "en" ? Port_GameTextString("DEBUG_BACKUP_GYM_LEADER_JOHTO")
+                                                                     : nullptr;
+        default: return nullptr;
+    }
+}
+
 // ---- text drawn in the Unicode glyphs (47580.c, text_glyphs.cpp) -----------------------------------------------------
 
 extern "C" int Port_TextGlyphsActive(void) {

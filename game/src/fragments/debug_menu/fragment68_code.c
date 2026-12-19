@@ -28,8 +28,6 @@ extern void func_800499EC(void); // PORT: declaration kept from the port branch 
 
 // PORT: rows the port adds after the ROM's 16 (debug_menu_extras.c): the driver (65820.c) runs choice 17 + i.
 extern s32 Port_DebugMenu_ExtraCount(void);
-extern const char *Port_GameTextString(const char *id); // PORT: language_rom.h
-extern int Port_LangRomJapaneseFont(void);              // PORT: language_rom.cpp
 extern const char *Port_DebugMenu_ExtraName(s32 index);
 #define DEBUG_MENU_ROWS (16 + Port_DebugMenu_ExtraCount())
 
@@ -85,11 +83,6 @@ void func_8F000098(void) {
     Font_DisableTwoCycleTexturing();
     for (index = 0, entry_id = &D_8F0008F0; index != 16; index++, entry_id++) {
         text = func_8004C874(0x42, *entry_id);
-        if (*entry_id == 5 && !Port_LangRomJapaneseFont()) {
-            // PORT: "Ogawanoyu", the romanized おがわのゆ (Ogawa's bathhouse), translated (port.csv); the Japanese
-            // ROM's font draws the original
-            text = Port_GameTextString("DEBUG_MENU_OGAWANOYU");
-        }
         if (index == D_8F000920) {
             func_8004972C(0xFF, 0xFF, 0, 0xFF);
         } else {

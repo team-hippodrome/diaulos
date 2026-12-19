@@ -295,8 +295,10 @@ void func_8FA00AC8(void) {
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 20, "Battle 2 = %02X %02X %02X %02X %02X", b5C[7], b5C[8], b5C[9], b5C[10], b5C[11]);
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 30, "Battle 3 = %02X %02X %02X %02X", b5C[12], b5C[13], b5C[14], b5C[15]);
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 40, "Battle Class 0x%02X, 0x%02X, 0x%02X", b4C[0], b4C[1], b4C[2]);
-    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 50, "Kentei Class 0x%02X, 0x%02X, 0x%02X", b4C[3], b4C[4], b4C[5]);
-    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 60, "Ohanashi 0x%02X, 0x%02X, 0x%02X", D_8FA02020[0], D_8FA02021[0], D_8FA02022[0]);
+    // PORT: the romaji "Kentei Class" (検定, the Academy's tests) and "Ohanashi" (おはなし, its lessons: CLASS in the US
+    // Academy menu) in English, as the other lines are (the debug font draws ASCII only)
+    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 50, "Test Class 0x%02X, 0x%02X, 0x%02X", b4C[3], b4C[4], b4C[5]);
+    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 60, "Lessons 0x%02X, 0x%02X, 0x%02X", D_8FA02020[0], D_8FA02021[0], D_8FA02022[0]);
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 70, "MEDAL 0x%02X", D_8FA01990);
     HAL_Printf(D_8FA01988, D_8FA0198C + D_8FA01984 * 10, ">");
     func_800499EC();

@@ -6505,10 +6505,10 @@ DEBUG_AI_FREEZE,Freeze,Congelación,こおり,Congelamento,Gefroren,얼음,Gel,C
 DEBUG_AI_PARALYSIS,Paralysis,Parálisis,まひ,Paralisia,Paralyse,마비,Paralysie,Paralisi,Debug menu AI Editor (えーあいつく〜る): row label まひ
 DEBUG_AI_FLINCH,Flinch,Retroceso,ひるみ,Recuo,Zurückschrecken,풀죽음,Peur,Tentennamento,Debug menu AI Editor (えーあいつく〜る): row label ひるみ
 DEBUG_AI_CONFUSION,Confusion,Confusión,こんらん,Confusão,Verwirrung,혼란,Confusion,Confusione,Debug menu AI Editor (えーあいつく〜る): row label こんらん
-DEBUG_AI_LEECH_SEED,Leech Seed,Drenadoras,やどりぎ,,Egelsamen,씨뿌리기,Vampigraine,Parassiseme,Debug menu AI Editor (えーあいつく〜る): row label やどりぎ
-DEBUG_AI_ENCORE,Encore,Otra Vez,アンコール,,Zugabe,앙코르,Encore,Ripeti,Debug menu AI Editor (えーあいつく〜る): row label アンコール
-DEBUG_AI_ATTRACT,Attract,Atracción,メロメロ,,Anziehung,헤롱헤롱,Attraction,Attrazione,Debug menu AI Editor (えーあいつく〜る): row label メロメロ
-DEBUG_AI_CURSE,Curse,Maldición,のろい,,Fluch,저주,Malédiction,Maledizione,Debug menu AI Editor (えーあいつく〜る): row label のろい
+DEBUG_AI_LEECH_SEED,Leech Seed,Drenadoras,やどりぎ,,Egelsamen,씨뿌리기,Vampigraine,Parassiseme,"Debug menu AI Editor (えーあいつく〜る): row label やどりぎ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_ENCORE,Encore,Otra Vez,アンコール,,Zugabe,앙코르,Encore,Ripeti,"Debug menu AI Editor (えーあいつく〜る): row label アンコール; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_ATTRACT,Attract,Atracción,メロメロ,,Anziehung,헤롱헤롱,Attraction,Attrazione,"Debug menu AI Editor (えーあいつく〜る): row label メロメロ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_CURSE,Curse,Maldición,のろい,,Fluch,저주,Malédiction,Maledizione,"Debug menu AI Editor (えーあいつく〜る): row label のろい; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
 DEBUG_AI_ATTACK_UP,Attack Up,Ataque +,こうげきUP,Ataque +,Angriff +,공격 UP,Attaque +,Attacco +,Debug menu AI Editor (えーあいつく〜る): row label こうげきUP
 DEBUG_AI_DEFENSE_UP,Defense Up,Defensa +,ぼうぎょUP,Defesa +,Verteid. +,방어 UP,Défense +,Difesa +,Debug menu AI Editor (えーあいつく〜る): row label ぼうぎょUP
 DEBUG_AI_SPEED_UP,Speed Up,Velocidad +,すばやさUP,Velocidade +,Initiative +,스피드 UP,Vitesse +,Velocità +,Debug menu AI Editor (えーあいつく〜る): row label すばやさUP
@@ -6523,33 +6523,33 @@ DEBUG_AI_SP_ATK_DOWN,Sp. Atk Down,At. Esp. -,とくこうDW,At. Esp. -,Sp.-Angr.
 DEBUG_AI_SP_DEF_DOWN,Sp. Def Down,Def. Esp. -,とくぼうDW,Def. Esp. -,Sp.-Vert. -,특방 DOWN,Déf. Spé. -,Dif. Sp. -,Debug menu AI Editor (えーあいつく〜る): row label とくぼうDW
 DEBUG_AI_ACCURACY_DOWN,Accuracy Down,Precisión -,ヒットDW,Precisão -,Genauigk. -,명중 DOWN,Précision -,Precisione -,Debug menu AI Editor (えーあいつく〜る): row label ヒットDW
 DEBUG_AI_EVASION_DOWN,Evasion Down,Evasión -,かいひDW,Evasão -,Fluchtw. -,회피 DOWN,Esquive -,Elusione -,Debug menu AI Editor (えーあいつく〜る): row label かいひDW
-DEBUG_AI_LIGHT_SCREEN,Light Screen,Pantalla de Luz,ひかりのかべ,,Lichtschild,빛의장막,Mur Lumière,Schermoluce,Debug menu AI Editor (えーあいつく〜る): row label ひかりのかべ
-DEBUG_AI_MIST,Mist,Neblina,しろいきり,,Weißnebel,흰안개,Brume,Nebbia,Debug menu AI Editor (えーあいつく〜る): row label しろいきり
-DEBUG_AI_FOCUS_ENERGY,Focus Energy,Centrar Energía,きあいだめ,,Energiefokus,기충전,Puissance,Focalenergia,Debug menu AI Editor (えーあいつく〜る): row label きあいだめ
-DEBUG_AI_REFLECT,Reflect,Reflejo,リフレクター,,Reflektor,리플렉터,Protection,Riflesso,Debug menu AI Editor (えーあいつく〜る): row label リフレクター
-DEBUG_AI_DISABLE,Disable,Anulación,かなしばり,,Aussetzer,사슬묶기,Entrave,Inibitore,Debug menu AI Editor (えーあいつく〜る): row label かなしばり
-DEBUG_AI_SUNNY_DAY,Sunny Day,Día Soleado,にほんばれ,,Sonnentag,쾌청,Zénith,Giornodisole,Debug menu AI Editor (えーあいつく〜る): row label にほんばれ
-DEBUG_AI_RAIN_DANCE,Rain Dance,Danza de Lluvia,あまごい,,Regentanz,비바라기,Danse Pluie,Pioggiadanza,Debug menu AI Editor (えーあいつく〜る): row label あまごい
-DEBUG_AI_SANDSTORM,Sandstorm,Tormenta de Arena,すなあらし,,Sandsturm,모래바람,Tempête de Sable,Terrempesta,Debug menu AI Editor (えーあいつく〜る): row label すなあらし
+DEBUG_AI_LIGHT_SCREEN,Light Screen,Pantalla Luz,ひかりのかべ,,Lichtschild,빛의장막,Mur Lumière,Schermo-Luce,"Debug menu AI Editor (えーあいつく〜る): row label ひかりのかべ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_MIST,Mist,Neblina,しろいきり,,Weißnebel,흰안개,Brume,Nebbia,"Debug menu AI Editor (えーあいつく〜る): row label しろいきり; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_FOCUS_ENERGY,Focus Energy,Foco Energía,きあいだめ,,Energiefokus,기충전,Puissance,Focalenergia,"Debug menu AI Editor (えーあいつく〜る): row label きあいだめ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_REFLECT,Reflect,Reflejo,リフレクター,,Reflektor,리플렉터,Protection,Riflesso,"Debug menu AI Editor (えーあいつく〜る): row label リフレクター; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_DISABLE,Disable,Anulación,かなしばり,,Aussetzer,사슬묶기,Entrave,Inibitore,"Debug menu AI Editor (えーあいつく〜る): row label かなしばり; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SUNNY_DAY,Sunny Day,Día Soleado,にほんばれ,,Sonnentag,쾌청,Zénith,Giornodisole,"Debug menu AI Editor (えーあいつく〜る): row label にほんばれ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_RAIN_DANCE,Rain Dance,Danza Lluvia,あまごい,,Regentanz,비바라기,Danse Pluie,Pioggiadanza,"Debug menu AI Editor (えーあいつく〜る): row label あまごい; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SANDSTORM,Sandstorm,Tormenta Arena,すなあらし,,Sandsturm,모래바람,Tempête de Sable,Terrempesta,"Debug menu AI Editor (えーあいつく〜る): row label すなあらし; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
 DEBUG_AI_NO_ESCAPE,No Escape,Sin escape,にげられない,Sem fuga,Kein Entkommen,도망칠 수 없음,Fuite impossible,Niente fuga,Debug menu AI Editor (えーあいつく〜る): on/off value にげられない
-DEBUG_AI_BATON_PASS,Baton Pass,Relevo,バトンタッチ,,Stafette,배턴터치,Relais,Staffetta,Debug menu AI Editor (えーあいつく〜る): row label バトンタッチ
-DEBUG_AI_METRONOME,Metronome,Metrónomo,ゆびふり,,Metronom,손가락흔들기,Métronome,Metronomo,Debug menu AI Editor (えーあいつく〜る): row label ゆびふり
-DEBUG_AI_CONVERSION,Conversion,Conversión,テクスチャ,,Umwandlung,텍스처,Conversion,Conversione,Debug menu AI Editor (えーあいつく〜る): row label テクスチャ
-DEBUG_AI_CONVERSION_2,Conversion 2,Conversión 2,テクスチャ2,,Umwandlung 2,텍스처2,Conversion 2,Conversione2,Debug menu AI Editor (えーあいつく〜る): row label テクスチャ2
-DEBUG_AI_LOCK_ON,Lock-On,Fijar Blanco,ロックオン,,Zielschuss,록온,Verrouillage,Localizza,Debug menu AI Editor (えーあいつく〜る): row label ロックオン
-DEBUG_AI_SPITE,Spite,Rencor,うらみ,,Groll,원한,Dépit,Dispetto,Debug menu AI Editor (えーあいつく〜る): row label うらみ
+DEBUG_AI_BATON_PASS,Baton Pass,Relevo,バトンタッチ,,Staffette,배턴터치,Relais,Staffetta,"Debug menu AI Editor (えーあいつく〜る): row label バトンタッチ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_METRONOME,Metronome,Metrónomo,ゆびふり,,Metronom,손가락흔들기,Métronome,Metronomo,"Debug menu AI Editor (えーあいつく〜る): row label ゆびふり; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_CONVERSION,Conversion,Conversión,テクスチャ,,Umwandlung,텍스처,Adaptation,Conversione,"Debug menu AI Editor (えーあいつく〜る): row label テクスチャ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_CONVERSION_2,Conversion 2,Conversión 2,テクスチャ2,,Umwandlung 2,텍스처2,Adaptation 2,Conversione2,"Debug menu AI Editor (えーあいつく〜る): row label テクスチャ2; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_LOCK_ON,Lock-On,Fijar Blanco,ロックオン,,Zielschuss,록온,Verrouillage,Localizza,"Debug menu AI Editor (えーあいつく〜る): row label ロックオン; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SPITE,Spite,Rencor,うらみ,,Groll,원한,Dépit,Dispetto,"Debug menu AI Editor (えーあいつく〜る): row label うらみ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
 DEBUG_AI_STATUS_CURE,Status Cure,Curar estado,ちりょう,Curar status,Statusheilung,상태 치료,Soin statut,Cura stato,Debug menu AI Editor (えーあいつく〜る): row label ちりょう
-DEBUG_AI_THIEF,Thief,Ladrón,どろぼう,,Raub,도둑질,Larcin,Furto,Debug menu AI Editor (えーあいつく〜る): row label どろぼう
-DEBUG_AI_SLEEP_TALK,Sleep Talk,Sonámbulo,ねごと,,Schlafrede,잠꼬대,Blabla Dodo,Sonnolalia,Debug menu AI Editor (えーあいつく〜る): row label ねごと
-DEBUG_AI_PROTECT,Protect,Protección,まもる,,Schutzschild,방어,Abri,Protezione,Debug menu AI Editor (えーあいつく〜る): row label まもる
-DEBUG_AI_SPIKES,Spikes,Púas,まきびし,,Stachler,압정뿌리기,Picots,Punte,Debug menu AI Editor (えーあいつく〜る): row label まきびし
-DEBUG_AI_FORESIGHT,Foresight,Visión,みやぶる,,Scharfblick,꿰뚫어보기,Clairvoyance,Preveggenza,Debug menu AI Editor (えーあいつく〜る): row label みやぶる
-DEBUG_AI_PERISH_SONG,Perish Song,Canto Mortal,ほろび,,Abgesang,멸망의노래,Requiem,Ultimocanto,Debug menu AI Editor (えーあいつく〜る): row label ほろび
-DEBUG_AI_SAFEGUARD,Safeguard,Velo Sagrado,しんぴ,,Bodyguard,신비의부적,Rune Protect,Salvaguardia,Debug menu AI Editor (えーあいつく〜る): row label しんぴ
-DEBUG_AI_FUTURE_SIGHT,Future Sight,Premonición,みらい,,Seher,미래예지,Prescience,Divinazione,Debug menu AI Editor (えーあいつく〜る): row label みらい
+DEBUG_AI_THIEF,Thief,Ladrón,どろぼう,,Raub,도둑질,Larcin,Furto,"Debug menu AI Editor (えーあいつく〜る): row label どろぼう; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SLEEP_TALK,Sleep Talk,Sonámbulo,ねごと,,Schlafrede,잠꼬대,Blabla Dodo,Sonnolalia,"Debug menu AI Editor (えーあいつく〜る): row label ねごと; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_PROTECT,Protect,Protección,まもる,,Schutzschild,방어,Abri,Protezione,"Debug menu AI Editor (えーあいつく〜る): row label まもる; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SPIKES,Spikes,Púas,まきびし,,Stachler,압정뿌리기,Picots,Punte,"Debug menu AI Editor (えーあいつく〜る): row label まきびし; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_FORESIGHT,Foresight,Profecía,みやぶる,,Gesichte,꿰뚫어보기,Clairvoyance,Preveggenza,"Debug menu AI Editor (えーあいつく〜る): row label みやぶる; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_PERISH_SONG,Perish Song,Canto Mortal,ほろび,,Abgesang,멸망의노래,Requiem,Ultimocanto,"Debug menu AI Editor (えーあいつく〜る): row label ほろび; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SAFEGUARD,Safeguard,Velo Sagrado,しんぴ,,Bodyguard,신비의부적,Rune Protect,Salvaguardia,"Debug menu AI Editor (えーあいつく〜る): row label しんぴ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_FUTURE_SIGHT,Future Sight,Premonición,みらい,,Seher,미래예지,Prescience,Divinazione,"Debug menu AI Editor (えーあいつく〜る): row label みらい; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
 DEBUG_AI_HP_RECOVERY,HP Recovery,Recuperar PS,かいふく,Recuperar HP,KP-Heilung,HP 회복,Récup. PV,Recupero PS,Debug menu AI Editor (えーあいつく〜る): row label かいふく
-DEBUG_AI_MIMIC,Mimic,Mímica,ものまね,,Mimikry,흉내내기,Copie,Mimica,Debug menu AI Editor (えーあいつく〜る): row label ものまね
-DEBUG_AI_WHIRLWIND,Whirlwind,Torbellino,ふきとばし,,Wirbelwind,날려버리기,Cyclone,Turbine,Debug menu AI Editor (えーあいつく〜る): row label ふきとばし
+DEBUG_AI_MIMIC,Mimic,Mimético,ものまね,,Mimikry,흉내내기,Copie,Mimica,"Debug menu AI Editor (えーあいつく〜る): row label ものまね; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_WHIRLWIND,Whirlwind,Remolino,ふきとばし,,Wirbelwind,날려버리기,Cyclone,Turbine,"Debug menu AI Editor (えーあいつく〜る): row label ふきとばし; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
 DEBUG_AI_TYPE_CALC,Type Matchups,Cálculo de tipos,ぞくせいけいさん,Cálculo de tipos,Typberechnung,타입 계산,Calcul des types,Calcolo tipi,Debug menu AI Editor (えーあいつく〜る): row label ぞくせいけいさん
 DEBUG_AI_SELF_SWITCH,Switch Self Out,Cambio propio,じぶんこうかん,Troca própria,Selbst wechseln,자기 교체,Changement propre,Cambio proprio,Debug menu AI Editor (えーあいつく〜る): row label じぶんこうかん
 DEBUG_AI_PREDICT_SWITCH,Predict Switches,Prever cambios,こうかんすいそく,Prever trocas,Wechsel vorhersagen,교체 예측,Prévoir changements,Prevedi cambi,Debug menu AI Editor (えーあいつく〜る): row label こうかんすいそく
@@ -6575,3 +6575,5 @@ DEBUG_MENU_BATTLE_DEBUG,Battle Debug,Depuración de combates,バトルデバッ�
 DEBUG_MENU_MOVE_DEBUG,Move Debug,Depuración de movimientos,わざデバッグ,Depuração de Golpes,Attacken-Debug,기술 디버그,Débogage des capacités,Debug mosse,Debug menu row the port adds: play any move (debug_move.c)
 DEBUG_MENU_CREDITS,Credits,Créditos,スタッフロール,Créditos,Abspann,스태프 롤,Générique de fin,Titoli di coda,"Debug menu row the port adds: the ending and credits (debug_credits.c); same words as the ROM's ""Staff Roll"" row"
 DEBUG_MENU_OPTIONS,Options,Opciones,オプション,Opções,Optionen,옵션,Options,Opzioni,Debug menu row the port adds: the normal Options screen (debug_options.c); same word as the main menu's OPTIONS
+DEBUG_BACKUP_TITLE,Backup Buddy,Ayudante de copias,バッかつくん,Parceiro de Backup,Backup-Kumpel,백업 군,Copain Sauvegarde,Amico Backup,"Debug menu Back Up Editor's title (the ROM's ""BAKKATSUKUN"", バッかつくん: a pet name for the backup tool, like ""-kun"")"
+DEBUG_BACKUP_GYM_LEADER_JOHTO,GYM LEADER-JOHTO,LÍDER DE GIM - JOHTO,ジムリーダー・ジョウト,LÍDER DE GINÁSIO-JOHTO,ARENALEITER - JOHTO,체육관 관장-성도,CHAMPION-JOHTO,CAPOPALESTRA-JOHTO,"Debug menu Back Up Editor row: Gym Leader Castle Johto progress (the ROM spells it ""JYOTO"")"

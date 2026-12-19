@@ -83,6 +83,9 @@ const char* Port_GameTextString(const char* id);
 // The debug tools' Japanese strings (EUC-JP, which the US font draws as garbage) as their port.csv translation in the
 // current text language; any other text as it is. With the Japanese ROM's font the original draws, so it stays.
 const char* Port_DebugTextTranslate(const char* text);
+// The debug menu's strings (text file 0x42) that the US ROM leaves in romaji ("Ogawanoyu", "BAKKATSUKUN", "JYOTO") as
+// their port.csv translation in the current text language (4CC20.c func_8004C874); nullptr for any other string.
+const char* Port_DebugMenuTextOverride(int file, int index);
 
 // Whether the game's text is drawn in the Unicode glyphs (text_glyphs.h) rather than the game font: the Portuguese,
 // Japanese and Korean AI translations. A character past Latin-1 is two bytes in the rebuilt text (lead 0x81-0x8F,

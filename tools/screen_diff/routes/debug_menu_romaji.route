@@ -1,0 +1,16 @@
+# The debug menu's romaji (port.csv DEBUG_* rows translate them): Ogawanoyu's "Kentei Class"/"Ohanashi" lines and
+# the Back Up Editor's (7th row) title BAKKATSUKUN and its GYM LEADER-JYOTO row. Run with the debug menu ROM (jrra's
+# patch, ROM = the patched copy) on both sides. Title -> main menu -> Options (= debug menu).
+2050 shot:title
+50 START
+350 shot:gpcheck
+50 A
+300 shot:mainmenu
+LEFT 60 UP 60 shot:options_cursor
+A 500 shot:debug_menu
+DOWN 15 DOWN 15 DOWN 15 DOWN 15 30 shot:debug_menu_ogawanoyu
+A 400 shot:ogawanoyu
+B 300 shot:back_to_menu
+DOWN 15 DOWN 15 30 shot:debug_menu_backup_editor
+A 300 shot:backup_editor
+DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 DOWN 15 30 shot:backup_editor_bottom
