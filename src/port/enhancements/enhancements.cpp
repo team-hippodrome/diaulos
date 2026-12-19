@@ -88,6 +88,14 @@ extern "C" void Port_Enh_SetFocusBandFutureSightFixEnabled(int on) {
     SetSetting("gEnhancements.FocusBandFutureSightFix", on);
 }
 
+extern "C" int Port_Enh_SleepClauseIgnoresRestEnabled(void) {
+    return Setting("PORT_SLEEP_CLAUSE_IGNORES_REST", "gEnhancements.SleepClauseIgnoresRest"); // on by default
+}
+
+extern "C" void Port_Enh_SetSleepClauseIgnoresRestEnabled(int on) {
+    SetSetting("gEnhancements.SleepClauseIgnoresRest", on);
+}
+
 extern "C" int Port_Enh_MysteryGiftRollFixEnabled(void) {
     return Setting("PORT_MYSTERY_GIFT_ROLL_FIX", "gEnhancements.MysteryGiftRollFix"); // on by default
 }
