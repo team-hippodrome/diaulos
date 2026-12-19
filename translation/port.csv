@@ -50,7 +50,7 @@ prueba antes de superar el CASTILLO.","ホッホー！ そう あわてるな！
 城を 制覇する前に 最後の 試験が あるぞ！","Ho, ho! Não tão rápido! Ainda falta uma última
 prova antes de você conquistar o CASTELO!","Ho, ho! Nicht so schnell! Bevor du die BURG
 meisterst, wartet noch eine letzte Prüfung!","호, 호! 그렇게 서두르지 말게!
-성을 클리어하기 전에 마지막 시험이 남았네!","Ho, ho ! Pas si vite ! Une dernière épreuve
+성을 제패하기 전에 마지막 시험이 남았네!","Ho, ho ! Pas si vite ! Une dernière épreuve
 t'attend avant de conquérir le CHATEAU !","Oh, oh! Non così in fretta! Ti aspetta
 un'ultima prova prima di conquistare la ROCCA!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle (he is the castle's last trainer). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_GREETING_RESEARCH,"If you made it this far, we must battle!
@@ -86,7 +86,7 @@ dónde te lleva la picardía de la calle!","学校なんて いらないって�
 その 世わたりで どこまで 行けるか 見せてもらおう！","Bom demais para a escola? Vamos ver até onde
 a malandragem vai te levar!","Zu cool für die Schule? Mal sehen, wie weit
 dich deine Straßenschläue bringt!","학교 따윈 필요 없다고?
-길거리 요령으로 어디까지 갈 수 있나 보세!","Trop cool pour l'école ? Voyons jusqu'où
+그 처세술로 어디까지 갈 수 있나 보세!","Trop cool pour l'école ? Voyons jusqu'où
 ton sens de la débrouille te mènera !","Troppo in gamba per la scuola? Vediamo fin
 dove ti porterà la furbizia di strada!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player never went to the Academy. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_SEND_OUT,#26 is ideal for this situation.,#26 es ideal para esta situación.,この 場面には #26が 最適だ。,#26 é ideal para esta situação.,#26 ist ideal für diese Situation.,이 상황에 딱 맞는 건 #26일세!,#26 est idéal dans cette situation.,#26 è l'ideale in questa situazione.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): sends a Pokémon out after calling one back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
@@ -97,7 +97,7 @@ the grand scheme of things!","¡Un golpe crítico así apenas importa en el
 cómputo general!","その程度の 急所など 大局から 見れば
 ささいな ことだ！","Um golpe crítico desses mal importa no
 quadro geral!","So ein Volltreffer spielt im großen Ganzen
-kaum eine Rolle!","그런 급소 공격쯤은 큰 그림에서 보면
+kaum eine Rolle!","그런 급소 공격쯤은 대국적으로 보면
 별것 아닐세!","Un coup critique comme ça ne change presque
 rien dans l'ensemble !","Un brutto colpo così conta poco nel
 quadro generale!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his Pokémon landed a critical hit. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
@@ -125,10 +125,10 @@ ganar un tiempo.","よく 見ておけ！ これを
 手番を かせぐ というのだ。","Preste atenção, aluno! Isso se chama
 ganhar um tempo.","Aufgepasst, Schüler! Das nennt man
 einen Tempogewinn.","잘 봐 두게, 학생! 이걸
-템포를 번다고 하는 걸세.","Sois attentif, élève ! C'est ce qu'on appelle
+선수를 잡는다고 하는 걸세.","Sois attentif, élève ! C'est ce qu'on appelle
 gagner un temps.","Attento, studente! Questo si chiama
 guadagnare un tempo.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he used EXPLOSION (a chess term: a move that wins time). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_TEMPO_LOST,...and that is called losing a tempo.,...y eso se llama perder un tiempo.,……そして これが 手番を 失う というのだ。,...e isso se chama perder um tempo.,...und das nennt man einen Tempoverlust.,...그리고 이걸 템포를 잃는다고 하지.,"...et ça, ça s'appelle perdre un temps.",...e questo si chiama perdere un tempo.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his EXPLOSION hit a Pokémon that shrugged it off (follows PORT_EARL_TEMPO_GAINED). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_TEMPO_LOST,...and that is called losing a tempo.,...y eso se llama perder un tiempo.,……そして これが 手番を 失う というのだ。,...e isso se chama perder um tempo.,...und das nennt man einen Tempoverlust.,...그리고 이걸 선수를 빼앗긴다고 하지.,"...et ça, ça s'appelle perdre un temps.",...e questo si chiama perdere un tempo.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his EXPLOSION hit a Pokémon that shrugged it off (follows PORT_EARL_TEMPO_GAINED). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_SCHOOL_BOARD,"The school board can't stop me from
 doing this!","¡El consejo escolar no puede impedirme
 hacer esto!","学校の 理事会でも
