@@ -1,0 +1,10 @@
+# Options (debug menu row 20): the game's own Options menu, opened from the debug menu. Cycle Sound once, then leave
+# as options.route does (B: "Save and quit?", B: cancel, A on Quit, "Quit without saving"): back to the debug menu
+# with the cursor on Options.
+# Run with --port-only --port-env PORT_BOOT_SCENE=debug:20 --port-env PORT_BOOT_SCENE_CHECK=0
+2100 shot:options
+A 400 shot:sound_mono
+B 300 shot:save_prompt
+B 300 shot:save_prompt_cancel
+A 300 shot:save_prompt_quit
+DOWN 30 A 600 shot:debug_menu_back
