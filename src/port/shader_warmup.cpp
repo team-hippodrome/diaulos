@@ -5,6 +5,11 @@
 // (src/port/shader_warmup.txt, the programs the stored recordings draw: tools/shader_list.py) plus the ones this
 // installation drew before (shaders.txt next to plethron.cfg.json, extended as new ones are drawn).
 // PORT_NO_SHADER_WARMUP=1: no warm-up (still records). PORT_SHADER_LIST=<file>: record into that file instead.
+// No warm-up either when the window is never shown (PORT_HIDDEN_WINDOW, PORT_HEADLESS, PORT_NO_RENDER: replays, tests,
+// coverage runs): there is no hitch to see, a replay's frames do not depend on timing, and each program is built when
+// it is first drawn. The warm-up builds every listed program before the intro, and with several instances starting at
+// once on a cold Metal cache (a new or moved binary) Metal gives the late ones one compiler process each: 151 programs
+// one after another, 40-100 s before the intro, most of a replay's time limit. PORT_SHADER_WARMUP=1 warms up anyway.
 // PORT_TRACE_SHADERS=1 (or PORT_TRACE_PACING=1): "[shader] <id0>/<id1> built|prebuilt in X ms" per first draw.
 #include "Engine.h"
 
@@ -23,6 +28,7 @@
 #include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <set>
 #include <sstream>
 #include <string>
@@ -119,11 +125,14 @@ void BeginShaderWarmup() {
     Parse(ReadText(sListPath), ids);
     Fast::gPortShaderCreated = Record;
     const bool trace = getenv("PORT_TRACE_SHADERS") || getenv("PORT_TRACE_PACING");
+    const char* force = getenv("PORT_SHADER_WARMUP");
+    const bool wanted = force != nullptr ? strcmp(force, "0") != 0 : !WindowHidden();
     if (trace) {
         fprintf(stderr, "[shader] warm-up: %zu programs (%zu shipped, %zu from %s)%s\n", ids.size(), shipped,
-                ids.size() - shipped, sListPath.c_str(), getenv("PORT_NO_SHADER_WARMUP") ? ", off" : "");
+                ids.size() - shipped, sListPath.c_str(), getenv("PORT_NO_SHADER_WARMUP") ? ", off"
+                : !wanted ? ", off (the window is not shown)" : "");
     }
-    if (getenv("PORT_NO_SHADER_WARMUP")) return;
+    if (getenv("PORT_NO_SHADER_WARMUP") || !wanted) return;
 
     auto window = GetWindow();
     auto interpreter = window->GetInterpreterWeak().lock();

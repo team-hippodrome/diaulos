@@ -6574,3 +6574,4 @@ DEBUG_AI_YES_1,Yes (1),Sí (1),あり(1),Sim (1),Ja (1),있음 (1),Oui (1),Sì (
 DEBUG_MENU_BATTLE_DEBUG,Battle Debug,Depuración de combates,バトルデバッグ,Depuração de Batalha,Kampf-Debug,배틀 디버그,Débogage de combat,Debug lotta,Debug menu row the port adds: fight any trainer (debug_battle.c)
 DEBUG_MENU_MOVE_DEBUG,Move Debug,Depuración de movimientos,わざデバッグ,Depuração de Golpes,Attacken-Debug,기술 디버그,Débogage des capacités,Debug mosse,Debug menu row the port adds: play any move (debug_move.c)
 DEBUG_MENU_CREDITS,Credits,Créditos,スタッフロール,Créditos,Abspann,스태프 롤,Générique de fin,Titoli di coda,"Debug menu row the port adds: the ending and credits (debug_credits.c); same words as the ROM's ""Staff Roll"" row"
+DEBUG_MENU_OPTIONS,Options,Opciones,オプション,Opções,Optionen,옵션,Options,Opzioni,Debug menu row the port adds: the normal Options screen (debug_options.c); same word as the main menu's OPTIONS

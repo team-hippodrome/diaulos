@@ -97,9 +97,11 @@ void func_8F000098(void) {
         }
         func_80049064(((index / 10) * 320) + 160, ((index % 10) * 26) + 70, 1, text);
     }
-    for (index = 16; index < DEBUG_MENU_ROWS; index++) { // PORT: the port's own rows, in the second column
+    // PORT: the port's own rows, in the second column, which runs on downwards past 10 rows (a third column would
+    // start off the screen, at x 800)
+    for (index = 16; index < DEBUG_MENU_ROWS; index++) {
         func_8004972C(0xFF, 0xFF, index == D_8F000920 ? 0 : 0xFF, 0xFF);
-        func_80049064(((index / 10) * 320) + 160, ((index % 10) * 26) + 70, 1, Port_DebugMenu_ExtraName(index - 16));
+        func_80049064(320 + 160, ((index - 10) * 26) + 70, 1, Port_DebugMenu_ExtraName(index - 16));
     }
     func_800499EC();
 }

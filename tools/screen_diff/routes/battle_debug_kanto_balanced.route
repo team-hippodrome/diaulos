@@ -1,0 +1,16 @@
+# Battle Debug with the Cup format and Balanced Kanto Cup on: Blue (round 1; press L first for round 2) to his team
+# select. Port only: --port-env PORT_BOOT_SCENE=debug:17 --port-env PORT_BOOT_SCENE_CHECK=0 --port-env PORT_GLC_CONTINUES=2
+# (PORT_ENH_LOG=1 logs the Balanced rows)
+@rng 1234
+1800 shot:picker
+CD 40 UP 60 UP 60 shot:picker_blue
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
