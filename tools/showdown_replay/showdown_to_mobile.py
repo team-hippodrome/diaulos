@@ -348,12 +348,13 @@ class Replay:
                 if side in self.rampage and self.rampage[side][2] == name:
                     self.rampage[side][1] += 1
                     t["ramp_moved"].add(side)
-            elif frm:
+            elif frm and any(c in frm for c in ("Sleep Talk",) + CALLING_MOVES):
                 if "Sleep Talk" in frm:
                     m.use(name, self.warnings)
                     a["call"] = self.move(name)["id"]
                 a.setdefault("move", name)
             else:
+                # its own move (also "[from] Pursuit": Pursuit hitting a Pokemon that switches out)
                 t["actor"] = side
                 if t["first"] is None:
                     t["first"] = side
