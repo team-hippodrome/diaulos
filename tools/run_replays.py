@@ -24,6 +24,7 @@ import os, shutil, subprocess, sys, tempfile, time, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from runner_platform import BACKENDS, backend_home, actual_backend, process_options
 from replay_timeouts import timeout_for
+from clonecopy import clone_copy
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -123,15 +124,15 @@ def run_one(name, stop, env_extra, rom, update):
         if missing:
             return name, "SKIPPED", 0.0, "missing %s (not in the repository: your own cartridge dump)" % ", ".join(missing)
         if os.path.exists(save):
-            shutil.copyfile(save, env["PORT_FLASH_FILE"])  # the run writes to its copy only
+            clone_copy(save, env["PORT_FLASH_FILE"])  # the run writes to its copy only
         for k, v in env_extra.items():
             if k in files:
                 path = fixture(v)
                 if k in ("PORT_GB_SAVE", "PORT_GB_SAVE2"):  # a Game Boy save: the run writes to a fresh copy
                     copy = os.path.join(tmp, k.lower() + ".sav")
-                    shutil.copyfile(path, copy)
+                    clone_copy(path, copy)
                     if os.path.exists(path + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
-                        shutil.copyfile(path + ".mobile", copy + ".mobile")
+                        clone_copy(path + ".mobile", copy + ".mobile")
                     path = copy
                 env[k] = path
             else:

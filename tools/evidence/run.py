@@ -43,6 +43,7 @@ sys.path.insert(0, os.path.dirname(HERE))
 from evcommon import DEFAULT_BIN, ROOT, default_rom, end_frame, llvm_tool
 from runner_platform import process_options, backend_home
 from replay_timeouts import timeout_for
+from clonecopy import clone_copy
 
 _RESOLVERS = {}
 _LOCK = threading.Lock()
@@ -260,7 +261,7 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
     backend_home(env, home)
     flash_copy = os.path.join(out, "save.flash")  # the game writes its save to a per-run copy
     if flash:
-        shutil.copyfile(flash, flash_copy)
+        clone_copy(flash, flash_copy)
     sram = os.path.join(out, "save.sra")
     env.update(PORT_REPLAY=rec, PORT_STOP_AT=str(frames), PORT_SPEED="max", PORT_HIDDEN_WINDOW="1",
                PORT_EXIT_ON_FREEZE="1", PORT_EVID_BACKGROUND="1", PORT_GB_RTC="0", SDL_AUDIO_DRIVER="dummy",
@@ -290,9 +291,9 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
     # Game Boy cartridge saves are written back by the game: each run gets its own copies
     for key, name in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav")):
         if key in env_extra:
-            shutil.copyfile(env_extra[key], os.path.join(out, name))
+            clone_copy(env_extra[key], os.path.join(out, name))
             if os.path.exists(env_extra[key] + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
-                shutil.copyfile(env_extra[key] + ".mobile", os.path.join(out, name + ".mobile"))
+                clone_copy(env_extra[key] + ".mobile", os.path.join(out, name + ".mobile"))
             env_extra[key] = os.path.join(out, name)
     env.update(env_extra)
     # a recording started from an old save format etc. can wait on input for a long time: bound the run

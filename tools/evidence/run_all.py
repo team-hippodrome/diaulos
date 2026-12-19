@@ -20,7 +20,8 @@ proven coverage"). The entry's own KEY=value settings win. Debug-flag ROM
 entries (debug_*) need their own ROM: run them on a separate pass with --rom.
 Output: <out dir>/runs/<name>/ (tools/evidence/run.py output), <out dir>/summary.json, and the report in <out dir>
 (COVERAGE.md, coverage.json, UNREACHED.md). A run that crashes, freezes or times out is listed in the report; the exit
-status is 1 then.
+status is 1 then. When <out dir> is under scratch/replay-coverage, tools/scratch_cleanup.py --apply runs at the end
+(the newest two pipelines stay whole; older ones' runs and stale run output go); EVID_NO_CLEANUP=1 skips it.
 """
 import json, os, shutil, sys, time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -146,7 +147,21 @@ def main():
         if callgraph:
             cmd += ["--callgraph", callgraph]
         subprocess.run(cmd, check=False)
+    cleanup(out)
     sys.exit(1 if bad else 0)
+
+
+def cleanup(out):
+    """an out dir under scratch/replay-coverage: tools/scratch_cleanup.py --apply afterwards (old pipelines' runs,
+    stale run output), so the scratch folder does not fill the disk. EVID_NO_CLEANUP=1 skips it."""
+    if os.environ.get("EVID_NO_CLEANUP"):
+        return
+    real = os.path.realpath(out)
+    if os.sep + os.path.join("scratch", "replay-coverage") + os.sep not in real + os.sep:
+        return
+    import subprocess
+    subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(HERE), "scratch_cleanup.py"), "--apply"],
+                   check=False)
 
 
 if __name__ == "__main__":

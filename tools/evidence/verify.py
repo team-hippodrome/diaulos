@@ -28,6 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from evcommon import ROOT, REPLAYS, default_rom, end_frame, manifest
 from runner_platform import backend_home, process_options
+from clonecopy import clone_copy
 from run_all import prepare_env
 
 NORMAL_BIN = os.path.join(ROOT, "build", "diaulos.exe" if os.name == "nt" else "diaulos")
@@ -50,12 +51,12 @@ def run_one(name, stop, env_extra, args):
                               os.path.join(args["replays"], "default.flash")) if os.path.exists(p)), None)
     frames = int(stop or end_frame(rec) or 0)
     if flash:
-        shutil.copyfile(flash, os.path.join(out, "save.flash"))
+        clone_copy(flash, os.path.join(out, "save.flash"))
     for key, copy in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav")):  # the game writes these back
         if key in env_res:
-            shutil.copyfile(env_res[key], os.path.join(out, copy))
+            clone_copy(env_res[key], os.path.join(out, copy))
             if os.path.exists(env_res[key] + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
-                shutil.copyfile(env_res[key] + ".mobile", os.path.join(out, copy + ".mobile"))
+                clone_copy(env_res[key] + ".mobile", os.path.join(out, copy + ".mobile"))
             env_res[key] = os.path.join(out, copy)
     # the inherited environment without the port's own settings (the manifest's settings are added below)
     env = {k: v for k, v in os.environ.items() if not k.startswith("PORT_")}
