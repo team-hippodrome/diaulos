@@ -49,22 +49,22 @@ test before you clear the CASTLE!","¡Jo, jo! ¡No tan deprisa! Te queda una úl
 prueba antes de superar el CASTILLO.","ホッホー！ そう あわてるな！
 城を 制覇する前に 最後の 試験が あるぞ！","Ho, ho! Não tão rápido! Ainda falta uma última
 prova antes de você conquistar o CASTELO!","Ho, ho! Nicht so schnell! Bevor du die BURG
-meisterst, wartet noch eine letzte Prüfung!","호, 호! 그렇게 서두르지 마!
-성을 클리어하기 전에 마지막 시험이 남았어!","Ho, ho ! Pas si vite ! Il te reste une dernière
-épreuve avant de conquérir le CHÂTEAU !","Oh, oh! Non così in fretta! Ti aspetta un'ultima
-prova prima di conquistare il CASTELLO!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle (he is the castle's last trainer). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+meisterst, wartet noch eine letzte Prüfung!","호, 호! 그렇게 서두르지 말게!
+성을 클리어하기 전에 마지막 시험이 남았네!","Ho, ho ! Pas si vite ! Une dernière épreuve
+t'attend avant de conquérir le CHATEAU !","Oh, oh! Non così in fretta! Ti aspetta
+un'ultima prova prima di conquistare la ROCCA!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle (he is the castle's last trainer). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_GREETING_RESEARCH,"If you made it this far, we must battle!
 For research!","Si has llegado hasta aquí, ¡debemos combatir!
 ¡Por la investigación!","ここまで 来たなら たたかうしか ない！
 研究の ためにな！","Se você chegou até aqui, temos que batalhar!
 Pela pesquisa!","Wenn du es bis hierher geschafft hast, müssen
-wir kämpfen! Für die Forschung!","여기까지 왔다면 배틀해야지!
-연구를 위해서!","Si tu es arrivé jusqu'ici, nous devons nous
+wir kämpfen! Für die Forschung!","여기까지 왔다면 배틀을 해야겠군!
+연구를 위해서 말일세!","Si tu es arrivé jusqu'ici, nous devons nous
 affronter ! Pour la recherche !","Se sei arrivato fin qui, dobbiamo lottare!
 Per la ricerca!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FIRST_STAR_STUDENT,"This should be easy for a star student like
 you, right?","Esto debería ser pan comido para un alumno
-ejemplar como tú, ¿verdad?","きみのような 優等生には
+ejemplar como tú, ¿verdad?","きみのような ゆうとうせいには
 かんたんな はずだな？","Isso deve ser fácil para um aluno exemplar
 como você, né?","Für einen Musterschüler wie dich sollte das
 ein Kinderspiel sein, oder?","자네 같은 우등생에겐
@@ -72,24 +72,24 @@ ein Kinderspiel sein, oder?","자네 같은 우등생에겐
 comme toi, non ?","Per uno studente modello come te dovrebbe
 essere facile, no?","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player has the Academy's ELITE FOUR medal. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FIRST_DROPOUT,"Let's see if you're the type of dropout that
-joins SILPH CO. or the type that becomes a BIKER!","¡Veamos si eres de los que dejan los estudios y entran
-en SILPH S.A. o de los que acaban de MOTORISTA!","きみは シルフカンパニーに 入る 中退者か
-暴走族に なる 中退者か 見せてもらおう！","Vamos ver se você é o tipo de desistente que entra
-na SILPH CO. ou o que vira MOTOQUEIRO!","Mal sehen, ob du ein Schulabbrecher bist, der zu
-SILPH CO. geht, oder einer, der BIKER wird!","자네가 실프주식회사에 들어가는 중퇴생인지
-폭주족이 되는 중퇴생인지 보자고!","Voyons si tu es le genre de décrocheur qui entre
-à SYLPHE SARL ou celui qui devient MOTARD !","Vediamo se sei il tipo che molla la scuola ed entra
-alla SILPH SPA o quello che diventa CENTAURO!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player started the Academy but has not finished it (SILPH CO. and BIKER as the games name them). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+joins SILPH CO. or one that becomes a BIKER!","¡Veamos si eres de los que dejan los estudios
+y entran en SILPH S.A. o acaban de MOTORISTA!","きみは シルフカンパニーに 入る 中退者か
+暴走族に なる 中退者か 見せてもらおう！","Vamos ver se você é o tipo de desistente que
+entra na SILPH CO. ou o que vira MOTOQUEIRO!","Mal sehen, ob du ein Schulabbrecher bist, der
+zu SILPH CO. geht, oder einer, der BIKER wird!","자네가 실프주식회사에 들어가는 중퇴생인지
+폭주족이 되는 중퇴생인지 보겠네!","Voyons si tu es du genre à décrocher pour
+entrer à SYLPHE SARL ou pour devenir MOTARD !","Vediamo se lasci la scuola per entrare alla
+SILPH SPA o per diventare un CENTAURO!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player started the Academy but has not finished it (SILPH CO. and BIKER as the games name them). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FIRST_STREET_SMARTS,"Too cool for school? Let's see just how far
 street smarts will get you!","¿Demasiado guay para el colegio? ¡Veamos hasta
 dónde te lleva la picardía de la calle!","学校なんて いらないって？
 その 世わたりで どこまで 行けるか 見せてもらおう！","Bom demais para a escola? Vamos ver até onde
 a malandragem vai te levar!","Zu cool für die Schule? Mal sehen, wie weit
 dich deine Straßenschläue bringt!","학교 따윈 필요 없다고?
-길거리 요령으로 어디까지 갈 수 있나 보자!","Trop cool pour l'école ? Voyons jusqu'où
-ton sens de la débrouille te mènera !","Troppo in gamba per la scuola? Vediamo fin dove
-ti porterà la furbizia di strada!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player never went to the Academy. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_SEND_OUT,#26 is ideal for this situation.,#26 es ideal para esta situación.,この 場面には #26が 最適だ。,#26 é ideal para esta situação.,#26 ist ideal für diese Situation.,이 상황에 딱 맞는 건 #26!,#26 est idéal dans cette situation.,#26 è l'ideale in questa situazione.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): sends a Pokémon out after calling one back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+길거리 요령으로 어디까지 갈 수 있나 보세!","Trop cool pour l'école ? Voyons jusqu'où
+ton sens de la débrouille te mènera !","Troppo in gamba per la scuola? Vediamo fin
+dove ti porterà la furbizia di strada!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player never went to the Academy. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_SEND_OUT,#26 is ideal for this situation.,#26 es ideal para esta situación.,この 場面には #26が 最適だ。,#26 é ideal para esta situação.,#26 ist ideal für diese Situation.,이 상황에 딱 맞는 건 #26일세!,#26 est idéal dans cette situation.,#26 è l'ideale in questa situazione.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): sends a Pokémon out after calling one back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_CALL_BACK,"No, no, this won't do! Come back, #26!","¡No, no, así no vamos bien! ¡Vuelve, #26!",いや いや これでは だめだ！ もどれ、#26！,"Não, não, assim não dá! Volte, #26!","Nein, nein, so geht das nicht! Zurück, #26!","아니, 아니, 이러면 안 돼! 돌아와, #26!","Non, non, ça ne va pas ! Reviens, #26 !","No, no, così non va! Torna qui, #26!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): calls a Pokémon back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FAINTED,A minor setback...,Un pequeño contratiempo...,ちょっとした つまずきだ……,Um pequeno contratempo...,Ein kleiner Rückschlag...,사소한 차질일 뿐...,Un léger contretemps...,Un piccolo intoppo...,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): one of his Pokémon fainted. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_CRIT_LANDED,"A critical hit like that hardly matters in
@@ -98,7 +98,7 @@ cómputo general!","その程度の 急所など 大局から 見れば
 ささいな ことだ！","Um golpe crítico desses mal importa no
 quadro geral!","So ein Volltreffer spielt im großen Ganzen
 kaum eine Rolle!","그런 급소 공격쯤은 큰 그림에서 보면
-별것 아니야!","Un coup critique comme ça ne change presque
+별것 아닐세!","Un coup critique comme ça ne change presque
 rien dans l'ensemble !","Un brutto colpo così conta poco nel
 quadro generale!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his Pokémon landed a critical hit. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_CRIT_TAKEN,"Hmph... you weren't gambling on landing that
@@ -116,7 +116,7 @@ contrario que ALGUNOS alumnos.","その 教えを 覚えていたようだな。
 どこかの 生徒とは 大ちがいだ。","Que bom que você lembrou dessa lição, ao
 contrário de ALGUNS alunos.","Schön, dass du dir diese Lektion gemerkt hast,
 im Gegensatz zu GEWISSEN Schülern.","그 수업 내용을 기억하고 있다니 기쁘군.
-어떤 학생들과는 다르게 말이야.","Ravi que tu te souviennes de cette leçon,
+어떤 학생들과는 다르게 말일세.","Ravi que tu te souviennes de cette leçon,
 contrairement à CERTAINS élèves.","Mi fa piacere che ricordi la lezione, a
 differenza di ALCUNI studenti.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): a status move failed on his Pokémon because of its type (the player knew it would). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_TEMPO_GAINED,"Pay attention, student! This is called
@@ -125,66 +125,69 @@ ganar un tiempo.","よく 見ておけ！ これを
 手番を かせぐ というのだ。","Preste atenção, aluno! Isso se chama
 ganhar um tempo.","Aufgepasst, Schüler! Das nennt man
 einen Tempogewinn.","잘 봐 두게, 학생! 이걸
-템포를 번다고 하는 거야.","Sois attentif, élève ! C'est ce qu'on appelle
+템포를 번다고 하는 걸세.","Sois attentif, élève ! C'est ce qu'on appelle
 gagner un temps.","Attento, studente! Questo si chiama
 guadagnare un tempo.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he used EXPLOSION (a chess term: a move that wins time). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_TEMPO_LOST,....and that is called losing a tempo.,....y eso se llama perder un tiempo.,……そして これが 手番を 失う というのだ。,....e isso se chama perder um tempo.,....und das nennt man einen Tempoverlust.,....그리고 이걸 템포를 잃는다고 하지.,"....et ça, c'est ce qu'on appelle perdre un temps.",....e questo si chiama perdere un tempo.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his EXPLOSION hit a Pokémon that shrugged it off (follows PORT_EARL_TEMPO_GAINED). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_TEMPO_LOST,...and that is called losing a tempo.,...y eso se llama perder un tiempo.,……そして これが 手番を 失う というのだ。,...e isso se chama perder um tempo.,...und das nennt man einen Tempoverlust.,...그리고 이걸 템포를 잃는다고 하지.,"...et ça, ça s'appelle perdre un temps.",...e questo si chiama perdere un tempo.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his EXPLOSION hit a Pokémon that shrugged it off (follows PORT_EARL_TEMPO_GAINED). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_SCHOOL_BOARD,"The school board can't stop me from
 doing this!","¡El consejo escolar no puede impedirme
 hacer esto!","学校の 理事会でも
 これは 止められんぞ！","O conselho escolar não pode me impedir
 de fazer isso!","Die Schulbehörde kann mich nicht davon
 abhalten!","학교 이사회도 이건
-못 막는다고!","Le conseil d'école ne peut pas m'empêcher
+못 막을 걸세!","Le conseil d'école ne peut pas m'empêcher
 de faire ça !","Il consiglio scolastico non può impedirmi
 di farlo!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he used BATON PASS. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_TYPE_CHART,"If you need a refresher on the type chart,
 you can always come back to the ACADEMY!","Si necesitas repasar la tabla de tipos,
 ¡siempre puedes volver a la ACADEMIA!","タイプ相性を おさらい したければ
-いつでも 塾に もどって 来なさい！","Se precisar revisar a tabela de tipos,
+いつでも ポケモンこうざに もどって 来なさい！","Se precisar revisar a tabela de tipos,
 pode sempre voltar à ACADEMIA!","Wenn du die Typentabelle wiederholen musst,
 komm jederzeit zurück in die AKADEMIE!","타입 상성을 복습하고 싶다면
 언제든 아카데미로 돌아오게!","Si tu dois réviser la table des types, tu
-peux toujours revenir à l'ACADÉMIE !","Se ti serve un ripasso sulla tabella dei tipi,
+peux toujours revenir à l'ACADEMIE !","Se ti serve un ripasso sulla tabella dei tipi,
 puoi sempre tornare all'ACCADEMIA!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player used a move his Pokémon is immune to. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_WON_THEORY,"You might want to brush up on battling theory
-at the ACADEMY before trying again.","Quizá te convenga repasar la teoría del combate
-en la ACADEMIA antes de volver a intentarlo.","もう一度 挑む前に 塾で
+at the ACADEMY before trying again.","Quizá debas repasar la teoría del combate en
+la ACADEMIA antes de volver a intentarlo.","もう一度 挑む前に ポケモンこうざで
 バトルの 理論を 学び直すと いい。","Talvez seja bom revisar a teoria de batalha
 na ACADEMIA antes de tentar de novo.","Frisch lieber dein Kampfwissen in der
 AKADEMIE auf, bevor du es erneut versuchst.","다시 도전하기 전에 아카데미에서
 배틀 이론을 복습하는 게 좋겠군.","Tu devrais réviser la théorie du combat à
-l'ACADÉMIE avant de réessayer.","Forse dovresti ripassare la teoria della lotta
+l'ACADEMIE avant de réessayer.","Forse dovresti ripassare la teoria della lotta
 all'ACCADEMIA prima di riprovare.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_WON_SEE_ME,See me after class!,¡Ven a verme después de clase!,授業の あとで わたしの ところへ 来なさい！,Fale comigo depois da aula!,Melde dich nach dem Unterricht bei mir!,수업 끝나고 나 좀 보자!,Viens me voir après le cours !,Passa da me dopo la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_WON_SEE_ME,See me after class!,¡Ven a verme después de clase!,授業の あとで わたしの ところへ 来なさい！,Fale comigo depois da aula!,Melde dich nach dem Unterricht bei mir!,수업이 끝나면 나를 찾아오게!,Viens me voir après le cours !,Passa da me dopo la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_WON_SLOPPY,Tsk tsk... that was a sloppy performance.,"Tsk, tsk... ¡Qué actuación más chapucera!",やれやれ… ずさんな 戦いぶり だったな。,"Tsc, tsc... que desempenho desleixado.","Tz, tz... das war eine schlampige Vorstellung.",쯧쯧... 엉성한 승부였네.,Tss tss... c'était une prestation bâclée.,Tsk tsk... che prestazione approssimativa.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_LOST_EARNED,Congratulations! You earned this!,¡Felicidades! ¡Te lo has ganado!,おめでとう！ 見事な 勝利だ！,Parabéns! Você mereceu!,Glückwunsch! Das hast du dir verdient!,축하하네! 자네가 이겨 낸 거야!,Félicitations ! Tu l'as bien mérité !,Congratulazioni! Te lo sei meritato!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_LOST_FLYING_COLORS,You passed with flying colors!,¡Has aprobado con matrícula de honor!,文句なしの 合格だ！,Você passou com louvor!,Mit Bravour bestanden!,훌륭한 성적으로 합격이다!,Tu as réussi haut la main !,Promosso a pieni voti!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_LOST_TEACH,Perhaps you should be teaching the class instead!,¡Quizá deberías ser tú quien diera la clase!,むしろ きみが 授業を するべき かもしれんな！,Talvez você devesse dar a aula no meu lugar!,Vielleicht solltest du lieber den Unterricht halten!,차라리 자네가 수업을 하는 게 낫겠군!,Tu devrais peut-être donner le cours à ma place !,Forse dovresti essere tu a tenere la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_DRAW,"It's easy to play to lose, easier to play to win.
-But playing to draw requires true skill!","Perder es fácil, y ganar, aún más fácil.
+PORT_EARL_LOST_EARNED,Congratulations! You earned this!,¡Felicidades! ¡Te lo has ganado!,おめでとう！ 見事な 勝利だ！,Parabéns! Você mereceu!,Glückwunsch! Das hast du dir verdient!,축하하네! 자네가 이겨 낸 걸세!,Félicitations ! Tu l'as bien mérité !,Congratulazioni! Te lo sei meritato!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_LOST_FLYING_COLORS,You passed with flying colors!,¡Has aprobado con matrícula de honor!,文句なしの 合格だ！,Você passou com louvor!,Mit Bravour bestanden!,훌륭한 성적으로 합격일세!,Tu as réussi haut la main !,Promosso a pieni voti!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_LOST_TEACH,"Perhaps you should be teaching the class
+instead!",¡Quizá deberías ser tú quien diera la clase!,むしろ きみが 授業を するべき かもしれんな！,Talvez você devesse dar a aula no meu lugar!,"Vielleicht solltest du lieber den Unterricht
+halten!",차라리 자네가 수업을 하는 게 낫겠군!,"Tu devrais peut-être donner le cours à
+ma place !",Forse dovresti essere tu a tenere la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_DRAW,"It's easy to play to lose, easier to play to
+win. But playing to draw requires true skill!","Perder es fácil, y ganar, aún más fácil.
 ¡Pero empatar requiere verdadero talento!","負けるのは かんたん、勝つのは もっと かんたん。
 だが 引き分けるには 本物の 腕が いる！","Perder é fácil, e ganhar é mais fácil ainda.
 Mas empatar exige habilidade de verdade!","Verlieren ist leicht, gewinnen noch leichter.
-Aber ein Unentschieden erfordert echtes Können!","지는 건 쉽고, 이기는 건 더 쉽지.
-하지만 비기려면 진짜 실력이 필요해!","Perdre est facile, gagner l'est encore plus.
+Aber ein Unentschieden verlangt echtes Können!","지는 건 쉽고, 이기는 건 더 쉽지.
+하지만 비기려면 진짜 실력이 필요하네!","Perdre est facile, gagner l'est encore plus.
 Mais faire match nul demande un vrai talent !","Perdere è facile, vincere ancora di più.
 Ma pareggiare richiede vera abilità!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the battle ended in a draw. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FORFEIT,"You're quitting after you've come this far?
 That's unfortunate.","¿Te rindes después de haber llegado tan lejos?
 Qué lástima.","ここまで 来て あきらめるのか？
 残念だな。","Vai desistir depois de chegar tão longe?
-Que pena.","Du gibst auf, nachdem du so weit gekommen bist?
+Que pena.","So weit gekommen, und jetzt gibst du auf?
 Wie bedauerlich.","여기까지 와서 포기하는 건가?
 안타깝군.","Tu abandonnes après être arrivé si loin ?
-C'est regrettable.","Ti arrendi proprio ora che sei arrivato fin qui?
+C'est regrettable.","Ti arrendi ora che sei arrivato fin qui?
 Che peccato.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player gave up (alternates with PORT_EARL_FORFEIT_LUCK). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FORFEIT_LUCK,"There is no such thing as bad luck, just
 poor planning.","La mala suerte no existe; solo existe una
 mala planificación.","運が 悪い など ない。
 計画が 悪いだけだ。","Não existe azar, só planejamento
 ruim.","Pech gibt es nicht, nur schlechte
-Planung.","운이 나쁜 건 없어.
+Planung.","운이 나쁜 건 없네.
 계획이 나빴을 뿐이지.","La malchance n'existe pas, seulement une
 mauvaise préparation.","La sfortuna non esiste, solo una cattiva
 pianificazione.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player gave up (alternates with PORT_EARL_FORFEIT). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
