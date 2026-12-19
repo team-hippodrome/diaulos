@@ -169,7 +169,7 @@ trade_gen2_gen1 PORT_GB_ROM=gb/gold.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0 POR
 
 # --- debug menu (debug-flag ROM, run separately) ---
 debug_backup_editor PORT_ANY_ROM=1 long  # Options (debug-menu ROM) -> Back Up Editor: toggle every progress field, switch round, exit; needs ROM=scratch/replay-coverage/menus/debugrom/debug_flag.z64 (run_all --rom on a separate pass)
-debug_menu PORT_ANY_ROM=1 long  # Game Pak Check -> Options -> debug menu; needs the debug-flag ROM: ROM=scratch/replay-coverage/menus/debugrom/debug_flag.z64 (run_all --rom on a separate pass; tools/debug_menu/make_rom.sh)
+debug_menu PORT_ANY_ROM=1 long  # Game Pak Check -> Options -> debug menu; needs the debug-flag ROM: ROM=scratch/replay-coverage/menus/debugrom/debug_flag.z64 (run_all --rom on a separate pass; tools/make_debug_rom.py)
 lab_pc_use_item_confirm PORT_FREEZE_FRAMES=3000 PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/red_lab.sav PORT_GB_SAVE2=replays/gb/blue_lab.sav  # Lab PC, 2P Blue, List mode: Use item RARE CANDY on SQUIRTLE, confirm, evolves into WARTORTLE
 lab_pc_lx_group PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/red_lab.sav PORT_GB_SAVE2=replays/gb/blue_lab.sav  # Lab PC with two carts, 2P's (Blue) Game Pak picked: List mode (party list, Group menu). The later Boxes steps stay in List mode.
 lab_pc_lx_type PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/red_lab.sav PORT_GB_SAVE2=replays/gb/blue_lab.sav  # Lab PC with two carts, 2P's (Blue) Game Pak picked: List mode (party list, Group menu). The later Boxes steps stay in List mode.
