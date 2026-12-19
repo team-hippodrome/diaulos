@@ -140,12 +140,16 @@ static struct S1_unk_D_86002F58_004_000 *D_8FA02010;
 static SceneLoadContext *D_8FA02014;
 
 extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
-extern void Camera_ComputeEyeFromAngles(f32 *, s32 *, f32, s16, s32);
+extern void Camera_ComputeEyeFromAngles(f32 *, f32 *, f32, s16, s32); // PORT: the eye is a Vec3f (was s32 *)
 extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
 extern void GeoCamera_SetPerspective(void *, f32, f32, f32);
 void func_8FA005A0(f32 arg0, void *arg1) {
     f32 position[3];
-    s32 output[3];
+    // PORT: the eye Camera_ComputeEyeFromAngles writes is three floats. The decomp keeps them in an s32 array and
+    // passes them to func_80038E14 declared as taking s32s, which on the N64 hands over the float bits unchanged
+    // (a1-a3); on the host an s32 -> f32 conversion turned them into ~1e9 and put the camera far past its far plane,
+    // so Pichu and Chikorita were never drawn.
+    f32 output[3];
 
     Vec3f_SetComponentsDuplicate(position, 0.0f, 250.0f / arg0, 0.0f);
     Camera_ComputeEyeFromAngles(position, output, 1650.0f / arg0, *(s16 *)((u8 *)arg1 + 0), *(s16 *)((u8 *)arg1 + 2));
