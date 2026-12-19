@@ -38,7 +38,8 @@ import time
 PROTECTED_TOP = {"gb", "menus", "targets", "reachability", "select"}
 DUMP_EXT = (".z64", ".n64", ".v64", ".gb", ".gbc")
 RUN_MARKERS = ("run_status.json", "port.log")
-RUN_FILES = {"calls.txt", "seq.txt", "coverage.json", "save.flash", "save.sra", "gb.sav", "gb2.sav",
+RUN_FILES = {"calls.txt", "seq.txt", "coverage.json", *(n + e for n in ("calls.txt", "seq.txt", "coverage.json")
+                                                      for e in (".zst", ".gz")), "save.flash", "save.sra", "gb.sav", "gb2.sav",
              "gb.sav.mobile", "gb2.sav.mobile"}
 RUN_EXT = (".profdata", ".profraw", ".ppm")
 LOOSE_EXT = (".profraw",)

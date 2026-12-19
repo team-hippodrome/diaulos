@@ -48,6 +48,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "evidence"))
+import zfile
 
 # estimated solo seconds = pipeline seconds (10 runs at once on the instrumented build) * these factors
 # (calibrated on this machine: see the commit message; --solo-scale overrides)
@@ -117,7 +118,7 @@ def latest_pipeline():
 def load_run(rundir):
     try:
         st = json.load(open(os.path.join(rundir, "run_status.json")))
-        cov = json.load(open(os.path.join(rundir, "coverage.json")))
+        cov = zfile.load_json(os.path.join(rundir, "coverage.json"))
     except (OSError, ValueError):
         return None
     funcs = [f for f, v in cov.get("functions", {}).items() if not isinstance(v, dict) or v.get("count", 1) > 0]

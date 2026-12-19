@@ -36,6 +36,8 @@ Classes of an unreached function, from the evidence in this order:
 Outputs in --out: unreachable.json, UNREACHABLE.md, unsure.md.
 """
 import array, bisect, collections, json, os, re, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import zfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
@@ -176,9 +178,11 @@ def main():
     runs = []
     i = 0
     while i < len(args):
-        if args[i] == "--runs":
-            runs.append(args[i + 1])
-            i += 2
+        if args[i] == "--runs":  # (one or more dirs, up to the next option)
+            i += 1
+            while i < len(args) and not args[i].startswith("--"):
+                runs.append(args[i])
+                i += 1
         elif args[i] in opt:
             opt[args[i]] = args[i + 1]
             i += 2
@@ -203,12 +207,12 @@ def main():
     extra = 0
     for d in runs:
         for dp, dn, files in os.walk(d):
-            if "run_status.json" in files and "coverage.json" in files:
+            if "run_status.json" in files and any(f.startswith("coverage.json") for f in files):
                 dn[:] = []
                 try:
                     if json.load(open(os.path.join(dp, "run_status.json"))).get("status") != "ok":
                         continue
-                    fn = json.load(open(os.path.join(dp, "coverage.json")))["functions"]
+                    fn = zfile.load_json(os.path.join(dp, "coverage.json"))["functions"]
                 except (OSError, ValueError, KeyError):
                     continue
                 new = (set(fn) & universe) - reached

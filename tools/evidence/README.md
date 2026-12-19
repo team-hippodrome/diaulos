@@ -15,6 +15,8 @@ There are two headline rows:
   `--verified`, only the coverage build is checked. `--include-not-ok` ignores the status.
 - **reached (all runs)**: every run, whatever its status.
 
+Run files are compressed with zstd (gzip before Python 3.14), about a tenth of the plain size; `zfile.py` reads either form, so older runs with plain `coverage.json` and `calls.txt` still work. To look at one by hand: `zstd -dc coverage.json.zst | less`.
+
 Functions reached only by runs that did not end cleanly are listed in `UNREACHED.md` and `coverage.json`
 (`reached_only_by_not_ok`).
 
@@ -23,7 +25,7 @@ Functions reached only by runs that did not end cleanly are listed in `UNREACHED
 | step | tool | output |
 |---|---|---|
 | instrumented build | `cmake -S . -B build-evidence ... -DCMAKE_PROJECT_INCLUDE=$PWD/cmake/evidence.cmake` | the port with every `game/src/` file compiled with `-finstrument-functions` and clang source coverage, the hook runtime `src/port/evidence/evidence_rt.c`, `compile_commands.json`. An ordinary build does not include `evidence.cmake` and is unchanged |
-| one replay | `run.py <out> --rec R.rec` | `coverage.profraw`, `calls.txt`, `coverage.json` (per function: count, callers, call paths), `run_status.json` (ok / early_exit / crash / freeze / timeout), `port.log` |
+| one replay | `run.py <out> --rec R.rec` | `coverage.profdata`, `calls.txt.zst` / `seq.txt.zst` (raw call data), `coverage.json.zst` (per function: count, callers, call paths), `run_status.json` (ok / early_exit / crash / freeze / timeout), `port.log` |
 | all replays | `run_all.py <out>` | every entry of `replays/replays.txt`, in parallel, into `<out>/runs/<name>/`, then `report.py` |
 | the headline | `report.py <runs dir>... [--verified verify.json]` | `COVERAGE.md`, `coverage.json`, `UNREACHED.md`: the proven and the all-runs headlines (functions / lines / branches), the replays by build, the runs that crashed, froze or timed out, a per-file table, the unreached functions |
 | normal-build check | `verify.py <out> [names]` | each replays.txt entry on `build/diaulos` (not instrumented), every frame drawn (`PORT_RENDER_EVERY=1`), fresh settings and save copies; `verify.json` (name to OK / CRASH / FREEZE / BADADDR / TIMEOUT / EARLY_EXIT / SKIPPED) and `verify_details.json` |

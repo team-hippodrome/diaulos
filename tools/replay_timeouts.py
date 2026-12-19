@@ -6,8 +6,9 @@ limit long enough for the slowest replay (15 minutes) then costs that much for e
   - FACTOR x the seconds the replay took in the last pipeline (tools/select_replays.py index: its index.json, read
     from $REPLAY_SELECT_INDEX or <scratch>/replay-coverage/select/index.json), at least MIN_SECONDS;
   - but never more than BASE_SECONDS + frames / FLOOR_FPS, which is also the limit of a replay the index does not know.
-    Drawing-off runs reach 150-550 frames/s even with ten at once, so FLOOR_FPS leaves 3x room; the cap matters
-    because pipeline times taken with pictures and many runs at once were up to 26x a run on its own.
+    The slowest drawing-off runs of a full pipeline (battles, thirteen games at once) reach about 42 frames/s, so
+    FLOOR_FPS leaves about 3x room; the cap matters because pipeline times taken with pictures and many runs at once
+    were up to 26x a run on its own.
 
 The limit is only meant to cut a hang short. PORT_REPLAY_TIMEOUT=<seconds> in the environment still raises every
 limit to at least that (a slow machine, a debugger).
@@ -18,7 +19,7 @@ import os
 FACTOR = 3.0
 MIN_SECONDS = 90.0
 BASE_SECONDS = 60.0
-FLOOR_FPS = 50.0
+FLOOR_FPS = 15.0  # (pipeline 11: 50 cut off 16 battles that were only slow)
 
 _cache = {}
 

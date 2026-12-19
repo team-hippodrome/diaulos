@@ -20,7 +20,7 @@ Pictures are not drawn (PORT_NO_RENDER=1: the same frames and coverage for about
 or PORT_NO_RENDER=0 asks for them. Without pictures there is no freeze check, so a hang ends at the time limit: --timeout,
 else 3x the replay's last pipeline time (tools/replay_timeouts.py), else 60 s + frames / 25.
 Output in <out dir>:
-  calls.txt / seq.txt   raw call data (src/port/evidence/evidence_rt.c)
+  calls.txt / seq.txt   raw call data, compressed after the run (.zst, or .gz before Python 3.14: zfile.py) (src/port/evidence/evidence_rt.c)
   coverage.profdata     the LLVM counters (lines, branches), compacted: the run's coverage.profraw (and forked .k<i>
                         files) merged with llvm-profdata -sparse, which keeps only what ran, then deleted (a raw file
                         is ~100-300 MB, the sparse one a few MB). EVID_KEEP_PROFRAW=1 keeps the raw files as well.
@@ -30,7 +30,7 @@ Output in <out dir>:
                          "timeout", "stop_reached", "frames", "seconds", "rec", "bin", "bad_lines", "bad_first",
                          "time_limit", "no_render"}
                          (badaddr: the stop frame was reached, but the log has "[timg] bad" or "[dma-bad]" lines)
-  coverage.json         {"functions": {name: {"count", "first_frame",
+  coverage.json(.zst)   {"functions": {name: {"count", "first_frame",
                                               "sites": [[instrumented caller, return-address function, count, frame, ctx]]}},
                          "paths": [[count, first_frame, [innermost..outer]]], "seq": [...]}
 The exit status is 0 for an ok run and 1 otherwise (the data is written either way: a crashed run still has what ran).
@@ -44,6 +44,7 @@ from evcommon import DEFAULT_BIN, ROOT, default_rom, end_frame, llvm_tool
 from runner_platform import process_options, backend_home
 from replay_timeouts import timeout_for
 from clonecopy import clone_copy
+import zfile
 
 _RESOLVERS = {}
 _LOCK = threading.Lock()
@@ -157,8 +158,8 @@ def parse(out, res):
     and parallel runs under load have shown one in seq.txt) is skipped and counted in "skipped_lines" """
     funcs, paths, skipped = {}, [], 0
     calls = os.path.join(out, "calls.txt")
-    if os.path.exists(calls):
-        for line in open(calls, errors="replace"):
+    if zfile.exists(calls):
+        for line in zfile.open_text(calls, errors="replace"):
             p = line.split()
             if not p:
                 continue
@@ -168,8 +169,8 @@ def parse(out, res):
                 skipped += 1
     seq = []
     sp = os.path.join(out, "seq.txt")
-    if os.path.exists(sp):
-        for line in open(sp, errors="replace"):
+    if zfile.exists(sp):
+        for line in zfile.open_text(sp, errors="replace"):
             p = line.split()
             if p and line.endswith("\n") and p[0] == "C":
                 try:
@@ -352,7 +353,9 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
     if bad and status["status"] == "ok":
         status["status"] = "badaddr"
     cov = parse(out, res)
-    json.dump(cov, open(os.path.join(out, "coverage.json"), "w"))
+    zfile.dump_json(cov, os.path.join(out, "coverage.json"))
+    for raw in ("calls.txt", "seq.txt"):  # (parsed into coverage.json; kept compressed for re-parsing and debugging)
+        zfile.compress_file(os.path.join(out, raw))
     status["functions_seen"] = len(cov["functions"])
     status["skipped_lines"] = cov["skipped_lines"]  # (torn calls.txt / seq.txt lines, see parse)
     status["profraw"] = compact_profile(out)  # (the key name predates compaction: the run has counters)

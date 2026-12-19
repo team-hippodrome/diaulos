@@ -8,6 +8,7 @@ frontier.py, covdiff.py and variant_matrix.py accept the out dir like a run dir 
 import json, os, shutil, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from evcommon import llvm_tool
+import zfile
 
 
 def main():
@@ -23,16 +24,16 @@ def main():
     fns = {}
     for r in runs:
         p = os.path.join(r, "coverage.json")
-        if os.path.exists(p):
-            for name, f in json.load(open(p))["functions"].items():
+        if zfile.exists(p):
+            for name, f in zfile.load_json(p)["functions"].items():
                 fns.setdefault(name, 0)
                 fns[name] += f["count"]
     p = os.path.join(out, "coverage.json")
-    if os.path.exists(p):
-        for name, f in json.load(open(p))["functions"].items():
+    if zfile.exists(p):
+        for name, f in zfile.load_json(p)["functions"].items():
             fns[name] = fns.get(name, 0) + f["count"]
-    json.dump({"functions": {n: {"count": c, "first_frame": 0, "sites": []} for n, c in fns.items()}, "paths": [],
-               "seq": [], "watch": []}, open(p, "w"))
+    zfile.dump_json({"functions": {n: {"count": c, "first_frame": 0, "sites": []} for n, c in fns.items()}, "paths": [],
+                     "seq": [], "watch": []}, p)
     for r in raws:
         if not r.endswith(".profdata") and os.path.exists(r):
             os.remove(r)
