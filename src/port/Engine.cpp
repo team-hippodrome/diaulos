@@ -436,7 +436,7 @@ bool Init() {
     }
     // PORT_HIDDEN_WINDOW=1: render without showing the window (tools/run_replays.sh; screenshots still work).
     // PORT_HEADLESS=1 (tools/battle_xcheck.py without --anim, tools/evidence/run.py --rec: nothing to look at) hides it too
-    if (getenv("PORT_HIDDEN_WINDOW") || getenv("PORT_HEADLESS") || NoRender()) {
+    if (WindowHidden()) {
         int n = 0;
         SDL_Window** wins = SDL_GetWindows(&n);
         for (int i = 0; wins && i < n; i++) SDL_HideWindow(wins[i]);
@@ -727,6 +727,11 @@ static void UpdateFpsTitle() {
     }
     frames = 0;
     last = now;
+}
+
+bool WindowHidden() {
+    static const bool hidden = getenv("PORT_HIDDEN_WINDOW") || getenv("PORT_HEADLESS") || NoRender();
+    return hidden;
 }
 
 bool NoRender() {

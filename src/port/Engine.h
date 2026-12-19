@@ -24,6 +24,8 @@ bool TrackFrame(void* gfxCommands);
 // replays for coverage and checks. Screenshots, the stop frame's picture and the freeze check (they need a picture) are
 // not available in this mode.
 bool NoRender();
+// The window is never shown (PORT_HIDDEN_WINDOW=1, PORT_HEADLESS=1 or PORT_NO_RENDER=1): a scripted run, nobody watching
+bool WindowHidden();
 // RunFrame with interpolated matrices (an std::unordered_map<Mtx*, MtxF>, or null); subFrame: the display list drawn
 // again for an in-between frame (interp.cpp)
 bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame, bool readBack = false);
