@@ -363,6 +363,10 @@ void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId)
 }
 
 void *func_8004C874(s32 arg0, s32 arg1) {
+    const char *debugText = Port_DebugMenuTextOverride(arg0, arg1); // PORT: the debug menu's romaji, translated
+    if (debugText != NULL) {
+        return (void *)debugText;
+    }
     return func_8004C7A0(NULL, 0, arg0, arg1);
 }
 
