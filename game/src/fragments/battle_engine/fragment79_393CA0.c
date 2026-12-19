@@ -1,3 +1,4 @@
+#include "replay_steer.h" // PORT: Showdown replays in Mobile Stadium (src/port/replay_steer.c)
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/cheats_battle.h" // PORT: the launcher's battle cheats
 #include "global.h"
@@ -1211,6 +1212,8 @@ void BattleTurn_CheckMoveStatus(void) {
         return;
     }
     if (D_84195200[D_841951BC][36] & 7) {
+        // PORT: a Showdown replay's logged sleep turns (src/port/replay_steer.c)
+        D_84195200[D_841951BC][36] = Port_ReplaySteer_SleepStatus(D_841951BC, D_84195200[D_841951BC][36]);
         ((u8 *)func_84156590(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[10]))[13]++;
         D_84195200[D_841951BC][36]--;
         if (D_84195200[D_841951BC][36] > 0) {
@@ -1278,6 +1281,7 @@ void BattleTurn_CheckMoveStatus(void) {
     }
     if (D_84195208[D_841951BC][15] & 0x80) {
         func_84136678(D_841951BC, -1);
+        D_84195208[D_841951BC][19] = Port_ReplaySteer_ConfusionCounter(D_84195208[D_841951BC][19]); // PORT: replay steering
         D_84195208[D_841951BC][19]--;
         if (D_84195208[D_841951BC][19] == 0) {
             D_84195208[D_841951BC][15] &= ~0x80;
@@ -1286,7 +1290,7 @@ void BattleTurn_CheckMoveStatus(void) {
             func_84135B00(91);
             BattleRecord_AdvanceWriteSlot();
             func_84134CBC(D_841951BC, 38);
-            if (func_84125080() < 128) {
+            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, func_84125080(), 128) < 128) { // PORT: replay steering
                 BattleRecord_AdvanceWriteSlot();
                 D_84195208[D_841951BC][15] &= 0x80;
                 func_841268A0();
@@ -1302,7 +1306,7 @@ void BattleTurn_CheckMoveStatus(void) {
         func_84136678(D_841951BC, -1);
         func_84135B00(120);
         BattleRecord_AdvanceWriteSlot();
-        if (func_84125080() >= 128) {
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_LOVE, func_84125080(), 128) >= 128) { // PORT: replay steering
             func_84136678(D_841951BC, -1);
             func_84135B00(121);
             func_841264F0(D_841951BC);
@@ -1327,7 +1331,7 @@ void BattleTurn_CheckMoveStatus(void) {
         return;
     }
     if (D_84195200[D_841951BC][36] & 0x40) {
-        if (func_84125080() < 63) {
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_PARALYSIS, func_84125080(), 63) < 63) { // PORT: replay steering
             func_84136678(D_841951BC, -1);
             func_84135B00(109);
             BattleRecord_AdvanceWriteSlot();
@@ -1458,7 +1462,7 @@ void BattleDamage_RollCriticalHit(void) {
             }
             break;
         }
-        if (func_84125080() < D_84185484[stage]) {
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, func_84125080(), D_84185484[stage]) < D_84185484[stage]) { // PORT: replay steering
             D_841951D1 = 1;
             D_841951E4 = 1;
         }
@@ -1548,7 +1552,8 @@ void func_84128204(void) {
         while (r < 217) {
             r = func_84125080();
         }
-        D_841951C8 = (s32)(D_841951C8 * r) / 255;
+        // PORT: a Showdown replay picks the roll that leaves the logged HP (src/port/replay_steer.c)
+        D_841951C8 = Port_ReplaySteer_Active() ? Port_ReplaySteer_Damage(D_841951C8, r) : (s32)(D_841951C8 * r) / 255;
         if (D_841951C8 == 0) {
             D_841951C8++;
         }
@@ -1628,7 +1633,7 @@ void func_841284A4(void) {
     if (func_80063660(D_841951C6) == 0x4D) { value = func_80063690(D_841951C6); if (D_841951C4 >= value) D_841951C4 -= value; else D_841951C4 = 0; }
     // PORT: the accuracy roll goes through the cross-check hook (PORT_XCHECK_HIT: every move hits; ares_ref's ARES_REF_HIT)
     if (PortCheat_SureHit(D_841951BC)) return; // PORT: cheat Your moves never miss (cheats_battle.c)
-    if (D_841951C4 != 0xFF && Port_XcheckAccuracyRoll(func_84125080()) >= D_841951C4) func_84128298();
+    if (D_841951C4 != 0xFF && Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, func_84125080(), D_841951C4)) >= D_841951C4) func_84128298();
 }
 
 void BattleCommand_008(void) {
@@ -1701,7 +1706,7 @@ void func_84128954(void) {
         }
     } else if (func_80063660(D_841951C6) == 0x4F) {
         chance = func_80063690(D_841951C6);
-        if (func_84125080() < chance) {
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_FOCUS_BAND, func_84125080(), chance) < chance) { // PORT: replay steering
             BattleAnim_Table_84185F10_042();
             if (D_841951D4 == 1) {
                 D_841951E7 = 2;
@@ -1894,7 +1899,8 @@ void BattleEffect_ApplySleep(void) {
         BattleRecord_AdvanceWriteSlot();
         return;
     }
-    if (D_84195200[D_841951BD][36] || func_84126F2C(D_841951BD, 7) ||
+    // PORT: a Showdown replay's sleep move lands where Showdown's Sleep Clause Mod allows it (src/port/replay_steer.c)
+    if (D_84195200[D_841951BD][36] || Port_ReplaySteer_SleepClause(func_84126F2C(D_841951BD, 7)) ||
         (D_84195208[D_841951BD][16] & 0x10)) {
         func_84126A90(D_841951BC, D_841951BD, 0);
         return;
@@ -2303,7 +2309,7 @@ void BattleAnim_Table_84185F10_004(void) {
     if (func_8412A200(D_841951BD) != 0) {
         if (D_841951D2 != 0) func_84126B1C(D_841951BC, D_841951BD, 1);
         else {
-            u8 value; do { value = func_84125080() & 7; } while (func_8412A23C(D_841951BD, value) != 0);
+            u8 value; do { value = Port_ReplaySteer_Pick(REPLAY_STEER_DRAG, func_84125080() & 7); /* PORT: replay steering */ } while (func_8412A23C(D_841951BD, value) != 0);
             func_84124604(D_841951BD, D_841951BF); BattleRecord_AdvanceWriteSlot(); func_84133984(D_841951BD, value); func_84136678(D_841951BD, -1);
             func_8004C54C(0x1C, D_84195200[D_841951BD] + 0x34); func_84135B00(0x45);
             if (D_84195200[D_841951BD][0x24] & 7) func_84134CBC(D_841951BD, 0x2F); else if (D_84195200[D_841951BD][0x24] & 0x20) func_84134CBC(D_841951BD, 0x2E); else func_84134CBC(D_841951BD, 0x2D);
@@ -2368,6 +2374,7 @@ void func_8412A454(void) {
     default:
         choice = func_84125080() & 3;
         if (choice >= 2) choice = func_84125080() & 3;
+        choice = Port_ReplaySteer_Pick(REPLAY_STEER_HITS, choice); // PORT: replay steering
         choice += 1;
         D_84195208[D_841951BC][0x12] = choice;
         choice = (u8)(choice + 1);
@@ -3035,7 +3042,7 @@ void BattleAnim_Table_84185F10_028(void) {
     if (!((*(u8 *)((u8 *)(D_84195200[D_841951BC]) + (0x24))) & 7)) {
         temp_v0 = D_84195208[D_841951BC];
         (*(u8 *)((u8 *)(temp_v0) + (0xF))) = (u8) ((*(u8 *)((u8 *)(temp_v0) + (0xF))) | 2);
-        (*(s8 *)((u8 *)(D_84195208[D_841951BC]) + (0x12))) = (s8) ((func_84125080() & 1) + 1);
+        (*(s8 *)((u8 *)(D_84195208[D_841951BC]) + (0x12))) = (s8) (Port_ReplaySteer_Pick(REPLAY_STEER_RAMPAGE, func_84125080() & 1) + 1); // PORT: replay steering
     }
 }
 
@@ -3318,7 +3325,7 @@ void func_8412D53C(void) {
     D_84195208[D_841951BC][0x27] = 0;
     if (BattleMove_HasSleepTalkChoice() != 0) {
         do {
-            choice = func_84125080() & 3;
+            choice = Port_ReplaySteer_Pick(REPLAY_STEER_SLEEP_TALK, func_84125080() & 3); // PORT: replay steering
         } while (BattleMove_IsSleepTalkSlotEligible(choice) == 0);
         ((u8 *)D_841951F8[D_841951BC])[0] = 0xFF;
         ((u8 *)D_841951F8[D_841951BC])[1] = *((u8 *)D_84195208[D_841951BC] + choice + 5);
@@ -3625,7 +3632,7 @@ s32 func_8412E220(void) {
             count = (0xFF >> D_84195208[D_841951BC][0x19]) & 0xFF;
             if (count > 0) {
                 do {
-                    value = func_84125080();
+                    value = Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, func_84125080(), count); // PORT: replay steering
                 } while (value == 0);
                 value = (value - 1) & 0xFF;
                 if (value < count) {
@@ -4360,7 +4367,7 @@ void BattleAnim_Table_84186004_050(void) {
 
     D_841951D3 = 0;
     if ((D_84195208[D_841951BD][0x10] & 0x10) ||
-        (value = func_80062F2C(D_841951BF), func_84125080() >= value)) {
+        (value = func_80062F2C(D_841951BF), Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, func_84125080(), value) >= value)) { // PORT: replay steering
         D_841951D3 = 1;
     }
 }
@@ -5506,7 +5513,7 @@ void func_84132D44(void) {
     for (count = 0; count != 2; count++) {
         if ((D_84195200[count][0x24] & 0x20) != 0) {
             if (D_84195208[count][0x28] == 0) {
-                if (func_84125080() < 0x19) {
+                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, func_84125080(), 0x19) < 0x19) { // PORT: replay steering
                     func_84136678(count, -1);
                     func_8004C54C(0x1C, D_84195200[count] + 0x34);
                     func_84136B9C(count, -1, 0);
@@ -6027,6 +6034,7 @@ void func_841343FC(void) {
 
     Port_EnhTurnOrder(order); // PORT: speed estimates (src/port/enhancements/battle_cards.c)
     order = PortCheat_MoveOrder(order); // PORT: cheat Always your turn first (after the estimates: they read the game's order)
+    order = Port_ReplaySteer_Order(order); // PORT: a Showdown replay's logged turn order (src/port/replay_steer.c)
     switch (order) {
     case 1:
         func_84134CBC(0, 91);

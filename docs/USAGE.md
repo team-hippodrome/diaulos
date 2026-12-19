@@ -137,6 +137,28 @@ Crystal from every official region work, the Japanese and Korean releases includ
 files for cartridge access; the Game Boy Tower runs them through the built-in Game Boy core. Use a separate save
 file for each player. **Files & help** reports file and save-size problems before you start.
 
+#### Watching a Pokémon Showdown battle in Mobile Stadium
+
+Mobile Stadium's **Watch Battle** plays back a recorded battle: both teams, the battle's random seed and every
+command. `tools/showdown_replay/showdown_to_mobile.py` turns a Gen 2 replay from Pokémon Showdown (the replay page's
+`.html`, or its log) into such a record for a Crystal cartridge's save:
+
+```sh
+python3 tools/showdown_replay/showdown_to_mobile.py replay.html "Pokemon Crystal.sav"
+```
+
+It writes `Pokemon Crystal.sav.mobile` (the cartridge's Mobile Stadium data: one Battle Data team; it replaces the
+file that is there) and `Pokemon Crystal.sav.mobile.steer`. Showdown's random rolls are not the game's, so while that
+record is watched the port steers each roll (hits, critical hits, damage, secondary effects, sleep and confusion
+turns, confusion self-hits, full paralysis, love, thawing, Protect, Focus Band, Substitute, multi-hit counts,
+Outrage turns, Sleep Talk, Roar, turn order) to what the log shows. Showdown only reveals the moves and items that
+were used, so the record holds only those. Levels come from the log, DVs and Stat Exp are the maximum (Showdown's
+Gen 2 defaults), and a Hidden Power's type is guessed from its effectiveness messages (the converter prints the
+types that fit; `--hidden-power SIDE:NAME=TYPE` picks one). Battles of up to 255 command phases play (a phase is a
+turn, a Baton Pass, or a replacement after a faint). The converter warns about random outcomes it does not steer
+yet, such as Encore's length or Present's power. With the Mobile Stadium enhancement on and the cartridge in the
+Transfer Pak, choose MOBILE STADIUM, then Battle Data and **Watch Battle**.
+
 ### Debug, cheats and save editors
 
 Tick **Debug** in the launcher to show these. With Debug on, the main menu's Options opens the game's debug menu.

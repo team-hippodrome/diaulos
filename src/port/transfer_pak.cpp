@@ -682,6 +682,16 @@ int Port_GbMobileLoad(int channel, uint8_t* dld, uint32_t dldSize, uint8_t* ptp,
     return 1;
 }
 
+// The path of the Mobile Stadium file of controller 'channel's cartridge (<save>.mobile) with 'suffix' appended, in out
+// (size bytes). 0 when the controller has no cartridge with a save.
+int Port_GbMobilePath(int channel, const char* suffix, char* out, size_t size) {
+    std::lock_guard<std::mutex> g(gLock);
+    if (channel < 0 || channel > 3 || !gCarts[channel].present || gCarts[channel].savePath.empty()) {
+        return 0;
+    }
+    return snprintf(out, size, "%s.mobile%s", gCarts[channel].savePath.c_str(), suffix) < (int)size;
+}
+
 void Port_GbMobileStore(int channel, const uint8_t* dld, uint32_t dldSize, const uint8_t* ptp, uint32_t ptpSize, uint8_t profileCount) {
     std::lock_guard<std::mutex> g(gLock);
     if (channel < 0 || channel > 3 || !gCarts[channel].present || gCarts[channel].savePath.empty()) {

@@ -68,6 +68,7 @@ set(PORT_MAIN_SOURCES
   src/port/stubs.c
   src/port/bot_state.c
   src/port/xcheck.c
+  src/port/replay_steer.c
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp

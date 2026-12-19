@@ -42,15 +42,18 @@ void func_80073208(u8 *arg0, u8 *arg1) {
     u8 mask;
     for (side = 0; side != 2; side++) {
         mask = 0;
+        // PORT: a record may bring all six (part byte 0x1D3 = 6 and six order bytes from 0x1D4; retail records hold a
+        // zero there and three order bytes): tools/showdown_replay builds Showdown's 6-against-6 battles that way
+        s32 brought = (arg1 + side * 476)[0x1D3] == 6 ? 6 : 3;
         (arg0 + side * 1248)[2] = 1;
-        (arg0 + side * 1248)[3] = 3;
+        (arg0 + side * 1248)[3] = brought;
         (arg0 + side * 1248)[7] = 6;
-        (arg0 + side * 1248)[8] = 3;
+        (arg0 + side * 1248)[8] = brought;
         (arg0 + side * 1248)[10] = 0;
         (arg0 + side * 1248)[4] = side;
         (arg0 + side * 1248)[5] = side;
         filled = 0;
-        for (; filled != 3; filled++) {
+        for (; filled != brought; filled++) {
             selected = (arg1 + side * 476)[0x1D4 + filled];
             // PORT: retail kept the destination in an s32
             func_80051830((arg0 + side * 1248) + 24 + filled * 88, (u32 *)(arg1 + side * 476) + selected * 15 + 10);
