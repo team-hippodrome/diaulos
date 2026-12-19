@@ -6,6 +6,7 @@
 extern void Port_BattleDebug_Run(void); // debug_battle.c
 extern void Port_MoveDebug_Run(void);   // debug_move.c
 extern void Port_CreditsDebug_Run(void); // debug_credits.c
+extern void Port_OptionsDebug_Run(void); // debug_options.c
 
 typedef struct DebugMenuExtra {
     const char* name;
@@ -16,6 +17,7 @@ static const DebugMenuExtra sExtras[] = {
     { "Battle Debug", Port_BattleDebug_Run },
     { "Move Debug", Port_MoveDebug_Run },
     { "Credits", Port_CreditsDebug_Run },
+    { "Options", Port_OptionsDebug_Run },
 };
 
 #define EXTRA_COUNT ((int)(sizeof(sExtras) / sizeof(sExtras[0])))

@@ -239,6 +239,9 @@ static void Game_State11_DebugMenu(void) {
         } else if (choice > 16) {
             if (choice - 17 < Port_DebugMenu_ExtraCount()) { // PORT: a row the port adds (choice 17 + i)
                 Port_DebugMenu_RunExtra(choice - 17);
+                if (Game_GetState() != 11) { // PORT: the row asked for another state (Options -> title screen)
+                    return;
+                }
             }
         } else if (choice == 16) {
             // the item editor fills the Game Boy game's item cases: it needs the lab's libraries loaded first
