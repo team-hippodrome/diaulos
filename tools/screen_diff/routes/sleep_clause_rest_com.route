@@ -1,6 +1,6 @@
 # Sleep Clause ignores Rest, the COM's side (BattlePlan_ScoreSleep): 1P's Pokémon at half HP with REST + SPLASH; the
-# COM's with LOVELY KISS + SPLASH, starting asleep for 2 turns (@status2 2) so 1P can REST first although the COM's
-# lead is faster. Turn 1: 1P RESTs. Turn 2: 1P switches (B, C-Right) while the COM wakes. Turns 3-4: 1P SPLASHes.
+# COM's with LOVELY KISS + SPLASH, starting asleep (@status2 3: it first acts on turn 3) so 1P can REST first although the COM's
+# lead is faster. Turn 1: 1P RESTs. Turn 2: 1P switches (B, C-Right) while the COM sleeps. Turns 3-4: 1P SPLASHes.
 # Fix on: the COM scores LOVELY KISS (the resting Pokémon on the bench does not count) and the new one falls asleep.
 # Fix off and ares: the Sleep Clause rules LOVELY KISS out and the COM SPLASHes.
 @rng 1234
@@ -9,7 +9,7 @@
 @moves1 156,150,0,0
 @moves2 142,150,0,0
 @hp1 50
-@status2 2
+@status2 3
 @hit
 2050
 50 START
