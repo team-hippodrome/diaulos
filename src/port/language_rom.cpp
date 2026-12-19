@@ -973,6 +973,125 @@ extern "C" const char* Port_GameTextString(const char* id) {
     return text.c_str();
 }
 
+// ---- the debug tools' Japanese strings (47580.c) -------------------------------------------------------------------
+//
+// A few of the debug menu's tools draw Japanese strings kept in their own code: the AI Editor (fragment 76, all its
+// labels) and Ogawanoyu (fragment 75, its two size lines). The US game draws them in the US font, which reads EUC-JP as
+// Latin-1 garbage. The text entry points (func_80049064, func_800495BC, func_800495F8) pass every string here: one of
+// these, byte for byte, becomes its port.csv row (whose jp cell is the same Japanese text). The Model Viewer and
+// Screen Viewer keep an English twin of each string and pick it themselves (func_8003514C), so they need none.
+
+namespace {
+
+struct DebugText {
+    const char* euc; // the ROM's string, EUC-JP
+    const char* id;  // its translation/port.csv row
+};
+
+const DebugText kDebugTexts[] = {
+    { "\xA5\xE2\xA5\xC7\xA5\xEB %dK", "DEBUG_OGAWANOYU_MODEL_SIZE" }, // モデル %dK
+    { "\xA5\xA2\xA5\xCB\xA5\xE1 %dK", "DEBUG_OGAWANOYU_ANIM_SIZE" }, // アニメ %dK
+    { "\xA4\xA8\xA1\xBC\xA4\xA2\xA4\xA4\xA4\xC4\xA4\xAF\xA1\xC1\xA4\xEB", "DEBUG_AI_TITLE" }, // えーあいつく〜る
+    { "\xA4\xAD\xA4\xB7\xA4\xE7\xA4\xA6", "DEBUG_AI_TEMPERAMENT" }, // きしょう
+    { "\xA4\xAB\xA4\xAF\xA4\xEA\xA4\xC4", "DEBUG_AI_PROBABILITY" }, // かくりつ
+    { "\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3", "DEBUG_AI_SWITCH" }, // こうかん
+    { "\xA4\xEF\xA4\xB6\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3", "DEBUG_AI_MOVE_SWITCH" }, // わざこうかん
+    { "\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xAD", "DEBUG_AI_ATTACK" }, // こうげき
+    { "\xA4\xDC\xA4\xA6\xA4\xAE\xA4\xE7", "DEBUG_AI_DEFENSE" }, // ぼうぎょ
+    { "\xA4\xC8\xA4\xAF\xA4\xB7\xA4\xE5", "DEBUG_AI_SPECIAL" }, // とくしゅ
+    { "\xA5\xB3\xA5\xF3\xA5\xDC", "DEBUG_AI_COMBO" }, // コンボ
+    { "\xA4\xCD\xA4\xE0\xA4\xEB", "DEBUG_AI_SLEEP" }, // ねむる
+    { "\xA4\xC9\xA4\xAF", "DEBUG_AI_POISON" }, // どく
+    { "\xA4\xE4\xA4\xB1\xA4\xC9", "DEBUG_AI_BURN" }, // やけど
+    { "\xA4\xB3\xA4\xAA\xA4\xEA", "DEBUG_AI_FREEZE" }, // こおり
+    { "\xA4\xDE\xA4\xD2", "DEBUG_AI_PARALYSIS" }, // まひ
+    { "\xA4\xD2\xA4\xEB\xA4\xDF", "DEBUG_AI_FLINCH" }, // ひるみ
+    { "\xA4\xB3\xA4\xF3\xA4\xE9\xA4\xF3", "DEBUG_AI_CONFUSION" }, // こんらん
+    { "\xA4\xE4\xA4\xC9\xA4\xEA\xA4\xAE", "DEBUG_AI_LEECH_SEED" }, // やどりぎ
+    { "\xA5\xA2\xA5\xF3\xA5\xB3\xA1\xBC\xA5\xEB", "DEBUG_AI_ENCORE" }, // アンコール
+    { "\xA5\xE1\xA5\xED\xA5\xE1\xA5\xED", "DEBUG_AI_ATTRACT" }, // メロメロ
+    { "\xA4\xCE\xA4\xED\xA4\xA4", "DEBUG_AI_CURSE" }, // のろい
+    { "\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xADUP", "DEBUG_AI_ATTACK_UP" }, // こうげきUP
+    { "\xA4\xDC\xA4\xA6\xA4\xAE\xA4\xE7UP", "DEBUG_AI_DEFENSE_UP" }, // ぼうぎょUP
+    { "\xA4\xB9\xA4\xD0\xA4\xE4\xA4\xB5UP", "DEBUG_AI_SPEED_UP" }, // すばやさUP
+    { "\xA4\xC8\xA4\xAF\xA4\xB3\xA4\xA6UP", "DEBUG_AI_SP_ATK_UP" }, // とくこうUP
+    { "\xA4\xC8\xA4\xAF\xA4\xDC\xA4\xA6UP", "DEBUG_AI_SP_DEF_UP" }, // とくぼうUP
+    { "\xA5\xD2\xA5\xC3\xA5\xC8UP", "DEBUG_AI_ACCURACY_UP" }, // ヒットUP
+    { "\xA4\xAB\xA4\xA4\xA4\xD2UP", "DEBUG_AI_EVASION_UP" }, // かいひUP
+    { "\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xAD" "DW", "DEBUG_AI_ATTACK_DOWN" }, // こうげきDW
+    { "\xA4\xDC\xA4\xA6\xA4\xAE\xA4\xE7" "DW", "DEBUG_AI_DEFENSE_DOWN" }, // ぼうぎょDW
+    { "\xA4\xB9\xA4\xD0\xA4\xE4\xA4\xB5" "DW", "DEBUG_AI_SPEED_DOWN" }, // すばやさDW
+    { "\xA4\xC8\xA4\xAF\xA4\xB3\xA4\xA6" "DW", "DEBUG_AI_SP_ATK_DOWN" }, // とくこうDW
+    { "\xA4\xC8\xA4\xAF\xA4\xDC\xA4\xA6" "DW", "DEBUG_AI_SP_DEF_DOWN" }, // とくぼうDW
+    { "\xA5\xD2\xA5\xC3\xA5\xC8" "DW", "DEBUG_AI_ACCURACY_DOWN" }, // ヒットDW
+    { "\xA4\xAB\xA4\xA4\xA4\xD2" "DW", "DEBUG_AI_EVASION_DOWN" }, // かいひDW
+    { "\xA4\xD2\xA4\xAB\xA4\xEA\xA4\xCE\xA4\xAB\xA4\xD9", "DEBUG_AI_LIGHT_SCREEN" }, // ひかりのかべ
+    { "\xA4\xB7\xA4\xED\xA4\xA4\xA4\xAD\xA4\xEA", "DEBUG_AI_MIST" }, // しろいきり
+    { "\xA4\xAD\xA4\xA2\xA4\xA4\xA4\xC0\xA4\xE1", "DEBUG_AI_FOCUS_ENERGY" }, // きあいだめ
+    { "\xA5\xEA\xA5\xD5\xA5\xEC\xA5\xAF\xA5\xBF\xA1\xBC", "DEBUG_AI_REFLECT" }, // リフレクター
+    { "\xA4\xAB\xA4\xCA\xA4\xB7\xA4\xD0\xA4\xEA", "DEBUG_AI_DISABLE" }, // かなしばり
+    { "\xA4\xCB\xA4\xDB\xA4\xF3\xA4\xD0\xA4\xEC", "DEBUG_AI_SUNNY_DAY" }, // にほんばれ
+    { "\xA4\xA2\xA4\xDE\xA4\xB4\xA4\xA4", "DEBUG_AI_RAIN_DANCE" }, // あまごい
+    { "\xA4\xB9\xA4\xCA\xA4\xA2\xA4\xE9\xA4\xB7", "DEBUG_AI_SANDSTORM" }, // すなあらし
+    { "\xA4\xCB\xA4\xB2\xA4\xE9\xA4\xEC\xA4\xCA\xA4\xA4", "DEBUG_AI_NO_ESCAPE" }, // にげられない
+    { "\xA5\xD0\xA5\xC8\xA5\xF3\xA5\xBF\xA5\xC3\xA5\xC1", "DEBUG_AI_BATON_PASS" }, // バトンタッチ
+    { "\xA4\xE6\xA4\xD3\xA4\xD5\xA4\xEA", "DEBUG_AI_METRONOME" }, // ゆびふり
+    { "\xA5\xC6\xA5\xAF\xA5\xB9\xA5\xC1\xA5\xE3", "DEBUG_AI_CONVERSION" }, // テクスチャ
+    { "\xA5\xC6\xA5\xAF\xA5\xB9\xA5\xC1\xA5\xE3" "2", "DEBUG_AI_CONVERSION_2" }, // テクスチャ2
+    { "\xA5\xED\xA5\xC3\xA5\xAF\xA5\xAA\xA5\xF3", "DEBUG_AI_LOCK_ON" }, // ロックオン
+    { "\xA4\xA6\xA4\xE9\xA4\xDF", "DEBUG_AI_SPITE" }, // うらみ
+    { "\xA4\xC1\xA4\xEA\xA4\xE7\xA4\xA6", "DEBUG_AI_STATUS_CURE" }, // ちりょう
+    { "\xA4\xC9\xA4\xED\xA4\xDC\xA4\xA6", "DEBUG_AI_THIEF" }, // どろぼう
+    { "\xA4\xCD\xA4\xB4\xA4\xC8", "DEBUG_AI_SLEEP_TALK" }, // ねごと
+    { "\xA4\xDE\xA4\xE2\xA4\xEB", "DEBUG_AI_PROTECT" }, // まもる
+    { "\xA4\xDE\xA4\xAD\xA4\xD3\xA4\xB7", "DEBUG_AI_SPIKES" }, // まきびし
+    { "\xA4\xDF\xA4\xE4\xA4\xD6\xA4\xEB", "DEBUG_AI_FORESIGHT" }, // みやぶる
+    { "\xA4\xDB\xA4\xED\xA4\xD3", "DEBUG_AI_PERISH_SONG" }, // ほろび
+    { "\xA4\xB7\xA4\xF3\xA4\xD4", "DEBUG_AI_SAFEGUARD" }, // しんぴ
+    { "\xA4\xDF\xA4\xE9\xA4\xA4", "DEBUG_AI_FUTURE_SIGHT" }, // みらい
+    { "\xA4\xAB\xA4\xA4\xA4\xD5\xA4\xAF", "DEBUG_AI_HP_RECOVERY" }, // かいふく
+    { "\xA4\xE2\xA4\xCE\xA4\xDE\xA4\xCD", "DEBUG_AI_MIMIC" }, // ものまね
+    { "\xA4\xD5\xA4\xAD\xA4\xC8\xA4\xD0\xA4\xB7", "DEBUG_AI_WHIRLWIND" }, // ふきとばし
+    { "\xA4\xBE\xA4\xAF\xA4\xBB\xA4\xA4\xA4\xB1\xA4\xA4\xA4\xB5\xA4\xF3", "DEBUG_AI_TYPE_CALC" }, // ぞくせいけいさん
+    { "\xA4\xB8\xA4\xD6\xA4\xF3\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3", "DEBUG_AI_SELF_SWITCH" }, // じぶんこうかん
+    { "\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3\xA4\xB9\xA4\xA4\xA4\xBD\xA4\xAF", "DEBUG_AI_PREDICT_SWITCH" }, // こうかんすいそく
+    { "\xA5\xE9\xA5\xF3\xA5\xC0\xA5\xE0\xA5\xA8\xA5\xF3\xA5\xC8\xA5\xEA\xA1\xBC", "DEBUG_AI_RANDOM_ENTRY" }, // ランダムエントリー
+    { "\xA4\xBB\xA4\xF3\xA4\xC8\xA4\xA6\xA4\xB1\xA4\xA4\xA4\xB5\xA4\xF3", "DEBUG_AI_BATTLE_CALC" }, // せんとうけいさん
+    { "\xA5\xA8\xA1\xBC\xA5\xB9\xA4\xAC\xA4\xBB\xA4\xF3\xA4\xC8\xA4\xA6", "DEBUG_AI_ACE_LEADS" }, // エースがせんとう
+    { "\xA5\xA8\xA5\xF3\xA5\xC8\xA5\xEA\xA1\xBC\xA4\xCF\xA4\xF3\xA4\xA4", "DEBUG_AI_ENTRY_RANGE" }, // エントリーはんい
+    { "\xA5\xDD\xA5\xB1" "1\xA4\xB7\xA4\xE5\xA4\xC4\xA4\xB8\xA4\xE7\xA4\xA6", "DEBUG_AI_FIRST_ENTERS" }, // ポケ1しゅつじょう
+    { "\xA5\xDD\xA5\xB1" "1\xA4\xBB\xA4\xF3\xA4\xC8\xA4\xA6", "DEBUG_AI_FIRST_LEADS" }, // ポケ1せんとう
+    { "\xA5\xE9\xA5\xF3\xA5\xC0\xA5\xE0\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xAD", "DEBUG_AI_RANDOM_ATTACK" }, // ランダムこうげき
+    { "\xA4\xEF\xA4\xB6" "1\xA4\xF2\xA4\xC4\xA4\xAB\xA4\xA6", "DEBUG_AI_USE_MOVE_1" }, // わざ1をつかう
+    { "\xA4\xB8\xA4\xE3\xA4\xAF\xA4\xC6\xA4\xF3\xA4\xB1\xA4\xA4\xA4\xA8\xA4\xF3", "DEBUG_AI_AVOID_WEAKNESS" }, // じゃくてんけいえん
+    { "\xA5\xA8\xA1\xBC\xA5\xB9\xA4\xBB\xA4\xF3\xA4\xBF\xA4\xAF", "DEBUG_AI_PICK_ACE" }, // エースせんたく
+    { "\xA5\xE9\xA5\xB9\xA5\xDD\xA5\xB1\xA4\xB7\xA4\xE5\xA4\xC4\xA4\xB8\xA4\xE7\xA4\xA6", "DEBUG_AI_LAST_ENTERS" }, // ラスポケしゅつじょう
+    { "3\xA4\xB9\xA4\xAF\xA4\xDF\xA5\xA8\xA5\xF3\xA5\xC8\xA5\xEA\xA1\xBC", "DEBUG_AI_TRIANGLE_ENTRY" }, // 3すくみエントリー
+    { "\xA4\xA2\xA4\xA4\xA4\xC6\xA4\xCE\xA4\xEF\xA4\xB6\xA4\xF2\xA4\xDF\xA4\xEB", "DEBUG_AI_READ_FOE_MOVES" }, // あいてのわざをみる
+    { "\xA4\xD2\xA4\xC3\xA4\xC1\xA4\xE5\xA4\xA6\xA4\xF2\xA4\xB3\xA4\xA6\xA4\xEA\xA4\xE7", "DEBUG_AI_SURE_HITS" }, // ひっちゅうをこうりょ
+    { "\xA4\xCA\xA4\xB7(1)", "DEBUG_AI_NO_1" }, // なし(1)
+    { "\xA4\xA2\xA4\xEA(0)", "DEBUG_AI_YES_0" }, // あり(0)
+    { "\xA4\xCA\xA4\xB7(0)", "DEBUG_AI_NO_0" }, // なし(0)
+    { "\xA4\xA2\xA4\xEA(1)", "DEBUG_AI_YES_1" }, // あり(1)
+};
+
+} // namespace
+
+extern "C" const char* Port_DebugTextTranslate(const char* text) {
+    if (text == nullptr || JapaneseFont()) return text;
+    // Only a string with an EUC-JP character (two bytes 0xA1-0xFE) can be one; game text never has one
+    const uint8_t* p = (const uint8_t*)text;
+    while (p[0] != 0 && !(p[0] >= 0xA1 && p[0] != 0xFF && p[1] >= 0xA1 && p[1] != 0xFF)) p++;
+    if (p[0] == 0) return text;
+    static const std::map<std::string, const char*> ids = [] {
+        std::map<std::string, const char*> m;
+        for (const DebugText& t : kDebugTexts) m.emplace(t.euc, t.id);
+        return m;
+    }();
+    const auto it = ids.find(text);
+    return it != ids.end() ? Port_GameTextString(it->second) : text;
+}
+
 // ---- text drawn in the Unicode glyphs (47580.c, text_glyphs.cpp) -----------------------------------------------------
 
 extern "C" int Port_TextGlyphsActive(void) {

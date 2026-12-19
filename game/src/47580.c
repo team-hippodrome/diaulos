@@ -1309,6 +1309,7 @@ extern s32 func_80049290(s32, s32, const char *);
 extern s32 func_80048E30(u8 *, s32, s32, const char *, s32);
 void func_80049064(s32 x, s32 y, s32 mode, const char *text) {
     u8 *state;
+    text = Port_DebugTextTranslate(text); // PORT: the debug tools' Japanese strings, translated (language_rom.h)
     state = D_80126F50;
     func_800472B8(((struct FontHeightState *)state)->fontStack[state[0x7B]]);
     switch (mode) {
@@ -1472,6 +1473,7 @@ void func_800493B0(s32 x, s32 y, s32 mode, const char *format, va_list args) {
 void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...) {
     va_list args; // PORT: va_start (the decomp took the address after arg2, the N64 stack layout)
     if (arg2 != 0) {
+        arg2 = Port_DebugTextTranslate(arg2); // PORT: the debug tools' Japanese strings, translated (language_rom.h)
         va_start(args, arg2);
         func_800493B0(arg0, arg1, 0, arg2, args);
         va_end(args);
@@ -1481,8 +1483,9 @@ void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...) {
 void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...) {
     va_list args;
     if (format != 0) {
+        const char *text = Port_DebugTextTranslate(format); // PORT: the debug tools' Japanese strings (language_rom.h)
         va_start(args, format);
-        func_800493B0(x, y, mode, format, args);
+        func_800493B0(x, y, mode, text, args);
         va_end(args);
     }
 }

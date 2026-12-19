@@ -59,6 +59,11 @@ void func_8F700028(void* opaque) {
     }
 }
 
+// PORT: the title, えーあいつく〜る in EUC-JP (17 bytes). The lifted D_8F7022D4 holds only its first 12: the lifter sizes
+// it up to the next symbol, D_8F7022E0, so the rest of the title read past the block (language_rom.cpp
+// Port_DebugTextTranslate translates it)
+static const char sAiEditorTitle[] = "\xA4\xA8\xA1\xBC\xA4\xA2\xA4\xA4\xA4\xC4\xA4\xAF\xA1\xC1\xA4\xEB";
+
 extern F76MenuEntry D_8F701358[]; // PORT: lifted with the host layout (the N64 entries are 0x30 bytes, these are not)
 extern s32 D_8F701350, D_8F701354;
 void func_8F700420(void) {
@@ -67,7 +72,7 @@ void func_8F700420(void) {
     Ui_DrawGradientPanel(0, 0, 640, 480, (u8 *)&D_8F701350, (u8 *)&D_8F701354);
     func_800498C4();
     func_800496A4(16, 0);
-    func_800495F8(320, 40, 1, D_8F7022D4);
+    func_800495F8(320, 40, 1, sAiEditorTitle); // PORT: (was D_8F7022D4)
     func_800496A4(4, 0);
     index = 0;
     if (D_8F701358->kind != 8) {
