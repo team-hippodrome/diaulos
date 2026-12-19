@@ -224,6 +224,8 @@ u8 Audio_SetupEventVoice(AudioChannelEvent *arg0, u8 request) ;
 
 typedef struct { u8 unknown00[6]; u16 mask; } AudioChannelMask;
 typedef struct { s32 w0; s32 w4; s32 w8; } Candidate27F7CRecord;
+// 16 sound effect channel records (12 bytes each), indexed by channel; func_80027F7C resets each to D_80090C78.
+// PORT: sSfxChannelRecords is file-local and sized in 27590.c
 extern Candidate27F7CRecord D_80090C78;
 typedef struct { AudioChannelMask channels; u8 count; } AudioChannelGroup;
 typedef struct AudioVoiceParameters {
@@ -455,6 +457,8 @@ void func_80031880(s32 arg0, s32 arg1) ;
 
 s32 func_800318C8(void) ;
 
+// Ring of 100 delayed GB sound register writes: GbAudio_QueueRegisterWrite appends, func_80031E6C applies those due.
+// PORT: sGbRegQueue (and its entry type, GbRegWrite) is file-local and sized in 325D0.c
 // Registers 0xFF10 through 0xFF3F alternate value and write-flag bytes.
 // GbAudio_QueueRegisterWrite marks the byte following each written value.
 typedef struct {

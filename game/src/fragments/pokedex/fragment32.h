@@ -160,5 +160,5 @@ extern u8 *D_88601890;
 // gave all three the same host address (its 4-byte slot became an 8-byte one), so a result count of 1 read back as FIRE and
 // NORMAL. C-owned here (fragment32_port_globals.c).
 extern s8 gPokedexTypeSel[2];
-extern u8 gPokedexResultCount;
+extern u8 sPokedexResultCount;
 #endif // _FRAGMENT32_H_

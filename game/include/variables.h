@@ -1437,8 +1437,8 @@ extern s8 D_82918973;
 extern f32 D_82918974;
 extern f32 D_82918978;
 // PORT: D_82918984 is D_82918980.unk_04 (fragment67_33F420.c)
-// PORT: D_82918990, D_829199F8 and D_829199FC are gF67Champion (fragment67.h); D_82919D14 and D_82919D1C are file-local
-// in fragment67_33FAE0.c (host pointers do not fit their 4-byte slots)
+// PORT: D_82918990, D_829199F8 and D_829199FC are gF67Champion (fragment67.h); sBinArchive (D_82919D14) and D_82919D1C are
+// file-local in fragment67_33FAE0.c (host pointers do not fit their 4-byte slots)
 extern u8 D_82919A88[];
 extern u8 D_82919AA4[];
 extern u8 D_82919AF8[];
@@ -1496,9 +1496,9 @@ extern u8 D_8291B848;
 extern s32 D_8291B858;
 extern s16 D_8291B862;
 extern s32 D_8291B864;
-extern s32 D_8291B868;
-extern s32 D_8291B86C;
-extern s32 D_8291B870;
+/* Hall of Fame scene (fragment 67; scene observed at runtime in the Diaulos PC port): geo root rendered by Geo_RenderRootNode, model blob of
+ * archive-8 file 166, and the texture func_8004C990(0xC1, 0) returns for func_8004D19C. */
+// PORT: sHofRoot, sHofModelBlob and sHofTexture are file-local host pointers in fragment67_344D70.c (s32 slots truncate them)
 extern s16 D_8291B874;
 extern s16 D_8291B876;
 extern s16 D_8291B878;
@@ -4206,7 +4206,8 @@ extern Mtx* D_8AE084DC;
 extern s16 D_8AE084E0;
 extern s16 D_8AE084E2;
 extern void* D_8AE084E4;
-extern s32 D_8AE084E8;
+// 0x28-byte area map record whose keys match D_8AE084E0/D_8AE084E2; func_8AE00F24 looks it up, NULL if none.
+// PORT: sSelectedRecord is a file-local Fragment46Record pointer in fragment46_code.c
 extern s16 D_8AE084EC;
 extern s16 D_8AE084EE;
 extern f32 D_8AE084F0;
@@ -4266,7 +4267,8 @@ extern s32 D_8AE09938;
 extern u8* D_8AE0993C;
 extern s32 D_8AE09940;
 extern s32 D_8AE09944;
-extern s32 D_8AE09948;
+// UI tree from func_8AE00C1C(0x19); its child nodes are looked up by four-character tags ("titl", "cmap", ...).
+// PORT: sUiRoot is a file-local UiNode pointer in fragment46_code.c
 extern u16 D_8AE0994C;
 extern char D_8AE09950[];
 extern u8 D_8AE099B4[];
@@ -4328,7 +4330,8 @@ extern u8 D_8AE0A0B8;
 extern s32 D_8AE0A158;
 extern s16 D_8AE0A15C;
 extern s16 D_8AE0A15E;
-extern s32 D_8AE0A164;
+// 0xC80-byte buffer func_8004D878 fills with the Pokemon image for id D_8AE0A15E.
+// PORT: sMonTextures is a file-local u8 pointer in fragment46_code.c
 extern u8 D_8AF00000[];
 extern s16 D_8AF263C4[];
 extern s32 D_8AF263EC;

@@ -357,7 +357,7 @@ Discarded input sections
  .options       0x00000000       0x40 build/src/27590.o
  .reginfo       0x00000000       0x18 build/src/27590.o
  .gptab.data    0x00000000       0x20 build/src/27590.o
- .mdebug        0x00000000     0x2030 build/src/27590.o
+ .mdebug        0x00000000     0x2038 build/src/27590.o
  .options       0x00000000       0x40 build/src/fragments/gym_leader_castle_clear/fragment1_code.o
  .reginfo       0x00000000       0x18 build/src/fragments/gym_leader_castle_clear/fragment1_code.o
  .gptab.data    0x00000000       0x58 build/src/fragments/gym_leader_castle_clear/fragment1_code.o
@@ -2810,7 +2810,7 @@ Discarded input sections
                 0x00000000       0x10 build/asm/us/data/fragments/pokedex_area_map/fragment46_header.o
  .options       0x00000000       0x40 build/src/fragments/pokedex_area_map/fragment46_code.o
  .reginfo       0x00000000       0x18 build/src/fragments/pokedex_area_map/fragment46_code.o
- .mdebug        0x00000000     0x7794 build/src/fragments/pokedex_area_map/fragment46_code.o
+ .mdebug        0x00000000     0x7798 build/src/fragments/pokedex_area_map/fragment46_code.o
  .text          0x00000000        0x0 build/asm/us/data/fragments/pokedex_area_map/fragment46_data.data.o
  .bss           0x00000000        0x0 build/asm/us/data/fragments/pokedex_area_map/fragment46_data.data.o
  .reginfo       0x00000000       0x18 build/asm/us/data/fragments/pokedex_area_map/fragment46_data.data.o
@@ -44509,6 +44509,15 @@ Linker script and memory map
                 0x86606bc4                        D_86606BC4 = (D_86606BC0 + 0x4)
                 0x8220d84c                        D_8220D84C_Read = D_8220D84C
                 0x815125e6                        D_815125E6 = (D_815125E0 + 0x6)
+                0x80090bb8                        sSfxChannelRecords = D_80090BB8
+                0x800d27c0                        sGbRegQueue = D_800D27C0
+                0x82919d14                        sBinArchive = D_82919D14
+                0x8291b868                        sHofRoot = D_8291B868
+                0x8291b86c                        sHofModelBlob = D_8291B86C
+                0x8291b870                        sHofTexture = D_8291B870
+                0x8ae084e8                        sSelectedRecord = D_8AE084E8
+                0x8ae09948                        sUiRoot = D_8AE09948
+                0x8ae0a164                        sMonTextures = D_8AE0A164
 LOAD build/lib/libultra.a
 LOAD build/src/27590.o
 LOAD build/src/fragments/gym_leader_castle_clear/fragment1_code.o

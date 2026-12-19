@@ -4,7 +4,7 @@ This directory is the `src/`, `include/` and `lib/ultralib/` of the Pokémon Sta
 [team-hippodrome/pokestadiumgs](https://github.com/team-hippodrome/pokestadiumgs), with the port's changes edited in
 place (marked `PORT` where they are port-only).
 
-Last synced with: `e35a843` (`master`, decomp PR #2824)
+Last synced with: `e1ab762` (`master`, decomp PR #2826)
 
 The decomp's GB Tower fragment (`src/fragments/gb_tower_emulator/`, decomp PR #2798) keeps its Game Boy CPU, LCD and
 SGB core as hand-written asm; the port replaces it with a native core,

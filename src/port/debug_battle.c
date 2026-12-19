@@ -11,7 +11,8 @@
 // (69F70.c). The mode code and room pick the battle-prep table (func_8006A73C), rules (func_8006A600) and stage
 // (func_8006AD10); the row picks the trainer. The drivers' states run here: team entry, battle prep, order select,
 // battle, after the battle; then back here instead of to the mode's menu. While it runs (Port_BattleDebug_Active):
-// - the castle's Cup format is off (Port_GlcCup_Active), so a castle trainer is the castle's own and not the cup's;
+// - the castle's Cup format is off (Port_GlcCup_Active), so a castle trainer is the castle's own and not the cup's
+//   (but with Cup and its Balanced Kanto Cup difficulty on, the Kanto leaders field the 4th Cup's Balanced teams);
 // - battle prep keeps the castle and Rival progress in the save as it is (fragment20_128B10.c skips func_826036DC
 //   and func_826037BC); the cups' clear (the parade, state 9 of their driver) is not run;
 // - an extra trainer's row is served as a one-row battle-prep table of its own (Port_BattleDebug_LoadTable), and the
@@ -40,6 +41,8 @@
 #define CASTLE_FIRST_GYM 5     // Violet Gym (castle node 1)
 #define CASTLE_LAST_GYM 24     // Silver Cave, Red (node 20)
 #define CASTLE_ELITE_FOUR 14   // node 10
+#define CASTLE_FIRST_KANTO 16  // Lt. Surge (node 12)
+#define CASTLE_LAST_KANTO 23   // Blue (node 19)
 #define CASTLE_TABLE_R1(gym) (13 + (gym) - CASTLE_FIRST_GYM) // func_8006A73C(0x300, gym, 0)
 #define CASTLE_TABLE_R2_OFFSET 27                            // func_8006A73C(0x300, gym, 1)
 // The extra trainers' one-row table: a battle-prep table number past the archive's 72 files and the Cup format's ten
@@ -459,8 +462,34 @@ static s32 Pick(void) {
 
 // ---- the battle ----
 
+// The Kanto leaders' tables with the Cup format and its Balanced Kanto Cup difficulty on: a copy whose rows are the
+// 4th Cup's (glc_kanto_balance.c), so Battle Debug fights the teams the cup plays. Otherwise the game's own table.
+static u8* KantoBalanced(void* archive, s32 file, u8* game) {
+    s32 round2 = file >= CASTLE_TABLE_R1(CASTLE_FIRST_KANTO) + CASTLE_TABLE_R2_OFFSET;
+    s32 gym = file - CASTLE_TABLE_R1(CASTLE_FIRST_GYM) + CASTLE_FIRST_GYM - (round2 ? CASTLE_TABLE_R2_OFFSET : 0);
+    u8* table;
+    s32 i, size;
+    if (game == NULL || gym < CASTLE_FIRST_KANTO || gym > CASTLE_LAST_KANTO || Port_Enh_GlcContinuesMode() != 2 ||
+        !Port_Enh_GlcKantoBalanced()) {
+        return game;
+    }
+    for (i = 0; i < game[0] && game[4 + i * ROW_SIZE] != 0xFF; i++) {
+    }
+    size = 4 + (i + 1) * ROW_SIZE; // the rows and the 0xFF row after them
+    table = main_pool_alloc(size, 0);
+    if (table == NULL) {
+        return game;
+    }
+    memcpy(table, game, size);
+    for (i = 0; i < table[0] && table[4 + i * ROW_SIZE] != 0xFF; i++) {
+        Port_GlcKanto_BalanceRow(archive, gym - 4, round2, table + 4 + i * ROW_SIZE); // (node = gym - 4)
+    }
+    return table;
+}
+
 // Battle prep's table load (fragment20_1280F0.c): the extra trainer's one-row table, else the castle's own (through
-// the Cup format's loader, which leaves the game's files alone).
+// the Cup format's loader, which leaves the game's files alone; the Kanto leaders' Balanced while the Cup format and
+// Balanced are on).
 void* Port_BattleDebug_LoadTable(void* archive, s32 file) {
     u8* table;
     if (sActive && sMoveDebug) {
@@ -481,7 +510,7 @@ void* Port_BattleDebug_LoadTable(void* archive, s32 file) {
         return table;
     }
     if (!sActive || file != DEBUG_TABLE || sPlaying.extra < 0) {
-        return Port_GlcCup_LoadTable(archive, file);
+        return KantoBalanced(archive, file, Port_GlcCup_LoadTable(archive, file));
     }
     // a count byte (+ 3 pad), the row, then a 0xFF row like the game's tables; from battle prep's pool state
     table = main_pool_alloc(4 + 2 * ROW_SIZE, 0);
