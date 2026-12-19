@@ -1,0 +1,17 @@
+# The debug menu's tools whose labels the ROM keeps in Japanese (EUC-JP; port.csv DEBUG_* rows translate them):
+# Ogawanoyu (5th row) and the AI Editor (6th row), plus the debug menu itself (the 5th row's name). Run with the debug menu
+# ROM (jrra's patch, ROM = the patched copy) on both sides. Title -> main menu -> Options (= debug menu).
+2050 shot:title
+50 START
+350 shot:gpcheck
+50 A
+300 shot:mainmenu
+LEFT 60 UP 60 shot:options_cursor
+A 500 shot:debug_menu
+DOWN 15 DOWN 15 DOWN 15 DOWN 15 30 shot:debug_menu_ogawanoyu
+A 400 shot:ogawanoyu
+B 300 shot:back_to_menu
+DOWN 15 30 shot:debug_menu_ai_editor
+A 300 shot:ai_editor
+R 60 shot:ai_editor_bank1
+R 60 shot:ai_editor_bank2
