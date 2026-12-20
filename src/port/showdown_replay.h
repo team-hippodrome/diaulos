@@ -48,6 +48,11 @@ extern "C" {
 // Mobile Stadium's N64 Game Pak Battle Data (Fragment7_LoadTeamBank): adds the dropped replays (newest first) to the
 // free slots of records[capacity] (count records in use, 1168 bytes each) and returns the new count
 int Port_ShowdownReplays_FillBank(unsigned char* records, int count, int capacity);
+// Moves the bank's window of replays one record down (direction 1) or up (-1) when the folder holds more replays than
+// its free slots; 1 when the records changed
+int Port_ShowdownReplays_ScrollBank(unsigned char* records, int count, int capacity, int direction);
+// Whether Port_ShowdownReplays_ScrollBank would move the window that way (the list's scroll arrows)
+int Port_ShowdownReplays_CanScrollBank(const unsigned char* records, int count, int capacity, int direction);
 // The steering file of the replay with this seed, or NULL
 const char* Port_ShowdownReplays_Steer(unsigned seed);
 // Whether a party record's Pokémon (species, OT ID and DVs as the record holds them) is one of the listed replays':

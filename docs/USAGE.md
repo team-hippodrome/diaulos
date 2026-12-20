@@ -145,7 +145,8 @@ command. Diaulos turns a Gen 2 replay from Pokémon Showdown into such a record.
 copied into the `replays` folder beside your settings. You can also put replay files into that folder yourself (Diaulos
 makes it the first time you open Mobile Stadium). With the Mobile Stadium enhancement on and a Crystal
 cartridge in the Transfer Pak, choose MOBILE STADIUM > Battle Data > **N64 Game Pak**: the replays are listed there,
-newest first, in the slots your saved teams leave free (the N64 Game Pak holds six), and **Watch Battle** plays one.
+newest first, after your saved teams, and **Watch Battle** plays one. The N64 Game Pak holds six records, so when there
+are more replays the list keeps scrolling past its last row (and back past its first) through the rest of them.
 To take a replay off the list, delete its file from `replays` (and, if the game saved it to the N64 Game
 Pak, delete it in Organize Data).
 

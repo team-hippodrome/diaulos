@@ -1,7 +1,8 @@
 // Pokémon Showdown replays in the game: drop a replay (the replay page's .html, or its log) onto the window and it is
 // copied into the replays folder beside the game's other data. Mobile Stadium's Battle Data on the N64 Game
 // Pak lists those replays, newest first, in the slots its saved teams leave free (Fragment7_LoadTeamBank calls
-// Port_ShowdownReplays_FillBank); Watch Battle plays one, and replay_steer.c steers it with the steering of the replay
+// Port_ShowdownReplays_FillBank), scrolling a window through them when there are more (Port_ShowdownReplays_ScrollBank);
+// Watch Battle plays one, and replay_steer.c steers it with the steering of the replay
 // whose seed the record holds (Port_ShowdownReplays_Steer). Replays are converted when listed (showdown_replay.cpp),
 // so the folder only ever holds the logs as Showdown wrote them.
 #include "showdown_replay.h"
@@ -129,6 +130,30 @@ bool OnDrop(char* path) {
     return true;
 }
 
+// The N64 Game Pak bank holds six records, so it shows a window of the folder's replays: the bank's saved teams, then
+// the replays from sWindowStart on (Port_ShowdownReplays_ScrollBank moves it). Set by the last FillBank.
+std::vector<fs::path> sListed; // the replays that can be listed (newest first, not already saved to the Game Pak)
+int sSaved = -1;               // records of the bank that are not window replays (-1: no window)
+int sWindowStart = 0;
+
+// (sMutex held) the window's replays into records[sSaved...capacity), returns the bank's count
+int WriteWindow(unsigned char* records, int capacity) {
+    int count = sSaved;
+    for (size_t i = sWindowStart; i < sListed.size() && count < capacity; i++) {
+        const Converted& c = ConvertFile(sListed[i]);
+        if (!c.ok) continue;
+        memcpy(records + count * ShowdownReplay::kRecordSize, c.result.record.data(), ShowdownReplay::kRecordSize);
+        count++;
+    }
+    return count;
+}
+
+uint32_t SeedAt(const unsigned char* records, int i) {
+    uint32_t seed;
+    memcpy(&seed, records + i * ShowdownReplay::kRecordSize + 0x3B8, 4);
+    return seed;
+}
+
 } // namespace
 
 extern "C" int Port_ShowdownReplays_FillBank(unsigned char* records, int count, int capacity) {
@@ -140,21 +165,45 @@ extern "C" int Port_ShowdownReplays_FillBank(unsigned char* records, int count, 
         files.push_back({ it->last_write_time(ec), it->path() });
     }
     std::sort(files.begin(), files.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+    sListed.clear();
     for (const auto& file : files) {
-        if (count >= capacity) break;
         const Converted& c = ConvertFile(file.second);
         if (!c.ok) continue;
         bool present = false;
         for (int i = 0; i < count; i++) {
-            uint32_t seed;
-            memcpy(&seed, records + i * ShowdownReplay::kRecordSize + 0x3B8, 4);
-            if (seed == c.result.seed) present = true; // saved to the Game Pak from an earlier visit
+            if (SeedAt(records, i) == c.result.seed) present = true; // saved to the Game Pak from an earlier visit
         }
-        if (present) continue;
-        memcpy(records + count * ShowdownReplay::kRecordSize, c.result.record.data(), ShowdownReplay::kRecordSize);
-        count++;
+        if (!present) sListed.push_back(file.second);
     }
-    return count;
+    sSaved = count;
+    sWindowStart = 0;
+    return WriteWindow(records, capacity);
+}
+
+namespace {
+// (sMutex held) the window's first replay if the bank can move that way, else -1
+int NextWindowStart(const unsigned char* records, int count, int capacity, int direction) {
+    if (sSaved < 0 || sSaved >= capacity || count != capacity || (size_t)sWindowStart >= sListed.size()) return -1;
+    // the bank must still be the window FillBank wrote (Organize Data may have moved or deleted records since)
+    const Converted& first = ConvertFile(sListed[sWindowStart]);
+    if (!first.ok || SeedAt(records, sSaved) != first.result.seed) return -1;
+    int start = sWindowStart + direction;
+    if (start < 0 || (size_t)start + (capacity - sSaved) > sListed.size()) return -1;
+    return start;
+}
+} // namespace
+
+extern "C" int Port_ShowdownReplays_CanScrollBank(const unsigned char* records, int count, int capacity, int direction) {
+    std::lock_guard<std::mutex> lock(sMutex);
+    return NextWindowStart(records, count, capacity, direction) >= 0;
+}
+
+extern "C" int Port_ShowdownReplays_ScrollBank(unsigned char* records, int count, int capacity, int direction) {
+    std::lock_guard<std::mutex> lock(sMutex);
+    int start = NextWindowStart(records, count, capacity, direction);
+    if (start < 0) return 0;
+    sWindowStart = start;
+    return WriteWindow(records, capacity) == capacity;
 }
 
 extern "C" const char* Port_ShowdownReplays_Steer(unsigned seed) {
