@@ -43,7 +43,7 @@ PORT_SEED_TITLE,Challenge Cup seed,Semilla de la Copa Desafío,チャレンジ�
 PORT_SEED_LAST,Last division's seed,Semilla de la última división,前回のクラスのシード,Semente da última divisão,Seed der letzten Klasse,지난 클래스의 시드,Graine de la dernière division,Seed dell'ultima divisione,"Seeded Challenge Cup: under the seed when it shows the seed the last division was played with"
 PORT_SEED_KEYS,Left/Right: digit   Up/Down: change,Izq./Der.: cifra   Arriba/Abajo: cambiar,左右：けた   上下：変更,Esq./Dir.: dígito   Cima/Baixo: mudar,Links/Rechts: Stelle   Hoch/Runter: ändern,좌우: 자리   상하: 변경,Gauche/Droite : chiffre   Haut/Bas : changer,Sinistra/Destra: cifra   Su/Giù: cambia,"Seeded Challenge Cup: how to edit the seed with the control pad (about 300 pixels)"
 PORT_SEED_BUTTONS,A: Use   B: Back   Z: Random,A: Usar   B: Volver   Z: Aleatoria,A：決定   B：戻る   Z：ランダム,A: Usar   B: Voltar   Z: Aleatória,A: Nehmen   B: Zurück   Z: Zufall,A: 결정   B: 돌아가기   Z: 랜덤,A : Valider   B : Retour   Z : Aléatoire,A: Usa   B: Indietro   Z: Casuale,"Seeded Challenge Cup: A keeps the typed seed for the next division, B closes the window, Z makes the next division's seed random (about 300 pixels)"
-OPTIONS_TEXT_SUBTITLES,Subtitles,Subtítulos,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
+OPTIONS_TEXT_SUBTITLES,Subtitles,Texto,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
 PORT_EARL_GREETING,"Hoo, ho! Not so fast! You still have one final
 test before you clear the CASTLE!","¡Jo, jo! ¡No tan deprisa! Te queda una última
 prueba antes de superar el CASTILLO.","ホッホー！ そう あわてるな！
@@ -6580,3 +6580,28 @@ DEBUG_MENU_CREDITS,Credits,Créditos,スタッフロール,Créditos,Abspann,스
 DEBUG_MENU_OPTIONS,Options,Opciones,オプション,Opções,Optionen,옵션,Options,Opzioni,Debug menu row the port adds: the normal Options screen (debug_options.c); same word as the main menu's OPTIONS
 DEBUG_BACKUP_TITLE,Backup Buddy,Ayudante de copias,バッかつくん,Parceiro de Backup,Backup-Kumpel,백업 군,Copain Sauvegarde,Amico Backup,"Debug menu Back Up Editor's title (the ROM's ""BAKKATSUKUN"", バッかつくん: a pet name for the backup tool, like ""-kun"")"
 DEBUG_BACKUP_GYM_LEADER_JOHTO,GYM LEADER-JOHTO,LÍDER DE GIM - JOHTO,ジムリーダー・ジョウト,LÍDER DE GINÁSIO-JOHTO,ARENALEITER - JOHTO,체육관 관장-성도,CHAMPION-JOHTO,CAPOPALESTRA-JOHTO,"Debug menu Back Up Editor row: Gym Leader Castle Johto progress (the ROM spells it ""JYOTO"")"
+PORT_MOBILE_SHOWDOWN_HINT,"To watch a Pokémon Showdown Gen 2 battle,
+drag its replay file onto this window, or put
+it in the replays folder. Then open
+N64 Game Pak: the battle is listed there.","Para ver un combate Gen 2 de Pokémon Showdown,
+arrastra el archivo de la repetición a esta
+ventana o a la carpeta replays.
+Luego abre Cartucho de N64: aparecerá allí.","ポケモンショーダウンの 第2世代バトルは
+リプレイを この ウィンドウに ドラッグするか
+replays フォルダに いれると
+N64カセットで みられるよ。","Para ver uma batalha Gen 2 do Pokémon
+Showdown, arraste o replay para esta janela
+ou coloque-o na pasta replays.
+Depois abra Cartucho do N64: ela aparecerá lá.","Um einen Gen-2-Kampf aus Pokémon Showdown
+anzusehen, zieh das Replay in dieses Fenster
+oder lege es in den Ordner replays.
+Er erscheint dann unter N64-Spielmodul.","포켓몬 쇼다운의 2세대 배틀을 보려면
+리플레이 파일을 이 창으로 드래그하거나
+replays 폴더에 넣으세요.
+닌텐도 64 게임팩에 표시됩니다.","Pour regarder un combat Gen 2 de Pokémon
+Showdown, fais glisser le replay dans cette
+fenêtre ou dans le dossier replays.
+Il apparaîtra ensuite dans Cartouche N64.","Per guardare una lotta Gen 2 di Pokémon
+Showdown, trascina il replay in questa
+finestra o mettilo nella cartella replays.
+Apparirà poi in Game Pak N64.","Mobile Stadium > Battle Data, below Crystal version / N64 Game Pak while the cursor is on either (an enhancement): how a Showdown replay gets to the N64 Game Pak's Battle Data (dropped onto the window or put in the replays folder, which Mobile Stadium creates). The N64 Game Pak entry is the menu's own label in each language (en.csv T03F_008); replays is the folder's name and stays as it is. Game text: line breaks are real, a line holds about 46 letters, four lines at most. es is Castilian (text added to the Spanish ROM)"

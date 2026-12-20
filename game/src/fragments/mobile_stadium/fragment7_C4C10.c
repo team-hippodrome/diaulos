@@ -1,6 +1,8 @@
 #include "global.h"
 #include "fragment7.h"
 #include "615D0.h"
+extern int Port_Enh_MobileStadiumEnabled(void); // PORT
+extern int Port_ShowdownReplays_FillBank(unsigned char *records, int count, int capacity); // PORT
 extern void _bzero(void *, s32);
 
 
@@ -204,6 +206,13 @@ void Fragment7_LoadTeamBank(void *bank) {
     if (handle != NULL) {
         ((Fragment7TeamBank *)bank)->header.count = Deck_ReadEntries((u8 *)((Fragment7TeamBank *)bank)->records, ((Fragment7TeamBank *)bank)->header.capacity, handle);
         func_80062304(handle);
+    }
+    // PORT: the N64 Game Pak's Battle Data also lists the Showdown replays dropped onto the window, in its free slots
+    // (src/port/showdown_replay_game.cpp)
+    if (((Fragment7TeamBank *)bank)->header.expanded && Port_Enh_MobileStadiumEnabled()) {
+        ((Fragment7TeamBank *)bank)->header.count = Port_ShowdownReplays_FillBank(
+            (u8 *)((Fragment7TeamBank *)bank)->records, ((Fragment7TeamBank *)bank)->header.count,
+            ((Fragment7TeamBank *)bank)->header.capacity);
     }
 }
 

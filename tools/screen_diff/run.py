@@ -74,6 +74,10 @@ and header lines:
   @status1 <byte> / @status2 <byte>  initial status byte (e.g. 3 = asleep for three turns)
   @effect_clock <0..65535>  deterministic render-clock phase at each move presentation (requires @rng)
   @effect_clock_ready <0..65535>  also reset at first effect-assets-ready after presentation (requires @rng)
+  @mobile <file>       the first cartridge's Mobile Stadium data (<save>.mobile) is a copy of <file>, and its
+                       .steer file of <file>.steer when there is one (tools/showdown_replay); port only
+  @replay <file>       a Pokémon Showdown replay (.html or log) in the settings directory's replays folder,
+                       as if dropped onto the window: Mobile Stadium > Battle Data > N64 Game Pak lists it; port only
   @hit                 every move hits: the hit check's accuracy roll counts as 0 on both sides (PORT_XCHECK_HIT /
                        ARES_REF_HIT; the roll is still drawn, so the random numbers after it stay the same)
 # starts a comment.
@@ -96,7 +100,7 @@ BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800,
 
 def parse_route(path):
     """-> dict(presses=[(frame, spec, hold)], shots=[(frame, label)], end, sram, gb, window)"""
-    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[])
+    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[], mobile=None, replays=[])
     frame = 0
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
@@ -123,6 +127,10 @@ def parse_route(path):
                 sfx = key[2:]
                 r["gb" + sfx], _, sv = val.upper().partition(" ")
                 r["gbsav" + sfx] = "GB_SAV_" + r["gb" + sfx] + ("_" + sv.strip() if sv.strip() else "")
+            elif key == "replay":
+                r["replays"].append(os.path.join(os.path.dirname(os.path.abspath(path)), val))
+            elif key == "mobile":
+                r["mobile"] = os.path.join(os.path.dirname(os.path.abspath(path)), val)
             elif key == "window":
                 r["window"] = tuple(int(v) for v in val.split())
             elif key == "ares_delay":
@@ -264,6 +272,10 @@ def run_port(r, out, extra_env):
         os.remove(sram)
     home = os.path.join(out, "port_home")  # a fresh settings directory: nothing from earlier runs or the launcher
     clean_dir(home)
+    if r["replays"]:
+        os.makedirs(os.path.join(home, "replays"))
+        for i, rep in enumerate(r["replays"]):
+            shutil.copyfile(rep, os.path.join(home, "replays", "%02d-%s" % (i, os.path.basename(rep))))
     # SCREEN_DIFF_PORT_WINDOW=1280x720: the window's size (the shots are the whole window: a 4:3 picture in a wide
     # window shows what is drawn beside it, e.g. the summary bars with PORT_RESOLUTION=window); SCREEN_DIFF_PORT_ASPECT=16:9
     # for a widescreen picture
@@ -273,6 +285,14 @@ def run_port(r, out, extra_env):
     if os.environ.get("SCREEN_DIFF_PORT_WINDOW"):
         ww, wh = (int(v) for v in os.environ["SCREEN_DIFF_PORT_WINDOW"].split("x"))
         cfg["Window"] = {"Width": ww, "Height": wh}
+    # SCREEN_DIFF_PORT_CVARS="gEnhancements.ReplayHues=2,gEnhancements.HueChoice=1": integer settings for the run
+    for item in filter(None, os.environ.get("SCREEN_DIFF_PORT_CVARS", "").split(",")):
+        name, value = item.split("=")
+        node = cfg["CVars"]
+        *groups, leaf = name.strip().split(".")
+        for g in groups:
+            node = node.setdefault(g, {})
+        node[leaf] = int(value)
     with open(os.path.join(home, "diaulos.cfg.json"), "w") as f:
         json.dump(cfg, f)
         f.write("\n")
@@ -311,6 +331,12 @@ def run_port(r, out, extra_env):
             os.remove(gbsav)
         if r["gbsav"] in os.environ or r["gbsav"] != "GB_SAV_" + r["gb"]:
             shutil.copyfile(os.environ[r["gbsav"]], gbsav)
+        # the cart's Mobile Stadium data (<save>.mobile, and a Showdown replay's .mobile.steer) start as @mobile gives
+        for ext in (".mobile", ".mobile.steer"):
+            if os.path.exists(gbsav + ext):
+                os.remove(gbsav + ext)
+            if r["mobile"] and os.path.exists(r["mobile"] + ext[len(".mobile"):]):
+                shutil.copyfile(r["mobile"] + ext[len(".mobile"):], gbsav + ext)
         env["PORT_GB_SAVE"] = gbsav
     if r["gb2"]:
         env["PORT_GB_ROM2"] = os.environ["GB_ROM_" + r["gb2"]]

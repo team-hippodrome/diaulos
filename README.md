@@ -1,6 +1,6 @@
 # diaulos
 
-> diaulos (Δίαυλος, meaning "double pipe") - a footrace in Ancient Greece measuring **two [stadia](https://github.com/team-hippodrome/stadion)** in length.
+> diaulos (Δίαυλος, meaning "double pipe") - a **double-[stadion](https://github.com/team-hippodrome/stadion)** footrace of approximately 400 meters (1,300 feet) in the ancient Olympic Games.
 
 Diaulos is a native PC and Android port of the sequel to an N64 game, built on a fork of [libultraship](https://github.com/team-hippodrome/libultraship) and our decomp [pokestadiumgs](https://github.com/team-hippodrome/pokestadiumgs). The game is now available to be played on:
 - Windows (x64 and ARM64)
@@ -30,12 +30,13 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - A launcher that checks your ROM and save files, imports existing N64 saves and backs them up automatically.
 - Continues in the Gym Leader Castle.
 - Harder Vs Rival Fight.
+- Stat Exp difficulty settings for rentals and COM trainers.
 - Trainer Memory: have a record of what moves and held items opponent trainers have used.
 - Move Queuing: Press Z during move animations to queue a move.
-- Hue editor to change your Pokemon's hue without changing its nickname or make it shiny without changing its IVs.
+- Hue editor to change your Pokemon's hue without changing its nickname or make it shiny without changing its DVs.
 - Bug fixes.
 - GSC-accurate Shiny colors.
-- Mobile Stadium restored.
+- Mobile Stadium restored; with Pokemon Showdown replay support
 - Seeded Challenge Cup.
 - Debug Menu Access.
 
