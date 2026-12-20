@@ -2762,6 +2762,35 @@ void func_83008F84(void *arg0, s32 arg1)
   }
 }
 
+// PORT: the N64 Game Pak's bank holds six records; past its ends the list moves the window of Showdown replays it
+// shows (src/port/showdown_replay_game.cpp) and reloads the trainer pictures
+extern int Port_ShowdownReplays_ScrollBank(unsigned char *records, int count, int capacity, int direction);
+extern int Port_ShowdownReplays_CanScrollBank(const unsigned char *records, int count, int capacity, int direction);
+static s32 Fragment7_ReplayWindowCanScroll(void *state, s32 bankIndex, s32 direction) {
+    Fragment7TeamBank *bank = (Fragment7TeamBank *)((u8 *)state + bankIndex * 7012 + 0x3872C);
+    return bank->header.expanded && Port_ShowdownReplays_CanScrollBank((const u8 *)bank->records, bank->header.count,
+                                                                       bank->header.capacity, direction);
+}
+static s32 Fragment7_ScrollReplayWindow(Fragment7NavigationState *state, s32 limit) {
+    Fragment7TeamBank *bank = (Fragment7TeamBank *)((u8 *)state + state->source_bank * 7012 + 0x3872C);
+    s32 direction = 0;
+
+    if (!bank->header.expanded) {
+        return 0;
+    }
+    if (state->record_scroll == 0 && ((state->source_row < 2 && (state->buttons & 0x800)) || (state->buttons & 8))) {
+        direction = -1;
+    } else if (state->record_scroll >= limit && ((state->source_row >= 3 && (state->buttons & 0x400)) || (state->buttons & 4))) {
+        direction = 1;
+    }
+    if (direction == 0 || !Port_ShowdownReplays_ScrollBank((u8 *)bank->records, bank->header.count,
+                                                           bank->header.capacity, direction)) {
+        return 0;
+    }
+    Fragment7_LoadTeamVisualResources((Fragment7TeamVisualState *)state);
+    return 1;
+}
+
 s32 Fragment7_HandleRecordListScroll(void *definition, void *memory) {
     Fragment7NavigationState *state = (void *)F7N(memory);
     s32 limit;
@@ -2784,6 +2813,8 @@ s32 Fragment7_HandleRecordListScroll(void *definition, void *memory) {
         } else if (state->record_scroll < limit && ((state->source_row >= 3 && (state->buttons & 0x400)) || (state->buttons & 4))) {
             state->target_record_scroll++;
             func_800226C0(1);
+        } else if (Fragment7_ScrollReplayWindow(state, limit)) { // PORT: the N64 Game Pak lists more than six replays
+            func_800226C0(1);
         } else {
             func_81805524(definition, memory);
         }
@@ -2805,10 +2836,12 @@ void Fragment7_DrawRecordListIndicators(void *definition, void *memory, void *or
         func_81800D70(0x1DC, 0x6D);
         func_81800C18(0x1E5, 0x6D, 1, state->header0);
     }
-    if (state->scroll > 0) {
+    // PORT: also while the N64 Game Pak has replays past the window it shows (Fragment7_ScrollReplayWindow)
+    if (state->scroll > 0 || Fragment7_ReplayWindowCanScroll(state, state->source_bank, -1)) {
         WidgetTexture_DrawRecord(F7_TEX(0x8300F360), origin, weight, 0);
     }
-    if (state->scroll < ((u8 *)state)[state->source_bank * 7012 + 0x3872C] - 3) {
+    if (state->scroll < ((u8 *)state)[state->source_bank * 7012 + 0x3872C] - 3 ||
+        Fragment7_ReplayWindowCanScroll(state, state->source_bank, 1)) {
         WidgetTexture_DrawRecord(F7_TEX(0x8300F380), origin, weight, 0);
     }
 }
