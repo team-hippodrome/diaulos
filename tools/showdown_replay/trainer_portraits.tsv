@@ -2,9 +2,10 @@
 # avatar KEY SPRITE: Showdown's numbered and short avatar names (pokemon-showdown-client
 #   play.pokemonshowdown.com/src/battle-dex-data.ts BattleAvatarNumbers, MIT licence)
 # portrait SPRITE FILE EXPRESSION WHO: a picture of ROM archive 0xF (func_8004E0F0): the trainer's own one, or
-#   the closest Stadium 2 has. SPRITE is a sprite name without its -genN... suffix; the expression is the one the
-#   trainer's face-only text line (39) shows. A sprite not listed: the player picture the game uses for a rental
-#   team (64 1, male)
+#   the closest Stadium 2 has. SPRITE is a sprite name without its -genN... suffix; the expression is the trainer's
+#   neutral face: the one their text's <FACE> tags use most (line 39's is often the bad-event face),
+#   except BLACKBELT 28 2: his most used face is the shout of a one-hit KO move.
+#   A sprite not listed: the player picture the game uses for a rental team (64 1, male)
 avatar	1	lucas
 avatar	2	dawn
 avatar	3	youngster-gen4dp
@@ -316,162 +317,162 @@ avatar	1002	#1002
 avatar	1003	#1003
 avatar	1005	#1005
 avatar	1010	#1010
-portrait	whitney	0	2	WHITNEY
-portrait	janine	1	0	JANINE
-portrait	swimmerf	2	0	SWIMMER (female)
-portrait	boarder	3	2	BOARDER
-portrait	biker	4	0	BIKER
+portrait	whitney	0	1	WHITNEY
+portrait	janine	1	2	JANINE
+portrait	swimmerf	2	2	SWIMMER (female)
+portrait	boarder	3	1	BOARDER
+portrait	biker	4	2	BIKER
 portrait	sage	5	0	SAGE
-portrait	camper	6	0	CAMPER
-portrait	pokefanf	7	1	POKéFAN (female)
-portrait	pokefan	8	0	POKéFAN (male)
-portrait	acetrainerf	9	0	COOLTRAINER (female)
-portrait	acetrainer	10	0	COOLTRAINER (male)
-portrait	erika	11	0	ERIKA
-portrait	sailor	12	0	SAILOR
+portrait	camper	6	1	CAMPER
+portrait	pokefanf	7	0	POKéFAN (female)
+portrait	pokefan	8	2	POKéFAN (male)
+portrait	acetrainerf	9	2	COOLTRAINER (female)
+portrait	acetrainer	10	2	COOLTRAINER (male)
+portrait	erika	11	2	ERIKA
+portrait	sailor	12	2	SAILOR
 portrait	twins	13	0	TWINS
 portrait	gentleman	14	0	GENTLEMAN
-portrait	blue	15	0	BLUE
-portrait	guitarist	16	0	GUITARIST
-portrait	scientist	17	0	SCIENTIST
-portrait	falkner	18	0	FALKNER
+portrait	blue	15	2	BLUE
+portrait	guitarist	16	2	GUITARIST
+portrait	scientist	17	2	SCIENTIST
+portrait	falkner	18	2	FALKNER
 portrait	firebreather	19	0	FIREBREATHER
 portrait	clair	21	0	CLAIR
-portrait	medium	22	1	MEDIUM
+portrait	medium	22	2	MEDIUM
 portrait	will	23	0	WILL
-portrait	juggler	24	0	JUGGLER
-portrait	schoolboy	25	0	SCHOOLBOY
+portrait	juggler	24	1	JUGGLER
+portrait	schoolboy	25	2	SCHOOLBOY
 portrait	swimmerm	26	1	SWIMMER (male)
 portrait	burglar	27	0	BURGLAR
-portrait	blackbelt	28	1	BLACKBELT
+portrait	blackbelt	28	2	BLACKBELT
 portrait	karen	29	0	KAREN
-portrait	misty	30	0	MISTY
-portrait	blaine	31	0	BLAINE
-portrait	koga	32	0	KOGA
-portrait	kimonogirl	33	2	KIMONO GIRL
-portrait	pokemaniac	34	2	POKéMANIAC
-portrait	ltsurge	35	0	LT.SURGE
+portrait	misty	30	2	MISTY
+portrait	blaine	31	2	BLAINE
+portrait	koga	32	2	KOGA
+portrait	kimonogirl	33	1	KIMONO GIRL
+portrait	pokemaniac	34	1	POKéMANIAC
+portrait	ltsurge	35	2	LT.SURGE
 portrait	morty	36	0	MORTY
-portrait	jasmine	37	0	JASMINE
-portrait	lass	38	0	LASS
-portrait	bugcatcher	39	0	BUG CATCHER
-portrait	sabrina	40	0	SABRINA
-portrait	beauty	41	0	BEAUTY
-portrait	picnicker	42	0	PICNICKER
+portrait	jasmine	37	1	JASMINE
+portrait	lass	38	2	LASS
+portrait	bugcatcher	39	2	BUG CATCHER
+portrait	sabrina	40	2	SABRINA
+portrait	beauty	41	1	BEAUTY
+portrait	picnicker	42	2	PICNICKER
 portrait	officer	43	0	OFFICER
 portrait	psychic	44	0	PSYCHIC
 portrait	rocketexecutivef	45	1	ROCKET EXECUTIVE (female)
 portrait	rocketexecutive	46	0	ROCKET EXECUTIVE (male)
-portrait	rocketgruntf	47	0	ROCKET GRUNT (female)
-portrait	rocketgrunt	48	0	ROCKET GRUNT (male)
+portrait	rocketgruntf	47	2	ROCKET GRUNT (female)
+portrait	rocketgrunt	48	2	ROCKET GRUNT (male)
 portrait	red	49	0	RED
-portrait	supernerd	50	0	SUPER NERD
-portrait	silver	51	0	RIVAL (Silver)
+portrait	supernerd	50	2	SUPER NERD
+portrait	silver	51	1	RIVAL (Silver)
 portrait	teacher	52	0	TEACHER
-portrait	bruno	53	0	BRUNO
-portrait	chuck	54	0	CHUCK
-portrait	skier	55	0	SKIER
-portrait	brock	56	0	BROCK
-portrait	youngster	57	0	YOUNGSTER
-portrait	birdkeeper	58	0	BIRD KEEPER
-portrait	bugsy	59	0	BUGSY
-portrait	fisherman	60	0	FISHERMAN
-portrait	lance	61	0	LANCE
+portrait	bruno	53	1	BRUNO
+portrait	chuck	54	2	CHUCK
+portrait	skier	55	2	SKIER
+portrait	brock	56	2	BROCK
+portrait	youngster	57	2	YOUNGSTER
+portrait	birdkeeper	58	2	BIRD KEEPER
+portrait	bugsy	59	2	BUGSY
+portrait	fisherman	60	2	FISHERMAN
+portrait	lance	61	2	LANCE
 portrait	hiker	62	0	HIKER
 portrait	pryce	63	0	PRYCE
 portrait	playerf	64	0	the player (female)
 portrait	player	64	1	the player (male)
-portrait	acetrainersnow	10	0	COOLTRAINER (male)
-portrait	acetrainersnowf	9	0	COOLTRAINER (female)
-portrait	acetrainercouple	10	0	COOLTRAINER (male)
-portrait	veteran	10	0	COOLTRAINER (male)
-portrait	veteranf	9	0	COOLTRAINER (female)
-portrait	pokemonranger	10	0	COOLTRAINER (male)
-portrait	pokemonrangerf	9	0	COOLTRAINER (female)
-portrait	dragontamer	10	0	COOLTRAINER (male)
-portrait	expert	28	1	BLACKBELT
-portrait	battlegirl	9	0	COOLTRAINER (female)
-portrait	expertf	9	0	COOLTRAINER (female)
+portrait	acetrainersnow	10	2	COOLTRAINER (male)
+portrait	acetrainersnowf	9	2	COOLTRAINER (female)
+portrait	acetrainercouple	10	2	COOLTRAINER (male)
+portrait	veteran	10	2	COOLTRAINER (male)
+portrait	veteranf	9	2	COOLTRAINER (female)
+portrait	pokemonranger	10	2	COOLTRAINER (male)
+portrait	pokemonrangerf	9	2	COOLTRAINER (female)
+portrait	dragontamer	10	2	COOLTRAINER (male)
+portrait	expert	28	2	BLACKBELT
+portrait	battlegirl	9	2	COOLTRAINER (female)
+portrait	expertf	9	2	COOLTRAINER (female)
 portrait	swimmer	26	1	SWIMMER (male)
-portrait	swimmerf2	2	0	SWIMMER (female)
-portrait	swimmerfjp	2	0	SWIMMER (female)
+portrait	swimmerf2	2	2	SWIMMER (female)
+portrait	swimmerfjp	2	2	SWIMMER (female)
 portrait	tuber	26	1	SWIMMER (male)
-portrait	tuberf	2	0	SWIMMER (female)
+portrait	tuberf	2	2	SWIMMER (female)
 portrait	scubadiver	26	1	SWIMMER (male)
-portrait	freediver	2	0	SWIMMER (female)
-portrait	skytrainer	58	0	BIRD KEEPER
-portrait	skierf	55	0	SKIER
-portrait	fisher	60	0	FISHERMAN
+portrait	freediver	2	2	SWIMMER (female)
+portrait	skytrainer	58	2	BIRD KEEPER
+portrait	skierf	55	2	SKIER
+portrait	fisher	60	2	FISHERMAN
 portrait	policeman	43	0	OFFICER
-portrait	channeler	22	1	MEDIUM
-portrait	hexmaniac	22	1	MEDIUM
-portrait	agatha	22	1	MEDIUM
+portrait	channeler	22	2	MEDIUM
+portrait	hexmaniac	22	2	MEDIUM
+portrait	agatha	22	2	MEDIUM
 portrait	psychicf	64	0	the player (female)
 portrait	psychicfjp	64	0	the player (female)
-portrait	schoolkid	25	0	SCHOOLBOY
-portrait	schoolkidf	38	0	LASS
-portrait	schoolgirl	38	0	LASS
-portrait	pokekid	57	0	YOUNGSTER
-portrait	pokekidf	38	0	LASS
-portrait	preschooler	57	0	YOUNGSTER
-portrait	preschoolerf	38	0	LASS
-portrait	ninjaboy	57	0	YOUNGSTER
-portrait	jrtrainer	6	0	CAMPER
-portrait	jrtrainerf	42	0	PICNICKER
+portrait	schoolkid	25	2	SCHOOLBOY
+portrait	schoolkidf	38	2	LASS
+portrait	schoolgirl	38	2	LASS
+portrait	pokekid	57	2	YOUNGSTER
+portrait	pokekidf	38	2	LASS
+portrait	preschooler	57	2	YOUNGSTER
+portrait	preschoolerf	38	2	LASS
+portrait	ninjaboy	57	2	YOUNGSTER
+portrait	jrtrainer	6	1	CAMPER
+portrait	jrtrainerf	42	2	PICNICKER
 portrait	backpacker	62	0	HIKER
-portrait	backpackerf	42	0	PICNICKER
-portrait	cyclistf	42	0	PICNICKER
-portrait	cueball	4	0	BIKER
-portrait	roughneck	4	0	BIKER
-portrait	delinquent	4	0	BIKER
-portrait	punkguy	4	0	BIKER
-portrait	cyclist	4	0	BIKER
-portrait	ruinmaniac	34	2	POKéMANIAC
-portrait	collector	34	2	POKéMANIAC
-portrait	bugmaniac	39	0	BUG CATCHER
+portrait	backpackerf	42	2	PICNICKER
+portrait	cyclistf	42	2	PICNICKER
+portrait	cueball	4	2	BIKER
+portrait	roughneck	4	2	BIKER
+portrait	delinquent	4	2	BIKER
+portrait	punkguy	4	2	BIKER
+portrait	cyclist	4	2	BIKER
+portrait	ruinmaniac	34	1	POKéMANIAC
+portrait	collector	34	1	POKéMANIAC
+portrait	bugmaniac	39	2	BUG CATCHER
 portrait	gambler	14	0	GENTLEMAN
 portrait	richboy	14	0	GENTLEMAN
-portrait	lady	41	0	BEAUTY
-portrait	madame	41	0	BEAUTY
-portrait	parasollady	41	0	BEAUTY
-portrait	aromalady	41	0	BEAUTY
-portrait	model	41	0	BEAUTY
-portrait	idol	41	0	BEAUTY
+portrait	lady	41	1	BEAUTY
+portrait	madame	41	1	BEAUTY
+portrait	parasollady	41	1	BEAUTY
+portrait	aromalady	41	1	BEAUTY
+portrait	model	41	1	BEAUTY
+portrait	idol	41	1	BEAUTY
 portrait	scientistf	52	0	TEACHER
-portrait	doctor	17	0	SCIENTIST
-portrait	rocker	16	0	GUITARIST
-portrait	musician	16	0	GUITARIST
+portrait	doctor	17	2	SCIENTIST
+portrait	rocker	16	2	GUITARIST
+portrait	musician	16	2	GUITARIST
 portrait	kindler	19	0	FIREBREATHER
-portrait	clown	24	0	JUGGLER
-portrait	harlequin	24	0	JUGGLER
-portrait	kunoichi	1	0	JANINE
-portrait	kunoichi2	1	0	JANINE
-portrait	rocket	48	0	ROCKET GRUNT (male)
-portrait	teamrocketgruntm	48	0	ROCKET GRUNT (male)
-portrait	teamrocketgruntf	47	0	ROCKET GRUNT (female)
-portrait	teamrocket	48	0	ROCKET GRUNT (male)
-portrait	rainbowrocketgrunt	48	0	ROCKET GRUNT (male)
-portrait	rainbowrocketgruntf	47	0	ROCKET GRUNT (female)
-portrait	aquagrunt	48	0	ROCKET GRUNT (male)
-portrait	aquagruntf	47	0	ROCKET GRUNT (female)
-portrait	teamaquagruntm	48	0	ROCKET GRUNT (male)
-portrait	teamaquagruntf	47	0	ROCKET GRUNT (female)
-portrait	magmagrunt	48	0	ROCKET GRUNT (male)
-portrait	magmagruntf	47	0	ROCKET GRUNT (female)
-portrait	teammagmagruntm	48	0	ROCKET GRUNT (male)
-portrait	teammagmagruntf	47	0	ROCKET GRUNT (female)
-portrait	galacticgrunt	48	0	ROCKET GRUNT (male)
-portrait	galacticgruntf	47	0	ROCKET GRUNT (female)
-portrait	plasmagrunt	48	0	ROCKET GRUNT (male)
-portrait	plasmagruntf	47	0	ROCKET GRUNT (female)
-portrait	flaregrunt	48	0	ROCKET GRUNT (male)
-portrait	flaregruntf	47	0	ROCKET GRUNT (female)
-portrait	skullgrunt	48	0	ROCKET GRUNT (male)
-portrait	skullgruntf	47	0	ROCKET GRUNT (female)
-portrait	yellgrunt	48	0	ROCKET GRUNT (male)
-portrait	yellgruntf	47	0	ROCKET GRUNT (female)
-portrait	stargrunt	48	0	ROCKET GRUNT (male)
-portrait	stargruntf	47	0	ROCKET GRUNT (female)
+portrait	clown	24	1	JUGGLER
+portrait	harlequin	24	1	JUGGLER
+portrait	kunoichi	1	2	JANINE
+portrait	kunoichi2	1	2	JANINE
+portrait	rocket	48	2	ROCKET GRUNT (male)
+portrait	teamrocketgruntm	48	2	ROCKET GRUNT (male)
+portrait	teamrocketgruntf	47	2	ROCKET GRUNT (female)
+portrait	teamrocket	48	2	ROCKET GRUNT (male)
+portrait	rainbowrocketgrunt	48	2	ROCKET GRUNT (male)
+portrait	rainbowrocketgruntf	47	2	ROCKET GRUNT (female)
+portrait	aquagrunt	48	2	ROCKET GRUNT (male)
+portrait	aquagruntf	47	2	ROCKET GRUNT (female)
+portrait	teamaquagruntm	48	2	ROCKET GRUNT (male)
+portrait	teamaquagruntf	47	2	ROCKET GRUNT (female)
+portrait	magmagrunt	48	2	ROCKET GRUNT (male)
+portrait	magmagruntf	47	2	ROCKET GRUNT (female)
+portrait	teammagmagruntm	48	2	ROCKET GRUNT (male)
+portrait	teammagmagruntf	47	2	ROCKET GRUNT (female)
+portrait	galacticgrunt	48	2	ROCKET GRUNT (male)
+portrait	galacticgruntf	47	2	ROCKET GRUNT (female)
+portrait	plasmagrunt	48	2	ROCKET GRUNT (male)
+portrait	plasmagruntf	47	2	ROCKET GRUNT (female)
+portrait	flaregrunt	48	2	ROCKET GRUNT (male)
+portrait	flaregruntf	47	2	ROCKET GRUNT (female)
+portrait	skullgrunt	48	2	ROCKET GRUNT (male)
+portrait	skullgruntf	47	2	ROCKET GRUNT (female)
+portrait	yellgrunt	48	2	ROCKET GRUNT (male)
+portrait	yellgruntf	47	2	ROCKET GRUNT (female)
+portrait	stargrunt	48	2	ROCKET GRUNT (male)
+portrait	stargruntf	47	2	ROCKET GRUNT (female)
 portrait	giovanni	46	0	ROCKET EXECUTIVE (male)
 portrait	archer	46	0	ROCKET EXECUTIVE (male)
 portrait	proton	46	0	ROCKET EXECUTIVE (male)
