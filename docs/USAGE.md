@@ -156,6 +156,11 @@ log, DVs and Stat Exp are the maximum (Showdown's Gen 2 defaults), and a Hidden 
 effectiveness messages. Battles of up to 255 command phases play (a phase is a turn, a Baton Pass, or a replacement
 after a faint).
 
+Showdown writes a Pokémon without a nickname as "Snorlax"; the record gets the species' own name ("SNORLAX"), as on a
+Game Boy, so the game does not take it for a nickname and tint it. Launcher > Enhancements > Aesthetics > **Replay
+hues** gives the replays' Pokémon random colours: Non-nicknamed (only those without a nickname) or All. Each keeps the
+same colour every time; the hues stay in the species' range unless Hue choice is Unrestricted.
+
 The converter also builds on its own (`cmake --build build --target showdown_to_mobile`). It writes a cartridge
 save's Mobile Stadium data, `<save>.mobile` (one Battle Data team, for **Crystal version**; it replaces the file that
 is there) and `<save>.mobile.steer`, prints the types that fit each Hidden Power (`--hidden-power SIDE:NAME=TYPE`

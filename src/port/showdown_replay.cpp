@@ -168,6 +168,27 @@ void GbText(const std::string& s, uint8_t* out, size_t size) {
     while (n < size) out[n++] = 0x50;
 }
 
+// The species' own name in Game Boy characters, as Gold/Silver/Crystal spell it (pokecrystal's names: the table's
+// constants are its ids, so the five with punctuation are spelled out here)
+void GbSpeciesName(const std::string& id, uint8_t* out, size_t size) {
+    std::string text = id;
+    int last = -1; // a symbol GbText has no ASCII for
+    if (id == "NIDORAN_F") text = "NIDORAN", last = 0xF5;      // ♀
+    else if (id == "NIDORAN_M") text = "NIDORAN", last = 0xEF; // ♂
+    else if (id == "MR__MIME") text = "MR.MIME";
+    else if (id == "HO_OH") text = "HO-OH";
+    GbText(text, out, size);
+    if (id == "FARFETCH_D") {
+        GbText("FARFETCH", out, size);
+        out[8] = 0xE0; // '
+        out[9] = 0x83; // D
+    } else if (last >= 0) {
+        size_t n = 0;
+        while (n < size - 1 && out[n] != 0x50) n++;
+        if (n < size - 1) out[n] = (uint8_t)last;
+    }
+}
+
 size_t Utf8Length(const std::string& s) {
     size_t n = 0;
     for (unsigned char c : s) n += (c & 0xC0) != 0x80;
@@ -850,13 +871,18 @@ bool Convert(const std::string& log, uint32_t seed, const std::vector<std::strin
                 e[0x1D] = (uint8_t)m.level;
                 uint8_t probe[11];
                 GbText(m.name, probe, 11);
-                std::string nick = m.name;
-                if (Utf8Length(m.name) > 10 || probe[0] == 0x50) {
-                    nick = sp.name;
-                    std::replace(nick.begin(), nick.end(), '_', ' ');
+                const bool nicknamed = Key(m.name) != Key(m.species) && Utf8Length(m.name) <= 10 && probe[0] != 0x50;
+                out.mons.push_back(ReplayMon{ e[0], tid, (uint16_t)(e[0x16] | e[0x17] << 8), nicknamed });
+                if (Key(m.name) == Key(m.species)) {
+                    // not nicknamed: Showdown writes the species as "Snorlax", which the game would take for a
+                    // nickname (and tint); the Game Boy games keep the species' own name, in capitals
+                    GbSpeciesName(sp.name, e + 0x24, 11);
+                } else if (Utf8Length(m.name) > 10 || probe[0] == 0x50) {
+                    GbSpeciesName(sp.name, e + 0x24, 11);
                     r.warnings.push_back(m.side + " " + m.species + ": nickname '" + m.name + "' does not fit, using the species name");
+                } else {
+                    memcpy(e + 0x24, probe, 11);
                 }
-                GbText(nick, e + 0x24, 11);
                 GbText(shortName, e + 0x30, 11);
             }
             int n = (int)team.size();

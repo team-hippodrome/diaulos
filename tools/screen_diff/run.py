@@ -285,6 +285,14 @@ def run_port(r, out, extra_env):
     if os.environ.get("SCREEN_DIFF_PORT_WINDOW"):
         ww, wh = (int(v) for v in os.environ["SCREEN_DIFF_PORT_WINDOW"].split("x"))
         cfg["Window"] = {"Width": ww, "Height": wh}
+    # SCREEN_DIFF_PORT_CVARS="gEnhancements.ReplayHues=2,gEnhancements.HueChoice=1": integer settings for the run
+    for item in filter(None, os.environ.get("SCREEN_DIFF_PORT_CVARS", "").split(",")):
+        name, value = item.split("=")
+        node = cfg["CVars"]
+        *groups, leaf = name.strip().split(".")
+        for g in groups:
+            node = node.setdefault(g, {})
+        node[leaf] = int(value)
     with open(os.path.join(home, "diaulos.cfg.json"), "w") as f:
         json.dump(cfg, f)
         f.write("\n")

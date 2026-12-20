@@ -2587,6 +2587,22 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
                 ry += 72; // its hint has four lines
             }
+            {
+                // three wider choices (CVar gEnhancements.ReplayHues: 0 off, 1 not nicknamed only, 2 all; hue_choice.c)
+                const int mode = std::clamp(CVarGetInteger("gEnhancements.ReplayHues", 0), 0, 2);
+                Text(lx, ry + 5, "Replay hues", gFonts.body);
+                c = Choice("replay-hues", { "Off", "Non-nicknamed", "All" }, mode, cx, ry, 96);
+                Text(cx + 3 * 96 + 24, ry + 1,
+                     "Random colours for the Pokémon of Showdown replays (Mobile Stadium's Battle Data):\n"
+                     "Non-nicknamed: only the ones without a nickname. Each keeps its colour every time.\n"
+                     "The hues follow Hue choice: any with Unrestricted, else the species' own range.",
+                     gFonts.small, Theme::dim);
+                if (c >= 0) {
+                    CVarSetInteger("gEnhancements.ReplayHues", c);
+                    CVarSave();
+                }
+                ry += 58; // its hint has three lines
+            }
             c = row("GSC shiny colours\n(experimental)", "gsc-shiny",
                     "EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes\n"
                     "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
