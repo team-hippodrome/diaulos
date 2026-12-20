@@ -1,0 +1,628 @@
+# Showdown trainer sprites -> Stadium 2 trainer portraits (src/port/showdown_replay.cpp)
+# avatar KEY SPRITE: Showdown's numbered and short avatar names (pokemon-showdown-client
+#   play.pokemonshowdown.com/src/battle-dex-data.ts BattleAvatarNumbers, MIT licence)
+# portrait SPRITE FILE EXPRESSION WHO: a picture of ROM archive 0xF (func_8004E0F0): the trainer's own one, or
+#   the closest Stadium 2 has. SPRITE is a sprite name without its -genN... suffix; the expression is the one the
+#   trainer's face-only text line (39) shows. A sprite not listed: the player picture the game uses for a rental
+#   team (64 1, male)
+avatar	1	lucas
+avatar	2	dawn
+avatar	3	youngster-gen4dp
+avatar	4	lass-gen4dp
+avatar	5	camper
+avatar	6	picnicker
+avatar	7	bugcatcher-gen4dp
+avatar	8	aromalady
+avatar	9	twins-gen4dp
+avatar	10	hiker-gen4
+avatar	11	battlegirl-gen4
+avatar	12	fisherman-gen4
+avatar	13	cyclist-gen4
+avatar	14	cyclistf-gen4
+avatar	15	blackbelt-gen4dp
+avatar	16	artist-gen4
+avatar	17	pokemonbreeder-gen4
+avatar	18	pokemonbreederf-gen4
+avatar	19	cowgirl
+avatar	20	jogger
+avatar	21	pokefan-gen4
+avatar	22	pokefanf-gen4
+avatar	23	pokekid
+avatar	24	youngcouple-gen4dp
+avatar	25	acetrainer-gen4dp
+avatar	26	acetrainerf-gen4dp
+avatar	27	waitress-gen4
+avatar	28	veteran-gen4
+avatar	29	ninjaboy
+avatar	30	dragontamer
+avatar	31	birdkeeper-gen4dp
+avatar	32	doubleteam
+avatar	33	richboy-gen4
+avatar	34	lady-gen4
+avatar	35	gentleman-gen4dp
+avatar	36	madame-gen4dp
+avatar	37	beauty-gen4dp
+avatar	38	collector
+avatar	39	policeman-gen4
+avatar	40	pokemonranger-gen4
+avatar	41	pokemonrangerf-gen4
+avatar	42	scientist-gen4dp
+avatar	43	swimmer-gen4dp
+avatar	44	swimmerf-gen4dp
+avatar	45	tuber
+avatar	46	tuberf
+avatar	47	sailor
+avatar	48	sisandbro
+avatar	49	ruinmaniac
+avatar	50	psychic-gen4
+avatar	51	psychicf-gen4
+avatar	52	gambler
+avatar	53	guitarist-gen4
+avatar	54	acetrainersnow
+avatar	55	acetrainersnowf
+avatar	56	skier
+avatar	57	skierf-gen4dp
+avatar	58	roughneck-gen4
+avatar	59	clown
+avatar	60	worker-gen4
+avatar	61	schoolkid-gen4dp
+avatar	62	schoolkidf-gen4
+avatar	63	roark
+avatar	64	barry
+avatar	65	byron
+avatar	66	aaron
+avatar	67	bertha
+avatar	68	flint
+avatar	69	lucian
+avatar	70	cynthia-gen4
+avatar	71	bellepa
+avatar	72	rancher
+avatar	73	mars
+avatar	74	galacticgrunt
+avatar	75	gardenia
+avatar	76	crasherwake
+avatar	77	maylene
+avatar	78	fantina
+avatar	79	candice
+avatar	80	volkner
+avatar	81	parasollady-gen4
+avatar	82	waiter-gen4dp
+avatar	83	interviewers
+avatar	84	cameraman
+avatar	85	reporter
+avatar	86	idol
+avatar	87	cyrus
+avatar	88	jupiter
+avatar	89	saturn
+avatar	90	galacticgruntf
+avatar	91	argenta
+avatar	92	palmer
+avatar	93	thorton
+avatar	94	buck
+avatar	95	darach-caitlin
+avatar	96	marley
+avatar	97	mira
+avatar	98	cheryl
+avatar	99	riley
+avatar	100	dahlia
+avatar	101	ethan
+avatar	102	lyra
+avatar	103	twins-gen4
+avatar	104	lass-gen4
+avatar	105	acetrainer-gen4
+avatar	106	acetrainerf-gen4
+avatar	107	juggler
+avatar	108	sage
+avatar	109	li
+avatar	110	gentleman-gen4
+avatar	111	teacher
+avatar	112	beauty
+avatar	113	birdkeeper
+avatar	114	swimmer-gen4
+avatar	115	swimmerf-gen4
+avatar	116	kimonogirl
+avatar	117	scientist-gen4
+avatar	118	acetrainercouple
+avatar	119	youngcouple
+avatar	120	supernerd
+avatar	121	medium
+avatar	122	schoolkid-gen4
+avatar	123	blackbelt-gen4
+avatar	124	pokemaniac
+avatar	125	firebreather
+avatar	126	burglar
+avatar	127	biker-gen4
+avatar	128	skierf
+avatar	129	boarder
+avatar	130	rocketgrunt
+avatar	131	rocketgruntf
+avatar	132	archer
+avatar	133	ariana
+avatar	134	proton
+avatar	135	petrel
+avatar	136	eusine
+avatar	137	lucas-gen4pt
+avatar	138	dawn-gen4pt
+avatar	139	madame-gen4
+avatar	140	waiter-gen4
+avatar	141	falkner
+avatar	142	bugsy
+avatar	143	whitney
+avatar	144	morty
+avatar	145	chuck
+avatar	146	jasmine
+avatar	147	pryce
+avatar	148	clair
+avatar	149	will
+avatar	150	koga
+avatar	151	bruno
+avatar	152	karen
+avatar	153	lance
+avatar	154	brock
+avatar	155	misty
+avatar	156	ltsurge
+avatar	157	erika
+avatar	158	janine
+avatar	159	sabrina
+avatar	160	blaine
+avatar	161	blue
+avatar	162	red
+avatar	163	red
+avatar	164	silver
+avatar	165	giovanni
+avatar	166	unknownf
+avatar	167	unknown
+avatar	168	unknown
+avatar	169	hilbert
+avatar	170	hilda
+avatar	171	youngster
+avatar	172	lass
+avatar	173	schoolkid
+avatar	174	schoolkidf
+avatar	175	smasher
+avatar	176	linebacker
+avatar	177	waiter
+avatar	178	waitress
+avatar	179	chili
+avatar	180	cilan
+avatar	181	cress
+avatar	182	nurseryaide
+avatar	183	preschoolerf
+avatar	184	preschooler
+avatar	185	twins
+avatar	186	pokemonbreeder
+avatar	187	pokemonbreederf
+avatar	188	lenora
+avatar	189	burgh
+avatar	190	elesa
+avatar	191	clay
+avatar	192	skyla
+avatar	193	pokemonranger
+avatar	194	pokemonrangerf
+avatar	195	worker
+avatar	196	backpacker
+avatar	197	backpackerf
+avatar	198	fisherman
+avatar	199	musician
+avatar	200	dancer
+avatar	201	harlequin
+avatar	202	artist
+avatar	203	baker
+avatar	204	psychic
+avatar	205	psychicf
+avatar	206	cheren
+avatar	207	bianca
+avatar	208	plasmagrunt-gen5bw
+avatar	209	n
+avatar	210	richboy
+avatar	211	lady
+avatar	212	pilot
+avatar	213	workerice
+avatar	214	hoopster
+avatar	215	scientistf
+avatar	216	clerkf
+avatar	217	acetrainerf
+avatar	218	acetrainer
+avatar	219	blackbelt
+avatar	220	scientist
+avatar	221	striker
+avatar	222	brycen
+avatar	223	iris
+avatar	224	drayden
+avatar	225	roughneck
+avatar	226	janitor
+avatar	227	pokefan
+avatar	228	pokefanf
+avatar	229	doctor
+avatar	230	nurse
+avatar	231	hooligans
+avatar	232	battlegirl
+avatar	233	parasollady
+avatar	234	clerk
+avatar	235	clerk-boss
+avatar	236	backers
+avatar	237	backersf
+avatar	238	veteran
+avatar	239	veteranf
+avatar	240	biker
+avatar	241	infielder
+avatar	242	hiker
+avatar	243	madame
+avatar	244	gentleman
+avatar	245	plasmagruntf-gen5bw
+avatar	246	shauntal
+avatar	247	marshal
+avatar	248	grimsley
+avatar	249	caitlin
+avatar	250	ghetsis-gen5bw
+avatar	251	depotagent
+avatar	252	swimmer
+avatar	253	swimmerf
+avatar	254	policeman
+avatar	255	maid
+avatar	256	ingo
+avatar	257	alder
+avatar	258	cyclist
+avatar	259	cyclistf
+avatar	260	cynthia
+avatar	261	emmet
+avatar	262	hilbert-wonderlauncher
+avatar	263	hilda-wonderlauncher
+avatar	264	hugh
+avatar	265	rosa
+avatar	266	nate
+avatar	267	colress
+avatar	268	beauty-gen5bw2
+avatar	269	ghetsis
+avatar	270	plasmagrunt
+avatar	271	plasmagruntf
+avatar	272	iris-gen5bw2
+avatar	273	brycenman
+avatar	274	shadowtriad
+avatar	275	rood
+avatar	276	zinzolin
+avatar	277	cheren-gen5bw2
+avatar	278	marlon
+avatar	279	roxie
+avatar	280	roxanne
+avatar	281	brawly
+avatar	282	wattson
+avatar	283	flannery
+avatar	284	norman
+avatar	285	winona
+avatar	286	tate
+avatar	287	liza
+avatar	288	juan
+avatar	289	guitarist
+avatar	290	steven
+avatar	291	wallace
+avatar	292	bellelba
+avatar	293	benga
+avatar	294	ash
+avatar	#bw2elesa	elesa-gen5bw2
+avatar	#teamrocket	teamrocket
+avatar	#yellow	yellow
+avatar	#zinnia	zinnia
+avatar	#clemont	clemont
+avatar	#wally	wally
+avatar	breeder	pokemonbreeder
+avatar	breederf	pokemonbreederf
+avatar	hilbert-dueldisk	hilbert-wonderlauncher
+avatar	hilda-dueldisk	hilda-wonderlauncher
+avatar	nate-dueldisk	nate-wonderlauncher
+avatar	rosa-dueldisk	rosa-wonderlauncher
+avatar	1001	#1001
+avatar	1002	#1002
+avatar	1003	#1003
+avatar	1005	#1005
+avatar	1010	#1010
+portrait	whitney	0	2	WHITNEY
+portrait	janine	1	0	JANINE
+portrait	swimmerf	2	0	SWIMMER (female)
+portrait	boarder	3	2	BOARDER
+portrait	biker	4	0	BIKER
+portrait	sage	5	0	SAGE
+portrait	camper	6	0	CAMPER
+portrait	pokefanf	7	1	POKéFAN (female)
+portrait	pokefan	8	0	POKéFAN (male)
+portrait	acetrainerf	9	0	COOLTRAINER (female)
+portrait	acetrainer	10	0	COOLTRAINER (male)
+portrait	erika	11	0	ERIKA
+portrait	sailor	12	0	SAILOR
+portrait	twins	13	0	TWINS
+portrait	gentleman	14	0	GENTLEMAN
+portrait	blue	15	0	BLUE
+portrait	guitarist	16	0	GUITARIST
+portrait	scientist	17	0	SCIENTIST
+portrait	falkner	18	0	FALKNER
+portrait	firebreather	19	0	FIREBREATHER
+portrait	clair	21	0	CLAIR
+portrait	medium	22	1	MEDIUM
+portrait	will	23	0	WILL
+portrait	juggler	24	0	JUGGLER
+portrait	schoolboy	25	0	SCHOOLBOY
+portrait	swimmerm	26	1	SWIMMER (male)
+portrait	burglar	27	0	BURGLAR
+portrait	blackbelt	28	1	BLACKBELT
+portrait	karen	29	0	KAREN
+portrait	misty	30	0	MISTY
+portrait	blaine	31	0	BLAINE
+portrait	koga	32	0	KOGA
+portrait	kimonogirl	33	2	KIMONO GIRL
+portrait	pokemaniac	34	2	POKéMANIAC
+portrait	ltsurge	35	0	LT.SURGE
+portrait	morty	36	0	MORTY
+portrait	jasmine	37	0	JASMINE
+portrait	lass	38	0	LASS
+portrait	bugcatcher	39	0	BUG CATCHER
+portrait	sabrina	40	0	SABRINA
+portrait	beauty	41	0	BEAUTY
+portrait	picnicker	42	0	PICNICKER
+portrait	officer	43	0	OFFICER
+portrait	psychic	44	0	PSYCHIC
+portrait	rocketexecutivef	45	1	ROCKET EXECUTIVE (female)
+portrait	rocketexecutive	46	0	ROCKET EXECUTIVE (male)
+portrait	rocketgruntf	47	0	ROCKET GRUNT (female)
+portrait	rocketgrunt	48	0	ROCKET GRUNT (male)
+portrait	red	49	0	RED
+portrait	supernerd	50	0	SUPER NERD
+portrait	silver	51	0	RIVAL (Silver)
+portrait	teacher	52	0	TEACHER
+portrait	bruno	53	0	BRUNO
+portrait	chuck	54	0	CHUCK
+portrait	skier	55	0	SKIER
+portrait	brock	56	0	BROCK
+portrait	youngster	57	0	YOUNGSTER
+portrait	birdkeeper	58	0	BIRD KEEPER
+portrait	bugsy	59	0	BUGSY
+portrait	fisherman	60	0	FISHERMAN
+portrait	lance	61	0	LANCE
+portrait	hiker	62	0	HIKER
+portrait	pryce	63	0	PRYCE
+portrait	playerf	64	0	the player (female)
+portrait	player	64	1	the player (male)
+portrait	acetrainersnow	10	0	COOLTRAINER (male)
+portrait	acetrainersnowf	9	0	COOLTRAINER (female)
+portrait	acetrainercouple	10	0	COOLTRAINER (male)
+portrait	veteran	10	0	COOLTRAINER (male)
+portrait	veteranf	9	0	COOLTRAINER (female)
+portrait	pokemonranger	10	0	COOLTRAINER (male)
+portrait	pokemonrangerf	9	0	COOLTRAINER (female)
+portrait	dragontamer	10	0	COOLTRAINER (male)
+portrait	expert	28	1	BLACKBELT
+portrait	battlegirl	9	0	COOLTRAINER (female)
+portrait	expertf	9	0	COOLTRAINER (female)
+portrait	swimmer	26	1	SWIMMER (male)
+portrait	swimmerf2	2	0	SWIMMER (female)
+portrait	swimmerfjp	2	0	SWIMMER (female)
+portrait	tuber	26	1	SWIMMER (male)
+portrait	tuberf	2	0	SWIMMER (female)
+portrait	scubadiver	26	1	SWIMMER (male)
+portrait	freediver	2	0	SWIMMER (female)
+portrait	skytrainer	58	0	BIRD KEEPER
+portrait	skierf	55	0	SKIER
+portrait	fisher	60	0	FISHERMAN
+portrait	policeman	43	0	OFFICER
+portrait	channeler	22	1	MEDIUM
+portrait	hexmaniac	22	1	MEDIUM
+portrait	agatha	22	1	MEDIUM
+portrait	psychicf	64	0	the player (female)
+portrait	psychicfjp	64	0	the player (female)
+portrait	schoolkid	25	0	SCHOOLBOY
+portrait	schoolkidf	38	0	LASS
+portrait	schoolgirl	38	0	LASS
+portrait	pokekid	57	0	YOUNGSTER
+portrait	pokekidf	38	0	LASS
+portrait	preschooler	57	0	YOUNGSTER
+portrait	preschoolerf	38	0	LASS
+portrait	ninjaboy	57	0	YOUNGSTER
+portrait	jrtrainer	6	0	CAMPER
+portrait	jrtrainerf	42	0	PICNICKER
+portrait	backpacker	62	0	HIKER
+portrait	backpackerf	42	0	PICNICKER
+portrait	cyclistf	42	0	PICNICKER
+portrait	cueball	4	0	BIKER
+portrait	roughneck	4	0	BIKER
+portrait	delinquent	4	0	BIKER
+portrait	punkguy	4	0	BIKER
+portrait	cyclist	4	0	BIKER
+portrait	ruinmaniac	34	2	POKéMANIAC
+portrait	collector	34	2	POKéMANIAC
+portrait	bugmaniac	39	0	BUG CATCHER
+portrait	gambler	14	0	GENTLEMAN
+portrait	richboy	14	0	GENTLEMAN
+portrait	lady	41	0	BEAUTY
+portrait	madame	41	0	BEAUTY
+portrait	parasollady	41	0	BEAUTY
+portrait	aromalady	41	0	BEAUTY
+portrait	model	41	0	BEAUTY
+portrait	idol	41	0	BEAUTY
+portrait	scientistf	52	0	TEACHER
+portrait	doctor	17	0	SCIENTIST
+portrait	rocker	16	0	GUITARIST
+portrait	musician	16	0	GUITARIST
+portrait	kindler	19	0	FIREBREATHER
+portrait	clown	24	0	JUGGLER
+portrait	harlequin	24	0	JUGGLER
+portrait	kunoichi	1	0	JANINE
+portrait	kunoichi2	1	0	JANINE
+portrait	rocket	48	0	ROCKET GRUNT (male)
+portrait	teamrocketgruntm	48	0	ROCKET GRUNT (male)
+portrait	teamrocketgruntf	47	0	ROCKET GRUNT (female)
+portrait	teamrocket	48	0	ROCKET GRUNT (male)
+portrait	rainbowrocketgrunt	48	0	ROCKET GRUNT (male)
+portrait	rainbowrocketgruntf	47	0	ROCKET GRUNT (female)
+portrait	aquagrunt	48	0	ROCKET GRUNT (male)
+portrait	aquagruntf	47	0	ROCKET GRUNT (female)
+portrait	teamaquagruntm	48	0	ROCKET GRUNT (male)
+portrait	teamaquagruntf	47	0	ROCKET GRUNT (female)
+portrait	magmagrunt	48	0	ROCKET GRUNT (male)
+portrait	magmagruntf	47	0	ROCKET GRUNT (female)
+portrait	teammagmagruntm	48	0	ROCKET GRUNT (male)
+portrait	teammagmagruntf	47	0	ROCKET GRUNT (female)
+portrait	galacticgrunt	48	0	ROCKET GRUNT (male)
+portrait	galacticgruntf	47	0	ROCKET GRUNT (female)
+portrait	plasmagrunt	48	0	ROCKET GRUNT (male)
+portrait	plasmagruntf	47	0	ROCKET GRUNT (female)
+portrait	flaregrunt	48	0	ROCKET GRUNT (male)
+portrait	flaregruntf	47	0	ROCKET GRUNT (female)
+portrait	skullgrunt	48	0	ROCKET GRUNT (male)
+portrait	skullgruntf	47	0	ROCKET GRUNT (female)
+portrait	yellgrunt	48	0	ROCKET GRUNT (male)
+portrait	yellgruntf	47	0	ROCKET GRUNT (female)
+portrait	stargrunt	48	0	ROCKET GRUNT (male)
+portrait	stargruntf	47	0	ROCKET GRUNT (female)
+portrait	giovanni	46	0	ROCKET EXECUTIVE (male)
+portrait	archer	46	0	ROCKET EXECUTIVE (male)
+portrait	proton	46	0	ROCKET EXECUTIVE (male)
+portrait	petrel	46	0	ROCKET EXECUTIVE (male)
+portrait	ariana	45	1	ROCKET EXECUTIVE (female)
+portrait	maxie	46	0	ROCKET EXECUTIVE (male)
+portrait	archie	46	0	ROCKET EXECUTIVE (male)
+portrait	tabitha	46	0	ROCKET EXECUTIVE (male)
+portrait	courtney	45	1	ROCKET EXECUTIVE (female)
+portrait	shelly	45	1	ROCKET EXECUTIVE (female)
+portrait	cyrus	46	0	ROCKET EXECUTIVE (male)
+portrait	mars	45	1	ROCKET EXECUTIVE (female)
+portrait	jupiter	45	1	ROCKET EXECUTIVE (female)
+portrait	saturn	46	0	ROCKET EXECUTIVE (male)
+portrait	ghetsis	46	0	ROCKET EXECUTIVE (male)
+portrait	lysandre	46	0	ROCKET EXECUTIVE (male)
+portrait	xerosic	46	0	ROCKET EXECUTIVE (male)
+portrait	guzma	46	0	ROCKET EXECUTIVE (male)
+portrait	plumeria	45	1	ROCKET EXECUTIVE (female)
+portrait	ash	49	0	RED
+portrait	ethan	64	1	the player (male)
+portrait	hero	64	1	the player (male)
+portrait	hero2	64	1	the player (male)
+portrait	unknown	64	1	the player (male)
+portrait	kris	64	0	the player (female)
+portrait	lyra	64	0	the player (female)
+portrait	green	64	0	the player (female)
+portrait	leaf	64	0	the player (female)
+portrait	yellow	64	0	the player (female)
+portrait	heroine	64	0	the player (female)
+portrait	heroine2	64	0	the player (female)
+portrait	unknownf	64	0	the player (female)
+portrait	dawn	64	0	the player (female)
+portrait	may	64	0	the player (female)
+portrait	hilda	64	0	the player (female)
+portrait	rosa	64	0	the player (female)
+portrait	serena	64	0	the player (female)
+portrait	aetheremployeef	64	0	the player (female)
+portrait	aetherfoundationf	64	0	the player (female)
+portrait	artistf	64	0	the player (female)
+portrait	backersf	64	0	the player (female)
+portrait	bodybuilderf	64	0	the player (female)
+portrait	clerkf	64	0	the player (female)
+portrait	delinquentf	64	0	the player (female)
+portrait	delinquentf2	64	0	the player (female)
+portrait	doctorf	64	0	the player (female)
+portrait	leaguestafff	64	0	the player (female)
+portrait	officeworkerf	64	0	the player (female)
+portrait	pokemonbreederf	64	0	the player (female)
+portrait	risingstarf	64	0	the player (female)
+portrait	rollerskaterf	64	0	the player (female)
+portrait	securitycorpsf	64	0	the player (female)
+portrait	sightseerf	64	0	the player (female)
+portrait	skytrainerf	64	0	the player (female)
+portrait	touristf	64	0	the player (female)
+portrait	touristf2	64	0	the player (female)
+portrait	trialguidef	64	0	the player (female)
+portrait	triathletebikerf	64	0	the player (female)
+portrait	triathleterunnerf	64	0	the player (female)
+portrait	triathleteswimmerf	64	0	the player (female)
+portrait	workerf	64	0	the player (female)
+portrait	youngathletef	64	0	the player (female)
+portrait	waitress	64	0	the player (female)
+portrait	maid	64	0	the player (female)
+portrait	nurse	64	0	the player (female)
+portrait	cowgirl	64	0	the player (female)
+portrait	punkgirl	64	0	the player (female)
+portrait	acerola	64	0	the player (female)
+portrait	amelia	64	0	the player (female)
+portrait	anabel	64	0	the player (female)
+portrait	anthea	64	0	the player (female)
+portrait	bea	64	0	the player (female)
+portrait	bellis	64	0	the player (female)
+portrait	bertha	64	0	the player (female)
+portrait	bianca	64	0	the player (female)
+portrait	blanche	64	0	the player (female)
+portrait	candela	64	0	the player (female)
+portrait	candice	64	0	the player (female)
+portrait	caitlin	64	0	the player (female)
+portrait	cheryl	64	0	the player (female)
+portrait	cynthia	64	0	the player (female)
+portrait	dahlia	64	0	the player (female)
+portrait	dana	64	0	the player (female)
+portrait	diantha	64	0	the player (female)
+portrait	drasna	64	0	the player (female)
+portrait	elaine	64	0	the player (female)
+portrait	elesa	64	0	the player (female)
+portrait	emma	64	0	the player (female)
+portrait	evelyn	64	0	the player (female)
+portrait	fantina	64	0	the player (female)
+portrait	flannery	64	0	the player (female)
+portrait	gardenia	64	0	the player (female)
+portrait	geeta	64	0	the player (female)
+portrait	glacia	64	0	the player (female)
+portrait	grusha	64	0	the player (female)
+portrait	hapu	64	0	the player (female)
+portrait	iono	64	0	the player (female)
+portrait	iris	64	0	the player (female)
+portrait	jacinthe	64	0	the player (female)
+portrait	juniper	64	0	the player (female)
+portrait	kahili	64	0	the player (female)
+portrait	klara	64	0	the player (female)
+portrait	korrina	64	0	the player (female)
+portrait	lana	64	0	the player (female)
+portrait	lacey	64	0	the player (female)
+portrait	lenora	64	0	the player (female)
+portrait	lillie	64	0	the player (female)
+portrait	liza	64	0	the player (female)
+portrait	lorelei	64	0	the player (female)
+portrait	lucy	64	0	the player (female)
+portrait	lusamine	64	0	the player (female)
+portrait	mable	64	0	the player (female)
+portrait	mai	64	0	the player (female)
+portrait	malva	64	0	the player (female)
+portrait	marley	64	0	the player (female)
+portrait	marnie	64	0	the player (female)
+portrait	maylene	64	0	the player (female)
+portrait	melony	64	0	the player (female)
+portrait	mina	64	0	the player (female)
+portrait	miriam	64	0	the player (female)
+portrait	mallow	64	0	the player (female)
+portrait	melli	64	0	the player (female)
+portrait	nessa	64	0	the player (female)
+portrait	nemona	64	0	the player (female)
+portrait	olivia	64	0	the player (female)
+portrait	opal	64	0	the player (female)
+portrait	penny	64	0	the player (female)
+portrait	phoebe	64	0	the player (female)
+portrait	poppy	64	0	the player (female)
+portrait	rika	64	0	the player (female)
+portrait	roxanne	64	0	the player (female)
+portrait	roxie	64	0	the player (female)
+portrait	sabi	64	0	the player (female)
+portrait	shauna	64	0	the player (female)
+portrait	shauntal	64	0	the player (female)
+portrait	skyla	64	0	the player (female)
+portrait	sonia	64	0	the player (female)
+portrait	tulip	64	0	the player (female)
+portrait	valerie	64	0	the player (female)
+portrait	viola	64	0	the player (female)
+portrait	wicke	64	0	the player (female)
+portrait	winona	64	0	the player (female)
+portrait	zinnia	64	0	the player (female)
+portrait	lisia	64	0	the player (female)
+portrait	mira	64	0	the player (female)
+portrait	cyllene	64	0	the player (female)
+portrait	irida	64	0	the player (female)
+portrait	sina	64	0	the player (female)
+portrait	carmine	64	0	the player (female)
+portrait	liko	64	0	the player (female)
+portrait	selene	64	0	the player (female)
+portrait	gloria	64	0	the player (female)
+portrait	juliana	64	0	the player (female)
+portrait	akari	64	0	the player (female)

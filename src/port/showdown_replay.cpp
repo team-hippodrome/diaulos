@@ -32,6 +32,7 @@
 #include <unordered_map>
 
 #include "showdown_gen2_tsv.h" // kShowdownGen2Tsv: tools/showdown_replay/gen2.tsv (CMakeLists.txt)
+#include "showdown_trainer_portraits_tsv.h" // kShowdownTrainerPortraitsTsv: tools/showdown_replay/trainer_portraits.tsv
 
 namespace ShowdownReplay {
 namespace {
@@ -92,6 +93,16 @@ struct Data {
     std::map<std::pair<std::string, std::string>, double> chart;
 };
 
+// a trainer picture of ROM archive 0xF (func_8004E0F0): file 64 expression 1, the male player picture the game shows
+// for a rental team, unless the replay's Showdown avatar has a Stadium 2 counterpart
+struct Portrait {
+    int file = 64, expression = 1;
+};
+struct PortraitData {
+    std::unordered_map<std::string, std::string> avatars; // Showdown's numbered and short avatar names -> sprite names
+    std::unordered_map<std::string, Portrait> portraits;  // sprite name (no -genN... suffix) -> picture
+};
+
 std::string Key(const std::string& name) {
     std::string out;
     for (unsigned char c : name) {
@@ -148,6 +159,40 @@ const Data& GetData() {
         }
     });
     return data;
+}
+
+const PortraitData& GetPortraitData() {
+    static PortraitData data;
+    static std::once_flag once;
+    std::call_once(once, [] {
+        std::istringstream in(kShowdownTrainerPortraitsTsv);
+        std::string line;
+        while (std::getline(in, line)) {
+            if (line.empty() || line[0] == '#') continue;
+            if (line.back() == '\r') line.pop_back();
+            auto f = Split(line, '\t');
+            if (f[0] == "avatar" && f.size() >= 3) {
+                data.avatars[f[1]] = f[2];
+            } else if (f[0] == "portrait" && f.size() >= 4) {
+                data.portraits[f[1]] = Portrait{ atoi(f[2].c_str()), atoi(f[3].c_str()) };
+            }
+        }
+    });
+    return data;
+}
+
+// The picture for a |player| line's avatar: "169" (a numbered avatar), "camper", "acetrainer-gen4dp", "#monai" (a
+// custom avatar of the Showdown server, which only it can show)
+Portrait PortraitOf(const std::string& avatar) {
+    const PortraitData& data = GetPortraitData();
+    std::string a;
+    for (unsigned char c : avatar)
+        if (!isspace(c)) a += (char)tolower(c);
+    auto alias = data.avatars.find(a);
+    if (alias != data.avatars.end()) a = alias->second;
+    auto it = data.portraits.find(a);
+    if (it == data.portraits.end()) it = data.portraits.find(a.substr(0, a.find('-')));
+    return it != data.portraits.end() ? it->second : Portrait{};
 }
 
 // Game Boy characters (0x50-terminated, padded with 0x50)
@@ -261,6 +306,7 @@ class Replay {
     explicit Replay(const Data& d) : mData(d) {}
 
     std::map<std::string, std::string> names;
+    std::map<std::string, std::string> avatars; // the |player| lines' avatars (trainer sprites)
     std::map<std::string, std::vector<std::unique_ptr<Mon>>> teams;
     std::vector<std::array<int, 2>> phases;
     std::vector<std::string> labels;
@@ -306,6 +352,7 @@ class Replay {
                 }
             } else if (tag == "player" && f.size() > 3 && !f[3].empty()) {
                 names[f[2]] = f[3];
+                if (f.size() > 4 && !f[4].empty()) avatars[f[2]] = f[4];
             } else if (tag == "turn") {
                 EndTurn(false);
                 turn = f.size() > 2 ? atoi(f[2].c_str()) : turn + 1;
@@ -800,8 +847,9 @@ bool Convert(const std::string& log, uint32_t seed, const std::vector<std::strin
             uint16_t tid = Crc32(reinterpret_cast<const uint8_t*>(trainer.data()), trainer.size()) & 0xFFFF;
             uint8_t* part = rec.data() + p * 476;
             GbText(shortName, part, 11);
-            part[11] = 0x40; // as fragment7_cart.c's parts
-            part[12] = 1;
+            Portrait face = PortraitOf(r.avatars[side]); // the trainer picture (resource, entry)
+            part[11] = (uint8_t)face.file;
+            part[12] = (uint8_t)face.expression;
             memcpy(part + 13, shortName.data(), shortName.size());
             Put16(part + 0x24, tid);
             auto& team = r.teams[side];
@@ -926,7 +974,9 @@ bool Convert(const std::string& log, uint32_t seed, const std::vector<std::strin
 
         out.summary.clear();
         for (const char* s : { "p1", "p2" }) {
-            out.summary += std::string(s) + " " + name(s) + ":\n";
+            Portrait face = PortraitOf(r.avatars[s]);
+            out.summary += std::string(s) + " " + name(s) + " (avatar " + (r.avatars[s].empty() ? "-" : r.avatars[s]) +
+                           ", picture " + std::to_string(face.file) + " " + std::to_string(face.expression) + "):\n";
             for (auto& m : r.teams[s]) {
                 std::string moves;
                 for (auto& mv : m->moves) moves += (moves.empty() ? "" : ", ") + mv;
