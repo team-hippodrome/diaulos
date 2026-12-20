@@ -915,6 +915,12 @@ extern "C" int Port_TextLanguageChoice(void) {
     return 0;
 }
 
+extern "C" const char* Port_TextLanguageCode(void) {
+    static std::string code;
+    code = CurrentTextLanguage();
+    return code.c_str();
+}
+
 // The row's label in the current text language (OPTIONS_TEXT_LANGUAGE), in capitals
 extern "C" const char* Port_TextLanguageLabel(void) {
     static std::string label;

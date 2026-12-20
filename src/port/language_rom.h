@@ -73,6 +73,9 @@ const char* Port_AnnouncerCode(void);
 // English and the AI translations), the current one, the label and names as game text in capitals, and the switch
 int Port_TextLanguageCount(void);
 int Port_TextLanguageChoice(void);
+// The current text language's code: the language ROM's (es, fr, de, it, jp), else en or an AI translation's (es, jp, pt,
+// de, ko, fr, it)
+const char* Port_TextLanguageCode(void);
 const char* Port_TextLanguageLabel(void);
 const char* Port_TextLanguageName(int choice);
 void Port_TextLanguageSet(int choice);
