@@ -6580,3 +6580,23 @@ DEBUG_MENU_CREDITS,Credits,Créditos,スタッフロール,Créditos,Abspann,스
 DEBUG_MENU_OPTIONS,Options,Opciones,オプション,Opções,Optionen,옵션,Options,Opzioni,Debug menu row the port adds: the normal Options screen (debug_options.c); same word as the main menu's OPTIONS
 DEBUG_BACKUP_TITLE,Backup Buddy,Ayudante de copias,バッかつくん,Parceiro de Backup,Backup-Kumpel,백업 군,Copain Sauvegarde,Amico Backup,"Debug menu Back Up Editor's title (the ROM's ""BAKKATSUKUN"", バッかつくん: a pet name for the backup tool, like ""-kun"")"
 DEBUG_BACKUP_GYM_LEADER_JOHTO,GYM LEADER-JOHTO,LÍDER DE GIM - JOHTO,ジムリーダー・ジョウト,LÍDER DE GINÁSIO-JOHTO,ARENALEITER - JOHTO,체육관 관장-성도,CHAMPION-JOHTO,CAPOPALESTRA-JOHTO,"Debug menu Back Up Editor row: Gym Leader Castle Johto progress (the ROM spells it ""JYOTO"")"
+PORT_MOBILE_SHOWDOWN_HINT,"To watch a Pokémon Showdown Gen 2 battle,
+download its replay and drag the file onto
+this window. The replay then appears here.","Para ver un combate Gen 2 de Pokémon
+Showdown, descarga la repetición y arrastra
+el archivo a esta ventana. Aparecerá aquí.","ポケモンショーダウンの 第2世代バトルを
+みるには リプレイを ダウンロードして
+ファイルを この ウィンドウに ドラッグしてね。
+ここに でてくるよ。","Para ver uma batalha Gen 2 do Pokémon
+Showdown, baixe o replay e arraste o
+arquivo para esta janela. Ele aparecerá aqui.","Um einen Gen-2-Kampf aus Pokémon Showdown
+anzusehen, lade das Replay herunter und
+ziehe die Datei in dieses Fenster.
+Es erscheint dann hier.","포켓몬 쇼다운의 2세대 배틀을 보려면
+리플레이를 다운로드해서 파일을
+이 창으로 드래그하세요. 여기에 표시됩니다.","Pour regarder un combat Gen 2 de Pokémon
+Showdown, télécharge le replay et fais
+glisser le fichier dans cette fenêtre.
+Il apparaîtra ici.","Per guardare una lotta Gen 2 di Pokémon
+Showdown, scarica il replay e trascina il
+file in questa finestra. Apparirà qui.","Mobile Stadium > Battle Data, below Crystal version / N64 Game Pak while the cursor is on N64 Game Pak (an enhancement): how a Showdown replay dropped onto the window gets to the N64 Game Pak's Battle Data. Game text: line breaks are real, a line holds about 46 letters. es is Castilian (text added to the Spanish ROM)"
