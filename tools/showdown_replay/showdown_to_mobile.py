@@ -63,7 +63,7 @@ UNSTEERED = {"Present": "Present's power", "Magnitude": "Magnitude's power", "Ps
              "Metronome": "Metronome's move", "Encore": "Encore's length", "Disable": "Disable's length",
              "Bide": "Bide's length", "Spite": "Spite's PP loss", "Wrap": "Wrap's length", "Bind": "Bind's length",
              "Fire Spin": "Fire Spin's length", "Whirlpool": "Whirlpool's length", "Clamp": "Clamp's length",
-             "Tri Attack": "Tri Attack's status", "Beat Up": "Beat Up's damage", "Triple Kick": "Triple Kick's hits"}
+             "Beat Up": "Beat Up's damage", "Triple Kick": "Triple Kick's hits"}
 
 COMMAND_SLOTS = 103  # the record's command bytes (+4 .. +0x6A); +0x6B holds how many were played
 MAX_PHASES = 255     # D_8419527C stops at 255 (Battle_UpdatePhase)
@@ -409,6 +409,8 @@ class Replay:
             if not frm and actor and side != actor:
                 a = self.act(actor)
                 a["eff"] = 1
+                if a.get("move") == "Tri Attack" and f[3] in ("par", "frz", "brn"):
+                    a["tri"] = {"par": 1, "frz": 2, "brn": 3}[f[3]]
                 if f[3] == "slp":
                     a["slp"] = 1     # a sleep move landed (Stadium 2's own Sleep Clause also counts Rest)
         elif tag == "-curestatus" and side and len(f) > 3:
@@ -640,7 +642,7 @@ def build(args):
         o.write(bytes(head) + blob)
 
     keys = ("sleep", "para", "hit", "crit", "hp", "eff", "call", "drag", "slp", "conf", "confhit", "love", "thaw",
-            "prot", "band", "hits", "ramp", "sub")
+            "prot", "band", "hits", "ramp", "sub", "tri")
     defaults = {"sleep": "-", "para": 0, "hit": 1, "crit": 0, "eff": 0}
     steer = []
     for i, (a, b) in enumerate(phases):

@@ -19,6 +19,7 @@ enum {
     REPLAY_STEER_DRAG,          // Roar / Whirlwind's party row
     REPLAY_STEER_HITS,          // a 2-5 hit move's hits, minus 2
     REPLAY_STEER_RAMPAGE,       // Outrage / Thrash / Petal Dance's extra turns, minus 1
+    REPLAY_STEER_TRI_ATTACK,    // Tri Attack's status: 1 paralysis, 2 freeze, 3 burn (pret/pokecrystal TriStatusChance)
 };
 
 #ifdef __cplusplus

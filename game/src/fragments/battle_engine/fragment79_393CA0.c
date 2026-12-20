@@ -4698,6 +4698,7 @@ void BattleAnim_Table_84186004_072(void) {
     do {
         val = func_841251B0(func_84125080()) & 3;
     } while (val == 0);
+    val = Port_ReplaySteer_Pick(REPLAY_STEER_TRI_ATTACK, val); // PORT: replay steering (1 paralysis, 2 freeze, 3 burn)
     switch (val) {
     case 1:
         BattleCommand_020();

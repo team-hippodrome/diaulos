@@ -21,6 +21,7 @@
 //      slp=1         a sleep move lands (Showdown's Sleep Clause leaves out Rest's sleep, Stadium 2's does not)
 //      band=0|1      the target's Focus Band holds   sub=0|1      the hit breaks the target's Substitute
 //      hits=2..5     a 2-5 hit move's hits           ramp=1|2     extra turns of Outrage / Thrash / Petal Dance
+//      tri=1|2|3     Tri Attack paralyses / freezes / burns
 // The phase is the record's command index, D_8419527C - 1 once a phase's commands are in. Everything else is the
 // game's own code: damage keeps the game's formula and only the 217-255 roll is chosen, unless no roll reaches the
 // logged percentage (then the damage is set and the line says "nudged").
@@ -39,11 +40,11 @@ extern int Port_GbMobilePath(int channel, const char *suffix, char *out, size_t 
 
 enum {
     F_SLEEP, F_PARA, F_HIT, F_CRIT, F_HP, F_EFF, F_CALL, F_DRAG, F_SLP, F_CONF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
-    F_BAND, F_HITS, F_RAMP, F_SUB, F_COUNT
+    F_BAND, F_HITS, F_RAMP, F_SUB, F_TRI, F_COUNT
 };
 static const char *const kFieldNames[F_COUNT] = { "sleep", "para", "hit", "crit", "hp", "eff", "call", "drag", "slp",
                                                   "conf", "confhit", "love", "thaw", "prot", "band", "hits", "ramp",
-                                                  "sub" };
+                                                  "sub", "tri" };
 // the field each roll kind reads, and what it is called in the log lines
 static const int kRollField[REPLAY_STEER_ROLLS] = { F_PARA, F_HIT, F_CRIT, F_EFF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
                                                     F_BAND };
@@ -316,6 +317,10 @@ int Port_ReplaySteer_Pick(int kind, int natural) {
         x->used[F_RAMP] = 1;
         Note(x, "rampage extra turns - 1", natural, x->v[F_RAMP] - 1);
         return x->v[F_RAMP] - 1;
+    } else if (kind == REPLAY_STEER_TRI_ATTACK && x->v[F_TRI] >= 1 && x->v[F_TRI] <= 3 && !x->used[F_TRI]) {
+        x->used[F_TRI] = 1;
+        Note(x, "Tri Attack's status", natural, x->v[F_TRI]);
+        return x->v[F_TRI];
     }
     return natural;
 }
