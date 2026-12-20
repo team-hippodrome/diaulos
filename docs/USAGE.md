@@ -162,6 +162,11 @@ character or class (Camper, Lass, Red, Falkner...), a stand-in for the rest (a R
 grunt is a Rocket Grunt, Dawn is the female player). An avatar with no counterpart, or a server's custom avatar, gets
 the male player picture the game shows for a rental team. The table is `tools/showdown_replay/trainer_portraits.tsv`.
 
+Showdown writes a Pokémon without a nickname as "Snorlax"; the record gets the species' own name ("SNORLAX"), as on a
+Game Boy, so the game does not take it for a nickname and tint it. Launcher > Enhancements > Aesthetics > **Replay
+hues** gives the replays' Pokémon random colours: Non-nicknamed (only those without a nickname) or All. Each keeps the
+same colour every time; the hues stay in the species' range unless Hue choice is Unrestricted.
+
 The converter also builds on its own (`cmake --build build --target showdown_to_mobile`). It writes a cartridge
 save's Mobile Stadium data, `<save>.mobile` (one Battle Data team, for **Crystal version**; it replaces the file that
 is there) and `<save>.mobile.steer`, prints the types that fit each Hidden Power (`--hidden-power SIDE:NAME=TYPE`

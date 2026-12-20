@@ -11,12 +11,21 @@ namespace ShowdownReplay {
 
 constexpr size_t kRecordSize = 1168; // one Battle Data team record (Fragment7TeamRecord)
 
+// A Pokémon of the record, as the game fingerprints it for its hue (hue_choice.c: species, OT ID, DVs)
+struct ReplayMon {
+    uint8_t species = 0;
+    uint16_t otId = 0;
+    uint16_t dvs = 0;
+    bool nicknamed = false; // false: the record holds the species' own name
+};
+
 struct Result {
     std::vector<uint8_t> record;       // the team record the game's Watch Battle plays back
     std::string steer;                 // the steering file (replay_steer.c)
     std::string summary;               // the teams, one line each
     std::vector<std::string> warnings; // what the record cannot show as the log does
     std::string p1, p2;                // the trainers
+    std::vector<ReplayMon> mons;       // both teams' Pokémon
     int phases = 0;
     int turns = 0;
     uint32_t seed = 0;
@@ -41,6 +50,9 @@ extern "C" {
 int Port_ShowdownReplays_FillBank(unsigned char* records, int count, int capacity);
 // The steering file of the replay with this seed, or NULL
 const char* Port_ShowdownReplays_Steer(unsigned seed);
+// Whether a party record's Pokémon (species, OT ID and DVs as the record holds them) is one of the listed replays':
+// 0 no, 1 yes and not nicknamed, 2 yes and nicknamed (the replay hues enhancement, hue_choice.c)
+int Port_ShowdownReplays_MonKind(int species, unsigned otId, unsigned dvs);
 // Registers the window's file drop handler
 void Port_ShowdownReplays_Init(void);
 // Mobile Stadium opened: makes the replays folder if it is not there yet
