@@ -1,7 +1,8 @@
 // Replay-coverage ("evidence") instrumentation (tools/evidence/, cmake/evidence.cmake): only in builds configured with
 // -DCMAKE_PROJECT_INCLUDE=cmake/evidence.cmake, which compile the game with -finstrument-functions and add this file.
 // Off unless PORT_EVID=<file> is set:
-//   PORT_EVID=<file>          aggregate call data, rewritten every PORT_EVID_DUMP_EVERY frames (300) and at exit:
+//   PORT_EVID=<file>          aggregate call data, rewritten every PORT_EVID_DUMP_EVERY frames (300; not more often than
+//                             50 times what the last write took) and at exit:
 //                             "F <fn> <parent> <site> <count> <first frame> <ctx>"   per (function, instrumented
 //                                 caller on the shadow stack or 0, call site: the return address, which may be in
 //                                 code outside the instrumented files; for a function the compiler inlined, the
@@ -70,6 +71,8 @@ typedef struct {
 } PathRec;
 
 static int sInit, sOn;
+static const uint64_t kWinB = 0x9E3779B97F4A7C15ull; // (odd) multiplier of the path window's polynomial hash
+static uint64_t sWinB9; // kWinB ^ (kPathDepth - 1)
 static FILE *sSeq;
 static const char* sOutPath;
 static uintptr_t sBase;
@@ -94,7 +97,19 @@ typedef struct {
     double val[6];
 } CallRec;
 static CallRec sCallRecs[kCallMax];
-static _Thread_local int tDepth; // instrumented call depth of this thread
+// Per-thread shadow stack. One struct, so the hot hooks reach it with one thread-local lookup (each lookup is a call
+// into the dynamic loader on macOS). win[d] is the hash of the (at most kPathDepth) innermost entries at depth d, kept
+// up to date on every call so a path's identity costs O(1) instead of a walk over the stack.
+typedef struct {
+    int depth; // instrumented call depth of this thread
+    int busy;
+    uint64_t win[kStackMax];
+    uintptr_t stack[kStackMax];
+} TState;
+static _Thread_local TState tS;
+#define tDepth (tS.depth)
+#define tBusy (tS.busy)
+#define tStack (tS.stack)
 static int sCallFork;
 static int sCallN;
 static uint8_t sCallBuf[256], sCallBufInit[256];
@@ -263,13 +278,27 @@ static NOINST void ParseSets(const char* p) {
         if (*p == ';') p++;
     }
 }
-static _Thread_local uintptr_t tStack[kStackMax];
-static _Thread_local int tBusy;
 
 // per function, the number of sequence lines written (hash of the function offset)
 static uint16_t sSeqCount[1 << 16];
 
 static NOINST void Dump(void);
+
+#include <time.h>
+enum { kThrottle = 50 };
+static uint64_t sLastDumpEnd, sLastDumpNs; // (steady clock, ns)
+static NOINST uint64_t NowNs(void) {
+#if defined(_WIN32)
+    LARGE_INTEGER f, c;
+    QueryPerformanceFrequency(&f);
+    QueryPerformanceCounter(&c);
+    return (uint64_t)((double)c.QuadPart * 1e9 / (double)f.QuadPart);
+#else
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (uint64_t)ts.tv_sec * 1000000000ull + (uint64_t)ts.tv_nsec;
+#endif
+}
 
 // PORT_EVID_BACKGROUND=1: the game runs as a macOS accessory app (no Dock icon, does not take the focus from the app
 // in use), set on the main thread; with PORT_HIDDEN_WINDOW=1 (Engine.cpp) a run has nothing on screen. SDL's own
@@ -312,6 +341,8 @@ static NOINST void Init(void) {
             sCallBufInit[sCallBufLen++] = (uint8_t)v;
         }
     }
+    sWinB9 = 1;
+    for (int i = 0; i < kPathDepth - 1; i++) sWinB9 *= kWinB;
     atexit(Dump);
     sOn = 1;
 }
@@ -499,17 +530,27 @@ static NOINST uint64_t Mix(uint64_t h, uint64_t v) {
 
 void NOINST __cyg_profile_func_enter(void* this_fn, void* call_site) {
     if (!sInit) Init();
-    if (tDepth < kStackMax) tStack[tDepth] = (uintptr_t)this_fn;
-    tDepth++;
-    if (!sOn || tBusy) return;
-    tBusy = 1;
+    TState* t = &tS;
+    int d = t->depth++;
+    if (d < kStackMax) {
+        t->stack[d] = (uintptr_t)this_fn;
+        uint64_t w = d > 0 ? t->win[d - 1] : 0;
+        if (d >= kPathDepth) w -= t->stack[d - kPathDepth] * sWinB9;
+        t->win[d] = w * kWinB + (uint64_t)(uintptr_t)this_fn;
+    }
+    if (!sOn || t->busy) return;
+    t->busy = 1;
     uintptr_t fn = (uintptr_t)this_fn - sBase, site = (uintptr_t)call_site - sBase;
-    uintptr_t parent = tDepth >= 2 && tDepth - 2 < kStackMax ? tStack[tDepth - 2] - sBase : 0;
+    uintptr_t parent = d >= 1 && d - 1 < kStackMax ? t->stack[d - 1] - sBase : 0;
     uint64_t frame = Port_ViTick();
     sCalls++;
 
     // per (function, instrumented caller, call site)
-    uint64_t h = Mix(Mix(Mix(0, fn), parent), site);
+    uint64_t h = (uint64_t)fn * 0x9E3779B97F4A7C15ull ^ (uint64_t)parent * 0xC2B2AE3D27D4EB4Full ^
+                 (uint64_t)site * 0x165667B19E3779F9ull;
+    h ^= h >> 29;
+    h *= 0xBF58476D1CE4E5B9ull;
+    h ^= h >> 32;
     for (uint32_t i = (uint32_t)h & (kSiteSlots - 1), k = 0; k < kProbe; k++, i = (i + 1) & (kSiteSlots - 1)) {
         SiteRec* s = &sSites[i];
         if (s->count == 0) {
@@ -525,19 +566,17 @@ void NOINST __cyg_profile_func_enter(void* this_fn, void* call_site) {
         break;
     }
 
-    // per call path through the instrumented functions (innermost first)
-    int n = tDepth < kPathDepth ? tDepth : kPathDepth;
-    int top = (tDepth < kStackMax ? tDepth : kStackMax) - 1;
-    uint64_t ph = 0;
-    for (int k = 0; k < n && top - k >= 0; k++) ph = Mix(ph, tStack[top - k]);
-    ph |= 1;
+    // per call path through the instrumented functions (innermost first): identified by the stack's window hash
+    int n = t->depth < kPathDepth ? t->depth : kPathDepth;
+    int top = (t->depth < kStackMax ? t->depth : kStackMax) - 1;
+    uint64_t ph = Mix(t->win[top], (uint64_t)n) | 1;
     for (uint32_t i = (uint32_t)ph & (kPathSlots - 1), k = 0; k < kProbe; k++, i = (i + 1) & (kPathSlots - 1)) {
         PathRec* p = &sPaths[i];
         if (p->count == 0) {
             p->hash = ph;
             p->frame = frame;
             p->n = 0;
-            for (int j = 0; j < n && top - j >= 0; j++) p->path[p->n++] = tStack[top - j] - sBase;
+            for (int j = 0; j < n && top - j >= 0; j++) p->path[p->n++] = t->stack[top - j] - sBase;
         } else if (p->hash != ph) {
             continue;
         }
@@ -550,29 +589,38 @@ void NOINST __cyg_profile_func_enter(void* this_fn, void* call_site) {
         if (*c < sSeqMax) {
             char ctx[48];
             Ctx(ctx, sizeof ctx);
-            fprintf(sSeq, "C %llu %d %lx %lx %s\n", (unsigned long long)frame, tDepth, (unsigned long)fn,
+            fprintf(sSeq, "C %llu %d %lx %lx %s\n", (unsigned long long)frame, t->depth, (unsigned long)fn,
                     (unsigned long)site, ctx);
             (*c)++;
         }
     }
     if (sSetN) ApplySets(fn, 0);
     if (frame >= sLastDump + sDumpEvery) { // (runs end with _exit: the last PORT_EVID_DUMP_EVERY frames are lost)
-        sLastDump = frame;
-        Dump();
+        // A dump (all call records as text, the whole coverage profile) costs as much as thousands of frames of the
+        // game: it runs at most when the time since the last one is kThrottle times what that one took, so dumping
+        // stays near 2% of a run however busy the machine is.
+        sLastDump = frame; // (the next try is a PORT_EVID_DUMP_EVERY frames away: no clock read per call meanwhile)
+        uint64_t now = NowNs();
+        if (now - sLastDumpEnd >= kThrottle * sLastDumpNs) {
+            Dump();
+            sLastDumpEnd = NowNs();
+            sLastDumpNs = sLastDumpEnd - now;
+        }
     }
-    tBusy = 0;
+    t->busy = 0;
     // direct calls after the busy flag is down, so the called code is recorded like any other
     if (sCallN) DoCalls(fn, 0);
 }
 
 void NOINST __cyg_profile_func_exit(void* this_fn, void* call_site) {
-    if (tDepth > 0) tDepth--;
-    if (!sOn || tBusy) return;
+    TState* t = &tS;
+    if (t->depth > 0) t->depth--;
+    if (!sOn || t->busy) return;
     uintptr_t fn = (uintptr_t)this_fn - sBase;
     if (sSetN) {
-        tBusy = 1;
+        t->busy = 1;
         ApplySets(fn, 1);
-        tBusy = 0;
+        t->busy = 0;
     }
     if (sCallN) DoCalls(fn, 1);
 }
