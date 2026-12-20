@@ -259,6 +259,7 @@ void Port_XcheckFragmentMapped(unsigned int id);                    // Memmap_Se
 void Port_XcheckApplyMoves(uint8_t* const teams[2]);               // before Battle_InitState copies the active rows
 void Port_XcheckGameConfirm(void); // func_87E07330: the select screen confirmed a game
 void Port_XcheckPartyRoll(void);   // RecordSelection_PrepareTwoParties: Battle Now!'s random teams are drawn
+void Port_XcheckGreetingRoll(void); // RecordText_SelectAndMeasure / func_82602E14: the battle-prep greetings' guRandom
 unsigned char Port_ReplayRetraces(unsigned char retraces); // the display worker's frame under PORT_RETRACES
 int Port_ReplayBehind(void);                                // (src/port/xcheck.c: ares's lag and load time)
 void Port_XcheckMoveStart(int side1);                               // func_841125F4(actor, 2): "<user> used <move>!"

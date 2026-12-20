@@ -453,6 +453,16 @@ void Port_XcheckPartyRoll(void) {
     if (g.out) fprintf(g.out, "P\n"), fflush(g.out);
 }
 
+// RecordText_SelectAndMeasure / func_82602E14 (fragment20): the battle-prep screen picks each COM trainer's greeting
+// (and so the portrait it shows) with guRandom, whose state depends on how long the menus ran: restart it alike on both
+// sides, as ares_ref's hooks on the same functions.
+void Port_XcheckGreetingRoll(void) {
+    Init();
+    if (!g.force) return;
+    RestartEffects();
+    if (g.out) fprintf(g.out, "G\n"), fflush(g.out);
+}
+
 void Port_XcheckCommandStart(void) {
     Init();
     State("cmd", 1, 0);
