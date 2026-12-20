@@ -6605,3 +6605,537 @@ Il apparaîtra ensuite dans Cartouche N64.","Per guardare una lotta Gen 2 di Pok
 Showdown, trascina il replay in questa
 finestra o mettilo nella cartella replays.
 Apparirà poi in Game Pak N64.","Mobile Stadium > Battle Data, below Crystal version / N64 Game Pak while the cursor is on either (an enhancement): how a Showdown replay gets to the N64 Game Pak's Battle Data (dropped onto the window or put in the replays folder, which Mobile Stadium creates). The N64 Game Pak entry is the menu's own label in each language (en.csv T03F_008); replays is the folder's name and stays as it is. Game text: line breaks are real, a line holds about 46 letters, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_087,,,,2 -Usar Dados de Batalha,,,2 -Jouer : données de combat,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). the topic list's second row: the US ROM's English and translation/en.csv's other languages stay (empty cells); these languages are shortened where the row ran past its box. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_088,,3 -Jugar con datos de un amigo,,3 -Usar Dados de Amigo,,,3 -Jouer : données d'un ami,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). the topic list's third row: the US ROM's English and translation/en.csv's other languages stay (empty cells); these languages are shortened where the row ran past its box. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_091,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What is Mobile Stadium?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué es el Estadio Móvil?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>モバイルスタジアムとは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que é o Estádio Mobile?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was ist das Mobile Stadion?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>모바일 스타디움이란?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Qu'est-ce que le Stade mobile ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cos'è lo Stadio Mobile?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). How to play > 1 Mobile Stadium, page 1 title (the US ROM has none). es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_092,"<LINE,33>It's where you play with data you got
+in POKéMON Crystal for the Game Boy.
+You can battle against Battle Data,
+watch battles, study new rules
+and more.","<LINE,33>Aquí juegas con los datos que has
+conseguido en POKéMON Cristal para
+Game Boy. Puedes luchar contra datos
+de combate, ver combates, estudiar
+reglas nuevas y mucho más.","<LINE,33>ゲームボーイの
+ポケモン クリスタルで 手に入れた
+データで 遊ぶ ところです。
+バトルデータとの 対戦や 観戦、
+新しい ルールの 研究などが
+できます。","<LINE,33>Aqui você joga com os dados obtidos
+em POKéMON Crystal no Game Boy.
+Você pode lutar contra Dados de
+Batalha, assistir a batalhas, estudar
+regras novas e muito mais.","<LINE,33>Hier spielst du mit Daten, die du in
+POKéMON Kristall für den Game Boy
+erhalten hast. Kämpfe gegen Kampfdaten,
+sieh dir Kämpfe an, studiere neue
+Regeln und vieles mehr.","<LINE,33>게임보이 포켓몬 크리스탈에서
+얻은 데이터로 노는 곳입니다.
+배틀 데이터와의 대전, 배틀 관전,
+새로운 규칙 연구 등을
+할 수 있습니다.","<LINE,33>Ici, vous jouez avec les données
+obtenues dans POKéMON Cristal sur
+Game Boy. Affrontez des données de
+combat, regardez des combats, étudiez
+de nouvelles règles, et plus encore.","<LINE,33>Qui giochi con i dati ottenuti in
+POKéMON Cristallo per Game Boy.
+Puoi lottare contro i Dati Lotta,
+guardare lotte, studiare nuove
+regole e molto altro.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 1 text (the US ROM has none); a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_093,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>How do I play?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Cómo se juega?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>どうすれば 遊べるの？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Como eu jogo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Wie spielt man?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>어떻게 플레이하나요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Comment jouer ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Come si gioca?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 title (the US ROM has none). es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_096,"<LINE,33>This is information on other trainers,
+such as which POKéMON they used and how
+they did in battle. You can get this data
+from the Crystal version.","<LINE,33>Es información sobre otros entrenadores,
+como qué POKéMON usaron y cómo les fue
+en combate. Puedes conseguir estos datos
+en la versión Cristal.","<LINE,33>ほかの トレーナーの 情報です。
+どんな ポケモンを 使って
+どんな バトルを したかが
+わかります。 クリスタルで
+手に入れられます。","<LINE,33>São informações sobre outros
+treinadores, como os POKéMON que
+usaram e como se saíram na batalha.
+Você obtém esses dados na versão
+Crystal.","<LINE,33>Das sind Infos über andere Trainer,
+etwa welche POKéMON sie eingesetzt
+haben und wie sie im Kampf waren. Du
+erhältst diese Daten in der Kristall-
+Edition.","<LINE,33>다른 트레이너의 정보입니다.
+어떤 포켓몬을 사용했고
+배틀에서 어떻게 싸웠는지
+알 수 있습니다. 크리스탈
+버전에서 얻을 수 있습니다.","<LINE,33>Ce sont des infos sur d'autres
+dresseurs : les POKéMON qu'ils ont
+utilisés et leurs résultats en combat.
+Vous obtenez ces données dans la
+version Cristal.","<LINE,33>Sono informazioni su altri allenatori,
+come i POKéMON usati e come se la sono
+cavata in lotta. Puoi ottenere questi
+dati dalla versione Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 2 Play with Battle Data, page 1: the US ROM's text, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_097,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What can you do with Battle Data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Para qué sirven los datos de combate?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>バトルデータで 何が できる？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que fazer com Dados de Batalha?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was bringen Kampfdaten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>배틀 데이터로 무엇을 할 수 있나요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>À quoi servent les données de combat ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cosa puoi fare con i Dati Lotta?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 title: the US ROM's, without the copy of itself it had on a second line. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_098,,"<LINE,33>Puedes ver cómo les
+va a otros entrenadores
+en sus combates.","<LINE,33>ほかの トレーナー
+どうしの バトルを
+見ることが できます。","<LINE,33>Você pode ver como
+outros treinadores se
+saem nas batalhas.","<LINE,33>Du siehst, wie sich
+andere Trainer in
+ihren Kämpfen schlagen.","<LINE,33>다른 트레이너들의
+배틀 모습을
+볼 수 있습니다.","<LINE,33>Voyez comment les
+autres dresseurs s'en
+sortent en combat.","<LINE,33>Puoi vedere come se
+la cavano gli altri
+allenatori in lotta.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, right of a picture: the US ROM's English stays (empty en); a narrow column, about 24 letters a line, three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_099,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>How many Battle Data files are there?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Cuántos datos de combate caben?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>バトルデータは いくつ ある？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Quantos Dados de Batalha cabem?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Wie viele Kampfdaten gibt es?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>배틀 데이터는 몇 개인가요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Combien de données de combat ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Quanti Dati Lotta ci sono?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3 title: the US ROM's, shortened to fit, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_100,"<LINE,33>You can have three Battle Data files on
+the Crystal Game Pak and six files on
+the N64 Game Pak.","<LINE,33>Puedes tener tres archivos de datos de
+combate en el cartucho de Cristal y seis
+en el cartucho de N64.","<LINE,33>クリスタル カセットに 3つ、
+N64の カセットに 6つ
+保存 できます。","<LINE,33>Você pode ter três arquivos de
+Dados de Batalha no cartucho
+Crystal e seis no cartucho N64.","<LINE,33>Du kannst drei Kampfdaten auf dem
+Kristall-Game Pak und sechs auf dem
+N64-Game Pak haben.","<LINE,33>크리스탈 게임팩에는 배틀 데이터를
+3개, N64 게임팩에는 6개까지
+저장할 수 있습니다.","<LINE,33>Vous pouvez avoir trois fichiers de
+données de combat sur la cartouche
+Cristal et six sur la cartouche N64.","<LINE,33>Puoi avere tre file di Dati Lotta sulla
+cartuccia Cristallo e sei sulla
+cartuccia N64.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3: the US ROM's text, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_101,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What is a Friend's Data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué son los datos de un amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>友だちの データとは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que são Dados de Amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was sind Freundesdaten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>친구 데이터란 무엇인가요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Qu'est-ce que les données d'un ami ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cosa sono i Dati di un Amico?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 3 Play with a Friend's Data, page 1 title: the US ROM's, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_102,"<LINE,33>With POKéMON Crystal, a Game Boy, the
+Mobile Adapter GB and a cell phone, you
+can have Mobile battles with friends far
+away, without a Game Link cable. Friend's
+Data records the POKéMON in your friend's
+party in that battle.","<LINE,33>Con POKéMON Cristal, una Game Boy, el
+Mobile Adapter GB y un teléfono móvil,
+puedes librar combates móviles con amigos
+lejanos sin usar el cable Game Link. Los
+datos de un amigo guardan los POKéMON de
+su equipo en ese combate.","<LINE,33>ポケモン クリスタル、ゲームボーイ、
+モバイルアダプタGB、携帯電話の
+4つを 使うと 友だちと
+モバイル対戦が できます。
+通信ケーブルなしで 遠くの 友だちと
+バトルできます。 そのときの
+友だちの 手持ちポケモンの 記録です。","<LINE,33>Com POKéMON Crystal, um Game Boy,
+o Mobile Adapter GB e um celular,
+você pode fazer batalhas móveis
+com amigos distantes, sem cabo
+Game Link. Os Dados de Amigo
+registram os POKéMON da equipe do
+seu amigo nessa batalha.","<LINE,33>Mit POKéMON Kristall, einem Game Boy,
+dem Mobile Adapter GB und einem Handy
+kannst du Mobil-Kämpfe gegen ferne
+Freunde austragen, ohne Game Link-Kabel.
+Freundesdaten speichern die POKéMON im
+Team deines Freundes in diesem Kampf.","<LINE,33>포켓몬 크리스탈, 게임보이,
+모바일 어댑터 GB, 휴대전화
+4가지로 친구와 모바일 대전을
+할 수 있습니다. 통신 케이블 없이
+멀리 있는 친구와 배틀할 수 있습니다.
+그때 친구가 데리고 있던
+포켓몬의 기록입니다.","<LINE,33>Avec POKéMON Cristal, une Game Boy, le
+Mobile Adapter GB et un téléphone, vous
+pouvez combattre des amis éloignés sans
+câble Game Link. Les données d'un ami
+enregistrent les POKéMON de son équipe
+lors de ce combat.","<LINE,33>Con POKéMON Cristallo, un Game Boy, il
+Mobile Adapter GB e un cellulare puoi
+fare lotte via cellulare con amici
+lontani, senza cavo Game Link. I Dati di
+un Amico registrano i POKéMON della sua
+squadra in quella lotta.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 1 text (the US ROM has none); a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_103,,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué hacer con los datos de un amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>",,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que fazer com Dados de Amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>",,,,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 3 Play with a Friend's Data, page 3 title: the US ROM's English and translation/en.csv's other languages stay (empty cells); these languages are shortened where the title ran past the page. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_104,"<LINE,33>You can battle against that data.
+Data from Mobile battles with friends
+stays on the Crystal Game Pak, but if
+you move it to the N64 Game Pak, you can
+keep up to eight.","<LINE,33>Puedes combatir contra esos datos.
+Los datos de combates móviles con amigos
+se quedan en el cartucho de Cristal, pero
+si los pasas al cartucho de N64, puedes
+guardar hasta ocho.","<LINE,33>その データを 相手に
+バトルすることが できます。
+友だちと モバイル対戦した データは
+クリスタルの カセットに 残りますが
+64に 移せば 8人分まで
+残しておけます。","<LINE,33>Você pode batalhar contra esses
+dados. Os dados de batalhas móveis
+com amigos ficam no cartucho
+Crystal, mas, se você movê-los para
+o cartucho N64, pode guardar até
+oito.","<LINE,33>Du kannst gegen diese Daten kämpfen.
+Daten aus Mobil-Kämpfen mit Freunden
+bleiben auf dem Kristall-Game Pak. Auf
+dem N64-Game Pak kannst du bis zu acht
+davon behalten.","<LINE,33>그 데이터를 상대로
+배틀할 수 있습니다.
+친구와 모바일 대전한 데이터는
+크리스탈 게임팩에 남지만
+N64로 옮기면 8명분까지
+남겨 둘 수 있습니다.","<LINE,33>Vous pouvez affronter ces données.
+Les données des combats mobiles avec
+vos amis restent sur la cartouche
+Cristal. Transférées sur la cartouche
+N64, vous pouvez en garder huit.","<LINE,33>Puoi lottare contro quei dati.
+I dati delle lotte via cellulare con
+gli amici restano sulla cartuccia
+Cristallo, ma spostandoli sulla
+cartuccia N64 puoi tenerne fino a otto.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3 text (the US ROM has none); a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_105,"<LINE,33>You can get new Battle Rules from the
+Crystal Game Pak. Just choose Rule Select
+on the Options menu, then save up to eight
+rules settings on your N64 Game Pak.","<LINE,33>Puedes obtener nuevas reglas de combate
+del cartucho de Cristal. Elige Selección
+de reglas en el menú de Opciones y guarda
+hasta ocho configuraciones de reglas en
+tu cartucho de N64.","<LINE,33>クリスタル カセットから 新しい
+バトルルールを 取りこめます。
+オプションの ルール選択で
+N64の カセットに 8つまで
+ルールを 保存 できます。","<LINE,33>Você pode obter novas Regras de
+Batalha do cartucho Crystal. Basta
+escolher Selecionar Regras no menu
+Opções e salvar até oito
+configurações de regras no seu
+cartucho N64.","<LINE,33>Neue Kampfregeln erhältst du vom
+Kristall-Game Pak. Wähle im Optionen-
+Menü Regelauswahl und speichere bis zu
+acht Regeleinstellungen auf deinem
+N64-Game Pak.","<LINE,33>크리스탈 게임팩에서 새로운
+배틀 규칙을 가져올 수 있습니다.
+옵션 메뉴에서 규칙 선택을 고르고
+N64 게임팩에 규칙 설정을
+최대 8개까지 저장하세요.","<LINE,33>Vous pouvez obtenir de nouvelles règles
+de combat depuis la cartouche Cristal.
+Choisissez Choix des règles dans le menu
+Options, puis sauvez jusqu'à huit jeux
+de règles sur votre cartouche N64.","<LINE,33>Puoi ottenere nuove Regole di Lotta dalla
+cartuccia Cristallo. Scegli Selezione
+regole nel menu Opzioni, poi salva fino
+a otto regole sulla tua cartuccia N64.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 4 Rules Data text: the US ROM's, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_106,"<LINE,33>Battle Data, Friend's Data and Rule Data
+can be saved to or deleted from the N64
+Game Pak. These data cannot be saved
+back to the Crystal Game Pak.","<LINE,33>Los datos de combate, de amigos y de
+reglas se pueden guardar en el cartucho
+de N64 o borrar de él. Estos datos no se
+pueden devolver al cartucho de Cristal.","<LINE,33>バトルデータ、友だちの データ、
+ルール データは N64の カセットに
+保存したり 消したり できます。
+これらの データは クリスタル
+カセットには もどせません。","<LINE,33>Dados de Batalha, Dados de Amigo e
+Dados das Regras podem ser salvos no
+cartucho N64 ou apagados dele. Esses
+dados não podem voltar para o
+cartucho Crystal.","<LINE,33>Kampfdaten, Freundesdaten und Regel-
+daten kannst du auf dem N64-Game Pak
+speichern oder davon löschen. Auf das
+Kristall-Game Pak lassen sie sich
+nicht zurückspeichern.","<LINE,33>배틀 데이터, 친구 데이터, 규칙
+데이터는 N64 게임팩에 저장하거나
+삭제할 수 있습니다. 이 데이터는
+크리스탈 게임팩으로 되돌릴 수
+없습니다.","<LINE,33>Les données de combat, d'ami et de
+règles peuvent être sauvées sur la
+cartouche N64 ou en être effacées.
+Elles ne peuvent pas revenir sur la
+cartouche Cristal.","<LINE,33>Dati Lotta, Dati di un Amico e Dati
+Regole si possono salvare sulla
+cartuccia N64 o cancellare. Questi
+dati non possono tornare sulla
+cartuccia Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 5 Organize Data text: the US ROM's, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_107,"<LINE,33>First, link a Game Boy with the Crystal
+version to a cell phone with the
+Mobile Adapter GB.","<LINE,33>Primero, conecta una Game Boy con la
+versión Cristal a un teléfono móvil
+mediante el Mobile Adapter GB.","<LINE,33>まず クリスタルを セットした
+ゲームボーイと 携帯電話を
+モバイルアダプタGBで つなぎます。","<LINE,33>Primeiro, conecte um Game Boy com a
+versão Crystal a um celular usando
+o Mobile Adapter GB.","<LINE,33>Verbinde zuerst einen Game Boy mit der
+Kristall-Edition über den Mobile
+Adapter GB mit einem Handy.","<LINE,33>먼저 크리스탈을 꽂은 게임보이와
+휴대전화를 모바일 어댑터 GB로
+연결합니다.","<LINE,33>D'abord, reliez une Game Boy avec la
+version Cristal à un téléphone mobile
+grâce au Mobile Adapter GB.","<LINE,33>Per prima cosa, collega un Game Boy con
+la versione Cristallo a un cellulare
+con il Mobile Adapter GB.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 text, above a picture of a phone, the adapter and a Game Boy (the US ROM has none): three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_108,"<LINE,33>Connect to the Mobile
+Center and load data into
+the Crystal version.","<LINE,33>Conéctate al Mobile
+Center y carga datos en
+la versión Cristal.","<LINE,33>モバイルセンターと 通信して
+クリスタルに データを
+読み込みましょう。","<LINE,33>Conecte-se ao Mobile
+Center e carregue dados
+na versão Crystal.","<LINE,33>Verbinde dich mit dem
+Mobile Center und lade
+Daten in die Kristall-
+Edition.","<LINE,33>모바일 센터와 통신해서
+크리스탈에 데이터를
+불러옵시다.","<LINE,33>Connectez-vous au Mobile
+Center et chargez des
+données dans Cristal.","<LINE,33>Collegati al Mobile Center
+e carica i dati nella
+versione Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 5, above a picture of a phone and the Mobile Center (the US ROM has none): left of a box, about 28 letters a line, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_109,"<LINE,33>Insert the loaded Game Pak into the
+Transfer Pak to play in Mobile Stadium.","<LINE,33>Inserta el cartucho cargado en el
+Transfer Pak para jugar en el
+Estadio Móvil.","<LINE,33>読み込んだ カセットを GBパックに
+差しこむと モバイルスタジアムで
+遊べます。","<LINE,33>Insira o cartucho carregado no
+Transfer Pak para jogar no
+Estádio Mobile.","<LINE,33>Stecke das geladene Game Pak in das
+Transfer Pak, um im Mobilen Stadion
+zu spielen.","<LINE,33>불러온 게임팩을 GB 팩에 꽂으면
+모바일 스타디움에서
+플레이할 수 있습니다.","<LINE,33>Insérez la cartouche chargée dans le
+Transfer Pak pour jouer au Stade mobile.","<LINE,33>Inserisci la cartuccia caricata nel
+Transfer Pak per giocare allo Stadio
+Mobile.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 6, above a picture of the Game Pak going into the Transfer Pak (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_110,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What is Rule Data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué son los datos de reglas?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>ルール データとは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que são Dados das Regras?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was sind Regeldaten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>규칙 데이터란 무엇인가요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Qu'est-ce que les données de règles ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cosa sono i Dati Regole?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 4 Rules Data title: the US ROM's, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_111,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>How do I organize data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Cómo organizo los datos?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>データの 整理とは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Como organizo os dados?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Wie verwalte ich Daten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>데이터는 어떻게 정리하나요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Comment gérer les données ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Come organizzo i dati?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 5 Organize Data title: the US ROM's, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_112,Mobile Adapter GB,,モバイルアダプタGB,,,모바일 어댑터 GB,,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 picture's caption (small letters; the US ROM has none): the adapter's name. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_113,Mobile Center,,モバイルセンター,,,모바일 센터,,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 5 picture's caption (small letters; the US ROM has none): the service's name. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_114,"<LINE,33>A PLAY icon will appear during the demo.
+Press START to quit at any time. You
+can also challenge that trainer.","<LINE,33>Durante la demostración aparece un icono
+de PLAY. Pulsa START para salir cuando
+quieras. También puedes desafiar a ese
+entrenador.","<LINE,33>見ている 間は PLAYマークが 出て
+スタートボタンで いつでも やめられます。
+その トレーナーと 実際に
+対戦することも できます。","<LINE,33>Um ícone PLAY aparece durante a demo.
+Aperte START para sair a qualquer
+momento. Você também pode desafiar
+esse treinador.","<LINE,33>Während der Vorführung erscheint ein
+PLAY-Symbol. Mit START brichst du
+jederzeit ab. Du kannst diesen Trainer
+auch herausfordern.","<LINE,33>관전 중에는 PLAY 아이콘이 표시되며
+START 버튼으로 언제든지 그만둘 수
+있습니다. 그 트레이너와 직접
+대전할 수도 있습니다.","<LINE,33>Une icône PLAY apparaît pendant la démo.
+Appuyez sur START pour quitter à tout
+moment. Vous pouvez aussi défier ce
+dresseur.","<LINE,33>Durante la demo appare un'icona PLAY.
+Premi START per uscire in qualsiasi
+momento. Puoi anche sfidare
+quell'allenatore.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, below the picture: the US ROM's text, its lines rewrapped to fit; four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_115,"<LINE,33>You can only trade or battle between
+Mobile Adapter GB units of the same
+color, so be careful.","<LINE,33>Solo puedes intercambiar o combatir entre
+Mobile Adapter GB del mismo color, así
+que ten cuidado.","<LINE,33>同じ色の モバイルアダプタGB
+どうしでないと 交換も 対戦も
+できないので 注意してください。","<LINE,33>Só é possível trocar ou batalhar entre
+Mobile Adapter GB da mesma cor, então
+tome cuidado.","<LINE,33>Tauschen und Kämpfen geht nur zwischen
+Mobile Adapter GB der gleichen Farbe.
+Pass also auf.","<LINE,33>같은 색의 모바일 어댑터 GB끼리만
+교환이나 대전을 할 수 있으니
+주의하세요.","<LINE,33>Les échanges et combats ne marchent
+qu'entre Mobile Adapter GB de la même
+couleur. Faites attention.","<LINE,33>Puoi scambiare o lottare solo tra
+Mobile Adapter GB dello stesso
+colore, quindi fai attenzione.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, below a picture of two adapters of the same colour (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_118,"<LINE,33>Once you have saved your Crystal data to
+the N64, you can play without the Crystal
+Game Pak. You can watch a match between
+the trainers saved in your battle data
+files or play against a Red, Blue or
+Yellow version.","<LINE,33>Cuando hayas guardado los datos de
+Cristal en la N64, podrás jugar sin el
+cartucho de Cristal. Puedes ver combates
+entre los entrenadores de tus datos de
+combate o jugar contra una versión Roja,
+Azul o Amarilla.","<LINE,33>クリスタルの データを N64に
+保存すれば、カセットが なくても
+遊べます。 バトルデータの
+トレーナー同士の 対戦を 見たり、
+赤・青・ピカチュウ版と
+対戦したりも できます。","<LINE,33>Depois de salvar os dados do
+Crystal no N64, você pode jogar
+sem o cartucho Crystal. Assista a
+batalhas entre os treinadores dos
+seus Dados de Batalha ou jogue
+contra uma versão Red, Blue ou
+Yellow.","<LINE,33>Hast du deine Kristall-Daten auf dem
+N64 gespeichert, kannst du ohne das
+Kristall-Game Pak spielen. Sieh dir
+Kämpfe der Trainer aus deinen Kampf-
+daten an oder spiele gegen eine Rote,
+Blaue oder Gelbe Edition.","<LINE,33>크리스탈 데이터를 N64에
+저장하면 게임팩 없이도
+플레이할 수 있습니다. 배틀 데이터
+트레이너끼리의 대전을 보거나
+레드·블루·옐로 버전과
+대전할 수도 있습니다.","<LINE,33>Une fois vos données Cristal sauvées
+sur la N64, vous pouvez jouer sans la
+cartouche Cristal. Regardez des combats
+entre les dresseurs de vos données de
+combat ou affrontez une version Rouge,
+Bleue ou Jaune.","<LINE,33>Dopo aver salvato i dati di Cristallo
+sul N64, puoi giocare senza la
+cartuccia Cristallo. Guarda le lotte
+tra gli allenatori dei tuoi Dati Lotta
+o sfida una versione Rossa, Blu o
+Gialla.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 6 Others text: the US ROM's, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_119,"<LINE,33>Even if the link time runs out before
+the battle is decided, the Friend's Data
+is still recorded, so don't worry. After
+you hang up, you can finish the battle
+against the computer at your own pace.","<LINE,33>Aunque se acabe el tiempo de conexión
+antes de que termine el combate, los
+datos de un amigo se guardan igual, así
+que tranquilo. Tras desconectar, puedes
+acabar el combate contra la consola a
+tu ritmo.","<LINE,33>通信の 残り時間が なくなって
+勝負が つかなくても
+友だちの データは 記録されるので
+安心してください。
+通信を 切ったあと、コンピュータを
+相手に ゆっくりと バトルの
+続きを 楽しめます。","<LINE,33>Mesmo que o tempo de conexão acabe
+antes do fim da batalha, os Dados de
+Amigo são gravados, então não se
+preocupe. Depois de desconectar, você
+pode terminar a batalha contra o
+computador no seu ritmo.","<LINE,33>Auch wenn die Verbindungszeit abläuft,
+bevor der Kampf entschieden ist, werden
+die Freundesdaten gespeichert. Keine
+Sorge! Nach dem Auflegen kannst du den
+Kampf in Ruhe gegen den Computer
+zu Ende spielen.","<LINE,33>통신 남은 시간이 다 되어
+승부가 나지 않아도
+친구 데이터는 기록되니
+안심하세요. 통신을 끊은 뒤
+컴퓨터를 상대로 천천히
+배틀을 이어갈 수 있습니다.","<LINE,33>Même si le temps de connexion expire
+avant la fin du combat, les données de
+votre ami sont enregistrées : pas de
+souci. Une fois déconnecté, vous pouvez
+finir le combat contre l'ordinateur à
+votre rythme.","<LINE,33>Anche se il tempo di collegamento
+finisce prima della fine della lotta,
+i Dati di un Amico vengono registrati,
+quindi niente paura. Dopo aver chiuso
+la chiamata, puoi finire la lotta
+contro il computer con calma.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 4, a page of text with no title (the US ROM has none): about 44 letters a line, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_121,"<LINE,33>After that, you can
+also choose Mobile
+Stadium in the
+Crystal version.","<LINE,33>Después, también
+podrás elegir el
+Estadio Móvil en la
+versión Cristal.","<LINE,33>そのあとは
+クリスタルでも
+モバイルスタジアムを
+選べます。","<LINE,33>Depois disso, você
+também poderá
+escolher o Estádio
+Mobile no Crystal.","<LINE,33>Danach kannst du das
+Mobile Stadion auch
+in der Kristall-
+Edition wählen.","<LINE,33>그 후에는
+크리스탈에서도
+모바일 스타디움을
+고를 수 있습니다.","<LINE,33>Ensuite, vous pourrez
+aussi choisir le
+Stade mobile dans la
+version Cristal.","<LINE,33>Dopodiché, potrai
+scegliere lo Stadio
+Mobile anche nella
+versione Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 4, right of a picture of the Game Boy screen (the US ROM has none): a narrow column, about 24 letters a line, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_122,"<LINE,33>The data you loaded can
+then be played in Mobile
+Stadium on the N64.","<LINE,33>Así podrás jugar con los
+datos cargados en el
+Estadio Móvil de N64.","<LINE,33>読み込んだ データを
+64の モバイルスタジアムで
+遊べるのです。","<LINE,33>Os dados carregados
+ficam jogáveis no
+Estádio Mobile do N64.","<LINE,33>So kannst du die geladenen
+Daten im Mobilen Stadion
+des N64 nutzen.","<LINE,33>이렇게 불러온 데이터를
+N64의 모바일 스타디움에서
+즐길 수 있습니다.","<LINE,33>Les données chargées
+servent alors dans le
+Stade mobile de la N64.","<LINE,33>I dati caricati si possono
+poi usare nello Stadio
+Mobile del N64.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 4, below the first picture and left of a second one (the US ROM has none): about 28 letters a line, three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_123,"<LINE,33>Then, when you turn the
+power on, the screen on
+the left appears.","<LINE,33>Después, al encender la
+consola, aparecerá la
+pantalla de la izquierda.","<LINE,33>そのあと 電源を
+入れると 左の
+画面が 出ます。","<LINE,33>Depois, ao ligar o
+aparelho, a tela da
+esquerda aparecerá.","<LINE,33>Schaltest du danach ein,
+erscheint der Bildschirm
+links.","<LINE,33>그 후 전원을 켜면
+왼쪽 화면이
+나타납니다.","<LINE,33>Ensuite, à la mise
+sous tension, l'écran
+de gauche apparaît.","<LINE,33>Poi, quando accendi la
+console, appare la
+schermata a sinistra.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3, right of a picture of the Game Boy screen (the US ROM has none): a narrow column, about 28 letters a line, three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_124,"<LINE,33>Start POKéMON Stadium 2 with a Crystal
+version that has shown this screen,
+and Mobile Stadium will appear on the
+menu! Go right in!","<LINE,33>Si inicias POKéMON Stadium 2 con una
+versión Cristal que ya haya mostrado
+esta pantalla, ¡el Estadio Móvil saldrá
+en el menú! ¡Entra ya!","<LINE,33>この画面が 出たことのある クリスタルで
+ポケモンスタジアム金銀を はじめると
+メニューに モバイルスタジアムが
+出ます！ さっそく 入ってみよう。","<LINE,33>Inicie POKéMON Stadium 2 com uma
+versão Crystal que já mostrou esta
+tela e o Estádio Mobile aparecerá
+no menu! Entre agora mesmo!","<LINE,33>Starte POKéMON Stadium 2 mit einer
+Kristall-Edition, die diesen Bildschirm
+schon gezeigt hat, und das Mobile Stadion
+erscheint im Menü! Probier es gleich aus!","<LINE,33>이 화면이 나온 적 있는 크리스탈로
+포켓몬 스타디움 2를 시작하면
+메뉴에 모바일 스타디움이 나타납니다!
+바로 들어가 보세요!","<LINE,33>Lancez POKéMON Stadium 2 avec une version
+Cristal qui a déjà affiché cet écran : le
+Stade mobile apparaîtra dans le menu !
+Allez-y tout de suite !","<LINE,33>Avvia POKéMON Stadium 2 con una versione
+Cristallo che ha già mostrato questa
+schermata: lo Stadio Mobile apparirà
+nel menu! Entra subito!","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3, below the picture (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+PORT_MOBILE_HOWTO_ARCHIVE_NOTE,"Note: This information is kept for archival purposes
+to preserve information about Mobile Stadium's
+functionality, but obviously none of these
+instructions are applicable to Diaulos.","Nota: Esta información se conserva con fines
+de archivo, para preservar cómo funcionaba el
+Estadio Móvil, pero obviamente ninguna de estas
+instrucciones se aplica a Diaulos.","注意：この情報は モバイルスタジアムの
+機能を 記録として 残すために 保存して
+いますが、当然 これらの 説明は どれも
+Diaulosには 当てはまりません。","Nota: estas informações são mantidas para fins
+de arquivo, preservando como o Estádio Mobile
+funcionava, mas obviamente nenhuma destas
+instruções se aplica ao Diaulos.","Hinweis: Diese Informationen werden zu Archiv-
+zwecken aufbewahrt, um die Funktionen des
+Mobilen Stadions festzuhalten. Natürlich gilt
+keine dieser Anleitungen für Diaulos.","참고: 이 정보는 모바일 스타디움의 기능을
+보존하기 위한 기록용으로 남겨 두었지만,
+물론 이 안내는 Diaulos에는
+전혀 해당되지 않습니다.","Remarque : ces informations sont conservées à
+des fins d'archivage, pour garder une trace du
+Stade mobile, mais aucune de ces instructions
+ne s'applique bien sûr à Diaulos.","Nota: queste informazioni sono conservate a
+scopo d'archivio, per documentare il
+funzionamento dello Stadio Mobile, ma ovviamente
+nessuna di queste istruzioni vale per Diaulos.","Mobile Stadium > How to play, a box below the topic list (an addition): the pages describe the original Japanese service and none of it applies to the port. Game text: line breaks are real, a line holds about 50 letters, four lines at most. es is Castilian (text added to the Spanish ROM)"

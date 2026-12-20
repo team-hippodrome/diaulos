@@ -282,6 +282,10 @@ static Fragment4ResourceView *F7_VariantResource(u32 addr) {
         // Game Pak (fragment7_BA250.c)
         resource->draw = Fragment7_DrawBattleDataSources;
     }
+    if (addr == 0x8300E520) {
+        // PORT: How to play's topic list also says, in a box below it, that the pages are an archive (fragment7_BA250.c)
+        resource->draw = Fragment7_DrawHowToPlayList;
+    }
     return resource;
 }
 

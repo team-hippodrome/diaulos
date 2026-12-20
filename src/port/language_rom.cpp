@@ -273,10 +273,19 @@ std::vector<uint8_t> BuildTextFile(const uint8_t* us, int t, int lang, bool meas
     std::vector<uint8_t> out(4 + 4 * (size_t)count);
     PutBe32(out, 0, count);
     const auto* cells = lang >= 0 ? &gCells[lang][t] : nullptr;
+    const char* code = lang >= 0 ? kAiLanguages[lang] : "en";
     for (uint32_t i = 0; i < count; i++) {
         PutBe32(out, 4 + 4 * i, (uint32_t)out.size());
         const char* original = (const char*)file + Be32(file + 4 + 4 * i);
-        if (cells != nullptr && i < cells->size() && !(*cells)[i].empty() && original[0] != '\0') {
+        // A port.csv row TEXT_T<table>_<index> replaces the string: text the US ROM left out or that runs past its box
+        // (Mobile Stadium's How to play, table 0x36). An empty cell is the English one; with both empty the string
+        // stays as it was (the ROM's English, translation/en.csv's other languages).
+        char id[16];
+        snprintf(id, sizeof(id), "TEXT_T%03X_%03u", (unsigned)t, (unsigned)i);
+        if (const char* replaced = Port::FindPortString(id, code); replaced != nullptr) {
+            const std::string text = EncodeCell(replaced, lang >= 0 && IsGlyphLanguage(code), measure);
+            out.insert(out.end(), text.begin(), text.end());
+        } else if (cells != nullptr && i < cells->size() && !(*cells)[i].empty() && original[0] != '\0') {
             const std::string text = EncodeCell((*cells)[i], IsGlyphLanguage(kAiLanguages[lang]), measure);
             out.insert(out.end(), text.begin(), text.end());
         } else {

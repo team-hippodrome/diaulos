@@ -2161,6 +2161,38 @@ void Fragment7_DrawBattleDataSources(void *definition, void *memory, void *origi
     func_800499EC();
 }
 
+// PORT: How to play's topic list (the panel resource 0x8300E520; fragment7_data.c gives it this draw). Below the list,
+// a box of the list's own frame says that the pages are kept as a record of Mobile Stadium and that none of them
+// applies to Diaulos (translation/port.csv PORT_MOBILE_HOWTO_ARCHIVE_NOTE), drawn like the main menu's descriptions
+// (the text records at 0x8300DBE4). It spans the Welcome sign's left edge to the list's right one.
+#define HOWTO_NOTE_LEFT 26
+#define HOWTO_NOTE_TOP 314
+#define HOWTO_NOTE_HEIGHT 126
+void Fragment7_DrawHowToPlayList(void *definition, void *memory, void *origin) {
+    Fragment4StateView *state = memory;
+    Fragment4ResourceView *resource = func_818054D0(definition, state->unk_1F);
+    Fragment4TextRecordView record = *F7Data_Texts(0x8300DBE4);
+    f32 weight = func_818055E0(definition, memory);
+
+    func_81805644(definition, memory, origin);
+    if (resource == NULL || resource->unk_1C == NULL || weight < 0.99f) {
+        return;
+    }
+    func_818017A8(); // the scissor back to the whole panel: the box draws outside this widget's own rectangle
+    WidgetFrame_DrawNineSlice(resource->unk_1C, HOWTO_NOTE_LEFT, HOWTO_NOTE_TOP,
+                              resource->rect.x + resource->rect.w - HOWTO_NOTE_LEFT, HOWTO_NOTE_HEIGHT);
+    func_800498C4();
+    if (record.blend != 0) {
+        func_81802754(record.styles[2], record.styles[1], weight);
+    } else {
+        func_81802690(record.styles[0], weight);
+    }
+    func_8180351C(&record.text_settings);
+    func_800495F8(HOWTO_NOTE_LEFT + 24, HOWTO_NOTE_TOP + 18, record.text_settings.unk_00, "%s",
+                  Port_GameTextString("PORT_MOBILE_HOWTO_ARCHIVE_NOTE"));
+    func_800499EC();
+}
+
 void func_83007160(void *arg0, s32 arg1) {
     arg0 = F7N(arg0);
     u8 *p = arg0;
@@ -3259,7 +3291,10 @@ void func_8300A5B4(s32 arg0, void *arg1) {
 // PORT: func_80008514 is declared in port_types.h
 void func_8300A6B0(s32 arg0, void *arg1) {
     main_pool_push_state(0x4D535F31);
-    Gfx_InitDisplayListBuffers(0x10000, 0);
+    // PORT: twice the US size. How to play draws all of a topic's pages at once (its sliding panel), and the US ROM
+    // left most of them empty; with their text (translation/port.csv TEXT_T036_*) the list ran past 0x10000 into the
+    // stage context and crashed at the next frame. The Japanese ROM's text overflows it the same way.
+    Gfx_InitDisplayListBuffers(0x20000, 0);
     func_80008514(StageContext_Allocate(1, 0, 2, 0, 2, 1));
     StageLoader_WaitForRetrace();
 }
