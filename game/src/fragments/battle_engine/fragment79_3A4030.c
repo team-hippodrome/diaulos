@@ -1,3 +1,4 @@
+#include "replay_steer.h" // PORT: Showdown replays in Mobile Stadium
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "global.h"
@@ -1368,6 +1369,9 @@ s32 func_8413860C(u8 arg0) {
     s32 result;
     u8 packed;
     result = D_8419527C;
+    if (Port_ReplaySteer_Commands() > 0) { // PORT: a Showdown replay's commands, past the record's 103 too
+        return Port_ReplaySteer_Command(arg0, result, result < 0x67 ? (arg0 ? ((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8[result + 4] & 0xF : ((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8[result + 4] >> 4) : result);
+    }
     if (result < 0x67) {
         packed = ((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8[result + 4]; // PORT: typed
         if (arg0) {
@@ -2538,7 +2542,7 @@ void Battle_UpdatePhase(void) {
             }
             if (D_8419527C + 1 >= 256) D_8419527C = 254;
             D_8419527C++;
-            if (((u8 *)D_841951F0)[2498] == 2 && D_8419527C >= ((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8[107]) { // PORT: typed
+            if (((u8 *)D_841951F0)[2498] == 2 && D_8419527C >= Port_ReplaySteer_PhaseCount(((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8[107])) { // PORT: typed; a replay's phase count
                 D_84186158 = 1;
             }
             if (D_84195248[0].kind == 5 || D_84195248[1].kind == 5) {
@@ -3096,6 +3100,8 @@ void Battle_InitState(s32 arg0, u8 *arg1) {
         if (((u8 *)D_841951F0)[2498] == 1) {
             HAL_Memset(((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8 + 4, 0xFF, 103);
         }
+        // PORT: a watched record built from a Showdown log gets its rolls steered (src/port/replay_steer.c)
+        Port_ReplaySteer_Begin(((u8 *)D_841951F0)[2498] == 2, *(u32 *)((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8);
         func_841348C0();
     }
 }

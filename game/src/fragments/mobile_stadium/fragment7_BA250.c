@@ -24,6 +24,8 @@
 #include "fragments/menu_widget_library/fragment11.h"
 #include "26850.h"
 #include "4420.h"
+extern const char *Port_GameTextString(const char *id); // PORT: language_rom.h
+extern int Port_Enh_MobileStadiumEnabled(void);      // PORT: enhancements.h
 
 // PORT: the widget data as host structs (fragment7_data.c), by the N64 address of the symbol that held it
 #define F7_TEX(addr) ((u8 *)F7Data_Textures(addr))
@@ -2121,6 +2123,38 @@ void func_83007100(void *arg0, void *arg1, void *arg2) {
     if (((u8 *)state)[0x3D] > 0 && ((u8 *)state)[0x3D] < 5) {
         WidgetText_DrawRecordWithSetup(F7Data_Texts(0x8300DBE4) + (((u8 *)state)[0x3D] - 1), arg2, *(f32 *)((u8 *)state + 0x28), 0);
     }
+}
+
+// PORT: Battle Data's "Crystal version / N64 Game Pak" box (variant 2 of the panel 0x8300E9C8; fragment7_data.c gives
+// its resource this draw). While the cursor is on N64 Game Pak, the space below, where the main menu's lower box was
+// (the panel's variant 1), explains how a Pokemon Showdown replay gets there: dropped onto the window, it is listed in
+// the N64 Game Pak's Battle Data (src/port/showdown_replay_game.cpp). The text is translation/port.csv's
+// PORT_MOBILE_SHOWDOWN_HINT, drawn like the main menu's descriptions (the text records at 0x8300DBE4).
+void Fragment7_DrawBattleDataSources(void *definition, void *memory, void *origin) {
+    Fragment4StateView *state = memory;
+    Fragment4ResourceView *resource = func_818054D0(definition, state->unk_1F);
+    Fragment4ResourceView *lower = func_818054D0(definition, 1);
+    Fragment4TextRecordView record = *F7Data_Texts(0x8300DBE4);
+    f32 weight = func_818055E0(definition, memory);
+
+    func_81805644(definition, memory, origin);
+    if (!Port_Enh_MobileStadiumEnabled() || resource == NULL || resource->unk_20 == NULL || lower == NULL ||
+        lower->unk_1C == NULL || *WidgetSelection_GetValuePointer(resource->unk_20, memory) != 2 || weight < 0.99f) {
+        return;
+    }
+    func_818017A8(); // the scissor back to the whole panel: the box draws outside this widget's own rectangle
+    // as wide as that box; four lines tall (the longest translations)
+    WidgetFrame_DrawNineSlice(lower->unk_1C, lower->rect.x, lower->rect.y, lower->rect.w, 120);
+    func_800498C4();
+    if (record.blend != 0) {
+        func_81802754(record.styles[2], record.styles[1], weight);
+    } else {
+        func_81802690(record.styles[0], weight);
+    }
+    func_8180351C(&record.text_settings);
+    func_800495F8(lower->rect.x + 24, lower->rect.y + 18, record.text_settings.unk_00, "%s",
+                  Port_GameTextString("PORT_MOBILE_SHOWDOWN_HINT"));
+    func_800499EC();
 }
 
 void func_83007160(void *arg0, s32 arg1) {

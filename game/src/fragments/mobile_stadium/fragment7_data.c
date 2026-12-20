@@ -277,6 +277,11 @@ static Fragment4ResourceView *F7_VariantResource(u32 addr) {
     slot->kind = F7K_RESOURCE;
     slot->host = resource;
     F7_Resource(resource, F7_Bytes(addr, 0x2C));
+    if (addr == 0x8300DE94) {
+        // PORT: Battle Data's "Crystal version / N64 Game Pak" box also explains how Showdown replays get to the N64
+        // Game Pak (fragment7_BA250.c)
+        resource->draw = Fragment7_DrawBattleDataSources;
+    }
     return resource;
 }
 
