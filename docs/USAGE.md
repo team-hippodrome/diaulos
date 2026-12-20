@@ -156,6 +156,11 @@ log, DVs and Stat Exp are the maximum (Showdown's Gen 2 defaults), and a Hidden 
 effectiveness messages. Battles of up to 255 command phases play (a phase is a turn, a Baton Pass, or a replacement
 after a faint).
 
+Each trainer gets the Stadium 2 portrait closest to their Showdown avatar: the trainer's own picture for a Gen 2
+character or class (Camper, Lass, Red, Falkner...), a stand-in for the rest (a Ranger is a Cooltrainer, any team's
+grunt is a Rocket Grunt, Dawn is the female player). An avatar with no counterpart, or a server's custom avatar, gets
+the male player picture the game shows for a rental team. The table is `tools/showdown_replay/trainer_portraits.tsv`.
+
 The converter also builds on its own (`cmake --build build --target showdown_to_mobile`). It writes a cartridge
 save's Mobile Stadium data, `<save>.mobile` (one Battle Data team, for **Crystal version**; it replaces the file that
 is there) and `<save>.mobile.steer`, prints the types that fit each Hidden Power (`--hidden-power SIDE:NAME=TYPE`

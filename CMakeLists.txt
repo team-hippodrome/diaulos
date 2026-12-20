@@ -124,6 +124,14 @@ file(WRITE ${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h.new
   "static const char kShowdownGen2Tsv[] = R\"GEN2TSV(${PORT_SHOWDOWN_TSV_TEXT})GEN2TSV\";\n")
 configure_file(${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h.new ${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h COPYONLY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT_SHOWDOWN_TSV})
+# tools/showdown_replay/trainer_portraits.tsv (Showdown trainer sprites -> Stadium 2 trainer pictures), the same way
+set(PORT_SHOWDOWN_PORTRAITS_TSV ${CMAKE_CURRENT_SOURCE_DIR}/tools/showdown_replay/trainer_portraits.tsv)
+file(READ ${PORT_SHOWDOWN_PORTRAITS_TSV} PORT_SHOWDOWN_PORTRAITS_TSV_TEXT)
+file(WRITE ${CMAKE_BINARY_DIR}/generated/showdown_trainer_portraits_tsv.h.new
+  "static const char kShowdownTrainerPortraitsTsv[] = R\"PORTRAITSTSV(${PORT_SHOWDOWN_PORTRAITS_TSV_TEXT})PORTRAITSTSV\";\n")
+configure_file(${CMAKE_BINARY_DIR}/generated/showdown_trainer_portraits_tsv.h.new
+  ${CMAKE_BINARY_DIR}/generated/showdown_trainer_portraits_tsv.h COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT_SHOWDOWN_PORTRAITS_TSV})
 # the converter on its own (tools/showdown_replay/showdown_to_mobile.cpp): cmake --build build --target showdown_to_mobile
 add_executable(showdown_to_mobile EXCLUDE_FROM_ALL
   tools/showdown_replay/showdown_to_mobile.cpp src/port/showdown_replay.cpp)
