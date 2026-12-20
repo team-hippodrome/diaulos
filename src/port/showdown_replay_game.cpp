@@ -1,5 +1,5 @@
 // Pokémon Showdown replays in the game: drop a replay (the replay page's .html, or its log) onto the window and it is
-// copied into the showdown_replays folder beside the game's other data. Mobile Stadium's Battle Data on the N64 Game
+// copied into the replays folder beside the game's other data. Mobile Stadium's Battle Data on the N64 Game
 // Pak lists those replays, newest first, in the slots its saved teams leave free (Fragment7_LoadTeamBank calls
 // Port_ShowdownReplays_FillBank), scrolling a window through them when there are more (Port_ShowdownReplays_ScrollBank);
 // Watch Battle plays one, and replay_steer.c steers it with the steering of the replay
@@ -38,9 +38,20 @@ struct Converted {
 std::mutex sMutex;
 std::map<std::string, Converted> sByPath; // the folder's replays, converted
 std::map<uint32_t, std::string> sSteer;   // seed -> steering file
+std::map<uint64_t, bool> sMons;           // the replays' Pokémon (MonKey) -> nicknamed
+
+uint64_t MonKey(unsigned species, unsigned otId, unsigned dvs) {
+    return (uint64_t)(species & 0xFF) << 32 | (uint64_t)(otId & 0xFFFF) << 16 | (dvs & 0xFFFF);
+}
+
+// (sMutex held) a converted replay's steering and Pokémon
+void Remember(const ShowdownReplay::Result& r) {
+    sSteer[r.seed] = r.steer;
+    for (const auto& m : r.mons) sMons[MonKey(m.species, m.otId, m.dvs)] = m.nicknamed;
+}
 
 fs::path Folder() {
-    return fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("showdown_replays"));
+    return fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("replays"));
 }
 
 bool ReadText(const fs::path& path, std::string& out) {
@@ -76,7 +87,7 @@ const Converted& ConvertFile(const fs::path& path) {
     if (log.empty()) return c;
     c.ok = ShowdownReplay::Convert(log, ShowdownReplay::SeedOf(log), {}, c.result, error);
     if (c.ok) {
-        sSteer[c.result.seed] = c.result.steer;
+        Remember(c.result);
     } else {
         SPDLOG_WARN("Showdown replay {}: {}", Port::PathUtf8(path), error);
     }
@@ -110,7 +121,7 @@ bool OnDrop(char* path) {
     }
     {
         std::lock_guard<std::mutex> lock(sMutex);
-        sSteer[result.seed] = result.steer;
+        Remember(result);
     }
     // one short line each: the overlay right-aligns notifications, so a long one runs off the window's left edge
     Notify(10.0f, "Added " + result.p1 + " vs " + result.p2 + ": Mobile Stadium > Battle Data > N64 Game Pak");
@@ -207,6 +218,21 @@ extern "C" const char* Port_ShowdownReplays_Steer(unsigned seed) {
         it = sSteer.find(seed);
     }
     return it != sSteer.end() ? it->second.c_str() : nullptr;
+}
+
+extern "C" int Port_ShowdownReplays_MonKind(int species, unsigned otId, unsigned dvs) {
+    std::lock_guard<std::mutex> lock(sMutex);
+    auto it = sMons.find(MonKey((unsigned)species, otId, dvs));
+    return it == sMons.end() ? 0 : it->second ? 2 : 1;
+}
+
+// Mobile Stadium opened: the replays folder is made the first time, so a player can put replays there by hand
+// (any .html or log in it is listed, the same as a dropped one)
+extern "C" void Port_ShowdownReplays_CreateFolder(void) {
+    std::error_code ec;
+    if (!fs::is_directory(Folder(), ec) && fs::create_directories(Folder(), ec)) {
+        SPDLOG_INFO("Showdown replays: created {}", Port::PathUtf8(Folder()));
+    }
 }
 
 extern "C" void Port_ShowdownReplays_Init(void) {

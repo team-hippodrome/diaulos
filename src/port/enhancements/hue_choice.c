@@ -145,15 +145,67 @@ static s16 Resolve(hu_hue_id id, s32 species, s16 game_shift) {
 
 static s32 sBypass; // set while the game's own hue is asked for
 
+// ---- replay hues ----
+
+// Random hues for the Pokémon of Showdown replays (Mobile Stadium's Battle Data, showdown_replay_game.cpp). Showdown
+// logs carry no colours, so the launcher's Aesthetics option gives them some (CVar gEnhancements.ReplayHues: 0 off,
+// 1 the Pokémon that are not nicknamed, 2 all of them). Each one's hue comes from its fingerprint, so it keeps the same
+// colour on every screen and every time the replay is watched. The hues allowed follow the hue choice: the whole
+// wheel when it is Unrestricted, otherwise (Restricted, or Off) the hues a nickname can give the species.
+#define REPLAY_HUES_OFF 0
+#define REPLAY_HUES_NOT_NICKNAMED 1
+#define REPLAY_HUES_ALL 2
+
+extern int Port_ShowdownReplays_MonKind(int species, unsigned otId, unsigned dvs); // 0 no, 1 plain, 2 nicknamed
+
+static s32 ReplayHuesMode(void) {
+    s32 mode = CVarGetInteger("gEnhancements.ReplayHues", REPLAY_HUES_OFF);
+    return (mode == REPLAY_HUES_NOT_NICKNAMED || mode == REPLAY_HUES_ALL) ? mode : REPLAY_HUES_OFF;
+}
+
+// 1 and the hue (1/64 degree, in `species`' range) when `mon` is a replay's Pokémon that the option colours
+static s32 ReplayHue(const u8* mon, s32 species, s16* out) {
+    s32 mode = ReplayHuesMode();
+    s32 kind;
+    u64 h;
+    s32 lo, hi, span;
+
+    if (mode == REPLAY_HUES_OFF) {
+        return 0;
+    }
+    kind = Port_ShowdownReplays_MonKind(MON_SPECIES(mon), MON_OT_ID(mon), MON_DVS(mon));
+    if (kind == 0 || (mode == REPLAY_HUES_NOT_NICKNAMED && kind == 2)) {
+        return 0;
+    }
+    h = HueId(mon);
+    h ^= h >> 29;
+    if (HueMode() == HUE_UNRESTRICTED) {
+        *out = (s16)(h % HU_HUE_FULL_TURN);
+    } else {
+        lo = func_8004B920(species, 0);
+        hi = func_8004B920(species, 1);
+        span = (hi - lo) * HU_HUE_UNITS_PER_DEGREE;
+        *out = (s16)(lo * HU_HUE_UNITS_PER_DEGREE + (span > 0 ? (s32)(h % (u64)(span + 1)) : 0));
+    }
+    return 1;
+}
+
 s16 Port_HueShift(const u8* mon, s32 species, s16 game_shift) {
     hu_hue_id id;
     s16 v;
+    s32 replay;
 
-    if (mon == NULL || sBypass || !ValidSpecies(MON_SPECIES(mon)) || !ValidSpecies(species) || HueMode() == HUE_OFF) {
+    if (mon == NULL || sBypass || !ValidSpecies(MON_SPECIES(mon)) || !ValidSpecies(species)) {
+        return game_shift;
+    }
+    replay = ReplayHue(mon, species, &v);
+    if (!replay && HueMode() == HUE_OFF) {
         return game_shift;
     }
     id = HueId(mon);
-    v = Resolve(id, species, game_shift);
+    if (!replay) {
+        v = Resolve(id, species, game_shift);
+    }
     if (HueLog()) {
         static hu_hue_id logged[64];
         static s32 n;
@@ -162,8 +214,8 @@ s16 Port_HueShift(const u8* mon, s32 species, s16 game_shift) {
         }
         if (i == n && n < 64) {
             logged[n++] = id;
-            fprintf(stderr, "[hue] species %d (range of %d) id %016llx game %d -> %d\n", MON_SPECIES(mon), species,
-                    (unsigned long long)id, game_shift, v);
+            fprintf(stderr, "[hue] species %d (range of %d) id %016llx game %d -> %d%s\n", MON_SPECIES(mon), species,
+                    (unsigned long long)id, game_shift, v, replay ? " (replay)" : "");
         }
     }
     return v;
