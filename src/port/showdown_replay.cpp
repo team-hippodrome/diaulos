@@ -622,7 +622,6 @@ class Replay {
                 if (a.move == "Tri Attack" && (f[3] == "par" || f[3] == "frz" || f[3] == "brn")) {
                     a.Set("tri", f[3] == "par" ? 1 : f[3] == "frz" ? 2 : 3);
                 }
-                if (f[3] == "slp") a.Set("slp", 1); // a sleep move landed (Stadium 2's own Sleep Clause also counts Rest)
             }
         } else if (tag == "-curestatus" && !side.empty() && f.size() > 3) {
             // waking up: "[msg]" in newer logs, a bare line in older ones (but also after Heal Bell's -cureteam);
@@ -887,7 +886,7 @@ bool Convert(const std::string& log, uint32_t seed, const std::vector<std::strin
         Put16(rec.data() + 0x488, 0x10);
 
         // ---- the steering ----
-        static const char* const kKeys[] = { "sleep", "para", "hit",  "crit", "hp",   "eff",  "call", "drag", "slp", "conf",
+        static const char* const kKeys[] = { "sleep", "para", "hit",  "crit", "hp",   "eff",  "call", "drag", "conf",
                                              "confhit", "love", "thaw", "prot", "band", "hits", "ramp", "sub",  "tri" };
         static const std::map<std::string, std::string> kDefaults = {
             { "sleep", "-" }, { "para", "0" }, { "hit", "1" }, { "crit", "0" }, { "eff", "0" }

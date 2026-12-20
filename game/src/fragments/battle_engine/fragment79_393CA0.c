@@ -1899,8 +1899,8 @@ void BattleEffect_ApplySleep(void) {
         BattleRecord_AdvanceWriteSlot();
         return;
     }
-    // PORT: a Showdown replay's sleep move lands where Showdown's Sleep Clause Mod allows it (src/port/replay_steer.c)
-    if (D_84195200[D_841951BD][36] || Port_ReplaySteer_SleepClause(func_84126F2C(D_841951BD, 7)) ||
+    // PORT: Sleep Clause: func_84126F2C(D_841951BD, 7), which can leave out Pokémon asleep from Rest (sleep_clause.c)
+    if (D_84195200[D_841951BD][36] || Port_SleepClause_Blocks(D_841951BD) ||
         (D_84195208[D_841951BD][16] & 0x10)) {
         func_84126A90(D_841951BC, D_841951BD, 0);
         return;
@@ -1918,6 +1918,7 @@ void BattleEffect_ApplySleep(void) {
         if (next > 0 && next < 4) break;
     }
     D_84195200[D_841951BD][36] = next + 1;
+    Port_SleepClause_MoveSleep(D_841951BD); // PORT: this sleep counts for the Sleep Clause (sleep_clause.c)
     func_84136218(D_841951BC, 6);
     func_84136218(D_841951BD, 5);
     func_84136678(D_841951BD, -1);
@@ -2586,6 +2587,7 @@ void func_8412AFE0(void) {
             func_84135B00(0x4E);
         }
         D_84195200[D_841951BC][0x24] = 3;
+        Port_SleepClause_RestSleep(D_841951BC); // PORT: asleep from Rest (Sleep Clause, sleep_clause.c)
         func_84125734(D_841951BC);
         func_84136A9C(D_841951BC, -1, (s16)func_84126850(D_841951BC, ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28), 1);
         func_84136B9C(D_841951BC, -1, 7);

@@ -3,6 +3,7 @@
 #include "638E0.h"
 #include "63CF0.h"
 #include "641E0.h"
+#include "enhancements/enhancements.h" // PORT: Sleep Clause ignores Rest (sleep_clause.c)
 
 
 extern u8 *func_84156590(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c
@@ -23,7 +24,7 @@ void BattlePlan_ScoreSleep(void *plan, u8 side, u8 chance) {
     if ((other[3] & 4) != 0) return;
     if ((other[32] & 0x10) != 0) return;
     if (func_80063660(other[9]) == 23) return;
-    if (func_84154B9C(1 - side, 7) != 0) return;
+    if (Port_SleepClause_Blocks(1 - side) != 0) return; // PORT: Sleep Clause, was func_84154B9C(1 - side, 7) (sleep_clause.c)
     *(u8 *)base |= 2;
     table = func_8414A3A0(side);
     amount = table[12] * func_8414A264() * chance / 255;

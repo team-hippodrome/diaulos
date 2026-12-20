@@ -19,7 +19,6 @@
 //      eff=0|1       its secondary effect happens    prot=0|1     Protect / Detect / Endure works
 //      hp=0..100     leaves the target at hp% (Showdown's ceil(100 * hp / max), 99 below full)
 //      call=<move>   Sleep Talk calls it              drag=<row>  Roar / Whirlwind drags in that party row
-//      slp=1         a sleep move lands (Showdown's Sleep Clause leaves out Rest's sleep, Stadium 2's does not)
 //      band=0|1      the target's Focus Band holds   sub=0|1      the hit breaks the target's Substitute
 //      hits=2..5     a 2-5 hit move's hits           ramp=1|2     extra turns of Outrage / Thrash / Petal Dance
 //      tri=1|2|3     Tri Attack paralyses / freezes / burns
@@ -41,10 +40,10 @@ extern int Port_GbMobilePath(int channel, const char *suffix, char *out, size_t 
 #define MAX_PHASES 256
 
 enum {
-    F_SLEEP, F_PARA, F_HIT, F_CRIT, F_HP, F_EFF, F_CALL, F_DRAG, F_SLP, F_CONF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
+    F_SLEEP, F_PARA, F_HIT, F_CRIT, F_HP, F_EFF, F_CALL, F_DRAG, F_CONF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
     F_BAND, F_HITS, F_RAMP, F_SUB, F_TRI, F_COUNT
 };
-static const char *const kFieldNames[F_COUNT] = { "sleep", "para", "hit", "crit", "hp", "eff", "call", "drag", "slp",
+static const char *const kFieldNames[F_COUNT] = { "sleep", "para", "hit", "crit", "hp", "eff", "call", "drag",
                                                   "conf", "confhit", "love", "thaw", "prot", "band", "hits", "ramp",
                                                   "sub", "tri" };
 // the field each roll kind reads, and what it is called in the log lines
@@ -438,21 +437,6 @@ int Port_ReplaySteer_Damage(int base, int roll) {
                 Phase(), Side(x->side), x->label, natural, d, goal, hp, max, RollDamage(base, 217), base);
         return d;
     }
-}
-
-// Stadium 2's Sleep Clause (BattleEffect_ApplySleep) fails a sleep move while any of the target's Pokémon is asleep,
-// Rest's sleep included; Showdown's Sleep Clause Mod leaves out self-inflicted sleep. When the log shows the move
-// putting the target to sleep, the party check is passed over.
-int Port_ReplaySteer_SleepClause(int asleepInParty) {
-    SteerAction *x;
-
-    if (!s.active || !asleepInParty || (x = Find(D_841951BC)) == NULL || x->v[F_SLP] != 1) {
-        return asleepInParty;
-    }
-    fprintf(stderr, "[steer] phase %d %s %s: Sleep Clause passed over (a Pokemon asleep from Rest; Showdown does not count it) (steered)\n",
-            Phase(), Side(x->side), x->label);
-    s.steered++;
-    return 0;
 }
 
 int Port_ReplaySteer_Order(int order) {

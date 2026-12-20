@@ -2641,6 +2641,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "and Crystal. The original checks the item of the last move's target that turn instead.",
                     Port_Enh_FocusBandFutureSightFixEnabled() != 0);
             if (c >= 0) Port_Enh_SetFocusBandFutureSightFixEnabled(c == 0);
+            c = row("Sleep Clause ignores\nRest", "sleep-clause-rest",
+                    "A Pokémon that put itself to sleep with Rest no longer counts for the Sleep Clause, as in\n"
+                    "Showdown: a sleep move still works on its team. The original counts any sleeping Pokémon.",
+                    Port_Enh_SleepClauseIgnoresRestEnabled() != 0);
+            if (c >= 0) Port_Enh_SetSleepClauseIgnoresRestEnabled(c == 0);
             c = row("Mystery Gift rare gifts\nfix", "mystery-gift-rolls",
                     "Mystery Gift rolls its gifts with the full random number, so every gift can come up at its\n"
                     "intended odds. The original only ever reaches 256 outcomes: the Tentacool Doll and the Pikachu\n"

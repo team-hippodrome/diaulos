@@ -1,0 +1,54 @@
+# Sleep Clause ignores Rest (enhancements/sleep_clause.c, hippodrome-utils docs/specs/SLEEP_CLAUSE_IGNORES_REST).
+# 1P's Pokémon know ROAR + LOVELY KISS; the COM's, at half HP, only REST (1P's lead is the faster one).
+# Turn 1: 1P ROAR, the COM's lead RESTs (asleep from Rest), then ROAR (moves last) drags in another of its Pokémon.
+# Turn 2: 1P LOVELY KISS on the newcomer before it can REST. Fix on: it falls asleep (PORT_ENH_LOG=1:
+# "[sleep-clause] ... asleep from Rest: not counted"). Fix off (PORT_SLEEP_CLAUSE_IGNORES_REST=0) and ares: the
+# Sleep Clause counts the resting Pokémon on the bench and LOVELY KISS fails.
+@rng 1234
+@species1 135,135,135
+@species2 143,143,143
+@moves1 46,142,0,0
+@moves2 156,0,0,0
+@hp2 50
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+sync:cmd 120
+A 290 CU sync:move
+1500 shot:after_turn1
+sync:cmd 120
+A 290 CR sync:move
+200 shot:kiss_used
+150 shot:kiss_result1
+150 shot:kiss_result2
+150 shot:kiss_result3
+1200 shot:after_turn2
+sync:cmd 120
+600 shot:turn3_menu

@@ -46,8 +46,6 @@ unsigned char Port_ReplaySteer_RollSide(int kind, int side, unsigned char roll, 
 int Port_ReplaySteer_Pick(int kind, int natural);
 // the damage of a hit: base * roll / 255 with the roll (217-255) that leaves the target at the logged HP percentage
 int Port_ReplaySteer_Damage(int base, int roll);
-// the Sleep Clause's "a Pokémon of the target's party is asleep" with Showdown's rule when the log put it to sleep
-int Port_ReplaySteer_SleepClause(int asleepInParty);
 // Battle_SelectTurnOrder's result with the logged order when both sides used a move
 int Port_ReplaySteer_Order(int order);
 #ifdef __cplusplus

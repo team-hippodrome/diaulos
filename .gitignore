@@ -100,6 +100,3 @@ Testing/
 # translation/README.md: your ROM's own text stays on your machine
 translation/rom-text/
 translation/work/
-
-# the Showdown replay tools/screen_diff/routes/showdown_replay_watch.route plays
-tools/screen_diff/routes/showdown_replay.html
