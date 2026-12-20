@@ -43,7 +43,7 @@ PORT_SEED_TITLE,Challenge Cup seed,Semilla de la Copa Desafío,チャレンジ�
 PORT_SEED_LAST,Last division's seed,Semilla de la última división,前回のクラスのシード,Semente da última divisão,Seed der letzten Klasse,지난 클래스의 시드,Graine de la dernière division,Seed dell'ultima divisione,"Seeded Challenge Cup: under the seed when it shows the seed the last division was played with"
 PORT_SEED_KEYS,Left/Right: digit   Up/Down: change,Izq./Der.: cifra   Arriba/Abajo: cambiar,左右：けた   上下：変更,Esq./Dir.: dígito   Cima/Baixo: mudar,Links/Rechts: Stelle   Hoch/Runter: ändern,좌우: 자리   상하: 변경,Gauche/Droite : chiffre   Haut/Bas : changer,Sinistra/Destra: cifra   Su/Giù: cambia,"Seeded Challenge Cup: how to edit the seed with the control pad (about 300 pixels)"
 PORT_SEED_BUTTONS,A: Use   B: Back   Z: Random,A: Usar   B: Volver   Z: Aleatoria,A：決定   B：戻る   Z：ランダム,A: Usar   B: Voltar   Z: Aleatória,A: Nehmen   B: Zurück   Z: Zufall,A: 결정   B: 돌아가기   Z: 랜덤,A : Valider   B : Retour   Z : Aléatoire,A: Usa   B: Indietro   Z: Casuale,"Seeded Challenge Cup: A keeps the typed seed for the next division, B closes the window, Z makes the next division's seed random (about 300 pixels)"
-OPTIONS_TEXT_SUBTITLES,Subtitles,Subtítulos,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
+OPTIONS_TEXT_SUBTITLES,Subtitles,Subtít.,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
 PORT_EARL_GREETING,"Hoo, ho! Not so fast! You still have one final
 test before you clear the CASTLE!","¡Jo, jo! ¡No tan deprisa! Te queda una última
 prueba antes de superar el CASTILLO.","ホッホー！ そう あわてるな！
