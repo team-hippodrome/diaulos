@@ -55,6 +55,8 @@ const char* Port_ShowdownReplays_Steer(unsigned seed);
 int Port_ShowdownReplays_MonKind(int species, unsigned otId, unsigned dvs);
 // Registers the window's file drop handler
 void Port_ShowdownReplays_Init(void);
+// Mobile Stadium opened: makes the replays folder if it is not there yet
+void Port_ShowdownReplays_CreateFolder(void);
 #ifdef __cplusplus
 }
 #endif
