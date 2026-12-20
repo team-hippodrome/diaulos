@@ -52,6 +52,7 @@ extern void* (*gPortAddressResolver)(uintptr_t);
 #if defined(__EMSCRIPTEN__)
 extern "C" void Port_FragmentLoadRanges(const char* text);
 #endif
+extern "C" void Port_Enh_EnsureCardPictures(void); // (enhancements/summary_bars.cpp)
 extern "C" void* Port_ResolveN64Address(uintptr_t addr);
 
 extern "C" double Port_Speed();
@@ -885,7 +886,15 @@ bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame,
     static const bool tracePacing = getenv("PORT_TRACE_PACING") != nullptr;
     auto drawStart = std::chrono::steady_clock::now();
     Port_BeforePresent();
-    sWindow->DrawAndRunGraphicsCommands(static_cast<Gfx*>(gfxCommands), replacements);
+    // With drawing off, only the render targets the game reads back are drawn, and nothing is shown: the window's
+    // pass (ImGui, the swapchain image, the composite and the present) is left out. PORT_NO_RENDER_SCREEN=1 keeps it.
+    static const bool windowPass = getenv("PORT_NO_RENDER_SCREEN") != nullptr;
+    if (NoRender() && !windowPass) {
+        Port_Enh_EnsureCardPictures(); // (the window pass would have made the cards' pictures the game draws into)
+        sWindow->DrawOffscreenOnly(static_cast<Gfx*>(gfxCommands), replacements);
+    } else {
+        sWindow->DrawAndRunGraphicsCommands(static_cast<Gfx*>(gfxCommands), replacements);
+    }
     DebugDrawDelay();
     sFramesDrawn.fetch_add(1, std::memory_order_relaxed);
     Port_PacingNote(PORT_PACE_DRAWN, Port_SteadyNs());
