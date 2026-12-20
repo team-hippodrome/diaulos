@@ -1,4 +1,4 @@
-// Sleep Clause ignores Rest (hippodrome-utils docs/specs/game_specific/2/SLEEP_CLAUSE_IGNORES_REST.md). Compiled with
+// Sleep Clause ignores Rest (hippodrome-utils docs/specs/SLEEP_CLAUSE_IGNORES_REST.md). Compiled with
 // the game code. Stadium 2's Sleep Clause makes a sleep move fail while any Pokémon of the target's team with HP left
 // is asleep (BattleEffect_ApplySleep: func_84126F2C(target, 7)), even one that put itself to sleep with Rest. The COM's
 // move scoring skips sleep moves on the same test (BattlePlan_ScoreSleep: func_84154B9C(target, 7)). With the option on

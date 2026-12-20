@@ -60,7 +60,7 @@ void Port_Enh_HarderRivalPatchTable(unsigned char* table, unsigned short mode, i
 int Port_Enh_FocusBandFutureSightFixEnabled(void);
 void Port_Enh_SetFocusBandFutureSightFixEnabled(int on);
 
-// Sleep Clause ignores Rest (game_specific/2/SLEEP_CLAUSE_IGNORES_REST): gEnhancements.SleepClauseIgnoresRest, ON by
+// Sleep Clause ignores Rest (SLEEP_CLAUSE_IGNORES_REST): gEnhancements.SleepClauseIgnoresRest, ON by
 // default (PORT_SLEEP_CLAUSE_IGNORES_REST=0/1 overrides it). A Pokémon asleep from its own Rest no longer counts for
 // the Sleep Clause, for the sleep moves and for the COM's move scoring, as in Showdown's Sleep Clause Mod.
 // sleep_clause.c: the game's hooks (BattleEffect_ApplySleep, the Rest effect func_8412AFE0, BattlePlan_ScoreSleep and

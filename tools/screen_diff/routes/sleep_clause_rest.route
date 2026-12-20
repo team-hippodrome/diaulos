@@ -1,4 +1,4 @@
-# Sleep Clause ignores Rest (enhancements/sleep_clause.c, hippodrome-utils game_specific/2/SLEEP_CLAUSE_IGNORES_REST).
+# Sleep Clause ignores Rest (enhancements/sleep_clause.c, hippodrome-utils docs/specs/SLEEP_CLAUSE_IGNORES_REST).
 # 1P's Pokémon know ROAR + LOVELY KISS; the COM's, at half HP, only REST (1P's lead is the faster one).
 # Turn 1: 1P ROAR, the COM's lead RESTs (asleep from Rest), then ROAR (moves last) drags in another of its Pokémon.
 # Turn 2: 1P LOVELY KISS on the newcomer before it can REST. Fix on: it falls asleep (PORT_ENH_LOG=1:
