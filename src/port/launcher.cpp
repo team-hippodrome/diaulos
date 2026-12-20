@@ -2704,7 +2704,11 @@ class LauncherWindow : public Ship::GuiWindow {
         bool changed = false;
         const float fh = ImGui::GetFontSize();
         ImGui::SetCursorScreenPos(P(x, y));
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * mScale, std::max(0.0f, (26 * mScale - fh) / 2)));
+        // the list's text at the size of the labels beside it ("Minimum", "no floor"): the small font, scaled
+        if (gFonts.small != nullptr) ImGui::PushFont(gFonts.small);
+        ImGui::SetWindowFontScale(mScale);
+        const float cfh = ImGui::GetFontSize();
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * mScale, std::max(0.0f, (26 * mScale - cfh) / 2)));
         ImGui::PushStyleColor(ImGuiCol_FrameBg, HexV(Theme::button));
         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, HexV(Theme::buttonHover));
         ImGui::PushStyleColor(ImGuiCol_Button, HexV(Theme::button));
@@ -2736,6 +2740,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PopStyleColor(7);
         ImGui::PopStyleVar(1);
         ImGui::SetWindowFontScale(1.0f);
+        if (gFonts.small != nullptr) ImGui::PopFont();
         const float sx = x + 132, sw = 300;
         if (b.mode == HU_SE_CUSTOM) {
             int v = b.custom;
