@@ -69,6 +69,9 @@ set(PORT_MAIN_SOURCES
   src/port/bot_state.c
   src/port/xcheck.c
   src/port/replay_steer.c
+  # Showdown Gen 2 replays in Mobile Stadium's Watch Battle (dropped onto the window)
+  src/port/showdown_replay.cpp
+  src/port/showdown_replay_game.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -113,7 +116,20 @@ else()
 endif()
 # Disable builtin folding for compatibility routines that supply libc aliases.
 set_property(SOURCE src/port/stubs.c APPEND PROPERTY COMPILE_OPTIONS ${PORT_NO_BUILTIN})
+# tools/showdown_replay/gen2.tsv (pret/pokecrystal's species, moves, items and type chart) as a string for
+# src/port/showdown_replay.cpp
+set(PORT_SHOWDOWN_TSV ${CMAKE_CURRENT_SOURCE_DIR}/tools/showdown_replay/gen2.tsv)
+file(READ ${PORT_SHOWDOWN_TSV} PORT_SHOWDOWN_TSV_TEXT)
+file(WRITE ${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h.new
+  "static const char kShowdownGen2Tsv[] = R\"GEN2TSV(${PORT_SHOWDOWN_TSV_TEXT})GEN2TSV\";\n")
+configure_file(${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h.new ${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT_SHOWDOWN_TSV})
+# the converter on its own (tools/showdown_replay/showdown_to_mobile.cpp): cmake --build build --target showdown_to_mobile
+add_executable(showdown_to_mobile EXCLUDE_FROM_ALL
+  tools/showdown_replay/showdown_to_mobile.cpp src/port/showdown_replay.cpp)
+target_include_directories(showdown_to_mobile PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/port ${CMAKE_BINARY_DIR}/generated)
 target_include_directories(diaulos PRIVATE
+  ${CMAKE_BINARY_DIR}/generated
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/include
   ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/include/libultraship)

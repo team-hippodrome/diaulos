@@ -76,6 +76,8 @@ and header lines:
   @effect_clock_ready <0..65535>  also reset at first effect-assets-ready after presentation (requires @rng)
   @mobile <file>       the first cartridge's Mobile Stadium data (<save>.mobile) is a copy of <file>, and its
                        .steer file of <file>.steer when there is one (tools/showdown_replay); port only
+  @replay <file>       a Pokémon Showdown replay (.html or log) in the settings directory's showdown_replays folder,
+                       as if dropped onto the window: Mobile Stadium > Battle Data > N64 Game Pak lists it; port only
   @hit                 every move hits: the hit check's accuracy roll counts as 0 on both sides (PORT_XCHECK_HIT /
                        ARES_REF_HIT; the roll is still drawn, so the random numbers after it stay the same)
 # starts a comment.
@@ -98,7 +100,7 @@ BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800,
 
 def parse_route(path):
     """-> dict(presses=[(frame, spec, hold)], shots=[(frame, label)], end, sram, gb, window)"""
-    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[], mobile=None)
+    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[], mobile=None, replays=[])
     frame = 0
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
@@ -125,6 +127,8 @@ def parse_route(path):
                 sfx = key[2:]
                 r["gb" + sfx], _, sv = val.upper().partition(" ")
                 r["gbsav" + sfx] = "GB_SAV_" + r["gb" + sfx] + ("_" + sv.strip() if sv.strip() else "")
+            elif key == "replay":
+                r["replays"].append(os.path.join(os.path.dirname(os.path.abspath(path)), val))
             elif key == "mobile":
                 r["mobile"] = os.path.join(os.path.dirname(os.path.abspath(path)), val)
             elif key == "window":
@@ -268,6 +272,10 @@ def run_port(r, out, extra_env):
         os.remove(sram)
     home = os.path.join(out, "port_home")  # a fresh settings directory: nothing from earlier runs or the launcher
     clean_dir(home)
+    if r["replays"]:
+        os.makedirs(os.path.join(home, "showdown_replays"))
+        for i, rep in enumerate(r["replays"]):
+            shutil.copyfile(rep, os.path.join(home, "showdown_replays", "%02d-%s" % (i, os.path.basename(rep))))
     # SCREEN_DIFF_PORT_WINDOW=1280x720: the window's size (the shots are the whole window: a 4:3 picture in a wide
     # window shows what is drawn beside it, e.g. the summary bars with PORT_RESOLUTION=window); SCREEN_DIFF_PORT_ASPECT=16:9
     # for a widescreen picture

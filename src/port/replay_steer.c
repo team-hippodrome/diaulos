@@ -1,10 +1,11 @@
-// Steering for a Showdown battle replayed by Mobile Stadium's Watch Battle (tools/showdown_replay).
+// Steering for a Showdown battle replayed by Mobile Stadium's Watch Battle (src/port/showdown_replay.cpp converts it).
 //
 // The record a replay is built into is the game's own battle record: the teams, the seed of the battle's random numbers
 // and every command phase's choices, which fragment 79 plays back (D_841951F0[0x9C2] == 2). That replays a battle
 // fought in Stadium 2 exactly, but a Showdown battle's rolls (hits, critical hits, damage, sleep turns...) came from
-// Showdown's random numbers. The converter also writes <save>.mobile.steer, the outcome of each roll as the log shows
-// it; while the record with the file's seed is watched, the hooks below make those rolls come out that way:
+// Showdown's random numbers. The converter also writes steering, the outcome of each roll as the log shows it (for a
+// replay dropped onto the window, kept by showdown_replay_game.cpp; else <save>.mobile.steer); while the record with
+// its seed is watched, the hooks below make those rolls come out that way:
 //   S <seed>                    the record's seed (only that record is steered)
 //   C <phase> <1P> <2P>         the commands of a phase (hex nibbles as in the record), so battles can run past the
 //                               record's 103 command bytes
@@ -29,6 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "replay_steer.h"
+#include "showdown_replay.h"
 
 extern int D_8419527C;
 extern unsigned char D_841951BC, D_841951BD;
@@ -106,24 +108,27 @@ static void ParseFields(SteerAction *x, char *text) {
     }
 }
 
-static int Load(const char *path, unsigned seed) {
-    FILE *f = fopen(path, "r");
+// Reads a steering file's text (the lines above); 1 when it is the one of the record with this seed
+static int Parse(const char *text, unsigned seed) {
     char line[512];
     int seedOk = 0;
 
-    if (f == NULL) {
-        return 0;
-    }
     s.actions = s.phases = 0;
     memset(s.order, -1, sizeof s.order);
     memset(s.hasCommand, 0, sizeof s.hasCommand);
-    while (fgets(line, sizeof line, f) != NULL) {
-        char *hash = strchr(line, '#');
-        char *label = hash != NULL ? hash + 1 : NULL;
-        char *p = line + strspn(line, " ");
+    while (*text != 0) {
+        size_t n = strcspn(text, "\n");
+        size_t keep = n < sizeof line - 1 ? n : sizeof line - 1;
+        char *hash, *label, *p;
         unsigned v, c1, c2;
-        int a, b, n;
+        int a, b, at;
 
+        memcpy(line, text, keep);
+        line[keep] = 0;
+        text += n + (text[n] == '\n');
+        hash = strchr(line, '#');
+        label = hash != NULL ? hash + 1 : NULL;
+        p = line + strspn(line, " ");
         if (hash != NULL) {
             *hash = 0;
         }
@@ -137,7 +142,7 @@ static int Load(const char *path, unsigned seed) {
             s.phases = a < 0 ? 0 : a > MAX_PHASES - 1 ? MAX_PHASES - 1 : a;
         } else if (sscanf(p, "O %d %d", &a, &b) == 2 && a >= 0 && a < MAX_PHASES) {
             s.order[a] = (signed char)b;
-        } else if (sscanf(p, "A %d %d %n", &a, &b, &n) == 2 && s.actions < MAX_ACTIONS) {
+        } else if (sscanf(p, "A %d %d %n", &a, &b, &at) == 2 && s.actions < MAX_ACTIONS) {
             SteerAction *x = &s.action[s.actions++];
 
             memset(x, 0, sizeof *x);
@@ -146,31 +151,63 @@ static int Load(const char *path, unsigned seed) {
             }
             x->phase = (short)a;
             x->side = (signed char)b;
-            ParseFields(x, p + n);
+            ParseFields(x, p + at);
             if (label != NULL) {
                 snprintf(x->label, sizeof x->label, "%s", label + strspn(label, " "));
                 x->label[strcspn(x->label, "\r\n")] = 0;
             }
         }
     }
-    fclose(f);
     return seedOk;
+}
+
+// A steering file next to a cart's save (<save>.mobile.steer: tools/showdown_replay's showdown_to_mobile)
+static int LoadFile(const char *path, unsigned seed) {
+    FILE *f = fopen(path, "rb");
+    char *text;
+    long size;
+    int ok;
+
+    if (f == NULL) {
+        return 0;
+    }
+    fseek(f, 0, SEEK_END);
+    size = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    text = size >= 0 ? malloc((size_t)size + 1) : NULL;
+    if (text == NULL) {
+        fclose(f);
+        return 0;
+    }
+    text[fread(text, 1, (size_t)size, f)] = 0;
+    fclose(f);
+    ok = Parse(text, seed);
+    free(text);
+    return ok;
 }
 
 void Port_ReplaySteer_Begin(int playback, unsigned seed) {
     char path[1024];
+    const char *text;
 
     s.active = 0;
     s.nudges = s.steered = 0;
     if (!playback) {
         return;
     }
+    // a replay dropped onto the window (showdown_replay_game.cpp), else a cart's steering file
+    if ((text = Port_ShowdownReplays_Steer(seed)) != NULL && Parse(text, seed)) {
+        snprintf(path, sizeof path, "showdown_replays");
+        s.active = 1;
+    }
     for (int ch = 0; ch < 4 && !s.active; ch++) {
-        if (Port_GbMobilePath(ch, ".steer", path, sizeof path) && Load(path, seed)) {
+        if (Port_GbMobilePath(ch, ".steer", path, sizeof path) && LoadFile(path, seed)) {
             s.active = 1;
-            s.seed = seed;
-            fprintf(stderr, "[steer] %s: %d phases, %d actions (seed %u)\n", path, s.phases, s.actions, seed);
         }
+    }
+    if (s.active) {
+        s.seed = seed;
+        fprintf(stderr, "[steer] %s: %d phases, %d actions (seed %u)\n", path, s.phases, s.actions, seed);
     }
 }
 
