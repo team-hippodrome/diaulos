@@ -1,10 +1,10 @@
-# Watch Battle of a Pokémon Showdown replay in Mobile Stadium (PORT_MOBILE_STADIUM=1, port only). Make the record first:
-#   python3 tools/showdown_replay/showdown_to_mobile.py <replay.html> tools/screen_diff/routes/showdown_replay
-# (writes showdown_replay.mobile and .mobile.steer next to this route; neither is committed). Main menu -> MOBILE
-# STADIUM -> Crystal version -> Battle Data -> Watch Battle, then a picture every 1500 frames. A 94-phase battle
-# ends near frame 135000; the port log's [steer] lines go to tools/showdown_replay/steer_report.py.
+# Watch Battle of a Pokémon Showdown replay in Mobile Stadium (PORT_MOBILE_STADIUM=1, port only). Put the replay (its
+# .html or log) next to this route as showdown_replay.html (not committed); @replay places it as if it was dropped onto
+# the window. Main menu -> MOBILE STADIUM -> Battle Data -> N64 Game Pak -> Watch Battle, then a picture every 1500
+# frames. A 94-phase battle ends near frame 135000; the port log's [steer] lines go to
+# tools/showdown_replay/steer_report.py (with the steering from build/showdown_to_mobile <replay> <any path>).
 @gb crystal lab
-@mobile showdown_replay.mobile
+@replay showdown_replay.html
 2050
 50 START
 350
@@ -15,8 +15,11 @@ A 300
 A 100
 200
 A 200
+DOWN 40
+A 300
+A 200 shot:data
 A 200
-A 300 shot:data
+A 300
 A 300 shot:w0000
 1500 shot:w0001
 1500 shot:w0002

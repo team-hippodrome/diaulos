@@ -101,5 +101,5 @@ Testing/
 translation/rom-text/
 translation/work/
 
-# Showdown replay records made for tools/screen_diff/routes/showdown_replay_watch.route
-tools/screen_diff/routes/showdown_replay.mobile*
+# the Showdown replay tools/screen_diff/routes/showdown_replay_watch.route plays
+tools/screen_diff/routes/showdown_replay.html
