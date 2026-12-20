@@ -99,6 +99,8 @@ set(PORT_MAIN_SOURCES
   src/port/port_text.cpp
   # the Unicode glyphs (Unifont, Pop) the Portuguese, Japanese and Korean translations are drawn with
   src/port/text_glyphs.cpp
+  # pictures with words on them drawn per language (the Mobile Stadium banners, assets/textures)
+  src/port/localized_textures.cpp
   # data the decomp keeps in assembly: host storage for it, filled from the ROM at runtime (tools/lift/gen_lift.py,
   # src/port/data_lift.c). Compiled without the game headers: the storage is plain bytes.
   src/port/data_lift.c
@@ -142,7 +144,7 @@ target_include_directories(diaulos PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/include
   ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/include/libultraship)
 target_compile_definitions(diaulos PRIVATE F3DEX_GBI_2)
-target_link_libraries(diaulos PRIVATE libultraship hippodrome::utils)
+target_link_libraries(diaulos PRIVATE libultraship hippodrome::utils stb) # stb: PNG decoding (localized_textures.cpp)
 # the decomp's alias names (tools/lift/gen_lift.py, src/port/generated/lift_aliases.ld)
 if(NOT APPLE AND NOT WIN32 )
   target_link_options(diaulos PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/lift_aliases.ld)
@@ -350,7 +352,8 @@ endif()
 # Runtime resources (shaders, the shader warm-up lists, the launcher pictures) packed into diaulos.o2r and built into the executable as a
 # C array (tools/make_o2r.py --c).
 file(GLOB_RECURSE PORT_O2R_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/src/fast/shaders/*
-     ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/*.png)
+     ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/*.png
+     ${CMAKE_CURRENT_SOURCE_DIR}/assets/textures/*.png)
 add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py

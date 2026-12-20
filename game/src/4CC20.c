@@ -1,6 +1,7 @@
 #include "global.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "language_rom.h" // PORT
+#include "localized_textures.h" // PORT: the Mobile Stadium banners per language
 #include "color_adjustment.h"
 #include <stdarg.h>
 #include "4CC20.h"
@@ -401,6 +402,7 @@ s32 func_8004C8C0(u16 arg0) { // PORT: the decomp's CC_CHECK form (retail's K&R 
                 ((u16 *)header)[3] = PORT_BE16(((u16 *)header)[3]);
             }
             result = 1;
+            Port_LocalizedTextures_Apply(arg0, (u8 *)value); // PORT: a picture with katakana on it, in the text's language
         }
     }
     return result;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3 -I
 """Packs the port's runtime resources into build/diaulos.o2r (a zip libultraship opens as an archive):
-the Fast3D shader sources, the shader warm-up lists, the launcher pictures and a port version marker. Game data is not in here; it is read from the ROM."""
+the Fast3D shader sources, the shader warm-up lists, the launcher pictures, the translated pictures and a port version marker. Game data is not in here; it is read from the ROM."""
 import zipfile, pathlib, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 args = sys.argv[1:]
@@ -53,6 +53,9 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     # launcher pictures (the N64 cartridge), shown by src/port/launcher.cpp; Game Boy cartridges are drawn from the ROM
     for p in sorted((root / "tools/launcher/assets").glob("*.png")):
         z.write(p, "textures/launcher/" + p.name)
+    # pictures with words on them, per language (src/port/localized_textures.cpp; tools/mobile_banners draws them)
+    for p in sorted((root / "assets/textures").rglob("*.png")):
+        z.write(p, "textures/" + p.relative_to(root / "assets/textures").as_posix())
     # the translation tables and the fonts for translated text (src/port/app_file.cpp: a copy next to the executable
     # wins, so translators can edit the tables without rebuilding; a release ships only the executable)
     for name, rel in DATA_FILES.items():
