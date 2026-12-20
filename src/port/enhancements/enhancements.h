@@ -60,6 +60,18 @@ void Port_Enh_HarderRivalPatchTable(unsigned char* table, unsigned short mode, i
 int Port_Enh_FocusBandFutureSightFixEnabled(void);
 void Port_Enh_SetFocusBandFutureSightFixEnabled(int on);
 
+// Sleep Clause ignores Rest (SLEEP_CLAUSE_IGNORES_REST): gEnhancements.SleepClauseIgnoresRest, ON by
+// default (PORT_SLEEP_CLAUSE_IGNORES_REST=0/1 overrides it). A Pokémon asleep from its own Rest no longer counts for
+// the Sleep Clause, for the sleep moves and for the COM's move scoring, as in Showdown's Sleep Clause Mod.
+// sleep_clause.c: the game's hooks (BattleEffect_ApplySleep, the Rest effect func_8412AFE0, BattlePlan_ScoreSleep and
+// the battle start in fragment79_3A4030.c).
+int Port_Enh_SleepClauseIgnoresRestEnabled(void);
+void Port_Enh_SetSleepClauseIgnoresRestEnabled(int on);
+void Port_SleepClause_BattleStart(void);
+void Port_SleepClause_RestSleep(unsigned char side);
+void Port_SleepClause_MoveSleep(unsigned char side);
+int Port_SleepClause_Blocks(unsigned char side); // 1: the Sleep Clause makes a sleep move on `side` fail
+
 // Mystery Gift roll fix (game_specific/2/MYSTERY_GIFT_ROLL_FIX): gEnhancements.MysteryGiftRollFix, ON by default
 // (PORT_MYSTERY_GIFT_ROLL_FIX=0/1 overrides it). The gift rolls (fragment88) read the LCG's top byte instead of its
 // low byte, whose period of 256 leaves only 256 outcomes per visit and makes the Tentacool Doll and the Pikachu Bed
