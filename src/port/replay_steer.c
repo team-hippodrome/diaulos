@@ -196,7 +196,7 @@ void Port_ReplaySteer_Begin(int playback, unsigned seed) {
     }
     // a replay dropped onto the window (showdown_replay_game.cpp), else a cart's steering file
     if ((text = Port_ShowdownReplays_Steer(seed)) != NULL && Parse(text, seed)) {
-        snprintf(path, sizeof path, "showdown_replays");
+        snprintf(path, sizeof path, "replays");
         s.active = 1;
     }
     for (int ch = 0; ch < 4 && !s.active; ch++) {
