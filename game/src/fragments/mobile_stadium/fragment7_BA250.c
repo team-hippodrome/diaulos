@@ -2126,9 +2126,9 @@ void func_83007100(void *arg0, void *arg1, void *arg2) {
 }
 
 // PORT: Battle Data's "Crystal version / N64 Game Pak" box (variant 2 of the panel 0x8300E9C8; fragment7_data.c gives
-// its resource this draw). While the cursor is on N64 Game Pak, the space below, where the main menu's lower box was
-// (the panel's variant 1), explains how a Pokemon Showdown replay gets there: dropped onto the window, it is listed in
-// the N64 Game Pak's Battle Data (src/port/showdown_replay_game.cpp). The text is translation/port.csv's
+// its resource this draw). While the cursor is on either of them, the space below, where the main menu's lower box was
+// (the panel's variant 1), explains how a Pokemon Showdown replay gets to the N64 Game Pak's Battle Data: dropped onto
+// the window or put in the replays folder (src/port/showdown_replay_game.cpp). The text is translation/port.csv's
 // PORT_MOBILE_SHOWDOWN_HINT, drawn like the main menu's descriptions (the text records at 0x8300DBE4).
 void Fragment7_DrawBattleDataSources(void *definition, void *memory, void *origin) {
     Fragment4StateView *state = memory;
@@ -2139,7 +2139,11 @@ void Fragment7_DrawBattleDataSources(void *definition, void *memory, void *origi
 
     func_81805644(definition, memory, origin);
     if (!Port_Enh_MobileStadiumEnabled() || resource == NULL || resource->unk_20 == NULL || lower == NULL ||
-        lower->unk_1C == NULL || *WidgetSelection_GetValuePointer(resource->unk_20, memory) != 2 || weight < 0.99f) {
+        lower->unk_1C == NULL || weight < 0.99f) {
+        return;
+    }
+    const s32 cursor = *WidgetSelection_GetValuePointer(resource->unk_20, memory); // 1 Crystal version, 2 N64 Game Pak
+    if (cursor != 1 && cursor != 2) {
         return;
     }
     func_818017A8(); // the scissor back to the whole panel: the box draws outside this widget's own rectangle
@@ -2873,6 +2877,7 @@ extern void Fragment7_InitializeRuleBank(void *, s32, s32);
 extern void Fragment7_LoadRuleBank(void *);
 extern void Fragment7_InitializeProfileBank(void *, s32, s32);
 extern void Fragment7_LoadProfileBank(void *);
+extern void Port_ShowdownReplays_CreateFolder(void); // PORT: src/port/showdown_replay.h
 void Fragment7_InitializeRecordCollections(Fragment7RecordInitializeState *state) {
     s32 controller;
     void *first;
@@ -2896,6 +2901,9 @@ void Fragment7_InitializeRecordCollections(Fragment7RecordInitializeState *state
         } else {
             pointers->title = D_8300F954;
         }
+    }
+    if (Port_Enh_MobileStadiumEnabled()) {
+        Port_ShowdownReplays_CreateFolder(); // PORT: the folder Showdown replays can be put in, made on the first visit
     }
     first = &state->collections.teams[0];
     Fragment7_InitializeTeamBank(first, 0, controller);

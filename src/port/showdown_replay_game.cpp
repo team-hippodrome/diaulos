@@ -1,5 +1,5 @@
 // Pokémon Showdown replays in the game: drop a replay (the replay page's .html, or its log) onto the window and it is
-// copied into the showdown_replays folder beside the game's other data. Mobile Stadium's Battle Data on the N64 Game
+// copied into the replays folder beside the game's other data. Mobile Stadium's Battle Data on the N64 Game
 // Pak lists those replays, newest first, in the slots its saved teams leave free (Fragment7_LoadTeamBank calls
 // Port_ShowdownReplays_FillBank); Watch Battle plays one, and replay_steer.c steers it with the steering of the replay
 // whose seed the record holds (Port_ShowdownReplays_Steer). Replays are converted when listed (showdown_replay.cpp),
@@ -39,7 +39,7 @@ std::map<std::string, Converted> sByPath; // the folder's replays, converted
 std::map<uint32_t, std::string> sSteer;   // seed -> steering file
 
 fs::path Folder() {
-    return fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("showdown_replays"));
+    return fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("replays"));
 }
 
 bool ReadText(const fs::path& path, std::string& out) {
@@ -158,6 +158,15 @@ extern "C" const char* Port_ShowdownReplays_Steer(unsigned seed) {
         it = sSteer.find(seed);
     }
     return it != sSteer.end() ? it->second.c_str() : nullptr;
+}
+
+// Mobile Stadium opened: the replays folder is made the first time, so a player can put replays there by hand
+// (any .html or log in it is listed, the same as a dropped one)
+extern "C" void Port_ShowdownReplays_CreateFolder(void) {
+    std::error_code ec;
+    if (!fs::is_directory(Folder(), ec) && fs::create_directories(Folder(), ec)) {
+        SPDLOG_INFO("Showdown replays: created {}", Port::PathUtf8(Folder()));
+    }
 }
 
 extern "C" void Port_ShowdownReplays_Init(void) {

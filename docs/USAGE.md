@@ -142,10 +142,11 @@ file for each player. **Files & help** reports file and save-size problems befor
 Mobile Stadium's **Watch Battle** plays back a recorded battle: both teams, the battle's random seed and every
 command. Diaulos turns a Gen 2 replay from Pokémon Showdown into such a record. Download the replay (the replay page's
 `.html`, or its log) and drag the file onto the Diaulos window: a message says whose battle it is, and the file is
-copied into the `showdown_replays` folder beside your settings. With the Mobile Stadium enhancement on and a Crystal
+copied into the `replays` folder beside your settings. You can also put replay files into that folder yourself (Diaulos
+makes it the first time you open Mobile Stadium). With the Mobile Stadium enhancement on and a Crystal
 cartridge in the Transfer Pak, choose MOBILE STADIUM > Battle Data > **N64 Game Pak**: the replays are listed there,
 newest first, in the slots your saved teams leave free (the N64 Game Pak holds six), and **Watch Battle** plays one.
-To take a replay off the list, delete its file from `showdown_replays` (and, if the game saved it to the N64 Game
+To take a replay off the list, delete its file from `replays` (and, if the game saved it to the N64 Game
 Pak, delete it in Organize Data).
 
 Showdown's random rolls are not the game's, so while a replay is watched the port steers each roll (hits, critical
