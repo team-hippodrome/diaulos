@@ -39,8 +39,10 @@ static struct PortVBlob sVBlobs[PORT_VBLOBS];
 static const u8* sVLo = (const u8*)UINTPTR_MAX;
 static const u8* sVHi = NULL;
 
+static u64 sVGen;
 static void Port_VUpdateBounds(void) {
     int i;
+    __atomic_fetch_add(&sVGen, 1, __ATOMIC_RELAXED);
     const u8* lo = (const u8*)UINTPTR_MAX;
     const u8* hi = NULL;
     for (i = 0; i < PORT_VBLOBS; i++) {
@@ -126,18 +128,35 @@ void* Port_VResolve(uintptr_t addr) {
     return NULL;
 }
 
+// The blobs' memory is asked about for the same pointers every frame and the answer is a scan of all the slots: the
+// recent answers are kept, each with the number of changes to the blobs it was made at (sVGen: any blob added or
+// dropped). One 64-bit word per entry (pointer, generation, answer), read and written whole, so threads need no lock.
+enum { kVRawCacheBits = 12 };
+static u64 sVRawCache[1u << kVRawCacheBits];
+
 int Port_VIsRaw(const void* p) {
-    int i;
     if ((const u8*)p < sVLo || (const u8*)p >= sVHi) {
         return 0;
     }
-    for (i = 0; i < PORT_VBLOBS; i++) {
-        if (sVBlobs[i].host != NULL && (const u8*)p >= sVBlobs[i].host &&
-            (const u8*)p < sVBlobs[i].host + sVBlobs[i].size) {
-            return 1;
+    {
+        const u64 gen = __atomic_load_n(&sVGen, __ATOMIC_RELAXED) & 0x7FFF;
+        const u64 key = ((u64)(uintptr_t)p << 16) | (gen << 1);
+        const u32 slot = (u32)((((u64)(uintptr_t)p >> 2) * 0x9E3779B97F4A7C15ull) >> (64 - kVRawCacheBits));
+        const u64 e = __atomic_load_n(&sVRawCache[slot], __ATOMIC_RELAXED);
+        int i, r = 0;
+        if ((e & ~(u64)1) == key && e != 0) {
+            return (int)(e & 1);
         }
+        for (i = 0; i < PORT_VBLOBS; i++) {
+            if (sVBlobs[i].host != NULL && (const u8*)p >= sVBlobs[i].host &&
+                (const u8*)p < sVBlobs[i].host + sVBlobs[i].size) {
+                r = 1;
+                break;
+            }
+        }
+        __atomic_store_n(&sVRawCache[slot], key | (u64)r, __ATOMIC_RELAXED);
+        return r;
     }
-    return 0;
 }
 
 // Link address of a pseudo address (0 if it is not one of a registered blob).
