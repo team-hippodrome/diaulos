@@ -4,7 +4,7 @@
 # portrait SPRITE FILE EXPRESSION WHO: a picture of ROM archive 0xF (func_8004E0F0): the trainer's own one, or
 #   the closest Stadium 2 has. SPRITE is a sprite name without its -genN... suffix; the expression is the trainer's
 #   neutral face: the one their text's <FACE> tags use most (line 39's is often the bad-event face),
-#   except MEDIUM 22 1, SWIMMER (male) 26 0 and BLACKBELT 28 2, whose most used face shouts.
+#   except BLACKBELT 28 2: his most used face is the shout of a one-hit KO move.
 #   A sprite not listed: the player picture the game uses for a rental team (64 1, male)
 avatar	1	lucas
 avatar	2	dawn
@@ -338,11 +338,11 @@ portrait	scientist	17	2	SCIENTIST
 portrait	falkner	18	2	FALKNER
 portrait	firebreather	19	0	FIREBREATHER
 portrait	clair	21	0	CLAIR
-portrait	medium	22	1	MEDIUM
+portrait	medium	22	2	MEDIUM
 portrait	will	23	0	WILL
 portrait	juggler	24	1	JUGGLER
 portrait	schoolboy	25	2	SCHOOLBOY
-portrait	swimmerm	26	0	SWIMMER (male)
+portrait	swimmerm	26	1	SWIMMER (male)
 portrait	burglar	27	0	BURGLAR
 portrait	blackbelt	28	2	BLACKBELT
 portrait	karen	29	0	KAREN
@@ -393,20 +393,20 @@ portrait	dragontamer	10	2	COOLTRAINER (male)
 portrait	expert	28	2	BLACKBELT
 portrait	battlegirl	9	2	COOLTRAINER (female)
 portrait	expertf	9	2	COOLTRAINER (female)
-portrait	swimmer	26	0	SWIMMER (male)
+portrait	swimmer	26	1	SWIMMER (male)
 portrait	swimmerf2	2	2	SWIMMER (female)
 portrait	swimmerfjp	2	2	SWIMMER (female)
-portrait	tuber	26	0	SWIMMER (male)
+portrait	tuber	26	1	SWIMMER (male)
 portrait	tuberf	2	2	SWIMMER (female)
-portrait	scubadiver	26	0	SWIMMER (male)
+portrait	scubadiver	26	1	SWIMMER (male)
 portrait	freediver	2	2	SWIMMER (female)
 portrait	skytrainer	58	2	BIRD KEEPER
 portrait	skierf	55	2	SKIER
 portrait	fisher	60	2	FISHERMAN
 portrait	policeman	43	0	OFFICER
-portrait	channeler	22	1	MEDIUM
-portrait	hexmaniac	22	1	MEDIUM
-portrait	agatha	22	1	MEDIUM
+portrait	channeler	22	2	MEDIUM
+portrait	hexmaniac	22	2	MEDIUM
+portrait	agatha	22	2	MEDIUM
 portrait	psychicf	64	0	the player (female)
 portrait	psychicfjp	64	0	the player (female)
 portrait	schoolkid	25	2	SCHOOLBOY
