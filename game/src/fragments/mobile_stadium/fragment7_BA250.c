@@ -1261,8 +1261,8 @@ void func_83004218(void *a, void *memory, u8 *c) {
     u8 *p;
     u8 *q;
 
-    p = func_818054D0(a, b[0x1C]) + 0x10;
-    q = func_818054D0(a, b[0x1D]) + 0x10;
+    p = (u8 *)&func_818054D0(a, b[0x1C])->rect; // PORT: the variant's rect (func_818054D0 returns a typed pointer: + 0x10 stepped 16 whole variants)
+    q = (u8 *)&func_818054D0(a, b[0x1D])->rect;
     if (F7Data_DefinitionIndex(a, 0x8300CD00) + 1 == b[0x43]) {
         switch (b[0x1C]) {
         case 0x11:
@@ -1279,7 +1279,7 @@ void func_83004218(void *a, void *memory, u8 *c) {
             break;
         }
     }
-    func_81801CB8(c, p, q, *(s32 *)(b + 0x2C));
+    func_81801CB8(c, p, q, *(f32 *)(b + 0x2C)); // PORT: the weight is an f32 (as func_81805474)
 }
 
 
@@ -1288,8 +1288,8 @@ void func_830042F0(void *arg0, void *memory, u8 *arg2) {
     u8 *arg1 = F7N(memory);
     u8 *var_a1;
     u8 *var_a2;
-    var_a1 = func_818054D0(arg0, arg1[0x1C]) + 0x10;
-    var_a2 = func_818054D0(arg0, arg1[0x1D]) + 0x10;
+    var_a1 = (u8 *)&func_818054D0(arg0, arg1[0x1C])->rect; // PORT: the variant's rect (func_818054D0 returns a typed pointer: + 0x10 stepped 16 whole variants)
+    var_a2 = (u8 *)&func_818054D0(arg0, arg1[0x1D])->rect;
     if (F7Data_DefinitionIndex(arg0, 0x8300D164) + 1 == arg1[0x40]) {
         switch (arg1[0x1C]) {
         case 0x0B:
@@ -2063,16 +2063,16 @@ void func_83006EB0(void *arg0, s32 arg1) {
 
 // PORT: func_818054D0 is declared by the port (merge)
 void func_83006F30(void *arg0, void *arg1, u8 *arg2) {
-    struct Arg { u8 pad[0x1C]; u8 a; u8 b; u8 pad2[0xE]; s32 c; u8 pad3[0xE]; u8 flag; };
+    struct Arg { u8 pad[0x1C]; u8 a; u8 b; u8 pad2[0xE]; f32 c; u8 pad3[0xE]; u8 flag; }; // PORT: c, the weight, is an f32
     u8 *sp28;
     s32 sp2C[2];
     u8 *var_a1; u8 *var_a2;
     struct Arg *p = (struct Arg *)F7N(arg1);
     sp2C[0] = (s32)Port_ReadBE32(Lift_ImageData(0x8300F918, 8));
     sp2C[1] = (s32)Port_ReadBE32(Lift_ImageData(0x8300F918, 8) + 4);
-    sp28 = func_818054D0(arg0, p->a) + 0x10;
+    sp28 = (u8 *)&func_818054D0(arg0, p->a)->rect; // PORT: the variant's rect (func_818054D0 returns a typed pointer: + 0x10 stepped 16 whole variants)
     var_a1 = sp28;
-    var_a2 = func_818054D0(arg0, p->b) + 0x10;
+    var_a2 = (u8 *)&func_818054D0(arg0, p->b)->rect;
     if (p->flag == 1) { if (p->a == 10) var_a1 = (u8 *)sp2C; if (p->b == 10) var_a2 = (u8 *)sp2C; }
     func_81801CB8(arg2, var_a1, var_a2, p->c);
 }
