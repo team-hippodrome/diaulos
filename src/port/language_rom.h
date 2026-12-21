@@ -38,10 +38,14 @@ void LoadAnnouncer(const std::string& usRom);
 extern "C" {
 #endif
 
-// Cartridge offset the language ROM is seen at (the US ROM is 64 MiB)
+// Cartridge offset the language ROM is seen at (the US ROM is 64 MiB), and the size of its window: all of its 64 MiB,
+// since an archive the ROM table points at the language ROM lies past its first 32 MiB (entry 13, the JPEG pictures
+// such as Mobile Stadium's How to play photos: 0x2298000 in the Japanese ROM, 0x2230000 in the European ones)
 #define PORT_LANGUAGE_ROM_BASE 0x04000000u
-// Cartridge offset the AI-translated text archive is seen at (after the language ROM's 32 MiB)
-#define PORT_TEXT_ARCHIVE_BASE 0x06000000u
+#define PORT_LANGUAGE_ROM_SIZE 0x04000000u
+// Cartridge offset the AI-translated text archive is seen at (after the language ROM and the two announcer windows,
+// language_rom.cpp kAnnouncerWindow)
+#define PORT_TEXT_ARCHIVE_BASE 0x0C000000u
 
 // Whether a language ROM is loaded (and its two-letter code, "" without one)
 int Port_LangRomActive(void);

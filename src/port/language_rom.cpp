@@ -829,7 +829,7 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
         memcpy(dst, gTextArchive.data() + at, std::min(n, gTextArchive.size() - at));
         return 1;
     }
-    if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off >= PORT_TEXT_ARCHIVE_BASE) {
+    if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off - PORT_LANGUAGE_ROM_BASE >= PORT_LANGUAGE_ROM_SIZE) {
         return 0;
     }
     size_t at = off - PORT_LANGUAGE_ROM_BASE;
@@ -1147,8 +1147,11 @@ namespace {
 constexpr uint32_t kUsFontBase = 0x4AD450;   // D_4AD450 (14640.c)
 constexpr uint32_t kUsSampleBase = 0x50F7E0; // D_50F7E0
 constexpr int kAnnouncerEntries[3] = { 5, 6, 8 };
-constexpr uint32_t kAnnouncerWindow[2] = { 0x08000000u, 0x0A000000u };
+constexpr uint32_t kAnnouncerWindow[2] = { 0x08000000u, 0x0A000000u }; // after the language ROM's (language_rom.h)
 constexpr uint32_t kAnnouncerWindowSize = 0x02000000u;
+static_assert(PORT_LANGUAGE_ROM_BASE + PORT_LANGUAGE_ROM_SIZE <= kAnnouncerWindow[0] &&
+                  kAnnouncerWindow[1] + kAnnouncerWindowSize <= PORT_TEXT_ARCHIVE_BASE,
+              "the cartridge windows (language_rom.h) overlap");
 constexpr uint32_t kRomSize = 0x04000000u;
 // Languages in the project's order (en, es, jp, pt, de, ko, fr, it) that have an announcer
 constexpr const char* kAnnouncerOrder[] = { "en", "es", "jp", "de", "fr", "it" };
