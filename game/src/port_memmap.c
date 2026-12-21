@@ -72,6 +72,18 @@ void Port_VForgetRange(const void* start, size_t size) {
             dropped = 1;
         }
     }
+    // The fragment slot maps too: a slot keeps the last image relocated there (a mini-game's model blob in slot 239)
+    // after the pool hands its memory out again, and the display-list translator reads anything inside a mapped slot
+    // as big-endian N64 data (gfx_translate.cpp InRaw). After a mini-game, the Mini-Game Park's own display lists
+    // were allocated over the game's released models and drawn as garbage: the cards missing, the guide at half size.
+    for (i = 0; i < 240; i++) {
+        if (gFragments[i].vaddr != 0 && gFragments[i].vaddr < (uintptr_t)start + size &&
+            (uintptr_t)start < gFragments[i].vaddr + gFragments[i].size) {
+            gFragments[i].vaddr = 0;
+            gFragments[i].size = 0;
+            dropped = 1;
+        }
+    }
     if (dropped) {
         Port_VUpdateBounds();
         Port_GfxFlushCache();
