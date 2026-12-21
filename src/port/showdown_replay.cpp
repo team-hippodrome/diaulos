@@ -797,6 +797,90 @@ std::string HtmlUnescape(const std::string& s) {
 
 } // namespace
 
+namespace {
+const Move* MoveOf(const std::string& name) {
+    std::string k = Key(name);
+    auto a = kMoveAliases.find(k);
+    if (a != kMoveAliases.end()) k = a->second;
+    auto it = GetData().moves.find(k);
+    return it != GetData().moves.end() ? &it->second : nullptr;
+}
+
+std::string Lower(std::string s) {
+    for (auto& c : s) c = (char)tolower((unsigned char)c);
+    return s;
+}
+} // namespace
+
+std::string SpeciesId(int species) {
+    for (auto& kv : GetData().species)
+        if (kv.second.id == species) return Lower(kv.first);
+    return "";
+}
+
+std::string MoveId(int move) {
+    for (auto& kv : GetData().moves)
+        if (kv.second.id == move) {
+            for (auto& alias : kMoveAliases)
+                if (alias.second == kv.first) return Lower(alias.first);
+            return Lower(kv.first);
+        }
+    return "";
+}
+
+std::string ItemId(int item) {
+    for (auto& kv : GetData().items)
+        if (item != 0 && kv.second == item) return kv.first == "BLACKBELTI" ? "blackbelt" : Lower(kv.first);
+    return "";
+}
+
+int FindSpecies(const std::string& name) {
+    auto it = GetData().species.find(Key(name));
+    return it != GetData().species.end() ? it->second.id : 0;
+}
+
+int FindMove(const std::string& name) {
+    const Move* m = MoveOf(name);
+    return m != nullptr ? m->id : 0;
+}
+
+int FindItem(const std::string& name) {
+    const std::string key = Key(name);
+    auto it = GetData().items.find(key == "BLACKBELT" ? "BLACKBELTI" : key);
+    return it != GetData().items.end() ? it->second : 0;
+}
+
+int TypeId(const std::string& name) {
+    // pret/pokecrystal constants/type_constants.asm
+    static const std::map<std::string, int> kTypes = {
+        { "NORMAL", 0 }, { "FIGHTING", 1 }, { "FLYING", 2 },  { "POISON", 3 },    { "GROUND", 4 },   { "ROCK", 5 },
+        { "BUG", 7 },    { "GHOST", 8 },    { "STEEL", 9 },   { "FIRE", 20 },     { "WATER", 21 },   { "GRASS", 22 },
+        { "ELECTRIC", 23 }, { "PSYCHIC", 24 }, { "ICE", 25 }, { "DRAGON", 26 },   { "DARK", 27 }
+    };
+    auto it = kTypes.find(Key(name));
+    return it != kTypes.end() ? it->second : -1;
+}
+
+bool IsFireMove(const std::string& name) {
+    const Move* m = MoveOf(name);
+    return m != nullptr && m->type == "FIRE";
+}
+
+bool IsDamagingMoveWithEffect(const std::string& name) {
+    const Move* m = MoveOf(name);
+    return m != nullptr && m->power > 0 && m->chance > 0;
+}
+
+char Gender(int species, int attackDv) {
+    for (auto& kv : GetData().species) {
+        if (kv.second.id != species) continue;
+        auto lim = kMaxFemaleAtk.find(kv.second.gender);
+        if (lim == kMaxFemaleAtk.end() || lim->second == 99) return 'N';
+        return attackDv <= lim->second ? 'F' : 'M';
+    }
+    return 'N';
+}
+
 uint32_t SeedOf(const std::string& log) {
     uint32_t seed = Crc32(reinterpret_cast<const uint8_t*>(log.data()), log.size());
     return seed != 0 ? seed : 1;

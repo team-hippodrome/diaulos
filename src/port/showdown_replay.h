@@ -39,6 +39,18 @@ std::string ExtractLog(const std::string& text);
 bool Convert(const std::string& log, uint32_t seed, const std::vector<std::string>& hiddenPower, Result& out,
              std::string& error);
 
+// The game's ids and Showdown's names (its toID form, such as "hooh" and "faintattack"; 0 or empty: none)
+std::string SpeciesId(int species);
+std::string MoveId(int move);
+std::string ItemId(int item);
+int FindSpecies(const std::string& name);
+int FindMove(const std::string& name);
+int FindItem(const std::string& name);
+int TypeId(const std::string& name); // the game's type number, -1 if it is none
+bool IsFireMove(const std::string& name);
+bool IsDamagingMoveWithEffect(const std::string& name); // it does damage and has a chance of something more
+char Gender(int species, int attackDv); // 'M', 'F' or 'N'
+
 } // namespace ShowdownReplay
 #endif
 

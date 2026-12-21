@@ -72,6 +72,8 @@ set(PORT_MAIN_SOURCES
   # Showdown Gen 2 replays in Mobile Stadium's Watch Battle (dropped onto the window)
   src/port/showdown_replay.cpp
   src/port/showdown_replay_game.cpp
+  # battles Showdown's simulator decides (docs/SHOWDOWN_BATTLES.md)
+  src/port/showdown_battle.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -227,6 +229,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_options.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/showdown_residual.c
      # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/subtitles.c

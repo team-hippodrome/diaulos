@@ -20,6 +20,12 @@ enum {
     REPLAY_STEER_HITS,          // a 2-5 hit move's hits, minus 2
     REPLAY_STEER_RAMPAGE,       // Outrage / Thrash / Petal Dance's extra turns, minus 1
     REPLAY_STEER_TRI_ATTACK,    // Tri Attack's status: 1 paralysis, 2 freeze, 3 burn (pret/pokecrystal TriStatusChance)
+    REPLAY_STEER_METRONOME,     // the move Metronome calls
+    REPLAY_STEER_MAGNITUDE,     // Magnitude's number, 4-10
+    REPLAY_STEER_PRESENT,       // Present's roll: 255 heals, else damages
+    REPLAY_STEER_SPITE,         // the PP Spite takes, minus 2
+    REPLAY_STEER_CONVERSION2,   // Conversion 2's type, and Conversion's
+    REPLAY_STEER_TRIPLE_KICK,   // how many times Triple Kick hits (1-3)
 };
 
 #ifdef __cplusplus
@@ -48,6 +54,24 @@ int Port_ReplaySteer_Pick(int kind, int natural);
 int Port_ReplaySteer_Damage(int base, int roll);
 // Battle_SelectTurnOrder's result with the logged order when both sides used a move
 int Port_ReplaySteer_Order(int order);
+
+// ---- live steering: a battle Showdown's simulator decides (showdown_battle.cpp) ----
+// The rolls of what the engine plays until its next command phase, as the lines above without a phase of their own
+// (phase 0), with exact HP: hpq=<hp>,k,b lists each hit's outcome (the HP it leaves, k: the Substitute stands, b: it
+// breaks), confhp=<hp> what hurting itself leaves. NULL ends it.
+void Port_ReplaySteer_Live(const char* text);
+// The damage of a hit about to be applied (func_84128954), so that it leaves the listed HP
+int Port_ReplaySteer_HitDamage(int damage);
+// The acting side's Future Sight arrives: from here on the hit check is about it
+void Port_ReplaySteer_FutureSight(void);
+// Whether the simulator has the acting side's move miss
+int Port_ReplaySteer_LiveMiss(void);
+// The damage a Pokémon does to itself in its confusion
+int Port_ReplaySteer_ConfusionDamage(int damage);
+// Which side goes first when both switch
+int Port_ReplaySteer_SwitchOrder(int side);
+// Which outcomes the engine never asked for (hits, critical hits, full paralysis...): their count, named in out
+int Port_ReplaySteer_Unplayed(char* out, int size);
 #ifdef __cplusplus
 }
 #endif

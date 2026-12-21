@@ -1,0 +1,9 @@
+# An Academy battle (Camper Cole) decided by Showdown's simulator, both sides played by the COM. The switches to run it
+# with are in docs/SHOWDOWN_BATTLES.md
+@rng 1234
+1800
+CD 40 CD 40
+A 1200
+A 60 CL 60 CU 400
+A 2500 shot:battle
+60000 shot:end

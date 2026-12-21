@@ -17,6 +17,7 @@
 
 #include "enhancements/enhancements.h"
 #include "replay_steer.h"
+#include "showdown_battle.h"
 
 enum { PARTY_ROWS = 12, ROW_SIZE = 0x58, ROWS_OFFSET = 0x18, ROW_STATUS = 0x24, ROW_HP = 0x26, STATUS_SLEEP = 7 };
 
@@ -52,7 +53,9 @@ void Port_SleepClause_MoveSleep(u8 side) {
 int Port_SleepClause_Blocks(u8 side) {
     const u8* team = D_841951F8[side];
     // a Showdown replay (replay_steer.c) was fought under Showdown's Sleep Clause Mod, whatever the option says
-    const int ignoreRest = Port_Enh_SleepClauseIgnoresRestEnabled() || Port_ReplaySteer_Active();
+    // a Showdown battle uses the game's own clause, which Showdown's Stadium Sleep Clause models
+    const int ignoreRest = !Port_ShowdownBattle_Active() &&
+                           (Port_Enh_SleepClauseIgnoresRestEnabled() || Port_ReplaySteer_Active());
     int i;
 
     for (i = 0; i < team[8] && i < PARTY_ROWS; i++) {

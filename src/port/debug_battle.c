@@ -20,6 +20,9 @@
 //   entry, where the Cup format plays CAL and EARL).
 // Continues in the Gym Leader Castle work as in the castle: with them on, Continue after a loss replays the battle.
 //
+// Showdown battles (showdown_battle.cpp): Z switches who decides the battles, the game or Showdown's simulator. A
+// Showdown battle that had to stop left a suspend record: Start resumes it from the turn it stopped in.
+//
 // Controls: Up/Down pick (Left/Right a page, C-Up/C-Down the previous/next mode), L or R the round, A battle, B back.
 // Test route: PORT_BOOT_SCENE=debug:17 opens it (tools/screen_diff/routes/battle_debug_earl.route).
 #include <stdio.h>
@@ -29,10 +32,12 @@
 #include "main_pool.h"
 #include "controller.h"
 #include "67F00.h"
+#include "6AA80.h"
 #include "229E0.h"
 
 #include "enhancements/enhancements.h"
 #include "DiaulosPort.h"
+#include "showdown_battle.h"
 
 #define ROW_SIZE 0x98
 #define TEXT_CLASSES 0x29      // trainer classes (row byte 0 - 1)
@@ -158,8 +163,10 @@ static s32 sEntryCount;
 static s32 sCursor;
 static s32 sTop;
 static s32 sRound2;
+static s32 sHasSuspended; // Showdown's suspend record is there
 static s32 sActive;
 static Entry sPlaying;
+static s32 sResuming;  // the battle is a suspended Showdown battle
 static s32 sMoveDebug; // the battle is Move Debug's (debug_move.c)
 
 s32 Port_BattleDebug_Active(void) {
@@ -334,6 +341,9 @@ static void Draw(void) {
     func_8004972C(0xC0, 0xC0, 0xC0, 0xFF);
     snprintf(buf, sizeof buf, "%d / %d    A: Battle   B: Back", sEntryCount > 0 ? sCursor + 1 : 0, sEntryCount);
     func_80049064(320, 420, 1, buf);
+    snprintf(buf, sizeof buf, "Z: %s decides%s", Port_ShowdownBattle_Enabled() ? "Showdown" : "Stadium 2",
+             sHasSuspended ? "    Start: Resume" : "");
+    func_80049064(320, 446, 1, buf);
     func_800499EC();
     func_80008648();
 }
@@ -394,8 +404,13 @@ static s32 Update(s32 state, s32* picked) {
         if (previous != sCursor) {
             func_800226C0(1);
         }
-        if ((pad->buttonsPressed & A_BUTTON) && sEntryCount > 0) {
-            *picked = 1;
+        if (pad->buttonsPressed & Z_TRIG) {
+            Port_ShowdownBattle_Toggle();
+            func_800226C0(1);
+        }
+        if (((pad->buttonsPressed & A_BUTTON) && sEntryCount > 0) ||
+            ((pad->buttonsPressed & START_BUTTON) && sHasSuspended)) {
+            *picked = pad->buttonsPressed & A_BUTTON ? 1 : 2;
             leaving = 1;
             func_800226C0(2);
             func_80035424(15); // the music fades out with the screen, as the main menu's does (fragment17): the
@@ -424,12 +439,14 @@ static s32 Update(s32 state, s32* picked) {
     return state;
 }
 
-// The picker, set up as fragment 68 sets up the debug menu. 1: sPlaying holds the trainer to fight.
+// The picker, set up as fragment 68 sets up the debug menu. 1: sPlaying holds the trainer to fight; 2: resume the
+// suspended Showdown battle.
 static s32 Pick(void) {
     StageContextRecord* config;
     s32 state = 0;
     s32 picked = 0;
 
+    sHasSuspended = Port_ShowdownBattle_HasSuspended();
     main_pool_push_state(0x64626274); // 'dbbt'
     Gfx_InitDisplayListBuffers(0x10000, 0);
     config = StageContext_Allocate(1, 0, 2, 0, 2, 1);
@@ -448,7 +465,7 @@ static s32 Pick(void) {
         Draw();
         state = Update(state, &picked);
     } while (state != 3);
-    if (picked) {
+    if (picked == 1) {
         sPlaying = sEntries[sCursor];
     }
     func_80008574();
@@ -609,7 +626,7 @@ static void Play(const Entry* e) {
     func_8006AE90(StageOf(e, func_8006AC70()));
     fprintf(stderr, "[battle-debug] mode 0x%X room %d row %d extra %d round %d table %d\n", e->code, e->gym, e->row,
             e->extra, sRound2 + 1, context->unk_10);
-    state = HasTeamEntry(e) ? 3 : 4;
+    state = sResuming ? 6 : HasTeamEntry(e) ? 3 : 4;
 
     do {
         main_pool_push_state(0x62746C70);
@@ -667,6 +684,15 @@ static void Play(const Entry* e) {
             Audio_RequestIfChanged(0x5A);
             Port_GlcExtra_AnnouncerRules(kind); // CAL: the Prime Cup's rules line, as in the castle driver (67F00.c)
             Fragment_Load((((u32)D_81100000 & 0x0FF00000) >> 20) - 0x10, fragment27_ROM_START, fragment28_ROM_START);
+            {
+                unk_D_8009DF70_1C* block = func_8006C664();
+                ShowdownBattleSetup setup = { e->code, e->gym, e->row, e->extra, sRound2, kind };
+                if (sResuming) {
+                    Port_ShowdownBattle_Resume(&setup, block->unk_000[0], sizeof block->unk_000);
+                    sResuming = 0;
+                }
+                Port_ShowdownBattle_SetSetup(&setup);
+            }
             if (kind >= 0) {
                 Fragment_LoadAndCall((((u32)D_84100000 & 0x0FF00000) >> 20) - 0x10, fragment79_ROM_START,
                                      fragment80_ROM_START, kind, (uintptr_t)func_8006C664());
@@ -716,8 +742,32 @@ void Port_BattleDebug_PlayMoveDebug(void) {
     sRound2 = round2;
 }
 
+// The suspended Showdown battle: straight to the battle, whose block the record holds
+static void Resume(void) {
+    static u8 teams[2 * 0x4E0];
+    ShowdownBattleSetup setup;
+    Entry e;
+
+    if (!Port_ShowdownBattle_Resume(&setup, teams, sizeof teams)) {
+        return;
+    }
+    memset(&e, 0, sizeof e);
+    e.code = setup.code;
+    e.gym = setup.gym;
+    e.row = setup.row;
+    e.extra = setup.extra;
+    sRound2 = setup.round2;
+    sResuming = 1;
+    Play(&e);
+}
+
 void Port_BattleDebug_Run(void) {
-    while (Pick()) {
-        Play(&sPlaying);
+    s32 picked;
+    while ((picked = Pick()) != 0) {
+        if (picked == 2) {
+            Resume();
+        } else {
+            Play(&sPlaying);
+        }
     }
 }

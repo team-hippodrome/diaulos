@@ -38,14 +38,17 @@ extern int Port_GbMobilePath(int channel, const char *suffix, char *out, size_t 
 
 #define MAX_ACTIONS 1024
 #define MAX_PHASES 256
+#define MAX_HITS 12
+#define HIT_SUB_STANDS -1
+#define HIT_SUB_BREAKS -2
 
 enum {
     F_SLEEP, F_PARA, F_HIT, F_CRIT, F_HP, F_EFF, F_CALL, F_DRAG, F_CONF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
-    F_BAND, F_HITS, F_RAMP, F_SUB, F_TRI, F_COUNT
+    F_BAND, F_HITS, F_RAMP, F_SUB, F_TRI, F_MAG, F_PRES, F_SPITE, F_CONV2, F_CONFHP, F_FSHIT, F_COUNT
 };
 static const char *const kFieldNames[F_COUNT] = { "sleep", "para", "hit", "crit", "hp", "eff", "call", "drag",
                                                   "conf", "confhit", "love", "thaw", "prot", "band", "hits", "ramp",
-                                                  "sub", "tri" };
+                                                  "sub", "tri", "mag", "pres", "spite", "conv2", "confhp", "fshit" };
 // the field each roll kind reads, and what it is called in the log lines
 static const int kRollField[REPLAY_STEER_ROLLS] = { F_PARA, F_HIT, F_CRIT, F_EFF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
                                                     F_BAND };
@@ -59,11 +62,14 @@ typedef struct {
     signed char side;
     int v[F_COUNT]; // -1: not steered; 's' / 'w' for sleep and conf
     unsigned char used[F_COUNT];
+    short hits[MAX_HITS]; // live: each hit's outcome, the HP it leaves or HIT_*
+    int hitCount, hitNext;
     char label[48];
 } SteerAction;
 
 static struct {
     int active;
+    int live; // the simulator's (Port_ReplaySteer_Live): one phase at a time, exact HP
     unsigned seed;
     int actions, phases;
     SteerAction action[MAX_ACTIONS];
@@ -74,7 +80,7 @@ static struct {
 } s;
 
 static int Phase(void) {
-    return D_8419527C - 1;
+    return s.live ? 0 : D_8419527C - 1;
 }
 
 static const char *Side(int side) {
@@ -98,6 +104,12 @@ static void ParseFields(SteerAction *x, char *text) {
             continue;
         }
         *eq = 0;
+        if (strcmp(tok, "hpq") == 0) {
+            for (char *v = eq + 1; *v != 0 && x->hitCount < MAX_HITS; v += strcspn(v, ","), v += *v == ',') {
+                x->hits[x->hitCount++] = *v == 'k' ? HIT_SUB_STANDS : *v == 'b' ? HIT_SUB_BREAKS : (short)atoi(v);
+            }
+            continue;
+        }
         for (int f = 0; f < F_COUNT; f++) {
             if (strcmp(tok, kFieldNames[f]) == 0) {
                 char *v = eq + 1;
@@ -189,7 +201,7 @@ void Port_ReplaySteer_Begin(int playback, unsigned seed) {
     char path[1024];
     const char *text;
 
-    s.active = 0;
+    s.active = s.live = 0;
     s.nudges = s.steered = 0;
     if (!playback) {
         return;
@@ -296,6 +308,7 @@ unsigned char Port_ReplaySteer_RollSide(int kind, int side, unsigned char roll, 
         return roll;
     }
     want = x->v[kRollField[kind]] != 0;
+    x->used[kRollField[kind]] = 1;
     if (kind == REPLAY_STEER_PROTECT) {
         // func_8412E220: works when roll - 1 < threshold (a roll of 0 is drawn again)
         natural = roll != 0 && roll - 1 < threshold;
@@ -349,6 +362,8 @@ int Port_ReplaySteer_Pick(int kind, int natural) {
         x->used[F_HITS] = 1;
         Note(x, "hits - 2", natural, x->v[F_HITS] - 2);
         return x->v[F_HITS] - 2;
+    } else if (kind == REPLAY_STEER_TRIPLE_KICK && s.live && x->v[F_HITS] >= 1 && x->v[F_HITS] <= 3) {
+        return x->v[F_HITS];
     } else if (kind == REPLAY_STEER_RAMPAGE && x->v[F_RAMP] >= 1 && x->v[F_RAMP] <= 2 && !x->used[F_RAMP]) {
         x->used[F_RAMP] = 1;
         Note(x, "rampage extra turns - 1", natural, x->v[F_RAMP] - 1);
@@ -357,6 +372,18 @@ int Port_ReplaySteer_Pick(int kind, int natural) {
         x->used[F_TRI] = 1;
         Note(x, "Tri Attack's status", natural, x->v[F_TRI]);
         return x->v[F_TRI];
+    } else if (kind == REPLAY_STEER_METRONOME && x->v[F_CALL] > 0 && !x->used[F_CALL]) {
+        x->used[F_CALL] = 1;
+        Note(x, "Metronome's move", natural, x->v[F_CALL]);
+        return x->v[F_CALL];
+    } else if (kind == REPLAY_STEER_MAGNITUDE && x->v[F_MAG] >= 4) {
+        return x->v[F_MAG];
+    } else if (kind == REPLAY_STEER_PRESENT && x->v[F_PRES] >= 0) {
+        return x->v[F_PRES] ? 255 : 0;
+    } else if (kind == REPLAY_STEER_SPITE && x->v[F_SPITE] >= 0) {
+        return x->v[F_SPITE];
+    } else if (kind == REPLAY_STEER_CONVERSION2 && x->v[F_CONV2] >= 0) {
+        return x->v[F_CONV2];
     }
     return natural;
 }
@@ -374,7 +401,7 @@ int Port_ReplaySteer_Damage(int base, int roll) {
     const char *goal;
     char goalText[64];
 
-    if (!s.active || (x = Find(D_841951BC)) == NULL || x->used[F_HP]) {
+    if (!s.active || s.live || (x = Find(D_841951BC)) == NULL || x->used[F_HP]) {
         return natural;
     }
     target = D_84195200[D_841951BD];
@@ -452,4 +479,100 @@ int Port_ReplaySteer_Order(int order) {
         if (forced != order) s.steered++;
         return forced;
     }
+}
+
+// ---- live steering (showdown_battle.cpp) ----
+
+void Port_ReplaySteer_Live(const char *text) {
+    s.active = s.live = 0;
+    s.nudges = s.steered = 0;
+    if (text != NULL) {
+        Parse(text, 0);
+        s.phases = 0; // the commands are the game's own
+        s.active = s.live = 1;
+    }
+}
+
+void Port_ReplaySteer_FutureSight(void) {
+    SteerAction *x;
+    if (s.live && (x = Find(D_841951BC)) != NULL && x->v[F_FSHIT] >= 0) {
+        x->v[F_HIT] = x->v[F_FSHIT];
+    }
+}
+
+int Port_ReplaySteer_LiveMiss(void) {
+    SteerAction *x;
+    return s.live && (x = Find(D_841951BC)) != NULL && x->v[F_HIT] == 0;
+}
+
+int Port_ReplaySteer_HitDamage(int damage) {
+    SteerAction *x;
+    const unsigned char *state = D_84195208[D_841951BD];
+    int hp = *(unsigned short *)(D_84195200[D_841951BD] + 0x26);
+    int want;
+
+    if (!s.live || damage == 0) {
+        return damage;
+    }
+    if ((x = Find(D_841951BC)) == NULL || x->hitNext >= x->hitCount) {
+        s.nudges++; // a hit the simulator's Log does not have: the state comparison tells what came of it
+        fprintf(stderr, "[steer] %s hits for %d: not in the Log\n", Side(D_841951BC), damage);
+        return damage;
+    }
+    want = x->hits[x->hitNext++];
+    if (state[0x10] & 0x10) { // on the Substitute
+        int sub = *(const unsigned short *)(state + 0x46);
+        if (want == HIT_SUB_BREAKS) return damage < sub ? sub : damage;
+        if (want == HIT_SUB_STANDS) return damage < sub ? damage : sub - 1;
+        return damage;
+    }
+    if (want < 0) {
+        return damage;
+    }
+    if (want == 0 || x->v[F_BAND] == 1) { // a knock-out, or one that Endure or the Focus Band turns into 1 HP
+        return damage < hp ? hp : damage;
+    }
+    return want < hp ? hp - want : 0;
+}
+
+int Port_ReplaySteer_ConfusionDamage(int damage) {
+    SteerAction *x;
+    int hp = *(unsigned short *)(D_84195200[D_841951BC] + 0x26);
+
+    if (!s.live || (x = Find(D_841951BC)) == NULL || x->v[F_CONFHP] < 0 || x->v[F_CONFHP] > hp) {
+        return damage;
+    }
+    x->used[F_CONFHP] = 1;
+    return hp - x->v[F_CONFHP];
+}
+
+int Port_ReplaySteer_SwitchOrder(int side) {
+    return s.live && s.order[0] >= 0 ? s.order[0] : side;
+}
+
+int Port_ReplaySteer_Unplayed(char *out, int size) {
+    // the outcomes that must have been rolled for if the Log has them
+    static const struct {
+        int field;
+        const char *what;
+    } kMust[] = { { F_PARA, "full paralysis" },  { F_CONFHIT, "hurting itself in its confusion" },
+                  { F_LOVE, "love" },            { F_DRAG, "the Pokemon dragged out" },
+                  { F_CRIT, "a critical hit" } };
+    int count = 0, at = 0;
+
+    out[0] = 0;
+    for (int i = 0; s.live && i < s.actions; i++) {
+        SteerAction *x = &s.action[i];
+        for (size_t k = 0; k <= sizeof kMust / sizeof kMust[0]; k++) {
+            const char *what = k < sizeof kMust / sizeof kMust[0] ? kMust[k].what : "a hit";
+            int missing = k < sizeof kMust / sizeof kMust[0]
+                              ? x->v[kMust[k].field] > 0 - (kMust[k].field == F_DRAG) && !x->used[kMust[k].field]
+                              : x->hitNext < x->hitCount;
+            if (missing) {
+                count++;
+                if (at < size) at += snprintf(out + at, size - at, "%s%s of %s", at ? ", " : "", what, Side(x->side));
+            }
+        }
+    }
+    return count;
 }

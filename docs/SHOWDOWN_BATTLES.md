@@ -1,0 +1,73 @@
+# Battles decided by Pokémon Showdown
+
+In this mode Showdown's simulator decides everything in a battle and Stadium 2 only shows it. It is the first step
+towards battles whose rules do not come from the game. For now it is desktop only and covers the battles of the debug
+menu's Battle Debug screen.
+
+## Setting it up
+
+1. Install Node 22 or newer.
+2. Clone [pokemon-showdown-stateful](https://github.com/bike-noonwood/pokemon-showdown-stateful) next to the game (or into
+   its data folder), and run `npm ci` and `node build` in it. `PORT_SHOWDOWN_DIR` names another folder,
+   `PORT_SHOWDOWN_NODE` another Node.
+3. In Battle Debug, press Z until the bottom line says "Showdown decides", then start a battle. `PORT_SHOWDOWN_BATTLES=1`
+   starts with it on.
+
+## How it works
+
+The engine asks both sides for commands in one place (`func_841383B4`), and the simulator stops for commands at the same
+moments. Each stop gives one Log: the state before, the events, and the state after (`sim/STATEFUL-LOG.md` there).
+
+| Moment | What happens | Where |
+| --- | --- | --- |
+| The battle starts | Both teams go to the simulator as `gen2stadiumou` without Team Preview | `Port_ShowdownBattle_Start` |
+| Both sides have picked | The picks go to the simulator, whose next Log steers the engine's rolls and damage | `Port_ShowdownBattle_Chosen`, `replay_steer.c` |
+| The end of the turn | Played from the events, not by the game's own rules | `showdown_residual.c` |
+| Before the next pick | The game's state is compared with the Log's | `Port_ShowdownBattle_Settle` |
+
+The comparison covers what the player can see: the active Pokémon, HP, status, stats, items, PP, stat stages, types,
+weather, screens and Spikes, and conditions such as confusion or a Substitute. Counters the player cannot see (turns of
+sleep or confusion left, a Substitute's HP) are taken over from the simulator and only noted.
+
+## When the game cannot show what Showdown did
+
+Any visible difference, event the game has nothing for, or command only one of the two allows is a gap. How much a gap
+matters cannot be judged by the program, so the game crashes on purpose, with a message that names it. The battle is
+saved at the start of every turn, so it can be resumed: open Battle Debug and press Start. The simulator plays the
+recorded commands again from the same seed, and the battle goes on from the start of that turn. There is one record:
+finishing or leaving a Showdown battle removes it, and starting a new one replaces it.
+
+If the turn is resumed with the same commands, the same gap comes again. Choose something else.
+
+The data folder's `showdown/` holds:
+
+- `suspend.json`: the battle that can be resumed, with the gap's reason and Log.
+- `mismatches.log`: every gap, and every hidden counter taken over, by step and turn.
+- `last.log`: everything sent to the simulator in the last battle, and every Log.
+
+## Known differences and limits
+
+- The simulator's teams cannot say how many PP a move has: it assumes all PP Ups. The game's PP are set with the
+  protocol's `>eval` as the battle starts.
+- Rage raises Attack a stage in Showdown. Stadium 2 counts it apart; in this mode it raises Attack too.
+- After a faint, the game asks for the replacement in the middle of the end of the turn, Showdown after all of it. This
+  mode does it Showdown's way.
+- Sleep Clause counts Pokémon asleep from Rest, as in the original game and in Showdown's Stadium Sleep Clause. The
+  "Sleep Clause ignores Rest" enhancement is off in these battles.
+- The cheats that change stats or status are not known to the simulator and end in a gap.
+
+## Testing
+
+`PORT_SHOWDOWN_AUTO=1` lets the COM play both sides, `PORT_SHOWDOWN_FUZZ=<seed>` gives every Pokémon random moves and items,
+`PORT_SHOWDOWN_SEED=a,b,c,d` fixes the simulator's seed, `PORT_SHOWDOWN_ON_GAP=continue` notes gaps and goes on, and
+`PORT_SHOWDOWN_GAP_AT=<turn>` makes one. A battle without pictures takes well under a minute:
+
+```
+SCREEN_DIFF_PORT_WINDOW=320x240 SCREEN_DIFF_PORT_RESOLUTION=1x python3 -I tools/screen_diff/run.py \
+  tools/screen_diff/routes/showdown_battle.route out --port-only \
+  --port-env PORT_BOOT_SCENE=debug:17 --port-env PORT_BOOT_SCENE_CHECK=0 \
+  --port-env PORT_NO_RENDER=1 --port-env PORT_NO_RTT=1 --port-env PORT_NO_AUDIO=1 \
+  --port-env PORT_SHOWDOWN_BATTLES=1 --port-env PORT_SHOWDOWN_AUTO=1 --port-env PORT_SHOWDOWN_FUZZ=1 \
+  --port-env PORT_SHOWDOWN_SEED=1,1,1,1 --port-env PORT_SHOWDOWN_ON_GAP=continue
+cat out/port_home/showdown/mismatches.log
+```
