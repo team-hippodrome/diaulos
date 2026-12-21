@@ -10,6 +10,7 @@ gym_leader_castle_entry  # Gym Leader Castle entry
 intro  # Boot: N64 logo, opening, title; no input
 opt_full  # Options: voice, delete saved data (No/Yes), sound modes, rule edit settings, save and quit (blank save)
 options  # Options: cycle Sound, back out via Save and quit? dialog
+options_sound_modes  # Options: Sound to Dolby (surround) then Headphone (Haas), Save and quit, then Delibird's Delivery to start the SFX sequence
 rule_edit  # Options -> Rule Edit: Make rules, walk the settings; blank save
 rule_edit_name PORT_FREEZE_FRAMES=1500  # Rule Edit: rule name entry on the keyboard; blank save
 stadium_entry  # White City: Stadium cup list and the first cup's entry
@@ -79,6 +80,7 @@ cup_poke_win_crash PORT_SYNC=10457:cmd,11990:cmd,13523:cmd PORT_XCHECK_HIT=1 POR
 cup_prime_win 16200 PORT_SYNC=10931:cmd,12464:cmd,13997:cmd PORT_XCHECK_HIT=1 PORT_XCHECK_HP2=1 PORT_XCHECK_MOVES1=33,33,33,33 PORT_XCHECK_MOVES2=150,150,150,150 PORT_XCHECK_RNG=32  # Prime Cup (L100), Rental Only, 1P wins with Tackle against 1% HP COM (win screens); stopped before the post-win crash
 cup_prime_win_crash PORT_SYNC=10931:cmd,12464:cmd,13997:cmd PORT_XCHECK_HIT=1 PORT_XCHECK_HP2=1 PORT_XCHECK_MOVES1=33,33,33,33 PORT_XCHECK_MOVES2=150,150,150,150 PORT_XCHECK_RNG=32  # CRASH REPRO: cup_prime_win played to the end (SIGTRAP after the win, as cup_poke_win_crash)
 free_battle  # Free Battle 1P vs COM, Rental Only, FREE BATTLE stage
+free_battle_order_queue  # Free Battle 1P vs COM, first turn: BATTLE, first move, then Z while the turn plays out opens the order queue (Audio_PlayEnhancementMenuSound), C-up picks a move for the next turn
 free_battle_2p_gb PORT_GB_ROM=gb/red.gb PORT_GB_ROM2=gb/blue.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/red_lab.sav PORT_GB_SAVE2=replays/gb/blue_lab.sav PORT_PADS=2 PORT_XCHECK_RNG=1234  # Free Battle 1P vs 2P with Game Boy teams from two carts: Red in controller 1's Transfer Pak, Blue in controller 2's
 
 # --- academy ---

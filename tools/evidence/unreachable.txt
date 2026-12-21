@@ -107,3 +107,20 @@ func_84107D4C  Battle effect scripts: no script of D_84182154 (the only table fu
 func_84107D0C  Battle effect scripts: no script of D_84182154 (the only table func_84108654 reads; all 396 scripts walked by tools/evidence/scans/battle_scripts.py) uses command 2, so its handler is never run
 func_8413C7C0  D_84186170 is initialised to 1 in the ROM data and nothing stores to it (tools/evidence/scans/memscan.py finds only loads of its address in the fragment-79 code), so the else branch of func_8413D37C that calls it never runs
 BattleAnim_SixSlotTrail_ComputeCameraRelativeOffset  only case 1 of the trail's unk_002 calls it, and BattleAnim_SixSlotTrail_Spawn (the only place unk_002 is set) is called with the literal 0 from both its callers (fragment79_3C60B0.c:897 and :1110)
+
+# Sound driver: dead by ROM data or by the senders of audio commands (tools/evidence/audio_tables.py, 2026-12-21)
+func_8001F7A0  Audio engine: func_8001F7A0 runs only for audio-thread op 0x85 (func_80018078); every op the game queues is 01 02 03 04 06 08 10 12 41 47 49 4B 4C 82 83 E2 E3 E4 F0 F1 F2 F8 F9 FA FD (tools/evidence/audio_tables.py ops), 0x85 never
+func_80011864  Audio engine: channel->filter is set only by audio-thread op 0x13 (never queued: audio_tables.py ops) and by sequence channel command 0xB0, which no channel of the 137 sequences uses (nor 0xB3: audio_tables.py seq), so every `channel->filter != NULL` test is false
+func_80012EAC  Audio engine: sample bank caches (table type 2) never hold an entry: every sample bank table entry has cachePolicy 4 and the nine AudioSpecs' bank cache sizes are 0 (audio_tables.py tables, specs)
+func_80012C64  Audio engine: func_80012CA0 loops over the sample cache entries; all nine AudioSpecs have persistent and temporary sample cache sizes 0 and no font sample has header bit 25, which fills gAudioContext.usedSamples (audio_tables.py specs, fonts), so numEntries is 0
+func_80012528  Audio engine: func_80016C78 loops over usedSamples, filled only for samples with header bit 25; none of the 5800 samples of the 92 sound fonts has it (audio_tables.py fonts), so the sample cache allocator never runs
+func_8000D7B8  Audio synthesis: ReverbSettings.mixReverbIndex is -1 in every reverb of all nine AudioSpecs, and only func_800137AC (from the specs) and audio op 0xE6 (never queued) write it (audio_tables.py specs, ops)
+func_8000DEA8  Audio synthesis: ReverbSettings.subDelay is 0 in every reverb of all nine AudioSpecs, and only func_800137AC and audio op 0xE6 (never queued) write it (audio_tables.py specs, ops)
+func_8000E13C  Audio synthesis: ReverbSettings.subDelay is 0 in every reverb of all nine AudioSpecs, and only func_800137AC and audio op 0xE6 (never queued) write it (audio_tables.py specs, ops)
+func_8000D56C  Audio synthesis: reverb->resampleEffectOn is FALSE after func_800137AC and is set only by func_80013210 data type 9, whose other caller is audio op 0xE6, never queued (audio_tables.py ops)
+func_8000D374  Audio synthesis: reverb->resampleEffectOn is FALSE after func_800137AC and is set only by func_80013210 data type 9, whose other caller is audio op 0xE6, never queued (audio_tables.py ops)
+func_8000D8D8  Audio synthesis: no sample has codec CODEC_S8: the 92 sound fonts hold only codec 0 (ADPCM) and 5 samples (audio_tables.py fonts) and the synthetic samples (269B0.c, 10BB0.c) are codec 4
+func_8000DA2C  Audio synthesis: no sample has codec CODEC_S8: the 92 sound fonts hold only codec 0 (ADPCM) and 5 samples (audio_tables.py fonts) and the synthetic samples (269B0.c, 10BB0.c) are codec 4
+func_8000DA7C  Audio synthesis: bookOffset 3 comes from channel command 0xE6, which no channel of the 137 sequences uses (audio_tables.py seq); channel->bookOffset stays 0
+func_8000C800_Ram  Audio synthesis: reads a codec-5 stream from RAM for MEDIUM_RAM samples; every font sample is relocated to the bank table's medium 2 (cartridge) and the one RAM sample (269B0.c) is codec 4 (audio_tables.py tables, fonts)
+GbAudio_UpdateChannelIfEnabled  GB cry sequencer (340C0.c): func_800333CC case 0 updates record 0; the 251 cry records start only channels 4, 5 and 7 (audio_tables.py gb)
