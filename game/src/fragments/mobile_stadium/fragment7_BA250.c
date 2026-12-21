@@ -2416,6 +2416,11 @@ void func_83007BE4(void *arg0, s32 arg1) {
 void func_83007C5C(void *arg0, void *arg1, void *arg2) {
     f32 sp1C;
 
+    // PORT: the main menu's lower box shows the Game Boy cart's Mobile message (the Japanese game's), which the US
+    // game never has (func_800606D8 returns ""), so it stood empty under the menu: leave it out without one.
+    if (F7P(arg1)->title == NULL || F7P(arg1)->title[0] == '\0') {
+        return;
+    }
     sp1C = func_818055E0(arg0, arg1);
     WidgetResources_DrawRecords(arg0, arg1, arg2);
     func_800498C4();
