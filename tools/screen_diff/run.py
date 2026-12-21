@@ -280,8 +280,9 @@ def run_port(r, out, extra_env):
     # window shows what is drawn beside it, e.g. the summary bars with PORT_RESOLUTION=window); SCREEN_DIFF_PORT_ASPECT=16:9
     # for a widescreen picture
     # Announcer subtitles are off: ares has none, and their box covered part of the picture in every battle shot
-    # and the Mystery Gift roll fix is off: with it, the same @rng seed rolls a different gift than ares (retail) does
-    cfg = {"CVars": {"gPort": {"Subtitles": 0}, "gEnhancements": {"MysteryGiftRollFix": 0}}}
+    # and the Mystery Gift roll fix is off: with it, the same @rng seed rolls a different gift than ares (retail) does,
+    # and so are sharp portraits (render targets at the window's resolution; ares draws them at 32x32)
+    cfg = {"CVars": {"gPort": {"Subtitles": 0}, "gEnhancements": {"MysteryGiftRollFix": 0, "SharpPortraits": 0}}}
     if os.environ.get("SCREEN_DIFF_PORT_WINDOW"):
         ww, wh = (int(v) for v in os.environ["SCREEN_DIFF_PORT_WINDOW"].split("x"))
         cfg["Window"] = {"Width": ww, "Height": wh}
