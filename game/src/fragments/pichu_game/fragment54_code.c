@@ -110,6 +110,7 @@ void func_86600160(s32 arg0, s32 arg1) {
 
 extern s32 D_8660694C[][4];
 extern s32 D_86606ACC[];
+extern s32 D_86606ADC[];
 extern void Audio_PlayDefaultSound(s32);
 #define SG (*(St54Game *)&D_86606788)
 #define AB00 D_8660AB00[0]
@@ -177,7 +178,8 @@ void func_86600298(void) {
         if (idx != 0) {
             if (AB10 == idx) {
                 SG.x98++;
-            } else if (SG.x98 < D_8660694C[24][SG.x94]) {
+            // PORT: retail reads D_8660694C[24][SG.x94], past the 24 rows: D_86606ACC, then D_86606ADC (x94 is 0..4)
+            } else if (SG.x98 < (SG.x94 < 4 ? D_86606ACC[SG.x94] : D_86606ADC[SG.x94 - 4])) {
                 AB10 = idx;
                 SG.x98++;
             } else {
@@ -222,8 +224,11 @@ extern s32 D_8660670C;
 void func_86600678(void) {
     s32 i;
     s32 pad[4]; // FAKE
-    s32 flagB;
-    s32 flagA;
+    // PORT: retail never sets these before the loop. It loads them from stale stack (sp+0x48, sp+0x44) that never holds
+    // 1 there (checked in ares), so each call starts with both clear; they then carry over from one player to the next.
+    // Left unset, clang dropped both tests and the COMs always pressed a random lamp instead of the lit one.
+    s32 flagB = 0;
+    s32 flagA = 0;
     s32 r;
     s32 a0;
     s32 base;
@@ -373,7 +378,7 @@ extern s32 D_866066F4[];
 extern s32 D_86606724;
 extern s32 D_86606744;
 extern s32 D_8660674C;
-extern s32 D_86606ADC;
+extern s32 D_86606ADC[]; // PORT: indexed by S54(0x94) (was a scalar)
 
 
 void func_86600CC4(void)
@@ -641,9 +646,10 @@ void func_86601408(s32 arg0) {
 
         // D_86606B20 holds one s32 x/y pair per facing mode, at field +0x28 * 8;
         // the -8 and -4 load offsets pick that pair's x and y.
+        // PORT: from the idle pose (+0x28 == 0) retail reads the two words before the table: D_86606AFC[7], D_86606B1C
         func_87F03884(&D_86607260, 1, ptr,
-            (f32)D_86606B1C * D_80088E50[table_index] + (f32)*(s32 *)((u8 *)D_86606B20 + *(s32 *)(player + 0x28) * 2 * 4 - 8),
-            (f32)D_86606B1C * D_80087E50[table_index] + (f32)*(s32 *)((u8 *)D_86606B20 + *(s32 *)(player + 0x28) * 2 * 4 - 4),
+            (f32)D_86606B1C * D_80088E50[table_index] + (f32)(*(s32 *)(player + 0x28) == 0 ? D_86606AFC[7] : *(s32 *)((u8 *)D_86606B20 + *(s32 *)(player + 0x28) * 2 * 4 - 8)),
+            (f32)D_86606B1C * D_80087E50[table_index] + (f32)(*(s32 *)(player + 0x28) == 0 ? D_86606B1C : *(s32 *)((u8 *)D_86606B20 + *(s32 *)(player + 0x28) * 2 * 4 - 4)),
             -260.0f, angle - 0x3FFF,
             (Port_IdoU32ToF32(rand0) / 4294967296.0f) * 0.7f * 6.0f,
             (rand1 % 5) + 2);
@@ -1993,17 +1999,18 @@ f32 D_86606884[18] = { 0.0f, 50.0f, 2210.0f, 0.0f, 50.0f, 0.0f, 750.0f, 300.0f, 
 f32 D_866068CC[32] = { -325.0f, 450.0f, -325.0f, 50.0f, -50.0f, 250.0f, -600.0f, 250.0f, 325.0f, 450.0f, 325.0f, 50.0f, 600.0f, 250.0f, 50.0f, 250.0f, -325.0f, -50.0f, -325.0f, -450.0f, -50.0f, -250.0f, -600.0f, -250.0f, 325.0f, -50.0f, 325.0f, -450.0f, 600.0f, -250.0f, 50.0f, -250.0f }; // PORT: big-endian float bytes in the decomp
 s32 D_8660694C[24][4] = { 0x1, 0x2, 0x3, 0x4, 0x1, 0x2, 0x4, 0x3, 0x1, 0x3, 0x2, 0x4, 0x1, 0x3, 0x4, 0x2, 0x1, 0x4, 0x2, 0x3, 0x1, 0x4, 0x3, 0x2, 0x2, 0x1, 0x3, 0x4, 0x2, 0x1, 0x4, 0x3, 0x2, 0x3, 0x1, 0x4, 0x2, 0x3, 0x4, 0x1, 0x2, 0x4, 0x1, 0x3, 0x2, 0x4, 0x3, 0x1, 0x3, 0x1, 0x2, 0x4, 0x3, 0x1, 0x4, 0x2, 0x3, 0x2, 0x1, 0x4, 0x3, 0x2, 0x4, 0x1, 0x3, 0x4, 0x1, 0x2, 0x3, 0x4, 0x2, 0x1, 0x4, 0x1, 0x2, 0x3, 0x4, 0x1, 0x3, 0x2, 0x4, 0x2, 0x1, 0x3, 0x4, 0x2, 0x3, 0x1, 0x4, 0x3, 0x1, 0x2, 0x4, 0x3, 0x2, 0x1 };
 s32 D_86606ACC[4] = { 0x0, 0x0, 0x0, 0x0 };
-s32 D_86606ADC = 0x1;
-static s32 sPad_86606AE0[7] = { 0xC, 0xF, 0x14, 0x19, 0x0, 0x0, 0x64 };
+// PORT: one table (the decomp had the first word as D_86606ADC and the rest as unused padding, which clang dropped):
+// how much later the first lamp's successor is announced, by COM level (S54(0x94), 1..4)
+s32 D_86606ADC[8] = { 0x1, 0xC, 0xF, 0x14, 0x19, 0x0, 0x0, 0x64 };
 s32 D_86606AFC[8] = { 20, 231, 20, 80, 174, 159, -125, 150 }; // PORT: big-endian words in the decomp
 s32 D_86606B1C = 0x5;
 s32 D_86606B20[8] = { 0x0, 0xDC, 0x0, -0x14, 0x82, 0x82, -0x82, 0x82 };
 s32 D_86606B40[4][2] = { { -0x14, 0x14 }, { 0x0, 0x3C }, { 0x5, -0xA }, { 0x19, 0x14 } };
 s32 D_86606B60 = 0x0;
-s32 D_86606B64[7] = { -0x154, 0xCC, 0x195, 0xCC, -0x154, -0x155, 0x195 };
-s32 D_86606B80[4][4] = { { -0x155, -0x118, -0x118, -0x8C }, { -0x1A4, 0x140, 0x140, 0x1C2 }, { 0xAA, -0x118, -0x118, -0x8C }, { -0x1A4, 0x140, 0x140, 0x1C2 } };
-s32 D_86606BC0[4][4] = { { 0xAA, 0x112, 0x86, 0xCC }, { 0xCC, 0x112, 0x86, 0xCC }, { 0xCC, -0xBA, -0x146, -0x100 }, { -0x100, -0xBA, -0x146, -0x100 } };
-static s32 sPad_86606C00[2] = { -0x100, 0x0 };
+// PORT: the reads past the end of these three tables hit the next one on the N64; the words they reach are repeated here
+s32 D_86606B64[8] = { -0x154, 0xCC, 0x195, 0xCC, -0x154, -0x155, 0x195, -0x155 }; // [7] is D_86606B80[0][0]
+s32 D_86606B80[5][4] = { { -0x155, -0x118, -0x118, -0x8C }, { -0x1A4, 0x140, 0x140, 0x1C2 }, { 0xAA, -0x118, -0x118, -0x8C }, { -0x1A4, 0x140, 0x140, 0x1C2 }, { 0xAA } }; // [3][4] is D_86606BC0[0][0]
+s32 D_86606BC0[5][4] = { { 0xAA, 0x112, 0x86, 0xCC }, { 0xCC, 0x112, 0x86, 0xCC }, { 0xCC, -0xBA, -0x146, -0x100 }, { -0x100, -0xBA, -0x146, -0x100 }, { -0x100 } }; // [3][4] is 0x86606C00
 u32 D_86606C08[71] = { 0x0C00FFFF, 0x05000000, 0x0B00001E, 0x00000000, 0x014000F0, 0x0000000F, 0x00000000, 0x000003E8, 0x08000000, PORT_N64_FUNC(0x8660265C) /* func_8660265C */, 0x00000000, 0x05000000, 0x0D000000, 0x05000000, 0x14000000, 0x002D0019, 0xFFFFFF28, 0x08000000, PORT_N64_FUNC(0x866026B8) /* func_866026B8 */, 0x00000000, 0x14000000, 0x002D0019, 0x80808028, 0x08000000, PORT_N64_FUNC(0x86602720) /* func_86602720 */, 0x00000000, 0x16646464, 0x05000000, 0x1F00FFFF, 0x00000000, 0x00000000, 0xFFFF0000, 0x00640064, 0x00640000, 0x06000000, 0x0F000001, 0x05000000, 0x0A000000, PORT_N64_DATA(0x866071A0) /* D_866071A0 */, 0x06000000, 0x0F000000, 0x05000000, 0x0A000000, PORT_N64_DATA(0x866071B8) /* D_866071B8 */, 0x06000000, 0x0F000003, 0x05000000, 0x0A000000, PORT_N64_DATA(0x80126420) /* D_80126420 */, 0x06000000, 0x0F000000, 0x05000000, 0x0A000000, PORT_N64_DATA(0x866071D0) /* D_866071D0 */, 0x06000000, 0x0F000000, 0x05000000, 0x03000000, PORT_N64_DATA(0x87F0F620) /* D_87F0F620 */, 0x06000000, 0x0F000001, 0x05000000, 0x0A000000, PORT_N64_DATA(0x866071E8) /* D_866071E8 */, 0x06000000, 0x06000000, 0x06000000, 0x03000000, PORT_N64_DATA(0x87F0F530) /* D_87F0F530 */, 0x06000000, 0x01000000 };
 u32 D_86606D24[44] = { 0x0C00FFFF, 0x05000000, 0x0B00001E, 0x00000000, 0x014000F0, 0x0000000F, 0x00000000, 0x000003E8, 0x08000000, PORT_N64_FUNC(0x8660265C) /* func_8660265C */, 0x00000000, 0x05000000, 0x0D000000, 0x05000000, 0x14000000, 0x002D0019, 0xFFFFFF28, 0x08000000, PORT_N64_FUNC(0x866026B8) /* func_866026B8 */, 0x00000000, 0x14000000, 0x002D0019, 0x80808028, 0x08000000, PORT_N64_FUNC(0x86602720) /* func_86602720 */, 0x00000000, 0x16646464, 0x05000000, 0x1F00FFFF, 0x00000000, 0x00000000, 0xFFFF0000, 0x00640064, 0x00640000, 0x06000000, 0x0F000000, 0x05000000, 0x0A000000, PORT_N64_DATA(0x86607200) /* D_86607200 */, 0x06000000, 0x06000000, 0x06000000, 0x06000000, 0x01000000 };
 s32 D_86606DD4[8] = { -0x159, 0x64, 0x159, 0x64, -0x159, -0x186, 0x159, -0x186 };
@@ -2410,9 +2417,13 @@ s32 func_866056B8(void) {
         }
     }
     if (D_8660674C == *(s32 *)(&D_86606788 + 0x0)) {
-        *(s32 *)(D_8660A990 + i * 0x58 + 0x40) = guRandom() % D_86606724 - 5;
-        *(s32 *)(D_8660A990 + 0x15C + *(s32 *)(&D_86606788 + 0x5C) * 4) = *(s32 *)(&D_86606788 + 0x60);
-        *(s32 *)(D_8660A990 + 0x15C + *(s32 *)(&D_86606788 + 0x60) * 4) = 2;
+        // PORT: the three stores ran past the records. i is 4 here, so the first one lands on 0x8660AB30 (D_8660AB30[0],
+        // only used by the intro's camera): only its draw matters. D_8660A990 + 0x15C is D_8660AAEC, the lit lamps, a
+        // separate object on the host: the next lamp lights up early there (button x60, 5 or 6). D_8660AAEC[5..6] is
+        // D_8660AB00, the lit A/B buttons.
+        guRandom();
+        D_8660AAEC[*(s32 *)(&D_86606788 + 0x5C)] = *(s32 *)(&D_86606788 + 0x60);
+        D_8660AB00[*(s32 *)(&D_86606788 + 0x60) - 5] = 2;
         *(s32 *)(&D_86606788 + 0x40 + *(s32 *)(&D_86606788 + 0x5C) * 4) = 2;
         *(s32 *)(&D_86606788 + 0x60 + *(s32 *)(&D_86606788 + 0x5C) * 4) = *(s32 *)(&D_86606788 + 0x60);
         Audio_PlayDefaultSound(0x2F03);
