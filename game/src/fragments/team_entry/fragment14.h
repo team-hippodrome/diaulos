@@ -117,7 +117,6 @@ typedef struct Fragment14RentalList {
     /* 0x137FB */ u8 deckCount;
     /* 0x137FC */ u8 storage[0xDC0];    // the rows' names (func_81307D08)
     s16 portScrollRows; // PORT: how many rows state 8 slides by (1, or a page: better rental navigation)
-    u8 portEditing;     // PORT: the detail window (state 11) is on the hovered party slot's own entry
 } Fragment14RentalList;
 
 // The box view (fragment14_1025F0.c): three party panels in a ring. N64 state + 0xD18, over the grid and the list.

@@ -83,9 +83,8 @@ shiny, or turns it back. On the rental list it opens the item list for the party
 the empty slot, for the Pokémon picked last).
 
 With the **Better rental navigation** enhancement on (the default), the rental list also uses these buttons: Z moves
-along the party's slots, A on the list replaces the Pokémon there (or edits it, when it is the same one), B takes it
-out, Start goes on once there are enough Pokémon for a battle, C-Up and C-Down turn a page, and C-Left opens the trainer
-memory, except in Free Battle.
+along the party's slots, A on the list replaces the Pokémon there, B takes it out, Start goes on once there are
+enough Pokémon for a battle, C-Up and C-Down turn a page, and C-Left opens the trainer memory, except in Free Battle.
 
 With the **Stick as D-pad** enhancement on (the default), the analog stick also works as the D-pad in the menus, except
 where the game uses the stick itself (mini-games, My Room's cursor) and on the hue choice card.

@@ -341,7 +341,6 @@ void func_81307DC0(Fragment14RentalList *arg0, struct Fragment14State *arg1, s32
 
     arg0->scroll = 0;
     arg0->portScrollRows = 1; // PORT
-    arg0->portEditing = 0;    // PORT
     arg0->owner = arg1;
     arg0->controller = arg2;
     arg0->state = 1;
@@ -605,15 +604,8 @@ void func_81308E3C(Fragment14RentalList *arg0) {
     if (status > 0) {
         arg0->state = 3;
     }
-    page = func_81307204(arg0->page, arg0->row);
-    if (status > 0 && arg0->portEditing) { // PORT: the window drew the party's copy of the icon again (LZ shiny)
-        PartyPanelEntry *edited = &arg0->owner->party.base.entries[func_8160A920(&arg0->owner->party.base)];
-
-        memcpy(page->entries[arg0->column].icon, edited->icon, sizeof(edited->icon));
-        arg0->portEditing = 0;
-        arg0->dirty = 1;
-    }
     if (status == 1) {
+        page = func_81307204(arg0->page, arg0->row);
         if (func_81304444(&arg0->owner->party, &page->entries[arg0->column], value) != 0) {
             arg0->dirty = 1;
         }
@@ -629,7 +621,6 @@ void func_81308F54(Fragment14RentalList *arg0) {
     Fragment14RentalPage *page;
     PartyPanelEntry *entry;
     s32 mode;
-    s32 i; // PORT
     s32 flags[8];
     s16 offset[4];
     s16 rect[4];
@@ -646,14 +637,6 @@ void func_81308F54(Fragment14RentalList *arg0) {
         func_813049AC(party, position);
         func_81304788(party, flags, func_8160A920(&party->base));
         mode = func_81302BB0(party) ? 0x98 : 0x92;
-        // PORT: better rental navigation: on the hovered party slot's own Pokemon, A edits it (its item so far, not
-        // the list's)
-        i = Fragment14_PortHoveredEntry(party);
-        arg0->portEditing =
-            i >= 0 && PARTY_PANEL_ENTRY_ID(entry) == PARTY_PANEL_ENTRY_ID(&party->base.entries[i]);
-        if (arg0->portEditing) {
-            entry = &party->base.entries[i];
-        }
         func_8130EB04(&arg0->owner->detail, arg0->controller, entry, 0, (unk_D_8130EB04 *)flags,
                       (unk_func_8130D45C *)rect, (unk_func_8130D45C *)position, mode);
         func_800226C0(144);

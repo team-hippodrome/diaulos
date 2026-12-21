@@ -945,7 +945,7 @@ s32 func_81304444(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2) {
 s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     s32 i;
     PartyPanelEntry *entry;
-    s32 hovered = Fragment14_PortHoveredEntry(arg0); // PORT: the Pokemon a pick would replace doesn't block it
+    s32 hovered = Fragment14_PortHoveredEntry(arg0); // PORT: the Pokemon a pick would replace only blocks itself
 
     if (arg1->species == 0) {
         return 0;
@@ -955,8 +955,8 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     }
     for (i = 0; i < 6; i++) {
         entry = &arg0->base.entries[i];
-        if (entry->species != 0 && i != hovered) {
-            if (func_80071210(arg0->owner->data->unk_940) != 0) {
+        if (entry->species != 0) {
+            if (i == hovered || func_80071210(arg0->owner->data->unk_940) != 0) { // PORT: hovered
                 if (PARTY_PANEL_ENTRY_ID(arg1) == PARTY_PANEL_ENTRY_ID(entry)) {
                     return 0;
                 }
