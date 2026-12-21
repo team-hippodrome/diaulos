@@ -238,5 +238,13 @@ s32 Fragment13_GetGroupedListItem(struct Fragment13GroupedList *arg0, s32 group,
 void func_824050A8(void *arg0, f32 arg1);
 void func_82405494(void *arg0, void *arg1, void *arg2, f32 arg3);
 void func_82406560(void *arg0);
+// PORT: My Room in a widescreen picture (fragment13_EEC50.c)
+s32 MyRoom_WideMargin(void);
+s32 MyRoom_FrameShift(void);
+void MyRoom_BeginWide2D(void);
+void MyRoom_EndWide2D(void);
+void MyRoom_SetViewScissor(void);
+void MyRoom_DrawWideBackdrop(void);
+void MyRoom_BuildUpFrameEdgeInMargins(void);
 
 #endif // _FRAGMENT13_H_

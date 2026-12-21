@@ -18,10 +18,12 @@ s32 GfxRect_ClipToScissor(S1_unk_D_800A7440 *arg0);
 // PORT: 2D drawing past the 4:3 frame's sides in a widescreen picture (see 7A50.c gPortWide2DMargin)
 extern s32 gPortWide2DMargin;
 void Gfx_SetWide2DMargin(s32 margin, s32 screenWidth);
-// PORT: gSPTextureRectangle, or its wide form (signed coordinates) while gPortWide2DMargin is set
+// PORT: gSPTextureRectangle, or its wide form (signed coordinates) while gPortWide2DMargin is set and the rectangle
+// starts left of x 0 or above y 0 (the plain form's coordinates are unsigned). Only then: smooth motion's 2D in-between
+// pictures pair plain rectangles only, so a panel sliding inside the screen (My Room's decoration list) keeps them.
 #define gSPPortTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy)                                      \
     do {                                                                                                         \
-        if (gPortWide2DMargin > 0) {                                                                             \
+        if (gPortWide2DMargin > 0 && ((xl) < 0 || (yl) < 0)) {                                                   \
             gSPWideTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy);                                \
         } else {                                                                                                 \
             gSPTextureRectangle(pkt, xl, yl, xh, yh, tile, s, t, dsdx, dtdy);                                    \
