@@ -79,7 +79,8 @@ then on.
 | Analog stick | W / A / S / D | Left stick |
 
 LZ is an extra button of the port (it has no N64 counterpart). On a Pokémon's hue choice card it makes the Pokémon
-shiny, or turns it back. With the **Stick as D-pad** enhancement on (the default), the analog stick also works as the
+shiny, or turns it back. On the rental list it opens the item list for the Pokémon picked last (the **Better rental
+navigation** enhancement). With the **Stick as D-pad** enhancement on (the default), the analog stick also works as the
 D-pad in the menus, except where the game uses the stick itself (mini-games, My Room's cursor) and on the hue choice
 card.
 

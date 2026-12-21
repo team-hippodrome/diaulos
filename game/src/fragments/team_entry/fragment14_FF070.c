@@ -11,6 +11,8 @@
 #include "728D0.h"
 #include "audio_cue_dispatch.h"
 #include "controller.h"
+#include "DiaulosPort.h" // PORT: LZ
+#include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 
 // The rental list: the deck pages (fragment14_FF070.c) the rental screen scrolls through, four Pokemon per page.
 
@@ -818,6 +820,16 @@ void func_81309928(Fragment14RentalList *arg0) {
     a1 = controller->buttonsRepeat;
     arg0->scale = 16.0f;
     v1 = controller->buttonsRepeat;
+    if (Port_Enh_RentalNavigationEnabled() && Port_LZPressed(arg0->controller)) { // PORT: LZ edits a held item
+        if (Fragment14_PortEditItem(&arg0->owner->party) != 0) {
+            func_800226C0(2);
+            arg0->state = 4;
+        } else {
+            func_800226C0(5);
+        }
+        arg0->dirty = 1;
+        return;
+    }
     if (v1 & 0x8000) { func_81308F54(arg0); }
     else if (v1 & 0x4000) { func_8130911C(arg0); }
     else if (v1 & 0x1000) { func_813091E0(arg0); }
@@ -965,6 +977,9 @@ void func_8130A044(Fragment14RentalList *arg0, void *arg1) {
 
     dirty = 0;
     prev = D_8009F860;
+    if (Port_Enh_RentalNavigationEnabled()) {
+        Port_LZClaim(); // PORT: LZ is the list's own button here, not a second Z
+    }
     mode = arg0->state;
     switch (arg0->state) {
     case 1:

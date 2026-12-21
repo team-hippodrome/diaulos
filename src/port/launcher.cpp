@@ -2706,6 +2706,11 @@ class LauncherWindow : public Ship::GuiWindow {
                 "learned about its trainers: their teams, the moves seen and Speed estimates. Kept beside the save.",
                 Port_Enh_TrainerMemoryEnabled() != 0);
         if (c >= 0) Port_Enh_SetTrainerMemoryEnabled(c == 0);
+        c = row("Better rental\nnavigation", "rental-navigation",
+                "On the rental list, press LZ to change the held item of the Pokémon you picked last, without\n"
+                "opening its card or going through the whole party.",
+                Port_Enh_RentalNavigationEnabled() != 0);
+        if (c >= 0) Port_Enh_SetRentalNavigationEnabled(c == 0);
         c = row("Stick as D-pad", "analog-to-digital",
                 "The analog stick also works as the D-pad in the menus, except where the game uses the stick\n"
                 "itself (mini-games, My Room's cursor) and on the hue choice card.",

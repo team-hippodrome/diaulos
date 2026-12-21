@@ -79,6 +79,29 @@ Frag14Record D_81312054[2] = {
 s32 func_81302BB0(Fragment14PartyPanel *arg0) {
     return arg0->unk_4DBC >= 0;
 }
+
+// PORT: LZ on the rental list (hippodrome-utils docs/specs/BETTER_RENTAL_NAVIGATION.md): the item grid for the Pokemon
+// in the slot under the panel's cursor, through states 18 and 10, which retail runs over the whole party. The cursor
+// waits on the next empty slot while the list takes input: there, it is the last Pokemon picked. 0: nothing to edit.
+s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0) {
+    s32 cursor = func_8160A920(&arg0->base);
+    s32 slot = cursor;
+
+    if (arg0->base.entries[slot].species == 0) {
+        slot = func_8160A8DC(&arg0->base) - 1;
+    }
+    if (arg0->state != 0xD || slot < 0 || !func_8130CE30(&arg0->owner->detail)) { // (no grid: the rules allow no items)
+        return 0;
+    }
+    arg0->portItemEdit = 1;
+    arg0->portItemReturn = cursor;
+    arg0->savedOrder[slot] = arg0->base.entries[slot].item;
+    func_8160A928(&arg0->base, slot);
+    arg0->state = 0x12;
+    arg0->dirty = 1;
+    return 1;
+}
+
 s32 func_81302BC0(Fragment14PartyPanel *arg0) {
     s32 var_v1;
 
@@ -234,6 +257,7 @@ void func_81302EE4(Fragment14PartyPanel *arg0, struct Fragment14State *arg1, con
     }
     arg0->unk_4DB0 = 0;
     arg0->unk_4DBC = -1;
+    arg0->portItemEdit = 0; // PORT
     if (func_81302C40(arg0) != 0) {
         arg0->state = 1;
         arg0->unk_4DA4 = 0.0f;
@@ -294,6 +318,7 @@ void func_81303248(Fragment14PartyPanel *arg0) {
     s32 value = func_8160A920(&arg0->base);
     if (func_8130A708(&arg0->owner->list)) {
         s32 valid = func_81302BB0(arg0);
+        arg0->portItemEdit = 0; // PORT
         func_8160B9A0(&arg0->base, value, valid);
         arg0->state = 0xD;
         arg0->dirty = 1;
@@ -484,6 +509,18 @@ void func_813038D0(Fragment14PartyPanel *arg0) {
     order = func_81306B0C((u8 *)&arg0->owner->grid);
     index = func_8160A920(&arg0->base);
     if (order == -1) {
+        return;
+    }
+    if (arg0->portItemEdit) { // PORT: LZ edits this one item, then back to the list
+        if (order >= 0) {
+            arg0->base.entries[index].item = order;
+        }
+        func_800226C0(order >= 0 ? 2 : 3);
+        func_8130F5AC(&arg0->owner->detail);
+        Fragment14_BeginGridClose((u8 *)&arg0->owner->grid);
+        func_8160A928(&arg0->base, arg0->portItemReturn);
+        arg0->state = 0xC;
+        arg0->dirty = 1;
         return;
     }
     if (order >= 0) {

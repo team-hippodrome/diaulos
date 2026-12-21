@@ -115,6 +115,12 @@ void Port_Enh_SeedCupRolled(const unsigned char* team);
 int Port_Enh_AnalogToDigitalEnabled(void);
 void Port_Enh_SetAnalogToDigitalEnabled(int on);
 
+// Better rental navigation (BETTER_RENTAL_NAVIGATION): gEnhancements.RentalNavigation, ON by default
+// (PORT_RENTAL_NAVIGATION=0/1 overrides it). So far Stadium 2's own part of it: on the rental list (fragment14) LZ
+// edits a picked Pokémon's held item. The buttons shared with Stadium Zero and 1 wait for hippodrome-utils.
+int Port_Enh_RentalNavigationEnabled(void);
+void Port_Enh_SetRentalNavigationEnabled(int on);
+
 // Stat Exp difficulty (STATEXP_DIFFICULTY): a Minimum and a Maximum for rental Pokémon and for the opponents'
 // (hu_se_side), each Vanilla (the default), a preset or Custom. CVars gEnhancements.StatExp.<Rental|Opponent>.<Min|Max>
 // (the mode) and .<Min|Max>Custom (the Custom value). PORT_STATEXP=<rental min>,<rental max>,<opponent min>,<opponent

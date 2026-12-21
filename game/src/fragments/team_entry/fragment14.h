@@ -245,6 +245,8 @@ typedef struct Fragment14PartyPanel {
     /* 0x4DBD */ u8 state;
     /* 0x4DBE */ u8 savedOrder[6];
     /* 0x4DC4 */ u8 unk_4DC4;
+    u8 portItemEdit;   // PORT: states 18 and 10 edit one Pokemon's item for the rental list (LZ)
+    u8 portItemReturn; // PORT: the slot the cursor goes back to after it
 } Fragment14PartyPanel;
 
 // The whole screen (D_81317800).
@@ -598,6 +600,7 @@ s32 func_81304444(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2);
 s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1);
 void func_81304788(Fragment14PartyPanel *arg0, s32 *arg1, s32 arg2);
 s32 func_81304AD0(Fragment14PartyPanel *arg0);
+s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0); // PORT: LZ on the rental list
 
 f32 func_81306F74(Fragment14RentalList *arg0, s16 *arg1);
 void func_8130728C(Fragment14RentalList *arg0, void *arg1, s32 arg2, s32 arg3);
