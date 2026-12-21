@@ -2,7 +2,7 @@
 #include "290C0.h"
 #include "audio_functions.h"
 #include "26CC0.h"
-#include "enhancements/enhancements.h" // PORT: Port_GlcExtra_TakeCalOpening
+#include "enhancements/enhancements.h" // PORT: Port_GlcExtra_TakeCalOpening, Port_GlcCup_WinLine
 #include "638E0.h"
 #include "63CF0.h"
 #include "audio_cue_dispatch.h"
@@ -1303,6 +1303,12 @@ void func_8002B2FC(void) {
         func_80021ED8(38);
     }
     if (D_800D1B78[0][9] != 0) {
+        // PORT: the castle's Cup format moves the castle's and Kanto's clear lines to its cups' last fights (glc_cups.c)
+        s32 cupLine = Port_GlcCup_WinLine();
+        if (cupLine >= 0) {
+            func_800314D4(cupLine);
+            return;
+        }
         switch (D_80090B94) {
         case 14:
             func_800314D4(8362);
