@@ -2707,8 +2707,9 @@ class LauncherWindow : public Ship::GuiWindow {
                 Port_Enh_TrainerMemoryEnabled() != 0);
         if (c >= 0) Port_Enh_SetTrainerMemoryEnabled(c == 0);
         c = row("Better rental\nnavigation", "rental-navigation",
-                "On the rental list, press LZ to change the held item of the Pokémon you picked last, without\n"
-                "opening its card or going through the whole party.",
+                "On the rental list, Z moves along your party: A replaces and B removes the Pokémon there, LZ edits\n"
+                "its held item. Start goes on with enough for a battle, C-Up / C-Down turn a page and C-Left opens\n"
+                "the trainer memory.",
                 Port_Enh_RentalNavigationEnabled() != 0);
         if (c >= 0) Port_Enh_SetRentalNavigationEnabled(c == 0);
         c = row("Stick as D-pad", "analog-to-digital",

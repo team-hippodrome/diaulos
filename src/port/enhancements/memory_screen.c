@@ -3,7 +3,7 @@
 // func_8131058C) of a cup or a Gym Leader Castle room, a C button opens a list of its trainers with what the player has
 // learned about each: its name once reached, its team, the moves seen and the speed estimates. D-pad or C-Up / C-Down
 // moves through the list; B, C-Left or C-Right closes it. The dialog keeps running under it, but sees no buttons while
-// it is open.
+// it is open. The rental list that follows opens it with C-Left (func_8130A044, BETTER_RENTAL_NAVIGATION.md).
 //
 // This file keeps the screen's state on the game thread and publishes what it shows each frame; memory_screen.cpp
 // draws it with ImGui over the game's picture, so nothing of it is left in the game's frame buffer when it closes.
@@ -34,6 +34,7 @@
 #define MS_BTN_DDOWN 0x0400
 #define MS_BTN_CUP 0x0008
 #define MS_BTN_CDOWN 0x0004
+#define MS_BTN_CLEFT 0x0002
 #define MS_BTN_CANY 0x000F
 
 // func_800226C0's sounds: 1 the cursor moving and 3 backing out (as the dialog plays them, func_8131058C), 2 the
@@ -258,7 +259,7 @@ static void Utf8(const void* game_text, char* out, s32 size) {
     Port_TextToUtf8((const char*)game_text, out, size);
 }
 
-static void Publish(void) {
+static void Publish(s32 hint) {
     static PortEnhMemoryView v;
     const hu_tm* tm = Port_Enh_Memory();
     const hu_tm_trainer* t;
@@ -266,6 +267,7 @@ static void Publish(void) {
 
     memset(&v, 0, sizeof v);
     v.open = hu_window_anim_visible(&sAnim);
+    v.hint = hint;
     v.size = hu_window_anim_size(&sAnim);
     v.fill = hu_window_anim_fill(&sAnim);
     v.rows = sRows;
@@ -326,7 +328,9 @@ static void TakeButtons(ControllerState* c) {
     c->buttonsReleased = 0;
 }
 
-s32 Port_EnhEntryDialogFrame(s32 pad) {
+// One frame with controller `pad`: the buttons in `openButtons` open the screen (0: it can't open this frame), `hint` is
+// what the corner says while it is closed.
+static s32 MemoryFrame(s32 pad, u16 openButtons, s32 hint) {
     ControllerState* c = (pad >= 0 && pad < 4) ? &D_800CE060[pad] : NULL;
     const OSTime now = osGetTime();
     u16 pressed, repeat;
@@ -347,7 +351,7 @@ s32 Port_EnhEntryDialogFrame(s32 pad) {
     pressed = c->buttonsPressed;
     repeat = c->buttonsRepeat;
     if (!hu_window_anim_visible(&sAnim)) {
-        if (pressed & MS_BTN_CANY) {
+        if (pressed & openButtons) {
             func_800226C0(SFX_OPEN);
             hu_window_anim_set(&sAnim, true);
             took = 1;
@@ -369,6 +373,14 @@ s32 Port_EnhEntryDialogFrame(s32 pad) {
     }
     if (took) TakeButtons(c);
     hu_window_anim_tick(&sAnim);
-    Publish();
+    Publish(hint);
     return took;
+}
+
+s32 Port_EnhEntryDialogFrame(s32 pad) {
+    return MemoryFrame(pad, MS_BTN_CANY, PORT_MEM_HINT_C);
+}
+
+s32 Port_EnhRentalListFrame(s32 pad, s32 input, s32 hint) {
+    return MemoryFrame(pad, input ? MS_BTN_CLEFT : 0, hint ? PORT_MEM_HINT_CLEFT : PORT_MEM_HINT_NONE);
 }

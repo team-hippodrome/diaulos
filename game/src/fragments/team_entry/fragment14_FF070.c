@@ -12,7 +12,9 @@
 #include "audio_cue_dispatch.h"
 #include "controller.h"
 #include "DiaulosPort.h" // PORT: LZ
+#include "enhancements/battle_cards.h" // PORT: the trainer memory screen
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
+#include "hippodrome/rental_nav.h" // PORT
 
 // The rental list: the deck pages (fragment14_FF070.c) the rental screen scrolls through, four Pokemon per page.
 
@@ -338,6 +340,8 @@ void func_81307DC0(Fragment14RentalList *arg0, struct Fragment14State *arg1, s32
     s32 i;
 
     arg0->scroll = 0;
+    arg0->portScrollRows = 1; // PORT
+    arg0->portEditing = 0;    // PORT
     arg0->owner = arg1;
     arg0->controller = arg2;
     arg0->state = 1;
@@ -539,17 +543,17 @@ void func_8130881C(Fragment14RentalList *arg0, void *arg1) {
         break;
     case 8:
         Gfx_SetScissorRect(&D_800D0510, (s16)x, (s16)y, 0x1F5, 0x86);
-        s1 = (s16)(s32)((f32)y - 47.0f * r);
+        s1 = (s16)(s32)((f32)y - 47.0f * r * arg0->portScrollRows); // PORT: by portScrollRows rows (retail: one)
         if (arg0->delay > 0) {
-            page = arg0->page->prev;
-            for (i = 0; i != 0xBC; i += 0x2F) {
+            page = func_81307204(arg0->page, 6 - arg0->portScrollRows); // PORT: (a ring of six; retail: prev)
+            for (i = 0; i != 0x2F * (3 + arg0->portScrollRows); i += 0x2F) {
                 func_81308078(arg0, (s16)x, (s16)(s1 + i), pos[0], pos[1], page);
                 page = page->next;
             }
         } else {
             page = arg0->page;
-            for (i = 0; i != 0xBC; i += 0x2F) {
-                func_81308078(arg0, (s16)x, (s16)(s1 + i - 0x2F), pos[0], pos[1], page);
+            for (i = 0; i != 0x2F * (3 + arg0->portScrollRows); i += 0x2F) {
+                func_81308078(arg0, (s16)x, (s16)(s1 + i - 0x2F * arg0->portScrollRows), pos[0], pos[1], page);
                 page = page->next;
             }
         }
@@ -601,8 +605,15 @@ void func_81308E3C(Fragment14RentalList *arg0) {
     if (status > 0) {
         arg0->state = 3;
     }
+    page = func_81307204(arg0->page, arg0->row);
+    if (status > 0 && arg0->portEditing) { // PORT: the window drew the party's copy of the icon again (LZ shiny)
+        PartyPanelEntry *edited = &arg0->owner->party.base.entries[func_8160A920(&arg0->owner->party.base)];
+
+        memcpy(page->entries[arg0->column].icon, edited->icon, sizeof(edited->icon));
+        arg0->portEditing = 0;
+        arg0->dirty = 1;
+    }
     if (status == 1) {
-        page = func_81307204(arg0->page, arg0->row);
         if (func_81304444(&arg0->owner->party, &page->entries[arg0->column], value) != 0) {
             arg0->dirty = 1;
         }
@@ -618,6 +629,7 @@ void func_81308F54(Fragment14RentalList *arg0) {
     Fragment14RentalPage *page;
     PartyPanelEntry *entry;
     s32 mode;
+    s32 i; // PORT
     s32 flags[8];
     s16 offset[4];
     s16 rect[4];
@@ -634,6 +646,14 @@ void func_81308F54(Fragment14RentalList *arg0) {
         func_813049AC(party, position);
         func_81304788(party, flags, func_8160A920(&party->base));
         mode = func_81302BB0(party) ? 0x98 : 0x92;
+        // PORT: better rental navigation: on the hovered party slot's own Pokemon, A edits it (its item so far, not
+        // the list's)
+        i = Fragment14_PortHoveredEntry(party);
+        arg0->portEditing =
+            i >= 0 && PARTY_PANEL_ENTRY_ID(entry) == PARTY_PANEL_ENTRY_ID(&party->base.entries[i]);
+        if (arg0->portEditing) {
+            entry = &party->base.entries[i];
+        }
         func_8130EB04(&arg0->owner->detail, arg0->controller, entry, 0, (unk_D_8130EB04 *)flags,
                       (unk_func_8130D45C *)rect, (unk_func_8130D45C *)position, mode);
         func_800226C0(144);
@@ -667,6 +687,8 @@ void func_813091E0(Fragment14RentalList *arg0) {
         arg0->dirty = 1;
         arg0->state = 4;
         func_800226C0(2);
+    } else if (Port_Enh_RentalNavigationEnabled()) {
+        func_800226C0(5); // PORT: not enough Pokemon yet
     }
 }
 
@@ -755,6 +777,7 @@ void func_813095C4(Fragment14RentalList *arg0, u16 arg1, s32 arg2) {
                 arg0->timer = 0;
             }
             arg0->delay = -arg1;
+            arg0->portScrollRows = 1; // PORT
             arg0->state = 8;
         }
     }
@@ -781,8 +804,45 @@ void func_81309740(Fragment14RentalList *arg0, s32 arg1, s32 arg2) {
         arg0->page = arg0->page->next;
         arg0->timer = (arg2 != 0) ? (arg0->timer - (u16)arg1) : 0;
         arg0->delay = (u16)arg1;
+        arg0->portScrollRows = 1; // PORT
         arg0->state = 8;
     }
+}
+
+// PORT: better rental navigation: C-Up / C-Down move by a page, the three rows shown (hu_rn_page; retail scrolls one
+// row). The rows slide in from the ring of six pages, so there is one ready for each row of the step.
+static void Fragment14_PortScrollPage(Fragment14RentalList *arg0, s32 down) {
+    hu_rn_grid from;
+    hu_rn_grid to;
+    s32 rows;
+    s32 i;
+
+    from.first_row = arg0->scroll;
+    from.cursor = (arg0->scroll + arg0->row) * 4 + arg0->column;
+    to = hu_rn_page(from, arg0->rows[arg0->deck].count, 4, 3, down ? 1 : -1);
+    if (to.cursor == from.cursor && to.first_row == from.first_row) {
+        return;
+    }
+    func_800226C0(1);
+    arg0->row = to.cursor / 4 - to.first_row;
+    arg0->column = to.cursor % 4;
+    rows = down ? to.first_row - from.first_row : from.first_row - to.first_row;
+    if (rows == 0) {
+        arg0->timer = down ? 1 : -1;
+        arg0->delay = down ? 2 : -2;
+        arg0->state = 10;
+        return;
+    }
+    for (i = 0; i < rows; i++) {
+        func_8130785C(arg0, func_81307204(arg0->page, down ? 3 + i : 5 - i),
+                      down ? from.first_row + 3 + i : from.first_row - 1 - i);
+    }
+    arg0->scroll = to.first_row;
+    arg0->page = func_81307204(arg0->page, down ? rows : 6 - rows);
+    arg0->portScrollRows = rows;
+    arg0->timer = 0;
+    arg0->delay = down ? 8 : -8;
+    arg0->state = 8;
 }
 
 // Down: the cursor, or the pages once it is at the bottom.
@@ -820,15 +880,29 @@ void func_81309928(Fragment14RentalList *arg0) {
     a1 = controller->buttonsRepeat;
     arg0->scale = 16.0f;
     v1 = controller->buttonsRepeat;
-    if (Port_Enh_RentalNavigationEnabled() && Port_LZPressed(arg0->controller)) { // PORT: LZ edits a held item
-        if (Fragment14_PortEditItem(&arg0->owner->party) != 0) {
-            func_800226C0(2);
-            arg0->state = 4;
-        } else {
-            func_800226C0(5);
+    if (Port_Enh_RentalNavigationEnabled()) { // PORT: better rental navigation
+        if (Port_LZPressed(arg0->controller)) {
+            if (Fragment14_PortEditItem(&arg0->owner->party) != 0) {
+                func_800226C0(2);
+                arg0->state = 4;
+            } else {
+                func_800226C0(5);
+            }
+            arg0->dirty = 1;
+            return;
         }
-        arg0->dirty = 1;
-        return;
+        if (v1 & 0x2000) {
+            if (Fragment14_PortHoverNext(&arg0->owner->party) != 0) {
+                func_800226C0(1);
+            }
+            arg0->dirty = 1;
+            return;
+        }
+        if (!(v1 & 0xFF30) && (v1 & 0xC)) { // (as retail's order below: the other buttons first)
+            Fragment14_PortScrollPage(arg0, (v1 & 0x8) == 0);
+            arg0->dirty = 1;
+            return;
+        }
     }
     if (v1 & 0x8000) { func_81308F54(arg0); }
     else if (v1 & 0x4000) { func_8130911C(arg0); }
@@ -860,7 +934,9 @@ void func_81309AE0(Fragment14RentalList *arg0) {
         if (arg0->timer >= arg0->delay) {
             arg0->state = 3;
             if (mode == 8) {
-                if (controller->buttonsRepeat & 4) {
+                if ((controller->buttonsRepeat & 4) && Port_Enh_RentalNavigationEnabled()) {
+                    Fragment14_PortScrollPage(arg0, 1); // PORT
+                } else if (controller->buttonsRepeat & 4) {
                     func_81309740(arg0, 2, 1);
                 } else if (controller->buttonsRepeat & 0x400) {
                     func_81309740(arg0, 8, 1);
@@ -877,7 +953,9 @@ void func_81309AE0(Fragment14RentalList *arg0) {
         if (arg0->timer <= arg0->delay) {
             arg0->state = 3;
             if (mode == 8) {
-                if (controller->buttonsRepeat & 8) {
+                if ((controller->buttonsRepeat & 8) && Port_Enh_RentalNavigationEnabled()) {
+                    Fragment14_PortScrollPage(arg0, 0); // PORT
+                } else if (controller->buttonsRepeat & 8) {
                     func_813095C4(arg0, 2, 1);
                 } else if (controller->buttonsRepeat & 0x800) {
                     func_813095C4(arg0, 8, 1);
@@ -977,8 +1055,10 @@ void func_8130A044(Fragment14RentalList *arg0, void *arg1) {
 
     dirty = 0;
     prev = D_8009F860;
-    if (Port_Enh_RentalNavigationEnabled()) {
-        Port_LZClaim(); // PORT: LZ is the list's own button here, not a second Z
+    if (Port_Enh_RentalNavigationEnabled()) { // PORT: better rental navigation: LZ edits an item, C-Left the memory
+        Port_LZClaim();
+        Port_EnhRentalListFrame(arg0->controller, arg0->state == 3,
+                                arg0->state == 3 || (arg0->state >= 7 && arg0->state <= 10));
     }
     mode = arg0->state;
     switch (arg0->state) {

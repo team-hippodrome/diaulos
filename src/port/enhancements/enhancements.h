@@ -116,8 +116,9 @@ int Port_Enh_AnalogToDigitalEnabled(void);
 void Port_Enh_SetAnalogToDigitalEnabled(int on);
 
 // Better rental navigation (BETTER_RENTAL_NAVIGATION): gEnhancements.RentalNavigation, ON by default
-// (PORT_RENTAL_NAVIGATION=0/1 overrides it). So far Stadium 2's own part of it: on the rental list (fragment14) LZ
-// edits a picked Pokémon's held item. The buttons shared with Stadium Zero and 1 wait for hippodrome-utils.
+// (PORT_RENTAL_NAVIGATION=0/1 overrides it). On the rental list (fragment14) Z moves the party panel's cursor, A
+// replaces and B removes the Pokémon under it, LZ edits its held item, Start goes on once there are enough for a
+// battle, C-Up / C-Down move by a page and C-Left opens the trainer memory.
 int Port_Enh_RentalNavigationEnabled(void);
 void Port_Enh_SetRentalNavigationEnabled(int on);
 
@@ -188,8 +189,10 @@ typedef struct PortEnhMemoryMon {
     uint8_t moveTypes[HU_TM_MOVES];         // hu_type
     char item[PORT_ENH_TEXT];               // the held item's name once a battle message named it, "" otherwise
 } PortEnhMemoryMon;
+enum { PORT_MEM_HINT_NONE, PORT_MEM_HINT_C, PORT_MEM_HINT_CLEFT }; // which button opens it
 typedef struct PortEnhMemoryView {
     int32_t open;     // 0: only the hint shows
+    int32_t hint;     // PORT_MEM_HINT_*
     float size, fill; // the window's animation (hu_window_anim_size / _fill)
     int32_t rows, cursor;
     char rowNames[PORT_MEM_ROWS][PORT_ENH_TEXT]; // a trainer's name once reached
