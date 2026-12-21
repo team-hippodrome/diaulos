@@ -581,16 +581,18 @@ void func_80028014(void) {
     func_80018728(0xF1000000U, 0);
 }
 
+// The song sequence player 0 plays (its sequence id - 0x27, the song numbers func_80021ED8 takes), or 0 if it is off.
+// PORT: through the host AudioContext (was gAudioContext's N64 offsets: 0x346C = seqPlayers[0], whose first word's top
+// bit is `enabled`, and 0x3470 = its seqId). Read at those offsets on the host, it never named the playing song, so the
+// Mini-Game Park (func_87E00360: play song 0x48 unless it already plays) restarted its song on every return from a
+// game's instructions screen.
 s32 func_8002806C(void) {
-    u8 *base;
-    s32 result;
+    SequencePlayer *player = &gAudioContext.seqPlayers[0];
 
-    base = &D_8011BE90;
-    result = *(u8 *)(base + 0x3470) - 0x27;
-    if (((u32)*(s32 *)(base + 0x346C) >> 31) == 0) {
+    if (!player->enabled) {
         return 0;
     }
-    return result;
+    return player->seqId - 0x27;
 }
 
 void func_8002809C(void) {
