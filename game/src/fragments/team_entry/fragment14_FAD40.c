@@ -195,8 +195,12 @@ s32 func_81302C64(Fragment14PartyPanel *arg0) {
     return 1;
 }
 
+// Whether the cursor's corners move (func_8160B3E0's arg11).
 s32 func_81302CA4(Fragment14PartyPanel *arg0) {
-    return arg0->state == 0x11 || Fragment14_PortHoveredEntry(arg0) >= 0; // PORT: also on a picked Pokemon (Z)
+    if (Fragment14_PortHoveredEntry(arg0) >= 0) { // PORT: also on a picked Pokemon (Z)
+        return Fragment14_PortListCursorShown(&arg0->owner->list) ? 2 : 1; // PORT: 2: in step with the list's cursor
+    }
+    return arg0->state == 0x11;
 }
 
 extern f32 (*D_8160BD08)(f32);

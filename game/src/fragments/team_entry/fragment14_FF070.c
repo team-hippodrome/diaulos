@@ -489,6 +489,11 @@ extern f32 (*D_8160BD00)(f32);
 extern void func_81607408(void);
 extern Gfx D_80094D90[];
 
+// PORT: whether func_8130881C draws the list's cursor.
+s32 Fragment14_PortListCursorShown(Fragment14RentalList *arg0) {
+    return arg0->state == 3 || (arg0->state >= 7 && arg0->state <= 10);
+}
+
 // Draws the list: three pages, sliding sideways while changing decks (state 7) or vertically while
 // scrolling (state 8), then the cursor.
 void func_8130881C(Fragment14RentalList *arg0, void *arg1) {
@@ -1041,7 +1046,7 @@ void func_8130A044(Fragment14RentalList *arg0, void *arg1) {
     if (Port_Enh_RentalNavigationEnabled()) { // PORT: better rental navigation: LZ edits an item, C-Left the memory
         Port_LZClaim();
         Port_EnhRentalListFrame(arg0->controller, arg0->state == 3,
-                                arg0->state == 3 || (arg0->state >= 7 && arg0->state <= 10));
+                                Fragment14_PortListCursorShown(arg0));
     }
     mode = arg0->state;
     switch (arg0->state) {

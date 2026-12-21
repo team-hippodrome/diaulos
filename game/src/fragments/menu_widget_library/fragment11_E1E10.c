@@ -443,6 +443,12 @@ void func_8160B3E0(PartyPanel *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32
     func_8160B128(arg1, arg2, arg3, arg4, arg5, (s8 *)arg0->name, arg0->trainerId, var_v1, arg6, arg8);
     if (arg10 != 0) {
         func_8160B5BC(arg0, rect);
+        if (arg11 == 2) {
+            // PORT: another cursor on the screen moves the corners this frame. They share one phase, which every
+            // func_8004B314 steps, so a second one would run both at twice the speed (better rental navigation)
+            func_8004B09C(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3], (u16 *)D_80095114, 0xF0, 0xD4, 0x68, 0);
+            return;
+        }
         if (arg11 != 0) {
             func_8004B314(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3]);
             return;
