@@ -659,7 +659,6 @@ extern void func_87E0168C(s32, s32, s32);
 
 void func_87E07330(MinigameSelectGameMenu *arg0) {
     func_87E06EC0(arg0); // PORT: retail passes nothing; $a0 still holds arg0
-    Port_XcheckGameConfirm(); // PORT: random-number restart shared with ares_ref (the cast rolls after this)
     arg0->phase = 2;
     func_87E0168C(0, 0x64, -1);
 }

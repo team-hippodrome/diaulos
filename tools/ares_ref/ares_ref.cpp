@@ -261,7 +261,7 @@ uint32_t parseButtons(const std::string& s) {
 namespace xcheck {
 constexpr u32 kFragmentTable = 0x800CC630;   // gFragments[240] {vaddr, size}
 constexpr u32 kBattleId = 0x31, kLinkBase = 0x84100000;
-constexpr u32 kGameConfirm = 0x87E07330;     // func_87E07330 (fragment63, the select screen)
+constexpr u32 kCastRoll = 0x87F0EA40;        // func_87F0EA40 (fragment64): picks each seat's mini-game Pokémon
 constexpr u32 kPartyRoll = 0x82600D38;       // RecordSelection_PrepareTwoParties (fragment20): Battle Now!'s random teams
 constexpr u32 kGreetingRoll = 0x82601F90;    // RecordText_SelectAndMeasure (fragment20): the COM trainers' greetings
 constexpr u32 kGreetingRoll2 = 0x82602E14;   // func_82602E14 (fragment20): the same after a battle
@@ -493,18 +493,20 @@ bool inBattle(u32 link) { return link >= kLinkBase && link < kLinkBase + 0x10000
 bool inFragment(u32 link) { return link >= 0x81000000 && link < 0x90000000 && !inBattle(link); }
 u32 rtAny(u32 link);
 void setHooks();
-std::map<u32, u32> gFragmentMaps; // fragment id -> where Memmap_SetFragmentMap last mapped it
+struct FragmentMap { u32 vaddr, size; };
+std::map<u32, FragmentMap> gFragmentMaps; // fragment id -> where Memmap_SetFragmentMap last mapped it (dropped once
+                                          // another fragment is mapped over it)
 // where a fragment link address (0x81000000..) runs now, 0 while its fragment is not mapped
 u32 fragmentAt(u32 link) {
     auto it = gFragmentMaps.find(((link & 0x0FF00000) >> 20) - 0x10);
-    return it == gFragmentMaps.end() ? 0 : it->second + (link & 0xFFFFF);
+    return it == gFragmentMaps.end() ? 0 : it->second.vaddr + (link & 0xFFFFF);
 }
 u32 peekAddress(const Peek& pk) { return inBattle(pk.link) ? rt(pk.link) : inFragment(pk.link) ? pk.at : pk.link; }
 u32 peekWord(long long o, u32 sp) {
     if (o >= kPeekA0) return rd32((u32)Nintendo64::cpu.ipu.r[4].u64 + (s32)(o - kPeekA0));
     if (o >= 0x80000000LL && inFragment((u32)o)) {
         auto it = gFragmentMaps.find((((u32)o & 0x0FF00000) >> 20) - 0x10);
-        return it == gFragmentMaps.end() ? 0 : rd32(it->second + ((u32)o & 0xFFFFF));
+        return it == gFragmentMaps.end() ? 0 : rd32(it->second.vaddr + ((u32)o & 0xFFFFF));
     }
     if (o >= 0x80000000LL) return rd32((u32)o);
     return rd32(sp + (s32)o);
@@ -604,10 +606,22 @@ bool hook(u32 address) {
     if (address == kSetFragmentMap) {
         u32 id = cpu.ipu.r[4].u32, vaddr = cpu.ipu.r[5].u32, size = cpu.ipu.r[6].u32;
         bool remap = false;
-        gFragmentMaps[id] = vaddr;
+        // fragments this one is loaded over are gone: a hook left at one of their addresses would fire in the new
+        // code (a hook left from the select screen restarted the random numbers all through Streaming Stampede)
+        for (auto it = gFragmentMaps.begin(); it != gFragmentMaps.end();) {
+            if (it->first == id || (vaddr < it->second.vaddr + it->second.size && it->second.vaddr < vaddr + size)) {
+                for (auto& pk : gPeeks)
+                    if (inFragment(pk.link) && ((pk.link & 0x0FF00000) >> 20) - 0x10 == it->first) pk.at = 0;
+                it = gFragmentMaps.erase(it);
+                remap = true;
+            } else {
+                ++it;
+            }
+        }
+        gFragmentMaps[id] = { vaddr, size };
         for (auto& pk : gPeeks)
             if (inFragment(pk.link) && ((pk.link & 0x0FF00000) >> 20) - 0x10 == id) pk.at = vaddr + (pk.link & 0xFFFFF), remap = true;
-        if (gForce && id == ((kGameConfirm & 0x0FF00000) >> 20) - 0x10) remap = true; // the select screen: hook it
+        if (gForce && id == ((kCastRoll & 0x0FF00000) >> 20) - 0x10) remap = true; // the mini-games' shared code: hook it
         if (remap && id != kBattleId) setHooks();
         if (id == kBattleId) place(vaddr, size);
         else if (gBase && vaddr < gBase + gBaseSize && gBase < vaddr + size) unplace(); // other code over the old place
@@ -633,7 +647,7 @@ bool hook(u32 address) {
         if (gOut) fprintf(gOut, "G frame=%llu\n", (unsigned long long)gFrame), fflush(gOut);
         return false;
     }
-    if (address == fragmentAt(kGameConfirm)) { // the Mini-Game Park's select screen confirmed a game (func_87E07330)
+    if (address == fragmentAt(kCastRoll)) { // the Mini-Game Park picks the cast (as Port_XcheckCastRoll)
         if (gForce) {
             restartEffects();
             if (gOut) fprintf(gOut, "C frame=%llu\n", (unsigned long long)gFrame), fflush(gOut);
@@ -922,7 +936,7 @@ void setHooks() {
         if (gHit) cpu.hostHooks.addresses.push_back(rt(kAccuracyRolled));
         if (gEffect) cpu.hostHooks.addresses.push_back(rt(kEffectRolled));
     }
-    if (gForce && fragmentAt(kGameConfirm)) cpu.hostHooks.addresses.push_back(fragmentAt(kGameConfirm));
+    if (gForce && fragmentAt(kCastRoll)) cpu.hostHooks.addresses.push_back(fragmentAt(kCastRoll));
     if (gForce && fragmentAt(kRandomRange)) cpu.hostHooks.addresses.push_back(fragmentAt(kRandomRange));
     if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kPartyRoll)); // (fragment20 wherever it is mapped)
     if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kGreetingRoll));
