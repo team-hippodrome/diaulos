@@ -124,10 +124,24 @@ extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
 extern void func_87E0168C(s32, u8, s32);
 
 
+// PORT: the cards' start and end positions (D_87E199A4: 4 x Vec3f, D_87E199D4: 8 x Vec3f) are not lifted symbols of
+// their own: they sit inside D_87E19970 (the menu's geo layout and these tables), lifted as bytes in the N64's
+// big-endian order. Read natively, every coordinate was a denormal near 0.0, so all the COM level cards (Easy, Normal,
+// Hard, Very Hard) flew to the same spot and only the top one showed.
+static void LevelCard_ReadPosition(const u8 *table, s32 index, f32 out[3]) {
+    s32 i;
+    u32 bits;
+
+    for (i = 0; i < 3; i++) {
+        bits = Port_ReadBE32(table + (index * 3 + i) * 4);
+        memcpy(&out[i], &bits, sizeof(out[i]));
+    }
+}
+
 void func_87E04790(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N64 offsets)
     MinigameModelSlot *node;
     MinigameSelectLevelCard *card;
-    f32 *vec;
+    f32 vec[3];
     s32 index;
     s32 var;
     s32 i;
@@ -138,7 +152,7 @@ void func_87E04790(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N6
         if (node == NULL) {
             continue;
         }
-        vec = (f32 *)D_87E199A4 + i * 3;
+        LevelCard_ReadPosition(D_87E199A4, i, vec);
         var = i * 5 + 5;
         card = node->data;
         func_8003F1DC(&node->model);
@@ -166,7 +180,7 @@ void func_87E04790(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N6
                 node->model.unk_000.unk_01 &= 0xFFFE; // the first card is hidden until its level is unlocked
             }
         }
-        vec = (f32 *)D_87E199D4 + index * 3;
+        LevelCard_ReadPosition(D_87E199D4, index, vec);
         func_87F0B1A4(card->motion, &node->model.unk_024.x, vec[0], vec[1], vec[2], var, 0x5000);
         func_87F0B2F4(card->motion, (u8 *)&node->model.unk_01E, 0.0f, 0.0f, 0.0f, var, 0);
     }
