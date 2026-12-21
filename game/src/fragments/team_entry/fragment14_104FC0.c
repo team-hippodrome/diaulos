@@ -229,6 +229,12 @@ extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16
 extern void func_81607408(void);
 
 
+// PORT: whether the card shows beside the item grid, which takes the buttons then: opened for the grid (mode 3, the
+// party panel's state 10) or its own grid open (state 4). The hue choice is locked out there.
+static s32 Fragment14_PortChangingItem(Fragment14Detail *arg0) {
+    return arg0->mode == 3 || arg0->state == 4;
+}
+
 void func_8130D6A4(Fragment14Detail *arg0) {
     f32 opacity;
     unk_func_8130D45C rect;
@@ -263,7 +269,9 @@ void func_8130D6A4(Fragment14Detail *arg0) {
 
         gSPDisplayList(D_800D0510++, D_80094F50);
         // PORT: the hue choice enhancement's bar over the model picture (nothing while it is off)
-        Port_HuePickerDraw(start_y + 8, text_y + 8, 0x36, 0x36, (const u8 *)arg0->data);
+        if (!Fragment14_PortChangingItem(arg0)) {
+            Port_HuePickerDraw(start_y + 8, text_y + 8, 0x36, 0x36, (const u8 *)arg0->data);
+        }
         func_81607408();
     }
 }
@@ -653,7 +661,11 @@ void func_8130EC9C(Fragment14Detail *arg0) {
     s8 temp_v0_2;
     u8 temp_v0_3;
 
-    Port_HuePickerClaim(); // PORT: while the card is open LZ toggles shiny and the stick turns the hue (hue choice)
+    // PORT: while the card is open LZ toggles shiny and the stick turns the hue (hue choice), but not beside the item
+    // grid: there the stick is the grid's D-pad (analog to digital)
+    if (!Fragment14_PortChangingItem(arg0)) {
+        Port_HuePickerClaim();
+    }
     sp34 = 0;
     temp_v1 = &D_800CE060[arg0->controller];
     sp2C = (u8 *)arg0->data;
@@ -737,7 +749,8 @@ void func_8130EC9C(Fragment14Detail *arg0) {
             func_800226C0(5);
         }
     }
-    if (arg0->state == 1 && sp28 < 0 && arg0->timer == 0 && Port_HuePickerInput((const u8 *)sp2C, temp_v1)) {
+    if (arg0->state == 1 && sp28 < 0 && arg0->timer == 0 && !Fragment14_PortChangingItem(arg0) &&
+        Port_HuePickerInput((const u8 *)sp2C, temp_v1)) {
         Fragment14_PortHueChanged(arg0); // PORT: L / R / Z, the stick and the D-pad pick its hue (an enhancement)
     }
     arg0->moveProgress = 0.0f;
