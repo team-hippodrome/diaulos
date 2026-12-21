@@ -1,0 +1,26 @@
+# Title -> Mini-Game Park -> 1P vs 3 COM (Normal) -> Rampage Rollout -> START -> pause (START) -> Quit -> back in the
+# park: its welcome screen, then A for the park's menu. Blank save on both sides.
+@rng 1234
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600 shot:enter
+A 400 shot:a1
+DOWN 60 A 400
+A 500 shot:grid
+RIGHT 60 100 shot:picked
+A sync:seed 400 shot:instructions
+START 600 shot:play1
+START 120 shot:paused
+DOWN 30 DOWN 30 shot:quit_row
+A 300 shot:quit1
+300 shot:quit2
+300 shot:quit3
+A 300 shot:menu1
+A 300 shot:menu2
+B 300 shot:menu3
