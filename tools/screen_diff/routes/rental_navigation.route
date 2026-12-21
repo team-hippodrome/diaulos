@@ -1,0 +1,42 @@
+# Better rental navigation (hippodrome-utils docs/specs/BETTER_RENTAL_NAVIGATION.md): Poke Cup -> Rental Only. Start is
+# refused with two picks; Z moves along the picks and wraps, C-Down / C-Up turn a page, A replaces the pick under the
+# cursor (and is refused on that same Pokemon), B takes it out, C-Left opens the trainer memory; then three picks and Start
+# go on to the first battle. Port-only after "start_two" (ares has none of it). LZ: rental_lz_item.route.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+A 400
+A 400
+RIGHT 30 RIGHT 30
+A 400 shot:list
+A 100 A 100
+RIGHT 20 A 100 A 100
+START 60 shot:start_two
+A 100 A 100 shot:three
+Z 40 shot:z_wrap
+Z 40 shot:z_second
+CD 4 shot:cd_mid
+40 shot:cd_page
+CU 40 shot:cu_page
+CD 40
+A 60 shot:replace_card
+A 100 shot:replaced
+Z 40 Z 40 LEFT 20
+A 60 shot:same_refused
+B 60 shot:b_middle
+CL 60 shot:memory
+B 60
+Z 40
+A 100 A 100 shot:three_again
+START 100 shot:start_three
+A 400 shot:bracket
+A 700 shot:order
+B 60 CL 60 CU 400 shot:team
+A 900 shot:versus
+sync:cmd 120 shot:battle

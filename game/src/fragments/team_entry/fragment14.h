@@ -116,6 +116,7 @@ typedef struct Fragment14RentalList {
     /* 0x137FA */ u8 nextState;
     /* 0x137FB */ u8 deckCount;
     /* 0x137FC */ u8 storage[0xDC0];    // the rows' names (func_81307D08)
+    s16 portScrollRows; // PORT: how many rows state 8 slides by (1, or a page: better rental navigation)
 } Fragment14RentalList;
 
 // The box view (fragment14_1025F0.c): three party panels in a ring. N64 state + 0xD18, over the grid and the list.
@@ -600,7 +601,11 @@ s32 func_81304444(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2);
 s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1);
 void func_81304788(Fragment14PartyPanel *arg0, s32 *arg1, s32 arg2);
 s32 func_81304AD0(Fragment14PartyPanel *arg0);
-s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0); // PORT: LZ on the rental list
+
+// PORT: better rental navigation (hippodrome-utils docs/specs/BETTER_RENTAL_NAVIGATION.md; fragment14_FAD40.c)
+s32 Fragment14_PortHoveredEntry(Fragment14PartyPanel *arg0);
+s32 Fragment14_PortHoverNext(Fragment14PartyPanel *arg0);
+s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0);
 
 f32 func_81306F74(Fragment14RentalList *arg0, s16 *arg1);
 void func_8130728C(Fragment14RentalList *arg0, void *arg1, s32 arg2, s32 arg3);

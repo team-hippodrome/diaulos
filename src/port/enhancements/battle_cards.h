@@ -57,5 +57,8 @@ uint8_t PortEnh_HuType(uint8_t type);
 // The trainer memory screen (memory_screen.c): the "Choose from which entry?" dialog (func_8131058C) runs a frame with
 // controller `pad`. Nonzero when the memory screen took this frame's buttons.
 int32_t Port_EnhEntryDialogFrame(int32_t pad);
+// The same on the rental list that follows it (func_8130A044, BETTER_RENTAL_NAVIGATION.md), where only C-Left opens it.
+// `input`: the list takes buttons this frame, so it can open. `hint`: show the hint.
+int32_t Port_EnhRentalListFrame(int32_t pad, int32_t input, int32_t hint);
 
 #endif
