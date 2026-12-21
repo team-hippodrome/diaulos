@@ -48,21 +48,24 @@ extern Gfx *D_800D0510;
 void Fragment13_DrawClippedTextureRect(f32 arg0, f32 arg1, f32 arg2, f32 arg3, s16 arg4, s16 arg5, f32 arg6, f32 arg7) {
     f32 right;
     f32 bottom;
-    if (arg2 < 0.0f || arg3 < 0.0f || arg0 > 320.0f || arg1 > 240.0f) {
+    // PORT: the screen's left and right edges: 0 and 320, or the widescreen picture's while MyRoom_BeginWide2D is on
+    f32 left_edge = -(f32)gPortWide2DMargin;
+    f32 right_edge = 320.0f + (f32)gPortWide2DMargin;
+    if (arg2 < 0.0f || arg3 < 0.0f || arg0 > right_edge || arg1 > 240.0f) {
         return;
     }
     right = arg0 + arg2;
-    if (right < 0.0f) {
+    if (right < left_edge) {
         return;
     }
     bottom = arg1 + arg3;
     if (bottom < 0.0f) {
         return;
     }
-    if (arg0 < 0.0f) {
-        arg2 += arg0;
-        arg4 -= arg0 * arg6;
-        arg0 = 0.0f;
+    if (arg0 < left_edge) {
+        arg2 += arg0 - left_edge;
+        arg4 -= (arg0 - left_edge) * arg6;
+        arg0 = left_edge;
     }
     if (arg1 < 0.0f) {
         arg3 += arg1;
@@ -70,8 +73,8 @@ void Fragment13_DrawClippedTextureRect(f32 arg0, f32 arg1, f32 arg2, f32 arg3, s
         arg1 = 0.0f;
     }
     right = arg0 + arg2;
-    if (right > 320.0f) {
-        arg2 -= 320.0f - arg0;
+    if (right > right_edge) {
+        arg2 -= right_edge - arg0;
         right = arg0 + arg2;
     }
     bottom = arg1 + arg3;
@@ -79,10 +82,67 @@ void Fragment13_DrawClippedTextureRect(f32 arg0, f32 arg1, f32 arg2, f32 arg3, s
         arg3 -= 240.0f - arg1;
         bottom = arg1 + arg3;
     }
+    if (gPortWide2DMargin > 0) { // PORT: left of x 0 too (7A50.h)
+        gSPPortTextureRectangle(D_800D0510++, ((s32)arg0) * 4, ((s32)arg1) * 4, ((s32)right) * 4, ((s32)bottom) * 4,
+                                G_TX_RENDERTILE, arg4 * 32, arg5 * 32, (s16)(s32)(arg6 * 1024.0f),
+                                (s16)(s32)(arg7 * 1024.0f));
+        return;
+    }
     gSPScisTextureRectangle(D_800D0510++, ((s32)arg0) * 4, ((s32)arg1) * 4,
                            ((s32)right) * 4, ((s32)bottom) * 4, G_TX_RENDERTILE,
                            arg4 * 32, arg5 * 32, (s16)(s32)(arg6 * 1024.0f),
                            (s16)(s32)(arg7 * 1024.0f));
+}
+
+// PORT: My Room in a widescreen picture. The original screen is a 4:3 backdrop (a band above and below the room view,
+// a strip on each side of it) around a framed 3D view of the room; the 3D room already runs on past the 4:3 sides.
+// While MyRoom_BeginWide2D is on, the backdrop and the frame run on to the picture's edges with the view: the bands
+// get mirrored copies beside them, the side strips and the frame move out by the margin, and the view's scissor follows
+// the frame. The texts and button pictures stay where they are. Nothing changes at 4:3.
+s32 MyRoom_WideMargin(void) {
+    return Port_WideMarginN64(); // N64 pixels beside the 4:3 frame, rounded up: 2D drawing is cut there
+}
+
+// How far the frame and the side strips move out: the exact margin rounded down (53 at 16:9), so the frame keeps the
+// gap to the picture's edges it has at 4:3 (11 on the left and 9 on the right, 1/3 more each in 16:9).
+s32 MyRoom_FrameShift(void) {
+    return (s32)Port_WideMarginN64Exact();
+}
+
+void MyRoom_BeginWide2D(void) {
+    s32 margin = MyRoom_WideMargin();
+    if (margin > 0) {
+        gDPPortNoCut(D_800D0510++);
+        Gfx_SetWide2DMargin(margin, 320);
+    }
+}
+
+void MyRoom_EndWide2D(void) {
+    if (gPortWide2DMargin > 0) {
+        Gfx_SetWide2DMargin(0, 0);
+        gDPPortAnchorEnd(D_800D0510++);
+    }
+}
+
+// The room view's scissor (x 13..307, y 39..200 at 4:3), widened with the frame. A 3D scene's scissor is stretched
+// over the whole widescreen picture by the renderer (0..320 covers it all), so the widened 4:3-area x is mapped back
+// into that 0..320 range, in quarter pixels.
+void MyRoom_SetViewScissor(void) {
+    f32 margin = Port_WideMarginN64Exact();
+    s32 shift = MyRoom_FrameShift();
+    f32 scale;
+    s32 left;
+    s32 right;
+
+    if (shift <= 0) {
+        Gfx_SetScissorRect(&D_800D0510, 13, 39, 294, 161);
+        return;
+    }
+    scale = 320.0f / (320.0f + 2.0f * margin);
+    left = (s32)(((13 - shift) + margin) * scale * 4.0f + 0.5f);
+    right = (s32)(((307 + shift) + margin) * scale * 4.0f + 0.5f);
+    gDPPipeSync(D_800D0510++);
+    gDPSetScissorFrac(D_800D0510++, G_SC_NON_INTERLACE, left, 39 * 4, right, 200 * 4);
 }
 
 // PORT: func_8004C990 is declared in port_types.h
@@ -653,6 +713,85 @@ void func_82403C84(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 }
 /* mkdraft:func_82403C84 end */
 
+
+// PORT: widescreen: the frame's outer edge is a soft (half transparent) texture border. The game draws the frame every
+// frame over the backdrop it keeps in the frame buffer, so on the N64 the edge builds up to solid black within a few
+// frames; beside the 4:3 frame the backdrop is drawn anew every frame (MyRoom_DrawWideBackdrop), where one pass left a
+// grey edge that changed at the 4:3 sides. The frame is drawn a few more times there, cut to the margins (a 2D
+// scissor is stretched over the whole widescreen picture, so the margins are 0..edge and 320-edge..320 of it).
+void MyRoom_BuildUpFrameEdgeInMargins(void) {
+    f32 margin = Port_WideMarginN64Exact();
+    s32 shift = MyRoom_FrameShift();
+    s32 edge;
+    s32 side;
+    s32 pass;
+
+    if (gPortWide2DMargin <= 0 || shift <= 0) {
+        return;
+    }
+    edge = (s32)(margin * 320.0f / (320.0f + 2.0f * margin) * 4.0f + 0.5f); // 10.2 (40.0 at 16:9)
+    for (side = 0; side < 2; side++) {
+        gDPPipeSync(D_800D0510++);
+        if (side == 0) {
+            gDPSetScissorFrac(D_800D0510++, G_SC_NON_INTERLACE, 0, 0, edge, 240 * 4);
+        } else {
+            gDPSetScissorFrac(D_800D0510++, G_SC_NON_INTERLACE, 320 * 4 - edge, 0, 320 * 4, 240 * 4);
+        }
+        for (pass = 0; pass < 7; pass++) {
+            func_82401198(11 - shift, 37, 300 + 2 * shift, 167);
+        }
+    }
+    Gfx_SetScissorRect(&D_800D0510, 0, 0, 320, 240);
+}
+
+// PORT: widescreen: the backdrop beside the 4:3 frame. The game draws its backdrop only when a part of it changes and
+// keeps it in the frame buffer, but the renderer clears the margins beside the 4:3 frame every frame, so this part is
+// drawn every frame, before the scene: the bands mirrored on each side of themselves (flag 1 of func_8004CB7C flips a
+// picture), so they run on without a seam, and the side strips at the picture's edges, under the frame's sides.
+// Everything here lies outside the 4:3 frame (the 2D clip is the margin's), so the N64 picture is not touched.
+extern S1_unk_D_800A7440 D_800D0530; // the 2D clip (7A50.c)
+void MyRoom_DrawWideBackdrop(void) {
+    u8 *bands[2];
+    s32 bandY[2];
+    s32 i;
+    s32 width;
+    s32 shift;
+
+    if (gPortWide2DMargin <= 0) {
+        return;
+    }
+    bands[0] = D_8240785C;
+    bandY[0] = 0;
+    bands[1] = D_82407860;
+    bandY[1] = 0xCA;
+    shift = MyRoom_FrameShift();
+    gSPDisplayList(D_800D0510++, D_80094E38);
+    gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
+    // the 2D clip only (the renderer's scissor stays the whole screen): left margin, x below 0 (the clip's left side is
+    // on the screen's edge, so it reaches the margin; the pictures there end at x -1), then the right one, from x 320
+    GfxRect_SetBounds(&D_800D0530, 0, 0, 0, 239);
+    for (i = 0; i < 2; i++) {
+        if (bands[i] != NULL) {
+            width = *(u16 *)bands[i];
+            func_8004D150(-width, bandY[i], bands[i], 0, 1, 0);
+        }
+    }
+    if (D_82407868 != NULL) {
+        func_8004D19C(-shift, 0x26, D_82407868, 0, 0);
+    }
+    GfxRect_SetBounds(&D_800D0530, 319, 0, 319, 239);
+    for (i = 0; i < 2; i++) {
+        if (bands[i] != NULL) {
+            width = *(u16 *)bands[i];
+            func_8004D150(width, bandY[i], bands[i], 0, 1, 0);
+        }
+    }
+    if (D_82407864 != NULL) {
+        func_8004D19C(0x134 + shift, 0x26, D_82407864, 0, 0);
+    }
+    GfxRect_SetBounds(&D_800D0530, 0, 0, 319, 239);
+    gSPDisplayList(D_800D0510++, D_80094F50);
+}
 
 f32 func_82403F10(void) {
     s32 sp1C;
@@ -1781,6 +1920,14 @@ void Fragment13_DrawGroupScene(u8 *arg0, void *arg1) {
     s32 full;
 
     full = func_81600DA8(arg1, (void *)1);
+    // PORT: the backdrop, the header and the footer are drawn only on the frames where they change (a screen fade, a
+    // new mode) and kept in the frame buffer afterwards: such a frame must be drawn even when frames are being skipped
+    // (running fast, or catching up after a slow frame), or the picture keeps an older state of them for good (the
+    // last fade-in step: a whitened header and footer)
+    if (full || func_81600DA8(arg1, (void *)4) || func_81600DA8(arg1, (void *)5) || func_81600DA8(arg1, (void *)6) ||
+        func_81600DA8(arg1, (void *)7)) {
+        Port_MustDrawThisFrame();
+    }
     if (full || func_81600DA8(arg1, (void *)4)) {
         func_82403F58();
         switch (*(s32 *)(arg0 + 0x1E4)) {
@@ -1822,11 +1969,14 @@ void Fragment13_DrawGroupScene(u8 *arg0, void *arg1) {
         func_82404150();
     }
     if (func_81600DA8(arg1, Port_HandleToPtr(*(u32 *)(arg0 + 0x214)))) { // PORT: handle
+        // PORT: widescreen: the view and its frame run on to the picture's edges (MyRoom_FrameShift, 0 at 4:3). The
+        // depth clear stays 4:3: a fill rectangle's x can't go below 0, and the picture's depth is cleared each frame.
         GfxImage_ClearDepthRectangle(&D_800D0510, 13, 39, 294, 161);
-        Gfx_SetScissorRect(&D_800D0510, 13, 39, 294, 161);
+        MyRoom_SetViewScissor();
         Geo_RenderRootNode(Port_HandleToPtr(*(u32 *)(arg0 + 0x214))); // PORT: handle
         Gfx_SetScissorRect(&D_800D0510, 0, 0, 320, 240);
-        func_82401198(11, 37, 300, 167);
+        func_82401198(11 - MyRoom_FrameShift(), 37, 300 + 2 * MyRoom_FrameShift(), 167);
+        MyRoom_BuildUpFrameEdgeInMargins(); // PORT: widescreen
     }
     func_82406CDC(arg0, arg1);
     Fragment13_DrawConfirmationDialog((void *)(arg0 + 0x228), arg1);
