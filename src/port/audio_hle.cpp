@@ -406,8 +406,21 @@ unsigned int Port_AcmdAddr(void* cmd, uintptr_t addr, int kind) {
     return (unsigned int)addr;
 }
 
+// PORT_NO_AUDIO=1 skips the audio microcode emulation: nobody hears the audio of a run for coverage or checks, and the
+// recordings never read it back, so running the command lists is wasted work there (about a quarter to a third of such a
+// run's CPU). The game's own side (the synthesizer building the command list) still runs. Not the default with drawing
+// off: the audio engine's own counts (note updates, the Game Boy streams) differ a little from a run that mixes.
+static bool AudioDiscarded() {
+    static const bool discarded = [] {
+        const char* e = getenv("PORT_NO_AUDIO");
+        return e != nullptr && *e != '\0' && strcmp(e, "0") != 0;
+    }();
+    return discarded;
+}
+
 // One audio task: data is the command list, size its length in bytes.
 void Port_RunAudioTask(const void* data, uint32_t size) {
+    if (AudioDiscarded()) return;
     const uint32_t* list = (const uint32_t*)data;
     uint32_t n = size / 8;
     static uint64_t sTasks = 0;
