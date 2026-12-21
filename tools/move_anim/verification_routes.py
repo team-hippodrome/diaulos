@@ -17,8 +17,9 @@ HEALING = {105, 135, 156, 208, 234, 235, 236}
 # can take one more game tick than the port's, which put scrolling textures (and, through stale actor update stamps,
 # Roar/Whirlwind's target and camera) a frame out of step. Measured on Linux 2026-12-05 (before -> after, max/255):
 # Razor Wind 8.8 -> 4.1, Whirlwind 7.7 -> 4.9, Roar 7.1 -> 4.8, Thunder 13.9 -> 3.2, Zap Cannon 11.1 -> 4.2,
-# Spark 14.3 -> 3.3.
-CLOCK_READY = {13, 18, 46, 87, 192, 209}
+# Spark 14.3 -> 3.3. Kinesis and Flash (2026-12-21): the stat change cylinder's spots scrolled out of phase,
+# Kinesis 6.7 -> 2.9.
+CLOCK_READY = {13, 18, 46, 87, 134, 148, 192, 209}
 
 
 def make_case(move, seed):
