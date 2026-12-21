@@ -33,16 +33,29 @@ std::vector<std::pair<std::string, std::string>> FindLanguageRomsBeside(const st
 // Finds the announcers the player provided (the language ROM, European ROMs beside it or the US ROM `usRom`) and
 // loads the chosen one (gPort.Announcer; PORT_ANNOUNCER=<en|es|de|fr|it>). After LoadLanguageRom.
 void LoadAnnouncer(const std::string& usRom);
+// Mobile Stadium's How to play photos, blank in the US and European ROMs, from a Japanese ROM beside the US one
+// `usRom` (unless the Japanese ROM is the language ROM: its own are used). After LoadLanguageRom; "" when loaded,
+// else why not
+std::string LoadHowToPlayPictures(const std::string& usRom);
 } // namespace Port
 
 extern "C" {
 #endif
 
-// Cartridge offset the language ROM is seen at (the US ROM is 64 MiB)
+// Cartridge offset the language ROM is seen at (the US ROM is 64 MiB), and the size of its window: all of its 64 MiB,
+// since an archive the ROM table points at the language ROM lies past its first 32 MiB (entry 13, the JPEG pictures
+// such as Mobile Stadium's How to play photos: 0x2298000 in the Japanese ROM, 0x2230000 in the European ones)
 #define PORT_LANGUAGE_ROM_BASE 0x04000000u
-// Cartridge offset the AI-translated text archive is seen at (after the language ROM's 32 MiB)
-#define PORT_TEXT_ARCHIVE_BASE 0x06000000u
+#define PORT_LANGUAGE_ROM_SIZE 0x04000000u
+// Cartridge offset the AI-translated text archive is seen at (after the language ROM and the two announcer windows,
+// language_rom.cpp kAnnouncerWindow)
+#define PORT_TEXT_ARCHIVE_BASE 0x0C000000u
+// Cartridge offset the picture archive with the Japanese How to play photos is seen at (LoadHowToPlayPictures),
+// after the text archive (well under 32 MiB)
+#define PORT_PICTURE_ARCHIVE_BASE 0x0E000000u
 
+// Whether How to play's photos are the Japanese ROM's (the language ROM's, or LoadHowToPlayPictures's)
+int Port_HowToPlayPicturesFromRom(void);
 // Whether a language ROM is loaded (and its two-letter code, "" without one)
 int Port_LangRomActive(void);
 const char* Port_LangRomCode(void);
@@ -73,6 +86,9 @@ const char* Port_AnnouncerCode(void);
 // English and the AI translations), the current one, the label and names as game text in capitals, and the switch
 int Port_TextLanguageCount(void);
 int Port_TextLanguageChoice(void);
+// The current text language's code: the language ROM's (es, fr, de, it, jp), else en or an AI translation's (es, jp, pt,
+// de, ko, fr, it)
+const char* Port_TextLanguageCode(void);
 const char* Port_TextLanguageLabel(void);
 const char* Port_TextLanguageName(int choice);
 void Port_TextLanguageSet(int choice);
@@ -80,6 +96,12 @@ void Port_TextLanguageSet(int choice);
 int Port_TextFileReload(int file, void* dst);
 // A port.csv string (translation/port.csv) as game text in the current text language
 const char* Port_GameTextString(const char* id);
+// The debug tools' Japanese strings (EUC-JP, which the US font draws as garbage) as their port.csv translation in the
+// current text language; any other text as it is. With the Japanese ROM's font the original draws, so it stays.
+const char* Port_DebugTextTranslate(const char* text);
+// The debug menu's strings (text file 0x42) that the US ROM leaves in romaji ("Ogawanoyu", "BAKKATSUKUN", "JYOTO") as
+// their port.csv translation in the current text language (4CC20.c func_8004C874); nullptr for any other string.
+const char* Port_DebugMenuTextOverride(int file, int index);
 
 // Whether the game's text is drawn in the Unicode glyphs (text_glyphs.h) rather than the game font: the Portuguese,
 // Japanese and Korean AI translations. A character past Latin-1 is two bytes in the rebuilt text (lead 0x81-0x8F,

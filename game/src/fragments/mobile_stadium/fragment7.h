@@ -579,6 +579,8 @@ void func_83006F30(void *arg0, void *arg1, u8 *arg2);
 void func_83006FDC(void *arg0, void *arg1, void *arg2);
 void func_83007044(void *arg0, s32 arg1);
 void func_83007100(void *arg0, void *arg1, void *arg2);
+void Fragment7_DrawBattleDataSources(void *definition, void *memory, void *origin); // PORT
+void Fragment7_DrawHowToPlayList(void *definition, void *memory, void *origin);      // PORT
 void func_83007160(void *arg0, s32 arg1);
 void func_83007218(void *arg0, s32 arg1);
 void func_83007318(void *arg0, s32 arg1);

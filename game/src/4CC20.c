@@ -1,6 +1,7 @@
 #include "global.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "language_rom.h" // PORT
+#include "localized_textures.h" // PORT: the Mobile Stadium banners per language
 #include "color_adjustment.h"
 #include <stdarg.h>
 #include "4CC20.h"
@@ -363,6 +364,10 @@ void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId)
 }
 
 void *func_8004C874(s32 arg0, s32 arg1) {
+    const char *debugText = Port_DebugMenuTextOverride(arg0, arg1); // PORT: the debug menu's romaji, translated
+    if (debugText != NULL) {
+        return (void *)debugText;
+    }
     return func_8004C7A0(NULL, 0, arg0, arg1);
 }
 
@@ -397,6 +402,7 @@ s32 func_8004C8C0(u16 arg0) { // PORT: the decomp's CC_CHECK form (retail's K&R 
                 ((u16 *)header)[3] = PORT_BE16(((u16 *)header)[3]);
             }
             result = 1;
+            Port_LocalizedTextures_Apply(arg0, (u8 *)value); // PORT: a picture with katakana on it, in the text's language
         }
     }
     return result;
@@ -969,6 +975,7 @@ void *func_8004DD1C(s32 arg0) {
     void *var_v1 = NULL;
     if (D_80097120 != NULL && D_80097120->archives[7] != NULL) {
         var_v1 = func_8004C3EC(D_80097120->archives[7], arg0, 1);
+        Port_LocalizedTextures_ApplyPhoto(arg0, (u8 *)var_v1); // PORT: How to play's photos the US ROM left blank
     }
     return var_v1;
 }

@@ -308,6 +308,10 @@ static int RunGame(int argc, char** argv) {
     }
     // The announcer: the language ROM's, or another European ROM's the Options' VOICE row picked (language_rom.h)
     Port::LoadAnnouncer(romPath);
+    // Mobile Stadium's How to play photos from a Japanese ROM beside the US one (the US ROM's are blank)
+    if (const std::string why = Port::LoadHowToPlayPictures(romPath); !why.empty()) {
+        fprintf(stderr, "[language] How to play pictures: %s\n", why.c_str());
+    }
     // The US ROM's text: English or an AI translation (translation/en.csv), rebuilt into a text archive the Options'
     // Language row can switch in game. PORT_TEXT_LANGUAGE=<es|fr|de|it|pt|jp|ko>, else the setting gPort.TextLanguage (the
     // launcher's Language and the Options' row). A language ROM comes first: it is the official script.

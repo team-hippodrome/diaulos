@@ -1,0 +1,95 @@
+# Watch Battle of a Pokémon Showdown replay in Mobile Stadium (PORT_MOBILE_STADIUM=1, port only): showdown_replay.html,
+# a Gen 2 OU battle bike played on Showdown for this route (63 command phases); @replay places it as if it was dropped
+# onto the window (any other replay works the same). Main menu -> MOBILE STADIUM -> Battle Data -> N64 Game Pak ->
+# Watch Battle, then a picture every 1500 frames until the battle has ended (near frame 100000; the last picture is at 115000). The port log's [steer]
+# lines go to tools/showdown_replay/steer_report.py (steering from build/showdown_to_mobile <replay> <any path>).
+@gb crystal lab
+@replay showdown_replay.html
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+A 200
+DOWN 40
+A 300
+A 200 shot:data
+A 200
+A 300
+A 300 shot:w0000
+1500 shot:w0001
+1500 shot:w0002
+1500 shot:w0003
+1500 shot:w0004
+1500 shot:w0005
+1500 shot:w0006
+1500 shot:w0007
+1500 shot:w0008
+1500 shot:w0009
+1500 shot:w0010
+1500 shot:w0011
+1500 shot:w0012
+1500 shot:w0013
+1500 shot:w0014
+1500 shot:w0015
+1500 shot:w0016
+1500 shot:w0017
+1500 shot:w0018
+1500 shot:w0019
+1500 shot:w0020
+1500 shot:w0021
+1500 shot:w0022
+1500 shot:w0023
+1500 shot:w0024
+1500 shot:w0025
+1500 shot:w0026
+1500 shot:w0027
+1500 shot:w0028
+1500 shot:w0029
+1500 shot:w0030
+1500 shot:w0031
+1500 shot:w0032
+1500 shot:w0033
+1500 shot:w0034
+1500 shot:w0035
+1500 shot:w0036
+1500 shot:w0037
+1500 shot:w0038
+1500 shot:w0039
+1500 shot:w0040
+1500 shot:w0041
+1500 shot:w0042
+1500 shot:w0043
+1500 shot:w0044
+1500 shot:w0045
+1500 shot:w0046
+1500 shot:w0047
+1500 shot:w0048
+1500 shot:w0049
+1500 shot:w0050
+1500 shot:w0051
+1500 shot:w0052
+1500 shot:w0053
+1500 shot:w0054
+1500 shot:w0055
+1500 shot:w0056
+1500 shot:w0057
+1500 shot:w0058
+1500 shot:w0059
+1500 shot:w0060
+1500 shot:w0061
+1500 shot:w0062
+1500 shot:w0063
+1500 shot:w0064
+1500 shot:w0065
+1500 shot:w0066
+1500 shot:w0067
+1500 shot:w0068
+1500 shot:w0069
+1500 shot:w0070
+1500 shot:w0071
+1500 shot:w0072

@@ -24,6 +24,8 @@
 #include "fragments/menu_widget_library/fragment11.h"
 #include "26850.h"
 #include "4420.h"
+extern const char *Port_GameTextString(const char *id); // PORT: language_rom.h
+extern int Port_Enh_MobileStadiumEnabled(void);      // PORT: enhancements.h
 
 // PORT: the widget data as host structs (fragment7_data.c), by the N64 address of the symbol that held it
 #define F7_TEX(addr) ((u8 *)F7Data_Textures(addr))
@@ -1259,8 +1261,8 @@ void func_83004218(void *a, void *memory, u8 *c) {
     u8 *p;
     u8 *q;
 
-    p = func_818054D0(a, b[0x1C]) + 0x10;
-    q = func_818054D0(a, b[0x1D]) + 0x10;
+    p = (u8 *)&func_818054D0(a, b[0x1C])->rect; // PORT: the variant's rect (func_818054D0 returns a typed pointer: + 0x10 stepped 16 whole variants)
+    q = (u8 *)&func_818054D0(a, b[0x1D])->rect;
     if (F7Data_DefinitionIndex(a, 0x8300CD00) + 1 == b[0x43]) {
         switch (b[0x1C]) {
         case 0x11:
@@ -1277,7 +1279,7 @@ void func_83004218(void *a, void *memory, u8 *c) {
             break;
         }
     }
-    func_81801CB8(c, p, q, *(s32 *)(b + 0x2C));
+    func_81801CB8(c, p, q, *(f32 *)(b + 0x2C)); // PORT: the weight is an f32 (as func_81805474)
 }
 
 
@@ -1286,8 +1288,8 @@ void func_830042F0(void *arg0, void *memory, u8 *arg2) {
     u8 *arg1 = F7N(memory);
     u8 *var_a1;
     u8 *var_a2;
-    var_a1 = func_818054D0(arg0, arg1[0x1C]) + 0x10;
-    var_a2 = func_818054D0(arg0, arg1[0x1D]) + 0x10;
+    var_a1 = (u8 *)&func_818054D0(arg0, arg1[0x1C])->rect; // PORT: the variant's rect (func_818054D0 returns a typed pointer: + 0x10 stepped 16 whole variants)
+    var_a2 = (u8 *)&func_818054D0(arg0, arg1[0x1D])->rect;
     if (F7Data_DefinitionIndex(arg0, 0x8300D164) + 1 == arg1[0x40]) {
         switch (arg1[0x1C]) {
         case 0x0B:
@@ -2061,16 +2063,16 @@ void func_83006EB0(void *arg0, s32 arg1) {
 
 // PORT: func_818054D0 is declared by the port (merge)
 void func_83006F30(void *arg0, void *arg1, u8 *arg2) {
-    struct Arg { u8 pad[0x1C]; u8 a; u8 b; u8 pad2[0xE]; s32 c; u8 pad3[0xE]; u8 flag; };
+    struct Arg { u8 pad[0x1C]; u8 a; u8 b; u8 pad2[0xE]; f32 c; u8 pad3[0xE]; u8 flag; }; // PORT: c, the weight, is an f32
     u8 *sp28;
     s32 sp2C[2];
     u8 *var_a1; u8 *var_a2;
     struct Arg *p = (struct Arg *)F7N(arg1);
     sp2C[0] = (s32)Port_ReadBE32(Lift_ImageData(0x8300F918, 8));
     sp2C[1] = (s32)Port_ReadBE32(Lift_ImageData(0x8300F918, 8) + 4);
-    sp28 = func_818054D0(arg0, p->a) + 0x10;
+    sp28 = (u8 *)&func_818054D0(arg0, p->a)->rect; // PORT: the variant's rect (func_818054D0 returns a typed pointer: + 0x10 stepped 16 whole variants)
     var_a1 = sp28;
-    var_a2 = func_818054D0(arg0, p->b) + 0x10;
+    var_a2 = (u8 *)&func_818054D0(arg0, p->b)->rect;
     if (p->flag == 1) { if (p->a == 10) var_a1 = (u8 *)sp2C; if (p->b == 10) var_a2 = (u8 *)sp2C; }
     func_81801CB8(arg2, var_a1, var_a2, p->c);
 }
@@ -2121,6 +2123,74 @@ void func_83007100(void *arg0, void *arg1, void *arg2) {
     if (((u8 *)state)[0x3D] > 0 && ((u8 *)state)[0x3D] < 5) {
         WidgetText_DrawRecordWithSetup(F7Data_Texts(0x8300DBE4) + (((u8 *)state)[0x3D] - 1), arg2, *(f32 *)((u8 *)state + 0x28), 0);
     }
+}
+
+// PORT: Battle Data's "Crystal version / N64 Game Pak" box (variant 2 of the panel 0x8300E9C8; fragment7_data.c gives
+// its resource this draw). While the cursor is on either of them, the space below, where the main menu's lower box was
+// (the panel's variant 1), explains how a Pokemon Showdown replay gets to the N64 Game Pak's Battle Data: dropped onto
+// the window or put in the replays folder (src/port/showdown_replay_game.cpp). The text is translation/port.csv's
+// PORT_MOBILE_SHOWDOWN_HINT, drawn like the main menu's descriptions (the text records at 0x8300DBE4).
+void Fragment7_DrawBattleDataSources(void *definition, void *memory, void *origin) {
+    Fragment4StateView *state = memory;
+    Fragment4ResourceView *resource = func_818054D0(definition, state->unk_1F);
+    Fragment4ResourceView *lower = func_818054D0(definition, 1);
+    Fragment4TextRecordView record = *F7Data_Texts(0x8300DBE4);
+    f32 weight = func_818055E0(definition, memory);
+
+    func_81805644(definition, memory, origin);
+    if (!Port_Enh_MobileStadiumEnabled() || resource == NULL || resource->unk_20 == NULL || lower == NULL ||
+        lower->unk_1C == NULL || weight < 0.99f) {
+        return;
+    }
+    const s32 cursor = *WidgetSelection_GetValuePointer(resource->unk_20, memory); // 1 Crystal version, 2 N64 Game Pak
+    if (cursor != 1 && cursor != 2) {
+        return;
+    }
+    func_818017A8(); // the scissor back to the whole panel: the box draws outside this widget's own rectangle
+    // as wide as that box; four lines tall (the longest translations)
+    WidgetFrame_DrawNineSlice(lower->unk_1C, lower->rect.x, lower->rect.y, lower->rect.w, 120);
+    func_800498C4();
+    if (record.blend != 0) {
+        func_81802754(record.styles[2], record.styles[1], weight);
+    } else {
+        func_81802690(record.styles[0], weight);
+    }
+    func_8180351C(&record.text_settings);
+    func_800495F8(lower->rect.x + 24, lower->rect.y + 18, record.text_settings.unk_00, "%s",
+                  Port_GameTextString("PORT_MOBILE_SHOWDOWN_HINT"));
+    func_800499EC();
+}
+
+// PORT: How to play's topic list (the panel resource 0x8300E520; fragment7_data.c gives it this draw). Below the list,
+// a box of the list's own frame says that the pages are kept as a record of Mobile Stadium and that none of them
+// applies to Diaulos (translation/port.csv PORT_MOBILE_HOWTO_ARCHIVE_NOTE), drawn like the main menu's descriptions
+// (the text records at 0x8300DBE4). It spans the Welcome sign's left edge to the list's right one.
+#define HOWTO_NOTE_LEFT 26
+#define HOWTO_NOTE_TOP 314
+#define HOWTO_NOTE_HEIGHT 126
+void Fragment7_DrawHowToPlayList(void *definition, void *memory, void *origin) {
+    Fragment4StateView *state = memory;
+    Fragment4ResourceView *resource = func_818054D0(definition, state->unk_1F);
+    Fragment4TextRecordView record = *F7Data_Texts(0x8300DBE4);
+    f32 weight = func_818055E0(definition, memory);
+
+    func_81805644(definition, memory, origin);
+    if (resource == NULL || resource->unk_1C == NULL || weight < 0.99f) {
+        return;
+    }
+    func_818017A8(); // the scissor back to the whole panel: the box draws outside this widget's own rectangle
+    WidgetFrame_DrawNineSlice(resource->unk_1C, HOWTO_NOTE_LEFT, HOWTO_NOTE_TOP,
+                              resource->rect.x + resource->rect.w - HOWTO_NOTE_LEFT, HOWTO_NOTE_HEIGHT);
+    func_800498C4();
+    if (record.blend != 0) {
+        func_81802754(record.styles[2], record.styles[1], weight);
+    } else {
+        func_81802690(record.styles[0], weight);
+    }
+    func_8180351C(&record.text_settings);
+    func_800495F8(HOWTO_NOTE_LEFT + 24, HOWTO_NOTE_TOP + 18, record.text_settings.unk_00, "%s",
+                  Port_GameTextString("PORT_MOBILE_HOWTO_ARCHIVE_NOTE"));
+    func_800499EC();
 }
 
 void func_83007160(void *arg0, s32 arg1) {
@@ -2728,6 +2798,35 @@ void func_83008F84(void *arg0, s32 arg1)
   }
 }
 
+// PORT: the N64 Game Pak's bank holds six records; past its ends the list moves the window of Showdown replays it
+// shows (src/port/showdown_replay_game.cpp) and reloads the trainer pictures
+extern int Port_ShowdownReplays_ScrollBank(unsigned char *records, int count, int capacity, int direction);
+extern int Port_ShowdownReplays_CanScrollBank(const unsigned char *records, int count, int capacity, int direction);
+static s32 Fragment7_ReplayWindowCanScroll(void *state, s32 bankIndex, s32 direction) {
+    Fragment7TeamBank *bank = (Fragment7TeamBank *)((u8 *)state + bankIndex * 7012 + 0x3872C);
+    return bank->header.expanded && Port_ShowdownReplays_CanScrollBank((const u8 *)bank->records, bank->header.count,
+                                                                       bank->header.capacity, direction);
+}
+static s32 Fragment7_ScrollReplayWindow(Fragment7NavigationState *state, s32 limit) {
+    Fragment7TeamBank *bank = (Fragment7TeamBank *)((u8 *)state + state->source_bank * 7012 + 0x3872C);
+    s32 direction = 0;
+
+    if (!bank->header.expanded) {
+        return 0;
+    }
+    if (state->record_scroll == 0 && ((state->source_row < 2 && (state->buttons & 0x800)) || (state->buttons & 8))) {
+        direction = -1;
+    } else if (state->record_scroll >= limit && ((state->source_row >= 3 && (state->buttons & 0x400)) || (state->buttons & 4))) {
+        direction = 1;
+    }
+    if (direction == 0 || !Port_ShowdownReplays_ScrollBank((u8 *)bank->records, bank->header.count,
+                                                           bank->header.capacity, direction)) {
+        return 0;
+    }
+    Fragment7_LoadTeamVisualResources((Fragment7TeamVisualState *)state);
+    return 1;
+}
+
 s32 Fragment7_HandleRecordListScroll(void *definition, void *memory) {
     Fragment7NavigationState *state = (void *)F7N(memory);
     s32 limit;
@@ -2750,6 +2849,8 @@ s32 Fragment7_HandleRecordListScroll(void *definition, void *memory) {
         } else if (state->record_scroll < limit && ((state->source_row >= 3 && (state->buttons & 0x400)) || (state->buttons & 4))) {
             state->target_record_scroll++;
             func_800226C0(1);
+        } else if (Fragment7_ScrollReplayWindow(state, limit)) { // PORT: the N64 Game Pak lists more than six replays
+            func_800226C0(1);
         } else {
             func_81805524(definition, memory);
         }
@@ -2771,10 +2872,12 @@ void Fragment7_DrawRecordListIndicators(void *definition, void *memory, void *or
         func_81800D70(0x1DC, 0x6D);
         func_81800C18(0x1E5, 0x6D, 1, state->header0);
     }
-    if (state->scroll > 0) {
+    // PORT: also while the N64 Game Pak has replays past the window it shows (Fragment7_ScrollReplayWindow)
+    if (state->scroll > 0 || Fragment7_ReplayWindowCanScroll(state, state->source_bank, -1)) {
         WidgetTexture_DrawRecord(F7_TEX(0x8300F360), origin, weight, 0);
     }
-    if (state->scroll < ((u8 *)state)[state->source_bank * 7012 + 0x3872C] - 3) {
+    if (state->scroll < ((u8 *)state)[state->source_bank * 7012 + 0x3872C] - 3 ||
+        Fragment7_ReplayWindowCanScroll(state, state->source_bank, 1)) {
         WidgetTexture_DrawRecord(F7_TEX(0x8300F380), origin, weight, 0);
     }
 }
@@ -2839,6 +2942,7 @@ extern void Fragment7_InitializeRuleBank(void *, s32, s32);
 extern void Fragment7_LoadRuleBank(void *);
 extern void Fragment7_InitializeProfileBank(void *, s32, s32);
 extern void Fragment7_LoadProfileBank(void *);
+extern void Port_ShowdownReplays_CreateFolder(void); // PORT: src/port/showdown_replay.h
 void Fragment7_InitializeRecordCollections(Fragment7RecordInitializeState *state) {
     s32 controller;
     void *first;
@@ -2862,6 +2966,9 @@ void Fragment7_InitializeRecordCollections(Fragment7RecordInitializeState *state
         } else {
             pointers->title = D_8300F954;
         }
+    }
+    if (Port_Enh_MobileStadiumEnabled()) {
+        Port_ShowdownReplays_CreateFolder(); // PORT: the folder Showdown replays can be put in, made on the first visit
     }
     first = &state->collections.teams[0];
     Fragment7_InitializeTeamBank(first, 0, controller);
@@ -3217,7 +3324,10 @@ void func_8300A5B4(s32 arg0, void *arg1) {
 // PORT: func_80008514 is declared in port_types.h
 void func_8300A6B0(s32 arg0, void *arg1) {
     main_pool_push_state(0x4D535F31);
-    Gfx_InitDisplayListBuffers(0x10000, 0);
+    // PORT: twice the US size. How to play draws all of a topic's pages at once (its sliding panel), and the US ROM
+    // left most of them empty; with their text (translation/port.csv TEXT_T036_*) the list ran past 0x10000 into the
+    // stage context and crashed at the next frame. The Japanese ROM's text overflows it the same way.
+    Gfx_InitDisplayListBuffers(0x20000, 0);
     func_80008514(StageContext_Allocate(1, 0, 2, 0, 2, 1));
     StageLoader_WaitForRetrace();
 }

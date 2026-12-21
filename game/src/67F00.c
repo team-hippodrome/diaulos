@@ -460,7 +460,9 @@ void func_80067B8C(void) {
             Fragment_Load((((u32)D_81100000 & 0x0FF00000) >> 20) - 0x10, fragment27_ROM_START, fragment28_ROM_START);
             { s32 kind = func_8006AEB4(); // PORT: own variable (temp_s0_3 holds a pointer elsewhere)
             if (kind >= 0) {
+                Port_GlcCup_BattleBegins(func_8006A424(), func_8006AC70()); // PORT: the Cup format's win lines (glc_cups.c)
                 Fragment_LoadAndCall((((u32)D_84100000 & 0x0FF00000) >> 20) - 0x10, fragment79_ROM_START, fragment80_ROM_START, kind, func_8006C664());
+                Port_GlcCup_BattleEnds();
             } }
             break;
         case 8:

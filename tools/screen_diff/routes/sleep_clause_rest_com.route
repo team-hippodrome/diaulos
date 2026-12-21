@@ -1,0 +1,60 @@
+# Sleep Clause ignores Rest, the COM's side (BattlePlan_ScoreSleep): 1P's Pokémon at half HP with REST + SPLASH; the
+# COM's with LOVELY KISS + SPLASH, starting asleep (@status2 3: it first acts on turn 3) so 1P can REST first although the COM's
+# lead is faster. Turn 1: 1P RESTs. Turn 2: 1P switches (B, C-Right) while the COM sleeps. Turns 3-4: 1P SPLASHes.
+# Fix on: the COM scores LOVELY KISS (the resting Pokémon on the bench does not count) and the new one falls asleep.
+# Fix off and ares: the Sleep Clause rules LOVELY KISS out and the COM SPLASHes.
+@rng 1234
+@species1 135,135,135
+@species2 143,143,143
+@moves1 156,150,0,0
+@moves2 142,150,0,0
+@hp1 50
+@status2 3
+@hit
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+sync:cmd 120
+A 290 CU sync:move
+1500 shot:t1_rest
+sync:cmd 120
+B 290 shot:switch_menu
+CR 290 shot:switch_pick
+1800 shot:t2_end
+sync:cmd 120
+A 290 CR sync:move
+300 shot:t3_a
+300 shot:t3_b
+300 shot:t3_c
+1200 shot:t3_end
+sync:cmd 120
+A 290 CR sync:move
+300 shot:t4_a
+300 shot:t4_b
+1200 shot:t4_end

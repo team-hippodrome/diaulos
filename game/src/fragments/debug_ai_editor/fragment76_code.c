@@ -18,6 +18,20 @@ const u32 D_8F7022E0[2] = { 0xA1C1A4EB, 0 };
 void func_8F700020(void) {
 }
 
+// PORT: the AI record (sAiRecord, below) keeps the ROM's big-endian bytes: its first word holds the page-3 flags
+static s32 AiEditor_ReadFlags(const void* value) {
+    const u8* b = value;
+    return (s32)(((u32)b[0] << 24) | ((u32)b[1] << 16) | ((u32)b[2] << 8) | b[3]);
+}
+
+static void AiEditor_WriteFlags(void* value, s32 flags) {
+    u8* b = value;
+    b[0] = (u32)flags >> 24;
+    b[1] = (u32)flags >> 16;
+    b[2] = (u32)flags >> 8;
+    b[3] = (u32)flags;
+}
+
 extern u16 D_8F702288, D_8F70228C;
 extern char D_8F7022A0[], D_8F7022A4[], D_8F7022AC[], D_8F7022B4[], D_8F7022BC[], D_8F7022C4[], D_8F7022CC[];
 void func_8F700028(void* opaque) {
@@ -33,7 +47,7 @@ void func_8F700028(void* opaque) {
             break;
         case 5:
             func_800495F8((entry->column - 1) * D_8F702288, entry->row * D_8F70228C, 2, entry->label);
-            if ((*(s32*)entry->value & entry->maximum) != 0) {
+            if ((AiEditor_ReadFlags(entry->value) & entry->maximum) != 0) {
                 func_800495BC(entry->column * D_8F702288, entry->row * D_8F70228C, D_8F7022A4);
             } else {
                 func_800495BC(entry->column * D_8F702288, entry->row * D_8F70228C, D_8F7022AC);
@@ -41,7 +55,7 @@ void func_8F700028(void* opaque) {
             break;
         case 6:
             func_800495F8((entry->column - 1) * D_8F702288, entry->row * D_8F70228C, 2, entry->label);
-            if ((*(s32*)entry->value & entry->maximum) != 0) {
+            if ((AiEditor_ReadFlags(entry->value) & entry->maximum) != 0) {
                 func_800495BC(entry->column * D_8F702288, entry->row * D_8F70228C, D_8F7022B4);
             } else {
                 func_800495BC(entry->column * D_8F702288, entry->row * D_8F70228C, D_8F7022BC);
@@ -49,7 +63,7 @@ void func_8F700028(void* opaque) {
             break;
         case 7:
             func_800495F8((entry->column - 1) * D_8F702288, entry->row * D_8F70228C, 2, entry->label);
-            if ((*(s32*)entry->value & entry->maximum) == 0) {
+            if ((AiEditor_ReadFlags(entry->value) & entry->maximum) == 0) {
                 func_800495BC(entry->column * D_8F702288, entry->row * D_8F70228C, D_8F7022C4);
             } else {
                 func_800495BC(entry->column * D_8F702288, entry->row * D_8F70228C, D_8F7022CC);
@@ -59,6 +73,11 @@ void func_8F700028(void* opaque) {
     }
 }
 
+// PORT: the title, えーあいつく〜る in EUC-JP (17 bytes). The lifted D_8F7022D4 holds only its first 12: the lifter sizes
+// it up to the next symbol, D_8F7022E0, so the rest of the title read past the block (language_rom.cpp
+// Port_DebugTextTranslate translates it)
+static const char sAiEditorTitle[] = "\xA4\xA8\xA1\xBC\xA4\xA2\xA4\xA4\xA4\xC4\xA4\xAF\xA1\xC1\xA4\xEB";
+
 extern F76MenuEntry D_8F701358[]; // PORT: lifted with the host layout (the N64 entries are 0x30 bytes, these are not)
 extern s32 D_8F701350, D_8F701354;
 void func_8F700420(void) {
@@ -67,7 +86,7 @@ void func_8F700420(void) {
     Ui_DrawGradientPanel(0, 0, 640, 480, (u8 *)&D_8F701350, (u8 *)&D_8F701354);
     func_800498C4();
     func_800496A4(16, 0);
-    func_800495F8(320, 40, 1, D_8F7022D4);
+    func_800495F8(320, 40, 1, sAiEditorTitle); // PORT: (was D_8F7022D4)
     func_800496A4(4, 0);
     index = 0;
     if (D_8F701358->kind != 8) {
@@ -95,7 +114,8 @@ void func_8F700538(u8 arg0) {
     if (!arg0) {
         return;
     }
-    func_80003F74(sAiRecord, (temp_a2 = D_15833A0 + arg0 * 0x44) - 0x44, temp_a2, 0);
+    temp_a2 = D_15833A0 + arg0 * 0x44; // PORT: set before the call (its arguments are unsequenced)
+    func_80003F74(sAiRecord, temp_a2 - 0x44, temp_a2, 0);
 }
 void func_8F70058C(u8 arg0) {
     u8 *temp_a2;
@@ -113,7 +133,7 @@ void func_8F7005D8(void* opaque, s32* result) {
         *result = *(u8*)entry->value;
         return;
     case 5: case 6: case 7:
-        *result = *(s32*)entry->value;
+        *result = AiEditor_ReadFlags(entry->value); // PORT: (was *(s32*)entry->value)
         return;
     }
 }
@@ -153,7 +173,7 @@ void func_8F7006F0(void* opaque, s32 value) {
         *(u8*)entry->value = value;
         return;
     case 5: case 6: case 7:
-        *(s32*)entry->value = value;
+        AiEditor_WriteFlags(entry->value, value); // PORT: (was *(s32*)entry->value = value)
         return;
     }
 }
@@ -529,8 +549,29 @@ void func_8F7011C8(void) {
     } while (D_8F7023B8 != 0);
 }
 
+// PORT: the menu entries' value pointers were lifted to the AI record's N64 address (0x8F702368..0x8F7023AB), which
+// the lifter backs with its own zeroed blocks, while the ROM record is copied into sAiRecord: every value read 0 (ares
+// shows the record's 128s). Point them at sAiRecord. After the first call they no longer map back, so this runs once.
+uint32_t Lift_N64Addr(const void* host); // PORT: src/port/data_lift.c
+#define AI_RECORD_N64 0x8F702368u
+static void AiEditor_BindRecord(void) {
+    F76MenuEntry* entry;
+    u32 addr;
+
+    for (entry = D_8F701358; entry->kind != 8; entry++) {
+        if (entry->value == NULL) {
+            continue;
+        }
+        addr = Lift_N64Addr(entry->value);
+        if (addr >= AI_RECORD_N64 && addr < AI_RECORD_N64 + sizeof(sAiRecord)) {
+            entry->value = &sAiRecord[addr - AI_RECORD_N64];
+        }
+    }
+}
+
 void func_8F701224(void) {
     u8 value;
+    AiEditor_BindRecord(); // PORT
     D_8F7023B0 = 0;
     D_8F7023B4 = 0;
     value = 1;

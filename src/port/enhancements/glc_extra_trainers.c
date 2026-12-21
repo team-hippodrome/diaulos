@@ -6,7 +6,8 @@
 // - the row (battle-prep table, ROM archive 0xB; 0x98 bytes: class + 1, name + 1, COM AI profile, text group,
 //   count, -, -, -, six packed Pokémon of 24 bytes, see harder_rival.c), read by fragment21 (the castle list) and
 //   fragment20 (battle prep);
-// - the name: text file 42 entry name - 1; the class: text file 41 entry class - 1;
+// - the name: text file 42 entry name - 1; the class: text file 41 entry class - 1, and text file 72 entry class - 1
+//   for the trainer panels of battle prep (the before/after-match screens; the same list with SWIMMER's gender marks);
 // - the dialogue: text file 0x4C + group (40 lines; line 0's <FACE,file,expr> tag picks the picture);
 // - the picture: trainer picture archive (ROM archive 0xF) file, expression (func_8004E0F0).
 //
@@ -24,6 +25,9 @@
 // female (50% species: Atk <= 7; 87.5% male species Cyndaquil and Chikorita: Atk <= 1). EARL's sets give IVs the
 // Showdown way (IV = 2 x DV, unlisted = 31): unlisted DVs are 15, and the listed ones give the sets' Hidden Power
 // types (type = 4 x (Atk & 3) + (Def & 3): Atk 13 Def 13 = Bug, Atk 14 Def 13 = Water, Atk 11 Def 13 = Ice).
+// EARL's round 1 is softer (bike, Dec 21): his DVs sit halfway between Red's round 1 (Atk 8 Def 6 Spe 5 Spc 6, castle
+// ROM row 0x1710ED4) and 15, rounded to Atk 11 Def 10 Spe 10 Spc 11 (Spc 10 would make every Pokémon shiny). Sets
+// with Hidden Power take the nearest DVs that keep its type. Stat Exp. stays 33280, which is already Red's round 1.
 //
 // Test aid: PORT_GLC_EXTRA_TRAINER=cal or =earl puts the trainer in place of Bird Keeper Matt, the Violet Gym's first
 // battle (round 1 table 13 / round 2 table 40, row 0), on the trainer's own stage (route glc_extra_trainers.route).
@@ -44,6 +48,9 @@
 #define PICTURE_HEADER 8
 #define PICTURE_W 64
 #define TEXT_TRAINER_LINES 0x4C
+#define TEXT_CLASSES 41       // trainer classes (castle list, Battle Debug picker, ...)
+#define TEXT_PANEL_CLASSES 72 // trainer classes on battle prep's panels (fragment20 func_826053A4/func_82605908: above the
+                              // trainer's name); entry 199 is an empty string in the ROM, so Earl's panel had no title
 #define TRAINER_LINE_COUNT 40
 
 #define CLASS_POKEMON_TRAINER 42 // text file 41 entry 41: POKéMON TRAINER (CAL's class in tables 5/6)
@@ -137,7 +144,8 @@ typedef struct ExtraTrainer {
 #define CAL_R1_LOW_ATK DV(1, 5, 5, 5) // 87.5% male species: Atk <= 1 is female
 #define CAL_R2 DV(7, 10, 9, 10)
 #define MAX_DV DV(15, 15, 15, 15)
-#define HP_BUG DV(13, 13, 15, 15)
+#define EARL_R1 DV(11, 10, 10, 11)
+#define EARL_R1_HP_BUG DV(13, 9, 10, 11)
 
 static const ExtraTrainer kTrainers[GLC_EXTRA_COUNT] = {
     [GLC_EXTRA_CAL] = {
@@ -162,13 +170,13 @@ static const ExtraTrainer kTrainers[GLC_EXTRA_COUNT] = {
     [GLC_EXTRA_EARL] = {
         CLASS_HEADMASTER, NAME_EARL, GROUP_EARL, { AI_EARL_R1, AI_EARL_R2 }, { 33280, 46080 },
         { {
-              { SP_SMEARGLE, IT_QUICK_CLAW, { MV_SPORE, MV_AGILITY, MV_BATON_PASS, MV_SPIKES }, MAX_DV },
-              { SP_SCIZOR, IT_PRZ_CURE_BERRY, { MV_HIDDEN_POWER, MV_AGILITY, MV_BATON_PASS, MV_SWORDS_DANCE }, HP_BUG },
-              { SP_SNORLAX, IT_LEFTOVERS, { MV_DOUBLE_EDGE, MV_EARTHQUAKE, MV_BELLY_DRUM, MV_PROTECT }, MAX_DV },
-              { SP_MAROWAK, IT_THICK_CLUB, { MV_EARTHQUAKE, MV_ROCK_SLIDE, MV_FIRE_BLAST, MV_HIDDEN_POWER }, HP_BUG },
-              // IVs 14 HP / 28 Atk / 26 Def: HP DV = 8 (Atk & 1) + 4 (Def & 1) + 2 (Spe & 1) + (Spc & 1) = 7; Water
-              { SP_JOLTEON, IT_GOLD_BERRY, { MV_AGILITY, MV_THUNDER, MV_HIDDEN_POWER, MV_BATON_PASS }, DV(14, 13, 15, 15) },
-              { SP_MACHAMP, IT_MIRACLEBERRY, { MV_CROSS_CHOP, MV_ROCK_SLIDE, MV_MEDITATE, MV_HIDDEN_POWER }, HP_BUG },
+              { SP_SMEARGLE, IT_QUICK_CLAW, { MV_SPORE, MV_AGILITY, MV_BATON_PASS, MV_SPIKES }, EARL_R1 },
+              { SP_SCIZOR, IT_PRZ_CURE_BERRY, { MV_HIDDEN_POWER, MV_AGILITY, MV_BATON_PASS, MV_SWORDS_DANCE }, EARL_R1_HP_BUG },
+              { SP_SNORLAX, IT_LEFTOVERS, { MV_DOUBLE_EDGE, MV_EARTHQUAKE, MV_BELLY_DRUM, MV_PROTECT }, EARL_R1 },
+              { SP_MAROWAK, IT_THICK_CLUB, { MV_EARTHQUAKE, MV_ROCK_SLIDE, MV_FIRE_BLAST, MV_HIDDEN_POWER }, EARL_R1_HP_BUG },
+              // Hidden Power Water: Atk 10 Def 9
+              { SP_JOLTEON, IT_GOLD_BERRY, { MV_AGILITY, MV_THUNDER, MV_HIDDEN_POWER, MV_BATON_PASS }, DV(10, 9, 10, 11) },
+              { SP_MACHAMP, IT_MIRACLEBERRY, { MV_CROSS_CHOP, MV_ROCK_SLIDE, MV_MEDITATE, MV_HIDDEN_POWER }, EARL_R1_HP_BUG },
           },
           {
               // IVs 22 Atk / 26 Def: Hidden Power Ice
@@ -403,7 +411,7 @@ static const char* EarlLine(s32 entry) {
 static char sEarlText[33][320]; // one per entry: callers keep the pointer (battle prep draws it later)
 
 const char* Port_GlcExtra_Text(s32 file, s32 entry) {
-    if (file == 41 && entry == CLASS_HEADMASTER - 1) {
+    if ((file == TEXT_CLASSES || file == TEXT_PANEL_CLASSES) && entry == CLASS_HEADMASTER - 1) {
         return Port_GameTextString("PORT_EARL_CLASS");
     }
     if (file == 42 && entry == NAME_EARL - 1) {

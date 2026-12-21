@@ -60,6 +60,18 @@ void Port_Enh_HarderRivalPatchTable(unsigned char* table, unsigned short mode, i
 int Port_Enh_FocusBandFutureSightFixEnabled(void);
 void Port_Enh_SetFocusBandFutureSightFixEnabled(int on);
 
+// Sleep Clause ignores Rest (SLEEP_CLAUSE_IGNORES_REST): gEnhancements.SleepClauseIgnoresRest, ON by
+// default (PORT_SLEEP_CLAUSE_IGNORES_REST=0/1 overrides it). A Pokémon asleep from its own Rest no longer counts for
+// the Sleep Clause, for the sleep moves and for the COM's move scoring, as in Showdown's Sleep Clause Mod.
+// sleep_clause.c: the game's hooks (BattleEffect_ApplySleep, the Rest effect func_8412AFE0, BattlePlan_ScoreSleep and
+// the battle start in fragment79_3A4030.c).
+int Port_Enh_SleepClauseIgnoresRestEnabled(void);
+void Port_Enh_SetSleepClauseIgnoresRestEnabled(int on);
+void Port_SleepClause_BattleStart(void);
+void Port_SleepClause_RestSleep(unsigned char side);
+void Port_SleepClause_MoveSleep(unsigned char side);
+int Port_SleepClause_Blocks(unsigned char side); // 1: the Sleep Clause makes a sleep move on `side` fail
+
 // Mystery Gift roll fix (game_specific/2/MYSTERY_GIFT_ROLL_FIX): gEnhancements.MysteryGiftRollFix, ON by default
 // (PORT_MYSTERY_GIFT_ROLL_FIX=0/1 overrides it). The gift rolls (fragment88) read the LCG's top byte instead of its
 // low byte, whose period of 256 leaves only 256 outcomes per visit and makes the Tentacool Doll and the Pikachu Bed
@@ -149,6 +161,7 @@ typedef struct PortEnhBattleView {
 #define PORT_ENH_CARD_ATLAS_W (PORT_ENH_CARD_CELL * HU_SIDE_MAX)
 #define PORT_ENH_FAINT_FRAMES 40
 int Port_Enh_CardModelFramebuffer(int side);
+void Port_Enh_EnsureCardPictures(void); // (the render thread; what the summary bars window does when drawn)
 // The battle's display list room for the card models (fragment79: added to its 0x20000 while the bars are on).
 int Port_Enh_BattleDisplayListRoom(void);
 void Port_Enh_PublishBattle(const PortEnhBattleView* view);
@@ -209,6 +222,11 @@ int32_t Port_GlcCup_EntryNode(int32_t node);
 int32_t Port_GlcCup_SameCup(int32_t gymA, int32_t gymB); // two castle gyms of one cup (the map hovers a cup)
 int32_t Port_GlcCup_Stage(int32_t stage, int32_t gym, int32_t battle);
 int32_t Port_GlcCup_Music(int32_t gym, int32_t battle, int32_t* bank, int32_t* track);
+// Around each castle battle (67F00.c); Port_GlcCup_WinLine: the announcer's line for the player's win in a Cup-format
+// fight that moves it (func_8002B2FC, 290C0.c), else -1
+void Port_GlcCup_BattleBegins(int32_t gym, int32_t battle);
+void Port_GlcCup_BattleEnds(void);
+int32_t Port_GlcCup_WinLine(void);
 int32_t Port_GlcCup_Cleared(int32_t gym, int32_t round2);
 void Port_GlcCup_MapBits(int32_t round2, uint16_t* johto, uint16_t* kanto, uint16_t* elite4, uint8_t* demo);
 void Port_GlcCup_SetDemo(int32_t round2, uint8_t demo);

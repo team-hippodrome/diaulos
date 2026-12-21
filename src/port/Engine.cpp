@@ -27,6 +27,8 @@
 #include <libultraship/bridge/gfxbridge.h>
 
 #include "sound_settings.h"
+#include "showdown_replay.h"
+#include <ship/window/FileDrop.h>
 
 #include <algorithm>
 #include <sstream>
@@ -52,6 +54,7 @@ extern void* (*gPortAddressResolver)(uintptr_t);
 #if defined(__EMSCRIPTEN__)
 extern "C" void Port_FragmentLoadRanges(const char* text);
 #endif
+extern "C" void Port_Enh_EnsureCardPictures(void); // (enhancements/summary_bars.cpp)
 extern "C" void* Port_ResolveN64Address(uintptr_t addr);
 
 extern "C" double Port_Speed();
@@ -415,6 +418,8 @@ bool Init() {
     sContext->GetChildren().Add(crashHandler);
     CrashHandlerSetComponent(crashHandler);
 
+    // files dropped onto the window (the SDL and DXGI backends hand them to the context's FileDrop): Showdown replays
+    sContext->GetChildren().Add(std::make_shared<Ship::FileDrop>(sWindow));
     sContext->GetChildren().Add(sWindow);
     WindowSetWindowComponent(sWindow);
     GfxSetFast3dWindow(sWindow);
@@ -422,6 +427,7 @@ bool Init() {
     // libultraship hides the mouse cursor over the game window after a few idle seconds; keep it visible so the
     // window's close button and the crash dialog stay easy to click
     sWindow->SetForceCursorVisibility(true);
+    Port_ShowdownReplays_Init();
     ApplyAspect(); // again: the renderer's Init read the scale from gInternalResolution (PORT_RESOLUTION=window:n)
     // PORT_WINDOW_ON_TOP=1: the window stays above other windows without taking the keyboard focus (measuring the
     // frame pacing with PORT_TRACE_PACING while working in another app: macOS stops presenting a covered window)
@@ -885,7 +891,15 @@ bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame,
     static const bool tracePacing = getenv("PORT_TRACE_PACING") != nullptr;
     auto drawStart = std::chrono::steady_clock::now();
     Port_BeforePresent();
-    sWindow->DrawAndRunGraphicsCommands(static_cast<Gfx*>(gfxCommands), replacements);
+    // With drawing off, only the render targets the game reads back are drawn, and nothing is shown: the window's
+    // pass (ImGui, the swapchain image, the composite and the present) is left out. PORT_NO_RENDER_SCREEN=1 keeps it.
+    static const bool windowPass = getenv("PORT_NO_RENDER_SCREEN") != nullptr;
+    if (NoRender() && !windowPass) {
+        Port_Enh_EnsureCardPictures(); // (the window pass would have made the cards' pictures the game draws into)
+        sWindow->DrawOffscreenOnly(static_cast<Gfx*>(gfxCommands), replacements);
+    } else {
+        sWindow->DrawAndRunGraphicsCommands(static_cast<Gfx*>(gfxCommands), replacements);
+    }
     DebugDrawDelay();
     sFramesDrawn.fetch_add(1, std::memory_order_relaxed);
     Port_PacingNote(PORT_PACE_DRAWN, Port_SteadyNs());

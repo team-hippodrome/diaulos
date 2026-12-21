@@ -188,3 +188,11 @@ digit and that the cells keep as the source has it.
 | `de.csv` | all seven columns filled (30 batches) |
 | `it.csv` | all seven columns filled (27 batches) |
 | `jp.csv` | all seven columns filled (32 batches); the JP ROM's full-width digits and punctuation in rows with no letters become ASCII in the Latin columns |
+
+## Replacing a ROM string
+
+`port.csv` holds the port's own strings, and one kind of row reaches the ROM's text too: a row `TEXT_T<table>_<index>`
+(`TEXT_T036_096`) replaces that string of the rebuilt text archive (`src/port/language_rom.cpp`, `BuildTextFile`).
+It is for strings the US ROM left empty or whose lines run past their box, such as Mobile Stadium's How to play
+(table `036`). An empty cell takes the row's English one; with the English empty too, the string stays as it was (the
+US ROM's English, this folder's translation for the other languages). A language ROM's own text is never replaced.

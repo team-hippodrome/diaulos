@@ -568,6 +568,7 @@ void RecordText_SelectAndMeasure(BattlePrepContext *context, u8 records[][152]) 
     s32 text_id;
     u8 *record;
     void *resource;
+    Port_XcheckGreetingRoll(); // PORT: random-number restart shared with ares_ref (the greetings roll below)
     index = 0;
     while (index < context->rowCount) {
         record = records[context->rowIndices[index]] + 4;
@@ -1088,6 +1089,7 @@ void func_82602E14(BattlePrepContext *arg0) {
     void *resource;
     u8 *root;
 
+    Port_XcheckGreetingRoll(); // PORT: random-number restart shared with ares_ref (the greetings roll below)
     root = arg0->state;
     base = arg0->table;
     mode = root[7];

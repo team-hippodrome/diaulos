@@ -613,8 +613,7 @@ static int findSymByHost(const uint8_t* h) {
     return -1;
 }
 
-int Lift_IsRaw(const void* host) {
-    const uint8_t* h = host;
+static int liftIsRawSlow(const uint8_t* h) {
     for (uint32_t i = 0; i < sLazyCount; i++) {
         const LazyBlock* b = &sLazy[i];
         if (h >= b->host && h < b->host + b->hostSize) {
@@ -623,6 +622,28 @@ int Lift_IsRaw(const void* host) {
     }
     int s = findSymByHost(h);
     return s >= 0 ? typeIsBytes(gLiftSyms[s].type) : 0;
+}
+
+// The same pointers are asked about every frame (a model's display lists, vertices and matrices), and the answer
+// is a scan of the unnamed blocks plus a search of the symbols: the recent answers are kept. The symbols' ranges are
+// fixed, the unnamed blocks only ever get more, so an answer stays right until the block count changes; entries carry
+// the count they were made at. One 64-bit word per entry (pointer, count, answer), read and written whole, so
+// threads need no lock.
+enum { kRawCacheBits = 12 };
+static uint64_t sRawCache[1u << kRawCacheBits];
+
+int Lift_IsRaw(const void* host) {
+    const uint8_t* h = host;
+    const uint64_t gen = sLazyCount & 0x7FFF;
+    const uint64_t key = ((uint64_t)(uintptr_t)h << 16) | (gen << 1);
+    uint32_t slot = (uint32_t)(((uint64_t)(uintptr_t)h >> 2) * 0x9E3779B97F4A7C15ull >> (64 - kRawCacheBits));
+    uint64_t e = __atomic_load_n(&sRawCache[slot], __ATOMIC_RELAXED);
+    if ((e & ~(uint64_t)1) == key && e != 0) {
+        return (int)(e & 1);
+    }
+    int r = liftIsRawSlow(h) != 0;
+    __atomic_store_n(&sRawCache[slot], key | (uint64_t)r, __ATOMIC_RELAXED);
+    return r;
 }
 
 // The scalar size a host pointer's lifted data was converted with: 2 or 4 when it lies in data typed as an array of

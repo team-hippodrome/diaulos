@@ -43,28 +43,28 @@ PORT_SEED_TITLE,Challenge Cup seed,Semilla de la Copa Desafío,チャレンジ�
 PORT_SEED_LAST,Last division's seed,Semilla de la última división,前回のクラスのシード,Semente da última divisão,Seed der letzten Klasse,지난 클래스의 시드,Graine de la dernière division,Seed dell'ultima divisione,"Seeded Challenge Cup: under the seed when it shows the seed the last division was played with"
 PORT_SEED_KEYS,Left/Right: digit   Up/Down: change,Izq./Der.: cifra   Arriba/Abajo: cambiar,左右：けた   上下：変更,Esq./Dir.: dígito   Cima/Baixo: mudar,Links/Rechts: Stelle   Hoch/Runter: ändern,좌우: 자리   상하: 변경,Gauche/Droite : chiffre   Haut/Bas : changer,Sinistra/Destra: cifra   Su/Giù: cambia,"Seeded Challenge Cup: how to edit the seed with the control pad (about 300 pixels)"
 PORT_SEED_BUTTONS,A: Use   B: Back   Z: Random,A: Usar   B: Volver   Z: Aleatoria,A：決定   B：戻る   Z：ランダム,A: Usar   B: Voltar   Z: Aleatória,A: Nehmen   B: Zurück   Z: Zufall,A: 결정   B: 돌아가기   Z: 랜덤,A : Valider   B : Retour   Z : Aléatoire,A: Usa   B: Indietro   Z: Casuale,"Seeded Challenge Cup: A keeps the typed seed for the next division, B closes the window, Z makes the next division's seed random (about 300 pixels)"
-OPTIONS_TEXT_SUBTITLES,Subtitles,Subtítulos,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
+OPTIONS_TEXT_SUBTITLES,Subtitles,Texto,字幕,Legendas,Untertitel,자막,Sous-titres,Sottotitoli,The options screen's subtitles row (capitalized when drawn); its values are the game's own ON/OFF
 PORT_EARL_GREETING,"Hoo, ho! Not so fast! You still have one final
 test before you clear the CASTLE!","¡Jo, jo! ¡No tan deprisa! Te queda una última
 prueba antes de superar el CASTILLO.","ホッホー！ そう あわてるな！
 城を 制覇する前に 最後の 試験が あるぞ！","Ho, ho! Não tão rápido! Ainda falta uma última
 prova antes de você conquistar o CASTELO!","Ho, ho! Nicht so schnell! Bevor du die BURG
-meisterst, wartet noch eine letzte Prüfung!","호, 호! 그렇게 서두르지 마!
-성을 클리어하기 전에 마지막 시험이 남았어!","Ho, ho ! Pas si vite ! Il te reste une dernière
-épreuve avant de conquérir le CHÂTEAU !","Oh, oh! Non così in fretta! Ti aspetta un'ultima
-prova prima di conquistare il CASTELLO!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle (he is the castle's last trainer). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+meisterst, wartet noch eine letzte Prüfung!","호, 호! 그렇게 서두르지 말게!
+성을 제패하기 전에 마지막 시험이 남았네!","Ho, ho ! Pas si vite ! Une dernière épreuve
+t'attend avant de conquérir le CHATEAU !","Oh, oh! Non così in fretta! Ti aspetta
+un'ultima prova prima di conquistare la ROCCA!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle (he is the castle's last trainer). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_GREETING_RESEARCH,"If you made it this far, we must battle!
 For research!","Si has llegado hasta aquí, ¡debemos combatir!
 ¡Por la investigación!","ここまで 来たなら たたかうしか ない！
 研究の ためにな！","Se você chegou até aqui, temos que batalhar!
 Pela pesquisa!","Wenn du es bis hierher geschafft hast, müssen
-wir kämpfen! Für die Forschung!","여기까지 왔다면 배틀해야지!
-연구를 위해서!","Si tu es arrivé jusqu'ici, nous devons nous
+wir kämpfen! Für die Forschung!","여기까지 왔다면 배틀을 해야겠군!
+연구를 위해서 말일세!","Si tu es arrivé jusqu'ici, nous devons nous
 affronter ! Pour la recherche !","Se sei arrivato fin qui, dobbiamo lottare!
 Per la ricerca!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): greeting before the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FIRST_STAR_STUDENT,"This should be easy for a star student like
 you, right?","Esto debería ser pan comido para un alumno
-ejemplar como tú, ¿verdad?","きみのような 優等生には
+ejemplar como tú, ¿verdad?","きみのような ゆうとうせいには
 かんたんな はずだな？","Isso deve ser fácil para um aluno exemplar
 como você, né?","Für einen Musterschüler wie dich sollte das
 ein Kinderspiel sein, oder?","자네 같은 우등생에겐
@@ -72,24 +72,24 @@ ein Kinderspiel sein, oder?","자네 같은 우등생에겐
 comme toi, non ?","Per uno studente modello come te dovrebbe
 essere facile, no?","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player has the Academy's ELITE FOUR medal. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FIRST_DROPOUT,"Let's see if you're the type of dropout that
-joins SILPH CO. or the type that becomes a BIKER!","¡Veamos si eres de los que dejan los estudios y entran
-en SILPH S.A. o de los que acaban de MOTORISTA!","きみは シルフカンパニーに 入る 中退者か
-暴走族に なる 中退者か 見せてもらおう！","Vamos ver se você é o tipo de desistente que entra
-na SILPH CO. ou o que vira MOTOQUEIRO!","Mal sehen, ob du ein Schulabbrecher bist, der zu
-SILPH CO. geht, oder einer, der BIKER wird!","자네가 실프주식회사에 들어가는 중퇴생인지
-폭주족이 되는 중퇴생인지 보자고!","Voyons si tu es le genre de décrocheur qui entre
-à SYLPHE SARL ou celui qui devient MOTARD !","Vediamo se sei il tipo che molla la scuola ed entra
-alla SILPH SPA o quello che diventa CENTAURO!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player started the Academy but has not finished it (SILPH CO. and BIKER as the games name them). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+joins SILPH CO. or one that becomes a BIKER!","¡Veamos si eres de los que dejan los estudios
+y entran en SILPH S.A. o acaban de MOTORISTA!","きみは シルフカンパニーに 入る 中退者か
+暴走族に なる 中退者か 見せてもらおう！","Vamos ver se você é o tipo de desistente que
+entra na SILPH CO. ou o que vira MOTOQUEIRO!","Mal sehen, ob du ein Schulabbrecher bist, der
+zu SILPH CO. geht, oder einer, der BIKER wird!","자네가 실프주식회사에 들어가는 중퇴생인지
+폭주족이 되는 중퇴생인지 보겠네!","Voyons si tu es du genre à décrocher pour
+entrer à SYLPHE SARL ou pour devenir MOTARD !","Vediamo se lasci la scuola per entrare alla
+SILPH SPA o per diventare un CENTAURO!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player started the Academy but has not finished it (SILPH CO. and BIKER as the games name them). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FIRST_STREET_SMARTS,"Too cool for school? Let's see just how far
 street smarts will get you!","¿Demasiado guay para el colegio? ¡Veamos hasta
 dónde te lleva la picardía de la calle!","学校なんて いらないって？
 その 世わたりで どこまで 行けるか 見せてもらおう！","Bom demais para a escola? Vamos ver até onde
 a malandragem vai te levar!","Zu cool für die Schule? Mal sehen, wie weit
 dich deine Straßenschläue bringt!","학교 따윈 필요 없다고?
-길거리 요령으로 어디까지 갈 수 있나 보자!","Trop cool pour l'école ? Voyons jusqu'où
-ton sens de la débrouille te mènera !","Troppo in gamba per la scuola? Vediamo fin dove
-ti porterà la furbizia di strada!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player never went to the Academy. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_SEND_OUT,#26 is ideal for this situation.,#26 es ideal para esta situación.,この 場面には #26が 最適だ。,#26 é ideal para esta situação.,#26 ist ideal für diese Situation.,이 상황에 딱 맞는 건 #26!,#26 est idéal dans cette situation.,#26 è l'ideale in questa situazione.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): sends a Pokémon out after calling one back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+그 처세술로 어디까지 갈 수 있나 보세!","Trop cool pour l'école ? Voyons jusqu'où
+ton sens de la débrouille te mènera !","Troppo in gamba per la scuola? Vediamo fin
+dove ti porterà la furbizia di strada!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): first send-out when the player never went to the Academy. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_SEND_OUT,#26 is ideal for this situation.,#26 es ideal para esta situación.,この 場面には #26が 最適だ。,#26 é ideal para esta situação.,#26 ist ideal für diese Situation.,이 상황에 딱 맞는 건 #26일세!,#26 est idéal dans cette situation.,#26 è l'ideale in questa situazione.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): sends a Pokémon out after calling one back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_CALL_BACK,"No, no, this won't do! Come back, #26!","¡No, no, así no vamos bien! ¡Vuelve, #26!",いや いや これでは だめだ！ もどれ、#26！,"Não, não, assim não dá! Volte, #26!","Nein, nein, so geht das nicht! Zurück, #26!","아니, 아니, 이러면 안 돼! 돌아와, #26!","Non, non, ça ne va pas ! Reviens, #26 !","No, no, così non va! Torna qui, #26!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): calls a Pokémon back; #26 is the Pokémon's name (keep it). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FAINTED,A minor setback...,Un pequeño contratiempo...,ちょっとした つまずきだ……,Um pequeno contratempo...,Ein kleiner Rückschlag...,사소한 차질일 뿐...,Un léger contretemps...,Un piccolo intoppo...,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): one of his Pokémon fainted. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_CRIT_LANDED,"A critical hit like that hardly matters in
@@ -97,8 +97,8 @@ the grand scheme of things!","¡Un golpe crítico así apenas importa en el
 cómputo general!","その程度の 急所など 大局から 見れば
 ささいな ことだ！","Um golpe crítico desses mal importa no
 quadro geral!","So ein Volltreffer spielt im großen Ganzen
-kaum eine Rolle!","그런 급소 공격쯤은 큰 그림에서 보면
-별것 아니야!","Un coup critique comme ça ne change presque
+kaum eine Rolle!","그런 급소 공격쯤은 대국적으로 보면
+별것 아닐세!","Un coup critique comme ça ne change presque
 rien dans l'ensemble !","Un brutto colpo così conta poco nel
 quadro generale!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his Pokémon landed a critical hit. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_CRIT_TAKEN,"Hmph... you weren't gambling on landing that
@@ -116,7 +116,7 @@ contrario que ALGUNOS alumnos.","その 教えを 覚えていたようだな。
 どこかの 生徒とは 大ちがいだ。","Que bom que você lembrou dessa lição, ao
 contrário de ALGUNS alunos.","Schön, dass du dir diese Lektion gemerkt hast,
 im Gegensatz zu GEWISSEN Schülern.","그 수업 내용을 기억하고 있다니 기쁘군.
-어떤 학생들과는 다르게 말이야.","Ravi que tu te souviennes de cette leçon,
+어떤 학생들과는 다르게 말일세.","Ravi que tu te souviennes de cette leçon,
 contrairement à CERTAINS élèves.","Mi fa piacere che ricordi la lezione, a
 differenza di ALCUNI studenti.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): a status move failed on his Pokémon because of its type (the player knew it would). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_TEMPO_GAINED,"Pay attention, student! This is called
@@ -125,66 +125,69 @@ ganar un tiempo.","よく 見ておけ！ これを
 手番を かせぐ というのだ。","Preste atenção, aluno! Isso se chama
 ganhar um tempo.","Aufgepasst, Schüler! Das nennt man
 einen Tempogewinn.","잘 봐 두게, 학생! 이걸
-템포를 번다고 하는 거야.","Sois attentif, élève ! C'est ce qu'on appelle
+선수를 잡는다고 하는 걸세.","Sois attentif, élève ! C'est ce qu'on appelle
 gagner un temps.","Attento, studente! Questo si chiama
 guadagnare un tempo.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he used EXPLOSION (a chess term: a move that wins time). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_TEMPO_LOST,....and that is called losing a tempo.,....y eso se llama perder un tiempo.,……そして これが 手番を 失う というのだ。,....e isso se chama perder um tempo.,....und das nennt man einen Tempoverlust.,....그리고 이걸 템포를 잃는다고 하지.,"....et ça, c'est ce qu'on appelle perdre un temps.",....e questo si chiama perdere un tempo.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his EXPLOSION hit a Pokémon that shrugged it off (follows PORT_EARL_TEMPO_GAINED). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_TEMPO_LOST,...and that is called losing a tempo.,...y eso se llama perder un tiempo.,……そして これが 手番を 失う というのだ。,...e isso se chama perder um tempo.,...und das nennt man einen Tempoverlust.,...그리고 이걸 선수를 빼앗긴다고 하지.,"...et ça, ça s'appelle perdre un temps.",...e questo si chiama perdere un tempo.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his EXPLOSION hit a Pokémon that shrugged it off (follows PORT_EARL_TEMPO_GAINED). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_SCHOOL_BOARD,"The school board can't stop me from
 doing this!","¡El consejo escolar no puede impedirme
 hacer esto!","学校の 理事会でも
 これは 止められんぞ！","O conselho escolar não pode me impedir
 de fazer isso!","Die Schulbehörde kann mich nicht davon
 abhalten!","학교 이사회도 이건
-못 막는다고!","Le conseil d'école ne peut pas m'empêcher
+못 막을 걸세!","Le conseil d'école ne peut pas m'empêcher
 de faire ça !","Il consiglio scolastico non può impedirmi
 di farlo!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he used BATON PASS. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_TYPE_CHART,"If you need a refresher on the type chart,
 you can always come back to the ACADEMY!","Si necesitas repasar la tabla de tipos,
 ¡siempre puedes volver a la ACADEMIA!","タイプ相性を おさらい したければ
-いつでも 塾に もどって 来なさい！","Se precisar revisar a tabela de tipos,
+いつでも ポケモンこうざに もどって 来なさい！","Se precisar revisar a tabela de tipos,
 pode sempre voltar à ACADEMIA!","Wenn du die Typentabelle wiederholen musst,
 komm jederzeit zurück in die AKADEMIE!","타입 상성을 복습하고 싶다면
 언제든 아카데미로 돌아오게!","Si tu dois réviser la table des types, tu
-peux toujours revenir à l'ACADÉMIE !","Se ti serve un ripasso sulla tabella dei tipi,
+peux toujours revenir à l'ACADEMIE !","Se ti serve un ripasso sulla tabella dei tipi,
 puoi sempre tornare all'ACCADEMIA!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player used a move his Pokémon is immune to. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_WON_THEORY,"You might want to brush up on battling theory
-at the ACADEMY before trying again.","Quizá te convenga repasar la teoría del combate
-en la ACADEMIA antes de volver a intentarlo.","もう一度 挑む前に 塾で
+at the ACADEMY before trying again.","Quizá debas repasar la teoría del combate en
+la ACADEMIA antes de volver a intentarlo.","もう一度 挑む前に ポケモンこうざで
 バトルの 理論を 学び直すと いい。","Talvez seja bom revisar a teoria de batalha
 na ACADEMIA antes de tentar de novo.","Frisch lieber dein Kampfwissen in der
 AKADEMIE auf, bevor du es erneut versuchst.","다시 도전하기 전에 아카데미에서
 배틀 이론을 복습하는 게 좋겠군.","Tu devrais réviser la théorie du combat à
-l'ACADÉMIE avant de réessayer.","Forse dovresti ripassare la teoria della lotta
+l'ACADEMIE avant de réessayer.","Forse dovresti ripassare la teoria della lotta
 all'ACCADEMIA prima di riprovare.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_WON_SEE_ME,See me after class!,¡Ven a verme después de clase!,授業の あとで わたしの ところへ 来なさい！,Fale comigo depois da aula!,Melde dich nach dem Unterricht bei mir!,수업 끝나고 나 좀 보자!,Viens me voir après le cours !,Passa da me dopo la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_WON_SEE_ME,See me after class!,¡Ven a verme después de clase!,授業の あとで わたしの ところへ 来なさい！,Fale comigo depois da aula!,Melde dich nach dem Unterricht bei mir!,수업이 끝나면 나를 찾아오게!,Viens me voir après le cours !,Passa da me dopo la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_WON_SLOPPY,Tsk tsk... that was a sloppy performance.,"Tsk, tsk... ¡Qué actuación más chapucera!",やれやれ… ずさんな 戦いぶり だったな。,"Tsc, tsc... que desempenho desleixado.","Tz, tz... das war eine schlampige Vorstellung.",쯧쯧... 엉성한 승부였네.,Tss tss... c'était une prestation bâclée.,Tsk tsk... che prestazione approssimativa.,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): he won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_LOST_EARNED,Congratulations! You earned this!,¡Felicidades! ¡Te lo has ganado!,おめでとう！ 見事な 勝利だ！,Parabéns! Você mereceu!,Glückwunsch! Das hast du dir verdient!,축하하네! 자네가 이겨 낸 거야!,Félicitations ! Tu l'as bien mérité !,Congratulazioni! Te lo sei meritato!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_LOST_FLYING_COLORS,You passed with flying colors!,¡Has aprobado con matrícula de honor!,文句なしの 合格だ！,Você passou com louvor!,Mit Bravour bestanden!,훌륭한 성적으로 합격이다!,Tu as réussi haut la main !,Promosso a pieni voti!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_LOST_TEACH,Perhaps you should be teaching the class instead!,¡Quizá deberías ser tú quien diera la clase!,むしろ きみが 授業を するべき かもしれんな！,Talvez você devesse dar a aula no meu lugar!,Vielleicht solltest du lieber den Unterricht halten!,차라리 자네가 수업을 하는 게 낫겠군!,Tu devrais peut-être donner le cours à ma place !,Forse dovresti essere tu a tenere la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
-PORT_EARL_DRAW,"It's easy to play to lose, easier to play to win.
-But playing to draw requires true skill!","Perder es fácil, y ganar, aún más fácil.
+PORT_EARL_LOST_EARNED,Congratulations! You earned this!,¡Felicidades! ¡Te lo has ganado!,おめでとう！ 見事な 勝利だ！,Parabéns! Você mereceu!,Glückwunsch! Das hast du dir verdient!,축하하네! 자네가 이겨 낸 걸세!,Félicitations ! Tu l'as bien mérité !,Congratulazioni! Te lo sei meritato!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_LOST_FLYING_COLORS,You passed with flying colors!,¡Has aprobado con matrícula de honor!,文句なしの 合格だ！,Você passou com louvor!,Mit Bravour bestanden!,훌륭한 성적으로 합격일세!,Tu as réussi haut la main !,Promosso a pieni voti!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_LOST_TEACH,"Perhaps you should be teaching the class
+instead!",¡Quizá deberías ser tú quien diera la clase!,むしろ きみが 授業を するべき かもしれんな！,Talvez você devesse dar a aula no meu lugar!,"Vielleicht solltest du lieber den Unterricht
+halten!",차라리 자네가 수업을 하는 게 낫겠군!,"Tu devrais peut-être donner le cours à
+ma place !",Forse dovresti essere tu a tenere la lezione!,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player won the battle. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_EARL_DRAW,"It's easy to play to lose, easier to play to
+win. But playing to draw requires true skill!","Perder es fácil, y ganar, aún más fácil.
 ¡Pero empatar requiere verdadero talento!","負けるのは かんたん、勝つのは もっと かんたん。
 だが 引き分けるには 本物の 腕が いる！","Perder é fácil, e ganhar é mais fácil ainda.
 Mas empatar exige habilidade de verdade!","Verlieren ist leicht, gewinnen noch leichter.
-Aber ein Unentschieden erfordert echtes Können!","지는 건 쉽고, 이기는 건 더 쉽지.
-하지만 비기려면 진짜 실력이 필요해!","Perdre est facile, gagner l'est encore plus.
+Aber ein Unentschieden verlangt echtes Können!","지는 건 쉽고, 이기는 건 더 쉽지.
+하지만 비기려면 진짜 실력이 필요하네!","Perdre est facile, gagner l'est encore plus.
 Mais faire match nul demande un vrai talent !","Perdere è facile, vincere ancora di più.
 Ma pareggiare richiede vera abilità!","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the battle ended in a draw. Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FORFEIT,"You're quitting after you've come this far?
 That's unfortunate.","¿Te rindes después de haber llegado tan lejos?
 Qué lástima.","ここまで 来て あきらめるのか？
 残念だな。","Vai desistir depois de chegar tão longe?
-Que pena.","Du gibst auf, nachdem du so weit gekommen bist?
+Que pena.","So weit gekommen, und jetzt gibst du auf?
 Wie bedauerlich.","여기까지 와서 포기하는 건가?
 안타깝군.","Tu abandonnes après être arrivé si loin ?
-C'est regrettable.","Ti arrendi proprio ora che sei arrivato fin qui?
+C'est regrettable.","Ti arrendi ora che sei arrivato fin qui?
 Che peccato.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player gave up (alternates with PORT_EARL_FORFEIT_LUCK). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
 PORT_EARL_FORFEIT_LUCK,"There is no such thing as bad luck, just
 poor planning.","La mala suerte no existe; solo existe una
 mala planificación.","運が 悪い など ない。
 計画が 悪いだけだ。","Não existe azar, só planejamento
 ruim.","Pech gibt es nicht, nur schlechte
-Planung.","운이 나쁜 건 없어.
+Planung.","운이 나쁜 건 없네.
 계획이 나빴을 뿐이지.","La malchance n'existe pas, seulement une
 mauvaise préparation.","La sfortuna non esiste, solo una cattiva
 pianificazione.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player gave up (alternates with PORT_EARL_FORFEIT). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
@@ -6486,3 +6489,686 @@ SUBTITLE_ANNOUNCER_JP_2223,There's still plenty of time left in the match!,Aún 
 SUBTITLE_ANNOUNCER_JP_2224,More than half the match time has passed!,Ya ha pasado más de la mitad del tiempo del partido.,試合の残り時間も半分を過ぎました,Já passou da metade do tempo da partida.,Die Hälfte der Spielzeit ist bereits vorbei!,경기 남은 시간이 절반을 넘었습니다.,Plus de la moitié du temps du match est écoulée.,È passata più della metà del tempo dell'incontro.,"Japanese announcer line 2224 (sound font 6, sample 548), transcribed from the Japanese ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_JP_2225,Only a little time remains. Will there be a big change in the battle?,Solo queda un poco de tiempo. ¿Habrá algún gran movimiento en el combate?,さあ残り時間あとわずかこの後バトルに大きな動きはあるのか,Resta pouquíssimo tempo. Vai haver algum grande lance no combate?,Nur noch wenig Zeit übrig. Gibt es jetzt noch eine große Wende im Kampf?,"자, 남은 시간이 얼마 없습니다. 이후 배틀에 큰 움직임이 있을까요?",Il ne reste plus beaucoup de temps. Y aura-t-il encore un grand coup dans ce combat ?,Resta pochissimo tempo. Ci sarà ancora qualche grande mossa in battaglia?,"Japanese announcer line 2225 (sound font 6, sample 549), transcribed from the Japanese ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_JP_2226,And that's time! The match is over!,¡Se acabó el tiempo! ¡El partido ha terminado!,ここでタイムアップ！試合終了です！,Acabou o tempo! Fim da partida!,Hier ist die Zeit abgelaufen! Das Spiel ist zu Ende!,여기서 타임업! 경기 종료입니다!,Et c'est le temps écoulé ! Fin du match !,Tempo scaduto! L'incontro è finito!,"Japanese announcer line 2226 (sound font 6, sample 550), transcribed from the Japanese ROM's audio; subtitles (hippodrome-utils SUBTITLES.md)"
+DEBUG_MENU_OGAWANOYU,Ogawa's Bathhouse,Baños de Ogawa,おがわのゆ,Banhos do Ogawa,Ogawas Badehaus,오가와 목욕탕,Bains d'Ogawa,Bagni di Ogawa,"Debug menu, 5th row (the ROM's ""Ogawanoyu"", おがわのゆ: Ogawa's bathhouse, a developer's test screen)"
+DEBUG_OGAWANOYU_MODEL_SIZE,Model %dK,Modelo %dK,モデル %dK,Modelo %dK,Modell %dK,모델 %dK,Modèle %dK,Modello %dK,"Debug menu Ogawanoyu screen: memory a model takes, in KB. Keep %dK"
+DEBUG_OGAWANOYU_ANIM_SIZE,Animation %dK,Animación %dK,アニメ %dK,Animação %dK,Animation %dK,애니메이션 %dK,Animation %dK,Animazione %dK,"Debug menu Ogawanoyu screen: memory a model's animations take, in KB. Keep %dK"
+DEBUG_AI_TITLE,AI Maker,Creador de IA,えーあいつく〜る,Criador de IA,KI-Macher,AI 메이커,Créateur d'IA,Creatore IA,"Debug menu AI Editor: screen title (a pun on tsukuru, ""make"", and ""tool"")"
+DEBUG_AI_TEMPERAMENT,Temperament,Temperamento,きしょう,Temperamento,Temperament,기질,Tempérament,Temperamento,Debug menu AI Editor (えーあいつく〜る): row label きしょう
+DEBUG_AI_PROBABILITY,Probability,Probabilidad,かくりつ,Probabilidade,Chance,확률,Probabilité,Probabilità,Debug menu AI Editor (えーあいつく〜る): row label かくりつ
+DEBUG_AI_SWITCH,Switching,Cambio,こうかん,Troca,Wechsel,교체,Changement,Cambio,Debug menu AI Editor (えーあいつく〜る): row label こうかん
+DEBUG_AI_MOVE_SWITCH,Move Change,Cambio de mov.,わざこうかん,Troca de golpe,Attackenwechsel,기술 교체,Chgt capacité,Cambio mossa,Debug menu AI Editor (えーあいつく〜る): row label わざこうかん
+DEBUG_AI_ATTACK,Attack,Ataque,こうげき,Ataque,Angriff,공격,Attaque,Attacco,Debug menu AI Editor (えーあいつく〜る): row label こうげき
+DEBUG_AI_DEFENSE,Defense,Defensa,ぼうぎょ,Defesa,Verteidigung,방어,Défense,Difesa,Debug menu AI Editor (えーあいつく〜る): row label ぼうぎょ
+DEBUG_AI_SPECIAL,Special,Especial,とくしゅ,Especial,Spezial,특수,Spécial,Speciale,Debug menu AI Editor (えーあいつく〜る): row label とくしゅ
+DEBUG_AI_COMBO,Combo,Combo,コンボ,Combo,Kombo,콤보,Combo,Combo,Debug menu AI Editor (えーあいつく〜る): row label コンボ
+DEBUG_AI_SLEEP,Sleep,Sueño,ねむる,Sono,Schlaf,잠듦,Sommeil,Sonno,Debug menu AI Editor (えーあいつく〜る): row label ねむる
+DEBUG_AI_POISON,Poison,Veneno,どく,Veneno,Gift,독,Poison,Veleno,Debug menu AI Editor (えーあいつく〜る): row label どく
+DEBUG_AI_BURN,Burn,Quemadura,やけど,Queimadura,Verbrennung,화상,Brûlure,Scottatura,Debug menu AI Editor (えーあいつく〜る): row label やけど
+DEBUG_AI_FREEZE,Freeze,Congelación,こおり,Congelamento,Gefroren,얼음,Gel,Congelamento,Debug menu AI Editor (えーあいつく〜る): row label こおり
+DEBUG_AI_PARALYSIS,Paralysis,Parálisis,まひ,Paralisia,Paralyse,마비,Paralysie,Paralisi,Debug menu AI Editor (えーあいつく〜る): row label まひ
+DEBUG_AI_FLINCH,Flinch,Retroceso,ひるみ,Recuo,Zurückschrecken,풀죽음,Peur,Tentennamento,Debug menu AI Editor (えーあいつく〜る): row label ひるみ
+DEBUG_AI_CONFUSION,Confusion,Confusión,こんらん,Confusão,Verwirrung,혼란,Confusion,Confusione,Debug menu AI Editor (えーあいつく〜る): row label こんらん
+DEBUG_AI_LEECH_SEED,Leech Seed,Drenadoras,やどりぎ,,Egelsamen,씨뿌리기,Vampigraine,Parassiseme,"Debug menu AI Editor (えーあいつく〜る): row label やどりぎ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_ENCORE,Encore,Otra Vez,アンコール,,Zugabe,앙코르,Encore,Ripeti,"Debug menu AI Editor (えーあいつく〜る): row label アンコール; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_ATTRACT,Attract,Atracción,メロメロ,,Anziehung,헤롱헤롱,Attraction,Attrazione,"Debug menu AI Editor (えーあいつく〜る): row label メロメロ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_CURSE,Curse,Maldición,のろい,,Fluch,저주,Malédiction,Maledizione,"Debug menu AI Editor (えーあいつく〜る): row label のろい; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_ATTACK_UP,Attack Up,Ataque +,こうげきUP,Ataque +,Angriff +,공격 UP,Attaque +,Attacco +,Debug menu AI Editor (えーあいつく〜る): row label こうげきUP
+DEBUG_AI_DEFENSE_UP,Defense Up,Defensa +,ぼうぎょUP,Defesa +,Verteid. +,방어 UP,Défense +,Difesa +,Debug menu AI Editor (えーあいつく〜る): row label ぼうぎょUP
+DEBUG_AI_SPEED_UP,Speed Up,Velocidad +,すばやさUP,Velocidade +,Initiative +,스피드 UP,Vitesse +,Velocità +,Debug menu AI Editor (えーあいつく〜る): row label すばやさUP
+DEBUG_AI_SP_ATK_UP,Sp. Atk Up,At. Esp. +,とくこうUP,At. Esp. +,Sp.-Angr. +,특공 UP,Att. Spé. +,Att. Sp. +,Debug menu AI Editor (えーあいつく〜る): row label とくこうUP
+DEBUG_AI_SP_DEF_UP,Sp. Def Up,Def. Esp. +,とくぼうUP,Def. Esp. +,Sp.-Vert. +,특방 UP,Déf. Spé. +,Dif. Sp. +,Debug menu AI Editor (えーあいつく〜る): row label とくぼうUP
+DEBUG_AI_ACCURACY_UP,Accuracy Up,Precisión +,ヒットUP,Precisão +,Genauigk. +,명중 UP,Précision +,Precisione +,Debug menu AI Editor (えーあいつく〜る): row label ヒットUP
+DEBUG_AI_EVASION_UP,Evasion Up,Evasión +,かいひUP,Evasão +,Fluchtw. +,회피 UP,Esquive +,Elusione +,Debug menu AI Editor (えーあいつく〜る): row label かいひUP
+DEBUG_AI_ATTACK_DOWN,Attack Down,Ataque -,こうげきDW,Ataque -,Angriff -,공격 DOWN,Attaque -,Attacco -,Debug menu AI Editor (えーあいつく〜る): row label こうげきDW
+DEBUG_AI_DEFENSE_DOWN,Defense Down,Defensa -,ぼうぎょDW,Defesa -,Verteid. -,방어 DOWN,Défense -,Difesa -,Debug menu AI Editor (えーあいつく〜る): row label ぼうぎょDW
+DEBUG_AI_SPEED_DOWN,Speed Down,Velocidad -,すばやさDW,Velocidade -,Initiative -,스피드 DOWN,Vitesse -,Velocità -,Debug menu AI Editor (えーあいつく〜る): row label すばやさDW
+DEBUG_AI_SP_ATK_DOWN,Sp. Atk Down,At. Esp. -,とくこうDW,At. Esp. -,Sp.-Angr. -,특공 DOWN,Att. Spé. -,Att. Sp. -,Debug menu AI Editor (えーあいつく〜る): row label とくこうDW
+DEBUG_AI_SP_DEF_DOWN,Sp. Def Down,Def. Esp. -,とくぼうDW,Def. Esp. -,Sp.-Vert. -,특방 DOWN,Déf. Spé. -,Dif. Sp. -,Debug menu AI Editor (えーあいつく〜る): row label とくぼうDW
+DEBUG_AI_ACCURACY_DOWN,Accuracy Down,Precisión -,ヒットDW,Precisão -,Genauigk. -,명중 DOWN,Précision -,Precisione -,Debug menu AI Editor (えーあいつく〜る): row label ヒットDW
+DEBUG_AI_EVASION_DOWN,Evasion Down,Evasión -,かいひDW,Evasão -,Fluchtw. -,회피 DOWN,Esquive -,Elusione -,Debug menu AI Editor (えーあいつく〜る): row label かいひDW
+DEBUG_AI_LIGHT_SCREEN,Light Screen,Pantalla Luz,ひかりのかべ,,Lichtschild,빛의장막,Mur Lumière,Schermo-Luce,"Debug menu AI Editor (えーあいつく〜る): row label ひかりのかべ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_MIST,Mist,Neblina,しろいきり,,Weißnebel,흰안개,Brume,Nebbia,"Debug menu AI Editor (えーあいつく〜る): row label しろいきり; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_FOCUS_ENERGY,Focus Energy,Foco Energía,きあいだめ,,Energiefokus,기충전,Puissance,Focalenergia,"Debug menu AI Editor (えーあいつく〜る): row label きあいだめ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_REFLECT,Reflect,Reflejo,リフレクター,,Reflektor,리플렉터,Protection,Riflesso,"Debug menu AI Editor (えーあいつく〜る): row label リフレクター; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_DISABLE,Disable,Anulación,かなしばり,,Aussetzer,사슬묶기,Entrave,Inibitore,"Debug menu AI Editor (えーあいつく〜る): row label かなしばり; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SUNNY_DAY,Sunny Day,Día Soleado,にほんばれ,,Sonnentag,쾌청,Zénith,Giornodisole,"Debug menu AI Editor (えーあいつく〜る): row label にほんばれ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_RAIN_DANCE,Rain Dance,Danza Lluvia,あまごい,,Regentanz,비바라기,Danse Pluie,Pioggiadanza,"Debug menu AI Editor (えーあいつく〜る): row label あまごい; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SANDSTORM,Sandstorm,Tormenta Arena,すなあらし,,Sandsturm,모래바람,Tempête de Sable,Terrempesta,"Debug menu AI Editor (えーあいつく〜る): row label すなあらし; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_NO_ESCAPE,No Escape,Sin escape,にげられない,Sem fuga,Kein Entkommen,도망칠 수 없음,Fuite impossible,Niente fuga,Debug menu AI Editor (えーあいつく〜る): on/off value にげられない
+DEBUG_AI_BATON_PASS,Baton Pass,Relevo,バトンタッチ,,Staffette,배턴터치,Relais,Staffetta,"Debug menu AI Editor (えーあいつく〜る): row label バトンタッチ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_METRONOME,Metronome,Metrónomo,ゆびふり,,Metronom,손가락흔들기,Métronome,Metronomo,"Debug menu AI Editor (えーあいつく〜る): row label ゆびふり; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_CONVERSION,Conversion,Conversión,テクスチャ,,Umwandlung,텍스처,Adaptation,Conversione,"Debug menu AI Editor (えーあいつく〜る): row label テクスチャ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_CONVERSION_2,Conversion 2,Conversión 2,テクスチャ2,,Umwandlung 2,텍스처2,Adaptation 2,Conversione2,"Debug menu AI Editor (えーあいつく〜る): row label テクスチャ2; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_LOCK_ON,Lock-On,Fijar Blanco,ロックオン,,Zielschuss,록온,Verrouillage,Localizza,"Debug menu AI Editor (えーあいつく〜る): row label ロックオン; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SPITE,Spite,Rencor,うらみ,,Groll,원한,Dépit,Dispetto,"Debug menu AI Editor (えーあいつく〜る): row label うらみ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_STATUS_CURE,Status Cure,Curar estado,ちりょう,Curar status,Statusheilung,상태 치료,Soin statut,Cura stato,Debug menu AI Editor (えーあいつく〜る): row label ちりょう
+DEBUG_AI_THIEF,Thief,Ladrón,どろぼう,,Raub,도둑질,Larcin,Furto,"Debug menu AI Editor (えーあいつく〜る): row label どろぼう; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SLEEP_TALK,Sleep Talk,Sonámbulo,ねごと,,Schlafrede,잠꼬대,Blabla Dodo,Sonnolalia,"Debug menu AI Editor (えーあいつく〜る): row label ねごと; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_PROTECT,Protect,Protección,まもる,,Schutzschild,방어,Abri,Protezione,"Debug menu AI Editor (えーあいつく〜る): row label まもる; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SPIKES,Spikes,Púas,まきびし,,Stachler,압정뿌리기,Picots,Punte,"Debug menu AI Editor (えーあいつく〜る): row label まきびし; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_FORESIGHT,Foresight,Profecía,みやぶる,,Gesichte,꿰뚫어보기,Clairvoyance,Preveggenza,"Debug menu AI Editor (えーあいつく〜る): row label みやぶる; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_PERISH_SONG,Perish Song,Canto Mortal,ほろび,,Abgesang,멸망의노래,Requiem,Ultimocanto,"Debug menu AI Editor (えーあいつく〜る): row label ほろび; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_SAFEGUARD,Safeguard,Velo Sagrado,しんぴ,,Bodyguard,신비의부적,Rune Protect,Salvaguardia,"Debug menu AI Editor (えーあいつく〜る): row label しんぴ; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_FUTURE_SIGHT,Future Sight,Premonición,みらい,,Seher,미래예지,Prescience,Divinazione,"Debug menu AI Editor (えーあいつく〜る): row label みらい; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_HP_RECOVERY,HP Recovery,Recuperar PS,かいふく,Recuperar HP,KP-Heilung,HP 회복,Récup. PV,Recupero PS,Debug menu AI Editor (えーあいつく〜る): row label かいふく
+DEBUG_AI_MIMIC,Mimic,Mimético,ものまね,,Mimikry,흉내내기,Copie,Mimica,"Debug menu AI Editor (えーあいつく〜る): row label ものまね; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_WHIRLWIND,Whirlwind,Remolino,ふきとばし,,Wirbelwind,날려버리기,Cyclone,Turbine,"Debug menu AI Editor (えーあいつく〜る): row label ふきとばし; the move's official name (es: the Castilian one, as the Spanish ROM writes it)"
+DEBUG_AI_TYPE_CALC,Type Matchups,Cálculo de tipos,ぞくせいけいさん,Cálculo de tipos,Typberechnung,타입 계산,Calcul des types,Calcolo tipi,Debug menu AI Editor (えーあいつく〜る): row label ぞくせいけいさん
+DEBUG_AI_SELF_SWITCH,Switch Self Out,Cambio propio,じぶんこうかん,Troca própria,Selbst wechseln,자기 교체,Changement propre,Cambio proprio,Debug menu AI Editor (えーあいつく〜る): row label じぶんこうかん
+DEBUG_AI_PREDICT_SWITCH,Predict Switches,Prever cambios,こうかんすいそく,Prever trocas,Wechsel vorhersagen,교체 예측,Prévoir changements,Prevedi cambi,Debug menu AI Editor (えーあいつく〜る): row label こうかんすいそく
+DEBUG_AI_RANDOM_ENTRY,Random Entry,Entrada aleatoria,ランダムエントリー,Entrada aleatória,Zufallsauswahl,랜덤 엔트리,Sélection aléatoire,Scelta casuale,Debug menu AI Editor (えーあいつく〜る): row label ランダムエントリー
+DEBUG_AI_BATTLE_CALC,Battle Calc,Cálculo de combate,せんとうけいさん,Cálculo de batalha,Kampfberechnung,전투 계산,Calcul de combat,Calcolo lotta,Debug menu AI Editor (えーあいつく〜る): row label せんとうけいさん
+DEBUG_AI_ACE_LEADS,Ace Leads,As al frente,エースがせんとう,Ás na frente,Ass zuerst,에이스 선두,As en tête,Asso in testa,Debug menu AI Editor (えーあいつく〜る): row label エースがせんとう
+DEBUG_AI_ENTRY_RANGE,Entry Range,Rango de entrada,エントリーはんい,Faixa de entrada,Auswahlbereich,엔트리 범위,Plage de sélection,Intervallo scelta,Debug menu AI Editor (えーあいつく〜る): row label エントリーはんい
+DEBUG_AI_FIRST_ENTERS,POKéMON 1 Enters,Sale POKéMON 1,ポケ1しゅつじょう,POKéMON 1 entra,POKéMON 1 tritt an,포켓몬1 출전,POKéMON 1 entre,Entra POKéMON 1,Debug menu AI Editor (えーあいつく〜る): row label ポケ1しゅつじょう
+DEBUG_AI_FIRST_LEADS,POKéMON 1 Leads,POKéMON 1 al frente,ポケ1せんとう,POKéMON 1 na frente,POKéMON 1 zuerst,포켓몬1 선두,POKéMON 1 en tête,POKéMON 1 in testa,Debug menu AI Editor (えーあいつく〜る): row label ポケ1せんとう
+DEBUG_AI_RANDOM_ATTACK,Random Attack,Ataque aleatorio,ランダムこうげき,Ataque aleatório,Zufallsangriff,랜덤 공격,Attaque aléatoire,Attacco casuale,Debug menu AI Editor (えーあいつく〜る): row label ランダムこうげき
+DEBUG_AI_USE_MOVE_1,Use Move 1,Usar mov. 1,わざ1をつかう,Usar golpe 1,Attacke 1 nutzen,기술1 사용,Utiliser cap. 1,Usa mossa 1,Debug menu AI Editor (えーあいつく〜る): row label わざ1をつかう
+DEBUG_AI_AVOID_WEAKNESS,Avoid Weakness,Evitar debilidad,じゃくてんけいえん,Evitar fraqueza,Schwäche meiden,약점 회피,Éviter faiblesse,Evita debolezze,Debug menu AI Editor (えーあいつく〜る): row label じゃくてんけいえん
+DEBUG_AI_PICK_ACE,Pick Ace,Elegir as,エースせんたく,Escolher ás,Ass wählen,에이스 선택,Choisir l'as,Scegli asso,Debug menu AI Editor (えーあいつく〜る): row label エースせんたく
+DEBUG_AI_LAST_ENTERS,Last POKéMON Enters,Sale el último POKéMON,ラスポケしゅつじょう,Último POKéMON entra,Letztes POKéMON tritt an,마지막 포켓몬 출전,Dernier POKéMON entre,Entra l'ultimo POKéMON,Debug menu AI Editor (えーあいつく〜る): row label ラスポケしゅつじょう
+DEBUG_AI_TRIANGLE_ENTRY,Type Triangle Entry,Entrada en triángulo,3すくみエントリー,Entrada em triângulo,Dreieck-Auswahl,삼각 상성 엔트리,Sélection en triangle,Scelta a triangolo,Debug menu AI Editor (えーあいつく〜る): row label 3すくみエントリー
+DEBUG_AI_READ_FOE_MOVES,Read Foe's Moves,Ver mov. del rival,あいてのわざをみる,Ver golpes do rival,Gegner-Attacken sehen,상대 기술 보기,Voir cap. adverses,Guarda mosse rivali,Debug menu AI Editor (えーあいつく〜る): row label あいてのわざをみる
+DEBUG_AI_SURE_HITS,Consider Sure Hits,Considerar golpe seguro,ひっちゅうをこうりょ,Considerar acerto certo,Sichere Treffer,필중 고려,Compter coups sûrs,Considera colpi certi,Debug menu AI Editor (えーあいつく〜る): row label ひっちゅうをこうりょ
+DEBUG_AI_NO_1,No (1),No (1),なし(1),Não (1),Nein (1),없음 (1),Non (1),No (1),Debug menu AI Editor (えーあいつく〜る): on/off value なし(1)
+DEBUG_AI_YES_0,Yes (0),Sí (0),あり(0),Sim (0),Ja (0),있음 (0),Oui (0),Sì (0),Debug menu AI Editor (えーあいつく〜る): on/off value あり(0)
+DEBUG_AI_NO_0,No (0),No (0),なし(0),Não (0),Nein (0),없음 (0),Non (0),No (0),Debug menu AI Editor (えーあいつく〜る): on/off value なし(0)
+DEBUG_AI_YES_1,Yes (1),Sí (1),あり(1),Sim (1),Ja (1),있음 (1),Oui (1),Sì (1),Debug menu AI Editor (えーあいつく〜る): on/off value あり(1)
+DEBUG_MENU_BATTLE_DEBUG,Battle Debug,Depuración de combates,バトルデバッグ,Depuração de Batalha,Kampf-Debug,배틀 디버그,Débogage de combat,Debug lotta,Debug menu row the port adds: fight any trainer (debug_battle.c)
+DEBUG_MENU_MOVE_DEBUG,Move Debug,Depuración de movimientos,わざデバッグ,Depuração de Golpes,Attacken-Debug,기술 디버그,Débogage des capacités,Debug mosse,Debug menu row the port adds: play any move (debug_move.c)
+DEBUG_MENU_CREDITS,Credits,Créditos,スタッフロール,Créditos,Abspann,스태프 롤,Générique de fin,Titoli di coda,"Debug menu row the port adds: the ending and credits (debug_credits.c); same words as the ROM's ""Staff Roll"" row"
+DEBUG_MENU_OPTIONS,Options,Opciones,オプション,Opções,Optionen,옵션,Options,Opzioni,Debug menu row the port adds: the normal Options screen (debug_options.c); same word as the main menu's OPTIONS
+DEBUG_BACKUP_TITLE,Backup Buddy,Ayudante de copias,バッかつくん,Parceiro de Backup,Backup-Kumpel,백업 군,Copain Sauvegarde,Amico Backup,"Debug menu Back Up Editor's title (the ROM's ""BAKKATSUKUN"", バッかつくん: a pet name for the backup tool, like ""-kun"")"
+DEBUG_BACKUP_GYM_LEADER_JOHTO,GYM LEADER-JOHTO,LÍDER DE GIM - JOHTO,ジムリーダー・ジョウト,LÍDER DE GINÁSIO-JOHTO,ARENALEITER - JOHTO,체육관 관장-성도,CHAMPION-JOHTO,CAPOPALESTRA-JOHTO,"Debug menu Back Up Editor row: Gym Leader Castle Johto progress (the ROM spells it ""JYOTO"")"
+PORT_MOBILE_SHOWDOWN_HINT,"To watch a Pokémon Showdown Gen 2 battle,
+drag its replay file onto this window, or put
+it in the replays folder. Then open
+N64 Game Pak: the battle is listed there.","Para ver un combate Gen 2 de Pokémon Showdown,
+arrastra el archivo de la repetición a esta
+ventana o a la carpeta replays.
+Luego abre Cartucho de N64: aparecerá allí.","ポケモンショーダウンの 第2世代バトルは
+リプレイを この ウィンドウに ドラッグするか
+replays フォルダに いれると
+N64カセットで みられるよ。","Para ver uma batalha Gen 2 do Pokémon
+Showdown, arraste o replay para esta janela
+ou coloque-o na pasta replays.
+Depois abra Cartucho do N64: ela aparecerá lá.","Um einen Gen-2-Kampf aus Pokémon Showdown
+anzusehen, zieh das Replay in dieses Fenster
+oder lege es in den Ordner replays.
+Er erscheint dann unter N64-Spielmodul.","포켓몬 쇼다운의 2세대 배틀을 보려면
+리플레이 파일을 이 창으로 드래그하거나
+replays 폴더에 넣으세요.
+닌텐도 64 게임팩에 표시됩니다.","Pour regarder un combat Gen 2 de Pokémon
+Showdown, fais glisser le replay dans cette
+fenêtre ou dans le dossier replays.
+Il apparaîtra ensuite dans Cartouche N64.","Per guardare una lotta Gen 2 di Pokémon
+Showdown, trascina il replay in questa
+finestra o mettilo nella cartella replays.
+Apparirà poi in Game Pak N64.","Mobile Stadium > Battle Data, below Crystal version / N64 Game Pak while the cursor is on either (an enhancement): how a Showdown replay gets to the N64 Game Pak's Battle Data (dropped onto the window or put in the replays folder, which Mobile Stadium creates). The N64 Game Pak entry is the menu's own label in each language (en.csv T03F_008); replays is the folder's name and stays as it is. Game text: line breaks are real, a line holds about 46 letters, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_087,,,,2 -Usar Dados de Batalha,,,2 -Jouer : données de combat,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). the topic list's second row: the US ROM's English and translation/en.csv's other languages stay (empty cells); these languages are shortened where the row ran past its box. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_088,,3 -Jugar con datos de un amigo,,3 -Usar Dados de Amigo,,,3 -Jouer : données d'un ami,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). the topic list's third row: the US ROM's English and translation/en.csv's other languages stay (empty cells); these languages are shortened where the row ran past its box. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_091,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What is Mobile Stadium?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué es el Estadio Móvil?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>モバイルスタジアムとは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que é o Estádio Mobile?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was ist das Mobile Stadion?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>모바일 스타디움이란?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Qu'est-ce que le Stade mobile ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cos'è lo Stadio Mobile?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). How to play > 1 Mobile Stadium, page 1 title (the US ROM has none). es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_092,"<LINE,33>It's where you play with data you got
+in POKéMON Crystal for the Game Boy.
+You can battle against Battle Data,
+watch battles, study new rules
+and more.","<LINE,33>Aquí juegas con los datos que has
+conseguido en POKéMON Cristal para
+Game Boy. Puedes luchar contra datos
+de combate, ver combates, estudiar
+reglas nuevas y mucho más.","<LINE,33>ゲームボーイの
+ポケモン クリスタルで 手に入れた
+データで 遊ぶ ところです。
+バトルデータとの 対戦や 観戦、
+新しい ルールの 研究などが
+できます。","<LINE,33>Aqui você joga com os dados obtidos
+em POKéMON Crystal no Game Boy.
+Você pode lutar contra Dados de
+Batalha, assistir a batalhas, estudar
+regras novas e muito mais.","<LINE,33>Hier spielst du mit Daten, die du in
+POKéMON Kristall für den Game Boy
+erhalten hast. Kämpfe gegen Kampfdaten,
+sieh dir Kämpfe an, studiere neue
+Regeln und vieles mehr.","<LINE,33>게임보이 포켓몬 크리스탈에서
+얻은 데이터로 노는 곳입니다.
+배틀 데이터와의 대전, 배틀 관전,
+새로운 규칙 연구 등을
+할 수 있습니다.","<LINE,33>Ici, vous jouez avec les données
+obtenues dans POKéMON Cristal sur
+Game Boy. Affrontez des données de
+combat, regardez des combats, étudiez
+de nouvelles règles, et plus encore.","<LINE,33>Qui giochi con i dati ottenuti in
+POKéMON Cristallo per Game Boy.
+Puoi lottare contro i Dati Lotta,
+guardare lotte, studiare nuove
+regole e molto altro.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 1 text (the US ROM has none); a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_093,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>How do I play?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Cómo se juega?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>どうすれば 遊べるの？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Como eu jogo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Wie spielt man?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>어떻게 플레이하나요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Comment jouer ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Come si gioca?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 title (the US ROM has none). es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_096,"<LINE,33>This is information on other trainers,
+such as which POKéMON they used and how
+they did in battle. You can get this data
+from the Crystal version.","<LINE,33>Es información sobre otros entrenadores,
+como qué POKéMON usaron y cómo les fue
+en combate. Puedes conseguir estos datos
+en la versión Cristal.","<LINE,33>ほかの トレーナーの 情報です。
+どんな ポケモンを 使って
+どんな バトルを したかが
+わかります。 クリスタルで
+手に入れられます。","<LINE,33>São informações sobre outros
+treinadores, como os POKéMON que
+usaram e como se saíram na batalha.
+Você obtém esses dados na versão
+Crystal.","<LINE,33>Das sind Infos über andere Trainer,
+etwa welche POKéMON sie eingesetzt
+haben und wie sie im Kampf waren. Du
+erhältst diese Daten in der Kristall-
+Edition.","<LINE,33>다른 트레이너의 정보입니다.
+어떤 포켓몬을 사용했고
+배틀에서 어떻게 싸웠는지
+알 수 있습니다. 크리스탈
+버전에서 얻을 수 있습니다.","<LINE,33>Ce sont des infos sur d'autres
+dresseurs : les POKéMON qu'ils ont
+utilisés et leurs résultats en combat.
+Vous obtenez ces données dans la
+version Cristal.","<LINE,33>Sono informazioni su altri allenatori,
+come i POKéMON usati e come se la sono
+cavata in lotta. Puoi ottenere questi
+dati dalla versione Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 2 Play with Battle Data, page 1: the US ROM's text, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_097,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What can you do with Battle Data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Para qué sirven los datos de combate?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>バトルデータで 何が できる？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que fazer com Dados de Batalha?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was bringen Kampfdaten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>배틀 데이터로 무엇을 할 수 있나요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>À quoi servent les données de combat ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cosa puoi fare con i Dati Lotta?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 title: the US ROM's, without the copy of itself it had on a second line. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_098,,"<LINE,33>Puedes ver cómo les
+va a otros entrenadores
+en sus combates.","<LINE,33>ほかの トレーナー
+どうしの バトルを
+見ることが できます。","<LINE,33>Você pode ver como
+outros treinadores se
+saem nas batalhas.","<LINE,33>Du siehst, wie sich
+andere Trainer in
+ihren Kämpfen schlagen.","<LINE,33>다른 트레이너들의
+배틀 모습을
+볼 수 있습니다.","<LINE,33>Voyez comment les
+autres dresseurs s'en
+sortent en combat.","<LINE,33>Puoi vedere come se
+la cavano gli altri
+allenatori in lotta.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, right of a picture: the US ROM's English stays (empty en); a narrow column, about 24 letters a line, three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_099,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>How many Battle Data files are there?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Cuántos datos de combate caben?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>バトルデータは いくつ ある？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Quantos Dados de Batalha cabem?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Wie viele Kampfdaten gibt es?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>배틀 데이터는 몇 개인가요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Combien de données de combat ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Quanti Dati Lotta ci sono?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3 title: the US ROM's, shortened to fit, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_100,"<LINE,33>You can have three Battle Data files on
+the Crystal Game Pak and six files on
+the N64 Game Pak.","<LINE,33>Puedes tener tres archivos de datos de
+combate en el cartucho de Cristal y seis
+en el cartucho de N64.","<LINE,33>クリスタル カセットに 3つ、
+N64の カセットに 6つ
+保存 できます。","<LINE,33>Você pode ter três arquivos de
+Dados de Batalha no cartucho
+Crystal e seis no cartucho N64.","<LINE,33>Du kannst drei Kampfdaten auf dem
+Kristall-Game Pak und sechs auf dem
+N64-Game Pak haben.","<LINE,33>크리스탈 게임팩에는 배틀 데이터를
+3개, N64 게임팩에는 6개까지
+저장할 수 있습니다.","<LINE,33>Vous pouvez avoir trois fichiers de
+données de combat sur la cartouche
+Cristal et six sur la cartouche N64.","<LINE,33>Puoi avere tre file di Dati Lotta sulla
+cartuccia Cristallo e sei sulla
+cartuccia N64.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3: the US ROM's text, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_101,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What is a Friend's Data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué son los datos de un amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>友だちの データとは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que são Dados de Amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was sind Freundesdaten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>친구 데이터란 무엇인가요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Qu'est-ce que les données d'un ami ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cosa sono i Dati di un Amico?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 3 Play with a Friend's Data, page 1 title: the US ROM's, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_102,"<LINE,33>With POKéMON Crystal, a Game Boy, the
+Mobile Adapter GB and a cell phone, you
+can have Mobile battles with friends far
+away, without a Game Link cable. Friend's
+Data records the POKéMON in your friend's
+party in that battle.","<LINE,33>Con POKéMON Cristal, una Game Boy, el
+Mobile Adapter GB y un teléfono móvil,
+puedes librar combates móviles con amigos
+lejanos sin usar el cable Game Link. Los
+datos de un amigo guardan los POKéMON de
+su equipo en ese combate.","<LINE,33>ポケモン クリスタル、ゲームボーイ、
+モバイルアダプタGB、携帯電話の
+4つを 使うと 友だちと
+モバイル対戦が できます。
+通信ケーブルなしで 遠くの 友だちと
+バトルできます。 そのときの
+友だちの 手持ちポケモンの 記録です。","<LINE,33>Com POKéMON Crystal, um Game Boy,
+o Mobile Adapter GB e um celular,
+você pode fazer batalhas móveis
+com amigos distantes, sem cabo
+Game Link. Os Dados de Amigo
+registram os POKéMON da equipe do
+seu amigo nessa batalha.","<LINE,33>Mit POKéMON Kristall, einem Game Boy,
+dem Mobile Adapter GB und einem Handy
+kannst du Mobil-Kämpfe gegen ferne
+Freunde austragen, ohne Game Link-Kabel.
+Freundesdaten speichern die POKéMON im
+Team deines Freundes in diesem Kampf.","<LINE,33>포켓몬 크리스탈, 게임보이,
+모바일 어댑터 GB, 휴대전화
+4가지로 친구와 모바일 대전을
+할 수 있습니다. 통신 케이블 없이
+멀리 있는 친구와 배틀할 수 있습니다.
+그때 친구가 데리고 있던
+포켓몬의 기록입니다.","<LINE,33>Avec POKéMON Cristal, une Game Boy, le
+Mobile Adapter GB et un téléphone, vous
+pouvez combattre des amis éloignés sans
+câble Game Link. Les données d'un ami
+enregistrent les POKéMON de son équipe
+lors de ce combat.","<LINE,33>Con POKéMON Cristallo, un Game Boy, il
+Mobile Adapter GB e un cellulare puoi
+fare lotte via cellulare con amici
+lontani, senza cavo Game Link. I Dati di
+un Amico registrano i POKéMON della sua
+squadra in quella lotta.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 1 text (the US ROM has none); a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_103,,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué hacer con los datos de un amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>",,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que fazer com Dados de Amigo?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>",,,,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 3 Play with a Friend's Data, page 3 title: the US ROM's English and translation/en.csv's other languages stay (empty cells); these languages are shortened where the title ran past the page. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_104,"<LINE,33>You can battle against that data.
+Data from Mobile battles with friends
+stays on the Crystal Game Pak, but if
+you move it to the N64 Game Pak, you can
+keep up to eight.","<LINE,33>Puedes combatir contra esos datos.
+Los datos de combates móviles con amigos
+se quedan en el cartucho de Cristal, pero
+si los pasas al cartucho de N64, puedes
+guardar hasta ocho.","<LINE,33>その データを 相手に
+バトルすることが できます。
+友だちと モバイル対戦した データは
+クリスタルの カセットに 残りますが
+64に 移せば 8人分まで
+残しておけます。","<LINE,33>Você pode batalhar contra esses
+dados. Os dados de batalhas móveis
+com amigos ficam no cartucho
+Crystal, mas, se você movê-los para
+o cartucho N64, pode guardar até
+oito.","<LINE,33>Du kannst gegen diese Daten kämpfen.
+Daten aus Mobil-Kämpfen mit Freunden
+bleiben auf dem Kristall-Game Pak. Auf
+dem N64-Game Pak kannst du bis zu acht
+davon behalten.","<LINE,33>그 데이터를 상대로
+배틀할 수 있습니다.
+친구와 모바일 대전한 데이터는
+크리스탈 게임팩에 남지만
+N64로 옮기면 8명분까지
+남겨 둘 수 있습니다.","<LINE,33>Vous pouvez affronter ces données.
+Les données des combats mobiles avec
+vos amis restent sur la cartouche
+Cristal. Transférées sur la cartouche
+N64, vous pouvez en garder huit.","<LINE,33>Puoi lottare contro quei dati.
+I dati delle lotte via cellulare con
+gli amici restano sulla cartuccia
+Cristallo, ma spostandoli sulla
+cartuccia N64 puoi tenerne fino a otto.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3 text (the US ROM has none); a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_105,"<LINE,33>You can get new Battle Rules from the
+Crystal Game Pak. Just choose Rule Select
+on the Options menu, then save up to eight
+rules settings on your N64 Game Pak.","<LINE,33>Puedes obtener nuevas reglas de combate
+del cartucho de Cristal. Elige Selección
+de reglas en el menú de Opciones y guarda
+hasta ocho configuraciones de reglas en
+tu cartucho de N64.","<LINE,33>クリスタル カセットから 新しい
+バトルルールを 取りこめます。
+オプションの ルール選択で
+N64の カセットに 8つまで
+ルールを 保存 できます。","<LINE,33>Você pode obter novas Regras de
+Batalha do cartucho Crystal. Basta
+escolher Selecionar Regras no menu
+Opções e salvar até oito
+configurações de regras no seu
+cartucho N64.","<LINE,33>Neue Kampfregeln erhältst du vom
+Kristall-Game Pak. Wähle im Optionen-
+Menü Regelauswahl und speichere bis zu
+acht Regeleinstellungen auf deinem
+N64-Game Pak.","<LINE,33>크리스탈 게임팩에서 새로운
+배틀 규칙을 가져올 수 있습니다.
+옵션 메뉴에서 규칙 선택을 고르고
+N64 게임팩에 규칙 설정을
+최대 8개까지 저장하세요.","<LINE,33>Vous pouvez obtenir de nouvelles règles
+de combat depuis la cartouche Cristal.
+Choisissez Choix des règles dans le menu
+Options, puis sauvez jusqu'à huit jeux
+de règles sur votre cartouche N64.","<LINE,33>Puoi ottenere nuove Regole di Lotta dalla
+cartuccia Cristallo. Scegli Selezione
+regole nel menu Opzioni, poi salva fino
+a otto regole sulla tua cartuccia N64.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 4 Rules Data text: the US ROM's, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_106,"<LINE,33>Battle Data, Friend's Data and Rule Data
+can be saved to or deleted from the N64
+Game Pak. These data cannot be saved
+back to the Crystal Game Pak.","<LINE,33>Los datos de combate, de amigos y de
+reglas se pueden guardar en el cartucho
+de N64 o borrar de él. Estos datos no se
+pueden devolver al cartucho de Cristal.","<LINE,33>バトルデータ、友だちの データ、
+ルール データは N64の カセットに
+保存したり 消したり できます。
+これらの データは クリスタル
+カセットには もどせません。","<LINE,33>Dados de Batalha, Dados de Amigo e
+Dados das Regras podem ser salvos no
+cartucho N64 ou apagados dele. Esses
+dados não podem voltar para o
+cartucho Crystal.","<LINE,33>Kampfdaten, Freundesdaten und Regel-
+daten kannst du auf dem N64-Game Pak
+speichern oder davon löschen. Auf das
+Kristall-Game Pak lassen sie sich
+nicht zurückspeichern.","<LINE,33>배틀 데이터, 친구 데이터, 규칙
+데이터는 N64 게임팩에 저장하거나
+삭제할 수 있습니다. 이 데이터는
+크리스탈 게임팩으로 되돌릴 수
+없습니다.","<LINE,33>Les données de combat, d'ami et de
+règles peuvent être sauvées sur la
+cartouche N64 ou en être effacées.
+Elles ne peuvent pas revenir sur la
+cartouche Cristal.","<LINE,33>Dati Lotta, Dati di un Amico e Dati
+Regole si possono salvare sulla
+cartuccia N64 o cancellare. Questi
+dati non possono tornare sulla
+cartuccia Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 5 Organize Data text: the US ROM's, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_107,"<LINE,33>First, link a Game Boy with the Crystal
+version to a cell phone with the
+Mobile Adapter GB.","<LINE,33>Primero, conecta una Game Boy con la
+versión Cristal a un teléfono móvil
+mediante el Mobile Adapter GB.","<LINE,33>まず クリスタルを セットした
+ゲームボーイと 携帯電話を
+モバイルアダプタGBで つなぎます。","<LINE,33>Primeiro, conecte um Game Boy com a
+versão Crystal a um celular usando
+o Mobile Adapter GB.","<LINE,33>Verbinde zuerst einen Game Boy mit der
+Kristall-Edition über den Mobile
+Adapter GB mit einem Handy.","<LINE,33>먼저 크리스탈을 꽂은 게임보이와
+휴대전화를 모바일 어댑터 GB로
+연결합니다.","<LINE,33>D'abord, reliez une Game Boy avec la
+version Cristal à un téléphone mobile
+grâce au Mobile Adapter GB.","<LINE,33>Per prima cosa, collega un Game Boy con
+la versione Cristallo a un cellulare
+con il Mobile Adapter GB.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 text, above a picture of a phone, the adapter and a Game Boy (the US ROM has none): three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_108,"<LINE,33>Connect to the Mobile
+Center and load data into
+the Crystal version.","<LINE,33>Conéctate al Mobile
+Center y carga datos en
+la versión Cristal.","<LINE,33>モバイルセンターと 通信して
+クリスタルに データを
+読み込みましょう。","<LINE,33>Conecte-se ao Mobile
+Center e carregue dados
+na versão Crystal.","<LINE,33>Verbinde dich mit dem
+Mobile Center und lade
+Daten in die Kristall-
+Edition.","<LINE,33>모바일 센터와 통신해서
+크리스탈에 데이터를
+불러옵시다.","<LINE,33>Connectez-vous au Mobile
+Center et chargez des
+données dans Cristal.","<LINE,33>Collegati al Mobile Center
+e carica i dati nella
+versione Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 5, above a picture of a phone and the Mobile Center (the US ROM has none): left of a box, about 28 letters a line, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_109,"<LINE,33>Insert the loaded Game Pak into the
+Transfer Pak to play in Mobile Stadium.","<LINE,33>Inserta el cartucho cargado en el
+Transfer Pak para jugar en el
+Estadio Móvil.","<LINE,33>読み込んだ カセットを GBパックに
+差しこむと モバイルスタジアムで
+遊べます。","<LINE,33>Insira o cartucho carregado no
+Transfer Pak para jogar no
+Estádio Mobile.","<LINE,33>Stecke das geladene Game Pak in das
+Transfer Pak, um im Mobilen Stadion
+zu spielen.","<LINE,33>불러온 게임팩을 GB 팩에 꽂으면
+모바일 스타디움에서
+플레이할 수 있습니다.","<LINE,33>Insérez la cartouche chargée dans le
+Transfer Pak pour jouer au Stade mobile.","<LINE,33>Inserisci la cartuccia caricata nel
+Transfer Pak per giocare allo Stadio
+Mobile.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 6, above a picture of the Game Pak going into the Transfer Pak (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_110,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>What is Rule Data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Qué son los datos de reglas?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>ルール データとは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>O que são Dados das Regras?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Was sind Regeldaten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>규칙 데이터란 무엇인가요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Qu'est-ce que les données de règles ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Che cosa sono i Dati Regole?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 4 Rules Data title: the US ROM's, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_111,"<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>How do I organize data?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>¿Cómo organizo los datos?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>データの 整理とは？<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Como organizo os dados?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Wie verwalte ich Daten?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>데이터는 어떻게 정리하나요?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Comment gérer les données ?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>Come organizzo i dati?<FONT,PUSH,20><COL1,PUSH,110,150,255,255>***<COL1,POP><FONT,POP>","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 5 Organize Data title: the US ROM's, with the stars the other titles have. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_112,Mobile Adapter GB,,モバイルアダプタGB,,,모바일 어댑터 GB,,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2 picture's caption (small letters; the US ROM has none): the adapter's name. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_113,Mobile Center,,モバイルセンター,,,모바일 센터,,,"Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 5 picture's caption (small letters; the US ROM has none): the service's name. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_114,"<LINE,33>A PLAY icon will appear during the demo.
+Press START to quit at any time. You
+can also challenge that trainer.","<LINE,33>Durante la demostración aparece un icono
+de PLAY. Pulsa START para salir cuando
+quieras. También puedes desafiar a ese
+entrenador.","<LINE,33>見ている 間は PLAYマークが 出て
+スタートボタンで いつでも やめられます。
+その トレーナーと 実際に
+対戦することも できます。","<LINE,33>Um ícone PLAY aparece durante a demo.
+Aperte START para sair a qualquer
+momento. Você também pode desafiar
+esse treinador.","<LINE,33>Während der Vorführung erscheint ein
+PLAY-Symbol. Mit START brichst du
+jederzeit ab. Du kannst diesen Trainer
+auch herausfordern.","<LINE,33>관전 중에는 PLAY 아이콘이 표시되며
+START 버튼으로 언제든지 그만둘 수
+있습니다. 그 트레이너와 직접
+대전할 수도 있습니다.","<LINE,33>Une icône PLAY apparaît pendant la démo.
+Appuyez sur START pour quitter à tout
+moment. Vous pouvez aussi défier ce
+dresseur.","<LINE,33>Durante la demo appare un'icona PLAY.
+Premi START per uscire in qualsiasi
+momento. Puoi anche sfidare
+quell'allenatore.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, below the picture: the US ROM's text, its lines rewrapped to fit; four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_115,"<LINE,33>You can only trade or battle between
+Mobile Adapter GB units of the same
+color, so be careful.","<LINE,33>Solo puedes intercambiar o combatir entre
+Mobile Adapter GB del mismo color, así
+que ten cuidado.","<LINE,33>同じ色の モバイルアダプタGB
+どうしでないと 交換も 対戦も
+できないので 注意してください。","<LINE,33>Só é possível trocar ou batalhar entre
+Mobile Adapter GB da mesma cor, então
+tome cuidado.","<LINE,33>Tauschen und Kämpfen geht nur zwischen
+Mobile Adapter GB der gleichen Farbe.
+Pass also auf.","<LINE,33>같은 색의 모바일 어댑터 GB끼리만
+교환이나 대전을 할 수 있으니
+주의하세요.","<LINE,33>Les échanges et combats ne marchent
+qu'entre Mobile Adapter GB de la même
+couleur. Faites attention.","<LINE,33>Puoi scambiare o lottare solo tra
+Mobile Adapter GB dello stesso
+colore, quindi fai attenzione.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 2, below a picture of two adapters of the same colour (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_118,"<LINE,33>Once you have saved your Crystal data to
+the N64, you can play without the Crystal
+Game Pak. You can watch a match between
+the trainers saved in your battle data
+files or play against a Red, Blue or
+Yellow version.","<LINE,33>Cuando hayas guardado los datos de
+Cristal en la N64, podrás jugar sin el
+cartucho de Cristal. Puedes ver combates
+entre los entrenadores de tus datos de
+combate o jugar contra una versión Roja,
+Azul o Amarilla.","<LINE,33>クリスタルの データを N64に
+保存すれば、カセットが なくても
+遊べます。 バトルデータの
+トレーナー同士の 対戦を 見たり、
+赤・青・ピカチュウ版と
+対戦したりも できます。","<LINE,33>Depois de salvar os dados do
+Crystal no N64, você pode jogar
+sem o cartucho Crystal. Assista a
+batalhas entre os treinadores dos
+seus Dados de Batalha ou jogue
+contra uma versão Red, Blue ou
+Yellow.","<LINE,33>Hast du deine Kristall-Daten auf dem
+N64 gespeichert, kannst du ohne das
+Kristall-Game Pak spielen. Sieh dir
+Kämpfe der Trainer aus deinen Kampf-
+daten an oder spiele gegen eine Rote,
+Blaue oder Gelbe Edition.","<LINE,33>크리스탈 데이터를 N64에
+저장하면 게임팩 없이도
+플레이할 수 있습니다. 배틀 데이터
+트레이너끼리의 대전을 보거나
+레드·블루·옐로 버전과
+대전할 수도 있습니다.","<LINE,33>Une fois vos données Cristal sauvées
+sur la N64, vous pouvez jouer sans la
+cartouche Cristal. Regardez des combats
+entre les dresseurs de vos données de
+combat ou affrontez une version Rouge,
+Bleue ou Jaune.","<LINE,33>Dopo aver salvato i dati di Cristallo
+sul N64, puoi giocare senza la
+cartuccia Cristallo. Guarda le lotte
+tra gli allenatori dei tuoi Dati Lotta
+o sfida una versione Rossa, Blu o
+Gialla.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). 6 Others text: the US ROM's, its lines rewrapped to fit; a page of its own: a line holds about 44 letters, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_119,"<LINE,33>Even if the link time runs out before
+the battle is decided, the Friend's Data
+is still recorded, so don't worry. After
+you hang up, you can finish the battle
+against the computer at your own pace.","<LINE,33>Aunque se acabe el tiempo de conexión
+antes de que termine el combate, los
+datos de un amigo se guardan igual, así
+que tranquilo. Tras desconectar, puedes
+acabar el combate contra la consola a
+tu ritmo.","<LINE,33>通信の 残り時間が なくなって
+勝負が つかなくても
+友だちの データは 記録されるので
+安心してください。
+通信を 切ったあと、コンピュータを
+相手に ゆっくりと バトルの
+続きを 楽しめます。","<LINE,33>Mesmo que o tempo de conexão acabe
+antes do fim da batalha, os Dados de
+Amigo são gravados, então não se
+preocupe. Depois de desconectar, você
+pode terminar a batalha contra o
+computador no seu ritmo.","<LINE,33>Auch wenn die Verbindungszeit abläuft,
+bevor der Kampf entschieden ist, werden
+die Freundesdaten gespeichert. Keine
+Sorge! Nach dem Auflegen kannst du den
+Kampf in Ruhe gegen den Computer
+zu Ende spielen.","<LINE,33>통신 남은 시간이 다 되어
+승부가 나지 않아도
+친구 데이터는 기록되니
+안심하세요. 통신을 끊은 뒤
+컴퓨터를 상대로 천천히
+배틀을 이어갈 수 있습니다.","<LINE,33>Même si le temps de connexion expire
+avant la fin du combat, les données de
+votre ami sont enregistrées : pas de
+souci. Une fois déconnecté, vous pouvez
+finir le combat contre l'ordinateur à
+votre rythme.","<LINE,33>Anche se il tempo di collegamento
+finisce prima della fine della lotta,
+i Dati di un Amico vengono registrati,
+quindi niente paura. Dopo aver chiuso
+la chiamata, puoi finire la lotta
+contro il computer con calma.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 4, a page of text with no title (the US ROM has none): about 44 letters a line, seven lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_121,"<LINE,33>After that, you can
+also choose Mobile
+Stadium in the
+Crystal version.","<LINE,33>Después, también
+podrás elegir el
+Estadio Móvil en la
+versión Cristal.","<LINE,33>そのあとは
+クリスタルでも
+モバイルスタジアムを
+選べます。","<LINE,33>Depois disso, você
+também poderá
+escolher o Estádio
+Mobile no Crystal.","<LINE,33>Danach kannst du das
+Mobile Stadion auch
+in der Kristall-
+Edition wählen.","<LINE,33>그 후에는
+크리스탈에서도
+모바일 스타디움을
+고를 수 있습니다.","<LINE,33>Ensuite, vous pourrez
+aussi choisir le
+Stade mobile dans la
+version Cristal.","<LINE,33>Dopodiché, potrai
+scegliere lo Stadio
+Mobile anche nella
+versione Cristallo.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 4, right of a picture of the Game Boy screen (the US ROM has none): a narrow column, about 24 letters a line, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_122,"<LINE,33>The data you loaded can
+then be played in Mobile
+Stadium on the N64.","<LINE,33>Así podrás jugar con los
+datos cargados en el
+Estadio Móvil de N64.","<LINE,33>読み込んだ データを
+64の モバイルスタジアムで
+遊べるのです。","<LINE,33>Os dados carregados
+ficam jogáveis no
+Estádio Mobile do N64.","<LINE,33>So kannst du die geladenen
+Daten im Mobilen Stadion
+des N64 nutzen.","<LINE,33>이렇게 불러온 데이터를
+N64의 모바일 스타디움에서
+즐길 수 있습니다.","<LINE,33>Les données chargées
+servent alors dans le
+Stade mobile de la N64.","<LINE,33>I dati caricati si possono
+poi usare nello Stadio
+Mobile del N64.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 4, below the first picture and left of a second one (the US ROM has none): about 28 letters a line, three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_123,"<LINE,33>Then, when you turn the
+power on, the screen on
+the left appears.","<LINE,33>Después, al encender la
+consola, aparecerá la
+pantalla de la izquierda.","<LINE,33>そのあと 電源を
+入れると 左の
+画面が 出ます。","<LINE,33>Depois, ao ligar o
+aparelho, a tela da
+esquerda aparecerá.","<LINE,33>Schaltest du danach ein,
+erscheint der Bildschirm
+links.","<LINE,33>그 후 전원을 켜면
+왼쪽 화면이
+나타납니다.","<LINE,33>Ensuite, à la mise
+sous tension, l'écran
+de gauche apparaît.","<LINE,33>Poi, quando accendi la
+console, appare la
+schermata a sinistra.","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3, right of a picture of the Game Boy screen (the US ROM has none): a narrow column, about 28 letters a line, three lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T036_124,"<LINE,33>Start POKéMON Stadium 2 with a Crystal
+version that has shown this screen,
+and Mobile Stadium will appear on the
+menu! Go right in!","<LINE,33>Si inicias POKéMON Stadium 2 con una
+versión Cristal que ya haya mostrado
+esta pantalla, ¡el Estadio Móvil saldrá
+en el menú! ¡Entra ya!","<LINE,33>この画面が 出たことのある クリスタルで
+ポケモンスタジアム金銀を はじめると
+メニューに モバイルスタジアムが
+出ます！ さっそく 入ってみよう。","<LINE,33>Inicie POKéMON Stadium 2 com uma
+versão Crystal que já mostrou esta
+tela e o Estádio Mobile aparecerá
+no menu! Entre agora mesmo!","<LINE,33>Starte POKéMON Stadium 2 mit einer
+Kristall-Edition, die diesen Bildschirm
+schon gezeigt hat, und das Mobile Stadion
+erscheint im Menü! Probier es gleich aus!","<LINE,33>이 화면이 나온 적 있는 크리스탈로
+포켓몬 스타디움 2를 시작하면
+메뉴에 모바일 스타디움이 나타납니다!
+바로 들어가 보세요!","<LINE,33>Lancez POKéMON Stadium 2 avec une version
+Cristal qui a déjà affiché cet écran : le
+Stade mobile apparaîtra dans le menu !
+Allez-y tout de suite !","<LINE,33>Avvia POKéMON Stadium 2 con una versione
+Cristallo che ha già mostrato questa
+schermata: lo Stadio Mobile apparirà
+nel menu! Entra subito!","Mobile Stadium > How to play (text table 0x36, replaces the US string in every language). page 3, below the picture (the US ROM has none): four lines at most. es is Castilian (text added to the Spanish ROM)"
+PORT_MOBILE_HOWTO_ARCHIVE_NOTE,"Note: This information is kept for archival purposes
+to preserve information about Mobile Stadium's
+functionality, but obviously none of these
+instructions are applicable to Diaulos.","Nota: Esta información se conserva con fines
+de archivo, para preservar cómo funcionaba el
+Estadio Móvil, pero obviamente ninguna de estas
+instrucciones se aplica a Diaulos.","注意：この情報は モバイルスタジアムの
+機能を 記録として 残すために 保存して
+いますが、当然 これらの 説明は どれも
+Diaulosには 当てはまりません。","Nota: estas informações são mantidas para fins
+de arquivo, preservando como o Estádio Mobile
+funcionava, mas obviamente nenhuma destas
+instruções se aplica ao Diaulos.","Hinweis: Diese Informationen werden zu Archiv-
+zwecken aufbewahrt, um die Funktionen des
+Mobilen Stadions festzuhalten. Natürlich gilt
+keine dieser Anleitungen für Diaulos.","참고: 이 정보는 모바일 스타디움의 기능을
+보존하기 위한 기록용으로 남겨 두었지만,
+물론 이 안내는 Diaulos에는
+전혀 해당되지 않습니다.","Remarque : ces informations sont conservées à
+des fins d'archivage, pour garder une trace du
+Stade mobile, mais aucune de ces instructions
+ne s'applique bien sûr à Diaulos.","Nota: queste informazioni sono conservate a
+scopo d'archivio, per documentare il
+funzionamento dello Stadio Mobile, ma ovviamente
+nessuna di queste istruzioni vale per Diaulos.","Mobile Stadium > How to play, a box below the topic list (an addition): the pages describe the original Japanese service and none of it applies to the port. Game text: line breaks are real, a line holds about 50 letters, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T03F_003,"Use the Battle Data on the N64 Game
+Pak or the GB Crystal Game Pak to
+watch battles and battle trainers.","Usa datos de combate del cartucho de
+N64 o de Cristal para ver combates y
+luchar contra entrenadores.","N64カセットか クリスタル版の
+対戦データで 観戦したり
+トレーナーと 対戦できます。","Use Dados de Batalha do N64 ou
+do Crystal para assistir e
+batalhar contra Treinadores.","Mit Kampfdaten vom N64- oder
+Kristall-Spielmodul Kämpfe ansehen
+oder gegen Trainer kämpfen.","N64 게임팩이나 크리스탈 게임팩의
+배틀 데이터로 배틀을 관전하거나
+트레이너와 배틀할 수 있습니다.","Utilisez les données de combat N64
+ou Cristal GB pour regarder des
+combats et affronter des dresseurs.","Usa i Dati lotta della cassetta N64
+o GB Cristallo per guardare lotte
+e sfidare allenatori.","Mobile Stadium main menu, the description under the four rows while the cursor is on Battle Data: the US ROM's English or translation/en.csv's text, rewrapped or shortened where it ran past the box (empty cells stay as they were). Game text: three lines at most, about 36 letters a line (Portuguese about 30)"
+TEXT_T03F_004,,"Puedes luchar con los datos de un
+amigo recibidos por intercambio.",,"Batalhe usando dados de amigos
+trocados diretamente.","Kämpfe mit den Daten deiner Freunde,
+die ihr direkt getauscht habt.",,"Combattez avec les données d'ami
+échangées en liaison.",,"Mobile Stadium main menu, the description under the four rows while the cursor is on Friend's Data: the US ROM's English or translation/en.csv's text, rewrapped or shortened where it ran past the box (empty cells stay as they were). Game text: three lines at most, about 36 letters a line (Portuguese about 30)"
+TEXT_T03F_005,,"Mueve o borra datos de combate, de
+amigo o de reglas desde el cartucho
+de N64 o hacia él.",,"Mova ou apague Dados de
+Batalha, de Amigo ou de Regras
+entre N64 e cartucho GB.","Verschiebe oder lösche Kampf-,
+Freundes- oder Regeldaten auf
+dem N64-Spielmodul.","N64 게임팩과 배틀 데이터, 친구
+데이터, 룰 데이터를 옮기거나
+삭제할 수 있습니다.","Déplacez ou effacez les données
+de combat, d'ami ou de règles
+sur la cartouche N64.",,"Mobile Stadium main menu, the description under the four rows while the cursor is on Organize Data: the US ROM's English or translation/en.csv's text, rewrapped or shortened where it ran past the box (empty cells stay as they were). Game text: three lines at most, about 36 letters a line (Portuguese about 30)"

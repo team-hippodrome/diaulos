@@ -140,12 +140,16 @@ static struct S1_unk_D_86002F58_004_000 *D_8FA02010;
 static SceneLoadContext *D_8FA02014;
 
 extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
-extern void Camera_ComputeEyeFromAngles(f32 *, s32 *, f32, s16, s32);
+extern void Camera_ComputeEyeFromAngles(f32 *, f32 *, f32, s16, s32); // PORT: the eye is a Vec3f (was s32 *)
 extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
 extern void GeoCamera_SetPerspective(void *, f32, f32, f32);
 void func_8FA005A0(f32 arg0, void *arg1) {
     f32 position[3];
-    s32 output[3];
+    // PORT: the eye Camera_ComputeEyeFromAngles writes is three floats. The decomp keeps them in an s32 array and
+    // passes them to func_80038E14 declared as taking s32s, which on the N64 hands over the float bits unchanged
+    // (a1-a3); on the host an s32 -> f32 conversion turned them into ~1e9 and put the camera far past its far plane,
+    // so Pichu and Chikorita were never drawn.
+    f32 output[3];
 
     Vec3f_SetComponentsDuplicate(position, 0.0f, 250.0f / arg0, 0.0f);
     Camera_ComputeEyeFromAngles(position, output, 1650.0f / arg0, *(s16 *)((u8 *)arg1 + 0), *(s16 *)((u8 *)arg1 + 2));
@@ -295,8 +299,10 @@ void func_8FA00AC8(void) {
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 20, "Battle 2 = %02X %02X %02X %02X %02X", b5C[7], b5C[8], b5C[9], b5C[10], b5C[11]);
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 30, "Battle 3 = %02X %02X %02X %02X", b5C[12], b5C[13], b5C[14], b5C[15]);
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 40, "Battle Class 0x%02X, 0x%02X, 0x%02X", b4C[0], b4C[1], b4C[2]);
-    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 50, "Kentei Class 0x%02X, 0x%02X, 0x%02X", b4C[3], b4C[4], b4C[5]);
-    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 60, "Ohanashi 0x%02X, 0x%02X, 0x%02X", D_8FA02020[0], D_8FA02021[0], D_8FA02022[0]);
+    // PORT: the romaji "Kentei Class" (検定, the Academy's tests) and "Ohanashi" (おはなし, its lessons: CLASS in the US
+    // Academy menu) in English, as the other lines are (the debug font draws ASCII only)
+    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 50, "Test Class 0x%02X, 0x%02X, 0x%02X", b4C[3], b4C[4], b4C[5]);
+    HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 60, "Lessons 0x%02X, 0x%02X, 0x%02X", D_8FA02020[0], D_8FA02021[0], D_8FA02022[0]);
     HAL_Printf(D_8FA01988 + 10, D_8FA0198C + 70, "MEDAL 0x%02X", D_8FA01990);
     HAL_Printf(D_8FA01988, D_8FA0198C + D_8FA01984 * 10, ">");
     func_800499EC();

@@ -68,6 +68,10 @@ set(PORT_MAIN_SOURCES
   src/port/stubs.c
   src/port/bot_state.c
   src/port/xcheck.c
+  src/port/replay_steer.c
+  # Showdown Gen 2 replays in Mobile Stadium's Watch Battle (dropped onto the window)
+  src/port/showdown_replay.cpp
+  src/port/showdown_replay_game.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -95,6 +99,8 @@ set(PORT_MAIN_SOURCES
   src/port/port_text.cpp
   # the Unicode glyphs (Unifont, Pop) the Portuguese, Japanese and Korean translations are drawn with
   src/port/text_glyphs.cpp
+  # pictures with words on them drawn per language (the Mobile Stadium banners, assets/textures)
+  src/port/localized_textures.cpp
   # data the decomp keeps in assembly: host storage for it, filled from the ROM at runtime (tools/lift/gen_lift.py,
   # src/port/data_lift.c). Compiled without the game headers: the storage is plain bytes.
   src/port/data_lift.c
@@ -112,12 +118,33 @@ else()
 endif()
 # Disable builtin folding for compatibility routines that supply libc aliases.
 set_property(SOURCE src/port/stubs.c APPEND PROPERTY COMPILE_OPTIONS ${PORT_NO_BUILTIN})
+# tools/showdown_replay/gen2.tsv (pret/pokecrystal's species, moves, items and type chart) as a string for
+# src/port/showdown_replay.cpp
+set(PORT_SHOWDOWN_TSV ${CMAKE_CURRENT_SOURCE_DIR}/tools/showdown_replay/gen2.tsv)
+file(READ ${PORT_SHOWDOWN_TSV} PORT_SHOWDOWN_TSV_TEXT)
+file(WRITE ${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h.new
+  "static const char kShowdownGen2Tsv[] = R\"GEN2TSV(${PORT_SHOWDOWN_TSV_TEXT})GEN2TSV\";\n")
+configure_file(${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h.new ${CMAKE_BINARY_DIR}/generated/showdown_gen2_tsv.h COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT_SHOWDOWN_TSV})
+# tools/showdown_replay/trainer_portraits.tsv (Showdown trainer sprites -> Stadium 2 trainer pictures), the same way
+set(PORT_SHOWDOWN_PORTRAITS_TSV ${CMAKE_CURRENT_SOURCE_DIR}/tools/showdown_replay/trainer_portraits.tsv)
+file(READ ${PORT_SHOWDOWN_PORTRAITS_TSV} PORT_SHOWDOWN_PORTRAITS_TSV_TEXT)
+file(WRITE ${CMAKE_BINARY_DIR}/generated/showdown_trainer_portraits_tsv.h.new
+  "static const char kShowdownTrainerPortraitsTsv[] = R\"PORTRAITSTSV(${PORT_SHOWDOWN_PORTRAITS_TSV_TEXT})PORTRAITSTSV\";\n")
+configure_file(${CMAKE_BINARY_DIR}/generated/showdown_trainer_portraits_tsv.h.new
+  ${CMAKE_BINARY_DIR}/generated/showdown_trainer_portraits_tsv.h COPYONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${PORT_SHOWDOWN_PORTRAITS_TSV})
+# the converter on its own (tools/showdown_replay/showdown_to_mobile.cpp): cmake --build build --target showdown_to_mobile
+add_executable(showdown_to_mobile EXCLUDE_FROM_ALL
+  tools/showdown_replay/showdown_to_mobile.cpp src/port/showdown_replay.cpp)
+target_include_directories(showdown_to_mobile PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/port ${CMAKE_BINARY_DIR}/generated)
 target_include_directories(diaulos PRIVATE
+  ${CMAKE_BINARY_DIR}/generated
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/include
   ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/include/libultraship)
 target_compile_definitions(diaulos PRIVATE F3DEX_GBI_2)
-target_link_libraries(diaulos PRIVATE libultraship hippodrome::utils)
+target_link_libraries(diaulos PRIVATE libultraship hippodrome::utils stb) # stb: PNG decoding (localized_textures.cpp)
 # the decomp's alias names (tools/lift/gen_lift.py, src/port/generated/lift_aliases.ld)
 if(NOT APPLE AND NOT WIN32 )
   target_link_options(diaulos PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/lift_aliases.ld)
@@ -199,6 +226,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_options.c
      # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/subtitles.c
@@ -211,6 +239,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/glc_cup_cards.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/hue_choice.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/harder_rival.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/sleep_clause.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/statexp_difficulty.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/seeded_cup.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/legal_moves.c
@@ -323,7 +352,8 @@ endif()
 # Runtime resources (shaders, the shader warm-up lists, the launcher pictures) packed into diaulos.o2r and built into the executable as a
 # C array (tools/make_o2r.py --c).
 file(GLOB_RECURSE PORT_O2R_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/src/fast/shaders/*
-     ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/*.png)
+     ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/*.png
+     ${CMAKE_CURRENT_SOURCE_DIR}/assets/textures/*.png)
 add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py

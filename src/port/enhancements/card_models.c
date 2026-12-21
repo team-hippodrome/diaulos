@@ -300,6 +300,11 @@ static void SetFramebuffer(s32 fb) {
 
 void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2]) {
     s32 s, i;
+    // PORT_NO_CARD_MODELS=1: the models are not drawn (a run nobody looks at, drawing off: they are about half of a
+    // battle frame's CPU there; the code only the models run goes unreached then)
+    static int sOff = -1;
+    if (sOff < 0) sOff = getenv("PORT_NO_CARD_MODELS") != NULL;
+    if (sOff) return;
     for (s = 0; s < 2; s++) {
         const s32 fb = Port_Enh_CardModelFramebuffer(s);
         s32 any = 0;

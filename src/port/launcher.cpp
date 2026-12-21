@@ -2587,6 +2587,22 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
                 ry += 72; // its hint has four lines
             }
+            {
+                // three wider choices (CVar gEnhancements.ReplayHues: 0 off, 1 not nicknamed only, 2 all; hue_choice.c)
+                const int mode = std::clamp(CVarGetInteger("gEnhancements.ReplayHues", 0), 0, 2);
+                Text(lx, ry + 5, "Replay hues", gFonts.body);
+                c = Choice("replay-hues", { "Off", "Non-nicknamed", "All" }, mode, cx, ry, 96);
+                Text(cx + 3 * 96 + 24, ry + 1,
+                     "Random colours for the Pokémon of Showdown replays (Mobile Stadium's Battle Data):\n"
+                     "Non-nicknamed: only the ones without a nickname. Each keeps its colour every time.\n"
+                     "The hues follow Hue choice: any with Unrestricted, else the species' own range.",
+                     gFonts.small, Theme::dim);
+                if (c >= 0) {
+                    CVarSetInteger("gEnhancements.ReplayHues", c);
+                    CVarSave();
+                }
+                ry += 58; // its hint has three lines
+            }
             c = row("GSC shiny colours\n(experimental)", "gsc-shiny",
                     "EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes\n"
                     "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
@@ -2641,6 +2657,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "and Crystal. The original checks the item of the last move's target that turn instead.",
                     Port_Enh_FocusBandFutureSightFixEnabled() != 0);
             if (c >= 0) Port_Enh_SetFocusBandFutureSightFixEnabled(c == 0);
+            c = row("Sleep Clause ignores\nRest", "sleep-clause-rest",
+                    "A Pokémon that put itself to sleep with Rest no longer counts for the Sleep Clause, as in\n"
+                    "Showdown: a sleep move still works on its team. The original counts any sleeping Pokémon.",
+                    Port_Enh_SleepClauseIgnoresRestEnabled() != 0);
+            if (c >= 0) Port_Enh_SetSleepClauseIgnoresRestEnabled(c == 0);
             c = row("Mystery Gift rare gifts\nfix", "mystery-gift-rolls",
                     "Mystery Gift rolls its gifts with the full random number, so every gift can come up at its\n"
                     "intended odds. The original only ever reaches 256 outcomes: the Tentacool Doll and the Pikachu\n"
@@ -2699,7 +2720,11 @@ class LauncherWindow : public Ship::GuiWindow {
         bool changed = false;
         const float fh = ImGui::GetFontSize();
         ImGui::SetCursorScreenPos(P(x, y));
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * mScale, std::max(0.0f, (26 * mScale - fh) / 2)));
+        // the list's text at the size of the labels beside it ("Minimum", "no floor"): the small font, scaled
+        if (gFonts.small != nullptr) ImGui::PushFont(gFonts.small);
+        ImGui::SetWindowFontScale(mScale);
+        const float cfh = ImGui::GetFontSize();
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(8 * mScale, std::max(0.0f, (26 * mScale - cfh) / 2)));
         ImGui::PushStyleColor(ImGuiCol_FrameBg, HexV(Theme::button));
         ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, HexV(Theme::buttonHover));
         ImGui::PushStyleColor(ImGuiCol_Button, HexV(Theme::button));
@@ -2731,6 +2756,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PopStyleColor(7);
         ImGui::PopStyleVar(1);
         ImGui::SetWindowFontScale(1.0f);
+        if (gFonts.small != nullptr) ImGui::PopFont();
         const float sx = x + 132, sw = 300;
         if (b.mode == HU_SE_CUSTOM) {
             int v = b.custom;

@@ -99,6 +99,16 @@ constexpr int kRomTableEntries[] = { 1, 2, 3, 8, 11, 13 };
 constexpr uint32_t kUsTextArchive = 0x1D70000; // the US ROM table's entry 2
 constexpr int kTextTables = 331;
 std::vector<uint8_t> gTextArchive;
+
+// Mobile Stadium's How to play photos: the US and European ROMs ship ROM table entry 13's files 55-58 as blank black
+// JPEGs; only the Japanese ROM has the pictures (its Crystal menu with MOBILE STADIUM, the "load the data?" screen,
+// the Mobile System GB screen and a battle demo). With a Japanese ROM beside the US one and no Japanese language ROM
+// loaded, entry 13 is seen at PORT_PICTURE_ARCHIVE_BASE: the archive the game would read (header and file table) with
+// its other files pointed back where they are, then the Japanese ROM's four pictures
+constexpr int kPictureEntry = 13;
+constexpr int kHowToPlayPictures[] = { 55, 56, 57, 58 };
+constexpr uint32_t kUsRomTable = 0x437620; // D_80124D00's copy in the US ROM (36220.c)
+std::vector<uint8_t> gPictureArchive;
 std::string gTextLang;
 
 std::vector<uint8_t> gLangRom;
@@ -273,10 +283,19 @@ std::vector<uint8_t> BuildTextFile(const uint8_t* us, int t, int lang, bool meas
     std::vector<uint8_t> out(4 + 4 * (size_t)count);
     PutBe32(out, 0, count);
     const auto* cells = lang >= 0 ? &gCells[lang][t] : nullptr;
+    const char* code = lang >= 0 ? kAiLanguages[lang] : "en";
     for (uint32_t i = 0; i < count; i++) {
         PutBe32(out, 4 + 4 * i, (uint32_t)out.size());
         const char* original = (const char*)file + Be32(file + 4 + 4 * i);
-        if (cells != nullptr && i < cells->size() && !(*cells)[i].empty() && original[0] != '\0') {
+        // A port.csv row TEXT_T<table>_<index> replaces the string: text the US ROM left out or that runs past its box
+        // (Mobile Stadium's How to play, table 0x36). An empty cell is the English one; with both empty the string
+        // stays as it was (the ROM's English, translation/en.csv's other languages).
+        char id[16];
+        snprintf(id, sizeof(id), "TEXT_T%03X_%03u", (unsigned)t, (unsigned)i);
+        if (const char* replaced = Port::FindPortString(id, code); replaced != nullptr) {
+            const std::string text = EncodeCell(replaced, lang >= 0 && IsGlyphLanguage(code), measure);
+            out.insert(out.end(), text.begin(), text.end());
+        } else if (cells != nullptr && i < cells->size() && !(*cells)[i].empty() && original[0] != '\0') {
             const std::string text = EncodeCell((*cells)[i], IsGlyphLanguage(kAiLanguages[lang]), measure);
             out.insert(out.end(), text.begin(), text.end());
         } else {
@@ -812,6 +831,10 @@ extern "C" int Port_LangRomJapaneseFont(void) {
     return JapaneseFont();
 }
 
+extern "C" int Port_HowToPlayPicturesFromRom(void) {
+    return !gPictureArchive.empty() || (gLang != nullptr && strcmp(gLang->code, "jp") == 0);
+}
+
 extern "C" int Port_LangRomActive(void) {
     return gLang != nullptr;
 }
@@ -829,7 +852,13 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
         memcpy(dst, gTextArchive.data() + at, std::min(n, gTextArchive.size() - at));
         return 1;
     }
-    if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off >= PORT_TEXT_ARCHIVE_BASE) {
+    if (!gPictureArchive.empty() && off >= PORT_PICTURE_ARCHIVE_BASE &&
+        off - PORT_PICTURE_ARCHIVE_BASE < gPictureArchive.size()) {
+        const size_t at = off - PORT_PICTURE_ARCHIVE_BASE;
+        memcpy(dst, gPictureArchive.data() + at, std::min(n, gPictureArchive.size() - at));
+        return 1;
+    }
+    if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off - PORT_LANGUAGE_ROM_BASE >= PORT_LANGUAGE_ROM_SIZE) {
         return 0;
     }
     size_t at = off - PORT_LANGUAGE_ROM_BASE;
@@ -843,6 +872,9 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
 extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
     if (!gTextArchive.empty() && count > 2) {
         table[2] = (int32_t)PORT_TEXT_ARCHIVE_BASE; // the text archive
+    }
+    if (!gPictureArchive.empty() && count > kPictureEntry) {
+        table[kPictureEntry] = (int32_t)PORT_PICTURE_ARCHIVE_BASE; // the JPEG pictures, the Japanese How to play ones in
     }
     if (gLang == nullptr) {
         return;
@@ -860,7 +892,7 @@ extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
         }
     }
     for (int entry : kRomTableEntries) {
-        if (entry < count) {
+        if (entry < count && !(entry == kPictureEntry && !gPictureArchive.empty())) {
             table[entry] = (int32_t)(PORT_LANGUAGE_ROM_BASE + Be32(gLangRom.data() + gLang->romTable + entry * 4));
         }
     }
@@ -913,6 +945,12 @@ extern "C" int Port_TextLanguageChoice(void) {
         if (choices[i] == now) return (int)i;
     }
     return 0;
+}
+
+extern "C" const char* Port_TextLanguageCode(void) {
+    static std::string code;
+    code = CurrentTextLanguage();
+    return code.c_str();
 }
 
 // The row's label in the current text language (OPTIONS_TEXT_LANGUAGE), in capitals
@@ -973,6 +1011,141 @@ extern "C" const char* Port_GameTextString(const char* id) {
     return text.c_str();
 }
 
+// ---- the debug tools' Japanese strings (47580.c) -------------------------------------------------------------------
+//
+// A few of the debug menu's tools draw Japanese strings kept in their own code: the AI Editor (fragment 76, all its
+// labels) and Ogawanoyu (fragment 75, its two size lines). The US game draws them in the US font, which reads EUC-JP as
+// Latin-1 garbage. The text entry points (func_80049064, func_800495BC, func_800495F8) pass every string here: one of
+// these, byte for byte, becomes its port.csv row (whose jp cell is the same Japanese text). The Model Viewer and
+// Screen Viewer keep an English twin of each string and pick it themselves (func_8003514C), so they need none.
+
+namespace {
+
+struct DebugText {
+    const char* euc; // the ROM's string, EUC-JP
+    const char* id;  // its translation/port.csv row
+};
+
+const DebugText kDebugTexts[] = {
+    { "\xA5\xE2\xA5\xC7\xA5\xEB %dK", "DEBUG_OGAWANOYU_MODEL_SIZE" }, // モデル %dK
+    { "\xA5\xA2\xA5\xCB\xA5\xE1 %dK", "DEBUG_OGAWANOYU_ANIM_SIZE" }, // アニメ %dK
+    { "\xA4\xA8\xA1\xBC\xA4\xA2\xA4\xA4\xA4\xC4\xA4\xAF\xA1\xC1\xA4\xEB", "DEBUG_AI_TITLE" }, // えーあいつく〜る
+    { "\xA4\xAD\xA4\xB7\xA4\xE7\xA4\xA6", "DEBUG_AI_TEMPERAMENT" }, // きしょう
+    { "\xA4\xAB\xA4\xAF\xA4\xEA\xA4\xC4", "DEBUG_AI_PROBABILITY" }, // かくりつ
+    { "\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3", "DEBUG_AI_SWITCH" }, // こうかん
+    { "\xA4\xEF\xA4\xB6\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3", "DEBUG_AI_MOVE_SWITCH" }, // わざこうかん
+    { "\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xAD", "DEBUG_AI_ATTACK" }, // こうげき
+    { "\xA4\xDC\xA4\xA6\xA4\xAE\xA4\xE7", "DEBUG_AI_DEFENSE" }, // ぼうぎょ
+    { "\xA4\xC8\xA4\xAF\xA4\xB7\xA4\xE5", "DEBUG_AI_SPECIAL" }, // とくしゅ
+    { "\xA5\xB3\xA5\xF3\xA5\xDC", "DEBUG_AI_COMBO" }, // コンボ
+    { "\xA4\xCD\xA4\xE0\xA4\xEB", "DEBUG_AI_SLEEP" }, // ねむる
+    { "\xA4\xC9\xA4\xAF", "DEBUG_AI_POISON" }, // どく
+    { "\xA4\xE4\xA4\xB1\xA4\xC9", "DEBUG_AI_BURN" }, // やけど
+    { "\xA4\xB3\xA4\xAA\xA4\xEA", "DEBUG_AI_FREEZE" }, // こおり
+    { "\xA4\xDE\xA4\xD2", "DEBUG_AI_PARALYSIS" }, // まひ
+    { "\xA4\xD2\xA4\xEB\xA4\xDF", "DEBUG_AI_FLINCH" }, // ひるみ
+    { "\xA4\xB3\xA4\xF3\xA4\xE9\xA4\xF3", "DEBUG_AI_CONFUSION" }, // こんらん
+    { "\xA4\xE4\xA4\xC9\xA4\xEA\xA4\xAE", "DEBUG_AI_LEECH_SEED" }, // やどりぎ
+    { "\xA5\xA2\xA5\xF3\xA5\xB3\xA1\xBC\xA5\xEB", "DEBUG_AI_ENCORE" }, // アンコール
+    { "\xA5\xE1\xA5\xED\xA5\xE1\xA5\xED", "DEBUG_AI_ATTRACT" }, // メロメロ
+    { "\xA4\xCE\xA4\xED\xA4\xA4", "DEBUG_AI_CURSE" }, // のろい
+    { "\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xADUP", "DEBUG_AI_ATTACK_UP" }, // こうげきUP
+    { "\xA4\xDC\xA4\xA6\xA4\xAE\xA4\xE7UP", "DEBUG_AI_DEFENSE_UP" }, // ぼうぎょUP
+    { "\xA4\xB9\xA4\xD0\xA4\xE4\xA4\xB5UP", "DEBUG_AI_SPEED_UP" }, // すばやさUP
+    { "\xA4\xC8\xA4\xAF\xA4\xB3\xA4\xA6UP", "DEBUG_AI_SP_ATK_UP" }, // とくこうUP
+    { "\xA4\xC8\xA4\xAF\xA4\xDC\xA4\xA6UP", "DEBUG_AI_SP_DEF_UP" }, // とくぼうUP
+    { "\xA5\xD2\xA5\xC3\xA5\xC8UP", "DEBUG_AI_ACCURACY_UP" }, // ヒットUP
+    { "\xA4\xAB\xA4\xA4\xA4\xD2UP", "DEBUG_AI_EVASION_UP" }, // かいひUP
+    { "\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xAD" "DW", "DEBUG_AI_ATTACK_DOWN" }, // こうげきDW
+    { "\xA4\xDC\xA4\xA6\xA4\xAE\xA4\xE7" "DW", "DEBUG_AI_DEFENSE_DOWN" }, // ぼうぎょDW
+    { "\xA4\xB9\xA4\xD0\xA4\xE4\xA4\xB5" "DW", "DEBUG_AI_SPEED_DOWN" }, // すばやさDW
+    { "\xA4\xC8\xA4\xAF\xA4\xB3\xA4\xA6" "DW", "DEBUG_AI_SP_ATK_DOWN" }, // とくこうDW
+    { "\xA4\xC8\xA4\xAF\xA4\xDC\xA4\xA6" "DW", "DEBUG_AI_SP_DEF_DOWN" }, // とくぼうDW
+    { "\xA5\xD2\xA5\xC3\xA5\xC8" "DW", "DEBUG_AI_ACCURACY_DOWN" }, // ヒットDW
+    { "\xA4\xAB\xA4\xA4\xA4\xD2" "DW", "DEBUG_AI_EVASION_DOWN" }, // かいひDW
+    { "\xA4\xD2\xA4\xAB\xA4\xEA\xA4\xCE\xA4\xAB\xA4\xD9", "DEBUG_AI_LIGHT_SCREEN" }, // ひかりのかべ
+    { "\xA4\xB7\xA4\xED\xA4\xA4\xA4\xAD\xA4\xEA", "DEBUG_AI_MIST" }, // しろいきり
+    { "\xA4\xAD\xA4\xA2\xA4\xA4\xA4\xC0\xA4\xE1", "DEBUG_AI_FOCUS_ENERGY" }, // きあいだめ
+    { "\xA5\xEA\xA5\xD5\xA5\xEC\xA5\xAF\xA5\xBF\xA1\xBC", "DEBUG_AI_REFLECT" }, // リフレクター
+    { "\xA4\xAB\xA4\xCA\xA4\xB7\xA4\xD0\xA4\xEA", "DEBUG_AI_DISABLE" }, // かなしばり
+    { "\xA4\xCB\xA4\xDB\xA4\xF3\xA4\xD0\xA4\xEC", "DEBUG_AI_SUNNY_DAY" }, // にほんばれ
+    { "\xA4\xA2\xA4\xDE\xA4\xB4\xA4\xA4", "DEBUG_AI_RAIN_DANCE" }, // あまごい
+    { "\xA4\xB9\xA4\xCA\xA4\xA2\xA4\xE9\xA4\xB7", "DEBUG_AI_SANDSTORM" }, // すなあらし
+    { "\xA4\xCB\xA4\xB2\xA4\xE9\xA4\xEC\xA4\xCA\xA4\xA4", "DEBUG_AI_NO_ESCAPE" }, // にげられない
+    { "\xA5\xD0\xA5\xC8\xA5\xF3\xA5\xBF\xA5\xC3\xA5\xC1", "DEBUG_AI_BATON_PASS" }, // バトンタッチ
+    { "\xA4\xE6\xA4\xD3\xA4\xD5\xA4\xEA", "DEBUG_AI_METRONOME" }, // ゆびふり
+    { "\xA5\xC6\xA5\xAF\xA5\xB9\xA5\xC1\xA5\xE3", "DEBUG_AI_CONVERSION" }, // テクスチャ
+    { "\xA5\xC6\xA5\xAF\xA5\xB9\xA5\xC1\xA5\xE3" "2", "DEBUG_AI_CONVERSION_2" }, // テクスチャ2
+    { "\xA5\xED\xA5\xC3\xA5\xAF\xA5\xAA\xA5\xF3", "DEBUG_AI_LOCK_ON" }, // ロックオン
+    { "\xA4\xA6\xA4\xE9\xA4\xDF", "DEBUG_AI_SPITE" }, // うらみ
+    { "\xA4\xC1\xA4\xEA\xA4\xE7\xA4\xA6", "DEBUG_AI_STATUS_CURE" }, // ちりょう
+    { "\xA4\xC9\xA4\xED\xA4\xDC\xA4\xA6", "DEBUG_AI_THIEF" }, // どろぼう
+    { "\xA4\xCD\xA4\xB4\xA4\xC8", "DEBUG_AI_SLEEP_TALK" }, // ねごと
+    { "\xA4\xDE\xA4\xE2\xA4\xEB", "DEBUG_AI_PROTECT" }, // まもる
+    { "\xA4\xDE\xA4\xAD\xA4\xD3\xA4\xB7", "DEBUG_AI_SPIKES" }, // まきびし
+    { "\xA4\xDF\xA4\xE4\xA4\xD6\xA4\xEB", "DEBUG_AI_FORESIGHT" }, // みやぶる
+    { "\xA4\xDB\xA4\xED\xA4\xD3", "DEBUG_AI_PERISH_SONG" }, // ほろび
+    { "\xA4\xB7\xA4\xF3\xA4\xD4", "DEBUG_AI_SAFEGUARD" }, // しんぴ
+    { "\xA4\xDF\xA4\xE9\xA4\xA4", "DEBUG_AI_FUTURE_SIGHT" }, // みらい
+    { "\xA4\xAB\xA4\xA4\xA4\xD5\xA4\xAF", "DEBUG_AI_HP_RECOVERY" }, // かいふく
+    { "\xA4\xE2\xA4\xCE\xA4\xDE\xA4\xCD", "DEBUG_AI_MIMIC" }, // ものまね
+    { "\xA4\xD5\xA4\xAD\xA4\xC8\xA4\xD0\xA4\xB7", "DEBUG_AI_WHIRLWIND" }, // ふきとばし
+    { "\xA4\xBE\xA4\xAF\xA4\xBB\xA4\xA4\xA4\xB1\xA4\xA4\xA4\xB5\xA4\xF3", "DEBUG_AI_TYPE_CALC" }, // ぞくせいけいさん
+    { "\xA4\xB8\xA4\xD6\xA4\xF3\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3", "DEBUG_AI_SELF_SWITCH" }, // じぶんこうかん
+    { "\xA4\xB3\xA4\xA6\xA4\xAB\xA4\xF3\xA4\xB9\xA4\xA4\xA4\xBD\xA4\xAF", "DEBUG_AI_PREDICT_SWITCH" }, // こうかんすいそく
+    { "\xA5\xE9\xA5\xF3\xA5\xC0\xA5\xE0\xA5\xA8\xA5\xF3\xA5\xC8\xA5\xEA\xA1\xBC", "DEBUG_AI_RANDOM_ENTRY" }, // ランダムエントリー
+    { "\xA4\xBB\xA4\xF3\xA4\xC8\xA4\xA6\xA4\xB1\xA4\xA4\xA4\xB5\xA4\xF3", "DEBUG_AI_BATTLE_CALC" }, // せんとうけいさん
+    { "\xA5\xA8\xA1\xBC\xA5\xB9\xA4\xAC\xA4\xBB\xA4\xF3\xA4\xC8\xA4\xA6", "DEBUG_AI_ACE_LEADS" }, // エースがせんとう
+    { "\xA5\xA8\xA5\xF3\xA5\xC8\xA5\xEA\xA1\xBC\xA4\xCF\xA4\xF3\xA4\xA4", "DEBUG_AI_ENTRY_RANGE" }, // エントリーはんい
+    { "\xA5\xDD\xA5\xB1" "1\xA4\xB7\xA4\xE5\xA4\xC4\xA4\xB8\xA4\xE7\xA4\xA6", "DEBUG_AI_FIRST_ENTERS" }, // ポケ1しゅつじょう
+    { "\xA5\xDD\xA5\xB1" "1\xA4\xBB\xA4\xF3\xA4\xC8\xA4\xA6", "DEBUG_AI_FIRST_LEADS" }, // ポケ1せんとう
+    { "\xA5\xE9\xA5\xF3\xA5\xC0\xA5\xE0\xA4\xB3\xA4\xA6\xA4\xB2\xA4\xAD", "DEBUG_AI_RANDOM_ATTACK" }, // ランダムこうげき
+    { "\xA4\xEF\xA4\xB6" "1\xA4\xF2\xA4\xC4\xA4\xAB\xA4\xA6", "DEBUG_AI_USE_MOVE_1" }, // わざ1をつかう
+    { "\xA4\xB8\xA4\xE3\xA4\xAF\xA4\xC6\xA4\xF3\xA4\xB1\xA4\xA4\xA4\xA8\xA4\xF3", "DEBUG_AI_AVOID_WEAKNESS" }, // じゃくてんけいえん
+    { "\xA5\xA8\xA1\xBC\xA5\xB9\xA4\xBB\xA4\xF3\xA4\xBF\xA4\xAF", "DEBUG_AI_PICK_ACE" }, // エースせんたく
+    { "\xA5\xE9\xA5\xB9\xA5\xDD\xA5\xB1\xA4\xB7\xA4\xE5\xA4\xC4\xA4\xB8\xA4\xE7\xA4\xA6", "DEBUG_AI_LAST_ENTERS" }, // ラスポケしゅつじょう
+    { "3\xA4\xB9\xA4\xAF\xA4\xDF\xA5\xA8\xA5\xF3\xA5\xC8\xA5\xEA\xA1\xBC", "DEBUG_AI_TRIANGLE_ENTRY" }, // 3すくみエントリー
+    { "\xA4\xA2\xA4\xA4\xA4\xC6\xA4\xCE\xA4\xEF\xA4\xB6\xA4\xF2\xA4\xDF\xA4\xEB", "DEBUG_AI_READ_FOE_MOVES" }, // あいてのわざをみる
+    { "\xA4\xD2\xA4\xC3\xA4\xC1\xA4\xE5\xA4\xA6\xA4\xF2\xA4\xB3\xA4\xA6\xA4\xEA\xA4\xE7", "DEBUG_AI_SURE_HITS" }, // ひっちゅうをこうりょ
+    { "\xA4\xCA\xA4\xB7(1)", "DEBUG_AI_NO_1" }, // なし(1)
+    { "\xA4\xA2\xA4\xEA(0)", "DEBUG_AI_YES_0" }, // あり(0)
+    { "\xA4\xCA\xA4\xB7(0)", "DEBUG_AI_NO_0" }, // なし(0)
+    { "\xA4\xA2\xA4\xEA(1)", "DEBUG_AI_YES_1" }, // あり(1)
+};
+
+} // namespace
+
+extern "C" const char* Port_DebugTextTranslate(const char* text) {
+    if (text == nullptr || JapaneseFont()) return text;
+    // Only a string with an EUC-JP character (two bytes 0xA1-0xFE) can be one; game text never has one
+    const uint8_t* p = (const uint8_t*)text;
+    while (p[0] != 0 && !(p[0] >= 0xA1 && p[0] != 0xFF && p[1] >= 0xA1 && p[1] != 0xFF)) p++;
+    if (p[0] == 0) return text;
+    static const std::map<std::string, const char*> ids = [] {
+        std::map<std::string, const char*> m;
+        for (const DebugText& t : kDebugTexts) m.emplace(t.euc, t.id);
+        return m;
+    }();
+    const auto it = ids.find(text);
+    return it != ids.end() ? Port_GameTextString(it->second) : text;
+}
+
+// The debug menu's text file 0x42 keeps three names in romaji in the US ROM: the menu's おがわのゆ ("Ogawanoyu"), the
+// Back Up Editor's title バッかつくん ("BAKKATSUKUN"), as every western ROM does, and its ジムリーダー・ジョウト row
+// ("GYM LEADER-JYOTO"), which only the English text spells so (the other ROMs and the AI translations write JOHTO). The
+// Japanese ROM's font draws its own kana, so it keeps them.
+extern "C" const char* Port_DebugMenuTextOverride(int file, int index) {
+    if (file != 0x42 || JapaneseFont()) return nullptr;
+    switch (index) {
+        case 5: return Port_GameTextString("DEBUG_MENU_OGAWANOYU");
+        case 75: return Port_GameTextString("DEBUG_BACKUP_TITLE");
+        case 86:
+            return gLang == nullptr && CurrentTextLanguage() == "en" ? Port_GameTextString("DEBUG_BACKUP_GYM_LEADER_JOHTO")
+                                                                     : nullptr;
+        default: return nullptr;
+    }
+}
+
 // ---- text drawn in the Unicode glyphs (47580.c, text_glyphs.cpp) -----------------------------------------------------
 
 extern "C" int Port_TextGlyphsActive(void) {
@@ -1006,8 +1179,13 @@ namespace {
 constexpr uint32_t kUsFontBase = 0x4AD450;   // D_4AD450 (14640.c)
 constexpr uint32_t kUsSampleBase = 0x50F7E0; // D_50F7E0
 constexpr int kAnnouncerEntries[3] = { 5, 6, 8 };
-constexpr uint32_t kAnnouncerWindow[2] = { 0x08000000u, 0x0A000000u };
+constexpr uint32_t kAnnouncerWindow[2] = { 0x08000000u, 0x0A000000u }; // after the language ROM's (language_rom.h)
 constexpr uint32_t kAnnouncerWindowSize = 0x02000000u;
+static_assert(PORT_LANGUAGE_ROM_BASE + PORT_LANGUAGE_ROM_SIZE <= kAnnouncerWindow[0] &&
+                  kAnnouncerWindow[1] + kAnnouncerWindowSize <= PORT_TEXT_ARCHIVE_BASE,
+              "the cartridge windows (language_rom.h) overlap");
+static_assert(kAnnouncerWindow[1] + kAnnouncerWindowSize <= PORT_PICTURE_ARCHIVE_BASE,
+              "the picture archive's window (language_rom.h) overlaps an announcer's");
 constexpr uint32_t kRomSize = 0x04000000u;
 // Languages in the project's order (en, es, jp, pt, de, ko, fr, it) that have an announcer
 constexpr const char* kAnnouncerOrder[] = { "en", "es", "jp", "de", "fr", "it" };
@@ -1204,6 +1382,68 @@ std::vector<std::pair<std::string, std::string>> Port::FindLanguageRomsBeside(co
         if (auto it = found.find(code); it != found.end()) roms.emplace_back(code, it->second);
     }
     return roms;
+}
+
+std::string Port::LoadHowToPlayPictures(const std::string& usRom) {
+    gPictureArchive.clear();
+    if (gLang != nullptr && strcmp(gLang->code, "jp") == 0) {
+        return ""; // the language ROM's entry 13 has them
+    }
+    std::string jpPath;
+    for (const auto& [code, path] : FindLanguageRomsBeside(usRom)) {
+        if (code == "jp") jpPath = path;
+    }
+    const LanguageRomInfo* jp = nullptr;
+    for (const LanguageRomInfo& info : kLanguageRoms) {
+        if (strcmp(info.code, "jp") == 0) jp = &info;
+    }
+    if (jpPath.empty() || jp == nullptr) {
+        return "no Japanese ROM beside the US one";
+    }
+    FILE* f = Port::OpenFileUtf8(jpPath.c_str(), "rb");
+    if (f == nullptr) {
+        return "cannot open " + jpPath;
+    }
+    auto readAt = [f](uint32_t at, uint8_t* dst, size_t n) {
+        return fseek(f, (long)at, SEEK_SET) == 0 && fread(dst, 1, n, f) == n;
+    };
+    // The archive the game reads now: the language ROM's or the US ROM's, and the cartridge offset it is seen at
+    const uint8_t* rom = gLang != nullptr ? gLangRom.data() : Port::RomData();
+    const uint32_t table = gLang != nullptr ? gLang->romTable : kUsRomTable;
+    const uint32_t base = Be32(rom + table + kPictureEntry * 4);
+    const uint32_t seenAt = (gLang != nullptr ? PORT_LANGUAGE_ROM_BASE : 0) + base;
+    const uint32_t count = Be32(rom + base + 12);
+    uint8_t word[4];
+    if (!readAt(jp->romTable + kPictureEntry * 4, word, 4)) {
+        fclose(f);
+        return "cannot read " + jpPath;
+    }
+    const uint32_t jpBase = Be32(word);
+    std::vector<uint8_t> jpHead(16 + count * 16);
+    if (!readAt(jpBase, jpHead.data(), jpHead.size()) || Be32(jpHead.data() + 12) != count) {
+        fclose(f);
+        return "the Japanese ROM's picture archive does not match";
+    }
+    std::vector<uint8_t> out(rom + base, rom + base + 16 + count * 16);
+    // The other files stay where they are: BinArchive adds the archive's offset back to these unsigned 32-bit offsets
+    for (uint32_t i = 0; i < count; i++) {
+        PutBe32(out, 16 + i * 16, seenAt + Be32(out.data() + 16 + i * 16) - PORT_PICTURE_ARCHIVE_BASE);
+    }
+    for (int file : kHowToPlayPictures) {
+        const uint8_t* entry = jpHead.data() + 16 + file * 16;
+        const uint32_t size = Be32(entry + 4);
+        const size_t at = (out.size() + 0xF) & ~(size_t)0xF;
+        out.resize(at + size);
+        if (size < 16 || !readAt(jpBase + Be32(entry), out.data() + at, size) || memcmp(out.data() + at, "PRESJPEG", 8) != 0) {
+            fclose(f);
+            return "the Japanese ROM's How to play pictures do not match";
+        }
+        PutBe32(out, 16 + file * 16, (uint32_t)at);
+        PutBe32(out, 16 + file * 16 + 4, size);
+    }
+    fclose(f);
+    gPictureArchive = std::move(out);
+    return "";
 }
 
 void Port::LoadAnnouncer(const std::string& usRom) {
