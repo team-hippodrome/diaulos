@@ -4387,7 +4387,7 @@ void BattleAnim_Table_84186004_050(void) {
 
     D_841951D3 = 0;
     if ((D_84195208[D_841951BD][0x10] & 0x10) ||
-        (value = func_80062F2C(D_841951BF), Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, func_84125080(), value) >= value)) { // PORT: replay steering
+        (value = func_80062F2C(D_841951BF), Port_XcheckEffectRoll(Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, func_84125080(), value)) >= value)) { // PORT: replay steering, xcheck
         D_841951D3 = 1;
     }
 }
