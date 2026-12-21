@@ -483,10 +483,11 @@ extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f3
 extern void GeoCamera_SetPerspective(void *, f32, f32, f32);
 void func_8F100C64(f32 arg0, void *arg1) {
     f32 position[3];
-    s32 output[3];
+    f32 output[3]; // PORT: the eye Camera_ComputeEyeFromAngles writes is floats (was s32, which the f32 parameters below
+                   // converted as integers: the camera sat ~1e9 units away and the model was never drawn)
 
     Vec3f_SetComponentsDuplicate(position, 0.0f, 250.0f / arg0, 0.0f);
-    Camera_ComputeEyeFromAngles(position, output, 1.65e+03f / arg0, *(s16 *)((u8 *)arg1 + 0), *(s16 *)((u8 *)arg1 + 2));
+    Camera_ComputeEyeFromAngles((S1_Vec3f *)position, (S1_Vec3f *)output, 1.65e+03f / arg0, ((Vec3s *)arg1)->x, ((Vec3s *)arg1)->y);
     func_80038E14(((S1_GraphNode *)sGeoRoot)->unk_0C, output[0], output[1], output[2], position[0], position[1], position[2], 0);
     GeoCamera_SetPerspective(((S1_GraphNode *)sGeoRoot)->unk_0C, 30.0f, 100.0f / arg0, 12800.0f / arg0);
 }
