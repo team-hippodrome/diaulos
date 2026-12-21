@@ -310,7 +310,12 @@ void UiPanelNode_Draw(UiNode *base, s32 x, s32 y) {
                     fill_value = packed_fill;
                     color_packet->words.w1 = ((u32)fill_value << 16) | fill_value;
                 }
-                {
+                // PORT: the packet keeps 10 bits of each coordinate, so a panel whose fill starts above or left of
+                // the screen (How to play's picture frames as its pages slide) wraps its upper-left corner past the
+                // lower-right one. The RDP draws no rows or columns then; the renderer drew the band between the
+                // two, a white rectangle the height of the page. Leave it out as the RDP does.
+                if (((fill_y + panel->fillHeight - 1) & 0x3FF) >= (fill_y & 0x3FF) &&
+                    ((fill_x + panel->fillWidth - 1) & 0x3FF) >= (fill_x & 0x3FF)) {
                     Gfx *fill_packet = D_800D0510++;
                     // The RDP rectangle ends at the inclusive lower-right pixel.
                     fill_packet->words.w0 =
