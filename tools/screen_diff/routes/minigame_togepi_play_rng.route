@@ -1,0 +1,29 @@
+# minigame_togepi_rng.route with 1P racing: DOWN rolls forward, LEFT/RIGHT steer. The idle route never leaves the start
+# line on 1P's lane, so this one covers the player's own rolling, steering, obstacles and speed panels.
+@rng 1234
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600 shot:enter
+A 400 shot:a1
+DOWN 60 A 400
+A 500 shot:grid
+RIGHT 60 RIGHT 60 RIGHT 60 100 shot:picked
+A sync:load 400 shot:instructions
+START 300 shot:start
+press:DOWN:2300
+100 RIGHT 60 hold:LEFT:12 80 hold:RIGHT:20 60 shot:race1
+100 hold:LEFT:25 90 hold:RIGHT:15 120 shot:race2
+100 hold:RIGHT:25 90 hold:LEFT:30 120 shot:race3
+100 hold:LEFT:15 90 hold:RIGHT:20 120 shot:race4
+100 hold:RIGHT:15 90 hold:LEFT:20 120 shot:race5
+300 shot:race6
+300 shot:race7
+600 shot:end
+A 400 shot:results
+A 400 shot:after
