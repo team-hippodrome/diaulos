@@ -99,6 +99,16 @@ constexpr int kRomTableEntries[] = { 1, 2, 3, 8, 11, 13 };
 constexpr uint32_t kUsTextArchive = 0x1D70000; // the US ROM table's entry 2
 constexpr int kTextTables = 331;
 std::vector<uint8_t> gTextArchive;
+
+// Mobile Stadium's How to play photos: the US and European ROMs ship ROM table entry 13's files 55-58 as blank black
+// JPEGs; only the Japanese ROM has the pictures (its Crystal menu with MOBILE STADIUM, the "load the data?" screen,
+// the Mobile System GB screen and a battle demo). With a Japanese ROM beside the US one and no Japanese language ROM
+// loaded, entry 13 is seen at PORT_PICTURE_ARCHIVE_BASE: the archive the game would read (header and file table) with
+// its other files pointed back where they are, then the Japanese ROM's four pictures
+constexpr int kPictureEntry = 13;
+constexpr int kHowToPlayPictures[] = { 55, 56, 57, 58 };
+constexpr uint32_t kUsRomTable = 0x437620; // D_80124D00's copy in the US ROM (36220.c)
+std::vector<uint8_t> gPictureArchive;
 std::string gTextLang;
 
 std::vector<uint8_t> gLangRom;
@@ -812,6 +822,10 @@ extern "C" int Port_LangRomJapaneseFont(void) {
     return JapaneseFont();
 }
 
+extern "C" int Port_HowToPlayPicturesFromRom(void) {
+    return !gPictureArchive.empty() || (gLang != nullptr && strcmp(gLang->code, "jp") == 0);
+}
+
 extern "C" int Port_LangRomActive(void) {
     return gLang != nullptr;
 }
@@ -829,6 +843,12 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
         memcpy(dst, gTextArchive.data() + at, std::min(n, gTextArchive.size() - at));
         return 1;
     }
+    if (!gPictureArchive.empty() && off >= PORT_PICTURE_ARCHIVE_BASE &&
+        off - PORT_PICTURE_ARCHIVE_BASE < gPictureArchive.size()) {
+        const size_t at = off - PORT_PICTURE_ARCHIVE_BASE;
+        memcpy(dst, gPictureArchive.data() + at, std::min(n, gPictureArchive.size() - at));
+        return 1;
+    }
     if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off - PORT_LANGUAGE_ROM_BASE >= PORT_LANGUAGE_ROM_SIZE) {
         return 0;
     }
@@ -843,6 +863,9 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
 extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
     if (!gTextArchive.empty() && count > 2) {
         table[2] = (int32_t)PORT_TEXT_ARCHIVE_BASE; // the text archive
+    }
+    if (!gPictureArchive.empty() && count > kPictureEntry) {
+        table[kPictureEntry] = (int32_t)PORT_PICTURE_ARCHIVE_BASE; // the JPEG pictures, the Japanese How to play ones in
     }
     if (gLang == nullptr) {
         return;
@@ -860,7 +883,7 @@ extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
         }
     }
     for (int entry : kRomTableEntries) {
-        if (entry < count) {
+        if (entry < count && !(entry == kPictureEntry && !gPictureArchive.empty())) {
             table[entry] = (int32_t)(PORT_LANGUAGE_ROM_BASE + Be32(gLangRom.data() + gLang->romTable + entry * 4));
         }
     }
@@ -1152,6 +1175,8 @@ constexpr uint32_t kAnnouncerWindowSize = 0x02000000u;
 static_assert(PORT_LANGUAGE_ROM_BASE + PORT_LANGUAGE_ROM_SIZE <= kAnnouncerWindow[0] &&
                   kAnnouncerWindow[1] + kAnnouncerWindowSize <= PORT_TEXT_ARCHIVE_BASE,
               "the cartridge windows (language_rom.h) overlap");
+static_assert(kAnnouncerWindow[1] + kAnnouncerWindowSize <= PORT_PICTURE_ARCHIVE_BASE,
+              "the picture archive's window (language_rom.h) overlaps an announcer's");
 constexpr uint32_t kRomSize = 0x04000000u;
 // Languages in the project's order (en, es, jp, pt, de, ko, fr, it) that have an announcer
 constexpr const char* kAnnouncerOrder[] = { "en", "es", "jp", "de", "fr", "it" };
@@ -1348,6 +1373,68 @@ std::vector<std::pair<std::string, std::string>> Port::FindLanguageRomsBeside(co
         if (auto it = found.find(code); it != found.end()) roms.emplace_back(code, it->second);
     }
     return roms;
+}
+
+std::string Port::LoadHowToPlayPictures(const std::string& usRom) {
+    gPictureArchive.clear();
+    if (gLang != nullptr && strcmp(gLang->code, "jp") == 0) {
+        return ""; // the language ROM's entry 13 has them
+    }
+    std::string jpPath;
+    for (const auto& [code, path] : FindLanguageRomsBeside(usRom)) {
+        if (code == "jp") jpPath = path;
+    }
+    const LanguageRomInfo* jp = nullptr;
+    for (const LanguageRomInfo& info : kLanguageRoms) {
+        if (strcmp(info.code, "jp") == 0) jp = &info;
+    }
+    if (jpPath.empty() || jp == nullptr) {
+        return "no Japanese ROM beside the US one";
+    }
+    FILE* f = Port::OpenFileUtf8(jpPath.c_str(), "rb");
+    if (f == nullptr) {
+        return "cannot open " + jpPath;
+    }
+    auto readAt = [f](uint32_t at, uint8_t* dst, size_t n) {
+        return fseek(f, (long)at, SEEK_SET) == 0 && fread(dst, 1, n, f) == n;
+    };
+    // The archive the game reads now: the language ROM's or the US ROM's, and the cartridge offset it is seen at
+    const uint8_t* rom = gLang != nullptr ? gLangRom.data() : Port::RomData();
+    const uint32_t table = gLang != nullptr ? gLang->romTable : kUsRomTable;
+    const uint32_t base = Be32(rom + table + kPictureEntry * 4);
+    const uint32_t seenAt = (gLang != nullptr ? PORT_LANGUAGE_ROM_BASE : 0) + base;
+    const uint32_t count = Be32(rom + base + 12);
+    uint8_t word[4];
+    if (!readAt(jp->romTable + kPictureEntry * 4, word, 4)) {
+        fclose(f);
+        return "cannot read " + jpPath;
+    }
+    const uint32_t jpBase = Be32(word);
+    std::vector<uint8_t> jpHead(16 + count * 16);
+    if (!readAt(jpBase, jpHead.data(), jpHead.size()) || Be32(jpHead.data() + 12) != count) {
+        fclose(f);
+        return "the Japanese ROM's picture archive does not match";
+    }
+    std::vector<uint8_t> out(rom + base, rom + base + 16 + count * 16);
+    // The other files stay where they are: BinArchive adds the archive's offset back to these unsigned 32-bit offsets
+    for (uint32_t i = 0; i < count; i++) {
+        PutBe32(out, 16 + i * 16, seenAt + Be32(out.data() + 16 + i * 16) - PORT_PICTURE_ARCHIVE_BASE);
+    }
+    for (int file : kHowToPlayPictures) {
+        const uint8_t* entry = jpHead.data() + 16 + file * 16;
+        const uint32_t size = Be32(entry + 4);
+        const size_t at = (out.size() + 0xF) & ~(size_t)0xF;
+        out.resize(at + size);
+        if (size < 16 || !readAt(jpBase + Be32(entry), out.data() + at, size) || memcmp(out.data() + at, "PRESJPEG", 8) != 0) {
+            fclose(f);
+            return "the Japanese ROM's How to play pictures do not match";
+        }
+        PutBe32(out, 16 + file * 16, (uint32_t)at);
+        PutBe32(out, 16 + file * 16 + 4, size);
+    }
+    fclose(f);
+    gPictureArchive = std::move(out);
+    return "";
 }
 
 void Port::LoadAnnouncer(const std::string& usRom) {
