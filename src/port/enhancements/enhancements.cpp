@@ -120,6 +120,14 @@ extern "C" void Port_Enh_SetSeededCupEnabled(int on) {
     SetSetting("gEnhancements.SeededChallengeCup", on);
 }
 
+extern "C" int Port_Enh_RentalNavigationEnabled(void) {
+    return Setting("PORT_RENTAL_NAVIGATION", "gEnhancements.RentalNavigation"); // on by default
+}
+
+extern "C" void Port_Enh_SetRentalNavigationEnabled(int on) {
+    SetSetting("gEnhancements.RentalNavigation", on);
+}
+
 extern "C" int Port_Enh_AnalogToDigitalEnabled(void) {
     return Setting("PORT_ANALOG_TO_DIGITAL", "gEnhancements.AnalogToDigital"); // on by default
 }
