@@ -7139,3 +7139,36 @@ ne s'applique bien sûr à Diaulos.","Nota: queste informazioni sono conservate 
 scopo d'archivio, per documentare il
 funzionamento dello Stadio Mobile, ma ovviamente
 nessuna di queste istruzioni vale per Diaulos.","Mobile Stadium > How to play, a box below the topic list (an addition): the pages describe the original Japanese service and none of it applies to the port. Game text: line breaks are real, a line holds about 50 letters, four lines at most. es is Castilian (text added to the Spanish ROM)"
+TEXT_T03F_003,"Use the Battle Data on the N64 Game
+Pak or the GB Crystal Game Pak to
+watch battles and battle trainers.","Usa datos de combate del cartucho de
+N64 o de Cristal para ver combates y
+luchar contra entrenadores.","N64カセットか クリスタル版の
+対戦データで 観戦したり
+トレーナーと 対戦できます。","Use Dados de Batalha do N64 ou
+do Crystal para assistir e
+batalhar contra Treinadores.","Mit Kampfdaten vom N64- oder
+Kristall-Spielmodul Kämpfe ansehen
+oder gegen Trainer kämpfen.","N64 게임팩이나 크리스탈 게임팩의
+배틀 데이터로 배틀을 관전하거나
+트레이너와 배틀할 수 있습니다.","Utilisez les données de combat N64
+ou Cristal GB pour regarder des
+combats et affronter des dresseurs.","Usa i Dati lotta della cassetta N64
+o GB Cristallo per guardare lotte
+e sfidare allenatori.","Mobile Stadium main menu, the description under the four rows while the cursor is on Battle Data: the US ROM's English or translation/en.csv's text, rewrapped or shortened where it ran past the box (empty cells stay as they were). Game text: three lines at most, about 36 letters a line (Portuguese about 30)"
+TEXT_T03F_004,,"Puedes luchar con los datos de un
+amigo recibidos por intercambio.",,"Batalhe usando dados de amigos
+trocados diretamente.","Kämpfe mit den Daten deiner Freunde,
+die ihr direkt getauscht habt.",,"Combattez avec les données d'ami
+échangées en liaison.",,"Mobile Stadium main menu, the description under the four rows while the cursor is on Friend's Data: the US ROM's English or translation/en.csv's text, rewrapped or shortened where it ran past the box (empty cells stay as they were). Game text: three lines at most, about 36 letters a line (Portuguese about 30)"
+TEXT_T03F_005,,"Mueve o borra datos de combate, de
+amigo o de reglas desde el cartucho
+de N64 o hacia él.",,"Mova ou apague Dados de
+Batalha, de Amigo ou de Regras
+entre N64 e cartucho GB.","Verschiebe oder lösche Kampf-,
+Freundes- oder Regeldaten auf
+dem N64-Spielmodul.","N64 게임팩과 배틀 데이터, 친구
+데이터, 룰 데이터를 옮기거나
+삭제할 수 있습니다.","Déplacez ou effacez les données
+de combat, d'ami ou de règles
+sur la cartouche N64.",,"Mobile Stadium main menu, the description under the four rows while the cursor is on Organize Data: the US ROM's English or translation/en.csv's text, rewrapped or shortened where it ran past the box (empty cells stay as they were). Game text: three lines at most, about 36 letters a line (Portuguese about 30)"
