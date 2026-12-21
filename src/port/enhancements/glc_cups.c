@@ -208,6 +208,43 @@ s32 Port_GlcCup_Music(s32 gym, s32 battle, s32* bank, s32* track) {
     return 1;
 }
 
+// The announcer's line when the player wins a battle (func_8002B2FC, 290C0.c) follows the battle's music: Lance's
+// castle music gets "Congratulations! You've conquered the Gym Leader Castle!" (0x20A9), Red's "Congratulations! You
+// prevailed in the Kanto battles!" (0x20AA), a Kanto leader's (Blue's too) "That's it! Stage cleared!" (0x20A8). In
+// the Cup format Lance and Red are mid-cup fights, so bike (Dec 21) moved those lines to the cups' last fights:
+// the Kanto battles' line to Blue (the Kanto cup's end) and the castle's to EARL (the 5th cup's end, the castle
+// beaten). Lance and Red get the standard "And there goes the battle!" (0x20A6).
+#define ANNOUNCER_BATTLE_OVER 0x20A6
+#define ANNOUNCER_CASTLE_CLEARED 0x20A9
+#define ANNOUNCER_KANTO_CLEARED 0x20AA
+
+static const CupFight* sBattleFight; // the cup fight being played (the castle driver, 67F00.c), or NULL
+
+void Port_GlcCup_BattleBegins(s32 gym, s32 battle) {
+    sBattleFight = FightAt(gym, battle);
+}
+
+void Port_GlcCup_BattleEnds(void) {
+    sBattleFight = NULL;
+}
+
+s32 Port_GlcCup_WinLine(void) {
+    if (sBattleFight == NULL) {
+        return -1;
+    }
+    switch (sBattleFight->node) {
+        case N_BLUE:
+            return ANNOUNCER_KANTO_CLEARED;
+        case EXTRA_EARL:
+            return ANNOUNCER_CASTLE_CLEARED;
+        case N_LANCE:
+        case N_RED:
+            return ANNOUNCER_BATTLE_OVER;
+        default:
+            return -1;
+    }
+}
+
 static s32 CupsCleared(s32 round2);
 
 // The cutscenes (demo bits) that can have played with n cups cleared: the Rocket takeover (bit 0) plays during the 3rd

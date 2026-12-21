@@ -221,6 +221,11 @@ int32_t Port_GlcCup_EntryNode(int32_t node);
 int32_t Port_GlcCup_SameCup(int32_t gymA, int32_t gymB); // two castle gyms of one cup (the map hovers a cup)
 int32_t Port_GlcCup_Stage(int32_t stage, int32_t gym, int32_t battle);
 int32_t Port_GlcCup_Music(int32_t gym, int32_t battle, int32_t* bank, int32_t* track);
+// Around each castle battle (67F00.c); Port_GlcCup_WinLine: the announcer's line for the player's win in a Cup-format
+// fight that moves it (func_8002B2FC, 290C0.c), else -1
+void Port_GlcCup_BattleBegins(int32_t gym, int32_t battle);
+void Port_GlcCup_BattleEnds(void);
+int32_t Port_GlcCup_WinLine(void);
 int32_t Port_GlcCup_Cleared(int32_t gym, int32_t round2);
 void Port_GlcCup_MapBits(int32_t round2, uint16_t* johto, uint16_t* kanto, uint16_t* elite4, uint8_t* demo);
 void Port_GlcCup_SetDemo(int32_t round2, uint8_t demo);
