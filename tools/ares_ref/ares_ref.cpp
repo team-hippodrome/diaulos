@@ -261,6 +261,8 @@ constexpr u32 kFragmentTable = 0x800CC630;   // gFragments[240] {vaddr, size}
 constexpr u32 kBattleId = 0x31, kLinkBase = 0x84100000;
 constexpr u32 kGameConfirm = 0x87E07330;     // func_87E07330 (fragment63, the select screen)
 constexpr u32 kPartyRoll = 0x82600D38;       // RecordSelection_PrepareTwoParties (fragment20): Battle Now!'s random teams
+constexpr u32 kGreetingRoll = 0x82601F90;    // RecordText_SelectAndMeasure (fragment20): the COM trainers' greetings
+constexpr u32 kGreetingRoll2 = 0x82602E14;   // func_82602E14 (fragment20): the same after a battle
 constexpr u32 kSetFragmentMap = 0x80002470;  // Memmap_SetFragmentMap(id, vaddr, size): main code
 constexpr u32 kOsGetCount = 0x800799C0;      // osGetCount: main code
 constexpr u32 kGuRandomSeed = 0x800A1430;    // guRandom's xseed (lui 0x800A / lw 0x1430 in guRandom)
@@ -621,6 +623,11 @@ bool hook(u32 address) {
         if (gOut) fprintf(gOut, "P frame=%llu\n", (unsigned long long)gFrame), fflush(gOut);
         return false;
     }
+    if (gForce && (address == linkAddress(kGreetingRoll) || address == linkAddress(kGreetingRoll2))) {
+        restartEffects(); // the battle-prep greetings (and portraits) are drawn (as Port_XcheckGreetingRoll)
+        if (gOut) fprintf(gOut, "G frame=%llu\n", (unsigned long long)gFrame), fflush(gOut);
+        return false;
+    }
     if (address == fragmentAt(kGameConfirm)) { // the Mini-Game Park's select screen confirmed a game (func_87E07330)
         if (gForce) {
             restartEffects();
@@ -907,6 +914,8 @@ void setHooks() {
     if (gForce && fragmentAt(kGameConfirm)) cpu.hostHooks.addresses.push_back(fragmentAt(kGameConfirm));
     if (gForce && fragmentAt(kRandomRange)) cpu.hostHooks.addresses.push_back(fragmentAt(kRandomRange));
     if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kPartyRoll)); // (fragment20 wherever it is mapped)
+    if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kGreetingRoll));
+    if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kGreetingRoll2));
     if (gRetraces) cpu.hostHooks.addresses.push_back(kRetraces);
     if (gForce) cpu.hostHooks.addresses.push_back(kOsGetCount); // main code: also the COM's pre-battle reseeds
     if (gForce) cpu.hostHooks.addresses.push_back(kLcgSeed);    // main code: the mini-games' osGetTime() seeds
