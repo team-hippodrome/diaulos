@@ -443,10 +443,12 @@ void Port_XcheckFragmentMapped(unsigned int id) {
     if (g.out) fprintf(g.out, "G %u\n", id), fflush(g.out);
 }
 
-// The Mini-Game Park's select screen confirmed a game (func_87E07330): the cast of the mini-game (func_87F0EA40) rolls
-// ~18 frames later from the resident LCG, whose state depends on how many select-screen effect draws ran before (the
-// port loads faster than the console, so it runs ~200 more): restart the random numbers alike on both sides.
-void Port_XcheckGameConfirm(void) {
+// The Mini-Game Park picks the cast of the confirmed game (func_87F0EA40: for each seat and game a coin flip between its
+// two Pokémon, e.g. Cleffa or Igglybuff). It draws from the resident LCG, as do the select screen's idle animations up
+// to that moment (the guide's blinking, the picture's event tracks); how often those draw depends on where they are in
+// their cycles, so on how long the menu has been up, and the port loads it faster than the console. Restart the random
+// numbers alike on both sides right before the flips (at the confirm press, ~18 frames before, was not enough).
+void Port_XcheckCastRoll(void) {
     Init();
     if (!g.force) return;
     RestartEffects();

@@ -73,6 +73,8 @@ static inline s16 *Stage55Obj_S16(Row86706A30 *o, s32 off) {
     Stage55_BadObjectOffset(off, "s16");
     return &o->unk_01E.x;
 }
+// PORT: PUH reads the angle unsigned (retail's lhu): signed, a turn to the left gave a negative sine table index
+static inline u16 *Stage55Obj_U16(Row86706A30 *o, s32 off) { return (u16 *)Stage55Obj_S16(o, off); }
 // raw accessors for everything that is not a display object (the per-player state, the main state)
 static inline f32 *Stage55Raw_F32(void *p, s32 off) { return (f32 *)((u8 *)p + off); }
 static inline s32 *Stage55Raw_S32(void *p, s32 off) { return (s32 *)((u8 *)p + off); }
@@ -81,7 +83,7 @@ static inline u16 *Stage55Raw_U16(void *p, s32 off) { return (u16 *)((u8 *)p + o
 #define PF(p, o) STAGE55_FIELD(p, o, Stage55Obj_F32, Stage55Raw_F32)
 #define PI(p, o) STAGE55_FIELD(p, o, Stage55Obj_S32, Stage55Raw_S32)
 #define PH(p, o) STAGE55_FIELD(p, o, Stage55Obj_S16, Stage55Raw_S16)
-#define PUH(p, o) STAGE55_FIELD(p, o, Stage55Obj_S16, Stage55Raw_U16)
+#define PUH(p, o) STAGE55_FIELD(p, o, Stage55Obj_U16, Stage55Raw_U16)
 #define STAGE55_FIELD(p, o, objfn, rawfn) (*_Generic((p), Row86706A30 *: objfn, default: rawfn)((p), (o)))
 
 typedef struct State86703DF4 {

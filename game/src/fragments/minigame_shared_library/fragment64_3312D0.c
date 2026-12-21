@@ -170,6 +170,7 @@ void func_87F0EA40(MinigameSession *arg0, u8 arg1)
   s32 found;
   s8 best0;
   s8 best1;
+  Port_XcheckCastRoll(); // PORT: random-number restart shared with ares_ref (the coin flips below)
   state = D_800CE060;
   for (i = 0; i < 4; i++)
   {
