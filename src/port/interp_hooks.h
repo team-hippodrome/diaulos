@@ -14,6 +14,9 @@ void Port_InterpNode(const void* node);
 // particles): its slot, what it was spawned from and a number, so a slot reused by a new object starts afresh.
 // NULL clears it.
 void Port_InterpSubject(const void* object, const void* kind, unsigned int id);
+// Memory that older display lists read is about to be freed, reused or unloaded: their in-between pictures stop (also
+// in interp.h).
+void Port_InterpMapsChanged(void);
 
 #ifdef __cplusplus
 }
