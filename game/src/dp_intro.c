@@ -4,6 +4,7 @@
 #include "AC80.h"
 #include "4420.h"
 #include "7A50.h"
+#include "interp_hooks.h"
 
 
 #define ALIGN16(val) (((val) + 0xFu) & ~0xFu)
@@ -383,7 +384,19 @@ u8 func_80002014(void) {
 
 void Display_ApplyPendingVideoMode(void) { Vi_SelectMode((s8)DW.applied.b[1], (s8)DW.applied.b[2]); }
 
-s32 func_8000204C(void) { s32 ready = 1; if ((DW.pending.dl != NULL) != 0) ready = DW.task.queue.validCount > 0; return ready; }
+// Whether the display has finished the last display list. The game waits for this before it frees or reuses memory
+// that list read (the Academy Library frees its zoomed background picture and loads the list's cells over it; the
+// Pokedex, the Lab and the stage loader do the same).
+s32 func_8000204C(void) {
+    s32 ready = 1;
+    if ((DW.pending.dl != NULL) != 0) ready = DW.task.queue.validCount > 0;
+    // PORT: with smooth motion, in-between pictures of that list are still drawn later, after the game has changed the
+    // memory: one of them drew the Library's half-overwritten background into a frame buffer, and the pages after it
+    // only draw over that background, so the noise flickered on every other picture. The game is about to change
+    // memory a display list reads: no more in-between pictures of the older lists.
+    if (ready) Port_InterpMapsChanged();
+    return ready;
+}
 
 extern s32 D_800871D0;
 void Display_EnableBlackout(void) {
