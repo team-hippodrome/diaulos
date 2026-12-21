@@ -3469,6 +3469,16 @@ void BattleEffect_ClearPartyStatus(void) {
 
 extern u8 func_80063690(u8);
 extern u8 func_80063660(u8);
+// PORT: whether the running move can make its target flinch on its own: its command stream (D_84195198) has a flinch
+// command, 0x1E (BattleAnim_Table_84185F10_006: BITE, STOMP, SKY ATTACK, SNORE...) or 0x89 (BattleAnim_Table_84186004_052)
+static s32 KingsRock_MoveCanFlinch(void) {
+    s32 i;
+    for (i = 0; i < 30 && D_84195198[i] != 0xFF; i++) {
+        if (D_84195198[i] == 0x1E || D_84195198[i] == 0x89) return 1;
+    }
+    return 0;
+}
+
 void BattleAnim_Table_84185F10_044(void) {
     u8 limit;
     if ((D_841951D2 == 0) &&
@@ -3478,6 +3488,7 @@ void BattleAnim_Table_84185F10_044(void) {
         if (func_84125080() < limit) {
             ((u8 *)D_84195208[D_841951BD])[0x10] &= 0xFFDF;
             ((u8 *)D_84195208[D_841951BD])[0xF] |= 8;
+            Port_EnhKingsRockFlinch(D_841951BC, D_841951BD, D_841951C5, KingsRock_MoveCanFlinch()); // PORT: cards
         }
     }
 }
