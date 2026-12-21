@@ -289,6 +289,13 @@ class SummaryBarsWindow : public Ship::GuiWindow {
 
 } // namespace
 
+// For a frame drawn without the window (Engine.cpp, drawing off): the overlay's window creates the card pictures when it
+// is drawn, and the game draws the cards' models into them (card_models.c) -- the same code runs in both cases.
+extern "C" void Port_Enh_EnsureCardPictures(void) {
+    if (!Port_Enh_SummaryBarsEnabled()) return;
+    EnsureCardPictures();
+}
+
 extern "C" int Port_Enh_CardModelFramebuffer(int side) {
     return (side == 0 || side == 1) ? gCardFb[side].load() : 0;
 }
