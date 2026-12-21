@@ -253,6 +253,8 @@ uint32_t parseButtons(const std::string& s) {
 //   (0 = unchanged; stats, moves and nickname stay), as the port's PORT_XCHECK_SPECIES1/2.
 // ARES_REF_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080's result in func_841284A4) counts
 //   as 0, the lowest roll (it is still drawn), as the port's PORT_XCHECK_HIT.
+// ARES_REF_EFFECT=1: every move's side effect happens: the effect chance roll (func_84125080's result in
+//   BattleAnim_Table_84186004_050) counts as 0, as the port's PORT_XCHECK_EFFECT.
 // Sync events (script "sync <frame> <event>"): "cmd": the engine asks for 1P's action (func_84134098(0), about 100
 //   frames before the command menu takes input); "move": a move's presentation starts ("<user> used <move>!",
 //   func_841125F4(actor, 2); its animation follows); "anim1": the same, when the user is 1P's Pokémon.
@@ -289,6 +291,8 @@ constexpr u32 kChooseAction = 0x84134098;    // func_84134098(side): the engine 
                                              // the turn's presentation is over, the command menu comes up)
 constexpr u32 kAccuracyRolled = 0x84128634;  // in func_841284A4 (the hit check), just after jal func_84125080 (the
                                              // accuracy roll, in v0) and before it is compared with the accuracy
+constexpr u32 kEffectRolled = 0x841300A8;    // in BattleAnim_Table_84186004_050 (the effect chance), just after jal
+                                             // func_84125080 (the roll, in v0) and before it is compared with the chance
 // [from, to) link addresses of osGetCount's callers to replace, in any fragment (fragment id = link address bits 20-27
 // minus 0x10, as the game's Fragment_Load calls). The index is the stream key, as the port's Port_XcheckOsGetCount fn.
 // The COM's pre-battle reseeds of the resident LCG: its team pick (fragment81 func_84302148) and its order and lead
@@ -346,6 +350,7 @@ FILE* gSyncLog = nullptr;
 
 bool gForce = false;
 bool gHit = false; // ARES_REF_HIT
+bool gEffect = false; // ARES_REF_EFFECT
 u32 gSeed = 0, gBase = 0, gBaseSize = 0;
 FILE* gOut = nullptr;
 u64 gFrame = 0;
@@ -878,6 +883,11 @@ bool hook(u32 address) {
         logState("present", side1 ? 1 : 2, move);
         return false;
     }
+    if (address == rt(kEffectRolled)) {
+        if (gOut) fprintf(gOut, "X %u frame=%llu\n", cpu.ipu.r[2].u32, (unsigned long long)gFrame), fflush(gOut);
+        cpu.ipu.r[2].u64 = 0;
+        return false;
+    }
     if (address == rt(kAccuracyRolled)) {
         if (gOut) fprintf(gOut, "H %u frame=%llu\n", cpu.ipu.r[2].u32, (unsigned long long)gFrame), fflush(gOut);
         cpu.ipu.r[2].u64 = 0;
@@ -910,6 +920,7 @@ void setHooks() {
         if (gLoadTrace || gReadyClock) cpu.hostHooks.addresses.push_back(rt(0x84113440));
         if (gVisualTrace) for (u32 a : { 0x84111BECu, 0x84105618u }) cpu.hostHooks.addresses.push_back(rt(a));
         if (gHit) cpu.hostHooks.addresses.push_back(rt(kAccuracyRolled));
+        if (gEffect) cpu.hostHooks.addresses.push_back(rt(kEffectRolled));
     }
     if (gForce && fragmentAt(kGameConfirm)) cpu.hostHooks.addresses.push_back(fragmentAt(kGameConfirm));
     if (gForce && fragmentAt(kRandomRange)) cpu.hostHooks.addresses.push_back(fragmentAt(kRandomRange));
@@ -1001,8 +1012,9 @@ void init() {
         }
     }
     if (const char* h = getenv("ARES_REF_HIT")) gHit = *h && *h != '0';
+    if (const char* e = getenv("ARES_REF_EFFECT")) gEffect = *e && *e != '0';
     if (const char* r = getenv("ARES_REF_RETRACES")) gRetraces = fopen(r, "w");
-    if (!rng && gSync.empty() && !gPeekLog && !gRetraces && gMoves[0].empty() && gMoves[1].empty() && gSpecies[0].empty() && gSpecies[1].empty() && !gHit && gHpPercent[0] < 0 && gHpPercent[1] < 0 && gStatus[0] < 0 && gStatus[1] < 0) return;
+    if (!rng && gSync.empty() && !gPeekLog && !gRetraces && gMoves[0].empty() && gMoves[1].empty() && gSpecies[0].empty() && gSpecies[1].empty() && !gHit && !gEffect && gHpPercent[0] < 0 && gHpPercent[1] < 0 && gStatus[0] < 0 && gStatus[1] < 0) return;
     gForce = rng != nullptr;
     if (rng) gSeed = (u32)strtoul(rng, nullptr, 0);
     if (const char* out = getenv("ARES_REF_XCHECK")) gOut = fopen(out, "w");

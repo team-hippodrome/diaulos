@@ -23,6 +23,8 @@
 // PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080 in func_841284A4) counts as 0,
 //   the lowest roll (it is still drawn, so the random numbers after it stay the same). Moves that fail for another
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
+// PORT_XCHECK_EFFECT=1: every move's side effect happens: the effect chance roll (BattleAnim_Table_84186004_050) counts
+//   as 0, still drawn, as PORT_XCHECK_HIT's (a 0% chance still fails).
 // PORT_RETRACES=<file> (ares_ref's ARES_REF_RETRACES; run.py sets both for @rng routes): the console's timing in
 //   mini-games replayed. func_80002014 returns how many retraces the last game frame took: 2 on the port, more on the
 //   N64 when a frame ran late; the game scales animations and timers by it (func_80008970). The console also spends
@@ -49,7 +51,7 @@ extern unsigned int D_80124D50; // func_8003570C's state (game/src/36300.c)
 extern void Port_XcheckInvalidateActorAnimationStamps(unsigned clock);
 
 static struct {
-    int init, force, hit, camera, mesh, load, visual, readyClockArmed, moveActive, partyLogged;
+    int init, force, hit, effect, camera, mesh, load, visual, readyClockArmed, moveActive, partyLogged;
     uint32_t seed;
     FILE* out;
     uint32_t calls[16];
@@ -88,6 +90,7 @@ static void Init(void) {
     }
     if ((v = getenv("PORT_XCHECK")) != NULL) g.out = fopen(v, "w");
     g.hit = (v = getenv("PORT_XCHECK_HIT")) != NULL && *v && *v != '0';
+    g.effect = (v = getenv("PORT_XCHECK_EFFECT")) != NULL && *v && *v != '0';
     g.camera = (v = getenv("PORT_XCHECK_CAMERA")) != NULL && *v && *v != '0';
     g.mesh = (v = getenv("PORT_XCHECK_MESH")) != NULL && *v && *v != '0';
     g.load = (v = getenv("PORT_XCHECK_LOAD")) != NULL && *v && *v != '0';
@@ -190,6 +193,13 @@ unsigned int Port_XcheckAccuracyRoll(unsigned int roll) {
     Init();
     if (g.hit && g.out) fprintf(g.out, "H %u\n", roll), fflush(g.out);
     return g.hit ? 0 : roll;
+}
+
+// the effect chance roll (BattleAnim_Table_84186004_050): 0 when every side effect must happen (PORT_XCHECK_EFFECT)
+unsigned int Port_XcheckEffectRoll(unsigned int roll) {
+    Init();
+    if (g.effect && g.out) fprintf(g.out, "X %u\n", roll), fflush(g.out);
+    return g.effect ? 0 : roll;
 }
 
 void Port_XcheckBattleStart(void) {
