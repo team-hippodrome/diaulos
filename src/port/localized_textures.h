@@ -14,6 +14,9 @@ extern "C" {
 // keeps it: a big-endian count and offsets, each picture's 8-byte header (host-order width and height, format, size)
 // and its N64 texels.
 void Port_LocalizedTextures_Apply(int file, uint8_t* data);
+// A JPEG picture (ROM table entry 13) the game decoded into 16x16 RGBA16 tiles: How to play's blank photos get a note
+// saying a Japanese ROM has them
+void Port_LocalizedTextures_ApplyPhoto(int file, uint8_t* tiles);
 
 #ifdef __cplusplus
 }

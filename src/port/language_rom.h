@@ -33,6 +33,10 @@ std::vector<std::pair<std::string, std::string>> FindLanguageRomsBeside(const st
 // Finds the announcers the player provided (the language ROM, European ROMs beside it or the US ROM `usRom`) and
 // loads the chosen one (gPort.Announcer; PORT_ANNOUNCER=<en|es|de|fr|it>). After LoadLanguageRom.
 void LoadAnnouncer(const std::string& usRom);
+// Mobile Stadium's How to play photos, blank in the US and European ROMs, from a Japanese ROM beside the US one
+// `usRom` (unless the Japanese ROM is the language ROM: its own are used). After LoadLanguageRom; "" when loaded,
+// else why not
+std::string LoadHowToPlayPictures(const std::string& usRom);
 } // namespace Port
 
 extern "C" {
@@ -46,7 +50,12 @@ extern "C" {
 // Cartridge offset the AI-translated text archive is seen at (after the language ROM and the two announcer windows,
 // language_rom.cpp kAnnouncerWindow)
 #define PORT_TEXT_ARCHIVE_BASE 0x0C000000u
+// Cartridge offset the picture archive with the Japanese How to play photos is seen at (LoadHowToPlayPictures),
+// after the text archive (well under 32 MiB)
+#define PORT_PICTURE_ARCHIVE_BASE 0x0E000000u
 
+// Whether How to play's photos are the Japanese ROM's (the language ROM's, or LoadHowToPlayPictures's)
+int Port_HowToPlayPicturesFromRom(void);
 // Whether a language ROM is loaded (and its two-letter code, "" without one)
 int Port_LangRomActive(void);
 const char* Port_LangRomCode(void);
