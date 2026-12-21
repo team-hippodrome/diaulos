@@ -6,7 +6,8 @@
 // - the row (battle-prep table, ROM archive 0xB; 0x98 bytes: class + 1, name + 1, COM AI profile, text group,
 //   count, -, -, -, six packed Pokémon of 24 bytes, see harder_rival.c), read by fragment21 (the castle list) and
 //   fragment20 (battle prep);
-// - the name: text file 42 entry name - 1; the class: text file 41 entry class - 1;
+// - the name: text file 42 entry name - 1; the class: text file 41 entry class - 1, and text file 72 entry class - 1
+//   for the trainer panels of battle prep (the before/after-match screens; the same list with SWIMMER's gender marks);
 // - the dialogue: text file 0x4C + group (40 lines; line 0's <FACE,file,expr> tag picks the picture);
 // - the picture: trainer picture archive (ROM archive 0xF) file, expression (func_8004E0F0).
 //
@@ -44,6 +45,9 @@
 #define PICTURE_HEADER 8
 #define PICTURE_W 64
 #define TEXT_TRAINER_LINES 0x4C
+#define TEXT_CLASSES 41       // trainer classes (castle list, Battle Debug picker, ...)
+#define TEXT_PANEL_CLASSES 72 // trainer classes on battle prep's panels (fragment20 func_826053A4/func_82605908: above the
+                              // trainer's name); entry 199 is an empty string in the ROM, so Earl's panel had no title
 #define TRAINER_LINE_COUNT 40
 
 #define CLASS_POKEMON_TRAINER 42 // text file 41 entry 41: POKéMON TRAINER (CAL's class in tables 5/6)
@@ -403,7 +407,7 @@ static const char* EarlLine(s32 entry) {
 static char sEarlText[33][320]; // one per entry: callers keep the pointer (battle prep draws it later)
 
 const char* Port_GlcExtra_Text(s32 file, s32 entry) {
-    if (file == 41 && entry == CLASS_HEADMASTER - 1) {
+    if ((file == TEXT_CLASSES || file == TEXT_PANEL_CLASSES) && entry == CLASS_HEADMASTER - 1) {
         return Port_GameTextString("PORT_EARL_CLASS");
     }
     if (file == 42 && entry == NAME_EARL - 1) {
