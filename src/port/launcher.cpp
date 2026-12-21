@@ -2603,6 +2603,14 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
                 ry += 58; // its hint has three lines
             }
+            c = row("Sharp portraits", "sharp-portraits",
+                    "Draws the Pokémon pictures beside the battle status cards (and the game's other small live\n"
+                    "pictures) at the window's resolution instead of the N64's 32x32 pixels, so they stay sharp.",
+                    CVarGetInteger("gEnhancements.SharpPortraits", 1) != 0);
+            if (c >= 0) {
+                CVarSetInteger("gEnhancements.SharpPortraits", c == 0 ? 1 : 0);
+                CVarSave();
+            }
             c = row("GSC shiny colours\n(experimental)", "gsc-shiny",
                     "EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes\n"
                     "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
