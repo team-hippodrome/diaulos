@@ -48,6 +48,10 @@ extern void func_8003F454(void *object, s32 r, s32 g, s32 b, u8 amount); // the 
 extern void func_80043500(u8 *state); // ModelPreview: rotation controls (off here) and the species' scale
 extern u16 D_80094904; // the model frame counter (GeoRender_AdvanceFrameCounter): animations step once per new value
 extern s16 D_80129078; // the species effects' clock (func_80070860, once per model drawn)
+// The frame counter's copy and the masks, shifts and divisions taken from it (6DEC0.c func_8006D2C0, run by
+// Geo_RenderRootNode): 22 words in a row, D_80128C00 to D_80128C54. Battle particles add D_80128C00 to their guRandom
+// draws (fragment27 ParticleMath_RandomRange).
+#define FRAME_COUNTER_WORDS 22
 extern void Port_GuRandomSeed(unsigned int seed); // ultralib gu/random.c
 extern unsigned int Port_GuRandomState(void);
 
@@ -351,7 +355,10 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
             // The battle's own models must look and move as without the cards: the cards run on their own frame
             // counter and effect clock (the battle's texture animations, the wing flames, are timed by both), and the
             // model callback library's species effects draw from a guRandom state of their own (the battle's
-            // effects and the random team rolls draw from the game's).
+            // effects and the random team rolls draw from the game's). Drawing a card also copies its frame counter
+            // into the particles' frame words (func_8006D2C0), so those are put back too: left at the last card's
+            // counter, the battle's own particles drew other random numbers than the original's (Cotton Spore's
+            // puffs spread to other places).
             // A held model (not picked, frozen, fainted: speed 0) keeps its frame counter, so its species effects
             // hold too: the library steps and spawns its particles only on a new frame (func_800707D0 sets the pool
             // header's flag from D_80094904) and picks its texture frames from the counter (Moltres's flames). A model
@@ -361,7 +368,9 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
                 const unsigned int random = Port_GuRandomState();
                 const u16 frame = D_80094904;
                 const s16 tick = D_80129078;
+                u32 counters[FRAME_COUNTER_WORDS];
                 const s32 held = (c->speed == 0 && c->frame >= CARD_EFFECT_WARMUP);
+                memcpy(counters, &D_80128C00, sizeof(counters));
                 Port_GuRandomSeed(c->random);
                 D_80094904 = held ? c->frame : ++c->frame;
                 D_80129078 = c->tick;
@@ -370,6 +379,7 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
                 if (!held) c->tick = D_80129078;
                 D_80129078 = tick;
                 D_80094904 = frame;
+                memcpy(&D_80128C00, counters, sizeof(counters));
                 Port_GuRandomSeed(random);
             }
         }
