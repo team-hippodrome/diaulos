@@ -11,7 +11,8 @@
 // Block layouts (team D_841951F8, party rows, battle state D_84195208): project memory diaulos-battle-state-layout.
 //
 // Held items: the viewer's own are known from the start; the others' come up when a battle message names them (the
-// messages with the item-name token #42, see Port_EnhBattleText). The card keeps the item it brought,
+// messages with the item-name token #42, see Port_EnhBattleText), or when the viewer can work them out: a Quick Claw
+// (Port_EnhTurnOrder), a Bright Powder (Port_EnhSureHitMissed). The card keeps the item it brought,
 // also once it is eaten or stolen.
 //
 // Trainer memory: against a COM trainer of a cup (not the Challenge Cup, whose teams are random), a Gym Leader Castle
@@ -214,6 +215,14 @@ static struct {
     s32 card;
     u16 item;
 } sQuickClawSeen;
+// A Bright Powder the viewer can work out (see Port_EnhSureHitMissed), by the side whose move missed: put on the
+// target's card once the miss comes up on screen.
+static struct {
+    s32 pending;
+    s32 target;
+    s32 row;
+    u16 item;
+} sPowderMiss[2];
 static const u8* sTransformedInto[2][6]; // a transformed card's target (its party row), for its model
 // Each side's Speed stage (-6..6) as the screen has shown it. The engine's (STATE_SPEED_STAGE) is already at the end of
 // the turn while it plays out (ICY WIND's drop, AGILITY's rise): the shown one moves when the message saying so comes
@@ -395,6 +404,7 @@ void Port_EnhBattleBegin(void) {
     if (sOrderSelect) Port_EnhOrderSelectEnd();
     sReady = 0;
     sSpeedSeen.pending = 0;
+    memset(sPowderMiss, 0, sizeof(sPowderMiss));
     if (D_841951F8[0] == NULL || D_841951F8[1] == NULL) {
         return;
     }
@@ -504,6 +514,7 @@ void Port_EnhTurnOrder(int order) {
     }
     sSpeedSeen.pending = 0;
     sQuickClawSeen.pending = 0;
+    memset(sPowderMiss, 0, sizeof(sPowderMiss));
     if (sHasKey) {
         Port_Enh_SaveMemory(); // last turn's moves and speeds (a battle can end by a reset)
     }
@@ -719,12 +730,52 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
     EnhLog("speed stage: side %d now %d (\"%s\")", (int)side, sShownStage[side], line);
 }
 
+// A move of 100% accuracy (not one that skips the roll, like SWIFT or FAINT ATTACK) missed while both sides' stages
+// still left it sure to hit: the user's accuracy at least neutral and the target's evasion no higher than that (all
+// shown on screen). Stadium 2 has no 1/256 miss (func_841284A4 skips the roll at 255), and moves that cannot connect
+// (FLY, DIG, PROTECT, DREAM EATER on an awake target) fail before the roll, so the only thing left that can make it
+// miss is the target's held BRIGHT POWDER: its card shows it once "<user>'s attack missed!" comes up.
+#define TEXT_BUT_MISSED 85 // "But #26's attack missed!"
+#define TEXT_MISSED 86     // "#26's attack missed!"
+
+void Port_EnhSureHitMissed(int attacker, int target, int item) {
+    if (!sReady || attacker < 0 || attacker > 1 || target < 0 || target > 1 || attacker == target) return;
+    if (Team(target) == NULL || item == 0) return;
+    sPowderMiss[attacker].pending = 1;
+    sPowderMiss[attacker].target = target;
+    sPowderMiss[attacker].row = Team(target)[TEAM_ACTIVE];
+    sPowderMiss[attacker].item = (u16)item;
+    EnhLog("miss: side %d missed a sure hit on side %d row %d (item %d)", attacker, target, sPowderMiss[attacker].row,
+           item);
+}
+
+static void PowderMissText(s32 side, s32 textId) {
+    s32 t, c;
+    hu_card* card;
+    if ((textId != TEXT_MISSED && textId != TEXT_BUT_MISSED) || !sPowderMiss[side].pending) return;
+    sPowderMiss[side].pending = 0;
+    t = sPowderMiss[side].target;
+    c = CardOfRow(t, sPowderMiss[side].row);
+    if (c < 0) return;
+    card = &sSides[t].cards[c];
+    if (card->item != sPowderMiss[side].item) {
+        EnhLog("item: side %d card %d (species %u) holds item %u (a sure hit missed)", (int)t, (int)c, card->species,
+               sPowderMiss[side].item);
+    }
+    card->item = sPowderMiss[side].item;
+    if (sHasKey && t != sViewer) {
+        hu_tm_record_item(Port_Enh_Memory(), sKey, card->species, card->item);
+        Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
+    }
+}
+
 void Port_EnhBattleText(int side, int textId, const char* line) {
     s32 c;
     u16 item;
     hu_card* card;
     if (!sReady || side < 0 || side > 1) return;
     SpeedStageText(side, textId, line);
+    PowderMissText(side, textId);
     if (!NamesItem(textId)) return;
     c = CardOfRow(side, sShownRow[side]);
     item = ItemNamedBy(textId, line);

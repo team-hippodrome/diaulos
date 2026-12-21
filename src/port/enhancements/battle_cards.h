@@ -26,6 +26,9 @@ void Port_EnhMoveAnnounced(int record, int side, int move);
 void Port_EnhRecordPresented(int record);
 // "<user> used <move>!" starts on screen (func_841125F4 set 2).
 void Port_EnhMovePresented(int side, int move);
+// The engine's accuracy roll: `attacker`'s move of 100% accuracy, sure to hit after both sides' accuracy and evasion
+// stages, missed `target`, whose held `item` (Bright Powder, the only cut left) did it (func_841284A4).
+void Port_EnhSureHitMissed(int attacker, int target, int item);
 // A battle message (text file 16 entry `textId`, formatted as `line`) about `side`'s Pokémon comes up on screen
 // (func_841374D0): the ones naming a held item reveal it.
 void Port_EnhBattleText(int side, int textId, const char* line);
