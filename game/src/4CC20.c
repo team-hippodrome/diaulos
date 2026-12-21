@@ -975,6 +975,7 @@ void *func_8004DD1C(s32 arg0) {
     void *var_v1 = NULL;
     if (D_80097120 != NULL && D_80097120->archives[7] != NULL) {
         var_v1 = func_8004C3EC(D_80097120->archives[7], arg0, 1);
+        Port_LocalizedTextures_ApplyPhoto(arg0, (u8 *)var_v1); // PORT: How to play's photos the US ROM left blank
     }
     return var_v1;
 }

@@ -14,6 +14,7 @@
 
 #include <stb_image.h>
 
+#include <cstdio>
 #include <cstring>
 #include <map>
 #include <string>
@@ -176,5 +177,69 @@ extern "C" void Port_LocalizedTextures_Apply(int file, uint8_t* data) {
             memcpy(texels, wanted.data(), bytes);
             loaded.written = std::move(wanted);
         }
+    }
+}
+
+// ---- Mobile Stadium's How to play photos without a Japanese ROM ----------------------------------------------------
+//
+// ROM table entry 13's files 55-58 are blank black pictures in the US and European ROMs (only the Japanese ROM has
+// the photos; language_rom.cpp LoadHowToPlayPictures takes them from a Japanese ROM beside the US one). Without one,
+// each is overwritten with a note in the text language saying so (assets/textures/mobile_stadium/howto_missing_*,
+// drawn by tools/mobile_banners/make_howto_placeholders.py). The game keeps these decoded as 16x16 RGBA16 tiles, row
+// after row of tiles (4F800.c UiImageNode_DrawTiled).
+
+namespace {
+
+constexpr const char* kNoteLanguages[] = { "en", "es", "jp", "pt", "de", "ko", "fr", "it" };
+
+// The note for a w x h picture in the text language, as tiles (empty when the file is missing or not that size)
+const std::vector<uint8_t>& MissingPictureNote(int w, int h) {
+    static std::map<std::string, std::vector<uint8_t>> cache;
+    const std::string code = Port_TextLanguageCode();
+    std::string lang = "en";
+    for (const char* known : kNoteLanguages) {
+        if (code == known) lang = code;
+    }
+    const std::string path = "textures/mobile_stadium/howto_missing_" + std::to_string(w) + "x" + std::to_string(h) +
+                             "_" + lang + ".png";
+    auto found = cache.find(path);
+    if (found != cache.end()) return found->second;
+    std::vector<uint8_t>& tiles = cache[path];
+    std::string png;
+    if (!Port::ReadAppFile(path, png)) {
+        fprintf(stderr, "[localized textures] %s is missing\n", path.c_str());
+        return tiles;
+    }
+    int pw = 0, ph = 0, channels = 0;
+    stbi_uc* rgba = stbi_load_from_memory((const stbi_uc*)png.data(), (int)png.size(), &pw, &ph, &channels, 4);
+    if (rgba == nullptr || pw != w || ph != h) {
+        fprintf(stderr, "[localized textures] %s: not a %dx%d picture\n", path.c_str(), w, h);
+        stbi_image_free(rgba);
+        return tiles;
+    }
+    tiles.resize((size_t)w * h * 2);
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            const stbi_uc* p = rgba + ((size_t)y * w + x) * 4;
+            const size_t tile = (size_t)(y / 16) * (w / 16) + x / 16;
+            uint8_t* out = tiles.data() + tile * 512 + ((y % 16) * 16 + x % 16) * 2;
+            const uint16_t v = (uint16_t)(((p[0] * 31 + 127) / 255) << 11 | ((p[1] * 31 + 127) / 255) << 6 |
+                                          ((p[2] * 31 + 127) / 255) << 1 | 1);
+            out[0] = (uint8_t)(v >> 8);
+            out[1] = (uint8_t)v;
+        }
+    }
+    stbi_image_free(rgba);
+    return tiles;
+}
+
+} // namespace
+
+extern "C" void Port_LocalizedTextures_ApplyPhoto(int file, uint8_t* tiles) {
+    if (tiles == nullptr || file < 55 || file > 58 || Port_HowToPlayPicturesFromRom()) return;
+    const int w = 144, h = file == 55 ? 96 : 112;
+    const std::vector<uint8_t>& note = MissingPictureNote(w, h);
+    if (note.size() == (size_t)w * h * 2) {
+        memcpy(tiles, note.data(), note.size());
     }
 }
