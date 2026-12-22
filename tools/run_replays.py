@@ -119,7 +119,7 @@ def run_one(name, stop, env_extra, rom, update):
             env["PORT_NO_RENDER"] = "1"
         # a file named by a setting that is not in the repository (a Game Boy cartridge dump) skips the recording
         files = {k: v for k, v in env_extra.items() if v.startswith(("gb/", "replays/")) or k.startswith("PORT_GB_")
-                 and k != "PORT_GB_RTC"}
+                 and k not in ("PORT_GB_RTC", "PORT_GB_UNPLUG", "PORT_GB_CHEATS")}
         missing = [v for v in files.values() if not os.path.exists(fixture(v))]
         if missing:
             return name, "SKIPPED", 0.0, "missing %s (not in the repository: your own cartridge dump)" % ", ".join(missing)
