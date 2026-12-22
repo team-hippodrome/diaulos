@@ -1,0 +1,25 @@
+# Event Battle's Poke Cup when 2P's team holds two Leftovers: the cup is greyed out, the team screen says a Pokemon is
+# violating the rules, and LEFT must not reach the hidden Battle button (A opens the rules page).
+# Saves (tools/gb_save_gen2.py):
+#   gb_save_gen2.py gold_poke.sav --player GOLD --party TYPHLOSION:55:LEFTOVERS,FERALIGATR:50:QUICKCLAW,MEGANIUM:50:GOLDBERRY,
+#     AMPHAROS:50:BRIGHTPOWDER,FURRET:52:KINGSROCK,NOCTOWL:53:FOCUSBAND
+#   gb_save_gen2.py silver_dupitem.sav --player KRIS --id 54321 --party SNORLAX:50:LEFTOVERS,TYRANITAR:50:LEFTOVERS,
+#     TYPHLOSION:55:QUICKCLAW,MEGANIUM:51,AMPHAROS:50,FERALIGATR:50
+# GB_ROM_GOLD / GB_ROM_SILVER = the USA Gold / Silver ROMs, GB_SAV_GOLD_POKE / GB_SAV_SILVER_DUPITEM = those saves.
+# Run with --port-env PORT_RENDER_EVERY=1 (the menu redraws only its moving panels).
+@rng 1234
+@gb gold poke
+@gb2 silver dupitem
+2050
+B@2 20
+50 START
+350
+50 A
+300
+RIGHT 60 A 900 shot:enter
+RIGHT 60 shot:cur_poke
+A 200 shot:teams
+60 shot:teams_60
+60 shot:teams_120
+LEFT 60 shot:btn
+A 400 shot:confirm
