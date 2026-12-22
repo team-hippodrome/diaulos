@@ -11,6 +11,7 @@ selection "マップ:", player counts) for one number that no game code ever ass
   chansey D_8682F2A8 == 8               func_86802EE8 (draw), func_8680686C (step)
   pichu   *(s32 *)(&D_86606788 + 4) == 9  func_86603108 (draw), func_86605098 (step)
   scyther D_8650C5E0+0xC / D_8650C5EC == 10  func_865064B0 (draw), func_86508C2C (step)
+  furret  control scheme +0x54 is only ever stored 2: func_86205724 / func_8620572C (empty stubs of schemes 3 and 0/1)
 
 The script lists every assignment to each mode variable in game/src (literal ones with their value, and the non-literal
 ones for the reader: they are the step function's own return value, which is its mode variable) and checks the debug
@@ -31,8 +32,24 @@ GAMES = [
 ]
 
 
+def furret():
+    """Furret's Frolic reads its control scheme at D_8620E198 + 0x54 (0..3 in func_86206EF8 and func_862070B0). Every
+    store to it in the fragment is listed: only the start-up sets it, to 2, so the schemes 0, 1 and 3 (whose calls are
+    func_8620572C and func_86205724, two empty stubs) never occur."""
+    pat = re.compile(r"D_8620E198\s*\+\s*(?:0x54|84)\s*\)\s*=\s*([^;=][^;]*);")
+    vals = []
+    for f in sorted(glob.glob(os.path.join(FRAG, "furret_game", "*.c"))):
+        for i, l in enumerate(open(f, encoding="utf-8", errors="replace"), 1):
+            for m in pat.finditer(l):
+                vals.append((os.path.basename(f), i, m.group(1).strip()))
+    print("furret: stores to control scheme (D_8620E198 + 0x54):", vals)
+    return [v[2] for v in vals] == ["2"]
+
+
 def main():
-    ok = True
+    ok = furret()
+    if not ok:
+        print("   !! furret: a store other than 2")
     for name, d, var, debug in GAMES:
         pat = re.compile(r"(" + var + r")\s*=\s*([^;=][^;]*);")
         lits, other = {}, []
