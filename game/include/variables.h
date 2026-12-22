@@ -1704,14 +1704,10 @@ extern s32 D_82E085C0[];
 extern u8* D_82E085C4[];
 extern s32 D_82E08A80[];
 extern u8 D_82F00000[];
-extern u8 D_82F02B28;
-extern u8 D_82F02F48;
-extern u8 D_82F0305C;
-extern u8 D_82F030CC;
-extern u8 D_82F03100[];
+// PORT: D_82F02B28, D_82F02F48, D_82F0305C, D_82F030CC, D_82F03100 and the screens' data are declared in fragments/move_relearner_select/fragment8.h with their types
 extern u8 D_82F031C8;
 extern u8 D_82F031CC[];
-extern u8 D_82F032C0;
+// PORT: D_82F032C0 is the state, declared in fragments/move_relearner_select/fragment8.h (C-owned)
 extern u8 D_8300C01C[];
 extern u8 D_8300C29C[];
 extern u8 D_8300C314[];
