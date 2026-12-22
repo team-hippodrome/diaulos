@@ -5612,7 +5612,6 @@ enum LiftTypeId {
     LT_71cbe57cfc, // r:struct NotePool@audio_lib.h
     LT_726e4b193b, // p:r:GfxImage@structs.h
     LT_7364cea621, // as2u[17]
-    LT_74a35e3ef0, // r:struct unk_D_82B126A8@fragment24.h
     LT_74bcccc023, // r:struct FurretTriangle@fragment50.h
     LT_75075d5d79, // r:Ctx86701C6C@fragment55_code.c
     LT_75940e8375, // r:struct MinigameScoreMark@fragment63.h
@@ -6271,8 +6270,7 @@ enum LiftOpStart {
     LO_71cbe57cfc = LO_715bcdba15 + 4,
     LO_726e4b193b = LO_71cbe57cfc + 16,
     LO_7364cea621 = LO_726e4b193b + 1,
-    LO_74a35e3ef0 = LO_7364cea621 + 1,
-    LO_74bcccc023 = LO_74a35e3ef0 + 2,
+    LO_74bcccc023 = LO_7364cea621 + 1,
     LO_75075d5d79 = LO_74bcccc023 + 2,
     LO_75940e8375 = LO_75075d5d79 + 1,
     LO_7651485841 = LO_75940e8375 + 2,
@@ -6930,7 +6928,6 @@ const LiftType gLiftTypes[] = {
     [LT_71cbe57cfc] = { 64, 128, LO_71cbe57cfc, 16 },
     [LT_726e4b193b] = { 4, 8, LO_726e4b193b, 1 },
     [LT_7364cea621] = { 34, 34, LO_7364cea621, 1 },
-    [LT_74a35e3ef0] = { 112, 112, LO_74a35e3ef0, 2 },
     [LT_74bcccc023] = { 20, 20, LO_74bcccc023, 2 },
     [LT_75075d5d79] = { 24, 24, LO_75075d5d79, 1 },
     [LT_75940e8375] = { 8, 8, LO_75940e8375, 2 },
@@ -7801,9 +7798,9 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 1, 38, 1, 1, -1, 0, 0, 0, 0 }, // LT_292fc1defe
     { 0, 38, 38, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_292fc1defe
     { 0, 0, 0, 1, 88, 1, 1, -1, 0, 0, 0, 0 }, // LT_297749bd4e
-    { 5, 0, 0, 4, 1, 4, 4, -1, 0, 0, 5, 0 }, // LT_29a05a6ef0
-    { 5, 0, 0, 4, 1, 4, 4, -1, 5, 5, 1, 0 }, // LT_29a05a6ef0
-    { 5, 0, 0, 4, 1, 4, 4, -1, 6, 6, 26, 0 }, // LT_29a05a6ef0
+    { 5, 0, 0, 4, 1, 4, 4, -1, 0, 0, 26, 0 }, // LT_29a05a6ef0
+    { 5, 0, 0, 4, 1, 4, 4, -1, 26, 26, 1, 0 }, // LT_29a05a6ef0
+    { 5, 0, 0, 4, 1, 4, 4, -1, 27, 27, 5, 0 }, // LT_29a05a6ef0
     { 1, 0, 0, 4, 1, 4, 8, LT_7bfac53cfb, 0, 0, 0, 0 }, // LT_2a077e6ab4
     { 0, 0, 0, 4, 42, 4, 4, -1, 0, 0, 0, 0 }, // LT_2a1d1ef030
     { 4, 0, 0, 0, 4, 16, 16, LT_e89cd3e8c1, 0, 0, 0, 0 }, // LT_2a85cc6868
@@ -8873,8 +8870,6 @@ const LiftOp gLiftOps[] = {
     { 1, 60, 120, 4, 1, 4, 8, LT_71cbe57cfc, 0, 0, 0, 0 }, // LT_71cbe57cfc
     { 1, 0, 0, 4, 1, 4, 8, LT_76d7c826c7, 0, 0, 0, 0 }, // LT_726e4b193b
     { 0, 0, 0, 2, 17, 2, 2, -1, 0, 0, 0, 0 }, // LT_7364cea621
-    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_74a35e3ef0
-    { 0, 4, 4, 1, 108, 1, 1, -1, 0, 0, 0, 0 }, // LT_74a35e3ef0
     { 0, 0, 0, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_74bcccc023
     { 0, 16, 16, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_74bcccc023
     { 0, 0, 0, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_75075d5d79
