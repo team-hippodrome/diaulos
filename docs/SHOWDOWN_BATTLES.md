@@ -72,11 +72,44 @@ The data folder's `showdown/` holds:
   "Sleep Clause ignores Rest" enhancement is off in these battles.
 - The cheats that change stats or status are not known to the simulator and end in a gap.
 
+## Other rules
+
+`PORT_SHOWDOWN_RULES=<file>` fights the battle with the rules in a rules file instead of Stadium 2's. This is a test of
+what a mod could define, so it is not in the launcher. Two files are in `tools/showdown_rules/`:
+
+- `gen7.json`: every Pokémon, every move but Metronome, and the items that still exist in Gen 7, with abilities, the
+  Fairy type and Gen 7's type chart. Gen 2's berries go by their later names in the simulator (Gold Berry is Sitrus
+  Berry) and keep their Stadium 2 names on screen.
+- `gen1.json`: the first 151 Pokémon and Gen 1's moves, without items.
+
+`node tools/showdown_rules/make_rules.mjs gen7 gen1` writes them again from the built simulator. A file holds the
+simulator's format and, for everything Stadium 2 has that exists there, its name, types and abilities, and the type
+chart. At the start of a battle, moves and items that do not exist are taken away, a Pokémon that does not exist stops
+the battle, and each Pokémon gets its first ability.
+
+A battle with a rules file does not run the game's engine and steer it, because the engine follows Gen 2's rules even
+when every roll is given to it: of 20 random battles steered that way, all 20 had gaps. Instead
+`src/port/showdown_player.cpp` shows each event of the Log with the game's own animations, texts and HP bars.
+The comparison above still runs after every step. The type chart, the types of moves and Pokémon that the menus and the
+COM read, and the stats all come from the rules. The Fairy label and its colour are the port's
+(`src/port/showdown_fairy.c`).
+
+What still is Stadium 2's under other rules:
+
+- The COM picks its moves as in Stadium 2, with the new types and type chart but Gen 2's idea of power and effects.
+- The start of the battle, and the level, DVs and Stat Exp that the stats are worked out from.
+- The most PP a move can have, on screen: Outrage starts with Gen 7's 10, shown as 10/15.
+- Special Attack and Special Defense are both on screen in Gen 1, with the same value.
+- The Fairy label is only in English. So are the lines for abilities, which the game has no text for.
+- Only Pokémon, moves and items that Stadium 2 has can be used: it has no models or animations for others.
+
 ## Testing
 
 `PORT_SHOWDOWN_AUTO=1` lets the COM play both sides, `PORT_SHOWDOWN_FUZZ=<seed>` gives every Pokémon random moves and items,
 `PORT_SHOWDOWN_SEED=a,b,c,d` fixes the simulator's seed, `PORT_SHOWDOWN_ON_GAP=continue` notes gaps and goes on, and
-`PORT_SHOWDOWN_GAP_AT=<turn>` makes one. A battle without pictures takes well under a minute:
+`PORT_SHOWDOWN_GAP_AT=<turn>` makes one. Under a rules file, the random battles also have random Pokémon and abilities;
+`PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy` keeps to Pokémon of those types. `PORT_SHOWDOWN_TEAMS=<file>` sets both teams
+instead (`tools/showdown_rules/teams/`). The lines a battle showed are then in `showdown/shown.log`. A battle without pictures takes well under a minute:
 
 ```
 SCREEN_DIFF_PORT_WINDOW=320x240 SCREEN_DIFF_PORT_RESOLUTION=1x python3 -I tools/screen_diff/run.py \

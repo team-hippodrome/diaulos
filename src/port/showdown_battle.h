@@ -43,6 +43,19 @@ void Port_ShowdownBattle_Start(unsigned seed);
 int Port_ShowdownBattle_Settle(void);
 // The commands are in: they go to the simulator, and its next Log steers what the engine plays next
 void Port_ShowdownBattle_Chosen(void);
+// What a rules file changes in the game's own tables while such a battle runs: the types the menus show and the COM
+// thinks with. own: the game's value. Fairy has a number of its own, which nothing in the game uses
+#define SHOWDOWN_TYPE_FAIRY 10
+int Port_ShowdownBattle_MoveType(int move, int own);
+int Port_ShowdownBattle_SpeciesType(int species, int second, int own);
+const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own); // attacker, defender, times 10; ends with 0xFF
+// Fairy in the battle's menus (showdown_fairy.c): its colour on a move's button, and its label
+void Port_ShowdownBattle_FairyColor(unsigned char alpha);
+void Port_ShowdownBattle_DrawFairyLabel(short x, short y);
+// The battle has other rules than the game's (PORT_SHOWDOWN_RULES): Run plays it from the simulator's events alone
+// (showdown_player.cpp), in place of the engine's turn loop
+int Port_ShowdownBattle_PlaysEvents(void);
+void Port_ShowdownBattle_Run(void);
 // The side's HP is about to become hp by a heal, drain, recoil or status: 1 or -1 to add when the simulator rounded it the
 // other way, else 0
 int Port_ShowdownBattle_RoundHp(int side, int hp);

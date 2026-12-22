@@ -1,0 +1,12 @@
+{
+ "1P": [
+  { "species": "steelix", "ability": "Sturdy", "item": "leftovers", "moves": ["irontail", "earthquake", "crunch", "charm"] },
+  { "species": "dragonite", "ability": "Inner Focus", "item": "goldberry", "moves": ["outrage", "steelwing", "thunderwave", "icebeam"] },
+  { "species": "clefable", "ability": "Magic Guard", "item": "", "moves": ["moonlight", "sweetkiss", "flamethrower", "irontail"] }
+ ],
+ "2P": [
+  { "species": "granbull", "ability": "Intimidate", "item": "", "moves": ["crunch", "outrage", "sludgebomb", "charm"] },
+  { "species": "scizor", "ability": "Technician", "item": "metalcoat", "moves": ["metalclaw", "steelwing", "pursuit", "swordsdance"] },
+  { "species": "azumarill", "ability": "Huge Power", "item": "", "moves": ["surf", "irontail", "moonlight", "icebeam"] }
+ ]
+}

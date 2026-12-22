@@ -1,4 +1,5 @@
 #include "global.h"
+#include "showdown_battle.h" // PORT: a rules file's types
 #include "641E0.h"
 #include "4C2E0.h"
 #include "638E0.h"
@@ -89,9 +90,9 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     return 0;
 }
 
-u8 func_8006397C(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098311[index * 22]; return 0; }
+u8 func_8006397C(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return Port_ShowdownBattle_SpeciesType(arg0, 0, D_80098311[index * 22]); /* PORT: a rules file's type (src/port/showdown_rules.cpp) */ return 0; }
 
-u8 func_800639C0(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098312[index * 22]; return 0; }
+u8 func_800639C0(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return Port_ShowdownBattle_SpeciesType(arg0, 1, D_80098312[index * 22]); /* PORT */ return 0; }
 
 u8 func_80063A04(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098316[index * 22]; return 0; }
 

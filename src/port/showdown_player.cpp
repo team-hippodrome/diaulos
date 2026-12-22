@@ -1,0 +1,1328 @@
+#include "showdown_player.h"
+
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+
+#include "showdown_replay.h"
+
+using nlohmann::json;
+namespace Names = ShowdownReplay;
+
+extern "C" {
+extern uint8_t* D_841951F8[2]; // teams: 0x18 header, 12 party rows of 0x58, then the battle state
+extern uint8_t* D_84195200[2]; // active party rows
+extern uint8_t* D_84195208[2]; // battle states
+extern void* D_841951F0;       // the battle block
+extern uint8_t D_84195280[];   // 30 records of 0x280 for the battle screen; [0x4D81] is the one being written
+extern uint8_t D_841951BC, D_841951BD; // the move's user and target
+extern uint8_t D_841951BF;             // the move
+
+int32_t func_8004C54C(int32_t slot, const void* text); // a text's argument
+int32_t func_8004C594(int32_t slot, int32_t number);
+void* func_8004B7A4(int32_t species); // its name
+int32_t* func_80062CE0(uint8_t move);
+int32_t* func_800635E0(uint8_t item);
+void Battle_LoadMoveCommandStream(uint8_t move);
+void BattleMove_AnnounceUse(void); // "X used Y!"
+void Battle_InitializeActivePokemon(uint8_t side, uint8_t row);
+void Battle_QueueHpLossFeedback(uint8_t side);                                   // it goes back into its ball
+void Battle_QueueSwitchInHpMessage(uint8_t side, int32_t fainted, int32_t batonPass); // "Go! X!"
+void BattleRecord_AdvanceWriteSlot(void);
+void func_84124594(uint8_t side);               // the idle animation its status asks for
+void func_84124604(uint8_t side, uint8_t move); // hit by the move
+void func_841246AC(uint8_t side, uint8_t move); // not hit by it
+void func_84124BA0(uint8_t side);               // about to act
+void func_84125734(uint8_t side);               // the stats its status lowers
+void func_8412693C(uint8_t side);               // no stat changes
+void func_84126994(uint8_t side);               // no conditions
+void func_84126A64(void);                       // no love
+void func_84126FA0(uint8_t stat);               // a stat's name as the texts' argument
+int32_t func_841270D8(uint8_t side, uint8_t row); // notes who fainted
+void func_84134CBC(uint8_t side, uint8_t animation);
+void func_84134DD8(uint8_t move);
+void func_84134E00(uint8_t bits);
+void func_84134E30(int32_t reaction);
+void func_84134E7C(uint8_t slot, uint8_t reaction); // the same for a record kept with func_84136D40
+void func_84134F78(uint8_t side, uint8_t onSubstitute);
+void func_84135034(uint8_t hit, uint8_t last);
+void func_84135B00(uint16_t text);
+void func_841352DC(uint8_t side); // the record before: the side changes its shape
+void func_84136678(uint8_t side, int16_t);
+void func_84136A9C(uint8_t side, int16_t, int16_t delta, uint8_t kind);
+void func_84136B9C(uint8_t side, int16_t, uint16_t status);
+void func_84136D40(uint8_t slot);
+void func_84137DB8(void); // plays what is written
+int32_t func_800472E0(const char* text); // its lines
+int Port_TextToUtf8(const char* text, char* out, int size);
+}
+
+namespace ShowdownPlayer {
+namespace {
+
+// text argument slots: the names of the acting Pokémon and of the other one, and what else the texts take
+enum { kSpecies = 0x19, kName = 0x1A, kOtherSpecies = 0x1B, kOtherName = 0x1C, kMove = 0x1D, kMove2 = 0x1E, kItem = 0x2A, kType = 0x2F };
+// how a hit lands (func_84134E30)
+enum { kNormal = 0, kMissed = 1, kResisted = 2, kSuperEffective = 3, kCritical = 4, kNoDamage = 5 };
+constexpr int kIdle = -1;
+constexpr int kRecordsAtOnce = 24; // of the 30 there is room for
+
+uint8_t* Battle0() {
+    return static_cast<uint8_t*>(D_841951F0);
+}
+uint8_t* RowOf(int side, int row) {
+    return D_841951F8[side] + 0x18 + row * 0x58;
+}
+uint16_t GetHp(int side) {
+    uint16_t hp;
+    memcpy(&hp, D_84195200[side] + 0x26, 2);
+    return hp;
+}
+
+std::string Text(const json& event, const char* key) {
+    auto it = event.find(key);
+    return it != event.end() && it->is_string() ? it->get<std::string>() : "";
+}
+bool HasTag(const json& event, const char* key) {
+    auto it = event.find("kwargs");
+    return it != event.end() && it->contains(key);
+}
+std::string Id(const std::string& text) {
+    std::string id;
+    for (unsigned char c : text)
+        if (isalnum(c)) id += (char)tolower(c);
+    return id;
+}
+// "move: Attract" -> "attract"
+std::string Effect(const std::string& text) {
+    const size_t colon = text.find(": ");
+    return Id(colon != std::string::npos ? text.substr(colon + 2) : text);
+}
+// -boost and -setboost
+int Amount(const json& event) {
+    return atoi(Text(event, "amount").c_str());
+}
+bool IsAbility(const std::string& text) {
+    return text.rfind("ability: ", 0) == 0;
+}
+int StatusBits(const std::string& status) {
+    return status == "slp" ? 7 : status == "psn" || status == "tox" ? 8 : status == "brn" ? 0x10 : status == "frz" ? 0x20 : status == "par" ? 0x40 : 0;
+}
+std::string Upper(std::string text) {
+    for (char& c : text) c = (char)toupper((unsigned char)c);
+    return text;
+}
+
+class Player {
+  public:
+    Player(const Battle& battle, const json& log, bool leads) : mBattle(battle), mEvents(log.at("events")), mLeads(leads) {}
+
+    void Run() {
+        for (mAt = 0; mAt < mEvents.size(); mAt++) {
+            const json& e = mEvents[mAt];
+            const std::string type = Text(e, "type");
+            const char* const who = e.contains("pokemon") ? "pokemon" : e.contains("source") ? "source" : "attacker";
+            mMon = e.contains(who) && e[who].is_object() ? e[who] : json();
+            mSide = SideOf(mMon);
+            mFrom = Effect(Text(e.value("kwargs", json::object()), "from"));
+            mFromAbility = IsAbility(Text(e.value("kwargs", json::object()), "from"));
+            mSilent = HasTag(e, "silent");
+            if (mRecords >= kRecordsAtOnce) Show();
+            Event(e, type);
+        }
+        FlushAttack();
+        Show();
+    }
+
+  private:
+    const Battle& mBattle;
+    const json& mEvents;
+    const bool mLeads;
+    size_t mAt = 0;
+    int mRecords = 0;    // written since the screen last played them
+    // the event
+    json mMon;
+    int mSide = 0;
+    std::string mFrom;
+    bool mFromAbility = false, mSilent = false;
+    // the move being played
+    int mUser = -1, mMove = 0;
+    bool mAttackPending = false; // its animation is not written yet: an event of the user's own may go with it
+    bool mAttached = false;      // the record being written is that animation
+    bool mCalled = false;        // the next move is called by this one
+    int mHit = 0, mHits = 1, mHitsSaid = 0;
+    bool mCrit = false, mOhko = false, mTargetReacted = false;
+    int mEffectiveness = kNormal;
+    // the turn
+    int mActors = 0;
+    int mActing = -1;
+    bool mResidual = false; // it is ending
+    bool mMarker = false; // the record being written holds the start of an action
+    std::array<int, 2> mEaten{}; // the item a side just used up
+
+    int Other() const { return 1 - mSide; }
+    static int SideOf(const json& mon) { return mon.is_object() && mon.value("side", "") == "p2" ? 1 : 0; }
+    // whose doing the event is, its [of]
+    int OfSide(const json& e) const { return HasTag(e, "of") ? SideOf(e["kwargs"]["of"]) : mSide; }
+    int RowIndex(const json& mon) const {
+        return (*mBattle.rows)[SideOf(mon)].at(mon.value("index", 0));
+    }
+    const json* Peek(size_t ahead = 1) const { return mAt + ahead < mEvents.size() ? &mEvents[mAt + ahead] : nullptr; }
+    bool Next(const char* type, int side, size_t ahead = 1) const {
+        const json* e = Peek(ahead);
+        return e != nullptr && Text(*e, "type") == type && (side < 0 || ((*e).contains("pokemon") && SideOf((*e)["pokemon"]) == side));
+    }
+    // what follows the event until the next action
+    template <class F> bool Ahead(F found) const {
+        for (size_t i = mAt + 1; i < mEvents.size(); i++) {
+            const std::string type = Text(mEvents[i], "type");
+            if (type == "move" || type == "cant" || type == "switch" || type == "residual" || type == "upkeep" || type == "turn") return false;
+            if (found(mEvents[i], type)) return true;
+        }
+        return false;
+    }
+
+    // ---- records ----
+
+    void Advance() {
+        Note(D_84195280[0x4D81]);
+        BattleRecord_AdvanceWriteSlot();
+        mRecords++;
+        mMarker = false;
+    }
+
+    void Note(int index) {
+        const uint8_t* record = D_84195280 + index * 0x280;
+        std::string said;
+        for (int i = 0; i < record[0x1EA]; i++) {
+            char line[0x180];
+            Port_TextToUtf8(reinterpret_cast<const char*>(record) + 0x68 + i * 0x80, line, sizeof line);
+            said += std::string(i > 0 ? " / " : "") + line;
+        }
+        std::replace(said.begin(), said.end(), '\n', ' ');
+        if (!said.empty()) mBattle.shown(said);
+    }
+
+    void Show() {
+        if (mMarker) Advance();
+        func_84137DB8();
+        mRecords = 0;
+    }
+
+    void Subject(int side) {
+        for (int slot : { kSpecies, kOtherSpecies }) func_8004C54C(slot, func_8004B7A4(D_84195208[side][0]));
+        for (int slot : { kName, kOtherName }) func_8004C54C(slot, D_84195200[side] + 0x34);
+    }
+    void Subjects(int first, int second) {
+        Subject(first);
+        func_8004C54C(kOtherSpecies, func_8004B7A4(D_84195208[second][0]));
+        func_8004C54C(kOtherName, D_84195200[second] + 0x34);
+    }
+
+    // A line about side in the record being written
+    void Say(int side, uint16_t text) {
+        func_84136678((uint8_t)side, -1);
+        func_84135B00(text);
+    }
+
+    // A line the game has no text for, laid out as BattleSnapshot_AppendText does
+    void SayOwn(int side, const std::string& text) {
+        func_84136678((uint8_t)side, -1);
+        uint8_t* part = D_84195280 + D_84195280[0x4D81] * 0x280 + 0x68;
+        const int lines = func_800472E0(text.c_str());
+        if (part[0x182] >= 3 || part[0x183] + lines >= 4) return;
+        const uint16_t noVoice = 0;
+        memcpy(part + 0x184 + part[0x182] * 2, &noVoice, 2);
+        strncpy(reinterpret_cast<char*>(part) + part[0x182] * 0x80, text.c_str(), 0x7F);
+        part[0x182]++;
+        part[0x183] = (uint8_t)(part[0x183] + lines);
+        const int16_t frames = (int16_t)(30 + 10 * part[0x183]);
+        memcpy(part + 0x18C, &frames, 2);
+    }
+    std::string NameOf(int side) const { return reinterpret_cast<const char*>(D_84195200[side] + 0x34); }
+
+    // Starts a record about side. own: what the move does to its user, which its animation can show
+    void Begin(int side, bool own = false) {
+        mAttached = own && mAttackPending && side == mUser;
+        if (!mAttached) FlushAttack();
+        Subject(side);
+    }
+    void End(int side, int animation = kIdle) {
+        if (mAttached) {
+            mAttached = mAttackPending = false;
+            func_84134CBC((uint8_t)side, 0);
+            func_84134DD8((uint8_t)mMove);
+            func_84136D40(0);
+        } else {
+            if (mMarker) Advance();
+            if (animation == kIdle) func_84124594((uint8_t)side);
+            else func_84134CBC((uint8_t)side, (uint8_t)animation);
+        }
+        Advance();
+    }
+    // Ends a record about what the move did to side
+    void EndReaction(int side, int reaction = kNoDamage) {
+        if (mUser < 0 || side == mUser || mMove == 0 || mTargetReacted) {
+            End(side);
+            return;
+        }
+        mTargetReacted = true;
+        if (reaction == kMissed) {
+            func_841246AC((uint8_t)side, (uint8_t)mMove);
+        } else {
+            func_84124604((uint8_t)side, (uint8_t)mMove);
+            func_84134E30(reaction);
+        }
+        Advance();
+    }
+    void Line(int side, uint16_t text, int animation = kIdle) {
+        Begin(side);
+        Say(side, text);
+        End(side, animation);
+    }
+
+    // The move's animation, when nothing took it with it
+    void FlushAttack(bool missed = false) {
+        if (!mAttackPending) return;
+        mAttackPending = false;
+        if (mMarker) Advance();
+        if (missed) func_84134E30(kMissed);
+        func_84134CBC((uint8_t)mUser, 0);
+        func_84134DD8((uint8_t)mMove);
+        if (mHits > 1) func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
+        func_84136D40(0);
+        Advance();
+    }
+
+    // The side's HP become hp, their bar moves with the record being written
+    bool SetHp(int side, int hp, int kind = 1) {
+        const int delta = hp - GetHp(side);
+        if (delta == 0) return false;
+        const uint16_t value = (uint16_t)hp;
+        memcpy(D_84195200[side] + 0x26, &value, 2);
+        func_84136A9C((uint8_t)side, -1, (int16_t)delta, (uint8_t)kind);
+        return true;
+    }
+    static int HpOf(const json& e) {
+        return e.contains("hpStatus") && e["hpStatus"].is_object() ? e["hpStatus"].value("hp", 0) : 0;
+    }
+
+    void Ability(int side, const std::string& name) {
+        Begin(side);
+        SayOwn(side, NameOf(side) + "'s\n" + Upper(name) + "!");
+        End(side);
+    }
+    // The ability an event comes from; its Pokémon is the one it is [of], if that is said
+    void FromAbility(const json& e) {
+        if (!mFromAbility) return;
+        Ability(OfSide(e), Text(e["kwargs"], "from").substr(9));
+    }
+
+    // ---- actions ----
+
+    void StartAction(int side) {
+        FlushAttack();
+        if (mMarker) Advance();
+        if (mRecords > 0) Show();
+        if (mActors++ == 0) func_84134CBC((uint8_t)side, 91);
+        else func_84124BA0((uint8_t)side);
+        func_84136A9C((uint8_t)side, 5, 0, 6);
+        mMarker = true;
+        mUser = -1;
+        mActing = side;
+        ResetMove();
+    }
+    // Something that comes before side's move
+    void Acts(int side) {
+        if (mActing != side && !mResidual) StartAction(side);
+    }
+
+    void ResetMove() {
+        mHit = mHitsSaid = 0;
+        mHits = 1;
+        mCrit = mOhko = mTargetReacted = false;
+        mEffectiveness = kNormal;
+    }
+
+    void SetUser(int side, int move) {
+        mUser = side;
+        mMove = move;
+        D_841951BC = (uint8_t)side;
+        D_841951BD = (uint8_t)(1 - side);
+        Battle_LoadMoveCommandStream((uint8_t)move);
+    }
+
+    void Move(const json& e) {
+        const int move = Names::FindMove(Text(e, "move"));
+        uint8_t* state = D_84195208[mSide];
+        const bool called = mUser == mSide && mCalled;
+        const bool again = !called && mActing == mSide && mUser == mSide;
+        if (called) {
+            mAttackPending = false; // only the called move is shown
+        } else if (again || mActing != mSide) {
+            StartAction(mSide);
+        } else if (!mMarker) { // after "X is confused!" and the like
+            func_84124BA0((uint8_t)mSide);
+            mMarker = true;
+        }
+        ResetMove();
+        SetUser(mSide, move);
+        Subjects(mSide, Other());
+        func_8004C54C(kMove, func_80062CE0((uint8_t)move));
+        state[0x11] &= ~0x40;                 // Destiny Bond ends
+        state[0x10] = (uint8_t)(move == 99 ? state[0x10] | 0x40 : state[0x10] & ~0x40); // Rage
+        state[0x29] = called;                 // into the calling move's record
+        const uint8_t record = D_84195280[0x4D81];
+        BattleMove_AnnounceUse();
+        state[0x29] = 0;
+        if (D_84195280[0x4D81] != record) {
+            mMarker = false;
+            mRecords++;
+            Note(record);
+        } else if (!called) { // (it leaves Pursuit's open)
+            Advance();
+        }
+        static const char* const kCalling[] = { "sleeptalk", "metronome", "mirrormove" };
+        const std::string id = Id(Text(e, "move"));
+        mCalled = std::any_of(std::begin(kCalling), std::end(kCalling), [&](const char* c) { return id == c; }) &&
+                  Next("move", mSide);
+
+        const bool prepares = Ahead([](const json&, const std::string& type) { return type == "-prepare"; });
+        state[0xF] &= ~0x70; // back from the air or from underground
+        mHits = Ahead([&](const json& next, const std::string& type) {
+                    if (type != "-hitcount") return false;
+                    mHitsSaid = atoi(Text(next, "number").c_str());
+                    return true;
+                })
+                    ? std::max(mHitsSaid, 1)
+                    : 1;
+        mAttackPending = !HasTag(e, "still") && !prepares;
+        if (HasTag(e, "miss") || HasTag(e, "notarget")) FlushAttack(true);
+    }
+
+    void Cannot(const json& e) {
+        const std::string reason = Effect(Text(e, "reason"));
+        uint8_t* state = D_84195208[mSide];
+        Acts(mSide);
+        state[0xF] &= ~0x70;
+        if (IsAbility(Text(e, "reason"))) {
+            Ability(OfSide(e), Text(e, "reason").substr(9));
+            Line(mSide, 0xB5);
+        } else if (reason == "slp") {
+            Line(mSide, 168, 4);
+        } else if (reason == "par") {
+            Line(mSide, 109, 54);
+        } else if (reason == "frz") {
+            Line(mSide, 66, 2);
+        } else if (reason == "flinch") {
+            Line(mSide, 90);
+        } else if (reason == "recharge") {
+            state[0x10] &= ~0x20;
+            Line(mSide, 84);
+        } else if (reason == "attract") {
+            Line(mSide, 121, 6);
+        } else if (reason == "disable") {
+            Begin(mSide);
+            func_8004C54C(kMove, func_80062CE0((uint8_t)Names::FindMove(Text(e, "move"))));
+            Say(mSide, 42);
+            End(mSide);
+        } else if (reason == "partiallytrapped") {
+            Line(mSide, 183);
+        } else if (reason == "nopp") {
+            Line(mSide, 146);
+        } else {
+            mBattle.gap("a reason not to move the player has nothing for: " + e.dump());
+        }
+    }
+
+    // The conditions that go with a Pokémon leaving
+    void Leaves(int side) {
+        const uint8_t mist = mBattle.rules->gen > 2 ? D_84195208[side][0x10] & 2 : 0; // (it is the side's there)
+        func_84126994((uint8_t)side);
+        D_84195208[side][0x10] |= mist;
+        if (mBattle.rules->gen == 1) D_841951F8[side][0xB] &= ~0x18; // Light Screen, Reflect
+    }
+
+    void SendOut(const json& e, bool dragged) {
+        const int row = RowIndex(mMon), side = mSide;
+        const uint16_t hp = (uint16_t)HpOf(e);
+        const bool batonPass = mFrom == "batonpass";
+        uint8_t* state = D_84195208[side];
+        if (mLeads) return;
+        FlushAttack();
+        if (mMarker) Advance();
+        const bool fainted = GetHp(side) == 0;
+        D_841951F8[0][1] = D_841951F8[1][1] = 0; // (no Pursuit of the engine's own)
+        if (dragged) {
+            func_84124604((uint8_t)side, (uint8_t)mMove);
+            Advance();
+        } else if (!fainted && !batonPass) {
+            Battle_QueueHpLossFeedback((uint8_t)side);
+            mRecords += 2;
+        }
+        std::array<uint8_t, 7> stages;
+        memcpy(stages.data(), state + 0x1E, 7);
+        std::array<uint8_t, 5> conditions;
+        memcpy(conditions.data(), state + 0xD, 5);
+        const uint8_t perish = state[0x17];
+        uint16_t substitute;
+        memcpy(&substitute, state + 0x46, 2);
+        memcpy(RowOf(side, row) + 0x26, &hp, 2);
+        state[0x10] &= ~0x40;
+        Battle_InitializeActivePokemon((uint8_t)side, (uint8_t)row);
+        const auto types = mBattle.rules->species.find(Names::SpeciesId(D_84195200[side][0]));
+        if (types != mBattle.rules->species.end()) SetTypes(side, types->second.types);
+        func_8412693C((uint8_t)side);
+        Leaves(side);
+        func_84126A64();
+        state[0x26] = state[0x27] = 0;
+        if (batonPass) {
+            memcpy(state + 0x1E, stages.data(), 7);
+            state[0xD] = conditions[0] & 0x1B; // Perish Song, Foresight, a curse, a nightmare
+            state[0xF] = conditions[2] & 0x80; // confusion
+            state[0x10] = conditions[3] & 0x96; // Leech Seed, a Substitute, Focus Energy, Mist
+            state[0x17] = perish;
+            memcpy(state + 0x46, &substitute, 2);
+        }
+        Subject(side);
+        if (dragged) {
+            const int status = D_84195200[side][0x24];
+            Say(side, 0x45);
+            func_84134CBC((uint8_t)side, status & 7 ? 0x2F : status & 0x20 ? 0x2E : 0x2D);
+            Advance();
+        } else {
+            Battle_QueueSwitchInHpMessage((uint8_t)side, fainted, batonPass);
+            mRecords++;
+        }
+        mTargetReacted = true;
+        if (mUser == side) mUser = -1;
+    }
+
+    void Faint() {
+        const int side = mSide, other = Other();
+        FlushAttack();
+        if (mMarker) Advance();
+        const uint16_t none = 0;
+        memcpy(D_84195200[side] + 0x26, &none, 2);
+        D_841951F8[0][1] = D_841951F8[1][1] = 0;
+        Leaves(side);
+        func_841270D8((uint8_t)side, D_841951F8[side][0xA]);
+        Subjects(side, other);
+        Say(side, 111);
+        func_84134CBC((uint8_t)side, 28);
+        Advance();
+        Battle_QueueHpLossFeedback((uint8_t)side);
+        mRecords += 2;
+        Show();
+    }
+
+    // ---- damage ----
+
+    // The move's hit on side: hp it is left with, or what its Substitute did (1 it held, 2 it broke)
+    void Hit(int side, int hp, int substitute) {
+        FlushAttack();
+        if (mUser >= 0 && mHit > 0 && mHits > 1) { // the next blow
+            func_84134CBC((uint8_t)mUser, 0);
+            func_84134DD8((uint8_t)mMove);
+            func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
+            func_84136D40(0);
+            Advance();
+        }
+        const bool last = mHit + 1 >= mHits;
+        const bool ohko = Next("-ohko", -1);
+        Subject(side);
+        if (ohko) Say(side, 62);
+        else if (mCrit) Say(side, 41);
+        if (!ohko && last && mEffectiveness == kSuperEffective) Say(side, 0x25);
+        if (!ohko && last && mEffectiveness == kResisted) Say(side, 0x44);
+        if (substitute != 0) Say(side, 0x7D);
+        if (last && mHitsSaid > 0) {
+            func_8004C594(1, mHitsSaid);
+            Say(side, 0x9C);
+        }
+        const int reaction = mCrit || ohko ? kCritical : mEffectiveness;
+        func_84134E30(reaction);
+        func_84134E7C(0, (uint8_t)reaction);
+        if (mHits > 1) func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
+        if (substitute == 0) SetHp(side, hp, 2);
+        func_84124604((uint8_t)side, (uint8_t)mMove);
+        if (substitute != 0) func_84134F78((uint8_t)side, 1);
+        func_84136D40(2);
+        Advance();
+        if (substitute == 2) BreakSubstitute(side);
+        mTargetReacted = true;
+        mCrit = false;
+        mHit++;
+    }
+
+    void BreakSubstitute(int side) {
+        D_84195208[side][0x10] &= ~0x10;
+        Subject(side);
+        Say(side, 0x7B);
+        func_84134DD8((uint8_t)mMove);
+        func_84134CBC((uint8_t)side, 0x27);
+        func_84136D40(3);
+        Advance();
+    }
+
+    void Damage(const json& e) {
+        const int hp = HpOf(e);
+        const std::string cause = HasTag(e, "partiallytrapped") ? "partiallytrapped" : mFrom;
+        if (cause.empty()) {
+            if (mUser >= 0 && mSide != mUser) {
+                Hit(mSide, hp, 0);
+            } else if (hp != GetHp(mSide)) { // what a move costs its user
+                Begin(mSide, true);
+                SetHp(mSide, hp);
+                End(mSide);
+            }
+            return;
+        }
+        FromAbility(e);
+        if (cause == "confusion") {
+            Begin(mSide);
+            Say(mSide, 92);
+            SetHp(mSide, hp);
+            End(mSide, 16);
+            return;
+        }
+        static const struct {
+            const char* cause;
+            uint16_t text;
+            int animation;
+        } kCauses[] = { { "psn", 44, 60 },       { "brn", 189, 62 },       { "leechseed", 187, 63 }, { "nightmare", 31, 64 },
+                        { "curse", 139, 67 },    { "sandstorm", 0xB3, 0x48 }, { "spikes", 0x71, 0x46 }, { "recoil", 0x38, 0x14 },
+                        { "jumpkick", 38, 20 },  { "highjumpkick", 38, 20 } };
+        for (auto& c : kCauses) {
+            if (cause != c.cause) continue;
+            Begin(mSide);
+            SetHp(mSide, hp);
+            Say(mSide, c.text);
+            const json* next = Peek();
+            if (cause == "leechseed" && Next("-heal", Other()) && HasTag(*next, "silent")) SetHp(Other(), HpOf(*next));
+            End(mSide, cause == "psn" && (D_84195208[mSide][0x11] & 1) ? 61 : c.animation);
+            return;
+        }
+        Begin(mSide);
+        SetHp(mSide, hp);
+        if (cause == "partiallytrapped") {
+            const int move = Names::FindMove(mFrom);
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)move));
+            Say(mSide, 161);
+            End(mSide, move == 250 ? 80 : move == 83 ? 76 : move == 128 ? 88 : 69);
+        } else {
+            if (!mFromAbility) mBattle.gap("damage the player has no line for: " + e.dump());
+            End(mSide, 20);
+        }
+    }
+
+    void Heal(const json& e) {
+        const int hp = HpOf(e);
+        if (hp == GetHp(mSide) && (mSilent || mFrom.empty())) return;
+        FromAbility(e);
+        if (mSilent) {
+            Begin(mSide, true);
+            SetHp(mSide, hp);
+            End(mSide);
+        } else if (mFrom == "drain") {
+            static const std::pair<int, int> kDrains[] = { { 0x8D, 0x51 }, { 0x47, 0x54 }, { 0x48, 0x52 }, { 0xCA, 0x53 } };
+            int animation = 0x4A;
+            for (auto& drain : kDrains)
+                if (drain.first == mMove) animation = drain.second;
+            Begin(mSide);
+            Subjects(mSide, Other());
+            SetHp(mSide, hp);
+            Say(mSide, mMove == 138 ? 0xBE : 0xAF); // (138: Dream Eater)
+            End(mSide, animation);
+        } else if (mFrom == "leftovers") {
+            Begin(mSide);
+            func_8004C54C(kItem, func_800635E0(D_84195200[mSide][1]));
+            SetHp(mSide, hp);
+            Say(mSide, 0x40);
+            End(mSide, 0x4A);
+        } else if (mBattle.rules->FindItem(mFrom) != 0) {
+            Begin(mSide);
+            func_8004C54C(kItem, func_800635E0((uint8_t)mBattle.rules->FindItem(mFrom)));
+            SetHp(mSide, hp);
+            Say(mSide, 72);
+            End(mSide, 74);
+        } else {
+            const bool byMove = mFrom.empty() && mUser >= 0;
+            Begin(mSide, byMove);
+            SetHp(mSide, hp);
+            Say(mSide, 0x50);
+            if (byMove && mSide != mUser) EndReaction(mSide);
+            else End(mSide, 0x4A);
+        }
+    }
+
+    // ---- status ----
+
+    void Status(const json& e) {
+        const std::string status = Text(e, "status");
+        uint8_t* row = RowOf(mSide, RowIndex(mMon));
+        const int bits = StatusBits(status);
+        FromAbility(e);
+        if (row != D_84195200[mSide]) {
+            row[0x24] = (uint8_t)bits;
+            return;
+        }
+        uint8_t* state = D_84195208[mSide];
+        if (mFrom == "rest") {
+            Begin(mSide, true);
+            Say(mSide, row[0x24] != 0 ? 0x4F : 0x4E);
+            row[0x24] = (uint8_t)bits;
+            state[0x11] &= ~1;
+            if (Next("-heal", mSide)) SetHp(mSide, HpOf(*Peek()));
+            func_84136B9C((uint8_t)mSide, -1, 7);
+            Say(mSide, 0x50);
+            End(mSide);
+            return;
+        }
+        Begin(mSide);
+        row[0x24] = (uint8_t)bits;
+        state[0x11] = (uint8_t)(status == "tox" ? state[0x11] | 1 : state[0x11] & ~1);
+        if (bits == 7 || bits == 0x20) state[0xF] &= ~0x13;
+        func_84136B9C((uint8_t)mSide, -1, (uint16_t)bits);
+        Say(mSide, bits == 7 ? 167 : status == "tox" ? 149 : bits == 8 ? 148 : bits == 0x10 ? 188 : bits == 0x20 ? 65 : 108);
+        if (bits == 7) {
+            if (mMarker) Advance();
+            func_84134DD8((uint8_t)mMove);
+            End(mSide, 12);
+            mTargetReacted = true;
+        } else if (mFromAbility) {
+            End(mSide);
+        } else {
+            EndReaction(mSide);
+        }
+    }
+
+    void Cure(const json& e) {
+        uint8_t* row = RowOf(mSide, RowIndex(mMon));
+        const std::string status = Text(e, "status");
+        if (row != D_84195200[mSide] || mSilent) {
+            row[0x24] = 0;
+            if (row == D_84195200[mSide]) D_84195208[mSide][0x11] &= ~1;
+            return;
+        }
+        // waking up and thawing come before the move
+        const bool ownTurn = mEaten[mSide] == 0 && mFrom.empty() && (status == "slp" || (status == "frz" && Next("move", mSide)));
+        FromAbility(e);
+        if (ownTurn) Acts(mSide);
+        Begin(mSide);
+        row[0x24] = 0;
+        D_84195208[mSide][0x11] &= ~1;
+        D_84195208[mSide][0xD] &= ~1; // the nightmare
+        func_84136B9C((uint8_t)mSide, -1, 0);
+        if (mEaten[mSide] != 0) {
+            func_8004C54C(kItem, func_800635E0((uint8_t)mEaten[mSide]));
+            Say(mSide, 72);
+            End(mSide, 86);
+        } else if (status == "slp") {
+            Say(mSide, 169);
+            End(mSide, 29);
+        } else if (status == "frz") {
+            Say(mSide, 119);
+            End(mSide, 44);
+        } else {
+            SayOwn(mSide, NameOf(mSide) + "\nwas cured!");
+            End(mSide);
+        }
+        mEaten[mSide] = 0;
+    }
+
+    // ---- stats ----
+
+    static int StatIndex(const std::string& stat) {
+        static const char* const kStats[7] = { "atk", "def", "spe", "spa", "spd", "accuracy", "evasion" };
+        return (int)(std::find(std::begin(kStats), std::end(kStats), stat) - std::begin(kStats));
+    }
+    // -boost or -unboost, and the ones that follow for the same Pokémon with it
+    void Boost(const json& first, const std::string& type) {
+        const bool up = type == "-boost";
+        const int side = mSide;
+        const bool ownMove = side == mUser;
+        FromAbility(first);
+        if (mFrom == "rage") {
+            D_84195208[side][0x1E] = (uint8_t)std::min(D_84195208[side][0x1E] + Amount(first), 13);
+            Line(side, 0x43, 0x41);
+            return;
+        }
+        Begin(side);
+        bool changed = false;
+        for (int said = 0;;) {
+            const json& e = mEvents[mAt];
+            const int stat = StatIndex(Text(e, "stat")), amount = Amount(e);
+            if (stat < 7) {
+                uint8_t& stage = D_84195208[side][0x1E + stat];
+                stage = (uint8_t)std::clamp(stage + (up ? amount : -amount), 1, 13);
+                if (stat == 6 && up && mMove == 107 && ownMove) D_84195208[side][0x2A] = 1; // Minimize
+                func_84126FA0((uint8_t)stat);
+                if (amount == 0) Say(side, up ? 0x63 : 0x64);
+                else if (up) Say(side, amount > 1 ? 144 : 143);
+                else Say(side, amount > 1 ? 142 : 141);
+                changed |= amount != 0;
+            }
+            if (++said == 3 || !Next(type.c_str(), side) || HasTag(*Peek(), "from")) break;
+            mAt++;
+        }
+        if (!changed) {
+            End(side);
+        } else if (up || ownMove || mFromAbility || mUser < 0) {
+            End(side, up ? 0x41 : 0x42);
+        } else if (mTargetReacted) {
+            End(side, 0x42);
+        } else {
+            func_84124604((uint8_t)side, (uint8_t)mMove);
+            func_84134E00(8);
+            func_84134E30(kNoDamage);
+            mTargetReacted = true;
+            Advance();
+        }
+    }
+
+    void NoStages(int side) { memset(D_84195208[side] + 0x1E, 7, 7); }
+
+    // ---- conditions ----
+
+    void Start(const json& e) {
+        const std::string what = Effect(Text(e, "effect"));
+        const std::string arg = e.contains("args") && !e["args"].empty() ? e["args"][0].get<std::string>() : "";
+        uint8_t* state = D_84195208[mSide];
+        uint8_t* team = D_841951F8[mSide];
+        FromAbility(e);
+        if (IsAbility(Text(e, "effect"))) {
+            Ability(mSide, Text(e, "effect").substr(9));
+        } else if (what == "confusion") {
+            state[0xF] |= 0x80;
+            if (mSilent) return;
+            Begin(mSide);
+            Say(mSide, 94);
+            EndReaction(mSide);
+        } else if (what == "substitute") {
+            Begin(mSide, true);
+            state[0x10] |= 0x10;
+            if (Next("-damage", mSide) && !HasTag(*Peek(), "from")) SetHp(mSide, HpOf(*Peek()));
+            Say(mSide, 0x7C);
+            End(mSide);
+        } else if (what == "typechange") {
+            std::vector<std::string> types;
+            for (size_t at = 0; at <= arg.size();) {
+                const size_t slash = std::min(arg.find('/', at), arg.size());
+                types.push_back(arg.substr(at, slash - at));
+                at = slash + 1;
+            }
+            SetTypes(mSide, types);
+            Begin(mSide, true);
+            func_8004C54C(kType, Upper(arg).c_str());
+            Say(mSide, 0x3C);
+            End(mSide);
+        } else if (what == "disable" || what == "encore") {
+            Begin(mSide);
+            if (what == "disable") {
+                state[0x25] = (uint8_t)Names::FindMove(arg);
+                state[0x15] = 8;
+                func_8004C54C(kMove2, func_80062CE0(state[0x25]));
+            } else {
+                state[0x11] |= 0x10;
+            }
+            Say(mSide, what == "disable" ? 82 : 50);
+            if (mFromAbility) End(mSide);
+            else EndReaction(mSide);
+        } else if (what == "attract") {
+            state[0xD] |= 0x80;
+            Begin(mSide);
+            Say(mSide, 122);
+            if (mFromAbility) End(mSide);
+            else EndReaction(mSide);
+        } else if (what == "leechseed") {
+            state[0x10] |= 0x80;
+            Begin(mSide);
+            Say(mSide, 186);
+            EndReaction(mSide);
+        } else if (what == "curse") {
+            state[0xD] |= 2;
+            Begin(Other(), true);
+            Subjects(Other(), mSide);
+            if (Next("-damage", Other()) && !HasTag(*Peek(), "from")) SetHp(Other(), HpOf(*Peek()));
+            Say(Other(), 103);
+            End(Other());
+        } else if (what == "foresight" || what == "nightmare") {
+            state[0xD] |= what == "foresight" ? 8 : 1;
+            Begin(mSide);
+            Say(mSide, what == "foresight" ? 0x84 : 30);
+            EndReaction(mSide);
+        } else if (what.rfind("perish", 0) == 0) {
+            const int count = what.back() - '0';
+            state[0xD] = (uint8_t)(count > 0 ? state[0xD] | 0x10 : state[0xD] & ~0x10);
+            state[0x17] = (uint8_t)count;
+            if (mSilent) return;
+            Begin(mSide);
+            func_8004C594(1, count);
+            Say(mSide, 0x28);
+            if (count == 0) SetHp(mSide, 0);
+            End(mSide, count == 0 ? 0x57 : 0x49);
+        } else if (what == "focusenergy") {
+            state[0x10] |= 4;
+            if (!mSilent) OwnLine(0x58);
+        } else if (what == "mist") {
+            state[0x10] |= 2;
+            OwnLine(0x2F);
+        } else if (what == "lightscreen" || what == "reflect") { // (Gen 1's go with the Pokémon)
+            team[0xB] |= what == "reflect" ? 0x10 : 8;
+            OwnLine(what == "reflect" ? 0x4C : 0x4B);
+        } else if (what == "bide") {
+            OwnLine(0x35);
+        } else if (what == "futuresight") {
+            OwnLine(0x80);
+        } else if (what == "mimic") {
+            Begin(mSide, true);
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(arg)));
+            Say(mSide, 0x85);
+            End(mSide);
+        } else {
+            mBattle.gap("a condition the player has nothing for: " + e.dump());
+        }
+    }
+    void OwnLine(uint16_t text) {
+        Begin(mSide, true);
+        Say(mSide, text);
+        End(mSide);
+    }
+
+    void Finish(const json& e) {
+        const std::string what = Effect(Text(e, "effect"));
+        uint8_t* state = D_84195208[mSide];
+        uint8_t* team = D_841951F8[mSide];
+        if (HasTag(e, "partiallytrapped") || Names::FindMove(what) == 20 || Names::FindMove(what) == 35 || Names::FindMove(what) == 83 ||
+            Names::FindMove(what) == 128 || Names::FindMove(what) == 250) {
+            if (mSilent) return;
+            Begin(mSide);
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(what)));
+            Say(mSide, 162);
+            End(mSide);
+        } else if (what == "confusion") {
+            state[0xF] &= ~0x80;
+            if (mSilent) return;
+            if (mEaten[mSide] != 0) {
+                Begin(mSide);
+                func_8004C54C(kItem, func_800635E0((uint8_t)mEaten[mSide]));
+                Say(mSide, 95);
+                End(mSide, 86);
+                mEaten[mSide] = 0;
+            } else {
+                Acts(mSide);
+                Line(mSide, 93);
+            }
+        } else if (what == "substitute") {
+            if (mUser >= 0 && mUser != mSide) Hit(mSide, 0, 2);
+            else {
+                FlushAttack();
+                BreakSubstitute(mSide);
+            }
+        } else if (what == "disable" || what == "encore") {
+            if (what == "disable") state[0x15] = state[0x25] = 0;
+            else state[0x11] &= ~0x10;
+            if (!mSilent) Line(mSide, what == "disable" ? 159 : 0x31);
+        } else if (what == "leechseed") {
+            state[0x10] &= ~0x80;
+            if (!mSilent) Line(mSide, 172);
+        } else if (what == "nightmare") {
+            state[0xD] &= ~1;
+        } else if (what == "attract") {
+            state[0xD] &= ~0x80;
+        } else if (what == "focusenergy") {
+            state[0x10] &= ~4;
+        } else if (what == "mist") {
+            state[0x10] &= ~2;
+        } else if (what == "lightscreen" || what == "reflect") {
+            team[0xB] &= what == "reflect" ? ~0x10 : ~8;
+        } else if (what == "bide") {
+            if (!mSilent) {
+                Acts(mSide);
+                Line(mSide, 0x36);
+                ResetMove();
+                SetUser(mSide, 117);
+                mAttackPending = true;
+            }
+        } else if (what == "futuresight") {
+            FlushAttack();
+            ResetMove();
+            SetUser(Other(), 248);
+            Line(mSide, 0x81);
+            mAttackPending = true;
+        } else if (what != "toxiccounter") {
+            mBattle.gap("the end of a condition the player has nothing for: " + e.dump());
+        }
+    }
+
+    void Activate(const json& e) {
+        const std::string text = Text(e, "effect"), what = Effect(text);
+        const json args = e.value("args", json::array());
+        const std::string arg = !args.empty() ? args[0].get<std::string>() : "";
+        const bool wraps = what == "bind" || what == "wrap" || what == "firespin" || what == "clamp" || what == "whirlpool";
+        if (IsAbility(text)) {
+            Ability(mSide, text.substr(9));
+        } else if (what == "confusion") {
+            Acts(mSide);
+            Line(mSide, 91, 38);
+        } else if (what == "attract") {
+            Acts(mSide);
+            Begin(mSide);
+            Subjects(mSide, Other());
+            Say(mSide, 120);
+            End(mSide, 6);
+        } else if (what == "struggle") {
+            Acts(mSide);
+            Line(mSide, 145);
+        } else if (what == "bide") {
+            Acts(mSide);
+            Line(mSide, 0x35);
+        } else if (wraps) {
+            Begin(mSide);
+            Subjects(Other(), mSide);
+            Say(mSide, what == "bind" ? 0xA0 : what == "wrap" ? 0x72 : what == "clamp" ? 0x53 : 0xB7);
+            End(mSide);
+        } else if (what == "trapped") {
+            Begin(mSide);
+            Say(mSide, 0xAE);
+            EndReaction(mSide);
+        } else if (what == "protect" || what == "safeguard" || what == "mist") {
+            FlushAttack(true);
+            Begin(mSide);
+            Say(mSide, what == "protect" ? 0x75 : what == "mist" ? 0x30 : 0x73);
+            EndReaction(mSide, kMissed);
+        } else if (what == "substitute") {
+            if (mUser >= 0 && mUser != mSide) Hit(mSide, 0, 1);
+        } else if (what == "endure") {
+            Line(mSide, 0x62);
+        } else if (what == "focusband" || what == "quickclaw") {
+            Begin(mSide);
+            func_8004C54C(kItem, func_800635E0((uint8_t)mBattle.rules->FindItem(what)));
+            Say(mSide, what == "focusband" ? 0x86 : 151);
+            End(mSide);
+        } else if (what == "leppaberry" || what == "mysteryberry") {
+            Begin(mSide);
+            func_8004C54C(kItem, func_800635E0((uint8_t)mBattle.rules->FindItem(what)));
+            Say(mSide, 153);
+            End(mSide, 77);
+            D_84195200[mSide][1] = 0;
+        } else if (what == "destinybond") {
+            Begin(mSide);
+            Subjects(Other(), mSide);
+            SetHp(Other(), 0);
+            Say(mSide, 0x83);
+            func_84134DD8(0xC2);
+            End(Other(), 0x55);
+        } else if (what == "lockon" || what == "mindreader") {
+            Line(mUser >= 0 ? mUser : mSide, 0x6A);
+        } else if (what == "magnitude") {
+            Begin(mSide, true);
+            func_8004C594(1, atoi(arg.c_str()));
+            Say(mSide, 0x6B);
+            const int magnitude = atoi(arg.c_str());
+            func_84135034((uint8_t)magnitude, (uint8_t)magnitude);
+            End(mSide);
+        } else if (what == "spite") {
+            Begin(mSide);
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(arg)));
+            func_8004C594(1, args.size() > 1 ? atoi(args[1].get<std::string>().c_str()) : 0);
+            Say(mSide, 0x98);
+            EndReaction(mSide);
+        } else if (what == "healbell") {
+            OwnLine(180);
+        } else if (what == "haze") {
+            OwnLine(104);
+        } else if (what == "sketch") {
+            Begin(mSide, true);
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(arg)));
+            Say(mSide, 46);
+            End(mSide);
+        } else if (what == "beatup") {
+            Begin(mUser >= 0 ? mUser : mSide);
+            Say(mUser >= 0 ? mUser : mSide, 52);
+            End(mUser >= 0 ? mUser : mSide);
+        } else {
+            mBattle.gap("something the player has nothing for: " + e.dump());
+        }
+    }
+
+    // ---- the field ----
+
+    void SideCondition(const json& e, bool begins) {
+        const int side = SideOf(e["side"]);
+        const std::string what = Effect(Text(e, "condition"));
+        uint8_t* team = D_841951F8[side];
+        static const struct {
+            const char* id;
+            int bit, counter;
+            uint16_t begin, end;
+        } kConditions[] = { { "spikes", 1, 0, 0x70, 173 },
+                            { "safeguard", 4, 0xC, 0xA3, 0x59 },
+                            { "lightscreen", 8, 0xD, 0x4B, 74 },
+                            { "reflect", 0x10, 0xE, 0x4C, 155 } };
+        for (auto& c : kConditions) {
+            if (what != c.id) continue;
+            team[0xB] = (uint8_t)(begins ? team[0xB] | c.bit : team[0xB] & ~c.bit);
+            if (begins && c.counter != 0) team[c.counter] = 5;
+            Begin(side, begins);
+            Say(side, begins ? c.begin : c.end);
+            if (begins && what == "spikes") EndReaction(side);
+            else End(side);
+            return;
+        }
+        if (what == "mist") {
+            uint8_t& flags = D_84195208[side][0x10];
+            flags = (uint8_t)(begins ? flags | 2 : flags & ~2);
+            Begin(side, begins);
+            if (begins) Say(side, 0x2F);
+            else SayOwn(side, "The MIST around\n" + NameOf(side) + " cleared!");
+            End(side);
+        } else {
+            mBattle.gap("a side condition the player has nothing for: " + e.dump());
+        }
+    }
+
+    void Weather(const json& e) {
+        static const uint16_t kText[4][3] = { { 0, 0, 0 }, { 0x23, 0x22, 0x21 }, { 0x8A, 0x3B, 0x3A }, { 178, 0xB1, 0xB0 } };
+        static const int kAnimation[4][2] = { { 0, 0 }, { 0x32, 0x35 }, { 0x31, 0x34 }, { 0x30, 0x33 } };
+        const std::string id = Id(Text(e, "weather"));
+        uint8_t* battle = Battle0();
+        const int weather = id == "raindance" ? 1 : id == "sunnyday" ? 2 : id == "sandstorm" ? 3 : 0;
+        const int shown = weather != 0 ? weather : battle[0x9C4] & 3;
+        if (shown == 0) {
+            if (id != "none") mBattle.gap("a weather the game does not have: " + e.dump());
+            return;
+        }
+        if (mFromAbility) {
+            mSide = OfSide(e);
+            FromAbility(e);
+        }
+        const bool upkeep = HasTag(e, "upkeep");
+        const int side = upkeep || weather == 0 || mUser < 0 ? 0 : mUser;
+        if (weather != 0) battle[0x9C4] = (uint8_t)weather;
+        Begin(side, weather != 0 && !upkeep);
+        Say(side, kText[shown][weather == 0 ? 2 : upkeep ? 1 : 0]);
+        End(side, kAnimation[shown][weather == 0]);
+        if (weather == 0) battle[0x9C4] = 0;
+        else if (!upkeep) battle[0x9C5] = 5;
+    }
+
+    // ---- the rest ----
+
+    void Transform(const json& e) {
+        const int target = SideOf(e["target"]);
+        uint8_t *state = D_84195208[mSide], *from = D_84195208[target];
+        FlushAttack();
+        if (mMarker || mUser < 0) { // Imposter: there is no move
+            func_84124594((uint8_t)mSide);
+            Advance();
+        }
+        state[0x11] |= 8;
+        state[0] = from[0];
+        memcpy(state + 1, from + 1, 2);
+        memcpy(state + 5, from + 5, 4);
+        memcpy(state + 0x1E, from + 0x1E, 7);
+        memcpy(state + 0x2C, from + 0x2C, 4);
+        memcpy(state + 0x32, from + 0x32, 0x14);
+        memcpy(state + 0x50, from + 0x50, 4);
+        func_841352DC((uint8_t)mSide);
+        Subjects(mSide, target);
+        func_8004C54C(kOtherSpecies, func_8004B7A4(from[0]));
+        Say(mSide, 0x3D);
+        End(mSide);
+    }
+
+    void Fail(const json& e) {
+        const std::string action = Text(e, "action"), what = Effect(action);
+        FromAbility(e);
+        if (mFromAbility && what == "unboost") return;
+        const int bits = StatusBits(what);
+        const uint16_t text = bits == 7 ? 32 : bits == 8 ? 150 : bits == 0x40 ? 110
+                              : what == "substitute" ? (HasTag(e, "weak") ? 0x7F : 0x7E)
+                              : what == "heal" ? 0x76 : 0xB5;
+        FlushAttack(true);
+        Begin(mSide);
+        Say(mSide, text);
+        EndReaction(mSide, kMissed);
+    }
+
+    void Event(const json& e, const std::string& type) {
+        const std::string item = Effect(Text(e, "item"));
+        if (type == "move") {
+            Move(e);
+        } else if (type == "cant") {
+            Cannot(e);
+        } else if (type == "switch" || type == "drag") {
+            SendOut(e, type == "drag");
+        } else if (type == "faint") {
+            Faint();
+        } else if (type == "residual") {
+            FlushAttack();
+            mUser = mActing = -1;
+            mResidual = true;
+            Show();
+        } else if (type == "upkeep") {
+            for (int side = 0; side < 2; side++) D_84195208[side][0xD] &= ~0x24; // Protect, Endure
+        } else if (type == "-damage") {
+            Damage(e);
+        } else if (type == "-heal") {
+            Heal(e);
+        } else if (type == "-sethp") {
+            const json* next = Peek();
+            if (HpOf(e) == GetHp(mSide) && mSilent) return;
+            Begin(mUser >= 0 ? mUser : mSide, true);
+            SetHp(mSide, HpOf(e));
+            if (Next("-sethp", Other())) SetHp(Other(), HpOf(*next));
+            Say(mSide, 70);
+            End(mUser >= 0 ? mUser : mSide);
+        } else if (type == "-supereffective") {
+            mEffectiveness = kSuperEffective;
+        } else if (type == "-resisted") {
+            mEffectiveness = kResisted;
+        } else if (type == "-crit") {
+            mCrit = true;
+        } else if (type == "-miss") {
+            const int target = mUser >= 0 ? 1 - mUser : Other(), user = 1 - target;
+            FlushAttack(true);
+            Begin(target);
+            Subjects(user, target);
+            Say(user, 85);
+            EndReaction(target, kMissed);
+        } else if (type == "-immune") {
+            FromAbility(e);
+            FlushAttack(true);
+            Begin(mSide);
+            Say(mSide, HasTag(e, "ohko") ? 191 : 102);
+            EndReaction(mSide, kMissed);
+        } else if (type == "-fail") {
+            Fail(e);
+        } else if (type == "-notarget" || type == "-nothing") {
+            mSide = mUser >= 0 ? mUser : mSide;
+            OwnLine(type == "-nothing" ? 0x87 : 0xB5);
+        } else if (type == "-status") {
+            Status(e);
+        } else if (type == "-curestatus") {
+            Cure(e);
+        } else if (type == "-boost" || type == "-unboost") {
+            Boost(e, type);
+        } else if (type == "-setboost") {
+            D_84195208[mSide][0x1E + StatIndex(Text(e, "stat")) % 7] = (uint8_t)(7 + Amount(e));
+            Line(mSide, mFrom == "bellydrum" ? 0x39 : 143, 0x41);
+        } else if (type == "-clearallboost") {
+            for (int side = 0; side < 2; side++) NoStages(side);
+            if (mSilent) return;
+            mSide = mUser >= 0 ? mUser : 0;
+            OwnLine(104);
+        } else if (type == "-copyboost") {
+            memcpy(D_84195208[mSide] + 0x1E, D_84195208[Other()] + 0x1E, 7);
+            Begin(mSide, true);
+            Subjects(mSide, Other());
+            Say(mSide, 0x49);
+            End(mSide);
+        } else if (type == "-start") {
+            Start(e);
+        } else if (type == "-end") {
+            Finish(e);
+        } else if (type == "-activate") {
+            Activate(e);
+        } else if (type == "-sidestart" || type == "-sideend") {
+            SideCondition(e, type == "-sidestart");
+        } else if (type == "-weather") {
+            Weather(e);
+        } else if (type == "-prepare") {
+            Prepare(Names::FindMove(Text(e, "move")));
+        } else if (type == "-mustrecharge") {
+            D_84195208[mSide][0x10] |= 0x20;
+        } else if (type == "-singleturn" || type == "-singlemove") {
+            const std::string what = Effect(Text(e, "move"));
+            uint8_t* state = D_84195208[mSide];
+            if (what == "protect" || what == "detect") {
+                state[0xD] |= 4;
+                OwnLine(0x74);
+            } else if (what == "endure") {
+                state[0xD] |= 0x20;
+                OwnLine(0x61);
+            } else if (what == "destinybond") {
+                state[0x11] |= 0x40;
+                OwnLine(0x82);
+            }
+        } else if (type == "-item") {
+            FromAbility(e);
+            const int id = mBattle.rules->FindItem(item);
+            D_84195200[mSide][1] = (uint8_t)id;
+            Begin(mSide);
+            Subjects(mSide, Other());
+            func_8004C54C(kItem, func_800635E0((uint8_t)id));
+            Say(mSide, 0x2D);
+            End(mSide);
+        } else if (type == "-enditem") {
+            D_84195200[mSide][1] = 0;
+            mEaten[mSide] = HasTag(e, "eat") ? mBattle.rules->FindItem(item) : 0;
+        } else if (type == "-ability") {
+            Ability(mSide, Text(e, "ability"));
+        } else if (type == "-transform") {
+            Transform(e);
+        } else if (type == "-fieldactivate") {
+            const std::string what = Effect(Text(e, "condition"));
+            mSide = mUser >= 0 ? mUser : mSide;
+            if (what == "perishsong") {
+                OwnLine(63);
+                func_84134CBC((uint8_t)mSide, 89);
+                Advance();
+            } else if (what == "payday") {
+                OwnLine(0x88);
+            } else {
+                mBattle.gap("something on the field the player has nothing for: " + e.dump());
+            }
+        } else if (type == "-anim") {
+            D_84195208[mSide][0xF] &= ~0x70;
+            SetUser(mSide, Names::FindMove(Text(e, "move")));
+            mAttackPending = true;
+        } else if (type == "-message") {
+            FlushAttack(true);
+        } else {
+            static const char* const kFrame[] = { "", "player", "teamsize", "gametype", "gen", "tier", "rule", "rated", "start", "clearpoke",
+                                                  "poke", "turn", "win", "tie", "-hitcount", "-ohko" };
+            if (std::none_of(std::begin(kFrame), std::end(kFrame), [&](const char* known) { return type == known; }))
+                mBattle.gap("an event the player has nothing for: " + e.dump());
+        }
+    }
+
+    void Prepare(int move) {
+        static const struct {
+            int move;
+            uint16_t text;
+            int animation, away;
+        } kCharges[] = { { 0xD, 0x51, 0x16, 0 },  { 0x4C, 0xAA, 0x17, 0 },    { 0x82, 0x9E, 0x18, 0 },
+                         { 0x8F, 0x37, 0x19, 0 }, { 0x13, 0x69, 0x1A, 0x40 }, { 0x5B, 0x24, 0x1B, 0x20 } };
+        mAttackPending = false;
+        for (auto& charge : kCharges) {
+            if (charge.move != move) continue;
+            Subject(mSide);
+            Say(mSide, charge.text);
+            func_84134DD8((uint8_t)move);
+            func_84134CBC((uint8_t)mSide, (uint8_t)charge.animation);
+            D_84195208[mSide][0xF] |= 0x10 | charge.away;
+            Advance();
+        }
+    }
+};
+
+} // namespace
+
+void SetTypes(int side, const std::vector<std::string>& types) {
+    if (types.empty()) return;
+    const int first = ShowdownRules::TypeId(types.front()), last = ShowdownRules::TypeId(types.back());
+    if (first >= 0) D_84195208[side][1] = (uint8_t)first;
+    if (last >= 0) D_84195208[side][2] = (uint8_t)last;
+}
+
+void Play(const Battle& battle, const json& log, bool leads) {
+    Player(battle, log, leads).Run();
+}
+
+} // namespace ShowdownPlayer
