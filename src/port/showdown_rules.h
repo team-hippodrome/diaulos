@@ -11,6 +11,7 @@
 namespace ShowdownRules {
 
 struct Species {
+    std::string name; // for one the game does not have: what the screen calls it
     std::vector<std::string> types, abilities;
     double weight = 0;          // kg
     std::vector<int> baseStats; // HP, Attack, Defense, Speed, Special Attack and Defense; empty: as in Stadium 2
@@ -18,6 +19,8 @@ struct Species {
 
 // What of a move is not as in Stadium 2; -1: as there
 struct Move {
+    std::string name; // as Species::name
+    uint8_t type = 0;
     int power = -1, pp = -1;
     int accuracy = -1, chance = -1; // of 255, as the game has them
     int physical = -1;              // -1: its type decides
@@ -34,6 +37,7 @@ struct Rules {
     // What exists under a file's rules, by the names the simulator has for it. Not filled in for Stadium 2's own
     std::map<std::string, Species> species;
     std::map<std::string, Move> moves;
+    std::map<std::string, Move> calledMoves; // that are not among them: one called another
     std::map<std::string, std::string> items; // the game's item -> what it is called there
     // the same as the game keeps them
     std::array<uint8_t, 252> moveTypes{};
@@ -41,9 +45,24 @@ struct Rules {
     std::array<std::array<uint8_t, 2>, 252> speciesTypes{};
     std::vector<uint8_t> typeChart; // attacker, defender, times 10; then 0xFF
 
+    // What the game does not have goes by the number of something else that is not in the battle (a stand-in): the engine
+    // keeps species and moves in a byte. Its name and data come from the rules, its model and animation are the fallbacks
+    std::map<int, std::string> speciesStandIns, moveStandIns; // number -> the simulator's id
+    std::array<bool, 252> speciesUsed{}, movesUsed{};         // numbers that are not free for it
+
     Rules() = default;
     Rules(const Rules&) = delete; // (moveData points into moves)
     Rules& operator=(Rules&&) = default;
+
+    // The simulator's ids and the game's numbers, as ShowdownReplay has them, with the stand-ins. FindMove makes one for
+    // any move, FindSpecies for a species in the rules (else 0)
+    std::string SpeciesId(int species) const;
+    std::string MoveId(int move) const;
+    int FindSpecies(const std::string& name);
+    int FindMove(const std::string& name);
+    void StandInSpecies(int number, const std::string& id);
+    void StandInMove(int number, const std::string& id, const std::string& name);
+    int ShownMove(int move) const; // whose animation a move plays: its own, or Pound's if the game has none for it
 
     bool HasMove(int move) const;
     int MaxPp(int move, int basePp, int ppUps) const; // basePp: the game's. Not more than its 6 bits hold

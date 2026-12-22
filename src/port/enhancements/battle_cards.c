@@ -892,7 +892,6 @@ u8 PortEnh_HuType(u8 t) {
     }
 }
 
-#define TEXT_MOVE_NAMES 6 // func_8004C874 table: entry move - 1 (0 = POUND)
 #define ROW_NICKNAME 0x34
 #define NAME_MALE 0xA9   // the font's ♂ (text table 13 entry 29)
 #define NAME_FEMALE 0xBE // ♀ (entry 30)
@@ -930,7 +929,7 @@ static void Publish(void) {
                 const u16 move = c->moves[k];
                 v.moveTypes[s][i][k] = HU_TYPE_UNKNOWN;
                 if (move >= 1 && move <= 251) {
-                    Port_TextToUtf8((const char*)func_8004C874(TEXT_MOVE_NAMES, move - 1), v.moves[s][i][k],
+                    Port_TextToUtf8((const char*)func_80062CE0((u8)move), v.moves[s][i][k],
                                     PORT_ENH_TEXT);
                     v.moveTypes[s][i][k] = PortEnh_HuType(func_80062D98((u8)move));
                 }

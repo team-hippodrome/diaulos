@@ -297,7 +297,8 @@ s32 func_84111CF8(ActivePokemon *arg0) {
 
 void func_84111D64(ActivePokemon *arg0, s32 arg1) {
     // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-    if (arg0->unk_658 == 0xFC) {
+    // PORT: a doll in place of a missing model (Showdown battles) is the actor's own, not Substitute's shared one
+    if (arg0->unk_658 == 0xFC && arg0->displayObject.unk_000.unk_0C == PokeIcon_GetLoadedGeometry(D_84190518)) {
         ModelAnim_SetResourceAnimation(D_84190518, arg0, arg1);
     } else {
         ModelAnim_SetResourceAnimation(arg0->unk_5C0, arg0, arg1);
@@ -839,14 +840,14 @@ void func_84113014(ActivePokemon *arg0) {
         func_80003F74(D_84193ED8 + func_8411E1F8(arg0) * 0x50, p4, p4 + 0x50, 0);
         func_80003F74(D_84193DF8 + func_8411E1F8(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(D_84193DF8 + func_8411E1F8(arg0) * 0x20); // PORT
         func_80003F74(D_84193E38 + func_8411E1F8(arg0) * 0x30, p1, p1 + 0x30, 0); Port_SwapSpeciesScales(D_84193E38 + func_8411E1F8(arg0) * 0x30); // PORT
-        if (arg0->unk_658 != 0xFC) {
+        if (arg0->unk_658 != 0xFC || arg0->unk_65C == 0xFC) { // PORT: or a doll in place of a missing model
             func_80003F74(D_84193E98 + func_8411E1F8(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(D_84193E98 + func_8411E1F8(arg0) * 0x20); // PORT
         }
     } else {
         func_80003F74(D_84193ED8 + func_8411E1F8(arg0) * 0x50, p4, p4 + 0x50, 0);
         func_80003F74(D_84193DF8 + func_8411E1F8(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(D_84193DF8 + func_8411E1F8(arg0) * 0x20); // PORT
         func_80003F74(D_84193E38 + func_8411E1F8(arg0) * 0x30, p1, p1 + 0x30, 0); Port_SwapSpeciesScales(D_84193E38 + func_8411E1F8(arg0) * 0x30); // PORT
-        if (arg0->unk_658 != 0xFC) {
+        if (arg0->unk_658 != 0xFC || arg0->unk_65C == 0xFC) { // PORT: as above
             func_80003F74(D_84193E98 + func_8411E1F8(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(D_84193E98 + func_8411E1F8(arg0) * 0x20); // PORT
             *(f32 *)(D_84193E98 + func_8411E1F8(arg0) * 0x20 + 8) *= -1.0f;
             *(s16 *)(D_84193E98 + func_8411E1F8(arg0) * 0x20 + 2) *= -1;
@@ -859,7 +860,7 @@ void func_84113014(ActivePokemon *arg0) {
     arg0->unk_67C = D_84193ED8 + func_8411E1F8(arg0) * 0x50; // PORT: the pointers here were s32
     func_84112FFC(arg0, D_84193DF8 + func_8411E1F8(arg0) * 0x20);
     func_84113004(arg0, D_84193E38 + func_8411E1F8(arg0) * 0x30);
-    if (arg0->unk_658 != 0xFC) {
+    if (arg0->unk_658 != 0xFC || arg0->unk_65C == 0xFC) { // PORT: as above
         func_8411300C(arg0, D_84193E98 + func_8411E1F8(arg0) * 0x20);
     }
 }

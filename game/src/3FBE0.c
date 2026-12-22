@@ -3,6 +3,7 @@
 #include "4C2E0.h"
 #include "615D0.h"
 #include "C180.h"
+#include "showdown_battle.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice hook
 
 
@@ -236,6 +237,7 @@ ColorAdjustment func_8003F5AC(unk_func_8003F5AC_arg1 *arg1) {
     sp3A = func_8004B920(arg1->species, 0);
     sp38 = func_8004B920(arg1->species, 1);
     sp3C.raw = 0;
+    if (Port_ShowdownBattle_NoModel(arg1->species)) return sp3C; // PORT: the Substitute's doll keeps its colour
     func_800625E0((char *)sp50, arg1->species);
     func_80060F68(sp40, (char *)arg1->unk_34);
     if (arg1->species != 0xEB && HAL_Strcmp((const s8 *)sp40, (const s8 *)sp50) != 0) {

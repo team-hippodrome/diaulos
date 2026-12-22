@@ -1,6 +1,7 @@
 #include "global.h"
 #include "port_endian.h"
 #include "enhancements/gsc_shiny.h" // PORT: GSC shiny colours (an enhancement)
+#include "showdown_battle.h" // PORT: a rules file's Pokémon (src/port/showdown_rules.cpp)
 #include "4C2E0.h"
 #include "4420.h"
 #include "4CC20.h"
@@ -63,6 +64,7 @@ s32 func_8004B754(s32 a) {
 void *func_8004B7A4(s32 arg0) {
     void *result = NULL;
     s32 value = func_8004B754(arg0);
+    if (Port_ShowdownBattle_SpeciesName(arg0) != NULL) return (void *)Port_ShowdownBattle_SpeciesName(arg0); // PORT
     if (value >= 0) {
         result = func_8004C874(0, value);
     }
@@ -130,6 +132,7 @@ s16 func_8004B920(s32 arg0, s32 arg1) {
 s32 func_8004B98C(s32 arg0) {
     s32 result = 0;
     s32 value = func_8004B754(arg0);
+    if (arg0 == 252) return 0; // PORT: the Substitute's doll in place of a missing model is never shiny
     if (value >= 0) {
         result = ((unk_D_801270B0 *)&D_801270B0)[value].unk_04;
         if (result != -1) {

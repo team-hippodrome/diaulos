@@ -15,7 +15,7 @@
 namespace ShowdownPlayer {
 
 struct Battle {
-    const ShowdownRules::Rules* rules;
+    ShowdownRules::Rules* rules;
     const std::array<std::vector<int>, 2>* rows; // the simulator's team index -> party row
     std::function<void(const std::string&)> gap; // an event there is nothing for
     std::function<void(const std::string&)> shown; // what each record of the battle screen says

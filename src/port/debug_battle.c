@@ -716,6 +716,7 @@ static void Play(const Entry* e) {
                     state = 4;
                 }
             }
+            Port_ShowdownBattle_AfterResults();
             break;
         }
         main_pool_pop_state(0x62746C70);
