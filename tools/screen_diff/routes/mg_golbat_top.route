@@ -1,0 +1,29 @@
+# Title -> Mini-Game Park -> 1P vs 3 COM (top level, session level 3: UP twice in the level menu, needs the Park unlock bit) -> Gutsy Golbat (grid moves from Pichu: LEFT 60 LEFT 60 UP 60 UP 60 UP 60) ->
+# its instructions -> START -> the game played by itself -> results. Blank save on both sides.
+@save mg_unlocks=4
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600 shot:enter
+A 400 shot:a1
+DOWN 60 A 400
+UP 60 UP 60 A 500 shot:grid
+LEFT 60 LEFT 60 UP 60 UP 60 UP 60 100 shot:picked
+A 400 shot:instructions
+START 300 shot:start
+600 shot:play1
+600 shot:play2
+600 shot:play3
+600 shot:play4
+600 shot:play5
+600 shot:play6
+600 shot:play7
+600 shot:play8
+900 shot:end
+A 400 shot:results
+A 400 shot:after
