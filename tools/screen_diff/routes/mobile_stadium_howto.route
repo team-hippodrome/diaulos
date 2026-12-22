@@ -1,0 +1,43 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal (replays/gb/crystal_lab.sav): How to play > each of the six topics opens its page (the sliding text panel, A pages on, B returns to the topic list).
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav
+@gb crystal
+@gbsave replays/gb/crystal_lab.sav
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 30
+DOWN 30
+DOWN 30
+A 300
+A 400
+A 300
+B 300
+DOWN 40
+A 400
+A 300
+B 300
+DOWN 40
+A 400
+A 300
+B 300
+DOWN 40
+A 400
+A 300
+B 300
+DOWN 40
+A 400
+A 300
+B 300
+DOWN 40
+A 400
+A 300
+B 300
+DOWN 40
+B 300
+B 500
