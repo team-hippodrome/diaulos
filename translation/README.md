@@ -56,6 +56,8 @@ Species, move and item names are the only cells that do not come from a translat
 
 - `es` reads es-419, the Latin American list, with Castilian as the fallback.
 - `jp` reads the `ja` list (kanji and katakana as printed), `ko` the Korean one.
+  Move 223 is the exception: `ko` keeps 메가폰 ("megaphone"), Megahorn's official Korean name until
+  Generation IX, not PokeAPI's current 메가혼.
 - `pt` stays empty. PokeAPI carries a pt-br language but no names behind it for any of these lists, and no Stadium 2
   ROM exists in Portuguese, so Brazilian players read the English name: an empty cell falls through to it.
 
