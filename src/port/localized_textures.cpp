@@ -7,6 +7,7 @@
 // current text language's, converted to the picture's own N64 format. The welcome sign's Pikachu is not in the drawn
 // pictures: it is taken from the ROM's picture as the game loaded it and laid over the translation. Japanese keeps the
 // ROM's pictures, the English lines on the welcome sign included.
+// The chrome battle titles, which no ROM has in Portuguese or Korean, are further down (kTitles).
 #include "localized_textures.h"
 
 #include "app_file.h"
@@ -186,17 +187,15 @@ extern "C" void Port_LocalizedTextures_Apply(int file, uint8_t* data) {
     }
 }
 
-// ---- the names of the Gym Leader Castle's cups ----------------------------------------------------------------------
-//
-// The battle prep screen's metal plates name a castle battle with a picture of its gym's name (fragment20_12C460.c).
-// The Cup format's cups hold several gyms, and the ROM has no pictures of their names: assets/textures/castle_cups
-// has them (drawn from fonts by tools/mobile_banners/make_castle_cup_titles.py), as IA8 like the ROM's.
+// ---- Pictures handed to the game in place of its own ----------------------------------------------------------------
 
-extern "C" void* Port_LocalizedTextures_CastleCupTitle(int cup) {
-    static std::map<std::string, std::vector<uint8_t>> cache; // kept: the display lists point into them
-    std::string lang = Port_TextLanguageCode();
-    if (lang != "jp" && WantedLanguage().empty()) lang = "en";
-    const std::string path = "textures/castle_cups/cup" + std::to_string(cup + 1) + "_" + lang + ".png";
+namespace {
+
+// The IA8 picture `path` as the game keeps a texture: the 8-byte header (host-order width and height, format 3 (IA),
+// size 1 (8b)), then the texels. nullptr when the file is missing or not whole 8 texels wide. It stays valid for good:
+// the game and its display lists point into it.
+void* PictureTexture(const std::string& path) {
+    static std::map<std::string, std::vector<uint8_t>> cache;
     auto found = cache.find(path);
     if (found == cache.end()) {
         std::vector<uint8_t>& texture = cache[path];
@@ -209,7 +208,6 @@ extern "C" void* Port_LocalizedTextures_CastleCupTitle(int cup) {
         if (rgba == nullptr || w % 8 != 0) {
             fprintf(stderr, "[localized textures] %s is missing or not a picture the game can draw\n", path.c_str());
         } else {
-            // the header the game keeps before a picture's texels: host-order width and height, format 3 (IA), size 1 (8b)
             const uint16_t size[2] = { (uint16_t)w, (uint16_t)h };
             const uint8_t format[4] = { 3, 1, 0, 0 };
             const std::vector<uint8_t> texels = EncodeTexels(rgba, w, h, kIa8);
@@ -222,6 +220,71 @@ extern "C" void* Port_LocalizedTextures_CastleCupTitle(int cup) {
         found = cache.find(path);
     }
     return found->second.empty() ? nullptr : found->second.data();
+}
+
+} // namespace
+
+// ---- the names of the Gym Leader Castle's cups ----------------------------------------------------------------------
+//
+// The battle prep screen's metal plates name a castle battle with a picture of its gym's name (fragment20_12C460.c).
+// The Cup format's cups hold several gyms, and the ROM has no pictures of their names: assets/textures/castle_cups
+// has them (drawn from fonts by tools/mobile_banners/make_castle_cup_titles.py), as IA8 like the ROM's.
+
+extern "C" void* Port_LocalizedTextures_CastleCupTitle(int cup) {
+    std::string lang = Port_TextLanguageCode();
+    if (lang != "jp" && WantedLanguage().empty()) lang = "en";
+    return PictureTexture("textures/castle_cups/cup" + std::to_string(cup + 1) + "_" + lang + ".png");
+}
+
+// ---- The chrome battle titles --------------------------------------------------------------------------------------
+//
+// The titles over the VS, battle prep and battle won screens (texture files 0x57-0x72, fragment20's panels): a language
+// ROM brings its own, the port's translations have none. assets/textures/battle_titles holds them in Portuguese and
+// Korean, and in Japanese those written with kanji (tools/mobile_banners/make_battle_titles.py). Their widths are not
+// the ROM's, so they are not written over the loaded file but handed out in place of its pictures: the game lays the
+// titles out by the width in the picture's header.
+
+namespace {
+
+struct Title {
+    uint8_t file, entry;
+    const char* name;   // assets/textures/battle_titles/<name>_<language>.png
+    bool kanji = false; // the Japanese title has kanji: there is a Japanese picture too
+};
+
+constexpr Title kTitles[] = {
+    { 0x57, 0, "ultra_ball" },               { 0x57, 1, "poke_ball" },                { 0x57, 2, "master_ball" },
+    { 0x57, 3, "great_ball" },               { 0x59, 0, "clear" },                    { 0x5B, 0, "edit_rule" },
+    { 0x5C, 0, "event_battle" },             { 0x5D, 0, "free_battle" },              { 0x5E, 0, "elite_four_battle", true },
+    { 0x60, 0, "olivine_gym" },              { 0x60, 1, "mahogany_gym" },             { 0x60, 2, "ecruteak_gym" },
+    { 0x60, 3, "blackthorn_gym" },           { 0x60, 4, "azalea_gym" },               { 0x60, 5, "violet_gym" },
+    { 0x60, 6, "goldenrod_gym" },            { 0x60, 7, "cianwood_gym" },             { 0x62, 0, "cinnabar_gym" },
+    { 0x62, 1, "cerulean_gym" },             { 0x62, 2, "vermilion_gym" },            { 0x62, 3, "pewter_gym" },
+    { 0x62, 4, "fuchsia_gym" },              { 0x62, 5, "celadon_gym" },              { 0x62, 6, "viridian_gym" },
+    { 0x62, 7, "saffron_gym" },              { 0x64, 0, "anything_goes" },            { 0x69, 0, "vs_rival", true },
+    { 0x6A, 1, "red" },                      { 0x6B, 0, "battle" },                   { 0x6B, 1, "team_rocket", true },
+    { 0x6C, 0, "skill_test", true },         { 0x6E, 0, "battle" },                   { 0x6E, 1, "little_cup" },
+    { 0x6E, 2, "challenge_cup" },            { 0x6E, 3, "final_battle" },             { 0x6E, 4, "poke_cup" },
+    { 0x6E, 5, "semifinal" },                { 0x6E, 6, "prime_cup" },                { 0x6F, 0, "leader" },
+    { 0x6F, 1, "elite_four", true },         { 0x6F, 2, "trainer" },                  { 0x70, 1, "battle_now" },
+    { 0x71, 0, "round2", true },             { 0x72, 0, "champion" },                 { 0x72, 1, "lance" },
+};
+constexpr int kTitleFirst = 0x57, kTitleLast = 0x72;
+
+} // namespace
+
+extern "C" void* Port_LocalizedTextures_Title(int file, int entry, void* texture) {
+    if (file < kTitleFirst || file > kTitleLast || texture == nullptr) return texture;
+    if (Port_LangRomActive()) return texture; // its titles are its own (the Japanese ROM's in kana, as its text)
+    const std::string lang = Port_TextLanguageCode();
+    if (lang != "pt" && lang != "ko" && lang != "jp") return texture;
+    for (const Title& title : kTitles) {
+        if (title.file != file || title.entry != entry) continue;
+        if (lang == "jp" && !title.kanji) return texture;
+        void* own = PictureTexture(std::string("textures/battle_titles/") + title.name + "_" + lang + ".png");
+        return own != nullptr ? own : texture;
+    }
+    return texture;
 }
 
 // ---- Mobile Stadium's How to play photos without a Japanese ROM ----------------------------------------------------

@@ -432,7 +432,7 @@ void *func_8004C990(s32 arg0, s32 arg1) { // PORT: returns the texture (was s32)
             var_v1 = temp_v0 + PORT_BE32(*(u32 *)(temp_v0 + arg1 * 4 + 4)) - 8;
         }
     }
-    return var_v1;
+    return Port_LocalizedTextures_Title(arg0, arg1, var_v1); // PORT: a battle title in the translation's language
 }
 
 s32 func_8004CA10(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = *arg0; } return value; }
