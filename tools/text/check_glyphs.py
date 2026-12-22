@@ -52,7 +52,7 @@ UNPRINTED = {
     0x2013: "EN DASH",
     0x2014: "EM DASH",
 }
-CJK_COLUMNS = ("jp", "ko", "kanji")
+CJK_COLUMNS = ("jp", "ko", "kanji", "kana")
 # Rows that name a language carry its own script on purpose: LANGUAGE_NATIVE_JP holds 日本語 in every column.
 SKIP_IDS = ("LANGUAGE_",)
 

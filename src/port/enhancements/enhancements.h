@@ -307,6 +307,7 @@ namespace Port {
 const char* PortString(const char* id, const char* lang);
 // The same, nullptr when the table has no such row or its cells are empty
 const char* FindPortString(const char* id, const char* lang);
+const char* KanaString(const char* id); // the jp cell in kana (translation/port_kana.csv)
 std::string PortStringColumn(const char* lang); // every cell of a port.csv column (port_text.cpp)
 } // namespace Port
 #endif
