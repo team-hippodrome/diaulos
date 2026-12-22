@@ -36,6 +36,11 @@ Put the ROM in the same folder as the US ROM, then pick it from **Language** in 
 AI translations of the US text (Spanish, Japanese, Portuguese, German, Korean, French and Italian) when no language
 ROM is chosen. The game's own Options menu can switch the text language and the announcer in game.
 
+The launcher itself is in your system's language when it is one of the eight (English, Spanish, Japanese, Portuguese,
+German, Korean, French and Italian): it takes the first of your preferred languages that it has, then a close one
+(Spanish for Catalan, for example), then English. **Launcher** in its header picks another; on a handheld it is on the
+**Language** page.
+
 ### 2. Download and launch
 
 Choose the package for your system from the

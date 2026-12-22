@@ -1,6 +1,7 @@
 // Stadium 2's progress record (stadium2_progress.h): the C++ side of tools/save_editor.py.
 #include "save_editor/stadium2_progress.h"
 
+#include "launcher_text.h"
 #include "save_file.h"
 
 #include <cstdio>
@@ -101,11 +102,11 @@ bool File::Load(const std::string& path, std::string* error) {
         std::ifstream f(p, std::ios::binary);
         mImage.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
         if (!f && !f.eof()) {
-            if (error) *error = "Could not read " + path;
+            if (error) *error = TrF("Could not read {0}", path);
             return false;
         }
         if (mImage.size() != kFlashSize) {
-            if (error) *error = "Not a Stadium 2 save: it must be 128 KiB (this file is " + std::to_string(mImage.size()) + " bytes)";
+            if (error) *error = TrF("Not a Stadium 2 save: it must be 128 KiB (this file is {0} bytes)", mImage.size());
             return false;
         }
     }
@@ -180,7 +181,7 @@ bool File::Save(const std::string& path, std::string* error) {
     if (mGlcCup[0] != had[0] || mGlcCup[1] != had[1]) {
         FILE* f = fopen(GlcCupPath(path).c_str(), "w");
         if (f == nullptr) {
-            if (error) *error = "Saved the save, but could not write " + GlcCupPath(path);
+            if (error) *error = TrF("Saved the save, but could not write {0}", GlcCupPath(path));
             return false;
         }
         fprintf(f, "round1 0x%04X\nround2 0x%04X\n", mGlcCup[0], mGlcCup[1]);

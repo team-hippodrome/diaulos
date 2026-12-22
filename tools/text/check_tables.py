@@ -11,7 +11,6 @@ longer than a name) is reported: each source is translated from its own ROM only
 own text (untranslated, and source text must never be committed): credits and close languages can match honestly.
 """
 import argparse
-import glob
 import hashlib
 import os
 import re
@@ -46,7 +45,7 @@ def main():
         src, enc, rows = T.rom_rows(open(path, "rb").read())
         dumps[src] = {r["id"]: (r["md5"], r["address"], T.escape(r["raw"], enc)) for r in rows}
 
-    files = sorted(glob.glob(os.path.join(T.TABLE_DIR, "*.csv")))
+    files = T.table_files()
     for path in files:
         name = os.path.relpath(path, T.ROOT)
         head = T.header(path)

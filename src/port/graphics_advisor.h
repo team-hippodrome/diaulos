@@ -43,7 +43,8 @@ GpuFacts QueryGpuFacts();
 // PickGraphics for the game window: the display's size when the game is set to fullscreen, else the window's
 GraphicsPick RecommendedGraphics();
 // One line for people: "Apple M2 (strong) at 2560 x 1440: Match window, 4x anti-aliasing, Smooth motion on"
-std::string DescribePick(const GpuFacts& gpu, const GraphicsPick& pick);
+// `translated`: in the launcher's language (the logs stay in English)
+std::string DescribePick(const GpuFacts& gpu, const GraphicsPick& pick, bool translated = false);
 
 // Prints picks for a table of example chips and window sizes (--graphics-advice-table)
 void PrintGraphicsAdviceTable();

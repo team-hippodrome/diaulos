@@ -48,6 +48,19 @@ made from the German text, not copied from the US ROM.
 ROM (`b1271db50d6ef8f6b53cc640c3743e4f`, same text). `Pokemon Stadium 2 (Japan).n64` is a byte-swapped copy of
 Stadium 1 and is not a source at all.
 
+## The launcher
+
+`launcher.csv` is the launcher's own text, in all eight languages. The English text is the key and stays in the code:
+`Tr("Load ROM")` in `src/port` draws that row's cell in the launcher's language, and the English when there is none.
+`context` tells apart two uses of one English word ("Save" the button and the file). After adding or changing a text
+in the code, run `python3 tools/text/check_launcher_text.py --update` for its row, fill the cells, and run it again
+without `--update`. A label too wide for its button is drawn smaller; `PORT_LAUNCHER_FIT_LOG=1` logs those under 80%.
+
+The launcher starts in the system's language (`src/port/system_language.cpp`): the first entry of the system's ordered
+preferred languages that is one of the eight, region left aside; else the first that Unicode CLDR's language matching
+data (UTS #35) pairs with one of them, such as Catalan with Spanish; else English. The launcher's language menu
+overrides it. `PORT_LOCALE=ca,nl` stands in for the system's list.
+
 ## Names
 
 Species, move and item names are the only cells that do not come from a translator: they are TPCI's official names, so
@@ -136,6 +149,7 @@ python3 tools/text/check_tables.py                         # format
 python3 tools/text/check_tables.py --rom <rom.z64> ...     # also md5, address and tokens against those ROMs
 python3 tools/text/check_parity.py                         # every cell's markup matches its English source
 python3 tools/text/check_glyphs.py                         # every character is one the ROMs print
+python3 tools/text/check_launcher_text.py                 # launcher.csv: missing, unused and empty rows, characters
 python3 tools/text/report_drift.py <lang>                  # one English line, several translations
 python3 tools/text/audit_rom_match.py                      # cells that read like the same language's ROM
 python3 tools/text/audit_name_drift.py                     # cells that name a move or item another way

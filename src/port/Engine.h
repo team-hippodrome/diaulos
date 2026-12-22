@@ -68,7 +68,7 @@ struct ResolutionSetting {
 ResolutionSetting GetResolutionSetting();
 void SetResolutionSetting(const ResolutionSetting& r); // stores the CVars (not saved) and applies them
 // "Native", "2x", "720p", ... with the pixel size for the current shape ("3x   960 x 720"); "Match window"
-std::string ResolutionLabel(int mode, int value);
+std::string ResolutionLabel(int mode, int value, bool translated = false);
 // the picture's size in pixels the renderer is drawing with now (0 x 0 before the first frame)
 void RenderSize(int* w, int* h);
 // Hands the launcher's Sound settings (CVars gSound.*) to the audio paths (sound_settings.h). At start and on change.

@@ -11,6 +11,7 @@ hex digits because there are more than 0x100 of them.
 import csv
 import hashlib
 import io
+import glob
 import os
 import re
 import struct
@@ -62,6 +63,11 @@ def tokens(s):
 
 def targets(src):
     return [l for l in LANGS if l != src]
+
+
+def table_files():
+    """Every translation/*.csv but launcher.csv, which is keyed by its English text (check_launcher_text.py)."""
+    return sorted(p for p in glob.glob(os.path.join(TABLE_DIR, "*.csv")) if os.path.basename(p) != "launcher.csv")
 
 
 def header(name):
