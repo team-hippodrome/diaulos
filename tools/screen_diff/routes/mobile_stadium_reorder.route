@@ -1,0 +1,39 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal (replays/gb/crystal_mobile_full.sav with its .sav.mobile sidecar) on a flash whose N64 Game Pak banks are full
+# (replays/mobile_stadium_reorder.flash: a copy of mobile_stadium_replace.flash, tools/save_editor.py --mobile-n64 teams=6,rules=8,profiles=8): Organize Data > Battle Data, Friend's Data
+# and Rule Data > Re-order: pick one N64 record, then another, which swap places (Fragment7_SwapTeamRecords / SwapProfileRecords / SwapRuleRecords); Save and quit.
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_mobile_full.sav
+@gb crystal
+@gbsave replays/gb/crystal_mobile_full.sav
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 40
+DOWN 40
+A 200
+A 300
+RIGHT 40 RIGHT 40 A 300
+A 300
+DOWN 40
+A 400
+B 300
+DOWN 40 A 300
+A 300
+A 300
+RIGHT 40
+A 400
+B 300
+DOWN 40 A 300
+A 300
+A 300
+DOWN 40
+A 400
+B 300
+B 300
+A 800
+B 300
