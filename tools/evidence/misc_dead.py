@@ -10,6 +10,8 @@ Usage: ROM=/path/to/baserom.z64 tools/evidence/misc_dead.py
    word names them.
 3. fragment84_code.c: func_8FC001E8 (an empty function the retail ROM has too) and the empty layout-padding stubs after
    it and func_8FC000F4: named nowhere, address in no ROM word.
+5. func_81501C6C / func_81501C88 (gb_tower_emulator blend operations): picked only by func_81501CDC modes 1 and 2; every call
+   passes mode 0 or 0xFFFF.
 4. func_88200458 (lab_pc), func_82400578 / func_824041F8 (my_room), func_82503748 (gym_leader_castle), MainPool_ResetState
    (3A00.c), func_83401904 / func_83402B08 (prize_pokemon_award): defined but named nowhere else in the sources, and no ROM word holds the address (one noise word for the last).
 """
@@ -68,4 +70,20 @@ for fn in ("func_88200458", "func_82400578", "func_824041F8", "func_82503748", "
         prev, word, nxt = struct.unpack(">3I", ROMDATA[off - 4:off + 8])
         ok(word == P.func_addr(fn) and not (0x80000000 <= prev < 0x90000000) and not (0x80000000 <= nxt < 0x90000000),
            "the word at ROM 0x%X has no address neighbours (0x%08X, 0x%08X): not a pointer table" % (off, prev, nxt))
+
+print("5. gb_tower_emulator blend modes")
+import collections
+modes = collections.Counter()
+for rel, lines in src.files.items():
+    for ln, args in P.call_args(lines, "func_81501CDC"):
+        head = lines[ln - 1].strip()
+        if head.startswith("void func_81501CDC"):
+            continue  # the definition
+        modes[args[2]] += 1
+ok(set(modes) <= {"0", "0xFFFF"}, "every call of func_81501CDC passes mode 0 or 0xFFFF: %s" % dict(modes))
+ok(sum(modes.values()) >= 59, "all %d calls were seen" % sum(modes.values()))
+for fn in ("func_81501C6C", "func_81501C88"):
+    refs = [(r, i) for r, l in src.files.items() for i, t in enumerate(l) if re.search(r"\b%s\b" % fn, t)]
+    ok(len(refs) <= 3 and all("gb_tower_emulator_15877C0.c" in r or r.endswith("gb_tower_emulator.h") or r.endswith(".h") for r, i in refs), "%s is named only by its definition, prototype and the mode switch (%d lines)" % (fn, len(refs)))
+    ok(P.rom_hits(fn) == 0, "no ROM word holds the address of %s" % fn)
 ok.finish()
