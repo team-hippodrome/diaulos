@@ -86,6 +86,7 @@ static struct {
     u8 frozen[144][160];
     // Game Boy Color
     int cgb, doubleSpeed, vbk, svbk;
+    int bootDone; // the boot program wrote FF50: the CPU is parked at 0x100 until the tower resets the core
     u8 bgPal[64], objPal[64], bcps, ocps;
     u16 hdmaSrc, hdmaDst;
     int hdmaLeft;
@@ -436,6 +437,18 @@ static void WriteIo(u16 a, u8 v) {
             if (G.ocps & 0x80) G.ocps = (u8)(0x80 | ((G.ocps + 1) & 0x3F));
             return;
         case 0x70: if (G.cgb) G.svbk = v & 7; return;
+        case 0x50:
+            // the end of the tower's boot program, as the MIPS core (0x8150AE68): a Game Boy Color game goes on in Super
+            // Game Boy mode for its border (unk_5491 = 3), and the CPU stays at 0x100, which is what the tower waits for
+            // (unk_53F4) before it starts the cartridge. The Game Boy Color program spins at 0x84, not at 0x100.
+            if (gEmu->unk_539C == 0) {
+                if (gEmu->unk_5491 == 2) {
+                    gEmu->unk_5491 = 3;
+                }
+                G.pc = 0x0100;
+                G.bootDone = 1;
+            }
+            return;
         case 0x40:
             if ((G.io[0x40] & 0x80) && !(v & 0x80)) {
                 G.io[0x44] = 0;
@@ -1423,6 +1436,9 @@ s32 func_81509FB4(GbEmuContext* emu, s32 lines) {
     }
     u16 held = emu->unk_53FE;
     emu->gbButtons = (u16)(Be16(D_81512240 + ((held >> 12) & 0xF) * 2) | Be16(D_81512260 + ((held >> 8) & 0xF) * 2));
+    if (G.bootDone) {
+        return 0; // the cartridge is still being loaded
+    }
     if (G.stallBank >= 0) {
         if (emu->unk_54A8[G.stallBank] == 0) {
             return 0; // the bank is still being loaded
@@ -1454,7 +1470,7 @@ s32 func_81509FB4(GbEmuContext* emu, s32 lines) {
             G.vblank = 0;
             FrameEnd();
         }
-        if (G.stallBank >= 0) {
+        if (G.stallBank >= 0 || G.bootDone) {
             break;
         }
     }
