@@ -59,7 +59,9 @@ struct Cart {
     // (PORT_GB_RTC=<seconds>) never advances, as ares's does without a time.rtc file.
     uint32_t rtcSelect = 0; // the raw value written to 0x4000-0x5FFF; 0x08..0x0C select an RTC register
     uint8_t rtcLatch[5] = {};
-    uint8_t rtcLatchWrite = 0xFF;
+    // The last value written to 0x6000-0x7FFF; a 1 after a 0 latches the clock. 0 at power-on, as in ares: the game only
+    // ever writes a 1 (GbPak_EnableRamAccess), so that first 1 has to latch.
+    uint8_t rtcLatchWrite = 0;
     int64_t rtcBase = 0;
     int64_t rtcEpoch = 0;
     bool rtcFixed = false;
