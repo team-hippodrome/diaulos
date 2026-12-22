@@ -200,7 +200,7 @@ static void Eyes(CardModel *c, s32 track, s32 frame) {
 
 // The look (the spec's "Model"), as the battle model shows it: idle (half speed when statused), held when not picked,
 // tinted with the status colour; frozen: the species' frozen pose (held on frame 6 of its cue row 254, with its eyes);
-// asleep: its own sleeping animation or the idle with closed eyes; fainting: its fainting animation, started with the
+// asleep: its own sleeping animation or the idle, with closed eyes; fainting: its fainting animation, started with the
 // battle model's, with the eyes shut at the cue's frame, then held on its last frame, in grey. Cards whose Pokémon has
 // not been in battle yet (so its cues are unknown) hold their pose for these.
 static void SetLook(CardModel *c, const hu_card *card, const PortEnhCardCues *battle) {
@@ -257,8 +257,8 @@ static void SetLook(CardModel *c, const hu_card *card, const PortEnhCardCues *ba
     case HU_ANIM_SLEEP:
         if (cues != NULL && cues->sleepAnim >= 0) {
             Play(c, cues->sleepAnim, 0x10000);
-            if (ModelAnim_IsFinished(c->preview.model)) ModelAnim_SetFrame(c->preview.model, 0); // (it loops)
-            if (c->species == 0x6E) eyes = cues->sleepEvents; // Weezing: both (func_84112324)
+            if (cues->noEyeTrack && ModelAnim_IsFinished(c->preview.model)) ModelAnim_SetFrame(c->preview.model, 0);
+            if (!cues->noEyeTrack || c->species == 0x6E) eyes = cues->sleepEvents; // (0x6E: Weezing; func_84112324)
         } else {
             Play(c, IDLE_ANIM, (s32)(look.anim_speed * 0x10000));
             if (cues != NULL) eyes = cues->sleepEvents;
