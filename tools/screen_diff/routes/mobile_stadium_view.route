@@ -1,0 +1,43 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal (replays/gb/crystal_mobile_full.sav) on full N64 banks (replays/mobile_stadium_view.flash): Organize Data > Battle Data > View: team list, a team's page, the list scrolling to the last team; Rule Data > View: the rule list and a rule's page; back out.
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_mobile_full.sav
+@gb crystal
+@gbsave replays/gb/crystal_mobile_full.sav
+@flash replays/mobile_stadium_view.flash
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+DOWN 40
+DOWN 40
+A 200
+A 300
+RIGHT 40 A 300
+A 300
+B 300
+DOWN 40
+DOWN 40
+DOWN 40
+DOWN 40
+DOWN 40
+DOWN 40
+DOWN 40
+DOWN 40
+A 300
+B 300
+B 300
+B 300
+DOWN 40 DOWN 40 A 300
+A 300
+A 300
+B 300
+B 300
+B 300
+B 300
+B 300
+A 800
+B 300
