@@ -196,7 +196,7 @@ PORT_CASTLE_CUP_2,2ND JOHTO CUP,2.ª COPA JOHTO,第2ジョウトカップ,2ª CO
 PORT_CASTLE_CUP_3,3RD JOHTO CUP,3.ª COPA JOHTO,第3ジョウトカップ,3ª COPA JOHTO,3. JOHTO-CUP,제3 성도컵,3E COUPE JOHTO,3ª COPPA JOHTO,
 PORT_CASTLE_CUP_4,KANTO CUP,COPA KANTO,カントーカップ,COPA KANTO,KANTO-CUP,관동컵,COUPE KANTO,COPPA KANTO,
 PORT_CASTLE_CUP_5,ELITE 4 CUP,COPA ALTO MANDO,四天王カップ,COPA ELITE DOS QUATRO,TOP-VIER-CUP,사천왕컵,COUPE CONSEIL 4,COPPA SUPERQUATTRO,
-PORT_EARL_CLASS,HEADMASTER,DIRECTOR,こうちょう,DIRETOR,SCHULLEITER,교장,DIRECTEUR,PRESIDE,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his trainer class, shown above his name (capitals, about 11 letters). es is Castilian here (bike, Dec 12)"
+PORT_EARL_CLASS,HEADMASTER,DIRECTOR,校長,DIRETOR,SCHULLEITER,교장,DIRECTEUR,PRESIDE,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his trainer class, shown above his name (capitals, about 11 letters). es is Castilian here (bike, Dec 12)"
 SUBTITLE_ANNOUNCER_3000,Pound it!,¡Dale con Destructor!,はたいてやれ！,Pound nele!,Klaps drauf!,막치기다!,Écras'face !,Colpiscilo!,"Announcer line 3000 (sound font 5, sample 0), transcribed from the audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_3001,Karate Chop!,¡Golpe Karate!,からてチョップ！,Karate Chop!,Karateschlag!,태권당수!,Poing Karaté !,Colpokarate!,"Announcer line 3001 (sound font 5, sample 1), transcribed from the audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_3002,Doubleslap it around!,¡Doble Bofetón por todas partes!,おうふくビンタで猛攻撃！,Double Slap pra todo lado!,Duplexhieb quer durch die Halle!,연속뺨치기로 몰아쳐라!,Torgnoles de partout !,Doppiasberla a tutto spiano!,"Announcer line 3002 (sound font 5, sample 2), transcribed from the audio; subtitles (hippodrome-utils SUBTITLES.md)"

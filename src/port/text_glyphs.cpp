@@ -12,6 +12,7 @@
 // bold style filled an m into a block.
 #include "text_glyphs.h"
 #include "app_file.h"
+#include "language_rom.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -102,6 +103,9 @@ extern "C" const unsigned char* Port_Font_Glyph(uint32_t cp, int height, int* te
                                                 int* advance) {
     if (height <= 0 || height > HU_GLYPH_MAX_HEIGHT) {
         return nullptr;
+    }
+    if (const unsigned char* own = Port_LangRomGlyph(cp, height, tex_width, draw_width, advance)) {
+        return own;
     }
     const hu_glyph_style style = hu_glyph_style_for(height, HU_GLYPH_EDGED);
     const Glyph* g = nullptr;

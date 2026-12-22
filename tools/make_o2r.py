@@ -18,6 +18,9 @@ extra = [value.split("=", 1) for flag, value in zip(args[1:], args[2:]) if flag 
 DATA_FILES = {
     # the port's own strings (src/port/port_text.cpp; Stadion's table, only its English column is read so far)
     "translation/port.csv": "translation/port.csv",
+    # its Japanese in kana, and the Japanese ROM's text with kanji (src/port/language_rom.cpp, gPort.JapaneseText)
+    "translation/port_kana.csv": "translation/port_kana.csv",
+    "translation/kanji.csv": "translation/kanji.csv",
     # the launcher's text (src/port/launcher_text.cpp)
     "translation/launcher.csv": "translation/launcher.csv",
     # the AI translations of the US ROM's text (src/port/language_rom.cpp LoadTextTranslation)

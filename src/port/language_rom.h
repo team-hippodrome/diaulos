@@ -109,6 +109,15 @@ const char* Port_DebugMenuTextOverride(int file, int index);
 // its code point, 0 when the bytes are not one.
 int Port_TextGlyphsActive(void);
 uint32_t Port_TextWideCodepoint(uint8_t lead, uint8_t trail);
+// Whether the text is the Japanese ROM's, in kana and in its own font (gPort.JapaneseText 0)
+int Port_JapaneseKana(void);
+// With the Japanese ROM's text spelled with kanji (gPort.JapaneseText 1), all of it is drawn in the Unicode glyphs:
+// the code point of `character`, one byte of ASCII or a two-byte character (lead << 8 | trail). 0 keeps the game font:
+// a character that is neither, and any text while the player has the game in kana.
+uint32_t Port_JapaneseTextCodepoint(int character);
+// While the Japanese ROM's text is in kana: the game font's own glyph for `cp` at `height` (10, 12, 16, 20 or 24), for
+// the text the port draws itself (the subtitles), as Port_Font_Glyph (text_glyphs.h). NULL otherwise.
+const uint8_t* Port_LangRomGlyph(uint32_t cp, int height, int* tex_width, int* draw_width, int* advance);
 
 #ifdef __cplusplus
 }

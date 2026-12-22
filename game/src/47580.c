@@ -1236,6 +1236,11 @@ static s32 Port_TextDrawGlyph(u8 *state, s32 x, s32 y, u32 cp, s32 character, s3
                                 G_TX_RENDERTILE, 0, 0, 0x400, 0x400);
         }
     }
+    if (D_80126F58[0] == 0) {
+        // the Japanese ROM's text with kanji: a full-width character keeps the pen step of the game's own kana, so
+        // that the text fits where the kana did; func_80048E30 then takes its mode's gap off
+        return x + ((character > 0xFF) ? height : advance + ((index >= 2) ? 2 : 1)) + (s8)state[0x78];
+    }
     return x + advance + (s8)state[0x78] + ((index > 0) ? 2 : 1);
 }
 
@@ -1273,7 +1278,8 @@ s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw) {
                 // PORT: translated text in the Unicode glyphs (Port_TextCodepoint)
                 const s32 top = metrics.baseline - func_800472B8(((struct FontHeightState *)state)->fontStack[state[0x7B]]);
                 const u8 *first = cursor;
-                const u32 cp = (D_80126F58[0] != 0) ? Port_TextCodepoint(character, &cursor) : 0;
+                const u32 cp = (D_80126F58[0] != 0) ? Port_TextCodepoint(character, &cursor)
+                                                    : Port_JapaneseTextCodepoint(character);
                 if (cp != 0) {
                     x = Port_TextDrawGlyph(state, x, top, cp, (cursor == first) ? character : -1, draw);
                 } else {
