@@ -8,11 +8,14 @@ Usage: ROM=/path/to/baserom.z64 tools/evidence/misc_dead.py
 2. Fragment12_Draw{Choice,CompactChoice,Message,CompactValueMessage}Panel (fragment 12) call func_81607DB0 only when their
    `translucent` argument is non-zero: every call of the five panel functions in the sources passes the literal 0, and no ROM
    word names them.
+3. fragment84_code.c: func_8FC001E8 (an empty function the retail ROM has too) and the empty layout-padding stubs after
+   it and func_8FC000F4: named nowhere, address in no ROM word.
 """
-import os, re, sys
+import os, re, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proof_lib as P
 
+ROMDATA = open(os.environ["ROM"], "rb").read()
 ok = P.Check()
 src = P.Src()
 P.rom_words()
@@ -35,4 +38,18 @@ for fn, pos in PANELS.items():
     ok(calls and all(c[2] == "0" for c in calls), "%s: %d calls, translucent argument %s" % (fn, len(calls), sorted({c[2] for c in calls})))
     ok(P.rom_hits(fn) in (0, None), "no ROM word names %s" % fn)
 
+
+print("3. fragment 84 (Making VS debug screen): empty stubs and layout padding")
+for fn in ("func_8FC000F4_padding", "func_8FC001E8", "func_8FC001E8_padding", "func_8FC001E8_padding2",
+           "func_8FC001E8_padding3", "func_8FC001E8_padding4", "func_8FC001E8_padding5"):
+    ok(not src.uses(fn), "%s is called/named nowhere in the sources" % fn)
+    hits = P.rom_hits(fn)
+    if fn.endswith("padding5"):
+        # one 4-aligned word equals 0x8FC00210: ROM 0x2F43DC8, inside compressed data (neighbours 0x05CFF0FE / 0x47056074 are
+        # not addresses); a pointer table would have address words around it.
+        prev, word, nxt = struct.unpack(">3I", ROMDATA[0x2F43DC4:0x2F43DD0])
+        ok(hits == 1 and word == 0x8FC00210, "the only word equal to %s's address is ROM 0x2F43DC8" % fn)
+        ok(not (0x80000000 <= prev < 0x90000000) and not (0x80000000 <= nxt < 0x90000000), "its neighbours (0x%08X, 0x%08X) are no addresses: not a pointer table" % (prev, nxt))
+    else:
+        ok(hits in (0, None), "no ROM word holds the address of %s" % fn)
 ok.finish()
