@@ -11,6 +11,7 @@ selection "マップ:", player counts) for one number that no game code ever ass
   chansey D_8682F2A8 == 8               func_86802EE8 (draw), func_8680686C (step)
   pichu   *(s32 *)(&D_86606788 + 4) == 9  func_86603108 (draw), func_86605098 (step)
   scyther D_8650C5E0+0xC / D_8650C5EC == 10  func_865064B0 (draw), func_86508C2C (step)
+  togepi  AI record field +0x2C is only ever 0: func_867014C0 (needs >= 2); func_867035A8 is drawn by func_86707E2C only
   furret  control scheme +0x54 is only ever stored 2: func_86205724 / func_8620572C (empty stubs of schemes 3 and 0/1)
 
 The script lists every assignment to each mode variable in game/src (literal ones with their value, and the non-literal
@@ -46,8 +47,21 @@ def furret():
     return [v[2] for v in vals] == ["2"]
 
 
+def togepi_ai():
+    """Togepi's COM steering picks func_867014C0 when the player record's field +0x2C (Ent86728328.unk2C) is >= 2. The
+    only stores to it are the start-up's `= 0` (func_86700xxx loop over D_86728328 + n * 0x38 + 0x2C) and nothing else
+    names the field: func_867014C0 never runs. func_867035A8 is only called by the debug screen func_86707E2C."""
+    text = open(os.path.join(FRAG, "togepi_game", "fragment55_code.c"), encoding="utf-8", errors="replace").read()
+    stores = re.findall(r"D_86728328[^;\n]*\+ 0x2C\)\)\s*=\s*([^;]*);", text) + \
+        re.findall(r"ENT_86701C6C\([^)]*\)\.unk2C\s*=(?!=)\s*([^;]*);", text)
+    print("togepi: stores to the AI record field +0x2C:", stores)
+    callers = re.findall(r"\bfunc_867035A8\(\);", text)
+    print("togepi: func_867035A8 call sites:", len(callers), "(the one in func_86707E2C's debug screen)")
+    return stores == ["0"]
+
+
 def main():
-    ok = furret()
+    ok = togepi_ai() and furret()
     if not ok:
         print("   !! furret: a store other than 2")
     for name, d, var, debug in GAMES:
