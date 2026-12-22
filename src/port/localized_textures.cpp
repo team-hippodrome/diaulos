@@ -66,10 +66,30 @@ int BytesPerTexel(TexFormat format) {
 
 // Byte offset of texel (x, y): the texels are stored as the game loads them into TMEM, the odd rows with each pair of
 // 4-byte words swapped
-size_t TexelOffset(const Banner& b, int x, int y) {
-    const int bpt = BytesPerTexel(b.format);
-    size_t off = (size_t)y * b.width * bpt + (size_t)x * bpt;
+size_t TexelOffset(int width, TexFormat format, int x, int y) {
+    const int bpt = BytesPerTexel(format);
+    size_t off = (size_t)y * width * bpt + (size_t)x * bpt;
     return (y & 1) ? off ^ 4 : off;
+}
+
+// A w x h RGBA picture as N64 texels
+std::vector<uint8_t> EncodeTexels(const stbi_uc* rgba, int w, int h, TexFormat format) {
+    std::vector<uint8_t> texels((size_t)w * h * BytesPerTexel(format));
+    for (int y = 0; y < h; y++) {
+        for (int x = 0; x < w; x++) {
+            const stbi_uc* p = rgba + ((size_t)y * w + x) * 4;
+            uint8_t* out = texels.data() + TexelOffset(w, format, x, y);
+            if (format == kRgba16) {
+                const uint16_t v = (uint16_t)(((p[0] * 31 + 127) / 255) << 11 | ((p[1] * 31 + 127) / 255) << 6 |
+                                              ((p[2] * 31 + 127) / 255) << 1 | (p[3] >= 128 ? 1 : 0));
+                out[0] = (uint8_t)(v >> 8);
+                out[1] = (uint8_t)v;
+            } else { // IA8: intensity (the red channel; the pictures are grey) and alpha, 4 bits each
+                out[0] = (uint8_t)(((p[0] * 15 + 127) / 255) << 4 | ((p[3] * 15 + 127) / 255));
+            }
+        }
+    }
+    return texels;
 }
 
 // The picture `b` in `lang` as N64 texels (empty when it is missing or not the expected size)
@@ -91,21 +111,7 @@ const std::vector<uint8_t>& Translation(const Banner& b, const std::string& lang
         stbi_image_free(rgba);
         return texels;
     }
-    texels.resize((size_t)w * h * BytesPerTexel(b.format));
-    for (int y = 0; y < h; y++) {
-        for (int x = 0; x < w; x++) {
-            const stbi_uc* p = rgba + ((size_t)y * w + x) * 4;
-            uint8_t* out = texels.data() + TexelOffset(b, x, y);
-            if (b.format == kRgba16) {
-                const uint16_t v = (uint16_t)(((p[0] * 31 + 127) / 255) << 11 | ((p[1] * 31 + 127) / 255) << 6 |
-                                              ((p[2] * 31 + 127) / 255) << 1 | (p[3] >= 128 ? 1 : 0));
-                out[0] = (uint8_t)(v >> 8);
-                out[1] = (uint8_t)v;
-            } else { // IA8: intensity (the red channel; the pictures are grey) and alpha, 4 bits each
-                out[0] = (uint8_t)(((p[0] * 15 + 127) / 255) << 4 | ((p[3] * 15 + 127) / 255));
-            }
-        }
-    }
+    texels = EncodeTexels(rgba, w, h, b.format);
     stbi_image_free(rgba);
     return texels;
 }
@@ -115,7 +121,7 @@ std::vector<uint8_t> WithPikachu(const Banner& b, std::vector<uint8_t> texels, c
     for (int y = kWelcomePikachu.top; y < kWelcomePikachu.bottom; y++) {
         for (int x = kWelcomePikachu.left; x < kWelcomePikachu.right; x++) {
             if (kWelcomeNotPikachu.Contains(x, y)) continue;
-            const size_t off = TexelOffset(b, x, y);
+            const size_t off = TexelOffset(b.width, b.format, x, y);
             if ((rom[off] << 8 | rom[off + 1]) != kPlateYellow) {
                 texels[off] = rom[off];
                 texels[off + 1] = rom[off + 1];
@@ -178,6 +184,44 @@ extern "C" void Port_LocalizedTextures_Apply(int file, uint8_t* data) {
             loaded.written = std::move(wanted);
         }
     }
+}
+
+// ---- the names of the Gym Leader Castle's cups ----------------------------------------------------------------------
+//
+// The battle prep screen's metal plates name a castle battle with a picture of its gym's name (fragment20_12C460.c).
+// The Cup format's cups hold several gyms, and the ROM has no pictures of their names: assets/textures/castle_cups
+// has them (drawn from fonts by tools/mobile_banners/make_castle_cup_titles.py), as IA8 like the ROM's.
+
+extern "C" void* Port_LocalizedTextures_CastleCupTitle(int cup) {
+    static std::map<std::string, std::vector<uint8_t>> cache; // kept: the display lists point into them
+    std::string lang = Port_TextLanguageCode();
+    if (lang != "jp" && WantedLanguage().empty()) lang = "en";
+    const std::string path = "textures/castle_cups/cup" + std::to_string(cup + 1) + "_" + lang + ".png";
+    auto found = cache.find(path);
+    if (found == cache.end()) {
+        std::vector<uint8_t>& texture = cache[path];
+        std::string png;
+        int w = 0, h = 0, channels = 0;
+        stbi_uc* rgba = nullptr;
+        if (Port::ReadAppFile(path, png)) {
+            rgba = stbi_load_from_memory((const stbi_uc*)png.data(), (int)png.size(), &w, &h, &channels, 4);
+        }
+        if (rgba == nullptr || w % 8 != 0) {
+            fprintf(stderr, "[localized textures] %s is missing or not a picture the game can draw\n", path.c_str());
+        } else {
+            // the header the game keeps before a picture's texels: host-order width and height, format 3 (IA), size 1 (8b)
+            const uint16_t size[2] = { (uint16_t)w, (uint16_t)h };
+            const uint8_t format[4] = { 3, 1, 0, 0 };
+            const std::vector<uint8_t> texels = EncodeTexels(rgba, w, h, kIa8);
+            texture.resize(8);
+            memcpy(texture.data(), size, 4);
+            memcpy(texture.data() + 4, format, 4);
+            texture.insert(texture.end(), texels.begin(), texels.end());
+        }
+        stbi_image_free(rgba);
+        found = cache.find(path);
+    }
+    return found->second.empty() ? nullptr : found->second.data();
 }
 
 // ---- Mobile Stadium's How to play photos without a Japanese ROM ----------------------------------------------------

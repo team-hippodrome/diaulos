@@ -36,6 +36,8 @@
 
 #include "enhancements/enhancements.h"
 #include "DiaulosPort.h"
+#include "language_rom.h"       // Port_GameTextString
+#include "localized_textures.h" // Port_LocalizedTextures_CastleCupTitle
 
 #define ROW_SIZE 0x98
 #define CUP_FIGHTS 8
@@ -361,6 +363,20 @@ s32 Port_GlcCup_SameCup(s32 gymA, s32 gymB) {
 
 s32 Port_GlcCup_CupOfGym(s32 gym) {
     return Port_GlcCup_Active() ? CupOfGym(gym) : -1;
+}
+
+static s32 CupOfBattle(u16 code, s32 gym) {
+    return (code & 0xFF00) == 0x300 ? Port_GlcCup_CupOfGym(gym) : -1;
+}
+const char* Port_GlcCup_NameText(u16 code, s32 gym) {
+    static const char* const kNames[] = { "PORT_CASTLE_CUP_1", "PORT_CASTLE_CUP_2", "PORT_CASTLE_CUP_3",
+                                          "PORT_CASTLE_CUP_4", "PORT_CASTLE_CUP_5" };
+    s32 cup = CupOfBattle(code, gym);
+    return cup >= 0 ? Port_GameTextString(kNames[cup]) : NULL;
+}
+void* Port_GlcCup_NamePicture(u16 code, s32 gym) {
+    s32 cup = CupOfBattle(code, gym);
+    return cup >= 0 ? Port_LocalizedTextures_CastleCupTitle(cup) : NULL;
 }
 
 s32 Port_GlcCup_EntryGym(s32 cup) {

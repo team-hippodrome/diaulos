@@ -192,6 +192,11 @@ Planung.","운이 나쁜 건 없네.
 계획이 나빴을 뿐이지.","La malchance n'existe pas, seulement une
 mauvaise préparation.","La sfortuna non esiste, solo una cattiva
 pianificazione.","EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): the player gave up (alternates with PORT_EARL_FORFEIT). Game text: line breaks are real, a line holds about 46 letters. es is Castilian here (bike, Dec 12)"
+PORT_CASTLE_CUP_1,1ST JOHTO CUP,1.ª COPA JOHTO,第1ジョウトカップ,1ª COPA JOHTO,1. JOHTO-CUP,제1 성도컵,1RE COUPE JOHTO,1ª COPPA JOHTO,"The Gym Leader Castle's five cups in the Cup format (an enhancement), over the battle prep screens in place of the gym's name. The metal plates have them as pictures: tools/mobile_banners/make_castle_cup_titles.py"
+PORT_CASTLE_CUP_2,2ND JOHTO CUP,2.ª COPA JOHTO,第2ジョウトカップ,2ª COPA JOHTO,2. JOHTO-CUP,제2 성도컵,2E COUPE JOHTO,2ª COPPA JOHTO,
+PORT_CASTLE_CUP_3,3RD JOHTO CUP,3.ª COPA JOHTO,第3ジョウトカップ,3ª COPA JOHTO,3. JOHTO-CUP,제3 성도컵,3E COUPE JOHTO,3ª COPPA JOHTO,
+PORT_CASTLE_CUP_4,KANTO CUP,COPA KANTO,カントーカップ,COPA KANTO,KANTO-CUP,관동컵,COUPE KANTO,COPPA KANTO,
+PORT_CASTLE_CUP_5,ELITE 4 CUP,COPA ALTO MANDO,四天王カップ,COPA ELITE DOS QUATRO,TOP-VIER-CUP,사천왕컵,COUPE CONSEIL 4,COPPA SUPERQUATTRO,
 PORT_EARL_CLASS,HEADMASTER,DIRECTOR,こうちょう,DIRETOR,SCHULLEITER,교장,DIRECTEUR,PRESIDE,"EARL, the Academy teacher, in the Gym Leader Castle's Cup format (an enhancement): his trainer class, shown above his name (capitals, about 11 letters). es is Castilian here (bike, Dec 12)"
 SUBTITLE_ANNOUNCER_3000,Pound it!,¡Dale con Destructor!,はたいてやれ！,Pound nele!,Klaps drauf!,막치기다!,Écras'face !,Colpiscilo!,"Announcer line 3000 (sound font 5, sample 0), transcribed from the audio; subtitles (hippodrome-utils SUBTITLES.md)"
 SUBTITLE_ANNOUNCER_3001,Karate Chop!,¡Golpe Karate!,からてチョップ！,Karate Chop!,Karateschlag!,태권당수!,Poing Karaté !,Colpokarate!,"Announcer line 3001 (sound font 5, sample 1), transcribed from the audio; subtitles (hippodrome-utils SUBTITLES.md)"
