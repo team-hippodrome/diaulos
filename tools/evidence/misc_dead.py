@@ -12,6 +12,8 @@ Usage: ROM=/path/to/baserom.z64 tools/evidence/misc_dead.py
    it and func_8FC000F4: named nowhere, address in no ROM word.
 5. func_81501C6C / func_81501C88 (gb_tower_emulator blend operations): picked only by func_81501CDC modes 1 and 2; every call
    passes mode 0 or 0xFFFF.
+6. func_82202534 (area_select) and func_82A0083C (transfer_pak_error): widget callbacks registered on the nodes 'SDW1'..'SDW4',
+   which exist in no layout in the ROM, so the lookup returns NULL and nothing is registered.
 4. func_88200458 (lab_pc), func_82400578 / func_824041F8 (my_room), func_82503748 (gym_leader_castle), MainPool_ResetState
    (3A00.c), func_83401904 / func_83402B08 (prize_pokemon_award): defined but named nowhere else in the sources, and no ROM word holds the address (one noise word for the last).
 """
@@ -86,4 +88,17 @@ for fn in ("func_81501C6C", "func_81501C88"):
     refs = [(r, i) for r, l in src.files.items() for i, t in enumerate(l) if re.search(r"\b%s\b" % fn, t)]
     ok(len(refs) <= 3 and all("gb_tower_emulator_15877C0.c" in r or r.endswith("gb_tower_emulator.h") or r.endswith(".h") for r, i in refs), "%s is named only by its definition, prototype and the mode switch (%d lines)" % (fn, len(refs)))
     ok(P.rom_hits(fn) == 0, "no ROM word holds the address of %s" % fn)
+
+print("6. 'SDW1'..'SDW4' widgets (area_select func_82202534, transfer_pak_error func_82A0083C)")
+bufs = list(P.rom_words())
+for tag in (b"SDW1", b"SDW2", b"SDW3", b"SDW4"):
+    ok(sum(b.count(tag) for b in bufs) == 0, "%s occurs in no ROM data or decompressed blob" % tag.decode())
+for tag in (b"GBU1", b"CNT1", b"WIN1"):
+    ok(sum(b.count(tag) for b in bufs) >= 1, "(control) %s, a widget id the same screens use, does occur" % tag.decode())
+lits = [(r, i + 1) for r, l in src.files.items() for i, t in enumerate(l) if "0x53445731" in t or "SDW" in t]
+ok(len(lits) == 2 and all("area_select" in r or "transfer_pak_error" in r for r, i in lits), "0x53445731 ('SDW1') is written only by the two registrations: %s" % lits)
+ok(any("func_8005049C" in "\n".join(l) for l in src.files.values()), "func_8005049C (the widget lookup) is what the registrations call")
+t4f = "\n".join(src.files["game/src/4F800.c"])
+ok("result = NULL;" in t4f and "return result;" in t4f, "func_80050428 (the lookup) starts from result = NULL and returns it: nothing found is NULL")
+ok("if (node != NULL)" in "\n".join(src.files["game/src/4EE50.c"]), "func_8004E308 registers its callback only on a non-NULL node")
 ok.finish()
