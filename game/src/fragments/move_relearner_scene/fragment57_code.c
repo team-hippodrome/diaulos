@@ -25,9 +25,51 @@ s32 func_8004C8C0(s32);
 // Loader-cleared runtime words just before sDialog: the message panel result
 // (0x8330ABF8) and the two battle-model work pointers (0x8330AC00, 0x8330AC04).
 // func_83303640's function-scope static D_8330ABFC lands between ABF8 and AC00.
-static s32 D_8330ABF8;
-static u8 *D_8330AC00;
-static u8 *D_8330AC04;
+// PORT: the scene's models, scene pointers and message panels were N64-sized slots in lifted storage (0x168-byte models,
+// 4-byte pointers held in s32 globals). The host model object holds pointers and the host pointers are 8 bytes, so
+// they are file-local with host-sized storage here (as fragment58's are); the display roots D_8330A240/A258/A270 are
+// typed S1_GraphNode in fragment57.h, so the lifter sizes their storage.
+static void *D_8330A4C4;                 // func_8004D690(0x18)
+static void *D_8330A4C8;                 // the geo layout's root
+static SceneLoadContext *D_8330A4CC;     // the Pokemon model's load context
+static S1_unk_D_86002F58_004_000 D_8330A4D0;     // the Pokemon model
+static S1_unk_D_86002F58_004_000 D_8330A638[3];  // the intro scenes' models (D_8330A638, D_8330A7A0, D_8330A908)
+static S1_unk_D_86002F58_004_000 D_8330AA70[1];  // the stage model
+static void *D_8330ABE8[5];              // the message panels (D_8330ABE8, ABEC, ABF0, ABF4, ABF8)
+#define D_8330A7A0 (&D_8330A638[1])
+#define D_8330A908 (&D_8330A638[2])
+#define D_8330A680 (D_8330A638[0].unk_040.unk_08)
+#define D_8330A7E8 (D_8330A638[1].unk_040.unk_08)
+#define D_8330A950 (D_8330A638[2].unk_040.unk_08)
+#define D_8330ABEC (D_8330ABE8[1])
+#define D_8330ABF0 (D_8330ABE8[2])
+#define D_8330ABF4 (D_8330ABE8[3])
+#define D_8330ABF8 (D_8330ABE8[4])
+// PORT: the model objects are host S1_unk_D_86002F58_004_000 (a graph node first), so the decomp's N64 offsets
+// (0x24 position, 0x30 scale) map to typed fields.
+static f32 *Frag57F32(void *object, s32 offset) {
+    S1_unk_D_86002F58_004_000 *m = object;
+
+    switch (offset) {
+    case 0x24: return &m->unk_024.x;
+    case 0x28: return &m->unk_024.y;
+    case 0x2C: return &m->unk_024.z;
+    case 0x30: return &m->unk_030.x;
+    case 0x34: return &m->unk_030.y;
+    default:   return &m->unk_030.z; // 0x38
+    }
+}
+// The 0x7F8-byte block D_8330AC00 points to, with host-sized pointers (offsets within it are only ours).
+typedef struct Fragment57MonBlock {
+    u8 pad0[0x2D0];
+    void *archive; // BinArchive_Open (was an s32 at 0x2D0)
+    u8 *entry;     // the species' entry in it (was at 0x2D4)
+    u8 pad1[0x658 - 0x2E0];
+    s16 species;   // 0x658
+    u8 pad2[0x7F8 - 0x65A];
+} Fragment57MonBlock;
+static Fragment57MonBlock *D_8330AC00;
+static Fragment57MonBlock *D_8330AC04;
 static Fragment57DialogContext sDialog;
 
 // The rest of the loader-cleared runtime memory after sDialog (0x8330AC38-0x8330ACE0), in address order, so that
@@ -54,13 +96,12 @@ extern s32 GeoRender_FindAnchorPosition();
 extern void func_8003F114(u8 *, s16, s16, void *);
 
 #define A2B0(type, off) (*(type *)((u8 *)&D_8330A2B0 + (off)))
-#define AA70(type, off) (*(type *)((u8 *)D_8330AA70 + (off)))
 
 void func_83300020(s32 arg0) {
     s32 alpha;
     s32 visible;
 
-    Vec3f_SetComponentsDuplicate(&A2B0(f32, 0x88), *(f32 *)((u8 *)&D_8330A4D0 + 0x24), *(f32 *)((u8 *)&D_8330A4D0 + 0x28), *(f32 *)((u8 *)&D_8330A4D0 + 0x2C));
+    Vec3f_SetComponentsDuplicate(&A2B0(f32, 0x88), *Frag57F32(&D_8330A4D0, 0x24), *Frag57F32(&D_8330A4D0, 0x28), *Frag57F32(&D_8330A4D0, 0x2C));
     if (GeoRender_FindAnchorPosition(&D_8330A4D0, 100, &A2B0(f32, 0x88)) == 0) {
         GeoRender_FindAnchorPosition(&D_8330A4D0, 9, &A2B0(f32, 0x88));
     } else {
@@ -89,44 +130,44 @@ void func_83300020(s32 arg0) {
         Vec3f_SetComponentsDuplicate(&A2B0(f32, 0x7C), F338, D_8330A33C, D_8330A340);
         Vec3f_SetComponentsDuplicate(&A2B0(f32, 0x88), F338, D_8330A33C, D_8330A340);
         Vec3f_SetComponentsDuplicate(&A2B0(f32, 0xC4), F338, D_8330A33C, D_8330A340);
-        func_8003F114((u8 *)D_8330AA70, 0, -1, (void *)D_8330ABF4);
-        AA70(u8, 0x1D) = 0xFF;
+        func_8003F114((u8 *)D_8330AA70, 0, -1, D_8330ABF4);
+        D_8330AA70[0].materialAlpha = 0xFF;
         A2B0(s32, 0x20) = 1;
         return;
     }
     if (A2B0(s32, 0x20) == 1) {
-        alpha = AA70(u8, 0x1D);
+        alpha = D_8330AA70[0].materialAlpha;
         if (alpha > 0xF0) {
             D_8330AA94 = A2B0(f32, 0x94) + F338;
             D_8330AA98 = A2B0(f32, 0x98) + (*(f32 *)&D_8330A33C);
             D_8330AA9C = A2B0(f32, 0x9C) + (*(f32 *)&D_8330A340);
         }
-        AA70(u8, 0x1D) = alpha - 5;
-        alpha = AA70(u8, 0x1D);
-        AA70(f32, 0x34) = AA70(f32, 0x34) * 1.001;
-        AA70(f32, 0x38) = AA70(f32, 0x34);
-        AA70(f32, 0x30) = AA70(f32, 0x38);
+        D_8330AA70[0].materialAlpha = alpha - 5;
+        alpha = D_8330AA70[0].materialAlpha;
+        (*Frag57F32(D_8330AA70, 0x34)) = (*Frag57F32(D_8330AA70, 0x34)) * 1.001;
+        (*Frag57F32(D_8330AA70, 0x38)) = (*Frag57F32(D_8330AA70, 0x34));
+        (*Frag57F32(D_8330AA70, 0x30)) = (*Frag57F32(D_8330AA70, 0x38));
         visible = 1;
         if (alpha < 60) {
             visible = 0;
         }
         if (alpha < 6) {
             func_8003F1DC(D_8330AA70);
-            AA70(u8, 0x1D) = 0;
+            D_8330AA70[0].materialAlpha = 0;
             A2B0(s32, 0x20) = 0;
-            alpha = AA70(u8, 0x1D);
+            alpha = D_8330AA70[0].materialAlpha;
         }
-        *((u8 *)&D_8330A4D0 + 0xA0) = 0xFF;
-        *((u8 *)&D_8330A4D0 + 0xA1) = 0xFF;
-        *((u8 *)&D_8330A4D0 + 0xA2) = 0xFF;
-        *((u8 *)&D_8330A4D0 + 0xA3) = alpha * visible;
+        // PORT: by the colour's named bytes (a raw 0xA0-0xA3 store would land on the wrong channels on a little-endian host)
+        D_8330A4D0.unk_0A0.r = 0xFF;
+        D_8330A4D0.unk_0A0.g = 0xFF;
+        D_8330A4D0.unk_0A0.b = 0xFF;
+        D_8330A4D0.unk_0A0.a = alpha * visible;
     }
     D_8330AA94 = A2B0(f32, 0x94) + F338;
     D_8330AA98 = A2B0(f32, 0x98) + (*(f32 *)&D_8330A33C);
     D_8330AA9C = A2B0(f32, 0x9C) + (*(f32 *)&D_8330A340);
 }
 #undef A2B0
-#undef AA70
 #undef F338
 
 s32 func_83300398(s32 arg0, s32 arg1) {
@@ -661,7 +702,7 @@ extern f32 func_8004B888(s32);
 // PORT: ModelAnim_SetEventTrack is declared in port_types.h
 #define A2B0_F(off) (*(f32 *)((u8 *)&D_8330A2B0 + (off)))
 #define A2B0_S(off) (*(s32 *)((u8 *)&D_8330A2B0 + (off)))
-#define A4D0_F(off) (*(f32 *)((u8 *)&D_8330A4D0 + (off)))
+#define A4D0_F(off) (*Frag57F32(&D_8330A4D0, (off)))
 void func_833019CC(void) {
     f32 scale;
 
@@ -697,20 +738,20 @@ void func_833019CC(void) {
     func_800428F8(D_8330A4CC);
     A2B0_S(0x28) = 0;
     D_8330AC00 = D_8330AC04;
-    *(s16 *)(D_8330AC00 + 0x658) = D_8330ABD8;
-    *(void **)(D_8330AC00 + 0x2D4) = func_80004B4C(*(s32 *)(D_8330AC00 + 0x2D0), *(s16 *)(D_8330AC00 + 0x658) - 1);
+    D_8330AC00->species = D_8330ABD8;
+    D_8330AC00->entry = func_80004B4C(D_8330AC00->archive, D_8330AC00->species - 1);
     func_8003F1DC(&D_8330A4D0);
-    func_8003F114((u8 *)&D_8330A4D0, 0, D_8330ABDA, **(void ***)(*(u8 **)(D_8330A4CC + 0x38) + 8));
-    scale = func_8004B888(*(s16 *)(D_8330AC00 + 0x658));
+    func_8003F114((u8 *)&D_8330A4D0, 0, D_8330ABDA, PokeIcon_GetLoadedGeometry(D_8330A4CC));
+    scale = func_8004B888(D_8330AC00->species);
     A4D0_F(0x38) = scale;
     A4D0_F(0x34) = scale;
     A4D0_F(0x30) = scale;
-    *((u8 *)&D_8330A4D0 + 2) &= ~0x40;
+    D_8330A4D0.unk_000.unk_02 &= ~0x40;
     A4D0_F(0x24) = A2B0_F(0x70);
     A4D0_F(0x28) = A2B0_F(0x74);
     A4D0_F(0x2C) = A2B0_F(0x78);
-    A2B0_S(0x34) = *(u8 *)(*(u8 **)(D_8330AC00 + 0x2D4) + 0x13B0);
-    A2B0_S(0x38) = *(s8 *)(*(u8 **)(D_8330AC00 + 0x2D4) + 0x13B1);
+    A2B0_S(0x34) = *(u8 *)(D_8330AC00->entry + 0x13B0);
+    A2B0_S(0x38) = *(s8 *)(D_8330AC00->entry + 0x13B1);
     if (A2B0_S(0x34) == 0) {
         A2B0_S(0x34) = 3;
         A2B0_S(0x38) = 3;
@@ -760,10 +801,10 @@ s32 func_83301C60(void) {
     ModelRenderer_InitDisplayRoots();
     PokeIcon_InitResourceArchives();
     func_87F024CC();
-    GeoNode_CreateContainer(NULL, &D_8330A258);
-    GeoNode_CreateContainer(NULL, &D_8330A270);
-    GeoNode_CreateContainer(NULL, &D_8330A240);
-    func_87F02CE0(&D_8330A270, &D_8330AC38, 0x63);
+    GeoNode_CreateContainer(NULL, D_8330A258);
+    GeoNode_CreateContainer(NULL, D_8330A270);
+    GeoNode_CreateContainer(NULL, D_8330A240);
+    func_87F02CE0(D_8330A270, &D_8330AC38, 0x63);
     for (i = 0; i < 1; i++) {
         if (((&D_8330A4CC)[i] = PokeIcon_AllocLoadContext(1)) == 0) {
             break;
@@ -771,11 +812,11 @@ s32 func_83301C60(void) {
     }
     n = 1;
     for (i = 0; i < n; i++) {
-        func_8003F018((u8 *)&D_8330A4D0 + i * 0x168);
+        func_8003F018(&D_8330A4D0 + i);
         D_8330ABD8 = *(u8 *)(D_83308E34 + 4);
-        *(f32 *)((u8 *)&D_8330A4D0 + i * 0x168 + 0x30) = 8.0f;
-        *(f32 *)((u8 *)&D_8330A4D0 + i * 0x168 + 0x38) = 8.0f;
-        *(f32 *)((u8 *)&D_8330A4D0 + i * 0x168 + 0x34) = 8.0f;
+        *Frag57F32(&D_8330A4D0 + i, 0x30) = 8.0f;
+        *Frag57F32(&D_8330A4D0 + i, 0x38) = 8.0f;
+        *Frag57F32(&D_8330A4D0 + i, 0x34) = 8.0f;
         if (D_833090AC == 1) {
             D_8330ABDC = func_8003570C() % 101 + 1;
             D_8330ABE0 = func_8003570C() % 101 + 1;
@@ -787,32 +828,32 @@ s32 func_83301C60(void) {
             func_833018E8();
         }
         func_800428F8((&D_8330A4CC)[i]);
-        D_8330AC04 = (u8 *)main_pool_alloc(0x7F8, 0);
-        _bzero(D_8330AC04, 0x7F8);
+        D_8330AC04 = (Fragment57MonBlock *)main_pool_alloc(sizeof(Fragment57MonBlock), 0);
+        _bzero(D_8330AC04, sizeof(Fragment57MonBlock));
         D_8330AC00 = D_8330AC04;
-        *(s16 *)(D_8330AC00 + 0x658) = *(u8 *)(D_83308E34 + 4);
-        scale = func_8004B888(*(s16 *)(D_8330AC00 + 0x658));
+        D_8330AC00->species = *(u8 *)(D_83308E34 + 4);
+        scale = func_8004B888(D_8330AC00->species);
         A4D0_F(0x38) = scale;
         A4D0_F(0x34) = scale;
         A4D0_F(0x30) = scale;
-        *(s32 *)(D_8330AC00 + 0x2D0) = BinArchive_Open(func_800356CC(0), 0, 1, 1);
-        *(void **)(D_8330AC00 + 0x2D4) = func_80004B4C(*(s32 *)(D_8330AC00 + 0x2D0), *(s16 *)(D_8330AC00 + 0x658) - 1);
+        D_8330AC00->archive = BinArchive_Open(func_800356CC(0), 0, 1, 1);
+        D_8330AC00->entry = func_80004B4C(D_8330AC00->archive, D_8330AC00->species - 1);
     }
-    func_8003F03C((s32)D_8330AA70, &D_8330A258);
-    *(f32 *)((u8 *)D_8330AA70 + 0x30) = 0.45f;
-    *(f32 *)((u8 *)D_8330AA70 + 0x38) = 0.45f;
-    *(f32 *)((u8 *)D_8330AA70 + 0x34) = 0.45f;
-    *(f32 *)((u8 *)D_8330AA70 + 0x24) = 0.0f;
-    *(f32 *)((u8 *)D_8330AA70 + 0x2C) = 0.0f;
-    *(f32 *)((u8 *)D_8330AA70 + 0x28) = 0.0f;
+    func_8003F03C(D_8330AA70, D_8330A258);
+    *Frag57F32(D_8330AA70, 0x30) = 0.45f;
+    *Frag57F32(D_8330AA70, 0x38) = 0.45f;
+    *Frag57F32(D_8330AA70, 0x34) = 0.45f;
+    *Frag57F32(D_8330AA70, 0x24) = 0.0f;
+    *Frag57F32(D_8330AA70, 0x2C) = 0.0f;
+    *Frag57F32(D_8330AA70, 0x28) = 0.0f;
     for (i = 0; i < 3; i++) {
-        func_8003F018(D_8330A638 + i * 0x168);
-        *(f32 *)(D_8330A638 + i * 0x168 + 0x30) = 1.0f;
-        *(f32 *)(D_8330A638 + i * 0x168 + 0x38) = 1.0f;
-        *(f32 *)(D_8330A638 + i * 0x168 + 0x34) = 1.0f;
-        *(f32 *)(D_8330A638 + i * 0x168 + 0x24) = 0.0f;
-        *(f32 *)(D_8330A638 + i * 0x168 + 0x2C) = 0.0f;
-        *(f32 *)(D_8330A638 + i * 0x168 + 0x28) = 0.0f;
+        func_8003F018(&D_8330A638[i]);
+        *Frag57F32(&D_8330A638[i], 0x30) = 1.0f;
+        *Frag57F32(&D_8330A638[i], 0x38) = 1.0f;
+        *Frag57F32(&D_8330A638[i], 0x34) = 1.0f;
+        *Frag57F32(&D_8330A638[i], 0x24) = 0.0f;
+        *Frag57F32(&D_8330A638[i], 0x2C) = 0.0f;
+        *Frag57F32(&D_8330A638[i], 0x28) = 0.0f;
     }
 }
 
@@ -1097,7 +1138,7 @@ void func_83302D8C(void) {
             func_83302180(dialog);
         }
         if (dialog->state != 0) {
-            func_8330084C((s32 *)dialog);
+            func_8330084C((unk_8330084C *)dialog);
         }
         func_800498C4();
         func_800496A4(2, 1);
@@ -1114,13 +1155,13 @@ void func_83302D8C(void) {
             switch (text_id) {
             case 11:
             case 14:
-                func_8004C54C(0x19, (s32)func_8004C874(0, D_8330ABD8 - 1));
-                func_8004C54C(0x41, (s32)func_8004C874(6, D_8330ABDC - 1));
+                func_8004C54C(0x19, func_8004C874(0, D_8330ABD8 - 1));
+                func_8004C54C(0x41, func_8004C874(6, D_8330ABDC - 1));
                 func_800495F8(dialog->draw_x + 0xE, line_y, 0, func_8004C8A0(text, sizeof(text), 0x49, D_83308E38[D_8330A2B8]));
                 break;
             case 16:
-                func_8004C54C(0x19, (s32)func_8004C874(0, D_8330ABD8 - 1));
-                func_8004C54C(0x42, (s32)func_8004C874(6, D_8330ABE0 - 1));
+                func_8004C54C(0x19, func_8004C874(0, D_8330ABD8 - 1));
+                func_8004C54C(0x42, func_8004C874(6, D_8330ABE0 - 1));
                 func_800495F8(dialog->draw_x + 0xE, line_y, 0, func_8004C8A0(text, sizeof(text), 0x49, D_83308E38[D_8330A2B8]));
                 break;
             default:
@@ -1207,11 +1248,11 @@ extern void func_80045DB4(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32
 
 
 void func_83303220(void) {
-    s32 sp6C;
-    s32 sp68;
+    void *sp6C; // PORT: pointers (were s32)
+    void *sp68;
 
-    sp6C = (s32) func_8004CA60(func_8004C990(0x137, 1));
-    sp68 = (s32) func_8004CA60(func_8004C990(0x137, 0));
+    sp6C = func_8004CA60(func_8004C990(0x137, 1));
+    sp68 = func_8004CA60(func_8004C990(0x137, 0));
 
     gSPDisplayList((*(Gfx **) &D_800D0510)++, D_80094E38);
     gSPDisplayList((*(Gfx **) &D_800D0510)++, D_80094EC0);
@@ -3141,11 +3182,11 @@ void func_83306D0C(void) {
         }
         (*holdTimer) = 0;
         func_87F034CC(&D_8330AC38.pool);
-        M2C_FIELD(&D_8330AA70, u8 *, 0x1D) = 0xFF;
-        M2C_FIELD(&D_8330AA70, f32 *, 0x34) = 0.45f;
-        M2C_FIELD(&D_8330AA70, f32 *, 0x38) = (f32) M2C_FIELD(&D_8330AA70, f32 *, 0x34);
+        D_8330AA70[0].materialAlpha = 0xFF;
+        (*Frag57F32(D_8330AA70, 0x34)) = 0.45f;
+        (*Frag57F32(D_8330AA70, 0x38)) = (f32) (*Frag57F32(D_8330AA70, 0x34));
         M2C_FIELD(&D_8330A2B0, s32 *, 0) = 7;
-        M2C_FIELD(&D_8330AA70, f32 *, 0x30) = (f32) M2C_FIELD(&D_8330AA70, f32 *, 0x38);
+        (*Frag57F32(D_8330AA70, 0x30)) = (f32) (*Frag57F32(D_8330AA70, 0x38));
         *(Func833003B0Blob *) &sDialog = *(Func833003B0Blob *) D_8330907C;
         func_800225C4(10);
         StageContext_SetClearColor(1);
@@ -3586,9 +3627,9 @@ void func_83307088(void)
 
     }
   }
-  *((f32 *) (((u8 *) (&D_8330A4D0)) + 0x24)) = (f32) (*((f32 *) (((u8 *) (&D_8330A2B0)) + 0x70)));
-  *((f32 *) (((u8 *) (&D_8330A4D0)) + 0x28)) = (f32) (*((f32 *) (((u8 *) (&D_8330A2B0)) + 0x74)));
-  *((f32 *) (((u8 *) (&D_8330A4D0)) + 0x2C)) = (f32) (*((f32 *) (((u8 *) (&D_8330A2B0)) + 0x78)));
+  *Frag57F32(&D_8330A4D0, 0x24) = (f32) (*((f32 *) (((u8 *) (&D_8330A2B0)) + 0x70)));
+  *Frag57F32(&D_8330A4D0, 0x28) = (f32) (*((f32 *) (((u8 *) (&D_8330A2B0)) + 0x74)));
+  *Frag57F32(&D_8330A4D0, 0x2C) = (f32) (*((f32 *) (((u8 *) (&D_8330A2B0)) + 0x78)));
 }
 /* mkdraft:func_83307088 end */
 
@@ -3606,7 +3647,7 @@ void func_833078C4(void) {
 
     switch (D_8330A2C0) {                           /* irregular */
     case 1:
-        selection = (s32)D_8330A680 >> 0x10;
+        selection = D_8330A680 >> 0x10;
         switch (selection) {                         /* irregular */
         case 8:
             Audio_SetPreset(6);
@@ -3642,7 +3683,7 @@ void func_833078C4(void) {
         }
         break;
     case 2:
-        selection2 = (s32)D_8330A7E8 >> 0x10;
+        selection2 = D_8330A7E8 >> 0x10;
         switch (selection2) {                         /* irregular */
         case 0:
             Audio_SetPreset(7);
@@ -3659,7 +3700,7 @@ void func_833078C4(void) {
         }
         break;
     case 3:
-        if (((s32)D_8330A950 >> 0x10) == 105) {
+        if ((D_8330A950 >> 0x10) == 105) {
             Audio_SetPreset(11);
         }
         break;
@@ -3767,7 +3808,7 @@ s32 func_83307C7C(s32 arg0) {
         func_8003F1DC(D_8330AA70);
         func_80021ED8(0x56);
         *(Func83307C7CBlob48 *)&sDialog = *(Func83307C7CBlob48 *)D_8330907C;
-        *(Func83307C7CBlob110 *)&D_8330A2B0 = *(Func83307C7CBlob110 *)D_83308F68;
+        *(Func83307C7CBlob110 *)&D_8330A2B0 = *(Func83307C7CBlob110 *)&D_83308F68;
         D_833090D4 = 0x4000;
         D_833090D8 = 0;
         S32(0x3C) = 0;
@@ -4028,7 +4069,7 @@ s32 func_8330853C(s32 arg0, u8 *arg1) {
         *(s16 *)&D_8330AC68 = 0;
         *(s16 *)((u8 *)&D_8330AC68 + 2) = -1;
         *(u8 *)((u8 *)&D_8330AC68 + 4) = 1;
-        D_83308E34 = &D_8330AC68;
+        D_83308E34 = (u8 *)&D_8330AC68;
     } else {
         func_80057908((*(s8 *)(D_83308E34 + 0x5C) - 1) & 0xFF);
     }
