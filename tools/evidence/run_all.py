@@ -5,7 +5,7 @@ merged coverage (tools/evidence/report.py).
 Usage:
   tools/evidence/run_all.py <out dir> [--bin build-evidence/diaulos] [--rom ROM] [--jobs N] [--all] [--timeout SECONDS]
                             [--render] [--render-every N] [--replays DIR] [--callgraph callgraph.json] [--no-report]
-                            [name ...]
+                            [--quick] [name ...]
 Each entry of replays/replays.txt ("name [stopframe] [long] [KEY=value ...]  # comment") runs replays/<name>.rec from a
 fresh copy of replays/<name>.flash (else replays/default.flash, else a blank save) up to its stop frame (default the
 recording's "# end"), with its KEY=value settings in the environment. "long" entries run only with --all or when named
@@ -18,6 +18,10 @@ check: a hang ends at its time limit, --timeout or else 3x the replay's last pip
 --render-every N (implies --render) draws every Nth: --render-every 1 is the milestone check (README, "Milestone check:
 proven coverage"). The entry's own KEY=value settings win. Debug-flag ROM
 entries (debug_*) need their own ROM: run them on a separate pass with --rom.
+Replays start longest first (their last pipeline time, tools/select_replays.py index; one the index does not know
+first of all), so a long one does not start last and hold up the end.
+--quick runs only the quick set (tools/quick_set.py: the fewest replay-seconds that reach every function the last full
+pipeline reached, about half the time), plus any replay the index does not know or that did not end ok last time.
 Output: <out dir>/runs/<name>/ (tools/evidence/run.py output), <out dir>/summary.json, and the report in <out dir>
 (COVERAGE.md, coverage.json, UNREACHED.md). A run that crashes, freezes or times out is listed in the report; the exit
 status is 1 then. When <out dir> is under scratch/replay-coverage, tools/scratch_cleanup.py --apply runs at the end
@@ -31,6 +35,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 from evcommon import DEFAULT_BIN, REPLAYS, ROOT, default_rom, end_frame, manifest
 import run as evrun
+from quick_set import quick_set
+from replay_timeouts import known_seconds
 
 
 def fixture(value, replays):
@@ -84,7 +90,7 @@ def main():
     out = os.path.abspath(argv.pop(0))
     args = {"out": out, "bin": DEFAULT_BIN, "rom": default_rom(), "timeout": None, "replays": REPLAYS,
             "render_every": None, "render": False}
-    jobs, run_all, report, callgraph, names = None, False, True, None, []
+    jobs, run_all, report, callgraph, names, quick = None, False, True, None, [], False
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -94,6 +100,8 @@ def main():
             args["render"] = True
         elif a == "--no-report":
             report = False
+        elif a == "--quick":
+            quick = True
         elif a in ("--bin", "--rom", "--timeout", "--replays", "--jobs", "--callgraph", "--render-every"):
             v = argv[i + 1]
             i += 1
@@ -119,8 +127,16 @@ def main():
     unknown = [n for n in names if n not in listed]
     if unknown:
         sys.exit("not in replays.txt: %s" % ", ".join(unknown))
+    if quick:
+        qs, known = quick_set()
+        if qs is None:
+            sys.exit("--quick needs the selection index: tools/select_replays.py index --pipeline <full pipeline dir>")
+        qs = set(qs)
+        todo = [t for t in todo if t[0] in qs or t[0] not in known]
     if not todo:
         sys.exit("no matching replays")
+    secs = known_seconds()
+    todo.sort(key=lambda t: -secs.get(t[0], float("inf")))  # (longest first; ThreadPoolExecutor starts them in order)
     os.makedirs(out, exist_ok=True)
     start = time.time()
     rows = []
