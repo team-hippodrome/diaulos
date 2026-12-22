@@ -26,6 +26,8 @@
 //   Johto clear scene), and after the Kanto cup the player stays in the castle, where the Elite Four's intro plays on
 //   the Johto map. The 5th cup stands for Red's clear wherever the game asks for it (the Rival, the round's clear
 //   marks, Round 2: Port_GlcCup_CastleBeaten), so the Rival and Round 2 follow the cup progress, not the save.
+// - The 3rd, 4th and 5th cups end like a Stadium cup: the victory parade of the player's six Pokémon (67F00.c state 14,
+//   fragment67's champion scene) on the last battle's stage, then the castle's CLEAR! banner in place of the trophy.
 #include <stdio.h>
 #include <string.h>
 
@@ -34,6 +36,8 @@
 
 #include "enhancements/enhancements.h"
 #include "DiaulosPort.h"
+#include "language_rom.h"       // Port_GameTextString
+#include "localized_textures.h" // Port_LocalizedTextures_CastleCupTitle
 
 #define ROW_SIZE 0x98
 #define CUP_FIGHTS 8
@@ -359,6 +363,20 @@ s32 Port_GlcCup_SameCup(s32 gymA, s32 gymB) {
 
 s32 Port_GlcCup_CupOfGym(s32 gym) {
     return Port_GlcCup_Active() ? CupOfGym(gym) : -1;
+}
+
+static s32 CupOfBattle(u16 code, s32 gym) {
+    return (code & 0xFF00) == 0x300 ? Port_GlcCup_CupOfGym(gym) : -1;
+}
+const char* Port_GlcCup_NameText(u16 code, s32 gym) {
+    static const char* const kNames[] = { "PORT_CASTLE_CUP_1", "PORT_CASTLE_CUP_2", "PORT_CASTLE_CUP_3",
+                                          "PORT_CASTLE_CUP_4", "PORT_CASTLE_CUP_5" };
+    s32 cup = CupOfBattle(code, gym);
+    return cup >= 0 ? Port_GameTextString(kNames[cup]) : NULL;
+}
+void* Port_GlcCup_NamePicture(u16 code, s32 gym) {
+    s32 cup = CupOfBattle(code, gym);
+    return cup >= 0 ? Port_LocalizedTextures_CastleCupTitle(cup) : NULL;
 }
 
 s32 Port_GlcCup_EntryGym(s32 cup) {

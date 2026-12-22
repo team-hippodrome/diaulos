@@ -100,12 +100,21 @@ A 900 shot:f8_start
 sync:cmd 120 A 60 CU 1500 shot:f8_k1
 sync:cmd 120 A 60 CU 1500 shot:f8_k2
 sync:cmd 120 A 60 CU 1500 shot:f8_k3
-1200 shot:f8_win
-1600 shot:f8_menu
-A 400 shot:f8_next1
-A 400 shot:f8_next2
-A 400 shot:f8_team
-A 60 CL 60 CU 400
-1200 shot:after1
-1200 shot:after2
-1200 shot:after3
+# the victory parade (six Pokémon, about 190 frames each), then the castle's CLEAR! banner and the map (cup 5: White City)
+1000 shot:parade_0
+100 shot:parade_1
+100 shot:parade_2
+100 shot:parade_3
+100 shot:parade_4
+100 shot:parade_5
+100 shot:parade_6
+100 shot:parade_7
+100 shot:parade_8
+100 shot:parade_9
+100 shot:parade_10
+100 shot:parade_11
+200 shot:after1
+200 shot:after2
+200 shot:after3
+200 shot:after4
+200 shot:after5

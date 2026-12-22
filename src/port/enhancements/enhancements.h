@@ -248,6 +248,10 @@ void Port_GlcCup_SetFinalClearBanner(int32_t on);
 int32_t Port_GlcCup_CastleBeaten(int32_t round2, int32_t saveBeaten); // Red's clear, or the 5th cup in the Cup format
 int32_t Port_GlcCup_Round2Open(void);                                // Round 2 open (the Round 1 Rival beaten)
 int32_t Port_GlcCup_CupOfGym(int32_t gym); // -1: not in the Cup format or not a castle gym
+// The cup a castle battle (the battle prep state's battle code and gym) belongs to, by name: 1ST JOHTO CUP ... ELITE 4
+// CUP, as game text or as the picture the metal plates show. NULL: not in the Cup format, the gym's own name stands.
+const char* Port_GlcCup_NameText(uint16_t code, int32_t gym);
+void* Port_GlcCup_NamePicture(uint16_t code, int32_t gym);
 int32_t Port_GlcCup_EntryGym(int32_t cup);
 int32_t Port_GlcCup_NextEntryGym(int32_t gym); // after a Johto cup is cleared: the next Johto cup's first gym (else -1)
 int32_t Port_GlcCup_FightSource(int32_t cup, int32_t index, int32_t* gym, int32_t* row, int32_t* count);

@@ -18,6 +18,15 @@ F67ChampionScene gF67Champion;
 static void *sBinArchive;
 static void *sMessagePanel;
 
+// PORT: the parade after a cup of the castle's Cup format (67F00.c state 14, glc_cups.c) has a castle battle code
+// (0x300) where the Stadium cups have theirs (0..3). There is no trophy, title image or save record for a castle cup:
+// after the sixth Pokemon the scene fades to black and ends, and the castle's own CLEAR! banner (fragment1) closes it.
+#define F67_CHAMPION_STATE_DONE 11
+#define F67_CASTLE_FADE_FRAMES 0x20 // as the cups' scene leaves (func_82905488)
+static s32 ChampionScene_IsCastleParade(void) {
+    return (*(u16 *)D_82919C14 & 0xFF00) == 0x300;
+}
+
 void func_82902FE0(f32 *arg0, f32 *arg1, s16 arg2) {
     s32 index;
 
@@ -758,6 +767,7 @@ void func_82904D78(F67ChampionScene *arg0) {
 
 extern void StageContext_SetClearColor(s32);
 extern void StageFade_StartFromTransparent(s32);
+extern void func_800225C4(s32);
 void func_82904E9C(F67ChampionScene *arg0) {
     s16 limit;
     s32 hit;
@@ -771,12 +781,20 @@ void func_82904E9C(F67ChampionScene *arg0) {
     if (hit) {
         arg0->state = 1;
         arg0->timer = 0xE;
-        if (arg0->mode == 5) {
-            StageContext_SetClearColor(0xFFFF);
-        } else {
+        if (arg0->mode == 5 && ChampionScene_IsCastleParade()) {
+            // PORT: the castle's parade ends here: to black (not the closing shot's white), the music with it
+            arg0->timer = F67_CASTLE_FADE_FRAMES;
             StageContext_SetClearColor(1);
+            StageFade_StartFromTransparent(F67_CASTLE_FADE_FRAMES - 2);
+            func_800225C4(F67_CASTLE_FADE_FRAMES);
+        } else {
+            if (arg0->mode == 5) {
+                StageContext_SetClearColor(0xFFFF);
+            } else {
+                StageContext_SetClearColor(1);
+            }
+            StageFade_StartFromTransparent(0xC);
         }
-        StageFade_StartFromTransparent(0xC);
     }
     if (arg0->timer >= limit / 3) {
         func_82907188();
@@ -794,6 +812,10 @@ void func_82904F78(F67ChampionScene *arg0) {
     }
     active = arg0->timer != 0;
     arg0->timer--;
+    if (!active && arg0->mode == 5 && ChampionScene_IsCastleParade()) {
+        arg0->state = F67_CHAMPION_STATE_DONE; // PORT: no closing shot (func_829053F8 leaves)
+        return;
+    }
     if (!active) {
         arg0->mode++;
         if (arg0->mode == 6) {
@@ -875,6 +897,11 @@ void func_829051AC(void) {
 
     StageContext_SetClearColor(1);
     StageFade_StartFromOpaque(0x10);
+    if (ChampionScene_IsCastleParade()) {
+        // PORT: the Cup format keeps its progress beside the save (glc_cups.c) and never writes the cups' records
+        func_80021ED8(0x46);
+        return;
+    }
     if (D_82919C14->unk_06 != 0) {
         func_80055EF0(&D_82919C20, 1);
     } else {
@@ -952,6 +979,9 @@ void func_829053F8(void) {
         if ((D_80087200->buttonsPressed & 0xD000) && (gF67Champion.state == 0xA)) {
             var_s0 = 0;
         }
+        if (gF67Champion.state == F67_CHAMPION_STATE_DONE) { // PORT: the castle's parade, already faded out
+            break;
+        }
         func_82904208();
     } while (var_s0 != 0);
 }
@@ -961,6 +991,9 @@ extern void func_800225C4(s32);
 void func_82905488(void) {
     s32 i;
 
+    if (gF67Champion.state == F67_CHAMPION_STATE_DONE) { // PORT: the castle's parade, already faded out
+        return;
+    }
     StageFade_StartFromTransparent(0x20);
     func_800225C4(0x20);
     for (i = 0; i < 0x20; i++) {
@@ -982,6 +1015,9 @@ void func_829054F8(void) {
 
     if (*(u16 *)D_82919C14 == 0) {
         D_82919C10 = 0;
+    }
+    if (ChampionScene_IsCastleParade()) {
+        D_82919C10 = 0; // PORT: any row: its trophy is loaded with the scene but the castle's parade never shows it
     }
     if (*(u16 *)D_82919C14 == 3) {
         D_82919C10 = 1;

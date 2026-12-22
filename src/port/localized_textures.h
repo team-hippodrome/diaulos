@@ -17,6 +17,9 @@ void Port_LocalizedTextures_Apply(int file, uint8_t* data);
 // A JPEG picture (ROM table entry 13) the game decoded into 16x16 RGBA16 tiles: How to play's blank photos get a note
 // saying a Japanese ROM has them
 void Port_LocalizedTextures_ApplyPhoto(int file, uint8_t* tiles);
+// The name of the Gym Leader Castle's cup 0-4 in the current text language, as a picture like the ROM's gym names (its
+// 8-byte header, then its texels; NULL if the file is missing). It stays valid for good.
+void* Port_LocalizedTextures_CastleCupTitle(int cup);
 
 #ifdef __cplusplus
 }
