@@ -8,6 +8,8 @@ Usage: ROM=/path/to/baserom.z64 tools/evidence/misc_dead.py
 2. Fragment12_Draw{Choice,CompactChoice,Message,CompactValueMessage}Panel (fragment 12) call func_81607DB0 only when their
    `translucent` argument is non-zero: every call of the five panel functions in the sources passes the literal 0, and no ROM
    word names them.
+3. func_8F90083C's `value >= 0x100` branch (GB-SRAM editor): the hex editor has numeric.last = 1, so two digits of 0..15 build
+   the confirmed value (at most 0xFF).
 """
 import os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -34,4 +36,18 @@ for fn, pos in PANELS.items():
             calls.append((rel, ln, args[pos] if len(args) > pos else None))
     ok(calls and all(c[2] == "0" for c in calls), "%s: %d calls, translucent argument %s" % (fn, len(calls), sorted({c[2] for c in calls})))
     ok(P.rom_hits(fn) in (0, None), "no ROM word names %s" % fn)
+
+print("3. GB-SRAM editor (fragment 78): the entered value is at most 0xFF")
+F78 = "game/src/fragments/debug_gb_sram_editor/fragment78_code.c"
+t = "\n".join(src.files[F78]) if F78 in src.files else None
+ok(t is not None, "fragment78_code.c is in the source set")
+if t:
+    ok(re.findall(r"numeric\.last\s*=(?!=)\s*([^;]+);", t) == ["1"], "numeric.last is assigned once, to 1 (two hex digits)")
+    ok(len(re.findall(r"numeric\.selected\s*(?:=(?!=)|\+\+|--)", t)) == 5, "numeric.selected is only reset to 0 or stepped inside 0..last (5 writes)")
+    ok("numeric.selected > state->numeric.last" in t and "numeric.selected < 0" in t, "selected is clamped to 0..last")
+    ok("digits[state->numeric.selected] >= 16" in t and "digits[state->numeric.selected] < 0" in t, "a digit wraps within 0..15 on UP/DOWN")
+    ok(len(re.findall(r"digits\[[^\]]*\]\s*(?:=(?!=)|\+\+|--)", t)) == 5, "digits are written only by the 2 step handlers (++/--, 4 lines incl. wraps) and the %16 init")
+    ok("value % 16" in t, "the initial digits are the value's nibbles (value % 16)")
+    ok(re.findall(r"words\[5\]\s*=(?!=)", t) == ["words[5] =", "words[5] ="], "words[5] is only clamped to 0 / 0xFF by func_8F90083C")
+    ok(re.search(r"for \(index = state->numeric.last; index >= 0; index--\) \{\s*value = value \* 16 \+ state->numeric.digits\[index\];", t), "the confirmed value is built from digits[last..0] only")
 ok.finish()
