@@ -352,6 +352,7 @@ s32 func_84300928(u8 arg0) {
     return 1;
 }
 
+extern Fragment81TypeRow D_84302564[];
 extern s32 func_84300648(u8);
 extern void func_84300200(u8 *, u8);
 void func_843009A4(u8 arg0) {
@@ -361,7 +362,9 @@ void func_843009A4(u8 arg0) {
 
     if (arg0 > 0 && arg0 < 0xFC) {
         result = func_84300648(arg0);
-        first = ((Fragment81Row *)D_84302566)[D_84302C88.selector].value;
+        // PORT: the class's stat total cutoff (retail: a u16 view of D_84302564 + 2 with the N64's 148-byte rows; the
+        // host's rows hold 8-byte pointers, so every class past the first read 0 or another class's cutoff)
+        first = D_84302564[D_84302C88.selector].stat_cutoff;
         limit = D_84302C88.stat_limit;
         if ((first < limit && result < limit) || (first >= limit && result >= limit)) {
             func_84300200(D_84303008, arg0);
@@ -371,7 +374,6 @@ void func_843009A4(u8 arg0) {
     }
 }
 
-extern Fragment81TypeRow D_84302564[];
 void SpeciesCandidates_AddType_fragment81(u8 type, s32 force) {
     Fragment81TypeRow *row = &D_84302564[D_84302C88.selector];
     s32 i;
