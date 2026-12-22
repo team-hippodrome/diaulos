@@ -26,6 +26,8 @@
 //   Johto clear scene), and after the Kanto cup the player stays in the castle, where the Elite Four's intro plays on
 //   the Johto map. The 5th cup stands for Red's clear wherever the game asks for it (the Rival, the round's clear
 //   marks, Round 2: Port_GlcCup_CastleBeaten), so the Rival and Round 2 follow the cup progress, not the save.
+// - The 3rd, 4th and 5th cups end like a Stadium cup: the victory parade of the player's six Pokémon (67F00.c state 14,
+//   fragment67's champion scene) on the last battle's stage, then the castle's CLEAR! banner in place of the trophy.
 #include <stdio.h>
 #include <string.h>
 
