@@ -64,6 +64,7 @@ set(PORT_MAIN_SOURCES
   src/port/pacing.cpp
   src/port/interp.cpp
   src/port/rom_check.cpp
+  src/port/european_rom.cpp
   src/port/shader_warmup.cpp
   src/port/stubs.c
   src/port/bot_state.c

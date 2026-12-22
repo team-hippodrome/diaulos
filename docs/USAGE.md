@@ -9,20 +9,25 @@ also require your own Game Boy ROMs and saves.
 
 ### 1. Verify your ROM
 
-Diaulos runs on the **US release** of Pokémon Stadium 2 only, in **big-endian `.z64` format**, 64 MiB
-(67,108,864 bytes):
+Diaulos runs on the **US release** or the **European English release** of Pokémon Stadium 2, in **big-endian `.z64`
+format**, 64 MiB (67,108,864 bytes). You need one of them:
 
 | Release | SHA-1 |
 | --- | --- |
 | USA | `d8343e69a7dc63b869cf6361d87cde64444281d3` |
+| Europe (English) | `f6a7e8146433a48bf101722e30bf86311a641f7b` |
 
-The same dump with jrra's Debug Menu Patch v1 is accepted too. The launcher verifies the dump before starting.
+The game is the same with either: the European release runs at 60 Hz, at the US release's speed. It keeps its own sound
+sequences, which were timed for 50 Hz, so some sound effects come up to about a third of a second later.
+
+The US dump with jrra's Debug Menu Patch v1 is accepted too. The launcher verifies the dump before starting.
 Other revisions and regions, other patched ROMs, and byte-swapped `.n64` or `.v64` files are not accepted.
 
 #### Language ROMs (optional)
 
-The game's text can come from another official Stadium 2 ROM you own, side-loaded beside the US ROM. The US ROM still
-runs the game; the language ROM supplies its text, the pictures with words on them and its announcer:
+The game's text can come from another official Stadium 2 ROM you own, side-loaded beside the US or European
+English ROM. That ROM still runs the game; the language ROM supplies its text, the pictures with words on them and its
+announcer:
 
 | Release | SHA-1 |
 | --- | --- |
@@ -32,8 +37,8 @@ runs the game; the language ROM supplies its text, the pictures with words on th
 | Italy | `4926db649c76521f61ae51c13e452a2c8001354c` |
 | Japan | `05682e60b13479ca1c54656e5a5b1ee6d099c1a4` |
 
-Put the ROM in the same folder as the US ROM, then pick it from **Language** in the launcher. The same menu offers
-AI translations of the US text (Spanish, Japanese, Portuguese, German, Korean, French and Italian) when no language
+Put the ROM in the same folder as the ROM the game runs from, then pick it from **Language** in the launcher. The same
+menu offers AI translations of the US text (Spanish, Japanese, Portuguese, German, Korean, French and Italian) when no language
 ROM is chosen. The game's own Options menu can switch the text language and the announcer in game.
 
 The launcher itself is in your system's language when it is one of the eight (English, Spanish, Japanese, Portuguese,

@@ -42,6 +42,8 @@ void Shutdown();
 
 // Cartridge ROM image the game reads through PI DMA (osEPiStartDma).
 bool LoadRom(const char* path);
+// after LoadRom: rearranges a European English ROM into the US ROM's layout (european_rom.h); false for any other ROM
+bool UseUsRomLayout();
 // a file in the app's data folder (next to plethron.cfg.json: SHIP_HOME, e.g. the macOS app's Application Support)
 std::string AppPath(const char* name);
 // The game picture's shape (Engine.cpp): 0 = 4:3, 1 = 16:9. ApplyAspect hands it to the renderer.
