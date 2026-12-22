@@ -1,4 +1,5 @@
 #include "global.h"
+#include "showdown_battle.h" // PORT: a rules file's types
 #include "638E0.h"
 #include "4CC20.h"
 
@@ -21,7 +22,7 @@ u8 func_80062D20(u8 arg0) { extern u8 D_8009782A[]; if (arg0 > 0 && arg0 < 0xFC)
 
 u8 func_80062D5C(u8 arg0) { extern u8 D_8009782B[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782B[arg0 * 6]; return 0; }
 
-u8 func_80062D98(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782C[arg0 * 6]; return 0xFF; }
+u8 func_80062D98(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveType(arg0, D_8009782C[arg0 * 6]); /* PORT: a rules file's type (src/port/showdown_rules.cpp) */ return 0xFF; }
 
 u8 func_80062DD4(u8 arg0) { extern u8 D_8009782D[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782D[arg0 * 6]; return 0; }
 

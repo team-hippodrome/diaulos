@@ -1,0 +1,12 @@
+{
+ "1P": [
+  { "species": "gengar", "moves": ["lick", "nightshade", "thunderbolt", "hypnosis"] },
+  { "species": "dragonite", "moves": ["wrap", "agility", "blizzard", "hyperbeam"] },
+  { "species": "beedrill", "moves": ["twineedle", "poisonsting", "swordsdance", "agility"] }
+ ],
+ "2P": [
+  { "species": "alakazam", "moves": ["psychic", "recover", "reflect", "kinesis"] },
+  { "species": "tauros", "moves": ["bodyslam", "hyperbeam", "earthquake", "blizzard"] },
+  { "species": "venusaur", "moves": ["razorleaf", "sleeppowder", "leechseed", "toxic"] }
+ ]
+}

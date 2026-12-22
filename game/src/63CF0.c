@@ -1,4 +1,5 @@
 #include "global.h"
+#include "showdown_battle.h" // PORT: a rules file's types
 #include "63CF0.h"
 #include "4CC20.h"
 
@@ -90,6 +91,9 @@ s32 Type_ChartIndexToId(s32 arg0) {
 // PORT: func_8004C874 is declared in port_types.h
 char *func_80063270(u8 arg0) {
     void *result; // PORT: a pointer (was 32-bit)
+    if (arg0 == SHOWDOWN_TYPE_FAIRY) { // PORT: only a rules file has it (src/port/showdown_rules.cpp)
+        return "FAIRY";
+    }
     if (arg0 < 0x1C) {
         result = func_8004C874(0xC, D_80097FD8[Type_IdToChartIndex(arg0)]);
         if (result != 0) {
@@ -102,7 +106,7 @@ char *func_80063270(u8 arg0) {
 
 u8 func_800632CC(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
     u16 result = 10;
-    u8 *entry = D_80097E90;
+    u8 *entry = (u8 *)Port_ShowdownBattle_TypeChart(D_80097E90); // PORT: a rules file's chart (src/port/showdown_rules.cpp)
     s32 hasDamage = 1;
 
     if (*arg0 == 0) {
@@ -141,7 +145,7 @@ u8 func_800632CC(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
 
 u8 func_80063454(u8 arg0, u8 arg1, u8 arg2, s32 arg3) {
     u16 result = 10;
-    u8 *entry = D_80097E90;
+    u8 *entry = (u8 *)Port_ShowdownBattle_TypeChart(D_80097E90); // PORT: a rules file's chart (src/port/showdown_rules.cpp)
     if (((arg3 == 0) && ((arg0 == 0) || (arg0 == 1))) && ((arg1 == 8) || (arg2 == 8))) {
         if (!arg0) {
         }
@@ -160,7 +164,7 @@ u8 func_80063454(u8 arg0, u8 arg1, u8 arg2, s32 arg3) {
 
 u8 func_80063550(u8 arg0, u8 arg1) {
     u8 *entry;
-    entry = D_80097E90;
+    entry = (u8 *)Port_ShowdownBattle_TypeChart(D_80097E90); // PORT
     if (((arg0 == 0) || (arg0 == 1)) && (arg1 == 8)) {
         return 0;
     }
