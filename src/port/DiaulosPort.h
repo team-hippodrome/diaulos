@@ -72,6 +72,7 @@ void Port_DebugMenu_RunExtra(int index);
 // The debug menu's Battle Debug (debug_battle.c): whether its battle runs, and battle prep's table load
 // (fragment20_1280F0.c), which serves the extra castle trainers' rows.
 int Port_BattleDebug_Active(void);
+int Port_BattleDebug_TakePlayerRoll(void);
 void* Port_BattleDebug_LoadTable(void* archive, int file);
 // The debug menu's Move Debug (debug_move.c): one Pokémon and one move on both sides of a classroom battle, so the
 // move plays both ways (its user's animation, then the same Pokémon's hit reaction). While its battle runs, every
@@ -264,7 +265,7 @@ void Port_XcheckBattleStart(void);                                  // Battle_In
 unsigned int Port_XcheckOsGetCount(int fn, const char* name, unsigned int count); // a seeded osGetCount() caller
 void Port_XcheckFragmentMapped(unsigned int id);                    // Memmap_SetFragmentMap: mini-game fragments
 void Port_XcheckApplyMoves(uint8_t* const teams[2]);               // before Battle_InitState copies the active rows
-void Port_XcheckGameConfirm(void); // func_87E07330: the select screen confirmed a game
+void Port_XcheckCastRoll(void); // func_87F0EA40: the select screen picks each seat's Pokémon for the mini-games
 void Port_XcheckPartyRoll(void);   // RecordSelection_PrepareTwoParties: Battle Now!'s random teams are drawn
 void Port_XcheckGreetingRoll(void); // RecordText_SelectAndMeasure / func_82602E14: the battle-prep greetings' guRandom
 unsigned char Port_ReplayRetraces(unsigned char retraces); // the display worker's frame under PORT_RETRACES
@@ -275,6 +276,7 @@ void Port_XcheckAnimationRecord(int side1, int index);
 void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, const float* at);
 void Port_XcheckCommandStart(void);                                 // func_84134098(0): 1P's action is asked for
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);           // the hit check's accuracy roll (PORT_XCHECK_HIT)
+unsigned int Port_XcheckEffectRoll(unsigned int roll);             // the effect chance roll (PORT_XCHECK_EFFECT)
 void Port_SyncEvent(const char* name); // tools/screen_diff sync points (os_devices.cpp, PORT_SYNC)
 // Move-animation frame capture and battle boot (Plethron's xcheck.cpp; not ported: always off, src/port/stubs.c)
 int Port_XcheckWantDraw(void);

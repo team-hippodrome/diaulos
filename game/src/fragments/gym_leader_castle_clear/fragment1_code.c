@@ -604,10 +604,13 @@ void func_83501DC0(void) {
                     func_800226C0(0x66);
                     D_83503BCC = 1;
                     func_8003F114(&D_83503F70, 0, -1, gCastleClear_83503F6C);
-                    ((f32 *)&D_83503F70)[10] = 115.0f;
-                    ((f32 *)&D_83503F70)[14] = 3.3f;
-                    ((f32 *)&D_83503F70)[13] = ((f32 *)&D_83503F70)[14];
-                    ((f32 *)&D_83503F70)[12] = ((f32 *)&D_83503F70)[13];
+                    // PORT: by field (were f32 words at N64 +0x28 and +0x30..0x38): the host node is larger, and +0x30 is
+                    // modelId's word, so the raw stores gave the node a model id (16480..16489) and the draw crashed
+                    S1_unk_D_86002F58_004_000 *clearNode = (S1_unk_D_86002F58_004_000 *)&D_83503F70;
+                    clearNode->unk_024.y = 115.0f;
+                    clearNode->unk_030.z = 3.3f;
+                    clearNode->unk_030.y = clearNode->unk_030.z;
+                    clearNode->unk_030.x = clearNode->unk_030.y;
                 }
                 D_83503BE4 = 1.4f;
             }
@@ -615,8 +618,8 @@ void func_83501DC0(void) {
         scale = BA8(0x3C, f32) + 0.4;
         if (BA8(0x24, s32) == 1) {
             n = (s16)(sAngle + 0x400);
-            ((f32 *)&D_83503F70)[13] = D_80087E50[(u16)n >> 4] * 0.15 + 3.5;
-            ((f32 *)&D_83503F70)[12] = ((f32 *)&D_83503F70)[13]; sAngle = n;
+            ((S1_unk_D_86002F58_004_000 *)&D_83503F70)->unk_030.y = D_80087E50[(u16)n >> 4] * 0.15 + 3.5; // PORT: by field (was f32 word 13)
+            ((S1_unk_D_86002F58_004_000 *)&D_83503F70)->unk_030.x = ((S1_unk_D_86002F58_004_000 *)&D_83503F70)->unk_030.y; sAngle = n;
         }
         y = (s32)((184.0f - 55.0f * scale) + ((184.0f > 55.0f * scale) ? 0.5f : -0.5f));
         for (i = 0; i < 11; i++) {

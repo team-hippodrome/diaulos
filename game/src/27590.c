@@ -76,6 +76,23 @@ void Audio_DebugSampleHistogram(u8 mode) {
     }
 }
 
+// PORT: the sound effect table D_80090D28 (16 bytes per sound, unk_D_80090D28 in 27590.h) is lifted as bytes, so it
+// keeps the N64's big-endian order. Its byte fields read as they are; the pitch (f32 at +4) and the channel mask (u16 at
+// +0xA) are read through these. Read natively, the pitch was a tiny denormal that the clamp below turned into 0.01:
+// every effect played at 1/100 of its pitch, a faint rumble (the Mini-Game Park's cursor and confirm sounds, among
+// others). The mask picked the wrong channels too (0x3000 for 0x0030).
+static f32 SfxTable_Pitch(u16 sound) {
+    u32 bits = Port_ReadBE32((u8 *)D_80090D28 + sound * 16 + 4);
+    f32 pitch;
+
+    memcpy(&pitch, &bits, sizeof(pitch));
+    return pitch;
+}
+
+static u16 SfxTable_Channels(u16 sound) {
+    return Port_ReadBE16((u8 *)D_80090D28 + sound * 16 + 0xA);
+}
+
 void Audio_ProcessChannelEvent(AudioChannelEvent *event, s32 arg1) {
     PackedRecord *entry;
     if (event->slot == 15) {
@@ -148,7 +165,7 @@ void Audio_UpdateEventVoiceParameters(void *arg0, u8 channel, u8 reset) {
         ((u8 *)(&sSfxChannelRecords[channel]))[0] = ((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 1];
         ((s8 *)(&sSfxChannelRecords[channel]))[1] = ((s8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 8];
     }
-    *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = *(f32 *)((u8 *)D_80090D28 + ((AudioVoiceParameters *)arg0)->sound * 16 + 4) * ((AudioVoiceParameters *)arg0)->pitch;
+    *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = SfxTable_Pitch(((AudioVoiceParameters *)arg0)->sound) * ((AudioVoiceParameters *)arg0)->pitch;
     if (*(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) > 4.0) {
         *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = 4.0f;
     } else if (*(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) < 0.01) {
@@ -456,11 +473,11 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
     if (event->sound >= total) event->sound = total - 1;
     event->count = 0;
     for (i = 0; i < 16; i++) {
-        if ((((unk_D_80090D28 *)D_80090D28)[event->sound].unk_0A >> i) & 1) {
+        if ((SfxTable_Channels(event->sound) >> i) & 1) {
             event->count++;
         }
     }
-    event->mask = ((unk_D_80090D28 *)D_80090D28)[event->sound].unk_0A;
+    event->mask = SfxTable_Channels(event->sound);
     if (event->bank != 6 && ((D_80090D28[event->sound][13] >> 1) & 1)) {
         if ((u8)offset * event->count >= 49) return;
         for (i = 0; i < (u8)offset * event->count; i++) {
@@ -564,16 +581,18 @@ void func_80028014(void) {
     func_80018728(0xF1000000U, 0);
 }
 
+// The song sequence player 0 plays (its sequence id - 0x27, the song numbers func_80021ED8 takes), or 0 if it is off.
+// PORT: through the host AudioContext (was gAudioContext's N64 offsets: 0x346C = seqPlayers[0], whose first word's top
+// bit is `enabled`, and 0x3470 = its seqId). Read at those offsets on the host, it never named the playing song, so the
+// Mini-Game Park (func_87E00360: play song 0x48 unless it already plays) restarted its song on every return from a
+// game's instructions screen.
 s32 func_8002806C(void) {
-    u8 *base;
-    s32 result;
+    SequencePlayer *player = &gAudioContext.seqPlayers[0];
 
-    base = &D_8011BE90;
-    result = *(u8 *)(base + 0x3470) - 0x27;
-    if (((u32)*(s32 *)(base + 0x346C) >> 31) == 0) {
+    if (!player->enabled) {
         return 0;
     }
-    return result;
+    return player->seqId - 0x27;
 }
 
 void func_8002809C(void) {

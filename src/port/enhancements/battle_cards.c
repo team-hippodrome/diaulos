@@ -11,7 +11,9 @@
 // Block layouts (team D_841951F8, party rows, battle state D_84195208): project memory diaulos-battle-state-layout.
 //
 // Held items: the viewer's own are known from the start; the others' come up when a battle message names them (the
-// messages with the item-name token #42, see Port_EnhBattleText). The card keeps the item it brought,
+// messages with the item-name token #42, see Port_EnhBattleText), or when the viewer can work them out: a Quick Claw
+// (Port_EnhTurnOrder), a Bright Powder (Port_EnhSureHitMissed), a King's Rock (Port_EnhKingsRockFlinch); each only
+// once the party row is checked to really hold it (HoldsItem). The card keeps the item it brought,
 // also once it is eaten or stolen.
 //
 // Trainer memory: against a COM trainer of a cup (not the Challenge Cup, whose teams are random), a Gym Leader Castle
@@ -214,6 +216,22 @@ static struct {
     s32 card;
     u16 item;
 } sQuickClawSeen;
+// A Bright Powder the viewer can work out (see Port_EnhSureHitMissed), by the side whose move missed: put on the
+// target's card once the miss comes up on screen.
+static struct {
+    s32 pending;
+    s32 target;
+    s32 row;
+    u16 item;
+} sPowderMiss[2];
+// A King's Rock the viewer can work out (see Port_EnhKingsRockFlinch), by the side that flinches: put on the holder's
+// card once "<target> flinched!" comes up on screen.
+static struct {
+    s32 pending;
+    s32 holder;
+    s32 row;
+    u16 item;
+} sRockFlinch[2]; // by the side that flinches
 static const u8* sTransformedInto[2][6]; // a transformed card's target (its party row), for its model
 // Each side's Speed stage (-6..6) as the screen has shown it. The engine's (STATE_SPEED_STAGE) is already at the end of
 // the turn while it plays out (ICY WIND's drop, AGILITY's rise): the shown one moves when the message saying so comes
@@ -395,6 +413,8 @@ void Port_EnhBattleBegin(void) {
     if (sOrderSelect) Port_EnhOrderSelectEnd();
     sReady = 0;
     sSpeedSeen.pending = 0;
+    memset(sPowderMiss, 0, sizeof(sPowderMiss));
+    memset(sRockFlinch, 0, sizeof(sRockFlinch));
     if (D_841951F8[0] == NULL || D_841951F8[1] == NULL) {
         return;
     }
@@ -445,6 +465,19 @@ static hu_speed_mods ModsOf(s32 s) {
     return m;
 }
 
+// The sanity check behind every item the viewer works out (Quick Claw, Bright Powder, King's Rock): party row `row` of
+// side `s` really holds `item`, and it has the held effect `effect` (func_80063660). An inference that fails it (an
+// edge case the reasoning missed) is logged and dropped, so a card never shows an item its Pokémon does not hold.
+static s32 HoldsItem(s32 s, s32 row, u16 item, u8 effect, const char* why) {
+    const u8* r;
+    if (Team(s) == NULL || row < 0 || row >= Team(s)[TEAM_PARTY_COUNT]) return 0;
+    r = Row(s, row);
+    if (item != 0 && r[ROW_ITEM] == item && func_80063660((u8)item) == effect) return 1;
+    EnhLog("item sanity check failed (%s): side %d row %d holds item %u (effect %u), inferred item %u (effect %u)", why,
+           (int)s, (int)row, r[ROW_ITEM], func_80063660(r[ROW_ITEM]), item, effect);
+    return 0;
+}
+
 // Both used moves of the same priority bracket and Speed did not decide (Battle_SelectTurnOrder): a Quick Claw went off
 // for the side that moved first. Stadium 2 says nothing when it does, but the viewer can still work it out when the COM
 // moved first while even the top of its Speed estimate is below the viewer's Speed: then its card shows the item. When
@@ -457,7 +490,8 @@ static void QuickClawTurn(s32 h, s32 card, int order) {
     u8 item;
     if (order - 1 != h || func_8413202C() != 0) return; // the viewer moved first, or priority decided
     item = row[ROW_ITEM];
-    if (func_80063660(item) != ITEM_EFFECT_QUICK_CLAW || sSides[h].cards[card].item == item) return;
+    if (sSides[h].cards[card].item == item) return;
+    if (!HoldsItem(h, Team(h)[TEAM_ACTIVE], item, ITEM_EFFECT_QUICK_CLAW, "Quick Claw")) return;
     shown = hu_speed_shown(hu_card_shown_speed(&sSides[h].cards[card]), &hu_gb_speed_rules, ModsOf(h));
     if (shown.max >= mySpeed) return; // (a tie is a coin flip)
     sQuickClawSeen.pending = 1;
@@ -504,6 +538,8 @@ void Port_EnhTurnOrder(int order) {
     }
     sSpeedSeen.pending = 0;
     sQuickClawSeen.pending = 0;
+    memset(sPowderMiss, 0, sizeof(sPowderMiss));
+    memset(sRockFlinch, 0, sizeof(sRockFlinch));
     if (sHasKey) {
         Port_Enh_SaveMemory(); // last turn's moves and speeds (a battle can end by a reset)
     }
@@ -719,12 +755,101 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
     EnhLog("speed stage: side %d now %d (\"%s\")", (int)side, sShownStage[side], line);
 }
 
+// A move of 100% accuracy (not one that skips the roll, like SWIFT or FAINT ATTACK) missed while both sides' stages
+// still left it sure to hit: the user's accuracy at least neutral and the target's evasion no higher than that (all
+// shown on screen). Stadium 2 has no 1/256 miss (func_841284A4 skips the roll at 255), and moves that cannot connect
+// (FLY, DIG, PROTECT, DREAM EATER on an awake target) fail before the roll, so the only thing left that can make it
+// miss is the target's held BRIGHT POWDER: its card shows it once "<user>'s attack missed!" comes up.
+#define ITEM_EFFECT_BRIGHT_POWDER 0x4D // func_80063660: BRIGHT POWDER (item 3, -20 accuracy)
+#define TEXT_BUT_MISSED 85 // "But #26's attack missed!"
+#define TEXT_MISSED 86     // "#26's attack missed!"
+
+void Port_EnhSureHitMissed(int attacker, int target, int item) {
+    if (!sReady || attacker < 0 || attacker > 1 || target < 0 || target > 1 || attacker == target) return;
+    if (Team(target) == NULL || !HoldsItem(target, Team(target)[TEAM_ACTIVE], (u16)item, ITEM_EFFECT_BRIGHT_POWDER,
+                                           "Bright Powder")) {
+        return;
+    }
+    sPowderMiss[attacker].pending = 1;
+    sPowderMiss[attacker].target = target;
+    sPowderMiss[attacker].row = Team(target)[TEAM_ACTIVE];
+    sPowderMiss[attacker].item = (u16)item;
+    EnhLog("miss: side %d missed a sure hit on side %d row %d (item %d)", attacker, target, sPowderMiss[attacker].row,
+           item);
+}
+
+static void PowderMissText(s32 side, s32 textId) {
+    s32 t, c;
+    hu_card* card;
+    if ((textId != TEXT_MISSED && textId != TEXT_BUT_MISSED) || !sPowderMiss[side].pending) return;
+    sPowderMiss[side].pending = 0;
+    t = sPowderMiss[side].target;
+    c = CardOfRow(t, sPowderMiss[side].row);
+    if (c < 0) return;
+    card = &sSides[t].cards[c];
+    if (card->item != sPowderMiss[side].item) {
+        EnhLog("item: side %d card %d (species %u) holds item %u (a sure hit missed)", (int)t, (int)c, card->species,
+               sPowderMiss[side].item);
+    }
+    card->item = sPowderMiss[side].item;
+    if (sHasKey && t != sViewer) {
+        hu_tm_record_item(Port_Enh_Memory(), sKey, card->species, card->item);
+        Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
+    }
+}
+
+// A move with no flinch chance of its own (its command stream has no flinch command: not BITE, STOMP, SKY ATTACK,
+// SNORE...) made the target flinch: only the user's KING'S ROCK (command 0x44, BattleAnim_Table_84185F10_044) can
+// have done it. The flinch shows only if the target had not moved yet this turn, as "<target> flinched!": then the
+// user's card shows the item.
+#define ITEM_EFFECT_KINGS_ROCK 0x4B // func_80063660: KING'S ROCK (item 82, 30/256)
+#define TEXT_FLINCHED 90           // "#26 flinched!"
+
+void Port_EnhKingsRockFlinch(int attacker, int target, int item, int ownFlinchChance) {
+    if (!sReady || attacker < 0 || attacker > 1 || target < 0 || target > 1 || attacker == target) return;
+    if (ownFlinchChance) {
+        EnhLog("flinch: side %d by King's Rock, but the move can flinch on its own", target);
+        return;
+    }
+    if (Team(attacker) == NULL ||
+        !HoldsItem(attacker, Team(attacker)[TEAM_ACTIVE], (u16)item, ITEM_EFFECT_KINGS_ROCK, "King's Rock")) {
+        return;
+    }
+    sRockFlinch[target].pending = 1;
+    sRockFlinch[target].holder = attacker;
+    sRockFlinch[target].row = Team(attacker)[TEAM_ACTIVE];
+    sRockFlinch[target].item = (u16)item;
+    EnhLog("flinch: side %d by side %d row %d's King's Rock (item %d)", target, attacker, sRockFlinch[target].row, item);
+}
+
+static void RockFlinchText(s32 side, s32 textId) {
+    s32 h, c;
+    hu_card* card;
+    if (textId != TEXT_FLINCHED || !sRockFlinch[side].pending) return;
+    sRockFlinch[side].pending = 0;
+    h = sRockFlinch[side].holder;
+    c = CardOfRow(h, sRockFlinch[side].row);
+    if (c < 0) return;
+    card = &sSides[h].cards[c];
+    if (card->item != sRockFlinch[side].item) {
+        EnhLog("item: side %d card %d (species %u) holds item %u (a flinch with no flinch chance)", (int)h, (int)c,
+               card->species, sRockFlinch[side].item);
+    }
+    card->item = sRockFlinch[side].item;
+    if (sHasKey && h != sViewer) {
+        hu_tm_record_item(Port_Enh_Memory(), sKey, card->species, card->item);
+        Port_Enh_SaveMemory(); // (a reset can end the battle at any time)
+    }
+}
+
 void Port_EnhBattleText(int side, int textId, const char* line) {
     s32 c;
     u16 item;
     hu_card* card;
     if (!sReady || side < 0 || side > 1) return;
     SpeedStageText(side, textId, line);
+    PowderMissText(side, textId);
+    RockFlinchText(side, textId);
     if (!NamesItem(textId)) return;
     c = CardOfRow(side, sShownRow[side]);
     item = ItemNamedBy(textId, line);
@@ -909,9 +1034,11 @@ void Port_EnhBattleFrame(void) {
 
 // What side s's battle model shows from its species' battle cues (rows of 0x14 bytes: [0] animation, [1] event track,
 // -1 none): fainting (row 253, eyes at its byte 0xA: func_8411A3D4/func_8411A310), frozen (row 254 on frame 6, or 0
-// for the D_84183A50 species: func_84112464), asleep (row 261: its own animation for the func_84111C8C species,
-// otherwise the idle with the row's eyes: func_84112324).
+// for the D_84183A50 species: func_84112464), asleep (row 261, func_84112324: every species plays the row's animation,
+// for most the battle idle; Wigglytuff, Golbat, Primeape, Victreebel, Voltorb, Exeggutor, Weezing and Crobat have one of
+// their own. The func_84111C8C species leave out the row's eyes).
 #define CUE_ROW(n) ((n) * 0x14)
+#define CUE_IDLE 251
 #define CUE_FAINT 253
 #define CUE_FREEZE 254
 #define CUE_SLEEP 261
@@ -933,7 +1060,10 @@ static void BattleCues(s32 s, PortEnhCardCues* cues) {
     cues->freezeAnim = r[CUE_ROW(CUE_FREEZE)];
     cues->freezeEvents = (s8)r[CUE_ROW(CUE_FREEZE) + 1];
     cues->freezeFrame = func_8411DC80((u16)a->displayObject.modelId, D_84183A50, 10) ? 0 : 6;
-    cues->sleepAnim = func_84111C8C((ActivePokemon*)a) ? r[CUE_ROW(CUE_SLEEP)] : -1;
+    cues->noEyeTrack = func_84111C8C((ActivePokemon*)a) != 0;
+    cues->sleepAnim = r[CUE_ROW(CUE_SLEEP)];
+    // (the battle idle: the card keeps its own idle, the preview's)
+    if (!cues->noEyeTrack && cues->sleepAnim == r[CUE_ROW(CUE_IDLE)]) cues->sleepAnim = -1;
     cues->sleepEvents = (s8)r[CUE_ROW(CUE_SLEEP) + 1];
 }
 

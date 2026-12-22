@@ -115,6 +115,13 @@ void Port_Enh_SeedCupRolled(const unsigned char* team);
 int Port_Enh_AnalogToDigitalEnabled(void);
 void Port_Enh_SetAnalogToDigitalEnabled(int on);
 
+// Better rental navigation (BETTER_RENTAL_NAVIGATION): gEnhancements.RentalNavigation, ON by default
+// (PORT_RENTAL_NAVIGATION=0/1 overrides it). On the rental list (fragment14) Z moves the party panel's cursor, A
+// replaces and B removes the Pokémon under it, LZ edits its held item, Start goes on once there are enough for a
+// battle, C-Up / C-Down move by a page and C-Left opens the trainer memory.
+int Port_Enh_RentalNavigationEnabled(void);
+void Port_Enh_SetRentalNavigationEnabled(int on);
+
 // Stat Exp difficulty (STATEXP_DIFFICULTY): a Minimum and a Maximum for rental Pokémon and for the opponents'
 // (hu_se_side), each Vanilla (the default), a preset or Custom. CVars gEnhancements.StatExp.<Rental|Opponent>.<Min|Max>
 // (the mode) and .<Min|Max>Custom (the Custom value). PORT_STATEXP=<rental min>,<rental max>,<opponent min>,<opponent
@@ -182,8 +189,10 @@ typedef struct PortEnhMemoryMon {
     uint8_t moveTypes[HU_TM_MOVES];         // hu_type
     char item[PORT_ENH_TEXT];               // the held item's name once a battle message named it, "" otherwise
 } PortEnhMemoryMon;
+enum { PORT_MEM_HINT_NONE, PORT_MEM_HINT_C, PORT_MEM_HINT_CLEFT }; // which button opens it
 typedef struct PortEnhMemoryView {
     int32_t open;     // 0: only the hint shows
+    int32_t hint;     // PORT_MEM_HINT_*
     float size, fill; // the window's animation (hu_window_anim_size / _fill)
     int32_t rows, cursor;
     char rowNames[PORT_MEM_ROWS][PORT_ENH_TEXT]; // a trainer's name once reached
@@ -239,6 +248,11 @@ void Port_GlcCup_SetFinalClearBanner(int32_t on);
 int32_t Port_GlcCup_CastleBeaten(int32_t round2, int32_t saveBeaten); // Red's clear, or the 5th cup in the Cup format
 int32_t Port_GlcCup_Round2Open(void);                                // Round 2 open (the Round 1 Rival beaten)
 int32_t Port_GlcCup_CupOfGym(int32_t gym); // -1: not in the Cup format or not a castle gym
+// The cup a castle battle (the battle prep state's battle code and gym) belongs to, by name: 1ST JOHTO CUP ... ELITE 4
+// CUP, as game text or as the picture the metal plates show. NULL: not in the Cup format, the gym's own name stands.
+const char* Port_GlcCup_NameText(uint16_t code, int32_t gym);
+void* Port_GlcCup_NamePicture(uint16_t code, int32_t gym);
+int32_t Port_GlcCup_InCup(uint16_t code, int32_t gym); // whether it is a Cup format battle
 int32_t Port_GlcCup_EntryGym(int32_t cup);
 int32_t Port_GlcCup_NextEntryGym(int32_t gym); // after a Johto cup is cleared: the next Johto cup's first gym (else -1)
 int32_t Port_GlcCup_FightSource(int32_t cup, int32_t index, int32_t* gym, int32_t* row, int32_t* count);

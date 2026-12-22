@@ -2603,6 +2603,14 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
                 ry += 58; // its hint has three lines
             }
+            c = row("Sharp portraits", "sharp-portraits",
+                    "Draws the Pokémon pictures beside the battle status cards (and the game's other small live\n"
+                    "pictures) at the window's resolution instead of the N64's 32x32 pixels, so they stay sharp.",
+                    CVarGetInteger("gEnhancements.SharpPortraits", 1) != 0);
+            if (c >= 0) {
+                CVarSetInteger("gEnhancements.SharpPortraits", c == 0 ? 1 : 0);
+                CVarSave();
+            }
             c = row("GSC shiny colours\n(experimental)", "gsc-shiny",
                     "EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes\n"
                     "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
@@ -2698,6 +2706,12 @@ class LauncherWindow : public Ship::GuiWindow {
                 "learned about its trainers: their teams, the moves seen and Speed estimates. Kept beside the save.",
                 Port_Enh_TrainerMemoryEnabled() != 0);
         if (c >= 0) Port_Enh_SetTrainerMemoryEnabled(c == 0);
+        c = row("Better rental\nnavigation", "rental-navigation",
+                "On the rental list, Z moves along your party: A replaces and B removes the Pokémon there, LZ edits\n"
+                "its held item. Start goes on with enough for a battle, C-Up / C-Down turn a page and C-Left opens\n"
+                "the trainer memory.",
+                Port_Enh_RentalNavigationEnabled() != 0);
+        if (c >= 0) Port_Enh_SetRentalNavigationEnabled(c == 0);
         c = row("Stick as D-pad", "analog-to-digital",
                 "The analog stick also works as the D-pad in the menus, except where the game uses the stick\n"
                 "itself (mini-games, My Room's cursor) and on the hue choice card.",

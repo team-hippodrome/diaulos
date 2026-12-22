@@ -2078,7 +2078,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
                     /* fallthrough */
                 case 1:
                     ModelAnim_SetAnimation(row, 1);
-                    ModelAnim_SetSpeed(arg1, PH(st, 0xE) << 16);
+                    ModelAnim_SetSpeed(arg1, (s16)PI(st, 0xC) << 16); // PORT: was PH(st, 0xE), the low half of the big-endian word at 0xC (its high half, 0, on the host: the roll stood still)
                     break;
                 case 3:
                     ModelAnim_SetAnimation(row, 2);

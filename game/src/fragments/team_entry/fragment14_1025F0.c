@@ -66,7 +66,10 @@ void func_8130A5E4(Fragment14RentalList *arg0) {
 s32 func_8130A708(Fragment14RentalList *arg0) {
     if (arg0->state == 4) {
         // PORT: the retail call passes no argument; arg0 is still in a0 there.
-        func_8130A5E4(arg0);
+        // PORT: with the panel's cursor on a picked Pokemon, or after LZ's item edit, the list's cursor stays where it was
+        if (Fragment14_PortHoveredEntry(&arg0->owner->party) < 0 && !arg0->owner->party.portItemEdit) {
+            func_8130A5E4(arg0);
+        }
         arg0->nextState = 3;
         return 1;
     }

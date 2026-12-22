@@ -56,6 +56,8 @@ Species, move and item names are the only cells that do not come from a translat
 
 - `es` reads es-419, the Latin American list, with Castilian as the fallback.
 - `jp` reads the `ja` list (kanji and katakana as printed), `ko` the Korean one.
+  Move 223 is the exception: `ko` keeps 메가폰 ("megaphone"), Megahorn's official Korean name until
+  Generation IX, not PokeAPI's current 메가혼.
 - `pt` stays empty. PokeAPI carries a pt-br language but no names behind it for any of these lists, and no Stadium 2
   ROM exists in Portuguese, so Brazilian players read the English name: an empty cell falls through to it.
 
@@ -193,6 +195,7 @@ digit and that the cells keep as the source has it.
 
 `port.csv` holds the port's own strings, and one kind of row reaches the ROM's text too: a row `TEXT_T<table>_<index>`
 (`TEXT_T036_096`) replaces that string of the rebuilt text archive (`src/port/language_rom.cpp`, `BuildTextFile`).
-It is for strings the US ROM left empty or whose lines run past their box, such as Mobile Stadium's How to play
-(table `036`). An empty cell takes the row's English one; with the English empty too, the string stays as it was (the
-US ROM's English, this folder's translation for the other languages). A language ROM's own text is never replaced.
+It is for strings the US ROM left empty or whose lines run past their box, such as Mobile Stadium's How to play (table
+`036`), and for the US ROM's own mistakes, such as Bugsy calling MEGAHORN "MEGAPHONE" (`T0C8_023`). An empty cell
+takes the row's English one; with the English empty too, the string stays as it was (the US ROM's English, this
+folder's translation for the other languages). A language ROM's own text is never replaced.

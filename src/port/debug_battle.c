@@ -4,7 +4,8 @@
 // in its four classes). It plays a battle against the one picked with all of the trainer's own data: team, COM AI
 // profile, lines and picture (the row's text group), rules, stage and music. Where the mode lets the player pick a
 // team (the castle, the Rival, the Little/Poké/Prime cups) the team entry screen comes first; the Academy's battles
-// bring both teams and the Challenge Cup rolls random ones, as in the game.
+// bring both teams and the Challenge Cup rolls random ones, as in the game (yours too at every trainer, where the cup
+// keeps the one it rolled at the first: Port_BattleDebug_TakePlayerRoll).
 //
 // Each battle is set up the way its mode's driver sets one up: the castle (func_80067B8C, 67F00.c: the gym's node
 // gives the music, func_80067930), the cups (func_80066D24, 674D0.c), the Academy (66DF0.c) and the Rival
@@ -14,7 +15,8 @@
 // - the castle's Cup format is off (Port_GlcCup_Active), so a castle trainer is the castle's own and not the cup's
 //   (but with Cup and its Balanced Kanto Cup difficulty on, the Kanto leaders field the 4th Cup's Balanced teams);
 // - battle prep keeps the castle and Rival progress in the save as it is (fragment20_128B10.c skips func_826036DC
-//   and func_826037BC); the cups' clear (the parade, state 9 of their driver) is not run;
+//   and func_826037BC) and counts no Challenge Cup attempt (RecordSelection_InitializePartyRecords); the cups' clear
+//   (the parade, state 9 of their driver) is not run;
 // - an extra trainer's row is served as a one-row battle-prep table of its own (Port_BattleDebug_LoadTable), and the
 //   battle uses the trainer's own stage and music, as in the Cup format. The room is the Elite Four's (the 5th cup's
 //   entry, where the Cup format plays CAL and EARL).
@@ -161,9 +163,19 @@ static s32 sRound2;
 static s32 sActive;
 static Entry sPlaying;
 static s32 sMoveDebug; // the battle is Move Debug's (debug_move.c)
+static s32 sPlayerRoll; // Challenge Cup: the player's random team has not been rolled yet
 
 s32 Port_BattleDebug_Active(void) {
     return sActive;
+}
+
+// Battle prep (RecordSelection_InitializePartyRecords) rolls the player's Challenge Cup team at the first trainer and
+// keeps it after that. A battle picked further down the class has no team to keep: 1 the first time it asks, so that
+// one is rolled; a Continue after a loss then keeps it, as in the cup.
+s32 Port_BattleDebug_TakePlayerRoll(void) {
+    s32 roll = sActive && sPlayerRoll;
+    sPlayerRoll = 0;
+    return roll;
 }
 
 s32 Port_MoveDebug_Active(void) {
@@ -566,6 +578,7 @@ static void Play(const Entry* e) {
 
     main_pool_push_state(0x62747063);
     sActive = 1;
+    sPlayerRoll = e->code == MODE_CHALLENGE_CUP;
     if (e->code == MODE_ACADEMY) {
         NodeA1FC* lesson;
         config = *(SceneConfig67B8C*)D_8009DED0;

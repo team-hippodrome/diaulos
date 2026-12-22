@@ -234,9 +234,12 @@ void RecordSelection_InitializePartyRecords(BattlePrepContext *context, s32 enab
                 else group = side;
                 unassigned = ((RecordSelectionPartyDescriptor *)count)->owners[member] == -1 ? 1 : 0;
                 initialize_flag = suppress_unassigned_flag != 0 ? 0 : unassigned;
-                if (unassigned == 0 && *(s16 *)(state + 136) != 0) continue;
+                // (the cup rolls the player's team at its first trainer only and keeps it for the later ones)
+                // PORT: Battle Debug can start at a later trainer, with no team rolled yet (debug_battle.c)
+                if (unassigned == 0 && *(s16 *)(state + 136) != 0 && !Port_BattleDebug_TakePlayerRoll()) continue;
                 if (unassigned == 0 && state[125] != 0) continue;
-                if (update_history != 0 && unassigned == 0 && member == 0) {
+                // PORT: not in Battle Debug, which leaves the save alone
+                if (update_history != 0 && unassigned == 0 && member == 0 && !Port_BattleDebug_Active()) {
                     history_index = *(s16 *)(state + 10) - 1;
                     if (history_index >= 0 && history_index < 4) {
                         if (D_826163A0[history_index + 16] < 250) {

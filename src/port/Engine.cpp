@@ -808,6 +808,9 @@ bool RunFrameWith(void* gfxCommands, const void* mtxReplacements, bool subFrame,
     static const std::unordered_map<Mtx*, MtxF> sNone;
     const auto& replacements =
         mtxReplacements ? *static_cast<const std::unordered_map<Mtx*, MtxF>*>(mtxReplacements) : sNone;
+    // Aesthetics "Sharp portraits": the battle's Pokémon portraits (and other small pictures the game renders to
+    // use as textures) are drawn at the window's resolution
+    gfx_set_hires_render_targets(CVarGetInteger("gEnhancements.SharpPortraits", 1) != 0);
     if (subFrame) {
         if (!WindowIsRunning()) {
             return false;

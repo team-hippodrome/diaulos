@@ -37,7 +37,7 @@ void Fragment13_UpdateGroupScene(u8*, void*);
 
 s32 func_82400530(s32 arg0, s32 arg1) {
     if (arg0 == 2) {
-        Gfx_SetScissorRect(&D_800D0510, 0xD, 0x27, 0x126, 0xA1);
+        MyRoom_SetViewScissor(); // PORT: 0xD, 0x27, 0x126, 0xA1, widened with the frame in widescreen
     }
     return 1;
 }
@@ -150,7 +150,10 @@ extern void Fragment13_DrawGroupScene(void *, void *);
 void func_82400880(void) {
     BgStage_DrawFrame();
     GeoRender_AdvanceFrameCounter();
+    MyRoom_BeginWide2D(); // PORT: widescreen
+    MyRoom_DrawWideBackdrop(); // PORT: widescreen
     Fragment13_DrawGroupScene(D_824090A0, D_8240AA68);
+    MyRoom_EndWide2D(); // PORT
     func_80008648();
 }
 

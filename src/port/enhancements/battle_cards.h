@@ -26,6 +26,12 @@ void Port_EnhMoveAnnounced(int record, int side, int move);
 void Port_EnhRecordPresented(int record);
 // "<user> used <move>!" starts on screen (func_841125F4 set 2).
 void Port_EnhMovePresented(int side, int move);
+// The engine's accuracy roll: `attacker`'s move of 100% accuracy, sure to hit after both sides' accuracy and evasion
+// stages, missed `target`, whose held `item` (Bright Powder, the only cut left) did it (func_841284A4).
+void Port_EnhSureHitMissed(int attacker, int target, int item);
+// The engine's King's Rock roll (command 0x44) made `target` flinch from `attacker`'s move, its held `item` being King's
+// Rock; `ownFlinchChance` when the move can also flinch on its own (then nothing can be worked out).
+void Port_EnhKingsRockFlinch(int attacker, int target, int item, int ownFlinchChance);
 // A battle message (text file 16 entry `textId`, formatted as `line`) about `side`'s Pokémon comes up on screen
 // (func_841374D0): the ones naming a held item reveal it.
 void Port_EnhBattleText(int side, int textId, const char* line);
@@ -51,5 +57,8 @@ uint8_t PortEnh_HuType(uint8_t type);
 // The trainer memory screen (memory_screen.c): the "Choose from which entry?" dialog (func_8131058C) runs a frame with
 // controller `pad`. Nonzero when the memory screen took this frame's buttons.
 int32_t Port_EnhEntryDialogFrame(int32_t pad);
+// The same on the rental list that follows it (func_8130A044, BETTER_RENTAL_NAVIGATION.md), where only C-Left opens it.
+// `input`: the list takes buttons this frame, so it can open. `hint`: show the hint.
+int32_t Port_EnhRentalListFrame(int32_t pad, int32_t input, int32_t hint);
 
 #endif

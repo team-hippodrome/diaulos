@@ -1,0 +1,17 @@
+# Mini-Game Park -> Rampage Rollout -> its instructions screen (Donphan models over the track: needs the mid-frame depth clear).
+@rng 1234
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600 shot:enter
+A 400 shot:a1
+DOWN 60 A 400
+A 500 shot:grid
+RIGHT 60 100 shot:picked
+A sync:seed 400 shot:instructions
+60 shot:instr2

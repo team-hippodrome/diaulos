@@ -60,7 +60,7 @@ unsigned int Port_XcheckRandomRange(unsigned int stream, unsigned int n);
 void Port_XcheckFragmentMapped(unsigned int id);
 void Port_XcheckApplyMoves(u8 *const teams[2]);
 void Port_XcheckMoveStart(int side1);
-void Port_XcheckGameConfirm(void);
+void Port_XcheckCastRoll(void);
 void Port_XcheckPartyRoll(void);
 // IDO converts a u32 to f32 as cvt.s.w of the signed word, then add.s 2^32 when it was negative: two roundings, so
 // ~16% of values >= 2^31 come out one ulp off a host's correctly rounded (f32)u32. The resident LCG's draws
@@ -75,6 +75,7 @@ void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, c
 void Port_XcheckModel(int id, unsigned int flags, unsigned int frame, const short* rotation, const float* position, const float* scale);
 void Port_XcheckCommandStart(void);
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);
+unsigned int Port_XcheckEffectRoll(unsigned int roll);
 
 
 /* game/src/4420.c: ROM archives (a 0x10-byte header and 0x10-byte file entries) and the loaders */

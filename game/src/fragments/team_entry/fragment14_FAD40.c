@@ -3,6 +3,8 @@
 #include "71E10.h"
 #include "C180.h"
 #include "controller.h"
+#include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
+#include "hippodrome/rental_nav.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void func_800226C0(u32);
@@ -79,6 +81,76 @@ Frag14Record D_81312054[2] = {
 s32 func_81302BB0(Fragment14PartyPanel *arg0) {
     return arg0->unk_4DBC >= 0;
 }
+
+// PORT: better rental navigation (gEnhancements.RentalNavigation, hippodrome-utils BETTER_RENTAL_NAVIGATION.md). While
+// the rental list takes input (states 12 and 13) the panel's cursor can also be on a picked Pokemon (Z moves it): A in
+// the list replaces it, B takes it out and LZ edits its held item. Retail keeps the cursor on the next empty slot.
+
+// The slot under the cursor when it holds a Pokemon the list would replace, else -1.
+s32 Fragment14_PortHoveredEntry(Fragment14PartyPanel *arg0) {
+    s32 slot = func_8160A920(&arg0->base);
+
+    if ((arg0->state != 0xC && arg0->state != 0xD) || arg0->base.entries[slot].species == 0 ||
+        !Port_Enh_RentalNavigationEnabled()) {
+        return -1;
+    }
+    return slot;
+}
+
+// Z: the next picked Pokemon, then the first empty slot, then around to the first one. 0: nowhere to go.
+s32 Fragment14_PortHoverNext(Fragment14PartyPanel *arg0) {
+    s32 next = hu_rn_hover_step(arg0->base.cursor, 1, func_8160A8DC(&arg0->base), 6, true);
+
+    if (arg0->state != 0xD || next == arg0->base.cursor) {
+        return 0;
+    }
+    arg0->base.previousCursor = arg0->base.cursor;
+    arg0->base.cursorProgress = 0.0f;
+    arg0->base.cursor = next;
+    arg0->dirty = 1;
+    return 1;
+}
+
+// LZ: the item grid for the Pokemon under the cursor, through states 18 and 10, which retail runs over the whole party.
+// On the empty slot it is the last Pokemon picked. 0: nothing to edit.
+s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0) {
+    s32 cursor = func_8160A920(&arg0->base);
+    s32 slot = cursor;
+
+    if (arg0->base.entries[slot].species == 0) {
+        slot = func_8160A8DC(&arg0->base) - 1;
+    }
+    if (arg0->state != 0xD || slot < 0 || !func_8130CE30(&arg0->owner->detail)) { // (no grid: the rules allow no items)
+        return 0;
+    }
+    arg0->portItemEdit = 1;
+    arg0->portItemReturn = cursor;
+    arg0->savedOrder[slot] = arg0->base.entries[slot].item;
+    func_8160A928(&arg0->base, slot);
+    arg0->state = 0x12;
+    arg0->dirty = 1;
+    return 1;
+}
+
+// B: takes the hovered Pokemon out (on the empty slot, the last one, as retail) and closes the gap.
+static void Fragment14_PortRemoveHovered(Fragment14PartyPanel *arg0) {
+    s32 last = func_8160A8DC(&arg0->base) - 1;
+    s32 slot = func_8160A920(&arg0->base);
+    s32 i;
+
+    if (slot > last) {
+        slot = last;
+    }
+    hu_rn_remove_slot(arg0->base.entries, last + 1, sizeof(arg0->base.entries[0]), slot);
+    for (i = slot; i < last; i++) {
+        arg0->base.flash[i] = 1;
+    }
+    memset(&arg0->base.entries[last], 0, sizeof(arg0->base.entries[last]));
+    arg0->base.flash[last] = 1;
+    func_8160A928(&arg0->base, slot);
+    arg0->dirty = 1;
+}
+
 s32 func_81302BC0(Fragment14PartyPanel *arg0) {
     s32 var_v1;
 
@@ -123,7 +195,11 @@ s32 func_81302C64(Fragment14PartyPanel *arg0) {
     return 1;
 }
 
+// Whether the cursor's corners move (func_8160B3E0's arg11).
 s32 func_81302CA4(Fragment14PartyPanel *arg0) {
+    if (Fragment14_PortHoveredEntry(arg0) >= 0) { // PORT: also on a picked Pokemon (Z)
+        return Fragment14_PortListCursorShown(&arg0->owner->list) ? 2 : 1; // PORT: 2: in step with the list's cursor
+    }
     return arg0->state == 0x11;
 }
 
@@ -234,6 +310,7 @@ void func_81302EE4(Fragment14PartyPanel *arg0, struct Fragment14State *arg1, con
     }
     arg0->unk_4DB0 = 0;
     arg0->unk_4DBC = -1;
+    arg0->portItemEdit = 0; // PORT
     if (func_81302C40(arg0) != 0) {
         arg0->state = 1;
         arg0->unk_4DA4 = 0.0f;
@@ -294,7 +371,10 @@ void func_81303248(Fragment14PartyPanel *arg0) {
     s32 value = func_8160A920(&arg0->base);
     if (func_8130A708(&arg0->owner->list)) {
         s32 valid = func_81302BB0(arg0);
-        func_8160B9A0(&arg0->base, value, valid);
+        arg0->portItemEdit = 0; // PORT
+        if (Fragment14_PortHoveredEntry(arg0) < 0) { // PORT: better rental navigation keeps the hovered Pokemon
+            func_8160B9A0(&arg0->base, value, valid);
+        }
         arg0->state = 0xD;
         arg0->dirty = 1;
     }
@@ -484,6 +564,18 @@ void func_813038D0(Fragment14PartyPanel *arg0) {
     order = func_81306B0C((u8 *)&arg0->owner->grid);
     index = func_8160A920(&arg0->base);
     if (order == -1) {
+        return;
+    }
+    if (arg0->portItemEdit) { // PORT: LZ edits this one item (better rental navigation), then back to the list
+        if (order >= 0) {
+            arg0->base.entries[index].item = order;
+        }
+        func_800226C0(order >= 0 ? 2 : 3);
+        func_8130F5AC(&arg0->owner->detail);
+        Fragment14_BeginGridClose((u8 *)&arg0->owner->grid);
+        func_8160A928(&arg0->base, arg0->portItemReturn);
+        arg0->state = 0xC;
+        arg0->dirty = 1;
         return;
     }
     if (order >= 0) {
@@ -773,7 +865,18 @@ s32 func_813042E4(Fragment14PartyPanel *arg0) {
         return 0;
     }
     if ((arg0->owner->data->unk_940->unk_40 >> 31) == 0) {
-        return 0;
+        // PORT: better rental navigation: with enough Pokemon for a battle, Start goes on as a full party does
+        if (!Port_Enh_RentalNavigationEnabled()) {
+            return 0;
+        }
+        if (func_8160A8DC(&arg0->base) < 3) { // (every rule set without unk_40's top bit, Anything Goes's, brings three)
+            return 0;
+        }
+        if (func_81303A38(arg0) != 0) {
+            func_81311C18(&arg0->owner->menu);
+            arg0->state = 7;
+            return 1;
+        }
     }
     func_81311C18(&arg0->owner->menu);
     arg0->state = 4;
@@ -791,6 +894,11 @@ s32 func_8130437C(Fragment14PartyPanel *arg0) {
             arg0->state = 3;
             return -1;
         }
+        if (Port_Enh_RentalNavigationEnabled()) { // PORT
+            Fragment14_PortRemoveHovered(arg0);
+            arg0->state = 0xC;
+            return 1;
+        }
         if (arg0->base.entries[sp24].species == 0) {
             func_8160A928(&arg0->base, sp24 - 1);
             func_813031D8(arg0);
@@ -806,6 +914,7 @@ s32 func_8130437C(Fragment14PartyPanel *arg0) {
 s32 func_81304444(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2) {
     s32 sp24;
     s32 var_a2;
+    s32 replacing = Fragment14_PortHoveredEntry(arg0) >= 0; // PORT: better rental navigation
 
     sp24 = func_8160A920(&arg0->base);
     if (arg0->state != 0xD) {
@@ -814,7 +923,10 @@ s32 func_81304444(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2) {
     arg0->dirty = 1;
     func_8160B8E0(&arg0->base, arg1, sp24, 0);
     arg0->base.entries[sp24].item = (s8)arg2;
-    if (func_8160A9CC(&arg0->base) != 0) {
+    if (replacing && func_8160A9CC(&arg0->base) != 0) {
+        func_8160A928(&arg0->base, sp24); // PORT: a full party being edited stays in the list (Start goes on)
+        arg0->state = 0xC;
+    } else if (func_8160A9CC(&arg0->base) != 0) {
         func_81311C18(&arg0->owner->menu);
         if (func_81303A38(arg0) != 0) {
             arg0->state = 7;
@@ -837,6 +949,7 @@ s32 func_81304444(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2) {
 s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     s32 i;
     PartyPanelEntry *entry;
+    s32 hovered = Fragment14_PortHoveredEntry(arg0); // PORT: the Pokemon a pick would replace only blocks itself
 
     if (arg1->species == 0) {
         return 0;
@@ -847,7 +960,7 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     for (i = 0; i < 6; i++) {
         entry = &arg0->base.entries[i];
         if (entry->species != 0) {
-            if (func_80071210(arg0->owner->data->unk_940) != 0) {
+            if (i == hovered || func_80071210(arg0->owner->data->unk_940) != 0) { // PORT: hovered
                 if (PARTY_PANEL_ENTRY_ID(arg1) == PARTY_PANEL_ENTRY_ID(entry)) {
                     return 0;
                 }

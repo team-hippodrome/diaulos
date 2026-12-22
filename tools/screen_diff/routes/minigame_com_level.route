@@ -1,0 +1,21 @@
+# Title -> Mini-Game Park -> join as 1P -> Ready -> the COM level menu, then the cursor walks Easy/Normal/Hard and back
+# (DOWN/UP) before Easy is picked. Checks the cards' fan-out (Hard, Normal and Easy apart, not stacked on one spot) and,
+# with tools/audio_diff/record.sh, the cursor sound (0xCF01) on each move. Blank save on both sides.
+@rng 1234
+@window 2 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60
+A 600 shot:enter
+A 400 shot:a1
+DOWN 60 A 400 shot:lv0
+DOWN 60 200 shot:lv1
+DOWN 60 200 shot:lv2
+DOWN 60 200 shot:lv3
+UP 60 200 shot:lv4
+UP 60 200 shot:lv5
+A 500 shot:grid

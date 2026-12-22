@@ -84,6 +84,9 @@ and header lines:
                        as if dropped onto the window: Mobile Stadium > Battle Data > N64 Game Pak lists it; port only
   @hit                 every move hits: the hit check's accuracy roll counts as 0 on both sides (PORT_XCHECK_HIT /
                        ARES_REF_HIT; the roll is still drawn, so the random numbers after it stay the same)
+  @effect              every move's side effect happens (a lowered or raised stat, a burn...): the effect chance roll
+                       (BattleAnim_Table_84186004_050) counts as 0 on both sides (PORT_XCHECK_EFFECT / ARES_REF_EFFECT;
+                       still drawn, as @hit's)
 # starts a comment.
 
 The port runs hidden at 640x480 (PORT_RESOLUTION=2x, 4:3; SCREEN_DIFF_PORT_RESOLUTION overrides it), lockstep at full
@@ -104,7 +107,7 @@ BUTTONS = {"A": 0x8000, "B": 0x4000, "Z": 0x2000, "START": 0x1000, "UP": 0x0800,
 
 def parse_route(path):
     """-> dict(presses=[(frame, spec, hold)], shots=[(frame, label)], end, sram, gb, window)"""
-    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, gbfile=None, gbfile2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, sticks=[], mobile=None, replays=[])
+    r = dict(presses=[], shots=[], sram=None, flash=None, gb=None, gbsav=None, gb2=None, gbsav2=None, gbfile=None, gbfile2=None, window=(12, 120), ares_delay=0, boot_offset=-165, rng=None, save=None, syncs=[], moves=[None, None], species=[None, None], fixture={}, hit=False, effect=False, sticks=[], mobile=None, replays=[])
     frame = 0
     with open(path, encoding="utf-8") as f:
         lines = f.readlines()
@@ -147,6 +150,8 @@ def parse_route(path):
                 r["rng"] = str(int(val, 0))
             elif key == "hit":
                 r["hit"] = True
+            elif key == "effect":
+                r["effect"] = True
             elif key in ("hp1", "hp2", "status1", "status2", "effect_clock", "effect_clock_ready"):
                 if key.startswith('effect_clock') and not 0 <= int(val, 0) <= 65535:
                     raise ValueError('%s must be in 0..65535' % key)
@@ -289,8 +294,9 @@ def run_port(r, out, extra_env, emit=False):
     # window shows what is drawn beside it, e.g. the summary bars with PORT_RESOLUTION=window); SCREEN_DIFF_PORT_ASPECT=16:9
     # for a widescreen picture
     # Announcer subtitles are off: ares has none, and their box covered part of the picture in every battle shot
-    # and the Mystery Gift roll fix is off: with it, the same @rng seed rolls a different gift than ares (retail) does
-    cfg = {"CVars": {"gPort": {"Subtitles": 0}, "gEnhancements": {"MysteryGiftRollFix": 0}}}
+    # and the Mystery Gift roll fix is off: with it, the same @rng seed rolls a different gift than ares (retail) does,
+    # and so are sharp portraits (render targets at the window's resolution; ares draws them at 32x32)
+    cfg = {"CVars": {"gPort": {"Subtitles": 0}, "gEnhancements": {"MysteryGiftRollFix": 0, "SharpPortraits": 0}}}
     if os.environ.get("SCREEN_DIFF_PORT_WINDOW"):
         ww, wh = (int(v) for v in os.environ["SCREEN_DIFF_PORT_WINDOW"].split("x"))
         cfg["Window"] = {"Width": ww, "Height": wh}
@@ -388,6 +394,8 @@ def run_port(r, out, extra_env, emit=False):
         env["PORT_XCHECK"] = os.path.join(out, "port_rng.txt")
     if r["hit"]:
         env["PORT_XCHECK_HIT"] = "1"
+    if r["effect"]:
+        env["PORT_XCHECK_EFFECT"] = "1"
     for side, moves in enumerate(r["moves"]):
         if moves:
             env["PORT_XCHECK_MOVES%d" % (side + 1)] = moves
@@ -561,6 +569,8 @@ def run_ares(r, out):
         env["ARES_REF_XCHECK"] = os.path.join(out, "ares_rng.txt")
     if r["hit"]:
         env["ARES_REF_HIT"] = "1"
+    if r["effect"]:
+        env["ARES_REF_EFFECT"] = "1"
     for side, moves in enumerate(r["moves"]):
         if moves:
             env["ARES_REF_MOVES%d" % (side + 1)] = moves

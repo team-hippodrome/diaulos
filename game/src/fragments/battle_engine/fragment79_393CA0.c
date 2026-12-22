@@ -1624,16 +1624,23 @@ extern u8 D_841951BD;
 extern u8 D_841951C3;
 void func_841284A4(void) {
     unsigned short value;
+    s32 sureHit; // PORT
     if (PortCheat_ForceMiss(D_841951BC, D_841951BD)) { func_84128298(); return; } // PORT: cheat Opponent never hits (cheats_battle.c)
     if ((D_841951C3 == 8 && !(D_84195200[D_841951BD][0x24] & 7)) || (D_84195208[D_841951BD][0xD] & 4) || ((D_84195208[D_841951BD][0x10] & 0x10) && (D_841951C3 == 3 || D_841951C3 == 8))) { func_84128298(); return; }
     if (func_841282C0() != 0) return;
     if (func_84128354() != 0) { func_84128298(); return; }
     if (func_841283FC() != 0 || (D_84195208[D_841951BC][0x10] & 1) || D_841951C3 == 0x11 || D_84187020 != 0) return;
     func_84128438();
+    // PORT: a move of 100% accuracy the stages leave sure to hit (Bright Powder's cut comes next): a miss now tells the
+    // viewer the target holds it (Port_EnhSureHitMissed, src/port/enhancements/battle_cards.c)
+    sureHit = D_841951C4 == 0xFF && func_80062DD4(D_841951BF) == 0xFF;
     if (func_80063660(D_841951C6) == 0x4D) { value = func_80063690(D_841951C6); if (D_841951C4 >= value) D_841951C4 -= value; else D_841951C4 = 0; }
     // PORT: the accuracy roll goes through the cross-check hook (PORT_XCHECK_HIT: every move hits; ares_ref's ARES_REF_HIT)
     if (PortCheat_SureHit(D_841951BC)) return; // PORT: cheat Your moves never miss (cheats_battle.c)
-    if (D_841951C4 != 0xFF && Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, func_84125080(), D_841951C4)) >= D_841951C4) func_84128298();
+    if (D_841951C4 != 0xFF && Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, func_84125080(), D_841951C4)) >= D_841951C4) {
+        func_84128298();
+        if (sureHit) Port_EnhSureHitMissed(D_841951BC, D_841951BD, D_841951C6); // PORT: Bright Powder worked it
+    }
 }
 
 void BattleCommand_008(void) {
@@ -3462,6 +3469,16 @@ void BattleEffect_ClearPartyStatus(void) {
 
 extern u8 func_80063690(u8);
 extern u8 func_80063660(u8);
+// PORT: whether the running move can make its target flinch on its own: its command stream (D_84195198) has a flinch
+// command, 0x1E (BattleAnim_Table_84185F10_006: BITE, STOMP, SKY ATTACK, SNORE...) or 0x89 (BattleAnim_Table_84186004_052)
+static s32 KingsRock_MoveCanFlinch(void) {
+    s32 i;
+    for (i = 0; i < 30 && D_84195198[i] != 0xFF; i++) {
+        if (D_84195198[i] == 0x1E || D_84195198[i] == 0x89) return 1;
+    }
+    return 0;
+}
+
 void BattleAnim_Table_84185F10_044(void) {
     u8 limit;
     if ((D_841951D2 == 0) &&
@@ -3471,6 +3488,7 @@ void BattleAnim_Table_84185F10_044(void) {
         if (func_84125080() < limit) {
             ((u8 *)D_84195208[D_841951BD])[0x10] &= 0xFFDF;
             ((u8 *)D_84195208[D_841951BD])[0xF] |= 8;
+            Port_EnhKingsRockFlinch(D_841951BC, D_841951BD, D_841951C5, KingsRock_MoveCanFlinch()); // PORT: cards
         }
     }
 }
@@ -4369,7 +4387,7 @@ void BattleAnim_Table_84186004_050(void) {
 
     D_841951D3 = 0;
     if ((D_84195208[D_841951BD][0x10] & 0x10) ||
-        (value = func_80062F2C(D_841951BF), Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, func_84125080(), value) >= value)) { // PORT: replay steering
+        (value = func_80062F2C(D_841951BF), Port_XcheckEffectRoll(Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, func_84125080(), value)) >= value)) { // PORT: replay steering, xcheck
         D_841951D3 = 1;
     }
 }

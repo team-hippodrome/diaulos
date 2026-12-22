@@ -253,13 +253,15 @@ uint32_t parseButtons(const std::string& s) {
 //   (0 = unchanged; stats, moves and nickname stay), as the port's PORT_XCHECK_SPECIES1/2.
 // ARES_REF_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080's result in func_841284A4) counts
 //   as 0, the lowest roll (it is still drawn), as the port's PORT_XCHECK_HIT.
+// ARES_REF_EFFECT=1: every move's side effect happens: the effect chance roll (func_84125080's result in
+//   BattleAnim_Table_84186004_050) counts as 0, as the port's PORT_XCHECK_EFFECT.
 // Sync events (script "sync <frame> <event>"): "cmd": the engine asks for 1P's action (func_84134098(0), about 100
 //   frames before the command menu takes input); "move": a move's presentation starts ("<user> used <move>!",
 //   func_841125F4(actor, 2); its animation follows); "anim1": the same, when the user is 1P's Pokémon.
 namespace xcheck {
 constexpr u32 kFragmentTable = 0x800CC630;   // gFragments[240] {vaddr, size}
 constexpr u32 kBattleId = 0x31, kLinkBase = 0x84100000;
-constexpr u32 kGameConfirm = 0x87E07330;     // func_87E07330 (fragment63, the select screen)
+constexpr u32 kCastRoll = 0x87F0EA40;        // func_87F0EA40 (fragment64): picks each seat's mini-game Pokémon
 constexpr u32 kPartyRoll = 0x82600D38;       // RecordSelection_PrepareTwoParties (fragment20): Battle Now!'s random teams
 constexpr u32 kGreetingRoll = 0x82601F90;    // RecordText_SelectAndMeasure (fragment20): the COM trainers' greetings
 constexpr u32 kGreetingRoll2 = 0x82602E14;   // func_82602E14 (fragment20): the same after a battle
@@ -289,6 +291,8 @@ constexpr u32 kChooseAction = 0x84134098;    // func_84134098(side): the engine 
                                              // the turn's presentation is over, the command menu comes up)
 constexpr u32 kAccuracyRolled = 0x84128634;  // in func_841284A4 (the hit check), just after jal func_84125080 (the
                                              // accuracy roll, in v0) and before it is compared with the accuracy
+constexpr u32 kEffectRolled = 0x841300A8;    // in BattleAnim_Table_84186004_050 (the effect chance), just after jal
+                                             // func_84125080 (the roll, in v0) and before it is compared with the chance
 // [from, to) link addresses of osGetCount's callers to replace, in any fragment (fragment id = link address bits 20-27
 // minus 0x10, as the game's Fragment_Load calls). The index is the stream key, as the port's Port_XcheckOsGetCount fn.
 // The COM's pre-battle reseeds of the resident LCG: its team pick (fragment81 func_84302148) and its order and lead
@@ -346,6 +350,7 @@ FILE* gSyncLog = nullptr;
 
 bool gForce = false;
 bool gHit = false; // ARES_REF_HIT
+bool gEffect = false; // ARES_REF_EFFECT
 u32 gSeed = 0, gBase = 0, gBaseSize = 0;
 FILE* gOut = nullptr;
 u64 gFrame = 0;
@@ -488,18 +493,20 @@ bool inBattle(u32 link) { return link >= kLinkBase && link < kLinkBase + 0x10000
 bool inFragment(u32 link) { return link >= 0x81000000 && link < 0x90000000 && !inBattle(link); }
 u32 rtAny(u32 link);
 void setHooks();
-std::map<u32, u32> gFragmentMaps; // fragment id -> where Memmap_SetFragmentMap last mapped it
+struct FragmentMap { u32 vaddr, size; };
+std::map<u32, FragmentMap> gFragmentMaps; // fragment id -> where Memmap_SetFragmentMap last mapped it (dropped once
+                                          // another fragment is mapped over it)
 // where a fragment link address (0x81000000..) runs now, 0 while its fragment is not mapped
 u32 fragmentAt(u32 link) {
     auto it = gFragmentMaps.find(((link & 0x0FF00000) >> 20) - 0x10);
-    return it == gFragmentMaps.end() ? 0 : it->second + (link & 0xFFFFF);
+    return it == gFragmentMaps.end() ? 0 : it->second.vaddr + (link & 0xFFFFF);
 }
 u32 peekAddress(const Peek& pk) { return inBattle(pk.link) ? rt(pk.link) : inFragment(pk.link) ? pk.at : pk.link; }
 u32 peekWord(long long o, u32 sp) {
     if (o >= kPeekA0) return rd32((u32)Nintendo64::cpu.ipu.r[4].u64 + (s32)(o - kPeekA0));
     if (o >= 0x80000000LL && inFragment((u32)o)) {
         auto it = gFragmentMaps.find((((u32)o & 0x0FF00000) >> 20) - 0x10);
-        return it == gFragmentMaps.end() ? 0 : rd32(it->second + ((u32)o & 0xFFFFF));
+        return it == gFragmentMaps.end() ? 0 : rd32(it->second.vaddr + ((u32)o & 0xFFFFF));
     }
     if (o >= 0x80000000LL) return rd32((u32)o);
     return rd32(sp + (s32)o);
@@ -599,10 +606,22 @@ bool hook(u32 address) {
     if (address == kSetFragmentMap) {
         u32 id = cpu.ipu.r[4].u32, vaddr = cpu.ipu.r[5].u32, size = cpu.ipu.r[6].u32;
         bool remap = false;
-        gFragmentMaps[id] = vaddr;
+        // fragments this one is loaded over are gone: a hook left at one of their addresses would fire in the new
+        // code (a hook left from the select screen restarted the random numbers all through Streaming Stampede)
+        for (auto it = gFragmentMaps.begin(); it != gFragmentMaps.end();) {
+            if (it->first == id || (vaddr < it->second.vaddr + it->second.size && it->second.vaddr < vaddr + size)) {
+                for (auto& pk : gPeeks)
+                    if (inFragment(pk.link) && ((pk.link & 0x0FF00000) >> 20) - 0x10 == it->first) pk.at = 0;
+                it = gFragmentMaps.erase(it);
+                remap = true;
+            } else {
+                ++it;
+            }
+        }
+        gFragmentMaps[id] = { vaddr, size };
         for (auto& pk : gPeeks)
             if (inFragment(pk.link) && ((pk.link & 0x0FF00000) >> 20) - 0x10 == id) pk.at = vaddr + (pk.link & 0xFFFFF), remap = true;
-        if (gForce && id == ((kGameConfirm & 0x0FF00000) >> 20) - 0x10) remap = true; // the select screen: hook it
+        if (gForce && id == ((kCastRoll & 0x0FF00000) >> 20) - 0x10) remap = true; // the mini-games' shared code: hook it
         if (remap && id != kBattleId) setHooks();
         if (id == kBattleId) place(vaddr, size);
         else if (gBase && vaddr < gBase + gBaseSize && gBase < vaddr + size) unplace(); // other code over the old place
@@ -628,7 +647,7 @@ bool hook(u32 address) {
         if (gOut) fprintf(gOut, "G frame=%llu\n", (unsigned long long)gFrame), fflush(gOut);
         return false;
     }
-    if (address == fragmentAt(kGameConfirm)) { // the Mini-Game Park's select screen confirmed a game (func_87E07330)
+    if (address == fragmentAt(kCastRoll)) { // the Mini-Game Park picks the cast (as Port_XcheckCastRoll)
         if (gForce) {
             restartEffects();
             if (gOut) fprintf(gOut, "C frame=%llu\n", (unsigned long long)gFrame), fflush(gOut);
@@ -878,6 +897,11 @@ bool hook(u32 address) {
         logState("present", side1 ? 1 : 2, move);
         return false;
     }
+    if (address == rt(kEffectRolled)) {
+        if (gOut) fprintf(gOut, "X %u frame=%llu\n", cpu.ipu.r[2].u32, (unsigned long long)gFrame), fflush(gOut);
+        cpu.ipu.r[2].u64 = 0;
+        return false;
+    }
     if (address == rt(kAccuracyRolled)) {
         if (gOut) fprintf(gOut, "H %u frame=%llu\n", cpu.ipu.r[2].u32, (unsigned long long)gFrame), fflush(gOut);
         cpu.ipu.r[2].u64 = 0;
@@ -910,8 +934,9 @@ void setHooks() {
         if (gLoadTrace || gReadyClock) cpu.hostHooks.addresses.push_back(rt(0x84113440));
         if (gVisualTrace) for (u32 a : { 0x84111BECu, 0x84105618u }) cpu.hostHooks.addresses.push_back(rt(a));
         if (gHit) cpu.hostHooks.addresses.push_back(rt(kAccuracyRolled));
+        if (gEffect) cpu.hostHooks.addresses.push_back(rt(kEffectRolled));
     }
-    if (gForce && fragmentAt(kGameConfirm)) cpu.hostHooks.addresses.push_back(fragmentAt(kGameConfirm));
+    if (gForce && fragmentAt(kCastRoll)) cpu.hostHooks.addresses.push_back(fragmentAt(kCastRoll));
     if (gForce && fragmentAt(kRandomRange)) cpu.hostHooks.addresses.push_back(fragmentAt(kRandomRange));
     if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kPartyRoll)); // (fragment20 wherever it is mapped)
     if (gForce) cpu.hostHooks.addresses.push_back(linkAddress(kGreetingRoll));
@@ -1001,8 +1026,9 @@ void init() {
         }
     }
     if (const char* h = getenv("ARES_REF_HIT")) gHit = *h && *h != '0';
+    if (const char* e = getenv("ARES_REF_EFFECT")) gEffect = *e && *e != '0';
     if (const char* r = getenv("ARES_REF_RETRACES")) gRetraces = fopen(r, "w");
-    if (!rng && gSync.empty() && !gPeekLog && !gRetraces && gMoves[0].empty() && gMoves[1].empty() && gSpecies[0].empty() && gSpecies[1].empty() && !gHit && gHpPercent[0] < 0 && gHpPercent[1] < 0 && gStatus[0] < 0 && gStatus[1] < 0) return;
+    if (!rng && gSync.empty() && !gPeekLog && !gRetraces && gMoves[0].empty() && gMoves[1].empty() && gSpecies[0].empty() && gSpecies[1].empty() && !gHit && !gEffect && gHpPercent[0] < 0 && gHpPercent[1] < 0 && gStatus[0] < 0 && gStatus[1] < 0) return;
     gForce = rng != nullptr;
     if (rng) gSeed = (u32)strtoul(rng, nullptr, 0);
     if (const char* out = getenv("ARES_REF_XCHECK")) gOut = fopen(out, "w");
