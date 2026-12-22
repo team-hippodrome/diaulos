@@ -21,7 +21,11 @@
 //                               mapper starts afresh when it is back. A recording needs the same value to replay.
 //                               <n>c:<from>-<to> pulls only the cartridge out, the Transfer Pak stays: the status calls
 //                               say PFS_ERR_NO_GBCART, then PFS_ERR_NEW_GBCART once when it is back, with the power off,
-//                               as libultra does (the "insert the Game Pak" messages of a save that failed).
+//                               as libultra does.
+//                               <n>w:<from>-<to> is a bad contact instead: writes of more than one 32-byte block to the
+//                               battery RAM are lost and return PFS_ERR_CONTRFAIL (the pak check writes one block, and
+//                               works), so a save fails with the pak still answering. The game then asks for the
+//                               cartridge to be taken out (a <n>c window) and put back, and tries again.
 //
 // The game reaches the cartridge through osGbpakReadWrite with Game Boy bus addresses: 0x0000-0x7FFF read ROM through
 // the cartridge's mapper and write mapper registers, 0xA000-0xBFFF read/write the battery RAM. The mapper (MBC1, MBC3
@@ -49,6 +53,7 @@ struct Cart {
     bool loaded = false;  // a cartridge was given (PORT_GB_ROM): 'present' except while PORT_GB_UNPLUG has it out
     bool power = false;
     bool cartOut = false;   // PORT_GB_UNPLUG=<n>c: the Transfer Pak is in, the cartridge is not
+    bool badContact = false; // PORT_GB_UNPLUG=<n>w: long writes to the battery RAM fail
     bool cartPulled = false; // the Transfer Pak's "cartridge was pulled" bit, until a status call reports it
     std::vector<uint8_t> rom;
     std::vector<uint8_t> ram;
@@ -397,7 +402,7 @@ void BusWrite(Cart& c, uint32_t a, uint8_t v, bool raw) {
 // PORT_GB_UNPLUG: the windows (game frames) in which a controller's Transfer Pak is out.
 struct UnplugWindow {
     int channel;
-    bool cartOnly; // only the cartridge, the Transfer Pak stays in
+    char what; // 'p' the Transfer Pak, 'c' only the cartridge, 'w' nothing is out, but writes fail
     uint64_t from;
     uint64_t to; // 0: never put back
 };
@@ -429,9 +434,10 @@ void ParseUnplug() {
         if (ch < 0 || ch > 3) {
             continue;
         }
-        const bool cartOnly = item.find('c') < colon;
-        gUnplug.push_back({ ch, cartOnly, strtoull(item.c_str() + colon + 1, nullptr, 10), strtoull(item.c_str() + dash + 1, nullptr, 10) });
-        fprintf(stderr, "[gbpak] controller %d: %s out from game frame %llu%s\n", ch + 1, cartOnly ? "cartridge" : "Transfer Pak",
+        const char what = item.find('c') < colon ? 'c' : item.find('w') < colon ? 'w' : 'p';
+        gUnplug.push_back({ ch, what, strtoull(item.c_str() + colon + 1, nullptr, 10), strtoull(item.c_str() + dash + 1, nullptr, 10) });
+        fprintf(stderr, "[gbpak] controller %d: %s from game frame %llu%s\n", ch + 1,
+                what == 'c' ? "cartridge out" : what == 'w' ? "writes fail" : "Transfer Pak out",
                 (unsigned long long)gUnplug.back().from, gUnplug.back().to ? "" : " for good");
     }
 }
@@ -452,9 +458,10 @@ void ApplyUnplug() {
         }
         bool out = false;
         bool cartOut = false;
+        c.badContact = false;
         for (const UnplugWindow& w : gUnplug) {
             if (w.channel == ch && frame >= w.from && (w.to == 0 || frame < w.to)) {
-                (w.cartOnly ? cartOut : out) = true;
+                (w.what == 'c' ? cartOut : w.what == 'w' ? c.badContact : out) = true;
             }
         }
         if (cartOut != c.cartOut) {
@@ -574,6 +581,9 @@ s32 osGbpakReadWrite(OSPfs* pfs, u16 flag, u16 address, u8* buffer, u16 size) {
             memset(buffer, 0xFF, size);
         }
         return 0;
+    }
+    if (c->badContact && flag != OS_READ && address >= 0xA000 && size > 0x20) {
+        return PFS_ERR_CONTRFAIL;
     }
     const bool raw = c->japaneseOrKorean && (gRawPfs[pfs->channel] == pfs);
     for (u32 i = 0; i < size; i++) {
