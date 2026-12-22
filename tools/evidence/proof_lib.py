@@ -122,3 +122,29 @@ def rom_hits(name):
                 n += 1
             i = b.find(pat, i + 1)
     return n
+
+
+def call_args(src_text_lines, name):
+    """[(line number, [argument strings])] of every call `name(...)` in a comment-free source (arguments split at top-level commas)"""
+    text = "\n".join(src_text_lines)
+    out = []
+    for m in re.finditer(r"\b%s\s*\(" % re.escape(name), text):
+        i = m.end()
+        depth, args, cur = 1, [], ""
+        while i < len(text) and depth:
+            c = text[i]
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+                if depth == 0:
+                    break
+            if c == "," and depth == 1:
+                args.append(cur.strip())
+                cur = ""
+            else:
+                cur += c
+            i += 1
+        args.append(cur.strip())
+        out.append((text.count("\n", 0, m.start()) + 1, args))
+    return out
