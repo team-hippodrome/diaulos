@@ -33,9 +33,13 @@ sleep or confusion left, a Substitute's HP) are taken over from the simulator an
 
 Any visible difference, event the game has nothing for, or command only one of the two allows is a gap. How much a gap
 matters cannot be judged by the program, so the game crashes on purpose, with a message that names it. The battle is
-saved at the start of every turn, so it can be resumed: open Battle Debug and press Start. The simulator plays the
-recorded commands again from the same seed, and the battle goes on from the start of that turn. There is one record:
-finishing or leaving a Showdown battle removes it, and starting a new one replaces it.
+saved as turns begin, so it can be resumed: open Battle Debug and press Start. The simulator plays the recorded commands
+again from the same seed, and the battle goes on from the start of that turn. There is one record: finishing or leaving
+a Showdown battle removes it, and starting a new one replaces it.
+
+A turn is not saved while an active Pokémon is in the middle of a move that takes several turns, is transformed or has
+a Substitute, or while Future Sight is on its way: the game could not be put back into those states. The record then
+stays at the last turn without them.
 
 If the turn is resumed with the same commands, the same gap comes again. Choose something else.
 
@@ -50,6 +54,10 @@ The data folder's `showdown/` holds:
 - The simulator's teams cannot say how many PP a move has: it assumes all PP Ups. The game's PP are set with the
   protocol's `>eval` as the battle starts.
 - Rage raises Attack a stage in Showdown. Stadium 2 counts it apart; in this mode it raises Attack too.
+- Lock-On lasts until the next move in Stadium 2, and only through the next turn in Showdown. Disable ends before a move
+  in Stadium 2, and at the end of a turn in Showdown. A charged move waits when a faint ends the turn early in Stadium 2,
+  and is lost in Showdown. Conversion 2 works after moves in Showdown that it fails on in Stadium 2. Healing and recoil
+  can round the other way, and Showdown has recoil after the last knock-out. All of these go Showdown's way here.
 - After a faint, the game asks for the replacement in the middle of the end of the turn, Showdown after all of it. This
   mode does it Showdown's way.
 - Sleep Clause counts Pokémon asleep from Rest, as in the original game and in Showdown's Stadium Sleep Clause. The

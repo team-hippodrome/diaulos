@@ -26,6 +26,11 @@ enum {
     REPLAY_STEER_SPITE,         // the PP Spite takes, minus 2
     REPLAY_STEER_CONVERSION2,   // Conversion 2's type, and Conversion's
     REPLAY_STEER_TRIPLE_KICK,   // how many times Triple Kick hits (1-3)
+    REPLAY_STEER_RAGE,          // the hit raises the target's Rage (Showdown battles)
+    REPLAY_STEER_RECOIL,        // the move has recoil (Showdown battles)
+    REPLAY_STEER_ENCORE,        // the move Encore locks the target into (Showdown battles)
+    REPLAY_STEER_PSYCH_UP,      // Psych Up works (Showdown battles)
+    REPLAY_STEER_FAIL,          // Counter or Mirror Coat fails (Showdown battles)
 };
 
 #ifdef __cplusplus

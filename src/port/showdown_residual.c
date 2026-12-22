@@ -12,6 +12,7 @@ extern void func_84124594(u8 side); // the idle animation its status asks for
 extern void func_84124E44(u8 side);
 extern s32* func_80062CE0(u8 move);
 extern s32* func_800635E0(u8 item);
+extern void func_841259D4(u8 side); // Bitter Berry, Miracle Berry
 extern void func_84134CBC(u8 side, u8 animation);
 extern void func_84135B00(u16 text);
 extern s32 func_841360C0(u8 side, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
@@ -145,6 +146,15 @@ static void Play(const ShowdownResidual* event) {
     case SHOWDOWN_RESIDUAL_REFLECT_END:
         team[0xB] &= ~0x10;
         Say(side, 155);
+        func_84124594(side);
+        break;
+    case SHOWDOWN_RESIDUAL_CONFUSION_BERRY: // (against the confusion a rampage just left)
+        state[0xF] |= 0x80;
+        func_841259D4(side);
+        return;
+    case SHOWDOWN_RESIDUAL_DISABLE_END: // (the game's own comes before the side's next move)
+        state[0x15] = state[0x25] = 0;
+        Say(side, 159);
         func_84124594(side);
         break;
     case SHOWDOWN_RESIDUAL_ENCORE_END: // func_841331F8

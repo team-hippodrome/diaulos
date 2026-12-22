@@ -44,11 +44,11 @@ extern int Port_GbMobilePath(int channel, const char *suffix, char *out, size_t 
 
 enum {
     F_SLEEP, F_PARA, F_HIT, F_CRIT, F_HP, F_EFF, F_CALL, F_DRAG, F_CONF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
-    F_BAND, F_HITS, F_RAMP, F_SUB, F_TRI, F_MAG, F_PRES, F_SPITE, F_CONV2, F_CONFHP, F_FSHIT, F_COUNT
+    F_BAND, F_HITS, F_RAMP, F_SUB, F_TRI, F_MAG, F_PRES, F_SPITE, F_CONV2, F_CONFHP, F_FSHIT, F_RAGE, F_FAIL, F_RECOIL, F_ENCORE, F_PSYCH, F_COUNT
 };
 static const char *const kFieldNames[F_COUNT] = { "sleep", "para", "hit", "crit", "hp", "eff", "call", "drag",
                                                   "conf", "confhit", "love", "thaw", "prot", "band", "hits", "ramp",
-                                                  "sub", "tri", "mag", "pres", "spite", "conv2", "confhp", "fshit" };
+                                                  "sub", "tri", "mag", "pres", "spite", "conv2", "confhp", "fshit", "rage", "fail", "recoil", "encore", "psych" };
 // the field each roll kind reads, and what it is called in the log lines
 static const int kRollField[REPLAY_STEER_ROLLS] = { F_PARA, F_HIT, F_CRIT, F_EFF, F_CONFHIT, F_LOVE, F_THAW, F_PROT,
                                                     F_BAND };
@@ -362,6 +362,16 @@ int Port_ReplaySteer_Pick(int kind, int natural) {
         x->used[F_HITS] = 1;
         Note(x, "hits - 2", natural, x->v[F_HITS] - 2);
         return x->v[F_HITS] - 2;
+    } else if (kind == REPLAY_STEER_RAGE && x->v[F_RAGE] >= 0) {
+        return x->v[F_RAGE];
+    } else if (kind == REPLAY_STEER_RECOIL && x->v[F_RECOIL] >= 0) {
+        return x->v[F_RECOIL];
+    } else if (kind == REPLAY_STEER_ENCORE && x->v[F_ENCORE] > 0) {
+        return x->v[F_ENCORE];
+    } else if (kind == REPLAY_STEER_PSYCH_UP && x->v[F_PSYCH] >= 0) {
+        return x->v[F_PSYCH];
+    } else if (kind == REPLAY_STEER_FAIL && x->v[F_FAIL] >= 0) {
+        return x->v[F_FAIL];
     } else if (kind == REPLAY_STEER_TRIPLE_KICK && s.live && x->v[F_HITS] >= 1 && x->v[F_HITS] <= 3) {
         return x->v[F_HITS];
     } else if (kind == REPLAY_STEER_RAMPAGE && x->v[F_RAMP] >= 1 && x->v[F_RAMP] <= 2 && !x->used[F_RAMP]) {

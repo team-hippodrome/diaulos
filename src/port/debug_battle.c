@@ -341,9 +341,11 @@ static void Draw(void) {
     func_8004972C(0xC0, 0xC0, 0xC0, 0xFF);
     snprintf(buf, sizeof buf, "%d / %d    A: Battle   B: Back", sEntryCount > 0 ? sCursor + 1 : 0, sEntryCount);
     func_80049064(320, 420, 1, buf);
+#ifndef __ANDROID__ // (Showdown battles are desktop only)
     snprintf(buf, sizeof buf, "Z: %s decides%s", Port_ShowdownBattle_Enabled() ? "Showdown" : "Stadium 2",
              sHasSuspended ? "    Start: Resume" : "");
     func_80049064(320, 446, 1, buf);
+#endif
     func_800499EC();
     func_80008648();
 }

@@ -257,6 +257,11 @@ struct Session {
     std::string startBlock; // the battle block's teams as they were at the start (hex)
     json suspend;           // the record on disk
     int gaps = 0, notes = 0;
+    struct Struggle {
+        uint8_t* row = nullptr; // the party row that has to
+        uint8_t pp[4];
+    };
+    std::array<Struggle, 2> struggles;
 };
 Session s;
 bool sToggled = false;
@@ -525,7 +530,9 @@ bool Residual(const json& e, const std::string& type, int side, const std::strin
     }
     if (type == "-end") {
         if (HasTag(e, "partiallytrapped")) return !HasTag(e, "silent") && from.empty() && add(SHOWDOWN_RESIDUAL_WRAP_END);
-        return Effect(Text(e, "effect")) == "encore" && add(SHOWDOWN_RESIDUAL_ENCORE_END);
+        const std::string what = Effect(Text(e, "effect"));
+        return (what == "encore" && add(SHOWDOWN_RESIDUAL_ENCORE_END)) ||
+               (what == "disable" && add(SHOWDOWN_RESIDUAL_DISABLE_END));
     }
     if (type == "-activate") {
         return Effect(Text(e, "effect")) == "mysteryberry" && add(SHOWDOWN_RESIDUAL_PP_BERRY);
@@ -562,7 +569,7 @@ void Steer() {
     std::array<Action, 2> actions;
     int actor = -1, first = -1, firstSwitch = -1, lastMover = -1;
     std::string lastMove;
-    bool futureSight = false;
+    bool futureSight = false, turnOver = false;
 
     s.residual.clear();
     for (auto& values : s.hpValues) values.clear();
@@ -580,7 +587,10 @@ void Steer() {
 
         if (hasMon && e.contains("hpStatus") && e["hpStatus"].is_object())
             s.hpValues[side].push_back(e["hpStatus"].value("hp", 0));
-        if (Residual(e, type, side, lastMove, lastMover)) continue;
+        if (type == "upkeep") turnOver = true;
+        if (turnOver && type == "-enditem" && (Effect(Text(e, "item")) == "bitterberry" || Effect(Text(e, "item")) == "miracleberry"))
+            s.residual.push_back(ShowdownResidual{ SHOWDOWN_RESIDUAL_CONFUSION_BERRY, side, 0 });
+        if (turnOver || Residual(e, type, side, lastMove, lastMover)) continue;
         if (type == "move") {
             const std::string move = Text(e, "move");
             Action& a = actions[side];
@@ -615,7 +625,9 @@ void Steer() {
             if (firstSwitch < 0) firstSwitch = side;
         } else if (type == "-damage" && e.contains("hpStatus") && e["hpStatus"].is_object()) {
             const int hp = e["hpStatus"].value("hp", 0);
-            if (futureSight) {
+            if (from == "recoil") {
+                actions[side].Set("recoil", 1);
+            } else if (futureSight) {
                 actions[other].Hit(std::to_string(hp));
                 futureSight = false;
             } else if (from == "confusion") {
@@ -636,6 +648,10 @@ void Steer() {
                 act(side);
                 actions[side].Set("sleep", "w");
             }
+        } else if (type == "-copyboost") {
+            actions[side].Set("psych", 1);
+        } else if (type == "-boost" && from == "rage") {
+            actions[other].Set("rage", 1);
         } else if (type == "-boost" || type == "-unboost") {
             if (actor >= 0 && from.empty() && Names::IsDamagingMoveWithEffect(actions[actor].move) &&
                 (side != actor) == (type == "-unboost")) {
@@ -647,7 +663,11 @@ void Steer() {
             if (from == "thief" && hasMon) actions[side].Set("eff", 1);
         } else if (type == "-start") {
             const std::string what = Effect(Text(e, "effect"));
-            if (what == "confusion" && actor >= 0 && side != actor) actions[actor].Set("eff", 1);
+            if (what == "confusion" && !HasTag(e, "silent") && actor >= 0 && side != actor) actions[actor].Set("eff", 1);
+            if (what == "encore" && actor >= 0 && side != actor) { // the event does not say which move
+                const json& target = s.log["endState"]["sides"][side]["pokemon"][mon.value("index", 0)]["volatiles"];
+                if (target.contains("encore")) actions[actor].Set("encore", Names::FindMove(target["encore"].value("move", "")));
+            }
             if (what == "typechange" && actor >= 0 && Effect(actions[actor].move).rfind("conversion", 0) == 0 && e.contains("args"))
                 actions[actor].Set("conv2", Names::TypeId(e["args"][0].get<std::string>()));
         } else if (type == "-end") {
@@ -683,7 +703,9 @@ void Steer() {
             const std::string what = Effect(Text(e, "move"));
             if (what == "protect" || what == "endure" || what == "detect") actions[side].Set("prot", 1);
         } else if (type == "-fail") {
-            const std::string what = Effect(actions[side].move);
+            const std::string what = Effect(actions[side].move), used = actor >= 0 ? Effect(actions[actor].move) : "";
+            if (side != actor && (used == "counter" || used == "mirrorcoat")) actions[actor].Set("fail", 1);
+            if (side != actor && used == "present") actions[actor].Set("pres", 1); // (it heals, but the HP are full)
             if (side == actor && (what == "protect" || what == "endure" || what == "detect")) actions[side].Set("prot", 0);
         } else if (type == "-fieldactivate" &&
                    (Effect(Text(e, "condition")) == "payday" || Effect(Text(e, "condition")) == "perishsong")) {
@@ -947,6 +969,7 @@ class Sync {
                 if (state[5 + m] == move) state[0x15] = (uint8_t)((m + 1) << 4 | std::clamp(Number(volatiles["disable"], "duration", 1), 1, 15));
             state[0x25] = (uint8_t)move;
         }
+        if (disabled) state[0x15] = (uint8_t)((state[0x15] & 0xF0) | 8); // it ends when the simulator says so
     }
 };
 
@@ -972,6 +995,34 @@ bool Resumable() {
     return true;
 }
 
+const json& RequestOf(int side) {
+    static const json none;
+    const json& requests = s.log["requests"];
+    return requests.is_object() && requests.contains(kSide[side]) ? requests[kSide[side]] : none;
+}
+
+// Only a disabled move has PP left: the simulator has the Pokémon Struggle (or go on with Bide), but the game's COM would
+// look for a move forever. So the game sees no PP until the commands are in and played.
+void HideDisabledPp() {
+    for (int side = 0; side < 2; side++) {
+        s.struggles[side].row = nullptr;
+        uint8_t* state = D_84195208[side];
+        uint8_t* pp = state + 9;
+        bool usable = false;
+        for (int m = 0; m < 4; m++) usable |= (pp[m] & 0x3F) != 0 && state[5 + m] != state[0x25];
+        if (usable) continue;
+        s.struggles[side].row = D_84195200[side];
+        memcpy(s.struggles[side].pp, pp, 4);
+        for (int m = 0; m < 4; m++) pp[m] &= 0xC0;
+    }
+}
+
+void ShowDisabledPp() {
+    for (int side = 0; side < 2; side++)
+        if (s.struggles[side].row != nullptr && s.struggles[side].row == D_84195200[side])
+            memcpy(D_84195208[side] + 9, s.struggles[side].pp, 4);
+}
+
 std::string Join(const std::vector<std::string>& parts) {
     std::string out;
     for (const auto& p : parts) out += (out.empty() ? "" : "; ") + p;
@@ -991,12 +1042,6 @@ void Compare(const char* when) {
 }
 
 // ---- commands ----
-
-const json& RequestOf(int side) {
-    static const json none;
-    const json& requests = s.log["requests"];
-    return requests.is_object() && requests.contains(kSide[side]) ? requests[kSide[side]] : none;
-}
 
 // The command the simulator takes for what the side picked; empty: it does not ask this side
 std::string CommandOf(int side) {
@@ -1026,11 +1071,13 @@ std::string CommandOf(int side) {
         Gap(std::string("the game has ") + kPlayer[side] + " locked into its move, Showdown lets it choose");
         return "default";
     }
-    if ((D_84195208[side][9 + pick] & 0x3F) == 0) {
+    if ((D_84195208[side][9 + pick] & 0x3F) == 0 && !(D_84195208[side][0x11] & 0x10)) {
         Gap(std::string(kPlayer[side]) + "'s move is out of PP in the game, not in Showdown");
         return "default";
     }
-    const std::string id = Names::MoveId(D_84195208[side][5 + pick]);
+    const uint8_t* state = D_84195208[side];
+    // (under Encore the game plays the move it was used on, whichever is picked: BattleMove_ResolveSelectedMoves)
+    const std::string id = Names::MoveId(state[0x11] & 0x10 ? state[0x27] : state[5 + pick]);
     int at = 0;
     for (const json& move : moves) {
         at++;
@@ -1069,8 +1116,12 @@ void Replay(const std::vector<std::string>& lines, int step) {
 extern "C" {
 
 int Port_ShowdownBattle_Enabled(void) {
+#ifdef __ANDROID__
+    return 0; // (no Node there)
+#else
     static const bool env = EnvOn("PORT_SHOWDOWN_BATTLES");
     return env != sToggled;
+#endif
 }
 
 void Port_ShowdownBattle_Toggle(void) {
@@ -1128,6 +1179,7 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.residual.clear();
     s.suspend = json();
     s.gaps = s.notes = 0;
+    s.struggles = {};
     s.resuming = sResume.is_object();
     if (const char* fuzz = getenv("PORT_SHOWDOWN_FUZZ"); fuzz != nullptr && *fuzz && !s.resuming) {
         Fuzz((uint32_t)strtoul(fuzz, nullptr, 0));
@@ -1173,6 +1225,7 @@ int Port_ShowdownBattle_Settle(void) {
     if (!s.settledOnce && !s.resuming) {
         NextLog(); // the leads
     }
+    ShowDisabledPp();
     if (!s.resuming) Compare("after the step");
     if (s.resuming) { // the moves used last, for Mirror Move, Spite and the like
         for (const json& e : s.log["events"]) {
@@ -1191,6 +1244,7 @@ int Port_ShowdownBattle_Settle(void) {
         s.active = false;
         return 0;
     }
+    HideDisabledPp();
     if (Text(s.log, "requestState") == "move" && Resumable()) { // a turn begins: a battle can be resumed from here
         s.suspend = { { "version", 1 },
                       { "setup", { { "code", s.setup.code }, { "gym", s.setup.gym }, { "row", s.setup.row }, { "extra", s.setup.extra }, { "round2", s.setup.round2 }, { "stage", s.setup.stage } } },
@@ -1233,6 +1287,7 @@ int Port_ShowdownBattle_ResidualEvents(ShowdownResidual* out, int max) {
 void Port_ShowdownBattle_Won(int winner) {
     if (!s.active || s.over) return;
     s.over = true;
+    ShowDisabledPp();
     const json& state = s.log["endState"];
     if (!state.value("ended", false)) {
         Compare("at the end");
