@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "showdown_battle.h" // PORT: a rules file's moves
 #include "638E0.h"
 #include "63CF0.h"
 #include "641E0.h"
@@ -1253,14 +1254,19 @@ void func_84153E28(void *arg0, u8 arg1) {
     s32 unused; // FAKE: unused; without it the byte locals move to 0x2e/0x2f.
     u8 selected_move;
     u8 roll;
+    s32 effect; // PORT: a rules file can give a move two
+    u8 *other;
 
     selected_move = *(u8 *)((u8 *)arg0 + arg1 + 6);
     roll = func_80062F2C(selected_move);
     if (selected_move == 0)
         return;
+    other = func_84154B64((1 - arg1) & 0xFF);
+    if (Port_ShowdownBattle_FailsOn(selected_move, other[2], other[3])) return; // PORT
     if (func_84154B24() == arg1) {
+        effect = func_80062D20(selected_move);
         do {
-            switch (func_80062D20(selected_move)) {
+            switch (effect) {
             case 1:
             BattlePlan_ScoreSleep(arg0, arg1, 0xFF);
                 break;
@@ -1555,6 +1561,8 @@ void func_84153E28(void *arg0, u8 arg1) {
             case 148:
             func_84153D94(arg0, arg1);
             }
-        } while (0);
+            // PORT: was while (0); the second effect, once
+            effect = effect == func_80062D20(selected_move) ? Port_ShowdownBattle_SecondEffect(selected_move) : -1;
+        } while (effect >= 0);
     }
 }

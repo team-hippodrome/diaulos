@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "showdown_battle.h" // PORT: a rules file's moves
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
 extern u8 func_80063454(u8, u8, u8, s32); // PORT: declaration kept from the port branch (merge)
 extern u8 func_80063660(u8); // PORT: declaration kept from the port branch (merge)
@@ -437,7 +438,7 @@ u8 func_84149424(void) { return D_8419D7B2; }
 // with Metal Powder (35), which raises defense by half.
 void func_84149430(Fragment79DamageContext *arg0) {
     if (arg0->power != 0) {
-        if (arg0->type < 20) {
+        if (Port_ShowdownBattle_IsPhysical(arg0->unk_01, arg0->type < 20)) { // PORT: a rules file's
             arg0->attack = *(u16 *)(arg0->attacker + 0x36);
             arg0->defense = *(u16 *)(arg0->defender + 0x38);
             if (arg0->unk_1C[3] & 0x10) {
@@ -468,7 +469,7 @@ void func_84149430(Fragment79DamageContext *arg0) {
 void MoveDamage_ComputeBase_fragment79(Fragment79DamageContext *arg0) {
     Fragment79DamageContext *ctx = arg0;
     if (ctx->power != 0) {
-        if (ctx->effect == 7) {
+        if (ctx->effect == 7 && Port_ShowdownBattle_SelfdestructHalves()) { // PORT: not since Gen 5
             ctx->defense >>= 1;
         }
         if (ctx->defense == 0) {
@@ -541,8 +542,9 @@ void func_841497E8(Fragment79DamageContext *ctx) { // PORT: typed (was raw N64 o
             ctx->power = 64;
             break;
         case 135:
-            ctx->type = func_84126EDC(*(u16 *)(ctx->attacker + 0x40));
-            ctx->power = func_84126E88(*(u16 *)(ctx->attacker + 0x40));
+            // PORT: under a rules file both can be fixed
+            ctx->type = Port_ShowdownBattle_HiddenPowerType(func_84126EDC(*(u16 *)(ctx->attacker + 0x40)));
+            ctx->power = Port_ShowdownBattle_MoveData(SHOWDOWN_MOVE_POWER, ctx->unk_01, func_84126E88(*(u16 *)(ctx->attacker + 0x40)));
             func_84149430(ctx);
             break;
         default:
@@ -721,6 +723,7 @@ void func_84149D54(Fragment79DamageContext *arg0, u8 arg1, u8 arg2) { // PORT: t
     arg0->unk_1C = defender;
     arg0->attacker = attacker + 8;
     arg0->defender = defender + 8;
+    arg0->power = Port_ShowdownBattle_PowerAgainst(arg2, arg0->defender[0], arg0->power); // PORT: a rules file's Low Kick
 }
 /* mkdraft:func_84149D54 end */
 

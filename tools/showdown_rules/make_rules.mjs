@@ -1,7 +1,8 @@
 // Writes a rules file for battles decided by Showdown (docs/SHOWDOWN_BATTLES.md, "Other rules"):
 //   node tools/showdown_rules/make_rules.mjs gen7 gen1
 // It asks the built simulator (pokemon-showdown-stateful) what of Stadium 2 exists under those rules: the Pokémon with
-// their types and abilities, the moves with their types, the type chart, and what each item is called there.
+// their types, abilities and other base stats, the moves with their types and all that is not as in Stadium 2 (docs,
+// "Moves"), the type chart, and what each item is called there.
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -24,9 +25,85 @@ const kBerries = {
 // Metronome would call moves Stadium 2 does not have
 const kBanned = { gen7: ['metronome'], gen1: [] };
 
+// The numbers of the game's move effects (pret/pokecrystal's move_effect_constants.asm), for the stats in this order
+const kStats = ['atk', 'def', 'spe', 'spa', 'spd', 'accuracy', 'evasion'];
+const kRaise = { 1: 10, 2: 50 }, kLower = { 1: 18, 2: 58 }, kHitLowers = 68;
+const kHitRaises = { def: 138, atk: 139 }, kHitRaisesAll = 140;
+const kHit = { psn: 2, brn: 4, frz: 5, par: 6, flinch: 31, confusion: 76 };
+const kNoEffect = { Status: 85, other: 0 }; // (85: Splash)
+const kTriAttack = 36;
+// Moves whose effect in the game is more than effectsOf tells and also changes: what stays (75: charges for a turn)
+const kStays = { skyattack: 75 };
+const kPlain = /^EFFECT_(NORMAL_HIT|TRI_ATTACK|FORCE_SWITCH|(BURN|FREEZE|PARALYZE|POISON|FLINCH|CONFUSE)_HIT|\w+_(UP|DOWN)(_2|_HIT)?)$/;
+
+const kStadium2 = Dex.mod('gen2stadium2');
+
+// What a move does besides damage: [the game's effect, chance in %]
+function effectsOf(move) {
+	const effects = [];
+	const lower = (boosts, first) => {
+		for (const stat in boosts) effects.push([first[-boosts[stat]] + kStats.indexOf(stat), 100]);
+	};
+	if (move.category === 'Status' && move.boosts) {
+		if (Object.values(move.boosts).every(by => by > 0)) {
+			for (const stat in move.boosts) effects.push([kRaise[move.boosts[stat]] + kStats.indexOf(stat), 100]);
+		} else {
+			lower(move.boosts, kLower);
+		}
+	}
+	for (const secondary of move.secondaries || []) {
+		const kind = secondary.status || secondary.volatileStatus;
+		if (kind in kHit) effects.push([kHit[kind], secondary.chance]);
+		for (const stat in secondary.boosts || {}) effects.push([kHitLowers + kStats.indexOf(stat), secondary.chance]);
+		const raised = Object.keys(secondary.self?.boosts || {});
+		if (raised.length) effects.push([raised.length > 1 ? kHitRaisesAll : kHitRaises[raised[0]], secondary.chance]);
+		if (secondary.onHit && move.id === 'triattack') effects.push([kTriAttack, secondary.chance]);
+	}
+	if (move.forceSwitch) effects.push([28, 100]);
+	return effects;
+}
+
+// Types a move with a status or powder does nothing to (or, for a move with damage, its added status), other than by
+// the type chart
+function failsOn(dex, move) {
+	const added = (move.secondaries || []).map(secondary => secondary.status).filter(Boolean);
+	const causes = [move.status, ...added, move.flags.powder && 'powder'].filter(Boolean);
+	const types = dex.types.all().filter(type => type.gen <= dex.gen && !type.isNonstandard);
+	const fails = types.filter(type => causes.some(cause => type.damageTaken[cause] === 3)).map(type => type.name);
+	if (dex.gen === 1 && added.some(status => status !== 'psn')) fails.push(move.type); // (gen1/scripts.ts)
+	return [...new Set(fails)];
+}
+
+function ruleOf(dex, move) {
+	const old = kStadium2.moves.get(move.id);
+	const rule = { type: move.type };
+	if (dex.gen >= 4 && move.category !== 'Status') rule.category = move.category; // (before, the type decides it)
+	if (move.id === 'struggle') return rule;
+	if (dex.gen >= 3 && move.id === 'lowkick') rule.powerByWeight = true;
+	else if (move.basePower !== old.basePower && move.basePower > 1) rule.power = move.basePower;
+	const percent = accuracy => accuracy === true ? 100 : accuracy;
+	if (percent(move.accuracy) !== percent(old.accuracy)) rule.accuracy = percent(move.accuracy);
+	if (move.pp !== old.pp) rule.pp = move.pp;
+	const effects = effectsOf(move), was = effectsOf(old);
+	const ids = list => list.map(effect => effect[0]);
+	if (`${ids(effects)}` !== `${ids(was)}`) {
+		if (!kPlain.test(kEffectNames[move.id]) && !kStays[move.id]) throw new Error(`${move.id}: tell what stays of ${kEffectNames[move.id]}`);
+		rule.effects = kStays[move.id] ? [kStays[move.id], ...ids(effects)] : ids(effects);
+		if (!rule.effects.length) rule.effects.push(kNoEffect[move.category] ?? kNoEffect.other);
+		if (rule.effects.length > 2) throw new Error(`${move.id}: the game's COM can weigh two effects`);
+	}
+	const chance = list => list.find(effect => effect[1] !== 100)?.[1];
+	if (chance(effects) !== undefined && chance(effects) !== chance(was)) rule.chance = chance(effects);
+	const fails = failsOn(dex, move);
+	if (fails.length && `${fails}` !== `${failsOn(kStadium2, old)}`) rule.failsOn = fails;
+	return rule;
+}
+
 const rows = readFileSync(join(here, '../showdown_replay/gen2.tsv'), 'utf8').split('\n').map(line => line.split('\t'));
+const idOf = name => name.toLowerCase().replace(/[^a-z0-9]/g, '').replace('blackbelti', 'blackbelt').replace('psychicm', 'psychic');
 const names = kind => rows.filter(row => row[0] === kind)
-	.map(row => row[2].toLowerCase().replace(/[^a-z0-9]/g, '').replace('blackbelti', 'blackbelt').replace('psychicm', 'psychic'));
+	.map(row => idOf(row[2]));
+const kEffectNames = Object.fromEntries(rows.filter(row => row[0] === 'move').map(row => [idOf(row[2]), row[6]]));
 
 for (const mod of process.argv.slice(2)) {
 	const dex = Dex.mod(mod);
@@ -37,11 +114,15 @@ for (const mod of process.argv.slice(2)) {
 		const mon = dex.species.get(name);
 		if (!has(mon)) continue;
 		species[mon.id] = { types: mon.types };
-		if (dex.gen >= 3) species[mon.id].abilities = Object.values(mon.abilities).filter(a => has(dex.abilities.get(a)));
+		const stats = ({ hp, atk, def, spe, spa, spd }) => [hp, atk, def, spe, spa, spd];
+		if (`${stats(mon.baseStats)}` !== `${stats(kStadium2.species.get(name).baseStats)}`) species[mon.id].baseStats = stats(mon.baseStats);
+		if (dex.gen < 3) continue;
+		species[mon.id].abilities = Object.values(mon.abilities).filter(a => has(dex.abilities.get(a)));
+		species[mon.id].weight = mon.weightkg;
 	}
 	for (const name of names('move')) {
 		const move = dex.moves.get(name);
-		if (has(move) && !kBanned[mod].includes(move.id)) moves[move.id] = move.type;
+		if (has(move) && !kBanned[mod].includes(move.id)) moves[move.id] = ruleOf(dex, move);
 	}
 	if (dex.gen >= 2) {
 		for (const name of names('item')) {

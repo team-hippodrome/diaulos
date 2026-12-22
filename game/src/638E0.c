@@ -1,5 +1,5 @@
 #include "global.h"
-#include "showdown_battle.h" // PORT: a rules file's types
+#include "showdown_battle.h" // PORT: a rules file's moves (src/port/showdown_rules.cpp)
 #include "638E0.h"
 #include "4CC20.h"
 
@@ -18,15 +18,15 @@ s32 *func_80062CE0(u8 arg0) {
     return var_v1;
 }
 
-u8 func_80062D20(u8 arg0) { extern u8 D_8009782A[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782A[arg0 * 6]; return 0; }
+u8 func_80062D20(u8 arg0) { extern u8 D_8009782A[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveData(SHOWDOWN_MOVE_EFFECT, arg0, D_8009782A[arg0 * 6]); /* PORT: a rules file's */ return 0; }
 
-u8 func_80062D5C(u8 arg0) { extern u8 D_8009782B[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782B[arg0 * 6]; return 0; }
+u8 func_80062D5C(u8 arg0) { extern u8 D_8009782B[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveData(SHOWDOWN_MOVE_POWER, arg0, D_8009782B[arg0 * 6]); /* PORT: a rules file's */ return 0; }
 
 u8 func_80062D98(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveType(arg0, D_8009782C[arg0 * 6]); /* PORT: a rules file's type (src/port/showdown_rules.cpp) */ return 0xFF; }
 
-u8 func_80062DD4(u8 arg0) { extern u8 D_8009782D[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782D[arg0 * 6]; return 0; }
+u8 func_80062DD4(u8 arg0) { extern u8 D_8009782D[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveData(SHOWDOWN_MOVE_ACCURACY, arg0, D_8009782D[arg0 * 6]); /* PORT: a rules file's */ return 0; }
 
-u8 func_80062E10(u8 arg0) { extern u8 D_8009782E[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782E[arg0 * 6]; return 0; }
+u8 func_80062E10(u8 arg0) { extern u8 D_8009782E[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveData(SHOWDOWN_MOVE_PP, arg0, D_8009782E[arg0 * 6]); /* PORT: a rules file's */ return 0; }
 
 u8 func_80062E4C(u8 arg0) {
     s32 temp_a0;
@@ -57,12 +57,13 @@ u8 func_80062EB0(u8 arg0, u8 arg1) {
         step = func_80062E4C(arg0);
         flags = arg1 & 0xC0;
         base += step * (flags >> 6);
+        base = Port_ShowdownBattle_MaxPp(arg0, flags >> 6, base); // PORT: a rules file's
         return base | flags;
     }
     return 0;
 }
 
-u8 func_80062F2C(u8 arg0) { extern u8 D_8009782F[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782F[arg0 * 6]; return 0; }
+u8 func_80062F2C(u8 arg0) { extern u8 D_8009782F[]; if (arg0 > 0 && arg0 < 0xFC) return Port_ShowdownBattle_MoveData(SHOWDOWN_MOVE_CHANCE, arg0, D_8009782F[arg0 * 6]); /* PORT: a rules file's */ return 0; }
 
 u8 func_80062F68(u8 arg0) { extern u8 D_80097E13[]; if (arg0 > 0 && arg0 < 0x3A) return D_80097E13[arg0]; return 0; }
 
@@ -110,4 +111,4 @@ s32 func_80063044(u8 arg0) {
     return 0;
 }
 
-extern u8 func_80062D98(u8);s32 func_800630C0(u8 arg0){return func_80062D98(arg0)<0x14;}
+extern u8 func_80062D98(u8);s32 func_800630C0(u8 arg0){return Port_ShowdownBattle_IsPhysical(arg0,func_80062D98(arg0)<0x14);/* PORT: a rules file's */}
