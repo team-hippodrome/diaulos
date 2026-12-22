@@ -1,0 +1,94 @@
+# Title -> White City -> Gym Leader Castle (fresh save) -> Violet Gym (Bird Keeper Matt) -> Rental Only -> three Tackle KOs against 1% HP Pokemon ->
+# the win screens of a castle battle that is neither the last room nor a Cup-format run (trainer row of the result screen, phase 13: func_82612BD0)
+@moves1 33,33,33,33
+@moves2 150,150,150,150
+@hit
+@hp2 1
+@rng 1234
+# Title -> White City -> Gym Leader Castle -> Violet Gym (Bird Keeper Matt) -> Rental Only (Abra, Aipom, Alakazam,
+# Arbok, Bayleef, Beedrill) -> A, C-left, C-up -> Yes -> the first battle (Matt) to its first command menu.
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 shot:wc_castle
+A 600 shot:castle_enter
+600 shot:castle_wait
+A 400 shot:castle_a1
+A 400 shot:castle_a2
+300 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:battle_start
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+L 100
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+L 100
+sync:cmd 120
+A 290 CU
+300
+A 110
+A 110
+A 110
+A 110
+A 110
+A 110
+L 100
+600 shot:win0
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+60
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+A 150
+600 shot:win1
+A 200
+A 200
+A 200
+A 200
+A 200
+A 200
+300 shot:final
