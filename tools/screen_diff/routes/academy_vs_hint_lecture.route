@@ -1,0 +1,22 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Classroom -> Trainer Class Skill Test (VS): Camper Cole, DOWN to Hint, A: the lecture the hint names ("Exploiting weaknesses", func_8AF079FC), two pages read, then backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 300
+RIGHT 60 RIGHT 60 A 600 600 A 600
+600
+300 RIGHT 60 LEFT 60
+DOWN 60
+A 600
+A 300
+A 300
+B 400
+B 400
+B 400
