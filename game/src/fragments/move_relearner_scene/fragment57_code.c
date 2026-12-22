@@ -41,6 +41,7 @@ static void *D_8330ABE8[5];              // the message panels (D_8330ABE8, ABEC
 #define D_8330A680 (D_8330A638[0].unk_040.unk_08)
 #define D_8330A7E8 (D_8330A638[1].unk_040.unk_08)
 #define D_8330A950 (D_8330A638[2].unk_040.unk_08)
+// (func_83300020 set the stage model position through separate names for D_8330AA70 + 0x24..0x2C; now Frag57F32)
 #define D_8330ABEC (D_8330ABE8[1])
 #define D_8330ABF0 (D_8330ABE8[2])
 #define D_8330ABF4 (D_8330ABE8[3])
@@ -138,9 +139,9 @@ void func_83300020(s32 arg0) {
     if (A2B0(s32, 0x20) == 1) {
         alpha = D_8330AA70[0].materialAlpha;
         if (alpha > 0xF0) {
-            D_8330AA94 = A2B0(f32, 0x94) + F338;
-            D_8330AA98 = A2B0(f32, 0x98) + (*(f32 *)&D_8330A33C);
-            D_8330AA9C = A2B0(f32, 0x9C) + (*(f32 *)&D_8330A340);
+            *Frag57F32(D_8330AA70, 0x24) = A2B0(f32, 0x94) + F338;
+            *Frag57F32(D_8330AA70, 0x28) = A2B0(f32, 0x98) + (*(f32 *)&D_8330A33C);
+            *Frag57F32(D_8330AA70, 0x2C) = A2B0(f32, 0x9C) + (*(f32 *)&D_8330A340);
         }
         D_8330AA70[0].materialAlpha = alpha - 5;
         alpha = D_8330AA70[0].materialAlpha;
@@ -163,9 +164,9 @@ void func_83300020(s32 arg0) {
         D_8330A4D0.unk_0A0.b = 0xFF;
         D_8330A4D0.unk_0A0.a = alpha * visible;
     }
-    D_8330AA94 = A2B0(f32, 0x94) + F338;
-    D_8330AA98 = A2B0(f32, 0x98) + (*(f32 *)&D_8330A33C);
-    D_8330AA9C = A2B0(f32, 0x9C) + (*(f32 *)&D_8330A340);
+    *Frag57F32(D_8330AA70, 0x24) = A2B0(f32, 0x94) + F338;
+    *Frag57F32(D_8330AA70, 0x28) = A2B0(f32, 0x98) + (*(f32 *)&D_8330A33C);
+    *Frag57F32(D_8330AA70, 0x2C) = A2B0(f32, 0x9C) + (*(f32 *)&D_8330A340);
 }
 #undef A2B0
 #undef F338
