@@ -11,7 +11,7 @@ Usage: ROM=/path/to/baserom.z64 tools/evidence/misc_dead.py
 3. fragment84_code.c: func_8FC001E8 (an empty function the retail ROM has too) and the empty layout-padding stubs after
    it and func_8FC000F4: named nowhere, address in no ROM word.
 4. func_88200458 (lab_pc), func_82400578 / func_824041F8 (my_room), func_82503748 (gym_leader_castle), MainPool_ResetState
-   (3A00.c): defined but named nowhere else in the sources, and no ROM word holds the address (one noise word for the last).
+   (3A00.c), func_83401904 / func_83402B08 (prize_pokemon_award): defined but named nowhere else in the sources, and no ROM word holds the address (one noise word for the last).
 """
 import os, re, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -58,7 +58,8 @@ for fn in ("func_8FC000F4_padding", "func_8FC001E8", "func_8FC001E8_padding", "f
 print("4. functions nothing calls or points at")
 # name: (ROM offsets of 4-aligned words that equal the address but are noise inside compressed data; their neighbours are checked)
 NOISE = {"MainPool_ResetState": [0x1118AE0]}
-for fn in ("func_88200458", "func_82400578", "func_824041F8", "func_82503748", "MainPool_ResetState"):
+for fn in ("func_88200458", "func_82400578", "func_824041F8", "func_82503748", "MainPool_ResetState",
+           "func_83401904", "func_83402B08"):
     ok(not src.uses(fn), "%s is called/named nowhere in the sources" % fn)
     hits = P.rom_hits(fn)
     allowed = NOISE.get(fn, [])
