@@ -2881,6 +2881,16 @@ void func_8150690C(GbEmuContext* emu) {
 extern s32 D_8151052C[]; // per cartridge type: 8 = has clock, 4 = has RAM
 extern s32 D_8151094C[6]; // RAM size in bytes per header RAM size code
 
+// PORT: the bank table (bank records, load order, two checksums per bank) is big-endian in the ROM and in a cartridge's
+// own "N64PS3" block, and the code reads D_81530F6C as native u16
+static void GbTower_SwapBankTable(s32 first, s32 count) {
+    s32 i;
+
+    for (i = first; i < first + count; i++) {
+        D_81530F6C[i] = Port_ReadBE16(&D_81530F6C[i]);
+    }
+}
+
 s32 func_81506968(GbEmuContext* emu, s32 count) {
     u8* tail;
     u8* rec;
@@ -2906,6 +2916,7 @@ s32 func_81506968(GbEmuContext* emu, s32 count) {
         return 1;
     }
     bcopy(tail + 8, D_81530F6C + 0x110, 0x200);
+    GbTower_SwapBankTable(0x110, 0x100);
     sum = 0;
     for (i = 0; i < (emu->unk_53A0 >> 14) * 2; i++) {
         sum += D_81530F6C[i + 0x110] - 0xFEFE;
@@ -2933,8 +2944,9 @@ s32 func_81506968(GbEmuContext* emu, s32 count) {
             if ((bcmp(rec + 0xC, D_81530F70, 4) == 0) && (D_81530F70[4] == rec[0x10]) &&
                 (D_81530F70[5] == rec[0x11])) {
                 D_8152FC8E = 1;
-                func_81509328(*(s32*)(rec + 0x18), D_81530F6C, 0x420);
+                func_81509328((s32)Port_ReadBE32(rec + 0x18), D_81530F6C, 0x420); // PORT: a big-endian ROM table
                 bcopy(D_81530F70 + 0x20, D_81530F6C + 0x110, 0x200);
+                GbTower_SwapBankTable(0, 0x210);
                 break;
             }
         }
@@ -3335,7 +3347,7 @@ s32 func_81506D9C(s32 emu_index) {
             for (i = 0; i < count; i++, entry += 0x20) {
                 if ((emu->unk_5D45 == entry[0]) && (_bcmp(entry + 1, emu->cartridgeId.game_title, 0xF) == 0) &&
                     (emu->cartridgeId.country_code == entry[0x10]) && (emu->cartridgeId.version == entry[0x11]) &&
-                    (emu->cartridgeId.sum == *(u16*)(entry + 0x12))) {
+                    (emu->cartridgeId.sum == Port_ReadBE16(entry + 0x12)) /* PORT: a big-endian ROM table */) {
                     if (emu->cartridgeId.rom_size < 5) {
                         break;
                     }
@@ -3363,10 +3375,11 @@ s32 func_81506D9C(s32 emu_index) {
                     goto start_transfer;
                 }
             } else {
-                func_81509328(*(s32*)(entry + 0x18), D_81530F6C, 0x420);
+                func_81509328((s32)Port_ReadBE32(entry + 0x18), D_81530F6C, 0x420); // PORT: a big-endian ROM table
+                GbTower_SwapBankTable(0, 0x210);
                 D_8152FC8B = 1;
                 if (D_8152FC8C == 0) {
-                    D_8152FC90 = *(u16*)(entry + 0x1C);
+                    D_8152FC90 = Port_ReadBE16(entry + 0x1C); // PORT: a big-endian ROM table
                 }
             }
             emu->unk_5D47 = 6;
@@ -3742,9 +3755,11 @@ s32 func_81506D9C(s32 emu_index) {
             // the status strip into this frame buffer runs on the host (gb_tower_emulator_core.c); its completion message is
             // what the next frame waits for, and the microcode raised SIG3 (context 0x5390) when done
             Port_GbPresent(emu, &D_8152E958[D_8152EA28].task.t);
-            osSendMesg(&D_8152E958[D_8152EA28].queue, NULL, OS_MESG_NOBLOCK);
             emu->unk_5390 = 0x400;
         }
+        // PORT: also without a picture: the Game Boy Color boot program starts with the LCD off, so its first frame has
+        // none, and the next frame would wait for this message forever
+        osSendMesg(&D_8152E958[D_8152EA28].queue, NULL, OS_MESG_NOBLOCK);
         D_8152EA28 ^= 1;
         D_8152EA5C = 1;
     } else {
