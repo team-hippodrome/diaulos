@@ -66,6 +66,8 @@ u8 func_80063804(u8 arg0) { s32 index = arg0; if ((arg0 > 0) || (arg0 < 0xFC)) r
 
 u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     s32 index = species;
+    s32 ruled = Port_ShowdownBattle_BaseStat(species, stat); // PORT: a rules file's
+    if (ruled >= 0) return ruled;
     if (species > 0 && species < 252) {
         switch (stat) {
         case 0:

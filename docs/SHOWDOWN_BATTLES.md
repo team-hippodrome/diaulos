@@ -83,22 +83,43 @@ what a mod could define, so it is not in the launcher. Two files are in `tools/s
 - `gen1.json`: the first 151 Pokémon and Gen 1's moves, without items.
 
 `node tools/showdown_rules/make_rules.mjs gen7 gen1` writes them again from the built simulator. A file holds the
-simulator's format and, for everything Stadium 2 has that exists there, its name, types and abilities, and the type
-chart. At the start of a battle, moves and items that do not exist are taken away, a Pokémon that does not exist stops
+simulator's format and, for everything Stadium 2 has that exists there, its name, types, abilities and all that is not
+as in Stadium 2, and the type chart. At the start of a battle, moves and items that do not exist are taken away, a Pokémon that does not exist stops
 the battle, and each Pokémon gets its first ability.
 
 A battle with a rules file does not run the game's engine and steer it, because the engine follows Gen 2's rules even
 when every roll is given to it: of 20 random battles steered that way, all 20 had gaps. Instead
 `src/port/showdown_player.cpp` shows each event of the Log with the game's own animations, texts and HP bars.
-The comparison above still runs after every step. The type chart, the types of moves and Pokémon that the menus and the
-COM read, and the stats all come from the rules. The Fairy label and its colour are the port's
+The comparison above still runs after every step. The type chart, the types of moves and Pokémon, the most PP a move can
+have, and the stats that the menus and the COM read all come from the rules. The Fairy label and its colour are the port's
 (`src/port/showdown_fairy.c`).
 
-What still is Stadium 2's under other rules:
+### Moves
 
-- The COM picks its moves as in Stadium 2, with the new types and type chart but Gen 2's idea of power and effects.
+A move in a rules file says only what is not as in Stadium 2, besides its type:
+
+| Key | What it is |
+| --- | --- |
+| `category` | `Physical` or `Special`. Without it the move's type decides, as before Gen 4 |
+| `power`, `accuracy` (in %), `pp` | As in Showdown, `pp` without PP Ups |
+| `effects` | Up to two of the game's effect numbers (pokecrystal's `move_effect_constants.asm`); 0 is none |
+| `chance` | The effects' chance, in % |
+| `powerByWeight` | Low Kick: the power follows the target's `weight`, in kg, in the species' entry |
+| `failsOn` | Types that a status or a powder does nothing to, other than by the type chart |
+
+A species whose base stats changed has `baseStats` (HP, Attack, Defense, Speed, Special Attack, Special Defense).
+
+These are for the COM and the menus only: the simulator decides what a move does. The COM scores its moves with the
+game's own code, in the same way as in Stadium 2, and only what it reads about them changes. `make_rules.mjs` stops with
+an error at a move whose change these keys cannot tell.
+
+### What still is Stadium 2's
+
+- What the COM thinks of items (10% for the items that raise a type's power, 20% since Gen 4), abilities (it uses Ground
+  moves on a Pokémon with Levitate), critical hits, priority, and the Speed lost to paralysis.
+- The COM's choice of its team and lead, made before the rules apply.
 - The start of the battle, and the level, DVs and Stat Exp that the stats are worked out from.
-- The most PP a move can have, on screen: Outrage starts with Gen 7's 10, shown as 10/15.
+- The game has room for 63 PP, so a move with 64 (40 and three PP Ups, since Gen 3) shows 63.
 - Special Attack and Special Defense are both on screen in Gen 1, with the same value.
 - The Fairy label is only in English. So are the lines for abilities, which the game has no text for.
 - Only Pokémon, moves and items that Stadium 2 has can be used: it has no models or animations for others.
