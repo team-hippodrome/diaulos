@@ -590,6 +590,13 @@ PRESETS = {
                               G2_PC, events=ALL_EVENTS, decorations=(3, 4, 5, 2, 0, 0, 0, 0)),
     "crystal_deco": lambda: gen2("crystal", "KRIS", "SILVER", ["CHIKORITA:15", "PIDGEY:10"], {1: G2_BOX_B}, G2_ITEMS, [0x1D],
                                  G2_BALLS, G2_PC, events=ALL_EVENTS, decorations=(2, 3, 4, 1, 0, 0, 0, 0)),
+    # gold_deco / crystal_deco saved in the player's room (map 24/7: func_8005989C sets flag 0x10000, so My Room rebuilds the
+    # room's objects) with ornaments in slots 4 and 7 (RoomDecor_RebuildObjects: decorations[4], decorations[7])
+    "gold_deco_room": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10"], {1: G2_BOX_B}, G2_ITEMS, [0x1D], G2_BALLS,
+                                   G2_PC, events=ALL_EVENTS, decorations=(3, 4, 5, 2, 0x15, 0, 0, 0x1A), saved_map=(24, 7)),
+    "crystal_deco_room": lambda: gen2("crystal", "KRIS", "SILVER", ["CHIKORITA:15", "PIDGEY:10"], {1: G2_BOX_B}, G2_ITEMS, [0x1D],
+                                      G2_BALLS, G2_PC, events=ALL_EVENTS, decorations=(2, 3, 4, 1, 0x15, 0, 0, 0x1A),
+                                      saved_map=(24, 7)),
     # COM-ordering fixtures: six level-50 Pokemon whose moves cover the move-effect ids the order-select scorer
     # (func_84200970) dispatches on (effect id of each move in comments: tools/move_anim/moves.tsv ids)
     "gold_com_a": lambda: gen2("gs", "GOLD", "SILVER",
