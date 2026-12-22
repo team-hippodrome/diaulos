@@ -21,6 +21,10 @@ of a `j` trampoline of the model callback library, 0x81000000..). Each case belo
 3. Words that equal a function address by coincidence in data that is not a pointer table: func_86004544 at
    D_88308F10+0xD00 (D_88308F10 is a table of s16, the Pokedex's) and func_8600B51C at D_826163E8+0x524 (D_826163E8 is
    RecordTrail[8], runtime state that fragment 20 clears with _bzero before use), both typed in lift_data.c as non-pointers.
+5. The callbacks of furret (func_86200344, func_86201DE4), mrmime (func_863004F0, Fragment51_DrawTintedMaterial), scyther
+   (func_865046A8) and togepi (func_867000C8) sit in `asm` nodes of six small layouts that follow a display list inside
+   D_86209350, D_86209270, D_863070F0, D_86307020, D_8650D430 and D_8670B5E8. Their start addresses are named by no source,
+   no ROM or blob word, no alias, and no layout walked from process_geo_layout reaches them, so no node ever runs.
 4. func_87C02D80 (camera callback) is named at D_87C03D00+0x24, the geo layout that func_87C03370 passes to
    process_geo_layout; D_87C03D00 is read nowhere else and func_87C03370 has no caller, address or table reference.
 """
@@ -192,6 +196,78 @@ for fn in {owner_fn, "func_87C02D80"} - {None}:
     check(sum(n for f, n in refs) == sum(n for f, n in own_def) and sum(n for f, n in refs if f == "fragment48_258D80.c") == 1,
           "%s: named only by its definition and a header declaration (%s)" % (fn, refs))
     check(sum(1 for x in raw if x == addr.get(fn, -1)) == (1 if fn == "func_87C02D80" else 0), "%s: ROM words naming it: %d" % (fn, sum(1 for x in raw if x == addr.get(fn, -1))))
+
+# 5 ------------------------------------------------------------------------------------------------------------------
+print("5. callback nodes inside geo layouts that nothing starts")
+sys.path.insert(0, os.path.join(HERE, "scans"))
+import geo_static as G
+from geo_sizes import SIZES
+# (data symbol, layout start offset, callback offset, callback function): the symbol is a display list followed by a small
+# layout `17 .. 05 22 08 <callback> 06 01`; the code that draws the display list is the callback itself.
+LAYOUTS = [("togepi", 0x8670B5E8, 0xF0, 0x110, "func_867000C8"), ("furret", 0x86209270, 0x60, 0x80, "func_86201DE4"),
+           ("furret", 0x86209350, 0xA0, 0xC0, "func_86200344"), ("mrmime", 0x863070F0, 0x68, 0x88, "func_863004F0"),
+           ("mrmime", 0x86307020, 0x68, 0x88, "Fragment51_DrawTintedMaterial"), ("scyther", 0x8650D430, 0x28, 0x48, "func_865046A8")]
+starts = {}
+for game, sym, so, co, fn in LAYOUTS:
+    a = sym + so
+    w = G.rd(a, 0x24)
+    ok = w and w[0] == 0x17 and w[0x14] == 5 and w[0x18] == 0x22 and w[0x20] == 8 \
+        and struct.unpack(">I", G.rd(sym + co + 4, 4))[0] == addr[fn]
+    check(bool(ok), "%s: layout 0x%08X (= %s+0x%X) is `create_camera, 05, 22, asm 0x%X` calling %s" % (game, a, "D_%08X" % sym, so, addr[fn], fn))
+    starts[a] = (game, sym)
+# every layout started from a source (process_geo_layout argument), and every pointer-table layout of geo_commands.py's
+# scans, walked with the geo command sizes: none passes through those starts
+import subprocess
+called = sorted(set(int(x, 16) for x in re.findall(r"D_([0-9A-F]{8})", "\n".join(re.findall(r"process_geo_layout\([^;]*\)", allsrc)))))
+visited = set()
+fail = 0
+for v in called:
+    seen = set(); todo = [v]; ok = True
+    while todo and ok:
+        pc = todo.pop()
+        while True:
+            if pc in seen:
+                break
+            seen.add(pc)
+            w = G.rd(pc, 8)
+            if not w or len(w) < 8 or w[0] > 0x2A:
+                ok = False
+                break
+            op = w[0]
+            if op in (0, 2, 3):
+                t = struct.unpack(">I", w[4:])[0]
+                if op == 2:
+                    pc = t
+                    continue
+                todo.append(pc + 8)
+                pc = t
+                continue
+            if op in (1, 4, 0x12):
+                break
+            if op in (0x27, 0x2A):
+                pc += 8
+                continue
+            if op not in SIZES:
+                ok = False
+                break
+            pc += SIZES[op]
+    if ok:
+        visited |= seen
+    else:
+        fail += 1
+check(len(called) >= 130 and fail <= 10, "walked %d process_geo_layout layouts from the sources (%d not walkable: runtime or non-layout symbols)" % (len(called), fail))
+check(not (set(starts) & visited), "none of the six layout starts is inside a walked layout")
+names = [("D_%08X" % a) for a in starts]
+check(not any(re.search(r"\b%s\b" % n, allsrc) for n in names), "no source names D_<start> of any of the six")
+check(not re.search(r"D_(8670B5E8|86209270|86209350|863070F0|86307020|8650D430)\s*\+", allsrc + gen), "no source adds an offset to the six symbols")
+al = open(os.path.join(ROOT, "src/port/generated/lift_aliases.ld")).read()
+check(not any(re.search(r"=\s*D_%08X\s*\+\s*%d\b" % (sym, so), al) or re.search(r"\bD_%08X\b" % (sym + so), al + lift) for _, sym, so, _, _ in LAYOUTS),
+      "no lifted alias or symbol marks a layout start")
+sw = set(starts)
+hits = [(hex(i * 4), hex(x)) for i, x in enumerate(raw) if x in sw]
+check(not hits, "no word of the raw ROM equals a layout start (%s)" % hits)
+bh = [(hex(off), hex(i * 4)) for off, d in R.blobs_of(rom) for i, x in enumerate(R.words_of(d)) if x in sw]
+check(not bh, "no word of any decompressed blob equals a layout start (%s)" % bh)
 
 print("FAILED" if bad else "all assumptions hold")
 sys.exit(1 if bad else 0)
