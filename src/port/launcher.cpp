@@ -103,6 +103,8 @@ struct State {
     std::string languageRom;       // a European ROM beside the US one (language_rom.h), "" for English
     std::string textLanguage;      // an AI translation of the US ROM's text (es, pt, de, fr, it), "" for none
     bool languagePrompted = false; // the first-boot language prompt was answered
+    int japaneseText = 0;          // the Japanese ROM's text: 0 kana in the game's font, 1 with kanji (language_rom.cpp)
+    bool japanesePrompted = false; // JapanesePrompt was answered
     std::string launcherLanguage;  // the launcher's own text (translation/launcher.csv), "" for the system's language
     std::array<GbSlot, 4> gb;
     bool autoPlay = false, debug = false;
@@ -249,6 +251,8 @@ State Load() {
     s.textLanguage = CVarGetString("gPort.TextLanguage", "");
     s.launcherLanguage = CVarGetString(Key("Language").c_str(), "");
     s.languagePrompted = CVarGetInteger(Key("LanguagePrompted").c_str(), 0) != 0;
+    s.japaneseText = CVarGetInteger("gPort.JapaneseText", 0) == 1 ? 1 : 0;
+    s.japanesePrompted = CVarGetInteger(Key("JapaneseTextPrompted").c_str(), 0) != 0;
     for (int i = 0; i < 4; i++) {
         s.gb[i].rom = Port::ResolveLauncherPath(CVarGetString(GbKey(i, "Rom").c_str(), ""), directory);
         s.gb[i].enabled = !s.gb[i].rom.empty() && CVarGetInteger(GbKey(i, "Enabled").c_str(), 0) != 0;
@@ -275,6 +279,8 @@ void Store(const State& s) {
     CVarSetString("gPort.TextLanguage", s.textLanguage.c_str());
     CVarSetString(Key("Language").c_str(), s.launcherLanguage.c_str());
     CVarSetInteger(Key("LanguagePrompted").c_str(), s.languagePrompted ? 1 : 0);
+    CVarSetInteger("gPort.JapaneseText", s.japaneseText);
+    CVarSetInteger(Key("JapaneseTextPrompted").c_str(), s.japanesePrompted ? 1 : 0);
     for (int i = 0; i < 4; i++) {
         CVarSetInteger(GbKey(i, "Enabled").c_str(), s.gb[i].enabled ? 1 : 0);
         CVarSetString(GbKey(i, "Rom").c_str(), Port::StoreLauncherPath(s.gb[i].rom, directory).c_str());
@@ -918,8 +924,9 @@ void LoadFonts(const State&) {
         ImFontGlyphRangesBuilder builder;
         builder.AddChar(0x2640);
         builder.AddChar(0x2642);
-        const std::string locale = Port::SystemLanguage();
-        if (!locale.empty()) {
+        // (the prompt has a second language, the ROM's: the Japanese one's is the one past Latin-1)
+        for (const std::string& locale : { Port::SystemLanguage(), std::string("jp") }) {
+            if (locale.empty()) continue;
             for (const char* id : { "LANGUAGE_PROMPT_OFFICIAL", "LANGUAGE_PROMPT_OFFICIAL_UNSUPPORTED",
                                     "LANGUAGE_PROMPT_UNOFFICIAL", "LANGUAGE_PROMPT_QUESTION", "LANGUAGE_PROMPT_NO",
                                     "LANGUAGE_PROMPT_YES", "LANGUAGE_PROMPT_AFTER", "LANGUAGE_PROMPT_OK" }) {
@@ -1346,10 +1353,10 @@ class LauncherWindow : public Ship::GuiWindow {
         mChanged = ApplyPick(s);
         ApplyFirstRunGraphics();
         if (Handheld()) {
-            if (LanguagePromptOpen(s)) {
+            if (PromptOpen(s)) {
                 NavBeginFrame();
                 mDefaultFocus = 0;
-                LanguagePrompt(s);
+                Prompt(s);
                 NavEndFrame();
             } else {
                 if (mChanged && mPage == kPageLanguage) mRomsBeside = Port::FindLanguageRomsBeside(s.rom);
@@ -1361,7 +1368,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        const bool prompt = LanguagePromptOpen(s);
+        const bool prompt = PromptOpen(s);
         ImGui::BeginDisabled(prompt);
 
         // header: title | subtitle, line
@@ -1415,7 +1422,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         ImGui::EndDisabled();
         if (prompt) {
-            LanguagePrompt(s);
+            Prompt(s);
         }
         if (mChanged) {
             Store(s);
@@ -2590,6 +2597,13 @@ class LauncherWindow : public Ship::GuiWindow {
             int c = Choice("textfont", { "Unifont", "Pop" }, CVarGetInteger("gPort.TextFont", 0) == 1 ? 1 : 0, cx, ry, 84);
             if (c >= 0) CVarSetInteger("gPort.TextFont", c);
             CVarSave();
+            ry += pitch;
+            label(Tr("Japanese ROM text"), Tr("Kana: the game's own font. Kanji: the text font above (AI-generated spellings)."));
+            c = Choice("japanesetext", { Tr("Kana"), Tr("Kanji") }, s.japaneseText, cx, ry, 84);
+            if (c >= 0) {
+                s.japaneseText = c;
+                s.japanesePrompted = mChanged = true;
+            }
             return;
         }
         auto onOff = [&](const char* id, bool on) { return Choice(id, { Tr("On"), Tr("Off") }, on ? 0 : 1, cx, ry); };
@@ -3656,8 +3670,6 @@ class LauncherWindow : public Ship::GuiWindow {
         // (after Yes the game is in the locale's language: the closing text still names the ROM's)
         const std::string rom = mPromptStage == 2 ? mPromptRom : game;
         mPromptRom = rom;
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(P(0, 0), P(DesignW(), kH), 0xB0000000);
         auto in = [&](const char* id, const std::string& lang) { return PromptText(id, lang, locale, rom); };
         std::vector<std::string> paragraphs;
         std::vector<std::pair<std::string, int>> buttons; // label, what it does: 0 no, 1 yes, 2 OK
@@ -3675,6 +3687,63 @@ class LauncherWindow : public Ship::GuiWindow {
             for (const auto& lang : { locale, rom }) paragraphs.push_back(in("LANGUAGE_PROMPT_AFTER", lang));
             buttons = { { both("LANGUAGE_PROMPT_OK"), 2 } };
         }
+        const int pressed = PromptBox(paragraphs, buttons);
+        if (pressed < 0) return;
+        if (pressed == 1) {
+            s.textLanguage = locale; // the AI translation (the language ROM, if any, is left as it was)
+        }
+        s.languagePrompted = true;
+        mChanged = true;
+        mPromptStage = pressed == 2 ? 0 : 2;
+        mFocusReset = true;
+    }
+    hu_language_prompt_kind mPromptKind = HU_LANGUAGE_PROMPT_NONE;
+    std::string mPromptRom;
+
+    // How the Japanese ROM's text is shown, asked once in the launcher's language and in Japanese when that ROM is the
+    // game's language: the ROM is all kana, and kanji needs the port's own font. Graphics > Font has the setting.
+    bool JapanesePromptOpen(const State& s) {
+        return !s.japanesePrompted && CheckRom(s.rom).empty() && LanguageRomCode(s.languageRom) == "jp";
+    }
+    void JapanesePrompt(State& s) {
+        auto both = [](const char* english, const char* between) {
+            const std::string first = Tr(english), second = Port::LauncherText(english, "jp");
+            return first == second ? first : first + between + second;
+        };
+        std::vector<std::string> paragraphs;
+        const char* question = PORT_TR_NOOP("The Japanese game writes everything in kana, and its font has no kanji. Would you like "
+                                            "kanji, drawn in a custom font, or only kana, in the game's own font?");
+        const char* later = PORT_TR_NOOP("The kanji spellings are AI-generated. You can change this later under Graphics > Font.");
+        paragraphs.push_back(std::string(Tr(question)) + "\n" + Tr(later));
+        const std::string japanese = Port::LauncherText(question, "jp") + "\n" + Port::LauncherText(later, "jp");
+        if (japanese != paragraphs[0]) paragraphs.push_back(japanese);
+        const int pressed = PromptBox(paragraphs, { { both(PORT_TR_NOOP("Kanji, in a custom font"), "\n"), 1 },
+                                                    { both(PORT_TR_NOOP("Only kana, in the game's font"), "\n"), 0 } });
+        if (pressed < 0) return;
+        s.japaneseText = pressed;
+        s.japanesePrompted = true;
+        mChanged = true;
+        mFocusReset = true;
+    }
+
+    // One prompt at a time, the language first
+    bool PromptOpen(const State& s) {
+        return LanguagePromptOpen(s) || JapanesePromptOpen(s);
+    }
+    void Prompt(State& s) {
+        if (LanguagePromptOpen(s)) {
+            LanguagePrompt(s);
+        } else {
+            JapanesePrompt(s);
+        }
+    }
+
+    // A box over the launcher: the paragraphs (the first bright), then the buttons (label, value). The value of the
+    // button pressed this frame, -1 for none.
+    int PromptBox(const std::vector<std::string>& paragraphs, const std::vector<std::pair<std::string, int>>& buttons) {
+        int pressed = -1;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(0, 0), P(DesignW(), kH), 0xB0000000);
         // the buttons one under the other at full width: the spec's Yes is long in some languages
         const float w = 660, x = (DesignW() - w) / 2, pad = 24, textW = w - 2 * pad, bh = 42;
         const float bw = buttons.size() == 1 ? 160 : textW;
@@ -3691,19 +3760,12 @@ class LauncherWindow : public Ship::GuiWindow {
         for (size_t i = 0; i < buttons.size(); i++) {
             const std::string label = buttons[i].first + "##language-prompt" + std::to_string(i);
             if (Button(label.c_str(), bx, ty, bw, bh, gFonts.body)) {
-                if (buttons[i].second == 1) {
-                    s.textLanguage = locale; // the AI translation (the language ROM, if any, is left as it was)
-                }
-                s.languagePrompted = true;
-                mChanged = true;
-                mPromptStage = buttons[i].second == 2 ? 0 : 2;
-                mFocusReset = true;
+                pressed = buttons[i].second;
             }
             ty += bh + 10;
         }
+        return pressed;
     }
-    hu_language_prompt_kind mPromptKind = HU_LANGUAGE_PROMPT_NONE;
-    std::string mPromptRom;
 
     void BottomBar(float x, float y, float w, float h) {
         State& s = *mState;

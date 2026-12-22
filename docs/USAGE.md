@@ -123,7 +123,9 @@ requires a compatible driver; availability depends on the platform and build.
   speed instead of slowing down.
 
 The **Font** tab sets the **Text font** for the Portuguese, Japanese and Korean translations: Unifont, or the
-prototype Pop.
+prototype Pop. **Japanese ROM text** is for a game played from the Japanese ROM, which writes everything in kana:
+**Kana** keeps that in the game's own font, **Kanji** shows AI-generated kanji spellings in the text font. The launcher
+asks once, in its own language and in Japanese, when the Japanese ROM is first chosen.
 
 Two presets light up when the settings match them: **Recommended**, chosen for your graphics chip and window size (the
 default for a new configuration), and **Low-power** (for chips such as Intel HD 520: 2x, Smooth scaling,
