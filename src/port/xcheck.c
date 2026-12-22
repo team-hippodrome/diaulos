@@ -435,6 +435,13 @@ void Port_XcheckFragmentMapped(unsigned int id) {
         StartRetraces(id);
         return;
     }
+    // sync:frag<slot> in a route (22, 25, 111, 31, 35 = fragment20, 67, 64, 8, 57): that fragment was mapped. The Gym Leader Castle clear screens and the
+    // Move Relearner follow each other on A presses whose scenes load at a speed the port does not hold the same from run to run.
+    if (id == 22 || id == 25 || id == 111 || id == 31 || id == 35) {
+        char name[16];
+        snprintf(name, sizeof name, "frag%u", id);
+        Port_SyncEvent(name);
+    }
     if (id < 0x50 || id > 0x5B) return;
     Port_SyncEvent("load"); // sync:load in a route: a mini-game's fragment was mapped (it starts loading)
     StartRetraces(id);

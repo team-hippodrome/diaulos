@@ -1,13 +1,16 @@
 #include "global.h"
 #include "fragment8.h"
 
+// PORT: the state, defined in C (see fragment8.h)
+Fragment8State D_82F032C0;
+
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: func_8004C990 is declared in port_types.h
 
 
 extern s32 *func_80062CE0(u8 arg0);// PORT: as defined in game/src/638E0.c
 
-s32 func_82F00020(u32 arg0) {
+void *func_82F00020(u32 arg0) { // PORT: returns the image (func_8004C990's pointer; was s32)
     switch (arg0) {
     case 7:
         return func_8004C990(332, 0);
@@ -125,29 +128,29 @@ u8 *func_8004D878(u8 *destination, s32 id, u8 *mon);
 void func_82F001CC(u8 *, u8 *, s32);
 
 
-s32 func_82F00460(u8 *arg0) {
+s32 func_82F00460(Fragment8State *arg0) {
     s32 i;
     u8 index;
     u8 *mon;
 
-    if (*(u8 *)(arg0 + 0xEDF) == *(u8 *)(arg0 + 0xECE)) {
+    if (arg0->unk_EDF == arg0->unk_ECE) {
         return 0;
     }
-    func_82F001CC(arg0 + 0xED1, ((u8 (*)[0x58])arg0)[*(u8 *)(arg0 + 0xECE)] - 0x20, *(s32 *)(arg0 + 0xEC8));
-    mon = ((u8 (*)[0x58])arg0)[*(u8 *)(arg0 + 0xECE)];
-    if (*(u8 *)(mon - 0x20) == 0) {
+    func_82F001CC(arg0->moves, arg0->party[arg0->unk_ECE - 1].b, arg0->version);
+    mon = arg0->party[arg0->unk_ECE - 1].b;
+    if (mon[0] == 0) {
         return 0;
     }
-    func_8004C54C(0x19, (s32)(mon + 0x14));
-    func_8004D878(arg0 + 0x248, 0, ((u8 (*)[0x58])arg0)[*(u8 *)(arg0 + 0xECE)] - 0x20);
+    func_8004C54C(0x19, mon + 0x34);
+    func_8004D878(arg0->icon, 0, arg0->party[arg0->unk_ECE - 1].b);
     // Read the selected slot once: the store to 0xEDF and the loop's stride both use it.
-    index = *(u8 *)(arg0 + 0xECE);
-    *(s32 *)(arg0 + 0xEE4) = 1;
-    *(u8 *)(arg0 + 0xEDF) = index;
+    index = arg0->unk_ECE;
+    arg0->unk_EE4 = 1;
+    arg0->unk_EDF = index;
     // Clear the busy flag if any of the slot's four state bytes is zero.
     for (i = 0; i < 4; i++) {
-        if (*(u8 *)((u8 *)arg0 + index * 0x58 + i - 0x1E) == 0) {
-            *(s32 *)(arg0 + 0xEE4) = 0;
+        if (arg0->party[index - 1].b[2 + i] == 0) {
+            arg0->unk_EE4 = 0;
             break;
         }
     }
@@ -155,121 +158,112 @@ s32 func_82F00460(u8 *arg0) {
 }
 /* mkdraft:func_82F00460 end */
 
-void func_82F00580(u8 *arg0) {
+void func_82F00580(Fragment8State *arg0) {
     // FAKE: the comma expression puts arg0 second in the addu; diff score 10 without it.
-    func_8004C54C(65, func_80062CE0((arg0[0xECF] + (0, arg0))[0xED0]));
-    func_8004C54C(66, func_80062CE0(((u8(*)[0x58])arg0)[arg0[0xECE]][arg0[0xED0] - 31]));
+    func_8004C54C(65, func_80062CE0(Fragment8_LearnMove(arg0, arg0->unk_ECF)));
+    func_8004C54C(66, func_80062CE0(arg0->party[arg0->unk_ECE - 1].b[arg0->unk_ED0 + 1]));
 }
 
 extern void func_800226C0(s32);
-void func_82F005F8(void *arg0, s32 arg1) {
+void func_82F005F8(Fragment8State *arg0, s32 arg1) {
     if (arg1 == 1) {
-        *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 0;
+        arg0->header.unk_1E = 0;
         func_800226C0(0x14);
         return;
     }
     if (arg1 != 0) {
-        *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 1;
+        arg0->header.unk_1E = 1;
         func_800226C0(3);
     }
 }
 
 extern void func_800226C0(s32);
 
-void func_82F00644(void *arg0, s32 arg1) {
+void func_82F00644(Fragment8State *arg0, s32 arg1) {
     if (arg1 != 0) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 1;
+        arg0->header.unk_1E = 1;
         func_800226C0(3);
     }
 }
 
 
-void func_82F00670(void *arg0, s32 arg1) {
+void func_82F00670(Fragment8State *arg0, s32 arg1) {
     if (arg1 != 0) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 1;
+        arg0->header.unk_1E = 1;
         func_800226C0(3);
     }
 }
 
 
-void func_82F0069C(void *arg0, s32 arg1) {
+void func_82F0069C(Fragment8State *arg0, s32 arg1) {
     if (arg1 != 0) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 1;
+        arg0->header.unk_1E = 1;
         func_800226C0(3);
     }
 }
 
 
-void func_82F006C8(void *arg0, s32 arg1) {
+void func_82F006C8(Fragment8State *arg0, s32 arg1) {
     if (arg1 != 0) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 6;
+        arg0->header.unk_1E = 6;
         func_800226C0(3);
     }
 }
 
-void func_82F006F4(void *arg0) {
-    (*(s8 **)((u8 *)arg0 + 0xEF4))[0x244] =
-        *(s8 *)((u8 *)arg0 - ((s32)0 - (s32)*(u8 *)((u8 *)arg0 + 0xECE)) + 0xEEB);
-    (*(s8 **)((u8 *)arg0 + 0xEF4))[0x245] =
-        *(u8 *)((u8 *)arg0 + 0xED0) - 1;
-    (*(s8 **)((u8 *)arg0 + 0xEF4))[0x246] =
-        *(u8 *)((u8 *)arg0 - ((s32)0 - (s32)*(u8 *)((u8 *)arg0 + 0xECF)) + 0xED0);
+void func_82F006F4(Fragment8State *arg0) {
+    arg0->roster->index = arg0->slot[arg0->unk_ECE - 1];
+    arg0->roster->value245 = arg0->unk_ED0 - 1;
+    arg0->roster->value246 = Fragment8_LearnMove(arg0, arg0->unk_ECF);
 }
 
-void func_82F00730(void *arg0, s32 arg1) {
+void func_82F00730(Fragment8State *arg0, s32 arg1) {
     if (arg1 == 1) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 0;
+        arg0->header.unk_1E = 0;
         func_800226C0(0x11);
         func_82F006F4(arg0);
         return;
     }
     if (arg1 != 0) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 6;
+        arg0->header.unk_1E = 6;
         func_800226C0(3);
     }
 }
 
-void func_82F00788(void *arg0) {
-    (*(s8 **)((u8 *)arg0 + 0xEF4))[0x244] =
-        *(s8 *)((u8 *)arg0 - ((s32)0 - (s32)*(u8 *)((u8 *)arg0 + 0xECE)) + 0xEEB);
-    (*(s8 **)((u8 *)arg0 + 0xEF4))[0x245] = -1;
-    (*(s8 **)((u8 *)arg0 + 0xEF4))[0x246] =
-        *(u8 *)((u8 *)arg0 - ((s32)0 - (s32)*(u8 *)((u8 *)arg0 + 0xECF)) + 0xED0);
+void func_82F00788(Fragment8State *arg0) {
+    arg0->roster->index = arg0->slot[arg0->unk_ECE - 1];
+    arg0->roster->value245 = -1;
+    arg0->roster->value246 = Fragment8_LearnMove(arg0, arg0->unk_ECF);
 }
 
-void func_82F007C0(void *arg0, s32 arg1) {
+void func_82F007C0(Fragment8State *arg0, s32 arg1) {
     if (arg1 == 1) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 0;
+        arg0->header.unk_1E = 0;
         func_800226C0(0x11);
         func_82F00788(arg0);
         return;
     }
     if (arg1 != 0) {
-        (*(s8 *)((u8 *)(arg0) + (0x1E))) = 5;
+        arg0->header.unk_1E = 5;
         func_800226C0(3);
     }
 }
 
 // PORT: D_800D0510 is declared in a header
-extern void GfxImage_FillRectangle(void *, s32, s32, s32, s32, s32);
-void func_82F00818(s32 arg0, s32 arg1, s32 arg2) {
-    GfxImage_FillRectangle(((u8 *)D_800D0510), 0, 0, 0x280, 0x1E0, 0);
+extern void GfxImage_FillRectangle(Gfx **, s32, s32, s32, s32, s32); // PORT: as defined (the display list cursor's address)
+void func_82F00818(void *arg0, void *arg1, void *arg2) {
+    GfxImage_FillRectangle(&D_800D0510, 0, 0, 0x280, 0x1E0, 0);
 }
 
 /* mkdraft:func_82F00860 begin */
-extern f32 func_818055E0(void *, u8 *);
-extern u8 *func_818054D0(void *, u8);
-extern void WidgetResources_DrawRecords(s32, void *, void *);
-extern void WidgetResources_DrawSelection(s32, void *, void *);
 extern void func_800498C4(void);
 extern void func_800496A4(s32, s32);
 extern void func_8004972C(s32, s32, s32, s32);
 extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
 extern void func_800499EC(void);
 
-void func_82F00860(s32 arg0, void *arg1, void *arg2) {
-    u8 *entry;
-    u8 *base;
+void func_82F00860(void *arg0, Fragment8State *arg1, s16 *arg2) {
+    Fragment4ResourceView *entry;
+    Fragment8State *base;
     f32 fade;
     s32 alpha;
     s32 i;
@@ -277,24 +271,24 @@ void func_82F00860(s32 arg0, void *arg1, void *arg2) {
 
     base = arg1;
     fade = func_818055E0(arg0, base);
-    entry = func_818054D0(arg0, *(u8 *)(base + 0x1F));
+    entry = func_818054D0(arg0, base->header.unk_1F);
     WidgetResources_DrawRecords(arg0, base, arg2);
     func_800498C4();
     func_800496A4(8, 1);
     alpha = (s32)(255.0f * fade);
     func_8004972C(0xFF, 0xFF, 0xFF, alpha);
     for (i = 0; i != 6; i++) {
-        if (*(u8 *)(base + i * 0x58 + 0x38) == 0) {
+        if (base->party[i].b[0] == 0) {
             continue;
         }
-        text = base + i * 0x58 + 0x6C;
-        if ((*(s32 *)((u8 *)entry + 0x20) != 0) && ((i + 1) == *(u8 *)(base + 0xECE))) {
+        text = &base->party[i].b[0x34];
+        if ((entry->unk_20 != NULL) && ((i + 1) == base->unk_ECE)) {
             func_8004972C(0xFF, 0xFF, 0, alpha);
         }
-        func_800495BC(*(s16 *)((u8 *)arg2 + 0) + ((i % 2) * 0x6C) + 0xC,
-                      *(s16 *)((u8 *)arg2 + 2) + ((i / 2) * 0x1A) + 0xA,
+        func_800495BC(arg2[0] + ((i % 2) * 0x6C) + 0xC,
+                      arg2[1] + ((i / 2) * 0x1A) + 0xA,
                       text);
-        if ((*(s32 *)((u8 *)entry + 0x20) != 0) && ((i + 1) == *(u8 *)(base + 0xECE))) {
+        if ((entry->unk_20 != NULL) && ((i + 1) == base->unk_ECE)) {
             func_8004972C(0xFF, 0xFF, 0xFF, alpha);
         }
     }
@@ -303,26 +297,25 @@ void func_82F00860(s32 arg0, void *arg1, void *arg2) {
 }
 /* mkdraft:func_82F00860 end */
 
-extern void func_800226C0(s32);
-void func_82F00A3C(void *arg0, s32 arg1) {
+void func_82F00A3C(Fragment8State *arg0, s32 arg1) {
     if (arg1 < 0) {
-        *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 10;
+        arg0->header.unk_1E = 10;
         func_800226C0(3);
         return;
     }
     if (arg1 != 0) {
-        if (*(u8 *)((u8 *)(u32)arg0 + arg1 * 0x58 - 0x20) > 0) {
-            if (*(s8 *)((u8 *)(u32)arg0 + arg1 + 0xEEB) < 0) {
-                *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 4;
+        if (arg0->party[arg1 - 1].b[0] > 0) {
+            if (arg0->slot[arg1 - 1] < 0) {
+                arg0->header.unk_1E = 4;
                 func_800226C0(5);
-            } else if (*(s32 *)((u8 *)(u32)arg0 + 0xEE8) != 0) {
-                *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 3;
+            } else if (arg0->unk_EE8 != 0) {
+                arg0->header.unk_1E = 3;
                 func_800226C0(5);
-            } else if (*(u8 *)((u8 *)(u32)arg0 + 0xED1) != 0) {
-                *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 5;
+            } else if (arg0->moves[0] != 0) {
+                arg0->header.unk_1E = 5;
                 func_800226C0(0x90);
             } else {
-                *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 2;
+                arg0->header.unk_1E = 2;
                 func_800226C0(5);
             }
         } else {
@@ -337,8 +330,8 @@ extern s32 func_80062F98(u8);
 extern s32 func_80063044(u8);
 
 
-void func_82F00B28(void *arg0, s32 arg1) {
-    u8 *base = (u8 *)(u32)arg0;
+void func_82F00B28(Fragment8State *arg0, s32 arg1) {
+    Fragment8State *base = arg0;
     s32 result[2];
 
     if (arg1 < 0) {
@@ -349,7 +342,7 @@ void func_82F00B28(void *arg0, s32 arg1) {
         if ((arg1 == -1) || (arg1 == 1)) {
         } else {
         }
-        *(base + 0x1E) = 5;
+        base->header.unk_1E = 5;
         func_800226C0(3);
         return;
     }
@@ -357,13 +350,13 @@ void func_82F00B28(void *arg0, s32 arg1) {
         return;
     }
     // Records are 0x58 bytes long, selected by the u8 index at 0xEDF; arg1 then indexes the
-    // byte inside the record, biased by 0x1F.
-    if (((u8 (*)[0x58])base)[base[0xEDF]][arg1 - 0x1F] != 0) {
-        s32 value = ((u8 (*)[0x58])base)[base[0xEDF]][arg1 - 0x1F];
+    // moves in the record (1-based, from byte 2).
+    if (base->party[base->unk_EDF - 1].b[arg1 + 1] != 0) {
+        s32 value = base->party[base->unk_EDF - 1].b[arg1 + 1];
 
         //!bug switch values outside 0..7 leave result uninitialized; the unsigned bound test
         // also sends negative values down that path.
-        switch (*(s32 *)(base + 0xEC8)) {
+        switch (base->version) {
         case 0:
         case 1:
         case 2:
@@ -378,10 +371,10 @@ void func_82F00B28(void *arg0, s32 arg1) {
             break;
         }
         if (result[0] >= 0x33) {
-            *(base + 0x1E) = 7;
+            base->header.unk_1E = 7;
             func_800226C0(5);
         } else {
-            *(base + 0x1E) = 8;
+            base->header.unk_1E = 8;
             func_800226C0(2);
         }
     } else {
@@ -421,8 +414,6 @@ u8 *func_82F00C2C(u8 *pokemon) {
     return (u8 *)(uintptr_t)gender; // PORT: v0
 }
 
-extern void WidgetResources_DrawRecords(s32, void *, void *);
-extern void WidgetResources_DrawSelection(s32, void *, void *);
 extern u8 func_80062D98(u8);
 extern u8 *func_81602C68(s32);
 extern void func_818006FC(s32, s32, s32, f32);
@@ -435,29 +426,29 @@ extern u8 func_8006397C(u8);
 extern u8 func_800639C0(u8);
 // PORT: D_80094E38 is declared in a header
 // PORT: D_80094F50 is declared in a header
-// 0x58-byte party records; arg1[0xECE] selects one (1-based) from the array at arg1 + 0x38.
-void func_82F00CF4(s32 arg0, u8 *arg1, s16 *arg2) {
+// 0x58-byte party records; unk_ECE selects one (1-based) from the array at party.
+void func_82F00CF4(void *arg0, Fragment8State *arg1, s16 *arg2) {
     s16 x;
     u8 *mon;
     s16 y;
     f32 fade;
-    u8 *entry;
+    Fragment4ResourceView *entry;
     u8 *rgb;
     s32 i;
     s32 alpha;
     u8 type; // FAKE: holding the first type in a declared u8 orders the beq operands and stack temps.
 
-    mon = ((MonRec58 *)(arg1 + 0x38))[arg1[0xECE] - 1].b;
-    fade = func_818055E0((void *)arg0, arg1);
-    entry = func_818054D0((void *)arg0, arg1[0x1F]);
+    mon = arg1->party[arg1->unk_ECE - 1].b;
+    fade = func_818055E0(arg0, arg1);
+    entry = func_818054D0(arg0, arg1->header.unk_1F);
     x = arg2[0];
     y = arg2[1];
-    WidgetResources_DrawRecords(arg0, (s32)arg1, (s32)arg2);
+    WidgetResources_DrawRecords(arg0, arg1, arg2);
     func_818006FC(x + 0xC, y + 0x68, 0x82, fade);
     func_818006FC(x + 0xC, y + 0xD8, 0x82, fade);
     if (mon[0] > 0) {
-        gSPDisplayList((*(Gfx **)((u8 *)D_800D0510))++, ((u8 *)D_80094E38));
-        gDPSetEnvColor((*(Gfx **)((u8 *)D_800D0510))++, 0xFF, 0xFF, 0xFF, (u32)(255.0f * fade));
+        gSPDisplayList(D_800D0510++, D_80094E38); // PORT: the cursor itself (was read through a cast of its value)
+        gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, (u32)(255.0f * fade));
         for (i = 0; i < 4; i++) {
             alpha = func_80062D98(mon[2 + i]);
             if (mon[2 + i] != 0) {
@@ -468,8 +459,8 @@ void func_82F00CF4(s32 arg0, u8 *arg1, s16 *arg2) {
         if ((type = func_8006397C(mon[0])) != func_800639C0(mon[0])) {
             func_8004D19C(x + 0x56, y + 0x4E, func_82F00020(func_800639C0(mon[0])), 0, 0);
         }
-        func_8004D998(x + 0xC, y + 0x24, (s32)arg1 + 0x248, 0, 1);
-        gSPDisplayList((*(Gfx **)((u8 *)D_800D0510))++, ((u8 *)D_80094F50));
+        func_8004D998(x + 0xC, y + 0x24, arg1->icon, 0, 1);
+        gSPDisplayList(D_800D0510++, D_80094F50);
         func_800498C4();
         alpha = 255.0f * fade;
         func_8004972C(0xFF, 0xFF, 0xFF, alpha);
@@ -483,7 +474,7 @@ void func_82F00CF4(s32 arg0, u8 *arg1, s16 *arg2) {
         for (i = 0; i < 4; i++) {
             if (mon[2 + i] > 0) {
                 rgb = func_81602C68(func_80062D98(mon[2 + i]));
-                if (*(s32 *)(entry + 0x20) != 0 && (i + 1) == arg1[0xED0]) {
+                if (entry->unk_20 != NULL && (i + 1) == arg1->unk_ED0) {
                     func_8004972C(0xFF, 0xFF, 0, alpha);
                 } else {
                     func_8004972C(rgb[0], rgb[1], rgb[2], alpha);
@@ -500,27 +491,27 @@ void func_82F00CF4(s32 arg0, u8 *arg1, s16 *arg2) {
         func_800495F8(x + 0x7A, y + 0x130, 2, "%d", *(u16 *)(mon + 0x2E));
         func_800499EC();
     }
-    WidgetResources_DrawSelection(arg0, (s32)arg1, (s32)arg2);
+    WidgetResources_DrawSelection(arg0, arg1, arg2);
 }
 extern void func_800226C0(s32);
-void func_82F01220(void *arg0, s32 arg1) {
+void func_82F01220(Fragment8State *arg0, s32 arg1) {
     if (arg1 < 0) {
-        ((u8 *)arg0)[0x1E] = 1;
+        arg0->header.unk_1E = 1;
         func_800226C0(3);
         return;
     }
-    if (((u8 *)arg0)[0xED0 + arg1] > 0) {
+    if (Fragment8_LearnMove(arg0, arg1) > 0) {
         func_800226C0(0x90);
-        ((u8 *)arg0)[0x1E] = (*(s32 *)((u8 *)arg0 + 0xEE4) != 0) ? 6 : 9;
+        arg0->header.unk_1E = (arg0->unk_EE4 != 0) ? 6 : 9;
     } else if (arg1 != 0) {
         func_800226C0(5);
     }
 }
 
-void func_82F012AC(s32 arg0, u8 *arg1, s16 *arg2) {
+void func_82F012AC(void *arg0, Fragment8State *arg1, s16 *arg2) {
     f32 fade;
     f32 alpha_float;
-    u8 *volatile entry;
+    Fragment4ResourceView *volatile entry;
     s32 alpha;
     s32 i;
     s32 x, y;
@@ -529,55 +520,56 @@ void func_82F012AC(s32 arg0, u8 *arg1, s16 *arg2) {
     s32 type;
     Gfx **display;
 
-    entry = func_818054D0((void *)arg0, arg1[31]);
-    fade = func_818055E0((void *)arg0, arg1);
-    WidgetResources_DrawRecords(arg0, (s32)arg1, (s32)arg2);
+    entry = func_818054D0(arg0, arg1->header.unk_1F);
+    fade = func_818055E0(arg0, arg1);
+    WidgetResources_DrawRecords(arg0, arg1, arg2);
     func_818006FC(arg2[0] + 12, arg2[1] + 32, 326, fade);
     func_800498C4();
     func_800496A4(8, 1);
     alpha_float = 255.0f * fade;
     alpha = (s32)alpha_float;
     func_8004972C(255, 255, 255, alpha);
-    for (i = 0, move = arg1; i < 14; i++, move++) {
+    for (i = 0, move = arg1->moves; i < 14; i++, move++) {
         x = (i % 2) * 168;
         x += arg2[0] + 36;
         y = (i / 2) * 26;
         y += arg2[1] + 40;
         if (!arg1) {}
         if (!arg1) {}
-        if (move[3793] > 0) {
-            color = func_81602C68(func_80062D98(move[3793]));
-            if (*(s32 *)(entry + 32) && i + 1 == arg1[3791]) {
+        if (move[0] > 0) {
+            color = func_81602C68(func_80062D98(move[0]));
+            if (entry->unk_20 && i + 1 == arg1->unk_ECF) {
                 func_8004972C(255, 255, 0, (s32)((f32)255.0 * fade));
             } else {
                 func_8004972C(color[0], color[1], color[2], alpha);
             }
-            func_800495BC(x, y, func_80062CE0(move[3793]));
+            func_800495BC(x, y, func_80062CE0(move[0]));
         }
     }
     func_800499EC();
-    display = (Gfx **)&D_800D0510;
+    display = &D_800D0510;
     gSPDisplayList((*display)++, D_80094E38);
     gDPSetEnvColor((*display)++, 255, 255, 255, (u32)alpha_float);
-    for (i = 0, move = arg1; i != 14; i++, move++) {
-        type = func_80062D98(move[3793]);
+    for (i = 0, move = arg1->moves; i != 14; i++, move++) {
+        type = func_80062D98(move[0]);
         x = (i % 2) * 168;
         x += arg2[0] + 12;
         y = (i / 2) * 26;
         y += arg2[1] + 40;
         if (!arg1) {}
-        if (move[3793] != 0) {
+        if (move[0] != 0) {
             func_8004D19C(x, y, func_82F00020(type), 0, 0);
         }
     }
-    gSPDisplayList((*(Gfx **)&D_800D0510)++, ((u8 *)D_80094F50));
-    WidgetResources_DrawSelection(arg0, (s32)arg1, (s32)arg2);
+    gSPDisplayList(D_800D0510++, D_80094F50);
+    WidgetResources_DrawSelection(arg0, arg1, arg2);
 }
 extern u8 func_80062D5C(u8);
 extern s32 func_80049148(s32 font, s32 flags, const char *format, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
 extern char *func_80063270(u8);
 extern u8 func_80062DD4(u8);
 extern void func_8004989C(s32);
+
 void func_82F01658(s32 x, s32 y, s32 arg2, f32 arg3) {
     f32 pct;
     s32 level;
@@ -616,29 +608,26 @@ void func_82F01658(s32 x, s32 y, s32 arg2, f32 arg3) {
     func_800499EC();
 }
 
-extern void WidgetResources_DrawRecords(s32, void *, void *);
-extern void WidgetResources_DrawSelection(s32, void *, void *);
-extern void func_82F01658(s32, s32, s32, f32);
-void func_82F01958(void *arg0, void *arg1, s16 *arg2) {
+void func_82F01958(void *arg0, Fragment8State *arg1, s16 *arg2) {
     s32 value;
     f32 weight;
 
-    weight = func_818055E0(arg0, (u8 *)arg1);
-    WidgetResources_DrawRecords((s32)arg0, (s32)arg1, (s32)arg2);
-    value = ((unk_func_82F01958 *)arg1)->unk_ED0[((unk_func_82F01958 *)arg1)->unk_ECF];
+    weight = func_818055E0(arg0, arg1);
+    WidgetResources_DrawRecords(arg0, arg1, arg2);
+    value = Fragment8_LearnMove(arg1, arg1->unk_ECF);
     func_82F01658(arg2[0], arg2[1], value, weight);
-    WidgetResources_DrawSelection((s32)arg0, (s32)arg1, (s32)arg2);
+    WidgetResources_DrawSelection(arg0, arg1, arg2);
 }
 
-void func_82F019CC(void *arg0, void *arg1, s16 *arg2) {
+void func_82F019CC(void *arg0, Fragment8State *arg1, s16 *arg2) {
     s32 value;
     f32 weight;
 
-    weight = func_818055E0(arg0, (u8 *)arg1);
-    WidgetResources_DrawRecords((s32)arg0, (s32)arg1, (s32)arg2);
-    value = ((u8 (*)[88])arg1)[((u8 *)arg1)[3790]][((u8 *)arg1)[3792] - 31];
+    weight = func_818055E0(arg0, arg1);
+    WidgetResources_DrawRecords(arg0, arg1, arg2);
+    value = arg1->party[arg1->unk_ECE - 1].b[arg1->unk_ED0 + 1];
     func_82F01658(arg2[0], arg2[1], value, weight);
-    WidgetResources_DrawSelection((s32)arg0, (s32)arg1, (s32)arg2);
+    WidgetResources_DrawSelection(arg0, arg1, arg2);
 }
 
 extern s32 GbSave_GetPortAvailability(s32);
@@ -647,86 +636,80 @@ extern u8 func_8005D92C(s32);
 extern s32 func_8005DF20(s32);
 
 // 0x58-byte record. func_82F01A5C copies it verbatim from the 0x60-byte
-// roster entries into the six-entry buffer at arg0 + 0x38, so only its size
+// roster entries into the six-entry buffer at the state's party, so only its size
 // and the word-aligned copy are established.
 
 
-s32 func_82F01A5C(void *arg0) {
-    unk_func_82F01A5C *out;
-    u8 *record;
-    u8 *state;
-    u8 *probe;
+s32 func_82F01A5C(Fragment8State *arg0) {
+    MonRec58 *out;
+    Func80067454Copy *record;
+    Func800675A0Source *state;
+    Func80067454Copy *probe;
     s32 count;
     s32 index;
     s32 port;
-    u8 *base;
 
-    base = (u8 *)arg0 + 0x38;
     // Roster pointer; holds the same object whose buffer is cleared next.
-    state = *(u8 **)((u8 *)arg0 + 0xEF4);
-    _bzero(base, 0x210);
+    state = arg0->roster;
+    _bzero(arg0->party, sizeof(arg0->party));
     // Count occupied roster entries (stride 0x60), up to six.
     count = 0;
-    probe = state;
+    probe = state->records;
     while (count != 6) {
-        if (*probe == 0) {
+        if (*(u8 *)probe == 0) {
             break;
         }
         count++;
-        probe += 0x60;
+        probe++;
     }
     if (count > 0) {
         index = 0;
-        record = state;
-        out = (unk_func_82F01A5C *)base;
+        record = state->records;
+        out = arg0->party;
         do {
             // 1-based port id; 1-4 are the four Transfer Pak ports.
             port = ((s8 *)record)[0x58] - 1;
-            *out = *(unk_func_82F01A5C *)record;
+            *out = *(MonRec58 *)record;
             if (port >= 0 && port < 4) {
                 if (GbSave_GetPortAvailability(port) == 0) {
                     func_80057908(port);
-                    *(s32 *)((u8 *)arg0 + 0xEC8) = func_8005D92C(port);
-                    *(s32 *)((u8 *)arg0 + 0xEE8) = func_8005DF20(port);
-                    ((u8 *)arg0)[0xEEC + index] = index;
+                    arg0->version = func_8005D92C(port);
+                    arg0->unk_EE8 = func_8005DF20(port);
+                    arg0->slot[index] = index;
                 } else {
                     return 0;
                 }
             } else {
                 // No cartridge in the slot.
-                ((s8 *)arg0)[0xEEC + index] = -1;
+                arg0->slot[index] = -1;
             }
             index++;
-            record += 0x60;
+            record++;
             out++;
         } while (index != count);
     }
     return 1;
 }
 
-extern void WidgetState_Initialize(void *, s32, s32, void *, s32);
-s32 func_82F01BAC(void *arg0, s32 arg1, void *arg2) {
-    _bzero(arg0, 0xEF8);
-    *(s32 *)((u8 *)(u32)arg0 + 0xEF4) = (s32)arg2;
-    *(s8 *)((u8 *)(u32)arg2 + 0x244) = -1;
+extern void func_81600AF0(void *tree, void *definition, s32 arg2); // PORT: as defined in fragment11 (pointers)
+s32 func_82F01BAC(Fragment8State *arg0, void *arg1, Func800675A0Source *arg2) {
+    _bzero(arg0, sizeof(*arg0));
+    arg0->roster = arg2;
+    arg2->index = -1;
     if (func_82F01A5C(arg0) == 0) {
         return 0;
     }
     WidgetState_Initialize(
-        arg0,
-        *(u8 *)((u8 *)(u32)*(s32 *)((u8 *)(u32)arg0 + 0xEF4) + 0x240),
+        &arg0->header,
+        arg0->roster->pad240[0],
         0xB,
         D_82F03100,
         arg1);
-    *(u8 *)((u8 *)(u32)arg0 + 0x1E) = 1;
+    arg0->header.unk_1E = 1;
     return 1;
 }
 
-extern void func_8180132C(s32);
-s32 func_81801388(s32, s32);
-extern void WidgetState_Update(u8 *);
-void func_80064D28(void);
-void func_81600AF0(s32 arg0, s32 arg1, s32 arg2);
+extern void func_80064D28(void);
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 // PORT: StageContext_Allocate is declared in port_types.h
 // PORT: func_80008514 is declared in port_types.h
@@ -737,33 +720,29 @@ extern u8 D_1000000[];
 extern u8 D_447D00[];
 // PORT: func_8004C09C is declared in port_types.h
 s32 func_8004C4B0(s32 value);
-void WidgetTree_OpenMessagePanel_fragment4(u8 *arg0);
 void func_81801F60(u8 *arg0);
 extern u8 *func_80047588(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
 extern void func_800086A4(s32);
 extern void StageFade_StartFromOpaque(s32);
 void func_81801794(void);
 extern void func_80021ED8(s32);
-s32 func_81801388(s32, s32);
-void func_80064D28(void);
-void func_81600AF0(s32 arg0, s32 arg1, s32 arg2);
 s32 func_82F01C34(s32 arg0) {
     func_80064D28();
-    WidgetState_Update(&D_82F032C0);
+    WidgetState_Update(&D_82F032C0.header);
     if (func_82F00460(&D_82F032C0) != 0) {
-        func_81600AF0((*(s32 *)((u8 *)(&D_82F032C0) + (4))), (s32) &D_82F02B28, 1);
-        func_81600AF0((*(s32 *)((u8 *)(&D_82F032C0) + (4))), (s32) &D_82F02F48, 1);
+        func_81600AF0(D_82F032C0.header.unk_04, &D_82F02B28, 1);
+        func_81600AF0(D_82F032C0.header.unk_04, &D_82F02F48, 1);
     }
-    if ((*(u8 *)((u8 *)(&D_82F032C0) + (0xECF))) != (*(u8 *)((u8 *)(&D_82F032C0) + (0xEE0)))) {
-        (*(u8 *)((u8 *)(&D_82F032C0) + (0xEE0))) = (u8) (*(u8 *)((u8 *)(&D_82F032C0) + (0xECF)));
-        func_81600AF0((*(s32 *)((u8 *)(&D_82F032C0) + (4))), (s32) &D_82F0305C, 1);
+    if (D_82F032C0.unk_ECF != D_82F032C0.unk_EE0) {
+        D_82F032C0.unk_EE0 = D_82F032C0.unk_ECF;
+        func_81600AF0(D_82F032C0.header.unk_04, &D_82F0305C, 1);
     }
-    if ((*(u8 *)((u8 *)(&D_82F032C0) + (0xED0))) != (*(u8 *)((u8 *)(&D_82F032C0) + (0xEE1)))) {
-        (*(u8 *)((u8 *)(&D_82F032C0) + (0xEE1))) = (u8) (*(u8 *)((u8 *)(&D_82F032C0) + (0xED0)));
-        func_81600AF0((*(s32 *)((u8 *)(&D_82F032C0) + (4))), (s32) &D_82F030CC, 1);
+    if (D_82F032C0.unk_ED0 != D_82F032C0.unk_EE1) {
+        D_82F032C0.unk_EE1 = D_82F032C0.unk_ED0;
+        func_81600AF0(D_82F032C0.header.unk_04, &D_82F030CC, 1);
     }
     func_82F00580(&D_82F032C0);
-    if (((*(u8 *)((u8 *)(&D_82F032C0) + (0x1D))) == 0) && ((*(u8 *)((u8 *)(&D_82F032C0) + (0x1C))) == 0) && ((*(u8 *)((u8 *)(&D_82F032C0) + (0x1E))) == 0)) {
+    if ((D_82F032C0.header.unk_1D == 0) && (D_82F032C0.header.unk_1C == 0) && (D_82F032C0.header.unk_1E == 0)) {
         if (func_81801388(0x10, 1) != 0) {
             arg0 = 1;
         }
@@ -776,17 +755,15 @@ s32 func_82F01C34(s32 arg0) {
 extern void func_80008648();
 extern void BgStage_DrawFrame();
 extern void func_818017A8();
-extern void WidgetDefinitions_Draw(s32 *);
 
 void func_82F01D38(s32 arg0) {
     BgStage_DrawFrame();
     func_818017A8();
-    WidgetDefinitions_Draw(&D_82F032C0);
+    WidgetDefinitions_Draw(&D_82F032C0.header);
     func_80008648();
 }
 
-s32 func_82F01C34(s32);
-void func_82F01D74(s32 arg0, s32 arg1) {
+void func_82F01D74(s32 arg0, Func800675A0Source *arg1) {
     s32 temp_v0;
     s32 var_s0;
 
@@ -799,12 +776,7 @@ void func_82F01D74(s32 arg0, s32 arg1) {
 }
 
 // PORT: StageContext_Allocate is declared in port_types.h
-u8 *Asset_LoadToSegment(s32 id, u8 *rom_start, u8 *rom_end, s32 arg3);
-s32 func_8004C4B0(s32 value);
-void WidgetTree_OpenMessagePanel_fragment4(u8 *arg0);
-void func_81801F60(u8 *arg0);
-void func_81801794(void);
-void func_82F01DC4(s32 arg0, s32 arg1) {
+void func_82F01DC4(s32 arg0, Func800675A0Source *arg1) {
     void *sp24; // PORT: a pointer (was 32-bit)
 
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
@@ -817,7 +789,7 @@ void func_82F01DC4(s32 arg0, s32 arg1) {
     func_8004C4B0(7);
     func_8004C4B0(0xC);
     func_8004C4B0(0xD);
-    WidgetTree_OpenMessagePanel_fragment4(&D_82F032C0);
+    WidgetTree_OpenMessagePanel_fragment4(&D_82F032C0.header);
     func_81801F60(&D_82F031C8);
     func_80047588(0xC, 0);
     func_80008514(sp24);
@@ -832,7 +804,7 @@ extern void func_80008574();
 extern void func_80047610();
 extern void func_8004C398();
 
-void func_82F01EC8(s32 arg0, s32 arg1) {
+void func_82F01EC8(s32 arg0, Func800675A0Source *arg1) {
     func_80008574();
     func_80047610();
     func_8004C398();
@@ -844,14 +816,10 @@ void func_82F01EC8(s32 arg0, s32 arg1) {
 // PORT: MainPool_AllocState is declared in main_pool.h
 extern void *func_81600E28(void *pool, s32 arg1, s32 count);// PORT: as defined in game/src/fragments/menu_widget_library/fragment11_D7BC0.c
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-extern s32 func_82F01BAC(void *, s32, void *);
-extern void func_82F01DC4(s32, s32);
-extern void func_82F01D74(s32, s32);
-extern void func_82F01EC8(s32, s32);
 // PORT: main_pool_pop_state is declared in main_pool.h
-s32 fragment8_main(s32 arg0, s32 arg1) {
-    s32 state;
-    s32 result;
+s32 fragment8_main(s32 arg0, Func800675A0Source *arg1) {
+    void *state; // PORT: pointers (were s32)
+    void *result;
     main_pool_push_state(0x544D434E);
     state = MainPool_AllocState(main_pool_get_available(), 0);
     result = func_81600E28(state, 1, 0xF);
