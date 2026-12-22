@@ -474,6 +474,11 @@ PRESETS = {
                               got_pokedex=False),
     "gold_lab": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
                              {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # gold_lab without event flag 0x2C8: Mystery Gift's first greeting goes on to count the gifts received (func_88B048C4)
+    # instead of the "already a friend" talk
+    "gold_newgift": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
+                                 {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC,
+                                 events=tuple(f for f in DEFAULT_EVENTS if f != 0x2C8)),
     # Pokerus: Cyndaquil infected (low nibble set), Pidgey cured (strain only): the Other column's group menu offers
     # the Pokerus entries (D_882347C0), and its disabled-entry checks (func_8821B8C8/8EC) run
     "gold_pokerus": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,pokerus=0x42", "PIDGEY:10,pokerus=0x30", "PIKACHU:20",
