@@ -7,9 +7,19 @@ menu's Battle Debug screen.
 ## Setting it up
 
 1. Install Node 22 or newer.
-2. Clone [pokemon-showdown-stateful](https://github.com/bike-noonwood/pokemon-showdown-stateful) next to the game (or into
-   its data folder), and run `npm ci` and `node build` in it. `PORT_SHOWDOWN_DIR` names another folder,
-   `PORT_SHOWDOWN_NODE` another Node.
+2. Build the simulator, the submodule
+   [pokemon-showdown-stateful](https://github.com/bike-noonwood/pokemon-showdown-stateful). In the diaulos checkout:
+
+   ```sh
+   git submodule update --init pokemon-showdown-stateful
+   cd pokemon-showdown-stateful
+   npm ci
+   node build
+   ```
+
+   Run `npm ci` and `node build` again whenever the submodule moves to a newer commit. A game built in the checkout
+   (`build/`, `build-win-llvm/`) finds it there. A game elsewhere looks for a `pokemon-showdown-stateful` folder beside
+   it or in its data folder. `PORT_SHOWDOWN_DIR` names another folder, `PORT_SHOWDOWN_NODE` another Node.
 3. In Battle Debug, press Z until the bottom line says "Showdown decides", then start a battle. `PORT_SHOWDOWN_BATTLES=1`
    starts with it on.
 

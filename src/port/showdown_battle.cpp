@@ -109,8 +109,8 @@ class Simulator {
     bool Start(std::string& error) {
         const fs::path dir = FindFolder();
         if (dir.empty()) {
-            error = "the simulator is not there: build pokemon-showdown-stateful (npm ci && node build) next to the "
-                    "game, or name its folder in PORT_SHOWDOWN_DIR";
+            error = "the simulator is not there or not built: run npm ci and node build in the pokemon-showdown-stateful "
+                    "submodule (docs/SHOWDOWN_BATTLES.md), or name its folder in PORT_SHOWDOWN_DIR";
             return false;
         }
         const char* node = getenv("PORT_SHOWDOWN_NODE");

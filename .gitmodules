@@ -6,3 +6,8 @@
 	path = hippodrome-utils
 	url = https://github.com/team-hippodrome/hippodrome-utils
 	branch = main
+[submodule "pokemon-showdown-stateful"]
+	path = pokemon-showdown-stateful
+	url = https://github.com/bike-noonwood/pokemon-showdown-stateful
+	branch = master
+	shallow = true
