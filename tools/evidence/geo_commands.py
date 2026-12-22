@@ -1,6 +1,7 @@
 #!/usr/bin/env python3 -I
-"""Proves that the geo layout commands 0x10 (create_background), 0x11 (create_clear_depth), 0x13 (create_fog),
-0x19 (create_cull_distance), 0x20 (create_display_list_matrix) and 0x26 (create_group) never run.
+"""Proves that the geo layout commands 0x02 (jump), 0x10 (create_background), 0x11 (create_clear_depth), 0x12 (noop),
+0x13 (create_fog), 0x15 (skip), 0x19 (create_cull_distance), 0x20 (create_display_list_matrix) and 0x26 (create_group)
+never run.
 
 Usage: ROM=/path/to/baserom.z64 tools/evidence/geo_commands.py     (needs the lifted sources in src/port/generated)
 
@@ -23,7 +24,7 @@ import collections, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCANS = os.path.join(HERE, "scans")
-WANT = {0x10: "create_background", 0x11: "create_clear_depth", 0x13: "create_fog", 0x19: "create_cull_distance",
+WANT = {0x02: "jump", 0x12: "noop", 0x15: "skip", 0x10: "create_background", 0x11: "create_clear_depth", 0x13: "create_fog", 0x19: "create_cull_distance",
         0x20: "create_display_list_matrix", 0x26: "create_group"}
 bad = []
 
