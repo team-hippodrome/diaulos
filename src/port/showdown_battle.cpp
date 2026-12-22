@@ -250,7 +250,6 @@ struct Session {
     std::vector<std::string> sent; // everything sent so far: the battle, to be played again
     json log;                      // the Log being played
     std::array<std::vector<int>, 2> rows;               // the simulator's team index -> party row
-    std::array<std::vector<std::string>, 2> names;      // team index -> the name the simulator knows it by
     std::vector<ShowdownResidual> residual;
     std::array<std::vector<int>, 2> hpValues; // every HP the Log's events give each side
     ShowdownBattleSetup setup{};
@@ -348,7 +347,7 @@ std::string NameOf(int side, const uint8_t* row, const std::vector<std::string>&
     for (const char* p = text; *p; p++)
         if (*p != '|' && *p != ',' && *p != '\n') name += *p;
     if (name.empty()) name = Names::SpeciesId(row[0]);
-    // the simulator names a Pokémon only by its name in a request, so each name is used once in a team
+    // the simulator finds an event's Pokémon in the team by its name, so each name is used once in a team
     std::string unique = name;
     for (int n = 2; std::find(used.begin(), used.end(), unique) != used.end(); n++) unique = name + " " + std::to_string(n);
     return unique;
@@ -361,7 +360,7 @@ json TeamOf(int side) {
 
     // Showdown sends the first Pokémon out
     s.rows[side].clear();
-    s.names[side].clear();
+    std::vector<std::string> names;
     s.rows[side].push_back(lead);
     for (int row = 0; row < brought; row++)
         if (row != lead) s.rows[side].push_back(row);
@@ -377,18 +376,23 @@ json TeamOf(int side) {
             while (root < 255 && root * root < exp) root++;
             return root;
         };
-        json moves = json::array();
+        json moves = json::array(), pp = json::array(), ppUps = json::array();
         for (int m = 0; m < 4; m++) {
-            if (row[2 + m] != 0) moves.push_back(Names::MoveId(row[2 + m]));
+            if (row[2 + m] == 0) continue;
+            moves.push_back(Names::MoveId(row[2 + m]));
+            pp.push_back(row[0x18 + m] & 0x3F);
+            ppUps.push_back(row[0x18 + m] >> 6);
         }
-        const std::string name = NameOf(side, row, s.names[side]);
-        s.names[side].push_back(name);
+        const std::string name = NameOf(side, row, names);
+        names.push_back(name);
         const bool shiny = def == 10 && spe == 10 && spc == 10 && (atk & 2) != 0;
         out.push_back({ { "name", name },
                         { "species", Names::SpeciesId(row[0]) },
                         { "item", Names::ItemId(row[1]) },
                         { "ability", "No Ability" },
                         { "moves", moves },
+                        { "pp", pp },
+                        { "ppUps", ppUps },
                         { "nature", "" },
                         { "gender", std::string(1, Names::Gender(row[0], atk)) },
                         { "level", row[0x1D] },
@@ -415,35 +419,13 @@ void Fuzz(uint32_t seed) {
                     move = 1 + next(251);
                 } while (move == 165 || memchr(row + 2, move, m) != nullptr); // (165: Struggle)
                 row[2 + m] = (uint8_t)move;
-                row[0x18 + m] = 5;
+                row[0x18 + m] = move == 166 ? 1 : 5; // (166: Sketch)
             }
             do {
                 row[1] = (uint8_t)next(256);
             } while (row[1] != 0 && Names::ItemId(row[1]).empty());
         }
     }
-}
-
-// The simulator's teams cannot say how many PP a move has: it gives every move its PP Ups, which the trainers of the
-// game do not have, and their Pokémon would never have to Struggle. So the game's PP are set as the battle starts.
-std::string SetPp() {
-    json teams = json::array();
-    for (int side = 0; side < 2; side++) {
-        json team = json::array();
-        for (int rowIndex : s.rows[side]) {
-            const uint8_t* row = RowOf(side, rowIndex);
-            json pp = json::array();
-            for (int m = 0; m < 4; m++)
-                if (row[2 + m] != 0) pp.push_back(row[0x18 + m] & 0x3F);
-            team.push_back(pp);
-        }
-        teams.push_back(team);
-    }
-    return ">eval const pp = " + teams.dump() +
-           ", start = battle.start; battle.start = function () { battle.sides.forEach((side, s) => "
-           "side.pokemon.forEach((mon, p) => mon.baseMoveSlots.forEach((slot, m) => { "
-           "slot.pp = slot.maxpp = mon.moveSlots[m].pp = mon.moveSlots[m].maxpp = pp[s][p][m]; }))); "
-           "delete battle.start; return start.call(battle); }; 0";
 }
 
 void Send(const std::string& line) {
@@ -503,8 +485,8 @@ struct Action {
     }
 };
 
-// An event of the end of the turn, into s.residual; false if it belongs to a move or a switch
-bool Residual(const json& e, const std::string& type, int side, const std::string& lastMove, int lastMover) {
+// An event of the end of the turn, into s.residual; false if the engine's own code plays it (Future Sight, a faint)
+bool Residual(const json& e, const std::string& type, int side) {
     const std::string from = Effect(Tag(e, "from"));
     const int hp = e.contains("hpStatus") && e["hpStatus"].is_object() ? e["hpStatus"].value("hp", 0) : 0;
     auto add = [&](int kind, int value = 0) {
@@ -538,9 +520,7 @@ bool Residual(const json& e, const std::string& type, int side, const std::strin
         return Effect(Text(e, "effect")) == "mysteryberry" && add(SHOWDOWN_RESIDUAL_PP_BERRY);
     }
     if (type == "-curestatus") {
-        // a Fire move thaws its target, Flame Wheel and Sacred Fire their user, at once
-        if (Text(e, "status") != "frz" || !from.empty() || (lastMover >= 0 && Names::IsFireMove(lastMove))) return false;
-        return add(SHOWDOWN_RESIDUAL_THAW);
+        return Text(e, "status") == "frz" && add(SHOWDOWN_RESIDUAL_THAW);
     }
     if (type == "-sideend" && from.empty()) {
         const std::string what = Effect(Text(e, "condition"));
@@ -556,7 +536,7 @@ bool Residual(const json& e, const std::string& type, int side, const std::strin
 // neither listed nor handled in Steer is a gap.
 bool Expected(const std::string& type) {
     static const char* const kKnown[] = {
-        "", "player", "teamsize", "gametype", "gen", "tier", "rule", "rated", "start", "clearpoke", "poke", "upkeep", "turn",
+        "", "player", "teamsize", "gametype", "gen", "tier", "rule", "rated", "start", "clearpoke", "poke", "residual", "upkeep", "turn",
         "win", "tie", "switch", "faint", "-supereffective", "-resisted", "-immune", "-fail", "-notarget", "-heal", "-damage",
         "-sethp", "-status", "-curestatus", "-cureteam", "-boost", "-unboost", "-setboost", "-clearallboost", "-copyboost",
         "-weather", "-sidestart", "-sideend", "-start", "-end", "-item", "-enditem", "-transform", "-activate", "-message",
@@ -568,8 +548,7 @@ bool Expected(const std::string& type) {
 void Steer() {
     std::array<Action, 2> actions;
     int actor = -1, first = -1, firstSwitch = -1, lastMover = -1;
-    std::string lastMove;
-    bool futureSight = false, turnOver = false;
+    bool futureSight = false, turnEnds = false, turnOver = false;
 
     s.residual.clear();
     for (auto& values : s.hpValues) values.clear();
@@ -587,10 +566,16 @@ void Steer() {
 
         if (hasMon && e.contains("hpStatus") && e["hpStatus"].is_object())
             s.hpValues[side].push_back(e["hpStatus"].value("hp", 0));
+        // berries are eaten at once there, at the end of the turn in the game
+        const bool berry = from == "berry" || from == "goldberry" || from == "berryjuice" ||
+                           (type == "-activate" && Effect(Text(e, "effect")) == "mysteryberry");
+        if (type == "residual") turnEnds = true;
         if (type == "upkeep") turnOver = true;
+        if (!turnOver && type == "-enditem" && HasTag(e, "eat"))
+            s.residual.push_back(ShowdownResidual{ SHOWDOWN_RESIDUAL_STATUS_BERRY, side, 0 });
         if (turnOver && type == "-enditem" && (Effect(Text(e, "item")) == "bitterberry" || Effect(Text(e, "item")) == "miracleberry"))
             s.residual.push_back(ShowdownResidual{ SHOWDOWN_RESIDUAL_CONFUSION_BERRY, side, 0 });
-        if (turnOver || Residual(e, type, side, lastMove, lastMover)) continue;
+        if (turnOver || ((turnEnds || berry) && Residual(e, type, side))) continue;
         if (type == "move") {
             const std::string move = Text(e, "move");
             Action& a = actions[side];
@@ -600,7 +585,6 @@ void Steer() {
                 act(side);
             }
             a.move = move;
-            lastMove = move;
             lastMover = side;
         } else if (type == "cant") {
             const std::string reason = Effect(Text(e, "reason"));
@@ -779,12 +763,14 @@ int Number(const json& object, const char* key, int none) {
 // otherwise the game takes the simulator's.
 class Sync {
   public:
-    Sync(const json& state, bool write) : mState(state), mWrite(write) {}
+    // over: the battle has ended, only who is left with how much HP still counts
+    Sync(const json& state, bool write, bool over = false) : mState(state), mWrite(write), mOver(over) {}
     std::vector<std::string> shown, hidden;
     bool unlocked = false; // a side is no longer locked into its move
 
     void Run() {
         for (int side = 0; side < 2; side++) Side(side);
+        if (mOver) return;
         uint8_t* battle = Battle();
         const int weather = Weather(mState);
         Value(battle[0x9C4], weather, "the weather", true);
@@ -793,7 +779,7 @@ class Sync {
 
   private:
     const json& mState;
-    const bool mWrite;
+    const bool mWrite, mOver;
 
     void Differ(const std::string& what, const std::string& game, const std::string& api, bool isShown) {
         (isShown ? shown : hidden).push_back(what + ": game " + game + ", Showdown " + api);
@@ -827,6 +813,7 @@ class Sync {
             }
         }
         for (const json& mon : data["pokemon"]) Mon(side, mon, activeRow);
+        if (mOver) return;
         const json& conditions = data["sideConditions"];
         const std::string who = kPlayer[side];
         Bit(team[0xB], 0x01, conditions.contains("spikes"), who + "'s side has Spikes");
@@ -856,7 +843,7 @@ class Sync {
         const std::string game = StatusOf(data, state), api = mon.value("status", "");
         Value16(data, 0x26, mon["hp"].get<int>(), who + "'s HP", true);
         if (game != api) Differ(who + "'s status", game.empty() ? "none" : game, api.empty() ? "none" : api, true);
-        if (api == "fnt") return; // the game leaves everything else of a fainted Pokémon as it was
+        if (api == "fnt" || mOver) return; // the game leaves everything else of a fainted Pokémon as it was
         if (mWrite) WriteStatus(mon, data, state, api);
         else if (api == "slp" && game == "slp" && (data[0x24] & 7) != Number(mon["statusState"], "time", data[0x24] & 7))
             Differ(who + "'s turns of sleep", std::to_string(data[0x24] & 7), std::to_string(Number(mon["statusState"], "time", 0)), false);
@@ -1029,8 +1016,8 @@ std::string Join(const std::vector<std::string>& parts) {
     return out;
 }
 
-void Compare(const char* when) {
-    Sync compare(s.log["endState"], false);
+void Compare(const char* when, bool over = false) {
+    Sync compare(s.log["endState"], false, over);
     char unplayed[256];
     compare.Run();
     if (!compare.hidden.empty()) {
@@ -1055,7 +1042,7 @@ std::string CommandOf(int side) {
         int at = 0;
         for (const json& mon : request["side"]["pokemon"]) {
             at++;
-            if (index < rows.size() && mon.value("ident", "") == std::string(kSide[side]) + ": " + s.names[side][index])
+            if (index < rows.size() && mon.value("teamIndex", -1) == (int)index)
                 return "switch " + std::to_string(at);
         }
         Gap(std::string(kPlayer[side]) + " switches to party row " + std::to_string(pick - 4) + ", which Showdown does not list");
@@ -1214,7 +1201,6 @@ void Port_ShowdownBattle_Start(unsigned seed) {
     WriteNote("---- a new battle: " + start);
     Send(">start " + start);
     const json teams[2] = { TeamOf(0), TeamOf(1) };
-    Send(SetPp());
     for (int side = 0; side < 2; side++) {
         Send(std::string(">player ") + kSide[side] + " " + json{ { "name", kPlayer[side] }, { "team", teams[side] } }.dump(-1, ' ', false, json::error_handler_t::replace));
     }
@@ -1224,6 +1210,10 @@ int Port_ShowdownBattle_Settle(void) {
     if (!s.active) return 0;
     if (!s.settledOnce && !s.resuming) {
         NextLog(); // the leads
+        const json& request = RequestOf(0);
+        if (!request.is_object() || !request["side"]["pokemon"][0].contains("teamIndex")) {
+            Crash("the simulator is too old: update pokemon-showdown-stateful and build it again (node build)", false);
+        }
     }
     ShowDisabledPp();
     if (!s.resuming) Compare("after the step");
@@ -1290,12 +1280,12 @@ void Port_ShowdownBattle_Won(int winner) {
     ShowDisabledPp();
     const json& state = s.log["endState"];
     if (!state.value("ended", false)) {
-        Compare("at the end");
+        Compare("at the end", true);
         Gap("the battle is over in the game, Showdown goes on");
     } else {
         const std::string name = state.value("winner", "");
         const int api = name == kPlayer[0] ? 0 : name == kPlayer[1] ? 1 : 2;
-        Compare("at the end");
+        Compare("at the end", true);
         if (api != winner)
             Gap(std::string("the winner: game ") + (winner < 2 ? kPlayer[winner] : "nobody") + ", Showdown " + (api < 2 ? kPlayer[api] : "nobody"));
     }

@@ -51,8 +51,6 @@ The data folder's `showdown/` holds:
 
 ## Known differences and limits
 
-- The simulator's teams cannot say how many PP a move has: it assumes all PP Ups. The game's PP are set with the
-  protocol's `>eval` as the battle starts.
 - Rage raises Attack a stage in Showdown. Stadium 2 counts it apart; in this mode it raises Attack too.
 - Lock-On lasts until the next move in Stadium 2, and only through the next turn in Showdown. Disable ends before a move
   in Stadium 2, and at the end of a turn in Showdown. A charged move waits when a faint ends the turn early in Stadium 2,

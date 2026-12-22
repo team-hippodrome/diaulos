@@ -12,6 +12,7 @@ extern void func_84124594(u8 side); // the idle animation its status asks for
 extern void func_84124E44(u8 side);
 extern s32* func_80062CE0(u8 move);
 extern s32* func_800635E0(u8 item);
+extern s32 func_84125778(u8 side);  // the berries against a status
 extern void func_841259D4(u8 side); // Bitter Berry, Miracle Berry
 extern void func_84134CBC(u8 side, u8 animation);
 extern void func_84135B00(u16 text);
@@ -148,6 +149,11 @@ static void Play(const ShowdownResidual* event) {
         Say(side, 155);
         func_84124594(side);
         break;
+    case SHOWDOWN_RESIDUAL_STATUS_BERRY: // (against the sleep of Rest the game eats it only now)
+        if (D_84195200[side][1] != 0) {
+            func_84125778(side);
+        }
+        return;
     case SHOWDOWN_RESIDUAL_CONFUSION_BERRY: // (against the confusion a rampage just left)
         state[0xF] |= 0x80;
         func_841259D4(side);

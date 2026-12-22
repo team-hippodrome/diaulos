@@ -47,7 +47,6 @@ int FindSpecies(const std::string& name);
 int FindMove(const std::string& name);
 int FindItem(const std::string& name);
 int TypeId(const std::string& name); // the game's type number, -1 if it is none
-bool IsFireMove(const std::string& name);
 bool IsDamagingMoveWithEffect(const std::string& name); // it does damage and has a chance of something more
 char Gender(int species, int attackDv); // 'M', 'F' or 'N'
 

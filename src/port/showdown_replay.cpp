@@ -861,11 +861,6 @@ int TypeId(const std::string& name) {
     return it != kTypes.end() ? it->second : -1;
 }
 
-bool IsFireMove(const std::string& name) {
-    const Move* m = MoveOf(name);
-    return m != nullptr && m->type == "FIRE";
-}
-
 bool IsDamagingMoveWithEffect(const std::string& name) {
     const Move* m = MoveOf(name);
     return m != nullptr && m->power > 0 && m->chance > 0;
