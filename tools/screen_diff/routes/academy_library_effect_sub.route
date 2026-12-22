@@ -1,0 +1,20 @@
+# Title -> main menu -> White City -> Earl's Pokemon Academy -> Library -> the six-book index (UP/LEFT/LEFT first, so the cursor starts on ITEMS).
+# Library > MOVES > Check by effect > the third effect ("special effect"): its sub list (func_8AF106A8 draws it with func_8AC01574), the move list of the second sub entry, backed out.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 500
+UP 60 LEFT 60 LEFT 60 RIGHT 60 RIGHT 60 A 500
+RIGHT 60 RIGHT 60 A 500
+DOWN 60 DOWN 60
+A 500
+DOWN 60
+A 500
+B 400 B 400 B 400
