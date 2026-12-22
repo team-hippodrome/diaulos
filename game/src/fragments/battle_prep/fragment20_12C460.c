@@ -254,6 +254,10 @@ s32 func_826047C4(s32 arg0, s32 arg1) {
     func_82604628(&value, arg0, arg1);
     if (value >= 0) {
         result = func_8004C8C0(value);
+        // PORT: the castle's Cup format also shows the Stadium cups' SEMIFINAL and FINAL BATTLE (func_82604A78)
+        if (Port_GlcCup_InCup((u16)arg0, arg1) && !func_8004C8C0(0x6E)) {
+            result = 0;
+        }
     } else {
         result = 1;
     }
@@ -348,6 +352,13 @@ s32 func_826049A0(void **arg0, s32 arg1) {
 s32 func_82604A78(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 result;
     s32 next;
+
+    // PORT: the castle's Cup format has the Stadium cups' last two rounds (func_82604814's pictures). The castle's own
+    // lines below only count to 6, and called the last fight of the 3rd cup BATTLE 1, the 5th's ELITE FOUR 1.
+    if (Port_GlcCup_InCup(0x300, arg1) && arg2 + 2 >= arg3) {
+        arg0[0] = func_8004C990(0x6E, arg2 + 1 == arg3 ? 3 : 5);
+        return 1;
+    }
 
     result = 0;
     switch (arg1) {
@@ -6633,6 +6644,14 @@ void func_826150A4(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, int arg5) {
         }
         return;
     case 0x300:
+        // PORT: the castle's Cup format: Semifinal and Final Battle, as the Stadium cups above
+        if (Port_GlcCup_InCup(arg2, arg3) && arg4 + 2 >= arg5) {
+            text = (s8 *)func_8004C874(0x12, arg4 + 1 == arg5 ? 0x57 : 0x58);
+            if (text != 0) {
+                HAL_Strcpy(arg0, text);
+            }
+            break;
+        }
         switch (arg3) {
         case 15:
             text = (s8 *)func_8004C874(0x12, 0x50);
