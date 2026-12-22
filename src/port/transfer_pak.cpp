@@ -19,6 +19,9 @@
 //                               frames, as PORT_STOP_AT counts; <to> empty or 0: for good) and puts it back at <to>: every
 //                               call finds no pak meanwhile (the removed-pak screens, the Tower's shutdown). The cartridge's
 //                               mapper starts afresh when it is back. A recording needs the same value to replay.
+//                               <n>c:<from>-<to> pulls only the cartridge out, the Transfer Pak stays: the status calls
+//                               say PFS_ERR_NO_GBCART, then PFS_ERR_NEW_GBCART once when it is back, with the power off,
+//                               as libultra does (the "insert the Game Pak" messages of a save that failed).
 //
 // The game reaches the cartridge through osGbpakReadWrite with Game Boy bus addresses: 0x0000-0x7FFF read ROM through
 // the cartridge's mapper and write mapper registers, 0xA000-0xBFFF read/write the battery RAM. The mapper (MBC1, MBC3
@@ -45,6 +48,8 @@ struct Cart {
     bool present = false; // in the Transfer Pak right now
     bool loaded = false;  // a cartridge was given (PORT_GB_ROM): 'present' except while PORT_GB_UNPLUG has it out
     bool power = false;
+    bool cartOut = false;   // PORT_GB_UNPLUG=<n>c: the Transfer Pak is in, the cartridge is not
+    bool cartPulled = false; // the Transfer Pak's "cartridge was pulled" bit, until a status call reports it
     std::vector<uint8_t> rom;
     std::vector<uint8_t> ram;
     std::string savePath;
@@ -392,6 +397,7 @@ void BusWrite(Cart& c, uint32_t a, uint8_t v, bool raw) {
 // PORT_GB_UNPLUG: the windows (game frames) in which a controller's Transfer Pak is out.
 struct UnplugWindow {
     int channel;
+    bool cartOnly; // only the cartridge, the Transfer Pak stays in
     uint64_t from;
     uint64_t to; // 0: never put back
 };
@@ -423,8 +429,9 @@ void ParseUnplug() {
         if (ch < 0 || ch > 3) {
             continue;
         }
-        gUnplug.push_back({ ch, strtoull(item.c_str() + colon + 1, nullptr, 10), strtoull(item.c_str() + dash + 1, nullptr, 10) });
-        fprintf(stderr, "[gbpak] controller %d: Transfer Pak out from game frame %llu%s\n", ch + 1,
+        const bool cartOnly = item.find('c') < colon;
+        gUnplug.push_back({ ch, cartOnly, strtoull(item.c_str() + colon + 1, nullptr, 10), strtoull(item.c_str() + dash + 1, nullptr, 10) });
+        fprintf(stderr, "[gbpak] controller %d: %s out from game frame %llu%s\n", ch + 1, cartOnly ? "cartridge" : "Transfer Pak",
                 (unsigned long long)gUnplug.back().from, gUnplug.back().to ? "" : " for good");
     }
 }
@@ -444,8 +451,22 @@ void ApplyUnplug() {
             continue;
         }
         bool out = false;
+        bool cartOut = false;
         for (const UnplugWindow& w : gUnplug) {
-            out = out || (w.channel == ch && frame >= w.from && (w.to == 0 || frame < w.to));
+            if (w.channel == ch && frame >= w.from && (w.to == 0 || frame < w.to)) {
+                (w.cartOnly ? cartOut : out) = true;
+            }
+        }
+        if (cartOut != c.cartOut) {
+            c.cartOut = cartOut;
+            c.cartPulled = true;
+            c.power = false;
+            c.ramEnabled = false;
+            c.romBank = 1;
+            c.ramBank = 0;
+            c.mbc1Mode = 0;
+            fprintf(stderr, "[gbpak] controller %d: cartridge %s (game frame %llu)\n", ch + 1, cartOut ? "pulled out" : "put back",
+                    (unsigned long long)frame);
         }
         if (out && c.present) {
             c.present = false;
@@ -469,6 +490,21 @@ Cart* CartFor(OSPfs* pfs) {
     }
     Cart& c = gCarts[pfs->channel];
     return c.present ? &c : nullptr;
+}
+
+// What osGbpakGetStatus reports for the cartridge slot (0, or the error it ends with). The pulled bit is reported once.
+s32 CartSlotStatus(Cart& c, u8* status) {
+    if (c.cartOut) {
+        *status = 0;
+        return PFS_ERR_NO_GBCART;
+    }
+    *status = OS_GBPAK_GBCART_ON | OS_GBPAK_RSTB_STATUS | (c.power ? OS_GBPAK_POWER : 0);
+    if (c.cartPulled) {
+        c.cartPulled = false;
+        *status |= OS_GBPAK_GBCART_PULL;
+        return PFS_ERR_NEW_GBCART;
+    }
+    return 0;
 }
 
 } // namespace
@@ -510,7 +546,7 @@ s32 osGbpakPower(OSPfs* pfs, s32 flag) {
         return PFS_ERR_NOPACK;
     }
     if (getenv("PORT_TRACE_GBPAK")) fprintf(stderr, "[gbpak-trace] power channel=%d flag=%d\n", pfs->channel, (int)flag);
-    c->power = flag != 0;
+    c->power = flag != 0 && !c->cartOut;
     if (!c->power) {
         FlushSave(*c);
     }
@@ -524,8 +560,7 @@ s32 osGbpakGetStatus(OSPfs* pfs, u8* status) {
         *status = 0;
         return PFS_ERR_NOPACK;
     }
-    *status = OS_GBPAK_GBCART_ON | OS_GBPAK_RSTB_STATUS | (c->power ? OS_GBPAK_POWER : 0);
-    return 0;
+    return CartSlotStatus(*c, status);
 }
 
 s32 osGbpakReadWrite(OSPfs* pfs, u16 flag, u16 address, u8* buffer, u16 size) {
@@ -533,6 +568,12 @@ s32 osGbpakReadWrite(OSPfs* pfs, u16 flag, u16 address, u8* buffer, u16 size) {
     Cart* c = CartFor(pfs);
     if (c == nullptr) {
         return PFS_ERR_NOPACK;
+    }
+    if (c->cartOut) { // the open bus: the pak answers, so there is no error
+        if (flag == OS_READ) {
+            memset(buffer, 0xFF, size);
+        }
+        return 0;
     }
     const bool raw = c->japaneseOrKorean && (gRawPfs[pfs->channel] == pfs);
     for (u32 i = 0; i < size; i++) {
@@ -562,6 +603,10 @@ s32 osGbpakReadId(OSPfs* pfs, OSGbpakId* id, u8* status) {
         *status = 0;
         return PFS_ERR_NOPACK;
     }
+    if (c->cartOut) {
+        return CartSlotStatus(*c, status);
+    }
+    c->cartPulled = false; // libultra asks for the status again when the first answer is a changed cartridge
     c->power = true; // libultra powers the cartridge on to read the header
     *status = OS_GBPAK_GBCART_ON | OS_GBPAK_RSTB_STATUS | OS_GBPAK_POWER;
     const uint8_t* h = &c->rom[0x100];
@@ -590,6 +635,10 @@ s32 osGbpakCheckConnector(OSPfs* pfs, u8* status) {
         *status = 0;
         return PFS_ERR_NOPACK;
     }
+    if (c->cartOut) {
+        return CartSlotStatus(*c, status);
+    }
+    c->cartPulled = false;
     c->power = true; // libultra powers the cartridge on to read and compare the header through the connector
     *status = OS_GBPAK_GBCART_ON | OS_GBPAK_RSTB_STATUS | OS_GBPAK_POWER;
     return 0;
@@ -615,12 +664,12 @@ int Port_GbCartPresent(int channel) {
 uint8_t Port_GbCartRead(int channel, uint32_t address) {
     std::lock_guard<std::mutex> g(gLock);
     ApplyUnplug();
-    return gCarts[channel].present ? BusRead(gCarts[channel], address, true) : 0xFF;
+    return gCarts[channel].present && !gCarts[channel].cartOut ? BusRead(gCarts[channel], address, true) : 0xFF;
 }
 void Port_GbCartWrite(int channel, uint32_t address, uint8_t value) {
     std::lock_guard<std::mutex> g(gLock);
     ApplyUnplug();
-    if (gCarts[channel].present) {
+    if (gCarts[channel].present && !gCarts[channel].cartOut) {
         BusWrite(gCarts[channel], address, value, true);
     }
 }
