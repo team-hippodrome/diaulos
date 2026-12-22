@@ -1,0 +1,35 @@
+# Mobile Stadium (PORT_MOBILE_STADIUM=1), US Crystal (replays/gb/crystal_lab.sav) on full N64 banks (replays/mobile_stadium_status.flash = copy of mobile_stadium_reorder.flash): Battle Data > N64 Game Pak > team 0 > Battle > side: the Crystal side has no party, the status panel says so (Fragment7_DrawRecordStatus); Friend's Data > N64 Game Pak: the list of N64 profiles (Fragment7_SelectOtherRecord) and its rule selection.
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav
+@gb crystal
+@gbsave replays/gb/crystal_lab.sav
+@flash replays/mobile_stadium_status.flash
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+A 200
+DOWN 40
+A 400
+A 400
+RIGHT 40
+A 400
+A 400
+B 300
+B 300
+B 300
+B 300
+B 500
+DOWN 40
+A 200
+DOWN 40
+A 500
+A 400
+B 400
+B 400
+B 400
+B 500
