@@ -1,0 +1,31 @@
+# Pokedex area map with a Crystal cartridge (crystal_area.sav, Pidgey): Crystal's map mode (D_8AE09E68 == 6, Fragment46_CollectRecordData > func_8AE01248), habitat markers, selection and variant keys.
+@gb crystal
+@gbsave replays/gb/crystal_area.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60
+A 700
+A 600
+LEFT 80
+A 600
+300
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 
+UP 20 UP 20 UP 20 UP 20 UP 20 UP 20 
+A 400
+LEFT 120
+A 800
+DOWN 60
+DOWN 60
+UP 60
+A 300
+B 300
+R 120
+R 120
+L 120
+L 120
+DOWN 60
+B 400

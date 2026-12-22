@@ -46,7 +46,8 @@ def prepare_env(env_extra, replays):
     """(env, missing): the manifest settings with repository file names resolved"""
     env, missing = {}, []
     for k, v in env_extra.items():
-        if v.startswith(("gb/", "replays/")) or k in ("PORT_GB_ROM", "PORT_GB_ROM2", "PORT_GB_SAVE", "PORT_GB_SAVE2"):
+        if v.startswith(("gb/", "replays/")) or k in ("PORT_GB_ROM", "PORT_GB_ROM2", "PORT_GB_SAVE", "PORT_GB_SAVE2",
+                                                      "PORT_GB_ROM3", "PORT_GB_ROM4", "PORT_GB_SAVE3", "PORT_GB_SAVE4"):
             p = fixture(v, replays)
             if p is None:
                 missing.append(v)

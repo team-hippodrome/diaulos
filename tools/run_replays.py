@@ -128,7 +128,7 @@ def run_one(name, stop, env_extra, rom, update):
         for k, v in env_extra.items():
             if k in files:
                 path = fixture(v)
-                if k in ("PORT_GB_SAVE", "PORT_GB_SAVE2"):  # a Game Boy save: the run writes to a fresh copy
+                if k in ("PORT_GB_SAVE", "PORT_GB_SAVE2", "PORT_GB_SAVE3", "PORT_GB_SAVE4"):  # a Game Boy save: the run writes to a fresh copy
                     copy = os.path.join(tmp, k.lower() + ".sav")
                     clone_copy(path, copy)
                     if os.path.exists(path + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)

@@ -462,6 +462,10 @@ PRESETS = {
     # winner's cartridge gets the mini-game points (func_87E0835C)
     "red_points": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "BULBASAUR:20", "RATTATA:12"],
                                {1: BOX_A, 2: BOX_B, 12: ["PIDGEY:3"]}, G1_ITEMS + [(69, 1)], G1_PC, 12345, 0xFF),
+    # six level-55 party members: a Poke Cup team whose three picked members add up to 165, over the cup's limit of 155
+    # (the order select's "level total exceeded" state, battle_order_select's func_814052F4)
+    "red_l55": lambda: gen1("RED", "BLUE", ["PIKACHU:55", "BULBASAUR:55", "RATTATA:55", "PIDGEY:55", "ZUBAT:55", "ABRA:55"],
+                            {}, G1_ITEMS, G1_PC, 12345, 0xFF),
     "red_one": lambda: gen1("RED", "BLUE", ["PIKACHU:25"], {}, [], []),
     "red_empty_boxes": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, []),
     "red_nobox": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, [], boxes_init=False),
@@ -510,6 +514,14 @@ PRESETS = {
                                2: ["SCYTHER:20", "ARIADOS:15", "LEDYBA:5", "SPINARAK:5", "WOOPER:7", "GYARADOS:20", "QWILFISH:15",
                                    "LAPRAS:30", "STARYU:10", "HORSEA:10", "ONIX:10", "PSYDUCK:10"]},
                               G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
+    # gold_area on a Crystal cartridge: the Pokedex's area map in Crystal mode (Fragment46_CollectRecordData, D_8AE09E68 == 6)
+    "crystal_area": lambda: gen2("crystal", "KRIS", "SILVER", ["CHIKORITA:15", "SPEAROW:10", "HERACROSS:20", "AIPOM:15", "SHUCKLE:20",
+                                                               "CATERPIE:5"],
+                                 {1: ["PINECO:10", "KRABBY:10", "MAGIKARP:5", "HOOTHOOT:5", "SENTRET:3", "DUNSPARCE:10", "SNORLAX:30",
+                                      "LUGIA:50", "ENTEI:40", "ZUBAT:5", "GEODUDE:5", "ODDISH:5", "PIDGEY:5", "RATTATA:5", "EEVEE:10"],
+                                  2: ["SCYTHER:20", "ARIADOS:15", "LEDYBA:5", "SPINARAK:5", "WOOPER:7", "GYARADOS:20", "QWILFISH:15",
+                                      "LAPRAS:30", "STARYU:10", "HORSEA:10", "ONIX:10", "PSYDUCK:10"]},
+                                 G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, ot_id=4321),
     # gold_area with held items the Register/Free Battle item picker lists (146 152 30 35 105 118 163 are the held items
     # func_81601FA0 types by id; the picker adds the cartridge's own to the six rental berries, so with these it has 14 entries
     # and its four-row window scrolls: team_entry item grid)
