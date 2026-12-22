@@ -487,6 +487,10 @@ PRESETS = {
     "gold_itemgift": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
                                   {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC,
                                   gift_item=0xAD),
+    # gold_lab with a Pidgey that knows every move of its list and a Pikachu that knows FLASH: the Move Relearner's refusals
+    "gold_relearn": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10,moves=33/28/16/98",
+                                 "PIKACHU:20,moves=148/45/86/98", "TOGEPI:5,egg=1"],
+                                 {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC),
     # Pokerus: Cyndaquil infected (low nibble set), Pidgey cured (strain only): the Other column's group menu offers
     # the Pokerus entries (D_882347C0), and its disabled-entry checks (func_8821B8C8/8EC) run
     "gold_pokerus": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,pokerus=0x42", "PIDGEY:10,pokerus=0x30", "PIKACHU:20",

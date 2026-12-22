@@ -93,13 +93,24 @@ def data_symbols(binary):
     return syms
 
 
+def aliases():
+    """{old name: the function's name in the source} from src/port/generated/lift_aliases.ld"""
+    path = os.path.join(ROOT, "src", "port", "generated", "lift_aliases.ld")
+    if not os.path.exists(path):
+        return {}
+    return dict(re.findall(r"^(\w+) = ([A-Za-z_]\w*);", open(path).read(), re.M))
+
+
 class Resolver:
     def __init__(self, binary):
         self.syms = symbols(binary)
-        self.addrs = [a for a, _ in self.syms]
         self.by_name = {}
         for a, n in self.syms:
             self.by_name.setdefault(n, a)
+        # an old name the linker gives a renamed function (lift_aliases.ld) must not win over the source's name
+        old = aliases()
+        self.syms = [(a, n) for a, n in self.syms if n not in old or self.by_name.get(old[n]) != a]
+        self.addrs = [a for a, _ in self.syms]
         self.data = data_symbols(binary)
 
     def fn(self, off):
