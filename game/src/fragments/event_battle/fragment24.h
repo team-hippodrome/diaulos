@@ -55,12 +55,6 @@ typedef struct F24State12450 {
     s16 enabled[4];
 } F24State12450;
 
-typedef struct RuleFlag82B0128C {
-    u32 unk_high : 5;
-    u32 item_check : 1;
-    u32 unk_low : 26;
-} RuleFlag82B0128C;
-
 typedef struct CupPanelFade { s16 active; s16 tick; } CupPanelFade;
 
 typedef struct CupPanelInitState {
@@ -130,7 +124,6 @@ typedef struct Fragment24Pointers {
     struct { s8 *name; u8 *decks; u8 *photos; } record[20]; // D_82B126A8[i] + 0x50 / + 0x58 / + 0x5C
 } Fragment24Pointers;
 extern Fragment24Pointers gF24Ptrs;
-extern unk_D_82B126A8 D_82B126A8[20];
 #define D_82B126A4 (gF24Ptrs.unk_254) // PORT: block + 0x254, a pointer (the lifted 4-byte slot cannot hold it)
 #define F24_RECORD_PTRS(rec) (&gF24Ptrs.record[((u8 *)(rec) - (u8 *)D_82B126A8) / 0x70])
 
@@ -249,6 +242,35 @@ void ImageFade_UpdateAndDraw(s32 skip_background);
 void func_82B07F84(s32 arg0);
 
 
-extern u8 D_82B12450[];
+extern u8 D_82B12450[0xFF8];
+// PORT: the names inside that block. As separate extern symbols (lift_aliases.ld) the compiler took them for objects of
+// their own and kept a value read through D_82B12450 across a write through the name: the team screen's cursor loop
+// (func_82B0760C) never saw the cursor move, so LEFT reached the hidden Start button and started a battle with a team
+// that breaks the rules. As offsets of the one array every access is seen.
+#define D_82B12452 (*(s16 *)(D_82B12450 + 0x2))
+#define D_82B12454 (*(u16 *)(D_82B12450 + 0x4))
+#define D_82B12456 (*(s16 *)(D_82B12450 + 0x6))
+#define D_82B12458 (*(s16 *)(D_82B12450 + 0x8))
+#define D_82B1245A (*(s16 *)(D_82B12450 + 0xA))
+#define D_82B1245C (*(s16 *)(D_82B12450 + 0xC))
+#define D_82B12464 ((s16 *)(D_82B12450 + 0x14))
+#define D_82B12466 (*(s16 *)(D_82B12450 + 0x16))
+#define D_82B12468 (*(s16 *)(D_82B12450 + 0x18))
+#define D_82B1246C (*(s16 *)(D_82B12450 + 0x1C))
+#define D_82B1246E (*(s16 *)(D_82B12450 + 0x1E))
+#define D_82B12470 (*(s16 *)(D_82B12450 + 0x20))
+#define D_82B12472 ((u8 *)(D_82B12450 + 0x22))
+#define D_82B12672 ((u8 *)(D_82B12450 + 0x222))
+#define D_82B12694 (*(s16 *)(D_82B12450 + 0x244))
+#define D_82B12696 ((s16 *)(D_82B12450 + 0x246))
+#define D_82B1269C (*(s16 *)(D_82B12450 + 0x24C))
+#define D_82B1269E (*(s16 *)(D_82B12450 + 0x24E))
+#define D_82B126A0 (*(s16 *)(D_82B12450 + 0x250))
+#define D_82B126A2 (*(s16 *)(D_82B12450 + 0x252))
+#define D_82B126A8 ((unk_D_82B126A8 *)(D_82B12450 + 0x258))
+#define D_82B12D10 (*(s16 *)(D_82B12450 + 0x8C0))
+#define D_82B13008 (*(s16 *)(D_82B12450 + 0xBB8))
+#define D_82B13030 ((u8 *)(D_82B12450 + 0xBE0))
+#define D_82B13240 (*(s16 *)(D_82B12450 + 0xDF0))
 
 #endif // _FRAGMENT24_H_

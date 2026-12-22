@@ -2,8 +2,8 @@
 """Writes a Pokémon Gold/Silver/Crystal (international) battery save with a party, for the Transfer Pak.
 
 Usage: tools/gb_save_gen2.py <out.sav> [--game gs|crystal] [--player NAME] [--rival NAME] [--id N]
-       [--party SPECIES:LEVEL,...]
-Species: CYNDAQUIL TOTODILE CHIKORITA PIKACHU PIDGEY RATTATA SENTRET (national dex numbers, as Gen 2 stores them).
+       [--party SPECIES:LEVEL[:ITEM],...]
+Species: the keys of SPECIES below (national dex numbers, as Gen 2 stores them). Items: the keys of ITEMS.
 
 The save is 32 KB. It holds what Pokémon Stadium 2 checks before it accepts a cartridge (585D0.c):
   - the player name at 0x200B ends in 0x50 within 11 bytes (func_80057C74), and
@@ -22,7 +22,7 @@ CHARS.update({str(d): 0xF6 + d for d in range(10)})
 CHARS[" "] = 0x7F
 
 # name: (dex no, base hp, atk, def, spd, spatk, spdef, growth, moves[(id, pp)])
-# growth: 0 medium fast (n^3), 3 medium slow
+# growth: 0 medium fast (n^3), 3 medium slow, 5 slow (5n^3/4)
 SPECIES = {
     "CYNDAQUIL": (155, 39, 52, 43, 65, 60, 50, 3, [(0x21, 35), (0x2B, 30)]),
     "TOTODILE": (158, 50, 65, 64, 43, 44, 48, 3, [(0x0A, 35), (0x2B, 30)]),
@@ -31,7 +31,18 @@ SPECIES = {
     "PIDGEY": (16, 40, 45, 40, 56, 35, 35, 3, [(0x21, 35)]),
     "RATTATA": (19, 30, 56, 35, 72, 25, 35, 0, [(0x21, 35), (0x27, 30)]),
     "SENTRET": (161, 35, 46, 34, 20, 35, 45, 0, [(0x21, 35)]),
+    "TYPHLOSION": (157, 78, 84, 78, 100, 109, 85, 3, [(0x35, 15), (0x62, 30), (0x6C, 20)]),
+    "FERALIGATR": (160, 85, 105, 100, 78, 79, 83, 3, [(0x39, 15), (0x2C, 25)]),
+    "MEGANIUM": (154, 80, 82, 100, 80, 83, 100, 3, [(0x4B, 25), (0x22, 15)]),
+    "AMPHAROS": (181, 90, 75, 75, 55, 115, 90, 3, [(0x55, 15), (0x56, 20)]),
+    "FURRET": (162, 85, 76, 64, 90, 45, 55, 0, [(0x62, 30), (0x22, 15)]),
+    "NOCTOWL": (164, 100, 50, 50, 70, 76, 96, 0, [(0x11, 35), (0x5F, 20)]),
+    "SNORLAX": (143, 160, 110, 65, 30, 65, 110, 5, [(0x22, 15), (0x59, 10)]),
+    "TYRANITAR": (248, 100, 134, 110, 61, 95, 100, 5, [(0x59, 10), (0x2C, 25)]),
 }
+
+ITEMS = {"NONE": 0, "BRIGHTPOWDER": 0x03, "QUICKCLAW": 0x49, "KINGSROCK": 0x52, "FOCUSBAND": 0x77, "LEFTOVERS": 0x92,
+         "GOLDBERRY": 0xAE}
 
 LAYOUT = {
     # party list, checksum range end (inclusive), checksum location, second check byte
@@ -49,6 +60,8 @@ def exp_for(level, growth):
     n = level
     if growth == 0:
         return n ** 3
+    if growth == 5:
+        return 5 * n ** 3 // 4
     return max(0, int(6 * n ** 3 / 5 - 15 * n * n + 100 * n - 140))
 
 
@@ -57,14 +70,14 @@ def stat(base, dv, level, hp=False):
     return v + level + 10 if hp else v + 5
 
 
-def mon(name, level, ot_id):
+def mon(name, level, ot_id, item="NONE"):
     dex, bhp, batk, bdef, bspd, bsatk, bsdef, growth, moves = SPECIES[name]
     atk = dfn = spd = spc = 10
     hpdv = ((atk & 1) << 3) | ((dfn & 1) << 2) | ((spd & 1) << 1) | (spc & 1)
     hp = stat(bhp, hpdv, level, True)
     b = bytearray(48)
     b[0] = dex
-    b[1] = 0  # held item
+    b[1] = ITEMS[item]
     for i, (mid, _) in enumerate(moves[:4]):
         b[2 + i] = mid
     b[6:8] = ot_id.to_bytes(2, "big")
@@ -91,11 +104,11 @@ def build(game, player, rival, ot_id, party):
     sav[0x200B:0x2016] = text(player)
     sav[0x2021:0x202C] = text(rival)
     sav[plist] = len(party)
-    for i, (name, _) in enumerate(party):
+    for i, (name, *_) in enumerate(party):
         sav[plist + 1 + i] = SPECIES[name][0]
     sav[plist + 1 + len(party)] = 0xFF
-    for i, (name, level) in enumerate(party):
-        sav[plist + 8 + i * 48: plist + 8 + (i + 1) * 48] = mon(name, level, ot_id)
+    for i, (name, level, *held) in enumerate(party):
+        sav[plist + 8 + i * 48: plist + 8 + (i + 1) * 48] = mon(name, level, ot_id, *held)
         sav[plist + 0x128 + i * 11: plist + 0x128 + (i + 1) * 11] = text(player)
         sav[plist + 0x16A + i * 11: plist + 0x16A + (i + 1) * 11] = text(name)
     total = sum(sav[0x2009: last + 1]) & 0xFFFF
@@ -118,8 +131,8 @@ def main(argv):
         i += 2
     party = []
     for item in opts["--party"].split(","):
-        name, level = item.split(":")
-        party.append((name.upper(), int(level)))
+        name, level, held = (item.split(":") + ["NONE"])[:3]
+        party.append((name.upper(), int(level), held.upper()))
     if not 1 <= len(party) <= 6:
         print("party must hold 1..6 Pokémon")
         return 1
