@@ -333,7 +333,7 @@ DEFAULT_EVENTS = (31, 68, 716, 0x2A4, 0x2AF, 0x2C8, 0x340)  # flags Stadium 2 te
 
 def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(), key_items=(), balls=(),
          pc_items=(), ot_id=12345, current_box=1, bad_checksum=False, bad_check_byte=False, pokedex=True,
-         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=(), tms=()):
+         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=(), tms=(), gift_item=0):
     """unowndex: Unown letters (1..26) in the order caught (the Pokedex's UNOWNDEX list);
     boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id];
     tms: [(slot 0..56, count)] the pack's TM/HM pocket (TM01 is item 0xBF, slot 0)"""
@@ -409,6 +409,9 @@ def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(
         sav[at + 33: at + 44] = text(author)
         sav[at + 44] = 0
         sav[at + 45:at + 47] = bytes([sp, kind])
+    # the item Mystery Gift left on the cartridge (func_8005DFD4: byte 0x5E4 of the 0x600 block, SRAM 0xBE4): the Lab
+    # marks it on the PC machine
+    sav[0x600 + 0x5E4] = gift_item
     # the party's mails (the 6 slots at +282 of the same block, one per party position; the Lab reads them with the
     # mailbox's 47-byte layout): (message, author, species, mail item id) or None
     for i, m in enumerate(party_mail[:6]):
@@ -479,6 +482,11 @@ PRESETS = {
     "gold_newgift": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
                                  {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC,
                                  events=tuple(f for f in DEFAULT_EVENTS if f != 0x2C8)),
+    # gold_lab with a gift item (Berry) waiting on the cartridge, as Mystery Gift leaves it: the Lab's PC machine shows the
+    # highlighted part (func_8005DF98, func_881035C0)
+    "gold_itemgift": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "TOGEPI:5,egg=1"],
+                                  {1: G2_BOX_A, 2: G2_BOX_B, 14: ["SENTRET:3"]}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC,
+                                  gift_item=0xAD),
     # Pokerus: Cyndaquil infected (low nibble set), Pidgey cured (strain only): the Other column's group menu offers
     # the Pokerus entries (D_882347C0), and its disabled-entry checks (func_8821B8C8/8EC) run
     "gold_pokerus": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15,pokerus=0x42", "PIDGEY:10,pokerus=0x30", "PIKACHU:20",

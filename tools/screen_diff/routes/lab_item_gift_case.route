@@ -1,0 +1,18 @@
+# Pokemon Lab with Pokemon Gold holding a Mystery Gift item (replays/gb/gold_itemgift.sav): UP onto the PC machine's highlighted part, A, move the BERRY to the N64 METAL CASE (the third entry).
+@gb gold
+@gbsave replays/gb/gold_itemgift.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 shot:lab_cursor
+A 700 shot:tpak
+A 600 shot:lab_main
+UP 80 shot:highlight
+A 400 shot:where
+DOWN 60
+DOWN 60 shot:case
+A 600 shot:moved
+A 400 shot:pc
