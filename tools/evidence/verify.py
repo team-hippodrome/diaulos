@@ -52,7 +52,8 @@ def run_one(name, stop, env_extra, args):
     frames = int(stop or end_frame(rec) or 0)
     if flash:
         clone_copy(flash, os.path.join(out, "save.flash"))
-    for key, copy in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav")):  # the game writes these back
+    for key, copy in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav"), ("PORT_GB_SAVE3", "gb3.sav"),
+                      ("PORT_GB_SAVE4", "gb4.sav")):  # the game writes these back
         if key in env_res:
             clone_copy(env_res[key], os.path.join(out, copy))
             if os.path.exists(env_res[key] + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)

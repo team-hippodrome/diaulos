@@ -290,7 +290,8 @@ def run_replay(out, rec, binary=None, rom=None, frames=None, flash=None, env_ext
             if call_buf:
                 env["PORT_EVID_CALL_BUF"] = call_buf
     # Game Boy cartridge saves are written back by the game: each run gets its own copies
-    for key, name in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav")):
+    for key, name in (("PORT_GB_SAVE", "gb.sav"), ("PORT_GB_SAVE2", "gb2.sav"), ("PORT_GB_SAVE3", "gb3.sav"),
+                      ("PORT_GB_SAVE4", "gb4.sav")):
         if key in env_extra:
             clone_copy(env_extra[key], os.path.join(out, name))
             if os.path.exists(env_extra[key] + ".mobile"):  # Mobile Stadium's records of the cart (a preset's sidecar)
