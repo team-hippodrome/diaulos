@@ -462,6 +462,10 @@ PRESETS = {
     # winner's cartridge gets the mini-game points (func_87E0835C)
     "red_points": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "BULBASAUR:20", "RATTATA:12"],
                                {1: BOX_A, 2: BOX_B, 12: ["PIDGEY:3"]}, G1_ITEMS + [(69, 1)], G1_PC, 12345, 0xFF),
+    # six level-55 party members: a Poke Cup team whose three picked members add up to 165, over the cup's limit of 155
+    # (the order select's "level total exceeded" state, battle_order_select's func_814052F4)
+    "red_l55": lambda: gen1("RED", "BLUE", ["PIKACHU:55", "BULBASAUR:55", "RATTATA:55", "PIDGEY:55", "ZUBAT:55", "ABRA:55"],
+                            {}, G1_ITEMS, G1_PC, 12345, 0xFF),
     "red_one": lambda: gen1("RED", "BLUE", ["PIKACHU:25"], {}, [], []),
     "red_empty_boxes": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, []),
     "red_nobox": lambda: gen1("RED", "BLUE", ["PIKACHU:25", "RATTATA:3"], {}, G1_ITEMS, [], boxes_init=False),

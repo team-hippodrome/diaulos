@@ -1,0 +1,42 @@
+# Free Battle 1P vs COM, Poke Cup (level total limit 155): 1P (Red cart, six L55 Pokemon, replays/gb/red_l55.sav) picks three L55 party Pokemon + three rentals,
+# then picks the three L55 ones at the order select: "The combined levels exceed 155." (battle_order_select state 4, func_814052F4)
+@rng 1234
+@gb red
+@gbsave replays/gb/red_l55.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 DOWN 40 DOWN 40 A 200 A 400
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+L 100
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+START 400
+A 400 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400 shot:k1
+A 300
+A 300
+400
+B 60 CL 60 CU 60
+200
+A 200
