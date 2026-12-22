@@ -63,7 +63,7 @@ void func_80067454(struct Func800675A0Source *arg0, void *arg1) {
     Func80067454Copy *src;
     s32 i;
     dst = (Func80067454Copy *)arg0;
-    src = *(Func80067454Copy **)((u8 *)arg1 + 0x24);
+    src = (Func80067454Copy *)((SceneContext67B8C *)arg1)->unk_24; // PORT: by field (was a raw read at N64 +0x24, +0x30 here)
     for (i = 0; i < 6; i++) {
         ((Func80067454Copy *)arg0)[i] = ((Func80067454Copy *)src)[i];
     }
