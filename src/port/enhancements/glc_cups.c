@@ -368,6 +368,9 @@ s32 Port_GlcCup_CupOfGym(s32 gym) {
 static s32 CupOfBattle(u16 code, s32 gym) {
     return (code & 0xFF00) == 0x300 ? Port_GlcCup_CupOfGym(gym) : -1;
 }
+s32 Port_GlcCup_InCup(u16 code, s32 gym) {
+    return CupOfBattle(code, gym) >= 0;
+}
 const char* Port_GlcCup_NameText(u16 code, s32 gym) {
     static const char* const kNames[] = { "PORT_CASTLE_CUP_1", "PORT_CASTLE_CUP_2", "PORT_CASTLE_CUP_3",
                                           "PORT_CASTLE_CUP_4", "PORT_CASTLE_CUP_5" };
