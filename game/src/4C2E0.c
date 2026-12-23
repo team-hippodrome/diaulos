@@ -1,6 +1,7 @@
 #include "global.h"
 #include "port_endian.h"
 #include "enhancements/gsc_shiny.h" // PORT: GSC shiny colours (an enhancement)
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "4C2E0.h"
 #include "4420.h"
 #include "4CC20.h"
@@ -63,6 +64,9 @@ s32 func_8004B754(s32 a) {
 void *func_8004B7A4(s32 arg0) {
     void *result = NULL;
     s32 value = func_8004B754(arg0);
+    if (Port_Gags_IsMissingno(arg0)) { // PORT: the Missingno Rental (the game's own text is "?????")
+        return (void *)Port_Gags_MissingnoName;
+    }
     if (value >= 0) {
         result = func_8004C874(0, value);
     }

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "71E10.h"
 #include "728D0.h"
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: func_8004D690 is declared in port_types.h
@@ -20,6 +21,9 @@ s32 func_80071250(BattleRules *arg0) {
 extern s32 func_80071CD0(u8 *, s32); // PORT: the bit array is a pointer
 
 s32 func_8007126C(BattleRules *arg0, s32 arg1, s32 arg2) { // PORT: arg0 is the rules record
+    if (Port_Gags_IsMissingno(arg1 + 1)) { // PORT: the Missingno Rental: the rules' list of species has no bit for it
+        return arg0 == NULL || (arg2 >= arg0->minLevel && arg2 <= arg0->maxLevel);
+    }
     if (arg1 >= 0xFB) {
         return 0;
     }
@@ -44,7 +48,7 @@ finish:
     return result;
 }
 
-s32 func_8007131C(R *arg0){s32 result=0; s32 count=0; s32 i,j,k; R *p=arg0; while(count<6){if(p->pad[0]==0||p->pad[0]>=0xFC)break;result+=p->value;count++;p++;} for(i=0;i<count;i++)for(j=i+1;j<count;j++)for(k=j+1;k<count;k++){s32 v=arg0[i].value+arg0[j].value+arg0[k].value;if(result>=v)result=v;}return result;}
+s32 func_8007131C(R *arg0){s32 result=0; s32 count=0; s32 i,j,k; R *p=arg0; while(count<6){if(p->pad[0]==0||(p->pad[0]>=0xFC&&!Port_Gags_IsMissingno(p->pad[0])/* PORT */))break;result+=p->value;count++;p++;} for(i=0;i<count;i++)for(j=i+1;j<count;j++)for(k=j+1;k<count;k++){s32 v=arg0[i].value+arg0[j].value+arg0[k].value;if(result>=v)result=v;}return result;}
 
 s32 func_800714E8(BattleRules *rules, R *roster) { // PORT: typed rules
     s32 index_or_limit;

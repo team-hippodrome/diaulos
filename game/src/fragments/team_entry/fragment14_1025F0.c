@@ -1,6 +1,7 @@
 #include "global.h"
 #include "controller.h"
 #include "fragment14.h"
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "47580.h"
 #include "4AC10.h"
 #include "4CC20.h"
@@ -114,7 +115,7 @@ extern u8 func_80073450(u8);
 void func_8130A88C(Fragment14RentalRow *arg0) {
     func_8130A778(arg0, 2, func_8130A880);
     func_8130A778(arg0, 3, func_800637C0);
-    func_8130A778(arg0, 4, func_80073450);
+    func_8130A778(arg0, 4, Port_Gags_NameRank); // PORT: was func_80073450 (the Missingno Rental)
 }
 
 // The box view: three party panels in a ring (func_8130AF94), the current one and its index; func_8130B06C and
