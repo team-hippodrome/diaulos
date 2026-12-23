@@ -1035,9 +1035,11 @@ void Port_EnhBattleFrame(void) {
 
 // What side s's battle model shows from its species' battle cues (rows of 0x14 bytes: [0] animation, [1] event track,
 // -1 none): fainting (row 253, eyes at its byte 0xA: func_8411A3D4/func_8411A310), frozen (row 254 on frame 6, or 0
-// for the D_84183A50 species: func_84112464), asleep (row 261: its own animation for the func_84111C8C species,
-// otherwise the idle with the row's eyes: func_84112324).
+// for the D_84183A50 species: func_84112464), asleep (row 261, func_84112324: every species plays the row's animation,
+// for most the battle idle; Wigglytuff, Golbat, Primeape, Victreebel, Voltorb, Exeggutor, Weezing and Crobat have one of
+// their own. The func_84111C8C species leave out the row's eyes).
 #define CUE_ROW(n) ((n) * 0x14)
+#define CUE_IDLE 251
 #define CUE_FAINT 253
 #define CUE_FREEZE 254
 #define CUE_SLEEP 261
@@ -1059,7 +1061,10 @@ static void BattleCues(s32 s, PortEnhCardCues* cues) {
     cues->freezeAnim = r[CUE_ROW(CUE_FREEZE)];
     cues->freezeEvents = (s8)r[CUE_ROW(CUE_FREEZE) + 1];
     cues->freezeFrame = func_8411DC80((u16)a->displayObject.modelId, D_84183A50, 10) ? 0 : 6;
-    cues->sleepAnim = func_84111C8C((ActivePokemon*)a) ? r[CUE_ROW(CUE_SLEEP)] : -1;
+    cues->noEyeTrack = func_84111C8C((ActivePokemon*)a) != 0;
+    cues->sleepAnim = r[CUE_ROW(CUE_SLEEP)];
+    // (the battle idle: the card keeps its own idle, the preview's)
+    if (!cues->noEyeTrack && cues->sleepAnim == r[CUE_ROW(CUE_IDLE)]) cues->sleepAnim = -1;
     cues->sleepEvents = (s8)r[CUE_ROW(CUE_SLEEP) + 1];
 }
 

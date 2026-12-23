@@ -36,7 +36,10 @@ typedef struct unk_8330084C {
 } unk_8330084C;
 
 typedef struct unk_D_8330A2B0 {
-    /* 0x00 */ u8 unk_00[0xC];
+    // PORT: typed words (were u8 unk_00[0xC]) so the lifter swaps D_83308F68, this object's initial image, as its fields
+    /* 0x00 */ s32 unk_00; // the state (func_83307C7C)
+    /* 0x04 */ s32 unk_04; // the state after a fade
+    /* 0x08 */ s32 unk_08; // the dialog's text index
     /* 0x0C */ s32 frame;
     /* 0x10 */ s32 unk_10;
     /* 0x14 */ u8 unk_14[0x30 - 0x14];
@@ -69,6 +72,10 @@ typedef struct unk_D_8330A2B0 {
     /* 0xE4 */ u8 unk_E4[2][0x14];
     /* 0x10C */ u8 unk_10C[4];
 } unk_D_8330A2B0;
+_Static_assert(sizeof(unk_D_8330A2B0) == 0x110, "N64 size");
+
+/* PORT: typed (was u8[]) so the lifter byte-swaps the scene's initial state; copied over D_8330A2B0 by func_83307C7C */
+extern unk_D_8330A2B0 D_83308F68;
 
 typedef struct { s32 w[17]; } Func83300CB0Entry;
 
@@ -116,5 +123,10 @@ s32 func_8330853C(s32 arg0, u8 *arg1);
 
 
 extern s32 D_83308E84[6];
+
+/* PORT: the display roots the scene's geo layout (D_833090E0) names, typed so the lifter sizes their storage for host nodes */
+extern S1_GraphNode D_8330A240[1];
+extern S1_GraphNode D_8330A258[1];
+extern S1_GraphNode D_8330A270[1];
 
 #endif // _FRAGMENT57_H_

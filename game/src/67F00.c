@@ -63,7 +63,7 @@ void func_80067454(struct Func800675A0Source *arg0, void *arg1) {
     Func80067454Copy *src;
     s32 i;
     dst = (Func80067454Copy *)arg0;
-    src = *(Func80067454Copy **)((u8 *)arg1 + 0x24);
+    src = (Func80067454Copy *)((SceneContext67B8C *)arg1)->unk_24; // PORT: by field (was a raw read at N64 +0x24, +0x30 here)
     for (i = 0; i < 6; i++) {
         ((Func80067454Copy *)arg0)[i] = ((Func80067454Copy *)src)[i];
     }
@@ -296,6 +296,8 @@ s32 func_80067B48(s32 arg0) {
 extern u8 fragment15_ROM_START[];
 extern u8 fragment22_ROM_START[];
 extern u8 fragment27_ROM_START[];
+extern u8 fragment67_ROM_START[]; // PORT: the victory parade (state 14)
+extern u8 fragment68_ROM_START[];
 
 SceneContext67B8C *func_8006A160(s32, void *, void *);
 void func_8006CB80(void *); // PORT: a block address
@@ -484,14 +486,15 @@ void func_80067B8C(void) {
                 case 2:
                     if (func_8006AC90() != 0 && Port_GlcCup_Active()) {
                         // PORT: the castle's Cup format (glc_cups.c): a cup cleared. The 3rd ends Johto, the 4th
-                        // Kanto, the 5th the castle: each plays its clear scene (state 12); the others go back to the map
+                        // Kanto, the 5th the castle: each plays the victory parade (state 14), then its clear scene
+                        // (state 12); the others go back to the map
                         s32 cup = Port_GlcCup_Cleared(func_8006A424(), func_8006A388());
                         // (the map's "just cleared" gym: the 5th cup's is the Elite Four's, whose return would play
                         // Lance's "even the ELITE FOUR couldn't stop you" scene, so it reports none)
                         var_s6 = cup == 4 ? -1 : func_8006A424();
                         func_8006AC4C(0);
                         func_8006B7D8(0);
-                        state = cup >= 2 ? 0xC : 2;
+                        state = cup >= 2 ? 0xE : 2;
                     } else if (func_8006AC90() != 0) {
                         var_s6 = func_8006A424();
                         if (var_s6 == 0x18) {
@@ -560,6 +563,20 @@ void func_80067B8C(void) {
                 state = 0;
                 break;
             }
+            break;
+        }
+        case 14: {
+            // PORT: the castle's Cup format (glc_cups.c): the Stadium cups' victory parade (fragment67's champion scene,
+            // state 9 of their driver, 674D0.c) with the team that won; then the clear scene
+            unk_8006C714_result *parade;
+            Audio_ResetModeSelector();
+            Audio_SetModeBlocking(0xA, 0, 0);
+            parade = func_8006C714();
+            if (parade != NULL) {
+                Fragment_LoadAndCall((((u32)D_82900000 & 0x0FF00000) >> 20) - 0x10, fragment67_ROM_START, fragment68_ROM_START, 1, parade);
+                func_8006C9C0(parade);
+            }
+            state = 0xC;
             break;
         }
         case 13:

@@ -79,10 +79,31 @@ int Port_SleepClause_Blocks(unsigned char side); // 1: the Sleep Clause makes a 
 int Port_Enh_MysteryGiftRollFixEnabled(void);
 void Port_Enh_SetMysteryGiftRollFixEnabled(int on);
 
+// My Room console: gEnhancements.MyRoomConsoleJapanese, OFF by default (PORT_MY_ROOM_CONSOLE_JAPANESE=0/1 overrides it).
+// On, and with a Japanese ROM: My Room draws the NES as the Famicom and the Super NES as the Super Famicom
+// (japanese_decor.c), read when the room opens. The Game Boy save and game are not changed.
+int Port_Enh_MyRoomConsoleJapanese(void);
+void Port_Enh_SetMyRoomConsoleJapanese(int on);
+
 // Mobile Stadium (the Japanese version's sixth main menu entry, in fragment 7): gEnhancements.MobileStadium, OFF by
 // default (PORT_MOBILE_STADIUM=0/1 overrides it). On: the main menu's MOBILE STADIUM entry is enabled and runs it.
 int Port_Enh_MobileStadiumEnabled(void);
 void Port_Enh_SetMobileStadiumEnabled(int on);
+
+// Delibird's Delivery's two cut presents (fragment60 func_86A004B4): gEnhancements.DelibirdGba and
+// gEnhancements.DelibirdGameCube, both OFF by default (PORT_DELIBIRD_GBA=0/1 and PORT_DELIBIRD_GAMECUBE=0/1 override
+// them). On: the Game Boy Advance falls in place of the Game Boy, the GameCube in place of the Nintendo 64, for the same
+// points. Read when the mini-game starts; the save's own unlock bits are left alone.
+int Port_Enh_DelibirdGbaEnabled(void);
+void Port_Enh_SetDelibirdGbaEnabled(int on);
+int Port_Enh_DelibirdGameCubeEnabled(void);
+void Port_Enh_SetDelibirdGameCubeEnabled(int on);
+
+// More Delibird presents (game_specific/2/MORE_DELIBIRD_DELIVERY_ITEMS): gEnhancements.MoreDelibirdPresents, OFF by default
+// (PORT_MORE_DELIBIRD_PRESENTS=0/1 overrides it). Delibird's Delivery drops 14 presents by fragment60's sMoreItemTable; the
+// two options above then change nothing. Read when the mini-game starts.
+int Port_Enh_MoreDelibirdPresentsEnabled(void);
+void Port_Enh_SetMoreDelibirdPresentsEnabled(int on);
 
 // Seeded Challenge Cup (game_specific/2/SEEDED_CHALLENGE_CUP): gEnhancements.SeededChallengeCup, OFF by default
 // (PORT_SEEDED_CUP=0/1 overrides it). seeded_cup.c rolls a division's teams from one seed; Z on the division screen
@@ -248,6 +269,11 @@ void Port_GlcCup_SetFinalClearBanner(int32_t on);
 int32_t Port_GlcCup_CastleBeaten(int32_t round2, int32_t saveBeaten); // Red's clear, or the 5th cup in the Cup format
 int32_t Port_GlcCup_Round2Open(void);                                // Round 2 open (the Round 1 Rival beaten)
 int32_t Port_GlcCup_CupOfGym(int32_t gym); // -1: not in the Cup format or not a castle gym
+// The cup a castle battle (the battle prep state's battle code and gym) belongs to, by name: 1ST JOHTO CUP ... ELITE 4
+// CUP, as game text or as the picture the metal plates show. NULL: not in the Cup format, the gym's own name stands.
+const char* Port_GlcCup_NameText(uint16_t code, int32_t gym);
+void* Port_GlcCup_NamePicture(uint16_t code, int32_t gym);
+int32_t Port_GlcCup_InCup(uint16_t code, int32_t gym); // whether it is a Cup format battle
 int32_t Port_GlcCup_EntryGym(int32_t cup);
 int32_t Port_GlcCup_NextEntryGym(int32_t gym); // after a Johto cup is cleared: the next Johto cup's first gym (else -1)
 int32_t Port_GlcCup_FightSource(int32_t cup, int32_t index, int32_t* gym, int32_t* row, int32_t* count);
@@ -302,6 +328,7 @@ namespace Port {
 const char* PortString(const char* id, const char* lang);
 // The same, nullptr when the table has no such row or its cells are empty
 const char* FindPortString(const char* id, const char* lang);
+const char* KanaString(const char* id); // the jp cell in kana (translation/port_kana.csv)
 std::string PortStringColumn(const char* lang); // every cell of a port.csv column (port_text.cpp)
 } // namespace Port
 #endif

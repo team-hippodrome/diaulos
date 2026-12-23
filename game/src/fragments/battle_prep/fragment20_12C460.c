@@ -236,7 +236,9 @@ s32 func_82604720(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
                 arg0[0] = func_8004C990(0x71, 0);
                 result = 1;
             }
-            arg0[result] = func_8004C990((s32)value2, (s32)value1);
+            // PORT: in the castle's Cup format, the cup's name instead of the gym's
+            void *cupName = Port_GlcCup_NamePicture((u16)arg1, arg2);
+            arg0[result] = cupName != NULL ? cupName : func_8004C990((s32)value2, (s32)value1);
             result += 1;
         }
     }
@@ -252,6 +254,10 @@ s32 func_826047C4(s32 arg0, s32 arg1) {
     func_82604628(&value, arg0, arg1);
     if (value >= 0) {
         result = func_8004C8C0(value);
+        // PORT: the castle's Cup format also shows the Stadium cups' SEMIFINAL and FINAL BATTLE (func_82604A78)
+        if (Port_GlcCup_InCup((u16)arg0, arg1) && !func_8004C8C0(0x6E)) {
+            result = 0;
+        }
     } else {
         result = 1;
     }
@@ -346,6 +352,13 @@ s32 func_826049A0(void **arg0, s32 arg1) {
 s32 func_82604A78(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 result;
     s32 next;
+
+    // PORT: the castle's Cup format has the Stadium cups' last two rounds (func_82604814's pictures). The castle's own
+    // lines below only count to 6, and called the last fight of the 3rd cup BATTLE 1, the 5th's ELITE FOUR 1.
+    if (Port_GlcCup_InCup(0x300, arg1) && arg2 + 2 >= arg3) {
+        arg0[0] = func_8004C990(0x6E, arg2 + 1 == arg3 ? 3 : 5);
+        return 1;
+    }
 
     result = 0;
     switch (arg1) {
@@ -1244,7 +1257,10 @@ void func_826063AC(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
 
     func_82614F40((u16 *)&x, (u16 *)&y, *(u16 *)(state + 8), *(s16 *)(state + 0xA));
 
-    text = (char *)func_8004C874(x, y);
+    text = (char *)Port_GlcCup_NameText(*(u16 *)(state + 8), *(s16 *)(state + 0xA)); // PORT: the cup's name
+    if (text == NULL) {
+        text = (char *)func_8004C874(x, y);
+    }
     if (text != NULL) {
         maxWidth = func_80049148(8, 0, text);
         if (*(s8 *)(state + 0xF) != 0) {
@@ -3743,7 +3759,10 @@ void func_8260EA60(void *arg0, s32 arg1) {
         offset = (asset[0] + 4) / 2;
     }
     func_82614F40((u16 *)&coords[1], (u16 *)&coords[0], *(u16 *)(state + 8), *(s16 *)(state + 10));
-    text = (char *)func_8004C874(coords[1], coords[0]);
+    text = (char *)Port_GlcCup_NameText(*(u16 *)(state + 8), *(s16 *)(state + 10)); // PORT: the cup's name
+    if (text == NULL) {
+        text = (char *)func_8004C874(coords[1], coords[0]);
+    }
     if (text && *(s8 *)(state + 15)) {
         width = func_80049148(8, 0, text);
         // FAKE: post-increment the local packet pointer to retain the retail register allocation and frame size.
@@ -6625,6 +6644,14 @@ void func_826150A4(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, int arg5) {
         }
         return;
     case 0x300:
+        // PORT: the castle's Cup format: Semifinal and Final Battle, as the Stadium cups above
+        if (Port_GlcCup_InCup(arg2, arg3) && arg4 + 2 >= arg5) {
+            text = (s8 *)func_8004C874(0x12, arg4 + 1 == arg5 ? 0x57 : 0x58);
+            if (text != 0) {
+                HAL_Strcpy(arg0, text);
+            }
+            break;
+        }
         switch (arg3) {
         case 15:
             text = (s8 *)func_8004C874(0x12, 0x50);

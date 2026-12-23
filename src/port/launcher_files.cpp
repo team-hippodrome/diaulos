@@ -1,4 +1,5 @@
 #include "launcher_files.h"
+#include "launcher_text.h"
 #include "save_file.h"
 #include "file_io.h"
 
@@ -39,7 +40,7 @@ bool NormalizeStadiumSave(const std::vector<uint8_t>& source, std::vector<uint8_
     normalized.clear();
     error.clear();
     if (source.size() != kFlashSize) {
-        error = "Choose a raw 128 KiB Pokémon Stadium 2 (USA) cartridge save, not a save state or Controller Pak file.";
+        error = Tr("Choose a raw 128 KiB Pokémon Stadium 2 (USA) cartridge save, not a save state or Controller Pak file.");
         return false;
     }
     normalized = source;
@@ -51,13 +52,13 @@ bool ImportStadiumSave(const fs::path& source, const fs::path& directory,
     imported.clear();
     std::ifstream file(source, std::ios::binary | std::ios::ate);
     if (!file || file.tellg() != static_cast<std::streamoff>(kFlashSize)) {
-        error = "Cannot read a raw 128 KiB Stadium 2 cartridge save from that file.";
+        error = Tr("Cannot read a raw 128 KiB Stadium 2 cartridge save from that file.");
         return false;
     }
     std::vector<uint8_t> data(kFlashSize), normalized;
     file.seekg(0);
     if (!file.read(reinterpret_cast<char*>(data.data()), data.size())) {
-        error = "Could not read the complete save file.";
+        error = Tr("Could not read the complete save file.");
         return false;
     }
     if (!NormalizeStadiumSave(data, normalized, error)) return false;
@@ -65,7 +66,7 @@ bool ImportStadiumSave(const fs::path& source, const fs::path& directory,
     std::error_code ec;
     fs::create_directories(saves, ec);
     if (ec) {
-        error = "Cannot create the saves folder beside the launcher: " + ec.message();
+        error = TrF("Cannot create the saves folder beside the launcher: {0}", ec.message());
         return false;
     }
     for (unsigned n = 1; n <= 10000; n++) {
@@ -74,20 +75,20 @@ bool ImportStadiumSave(const fs::path& source, const fs::path& directory,
         FILE* out = OpenFileUtf8(PathUtf8(destination).c_str(), "wbx");
         if (out == nullptr) {
             if (errno == EEXIST) continue;
-            error = "Cannot write the imported save beside the launcher.";
+            error = Tr("Cannot write the imported save beside the launcher.");
             return false;
         }
         const bool written = fwrite(normalized.data(), 1, normalized.size(), out) == normalized.size();
         const bool closed = fclose(out) == 0;
         if (!written || !closed) {
             fs::remove(destination, ec);
-            error = "Could not finish writing the imported save.";
+            error = Tr("Could not finish writing the imported save.");
             return false;
         }
         imported = PathUtf8(destination);
         return true;
     }
-    error = "Too many imports with this name. Choose another save filename.";
+    error = Tr("Too many imports with this name. Choose another save filename.");
     return false;
 }
 } // namespace Port

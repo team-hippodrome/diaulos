@@ -71,7 +71,7 @@ s32 func_80071AA0(void *arg0, s32 arg1)
 void *func_80071ADC(void *arg0, s32 arg1) {
     void *value;
 
-    if ((arg1 >= 0) && (arg1 < 0xE3)) {
+    if ((arg1 >= 0) && (arg1 < 0xE3 + 4) /* PORT: 72540.h */) {
         value = ((unk_func_80071984 *)arg0)->unk_000[arg1].unk_00;
         if (value != NULL) {
             return value;

@@ -101,7 +101,7 @@ Fragment numbers are the decomp's.
 | 15 | Demo scene mode 2 (the cups' ending scene); returns to the title screen | 67 | verified, returns |
 | 16 | Rival's speech (demo scene mode 3); returns to the title screen | 67 | verified, returns |
 | 17 | Move Relearner | 3, 64, 57 | crashes |
-| 18 | Gym Leader Castle clear | 64, 1 | crashes (frame 2122) |
+| 18 | Gym Leader Castle clear | 64, 1 | verified (the Johto clear scene's fix: the node's scale was written by raw N64 offsets) |
 
 ### `debug:<n>`
 
@@ -168,7 +168,6 @@ they were not investigated further, and some are probably the missing state rath
 | Target | What happens |
 |---|---|
 | `scene:17` | `func_80041FD0` from `func_83301C60` (fragment 57, reads an unset Pokemon record) |
-| `scene:18` | call through a null pointer in `Port_SceneAnimationBank` (`func_8003F54C`, from `Geo_NodeModelPart`), at frame 2122, a second after the scene starts |
 | `minigame:3` Furret | null in `SceneModels_CreatePairs` from `func_86202AC4` |
 | `scene:0` | state 12 never leaves: hang |
 | `scene:10` | the scene works, but when it returns the game thread blocks in `Audio_SetModeBlocking(1, 0, 0)` at the top of the command loop (`func_800657B0`); the picture stays black |

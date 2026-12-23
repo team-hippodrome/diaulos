@@ -1,0 +1,11 @@
+# Battle Debug (debug menu row 17): Challenge Cup, Great Ball, the second trainer (yours is a random team too, though the
+# cup itself only rolls it at the first trainer). Run with --port-only --port-env PORT_BOOT_SCENE=debug:17
+# --port-env PORT_BOOT_SCENE_CHECK=0
+@rng 1234
+1800
+CU 40
+DOWN 14 DOWN 14 DOWN 14 DOWN 14 DOWN 14 DOWN 14 DOWN 14 DOWN 14 DOWN 14
+20 shot:pick
+A 1500 shot:prep
+A 60 CL 60 CU 400 shot:is_this_ok
+A 1500 shot:battle

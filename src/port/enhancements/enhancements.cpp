@@ -104,12 +104,44 @@ extern "C" void Port_Enh_SetMysteryGiftRollFixEnabled(int on) {
     SetSetting("gEnhancements.MysteryGiftRollFix", on);
 }
 
+extern "C" int Port_Enh_MyRoomConsoleJapanese(void) {
+    return Setting("PORT_MY_ROOM_CONSOLE_JAPANESE", "gEnhancements.MyRoomConsoleJapanese", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetMyRoomConsoleJapanese(int on) {
+    SetSetting("gEnhancements.MyRoomConsoleJapanese", on);
+}
+
 extern "C" int Port_Enh_MobileStadiumEnabled(void) {
     return Setting("PORT_MOBILE_STADIUM", "gEnhancements.MobileStadium", 0); // off by default (the spec)
 }
 
 extern "C" void Port_Enh_SetMobileStadiumEnabled(int on) {
     SetSetting("gEnhancements.MobileStadium", on);
+}
+
+extern "C" int Port_Enh_DelibirdGbaEnabled(void) {
+    return Setting("PORT_DELIBIRD_GBA", "gEnhancements.DelibirdGba", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetDelibirdGbaEnabled(int on) {
+    SetSetting("gEnhancements.DelibirdGba", on);
+}
+
+extern "C" int Port_Enh_DelibirdGameCubeEnabled(void) {
+    return Setting("PORT_DELIBIRD_GAMECUBE", "gEnhancements.DelibirdGameCube", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetDelibirdGameCubeEnabled(int on) {
+    SetSetting("gEnhancements.DelibirdGameCube", on);
+}
+
+extern "C" int Port_Enh_MoreDelibirdPresentsEnabled(void) {
+    return Setting("PORT_MORE_DELIBIRD_PRESENTS", "gEnhancements.MoreDelibirdPresents", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetMoreDelibirdPresentsEnabled(int on) {
+    SetSetting("gEnhancements.MoreDelibirdPresents", on);
 }
 
 extern "C" int Port_Enh_SeededCupEnabled(void) {

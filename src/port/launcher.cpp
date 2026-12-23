@@ -2,7 +2,8 @@
 // Stadion's launcher: four player cards with the Game Boy cartridge of each Transfer Pak (picture drawn from the
 // cartridge ROM, gb_cart_art.h; game, trainer from the save, save file) and a bar with the Stadium 2 ROM, its save and
 // PLAY. The choices are remembered in diaulos.cfg.json and passed to the game the way the command line does
-// (PORT_FLASH_FILE, PORT_GB_ROM*, PORT_GB_SAVE*). Auto-play skips it next time (hold Shift while starting to see it
+// (PORT_FLASH_FILE, PORT_GB_ROM*, PORT_GB_SAVE*). Its text is translated (launcher_text.h, translation/launcher.csv):
+// in the system's language, or the one chosen in the header. Auto-play skips it next time (hold Shift while starting to see it
 // again); Debug adds the battle debug aids (Files & help). Language picks the game's text: English, an AI translation
 // of the US text (translation/en.csv, gPort.TextLanguage, also the game's Options) or a European ROM beside the US one (language_rom.h,
 // PORT_LANGUAGE_ROM). The first time a Stadium 2 ROM is in, TRANSLATION.md's language prompt offers the AI translation
@@ -21,6 +22,8 @@
 #include "launcher.h"
 #include "app_file.h"
 #include "launcher_files.h"
+#include "launcher_text.h"
+#include "system_language.h"
 #include "gb_cart_art.h"
 #include "enhancements/gsc_shiny.h"
 #include "launcher_reliability.h"
@@ -84,6 +87,9 @@
 namespace {
 
 namespace fs = std::filesystem;
+using Port::Tr;
+using Port::TrC;
+using Port::TrF;
 
 // ---- choices, stored as CVars (gLauncher.*) -------------------------------------------------------------------------
 
@@ -97,6 +103,9 @@ struct State {
     std::string languageRom;       // a European ROM beside the US one (language_rom.h), "" for English
     std::string textLanguage;      // an AI translation of the US ROM's text (es, pt, de, fr, it), "" for none
     bool languagePrompted = false; // the first-boot language prompt was answered
+    int japaneseText = 0;          // the Japanese ROM's text: 0 kana in the game's font, 1 with kanji (language_rom.cpp)
+    bool japanesePrompted = false; // JapanesePrompt was answered
+    std::string launcherLanguage;  // the launcher's own text (translation/launcher.csv), "" for the system's language
     std::array<GbSlot, 4> gb;
     bool autoPlay = false, debug = false;
     bool smooth = false; // frame interpolation (interp.cpp)
@@ -130,21 +139,21 @@ std::array<Port::LauncherSlot, 4> PreflightSlots(const State& s) {
 }
 std::string CheckText(const Port::LauncherCheck& check) {
     std::string text;
-    for (const auto& e : check.errors) text += "Error: " + e + "\n\n";
-    for (const auto& w : check.warnings) text += "Notice: " + w + "\n\n";
-    return text.empty() ? "All selected files and save locations are ready." : text;
+    for (const auto& e : check.errors) text += TrF("Error: {0}", e) + "\n\n";
+    for (const auto& w : check.warnings) text += TrF("Notice: {0}", w) + "\n\n";
+    return text.empty() ? Tr("All selected files and save locations are ready.") : text;
 }
 bool ReadyToPlay(const State& s) {
     const auto check = Port::CheckLauncherFiles(fs::u8path(Ship::Context::GetAppDirectoryPath()), s.save, PreflightSlots(s));
     if (check.errors.empty() && check.warnings.empty()) return true;
     const auto text = CheckText(check);
     if (!check.errors.empty()) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Check launcher settings", text.c_str(), nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("Check launcher settings"), text.c_str(), nullptr);
         return false;
     }
-    const SDL_MessageBoxButtonData buttons[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Back"},
-                                               {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Play anyway"}};
-    SDL_MessageBoxData box{}; box.flags = SDL_MESSAGEBOX_WARNING; box.title = "Check cartridge saves";
+    const SDL_MessageBoxButtonData buttons[] = {{SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, Tr("Back")},
+                                               {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, Tr("Play anyway")}};
+    SDL_MessageBoxData box{}; box.flags = SDL_MESSAGEBOX_WARNING; box.title = Tr("Check cartridge saves");
     box.message = text.c_str(); box.numbuttons = 2; box.buttons = buttons;
     int selected = 0;
     return SDL_ShowMessageBox(&box, &selected) && selected == 1;
@@ -168,8 +177,9 @@ void OpenFolder(const fs::path& path) {
         if (SDL_OpenURL(url.c_str())) return;
     }
 #endif
-    const auto text = "Folder: " + Port::PathUtf8(path) + "\nOpen this location in your system's file browser. On Android, use your file manager's app-files view.";
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Launcher files", text.c_str(), nullptr);
+    const auto text = TrF("Folder: {0}\nOpen this location in your system's file browser. On Android, use your file manager's app-files view.",
+                          Port::PathUtf8(path));
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, Tr("Launcher files"), text.c_str(), nullptr);
 }
 
 // ---- the renderer: libultraship's window backends ------------------------------------------------------------------
@@ -210,22 +220,22 @@ std::string RendererUnavailableReason(int id) {
 #ifdef ENABLE_VULKAN
     if (id == Fast::FAST3D_SDL_VULKAN) {
         if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
-            return "Vulkan could not start on this computer.";
+            return TrF("{0} could not start on this computer.", RendererName(id));
         }
         std::string reason;
         if (SDL_Vulkan_LoadLibrary(nullptr)) {
             SDL_Vulkan_UnloadLibrary();
-            reason = "Vulkan could not start: the Vulkan driver lists no graphics device.";
+            reason = Tr("Vulkan could not start: the Vulkan driver lists no graphics device.");
         } else if (strstr(SDL_GetError(), "not configured") != nullptr) {
-            reason = "This build has no Vulkan support (SDL was built without it: rebuild with vcpkg's sdl3[vulkan]).";
+            reason = Tr("This build has no Vulkan support (SDL was built without it: rebuild with vcpkg's sdl3[vulkan]).");
         } else {
-            reason = "Vulkan could not start: no Vulkan driver is installed.";
+            reason = Tr("Vulkan could not start: no Vulkan driver is installed.");
         }
         SDL_QuitSubSystem(SDL_INIT_VIDEO);
         return reason;
     }
 #endif
-    return std::string(RendererName(id)) + " could not start on this computer.";
+    return TrF("{0} could not start on this computer.", RendererName(id));
 }
 
 int ActiveRenderer() {
@@ -239,7 +249,10 @@ State Load() {
     s.save = Port::ResolveLauncherPath(CVarGetString(Key("Save").c_str(), DefaultSave().c_str()), directory);
     s.languageRom = Port::ResolveLauncherPath(CVarGetString(Key("LanguageRom").c_str(), ""), directory);
     s.textLanguage = CVarGetString("gPort.TextLanguage", "");
+    s.launcherLanguage = CVarGetString(Key("Language").c_str(), "");
     s.languagePrompted = CVarGetInteger(Key("LanguagePrompted").c_str(), 0) != 0;
+    s.japaneseText = CVarGetInteger("gPort.JapaneseText", 0) == 1 ? 1 : 0;
+    s.japanesePrompted = CVarGetInteger(Key("JapaneseTextPrompted").c_str(), 0) != 0;
     for (int i = 0; i < 4; i++) {
         s.gb[i].rom = Port::ResolveLauncherPath(CVarGetString(GbKey(i, "Rom").c_str(), ""), directory);
         s.gb[i].enabled = !s.gb[i].rom.empty() && CVarGetInteger(GbKey(i, "Enabled").c_str(), 0) != 0;
@@ -264,7 +277,10 @@ void Store(const State& s) {
     CVarSetString(Key("Save").c_str(), Port::StoreLauncherPath(s.save, directory).c_str());
     CVarSetString(Key("LanguageRom").c_str(), Port::StoreLauncherPath(s.languageRom, directory).c_str());
     CVarSetString("gPort.TextLanguage", s.textLanguage.c_str());
+    CVarSetString(Key("Language").c_str(), s.launcherLanguage.c_str());
     CVarSetInteger(Key("LanguagePrompted").c_str(), s.languagePrompted ? 1 : 0);
+    CVarSetInteger("gPort.JapaneseText", s.japaneseText);
+    CVarSetInteger(Key("JapaneseTextPrompted").c_str(), s.japanesePrompted ? 1 : 0);
     for (int i = 0; i < 4; i++) {
         CVarSetInteger(GbKey(i, "Enabled").c_str(), s.gb[i].enabled ? 1 : 0);
         CVarSetString(GbKey(i, "Rom").c_str(), Port::StoreLauncherPath(s.gb[i].rom, directory).c_str());
@@ -310,29 +326,30 @@ std::vector<uint8_t> ReadFile(const std::string& path, size_t maxBytes = SIZE_MA
 
 // ---- checks and cartridge information --------------------------------------------------------------------------------
 
-// "" when the file is the Pokémon Stadium 2 (USA) ROM (rom_check.h) in .z64 byte order, else what is wrong with it
+// "" when the file is a Pokémon Stadium 2 ROM the game runs from, USA or Europe (rom_check.h), in .z64 byte order, else
+// what is wrong with it
 std::string CheckRom(const std::string& path) {
     if (path.empty()) {
-        return "No ROM loaded";
+        return Tr("No ROM loaded");
     }
     std::vector<uint8_t> h = ReadFile(path, 0x40);
     if (h.empty()) {
-        return "Cannot open the file";
+        return Tr("Cannot open the file");
     }
     if (h.size() < 0x40) {
-        return "Not an N64 ROM";
+        return Tr("Not an N64 ROM");
     }
     if (h[0] == 0x37 && h[1] == 0x80) {
-        return "Byte-swapped (.v64): use .z64";
+        return Tr("Byte-swapped (.v64): use .z64");
     }
     if (h[0] == 0x40 && h[1] == 0x12) {
-        return "Little-endian (.n64): use .z64";
+        return Tr("Little-endian (.n64): use .z64");
     }
     if (h[0] != 0x80 || h[1] != 0x37) {
-        return "Not an N64 ROM";
+        return Tr("Not an N64 ROM");
     }
     if (memcmp(h.data() + 0x20, "POKEMON STADIUM 2", 17) != 0) {
-        return "Not Pokémon Stadium 2";
+        return Tr("Not Pokémon Stadium 2");
     }
     // the whole file: the original dump's SHA-1 (rom_check.h). Hashed once per file version (this runs every frame).
     static std::string sPath, sResult;
@@ -347,6 +364,11 @@ std::string CheckRom(const std::string& path) {
         sSize = size;
         sTime = time;
         sResult = Port::CheckRomDumpFile(path);
+    }
+    // (Port::CheckRomDumpFile's answers)
+    static const char* const kAnswers[] = { PORT_TR_NOOP("Not the original dump"), PORT_TR_NOOP("Cannot open the file") };
+    for (const char* answer : kAnswers) {
+        if (sResult == answer) return Tr(answer);
     }
     return sResult;
 }
@@ -388,26 +410,16 @@ std::string GameLanguage(const State& s) {
     return HasAiTranslation(s.textLanguage) ? s.textLanguage : "en";
 }
 
-// The port.csv column (en, es, jp, pt, de, ko, fr, it) of the system's first preferred language, "" when the port has
-// none for it (hippodrome/language_prompt.h). PORT_LOCALE=<code or locale such as ja_JP> overrides it, as in Stadion;
-// SDL also reads LANGUAGE / LC_ALL / LC_MESSAGES / LANG on Linux, so LANG=es_ES.UTF-8 tests the prompt.
-std::string SystemLanguage() {
-    static std::string cached;
-    static bool known = false;
-    if (known) return cached;
-    known = true;
-    if (const char* forced = getenv("PORT_LOCALE")) {
-        cached = hu_language_from_locale(forced);
-        return cached;
-    }
-    int count = 0;
-    SDL_Locale** locales = SDL_GetPreferredLocales(&count);
-    if (locales == nullptr) return cached;
-    if (count > 0 && locales[0] != nullptr && locales[0]->language != nullptr) {
-        cached = hu_language_from_locale(locales[0]->language);
-    }
-    SDL_free(locales);
-    return cached;
+// The launcher's text (translation/launcher.csv) in the language chosen for it, else the system's
+void ApplyLauncherLanguage(const State& s) {
+    Port::SetLauncherLanguage(s.launcherLanguage.empty() ? Port::SystemLanguage() : s.launcherLanguage);
+}
+
+// The name of the language `code` in itself (LANGUAGE_NATIVE_*), for menus
+std::string NativeLanguageName(const std::string& code) {
+    std::string id = "LANGUAGE_NATIVE_";
+    for (char c : code) id += (char)toupper((unsigned char)c);
+    return Port::PortString(id.c_str(), "en");
 }
 
 // The first-boot prompt (TRANSLATION.md, Language Selection Procedure) for the system language `locale` while the
@@ -437,8 +449,15 @@ std::string PromptText(const char* id, const std::string& lang, const std::strin
 }
 
 // the label for a ROM CheckRom accepted
-std::string RomLabel() {
-    return "Pokémon Stadium 2 (USA)";
+std::string RomLabel(const std::string& path) {
+    static std::string sPath;
+    static bool sEuropean = false;
+    if (path != sPath) { // (this runs every frame)
+        sPath = path;
+        const std::vector<uint8_t> h = ReadFile(path, 0x40);
+        sEuropean = h.size() >= 0x40 && memcmp(h.data() + 0x3B, "NP3P", 4) == 0;
+    }
+    return sEuropean ? "Pokémon Stadium 2 (Europe)" : "Pokémon Stadium 2 (USA)";
 }
 
 struct CartInfo {
@@ -468,7 +487,7 @@ CartInfo InspectCart(const std::string& rom, const std::string& save) {
     CartInfo info;
     std::vector<uint8_t> r = ReadFile(rom, 0x150);
     if (r.size() < 0x150) {
-        info.label = rom.empty() ? "" : "Not a Game Boy ROM";
+        info.label = rom.empty() ? "" : Tr("Not a Game Boy ROM");
         return info;
     }
     std::string title;
@@ -489,7 +508,7 @@ CartInfo InspectCart(const std::string& rom, const std::string& save) {
     else if (info.kind == "crystal") info.label = german ? "Pokémon Kristall" : "Pokémon Crystal";
     else {
         size_t end = title.find_last_not_of(' ');
-        info.label = end == std::string::npos ? "Unknown cartridge" : title.substr(0, end + 1);
+        info.label = end == std::string::npos ? Tr("Unknown cartridge") : title.substr(0, end + 1);
     }
     if (region == 'J') info.label += " (Japan)";
     if (region == 'K') info.label += " (Korea)";
@@ -575,6 +594,20 @@ const Port::GbCartArt& CartArt(const std::string& rom) {
     return sCache.back().second.art;
 }
 
+// `s` cut to `columns` characters, "..." at the end; a Japanese or Korean character counts as two
+std::string Clip(const std::string& s, int columns) {
+    int used = 0;
+    size_t keep = 0; // the bytes that leave room for the dots
+    for (size_t i = 0; i < s.size();) {
+        const unsigned char c = (unsigned char)s[i];
+        const size_t n = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+        used += n >= 3 ? 2 : 1;
+        i += n;
+        if (used <= columns - 3) keep = std::min(i, s.size());
+    }
+    return used <= columns ? s : s.substr(0, keep) + "...";
+}
+
 std::string FileName(const std::string& path) {
     return path.empty() ? std::string("-") : fs::u8path(path).filename().string();
 }
@@ -638,14 +671,14 @@ std::string ImportPicked(const std::string& uri, std::string& error) {
     std::error_code ec;
     const auto root = fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("imported"));
     fs::create_directories(root, ec);
-    if (ec) { error = "Cannot create the app's imported-files folder."; return ""; }
+    if (ec) { error = Tr("Cannot create the app's imported-files folder."); return ""; }
     fs::path dir;
     for (int n = 1; n <= 10000; n++) {
         const auto candidate = root / ("pick-" + std::to_string(n));
         if (fs::create_directory(candidate, ec)) { dir = candidate; break; }
         if (ec) break;
     }
-    if (dir.empty()) { error = "Cannot create a separate copy of the selected file."; return ""; }
+    if (dir.empty()) { error = Tr("Cannot create a separate copy of the selected file."); return ""; }
     const auto destination = dir / fs::u8path(name);
     const std::string dst = Port::PathUtf8(destination);
     SDL_IOStream* in = SDL_IOFromFile(uri.c_str(), "rb");
@@ -664,7 +697,7 @@ std::string ImportPicked(const std::string& uri, std::string& error) {
     if (!copied) {
         fs::remove(destination, ec);
         fs::remove(dir, ec);
-        error = "Could not copy the complete selected file into the app's files.";
+        error = Tr("Could not copy the complete selected file into the app's files.");
         return "";
     }
     return dst;
@@ -708,6 +741,11 @@ void Pick(std::string* target, bool save, const SDL_DialogFileFilter* filters, i
         gPickStadiumSave = stadiumSave;
     }
     std::string start = !target->empty() ? *target : suggested;
+    // the filters with their names translated; SDL keeps the pointer until the dialog closes (one dialog at a time)
+    static std::vector<SDL_DialogFileFilter> translated;
+    translated.assign(filters, filters + nfilters);
+    for (SDL_DialogFileFilter& f : translated) f.name = Tr(f.name);
+    filters = translated.data();
 #if defined(__ANDROID__)
     save = false; // saves stay in the app's files: "Change" imports an existing one (ImportPicked)
 #endif
@@ -725,9 +763,9 @@ bool ApplyPick(State& state) {
     std::lock_guard<std::mutex> g(gPickLock);
     if (!gPickExportSource.empty() && gPickDone) {
         if (!gPickError.empty())
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Could not export document", gPickError.c_str(), MainWindow());
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("Could not export document"), gPickError.c_str(), MainWindow());
         else if (!gPickResult.empty())
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Export complete", "The document was saved to the selected location. The local copy and active save were kept.", MainWindow());
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, Tr("Export complete"), Tr("The document was saved to the selected location. The local copy and active save were kept."), MainWindow());
         gPickExportSource.clear();
         return false;
     }
@@ -735,7 +773,7 @@ bool ApplyPick(State& state) {
         return false;
     }
     if (!gPickError.empty()) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Could not import selected file", gPickError.c_str(), MainWindow());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("Could not import selected file"), gPickError.c_str(), MainWindow());
     } else if (!gPickResult.empty()) {
         if (gPickStadiumSave) {
             std::string imported, error;
@@ -743,7 +781,7 @@ bool ApplyPick(State& state) {
                                        imported, error)) {
                 *gPickTarget = imported;
             } else {
-                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Could not import Stadium 2 save", error.c_str(), MainWindow());
+                SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, Tr("Could not import Stadium 2 save"), error.c_str(), MainWindow());
             }
         } else {
             // Only the first cartridge selection turns a slot on. Replacing a disabled cartridge keeps it off.
@@ -759,10 +797,10 @@ bool ApplyPick(State& state) {
     return true;
 }
 
-const SDL_DialogFileFilter kRomFilter[] = { { "N64 ROM (.z64)", "z64" }, { "All files", "*" } };
-const SDL_DialogFileFilter kSaveFilter[] = { { "N64 cartridge save", "flash;fla;sra;sav;bin" }, { "All files", "*" } };
-const SDL_DialogFileFilter kGbRomFilter[] = { { "Game Boy ROM", "gb;gbc" }, { "All files", "*" } };
-const SDL_DialogFileFilter kGbSaveFilter[] = { { "Game Boy save (.sav)", "sav" }, { "All files", "*" } };
+const SDL_DialogFileFilter kRomFilter[] = { { PORT_TR_NOOP("N64 ROM (.z64)"), "z64" }, { PORT_TR_NOOP("All files"), "*" } };
+const SDL_DialogFileFilter kSaveFilter[] = { { PORT_TR_NOOP("N64 cartridge save"), "flash;fla;sra;sav;bin" }, { PORT_TR_NOOP("All files"), "*" } };
+const SDL_DialogFileFilter kGbRomFilter[] = { { PORT_TR_NOOP("Game Boy ROM"), "gb;gbc" }, { PORT_TR_NOOP("All files"), "*" } };
+const SDL_DialogFileFilter kGbSaveFilter[] = { { PORT_TR_NOOP("Game Boy save (.sav)"), "sav" }, { PORT_TR_NOOP("All files"), "*" } };
 
 // Android's app-files directory is restricted in system file browsers. Export through the
 // Storage Access Framework rather than requiring broad storage permissions or a share provider.
@@ -772,7 +810,7 @@ void ExportPicked(void*, const char* const* files, int) {
     { std::lock_guard<std::mutex> guard(gPickLock); source = gPickExportSource; }
     std::string result, error;
     if (files == nullptr) {
-        error = "Could not open the system Save as picker. The local export was kept.";
+        error = Tr("Could not open the system Save as picker. The local export was kept.");
     } else if (files[0] != nullptr) {
         std::ifstream input(fs::u8path(source), std::ios::binary | std::ios::ate);
         const auto length = input ? input.tellg() : std::streampos(-1);
@@ -786,7 +824,7 @@ void ExportPicked(void*, const char* const* files, int) {
         bool ok = output != nullptr && SDL_WriteIO(output, data.data(), data.size()) == data.size();
         if (output != nullptr && !SDL_CloseIO(output)) ok = false;
         if (ok) result = files[0];
-        else error = "The selected document could not be completely written; it may be incomplete. The local export and active save were kept. Try another location.";
+        else error = Tr("The selected document could not be completely written; it may be incomplete. The local export and active save were kept. Try another location.");
     }
     std::lock_guard<std::mutex> guard(gPickLock);
     gPickError = error; gPickResult = result; gPickDone = true;
@@ -801,13 +839,15 @@ void OfferExport(const std::string& path) {
         if (!busy) { gPickExportSource = path; gPickResult.clear(); gPickError.clear(); gPickDone = false; }
     }
     if (busy) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, "Export saved locally", "Close the existing file picker before exporting another document. The local export was kept.", MainWindow());
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_INFORMATION, Tr("Export saved locally"), Tr("Close the existing file picker before exporting another document. The local export was kept."), MainWindow());
         return;
     }
-    static const SDL_DialogFileFilter saveFilter[] = {{"N64 save (.fla)", "fla"}};
-    static const SDL_DialogFileFilter reportFilter[] = {{"Diagnostic report (.txt)", "txt"}};
+    const SDL_DialogFileFilter saveFilter[] = {{Tr("N64 save (.fla)"), "fla"}};
+    const SDL_DialogFileFilter reportFilter[] = {{Tr("Diagnostic report (.txt)"), "txt"}};
     const bool report = fs::u8path(path).extension() == ".txt";
-    SDL_ShowSaveFileDialog(ExportPicked, nullptr, MainWindow(), report ? reportFilter : saveFilter, 1, path.c_str());
+    static SDL_DialogFileFilter filter; // SDL keeps the pointer until the dialog closes
+    filter = report ? reportFilter[0] : saveFilter[0];
+    SDL_ShowSaveFileDialog(ExportPicked, nullptr, MainWindow(), &filter, 1, path.c_str());
 #else
     (void)path;
 #endif
@@ -833,7 +873,7 @@ void OpenGbSaveEditor(const State& s, int gbSlot) {
     std::vector<Port::SaveEditorGb> gbs;
     for (int i = 0; i < 4; i++) {
         const GbSlot& g = s.gb[i];
-        gbs.push_back({ "Player " + std::to_string(i + 1), i == gbSlot ? GbSave(g) : "", g.rom });
+        gbs.push_back({ TrF("Player {0}", i + 1), i == gbSlot ? GbSave(g) : "", g.rom });
     }
     std::string error;
     if (!gSaveEditor.Open("", gbs, gbSlot, &error)) {
@@ -884,8 +924,9 @@ void LoadFonts(const State&) {
         ImFontGlyphRangesBuilder builder;
         builder.AddChar(0x2640);
         builder.AddChar(0x2642);
-        const std::string locale = SystemLanguage();
-        if (!locale.empty()) {
+        // (the prompt has a second language, the ROM's: the Japanese one's is the one past Latin-1)
+        for (const std::string& locale : { Port::SystemLanguage(), std::string("jp") }) {
+            if (locale.empty()) continue;
             for (const char* id : { "LANGUAGE_PROMPT_OFFICIAL", "LANGUAGE_PROMPT_OFFICIAL_UNSUPPORTED",
                                     "LANGUAGE_PROMPT_UNOFFICIAL", "LANGUAGE_PROMPT_QUESTION", "LANGUAGE_PROMPT_NO",
                                     "LANGUAGE_PROMPT_YES", "LANGUAGE_PROMPT_AFTER", "LANGUAGE_PROMPT_OK" }) {
@@ -898,25 +939,68 @@ void LoadFonts(const State&) {
         for (const char* id : { "LANGUAGE_NATIVE_JP", "LANGUAGE_NATIVE_KO" }) {
             builder.AddText(Port::PortString(id, "en"));
         }
+        // the launcher in Japanese and Korean (it can change to them while it runs; the other languages are Latin-1,
+        // which the built-in font has)
+        for (const char* lang : { "jp", "ko" }) {
+            builder.AddText(Port::LauncherTextColumn(lang).c_str());
+            for (const char* code : hu_language_codes) builder.AddText(LanguageName(code, lang).c_str());
+        }
+        for (ImWchar c = 0; c < 0x100; c++) { // (the built-in font has Latin-1)
+            builder.UsedChars[c >> 5] &= ~(1u << (c & 31));
+        }
         builder.BuildRanges(&kSymbols);
     }
-    auto add = [&](float size, float rasterScale, bool symbols = false) {
+    static ImVector<ImWchar> kPlay; // the big font only writes PLAY
+    if (kPlay.empty()) {
+        ImFontGlyphRangesBuilder builder;
+        for (const char* lang : { "jp", "ko" }) builder.AddText(Port::LauncherText("PLAY", lang).c_str());
+        builder.BuildRanges(&kPlay);
+    }
+    auto add = [&](float size, float rasterScale, const ImVector<ImWchar>* merged = nullptr) {
         ImFontConfig cfg;
         cfg.SizePixels = size * rasterScale;
         ImFont* font = io.Fonts->AddFontDefault(&cfg);
-        if (symbols && !unifont.empty()) {
+        if (merged != nullptr && !unifont.empty()) {
             ImFontConfig merge;
             merge.MergeMode = true;
             merge.FontDataOwnedByAtlas = false;
-            merge.SizePixels = size * rasterScale;
-            io.Fonts->AddFontFromMemoryTTF(unifont.data(), (int)unifont.size(), size * rasterScale, &merge, kSymbols.Data);
+            io.Fonts->AddFontFromMemoryTTF(unifont.data(), (int)unifont.size(), cfg.SizePixels, &merge, merged->Data);
         }
         font->Scale = 1.0f / rasterScale;
         return font;
     };
-    for (float scale : {0.625f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f}) {
+    for (float scale : { 0.625f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f, 3.0f }) {
         gFontSets.push_back(
-            {scale, {add(13, scale, true), add(11, scale, true), add(16, scale, true), add(20, scale), add(32, scale)}});
+            { scale, { add(13, scale), add(11, scale), add(16, scale), add(20, scale), add(32, scale, &kPlay) } });
+    }
+    // The symbols are hundreds of characters: rasterized for each size of the bank they would need a 4096x8192 atlas
+    // (128 MB of video memory, more than some GPUs' largest texture). They are drawn at a few sizes instead, and the
+    // text fonts' glyphs point at the nearest one above their own.
+    if (unifont.empty()) return;
+    std::vector<ImFont*> sources;
+    for (float size : { 11.0f, 13.0f, 16.0f, 24.0f, 32.0f, 48.0f }) {
+        ImFontConfig cfg;
+        cfg.FontDataOwnedByAtlas = false;
+        cfg.OversampleH = 1;
+        sources.push_back(
+            io.Fonts->AddFontFromMemoryTTF(unifont.data(), (int)unifont.size(), size, &cfg, kSymbols.Data));
+    }
+    io.Fonts->Build();
+    for (const FontSet& set : gFontSets) {
+        for (ImFont* font : { set.fonts.body, set.fonts.small, set.fonts.game }) {
+            const ImFont* source = sources.back();
+            for (size_t i = sources.size(); i-- > 0;) {
+                if (sources[i]->FontSize >= font->FontSize) source = sources[i];
+            }
+            const float k = font->FontSize / source->FontSize;
+            for (const ImFontGlyph& g : source->Glyphs) {
+                if (font->FindGlyphNoFallback((ImWchar)g.Codepoint) != nullptr) continue;
+                font->AddGlyph(nullptr, (ImWchar)g.Codepoint, g.X0 * k, font->Ascent + (g.Y0 - source->Ascent) * k,
+                               g.X1 * k, font->Ascent + (g.Y1 - source->Ascent) * k, g.U0, g.V0, g.U1, g.V1,
+                               g.AdvanceX * k);
+            }
+            font->BuildLookupTable();
+        }
     }
 }
 
@@ -949,14 +1033,14 @@ struct Input {
 const Input kInputs[] = {
     { "A", BTN_A, Ship::UP },           { "B", BTN_B, Ship::UP },
     { "Z", BTN_Z, Ship::UP },           { "LZ", PORT_BTN_LZ, Ship::UP }, // LZ: the port's extra button (Engine.cpp)
-    { "Start", BTN_START, Ship::UP },   { "L", BTN_L, Ship::UP },
+    { PORT_TR_NOOP("Start"), BTN_START, Ship::UP },   { "L", BTN_L, Ship::UP },
     { "R", BTN_R, Ship::UP },
-    { "D-Pad Up", BTN_DUP, Ship::UP },  { "D-Pad Down", BTN_DDOWN, Ship::UP },
-    { "D-Pad Left", BTN_DLEFT, Ship::UP }, { "D-Pad Right", BTN_DRIGHT, Ship::UP },
-    { "C Up", BTN_CUP, Ship::UP },      { "C Down", BTN_CDOWN, Ship::UP },
-    { "C Left", BTN_CLEFT, Ship::UP },  { "C Right", BTN_CRIGHT, Ship::UP },
-    { "Stick Up", 0, Ship::UP },        { "Stick Down", 0, Ship::DOWN },
-    { "Stick Left", 0, Ship::LEFT },    { "Stick Right", 0, Ship::RIGHT },
+    { PORT_TR_NOOP("D-Pad Up"), BTN_DUP, Ship::UP },  { PORT_TR_NOOP("D-Pad Down"), BTN_DDOWN, Ship::UP },
+    { PORT_TR_NOOP("D-Pad Left"), BTN_DLEFT, Ship::UP }, { PORT_TR_NOOP("D-Pad Right"), BTN_DRIGHT, Ship::UP },
+    { PORT_TR_NOOP("C Up"), BTN_CUP, Ship::UP },      { PORT_TR_NOOP("C Down"), BTN_CDOWN, Ship::UP },
+    { PORT_TR_NOOP("C Left"), BTN_CLEFT, Ship::UP },  { PORT_TR_NOOP("C Right"), BTN_CRIGHT, Ship::UP },
+    { PORT_TR_NOOP("Stick Up"), 0, Ship::UP },        { PORT_TR_NOOP("Stick Down"), 0, Ship::DOWN },
+    { PORT_TR_NOOP("Stick Left"), 0, Ship::LEFT },    { PORT_TR_NOOP("Stick Right"), 0, Ship::RIGHT },
 };
 constexpr int kInputCount = sizeof(kInputs) / sizeof(kInputs[0]);
 
@@ -973,8 +1057,8 @@ std::shared_ptr<Ship::Controller> PortController(int port) {
 // libultraship's names use Font Awesome arrows, which the launcher's font does not have
 std::string InputName(std::string s) {
     const std::pair<const char*, const char*> words[] = {
-        { ICON_FA_ARROW_UP, "Up" }, { ICON_FA_ARROW_DOWN, "Down" }, { ICON_FA_ARROW_LEFT, "Left" },
-        { ICON_FA_ARROW_RIGHT, "Right" }, { ICON_FA_BARS, "Start" }, { ICON_FA_PLUS, "+" },
+        { ICON_FA_ARROW_UP, Tr("Up") }, { ICON_FA_ARROW_DOWN, Tr("Down") }, { ICON_FA_ARROW_LEFT, Tr("Left") },
+        { ICON_FA_ARROW_RIGHT, Tr("Right") }, { ICON_FA_BARS, "Start" }, { ICON_FA_PLUS, "+" },
         { ICON_FA_MINUS, "-" }, { "Left Stick", "LS" }, { "Right Stick", "RS" },
     };
     for (auto [from, to] : words) {
@@ -999,6 +1083,13 @@ std::vector<Binding> Bindings(int port, const Input& in) {
             const std::string head = name.substr(0, sp), label = Port::PadInputLabel(port, head);
             if (label != head) name = label + (sp == std::string::npos ? "" : name.substr(sp));
         }
+        // the names that are words ("D-Pad Up" of kInputs, a PlayStation controller's shapes); the rest stay as printed
+        static const char* const kShapes[] = { PORT_TR_NOOP("Cross"), PORT_TR_NOOP("Circle"), PORT_TR_NOOP("Square"),
+                                               PORT_TR_NOOP("Triangle") };
+        for (const char* shape : kShapes) {
+            if (name == shape) name = Tr(shape);
+        }
+        if (name.rfind("D-Pad ", 0) == 0) name = Tr(name.c_str());
         list.push_back({ id, name, pad });
     };
     if (in.button != 0) {
@@ -1262,10 +1353,10 @@ class LauncherWindow : public Ship::GuiWindow {
         mChanged = ApplyPick(s);
         ApplyFirstRunGraphics();
         if (Handheld()) {
-            if (LanguagePromptOpen(s)) {
+            if (PromptOpen(s)) {
                 NavBeginFrame();
                 mDefaultFocus = 0;
-                LanguagePrompt(s);
+                Prompt(s);
                 NavEndFrame();
             } else {
                 if (mChanged && mPage == kPageLanguage) mRomsBeside = Port::FindLanguageRomsBeside(s.rom);
@@ -1277,13 +1368,14 @@ class LauncherWindow : public Ship::GuiWindow {
             return;
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        const bool prompt = LanguagePromptOpen(s);
+        const bool prompt = PromptOpen(s);
         ImGui::BeginDisabled(prompt);
 
         // header: title | subtitle, line
         Text(16, 10, "diaulos", gFonts.title);
         Text(190, 11, "|", gFonts.title, Theme::cardBorder);
-        Text(206, 14, "PC port · Transfer Pak", gFonts.body, Theme::dim);
+        Fit(206, 14, 262, Tr("PC port · Transfer Pak"), gFonts.body, Theme::dim);
+        LauncherLanguageButton(s, 480, 8, 170, 30);
         dl->AddRectFilled(P(0, 44), P(DesignW(), 45), Hex(Theme::cardBorder));
         Tools();
         if (getenv("PORT_LAUNCHER_OPEN_GRAPHICS") != nullptr && !mGraphicsTestOpened) { // test hook (as OPEN_TOOLS)
@@ -1330,7 +1422,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         ImGui::EndDisabled();
         if (prompt) {
-            LanguagePrompt(s);
+            Prompt(s);
         }
         if (mChanged) {
             Store(s);
@@ -1350,8 +1442,9 @@ class LauncherWindow : public Ship::GuiWindow {
     float Paragraph(float x, float y, float w, const std::string& t, ImFont* font, uint32_t color = Theme::text) {
         ImFont* f = font != nullptr ? font : ImGui::GetFont();
         const float size = (font != nullptr ? font->FontSize * font->Scale : ImGui::GetFontSize()) * mScale;
-        ImGui::GetWindowDrawList()->AddText(f, size, P(x, y), Hex(color), t.c_str(), nullptr, w * mScale);
-        return f->CalcTextSizeA(size, FLT_MAX, w * mScale, t.c_str()).y / mScale;
+        const std::string lines = Wrap(f, w, t);
+        ImGui::GetWindowDrawList()->AddText(f, size, P(x, y), Hex(color), lines.c_str());
+        return f->CalcTextSizeA(size, FLT_MAX, 0, lines.c_str()).y / mScale;
     }
 
     std::string mToolsStatus;
@@ -1359,31 +1452,31 @@ class LauncherWindow : public Ship::GuiWindow {
     void Tools() {
         const bool testOpen = getenv("PORT_LAUNCHER_OPEN_TOOLS") != nullptr && !mToolsTestOpened;
         ImGui::BeginDisabled(mCapture >= 0 || (gSaveEditor.IsOpen() && !Handheld()));
-        const bool opened = Button("Files & help", DesignW() - 160, 8, 144, 30);
+        const bool opened = Button(Tr("Files & help"), DesignW() - 160, 8, 144, 30);
         // Cheats (Debug only, beside Files & help: turning Debug off clears them; on handhelds: Files & help > Cheats)
         const bool cheatsSet = Port::AnyCheatSet();
         if (!Handheld() && mState->debug) {
             const uint32_t on = cheatsSet ? 0x8A5A12 : Theme::button; // amber while a cheat is set
-            if (ColorButton(mCheats ? "Players" : "Cheats", DesignW() - 270, 8, 100, 30, mCheats ? Theme::button : on,
+            if (ColorButton(mCheats ? Tr("Players") : Tr("Cheats"), DesignW() - 270, 8, 100, 30, mCheats ? Theme::button : on,
                             mCheats || !cheatsSet ? Theme::buttonHover : 0xA06A1A) && mCapture < 0) {
                 mCheats = !mCheats;
                 mCheatsLoaded = false;
                 mGraphics = mControls = mTools = mSound = mEnhancements = mSaveEditor = false;
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip(cheatsSet ? "Cheats are on (they are kept for the next start). Click to see or turn them off."
-                                            : "Battle cheats for each player and Game Boy GameShark codes (all off)");
+                Tip(cheatsSet ? Tr("Cheats are on (they are kept for the next start). Click to see or turn them off.")
+                              : Tr("Battle cheats for each player and Game Boy GameShark codes (all off)"));
             }
         }
         // Save editor (Debug, beside Cheats; on handhelds: Files & help > Save editor)
         if (!Handheld() && mState->debug) {
-            if (Button(mSaveEditor ? "Players" : "Save editor", DesignW() - 390, 8, 110, 30) && mCapture < 0) {
+            if (Button(mSaveEditor ? Tr("Players") : Tr("Save editor"), DesignW() - 390, 8, 110, 30) && mCapture < 0) {
                 mSaveEditor = !mSaveEditor;
                 mSaveEditorLoaded = false;
                 mGraphics = mControls = mTools = mSound = mEnhancements = mCheats = false;
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("Stadium 2 progress in the active save: castle, cups, Rival, round, Free Battle stages");
+                Tip(Tr("Stadium 2 progress in the active save: castle, cups, Rival, round, Free Battle stages"));
             }
         }
         ImGui::EndDisabled();
@@ -1412,16 +1505,14 @@ class LauncherWindow : public Ship::GuiWindow {
         const auto when = fs::last_write_time(path, ec);
         if (ec) return "";
         const auto secs = std::chrono::duration_cast<std::chrono::seconds>(fs::file_time_type::clock::now() - when).count();
-        char buf[48];
-        if (secs < 60) return "just now";
-        if (secs < 3600) snprintf(buf, sizeof buf, "%lld min ago", (long long)(secs / 60));
-        else if (secs < 86400) snprintf(buf, sizeof buf, "%lld h ago", (long long)(secs / 3600));
-        else snprintf(buf, sizeof buf, "%lld days ago", (long long)(secs / 86400));
-        return buf;
+        if (secs < 60) return Tr("just now");
+        if (secs < 3600) return TrF("{0} min ago", (long long)(secs / 60));
+        if (secs < 86400) return TrF("{0} h ago", (long long)(secs / 3600));
+        return TrF("{0} days ago", (long long)(secs / 86400));
     }
     // a small grey section title with a line under it
     void Section(float x, float y, float w, const char* title) {
-        Text(x, y, title, gFonts.small, Theme::dim);
+        Fit(x, y, w, title, gFonts.small, Theme::dim);
         ImGui::GetWindowDrawList()->AddRectFilled(P(x, y + 18), P(x + w, y + 19), Hex(Theme::cardBorder));
     }
     // a status line: coloured dot and wrapped text; returns its height
@@ -1437,9 +1528,8 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
-        Text(x + 14, y + 14, "FILES & HELP", gFonts.body, Theme::text);
-        Text(x + 130, y + 15, "Check your setup, manage the Stadium 2 save, get help.", gFonts.small, Theme::dim);
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        PanelTitle(x, y, x + w - 108, Tr("FILES & HELP"), Tr("Check your setup, manage the Stadium 2 save, get help."));
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mTools = false;
             if (hh) GoToPage(kPageHome);
         }
@@ -1451,134 +1541,139 @@ class LauncherWindow : public Ship::GuiWindow {
 
         // left: setup check
         float ly = y + 56;
-        Section(lx, ly, colW, "SETUP");
+        Section(lx, ly, colW, Tr("SETUP"));
         ly += 26;
-        if (mCheckRom.empty()) ly += StatusLine(lx, ly, colW, Theme::green, "Stadium 2 ROM: " + RomLabel() + ", the expected dump.");
-        else ly += StatusLine(lx, ly, colW, Theme::red, "Stadium 2 ROM: " + (s.rom.empty() ? std::string("none chosen yet.") : mCheckRom));
+        if (mCheckRom.empty()) ly += StatusLine(lx, ly, colW, Theme::green, TrF("Stadium 2 ROM: {0}, the expected dump.", RomLabel(s.rom)));
+        else ly += StatusLine(lx, ly, colW, Theme::red, TrF("Stadium 2 ROM: {0}", s.rom.empty() ? std::string(Tr("none chosen yet.")) : mCheckRom));
         int shown = 0;
         for (const auto& e : mCheck.errors) if (shown++ < 3) ly += StatusLine(lx, ly, colW, Theme::red, e);
         for (const auto& wn : mCheck.warnings) if (shown++ < 3) ly += StatusLine(lx, ly, colW, 0xE0A030, wn);
-        if (shown > 3) ly += StatusLine(lx, ly, colW, Theme::dim, std::to_string(shown - 3) + " more: press Check again after fixing these.");
+        if (shown > 3) ly += StatusLine(lx, ly, colW, Theme::dim, TrF("{0} more: press Check again after fixing these.", shown - 3));
         if (mCheck.errors.empty() && mCheck.warnings.empty()) {
             int paks = 0;
             for (const GbSlot& g : s.gb) paks += g.enabled && !g.rom.empty();
             ly += StatusLine(lx, ly, colW, Theme::green,
-                             paks == 0 ? "Save folder ready. No Transfer Pak in use."
-                                       : "Save folder and " + std::to_string(paks) + " Game Boy cartridge" + (paks > 1 ? "s" : "") + " ready.");
+                             paks == 0   ? Tr("Save folder ready. No Transfer Pak in use.")
+                             : paks == 1 ? Tr("Save folder and 1 Game Boy cartridge ready.")
+                                         : TrF("Save folder and {0} Game Boy cartridges ready.", paks));
         }
-        if (Button("Check again", lx, ly + 4, 120, bh)) {
+        if (Button(Tr("Check again"), lx, ly + 4, 120, bh)) {
             RunCheck();
-            mToolsStatus = mCheckRom.empty() && mCheck.errors.empty() && mCheck.warnings.empty() ? "Checked: everything is ready." : "Checked.";
+            mToolsStatus = mCheckRom.empty() && mCheck.errors.empty() && mCheck.warnings.empty() ? Tr("Checked: everything is ready.") : Tr("Checked.");
         }
         ly += bh + 18;
 
         // left: the Stadium save
-        Section(lx, ly, colW, "STADIUM 2 SAVE");
+        Section(lx, ly, colW, Tr("STADIUM 2 SAVE"));
         ly += 26;
         {
             const fs::path save = fs::u8path(s.save);
             std::error_code ec;
             const auto size = fs::file_size(save, ec);
             std::string line = FileName(s.save);
-            if (!ec) line += "  ·  " + std::to_string(size / 1024) + " KB  ·  changed " + Age(save);
-            else line += "  ·  not created yet";
+            if (!ec) line += TrF("  ·  {0} KB  ·  changed {1}", (long long)(size / 1024), Age(save));
+            else line += Tr("  ·  not created yet");
             ly += Paragraph(lx, ly, colW, line, gFonts.body) + 4;
             int backups = 0;
             for (fs::directory_iterator it(fs::u8path(s.save + ".backups"), ec), end; !ec && it != end; it.increment(ec)) backups++;
-            ly += 4 + Paragraph(lx, ly, colW, ec && backups == 0 ? "The game creates it the first time it saves."
-                                     : backups == 0 ? "A copy of the save is kept each time the game starts (the last five)."
-                                                 : std::to_string(backups) + " earlier cop" + (backups == 1 ? "y" : "ies") +
-                                                       " kept (one per game start, the last five).",
+            ly += 4 + Paragraph(lx, ly, colW, ec && backups == 0 ? Tr("The game creates it the first time it saves.")
+                                     : backups == 0 ? Tr("A copy of the save is kept each time the game starts (the last five).")
+                                     : backups == 1 ? Tr("1 earlier copy kept (one per game start, the last five).")
+                                                    : TrF("{0} earlier copies kept (one per game start, the last five).", backups),
                       gFonts.small, Theme::dim);
             ly += 6;
         }
         float bx = lx;
-        if (Button("Export save", bx, ly, 110, bh)) {
+        if (Button(Tr("Export save"), bx, ly, 110, bh)) {
             std::string path, error;
             if (Port::ExportStadiumSave(fs::u8path(s.save), directory, path, error)) {
-                mToolsStatus = (hh ? "Exported. Choose where to keep the copy." : "Exported to " + path) + " The active save is unchanged.";
+                mToolsStatus = hh ? Tr("Exported. Choose where to keep the copy. The active save is unchanged.")
+                                  : TrF("Exported to {0} The active save is unchanged.", path);
                 OfferExport(path);
             } else mToolsStatus = error;
         }
         bx += 116;
-        if (!hh && Button("Show in folder", bx, ly, 120, bh)) OpenFolder(save_parent(s.save));
+        if (!hh && Button(Tr("Show in folder"), bx, ly, 120, bh)) OpenFolder(save_parent(s.save));
         ly += bh + 8;
         if (s.debug) {
             // battle debug aids (read by the game through Port_DebugWeakCom, os_devices.cpp), as in Plethron
             ly += 10;
-            Section(lx, ly, colW, "DEBUG");
+            Section(lx, ly, colW, Tr("DEBUG"));
             ly += 26;
             bool weak = CVarGetInteger("gLauncher.DebugWeakCom", 0) != 0;
-            if (Check("COM Pokémon at 1 HP (one hit wins a round)", &weak, lx, ly)) {
+            if (Check(Tr("COM Pokémon at 1 HP (one hit wins a round)"), &weak, lx, ly)) {
                 CVarSetInteger("gLauncher.DebugWeakCom", weak ? 1 : 0);
             }
             ly += bh + 4;
-            if (hh && Button(Port::AnyCheatSet() ? "Cheats (on)" : "Cheats", lx, ly, 120, bh)) { // (desktop: the header)
+            if (hh && Button(Port::AnyCheatSet() ? Tr("Cheats (on)") : Tr("Cheats"), lx, ly, 120, bh)) { // (desktop: the header)
                 mTools = false;
                 GoToPage(kPageCheats);
             }
-            if (hh && Button("Save editor", lx + 126, ly, 120, bh)) {
+            if (hh && Button(Tr("Save editor"), lx + 126, ly, 120, bh)) {
                 mTools = false;
                 GoToPage(kPageSaveEditor);
             }
             if (hh) ly += bh + 4;
             // (Port_DebugMenuEnabled: with Debug checked, the main menu's Options opens the game's debug menu)
-            Text(lx, ly + 4, "Main menu > Options opens the debug menu (Battle Debug: its last row)", gFonts.small, Theme::dim);
+            Fit(lx, ly + 4, colW, Tr("Main menu > Options opens the debug menu (Battle Debug: its last row)"), gFonts.small, Theme::dim);
             ly += bh + 4;
         }
 
         // right: troubleshooting
         float ry = y + 56;
-        Section(rx, ry, colW, "TROUBLESHOOTING");
+        Section(rx, ry, colW, Tr("TROUBLESHOOTING"));
         ry += 26;
         auto action = [&](const char* label, float bw, const std::string& hint) {
             const bool clicked = Button(label, rx, ry, bw, bh);
-            Paragraph(rx + bw + 10, ry + (hint.find('\n') == std::string::npos ? (bh - 14) / 2 : 0), colW - bw - 10, hint,
-                      gFonts.small, Theme::dim);
+{
+                const float hw = colW - bw - 10;
+                const std::string lines = Wrap(gFonts.small, hw, hint);
+                Hint(rx + bw + 10, ry + (lines.find('\n') == std::string::npos ? (bh - 14) / 2 : 0), hw, bh + 4, hint);
+            }
             ry += bh + 8;
             return clicked;
         };
-        if (action("Export diagnostics", 170, "A report on this setup for a bug report.\nRead it before you share it.")) {
+        if (action(Tr("Export diagnostics"), 170, Tr("A report on this setup for a bug report.\nRead it before you share it."))) {
             std::string path, error;
             if (Port::ExportLauncherDiagnostics(directory, PORT_BUILD_VERSION, RendererName(s.renderer),
                                                 RendererName(ActiveRenderer()), path, error)) {
-                mToolsStatus = (hh ? std::string("Report written. Choose where to keep it.") : "Report written: " + path);
+                mToolsStatus = hh ? Tr("Report written. Choose where to keep it.") : TrF("Report written: {0}", path);
                 OfferExport(path);
             } else mToolsStatus = error;
         }
         if (!hh) {
-            if (s.autoPlay && action("Turn off Auto-play", 170, "Auto-play skips this launcher.\nHold Shift while starting to see it.")) {
+            if (s.autoPlay && action(Tr("Turn off Auto-play"), 170, Tr("Auto-play skips this launcher.\nHold Shift while starting to see it."))) {
                 s.autoPlay = false;
                 mChanged = true;
-                mToolsStatus = "Auto-play is off: the launcher shows at every start.";
+                mToolsStatus = Tr("Auto-play is off: the launcher shows at every start.");
             }
             if (Renderers().size() > 1 &&
-                action("Use the safe renderer", 170, "If the game window stays black or crashes:\nswitches to the most compatible one.")) {
+                action(Tr("Use the safe renderer"), 170, Tr("If the game window stays black or crashes:\nswitches to the most compatible one."))) {
 #ifdef __APPLE__
                 s.renderer = Fast::FAST3D_SDL_METAL;
 #else
                 s.renderer = Fast::FAST3D_SDL_OPENGL;
 #endif
                 s.autoPlay = false; mChanged = true;
-                mToolsStatus = std::string("Next start uses ") + RendererName(s.renderer) + ". Auto-play is off.";
+                mToolsStatus = TrF("Next start uses {0}. Auto-play is off.", RendererName(s.renderer));
             }
         }
         ry += 6;
 
         // right: where things are
-        Section(rx, ry, colW, "WHERE YOUR FILES ARE");
+        Section(rx, ry, colW, Tr("WHERE YOUR FILES ARE"));
         ry += 26;
         if (hh) {
-            ry += Paragraph(rx, ry, colW, "Android/data/com.teamhippodrome.diaulos/files on the device: reach it over USB "
-                                          "or with a file manager that shows app files.", gFonts.small) + 6;
-            ry += Paragraph(rx, ry, colW, "saves/ the Stadium 2 and Game Boy saves   imported/ the files you picked   "
-                                          "exports/ and diagnostics/ what Export wrote", gFonts.small, Theme::dim) + 6;
+            ry += Paragraph(rx, ry, colW, Tr("Android/data/com.teamhippodrome.diaulos/files on the device: reach it over USB "
+                                          "or with a file manager that shows app files."), gFonts.small) + 6;
+            ry += Paragraph(rx, ry, colW, Tr("saves/ the Stadium 2 and Game Boy saves   imported/ the files you picked   "
+                                          "exports/ and diagnostics/ what Export wrote"), gFonts.small, Theme::dim) + 6;
         } else {
             ry += Paragraph(rx, ry, colW, Port::PathUtf8(directory), gFonts.small) + 6;
-            ry += Paragraph(rx, ry, colW, "saves/ the Stadium 2 and Game Boy saves   exports/ and diagnostics/ what Export "
-                                          "wrote   diaulos.cfg.json the settings", gFonts.small, Theme::dim) + 6;
-            if (Button("Open folder", rx, ry, 110, bh)) OpenFolder(directory);
-            Paragraph(rx + 120, ry + 6, colW - 120, "Start with --launcher to skip Auto-play, --safe-mode to reset the renderer.",
+            ry += Paragraph(rx, ry, colW, Tr("saves/ the Stadium 2 and Game Boy saves   exports/ and diagnostics/ what Export "
+                                          "wrote   diaulos.cfg.json the settings"), gFonts.small, Theme::dim) + 6;
+            if (Button(Tr("Open folder"), rx, ry, 110, bh)) OpenFolder(directory);
+            Paragraph(rx + 120, ry + 6, colW - 120, Tr("Start with --launcher to skip Auto-play, --safe-mode to reset the renderer."),
                       gFonts.small, Theme::dim);
         }
 
@@ -1687,23 +1782,148 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::GetWindowDrawList()->AddText(f, size, P(x, y), Hex(color), t.c_str());
     }
 
-    // a button at design coordinates; true when clicked
+    // ---- translated text in the design's boxes: a language's words are longer than the English ones they replace ----
+
+    // `font` at `ratio` of its size, from the set rasterized nearest to that (a bitmap font scaled down loses strokes)
+    ImFont* FontAt(ImFont* font, float ratio) {
+        ImFont* const Fonts::*roles[] = { &Fonts::body, &Fonts::small, &Fonts::game, &Fonts::title, &Fonts::play };
+        for (auto role : roles) {
+            if (font == nullptr || gFonts.*role != font) continue;
+            const float target = std::max(0.01f, mScale * mPixelDensity * ratio);
+            const FontSet* best = nullptr;
+            for (const FontSet& set : gFontSets) {
+                if (best == nullptr || std::abs(std::log(set.rasterScale / target)) < std::abs(std::log(best->rasterScale / target))) best = &set;
+            }
+            if (best != nullptr) return best->fonts.*role;
+        }
+        return font;
+    }
+    static float FontUnits(const ImFont* font) { return font->FontSize * font->Scale; }
+    // the design width of `t` (its widest line)
+    static float TextWidth(ImFont* font, const std::string& t) {
+        return font->CalcTextSizeA(FontUnits(font), FLT_MAX, 0, t.c_str()).x;
+    }
+    // test aid: PORT_LAUNCHER_FIT_LOG=1 names the texts drawn at less than 80% of their size to fit
+    static void LogFit(const std::string& t, float ratio) {
+        static const bool on = getenv("PORT_LAUNCHER_FIT_LOG") != nullptr;
+        static std::set<std::string> seen;
+        if (on && ratio < 0.8f && seen.insert(t).second) {
+            fprintf(stderr, "[launcher fit] %s %d%% %s\n", Port::LauncherLanguage(), (int)(ratio * 100), t.c_str());
+        }
+    }
+    // one line (or lines broken by hand) at most `w` wide: drawn smaller when it is wider
+    void Fit(float x, float y, float w, const std::string& t, ImFont* font, uint32_t color = Theme::text) {
+        const float ratio = std::min(1.0f, w / std::max(1.0f, TextWidth(font, t)));
+        LogFit(t, ratio);
+        ImFont* f = FontAt(font, ratio);
+        const float units = FontUnits(font);
+        ImGui::GetWindowDrawList()->AddText(f, units * ratio * mScale, P(x, y + units * (1 - ratio) / 2), Hex(color), t.c_str());
+    }
+    // `t` with line breaks where it reaches `w` design units: at spaces, and between Japanese characters (not before
+    // closing punctuation or small kana, nor after an opening bracket)
+    static std::string Wrap(ImFont* font, float w, const std::string& t) {
+        static const std::set<unsigned> noStart = {
+            0x3001, 0x3002, 0xFF0C, 0xFF0E, 0x30FB, 0xFF1A, 0xFF1B, 0xFF1F, 0xFF01, 0xFF09, 0x300D, 0x300F, 0x30FC, 0x2026,
+            0x3041, 0x3043, 0x3045, 0x3047, 0x3049, 0x3063, 0x3083, 0x3085, 0x3087,
+            0x30A1, 0x30A3, 0x30A5, 0x30A7, 0x30A9, 0x30C3, 0x30E3, 0x30E5, 0x30E7,
+        };
+        static const std::set<unsigned> noEnd = { 0xFF08, 0x300C, 0x300E };
+        auto japanese = [](unsigned c) { return (c >= 0x3000 && c < 0xAC00) || (c >= 0xFF00 && c < 0xFFF0); };
+        std::string out;
+        size_t lineStart = 0, breakAt = 0; // offsets in out: the line's start, its last place to break (0: none)
+        unsigned before = 0;
+        for (const char* p = t.c_str(); *p != '\0';) {
+            unsigned c = 0;
+            const int n = std::max(1, ImTextCharFromUtf8(&c, p, nullptr));
+            if (c == '\n') {
+                out += '\n';
+                lineStart = out.size();
+                breakAt = 0;
+            } else {
+                if (out.size() > lineStart && (japanese(c) || japanese(before)) && !noStart.count(c) && !noEnd.count(before) && c != ' ') {
+                    breakAt = out.size();
+                }
+                out.append(p, n);
+                if (c == ' ') {
+                    breakAt = out.size();
+                } else if (breakAt > lineStart && TextWidth(font, out.substr(lineStart)) > w) {
+                    size_t end = breakAt; // the spaces at the break go
+                    while (end > lineStart && out[end - 1] == ' ') end--;
+                    out.replace(end, breakAt - end, "\n");
+                    lineStart = end + 1;
+                    breakAt = 0;
+                }
+            }
+            before = c;
+            p += n;
+        }
+        return out;
+    }
+    // a hint wrapped into a box of w x h: drawn smaller when it has too many lines; returns its height
+    float Hint(float x, float y, float w, float h, const std::string& t, uint32_t color = Theme::dim, ImFont* font = nullptr) {
+        if (font == nullptr) font = gFonts.small;
+        const float units = FontUnits(font);
+        for (float ratio = 1.0f;; ratio -= 0.05f) {
+            const std::string lines = Wrap(font, w / ratio, t);
+            const float height = units * ratio * (float)(1 + std::count(lines.begin(), lines.end(), '\n'));
+            if (height > h && ratio > 0.6f) continue;
+            LogFit(t, ratio);
+            ImGui::GetWindowDrawList()->AddText(FontAt(font, ratio), units * ratio * mScale, P(x, y), Hex(color), lines.c_str());
+            return height;
+        }
+    }
+    // a panel's title and, after it, what the panel is for; `right`: where the buttons at its right start
+    void PanelTitle(float x, float y, float right, const char* title, const std::string& hint) {
+        Text(x + 14, y + 14, title, gFonts.body, Theme::text);
+        const float hx = x + 14 + TextWidth(gFonts.body, title) + 24;
+        Fit(hx, y + 15, right - 10 - hx, hint, gFonts.small, Theme::dim);
+    }
+    // the last item's tooltip, wrapped
+    void Tip(const std::string& t) {
+        ImGui::SetTooltip("%s", Wrap(gFonts.body, 640, t).c_str());
+    }
+
+    // a button at design coordinates; true when clicked. A label wider than the button is drawn smaller. The item is
+    // known by its place as well as its label: two labels can be the same word in some language.
     bool Button(const char* label, float x, float y, float w, float h, ImFont* font = nullptr) {
         ImGui::SetCursorScreenPos(P(x, y));
-        if (font != nullptr) ImGui::PushFont(font);
-        ImGui::SetWindowFontScale(mScale);
+        ImFont* base = font != nullptr ? font : gFonts.body;
+        const std::string shown(label, ImGui::FindRenderedTextEnd(label));
+        const float ratio = base != nullptr ? std::min(1.0f, (w - 6) / std::max(1.0f, TextWidth(base, shown))) : 1.0f;
+        LogFit(shown, ratio);
+        if (base != nullptr) ImGui::PushFont(FontAt(base, ratio));
+        ImGui::SetWindowFontScale(mScale * ratio);
+        ImGui::PushID((int)x);
+        ImGui::PushID((int)y);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(1, 1)); // (it clips the label)
         bool clicked = ImGui::Button(label, ImVec2(w * mScale, h * mScale));
+        ImGui::PopStyleVar();
+        ImGui::PopID();
+        ImGui::PopID();
         ImGui::SetWindowFontScale(1.0f);
-        if (font != nullptr) ImGui::PopFont();
+        if (base != nullptr) ImGui::PopFont();
         return NavItem() || clicked;
     }
 
-    bool Check(const char* label, bool* v, float x, float y) {
+    // `w`: the room for the box and its label (0: as wide as they are)
+    bool Check(const char* label, bool* v, float x, float y, float w = 0) {
         ImGui::SetCursorScreenPos(P(x, y));
-        if (gFonts.body != nullptr) ImGui::PushFont(gFonts.body);
-        ImGui::SetWindowFontScale(mScale);
-        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(2 * mScale, 2 * mScale));
+        float ratio = 1.0f;
+        if (w > 0 && gFonts.body != nullptr) {
+            const std::string shown(label, ImGui::FindRenderedTextEnd(label));
+            ratio = std::min(1.0f, (w - 24) / std::max(1.0f, TextWidth(gFonts.body, shown)));
+            LogFit(shown, ratio);
+        }
+        if (gFonts.body != nullptr) ImGui::PushFont(FontAt(gFonts.body, ratio));
+        ImGui::SetWindowFontScale(mScale * ratio);
+        // (the box keeps its size: the padding makes up for the smaller label)
+        const float pad = 2 + (gFonts.body != nullptr ? FontUnits(gFonts.body) * (1 - ratio) / 2 : 0);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(pad * mScale, pad * mScale));
+        ImGui::PushID((int)x);
+        ImGui::PushID((int)y);
         bool changed = ImGui::Checkbox(label, v);
+        ImGui::PopID();
+        ImGui::PopID();
         if (NavItem()) {
             *v = !*v;
             changed = true;
@@ -1816,9 +2036,9 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
         dl->AddRectFilled(P(x, y), P(x + w, y + 3), Hex(accent), 8 * mScale, ImDrawFlags_RoundCornersTop);
 
-        Text(x + 12, y + 14, "PLAYER " + std::to_string(i + 1), gFonts.body, accent);
+        Text(x + 12, y + 14, TrF("PLAYER {0}", i + 1), gFonts.body, accent);
         bool enabled = g.enabled;
-        if (Check("On", &enabled, x + w - 56, y + 11)) {
+        if (Check(TrC("slot", "On"), &enabled, x + w - 62, y + 11, 58)) {
             if (enabled && g.rom.empty()) {
                 Pick(&g.rom, false, kGbRomFilter, 2);
             } else {
@@ -1831,11 +2051,11 @@ class LauncherWindow : public Ship::GuiWindow {
                   128, 134, g.enabled || g.rom.empty() ? 1.0f : 0.45f);
 
         if (g.rom.empty()) {
-            if (Button("Load ROM", x + w / 2 - 45, y + 182, 90, 26)) {
+            if (Button(Tr("Load ROM"), x + w / 2 - 45, y + 182, 90, 26)) {
                 Pick(&g.rom, false, kGbRomFilter, 2);
             }
         } else {
-            if (Button("Change ROM", x + w / 2 - 70, y + 182, 100, 26)) {
+            if (Button(Tr("Change ROM"), x + w / 2 - 70, y + 182, 100, 26)) {
                 Pick(&g.rom, false, kGbRomFilter, 2);
             }
             if (Button("x", x + w / 2 + 36, y + 182, 34, 26)) {
@@ -1847,30 +2067,30 @@ class LauncherWindow : public Ship::GuiWindow {
         if (!g.rom.empty()) {
             ImDrawList* d = ImGui::GetWindowDrawList();
             d->AddCircleFilled(P(x + 17, y + 225), 4 * mScale, Hex(g.enabled ? Theme::green : Theme::dim));
-            Text(x + 26, y + 214, info.label, gFonts.game);
+            Fit(x + 26, y + 214, w - 38, info.label, gFonts.game);
         } else {
-            Text(x + 12, y + 214, "No cartridge", gFonts.game, Theme::dim);
+            Fit(x + 12, y + 214, w - 24, Tr("No cartridge"), gFonts.game, Theme::dim);
         }
-        Text(x + 12, y + 246, "Trainer", gFonts.body, Theme::dim);
+        Fit(x + 12, y + 246, 56, Tr("Trainer"), gFonts.body, Theme::dim);
         Text(x + 72, y + 246, info.trainer.empty() ? "-" : info.trainer, gFonts.body);
-        Text(x + 12, y + 266, "ID", gFonts.body, Theme::dim);
+        Text(x + 12, y + 266, Tr("ID"), gFonts.body, Theme::dim);
         Text(x + 72, y + 266, info.trainerId.empty() ? "-" : info.trainerId, gFonts.body);
 
-        Text(x + 12, y + 300, "Save", gFonts.body, Theme::dim);
+        Fit(x + 12, y + 300, 38, TrC("file", "Save"), gFonts.body, Theme::dim);
         std::string save = GbSave(g);
         std::string saveName = FileName(save);
-        if (saveName.size() > 18) saveName = saveName.substr(0, 15) + "...";
+        saveName = Clip(saveName, 18);
         Text(x + 52, y + 300, saveName, gFonts.small);
-        if (Button("Change", x + w - 76, y + 294, 66, 26)) {
+        if (Button(Tr("Change"), x + w - 76, y + 294, 66, 26)) {
             if (g.save.empty()) g.save = save;
             Pick(&g.save, false, kGbSaveFilter, 2, save);
         }
 
         // Debug: edit the Game Boy save (western carts); the footer gets shorter
         const bool editable = s.debug && !save.empty() && EditableGbCart(g.rom, info.kind);
-        Text(x + 12, y + h - 26, (editable ? "Controller " : "Transfer Pak · controller ") + std::to_string(i + 1),
+        Fit(x + 12, y + h - 26, editable ? w - 106 : w - 24, editable ? TrF("Controller {0}", i + 1) : TrF("Transfer Pak · controller {0}", i + 1),
              gFonts.small, Theme::dim);
-        if (editable && Button("Edit save", x + w - 90, y + h - 33, 80, 26)) {
+        if (editable && Button(Tr("Edit save"), x + w - 90, y + h - 33, 80, 26)) {
             OpenGbSaveEditor(s, i);
         }
         ImGui::PopID();
@@ -1904,11 +2124,11 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         ImGui::BeginDisabled(mCapture >= 0 || mSetup != nullptr);
 
-        Text(x + 14, y + 14, "CONTROLS", gFonts.body, Theme::players[mPort]);
+        Fit(x + 14, y + 14, 90, Tr("CONTROLS"), gFonts.body, Theme::players[mPort]);
         for (int i = 0; i < 4; i++) {
             ImGui::PushID(i);
             bool on = i == mPort;
-            if (ColorButton(("Player " + std::to_string(i + 1)).c_str(), x + 110 + i * 84, y + 9, 78, 26,
+            if (ColorButton(TrF("Player {0}", i + 1).c_str(), x + 110 + i * 84, y + 9, 78, 26,
                             on ? Theme::cardBorder : Theme::card, Theme::buttonHover)) {
                 mPort = i;
             }
@@ -1930,22 +2150,23 @@ class LauncherWindow : public Ship::GuiWindow {
             if (mine != nullptr) {
                 dl->AddCircleFilled(P(hx + 5, y + 22), 4 * mScale, Hex(Port::PadActive(mPort) ? 0x7CFC9A : Theme::green));
                 std::string name = mine->name;
-                if (name.size() > 20) name = name.substr(0, 18) + "...";
-                Text(hx + 14, y + 8, name, gFonts.small, Theme::text);
-                Text(hx + 14, y + 23, Port::PadActive(mPort) ? "input coming in" : "press a button to test",
+                name = Clip(name, 20);
+                const float tw = hw - 14 - 64; // (left of Change)
+                Fit(hx + 14, y + 8, tw, name, gFonts.small, Theme::text);
+                Fit(hx + 14, y + 23, tw, Port::PadActive(mPort) ? Tr("input coming in") : Tr("press a button to test"),
                      gFonts.small, Theme::dim);
             } else if (mPort == 0) {
-                Text(hx, y + 8, "Keyboard", gFonts.small, Theme::text);
-                Text(hx, y + 23, "no controller connected", gFonts.small, Theme::dim);
+                Fit(hx, y + 8, hw - 132, Tr("Keyboard"), gFonts.small, Theme::text);
+                Fit(hx, y + 23, pads.empty() ? hw : hw - 132, Tr("no controller connected"), gFonts.small, Theme::dim);
             } else {
                 std::string key = "gPort.Controller" + std::to_string(mPort + 1) + ".PluggedIn";
                 bool plugged = CVarGetInteger(key.c_str(), 0) != 0;
-                if (Check("Plugged in", &plugged, hx, y + 11)) {
+                if (Check(Tr("Plugged in"), &plugged, hx, y + 11, hw - 132)) {
                     CVarSetInteger(key.c_str(), plugged ? 1 : 0);
                     CVarSave();
                 }
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("No controller: the game sees controller %d anyway (for 2-4 player battles)", mPort + 1);
+                    Tip(TrF("No controller: the game sees controller {0} anyway (for 2-4 player battles)", mPort + 1));
                 }
             }
             // the next connected controller in connection order (another player's gives up its place)
@@ -1959,23 +2180,22 @@ class LauncherWindow : public Ship::GuiWindow {
                     }
                 }
                 const float bw = mine != nullptr ? 58 : 126;
-                if (Button(mine != nullptr ? "Change##pad" : "Use a controller##pad", hx + hw - bw, y + 9, bw, 26, gFonts.small)) {
+                if (Button(mine != nullptr ? Tr("Change") : Tr("Use a controller"), hx + hw - bw, y + 9, bw, 26, gFonts.small)) {
                     Port::SetPadPort(byId[next].id, mPort);
                 }
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("Give player %d %s (the player who had it gets this one's place)", mPort + 1,
-                                      byId[next].name.c_str());
+                    Tip(TrF("Give player {0} {1} (the player who had it gets this one's place)", mPort + 1, byId[next].name));
                 }
             }
         }
-        if (Button("Reset to defaults", x + w - 246, y + 9, 130, 26)) {
+        if (Button(Tr("Reset to defaults"), x + w - 246, y + 9, 130, 26)) {
             ResetBindings(mPort);
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip(mPort == 0 ? "Keyboard and controller defaults"
-                                         : "Controller defaults (the keyboard plays player 1)");
+            Tip(mPort == 0 ? Tr("Keyboard and controller defaults")
+                           : Tr("Controller defaults (the keyboard plays player 1)"));
         }
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mControls = false;
         }
         dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
@@ -1989,16 +2209,16 @@ class LauncherWindow : public Ship::GuiWindow {
         const auto unknown = Port::UnknownJoysticks();
         if (!unknown.empty()) {
             dl->AddCircleFilled(P(x + 19, y + h - 15), 4 * mScale, Hex(0xE0A030));
-            Text(x + 30, y + h - 22, "\"" + unknown[0].name + "\" is connected but not recognized: its buttons are unknown.",
+            Fit(x + 30, y + h - 22, w - 170, TrF("\"{0}\" is connected but not recognized: its buttons are unknown.", unknown[0].name),
                  gFonts.small, Theme::text);
-            if (Button("Set it up##padsetup", x + w - 124, y + h - 28, 110, 24, gFonts.small)) {
+            if (Button(Tr("Set it up"), x + w - 124, y + h - 28, 110, 24, gFonts.small)) {
                 StartSetup(unknown[0]);
             }
         } else if (!mSetupResult.empty()) {
-            Text(x + 14, y + h - 22, mSetupResult, gFonts.small, Theme::green);
+            Fit(x + 14, y + h - 22, w - 28, mSetupResult, gFonts.small, Theme::green);
         } else {
-            Text(x + 14, y + h - 22,
-                 "Click a binding to change it, right-click to remove it, + to add one. Grey: keyboard, blue: controller.",
+            Fit(x + 14, y + h - 22, w - 28,
+                 Tr("Click a binding to change it, right-click to remove it, + to add one. Grey: keyboard, blue: controller."),
                  gFonts.small, Theme::dim);
         }
         ImGui::EndDisabled();
@@ -2012,22 +2232,22 @@ class LauncherWindow : public Ship::GuiWindow {
             float bw = 380, bh = 84, bx = x + (w - bw) / 2, by = y + (h - bh) / 2;
             dl->AddRectFilled(P(bx, by), P(bx + bw, by + bh), Hex(Theme::card), 8 * mScale);
             dl->AddRect(P(bx, by), P(bx + bw, by + bh), Hex(Theme::players[mPort]), 8 * mScale);
-            Text(bx + 20, by + 18, std::string("Press a key or controller input for ") + kInputs[mCapture].name,
+            Fit(bx + 20, by + 18, bw - 40, TrF("Press a key or controller input for {0}", Tr(kInputs[mCapture].name)),
                  gFonts.body);
-            Text(bx + 20, by + 48, "Esc cancels", gFonts.small, Theme::dim);
+            Text(bx + 20, by + 48, Tr("Esc cancels"), gFonts.small, Theme::dim);
         }
     }
 
     void InputRow(int i, float x, float y) {
         const Input& in = kInputs[i];
         ImGui::PushID(i);
-        Text(x, y + 5, in.name, gFonts.body, Theme::dim);
+        Fit(x, y + 5, 92, Tr(in.name), gFonts.body, Theme::dim);
         auto list = Bindings(mPort, in);
         constexpr size_t kShown = 3;
         float bx = x + 96;
         for (size_t n = 0; n < list.size() && n < kShown; n++) {
             const Binding& b = list[n];
-            std::string label = b.name.size() > 12 ? b.name.substr(0, 9) + "..." : b.name;
+            std::string label = Clip(b.name, 12);
             label += "##" + b.id;
             if (ColorButton(label.c_str(), bx, y, 92, 24, b.pad ? 0x23406B : Theme::button,
                             b.pad ? 0x2D528A : Theme::buttonHover)) {
@@ -2037,7 +2257,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 RemoveBinding(mPort, in, b.id);
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip("%s (%s)", b.name.c_str(), b.pad ? "controller" : "keyboard");
+                Tip(TrF(b.pad ? PORT_TR_NOOP("{0} (controller)") : PORT_TR_NOOP("{0} (keyboard)"), b.name));
             }
             bx += 98;
         }
@@ -2059,24 +2279,24 @@ class LauncherWindow : public Ship::GuiWindow {
         bool stick;        // an axis pushed right/down (else a button, maybe an axis or hat standing in for one)
     };
     static constexpr SetupStep kSetupSteps[] = {
-        { "a", "Press the bottom face button (N64 A)", false },
-        { "b", "Press the right face button (N64 B)", false },
-        { "x", "Press the left face button", false },
-        { "y", "Press the top face button", false },
-        { "start", "Press Start", false },
-        { "back", "Press Select / Back / Share", false },
-        { "leftshoulder", "Press the left shoulder button (L)", false },
-        { "rightshoulder", "Press the right shoulder button (R)", false },
-        { "lefttrigger", "Press the left trigger (Z)", false },
-        { "righttrigger", "Press the right trigger", false },
-        { "dpup", "Press D-pad up", false },
-        { "dpdown", "Press D-pad down", false },
-        { "dpleft", "Press D-pad left", false },
-        { "dpright", "Press D-pad right", false },
-        { "leftx", "Push the left stick to the right", true },
-        { "lefty", "Push the left stick down", true },
-        { "rightx", "Push the right stick to the right (C-buttons)", true },
-        { "righty", "Push the right stick down", true },
+        { "a", PORT_TR_NOOP("Press the bottom face button (N64 A)"), false },
+        { "b", PORT_TR_NOOP("Press the right face button (N64 B)"), false },
+        { "x", PORT_TR_NOOP("Press the left face button"), false },
+        { "y", PORT_TR_NOOP("Press the top face button"), false },
+        { "start", PORT_TR_NOOP("Press Start"), false },
+        { "back", PORT_TR_NOOP("Press Select / Back / Share"), false },
+        { "leftshoulder", PORT_TR_NOOP("Press the left shoulder button (L)"), false },
+        { "rightshoulder", PORT_TR_NOOP("Press the right shoulder button (R)"), false },
+        { "lefttrigger", PORT_TR_NOOP("Press the left trigger (Z)"), false },
+        { "righttrigger", PORT_TR_NOOP("Press the right trigger"), false },
+        { "dpup", PORT_TR_NOOP("Press D-pad up"), false },
+        { "dpdown", PORT_TR_NOOP("Press D-pad down"), false },
+        { "dpleft", PORT_TR_NOOP("Press D-pad left"), false },
+        { "dpright", PORT_TR_NOOP("Press D-pad right"), false },
+        { "leftx", PORT_TR_NOOP("Push the left stick to the right"), true },
+        { "lefty", PORT_TR_NOOP("Push the left stick down"), true },
+        { "rightx", PORT_TR_NOOP("Push the right stick to the right (C-buttons)"), true },
+        { "righty", PORT_TR_NOOP("Push the right stick down"), true },
     };
     SDL_Joystick* mSetup = nullptr;
     Port::UnknownJoystick mSetupPad;
@@ -2129,7 +2349,7 @@ class LauncherWindow : public Ship::GuiWindow {
         std::replace(name.begin(), name.end(), ',', ' ');
         const std::string mapping = mSetupPad.guid + "," + name + "," + mSetupMap + "platform:" + SDL_GetPlatform() + ",";
         std::string error;
-        mSetupResult = Port::AddPadMapping(mapping, error) ? name + " is set up: it now plays like any other controller."
+        mSetupResult = Port::AddPadMapping(mapping, error) ? TrF("{0} is set up: it now plays like any other controller.", name)
                                                            : error;
         EndSetup();
     }
@@ -2139,7 +2359,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return;
         }
         if (!SDL_JoystickConnected(mSetup)) {
-            mSetupResult = "The controller was disconnected.";
+            mSetupResult = Tr("The controller was disconnected.");
             EndSetup();
             return;
         }
@@ -2157,16 +2377,15 @@ class LauncherWindow : public Ship::GuiWindow {
         const float bw = 460, bh = 150, bx = x + (w - bw) / 2, by = y + (h - bh) / 2;
         dl->AddRectFilled(P(bx, by), P(bx + bw, by + bh), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(bx, by), P(bx + bw, by + bh), Hex(Theme::players[mPort]), 8 * mScale);
-        Text(bx + 20, by + 14, "Set up " + mSetupPad.name, gFonts.small, Theme::dim);
-        Text(bx + 20, by + 40, kSetupSteps[mSetupStep].prompt, gFonts.game);
-        char step[48];
-        snprintf(step, sizeof step, "Step %d of %d", mSetupStep + 1, (int)std::size(kSetupSteps));
-        Text(bx + 20, by + 76, mSetupArmed ? step : "Release all buttons...", gFonts.small, Theme::dim);
+        Fit(bx + 20, by + 14, bw - 40, TrF("Set up {0}", mSetupPad.name), gFonts.small, Theme::dim);
+        Fit(bx + 20, by + 40, bw - 40, Tr(kSetupSteps[mSetupStep].prompt), gFonts.game);
+        const std::string step = TrF("Step {0} of {1}", mSetupStep + 1, std::size(kSetupSteps));
+        Text(bx + 20, by + 76, mSetupArmed ? step : std::string(Tr("Release all buttons...")), gFonts.small, Theme::dim);
         dl->AddRectFilled(P(bx + 20, by + 96), P(bx + bw - 20, by + 99), Hex(Theme::button));
         dl->AddRectFilled(P(bx + 20, by + 96), P(bx + 20 + (bw - 40) * mSetupStep / (float)std::size(kSetupSteps), by + 99),
                           Hex(Theme::players[mPort]));
-        if (Button("Skip##setup", bx + bw - 214, by + bh - 40, 90, 28)) SetupNext("");
-        if (Button("Cancel##setup", bx + bw - 114, by + bh - 40, 94, 28)) EndSetup();
+        if (Button(Tr("Skip"), bx + bw - 214, by + bh - 40, 90, 28)) SetupNext("");
+        if (Button(Tr("Cancel"), bx + bw - 114, by + bh - 40, 94, 28)) EndSetup();
     }
 
     void StartCapture(int input, const std::string& replaceId) {
@@ -2259,7 +2478,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PushStyleColor(ImGuiCol_Header, HexV(0x23406B));
         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, HexV(Theme::buttonHover));
         ImGui::SetNextItemWidth(w * mScale);
-        const std::string preview = cur >= 0 ? Port::ResolutionLabel(kResEntries[cur].mode, kResEntries[cur].value) : "Custom";
+        const std::string preview = cur >= 0 ? Port::ResolutionLabel(kResEntries[cur].mode, kResEntries[cur].value, true) : Tr("Custom");
         static int sOpenForTest = getenv("PORT_LAUNCHER_OPEN_RESOLUTION") != nullptr ? 2 : 0; // test hook: the list open
         if (sOpenForTest > 0 && --sOpenForTest == 0) {
             ImGui::OpenPopupEx(ImHashStr("##ComboPopup", 0, ImGui::GetID("##internalres")));
@@ -2274,7 +2493,7 @@ class LauncherWindow : public Ship::GuiWindow {
             for (int i = 0; i < (int)std::size(kResEntries); i++) {
                 const ResEntry& e = kResEntries[i];
                 if (i == 1 || i == 7) ImGui::Separator();
-                const std::string label = Port::ResolutionLabel(e.mode, e.value);
+                const std::string label = Port::ResolutionLabel(e.mode, e.value, true);
                 const size_t sp = e.mode == Port::kResWindow ? std::string::npos : label.find(' ');
                 const std::string name = label.substr(0, sp), size = sp == std::string::npos ? "" : label.substr(sp + 1);
                 ImGui::PushID(i);
@@ -2305,7 +2524,7 @@ class LauncherWindow : public Ship::GuiWindow {
         const int n = (int)std::size(kResEntries);
         if (Button("<##res", x, y, 34, 26) && cur > 0) SetResolution(kResEntries[cur - 1]);
         if (Button(">##res", x + w - 34, y, 34, 26)) SetResolution(kResEntries[cur < 0 ? 0 : std::min(cur + 1, n - 1)]);
-        const std::string label = cur >= 0 ? Port::ResolutionLabel(kResEntries[cur].mode, kResEntries[cur].value) : "Custom";
+        const std::string label = cur >= 0 ? Port::ResolutionLabel(kResEntries[cur].mode, kResEntries[cur].value, true) : Tr("Custom");
         ImGui::GetWindowDrawList()->AddRectFilled(P(x + 40, y), P(x + w - 40, y + 26), Hex(Theme::button), 5 * mScale);
         const float tw = gFonts.body->CalcTextSizeA(gFonts.body->FontSize * gFonts.body->Scale, FLT_MAX, 0, label.c_str()).x;
         Text(x + (w - tw) / 2, y + 5, label, gFonts.body);
@@ -2342,9 +2561,8 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
-        Text(x + 14, y + 14, "GRAPHICS", gFonts.body, Theme::text);
-        Text(x + 110, y + 15, "Changes apply at once and are kept for the next start.", gFonts.small, Theme::dim);
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        PanelTitle(x, y, x + w - 288, Tr("GRAPHICS"), Tr("Changes apply at once and are kept for the next start."));
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mGraphics = false;
             mGraphicsTab = 0;
         }
@@ -2355,7 +2573,7 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         {
             const uint32_t lit = 0x23406B;
-            const char* tabs[] = { "Picture", "Font" };
+            const char* tabs[] = { Tr("Picture"), Tr("Font") };
             for (int i = 0; i < 2; i++) {
                 const bool on = mGraphicsTab == i;
                 if (ColorButton(tabs[i], x + w - 108 - (2 - i) * 90, y + 9, 84, 26, on ? lit : Theme::button,
@@ -2369,24 +2587,31 @@ class LauncherWindow : public Ship::GuiWindow {
         const float lx = x + 14, cx = x + 190, tx = x + 560, pitch = 37;
         float ry = y + 58;
         auto label = [&](const char* name, const std::string& hint) {
-            Text(lx, ry + 5, name, gFonts.body);
-            Text(tx, ry + 1, hint, gFonts.small, Theme::dim);
+            Fit(lx, ry + 5, cx - lx - 8, name, gFonts.body);
+            Hint(tx, ry + 1, x + w - 14 - tx, pitch - 4, hint);
         };
         if (mGraphicsTab == 1) {
             // the glyphs of the Portuguese, Japanese and Korean translations (src/port/text_glyphs.cpp): Unifont by
             // default, or the prototype Pop font (as Plethron's "Text font")
-            label("Text font", "Letters of the Portuguese, Japanese\nand Korean translations. Pop is a prototype.");
+            label(Tr("Text font"), Tr("Letters of the Portuguese, Japanese and Korean translations. Pop is a prototype."));
             int c = Choice("textfont", { "Unifont", "Pop" }, CVarGetInteger("gPort.TextFont", 0) == 1 ? 1 : 0, cx, ry, 84);
             if (c >= 0) CVarSetInteger("gPort.TextFont", c);
             CVarSave();
+            ry += pitch;
+            label(Tr("Japanese ROM text"), Tr("Kana: the game's own font. Kanji: the text font above (AI-generated spellings)."));
+            c = Choice("japanesetext", { Tr("Kana"), Tr("Kanji") }, s.japaneseText, cx, ry, 84);
+            if (c >= 0) {
+                s.japaneseText = c;
+                s.japanesePrompted = mChanged = true;
+            }
             return;
         }
-        auto onOff = [&](const char* id, bool on) { return Choice(id, { "On", "Off" }, on ? 0 : 1, cx, ry); };
+        auto onOff = [&](const char* id, bool on) { return Choice(id, { Tr("On"), Tr("Off") }, on ? 0 : 1, cx, ry); };
 
         // Display: windowed or (borderless) fullscreen; the launcher keeps its own window, the game gets this on Play.
         // A handheld is always full screen: there it is the picture's shape instead (the desktop's bottom bar has that).
         if (Handheld()) {
-            label("Screen", s.aspect == 1 ? "16:9: 3D scenes show more at the sides." : "4:3: the N64's picture shape.");
+            label(Tr("Screen"), s.aspect == 1 ? Tr("16:9: 3D scenes show more at the sides.") : Tr("4:3: the N64's picture shape."));
             int c = Choice("aspect", { "4:3", "16:9" }, s.aspect, cx, ry);
             if (c >= 0 && c != s.aspect) {
                 s.aspect = c;
@@ -2395,8 +2620,8 @@ class LauncherWindow : public Ship::GuiWindow {
         } else {
             auto config = WindowConfig();
             const bool full = config != nullptr && config->GetBool("Window.Fullscreen.Enabled", false);
-            label("Display", "Fullscreen is borderless;\nF11 switches in-game.");
-            int c = Choice("display", { "Windowed", "Fullscreen" }, full ? 1 : 0, cx, ry, 96);
+            label(Tr("Display"), Tr("Fullscreen is borderless;\nF11 switches in-game."));
+            int c = Choice("display", { Tr("Windowed"), Tr("Fullscreen") }, full ? 1 : 0, cx, ry, 96);
             if (c >= 0 && config != nullptr && (c == 1) != full) {
                 config->SetBool("Window.Fullscreen.Enabled", c == 1);
                 config->Save();
@@ -2408,21 +2633,21 @@ class LauncherWindow : public Ship::GuiWindow {
         {
             int rw = 0, rh = 0;
             Port::RenderSize(&rw, &rh);
-            char hint[128];
+            std::string hint;
             // a fixed size taller than the display is drawn and then shrunk to the display (or the window): it costs
             // the work of the larger picture (2160p is four times the pixels of 1080p; on an M5 MacBook Air's GPU a
             // menu picture took 4.6 ms at 2160p, 1.6 ms at 1080p) for little sharpness
             const int lines = r.mode == Port::kResN64 ? 240 * r.multiple : r.mode == Port::kResHeight ? r.height : 0;
             const int displayLines = DisplayPixelHeight();
             if (lines > 0 && displayLines > 0 && lines > displayLines) {
-                snprintf(hint, sizeof hint, "Taller than this display (%d lines):\nslower, hardly sharper. Try %dp.",
-                         displayLines, displayLines >= 1440 ? 1440 : displayLines >= 1080 ? 1080 : 720);
+                hint = TrF("Taller than this display ({0} lines):\nslower, hardly sharper. Try {1}p.", displayLines,
+                           displayLines >= 1440 ? 1440 : displayLines >= 1080 ? 1080 : 720);
             } else if (rw > 0) {
-                snprintf(hint, sizeof hint, "Draws %d x %d.\nLower it if the game is slow.", rw, rh);
+                hint = TrF("Draws {0} x {1}.\nLower it if the game is slow.", rw, rh);
             } else {
-                snprintf(hint, sizeof hint, "Lower it if the game is slow.");
+                hint = Tr("Lower it if the game is slow.");
             }
-            label("Internal resolution", hint);
+            label(Tr("Internal resolution"), hint);
             if (Handheld()) ResolutionStepper(cx, ry, 4 * 64 + 3 * 4);
             else ResolutionCombo(cx, ry, 4 * 64 + 3 * 4);
         }
@@ -2430,10 +2655,10 @@ class LauncherWindow : public Ship::GuiWindow {
         // Scaling: how a fixed resolution's picture is stretched to the window (not used by Match window)
         {
             const bool used = r.mode != Port::kResWindow;
-            label("Scaling", used ? "How the picture is stretched to the window.\nInteger: largest whole multiple, black borders."
-                                  : "Not used: the picture already\nmatches the window.");
+            label(Tr("Scaling"), used ? Tr("How the picture is stretched to the window.\nInteger: largest whole multiple, black borders.")
+                                  : Tr("Not used: the picture already\nmatches the window."));
             ImGui::BeginDisabled(!used);
-            int c = Choice("scaling", { "Integer", "Sharp", "Smooth" }, used ? r.upscale : Port::kUpscaleSmooth, cx, ry, 84);
+            int c = Choice("scaling", { Tr("Integer"), Tr("Sharp"), Tr("Smooth") }, used ? r.upscale : Port::kUpscaleSmooth, cx, ry, 84);
             ImGui::EndDisabled();
             if (c >= 0 && used) SetUpscale(c);
         }
@@ -2445,21 +2670,21 @@ class LauncherWindow : public Ship::GuiWindow {
             for (int i = 0; i < (int)std::size(kMsaa); i++) {
                 if (msaa == kMsaa[i]) chosen = i;
             }
-            label("Anti-aliasing", "Smooths jagged edges.\nCosts speed on weak chips.");
-            int c = Choice("msaa", { "Off", "2x", "4x", "8x" }, chosen, cx, ry);
+            label(Tr("Anti-aliasing"), Tr("Smooths jagged edges.\nCosts speed on weak chips."));
+            int c = Choice("msaa", { Tr("Off"), "2x", "4x", "8x" }, chosen, cx, ry);
             if (c >= 0) SetMsaa(kMsaa[c]);
         }
         ry += pitch;
         const bool vsync = CVarGetInteger("gVsyncEnabled", 1) != 0;
         {
-            label("VSync", "Stops tearing.");
+            label(Tr("VSync"), Tr("Stops tearing."));
             int c = onOff("vsync", vsync);
             if (c >= 0) CVarSetInteger("gVsyncEnabled", c == 0 ? 1 : 0);
         }
         ry += pitch;
         // Smooth motion (frame interpolation)
         {
-            label("Smooth motion", "In-between frames for the 3D scenes the game\ndraws at 30 or 20 per second.");
+            label(Tr("Smooth motion"), Tr("In-between frames for the 3D scenes the game\ndraws at 30 or 20 per second."));
             int c = onOff("smooth", s.smooth);
             if (c >= 0) {
                 s.smooth = c == 0;
@@ -2470,7 +2695,7 @@ class LauncherWindow : public Ship::GuiWindow {
         // frame skipping when drawing falls behind (os_devices.cpp, WantSkipWhileBehind)
         const bool skip = CVarGetInteger("gPort.FrameSkip", 1) != 0;
         {
-            label("Keep full speed", "Skips frames rather than\nslowing the game down.");
+            label(Tr("Keep full speed"), Tr("Skips frames rather than\nslowing the game down."));
             int c = onOff("skip", skip);
             if (c >= 0) CVarSetInteger("gPort.FrameSkip", c == 0 ? 1 : 0);
         }
@@ -2496,26 +2721,27 @@ class LauncherWindow : public Ship::GuiWindow {
         };
         const float by = y + h - 40;
         dl->AddRectFilled(P(x, by - 8), P(x + w, by - 7), Hex(Theme::cardBorder));
-        Text(lx, by + 6, "Preset:", gFonts.body);
+        Fit(lx, by + 6, 62, Tr("Preset:"), gFonts.body);
         const uint32_t lit = 0x23406B;
-        if (ColorButton("Recommended", lx + 66, by, 120, 28, recommended ? lit : Theme::button,
+        if (ColorButton(Tr("Recommended"), lx + 66, by, 120, 28, recommended ? lit : Theme::button,
                         recommended ? lit : Theme::buttonHover)) {
             apply({ pick.resMode, pick.resValue }, pick.msaa, pick.smooth);
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Picked for this computer: %s.\nVSync and Keep full speed on.",
-                              Port::DescribePick(mGpu, pick).c_str());
+            Tip(TrF("Picked for this computer: {0}.\nVSync and Keep full speed on.", Port::DescribePick(mGpu, pick, true)));
         }
-        if (ColorButton("Low-power", lx + 192, by, 110, 28, lowPower ? lit : Theme::button,
+        if (ColorButton(Tr("Low-power"), lx + 192, by, 110, 28, lowPower ? lit : Theme::button,
                         lowPower ? lit : Theme::buttonHover)) {
             apply({ Port::kResN64, 2 }, 1, false);
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("For integrated graphics such as Intel HD 520: 2x (640 x 480), Smooth scaling,\n"
-                              "anti-aliasing and Smooth motion off, VSync and Keep full speed on.");
+            Tip(Tr("For integrated graphics such as Intel HD 520: 2x (640 x 480), Smooth scaling,\n"
+                              "anti-aliasing and Smooth motion off, VSync and Keep full speed on."));
         }
-        Text(x + w - 160, by + 7, std::string("Current: ") + (recommended ? "Recommended" : lowPower ? "Low-power" : "Custom"),
-             gFonts.small, Theme::dim);
+        const std::string current =
+            TrF("Current: {0}", recommended ? Tr("Recommended") : lowPower ? Tr("Low-power") : Tr("Custom"));
+        const float currentW = std::min(246.0f, TextWidth(gFonts.small, current));
+        Fit(x + w - 14 - currentW, by + 7, 246, current, gFonts.small, Theme::dim);
         CVarSave();
     }
 
@@ -2526,9 +2752,8 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
-        Text(x + 14, y + 14, "ENHANCEMENTS", gFonts.body, Theme::text);
-        Text(x + 140, y + 15, "Additions to the original game. Turn off any you do not want.", gFonts.small, Theme::dim);
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        PanelTitle(x, y, x + w - 108, Tr("ENHANCEMENTS"), Tr("Additions to the original game. Turn off any you do not want."));
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mEnhancements = false;
             mContinueWarning = false;
         }
@@ -2543,7 +2768,7 @@ class LauncherWindow : public Ship::GuiWindow {
             mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 3);
         }
         {
-            const int p = Choice("enh-page", { "Quality of Life", "Gameplay", "Stat Exp", "Aesthetics" }, mEnhancementsPage, lx, y + 56, 110);
+            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics") }, mEnhancementsPage, lx, y + 56, 110);
             if (p >= 0) mEnhancementsPage = p;
         }
         // the page's rows scroll under the page tabs once they outgrow the panel
@@ -2554,12 +2779,12 @@ class LauncherWindow : public Ship::GuiWindow {
     // the rows of the Enhancements panel's page (all but Stat Exp); returns the design y under the last row
     float EnhancementRows(float y, float lx, float cx, float tx) {
         float ry = y + 98;
-        const float step = 52;
+        const float step = 52, right = DesignW() - 16 - 20; // (the panel's right edge, less the scroll bar)
         auto row = [&](const char* name, const char* id, const char* hint, bool on) {
-            Text(lx, ry + 5, name, gFonts.body);
-            Text(tx, ry + 1, hint, gFonts.small, Theme::dim);
-            const int c = Choice(id, { "On", "Off" }, on ? 0 : 1, cx, ry);
-            ry += step;
+            const float nameH = Hint(lx, ry + 5, cx - lx - 8, 40, name, Theme::text, gFonts.body);
+            const float hintH = Hint(tx, ry + 1, right - tx, 88, hint);
+            const int c = Choice(id, { Tr("On"), Tr("Off") }, on ? 0 : 1, cx, ry);
+            ry += std::max({ step, nameH + 14, hintH + 14 });
             return c;
         };
         int c;
@@ -2572,114 +2797,137 @@ class LauncherWindow : public Ship::GuiWindow {
                 for (int i = 0; i < 3; i++) {
                     if (kModes[i] == mode) chosen = i;
                 }
-                Text(lx, ry + 5, "Hue choice", gFonts.body);
-                c = Choice("hue", { "Restricted", "Unrestricted", "Off" }, chosen, cx, ry, 96);
+                Fit(lx, ry + 5, cx - lx - 8, Tr("Hue choice"), gFonts.body);
+                c = Choice("hue", { Tr("Restricted"), Tr("Unrestricted"), Tr("Off") }, chosen, cx, ry, 96);
                 // the hint beside the three wider choices (they reach past tx)
-                Text(cx + 3 * 96 + 24, ry + 1,
-                     "Pick each Pokémon's colour on its card in the team entry screens:\n"
+                const float hintH = Hint(cx + 3 * 96 + 24, ry + 1, right - (cx + 3 * 96 + 24), 88,
+                     Tr("Pick each Pokémon's colour on its card in the team entry screens:\n"
                      "L / R (15° steps), the stick (smooth) or the D-pad (1°), Z for the game's own.\n"
                      "Restricted: only the hues a nickname can give that species.\n"
-                     "Kept in a file beside the save.",
-                     gFonts.small, Theme::dim);
+                     "Kept in a file beside the save."));
                 if (c >= 0) {
                     CVarSetInteger("gEnhancements.HueChoice", kModes[c]);
                     CVarSave();
                 }
-                ry += 72; // its hint has four lines
+                ry += std::max(72.0f, hintH + 14); // its hint has four lines
             }
             {
                 // three wider choices (CVar gEnhancements.ReplayHues: 0 off, 1 not nicknamed only, 2 all; hue_choice.c)
                 const int mode = std::clamp(CVarGetInteger("gEnhancements.ReplayHues", 0), 0, 2);
-                Text(lx, ry + 5, "Replay hues", gFonts.body);
-                c = Choice("replay-hues", { "Off", "Non-nicknamed", "All" }, mode, cx, ry, 96);
-                Text(cx + 3 * 96 + 24, ry + 1,
-                     "Random colours for the Pokémon of Showdown replays (Mobile Stadium's Battle Data):\n"
+                Fit(lx, ry + 5, cx - lx - 8, Tr("Replay hues"), gFonts.body);
+                c = Choice("replay-hues", { Tr("Off"), Tr("Non-nicknamed"), Tr("All") }, mode, cx, ry, 96);
+                const float hintH = Hint(cx + 3 * 96 + 24, ry + 1, right - (cx + 3 * 96 + 24), 88,
+                     Tr("Random colours for the Pokémon of Showdown replays (Mobile Stadium's Battle Data):\n"
                      "Non-nicknamed: only the ones without a nickname. Each keeps its colour every time.\n"
-                     "The hues follow Hue choice: any with Unrestricted, else the species' own range.",
-                     gFonts.small, Theme::dim);
+                     "The hues follow Hue choice: any with Unrestricted, else the species' own range."));
                 if (c >= 0) {
                     CVarSetInteger("gEnhancements.ReplayHues", c);
                     CVarSave();
                 }
-                ry += 58; // its hint has three lines
+                ry += std::max(58.0f, hintH + 14); // its hint has three lines
             }
-            c = row("Sharp portraits", "sharp-portraits",
-                    "Draws the Pokémon pictures beside the battle status cards (and the game's other small live\n"
-                    "pictures) at the window's resolution instead of the N64's 32x32 pixels, so they stay sharp.",
+            c = row(Tr("Sharp portraits"), "sharp-portraits",
+                    Tr("Draws the Pokémon pictures beside the battle status cards (and the game's other small live "
+                    "pictures) at the window's resolution instead of the N64's 32x32 pixels, so they stay sharp."),
                     CVarGetInteger("gEnhancements.SharpPortraits", 1) != 0);
             if (c >= 0) {
                 CVarSetInteger("gEnhancements.SharpPortraits", c == 0 ? 1 : 0);
                 CVarSave();
             }
-            c = row("GSC shiny colours\n(experimental)", "gsc-shiny",
-                    "EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes\n"
+            {
+                // which console models (gEnhancements.MyRoomConsoleJapanese; japanese_decor.c)
+                Fit(lx, ry + 5, cx - lx - 8, Tr("My Room console"), gFonts.body);
+                c = Choice("my-room-console", { Tr("NES"), Tr("Famicom") }, Port_Enh_MyRoomConsoleJapanese() ? 1 : 0, cx, ry, 72);
+                const float hintH = Hint(tx, ry + 1, right - tx, 88,
+                     Tr("In My Room, the NES and Super NES become the Famicom and Super Famicom. Only Stadium 2 changes: "
+                     "the Game Boy games keep their own consoles. Needs a Japanese ROM beside the game's. NES by default."));
+                if (c >= 0) Port_Enh_SetMyRoomConsoleJapanese(c == 1);
+                ry += std::max(step, hintH + 14);
+            }
+            c = row(Tr("GSC shiny colours\n(experimental)"), "gsc-shiny",
+                    Tr("EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes "
                     "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
-                    "Needs a Gold, Silver or Crystal cart in a Transfer Pak slot. Off by default.",
+                    "Needs a Gold, Silver or Crystal cart in a Transfer Pak slot. Off by default."),
                     Port_Enh_GscShinyEnabled() != 0);
             if (c >= 0) Port_Enh_SetGscShinyEnabled(c == 0);
+            c = row(Tr("Delibird's Game Boy\nAdvance"), "delibird-gba",
+                    Tr("In the mini-game Delibird's Delivery, the Game Boy present becomes a Game Boy Advance, for the "
+                    "same points. It was only ever unlocked by Japan's Mobile Stadium. Off by default."),
+                    Port_Enh_DelibirdGbaEnabled() != 0);
+            if (c >= 0) Port_Enh_SetDelibirdGbaEnabled(c == 0);
+            c = row(Tr("Delibird's GameCube"), "delibird-gamecube",
+                    Tr("In the mini-game Delibird's Delivery, the Nintendo 64 present becomes a GameCube, for the same "
+                    "points and less weight to carry. It was only ever unlocked by Japan's Mobile Stadium. Off by default."),
+                    Port_Enh_DelibirdGameCubeEnabled() != 0);
+            if (c >= 0) Port_Enh_SetDelibirdGameCubeEnabled(c == 0);
             return ry;
         }
         if (mEnhancementsPage == 1) {
             {
                 // three choices (CVar gEnhancements.GlcContinues: 0 Off, 1 On, 2 Cup; CONTINUES_IN_GLC.md's text)
-                Text(lx, ry + 5, "Continues in castle", gFonts.body);
-                c = Choice("glc-continues", { "Off", "On", "Cup" }, Port_Enh_GlcContinuesMode(), cx, ry, 50);
-                Text(tx, ry + 1,
-                     "Rewards continues for clearing Gym Leader Castle fights without a single Pokémon fainting. \"On\" keeps\n"
-                     "the current format, while \"Cup\" redesigns the castle to behave like the Stadium Cups, where players\n"
-                     "fight trainers in sets of 8 in a row. Additional trainers are added so each cup has 8 trainers.",
-                     gFonts.small, Theme::dim);
+                Fit(lx, ry + 5, cx - lx - 8, Tr("Continues in castle"), gFonts.body);
+                c = Choice("glc-continues", { Tr("Off"), Tr("On"), Tr("Cup") }, Port_Enh_GlcContinuesMode(), cx, ry, 50);
+                const float hintH = Hint(tx, ry + 1, right - tx, 88,
+                     Tr("Rewards continues for clearing Gym Leader Castle fights without a single Pokémon fainting. \"On\" keeps "
+                     "the current format, while \"Cup\" redesigns the castle to behave like the Stadium Cups, where players "
+                     "fight trainers in sets of 8 in a row. Additional trainers are added so each cup has 8 trainers."));
                 if (c >= 0) Port_Enh_SetGlcContinuesMode(c);
-                ry += step;
+                ry += std::max(step, hintH + 14);
             }
             if (Port_Enh_GlcContinuesMode() == 2) {
                 // only with Cup (CVar gEnhancements.GlcKantoBalanced: 0 Raw, 1 Balanced; CONTINUES_IN_GLC.md's text)
-                Text(lx, ry + 5, "Kanto Cup difficulty", gFonts.body);
-                c = Choice("glc-kanto", { "Raw", "Balanced" }, Port_Enh_GlcKantoBalanced() != 0 ? 1 : 0, cx, ry, 72);
-                Text(tx, ry + 1,
-                     "\"Raw\" keeps the Kanto Gym Leaders' teams as they are. \"Balanced\" makes the Kanto Gym Leaders use\n"
-                     "Pokémon of their own type and gives them Stat Exp. and DVs at Elite Four levels, so the 4th Cup is\n"
-                     "no harder than the 5th.",
-                     gFonts.small, Theme::dim);
+                Fit(lx, ry + 5, cx - lx - 8, Tr("Kanto Cup difficulty"), gFonts.body);
+                c = Choice("glc-kanto", { Tr("Raw"), Tr("Balanced") }, Port_Enh_GlcKantoBalanced() != 0 ? 1 : 0, cx, ry, 72);
+                const float hintH = Hint(tx, ry + 1, right - tx, 88,
+                     Tr("\"Raw\" keeps the Kanto Gym Leaders' teams as they are. \"Balanced\" makes the Kanto Gym Leaders use "
+                     "Pokémon of their own type and gives them Stat Exp. and DVs at Elite Four levels, so the 4th Cup is "
+                     "no harder than the 5th."));
                 if (c >= 0) Port_Enh_SetGlcKantoBalanced(c == 1);
-                ry += step;
+                ry += std::max(step, hintH + 14);
             }
-            c = row("Harder vs Rival", "rival",
-                    "The Rival brings six Pokémon instead of three: Gengar, Celebi and Magneton join him in round 1,\n"
-                    "Mew, Snorlax and Tyranitar in round 2. Off by default.",
+            c = row(Tr("Harder vs Rival"), "rival",
+                    Tr("The Rival brings six Pokémon instead of three: Gengar, Celebi and Magneton join him in round 1, "
+                    "Mew, Snorlax and Tyranitar in round 2. Off by default."),
                     Port_Enh_HarderRivalEnabled() != 0);
             if (c >= 0) Port_Enh_SetHarderRivalEnabled(c == 0);
-            c = row("Seeded Challenge Cup", "seeded-cup",
-                    "Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same\n"
-                    "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default.",
+            c = row(Tr("Seeded Challenge Cup"), "seeded-cup",
+                    Tr("Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same "
+                    "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default."),
                     Port_Enh_SeededCupEnabled() != 0);
             if (c >= 0) Port_Enh_SetSeededCupEnabled(c == 0);
-            c = row("Mobile Stadium", "mobile-stadium",
-                    "Restores the main menu's MOBILE STADIUM (cut from the US release) for a Pokémon Crystal cart:\n"
-                    "edit teams, rules and a profile and battle with them. Its data is kept in <save>.mobile,\n"
-                    "starting from your party; the save itself is never touched. Off by default.",
+            c = row(Tr("More Delibird presents"), "more-delibird-presents",
+                    Tr("Delibird's Delivery also drops a computer, a Christmas tree, a bat and glove, a trainer doll and a "
+                    "food can, cut from the original, plus the Game Boy Advance and the GameCube. The chances, points and "
+                    "weights are new. Off by default."),
+                    Port_Enh_MoreDelibirdPresentsEnabled() != 0);
+            if (c >= 0) Port_Enh_SetMoreDelibirdPresentsEnabled(c == 0);
+            c = row(Tr("Mobile Stadium"), "mobile-stadium",
+                    Tr("Restores the main menu's MOBILE STADIUM (cut from the US release) for a Pokémon Crystal cart: "
+                    "edit teams, rules and a profile and battle with them. Its data is kept in <save>.mobile, "
+                    "starting from your party; the save itself is never touched. Off by default."),
                     Port_Enh_MobileStadiumEnabled() != 0);
             if (c >= 0) Port_Enh_SetMobileStadiumEnabled(c == 0);
-            c = row("Focus Band-Future Sight\ninteraction fix", "focus-band-future-sight",
-                    "When Future Sight lands, the Focus Band check uses the target's own item, as in Gold, Silver\n"
-                    "and Crystal. The original checks the item of the last move's target that turn instead.",
+            c = row(Tr("Focus Band-Future Sight\ninteraction fix"), "focus-band-future-sight",
+                    Tr("When Future Sight lands, the Focus Band check uses the target's own item, as in Gold, Silver "
+                    "and Crystal. The original checks the item of the last move's target that turn instead."),
                     Port_Enh_FocusBandFutureSightFixEnabled() != 0);
             if (c >= 0) Port_Enh_SetFocusBandFutureSightFixEnabled(c == 0);
-            c = row("Sleep Clause ignores\nRest", "sleep-clause-rest",
-                    "A Pokémon that put itself to sleep with Rest no longer counts for the Sleep Clause, as in\n"
-                    "Showdown: a sleep move still works on its team. The original counts any sleeping Pokémon.",
+            c = row(Tr("Sleep Clause ignores\nRest"), "sleep-clause-rest",
+                    Tr("A Pokémon that put itself to sleep with Rest no longer counts for the Sleep Clause, as in "
+                    "Showdown: a sleep move still works on its team. The original counts any sleeping Pokémon."),
                     Port_Enh_SleepClauseIgnoresRestEnabled() != 0);
             if (c >= 0) Port_Enh_SetSleepClauseIgnoresRestEnabled(c == 0);
-            c = row("Mystery Gift rare gifts\nfix", "mystery-gift-rolls",
-                    "Mystery Gift rolls its gifts with the full random number, so every gift can come up at its\n"
-                    "intended odds. The original only ever reaches 256 outcomes: the Tentacool Doll and the Pikachu\n"
-                    "Bed can never be received. Also enables the Unown doll.",
+            c = row(Tr("Mystery Gift rare gifts\nfix"), "mystery-gift-rolls",
+                    (std::string(Tr("Mystery Gift rolls its gifts with the full random number, so every gift can come up at its "
+                    "intended odds. The original only ever reaches 256 outcomes: the Tentacool Doll and the Pikachu "
+                    "Bed can never be received. Also enables the Unown doll.")) + " " +
+                     Tr("With a Japanese ROM beside the game's, two Japanese posters can come up too.")).c_str(),
                     Port_Enh_MysteryGiftRollFixEnabled() != 0);
             if (c >= 0) Port_Enh_SetMysteryGiftRollFixEnabled(c == 0);
             // last on the page: turning it off brings back the infinite continues glitch (ContinueGlitchWarning)
-            c = row("Continues glitch fix", "continues",
-                    "In a Stadium cup, \"Continue w/o suspending\" uses up a continue as Continue does, so a\n"
-                    "lost battle can no longer be retried for free (the infinite continues glitch).",
+            c = row(Tr("Continues glitch fix"), "continues",
+                    Tr("In a Stadium cup, \"Continue w/o suspending\" uses up a continue as Continue does, so a "
+                    "lost battle can no longer be retried for free (the infinite continues glitch)."),
                     Port_Enh_ContinueGlitchFixEnabled() != 0);
             if (c == 0) Port_Enh_SetContinueGlitchFixEnabled(1);
             if (c == 1 && Port_Enh_ContinueGlitchFixEnabled()) {
@@ -2691,30 +2939,30 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             return ry;
         }
-        c = row("Order queueing", "queue",
-                    "Against the COM, press Z while the turn plays out to pick your next order (A / B, then its\n"
-                    "button). It is entered as soon as your menu comes up; Z takes it back, L goes back a step.",
+        c = row(Tr("Order queueing"), "queue",
+                    Tr("Against the COM, press Z while the turn plays out to pick your next order (A / B, then its "
+                    "button). It is entered as soon as your menu comes up; Z takes it back, L goes back a step."),
                     Port_Enh_OrderQueueEnabled() != 0);
         if (c >= 0) Port_Enh_SetOrderQueueEnabled(c == 0);
-        c = row("Summary bars", "bars",
-                "During a battle, a card for each Pokémon of both sides beside the picture (in the room a\n"
-                "wider window leaves): its model, HP, status, the moves seen so far and the Speed estimate.",
+        c = row(Tr("Summary bars"), "bars",
+                Tr("During a battle, a card for each Pokémon of both sides beside the picture (in the room a "
+                "wider window leaves): its model, HP, status, the moves seen so far and the Speed estimate."),
                 Port_Enh_SummaryBarsEnabled() != 0);
         if (c >= 0) Port_Enh_SetSummaryBarsEnabled(c == 0);
-        c = row("Trainer memory", "memory",
-                "On a cup's or the castle's \"Choose from which entry?\", press a C button to see what you have\n"
-                "learned about its trainers: their teams, the moves seen and Speed estimates. Kept beside the save.",
+        c = row(Tr("Trainer memory"), "memory",
+                Tr("On a cup's or the castle's \"Choose from which entry?\", press a C button to see what you have "
+                "learned about its trainers: their teams, the moves seen and Speed estimates. Kept beside the save."),
                 Port_Enh_TrainerMemoryEnabled() != 0);
         if (c >= 0) Port_Enh_SetTrainerMemoryEnabled(c == 0);
-        c = row("Better rental\nnavigation", "rental-navigation",
-                "On the rental list, Z moves along your party: A replaces and B removes the Pokémon there, LZ edits\n"
-                "its held item. Start goes on with enough for a battle, C-Up / C-Down turn a page and C-Left opens\n"
-                "the trainer memory.",
+        c = row(Tr("Better rental\nnavigation"), "rental-navigation",
+                Tr("On the rental list, Z moves along your party: A replaces and B removes the Pokémon there, LZ edits "
+                "its held item. Start goes on with enough for a battle, C-Up / C-Down turn a page and C-Left opens "
+                "the trainer memory."),
                 Port_Enh_RentalNavigationEnabled() != 0);
         if (c >= 0) Port_Enh_SetRentalNavigationEnabled(c == 0);
-        c = row("Stick as D-pad", "analog-to-digital",
-                "The analog stick also works as the D-pad in the menus, except where the game uses the stick\n"
-                "itself (mini-games, My Room's cursor) and on the hue choice card.",
+        c = row(Tr("Stick as D-pad"), "analog-to-digital",
+                Tr("The analog stick also works as the D-pad in the menus, except where the game uses the stick "
+                "itself (mini-games, My Room's cursor) and on the hue choice card."),
                 Port_Enh_AnalogToDigitalEnabled() != 0);
         if (c >= 0) Port_Enh_SetAnalogToDigitalEnabled(c == 0);
         return ry;
@@ -2724,9 +2972,20 @@ class LauncherWindow : public Ship::GuiWindow {
     // Four bounds: the rental Pokémon's Minimum and Maximum, the opponents' Minimum and Maximum. Each is a list of
     // Vanilla, the five presets and Custom (a slider, 0-65535). A Minimum above its Maximum moves the other bound
     // (hu_se_bounds_fix). Saved at once (gEnhancements.StatExp.*, Port_Enh_SetStatExpBounds).
+    static std::string StatExpModeName(int mode) {
+        static const char* const kNames[] = { // hu_se_mode_name's
+            PORT_TR_NOOP("Vanilla"), PORT_TR_NOOP("Casual"), PORT_TR_NOOP("Easy"), PORT_TR_NOOP("Medium"),
+            PORT_TR_NOOP("Hard"), PORT_TR_NOOP("Kaizo"), PORT_TR_NOOP("Custom"),
+        };
+        const std::string name = hu_se_mode_name(mode);
+        for (const char* known : kNames) {
+            if (name == known) return Tr(known);
+        }
+        return name;
+    }
     static std::string StatExpBoundText(const hu_se_bound& b, hu_se_side side, bool isMin) {
         uint16_t v;
-        if (!hu_se_bound_value(&b, side, &v)) return isMin ? "no floor" : "no ceiling";
+        if (!hu_se_bound_value(&b, side, &v)) return isMin ? Tr("no floor") : Tr("no ceiling");
         return std::to_string(v);
     }
     // one bound's list (a dropdown) and, for Custom, its slider; returns true when the bound changed
@@ -2748,12 +3007,12 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PushStyleColor(ImGuiCol_HeaderHovered, HexV(Theme::buttonHover));
         ImGui::SetNextItemWidth(120 * mScale);
         const std::string comboId = std::string("##se-") + id;
-        if (ImGui::BeginCombo(comboId.c_str(), hu_se_mode_name(b.mode), ImGuiComboFlags_HeightLargest)) {
+        if (ImGui::BeginCombo(comboId.c_str(), StatExpModeName(b.mode).c_str(), ImGuiComboFlags_HeightLargest)) {
             ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
             ImGui::SetWindowFontScale(mScale);
             for (int m = 0; m < HU_SE_MODE_COUNT; m++) {
                 ImGui::PushID(m);
-                if (ImGui::Selectable(hu_se_mode_name(m), m == b.mode) && m != b.mode) {
+                if (ImGui::Selectable(StatExpModeName(m).c_str(), m == b.mode) && m != b.mode) {
                     b.mode = (uint8_t)m;
                     changed = true;
                 }
@@ -2810,10 +3069,9 @@ class LauncherWindow : public Ship::GuiWindow {
     float StatExpPanel(float x, float y, float w, float h) {
         const float lx = x + 14;
         float ty = y + 12;
-        Text(lx, ty,
-             "Holds each Pokémon's Stat Exp (0-65535 per stat, Gen 2's EVs) between a Minimum and a Maximum.\n"
-             "Vanilla leaves the game's own values. Not used in Free Battle.",
-             gFonts.small, Theme::dim);
+        Hint(lx, ty, w - 28, 38,
+             Tr("Holds each Pokémon's Stat Exp (0-65535 per stat, Gen 2's EVs) between a Minimum and a Maximum.\n"
+             "Vanilla leaves the game's own values. Not used in Free Battle."));
         ty += 42;
         struct Group {
             hu_se_side side;
@@ -2821,18 +3079,20 @@ class LauncherWindow : public Ship::GuiWindow {
             const char* hint;
         };
         static const Group kGroups[2] = {
-            { HU_SE_RENTAL, "Rental Pokémon", "Your rentals: higher is easier.\nYour own Game Boy Pokémon keep theirs." },
-            { HU_SE_OPPONENT, "Opponent Pokémon", "The COM trainers' Pokémon:\nhigher is harder." },
+            { HU_SE_RENTAL, PORT_TR_NOOP("Rental Pokémon"),
+              PORT_TR_NOOP("Your rentals: higher is easier.\nYour own Game Boy Pokémon keep theirs.") },
+            { HU_SE_OPPONENT, PORT_TR_NOOP("Opponent Pokémon"),
+              PORT_TR_NOOP("The COM trainers' Pokémon:\nhigher is harder.") },
         };
         for (const Group& g : kGroups) {
             hu_se_bounds b;
             Port_Enh_StatExpBounds(g.side, &b);
-            Text(lx, ty + 5, g.title, gFonts.body);
-            Text(lx + 700, ty + 1, g.hint, gFonts.small, Theme::dim);
+            Fit(lx, ty + 5, 152, Tr(g.title), gFonts.body);
+            Hint(lx + 700, ty + 1, x + w - 14 - (lx + 700), 78, Tr(g.hint));
             const std::string base = g.side == HU_SE_RENTAL ? "rental" : "opponent";
-            Text(lx + 160, ty + 5, "Minimum", gFonts.small, Theme::dim);
+            Fit(lx + 160, ty + 5, 66, Tr("Minimum"), gFonts.small, Theme::dim);
             const bool minChanged = StatExpBoundControl((base + "-min").c_str(), b.min, g.side, true, lx + 230, ty);
-            Text(lx + 160, ty + 45, "Maximum", gFonts.small, Theme::dim);
+            Fit(lx + 160, ty + 45, 66, Tr("Maximum"), gFonts.small, Theme::dim);
             const bool maxChanged = StatExpBoundControl((base + "-max").c_str(), b.max, g.side, false, lx + 230, ty + 40);
             if (minChanged || maxChanged) {
                 hu_se_bounds_fix(&b, g.side, minChanged);
@@ -2840,7 +3100,7 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             ty += 90;
         }
-        if (Button("All Vanilla##statexp", lx, ty, 120, 26)) {
+        if (Button(Tr("All Vanilla"), lx, ty, 120, 26)) {
             const hu_se_bounds v = hu_se_bounds_vanilla();
             Port_Enh_SetStatExpBounds(HU_SE_RENTAL, &v);
             Port_Enh_SetStatExpBounds(HU_SE_OPPONENT, &v);
@@ -2853,27 +3113,22 @@ class LauncherWindow : public Ship::GuiWindow {
     void ContinueGlitchWarning(float x, float y, float w, float h) {
         const float lx = x + 24;
         float ty = y + 18;
-        static const char* kLines[] = {
-            "The continue system is one of the most memorable things in the Stadium games. It gives a tangible reward",
-            "for superior play through risk management and hedging so that players optimize for completing a stadium",
-            "battle without having any of their Pokémon faint. The existence of this glitch undermines this critical",
-            "feature of the game and was clearly an oversight by the developers. We strongly encourage you to engage",
-            "with the continue system and bet that you will find it a joy to work with that allows for greater player",
-            "expression.",
-        };
-        for (const char* line : kLines) {
-            Text(lx, ty, line, gFonts.small);
-            ty += 20;
-        }
+        ty += Hint(lx, ty, w - 48, 190,
+                   Tr("The continue system is one of the most memorable things in the Stadium games. It gives a tangible reward for "
+                      "superior play through risk management and hedging so that players optimize for completing a stadium battle "
+                      "without having any of their Pokémon faint. The existence of this glitch undermines this critical feature of "
+                      "the game and was clearly an oversight by the developers. We strongly encourage you to engage with the "
+                      "continue system and bet that you will find it a joy to work with that allows for greater player expression."),
+                   Theme::text);
         ty += 16;
-        Text(lx, ty, "Are you sure you want to re-enable the infinite continues glitch?", gFonts.body);
+        Fit(lx, ty, w - 48, Tr("Are you sure you want to re-enable the infinite continues glitch?"), gFonts.body);
         ty += 40;
-        if (Button("Yes", lx, ty, 94, 28)) {
+        if (Button(Tr("Yes"), lx, ty, 94, 28)) {
             CVarSetInteger("gEnhancements.ContinueGlitchWarned", 1);
             Port_Enh_SetContinueGlitchFixEnabled(0); // (saves the CVars)
             mContinueWarning = false;
         }
-        if (Button("No", lx + 104, ty, 94, 28)) {
+        if (Button(Tr("No"), lx + 104, ty, 94, 28)) {
             mContinueWarning = false;
         }
     }
@@ -2885,13 +3140,15 @@ class LauncherWindow : public Ship::GuiWindow {
     Port::Stadium2Save::Progress mSaveEdit, mSaveLoaded;
     bool mSaveEditorLoaded = false, mSaveEditorOk = false, mSaveEditorTestOpened = false;
     std::string mSaveEditorStatus;
+    bool mSaveEditorSaved = false; // the status says the save was written (green)
     void LoadSaveEditor() {
         std::string error;
         mSaveEditorOk = mSaveFile.Load(mState->save, &error);
         mSaveEditorLoaded = true;
+        mSaveEditorSaved = false;
         if (mSaveEditorOk) {
             mSaveEdit = mSaveLoaded = mSaveFile.Get();
-            mSaveEditorStatus = mSaveFile.HadRecord() ? "" : "No progress yet in this save: you start from a new game's.";
+            mSaveEditorStatus = mSaveFile.HadRecord() ? "" : Tr("No progress yet in this save: you start from a new game's.");
         } else {
             mSaveEditorStatus = error;
         }
@@ -2925,7 +3182,7 @@ class LauncherWindow : public Ship::GuiWindow {
     void SaveEditorRound(int i, float x, float y, float w) {
         using namespace Port::Stadium2Save;
         Round& r = mSaveEdit.rounds[i];
-        Section(x, y, w, i == 0 ? "ROUND 1" : "ROUND 2");
+        Section(x, y, w, i == 0 ? Tr("ROUND 1") : Tr("ROUND 2"));
         float ry = y + 28;
         const std::string n = std::to_string(i);
         // castle rooms: the value as bits (the Back Up Editor sets them all at once)
@@ -2937,18 +3194,18 @@ class LauncherWindow : public Ship::GuiWindow {
         };
         const Round full = ClearedRound();
         const Castle castles[] = {
-            { "Castle: Johto", &r.johto, full.johto, "GYM LEADER-JYOTO: one bit per Johto castle room beaten (bit 8 opens the Elite Four)" },
-            { "Castle: Kanto", &r.kanto, full.kanto, "GYM LEADER-KANTO: one bit per Kanto castle room beaten" },
-            { "Elite Four", &r.elite4, full.elite4, "ELITE FOUR: one bit per Elite Four battle won" },
+            { PORT_TR_NOOP("Castle: Johto"), &r.johto, full.johto, PORT_TR_NOOP("GYM LEADER-JYOTO: one bit per Johto castle room beaten (bit 8 opens the Elite Four)") },
+            { PORT_TR_NOOP("Castle: Kanto"), &r.kanto, full.kanto, PORT_TR_NOOP("GYM LEADER-KANTO: one bit per Kanto castle room beaten") },
+            { PORT_TR_NOOP("Elite Four"), &r.elite4, full.elite4, PORT_TR_NOOP("ELITE FOUR: one bit per Elite Four battle won") },
         };
         for (const Castle& c : castles) {
-            Text(x, ry + 4, c.label, gFonts.body);
+            Fit(x, ry + 4, 122, Tr(c.label), gFonts.body);
             ImGui::SetCursorScreenPos(P(x, ry));
             ImGui::InvisibleButton((std::string(c.label) + "##tip" + n).c_str(), ImVec2(120 * mScale, 26 * mScale));
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", c.hint);
+            if (ImGui::IsItemHovered()) Tip(Tr(c.hint));
             HexField(("##" + std::string(c.label) + n).c_str(), c.value, x + 126, ry, 70);
-            if (Button(("All##" + std::string(c.label) + n).c_str(), x + 204, ry, 46, 26)) *c.value = c.all;
-            if (Button(("None##" + std::string(c.label) + n).c_str(), x + 256, ry, 52, 26)) *c.value = 0;
+            if (Button(TrC("castle", "All"), x + 204, ry, 46, 26)) *c.value = c.all;
+            if (Button(TrC("castle", "None"), x + 256, ry, 52, 26)) *c.value = 0;
             ry += 32;
         }
         // cups: four bits each, as the Back Up Editor sets them
@@ -2956,11 +3213,11 @@ class LauncherWindow : public Ship::GuiWindow {
             const char* label;
             uint8_t* value;
         };
-        const Cup cups[] = { { "Little Cup", &r.littleCup }, { "Poké Cup", &r.pokeCup },
-                             { "Prime Cup", &r.primeCup }, { "Challenge Cup", &r.challengeCup } };
+        const Cup cups[] = { { PORT_TR_NOOP("Little Cup"), &r.littleCup }, { PORT_TR_NOOP("Poké Cup"), &r.pokeCup },
+                             { PORT_TR_NOOP("Prime Cup"), &r.primeCup }, { PORT_TR_NOOP("Challenge Cup"), &r.challengeCup } };
         for (int c = 0; c < 4; c++) {
             const float cx = x + (c % 2) * (w / 2), cy = ry + (c / 2) * 30;
-            Text(cx, cy + 5, cups[c].label, gFonts.small);
+            Fit(cx, cy + 5, 78, Tr(cups[c].label), gFonts.small);
             // Little Cup and Prime Cup have one division: the game checks only bit 0 (func_800560F0)
             const int divisions = (cups[c].value == &r.littleCup || cups[c].value == &r.primeCup) ? 1 : 4;
             for (int b = 0; b < divisions; b++) {
@@ -2969,77 +3226,77 @@ class LauncherWindow : public Ship::GuiWindow {
                     *cups[c].value = (uint8_t)(on ? (*cups[c].value | (1 << b)) : (*cups[c].value & ~(1 << b)));
                 }
                 if (ImGui::IsItemHovered()) {
-                    if (divisions == 1) ImGui::SetTooltip("%s: cleared (one division)", cups[c].label);
-                    else ImGui::SetTooltip("%s: cleared bit %d, one per division", cups[c].label, b);
+                    if (divisions == 1) Tip(TrF("{0}: cleared (one division)", Tr(cups[c].label)));
+                    else Tip(TrF("{0}: cleared bit {1}, one per division", Tr(cups[c].label), b));
                 }
             }
         }
         ry += 64;
         bool defeated = r.rivalDefeated != 0, arrives = r.rivalArrives != 0, intros = r.castleIntros != 0;
-        if (Check(("Rival defeated##" + n).c_str(), &defeated, x, ry)) r.rivalDefeated = defeated ? 1 : 0;
-        if (Check(("Rival waiting##" + n).c_str(), &arrives, x + 136, ry)) r.rivalArrives = arrives ? 1 : 0;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("RIVAL ARRIVES: the Rival waits in White City");
+        if (Check(Tr("Rival defeated"), &defeated, x, ry, 132)) r.rivalDefeated = defeated ? 1 : 0;
+        if (Check(Tr("Rival waiting"), &arrives, x + 136, ry, w - 136)) r.rivalArrives = arrives ? 1 : 0;
+        if (ImGui::IsItemHovered()) Tip(Tr("RIVAL ARRIVES: the Rival waits in White City"));
         ry += 28;
-        if (Check(("Intros seen##" + n).c_str(), &intros, x, ry)) r.castleIntros = intros ? 0xFF : 0;
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("GYMLEADER-DEMO: the castle's Team Rocket and Elite Four intros are skipped");
+        if (Check(Tr("Intros seen"), &intros, x, ry, 114)) r.castleIntros = intros ? 0xFF : 0;
+        if (ImGui::IsItemHovered()) Tip(Tr("GYMLEADER-DEMO: the castle's Team Rocket and Elite Four intros are skipped"));
         // the castle's Cup format (Continues in the Gym Leader Castle = Cup): its own progress, beside the save; shown
         // only while that format is chosen (the castle's Off / On formats use the save's own progress above)
         if (CVarGetInteger("gEnhancements.GlcContinues", 1) == 2) {
-        Text(x + 118, ry + 5, "Cup format", gFonts.small);
+        Fit(x + 118, ry + 5, 68, Tr("Cup format"), gFonts.small);
         ImGui::SetCursorScreenPos(P(x + 118, ry));
         ImGui::InvisibleButton(("Cup format##tip" + n).c_str(), ImVec2(66 * mScale, 26 * mScale));
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Continues in the Gym Leader Castle = Cup: the cups cleared in this round (kept in %s.glccup).\n"
-                              "The castle's scenes up to there count as seen. In the Cup format the Rival and Round 2 "
-                              "come only after all 5.", FileName(mState->save).c_str());
+            Tip(TrF("Continues in the Gym Leader Castle = Cup: the cups cleared in this round (kept in {0}.glccup).\n"
+                    "The castle's scenes up to there count as seen. In the Cup format the Rival and Round 2 "
+                    "come only after all 5.", FileName(mState->save)));
         }
         const int cupsNow = GlcCupCount(r.glcCup);
         const int cupsPick = Choice(("cups" + n).c_str(), { "0", "1", "2", "3", "4", "5" }, cupsNow, x + 188, ry, 18);
         if (cupsPick >= 0 && cupsPick != cupsNow) r.glcCup = GlcCupProgress(cupsPick);
         }
         ry += 34;
-        if (Button(("Clear the round##" + n).c_str(), x, ry, 130, 26)) {
+        if (Button(Tr("Clear the round"), x, ry, 130, 26)) {
             const uint8_t defeatedNow = r.rivalDefeated;
             r = full;
             r.rivalDefeated = defeatedNow;
             r.glcCup = GlcCupProgress(5);
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Every castle room and cup cleared; the Rival comes on the next White City visit");
-        if (Button(("Rival waiting##preset" + n).c_str(), x + 136, ry, 116, 26)) {
+        if (ImGui::IsItemHovered()) Tip(Tr("Every castle room and cup cleared; the Rival comes on the next White City visit"));
+        if (Button(Tr("Rival waiting"), x + 136, ry, 116, 26)) {
             r = full;
             r.rivalArrives = 1;
             r.rivalDefeated = 0;
             r.glcCup = GlcCupProgress(5);
         }
-        if (Button(("Reset##" + n).c_str(), x + 258, ry, 56, 26)) r = Round{};
+        if (Button(Tr("Reset"), x + 258, ry, 56, 26)) r = Round{};
     }
     void SaveEditorPanel(float x, float y, float w, float h) {
         using namespace Port::Stadium2Save;
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
-        Text(x + 14, y + 14, "SAVE EDITOR", gFonts.body, Theme::text);
-        Text(x + 130, y + 15, "Progress in " + FileName(mState->save) + " (the debug ROM's Back Up Editor fields)",
-             gFonts.small, Theme::dim);
+        PanelTitle(x, y, x + w - 308, Tr("SAVE EDITOR"), TrF("Progress in {0} (the debug ROM's Back Up Editor fields)", FileName(mState->save)));
         if (!mSaveEditorLoaded) LoadSaveEditor();
         const bool dirty = mSaveEditorOk && !SameProgress(mSaveEdit, mSaveLoaded);
         ImGui::BeginDisabled(!dirty);
-        if (Button("Revert", x + w - 308, y + 9, 94, 26)) {
+        if (Button(Tr("Revert"), x + w - 308, y + 9, 94, 26)) {
             mSaveEdit = mSaveLoaded;
             mSaveEditorStatus.clear();
         }
-        if (Button("Save", x + w - 208, y + 9, 94, 26)) {
+        if (Button(TrC("verb", "Save"), x + w - 208, y + 9, 94, 26)) {
             std::string error;
             mSaveFile.Set(mSaveEdit);
             if (mSaveFile.Save(mState->save, &error)) {
                 mSaveLoaded = mSaveEdit;
-                mSaveEditorStatus = "Saved. The previous save is kept in " + FileName(mState->save) + ".backups.";
+                mSaveEditorStatus = TrF("Saved. The previous save is kept in {0}.backups.", FileName(mState->save));
+                mSaveEditorSaved = true;
             } else {
                 mSaveEditorStatus = error;
+                mSaveEditorSaved = false;
             }
         }
         ImGui::EndDisabled();
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mSaveEditor = false;
             mSaveEditorLoaded = false;
         }
@@ -3054,26 +3311,26 @@ class LauncherWindow : public Ship::GuiWindow {
 
         // the save as a whole: the round switch and the Free Battle stages
         const float gx = x + 14 + 2 * (colW + 24);
-        Section(gx, y + 56, colW, "WHOLE SAVE");
+        Section(gx, y + 56, colW, Tr("WHOLE SAVE"));
         float gy = y + 84;
-        Text(gx, gy + 4, "Round played", gFonts.body);
-        const int round = Choice("round", { "Round 1", "Round 2" }, mSaveEdit.round2 ? 1 : 0, gx + 120, gy, 84);
+        Fit(gx, gy + 4, 112, Tr("Round played"), gFonts.body);
+        const int round = Choice("round", { Tr("Round 1"), Tr("Round 2") }, mSaveEdit.round2 ? 1 : 0, gx + 120, gy, 84);
         if (round >= 0) mSaveEdit.round2 = round == 1;
         gy += 40;
         int stages = 0;
         for (int b = 0; b < 30; b++) stages += (mSaveEdit.stages >> b) & 1;
-        Text(gx, gy + 4, "Free Battle stages: " + std::to_string(stages) + " of 30", gFonts.body);
+        Fit(gx, gy + 4, colW, TrF("Free Battle stages: {0} of 30", stages), gFonts.body);
         gy += 30;
-        if (Button("All stages", gx, gy, 110, 26)) mSaveEdit.stages = kAllStages;
-        if (Button("As loaded", gx + 116, gy, 100, 26)) mSaveEdit.stages = mSaveLoaded.stages;
+        if (Button(Tr("All stages"), gx, gy, 110, 26)) mSaveEdit.stages = kAllStages;
+        if (Button(Tr("As loaded"), gx + 116, gy, 100, 26)) mSaveEdit.stages = mSaveLoaded.stages;
         gy += 44;
-        Paragraph(gx, gy, colW, "Close the game before editing: the game writes the save itself. The values are the "
-                                "game's own bits; All sets what the Back Up Editor sets.", gFonts.small, Theme::dim);
+        Paragraph(gx, gy, colW, Tr("Close the game before editing: the game writes the save itself. The values are the "
+                                "game's own bits; All sets what the Back Up Editor sets."), gFonts.small, Theme::dim);
         if (!mSaveEditorStatus.empty()) {
             Paragraph(x + 14, y + h - 30, w - 28, mSaveEditorStatus, gFonts.small,
-                      mSaveEditorStatus.rfind("Saved", 0) == 0 ? Theme::green : Theme::dim);
+                      mSaveEditorSaved ? Theme::green : Theme::dim);
         } else if (dirty) {
-            Text(x + 14, y + h - 30, "Not saved yet.", gFonts.small, Theme::dim);
+            Text(x + 14, y + h - 30, Tr("Not saved yet."), gFonts.small, Theme::dim);
         }
     }
 
@@ -3083,9 +3340,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
-        Text(x + 14, y + 14, "CHEATS", gFonts.body, Theme::text);
-        Text(x + 90, y + 15, "All off unless ticked. Kept for the next start; never written to the N64 save.",
-             gFonts.small, Theme::dim);
+        PanelTitle(x, y, x + w - 208, Tr("CHEATS"), Tr("All off unless ticked. Kept for the next start; never written to the N64 save."));
         if (!mCheatsLoaded) {
             for (int p = 0; p < 4; p++) {
                 const char* codes = CVarGetString(Port::GbCheatKey(p).c_str(), "");
@@ -3094,12 +3349,12 @@ class LauncherWindow : public Ship::GuiWindow {
             mCheatsLoaded = true;
         }
         bool changed = false;
-        if (Button("All off", x + w - 208, y + 9, 94, 26)) {
+        if (Button(Tr("All off"), x + w - 208, y + 9, 94, 26)) {
             Port::ClearCheats();
             for (auto& codes : mGbCodes) codes[0] = '\0';
             changed = true;
         }
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mCheats = false;
             mCheatsLoaded = false;
         }
@@ -3107,7 +3362,7 @@ class LauncherWindow : public Ship::GuiWindow {
 
         // battle cheats (left): one row per cheat, a box per player
         const float lx = x + 14, cx = x + 268;
-        Text(lx, y + 56, "Stadium 2 battles", gFonts.body);
+        Fit(lx, y + 56, cx - lx - 8, Tr("Stadium 2 battles"), gFonts.body);
         for (int p = 0; p < 4; p++) {
             Text(cx + p * 44 + 2, y + 58, std::to_string(p + 1) + "P", gFonts.small, Theme::dim);
         }
@@ -3115,10 +3370,10 @@ class LauncherWindow : public Ship::GuiWindow {
         for (int c = 0; c < PORT_CHEAT_COUNT; c++) {
             const Port::CheatInfo& info = Port::Cheat(c);
             const std::string key = std::string("gCheats.") + info.key;
-            Text(lx, ry + 4, info.label, gFonts.body);
+            Fit(lx, ry + 4, cx - lx - 8, Tr(info.label), gFonts.body);
             ImGui::SetCursorScreenPos(P(lx, ry));
             ImGui::InvisibleButton((key + "##tip").c_str(), ImVec2(240 * mScale, 26 * mScale));
-            if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", info.hint);
+            if (ImGui::IsItemHovered()) Tip(Tr(info.hint));
             int mask = CVarGetInteger(key.c_str(), 0);
             for (int p = 0; p < 4; p++) {
                 bool on = (mask >> p) & 1;
@@ -3129,27 +3384,27 @@ class LauncherWindow : public Ship::GuiWindow {
                     else CVarClear(key.c_str());
                     changed = true;
                 }
-                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s for player %d", info.label, p + 1);
+                if (ImGui::IsItemHovered()) Tip(TrF("{0} for player {1}", Tr(info.label), p + 1));
             }
             ry += 30;
         }
-        Text(lx, ry + 6, "Players by controller port. The COM never gets them.", gFonts.small, Theme::dim);
+        Fit(lx, ry + 6, 480, Tr("Players by controller port. The COM never gets them."), gFonts.small, Theme::dim);
 
         // Game Boy cheats (right): GameShark codes per Transfer Pak
         const float gx = x + 520, gw = w - 520 - 14;
         dl->AddRectFilled(P(gx - 14, y + 52), P(gx - 13, y + h - 12), Hex(Theme::cardBorder));
-        Text(gx, y + 56, "Game Boy (GameShark codes)", gFonts.body);
+        Fit(gx, y + 56, gw, Tr("Game Boy (GameShark codes)"), gFonts.body);
         float gy = y + 82;
         for (int p = 0; p < 4; p++) {
             std::vector<std::string> errors;
             const auto codes = Port::ParseGbCheats(mGbCodes[p].data(), &errors);
-            Text(gx, gy + 4, "Pak " + std::to_string(p + 1), gFonts.body);
+            Fit(gx, gy + 4, 52, TrF("Pak {0}", p + 1), gFonts.body);
             ImGui::SetCursorScreenPos(P(gx + 56, gy));
             ImGui::SetNextItemWidth((gw - 56) * mScale);
             if (gFonts.body != nullptr) ImGui::PushFont(gFonts.body);
             ImGui::SetWindowFontScale(mScale);
             const std::string id = "##gbcodes" + std::to_string(p);
-            if (ImGui::InputTextWithHint(id.c_str(), "01VVLLHH codes, separated by spaces", mGbCodes[p].data(), mGbCodes[p].size(),
+            if (ImGui::InputTextWithHint(id.c_str(), Tr("01VVLLHH codes, separated by spaces"), mGbCodes[p].data(), mGbCodes[p].size(),
                                          ImGuiInputTextFlags_CharsUppercase)) {
                 if (mGbCodes[p][0] != '\0') CVarSetString(Port::GbCheatKey(p).c_str(), mGbCodes[p].data());
                 else CVarClear(Port::GbCheatKey(p).c_str());
@@ -3161,19 +3416,20 @@ class LauncherWindow : public Ship::GuiWindow {
             std::string status;
             uint32_t color = Theme::dim;
             if (!errors.empty()) {
-                status = "Not used: " + errors[0] + (errors.size() > 1 ? " (+" + std::to_string(errors.size() - 1) + ")" : "") +
-                         ". Codes are 01VVLLHH, address C000-DFFF.";
+                status = TrF("Not used: {0}. Codes are 01VVLLHH, address C000-DFFF.",
+                             errors[0] + (errors.size() > 1 ? " (+" + std::to_string(errors.size() - 1) + ")" : ""));
                 color = Theme::red;
             } else if (!codes.empty()) {
-                status = std::to_string(codes.size()) + (codes.size() == 1 ? " code" : " codes") +
-                         " for the cartridge in Transfer Pak " + std::to_string(p + 1);
+                status = codes.size() == 1 ? TrF("1 code for the cartridge in Transfer Pak {0}", p + 1)
+                                           : TrF("{0} codes for the cartridge in Transfer Pak {1}", codes.size(), p + 1);
             }
-            if (!status.empty()) Text(gx + 56, gy + 30, status, gFonts.small, color);
+            if (!status.empty()) Fit(gx + 56, gy + 30, gw - 56, status, gFonts.small, color);
             gy += 52;
         }
-        Text(gx, gy + 2, "Written to the Game Boy's work RAM every frame while the GB Tower", gFonts.small, Theme::red);
-        Text(gx, gy + 18, "runs that cartridge. If you save in the Game Boy game, what they", gFonts.small, Theme::red);
-        Text(gx, gy + 34, "changed (money, items, badges...) is kept in its cartridge save.", gFonts.small, Theme::red);
+        Hint(gx, gy + 2, gw, y + h - 6 - gy,
+             Tr("Written to the Game Boy's work RAM every frame while the GB Tower runs that cartridge. If you save in the "
+                "Game Boy game, what they changed (money, items, badges...) is kept in its cartridge save."),
+             Theme::red);
         if (changed) CVarSave();
     }
 
@@ -3181,9 +3437,8 @@ class LauncherWindow : public Ship::GuiWindow {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
-        Text(x + 14, y + 14, "SOUND", gFonts.body, Theme::text);
-        Text(x + 90, y + 15, "Changes apply at once and are kept for the next start.", gFonts.small, Theme::dim);
-        if (Button("Done", x + w - 108, y + 9, 94, 26)) {
+        PanelTitle(x, y, x + w - 108, Tr("SOUND"), Tr("Changes apply at once and are kept for the next start."));
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) {
             mSound = false;
         }
         dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
@@ -3193,7 +3448,7 @@ class LauncherWindow : public Ship::GuiWindow {
         const float lx = x + 14, sx = x + 150, sw = 250;
         float ry = y + 60;
         auto volume = [&](const char* name, const char* cvar, const char* hint) {
-            Text(lx, ry + 4, name, gFonts.body);
+            Fit(lx, ry + 4, sx - lx - 8, name, gFonts.body);
             int v = std::clamp(CVarGetInteger(cvar, 100), 0, 100);
             ImGui::SetCursorScreenPos(P(sx, ry));
             ImGui::SetNextItemWidth(sw * mScale);
@@ -3208,39 +3463,37 @@ class LauncherWindow : public Ship::GuiWindow {
                 ImDrawList* d = ImGui::GetWindowDrawList();
                 d->AddRectFilled(P(sx + 40, ry), P(sx + sw - 40, ry + 26), Hex(Theme::button), 5 * mScale);
                 d->AddRectFilled(P(sx + 40, ry), P(sx + 40 + (sw - 80) * v / 100.0f, ry + 26), Hex(0x2C4C80), 5 * mScale);
-                char pct[16];
-                snprintf(pct, sizeof pct, v == 0 ? "off" : "%d%%", v);
-                Text(sx + sw / 2 - 14, ry + 5, pct, gFonts.body);
+                Text(sx + sw / 2 - 14, ry + 5, v == 0 ? Tr("off") : (std::to_string(v) + "%").c_str(), gFonts.body);
                 ry += 44;
                 return;
             }
-            if (ImGui::SliderInt(id.c_str(), &v, 0, 100, v == 0 ? "off" : "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
+            if (ImGui::SliderInt(id.c_str(), &v, 0, 100, v == 0 ? Tr("off") : "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
                 CVarSetInteger(cvar, v);
                 changed = true;
             }
             ImGui::PopStyleColor(2);
-            if (ImGui::IsItemHovered() && hint != nullptr) ImGui::SetTooltip("%s", hint);
+            if (ImGui::IsItemHovered() && hint != nullptr) Tip(hint);
             ry += 44;
         };
-        volume("Master", "gSound.Master", "All sound, the Game Boy included");
-        volume("Music", "gSound.Music", "The game's songs");
-        volume("Sound effects", "gSound.Effects", "Menus, moves and the other effects");
-        volume("Voices", "gSound.Voices", "Pokémon cries and the announcer");
-        volume("Game Boy", "gSound.GameBoy", "The Game Boy games in the GB Tower");
+        volume(Tr("Master"), "gSound.Master", Tr("All sound, the Game Boy included"));
+        volume(Tr("Music"), "gSound.Music", Tr("The game's songs"));
+        volume(Tr("Sound effects"), "gSound.Effects", Tr("Menus, moves and the other effects"));
+        volume(Tr("Voices"), "gSound.Voices", Tr("Pokémon cries and the announcer"));
+        volume(Tr("Game Boy"), "gSound.GameBoy", Tr("The Game Boy games in the GB Tower"));
 
         // switches (right column)
         const float cx = x + 470, ox = x + 640;
         float oy = y + 60;
         auto option = [&](const char* name, const char* hint, const char* id, const std::vector<std::string>& labels,
                           int chosen, float bw) {
-            Text(cx, oy + 5, name, gFonts.body);
+            Fit(cx, oy + 5, ox - cx - 8, name, gFonts.body);
             const int c = Choice(id, labels, chosen, ox, oy, bw);
-            Text(cx, oy + 30, hint, gFonts.small, Theme::dim);
+            Hint(cx, oy + 30, x + w - 14 - cx, 40, hint);
             oy += 74;
             return c;
         };
         {
-            const int c = option("Sound", "Off silences everything (the game runs as before).", "snd-on", { "On", "Off" },
+            const int c = option(Tr("Sound"), Tr("Off silences everything (the game runs as before)."), "snd-on", { Tr("On"), Tr("Off") },
                                  CVarGetInteger("gSound.On", 1) != 0 ? 0 : 1, 64);
             if (c >= 0) {
                 CVarSetInteger("gSound.On", c == 0 ? 1 : 0);
@@ -3248,16 +3501,16 @@ class LauncherWindow : public Ship::GuiWindow {
             }
         }
         {
-            const int c = option("In the background", "Silent while another window is in front.", "snd-bg",
-                                 { "Play", "Mute" }, CVarGetInteger("gSound.MuteInBackground", 0) != 0 ? 1 : 0, 64);
+            const int c = option(Tr("In the background"), Tr("Silent while another window is in front."), "snd-bg",
+                                 { Tr("Play"), Tr("Mute") }, CVarGetInteger("gSound.MuteInBackground", 0) != 0 ? 1 : 0, 64);
             if (c >= 0) {
                 CVarSetInteger("gSound.MuteInBackground", c);
                 changed = true;
             }
         }
         {
-            const int c = option("Sound delay", "Long helps when the sound crackles on a slow PC.\nApplies when the game starts.",
-                                 "snd-delay", { "Short", "Normal", "Long" }, std::array<int, 3>{ 1, 0, 2 }[std::clamp(
+            const int c = option(Tr("Sound delay"), Tr("Long helps when the sound crackles on a slow PC.\nApplies when the game starts."),
+                                 "snd-delay", { Tr("Short"), Tr("Normal"), Tr("Long") }, std::array<int, 3>{ 1, 0, 2 }[std::clamp(
                                                                                CVarGetInteger("gSound.Delay", 0), 0, 2)],
                                  72);
             if (c >= 0) {
@@ -3269,7 +3522,7 @@ class LauncherWindow : public Ship::GuiWindow {
         // defaults
         const float by = y + h - 40;
         dl->AddRectFilled(P(x, by - 8), P(x + w, by - 7), Hex(Theme::cardBorder));
-        if (Button("Defaults", lx, by, 90, 28)) {
+        if (Button(Tr("Defaults"), lx, by, 90, 28)) {
             for (const char* cvar : { "gSound.Master", "gSound.Music", "gSound.Effects", "gSound.Voices", "gSound.GameBoy" }) {
                 CVarSetInteger(cvar, 100);
             }
@@ -3278,7 +3531,7 @@ class LauncherWindow : public Ship::GuiWindow {
             CVarSetInteger("gSound.Delay", 0);
             changed = true;
         }
-        Text(lx + 104, by + 7, "Stereo or mono: the game's own Options menu.", gFonts.small, Theme::dim);
+        Fit(lx + 104, by + 7, w - 132, Tr("Stereo or mono: the game's own Options menu."), gFonts.small, Theme::dim);
         if (changed) {
             Port::ApplySoundSettings();
             CVarSave();
@@ -3288,20 +3541,16 @@ class LauncherWindow : public Ship::GuiWindow {
     // Language: the game's text (and with a language ROM its announcer and signs): English (the US ROM), a European
     // ROM loaded beside it (the official script), or an AI translation of the US text (translation/en.csv)
     void LanguageButton(State& s, float x, float y) {
-        Text(x, y + 6, "Language", gFonts.small, Theme::dim);
+        Fit(x, y + 6, 48, Tr("Language"), gFonts.small, Theme::dim);
         const std::string code = LanguageRomCode(s.languageRom);
-        auto native = [](const std::string& c) {
-            std::string id = "LANGUAGE_NATIVE_";
-            for (char ch : c) id += (char)toupper((unsigned char)ch);
-            return std::string(Port::PortString(id.c_str(), "en"));
-        };
+        const auto native = NativeLanguageName;
         std::string label = "English";
         if (!code.empty()) {
-            label = native(code) + " (ROM)";
+            label = TrF("{0} (ROM)", native(code));
         } else if (!s.languageRom.empty()) {
-            label = "Unknown ROM";
+            label = Tr("Unknown ROM");
         } else if (HasAiTranslation(s.textLanguage)) {
-            label = native(s.textLanguage) + " (AI)";
+            label = TrF("{0} (AI)", native(s.textLanguage));
         }
         label += "##language";
         if (Button(label.c_str(), x + 58, y, 150, 26)) {
@@ -3309,14 +3558,13 @@ class LauncherWindow : public Ship::GuiWindow {
             ImGui::OpenPopup("##language-menu");
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip(!s.languageRom.empty() && code.empty()
-                                  ? "This ROM is not one the port knows: the game stays in English. Use the original "
-                                    "Spanish, French, German, Italian or Japanese Stadium 2 dump (.z64)."
-                                  : "ROM: the official text, signs and announcer from that country's Stadium 2 ROM "
-                                    "(the game still runs from the US ROM; the menu lists those next to the US ROM). AI: an AI "
-                                    "translation of the US text. "
-                                    "The game's Options > VOICE picks the announcer among the Stadium 2 ROMs next to "
-                                    "the US ROM or this one.");
+            Tip(!s.languageRom.empty() && code.empty()
+                    ? Tr("This ROM is not one the port knows: the game stays in English. Use the original Spanish, French, "
+                         "German, Italian or Japanese Stadium 2 dump (.z64).")
+                    : Tr("ROM: the official text, signs and announcer from that country's Stadium 2 ROM (the game still runs "
+                         "from the US ROM; the menu lists those next to the US ROM). AI: an AI translation of the US text. "
+                         "The game's Options > VOICE picks the announcer among the Stadium 2 ROMs next to the US ROM or this "
+                         "one."));
         }
         if (!s.languageRom.empty() && code.empty()) {
             ImGui::GetWindowDrawList()->AddCircleFilled(P(x + 52, y + 13), 3 * mScale, Hex(Theme::red));
@@ -3335,7 +3583,7 @@ class LauncherWindow : public Ship::GuiWindow {
             ImGui::Separator();
             for (const char* c : { "es", "fr", "de", "it", "pt", "jp", "ko" }) {
                 const bool on = s.languageRom.empty() && s.textLanguage == c;
-                if (ImGui::MenuItem((native(c) + " (AI translation)").c_str(), nullptr, on)) {
+                if (ImGui::MenuItem(TrF("{0} (AI translation)", native(c)).c_str(), nullptr, on)) {
                     s.languageRom.clear();
                     s.textLanguage = c;
                     mChanged = true;
@@ -3347,21 +3595,76 @@ class LauncherWindow : public Ship::GuiWindow {
             for (const auto& [c, path] : mRomsBeside) {
                 const bool on = !code.empty() && fs::u8path(s.languageRom) == fs::u8path(path);
                 listed = listed || on;
-                if (ImGui::MenuItem((native(c) + " (ROM)##" + path).c_str(), nullptr, on)) {
+                if (ImGui::MenuItem((TrF("{0} (ROM)", native(c)) + "##" + path).c_str(), nullptr, on)) {
                     s.languageRom = path;
                     mChanged = true;
                 }
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", path.c_str());
+                    Tip(path);
                 }
             }
-            const std::string romItem = code.empty() || listed ? std::string("Load a language ROM...")
-                                                               : native(code) + " (ROM): change...";
+            const std::string romItem = code.empty() || listed ? std::string(Tr("Load a language ROM..."))
+                                                               : TrF("{0} (ROM): change...", native(code));
             if (ImGui::MenuItem(romItem.c_str(), nullptr, !code.empty() && !listed)) {
                 Pick(&s.languageRom, false, kRomFilter, 2);
             }
             ImGui::SetWindowFontScale(1.0f);
             ImGui::EndPopup();
+        }
+    }
+
+    // The launcher's own language (the bottom bar's Language is the game's): the system's, or one of the eight
+    void LauncherLanguageButton(State& s, float x, float y, float w, float h) {
+        ImGui::BeginDisabled(mCapture >= 0);
+        if (Button(TrF("Launcher: {0}", NativeLanguageName(Port::LauncherLanguage())).c_str(), x, y, w, h,
+                   Handheld() ? gFonts.game : gFonts.body)) {
+            ImGui::OpenPopup("##launcher-language");
+        }
+        if (ImGui::IsItemHovered()) Tip(Tr("The language of this launcher. The game's own is Language, beside the ROM."));
+        ImGui::EndDisabled();
+        ImGui::SetNextWindowPos(P(x, y + h + 4), ImGuiCond_Always);
+        if (ImGui::BeginPopup("##launcher-language")) {
+            ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow()); // (as LanguageButton's menu)
+            ImGui::SetWindowFontScale(mScale);
+            auto item = [&](const std::string& label, const std::string& code) {
+                if (ImGui::MenuItem(label.c_str(), nullptr, s.launcherLanguage == code)) {
+                    s.launcherLanguage = code;
+                    ApplyLauncherLanguage(s);
+                    mChanged = true;
+                    mCheckFresh = false; // (Files & help's messages, in the new language)
+                    mToolsStatus.clear();
+                    mSetupResult.clear();
+                }
+            };
+            const std::string system = Port::SystemLanguage();
+            item(TrF("System ({0})", NativeLanguageName(system.empty() ? "en" : system)), "");
+            ImGui::Separator();
+            for (const char* code : hu_language_codes) item(NativeLanguageName(code), code);
+            ImGui::SetWindowFontScale(1.0f);
+            ImGui::EndPopup();
+        }
+    }
+    // the same for the D-pad: < the language >, stepping through the system's and the eight
+    void LauncherLanguageStepper(State& s, float x, float y, float w, float h) {
+        std::vector<std::string> codes = { "" };
+        codes.insert(codes.end(), std::begin(hu_language_codes), std::end(hu_language_codes));
+        const int n = (int)codes.size();
+        int cur = 0;
+        for (int i = 0; i < n; i++) {
+            if (codes[i] == s.launcherLanguage) cur = i;
+        }
+        int pick = cur;
+        if (Button("<##launcher-language", x, y, h, h, gFonts.game)) pick = (cur + n - 1) % n;
+        if (Button(">##launcher-language", x + w - h, y, h, h, gFonts.game)) pick = (cur + 1) % n;
+        const std::string name = NativeLanguageName(Port::LauncherLanguage());
+        const std::string label = cur == 0 ? TrF("System ({0})", name) : name;
+        ImGui::GetWindowDrawList()->AddRectFilled(P(x + h + 6, y), P(x + w - h - 6, y + h), Hex(Theme::button), 5 * mScale);
+        const float room = w - 2 * h - 24, tw = std::min(room, TextWidth(gFonts.game, label));
+        Fit(x + (w - tw) / 2, y + (h - 16) / 2, room, label, gFonts.game);
+        if (pick != cur) {
+            s.launcherLanguage = codes[pick];
+            ApplyLauncherLanguage(s);
+            mChanged = true;
         }
     }
 
@@ -3373,19 +3676,18 @@ class LauncherWindow : public Ship::GuiWindow {
     int mPromptStage = -1; // -1 not worked out yet, 0 none
     bool LanguagePromptOpen(const State& s) {
         if (mPromptStage < 0 && !s.languagePrompted && CheckRom(s.rom).empty()) {
-            mPromptStage = LanguagePromptKind(SystemLanguage(), GameLanguage(s)) != HU_LANGUAGE_PROMPT_NONE ? 1 : 0;
+            mPromptStage = LanguagePromptKind(Port::SystemLanguage(), GameLanguage(s)) != HU_LANGUAGE_PROMPT_NONE ? 1 : 0;
         }
         return mPromptStage > 0;
     }
 
     // design height of `t` wrapped to w
     float TextHeight(float w, const std::string& t, ImFont* font) {
-        const float size = font->FontSize * font->Scale * mScale;
-        return font->CalcTextSizeA(size, FLT_MAX, w * mScale, t.c_str()).y / mScale;
+        return font->CalcTextSizeA(FontUnits(font), FLT_MAX, 0, Wrap(font, w, t).c_str()).y;
     }
 
     void LanguagePrompt(State& s) {
-        const std::string locale = SystemLanguage(), game = GameLanguage(s);
+        const std::string locale = Port::SystemLanguage(), game = GameLanguage(s);
         const hu_language_prompt_kind kind = mPromptStage == 2 ? mPromptKind : LanguagePromptKind(locale, game);
         if (kind == HU_LANGUAGE_PROMPT_NONE) {
             mPromptStage = 0;
@@ -3395,8 +3697,6 @@ class LauncherWindow : public Ship::GuiWindow {
         // (after Yes the game is in the locale's language: the closing text still names the ROM's)
         const std::string rom = mPromptStage == 2 ? mPromptRom : game;
         mPromptRom = rom;
-        ImDrawList* dl = ImGui::GetWindowDrawList();
-        dl->AddRectFilled(P(0, 0), P(DesignW(), kH), 0xB0000000);
         auto in = [&](const char* id, const std::string& lang) { return PromptText(id, lang, locale, rom); };
         std::vector<std::string> paragraphs;
         std::vector<std::pair<std::string, int>> buttons; // label, what it does: 0 no, 1 yes, 2 OK
@@ -3414,6 +3714,63 @@ class LauncherWindow : public Ship::GuiWindow {
             for (const auto& lang : { locale, rom }) paragraphs.push_back(in("LANGUAGE_PROMPT_AFTER", lang));
             buttons = { { both("LANGUAGE_PROMPT_OK"), 2 } };
         }
+        const int pressed = PromptBox(paragraphs, buttons);
+        if (pressed < 0) return;
+        if (pressed == 1) {
+            s.textLanguage = locale; // the AI translation (the language ROM, if any, is left as it was)
+        }
+        s.languagePrompted = true;
+        mChanged = true;
+        mPromptStage = pressed == 2 ? 0 : 2;
+        mFocusReset = true;
+    }
+    hu_language_prompt_kind mPromptKind = HU_LANGUAGE_PROMPT_NONE;
+    std::string mPromptRom;
+
+    // How the Japanese ROM's text is shown, asked once in the launcher's language and in Japanese when that ROM is the
+    // game's language: the ROM is all kana, and kanji needs the port's own font. Graphics > Font has the setting.
+    bool JapanesePromptOpen(const State& s) {
+        return !s.japanesePrompted && CheckRom(s.rom).empty() && LanguageRomCode(s.languageRom) == "jp";
+    }
+    void JapanesePrompt(State& s) {
+        auto both = [](const char* english, const char* between) {
+            const std::string first = Tr(english), second = Port::LauncherText(english, "jp");
+            return first == second ? first : first + between + second;
+        };
+        std::vector<std::string> paragraphs;
+        const char* question = PORT_TR_NOOP("The Japanese game writes everything in kana, and its font has no kanji. Would you like "
+                                            "kanji, drawn in a custom font, or only kana, in the game's own font?");
+        const char* later = PORT_TR_NOOP("The kanji spellings are AI-generated. You can change this later under Graphics > Font.");
+        paragraphs.push_back(std::string(Tr(question)) + "\n" + Tr(later));
+        const std::string japanese = Port::LauncherText(question, "jp") + "\n" + Port::LauncherText(later, "jp");
+        if (japanese != paragraphs[0]) paragraphs.push_back(japanese);
+        const int pressed = PromptBox(paragraphs, { { both(PORT_TR_NOOP("Kanji, in a custom font"), "\n"), 1 },
+                                                    { both(PORT_TR_NOOP("Only kana, in the game's font"), "\n"), 0 } });
+        if (pressed < 0) return;
+        s.japaneseText = pressed;
+        s.japanesePrompted = true;
+        mChanged = true;
+        mFocusReset = true;
+    }
+
+    // One prompt at a time, the language first
+    bool PromptOpen(const State& s) {
+        return LanguagePromptOpen(s) || JapanesePromptOpen(s);
+    }
+    void Prompt(State& s) {
+        if (LanguagePromptOpen(s)) {
+            LanguagePrompt(s);
+        } else {
+            JapanesePrompt(s);
+        }
+    }
+
+    // A box over the launcher: the paragraphs (the first bright), then the buttons (label, value). The value of the
+    // button pressed this frame, -1 for none.
+    int PromptBox(const std::vector<std::string>& paragraphs, const std::vector<std::pair<std::string, int>>& buttons) {
+        int pressed = -1;
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(0, 0), P(DesignW(), kH), 0xB0000000);
         // the buttons one under the other at full width: the spec's Yes is long in some languages
         const float w = 660, x = (DesignW() - w) / 2, pad = 24, textW = w - 2 * pad, bh = 42;
         const float bw = buttons.size() == 1 ? 160 : textW;
@@ -3430,19 +3787,12 @@ class LauncherWindow : public Ship::GuiWindow {
         for (size_t i = 0; i < buttons.size(); i++) {
             const std::string label = buttons[i].first + "##language-prompt" + std::to_string(i);
             if (Button(label.c_str(), bx, ty, bw, bh, gFonts.body)) {
-                if (buttons[i].second == 1) {
-                    s.textLanguage = locale; // the AI translation (the language ROM, if any, is left as it was)
-                }
-                s.languagePrompted = true;
-                mChanged = true;
-                mPromptStage = buttons[i].second == 2 ? 0 : 2;
-                mFocusReset = true;
+                pressed = buttons[i].second;
             }
             ty += bh + 10;
         }
+        return pressed;
     }
-    hu_language_prompt_kind mPromptKind = HU_LANGUAGE_PROMPT_NONE;
-    std::string mPromptRom;
 
     void BottomBar(float x, float y, float w, float h) {
         State& s = *mState;
@@ -3452,63 +3802,63 @@ class LauncherWindow : public Ship::GuiWindow {
         Image("n64", x + 24, y + 20, 124, 80);
 
         std::string romError = CheckRom(s.rom);
-        Text(x + 168, y + 22, romError.empty() ? RomLabel() : (s.rom.empty() ? "No Stadium 2 ROM" : FileName(s.rom)),
+        Fit(x + 168, y + 22, 230, romError.empty() ? RomLabel(s.rom) : (s.rom.empty() ? Tr("No Stadium 2 ROM") : FileName(s.rom)),
              gFonts.game);
         if (romError.empty()) {
             dl->AddCircleFilled(P(x + 406, y + 33), 4 * mScale, Hex(Theme::green));
-            Text(x + 414, y + 26, "ROM OK", gFonts.body, Theme::green);
+            Text(x + 414, y + 26, Tr("ROM OK"), gFonts.body, Theme::green);
         } else {
             dl->AddCircleFilled(P(x + 406, y + 33), 4 * mScale, Hex(Theme::red));
-            Text(x + 414, y + 26, romError, gFonts.body, Theme::red);
+            Fit(x + 414, y + 26, 296, romError, gFonts.body, Theme::red);
         }
-        if (Button(s.rom.empty() ? "Load ROM" : "Change", x + 164, y + 56, 76, 26)) {
+        if (Button(s.rom.empty() ? Tr("Load ROM") : Tr("Change"), x + 164, y + 56, 76, 26)) {
             Pick(&s.rom, false, kRomFilter, 2);
         }
-        std::string saveName = "Save: " + FileName(s.save);
-        if (saveName.size() > 30) saveName = saveName.substr(0, 27) + "...";
-        Text(x + 250, y + 61, saveName, gFonts.small, Theme::dim);
-        if (Button("Import save", x + 450, y + 56, 100, 26)) {
+        std::string saveName = TrF("Save: {0}", FileName(s.save));
+        saveName = Clip(saveName, 30);
+        Fit(x + 250, y + 61, 194, saveName, gFonts.small, Theme::dim);
+        if (Button(Tr("Import save"), x + 450, y + 56, 100, 26)) {
             Pick(&s.save, false, kSaveFilter, 2, s.save, true);
         }
-        if (ImGui::IsItemHovered()) ImGui::SetTooltip("Import a raw 128 KiB Stadium 2 cartridge save (FlashRAM). A working copy is saved beside the launcher; the original is kept.");
+        if (ImGui::IsItemHovered()) Tip(Tr("Import a raw 128 KiB Stadium 2 cartridge save (FlashRAM). A working copy is saved beside the launcher; the original is kept."));
         LanguageButton(s, x + 562, y + 56);
-        if (Check("Debug", &s.debug, x + 164, y + 88) && !s.debug) {
+        if (Check(Tr("Debug"), &s.debug, x + 164, y + 88, 68) && !s.debug) {
             Port::ClearCheats(); // turning Debug off turns every cheat off (battle cheats and GameShark codes)
             mCheatsLoaded = false;
             mCheats = mSaveEditor = false;
             mChanged = true;
         }
-        if (Button(mSound ? "Players" : "Sound", x + 234, y + 86, 96, 26)) {
+        if (Button(mSound ? Tr("Players") : Tr("Sound"), x + 234, y + 86, 96, 26)) {
             mSound = !mSound;
             mCheats = mSaveEditor = false;
             mGraphics = mControls = mTools = mEnhancements = false;
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Volume of music, sound effects, voices and the Game Boy; mute in the background");
+            Tip(Tr("Volume of music, sound effects, voices and the Game Boy; mute in the background"));
         }
-        if (Button(mGraphics ? "Players" : "Graphics", x + 340, y + 86, 100, 26)) {
+        if (Button(mGraphics ? Tr("Players") : Tr("Graphics"), x + 340, y + 86, 100, 26)) {
             mGraphics = !mGraphics;
             mCheats = mSaveEditor = false;
             mControls = mTools = mSound = mEnhancements = false;
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Resolution, anti-aliasing, VSync, Smooth motion; a preset for slow graphics chips");
+            Tip(Tr("Resolution, anti-aliasing, VSync, Smooth motion; a preset for slow graphics chips"));
         }
-        if (Button(mControls ? "Players" : "Controls", x + 450, y + 86, 100, 26)) {
+        if (Button(mControls ? Tr("Players") : Tr("Controls"), x + 450, y + 86, 100, 26)) {
             mControls = !mControls;
             mCheats = mSaveEditor = false;
             mGraphics = mTools = mSound = mEnhancements = false;
         }
-        if (Button(mEnhancements ? "Players" : "Enhancements", x + 560, y + 86, 124, 26)) {
+        if (Button(mEnhancements ? Tr("Players") : Tr("Enhancements"), x + 560, y + 86, 124, 26)) {
             mEnhancements = !mEnhancements;
             mCheats = mSaveEditor = false;
             mGraphics = mControls = mTools = mSound = false;
         }
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Optional additions to the game from hippodrome-utils (on by default; each can be turned off)");
+            Tip(Tr("Optional additions to the game from hippodrome-utils (on by default; each can be turned off)"));
         }
         // the game picture's shape (the rest of the window gets black bars)
-        Text(x + 700, y + 91, "Screen", gFonts.small, Theme::dim);
+        Fit(x + 696, y + 91, 46, Tr("Screen"), gFonts.small, Theme::dim);
         for (int a = 0; a < 2; a++) {
             const bool on = s.aspect == a;
             if (ColorButton(a == 0 ? "4:3" : "16:9", x + 744 + a * 56, y + 86, 52, 26, on ? 0x23406B : Theme::button,
@@ -3517,7 +3867,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 mChanged = true;
             }
             if (ImGui::IsItemHovered()) {
-                ImGui::SetTooltip(a == 0 ? "The N64's picture shape" : "Widescreen: 3D scenes show more at the sides");
+                Tip(a == 0 ? Tr("The N64's picture shape") : Tr("Widescreen: 3D scenes show more at the sides"));
             }
         }
 
@@ -3525,7 +3875,7 @@ class LauncherWindow : public Ship::GuiWindow {
         {
             const int active = ActiveRenderer();
             const bool pending = s.renderer != active;
-            const std::string label = std::string("Renderer: ") + RendererName(s.renderer);
+            const std::string label = TrF("Renderer: {0}", RendererName(s.renderer));
             if (ColorButton(label.c_str(), x + 716, y + 16, 128, 24, pending ? 0x23406B : Theme::button,
                             pending ? 0x23406B : Theme::buttonHover)) {
                 const std::vector<int> ids = Renderers();
@@ -3535,29 +3885,29 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             const bool failed = mRendererFailed != 0 && s.renderer == mRendererFailed;
             if (ImGui::IsItemHovered()) {
-                std::string tip = "The graphics API the game draws with. A change applies when the game restarts.";
+                std::string tip = Tr("The graphics API the game draws with. A change applies when the game restarts.");
                 if (failed) {
-                    tip = mRendererFailedReason + "\nThe game uses " + RendererName(active) + ".";
+                    tip = mRendererFailedReason + "\n" + TrF("The game uses {0}.", RendererName(active));
                 } else if (pending) {
-                    tip += std::string("\nNow: ") + RendererName(active) + ".";
+                    tip += "\n" + TrF("Now: {0}.", RendererName(active));
                 }
-                ImGui::SetTooltip("%s", tip.c_str());
+                Tip(tip);
             }
             if (failed) {
-                Text(x + 716, y + 43, std::string(RendererName(s.renderer)) + " unavailable", gFonts.small, Theme::dim);
-                const std::string status = std::string("Active: ") + RendererName(active);
-                Text(x + 716, y + 63, status.c_str(), gFonts.small, Theme::dim);
+                Fit(x + 716, y + 43, 128, TrF("{0} unavailable", RendererName(s.renderer)), gFonts.small, Theme::dim);
+                const std::string status = TrF("Active: {0}", RendererName(active));
+                Fit(x + 716, y + 63, 128, status, gFonts.small, Theme::dim);
             } else if (pending) {
 #ifdef __ANDROID__
-                const std::string status = std::string("Active: ") + RendererName(active);
-                Text(x + 716, y + 43, status.c_str(), gFonts.small, Theme::dim);
+                const std::string status = TrF("Active: {0}", RendererName(active));
+                Fit(x + 716, y + 43, 128, status, gFonts.small, Theme::dim);
 #else
                 // the window picks its renderer only when it is created: Restart starts the launcher again with it
-                if (ColorButton("Restart", x + 716, y + 46, 128, 24, Theme::green, 0x37B24D)) {
+                if (ColorButton(Tr("Restart"), x + 716, y + 46, 128, 24, Theme::green, 0x37B24D)) {
                     *mRestart = true;
                 }
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("Restarts Diaulos with %s (your settings are kept).", RendererName(s.renderer));
+                    Tip(TrF("Restarts Diaulos with {0} (your settings are kept).", RendererName(s.renderer)));
                 }
 #endif
             }
@@ -3572,15 +3922,15 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8 * mScale);
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2 * mScale);
         ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 0.85f));
-        if (Button("PLAY", x + w - 206, y + 12, 182, 66, gFonts.play)) {
+        if (Button(Tr("PLAY"), x + w - 206, y + 12, 182, 66, gFonts.play)) {
             RequestPlay(s);
         }
         ImGui::PopStyleColor(5);
         ImGui::PopStyleVar(2);
         ImGui::EndDisabled();
-        Check("Auto-play", &s.autoPlay, x + w - 158, y + 86);
+        Check(Tr("Auto-play"), &s.autoPlay, x + w - 158, y + 86, 146);
         if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("Start the game directly next time (hold Shift while starting to see this launcher)");
+            Tip(Tr("Start the game directly next time (hold Shift while starting to see this launcher)"));
         }
         if (ImGui::IsKeyPressed(ImGuiKey_Enter) && romError.empty() && !mControls && !mTools && !mGraphics && !mSound &&
             !mEnhancements && !mCheats && !mSaveEditor) {
@@ -3752,13 +4102,13 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         ImDrawList* dl = ImGui::GetWindowDrawList();
         Text(24, 14, "diaulos", gFonts.title);
-        const char* pageName = mPage == kPageTransferPak ? "Transfer Pak" : mPage == kPageControls ? "Controls"
-                               : mPage == kPageGraphics ? "Graphics" : mPage == kPageSound ? "Sound"
-                               : mPage == kPageEnhancements ? "Enhancements" : mPage == kPageCheats ? "Cheats"
-                               : mPage == kPageSaveEditor ? "Save editor"
-                               : mPage == kPageLanguage ? "Language"
-                               : mPage == kPageGbSaveEditor ? "Game Boy save"
-                               : mPage == kPageTools ? "Files & help" : "";
+        const char* pageName = mPage == kPageTransferPak ? Tr("Transfer Pak") : mPage == kPageControls ? Tr("Controls")
+                               : mPage == kPageGraphics ? Tr("Graphics") : mPage == kPageSound ? Tr("Sound")
+                               : mPage == kPageEnhancements ? Tr("Enhancements") : mPage == kPageCheats ? Tr("Cheats")
+                               : mPage == kPageSaveEditor ? Tr("Save editor")
+                               : mPage == kPageLanguage ? Tr("Language")
+                               : mPage == kPageGbSaveEditor ? Tr("Game Boy save")
+                               : mPage == kPageTools ? Tr("Files & help") : "";
         Text(220, 17, pageName, gFonts.body, Theme::dim);
         dl->AddRectFilled(P(0, 50), P(DesignW(), 51), Hex(Theme::cardBorder));
 
@@ -3775,7 +4125,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 PlayerCard(i, 16 + i * (222 + 14), 62, 222, 366);
             }
             mDefaultFocus = 0;
-            if (Button("Back", 16, 444, 160, 48, gFonts.game)) {
+            if (Button(Tr("Back"), 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
         } else if (mPage == kPageGraphics || mPage == kPageSound || mPage == kPageEnhancements || mPage == kPageCheats ||
@@ -3786,22 +4136,22 @@ class LauncherWindow : public Ship::GuiWindow {
             else if (mPage == kPageSaveEditor) SaveEditorPanel(16, 62, DesignW() - 32, 366);
             else EnhancementsPanel(16, 62, DesignW() - 32, 366);
             mDefaultFocus = 2; // the first setting (0: the header's Files & help, 1: Done)
-            if (Button("Back", 16, 444, 160, 48, gFonts.game)) {
+            if (Button(Tr("Back"), 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
         } else if (mPage == kPageControls) {
             ControlsPanel(16, 62, DesignW() - 32, 366);
             mDefaultFocus = 0;
             ImGui::BeginDisabled(mCapture >= 0);
-            if (Button("Back", 16, 444, 160, 48, gFonts.game)) {
+            if (Button(Tr("Back"), 16, 444, 160, 48, gFonts.game)) {
                 GoToPage(kPageHome);
             }
             ImGui::EndDisabled();
         } else {
             HandheldHome();
         }
-        Text(24, 512, mPage == kPageHome ? "A  select     D-pad  move     touch works too"
-                                         : "A  select     D-pad  move     B  back",
+        Fit(24, 512, 910, mPage == kPageHome ? Tr("A  select     D-pad  move     touch works too")
+                                         : Tr("A  select     D-pad  move     B  back"),
              gFonts.small, Theme::dim);
         NavEndFrame();
     }
@@ -3811,15 +4161,16 @@ class LauncherWindow : public Ship::GuiWindow {
         const std::string code = LanguageRomCode(s.languageRom);
         const bool unknown = !s.languageRom.empty() && code.empty();
         const std::string active = GameLanguage(s);
-        const std::string source = !code.empty() ? " (ROM)" : active == "en" ? "" : " (AI)";
-        Text(24, 76, unknown ? "Unknown language ROM. Select another file." :
-             "Current language: " + LanguageName(active, "en") + source, gFonts.body, unknown ? Theme::red : Theme::text);
-        Text(24, 114, "US ROM and built-in AI translations", gFonts.body, Theme::dim);
+        const std::string name = LanguageName(active, Port::LauncherLanguage());
+        const std::string current = !code.empty() ? TrF("{0} (ROM)", name) : active == "en" ? name : TrF("{0} (AI)", name);
+        Fit(24, 76, 910, unknown ? Tr("Unknown language ROM. Select another file.") :
+             TrF("Current language: {0}", current), gFonts.body, unknown ? Theme::red : Theme::text);
+        Fit(24, 114, 910, Tr("US ROM and built-in AI translations"), gFonts.body, Theme::dim);
         int i = 0;
         for (const char* c : { "en", "es", "fr", "de", "it", "pt", "jp", "ko" }) {
             const bool selected = s.languageRom.empty() && active == c;
             if (selected) mDefaultFocus = (int)mNavItems.size();
-            if (ColorButton(LanguageName(c, "en").c_str(), 24 + (i % 4) * 230, 144 + (i / 4) * 62,
+            if (ColorButton(LanguageName(c, Port::LauncherLanguage()).c_str(), 24 + (i % 4) * 230, 144 + (i / 4) * 62,
                             218, 50, selected ? Theme::green : Theme::button, Theme::buttonHover)) {
                 s.languageRom.clear();
                 s.textLanguage = i == 0 ? "" : c;
@@ -3827,37 +4178,39 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             ++i;
         }
-        Text(24, 284, "Regional Stadium 2 ROMs supply official text, signs and commentary.", gFonts.body, Theme::dim);
+        Fit(24, 284, 910, Tr("Regional Stadium 2 ROMs supply official text, signs and commentary."), gFonts.body, Theme::dim);
         i = 0;
         for (const auto& [c, path] : mRomsBeside) {
             const bool selected = s.languageRom == path;
             if (selected) mDefaultFocus = (int)mNavItems.size();
-            if (ColorButton((LanguageName(c, "en") + "##" + path).c_str(), 24 + i * 184, 320, 172, 48,
+            if (ColorButton((LanguageName(c, Port::LauncherLanguage()) + "##" + path).c_str(), 24 + i * 184, 320, 172, 48,
                             selected ? Theme::green : Theme::button, Theme::buttonHover)) {
                 s.languageRom = path;
                 mChanged = true;
             }
             ++i;
         }
-        if (Button("Back", 24, 444, 160, 48, gFonts.game)) GoToPage(kPageHome);
-        if (Button("Load language ROM", 630, 444, 306, 48, gFonts.game)) Pick(&s.languageRom, false, kRomFilter, 2);
+        Fit(24, 393, 200, Tr("Language of this launcher"), gFonts.body, Theme::dim);
+        LauncherLanguageStepper(s, 240, 380, 380, 44);
+        if (Button(Tr("Back"), 24, 444, 160, 48, gFonts.game)) GoToPage(kPageHome);
+        if (Button(Tr("Load language ROM"), 630, 444, 306, 48, gFonts.game)) Pick(&s.languageRom, false, kRomFilter, 2);
     }
 
     void HandheldHome() {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
-        if (Check("Debug", &s.debug, 672, 14) && !s.debug) {
+        if (Check(Tr("Debug"), &s.debug, 672, 14, 122) && !s.debug) {
             Port::ClearCheats();
             mCheatsLoaded = false;
         }
-        Check("Auto-play", &s.autoPlay, 534, 14);
+        Check(Tr("Auto-play"), &s.autoPlay, 534, 14, 134);
         if (mAutoPlayDeadline > 0) {
             const double remaining = mAutoPlayDeadline - ImGui::GetTime();
             if (remaining <= 0) {
                 mAutoPlayDeadline = 0;
                 RequestPlay(s);
             } else {
-                Text(216, 16, "Play in " + std::to_string((int)std::ceil(remaining)) + "s  ·  Tap to cancel",
+                Fit(216, 16, 310, TrF("Play in {0}s  ·  Tap to cancel", (int)std::ceil(remaining)),
                      gFonts.body, Theme::green);
             }
         }
@@ -3866,18 +4219,18 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRect(P(cx, cy), P(cx + cw, cy + ch), Hex(Theme::cardBorder), 10 * mScale);
         Image("n64", cx + (cw - 190) / 2, cy + 50, 190, 134);
         std::string romError = CheckRom(s.rom);
-        Text(cx + 24, cy + 228, romError.empty() ? RomLabel() : (s.rom.empty() ? "No Stadium 2 ROM" : FileName(s.rom)),
+        Fit(cx + 24, cy + 228, cw - 48, romError.empty() ? RomLabel(s.rom) : (s.rom.empty() ? Tr("No Stadium 2 ROM") : FileName(s.rom)),
              gFonts.title);
         dl->AddCircleFilled(P(cx + 30, cy + 272), 5 * mScale, Hex(romError.empty() ? Theme::green : Theme::red));
-        Text(cx + 42, cy + 263, romError.empty() ? "ROM OK" : romError, gFonts.game, romError.empty() ? Theme::green : Theme::red);
-        std::string saveName = "Save: " + FileName(s.save);
-        if (saveName.size() > 40) saveName = saveName.substr(0, 37) + "...";
+        Fit(cx + 42, cy + 263, cw - 60, romError.empty() ? Tr("ROM OK") : romError, gFonts.game, romError.empty() ? Theme::green : Theme::red);
+        std::string saveName = TrF("Save: {0}", FileName(s.save));
+        saveName = Clip(saveName, 40);
         Text(cx + 24, cy + 296, saveName, gFonts.body, Theme::dim);
         const int romFocus = (int)mNavItems.size();
-        if (Button(s.rom.empty() ? "Load ROM" : "Change ROM", cx + 24, cy + 340, 190, 56, gFonts.game)) {
+        if (Button(s.rom.empty() ? Tr("Load ROM") : Tr("Change ROM"), cx + 24, cy + 340, 190, 56, gFonts.game)) {
             Pick(&s.rom, false, kRomFilter, 2);
         }
-        if (Button("Import save", cx + cw - 214, cy + 340, 190, 56, gFonts.game)) {
+        if (Button(Tr("Import save"), cx + cw - 214, cy + 340, 190, 56, gFonts.game)) {
             Pick(&s.save, false, kSaveFilter, 2, s.save, true);
         }
 
@@ -3892,7 +4245,7 @@ class LauncherWindow : public Ship::GuiWindow {
         ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 2 * mScale);
         ImGui::PushStyleColor(ImGuiCol_Border, ImVec4(1, 1, 1, 0.85f));
         mDefaultFocus = (int)mNavItems.size();
-        if (Button("PLAY", rx, cy, rw, 150, gFonts.play) && romError.empty()) {
+        if (Button(Tr("PLAY"), rx, cy, rw, 150, gFonts.play) && romError.empty()) {
             RequestPlay(s);
         }
         ImGui::PopStyleColor(5);
@@ -3907,25 +4260,25 @@ class LauncherWindow : public Ship::GuiWindow {
         float y = cy + 170;
         int on = 0;
         for (const GbSlot& g : s.gb) on += g.enabled && !g.rom.empty();
-        std::string pak = "Transfer Pak · " + (on == 0 ? std::string("off") : std::to_string(on) + " on");
+        const std::string pak = on == 0 ? Tr("Transfer Pak · off") : TrF("Transfer Pak · {0} on", on);
         if (Button(pak.c_str(), rx, y, bw, bh, gFonts.game)) {
             GoToPage(kPageTransferPak);
         }
-        if (Button("Controls", rx + bw + 14, y, bw, bh, gFonts.game)) {
+        if (Button(Tr("Controls"), rx + bw + 14, y, bw, bh, gFonts.game)) {
             GoToPage(kPageControls);
         }
         y += bh + 14;
-        if (Button("Graphics", rx, y, bw, bh, gFonts.game)) {
+        if (Button(Tr("Graphics"), rx, y, bw, bh, gFonts.game)) {
             GoToPage(kPageGraphics);
         }
-        if (Button(CVarGetInteger("gSound.On", 1) != 0 ? "Sound" : "Sound · off", rx + bw + 14, y, bw, bh, gFonts.game)) {
+        if (Button(CVarGetInteger("gSound.On", 1) != 0 ? Tr("Sound") : Tr("Sound · off"), rx + bw + 14, y, bw, bh, gFonts.game)) {
             GoToPage(kPageSound);
         }
         y += bh + 14;
-        if (Button("Enhancements", rx, y, bw, bh, gFonts.game)) {
+        if (Button(Tr("Enhancements"), rx, y, bw, bh, gFonts.game)) {
             GoToPage(kPageEnhancements);
         }
-        if (Button("Language", rx + bw + 14, y, bw, bh, gFonts.game)) {
+        if (Button(Tr("Language"), rx + bw + 14, y, bw, bh, gFonts.game)) {
             mRomsBeside = Port::FindLanguageRomsBeside(s.rom);
             GoToPage(kPageLanguage);
         }
@@ -3933,10 +4286,11 @@ class LauncherWindow : public Ship::GuiWindow {
         // what Graphics is set to, at a glance
         const Port::ResolutionSetting r = Port::GetResolutionSetting();
         const int cur = ResIndex(r);
-        const std::string res = cur >= 0 ? Port::ResolutionLabel(kResEntries[cur].mode, kResEntries[cur].value) : "Custom";
-        Text(rx + 4, y + 8, std::string("Screen ") + (s.aspect == 1 ? "16:9" : "4:3") + "  ·  " + res + "  ·  Smooth motion " +
-                                (s.smooth ? "on" : "off"), gFonts.small, Theme::dim);
-        Text(rx + 4, y + 28, "Setup check and exports: Files & help.", gFonts.small, Theme::dim);
+        const std::string res = cur >= 0 ? Port::ResolutionLabel(kResEntries[cur].mode, kResEntries[cur].value, true) : Tr("Custom");
+        Fit(rx + 4, y + 8, rw - 8, TrF(s.smooth ? PORT_TR_NOOP("Screen {0}  ·  {1}  ·  Smooth motion on")
+                                         : PORT_TR_NOOP("Screen {0}  ·  {1}  ·  Smooth motion off"),
+                                s.aspect == 1 ? "16:9" : "4:3", res), gFonts.small, Theme::dim);
+        Fit(rx + 4, y + 28, rw - 8, Tr("Setup check and exports: Files & help."), gFonts.small, Theme::dim);
         if (mDefaultFocus < 0) {
             mDefaultFocus = romFocus;
         }
@@ -4095,6 +4449,7 @@ void EnsureGameFonts() {
 
 std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool& restart) {
     State state = Load();
+    ApplyLauncherLanguage(state);
     bool play = false, quit = false;
 
     // start directly: the stored ROM, unless Shift is held (or it is no longer valid)
