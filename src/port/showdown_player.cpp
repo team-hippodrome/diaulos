@@ -10,7 +10,7 @@
 #include "showdown_replay.h"
 
 using nlohmann::json;
-namespace Names = ShowdownReplay;
+namespace Names = ShowdownReplay; // (only for ids of the game's own: rules->FindMove knows the others too)
 
 extern "C" {
 extern uint8_t* D_841951F8[2]; // teams: 0x18 header, 12 party rows of 0x58, then the battle state
@@ -257,7 +257,7 @@ class Player {
         if (mAttached) {
             mAttached = mAttackPending = false;
             func_84134CBC((uint8_t)side, 0);
-            func_84134DD8((uint8_t)mMove);
+            func_84134DD8(Shown());
             func_84136D40(0);
         } else {
             if (mMarker) Advance();
@@ -274,9 +274,9 @@ class Player {
         }
         mTargetReacted = true;
         if (reaction == kMissed) {
-            func_841246AC((uint8_t)side, (uint8_t)mMove);
+            func_841246AC((uint8_t)side, Shown());
         } else {
-            func_84124604((uint8_t)side, (uint8_t)mMove);
+            func_84124604((uint8_t)side, Shown());
             func_84134E30(reaction);
         }
         Advance();
@@ -294,7 +294,7 @@ class Player {
         if (mMarker) Advance();
         if (missed) func_84134E30(kMissed);
         func_84134CBC((uint8_t)mUser, 0);
-        func_84134DD8((uint8_t)mMove);
+        func_84134DD8(Shown());
         if (mHits > 1) func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
         func_84136D40(0);
         Advance();
@@ -350,6 +350,9 @@ class Player {
         mEffectiveness = kNormal;
     }
 
+    // The move whose animation the records ask for
+    uint8_t Shown() const { return (uint8_t)mBattle.rules->ShownMove(mMove); }
+
     void SetUser(int side, int move) {
         mUser = side;
         mMove = move;
@@ -359,7 +362,7 @@ class Player {
     }
 
     void Move(const json& e) {
-        const int move = Names::FindMove(Text(e, "move"));
+        const int move = mBattle.rules->FindMove(Text(e, "move"));
         uint8_t* state = D_84195208[mSide];
         const bool called = mUser == mSide && mCalled;
         const bool again = !called && mActing == mSide && mUser == mSide;
@@ -429,7 +432,7 @@ class Player {
             Line(mSide, 121, 6);
         } else if (reason == "disable") {
             Begin(mSide);
-            func_8004C54C(kMove, func_80062CE0((uint8_t)Names::FindMove(Text(e, "move"))));
+            func_8004C54C(kMove, func_80062CE0((uint8_t)mBattle.rules->FindMove(Text(e, "move"))));
             Say(mSide, 42);
             End(mSide);
         } else if (reason == "partiallytrapped") {
@@ -471,7 +474,7 @@ class Player {
         const bool fainted = GetHp(side) == 0;
         D_841951F8[0][1] = D_841951F8[1][1] = 0; // (no Pursuit of the engine's own)
         if (dragged) {
-            func_84124604((uint8_t)side, (uint8_t)mMove);
+            func_84124604((uint8_t)side, Shown());
             Advance();
         } else if (!fainted && !batonPass) {
             Battle_QueueHpLossFeedback((uint8_t)side);
@@ -488,7 +491,7 @@ class Player {
         memcpy(RowOf(side, row) + 0x26, &hp, 2);
         state[0x10] &= ~0x40;
         Battle_InitializeActivePokemon((uint8_t)side, (uint8_t)row);
-        const auto types = mBattle.rules->species.find(Names::SpeciesId(D_84195200[side][0]));
+        const auto types = mBattle.rules->species.find(mBattle.rules->SpeciesId(D_84195200[side][0]));
         if (types != mBattle.rules->species.end()) SetTypes(side, types->second.types);
         func_8412693C((uint8_t)side);
         Leaves(side);
@@ -541,7 +544,7 @@ class Player {
         FlushAttack();
         if (mUser >= 0 && mHit > 0 && mHits > 1) { // the next blow
             func_84134CBC((uint8_t)mUser, 0);
-            func_84134DD8((uint8_t)mMove);
+            func_84134DD8(Shown());
             func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
             func_84136D40(0);
             Advance();
@@ -566,7 +569,7 @@ class Player {
             if (hp < GetHp(side)) Learn(side);
             SetHp(side, hp, 2);
         }
-        func_84124604((uint8_t)side, (uint8_t)mMove);
+        func_84124604((uint8_t)side, Shown());
         if (substitute != 0) func_84134F78((uint8_t)side, 1);
         func_84136D40(2);
         Advance();
@@ -590,7 +593,7 @@ class Player {
         D_84195208[side][0x10] &= ~0x10;
         Subject(side);
         Say(side, 0x7B);
-        func_84134DD8((uint8_t)mMove);
+        func_84134DD8(Shown());
         func_84134CBC((uint8_t)side, 0x27);
         func_84136D40(3);
         Advance();
@@ -637,7 +640,7 @@ class Player {
         Begin(mSide);
         SetHp(mSide, hp);
         if (cause == "partiallytrapped") {
-            const int move = Names::FindMove(mFrom);
+            const int move = mBattle.rules->FindMove(mFrom);
             func_8004C54C(kMove2, func_80062CE0((uint8_t)move));
             Say(mSide, 161);
             End(mSide, move == 250 ? 80 : move == 83 ? 76 : move == 128 ? 88 : 69);
@@ -718,7 +721,7 @@ class Player {
         Say(mSide, bits == 7 ? 167 : status == "tox" ? 149 : bits == 8 ? 148 : bits == 0x10 ? 188 : bits == 0x20 ? 65 : 108);
         if (bits == 7) {
             if (mMarker) Advance();
-            func_84134DD8((uint8_t)mMove);
+            func_84134DD8(Shown());
             End(mSide, 12);
             mTargetReacted = true;
         } else if (mFromAbility) {
@@ -804,7 +807,7 @@ class Player {
         } else if (mTargetReacted) {
             End(side, 0x42);
         } else {
-            func_84124604((uint8_t)side, (uint8_t)mMove);
+            func_84124604((uint8_t)side, Shown());
             func_84134E00(8);
             func_84134E30(kNoDamage);
             mTargetReacted = true;
@@ -851,7 +854,7 @@ class Player {
         } else if (what == "disable" || what == "encore") {
             Begin(mSide);
             if (what == "disable") {
-                state[0x25] = (uint8_t)Names::FindMove(arg);
+                state[0x25] = (uint8_t)mBattle.rules->FindMove(arg);
                 state[0x15] = 8;
                 func_8004C54C(kMove2, func_80062CE0(state[0x25]));
             } else {
@@ -908,7 +911,7 @@ class Player {
             OwnLine(0x80);
         } else if (what == "mimic") {
             Begin(mSide, true);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(arg)));
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(arg)));
             Say(mSide, 0x85);
             End(mSide);
         } else {
@@ -929,7 +932,7 @@ class Player {
             Names::FindMove(what) == 128 || Names::FindMove(what) == 250) {
             if (mSilent) return;
             Begin(mSide);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(what)));
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(what)));
             Say(mSide, 162);
             End(mSide);
         } else if (what == "confusion") {
@@ -1056,7 +1059,7 @@ class Player {
             End(mSide);
         } else if (what == "spite") {
             Begin(mSide);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(arg)));
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(arg)));
             func_8004C594(1, args.size() > 1 ? atoi(args[1].get<std::string>().c_str()) : 0);
             Say(mSide, 0x98);
             EndReaction(mSide);
@@ -1066,7 +1069,7 @@ class Player {
             OwnLine(104);
         } else if (what == "sketch") {
             Begin(mSide, true);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)Names::FindMove(arg)));
+            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(arg)));
             Say(mSide, 46);
             End(mSide);
         } else if (what == "beatup") {
@@ -1262,7 +1265,7 @@ class Player {
         } else if (type == "-weather") {
             Weather(e);
         } else if (type == "-prepare") {
-            Prepare(Names::FindMove(Text(e, "move")));
+            Prepare(mBattle.rules->FindMove(Text(e, "move")));
         } else if (type == "-mustrecharge") {
             D_84195208[mSide][0x10] |= 0x20;
         } else if (type == "-singleturn" || type == "-singlemove") {
@@ -1308,7 +1311,7 @@ class Player {
             }
         } else if (type == "-anim") {
             D_84195208[mSide][0xF] &= ~0x70;
-            SetUser(mSide, Names::FindMove(Text(e, "move")));
+            SetUser(mSide, mBattle.rules->FindMove(Text(e, "move")));
             mAttackPending = true;
         } else if (type == "-message") {
             FlushAttack(true);

@@ -1,0 +1,12 @@
+{
+ "1P": [
+  { "species": "garchomp", "ability": "Sand Veil", "item": "leftovers", "moves": ["dragonclaw", "earthquake", "poisonjab", "substitute"] },
+  { "species": "charizard", "ability": "Blaze", "item": "", "moves": ["airslash", "flamethrower", "willowisp", "nastyplot"] },
+  { "species": "rotomwash", "ability": "Levitate", "item": "", "moves": ["thunderbolt", "hydropump", "voltswitch", "thunderwave"] }
+ ],
+ "2P": [
+  { "species": "lucario", "ability": "Inner Focus", "item": "", "moves": ["aurasphere", "closecombat", "swordsdance", "crunch"] },
+  { "species": "tyranitar", "ability": "Unnerve", "item": "", "moves": ["stoneedge", "crunch", "darkpulse", "transform"] },
+  { "species": "flabebe", "ability": "Flower Veil", "item": "", "moves": ["dazzlinggleam", "moonblast", "energyball", "psychic"] }
+ ]
+}

@@ -1,8 +1,9 @@
 // Writes a rules file for battles decided by Showdown (docs/SHOWDOWN_BATTLES.md, "Other rules"):
 //   node tools/showdown_rules/make_rules.mjs gen7 gen1
-// It asks the built simulator (pokemon-showdown-stateful) what of Stadium 2 exists under those rules: the Pokémon with
-// their types, abilities and other base stats, the moves with their types and all that is not as in Stadium 2 (docs,
-// "Moves"), the type chart, and what each item is called there.
+// It asks the built simulator (pokemon-showdown-stateful) what exists under those rules: the Pokémon with their types,
+// abilities and other base stats, the moves with their types and all that is not as in Stadium 2 (docs, "Moves"), the
+// type chart, and what each item of Stadium 2 is called there. Pokémon and moves that Stadium 2 does not have come after
+// its own, with a name and everything about them.
 import { createRequire } from 'node:module';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -22,7 +23,7 @@ const kBerries = {
 	mintberry: 'chestoberry', burntberry: 'aspearberry', iceberry: 'rawstberry', bitterberry: 'persimberry',
 	miracleberry: 'lumberry', mysteryberry: 'leppaberry',
 };
-// Metronome would call moves Stadium 2 does not have
+// Metronome would call moves with conditions the game cannot show
 const kBanned = { gen7: ['metronome'], gen1: [] };
 
 // The numbers of the game's move effects (pret/pokecrystal's move_effect_constants.asm), for the stats in this order
@@ -61,6 +62,51 @@ function effectsOf(move) {
 	}
 	if (move.forceSwitch) effects.push([28, 100]);
 	return effects;
+}
+
+// The same for a move Stadium 2 does not have, as far as the game's COM has a number for it
+const kStatus = { slp: 1, psn: 66, tox: 33, par: 67 }, kHeal = 32, kConfuse = 49, kDrain = 3, kRecoil = 48;
+function newEffectsOf(move) {
+	const effects = [];
+	if (move.category === 'Status') {
+		if (move.status in kStatus) effects.push([kStatus[move.status], 100]);
+		if (move.volatileStatus === 'confusion') effects.push([kConfuse, 100]);
+		if (move.heal) effects.push([kHeal, 100]);
+		for (const [stat, by] of Object.entries(move.boosts || {})) {
+			const own = move.target === 'self';
+			if (own === by > 0) effects.push([(own ? kRaise : kLower)[Math.min(Math.abs(by), 2)] + kStats.indexOf(stat), 100]);
+		}
+	} else {
+		if (move.drain) effects.push([kDrain, 100]);
+		if (move.recoil) effects.push([kRecoil, 100]);
+		effects.push(...effectsOf(move));
+	}
+	const known = effects.filter(effect => Number.isInteger(effect[0]));
+	return known.length ? known.slice(0, 2) : [[kNoEffect[move.category] ?? kNoEffect.other, 0]];
+}
+
+const nameOf = thing => thing.name.normalize('NFD').replace('\u2019', "'").replace(/[^ -~]/g, '').toUpperCase();
+
+function newRuleOf(dex, move) {
+	const effects = newEffectsOf(move);
+	const rule = {
+		name: nameOf(move), type: move.type, category: move.category === 'Status' ? undefined : move.category,
+		// (1: it depends, as the game's own table has it)
+		power: move.basePower || (move.category === 'Status' ? 0 : 1),
+		accuracy: move.accuracy === true ? 100 : move.accuracy, pp: move.pp,
+		effects: effects.map(effect => effect[0]), chance: effects.find(effect => effect[1] !== 100)?.[1] ?? 0,
+	};
+	const fails = failsOn(dex, move);
+	if (fails.length) rule.failsOn = fails;
+	return rule;
+}
+
+// Whether a Pokémon can be put in a team as it is, and is not just another look of its base species
+function isOwn(dex, mon) {
+	if (!mon.forme) return true;
+	if (mon.battleOnly || mon.isMega || mon.requiredItem || mon.requiredItems || mon.requiredMove || /Totem/.test(mon.forme)) return false;
+	const base = dex.species.get(mon.baseSpecies);
+	return `${mon.types}` !== `${base.types}` || JSON.stringify(mon.baseStats) !== JSON.stringify(base.baseStats);
 }
 
 // Types a move with a status or powder does nothing to (or, for a move with damage, its added status), other than by
@@ -110,19 +156,28 @@ for (const mod of process.argv.slice(2)) {
 	const has = thing => thing.exists && thing.gen <= dex.gen && !thing.isNonstandard;
 	const list = object => Object.entries(object).map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`).join(',\n');
 	const species = {}, moves = {}, items = {};
+	const stats = ({ hp, atk, def, spe, spa, spd }) => [hp, atk, def, spe, spa, spd];
+	const abilitiesOf = mon => Object.values(mon.abilities).filter(a => has(dex.abilities.get(a)));
 	for (const name of names('species')) {
 		const mon = dex.species.get(name);
 		if (!has(mon)) continue;
 		species[mon.id] = { types: mon.types };
-		const stats = ({ hp, atk, def, spe, spa, spd }) => [hp, atk, def, spe, spa, spd];
 		if (`${stats(mon.baseStats)}` !== `${stats(kStadium2.species.get(name).baseStats)}`) species[mon.id].baseStats = stats(mon.baseStats);
 		if (dex.gen < 3) continue;
-		species[mon.id].abilities = Object.values(mon.abilities).filter(a => has(dex.abilities.get(a)));
+		species[mon.id].abilities = abilitiesOf(mon);
 		species[mon.id].weight = mon.weightkg;
 	}
 	for (const name of names('move')) {
 		const move = dex.moves.get(name);
 		if (has(move) && !kBanned[mod].includes(move.id)) moves[move.id] = ruleOf(dex, move);
+	}
+	for (const mon of dex.species.all()) {
+		if (!has(mon) || species[mon.id] || !isOwn(dex, mon)) continue;
+		species[mon.id] = { name: nameOf(mon), types: mon.types, baseStats: stats(mon.baseStats), abilities: abilitiesOf(mon), weight: mon.weightkg };
+	}
+	for (const move of dex.moves.all()) {
+		if (has(move) && !moves[move.id] && !move.isZ && !move.isMax && !kBanned[mod].includes(move.id) && move.id !== 'struggle')
+			moves[move.id] = newRuleOf(dex, move);
 	}
 	if (dex.gen >= 2) {
 		for (const name of names('item')) {

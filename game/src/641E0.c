@@ -382,7 +382,7 @@ s32 func_8006443C(u8 arg0, u8 arg1, u8 arg2) {
     return func_80064248(arg0, arg1, arg2, 0x7F);
 }
 
-s32 func_80064474(arg0, arg1) u8 arg0; u16 arg1; { s32 index = arg0; u8 value; s32 threshold; if ((arg0 > 0) && (arg0 < 0xFC)) { value = D_80098313[index * 22]; if (value == 0xFF) return 0; if (value == 0) return 1; if (value == 0xFE) return 2; threshold = (((arg1 & 0xF000) >> 8) | ((arg1 & 0xF0) >> 4)) & 0xFF; if (value < threshold) return 1; return 2; } return 0; }
+s32 func_80064474(arg0, arg1) u8 arg0; u16 arg1; { s32 index = arg0; u8 value; s32 threshold; if (Port_ShowdownBattle_NoModel(arg0)) return 0; /* PORT: not the game's to tell */ if ((arg0 > 0) && (arg0 < 0xFC)) { value = D_80098313[index * 22]; if (value == 0xFF) return 0; if (value == 0) return 1; if (value == 0xFE) return 2; threshold = (((arg1 & 0xF000) >> 8) | ((arg1 & 0xF0) >> 4)) & 0xFF; if (value < threshold) return 1; return 2; } return 0; }
 
 u8 func_80064520(u16 arg0) {
     u8 value = ((arg0 & 0x6000) >> 7) | ((arg0 & 0x600) >> 5) |
@@ -418,6 +418,8 @@ s32 func_80064700(s32 arg0) {
 u16 Pokemon_GetDisplaySpecies(u8 *mon) {
     u16 result = 252;
 
+    // PORT: a rules file's Pokémon without a model is the Substitute's doll
+    if (Port_ShowdownBattle_NoModel(((unk_Pokemon_GetDisplaySpecies *)mon)->unk_00)) return result;
     if (((unk_Pokemon_GetDisplaySpecies *)mon)->unk_1E & 1) {
         result = 253;
     } else {

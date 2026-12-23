@@ -62,6 +62,11 @@ int Port_ShowdownBattle_SelfdestructHalves(void);
 int Port_ShowdownBattle_HiddenPowerType(int own);
 int Port_ShowdownBattle_SpeciesType(int species, int second, int own);
 int Port_ShowdownBattle_BaseStat(int species, int stat); // -1: the game's own
+// A Pokémon or move the game does not have goes by a number of the game's that the battle has no other use for. Its name
+// (null: the number is the game's own), and whether the Pokémon is shown as the Substitute's doll for want of a model
+const char* Port_ShowdownBattle_SpeciesName(int species);
+const char* Port_ShowdownBattle_MoveName(int move);
+int Port_ShowdownBattle_NoModel(int species);
 const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own); // attacker, defender, times 10; ends with 0xFF
 // Fairy in the battle's menus (showdown_fairy.c): its colour on a move's button, and its label
 void Port_ShowdownBattle_FairyColor(unsigned char alpha);
@@ -80,6 +85,7 @@ int Port_ShowdownBattle_PlayResidual(void);
 // The game declares the winner (0 1P, 1 2P, 2 a draw); the battle screen closes
 void Port_ShowdownBattle_Won(int winner);
 void Port_ShowdownBattle_End(void);
+void Port_ShowdownBattle_AfterResults(void); // the results are off the screen: the borrowed numbers are the game's again
 // What the simulator did cannot be shown: writes why into the suspend record and stops the program
 void Port_ShowdownBattle_Gap(const char* what);
 

@@ -77,15 +77,16 @@ The data folder's `showdown/` holds:
 `PORT_SHOWDOWN_RULES=<file>` fights the battle with the rules in a rules file instead of Stadium 2's. This is a test of
 what a mod could define, so it is not in the launcher. Two files are in `tools/showdown_rules/`:
 
-- `gen7.json`: every Pokémon, every move but Metronome, and the items that still exist in Gen 7, with abilities, the
-  Fairy type and Gen 7's type chart. Gen 2's berries go by their later names in the simulator (Gold Berry is Sitrus
-  Berry) and keep their Stadium 2 names on screen.
+- `gen7.json`: Gen 7's Pokémon and moves (all but Metronome), those that Stadium 2 lacks too, and the items of Stadium 2
+  that still exist, with abilities, the Fairy type and Gen 7's type chart. Gen 2's berries go by their later names in
+  the simulator (Gold Berry is Sitrus Berry) and keep their Stadium 2 names on screen.
 - `gen1.json`: the first 151 Pokémon and Gen 1's moves, without items.
 
 `node tools/showdown_rules/make_rules.mjs gen7 gen1` writes them again from the built simulator. A file holds the
-simulator's format and, for everything Stadium 2 has that exists there, its name, types, abilities and all that is not
-as in Stadium 2, and the type chart. At the start of a battle, moves and items that do not exist are taken away, a Pokémon that does not exist stops
-the battle, and each Pokémon gets its first ability.
+simulator's format, the type chart and, for everything Stadium 2 has that exists there, its types, abilities and all
+that is not as in Stadium 2. What Stadium 2 does not have is there in full, with a `name` for the screen. At the start
+of a battle, moves and items that do not exist are taken away, a Pokémon that does not exist stops the battle, and each
+Pokémon gets its first ability.
 
 A battle with a rules file does not run the game's engine and steer it, because the engine follows Gen 2's rules even
 when every roll is given to it: of 20 random battles steered that way, all 20 had gaps. Instead
@@ -94,12 +95,27 @@ The comparison above still runs after every step. The type chart, the types of m
 have, and the stats that the menus and the COM read all come from the rules. The Fairy label and its colour are the port's
 (`src/port/showdown_fairy.c`).
 
+### Pokémon and moves that Stadium 2 does not have
+
+They are played with stand-ins, and the simulator still decides everything about them:
+
+- A Pokémon without a model is shown as the Substitute doll: on the field, in the portraits, on the cards and in the
+  results. Its name is cut to the ten letters the game has room for.
+- A move without an animation plays Pound's. A Pokémon with a model does its own Pound; the doll stands still while the
+  effects play.
+
+The game keeps a Pokémon and a move in one byte, so in a battle such a Pokémon or move borrows a number of the game's that
+neither team uses (`Rules::FindSpecies` and `FindMove` in `src/port/showdown_rules.cpp`). `suspend.json` keeps who has
+which number. The game has them back when the results screen closes. `tools/showdown_rules/teams/fallbacks.json` has two
+teams to see all this with.
+
 ### Moves
 
 A move in a rules file says only what is not as in Stadium 2, besides its type:
 
 | Key | What it is |
 | --- | --- |
+| `name` | For a move Stadium 2 does not have: what the screen calls it |
 | `category` | `Physical` or `Special`. Without it the move's type decides, as before Gen 4 |
 | `power`, `accuracy` (in %), `pp` | As in Showdown, `pp` without PP Ups |
 | `effects` | Up to two of the game's effect numbers (pokecrystal's `move_effect_constants.asm`); 0 is none |
@@ -122,7 +138,9 @@ an error at a move whose change these keys cannot tell.
 - The game has room for 63 PP, so a move with 64 (40 and three PP Ups, since Gen 3) shows 63.
 - Special Attack and Special Defense are both on screen in Gen 1, with the same value.
 - The Fairy label is only in English. So are the lines for abilities, which the game has no text for.
-- Only Pokémon, moves and items that Stadium 2 has can be used: it has no models or animations for others.
+- Only items that Stadium 2 has can be used.
+- A new move can do things that the player has nothing for, such as Focus Punch losing its focus, Doom Desire or a
+  terrain. That is a gap, as above.
 
 ## Testing
 

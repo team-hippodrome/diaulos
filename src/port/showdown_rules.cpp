@@ -3,6 +3,7 @@
 #include <nlohmann/json.hpp>
 
 #include <algorithm>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 
@@ -13,8 +14,103 @@ using nlohmann::json;
 
 namespace ShowdownRules {
 
+namespace {
+
+constexpr int kPound = 1;
+
+// Moves whose numbers the engine, its texts and the COM treat like any other's
+constexpr uint8_t kPlainMoves[] = { 5,   15,  22,  25,  33,  55,  56,  65,  88,  127, 224, 3,   4,   7,   8,   9,   24,  27,
+                                    29,  31,  34,  36,  38,  40,  41,  42,  51,  52,  53,  58,  59,  60,  61,  62,  66,  67,
+                                    72,  84,  85,  93,  98,  124, 126, 129, 131, 141, 146, 154, 157, 158, 181, 183, 189, 190,
+                                    192, 196, 198, 202, 209, 211, 223, 225, 231, 232, 233, 242, 246, 247 };
+// Species that code or a name treats apart: Pikachu, Nidoran F and M, Ditto, Unown
+constexpr int kSpecialSpecies[] = { 25, 29, 32, 132, 201 };
+
+std::string Id(const std::string& name) {
+    std::string id;
+    for (unsigned char c : name)
+        if (isalnum(c)) id += (char)tolower(c);
+    return id.rfind("hiddenpower", 0) == 0 ? "hiddenpower" : id; // ("hiddenpowerice70")
+}
+
+std::string Upper(std::string text) {
+    for (char& c : text) c = (char)toupper((unsigned char)c);
+    return text;
+}
+
+int NumberOf(const std::map<int, std::string>& standIns, const std::string& id) {
+    for (auto& entry : standIns)
+        if (entry.second == id) return entry.first;
+    return 0;
+}
+
+} // namespace
+
+std::string Rules::SpeciesId(int number) const {
+    const auto it = speciesStandIns.find(number);
+    return it != speciesStandIns.end() ? it->second : ShowdownReplay::SpeciesId(number);
+}
+
+std::string Rules::MoveId(int move) const {
+    const auto it = moveStandIns.find(move);
+    return it != moveStandIns.end() ? it->second : ShowdownReplay::MoveId(move);
+}
+
+int Rules::FindSpecies(const std::string& name) {
+    const std::string id = Id(name);
+    if (const int number = NumberOf(speciesStandIns, id)) return number;
+    const int own = ShowdownReplay::FindSpecies(name);
+    if (own != 0 || native || species.count(id) == 0) return own;
+    for (int number = 1; number < 252; number++) {
+        if (speciesUsed[number] || std::count(std::begin(kSpecialSpecies), std::end(kSpecialSpecies), number)) continue;
+        StandInSpecies(number, id);
+        return number;
+    }
+    return 0;
+}
+
+int Rules::FindMove(const std::string& name) {
+    const std::string id = Id(name);
+    if (const int number = NumberOf(moveStandIns, id)) return number;
+    const int own = ShowdownReplay::FindMove(name);
+    if (native || id.empty() || (own != 0 && moveStandIns.count(own) == 0)) return own;
+    for (int number : kPlainMoves) { // (or a move called in the middle of the battle whose number is taken by now)
+        if (movesUsed[number]) continue;
+        StandInMove(number, id, name);
+        return number;
+    }
+    return kPound; // more than two teams can have
+}
+
+void Rules::StandInSpecies(int number, const std::string& id) {
+    speciesStandIns[number] = id;
+    speciesUsed.at(number) = true;
+    Species& entry = species[id];
+    if (entry.name.empty()) entry.name = Upper(id);
+    entry.name.resize(std::min<size_t>(entry.name.size(), 10)); // the game has room for ten letters
+    while (entry.name.size() > 1 && (entry.name.back() == '-' || entry.name.back() == ' ')) entry.name.pop_back();
+    if (!entry.types.empty()) speciesTypes[number] = { (uint8_t)TypeId(entry.types.front()), (uint8_t)TypeId(entry.types.back()) };
+}
+
+void Rules::StandInMove(int number, const std::string& id, const std::string& name) {
+    moveStandIns[number] = id;
+    movesUsed.at(number) = true;
+    const auto entry = moves.find(id);
+    Move& move = entry != moves.end() ? entry->second : calledMoves[id];
+    if (move.name.empty()) move.name = Upper(name);
+    moveData[number] = &move;
+    moveTypes[number] = move.type;
+}
+
+int Rules::ShownMove(int move) const {
+    const auto it = moveStandIns.find(move);
+    if (it == moveStandIns.end()) return move;
+    const int own = ShowdownReplay::FindMove(it->second);
+    return own != 0 ? own : kPound;
+}
+
 bool Rules::HasMove(int move) const {
-    return native || moves.count(ShowdownReplay::MoveId(move)) != 0;
+    return native || moves.count(MoveId(move)) != 0;
 }
 
 int Rules::MaxPp(int move, int basePp, int ppUps) const {
@@ -24,7 +120,7 @@ int Rules::MaxPp(int move, int basePp, int ppUps) const {
 }
 
 int Rules::WeightPower(int id) const {
-    const auto mon = species.find(ShowdownReplay::SpeciesId(id));
+    const auto mon = species.find(SpeciesId(id));
     const double weight = mon != species.end() ? mon->second.weight : 0;
     return weight >= 200 ? 120 : weight >= 100 ? 100 : weight >= 50 ? 80 : weight >= 25 ? 60 : weight >= 10 ? 40 : 20;
 }
@@ -50,6 +146,8 @@ int TypeId(const std::string& name) {
 static Move ReadMove(const json& entry) {
     const auto of255 = [&](const char* key) { return entry.contains(key) ? entry[key].get<int>() * 255 / 100 : -1; };
     Move move;
+    move.name = entry.value("name", "");
+    move.type = (uint8_t)TypeId(entry.at("type"));
     move.power = entry.value("power", -1);
     move.pp = entry.value("pp", -1);
     move.accuracy = of255("accuracy");
@@ -75,17 +173,19 @@ bool Load(const std::string& path, Rules& rules, std::string& error) {
         rules.format = file.at("format");
         rules.gen = file.at("gen");
         for (auto& mon : file.at("species").items())
-            rules.species[mon.key()] = { mon.value().at("types"), mon.value().value("abilities", std::vector<std::string>()),
+            rules.species[mon.key()] = { mon.value().value("name", ""), mon.value().at("types"), mon.value().value("abilities", std::vector<std::string>()),
                                          mon.value().value("weight", 0.0), mon.value().value("baseStats", std::vector<int>()) };
         rules.items = file.at("items").get<std::map<std::string, std::string>>();
         for (auto& mon : rules.species) {
-            auto& types = rules.speciesTypes.at(ShowdownReplay::FindSpecies(mon.first));
-            types = { (uint8_t)TypeId(mon.second.types.front()), (uint8_t)TypeId(mon.second.types.back()) };
+            const int id = ShowdownReplay::FindSpecies(mon.first); // (0: a stand-in gets them when it comes into a battle)
+            if (id != 0) rules.speciesTypes[id] = { (uint8_t)TypeId(mon.second.types.front()), (uint8_t)TypeId(mon.second.types.back()) };
         }
         for (auto& entry : file.at("moves").items()) {
             const int id = ShowdownReplay::FindMove(entry.key());
-            rules.moveTypes.at(id) = (uint8_t)TypeId(entry.value().at("type"));
-            rules.moveData.at(id) = &(rules.moves[entry.key()] = ReadMove(entry.value()));
+            const Move& move = rules.moves[entry.key()] = ReadMove(entry.value());
+            if (id == 0) continue;
+            rules.moveTypes[id] = move.type;
+            rules.moveData[id] = &move;
         }
         for (auto& attacker : file.at("typeChart").items())
             for (auto& defender : attacker.value().items())

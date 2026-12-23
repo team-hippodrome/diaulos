@@ -372,7 +372,7 @@ std::string AbilityOf(int side, int row) {
 void SetSpecies(uint8_t* row, int species) {
     row[0] = (uint8_t)species;
     memset(row + 0x34, 0, 11);
-    strncpy(reinterpret_cast<char*>(row + 0x34), func_800647C8(species), 10);
+    strncpy(reinterpret_cast<char*>(row + 0x34), sRules.speciesStandIns.count(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : func_800647C8(species), 10);
     func_800619E8(row);
     Put(row, 0x26, U16(row, 0x28));
 }
@@ -388,6 +388,12 @@ void LoadTeams(const char* path) {
     try {
         std::ifstream in(fs::u8path(path), std::ios::binary);
         const json file = json::parse(in);
+        for (int side = 0; side < 2; side++) { // what the game has keeps its own number
+            for (const json& mon : file.value(kPlayer[side], json::array())) {
+                sRules.speciesUsed[Names::FindSpecies(mon.at("species"))] = true;
+                for (const json& move : mon.at("moves")) sRules.movesUsed[Names::FindMove(move)] = true;
+            }
+        }
         for (int side = 0; side < 2; side++) {
             uint8_t* team = D_841951F8[side];
             int i = 0;
@@ -395,9 +401,11 @@ void LoadTeams(const char* path) {
                 if (i == 6) break;
                 uint8_t* row = RowOf(side, i);
                 if (i >= team[8]) memcpy(row, RowOf(side, 0), 0x58);
-                SetSpecies(row, Names::FindSpecies(mon.at("species")));
+                const int species = sRules.FindSpecies(mon.at("species"));
+                if (species == 0) Crash(mon["species"].get<std::string>() + " does not exist in " + sRules.name, false);
+                SetSpecies(row, species);
                 for (int m = 0; m < 4; m++)
-                    SetMove(row, m, m < (int)mon.at("moves").size() ? Names::FindMove(mon["moves"][m]) : 0);
+                    SetMove(row, m, m < (int)mon.at("moves").size() ? sRules.FindMove(mon["moves"][m]) : 0);
                 row[1] = (uint8_t)sRules.FindItem(mon.value("item", ""));
                 s.abilities[side][i++] = mon.value("ability", "");
             }
@@ -413,9 +421,9 @@ void ApplyRules() {
     for (int side = 0; side < 2; side++) {
         for (int i = 0; i < D_841951F8[side][8]; i++) {
             uint8_t* row = RowOf(side, i);
-            const auto mon = sRules.species.find(Names::SpeciesId(row[0]));
+            const auto mon = sRules.species.find(sRules.SpeciesId(row[0]));
             if (mon == sRules.species.end())
-                Crash(Names::SpeciesId(row[0]) + " does not exist in " + sRules.name, false);
+                Crash(sRules.SpeciesId(row[0]) + " does not exist in " + sRules.name, false);
             int kept = 0;
             for (int m = 0; m < 4; m++) {
                 if (row[2 + m] == 0 || !sRules.HasMove(row[2 + m])) continue;
@@ -439,7 +447,7 @@ std::string NameOf(int side, const uint8_t* row, const std::vector<std::string>&
     std::string name;
     for (const char* p = text; *p; p++)
         if (*p != '|' && *p != ',' && *p != '\n') name += *p;
-    if (name.empty()) name = Names::SpeciesId(row[0]);
+    if (name.empty()) name = sRules.SpeciesId(row[0]);
     // the simulator finds an event's Pokémon in the team by its name, so each name is used once in a team
     std::string unique = name;
     for (int n = 2; std::find(used.begin(), used.end(), unique) != used.end(); n++) unique = name + " " + std::to_string(n);
@@ -472,7 +480,7 @@ json TeamOf(int side) {
         json moves = json::array(), pp = json::array(), ppUps = json::array();
         for (int m = 0; m < 4; m++) {
             if (row[2 + m] == 0) continue;
-            moves.push_back(Names::MoveId(row[2 + m]));
+            moves.push_back(sRules.MoveId(row[2 + m]));
             pp.push_back(row[0x18 + m] & 0x3F);
             ppUps.push_back(row[0x18 + m] >> 6);
         }
@@ -480,14 +488,14 @@ json TeamOf(int side) {
         names.push_back(name);
         const bool shiny = def == 10 && spe == 10 && spc == 10 && (atk & 2) != 0;
         out.push_back({ { "name", name },
-                        { "species", Names::SpeciesId(row[0]) },
+                        { "species", sRules.SpeciesId(row[0]) },
                         { "item", sRules.ItemName(row[1]) },
                         { "ability", AbilityOf(side, rowIndex) },
                         { "moves", moves },
                         { "pp", pp },
                         { "ppUps", ppUps },
                         { "nature", "" },
-                        { "gender", std::string(1, Names::Gender(row[0], atk)) },
+                        { "gender", sRules.speciesStandIns.count(row[0]) ? "" : std::string(1, Names::Gender(row[0], atk)) },
                         { "level", row[0x1D] },
                         { "shiny", shiny },
                         { "happiness", row[0x1C] },
@@ -508,8 +516,8 @@ void Fuzz(uint32_t seed) {
     const char* types = getenv("PORT_SHOWDOWN_FUZZ_TYPES");
     for (auto& mon : sRules.species)
         for (auto& type : mon.second.types)
-            if (types == nullptr || strstr(types, type.c_str()) != nullptr) {
-                species.push_back(Names::FindSpecies(mon.first));
+            if (Names::FindSpecies(mon.first) != 0 && (types == nullptr || strstr(types, type.c_str()) != nullptr)) {
+                species.push_back(sRules.FindSpecies(mon.first));
                 break;
             }
     for (int side = 0; side < 2; side++) {
@@ -517,7 +525,7 @@ void Fuzz(uint32_t seed) {
             uint8_t* row = RowOf(side, i);
             if (!species.empty()) {
                 SetSpecies(row, species[next((int)species.size())]);
-                const auto& abilities = sRules.species[Names::SpeciesId(row[0])].abilities;
+                const auto& abilities = sRules.species[sRules.SpeciesId(row[0])].abilities;
                 s.abilities[side][i] = abilities.empty() ? "" : abilities[next((int)abilities.size())];
             }
             for (int m = 0; m < 4; m++) {
@@ -687,7 +695,7 @@ void Steer() {
             const std::string move = Text(e, "move");
             Action& a = actions[side];
             if (from == "sleeptalk" || from == "metronome") {
-                a.Set("call", Names::FindMove(move));
+                a.Set("call", sRules.FindMove(move));
             } else if (from != "mirrormove") {
                 act(side);
             }
@@ -757,7 +765,7 @@ void Steer() {
             if (what == "confusion" && !HasTag(e, "silent") && actor >= 0 && side != actor) actions[actor].Set("eff", 1);
             if (what == "encore" && actor >= 0 && side != actor) { // the event does not say which move
                 const json& target = s.log["endState"]["sides"][side]["pokemon"][mon.value("index", 0)]["volatiles"];
-                if (target.contains("encore")) actions[actor].Set("encore", Names::FindMove(target["encore"].value("move", "")));
+                if (target.contains("encore")) actions[actor].Set("encore", sRules.FindMove(target["encore"].value("move", "")));
             }
             if (what == "typechange" && actor >= 0 && Effect(actions[actor].move).rfind("conversion", 0) == 0 && e.contains("args"))
                 actions[actor].Set("conv2", ShowdownRules::TypeId(e["args"][0].get<std::string>()));
@@ -990,7 +998,7 @@ class Sync {
             const bool copied = move.value("virtual", false); // by Mimic or Transform: only the battle state has it
             if (copied) {
                 if (state == nullptr) continue;
-                Value(state[5 + m], Names::FindMove(move.value("id", "")), who + "'s move " + std::to_string(m + 1), sRules.native);
+                Value(state[5 + m], sRules.FindMove(move.value("id", "")), who + "'s move " + std::to_string(m + 1), sRules.native);
                 Pp(state[9 + m], left, what);
                 continue;
             }
@@ -1021,7 +1029,7 @@ class Sync {
         const int type2 = ShowdownRules::TypeId(mon["types"].back().get<std::string>());
         if (type1 >= 0) Value(state[1], type1, who + "'s first type", true);
         if (type2 >= 0) Value(state[2], type2, who + "'s second type", true);
-        Value(state[0], Names::FindSpecies(mon.value("species", "")), who + "'s species", true);
+        Value(state[0], sRules.FindSpecies(mon.value("species", "")), who + "'s species", true);
         // A rampage that a faint interrupts: the game confuses its user at once, the simulator at the end of the turn
         const bool rampageEnds = volatiles.contains("lockedmove") && !volatiles.contains("confusion") &&
                                  Number(volatiles["lockedmove"], "duration", 0) == 1 && (state[0xF] & 0x82) == 0x80;
@@ -1062,19 +1070,19 @@ class Sync {
         }
         if (trapped) { // (a resumed battle has no move there yet)
             const json& wrap = volatiles["partiallytrapped"];
-            const int move = Names::FindMove(wrap.value("sourceEffect", ""));
+            const int move = sRules.FindMove(wrap.value("sourceEffect", ""));
             if (move != 0) state[0x1C] = (uint8_t)move;
         } else {
             state[0x1B] = 0;
         }
         if (volatiles.contains("encore")) {
-            const int move = Names::FindMove(volatiles["encore"].value("move", ""));
+            const int move = sRules.FindMove(volatiles["encore"].value("move", ""));
             if (move != 0) state[0x27] = (uint8_t)move;
         }
         if (!disabled) {
             state[0x15] = state[0x25] = 0;
         } else if ((state[0x15] & 0xF) == 0) {
-            const int move = Names::FindMove(volatiles["disable"].value("move", ""));
+            const int move = sRules.FindMove(volatiles["disable"].value("move", ""));
             for (int m = 0; m < 4; m++)
                 if (state[5 + m] == move) state[0x15] = (uint8_t)((m + 1) << 4 | std::clamp(Number(volatiles["disable"], "duration", 1), 1, 15));
             state[0x25] = (uint8_t)move;
@@ -1151,6 +1159,12 @@ void Compare(const char* when, bool over = false) {
     if (!compare.shown.empty()) Gap(std::string(when) + ": " + Join(compare.shown));
 }
 
+json StandIns(const std::map<int, std::string>& numbers) {
+    json out = json::object();
+    for (auto& entry : numbers) out[std::to_string(entry.first)] = entry.second;
+    return out;
+}
+
 // ---- commands ----
 
 // The command the simulator takes for what the side picked; empty: it does not ask this side
@@ -1187,7 +1201,7 @@ std::string CommandOf(int side) {
     }
     const uint8_t* state = D_84195208[side];
     // (under Encore the game plays the move it was used on, whichever is picked: BattleMove_ResolveSelectedMoves)
-    const std::string id = Names::MoveId(state[0x11] & 0x10 ? state[0x27] : state[5 + pick]);
+    const std::string id = sRules.MoveId(state[0x11] & 0x10 ? state[0x27] : state[5 + pick]);
     int at = 0;
     for (const json& move : moves) {
         at++;
@@ -1301,8 +1315,22 @@ void Port_ShowdownBattle_LoadRows(void) {
         Fuzz((uint32_t)strtoul(fuzz, nullptr, 0));
     }
     if (!s.resuming) {
+        for (int side = 0; side < 2; side++) {
+            for (int i = 0; i < 12; i++) {
+                const uint8_t* row = RowOf(side, i);
+                if (row[0] < 252) sRules.speciesUsed[row[0]] = true;
+                for (int m = 0; m < 4; m++)
+                    if (row[2 + m] < 252) sRules.movesUsed[row[2 + m]] = true;
+            }
+        }
         if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); teams != nullptr && *teams) LoadTeams(teams);
         if (!sRules.native) ApplyRules();
+    }
+    if (s.resuming) {
+        const json standIns = sResume.value("standIns", json::object());
+        const json species = standIns.value("species", json::object()), moves = standIns.value("moves", json::object());
+        for (auto& entry : species.items()) sRules.StandInSpecies(atoi(entry.key().c_str()), entry.value());
+        for (auto& entry : moves.items()) sRules.StandInMove(atoi(entry.key().c_str()), entry.value(), entry.value());
     }
     s.startBlock = s.resuming ? sResume["block"].get<std::string>() : Hex(Battle(), 2 * kTeamBytes);
     std::string error;
@@ -1372,7 +1400,7 @@ int Port_ShowdownBattle_Settle(void) {
             if (Text(e, "type") == "switch") D_84195208[SideOf(e["pokemon"])][0x26] = 0;
             if (Text(e, "type") != "move") continue;
             uint8_t* state = D_84195208[SideOf(e["pokemon"])];
-            state[0x26] = state[0x27] = (uint8_t)Names::FindMove(Text(e, "move"));
+            state[0x26] = state[0x27] = (uint8_t)sRules.FindMove(Text(e, "move"));
         }
     }
     s.settledOnce = true;
@@ -1388,6 +1416,7 @@ int Port_ShowdownBattle_Settle(void) {
     if (Text(s.log, "requestState") == "move" && Resumable()) { // a turn begins: a battle can be resumed from here
         s.suspend = { { "version", 1 },
                       { "rules", s.rulesFile },
+                      { "standIns", { { "species", StandIns(sRules.speciesStandIns) }, { "moves", StandIns(sRules.moveStandIns) } } },
                       { "setup", { { "code", s.setup.code }, { "gym", s.setup.gym }, { "row", s.setup.row }, { "extra", s.setup.extra }, { "round2", s.setup.round2 }, { "stage", s.setup.stage } } },
                       { "block", s.startBlock },
                       { "sent", s.sent },
@@ -1487,9 +1516,21 @@ int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
     return Port_ShowdownBattle_PlaysEvents() && species < 252 ? sRules.speciesTypes[species][second] : own;
 }
 
+const char* Port_ShowdownBattle_SpeciesName(int species) {
+    return Port_ShowdownBattle_NoModel(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : nullptr;
+}
+
+const char* Port_ShowdownBattle_MoveName(int move) {
+    return sRules.moveStandIns.count(move) ? sRules.moveData[move]->name.c_str() : nullptr;
+}
+
+int Port_ShowdownBattle_NoModel(int species) {
+    return sRules.speciesStandIns.count(species) != 0;
+}
+
 int Port_ShowdownBattle_BaseStat(int species, int stat) {
     if (!Port_ShowdownBattle_PlaysEvents()) return -1;
-    const auto mon = sRules.species.find(Names::SpeciesId(species));
+    const auto mon = sRules.species.find(sRules.SpeciesId(species));
     return mon != sRules.species.end() && stat < (int)mon->second.baseStats.size() ? mon->second.baseStats[stat] : -1;
 }
 
@@ -1572,6 +1613,11 @@ void Port_ShowdownBattle_End(void) {
     Port_ReplaySteer_Live(nullptr);
     s.active = false;
     s.sim.Stop();
+}
+
+void Port_ShowdownBattle_AfterResults(void) {
+    sRules.speciesStandIns.clear();
+    sRules.moveStandIns.clear();
 }
 
 void Port_ShowdownBattle_Gap(const char* what) {

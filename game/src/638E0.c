@@ -9,6 +9,7 @@ s32 *func_80062CE0(u8 arg0) {
     s32 *temp_v0;
     s32 *var_v1;
 
+    if (Port_ShowdownBattle_MoveName(arg0) != NULL) return (s32 *)Port_ShowdownBattle_MoveName(arg0); // PORT: a rules file's
     temp_v0 = (s32 *)func_8004C874(6, arg0 - 1);
     if (temp_v0 != NULL) {
         var_v1 = temp_v0;
