@@ -103,6 +103,25 @@ const char* Port::PortString(const char* id, const char* lang) {
     return t.en < cells.size() ? cells[t.en].c_str() : id;
 }
 
+// Row `id` without kanji, for the Japanese game's kana-only font: translation/port_kana.csv has the rows whose jp cell
+// uses characters that font lacks, the others are the jp cell itself
+const char* Port::KanaString(const char* id) {
+    static std::map<std::string, std::string> kana;
+    static std::once_flag once;
+    std::call_once(once, [] {
+        std::string text, where;
+        if (!Port::ReadAppFile("translation/port_kana.csv", text, &where)) {
+            fprintf(stderr, "[port text] %s not found: the port's kanji draw as ?\n", where.c_str());
+            return;
+        }
+        for (auto& row : Port::ParseCsv(text)) { // id, kana, note
+            if (row.size() > 1 && !row[1].empty()) kana[row[0]] = std::move(row[1]);
+        }
+    });
+    auto it = kana.find(id);
+    return it != kana.end() ? it->second.c_str() : PortString(id, "jp");
+}
+
 // The cell of `lang`, the English one when it is empty, nullptr when the row is missing or both are empty
 const char* Port::FindPortString(const char* id, const char* lang) {
     const StringTable& t = Table();

@@ -42,6 +42,8 @@ void Shutdown();
 
 // Cartridge ROM image the game reads through PI DMA (osEPiStartDma).
 bool LoadRom(const char* path);
+// after LoadRom: rearranges a European English ROM into the US ROM's layout (european_rom.h); false for any other ROM
+bool UseUsRomLayout();
 // a file in the app's data folder (next to plethron.cfg.json: SHIP_HOME, e.g. the macOS app's Application Support)
 std::string AppPath(const char* name);
 // The game picture's shape (Engine.cpp): 0 = 4:3, 1 = 16:9. ApplyAspect hands it to the renderer.
@@ -68,7 +70,7 @@ struct ResolutionSetting {
 ResolutionSetting GetResolutionSetting();
 void SetResolutionSetting(const ResolutionSetting& r); // stores the CVars (not saved) and applies them
 // "Native", "2x", "720p", ... with the pixel size for the current shape ("3x   960 x 720"); "Match window"
-std::string ResolutionLabel(int mode, int value);
+std::string ResolutionLabel(int mode, int value, bool translated = false);
 // the picture's size in pixels the renderer is drawing with now (0 x 0 before the first frame)
 void RenderSize(int* w, int* h);
 // Hands the launcher's Sound settings (CVars gSound.*) to the audio paths (sound_settings.h). At start and on change.

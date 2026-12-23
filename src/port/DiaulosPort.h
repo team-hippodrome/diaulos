@@ -65,6 +65,7 @@ void Port_DebugMenu_RunExtra(int index);
 // The debug menu's Battle Debug (debug_battle.c): whether its battle runs, and battle prep's table load
 // (fragment20_1280F0.c), which serves the extra castle trainers' rows.
 int Port_BattleDebug_Active(void);
+int Port_BattleDebug_TakePlayerRoll(void);
 void* Port_BattleDebug_LoadTable(void* archive, int file);
 // The debug menu's Move Debug (debug_move.c): one Pokémon and one move on both sides of a classroom battle, so the
 // move plays both ways (its user's animation, then the same Pokémon's hit reaction). While its battle runs, every

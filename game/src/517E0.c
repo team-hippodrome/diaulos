@@ -388,7 +388,6 @@ extern void func_800615D0(void *arg0, void *arg1); void func_80051864(void *a0, 
 void func_80051890(u8 *arg0, u8 *arg1) {
     unk_func_80051890_arg0 *temp_a3 = (unk_func_80051890_arg0 *)arg0;
     unk_func_80051890_arg1 *src = (unk_func_80051890_arg1 *)arg1;
-    struct Flags { u8 pad[0x40]; unsigned char f4:1; unsigned char f5:1; unsigned char f6:1; unsigned char f7:1; unsigned char f8:1; unsigned char f9:1; unsigned char reserved:2; };
     _bzero(arg0, 0x44);
     temp_a3->unk_36 = src->unk_00;
     temp_a3->unk_37 = src->unk_01;
@@ -396,12 +395,15 @@ void func_80051890(u8 *arg0, u8 *arg1) {
     temp_a3->unk_3A = 0x17;
     temp_a3->unk_3C = -1;
     temp_a3->unk_3E = -1;
-    ((struct Flags *)temp_a3)->f4 = src->unk_04;
-    ((struct Flags *)temp_a3)->f5 = src->unk_05;
-    ((struct Flags *)temp_a3)->f6 = src->unk_06;
-    ((struct Flags *)temp_a3)->f7 = src->unk_07;
-    ((struct Flags *)temp_a3)->f8 = src->unk_08;
-    ((struct Flags *)temp_a3)->f9 = src->unk_09;
+    // PORT: the native flags word, MSB first, as func_800519AC writes it out (byte bitfields filled the low byte, and a
+    // custom rule set read from the save lost every flag: held items were taken away, fixed-damage moves did nothing)
+    temp_a3->unk_40 = ((u32)(src->unk_04 & 1) << 31) | ((u32)(src->unk_05 & 1) << 30) | ((u32)(src->unk_06 & 1) << 29) |
+                      ((u32)(src->unk_07 & 1) << 28) | ((u32)(src->unk_08 & 1) << 27) | ((u32)(src->unk_09 & 1) << 26);
+    if (!(src->unk_08 & 1)) {
+        // The editor always sets bit 27 (DeckEntry_InitDefaults_fragment82), so a set without it was saved by a port
+        // build that stored no flags at all: give it the editor's defaults (held items allowed).
+        temp_a3->unk_40 |= (1u << 27) | (1u << 26);
+    }
     temp_a3->unk_34 = src->unk_0B;
     _bcopy(src->unk_14, temp_a3->unk_14, 0x20);
     _bcopy(src->unk_34, temp_a3->unk_00, 0x14);

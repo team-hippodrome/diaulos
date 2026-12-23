@@ -11,7 +11,6 @@ Japanese and Korean columns are exempt from the second test: their scripts are c
 are rendered with.
 """
 import argparse
-import glob
 import os
 import sys
 import unicodedata
@@ -53,7 +52,7 @@ UNPRINTED = {
     0x2013: "EN DASH",
     0x2014: "EM DASH",
 }
-CJK_COLUMNS = ("jp", "ko", "kanji")
+CJK_COLUMNS = ("jp", "ko", "kanji", "kana")
 # Rows that name a language carry its own script on purpose: LANGUAGE_NATIVE_JP holds 日本語 in every column.
 SKIP_IDS = ("LANGUAGE_",)
 
@@ -70,7 +69,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("tables", nargs="*", help="table files to read; defaults to every translation/*.csv")
     a = ap.parse_args()
-    paths = a.tables or sorted(glob.glob(os.path.join(T.TABLE_DIR, "*.csv")))
+    paths = a.tables or T.table_files()
 
     total = 0
     for path in paths:

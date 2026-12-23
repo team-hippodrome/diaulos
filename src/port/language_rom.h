@@ -37,6 +37,9 @@ void LoadAnnouncer(const std::string& usRom);
 // `usRom` (unless the Japanese ROM is the language ROM: its own are used). After LoadLanguageRom; "" when loaded,
 // else why not
 std::string LoadHowToPlayPictures(const std::string& usRom);
+// My Room's Famicom, Super Famicom, PIPPI and PURIN poster models, which only the Japanese ROM has, from the Japanese
+// language ROM or one beside the US ROM `usRom`. After LoadLanguageRom; "" when loaded, else why not
+std::string LoadJapaneseDecorations(const std::string& usRom);
 } // namespace Port
 
 extern "C" {
@@ -53,6 +56,14 @@ extern "C" {
 // Cartridge offset the picture archive with the Japanese How to play photos is seen at (LoadHowToPlayPictures),
 // after the text archive (well under 32 MiB)
 #define PORT_PICTURE_ARCHIVE_BASE 0x0E000000u
+// Cartridge offset the model archive with the Japanese My Room decorations is seen at (LoadJapaneseDecorations): the US
+// ROM's 227 files, then the Japanese ones
+#define PORT_MODEL_ARCHIVE_BASE 0x0F000000u
+#define PORT_JP_DECOR_MODEL_FIRST 0xE3 // PIPPI poster, PURIN poster, Famicom, Super Famicom
+#define PORT_JP_DECOR_PICTURES 0xE7    // My Room's list pictures: the Japanese texture files 0xE7 and 0xE9
+
+// Whether the Japanese My Room decorations are loaded
+int Port_JapaneseDecorationsFromRom(void);
 
 // Whether How to play's photos are the Japanese ROM's (the language ROM's, or LoadHowToPlayPictures's)
 int Port_HowToPlayPicturesFromRom(void);
@@ -109,6 +120,15 @@ const char* Port_DebugMenuTextOverride(int file, int index);
 // its code point, 0 when the bytes are not one.
 int Port_TextGlyphsActive(void);
 uint32_t Port_TextWideCodepoint(uint8_t lead, uint8_t trail);
+// Whether the text is the Japanese ROM's, in kana and in its own font (gPort.JapaneseText 0)
+int Port_JapaneseKana(void);
+// With the Japanese ROM's text spelled with kanji (gPort.JapaneseText 1), all of it is drawn in the Unicode glyphs:
+// the code point of `character`, one byte of ASCII or a two-byte character (lead << 8 | trail). 0 keeps the game font:
+// a character that is neither, and any text while the player has the game in kana.
+uint32_t Port_JapaneseTextCodepoint(int character);
+// While the Japanese ROM's text is in kana: the game font's own glyph for `cp` at `height` (10, 12, 16, 20 or 24), for
+// the text the port draws itself (the subtitles), as Port_Font_Glyph (text_glyphs.h). NULL otherwise.
+const uint8_t* Port_LangRomGlyph(uint32_t cp, int height, int* tex_width, int* draw_width, int* advance);
 
 #ifdef __cplusplus
 }

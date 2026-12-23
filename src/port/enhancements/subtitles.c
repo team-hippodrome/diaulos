@@ -23,6 +23,7 @@
 #include "hippodrome/text_font.h"
 
 const char* Port_SubtitleText(u32 id); // language_rom.cpp
+s32 Port_JapaneseKana(void);           // language_rom.cpp
 s32 func_80019230(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex); // 186C0.c: samples left of the layer's note
 
 // 320x240 coordinates, doubled on the 640x480 screens. Stadium 2's battle message box spans x 32-288 from y 173
@@ -34,6 +35,9 @@ s32 func_80019230(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex); // 186C
 #define SUBTITLE_PAD 6
 #define SUBTITLE_GLYPH_HEIGHT 12
 #define SUBTITLE_MAX_LINES 6
+// Kana is longer than the same line with kanji: one past the six lines takes the font's next size down, and up to nine
+#define SUBTITLE_SMALL_GLYPH_HEIGHT 10
+#define SUBTITLE_KANA_MAX_LINES 9
 
 static volatile u32 sPublishedId;
 static volatile u32 sPublishedSerial;
@@ -63,6 +67,44 @@ static int Subtitles_Advance(int index, uint32_t cp, void* user) {
         return height / 2;
     }
     return advance;
+}
+
+typedef struct KanaWrap {
+    s32 height;
+    u32 cps[HU_SUBTITLE_MAX_CHARS];
+    s32 offsets[HU_SUBTITLE_MAX_CHARS + 1];
+} KanaWrap;
+
+static int Subtitles_KanaAdvance(int index, uint32_t cp, void* user) {
+    KanaWrap* wrap = user;
+    (void)cp;
+    return Subtitles_Advance(index, wrap->cps[index], &wrap->height);
+}
+
+// hu_subtitle_wrap_utf8 for kana with spaces between its phrases (translation/port_kana.csv): it breaks Japanese
+// between any two characters, which splits words nobody can tell apart without kanji. Here only a space or the
+// punctuation ends a line.
+static s32 Subtitles_WrapKana(const char* text, s32 maxWidth, s32 height, hu_subtitle_line* lines, s32 maxLines) {
+    static KanaWrap wrap;
+    u32 letters[HU_SUBTITLE_MAX_CHARS];
+    const char* p = text;
+    s32 count = 0, n, i;
+
+    wrap.height = height;
+    while (*p != '\0' && count < HU_SUBTITLE_MAX_CHARS) {
+        wrap.offsets[count] = (s32)(p - text);
+        wrap.cps[count] = hu_utf8_next(&p);
+        // the wrapping takes a Latin letter as part of a word
+        letters[count] = (wrap.cps[count] >= 0x3041 && wrap.cps[count] <= 0x30FF) ? 'a' : wrap.cps[count];
+        count++;
+    }
+    wrap.offsets[count] = (s32)(p - text);
+    n = hu_subtitle_wrap(letters, count, maxWidth, Subtitles_KanaAdvance, &wrap, lines, maxLines);
+    for (i = 0; i < n; i++) {
+        lines[i].start = wrap.offsets[lines[i].start];
+        lines[i].end = wrap.offsets[lines[i].end];
+    }
+    return n;
 }
 
 // x, y in 640x480 units; `shift` turns them into texture-rectangle coordinates (2 on the 640x480 screens, 1 on the
@@ -99,7 +141,7 @@ static void Subtitles_DrawLine(Gfx** gfx, const char* text, const hu_subtitle_li
 void Port_Subtitles_Draw(Gfx** gfx, s32 highResolution) {
     static s32 sTestRead = FALSE;
     static s32 sTestId = -1;
-    hu_subtitle_line lines[SUBTITLE_MAX_LINES];
+    hu_subtitle_line lines[SUBTITLE_KANA_MAX_LINES];
     const char* text;
     // laid out in 640x480 units on every screen: the battle screens are 320x240 (the game's own text is drawn at that
     // size there), but the port's picture has the window's resolution, so the glyphs are drawn at the 640 size and
@@ -127,8 +169,19 @@ void Port_Subtitles_Draw(Gfx** gfx, s32 highResolution) {
     text = Port_SubtitleText(sTimer.id);
     if (text == NULL || text[0] == '\0') return;
 
-    count = hu_subtitle_wrap_utf8(text, (SUBTITLE_BOX_W - 2 * SUBTITLE_PAD) * scale, Subtitles_Advance, &height,
-                                  lines, SUBTITLE_MAX_LINES);
+    if (Port_JapaneseKana()) {
+        count = Subtitles_WrapKana(text, (SUBTITLE_BOX_W - 2 * SUBTITLE_PAD) * scale, height, lines,
+                                   SUBTITLE_KANA_MAX_LINES);
+        if (count > SUBTITLE_MAX_LINES) {
+            height = SUBTITLE_SMALL_GLYPH_HEIGHT * scale;
+            lineHeight = height + scale;
+            count = Subtitles_WrapKana(text, (SUBTITLE_BOX_W - 2 * SUBTITLE_PAD) * scale, height, lines,
+                                       SUBTITLE_KANA_MAX_LINES);
+        }
+    } else {
+        count = hu_subtitle_wrap_utf8(text, (SUBTITLE_BOX_W - 2 * SUBTITLE_PAD) * scale, Subtitles_Advance, &height,
+                                      lines, SUBTITLE_MAX_LINES);
+    }
     if (count == 0) return;
     boxBottom = SUBTITLE_BOX_BOTTOM * scale;
     boxTop = boxBottom - (count * lineHeight + (SUBTITLE_PAD + 2) * scale);

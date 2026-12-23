@@ -272,7 +272,9 @@ s32 TeamRules_ValidateSelection(s16 *per_mon, s16 *team_error, u8 *rules, s32 co
                         }
                     }
                 }
-                if (((RuleFlag82B0128C *)(rules + 0x40))->item_check && func_80071230(rules) == 0) {
+                // PORT: bit 26 of the native flags word, as func_82B00914 reads it (the bitfield counted from the wrong end, so
+                // two Pokemon holding the same item passed the check)
+                if ((((BattleRules *)rules)->unk_40 & (1u << 26)) && func_80071230(rules) == 0) {
                     item = record[1];
                     if (item != 0 && func_81601EAC(item, (record[0])) != 0) {
                         for (item_index = 0; item_index < count; item_index++) {
@@ -781,8 +783,6 @@ void func_82B026E8(State02198 *arg0, s32 arg1, s32 arg2) {
     }
 }
 
-
-extern unk_D_82B126A8 D_82B126A8[20];
 
 // Returns the D_82B126A8 record whose two leading halfwords equal (arg0, arg1), or NULL.
 void *func_82B02800(s32 arg0, s32 arg1) {

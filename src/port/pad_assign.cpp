@@ -1,5 +1,6 @@
 // Which physical controller plays which N64 player: see pad_assign.h.
 #include "pad_assign.h"
+#include "launcher_text.h"
 
 #include <libultraship/libultraship.h>
 #include <libultraship/bridge/consolevariablebridge.h>
@@ -246,14 +247,14 @@ std::vector<UnknownJoystick> UnknownJoysticks() {
 
 bool AddPadMapping(const std::string& mapping, std::string& error) {
     if (SDL_AddGamepadMapping(mapping.c_str()) < 0) {
-        error = std::string("SDL did not accept the mapping: ") + SDL_GetError();
+        error = TrF("SDL did not accept the mapping: {0}", SDL_GetError());
         return false;
     }
     const std::string path = Ship::Context::GetPathRelativeToAppDirectory("gamecontrollerdb.txt");
     FILE* f = fopen(path.c_str(), "a");
     if (f == nullptr || fprintf(f, "%s\n", mapping.c_str()) < 0) {
         if (f != nullptr) fclose(f);
-        error = "The controller works now, but gamecontrollerdb.txt could not be written: set it up again next time.";
+        error = Tr("The controller works now, but gamecontrollerdb.txt could not be written: set it up again next time.");
         return false;
     }
     fclose(f);

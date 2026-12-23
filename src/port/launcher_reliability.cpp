@@ -1,5 +1,6 @@
 #include "launcher_reliability.h"
 #include "launcher_files.h"
+#include "launcher_text.h"
 #include "file_io.h"
 #include "save_file.h"
 #include <algorithm>
@@ -35,7 +36,7 @@ bool Read(const fs::path& p, std::vector<uint8_t>& data, size_t limit) {
 }
 bool WriteNew(const fs::path& p, const uint8_t* data, size_t size, std::string& error) {
     FILE* out = OpenFileUtf8(PathUtf8(p).c_str(), "wbx");
-    if (!out) { error = "Cannot create file: " + PathUtf8(p); return false; }
+    if (!out) { error = TrF("Cannot create file: {0}", PathUtf8(p)); return false; }
     bool ok = (size == 0 || fwrite(data, 1, size, out) == size) && fflush(out) == 0;
 #ifdef _WIN32
     if (ok) ok = _commit(_fileno(out)) == 0;
@@ -43,26 +44,26 @@ bool WriteNew(const fs::path& p, const uint8_t* data, size_t size, std::string& 
     if (ok) ok = fsync(fileno(out)) == 0;
 #endif
     if (fclose(out) != 0) ok = false;
-    if (!ok) { std::error_code ec; fs::remove(p, ec); error = "Could not finish writing: " + PathUtf8(p); }
+    if (!ok) { std::error_code ec; fs::remove(p, ec); error = TrF("Could not finish writing: {0}", PathUtf8(p)); }
     return ok;
 }
 bool Writable(const fs::path& target, std::string& error) {
     std::error_code ec;
     auto parent = target.parent_path(); if (parent.empty()) parent = ".";
     fs::create_directories(parent, ec);
-    if (ec) { error = "Cannot create folder: " + PathUtf8(parent); return false; }
+    if (ec) { error = TrF("Cannot create folder: {0}", PathUtf8(parent)); return false; }
     if (fs::exists(target, ec)) {
         FILE* f = OpenFileUtf8(PathUtf8(target).c_str(), "r+b");
         if (!f || !fs::is_regular_file(target, ec)) {
             if (f) fclose(f);
-            error = "File is not writable: " + PathUtf8(target); return false;
+            error = TrF("File is not writable: {0}", PathUtf8(target)); return false;
         }
         fclose(f);
     }
     auto probe = parent / fs::u8path(".diaulos-write-check-" + Unique());
     if (!WriteNew(probe, nullptr, 0, error)) return false;
     fs::remove(probe, ec);
-    if (ec) { error = "Cannot remove temporary file in: " + PathUtf8(parent); return false; }
+    if (ec) { error = TrF("Cannot remove temporary file in: {0}", PathUtf8(parent)); return false; }
     return true;
 }
 }
@@ -71,24 +72,24 @@ LauncherCheck CheckLauncherFiles(const fs::path& directory, const std::string& s
                                  const std::array<LauncherSlot, 4>& slots) {
     LauncherCheck result;
     std::string error;
-    if (!Writable(directory / "diaulos.cfg.json", error)) result.errors.push_back("Settings: " + error);
+    if (!Writable(directory / "diaulos.cfg.json", error)) result.errors.push_back(TrF("Settings: {0}", error));
     // gen: the Game Boy game's generation (1: Red/Green/Blue/Yellow, 2: Gold/Silver/Crystal), for its trainer checksum
     auto checkSave = [&](const std::string& path, const std::string& label, bool stadium, size_t size, bool japanese = false,
                          int gen = 1, bool crystal = false) {
-        if (path.empty()) { result.errors.push_back(label + "Choose a save location."); return; }
+        if (path.empty()) { result.errors.push_back(label + Tr("Choose a save location.")); return; }
         const auto p = fs::u8path(path);
         if (!Writable(p, error)) result.errors.push_back(label + error);
         std::error_code ec;
         if (!fs::exists(p, ec)) {
-            if (!stadium) result.warnings.push_back(label + "No battery save yet; a new game will start. Transfer Pak features require saved progress.");
+            if (!stadium) result.warnings.push_back(label + Tr("No battery save yet; a new game will start. Transfer Pak features require saved progress."));
             return;
         }
         std::vector<uint8_t> bytes, normalized;
         if (!Read(p, bytes, size) || bytes.size() != size) {
-            result.errors.push_back(label + "Save has the wrong size or cannot be read: " + path); return;
+            result.errors.push_back(label + TrF("Save has the wrong size or cannot be read: {0}", path)); return;
         }
         if (stadium && (!NormalizeStadiumSave(bytes, normalized, error) || bytes != normalized))
-            result.errors.push_back(label + "Invalid or byte-swapped cartridge save. Use Import save to select a working copy. " + path);
+            result.errors.push_back(label + TrF("Invalid or byte-swapped cartridge save. Use Import save to select a working copy. {0}", path));
         bool checksumOk = true;
         if (!stadium && size == 0x8000 && gen == 1) {
             const size_t end = japanese ? 0x3594 : 0x3523; // the Japanese layout's checksum
@@ -101,21 +102,21 @@ LauncherCheck CheckLauncherFiles(const fs::path& directory, const std::string& s
             checksumOk = sum == static_cast<uint16_t>(bytes[at] | (bytes[at + 1] << 8));
         }
         if (!checksumOk)
-            result.warnings.push_back(label + "Trainer checksum is not valid; the save may be blank, damaged or incompatible with this cartridge.");
+            result.warnings.push_back(label + Tr("Trainer checksum is not valid; the save may be blank, damaged or incompatible with this cartridge."));
     };
-    checkSave(save, "Stadium save: ", true, 0x20000);
+    checkSave(save, std::string(Tr("Stadium save:")) + " ", true, 0x20000);
     std::vector<fs::path> selected;
     if (!save.empty()) selected.push_back(fs::absolute(fs::u8path(save)).lexically_normal());
     for (size_t i = 0; i < slots.size(); i++) {
         const auto& slot = slots[i]; if (!slot.enabled) continue;
-        const auto label = "Player " + std::to_string(i + 1) + ": ";
+        const auto label = TrF("Player {0}:", i + 1) + " ";
         std::vector<uint8_t> rom;
         if (slot.rom.empty() || !Read(fs::u8path(slot.rom), rom, 8 * 1024 * 1024) || rom.size() < 0x8000) {
-            result.errors.push_back(label + "Choose a readable Game Boy ROM."); continue;
+            result.errors.push_back(label + Tr("Choose a readable Game Boy ROM.")); continue;
         }
         uint8_t checksum = 0; for (size_t j = 0x134; j <= 0x14c; j++) checksum = checksum - rom[j] - 1;
         if (checksum != rom[0x14d] || rom[0x148] > 8 || rom.size() != (size_t(0x8000) << rom[0x148])) {
-            result.errors.push_back(label + "Game Boy ROM header or size is invalid. Choose a complete cartridge dump."); continue;
+            result.errors.push_back(label + Tr("Game Boy ROM header or size is invalid. Choose a complete cartridge dump.")); continue;
         }
         std::string title(reinterpret_cast<const char*>(rom.data() + 0x134), 16);
         const bool gen2 = title.find("POKEMON_GLD") == 0 || title.find("POKEMON_SLV") == 0 || title.find("PM_CRYSTAL") == 0;
@@ -125,26 +126,26 @@ LauncherCheck CheckLauncherFiles(const fs::path& directory, const std::string& s
         // Japanese and Korean releases: Gen 2's product code ends in J or K; Gen 1's destination code is 0 for Japan
         const bool japanese = gen2 ? (rom[0x142] == 'J' || rom[0x142] == 'K') : rom[0x14a] == 0;
         if (!gen1 && !gen2)
-            result.warnings.push_back(label + "This cartridge is not a recognized Pokémon Red, Blue, Yellow, Gold, Silver or Crystal release; Stadium 2 compatibility is not assured.");
+            result.warnings.push_back(label + Tr("This cartridge is not a recognized Pokémon Red, Blue, Yellow, Gold, Silver or Crystal release; Stadium 2 compatibility is not assured."));
         else if (japanese)
-            result.warnings.push_back(label + "Japanese and Korean cartridges are for the Japanese Stadium 2; the USA release may not read them.");
+            result.warnings.push_back(label + Tr("Japanese and Korean cartridges are for the Japanese Stadium 2; the USA release may not read them."));
         static const size_t sizes[] = {0, 0x800, 0x2000, 0x8000, 0x20000, 0x10000};
         const size_t size = rom[0x149] < 6 ? sizes[rom[0x149]] : 0;
-        if (size == 0) { result.errors.push_back(label + "Cartridge has no supported battery RAM."); continue; }
+        if (size == 0) { result.errors.push_back(label + Tr("Cartridge has no supported battery RAM.")); continue; }
         checkSave(slot.save, label, false, size, japanese, gen2 ? 2 : 1, crystal);
         if (!slot.save.empty()) {
             const auto battery = fs::absolute(fs::u8path(slot.save)).lexically_normal();
             for (const auto& other : selected) {
                 std::error_code sameError;
                 if (battery == other || fs::equivalent(battery, other, sameError)) {
-                    result.errors.push_back(label + "Two active cartridges share the same save file. Choose separate saves."); break;
+                    result.errors.push_back(label + Tr("Two active cartridges share the same save file. Choose separate saves.")); break;
                 }
             }
             selected.push_back(battery);
         }
         std::error_code ec;
         if (!slot.save.empty() && fs::equivalent(fs::u8path(slot.rom), fs::u8path(slot.save), ec))
-            result.errors.push_back(label + "The save points to the ROM itself. Choose a separate .sav file.");
+            result.errors.push_back(label + Tr("The save points to the ROM itself. Choose a separate .sav file."));
     }
     return result;
 }
@@ -218,11 +219,11 @@ std::string RecoverConfigFile(const fs::path& path) {
 bool ExportStadiumSave(const fs::path& source, const fs::path& directory, std::string& exported, std::string& error) {
     std::vector<uint8_t> data, normalized;
     if (!Read(source, data, 0x20000) || !NormalizeStadiumSave(data, normalized, error)) {
-        if (error.empty()) error = "No readable Stadium 2 cartridge save to export yet."; return false;
+        if (error.empty()) error = Tr("No readable Stadium 2 cartridge save to export yet."); return false;
     }
     const auto folder = directory / "exports";
     std::error_code ec; fs::create_directories(folder, ec);
-    if (ec) { error = "Cannot create exports folder: " + ec.message(); return false; }
+    if (ec) { error = TrF("Cannot create exports folder: {0}", ec.message()); return false; }
     const auto path = folder / fs::u8path("stadium2-" + Unique() + ".fla");
     if (!WriteNew(path, normalized.data(), normalized.size(), error)) return false;
     exported = PathUtf8(path); return true;
@@ -272,7 +273,7 @@ bool ExportLauncherDiagnostics(const fs::path& directory, const std::string& bui
     }
     const auto folder = directory / "diagnostics";
     std::error_code ec; fs::create_directories(folder, ec);
-    if (ec) { error = "Cannot create diagnostics folder: " + ec.message(); return false; }
+    if (ec) { error = TrF("Cannot create diagnostics folder: {0}", ec.message()); return false; }
     const auto path = folder / fs::u8path("launcher-" + Unique() + ".txt");
     if (!WriteNew(path, reinterpret_cast<const uint8_t*>(report.data()), report.size(), error)) return false;
     exported = PathUtf8(path); return true;

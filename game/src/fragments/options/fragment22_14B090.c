@@ -782,8 +782,9 @@ void func_827020F4(void *arg0)
   {
     func_8005314C();
     func_80055028();
-    func_8005487C(*((s32 *) (((u8 *) arg0) + 0x20)));
-    func_82701300(arg0, *((s32 *) (((u8 *) arg0) + 0x20)), 1);
+    // PORT: the settings field (N64 offset 0x20; 0x28 here, after two 8-byte pointers)
+    func_8005487C(((Fragment22Menu *)arg0)->settings);
+    func_82701300(arg0, (u8 *)((Fragment22Menu *)arg0)->settings, 1);
     *((s16 *) (((u8 *) arg0) + 0xA)) = 3;
   }
 }
