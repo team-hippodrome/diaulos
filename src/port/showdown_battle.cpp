@@ -60,6 +60,9 @@ void func_84138530(uint8_t side, uint8_t* row); // the HUD's copy of a party row
 void func_800619E8(uint8_t* row);               // a party row's stats from its species, level, DVs and Stat Exp
 char* func_800647C8(int species);
 uint8_t func_80062E10(uint8_t move); // its PP
+void func_84156510(void);            // what a COM believes of the other side, anew
+void func_84125650(uint8_t* state, uint8_t status); // a battle state's stats with their stages and what status does
+uint8_t func_80062EB0(uint8_t move, uint8_t pp); // the most it can have with the PP Ups in pp's upper bits
 extern int32_t D_841951DC;           // the battle is over
 extern uint16_t D_841951C8;
 void func_841362C8(uint8_t side);
@@ -417,7 +420,11 @@ void ApplyRules() {
             for (int m = 0; m < 4; m++) {
                 if (row[2 + m] == 0 || !sRules.HasMove(row[2 + m])) continue;
                 row[2 + kept] = row[2 + m];
-                row[0x18 + kept++] = row[0x18 + m];
+                // full stays full; the simulator would keep fewer PP than its rules give
+                const uint8_t pp = row[0x18 + m];
+                const int move = row[2 + m], full = sRules.MaxPp(move, func_80062E10((uint8_t)move), pp >> 6);
+                const bool isFull = (pp & 0x3F) >= (func_80062EB0((uint8_t)move, pp) & 0x3F);
+                row[0x18 + kept++] = (uint8_t)((isFull ? full : std::min(pp & 0x3F, full)) | (pp & 0xC0));
             }
             for (; kept < 4; kept++) row[2 + kept] = row[0x18 + kept] = 0;
             if (sRules.ItemName(row[1]).empty()) row[1] = 0;
@@ -970,7 +977,7 @@ class Sync {
     // PP: the events of other rules do not tell them, they are just taken over
     void Pp(uint8_t& game, int left, const std::string& what) {
         if (sRules.native) Value(game, left | (game & 0xC0), what, true);
-        else if (mWrite) game = (uint8_t)(left | (game & 0xC0));
+        else if (mWrite) game = (uint8_t)(std::min(left, 0x3F) | (game & 0xC0)); // (64 with PP Ups since Gen 3)
     }
 
     void Moves(const json& mon, uint8_t* data, uint8_t* state, const std::string& who) {
@@ -1048,6 +1055,11 @@ class Sync {
         if (volatiles.contains("substitute"))
             Value16(state, 0x46, Number(volatiles["substitute"], "hp", U16(state, 0x46)), who + "'s Substitute HP", false);
         if (!mWrite) return;
+        if (!sRules.native) { // the stats the COM reckons with, their stages and status in them
+            static const char* const kStats[5] = { "atk", "def", "spe", "spa", "spd" };
+            for (int k = 0; k < 5; k++) Put(state, 0x32 + k * 2, (uint16_t)mon["stats"][kStats[k]].get<int>());
+            func_84125650(state, D_84195200[side][0x24]);
+        }
         if (trapped) { // (a resumed battle has no move there yet)
             const json& wrap = volatiles["partiallytrapped"];
             const int move = Names::FindMove(wrap.value("sourceEffect", ""));
@@ -1341,6 +1353,7 @@ void Port_ShowdownBattle_Start(unsigned seed) {
         for (const json& mon : s.log["endState"]["sides"][side]["pokemon"])
             if (mon["index"] == 0) ShowdownPlayer::SetTypes(side, mon["types"].get<std::vector<std::string>>());
     }
+    func_84156510(); // what the COM believes of the other side, made from the stats before
 }
 
 int Port_ShowdownBattle_Settle(void) {
@@ -1418,8 +1431,66 @@ int Port_ShowdownBattle_MoveType(int move, int own) {
     return Port_ShowdownBattle_PlaysEvents() && sRules.HasMove(move) ? sRules.moveTypes[move] : own;
 }
 
+// The rules' entry for a move while they are fought with, else null
+static const ShowdownRules::Move* RuleOf(int move) {
+    return Port_ShowdownBattle_PlaysEvents() && move > 0 && move < 252 ? sRules.moveData[move] : nullptr;
+}
+
+int Port_ShowdownBattle_MoveData(int what, int move, int own) {
+    const ShowdownRules::Move* rule = RuleOf(move);
+    if (rule == nullptr) return own;
+    int value = -1;
+    switch (what) {
+        case SHOWDOWN_MOVE_EFFECT: value = rule->effects.empty() ? -1 : rule->effects[0]; break;
+        case SHOWDOWN_MOVE_POWER: value = rule->powerByWeight ? 1 : rule->power; break; // (1: the game's "it depends")
+        case SHOWDOWN_MOVE_ACCURACY: value = rule->accuracy; break;
+        case SHOWDOWN_MOVE_PP: value = rule->pp; break;
+        case SHOWDOWN_MOVE_CHANCE: value = rule->chance; break;
+    }
+    return value >= 0 ? value : own;
+}
+
+int Port_ShowdownBattle_MaxPp(int move, int ppUps, int own) {
+    return RuleOf(move) != nullptr ? sRules.MaxPp(move, func_80062E10((uint8_t)move), ppUps) : own;
+}
+
+int Port_ShowdownBattle_IsPhysical(int move, int own) {
+    const ShowdownRules::Move* rule = RuleOf(move);
+    return rule != nullptr && rule->physical >= 0 ? rule->physical : own;
+}
+
+int Port_ShowdownBattle_SecondEffect(int move) {
+    const ShowdownRules::Move* rule = RuleOf(move);
+    return rule != nullptr && rule->effects.size() > 1 ? rule->effects[1] : -1;
+}
+
+int Port_ShowdownBattle_FailsOn(int move, int type1, int type2) {
+    const ShowdownRules::Move* rule = RuleOf(move);
+    return rule != nullptr && std::any_of(rule->failsOn.begin(), rule->failsOn.end(), [&](int type) { return type == type1 || type == type2; });
+}
+
+int Port_ShowdownBattle_PowerAgainst(int move, int species, int own) {
+    const ShowdownRules::Move* rule = RuleOf(move);
+    return rule != nullptr && rule->powerByWeight ? sRules.WeightPower(species) : own;
+}
+
+int Port_ShowdownBattle_SelfdestructHalves(void) {
+    return !Port_ShowdownBattle_PlaysEvents() || sRules.gen <= 4;
+}
+
+int Port_ShowdownBattle_HiddenPowerType(int own) {
+    // (TeamOf doubles the DVs to IVs: all even, which is Fighting from Gen 3 on)
+    return Port_ShowdownBattle_PlaysEvents() && sRules.gen >= 3 ? ShowdownRules::TypeId("Fighting") : own;
+}
+
 int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
     return Port_ShowdownBattle_PlaysEvents() && species < 252 ? sRules.speciesTypes[species][second] : own;
+}
+
+int Port_ShowdownBattle_BaseStat(int species, int stat) {
+    if (!Port_ShowdownBattle_PlaysEvents()) return -1;
+    const auto mon = sRules.species.find(Names::SpeciesId(species));
+    return mon != sRules.species.end() && stat < (int)mon->second.baseStats.size() ? mon->second.baseStats[stat] : -1;
 }
 
 const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own) {

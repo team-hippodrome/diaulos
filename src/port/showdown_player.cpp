@@ -25,6 +25,8 @@ int32_t func_8004C54C(int32_t slot, const void* text); // a text's argument
 int32_t func_8004C594(int32_t slot, int32_t number);
 void* func_8004B7A4(int32_t species); // its name
 int32_t* func_80062CE0(uint8_t move);
+int32_t func_800630C0(uint8_t move); // whether it is physical
+void BattleMoveState_CopyPartyStatToRecord(uint8_t side, uint8_t row, uint8_t stat); // attack defence speed special x2
 int32_t* func_800635E0(uint8_t item);
 void Battle_LoadMoveCommandStream(uint8_t move);
 void BattleMove_AnnounceUse(void); // "X used Y!"
@@ -118,7 +120,7 @@ std::string Upper(std::string text) {
 
 class Player {
   public:
-    Player(const Battle& battle, const json& log, bool leads) : mBattle(battle), mEvents(log.at("events")), mLeads(leads) {}
+    Player(const Battle& battle, const json& log, bool leads) : mBattle(battle), mEvents(log.at("events")), mStart(log.at("startState")), mLeads(leads) {}
 
     void Run() {
         for (mAt = 0; mAt < mEvents.size(); mAt++) {
@@ -140,6 +142,7 @@ class Player {
   private:
     const Battle& mBattle;
     const json& mEvents;
+    const json& mStart; // the state before them
     const bool mLeads;
     size_t mAt = 0;
     int mRecords = 0;    // written since the screen last played them
@@ -446,6 +449,17 @@ class Player {
         if (mBattle.rules->gen == 1) D_841951F8[side][0xB] &= ~0x18; // Light Screen, Reflect
     }
 
+    // The ability that heals a Pokémon as it goes back; the simulator does not tell it
+    void Regenerate(int side) {
+        for (const json& mon : mStart["sides"][side]["pokemon"]) {
+            if ((*mBattle.rows)[side][mon["index"].get<int>()] != D_841951F8[side][0xA] || mon.value("ability", "") != "regenerator") continue;
+            uint16_t most;
+            memcpy(&most, D_84195200[side] + 0x28, 2);
+            const uint16_t hp = (uint16_t)std::min(GetHp(side) + most / 3, (int)most);
+            memcpy(D_84195200[side] + 0x26, &hp, 2);
+        }
+    }
+
     void SendOut(const json& e, bool dragged) {
         const int row = RowIndex(mMon), side = mSide;
         const uint16_t hp = (uint16_t)HpOf(e);
@@ -463,6 +477,7 @@ class Player {
             Battle_QueueHpLossFeedback((uint8_t)side);
             mRecords += 2;
         }
+        if (!fainted) Regenerate(side);
         std::array<uint8_t, 7> stages;
         memcpy(stages.data(), state + 0x1E, 7);
         std::array<uint8_t, 5> conditions;
@@ -547,7 +562,10 @@ class Player {
         func_84134E30(reaction);
         func_84134E7C(0, (uint8_t)reaction);
         if (mHits > 1) func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
-        if (substitute == 0) SetHp(side, hp, 2);
+        if (substitute == 0) {
+            if (hp < GetHp(side)) Learn(side);
+            SetHp(side, hp, 2);
+        }
         func_84124604((uint8_t)side, (uint8_t)mMove);
         if (substitute != 0) func_84134F78((uint8_t)side, 1);
         func_84136D40(2);
@@ -556,6 +574,16 @@ class Player {
         mTargetReacted = true;
         mCrit = false;
         mHit++;
+    }
+
+    // A COM judges the other side by guessed stats until damage shows it the real ones (as func_84130EA8)
+    void Learn(int side) {
+        if (mUser < 0) return;
+        const bool physical = func_800630C0((uint8_t)mMove) != 0;
+        if (D_841951F8[mUser][0x49A] != 0)
+            BattleMoveState_CopyPartyStatToRecord((uint8_t)side, D_841951F8[side][0xA], physical ? 1 : 4);
+        if (D_841951F8[side][0x49A] != 0)
+            BattleMoveState_CopyPartyStatToRecord((uint8_t)mUser, D_841951F8[mUser][0xA], physical ? 0 : 3);
     }
 
     void BreakSubstitute(int side) {

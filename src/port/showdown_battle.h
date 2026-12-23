@@ -47,7 +47,21 @@ void Port_ShowdownBattle_Chosen(void);
 // thinks with. own: the game's value. Fairy has a number of its own, which nothing in the game uses
 #define SHOWDOWN_TYPE_FAIRY 10
 int Port_ShowdownBattle_MoveType(int move, int own);
+// The same for what else the game's move table (D_8009782A) has
+enum { SHOWDOWN_MOVE_EFFECT, SHOWDOWN_MOVE_POWER, SHOWDOWN_MOVE_ACCURACY, SHOWDOWN_MOVE_PP, SHOWDOWN_MOVE_CHANCE };
+int Port_ShowdownBattle_MoveData(int what, int move, int own);
+int Port_ShowdownBattle_MaxPp(int move, int ppUps, int own);
+// For the COM's judgement of a move. IsPhysical: since Gen 4 not by its type. SecondEffect: the game has one effect for a
+// move, the rules can have two; -1 if there is no second. FailsOn: its status does nothing to a Pokémon of these types.
+// PowerAgainst: Low Kick's goes by the target's weight. SelfdestructHalves: the target's Defense, until Gen 4
+int Port_ShowdownBattle_IsPhysical(int move, int own);
+int Port_ShowdownBattle_SecondEffect(int move);
+int Port_ShowdownBattle_FailsOn(int move, int type1, int type2);
+int Port_ShowdownBattle_PowerAgainst(int move, int species, int own);
+int Port_ShowdownBattle_SelfdestructHalves(void);
+int Port_ShowdownBattle_HiddenPowerType(int own);
 int Port_ShowdownBattle_SpeciesType(int species, int second, int own);
+int Port_ShowdownBattle_BaseStat(int species, int stat); // -1: the game's own
 const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own); // attacker, defender, times 10; ends with 0xFF
 // Fairy in the battle's menus (showdown_fairy.c): its colour on a move's button, and its label
 void Port_ShowdownBattle_FairyColor(unsigned char alpha);
