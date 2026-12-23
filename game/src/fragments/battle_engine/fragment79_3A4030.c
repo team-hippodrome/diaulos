@@ -1,4 +1,5 @@
 #include "replay_steer.h" // PORT: Showdown replays in Mobile Stadium
+#include "showdown_battle.h" // PORT: battles Showdown's simulator decides
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "global.h"
@@ -1325,6 +1326,11 @@ extern void func_84147228(u8, u8, u8, u8, s32);
 extern struct unk_D_84195248 D_84195248[2];
 void func_841383B4(u8 arg0, u8 arg1, u8 arg2) {
     s32 i;
+    // PORT: Showdown's simulator decides this battle (src/port/showdown_battle.cpp); it can free a side of its locked move
+    if (Port_ShowdownBattle_Settle() && arg0 != 5 && arg1 != 5) {
+        arg0 = func_84134098(0);
+        arg1 = func_84134098(1);
+    }
     D_84195248[0].phase = arg0; D_84195248[0].kind = arg0;
     D_84195248[1].phase = arg1; D_84195248[1].kind = arg1;
     D_8418615C = arg2; D_84195278 = 4;
@@ -1340,6 +1346,7 @@ void func_841383B4(u8 arg0, u8 arg1, u8 arg2) {
         func_80023A3C(0x26, 0, 0);
     }
     func_84134968();
+    Port_ShowdownBattle_Chosen(); // PORT: the commands go to the simulator
 }
 
 // PORT: typed with the host display layout (the N64 view held `void *ptr`, which moved every field and the 24-byte
@@ -2706,6 +2713,7 @@ void func_8413D2C0(u8 arg0, s32 arg1) {
 
 extern void func_8413C6AC(u8, u16);
 void func_8413D2E4(u8 arg0) {
+    Port_ShowdownBattle_Won(arg0); // PORT: the simulator has to agree
     *(u8 *)((u8 *)D_841951F0 + 0x9C6) = arg0;
     if (((unk_D_84195200 *)D_84195200[0])->unk_26 != 0 || ((unk_D_84195200 *)D_84195200[1])->unk_26 != 0) {
         func_8413C6AC(arg0, 0x67);
@@ -3062,6 +3070,7 @@ void Battle_InitState(s32 arg0, u8 *arg1) {
         Port_XcheckApplyMoves((u8 *const *)D_841951F8); // PORT: battle cross-check: PORT_XCHECK_MOVES1/2 (src/port/xcheck.c)
         Port_SleepClause_BattleStart(); // PORT: Sleep Clause ignores Rest (enhancements/sleep_clause.c)
         Port_Enh_StatExpBattleStart((u8 *const *)D_841951F8); // PORT: Stat Exp difficulty (enhancements/statexp_difficulty.c)
+        Port_ShowdownBattle_LoadRows(); // PORT: a suspended Showdown battle's rows
         func_8413D6D4(D_84195208[0], D_84195200[0]);
         func_8413D6D4(D_84195208[1], D_84195200[1]);
         PortCheat_BattleStart();
@@ -3102,6 +3111,8 @@ void Battle_InitState(s32 arg0, u8 *arg1) {
         }
         // PORT: a watched record built from a Showdown log gets its rolls steered (src/port/replay_steer.c)
         Port_ReplaySteer_Begin(((u8 *)D_841951F0)[2498] == 2, *(u32 *)((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8);
+        // PORT: a battle Showdown's simulator decides starts there too (src/port/showdown_battle.cpp)
+        Port_ShowdownBattle_Start(*(u32 *)((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8);
         func_841348C0();
     }
 }
@@ -3158,6 +3169,7 @@ u8 func_8413E2EC(s32 arg0, u8 *arg1) { // PORT: arg1 is the battle (D_8009DF70->
     StageFade_StartFromOpaque(0xA);
     D_8419A0A3 = 0xA;
     func_8413D37C();
+    Port_ShowdownBattle_End(); // PORT
     func_80008574();
     func_80035424(4);
     func_80047610();
