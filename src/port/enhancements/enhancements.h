@@ -84,6 +84,15 @@ void Port_Enh_SetMysteryGiftRollFixEnabled(int on);
 int Port_Enh_MobileStadiumEnabled(void);
 void Port_Enh_SetMobileStadiumEnabled(int on);
 
+// Delibird's Delivery's two cut presents (fragment60 func_86A004B4): gEnhancements.DelibirdGba and
+// gEnhancements.DelibirdGameCube, both OFF by default (PORT_DELIBIRD_GBA=0/1 and PORT_DELIBIRD_GAMECUBE=0/1 override
+// them). On: the Game Boy Advance falls in place of the Game Boy, the GameCube in place of the Nintendo 64, for the same
+// points. Read when the mini-game starts; the save's own unlock bits are left alone.
+int Port_Enh_DelibirdGbaEnabled(void);
+void Port_Enh_SetDelibirdGbaEnabled(int on);
+int Port_Enh_DelibirdGameCubeEnabled(void);
+void Port_Enh_SetDelibirdGameCubeEnabled(int on);
+
 // Seeded Challenge Cup (game_specific/2/SEEDED_CHALLENGE_CUP): gEnhancements.SeededChallengeCup, OFF by default
 // (PORT_SEEDED_CUP=0/1 overrides it). seeded_cup.c rolls a division's teams from one seed; Z on the division screen
 // opens the seed window (drawn by seed_entry.cpp from what seeded_cup.c publishes).
