@@ -99,6 +99,9 @@ static void RelaunchToLauncher() {
 static void AttachToConsole() {
     DWORD type = GetFileType(GetStdHandle(STD_ERROR_HANDLE));
     if (type == FILE_TYPE_DISK || type == FILE_TYPE_PIPE) {
+        // High-detail model test: three lines per picture. Unbuffered (the default for stderr), each one waited for the
+        // disk; the file now gets them 1 MB at a time and when the window closes.
+        if (getenv("PORT_TRACE_RENDER_TIMING") != nullptr) setvbuf(stderr, nullptr, _IOFBF, 1 << 20);
         return;
     }
     const char* want = getenv("PORT_CONSOLE");

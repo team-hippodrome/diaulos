@@ -12,7 +12,7 @@ index 6b655bcc..a90aeab1 100644
  struct RSP {
      float modelview_matrix_stack[11][4][4];
 diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
-index e3d1c47e..f3535338 100644
+index e3d1c47e..eb837f37 100644
 --- a/src/fast/interpreter.cpp
 +++ b/src/fast/interpreter.cpp
 @@ -752,6 +752,7 @@ uint64_t HashBytes(const uint8_t* p, size_t n, uint64_t seed) {
@@ -31,7 +31,7 @@ index e3d1c47e..f3535338 100644
 +struct {
 +    size_t vertices = 0, trianglesIn = 0, trianglesDrawn = 0;
 +    unsigned drawCalls = 0, runs = 0, modelLists = 0;
-+    double runMs = 0, listMs = 0, drawMs = 0, uploadMs = 0;
++    double runMs = 0, listMs = 0, drawMs = 0, uploadMs = 0, logMs = 0; // logMs: writing these lines, the last picture's end included
 +} sPicture;
  thread_local TextureCacheValue* sTextureUploadTarget = nullptr;
  
@@ -90,7 +90,7 @@ index e3d1c47e..f3535338 100644
  
      // The RDP interpolates shade linearly in screen space (the shaders undo the GPU's perspective weighting of the
      // shade inputs), so where the RSP splits a triangle changes the result. F3DEX2 clips a triangle that crosses the
-@@ -8352,6 +8367,13 @@ void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_r
+@@ -8352,10 +8367,19 @@ void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_r
      if (traceTiming) {
          const auto setupMs = std::chrono::duration<double, std::milli>(listStart - runStart).count();
          const auto listMs = std::chrono::duration<double, std::milli>(RenderClock::now() - listStart).count();
@@ -102,19 +102,29 @@ index e3d1c47e..f3535338 100644
 +        sPicture.drawMs += sDrawTiming.ms;
 +        sPicture.uploadMs += sUploadTiming.ms;
          if (TraceRenderFrames()) {
++            const auto logStart = RenderClock::now();
              fprintf(stderr, "[render] frame %llu setup=%.2f list=%.2f upload=%.2f/%u draw=%.2f/%u shader=%.2f/%u\n",
                      (unsigned long long)Port_ViTick(), setupMs, listMs, sUploadTiming.ms, sUploadTiming.calls,
-@@ -8414,6 +8436,13 @@ void Interpreter::EndFrame() {
+                     sDrawTiming.ms, sDrawTiming.calls, sShaderTiming.ms, sShaderTiming.calls);
++            sPicture.logMs += std::chrono::duration<double, std::milli>(RenderClock::now() - logStart).count();
+         }
+     }
+     mGfxFrameBuffer = 0;
+@@ -8414,8 +8438,17 @@ void Interpreter::EndFrame() {
          const auto presentMs = std::chrono::duration<double, std::milli>(RenderClock::now() - submitEnd).count();
          const auto waitMs = std::chrono::duration<double, std::milli>(RenderClock::now() - presentEnd).count();
          if (TraceRenderFrames()) {
++            const auto logStart = RenderClock::now();
 +            fprintf(stderr, "[detail] frame %llu ms %.2f level %d t %.2f verts %zu tris %zu drawn %zu calls %u runs %u run %.3f list %.3f "
-+                            "draw %.3f upload %.3f submit %.3f present %.3f\n",
++                            "draw %.3f upload %.3f submit %.3f present %.3f log %.3f\n",
 +                    (unsigned long long)Port_ViTick(),
 +                    std::chrono::duration<double, std::milli>(RenderClock::now().time_since_epoch()).count(), gTestDetailLevel, mReplayT, sPicture.vertices, sPicture.trianglesIn,
 +                    sPicture.trianglesDrawn, sPicture.drawCalls, sPicture.runs, sPicture.runMs, sPicture.listMs, sPicture.drawMs,
-+                    sPicture.uploadMs, submitMs, presentMs);
++                    sPicture.uploadMs, submitMs, presentMs, sPicture.logMs);
 +            sPicture = {};
              fprintf(stderr, "[render-end] frame %llu submit=%.2f present=%.2f swap_wait=%.2f\n",
                      (unsigned long long)Port_ViTick(), submitMs, presentMs, waitMs);
++            sPicture.logMs = std::chrono::duration<double, std::milli>(RenderClock::now() - logStart).count();
          }
+         if (TraceRenderSpikes() && submitMs + presentMs > RenderSpikeLimit()) {
+             fprintf(stderr, "[render-present-spike] frame %llu submit=%.2f present=%.2f swap_wait=%.2f\n",
