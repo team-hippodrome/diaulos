@@ -333,8 +333,9 @@ DEFAULT_EVENTS = (31, 68, 716, 0x2A4, 0x2AF, 0x2C8, 0x340)  # flags Stadium 2 te
 
 def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(), key_items=(), balls=(),
          pc_items=(), ot_id=12345, current_box=1, bad_checksum=False, bad_check_byte=False, pokedex=True,
-         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=(), tms=(), gift_item=0):
-    """unowndex: Unown letters (1..26) in the order caught (the Pokedex's UNOWNDEX list);
+         events=DEFAULT_EVENTS, decorations=(1, 2, 1, 1, 2, 3, 1, 2), status_extra=0, saved_map=(1, 1), mailbox=(), gift_decos=False, party_mail=(), unowndex=(), tms=(), gift_item=0, caught=()):
+    """caught: dex numbers seen and caught in the Pokedex;
+    unowndex: Unown letters (1..26) in the order caught (the Pokedex's UNOWNDEX list);
     boxes: {1..14: [mon specs]}; items/balls/pc_items: [(id, count)]; key_items: [id];
     tms: [(slot 0..56, count)] the pack's TM/HM pocket (TM01 is item 0xBF, slot 0)"""
     L = LAYOUT2[game]
@@ -385,6 +386,10 @@ def gen2(game="gs", player="GOLD", rival="SILVER", party=(), boxes=None, items=(
     # the Unown dex (GbSave_GetUnownDexEntry: GS 0xA8C, Crystal 0xA67 into the save data, which starts at SRAM 0x2000)
     ud = 0x2000 + (0xA67 if L["crystal"] else 0xA8C)
     sav[ud:ud + len(unowndex)] = bytes(unowndex)
+    # the Pokedex's caught and seen bits: 32 bytes each, right before the Unown dex
+    for n in caught:
+        for at in (ud - 0x40, ud - 0x20):
+            sav[at + (n - 1) // 8] |= 1 << ((n - 1) % 8)
     boxes = dict(boxes or {})
     for n in range(1, 15):
         off = 0x4000 + (n - 1) * 0x450 if n <= 7 else 0x6000 + (n - 8) * 0x450
@@ -585,6 +590,10 @@ PRESETS = {
                                       {1: G2_BOX_A}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, unowndex=[1, 2, 3, 26, 13]),
     "gold_unowndex": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "UNOWN:10,dv=0x0000"],
                                   {1: G2_BOX_A}, G2_ITEMS, [0x1D, 0x3C], G2_BALLS, G2_PC, unowndex=list(range(1, 27))),
+    # a Pokedex with entries: three Kanto grass lines (out of the Johto order's order), Chikorita's and Cyndaquil
+    "gold_dex": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20"], {1: G2_BOX_A},
+                             G2_ITEMS, [0x1D], G2_BALLS, G2_PC,
+                             caught=[1, 2, 3, 16, 25, 43, 44, 45, 69, 70, 71, 152, 153, 154, 155]),
     "gold_full": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "SENTRET:6",
                                                         "MAREEP:12", "HOOTHOOT:7"],
                               {1: FULL20, 2: FULL20, 3: FULL20}, [(0x12, i + 1) for i in range(20)], [0x1D],
