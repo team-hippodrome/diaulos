@@ -102,10 +102,12 @@ void Rules::StandInMove(int number, const std::string& id, const std::string& na
     moveTypes[number] = move.type;
 }
 
-int Rules::ShownMove(int move) const {
+int Rules::ShownMove(int move) {
+    borrowedAnimation = 0;
     const auto it = moveStandIns.find(move);
     if (it == moveStandIns.end()) return move;
     const int own = ShowdownReplay::FindMove(it->second);
+    if (own == 0) borrowedAnimation = kPound;
     return own != 0 ? own : kPound;
 }
 

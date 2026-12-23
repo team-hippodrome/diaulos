@@ -62,7 +62,8 @@ struct Rules {
     int FindMove(const std::string& name);
     void StandInSpecies(int number, const std::string& id);
     void StandInMove(int number, const std::string& id, const std::string& name);
-    int ShownMove(int move) const; // whose animation a move plays: its own, or Pound's if the game has none for it
+    int ShownMove(int move); // whose animation a move plays: its own, or Pound's if the game has none for it
+    int borrowedAnimation = 0; // the last move's, if it was not its own
 
     bool HasMove(int move) const;
     int MaxPp(int move, int basePp, int ppUps) const; // basePp: the game's. Not more than its 6 bits hold
