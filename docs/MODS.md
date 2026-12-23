@@ -68,8 +68,12 @@ stops with an error that names it.
 
 A binary glTF (.glb), Y up, looking along +Z, standing on Y = 0. Read are: triangle meshes, one skin (four weights a
 vertex), clips that move and turn bones, one base colour texture for each material. Normal and roughness maps are ignored.
-Textures have sides that are powers of two; larger ones are halved to 1024. The animals have 12,000 to 18,000 triangles.
-Clips blend into each other over 6 frames.
+Textures have sides that are powers of two; larger ones are halved to 1024. Clips blend
+into each other over 6 frames.
+
+**Aim for fewer than 6,000 triangles.** This is advice, not a limit: the loader takes denser models and the engine can draw
+them. A low poly look suits the game, and it costs less on slower computers. Put fine detail
+such as fur, scales and scutes in the texture. Triangles count all meshes in the .glb, hidden ones too.
 
 ## Not there yet
 
@@ -82,14 +86,14 @@ Clips blend into each other over 6 frames.
 `mods/realistic-*` were modelled by the scripts in `tools/animal_models`, with nothing taken from other models, photos or
 the game. They are under the repository's licence.
 
-| Animal | What it tests |
-|---|---|
-| Southern three-banded armadillo | rigid plates, rolling up (a mesh swapped for another) |
-| Chimpanzee | knuckle walking to standing upright, hands |
-| Hercules beetle | six legs in tripods, shells that never bend, taking off |
-| Common octopus | eight chains of eight bones, floating, jet swimming |
-| King cobra | one long spine, floating |
-| Red-tailed hawk | a joint for every flight feather, folding wings |
+| Animal | Triangles | What it tests |
+|---|---|---|
+| Southern three-banded armadillo | 5,558 | rigid plates, rolling up (a mesh swapped for another) |
+| Chimpanzee | 5,678 | knuckle walking to standing upright, hands |
+| Hercules beetle | 5,554 | six legs in tripods, shells that never bend, taking off |
+| Common octopus | 5,740 | eight chains of eight bones, floating, jet swimming |
+| King cobra | 5,548 | one long spine, floating |
+| Red-tailed hawk | 5,790 | a joint for every flight feather, folding wings |
 
 To build one again: `python3 tools/animal_models/hawk.py mods/realistic-hawk/hawk.glb` (needs numpy, scipy, scikit-image,
 Pillow and Blender's `bpy`). `preview.py` draws frames of a clip.
