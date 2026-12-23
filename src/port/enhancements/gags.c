@@ -45,7 +45,7 @@ int32_t Port_Gags_MetronomeMode(void) {
 const char Port_Gags_MissingnoName[] = "MISSINGNO.";
 
 // HP, Attack, Defense, Speed, Special Attack, Special Defense
-static const u8 kBaseStats[6] = { 30, 136, 0, 29, 6, 6 };
+static const u8 kBaseStats[6] = { 33, 136, 0, 29, 6, 6 };
 static const u8 kMoves[4] = { WATER_GUN, SKY_ATTACK, PAY_DAY, BIND };
 
 int32_t Port_Gags_IsMissingno(int32_t species) {
