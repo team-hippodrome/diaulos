@@ -1536,6 +1536,10 @@ int Port_ShowdownBattle_NoModel(int species) {
     return sRules.speciesStandIns.count(species) != 0 && !Port_ModHasModel(species);
 }
 
+int Port_ShowdownBattle_NoAnimation(int shown) {
+    return Port_ShowdownBattle_PlaysEvents() && sRules.borrowedAnimation == shown;
+}
+
 int Port_ShowdownBattle_BaseStat(int species, int stat) {
     if (!Port_ShowdownBattle_PlaysEvents()) return -1;
     const auto mon = sRules.species.find(sRules.SpeciesId(species));
