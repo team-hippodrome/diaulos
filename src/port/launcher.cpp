@@ -2895,6 +2895,12 @@ class LauncherWindow : public Ship::GuiWindow {
                     "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default."),
                     Port_Enh_SeededCupEnabled() != 0);
             if (c >= 0) Port_Enh_SetSeededCupEnabled(c == 0);
+            c = row(Tr("More Delibird presents"), "more-delibird-presents",
+                    Tr("Delibird's Delivery also drops a computer, a Christmas tree, a bat and glove, a trainer doll and a "
+                    "food can, cut from the original, plus the Game Boy Advance and the GameCube. The chances, points and "
+                    "weights are new. Off by default."),
+                    Port_Enh_MoreDelibirdPresentsEnabled() != 0);
+            if (c >= 0) Port_Enh_SetMoreDelibirdPresentsEnabled(c == 0);
             c = row(Tr("Mobile Stadium"), "mobile-stadium",
                     Tr("Restores the main menu's MOBILE STADIUM (cut from the US release) for a Pokémon Crystal cart: "
                     "edit teams, rules and a profile and battle with them. Its data is kept in <save>.mobile, "

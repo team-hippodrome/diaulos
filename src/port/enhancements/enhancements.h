@@ -99,6 +99,12 @@ void Port_Enh_SetDelibirdGbaEnabled(int on);
 int Port_Enh_DelibirdGameCubeEnabled(void);
 void Port_Enh_SetDelibirdGameCubeEnabled(int on);
 
+// More Delibird presents (game_specific/2/MORE_DELIBIRD_DELIVERY_ITEMS): gEnhancements.MoreDelibirdPresents, OFF by default
+// (PORT_MORE_DELIBIRD_PRESENTS=0/1 overrides it). Delibird's Delivery drops 14 presents by fragment60's sMoreItemTable; the
+// two options above then change nothing. Read when the mini-game starts.
+int Port_Enh_MoreDelibirdPresentsEnabled(void);
+void Port_Enh_SetMoreDelibirdPresentsEnabled(int on);
+
 // Seeded Challenge Cup (game_specific/2/SEEDED_CHALLENGE_CUP): gEnhancements.SeededChallengeCup, OFF by default
 // (PORT_SEEDED_CUP=0/1 overrides it). seeded_cup.c rolls a division's teams from one seed; Z on the division screen
 // opens the seed window (drawn by seed_entry.cpp from what seeded_cup.c publishes).

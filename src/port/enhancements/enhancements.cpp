@@ -136,6 +136,14 @@ extern "C" void Port_Enh_SetDelibirdGameCubeEnabled(int on) {
     SetSetting("gEnhancements.DelibirdGameCube", on);
 }
 
+extern "C" int Port_Enh_MoreDelibirdPresentsEnabled(void) {
+    return Setting("PORT_MORE_DELIBIRD_PRESENTS", "gEnhancements.MoreDelibirdPresents", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetMoreDelibirdPresentsEnabled(int on) {
+    SetSetting("gEnhancements.MoreDelibirdPresents", on);
+}
+
 extern "C" int Port_Enh_SeededCupEnabled(void) {
     return Setting("PORT_SEEDED_CUP", "gEnhancements.SeededChallengeCup", 0); // off by default (the spec)
 }
