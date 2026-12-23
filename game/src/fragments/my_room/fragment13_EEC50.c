@@ -1123,7 +1123,7 @@ void Fragment13_LoadGroupSelections(struct Fragment13GroupSelection *arg0) {
         for (item = 0; item < arg0->list.counts[group]; item++) {
             if (D_82407370[group].items[arg0->list.entries[arg0->list.starts[group] + item]].value == value) {
                 arg0->current[group] = item;
-                // PORT: the NES and the Famicom are one value in the save: go on to the Japanese one if it was placed
+                // PORT: the Clefairy and PIPPI posters are one value in the save: go on to the Japanese one if it was placed
                 if (Port_JpDecor_Placed(arg0->handle, value) &&
                     D_82407370[group].items[arg0->list.entries[arg0->list.starts[group] + item]].labelIndex < JP_DECOR_ITEM) {
                     continue;

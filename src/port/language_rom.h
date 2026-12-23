@@ -59,7 +59,7 @@ extern "C" {
 // Cartridge offset the model archive with the Japanese My Room decorations is seen at (LoadJapaneseDecorations): the US
 // ROM's 227 files, then the Japanese ones
 #define PORT_MODEL_ARCHIVE_BASE 0x0F000000u
-#define PORT_JP_DECOR_MODEL_FIRST 0xE3 // Famicom, Super Famicom, PIPPI poster, PURIN poster
+#define PORT_JP_DECOR_MODEL_FIRST 0xE3 // PIPPI poster, PURIN poster, Famicom, Super Famicom
 #define PORT_JP_DECOR_PICTURES 0xE7    // My Room's list pictures: the Japanese texture files 0xE7 and 0xE9
 
 // Whether the Japanese My Room decorations are loaded

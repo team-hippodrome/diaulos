@@ -89,9 +89,9 @@ s32 func_824005D8(s32 arg0, void *arg1) {
     // console's game; an empty spot's value is the -1 that ends the list before it (retail then reads the item before
     // the first, which is not a console)
     model = value >= 0 && value < D_82407370[3].count ? Fragment13_ItemWord(&D_82407370[3].items[value], 0) : -1;
-    if (model == PORT_JP_DECOR_MODEL_FIRST) {
+    if (model == PORT_JP_DECOR_MODEL_FIRST + 2) {
         model = 42; // the Famicom: the NES's
-    } else if (model == PORT_JP_DECOR_MODEL_FIRST + 1) {
+    } else if (model == PORT_JP_DECOR_MODEL_FIRST + 3) {
         model = 11; // the Super Famicom: the Super NES's
     }
     switch (model) {

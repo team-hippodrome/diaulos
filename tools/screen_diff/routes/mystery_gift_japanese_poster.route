@@ -1,6 +1,6 @@
-# Mystery Gift gives the Japanese Famicom (japanese_decor.c), then My Room: place it, save, come back and find it placed.
-# Needs a Japanese Stadium 2 ROM in $ROM's folder; $GB_SAV_GOLD_LAB as in mystery_gift_gold.route. Seeds: 1281 Famicom,
-# 400 Super Famicom (same presses); 31 PIPPI and 137 PURIN posters (RIGHT RIGHT instead of LEFT to the spot).
+# Mystery Gift gives the Japanese PIPPI poster (japanese_decor.c), then My Room: place it, save, come back and find it
+# placed. Needs a Japanese Stadium 2 ROM in $ROM's folder; $GB_SAV_GOLD_LAB as in mystery_gift_gold.route. Seeds: 1281
+# PIPPI, 400 PURIN (same presses).
 # The port only (US games never give it): --port-only --port-env PORT_MYSTERY_GIFT_ROLL_FIX=1 --port-env PORT_ENH_LOG=1
 @gb gold lab
 @rng 1281
@@ -23,7 +23,7 @@ A 400 shot:city
 RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60 DOWN 60 shot:cursor_my_room
 A 600 shot:room_enter
 A 400 shot:room_1
-A 200 LEFT 120 shot:cat
+A 200 RIGHT 120 RIGHT 120 shot:cat
 A 300 shot:list_open
 LEFT 90 shot:list_jp
 LEFT 90 shot:list_us
@@ -34,5 +34,5 @@ B 400 shot:save_prompt
 A 700 shot:saved
 A 600 shot:reenter
 A 400 shot:re_room
-A 200 LEFT 120 shot:re_cat
+A 200 RIGHT 120 RIGHT 120 shot:re_cat
 A 300 shot:re_list

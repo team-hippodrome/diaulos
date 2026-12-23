@@ -315,7 +315,7 @@ static int RunGame(int argc, char** argv) {
     if (const std::string why = Port::LoadHowToPlayPictures(romPath); !why.empty()) {
         fprintf(stderr, "[language] How to play pictures: %s\n", why.c_str());
     }
-    // My Room's Famicom, Super Famicom, PIPPI and PURIN posters, from the same Japanese ROM
+    // My Room's PIPPI and PURIN posters, Famicom and Super Famicom, from the same Japanese ROM
     if (const std::string why = Port::LoadJapaneseDecorations(romPath); !why.empty()) {
         fprintf(stderr, "[language] Japanese My Room decorations: %s\n", why.c_str());
     }

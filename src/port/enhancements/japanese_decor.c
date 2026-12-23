@@ -14,11 +14,16 @@
 
 static const JpDecor kDecor[JP_DECOR_COUNT] = {
     // in the order of language_rom.cpp's kJapaneseDecorations
-    { 15, 21, "PORT_DECOR_FAMICOM" },
-    { 16, 22, "PORT_DECOR_SUPER_FAMICOM" },
     { 13, 18, "PORT_DECOR_PIPPI_POSTER" },
     { 14, 19, "PORT_DECOR_PURIN_POSTER" },
 };
+
+// After the posters there: the consoles of the My Room console setting
+#define CONSOLE_COUNT 2
+static const struct {
+    u8 value;
+    const char* name;
+} kConsoles[CONSOLE_COUNT] = { { 21, "PORT_DECOR_FAMICOM" }, { 22, "PORT_DECOR_SUPER_FAMICOM" } };
 
 static hu_hue_store* sStore; // a small id -> number store in a crash-safe file; nothing here is a hue
 static char sPath[1024];
@@ -29,7 +34,10 @@ const JpDecor* Port_JpDecor_Get(int which) {
 }
 
 const char* Port_JpDecor_Name(int which) {
-    return which >= 0 && which < JP_DECOR_COUNT ? Port_GameTextString(kDecor[which].name) : "";
+    if (which < 0 || which >= JP_DECOR_COUNT + CONSOLE_COUNT) {
+        return "";
+    }
+    return Port_GameTextString(which < JP_DECOR_COUNT ? kDecor[which].name : kConsoles[which - JP_DECOR_COUNT].name);
 }
 
 int Port_JpDecor_CanDrop(void) {
@@ -124,6 +132,25 @@ void Port_JpDecor_SetPlaced(int slot, int value, int japanese) {
     SetBits(slot, japanese ? Bits(slot) | bit : Bits(slot) & ~bit);
 }
 
+// The console of `value` (JP_DECOR_COUNT on) when the setting makes it a Japanese one; else -1
+static int ConsoleOf(int value) {
+    int i;
+
+    for (i = 0; i < CONSOLE_COUNT; i++) {
+        if (kConsoles[i].value == value) {
+            return Port_JapaneseDecorationsFromRom() && Port_Enh_MyRoomConsoleJapanese() ? JP_DECOR_COUNT + i : -1;
+        }
+    }
+    return -1;
+}
+
+static void MakeJapanese(struct Fragment13GroupItem* item, int which, void* models) {
+    item->opaque[0] = 0; // N64 byte order: the model's resource id
+    item->opaque[1] = (u8)(PORT_JP_DECOR_MODEL_FIRST + which);
+    item->labelIndex = (s16)(JP_DECOR_ITEM + which);
+    func_80071984(models, PORT_JP_DECOR_MODEL_FIRST + which);
+}
+
 void Port_JpDecor_EnterRoom(int slot, void* models) {
     static struct Fragment13GroupItem sItems[8][32]; // the furniture spots' items with the Japanese ones
     static struct Fragment13GroupItem* sRomItems[8];
@@ -134,6 +161,7 @@ void Port_JpDecor_EnterRoom(int slot, void* models) {
     for (group = 0; group < 8; group++) {
         struct Fragment13GroupAnchor* spot = &D_82407370[group];
         int count = 0;
+        int changed = 0;
 
         if (spot->items != sItems[group]) {
             sRomItems[group] = spot->items;
@@ -151,16 +179,15 @@ void Port_JpDecor_EnterRoom(int slot, void* models) {
             *item = sRomItems[group][i];
             which = WhichOf(slot, item->value);
             if (which >= 0) {
-                struct Fragment13GroupItem* japanese = &sItems[group][count++];
-
-                *japanese = *item;
-                japanese->opaque[0] = 0; // N64 byte order: the model's resource id
-                japanese->opaque[1] = (u8)(PORT_JP_DECOR_MODEL_FIRST + which);
-                japanese->labelIndex = (s16)(JP_DECOR_ITEM + which);
-                func_80071984(models, PORT_JP_DECOR_MODEL_FIRST + which);
+                sItems[group][count] = *item;
+                MakeJapanese(&sItems[group][count++], which, models);
+                changed = 1;
+            } else if ((which = ConsoleOf(item->value)) >= 0) {
+                MakeJapanese(item, which, models);
+                changed = 1;
             }
         }
-        if (count != sRomCount[group]) {
+        if (changed) {
             spot->items = sItems[group];
             spot->count = (u16)count;
         }

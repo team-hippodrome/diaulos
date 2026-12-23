@@ -112,7 +112,7 @@ constexpr uint32_t kUsRomTable = 0x437620; // D_80124D00's copy in the US ROM (3
 std::vector<uint8_t> gPictureArchive;
 
 // My Room's decorations that only the Japanese ROM draws: entry 12 (the models) is seen at PORT_MODEL_ARCHIVE_BASE with
-// the Japanese Famicom, Super Famicom and two posters after its own files, and the two texture files with their list
+// the two Japanese posters, the Famicom and the Super Famicom after its own files, and the two texture files with their list
 // pictures (src/port/enhancements/japanese_decor.c)
 constexpr int kModelEntry = 12;
 constexpr int kTextureEntry = 1;
@@ -120,8 +120,8 @@ struct ExtraModelFile {
     int entry; // the Japanese ROM table's entry
     int file;
 };
-constexpr ExtraModelFile kJapaneseDecorations[] = { { kModelEntry, 0x2A },   { kModelEntry, 0x0B },
-                                                    { kModelEntry, 0x13 },   { kModelEntry, 0x14 },
+constexpr ExtraModelFile kJapaneseDecorations[] = { { kModelEntry, 0x13 },   { kModelEntry, 0x14 },
+                                                    { kModelEntry, 0x2A },   { kModelEntry, 0x0B },
                                                     { kTextureEntry, 0xE7 }, { kTextureEntry, 0xE9 } };
 std::vector<uint8_t> gModelArchive;
 std::string gTextLang;

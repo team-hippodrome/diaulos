@@ -69,7 +69,7 @@ u8 MysteryGift_RollDecorationIndex_fragment88(u8 first_bits, u8 second_bits, u8 
     u8 result;
     s32 bit_set;
 
-    // PORT: with the roll fix and a Japanese ROM, one more roll first: 1 in 256 for each Japanese decoration (index 37 on)
+    // PORT: with the roll fix and a Japanese ROM, one more roll first: 1 in 256 for each Japanese poster (index 37 on)
     if (Port_JpDecor_CanDrop()) {
         result = MysteryGift_Random8();
         if (result < JP_DECOR_COUNT) {
@@ -185,7 +185,7 @@ u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
                 func_8005F9CC(slot, fragment88_main(decoration));
             }
         } else if (D_81C00972[2] < 37 + JP_DECOR_COUNT) {
-            // PORT: a Japanese decoration: the Game Boy game gets its own version of it (a Famicom is its NES), new or
+            // PORT: a Japanese poster: the Game Boy game gets its own version of it (PIPPI is its Clefairy poster), new or
             // not, and the port keeps that this save has the Japanese one
             s32 which = D_81C00972[2] - 37;
 
