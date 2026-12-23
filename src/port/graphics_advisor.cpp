@@ -1,6 +1,7 @@
 // Recommended graphics settings (see graphics_advisor.h).
 #include "graphics_advisor.h"
 #include "Engine.h"
+#include "launcher_text.h"
 
 #include <SDL3/SDL.h>
 #include <fast/Fast3dWindow.h>
@@ -101,11 +102,11 @@ uint64_t MemoryAllowed(const GpuFacts& gpu) {
 
 const char* GpuClassName(GpuClass c) {
     switch (c) {
-        case kGpuVeryWeak: return "very weak";
-        case kGpuWeak: return "weak";
-        case kGpuMedium: return "medium";
-        case kGpuStrong: return "strong";
-        case kGpuVeryStrong: return "very strong";
+        case kGpuVeryWeak: return PORT_TR_NOOP("very weak");
+        case kGpuWeak: return PORT_TR_NOOP("weak");
+        case kGpuMedium: return PORT_TR_NOOP("medium");
+        case kGpuStrong: return PORT_TR_NOOP("strong");
+        case kGpuVeryStrong: return PORT_TR_NOOP("very strong");
     }
     return "?";
 }
@@ -263,15 +264,15 @@ GraphicsPick RecommendedGraphics() {
     return PickGraphics(QueryGpuFacts(), w, h, AspectSetting() == 1);
 }
 
-std::string DescribePick(const GpuFacts& gpu, const GraphicsPick& pick) {
-    char buf[256];
-    const std::string res =
-        pick.resMode == kResWindow ? std::string("Match window") : ResolutionLabel(pick.resMode, pick.resValue);
-    snprintf(buf, sizeof(buf), "%s (%s): %s, %s, Smooth motion %s", gpu.name.empty() ? "Unknown graphics" : gpu.name.c_str(),
-             GpuClassName(pick.gpuClass), res.c_str(),
-             pick.msaa > 1 ? (std::to_string(pick.msaa) + "x anti-aliasing").c_str() : "no anti-aliasing",
-             pick.smooth ? "on" : "off");
-    return buf;
+std::string DescribePick(const GpuFacts& gpu, const GraphicsPick& pick, bool translated) {
+    auto tr = [translated](const char* english) { return std::string(translated ? Tr(english) : english); };
+    const std::string res = ResolutionLabel(pick.resMode, pick.resValue, translated);
+    const std::string aa = pick.msaa > 1 ? FillText(tr(PORT_TR_NOOP("{0}x anti-aliasing")), { std::to_string(pick.msaa) })
+                                         : tr(PORT_TR_NOOP("no anti-aliasing"));
+    return FillText(tr(pick.smooth ? PORT_TR_NOOP("{0} ({1}): {2}, {3}, Smooth motion on")
+                                   : PORT_TR_NOOP("{0} ({1}): {2}, {3}, Smooth motion off")),
+                    { gpu.name.empty() ? tr(PORT_TR_NOOP("Unknown graphics")) : gpu.name,
+                      tr(GpuClassName(pick.gpuClass)), res, aa });
 }
 
 void PrintGraphicsAdviceTable() {

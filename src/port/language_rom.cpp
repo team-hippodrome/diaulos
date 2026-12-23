@@ -21,6 +21,7 @@ namespace Port {
 const char* PortString(const char* id, const char* lang); // port_text.cpp
 const char* FindPortString(const char* id, const char* lang);
 std::string PortStringColumn(const char* lang);           // port_text.cpp
+const char* KanaString(const char* id);
 }
 
 namespace {
@@ -109,6 +110,20 @@ constexpr int kPictureEntry = 13;
 constexpr int kHowToPlayPictures[] = { 55, 56, 57, 58 };
 constexpr uint32_t kUsRomTable = 0x437620; // D_80124D00's copy in the US ROM (36220.c)
 std::vector<uint8_t> gPictureArchive;
+
+// My Room's decorations that only the Japanese ROM draws: entry 12 (the models) is seen at PORT_MODEL_ARCHIVE_BASE with
+// the two Japanese posters, the Famicom and the Super Famicom after its own files, and the two texture files with their list
+// pictures (src/port/enhancements/japanese_decor.c)
+constexpr int kModelEntry = 12;
+constexpr int kTextureEntry = 1;
+struct ExtraModelFile {
+    int entry; // the Japanese ROM table's entry
+    int file;
+};
+constexpr ExtraModelFile kJapaneseDecorations[] = { { kModelEntry, 0x13 },   { kModelEntry, 0x14 },
+                                                    { kModelEntry, 0x2A },   { kModelEntry, 0x0B },
+                                                    { kTextureEntry, 0xE7 }, { kTextureEntry, 0xE9 } };
+std::vector<uint8_t> gModelArchive;
 std::string gTextLang;
 
 std::vector<uint8_t> gLangRom;
@@ -205,6 +220,73 @@ void AddWide(const std::string& utf8) {
             gWide.push_back(cp);
         }
     }
+}
+
+// ---- text for the Japanese ROM's code path (EUC-JP, 47580.c mode 0) ---------------------------------------------------
+//
+// The Japanese game writes everything in kana. The player picks (the launcher's prompt, gPort.JapaneseText) between
+// that, in the game's own font, and kanji: the ROM's text then takes translation/kanji.csv's spelling and all of it is
+// drawn in the Unicode glyphs, as the game's font has no kanji. The port's own strings follow: port_kana.csv or
+// port.csv's jp column.
+bool gKanji = false;
+
+// JIS X 0208 row 1 (EUC-JP 0xA1A1-0xA1FE)
+constexpr char32_t kJisSymbols[] =
+    U"　、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼〜‖｜…‥‘’“”（）〔〕［］｛｝〈〉《》「」『』【】＋−±×÷＝≠＜＞≦≧∞∴♂♀°′″℃￥＄¢£％＃＆＊＠§☆★○●◎◇";
+static_assert(std::size(kJisSymbols) == 94 + 1);
+
+// Kanji get codes of the port's own in the EUC-JP kanji rows (two bytes, 0xB0-0xFC then 0xA1-0xFE), in the order they
+// are first used: no JIS table is needed, since nothing but the port draws them. The two the ROM's own text has
+// (欠番) keep their real codes.
+constexpr uint8_t kKanjiLead = 0xB0;
+constexpr int kKanjiMax = (0xFD - kKanjiLead) * 94;
+constexpr int KanjiCode(int euc) {
+    return ((euc >> 8) - kKanjiLead) * 94 + (euc & 0xFF) - 0xA1;
+}
+constexpr std::pair<int, uint32_t> kRomKanji[] = { { KanjiCode(0xB7E7), U'欠' }, { KanjiCode(0xC8D6), U'番' } };
+std::vector<uint32_t> gKanjiChars;
+std::map<uint32_t, int> gKanjiIndex;
+
+void ResetKanji() {
+    gKanjiChars.clear();
+    gKanjiIndex.clear();
+    for (const auto& [index, cp] : kRomKanji) gKanjiIndex[cp] = index;
+}
+
+// The two-byte EUC-JP code of `cp`, 0 when the Japanese text cannot have it
+int EucCode(uint32_t cp) {
+    if (cp >= 0x3041 && cp <= 0x3093) return 0xA4A1 + (int)(cp - 0x3041); // hiragana
+    if (cp >= 0x30A1 && cp <= 0x30F6) return 0xA5A1 + (int)(cp - 0x30A1); // katakana
+    if ((cp >= 0xFF10 && cp <= 0xFF19) || (cp >= 0xFF21 && cp <= 0xFF3A) || (cp >= 0xFF41 && cp <= 0xFF5A)) {
+        return 0xA3B0 + (int)(cp - 0xFF10); // full-width digits and letters
+    }
+    for (int i = 0; i < 94; i++) {
+        if (kJisSymbols[i] == cp) return 0xA1A1 + i;
+    }
+    if (!gKanji) return 0;
+    auto it = gKanjiIndex.find(cp);
+    if (it == gKanjiIndex.end()) {
+        auto reserved = [](int index) {
+            return std::any_of(std::begin(kRomKanji), std::end(kRomKanji), [&](const auto& k) { return k.first == index; });
+        };
+        while (reserved((int)gKanjiChars.size())) gKanjiChars.push_back(0);
+        if ((int)gKanjiChars.size() >= kKanjiMax) return 0;
+        it = gKanjiIndex.emplace(cp, (int)gKanjiChars.size()).first;
+        gKanjiChars.push_back(cp);
+    }
+    return ((kKanjiLead + it->second / 94) << 8) | (0xA1 + it->second % 94);
+}
+
+// UTF-8 as the Japanese game's text: ASCII and two-byte EUC-JP characters, '?' for one it cannot have
+std::string EncodeJapanese(const std::string& utf8) {
+    std::string out;
+    for (size_t i = 0; i < utf8.size();) {
+        const uint32_t cp = NextCodepoint(utf8, i);
+        const int code = cp < 0x80 ? (int)cp : EucCode(cp);
+        if (code > 0xFF) out += (char)(code >> 8);
+        out += code != 0 ? (char)code : '?';
+    }
+    return out;
 }
 
 // A translation cell (UTF-8, translation/README.md's format) as the western ROMs' text bytes: Latin-1, the font's
@@ -435,8 +517,50 @@ const char* Port::IdentifyLanguageRom(const std::string& path) {
     return "";
 }
 
+namespace {
+
+// Writes translation/kanji.csv over the loaded Japanese ROM's strings, each in its own place: a spelling with kanji is
+// never longer than its kana. (One that is stays as the ROM has it.)
+void WriteKanjiText() {
+    std::string text, where;
+    if (!Port::ReadAppFile("translation/kanji.csv", text, &where)) {
+        fprintf(stderr, "[language] %s not found: the Japanese text stays in kana\n", where.c_str());
+        gKanji = false;
+        return;
+    }
+    const uint32_t archive = Be32(gLangRom.data() + gLang->romTable + 2 * 4);
+    int written = 0, longer = 0;
+    const auto rows = Port::ParseCsv(text); // id, md5, address, kanji, note
+    for (size_t r = 1; r < rows.size(); r++) {
+        unsigned table = 0, index = 0;
+        if (rows[r].size() < 4 || rows[r][3].empty() || sscanf(rows[r][0].c_str(), "T%3x_%3u", &table, &index) != 2 ||
+            table >= (unsigned)kTextTables) {
+            continue;
+        }
+        uint8_t* file = gLangRom.data() + archive + Be32(gLangRom.data() + archive + 16 + 16 * table);
+        if (index >= Be32(file)) continue;
+        char* string = (char*)file + Be32(file + 4 + 4 * index);
+        const size_t room = strlen(string);
+        const std::string kanji = EncodeJapanese(rows[r][3]);
+        if (kanji.size() > room) {
+            longer++;
+            continue;
+        }
+        memset(string, 0, room);
+        memcpy(string, kanji.data(), kanji.size());
+        written++;
+    }
+    fprintf(stderr, "[language] Japanese text with kanji: %d strings, %d different kanji%s\n", written,
+            (int)gKanjiIndex.size(), longer != 0 ? " (some too long, left in kana)" : "");
+}
+
+} // namespace
+
+extern "C" int CVarGetInteger(const char* name, int defaultValue);
+
 std::string Port::LoadLanguageRom(const char* path) {
     gLang = nullptr;
+    gKanji = false;
     gLangRom.clear();
     FILE* f = OpenFileUtf8(path, "rb");
     if (f == nullptr) {
@@ -462,6 +586,12 @@ std::string Port::LoadLanguageRom(const char* path) {
             gLangRom = std::move(rom);
             gLang = &info;
             fprintf(stderr, "[language] %s ROM %s: text from it\n", info.code, path);
+            ResetKanji();
+            if (JapaneseFont()) {
+                const char* env = getenv("PORT_JAPANESE_TEXT");
+                gKanji = env != nullptr ? strcmp(env, "kanji") == 0 : CVarGetInteger("gPort.JapaneseText", 0) == 1;
+                if (gKanji) WriteKanjiText();
+            }
             return "";
         }
     }
@@ -818,6 +948,60 @@ extern "C" void Port_LangRomPatchResident(void) {
     }
 }
 
+// A port.csv string as the Japanese game's text: port_kana.csv's, or the jp column's kanji
+static std::string JapaneseString(const char* id) {
+    return EncodeJapanese(gKanji ? Port::PortString(id, "jp") : Port::KanaString(id));
+}
+
+extern "C" int Port_JapaneseKana(void) {
+    return JapaneseFont() && !gKanji;
+}
+
+extern "C" uint32_t Port_JapaneseTextCodepoint(int character) {
+    if (!gKanji) return 0;
+    if (character < 0x80) return character >= 0x20 ? (uint32_t)character : 0;
+    const int lead = character >> 8, trail = (character & 0xFF) - 0xA1;
+    if (trail < 0 || trail >= 94) return 0;
+    if (lead == 0xA1) return kJisSymbols[trail];
+    if (lead == 0xA3) return 0xFF01 + trail;
+    if (lead == 0xA4) return 0x3041 + trail;
+    if (lead == 0xA5) return 0x30A1 + trail;
+    if (lead < kKanjiLead) return 0;
+    const int index = (lead - kKanjiLead) * 94 + trail;
+    for (const auto& [code, cp] : kRomKanji) {
+        if (code == index) return cp;
+    }
+    return index < (int)gKanjiChars.size() ? gKanjiChars[index] : 0;
+}
+
+extern "C" void Yay0_Decompress(void* src, void* dst); // stubs.c
+extern "C" int32_t func_800470B8(uint16_t character);     // 47580.c: a character's cell in the game's font
+
+extern "C" const uint8_t* Port_LangRomGlyph(uint32_t cp, int height, int* tex_width, int* draw_width, int* advance) {
+    if (!Port_JapaneseKana()) return nullptr;
+    // the font archive's files, one per size (47580.c func_80047444): 256 widths, then 256 IA8 cells
+    constexpr struct { int height, width; } kSizes[] = { { 10, 16 }, { 12, 16 }, { 16, 16 }, { 20, 24 }, { 24, 24 } };
+    static std::map<int, std::vector<uint8_t>> fonts;
+    const int code = cp < 0x80 ? (int)cp : EucCode(cp);
+    for (int i = 0; code != 0 && i < (int)std::size(kSizes); i++) {
+        if (kSizes[i].height != height) continue;
+        std::vector<uint8_t>& font = fonts[i];
+        const size_t bitmaps = Be16(gLangRom.data() + gLang->fontHeader + 2), cell = (size_t)height * kSizes[i].width;
+        if (font.empty()) {
+            const uint8_t* archive = gLangRom.data() + gLang->fontArchive;
+            const uint8_t* file = archive + Be32(archive + 16 + 16 * i); // PERS-SZP: the Yay0 data's offset at 8
+            const uint8_t* packed = file + Be32(file + 8);
+            font.resize(std::max<size_t>(Be32(packed + 4), bitmaps + 0x100 * cell));
+            Yay0_Decompress((void*)packed, font.data());
+        }
+        const int glyph = func_800470B8((uint16_t)code);
+        *tex_width = *draw_width = kSizes[i].width;
+        *advance = font[glyph] - (i >= 2 ? 2 : 1); // (func_80048E30's overlap)
+        return font.data() + bitmaps + glyph * cell;
+    }
+    return nullptr;
+}
+
 // The font header / archive / archive end cartridge address (which 0, 1, 2) in the language ROM, or usAddress
 extern "C" uint32_t Port_LangRomFont(int which, uint32_t usAddress) {
     if (gLang == nullptr || gLang->fontHeader == 0) {
@@ -858,6 +1042,11 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
         memcpy(dst, gPictureArchive.data() + at, std::min(n, gPictureArchive.size() - at));
         return 1;
     }
+    if (!gModelArchive.empty() && off >= PORT_MODEL_ARCHIVE_BASE && off - PORT_MODEL_ARCHIVE_BASE < gModelArchive.size()) {
+        const size_t at = off - PORT_MODEL_ARCHIVE_BASE;
+        memcpy(dst, gModelArchive.data() + at, std::min(n, gModelArchive.size() - at));
+        return 1;
+    }
     if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off - PORT_LANGUAGE_ROM_BASE >= PORT_LANGUAGE_ROM_SIZE) {
         return 0;
     }
@@ -875,6 +1064,9 @@ extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
     }
     if (!gPictureArchive.empty() && count > kPictureEntry) {
         table[kPictureEntry] = (int32_t)PORT_PICTURE_ARCHIVE_BASE; // the JPEG pictures, the Japanese How to play ones in
+    }
+    if (!gModelArchive.empty() && count > kModelEntry) {
+        table[kModelEntry] = (int32_t)PORT_MODEL_ARCHIVE_BASE; // the models, the Japanese My Room decorations after them
     }
     if (gLang == nullptr) {
         return;
@@ -956,8 +1148,8 @@ extern "C" const char* Port_TextLanguageCode(void) {
 // The row's label in the current text language (OPTIONS_TEXT_LANGUAGE), in capitals
 extern "C" const char* Port_TextLanguageLabel(void) {
     static std::string label;
-    if (JapaneseFont()) return "\xA4\xB2\xA4\xF3\xA4\xB4"; // げんご (EUC-JP; the Japanese font has kana only)
-    label = GameCaps(Port::PortString("OPTIONS_TEXT_LANGUAGE", CurrentTextLanguage().c_str()));
+    label = JapaneseFont() ? JapaneseString("OPTIONS_TEXT_LANGUAGE")
+                           : GameCaps(Port::PortString("OPTIONS_TEXT_LANGUAGE", CurrentTextLanguage().c_str()));
     return label.c_str();
 }
 
@@ -966,7 +1158,7 @@ extern "C" const char* Port_TextLanguageName(int choice) {
     static std::string names[8];
     const auto choices = TextLanguageChoices();
     if (choice < 0 || choice >= (int)choices.size() || choice >= 8) return "";
-    if (JapaneseFont()) return "\xA4\xCB\xA4\xDB\xA4\xF3\xA4\xB4"; // にほんご (日本語 needs kanji the font lacks)
+    if (JapaneseFont()) return (names[choice] = JapaneseString("LANGUAGE_NATIVE_JP")).c_str();
     std::string id = "LANGUAGE_NATIVE_";
     for (char c : choices[choice]) id += (char)toupper((unsigned char)c);
     names[choice] = GameCaps(Port::PortString(id.c_str(), "en"));
@@ -1000,14 +1192,15 @@ extern "C" int Port_TextFileReload(int file, void* dst) {
     return 1;
 }
 
-// A port.csv string as game text in the current text language (its English cell where the language's is empty, and
-// on the Japanese ROM, whose font is kana-only EUC-JP). The pointer stays valid until the next call for the same id.
+// A port.csv string as game text in the current text language (its English cell where the language's is empty; with the
+// Japanese ROM, JapaneseString's kana or kanji). The pointer stays valid until the next call for the same id.
 extern "C" const char* Port_GameTextString(const char* id) {
     static std::map<std::string, std::string> texts;
     if (id == nullptr) return "";
-    const std::string lang = JapaneseFont() ? "en" : CurrentTextLanguage();
+    const std::string lang = CurrentTextLanguage();
     std::string& text = texts[id];
-    text = EncodeCell(Port::PortString(id, lang.c_str()), gLang == nullptr && IsGlyphLanguage(lang));
+    text = JapaneseFont() ? JapaneseString(id)
+                          : EncodeCell(Port::PortString(id, lang.c_str()), gLang == nullptr && IsGlyphLanguage(lang));
     return text.c_str();
 }
 
@@ -1446,6 +1639,88 @@ std::string Port::LoadHowToPlayPictures(const std::string& usRom) {
     return "";
 }
 
+std::string Port::LoadJapaneseDecorations(const std::string& usRom) {
+    gModelArchive.clear();
+    const LanguageRomInfo* jp = nullptr;
+    for (const LanguageRomInfo& info : kLanguageRoms) {
+        if (strcmp(info.code, "jp") == 0) jp = &info;
+    }
+    if (jp == nullptr) {
+        return "the Japanese ROM is not known";
+    }
+    const bool isLanguageRom = gLang != nullptr && strcmp(gLang->code, "jp") == 0;
+    std::string jpPath;
+    FILE* f = nullptr;
+    if (!isLanguageRom) {
+        for (const auto& [code, path] : FindLanguageRomsBeside(usRom)) {
+            if (code == "jp") jpPath = path;
+        }
+        if (jpPath.empty()) {
+            return "no Japanese ROM beside the US one";
+        }
+        f = Port::OpenFileUtf8(jpPath.c_str(), "rb");
+        if (f == nullptr) {
+            return "cannot open " + jpPath;
+        }
+    }
+    auto readAt = [f](uint32_t at, uint8_t* dst, size_t n) {
+        if (f != nullptr) {
+            return fseek(f, (long)at, SEEK_SET) == 0 && fread(dst, 1, n, f) == n;
+        }
+        if (at > gLangRom.size() || n > gLangRom.size() - at) return false;
+        memcpy(dst, gLangRom.data() + at, n);
+        return true;
+    };
+    const uint8_t* rom = Port::RomData();
+    const uint32_t base = Be32(rom + kUsRomTable + kModelEntry * 4);
+    const uint32_t count = Be32(rom + base + 12);
+    const uint32_t extra = (uint32_t)std::size(kJapaneseDecorations);
+    std::string error;
+    std::vector<uint8_t> out(rom + base, rom + base + 16 + count * 16);
+    if (count != PORT_JP_DECOR_MODEL_FIRST) {
+        error = "the model archive does not match";
+    } else {
+        PutBe32(out, 12, count + extra);
+        // Its own files stay where they are (as in LoadHowToPlayPictures)
+        for (uint32_t i = 0; i < count; i++) {
+            PutBe32(out, 16 + i * 16, base + Be32(out.data() + 16 + i * 16) - PORT_MODEL_ARCHIVE_BASE);
+        }
+        out.resize(16 + (count + extra) * 16);
+        for (uint32_t i = 0; i < extra && error.empty(); i++) {
+            const ExtraModelFile& from = kJapaneseDecorations[i];
+            uint8_t word[4];
+            uint8_t row[16];
+            uint32_t archive = 0;
+            bool ok = readAt(jp->romTable + from.entry * 4, word, 4);
+            if (ok) {
+                archive = Be32(word);
+                ok = readAt(archive + 16 + from.file * 16, row, sizeof row);
+            }
+            const uint32_t size = ok ? Be32(row + 4) : 0;
+            const size_t at = (out.size() + 0xF) & ~(size_t)0xF;
+            if (size >= 16 && size < 0x100000) {
+                out.resize(at + size);
+                ok = readAt(archive + Be32(row), out.data() + at, size) && memcmp(out.data() + at, "PERS-SZP", 8) == 0;
+            } else {
+                ok = false;
+            }
+            if (!ok) {
+                error = "the Japanese ROM's My Room decorations do not match";
+                break;
+            }
+            memcpy(out.data() + 16 + (count + i) * 16, row, sizeof row);
+            PutBe32(out, 16 + (count + i) * 16, (uint32_t)at);
+        }
+    }
+    if (f != nullptr) fclose(f);
+    if (error.empty()) gModelArchive = std::move(out);
+    return error;
+}
+
+extern "C" int Port_JapaneseDecorationsFromRom(void) {
+    return !gModelArchive.empty();
+}
+
 void Port::LoadAnnouncer(const std::string& usRom) {
     FindAnnouncerRoms(usRom);
     // the choice kept from the VOICE row, else the language ROM's announcer, else English
@@ -1530,7 +1805,9 @@ extern "C" const char* Port_AnnouncerName(int choice) {
     std::string id = "LANGUAGE_NATIVE_";
     for (char c : gAnnouncerRoms[choice].code) id += (char)toupper((unsigned char)c);
     std::string name = Port::PortString(id.c_str(), "en");
-    if (JapaneseFont() && gAnnouncerRoms[choice].code == "jp") return "\xA4\xCB\xA4\xDB\xA4\xF3\xA4\xB4"; // にほんご
+    if (JapaneseFont() && gAnnouncerRoms[choice].code == "jp") {
+        return (names[choice] = JapaneseString("LANGUAGE_NATIVE_JP")).c_str();
+    }
     if (JapaneseFont()) { // (the Japanese font has no accented capitals: plain Latin letters)
         std::string plain;
         for (size_t i = 0; i < name.size();) {
@@ -1578,19 +1855,22 @@ extern "C" void Port_SubtitlesSetOn(int on) {
 extern "C" const char* Port_SubtitleText(uint32_t id) {
     if (!Port_SubtitlesOn()) return nullptr;
     const std::string text = CurrentTextLanguage();
+    const bool kana = Port_JapaneseKana() != 0; // (in the game's font too: Port_LangRomGlyph)
     char row[48];
     if (gAnnouncerCode != "en") {
         snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%s_%04X", gAnnouncerCode.c_str(), (unsigned)id);
         for (char* c = row + 19; *c != '_'; c++) *c = (char)toupper((unsigned char)*c);
-        if (const char* s = Port::FindPortString(row, text.c_str())) return s;
+        if (const char* s = Port::FindPortString(row, text.c_str())) return kana ? Port::KanaString(row) : s;
     }
     snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
-    return Port::FindPortString(row, text.c_str());
+    const char* s = Port::FindPortString(row, text.c_str());
+    return s != nullptr && kana ? Port::KanaString(row) : s;
 }
 
 // The Options' Subtitles row's label as game text in capitals
 extern "C" const char* Port_SubtitlesLabel(void) {
     static std::string label;
-    label = GameCaps(Port::PortString("OPTIONS_TEXT_SUBTITLES", JapaneseFont() ? "en" : CurrentTextLanguage().c_str()));
+    label = JapaneseFont() ? JapaneseString("OPTIONS_TEXT_SUBTITLES")
+                           : GameCaps(Port::PortString("OPTIONS_TEXT_SUBTITLES", CurrentTextLanguage().c_str()));
     return label.c_str();
 }

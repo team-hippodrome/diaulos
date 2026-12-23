@@ -1,0 +1,43 @@
+# Options > Rule Edit: a rule set (both item switches flipped and back), saved, then picked in Event Battle, where two
+# Leftovers in 2P's team break it.
+# Saves (tools/gb_save_gen2.py):
+#   gb_save_gen2.py gold_poke.sav --player GOLD --party TYPHLOSION:55:LEFTOVERS,FERALIGATR:50:QUICKCLAW,MEGANIUM:50:GOLDBERRY,
+#     AMPHAROS:50:BRIGHTPOWDER,FURRET:52:KINGSROCK,NOCTOWL:53:FOCUSBAND
+#   gb_save_gen2.py silver_dupitem.sav --player KRIS --id 54321 --party SNORLAX:50:LEFTOVERS,TYRANITAR:50:LEFTOVERS,
+#     TYPHLOSION:55:QUICKCLAW,MEGANIUM:51,AMPHAROS:50,FERALIGATR:50
+# GB_ROM_GOLD / GB_ROM_SILVER = the USA Gold / Silver ROMs, GB_SAV_GOLD_POKE / GB_SAV_SILVER_DUPITEM = those saves.
+# Run with --port-env PORT_RENDER_EVERY=1 (the menu redraws only its moving panels).
+@rng 1234
+@gb gold poke
+@gb2 silver dupitem
+2050
+B@2 20
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600 shot:options
+# the port's Options has two more rows: go to QUIT (the last) and up two
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 
+UP 60 UP 60 shot:cur_rule_edit
+A 400
+A 300 shot:make
+A 200 shot:settings
+DOWN 30 DOWN 30 DOWN 30 DOWN 60 shot:row_items
+A 60 shot:items_1
+A 60 shot:items_2
+DOWN 60 shot:row_dup
+A 60 shot:dup_1
+A 60 shot:dup_2
+DOWN 60 shot:row_ok
+A 300 shot:saved
+B 300 shot:b1
+B 300 shot:b2
+B 400 shot:b3
+A 900 shot:main
+DOWN 60 RIGHT 60 RIGHT 60 shot:main_ev
+A 900 shot:enter
+DOWN 60 RIGHT 60 shot:cur_custom
+A 300 shot:custom_list
+A 400 shot:teams

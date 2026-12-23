@@ -6,6 +6,7 @@
 #include "36300.h"
 #include "port_endian.h"
 #include "enhancements/enhancements.h" // PORT: Mystery Gift roll fix
+#include "enhancements/japanese_decor.h" // PORT: the Japanese My Room decorations
 #include <stdio.h> // PORT: its PORT_ENH_LOG line
 extern void _bzero(void *, s32);
 
@@ -68,6 +69,13 @@ u8 MysteryGift_RollDecorationIndex_fragment88(u8 first_bits, u8 second_bits, u8 
     u8 result;
     s32 bit_set;
 
+    // PORT: with the roll fix and a Japanese ROM, one more roll first: 1 in 256 for each Japanese poster (index 37 on)
+    if (Port_JpDecor_CanDrop()) {
+        result = MysteryGift_Random8();
+        if (result < JP_DECOR_COUNT) {
+            return 37 + result;
+        }
+    }
     if (MysteryGift_Random8() < 36U) {
         if (MysteryGift_Random8() < 72U) {
             if (MysteryGift_Random8() < 72U) {
@@ -175,6 +183,18 @@ u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
                 result = MG_DECORATION_REWARD(decoration);
                 func_8005F7B8(slot, decoration);
                 func_8005F9CC(slot, fragment88_main(decoration));
+            }
+        } else if (D_81C00972[2] < 37 + JP_DECOR_COUNT) {
+            // PORT: a Japanese poster: the Game Boy game gets its own version of it (PIPPI is its Clefairy poster), new or
+            // not, and the port keeps that this save has the Japanese one
+            s32 which = D_81C00972[2] - 37;
+
+            decoration = Port_JpDecor_Get(which)->decoFlag;
+            if (!Port_JpDecor_Owned(slot, which) || func_8005F790(slot, decoration) == 0) {
+                result = JP_DECOR_REWARD(which);
+                func_8005F7B8(slot, decoration);
+                func_8005F9CC(slot, fragment88_main(decoration));
+                Port_JpDecor_SetOwned(slot, which);
             }
         }
     }

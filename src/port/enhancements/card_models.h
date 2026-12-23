@@ -10,15 +10,16 @@ void PortEnh_CardModelsLoad(s32 side, s32 card, const u8 *record);
 // What the battle model of a side's Pokémon in battle shows, from its species' battle cues (the actor's cue rows,
 // 0x14 bytes each: [0] animation, [1] event track (the eyes' texture changes), -1 none), so the cards show the same:
 // fainting (row 253: the animation, then the eyes at frame [0xA], func_8411A310), frozen (row 254, held on frame 6,
-// func_84112464) and asleep (row 261: its own sleeping animation, or the idle with the closed eyes, func_84112324).
+// func_84112464) and asleep (row 261: its own sleeping animation or the idle, with the closed eyes, func_84112324).
 typedef struct PortEnhCardCues {
     s16 card;          // the card of the Pokémon in battle, -1 none
     s16 species;       // its battle model's species
     s16 battleAnim;    // the battle model's current animation
     s16 faintAnim, faintEvents, faintEyesFrame;
     s16 freezeAnim, freezeEvents, freezeFrame;
-    s16 sleepAnim; // its own sleeping animation, -1: it idles with closed eyes
+    s16 sleepAnim; // its own sleeping animation, -1: it sleeps in its idle
     s16 sleepEvents;
+    u8 noEyeTrack; // one of the func_84111C8C species: its animations move the eyes, and the sleeping one is restarted
 } PortEnhCardCues;
 
 // Draws the loaded models into their sides' pictures (each frame, into the frame's display list).
