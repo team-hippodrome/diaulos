@@ -1,6 +1,7 @@
 #include "Engine.h"
 #include "rom_check.h"
 #include "language_rom.h"
+#include "announcer_voice.h"
 #include <libultraship/bridge/consolevariablebridge.h>
 #include "interp.h"
 #include "port_platform.h"
@@ -330,6 +331,7 @@ static int RunGame(int argc, char** argv) {
             Port::LoadTextTranslation("");
         }
     }
+    Port::ApplyAnnouncerVoice(); // (after the text: it is what a speech engine says)
     Port::EnsureGameFonts(); // (the launcher loads them when it shows)
     Port_Enh_InstallOverlay(Port::GetWindow()->GetGui().get()); // the summary bars beside the picture
     if (!Port::RunShaderWarmup()) {

@@ -1,5 +1,6 @@
 // The language ROM (language_rom.h): a European ROM whose text, worded pictures and announcer replace the US ones.
 #include "language_rom.h"
+#include "announcer_voice.h"
 #include "data_lift.h"
 #include "file_io.h"
 #include "rom_check.h"
@@ -1180,6 +1181,7 @@ extern "C" void Port_TextLanguageSet(int choice) {
     SetTextGbCharTable();
     SetNameOrders();
     Port_TextArchiveReload();
+    Port::ApplyAnnouncerVoice();
     CVarSetString("gPort.TextLanguage", code.c_str());
     CVarSave();
 }
@@ -1855,6 +1857,8 @@ extern "C" void Port_SubtitlesSetOn(int on) {
 extern "C" const char* Port_SubtitleText(uint32_t id) {
     if (!Port_SubtitlesOn()) return nullptr;
     const std::string text = CurrentTextLanguage();
+    static std::string modText;
+    if (modText = Port::AnnouncerModText(id, text); !modText.empty()) return modText.c_str(); // a mod's own words
     const bool kana = Port_JapaneseKana() != 0; // (in the game's font too: Port_LangRomGlyph)
     char row[48];
     if (gAnnouncerCode != "en") {
@@ -1865,6 +1869,19 @@ extern "C" const char* Port_SubtitleText(uint32_t id) {
     snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
     const char* s = Port::FindPortString(row, text.c_str());
     return s != nullptr && kana ? Port::KanaString(row) : s;
+}
+
+std::string Port::AnnouncerScriptLanguage() {
+    return CurrentTextLanguage();
+}
+
+std::string Port::AnnouncerScript(uint32_t id, bool kana) {
+    char row[32];
+    snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
+    const std::string text = CurrentTextLanguage();
+    const char* s = Port::FindPortString(row, text.c_str());
+    if (s != nullptr && kana && text == "jp") s = Port::KanaString(row);
+    return s != nullptr ? s : "";
 }
 
 // The Options' Subtitles row's label as game text in capitals
