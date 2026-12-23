@@ -68,7 +68,7 @@ stops with an error that names it.
 
 A binary glTF (.glb), Y up, looking along +Z, standing on Y = 0. Read are: triangle meshes, one skin (four weights a
 vertex), clips that move and turn bones, one base colour texture for each material. Normal and roughness maps are ignored.
-Textures have sides that are powers of two; larger ones are halved to 1024. The animals have 13,000 to 18,000 triangles.
+Textures have sides that are powers of two; larger ones are halved to 1024. The animals have 12,000 to 18,000 triangles.
 Clips blend into each other over 6 frames.
 
 ## Not there yet
