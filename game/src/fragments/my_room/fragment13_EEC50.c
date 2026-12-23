@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/japanese_decor.h" // PORT: the Japanese My Room decorations
 #include "DiaulosPort.h" // PORT: Port_StickClaim (analog to digital)
 #include "controller.h"
 #include "fragment13.h"
@@ -448,7 +449,12 @@ void *Fragment13_GetGroupedItemLabel(struct Fragment13GroupedList *arg0, s32 arg
     } else if (func_824029E4(arg0, (s16)arg1) == arg2 + 1) {
         return func_8004C874(0x3C, 0x3D);
     } else {
-        return func_8004C874(0x3C, D_82407370[arg1].items[(arg0->entries + arg0->starts[arg1])[arg2]].labelIndex);
+        s16 label = D_82407370[arg1].items[(arg0->entries + arg0->starts[arg1])[arg2]].labelIndex;
+
+        if (label >= JP_DECOR_ITEM) { // PORT: a Japanese decoration
+            return (void *)Port_JpDecor_Name(label - JP_DECOR_ITEM);
+        }
+        return func_8004C874(0x3C, label);
     }
 }
 
@@ -682,6 +688,15 @@ void func_82403C84(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     if (arg3 >= 0 && arg3 < D_82407370[arg2].count) {
         assets[0] = func_8004C990(0xE7, Fragment13_ItemWord(&D_82407370[arg2].items[arg3], 1)); // PORT: N64 byte order
         assets[1] = func_8004C990(0xE9, Fragment13_ItemWord(&D_82407370[arg2].items[arg3], 2)); // PORT: N64 byte order
+        if (D_82407370[arg2].items[arg3].labelIndex >= JP_DECOR_ITEM) { // PORT: a Japanese decoration's own pictures
+            void *picture = Port_JapaneseDecor_Picture(0, Fragment13_ItemWord(&D_82407370[arg2].items[arg3], 1));
+            void *palette = Port_JapaneseDecor_Picture(1, Fragment13_ItemWord(&D_82407370[arg2].items[arg3], 2));
+
+            if (picture != NULL && palette != NULL) {
+                assets[0] = picture;
+                assets[1] = palette;
+            }
+        }
     } else {
         assets[0] = func_8004C990(0xE7, 7);
         assets[1] = func_8004C990(0xE9, 7);
@@ -1108,6 +1123,11 @@ void Fragment13_LoadGroupSelections(struct Fragment13GroupSelection *arg0) {
         for (item = 0; item < arg0->list.counts[group]; item++) {
             if (D_82407370[group].items[arg0->list.entries[arg0->list.starts[group] + item]].value == value) {
                 arg0->current[group] = item;
+                // PORT: the NES and the Famicom are one value in the save: go on to the Japanese one if it was placed
+                if (Port_JpDecor_Placed(arg0->handle, value) &&
+                    D_82407370[group].items[arg0->list.entries[arg0->list.starts[group] + item]].labelIndex < JP_DECOR_ITEM) {
+                    continue;
+                }
                 break;
             }
         }
@@ -1137,6 +1157,7 @@ void Fragment13_ApplyGroupSelections(struct Fragment13GroupSelection *arg0) {
             } else if (key == 3 && entry->value == 16) {
                 value = entry->value;
             }
+            Port_JpDecor_SetPlaced(arg0->handle, entry->value, entry->labelIndex >= JP_DECOR_ITEM); // PORT
         }
         RoomDecor_SetByCategory_fragment87(*((u8 *)arg0 + 0x193), (u8)key, (u8)value);
     }

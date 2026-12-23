@@ -110,6 +110,20 @@ constexpr int kPictureEntry = 13;
 constexpr int kHowToPlayPictures[] = { 55, 56, 57, 58 };
 constexpr uint32_t kUsRomTable = 0x437620; // D_80124D00's copy in the US ROM (36220.c)
 std::vector<uint8_t> gPictureArchive;
+
+// My Room's decorations that only the Japanese ROM draws: entry 12 (the models) is seen at PORT_MODEL_ARCHIVE_BASE with
+// the Japanese Famicom, Super Famicom and two posters after its own files, and the two texture files with their list
+// pictures (src/port/enhancements/japanese_decor.c)
+constexpr int kModelEntry = 12;
+constexpr int kTextureEntry = 1;
+struct ExtraModelFile {
+    int entry; // the Japanese ROM table's entry
+    int file;
+};
+constexpr ExtraModelFile kJapaneseDecorations[] = { { kModelEntry, 0x2A },   { kModelEntry, 0x0B },
+                                                    { kModelEntry, 0x13 },   { kModelEntry, 0x14 },
+                                                    { kTextureEntry, 0xE7 }, { kTextureEntry, 0xE9 } };
+std::vector<uint8_t> gModelArchive;
 std::string gTextLang;
 
 std::vector<uint8_t> gLangRom;
@@ -1028,6 +1042,11 @@ extern "C" int Port_LangRomRead(uint32_t off, void* dst, size_t n) {
         memcpy(dst, gPictureArchive.data() + at, std::min(n, gPictureArchive.size() - at));
         return 1;
     }
+    if (!gModelArchive.empty() && off >= PORT_MODEL_ARCHIVE_BASE && off - PORT_MODEL_ARCHIVE_BASE < gModelArchive.size()) {
+        const size_t at = off - PORT_MODEL_ARCHIVE_BASE;
+        memcpy(dst, gModelArchive.data() + at, std::min(n, gModelArchive.size() - at));
+        return 1;
+    }
     if (gLang == nullptr || off < PORT_LANGUAGE_ROM_BASE || off - PORT_LANGUAGE_ROM_BASE >= PORT_LANGUAGE_ROM_SIZE) {
         return 0;
     }
@@ -1045,6 +1064,9 @@ extern "C" void Port_LangRomPatchRomTable(int32_t* table, int count) {
     }
     if (!gPictureArchive.empty() && count > kPictureEntry) {
         table[kPictureEntry] = (int32_t)PORT_PICTURE_ARCHIVE_BASE; // the JPEG pictures, the Japanese How to play ones in
+    }
+    if (!gModelArchive.empty() && count > kModelEntry) {
+        table[kModelEntry] = (int32_t)PORT_MODEL_ARCHIVE_BASE; // the models, the Japanese My Room decorations after them
     }
     if (gLang == nullptr) {
         return;
@@ -1615,6 +1637,88 @@ std::string Port::LoadHowToPlayPictures(const std::string& usRom) {
     fclose(f);
     gPictureArchive = std::move(out);
     return "";
+}
+
+std::string Port::LoadJapaneseDecorations(const std::string& usRom) {
+    gModelArchive.clear();
+    const LanguageRomInfo* jp = nullptr;
+    for (const LanguageRomInfo& info : kLanguageRoms) {
+        if (strcmp(info.code, "jp") == 0) jp = &info;
+    }
+    if (jp == nullptr) {
+        return "the Japanese ROM is not known";
+    }
+    const bool isLanguageRom = gLang != nullptr && strcmp(gLang->code, "jp") == 0;
+    std::string jpPath;
+    FILE* f = nullptr;
+    if (!isLanguageRom) {
+        for (const auto& [code, path] : FindLanguageRomsBeside(usRom)) {
+            if (code == "jp") jpPath = path;
+        }
+        if (jpPath.empty()) {
+            return "no Japanese ROM beside the US one";
+        }
+        f = Port::OpenFileUtf8(jpPath.c_str(), "rb");
+        if (f == nullptr) {
+            return "cannot open " + jpPath;
+        }
+    }
+    auto readAt = [f](uint32_t at, uint8_t* dst, size_t n) {
+        if (f != nullptr) {
+            return fseek(f, (long)at, SEEK_SET) == 0 && fread(dst, 1, n, f) == n;
+        }
+        if (at > gLangRom.size() || n > gLangRom.size() - at) return false;
+        memcpy(dst, gLangRom.data() + at, n);
+        return true;
+    };
+    const uint8_t* rom = Port::RomData();
+    const uint32_t base = Be32(rom + kUsRomTable + kModelEntry * 4);
+    const uint32_t count = Be32(rom + base + 12);
+    const uint32_t extra = (uint32_t)std::size(kJapaneseDecorations);
+    std::string error;
+    std::vector<uint8_t> out(rom + base, rom + base + 16 + count * 16);
+    if (count != PORT_JP_DECOR_MODEL_FIRST) {
+        error = "the model archive does not match";
+    } else {
+        PutBe32(out, 12, count + extra);
+        // Its own files stay where they are (as in LoadHowToPlayPictures)
+        for (uint32_t i = 0; i < count; i++) {
+            PutBe32(out, 16 + i * 16, base + Be32(out.data() + 16 + i * 16) - PORT_MODEL_ARCHIVE_BASE);
+        }
+        out.resize(16 + (count + extra) * 16);
+        for (uint32_t i = 0; i < extra && error.empty(); i++) {
+            const ExtraModelFile& from = kJapaneseDecorations[i];
+            uint8_t word[4];
+            uint8_t row[16];
+            uint32_t archive = 0;
+            bool ok = readAt(jp->romTable + from.entry * 4, word, 4);
+            if (ok) {
+                archive = Be32(word);
+                ok = readAt(archive + 16 + from.file * 16, row, sizeof row);
+            }
+            const uint32_t size = ok ? Be32(row + 4) : 0;
+            const size_t at = (out.size() + 0xF) & ~(size_t)0xF;
+            if (size >= 16 && size < 0x100000) {
+                out.resize(at + size);
+                ok = readAt(archive + Be32(row), out.data() + at, size) && memcmp(out.data() + at, "PERS-SZP", 8) == 0;
+            } else {
+                ok = false;
+            }
+            if (!ok) {
+                error = "the Japanese ROM's My Room decorations do not match";
+                break;
+            }
+            memcpy(out.data() + 16 + (count + i) * 16, row, sizeof row);
+            PutBe32(out, 16 + (count + i) * 16, (uint32_t)at);
+        }
+    }
+    if (f != nullptr) fclose(f);
+    if (error.empty()) gModelArchive = std::move(out);
+    return error;
+}
+
+extern "C" int Port_JapaneseDecorationsFromRom(void) {
+    return !gModelArchive.empty();
 }
 
 void Port::LoadAnnouncer(const std::string& usRom) {

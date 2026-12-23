@@ -1,4 +1,5 @@
 #include "global.h"
+#include "enhancements/japanese_decor.h" // PORT: the Japanese My Room decorations
 #include "port_endian.h"
 #include "memmap.h"
 #include "fragment13.h"
@@ -127,6 +128,7 @@ void func_82400704(s32 arg0) {
     s0 = &D_82409FC0;
     func_80071940(NULL, s0);
     func_80071A40(s0, &D_82408BE0);
+    Port_JpDecor_EnterRoom(arg0, s0); // PORT: the Japanese decorations this save has
     func_82400020(&D_82409308);
     D_82407550 = func_80071AA0(s0, 0x36);
     D_82407554 = func_80071AA0(s0, 0x1A);

@@ -37,6 +37,9 @@ void LoadAnnouncer(const std::string& usRom);
 // `usRom` (unless the Japanese ROM is the language ROM: its own are used). After LoadLanguageRom; "" when loaded,
 // else why not
 std::string LoadHowToPlayPictures(const std::string& usRom);
+// My Room's Famicom, Super Famicom, PIPPI and PURIN poster models, which only the Japanese ROM has, from the Japanese
+// language ROM or one beside the US ROM `usRom`. After LoadLanguageRom; "" when loaded, else why not
+std::string LoadJapaneseDecorations(const std::string& usRom);
 } // namespace Port
 
 extern "C" {
@@ -53,6 +56,14 @@ extern "C" {
 // Cartridge offset the picture archive with the Japanese How to play photos is seen at (LoadHowToPlayPictures),
 // after the text archive (well under 32 MiB)
 #define PORT_PICTURE_ARCHIVE_BASE 0x0E000000u
+// Cartridge offset the model archive with the Japanese My Room decorations is seen at (LoadJapaneseDecorations): the US
+// ROM's 227 files, then the Japanese ones
+#define PORT_MODEL_ARCHIVE_BASE 0x0F000000u
+#define PORT_JP_DECOR_MODEL_FIRST 0xE3 // Famicom, Super Famicom, PIPPI poster, PURIN poster
+#define PORT_JP_DECOR_PICTURES 0xE7    // My Room's list pictures: the Japanese texture files 0xE7 and 0xE9
+
+// Whether the Japanese My Room decorations are loaded
+int Port_JapaneseDecorationsFromRom(void);
 
 // Whether How to play's photos are the Japanese ROM's (the language ROM's, or LoadHowToPlayPictures's)
 int Port_HowToPlayPicturesFromRom(void);

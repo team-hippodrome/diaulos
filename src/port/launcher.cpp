@@ -2892,9 +2892,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     Port_Enh_SleepClauseIgnoresRestEnabled() != 0);
             if (c >= 0) Port_Enh_SetSleepClauseIgnoresRestEnabled(c == 0);
             c = row(Tr("Mystery Gift rare gifts\nfix"), "mystery-gift-rolls",
-                    Tr("Mystery Gift rolls its gifts with the full random number, so every gift can come up at its "
+                    (std::string(Tr("Mystery Gift rolls its gifts with the full random number, so every gift can come up at its "
                     "intended odds. The original only ever reaches 256 outcomes: the Tentacool Doll and the Pikachu "
-                    "Bed can never be received. Also enables the Unown doll."),
+                    "Bed can never be received. Also enables the Unown doll.")) + " " +
+                     Tr("With a Japanese ROM beside the game's, the Famicom, the Super Famicom and two "
+                        "Japanese posters can come up too.")).c_str(),
                     Port_Enh_MysteryGiftRollFixEnabled() != 0);
             if (c >= 0) Port_Enh_SetMysteryGiftRollFixEnabled(c == 0);
             // last on the page: turning it off brings back the infinite continues glitch (ContinueGlitchWarning)
