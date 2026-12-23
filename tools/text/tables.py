@@ -11,6 +11,7 @@ hex digits because there are more than 0x100 of them.
 import csv
 import hashlib
 import io
+import glob
 import os
 import re
 import struct
@@ -64,13 +65,20 @@ def targets(src):
     return [l for l in LANGS if l != src]
 
 
+def table_files():
+    """Every translation/*.csv but launcher.csv, which is keyed by its English text (check_launcher_text.py)."""
+    return sorted(p for p in glob.glob(os.path.join(TABLE_DIR, "*.csv")) if os.path.basename(p) != "launcher.csv")
+
+
 def header(name):
-    """The header a file must have, from its name: <src>.csv, <src>_localized.csv or kanji.csv."""
+    """The header a file must have, from its name: <src>.csv, <src>_localized.csv, kanji.csv or port_kana.csv."""
     base = os.path.basename(name)[:-4]
     if base == "kanji":
         return ["id", "md5", "address", "kanji", "note"]
     if base == "port":  # the port's own strings (not ROM text): every language
         return ["id"] + LANGS + ["note"]
+    if base == "port_kana":  # port.csv's jp column without kanji, for the Japanese ROM's own font
+        return ["id", "kana", "note"]
     src = base[: -len("_localized")] if base.endswith("_localized") else base
     if src not in SOURCE_CODES:
         return None
@@ -79,7 +87,7 @@ def header(name):
 
 def source_of(name):
     base = os.path.basename(name)[:-4]
-    if base == "port":
+    if base in ("port", "port_kana"):
         return None
     return "jp" if base == "kanji" else base.split("_")[0]
 

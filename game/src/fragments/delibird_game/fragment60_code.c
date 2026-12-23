@@ -223,6 +223,91 @@ extern struct MinigameFxPool D_86A41460; // PORT: effect pool (func_87F03BB0), h
 #define MDL (&D_86A42D70[8])
 extern MinigamePlayerBadgePool D_86A46578; // PORT: the four player badges (func_87F029B8)
 
+// PORT: "More Delibird presents" (hippodrome-utils MORE_DELIBIRD_DELIVERY_ITEMS.md): five presents whose models are in the
+// ROM but which no version of the game loads (kinds 9-13), with other odds, points and weights for the rest. sMoreItems is
+// read when the mini-game starts; off, sDelibirdItems is the ROM's table and the retail roll runs.
+typedef struct {
+    s32 kind;
+    s32 chance; // out of 100
+    s32 points;
+    f32 weight;
+    f32 width; // the picture's size in model units / 75, as the ROM's rows; 0 = the ROM's row has it
+    f32 height;
+} DelibirdMoreItem;
+
+static const DelibirdMoreItem sMoreItemTable[] = {
+    { 0, 1, 1000, 1.0f, 0.0f, 0.0f },    // diamond ring
+    { 1, 10, 600, 3.0f, 0.0f, 0.0f },    // grand piano
+    { 9, 10, 500, 2.0f, 3.23f, 3.28f },  // computer (model 0xAD)
+    { 10, 3, 400, 3.0f, 2.80f, 3.28f },  // Christmas tree (0xAC)
+    { 2, 5, 350, 3.0f, 0.0f, 0.0f },     // Snorlax
+    { 8, 4, 300, 1.5f, 0.0f, 0.0f },     // GameCube
+    { 3, 8, 250, 2.0f, 0.0f, 0.0f },     // Nintendo 64
+    { 11, 9, 200, 2.0f, 2.67f, 3.43f },  // bat, glove and baseball (0xAB)
+    { 7, 7, 150, 1.0f, 0.0f, 0.0f },     // Game Boy Advance
+    { 4, 14, 100, 1.0f, 0.0f, 0.0f },    // Game Boy
+    { 5, 5, 50, 1.0f, 0.0f, 0.0f },      // stocking
+    { 12, 2, 30, 0.5f, 1.23f, 1.80f },   // trainer doll (0xB6)
+    { 6, 20, 20, 0.5f, 0.0f, 0.0f },     // pink candy
+    { 13, 2, 10, 1.0f, 1.36f, 1.60f },   // food can (0xB2)
+};
+#define MORE_ITEM_COUNT ((s32)(sizeof(sMoreItemTable) / sizeof(sMoreItemTable[0])))
+static Fragment60QueueEntry sDelibirdItems[14];
+static s32 sMoreItems;
+static const s32 sMoreItemModelIds[5] = { 0xAD, 0xAC, 0xAB, 0xB6, 0xB2 }; // kinds 9-13
+static void *sMoreItemModels[5];
+
+extern int Port_Enh_MoreDelibirdPresentsEnabled(void); // PORT: enhancements.h
+static void Delibird_SetUpItems(void) {
+    s32 i;
+
+    sMoreItems = Port_Enh_MoreDelibirdPresentsEnabled();
+    for (i = 0; i < 9; i++) {
+        sDelibirdItems[i] = D_86A0D560[i];
+    }
+    if (!sMoreItems) {
+        return;
+    }
+    for (i = 0; i < 5; i++) {
+        func_8004DDF4(sMoreItemModelIds[i]); // loads the model's file
+    }
+    for (i = 0; i < MORE_ITEM_COUNT; i++) {
+        const DelibirdMoreItem *more = &sMoreItemTable[i];
+        Fragment60QueueEntry *entry = &sDelibirdItems[more->kind];
+
+        entry->unk_00 = more->points;
+        entry->cost = 1;
+        entry->unk_08 = more->weight;
+        if (more->width != 0.0f) {
+            entry->width = more->width;
+            entry->height = more->height;
+        }
+    }
+}
+
+// The kind for a roll of 0-99 with the table above.
+static s32 Delibird_RollMoreItems(s32 roll) {
+    s32 i;
+
+    for (i = 0; i < MORE_ITEM_COUNT - 1; i++) {
+        roll -= sMoreItemTable[i].chance;
+        if (roll < 0) {
+            break;
+        }
+    }
+    return sMoreItemTable[i].kind;
+}
+
+// The present's box when it is unloaded or spilled: the computer and the tree take the piano's and Snorlax's big one.
+static s32 Delibird_BoxKind(s32 kind) {
+    if (kind == 9 || kind == 10) {
+        return 1;
+    }
+    return kind > 8 ? 3 : kind;
+}
+
+extern int Port_Enh_DelibirdGbaEnabled(void);      // PORT: enhancements.h
+extern int Port_Enh_DelibirdGameCubeEnabled(void); // PORT: enhancements.h
 void func_86A004B4(void) {
     u8 pad[4]; // FAKE
     s32 pad2; // FAKE
@@ -248,12 +333,15 @@ void func_86A004B4(void) {
     }
     func_80055948(3);
     func_8005493C(sp68);
-    if (sp68[0] & 1) {
+    // PORT: the Game Boy Advance (kind 7) falls in place of the Game Boy (kind 4), and the GameCube (kind 8) in place of
+    // the Nintendo 64 (kind 3). Only data downloaded in the Japanese Mobile Stadium set these save bits
+    // (pokestadiumgs 585D0.c func_jp_80058810); the launcher's Aesthetics options turn the two on without it.
+    if ((sp68[0] & 1) || Port_Enh_DelibirdGbaEnabled()) {
         D_86A45AC0 = 1;
     } else {
         D_86A45AC0 = 0;
     }
-    if (sp68[0] & 2) {
+    if ((sp68[0] & 2) || Port_Enh_DelibirdGameCubeEnabled()) {
         D_86A45AC4 = 1;
     } else {
         D_86A45AC4 = 0;
@@ -279,6 +367,11 @@ void func_86A004B4(void) {
     D_86A0FD28 = WidgetTree_RunMessagePanelSilent(state, 0xB8);
     D_86A0FD2C = WidgetTree_RunMessagePanelSilent(state, 0xB1);
     D_86A0FD30 = WidgetTree_RunMessagePanelSilent(state, 0xAA);
+    if (sMoreItems) { // PORT: more Delibird presents
+        for (i = 0; i < 5; i++) {
+            sMoreItemModels[i] = WidgetTree_RunMessagePanelSilent(state, sMoreItemModelIds[i]);
+        }
+    }
     D_86A0FB54[0] = WidgetTree_RunMessagePanelSilent(state, 0x94);
     D_86A0FCFC = WidgetTree_RunMessagePanelSilent(state, 0x93);
     MainPool_FinalizeAllocation(state);
@@ -789,6 +882,7 @@ s32 func_86A01CC4(s32 arg0, MinigameSession *arg1) {
     func_8004DDF4(170);
     func_8004DDF4(148);
     func_8004DDF4(147);
+    Delibird_SetUpItems(); // PORT: more Delibird presents
     //!bug: flags is never assigned; this ORs whatever the stack slot holds.
     func_80047588(D_86A0F8E8.status | 0x2D | D_86A0F920.status | flags, 0);
     Asset_LoadToSegment(1, D_446E30, D_447D00, 0); // PORT: segment of D_1000000 (0x01000000)
@@ -1072,7 +1166,7 @@ void func_86A02A9C(void) {
                 if (D_86A443F0.unk_0024[i] == 0xA) {
                     goto done;
                 }
-                if (D_86A443F0.unk_00E8[i] + D_86A0D560[item].cost >= 6) {
+                if (D_86A443F0.unk_00E8[i] + sDelibirdItems[item].cost >= 6) {
                     goto done;
                 }
                 if (func_86A05AAC(i, px, target) == 0) {
@@ -1087,7 +1181,7 @@ void func_86A02A9C(void) {
         } else {
             ((MinigameModelSlot *)D_87F119DC)->model.unk_024.z = offset;
         }
-        if ((py > 0.0f) && ((f64)pz < 133.33333333333331 - (f64)D_86A0D560[item].height * 11.11111111111111)) {
+        if ((py > 0.0f) && ((f64)pz < 133.33333333333331 - (f64)sDelibirdItems[item].height * 11.11111111111111)) {
             if (py > 1.0f) {
                 ((MinigameModelSlot *)D_87F119DC)->model.unk_024.y -= 1.0f;
             }
@@ -1103,7 +1197,7 @@ void func_86A02A9C(void) {
             if (ItemBounds_ContainsPlayerPosition(slot, px, pz, item) != 0) {
                 if (func_86A05AAC(slot, px, pz) != 0) {
                     pk = (s32 *)((u8 *)&D_86A443F0 + slot * 4);
-                    if (*(s32 *)((u8 *)pk + 0xE8) + D_86A0D560[item].cost < 6) {
+                    if (*(s32 *)((u8 *)pk + 0xE8) + sDelibirdItems[item].cost < 6) {
                         if (*(s32 *)((u8 *)pk + 0x188) == 0) {
                             *(s32 *)((u8 *)pk + 0x24) = 8;
                             *(s32 *)((u8 *)pk + 0x188) = 0x1B;
@@ -1140,7 +1234,7 @@ void func_86A02A9C(void) {
         }
     }
     if (flag != 0) {
-        span = (s32)(D_86A0D560[item].width * 10.0f + 1.0f) + 8;
+        span = (s32)(sDelibirdItems[item].width * 10.0f + 1.0f) + 8;
         for (i = center - span; i < center + span; i++) {
             *(s32 *)(D_86A45F20 + i * 4) = 0;
         }
@@ -1214,7 +1308,9 @@ void func_86A03234(void) {
         }
     }
     roll = guRandom() % 100;
-    if (roll < 3) {
+    if (sMoreItems) { // PORT: more Delibird presents
+        kind = Delibird_RollMoreItems(roll);
+    } else if (roll < 3) {
         kind = 0;
     } else if (roll < 0x10) {
         kind = 1;
@@ -1235,18 +1331,20 @@ void func_86A03234(void) {
     } else if (roll < 0x50) {
         kind = 5;
     } else {
+        kind = 6;
+    }
+    if (kind == 6) { // PORT: was in the last branch above; both tables allow two candies at most
         count = 0;
         for (i = 0; i < D_86A45A70; i++) {
             if (*(s32 *)(D_86A443F0.unk_0EC4 + i * 0x14 + 0x10) == 6) {
                 count++;
             }
         }
-        kind = 6;
         if (count >= 2) {
             return;
         }
     }
-    width = (s32)((D_86A0D560[kind].width * 10.0f) + 1.0f) + 8;
+    width = (s32)((sDelibirdItems[kind].width * 10.0f) + 1.0f) + 8;
     center = (guRandom() % (0x154 - (width * 2))) + width;
     for (i = center - width; i < center + width; i++) {
         if (((s32 *)D_86A45F20)[i] != 0) {
@@ -1310,6 +1408,9 @@ void func_86A03234(void) {
             break;
         case 8:
             func_8003F114(anim, 0, -1, D_86A0FD30);
+            break;
+        default: // PORT: more Delibird presents
+            func_8003F114(anim, 0, -1, sMoreItemModels[kind - 9]);
             break;
         }
     }
@@ -1377,7 +1478,7 @@ void func_86A036F4(void) {
             if (D_86A443F0.unk_0E28[player] >= 5) {
                 D_86A443F0.unk_0E28[player] = 4;
             }
-            D_86A443F0.unk_00B4[player] += (u32)D_86A0D560[kind].unk_00 * (D_86A443F0.unk_0E28[player] + 1);
+            D_86A443F0.unk_00B4[player] += (u32)sDelibirdItems[kind].unk_00 * (D_86A443F0.unk_0E28[player] + 1);
             if (D_86A443F0.unk_00B4[player] >= 100000) {
                 D_86A443F0.unk_00B4[player] = 99999;
             }
@@ -1398,12 +1499,12 @@ void func_86A036F4(void) {
             D_86A443F0.unk_0E38[player] = 30;
         } else {
             D_86A443F0.unk_0E38[player] = 0;
-            D_86A443F0.unk_00B4[player] += D_86A0D560[kind].unk_00;
+            D_86A443F0.unk_00B4[player] += sDelibirdItems[kind].unk_00;
             if (D_86A443F0.unk_00B4[player] >= 100000) {
                 D_86A443F0.unk_00B4[player] = 99999;
             }
             D_86A443F0.unk_0E28[player] = 0;
-            switch (kind) {
+            switch (Delibird_BoxKind(kind)) { // PORT: more Delibird presents
             case 0:
                 func_80027A28(0x8F00, player & 0xFF);
                 break;
@@ -1443,7 +1544,7 @@ loop:
     obj = func_87F025B8(&D_86A1AAD0, func_86A036F4);
     *(f32 *)&obj->model.unk_024.x = D_86A443F4[arg0][0];
     *(f32 *)&obj->model.unk_024.y = 5.5555553f;
-    switch (arg1) {
+    switch (Delibird_BoxKind(arg1)) { // PORT: more Delibird presents
     case 0:
         *(f32 *)&obj->model.unk_024.z = -175.0f;
         break;
@@ -1472,7 +1573,7 @@ loop:
     *(f32 *)&obj->model.unk_030.y = 0.11111111f;
     *(f32 *)&obj->model.unk_030.z = 0.11111111f;
     func_8003F1DC(((u8 *)&obj->model));
-    switch (arg1) {
+    switch (Delibird_BoxKind(arg1)) { // PORT: more Delibird presents
     case 0:
         func_8003F114(((u8 *)&obj->model), 0, -1, D_86A0FD08);
         break;
@@ -1537,7 +1638,7 @@ void func_86A03DDC(f32 x, f32 z, f32 px, f32 pz, s32 kind) {
         *(f32 *)&node->model.unk_030.z = 0.11111111f;
         anim = ((u8 *)&node->model);
         func_8003F1DC(anim);
-        switch (kind) {
+        switch (Delibird_BoxKind(kind)) { // PORT: more Delibird presents
         case 0:
             func_8003F114(anim, 0, -1, D_86A0FD08);
             break;
@@ -1573,7 +1674,7 @@ s32 ItemQueue_TryPush(s32 player, s32 item) {
         return 0;
     }
 
-    entry = &D_86A0D560[item];
+    entry = &sDelibirdItems[item];
     if (D_86A443F0.unk_00E8[player] + (cost = entry->cost) >= 6) {
         return 0;
     }
@@ -1610,8 +1711,8 @@ s32 func_86A0405C(s32 arg0) {
     } else {
         D_86A443F0.queues[arg0].head = 0;
     }
-    D_86A443F0.unk_00E8[arg0] -= D_86A0D560[value].cost;
-    D_86A443F0.unk_00D8[arg0] -= D_86A0D560[value].unk_08;
+    D_86A443F0.unk_00E8[arg0] -= sDelibirdItems[value].cost;
+    D_86A443F0.unk_00D8[arg0] -= sDelibirdItems[value].unk_08;
     return value;
 }
 
@@ -2110,7 +2211,7 @@ s32 ItemBounds_ContainsPlayerPosition(s32 arg0, f32 arg1, f32 arg2, s32 arg3) {
     f32 margin;
 
     position = D_86A443F0.position[arg0];
-    entry = &D_86A0D560[arg3];
+    entry = &sDelibirdItems[arg3];
     x = position[0];
     z = position[1];
     margin = D_86A45AC8;
@@ -2158,7 +2259,7 @@ s32 ItemBounds_SumCostsAtPoint(f32 point_x, f32 point_z) {
         x = ((Fragment60CollisionEntry *)D_86A443F0.unk_0EC4)[index].x;
         z = ((Fragment60CollisionEntry *)D_86A443F0.unk_0EC4)[index].z;
         item = ((Fragment60CollisionEntry *)D_86A443F0.unk_0EC4)[index].item;
-        entry = &D_86A0D560[item];
+        entry = &sDelibirdItems[item];
         upper_z_extent = 0.0f;
         if (point_x < (entry->width * 8.333333f * 0.8f + D_86A45ACC) + x && x - (entry->width * 8.333333f * 0.8f + D_86A45ACC) < point_x &&
             point_z < upper_z_extent + D_86A45ACC + z &&
@@ -2183,7 +2284,7 @@ s32 ItemBounds_AnyContainsPoint(f32 point_x, f32 point_z) {
         x = ((Fragment60CollisionEntry *)D_86A443F0.unk_0EC4)[index].x;
         z = ((Fragment60CollisionEntry *)D_86A443F0.unk_0EC4)[index].z;
         item = ((Fragment60CollisionEntry *)D_86A443F0.unk_0EC4)[index].item;
-        entry = &D_86A0D560[item];
+        entry = &sDelibirdItems[item];
         upper_z_extent = 0.0f;
         if (point_x < (entry->width * 8.333333f * 0.8f + D_86A45ACC) + x && x - (entry->width * 8.333333f * 0.8f + D_86A45ACC) < point_x &&
             point_z < upper_z_extent + D_86A45ACC + z &&
@@ -3965,11 +4066,11 @@ f32 func_86A0CF80(f32 *arg0, f32 *arg1, s32 arg2) {
         cz = *(f32 *)(D_86A443F0.unk_0EC4 + 4);
         *arg1 = cz;
         distance = (x - cx) * (x - cx) + (z - cz) * (z - cz);
-        best = D_86A0D560[*(s32 *)(D_86A443F0.unk_0EC4 + 16)].unk_00;
+        best = sDelibirdItems[*(s32 *)(D_86A443F0.unk_0EC4 + 16)].unk_00;
         for (i = 1; i < D_86A443F0.unk_1680; i++) {
             cx = *(f32 *)(D_86A443F0.unk_0EC4 + i * 20);
             cz = *(f32 *)(D_86A443F0.unk_0EC4 + i * 20 + 4);
-            priority = D_86A0D560[*(s32 *)(D_86A443F0.unk_0EC4 + i * 20 + 16)].unk_00;
+            priority = sDelibirdItems[*(s32 *)(D_86A443F0.unk_0EC4 + i * 20 + 16)].unk_00;
             if (priority < best || (best == priority && ((dx = x-cx, dz = z-cz, dx*dx+dz*dz) < distance))) {
                 *arg0 = cx;
                 *arg1 = cz;
@@ -4007,11 +4108,11 @@ f32 func_86A0CF80(f32 *arg0, f32 *arg1, s32 arg2) {
         cz = *(f32 *)(D_86A443F0.unk_0EC4 + 4);
         *arg1 = cz;
         distance = (x - cx) * (x - cx) + (z - cz) * (z - cz);
-        best = D_86A0D560[*(s32 *)(D_86A443F0.unk_0EC4 + 16)].unk_00;
+        best = sDelibirdItems[*(s32 *)(D_86A443F0.unk_0EC4 + 16)].unk_00;
         for (i = 1; i < D_86A443F0.unk_1680; i++) {
             cx = *(f32 *)(D_86A443F0.unk_0EC4 + i * 20);
             cz = *(f32 *)(D_86A443F0.unk_0EC4 + i * 20 + 4);
-            priority = D_86A0D560[*(s32 *)(D_86A443F0.unk_0EC4 + i * 20 + 16)].unk_00;
+            priority = sDelibirdItems[*(s32 *)(D_86A443F0.unk_0EC4 + i * 20 + 16)].unk_00;
             if (priority > best || (best == priority && ((dx = x-cx, dz = z-cz, dx*dx+dz*dz) < distance))) {
                 *arg0 = cx;
                 *arg1 = cz;
@@ -4022,11 +4123,11 @@ f32 func_86A0CF80(f32 *arg0, f32 *arg1, s32 arg2) {
 
     case 3:
         if (*(s32 *)((u8 *)&D_86A443F0 + arg2 * 4 + 232) != 0) {
-            preferred = D_86A0D560[*(s32 *)((u8 *)&D_86A443F0 + arg2 * 4 + 248)].unk_00;
+            preferred = sDelibirdItems[*(s32 *)((u8 *)&D_86A443F0 + arg2 * 4 + 248)].unk_00;
         } else if (queued > 0) {
-            preferred = D_86A0D560[*(s32 *)((u8 *)&D_86A443F0 + arg2 * 792 + queued * 4 + 436)].unk_00;
+            preferred = sDelibirdItems[*(s32 *)((u8 *)&D_86A443F0 + arg2 * 792 + queued * 4 + 436)].unk_00;
         }
-        if (preferred == 20) preferred = 0;
+        if (preferred < 50) preferred = 0; // PORT: was == 20 (the candy); nor for the doll and the food can
         x = D_86A443F0.position[arg2][0];
         z = D_86A443F0.position[arg2][1];
         cx = *(f32 *)(D_86A443F0.unk_0EC4);
@@ -4035,11 +4136,11 @@ f32 func_86A0CF80(f32 *arg0, f32 *arg1, s32 arg2) {
         *arg1 = cz;
         distance = (x - cx) * (x - cx) + (z - cz) * (z - cz);
 
-        best = D_86A0D560[*(s32 *)(D_86A443F0.unk_0EC4 + 16)].unk_00;
+        best = sDelibirdItems[*(s32 *)(D_86A443F0.unk_0EC4 + 16)].unk_00;
         for (i = 1; i < D_86A443F0.unk_1680; i++) {
             cx = *(f32 *)(D_86A443F0.unk_0EC4 + i * 20);
             cz = *(f32 *)(D_86A443F0.unk_0EC4 + i * 20 + 4);
-            priority = D_86A0D560[*(s32 *)(D_86A443F0.unk_0EC4 + i * 20 + 16)].unk_00;
+            priority = sDelibirdItems[*(s32 *)(D_86A443F0.unk_0EC4 + i * 20 + 16)].unk_00;
             if (preferred != 0) {
                 if ((best == preferred && ((dx = x-cx, dz = z-cz, dx*dx+dz*dz) < distance)) ||
                     (best != preferred && best < priority)) {

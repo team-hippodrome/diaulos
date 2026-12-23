@@ -1,0 +1,52 @@
+# Event Battle's Poke Cup won by 1P (2P's Pokemon start at 1% HP), then back to the Event Battle menu.
+# Saves (tools/gb_save_gen2.py):
+#   gb_save_gen2.py gold_poke.sav --player GOLD --party TYPHLOSION:55:LEFTOVERS,FERALIGATR:50:QUICKCLAW,MEGANIUM:50:GOLDBERRY,
+#     AMPHAROS:50:BRIGHTPOWDER,FURRET:52:KINGSROCK,NOCTOWL:53:FOCUSBAND
+#   gb_save_gen2.py silver_poke.sav --player KRIS --id 54321 --party SNORLAX:50:LEFTOVERS,TYRANITAR:50:QUICKCLAW,
+#     TYPHLOSION:55:GOLDBERRY,MEGANIUM:51:BRIGHTPOWDER,AMPHAROS:50:KINGSROCK,FERALIGATR:50:FOCUSBAND
+# GB_ROM_GOLD / GB_ROM_SILVER = the USA Gold / Silver ROMs, GB_SAV_GOLD_POKE / GB_SAV_SILVER_POKE = those saves.
+# Run with --port-env PORT_RENDER_EVERY=1 (the menu redraws only its moving panels).
+@rng 1234
+@gb gold poke
+@gb2 silver poke
+@moves1 33
+@moves2 150
+@hp2 1
+@hit
+2050
+B@2 20
+50 START
+350
+50 A
+300
+RIGHT 60 A 900 shot:enter
+RIGHT 60 A 400 shot:teams
+A 1200 shot:order
+B 40 CL 40 CU 60 shot:picked1
+B@2 40 CL@2 40 CU@2 60 shot:picked2
+A 300 shot:ok1
+A@2 400 shot:ok2
+sync:cmd 120 shot:cmd1
+A 60 shot:m1 CU 60 shot:m2
+A@2 60 CU@2 60 shot:m3
+700 shot:t1
+400 shot:t2
+B@2 200 shot:s1
+sync:cmd 120 shot:cmd2
+A 60 CU 60
+A@2 60 CU@2 60
+1100 shot:t3
+CL@2 200 shot:s2
+200 shot:s2b
+sync:cmd 120 shot:cmd3
+A 60 CU 60
+A@2 60 CU@2 60
+1000 shot:t4
+600 shot:t5
+600 shot:t6
+A 400 shot:e1
+A 600 shot:e2
+A 600 shot:e3
+A 600 shot:e4
+A 900 shot:e5
+600 shot:e6

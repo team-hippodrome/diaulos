@@ -11,7 +11,6 @@ longer than a name) is reported: each source is translated from its own ROM only
 own text (untranslated, and source text must never be committed): credits and close languages can match honestly.
 """
 import argparse
-import glob
 import hashlib
 import os
 import re
@@ -35,6 +34,38 @@ def tokens(s):
     return T.tokens(s)
 
 
+# What the Japanese ROM's own font draws (the port's own strings are drawn in it when the player keeps the kana)
+JP_FONT = (set(map(chr, range(0x20, 0x7F))) - set("#<>_`|") | set(map(chr, range(0x3041, 0x3094)))
+           | set(map(chr, range(0x30A1, 0x30F5))) | set("、。，．・：？！ー〜「」♂♀°") | {"\n"}
+           | {chr(ord(c) + 0xFEE0) for c in "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"})
+JP_CODE_RE = re.compile(r"#[0-9]{2}")  # a battle message's place for a name or a number, never drawn
+
+
+def check_kana(rows):
+    """port_kana.csv against port.csv's jp column: a row for each cell the font cannot draw, in characters it can."""
+    errors = []
+    _, port, _ = T.read_table(os.path.join(T.TABLE_DIR, "port.csv"))
+    port = {d["id"]: d["jp"] for d in port}
+    # not drawn in that font: the US ROM's own lines, the launcher's prompt and the other languages' names
+    exempt = ("TEXT_T", "LANGUAGE_PROMPT", "LANGUAGE_NATIVE_")
+    ids = [d["id"] for d in rows]
+    if [i for i in port if i in set(ids)] != ids:
+        errors.append("rows must be port.csv's ids, once each and in its order")
+    for d in rows:
+        jp, kana = port.get(d["id"], ""), d["kana"]
+        bad = sorted(set(JP_CODE_RE.sub("", kana)) - JP_FONT)
+        if not kana or bad:
+            errors.append(f"{d['id']}: " + (f"not in the Japanese ROM's font: {' '.join(bad)}" if bad else "empty"))
+        if T.tokens(kana) != T.tokens(jp) or sorted(JP_CODE_RE.findall(kana)) != sorted(JP_CODE_RE.findall(jp)):
+            errors.append(f"{d['id']}: tokens differ from port.csv's jp")
+        if kana.count("\n") != jp.count("\n"):
+            errors.append(f"{d['id']}: line breaks differ from port.csv's jp")
+    for rid in port.keys() - set(ids):
+        if set(JP_CODE_RE.sub("", port[rid])) - JP_FONT and not rid.startswith(exempt):
+            errors.append(f"{rid}: port.csv's jp needs a kana row")
+    return errors
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--rom", nargs="*", default=[])
@@ -46,12 +77,12 @@ def main():
         src, enc, rows = T.rom_rows(open(path, "rb").read())
         dumps[src] = {r["id"]: (r["md5"], r["address"], T.escape(r["raw"], enc)) for r in rows}
 
-    files = sorted(glob.glob(os.path.join(T.TABLE_DIR, "*.csv")))
+    files = T.table_files()
     for path in files:
         name = os.path.relpath(path, T.ROOT)
         head = T.header(path)
         if head is None:
-            errors.append(f"{name}: not a known table name (<src>.csv, <src>_localized.csv, kanji.csv)")
+            errors.append(f"{name}: not a known table name (<src>.csv, <src>_localized.csv, kanji.csv, port_kana.csv)")
             continue
         try:
             h, dicts, raw_rows = T.read_table(path)
@@ -59,6 +90,9 @@ def main():
             errors.append(f"{name}: not UTF-8"); continue
         if h != head:
             errors.append(f"{name}: header {','.join(h)}\n  expected {','.join(head)}"); continue
+        if os.path.basename(path) == "port_kana.csv":
+            errors += [f"{name}: {e}" for e in check_kana(dicts)]
+            continue
         src = T.source_of(path)
         if src is None:  # port.csv: ids unique, the English cell filled (a TEXT_T row replacing a ROM string may
             # leave it empty: the US ROM's English stays, language_rom.cpp BuildTextFile)

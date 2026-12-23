@@ -1,5 +1,6 @@
 // Cheat settings (cheats.h): what the launcher's Cheats panel sets and the game reads.
 #include "cheats.h"
+#include "launcher_text.h"
 
 #include <cctype>
 #include <cstdio>
@@ -20,21 +21,29 @@ void CVarClear(const char* name);
 namespace {
 
 const Port::CheatInfo kCheats[PORT_CHEAT_COUNT] = {
-    { "InfiniteHp", "Infinite HP", "Your Pokémon take no damage, from moves, recoil, poison, burn, "
-                                   "weather or traps (Self-Destruct, Explosion, Destiny Bond and Perish Song still "
-                                   "faint them)" },
-    { "InfinitePp", "Infinite PP", "Your moves use no PP" },
-    { "NoStatus", "Status always good", "Sleep, poison, burn, freeze, paralysis and confusion are cured before your "
-                                        "Pokémon's turn and before poison or burn would hurt it" },
-    { "NeverMiss", "Your moves never miss", "Your moves skip the accuracy roll (Protect, a Pokémon underground or in "
-                                            "the air, and moves that cannot work still fail)" },
-    { "FoeNeverHits", "Opponent never hits", "Every move aimed at your Pokémon misses" },
-    { "MoveFirst", "Always your turn first", "You act first every turn, whatever the Speed, priority or Quick Claw "
-                                             "(switching Pokémon still comes before moves)" },
-    { "PerfectStats", "Perfect stats", "Your Pokémon battle with perfect DVs and stat experience: Attack, Defense, "
-                                       "Speed, Sp. Atk and Sp. Def as high as their level allows (HP is unchanged)" },
-    { "FoeMinStats", "Opponent minimum stats", "Your opponents' Pokémon battle with zero DVs and stat experience: the "
-                                               "lowest Attack, Defense, Speed, Sp. Atk and Sp. Def for their level" },
+    { "InfiniteHp", PORT_TR_NOOP("Infinite HP"),
+      PORT_TR_NOOP("Your Pokémon take no damage, from moves, recoil, poison, burn, "
+                   "weather or traps (Self-Destruct, Explosion, Destiny Bond and Perish Song still "
+                   "faint them)") },
+    { "InfinitePp", PORT_TR_NOOP("Infinite PP"),
+      PORT_TR_NOOP("Your moves use no PP") },
+    { "NoStatus", PORT_TR_NOOP("Status always good"),
+      PORT_TR_NOOP("Sleep, poison, burn, freeze, paralysis and confusion are cured before your "
+                   "Pokémon's turn and before poison or burn would hurt it") },
+    { "NeverMiss", PORT_TR_NOOP("Your moves never miss"),
+      PORT_TR_NOOP("Your moves skip the accuracy roll (Protect, a Pokémon underground or in "
+                   "the air, and moves that cannot work still fail)") },
+    { "FoeNeverHits", PORT_TR_NOOP("Opponent never hits"),
+      PORT_TR_NOOP("Every move aimed at your Pokémon misses") },
+    { "MoveFirst", PORT_TR_NOOP("Always your turn first"),
+      PORT_TR_NOOP("You act first every turn, whatever the Speed, priority or Quick Claw "
+                   "(switching Pokémon still comes before moves)") },
+    { "PerfectStats", PORT_TR_NOOP("Perfect stats"),
+      PORT_TR_NOOP("Your Pokémon battle with perfect DVs and stat experience: Attack, Defense, "
+                   "Speed, Sp. Atk and Sp. Def as high as their level allows (HP is unchanged)") },
+    { "FoeMinStats", PORT_TR_NOOP("Opponent minimum stats"),
+      PORT_TR_NOOP("Your opponents' Pokémon battle with zero DVs and stat experience: the "
+                   "lowest Attack, Defense, Speed, Sp. Atk and Sp. Def for their level") },
 };
 
 std::string Key(int cheat) {

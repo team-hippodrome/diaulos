@@ -8541,7 +8541,7 @@ T006_219,2816ec9533ec54015651348e2dd45ad7,01D80A1C,PAIN SPLIT,いたみわけ,PA
 T006_220,eacf88d0ae41f72fff8bfd217eece876,01D80A29,SACRED FIRE,せいなるほのお,SACRED FIRE,LÄUTERFEUER,성스러운불꽃,FEU SACRÉ,MAGIFUOCO,
 T006_221,5f384f7c7ec288f93035b4abe4bb8320,01D80A36,MAGNITUDE,マグニチュード,MAGNITUDE,INTENSITÄT,매그니튜드,AMPLEUR,MAGNITUDO,
 T006_222,47cd4a45ac596fc95775f1174d59a43c,01D80A3F,DYNAMIC PUNCH,ばくれつパンチ,DYNAMIC PUNCH,WUCHTSCHLAG,폭발펀치,DYNAMO-POING,DINAMIPUGNO,
-T006_223,fa24ec0c225fabf623325bb6b64a3b12,01D80A4C,MEGAHORN,メガホーン,MEGAHORN,VIELENDER,메가혼,MÉGACORNE,MEGACORNO,
+T006_223,fa24ec0c225fabf623325bb6b64a3b12,01D80A4C,MEGAHORN,メガホーン,MEGAHORN,VIELENDER,메가폰,MÉGACORNE,MEGACORNO,
 T006_224,f4b696010c5672971f116cde3f2e40cb,01D80A57,DRAGON BREATH,りゅうのいぶき,DRAGON BREATH,FEUERODEM,용의숨결,DRACO-SOUFFLE,DRAGOSPIRO,
 T006_225,5a5ab336e8c892b71c6f4506fced6eda,01D80A64,BATON PASS,バトンタッチ,BATON PASS,STAFETTE,배턴터치,RELAIS,STAFFETTA,
 T006_226,456e955bbe33859eb82735dcfc27229b,01D80A6B,ENCORE,アンコール,ENCORE,ZUGABE,앙코르,ENCORE,RIPETI,
@@ -24462,7 +24462,7 @@ essendo attacchi fisici,
 saranno molto più potenti
 se usate da un POKéMON
 con un ATTACCO elevato.",
-T037_217,95a99582950f3d569a6950ac42d8a91a,01DAB4C5,"<COL1,PUSH,146,195,255,255>MEGAHORN<COL1,POP>!","<COL1,PUSH,146,195,255,255>メガホーン<COL1,POP>！","<COL1,PUSH,146,195,255,255>MEGAHORN<COL1,POP>!","<COL1,PUSH,146,195,255,255>VIELENDER<COL1,POP>!","<COL1,PUSH,146,195,255,255>메가혼<COL1,POP>!","<COL1,PUSH,146,195,255,255>MÉGACORNE<COL1,POP> !","<COL1,PUSH,146,195,255,255>MEGACORNO<COL1,POP>!",
+T037_217,95a99582950f3d569a6950ac42d8a91a,01DAB4C5,"<COL1,PUSH,146,195,255,255>MEGAHORN<COL1,POP>!","<COL1,PUSH,146,195,255,255>メガホーン<COL1,POP>！","<COL1,PUSH,146,195,255,255>MEGAHORN<COL1,POP>!","<COL1,PUSH,146,195,255,255>VIELENDER<COL1,POP>!","<COL1,PUSH,146,195,255,255>메가폰<COL1,POP>!","<COL1,PUSH,146,195,255,255>MÉGACORNE<COL1,POP> !","<COL1,PUSH,146,195,255,255>MEGACORNO<COL1,POP>!",
 T037_218,8c56aa80c081d65bad66382e0bee5df8,01DAB4F7,"<LINE,33>Did you understand the difference between
 physical attacks and special attacks? Whether or not
 you understand the difference is very
@@ -35983,7 +35983,7 @@ T03A_102,380ab3a8755fa723d9b5a196efab1d81,01DC5FA0,"Which POKéMON learns MEGAHO
 when it levels up?","レベルアップで
 メガホーンをおぼえるポケモンは？","Qual POKéMON aprende MEGAHORN
 ao subir de nível?","Welches POKéMON lernt VIELENDER
-beim Aufsteigen?","레벨업으로 메가혼을
+beim Aufsteigen?","레벨업으로 메가폰을
 배우는 포켓몬은?","Quel POKéMON apprend MÉGACORNE
 en montant de niveau ?","Quale POKéMON impara MEGACORNO
 quando sale di livello?",
@@ -46250,7 +46250,7 @@ T0C8_019,4cd79b5116257cf906bf9ca0e48c7f24,01E0234D,"<FACE,59,1>What do you think
 T0C8_020,270b34b3060bfcecfb0d219e04684b42,01E0236C,"<FACE,59,0>Why?! This can't be true!","<FACE,59,0>どうして！？ こんなはずはない！","<FACE,59,0>Por quê?! Isso não pode ser verdade!","<FACE,59,0>Warum?! Das kann nicht wahr sein!","<FACE,59,0>어째서!? 이럴 리가 없어!","<FACE,59,0>Pourquoi !? Ce n'est pas vrai !","<FACE,59,0>Perché?! Non può essere vero!",
 T0C8_021,f19966fee218f2ca035b88e9f50b179c,01E0239E,"<FACE,59,1><DOKU,1>Yes! It worked!","<FACE,59,1><DOKU,1>そうだ！ うまくいった！","<FACE,59,1><DOKU,1>Sim! Funcionou!","<FACE,59,1><DOKU,1>Ja! Es hat funktioniert!","<FACE,59,1><DOKU,1>그래! 효과가 있었다!","<FACE,59,1><DOKU,1>Oui ! Ça a marché !","<FACE,59,1><DOKU,1>Sì! Ha funzionato!",
 T0C8_022,1deb9fb219fabfa8c7cb3d543066a49c,01E023C6,"<FACE,59,2>Do you like bug POKéMON?","<FACE,59,2>むしポケモンは好きかい？","<FACE,59,2>Você gosta dos POKéMON inseto?","<FACE,59,2>Magst Du Käfer-POKéMON?","<FACE,59,2>벌레 포켓몬을 좋아하나?","<FACE,59,2>Tu aimes les POKéMON insecte ?","<FACE,59,2>Ti piacciono i POKéMON coleottero?",
-T0C8_023,c37f5c7ff256b1484f25b4e34a378d32,01E023EF,"<FACE,59,2><WAZA,224,4>#26! MEGAHORN!","<FACE,59,2><WAZA,224,4>#26！ メガホーン！","<FACE,59,2><WAZA,224,4>#26! MEGAHORN!","<FACE,59,2><WAZA,224,4>#26! VIELENDER!","<FACE,59,2><WAZA,224,4>#26! 메가혼!","<FACE,59,2><WAZA,224,4>#26 ! MÉGACORNE !","<FACE,59,2><WAZA,224,4>#26! MEGACORNO!",
+T0C8_023,c37f5c7ff256b1484f25b4e34a378d32,01E023EF,"<FACE,59,2><WAZA,224,4>#26! MEGAHORN!","<FACE,59,2><WAZA,224,4>#26！ メガホーン！","<FACE,59,2><WAZA,224,4>#26! MEGAHORN!","<FACE,59,2><WAZA,224,4>#26! VIELENDER!","<FACE,59,2><WAZA,224,4>#26! 메가폰!","<FACE,59,2><WAZA,224,4>#26 ! MÉGACORNE !","<FACE,59,2><WAZA,224,4>#26! MEGACORNO!",
 T0C8_024,233bedd56a5137e5aab617cbe94da68b,01E02419,"<FACE,59,2><HIRUMI,2>Yes! That was great!","<FACE,59,2><HIRUMI,2>やった！ いまのは よかったわ！","<FACE,59,2><HIRUMI,2>Sim! Essa foi boa!","<FACE,59,2><HIRUMI,2>Ja! Das war gut!","<FACE,59,2><HIRUMI,2>그래! 이거 좋았어!","<FACE,59,2><HIRUMI,2>Oui ! Ça, c'était bien !","<FACE,59,2><HIRUMI,2>Sì! È andata bene!",
 T0C8_025,7095e96142d9bd3a75c919a426d45f82,01E02448,"<FACE,59,2>See? Don't you think bug POKéMON are strong?","<FACE,59,2>どうだい？ むしポケモンは強いと思わないかい？","<FACE,59,2>Viu? Não acha que os POKéMON inseto são fortes?","<FACE,59,2>Siehst Du? Findest Du nicht, dass Käfer-POKéMON stark sind?","<FACE,59,2>봤지? 벌레 포켓몬은 강하다고 생각하지 않나?","<FACE,59,2>Tu vois ? Tu ne trouves pas que les POKéMON insecte sont forts ?","<FACE,59,2>Visto? Non credi che i POKéMON coleottero siano forti?",
 T0C8_026,2fb88a60616b444bf2392947b0fda525,01E02489,"<FACE,59,2>Things didn't go the way you wanted, did they?","<FACE,59,2>思い通りにいかなかったようだね？","<FACE,59,2>As coisas não saíram como você queria, não é?","<FACE,59,2>Die Dinge sind nicht so gelaufen, wie Du wolltest, oder?","<FACE,59,2>일이 뜻대로 안 됐나 보군, 그렇지?","<FACE,59,2>Les choses ne se sont pas passées comme tu voulais, n'est-ce pas ?","<FACE,59,2>Le cose non sono andate come volevi, vero?",
