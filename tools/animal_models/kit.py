@@ -181,6 +181,17 @@ class Rig:
     def offset(self, i):
         return self.pos[i] - (self.pos[self.parent[i]] if self.parent[i] >= 0 else 0)
 
+    def steps(self):
+        """How many joints lie between each two bones."""
+        n = len(self.names)
+        d = np.full((n, n), 99)
+        for i in range(n):
+            d[i, i] = 0
+            k = self.parent[i]
+            if k >= 0: # parents come first
+                d[i, :i] = d[:i, i] = d[k, :i] + 1
+        return d
+
     def solve(self, pose):
         """Where a pose ({bone: rotation, or (rotation, shift)}) puts each bone: rotations, positions."""
         rot, pos = [], []
@@ -196,6 +207,29 @@ class Rig:
                 rot.append(rot[k] @ r)
                 pos.append(pos[k] + rot[k] @ o)
         return rot, pos
+
+    def trail(self, pose, bones, shape, floor=None, inside=False):
+        """Lays a chain that is straight at rest: shape(j) gives the bone j's (pitch, yaw) or (pitch, yaw, roll) in
+        degrees, as seen from outside (inside: as seen from the bone the chain hangs on). floor(j): the lowest place
+        for the far end of bone j."""
+        rot, pos = self.solve(pose)
+        first = self.names.index(bones[0])
+        base = rot[self.parent[first]]
+        frame, last, at = base if inside else np.eye(3), base, pos[first]
+        for j, name in enumerate(bones):
+            i = self.names.index(name)
+            step = self.offset(self.names.index(bones[j + 1])) if j + 1 < len(bones) else self.offset(i) if j else UP * 0
+            pitch, yaw, roll = (*shape(j), 0)[:3]
+            axis = unit(np.cross(step, UP))
+            for _ in range(2):
+                q = frame @ qmat(quat((0, 1, 0), yaw)) @ qmat(quat(axis, pitch)) @ qmat(quat(unit(step), roll))
+                end = at + q @ step
+                if floor is None or end[1] >= floor(j) - 1e-6:
+                    break
+                pitch = np.degrees(np.arcsin(np.clip((floor(j) - at[1]) / np.linalg.norm(step), -1, 1)))
+            pose[name] = matq(last.T @ q)
+            last, at = q, end
+        return at
 
     def aim(self, pose, bone, tip, target):
         """Turns `bone` in the pose so that the point `tip` (a child bone) lands in the direction of `target`."""
@@ -224,6 +258,44 @@ class Rig:
         joint = a + axis * x + unit(side) * np.sqrt(max(l1 * l1 - x * x, 0))
         self.aim(pose, upper, lower, joint)
         self.aim(pose, lower, tip, target)
+
+
+def wave(f, n, shift=0.0):
+    """A sine that repeats every n frames; shift: a part of a turn."""
+    return np.sin(2 * np.pi * (f / n + shift))
+
+
+def matq(m):
+    """A rotation matrix as a quaternion."""
+    k = np.array([[m[0, 0] - m[1, 1] - m[2, 2], 0, 0, 0],
+                  [m[0, 1] + m[1, 0], m[1, 1] - m[0, 0] - m[2, 2], 0, 0],
+                  [m[0, 2] + m[2, 0], m[1, 2] + m[2, 1], m[2, 2] - m[0, 0] - m[1, 1], 0],
+                  [m[2, 1] - m[1, 2], m[0, 2] - m[2, 0], m[1, 0] - m[0, 1], m[0, 0] + m[1, 1] + m[2, 2]]])
+    return np.linalg.eigh(k)[1][:, -1]
+
+
+def shifted(value):
+    return value if isinstance(value, tuple) else (euler() if value is None else value, np.zeros(3))
+
+
+def blend(k, a, b):
+    """The pose k of the way from pose a to pose b."""
+    out = {}
+    for n in set(a) | set(b):
+        (qa, ta), (qb, tb) = shifted(a.get(n)), shifted(b.get(n))
+        q = qa * (1 - k) + (qb if np.dot(qa, qb) >= 0 else -qb) * k
+        out[n] = (q / np.linalg.norm(q), np.asarray(ta, float) * (1 - k) + np.asarray(tb, float) * k)
+    return out
+
+
+def turned(rig, pose, bone, q):
+    """Gives a bone the rotation q as seen from outside, whatever its parents do."""
+    rot, _ = rig.solve(pose)
+    k = rig.parent[rig.names.index(bone)]
+    old = pose.get(bone)
+    pose[bone] = matq((rot[k].T if k >= 0 else np.eye(3)) @ qmat(q))
+    if isinstance(old, tuple):
+        pose[bone] = (pose[bone], old[1])
 
 
 # ---- parts ----
@@ -308,6 +380,7 @@ class Soft:
         for i, it in enumerate(self.items):
             if it[6] >= 0:
                 out[:, self.rig.names.index(it[5])] += w[:, i]
+        out *= self.rig.steps()[out.argmax(1)] <= 2 # a hand that rests near a thigh doesn't follow it
         return out / out.sum(1, keepdims=True)
 
     def part(self, name, paint, triangles, cell=0.012, softness=0.03, mesh="Body", density=1.0, displace=None):

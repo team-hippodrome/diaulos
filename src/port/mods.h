@@ -13,17 +13,21 @@ extern "C" {
 
 int Port_ModBasis(int species); // the basis's number for a mod's Pokémon, else species itself
 int Port_ModHasModel(int species);
+int Port_ModIdleClip(int species, int otherwise); // where a menu shows a clip of a fixed number
 // Clip `clip` of a mod's Pokémon, as an animation curve without channels: the game counts its frames and leaves the
 // basis's parts at rest. Null: not a mod's
 void* Port_ModCurve(int species, int clip);
 // The basis's animation records (280 of 0x14 bytes), changed to the mod's clips and timing
 void Port_ModRecords(int species, unsigned char* records);
+// The basis's camera distances and places (words 1 to 8 of its 0x30 record; its 0x20 record), moved to the mod's own middle
+void Port_ModView(int species, float* scales, float* closeUp);
 // The pose for the object's clip and frame; Port_ModDraw and Port_ModAnchor go by it. 0: not a mod's
 int Port_ModPose(const void* object, int species, int clip, int frame);
 void* Port_ModDraw(float* scale); // the display list, and what its matrix has to be scaled by
 int Port_ModAnchor(int index, int* id, float* position); // in the model's space; 0: no more
 // How the summary cards and menus frame the Pokémon. 0: as the game says
-int Port_ModPortrait(int species, float* offset, float* scale);
+int Port_ModPortrait(int species, float* offset, float* scale, short* turn);
+int Port_ModBattlePortrait(int species, int side, float* middle, float* distance, short* turn); // the small one beside its HP
 
 #ifdef __cplusplus
 }

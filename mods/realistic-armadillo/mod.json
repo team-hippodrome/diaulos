@@ -15,7 +15,8 @@
    "weight": 5.5,
    "learnset": ["shellroll", "fairypound", "rapidspin", "earthquake", "crunch", "defensecurl", "swordsdance"],
 
-   "model": { "file": "armadillo.glb", "scale": 54 },
+   "model": { "file": "armadillo.glb", "scale": 62 },
+   "cameraDistance": 1.35,
 
    "animations": {
     "sendOut":  { "clip": "Emerge" },

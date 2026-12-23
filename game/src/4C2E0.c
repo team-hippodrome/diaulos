@@ -88,7 +88,8 @@ s32 func_8004B7E0(s32 arg0, Vec3f *arg1) {
     u32 packed;
     Vec3s vec;
     f32 scale;
-    if (Port_ModPortrait(arg0, &arg1->x, &scale)) return 1; // PORT: a mod's Pokémon (src/port/mods.h)
+    s16 turn;
+    if (Port_ModPortrait(arg0, &arg1->x, &scale, &turn)) return 1; // PORT: a mod's Pokémon (src/port/mods.h)
     value = func_8004B754(arg0);
     *arg1 = D_800948D0;
     if (value >= 0) {
@@ -107,7 +108,8 @@ f32 func_8004B888(s32 arg0) {
     f32 result = 1.0f;
     s32 value = func_8004B754(arg0);
     Vec3f offset;
-    if (Port_ModPortrait(arg0, &offset.x, &result)) return result; // PORT: a mod's Pokémon (src/port/mods.h)
+    s16 turn;
+    if (Port_ModPortrait(arg0, &offset.x, &result, &turn)) return result; // PORT: a mod's Pokémon (src/port/mods.h)
     if (value >= 0) {
         result = (f32)((unk_D_801270B0 *)&D_801270B0)[value].unk_00 / 100;
     }
@@ -200,6 +202,9 @@ u8 *func_8004BA70(s32 arg0) {
 f32 func_8004BAE8(u8 *arg0, s32 arg1) {
     f32 result = 1.0f;
     s32 value = func_8004B754(arg1);
+    Vec3f offset;
+    s16 turn;
+    if (Port_ModPortrait(arg1, &offset.x, &result, &turn)) return result; // PORT: a mod's Pokémon
     if ((arg0 != NULL) && (value >= 0)) {
         result = (f32)(s16)Port_ReadBE16(arg0 + value * 0xC) / 100;
     }
@@ -209,6 +214,9 @@ f32 func_8004BAE8(u8 *arg0, s32 arg1) {
 s16 func_8004BB58(u8 *arg0, s32 arg1) {
     s16 result = 0;
     s32 value = func_8004B754(arg1);
+    Vec3f offset;
+    f32 scale;
+    if (Port_ModPortrait(arg1, &offset.x, &scale, &result)) return result; // PORT: a mod's Pokémon
     if ((arg0 != NULL) && (value >= 0)) {
         result = (s16)Port_ReadBE16(arg0 + value * 0xC + 2);
     }
@@ -221,6 +229,9 @@ s32 func_8004BBA8(u8 *arg0, s32 arg1, Vec3f *arg2) {
     u32 packed;
     Vec3s vec;
 
+    f32 scale;
+    s16 turn;
+    if (Port_ModPortrait(arg1, &arg2->x, &scale, &turn)) return 1; // PORT: a mod's Pokémon
     value = func_8004B754(arg1);
     *arg2 = D_800948D0;
     if ((arg0 != NULL) && (value >= 0)) {
@@ -237,6 +248,7 @@ s32 func_8004BBA8(u8 *arg0, s32 arg1, Vec3f *arg2) {
 s32 func_8004BC6C(u8 *arg0, s32 arg1) {
     s16 result = 0;
     s32 value = func_8004B754(arg1);
+    if (Port_ModHasModel(arg1)) return 0; // PORT: a mod's Pokémon
     if ((arg0 != NULL) && (value >= 0)) {
         result = arg0[value * 0xC + 8];
     }

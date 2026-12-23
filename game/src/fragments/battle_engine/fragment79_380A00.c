@@ -863,6 +863,8 @@ void func_84113014(ActivePokemon *arg0) {
             }
         }
     }
+    // PORT: the cameras aim at the middle of a mod's model, not of its basis's (src/port/mods.h)
+    Port_ModView(arg0->unk_658, (f32 *)(D_84193E38 + func_8411E1F8(arg0) * 0x30), (f32 *)(D_84193DF8 + func_8411E1F8(arg0) * 0x20));
     arg0->unk_67C = D_84193ED8 + func_8411E1F8(arg0) * 0x50; // PORT: the pointers here were s32
     func_84112FFC(arg0, D_84193DF8 + func_8411E1F8(arg0) * 0x20);
     func_84113004(arg0, D_84193E38 + func_8411E1F8(arg0) * 0x30);

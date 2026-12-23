@@ -1,0 +1,95 @@
+# Mods: new Pokémon and moves
+
+> **Make sure you have the rights to use all assets in mods you intend to distribute.**
+
+Status: a first loader, on the `modding-development` branch. The keys can still change. Mods work in the battles that
+[Showdown decides](SHOWDOWN_BATTLES.md), under a rules file.
+
+A mod is a folder with a `mod.json` and the models it names. Mods are data: they cannot run code.
+`mods/realistic-*` in this repository are complete examples.
+
+## Trying one
+
+Put the mod's folder in `mods` inside Diaulos's data folder, or name it in `PORT_MODS` (several are separated by `;`).
+A teams file can then use its Pokémon and moves by their ids:
+
+```sh
+PORT_MODS="mods/realistic-hawk;mods/realistic-octopus" PORT_BOOT_SCENE=debug:17 PORT_SHOWDOWN_BATTLES=1 \
+PORT_SHOWDOWN_RULES=tools/showdown_rules/gen7.json PORT_SHOWDOWN_TEAMS=my_teams.json ./diaulos
+```
+
+`tools/showdown_rules/teams/animals.json` has all six animals, three on each side. It needs all six folders. In Battle
+Debug, choose a trainer and press A. `[mods]` lines in the log name each mod found; a mistake in a mod is reported there too.
+
+## mod.json
+
+`format` (1), `id`, `name`, `version`, `rules` (the rules it is made for: `gen7`), `species` and `moves`.
+
+### species
+
+The key is the name in lower case with only letters and digits (`KING COBRA` is `kingcobra`).
+
+| Key | Meaning |
+|---|---|
+| `name` | at most 10 letters |
+| `basis` | a Stadium 2 Pokémon that lends its cry, shadow, cameras and effect timing |
+| `types`, `abilities`, `baseStats`, `weight`, `learnset` | as in Showdown; the simulator uses them |
+| `model` | `file` (.glb), `scale` (game units for one unit of the model; the animals are 60 to 85), `hover` (game units) |
+| `animations` | `idle`, `hit`, `faint`, `physical` are required; `sleep`, `sendOut`, `special`, `status` are optional |
+| `moveAnimations` | a clip for one move, by the move's id |
+| `attachPoints` | the bones where effects start and land: `center` and `head` are required; `mouth`, `rightHand`, `leftHand`, `feet` (a list), `tail`, `body`, `headTop` |
+| `modelEffects` | `showDuring` / `hideDuring`: a `mesh`, a `clip` and optional `frames` |
+| `cameraDistance` | 1 is as far away as for the basis (0.2 to 2.5). The cameras aim at the middle of the model by themselves |
+| `portrait` | the small picture: `zoom`, `shift` (x, y, z, in the model's units), `turn` (degrees) |
+| `stances`, `stance` | other ways to hold itself, by name, and the one to use. A stance can replace `animations`, `moveAnimations`, `hover`, `cameraDistance` and `portrait` |
+
+An animation is `{ "clip": "Swing", "impactFrame": 27 }`. On `impactFrame` the attack lands. `faint` has a `thudFrame`
+instead, when the body meets the ground. Frames are counted 30 to a second.
+
+`PORT_MOD_STANCE=<name>` picks a stance for every mod that has it. The octopus and the king cobra have `float`, the hawk
+has `perch`.
+
+### moves
+
+A move is always another move with changes, and can take the effects of others. It has no code of its own.
+
+```json
+"fairypound": {
+  "base": "pound", "name": "FAIRY POUND", "type": "Fairy",
+  "effectsFrom": ["pursuit"],
+  "secondary": [{ "effect": "flinch", "chance": 20 }]
+}
+```
+
+Other keys: `category`, `power`, `accuracy`, `pp`. If two moves in `effectsFrom` change the same thing, the simulator
+stops with an error that names it.
+
+## The model
+
+A binary glTF (.glb), Y up, looking along +Z, standing on Y = 0. Read are: triangle meshes, one skin (four weights a
+vertex), clips that move and turn bones, one base colour texture for each material. Normal and roughness maps are ignored.
+Textures have sides that are powers of two; larger ones are halved to 1024. The animals have 12,000 to 18,000 triangles.
+Clips blend into each other over 6 frames.
+
+## Not there yet
+
+- Of the effects on a model, only showing and hiding a mesh is drawn; particles, scrolling and flipbook textures are not.
+- A stance is chosen for the whole game, not for each Pokémon, and there is no menu for mods.
+- No announcer lines: `announcer` is read but not used.
+
+## The test animals
+
+`mods/realistic-*` were modelled by the scripts in `tools/animal_models`, with nothing taken from other models, photos or
+the game. They are under the repository's licence.
+
+| Animal | What it tests |
+|---|---|
+| Southern three-banded armadillo | rigid plates, rolling up (a mesh swapped for another) |
+| Chimpanzee | knuckle walking to standing upright, hands |
+| Hercules beetle | six legs in tripods, shells that never bend, taking off |
+| Common octopus | eight chains of eight bones, floating, jet swimming |
+| King cobra | one long spine, floating |
+| Red-tailed hawk | a joint for every flight feather, folding wings |
+
+To build one again: `python3 tools/animal_models/hawk.py mods/realistic-hawk/hawk.glb` (needs numpy, scipy, scikit-image,
+Pillow and Blender's `bpy`). `preview.py` draws frames of a clip.
