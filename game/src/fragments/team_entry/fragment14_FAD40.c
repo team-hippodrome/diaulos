@@ -198,7 +198,10 @@ s32 func_81302C64(Fragment14PartyPanel *arg0) {
 // Whether the cursor's corners move (func_8160B3E0's arg11).
 s32 func_81302CA4(Fragment14PartyPanel *arg0) {
     if (Fragment14_PortHoveredEntry(arg0) >= 0) { // PORT: also on a picked Pokemon (Z)
-        return Fragment14_PortListCursorShown(&arg0->owner->list) ? 2 : 1; // PORT: 2: in step with the list's cursor
+        // PORT: 2: in step with the list's cursor or the item grid's (the card's ITEM entry, or LZ's grid closing)
+        return Fragment14_PortListCursorShown(&arg0->owner->list) || Fragment14_PortGridShown(&arg0->owner->grid)
+                   ? 2
+                   : 1;
     }
     return arg0->state == 0x11;
 }

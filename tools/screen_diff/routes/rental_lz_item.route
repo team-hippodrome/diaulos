@@ -1,7 +1,7 @@
 # Better rental navigation's LZ (fragment14 Fragment14_PortEditItem): Poke Cup -> Rental Only. LZ with nothing picked is
 # refused; after two picks it opens the item grid for the last one (Aipom), whose item then changes; LZ again and B
 # keeps the item; a third pick goes on as usual. While the grid is open nothing changes the hue, and the stick moves the
-# grid's cursor. LZ is port-only: ares does not get it.
+# grid's cursor. Last, with Z on the first pick, the grid from a card's ITEM entry. LZ is port-only: ares does not get it.
 @rng 1234
 2050
 50 START
@@ -27,3 +27,5 @@ DOWN 20 A 60 shot:lz_item
 LZ 60 shot:lz_again
 B 60 shot:lz_cancel
 RIGHT 20 RIGHT 20 RIGHT 20 A 100 A 100 shot:three
+Z 40 A 100
+DOWN 20 DOWN 20 A 60 shot:card_item
