@@ -1,3 +1,4 @@
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "global.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "44300.h"
@@ -232,7 +233,7 @@ void func_80043C14(PokeIconList44300 *arg0, s32 arg1) {
         model->poolIndex = D_80094CF4;
         D_80094CF4 = -1;
     }
-    ModelAnim_SetResourceAnimation((void *)arg0->loadContext, (void *)arg0->model, 1);
+    ModelAnim_SetResourceAnimation((void *)arg0->loadContext, (void *)arg0->model, Port_ModIdleClip(species, 1)); // PORT: or a mod's idle clip (src/port/mods.h)
     ModelAnim_SetFrame(arg0->model, (u8)slot->frame);
     model->unk_000.unk_02 &= ~0x40;
     model->unk_000.unk_02 |= 0x80;

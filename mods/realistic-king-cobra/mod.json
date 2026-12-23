@@ -43,7 +43,7 @@
 
    "stances": {
     "float": {
-     "cameraDistance": 1.6,
+     "cameraDistance": 1.3,
      "portrait": { "zoom": 2.2 },
      "animations": {
       "sendOut": { "clip": "FloatArrive" },

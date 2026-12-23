@@ -16,7 +16,7 @@
    "learnset": ["karatechop", "dynamicpunch", "submission", "bodyslam", "crunch", "slam", "rockslide", "bellydrum"],
 
    "model": { "file": "chimpanzee.glb", "scale": 78 },
-   "cameraDistance": 1.35,
+   "cameraDistance": 1.15,
 
    "animations": {
     "sendOut": { "clip": "Arrive" },

@@ -16,7 +16,7 @@
    "learnset": ["slash", "drillpeck", "quickattack", "wingattack", "gust", "razorwind", "whirlwind", "leer", "screech"],
 
    "model": { "file": "hawk.glb", "scale": 64 },
-   "cameraDistance": 1.0,
+   "cameraDistance": 0.85,
    "portrait": { "zoom": 1.7 },
 
    "animations": {
@@ -43,7 +43,7 @@
 
    "stances": {
     "perch": {
-     "cameraDistance": 0.9,
+     "cameraDistance": 0.55,
      "portrait": { "zoom": 1.2 },
      "animations": {
       "sendOut": { "clip": "PerchArrive" },

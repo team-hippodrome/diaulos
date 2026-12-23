@@ -521,10 +521,21 @@ extern "C" int Port_ModHasModel(int species) {
     return MonOf(species) != nullptr;
 }
 
+extern "C" int Port_ModIdleClip(int species, int otherwise) {
+    const Mon* mon = MonOf(species);
+    return mon != nullptr ? mon->animations.at("idle").clip : otherwise;
+}
+
 extern "C" void* Port_ModCurve(int species, int clip) {
     const Mon* mon = MonOf(species);
     if (mon == nullptr) return nullptr;
     return (void*)&mon->curves[std::clamp(clip, 0, (int)mon->curves.size() - 1)];
+}
+
+static float MiddleOf(const Mon& mon) {
+    float low[3], high[3];
+    Bounds(*mon.model, mon.animations.at("idle").clip, 0, low, high);
+    return (low[1] + high[1]) / 2;
 }
 
 extern "C" void Port_ModRecords(int species, unsigned char* records) {
@@ -536,6 +547,7 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
     };
     const Animation idle = named("idle", "idle"), sleep = named("sleep", "idle"), hit = named("hit", "idle"), faint = named("faint", "idle"), sendOut = named("sendOut", "idle"),
                     physical = named("physical", "idle"), special = named("special", "physical"), status = named("status", "special");
+    const float middle = MiddleOf(*mon);
     for (int row = 0; row < kRecords; row++) {
         unsigned char* r = records + row * kRecordSize;
         const Animation* a = &idle;
@@ -562,6 +574,8 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
         r[0] = (unsigned char)a->clip;
         r[1] = 0xFF; // no track of blinking eyes and the like
         r[6] = 0;    // from its first frame
+        if (row == 253 || row == 263) // the camera goes down with it, but not into the ground, if its basis falls from higher up
+            for (int k : { 13, 17 }) r[k] = (unsigned char)(signed char)std::max<int>((signed char)r[k], -(int)middle);
         for (int k : { 15, 19 }) r[k] = (unsigned char)std::clamp(r[k] * mon->cameraDistance, 0.0f, 255.0f);
         if (a->impact >= 0) {
             if (r[10] != 0) r[10] = (unsigned char)std::clamp(r[10] + a->impact - r[11], a->impact, 255);
@@ -570,6 +584,16 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
         if (row == 252 && r[10] != 0) r[10] = (unsigned char)std::min<int>(r[10], mon->model->clips[a->clip].frames);
         if (row == 253 && a->thud >= 0) r[10] = (unsigned char)a->thud;
     }
+}
+
+extern "C" void Port_ModView(int species, float* scales, float* closeUp) {
+    const Mon* mon = MonOf(species);
+    if (mon == nullptr) return;
+    const float middle = MiddleOf(*mon);
+    closeUp[1] += middle - scales[5];
+    scales[5] = middle;
+    scales[1] *= mon->cameraDistance;
+    closeUp[3] *= mon->cameraDistance;
 }
 
 // The head and what is around it, about as much as the game shows of its own

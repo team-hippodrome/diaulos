@@ -16,7 +16,7 @@
    "learnset": ["constrict", "slam", "wrap", "waterfall", "octazooka", "surf", "smokescreen", "recover", "acidarmor"],
 
    "model": { "file": "octopus.glb", "scale": 78 },
-   "cameraDistance": 1.35,
+   "cameraDistance": 1.15,
 
    "animations": {
     "sendOut": { "clip": "Arrive" },

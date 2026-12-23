@@ -1,0 +1,12 @@
+{
+ "1P": [
+  {"species": "chimpanzee", "ability": "Vital Spirit", "moves": ["karatechop", "slam", "bellydrum", "crunch"]},
+  {"species": "octopus", "ability": "Swift Swim", "moves": ["constrict", "octazooka", "waterfall", "recover"]},
+  {"species": "hawk", "ability": "Keen Eye", "moves": ["slash", "drillpeck", "wingattack", "gust"]}
+ ],
+ "2P": [
+  {"species": "hercules", "ability": "Swarm", "moves": ["megahorn", "vicegrip", "wingattack", "swordsdance"]},
+  {"species": "kingcobra", "ability": "Intimidate", "moves": ["bite", "bodyslam", "sludgebomb", "glare"]},
+  {"species": "armadillo", "ability": "Battle Armor", "moves": ["shellroll", "fairypound", "earthquake", "crunch"]}
+ ]
+}
