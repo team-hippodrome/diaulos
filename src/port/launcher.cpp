@@ -2850,6 +2850,16 @@ class LauncherWindow : public Ship::GuiWindow {
                     "Needs a Gold, Silver or Crystal cart in a Transfer Pak slot. Off by default."),
                     Port_Enh_GscShinyEnabled() != 0);
             if (c >= 0) Port_Enh_SetGscShinyEnabled(c == 0);
+            c = row(Tr("Delibird's Game Boy\nAdvance"), "delibird-gba",
+                    Tr("In the mini-game Delibird's Delivery, the Game Boy present becomes a Game Boy Advance, for the "
+                    "same points. It was only ever unlocked by Japan's Mobile Stadium. Off by default."),
+                    Port_Enh_DelibirdGbaEnabled() != 0);
+            if (c >= 0) Port_Enh_SetDelibirdGbaEnabled(c == 0);
+            c = row(Tr("Delibird's GameCube"), "delibird-gamecube",
+                    Tr("In the mini-game Delibird's Delivery, the Nintendo 64 present becomes a GameCube, for the same "
+                    "points and less weight to carry. It was only ever unlocked by Japan's Mobile Stadium. Off by default."),
+                    Port_Enh_DelibirdGameCubeEnabled() != 0);
+            if (c >= 0) Port_Enh_SetDelibirdGameCubeEnabled(c == 0);
             return ry;
         }
         if (mEnhancementsPage == 1) {

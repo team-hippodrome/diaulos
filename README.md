@@ -36,6 +36,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Hue editor to change your Pokemon's hue without changing its nickname or make it shiny without changing its DVs.
 - Bug fixes.
 - GSC-accurate Shiny colors.
+- Delibird's Delivery can drop its cut Game Boy Advance and GameCube presents.
 - Mobile Stadium restored; with Pokemon Showdown replay support
 - Seeded Challenge Cup.
 - Debug Menu Access.

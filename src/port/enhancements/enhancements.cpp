@@ -120,6 +120,22 @@ extern "C" void Port_Enh_SetMobileStadiumEnabled(int on) {
     SetSetting("gEnhancements.MobileStadium", on);
 }
 
+extern "C" int Port_Enh_DelibirdGbaEnabled(void) {
+    return Setting("PORT_DELIBIRD_GBA", "gEnhancements.DelibirdGba", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetDelibirdGbaEnabled(int on) {
+    SetSetting("gEnhancements.DelibirdGba", on);
+}
+
+extern "C" int Port_Enh_DelibirdGameCubeEnabled(void) {
+    return Setting("PORT_DELIBIRD_GAMECUBE", "gEnhancements.DelibirdGameCube", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetDelibirdGameCubeEnabled(int on) {
+    SetSetting("gEnhancements.DelibirdGameCube", on);
+}
+
 extern "C" int Port_Enh_SeededCupEnabled(void) {
     return Setting("PORT_SEEDED_CUP", "gEnhancements.SeededChallengeCup", 0); // off by default (the spec)
 }

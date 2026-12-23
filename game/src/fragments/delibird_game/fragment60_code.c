@@ -223,6 +223,8 @@ extern struct MinigameFxPool D_86A41460; // PORT: effect pool (func_87F03BB0), h
 #define MDL (&D_86A42D70[8])
 extern MinigamePlayerBadgePool D_86A46578; // PORT: the four player badges (func_87F029B8)
 
+extern int Port_Enh_DelibirdGbaEnabled(void);      // PORT: enhancements.h
+extern int Port_Enh_DelibirdGameCubeEnabled(void); // PORT: enhancements.h
 void func_86A004B4(void) {
     u8 pad[4]; // FAKE
     s32 pad2; // FAKE
@@ -248,12 +250,15 @@ void func_86A004B4(void) {
     }
     func_80055948(3);
     func_8005493C(sp68);
-    if (sp68[0] & 1) {
+    // PORT: the Game Boy Advance (kind 7) falls in place of the Game Boy (kind 4), and the GameCube (kind 8) in place of
+    // the Nintendo 64 (kind 3). Only data downloaded in the Japanese Mobile Stadium set these save bits
+    // (pokestadiumgs 585D0.c func_jp_80058810); the launcher's Aesthetics options turn the two on without it.
+    if ((sp68[0] & 1) || Port_Enh_DelibirdGbaEnabled()) {
         D_86A45AC0 = 1;
     } else {
         D_86A45AC0 = 0;
     }
-    if (sp68[0] & 2) {
+    if ((sp68[0] & 2) || Port_Enh_DelibirdGameCubeEnabled()) {
         D_86A45AC4 = 1;
     } else {
         D_86A45AC4 = 0;
