@@ -1,0 +1,32 @@
+# The gag Missingno Rental (hippodrome-utils docs/specs/GAGS.md): Poke Cup -> Rental Only, C-Right twice to the New
+# Pokedex order, where MISSINGNO. comes first; its card (No.252, Flying / Normal, WATER GUN, SKY ATTACK, PAY DAY, BIND),
+# then the first battle with it. Run with --port-only --port-env PORT_MISSINGNO_RENTAL=1 (and
+# --port-env PORT_RENDER_EVERY=1 for the menu pictures).
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+A 400
+A 400
+RIGHT 30 RIGHT 30
+A 400
+CR 100 shot:order2
+CR 100 shot:order3
+A 100 shot:card
+A 100 shot:picked
+A 100 A 100
+A 100 A 100
+START 100
+A 400
+A 700 shot:order
+B 60 CL 60 CU 400 shot:team
+A 900 shot:versus
+sync:cmd 120 shot:battle
+A 60 shot:moves CU sync:move 60 shot:water_a 80 shot:water_b
+sync:move 60 shot:hit_a 80 shot:hit_b
+600

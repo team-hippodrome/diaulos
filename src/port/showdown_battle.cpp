@@ -1324,6 +1324,10 @@ void Port_ShowdownBattle_LoadRows(void) {
             }
         }
         if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); teams != nullptr && *teams) LoadTeams(teams);
+        for (int side = 0; side < 2; side++)
+            for (int i = 0; i < D_841951F8[side][8]; i++)
+                if (sRules.SpeciesId(RowOf(side, i)[0]).empty()) // the rental Missingno. (enhancements/gags.h)
+                    Crash("the simulator does not have " + std::string(func_800647C8(RowOf(side, i)[0])), false);
         if (!sRules.native) ApplyRules();
     }
     if (s.resuming) {

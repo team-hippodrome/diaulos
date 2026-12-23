@@ -9,6 +9,7 @@
 #include "3FBE0.h"
 #include "port_endian.h" // PORT: Port_Swap16
 #include "enhancements/enhancements.h" // PORT: extra Gym Leader Castle trainers
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u16 Color_AdjustRGB5551(); // parameters of a type this file does not declare
@@ -863,7 +864,11 @@ u8* func_8004D878(u8* destination, s32 id, u8* mon) {
             record = mon;
             result = func_8004D720(destination, Pokemon_GetDisplaySpecies(record), selected->mode == 1, selected->variant);
             if (result != NULL && selected->color.tint.raw != 0) {
-                PokeIcon_AdjustImageColors((u16*)destination, 0x640, selected->color.tint);
+                if (Port_Gags_IsGlitch(selected->color.tint.raw)) { // PORT: the Missingno Rental (a 40x40 RGBA5551 icon)
+                    Port_Gags_GlitchTexture(destination, 0x28, 0x28, 2);
+                } else {
+                    PokeIcon_AdjustImageColors((u16*)destination, 0x640, selected->color.tint);
+                }
             }
         }
     }

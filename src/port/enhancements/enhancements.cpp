@@ -80,6 +80,31 @@ extern "C" void Port_Enh_SetHarderRivalEnabled(int on) {
     SetSetting("gEnhancements.HarderRival", on);
 }
 
+// the gags (GAGS.md, gags.h): all off by default
+extern "C" int Port_Enh_BaldtresEnabled(void) {
+    return Setting("PORT_BALDTRES", "gEnhancements.Baldtres", 0);
+}
+
+extern "C" void Port_Enh_SetBaldtresEnabled(int on) {
+    SetSetting("gEnhancements.Baldtres", on);
+}
+
+extern "C" int Port_Enh_MetronomeModeEnabled(void) {
+    return Setting("PORT_METRONOME_MODE", "gEnhancements.MetronomeMode", 0);
+}
+
+extern "C" void Port_Enh_SetMetronomeModeEnabled(int on) {
+    SetSetting("gEnhancements.MetronomeMode", on);
+}
+
+extern "C" int Port_Enh_MissingnoRentalEnabled(void) {
+    return Setting("PORT_MISSINGNO_RENTAL", "gEnhancements.MissingnoRental", 0);
+}
+
+extern "C" void Port_Enh_SetMissingnoRentalEnabled(int on) {
+    SetSetting("gEnhancements.MissingnoRental", on);
+}
+
 extern "C" int Port_Enh_FocusBandFutureSightFixEnabled(void) {
     return Setting("PORT_FOCUS_BAND_FUTURE_SIGHT_FIX", "gEnhancements.FocusBandFutureSightFix"); // on by default
 }

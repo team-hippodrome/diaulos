@@ -297,7 +297,7 @@ s32 func_84111CF8(ActivePokemon *arg0) {
 
 void func_84111D64(ActivePokemon *arg0, s32 arg1) {
     // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-    // PORT: a doll in place of a missing model (Showdown battles) is the actor's own, not Substitute's shared one
+    // PORT: a doll in place of a missing model is the actor's own, not Substitute's shared one
     if (arg0->unk_658 == 0xFC && arg0->displayObject.unk_000.unk_0C == PokeIcon_GetLoadedGeometry(D_84190518)) {
         ModelAnim_SetResourceAnimation(D_84190518, arg0, arg1);
     } else {

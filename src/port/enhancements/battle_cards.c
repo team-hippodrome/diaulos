@@ -238,6 +238,11 @@ static const u8* sTransformedInto[2][6]; // a transformed card's target (its par
 // the turn while it plays out (ICY WIND's drop, AGILITY's rise): the shown one moves when the message saying so comes
 // up (Port_EnhBattleText), and takes the engine's again when the next turn is ordered (both are then the same).
 static s8 sShownStage[2];
+// How many paralysis cuts each side's Speed has on it, as the screen has shown it. Being paralysed is not enough: the
+// game cuts Speed when the paralysis lands, when the Pokémon comes in and when all its stats are worked out again (HAZE,
+// PSYCH UP), but a change of its Speed stage works Speed out from the raw stat without the cut (func_841256E0), so a
+// paralysed Pokémon hit by ICY WIND or using AGILITY has no cut left. Moves with the screen like sShownStage.
+static u8 sShownCuts[2];
 static u8 sBatonPass[2]; // BATON PASS shown used: the Pokémon it sends out keeps the stages
 
 // The stat exp range card `card` of side `s` is held in (Stat Exp difficulty, statexp_difficulty.c): the range its
@@ -425,11 +430,18 @@ void Port_EnhBattleBegin(void) {
     InitMemory();
     memset(sTransformedInto, 0, sizeof(sTransformedInto));
     memset(sShownStage, 0, sizeof(sShownStage));
+    memset(sShownCuts, 0, sizeof(sShownCuts));
     memset(sBatonPass, 0, sizeof(sBatonPass));
     PortEnh_CardModelsFree();
     sReady = 1;
     EnhLog("battle: viewer %d, cards %d/%d (brought %d/%d), mode 0x%04x", (int)sViewer, sSides[0].count,
            sSides[1].count, sSides[0].brought, sSides[1].brought, D_8009DF70 != NULL ? D_8009DF70->unk_00 : 0xFFFF);
+}
+
+// The HUD shows side `s`'s Pokémon paralysed.
+static s32 ShownParalysed(s32 s) {
+    const s32 row = sShownRow[s];
+    return row >= 0 && row < 6 && (sPresentedStatus[s][row] & 0x40) != 0;
 }
 
 void Port_EnhSentOut(int side, int row) {
@@ -439,6 +451,7 @@ void Port_EnhSentOut(int side, int row) {
     sShownRow[side] = row;
     if (!sBatonPass[side]) sShownStage[side] = 0; // (stages start neutral, unless BATON PASS passed them on)
     sBatonPass[side] = 0;
+    sShownCuts[side] = (u8)ShownParalysed(side); // (Battle_InitializeActivePokemon, Battle_ApplySwitchInState)
     if (c < 0) return;
     hu_side_send_out(&sSides[side], c);
     EnhLog("sent out: side %d card %d (species %u)", side, (int)c, sSides[side].cards[c].species);
@@ -447,21 +460,19 @@ void Port_EnhSentOut(int side, int row) {
     }
 }
 
-// How many times the paralysis cut has been applied to the Pokémon's Speed since it was last worked out: the cuts
-// that take its staged raw Speed to the Speed the turn order compares. Paralysis is shown on screen.
+// The stage and paralysis cuts that take side `s`'s raw Speed to the Speed the turn order compares, read back from the
+// engine's own numbers. Not from the status: a paralysed Pokémon can have no cut left (see sShownCuts), and TRANSFORM
+// copies the target's Speed with its cut.
 static hu_speed_mods ModsOf(s32 s) {
     const u8* st = D_84195208[s];
-    const u8* row = Row(s, Team(s)[TEAM_ACTIVE]);
     hu_speed_mods m = hu_speed_mods_none();
     u16 v;
     m.stage = (s8)(st[STATE_SPEED_STAGE] - 7);
-    if (row[ROW_STATUS] & 0x40) {
-        v = hu_apply_stage(&hu_gb_speed_rules, Half(st + STATE_SPEED_RAW), m.stage);
-        while (v > Half(st + STATE_SPEED) && m.paralysis_cuts < 8) {
-            v = v >> 2;
-            if (v == 0) v = 1;
-            m.paralysis_cuts++;
-        }
+    v = hu_apply_stage(&hu_gb_speed_rules, Half(st + STATE_SPEED_RAW), m.stage);
+    while (v > Half(st + STATE_SPEED) && v > 1) {
+        v = v >> 2;
+        if (v == 0) v = 1;
+        m.paralysis_cuts++;
     }
     return m;
 }
@@ -536,6 +547,11 @@ void Port_EnhTurnOrder(int order) {
                    D_84195208[h][STATE_SPEED_STAGE] - 7);
         }
         sShownStage[h] = (s8)(D_84195208[h][STATE_SPEED_STAGE] - 7);
+        if (sShownCuts[h] != ModsOf(h).paralysis_cuts) {
+            EnhLog("speed cuts: side %d shown %d, engine %d at the turn's start", h, sShownCuts[h],
+                   ModsOf(h).paralysis_cuts);
+        }
+        sShownCuts[h] = ModsOf(h).paralysis_cuts;
     }
     sSpeedSeen.pending = 0;
     sQuickClawSeen.pending = 0;
@@ -566,8 +582,8 @@ void Port_EnhTurnOrder(int order) {
         sSpeedSeen.fallback =
             hu_speed_initial_se(BaseSpeed(sSides[h].cards[card].species), sSides[h].cards[card].level, lo, hi);
     }
-    EnhLog("turn: side %d first by Speed (%u vs stage %d)", order - 1, sSpeedSeen.opponentSpeed,
-           (int)sSpeedSeen.mods.stage);
+    EnhLog("turn: side %d first by Speed (%u vs %u: stage %d, paralysis cuts %d)", order - 1, sSpeedSeen.opponentSpeed,
+           Half(theirs + STATE_SPEED), (int)sSpeedSeen.mods.stage, (int)sSpeedSeen.mods.paralysis_cuts);
 }
 
 static void ApplySpeedSeen(void) {
@@ -663,6 +679,8 @@ void Port_EnhMovePresented(int side, int move) {
         hu_speed_range copied = (oc >= 0) ? hu_card_shown_speed(&sSides[o].cards[oc]) : card->speed;
         hu_side_transform(&sSides[side], c, D_84195208[side][0], copied);
         if (c < 6) sTransformedInto[side][c] = Row(o, sShownRow[o]);
+        sShownStage[side] = sShownStage[o]; // (its stages and its Speed as it is are copied too: func_8412B1D4)
+        sShownCuts[side] = sShownCuts[o];
         EnhLog("transform: side %d card %d into species %u", side, (int)c, D_84195208[side][0]);
     }
 }
@@ -736,10 +754,13 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
     switch (textId) {
         case TEXT_STAGES_CLEARED:
             sShownStage[0] = sShownStage[1] = 0;
+            sShownCuts[0] = (u8)ShownParalysed(0); // (all stats worked out again, with the cut: func_84125734)
+            sShownCuts[1] = (u8)ShownParalysed(1);
             EnhLog("speed stage: both sides 0 (all stat changes eliminated)");
             return;
         case TEXT_STAGES_COPIED:
             sShownStage[side] = sShownStage[!side];
+            sShownCuts[side] = (u8)ShownParalysed(side); // (as for HAZE)
             EnhLog("speed stage: side %d copied %d", (int)side, sShownStage[side]);
             return;
         case TEXT_STAT_FELL: delta = -1; break;
@@ -753,6 +774,7 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
     sShownStage[side] = (s8)(sShownStage[side] + delta);
     if (sShownStage[side] < -6) sShownStage[side] = -6;
     if (sShownStage[side] > 6) sShownStage[side] = 6;
+    sShownCuts[side] = 0; // (Speed worked out from the raw stat, without the paralysis cut: func_841256E0)
     EnhLog("speed stage: side %d now %d (\"%s\")", (int)side, sShownStage[side], line);
 }
 
@@ -940,20 +962,17 @@ static void Publish(void) {
             if (!sOrderSelect && i == active && (c->flags & HU_CARD_F_ACTIVE) && Team(s) != NULL &&
                 Team(s)[TEAM_ACTIVE] == sShownRow[s]) {
                 hu_speed_mods m = ModsOf(s);
-                // the engine is ahead of the screen while the turn plays out: the stage is the one shown (ICY WIND,
-                // AGILITY: sShownStage), and the paralysis cut follows the paralysis the HUD shows (the card's status;
-                // THUNDER WAVE, BODY SLAM's side effect, a PRZCUREBERRY)
-                const s32 shownPar = c->status == HU_STATUS_PARALYSIS;
-                s32 ahead = shownPar != (m.paralysis_cuts > 0) || m.stage != sShownStage[s];
-                if (shownPar != (m.paralysis_cuts > 0)) m.paralysis_cuts = shownPar ? 1 : 0;
+                // the engine is ahead of the screen while the turn plays out: the stage and the paralysis cut are the
+                // ones shown (ICY WIND, AGILITY, THUNDER WAVE, BODY SLAM's side effect, a PRZCUREBERRY)
+                const s32 ahead = m.paralysis_cuts != sShownCuts[s] || m.stage != sShownStage[s];
+                m.paralysis_cuts = sShownCuts[s];
                 m.stage = sShownStage[s];
                 if (s == sViewer && !(c->flags & HU_CARD_F_TRANSFORMED)) {
                     if (!ahead) {
                         sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
                     } else {
-                        u16 v = hu_apply_stage(&hu_gb_speed_rules, Half(D_84195208[s] + STATE_SPEED_RAW), m.stage);
-                        if (shownPar) v = (v >> 2) ? (v >> 2) : 1;
-                        sr = hu_speed_exact(v);
+                        sr = hu_speed_exact(
+                            hu_effective_speed(&hu_gb_speed_rules, Half(D_84195208[s] + STATE_SPEED_RAW), m));
                     }
                 } else {
                     sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
@@ -1009,6 +1028,10 @@ void Port_EnhBattleFrame(void) {
                 hp = (m->hp > 1.0f) ? (u16)m->hp : (m->hp > 0.0f) ? 1 : 0; // (as the HUD shows it)
                 status = StatusOf((u8)m->status, (D_84195208[s][STATE_SUBSTATUS5] & 1) != 0);
                 hu_side_set_substitute(side, i, (D_84195208[s][STATE_SUBSTATUS4] & 0x10) != 0);
+                if (((sPresentedStatus[s][row] ^ (u8)m->status) & 0x40) != 0) {
+                    sShownCuts[s] = (m->status & 0x40) != 0; // (paralysed: Speed is cut; cured: worked out again)
+                    EnhLog("speed cuts: side %d now %d (paralysis shown)", (int)s, sShownCuts[s]);
+                }
                 sPresentedStatus[s][row] = (u8)m->status;
             } else if (EngineAhead(s, row)) {
                 // the engine has already sent it out while the HUD still shows the one leaving: its party row now

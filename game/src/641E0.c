@@ -4,6 +4,7 @@
 #include "4C2E0.h"
 #include "638E0.h"
 #include "4CC20.h"
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 
 #include "moves.h"
@@ -68,6 +69,9 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     s32 index = species;
     s32 ruled = Port_ShowdownBattle_BaseStat(species, stat); // PORT: a rules file's
     if (ruled >= 0) return ruled;
+    if (Port_Gags_IsMissingno(species)) { // PORT: the Missingno Rental
+        return Port_Gags_MissingnoBaseStat(stat);
+    }
     if (species > 0 && species < 252) {
         switch (stat) {
         case 0:
@@ -92,9 +96,9 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     return 0;
 }
 
-u8 func_8006397C(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return Port_ShowdownBattle_SpeciesType(arg0, 0, D_80098311[index * 22]); /* PORT: a rules file's type (src/port/showdown_rules.cpp) */ return 0; }
+u8 func_8006397C(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return Port_ShowdownBattle_SpeciesType(arg0, 0, D_80098311[index * 22]); /* PORT: a rules file's type (src/port/showdown_rules.cpp) */ return 0; }
 
-u8 func_800639C0(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return Port_ShowdownBattle_SpeciesType(arg0, 1, D_80098312[index * 22]); /* PORT */ return 0; }
+u8 func_800639C0(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return Port_ShowdownBattle_SpeciesType(arg0, 1, D_80098312[index * 22]); /* PORT */ return 0; }
 
 u8 func_80063A04(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098316[index * 22]; return 0; }
 

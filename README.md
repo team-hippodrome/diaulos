@@ -40,6 +40,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Mobile Stadium restored; with Pokemon Showdown replay support
 - Seeded Challenge Cup.
 - More presents in Delibird's Delivery, five of them cut from the original game.
+- Gags: joke options on their own launcher page, all off by default.
 - Debug Menu Access.
 
 ## Acknowledgments

@@ -70,6 +70,8 @@ The data folder's `showdown/` holds:
   mode does it Showdown's way.
 - Sleep Clause counts Pokémon asleep from Rest, as in the original game and in Showdown's Stadium Sleep Clause. The
   "Sleep Clause ignores Rest" enhancement is off in these battles.
+- Of the gags, Metronome Mode is off in these battles, and a team with the rental Missingno. stops the battle when it
+  starts: the simulator does not have it.
 - The cheats that change stats or status are not known to the simulator and end in a gap.
 
 ## Other rules
