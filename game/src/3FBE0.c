@@ -4,6 +4,7 @@
 #include "615D0.h"
 #include "C180.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice hook
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 
 void ModelRenderer_InitDisplayRoots(void) {
@@ -233,6 +234,10 @@ ColorAdjustment func_8003F5AC(unk_func_8003F5AC_arg1 *arg1) {
     UNUSED s32 pad; // FAKE: 4-byte hole between var_a0 and var_v1 keeps the frame at 0x60; without it: 120.
     s8 *var_v1;
 
+    if (Port_Gags_IsMissingno(arg1->species)) { // PORT: the Missingno Rental's glitched textures
+        sp3C.raw = Port_Gags_GlitchAdjustment();
+        return sp3C;
+    }
     sp3A = func_8004B920(arg1->species, 0);
     sp38 = func_8004B920(arg1->species, 1);
     sp3C.raw = 0;
@@ -280,6 +285,10 @@ ColorAdjustment func_8003F6E0(u8 *arg1, s32 arg2)
     s8 *storedName;
     s8 *p;
     u8 sum;
+    if (Port_Gags_IsMissingno(arg2)) { // PORT: as in func_8003F5AC
+        result.raw = Port_Gags_GlitchAdjustment();
+        return result;
+    }
     low = func_8004B920(arg2, 0);
     high = func_8004B920(arg2, 1);
     result.raw = 0;

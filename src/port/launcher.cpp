@@ -36,6 +36,7 @@
 #include "language_rom.h"
 #include "pad_assign.h"
 #include "enhancements/enhancements.h"
+#include "enhancements/gags.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
 #include "save_editor/save_editor_ui.h"
@@ -2765,10 +2766,10 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE") != nullptr && !mEnhancementsPageTestSet) { // test hook
             mEnhancementsPageTestSet = true;
-            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 3);
+            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 4);
         }
         {
-            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics") }, mEnhancementsPage, lx, y + 56, 110);
+            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics"), Tr("Gags") }, mEnhancementsPage, lx, y + 56, 110);
             if (p >= 0) mEnhancementsPage = p;
         }
         // the page's rows scroll under the page tabs once they outgrow the panel
@@ -2788,6 +2789,19 @@ class LauncherWindow : public Ship::GuiWindow {
             return c;
         };
         int c;
+        if (mEnhancementsPage == 4) { // Gags (GAGS.md's text): all off by default
+            ry += Hint(lx, ry + 1, right - lx, 40, Tr("Joke \"enhancements\" that lighten up the mood."), Theme::text, gFonts.body) + 18;
+            c = row(Tr("Baldtres"), "baldtres", Tr("Gives Moltres a clean shave. \"Oh god, why am I so bald\""),
+                    Port_Enh_BaldtresEnabled() != 0);
+            if (c >= 0) Port_Enh_SetBaldtresEnabled(c == 0);
+            c = row(Tr("Metronome Mode"), "metronome-mode", Tr("The kids call this a \"randomizer\" I think."),
+                    Port_Enh_MetronomeModeEnabled() != 0);
+            if (c >= 0) Port_Enh_SetMetronomeModeEnabled(c == 0);
+            c = row(Tr("Missingno Rental"), "missingno-rental", Tr("Pdana eo jk WNC dana ck dkia"), // (as the spec has it)
+                    Port_Enh_MissingnoRentalEnabled() != 0);
+            if (c >= 0) Port_Enh_SetMissingnoRentalEnabled(c == 0);
+            return ry;
+        }
         if (mEnhancementsPage == 3) { // Aesthetics: how the Pokémon look
             {
                 // three wider choices (CVar gEnhancements.HueChoice: 2 restricted, 1 unrestricted, 0 off; hue_choice.c)

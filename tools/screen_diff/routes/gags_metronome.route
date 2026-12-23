@@ -1,0 +1,33 @@
+# The gag Metronome Mode (hippodrome-utils docs/specs/GAGS.md): Poke Cup with three rentals. Whatever either side picks
+# plays METRONOME and the move it calls; "pp" shows the move list with the PP still full after three turns.
+# Run with --port-only --port-env PORT_METRONOME_MODE=1
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+A 600
+600
+A 400
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+A 100 A 100
+A 100 A 100
+START 100
+A 400
+A 700
+B 60 CL 60 CU 400
+A 900
+sync:cmd 120
+A 60 CU 230 shot:t1_a 50 shot:t1_b 50 shot:t1_c 50 shot:t1_d 60 shot:t1_e 60 shot:t1_f
+sync:cmd 120
+A 60 CL 230 shot:t2_a 50 shot:t2_b 50 shot:t2_c 50 shot:t2_d 60 shot:t2_e 60 shot:t2_f
+sync:cmd 120
+A 60 CR 230 shot:t3_a 50 shot:t3_b 50 shot:t3_c 50 shot:t3_d 60 shot:t3_e 60 shot:t3_f
+sync:cmd 120 shot:end
+A 60 press:R:80 60 shot:pp
+60

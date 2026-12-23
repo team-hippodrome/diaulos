@@ -5,6 +5,7 @@
 #include "fragment79.h"
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "color_adjustment.h"
 
 // PORT: Earl's remarks after a hit (glc_extra_trainers.c): his EXPLOSION into a ROCK / GHOST / STEEL type, or a move
@@ -1050,6 +1051,10 @@ void BattleMove_ResolveSelectedMoves(void) {
                 } else {
                     ((u8 *)D_841951F8[side])[1] = 165;
                 }
+                // PORT: the gag Metronome Mode (gags.h): any move picked is Metronome; Bide's (117) still builds up
+                if (Port_Gags_MetronomeMode() && !(D_84195208[side][15] & 1)) {
+                    ((u8 *)D_841951F8[side])[1] = METRONOME;
+                }
             } else {
                 ((u8 *)D_841951F8[side])[1] = 0;
             }
@@ -1399,6 +1404,9 @@ void func_84127B00(void) {
         return;
     }
     if (D_84195208[D_841951BC][0xF] & 7) {
+        return;
+    }
+    if (Port_Gags_MetronomeMode()) { // PORT: unlimited PP
         return;
     }
     if ((D_84195208[D_841951BC][D_841951C0 + 9] & 0x3F) > 0) {

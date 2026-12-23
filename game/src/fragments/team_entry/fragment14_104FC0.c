@@ -12,6 +12,7 @@
 #include "fragments/menu_widget_library/fragment11.h"
 #include "controller.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice (an enhancement)
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 func_80049148(s32, s32, const char*, ...);
@@ -403,7 +404,7 @@ void func_8130DEB8(Fragment14Detail *arg0, void *arg1) {
         }
         func_816048E0(rect.unk_00, rect.unk_02, rect.unk_04, rect.unk_06, fade);
         Gfx_SetScissorRect(&D_800D0510, rect.unk_00 + 8, rect.unk_02 + 8, rect.unk_04 - 0x13, rect.unk_06 - 0x13);
-        if (fade <= 0.1f && data[0] > 0 && data[0] < 0xFC) {
+        if (fade <= 0.1f && data[0] > 0 && (data[0] < 0xFC || Port_Gags_IsMissingno(data[0]) /* PORT */)) {
             func_81605908(x + 0x95, y + 0x74, 0x40, 0x40, D_813120C4);
             func_81605950();
             if (func_8130CE30(arg0)) {
