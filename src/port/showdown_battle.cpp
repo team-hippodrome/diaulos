@@ -23,6 +23,7 @@
 // PORT_SHOWDOWN_RULES=<file> fights with other rules (showdown_rules.cpp). The game's engine then plays nothing:
 // showdown_player.cpp shows each Log from its events. With it, PORT_SHOWDOWN_FUZZ picks Pokémon and abilities too, and
 // PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy only ones of these types; PORT_SHOWDOWN_TEAMS=<file> sets both teams.
+#include "announcer_voice.h"
 #include "showdown_battle.h"
 
 #include <SDL3/SDL.h>
@@ -1536,8 +1537,16 @@ int Port_ShowdownBattle_NoModel(int species) {
     return sRules.speciesStandIns.count(species) != 0 && !Port_ModHasModel(species);
 }
 
-int Port_ShowdownBattle_NoAnimation(int shown) {
-    return Port_ShowdownBattle_PlaysEvents() && sRules.borrowedAnimation == shown;
+// A mod's line, or none, where the game's would name what lent its number or its animation
+int Port_ShowdownBattle_SendOutLine(int species) {
+    const uint32_t line = Port::AnnouncerSpeciesLine(species);
+    return sRules.speciesStandIns.count(species) == 0 || Port_AnnouncerVoice_IsModLine(line) ? line : 0;
+}
+
+int Port_ShowdownBattle_MoveLine(int shown) {
+    if (!Port_ShowdownBattle_PlaysEvents() || sRules.borrowedAnimation != shown) return Port::AnnouncerMoveLine(shown);
+    const uint32_t line = Port::AnnouncerMoveLine(sRules.borrowingMove);
+    return Port_AnnouncerVoice_IsModLine(line) ? line : 0;
 }
 
 int Port_ShowdownBattle_BaseStat(int species, int stat) {

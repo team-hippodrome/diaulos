@@ -64,6 +64,25 @@ A move is always another move with changes, and can take the effects of others. 
 Other keys: `category`, `power`, `accuracy`, `pp`. If two moves in `effectsFrom` change the same thing, the simulator
 stops with an error that names it.
 
+### announcer
+
+What the announcer says, in a species' `sendOut` or in a move:
+
+```json
+"announcer": { "sendOut": { "text": { "en": "Oh, it's Armadillo!" }, "say": { "en": "Oh, it's Arma-dill-oh!" } } }
+"announcer": { "text": { "en": "Fairy Pound!" }, "sound": { "en": "sounds/fairy_pound.wav" } }
+```
+
+| Key | Meaning |
+|---|---|
+| `text` | what is said, also the subtitle. `en` is required and stands in for languages that are missing |
+| `say` | the same, spelled so that a speech engine says it right |
+| `sound` | a recording (.wav) in the mod's folder |
+
+Languages are `en`, `es`, `jp`, `pt`, `de`, `ko`, `fr` and `it`. Without a `sound`, the player's **Announcer voice** (the
+launcher's Sound page) says the text, and makes it when the battle starts. Players who replace the original announcer hear
+that voice for every line, so a mod's announcer recording is not used there. A Pokémon or move without an entry is not named.
+
 ## The model
 
 A binary glTF (.glb), Y up, looking along +Z, standing on Y = 0. Read are: triangle meshes, one skin (four weights a
@@ -75,7 +94,6 @@ Clips blend into each other over 6 frames.
 
 - Of the effects on a model, only showing and hiding a mesh is drawn; particles, scrolling and flipbook textures are not.
 - A stance is chosen for the whole game, not for each Pokémon, and there is no menu for mods.
-- No announcer lines: `announcer` is read but not used.
 
 ## The test animals
 

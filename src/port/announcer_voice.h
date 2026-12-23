@@ -43,7 +43,10 @@ struct AnnouncerModLine {
     std::map<std::string, std::filesystem::path> sound; // a recording (.wav). Not used while every line is replaced
 };
 
-// The words for sound id `id` from now on. For a species: 0x3140 + number - 1; for a move: 0x3000 + number - 1.
+constexpr uint32_t AnnouncerMoveLine(int number) { return 0x3000 + number - 1; }      // "Pound it!"
+constexpr uint32_t AnnouncerSpeciesLine(int number) { return 0x3140 + number - 1; }   // "Oh, it's Bulbasaur!"
+
+// The words for sound id `id` from now on
 void SetAnnouncerModLine(uint32_t id, AnnouncerModLine line);
 void ClearAnnouncerModLines();
 // The mod's text for `id` in `language`, "" for none (the subtitles).

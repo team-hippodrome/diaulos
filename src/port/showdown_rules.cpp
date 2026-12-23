@@ -106,6 +106,7 @@ void Rules::StandInMove(int number, const std::string& id, const std::string& na
     if (move.name.empty()) move.name = Upper(name);
     moveData[number] = &move;
     moveTypes[number] = move.type;
+    Mods::BindMove(number, id);
 }
 
 int Rules::ShownMove(int move) {
@@ -114,6 +115,7 @@ int Rules::ShownMove(int move) {
     if (it == moveStandIns.end()) return move;
     const int own = ShowdownReplay::FindMove(it->second);
     if (own == 0) borrowedAnimation = kPound;
+    borrowingMove = move;
     return own != 0 ? own : kPound;
 }
 
