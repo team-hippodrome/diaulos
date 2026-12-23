@@ -1,3 +1,4 @@
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "global.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice / LZ shiny (an enhancement)
 #include "geo.h"
@@ -121,7 +122,7 @@ void ModelPreview_RefreshSelection(void *state) {
     func_8003F1DC(((ModelPreviewState *)state)->model);
     func_8003F114(((ModelPreviewState *)state)->model, 0, (s16)species, ((SceneProcessedModel *)((SceneLoadContext *)((ModelPreviewState *)state)->resource)->loadedModel)->geometry[0] /* PORT: typed via host SceneLoadContext/SceneProcessedModel (was N64 +0x38 -> +8) */);
     SceneObject_SetModelVariant(((ModelPreviewState *)state)->model, species, variant);
-    ModelAnim_SetResourceAnimation((SceneLoadContext *)((ModelPreviewState *)state)->resource, ((ModelPreviewState *)state)->model, 1);
+    ModelAnim_SetResourceAnimation((SceneLoadContext *)((ModelPreviewState *)state)->resource, ((ModelPreviewState *)state)->model, Port_ModIdleClip(species, 1)); // PORT: or a mod's idle clip (src/port/mods.h)
     ((ModelPreviewState *)state)->model[2] &= ~0x40;
     ((ModelPreviewState *)state)->model[2] |= 0x80;
     func_80042BB0(selection);

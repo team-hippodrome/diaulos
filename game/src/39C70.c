@@ -1,6 +1,7 @@
 #include "229E0.h"
 #include "39C70.h"
 #include "interp_hooks.h"
+#include "mods.h" // PORT: Pokémon from outside the game
 
 
 // PORT: the transform pool is defined here (229E0.h) and typed (the decomp reaches top, flags[0] and stack[0] at N64
@@ -777,6 +778,42 @@ void func_8003BC48(void *arg0) {
     Geo_ProcessNodeChildren(arg0);
 }
 
+// PORT: a mod's model (src/port/mods.h) in place of its basis's. The basis's parts are still walked, with their drawing
+// off: they give the shadow, and the list of places effects ask for, which then move to the mod's bones.
+static s32 sPortModShadow = 0; // while they are: whether the shadow is drawn (Geo_NodeShadow)
+S1_Vec3f *GeoRender_FindAnchorPosition(u8 *object, s16 id, S1_Vec3f *out);
+static void Port_DrawModModel(S1_unk_D_86002F58_004_000 *node) {
+    MtxF *matrix = &D_80124F68.matrices[D_80124F68.top];
+    s32 drawing = D_800949A0;
+    s32 i, k, id;
+    f32 place[3];
+    if (drawing != 0 && !(D_801261A4 & 2) && D_801261B0.level > 0) {
+        S1_Vec3f scale;
+        Gfx *list = Port_ModDraw(&scale.x);
+        if (list != NULL) {
+            scale.y = scale.z = scale.x;
+            GeoRender_PushScaledMatrix(&scale, NULL);
+            GeoRender_SubmitMaterial(1, D_80124F68.stack[D_80124F68.top]);
+            gSPDisplayList(D_800D0510++, list);
+            GeoRender_ApplyMaterialState();
+            ((SceneMaterialState *)D_801263A8)->unknown20 = NULL;
+            D_80124F68.top--;
+        }
+    }
+    sPortModShadow = drawing;
+    D_800949A0 = 0;
+    Geo_ProcessNodeChildren((S1_GraphNode *)node);
+    D_800949A0 = drawing;
+    sPortModShadow = 0;
+    for (i = 0; Port_ModAnchor(i, &id, place); i++) {
+        S1_Vec3f *anchor = GeoRender_FindAnchorPosition((u8 *)node, id, NULL);
+        if (anchor == NULL) continue;
+        for (k = 0; k < 3; k++) {
+            (&anchor->x)[k] = place[0] * matrix->mf[0][k] + place[1] * matrix->mf[1][k] + place[2] * matrix->mf[2][k] + matrix->mf[3][k];
+        }
+    }
+}
+
 void Geo_NodeModelPart(void *root) {
     MtxF matrix;
     S1_Color_RGBA8_u32 reset_color;
@@ -804,12 +841,16 @@ void Geo_NodeModelPart(void *root) {
             GeoRender_CommitMatrix(NULL);
             D_8009491C = node;
             GeoRender_SetMaterialParams(node->unk_0A0, node->materialAlpha, node->textureMode);
-            if (node->modelId >= 0) {
-                func_800707D0(node);
-            }
-            Geo_ProcessNodeChildren(root);
-            if (node->modelId >= 0) {
-                func_80070860(node);
+            if (Port_ModPose(node, node->modelId, node->unk_040.unk_00, node->unk_040.unk_08 >> 16)) { // PORT
+                Port_DrawModModel(node);
+            } else {
+                if (node->modelId >= 0) {
+                    func_800707D0(node);
+                }
+                Geo_ProcessNodeChildren(root);
+                if (node->modelId >= 0) {
+                    func_80070860(node);
+                }
             }
             reset_color.rgba = 0xFFFFFF00;
             GeoRender_SetMaterialParams(reset_color, 0xFF, 0);
@@ -924,7 +965,15 @@ void Geo_NodeAnchor(void *arg0) {
 
  void Geo_NodeGroup(void *arg0) { Geo_ProcessNodeChildren(arg0); }
 
-void Geo_NodeShadow(S1_unk_D_86002F34_alt12 *node) {
+static void Port_NodeShadow(S1_unk_D_86002F34_alt12 *node);
+void Geo_NodeShadow(S1_unk_D_86002F34_alt12 *node) { // PORT: a mod's Pokémon has its basis's shadow
+    s32 drawing = D_800949A0;
+    if (sPortModShadow != 0) D_800949A0 = sPortModShadow;
+    Port_NodeShadow(node);
+    D_800949A0 = drawing;
+}
+
+static void Port_NodeShadow(S1_unk_D_86002F34_alt12 *node) {
     Vec3f position;
     Vec3f up;
     S1_Vec3f scale;

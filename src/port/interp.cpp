@@ -59,11 +59,25 @@ struct Mat {
     MtxF v;
 };
 
+// The vertices of a mesh the game's side poses itself every frame (a mod's model, mod_model.cpp): 16-bit positions, and
+// normals in the colour's place
+struct RawVertex {
+    int16_t pos[3], flag, tc[2];
+    int8_t normal[4];
+};
+struct Morph {
+    const void* object;
+    uint32_t mesh, index; // index: its number among this object's in the frame
+    RawVertex* where;     // what the display list reads
+    std::shared_ptr<std::vector<RawVertex>> v;
+};
+
 struct Frame {
     const void* dl = nullptr;
     uint64_t serial = 0;                                        // build order (frames the game submits again)
     std::vector<Tag> tags;                                      // game thread, while the frame is built
     std::vector<Mat> mats;                                      // when finished
+    std::vector<Morph> morphs;
     std::unordered_map<uint64_t, std::vector<uint32_t>> groups; // group -> indices into mats, in drawing order
 };
 
@@ -74,6 +88,10 @@ struct PlanEntry {
     MtxF a, b;
     bool blend;
 };
+struct MorphPlan {
+    RawVertex* where;
+    std::shared_ptr<std::vector<RawVertex>> a, b; // a: null when it is drawn as built
+};
 
 std::mutex gLock;
 std::shared_ptr<Frame> gBuilding;                 // game thread
@@ -81,6 +99,7 @@ std::deque<std::shared_ptr<Frame>> gFinished;     // waiting for their task
 const void* gNode = nullptr;
 uint64_t gSubject = 0; // Port_InterpSubject
 uint64_t gSerial = 0;
+std::atomic<uint64_t> gBuilt{ 0 }; // frames the game began to build
 std::atomic<bool> gRecording{ false };
 std::atomic<uint64_t> gMapGen{ 0 };
 // Held by the window thread while it draws an in-between picture of an older frame. Those pictures run the frame's
@@ -100,6 +119,7 @@ struct Pending {
     void* dl = nullptr;
     std::shared_ptr<Frame> a, b;
     std::vector<PlanEntry> plan;
+    std::vector<MorphPlan> morphs;
     int k = 0, next = 0;
     int64_t start = 0, period = 0, vblank = 0;
     bool grid = false;
@@ -555,6 +575,33 @@ std::vector<PlanEntry> Plan(const Frame& a, const Frame& b, Stats* st) {
     return plan;
 }
 
+std::vector<MorphPlan> PlanMorphs(const Frame& a, const Frame& b, bool sceneCut) {
+    std::vector<MorphPlan> plan;
+    for (const Morph& m : b.morphs) {
+        MorphPlan entry{ m.where, nullptr, m.v };
+        for (const Morph& old : a.morphs) {
+            if (!sceneCut && old.object == m.object && old.mesh == m.mesh && old.index == m.index && old.v->size() == m.v->size()) entry.a = old.v;
+        }
+        plan.push_back(std::move(entry));
+    }
+    return plan;
+}
+
+void WriteMorphs(const std::vector<MorphPlan>& plan, float t) {
+    for (const MorphPlan& m : plan) {
+        const std::vector<RawVertex>& b = *m.b;
+        memcpy(m.where, b.data(), b.size() * sizeof(RawVertex));
+        if (m.a == nullptr || t >= 1.0f) continue;
+        for (size_t i = 0; i < b.size(); i++) {
+            const RawVertex& from = (*m.a)[i];
+            for (int k = 0; k < 3; k++) {
+                m.where[i].pos[k] = (int16_t)std::lround(from.pos[k] + (b[i].pos[k] - from.pos[k]) * t);
+                m.where[i].normal[k] = (int8_t)std::lround(from.normal[k] + (b[i].normal[k] - from.normal[k]) * t);
+            }
+        }
+    }
+}
+
 // The matrices for the picture at t (0 < t <= 1): blended ones between the two frames, every other recorded one with
 // the value the game built. All of them, not just the blended ones: the in-between and final pictures are drawn after
 // the game was told this frame is done, and a matrix the game keeps outside the display-list buffer may already hold
@@ -692,6 +739,7 @@ void DrawNext() {
     int j = p.next++;
     Replacements r;
     Build(p.plan, j + 1 < p.k ? (float)(j + 1) / p.k : 1.0f, r);
+    WriteMorphs(p.morphs, j + 1 < p.k ? (float)(j + 1) / p.k : 1.0f);
     if (auto interp = Interp()) {
         interp->ReplayPassStart();
         interp->mReplayT = j + 1 < p.k ? (float)(j + 1) / p.k : 1.0f; // (2D rectangles: interpreter.cpp)
@@ -714,6 +762,7 @@ void DrawNext() {
 
 extern "C" void Port_InterpBeginFrame(const void* dlStart) {
     bool on = gRecording.load(std::memory_order_relaxed);
+    gBuilt.fetch_add(1);
     std::lock_guard<std::mutex> g(gLock);
     if (gBuilding && !gBuilding->tags.empty()) {
         Finish(*gBuilding);
@@ -744,6 +793,21 @@ extern "C" void Port_InterpTagMtx(const void* mtx, const void* site) {
     uint64_t group = Mix(Mix(0, (uint64_t)(uintptr_t)site), (uint64_t)(uintptr_t)gNode);
     if (gSubject != 0) group = Mix(group, gSubject);
     gBuilding->tags.push_back({ mtx, group });
+}
+
+extern "C" uint64_t Port_InterpFramesBuilt(void) {
+    return gBuilt.load();
+}
+
+extern "C" void Port_InterpMorph(const void* object, unsigned mesh, void* vertices, int count) {
+    if (!gRecording.load(std::memory_order_relaxed)) return;
+    static_assert(sizeof(RawVertex) == 16);
+    RawVertex* const v = (RawVertex*)vertices;
+    std::lock_guard<std::mutex> g(gLock);
+    if (!gBuilding) return;
+    uint32_t index = 0;
+    for (const Morph& m : gBuilding->morphs) index += m.object == object && m.mesh == mesh;
+    gBuilding->morphs.push_back({ object, mesh, index, v, std::make_shared<std::vector<RawVertex>>(v, v + count) });
 }
 
 extern "C" void Port_InterpMapsChanged(void) {
@@ -807,6 +871,7 @@ void RunGameFrame(void* gfxCommands, bool exact) {
     Stats st;
     Replacements r;
     std::vector<PlanEntry> plan;
+    std::vector<MorphPlan> morphs;
     bool repaint = false, restore = false, prepared2D = false;
     auto interpreter = Interp();
     if (k >= 2 && interpreter) {
@@ -826,6 +891,8 @@ void RunGameFrame(void* gfxCommands, bool exact) {
     if (k >= 2 && (repaint || restore)) {
         plan = Plan(*gPrev, *cur, &st);
         Build(plan, 1.0f / k, r);
+        morphs = PlanMorphs(*gPrev, *cur, st.sceneCut);
+        WriteMorphs(morphs, 1.0f / k);
     }
     if (Logging()) {
         fprintf(stderr, "[interp] frame %llu: %s k %d repaint %d mats %d matched %d regrouped %d reordered %d ambiguous %d "
@@ -840,6 +907,7 @@ void RunGameFrame(void* gfxCommands, bool exact) {
         gPending.a = gPrev;
         gPending.b = cur;
         gPending.plan = std::move(plan);
+        gPending.morphs = std::move(morphs);
         gPending.k = k;
         gPending.next = 1;
         gPending.start = Port_SteadyNs();
