@@ -1,6 +1,7 @@
 #include "global.h"
 #include "port_endian.h"
 #include "enhancements/gsc_shiny.h" // PORT: GSC shiny colours (an enhancement)
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "showdown_battle.h" // PORT: a rules file's Pokémon (src/port/showdown_rules.cpp)
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "4C2E0.h"
@@ -52,6 +53,7 @@ s32 func_8004B6E0(void) {
 
 s32 func_8004B754(s32 a) {
     s32 r = -1;
+    a = Port_ModBasis(a); // PORT: a mod's Pokémon has its basis's row (src/port/mods.h)
     if (a > 0 && a <= 0xfd)
         r = a - 1;
     else if (a >= 0xfe && a <= 0x116)
@@ -85,6 +87,8 @@ s32 func_8004B7E0(s32 arg0, Vec3f *arg1) {
     s32 value;
     u32 packed;
     Vec3s vec;
+    f32 scale;
+    if (Port_ModPortrait(arg0, &arg1->x, &scale)) return 1; // PORT: a mod's Pokémon (src/port/mods.h)
     value = func_8004B754(arg0);
     *arg1 = D_800948D0;
     if (value >= 0) {
@@ -102,6 +106,8 @@ s32 func_8004B7E0(s32 arg0, Vec3f *arg1) {
 f32 func_8004B888(s32 arg0) {
     f32 result = 1.0f;
     s32 value = func_8004B754(arg0);
+    Vec3f offset;
+    if (Port_ModPortrait(arg0, &offset.x, &result)) return result; // PORT: a mod's Pokémon (src/port/mods.h)
     if (value >= 0) {
         result = (f32)((unk_D_801270B0 *)&D_801270B0)[value].unk_00 / 100;
     }

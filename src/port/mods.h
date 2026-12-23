@@ -1,0 +1,61 @@
+#ifndef MODS_H
+#define MODS_H
+// Mods (docs/MODS.md): Pokémon and moves from outside the game, in battles Showdown's simulator decides under a rules file.
+// A mod is a folder with a mod.json and the files it names, and holds data only. mods.cpp reads them and gives them to the
+// rules and the simulator, mod_model.cpp draws their models.
+//
+// A mod's Pokémon goes by a number of the game's that the battle has no other use for (a stand-in, showdown_rules.h). Its
+// "basis" is a Pokémon of the game: where the game looks up something the mod does not give (camera distances, shadow, cry,
+// timing), it gets the basis's.
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+int Port_ModBasis(int species); // the basis's number for a mod's Pokémon, else species itself
+int Port_ModHasModel(int species);
+// Clip `clip` of a mod's Pokémon, as an animation curve without channels: the game counts its frames and leaves the
+// basis's parts at rest. Null: not a mod's
+void* Port_ModCurve(int species, int clip);
+// The basis's animation records (280 of 0x14 bytes), changed to the mod's clips and timing
+void Port_ModRecords(int species, unsigned char* records);
+// The pose for the object's clip and frame; Port_ModDraw and Port_ModAnchor go by it. 0: not a mod's
+int Port_ModPose(const void* object, int species, int clip, int frame);
+void* Port_ModDraw(float* scale); // the display list, and what its matrix has to be scaled by
+int Port_ModAnchor(int index, int* id, float* position); // in the model's space; 0: no more
+// How the summary cards and menus frame the Pokémon. 0: as the game says
+int Port_ModPortrait(int species, float* offset, float* scale);
+
+#ifdef __cplusplus
+}
+
+#include <string>
+#include <vector>
+
+namespace ShowdownRules {
+struct Rules;
+}
+
+namespace Mods {
+// The mods found (<data>/mods/*/mod.json, and the folders in PORT_MODS), added to a battle's rules
+void Apply(ShowdownRules::Rules& rules);
+// The script that adds them to the simulator (node --require); empty: no mods
+std::string SimulatorScript(const std::string& folder);
+// A number for a mod's Pokémon to go by, best first: 0 if any will do
+int PreferredNumber(const std::string& id);
+void Bind(int number, const std::string& id); // the battle gave it this number
+void Unbind();
+
+// The mod folders: every folder in <data>/mods, then those in PORT_MODS (separated by ;). Which kind of mod one is shows by
+// the file in it: mod.json is read here
+const std::vector<std::string>& Folders();
+
+// The "announcer" entry of a mod's Pokémon or move in this battle, as JSON text ("{}" when it has none), with its id and its
+// mod's folder. All empty: not a mod's
+struct Announcement {
+    std::string id, folder, json;
+};
+Announcement AnnouncerOfSpecies(int number);          // the number the battle gave it
+Announcement AnnouncerOfMove(const std::string& id); // the simulator's id (ShowdownRules::Rules::MoveId)
+} // namespace Mods
+#endif
+#endif

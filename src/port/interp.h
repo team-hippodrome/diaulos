@@ -12,6 +12,10 @@ extern "C" {
 
 // A matrix put into the display list being built (gSPMatrix -> Port_GfxPrepareMtx), from that call site.
 void Port_InterpTagMtx(const void* mtx, const void* site);
+// `count` vertices the display list being built reads, posed anew every frame (a mod's model): the in-between pictures move
+// them from the object's last ones. They are written to until the frame's last picture is drawn.
+void Port_InterpMorph(const void* object, unsigned mesh, void* vertices, int count);
+uint64_t Port_InterpFramesBuilt(void); // how many frames the game has begun to build
 // The game's segment or fragment maps changed (Port_GfxFlushCache): addresses in older display lists may be stale.
 void Port_InterpMapsChanged(void);
 

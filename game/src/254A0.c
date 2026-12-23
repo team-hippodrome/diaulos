@@ -1,5 +1,6 @@
 #include "229E0.h"
 #include "254A0.h"
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "audio_functions.h"
 
 
@@ -51,7 +52,7 @@ void func_80024974(s32 playerSide, s16 cueIdArg, s16 variantArg, s32 arg3, s32 p
     s32 offset;
     s32 group;
 
-    if (side >= 2) {
+    if (side >= 2 || Port_ModHasModel(cueIdArg)) { // PORT: the sounds go with the game's own clips (src/port/mods.h)
         return;
     }
     if (!Port_AudioEnabled()) { // PORT: sound engine off (PORT_AUDIO=0): its cue table (D_800D1900) was never read
