@@ -248,6 +248,25 @@ extern Gfx *D_800D0510;
 extern unk_D_84190074 *D_84190074; // PORT: a pointer (was s32)
 
 
+// PORT: the effects in the world, without the flat ones on the screen. Their matrices go into a buffer of their own, or
+// the ordinary drawing after this would find its 364 places used up.
+extern Mtx *gPortMirrorMatrix; // 39C70.c
+static void Port_DrawMirroredEffects(S1_unk_D_86002F34_00C *scene) {
+    unk_D_84190074 *matrices = D_84190074;
+    s32 used = D_84190070;
+    D_84190074 = Gfx_AllocDisplayList(0x5BE0);
+    D_84190070 = 0;
+    gSPPerspNormalize(D_800D0510++, scene->unk_24.perspNorm);
+    gSPMatrix(D_800D0510++, PORT_PHYS(scene->unk_24.mtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
+    gSPMatrix(D_800D0510++, PORT_PHYS(scene->unk_60.p_mtxf), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+    gSPMatrix(D_800D0510++, gPortMirrorMatrix, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+    gSPDisplayList(D_800D0510++, D_8416A1C0);
+    func_84103394(scene);
+    gSPDisplayList(D_800D0510++, D_8416A170);
+    D_84190074 = matrices;
+    D_84190070 = used;
+}
+
 void func_84105630(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a camera node (was u8 *)
     // Active scene transform state. Geo_NodePerspective reads the same
     // projection (0x24, 0x28) and camera (0x60) fields.
@@ -264,6 +283,10 @@ void func_84105630(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a camera no
     case 2:
         break;
     case 3:
+        if (gPortMirrorMatrix != NULL) { // PORT: the water of an arena mod mirrors the effects too (Port_DrawArena)
+            Port_DrawMirroredEffects(scene);
+            break;
+        }
         func_8410933C(arg0);
         gSPPerspNormalize(D_800D0510++, scene->unk_24.perspNorm);
         gSPMatrix(D_800D0510++, PORT_PHYS(scene->unk_24.mtx), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);

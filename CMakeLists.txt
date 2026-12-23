@@ -80,6 +80,7 @@ set(PORT_MAIN_SOURCES
   # Pokémon and moves from outside the game (docs/MODS.md)
   src/port/mods.cpp
   src/port/mod_glb.cpp
+  src/port/arena.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -316,7 +317,7 @@ target_compile_options(diaulos_game PRIVATE
 # headers (src/port/sdk/ultra64.h etc.); the LUS-facing code in the executable must not, because libultraship
 # headers include <ultra64.h> themselves.
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
-  src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp
+  src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp
   src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
   src/port/cheats.cpp)
 target_include_directories(port_os PRIVATE

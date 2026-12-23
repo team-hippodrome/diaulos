@@ -162,6 +162,9 @@ void Port_GfxForgetRenderTargets(const void* start, size_t size);
 void Port_InterpBeginFrame(const void* dlStart);
 void Port_InterpNode(const void* node);
 void Port_InterpSubject(const void* object, const void* kind, unsigned int id);
+// The same nodes are drawn again in this frame (an arena mod's mirror image, pass 1): their matrices are matched with that
+// pass's of the frame before. 0: the ordinary drawing.
+void Port_InterpPass(unsigned int pass);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Widescreen (src/port/Engine.cpp, os_devices.cpp, libultraship fork interpreter.cpp)

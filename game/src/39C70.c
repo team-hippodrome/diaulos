@@ -13,6 +13,9 @@ Mtx *D_80124D68[128];
 // PORT: D_8009499C keeps the shadow pass's scaled matrix on the N64; it starts a block of other variables (the data
 // lifter's N64 layout), so the pointer is kept here
 static Mtx *sPortShadowScaledMatrix;
+// PORT: set while an arena mod's water draws the scene a second time (Port_DrawArena, fragment79_379450.c): the matrix that
+// flips it at the water's height. It goes into the projection, so the lights still fall on the Pokemon from where they do
+Mtx *gPortMirrorMatrix;
 
 void func_80039070(Mtx *arg0) {
     D_80124F68.top = 0;
@@ -448,6 +451,9 @@ void Geo_NodePerspective(void *root) {
                   G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
         gSPMatrix(D_800D0510++, PORT_PHYS(((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.p_mtxf),
                   G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+        if (gPortMirrorMatrix != NULL) { // PORT: an arena mod's water
+            gSPMatrix(D_800D0510++, gPortMirrorMatrix, G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
+        }
         Geo_NodeModelPartRoot(root);
     }
 }
@@ -969,6 +975,7 @@ static void Port_NodeShadow(S1_unk_D_86002F34_alt12 *node);
 void Geo_NodeShadow(S1_unk_D_86002F34_alt12 *node) { // PORT: a mod's Pokémon has its basis's shadow
     s32 drawing = D_800949A0;
     if (sPortModShadow != 0) D_800949A0 = sPortModShadow;
+    if (gPortMirrorMatrix != NULL) D_800949A0 = 0; // (water mirrors no shadow; the walk still notes the anchor)
     Port_NodeShadow(node);
     D_800949A0 = drawing;
 }

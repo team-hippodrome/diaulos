@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "arena.h" // PORT: arena mods
 #include "data_lift.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
@@ -706,6 +707,7 @@ void func_8411EFE4(ActivePokemon *arg0) {
         }
         arg0->displayObject.unk_024.z = 0.0f;
     }
+    Port_ArenaStand(arg0 != D_84191208, &arg0->displayObject.unk_024.x); // PORT: an arena mod's place
 }
 
 /* mkdraft:func_8411F1AC begin */
@@ -759,5 +761,6 @@ void func_8411F1AC(ActivePokemon *arg0, f32 *arg1)
         }
         arg1[2] = 0.0f;
     }
+    Port_ArenaStand(arg0 != D_84191208, arg1); // PORT: an arena mod's place
 }
 /* mkdraft:func_8411F1AC end */
