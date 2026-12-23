@@ -151,17 +151,17 @@ def make():
         b.cone(H, mix(H, A, 0.45), 0.040, 0.034, "thigh" + s, 0.03, LEG)
         b.cone(mix(H, A, 0.45), A, 0.034, 0.013, "thigh" + s, 0.02, LEG)
     fluffy = lambda p: 0.006 * (fbm(p, (60, 60, 26), 3, 3) - 0.45)
-    parts = [b.part("body", plumage, 4600, cell=0.0055, softness=0.014, displace=fluffy)]
+    parts = [b.part("body", plumage, 2400, cell=0.0055, softness=0.014, displace=fluffy)]
 
-    def feather(name, bone, base, d, length, width, paint, lift=0.0, bow=0.05, nu=5):
+    def feather(name, bone, base, d, length, width, paint, lift=0.0, bow=0.05, nu=4, nv=2):
         side = np.cross(d, UP)
 
         def f(u, v):
             w = width * np.interp(u, [0, 0.10, 0.35, 0.75, 0.90, 1], [0.25, 0.62, 1, 0.98, 0.72, 0.16])
             q = np.outer(u * length, d) + np.outer((v - 0.5) * w, side)
             return base + q + np.outer(lift - bow * length * u ** 2 - 0.10 * np.abs(v - 0.5) * w, UP)
-        us = [0, 0.12, 0.40, 0.74, 0.92, 1] if nu == 5 else [0, 0.35, 0.8, 1]
-        parts.append(sheet(r, name, f, nu, 2, bone, paint, double=True, us=us, density=0.95 if nu == 5 else 0.8, away=base - UP * 9))
+        us = [0, 0.25, 0.75, 0.92, 1] if nu == 4 else [0, 0.72, 1]
+        parts.append(sheet(r, name, f, nu, nv, bone, paint, double=True, us=us, density=0.95 if nu == 4 else 0.8, away=base - UP * 9))
     for s, x in (("L", 1), ("R", -1)):
         m = v3(x, 1, 1)
         for i, (name, bone, at, deg, length, width) in enumerate(FEATHERS):
@@ -169,15 +169,15 @@ def make():
             up = 0.0016 * (i % 2) # neighbours overlap instead of cutting through each other
             feather(name + s, name + s, base, d, length, width, feather_paint("flight", 1 if name[0] == "p" else None, i), up)
             if name[0] == "p":
-                feather("c" + name + s, name + s, base, d, length * 0.42, width * 0.98, feather_paint("cover", k=None, seed=i + 20), 0.007 + up, nu=3)
+                feather("c" + name + s, name + s, base, d, length * 0.42, width * 0.98, feather_paint("cover", k=None, seed=i + 20), 0.007 + up, nu=2, nv=1)
             else:
-                feather("c" + name + s, name + s, base + v3(0, 0, 0.012), d, length * 0.56, width * 0.98, feather_paint("cover", k=None, seed=i + 20), 0.009 + up, nu=3)
-                feather("d" + name + s, name + s, base + v3(0, 0, 0.022), d, length * 0.34, width * 0.95, feather_paint("cover", k=None, seed=i + 40), 0.016 + up, nu=3)
-            feather("u" + name + s, name + s, base, d, length * 0.40, width * 0.98, feather_paint("cover", k=None, seed=i + 60), -0.010 - up, bow=0.02, nu=3)
+                feather("c" + name + s, name + s, base + v3(0, 0, 0.012), d, length * 0.56, width * 0.98, feather_paint("cover", k=None, seed=i + 20), 0.009 + up, nu=2, nv=1)
+                feather("d" + name + s, name + s, base + v3(0, 0, 0.022), d, length * 0.34, width * 0.95, feather_paint("cover", k=None, seed=i + 40), 0.016 + up, nu=2, nv=1)
+            feather("u" + name + s, name + s, base, d, length * 0.40, width * 0.98, feather_paint("cover", k=None, seed=i + 60), -0.010 - up, bow=0.02, nu=2, nv=1)
         for k in range(TAIL):
             a = np.radians(3 + 5.5 * k)
             d = v3(x * np.sin(a), 0, -np.cos(a))
-            feather(f"tail{k}{s}", f"tail{k}{s}", r[f"tail{k}{s}"], d, 0.262 - 0.004 * k, 0.050, feather_paint("tail", k, k + 80), 0, bow=0.03)
+            feather(f"tail{k}{s}", f"tail{k}{s}", r[f"tail{k}{s}"], d, 0.262 - 0.004 * k, 0.050, feather_paint("tail", k, k + 80), 0, bow=0.03, nv=1)
         # eyes, legs and claws
 
         def eye(c, x=x):
@@ -186,7 +186,7 @@ def make():
             iris = mix(v3(0.80, 0.50, 0.14), v3(0.42, 0.21, 0.06), smooth(0.55, 0.95, a))
             col = mix(v3(0.01, 0.01, 0.01), iris, smooth(0.42, 0.50, a))
             return mix(col, v3(1, 1, 1), smooth(0.24, 0.12, np.linalg.norm(c.n - unit(v3(x, 0.5, 0.6)), axis=1))), None
-        parts.append(sphere(r, "eye" + s, (0.0318 * x, Y + 0.0560, 0.2335), 0.0112, "head", eye, 7, density=2.4))
+        parts.append(sphere(r, "eye" + s, (0.0318 * x, Y + 0.0560, 0.2335), 0.0112, "head", eye, 5, density=2.4))
 
         def horny(c):
             ring = np.abs(np.sin(c.u * 34))
@@ -195,16 +195,16 @@ def make():
         def talon(c):
             return mix(v3(0.10, 0.09, 0.09), v3(0.03, 0.028, 0.03), c.u), None
         A, F = r["shank" + s], r["foot" + s]
-        parts.append(tube(r, "leg" + s, [A + (F - A) * t for t in (-0.05, 0.3, 0.7, 1.0, 1.08)], [0.0125, 0.0100, 0.0095, 0.0125, 0.010], "shank" + s, horny, 7, density=0.9))
+        parts.append(tube(r, "leg" + s, [A + (F - A) * t for t in (-0.05, 0.3, 0.85, 1.08)], [0.0125, 0.0100, 0.0100, 0.0115], "shank" + s, horny, 5, density=0.9))
         for q, (dx, dz, long) in enumerate(((0.55, 0.85, 0.052), (0.02, 1.0, 0.064), (-0.55, 0.85, 0.050), (-0.12, -1.0, 0.036))):
             bone = ("toes" if dz > 0 else "hind") + s
             d = unit(v3(dx * x, 0, dz))
             o = r[bone] + v3(0, 0.002, 0)
             line = [o - d * 0.006, o + d * long * 0.35 + UP * 0.006, o + d * long * 0.75 + UP * 0.003, o + d * long - UP * 0.002]
-            parts.append(tube(r, f"toe{s}{q}", line, [0.0095, 0.0085, 0.0078, 0.0070], bone, horny, 6, density=0.8))
+            parts.append(tube(r, f"toe{s}{q}", line, [0.0095, 0.0085, 0.0078, 0.0070], bone, horny, 4, density=0.8))
             n = o + d * long
             parts.append(tube(r, f"talon{s}{q}", [n - UP * 0.001, n + d * 0.013 - UP * 0.002, n + d * 0.023 - UP * 0.011, n + d * 0.026 - UP * 0.022],
-                              [0.0058, 0.0048, 0.0030, 0.0005], bone, talon, 5, density=0.7))
+                              [0.0058, 0.0048, 0.0030, 0.0005], bone, talon, 3, density=0.7))
     # the beak: yellow at its base, black toward the hook
 
     def beak(c):
@@ -217,10 +217,10 @@ def make():
     k.cone((0, Y + 0.0475, 0.246), (0, Y + 0.0480, 0.262), 0.0155, 0.0145, "head", 0.006)
     k.cone((0, Y + 0.0480, 0.262), (0, Y + 0.0430, 0.281), 0.0140, 0.0100, "head", 0.006)
     k.cone((0, Y + 0.0430, 0.281), (0, Y + 0.0270, 0.2905), 0.0095, 0.0022, "head", 0.006)
-    parts.append(k.part("beak", beak, 260, cell=0.0032, softness=0.001, density=1.8))
+    parts.append(k.part("beak", beak, 170, cell=0.0032, softness=0.001, density=1.8))
     j = Soft(r)
     j.cone((0, Y + 0.0345, 0.238), (0, Y + 0.0320, 0.274), 0.0105, 0.0055, "jaw", 0.004, 0, (UP, 0.6))
-    parts.append(j.part("jaw", beak, 110, cell=0.0034, softness=0.001, density=1.4))
+    parts.append(j.part("jaw", beak, 60, cell=0.0034, softness=0.001, density=1.4))
     return r, parts, b
 
 

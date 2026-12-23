@@ -444,8 +444,9 @@ def one_bone(rig, count, bone):
 
 
 def sheet(rig, name, f, nu, nv, weight, paint, thick=0.0, mesh="Body", density=1.0, us=None, vs=None, double=False,
-          away=None):
+          away=None, inner=True):
     """A surface f(u, v) over the unit square, with a thickness (a lip all round and an inner side).
+    double: no thickness, but seen from both sides. inner: whether the inner side is ever seen.
     weight: a bone, or a function (u, v, p) -> weights by bone name. away: a point the outer side looks away from."""
     us = np.linspace(0, 1, nu + 1) if us is None else np.asarray(us)
     vs = np.linspace(0, 1, nv + 1) if vs is None else np.asarray(vs)
@@ -463,11 +464,12 @@ def sheet(rig, name, f, nu, nv, weight, paint, thick=0.0, mesh="Body", density=1
     if thick > 0 or double:
         m = len(p)
         rim = np.concatenate([idx[:, 0], idx[-1, 1:], idx[::-1, -1][1:], idx[0, ::-1][1:]])
-        inner = p - n * max(thick, 1e-4)
-        p2, n2 = np.concatenate([p, inner]), np.concatenate([n, -n])
-        f2 = [faces, faces[:, ::-1] + m]
+        under = p - n * max(thick, 1e-4)
+        p2, n2 = np.concatenate([p, under]), np.concatenate([n, -n])
+        f2 = [faces, faces[:, ::-1] + m] if inner else [faces]
         a, b = rim[:-1], rim[1:]
-        f2 += [np.stack([a, a + m, b + m], 1), np.stack([a, b + m, b], 1)]
+        if thick > 0:
+            f2 += [np.stack([a, a + m, b + m], 1), np.stack([a, b + m, b], 1)]
         p, n, faces = p2, n2, np.concatenate(f2)
         u, v, side = np.tile(u, 2), np.tile(v, 2), np.concatenate([side, side + 1])
     if callable(weight):
