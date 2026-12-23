@@ -62,7 +62,7 @@ struct Mon {
     std::vector<Curve> curves;
     std::map<std::string, Animation> animations;
     std::map<int, Animation> moveAnimations; // by the game's move whose animation is shown
-    float portraitScale = 1, portraitShift[3] = { 0, 0, 0 };
+    float cameraDistance = 1, portraitScale = 1, portraitShift[3] = { 0, 0, 0 }, portraitTurn = 35;
 };
 
 struct Mod {
@@ -146,12 +146,16 @@ void ReadModel(const fs::path& folder, const Mod& mod, const json& entry, Mon& m
     const char* wanted = getenv("PORT_MOD_STANCE");
     const json stances = entry.value("stances", json::object());
     const std::string stance = wanted != nullptr && stances.contains(wanted) ? wanted : entry.value("stance", "");
+    float cameraDistance = entry.value("cameraDistance", 1.0f);
+    json portrait = entry.value("portrait", json::object());
     if (!stance.empty()) {
         if (!stances.contains(stance)) Fail(mon.id + " has no stance \"" + stance + "\"");
         const json& change = stances[stance];
         animations.update(change.value("animations", json::object()));
         moveAnimations.update(change.value("moveAnimations", json::object()));
         model.hover = change.value("hover", model.hover);
+        cameraDistance = change.value("cameraDistance", cameraDistance);
+        portrait.update(change.value("portrait", json::object()));
     }
     if (!(model.scale > 0 && model.scale < 10000) || !(std::fabs(model.hover) < 1000)) Fail(mon.id + "'s model has a scale or hover out of range");
     for (const char* needed : { "idle", "hit", "faint", "physical" }) Must(animations, needed, mon.id + "'s animations");
@@ -209,8 +213,10 @@ void ReadModel(const fs::path& folder, const Mod& mod, const json& entry, Mon& m
     for (auto& name : points.items())
         if (kPlaces.count(name.key()) == 0) Fail("\"" + name.key() + "\" is not an attach point");
 
-    const json portrait = entry.value("portrait", json::object());
-    mon.portraitScale = portrait.value("zoom", 1.0f);
+    mon.cameraDistance = cameraDistance;
+    if (!(mon.cameraDistance >= 0.2f && mon.cameraDistance <= 2.5f)) Fail(mon.id + "'s cameraDistance is not from 0.2 to 2.5");
+    mon.portraitScale = std::clamp(portrait.value("zoom", 1.0f), 0.1f, 10.0f);
+    mon.portraitTurn = std::clamp(portrait.value("turn", mon.portraitTurn), -179.0f, 179.0f);
     const auto shift = portrait.value("shift", std::array<float, 3>{ 0, 0, 0 });
     std::copy(shift.begin(), shift.end(), mon.portraitShift);
 }
@@ -556,6 +562,7 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
         r[0] = (unsigned char)a->clip;
         r[1] = 0xFF; // no track of blinking eyes and the like
         r[6] = 0;    // from its first frame
+        for (int k : { 15, 19 }) r[k] = (unsigned char)std::clamp(r[k] * mon->cameraDistance, 0.0f, 255.0f);
         if (a->impact >= 0) {
             if (r[10] != 0) r[10] = (unsigned char)std::clamp(r[10] + a->impact - r[11], a->impact, 255);
             r[11] = (unsigned char)a->impact;
@@ -565,30 +572,45 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
     }
 }
 
-extern "C" int Port_ModPortrait(int species, float* offset, float* scale) {
+// The head and what is around it, about as much as the game shows of its own
+struct Framing {
+    float size = 1, middle[3] = { 0, 0, 0 };
+};
+static const Framing& FramingOf(const Mon& mon) {
+    static std::map<const Mon*, Framing> known;
+    auto it = known.find(&mon);
+    if (it != known.end()) return it->second;
+    const Model& model = *mon.model;
+    const int clip = mon.animations.at("idle").clip;
+    float low[3], high[3];
+    Bounds(model, clip, 0, low, high);
+    std::array<float, 3> head{}, center{};
+    for (auto& [anchor, node] : model.anchors) {
+        if (anchor == 9) head = NodePlace(model, clip, 0, node);
+        if (anchor == 100) center = NodePlace(model, clip, 0, node);
+    }
+    Framing f;
+    f.size = std::max({ high[1] - low[1], (high[0] - low[0]) * 0.8f, (high[2] - low[2]) * 0.6f, 1.0f }) / mon.portraitScale;
+    for (int k = 0; k < 3; k++) f.middle[k] = head[k] * 0.9f + center[k] * 0.1f + mon.portraitShift[k] * model.scale;
+    return known.emplace(&mon, f).first->second;
+}
+
+extern "C" int Port_ModPortrait(int species, float* offset, float* scale, short* turn) {
     const Mon* mon = MonOf(species);
     if (mon == nullptr) return 0;
-    struct Framing {
-        float scale, offset[3];
-    };
-    static std::map<const Mon*, Framing> known;
-    auto it = known.find(mon);
-    if (it == known.end()) { // the head and what is around it, about as much as the game shows of its own
-        const Model& model = *mon->model;
-        const int clip = mon->animations.at("idle").clip;
-        float low[3], high[3];
-        Bounds(model, clip, 0, low, high);
-        std::array<float, 3> head{}, center{};
-        for (auto& [anchor, node] : model.anchors) {
-            if (anchor == 9) head = NodePlace(model, clip, 0, node);
-            if (anchor == 100) center = NodePlace(model, clip, 0, node);
-        }
-        Framing f;
-        f.scale = 460.0f / std::max({ high[1] - low[1], (high[0] - low[0]) * 0.8f, (high[2] - low[2]) * 0.6f, 1.0f }) * mon->portraitScale;
-        for (int k = 0; k < 3; k++) f.offset[k] = -f.scale * (head[k] * 0.7f + center[k] * 0.3f + mon->portraitShift[k] * model.scale);
-        it = known.emplace(mon, f).first;
-    }
-    *scale = it->second.scale;
-    std::copy(it->second.offset, it->second.offset + 3, offset);
+    const Framing& f = FramingOf(*mon);
+    *scale = 460.0f / f.size;
+    for (int k = 0; k < 3; k++) offset[k] = -*scale * f.middle[k] + (k == 1 ? 100.0f : 0); // (the picture's middle is above the model's place)
+    *turn = (short)std::lround(mon->portraitTurn * (65536.0f / 360.0f));
+    return 1;
+}
+
+extern "C" int Port_ModBattlePortrait(int species, int side, float* middle, float* distance, short* turn) {
+    const Mon* mon = MonOf(species);
+    if (mon == nullptr) return 0;
+    const Framing& f = FramingOf(*mon);
+    std::copy(f.middle, f.middle + 3, middle);
+    *distance = f.size * 3.2f;
+    *turn = (short)std::lround((side == 0 ? -mon->portraitTurn : mon->portraitTurn) * (65536.0f / 360.0f));
     return 1;
 }

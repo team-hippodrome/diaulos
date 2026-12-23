@@ -1,0 +1,84 @@
+{
+ "format": 1,
+ "id": "realistic-hawk",
+ "name": "Realistic Red-Tailed Hawk",
+ "version": "0.1.0",
+ "rules": "gen7",
+
+ "species": {
+  "hawk": {
+   "name": "HAWK",
+   "basis": "Pidgeot",
+   "types": ["Normal", "Flying"],
+   "abilities": ["Keen Eye"],
+   "baseStats": { "hp": 70, "atk": 100, "def": 65, "spa": 60, "spd": 65, "spe": 110 },
+   "weight": 1.1,
+   "learnset": ["slash", "drillpeck", "quickattack", "wingattack", "gust", "razorwind", "whirlwind", "leer", "screech"],
+
+   "model": { "file": "hawk.glb", "scale": 64 },
+   "cameraDistance": 1.0,
+   "portrait": { "zoom": 1.7 },
+
+   "animations": {
+    "sendOut": { "clip": "Arrive" },
+    "idle": { "clip": "Idle" },
+    "sleep": { "clip": "Sleep" },
+    "hit": { "clip": "Flinch" },
+    "faint": { "clip": "Collapse", "thudFrame": 30 },
+    "physical": { "clip": "Talons", "impactFrame": 29 },
+    "special": { "clip": "Gust", "impactFrame": 20 },
+    "status": { "clip": "Scream", "impactFrame": 16 }
+   },
+   "moveAnimations": {
+    "slash": { "clip": "Talons", "impactFrame": 29 },
+    "drillpeck": { "clip": "Swoop", "impactFrame": 33 },
+    "quickattack": { "clip": "Swoop", "impactFrame": 33 },
+    "wingattack": { "clip": "WingSlap", "impactFrame": 26 },
+    "gust": { "clip": "Gust", "impactFrame": 20 },
+    "razorwind": { "clip": "Gust", "impactFrame": 20 },
+    "whirlwind": { "clip": "Gust", "impactFrame": 20 },
+    "leer": { "clip": "Scream", "impactFrame": 16 },
+    "screech": { "clip": "Scream", "impactFrame": 16 }
+   },
+
+   "stances": {
+    "perch": {
+     "cameraDistance": 0.9,
+     "portrait": { "zoom": 1.2 },
+     "animations": {
+      "sendOut": { "clip": "PerchArrive" },
+      "idle": { "clip": "PerchIdle" },
+      "sleep": { "clip": "Sleep" },
+      "hit": { "clip": "PerchFlinch" },
+      "faint": { "clip": "PerchCollapse", "thudFrame": 30 },
+      "physical": { "clip": "PerchTalons", "impactFrame": 29 },
+      "special": { "clip": "PerchGust", "impactFrame": 20 },
+      "status": { "clip": "PerchScream", "impactFrame": 16 }
+     },
+     "moveAnimations": {
+      "slash": { "clip": "PerchTalons", "impactFrame": 29 },
+      "drillpeck": { "clip": "PerchSwoop", "impactFrame": 33 },
+      "quickattack": { "clip": "PerchSwoop", "impactFrame": 33 },
+      "wingattack": { "clip": "PerchWingSlap", "impactFrame": 26 },
+      "gust": { "clip": "PerchGust", "impactFrame": 20 },
+      "razorwind": { "clip": "PerchGust", "impactFrame": 20 },
+      "whirlwind": { "clip": "PerchGust", "impactFrame": 20 },
+      "leer": { "clip": "PerchScream", "impactFrame": 16 },
+      "screech": { "clip": "PerchScream", "impactFrame": 16 }
+     }
+    }
+   },
+
+   "attachPoints": {
+    "center": "body",
+    "head": "head",
+    "mouth": "jaw",
+    "rightHand": "toesR",
+    "leftHand": "toesL",
+    "feet": ["toesL", "toesR"],
+    "tail": "tail",
+    "body": "body"
+   }
+  }
+ }
+}

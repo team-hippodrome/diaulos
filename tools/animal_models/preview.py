@@ -50,6 +50,8 @@ clips = {a.name: a for a in bpy.data.actions}
 
 def pose(clip, frame):
     a = next(v for k, v in clips.items() if k == clip or k.startswith(clip + "_") or k.startswith(clip + "."))
+    for b in arm.pose.bones: # what the clip doesn't move is at rest
+        b.matrix_basis.identity()
     arm.animation_data_create()
     for t in arm.animation_data.nla_tracks:
         t.mute = True

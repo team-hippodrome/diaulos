@@ -1,0 +1,82 @@
+{
+ "format": 1,
+ "id": "realistic-octopus",
+ "name": "Realistic Common Octopus",
+ "version": "0.1.0",
+ "rules": "gen7",
+
+ "species": {
+  "octopus": {
+   "name": "OCTOPUS",
+   "basis": "Octillery",
+   "types": ["Water"],
+   "abilities": ["Swift Swim"],
+   "baseStats": { "hp": 75, "atk": 85, "def": 65, "spa": 95, "spd": 80, "spe": 70 },
+   "weight": 9,
+   "learnset": ["constrict", "slam", "wrap", "waterfall", "octazooka", "surf", "smokescreen", "recover", "acidarmor"],
+
+   "model": { "file": "octopus.glb", "scale": 78 },
+   "cameraDistance": 1.35,
+
+   "animations": {
+    "sendOut": { "clip": "Arrive" },
+    "idle": { "clip": "Idle" },
+    "sleep": { "clip": "Sleep" },
+    "hit": { "clip": "Flinch" },
+    "faint": { "clip": "Collapse", "thudFrame": 31 },
+    "physical": { "clip": "Lash", "impactFrame": 27 },
+    "special": { "clip": "Ink", "impactFrame": 30 },
+    "status": { "clip": "Display", "impactFrame": 18 }
+   },
+   "moveAnimations": {
+    "constrict": { "clip": "Lash", "impactFrame": 27 },
+    "slam": { "clip": "Lash", "impactFrame": 27 },
+    "wrap": { "clip": "Grab", "impactFrame": 32 },
+    "waterfall": { "clip": "Jet", "impactFrame": 33 },
+    "octazooka": { "clip": "Ink", "impactFrame": 30 },
+    "surf": { "clip": "Ink", "impactFrame": 30 },
+    "smokescreen": { "clip": "Ink", "impactFrame": 30 },
+    "recover": { "clip": "Display", "impactFrame": 18 },
+    "acidarmor": { "clip": "Display", "impactFrame": 18 }
+   },
+
+   "stances": {
+    "float": {
+     "animations": {
+      "sendOut": { "clip": "FloatArrive" },
+      "idle": { "clip": "FloatIdle" },
+      "sleep": { "clip": "FloatSleep" },
+      "hit": { "clip": "FloatFlinch" },
+      "faint": { "clip": "FloatCollapse", "thudFrame": 31 },
+      "physical": { "clip": "FloatLash", "impactFrame": 27 },
+      "special": { "clip": "FloatInk", "impactFrame": 30 },
+      "status": { "clip": "FloatDisplay", "impactFrame": 18 }
+     },
+     "moveAnimations": {
+      "constrict": { "clip": "FloatLash", "impactFrame": 27 },
+      "slam": { "clip": "FloatLash", "impactFrame": 27 },
+      "wrap": { "clip": "FloatGrab", "impactFrame": 32 },
+      "waterfall": { "clip": "FloatJet", "impactFrame": 33 },
+      "octazooka": { "clip": "FloatInk", "impactFrame": 30 },
+      "surf": { "clip": "FloatInk", "impactFrame": 30 },
+      "smokescreen": { "clip": "FloatInk", "impactFrame": 30 },
+      "recover": { "clip": "FloatDisplay", "impactFrame": 18 },
+      "acidarmor": { "clip": "FloatDisplay", "impactFrame": 18 }
+     }
+    }
+   },
+
+   "attachPoints": {
+    "center": "head",
+    "head": "head",
+    "mouth": "siphon",
+    "rightHand": "arm4_5",
+    "leftHand": "arm0_5",
+    "feet": ["arm1_4", "arm5_4", "arm3_4", "arm7_4"],
+    "tail": "mantle2",
+    "body": "body",
+    "headTop": "mantle1"
+   }
+  }
+ }
+}

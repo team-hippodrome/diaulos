@@ -23,7 +23,8 @@ int Port_ModPose(const void* object, int species, int clip, int frame);
 void* Port_ModDraw(float* scale); // the display list, and what its matrix has to be scaled by
 int Port_ModAnchor(int index, int* id, float* position); // in the model's space; 0: no more
 // How the summary cards and menus frame the Pokémon. 0: as the game says
-int Port_ModPortrait(int species, float* offset, float* scale);
+int Port_ModPortrait(int species, float* offset, float* scale, short* turn);
+int Port_ModBattlePortrait(int species, int side, float* middle, float* distance, short* turn); // the small one beside its HP
 
 #ifdef __cplusplus
 }

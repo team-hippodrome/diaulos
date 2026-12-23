@@ -1,0 +1,84 @@
+{
+ "format": 1,
+ "id": "realistic-king-cobra",
+ "name": "Realistic King Cobra",
+ "version": "0.1.0",
+ "rules": "gen7",
+
+ "species": {
+  "kingcobra": {
+   "name": "KING COBRA",
+   "basis": "Arbok",
+   "types": ["Poison"],
+   "abilities": ["Intimidate"],
+   "baseStats": { "hp": 70, "atk": 105, "def": 70, "spa": 75, "spd": 75, "spe": 90 },
+   "weight": 6,
+   "learnset": ["bite", "crunch", "bodyslam", "slam", "sludgebomb", "acid", "toxic", "glare", "screech"],
+
+   "model": { "file": "king_cobra.glb", "scale": 84 },
+   "cameraDistance": 1.05,
+   "portrait": { "zoom": 1.7 },
+
+   "animations": {
+    "sendOut": { "clip": "Arrive" },
+    "idle": { "clip": "Idle" },
+    "sleep": { "clip": "Sleep" },
+    "hit": { "clip": "Flinch" },
+    "faint": { "clip": "Collapse", "thudFrame": 32 },
+    "physical": { "clip": "Strike", "impactFrame": 25 },
+    "special": { "clip": "Spit", "impactFrame": 27 },
+    "status": { "clip": "Threat", "impactFrame": 20 }
+   },
+   "moveAnimations": {
+    "bite": { "clip": "Strike", "impactFrame": 25 },
+    "crunch": { "clip": "Strike", "impactFrame": 25 },
+    "bodyslam": { "clip": "Slither", "impactFrame": 35 },
+    "slam": { "clip": "TailWhip", "impactFrame": 29 },
+    "sludgebomb": { "clip": "Spit", "impactFrame": 27 },
+    "acid": { "clip": "Spit", "impactFrame": 27 },
+    "toxic": { "clip": "Spit", "impactFrame": 27 },
+    "glare": { "clip": "Threat", "impactFrame": 22 },
+    "screech": { "clip": "Threat", "impactFrame": 28 }
+   },
+
+   "stances": {
+    "float": {
+     "cameraDistance": 1.6,
+     "portrait": { "zoom": 2.2 },
+     "animations": {
+      "sendOut": { "clip": "FloatArrive" },
+      "idle": { "clip": "FloatIdle" },
+      "sleep": { "clip": "FloatSleep" },
+      "hit": { "clip": "FloatFlinch" },
+      "faint": { "clip": "FloatCollapse", "thudFrame": 32 },
+      "physical": { "clip": "FloatStrike", "impactFrame": 25 },
+      "special": { "clip": "FloatSpit", "impactFrame": 27 },
+      "status": { "clip": "FloatThreat", "impactFrame": 20 }
+     },
+     "moveAnimations": {
+      "bite": { "clip": "FloatStrike", "impactFrame": 25 },
+      "crunch": { "clip": "FloatStrike", "impactFrame": 25 },
+      "bodyslam": { "clip": "FloatSlither", "impactFrame": 35 },
+      "slam": { "clip": "FloatTailWhip", "impactFrame": 29 },
+      "sludgebomb": { "clip": "FloatSpit", "impactFrame": 27 },
+      "acid": { "clip": "FloatSpit", "impactFrame": 27 },
+      "toxic": { "clip": "FloatSpit", "impactFrame": 27 },
+      "glare": { "clip": "FloatThreat", "impactFrame": 22 },
+      "screech": { "clip": "FloatThreat", "impactFrame": 28 }
+     }
+    }
+   },
+
+   "attachPoints": {
+    "center": "front4",
+    "head": "head",
+    "mouth": "tongue",
+    "rightHand": "rib7R",
+    "leftHand": "rib7L",
+    "feet": ["mid", "back8", "back18"],
+    "tail": "back21",
+    "body": "front2"
+   }
+  }
+ }
+}
