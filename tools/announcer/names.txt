@@ -1,0 +1,310 @@
+1 W AH1 N
+155 W AH1 N F IH1 F T IY0 F AY1 V
+2 T UW1
+3 TH R IY1
+30 TH ER1 T IY0
+45 F AO1 R T IY0 F AY1 V
+5 F AY1 V
+6 S IH1 K S
+60 S IH1 K S T IY0
+75 S EH1 V AH0 N T IY0 F AY1 V
+8 EY1 T
+aeroblast EH1 R OW0 B L AE2 S T
+aerodactyl EH2 R OW0 D AE1 K T IH0 L
+aipom EY1 P AA0 M
+alakazam AE2 L AH0 K AH0 Z AE1 M
+ampharos AE1 M F AH0 R OW2 S
+ancientpower EY1 N SH AH0 N T P AW2 ER0
+arbok AA1 R B AA2 K
+arcanine AA1 R K AH0 N AY2 N
+ariados EH2 R IY0 AA1 D OW0 S
+articuno AA2 R T IH0 K UW1 N OW0
+attack's AH0 T AE1 K S
+azumarill AH0 Z UW1 M AH0 R IH2 L
+battler B AE1 T L ER0
+battlers B AE1 T L ER0 Z
+bayleef B EY1 L IY2 F
+beedrill B IY1 D R IH2 L
+bellossom B EH0 L AA1 S AH0 M
+bellsprout B EH1 L S P R AW2 T
+blackthorn B L AE1 K TH AO2 R N
+blaine's B L EY1 N Z
+blastoise B L AE1 S T OY2 Z
+blissey B L IH1 S IY0
+bonemerang B OW1 N M ER0 AE2 NG
+bubblebeam B AH1 B AH0 L B IY2 M
+bulbasaur B UH1 L B AH0 S AO2 R
+butterfree B AH1 T ER0 F R IY2
+caterpie K AE1 T ER0 P IY2
+celebi S EH1 L AH0 B IY0
+cerulean S ER0 UW1 L IY0 AH0 N
+chansey CH AE1 N S IY0
+charizard CH AA1 R IH0 Z AA2 R D
+charmander CH AA1 R M AE2 N D ER0
+charmeleon CH AA1 R M IY1 L IY0 AH0 N
+chikorita CH IH2 K AO0 R IY1 T AH0
+chillin CH IH1 L IH0 N
+chiming CH AY1 M IH0 NG
+chinchou CH IH1 N CH UW0
+cianwood S AY1 AH0 N W UH2 D
+clefable K L AH0 F EY1 B AH0 L
+clefairy K L AH0 F EH1 R IY0
+cleffa K L EH1 F AH0
+clingy K L IH1 NG IY0
+cloyster K L OY1 S T ER0
+cooltrainer K UW1 L T R EY2 N ER0
+corsola K AO0 R S OW1 L AH0
+crabhammer K R AE1 B HH AE2 M ER0
+crobat K R OW1 B AE2 T
+croconaw K R AA1 K AH0 N AO2
+cubone K Y UW1 B OW2 N
+cyndaquil S IH1 N D AH0 K W IH2 L
+delibird D EH1 L IH0 B ER2 D
+dewgong D UW1 G AO2 NG
+diglett D IH1 G L AH0 T
+dodrio D OW0 D R IY1 OW0
+doduo D OW0 D UW1 OW0
+donphan D AA1 N F AE2 N
+doubleslap D AH1 B AH0 L S L AE2 P
+dragonbreath D R AE1 G AH0 N B R EH2 TH
+dragonite D R AE1 G AH0 N AY2 T
+dratini D R AH0 T IY1 N IY0
+drowzee D R AW1 Z IY0
+dugtrio D AH0 G T R IY1 OW0
+dunsparce D AH1 N S P AA2 R S
+dynamicpunch D AY0 N AE1 M IH0 K P AH2 N CH
+ecruteak EH1 K R UW0 T IY2 K
+ecruteak's EH1 K R UW0 T IY2 K S
+eevee IY1 V IY0
+ekans EH1 K AH0 N Z
+electabuzz IH0 L EH1 K T AH0 B AH2 Z
+elekid EH1 L AH0 K IH2 D
+entei EH1 N T EY2
+espeon EH1 S P IY0 AA2 N
+evasiveness IH0 V EY1 S IH0 V N AH0 S
+exeggcute EH1 G Z EH0 K Y UW2 T
+exeggutor EH0 G Z EH1 G Y UW0 T ER0
+extremespeed IH0 K S T R IY1 M S P IY2 D
+farfetch'd F AA1 R F EH2 CH T
+fearow F IH1 R OW0
+feraligatr F ER0 AE1 L AH0 G EY2 T ER0
+flaaffy F L AE1 F IY0
+flamethrower F L EY1 M TH R OW2 ER0
+flareon F L EH1 R IY0 AA2 N
+forretress F AO1 R AH0 T R AH0 S
+fuchsia F Y UW1 SH AH0
+furret F ER1 AH0 T
+gastly G AE1 S T L IY0
+gengar G EH1 NG G AA2 R
+geodude JH IY1 OW0 D UW2 D
+giga G IH1 G AH0
+girafarig JH IH0 R AE1 F AH0 R IH2 G
+glaringly G L EH1 R IH0 NG L IY0
+gligar G L AY1 G AA2 R
+golbat G OW1 L B AE2 T
+goldeen G OW2 L D IY1 N
+goldenrod's G OW1 L D AH0 N R AA2 D Z
+golduck G OW1 L D AH2 K
+granbull G R AE1 N B UH2 L
+graveler G R AE1 V AH0 L ER0
+grimer G R AY1 M ER0
+growlithe G R AW1 L IH0 TH
+gyarados G EH1 R AH0 D OW2 S
+haunter HH AO1 N T ER0
+headbutt HH EH1 D B AH2 T
+heracross HH EH1 R AH0 K R AO2 S
+hitmonchan HH IH1 T M AH0 N CH AE2 N
+hitmonlee HH IH1 T M AH0 N L IY2
+hitmontop HH IH1 T M AH0 N T AA2 P
+hoothoot HH UW1 T HH UW2 T
+hoppip HH AA1 P IH0 P
+horsea HH AO1 R S IY0
+houndoom HH AW1 N D UW2 M
+houndour HH AW1 N D AW2 R
+hypno HH IH1 P N OW0
+icebound AY1 S B AW2 N D
+igglybuff IH1 G L IY0 B AH2 F
+ivysaur AY1 V IY0 S AO2 R
+jasmine's JH AE1 Z M IH0 N Z
+jigglypuff JH IH1 G L IY0 P AH2 F
+jolteon JH OW1 L T IY0 AA2 N
+jumpluff JH AH1 M P L AH2 F
+kabuto K AH0 B UW1 T OW0
+kabutops K AH0 B UW1 T AA0 P S
+kadabra K AH0 D AE1 B R AH0
+kakuna K AH0 K UW1 N AH0
+kangaskhan K AE1 NG G AH0 S K AA2 N
+kanto K AE1 N T OW0
+kinesis K IH0 N IY1 S IH0 S
+kingdra K IH1 NG D R AH0
+kingler K IH1 NG L ER0
+ko'd K EY1 OW1 D
+koffing K AO1 F IH0 NG
+krabby K R AE1 B IY0
+lanturn L AE1 N T ER0 N
+lapras L AE1 P R AH0 S
+larvitar L AA1 R V IH0 T AA2 R
+ledian L EH1 D IY0 AH0 N
+ledyba L EH1 D IY0 B AH0
+leer L IH1 R
+lickitung L IH1 K IH0 T AH2 NG
+lt L UW0 T EH1 N AH0 N T
+lugia L UW1 G IY0 AH0
+machamp M AH0 CH AE1 M P
+machoke M AH0 CH OW1 K
+machop M AH0 CH AA1 P
+magcargo M AE0 G K AA1 R G OW0
+magikarp M AE1 JH IH0 K AA2 R P
+magmar M AE1 G M AA2 R
+magnemite M AE1 G N AH0 M AY2 T
+magneton M AE1 G N AH0 T AA2 N
+mantine M AE1 N T IY2 N
+mareep M AH0 R IY1 P
+marill M AH0 R IH1 L
+marowak M EH1 R OW0 W AE2 K
+megahorn M EH1 G AH0 HH AO2 R N
+meganium M EH0 G EY1 N IY0 AH0 M
+meowth M IY0 AW1 TH
+metapod M EH1 T AH0 P AA2 D
+mewtwo M Y UW1 T UW2
+miltank M IH1 L T AE2 NG K
+miracleberry M IH1 R AH0 K AH0 L B EH2 R IY0
+misdreavus M IH0 S D R IY1 V AH0 S
+moltres M OW1 L T R EH2 Z
+muk M AH1 K
+murkrow M ER1 K R OW2
+mysteryberry M IH1 S T ER0 IY0 B EH2 R IY0
+natu N AA1 T UW0
+nidoking N IY1 D OW0 K IH2 NG
+nidoqueen N IY1 D OW0 K W IY2 N
+nidoran N IY1 D AO0 R AE2 N
+nidorina N IY2 D AO0 R IY1 N AH0
+nidorino N IY2 D AO0 R IY1 N OW0
+ninetales N AY1 N T EY2 L Z
+noctowl N AA1 K T AW2 L
+octazooka AA2 K T AH0 Z UW1 K AH0
+octillery AA0 K T IH1 L ER0 IY0
+oddish AA1 D IH0 SH
+omanyte AA1 M AH0 N AY2 T
+omastar AA1 M AH0 S T AA2 R
+onix AA1 N IH0 K S
+paras P EH1 R AH0 S
+parasect P EH1 R AH0 S EH2 K T
+pewter's P Y UW1 T ER0 Z
+phanpy F AE1 N P IY0
+pichu P IY1 CH UW0
+pidgeot P IH1 JH AA0 T
+pidgeotto P IH0 JH AA1 T OW0
+pidgey P IH1 JH IY0
+pikachu P IY1 K AH0 CH UW2
+piloswine P IH1 L OW0 S W AY2 N
+pineco P AY1 N K OW0
+pinsir P IH1 N S ER0
+poisonpowder P OY1 Z AH0 N P AW2 D ER0
+poké P OW1 K EY0
+pokémon P OW1 K EY0 M AA2 N
+politoed P AA1 L IH0 T OW2 D
+poliwag P AA1 L IH0 W AE2 G
+poliwhirl P AA1 L IH0 W ER2 L
+poliwrath P AA1 L IH0 R AE2 TH
+ponyta P OW0 N IY1 T AH0
+porygon P AO1 R IH0 G AA2 N
+porygon2 P AO1 R IH0 G AA2 N T UW1
+primeape P R AY1 M EY2 P
+pryce's P R AY1 S IH0 Z
+przcureberry P AE1 R AH0 L AY2 Z K Y UH2 R B EH2 R IY0
+psncureberry P OY1 Z AH0 N K Y UH2 R B EH2 R IY0
+psybeam S AY1 B IY2 M
+psyduck S AY1 D AH2 K
+psywave S AY1 W EY2 V
+pupitar P Y UW1 P IH0 T AA2 R
+quagsire K W AE1 G S AY2 ER0
+quarterfinals K W AO2 R T ER0 F AY1 N AH0 L Z
+quilava K W IH0 L AA1 V AH0
+qwilfish K W IH1 L F IH2 SH
+raichu R AY1 CH UW0
+raikou R AY1 K OW0
+rapidash R AE1 P IH0 D AE2 SH
+raring R EH1 R IH0 NG
+raticate R AE1 T IH0 K EY2 T
+rattata R AH0 T AA1 T AH0
+remoraid R EH1 M AH0 R EY2 D
+rhydon R AY1 D AA2 N
+rhyhorn R AY1 HH AO2 R N
+sandshrew S AE1 N D SH R UW2
+sandslash S AE1 N D S L AE2 SH
+scizor S IH1 Z ER0
+screen's S K R IY1 N Z
+scyther S AY1 DH ER0
+seadra S IY1 D R AH0
+seaking S IY1 K IH2 NG
+selfdestruct S EH1 L F D IH0 S T R AH2 K T
+sentret S EH1 N T R AH0 T
+shellder SH EH1 L D ER0
+shuckle SH AH1 K AH0 L
+skarmory S K AA1 R M ER0 IY0
+skiploom S K IH1 P L UW2 M
+slowbro S L OW1 B R OW2
+slowking S L OW1 K IH2 NG
+slugma S L AH1 G M AH0
+smeargle S M IH1 R G AH0 L
+smoochum S M UW1 CH AH0 M
+sneasel S N IY1 Z AH0 L
+snorlax S N AO1 R L AE2 K S
+snubbull S N AH1 B UH2 L
+solarbeam S OW1 L ER0 B IY2 M
+sonicboom S AA1 N IH0 K B UW2 M
+spearow S P IH1 R OW0
+spinarak S P IH1 N ER0 AE2 K
+squirtle S K W ER1 T AH0 L
+stantler S T AE1 N T L ER0
+starmie S T AA1 R M IY0
+staryu S T AA1 R Y UW0
+steelix S T IY1 L IH0 K S
+sudowoodo S UW2 D OW0 W UH1 D OW0
+suicune S W IY1 K UW2 N
+sunflora S AH0 N F L AO1 R AH0
+sunkern S AH1 N K ER0 N
+swinub S W AY1 N AH0 B
+tangela T AE1 NG G EH0 L AH0
+tauros T AO1 R OW0 S
+teddiursa T EH2 D IY0 ER1 S AH0
+tentacool T EH1 N T AH0 K UW2 L
+tentacruel T EH1 N T AH0 K R UW2 AH0 L
+thunderpunch TH AH1 N D ER0 P AH2 N CH
+thundershock TH AH1 N D ER0 SH AA2 K
+togepi T OW1 G EH0 P IY0
+togetic T OW1 G EH0 T IH0 K
+totodile T OW1 T OW0 D AY2 L
+trainer's T R EY1 N ER0 Z
+twineedle T W IH1 N IY2 D AH0 L
+typhlosion T AY0 F L OW1 ZH AH0 N
+tyranitar T AY0 R AE1 N IH0 T AA2 R
+tyrogue T AY0 R OW1 G
+umbreon AH1 M B R IY0 AA2 N
+unown AH0 N OW1 N
+ursaring ER1 S AH0 R IH2 NG
+vaporeon V EY0 P AO1 R IY0 AA2 N
+venomoth V EH1 N AH0 M AO2 TH
+venonat V EH1 N AH0 N AE2 T
+venusaur V IY1 N AH0 S AO2 R
+vicegrip V AY1 S G R IH2 P
+victreebel V IH1 K T R IY0 B EH2 L
+vileplume V AY1 L P L UW2 M
+viridian V ER0 IH1 D IY0 AH0 N
+voltorb V OW1 L T AO2 R B
+vulpix V UH1 L P IH0 K S
+waaaa W AA1 AA1
+wartortle W AO0 R T AO1 R T AH0 L
+weedle W IY1 D AH0 L
+weepinbell W IY1 P IH0 N B EH2 L
+weezing W IY1 Z IH0 NG
+whiffed W IH1 F T
+wigglytuff W IH1 G L IY0 T AH2 F
+woah W OW1
+wobbuffet W AA1 B AH0 F EH2 T
+wooper W UW1 P ER0
+xatu Z AA1 T UW0
+yanma Y AE1 N M AH0
+zapdos Z AE1 P D OW0 S
+zubat Z UW1 B AE2 T

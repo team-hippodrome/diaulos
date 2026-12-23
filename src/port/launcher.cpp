@@ -23,6 +23,7 @@
 #include "app_file.h"
 #include "launcher_files.h"
 #include "launcher_text.h"
+#include "announcer_voice.h"
 #include "system_language.h"
 #include "gb_cart_art.h"
 #include "enhancements/gsc_shiny.h"
@@ -758,6 +759,20 @@ void Pick(std::string* target, bool save, const SDL_DialogFileFilter* filters, i
                                false);
     }
 }
+
+#if !defined(__ANDROID__)
+void PickFolder(std::string* target) {
+    {
+        std::lock_guard<std::mutex> g(gPickLock);
+        if (gPickTarget != nullptr || !gPickExportSource.empty()) return; // one dialog at a time
+        gPickTarget = target;
+        gPickDone = false;
+        gPickError.clear();
+        gPickStadiumSave = false;
+    }
+    SDL_ShowOpenFolderDialog(PickCallback, nullptr, MainWindow(), target->empty() ? nullptr : target->c_str(), false);
+}
+#endif
 
 // a dialog that finished since the last frame: store its file
 bool ApplyPick(State& state) {
@@ -3447,6 +3462,50 @@ class LauncherWindow : public Ship::GuiWindow {
         if (changed) CVarSave();
     }
 
+#if !defined(__ANDROID__)
+    // What speaks the replaced lines and mods' lines: the system's voice, or a UTAU voicebank the player has
+    void AnnouncerVoice(float x, float y, float cx, float right, bool& changed) {
+        const std::string saved = CVarGetString("gAnnouncer.Voicebank", "");
+        if (!mVoicebankRead) {
+            mVoicebank = saved;
+            mVoicebankLanguages = Port::UtauVoicebankLanguages(fs::u8path(mVoicebank));
+            mVoicebankRead = true;
+        } else if (mVoicebank != mVoicebankSeen) { // just picked
+            mVoicebankLanguages = Port::UtauVoicebankLanguages(fs::u8path(mVoicebank));
+            if (!mVoicebankLanguages.empty()) {
+                CVarSetString("gAnnouncer.Voicebank", mVoicebank.c_str());
+                CVarSetInteger("gAnnouncer.Engine", Port::kAnnouncerUtau);
+                changed = true;
+            }
+        }
+        mVoicebankSeen = mVoicebank;
+        const bool utau = CVarGetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem) == Port::kAnnouncerUtau;
+        Fit(x, y + 4, cx - x - 8, Tr("Announcer voice"), gFonts.body);
+        const int c = Choice("snd-voice", { Tr("Computer"), "UTAU" }, utau ? 1 : 0, cx, y, 84);
+        if (c == 1 && mVoicebankLanguages.empty()) {
+            PickFolder(&mVoicebank);
+        } else if (c >= 0) {
+            CVarSetInteger("gAnnouncer.Engine", c == 1 ? Port::kAnnouncerUtau : Port::kAnnouncerSystem);
+            changed = true;
+        }
+        if (utau && Button((std::string(Tr("Change")) + "##voicebank").c_str(), right - 90, y, 90, 26)) PickFolder(&mVoicebank);
+        std::string hint = Tr("Your computer's own voice, or a UTAU voicebank you have.");
+        uint32_t color = Theme::dim;
+        if (!mVoicebank.empty() && mVoicebankLanguages.empty()) {
+            hint = Tr("That folder has no UTAU voicebank with Japanese (kana) or English (Delta English) sounds.");
+            color = Theme::red;
+        } else if (utau) {
+            std::string languages;
+            for (const std::string& code : mVoicebankLanguages) {
+                languages += (languages.empty() ? "" : ", ") + NativeLanguageName(code);
+            }
+            const auto name = fs::u8path(mVoicebank).filename().u8string();
+            hint = TrF("{0}: only for lines in {1}", std::string(name.begin(), name.end()), languages);
+        }
+        Fit(x, y + 29, right - x, hint, gFonts.small, color);
+    }
+#endif
+
     void SoundPanel(float x, float y, float w, float h) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
@@ -3478,7 +3537,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 d->AddRectFilled(P(sx + 40, ry), P(sx + sw - 40, ry + 26), Hex(Theme::button), 5 * mScale);
                 d->AddRectFilled(P(sx + 40, ry), P(sx + 40 + (sw - 80) * v / 100.0f, ry + 26), Hex(0x2C4C80), 5 * mScale);
                 Text(sx + sw / 2 - 14, ry + 5, v == 0 ? Tr("off") : (std::to_string(v) + "%").c_str(), gFonts.body);
-                ry += 44;
+                ry += 41;
                 return;
             }
             if (ImGui::SliderInt(id.c_str(), &v, 0, 100, v == 0 ? Tr("off") : "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
@@ -3487,13 +3546,17 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             ImGui::PopStyleColor(2);
             if (ImGui::IsItemHovered() && hint != nullptr) Tip(hint);
-            ry += 44;
+            ry += 41;
         };
         volume(Tr("Master"), "gSound.Master", Tr("All sound, the Game Boy included"));
         volume(Tr("Music"), "gSound.Music", Tr("The game's songs"));
         volume(Tr("Sound effects"), "gSound.Effects", Tr("Menus, moves and the other effects"));
         volume(Tr("Voices"), "gSound.Voices", Tr("Pokémon cries and the announcer"));
         volume(Tr("Game Boy"), "gSound.GameBoy", Tr("The Game Boy games in the GB Tower"));
+
+#if !defined(__ANDROID__)
+        AnnouncerVoice(lx, ry, sx, x + 456, changed);
+#endif
 
         // switches (right column)
         const float cx = x + 470, ox = x + 640;
@@ -3533,7 +3596,7 @@ class LauncherWindow : public Ship::GuiWindow {
             }
         }
         {
-            const int c = option(Tr("Original announcer"), Tr("Replace: your computer's own voice says every line."), "snd-announcer",
+            const int c = option(Tr("Original announcer"), Tr("Replace: a speech engine says every line."), "snd-announcer",
                                  { Tr("Keep"), Tr("Replace") }, CVarGetInteger("gAnnouncer.ReplaceAll", 0) != 0 ? 1 : 0, 72);
             if (c >= 0) {
                 CVarSetInteger("gAnnouncer.ReplaceAll", c); // (applied when the game starts: ApplyAnnouncerVoice)
@@ -3552,6 +3615,7 @@ class LauncherWindow : public Ship::GuiWindow {
             CVarSetInteger("gSound.MuteInBackground", 0);
             CVarSetInteger("gSound.Delay", 0);
             CVarSetInteger("gAnnouncer.ReplaceAll", 0);
+            CVarSetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem);
             changed = true;
         }
         Fit(lx + 104, by + 7, w - 132, Tr("Stereo or mono: the game's own Options menu."), gFonts.small, Theme::dim);
@@ -4358,6 +4422,9 @@ class LauncherWindow : public Ship::GuiWindow {
     bool mEnhancementsPageTestSet = false;
     bool mContinueWarning = false;       // the continues glitch warning replaces the panel's rows
     bool mSoundTestOpened = false;
+    std::string mVoicebank, mVoicebankSeen; // the folder picked for gAnnouncer.Voicebank, and as of the last frame
+    std::vector<std::string> mVoicebankLanguages;
+    bool mVoicebankRead = false;
     bool mGraphicsTestOpened = false;
     int mPort = 0;          // whose controls it shows
     int mCapture = -1;      // the input (kInputs) waiting for a key or controller input, -1: none

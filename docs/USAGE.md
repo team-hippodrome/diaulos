@@ -136,10 +136,14 @@ anti-aliasing and Smooth motion off, VSync and Keep full speed on).
   Tower) volumes.
 - **Sound**: on or off. **In the background**: keep playing or mute while another window is in front.
 - **Sound delay**: long helps when the sound crackles on a slow PC; it applies when the game starts.
-- **Original announcer**: **Replace** has your computer's own speech engine say every announcer line, in the text's
-  language. Diaulos makes the lines once, in the background (about a minute and 100 MB), and keeps them in `announcer/` in the
-  data folder; a line that is not ready yet plays as in the original. Windows and macOS use their built-in voices, Linux needs
-  eSpeak NG (the package `espeak-ng`), and Android has no support yet. It applies when the game starts.
+- **Original announcer**: **Replace** has a speech engine say every announcer line, in the text's language. Diaulos makes the
+  lines once, in the background (about a minute and 100 MB), and keeps them in `announcer/` in the data folder; a line that is
+  not ready yet plays as in the original. It applies when the game starts.
+- **Announcer voice**: what says those lines, and the lines of mods. **Computer** is your computer's own speech engine: Windows
+  and macOS have one built in, Linux needs eSpeak NG (the package `espeak-ng`), and Android has no support yet. **UTAU** is a
+  voicebank in the UTAU format that you provide: choose its folder. English lines need a voicebank with the Delta English
+  sound list, Japanese lines one with sounds named in kana; lines in other languages play as in the original. Diaulos comes with
+  no voicebank: follow the terms of the one you use.
 
 Stereo or mono is set in the game's own Options menu.
 

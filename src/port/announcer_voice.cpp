@@ -1,9 +1,11 @@
 // The announcer spoken by a speech engine (announcer_voice.h): settings, the saved lines, the worker that makes them,
 // and playing them.
 //
-// Settings: gAnnouncer.ReplaceAll (0: only mods' lines; 1: every line) and gAnnouncer.Engine (AnnouncerEngine).
-// Tests: PORT_ANNOUNCER_REPLACE=0/1; PORT_ANNOUNCER_WAIT=1 makes a missing line when the game asks for it instead of
-// playing the recording; PORT_ANNOUNCER_TEST_LINE=<hex id>=<text> is a mod's line; PORT_TRACE_ANNOUNCER=1 logs.
+// Settings: gAnnouncer.ReplaceAll (0: only mods' lines; 1: every line), gAnnouncer.Engine (AnnouncerEngine) and
+// gAnnouncer.Voicebank (the UTAU voicebank's folder).
+// Tests: PORT_ANNOUNCER_REPLACE=0/1; PORT_ANNOUNCER_VOICEBANK=<folder> (and that engine);
+// PORT_ANNOUNCER_WAIT=1 makes a missing line when the game asks for it instead of playing the recording;
+// PORT_ANNOUNCER_TEST_LINE=<hex id>=<text> is a mod's line; PORT_TRACE_ANNOUNCER=1 logs.
 #include "announcer_voice.h"
 
 #include <SDL3/SDL.h>
@@ -26,6 +28,7 @@
 namespace fs = std::filesystem;
 
 extern "C" int CVarGetInteger(const char* name, int defaultValue);
+extern "C" const char* CVarGetString(const char* name, const char* defaultValue);
 
 namespace Port {
 std::string AppPath(const char* name); // Engine.cpp: a file in the data folder
@@ -47,6 +50,7 @@ struct Job {
     std::string text, language;
     fs::path file;
     int engine;
+    fs::path voicebank;
 };
 
 // Lives as long as the process: the worker may still be running when the game ends.
@@ -58,6 +62,7 @@ struct State {
     bool workerStarted = false;
     std::map<uint32_t, Port::AnnouncerModLine> modLines;
     int engine = Port::kAnnouncerSystem;
+    fs::path voicebank;
     bool replaceAll = false;
 
     std::mutex playLock;
@@ -91,19 +96,19 @@ template <class T> const T* InLanguage(const std::map<std::string, T>& by, const
     return it != by.end() ? &it->second : nullptr;
 }
 
-const char* EngineFolder(int engine) {
-    return engine == Port::kAnnouncerUtau ? "utau" : "system";
+std::string Hash(const std::string& s) {
+    uint64_t hash = 14695981039346656037ull; // FNV-1a
+    for (const char c : s) hash = (hash ^ (unsigned char)c) * 1099511628211ull;
+    char name[20];
+    snprintf(name, sizeof name, "%016llx", (unsigned long long)hash);
+    return name;
 }
 
 // Where the line is kept. The name holds a hash of what was said, so a changed text is a new file.
-fs::path FileFor(int engine, const std::string& language, const std::string& text) {
-    uint64_t hash = 14695981039346656037ull; // FNV-1a
-    for (const char c : std::to_string(kVoiceVersion) + "\n" + text) {
-        hash = (hash ^ (unsigned char)c) * 1099511628211ull;
-    }
-    char name[32];
-    snprintf(name, sizeof name, "%016llx.wav", (unsigned long long)hash);
-    return fs::u8path(Port::AppPath("announcer")) / EngineFolder(engine) / language / name;
+fs::path FileFor(const Job& job) {
+    const std::string voice = job.engine == Port::kAnnouncerUtau ? "utau-" + Hash(Utf8(job.voicebank)).substr(0, 8) : "system";
+    return fs::u8path(Port::AppPath("announcer")) / voice / job.language /
+           (Hash(std::to_string(kVoiceVersion) + "\n" + job.text) + ".wav");
 }
 
 std::string Make(const Job& job) {
@@ -111,8 +116,13 @@ std::string Make(const Job& job) {
     fs::create_directories(job.file.parent_path(), ec);
     fs::path part = job.file; // (renamed when complete: a line cut short by quitting is never kept)
     part.replace_extension(".part.wav");
-    std::string error = job.engine == Port::kAnnouncerSystem ? Port::SpeakWithSystemVoice(job.text, job.language, part)
-                                                             : "this engine is not available";
+    std::string error;
+    {
+        static std::mutex one; // (PORT_ANNOUNCER_WAIT makes lines on the game's thread too)
+        std::lock_guard<std::mutex> lock(one);
+        error = job.engine == Port::kAnnouncerUtau ? Port::SpeakWithUtauVoice(job.text, job.language, job.voicebank, part)
+                                                   : Port::SpeakWithSystemVoice(job.text, job.language, part);
+    }
     if (error.empty()) {
         fs::rename(part, job.file, ec);
         if (ec) error = ec.message();
@@ -167,7 +177,7 @@ void Queue(State& s, Job job, bool first) {
 // What an engine says for a line, with no text for nothing. (The lock is held.)
 Job JobFor(const State& s, uint32_t id) {
     const std::string own = Port::AnnouncerScriptLanguage();
-    Job job{ "", own, {}, s.engine };
+    Job job{ "", own, {}, s.engine, s.voicebank };
     if (const auto it = s.modLines.find(id); it != s.modLines.end()) {
         for (const std::string& language : { own, std::string("en") }) { // the player's language first, then English
             for (const auto* by : { &it->second.say, &it->second.text }) {
@@ -185,7 +195,7 @@ Job JobFor(const State& s, uint32_t id) {
 #endif
         job.text = Port::AnnouncerScript(id, kana);
     }
-    if (!job.text.empty()) job.file = FileFor(job.engine, job.language, job.text);
+    if (!job.text.empty()) job.file = FileFor(job);
     return job;
 }
 
@@ -286,6 +296,9 @@ void ApplyAnnouncerVoice() {
     const char* replace = getenv("PORT_ANNOUNCER_REPLACE");
     s.replaceAll = (replace != nullptr ? atoi(replace) : CVarGetInteger("gAnnouncer.ReplaceAll", 0)) != 0;
     s.engine = CVarGetInteger("gAnnouncer.Engine", kAnnouncerSystem) == kAnnouncerUtau ? kAnnouncerUtau : kAnnouncerSystem;
+    const char* voicebank = getenv("PORT_ANNOUNCER_VOICEBANK");
+    s.voicebank = fs::u8path(voicebank != nullptr ? voicebank : CVarGetString("gAnnouncer.Voicebank", ""));
+    if (voicebank != nullptr) s.engine = kAnnouncerUtau;
     ReadTestLine();
     QueueMissing(s);
 }

@@ -33,6 +33,7 @@ float Port_AnnouncerFade(void);
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace Port {
 
@@ -56,6 +57,10 @@ enum AnnouncerEngine { kAnnouncerSystem = 0, kAnnouncerUtau = 1 };
 
 // Speaks `text` into the .wav file `out`; "" when done, else why not. Runs on the worker thread.
 std::string SpeakWithSystemVoice(const std::string& text, const std::string& language, const std::filesystem::path& out);
+std::string SpeakWithUtauVoice(const std::string& text, const std::string& language, const std::filesystem::path& voicebank,
+                               const std::filesystem::path& out);
+// The languages ("en", "jp") a voicebank can say, none when the folder has no usable one
+std::vector<std::string> UtauVoicebankLanguages(const std::filesystem::path& voicebank);
 
 } // namespace Port
 #endif
