@@ -103,6 +103,10 @@ bool AnyRomAllowed() {
     return any;
 }
 
+bool IsKnownDump(const std::string& sha1) {
+    return sha1 == Port::kRomSha1 || sha1 == Port::kDebugMenuRomSha1 || sha1 == Port::kEuropeanRomSha1;
+}
+
 } // namespace
 
 namespace Port {
@@ -134,7 +138,7 @@ std::string CheckRomDump(const uint8_t* data, size_t size) {
         return "";
     }
     const std::string sha1 = size == kRomSize ? Sha1Hex(data, size) : "";
-    if (sha1 != kRomSha1 && sha1 != kDebugMenuRomSha1) {
+    if (!IsKnownDump(sha1)) {
         return "Not the original dump";
     }
     return "";
@@ -152,7 +156,7 @@ std::string CheckRomDumpFile(const std::string& path) {
     const long size = ftell(f);
     fclose(f);
     const std::string sha1 = size == (long)kRomSize ? Sha1HexFile(path) : "";
-    if (sha1 != kRomSha1 && sha1 != kDebugMenuRomSha1) {
+    if (!IsKnownDump(sha1)) {
         return "Not the original dump";
     }
     return "";

@@ -326,7 +326,8 @@ std::vector<uint8_t> ReadFile(const std::string& path, size_t maxBytes = SIZE_MA
 
 // ---- checks and cartridge information --------------------------------------------------------------------------------
 
-// "" when the file is the Pokémon Stadium 2 (USA) ROM (rom_check.h) in .z64 byte order, else what is wrong with it
+// "" when the file is a Pokémon Stadium 2 ROM the game runs from, USA or Europe (rom_check.h), in .z64 byte order, else
+// what is wrong with it
 std::string CheckRom(const std::string& path) {
     if (path.empty()) {
         return Tr("No ROM loaded");
@@ -448,8 +449,15 @@ std::string PromptText(const char* id, const std::string& lang, const std::strin
 }
 
 // the label for a ROM CheckRom accepted
-std::string RomLabel() {
-    return "Pokémon Stadium 2 (USA)";
+std::string RomLabel(const std::string& path) {
+    static std::string sPath;
+    static bool sEuropean = false;
+    if (path != sPath) { // (this runs every frame)
+        sPath = path;
+        const std::vector<uint8_t> h = ReadFile(path, 0x40);
+        sEuropean = h.size() >= 0x40 && memcmp(h.data() + 0x3B, "NP3P", 4) == 0;
+    }
+    return sEuropean ? "Pokémon Stadium 2 (Europe)" : "Pokémon Stadium 2 (USA)";
 }
 
 struct CartInfo {
@@ -1535,7 +1543,7 @@ class LauncherWindow : public Ship::GuiWindow {
         float ly = y + 56;
         Section(lx, ly, colW, Tr("SETUP"));
         ly += 26;
-        if (mCheckRom.empty()) ly += StatusLine(lx, ly, colW, Theme::green, TrF("Stadium 2 ROM: {0}, the expected dump.", RomLabel()));
+        if (mCheckRom.empty()) ly += StatusLine(lx, ly, colW, Theme::green, TrF("Stadium 2 ROM: {0}, the expected dump.", RomLabel(s.rom)));
         else ly += StatusLine(lx, ly, colW, Theme::red, TrF("Stadium 2 ROM: {0}", s.rom.empty() ? std::string(Tr("none chosen yet.")) : mCheckRom));
         int shown = 0;
         for (const auto& e : mCheck.errors) if (shown++ < 3) ly += StatusLine(lx, ly, colW, Theme::red, e);
@@ -3767,7 +3775,7 @@ class LauncherWindow : public Ship::GuiWindow {
         Image("n64", x + 24, y + 20, 124, 80);
 
         std::string romError = CheckRom(s.rom);
-        Fit(x + 168, y + 22, 230, romError.empty() ? RomLabel() : (s.rom.empty() ? Tr("No Stadium 2 ROM") : FileName(s.rom)),
+        Fit(x + 168, y + 22, 230, romError.empty() ? RomLabel(s.rom) : (s.rom.empty() ? Tr("No Stadium 2 ROM") : FileName(s.rom)),
              gFonts.game);
         if (romError.empty()) {
             dl->AddCircleFilled(P(x + 406, y + 33), 4 * mScale, Hex(Theme::green));
@@ -4184,7 +4192,7 @@ class LauncherWindow : public Ship::GuiWindow {
         dl->AddRect(P(cx, cy), P(cx + cw, cy + ch), Hex(Theme::cardBorder), 10 * mScale);
         Image("n64", cx + (cw - 190) / 2, cy + 50, 190, 134);
         std::string romError = CheckRom(s.rom);
-        Fit(cx + 24, cy + 228, cw - 48, romError.empty() ? RomLabel() : (s.rom.empty() ? Tr("No Stadium 2 ROM") : FileName(s.rom)),
+        Fit(cx + 24, cy + 228, cw - 48, romError.empty() ? RomLabel(s.rom) : (s.rom.empty() ? Tr("No Stadium 2 ROM") : FileName(s.rom)),
              gFonts.title);
         dl->AddCircleFilled(P(cx + 30, cy + 272), 5 * mScale, Hex(romError.empty() ? Theme::green : Theme::red));
         Fit(cx + 42, cy + 263, cw - 60, romError.empty() ? Tr("ROM OK") : romError, gFonts.game, romError.empty() ? Theme::green : Theme::red);
