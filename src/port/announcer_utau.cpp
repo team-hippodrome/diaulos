@@ -10,6 +10,8 @@
 // oto.ini: "file.wav=alias,offset,consonant,cutoff,preutterance,overlap", in ms. In "tSA" the vowel starts at offset +
 // preutterance, in "A n" the consonant does; the sample ends `cutoff` before the file's end, or -cutoff after the offset
 // when negative.
+//
+// What is kept between lines is never freed: the worker can be in the middle of a line when the game exits.
 #include "announcer_voice.h"
 
 #include <SDL3/SDL.h>
@@ -231,7 +233,7 @@ struct Unit {
 
 // ARPAbet as Delta English has it, with what else a voicebank may call it
 const std::vector<std::string>* SoundOf(const std::string& phone) {
-    static const std::map<std::string, std::vector<std::string>> kSounds = {
+    static const auto& kSounds = *new std::map<std::string, std::vector<std::string>>{
         { "AA", { "A", "a" } }, { "AE", { "{" } },      { "AH", { "V", "@" } }, { "AH0", { "@", "V" } }, { "AO", { "O", "o" } },
         { "AW", { "aU" } },     { "AY", { "aI" } },     { "EH", { "E", "e" } }, { "ER", { "3" } },       { "EY", { "eI" } },
         { "IH", { "I" } },      { "IY", { "i" } },      { "OW", { "oU" } },     { "OY", { "OI" } },      { "UH", { "U" } },
@@ -252,7 +254,7 @@ bool IsVowel(const std::string& phone) {
 // Spelling rules for words the table lacks (names in mods): the longest pattern that fits, '$' at its end for the end of
 // the word. A mod can give an exact spelling in `say`.
 std::vector<std::string> Guess(const std::string& word) {
-    static const std::map<std::string, const char*> kRules = {
+    static const auto& kRules = *new std::map<std::string, const char*>{
         { "a", "AE" }, { "ai", "EY" }, { "ay", "EY" }, { "au", "AO" }, { "aw", "AO" }, { "ar", "AA R" }, { "air", "EH R" },
         { "all", "AO L" }, { "a$", "AH" }, { "b", "B" }, { "bb", "B" }, { "c", "K" }, { "ce", "S EH" }, { "ce$", "S" },
         { "ci", "S IH" }, { "cy", "S AY" }, { "ch", "CH" }, { "ck", "K" }, { "cc", "K" }, { "d", "D" }, { "dd", "D" },
@@ -301,8 +303,8 @@ std::vector<std::string> Guess(const std::string& word) {
 }
 
 std::vector<std::string> PhonesOf(const std::string& word) {
-    static const std::map<std::string, std::string> table = [] {
-        std::map<std::string, std::string> t;
+    static const auto& table = *[] {
+        auto& t = *new std::map<std::string, std::string>;
         std::string text;
         Port::ReadAppFile("translation/announcer_words.txt", text);
         std::istringstream lines(text);
@@ -311,7 +313,7 @@ std::vector<std::string> PhonesOf(const std::string& word) {
             if (line.empty() || line[0] == '#' || space == std::string::npos) continue;
             t[line.substr(0, space)] = line.substr(space + 1);
         }
-        return t;
+        return &t;
     }();
     const auto it = table.find(word);
     if (it == table.end()) return Guess(word);
@@ -690,7 +692,7 @@ bool Save(const std::vector<float>& x, const fs::path& file) {
 
 std::string Port::SpeakWithUtauVoice(const std::string& text, const std::string& language, const fs::path& folder, const fs::path& out) {
     if (language != "en" && language != "jp") return "a UTAU voicebank can say English and Japanese lines only";
-    static Voicebank bank; // (one thread makes the lines: the worker, or the game's in tests)
+    static Voicebank& bank = *new Voicebank; // (one thread makes the lines: the worker, or the game's in tests)
     if (bank.folder != folder) {
         bank = {};
         if (const std::string error = Load(bank, folder); !error.empty()) return error;
