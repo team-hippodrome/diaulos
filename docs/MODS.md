@@ -27,6 +27,8 @@ Debug, choose a trainer and press A. `[mods]` lines in the log name each mod fou
 
 ### species
 
+Required are `name`, `basis`, `types`, `abilities`, `baseStats`, `weight`, `model.file`, `animations` and `attachPoints`.
+
 The key is the name in lower case with only letters and digits (`KING COBRA` is `kingcobra`).
 
 | Key | Meaning |
@@ -34,8 +36,8 @@ The key is the name in lower case with only letters and digits (`KING COBRA` is 
 | `name` | at most 10 letters |
 | `basis` | a Stadium 2 Pokémon that lends its cry, shadow, cameras and effect timing |
 | `types`, `abilities`, `baseStats`, `weight`, `learnset` | as in Showdown; the simulator uses them |
-| `model` | `file` (.glb), `scale` (game units for one unit of the model; the animals are 60 to 85), `hover` (game units) |
-| `animations` | `idle`, `hit`, `faint`, `physical` are required; `sleep`, `sendOut`, `special`, `status` are optional |
+| `model` | `file` (.glb), `scale` (game units for one unit of the model, 1 if left out; the animals are 60 to 85), `hover` (game units) |
+| `animations` | `idle`, `hit`, `faint`, `physical` are required. Left out, `sleep` and `sendOut` are `idle`, `special` is `physical`, and `status` is `special` |
 | `moveAnimations` | a clip for one move, by the move's id |
 | `attachPoints` | the bones where effects start and land: `center` and `head` are required; `mouth`, `rightHand`, `leftHand`, `feet` (a list), `tail`, `body`, `headTop` |
 | `modelEffects` | `showDuring` / `hideDuring`: a `mesh`, a `clip` and optional `frames` |
@@ -68,8 +70,8 @@ stops with an error that names it.
 
 A binary glTF (.glb), Y up, looking along +Z, standing on Y = 0. Read are: triangle meshes, one skin (four weights a
 vertex), clips that move and turn bones, one base colour texture for each material. Normal and roughness maps are ignored.
-Textures have sides that are powers of two; larger ones are halved to 1024. Clips blend
-into each other over 6 frames.
+Textures have sides that are powers of two; larger ones are halved to 1024. Clips
+blend into each other over 6 frames.
 
 **Aim for fewer than 6,000 triangles.** This is advice, not a limit: the loader takes denser models and the engine can draw
 them. A low poly look suits the game, and it costs less on slower computers. Put fine detail
