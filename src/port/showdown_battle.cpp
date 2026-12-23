@@ -20,6 +20,9 @@
 // PORT_SHOWDOWN_SEED=a,b,c,d. For tests: PORT_SHOWDOWN_ON_GAP=continue (note the gap, take the simulator's state and
 // go on), PORT_SHOWDOWN_AUTO=1 (the COM plays 1P too), PORT_SHOWDOWN_FUZZ=<seed> (random moves, 5 PP each, and items
 // for every Pokémon), PORT_SHOWDOWN_GAP_AT=<turn> (a gap in that turn, to test the crash and the resuming).
+// PORT_SHOWDOWN_RULES=<file> fights with other rules (showdown_rules.cpp). The game's engine then plays nothing:
+// showdown_player.cpp shows each Log from its events. With it, PORT_SHOWDOWN_FUZZ picks Pokémon and abilities too, and
+// PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy only ones of these types; PORT_SHOWDOWN_TEAMS=<file> sets both teams.
 #include "showdown_battle.h"
 
 #include <SDL3/SDL.h>
@@ -37,7 +40,9 @@
 #include <vector>
 
 #include "replay_steer.h"
+#include "showdown_player.h"
 #include "showdown_replay.h"
+#include "showdown_rules.h"
 
 using nlohmann::json;
 namespace fs = std::filesystem;
@@ -52,11 +57,22 @@ int Port_BattleDebug_Active(void);
 int Port_MoveDebug_Active(void);
 int Port_TextToUtf8(const char* text, char* out, int size);
 void func_84138530(uint8_t side, uint8_t* row); // the HUD's copy of a party row
+void func_800619E8(uint8_t* row);               // a party row's stats from its species, level, DVs and Stat Exp
+char* func_800647C8(int species);
+uint8_t func_80062E10(uint8_t move); // its PP
+extern int32_t D_841951DC;           // the battle is over
+extern uint16_t D_841951C8;
+void func_841362C8(uint8_t side);
+uint8_t func_84134098(uint8_t side); // readies a side for a command: 1 it picks, 12 its move is set
+void func_841383B4(uint8_t first, uint8_t second, uint8_t midTurn); // asks for the commands
+void func_84134CBC(uint8_t side, uint8_t animation);
+void BattleRecord_AdvanceWriteSlot(void);
+void func_84137DB8(void); // plays what is written
+void func_8413D2E4(uint8_t winner);
 }
 
 namespace {
 
-constexpr const char* kFormat = "gen2stadiumou@@@!Team Preview";
 constexpr const char* kPlayer[2] = { "1P", "2P" };
 constexpr const char* kSide[2] = { "p1", "p2" };
 constexpr int kTeamBytes = 0x4E0;
@@ -241,8 +257,11 @@ class Simulator {
 
 // ---- the battle ----
 
+ShowdownRules::Rules sRules; // what the battle is fought with
+
 struct Session {
     bool active = false;
+    bool leadsRead = false; // the first Log is in
     bool settledOnce = false;
     bool over = false;
     bool resuming = false; // the engine starts from the simulator's state, not from a fresh battle
@@ -252,9 +271,12 @@ struct Session {
     std::array<std::vector<int>, 2> rows;               // the simulator's team index -> party row
     std::vector<ShowdownResidual> residual;
     std::array<std::vector<int>, 2> hpValues; // every HP the Log's events give each side
+    std::array<std::array<std::string, 6>, 2> abilities; // by party row
     ShowdownBattleSetup setup{};
     std::string startBlock; // the battle block's teams as they were at the start (hex)
-    json suspend;           // the record on disk
+    std::string rulesFile;
+    std::ofstream shown; // every line the battle screen says, for reading after a test
+    json suspend; // the record on disk
     int gaps = 0, notes = 0;
     struct Struggle {
         uint8_t* row = nullptr; // the party row that has to
@@ -340,6 +362,70 @@ void Gap(const std::string& what) {
 
 // ---- teams ----
 
+std::string AbilityOf(int side, int row) {
+    return s.abilities[side][row].empty() ? "No Ability" : s.abilities[side][row];
+}
+
+void SetSpecies(uint8_t* row, int species) {
+    row[0] = (uint8_t)species;
+    memset(row + 0x34, 0, 11);
+    strncpy(reinterpret_cast<char*>(row + 0x34), func_800647C8(species), 10);
+    func_800619E8(row);
+    Put(row, 0x26, U16(row, 0x28));
+}
+
+void SetMove(uint8_t* row, int slot, int move) {
+    row[2 + slot] = (uint8_t)move;
+    row[0x18 + slot] = move != 0 ? func_80062E10((uint8_t)move) : 0;
+}
+
+// Test aid (PORT_SHOWDOWN_TEAMS=<file>): { "1P": [ { "species", "moves", "item", "ability" }, ... ], "2P": [ ... ] } in
+// the simulator's names, over the first Pokémon of the teams brought
+void LoadTeams(const char* path) {
+    try {
+        std::ifstream in(fs::u8path(path), std::ios::binary);
+        const json file = json::parse(in);
+        for (int side = 0; side < 2; side++) {
+            uint8_t* team = D_841951F8[side];
+            int i = 0;
+            for (const json& mon : file.value(kPlayer[side], json::array())) {
+                if (i == 6) break;
+                uint8_t* row = RowOf(side, i);
+                if (i >= team[8]) memcpy(row, RowOf(side, 0), 0x58);
+                SetSpecies(row, Names::FindSpecies(mon.at("species")));
+                for (int m = 0; m < 4; m++)
+                    SetMove(row, m, m < (int)mon.at("moves").size() ? Names::FindMove(mon["moves"][m]) : 0);
+                row[1] = (uint8_t)sRules.FindItem(mon.value("item", ""));
+                s.abilities[side][i++] = mon.value("ability", "");
+            }
+            if (i > 0) team[7] = team[8] = (uint8_t)i;
+        }
+    } catch (const json::exception& e) {
+        Crash(std::string("the teams file is not usable: ") + e.what(), false);
+    }
+}
+
+// A rules file's battle: what the teams have that does not exist there is left out, and abilities are given
+void ApplyRules() {
+    for (int side = 0; side < 2; side++) {
+        for (int i = 0; i < D_841951F8[side][8]; i++) {
+            uint8_t* row = RowOf(side, i);
+            const auto mon = sRules.species.find(Names::SpeciesId(row[0]));
+            if (mon == sRules.species.end())
+                Crash(Names::SpeciesId(row[0]) + " does not exist in " + sRules.name, false);
+            int kept = 0;
+            for (int m = 0; m < 4; m++) {
+                if (row[2 + m] == 0 || !sRules.HasMove(row[2 + m])) continue;
+                row[2 + kept] = row[2 + m];
+                row[0x18 + kept++] = row[0x18 + m];
+            }
+            for (; kept < 4; kept++) row[2 + kept] = row[0x18 + kept] = 0;
+            if (sRules.ItemName(row[1]).empty()) row[1] = 0;
+            if (s.abilities[side][i].empty() && !mon->second.abilities.empty()) s.abilities[side][i] = mon->second.abilities[0];
+        }
+    }
+}
+
 std::string NameOf(int side, const uint8_t* row, const std::vector<std::string>& used) {
     char text[64] = "";
     Port_TextToUtf8(reinterpret_cast<const char*>(row + 0x34), text, sizeof text);
@@ -388,8 +474,8 @@ json TeamOf(int side) {
         const bool shiny = def == 10 && spe == 10 && spc == 10 && (atk & 2) != 0;
         out.push_back({ { "name", name },
                         { "species", Names::SpeciesId(row[0]) },
-                        { "item", Names::ItemId(row[1]) },
-                        { "ability", "No Ability" },
+                        { "item", sRules.ItemName(row[1]) },
+                        { "ability", AbilityOf(side, rowIndex) },
                         { "moves", moves },
                         { "pp", pp },
                         { "ppUps", ppUps },
@@ -410,20 +496,34 @@ void Fuzz(uint32_t seed) {
         seed = seed * 1664525u + 1013904223u;
         return (int)((seed >> 16) % n);
     };
+    // (under a rules file also Pokémon and abilities; PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy: only of these types)
+    std::vector<int> species;
+    const char* types = getenv("PORT_SHOWDOWN_FUZZ_TYPES");
+    for (auto& mon : sRules.species)
+        for (auto& type : mon.second.types)
+            if (types == nullptr || strstr(types, type.c_str()) != nullptr) {
+                species.push_back(Names::FindSpecies(mon.first));
+                break;
+            }
     for (int side = 0; side < 2; side++) {
         for (int i = 0; i < D_841951F8[side][8]; i++) {
             uint8_t* row = RowOf(side, i);
+            if (!species.empty()) {
+                SetSpecies(row, species[next((int)species.size())]);
+                const auto& abilities = sRules.species[Names::SpeciesId(row[0])].abilities;
+                s.abilities[side][i] = abilities.empty() ? "" : abilities[next((int)abilities.size())];
+            }
             for (int m = 0; m < 4; m++) {
                 int move;
                 do {
                     move = 1 + next(251);
-                } while (move == 165 || memchr(row + 2, move, m) != nullptr); // (165: Struggle)
+                } while (move == 165 || !sRules.HasMove(move) || memchr(row + 2, move, m) != nullptr); // (165: Struggle)
                 row[2 + m] = (uint8_t)move;
                 row[0x18 + m] = move == 166 ? 1 : 5; // (166: Sketch)
             }
             do {
                 row[1] = (uint8_t)next(256);
-            } while (row[1] != 0 && Names::ItemId(row[1]).empty());
+            } while (row[1] != 0 && sRules.ItemName(row[1]).empty() && !(sRules.items.empty() && !sRules.native));
         }
     }
 }
@@ -653,7 +753,7 @@ void Steer() {
                 if (target.contains("encore")) actions[actor].Set("encore", Names::FindMove(target["encore"].value("move", "")));
             }
             if (what == "typechange" && actor >= 0 && Effect(actions[actor].move).rfind("conversion", 0) == 0 && e.contains("args"))
-                actions[actor].Set("conv2", Names::TypeId(e["args"][0].get<std::string>()));
+                actions[actor].Set("conv2", ShowdownRules::TypeId(e["args"][0].get<std::string>()));
         } else if (type == "-end") {
             const std::string what = Effect(Text(e, "effect"));
             if (what == "confusion" && !HasTag(e, "silent")) {
@@ -814,7 +914,9 @@ class Sync {
         }
         for (const json& mon : data["pokemon"]) Mon(side, mon, activeRow);
         if (mOver) return;
-        const json& conditions = data["sideConditions"];
+        // (Gen 1's screens and mist go with the Pokémon, Gen 7's Mist is on the side)
+        json conditions = data["sideConditions"];
+        if (active.is_number() && !sRules.native) conditions.update(data["pokemon"][active.get<int>()]["volatiles"]);
         const std::string who = kPlayer[side];
         Bit(team[0xB], 0x01, conditions.contains("spikes"), who + "'s side has Spikes");
         static const struct {
@@ -834,11 +936,12 @@ class Sync {
         uint8_t* state = row == activeRow ? D_84195208[side] : nullptr;
         const std::string who = std::string(kPlayer[side]) + "'s " + mon.value("name", "");
 
+        const bool native = sRules.native; // (the events of other rules do not tell stats and PP: taken over)
         Value16(data, 0x28, mon["maxhp"].get<int>(), who + "'s maximum HP", true);
         if (!mon.value("transformed", false)) {
             static const char* const kStats[5] = { "atk", "def", "spe", "spa", "spd" };
             for (int k = 0; k < 5; k++)
-                Value16(data, 0x2A + k * 2, mon["stats"][kStats[k]].get<int>(), who + "'s " + kStats[k] + " stat", true);
+                Value16(data, 0x2A + k * 2, mon["stats"][kStats[k]].get<int>(), who + "'s " + kStats[k] + " stat", native);
         }
         const std::string game = StatusOf(data, state), api = mon.value("status", "");
         Value16(data, 0x26, mon["hp"].get<int>(), who + "'s HP", true);
@@ -847,9 +950,9 @@ class Sync {
         if (mWrite) WriteStatus(mon, data, state, api);
         else if (api == "slp" && game == "slp" && (data[0x24] & 7) != Number(mon["statusState"], "time", data[0x24] & 7))
             Differ(who + "'s turns of sleep", std::to_string(data[0x24] & 7), std::to_string(Number(mon["statusState"], "time", 0)), false);
-        if (const std::string item = mon.value("item", ""); item != Names::ItemId(data[1])) {
-            Differ(who + "'s item", Names::ItemId(data[1]).empty() ? "none" : Names::ItemId(data[1]), item.empty() ? "none" : item, true);
-            if (mWrite) data[1] = (uint8_t)Names::FindItem(item);
+        if (const std::string item = mon.value("item", ""); item != sRules.ItemName(data[1])) {
+            Differ(who + "'s item", sRules.ItemName(data[1]).empty() ? "none" : sRules.ItemName(data[1]), item.empty() ? "none" : item, true);
+            if (mWrite) data[1] = (uint8_t)sRules.FindItem(item);
         }
         Moves(mon, data, state, who);
         if (state != nullptr) Active(side, mon, state, who);
@@ -864,6 +967,12 @@ class Sync {
         if (volatiles.contains("residualdmg")) state[0x14] = (uint8_t)Number(volatiles["residualdmg"], "counter", state[0x14]);
     }
 
+    // PP: the events of other rules do not tell them, they are just taken over
+    void Pp(uint8_t& game, int left, const std::string& what) {
+        if (sRules.native) Value(game, left | (game & 0xC0), what, true);
+        else if (mWrite) game = (uint8_t)(left | (game & 0xC0));
+    }
+
     void Moves(const json& mon, uint8_t* data, uint8_t* state, const std::string& who) {
         int slot = 0;
         for (const json& move : mon["moves"]) {
@@ -874,14 +983,14 @@ class Sync {
             const bool copied = move.value("virtual", false); // by Mimic or Transform: only the battle state has it
             if (copied) {
                 if (state == nullptr) continue;
-                Value(state[5 + m], Names::FindMove(move.value("id", "")), who + "'s move " + std::to_string(m + 1), true);
-                Value(state[9 + m], left | (state[9 + m] & 0xC0), what, true);
+                Value(state[5 + m], Names::FindMove(move.value("id", "")), who + "'s move " + std::to_string(m + 1), sRules.native);
+                Pp(state[9 + m], left, what);
                 continue;
             }
-            Value(data[0x18 + m], left | (data[0x18 + m] & 0xC0), what, true);
+            Pp(data[0x18 + m], left, what);
             if (state != nullptr) {
                 if (mWrite) state[5 + m] = data[2 + m];
-                Value(state[9 + m], left | (state[9 + m] & 0xC0), what + " (battle)", true);
+                Pp(state[9 + m], left, what + " (battle)");
             }
         }
     }
@@ -897,11 +1006,12 @@ class Sync {
     }
 
     void Active(int side, const json& mon, uint8_t* state, const std::string& who) {
-        const json& volatiles = mon["volatiles"];
+        json volatiles = mon["volatiles"];
+        if (mState["sides"][side]["sideConditions"].contains("mist")) volatiles["mist"] = json::object();
         for (int k = 0; k < 7; k++)
             Value(state[0x1E + k], 7 + mon["boosts"][kStages[k]].get<int>(), who + "'s " + kStages[k] + " stage", true);
-        const int type1 = Names::TypeId(mon["types"][0].get<std::string>());
-        const int type2 = Names::TypeId(mon["types"].back().get<std::string>());
+        const int type1 = ShowdownRules::TypeId(mon["types"][0].get<std::string>());
+        const int type2 = ShowdownRules::TypeId(mon["types"].back().get<std::string>());
         if (type1 >= 0) Value(state[1], type1, who + "'s first type", true);
         if (type2 >= 0) Value(state[2], type2, who + "'s second type", true);
         Value(state[0], Names::FindSpecies(mon.value("species", "")), who + "'s species", true);
@@ -920,9 +1030,10 @@ class Sync {
             if (!(rampageEnds && f.bit == 0x80 && f.at == 0xF)) Bit(state[f.at], f.bit, volatiles.contains(f.id), who + " has " + f.what);
         for (const Flag& f : kHiddenFlags) Bit(state[f.at], f.bit, volatiles.contains(f.id), who + " has " + f.what, false);
         // (the game has Lock-On on the target and Mean Look on the user, the simulator the other way round)
-        Bit(D_84195208[1 - side][0x11], 0x80, volatiles.contains("trapped"), who + " has no way to escape", false);
+        if (sRules.native) Bit(D_84195208[1 - side][0x11], 0x80, volatiles.contains("trapped"), who + " has no way to escape", false);
         Bit(D_84195208[1 - side][0x11], 0x20, volatiles.contains("lockon"), who + " has taken aim", false);
-        const bool trapped = Trapped(volatiles), disabled = volatiles.contains("disable");
+        // (under other rules the request says who may switch: AskPhases)
+        const bool trapped = sRules.native && Trapped(volatiles), disabled = volatiles.contains("disable");
         if (trapped != (state[0x1B] > 0)) Differ(who + " is wrapped", trapped ? "no" : "yes", trapped ? "yes" : "no", true);
         if (disabled != ((state[0x15] & 0xF) > 0)) Differ(who + " has a disabled move", disabled ? "no" : "yes", disabled ? "yes" : "no", true);
         // counters the player cannot see
@@ -1024,7 +1135,7 @@ void Compare(const char* when, bool over = false) {
         s.notes += (int)compare.hidden.size();
         WriteNote("taken over, step " + std::to_string(Step()) + " turn " + std::to_string(Turn()) + ": " + Join(compare.hidden));
     }
-    if (Port_ReplaySteer_Unplayed(unplayed, sizeof unplayed) > 0) compare.shown.push_back(std::string("never played: ") + unplayed);
+    if (sRules.native && Port_ReplaySteer_Unplayed(unplayed, sizeof unplayed) > 0) compare.shown.push_back(std::string("never played: ") + unplayed);
     if (!compare.shown.empty()) Gap(std::string(when) + ": " + Join(compare.shown));
 }
 
@@ -1160,7 +1271,8 @@ void Port_ShowdownBattle_LoadRows(void) {
         return;
     }
     // (a new session, but for the battle Battle Debug set)
-    s.settledOnce = s.over = false;
+    s.settledOnce = s.over = s.leadsRead = false;
+    s.abilities = {};
     s.sent.clear();
     s.log = json();
     s.residual.clear();
@@ -1168,8 +1280,17 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.gaps = s.notes = 0;
     s.struggles = {};
     s.resuming = sResume.is_object();
+    s.shown = std::ofstream(Folder() / "shown.log", std::ios::binary | std::ios::trunc);
+    const char* rulesFile = getenv("PORT_SHOWDOWN_RULES");
+    s.rulesFile = s.resuming ? sResume.value("rules", "") : rulesFile != nullptr ? rulesFile : "";
+    sRules = {};
+    if (std::string problem; !s.rulesFile.empty() && !ShowdownRules::Load(s.rulesFile, sRules, problem)) Crash(problem, false);
     if (const char* fuzz = getenv("PORT_SHOWDOWN_FUZZ"); fuzz != nullptr && *fuzz && !s.resuming) {
         Fuzz((uint32_t)strtoul(fuzz, nullptr, 0));
+    }
+    if (!s.resuming) {
+        if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); teams != nullptr && *teams) LoadTeams(teams);
+        if (!sRules.native) ApplyRules();
     }
     s.startBlock = s.resuming ? sResume["block"].get<std::string>() : Hex(Battle(), 2 * kTeamBytes);
     std::string error;
@@ -1197,19 +1318,35 @@ void Port_ShowdownBattle_Start(unsigned seed) {
     char numbers[64];
     const char* chosen = getenv("PORT_SHOWDOWN_SEED");
     snprintf(numbers, sizeof numbers, "%u,%u,%u,%u", seed & 0xFFFF, seed >> 16, (seed * 2654435761u) >> 16, seed % 65521u);
-    const std::string start = json{ { "formatid", kFormat }, { "seed", chosen != nullptr && *chosen ? chosen : numbers } }.dump();
+    const std::string start = json{ { "formatid", sRules.format }, { "seed", chosen != nullptr && *chosen ? chosen : numbers } }.dump();
     WriteNote("---- a new battle: " + start);
     Send(">start " + start);
     const json teams[2] = { TeamOf(0), TeamOf(1) };
     for (int side = 0; side < 2; side++) {
         Send(std::string(">player ") + kSide[side] + " " + json{ { "name", kPlayer[side] }, { "team", teams[side] } }.dump(-1, ' ', false, json::error_handler_t::replace));
     }
+    if (sRules.native) return;
+    // the stats those rules give, before the Pokémon are seen
+    NextLog();
+    s.leadsRead = true;
+    for (int side = 0; side < 2; side++) {
+        for (const json& mon : s.log["endState"]["sides"][side]["pokemon"]) {
+            static const char* const kStats[5] = { "atk", "def", "spe", "spa", "spd" };
+            uint8_t* row = RowOf(side, s.rows[side][mon["index"].get<int>()]);
+            Put(row, 0x26, (uint16_t)mon["maxhp"].get<int>());
+            Put(row, 0x28, (uint16_t)mon["maxhp"].get<int>());
+            for (int k = 0; k < 5; k++) Put(row, 0x2A + k * 2, (uint16_t)mon["stats"][kStats[k]].get<int>());
+        }
+        func_84138530((uint8_t)side, D_84195200[side]);
+        for (const json& mon : s.log["endState"]["sides"][side]["pokemon"])
+            if (mon["index"] == 0) ShowdownPlayer::SetTypes(side, mon["types"].get<std::vector<std::string>>());
+    }
 }
 
 int Port_ShowdownBattle_Settle(void) {
     if (!s.active) return 0;
     if (!s.settledOnce && !s.resuming) {
-        NextLog(); // the leads
+        if (!s.leadsRead) NextLog(); // the leads
         const json& request = RequestOf(0);
         if (!request.is_object() || !request["side"]["pokemon"][0].contains("teamIndex")) {
             Crash("the simulator is too old: update pokemon-showdown-stateful and build it again (node build)", false);
@@ -1237,6 +1374,7 @@ int Port_ShowdownBattle_Settle(void) {
     HideDisabledPp();
     if (Text(s.log, "requestState") == "move" && Resumable()) { // a turn begins: a battle can be resumed from here
         s.suspend = { { "version", 1 },
+                      { "rules", s.rulesFile },
                       { "setup", { { "code", s.setup.code }, { "gym", s.setup.gym }, { "row", s.setup.row }, { "extra", s.setup.extra }, { "round2", s.setup.round2 }, { "stage", s.setup.stage } } },
                       { "block", s.startBlock },
                       { "sent", s.sent },
@@ -1254,9 +1392,69 @@ void Port_ShowdownBattle_Chosen(void) {
     for (int side = 0; side < 2; side++)
         if (!commands[side].empty()) Send(std::string(">") + kSide[side] + " " + commands[side]);
     NextLog();
-    Steer();
+    if (sRules.native) Steer(); // (else Port_ShowdownBattle_Run plays it)
     if (const char* turn = getenv("PORT_SHOWDOWN_GAP_AT"); turn != nullptr && *turn && Turn() == atoi(turn)) {
         Gap("a gap asked for by PORT_SHOWDOWN_GAP_AT");
+    }
+}
+
+// What func_841383B4 asks a side for: 1 a command, 5 a replacement, 12 nothing (it waits, or its move is set)
+static uint8_t AskPhase(int side) {
+    const json& request = RequestOf(side);
+    if (!request.is_object() || request.value("wait", false)) return 12;
+    if (request.contains("forceSwitch")) return request["forceSwitch"][0].get<bool>() ? 5 : 12;
+    const json& active = request["active"][0];
+    const bool trapped = active.value("trapped", false) || active.value("maybeTrapped", false);
+    uint8_t& flags = D_84195208[1 - side][0x11]; // (the game has it on the other Pokémon)
+    flags = (uint8_t)(trapped ? flags | 0x80 : flags & ~0x80);
+    return active.value("trapped", false) && active["moves"].size() == 1 && active["moves"][0].value("id", "") != "struggle" ? 12 : 1;
+}
+
+int Port_ShowdownBattle_PlaysEvents(void) {
+    return s.active && !sRules.native;
+}
+
+int Port_ShowdownBattle_MoveType(int move, int own) {
+    return Port_ShowdownBattle_PlaysEvents() && sRules.HasMove(move) ? sRules.moveTypes[move] : own;
+}
+
+int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
+    return Port_ShowdownBattle_PlaysEvents() && species < 252 ? sRules.speciesTypes[species][second] : own;
+}
+
+const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own) {
+    return Port_ShowdownBattle_PlaysEvents() ? sRules.typeChart.data() : own;
+}
+
+void Port_ShowdownBattle_Run(void) {
+    const ShowdownPlayer::Battle battle{ &sRules, &s.rows, [](const std::string& what) { Gap(what); },
+                                          [](const std::string& text) { s.shown << "turn " << Turn() << ": " << text << "\n" << std::flush; } };
+    if (!s.resuming) ShowdownPlayer::Play(battle, s.log, true);
+    while (s.active && D_841951DC == 0) {
+        const json& state = s.log["endState"];
+        if (state.value("ended", false)) {
+            const std::string winner = state.value("winner", "");
+            func_8413D2E4(winner == kPlayer[0] ? 0 : winner == kPlayer[1] ? 1 : 2); // (does not come back)
+            return;
+        }
+        // as func_841347A0 readies a turn
+        const bool turn = Text(s.log, "requestState") == "move";
+        for (int side = 0; side < 2; side++) {
+            if (turn) D_84195208[side][0x28] = 0;
+            D_841951F8[side][0x10] = 0;
+            if (turn) func_841362C8((uint8_t)side);
+            func_84134098((uint8_t)side);
+        }
+        D_841951C8 = 0;
+        const uint8_t phases[2] = { AskPhase(0), AskPhase(1) };
+        bool batonPass = false;
+        for (int side = 0; side < 2; side++) batonPass |= phases[side] == 5 && U16(D_84195200[side], 0x26) > 0;
+        func_841383B4(phases[0], phases[1], batonPass);
+        if (turn) {
+            func_84134CBC(0, 0x5A);
+            BattleRecord_AdvanceWriteSlot();
+        }
+        ShowdownPlayer::Play(battle, s.log, false);
     }
 }
 

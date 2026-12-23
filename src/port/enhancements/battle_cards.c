@@ -31,6 +31,7 @@
 #include "fragments/battle_order_select/fragment12.h" // the order screen's state (D_81407BB8)
 
 #include "enhancements/enhancements.h"
+#include "showdown_battle.h"
 #include "enhancements/battle_cards.h"
 #include "enhancements/card_models.h"
 
@@ -878,6 +879,7 @@ u8 PortEnh_HuType(u8 t) {
         case 0x07: return HU_TYPE_BUG;
         case 0x08: return HU_TYPE_GHOST;
         case 0x09: return HU_TYPE_STEEL;
+        case SHOWDOWN_TYPE_FAIRY: return HU_TYPE_FAIRY; // (a Showdown battle under later rules)
         case 0x14: return HU_TYPE_FIRE;
         case 0x15: return HU_TYPE_WATER;
         case 0x16: return HU_TYPE_GRASS;

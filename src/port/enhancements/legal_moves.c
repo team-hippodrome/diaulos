@@ -14,6 +14,7 @@
 // PCNY source: Bulbapedia, "List of PCNY event Pokémon distributions in Generation II" (one row per special move;
 // Shiny-only distributions add no move). Species = National Dex number, move = Gen 2 move id (text file 6 entry + 1).
 #include "global.h"
+#include "showdown_battle.h"
 
 extern u8 func_80063B7C(u8 species); // pre-evolution (0: none)
 extern s32 func_800643CC(s32 species, s32 move, s32 level);
@@ -162,6 +163,9 @@ static s32 PcnyEventMove(u8 species, u8 move) {
 }
 
 s32 Port_MoveIsLegal(s32 species, s32 move, s32 level) {
+    if (Port_ShowdownBattle_PlaysEvents()) { // under a rules file the Gen 2 learnsets say nothing
+        return TRUE;
+    }
     species &= 0xFF;
     move &= 0xFF;
     if (func_800643CC(species, move, level) != 0) {
