@@ -39,6 +39,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Delibird's Delivery can drop its cut Game Boy Advance and GameCube presents.
 - Mobile Stadium restored; with Pokemon Showdown replay support
 - Seeded Challenge Cup.
+- More presents in Delibird's Delivery, five of them cut from the original game.
 - Debug Menu Access.
 
 ## Acknowledgments
