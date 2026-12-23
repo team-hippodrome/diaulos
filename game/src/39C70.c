@@ -777,6 +777,12 @@ void func_8003BC48(void *arg0) {
     Geo_ProcessNodeChildren(arg0);
 }
 
+Gfx *Port_TestModelList(int modelId); // src/port/test_model.cpp
+// PORT: high-detail model test (src/port/gfx_translate.cpp): the display object being drawn, NULL outside models
+void *Port_TestCurrentModel(void) {
+    return D_8009491C != NULL && D_8009491C->modelId >= 0 ? D_8009491C : NULL;
+}
+
 void Geo_NodeModelPart(void *root) {
     MtxF matrix;
     S1_Color_RGBA8_u32 reset_color;
@@ -807,7 +813,23 @@ void Geo_NodeModelPart(void *root) {
             if (node->modelId >= 0) {
                 func_800707D0(node);
             }
-            Geo_ProcessNodeChildren(root);
+            // PORT: high-detail model test (src/port/test_model.cpp): another model in this one's place. Its own parts
+            // are still walked (animation, effect anchors), with their drawing off.
+            {
+                Gfx *testList = node->modelId >= 0 ? Port_TestModelList(node->modelId) : NULL;
+                s32 drawing = D_800949A0;
+                if (testList != NULL && drawing != 0 && !(D_801261A4 & 2) && D_801261B0.level > 0) {
+                    GeoRender_SubmitMaterial(1, D_80124F68.stack[D_80124F68.top]);
+                    gSPDisplayList(D_800D0510++, testList);
+                    ((SceneMaterialState *)D_801263A8)->unknown18 = NULL;
+                    ((SceneMaterialState *)D_801263A8)->unknown1C = NULL;
+                    ((SceneMaterialState *)D_801263A8)->unknown20 = NULL;
+                    GeoRender_ApplyMaterialState();
+                }
+                if (testList != NULL) D_800949A0 = 0;
+                Geo_ProcessNodeChildren(root);
+                D_800949A0 = drawing;
+            }
             if (node->modelId >= 0) {
                 func_80070860(node);
             }

@@ -9,6 +9,7 @@
 #include <port_compat.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include "port_platform.h"
 #include "interp.h"
@@ -281,9 +282,203 @@ void* TranslateMtx(const uint8_t* raw) {
     return out;
 }
 
+// ---- High-detail model test ----
+// PORT_TEST_MODEL_DETAIL=<n>[,<n>...] cuts every edge of a model's triangles into n parts, so each triangle becomes n * n
+// (n: 1 to 8, or a multiple of 8). The shape stays the same: this measures what a denser model costs, not how one looks.
+// With several numbers the game changes to the next one every PORT_TEST_MODEL_DETAIL_FRAMES drawn frames (default 60)
+// and starts over. The new vertices go in slots 64-127, which no Stadium 2 list uses, at most 64 per load as in a real
+// mesh. A triangle whose corners were loaded under different matrices (a joint) is left as it is.
+struct TestSlot {
+    uint8_t raw[16];
+    unsigned epoch;
+    bool valid;
+};
+TestSlot gTestSlots[64];
+unsigned gTestEpoch = 0;
+bool gTestModelList = false; // the list being translated belongs to a model
+} // namespace
+extern "C" int gTestDetailLevel;
+extern "C" int gTestDetailSplit, gTestDetailKept; // triangles translated since the last change: cut up, left whole
+int gTestDetailLevel = 1, gTestDetailSplit = 0, gTestDetailKept = 0;
+extern "C" void* Port_TestCurrentModel(void); // game/src/39C70.c
+namespace {
+
+void TestDetailUpdate() { // gLock held
+    static std::vector<int> levels;
+    static uint64_t period = 60;
+    static bool parsed = false;
+    if (!parsed) {
+        parsed = true;
+        if (const char* e = getenv("PORT_TEST_MODEL_DETAIL")) {
+            for (const char* p = e; *p;) {
+                char* end;
+                long v = strtol(p, &end, 10);
+                if (end == p) break;
+                if (v >= 1 && v <= 64 && (v <= 8 || v % 8 == 0)) levels.push_back((int)v);
+                p = *end == ',' ? end + 1 : end;
+            }
+        }
+        if (const char* e = getenv("PORT_TEST_MODEL_DETAIL_FRAMES")) period = std::max(1, atoi(e));
+    }
+    if (levels.empty()) return;
+    const int want = levels[(gFramesDone / period) % levels.size()];
+    if (want == gTestDetailLevel) return;
+    fprintf(stderr, "[detail-level] %d -> %d (triangles cut up %d, left whole %d)\n", gTestDetailLevel, want,
+            gTestDetailSplit, gTestDetailKept);
+    gTestDetailLevel = want;
+    gTestDetailSplit = gTestDetailKept = 0;
+    RetireArena();
+}
+
+struct TestVtx {
+    float pos[3], tc[2], cn[4];
+};
+
+TestVtx TestLoad(const uint8_t* raw, bool normals) {
+    TestVtx v;
+    for (int k = 0; k < 3; k++) v.pos[k] = (int16_t)Be16(raw + k * 2);
+    for (int k = 0; k < 2; k++) v.tc[k] = (int16_t)Be16(raw + 8 + k * 2);
+    for (int k = 0; k < 4; k++) v.cn[k] = normals && k < 3 ? (float)(int8_t)raw[12 + k] : (float)raw[12 + k];
+    return v;
+}
+
+// n <= 8: one load and n * n triangles
+void TestEmitPatch(std::vector<Gfx>& out, const TestVtx& a, const TestVtx& b, const TestVtx& c, int n, bool normals) {
+    const int count = (n + 1) * (n + 2) / 2;
+    Vtx* vtx = (Vtx*)Alloc((size_t)count * sizeof(Vtx));
+    int i = 0;
+    for (int row = 0; row <= n; row++) {
+        for (int col = 0; col <= n - row; col++, i++) {
+            const float fb = (float)col / n, fc = (float)row / n, fa = 1.0f - fb - fc;
+            auto mix = [&](float x, float y, float z) { return x * fa + y * fb + z * fc; };
+            int16_t* d = (int16_t*)&vtx[i];
+            int frac = 0; // the part of the position below 1, 5 bits each (interpreter.cpp, GfxSpVertex)
+            for (int k = 0; k < 3; k++) {
+                const int fixed = (int)lroundf(mix(a.pos[k], b.pos[k], c.pos[k]) * 32.0f);
+                d[k] = (int16_t)(fixed >> 5);
+                frac |= (fixed & 31) << (k * 5);
+            }
+            d[3] = (int16_t)frac;
+            for (int k = 0; k < 2; k++) d[4 + k] = (int16_t)lroundf(mix(a.tc[k], b.tc[k], c.tc[k]));
+            float cn[4];
+            for (int k = 0; k < 4; k++) cn[k] = mix(a.cn[k], b.cn[k], c.cn[k]);
+            if (normals) {
+                const float len = sqrtf(cn[0] * cn[0] + cn[1] * cn[1] + cn[2] * cn[2]);
+                if (len > 1.0f) for (int k = 0; k < 3; k++) cn[k] *= 127.0f / len;
+            }
+            for (int k = 0; k < 4; k++) ((uint8_t*)&vtx[i])[12 + k] = (uint8_t)(int)lroundf(cn[k]);
+        }
+    }
+    Gfx g;
+    memset(&g, 0, sizeof g);
+    g.words.w0 = 0x01000000u | (uint32_t)count << 12 | (uint32_t)(64 + count) << 1;
+    g.words.w1 = (uintptr_t)vtx;
+    out.push_back(g);
+    uint32_t held = 0;
+    auto tri = [&](int x, int y, int z) {
+        const uint32_t w = (uint32_t)(64 + x) << 17 | (uint32_t)(64 + y) << 9 | (uint32_t)(64 + z) << 1;
+        if (held == 0) {
+            held = w;
+            return;
+        }
+        g.words.w0 = 0x06000000u | held;
+        g.words.w1 = w;
+        out.push_back(g);
+        held = 0;
+    };
+    int start = 0;
+    for (int row = 0; row < n; row++) {
+        const int next = start + n - row + 1;
+        for (int col = 0; col < n - row; col++) {
+            tri(start + col, start + col + 1, next + col);
+            if (col + 1 < n - row) tri(start + col + 1, next + col + 1, next + col);
+        }
+        start = next;
+    }
+    if (held != 0) {
+        g.words.w0 = 0x05000000u | held;
+        g.words.w1 = 0;
+        out.push_back(g);
+    }
+}
+
+void TestEmitSplit(std::vector<Gfx>& out, const TestVtx& a, const TestVtx& b, const TestVtx& c, int n, bool normals) {
+    const int parts = n <= 8 ? 1 : n / 8, sub = n <= 8 ? n : 8;
+    auto at = [&](int col, int row) {
+        const float fb = (float)col / parts, fc = (float)row / parts, fa = 1.0f - fb - fc;
+        TestVtx v;
+        for (int k = 0; k < 9; k++) {
+            ((float*)&v)[k] = ((const float*)&a)[k] * fa + ((const float*)&b)[k] * fb + ((const float*)&c)[k] * fc;
+        }
+        return v;
+    };
+    for (int row = 0; row < parts; row++) {
+        for (int col = 0; col < parts - row; col++) {
+            TestEmitPatch(out, at(col, row), at(col + 1, row), at(col, row + 1), sub, normals);
+            if (col + 1 < parts - row) TestEmitPatch(out, at(col + 1, row), at(col + 1, row + 1), at(col, row + 1), sub, normals);
+        }
+    }
+}
+
+// w: a triangle's three slots as G_TRI1 packs them. False: draw it as it is.
+bool TestSplitTriangle(std::vector<Gfx>& out, uint32_t w) {
+    const TestSlot* v[3];
+    for (int k = 0; k < 3; k++) {
+        const uint32_t slot = ((w >> (16 - 8 * k)) & 0xFF) / 2;
+        if (slot >= 64 || !gTestSlots[slot].valid) return gTestDetailKept++, false;
+        v[k] = &gTestSlots[slot];
+    }
+    if (v[0]->epoch != v[1]->epoch || v[0]->epoch != v[2]->epoch) return gTestDetailKept++, false;
+    if (v[0]->epoch != gTestEpoch) return gTestDetailKept++, false; // (loaded under a matrix that is gone)
+    bool normals = true; // the colour bytes are a normal when all three are unit length
+    for (int k = 0; k < 3; k++) {
+        const int8_t* c = (const int8_t*)v[k]->raw + 12;
+        const float len = sqrtf((float)(c[0] * c[0] + c[1] * c[1] + c[2] * c[2]));
+        normals &= len > 115.0f && len < 135.0f;
+    }
+    TestEmitSplit(out, TestLoad(v[0]->raw, normals), TestLoad(v[1]->raw, normals), TestLoad(v[2]->raw, normals),
+                  gTestDetailLevel, normals);
+    gTestDetailSplit++;
+    return true;
+}
+
+// Called for each command of a model's list; true: the command was replaced.
+bool TestDetailCommand(std::vector<Gfx>& out, uint32_t w0, uint32_t w1, const void* vtx) {
+    const uint8_t op = w0 >> 24;
+    if (op == 0xDA || op == 0xD8) gTestEpoch++;
+    if (op == 0x01) {
+        const int n = (w0 >> 12) & 0xFF, first = (int)((w0 >> 1) & 0x7F) - n;
+        for (int i = 0; i < n; i++) {
+            if (first + i < 0 || first + i >= 64) continue;
+            TestSlot& t = gTestSlots[first + i];
+            t.valid = vtx != nullptr;
+            t.epoch = gTestEpoch;
+            if (vtx != nullptr) memcpy(t.raw, (const uint8_t*)vtx + i * 16, 16);
+        }
+    }
+    if (op == 0x02 && ((w0 & 0xFFFF) / 2) < 64) gTestSlots[(w0 & 0xFFFF) / 2].valid = false;
+    if (gTestDetailLevel <= 1 || (op != 0x05 && op != 0x06 && op != 0x07)) return false;
+    const uint32_t tris[2] = { w0 & 0xFFFFFF, w1 & 0xFFFFFF };
+    for (int k = 0; k < (op == 0x05 ? 1 : 2); k++) {
+        if (TestSplitTriangle(out, tris[k])) continue;
+        Gfx g;
+        memset(&g, 0, sizeof g);
+        g.words.w0 = 0x05000000u | tris[k];
+        out.push_back(g);
+    }
+    return true;
+}
+
+void TestInvalidateSlots() {
+    for (auto& t : gTestSlots) t.valid = false;
+}
+
 Gfx* TranslateList(const uint8_t* raw) {
     auto it = gCache.find(raw);
-    if (it != gCache.end()) return it->second;
+    if (it != gCache.end()) {
+        if (gTestModelList) TestInvalidateSlots(); // (it may load vertices of its own)
+        return it->second;
+    }
 
     std::vector<Gfx> out;
     out.reserve(64);
@@ -297,6 +492,10 @@ Gfx* TranslateList(const uint8_t* raw) {
         g.words.w0 = w0;
         g.words.w1 = w1;
         bool resolved;
+        if (gTestModelList) {
+            const void* t = op == 0x01 ? ResolveRaw(w1, &resolved) : nullptr;
+            if (TestDetailCommand(out, w0, w1, t != nullptr && resolved && InRaw(t) ? t : nullptr)) continue;
+        }
         switch (op) {
             case 0xDF: // G_ENDDL
                 ended = true;
@@ -512,6 +711,7 @@ void* Port_GfxPrepareDL(uintptr_t dl) {
         return nullptr;
     }
     std::lock_guard<std::mutex> g(gLock);
+    TestDetailUpdate();
     bool resolved;
     const void* p = (const void*)dl;
     if (dl < 0x100000000ull) {
@@ -531,7 +731,11 @@ void* Port_GfxPrepareDL(uintptr_t dl) {
                 fputc('\n', stderr);
             }
         }
-        return TranslateList((const uint8_t*)p);
+        gTestModelList = Port_TestCurrentModel() != nullptr;
+        TestInvalidateSlots();
+        Gfx* list = TranslateList((const uint8_t*)p);
+        gTestModelList = false;
+        return list;
     }
     if (InLiftedStorage(p)) FixLiftedList((Gfx*)p, 0); // Stadium Zero
     return (void*)p;

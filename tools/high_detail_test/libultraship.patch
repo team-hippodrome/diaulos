@@ -1,0 +1,120 @@
+diff --git a/include/fast/interpreter.h b/include/fast/interpreter.h
+index 6b655bcc..a90aeab1 100644
+--- a/include/fast/interpreter.h
++++ b/include/fast/interpreter.h
+@@ -266,7 +266,7 @@ struct RawTexMetadata {
+ };
+ 
+ #define MAX_LIGHTS 32
+-#define MAX_VERTICES 64
++#define MAX_VERTICES 128 // TEST: slots 64-127 hold the test mesh batches (gfx_translate.cpp, PORT_TEST_MODEL_DETAIL)
+ 
+ struct RSP {
+     float modelview_matrix_stack[11][4][4];
+diff --git a/src/fast/interpreter.cpp b/src/fast/interpreter.cpp
+index e3d1c47e..f3535338 100644
+--- a/src/fast/interpreter.cpp
++++ b/src/fast/interpreter.cpp
+@@ -752,6 +752,7 @@ uint64_t HashBytes(const uint8_t* p, size_t n, uint64_t seed) {
+ 
+ extern "C" uint64_t Port_ViTick();
+ 
++extern "C" int gTestDetailLevel; // TEST: src/port/gfx_translate.cpp
+ namespace {
+ using RenderClock = std::chrono::steady_clock;
+ struct RenderTiming {
+@@ -798,6 +799,12 @@ struct TimeRenderCall {
+ 
+ RenderTiming sUploadTiming, sDrawTiming, sShaderTiming;
+ size_t sTriangleCount = 0;
++// TEST: one picture's work, printed at its end with PORT_TRACE_RENDER_TIMING
++struct {
++    size_t vertices = 0, trianglesIn = 0, trianglesDrawn = 0;
++    unsigned drawCalls = 0, runs = 0, modelLists = 0;
++    double runMs = 0, listMs = 0, drawMs = 0, uploadMs = 0;
++} sPicture;
+ thread_local TextureCacheValue* sTextureUploadTarget = nullptr;
+ 
+ struct TextureUploadScope {
+@@ -829,7 +836,9 @@ void Interpreter::Flush() {
+         {
+             TimeRenderCall timer(sDrawTiming);
+             if (TraceRenderTiming()) sTriangleCount += mBufVboNumTris;
+-            mRapi->DrawTriangles(mBufVbo, mBufVboLen, mBufVboNumTris);
++            // TEST: PORT_TEST_NULL_DRAW=1 leaves the graphics API out: what is left is the interpreter's own time
++            static const bool sNullDraw = getenv("PORT_TEST_NULL_DRAW") != nullptr;
++            if (!sNullDraw) mRapi->DrawTriangles(mBufVbo, mBufVboLen, mBufVboNumTris);
+         }
+         mBufVboLen = 0;
+         mBufVboNumTris = 0;
+@@ -2529,6 +2538,7 @@ void Interpreter::AdjustWidthHeightForScale(uint32_t& width, uint32_t& height, u
+ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx* vertices) {
+     if ((uintptr_t)vertices < 0x10000) { return; } // PORT PATCH: unresolved N64 address, skip the command
+     if (PortTexLog()) { fprintf(stderr, "[tex] vtx n=%zu:", n_vertices); for (size_t q = 0; q < n_vertices && q < 4; q++) fprintf(stderr, " (%d,%d,%d st=%d,%d)", vertices[q].v.ob[0], vertices[q].v.ob[1], vertices[q].v.ob[2], vertices[q].v.tc[0], vertices[q].v.tc[1]); fputc(10, stderr); }
++    sPicture.vertices += n_vertices;
+     for (size_t i = 0; i < n_vertices; i++, dest_index++) {
+         const F3DVtx_t* v = &vertices[i].v;
+         const F3DVtx_tn* vn = &vertices[i].n;
+@@ -2538,14 +2548,18 @@ void Interpreter::GfxSpVertex(size_t n_vertices, size_t dest_index, const F3DVtx
+             return;
+         }
+ 
+-        float x = v->ob[0] * mRsp->MP_matrix[0][0] + v->ob[1] * mRsp->MP_matrix[1][0] +
+-                  v->ob[2] * mRsp->MP_matrix[2][0] + mRsp->MP_matrix[3][0];
+-        float y = v->ob[0] * mRsp->MP_matrix[0][1] + v->ob[1] * mRsp->MP_matrix[1][1] +
+-                  v->ob[2] * mRsp->MP_matrix[2][1] + mRsp->MP_matrix[3][1];
+-        float z = v->ob[0] * mRsp->MP_matrix[0][2] + v->ob[1] * mRsp->MP_matrix[1][2] +
+-                  v->ob[2] * mRsp->MP_matrix[2][2] + mRsp->MP_matrix[3][2];
+-        float w = v->ob[0] * mRsp->MP_matrix[0][3] + v->ob[1] * mRsp->MP_matrix[1][3] +
+-                  v->ob[2] * mRsp->MP_matrix[2][3] + mRsp->MP_matrix[3][3];
++        // TEST: the detail test's vertices (slots 64+) keep the part of their position below 1 in the unused flag field
++        const unsigned frac = dest_index >= 64 ? v->flag : 0;
++        const float ob[3] = { v->ob[0] + (frac & 31) / 32.0f, v->ob[1] + ((frac >> 5) & 31) / 32.0f,
++                              v->ob[2] + ((frac >> 10) & 31) / 32.0f };
++        float x = ob[0] * mRsp->MP_matrix[0][0] + ob[1] * mRsp->MP_matrix[1][0] + ob[2] * mRsp->MP_matrix[2][0] +
++                  mRsp->MP_matrix[3][0];
++        float y = ob[0] * mRsp->MP_matrix[0][1] + ob[1] * mRsp->MP_matrix[1][1] + ob[2] * mRsp->MP_matrix[2][1] +
++                  mRsp->MP_matrix[3][1];
++        float z = ob[0] * mRsp->MP_matrix[0][2] + ob[1] * mRsp->MP_matrix[1][2] + ob[2] * mRsp->MP_matrix[2][2] +
++                  mRsp->MP_matrix[3][2];
++        float w = ob[0] * mRsp->MP_matrix[0][3] + ob[1] * mRsp->MP_matrix[1][3] + ob[2] * mRsp->MP_matrix[2][3] +
++                  mRsp->MP_matrix[3][3];
+ 
+         float world_pos[3] = { 0.0 };
+         if (mRsp->geometry_mode & G_LIGHTING_POSITIONAL) {
+@@ -2827,6 +2841,7 @@ void Interpreter::GfxSpTri1(uint8_t vtx1_idx, uint8_t vtx2_idx, uint8_t vtx3_idx
+     struct LoadedVertex* v2 = &mRsp->loaded_vertices[vtx2_idx];
+     struct LoadedVertex* v3 = &mRsp->loaded_vertices[vtx3_idx];
+     struct LoadedVertex* v_arr[3] = { v1, v2, v3 };
++    sPicture.trianglesIn++;
+ 
+     // The RDP interpolates shade linearly in screen space (the shaders undo the GPU's perspective weighting of the
+     // shade inputs), so where the RSP splits a triangle changes the result. F3DEX2 clips a triangle that crosses the
+@@ -8352,6 +8367,13 @@ void Interpreter::Run(Gfx* commands, const std::unordered_map<Mtx*, MtxF>& mtx_r
+     if (traceTiming) {
+         const auto setupMs = std::chrono::duration<double, std::milli>(listStart - runStart).count();
+         const auto listMs = std::chrono::duration<double, std::milli>(RenderClock::now() - listStart).count();
++        sPicture.trianglesDrawn += sTriangleCount;
++        sPicture.runs++;
++        sPicture.drawCalls += sDrawTiming.calls;
++        sPicture.runMs += std::chrono::duration<double, std::milli>(RenderClock::now() - runStart).count();
++        sPicture.listMs += listMs;
++        sPicture.drawMs += sDrawTiming.ms;
++        sPicture.uploadMs += sUploadTiming.ms;
+         if (TraceRenderFrames()) {
+             fprintf(stderr, "[render] frame %llu setup=%.2f list=%.2f upload=%.2f/%u draw=%.2f/%u shader=%.2f/%u\n",
+                     (unsigned long long)Port_ViTick(), setupMs, listMs, sUploadTiming.ms, sUploadTiming.calls,
+@@ -8414,6 +8436,13 @@ void Interpreter::EndFrame() {
+         const auto presentMs = std::chrono::duration<double, std::milli>(RenderClock::now() - submitEnd).count();
+         const auto waitMs = std::chrono::duration<double, std::milli>(RenderClock::now() - presentEnd).count();
+         if (TraceRenderFrames()) {
++            fprintf(stderr, "[detail] frame %llu ms %.2f level %d t %.2f verts %zu tris %zu drawn %zu calls %u runs %u run %.3f list %.3f "
++                            "draw %.3f upload %.3f submit %.3f present %.3f\n",
++                    (unsigned long long)Port_ViTick(),
++                    std::chrono::duration<double, std::milli>(RenderClock::now().time_since_epoch()).count(), gTestDetailLevel, mReplayT, sPicture.vertices, sPicture.trianglesIn,
++                    sPicture.trianglesDrawn, sPicture.drawCalls, sPicture.runs, sPicture.runMs, sPicture.listMs, sPicture.drawMs,
++                    sPicture.uploadMs, submitMs, presentMs);
++            sPicture = {};
+             fprintf(stderr, "[render-end] frame %llu submit=%.2f present=%.2f swap_wait=%.2f\n",
+                     (unsigned long long)Port_ViTick(), submitMs, presentMs, waitMs);
+         }
