@@ -10,7 +10,7 @@ typedef struct unk_func_80071984_entry {
 } unk_func_80071984_entry;
 
 typedef struct unk_func_80071984 {
-    /* 0x000 */ unk_func_80071984_entry unk_000[0xE3];
+    /* 0x000 */ unk_func_80071984_entry unk_000[0xE3 + 4]; // PORT: + the Japanese My Room decorations (japanese_decor.h)
     /* 0xAA4 */ s32 unk_AA4;
 } unk_func_80071984;
 

@@ -79,6 +79,12 @@ int Port_SleepClause_Blocks(unsigned char side); // 1: the Sleep Clause makes a 
 int Port_Enh_MysteryGiftRollFixEnabled(void);
 void Port_Enh_SetMysteryGiftRollFixEnabled(int on);
 
+// My Room console: gEnhancements.MyRoomConsoleJapanese, OFF by default (PORT_MY_ROOM_CONSOLE_JAPANESE=0/1 overrides it).
+// On, and with a Japanese ROM: My Room draws the NES as the Famicom and the Super NES as the Super Famicom
+// (japanese_decor.c), read when the room opens. The Game Boy save and game are not changed.
+int Port_Enh_MyRoomConsoleJapanese(void);
+void Port_Enh_SetMyRoomConsoleJapanese(int on);
+
 // Mobile Stadium (the Japanese version's sixth main menu entry, in fragment 7): gEnhancements.MobileStadium, OFF by
 // default (PORT_MOBILE_STADIUM=0/1 overrides it). On: the main menu's MOBILE STADIUM entry is enabled and runs it.
 int Port_Enh_MobileStadiumEnabled(void);

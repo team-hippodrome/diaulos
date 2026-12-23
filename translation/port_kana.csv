@@ -4088,3 +4088,7 @@ PORT_MOBILE_HOWTO_ARCHIVE_NOTE,"ちゅうい：この じょうほうは モバ�
 きのうを きろくとして のこすために ほぞんして
 いますが、とうぜん これらの せつめいは どれも
 Diaulosには あてはまりません。",
+PORT_DECOR_FAMICOM,ファミコン,
+PORT_DECOR_SUPER_FAMICOM,スーファミ,
+PORT_DECOR_PIPPI_POSTER,PIPPIの ポスター,
+PORT_DECOR_PURIN_POSTER,PURINの ポスター,

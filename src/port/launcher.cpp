@@ -2834,6 +2834,16 @@ class LauncherWindow : public Ship::GuiWindow {
                 CVarSetInteger("gEnhancements.SharpPortraits", c == 0 ? 1 : 0);
                 CVarSave();
             }
+            {
+                // which console models (gEnhancements.MyRoomConsoleJapanese; japanese_decor.c)
+                Fit(lx, ry + 5, cx - lx - 8, Tr("My Room console"), gFonts.body);
+                c = Choice("my-room-console", { Tr("NES"), Tr("Famicom") }, Port_Enh_MyRoomConsoleJapanese() ? 1 : 0, cx, ry, 72);
+                const float hintH = Hint(tx, ry + 1, right - tx, 88,
+                     Tr("In My Room, the NES and Super NES become the Famicom and Super Famicom. Only Stadium 2 changes: "
+                     "the Game Boy games keep their own consoles. Needs a Japanese ROM beside the game's. NES by default."));
+                if (c >= 0) Port_Enh_SetMyRoomConsoleJapanese(c == 1);
+                ry += std::max(step, hintH + 14);
+            }
             c = row(Tr("GSC shiny colours\n(experimental)"), "gsc-shiny",
                     Tr("EXPERIMENTAL: shinies are recoloured from their Gold, Silver and Crystal shiny palettes "
                     "instead of Stadium 2's hue turn (a red Scyther). Some look wrong: a GB palette has two colours.\n"
@@ -2892,9 +2902,10 @@ class LauncherWindow : public Ship::GuiWindow {
                     Port_Enh_SleepClauseIgnoresRestEnabled() != 0);
             if (c >= 0) Port_Enh_SetSleepClauseIgnoresRestEnabled(c == 0);
             c = row(Tr("Mystery Gift rare gifts\nfix"), "mystery-gift-rolls",
-                    Tr("Mystery Gift rolls its gifts with the full random number, so every gift can come up at its "
+                    (std::string(Tr("Mystery Gift rolls its gifts with the full random number, so every gift can come up at its "
                     "intended odds. The original only ever reaches 256 outcomes: the Tentacool Doll and the Pikachu "
-                    "Bed can never be received. Also enables the Unown doll."),
+                    "Bed can never be received. Also enables the Unown doll.")) + " " +
+                     Tr("With a Japanese ROM beside the game's, two Japanese posters can come up too.")).c_str(),
                     Port_Enh_MysteryGiftRollFixEnabled() != 0);
             if (c >= 0) Port_Enh_SetMysteryGiftRollFixEnabled(c == 0);
             // last on the page: turning it off brings back the infinite continues glitch (ContinueGlitchWarning)

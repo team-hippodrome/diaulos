@@ -104,6 +104,14 @@ extern "C" void Port_Enh_SetMysteryGiftRollFixEnabled(int on) {
     SetSetting("gEnhancements.MysteryGiftRollFix", on);
 }
 
+extern "C" int Port_Enh_MyRoomConsoleJapanese(void) {
+    return Setting("PORT_MY_ROOM_CONSOLE_JAPANESE", "gEnhancements.MyRoomConsoleJapanese", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetMyRoomConsoleJapanese(int on) {
+    SetSetting("gEnhancements.MyRoomConsoleJapanese", on);
+}
+
 extern "C" int Port_Enh_MobileStadiumEnabled(void) {
     return Setting("PORT_MOBILE_STADIUM", "gEnhancements.MobileStadium", 0); // off by default (the spec)
 }
