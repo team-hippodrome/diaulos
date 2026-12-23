@@ -154,7 +154,7 @@ def make():
         for i in range(5):
             o = v3((i - 2) * 0.015, 0, 0.008 - abs(i - 2) * 0.007)
             b.cone(r["toes" + s] + o * 0.8, r["toes" + s] + o + v3(0, -0.002, 0.028), 0.014, 0.011, "toes" + s, 0.008, 1)
-    parts = [b.part("body", skin, 5200, cell=0.0085, softness=0.022, density=1.0)]
+    parts = [b.part("body", skin, 2300, cell=0.0085, softness=0.022, density=1.0)]
     # ears: long, leathery and cupped forward
     for s, x in (("L", 1), ("R", -1)):
         def ear(u, v, x=x):
@@ -168,19 +168,19 @@ def make():
             front = mix(v3(0.72, 0.47, 0.41), v3(0.52, 0.34, 0.29), smooth(0.25, 0.0, np.minimum(c.u, 1 - c.u)))
             d, e, _ = cells(c.p, 60, 2)
             return mix(back, front, c.inside if x > 0 else 1 - c.inside), 0.002 * smooth(0, 0.2, e)
-        parts.append(sheet(r, "ear" + s, ear, 8, 9, "ear" + s, ear_paint, thick=0.006, density=1.2))
-        parts.append(sphere(r, "eye" + s, (0.076 * x, 0.356, 0.660), 0.0165, "head", eye_paint, 7, density=2.0))
+        parts.append(sheet(r, "ear" + s, ear, 4, 5, "ear" + s, ear_paint, thick=0.006, density=1.2))
+        parts.append(sphere(r, "eye" + s, (0.076 * x, 0.356, 0.660), 0.0165, "head", eye_paint, 5, density=2.0))
         # three long digging claws and two small ones: the armadillo stands on their tips
         for i, (off, length, rad) in enumerate(((-0.024, 0.045, 0.007), (-0.010, 0.075, 0.011), (0.007, 0.085, 0.012), (0.023, 0.055, 0.008))):
             p0 = r["fingers" + s] + v3(off * x, -0.005, 0.018)
-            t = np.linspace(0, 1, 6)
+            t = np.linspace(0, 1, 4)
             pts = [p0 + v3(0, -0.045 * k ** 1.3 * length / 0.085, length * 0.62 * (k - 0.25 * k * k)) for k in t]
-            parts.append(tube(r, f"claw{s}{i}", pts, rad * (1 - t ** 1.6) + 0.0008, "fingers" + s, claw_paint, 6, density=0.9))
+            parts.append(tube(r, f"claw{s}{i}", pts, rad * (1 - t ** 1.6) + 0.0008, "fingers" + s, claw_paint, 4, density=0.9))
         for i in range(5):
             o = v3((i - 2) * 0.016, -0.005, 0.034 - abs(i - 2) * 0.008)
-            t = np.linspace(0, 1, 4)
+            t = np.linspace(0, 1, 3)
             pts = [r["toes" + s] + o + v3(0, -0.012 * k * k, 0.030 * k) for k in t]
-            parts.append(tube(r, f"nail{s}{i}", pts, 0.0085 * (1 - t ** 2) + 0.0008, "toes" + s, claw_paint, 5, density=0.8))
+            parts.append(tube(r, f"nail{s}{i}", pts, 0.0085 * (1 - t ** 2) + 0.0008, "toes" + s, claw_paint, 3, density=0.8))
     # the head shield
     def cap(u, v):
         a = (u - 0.5) * 2
@@ -188,21 +188,21 @@ def make():
         w = 0.092 * np.sin(np.pi * (0.24 + 0.66 * (1 - v))) ** 0.9 * (1 - 0.35 * v)
         top = 0.436 - 0.32 * np.maximum(v - 0.35, 0) ** 1.35 * 0.55 - 0.05 * np.maximum(0.25 - v, 0)
         return np.stack([a * w, top - 0.032 * a * a * (1 - 0.4 * v), z], 1)
-    parts.append(sheet(r, "headshield", cap, 10, 12, "head", scutes(7, 11), thick=0.010, density=1.2, away=(0, 0.3, 0.6)))
+    parts.append(sheet(r, "headshield", cap, 6, 7, "head", scutes(7, 11), thick=0.010, inner=False, density=1.2, away=(0, 0.3, 0.6)))
     # carapace: a shield over the shoulders, three movable bands, a shield over the rump
     vs = 1 - (1 - np.linspace(0, 1, 13)) ** 1.0
-    parts.append(sheet(r, "front", shell_surface(0.140, 0.515, 0.0, 0.10), 26, 14, "chest", scutes(27, 14), thick=0.016, density=1.1, away=(0, 0.3, 0),
-                       vs=np.sin(np.linspace(0, np.pi / 2, 15))))
-    parts.append(sheet(r, "rear", shell_surface(-0.130, -0.572, 0.0, 0.10), 26, 16, "hips", scutes(27, 16), thick=0.016, density=1.1, away=(0, 0.3, 0),
-                       vs=np.sin(np.linspace(0, np.pi / 2, 17))))
+    parts.append(sheet(r, "front", shell_surface(0.140, 0.515, 0.0, 0.10), 20, 9, "chest", scutes(27, 14), thick=0.016, inner=False, density=1.1, away=(0, 0.3, 0),
+                       vs=np.sin(np.linspace(0, np.pi / 2, 10))))
+    parts.append(sheet(r, "rear", shell_surface(-0.130, -0.572, 0.0, 0.10), 20, 10, "hips", scutes(27, 16), thick=0.016, inner=False, density=1.1, away=(0, 0.3, 0),
+                       vs=np.sin(np.linspace(0, np.pi / 2, 11))))
     for i, (z0, z1, w) in enumerate(((0.165, 0.052, {"chest": 0.45, "spine2": 0.55}), (0.075, -0.035, {"spine2": 0.6, "spine1": 0.4}),
                                      (-0.012, -0.150, {"spine1": 0.6, "hips": 0.4}))):
-        parts.append(sheet(r, f"band{i}", shell_surface(z0, z1, 0.007 + 0.004 * (i % 2), 0.10), 26, 3, lambda u, v, p, w=w: w,
-                           scutes(30, 1, rows=True), thick=0.010, density=1.1, away=(0, 0.3, 0)))
+        parts.append(sheet(r, f"band{i}", shell_surface(z0, z1, 0.007 + 0.004 * (i % 2), 0.10), 20, 2, lambda u, v, p, w=w: w,
+                           scutes(30, 1, rows=True), thick=0.010, inner=False, density=1.1, away=(0, 0.3, 0)))
     # the short wedge of a tail
-    t = np.linspace(0, 1, 7)
+    t = np.linspace(0, 1, 5)
     pts = [v3(0, 0.30, -0.53) + (v3(0, 0.185, -0.68) - v3(0, 0.30, -0.53)) * k for k in t]
-    parts.append(tube(r, "tail", pts, 0.052 * (1 - t ** 1.8) + 0.004, ["tail1"] * 4 + ["tail2"] * 3, scutes(9, 9), 10, squash=0.62))
+    parts.append(tube(r, "tail", pts, 0.052 * (1 - t ** 1.8) + 0.004, ["tail1"] * 3 + ["tail2"] * 2, scutes(9, 9), 7, squash=0.62))
     # the closed ball: the same plates, with head shield and tail side by side in the seam
     def ball(lat0, lat1):
         def f(u, v):
@@ -238,7 +238,7 @@ def make():
         seam = np.abs(np.abs(deg) - 180) * np.cos(np.radians(lat))
         base = mix(v3(0.08, 0.05, 0.04), base, smooth(0.6, 3.0, seam))
         return base, lift - 0.02 * smooth(3.0, 0.5, seam)
-    parts.append(sheet(r, "ball", ball(-90, 90), 36, 20, "ball", ball_paint, mesh="ShellBall", density=1.1, away=(0, 0.36, 0)))
+    parts.append(sheet(r, "ball", ball(-90, 90), 24, 14, "ball", ball_paint, mesh="ShellBall", density=1.1, away=(0, 0.36, 0)))
 
     def plug(u, v): # the head shield and the tail, wedged into the opening
         a = (u - 0.5) * 2
@@ -253,8 +253,8 @@ def make():
         w = 0.045 * (1 - v) ** 0.7 + 0.004
         rad = 0.354 - 0.010 * a * a
         return np.stack([a * w - 0.085, 0.36 + np.cos(s) * rad, np.sin(s) * rad], 1)
-    parts.append(sheet(r, "plug", plug, 6, 10, "ball", scutes(7, 11), thick=0.012, mesh="ShellBall", density=1.1, away=(0, 0.36, 0)))
-    parts.append(sheet(r, "plug2", plug2, 4, 8, "ball", scutes(6, 8), thick=0.012, mesh="ShellBall", density=1.1, away=(0, 0.36, 0)))
+    parts.append(sheet(r, "plug", plug, 4, 7, "ball", scutes(7, 11), thick=0.012, inner=False, mesh="ShellBall", density=1.1, away=(0, 0.36, 0)))
+    parts.append(sheet(r, "plug2", plug2, 3, 5, "ball", scutes(6, 8), thick=0.012, inner=False, mesh="ShellBall", density=1.1, away=(0, 0.36, 0)))
     return r, parts, b
 
 

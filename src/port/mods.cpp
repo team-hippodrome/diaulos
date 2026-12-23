@@ -541,12 +541,12 @@ static float MiddleOf(const Mon& mon) {
 extern "C" void Port_ModRecords(int species, unsigned char* records) {
     const Mon* mon = MonOf(species);
     if (mon == nullptr) return;
-    const auto named = [&](const char* name, const char* instead) {
+    const auto named = [&](const char* name, const Animation& instead) {
         const auto it = mon->animations.find(name);
-        return it != mon->animations.end() ? it->second : mon->animations.at(instead);
+        return it != mon->animations.end() ? it->second : instead;
     };
-    const Animation idle = named("idle", "idle"), sleep = named("sleep", "idle"), hit = named("hit", "idle"), faint = named("faint", "idle"), sendOut = named("sendOut", "idle"),
-                    physical = named("physical", "idle"), special = named("special", "physical"), status = named("status", "special");
+    const Animation idle = mon->animations.at("idle"), sleep = named("sleep", idle), hit = named("hit", idle), faint = named("faint", idle), sendOut = named("sendOut", idle),
+                    physical = named("physical", idle), special = named("special", physical), status = named("status", special);
     const float middle = MiddleOf(*mon);
     for (int row = 0; row < kRecords; row++) {
         unsigned char* r = records + row * kRecordSize;

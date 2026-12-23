@@ -103,13 +103,28 @@ def make():
         m = v3(np.sin(a), 0, np.cos(a))
         b.ball(v3(0, HIGH, 0) + m * 0.115, (0.058, 0.026, 0.058), "body", 0.045)
     warty = lambda p: 0.004 * (fbm(p, 45, 2, 6) - 0.5) * smooth(0.14, 0.22, p[:, 1])
-    parts = [b.part("body", skin, 10200, cell=0.0065, softness=0.020, displace=warty)]
+    parts = [b.part("body", skin, 4500, cell=0.0065, softness=0.020, displace=warty)]
     for s, x in (("L", 1), ("R", -1)):
-        parts.append(sphere(r, "eye" + s, (0.0640 * x, 0.2625, 0.0370), 0.0280, "head", eye_paint, 9, density=2.6))
+        parts.append(sphere(r, "eye" + s, (0.0640 * x, 0.2625, 0.0370), 0.0280, "head", eye_paint, 6, density=2.6))
 
     def cup_paint(c):
-        inner = smooth(0.40, 0.70, c.u)
+        inner = smooth(0.62, 0.40, c.u)
         return mix(v3(0.93, 0.80, 0.70), v3(0.48, 0.24, 0.20), inner), None
+
+    def cup(name, c, out, size, bones):
+        """A sucker: five triangles, the hole painted on."""
+        side = unit(np.cross(out, v3(0.3, 0.1, 0.9)))
+        up = np.cross(out, side)
+        turn = np.arange(5) * 2 * np.pi / 5
+        rim = c + (np.outer(np.cos(turn), side) + np.outer(np.sin(turn), up)) * size
+        verts = np.concatenate([[c + out * size * 0.55], rim])
+        faces = [(0, 1 + j, 1 + (j + 1) % 5) for j in range(5)]
+        w = np.zeros((6, len(r.names)))
+        for bone, value in bones.items():
+            w[:, r.names.index(bone)] = value
+        normals = np.concatenate([[out], unit(rim - c + out * size * 0.6)])
+        uv = np.stack([[0, 1, 1, 1, 1, 1], np.arange(6) / 5, np.zeros(6)], 1)
+        parts.append(Part(name, verts, faces, w, cup_paint, normals, uv, density=0.6))
     # two rows of suckers under each arm
     for i in range(8):
         d = outward(i)
@@ -127,7 +142,7 @@ def make():
                 k = {f"arm{i}_{j}": 0.5 + t / 0.6, f"arm{i}_{j - 1}": 0.5 - t / 0.6}
             lean = unit(-UP + side * 0.45 * (1 if n % 2 else -1))
             c = v3(0, HIGH - 0.01, 0) + d * (BASE + s_) + lean * rad * 0.93
-            parts.append(tube(r, f"cup{i}_{n}", [c, c + lean * size * 0.7, c + lean * size * 0.35], [size * 0.75, size, size * 0.45], [k] * 3, cup_paint, 6, density=0.45))
+            cup(f"cup{i}_{n}", c, lean, size, k)
             s_ += size * 1.55 + 0.004
             n += 1
     return r, parts, b

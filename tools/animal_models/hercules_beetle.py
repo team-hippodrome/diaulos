@@ -107,7 +107,7 @@ def make():
         fuzz = noise(c.p, (200, 60, 200), 3)
         col = mix(col, v3(0.24, 0.12, 0.05), 0.5 * smooth(0.6, 1, step) + 0.25 * fuzz * (c.p[:, 1] < 0.18))
         return col, h - 0.004 * smooth(0.7, 1, step)
-    parts.append(belly.part("belly", rings, 1300, cell=0.009, softness=0.02))
+    parts.append(belly.part("belly", rings, 480, cell=0.009, softness=0.02))
     # the thorax: a broad black dome that ends in the great upper horn, bent down at its tip
     dome = Soft(r)
     dome.ball((0, 0.268, 0.165), (0.178, 0.118, 0.125), "thorax", 0.03)
@@ -119,13 +119,13 @@ def make():
     for x in (1, -1):
         dome.cone((0.030 * x, 0.390, 0.345), (0.078 * x, 0.392, 0.405), 0.018, 0.006, "thorax", 0.018)
         dome.cone((0.150 * x, 0.245, 0.205), (0.170 * x, 0.235, 0.232), 0.022, 0.010, "thorax", 0.02)
-    parts.append(dome.part("thorax", black, 2500, cell=0.0058, softness=0.001))
+    parts.append(dome.part("thorax", black, 980, cell=0.0058, softness=0.001))
     # the golden brush under the horn
     for i in range(1, 5):
         a, b = path[i], path[i + 1]
-        t = np.linspace(0, 1, 6)
+        t = np.linspace(0, 1, 3)
         line = [a + (b - a) * k + v3(0, -(radii[i] + (radii[i + 1] - radii[i]) * k) * 0.78, 0) for k in t]
-        parts.append(tube(r, f"brush{i}", line, [0.013 - 0.0016 * i] * 6, "thorax", fur_paint, 6, density=0.7))
+        parts.append(tube(r, f"brush{i}", line, [0.013 - 0.0016 * i] * 3, "thorax", fur_paint, 4, density=0.7))
     # the head and its lower horn with teeth, bent up
     head = Soft(r)
     head.ball((0, 0.212, 0.315), (0.072, 0.055, 0.070), "head", 0.02)
@@ -136,17 +136,17 @@ def make():
         head.cone(low[i], low[i + 1], rl[i], rl[i + 1], "head", 0.03 if i == 0 else 0.010)
     for z, y, h in ((0.470, 0.238, 0.030), (0.545, 0.250, 0.034), (0.590, 0.270, 0.022)):
         head.cone((0, y - 0.01, z), (0, y + h, z - 0.012), 0.012, 0.004, "head", 0.010)
-    parts.append(head.part("head", black, 1700, cell=0.0055, softness=0.001))
+    parts.append(head.part("head", black, 720, cell=0.0055, softness=0.001))
     for s, x in (("L", 1), ("R", -1)):
         def eye(c):
             hexed = cells(c.p, 260, 2)[0]
             glint = smooth(0.35, 0.1, np.linalg.norm(c.n - unit(v3(0.5 * np.sign(c.p[:, 0].mean()), 0.7, 0.5)), axis=1))
             return mix(mix(v3(0.10, 0.045, 0.02), v3(0.36, 0.18, 0.07), hexed), v3(0.95, 0.95, 1), glint), None
-        parts.append(sphere(r, "eye" + s, (0.066 * x, 0.212, 0.330), (0.016, 0.019, 0.022), "head", eye, 6, density=1.6))
-        parts.append(tube(r, "feeler" + s, [r["feeler" + s], v3(0.075 * x, 0.222, 0.365), r["fan" + s]], [0.008, 0.0055, 0.007], "feeler" + s, black, 5, density=0.7))
+        parts.append(sphere(r, "eye" + s, (0.066 * x, 0.212, 0.330), (0.016, 0.019, 0.022), "head", eye, 4, density=1.6))
+        parts.append(tube(r, "feeler" + s, [r["feeler" + s], v3(0.075 * x, 0.222, 0.365), r["fan" + s]], [0.008, 0.0055, 0.007], "feeler" + s, black, 4, density=0.7))
         for i in range(3):
             d = unit(v3(0.6 * x, 0.12 * (i - 1), 0.6 + 0.16 * (i - 1)))
-            parts.append(tube(r, f"fan{s}{i}", [r["fan" + s] + d * k for k in (0, 0.018, 0.040, 0.050)], [0.004, 0.0085, 0.0085, 0.003], "fan" + s, black, 5, density=0.7, squash=0.5))
+            parts.append(tube(r, f"fan{s}{i}", [r["fan" + s] + d * k for k in (0, 0.030, 0.050)], [0.004, 0.0090, 0.003], "fan" + s, black, 4, density=0.7, squash=0.5))
         # the wing cover: a quarter of an egg, open at the seam
         def cover(u, v, x=x):
             a = u * np.pi * 0.56                       # from the seam round to the side
@@ -155,7 +155,7 @@ def make():
             w = 0.188 * np.sqrt(np.clip(1 - ((t - 0.40) / 0.615) ** 2, 0, 1)) + 0.002
             h = 0.158 * np.sqrt(np.clip(1 - ((t - 0.30) / 0.73) ** 2, 0, 1))
             return np.stack([x * (0.0015 + w * np.sin(a)), 0.222 + h * np.cos(a), z], 1)
-        parts.append(sheet(r, "cover" + s, cover, 14, 18, "cover" + s, cover_paint, thick=0.007, density=1.5, away=(0.06 * x, 0.23, -0.12)))
+        parts.append(sheet(r, "cover" + s, cover, 8, 9, "cover" + s, cover_paint, thick=0.007, density=1.5, away=(0.06 * x, 0.23, -0.12)))
 
         # the flying wing, seen only when it flies: a flat blade that points backward at rest
         def wing(u, v, x=x):
@@ -164,7 +164,7 @@ def make():
             lead = -0.045 * np.sin(np.pi * u) # the front edge bows out
             sway = lead + chord * v
             return np.stack([x * (0.095 + 0.04 * u - sway + 0.06), 0.330 + 0.010 * np.sin(v * 9) * u, 0.010 - length], 1)
-        parts.append(sheet(r, "wing" + s, wing, 14, 6, lambda u, v, p, s=s: {"wing" + s: 1 - smooth(0.30, 0.55, u), "tip" + s: smooth(0.30, 0.55, u)},
+        parts.append(sheet(r, "wing" + s, wing, 9, 3, lambda u, v, p, s=s: {"wing" + s: 1 - smooth(0.30, 0.55, u), "tip" + s: smooth(0.30, 0.55, u)},
                            wing_paint, double=True, mesh="Wings", density=1.0))
         # legs: a rigid tube for each segment, with spurs and two hooks
         for n, *_ in LEGS:
@@ -172,7 +172,7 @@ def make():
             leg = Soft(r)
             leg.cone(H, K, 0.036, 0.026, f"thigh{n}{s}", 0.004)
             leg.ball(mix(H, K, 0.12), (0.040, 0.034, 0.040), f"thigh{n}{s}", 0.02)
-            parts.append(leg.part(f"thigh{n}{s}", black, 230, cell=0.007, softness=0.001))
+            parts.append(leg.part(f"thigh{n}{s}", black, 80, cell=0.007, softness=0.001))
             shin = Soft(r)
             shin.cone(K, A, 0.021, 0.025, f"shin{n}{s}", 0.004)
             axis = unit(A - K)
@@ -181,20 +181,20 @@ def make():
                 at = mix(K, A, t)
                 shin.cone(at + out * 0.012, at + out * (0.018 + size) + axis * 0.018, 0.010, 0.003, f"shin{n}{s}", 0.008)
             shin.cone(A - out * 0.006, A - out * 0.030 + axis * 0.036, 0.011, 0.003, f"shin{n}{s}", 0.008)
-            parts.append(shin.part(f"shin{n}{s}", black, 430, cell=0.0055, softness=0.001))
+            parts.append(shin.part(f"shin{n}{s}", black, 140, cell=0.0055, softness=0.001))
             pts, rad = [], []
             for i in range(5): # five beads
-                for k, q in ((0.05, 0.0065), (0.6, 0.0125), (0.95, 0.0105)):
+                for k, q in ((0.05, 0.0065), (0.7, 0.0130)):
                     pts.append(mix(A, F, (i + k) / 5) + UP * 0.010 * np.sin(np.pi * (i + k) / 5))
                     rad.append(q)
-            parts.append(tube(r, f"foot{n}{s}", pts, rad, f"foot{n}{s}", black, 6, density=0.7))
+            parts.append(tube(r, f"foot{n}{s}", pts, rad, f"foot{n}{s}", black, 4, density=0.7))
             fwd = unit((F - A) * v3(1, 0, 1))
             side = np.cross(UP, fwd)
             for q in (1, -1):
                 parts.append(tube(r, f"claw{n}{s}{q}", [F, F + fwd * 0.022 + side * q * 0.014 + UP * 0.008, F + fwd * 0.042 + side * q * 0.022 - UP * 0.006],
-                                  [0.0075, 0.0055, 0.0012], f"claw{n}{s}", black, 5, density=0.6))
+                                  [0.0075, 0.0055, 0.0012], f"claw{n}{s}", black, 3, density=0.6))
     # the small shield between the covers
-    parts.append(sphere(r, "shield", (0, 0.372, 0.040), (0.030, 0.012, 0.034), "body", black, 6))
+    parts.append(sphere(r, "shield", (0, 0.372, 0.040), (0.030, 0.012, 0.034), "body", black, 4))
     return r, parts, belly
 
 

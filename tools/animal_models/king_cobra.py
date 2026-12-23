@@ -128,7 +128,7 @@ def make():
     b.ball(H + v3(0, 0.008, 0.082), (0.0305, 0.0225, 0.040), "head", 0.020, HEADTAG)
     for x in (1, -1):
         b.cone(H + v3(0.021 * x, 0.020, 0.040), H + v3(0.018 * x, 0.017, 0.085), 0.012, 0.009, "head", 0.012, HEADTAG)
-    parts = [b.part("body", skin, 11500, cell=0.0064, softness=0.012)]
+    parts = [b.part("body", skin, 5000, cell=0.0064, softness=0.012)]
     # the lower jaw is a part of its own, so that the mouth opens cleanly
     j = Soft(r)
     j.ball(H + v3(0, -0.0145, 0.036), (0.0335, 0.0125, 0.045), "jaw", 0.01, JAW)
@@ -140,8 +140,8 @@ def make():
         seams = smooth(0.09, 0.02, cells(c.p, 60, 4)[1] - cells(c.p, 60, 4)[0])
         cream = mix(cream, cream * 0.55, seams)
         return mix(cream, v3(0.72, 0.34, 0.32), inside), None
-    parts.append(j.part("jaw", jaw_paint, 420, cell=0.0045, softness=0.001))
-    parts.append(sphere(r, "palate", H + v3(0, -0.0085, 0.066), (0.026, 0.0065, 0.046), "head", lambda c: (mix(v3(0.55, 0.20, 0.20), v3(0.85, 0.50, 0.47), fbm(c.p, 60, 3)), None), 6, density=0.8))
+    parts.append(j.part("jaw", jaw_paint, 220, cell=0.0045, softness=0.001))
+    parts.append(sphere(r, "palate", H + v3(0, -0.0085, 0.066), (0.026, 0.0065, 0.046), "head", lambda c: (mix(v3(0.55, 0.20, 0.20), v3(0.85, 0.50, 0.47), fbm(c.p, 60, 3)), None), 4, density=0.8))
     for x in (1, -1):
         def eye(c, x=x):
             out = unit(v3(x, 0.15, 0.35))
@@ -150,7 +150,7 @@ def make():
             col = mix(v3(0.01, 0.01, 0.01), iris, smooth(0.36, 0.44, d))
             glint = smooth(0.22, 0.10, np.linalg.norm(c.n - unit(v3(x, 0.55, 0.5)), axis=1))
             return mix(col, v3(1, 1, 1), glint), None
-        parts.append(sphere(r, f"eye{x}", H + v3(0.0268 * x, 0.0145, 0.070), 0.0088, "head", eye, 7, density=2.5))
+        parts.append(sphere(r, f"eye{x}", H + v3(0.0268 * x, 0.0145, 0.070), 0.0088, "head", eye, 5, density=2.5))
         fang = [H + v3(0.0125 * x, -0.006, 0.098), H + v3(0.0128 * x, -0.018, 0.100), H + v3(0.0126 * x, -0.029, 0.095)]
         parts.append(tube(r, f"fang{x}", fang, [0.0036, 0.0025, 0.0004], "head", lambda c: (mix(v3(0.95, 0.90, 0.78), v3(0.99, 0.98, 0.94), c.u), None), 5, density=0.7))
         parts.append(tube(r, f"fork{x}", [H + v3(0.0008 * x, -0.0095, 0.110), H + v3(0.004 * x, -0.0095, 0.130), H + v3(0.011 * x, -0.0085, 0.150)], [0.0022, 0.0018, 0.0005],
