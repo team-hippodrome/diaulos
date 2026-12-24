@@ -2,6 +2,7 @@
 // what Diaulos has so far.
 #include "enhancements.h"
 #include "DiaulosPort.h" // Port_StickClaim
+#include "mod_rentals.h"
 
 #include <hippodrome/analog_dpad.h>
 
@@ -103,6 +104,18 @@ extern "C" int Port_Enh_MissingnoRentalEnabled(void) {
 
 extern "C" void Port_Enh_SetMissingnoRentalEnabled(int on) {
     SetSetting("gEnhancements.MissingnoRental", on);
+}
+
+// mod_rentals.h
+extern "C" int Port_Enh_ModRentalsMode(void) {
+    const char* env = getenv("PORT_MOD_RENTALS");
+    const int mode = env != nullptr && *env != '\0' ? atoi(env) : CVarGetInteger("gEnhancements.ModRentals", MOD_RENTALS_OFF);
+    return mode < MOD_RENTALS_OFF || mode > MOD_RENTALS_ALL ? MOD_RENTALS_OFF : mode;
+}
+
+extern "C" void Port_Enh_SetModRentalsMode(int mode) {
+    CVarSetInteger("gEnhancements.ModRentals", mode);
+    CVarSave();
 }
 
 extern "C" int Port_Enh_FocusBandFutureSightFixEnabled(void) {

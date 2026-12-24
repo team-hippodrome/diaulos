@@ -3,6 +3,7 @@
 // has the same number from the rental screen to the last battle.
 #include "mod_cups.h"
 #include "language_rom.h"
+#include "mod_rentals.h"
 #include "mods.h"
 #include "showdown_battle.h"
 #include "showdown_replay.h"
@@ -29,6 +30,8 @@ extern "C" {
 void* main_pool_alloc(uint32_t size, int32_t side);
 const char* func_800647C8(uint8_t species); // its name
 uint8_t* func_8004E0F0(uint8_t* destination, int32_t id, int32_t index); // a trainer's picture
+uint8_t func_80073450(uint8_t species); // its place in the A to Z order
+uint8_t Pokemon_GetBaseStat(uint8_t species, uint8_t stat);
 }
 
 namespace {
@@ -70,6 +73,7 @@ bool gLoaded = false;
 Cup* gPlaying = nullptr;
 int gBattle = 0;
 std::set<std::string> gCleared;
+std::vector<Mon> gShared; // the cups' new Pokémon that are among the game's rentals now (mod_rentals.h)
 
 std::string Id(const std::string& name) {
     std::string id;
@@ -262,6 +266,26 @@ void PutBE16(uint8_t* p, int v) {
     p[1] = (uint8_t)v;
 }
 
+// The game's row for a Pokémon, which takes free numbers for what the game does not have
+void FillRow(ShowdownRules::Rules& rules, Mon& mon) {
+    uint8_t* row = mon.row;
+    memset(row, 0, kRentalRow);
+    row[0] = (uint8_t)mon.level;
+    row[1] = (uint8_t)rules.FindSpecies(mon.species);
+    if (row[1] == 0) Fail("it has more Pokémon than the game has numbers for");
+    row[2] = (uint8_t)(mon.item.empty() ? 0 : rules.FindItem(mon.item));
+    if (row[2] == 0 && !mon.item.empty()) Fail("the item " + mon.item + " is not one of the game's, or does not exist in " + rules.name);
+    for (size_t i = 0; i < mon.moves.size(); i++) {
+        row[4 + i] = (uint8_t)rules.FindMove(mon.moves[i]);
+        if (rules.MoveId(row[4 + i]) != mon.moves[i]) Fail("it has more moves that are not the game's than there are numbers for");
+    }
+    row[9] = kHappiness;
+    const auto &iv = mon.extra.ivs, &ev = mon.extra.evs;
+    const int order[5] = { 0, 1, 2, 5, 3 }; // the game's: hp atk def spe special
+    for (int i = 0; i < 5; i++) PutBE16(row + 0xA + i * 2, ev[order[i]] * ev[order[i]]);
+    PutBE16(row + 0x14, iv[1] / 2 << 12 | iv[2] / 2 << 8 | iv[5] / 2 << 4 | iv[3] / 2);
+}
+
 // Loads the cup's rules and gives everything in it a number of the game's
 void Hold(Cup& cup) {
     std::string error;
@@ -277,24 +301,7 @@ void Hold(Cup& cup) {
             rules->movesUsed[ShowdownReplay::FindMove(move)] = true;
         }
     });
-    EachMon(cup, [&](Mon& mon) {
-        uint8_t* row = mon.row;
-        memset(row, 0, kRentalRow);
-        row[0] = (uint8_t)mon.level;
-        row[1] = (uint8_t)rules->FindSpecies(mon.species);
-        if (row[1] == 0) Fail("it has more Pokémon than the game has numbers for");
-        row[2] = (uint8_t)(mon.item.empty() ? 0 : rules->FindItem(mon.item));
-        if (row[2] == 0 && !mon.item.empty()) Fail("the item " + mon.item + " is not one of the game's, or does not exist in " + rules->name);
-        for (size_t i = 0; i < mon.moves.size(); i++) {
-            row[4 + i] = (uint8_t)rules->FindMove(mon.moves[i]);
-            if (rules->MoveId(row[4 + i]) != mon.moves[i]) Fail("it has more moves that are not the game's than there are numbers for");
-        }
-        row[9] = kHappiness;
-        const auto &iv = mon.extra.ivs, &ev = mon.extra.evs;
-        const int order[5] = { 0, 1, 2, 5, 3 }; // the game's: hp atk def spe special
-        for (int i = 0; i < 5; i++) PutBE16(row + 0xA + i * 2, ev[order[i]] * ev[order[i]]);
-        PutBE16(row + 0x14, iv[1] / 2 << 12 | iv[2] / 2 << 8 | iv[5] / 2 << 4 | iv[3] / 2);
-    });
+    EachMon(cup, [&](Mon& mon) { FillRow(*rules, mon); });
     EachMon(cup, [&](const Mon& mon) {
         const bool known = mon.extra.ability.empty() || std::any_of(rules->species.begin(), rules->species.end(), [&](const auto& entry) {
             const auto& abilities = entry.second.abilities;
@@ -343,6 +350,71 @@ const Trainer* TrainerOf(int index) {
     return gPlaying != nullptr && index >= 0 && index < (int)gPlaying->trainers.size() ? &gPlaying->trainers[index] : nullptr;
 }
 
+// The numbers of the game's Pokémon, best to borrow first: those not in the list, then the weakest of it
+std::vector<int> Lendable(const ShowdownRules::Rules& rules, const std::set<int>& listed) {
+    const auto cost = [&](int species) {
+        int stats = listed.count(species) ? 10000 : 0;
+        for (int i = 0; i < 6; i++) stats += Pokemon_GetBaseStat((uint8_t)species, (uint8_t)i);
+        return stats;
+    };
+    std::vector<int> numbers;
+    for (int species = 1; species < 252; species++)
+        if (rules.CanStandIn(species)) numbers.push_back(species);
+    std::stable_sort(numbers.begin(), numbers.end(), [&](int a, int b) { return cost(a) < cost(b); });
+    return numbers;
+}
+
+// Gives the cups' new Pokémon, each with the first set a cup has for it, numbers for the game's rental screens. They stay
+// the same until Port_ModRentals_End
+void Share(const uint8_t* own, const ModRentalsUse& use) {
+    LoadAll();
+    const auto isNew = [](const Mon& mon) { return ShowdownReplay::FindSpecies(mon.species) == 0; };
+    std::string file; // (only one rules file can hold: that of the first cup with a new Pokémon)
+    std::vector<Mon> mons;
+    std::set<std::string> seen;
+    for (const Cup& cup : gCups) {
+        if (!cup.problem.empty() || (!file.empty() && cup.rules != file)) continue;
+        for (const Mon& mon : cup.rentals) {
+            if (!isNew(mon) || !seen.insert(mon.species).second) continue;
+            file = cup.rules;
+            mons.push_back(mon);
+        }
+    }
+    if (mons.empty()) return;
+    std::string error;
+    ShowdownRules::Rules* rules = ShowdownCup::Hold(RulesFile(file), error);
+    if (rules == nullptr) Fail(error);
+    std::set<int> listed;
+    for (int i = 0; i < own[0]; i++) {
+        const uint8_t* row = own + 4 + i * kRentalRow;
+        listed.insert(row[1]);
+        for (int m = 0; m < 4; m++)
+            if (row[4 + m] < 252) rules->movesUsed[row[4 + m]] = true;
+    }
+    for (int i = 0; i < 252; i++) {
+        rules->speciesUsed[i] = rules->speciesUsed[i] || use.species[i];
+        rules->movesUsed[i] = rules->movesUsed[i] || use.moves[i];
+    }
+    for (const Mon& mon : mons)
+        for (const std::string& move : mon.moves) rules->movesUsed[ShowdownReplay::FindMove(move)] = true;
+    const std::vector<int> numbers = Lendable(*rules, listed);
+    for (Mon& mon : mons) {
+        const bool fits = gShared.size() < numbers.size() && std::all_of(mon.moves.begin(), mon.moves.end(), [&](const std::string& move) { return rules->MoveId(rules->FindMove(move)) == move; });
+        if (!fits) {
+            fprintf(stderr, "[cups] no number is free for %s on this rental screen\n", mon.species.c_str());
+            continue;
+        }
+        rules->StandInSpecies(numbers[gShared.size()], mon.species);
+        FillRow(*rules, mon);
+        mon.row[0] = own[4]; // the level the list has
+        fprintf(stderr, "[cups] %s is a rental, with the number %d\n", mon.species.c_str(), mon.row[1]);
+        gShared.push_back(mon);
+    }
+    ShowdownCup::Keep();
+    ShowdownCup::Share();
+    std::stable_sort(gShared.begin(), gShared.end(), [](const Mon& a, const Mon& b) { return strcmp(func_800647C8(a.row[1]), func_800647C8(b.row[1])) < 0; });
+}
+
 uint8_t* Pixel(uint8_t* pixels, int x, int y) { // odd rows have their words swapped in pairs, as the ROM's
     return pixels + (y * 64 + ((y & 1) ? (x ^ 2) : x)) * 2;
 }
@@ -350,6 +422,8 @@ uint8_t* Pixel(uint8_t* pixels, int x, int y) { // odd rows have their words swa
 } // namespace
 
 const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
+    for (const Mon& mon : gShared)
+        if (mon.row[1] == row[0]) return &mon.extra;
     if (gPlaying == nullptr || gBattle >= (int)gPlaying->trainers.size()) return nullptr;
     const Extra* found = nullptr; // (a rental can have another item by now)
     for (const Mon& mon : side == 0 ? gPlaying->rentals : gPlaying->trainers[gBattle].team) {
@@ -466,6 +540,47 @@ uint8_t Port_ModCup_NameRank(uint8_t species) {
     if (gPlaying != nullptr)
         for (const Mon& mon : gPlaying->rentals) rank += func_800647C8(mon.row[1]) < own;
     return (uint8_t)std::min(rank, 255);
+}
+
+uint8_t* Port_ModRentals_Fill(uint8_t* own, const ModRentalsUse* use) {
+    static uint8_t table[4 + kMaxRentals * kRentalRow];
+    try {
+        if (gShared.empty() && own[0] > 0) Share(own, *use);
+    } catch (const std::exception& e) {
+        fprintf(stderr, "[cups] no new rentals: %s\n", e.what());
+        Port_ModRentals_End();
+    }
+    if (gShared.empty()) return own;
+    memset(table, 0, sizeof table);
+    size_t count = 0;
+    const auto add = [&](const uint8_t* row) {
+        if (count < kMaxRentals) memcpy(table + 4 + count++ * kRentalRow, row, kRentalRow);
+    };
+    // (whoever lends a number leaves, and so does the Missingno Rental, which the simulator does not have)
+    for (int i = 0; i < own[0]; i++)
+        if (const uint8_t* row = own + 4 + i * kRentalRow; row[1] < 252 && !Port_ModRentals_Is(row[1])) add(row);
+    for (const Mon& mon : gShared) add(mon.row);
+    table[0] = (uint8_t)count;
+    return table;
+}
+
+void Port_ModRentals_End(void) {
+    if (gShared.empty()) return;
+    gShared.clear();
+    ShowdownCup::Release();
+}
+
+int Port_ModRentals_Is(int species) {
+    return std::any_of(gShared.begin(), gShared.end(), [&](const Mon& mon) { return mon.row[1] == species; });
+}
+
+uint8_t Port_ModRentals_NameRank(uint8_t species) {
+    if (!Port_ModRentals_Is(species)) return func_80073450(species);
+    const std::string own = func_800647C8(species);
+    int rank = 0; // that of the name before its own; the list's sort keeps it after that one
+    for (int other = 1; other < 252; other++)
+        if (!Port_ModRentals_Is(other) && func_800647C8((uint8_t)other) < own) rank = std::max<int>(rank, func_80073450((uint8_t)other));
+    return (uint8_t)rank;
 }
 
 const char* Port_ModCup_Name(void) {

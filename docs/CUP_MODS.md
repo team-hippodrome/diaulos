@@ -21,6 +21,23 @@ You pick six of the cup's rentals and meet its trainers one after another. Conti
 have won is kept in `cups_cleared.json` in the data folder; nothing goes to the game's save. If the simulator does something
 the game cannot show, Diaulos stops, and START in the list resumes the battle from that turn.
 
+## Its Pokémon on the rental screens
+
+"Custom cup Pokémon as rentals", on the launcher's Gameplay page (off by default), adds the new Pokémon of your cups' rentals to
+the game's own list: in Free Battle only, or on every screen with rentals. `PORT_MOD_RENTALS=1` and `=2` do the same.
+A Pokémon in several cups comes as the first of them has it, with its moves, item and stats, at the level of the list.
+A battle with one of them on either team is decided by Showdown with the cup's rules, and needs what a custom cup needs. Any
+other battle stays the game's own.
+
+- There are few free numbers, so each takes the number of a Pokémon that is not in the rental list, and after those the number of the
+  weakest one in it, which is then missing from the list. Numbers on the teams of the mode's trainers and in
+  your registered teams are never taken.
+- While a number is lent, a Pokémon of that number on a Game Pak cannot be chosen (often Mewtwo, Mew, Lugia, Ho-Oh or Celebi).
+- They cannot be registered in a team that is saved, and a cup or castle run with one on the team cannot be suspended. If
+  Diaulos stops in such a battle, the battle cannot be resumed.
+- With cups of different rules files, only the Pokémon of the first such cup's rules are added.
+- The rental Missingno. of the gags is not in the list at the same time.
+
 ## cup.json
 
 ```json

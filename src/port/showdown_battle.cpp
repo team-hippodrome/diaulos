@@ -273,11 +273,14 @@ ShowdownRules::Rules sRules; // what the battle is fought with
 // A custom cup's rules are there from its rental screen to its last battle, and what it borrows numbers for keeps them
 struct Held {
     std::string rulesFile; // empty: no cup
+    bool shared = false; // ShowdownCup::Share
     std::map<int, std::string> species, moves;
     decltype(ShowdownRules::Rules::speciesUsed) speciesUsed{}, movesUsed{};
     json record; // the cup's part of the suspend record
 };
 Held sHeld;
+ShowdownRules::Rules sAside; // the shared rules, while a battle is the game's own
+bool sSetAside = false;
 
 struct Session {
     bool active = false;
@@ -333,6 +336,7 @@ void SaveSuspend() {
 }
 
 void RemoveSuspend() {
+    if (sHeld.shared) return; // (these battles leave no record: one that is there is another battle's)
     std::error_code error;
     fs::remove(Folder() / "suspend.json", error);
 }
@@ -431,6 +435,50 @@ void LoadTeams(const char* path) {
     } catch (const json::exception& e) {
         Crash(std::string("the teams file is not usable: ") + e.what(), false);
     }
+}
+
+// Shared rules: whether one of the stand-ins is on a team
+bool StandInPlays() {
+    for (int side = 0; side < 2; side++)
+        for (int i = 0; i < D_841951F8[side][8]; i++)
+            if (sHeld.species.count(RowOf(side, i)[0])) return true;
+    return false;
+}
+
+// Shared rules: a Pokémon of the game's (from a Game Pak, say) may know the move whose number a stand-in's move took in the
+// menus. In the battle that one gets a number nobody's move has
+void RenumberMoves() {
+    std::vector<std::pair<uint8_t*, std::string>> standIns;
+    sRules.movesUsed = {};
+    for (int side = 0; side < 2; side++) {
+        for (int i = 0; i < 12; i++) {
+            uint8_t* row = RowOf(side, i);
+            const bool own = sHeld.species.count(row[0]) == 0;
+            for (int m = 0; m < 4; m++) {
+                uint8_t* move = row + 2 + m;
+                if (!own && sRules.moveStandIns.count(*move)) standIns.emplace_back(move, sRules.MoveId(*move));
+                else if (*move < 252) sRules.movesUsed[*move] = true;
+            }
+        }
+    }
+    sRules.DropMoveStandIns();
+    for (auto& [move, id] : standIns) *move = (uint8_t)sRules.FindMove(id);
+}
+
+// What the menus hold comes back after a battle, without what it added
+void RestoreHeld() {
+    if (sSetAside) {
+        sRules = std::move(sAside);
+        sAside = {};
+        sSetAside = false;
+    }
+    Mods::Unbind();
+    sRules.DropMoveStandIns();
+    sRules.speciesStandIns = sHeld.species;
+    sRules.speciesUsed = sHeld.speciesUsed;
+    sRules.movesUsed = sHeld.movesUsed;
+    for (auto& entry : sHeld.species) sRules.StandInSpecies(entry.first, entry.second);
+    for (auto& entry : sHeld.moves) sRules.StandInMove(entry.first, entry.second, entry.second);
 }
 
 // A rules file's battle: what the teams have that does not exist there is left out, and abilities are given
@@ -1318,6 +1366,13 @@ void Port_ShowdownBattle_LoadRows(void) {
     if ((Port_BattleDebug_Active() || !sHeld.rulesFile.empty()) && !Port_MoveDebug_Active() && EnvOn("PORT_SHOWDOWN_AUTO")) {
         memcpy(D_841951F8[0] + 0x49A, D_841951F8[1] + 0x49A, 0x40); // the COM's level and profile
     }
+    if (sHeld.shared && (Battle()[0x9C2] == 2 || !StandInPlays())) { // the game's own: no number is borrowed in it
+        sAside = std::move(sRules);
+        sSetAside = true;
+        sRules = {};
+        Mods::Unbind();
+        return;
+    }
     const bool cup = !sHeld.rulesFile.empty();
     if ((!Port_BattleDebug_Active() && !cup) || Port_MoveDebug_Active() || Battle()[0x9C2] == 2 ||
         (!Port_ShowdownBattle_Enabled() && !cup && !sResume.is_object())) {
@@ -1359,6 +1414,7 @@ void Port_ShowdownBattle_LoadRows(void) {
             for (int i = 0; i < D_841951F8[side][8]; i++)
                 if (sRules.SpeciesId(RowOf(side, i)[0]).empty()) // the rental Missingno. (enhancements/gags.h)
                     Crash("the simulator does not have " + std::string(func_800647C8(RowOf(side, i)[0])), false);
+        if (sHeld.shared) RenumberMoves();
         if (!sRules.native) ApplyRules();
     }
     if (s.resuming) {
@@ -1451,7 +1507,7 @@ int Port_ShowdownBattle_Settle(void) {
         return 0;
     }
     HideDisabledPp();
-    if (Text(s.log, "requestState") == "move" && Resumable()) { // a turn begins: a battle can be resumed from here
+    if (Text(s.log, "requestState") == "move" && !sHeld.shared && Resumable()) { // a turn begins: a battle can be resumed from here
         s.suspend = { { "version", 1 },
                       { "rules", s.rulesFile },
                       { "standIns", { { "species", StandIns(sRules.speciesStandIns) }, { "moves", StandIns(sRules.moveStandIns) } } },
@@ -1495,18 +1551,25 @@ int Port_ShowdownBattle_PlaysEvents(void) {
     return s.active && !sRules.native;
 }
 
-// Whether the rules' numbers go before the game's: in such a battle, and in a custom cup's menus
+// Whether the rules' numbers go before the game's: in such a battle, and in a custom cup's menus. Shared rules hold in the
+// menus only for what goes by a borrowed number
 static bool RulesHold() {
-    return (s.active || !sHeld.rulesFile.empty()) && !sRules.native;
+    return (s.active || (!sHeld.rulesFile.empty() && !sHeld.shared)) && !sRules.native;
+}
+static bool RulesHoldForMove(int move) {
+    return RulesHold() || (sHeld.shared && sRules.moveStandIns.count(move) != 0);
+}
+static bool RulesHoldForSpecies(int species) {
+    return RulesHold() || (sHeld.shared && sRules.speciesStandIns.count(species) != 0);
 }
 
 int Port_ShowdownBattle_MoveType(int move, int own) {
-    return RulesHold() && sRules.HasMove(move) ? sRules.moveTypes[move] : own;
+    return RulesHoldForMove(move) && sRules.HasMove(move) ? sRules.moveTypes[move] : own;
 }
 
 // The rules' entry for a move while they are fought with, else null
 static const ShowdownRules::Move* RuleOf(int move) {
-    return RulesHold() && move > 0 && move < 252 ? sRules.moveData[move] : nullptr;
+    return RulesHoldForMove(move) && move > 0 && move < 252 ? sRules.moveData[move] : nullptr;
 }
 
 int Port_ShowdownBattle_MoveData(int what, int move, int own) {
@@ -1554,11 +1617,11 @@ int Port_ShowdownBattle_SelfdestructHalves(void) {
 int Port_ShowdownBattle_HiddenPowerType(int own) {
     // (TeamOf doubles the DVs to IVs: all even, which is Fighting from Gen 3 on)
     // (a cup's Pokémon have IVs of their own, with the type they have in the game as a rule)
-    return sHeld.rulesFile.empty() && Port_ShowdownBattle_PlaysEvents() && sRules.gen >= 3 ? ShowdownRules::TypeId("Fighting") : own;
+    return (sHeld.rulesFile.empty() || sHeld.shared) && Port_ShowdownBattle_PlaysEvents() && sRules.gen >= 3 ? ShowdownRules::TypeId("Fighting") : own;
 }
 
 int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
-    return RulesHold() && species < 252 ? sRules.speciesTypes[species][second] : own;
+    return RulesHoldForSpecies(species) && species < 252 ? sRules.speciesTypes[species][second] : own;
 }
 
 const char* Port_ShowdownBattle_SpeciesName(int species) {
@@ -1578,7 +1641,7 @@ int Port_ShowdownBattle_NoAnimation(int shown) {
 }
 
 int Port_ShowdownBattle_BaseStat(int species, int stat) {
-    if (!RulesHold()) return -1;
+    if (!RulesHoldForSpecies(species)) return -1;
     const auto mon = sRules.species.find(sRules.SpeciesId(species));
     return mon != sRules.species.end() && stat < (int)mon->second.baseStats.size() ? mon->second.baseStats[stat] : -1;
 }
@@ -1654,6 +1717,7 @@ void Port_ShowdownBattle_Won(int winner) {
 }
 
 void Port_ShowdownBattle_End(void) {
+    if (sHeld.shared && !s.active) RestoreHeld();
     if (!s.active) return;
     if (!s.over) { // the player ran
         WriteNote("---- the battle was left");
@@ -1662,18 +1726,11 @@ void Port_ShowdownBattle_End(void) {
     Port_ReplaySteer_Live(nullptr);
     s.active = false;
     s.sim.Stop();
+    if (sHeld.shared) RestoreHeld();
 }
 
 void Port_ShowdownBattle_AfterResults(void) {
-    Mods::Unbind();
-    sRules.speciesStandIns = sHeld.species;
-    sRules.moveStandIns = sHeld.moves;
-    if (sHeld.rulesFile.empty()) return;
-    // the cup's own come back, without those of moves called in the battle
-    sRules.speciesUsed = sHeld.speciesUsed;
-    sRules.movesUsed = sHeld.movesUsed;
-    for (auto& entry : sHeld.species) sRules.StandInSpecies(entry.first, entry.second);
-    for (auto& entry : sHeld.moves) sRules.StandInMove(entry.first, entry.second, entry.second);
+    RestoreHeld(); // (nothing is held outside a cup)
 }
 
 void Port_ShowdownBattle_Gap(const char* what) {
@@ -1720,8 +1777,14 @@ void Keep() {
     sHeld.movesUsed = sRules.movesUsed;
 }
 
+void Share() {
+    sHeld.shared = true;
+}
+
 void Release() {
     sHeld = {};
+    sAside = {};
+    sSetAside = false;
     sRules = {};
     Mods::Apply(sRules);
 }

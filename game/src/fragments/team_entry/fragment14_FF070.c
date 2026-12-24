@@ -15,6 +15,7 @@
 #include "enhancements/battle_cards.h" // PORT: the trainer memory screen
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
+#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 
 // The rental list: the deck pages (fragment14_FF070.c) the rental screen scrolls through, four Pokemon per page.
 
@@ -200,6 +201,7 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
             if (deck != NULL) {
                 while (Deck_ReadEntries(buffer, 1, deck) != 0) {
                     if (!(buffer[0x1E] & 1) &&
+                        !Port_ModRentals_Is(buffer[0]) && // PORT: a cup's Pokémon has its number (mod_rentals.h)
                         func_8007126C(arg0->owner->data->unk_940, buffer[0] - 1, buffer[0x1D]) != 0) {
                         row->items[0][row->count] = buffer[0];
                         for (k = 1; k < 5; k++) {

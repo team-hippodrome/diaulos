@@ -38,6 +38,7 @@
 #include "pad_assign.h"
 #include "enhancements/enhancements.h"
 #include "enhancements/gags.h"
+#include "mod_rentals.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
 #include "save_editor/save_editor_ui.h"
@@ -2912,6 +2913,17 @@ class LauncherWindow : public Ship::GuiWindow {
                      "Pokémon of their own type and gives them Stat Exp. and DVs at Elite Four levels, so the 4th Cup is "
                      "no harder than the 5th."));
                 if (c >= 0) Port_Enh_SetGlcKantoBalanced(c == 1);
+                ry += std::max(step, hintH + 14);
+            }
+            {
+                // three choices (CVar gEnhancements.ModRentals: 0 Off, 1 Free Battle, 2 all rental screens; mod_rentals.h)
+                Hint(lx, ry + 5, cx - lx - 8, 40, Tr("Custom cup Pokémon\nas rentals"), Theme::text, gFonts.body);
+                c = Choice("mod-rentals", { Tr("Off"), Tr("Free Battle"), Tr("All") }, Port_Enh_ModRentalsMode(), cx, ry, 80);
+                const float hx = cx + 3 * 84 + 12; // (the choices reach past tx)
+                const float hintH = Hint(hx, ry + 1, right - hx, 100,
+                     Tr("Adds the new Pokémon of your custom cups to the rental Pokémon: in Free Battle only, or on every "
+                     "rental screen. Battles with them follow their cup's rules and need what custom cups need. Off by default."));
+                if (c >= 0) Port_Enh_SetModRentalsMode(c);
                 ry += std::max(step, hintH + 14);
             }
             c = row(Tr("Harder vs Rival"), "rival",

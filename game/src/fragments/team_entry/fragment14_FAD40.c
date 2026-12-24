@@ -5,6 +5,7 @@
 #include "controller.h"
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
+#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void func_800226C0(u32);
@@ -959,6 +960,9 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     }
     if (func_8007126C(arg0->owner->data->unk_940, arg1->species - 1, arg1->level) == 0) {
         return 0;
+    }
+    if (arg0->owner->active == 4 && Port_ModRentals_Is(arg1->species)) {
+        return 0; // PORT: a team to register: the save has no place for a cup's Pokémon (mod_rentals.h)
     }
     for (i = 0; i < 6; i++) {
         entry = &arg0->base.entries[i];

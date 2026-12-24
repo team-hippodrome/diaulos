@@ -1,6 +1,7 @@
 #include "global.h"
 #include "enhancements/enhancements.h" // PORT: the castle's Cup format
 #include "mod_cups.h" // PORT: custom cups
+#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 #include "6AA80.h"
 #include "65820.h"
 #include "71E10.h"
@@ -159,6 +160,7 @@ void func_8006A180(void) {
             ptr->unk_93C[3] = -1;
         }
     }
+    Port_ModRentals_End(); // PORT: no team is left, so the cups' Pokémon give their numbers back (src/port/mod_rentals.h)
 }
 
 // PORT: main_pool_alloc is declared in main_pool.h
@@ -192,7 +194,7 @@ InitA278 *func_8006A278(void) { // PORT: typed
 }
 
 // PORT: the accessors below read the typed context (they used N64 offsets on an s32 pointer).
-void func_8006A2EC(void) { D_8009DF70 = NULL; }
+void func_8006A2EC(void) { Port_ModRentals_End(); /* PORT: src/port/mod_rentals.h */ D_8009DF70 = NULL; }
 
 s32 func_8006A2F8(u16 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_04 |= value; result = 1; } return result; }
 

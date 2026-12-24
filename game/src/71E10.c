@@ -2,6 +2,7 @@
 #include "71E10.h"
 #include "728D0.h"
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
+#include "mod_rentals.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: func_8004D690 is declared in port_types.h
@@ -21,7 +22,9 @@ s32 func_80071250(BattleRules *arg0) {
 extern s32 func_80071CD0(u8 *, s32); // PORT: the bit array is a pointer
 
 s32 func_8007126C(BattleRules *arg0, s32 arg1, s32 arg2) { // PORT: arg0 is the rules record
-    if (Port_Gags_IsMissingno(arg1 + 1)) { // PORT: the Missingno Rental: the rules' list of species has no bit for it
+    // PORT: the Missingno Rental and a cup's Pokémon among the rentals (mod_rentals.h): the rules' list of species has no
+    // bit for them
+    if (Port_Gags_IsMissingno(arg1 + 1) || Port_ModRentals_Is(arg1 + 1)) {
         return arg0 == NULL || (arg2 >= arg0->minLevel && arg2 <= arg0->maxLevel);
     }
     if (arg1 >= 0xFB) {

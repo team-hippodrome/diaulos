@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment14.h"
 #include "mod_cups.h" // PORT
+#include "mod_rentals.h" // PORT
 #include "fragments/battle_setup_ui_support/fragment18.h"
 s32 func_81700974(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *arg4, u8 *arg5, u8 *arg6, s32 arg7); // PORT: declaration kept from the port branch (merge)
 
@@ -255,7 +256,7 @@ void func_81300830(Fragment14State *arg0, u8 *arg1, unk_D_8009DF70_24 *arg2, u8 
     arg0->color[0] = 0xFF;
     arg0->color[1] = 0xFF;
     arg0->color[2] = 0xFF;
-    arg0->rentalTable = arg1;
+    arg0->rentalTable = Port_ModRentals_Table(arg1, arg2); // PORT: with the new Pokémon of the custom cups
     arg0->pending = 0;
     // Rules flag bit 26 (held items allowed): the detail window gets the item grid.
     func_8130E99C(&arg0->detail, (((arg0->data->unk_940->unk_40 << 5) >> 31) != 0) ? &arg0->grid : NULL, resource,
