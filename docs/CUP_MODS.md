@@ -44,6 +44,7 @@ other battle stays the game's own.
   "description": "Two lines at most.",
   "rules": "gen7",
   "mods": ["realistic-hawk"],
+  "arena": "reflective-water",
   "level": 50,
   "rentals": [
     { "species": "hawk", "moves": ["drillpeck", "slash", "quickattack", "leer"],
@@ -63,6 +64,7 @@ other battle stays the game's own.
 |---|---|
 | `rules` | the rules file its battles are fought with: `gen7` or `gen1` (`tools/showdown_rules`). A mod works only in a cup with the mod's rules |
 | `mods` | the `id`s of the mods it needs |
+| `arena` | the `id` of the [arena mod](ARENA_MODS.md) its battles are in. Left out, or when that mod is not there, the game's own stage |
 | `level` | of every Pokémon that has none of its own (50) |
 | `rentals` | 6 to 254 Pokémon |
 | `trainers` | 1 to 8, in the order they are met |
@@ -100,4 +102,4 @@ Pokémon, and about 70 different moves that are not the game's.
 
 - The small icons on the entry screens are those of the mod Pokémon's `basis`.
 - On those screens a mod Pokémon has the Pokédex number of the Pokémon it stands in for.
-- An arena, music or trophy of the cup's own: every custom cup ends with the Little Cup's trophy, under its own name.
+- Music or a trophy of the cup's own: every custom cup ends with the Little Cup's trophy, under its own name.

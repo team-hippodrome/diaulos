@@ -230,6 +230,10 @@ unsigned char func_80062DD4(unsigned char) { return 0; }
 unsigned char func_80062E10(unsigned char) { return 0; }
 unsigned char func_80062F2C(unsigned char) { return 0; }
 
+const char* Port_ModCup_Arena(void) { // (the demo has no cups, and names its arena itself)
+    return nullptr;
+}
+
 float Port_AnnouncerFade(void) {
     return 1;
 }

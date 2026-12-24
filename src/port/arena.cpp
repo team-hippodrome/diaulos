@@ -1,7 +1,9 @@
 // Arena mods (arena.h, docs/ARENA_MODS.md): finds the arena in use and reads its arena.json.
-// Every folder in <data>/mods and PORT_MODS (mods.h) with an arena.json is an arena; the first one is used in every battle.
-// PORT_ARENA=<id> picks another, PORT_ARENA=0 leaves the game its own stages.
+// Every folder in <data>/mods and PORT_MODS (mods.h) with an arena.json is an arena. A custom cup names the one its battles
+// are in (mod_cups.h); every other battle keeps the game's own stage. For trying one out, PORT_ARENA=<id> puts it in every
+// battle, and PORT_ARENA=0 leaves all of them the game's own.
 #include "arena.h"
+#include "mod_cups.h"
 #include "mod_model.h"
 #include "mods.h"
 
@@ -141,11 +143,13 @@ using namespace Mods;
 extern "C" int Port_ArenaBegin(void) {
     gArena = nullptr;
     gSettings = {};
-    const char* const wanted = getenv("PORT_ARENA");
-    if (wanted != nullptr && std::string(wanted) == "0") return 0;
+    const char* wanted = getenv("PORT_ARENA");
+    if (wanted == nullptr) wanted = Port_ModCup_Arena();
+    if (wanted == nullptr || std::string(wanted) == "0") return 0;
     for (const std::string& name : Folders()) {
         if (UseFolder(name, wanted)) return 1;
     }
+    fprintf(stderr, "[arena] %s is not in use: the game's own stage\n", wanted);
     return 0;
 }
 

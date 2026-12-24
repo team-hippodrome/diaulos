@@ -11,6 +11,7 @@
   "realistic-armadillo", "realistic-chimpanzee", "realistic-hawk",
   "realistic-hercules-beetle", "realistic-king-cobra", "realistic-octopus"
  ],
+ "arena": "reflective-water",
  "level": 50,
 
  "rentals": [

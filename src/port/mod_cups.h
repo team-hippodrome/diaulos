@@ -24,6 +24,7 @@ int Port_ModCups_Take(void);
 int Port_ModCup_Begin(int cup); // 0: it cannot be played
 void Port_ModCup_End(void);
 int Port_ModCup_Active(void);
+const char* Port_ModCup_Arena(void); // the id of the arena mod its battles are in. null: the game's own stage
 int Port_ModCup_Trainers(void);
 void Port_ModCup_SetBattle(int battle); // the trainer whose team is on the other side
 void Port_ModCup_Cleared(void);

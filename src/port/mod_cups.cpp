@@ -63,7 +63,7 @@ struct Trainer {
 
 struct Cup {
     fs::path folder;
-    std::string id, version, name, description, rules, problem;
+    std::string id, version, name, description, rules, arena, problem;
     std::vector<std::string> mods;
     std::vector<Mon> rentals;
     std::vector<Trainer> trainers;
@@ -228,7 +228,7 @@ Trainer ReadTrainer(const fs::path& folder, const json& entry, int level, int in
 }
 
 void ReadCup(Cup& cup) {
-    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "level", "rentals", "trainers" };
+    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "arena", "level", "rentals", "trainers" };
     std::ifstream in(cup.folder / "cup.json", std::ios::binary);
     if (!in) Fail("cup.json cannot be read");
     const json file = json::parse(in);
@@ -241,6 +241,7 @@ void ReadCup(Cup& cup) {
     cup.rules = Must(file, "rules", "the cup");
     if (cup.rules != "gen7" && cup.rules != "gen1") Fail("the rules \"" + cup.rules + "\" are not known");
     cup.mods = file.value("mods", std::vector<std::string>());
+    cup.arena = file.value("arena", "");
     const int level = InRange(file.value("level", json(50)), 1, 100, "the level");
     for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental"));
     if (cup.rentals.size() < 6 || cup.rentals.size() > kMaxRentals) Fail("a cup has to have 6 to 254 rentals");
@@ -475,6 +476,10 @@ void Port_ModCup_End(void) {
 
 int Port_ModCup_Active(void) {
     return gPlaying != nullptr;
+}
+
+const char* Port_ModCup_Arena(void) {
+    return gPlaying != nullptr && !gPlaying->arena.empty() ? gPlaying->arena.c_str() : nullptr;
 }
 
 int Port_ModCup_Trainers(void) {
