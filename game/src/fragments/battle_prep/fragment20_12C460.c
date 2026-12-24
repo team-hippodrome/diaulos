@@ -3,6 +3,7 @@
 #include "controller.h"
 #include <stdio.h>
 #include "enhancements/enhancements.h" // PORT: infinite continues glitch fix
+#include "mod_cups.h" // PORT: custom cups
 extern s32 D_826153D4, D_826153D8, D_826153DC;
 
 extern s16 D_8261575C, D_82615760, D_82615764;
@@ -1199,6 +1200,22 @@ void func_82605FE4(BattlePrepUi *arg0, BattlePrepPanel *arg1)
       head->unk_08 = D_826154E0;
       break;
 
+  }
+
+  if (Port_ModCup_Active() && (head->unk_00 == 1 || head->unk_00 == 2))
+  {
+    // PORT: a custom cup's menus are without Suspend (result 7), which writes the game's save
+    static BattlePrepMenuEntry choices[4];
+    s16 kept = 0;
+    for (three = 0; three < head->unk_04; three++)
+    {
+      if (head->unk_08[three].unk_06 != 7)
+      {
+        choices[kept++] = head->unk_08[three];
+      }
+    }
+    head->unk_04 = kept;
+    head->unk_08 = choices;
   }
 
   for (three = 0; three < head->unk_04; three++)

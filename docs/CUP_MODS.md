@@ -1,0 +1,88 @@
+# Custom cups
+
+> **Make sure you have the rights to use all assets in mods you intend to distribute.**
+
+Status: a first version, on the `modding-development` branch. The keys can still change.
+
+A cup is what the game plays a mod with: a list of rental Pokémon and up to eight trainers, made of the game's own Pokémon
+and moves and of those in [other mods](MODS.md). It is a folder with a `cup.json`, and it is data: it cannot run code.
+`mods/animal-cup` is a complete example.
+
+## Playing one
+
+Put the cup's folder, and those of the mods it needs, in `mods` inside Diaulos's data folder, or name them all in `PORT_MODS`
+(separated by `;`). On the main menu, C-Left opens Custom Cups. (The switch between Stadium rounds is above the Slowking doll.)
+
+The battles are [decided by Showdown](SHOWDOWN_BATTLES.md), so Node, the built simulator and the rules files
+(`tools/showdown_rules`, or a `showdown_rules` folder in the data folder) have to be there. On Android
+they cannot be played yet. A cup that cannot be played is gray in the list, with the reason below it.
+
+You pick six of the cup's rentals and meet its trainers one after another. Continues work as in the Stadium. Which cups you
+have won is kept in `cups_cleared.json` in the data folder; nothing goes to the game's save. If the simulator does something
+the game cannot show, Diaulos stops, and START in the list resumes the battle from that turn.
+
+## cup.json
+
+```json
+{
+  "format": 1, "type": "cup", "id": "my-cup", "name": "MY CUP", "version": "1.0.0",
+  "description": "Two lines at most.",
+  "rules": "gen7",
+  "mods": ["realistic-hawk"],
+  "level": 50,
+  "rentals": [
+    { "species": "hawk", "moves": ["drillpeck", "slash", "quickattack", "leer"],
+      "item": "Sharp Beak", "ivs": 31, "evs": { "atk": 252, "spe": 252 } }
+  ],
+  "trainers": [
+    { "class": "ZOOKEEPER", "name": "WREN", "picture": 1,
+      "lines": { "before": "Mind your fingers!", "win": "Feeding time is over.", "lose": "Back to the zoo." },
+      "team": [ { "species": "arcanine", "moves": ["flamethrower", "crunch"] } ] }
+  ]
+}
+```
+
+(A real cup has at least six rentals, and three to six Pokémon in each team.)
+
+| Key | Meaning |
+|---|---|
+| `rules` | the rules file its battles are fought with: `gen7` or `gen1` (`tools/showdown_rules`). A mod works only in a cup with the mod's rules |
+| `mods` | the `id`s of the mods it needs |
+| `level` | of every Pokémon that has none of its own (50) |
+| `rentals` | 6 to 254 Pokémon |
+| `trainers` | 1 to 8, in the order they are met |
+
+### A Pokémon
+
+`species` and `moves` (one to four) are required. Names can be written as in Showdown or as ids (`"Sharp Beak"`, `"sharpbeak"`).
+
+| Key | Meaning |
+|---|---|
+| `item` | a held item that Stadium 2 has |
+| `ability` | the species's first one if left out |
+| `level` | 1 to 100 |
+| `ivs` | 0 to 31, for `hp`, `atk`, `def`, `spa`, `spd`, `spe` (31) |
+| `evs` | 0 to 255, for the same six (0) |
+| `dvs` | instead of `ivs`: 0 to 15, for `atk`, `def`, `spe`, `spc`. The one for HP follows from them |
+| `statExp` | instead of `evs`: 0 to 65535, for `hp`, `atk`, `def`, `spe`, `spc` |
+
+The last four take one number for every stat, or an object. A stat it leaves out keeps the value in parentheses. The
+simulator gets a DV as the IV twice as large plus one, and stat exp as the EV that adds the same.
+
+### A trainer
+
+| Key | Meaning |
+|---|---|
+| `class`, `name` | as shown in the game |
+| `picture` | one of the game's trainer pictures, 0 to 66, or a picture file in the cup's folder (.png or .jpg, square; the game shows 58x58 pixels) |
+| `lines` | `before`, `win` and `lose` (the trainer's own win and loss), `sendOut`, `draw`, `gaveUp`. A text, or a list the game picks one of: up to 3 (`sendOut` 5, `draw` and `gaveUp` 1). Lines are broken to fit |
+| `team` | 3 to 6 Pokémon |
+
+A Pokémon or move the game does not have takes the number of one that is not in the cup, so a cup can use about 240 different
+Pokémon, and about 70 different moves that are not the game's.
+
+## Not there yet
+
+- The small icons on the entry screens are those of the mod Pokémon's `basis`.
+- On those screens a mod Pokémon has the Pokédex number of the Pokémon it stands in for.
+- An arena or music of the cup's own.

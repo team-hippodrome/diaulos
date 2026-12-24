@@ -80,6 +80,8 @@ set(PORT_MAIN_SOURCES
   # Pokémon and moves from outside the game (docs/MODS.md)
   src/port/mods.cpp
   src/port/mod_glb.cpp
+  # and cups made of them (docs/CUP_MODS.md)
+  src/port/mod_cups.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -235,6 +237,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      # the debug menu's own rows (Battle Debug, Move Debug, Credits)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_menu_extras.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_cup_game.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_options.c

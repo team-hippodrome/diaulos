@@ -1,6 +1,7 @@
 #include "global.h"
 #include "667B0.h"
 #include "enhancements/enhancements.h"
+#include "mod_cups.h" // PORT
 
 
 extern u8 fragment11_ROM_START[];
@@ -37,6 +38,13 @@ void Game_State02_Run(void) {
     ret = Fragment_LoadAndCall((((u32)D_82200000 & 0x0FF00000) >> 20) - 0x10, fragment17_ROM_START, fragment18_ROM_START, D_8009DEB0, &sp30);
     D_8009DEB0 = ret;
     main_pool_pop_state(0x67626368);
+
+    if (Port_ModCups_Take()) { // PORT: the main menu's Custom Cups (src/port/mod_cup_game.c)
+        D_8009DEB0 = 2; // (back with the hand at White City)
+        Port_ModCups_Run();
+        Game_SetState(2);
+        return;
+    }
 
     switch (ret) {
         case 1:
