@@ -1127,6 +1127,10 @@ std::string GameCaps(const std::string& utf8) {
 
 } // namespace
 
+std::string Port::GameText(const std::string& utf8) {
+    return EncodeCell(utf8, gLang == nullptr && IsGlyphLanguage(CurrentTextLanguage()));
+}
+
 extern "C" int Port_TextLanguageCount(void) {
     return (int)TextLanguageChoices().size();
 }

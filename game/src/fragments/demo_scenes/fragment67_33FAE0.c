@@ -10,6 +10,7 @@
 #include "audio_cue_dispatch.h"
 #include "port_endian.h"
 #include "DiaulosPort.h"
+#include "mod_cups.h" // PORT: custom cups
 
 // PORT: the champion scene's state block (D_82918990 in the decomp) as a host struct; see F67ChampionScene.
 F67ChampionScene gF67Champion;
@@ -423,6 +424,7 @@ extern void func_800498C4(void);
 extern void func_800496A4(s32, s32);
 extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
 extern void func_800499EC(void);
+extern void func_8004972C(s32, s32, s32, s32);
 void func_82904070(void) {
     s32 buffer[16];
     s32 value;
@@ -438,6 +440,20 @@ void func_82904070(void) {
     }
 }
 
+// PORT: a custom cup's name over its trophy, where the Stadium cups have a picture of theirs (func_82903CDC)
+static void Port_DrawModCupName(void *arg0) {
+    unk_D_82919A88 *rec = arg0;
+    if (((u8 *)arg0)[0x18] & 1) {
+        func_800498C4();
+        func_800496A4(8, 0);
+        func_8004972C((u8)rec->unk_06, (u8)rec->unk_08, (u8)rec->unk_0A, rec->unk_19);
+        func_800495F8(rec->unk_0C + 1, 0x14 + 1, 1, "%s", Port_ModCup_Name());
+        func_8004972C(255, 255, 255, rec->unk_19);
+        func_800495F8(rec->unk_0C, 0x14, 1, "%s", Port_ModCup_Name());
+        func_800499EC();
+    }
+}
+
 void func_82904160(void) {
     u8 *end;
     u8 *p1;
@@ -447,10 +463,17 @@ void func_82904160(void) {
     if (gF67Champion.state == 10) { func_82904070(); }
     p1 = D_82919A88; p2 = D_82919AF8; p3 = D_82919B68; end = D_82919BD8;
     do {
-        func_82903CDC(p1); func_82903E70(p2); func_82903F54(p3);
+        if (Port_ModCup_Active()) {
+            Port_DrawModCupName(p1); // PORT: a custom cup has its name as text
+            func_82903F54(p3);
+        } else {
+            func_82903CDC(p1); func_82903E70(p2); func_82903F54(p3);
+        }
         p3 += 0x1C; p1 += 0x1C; p2 += 0x1C;
     } while (p3 != end);
-    func_82903DC0(end);
+    if (!Port_ModCup_Active()) {
+        func_82903DC0(end);
+    }
 }
 
 extern void BgStage_DrawFrame(void);
@@ -897,8 +920,9 @@ void func_829051AC(void) {
 
     StageContext_SetClearColor(1);
     StageFade_StartFromOpaque(0x10);
-    if (ChampionScene_IsCastleParade()) {
-        // PORT: the Cup format keeps its progress beside the save (glc_cups.c) and never writes the cups' records
+    if (ChampionScene_IsCastleParade() || Port_ModCup_Active()) {
+        // PORT: the Cup format and the custom cups keep their progress beside the save (glc_cups.c, mod_cups.cpp) and never
+        // write the cups' records
         func_80021ED8(0x46);
         return;
     }
@@ -1016,6 +1040,9 @@ void func_829054F8(void) {
     if (*(u16 *)D_82919C14 == 0) {
         D_82919C10 = 0;
     }
+    if (Port_ModCup_Active()) {
+        D_82919C10 = 0; // PORT: a custom cup is given the first row's trophy
+    }
     if (ChampionScene_IsCastleParade()) {
         D_82919C10 = 0; // PORT: any row: its trophy is loaded with the scene but the castle's parade never shows it
     }
@@ -1083,7 +1110,7 @@ s32 func_829056A4(void *arg0, void *arg1) {
     main_pool_push_state(0x434150);
     Gfx_InitDisplayListBuffers(0x18000, 0);
     sp24 = StageContext_Allocate(0, 1, 3, 1, 2, 1);
-    func_80047588(0x13, 0);
+    func_80047588(Port_ModCup_Active() ? 0x1B : 0x13, 0); // PORT: with font 8 for a custom cup's name
     sBinArchive = BinArchive_Open(func_800356CC(0x10), 0, 1, 1);
     D_82919C14 = (void *)arg1;
     func_8004C09C(0x23);

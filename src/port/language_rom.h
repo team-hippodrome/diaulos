@@ -44,6 +44,8 @@ std::string LoadHowToPlayPictures(const std::string& usRom);
 // My Room's Famicom, Super Famicom, PIPPI and PURIN poster models, which only the Japanese ROM has, from the Japanese
 // language ROM or one beside the US ROM `usRom`. After LoadLanguageRom; "" when loaded, else why not
 std::string LoadJapaneseDecorations(const std::string& usRom);
+// UTF-8 as the game's text bytes in the language in use, for texts from outside (a mod's)
+std::string GameText(const std::string& utf8);
 } // namespace Port
 
 extern "C" {

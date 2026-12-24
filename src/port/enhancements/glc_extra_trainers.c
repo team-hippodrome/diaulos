@@ -41,6 +41,7 @@
 
 #include "enhancements/enhancements.h"
 #include "language_rom.h" // Port_GameTextString
+#include "mod_cups.h"
 
 #define ROW_SIZE 0x98
 #define MON_SIZE 24
@@ -411,6 +412,10 @@ static const char* EarlLine(s32 entry) {
 static char sEarlText[33][320]; // one per entry: callers keep the pointer (battle prep draws it later)
 
 const char* Port_GlcExtra_Text(s32 file, s32 entry) {
+    const char* cup = Port_ModCup_Text(file, entry); // a custom cup's trainers
+    if (cup != NULL) {
+        return cup;
+    }
     if ((file == TEXT_CLASSES || file == TEXT_PANEL_CLASSES) && entry == CLASS_HEADMASTER - 1) {
         return Port_GameTextString("PORT_EARL_CLASS");
     }
@@ -433,7 +438,7 @@ const char* Port_GlcExtra_Text(s32 file, s32 entry) {
 }
 
 s32 Port_GlcExtra_TextCount(s32 file) {
-    return file == TEXT_TRAINER_LINES + GROUP_EARL ? TRAINER_LINE_COUNT : 0;
+    return file == TEXT_TRAINER_LINES + GROUP_EARL ? TRAINER_LINE_COUNT : Port_ModCup_TextCount(file);
 }
 
 // ---- Earl's battle remarks (hooks in fragment79) ----
@@ -452,6 +457,9 @@ void Port_GlcExtra_NoteReturn(s32 side, s32 voluntary) {
 
 s32 Port_GlcExtra_CommentAllowed(s32 side, s32 group, s32 entry) {
     s32 calledBack;
+    if (Port_ModCup_Silent(group, entry)) {
+        return 0;
+    }
     if (group != GROUP_EARL || side < 0 || side >= 2) {
         return 1;
     }
@@ -586,7 +594,7 @@ static s32 BuildPicture(void) {
 u8* Port_GlcExtra_Picture(u8* destination, s32 id, s32 index, s32* handled) {
     *handled = 0;
     if (id != EARL_PICTURE) {
-        return NULL;
+        return Port_ModCup_Picture(destination, id, handled);
     }
     *handled = 1;
     (void)index; // one expression for now

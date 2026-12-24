@@ -103,5 +103,24 @@ int Port_ShowdownBattle_HasSuspended(void);
 int Port_ShowdownBattle_Resume(ShowdownBattleSetup* setup, unsigned char* block, int size);
 #ifdef __cplusplus
 }
+
+#include <string>
+
+namespace ShowdownRules {
+struct Rules;
+}
+
+// Custom cups (mod_cups.cpp): every battle is the simulator's, under the cup's rules file, which hold in its menus too
+namespace ShowdownCup {
+std::string Missing(); // why no cup can be played here; empty: nothing
+// Loads the rules with the mods. The caller marks the numbers the game's own have and finds those of the rest, then Keep
+// notes them: they stay the same until Release
+ShowdownRules::Rules* Hold(const std::string& rulesFile, std::string& error);
+void Keep();
+void Release();
+// The cup's part of the suspend record, as JSON text. Suspended: that of the record on disk, empty if it is not a cup's
+void SetRecord(const std::string& json);
+std::string Suspended();
+} // namespace ShowdownCup
 #endif
 #endif

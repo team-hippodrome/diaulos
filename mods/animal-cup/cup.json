@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "type": "cup",
+ "id": "animal-cup",
+ "name": "ANIMAL CUP",
+ "version": "0.1.0",
+ "description": "Real animals and Johto Pokémon share one arena.",
+
+ "rules": "gen7",
+ "mods": [
+  "realistic-armadillo", "realistic-chimpanzee", "realistic-hawk",
+  "realistic-hercules-beetle", "realistic-king-cobra", "realistic-octopus"
+ ],
+ "level": 50,
+
+ "rentals": [
+  { "species": "armadillo", "moves": ["shellroll", "earthquake", "crunch", "swordsdance"],
+    "item": "Leftovers", "ivs": 31, "evs": { "hp": 252, "atk": 252, "def": 4 } },
+  { "species": "chimpanzee", "moves": ["karatechop", "bodyslam", "rockslide", "crunch"] },
+  { "species": "hawk", "moves": ["drillpeck", "slash", "quickattack", "leer"],
+    "item": "Sharp Beak", "dvs": { "atk": 15, "def": 10, "spe": 15, "spc": 8 }, "statExp": 30000 },
+  { "species": "hercules", "moves": ["megahorn", "wingattack", "strength", "swordsdance"] },
+  { "species": "kingcobra", "moves": ["sludgebomb", "bite", "bodyslam", "glare"] },
+  { "species": "octopus", "moves": ["waterfall", "octazooka", "constrict", "recover"] },
+  { "species": "ampharos", "moves": ["thunderbolt", "firepunch", "bodyslam", "thunderwave"] },
+  { "species": "arcanine", "moves": ["flamethrower", "extremespeed", "crunch", "bodyslam"] },
+  { "species": "meganium", "moves": ["razorleaf", "bodyslam", "earthquake", "synthesis"] },
+  { "species": "piloswine", "moves": ["icebeam", "earthquake", "rockslide", "bodyslam"] }
+ ],
+
+ "trainers": [
+  {
+   "class": "ZOOKEEPER", "name": "WREN", "picture": 1,
+   "lines": { "before": "Mind your fingers near the cage!", "win": "Feeding time is over.", "lose": "Back to the zoo we go." },
+   "team": [
+    { "species": "hawk", "moves": ["wingattack", "quickattack", "slash", "leer"] },
+    { "species": "arcanine", "moves": ["flamethrower", "crunch", "bodyslam", "leer"] },
+    { "species": "armadillo", "moves": ["rapidspin", "earthquake", "crunch", "defensecurl"] }
+   ]
+  },
+  {
+   "class": "DIVER", "name": "MARLO", "picture": 2,
+   "lines": { "before": "Hold your breath!", "win": "You ran out of air.", "lose": "I need to come up for air..." },
+   "team": [
+    { "species": "octopus", "moves": ["surf", "octazooka", "constrict", "recover"],
+      "item": "Leftovers", "ability": "Swift Swim", "evs": { "hp": 252, "def": 128, "spd": 128 } },
+    { "species": "kingcobra", "moves": ["sludgebomb", "crunch", "glare", "bodyslam"] },
+    { "species": "piloswine", "moves": ["icebeam", "earthquake", "rockslide", "bodyslam"] },
+    { "species": "hercules", "moves": ["megahorn", "wingattack", "takedown", "swordsdance"] }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,536 @@
+// Custom cups (mod_cups.h, docs/CUP_MODS.md): reads the cup.json files of the mod folders and answers the game's questions
+// about the cup being played. While one is played its rules hold (ShowdownCup in showdown_battle.h), so that a mod's Pokémon
+// has the same number from the rental screen to the last battle.
+#include "mod_cups.h"
+#include "language_rom.h"
+#include "mods.h"
+#include "showdown_battle.h"
+#include "showdown_replay.h"
+#include "showdown_rules.h"
+
+#include <SDL3/SDL.h>
+#include <libultraship/libultraship.h>
+#include <nlohmann/json.hpp>
+#include <stb_image.h>
+
+#include <algorithm>
+#include <cstdio>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <map>
+#include <set>
+#include <stdexcept>
+
+namespace fs = std::filesystem;
+using json = nlohmann::json;
+
+extern "C" {
+void* main_pool_alloc(uint32_t size, int32_t side);
+const char* func_800647C8(uint8_t species); // its name
+uint8_t* func_8004E0F0(uint8_t* destination, int32_t id, int32_t index); // a trainer's picture
+}
+
+namespace {
+
+constexpr int kRentalRow = 0x18, kTrainerRow = 0x98, kMaxRentals = 254;
+constexpr int kMaxLines = 5;
+// Text files: trainer classes (two), names, and a file of lines for each trainer. The cup's are past the game's own entries
+constexpr int kClasses = 41, kPanelClasses = 72, kNames = 42, kLines = 0x4C;
+constexpr int kFirstEntry = 200, kFirstGroup = 0xE0, kLineCount = 40, kFaceLine = 39;
+constexpr int kNeutralAi = 2, kHappiness = 128;
+constexpr int kPictures = 67, kFirstPicture = 100; // the game's trainer pictures; the cup's own files
+constexpr const char* kStats[6] = { "hp", "atk", "def", "spa", "spd", "spe" };
+
+struct Mon {
+    std::string species, item;
+    std::vector<std::string> moves;
+    int level = 0;
+    ModCups::Extra extra;
+    uint8_t row[kRentalRow] = {}; // the game's, with the numbers the cup gives them
+};
+
+struct Trainer {
+    std::string klass, name, pictureFile;
+    int picture = 0;
+    std::map<int, std::string> lines; // by the game's place for them
+    std::vector<Mon> team;
+};
+
+struct Cup {
+    fs::path folder;
+    std::string id, version, name, description, rules, problem;
+    std::vector<std::string> mods;
+    std::vector<Mon> rentals;
+    std::vector<Trainer> trainers;
+};
+
+std::vector<Cup> gCups;
+bool gLoaded = false;
+Cup* gPlaying = nullptr;
+int gBattle = 0;
+std::set<std::string> gCleared;
+
+std::string Id(const std::string& name) {
+    std::string id;
+    for (unsigned char c : name)
+        if (isalnum(c)) id += (char)tolower(c);
+    return id;
+}
+
+[[noreturn]] void Fail(const std::string& what) {
+    throw std::runtime_error(what);
+}
+
+const json& Must(const json& at, const char* key, const std::string& where) {
+    if (!at.is_object() || !at.contains(key)) Fail(where + " has no \"" + key + "\"");
+    return at[key];
+}
+
+void Known(const json& at, const std::set<std::string>& keys, const std::string& where) {
+    for (auto& entry : at.items())
+        if (keys.count(entry.key()) == 0) Fail(where + " has the key \"" + entry.key() + "\", which is not known");
+}
+
+int InRange(const json& value, int low, int high, const std::string& what) {
+    const int n = value.get<int>();
+    if (n < low || n > high) Fail(what + " must be from " + std::to_string(low) + " to " + std::to_string(high));
+    return n;
+}
+
+// Breaks a text at spaces into lines the game's panels hold
+std::string Wrap(const std::string& text, size_t width) {
+    std::string out;
+    size_t line = 0;
+    for (size_t at = 0; at < text.size();) {
+        const size_t end = std::min(text.find_first_of(" \n", at), text.size());
+        size_t letters = 0;
+        for (size_t i = at; i < end; i++) letters += (text[i] & 0xC0) != 0x80;
+        if (line > 0 && line + 1 + letters > width) {
+            out += '\n';
+            line = 0;
+        } else if (line > 0) {
+            out += ' ';
+            line++;
+        }
+        out.append(text, at, end - at);
+        line += letters;
+        if (end < text.size() && text[end] == '\n') {
+            out += '\n';
+            line = 0;
+        }
+        at = end + 1;
+    }
+    return out;
+}
+
+// One number for every stat, or an object with some of them
+template <class F> void Spread(const json& value, const std::vector<const char*>& names, int high, const std::string& what, F&& set) {
+    if (value.is_number_integer()) {
+        for (const char* name : names) set(name, InRange(value, 0, high, what));
+        return;
+    }
+    for (auto& entry : value.items()) {
+        if (std::find(names.begin(), names.end(), entry.key()) == names.end()) Fail(what + " cannot have \"" + entry.key() + "\"");
+        set(entry.key(), InRange(entry.value(), 0, high, what));
+    }
+}
+
+int StatOf(const std::string& name) {
+    return (int)(std::find(std::begin(kStats), std::end(kStats), name) - std::begin(kStats));
+}
+
+Mon ReadMon(const json& entry, int level, const std::string& whose) {
+    static const std::set<std::string> kKeys = { "species", "moves", "item", "ability", "level", "ivs", "evs", "dvs", "statExp" };
+    Mon mon;
+    mon.species = Id(Must(entry, "species", whose + "'s Pokémon"));
+    const std::string where = whose + " (" + mon.species + ")";
+    Known(entry, kKeys, where);
+    for (const json& move : Must(entry, "moves", where)) mon.moves.push_back(Id(move));
+    if (mon.moves.empty() || mon.moves.size() > 4) Fail(where + " has to have one to four moves");
+    mon.item = Id(entry.value("item", ""));
+    mon.level = entry.contains("level") ? InRange(entry["level"], 1, 100, where + "'s level") : level;
+    mon.extra.ability = entry.value("ability", "");
+    mon.extra.ivs.fill(31);
+    mon.extra.evs.fill(0);
+    if ((entry.contains("ivs") && entry.contains("dvs")) || (entry.contains("evs") && entry.contains("statExp")))
+        Fail(where + " has both the new and the old kind of stat values");
+    // (Gold and Silver have one value for both Specials)
+    const auto both = [](std::array<int, 6>& to, const std::string& name, int n) {
+        if (name == "spc") to[3] = to[4] = n;
+        else to[StatOf(name)] = n;
+    };
+    if (entry.contains("ivs")) Spread(entry["ivs"], { "hp", "atk", "def", "spa", "spd", "spe" }, 31, where + "'s ivs", [&](const std::string& s, int n) { mon.extra.ivs[StatOf(s)] = n; });
+    if (entry.contains("evs")) Spread(entry["evs"], { "hp", "atk", "def", "spa", "spd", "spe" }, 255, where + "'s evs", [&](const std::string& s, int n) { mon.extra.evs[StatOf(s)] = n; });
+    if (entry.contains("dvs")) {
+        Spread(entry["dvs"], { "atk", "def", "spe", "spc" }, 15, where + "'s dvs", [&](const std::string& s, int n) { both(mon.extra.ivs, s, n * 2 + 1); });
+        const auto low = [&](int stat) { return mon.extra.ivs[stat] >> 1 & 1; };
+        mon.extra.ivs[0] = (low(1) << 3 | low(2) << 2 | low(5) << 1 | low(3)) * 2 + 1;
+    }
+    if (entry.contains("statExp")) {
+        Spread(entry["statExp"], { "hp", "atk", "def", "spe", "spc" }, 65535, where + "'s statExp", [&](const std::string& s, int n) {
+            int root = 0;
+            while (root < 255 && root * root < n) root++;
+            both(mon.extra.evs, s, root);
+        });
+    }
+    return mon;
+}
+
+void ReadLines(const json& lines, Trainer& trainer) {
+    static const std::map<std::string, std::array<int, 2>> kPlaces = { { "before", { 0, 3 } }, { "sendOut", { 3, 5 } }, { "win", { 25, 3 } }, { "lose", { 28, 3 } }, { "draw", { 31, 1 } }, { "gaveUp", { 32, 1 } } };
+    for (auto& entry : lines.items()) {
+        const auto place = kPlaces.find(entry.key());
+        if (place == kPlaces.end()) Fail(trainer.name + "'s lines have the key \"" + entry.key() + "\", which is not known");
+        const std::vector<std::string> texts = entry.value().is_array() ? entry.value().get<std::vector<std::string>>() : std::vector<std::string>{ entry.value() };
+        if (texts.empty() || (int)texts.size() > place->second[1]) Fail(trainer.name + " has too many or no lines for \"" + entry.key() + "\"");
+        // the game picks one of its places by itself
+        for (int i = 0; i < place->second[1]; i++) {
+            const std::string& text = texts[i % texts.size()];
+            if (text.find('<') != std::string::npos || text.find('#') != std::string::npos) Fail(trainer.name + "'s lines cannot have < or #");
+            trainer.lines[place->second[0] + i] = Port::GameText(Wrap(text, 34));
+        }
+    }
+}
+
+Trainer ReadTrainer(const fs::path& folder, const json& entry, int level, int index) {
+    static const std::set<std::string> kKeys = { "class", "name", "picture", "lines", "team" };
+    Trainer trainer;
+    trainer.name = Must(entry, "name", "trainer " + std::to_string(index + 1)).get<std::string>();
+    Known(entry, kKeys, trainer.name);
+    trainer.klass = Port::GameText(entry.value("class", ""));
+    if (const json picture = entry.value("picture", json(20)); picture.is_string()) {
+        const fs::path file = fs::u8path(picture.get<std::string>());
+        if (file.is_absolute() || file.has_root_name() || std::find(file.begin(), file.end(), "..") != file.end()) Fail("the file \"" + picture.get<std::string>() + "\" is not in the mod's folder");
+        const auto path = (folder / file).u8string();
+        trainer.pictureFile = std::string(path.begin(), path.end());
+        trainer.picture = kFirstPicture + index;
+    } else {
+        trainer.picture = InRange(picture, 0, kPictures - 1, trainer.name + "'s picture");
+    }
+    ReadLines(entry.value("lines", json::object()), trainer);
+    for (const json& mon : Must(entry, "team", trainer.name)) trainer.team.push_back(ReadMon(mon, level, trainer.name));
+    if (trainer.team.size() < 3 || trainer.team.size() > 6) Fail(trainer.name + " has to have three to six Pokémon");
+    trainer.name = Port::GameText(trainer.name);
+    return trainer;
+}
+
+void ReadCup(Cup& cup) {
+    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "level", "rentals", "trainers" };
+    std::ifstream in(cup.folder / "cup.json", std::ios::binary);
+    if (!in) Fail("cup.json cannot be read");
+    const json file = json::parse(in);
+    if (file.value("format", 0) != 1) Fail("\"format\" is not 1");
+    cup.id = Must(file, "id", "the cup");
+    cup.name = Port::GameText(Must(file, "name", "the cup"));
+    cup.version = file.value("version", "");
+    cup.description = Port::GameText(Wrap(file.value("description", ""), 48));
+    Known(file, kKeys, "the cup");
+    cup.rules = Must(file, "rules", "the cup");
+    if (cup.rules != "gen7" && cup.rules != "gen1") Fail("the rules \"" + cup.rules + "\" are not known");
+    cup.mods = file.value("mods", std::vector<std::string>());
+    const int level = InRange(file.value("level", json(50)), 1, 100, "the level");
+    for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental"));
+    if (cup.rentals.size() < 6 || cup.rentals.size() > kMaxRentals) Fail("a cup has to have 6 to 254 rentals");
+    for (const json& trainer : Must(file, "trainers", "the cup")) cup.trainers.push_back(ReadTrainer(cup.folder, trainer, level, (int)cup.trainers.size()));
+    if (cup.trainers.empty() || cup.trainers.size() > MOD_CUP_MAX_TRAINERS) Fail("a cup has to have one to eight trainers");
+}
+
+// The rules file, beside the program, in the data folder, or in the source tree
+std::string RulesFile(const std::string& name) {
+    const fs::path file = name + ".json", data = fs::u8path(Ship::Context::GetAppDirectoryPath());
+    std::vector<fs::path> places = { data / "showdown_rules", "tools/showdown_rules", "../tools/showdown_rules" };
+    if (const char* base = SDL_GetBasePath(); base != nullptr)
+        for (const char* place : { "showdown_rules", "tools/showdown_rules", "../tools/showdown_rules" }) places.push_back(fs::u8path(base) / place);
+    std::error_code error;
+    for (const fs::path& place : places) {
+        if (!fs::exists(place / file, error)) continue;
+        const auto text = (place / file).u8string();
+        return std::string(text.begin(), text.end());
+    }
+    Fail("the rules file " + name + ".json is not there");
+}
+
+template <class F> void EachMon(Cup& cup, F&& visit) {
+    for (Mon& mon : cup.rentals) visit(mon);
+    for (Trainer& trainer : cup.trainers)
+        for (Mon& mon : trainer.team) visit(mon);
+}
+
+void PutBE16(uint8_t* p, int v) {
+    p[0] = (uint8_t)(v >> 8);
+    p[1] = (uint8_t)v;
+}
+
+// Loads the cup's rules and gives everything in it a number of the game's
+void Hold(Cup& cup) {
+    std::string error;
+    ShowdownRules::Rules* rules = ShowdownCup::Hold(RulesFile(cup.rules), error);
+    if (rules == nullptr) Fail(error);
+    for (const std::string& mod : cup.mods)
+        if (!Mods::Loaded(mod)) Fail("it needs the mod \"" + mod + "\"");
+    EachMon(cup, [&](const Mon& mon) { // what the game has keeps its own number
+        if (rules->species.count(mon.species) == 0) Fail(mon.species + " does not exist in " + rules->name + " or a loaded mod");
+        rules->speciesUsed[ShowdownReplay::FindSpecies(mon.species)] = true;
+        for (const std::string& move : mon.moves) {
+            if (rules->moves.count(move) == 0) Fail("the move " + move + " does not exist in " + rules->name + " or a loaded mod");
+            rules->movesUsed[ShowdownReplay::FindMove(move)] = true;
+        }
+    });
+    EachMon(cup, [&](Mon& mon) {
+        uint8_t* row = mon.row;
+        memset(row, 0, kRentalRow);
+        row[0] = (uint8_t)mon.level;
+        row[1] = (uint8_t)rules->FindSpecies(mon.species);
+        if (row[1] == 0) Fail("it has more Pokémon than the game has numbers for");
+        row[2] = (uint8_t)(mon.item.empty() ? 0 : rules->FindItem(mon.item));
+        if (row[2] == 0 && !mon.item.empty()) Fail("the item " + mon.item + " is not one of the game's, or does not exist in " + rules->name);
+        for (size_t i = 0; i < mon.moves.size(); i++) {
+            row[4 + i] = (uint8_t)rules->FindMove(mon.moves[i]);
+            if (rules->MoveId(row[4 + i]) != mon.moves[i]) Fail("it has more moves that are not the game's than there are numbers for");
+        }
+        row[9] = kHappiness;
+        const auto &iv = mon.extra.ivs, &ev = mon.extra.evs;
+        const int order[5] = { 0, 1, 2, 5, 3 }; // the game's: hp atk def spe special
+        for (int i = 0; i < 5; i++) PutBE16(row + 0xA + i * 2, ev[order[i]] * ev[order[i]]);
+        PutBE16(row + 0x14, iv[1] / 2 << 12 | iv[2] / 2 << 8 | iv[5] / 2 << 4 | iv[3] / 2);
+    });
+    EachMon(cup, [&](const Mon& mon) {
+        const bool known = mon.extra.ability.empty() || std::any_of(rules->species.begin(), rules->species.end(), [&](const auto& entry) {
+            const auto& abilities = entry.second.abilities;
+            return std::any_of(abilities.begin(), abilities.end(), [&](const std::string& name) { return Id(name) == Id(mon.extra.ability); });
+        });
+        if (!known) Fail("the ability " + mon.extra.ability + " does not exist in " + rules->name);
+    });
+    ShowdownCup::Keep();
+}
+
+fs::path ClearedFile() {
+    return fs::u8path(Ship::Context::GetPathRelativeToAppDirectory("cups_cleared.json"));
+}
+
+void LoadAll() {
+    if (gLoaded) return;
+    gLoaded = true;
+    std::ifstream in(ClearedFile(), std::ios::binary);
+    if (const json cleared = json::parse(in, nullptr, false); cleared.is_array())
+        for (const json& id : cleared)
+            if (id.is_string()) gCleared.insert(id.get<std::string>());
+    const std::string missing = ShowdownCup::Missing();
+    for (const std::string& name : Mods::Folders()) {
+        std::error_code error;
+        const fs::path folder = fs::u8path(name);
+        if (!fs::exists(folder / "cup.json", error)) continue;
+        Cup cup;
+        cup.folder = folder;
+        const auto file = folder.filename().u8string();
+        cup.name = std::string(file.begin(), file.end());
+        try {
+            ReadCup(cup);
+            if (!missing.empty()) Fail(missing);
+            Hold(cup);
+            fprintf(stderr, "[cups] %s: %zu rentals, %zu trainers\n", cup.id.c_str(), cup.rentals.size(), cup.trainers.size());
+        } catch (const std::exception& e) {
+            fprintf(stderr, "[cups] %s cannot be played: %s\n", name.c_str(), e.what());
+            cup.problem = Port::GameText(Wrap(e.what(), 48));
+        }
+        ShowdownCup::Release();
+        gCups.push_back(std::move(cup));
+    }
+}
+
+const Trainer* TrainerOf(int index) {
+    return gPlaying != nullptr && index >= 0 && index < (int)gPlaying->trainers.size() ? &gPlaying->trainers[index] : nullptr;
+}
+
+uint8_t* Pixel(uint8_t* pixels, int x, int y) { // odd rows have their words swapped in pairs, as the ROM's
+    return pixels + (y * 64 + ((y & 1) ? (x ^ 2) : x)) * 2;
+}
+
+} // namespace
+
+const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
+    if (gPlaying == nullptr || gBattle >= (int)gPlaying->trainers.size()) return nullptr;
+    const Extra* found = nullptr; // (a rental can have another item by now)
+    for (const Mon& mon : side == 0 ? gPlaying->rentals : gPlaying->trainers[gBattle].team) {
+        if (mon.row[1] != row[0] || memcmp(mon.row + 4, row + 2, 4) != 0 || mon.row[0] != row[0x1D]) continue;
+        if (mon.row[2] == row[1]) return &mon.extra;
+        if (found == nullptr) found = &mon.extra;
+    }
+    return found;
+}
+
+extern "C" {
+
+int Port_ModCups_Count(void) {
+    LoadAll();
+    return (int)gCups.size();
+}
+
+void Port_ModCups_Info(int index, ModCupInfo* info) {
+    const Cup& cup = gCups.at(index);
+    *info = { cup.name.c_str(), cup.description.c_str(), cup.problem.c_str(), cup.rentals.empty() ? 0 : cup.rentals[0].level,
+              (int)cup.trainers.size(), (int)cup.rentals.size(), gCleared.count(cup.id) != 0 };
+}
+
+int Port_ModCup_Begin(int index) {
+    Cup& cup = gCups.at(index);
+    if (!cup.problem.empty()) return 0;
+    try {
+        Hold(cup);
+    } catch (const std::exception& e) {
+        cup.problem = Port::GameText(Wrap(e.what(), 48));
+        ShowdownCup::Release();
+        return 0;
+    }
+    gPlaying = &cup;
+    gBattle = 0;
+    return 1;
+}
+
+void Port_ModCup_End(void) {
+    gPlaying = nullptr;
+    ShowdownCup::Release();
+}
+
+int Port_ModCup_Active(void) {
+    return gPlaying != nullptr;
+}
+
+int Port_ModCup_Trainers(void) {
+    return gPlaying != nullptr ? (int)gPlaying->trainers.size() : 0;
+}
+
+void Port_ModCup_SetBattle(int battle) {
+    gBattle = battle;
+}
+
+void Port_ModCup_Cleared(void) {
+    if (gPlaying == nullptr || !gCleared.insert(gPlaying->id).second) return;
+    std::ofstream(ClearedFile(), std::ios::binary | std::ios::trunc) << json(gCleared).dump();
+}
+
+void Port_ModCup_Note(int battle, const uint8_t* standing, int size) {
+    if (gPlaying == nullptr) return;
+    ShowdownCup::SetRecord(json{ { "id", gPlaying->id }, { "version", gPlaying->version }, { "battle", battle }, { "standing", std::vector<uint8_t>(standing, standing + size) } }.dump());
+}
+
+int Port_ModCups_Suspended(void) {
+    LoadAll();
+    const json record = json::parse(ShowdownCup::Suspended(), nullptr, false);
+    for (size_t i = 0; record.is_object() && i < gCups.size(); i++)
+        if (gCups[i].problem.empty() && record.value("id", "") == gCups[i].id && record.value("version", "") == gCups[i].version) return (int)i;
+    return -1;
+}
+
+int Port_ModCup_Standing(uint8_t* standing, int size) {
+    const json record = json::parse(ShowdownCup::Suspended(), nullptr, false);
+    if (!record.is_object() || !record.contains("standing")) return 0;
+    const auto bytes = record["standing"].get<std::vector<uint8_t>>();
+    if ((int)bytes.size() != size) return 0;
+    std::copy(bytes.begin(), bytes.end(), standing);
+    return 1;
+}
+
+uint8_t* Port_ModCup_Table(void) {
+    const int count = Port_ModCup_Trainers();
+    uint8_t* table = (uint8_t*)main_pool_alloc(4 + (count + 1) * kTrainerRow, 0);
+    if (table == nullptr) return nullptr;
+    memset(table, 0, 4 + count * kTrainerRow);
+    memset(table + 4 + count * kTrainerRow, 0xFF, kTrainerRow);
+    table[0] = (uint8_t)count;
+    for (int i = 0; i < count; i++) {
+        const Trainer& trainer = gPlaying->trainers[i];
+        uint8_t* row = table + 4 + i * kTrainerRow;
+        row[0] = row[1] = (uint8_t)(kFirstEntry + i + 1);
+        row[2] = kNeutralAi;
+        row[3] = (uint8_t)(kFirstGroup + i);
+        row[4] = (uint8_t)trainer.team.size();
+        for (size_t m = 0; m < trainer.team.size(); m++) memcpy(row + 8 + m * kRentalRow, trainer.team[m].row, kRentalRow);
+    }
+    return table;
+}
+
+uint8_t* Port_ModCup_RentalTable(uint8_t* own) {
+    static uint8_t table[4 + kMaxRentals * kRentalRow];
+    if (gPlaying == nullptr) return own;
+    memset(table, 0, sizeof table);
+    table[0] = (uint8_t)gPlaying->rentals.size();
+    for (size_t i = 0; i < gPlaying->rentals.size(); i++) memcpy(table + 4 + i * kRentalRow, gPlaying->rentals[i].row, kRentalRow);
+    return table;
+}
+
+uint8_t Port_ModCup_NameRank(uint8_t species) {
+    const std::string own = func_800647C8(species);
+    int rank = 1;
+    if (gPlaying != nullptr)
+        for (const Mon& mon : gPlaying->rentals) rank += func_800647C8(mon.row[1]) < own;
+    return (uint8_t)std::min(rank, 255);
+}
+
+const char* Port_ModCup_Name(void) {
+    return gPlaying != nullptr ? gPlaying->name.c_str() : nullptr;
+}
+
+int Port_ModCup_Level(void) {
+    int level = 1;
+    if (gPlaying != nullptr)
+        for (const Mon& mon : gPlaying->rentals) level = std::max(level, mon.level);
+    return level;
+}
+
+int Port_ModCup_TextCount(int file) {
+    return TrainerOf(file - kLines - kFirstGroup) != nullptr ? kLineCount : 0;
+}
+
+const char* Port_ModCup_Text(int file, int entry) {
+    static std::string texts[MOD_CUP_MAX_TRAINERS][kLineCount]; // the callers keep the pointers
+    if (gPlaying == nullptr) return nullptr;
+    if (file == kClasses || file == kPanelClasses || file == kNames) {
+        const Trainer* trainer = TrainerOf(entry - kFirstEntry);
+        return trainer == nullptr ? nullptr : file == kNames ? trainer->name.c_str() : trainer->klass.c_str();
+    }
+    const int index = file - kLines - kFirstGroup;
+    const Trainer* trainer = TrainerOf(index);
+    if (trainer == nullptr || entry < 0 || entry >= kLineCount) return nullptr;
+    std::string& text = texts[index][entry];
+    text = "<FACE," + std::to_string(trainer->picture) + ",0>";
+    const auto line = trainer->lines.find(entry);
+    if (line != trainer->lines.end()) text += line->second;
+    else if (entry < 3 || (entry >= 25 && entry < 33)) text += "........."; // (a panel shows these always)
+    else if (entry != kFaceLine) text.clear();
+    return text.c_str();
+}
+
+int Port_ModCup_Silent(int group, int entry) {
+    const Trainer* trainer = TrainerOf(group - kFirstGroup);
+    return trainer != nullptr && trainer->lines.count(entry) == 0;
+}
+
+uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int* handled) {
+    constexpr int kFrame = 49, kInset = 3, kInside = 64 - 2 * kInset; // a picture of the game's gives its frame
+    const Trainer* trainer = TrainerOf(id - kFirstPicture);
+    *handled = trainer != nullptr && !trainer->pictureFile.empty();
+    if (!*handled) return nullptr;
+    destination = func_8004E0F0(destination, kFrame, 0);
+    int w = 0, h = 0, channels = 0;
+    std::ifstream in(fs::u8path(trainer->pictureFile), std::ios::binary);
+    const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    stbi_uc* image = stbi_load_from_memory((const stbi_uc*)bytes.data(), (int)bytes.size(), &w, &h, &channels, 4);
+    if (image == nullptr) fprintf(stderr, "[cups] %s is not a picture\n", trainer->pictureFile.c_str());
+    for (int y = 0; image != nullptr && destination != nullptr && y < kInside; y++) {
+        for (int x = 0; x < kInside; x++) { // the mean of what the pixel covers
+            const int x0 = x * w / kInside, x1 = std::max(x0 + 1, (x + 1) * w / kInside), y0 = y * h / kInside, y1 = std::max(y0 + 1, (y + 1) * h / kInside);
+            int sum[3] = { 0, 0, 0 };
+            for (int sy = y0; sy < y1; sy++)
+                for (int sx = x0; sx < x1; sx++)
+                    for (int c = 0; c < 3; c++) sum[c] += image[(sy * w + sx) * 4 + c] * image[(sy * w + sx) * 4 + 3] / 255;
+            const int n = (x1 - x0) * (y1 - y0) * 8;
+            PutBE16(Pixel(destination + 8, x + kInset, y + kInset), sum[0] / n << 11 | sum[1] / n << 6 | sum[2] / n << 1 | 1);
+        }
+    }
+    stbi_image_free(image);
+    return destination;
+}
+
+} // extern "C"

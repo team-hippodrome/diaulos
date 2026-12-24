@@ -43,6 +43,7 @@
 #include "replay_steer.h"
 #include "showdown_player.h"
 #include "showdown_replay.h"
+#include "mod_cups.h"
 #include "mods.h"
 #include "showdown_rules.h"
 
@@ -60,7 +61,7 @@ int Port_MoveDebug_Active(void);
 int Port_TextToUtf8(const char* text, char* out, int size);
 void func_84138530(uint8_t side, uint8_t* row); // the HUD's copy of a party row
 void func_800619E8(uint8_t* row);               // a party row's stats from its species, level, DVs and Stat Exp
-char* func_800647C8(int species);
+char* func_800647C8(uint8_t species);
 uint8_t func_80062E10(uint8_t move); // its PP
 void func_84156510(void);            // what a COM believes of the other side, anew
 void func_84125650(uint8_t* state, uint8_t status); // a battle state's stats with their stages and what status does
@@ -134,10 +135,9 @@ class Simulator {
                     "submodule (docs/SHOWDOWN_BATTLES.md), or name its folder in PORT_SHOWDOWN_DIR";
             return false;
         }
-        const char* node = getenv("PORT_SHOWDOWN_NODE");
-        const std::string script = Utf8(dir / "pokemon-showdown");
+        const std::string node = NodeProgram(), script = Utf8(dir / "pokemon-showdown");
         const std::string mods = Mods::SimulatorScript(Utf8(Folder()));
-        std::vector<const char*> args = { node != nullptr && *node ? node : "node" };
+        std::vector<const char*> args = { node.c_str() };
         if (!mods.empty()) args.insert(args.end(), { "--require", mods.c_str() });
         args.insert(args.end(), { script.c_str(), "simulate-battle", "--skip-build", nullptr });
         SDL_PropertiesID props = SDL_CreateProperties();
@@ -206,7 +206,11 @@ class Simulator {
         return false;
     }
 
-  private:
+    static std::string NodeProgram() {
+        const char* node = getenv("PORT_SHOWDOWN_NODE");
+        return node != nullptr && *node ? node : "node";
+    }
+
     static fs::path FindFolder() {
         std::vector<fs::path> places;
         if (const char* dir = getenv("PORT_SHOWDOWN_DIR"); dir != nullptr && *dir) {
@@ -228,6 +232,7 @@ class Simulator {
         return {};
     }
 
+  private:
     bool ReadLine(std::string& line, std::string& error) {
         const Uint64 until = SDL_GetTicks() + kReadTimeoutMs;
         SDL_IOStream* out = mProcess != nullptr ? SDL_GetProcessOutput(mProcess) : nullptr;
@@ -265,6 +270,15 @@ class Simulator {
 // ---- the battle ----
 
 ShowdownRules::Rules sRules; // what the battle is fought with
+
+// A custom cup's rules are there from its rental screen to its last battle, and what it borrows numbers for keeps them
+struct Held {
+    std::string rulesFile; // empty: no cup
+    std::map<int, std::string> species, moves;
+    decltype(ShowdownRules::Rules::speciesUsed) speciesUsed{}, movesUsed{};
+    json record; // the cup's part of the suspend record
+};
+Held sHeld;
 
 struct Session {
     bool active = false;
@@ -339,7 +353,7 @@ std::string Hex(const uint8_t* p, size_t n) {
                           what + "\n\n";
     if (canResume) {
         message += "The battle was saved at the start of turn " + std::to_string(s.suspend.value("turn", 0)) +
-                   ". Battle Debug can resume it (Z on its list).\n\n";
+                   (sHeld.rulesFile.empty() ? ". Battle Debug can resume it (Start on its list).\n\n" : ". The Custom Cups menu can resume it (Start).\n\n");
     }
     message += "Details: " + Utf8(Folder() / "mismatches.log");
     fprintf(stderr, "[showdown] CRASH: %s\n", message.c_str());
@@ -440,6 +454,7 @@ void ApplyRules() {
             }
             for (; kept < 4; kept++) row[2 + kept] = row[0x18 + kept] = 0;
             if (sRules.ItemName(row[1]).empty()) row[1] = 0;
+            if (const auto* extra = sHeld.rulesFile.empty() ? nullptr : ModCups::ExtraOf(side, row)) s.abilities[side][i] = extra->ability;
             if (s.abilities[side][i].empty() && !mon->second.abilities.empty()) s.abilities[side][i] = mon->second.abilities[0];
         }
     }
@@ -481,6 +496,15 @@ json TeamOf(int side) {
             while (root < 255 && root * root < exp) root++;
             return root;
         };
+        json evs = { { "hp", ev(0) }, { "atk", ev(1) }, { "def", ev(2) }, { "spa", ev(4) }, { "spd", ev(4) }, { "spe", ev(3) } };
+        json ivs = { { "hp", hp * 2 }, { "atk", atk * 2 }, { "def", def * 2 }, { "spa", spc * 2 }, { "spd", spc * 2 }, { "spe", spe * 2 } };
+        if (const auto* extra = sHeld.rulesFile.empty() ? nullptr : ModCups::ExtraOf(side, row)) {
+            static const char* const kStats[6] = { "hp", "atk", "def", "spa", "spd", "spe" };
+            for (int k = 0; k < 6; k++) {
+                evs[kStats[k]] = extra->evs[k];
+                ivs[kStats[k]] = extra->ivs[k];
+            }
+        }
         json moves = json::array(), pp = json::array(), ppUps = json::array();
         for (int m = 0; m < 4; m++) {
             if (row[2 + m] == 0) continue;
@@ -503,8 +527,8 @@ json TeamOf(int side) {
                         { "level", row[0x1D] },
                         { "shiny", shiny },
                         { "happiness", row[0x1C] },
-                        { "evs", { { "hp", ev(0) }, { "atk", ev(1) }, { "def", ev(2) }, { "spa", ev(4) }, { "spd", ev(4) }, { "spe", ev(3) } } },
-                        { "ivs", { { "hp", hp * 2 }, { "atk", atk * 2 }, { "def", def * 2 }, { "spa", spc * 2 }, { "spd", spc * 2 }, { "spe", spe * 2 } } } });
+                        { "evs", evs },
+                        { "ivs", ivs } });
     }
     return out;
 }
@@ -1266,14 +1290,14 @@ void Port_ShowdownBattle_SetSetup(const ShowdownBattleSetup* setup) {
 
 int Port_ShowdownBattle_HasSuspended(void) {
     std::error_code error;
-    return fs::exists(Folder() / "suspend.json", error);
+    return fs::exists(Folder() / "suspend.json", error) && ShowdownCup::Suspended().empty();
 }
 
 int Port_ShowdownBattle_Resume(ShowdownBattleSetup* setup, unsigned char* block, int size) {
     std::ifstream in(Folder() / "suspend.json", std::ios::binary);
     json record = json::parse(in, nullptr, false);
     try {
-        if (!record.is_object() || record.at("version").get<int>() != 1) return 0;
+        if (!record.is_object() || record.at("version").get<int>() != 1 || record.contains("cup") != !sHeld.rulesFile.empty()) return 0;
         const json& from = record.at("setup");
         const std::string hex = record.at("block").get<std::string>();
         if ((int)hex.size() != size * 2) return 0;
@@ -1292,15 +1316,16 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.sim.Stop();
     s.active = false;
     Port_ReplaySteer_Live(nullptr);
-    if (Port_BattleDebug_Active() && !Port_MoveDebug_Active() && EnvOn("PORT_SHOWDOWN_AUTO")) {
+    if ((Port_BattleDebug_Active() || !sHeld.rulesFile.empty()) && !Port_MoveDebug_Active() && EnvOn("PORT_SHOWDOWN_AUTO")) {
         memcpy(D_841951F8[0] + 0x49A, D_841951F8[1] + 0x49A, 0x40); // the COM's level and profile
     }
-    if (!Port_BattleDebug_Active() || Port_MoveDebug_Active() || Battle()[0x9C2] == 2 ||
-        (!Port_ShowdownBattle_Enabled() && !sResume.is_object())) {
+    const bool cup = !sHeld.rulesFile.empty();
+    if ((!Port_BattleDebug_Active() && !cup) || Port_MoveDebug_Active() || Battle()[0x9C2] == 2 ||
+        (!Port_ShowdownBattle_Enabled() && !cup && !sResume.is_object())) {
         sResume = json();
         return;
     }
-    // (a new session, but for the battle Battle Debug set)
+    // (a new session, but for the battle that was set)
     s.settledOnce = s.over = s.leadsRead = false;
     s.abilities = {};
     s.sent.clear();
@@ -1312,15 +1337,17 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.resuming = sResume.is_object();
     s.shown = std::ofstream(Folder() / "shown.log", std::ios::binary | std::ios::trunc);
     const char* rulesFile = getenv("PORT_SHOWDOWN_RULES");
-    s.rulesFile = s.resuming ? sResume.value("rules", "") : rulesFile != nullptr ? rulesFile : "";
-    sRules = {};
-    if (std::string problem; !s.rulesFile.empty() && !ShowdownRules::Load(s.rulesFile, sRules, problem)) Crash(problem, false);
-    Mods::Apply(sRules);
-    if (const char* fuzz = getenv("PORT_SHOWDOWN_FUZZ"); fuzz != nullptr && *fuzz && !s.resuming) {
+    s.rulesFile = cup ? sHeld.rulesFile : s.resuming ? sResume.value("rules", "") : rulesFile != nullptr ? rulesFile : "";
+    if (!cup) {
+        sRules = {};
+        if (std::string problem; !s.rulesFile.empty() && !ShowdownRules::Load(s.rulesFile, sRules, problem)) Crash(problem, false);
+        Mods::Apply(sRules);
+    }
+    if (const char* fuzz = getenv("PORT_SHOWDOWN_FUZZ"); !cup && fuzz != nullptr && *fuzz && !s.resuming) {
         Fuzz((uint32_t)strtoul(fuzz, nullptr, 0));
     }
     if (!s.resuming) {
-        for (int side = 0; side < 2; side++) {
+        for (int side = 0; side < 2 && !cup; side++) {
             for (int i = 0; i < 12; i++) {
                 const uint8_t* row = RowOf(side, i);
                 if (row[0] < 252) sRules.speciesUsed[row[0]] = true;
@@ -1328,7 +1355,7 @@ void Port_ShowdownBattle_LoadRows(void) {
                     if (row[2 + m] < 252) sRules.movesUsed[row[2 + m]] = true;
             }
         }
-        if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); teams != nullptr && *teams) LoadTeams(teams);
+        if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); !cup && teams != nullptr && *teams) LoadTeams(teams);
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < D_841951F8[side][8]; i++)
                 if (sRules.SpeciesId(RowOf(side, i)[0]).empty()) // the rental Missingno. (enhancements/gags.h)
@@ -1357,8 +1384,11 @@ void Port_ShowdownBattle_LoadRows(void) {
         uint8_t* team = D_841951F8[side];
         team[10] = (uint8_t)s.rows[side][state["sides"][side]["active"][0].get<int>()];
         D_84195200[side] = RowOf(side, team[10]);
-        for (const json& mon : state["sides"][side]["pokemon"])
-            Put(RowOf(side, s.rows[side][mon["index"].get<int>()]), 0x26, (uint16_t)mon["hp"].get<int>());
+        for (const json& mon : state["sides"][side]["pokemon"]) {
+            uint8_t* row = RowOf(side, s.rows[side][mon["index"].get<int>()]);
+            Put(row, 0x26, (uint16_t)mon["hp"].get<int>());
+            if (!sRules.native) Put(row, 0x28, (uint16_t)mon["maxhp"].get<int>()); // (as those rules reckon it)
+        }
     }
 }
 
@@ -1431,6 +1461,7 @@ int Port_ShowdownBattle_Settle(void) {
                       { "sent", s.sent },
                       { "step", Step() },
                       { "turn", s.log["endState"].value("turn", 0) } };
+        if (!sHeld.rulesFile.empty()) s.suspend["cup"] = sHeld.record;
         SaveSuspend();
     }
     return unlocked;
@@ -1465,13 +1496,18 @@ int Port_ShowdownBattle_PlaysEvents(void) {
     return s.active && !sRules.native;
 }
 
+// Whether the rules' numbers go before the game's: in such a battle, and in a custom cup's menus
+static bool RulesHold() {
+    return (s.active || !sHeld.rulesFile.empty()) && !sRules.native;
+}
+
 int Port_ShowdownBattle_MoveType(int move, int own) {
-    return Port_ShowdownBattle_PlaysEvents() && sRules.HasMove(move) ? sRules.moveTypes[move] : own;
+    return RulesHold() && sRules.HasMove(move) ? sRules.moveTypes[move] : own;
 }
 
 // The rules' entry for a move while they are fought with, else null
 static const ShowdownRules::Move* RuleOf(int move) {
-    return Port_ShowdownBattle_PlaysEvents() && move > 0 && move < 252 ? sRules.moveData[move] : nullptr;
+    return RulesHold() && move > 0 && move < 252 ? sRules.moveData[move] : nullptr;
 }
 
 int Port_ShowdownBattle_MoveData(int what, int move, int own) {
@@ -1518,11 +1554,12 @@ int Port_ShowdownBattle_SelfdestructHalves(void) {
 
 int Port_ShowdownBattle_HiddenPowerType(int own) {
     // (TeamOf doubles the DVs to IVs: all even, which is Fighting from Gen 3 on)
-    return Port_ShowdownBattle_PlaysEvents() && sRules.gen >= 3 ? ShowdownRules::TypeId("Fighting") : own;
+    // (a cup's Pokémon have IVs of their own, with the type they have in the game as a rule)
+    return sHeld.rulesFile.empty() && Port_ShowdownBattle_PlaysEvents() && sRules.gen >= 3 ? ShowdownRules::TypeId("Fighting") : own;
 }
 
 int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
-    return Port_ShowdownBattle_PlaysEvents() && species < 252 ? sRules.speciesTypes[species][second] : own;
+    return RulesHold() && species < 252 ? sRules.speciesTypes[species][second] : own;
 }
 
 const char* Port_ShowdownBattle_SpeciesName(int species) {
@@ -1554,13 +1591,13 @@ int Port_ShowdownBattle_HasModLine(int shown) {
 }
 
 int Port_ShowdownBattle_BaseStat(int species, int stat) {
-    if (!Port_ShowdownBattle_PlaysEvents()) return -1;
+    if (!RulesHold()) return -1;
     const auto mon = sRules.species.find(sRules.SpeciesId(species));
     return mon != sRules.species.end() && stat < (int)mon->second.baseStats.size() ? mon->second.baseStats[stat] : -1;
 }
 
 const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own) {
-    return Port_ShowdownBattle_PlaysEvents() ? sRules.typeChart.data() : own;
+    return RulesHold() ? sRules.typeChart.data() : own;
 }
 
 void Port_ShowdownBattle_Run(void) {
@@ -1641,9 +1678,15 @@ void Port_ShowdownBattle_End(void) {
 }
 
 void Port_ShowdownBattle_AfterResults(void) {
-    sRules.speciesStandIns.clear();
     Mods::Unbind();
-    sRules.moveStandIns.clear();
+    sRules.speciesStandIns = sHeld.species;
+    sRules.moveStandIns = sHeld.moves;
+    if (sHeld.rulesFile.empty()) return;
+    // the cup's own come back, without those of moves called in the battle
+    sRules.speciesUsed = sHeld.speciesUsed;
+    sRules.movesUsed = sHeld.movesUsed;
+    for (auto& entry : sHeld.species) sRules.StandInSpecies(entry.first, entry.second);
+    for (auto& entry : sHeld.moves) sRules.StandInMove(entry.first, entry.second, entry.second);
 }
 
 void Port_ShowdownBattle_Gap(const char* what) {
@@ -1651,3 +1694,59 @@ void Port_ShowdownBattle_Gap(const char* what) {
 }
 
 } // extern "C"
+
+namespace ShowdownCup {
+
+std::string Missing() {
+#ifdef __ANDROID__
+    return "Custom cups need Pokemon Showdown's simulator, which does not run on Android yet";
+#else
+    static const std::string missing = []() -> std::string {
+        if (Simulator::FindFolder().empty()) return "Pokemon Showdown's simulator is not there or not built (docs/SHOWDOWN_BATTLES.md)";
+        const std::string node = Simulator::NodeProgram();
+        const char* const args[] = { node.c_str(), "--version", nullptr };
+        SDL_Process* process = SDL_CreateProcess(args, true);
+        if (process == nullptr) return "Node could not be started: install Node 22 or newer";
+        SDL_WaitProcess(process, true, nullptr);
+        SDL_DestroyProcess(process);
+        return "";
+    }();
+    return missing;
+#endif
+}
+
+ShowdownRules::Rules* Hold(const std::string& rulesFile, std::string& error) {
+    Release();
+    if (!ShowdownRules::Load(rulesFile, sRules, error)) {
+        Release();
+        return nullptr;
+    }
+    Mods::Apply(sRules);
+    sHeld.rulesFile = rulesFile;
+    return &sRules;
+}
+
+void Keep() {
+    sHeld.species = sRules.speciesStandIns;
+    sHeld.moves = sRules.moveStandIns;
+    sHeld.speciesUsed = sRules.speciesUsed;
+    sHeld.movesUsed = sRules.movesUsed;
+}
+
+void Release() {
+    sHeld = {};
+    sRules = {};
+    Mods::Apply(sRules);
+}
+
+void SetRecord(const std::string& text) {
+    sHeld.record = json::parse(text, nullptr, false);
+}
+
+std::string Suspended() {
+    std::ifstream in(Folder() / "suspend.json", std::ios::binary);
+    const json record = json::parse(in, nullptr, false);
+    return record.is_object() && record.contains("cup") ? record["cup"].dump() : "";
+}
+
+} // namespace ShowdownCup
