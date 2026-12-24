@@ -150,7 +150,8 @@ int MoveNumber(const Mod& mod, const std::string& id) {
     return number;
 }
 
-void ReadModel(const fs::path& folder, const Mod& mod, const json& entry, Mon& mon) {
+// Without `mod` (the tech demo, src/tech_demo): the animations of single moves are left out, whose places are the game's
+void ReadModel(const fs::path& folder, const Mod* mod, const json& entry, Mon& mon) {
     static std::map<std::string, std::shared_ptr<Model>> files; // (kept: the renderer knows textures by their address)
     const json& file = Must(entry, "model", mon.id);
     const std::string path = Inside(folder, Must(file, "file", mon.id + "'s model"));
@@ -183,9 +184,10 @@ void ReadModel(const fs::path& folder, const Mod& mod, const json& entry, Mon& m
     for (const char* needed : { "idle", "hit", "faint", "physical" }) Must(animations, needed, mon.id + "'s animations");
     for (auto& a : animations.items()) mon.animations[a.key()] = ReadAnimation(model, a.value());
     for (auto& a : moveAnimations.items()) {
-        const int number = MoveNumber(mod, a.key());
+        if (mod == nullptr) break;
+        const int number = MoveNumber(*mod, a.key());
         // (a move of the mod's shares its base's place, and goes first)
-        if (mod.moves.count(a.key()) || mon.moveAnimations.count(number) == 0) mon.moveAnimations[number] = ReadAnimation(model, a.value());
+        if (mod->moves.count(a.key()) || mon.moveAnimations.count(number) == 0) mon.moveAnimations[number] = ReadAnimation(model, a.value());
     }
     for (const char* looped : { "idle", "sleep" })
         if (mon.animations.count(looped)) model.loops[mon.animations[looped].clip] = true;
@@ -274,7 +276,7 @@ Mon ReadSpecies(const fs::path& folder, const Mod& mod, const std::string& id, c
         mon.sendOut = ReadLine(folder, Must(announcer, "sendOut", id + "'s announcer"), id + "'s sendOut line");
         if (announcer.size() != 1) Fail(id + "'s announcer has more than \"sendOut\"");
     }
-    ReadModel(folder, mod, entry, mon);
+    ReadModel(folder, &mod, entry, mon);
     return mon;
 }
 
@@ -493,6 +495,48 @@ std::string SimulatorScript(const std::string& folder) {
     return out.good() ? path : "";
 }
 
+std::vector<ShowPokemon> ListForShow(const std::string& folder) {
+    std::vector<ShowPokemon> list;
+    std::string text;
+    if (!ReadModFile(Utf8(fs::u8path(folder) / "mod.json"), text)) return list; // (another kind of mod)
+    try {
+        const json file = json::parse(text), species = file.value("species", json::object());
+        if (file.value("format", 0) != 1) Fail("\"format\" is not 1");
+        for (auto& entry : species.items()) list.push_back({ entry.key(), Must(entry.value(), "name", entry.key()), folder });
+    } catch (const std::exception& e) {
+        fprintf(stderr, "[mods] %s is left out: %s\n", folder.c_str(), e.what());
+        list.clear();
+    }
+    return list;
+}
+
+bool LoadForShow(ShowPokemon& pokemon) {
+    const fs::path folder = fs::u8path(pokemon.folder);
+    try {
+        std::string text;
+        if (!ReadModFile(Utf8(folder / "mod.json"), text)) Fail("there is no mod.json");
+        const json file = json::parse(text);
+        Mon mon;
+        mon.id = pokemon.id;
+        ReadModel(folder, nullptr, file.at("species").at(pokemon.id), mon);
+        const auto part = [&](const char* name, const char* otherwise) {
+            const auto it = mon.animations.find(name);
+            return it != mon.animations.end() ? it->second : mon.animations.at(otherwise);
+        };
+        pokemon.idle = part("idle", "idle").clip;
+        pokemon.hit = part("hit", "hit").clip;
+        pokemon.arrive = part("sendOut", "idle").clip;
+        const Animation attack = part("physical", "physical");
+        pokemon.attack = attack.clip;
+        pokemon.impact = attack.impact >= 0 ? attack.impact : mon.model->clips[attack.clip].frames / 2;
+        pokemon.model = mon.model;
+        return true;
+    } catch (const std::exception& e) {
+        fprintf(stderr, "[mods] %s cannot be shown: %s\n", pokemon.id.c_str(), e.what());
+        return false;
+    }
+}
+
 const std::vector<std::string>& Folders() {
     static const std::vector<std::string> found = [] {
         std::vector<std::string> folders;
@@ -517,10 +561,10 @@ std::vector<Port::AnnouncerModLine> AnnouncerLines() {
     std::vector<Port::AnnouncerModLine> lines;
     for (const std::string& name : Folders()) {
         const fs::path folder = fs::u8path(name);
-        std::ifstream in(folder / "mod.json", std::ios::binary);
-        if (!in) continue;
+        std::string text;
+        if (!ReadModFile(Utf8(folder / "mod.json"), text)) continue;
         try {
-            const json file = json::parse(in);
+            const json file = json::parse(text);
             const json species = file.value("species", json::object()), moves = file.value("moves", json::object());
             for (auto& mon : species.items())
                 if (mon.value().contains("announcer")) lines.push_back(ReadLine(folder, mon.value()["announcer"].at("sendOut"), mon.key()));

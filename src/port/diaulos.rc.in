@@ -1,4 +1,4 @@
-// Windows resources of diaulos.exe (configured by CMakeLists.txt): the icon Explorer and the taskbar show, and the
+// Windows resources of diaulos.exe and mods/diaulos-tech-demo.exe (configured by CMakeLists.txt): the icon Explorer and the taskbar show, and the
 // version information of the file's Properties dialog
 #include <winver.h>
 
@@ -15,10 +15,10 @@ BEGIN
     BLOCK "040904B0"
     BEGIN
       VALUE "CompanyName", "team-hippodrome"
-      VALUE "FileDescription", "Diaulos"
+      VALUE "FileDescription", "@PORT_RC_DESCRIPTION@"
       VALUE "FileVersion", "@PORT_VERSION@"
-      VALUE "InternalName", "diaulos"
-      VALUE "OriginalFilename", "diaulos.exe"
+      VALUE "InternalName", "@PORT_RC_NAME@"
+      VALUE "OriginalFilename", "@PORT_RC_NAME@.exe"
       VALUE "ProductName", "Diaulos"
       VALUE "ProductVersion", "@PORT_VERSION@"
     END
