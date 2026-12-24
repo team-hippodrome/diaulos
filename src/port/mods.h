@@ -50,6 +50,7 @@ std::string SimulatorScript(const std::string& folder);
 int PreferredNumber(const std::string& id);
 void Bind(int number, const std::string& id); // the battle gave it this number
 void Unbind();
+void Hide(bool hidden); // while hidden, every number is the game's Pokémon
 
 // The mod folders: every folder in <data>/mods, then those in PORT_MODS (separated by ;). Which kind of mod one is shows by
 // the file in it: mod.json is read here

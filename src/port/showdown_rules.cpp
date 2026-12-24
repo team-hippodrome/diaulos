@@ -113,6 +113,16 @@ void Rules::StandInMove(int number, const std::string& id, const std::string& na
     Mods::BindMove(number, id);
 }
 
+void Rules::DropSpeciesStandIns() {
+    for (auto& entry : speciesStandIns) {
+        const auto own = species.find(ShowdownReplay::SpeciesId(entry.first));
+        const bool known = own != species.end() && !own->second.types.empty();
+        speciesTypes[entry.first] = {};
+        if (known) speciesTypes[entry.first] = { (uint8_t)TypeId(own->second.types.front()), (uint8_t)TypeId(own->second.types.back()) };
+    }
+    speciesStandIns.clear();
+}
+
 void Rules::DropMoveStandIns() {
     for (auto& entry : moveStandIns) {
         const auto own = moves.find(ShowdownReplay::MoveId(entry.first));

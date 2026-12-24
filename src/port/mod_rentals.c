@@ -14,15 +14,10 @@
 #define TRAINER_ROW 0x98
 #define TRAINER_MONS 8
 #define RENTAL_ROW 0x18
-#define TEAM_RECORD 0x180 // a registered team: its six Pokémon are from 0x10, 0x3C bytes each (func_8160A438, fragment11)
 #define FREE_BATTLE 0x200
 
 extern s32 func_8006A388(void);
 extern s32 func_800356CC(s32 archive);
-extern s32 func_80055A74(s32 box);
-extern s32 func_80055A9C(void* record, s32 team);
-extern s32 Deck_FindFirstFreeTeamSlot(void);
-extern void func_80051830(void* mon, void* packed);
 
 static void UseRow(ModRentalsUse* use, const u8* row) {
     s32 i;
@@ -58,44 +53,42 @@ static void UseTrainers(ModRentalsUse* use) {
     main_pool_pop_state(0x4D52454E);
 }
 
-// The registered teams that can be chosen on the screen
-static void UseTeams(ModRentalsUse* use, const unk_D_8009DF70_24* setup) {
-    u8 record[TEAM_RECORD], mon[0x60];
-    s32 team, i, m, count;
-
-    if ((s8)setup->unk_944 < 0) {
-        return;
-    }
-    func_80055A74((s8)setup->unk_944);
-    count = Deck_FindFirstFreeTeamSlot();
-    for (team = 0; team < count; team++) {
-        func_80055A9C(record, team);
-        for (i = 0; i < 6; i++) {
-            func_80051830(mon, record + 0x10 + i * 0x3C);
-            use->species[mon[0]] = 1;
-            for (m = 0; m < 4; m++) {
-                use->moves[mon[2 + m]] = 1;
-            }
-        }
-    }
-}
-
 uint8_t* Port_ModRentals_Table(uint8_t* own, void* record) {
-    const unk_D_8009DF70_24* setup = record;
+    unk_D_8009DF70_24* setup = record;
     const s32 mode = Port_Enh_ModRentalsMode();
-    ModRentalsUse use = { 0 };
+    s32 slot, i;
 
     if (Port_ModCup_Active()) {
         return own;
     }
-    if (own == NULL || D_8009DF70 == NULL || Port_BattleDebug_Active() || mode == MOD_RENTALS_OFF ||
-        (mode == MOD_RENTALS_FREE_BATTLE && (setup->unk_950 & 0xFF00) != FREE_BATTLE)) {
+    if (own != NULL && D_8009DF70 != NULL && !Port_BattleDebug_Active() &&
+        (mode == MOD_RENTALS_ALL || (mode == MOD_RENTALS_FREE_BATTLE && (setup->unk_950 & 0xFF00) == FREE_BATTLE))) {
+        own = Port_ModRentals_Open(own, (u8*)setup->unk_000, 4 * 6, sizeof(setup->unk_000[0][0]));
+    } else {
         Port_ModRentals_End();
-        return own;
     }
-    UseTrainers(&use);
-    UseTeams(&use, setup);
-    return Port_ModRentals_Fill(own, &use);
+    if (Port_ModRentals_Count() == 0) { // (the option was turned off: a team with one of them is gone)
+        for (slot = 0; slot < 4; slot++) {
+            for (i = 0; i < 6; i++) {
+                const u8* mon = (const u8*)&setup->unk_000[slot][i];
+                if (mon[0] != 0 && (mon[0x1E] & MOD_RENTAL_FLAG)) {
+                    memset(setup->unk_000[slot], 0, sizeof(setup->unk_000[slot]));
+                    break;
+                }
+            }
+        }
+    }
+    return own;
+}
+
+void Port_ModRentals_Leave(void* record) {
+    unk_D_8009DF70_24* setup = record;
+    ModRentalsUse trainers = { 0 };
+    if (Port_ModRentals_Count() == 0 || D_8009DF70 == NULL) {
+        return;
+    }
+    UseTrainers(&trainers);
+    Port_ModRentals_Close((u8*)setup->unk_000, 4 * 6, sizeof(setup->unk_000[0][0]), &trainers);
 }
 
 int Port_ModRentals_OnTeam(void) {

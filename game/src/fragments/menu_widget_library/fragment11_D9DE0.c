@@ -1,3 +1,4 @@
+#include "mod_rentals.h" // PORT
 #include "global.h"
 #include "fragment11.h"
 
@@ -1392,6 +1393,9 @@ extern char *func_800647C8(u8);
 char *func_816087C8(u8 *arg0) {
     u8 gender;
 
+    if (arg0[0x1E] & MOD_RENTAL_FLAG) {
+        return ""; // PORT: a custom cup's Pokémon among the rentals has none, whatever its number is (mod_rentals.h)
+    }
     gender = func_80064474(arg0[0], *(u16 *)(arg0 + 0x16));
     if ((arg0[0] == 29 || arg0[0] == 32) && HAL_Strcmp((s8 *)(arg0 + 0x34), (s8 *)func_800647C8(arg0[0])) == 0) {
         return "";

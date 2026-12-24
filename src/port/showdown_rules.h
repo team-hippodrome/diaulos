@@ -63,6 +63,7 @@ struct Rules {
     bool CanStandIn(int species) const;
     void StandInSpecies(int number, const std::string& id);
     void StandInMove(int number, const std::string& id, const std::string& name);
+    void DropSpeciesStandIns(); // their numbers mean the game's Pokémon again
     void DropMoveStandIns(); // their numbers mean the game's moves again
     int ShownMove(int move); // whose animation a move plays: its own, or Pound's if the game has none for it
     int borrowedAnimation = 0; // the last move's, if it was not its own

@@ -78,6 +78,7 @@ struct Mod {
 std::vector<Mod> gMods;
 bool gLoaded = false;
 std::map<int, const Mon*> gBound; // the number each has in this battle
+bool gHidden = false;
 ShowdownRules::Rules* gRules = nullptr;
 
 std::string Id(const std::string& name) {
@@ -325,7 +326,7 @@ void LoadAll() {
 }
 
 const Mon* MonOf(int number) {
-    if (gBound.empty()) return nullptr;
+    if (gHidden || gBound.empty()) return nullptr;
     const auto it = gBound.find(number);
     return it != gBound.end() ? it->second : nullptr;
 }
@@ -575,6 +576,10 @@ void Bind(int number, const std::string& id) {
     if (mon == nullptr) return;
     gBound[number] = mon;
     if (mon->sendOut) Port::SetAnnouncerModLine(Port::AnnouncerSpeciesLine(number), *mon->sendOut);
+}
+
+void Hide(bool hidden) {
+    gHidden = hidden;
 }
 
 void Unbind() {

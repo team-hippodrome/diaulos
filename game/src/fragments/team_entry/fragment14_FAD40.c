@@ -5,7 +5,6 @@
 #include "controller.h"
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
-#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void func_800226C0(u32);
@@ -306,7 +305,9 @@ void func_81302EE4(Fragment14PartyPanel *arg0, struct Fragment14State *arg1, con
             if (arg4[i].unk_00.unk_00[0] != 0) {
                 memcpy(entry, &arg4[i].unk_00, sizeof(arg4[i].unk_00));
                 memcpy(entry->id, arg4[i].unk_58, sizeof(entry->id));
+                Port_ModRentals_Show(entry->flags & MOD_RENTAL_FLAG); // PORT
                 func_8004D878(entry->icon, 0, (u8 *)entry);
+                Port_ModRentals_Show(0);
             } else {
                 entry->species = 0;
             }
@@ -958,10 +959,13 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     if (arg1->species == 0) {
         return 0;
     }
-    if (func_8007126C(arg0->owner->data->unk_940, arg1->species - 1, arg1->level) == 0) {
+    Port_ModRentals_Show(arg1->flags & MOD_RENTAL_FLAG); // PORT
+    i = func_8007126C(arg0->owner->data->unk_940, arg1->species - 1, arg1->level);
+    Port_ModRentals_Show(0);
+    if (i == 0) {
         return 0;
     }
-    if (arg0->owner->active == 4 && Port_ModRentals_Is(arg1->species)) {
+    if (arg0->owner->active == 4 && (arg1->flags & MOD_RENTAL_FLAG)) {
         return 0; // PORT: a team to register: the save has no place for a cup's Pokémon (mod_rentals.h)
     }
     for (i = 0; i < 6; i++) {
@@ -971,7 +975,8 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
                 if (PARTY_PANEL_ENTRY_ID(arg1) == PARTY_PANEL_ENTRY_ID(entry)) {
                     return 0;
                 }
-            } else if (arg1->species == entry->species) {
+            } else if (arg1->species == entry->species &&
+                       ((arg1->flags ^ entry->flags) & MOD_RENTAL_FLAG) == 0) { // PORT: a cup's has numbers of its own
                 return 0;
             }
         }
@@ -1006,7 +1011,7 @@ void func_81304788(Fragment14PartyPanel *arg0, s32 *arg1, s32 arg2) {
     if (arg2 >= 0 && arg2 < 6) {
         record = &arg0->base.entries[arg2];
         if (record->species != 0) {
-            func_81601D24(arg1, record->species);
+            func_81601D24(arg1, (record->flags & MOD_RENTAL_FLAG) ? 0 : record->species); // PORT
         }
     }
     for (i = 0; i != 6; i++) {

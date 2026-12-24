@@ -371,7 +371,19 @@ extern u8 D_813120C4[4], D_813120C8[4], D_813120CC[4], D_813120D0[4], D_813120D4
 extern Gfx D_80094E38[], D_80094F50[];
 extern const s32 D_813127C0[4];
 extern const s32 D_813127D0[4];
+// PORT: what a card of a custom cup's Pokémon looks up is its own (mod_rentals.h)
+static void Fragment14_PortShowCard(Fragment14Detail *arg0) {
+    Port_ModRentals_Show(arg0->data != NULL && (arg0->data->flags & MOD_RENTAL_FLAG));
+}
+
+static void Fragment14_DrawDetail(Fragment14Detail *arg0, void *arg1);
 void func_8130DEB8(Fragment14Detail *arg0, void *arg1) {
+    Fragment14_PortShowCard(arg0);
+    Fragment14_DrawDetail(arg0, arg1);
+    Port_ModRentals_Show(0);
+}
+
+static void Fragment14_DrawDetail(Fragment14Detail *arg0, void *arg1) { // PORT: func_8130DEB8's body
     s32 flag;
     s32 i;
     s32 x;
@@ -448,7 +460,7 @@ void func_8130DEB8(Fragment14Detail *arg0, void *arg1) {
             func_800495BC(x + 0x98, y + 0xE, "%d", data[0x1D]);
             if (flag == 0) {
                 func_800496A4(4, 1);
-                func_800495BC(x + 0xE2, y + 0x12, "%s%03d", func_8004C874(0xD, 0x11), data[0]);
+                func_800495BC(x + 0xE2, y + 0x12, "%s%03d", func_8004C874(0xD, 0x11), Port_ModRentals_Number(data) /* PORT */);
                 func_800496A4(4, 1);
                 func_800495BC(x + 0x13A, y + 0x12, func_8004B7A4(data[0]));
             }
@@ -569,7 +581,7 @@ void func_8130EA8C(Fragment14Detail *arg0, PartyPanelEntry *arg1) {
         arg0->id = PARTY_PANEL_ENTRY_ID(arg1);
         arg0->dirty = 1;
         arg0->item = arg1->item;
-        func_81601D24(arg0->unk_3C.unk_00, arg1->species);
+        func_81601D24(arg0->unk_3C.unk_00, (arg1->flags & MOD_RENTAL_FLAG) ? 0 : arg1->species); // PORT
         arg0->timer = 2;
         arg0->image = 0;
     }
@@ -869,7 +881,14 @@ extern s32 ModelAnim_SetSpeed(u8 *arg0, s32 arg1);
 extern f32 func_816092FC(void);
 
 
+static void Fragment14_UpdateDetail(Fragment14Detail *arg0, u8 *arg1);
 void func_8130F2C4(Fragment14Detail *arg0, u8 *arg1) {
+    Fragment14_PortShowCard(arg0); // PORT
+    Fragment14_UpdateDetail(arg0, arg1);
+    Port_ModRentals_Show(0);
+}
+
+static void Fragment14_UpdateDetail(Fragment14Detail *arg0, u8 *arg1) { // PORT: func_8130F2C4's body
     s32 timer;
     s32 flag = 0;
     unk_func_8130D45C sp58;

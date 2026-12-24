@@ -3,7 +3,6 @@
 #include "fragment14.h"
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "mod_cups.h" // PORT
-#include "mod_rentals.h" // PORT
 #include "47580.h"
 #include "4AC10.h"
 #include "4CC20.h"
@@ -84,11 +83,12 @@ s32 func_8130A760(Fragment14RentalList *arg0) {
 }
 
 // Sorts sort order arg1 of a row by callback(species): a bubble sort that permutes items[arg1].
-void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u8)) {
-    u8 buffer[0x100];
+// PORT: 16-bit entries and a longer buffer (MOD_RENTAL_ROWS)
+void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u16)) {
+    u8 buffer[MOD_RENTAL_ROWS];
     s32 i;
     s32 j;
-    u8 value;
+    u16 value;
     u8 tmp;
 
     for (i = 0; i < arg0->count; i++) {
@@ -112,22 +112,21 @@ u8 func_8130A880(u8 arg0) {
     return arg0;
 }
 
+extern u8 func_800637C0(u8);
 // PORT: the cups' Pokémon (mod_rentals.h) come last in both Pokédex orders
-static u8 Fragment14_PortDexRank(u8 species) {
-    return Port_ModRentals_Is(species) ? 0xFF : func_8130A880(species);
+static u8 Fragment14_PortDexRank(u16 species) {
+    return (species & MOD_RENTAL_SPECIES) ? 0xFF : func_8130A880(species);
 }
-static u8 Fragment14_PortJohtoRank(u8 species) {
-    return Port_ModRentals_Is(species) ? 0xFF : func_800637C0(species);
+static u8 Fragment14_PortJohtoRank(u16 species) {
+    return (species & MOD_RENTAL_SPECIES) ? 0xFF : func_800637C0(species);
 }
-static u8 Fragment14_PortNameRank(u8 species) {
+static u8 Fragment14_PortNameRank(u16 species) {
     if (Port_ModCup_Active()) {
         return Port_ModCup_NameRank(species);
     }
-    return Port_ModRentals_Is(species) ? Port_ModRentals_NameRank(species) : Port_Gags_NameRank(species);
+    return (species & MOD_RENTAL_SPECIES) ? Port_ModRentals_NameRank(species) : Port_Gags_NameRank(species);
 }
 
-extern u8 func_800637C0(u8);
-extern u8 func_80073450(u8);
 void func_8130A88C(Fragment14RentalRow *arg0) {
     // PORT: were func_8130A880, func_800637C0 and func_80073450: with mods' Pokémon and the Missingno Rental
     func_8130A778(arg0, 2, Fragment14_PortDexRank);

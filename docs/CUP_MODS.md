@@ -29,10 +29,8 @@ A Pokémon in several cups comes as the first of them has it, with its moves, it
 A battle with one of them on either team is decided by Showdown with the cup's rules, and needs what a custom cup needs. Any
 other battle stays the game's own.
 
-- There are few free numbers, so each takes the number of a Pokémon that is not in the rental list, and after those the number of the
-  weakest one in it, which is then missing from the list. Numbers on the teams of the mode's trainers and in
-  your registered teams are never taken.
-- While a number is lent, a Pokémon of that number on a Game Pak cannot be chosen (often Mewtwo, Mew, Lugia, Ho-Oh or Celebi).
+- Every Pokémon of the game stays where it is, in the list and on a Game Pak. The new ones come after them in both Pokédex orders,
+  numbered from 252, and in their place in the A to Z.
 - They cannot be registered in a team that is saved, and a cup or castle run with one on the team cannot be suspended. If
   Diaulos stops in such a battle, the battle cannot be resumed.
 - With cups of different rules files, only the Pokémon of the first such cup's rules are added.

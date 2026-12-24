@@ -282,6 +282,7 @@ struct Held {
 Held sHeld;
 ShowdownRules::Rules sAside; // the shared rules, while a battle is the game's own
 bool sSetAside = false;
+bool sHidden = false; // ShowdownCup::Hide
 
 struct Session {
     bool active = false;
@@ -1553,15 +1554,15 @@ int Port_ShowdownBattle_PlaysEvents(void) {
 }
 
 // Whether the rules' numbers go before the game's: in such a battle, and in a custom cup's menus. Shared rules hold in the
-// menus only for what goes by a borrowed number
+// menus only for what goes by a borrowed number, and on the entry screen only where that is shown
 static bool RulesHold() {
     return (s.active || (!sHeld.rulesFile.empty() && !sHeld.shared)) && !sRules.native;
 }
 static bool RulesHoldForMove(int move) {
-    return RulesHold() || (sHeld.shared && sRules.moveStandIns.count(move) != 0);
+    return RulesHold() || (sHeld.shared && !sHidden && sRules.moveStandIns.count(move) != 0);
 }
 static bool RulesHoldForSpecies(int species) {
-    return RulesHold() || (sHeld.shared && sRules.speciesStandIns.count(species) != 0);
+    return RulesHold() || (sHeld.shared && !sHidden && sRules.speciesStandIns.count(species) != 0);
 }
 
 int Port_ShowdownBattle_MoveType(int move, int own) {
@@ -1626,15 +1627,15 @@ int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
 }
 
 const char* Port_ShowdownBattle_SpeciesName(int species) {
-    return sRules.speciesStandIns.count(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : nullptr;
+    return !sHidden && sRules.speciesStandIns.count(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : nullptr;
 }
 
 const char* Port_ShowdownBattle_MoveName(int move) {
-    return sRules.moveStandIns.count(move) ? sRules.moveData[move]->name.c_str() : nullptr;
+    return !sHidden && sRules.moveStandIns.count(move) ? sRules.moveData[move]->name.c_str() : nullptr;
 }
 
 int Port_ShowdownBattle_NoModel(int species) {
-    return sRules.speciesStandIns.count(species) != 0 && !Port_ModHasModel(species);
+    return !sHidden && sRules.speciesStandIns.count(species) != 0 && !Port_ModHasModel(species);
 }
 
 // A mod's line, or none, where the game's would name what lent its number or its animation
@@ -1794,7 +1795,26 @@ void Share() {
     sHeld.shared = true;
 }
 
+ShowdownRules::Rules* Renumber() {
+    Mods::Unbind();
+    sRules.DropSpeciesStandIns();
+    sRules.DropMoveStandIns();
+    sRules.speciesUsed = {};
+    sRules.movesUsed = {};
+    return &sRules;
+}
+
+void Hide(bool hidden) {
+    sHidden = hidden;
+    Mods::Hide(hidden);
+}
+
+bool Hidden() {
+    return sHidden;
+}
+
 void Release() {
+    Hide(false);
     sHeld = {};
     sAside = {};
     sSetAside = false;

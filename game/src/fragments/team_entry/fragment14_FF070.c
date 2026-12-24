@@ -15,7 +15,6 @@
 #include "enhancements/battle_cards.h" // PORT: the trainer memory screen
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
-#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 
 // The rental list: the deck pages (fragment14_FF070.c) the rental screen scrolls through, four Pokemon per page.
 
@@ -201,7 +200,6 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
             if (deck != NULL) {
                 while (Deck_ReadEntries(buffer, 1, deck) != 0) {
                     if (!(buffer[0x1E] & 1) &&
-                        !Port_ModRentals_Is(buffer[0]) && // PORT: a cup's Pokémon has its number (mod_rentals.h)
                         func_8007126C(arg0->owner->data->unk_940, buffer[0] - 1, buffer[0x1D]) != 0) {
                         row->items[0][row->count] = buffer[0];
                         for (k = 1; k < 5; k++) {
@@ -215,9 +213,10 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
             }
         }
     } else if (arg1 == total && arg0->table != NULL) {
-        row->count = arg0->table[0];
+        row->count = arg0->table[0] + Port_ModRentals_Count(); // PORT: the custom cups' Pokémon follow the table's
         for (j = 0; j < row->count; j++) {
-            row->items[0][j] = arg0->table[j * 0x18 + 5];
+            row->items[0][j] = j < arg0->table[0] ? arg0->table[j * 0x18 + 5]
+                                                  : MOD_RENTAL_SPECIES | Port_ModRentals_Row(j - arg0->table[0])[1];
             for (k = 1; k < 5; k++) {
                 row->items[k][j] = j;
             }
@@ -233,7 +232,7 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
     s32 idx;
     u8 *deck;
     s32 count;
-    u8 buf[8];
+    u16 buf[8]; // PORT: was u8
     Fragment14RentalRow *record;
     Fragment14RentalRow *rec2;
     s32 i;
@@ -276,10 +275,17 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
         rec2 = &arg0->rows[arg0->deckCount];
         i = arg2 * 4;
         for (k = 0; k != 4; k++) {
-            if (i < arg0->table[0]) {
+            if (i < rec2->count) { // PORT: was the table's count, which is without the cups' Pokémon
                 idx = func_81306EE0(arg0, arg0->deck);
                 buf[count] = rec2->items[idx][i];
-                func_80071E48((u8 *)&arg1->entries[count], arg0->table + buf[count] * 0x18 + 4);
+                if (buf[count] < arg0->table[0]) {
+                    func_80071E48((u8 *)&arg1->entries[count], arg0->table + buf[count] * 0x18 + 4);
+                } else { // PORT: a custom cup's Pokémon (mod_rentals.h)
+                    Port_ModRentals_Show(1);
+                    func_80071E48((u8 *)&arg1->entries[count], Port_ModRentals_Row(buf[count] - arg0->table[0]));
+                    Port_ModRentals_Show(0);
+                    arg1->entries[count].flags |= MOD_RENTAL_FLAG;
+                }
                 i++;
                 arg1->entries[count].flags |= 4;
                 count++;
@@ -289,7 +295,9 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
     for (i = 0; i < count; i++) {
         PartyPanelEntry *entry = &arg1->entries[i];
 
+        Port_ModRentals_Show(entry->flags & MOD_RENTAL_FLAG); // PORT
         func_8004D878(entry->icon, 0, (u8 *)entry);
+        Port_ModRentals_Show(0);
         if (arg0->deck >= arg0->deckCount) {
             entry->id[0] = 5;
         } else {
@@ -298,6 +306,10 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
         entry->id[2] = buf[i];
         entry->id[1] = arg0->deck;
         entry->id[3] = entry->species;
+        if (entry->flags & MOD_RENTAL_FLAG) { // PORT: a deck of their own, as the game's can fill all of id[2]
+            entry->id[0] = 6;
+            entry->id[2] = buf[i] - arg0->table[0];
+        }
     }
     // Rules flag bit 26 clear: the rules allow no held items.
     if (((arg0->owner->data->unk_940->unk_40 << 5) >> 31) == 0) {
@@ -322,7 +334,8 @@ void func_81307C94(Fragment14RentalList *arg0) {
     } while (i != 3);
 }
 
-// Points the rows' five sort orders into storage: 30 bytes each per deck, 254 for the rental table row.
+// Points the rows' five sort orders into storage: 30 entries each per deck, 254 for the rental table row
+// (PORT: MOD_RENTAL_ROWS).
 void func_81307D08(Fragment14RentalList *arg0) {
     s32 offset = 0;
     s32 i;
@@ -330,7 +343,7 @@ void func_81307D08(Fragment14RentalList *arg0) {
     s32 step;
 
     for (i = 0; i < arg0->deckCount + 1; i++) {
-        step = (i != arg0->deckCount) ? 0x1E : 0xFE;
+        step = (i != arg0->deckCount) ? 0x1E : MOD_RENTAL_ROWS;
         for (j = 0; j < 5; j++) {
             arg0->rows[i].items[j] = arg0->storage + offset;
             offset += step;
@@ -473,7 +486,7 @@ void func_81308078(Fragment14RentalList *arg0, s16 x0, s16 y, s16 x1, s16 y1, Fr
         item = entries[i].item;
         if (!func_81304678(party, &entries[i]) && sx <= x1 + 0x224 && sx + 0x80 >= x1 && species != 0) {
             func_81608550(sx + 0x65, y + 0x16, item,
-                          func_81601EAC(item, species) != 0 && func_81304884(party, item) == 0, arg0->scale / 16);
+                          func_81601EAC(item, (entries[i].flags & MOD_RENTAL_FLAG) ? 0 : species) != 0 /* PORT */ && func_81304884(party, item) == 0, arg0->scale / 16);
         }
     }
     func_8160324C(arg0->scale / 16);
