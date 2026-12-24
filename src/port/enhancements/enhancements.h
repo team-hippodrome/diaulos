@@ -189,6 +189,7 @@ typedef struct PortEnhBattleView {
 #define PORT_ENH_CARD_ATLAS_W (PORT_ENH_CARD_CELL * HU_SIDE_MAX)
 #define PORT_ENH_FAINT_FRAMES 40
 int Port_Enh_CardModelFramebuffer(int side);
+int Port_Enh_CardsShown(void); // the window has room for the cards, as of its last picture
 void Port_Enh_EnsureCardPictures(void); // (the render thread; what the summary bars window does when drawn)
 // The battle's display list room for the card models (fragment79: added to its 0x20000 while the bars are on).
 int Port_Enh_BattleDisplayListRoom(void);
