@@ -1879,10 +1879,9 @@ std::string Port::AnnouncerScriptLanguage() {
     return CurrentTextLanguage();
 }
 
-std::string Port::AnnouncerScript(uint32_t id, bool kana) {
+std::string Port::AnnouncerScript(uint32_t id, const std::string& text, bool kana) {
     char row[32];
     snprintf(row, sizeof row, "SUBTITLE_ANNOUNCER_%04X", (unsigned)id);
-    const std::string text = CurrentTextLanguage();
     const char* s = Port::FindPortString(row, text.c_str());
     if (s != nullptr && kana && text == "jp") s = Port::KanaString(row);
     return s != nullptr ? s : "";

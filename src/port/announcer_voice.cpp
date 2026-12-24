@@ -66,6 +66,11 @@ struct State {
     std::map<uint32_t, fs::path> files; // the player's recordings
     bool elevenLabsStopped = false;     // until the settings change
     bool replaceAll = false;
+    std::set<std::string> making; // files the workers are at
+
+    std::set<std::string> batch; // files the launcher asked for that are not made yet
+    int batchTotal = 0;
+    std::string batchError; // the last line that could not be made
 
     Port::AnnouncerTry tryState = Port::kAnnouncerTryNone;
     std::string tryError;
@@ -118,7 +123,9 @@ std::string Make(const Job& job, bool& stop) {
     std::error_code ec;
     fs::create_directories(job.file.parent_path(), ec);
     fs::path part = job.file; // (renamed when complete: a line cut short by quitting is never kept)
-    part.replace_extension(".part.wav");
+    static std::atomic<int> threads{ 0 };
+    static thread_local const int thread = threads++; // (two can be at the same line)
+    part.replace_extension("." + std::to_string(thread) + ".part.wav");
     std::string error = job.engine == Port::kAnnouncerElevenLabs ? Port::SpeakWithElevenLabs(job.text, job.voice, part, stop)
                                                                  : Port::SpeakWithSystemVoice(job.text, job.language, part);
     if (error.empty()) {
@@ -129,7 +136,11 @@ std::string Make(const Job& job, bool& stop) {
     return error;
 }
 
-void Worker() {
+// ElevenLabs answers slowly, and lets even its free plan ask for two lines at a time. The system's voice has the first
+// worker to itself.
+constexpr int kWorkers = 2;
+
+void Worker(int worker) {
     State& s = S();
     SDL_SetCurrentThreadPriority(SDL_THREAD_PRIORITY_LOW);
     int made = 0;
@@ -137,20 +148,32 @@ void Worker() {
         Job job;
         {
             std::unique_lock<std::mutex> lock(s.lock);
-            if (s.jobs.empty() && made != 0) {
+            const auto next = [&] {
+                return std::find_if(s.jobs.begin(), s.jobs.end(), [&](const Job& j) { return worker == 0 || j.engine == Port::kAnnouncerElevenLabs; });
+            };
+            if (next() == s.jobs.end() && made != 0) {
                 fprintf(stderr, "[announcer] %d lines made\n", made);
                 made = 0;
             }
-            s.wake.wait(lock, [&] { return !s.jobs.empty(); });
-            job = std::move(s.jobs.front());
-            s.jobs.pop_front();
-            if (s.failed.count(Utf8(job.file)) != 0) continue;
+            s.wake.wait(lock, [&] { return next() != s.jobs.end(); });
+            const auto it = next();
+            job = std::move(*it);
+            s.jobs.erase(it);
+            const std::string file = Utf8(job.file);
+            std::error_code ec;
+            if (s.making.count(file) != 0) continue;
+            if (s.failed.count(file) != 0 || fs::exists(job.file, ec)) {
+                s.batch.erase(file);
+                continue;
+            }
+            s.making.insert(file);
         }
-        std::error_code ec;
-        if (fs::exists(job.file, ec)) continue;
         bool stop;
         const std::string error = Make(job, stop);
         std::lock_guard<std::mutex> lock(s.lock);
+        s.making.erase(Utf8(job.file));
+        s.batch.erase(Utf8(job.file));
+        if (!error.empty()) s.batchError = error;
         if (error.empty()) {
             made++;
         } else {
@@ -161,6 +184,7 @@ void Worker() {
                 fprintf(stderr, "[announcer] no more lines from ElevenLabs until the next start: %s\n", error.c_str());
                 s.elevenLabsStopped = true;
                 std::erase_if(s.jobs, [](const Job& j) { return j.engine == Port::kAnnouncerElevenLabs; });
+                s.batch.clear();
             }
         }
     }
@@ -174,49 +198,89 @@ void Queue(State& s, Job job, bool first) {
     else s.jobs.push_back(std::move(job));
     if (!s.workerStarted) {
         s.workerStarted = true;
-        std::thread(Worker).detach();
+        for (int i = 0; i < kWorkers; i++) std::thread(Worker, i).detach();
     }
-    s.wake.notify_one();
+    s.wake.notify_all();
 }
 
-// What an engine says for a line, with no text for nothing. (The lock is held.)
-Job JobFor(const State& s, uint32_t id) {
-    const std::string own = Port::AnnouncerScriptLanguage();
+// What the chosen engine says for a line, with no text for nothing (the lock is held)
+Job JobOfMod(const State& s, const Port::AnnouncerModLine& line, const std::string& own) {
     // (recordings have no words of a mod: the system's voice says those)
     Job job{ "", own, {}, s.engine == Port::kAnnouncerFiles ? Port::kAnnouncerSystem : s.engine, s.voice };
-    if (const auto it = s.modLines.find(id); it != s.modLines.end()) {
-        for (const std::string& language : { own, std::string("en") }) { // the player's language first, then English
-            for (const auto* by : { &it->second.say, &it->second.text }) {
-                const auto words = by->find(language);
-                if (words == by->end() || !job.text.empty()) continue;
-                job.text = words->second;
-                job.language = language;
-            }
+    for (const std::string& language : { own, std::string("en") }) { // the player's language first, then English
+        for (const auto* by : { &line.say, &line.text }) {
+            const auto words = by->find(language);
+            if (words == by->end() || !job.text.empty()) continue;
+            job.text = words->second;
+            job.language = language;
         }
-    } else if (s.replaceAll && s.engine != Port::kAnnouncerFiles) {
-#if defined(__linux__)
-        const bool kana = s.engine == Port::kAnnouncerSystem; // eSpeak NG cannot read kanji
-#else
-        const bool kana = false;
-#endif
-        job.text = Port::AnnouncerScript(id, kana);
     }
     if (!job.text.empty()) job.file = FileFor(job);
     return job;
 }
 
+Job JobOfGame(const State& s, uint32_t id, const std::string& language) {
+    Job job{ "", language, {}, s.engine, s.voice };
+    if (s.engine == Port::kAnnouncerFiles) return job;
+#if defined(__linux__)
+    const bool kana = s.engine == Port::kAnnouncerSystem; // eSpeak NG cannot read kanji
+#else
+    const bool kana = false;
+#endif
+    job.text = Port::AnnouncerScript(id, language, kana);
+    if (!job.text.empty()) job.file = FileFor(job);
+    return job;
+}
+
+Job JobFor(const State& s, uint32_t id) {
+    const std::string language = Port::AnnouncerScriptLanguage();
+    if (const auto it = s.modLines.find(id); it != s.modLines.end()) return JobOfMod(s, it->second, language);
+    return s.replaceAll ? JobOfGame(s, id, language) : Job{};
+}
+
+// The comments of every battle (font 6) come before the names of Pokemon and moves: they are heard the most
+std::vector<uint32_t> GameLines() {
+    std::vector<uint32_t> ids;
+    for (uint32_t i = 0; i < kFont6Lines; i++) ids.push_back(kFont6 + i);
+    for (uint32_t i = 0; i < kFont5Lines; i++) ids.push_back(kFont5 + i);
+    return ids;
+}
+
+// A mod's own recording plays instead of the engine, unless one voice is to say everything and can
+bool UsesRecording(const State& s, const Port::AnnouncerModLine& line, const std::string& language) {
+    return (!s.replaceAll || s.engine == Port::kAnnouncerFiles) && InLanguage(line.sound, language) != nullptr;
+}
+
+// The lines the launcher can have made ahead, each once
+std::vector<Job> LinesOf(const State& s, const std::vector<Port::AnnouncerModLine>* mods, const std::string& language) {
+    std::vector<Job> lines;
+    std::set<std::string> files;
+    const auto add = [&](Job job) {
+        if (!job.text.empty() && files.insert(Utf8(job.file)).second) lines.push_back(std::move(job));
+    };
+    if (mods == nullptr) {
+        for (const uint32_t id : GameLines()) add(JobOfGame(s, id, language));
+    } else {
+        for (const auto& line : *mods) {
+            if (!UsesRecording(s, line, language)) add(JobOfMod(s, line, language));
+        }
+    }
+    return lines;
+}
+
 // (the lock is held)
 void QueueMissing(State& s) {
-    s.jobs.clear();
+    std::erase_if(s.jobs, [&](const Job& j) { return s.batch.count(Utf8(j.file)) == 0; });
     s.failed.clear();
     s.elevenLabsStopped = false;
     const auto add = [&](uint32_t id) {
         if (Job job = JobFor(s, id); !job.text.empty()) Queue(s, std::move(job), false);
     };
-    for (const auto& [id, line] : s.modLines) add(id);
+    for (const auto& [id, line] : s.modLines) {
+        if (!UsesRecording(s, line, Port::AnnouncerScriptLanguage())) add(id);
+    }
     if (!s.replaceAll || s.engine == Port::kAnnouncerFiles) return;
-    for (uint32_t i = 0; i < kFont5Lines; i++) add(kFont5 + i);
-    for (uint32_t i = 0; i < kFont6Lines; i++) add(kFont6 + i);
+    for (const uint32_t id : GameLines()) add(id);
 }
 
 // Loads a .wav as mono at the game's output rate, without the silence around it and at the game's level.
@@ -318,7 +382,9 @@ namespace Port {
 void SetAnnouncerModLine(uint32_t id, AnnouncerModLine line) {
     State& s = S();
     std::lock_guard<std::mutex> lock(s.lock);
+    const bool recording = UsesRecording(s, line, AnnouncerScriptLanguage());
     s.modLines[id] = std::move(line);
+    if (recording) return;
     if (Job job = JobFor(s, id); !job.text.empty()) Queue(s, std::move(job), true);
 }
 
@@ -359,7 +425,51 @@ std::map<uint32_t, fs::path> AnnouncerFiles(const fs::path& folder) {
     return files;
 }
 
-void TryAnnouncerVoice() {
+AnnouncerCount CountAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language) {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    ReadSettings(s);
+    AnnouncerCount count;
+    for (const Job& job : LinesOf(s, mods, language)) {
+        std::error_code ec;
+        count.total++;
+        if (fs::exists(job.file, ec)) count.ready++;
+        else count.characters += (int)std::count_if(job.text.begin(), job.text.end(), [](char c) { return (c & 0xC0) != 0x80; });
+    }
+    return count;
+}
+
+void GenerateAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language) {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    if (!s.batch.empty()) return;
+    ReadSettings(s);
+    s.failed.clear();
+    s.elevenLabsStopped = false;
+    s.batchError.clear();
+    std::error_code ec;
+    for (const Job& job : LinesOf(s, mods, language)) {
+        if (fs::exists(job.file, ec)) continue;
+        s.batch.insert(Utf8(job.file));
+        Queue(s, job, false);
+    }
+    s.batchTotal = (int)s.batch.size();
+}
+
+void StopAnnouncerLines() {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    std::erase_if(s.jobs, [&](const Job& j) { return s.batch.count(Utf8(j.file)) != 0; });
+    s.batch.clear();
+}
+
+AnnouncerProgress AnnouncerLinesProgress() {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    return { !s.batch.empty(), s.batchTotal - (int)s.batch.size(), s.batchTotal, s.batchError };
+}
+
+void TryAnnouncerVoice(const std::string& language) {
     State& s = S();
     std::lock_guard<std::mutex> lock(s.lock);
     if (s.tryState == kAnnouncerTryBusy) return;
@@ -370,10 +480,7 @@ void TryAnnouncerVoice() {
         if (s.files.empty()) return;
         file = s.files.count(id) != 0 ? s.files[id] : s.files.begin()->second;
     }
-    const bool replaceAll = s.replaceAll;
-    s.replaceAll = true; // (so that the line is the engine's)
-    Job job = JobFor(s, id);
-    s.replaceAll = replaceAll;
+    Job job = JobOfGame(s, id, language);
     s.tryState = kAnnouncerTryBusy;
     std::thread([&s, job = std::move(job), file] {
         const std::string error = TryLine(job, file);
