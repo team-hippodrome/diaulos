@@ -1,0 +1,31 @@
+# The uber rentals (hippodrome-utils docs/specs/game_specific/2/UBER_RENTALS.md): Gym Leader Castle -> Rental Only, C-Right
+# twice to the New Pokedex order and C-Down to its end, where the five are; a team of them against Bird Keeper Matt. The
+# "1P" of the battle must be blue: pink is the game's mark for an illegal move (Lugia's Future Sight at level 50).
+# Run with --port-only --port-env PORT_UBER_RENTALS=1.
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 1200
+A 400 A 700
+RIGHT 60 RIGHT 60
+A 400
+CR 100 CR 100
+CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 60 shot:list
+UP 20 RIGHT 20 RIGHT 20
+A 100 shot:card_lugia A 100
+A 100 shot:card_hooh A 100
+A 100 A 100
+A 100 A 100
+A 100 A 100
+UP 20 A 100 A 100
+A 1500 shot:order
+CL 60 A 60 B 400
+A 900
+sync:cmd 120 shot:battle
+A 60 shot:moves CD sync:move 60 shot:m1
+600

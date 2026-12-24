@@ -10,6 +10,7 @@
 
 #include "DiaulosPort.h"
 #include "enhancements/gags.h"
+#include "enhancements/rental_table.h"
 
 // ---- Baldtres ----
 
@@ -32,15 +33,6 @@ int32_t Port_Gags_MetronomeMode(void) {
 
 #define TYPE_NORMAL 0
 #define TYPE_FLYING 2
-
-// The rental table: a count, padding to 4, then 0x18-byte rows
-#define RENTAL_ROWS 4
-#define RENTAL_ROW_SIZE 0x18
-#define RENTAL_SPECIES 1 // in a row; its level is at 0 and its Stat Exp. and DVs from 0xA
-#define RENTAL_ITEM 2
-#define RENTAL_MOVES 4
-#define RENTAL_PP_UPS 8
-#define RENTAL_MAX_ROWS 254 // what a row of the rental list holds (Fragment14RentalRow)
 
 const char Port_Gags_MissingnoName[] = "MISSINGNO.";
 
@@ -71,7 +63,7 @@ int32_t Port_Gags_MissingnoKnows(int32_t move) {
 }
 
 uint8_t* Port_Gags_RentalTable(uint8_t* table) {
-    static u8 extended[RENTAL_ROWS + RENTAL_MAX_ROWS * RENTAL_ROW_SIZE];
+    static u8 extended[RENTAL_TABLE_SIZE];
     s32 count;
     u8* row;
 
