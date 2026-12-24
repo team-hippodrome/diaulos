@@ -1,0 +1,62 @@
+{
+ "format": 1,
+ "id": "realistic-hercules-beetle",
+ "name": "Realistic Hercules Beetle",
+ "version": "0.1.0",
+ "rules": "gen7",
+
+ "species": {
+  "hercules": {
+   "name": "HERCULES",
+   "basis": "Heracross",
+   "types": ["Bug", "Flying"],
+   "abilities": ["Swarm"],
+   "baseStats": { "hp": 80, "atk": 120, "def": 95, "spa": 40, "spd": 75, "spe": 60 },
+   "weight": 0.1,
+   "learnset": ["megahorn", "hornattack", "strength", "vicegrip", "wingattack", "takedown", "gust", "swordsdance", "harden"],
+
+   "model": { "file": "hercules_beetle.glb", "scale": 70 },
+   "cameraDistance": 1.35,
+   "portrait": { "zoom": 1.5, "shift": [0, 0.05, 0.1] },
+
+   "animations": {
+    "sendOut": { "clip": "Arrive" },
+    "idle": { "clip": "Idle" },
+    "sleep": { "clip": "Sleep" },
+    "hit": { "clip": "Flinch" },
+    "faint": { "clip": "Collapse", "thudFrame": 30 },
+    "physical": { "clip": "Charge", "impactFrame": 31 },
+    "special": { "clip": "Buzz", "impactFrame": 22 },
+    "status": { "clip": "Buzz", "impactFrame": 22 }
+   },
+   "moveAnimations": {
+    "megahorn": { "clip": "Charge", "impactFrame": 31 },
+    "hornattack": { "clip": "Lift", "impactFrame": 30 },
+    "strength": { "clip": "Lift", "impactFrame": 30 },
+    "vicegrip": { "clip": "Pinch", "impactFrame": 25 },
+    "wingattack": { "clip": "Dive", "impactFrame": 35 },
+    "takedown": { "clip": "Dive", "impactFrame": 35 },
+    "gust": { "clip": "Buzz", "impactFrame": 22 },
+    "swordsdance": { "clip": "Buzz", "impactFrame": 22 },
+    "harden": { "clip": "Buzz", "impactFrame": 22 }
+   },
+
+   "modelEffects": [
+    { "type": "showDuring", "mesh": "Wings", "clip": "Dive", "frames": [2, 63] },
+    { "type": "showDuring", "mesh": "Wings", "clip": "Buzz", "frames": [2, 57] },
+    { "type": "showDuring", "mesh": "Wings", "clip": "Arrive", "frames": [0, 48] }
+   ],
+
+   "attachPoints": {
+    "center": "body",
+    "head": "head",
+    "mouth": "head",
+    "rightHand": "foot1R",
+    "leftHand": "foot1L",
+    "feet": ["claw1L", "claw1R", "claw3L", "claw3R"],
+    "tail": "abdomen",
+    "body": "body"
+   }
+  }
+ }
+}

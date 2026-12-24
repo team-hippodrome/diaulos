@@ -5,7 +5,8 @@
 // other line plays as in the original. An engine never speaks during a battle's line: a worker thread makes each line
 // once, before it is needed, and keeps it as a .wav in the data folder's announcer/.
 //
-// Diaulos ships no voice. The engines use what the player has: the operating system's own voices, or a UTAU voicebank.
+// Diaulos ships no voice. The engines use what the player has: the operating
+// system's own voices, a folder of recordings, or ElevenLabs with the player's key and voice.
 #pragma once
 
 #include <stdint.h>
@@ -55,10 +56,22 @@ std::string AnnouncerModText(uint32_t id, const std::string& language);
 // Reads the settings (gAnnouncer.*) and starts making the lines that are missing. At start and on change.
 void ApplyAnnouncerVoice();
 
-enum AnnouncerEngine { kAnnouncerSystem = 0, kAnnouncerUtau = 1 };
+enum AnnouncerEngine { kAnnouncerSystem = 0, kAnnouncerFiles = 1, kAnnouncerElevenLabs = 2 };
+
+// The recordings in a folder by sound id: 3158.wav is the line 0x3158 (translation/port.csv, SUBTITLE_ANNOUNCER_3158)
+std::map<uint32_t, std::filesystem::path> AnnouncerFiles(const std::filesystem::path& folder);
+
+// The launcher's Listen: the chosen voice says one line. It is made on a thread of its own.
+enum AnnouncerTry { kAnnouncerTryNone, kAnnouncerTryBusy, kAnnouncerTryDone, kAnnouncerTryFailed };
+void TryAnnouncerVoice();
+AnnouncerTry AnnouncerTryState(std::string* error);
 
 // Speaks `text` into the .wav file `out`; "" when done, else why not. Runs on the worker thread.
 std::string SpeakWithSystemVoice(const std::string& text, const std::string& language, const std::filesystem::path& out);
+// `stop`: no other line would work either (a wrong key, nothing left of the plan, no connection)
+std::string SpeakWithElevenLabs(const std::string& text, const std::string& voice, const std::filesystem::path& out, bool& stop);
+std::string ElevenLabsKey();
+void SetElevenLabsKey(const std::string& key);
 
 } // namespace Port
 #endif
