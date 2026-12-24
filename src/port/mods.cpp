@@ -557,6 +557,26 @@ const std::vector<std::string>& Folders() {
     return found;
 }
 
+std::vector<Port::AnnouncerModLine> AnnouncerLines() {
+    std::vector<Port::AnnouncerModLine> lines;
+    for (const std::string& name : Folders()) {
+        const fs::path folder = fs::u8path(name);
+        std::string text;
+        if (!ReadModFile(Utf8(folder / "mod.json"), text)) continue;
+        try {
+            const json file = json::parse(text);
+            const json species = file.value("species", json::object()), moves = file.value("moves", json::object());
+            for (auto& mon : species.items())
+                if (mon.value().contains("announcer")) lines.push_back(ReadLine(folder, mon.value()["announcer"].at("sendOut"), mon.key()));
+            for (auto& move : moves.items())
+                if (move.value().contains("announcer")) lines.push_back(ReadLine(folder, move.value()["announcer"], move.key()));
+        } catch (const std::exception&) {
+            // (a mistake in a mod is reported when a battle loads it)
+        }
+    }
+    return lines;
+}
+
 void BindMove(int number, const std::string& id) {
     for (const Mod& mod : gMods) {
         const auto line = mod.moveLines.find(id);

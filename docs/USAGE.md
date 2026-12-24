@@ -150,8 +150,9 @@ anti-aliasing and Smooth motion off, VSync and Keep full speed on).
     costs about 35,000 characters of your plan, once for each voice and language. If ElevenLabs refuses a request, Diaulos
     stops asking until the next start. The key is kept in `elevenlabs-key.txt` in the data folder: do not share that file.
 
-  Computer and ElevenLabs lines are made once, in the background, and kept in `announcer/` in the data folder (100 to 200 MB for
-  every line). A line that is not ready yet plays as in the original.
+  Computer and ElevenLabs lines are made once and kept in `announcer/` in the data folder (100 to 200 MB for every line).
+  **Generate** makes them ahead of time, with a button for the game's lines and one for the lines of mods. Without it they are
+  made in the background while you play, and a line that is not ready yet plays as in the original.
 
 Stereo or mono is set in the game's own Options menu.
 

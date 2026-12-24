@@ -191,7 +191,7 @@ std::string Port::AppPath(const char* name) {
 }
 
 // The game's own announcer lines: there are none here
-std::string Port::AnnouncerScript(uint32_t, bool) {
+std::string Port::AnnouncerScript(uint32_t, const std::string&, bool) {
     return "";
 }
 std::string Port::AnnouncerScriptLanguage() {
