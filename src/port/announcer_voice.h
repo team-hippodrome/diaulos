@@ -64,8 +64,24 @@ std::map<uint32_t, std::filesystem::path> AnnouncerFiles(const std::filesystem::
 
 // The launcher's Listen: the chosen voice says one line. It is made on a thread of its own.
 enum AnnouncerTry { kAnnouncerTryNone, kAnnouncerTryBusy, kAnnouncerTryDone, kAnnouncerTryFailed };
-void TryAnnouncerVoice();
+void TryAnnouncerVoice(const std::string& language);
 AnnouncerTry AnnouncerTryState(std::string* error);
+
+// Making lines ahead of time, from the launcher: the game's (`mods` is null) or those of mods, in the game's language. They
+// go on being made after the game starts.
+struct AnnouncerCount {
+    int ready = 0, total = 0;
+    int characters = 0; // of the lines that are not ready
+};
+struct AnnouncerProgress {
+    bool running;
+    int done, total;
+    std::string error; // of the last line that could not be made
+};
+AnnouncerCount CountAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language);
+void GenerateAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language);
+void StopAnnouncerLines();
+AnnouncerProgress AnnouncerLinesProgress();
 
 // Speaks `text` into the .wav file `out`; "" when done, else why not. Runs on the worker thread.
 std::string SpeakWithSystemVoice(const std::string& text, const std::string& language, const std::filesystem::path& out);

@@ -40,6 +40,10 @@ namespace ShowdownRules {
 struct Rules;
 }
 
+namespace Port {
+struct AnnouncerModLine;
+}
+
 namespace Mods {
 // The mods found (<data>/mods/*/mod.json, and the folders in PORT_MODS), added to a battle's rules
 void Apply(ShowdownRules::Rules& rules);
@@ -69,6 +73,8 @@ bool LoadForShow(ShowPokemon& pokemon);
 
 // The battle gives a move the number of one it does not use: what a mod's move has the announcer say goes under it too
 void BindMove(int number, const std::string& id);
+// Every announcer line of every mod, read without its models (the launcher makes them ahead of time)
+std::vector<Port::AnnouncerModLine> AnnouncerLines();
 } // namespace Mods
 #endif
 #endif
