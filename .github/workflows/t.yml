@@ -1,0 +1,10 @@
+on: { push: { branches: [test/windows-console-utf8] } }
+permissions: { contents: read }
+jobs:
+  t:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          g++ -o t.exe t.cpp && for cp in 437 65001; do ./t.exe $cp; cat out.txt; done
