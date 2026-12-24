@@ -57,6 +57,9 @@ void func_826043F8(s16 *arg0, s16 *arg1, s32 arg2, s32 arg3) {
             result = 0x6E;
             subresult = 6;
             break;
+        case MOD_CUP_MODE: // PORT: a custom cup has no picture of its name (func_82613B48 writes it), only BATTLE's file
+            result = 0x6E;
+            break;
         }
         break;
     case 0x100:
@@ -6029,6 +6032,21 @@ void func_82613AC4(BattlePrepUi *arg0) {
         }
     }
 }
+// PORT: a custom cup's name, where the Stadium cups have a picture of theirs
+static void Port_DrawModCupName(BattlePrepPanel *panel) {
+    const char *name = Port_ModCup_Name();
+    s32 x = panel->h.pos.unk_00 + panel->h.offset.unk_00 + (panel->h.width - func_80049148(8, 0, "%s", name)) / 2;
+    s32 y = panel->h.pos.unk_02 + panel->h.offset.unk_02 + 12;
+
+    func_800498C4();
+    func_800496A4(8, 0);
+    func_8004972C(40, 40, 40, 255);
+    func_800495BC(x + 2, y + 2, "%s", name);
+    func_8004972C(255, 255, 255, 255);
+    func_800495BC(x, y, "%s", name);
+    func_800499EC();
+}
+
 void func_82613B48(BattlePrepUi *arg0) {
     s32 first = 1;
     s32 i;
@@ -6039,6 +6057,12 @@ void func_82613B48(BattlePrepUi *arg0) {
         if ((p->h.type == 2 || p->h.type == 3) && p->h.animState != 0) {
             func_82608EC4((u8 *)p, first);
             first = 0;
+        }
+    }
+    for (i = 0; Port_ModCup_Active() && i < 20; i++) { // PORT: (after the pictures, whose render state the text changes)
+        p = &arg0->panels[i];
+        if (p->h.type == 2 && p->h.animState != 0) {
+            Port_DrawModCupName(p);
         }
     }
 }

@@ -59,6 +59,7 @@ extern void BgStage_DrawFrame(void);
 extern void StageFade_StartFromOpaque(s32);
 extern void StageFade_StartFromTransparent(s32);
 extern u8 StageContext_GetFadeMode(void);
+extern void StageContext_SetClearColor(s32);
 extern void func_80064D28(void);
 extern void func_800226C0(u32 sound);
 extern void func_80035424(s32 frames);
@@ -233,6 +234,7 @@ static s32 Pick(void) {
     sSuspended = Port_ModCups_Suspended();
     Audio_SetModeBlocking(2, 0, 0); // the main menu's music
     func_800086A4(2);
+    StageContext_SetClearColor(1); // black: the parade leaves the fades white
     StageFade_StartFromOpaque(5);
     do {
         func_80064D28();

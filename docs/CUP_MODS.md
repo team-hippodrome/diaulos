@@ -85,4 +85,4 @@ Pokémon, and about 70 different moves that are not the game's.
 
 - The small icons on the entry screens are those of the mod Pokémon's `basis`.
 - On those screens a mod Pokémon has the Pokédex number of the Pokémon it stands in for.
-- An arena or music of the cup's own.
+- An arena, music or trophy of the cup's own: every custom cup ends with the Little Cup's trophy, under its own name.
