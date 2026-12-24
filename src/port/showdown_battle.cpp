@@ -1549,6 +1549,10 @@ int Port_ShowdownBattle_MoveLine(int shown) {
     return Port_AnnouncerVoice_IsModLine(line) ? line : 0;
 }
 
+int Port_ShowdownBattle_HasModLine(int shown) {
+    return Port_ShowdownBattle_PlaysEvents() && sRules.borrowedAnimation == shown && Port_ShowdownBattle_MoveLine(shown) != 0;
+}
+
 int Port_ShowdownBattle_BaseStat(int species, int stat) {
     if (!Port_ShowdownBattle_PlaysEvents()) return -1;
     const auto mon = sRules.species.find(sRules.SpeciesId(species));

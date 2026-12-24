@@ -70,6 +70,7 @@ int Port_ShowdownBattle_NoModel(int species);
 // The announcer's lines for a Pokemon sent out and for the move played now, which has the animation of `shown`. 0: none
 int Port_ShowdownBattle_SendOutLine(int species);
 int Port_ShowdownBattle_MoveLine(int shown);
+int Port_ShowdownBattle_HasModLine(int shown); // whether that is a line of a mod's
 const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own); // attacker, defender, times 10; ends with 0xFF
 // Fairy in the battle's menus (showdown_fairy.c): its colour on a move's button, and its label
 void Port_ShowdownBattle_FairyColor(unsigned char alpha);

@@ -81,7 +81,8 @@ What the announcer says, in a species' `sendOut` or in a move:
 
 Languages are `en`, `es`, `jp`, `pt`, `de`, `ko`, `fr` and `it`. Without a `sound`, the player's **Announcer voice** (the
 launcher's Sound page) says the text, and makes it when the battle starts. Players who replace the original announcer hear
-that voice for every line, so a mod's announcer recording is not used there. A Pokémon or move without an entry is not named.
+that voice for every line, so a mod's announcer recording is used there only if they chose a folder of recordings.
+A move's line is said in place of the comments on ordinary damage; critical hits and other special moments keep theirs. A Pokémon or move without an entry is not named.
 
 ## The model
 

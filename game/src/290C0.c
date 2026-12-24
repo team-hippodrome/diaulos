@@ -3230,6 +3230,9 @@ void func_8003121C(u8 arg0, u32 arg1, u32 arg2) {
         D_80091A38 = 1;
         return;
     }
+    // PORT: the game names an attack only when it has nothing to say about the damage. A mod's own line is worth more than
+    // the comments on ordinary damage (2, 3) or none (16)
+    if ((D_800D1AD2 == 2 || D_800D1AD2 == 3 || D_800D1AD2 == 16) && Port_ShowdownBattle_HasModLine(arg1)) D_800D1AD2 = 14;
     switch (D_800D1AD2) {
     case 0:
     case 1:
