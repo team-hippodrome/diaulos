@@ -39,9 +39,12 @@ constexpr const char* kAnimals[] = { "realistic-octopus", "realistic-king-cobra"
 constexpr const char* kArena = "reflective-water";
 constexpr float kApart = 125.0f;    // from the middle (a battle's 150 leaves room for larger Pokémon)
 constexpr float kFade = 6.0f;       // frames from one clip to the next
-constexpr float kReturn = 26.0f;    // frames an attacker takes to go back
+constexpr float kLead = 24.0f;      // frames the picture stays on an attacker before it moves
+constexpr float kAfter = 18.0f;     // and on its target once that has taken the hit
+constexpr float kLunge = 45.0f;     // how far an attack goes: its target is in the next shot, not in this one
+constexpr float kFov = 40.0f;
 constexpr float kAutoPause = 3.0f;  // seconds between attacks while nobody presses anything
-constexpr float kPushed = 16.0f;    // how far a hit moves its target
+constexpr float kPushed = 26.0f;    // how far a hit moves its target
 constexpr int kVoiceRate = 44100;
 
 std::string Built(const char* mod) {
@@ -126,8 +129,9 @@ struct Fighter {
     const Mods::ShowPokemon* pokemon = nullptr;
     Mods::Moment now, before; // the clip it shows, and the one it came from
     float faded = kFade;
-    float attack = -1;  // frames since its attack began; below 0: none
-    float advance = 0;  // how far that attack takes it
+    float attack = -1;  // frames since its attack was announced; below 0: none
+    std::array<float, 3> middle{}; // of the model, standing where it does not move
+    float size = 0;     // what a shot of it alone has to show
     float pushed = 1e9f; // frames since it was hit
 
     void Show(int clip) {
@@ -155,7 +159,7 @@ class Demo {
     bool Start() {
         mAuto = true;
         mNext = 0;
-        mTime = mQuiet = mCloser = mAside = 0;
+        mTime = mQuiet = 0;
         if (mPokemon.empty() || !Mods::UseArena(Built(kArena))) return false;
         const char* const first = getenv("PORT_DEMO_FIRST");
         const size_t left = first != nullptr ? (size_t)std::max(atoi(first), 0) : 0;
@@ -179,15 +183,8 @@ class Demo {
 
     void Attack(int side) {
         if (Busy()) return;
-        Fighter &from = mFighters[side], &to = mFighters[1 - side];
-        const Mods::ShowPokemon &a = *from.pokemon, &b = *to.pokemon;
-        float low[3], high[3], ignored[3], front[3];
-        Mods::Bounds(*a.model, a.attack, a.impact, low, high);
-        Mods::Bounds(*b.model, b.idle, 0, ignored, front);
-        from.advance = std::max(0.0f, 2 * kApart - high[2] - 0.6f * front[2]);
-        from.attack = 0;
-        from.Show(a.attack);
-        voice.Say(AttackWords(a));
+        mFighters[side].attack = 0;
+        voice.Say(AttackWords(*mFighters[side].pokemon));
         mNext = 1 - side;
     }
 
@@ -213,35 +210,23 @@ class Demo {
             }
             if (f.attack < 0) continue;
             f.attack += frames;
-            const float impact = (float)f.pokemon->impact;
+            const float impact = kLead + (float)f.pokemon->impact;
+            Fighter& target = mFighters[1 - side];
+            if (before < kLead && f.attack >= kLead) f.Show(f.pokemon->attack);
             if (before < impact && f.attack >= impact) {
-                Fighter& hit = mFighters[1 - side];
-                hit.Show(hit.pokemon->hit);
-                hit.pushed = 0;
+                target.Show(target.pokemon->hit);
+                target.pushed = 0;
             }
-            if (f.attack >= std::max(impact + kReturn, (float)model.clips[f.pokemon->attack].frames)) f.attack = -1;
+            const float hurt = (float)target.pokemon->model->clips[target.pokemon->hit].frames;
+            if (f.attack >= std::max(impact + hurt + kAfter, kLead + (float)model.clips[f.pokemon->attack].frames)) f.attack = -1;
         }
         if (mAuto && mQuiet >= kAutoPause) Attack(mNext);
-
-        // the camera sways, and comes closer to whoever is about to be hit
-        float closer = 0, aside = 0;
-        for (int side = 0; side < 2; side++) {
-            if (mFighters[side].attack < 0) continue;
-            closer = 1;
-            aside = side == 0 ? 40.0f : -40.0f;
-        }
-        const float follow = 1 - std::exp(-seconds * 3.5f);
-        mCloser += (closer - mCloser) * follow;
-        mAside += (aside - mAside) * follow;
     }
 
     Port::DemoScene Scene() const {
         Port::DemoScene scene{};
-        const float sway = std::sin(mTime * 0.25f);
-        const float eye[3] = { 100 * sway + mAside, 95 - 10 * mCloser, 440 - 70 * mCloser }, at[3] = { mAside, 38, 0 };
-        std::copy(eye, eye + 3, scene.eye);
-        std::copy(at, at + 3, scene.at);
-        scene.fov = 40;
+        Shoot(scene);
+        scene.fov = kFov;
         scene.frame = (unsigned)(mTime * 30);
         for (int side = 0; side < 2; side++) {
             const Fighter& f = mFighters[side];
@@ -250,11 +235,9 @@ class Demo {
             out.from = f.before, out.to = f.now;
             out.blend = Smooth(f.faded / kFade);
             float x = -kApart;
-            if (f.attack >= 0) {
-                const float impact = (float)f.pokemon->impact;
-                x += f.advance * (f.attack < impact ? Smooth(f.attack / std::max(impact, 1.0f)) : 1 - Smooth((f.attack - impact - 4) / (kReturn - 4)));
-            }
-            if (f.pushed < 20) x -= kPushed * std::sin(f.pushed / 20 * 3.14159f);
+            if (f.attack >= 0 && f.attack < Impact(f)) x += Lunge(f); // (it is back in its place when the picture shows it again)
+            if (f.pushed < 4) x -= kPushed * Smooth(f.pushed / 4);
+            else if (f.pushed < 26) x -= kPushed * (1 - Smooth((f.pushed - 4) / 22)); // back slower than it was thrown
             out.place[0] = side == 0 ? x : -x;
             out.turn = side == 0 ? 90.0f : -90.0f;
         }
@@ -266,6 +249,37 @@ class Demo {
   private:
     static std::string AttackWords(const Mods::ShowPokemon& pokemon) {
         return Name(pokemon) + " used attack!";
+    }
+
+    static float Impact(const Fighter& f) { // counted as `attack` is
+        return kLead + (float)f.pokemon->impact;
+    }
+
+    static float Lunge(const Fighter& f) { // how far its attack has taken it, up to the impact
+        const float t = std::clamp((f.attack - kLead) / std::max(Impact(f) - kLead, 1.0f), 0.0f, 1.0f);
+        return kLunge * t * t;
+    }
+
+    // Where the camera is. An attack is shown as battles show it: the attacker by itself from the front and a little to the
+    // side, and at the impact a cut to its target from the same angle. Otherwise both are in the picture
+    void Shoot(Port::DemoScene& scene) const {
+        for (int side = 0; side < 2; side++) {
+            const Fighter& attacker = mFighters[side];
+            if (attacker.attack < 0) continue;
+            const float impact = Impact(attacker);
+            const bool struck = attacker.attack >= impact;
+            const int shown = struck ? 1 - side : side;
+            const Fighter& f = mFighters[shown];
+            const float ahead = shown == 0 ? 1.0f : -1.0f; // the way it faces
+            const float t = struck ? std::min((attacker.attack - impact) / 60, 1.0f) : attacker.attack / impact;
+            const float angle = (42 - 6 * t) * 3.14159f / 180, far = f.size * (1.12f - 0.12f * t) / (2 * std::tan(kFov * 3.14159f / 360) * 0.55f);
+            const float x = ahead * (f.middle[2] - kApart + (struck ? 0 : 0.8f * Lunge(f))), y = f.middle[1];
+            scene.at[0] = x, scene.at[1] = y - 0.12f * f.size, scene.at[2] = 0; // (above the buttons)
+            scene.eye[0] = x + ahead * far * std::cos(angle), scene.eye[1] = std::max(y + 0.14f * far, 15.0f), scene.eye[2] = far * std::sin(angle);
+            return;
+        }
+        scene.at[0] = 0, scene.at[1] = 38, scene.at[2] = 0;
+        scene.eye[0] = 100 * std::sin(mTime * 0.25f), scene.eye[1] = 95, scene.eye[2] = 440;
     }
 
     bool Busy() const {
@@ -280,6 +294,15 @@ class Demo {
             fighter.choice = choice % mPokemon.size();
             fighter.pokemon = &pokemon;
             fighter.now = fighter.before = { pokemon.arrive, 0 };
+            float low[3], high[3];
+            Mods::Bounds(*pokemon.model, pokemon.idle, 0, low, high);
+            for (int k = 0; k < 3; k++) fighter.middle[k] = (low[k] + high[k]) / 2;
+            fighter.size = std::max({ high[1] - low[1], 0.8f * (high[2] - low[2]), 0.8f * (high[0] - low[0]) });
+            const float bottom = low[1];
+            for (int half = 1; half <= 2; half++) { // an attack can stand up taller, or reach out
+                Mods::Bounds(*pokemon.model, pokemon.attack, pokemon.impact * half / 2, low, high);
+                fighter.size = std::max({ fighter.size, 0.9f * (high[1] - bottom), 0.55f * (high[2] - low[2]) });
+            }
             mFighters[side] = fighter;
             voice.Prepare(AttackWords(pokemon));
             return true;
@@ -291,7 +314,7 @@ class Demo {
     std::array<Fighter, 2> mFighters;
     bool mAuto = true;
     int mNext = 0;
-    float mTime = 0, mQuiet = 0, mCloser = 0, mAside = 0;
+    float mTime = 0, mQuiet = 0;
 };
 
 // The buttons under the picture
