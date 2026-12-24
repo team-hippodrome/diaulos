@@ -71,8 +71,8 @@ AnnouncerTry AnnouncerTryState(std::string* error);
 // go on being made after the game starts.
 struct AnnouncerCount {
     int ready = 0, total = 0;
-    int credits = 0; // what the lines that are not ready cost on ElevenLabs
-    int allCredits[2] = {}; // what all of them cost: from their text, and from the recordings (0 when there are none)
+    // What the lines that are not ready cost on ElevenLabs: from their text, and from the recordings (0 when there are none)
+    int credits[2] = {};
 };
 struct AnnouncerProgress {
     bool running;

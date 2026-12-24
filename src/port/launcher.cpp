@@ -3563,10 +3563,8 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             if (recordings == Port::kRecordingsLoading) ready = false;
             Hint(lx, ry + 32, tw, 40,
-                 mGameCount.allCredits[1] != 0
-                     ? TrF("Uses your own ElevenLabs account. All game lines cost about {0} credits with text to voice and {1} with voice to voice, once for each voice and language. Voice to voice follows the original recordings, which are sent to ElevenLabs. The key is saved only on this computer.",
-                           mGameCount.allCredits[0], mGameCount.allCredits[1])
-                     : TrF("Uses your own ElevenLabs account: about {0} credits for all game lines, once for each voice and language. The key is saved only on this computer.", mGameCount.allCredits[0]),
+                 std::string(Tr("Uses credits of your own ElevenLabs account, once for each voice and language. The key is saved only on this computer.")) +
+                     (recordings == Port::kRecordingsReady ? std::string(" ") + Tr("Voice to voice follows the original recordings, which are sent to ElevenLabs.") : ""),
                  Theme::red);
         }
 
@@ -3585,6 +3583,17 @@ class LauncherWindow : public Ship::GuiWindow {
             mLinesCounted = false;
             CVarSave();
         }
+    }
+
+    // Three digits that count, in groups the way the launcher's language writes them: 45711 is 45,700
+    static std::string Approximate(int value) {
+        int step = 1;
+        while (value / step >= 1000) step *= 10;
+        std::string digits = std::to_string((value + step / 2) / step * step);
+        const std::string language = Port::LauncherLanguage();
+        const char* group = language == "fr" ? "\u00A0" : language == "de" || language == "it" || language == "pt" ? "." : ",";
+        for (int at = (int)digits.size() - 3; at > 0; at -= 3) digits.insert((size_t)at, group);
+        return digits;
     }
 
     // Has the original announcer read from the ROM that speaks the game's language, if the player has it
@@ -3625,7 +3634,11 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             std::string status = TrF("{0} of {1} ready", count.ready, count.total);
             if (count.ready < count.total && engine == Port::kAnnouncerElevenLabs) {
-                status += ". " + TrF("The rest costs {0} credits of your plan.", count.credits);
+                // the chosen method's cost, and the other's to compare
+                const bool both = count.credits[1] != 0, recordings = both && CVarGetInteger("gAnnouncer.ElevenLabsFrom", 0) != 0;
+                std::string cost = TrF("~{0} credits", Approximate(count.credits[recordings]));
+                if (both) cost += " (" + TrF("{0}: ~{1}", recordings ? Tr("Text to voice") : Tr("Voice to voice"), Approximate(count.credits[!recordings])) + ")";
+                status = cost + ". " + status;
             }
             const bool can = ready && !progress.running && count.ready < count.total;
             if (can && Button((std::string(Tr("Generate")) + "##" + id).c_str(), cx, ry, 120, 26)) {

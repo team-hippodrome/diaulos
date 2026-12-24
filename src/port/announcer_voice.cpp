@@ -526,22 +526,20 @@ AnnouncerCount CountAnnouncerLines(const std::vector<AnnouncerModLine>* mods, co
     std::lock_guard<std::mutex> lock(s.lock);
     ReadSettings(s);
     AnnouncerCount count;
-    double credits = 0;
+    std::error_code ec;
     for (const Job& job : LinesOf(s, mods, language, s.fromRecordings)) {
-        std::error_code ec;
         count.total++;
         if (fs::exists(job.file, ec)) count.ready++;
-        else credits += job.from != nullptr ? job.from->Seconds(job.id) * kCreditsPerSecond : CreditsForText(job.text);
     }
-    count.credits = (int)std::ceil(credits);
-    if (mods != nullptr || s.engine != kAnnouncerElevenLabs) return count;
+    if (s.engine != kAnnouncerElevenLabs) return count;
     for (const bool recordings : { false, true }) {
-        if (recordings && OriginalIn(s, language) == nullptr) continue;
-        double all = 0;
+        if (recordings && (mods != nullptr || OriginalIn(s, language) == nullptr)) continue;
+        double credits = 0;
         for (const Job& job : LinesOf(s, mods, language, recordings)) {
-            all += job.from != nullptr ? job.from->Seconds(job.id) * kCreditsPerSecond : CreditsForText(job.text);
+            if (fs::exists(job.file, ec)) continue;
+            credits += job.from != nullptr ? job.from->Seconds(job.id) * kCreditsPerSecond : CreditsForText(job.text);
         }
-        count.allCredits[recordings] = (int)std::ceil(all);
+        count.credits[recordings] = (int)std::ceil(credits);
     }
     return count;
 }
