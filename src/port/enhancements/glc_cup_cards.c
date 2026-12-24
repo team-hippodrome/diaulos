@@ -589,17 +589,17 @@ s32 Port_GlcCupCards_Fold(void* context) {
 // ---- the map's time of day ----
 
 // The map darkens as the cursor climbs the castle (func_82502120, by the cursor's entry). In the Cup format every node
-// keeps the light of its cup's first node.
+// has the light of its cup's last node on the map (Goldenrod, Olivine, Blackthorn on Johto's): the gyms before Cianwood
+// have no dimming, so by its first node the 2nd cup would look like the 1st.
 s32 Port_GlcCup_DimEntry(s32 cursor) {
     CastleMenuConfig* menu = gCastle.config;
-    s32 cup, gym, i;
+    s32 cup, i;
     if (menu == NULL || cursor < 0 || cursor >= menu->count) {
         return cursor;
     }
     cup = Port_GlcCup_CupOfGym(menu->entries[cursor].trainerId);
-    gym = Port_GlcCup_EntryGym(cup);
-    for (i = 0; cup >= 0 && i < menu->count; i++) {
-        if (menu->entries[i].trainerId == gym) {
+    for (i = menu->count - 1; cup >= 0 && i > cursor; i--) {
+        if (Port_GlcCup_CupOfGym(menu->entries[i].trainerId) == cup) {
             return i;
         }
     }
