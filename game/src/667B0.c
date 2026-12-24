@@ -1,6 +1,7 @@
 #include "global.h"
 #include "667B0.h"
 #include "enhancements/enhancements.h"
+#include "mod_cups.h" // PORT
 
 
 extern u8 fragment11_ROM_START[];
@@ -19,6 +20,7 @@ extern void func_80064CD0(s32);
 extern void Game_SetState(s32);
 extern void func_80065D90(s32);
 extern void func_8006CBFC(void);
+static s32 sFromCustomCups; // PORT: the main menu was left for the custom cups
 void Game_State02_Run(void) {
     s32 ret;
     s32 i;
@@ -31,12 +33,22 @@ void Game_State02_Run(void) {
     main_pool_push_state(0x67626368);
     func_8006CC0C();
     Fragment_Load               ((((u32)D_81600000 & 0x0FF00000) >> 20) - 0x10, fragment11_ROM_START, fragment12_ROM_START);
-    if (func_80064E38() == 1) {
+    // PORT: coming back from the custom cups is not coming from the title: no Game Pak Check
+    if (func_80064E38() == 1 && !sFromCustomCups) {
         D_8009DEB0 = 0;
     }
     ret = Fragment_LoadAndCall((((u32)D_82200000 & 0x0FF00000) >> 20) - 0x10, fragment17_ROM_START, fragment18_ROM_START, D_8009DEB0, &sp30);
     D_8009DEB0 = ret;
     main_pool_pop_state(0x67626368);
+
+    sFromCustomCups = 0;
+    if (Port_ModCups_Take()) { // PORT: the main menu's Custom Cups (src/port/mod_cup_game.c)
+        D_8009DEB0 = 2; // (back with the hand at White City)
+        sFromCustomCups = 1;
+        Port_ModCups_Run();
+        Game_SetState(2);
+        return;
+    }
 
     switch (ret) {
         case 1:

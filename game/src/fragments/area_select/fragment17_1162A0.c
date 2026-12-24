@@ -3,6 +3,19 @@
 #include "port_endian.h" // PORT
 #include "229E0.h" // PORT: S1_GraphNode
 #include "enhancements/enhancements.h" // PORT
+#include "mod_cups.h" // PORT
+#include "language_rom.h" // PORT: Port_GameTextString
+
+// PORT: for the Custom Cups text
+extern void UiImageNode_DrawUnscaled(UiImageNode *node, s32 x, s32 y);
+extern void func_800498C4(void);
+extern void func_800496A4(s32, s32);
+extern void func_8004972C(s32, s32, s32, s32);
+extern void func_800497E4(s32, s32, s32, s32);
+extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...);
+extern void Font_EnableTwoCycleTexturing(void);
+extern void Font_DisableTwoCycleTexturing(void);
+extern void func_800499EC(void);
 extern void* D_8220DA08; // PORT: declaration kept from the port branch (merge)
 
 
@@ -467,6 +480,38 @@ struct UiNode *D_8220DA14;
 struct UiNode *D_8220DA18;
 struct UiNode *D_8220DA1C;
 
+// PORT: Custom Cups (src/port/mod_cup_game.c) has the round switch's place above OPTIONS, with the switch's arrow turned
+// around for C-Left. The switch (its arrow 'c_r_' and text 'st_m') is above the Slowking doll's head
+static UiImageNode sCustomCupsArrow;
+static UiTextNode sCustomCupsText;
+
+static void Fragment17_PlaceRoundSwitch(void) {
+    UiImageNode *arrow = UI_IMAGE(func_8005049C(D_8220DA14, 0x635F725F));
+    UiTextNode *text = UI_TEXT(func_8005049C(D_8220DA14, 0x73745F6D));
+
+    sCustomCupsArrow = *arrow;
+    sCustomCupsArrow.node.flags |= 1; // mirrored
+    sCustomCupsText = *text;
+    arrow->node.x += 198;
+    arrow->node.y -= 46;
+    text->node.x += 198;
+    text->node.y -= 46;
+}
+
+static void Fragment17_DrawCustomCups(void) {
+    UiTextNode *text = &sCustomCupsText;
+
+    UiImageNode_DrawUnscaled(&sCustomCupsArrow, sCustomCupsArrow.node.x, sCustomCupsArrow.node.y);
+    func_800498C4();
+    func_800496A4(text->font, 0);
+    func_8004972C(text->color[0], text->color[1], text->color[2], text->color[3]);
+    Font_EnableTwoCycleTexturing();
+    func_800497E4(text->color2[0], text->color2[1], text->color2[2], text->color2[3]);
+    func_800495BC(text->node.x, text->node.y, "%s", Port_GameTextString("PORT_CUPS_TITLE"));
+    Font_DisableTwoCycleTexturing();
+    func_800499EC();
+}
+
 void func_8220792C(void *arg0, s32 arg1) {
     s32 pad0;
     s32 pad1;
@@ -524,6 +569,7 @@ void func_8220792C(void *arg0, s32 arg1) {
     func_8004E308(func_8005049C(D_8220DA14, 0x6572616E), func_82205A14, 0);
     func_8004E308(func_8005049C(D_8220DA14, 0x635F725F), func_82205A48, 0);
     func_8004E308(func_8005049C(D_8220DA14, 0x73745F6D), func_82205A8C, 0);
+    Fragment17_PlaceRoundSwitch(); // PORT
     func_8004E308(func_8005049C(D_8220DA14, 0x66757369), func_82205E04, 3);
     func_8004E308(func_8005049C(D_8220DA14, 0x6F70746E), func_82205E04, 4);
     func_8004E308(func_8005049C(D_8220DA14, 0x636F6D69), func_82205E04, 5);
@@ -732,6 +778,7 @@ void func_82208518(void) {
     BgStage_DrawFrame();
     func_82206A2C();
     func_800503A4(D_8220DA14);
+    Fragment17_DrawCustomCups(); // PORT
     Geo_RenderRootNode(D_82210578);
     func_822069A4();
     func_82204444();
@@ -915,6 +962,16 @@ s32 func_82208A1C(s32 arg0) {
             s16 *p = ((Fragment17SlideState *)D_8220DA08)->unk_20;
             *p ^= 1;
             func_800226C0(0x12);
+        }
+        if (func_8220AE10() != 0 && (*(u16 *)((u8 *)D_80087200 + 8) & 2)) { // PORT: C-Left: the custom cups
+            Port_ModCups_Request();
+            func_800226C0(2);
+            *(s32 *)D_8220DA08 = -1;
+            state = 8;
+            StageContext_SetClearColor(1);
+            StageFade_StartFromTransparent(5);
+            func_80035424(0xF);
+            break;
         }
         v = func_8220AD04();
         switch (v) {

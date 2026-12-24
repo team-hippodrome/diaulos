@@ -3,6 +3,7 @@
 #include "controller.h"
 #include <stdio.h>
 #include "enhancements/enhancements.h" // PORT: infinite continues glitch fix
+#include "mod_cups.h" // PORT: custom cups
 extern s32 D_826153D4, D_826153D8, D_826153DC;
 
 extern s16 D_8261575C, D_82615760, D_82615764;
@@ -55,6 +56,9 @@ void func_826043F8(s16 *arg0, s16 *arg1, s32 arg2, s32 arg3) {
         case 3:
             result = 0x6E;
             subresult = 6;
+            break;
+        case MOD_CUP_MODE: // PORT: a custom cup has no picture of its name (func_82613B48 writes it), only BATTLE's file
+            result = 0x6E;
             break;
         }
         break;
@@ -1199,6 +1203,22 @@ void func_82605FE4(BattlePrepUi *arg0, BattlePrepPanel *arg1)
       head->unk_08 = D_826154E0;
       break;
 
+  }
+
+  if (Port_ModCup_Active() && (head->unk_00 == 1 || head->unk_00 == 2))
+  {
+    // PORT: a custom cup's menus are without Suspend (result 7), which writes the game's save
+    static BattlePrepMenuEntry choices[4];
+    s16 kept = 0;
+    for (three = 0; three < head->unk_04; three++)
+    {
+      if (head->unk_08[three].unk_06 != 7)
+      {
+        choices[kept++] = head->unk_08[three];
+      }
+    }
+    head->unk_04 = kept;
+    head->unk_08 = choices;
   }
 
   for (three = 0; three < head->unk_04; three++)
@@ -6012,6 +6032,21 @@ void func_82613AC4(BattlePrepUi *arg0) {
         }
     }
 }
+// PORT: a custom cup's name, where the Stadium cups have a picture of theirs
+static void Port_DrawModCupName(BattlePrepPanel *panel) {
+    const char *name = Port_ModCup_Name();
+    s32 x = panel->h.pos.unk_00 + panel->h.offset.unk_00 + (panel->h.width - func_80049148(8, 0, "%s", name)) / 2;
+    s32 y = panel->h.pos.unk_02 + panel->h.offset.unk_02 + 12;
+
+    func_800498C4();
+    func_800496A4(8, 0);
+    func_8004972C(40, 40, 40, 255);
+    func_800495BC(x + 2, y + 2, "%s", name);
+    func_8004972C(255, 255, 255, 255);
+    func_800495BC(x, y, "%s", name);
+    func_800499EC();
+}
+
 void func_82613B48(BattlePrepUi *arg0) {
     s32 first = 1;
     s32 i;
@@ -6022,6 +6057,12 @@ void func_82613B48(BattlePrepUi *arg0) {
         if ((p->h.type == 2 || p->h.type == 3) && p->h.animState != 0) {
             func_82608EC4((u8 *)p, first);
             first = 0;
+        }
+    }
+    for (i = 0; Port_ModCup_Active() && i < 20; i++) { // PORT: (after the pictures, whose render state the text changes)
+        p = &arg0->panels[i];
+        if (p->h.type == 2 && p->h.animState != 0) {
+            Port_DrawModCupName(p);
         }
     }
 }

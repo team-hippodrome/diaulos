@@ -76,7 +76,8 @@ The data folder's `showdown/` holds:
 
 ## Other rules
 
-Pokémon and moves from outside the game: [MODS.md](MODS.md).
+Pokémon and moves from outside the game: [MODS.md](MODS.md). Cups made of them, whose battles are always decided by
+Showdown: [CUP_MODS.md](CUP_MODS.md).
 
 `PORT_SHOWDOWN_RULES=<file>` fights the battle with the rules in a rules file instead of Stadium 2's. This is a test of
 what a mod could define, so it is not in the launcher. Two files are in `tools/showdown_rules/`:
