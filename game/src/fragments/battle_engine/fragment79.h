@@ -1386,7 +1386,7 @@ void func_84109B9C(u8 *arg0);
 s32 func_84109BC0(s32 arg0, SceneDirectionalLight *arg1);
 s32 func_84109E18(s32 arg0, SceneDirectionalLight *arg1);
 s32 func_8410A074(s32 arg0, u8 *node);
-s32 func_8410A274(u8 *arg0, s32 arg1);
+s32 func_8410A274(s32 arg0, S1_GraphNode *arg1); // PORT: a node callback
 s32 func_8410A284(s32 arg0, s32 arg1);
 s32 func_8410A2A8(s32 arg0, s32 arg1);
 void func_8410A444(void);

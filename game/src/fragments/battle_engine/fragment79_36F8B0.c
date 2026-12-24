@@ -1396,6 +1396,7 @@ void func_841032F0(BattleParticle *record, void *matrix) { // PORT: matrix is th
 }
 
 // PORT: D_80094910 is declared in 229E0.h (a ModelFrame *)
+extern Mtx *gPortMirrorMatrix; // PORT: 39C70.c
 void func_84103394(void *arg0) { // PORT: the camera node (was s32)
     s32 i;
     s32 result;
@@ -1404,6 +1405,8 @@ void func_84103394(void *arg0) { // PORT: the camera node (was s32)
 
     record = D_8418C950;
     for (i = 0; i < 0x12C; i++, record++) {
+        // PORT: what fills the view (placed on the camera's ray) has no mirror image in an arena mod's water
+        if (gPortMirrorMatrix != NULL && record->descriptor != NULL && (((BattleEffectEmitter *)record->descriptor)->flags & 1)) continue;
         if (record->active != 0) {
             if (func_84100074(record, 0x102800) != 0) {
                 if (func_84100054(record, 0x1000) != 0) {

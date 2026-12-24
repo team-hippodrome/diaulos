@@ -1,0 +1,25 @@
+{
+ "format": 1,
+ "type": "arena",
+ "id": "reflective-water",
+ "name": "Reflective Water",
+ "version": "0.1.0",
+
+ "model": { "file": "reflective-water.glb", "scale": 1 },
+ "sky": { "node": "sky" },
+ "water": { "height": 0, "color": [18, 74, 104], "reflection": 0.6, "ripples": 0.18 },
+
+ "positions": {
+  "singles": {
+   "near": [[-150, 0, 0]],
+   "far":  [[150, 0, 0]]
+  }
+ },
+
+ "lights": {
+  "key": [255, 255, 255],
+  "fill": [120, 135, 150],
+  "ambient": [95, 105, 120]
+ },
+ "backdrop": [204, 227, 241]
+}
