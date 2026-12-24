@@ -44,6 +44,8 @@
 #include <string>
 #include <vector>
 
+#include "windows_console.h"
+
 extern "C" const unsigned char gPortO2r[]; // generated/tech_demo_o2r.c (tools/make_o2r.py --tech-demo)
 extern "C" const size_t gPortO2rSize;
 
@@ -165,6 +167,9 @@ ImFont* Port::DemoFont(float pixels) {
 }
 
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+    Port::AttachToConsole();
+#endif
     if (argc > 1 && std::string(argv[1]) == "--help") {
         printf("diaulos-tech-demo: two mod Pokemon, a stage and a spoken announcer, without a ROM.\n"
                "This is a tech demo, not the game: Diaulos itself plays Pokemon Stadium 2 from your own ROM.\n");
