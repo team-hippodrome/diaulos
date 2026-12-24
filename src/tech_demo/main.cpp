@@ -6,6 +6,7 @@
 #include "demo.h"
 
 #include "Engine.h"
+#include "announcer_recordings.h"
 #include "app_file.h"
 #include "interp.h"
 #include "language_rom.h"
@@ -193,6 +194,18 @@ std::string Port::AppPath(const char* name) {
 // The game's own announcer lines: there are none here
 std::string Port::AnnouncerScript(uint32_t, const std::string&, bool) {
     return "";
+}
+std::string Port::AnnouncerRomFor(const std::string&) {
+    return "";
+}
+std::shared_ptr<const Port::AnnouncerRecordings> Port::AnnouncerRecordings::Read(const std::string&, const std::string&, std::string&) {
+    return nullptr;
+}
+std::vector<int16_t> Port::AnnouncerRecordings::Line(uint32_t) const {
+    return {};
+}
+double Port::AnnouncerRecordings::Seconds(uint32_t) const {
+    return 0;
 }
 std::string Port::AnnouncerScriptLanguage() {
     return "en";

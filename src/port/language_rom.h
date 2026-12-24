@@ -37,6 +37,14 @@ void LoadAnnouncer(const std::string& usRom);
 // setting; "" for a silent one. `kana`: Japanese without kanji. And that language's code.
 std::string AnnouncerScript(uint32_t id, const std::string& language, bool kana);
 std::string AnnouncerScriptLanguage();
+// The ROM with the original announcer in `language` ("en": the US one), "" for none. After LoadAnnouncer.
+std::string AnnouncerRomFor(const std::string& language);
+// The sound fonts and sample banks of an announcer's lines (sound fonts 5 and 6) as they are in a ROM file
+struct AnnouncerSounds {
+    std::vector<uint8_t> font[2], bank[2];
+    int count[2]; // lines
+};
+std::string ReadAnnouncerSounds(const std::string& language, const std::string& rom, AnnouncerSounds& out); // "" when done
 // Mobile Stadium's How to play photos, blank in the US and European ROMs, from a Japanese ROM beside the US one
 // `usRom` (unless the Japanese ROM is the language ROM: its own are used). After LoadLanguageRom; "" when loaded,
 // else why not

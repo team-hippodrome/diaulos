@@ -323,7 +323,8 @@ target_compile_options(diaulos_game PRIVATE
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
   src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp
   src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
-  src/port/cheats.cpp src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp)
+  src/port/cheats.cpp src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp
+  src/port/announcer_recordings.cpp)
 target_include_directories(port_os PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk
