@@ -74,6 +74,10 @@ struct Model {
     int FindNode(const std::string& name) const;
 };
 
+// Reads a file of a mod. Mods built into the program (the demo without a ROM, no_rom_demo.h) are in the folder kBuiltIn
+constexpr const char* kBuiltIn = "built-in:";
+bool ReadModFile(const std::string& path, std::string& out);
+
 // Reads a .glb: checks every index and size in it, since a mod is somebody else's file. A skin and clips are optional
 std::shared_ptr<Model> LoadGlb(const std::string& path, std::string& error);
 
@@ -81,6 +85,13 @@ std::shared_ptr<Model> LoadGlb(const std::string& path, std::string& error);
 std::array<float, 3> NodePlace(const Model& model, int clip, int frame, int node);
 // The box around everything seen in a clip's frame, in the game's units
 void Bounds(const Model& model, int clip, int frame, float low[3], float high[3]);
+
+// For a scene that keeps its own time: the pose `t` of the way from one moment to another, for Port_ModDraw to draw next
+struct Moment {
+    int clip = 0;
+    float frame = 0; // between two frames, too
+};
+void PoseBetween(const void* object, const Model& model, Moment from, Moment to, float t);
 
 const Model* ModelOf(int species); // null: not a mod's Pokémon (mods.cpp)
 

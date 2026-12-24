@@ -61,6 +61,16 @@ remembered. Tick **Auto-play** to start the game directly next time.
 **Files & help** checks your ROM, save files and Game Boy cartridges when it opens (**Check again** repeats it).
 Without an imported N64 save, Diaulos creates a fresh one the first time the game saves.
 
+### Without a ROM: the animal demo
+
+**Animal demo** in the launcher's header needs no ROM. Two of the animals from [`mods/`](../mods) stand on the reflective
+water and use one move, "attack". They take turns until you press something; then you choose who attacks and which animal
+stands on each side (Left and Right attack, Up and Down change the animal, Esc or B goes back). Pokémon from your own
+`mods` folder are in the list too.
+
+An announcer says who attacks, in English, with your system's own voice. Linux needs `espeak-ng` for that. Android has no
+voice yet. There is no other sound, and no health, score or battle rules: those come from the game.
+
 ## Configuration
 
 ### Controllers and local multiplayer

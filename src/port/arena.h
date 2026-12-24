@@ -46,6 +46,7 @@ struct Arena {
     } water;
 };
 std::shared_ptr<const Arena> CurrentArena(); // null: none
+bool UseArena(const std::string& folder); // outside a battle (the demo without a ROM); the next battle picks its own again
 } // namespace Mods
 #endif
 #endif

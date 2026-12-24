@@ -16,7 +16,6 @@
 #include <cstring>
 #include <deque>
 #include <mutex>
-#include <set>
 #include <thread>
 #include <vector>
 
@@ -54,7 +53,8 @@ struct State {
     std::mutex lock;
     std::condition_variable wake;
     std::deque<Job> jobs;
-    std::set<std::string> failed; // files an engine could not make, not tried again until the settings change
+    std::map<std::string, std::string> failed; // why; files an engine could not make, not tried again until the settings change
+    std::string making; // the file the worker is on
     bool workerStarted = false;
     std::map<uint32_t, Port::AnnouncerModLine> modLines;
     int engine = Port::kAnnouncerSystem;
@@ -137,6 +137,7 @@ void Worker() {
             job = std::move(s.jobs.front());
             s.jobs.pop_front();
             if (s.failed.count(Utf8(job.file)) != 0) continue;
+            s.making = Utf8(job.file);
         }
         std::error_code ec;
         if (fs::exists(job.file, ec)) continue;
@@ -146,7 +147,7 @@ void Worker() {
             made++;
         } else {
             if (s.failed.empty()) fprintf(stderr, "[announcer] \"%s\": %s\n", job.text.c_str(), error.c_str());
-            s.failed.insert(Utf8(job.file));
+            s.failed[Utf8(job.file)] = error;
         }
     }
 }
@@ -288,6 +289,24 @@ void ApplyAnnouncerVoice() {
     s.engine = CVarGetInteger("gAnnouncer.Engine", kAnnouncerSystem) == kAnnouncerUtau ? kAnnouncerUtau : kAnnouncerSystem;
     ReadTestLine();
     QueueMissing(s);
+}
+
+bool SpokenWords(const std::string& text, const std::string& language, int rate, std::vector<int16_t>& out, std::string& error) {
+    State& s = S();
+    Job job{ text, language, FileFor(kAnnouncerSystem, language, text), kAnnouncerSystem };
+    std::error_code ec;
+    if (fs::exists(job.file, ec)) {
+        if (Load(job.file, rate, true, out)) return true;
+        error = "The speech engine made no sound";
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(s.lock);
+    if (const auto it = s.failed.find(Utf8(job.file)); it != s.failed.end()) {
+        error = it->second;
+    } else if (s.making != Utf8(job.file) && std::none_of(s.jobs.begin(), s.jobs.end(), [&](const Job& j) { return j.file == job.file; })) {
+        Queue(s, std::move(job), true);
+    }
+    return false;
 }
 
 } // namespace Port

@@ -81,6 +81,7 @@ set(PORT_MAIN_SOURCES
   src/port/mods.cpp
   src/port/mod_glb.cpp
   src/port/arena.cpp
+  src/port/no_rom_demo.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -317,7 +318,7 @@ target_compile_options(diaulos_game PRIVATE
 # headers (src/port/sdk/ultra64.h etc.); the LUS-facing code in the executable must not, because libultraship
 # headers include <ultra64.h> themselves.
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
-  src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp
+  src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp src/port/no_rom_demo_scene.cpp
   src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
   src/port/cheats.cpp src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp)
 target_include_directories(port_os PRIVATE
@@ -370,7 +371,8 @@ endif()
 # C array (tools/make_o2r.py --c).
 file(GLOB_RECURSE PORT_O2R_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/libultraship/src/fast/shaders/*
      ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/*.png
-     ${CMAKE_CURRENT_SOURCE_DIR}/assets/textures/*.png)
+     ${CMAKE_CURRENT_SOURCE_DIR}/assets/textures/*.png
+     ${CMAKE_CURRENT_SOURCE_DIR}/mods/*.json ${CMAKE_CURRENT_SOURCE_DIR}/mods/*.glb)
 add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py

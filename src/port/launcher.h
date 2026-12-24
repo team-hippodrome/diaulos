@@ -13,6 +13,11 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
 // The fonts the port's windows draw during play (Port::CardFont) when the launcher did not show (Auto-play, a ROM
 // given on the command line): before the first frame builds the font atlas.
 void EnsureGameFonts();
+// The buttons held on any controller or the keyboard, for menus
+struct NavInput {
+    bool up = false, down = false, left = false, right = false, accept = false, back = false;
+};
+NavInput ReadNavInput();
 // Default recordings and saves follow the same data folder as the config on every platform.
 // Desktop data lives beside the launcher artifact; Android/iOS use their writable app-files directory.
 // SHIP_HOME explicitly overrides that directory.

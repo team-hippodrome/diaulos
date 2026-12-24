@@ -21,6 +21,10 @@ PORT_SHOWDOWN_RULES=tools/showdown_rules/gen7.json PORT_SHOWDOWN_TEAMS=my_teams.
 `tools/showdown_rules/teams/animals.json` has all six animals, three on each side. It needs all six folders. In Battle
 Debug, choose a trainer and press A. `[mods]` lines in the log name each mod found; a mistake in a mod is reported there too.
 
+**Animal demo** in the launcher shows a mod's Pokémon on the reflective water without a ROM: its idle, physical and hit clips
+at its real size. The mods in this repository are packed into the program for it, and the ones in your `mods` folder are
+listed after them. It does not read `basis`, `moves` or `moveAnimations`, so it says nothing about how those behave in battle.
+
 ## mod.json
 
 `format` (1), `id`, `name`, `version`, `rules` (the rules it is made for: `gen7`), `species` and `moves`.

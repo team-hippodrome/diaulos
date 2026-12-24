@@ -1,5 +1,6 @@
 // Reads a mod's .glb file (glTF 2.0, binary) into a Mods::Model: nodes, one skin, triangles, base colour textures and
 // animation clips. Mod files come from anywhere, so every offset, count and index is checked before it is used.
+#include "app_file.h"
 #include "mod_model.h"
 
 #include <algorithm>
@@ -26,7 +27,7 @@ constexpr int kMaxFrames = 1200, kMaxImage = 4096;
     throw std::runtime_error(what);
 }
 
-uint32_t Word(const std::vector<uint8_t>& data, size_t at) {
+uint32_t Word(const std::string& data, size_t at) {
     uint32_t v;
     memcpy(&v, data.data() + at, 4);
     return v;
@@ -87,13 +88,9 @@ struct File {
 };
 
 File Open(const std::string& path) {
-    std::ifstream in(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
-    if (!in) Fail("cannot be read");
-    const std::streamoff size = in.tellg();
-    if (size < 20 || (size_t)size > kMaxFile) Fail("is not a .glb file of a sensible size");
-    std::vector<uint8_t> data((size_t)size);
-    in.seekg(0);
-    in.read((char*)data.data(), size);
+    std::string data;
+    if (!ReadModFile(path, data)) Fail("cannot be read");
+    if (data.size() < 20 || data.size() > kMaxFile) Fail("is not a .glb file of a sensible size");
     if (Word(data, 0) != 0x46546C67 || Word(data, 4) != 2) Fail("is not a glTF 2.0 .glb file");
     File file;
     for (size_t at = 12; at + 8 <= data.size();) {
@@ -418,6 +415,19 @@ int Model::FindNode(const std::string& name) const {
     for (size_t i = 0; i < nodes.size(); i++)
         if (nodes[i].name == name) return (int)i;
     return -1;
+}
+
+bool ReadModFile(const std::string& path, std::string& out) {
+    if (path.rfind(kBuiltIn, 0) == 0) {
+        std::string name = path.substr(strlen(kBuiltIn));
+        std::replace(name.begin(), name.end(), '\\', '/');
+        return Port::ReadAppFile(name, out);
+    }
+    std::ifstream in(std::filesystem::u8path(path), std::ios::binary | std::ios::ate);
+    if (!in || in.tellg() < 0 || (size_t)in.tellg() > kMaxFile) return false;
+    out.resize((size_t)in.tellg());
+    in.seekg(0);
+    return (bool)in.read(out.data(), (std::streamsize)out.size());
 }
 
 std::shared_ptr<Model> LoadGlb(const std::string& path, std::string& error) {

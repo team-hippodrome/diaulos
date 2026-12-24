@@ -32,6 +32,7 @@ int Port_ModBattlePortrait(int species, int side, float* middle, float* distance
 #ifdef __cplusplus
 }
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -52,6 +53,17 @@ void Unbind();
 // The mod folders: every folder in <data>/mods, then those in PORT_MODS (separated by ;). Which kind of mod one is shows by
 // the file in it: mod.json is read here
 const std::vector<std::string>& Folders();
+
+// A mod's Pokémon for the demo without a ROM (no_rom_demo.h): its model and a few clips, and nothing that comes from the game
+struct Model;
+struct ShowPokemon {
+    std::string id, name, folder;
+    std::shared_ptr<Model> model; // from LoadForShow on
+    int idle = 0, arrive = 0, attack = 0, hit = 0; // clips
+    int impact = 0;                                // the frame of `attack` it lands in
+};
+std::vector<ShowPokemon> ListForShow(const std::string& folder);
+bool LoadForShow(ShowPokemon& pokemon);
 
 // The "announcer" entry of a mod's Pokémon or move in this battle, as JSON text ("{}" when it has none), with its id and its
 // mod's folder. All empty: not a mod's
