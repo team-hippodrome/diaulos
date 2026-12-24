@@ -1,0 +1,71 @@
+{
+ "format": 1,
+ "id": "realistic-armadillo",
+ "name": "Realistic Armadillo",
+ "version": "0.1.0",
+ "rules": "gen7",
+
+ "species": {
+  "armadillo": {
+   "name": "ARMADILLO",
+   "basis": "Sandslash",
+   "types": ["Ground"],
+   "abilities": ["Battle Armor"],
+   "baseStats": { "hp": 65, "atk": 80, "def": 125, "spa": 45, "spd": 60, "spe": 60 },
+   "weight": 5.5,
+   "learnset": ["shellroll", "fairypound", "rapidspin", "earthquake", "crunch", "defensecurl", "swordsdance"],
+
+   "model": { "file": "armadillo.glb", "scale": 62 },
+   "cameraDistance": 1.35,
+
+   "animations": {
+    "sendOut":  { "clip": "Emerge" },
+    "idle":     { "clip": "Idle" },
+    "sleep":    { "clip": "Sleep" },
+    "hit":      { "clip": "Flinch" },
+    "faint":    { "clip": "Collapse", "thudFrame": 31 },
+    "physical": { "clip": "ClawSwipe", "impactFrame": 25 },
+    "special":  { "clip": "RearUp", "impactFrame": 30 },
+    "status":   { "clip": "CurlUp", "impactFrame": 30 }
+   },
+   "moveAnimations": {
+    "shellroll":  { "clip": "Roll", "impactFrame": 40 },
+    "rapidspin":  { "clip": "Roll", "impactFrame": 40 },
+    "earthquake": { "clip": "Stomp", "impactFrame": 36 },
+    "crunch":     { "clip": "Bite", "impactFrame": 35 }
+   },
+
+   "modelEffects": [
+    { "type": "showDuring", "mesh": "ShellBall", "clip": "Roll", "frames": [8, 58] },
+    { "type": "hideDuring", "mesh": "Body", "clip": "Roll", "frames": [8, 58] },
+    { "type": "showDuring", "mesh": "ShellBall", "clip": "CurlUp", "frames": [11, 60] },
+    { "type": "hideDuring", "mesh": "Body", "clip": "CurlUp", "frames": [11, 60] },
+    { "type": "showDuring", "mesh": "ShellBall", "clip": "Emerge", "frames": [0, 16] },
+    { "type": "hideDuring", "mesh": "Body", "clip": "Emerge", "frames": [0, 16] },
+    { "type": "showDuring", "mesh": "ShellBall", "clip": "Sleep" },
+    { "type": "hideDuring", "mesh": "Body", "clip": "Sleep" }
+   ],
+
+   "attachPoints": {
+    "center": "spine1",
+    "head": "head",
+    "mouth": "jaw",
+    "rightHand": "fingersR",
+    "leftHand": "fingersL",
+    "feet": ["fingersL", "fingersR", "toesL", "toesR"],
+    "tail": "tail2"
+   }
+  }
+ },
+
+ "moves": {
+  "shellroll": { "base": "rollout", "name": "SHELL ROLL", "type": "Ground", "power": 40 },
+  "fairypound": {
+   "base": "pound",
+   "name": "FAIRY POUND",
+   "type": "Fairy",
+   "effectsFrom": ["pursuit"],
+   "secondary": [{ "effect": "flinch", "chance": 20 }]
+  }
+ }
+}

@@ -1,6 +1,7 @@
 #include "229E0.h"
 #include "41B60.h"
 #include "4420.h" // PORT: S1_BinArchive
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "4C2E0.h"
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
@@ -721,6 +722,7 @@ s32 func_80041FD0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 
     SceneLoadResult *msg;
     s32 slot;
 
+    arg1 = Port_ModBasis(arg1); // PORT: a mod's Pokémon has its basis's files loaded (src/port/mods.h)
     if (arg0->bufferCount != 0 && arg1 != 0xFC && ((s32)arg1) != 0x118) {
         return 0;
     }

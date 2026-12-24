@@ -1,5 +1,6 @@
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "global.h"
 #include "fragment79.h"
 u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c (an animation curve's end frame, raw or host data)
@@ -273,6 +274,7 @@ s32 func_84111C8C(ActivePokemon *arg0) {
     u8 *result;
     u8 *v0;
 
+    if (Port_ModHasModel(arg0->displayObject.modelId)) return 1; // PORT: a mod's model has no event tracks
     v0 = arg0->displayObject.unk_000.unk_0C;
     result = (u8 *)Port_ModelAnimationBank(v0, 0); // PORT: was a call through the asset's N64 +0x2C getter
     if ((*(u8 *)(result + 5) - 1 < 0) || (func_8411DC80(arg0->displayObject.modelId, (s32 *)D_84183A28, 0x12) != 0)) { // PORT: the bank's eventCount (+5 on both)
@@ -287,6 +289,7 @@ s32 func_84111CF8(ActivePokemon *arg0) {
     u8 *result;
     u8 *v0;
 
+    if (Port_ModHasModel(arg0->displayObject.modelId)) return 1; // PORT: a mod's model has no event tracks
     v0 = arg0->displayObject.unk_000.unk_0C;
     result = (u8 *)Port_ModelAnimationBank(v0, 0); // PORT: was a call through the asset's N64 +0x2C getter
     if ((*(u8 *)(result + 5) - 1 < 0) || (func_8411DC80(arg0->displayObject.modelId, (s32 *)D_84183A3C, 0x12) != 0)) { // PORT: the bank's eventCount (+5 on both)
@@ -561,11 +564,12 @@ void BattleAnim_LoadModelResource(ActivePokemon *arg0) {
     u8 *start;
     u8 *end;
     s32 *entry;
-    entry = ((s32 (*)[4])D_841910DC)[arg0->unk_658];
+    entry = ((s32 (*)[4])D_841910DC)[Port_ModBasis(arg0->unk_658)]; // PORT: a mod's Pokémon has its basis's records
     start = (u8 *)(entry[0] + *(s32 *)(D_841910DC + 4));
     end = start + entry[1];
     func_80003F74(D_84191210 + func_8411E1F8(arg0) * 5600, start, end, 0);
     arg0->animationRecords = D_84191210 + func_8411E1F8(arg0) * 5600;
+    Port_ModRecords(arg0->unk_658, arg0->animationRecords); // PORT: with its own clips and timing (src/port/mods.h)
 }
 
 void func_8411281C(ActivePokemon *arg0) {
@@ -825,6 +829,7 @@ void func_84113014(ActivePokemon *arg0) {
     // declared-but-dead pointer local, which widens the frame from 0x38 to the ROM's
     // 0x48; drop them and the frame and every spill slot shrink.
     u8 *e4;
+    s32 basis = Port_ModBasis(arg0->unk_658); // PORT: a mod's Pokémon has its basis's (src/port/mods.h)
 
     // p1..p4 are D_49B780 plus a 24-bit table offset: the ROM adds the data-section
     // base (D_22E0, D_5730, _gp, D_8970) to the row offset, then keeps the low 24
@@ -832,10 +837,10 @@ void func_84113014(ActivePokemon *arg0) {
     // subtraction's source order when it folds the negation away, which puts the
     // base in the first addu source operand as the ROM does; `base + masked` emits
     // the operands swapped.
-    p1 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((arg0->unk_658 * 0x30 - 0x30) + &D_22E0)) & 0xFFFFFF)));
-    p2 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((arg0->unk_658 * 0x20 - 0x20) + &D_5730)) & 0xFFFFFF)));
-    p3 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((arg0->unk_658 * 0x20 - 0x20) + &_gp)) & 0xFFFFFF)));
-    p4 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((arg0->unk_658 * 0x50 - 0x50) + &D_8970)) & 0xFFFFFF)));
+    p1 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((basis * 0x30 - 0x30) + &D_22E0)) & 0xFFFFFF)));
+    p2 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((basis * 0x20 - 0x20) + &D_5730)) & 0xFFFFFF)));
+    p3 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((basis * 0x20 - 0x20) + &_gp)) & 0xFFFFFF)));
+    p4 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((basis * 0x50 - 0x50) + &D_8970)) & 0xFFFFFF)));
     if (arg0 == D_84191208) {
         func_80003F74(D_84193ED8 + func_8411E1F8(arg0) * 0x50, p4, p4 + 0x50, 0);
         func_80003F74(D_84193DF8 + func_8411E1F8(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(D_84193DF8 + func_8411E1F8(arg0) * 0x20); // PORT
@@ -857,6 +862,8 @@ void func_84113014(ActivePokemon *arg0) {
             }
         }
     }
+    // PORT: the cameras aim at the middle of a mod's model, not of its basis's (src/port/mods.h)
+    Port_ModView(arg0->unk_658, (f32 *)(D_84193E38 + func_8411E1F8(arg0) * 0x30), (f32 *)(D_84193DF8 + func_8411E1F8(arg0) * 0x20));
     arg0->unk_67C = D_84193ED8 + func_8411E1F8(arg0) * 0x50; // PORT: the pointers here were s32
     func_84112FFC(arg0, D_84193DF8 + func_8411E1F8(arg0) * 0x20);
     func_84113004(arg0, D_84193E38 + func_8411E1F8(arg0) * 0x30);

@@ -1,4 +1,5 @@
 #include "showdown_rules.h"
+#include "mods.h"
 
 #include <nlohmann/json.hpp>
 
@@ -61,6 +62,10 @@ int Rules::FindSpecies(const std::string& name) {
     if (const int number = NumberOf(speciesStandIns, id)) return number;
     const int own = ShowdownReplay::FindSpecies(name);
     if (own != 0 || native || species.count(id) == 0) return own;
+    if (const int number = Mods::PreferredNumber(id); number != 0 && !speciesUsed[number]) {
+        StandInSpecies(number, id);
+        return number;
+    }
     for (int number = 1; number < 252; number++) {
         if (speciesUsed[number] || std::count(std::begin(kSpecialSpecies), std::end(kSpecialSpecies), number)) continue;
         StandInSpecies(number, id);
@@ -85,6 +90,7 @@ int Rules::FindMove(const std::string& name) {
 void Rules::StandInSpecies(int number, const std::string& id) {
     speciesStandIns[number] = id;
     speciesUsed.at(number) = true;
+    Mods::Bind(number, id);
     Species& entry = species[id];
     if (entry.name.empty()) entry.name = Upper(id);
     entry.name.resize(std::min<size_t>(entry.name.size(), 10)); // the game has room for ten letters
@@ -102,10 +108,12 @@ void Rules::StandInMove(int number, const std::string& id, const std::string& na
     moveTypes[number] = move.type;
 }
 
-int Rules::ShownMove(int move) const {
+int Rules::ShownMove(int move) {
+    borrowedAnimation = 0;
     const auto it = moveStandIns.find(move);
     if (it == moveStandIns.end()) return move;
     const int own = ShowdownReplay::FindMove(it->second);
+    if (own == 0) borrowedAnimation = kPound;
     return own != 0 ? own : kPound;
 }
 
