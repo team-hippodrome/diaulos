@@ -15,6 +15,7 @@
    "weight": 5.5,
    "learnset": ["shellroll", "fairypound", "rapidspin", "earthquake", "crunch", "defensecurl", "swordsdance"],
 
+   "announcer": { "sendOut": { "text": { "en": "Oh, it's Armadillo!" } } },
    "model": { "file": "armadillo.glb", "scale": 62 },
    "cameraDistance": 1.35,
 
@@ -59,7 +60,8 @@
  },
 
  "moves": {
-  "shellroll": { "base": "rollout", "name": "SHELL ROLL", "type": "Ground", "power": 40 },
+  "shellroll": { "base": "rollout", "name": "SHELL ROLL", "type": "Ground", "power": 40,
+                 "announcer": { "text": { "en": "Here comes a Shell Roll!" } } },
   "fairypound": {
    "base": "pound",
    "name": "FAIRY POUND",

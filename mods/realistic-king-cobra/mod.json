@@ -15,6 +15,7 @@
    "weight": 6,
    "learnset": ["bite", "crunch", "bodyslam", "slam", "sludgebomb", "acid", "toxic", "glare", "screech"],
 
+   "announcer": { "sendOut": { "text": { "en": "Oh, it's King Cobra!" } } },
    "model": { "file": "king_cobra.glb", "scale": 84 },
    "cameraDistance": 1.05,
    "portrait": { "zoom": 1.7 },

@@ -15,6 +15,7 @@
    "weight": 0.1,
    "learnset": ["megahorn", "hornattack", "strength", "vicegrip", "wingattack", "takedown", "gust", "swordsdance", "harden"],
 
+   "announcer": { "sendOut": { "text": { "en": "Oh, it's Hercules!" } } },
    "model": { "file": "hercules_beetle.glb", "scale": 70 },
    "cameraDistance": 1.35,
    "portrait": { "zoom": 1.5, "shift": [0, 0.05, 0.1] },

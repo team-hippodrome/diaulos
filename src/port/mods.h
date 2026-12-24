@@ -66,13 +66,8 @@ struct ShowPokemon {
 std::vector<ShowPokemon> ListForShow(const std::string& folder);
 bool LoadForShow(ShowPokemon& pokemon);
 
-// The "announcer" entry of a mod's Pokémon or move in this battle, as JSON text ("{}" when it has none), with its id and its
-// mod's folder. All empty: not a mod's
-struct Announcement {
-    std::string id, folder, json;
-};
-Announcement AnnouncerOfSpecies(int number);          // the number the battle gave it
-Announcement AnnouncerOfMove(const std::string& id); // the simulator's id (ShowdownRules::Rules::MoveId)
+// The battle gives a move the number of one it does not use: what a mod's move has the announcer say goes under it too
+void BindMove(int number, const std::string& id);
 } // namespace Mods
 #endif
 #endif
