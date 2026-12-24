@@ -136,6 +136,22 @@ anti-aliasing and Smooth motion off, VSync and Keep full speed on).
   Tower) volumes.
 - **Sound**: on or off. **In the background**: keep playing or mute while another window is in front.
 - **Sound delay**: long helps when the sound crackles on a slow PC; it applies when the game starts.
+- **Original announcer**: **Replace** has the announcer voice say every line, in the text's language. It applies when the
+  game starts.
+- **Announcer voice**: what says those lines, and the lines of mods. **Listen** plays one.
+  - **Computer**: your computer's own speech engine. Windows and macOS have one built in, Linux needs eSpeak NG (the package
+    `espeak-ng`), and Android has no support yet.
+  - **Recordings**: a folder of `.wav` files that you made or downloaded. Each is named by its line's number, such as
+    `3158.wav` for "Oh, it's Pikachu!". The numbers and texts are the rows `SUBTITLE_ANNOUNCER_3158` and so on in
+    [`translation/port.csv`](../translation/port.csv). A line without a file plays as in the original, so a folder can hold just
+    a few. To share an announcer, share its folder, and make sure you have the rights to its voice.
+  - **ElevenLabs**: speech made with your own [ElevenLabs](https://elevenlabs.io) key and the ID of a voice in your account.
+    It needs internet and the program `curl` (part of Windows 10 and later, macOS and most Linux systems). Replacing every line
+    costs about 35,000 characters of your plan, once for each voice and language. If ElevenLabs refuses a request, Diaulos
+    stops asking until the next start. The key is kept in `elevenlabs-key.txt` in the data folder: do not share that file.
+
+  Computer and ElevenLabs lines are made once, in the background, and kept in `announcer/` in the data folder (100 to 200 MB for
+  every line). A line that is not ready yet plays as in the original.
 
 Stereo or mono is set in the game's own Options menu.
 

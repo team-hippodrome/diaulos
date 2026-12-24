@@ -8,6 +8,9 @@ Status: a first loader, on the `modding-development` branch. The keys can still 
 A mod is a folder with a `mod.json` and the models it names. Mods are data: they cannot run code.
 `mods/realistic-*` in this repository are complete examples.
 
+The way to play with a mod is a [custom cup](CUP_MODS.md), which names its rentals and trainers. What follows is for trying
+one in Battle Debug.
+
 ## Trying one
 
 Put the mod's folder in `mods` inside Diaulos's data folder, or name it in `PORT_MODS` (several are separated by `;`).

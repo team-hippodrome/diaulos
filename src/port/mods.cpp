@@ -66,7 +66,7 @@ struct Mon {
 };
 
 struct Mod {
-    std::string name, rules, folder;
+    std::string id, name, rules, folder;
     std::vector<Mon> species;
     std::map<std::string, json> moves;
 };
@@ -258,6 +258,7 @@ Mod ReadMod(const fs::path& folder) {
     const json file = json::parse(in);
     if (file.value("format", 0) != 1) Fail("\"format\" is not 1");
     Mod mod;
+    mod.id = file.value("id", "");
     mod.name = file.value("name", Utf8(folder.filename()));
     mod.folder = Utf8(folder);
     mod.rules = Must(file, "rules", "the mod");
@@ -440,6 +441,11 @@ void Apply(ShowdownRules::Rules& rules) {
         }
         for (const Mon& mon : mod.species) rules.species[mon.id] = mon.rules;
     }
+}
+
+bool Loaded(const std::string& id) {
+    LoadAll();
+    return std::any_of(gMods.begin(), gMods.end(), [&](const Mod& mod) { return mod.id == id; });
 }
 
 std::string SimulatorScript(const std::string& folder) {

@@ -80,6 +80,9 @@ set(PORT_MAIN_SOURCES
   # Pokémon and moves from outside the game (docs/MODS.md)
   src/port/mods.cpp
   src/port/mod_glb.cpp
+  # and cups made of them (docs/CUP_MODS.md)
+  src/port/mod_cups.cpp
+  # and battle stages (docs/ARENA_MODS.md)
   src/port/arena.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
@@ -236,6 +239,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      # the debug menu's own rows (Battle Debug, Move Debug, Credits)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_menu_extras.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_cup_game.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_options.c
@@ -319,7 +323,7 @@ target_compile_options(diaulos_game PRIVATE
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
   src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp
   src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
-  src/port/cheats.cpp)
+  src/port/cheats.cpp src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp)
 target_include_directories(port_os PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port
   ${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk
@@ -343,11 +347,12 @@ if(ANDROID)
   target_link_libraries(port_os PRIVATE SDL3::Headers)
 else()
   find_path(PORT_SDL3_INCLUDE SDL3/SDL.h HINTS /opt/homebrew/include /usr/local/include)
-  set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
+  set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp src/port/announcer_voice.cpp
+    src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
 endif()
 target_link_libraries(diaulos PRIVATE port_os diaulos_game port_os)
 if(WIN32)
-  target_link_libraries(diaulos PRIVATE winmm) # timeBeginPeriod (pacing.cpp)
+  target_link_libraries(diaulos PRIVATE winmm ole32 sapi) # timeBeginPeriod (pacing.cpp)
   # the icon and version information from src/port/diaulos.rc.in (release builds pass -DPORT_VERSION)
   string(REGEX MATCHALL "[0-9]+" _v "${PORT_VERSION}.0.0.0.0")
   list(SUBLIST _v 0 4 _v)
