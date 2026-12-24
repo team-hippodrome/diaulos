@@ -34,6 +34,7 @@ float Port_AnnouncerFade(void);
 #include <filesystem>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace Port {
 
@@ -72,6 +73,10 @@ std::string SpeakWithSystemVoice(const std::string& text, const std::string& lan
 std::string SpeakWithElevenLabs(const std::string& text, const std::string& voice, const std::filesystem::path& out, bool& stop);
 std::string ElevenLabsKey();
 void SetElevenLabsKey(const std::string& key);
+
+// Words that are no line of the game's (the tech demo, src/tech_demo): their samples (mono, at `rate`) once they are made. The
+// first call has them made, in the background; `error` says why they cannot be.
+bool SpokenWords(const std::string& text, const std::string& language, int rate, std::vector<int16_t>& out, std::string& error);
 
 } // namespace Port
 #endif

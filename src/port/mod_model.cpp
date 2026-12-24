@@ -169,6 +169,21 @@ void Bounds(const Model& model, int clip, int frame, float low[3], float high[3]
     }
 }
 
+void PoseBetween(const void* object, const Model& model, Moment from, Moment to, float t) {
+    const auto pose = [&](const Moment& m, size_t node) {
+        const int frames = model.clips[m.clip].frames, frame = (int)m.frame;
+        const int next = model.loops[m.clip] ? (frame + 1) % frames : frame + 1;
+        return Between(Sample(model, m.clip, frame)[node], Sample(model, m.clip, next)[node], m.frame - (float)frame);
+    };
+    Shown& s = gShown[object];
+    s.pose.resize(model.nodes.size());
+    for (size_t i = 0; i < s.pose.size(); i++) s.pose[i] = t >= 1 ? pose(to, i) : Between(pose(from, i), pose(to, i), t);
+    s.from.clear();
+    s.worlds = Worlds(model, s.pose.data());
+    s.model = &model, s.clip = to.clip, s.frame = (int)to.frame, s.built = Port_InterpFramesBuilt();
+    gObject = object;
+}
+
 } // namespace Mods
 
 using namespace Mods;

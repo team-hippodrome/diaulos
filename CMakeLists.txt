@@ -82,6 +82,8 @@ set(PORT_MAIN_SOURCES
   src/port/mod_glb.cpp
   # and cups made of them (docs/CUP_MODS.md)
   src/port/mod_cups.cpp
+  # and battle stages (docs/ARENA_MODS.md)
+  src/port/arena.cpp
   src/port/port_platform.c
   src/port/app_file.cpp
   src/port/save_file.cpp
@@ -320,7 +322,7 @@ target_compile_options(diaulos_game PRIVATE
 # headers (src/port/sdk/ultra64.h etc.); the LUS-facing code in the executable must not, because libultraship
 # headers include <ultra64.h> themselves.
 add_library(port_os STATIC src/port/os_thread.cpp src/port/os_devices.cpp src/port/audio_out.cpp
-  src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp
+  src/port/sound_settings.cpp src/port/audio_hle.cpp src/port/jpeg_task.cpp src/port/gfx_translate.cpp src/port/mod_model.cpp src/port/arena_draw.cpp
   src/port/transfer_pak.cpp src/port/boot_scene.cpp src/port/gb_jp_save.cpp src/port/gb_kr_names.cpp src/port/gb_gen2_save.cpp src/port/gb_mon_origin.cpp src/port/gb_audio_out.cpp src/port/language_rom.cpp
   src/port/cheats.cpp src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp)
 target_include_directories(port_os PRIVATE
@@ -357,6 +359,8 @@ if(WIN32)
   list(SUBLIST _v 0 4 _v)
   list(JOIN _v "," PORT_VERSION_RC)
   set(PORT_ICON ${CMAKE_CURRENT_SOURCE_DIR}/tools/launcher/assets/diaulos.ico)
+  set(PORT_RC_NAME "diaulos")
+  set(PORT_RC_DESCRIPTION "Diaulos")
   configure_file(src/port/diaulos.rc.in ${CMAKE_BINARY_DIR}/generated/diaulos.rc @ONLY)
   target_sources(diaulos PRIVATE ${CMAKE_BINARY_DIR}/generated/diaulos.rc)
 endif()
@@ -393,4 +397,8 @@ if(PORT_ASAN)
     target_compile_options(${t} PRIVATE -fsanitize=address -fno-omit-frame-pointer)
   endforeach()
   target_link_options(diaulos PRIVATE -fsanitize=address)
+endif()
+
+if(NOT ANDROID AND NOT EMSCRIPTEN)
+  include(cmake/TechDemo.cmake)
 endif()

@@ -4,8 +4,8 @@
     python3 tools/text/check_launcher_text.py            # the check (exit 1 on any problem)
     python3 tools/text/check_launcher_text.py --update   # add an empty row for each new text, drop the unused rows
 
-The English text is the key: Tr("..."), TrC("context", "..."), TrF("... {0}", x) and PORT_TR_NOOP("...") in src/port.
-Checked: every such text has a row, every row is used, every cell is filled, a cell has its English text's {0}
+The English text is the key: Tr("..."), TrC("context", "..."), TrF("... {0}", x) and PORT_TR_NOOP("...") in src/port and
+src/tech_demo. Checked: every such text has a row, every row is used, every cell is filled, a cell has its English text's {0}
 placeholders, the Latin columns keep to Latin-1 (the launcher's built-in font), and hippodrome-utils' Unifont subset
 has every Japanese and Korean character (its tools/font/make_unifont_subset.py adds them).
 """
@@ -35,7 +35,8 @@ def literal(group):
 def used():
     """(context, english) -> the first place that uses it, in source order."""
     found = {}
-    for path in sorted(glob.glob(os.path.join(ROOT, "src", "port", "**", "*.cpp"), recursive=True)):
+    sources = [path for folder in ("port", "tech_demo") for path in sorted(glob.glob(os.path.join(ROOT, "src", folder, "**", "*.cpp"), recursive=True))]
+    for path in sources:
         source = open(path, encoding="utf-8").read()
         source = re.sub(rf"({STRING})|//[^\n]*", lambda m: m.group(1) or "", source)
         for m in CALL.finditer(source):

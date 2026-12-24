@@ -14,6 +14,9 @@ void Port_InterpNode(const void* node);
 // particles): its slot, what it was spawned from and a number, so a slot reused by a new object starts afresh.
 // NULL clears it.
 void Port_InterpSubject(const void* object, const void* kind, unsigned int id);
+// The same nodes are drawn again in this frame (an arena mod's mirror image, pass 1): their matrices are matched with that
+// pass's of the frame before. 0: the ordinary drawing.
+void Port_InterpPass(unsigned int pass);
 // Memory that older display lists read is about to be freed, reused or unloaded: their in-between pictures stop (also
 // in interp.h).
 void Port_InterpMapsChanged(void);

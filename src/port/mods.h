@@ -32,6 +32,7 @@ int Port_ModBattlePortrait(int species, int side, float* middle, float* distance
 #ifdef __cplusplus
 }
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -54,13 +55,19 @@ void Unbind();
 // the file in it: mod.json is read here
 const std::vector<std::string>& Folders();
 
-// The "announcer" entry of a mod's Pokémon or move in this battle, as JSON text ("{}" when it has none), with its id and its
-// mod's folder. All empty: not a mod's
-struct Announcement {
-    std::string id, folder, json;
+// A mod's Pokémon for the tech demo (src/tech_demo): its model and a few clips, and nothing that comes from the game
+struct Model;
+struct ShowPokemon {
+    std::string id, name, folder;
+    std::shared_ptr<Model> model; // from LoadForShow on
+    int idle = 0, arrive = 0, attack = 0, hit = 0; // clips
+    int impact = 0;                                // the frame of `attack` it lands in
 };
-Announcement AnnouncerOfSpecies(int number);          // the number the battle gave it
-Announcement AnnouncerOfMove(const std::string& id); // the simulator's id (ShowdownRules::Rules::MoveId)
+std::vector<ShowPokemon> ListForShow(const std::string& folder);
+bool LoadForShow(ShowPokemon& pokemon);
+
+// The battle gives a move the number of one it does not use: what a mod's move has the announcer say goes under it too
+void BindMove(int number, const std::string& id);
 } // namespace Mods
 #endif
 #endif

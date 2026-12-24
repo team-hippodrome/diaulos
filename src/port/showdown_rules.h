@@ -66,6 +66,7 @@ struct Rules {
     void DropMoveStandIns(); // their numbers mean the game's moves again
     int ShownMove(int move); // whose animation a move plays: its own, or Pound's if the game has none for it
     int borrowedAnimation = 0; // the last move's, if it was not its own
+    int borrowingMove = 0;     // and that move's number
 
     bool HasMove(int move) const;
     int MaxPp(int move, int basePp, int ppUps) const; // basePp: the game's. Not more than its 6 bits hold

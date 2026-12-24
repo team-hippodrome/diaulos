@@ -248,6 +248,17 @@ Save writes go to a temporary file first, which then replaces the save. Before t
 previous save is backed up in `<save filename>.backups/`; the five newest are kept. To restore one, close the game,
 keep a copy of your current save, then copy the chosen backup over the active save file.
 
+## The tech demo
+
+`mods/diaulos-tech-demo.exe` in the Windows download is a separate program and **not the game**. It is a test of what mods can
+bring: two animals on a reflective stage use one move, "attack", and your system's own voice announces it in English. It
+needs no ROM, and has no health, score, battle rules, music or sound effects.
+
+They take turns until you press something. Then Left and Right make a side attack, Up and Down change the animal, and Esc
+(B on a controller) quits. The Pokémon of the mods beside the program are in the list too.
+
+On Linux and macOS it is only in a build of your own (`build/mods/diaulos-tech-demo`). Linux needs `espeak-ng` for the voice.
+
 ## Help and recovery
 
 If **Auto-play** skips the launcher, hold **Shift** while starting, or run:

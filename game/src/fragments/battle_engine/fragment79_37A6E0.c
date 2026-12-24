@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "arena.h" // PORT: arena mods
 
 
 void func_8410AE50(BattleCameraController *arg0, s16 a1, s16 a2, s16 a3, s16 a4) {
@@ -1667,6 +1668,7 @@ void func_84110118(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1) {
         (f32)Port_CameraShot(D_841910D8, 3),
         (f32)Port_CameraShot(D_841910D8, 4),
         (f32)Port_CameraShot(D_841910D8, 5));
+    Port_ArenaCamera(&arg0->unk_60.at.x, &arg0->unk_60.eye.x, &arg0->unk_24.fovy); // PORT: an arena mod's
     D_841911E8->stages[D_841911EC].update = D_84184148;
 }
 /* mkdraft:func_84110118 end */
