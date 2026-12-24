@@ -7,4 +7,4 @@ jobs:
       - uses: actions/checkout@v4
       - shell: bash
         run: |
-          g++ -o t.exe t.cpp && for cp in 437 65001; do ./t.exe $cp; cat out.txt; done
+          g++ -o console.exe t.cpp && g++ -mwindows -o window.exe t.cpp && for c in window console; do ./console.exe $c.exe; cat out.txt; done
