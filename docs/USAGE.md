@@ -61,16 +61,6 @@ remembered. Tick **Auto-play** to start the game directly next time.
 **Files & help** checks your ROM, save files and Game Boy cartridges when it opens (**Check again** repeats it).
 Without an imported N64 save, Diaulos creates a fresh one the first time the game saves.
 
-### Without a ROM: the animal demo
-
-**Animal demo** in the launcher's header needs no ROM. Two of the animals from [`mods/`](../mods) stand on the reflective
-water and use one move, "attack". They take turns until you press something; then you choose who attacks and which animal
-stands on each side (Left and Right attack, Up and Down change the animal, Esc or B goes back). Pokémon from your own
-`mods` folder are in the list too.
-
-An announcer says who attacks, in English, with your system's own voice. Linux needs `espeak-ng` for that. Android has no
-voice yet. There is no other sound, and no health, score or battle rules: those come from the game.
-
 ## Configuration
 
 ### Controllers and local multiplayer
@@ -257,6 +247,17 @@ settings and saves are; on desktop it can open those folders.
 Save writes go to a temporary file first, which then replaces the save. Before the first overwrite in each run, the
 previous save is backed up in `<save filename>.backups/`; the five newest are kept. To restore one, close the game,
 keep a copy of your current save, then copy the chosen backup over the active save file.
+
+## The tech demo
+
+`mods/diaulos-tech-demo.exe` in the Windows download is a separate program and **not the game**. It is a test of what mods can
+bring: two animals on a reflective stage use one move, "attack", and your system's own voice announces it in English. It
+needs no ROM, and has no health, score, battle rules, music or sound effects.
+
+They take turns until you press something. Then Left and Right make a side attack, Up and Down change the animal, and Esc
+(B on a controller) quits. The Pokémon of the mods beside the program are in the list too.
+
+On Linux and macOS it is only in a build of your own (`build/mods/diaulos-tech-demo`). Linux needs `espeak-ng` for the voice.
 
 ## Help and recovery
 

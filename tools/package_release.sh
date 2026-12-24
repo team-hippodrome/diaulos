@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Packs build.yml's artifacts (downloaded into <artifacts dir>) into the files of a GitHub release, in dist/:
 #   diaulos-linux-x86_64-<suffix>.AppImage, diaulos-macos-arm64-<suffix>.zip (Diaulos.app),
-#   diaulos-windows-{x64,arm64}-<suffix>.zip (diaulos.exe + README, LICENSE, docs, font licences)
+#   diaulos-windows-{x64,arm64}-<suffix>.zip (diaulos.exe, mods/diaulos-tech-demo.exe + README, LICENSE, docs, font licences)
 # then checks that no ROM, save or anything with an N64/Game Boy header ended up in them.
 # Used by release.yml (suffix v<version>) and nightly.yml (suffix nightly). Run from the repository root, with the
 # hippodrome-utils submodule checked out (font licences).

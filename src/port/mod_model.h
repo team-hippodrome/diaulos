@@ -74,7 +74,7 @@ struct Model {
     int FindNode(const std::string& name) const;
 };
 
-// Reads a file of a mod. Mods built into the program (the demo without a ROM, no_rom_demo.h) are in the folder kBuiltIn
+// Reads a file of a mod. Mods built into the program (the tech demo, src/tech_demo) are in the folder kBuiltIn
 constexpr const char* kBuiltIn = "built-in:";
 bool ReadModFile(const std::string& path, std::string& out);
 

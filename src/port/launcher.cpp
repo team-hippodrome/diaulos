@@ -23,7 +23,6 @@
 #include "app_file.h"
 #include "launcher_files.h"
 #include "launcher_text.h"
-#include "no_rom_demo.h"
 #include "announcer_voice.h"
 #include "system_language.h"
 #include "gb_cart_art.h"
@@ -1221,10 +1220,12 @@ float DesignW() {
     return Handheld() ? kHandheldW : kDesktopW;
 }
 
-} // namespace
-
 // The gamepads' navigation inputs (all connected pads; the left stick counts as the D-pad), plus the keyboard's.
-Port::NavInput Port::ReadNavInput() {
+struct NavInput {
+    bool up = false, down = false, left = false, right = false, accept = false, back = false;
+};
+
+NavInput ReadNavInput() {
     NavInput in;
     int n = 0;
     if (SDL_JoystickID* ids = SDL_GetGamepads(&n)) {
@@ -1255,14 +1256,11 @@ Port::NavInput Port::ReadNavInput() {
     return in;
 }
 
-namespace {
-
-
 class LauncherWindow : public Ship::GuiWindow {
   public:
-    LauncherWindow(State* state, bool* play, bool* quit, bool* restart, bool* demo, Fast::Fast3dGui* gui, std::shared_ptr<Ship::Window> window)
+    LauncherWindow(State* state, bool* play, bool* quit, bool* restart, Fast::Fast3dGui* gui, std::shared_ptr<Ship::Window> window)
         : GuiWindow("gLauncherWindowOpen", "Diaulos Launcher", ImVec2(DesignW(), kH)), mState(state), mPlay(play),
-          mQuit(quit), mRestart(restart), mDemo(demo), mGui(gui), mWindow(std::move(window)) {
+          mQuit(quit), mRestart(restart), mGui(gui), mWindow(std::move(window)) {
         // requested before, but the game started with another one: that renderer could not start here
         mRendererFailed = state->renderer != ActiveRenderer() ? state->renderer : 0;
         if (mRendererFailed != 0) {
@@ -1392,8 +1390,7 @@ class LauncherWindow : public Ship::GuiWindow {
         // header: title | subtitle, line
         Text(16, 10, "diaulos", gFonts.title);
         Text(190, 11, "|", gFonts.title, Theme::cardBorder);
-        Fit(206, 14, 156, Tr("PC port · Transfer Pak"), gFonts.body, Theme::dim);
-        DemoButton(366, 8, 108, 30);
+        Fit(206, 14, 262, Tr("PC port · Transfer Pak"), gFonts.body, Theme::dim);
         LauncherLanguageButton(s, 480, 8, 170, 30);
         dl->AddRectFilled(P(0, 44), P(DesignW(), 45), Hex(Theme::cardBorder));
         Tools();
@@ -4108,7 +4105,7 @@ class LauncherWindow : public Ship::GuiWindow {
     // Moves the focus to the nearest item in the pressed direction (last frame's item rectangles); presses repeat
     // while held. A presses the focused item (NavItem), B leaves the page.
     void NavBeginFrame() {
-        const Port::NavInput in = Port::ReadNavInput();
+        NavInput in = ReadNavInput();
         if (in.up || in.down || in.left || in.right || in.accept || in.back || ImGui::IsMouseDown(0) ||
             ImGui::IsMouseClicked(0)) {
             mAutoPlayDeadline = 0;
@@ -4340,15 +4337,6 @@ class LauncherWindow : public Ship::GuiWindow {
         if (Button(Tr("Load language ROM"), 630, 444, 306, 48, gFonts.game)) Pick(&s.languageRom, false, kRomFilter, 2);
     }
 
-    // The demo without a ROM; it stands out while there is no ROM to play
-    void DemoButton(float x, float y, float w, float h) {
-        const bool noRom = !CheckRom(mState->rom).empty();
-        if (ColorButton(Tr("Animal demo"), x, y, w, h, noRom ? Theme::green : Theme::button, noRom ? 0x37B24D : Theme::buttonHover)) {
-            *mDemo = true;
-        }
-        if (ImGui::IsItemHovered()) Tip(Tr("Animals made for Diaulos, on a stage of its own, with a spoken announcer. Needs no ROM."));
-    }
-
     void HandheldHome() {
         State& s = *mState;
         ImDrawList* dl = ImGui::GetWindowDrawList();
@@ -4367,7 +4355,6 @@ class LauncherWindow : public Ship::GuiWindow {
                      gFonts.body, Theme::green);
             }
         }
-        if (mAutoPlayDeadline <= 0) DemoButton(216, 8, 200, 34);
         const float cx = 24, cy = 66, cw = 440, ch = 426;
         dl->AddRectFilled(P(cx, cy), P(cx + cw, cy + ch), Hex(Theme::card), 10 * mScale);
         dl->AddRect(P(cx, cy), P(cx + cw, cy + ch), Hex(Theme::cardBorder), 10 * mScale);
@@ -4468,7 +4455,6 @@ class LauncherWindow : public Ship::GuiWindow {
     bool* mPlay;
     bool* mQuit;
     bool* mRestart;
-    bool* mDemo;
     Fast::Fast3dGui* mGui;
     std::shared_ptr<Ship::Window> mWindow;
     bool mControls = false; // the controls panel instead of the player cards
@@ -4678,8 +4664,7 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
         static uint8_t controllerBits;
         static OSContStatus controllerStatus[MAXCONTROLLERS];
         osContInit(nullptr, &controllerBits, controllerStatus);
-        bool demo = getenv("PORT_DEMO") != nullptr; // the demo without a ROM (test hook: PORT_DEMO=1 starts it)
-        auto launcher = std::make_shared<LauncherWindow>(&state, &play, &quit, &restart, &demo, gui.get(), window);
+        auto launcher = std::make_shared<LauncherWindow>(&state, &play, &quit, &restart, gui.get(), window);
         launcher->Init();
         launcher->Show();
         window->GetGui()->AddGuiWindow(launcher);
@@ -4701,12 +4686,6 @@ std::string RunLauncher(const std::shared_ptr<Fast::Fast3dWindow>& window, bool&
                 if (st.cmd == "shot" && (st.frame == frame - 1 || st.frame == frame - 2)) Port::SaveScreen(st.arg.c_str());
             }
             window->DrawAndRunGraphicsCommands(empty, {});
-            if (demo && frame > 0) { // (the launcher's first picture sets up its fonts)
-                demo = false;
-                window->GetGui()->RemoveGuiWindow(launcher->GetName());
-                quit |= !Port::RunNoRomDemo(window);
-                window->GetGui()->AddGuiWindow(launcher);
-            }
             auto now = std::chrono::steady_clock::now();
             if (tracePacing && frame > 0 && now - lastFrame > std::chrono::milliseconds(40)) {
                 fprintf(stderr, "[launcher] frame %d came %.0f ms after the last\n", frame,

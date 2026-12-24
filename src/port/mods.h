@@ -55,7 +55,7 @@ void Unbind();
 // the file in it: mod.json is read here
 const std::vector<std::string>& Folders();
 
-// A mod's Pokémon for the demo without a ROM (no_rom_demo.h): its model and a few clips, and nothing that comes from the game
+// A mod's Pokémon for the tech demo (src/tech_demo): its model and a few clips, and nothing that comes from the game
 struct Model;
 struct ShowPokemon {
     std::string id, name, folder;

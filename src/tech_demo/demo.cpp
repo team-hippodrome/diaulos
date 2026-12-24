@@ -1,22 +1,19 @@
-// The demo without a ROM (no_rom_demo.h): its fighters, camera, controls and voice.
-// Tests: PORT_DEMO=1 opens it from the launcher; PORT_DEMO_SHOTS=<folder>;<every>;<last> steps it 1/30 s a picture, saves
-// every so many pictures and ends the program after the last; PORT_DEMO_FIRST=<n> begins with the nth animal, from 0.
-#include "no_rom_demo.h"
+// The tech demo (demo.h): its fighters, camera, controls and voice.
+// Tests: PORT_DEMO_SHOTS=<folder>;<every>;<last> steps it 1/30 s a picture, saves every so many pictures and ends after the
+// last; PORT_DEMO_FIRST=<n> begins with the nth animal, from 0.
+#include "demo.h"
 
-#include "Engine.h"
 #include "announcer_voice.h"
 #include "arena.h"
-#include "enhancements/overlay_draw.h"
-#include "launcher.h"
 #include "launcher_text.h"
 #include "mods.h"
 #include "sound_settings.h"
 
 #include <SDL3/SDL.h>
 #include <fast/Fast3dWindow.h>
+#include <fast/interpreter.h>
 #include <imgui.h>
 #include <imgui_internal.h> // BringWindowToDisplayFront
-#include <libultraship/bridge/consolevariablebridge.h>
 #include <libultraship/libultraship.h>
 
 #include <algorithm>
@@ -30,11 +27,18 @@
 #include <utility>
 #include <vector>
 
+namespace Fast { // the last picture read back (libultraship's interpreter.cpp)
+extern std::vector<uint8_t> gPortScreenBgra;
+extern uint32_t gPortScreenW, gPortScreenH;
+}
+
 namespace {
 
 using Port::Tr;
 using Port::TrF;
 
+constexpr const char* kWhat = PORT_TR_NOOP("Not the game: a test of models, a stage and a voice made for mods. Diaulos itself plays Pokémon Stadium 2 from your own ROM.");
+constexpr const char* kHint = PORT_TR_NOOP("Left / Right: attack   Up / Down: change   Esc: quit");
 constexpr const char* kAnimals[] = { "realistic-octopus", "realistic-king-cobra", "realistic-hawk", "realistic-armadillo", "realistic-chimpanzee", "realistic-hercules-beetle" };
 constexpr const char* kArena = "reflective-water";
 constexpr float kApart = 125.0f;    // from the middle (a battle's 150 leaves room for larger Pokémon)
@@ -317,14 +321,44 @@ class Demo {
     float mTime = 0, mQuiet = 0;
 };
 
-// The buttons under the picture
+struct Held {
+    bool left = false, right = false, up = false, down = false, back = false;
+};
+
+// On the keyboard or any controller
+Held ReadHeld() {
+    Held in;
+    int count = 0;
+    if (SDL_JoystickID* const ids = SDL_GetGamepads(&count)) {
+        for (int i = 0; i < count; i++) {
+            SDL_Gamepad* pad = SDL_GetGamepadFromID(ids[i]);
+            if (pad == nullptr) pad = SDL_OpenGamepad(ids[i]); // (stays open)
+            if (pad == nullptr) continue;
+            const int x = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTX), y = SDL_GetGamepadAxis(pad, SDL_GAMEPAD_AXIS_LEFTY);
+            in.left |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_LEFT) || x < -20000;
+            in.right |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_RIGHT) || x > 20000;
+            in.up |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_UP) || y < -20000;
+            in.down |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_DPAD_DOWN) || y > 20000;
+            in.back |= SDL_GetGamepadButton(pad, SDL_GAMEPAD_BUTTON_EAST);
+        }
+        SDL_free(ids);
+    }
+    in.left |= ImGui::IsKeyDown(ImGuiKey_LeftArrow);
+    in.right |= ImGui::IsKeyDown(ImGuiKey_RightArrow);
+    in.up |= ImGui::IsKeyDown(ImGuiKey_UpArrow);
+    in.down |= ImGui::IsKeyDown(ImGuiKey_DownArrow);
+    in.back |= ImGui::IsKeyDown(ImGuiKey_Escape);
+    return in;
+}
+
+// The label above the picture and the buttons under it
 class DemoWindow : public Ship::GuiWindow {
   public:
-    DemoWindow(Demo* demo, bool* leave) : GuiWindow("gNoRomDemoOpen", "Diaulos demo"), mDemo(demo), mLeave(leave) {
+    DemoWindow(Demo* demo, bool* leave) : GuiWindow("gTechDemoOpen", "Diaulos Tech Demo"), mDemo(demo), mLeave(leave) {
     }
 
     void Draw() override {
-        const Port::NavInput in = Port::ReadNavInput();
+        const Held in = ReadHeld();
         const auto pressed = [](bool now, bool& was) { return now && !std::exchange(was, now); };
         const bool left = pressed(in.left, mWas.left), right = pressed(in.right, mWas.right), up = pressed(in.up, mWas.up),
                    down = pressed(in.down, mWas.down), back = pressed(in.back, mWas.back);
@@ -348,8 +382,8 @@ class DemoWindow : public Ship::GuiWindow {
         ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 5 * mScale);
         ImGui::Begin("##demo", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav);
         ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow()); // (above the picture, which is a window too)
-        ImFont* font = Port::CardFont(16 * mScale);
-        if (font != nullptr) ImGui::PushFont(font);
+        ImFont* font = Port::DemoFont(16 * mScale);
+        ImGui::PushFont(font);
         for (int side = 0; side < 2; side++) {
             const float x = side == 0 ? 16 : w - 16 - 250;
             Text(x, 8, 250, mDemo->Shown(side), side == 1);
@@ -358,17 +392,12 @@ class DemoWindow : public Ship::GuiWindow {
             if (Button(Tr("Change"), x + 130, 32, 120)) mDemo->Touched(), mDemo->Change(side);
             ImGui::PopID();
         }
-        if (Button(Tr("Back"), w / 2 - 60, 32, 120)) *mLeave = true;
-        Text(280, 8, w - 560, Tr("Left / Right: attack   Up / Down: change   B: back"), false, true);
-        if (const std::string& error = mDemo->voice.Error(); !error.empty()) { // at the top of the picture
-            const std::string text = TrF("No voice: {0}", error);
-            const float size = 16 * mScale, pad = 8 * mScale, room = vp->Size.x - 6 * pad;
-            const ImVec2 at(vp->Pos.x + 2 * pad, vp->Pos.y + 2 * pad), box = ImGui::GetFont()->CalcTextSizeA(size, FLT_MAX, room, text.c_str());
-            ImDrawList* const over = ImGui::GetForegroundDrawList();
-            over->AddRectFilled(ImVec2(at.x - pad, at.y - pad), ImVec2(at.x + box.x + pad, at.y + box.y + pad), IM_COL32(0, 0, 0, 170), 5 * mScale);
-            over->AddText(ImGui::GetFont(), size, at, IM_COL32_WHITE, text.c_str(), nullptr, room);
-        }
-        if (font != nullptr) ImGui::PopFont();
+        if (Button(Tr("Quit"), w / 2 - 60, 32, 120)) *mLeave = true;
+        Text(280, 8, w - 560, Tr(kHint), false, true);
+        const float below = Note(8, 26, Tr("TECH DEMO"));
+        const float after = Note(below, 13, Tr(kWhat));
+        if (const std::string& error = mDemo->voice.Error(); !error.empty()) Note(after + 6, 13, TrF("No voice: {0}", error));
+        ImGui::PopFont();
         ImGui::End();
         ImGui::PopStyleVar(4);
     }
@@ -381,6 +410,18 @@ class DemoWindow : public Ship::GuiWindow {
 
   private:
     static constexpr float kHeight = 78;
+
+    // Text on a dark ground at the left of the picture's top; gives where the next one goes
+    float Note(float y, float size, const std::string& text) {
+        const ImGuiViewport* const vp = ImGui::GetMainViewport();
+        const float pad = 8 * mScale, room = vp->Size.x - 6 * pad;
+        ImFont* const font = Port::DemoFont(size * mScale);
+        const ImVec2 at(vp->Pos.x + 2 * pad, vp->Pos.y + y * mScale + pad / 2), box = font->CalcTextSizeA(size * mScale, FLT_MAX, room, text.c_str());
+        ImDrawList* const over = ImGui::GetForegroundDrawList();
+        over->AddRectFilled(ImVec2(at.x - pad, at.y - pad / 2), ImVec2(at.x + box.x + pad, at.y + box.y + pad / 2), IM_COL32(0, 0, 0, 170));
+        over->AddText(font, size * mScale, at, IM_COL32_WHITE, text.c_str(), nullptr, room);
+        return y + (box.y + pad) / mScale;
+    }
 
     void Size(float size) { // (whatever the font's own size, and libultraship's scale on Android)
         ImGui::SetWindowFontScale(1);
@@ -408,17 +449,35 @@ class DemoWindow : public Ship::GuiWindow {
     Demo* mDemo;
     bool* mLeave;
     float mScale = 1;
-    Port::NavInput mWas{ true, true, true, true, true, true }; // (what is held at the start is no press)
+    Held mWas{ true, true, true, true, true }; // (what is held at the start is no press)
 };
 
 } // namespace
 
-bool Port::RunNoRomDemo(const std::shared_ptr<Fast::Fast3dWindow>& window) {
+const std::vector<const char*>& Port::DemoTexts() {
+    static const std::vector<const char*> texts = { "TECH DEMO", kWhat, kHint, "Attack", "Change", "Quit", "No voice: {0}" };
+    return texts;
+}
+
+// The picture on the screen, as a .ppm
+static void SavePicture(const std::shared_ptr<Fast::Fast3dWindow>& window, const std::string& path) {
+    using namespace Fast;
+    auto renderer = window->GetInterpreterWeak().lock();
+    const uint32_t w = window->GetWidth(), h = window->GetHeight();
+    std::vector<uint16_t> ignored((size_t)w * h);
+    renderer->mRapi->ReadFramebufferToCPU(0, w, h, ignored.data());
+    if (gPortScreenW != w || gPortScreenH != h || gPortScreenBgra.size() != ignored.size() * 4) return;
+    FILE* const f = fopen(path.c_str(), "wb");
+    if (f == nullptr) return;
+    fprintf(f, "P6\n%u %u\n255\n", w, h);
+    for (size_t i = 0; i < gPortScreenBgra.size(); i += 4)
+        for (size_t k = 3; k-- > 0;) fputc(gPortScreenBgra[i + k], f);
+    fclose(f);
+}
+
+bool Port::RunDemo(const std::shared_ptr<Fast::Fast3dWindow>& window) {
     static Demo& demo = *new Demo; // (kept: the renderer knows textures by their address)
-    if (!demo.Start()) {
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Diaulos", Tr("The demo's files could not be read."), nullptr);
-        return window->IsRunning();
-    }
+    if (!demo.Start()) return false;
     std::string shots;
     int every = 1, last = 0;
     if (const char* wanted = getenv("PORT_DEMO_SHOTS")) {
@@ -427,9 +486,6 @@ bool Port::RunNoRomDemo(const std::shared_ptr<Fast::Fast3dWindow>& window) {
         if (at == std::string::npos || sscanf(shots.c_str() + at, ";%d;%d", &every, &last) != 2 || every < 1) return false;
         shots.resize(at);
     }
-    const int aspect = Port::AspectSetting(); // the player's setting is for the game: the demo fills a wide window
-    CVarSetInteger("gPort.Aspect", 1);
-    Port::ApplyAspect();
     bool leave = false;
     auto controls = std::make_shared<DemoWindow>(&demo, &leave);
     controls->Init();
@@ -443,13 +499,10 @@ bool Port::RunNoRomDemo(const std::shared_ptr<Fast::Fast3dWindow>& window) {
         demo.voice.Update();
         window->DrawAndRunGraphicsCommands((Gfx*)Port::DemoSceneList(demo.Scene()), {});
         if (!shots.empty()) {
-            if (picture % every == 0) Port::SaveScreen((shots + "/demo_" + std::to_string(picture) + ".ppm").c_str());
+            if (picture % every == 0) SavePicture(window, shots + "/demo_" + std::to_string(picture) + ".ppm");
             if (picture >= last) break;
         }
     }
-    window->GetGui()->RemoveGuiWindow(controls->GetName());
     demo.voice.Stop();
-    CVarSetInteger("gPort.Aspect", aspect);
-    Port::ApplyAspect();
-    return shots.empty() && window->IsRunning();
+    return true;
 }

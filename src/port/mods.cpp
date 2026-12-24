@@ -150,7 +150,7 @@ int MoveNumber(const Mod& mod, const std::string& id) {
     return number;
 }
 
-// Without `mod` (the demo without a ROM): the animations of single moves are left out, whose places are the game's
+// Without `mod` (the tech demo, src/tech_demo): the animations of single moves are left out, whose places are the game's
 void ReadModel(const fs::path& folder, const Mod* mod, const json& entry, Mon& mon) {
     static std::map<std::string, std::shared_ptr<Model>> files; // (kept: the renderer knows textures by their address)
     const json& file = Must(entry, "model", mon.id);

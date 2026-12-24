@@ -1,13 +1,14 @@
-// Draws the demo without a ROM (no_rom_demo.h): what Port_DrawArena and the scene graph do in a battle, for two models and
+// Draws the tech demo (demo.h): what Port_DrawArena and the scene graph do in a battle, for two models and
 // an arena, with nothing from the game.
 #include <ultra64.h>
 #include <port_compat.h>
 
+#include "demo.h"
+
 #include "arena.h"
 #include "interp.h"
-#include "mods.h"
 #include "mod_model.h"
-#include "no_rom_demo.h"
+#include "mods.h"
 
 #include <algorithm>
 #include <array>
