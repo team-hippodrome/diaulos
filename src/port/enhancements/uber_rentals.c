@@ -11,11 +11,12 @@
 
 #define SPECIES_DRAGONITE 149
 
-// The battle family is the high byte of the mode (func_8006A600): 0 and 1 the Stadium cups, 2 Free Battle, 3 the castle
-#define FAMILY_CASTLE 3
-
-#define PARTY_FLAGS 0x1E // in a party row; its species is at 0
-#define PARTY_FLAG_RENTAL 4
+// The battle family is the high byte of the mode (func_8006A600): 0 and 1 are the Stadium cups, 2 is Free Battle, 3 the
+// Gym Leader Castle and 6 vs Rival. The spec does not name the others.
+static s32 HasUberRentals(u16 mode) {
+    s32 family = mode >> 8;
+    return family <= 3 || family == 6;
+}
 
 typedef struct UberRental {
     u8 species;
@@ -25,7 +26,7 @@ typedef struct UberRental {
 static const UberRental kUbers[] = {
     { 150, { SHADOW_BALL, CONFUSION, TELEPORT, DISABLE } },       // Mewtwo
     { 151, { TRANSFORM, EGG_BOMB, TRI_ATTACK, SELFDESTRUCT } },   // Mew
-    { 249, { GUST, FUTURE_SIGHT, ICY_WIND, WHIRLPOOL } },         // Lugia
+    { 249, { GUST, SAFEGUARD, ICY_WIND, WHIRLPOOL } },            // Lugia
     { 250, { SLEEP_TALK, REST, GUST, CURSE } },                   // Ho-Oh
     { 251, { SOLARBEAM, CONFUSION, SWEET_SCENT, FUTURE_SIGHT } }, // Celebi
 };
@@ -51,7 +52,7 @@ uint8_t* Port_UberRentals_Table(uint8_t* table, struct BattleRules* rules, uint1
     s32 dragonite;
     u32 i;
 
-    if (table == NULL || !Port_Enh_UberRentalsEnabled() || (mode >> 8) > FAMILY_CASTLE) {
+    if (table == NULL || !Port_Enh_UberRentalsEnabled() || !HasUberRentals(mode)) {
         return table;
     }
     // Level, happiness, Stat Exp. and DVs are rental Dragonite's (rental Tyranitar has the same). The Little Cup's
@@ -82,18 +83,4 @@ uint8_t* Port_UberRentals_Table(uint8_t* table, struct BattleRules* rules, uint1
         extended[0]++;
     }
     return extended;
-}
-
-int32_t Port_UberRentals_IsRentalMove(const uint8_t* row, int32_t move) {
-    u32 i;
-
-    if (!(row[PARTY_FLAGS] & PARTY_FLAG_RENTAL)) {
-        return 0;
-    }
-    for (i = 0; i < sizeof(kUbers) / sizeof(kUbers[0]); i++) {
-        if (kUbers[i].species == row[0]) {
-            return memchr(kUbers[i].moves, move, sizeof(kUbers[i].moves)) != NULL;
-        }
-    }
-    return 0;
 }

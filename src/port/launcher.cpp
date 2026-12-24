@@ -2906,9 +2906,9 @@ class LauncherWindow : public Ship::GuiWindow {
                     Port_Enh_HarderRivalEnabled() != 0);
             if (c >= 0) Port_Enh_SetHarderRivalEnabled(c == 0);
             c = row(Tr("Uber rentals"), "uber-rentals",
-                    Tr("Mewtwo, Mew, Lugia, Ho-Oh and Celebi can be rented in Free Battle, the Prime Cup and the Gym "
-                    "Leader Castle, with poor moves to balance them. Mew and Celebi keep their own sets in Prime Cup "
-                    "round 2. Off by default."),
+                    Tr("Mewtwo, Mew, Lugia, Ho-Oh and Celebi can be rented in Free Battle, the Prime Cup, vs Rival and "
+                    "the Gym Leader Castle, with poor moves to balance them. Mew and Celebi keep their own sets in "
+                    "Prime Cup round 2. Off by default."),
                     Port_Enh_UberRentalsEnabled() != 0);
             if (c >= 0) Port_Enh_SetUberRentalsEnabled(c == 0);
             c = row(Tr("Seeded Challenge Cup"), "seeded-cup",

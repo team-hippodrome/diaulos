@@ -3,7 +3,6 @@
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "global.h"
 #include "fragment79.h"
-#include "enhancements/uber_rentals.h" // PORT
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
 #include "enhancements/cheats_battle.h" // PORT: the launcher's battle cheats
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice rides beside the records' DVs
@@ -1415,8 +1414,7 @@ void func_84138658(void) {
                 if (*(row + j + 2) == 0)
                     break;
                 // PORT: the game's check plus Gen II PCNY event moves and Smeargle's Baton Pass (legal_moves.c)
-                if (Port_MoveIsLegal(row[0], *(row + j + 2), row[29]) == 0 &&
-                    !Port_UberRentals_IsRentalMove(row, *(row + j + 2))) {
+                if (Port_MoveIsLegal(row[0], *(row + j + 2), row[29]) == 0) {
                     // FAKE: `i << 0` is an arithmetic nop that keeps a separate
                     // copy of i for the divide and modulo pair. Without it the
                     // function scores 148.
