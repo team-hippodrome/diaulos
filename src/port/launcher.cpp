@@ -23,6 +23,7 @@
 #include "app_file.h"
 #include "launcher_files.h"
 #include "launcher_text.h"
+#include "announcer_voice.h"
 #include "system_language.h"
 #include "gb_cart_art.h"
 #include "enhancements/gsc_shiny.h"
@@ -758,6 +759,20 @@ void Pick(std::string* target, bool save, const SDL_DialogFileFilter* filters, i
                                false);
     }
 }
+
+#if !defined(__ANDROID__)
+void PickFolder(std::string* target) {
+    {
+        std::lock_guard<std::mutex> g(gPickLock);
+        if (gPickTarget != nullptr || !gPickExportSource.empty()) return; // one dialog at a time
+        gPickTarget = target;
+        gPickDone = false;
+        gPickError.clear();
+        gPickStadiumSave = false;
+    }
+    SDL_ShowOpenFolderDialog(PickCallback, nullptr, MainWindow(), target->empty() ? nullptr : target->c_str(), false);
+}
+#endif
 
 // a dialog that finished since the last frame: store its file
 bool ApplyPick(State& state) {
@@ -3447,7 +3462,102 @@ class LauncherWindow : public Ship::GuiWindow {
         if (changed) CVarSave();
     }
 
+#if !defined(__ANDROID__)
+    // What speaks the replaced lines and mods' lines. Opened from the Sound page, in its place
+    void AnnouncerPanel(float x, float y, float w, float h) {
+        ImDrawList* dl = ImGui::GetWindowDrawList();
+        dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
+        dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
+        PanelTitle(x, y, x + w - 108, Tr("ANNOUNCER VOICE"), Tr("Says every line when the original announcer is replaced, and the lines of mods."));
+        if (Button(Tr("Done"), x + w - 108, y + 9, 94, 26)) mAnnouncer = false;
+        dl->AddRectFilled(P(x, y + 44), P(x + w, y + 45), Hex(Theme::cardBorder));
+        bool changed = false;
+        if (!mAnnouncerRead) {
+            mAnnouncerRead = true;
+            mAnnouncerFiles = mAnnouncerFilesSeen = CVarGetString("gAnnouncer.Files", "");
+            mAnnouncerCount = (int)Port::AnnouncerFiles(fs::u8path(mAnnouncerFiles)).size();
+            snprintf(mVoiceId.data(), mVoiceId.size(), "%s", CVarGetString("gAnnouncer.ElevenLabsVoice", ""));
+            mHasKey = !Port::ElevenLabsKey().empty();
+        }
+        if (mAnnouncerFiles != mAnnouncerFilesSeen) { // a folder was just picked
+            mAnnouncerFilesSeen = mAnnouncerFiles;
+            mAnnouncerCount = (int)Port::AnnouncerFiles(fs::u8path(mAnnouncerFiles)).size();
+            CVarSetString("gAnnouncer.Files", mAnnouncerFiles.c_str());
+            changed = true;
+        }
+        const float lx = x + 14, cx = x + 150, tw = w - 28;
+        const int engine = std::clamp(CVarGetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem), 0, 2);
+        Fit(lx, y + 65, cx - lx - 8, Tr("Voice"), gFonts.body);
+        const int c = Choice("announcer-voice", { Tr("Computer"), Tr("Recordings"), "ElevenLabs" }, engine, cx, y + 60, 120);
+        if (c >= 0) {
+            CVarSetInteger("gAnnouncer.Engine", c);
+            changed = true;
+        }
+        const auto field = [&](const char* id, const char* hint, std::array<char, 128>& text, ImGuiInputTextFlags flags, float fy) {
+            ImGui::SetCursorScreenPos(P(cx, fy));
+            ImGui::SetNextItemWidth(372 * mScale);
+            if (gFonts.body != nullptr) ImGui::PushFont(gFonts.body);
+            ImGui::SetWindowFontScale(mScale);
+            const bool edited = ImGui::InputTextWithHint(id, hint, text.data(), text.size(), flags);
+            ImGui::SetWindowFontScale(1.0f);
+            if (gFonts.body != nullptr) ImGui::PopFont();
+            NavItem();
+            return edited;
+        };
+        bool ready = true;
+        float ry = y + 104;
+        if (engine == Port::kAnnouncerSystem) {
+            Hint(lx, ry, tw, 60, Tr("Your computer's own speech engine. Free, and needs no internet."), Theme::dim);
+        } else if (engine == Port::kAnnouncerFiles) {
+            Fit(lx, ry + 5, cx - lx - 8, Tr("Folder"), gFonts.body);
+            if (Button((std::string(Tr("Change")) + "##announcer-files").c_str(), cx, ry, 120, 26)) PickFolder(&mAnnouncerFiles);
+            Fit(cx + 134, ry + 6, x + w - 14 - cx - 134, mAnnouncerFiles, gFonts.small);
+            ready = mAnnouncerCount > 0;
+            Fit(lx, ry + 38, tw, TrF("Recordings found: {0}. Lines without one keep the original.", mAnnouncerCount), gFonts.small,
+                ready || mAnnouncerFiles.empty() ? Theme::dim : Theme::red);
+            Hint(lx, ry + 58, tw, 60, Tr("A folder of .wav files, each named by its line's number, such as 3158.wav. The numbers are in docs/USAGE.md."), Theme::dim);
+        } else {
+            Fit(lx, ry + 5, cx - lx - 8, Tr("API key"), gFonts.body);
+            if (field("##elevenlabs-key", mHasKey ? Tr("Saved. Type to replace it.") : Tr("Paste your key"), mKey, ImGuiInputTextFlags_Password, ry)) mKeyEdited = true;
+            if (mKeyEdited && !ImGui::IsItemActive()) {
+                Port::SetElevenLabsKey(mKey.data());
+                mHasKey = !Port::ElevenLabsKey().empty();
+                mKey.fill(0);
+                mKeyEdited = false;
+            }
+            if (mHasKey && Button(Tr("Forget"), cx + 382, ry, 90, 26)) {
+                Port::SetElevenLabsKey("");
+                mHasKey = false;
+            }
+            ry += 40;
+            Fit(lx, ry + 5, cx - lx - 8, Tr("Voice ID"), gFonts.body);
+            if (field("##elevenlabs-voice", Tr("From the voice's page on elevenlabs.io"), mVoiceId, 0, ry)) {
+                std::string id = mVoiceId.data();
+                std::erase_if(id, [](unsigned char ch) { return ch >= 0x80 || !isalnum(ch); });
+                CVarSetString("gAnnouncer.ElevenLabsVoice", id.c_str());
+                changed = true;
+            }
+            ready = mHasKey && CVarGetString("gAnnouncer.ElevenLabsVoice", "")[0] != '\0';
+            Hint(lx, ry + 38, tw, 60,
+                 Tr("Uses your own ElevenLabs account. Replacing every line costs about 35,000 characters of your plan, once for each voice and language. The key is saved only on this computer."), Theme::red);
+        }
+
+        // one line, to hear the voice or what is wrong with it
+        const float by = y + h - 40;
+        dl->AddRectFilled(P(x, by - 8), P(x + w, by - 7), Hex(Theme::cardBorder));
+        std::string error;
+        const Port::AnnouncerTry state = Port::AnnouncerTryState(&error);
+        if (ready && state != Port::kAnnouncerTryBusy && Button(Tr("Listen"), lx, by, 90, 28)) Port::TryAnnouncerVoice();
+        if (state == Port::kAnnouncerTryBusy) Fit(lx + 104, by + 7, w - 132, Tr("One moment..."), gFonts.small, Theme::dim);
+        if (state == Port::kAnnouncerTryFailed) Fit(lx + 104, by + 7, w - 132, TrF("It did not work: {0}", error), gFonts.small, Theme::red);
+        if (changed) CVarSave();
+    }
+#endif
+
     void SoundPanel(float x, float y, float w, float h) {
+#if !defined(__ANDROID__)
+        if (mAnnouncer) return AnnouncerPanel(x, y, w, h);
+#endif
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
         dl->AddRect(P(x, y), P(x + w, y + h), Hex(Theme::cardBorder), 8 * mScale);
@@ -3478,7 +3588,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 d->AddRectFilled(P(sx + 40, ry), P(sx + sw - 40, ry + 26), Hex(Theme::button), 5 * mScale);
                 d->AddRectFilled(P(sx + 40, ry), P(sx + 40 + (sw - 80) * v / 100.0f, ry + 26), Hex(0x2C4C80), 5 * mScale);
                 Text(sx + sw / 2 - 14, ry + 5, v == 0 ? Tr("off") : (std::to_string(v) + "%").c_str(), gFonts.body);
-                ry += 44;
+                ry += 41;
                 return;
             }
             if (ImGui::SliderInt(id.c_str(), &v, 0, 100, v == 0 ? Tr("off") : "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
@@ -3487,13 +3597,20 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             ImGui::PopStyleColor(2);
             if (ImGui::IsItemHovered() && hint != nullptr) Tip(hint);
-            ry += 44;
+            ry += 41;
         };
         volume(Tr("Master"), "gSound.Master", Tr("All sound, the Game Boy included"));
         volume(Tr("Music"), "gSound.Music", Tr("The game's songs"));
         volume(Tr("Sound effects"), "gSound.Effects", Tr("Menus, moves and the other effects"));
         volume(Tr("Voices"), "gSound.Voices", Tr("Pokémon cries and the announcer"));
         volume(Tr("Game Boy"), "gSound.GameBoy", Tr("The Game Boy games in the GB Tower"));
+
+#if !defined(__ANDROID__)
+        Fit(lx, ry + 4, sx - lx - 8, Tr("Announcer voice"), gFonts.body);
+        const std::string voices[] = { Tr("Computer"), Tr("Recordings"), "ElevenLabs" };
+        const std::string voice = voices[std::clamp(CVarGetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem), 0, 2)];
+        if (Button((voice + "...##announcer").c_str(), sx, ry, 160, 26)) mAnnouncer = true;
+#endif
 
         // switches (right column)
         const float cx = x + 470, ox = x + 640;
@@ -3503,7 +3620,7 @@ class LauncherWindow : public Ship::GuiWindow {
             Fit(cx, oy + 5, ox - cx - 8, name, gFonts.body);
             const int c = Choice(id, labels, chosen, ox, oy, bw);
             Hint(cx, oy + 30, x + w - 14 - cx, 40, hint);
-            oy += 74;
+            oy += 68;
             return c;
         };
         {
@@ -3532,6 +3649,14 @@ class LauncherWindow : public Ship::GuiWindow {
                 changed = true;
             }
         }
+        {
+            const int c = option(Tr("Original announcer"), Tr("Replace: the announcer voice says every line."), "snd-announcer",
+                                 { Tr("Keep"), Tr("Replace") }, CVarGetInteger("gAnnouncer.ReplaceAll", 0) != 0 ? 1 : 0, 72);
+            if (c >= 0) {
+                CVarSetInteger("gAnnouncer.ReplaceAll", c); // (applied when the game starts: ApplyAnnouncerVoice)
+                changed = true;
+            }
+        }
 
         // defaults
         const float by = y + h - 40;
@@ -3543,6 +3668,8 @@ class LauncherWindow : public Ship::GuiWindow {
             CVarSetInteger("gSound.On", 1);
             CVarSetInteger("gSound.MuteInBackground", 0);
             CVarSetInteger("gSound.Delay", 0);
+            CVarSetInteger("gAnnouncer.ReplaceAll", 0);
+            CVarSetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem);
             changed = true;
         }
         Fit(lx + 104, by + 7, w - 132, Tr("Stereo or mono: the game's own Options menu."), gFonts.small, Theme::dim);
@@ -4349,6 +4476,11 @@ class LauncherWindow : public Ship::GuiWindow {
     bool mEnhancementsPageTestSet = false;
     bool mContinueWarning = false;       // the continues glitch warning replaces the panel's rows
     bool mSoundTestOpened = false;
+    bool mAnnouncer = getenv("PORT_LAUNCHER_OPEN_ANNOUNCER") != nullptr; // the announcer's voice instead of the sound panel
+    bool mAnnouncerRead = false, mHasKey = false, mKeyEdited = false;
+    std::string mAnnouncerFiles, mAnnouncerFilesSeen; // the folder of recordings, and as of the last frame
+    int mAnnouncerCount = 0;
+    std::array<char, 128> mKey{}, mVoiceId{};
     bool mGraphicsTestOpened = false;
     int mPort = 0;          // whose controls it shows
     int mCapture = -1;      // the input (kInputs) waiting for a key or controller input, -1: none

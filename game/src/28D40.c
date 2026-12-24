@@ -14,6 +14,8 @@ void func_80028140(void) {
 }
 
 void Port_Subtitles_OnLine(s32 sound); // PORT: src/port/enhancements/subtitles.c
+s32 Port_AnnouncerVoice_Play(s32 sound, s32 volume); // PORT: src/port/announcer_voice.h
+void Port_AnnouncerVoice_Stop(void);
 void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
     u16 channel;
     u8 mode = 0;
@@ -21,6 +23,11 @@ void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
     channel = (sound >= 266) ? 1 : 0;
     if (channel == 1) {
         Port_Subtitles_OnLine(sound); // PORT: an announcer line starts (enhancements/subtitles.c)
+        if (Port_AnnouncerVoice_Play(sound, parameter)) { // PORT: a speech engine says it: only stop the one playing
+            func_8001874C(0x06040103, 1);
+            D_800D1A70[1] = -1;
+            return;
+        }
         mode = ((sound & 0xF000) == 0x3000) ? 2 : 1;
         sound &= 0xFFF;
     }
@@ -47,6 +54,7 @@ void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
 void func_80028300(void) {
     func_8001874C(0x06040003, 1);
     func_8001874C(0x06040103, 1);
+    Port_AnnouncerVoice_Stop(); // PORT
     func_80028140();
 }
 
