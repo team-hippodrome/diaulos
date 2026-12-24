@@ -10,6 +10,7 @@
 #include "port_endian.h" // PORT: Port_Swap16
 #include "enhancements/enhancements.h" // PORT: extra Gym Leader Castle trainers
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
+#include "mods.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u16 Color_AdjustRGB5551(); // parameters of a type this file does not declare
@@ -776,6 +777,7 @@ u8* func_8004D720(u8* destination, s32 id, s32 alternate, s32 variant) {
     u8* entry;
     u8* start;
     u8* end;
+    id = Port_ModBasis(id); // PORT: a mod's Pokémon has its basis's icon (src/port/mods.h)
     if (normalArchive != NULL && alternateArchive != NULL && specialArchive != NULL) {
         if (id > 0 && id < 0x118) {
             if (id == 0xEB) {

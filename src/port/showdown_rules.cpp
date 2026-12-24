@@ -57,6 +57,10 @@ std::string Rules::MoveId(int move) const {
     return it != moveStandIns.end() ? it->second : ShowdownReplay::MoveId(move);
 }
 
+bool Rules::CanStandIn(int number) const {
+    return !speciesUsed[number] && std::count(std::begin(kSpecialSpecies), std::end(kSpecialSpecies), number) == 0;
+}
+
 int Rules::FindSpecies(const std::string& name) {
     const std::string id = Id(name);
     if (const int number = NumberOf(speciesStandIns, id)) return number;
@@ -67,7 +71,7 @@ int Rules::FindSpecies(const std::string& name) {
         return number;
     }
     for (int number = 1; number < 252; number++) {
-        if (speciesUsed[number] || std::count(std::begin(kSpecialSpecies), std::end(kSpecialSpecies), number)) continue;
+        if (!CanStandIn(number)) continue;
         StandInSpecies(number, id);
         return number;
     }
@@ -107,6 +111,25 @@ void Rules::StandInMove(int number, const std::string& id, const std::string& na
     moveData[number] = &move;
     moveTypes[number] = move.type;
     Mods::BindMove(number, id);
+}
+
+void Rules::DropSpeciesStandIns() {
+    for (auto& entry : speciesStandIns) {
+        const auto own = species.find(ShowdownReplay::SpeciesId(entry.first));
+        const bool known = own != species.end() && !own->second.types.empty();
+        speciesTypes[entry.first] = {};
+        if (known) speciesTypes[entry.first] = { (uint8_t)TypeId(own->second.types.front()), (uint8_t)TypeId(own->second.types.back()) };
+    }
+    speciesStandIns.clear();
+}
+
+void Rules::DropMoveStandIns() {
+    for (auto& entry : moveStandIns) {
+        const auto own = moves.find(ShowdownReplay::MoveId(entry.first));
+        moveData[entry.first] = own != moves.end() ? &own->second : nullptr;
+        moveTypes[entry.first] = own != moves.end() ? own->second.type : 0;
+    }
+    moveStandIns.clear();
 }
 
 int Rules::ShownMove(int move) {

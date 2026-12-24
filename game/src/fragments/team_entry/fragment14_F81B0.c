@@ -255,7 +255,7 @@ void func_81300830(Fragment14State *arg0, u8 *arg1, unk_D_8009DF70_24 *arg2, u8 
     arg0->color[0] = 0xFF;
     arg0->color[1] = 0xFF;
     arg0->color[2] = 0xFF;
-    arg0->rentalTable = arg1;
+    arg0->rentalTable = Port_ModRentals_Table(arg1, arg2); // PORT: with the new Pokémon of the custom cups
     arg0->pending = 0;
     // Rules flag bit 26 (held items allowed): the detail window gets the item grid.
     func_8130E99C(&arg0->detail, (((arg0->data->unk_940->unk_40 << 5) >> 31) != 0) ? &arg0->grid : NULL, resource,

@@ -240,6 +240,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_menu_extras.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_cup_game.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_rentals.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_options.c

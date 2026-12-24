@@ -117,6 +117,14 @@ std::string Missing(); // why no cup can be played here; empty: nothing
 // notes them: they stay the same until Release
 ShowdownRules::Rules* Hold(const std::string& rulesFile, std::string& error);
 void Keep();
+// After Keep: the rules are there for the stand-ins only, among the game's own Pokémon, and a battle without one of them is
+// the game's (mod_rentals.h)
+void Share();
+// Shared rules get other numbers: gives them back without any. The caller has them taken, then Keep
+ShowdownRules::Rules* Renumber();
+// Shared rules: while hidden, every number is the game's own
+void Hide(bool hidden);
+bool Hidden();
 void Release();
 // The cup's part of the suspend record, as JSON text. Suspended: that of the record on disk, empty if it is not a cup's
 void SetRecord(const std::string& json);

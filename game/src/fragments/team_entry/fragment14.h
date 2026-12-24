@@ -6,6 +6,7 @@
 #include "43700.h"
 #include "63CF0.h"
 #include "fragments/menu_widget_library/fragment11.h"
+#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 
 // PORT: fragment14's screen state is one 0x1A170-byte block on the N64 (D_81317800), carved into sub-objects at fixed
 // offsets that the code reached as base + offset. Those sub-objects hold pointers, so on the host they are the typed
@@ -62,12 +63,12 @@ typedef struct Fragment14Grid {
 } Fragment14Grid;
 _Static_assert(sizeof(Fragment14Grid) == 0x90, "Fragment14Grid keeps the N64 layout");
 
-// One rental list row (func_81307D08): up to five names pointing into Fragment14RentalList.storage.
+// One rental list row (func_81307D08): five sort orders pointing into Fragment14RentalList.storage.
+// PORT: 16 bits each (were bytes): with the custom cups' Pokémon (mod_rentals.h) the list can be longer than 255
 typedef struct Fragment14RentalRow {
-    /* 0x00 */ u8 count;
+    /* 0x00 */ u16 count;
     /* 0x01 */ u8 unk_01;
-    /* 0x02 */ u8 pad[2];
-    /* 0x04 */ u8 *items[5];
+    /* 0x04 */ u16 *items[5]; // the first: the species, plus MOD_RENTAL_SPECIES for a cup's
 } Fragment14RentalRow; // size = 0x18 on the N64
 
 // A page of four rental Pokemon, in a ring (func_81307570).
@@ -115,7 +116,7 @@ typedef struct Fragment14RentalList {
     /* 0x137F9 */ u8 scroll;
     /* 0x137FA */ u8 nextState;
     /* 0x137FB */ u8 deckCount;
-    /* 0x137FC */ u8 storage[0xDC0];    // the rows' names (func_81307D08)
+    /* 0x137FC */ u16 storage[15 * 5 * 0x1E + 5 * MOD_RENTAL_ROWS]; // the rows' sort orders (func_81307D08)
     s16 portScrollRows; // PORT: how many rows state 8 slides by (1, or a page: better rental navigation)
 } Fragment14RentalList;
 
@@ -626,7 +627,7 @@ void func_8130A044(Fragment14RentalList *arg0, void *arg1);
 s32 func_8130A460(Fragment14RentalList *arg0, s32 arg1, s32 arg2, s16 *arg3);
 s32 func_8130A570(Fragment14RentalList *arg0, s32 arg1);
 void func_8130A5E4(Fragment14RentalList *arg0);
-void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u8));
+void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u16));
 u8 func_8130A880(u8 arg0);
 void func_8130A8E0(Fragment14BoxView *arg0, s32 arg1);
 f32 func_8130AAA8(Fragment14BoxView *arg0, f32 arg1, f32 arg2);

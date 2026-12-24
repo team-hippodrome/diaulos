@@ -83,11 +83,12 @@ s32 func_8130A760(Fragment14RentalList *arg0) {
 }
 
 // Sorts sort order arg1 of a row by callback(species): a bubble sort that permutes items[arg1].
-void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u8)) {
-    u8 buffer[0x100];
+// PORT: 16-bit entries and a longer buffer (MOD_RENTAL_ROWS)
+void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u16)) {
+    u8 buffer[MOD_RENTAL_ROWS];
     s32 i;
     s32 j;
-    u8 value;
+    u16 value;
     u8 tmp;
 
     for (i = 0; i < arg0->count; i++) {
@@ -112,11 +113,25 @@ u8 func_8130A880(u8 arg0) {
 }
 
 extern u8 func_800637C0(u8);
-extern u8 func_80073450(u8);
+// PORT: the cups' Pokémon (mod_rentals.h) come last in both Pokédex orders
+static u8 Fragment14_PortDexRank(u16 species) {
+    return (species & MOD_RENTAL_SPECIES) ? 0xFF : func_8130A880(species);
+}
+static u8 Fragment14_PortJohtoRank(u16 species) {
+    return (species & MOD_RENTAL_SPECIES) ? 0xFF : func_800637C0(species);
+}
+static u8 Fragment14_PortNameRank(u16 species) {
+    if (Port_ModCup_Active()) {
+        return Port_ModCup_NameRank(species);
+    }
+    return (species & MOD_RENTAL_SPECIES) ? Port_ModRentals_NameRank(species) : Port_Gags_NameRank(species);
+}
+
 void func_8130A88C(Fragment14RentalRow *arg0) {
-    func_8130A778(arg0, 2, func_8130A880);
-    func_8130A778(arg0, 3, func_800637C0);
-    func_8130A778(arg0, 4, Port_ModCup_Active() ? Port_ModCup_NameRank : Port_Gags_NameRank); // PORT: was func_80073450 (the Missingno Rental)
+    // PORT: were func_8130A880, func_800637C0 and func_80073450: with mods' Pokémon and the Missingno Rental
+    func_8130A778(arg0, 2, Fragment14_PortDexRank);
+    func_8130A778(arg0, 3, Fragment14_PortJohtoRank);
+    func_8130A778(arg0, 4, Fragment14_PortNameRank);
 }
 
 // The box view: three party panels in a ring (func_8130AF94), the current one and its index; func_8130B06C and

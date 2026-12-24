@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include "enhancements/enhancements.h" // PORT: infinite continues glitch fix
 #include "mod_cups.h" // PORT: custom cups
+#include "mod_rentals.h" // PORT: a custom cup's Pokémon among the rentals
 extern s32 D_826153D4, D_826153D8, D_826153DC;
 
 extern s16 D_8261575C, D_82615760, D_82615764;
@@ -1205,9 +1206,10 @@ void func_82605FE4(BattlePrepUi *arg0, BattlePrepPanel *arg1)
 
   }
 
-  if (Port_ModCup_Active() && (head->unk_00 == 1 || head->unk_00 == 2))
+  if ((Port_ModCup_Active() || Port_ModRentals_OnTeam()) && (head->unk_00 == 1 || head->unk_00 == 2))
   {
-    // PORT: a custom cup's menus are without Suspend (result 7), which writes the game's save
+    // PORT: a custom cup's menus are without Suspend (result 7), which writes the game's save. The save has no place for a
+    // cup's Pokémon among the rentals either (mod_rentals.h)
     static BattlePrepMenuEntry choices[4];
     s16 kept = 0;
     for (three = 0; three < head->unk_04; three++)

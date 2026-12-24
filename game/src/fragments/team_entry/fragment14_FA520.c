@@ -171,6 +171,7 @@ void func_81302854(void) {
         func_81302634();
         state = func_813026D0(state);
     } while (state != 4);
+    Port_ModRentals_Leave(D_8133197C); // PORT: the teams stand: the custom cups' Pokémon on them get numbers for the battles
 }
 
 // PORT: func_8004D690 is declared in port_types.h
