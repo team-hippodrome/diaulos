@@ -1,5 +1,6 @@
 #include "229E0.h"
 #include "23DA0.h"
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "290C0.h"
 
 
@@ -10,6 +11,8 @@ void func_800231A0(u32 arg0, u32 arg1, u32 arg2) {
     s32 vol;
     s32 sel;
 
+    arg0 = Port_ModBasis(arg0); // PORT: a mod's Pokémon has its basis's cry (src/port/mods.h)
+    arg1 = Port_ModBasis(arg1);
     flag = 0;
     if (arg1 == 0x117) {
         arg1 = 0x12C;

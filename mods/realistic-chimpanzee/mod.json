@@ -1,0 +1,53 @@
+{
+ "format": 1,
+ "id": "realistic-chimpanzee",
+ "name": "Realistic Chimpanzee",
+ "version": "0.1.0",
+ "rules": "gen7",
+
+ "species": {
+  "chimpanzee": {
+   "name": "CHIMPANZEE",
+   "basis": "Primeape",
+   "types": ["Fighting"],
+   "abilities": ["Vital Spirit"],
+   "baseStats": { "hp": 75, "atk": 110, "def": 65, "spa": 50, "spd": 65, "spe": 85 },
+   "weight": 45,
+   "learnset": ["karatechop", "dynamicpunch", "submission", "bodyslam", "crunch", "slam", "rockslide", "bellydrum"],
+
+   "model": { "file": "chimpanzee.glb", "scale": 78 },
+   "cameraDistance": 1.15,
+
+   "animations": {
+    "sendOut": { "clip": "Arrive" },
+    "idle": { "clip": "Idle" },
+    "sleep": { "clip": "Sleep" },
+    "hit": { "clip": "Flinch" },
+    "faint": { "clip": "Collapse", "thudFrame": 33 },
+    "physical": { "clip": "Slap", "impactFrame": 24 },
+    "special": { "clip": "Display", "impactFrame": 26 },
+    "status": { "clip": "Think", "impactFrame": 20 }
+   },
+   "moveAnimations": {
+    "karatechop": { "clip": "Swing", "impactFrame": 27 },
+    "dynamicpunch": { "clip": "Swing", "impactFrame": 27 },
+    "submission": { "clip": "Rush", "impactFrame": 30 },
+    "bodyslam": { "clip": "Rush", "impactFrame": 30 },
+    "crunch": { "clip": "Bite", "impactFrame": 27 },
+    "slam": { "clip": "Slap", "impactFrame": 24 },
+    "rockslide": { "clip": "Display", "impactFrame": 26 },
+    "bellydrum": { "clip": "Display", "impactFrame": 26 }
+   },
+
+   "attachPoints": {
+    "center": "spine2",
+    "head": "head",
+    "mouth": "jaw",
+    "rightHand": "knuckleR",
+    "leftHand": "knuckleL",
+    "feet": ["fingerL", "fingerR", "toeL", "toeR"],
+    "body": "spine1"
+   }
+  }
+ }
+}

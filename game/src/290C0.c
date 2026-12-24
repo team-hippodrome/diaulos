@@ -2,6 +2,7 @@
 #include "290C0.h"
 #include "audio_functions.h"
 #include "26CC0.h"
+#include "showdown_battle.h" // PORT: what the announcer has no name for
 #include "enhancements/enhancements.h" // PORT: Port_GlcExtra_TakeCalOpening, Port_GlcCup_WinLine
 #include "638E0.h"
 #include "63CF0.h"
@@ -1423,7 +1424,8 @@ void func_8002B5B0(u8 arg0, u32 arg1) {
             arg1--;
             if (first_visit != 0) {
                 D_800D1B3A = 1;
-                func_800314D4(arg1 + 12608);
+                // PORT: a Pokemon the game does not have goes by another's number, whose name this would be
+                if (!Port_ShowdownBattle_NoModel(arg1 + 1)) func_800314D4(arg1 + 12608);
                 if ((f32)(u32)D_800D1B88[arg0]->unk00[29] <= (f32)(u32)D_800D1B88[arg0 ^ 1]->unk00[29] * 1.2f) {
                     D_800D2698[arg0] = 0;
                 }
@@ -3255,6 +3257,7 @@ void func_8003121C(u8 arg0, u32 arg1, u32 arg2) {
         else { func_80028CA8(D_80091D54); }
         break;
     case 14:
+        if (Port_ShowdownBattle_NoAnimation(arg1)) break; // PORT: "Pound it!" for a move that only looks like it
         sound[0] = arg1 + 12287;
         func_800314D4((u16)sound[0]);
         if (sound[0] == 12513) {
