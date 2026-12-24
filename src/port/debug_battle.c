@@ -39,6 +39,7 @@
 
 #include "enhancements/enhancements.h"
 #include "DiaulosPort.h"
+#include "mod_cups.h"
 #include "showdown_battle.h"
 
 #define ROW_SIZE 0x98
@@ -523,6 +524,9 @@ static u8* KantoBalanced(void* archive, s32 file, u8* game) {
 // Balanced are on).
 void* Port_BattleDebug_LoadTable(void* archive, s32 file) {
     u8* table;
+    if (file == MOD_CUP_TABLE && Port_ModCup_Active()) {
+        return Port_ModCup_Table();
+    }
     if (sActive && sMoveDebug) {
         // Move Debug: the classroom's first pair (the student's row, then the opponent's), both teams rewritten
         u8* game = Port_GlcCup_LoadTable(archive, file);

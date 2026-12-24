@@ -37,6 +37,7 @@
 #include "enhancements/enhancements.h"
 #include "DiaulosPort.h"
 #include "language_rom.h"       // Port_GameTextString
+#include "mod_cups.h"
 #include "localized_textures.h" // Port_LocalizedTextures_CastleCupTitle
 
 #define ROW_SIZE 0x98
@@ -378,7 +379,7 @@ const char* Port_GlcCup_NameText(u16 code, s32 gym) {
     static const char* const kNames[] = { "PORT_CASTLE_CUP_1", "PORT_CASTLE_CUP_2", "PORT_CASTLE_CUP_3",
                                           "PORT_CASTLE_CUP_4", "PORT_CASTLE_CUP_5" };
     s32 cup = CupOfBattle(code, gym);
-    return cup >= 0 ? Port_GameTextString(kNames[cup]) : NULL;
+    return cup >= 0 ? Port_GameTextString(kNames[cup]) : code == MOD_CUP_MODE ? Port_ModCup_Name() : NULL;
 }
 void* Port_GlcCup_NamePicture(u16 code, s32 gym) {
     s32 cup = CupOfBattle(code, gym);

@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment14.h"
+#include "mod_cups.h" // PORT
 #include "fragments/battle_setup_ui_support/fragment18.h"
 s32 func_81700974(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *arg4, u8 *arg5, u8 *arg6, s32 arg7); // PORT: declaration kept from the port branch (merge)
 
@@ -523,7 +524,11 @@ void func_81301648(Fragment14State *arg0, void *arg1) {
     } else if (result < 0) {
         memset(arg0->data->unk_000[arg0->slot], 0, sizeof(arg0->data->unk_000[arg0->slot]));
         arg0->data->unk_93C[arg0->slot] = -1;
-        func_813000BC(arg0, 0);
+        if (Port_ModCup_Active()) { // PORT: a custom cup has its rentals only, no "Choose from which entry?" to go back to
+            Fragment14_AdvanceSelectionSlot(arg0, -1);
+        } else {
+            func_813000BC(arg0, 0);
+        }
     }
 }
 

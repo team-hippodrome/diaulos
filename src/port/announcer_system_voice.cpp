@@ -134,7 +134,7 @@ std::string Port::SpeakWithSystemVoice(const std::string& text, const std::strin
 
 std::string Port::SpeakWithSystemVoice(const std::string& text, const std::string& language, const std::filesystem::path& out) {
     // `say -v ?` lists "Name   xx_YY    # sample"; the player's default voice speaks if it lists none for the language
-    static std::string voices;
+    static std::string& voices = *new std::string; // (never freed: the game can exit while the worker is in here)
     if (voices.empty()) Run({ "/usr/bin/say", "-v", "?" }, &voices);
     const std::string code = (language == "jp" ? "ja" : language) + "_";
     std::string voice;

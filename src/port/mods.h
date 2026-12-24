@@ -43,6 +43,7 @@ struct Rules;
 namespace Mods {
 // The mods found (<data>/mods/*/mod.json, and the folders in PORT_MODS), added to a battle's rules
 void Apply(ShowdownRules::Rules& rules);
+bool Loaded(const std::string& id); // whether the mod with this id is there and usable
 // The script that adds them to the simulator (node --require); empty: no mods
 std::string SimulatorScript(const std::string& folder);
 // A number for a mod's Pokémon to go by, best first: 0 if any will do
