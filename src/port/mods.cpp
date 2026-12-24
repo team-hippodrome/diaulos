@@ -3,6 +3,7 @@
 // PORT_MODS=<folder>[;<folder>...] loads mods from other places than <data>/mods. PORT_MOD_STANCE=<name> picks a stance
 // for every Pokémon that has one by that name.
 #include "mods.h"
+#include "announcer_voice.h"
 #include "mod_model.h"
 #include "showdown_replay.h"
 #include "showdown_rules.h"
@@ -18,6 +19,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <optional>
 #include <set>
 #include <stdexcept>
 
@@ -57,7 +59,8 @@ struct Mon {
     std::string id;
     int basis = 0;
     ShowdownRules::Species rules;
-    json simulator, announcer;
+    json simulator;
+    std::optional<Port::AnnouncerModLine> sendOut; // what the announcer says
     std::shared_ptr<Model> model;
     std::vector<Curve> curves;
     std::map<std::string, Animation> animations;
@@ -69,6 +72,7 @@ struct Mod {
     std::string id, name, rules, folder;
     std::vector<Mon> species;
     std::map<std::string, json> moves;
+    std::map<std::string, Port::AnnouncerModLine> moveLines; // what the announcer says, by move
 };
 
 std::vector<Mod> gMods;
@@ -103,6 +107,24 @@ std::string Inside(const fs::path& folder, const std::string& name) {
     if (path.empty() || path.is_absolute() || path.has_root_name() || std::find(path.begin(), path.end(), "..") != path.end())
         Fail("the file \"" + name + "\" is not in the mod's folder");
     return Utf8(folder / path);
+}
+
+// { "text": { "en": ... }, "say": { ... }, "sound": { "en": "file.wav" } }
+Port::AnnouncerModLine ReadLine(const fs::path& folder, const json& entry, const std::string& where) {
+    static const std::set<std::string> kLanguages = { "en", "es", "jp", "pt", "de", "ko", "fr", "it" };
+    if (!entry.is_object()) Fail(where + " is not an object");
+    Port::AnnouncerModLine line;
+    for (auto& part : entry.items()) {
+        if (part.key() != "text" && part.key() != "say" && part.key() != "sound") Fail(where + " has the key \"" + part.key() + "\", which is not known");
+        for (auto& by : part.value().items()) {
+            if (kLanguages.count(by.key()) == 0) Fail(where + " has the language \"" + by.key() + "\", which is not known");
+            const std::string value = by.value();
+            if (part.key() == "sound") line.sound[by.key()] = fs::u8path(Inside(folder, value));
+            else (part.key() == "say" ? line.say : line.text)[by.key()] = value;
+        }
+    }
+    if (line.text.count("en") == 0) Fail(where + " has no English text");
+    return line;
 }
 
 int ClipOf(const Model& model, const std::string& name) {
@@ -247,7 +269,11 @@ Mon ReadSpecies(const fs::path& folder, const Mod& mod, const std::string& id, c
     json abilities;
     for (size_t i = 0; i < mon.rules.abilities.size() && i < 3; i++) abilities[i == 2 ? "H" : std::to_string(i)] = mon.rules.abilities[i];
     mon.simulator = { { "name", name }, { "types", mon.rules.types }, { "baseStats", table }, { "abilities", abilities }, { "weightkg", mon.rules.weight }, { "learnset", entry.value("learnset", json::array()) } };
-    mon.announcer = entry.value("announcer", json::object());
+    if (entry.contains("announcer")) {
+        const json& announcer = entry["announcer"];
+        mon.sendOut = ReadLine(folder, Must(announcer, "sendOut", id + "'s announcer"), id + "'s sendOut line");
+        if (announcer.size() != 1) Fail(id + "'s announcer has more than \"sendOut\"");
+    }
     ReadModel(folder, mod, entry, mon);
     return mon;
 }
@@ -272,6 +298,9 @@ Mod ReadMod(const fs::path& folder) {
         for (auto& key : move.value().items())
             if (kKeys.count(key.key()) == 0) Fail("the move \"" + move.key() + "\" has the key \"" + key.key() + "\", which is not known");
         mod.moves[move.key()] = move.value();
+        if (move.value().contains("announcer")) {
+            mod.moveLines[move.key()] = ReadLine(folder, move.value()["announcer"], move.key() + "'s announcer line");
+        }
     }
     for (auto& mon : species.items()) mod.species.push_back(ReadSpecies(folder, mod, mon.key(), mon.value()));
     return mod;
@@ -484,21 +513,12 @@ const std::vector<std::string>& Folders() {
     return found;
 }
 
-Announcement AnnouncerOfSpecies(int number) {
-    const Mon* mon = MonOf(number);
-    for (const Mod& mod : gMods)
-        for (const Mon& own : mod.species)
-            if (&own == mon) return { own.id, mod.folder, own.announcer.dump() };
-    return {};
-}
-
-Announcement AnnouncerOfMove(const std::string& id) {
+void BindMove(int number, const std::string& id) {
     for (const Mod& mod : gMods) {
-        const auto move = mod.moves.find(id);
-        if (gRules == nullptr || mod.rules != "gen" + std::to_string(gRules->gen) || move == mod.moves.end()) continue;
-        return { id, mod.folder, move->second.value("announcer", json::object()).dump() };
+        const auto line = mod.moveLines.find(id);
+        if (gRules == nullptr || mod.rules != "gen" + std::to_string(gRules->gen) || line == mod.moveLines.end()) continue;
+        Port::SetAnnouncerModLine(Port::AnnouncerMoveLine(number), line->second);
     }
-    return {};
 }
 
 int PreferredNumber(const std::string& id) {
@@ -507,11 +527,15 @@ int PreferredNumber(const std::string& id) {
 }
 
 void Bind(int number, const std::string& id) {
-    if (const Mon* mon = Find(id)) gBound[number] = mon;
+    const Mon* mon = Find(id);
+    if (mon == nullptr) return;
+    gBound[number] = mon;
+    if (mon->sendOut) Port::SetAnnouncerModLine(Port::AnnouncerSpeciesLine(number), *mon->sendOut);
 }
 
 void Unbind() {
     gBound.clear();
+    Port::ClearAnnouncerModLines();
 }
 
 } // namespace Mods
