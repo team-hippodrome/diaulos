@@ -71,13 +71,19 @@ AnnouncerTry AnnouncerTryState(std::string* error);
 // go on being made after the game starts.
 struct AnnouncerCount {
     int ready = 0, total = 0;
-    int characters = 0; // of the lines that are not ready
+    int credits = 0; // what the lines that are not ready cost on ElevenLabs
+    int allCredits[2] = {}; // what all of them cost: from their text, and from the recordings (0 when there are none)
 };
 struct AnnouncerProgress {
     bool running;
     int done, total;
     std::string error; // of the last line that could not be made
 };
+// The ROM file whose original recordings ElevenLabs can work from, for the lines of `language`; "" for none. It is read in the
+// background, once.
+enum AnnouncerRecordingsState { kRecordingsNone, kRecordingsLoading, kRecordingsReady };
+void SetAnnouncerRecordings(const std::string& language, const std::string& rom);
+AnnouncerRecordingsState AnnouncerRecordingsStateNow();
 AnnouncerCount CountAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language);
 void GenerateAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language);
 void StopAnnouncerLines();
@@ -87,6 +93,8 @@ AnnouncerProgress AnnouncerLinesProgress();
 std::string SpeakWithSystemVoice(const std::string& text, const std::string& language, const std::filesystem::path& out);
 // `stop`: no other line would work either (a wrong key, nothing left of the plan, no connection)
 std::string SpeakWithElevenLabs(const std::string& text, const std::string& voice, const std::filesystem::path& out, bool& stop);
+// The same voice saying what `samples` (mono) say, the way they say it: ElevenLabs' voice changer
+std::string ChangeVoiceWithElevenLabs(const std::vector<int16_t>& samples, int rate, const std::string& voice, const std::filesystem::path& out, bool& stop);
 std::string ElevenLabsKey();
 void SetElevenLabsKey(const std::string& key);
 

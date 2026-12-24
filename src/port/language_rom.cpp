@@ -2,6 +2,7 @@
 #include "language_rom.h"
 #include "announcer_voice.h"
 #include "data_lift.h"
+#include "european_rom.h"
 #include "file_io.h"
 #include "rom_check.h"
 #include "app_file.h"
@@ -1377,6 +1378,7 @@ namespace {
 
 constexpr uint32_t kUsFontBase = 0x4AD450;   // D_4AD450 (14640.c)
 constexpr uint32_t kUsSampleBase = 0x50F7E0; // D_50F7E0
+constexpr uint32_t kUsFontTable = 0x86960, kUsSampleTable = 0x86F30; // D_80085D60, D_80086330 in the ROM
 constexpr int kAnnouncerEntries[3] = { 5, 6, 8 };
 constexpr uint32_t kAnnouncerWindow[2] = { 0x08000000u, 0x0A000000u }; // after the language ROM's (language_rom.h)
 constexpr uint32_t kAnnouncerWindowSize = 0x02000000u;
@@ -1885,6 +1887,47 @@ std::string Port::AnnouncerScript(uint32_t id, const std::string& text, bool kan
     const char* s = Port::FindPortString(row, text.c_str());
     if (s != nullptr && kana && text == "jp") s = Port::KanaString(row);
     return s != nullptr ? s : "";
+}
+
+std::string Port::AnnouncerRomFor(const std::string& language) {
+    for (const AnnouncerRom& rom : gAnnouncerRoms) {
+        if (rom.code == language) return rom.path;
+    }
+    return "";
+}
+
+std::string Port::ReadAnnouncerSounds(const std::string& language, const std::string& rom, AnnouncerSounds& out) {
+    const bool english = language == "en";
+    const LanguageRomInfo* info = english ? nullptr : AudioInfo(language);
+    if (!english && info == nullptr) return "has no announcer";
+    FILE* f = rom.empty() ? nullptr : Port::OpenFileUtf8(rom.c_str(), "rb");
+    if (f == nullptr) return "cannot be read";
+    std::vector<uint8_t> data(kRomSize);
+    const size_t got = fread(data.data(), 1, data.size(), f);
+    fclose(f);
+    if (got != data.size()) return "is not a ROM the port knows";
+    if (english) {
+        if (!CheckRomDump(data.data(), data.size()).empty()) return "is not a ROM the port knows";
+        EuropeanRomToUsLayout(data);
+    } else if (Port::Sha1Hex(data.data(), data.size()) != info->sha1) {
+        return "is not a ROM the port knows";
+    }
+    const auto take = [&](uint32_t table, uint32_t base, int entry, std::vector<uint8_t>& bytes) {
+        const uint8_t* e = data.data() + table + 16 + entry * 16;
+        const uint32_t at = base + Be32(e), size = Be32(e + 4);
+        if (at > data.size() || size > data.size() - at) return false;
+        bytes.assign(data.begin() + at, data.begin() + at + size);
+        return true;
+    };
+    const uint32_t fontTable = english ? kUsFontTable : info->fontTable;
+    for (int i = 0; i < 2; i++) {
+        if (!take(fontTable, english ? kUsFontBase : info->fontBase, kAnnouncerEntries[i], out.font[i]) ||
+            !take(english ? kUsSampleTable : info->sampleTable, english ? kUsSampleBase : info->sampleBase, kAnnouncerEntries[i], out.bank[i])) {
+            return "has an audio table the port does not expect";
+        }
+        out.count[i] = Be16(data.data() + fontTable + 16 + kAnnouncerEntries[i] * 16 + 14);
+    }
+    return "";
 }
 
 // The Options' Subtitles row's label as game text in capitals

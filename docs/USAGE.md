@@ -146,9 +146,16 @@ anti-aliasing and Smooth motion off, VSync and Keep full speed on).
     [`translation/port.csv`](../translation/port.csv). A line without a file plays as in the original, so a folder can hold just
     a few. To share an announcer, share its folder, and make sure you have the rights to its voice.
   - **ElevenLabs**: speech made with your own [ElevenLabs](https://elevenlabs.io) key and the ID of a voice in your account.
-    It needs internet and the program `curl` (part of Windows 10 and later, macOS and most Linux systems). Replacing every line
-    costs about 35,000 characters of your plan, once for each voice and language. If ElevenLabs refuses a request, Diaulos
-    stops asking until the next start. The key is kept in `elevenlabs-key.txt` in the data folder: do not share that file.
+    It needs internet and the program `curl` (part of Windows 10 and later, macOS and most Linux systems). There are
+    two methods for the game's lines, and each costs credits of your plan once for each voice and language:
+    - **Text to voice** reads the lines' text aloud: about 35,000 credits for every English line.
+    - **Voice to voice** sends the original recordings from your ROM to ElevenLabs, whose voice changer says them in your voice
+      with the original's timing and feeling: about 46,000 credits for every English line (1,000 for each minute). In
+      another language it needs that country's Stadium 2 ROM next to the US one (Spanish, Japanese, German, French or
+      Italian). Without it, and for the lines of mods, the text is read aloud.
+
+    If ElevenLabs refuses a request, Diaulos stops asking until the next start. The key is kept in `elevenlabs-key.txt` in the
+    data folder: do not share that file.
 
   Computer and ElevenLabs lines are made once and kept in `announcer/` in the data folder (100 to 200 MB for every line).
   **Generate** makes them ahead of time, with a button for the game's lines and one for the lines of mods. Without it they are

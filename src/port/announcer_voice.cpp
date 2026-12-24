@@ -2,9 +2,10 @@
 // and playing them.
 //
 // Settings: gAnnouncer.ReplaceAll (0: only mods' lines; 1: every line), gAnnouncer.Engine (AnnouncerEngine),
-// gAnnouncer.Files (a folder of recordings) and gAnnouncer.ElevenLabsVoice (a voice's ID).
+// gAnnouncer.Files (a folder of recordings), gAnnouncer.ElevenLabsVoice (a voice's ID) and gAnnouncer.ElevenLabsFrom (what it
+// says the game's lines from. 0: their text; 1: the original recordings in the player's ROM).
 // Tests: PORT_ANNOUNCER_REPLACE=0/1; PORT_ANNOUNCER_ENGINE=<AnnouncerEngine>, with PORT_ANNOUNCER_FILES=<folder> or
-// PORT_ANNOUNCER_TTS_VOICE=<ID>; PORT_ANNOUNCER_WAIT=1 makes a missing line when the game asks for it instead of playing the
+// PORT_ANNOUNCER_TTS_VOICE=<ID> and PORT_ANNOUNCER_TTS_FROM=0/1; PORT_ANNOUNCER_WAIT=1 makes a missing line when the game asks for it instead of playing the
 // recording; PORT_ANNOUNCER_TEST_LINE=<hex id>=<text> is a mod's line; PORT_TRACE_ANNOUNCER=1 logs.
 #include "announcer_voice.h"
 
@@ -12,6 +13,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cmath>
 #include <condition_variable>
 #include <cstdio>
 #include <cstdlib>
@@ -23,6 +25,7 @@
 #include <vector>
 
 #include "DiaulosPort.h"
+#include "announcer_recordings.h"
 #include "language_rom.h"
 
 namespace fs = std::filesystem;
@@ -44,6 +47,8 @@ constexpr uint32_t kFont5 = 0x3000, kFont5Lines = 571, kFont6 = 0x2000, kFont6Li
 constexpr double kStartDelay = 2 / 60.0;
 // Mean level of a line while it speaks, of 32768, and the highest peak: those of the game's own lines in its output.
 constexpr double kLevel = 2100.0, kPeak = 19000.0;
+// ElevenLabs' prices: a credit for each character of text, 1,000 for each minute of a recording (elevenlabs.io/pricing)
+constexpr double kCreditsPerSecond = 1000 / 60.0;
 constexpr int kSilence = 200; // below this is silence at either end of a line
 
 struct Job {
@@ -51,6 +56,8 @@ struct Job {
     fs::path file;
     int engine;
     std::string voice; // ElevenLabs
+    std::shared_ptr<const Port::AnnouncerRecordings> from = nullptr; // it says line `id` of these instead of the text
+    uint32_t id = 0;
 };
 
 // Lives as long as the process: the worker may still be running when the game ends.
@@ -63,7 +70,12 @@ struct State {
     std::map<uint32_t, Port::AnnouncerModLine> modLines;
     int engine = Port::kAnnouncerSystem;
     std::string voice;                  // ElevenLabs
+    bool fromRecordings = false;        // ElevenLabs
     std::map<uint32_t, fs::path> files; // the player's recordings
+    std::shared_ptr<const Port::AnnouncerRecordings> original; // the original announcer's
+    std::pair<std::string, std::string> originalOf; // the language and ROM they are, or are to be, from
+    bool originalLoading = false;
+    bool applied = false; // the game runs
     bool elevenLabsStopped = false;     // until the settings change
     bool replaceAll = false;
     std::set<std::string> making; // files the workers are at
@@ -106,8 +118,14 @@ template <class T> const T* InLanguage(const std::map<std::string, T>& by, const
     return it != by.end() ? &it->second : nullptr;
 }
 
-// Where the line is kept. The name holds a hash of what was said, so a changed text is a new file.
+// Where the line is kept. The name holds a hash of what was said, so a changed text is a new file; a line from a recording has
+// the line's number.
 fs::path FileFor(const Job& job) {
+    if (job.from != nullptr) {
+        char number[16];
+        snprintf(number, sizeof number, "%04X.wav", (unsigned)job.id);
+        return fs::u8path(Port::AppPath("announcer")) / ("elevenlabs-" + job.voice + "-from-recordings") / job.language / number;
+    }
     uint64_t hash = 14695981039346656037ull; // FNV-1a
     for (const char c : std::to_string(kVoiceVersion) + "\n" + job.text) {
         hash = (hash ^ (unsigned char)c) * 1099511628211ull;
@@ -126,8 +144,14 @@ std::string Make(const Job& job, bool& stop) {
     static std::atomic<int> threads{ 0 };
     static thread_local const int thread = threads++; // (two can be at the same line)
     part.replace_extension("." + std::to_string(thread) + ".part.wav");
-    std::string error = job.engine == Port::kAnnouncerElevenLabs ? Port::SpeakWithElevenLabs(job.text, job.voice, part, stop)
-                                                                 : Port::SpeakWithSystemVoice(job.text, job.language, part);
+    std::string error;
+    if (job.from != nullptr) {
+        error = Port::ChangeVoiceWithElevenLabs(job.from->Line(job.id), Port::kAnnouncerRecordingRate, job.voice, part, stop);
+    } else if (job.engine == Port::kAnnouncerElevenLabs) {
+        error = Port::SpeakWithElevenLabs(job.text, job.voice, part, stop);
+    } else {
+        error = Port::SpeakWithSystemVoice(job.text, job.language, part);
+    }
     if (error.empty()) {
         fs::rename(part, job.file, ec);
         if (ec) error = ec.message();
@@ -219,7 +243,16 @@ Job JobOfMod(const State& s, const Port::AnnouncerModLine& line, const std::stri
     return job;
 }
 
-Job JobOfGame(const State& s, uint32_t id, const std::string& language) {
+int CreditsForText(const std::string& text) {
+    return (int)std::count_if(text.begin(), text.end(), [](char c) { return (c & 0xC0) != 0x80; });
+}
+
+// The recordings to work from for a language: a text is said where there are none
+std::shared_ptr<const Port::AnnouncerRecordings> OriginalIn(const State& s, const std::string& language) {
+    return s.original != nullptr && s.original->Language() == language ? s.original : nullptr;
+}
+
+Job JobOfGame(const State& s, uint32_t id, const std::string& language, bool fromRecordings) {
     Job job{ "", language, {}, s.engine, s.voice };
     if (s.engine == Port::kAnnouncerFiles) return job;
 #if defined(__linux__)
@@ -227,6 +260,13 @@ Job JobOfGame(const State& s, uint32_t id, const std::string& language) {
 #else
     const bool kana = false;
 #endif
+    if (fromRecordings && s.engine == Port::kAnnouncerElevenLabs) {
+        if (s.originalLoading) return job; // (not the text's price for a line that is about to have a recording)
+        if (const auto original = OriginalIn(s, language); original != nullptr && original->Seconds(id) > 0) {
+            job.from = original;
+            job.id = id;
+        }
+    }
     job.text = Port::AnnouncerScript(id, language, kana);
     if (!job.text.empty()) job.file = FileFor(job);
     return job;
@@ -235,7 +275,7 @@ Job JobOfGame(const State& s, uint32_t id, const std::string& language) {
 Job JobFor(const State& s, uint32_t id) {
     const std::string language = Port::AnnouncerScriptLanguage();
     if (const auto it = s.modLines.find(id); it != s.modLines.end()) return JobOfMod(s, it->second, language);
-    return s.replaceAll ? JobOfGame(s, id, language) : Job{};
+    return s.replaceAll ? JobOfGame(s, id, language, s.fromRecordings) : Job{};
 }
 
 // The comments of every battle (font 6) come before the names of Pokemon and moves: they are heard the most
@@ -252,14 +292,14 @@ bool UsesRecording(const State& s, const Port::AnnouncerModLine& line, const std
 }
 
 // The lines the launcher can have made ahead, each once
-std::vector<Job> LinesOf(const State& s, const std::vector<Port::AnnouncerModLine>* mods, const std::string& language) {
+std::vector<Job> LinesOf(const State& s, const std::vector<Port::AnnouncerModLine>* mods, const std::string& language, bool fromRecordings) {
     std::vector<Job> lines;
     std::set<std::string> files;
     const auto add = [&](Job job) {
         if (!job.text.empty() && files.insert(Utf8(job.file)).second) lines.push_back(std::move(job));
     };
     if (mods == nullptr) {
-        for (const uint32_t id : GameLines()) add(JobOfGame(s, id, language));
+        for (const uint32_t id : GameLines()) add(JobOfGame(s, id, language, fromRecordings));
     } else {
         for (const auto& line : *mods) {
             if (!UsesRecording(s, line, language)) add(JobOfMod(s, line, language));
@@ -335,6 +375,8 @@ void ReadSettings(State& s) {
     const char* files = getenv("PORT_ANNOUNCER_FILES");
     const char* voice = getenv("PORT_ANNOUNCER_TTS_VOICE");
     s.voice = voice != nullptr ? voice : CVarGetString("gAnnouncer.ElevenLabsVoice", "");
+    const char* from = getenv("PORT_ANNOUNCER_TTS_FROM");
+    s.fromRecordings = (from != nullptr ? atoi(from) : CVarGetInteger("gAnnouncer.ElevenLabsFrom", 0)) != 0;
     s.files.clear();
     if (s.engine == Port::kAnnouncerFiles) {
         s.files = Port::AnnouncerFiles(fs::u8path(files != nullptr ? files : CVarGetString("gAnnouncer.Files", "")));
@@ -364,6 +406,26 @@ std::string TryLine(Job job, fs::path file) {
     SDL_Delay((Uint32)(clip.size() * 1000 / rate) + 200);
     SDL_DestroyAudioStream(stream);
     return "";
+}
+
+// Reads the original announcer of `language` in the ROM file `rom` on a thread of its own (the lock is held)
+void ReadOriginal(State& s, const std::string& language, const std::string& rom) {
+    const std::pair<std::string, std::string> of{ language, rom };
+    if (s.originalOf == of) return;
+    s.originalOf = of;
+    s.original = nullptr;
+    s.originalLoading = !rom.empty();
+    if (rom.empty()) return;
+    std::thread([&s, of] {
+        std::string error;
+        auto read = Port::AnnouncerRecordings::Read(of.first, of.second, error);
+        if (read == nullptr) fprintf(stderr, "[announcer] no original recordings: %s %s\n", of.second.c_str(), error.c_str());
+        std::lock_guard<std::mutex> lock(s.lock);
+        if (s.originalOf != of) return; // (another was asked for meanwhile)
+        s.original = std::move(read);
+        s.originalLoading = false;
+        if (s.applied) QueueMissing(s);
+    }).detach();
 }
 
 void ReadTestLine() {
@@ -405,9 +467,12 @@ std::string AnnouncerModText(uint32_t id, const std::string& language) {
 
 void ApplyAnnouncerVoice() {
     State& s = S();
+    const std::string language = AnnouncerScriptLanguage(), rom = AnnouncerRomFor(language);
     std::lock_guard<std::mutex> lock(s.lock);
     ReadSettings(s);
     ReadTestLine();
+    s.applied = true;
+    if (s.engine == kAnnouncerElevenLabs && s.fromRecordings && s.replaceAll) ReadOriginal(s, language, rom);
     QueueMissing(s);
 }
 
@@ -444,16 +509,39 @@ std::map<uint32_t, fs::path> AnnouncerFiles(const fs::path& folder) {
     return files;
 }
 
+void SetAnnouncerRecordings(const std::string& language, const std::string& rom) {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    ReadOriginal(s, language, rom);
+}
+
+AnnouncerRecordingsState AnnouncerRecordingsStateNow() {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    return s.originalLoading ? kRecordingsLoading : s.original != nullptr ? kRecordingsReady : kRecordingsNone;
+}
+
 AnnouncerCount CountAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std::string& language) {
     State& s = S();
     std::lock_guard<std::mutex> lock(s.lock);
     ReadSettings(s);
     AnnouncerCount count;
-    for (const Job& job : LinesOf(s, mods, language)) {
+    double credits = 0;
+    for (const Job& job : LinesOf(s, mods, language, s.fromRecordings)) {
         std::error_code ec;
         count.total++;
         if (fs::exists(job.file, ec)) count.ready++;
-        else count.characters += (int)std::count_if(job.text.begin(), job.text.end(), [](char c) { return (c & 0xC0) != 0x80; });
+        else credits += job.from != nullptr ? job.from->Seconds(job.id) * kCreditsPerSecond : CreditsForText(job.text);
+    }
+    count.credits = (int)std::ceil(credits);
+    if (mods != nullptr || s.engine != kAnnouncerElevenLabs) return count;
+    for (const bool recordings : { false, true }) {
+        if (recordings && OriginalIn(s, language) == nullptr) continue;
+        double all = 0;
+        for (const Job& job : LinesOf(s, mods, language, recordings)) {
+            all += job.from != nullptr ? job.from->Seconds(job.id) * kCreditsPerSecond : CreditsForText(job.text);
+        }
+        count.allCredits[recordings] = (int)std::ceil(all);
     }
     return count;
 }
@@ -467,7 +555,7 @@ void GenerateAnnouncerLines(const std::vector<AnnouncerModLine>* mods, const std
     s.elevenLabsStopped = false;
     s.batchError.clear();
     std::error_code ec;
-    for (const Job& job : LinesOf(s, mods, language)) {
+    for (const Job& job : LinesOf(s, mods, language, s.fromRecordings)) {
         if (fs::exists(job.file, ec)) continue;
         s.batch.insert(Utf8(job.file));
         Queue(s, job, false);
@@ -499,7 +587,8 @@ void TryAnnouncerVoice(const std::string& language) {
         if (s.files.empty()) return;
         file = s.files.count(id) != 0 ? s.files[id] : s.files.begin()->second;
     }
-    Job job = JobOfGame(s, id, language);
+    Job job = JobOfGame(s, id, language, s.fromRecordings);
+    if (job.text.empty() && file.empty()) return;
     s.tryState = kAnnouncerTryBusy;
     std::thread([&s, job = std::move(job), file] {
         const std::string error = TryLine(job, file);
@@ -548,6 +637,11 @@ int Port_AnnouncerVoice_Play(int32_t sound, int32_t volume) {
         bool stop;
         if (wait && !fs::exists(job.file, ec)) Make(job, stop);
         const bool loaded = fs::exists(job.file, ec) && Load(job.file, rate, true, clip);
+        if (!loaded && job.from != nullptr) { // the same voice from the text, if that was made before
+            Job text = job;
+            text.from = nullptr;
+            if (const fs::path file = FileFor(text); fs::exists(file, ec) && Load(file, rate, true, clip)) from = "made from its text";
+        }
         lock.lock();
         if (!loaded) Queue(s, std::move(job), true); // for the next time
     }

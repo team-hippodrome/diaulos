@@ -3507,7 +3507,9 @@ class LauncherWindow : public Ship::GuiWindow {
             return edited;
         };
         bool ready = true;
-        float ry = y + 104;
+        float ry = y + 98;
+        const Port::AnnouncerRecordingsState recordings = Port::AnnouncerRecordingsStateNow();
+        std::string warning;
         if (engine == Port::kAnnouncerSystem) {
             Hint(lx, ry, tw, 60, Tr("Your computer's own speech engine. Free, and needs no internet."), Theme::dim);
         } else if (engine == Port::kAnnouncerFiles) {
@@ -3531,7 +3533,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 Port::SetElevenLabsKey("");
                 mHasKey = false;
             }
-            ry += 40;
+            ry += 32;
             Fit(lx, ry + 5, cx - lx - 8, Tr("Voice ID"), gFonts.body);
             if (field("##elevenlabs-voice", Tr("From the voice's page on elevenlabs.io"), mVoiceId, 0, ry)) {
                 std::string id = mVoiceId.data();
@@ -3540,11 +3542,35 @@ class LauncherWindow : public Ship::GuiWindow {
                 changed = true;
             }
             ready = mHasKey && CVarGetString("gAnnouncer.ElevenLabsVoice", "")[0] != '\0';
-            Hint(lx, ry + 38, tw, 60,
-                 Tr("Uses your own ElevenLabs account. Replacing every line costs about 35,000 characters of your plan, once for each voice and language. The key is saved only on this computer."), Theme::red);
+            ry += 32;
+            Fit(lx, ry + 5, cx - lx - 8, Tr("Method"), gFonts.body);
+            const bool voiceToVoice = CVarGetInteger("gAnnouncer.ElevenLabsFrom", 0) != 0;
+            if (const int from = Choice("elevenlabs-from", { Tr("Text to voice"), Tr("Voice to voice") }, voiceToVoice ? 1 : 0, cx, ry, 184); from >= 0) {
+                CVarSetInteger("gAnnouncer.ElevenLabsFrom", from);
+                changed = true;
+            }
+            FindRecordings();
+            if (voiceToVoice && recordings == Port::kRecordingsNone) {
+                const std::string language = NativeLanguageName(mGameLanguage);
+                if (mGameLanguage == "en") {
+                    warning = Tr("Voice to voice needs the original recordings: choose the game's ROM first.");
+                    ready = false;
+                } else if (mGameLanguage == "pt" || mGameLanguage == "ko") { // (Stadium 2 was never released in these)
+                    warning = TrF("The original announcer never spoke this language ({0}), so ElevenLabs reads the text aloud instead.", language);
+                } else {
+                    warning = TrF("No original recordings for the game's language ({0}): they need that Stadium 2 ROM next to the US one. Until then ElevenLabs reads the text aloud.", language);
+                }
+            }
+            if (recordings == Port::kRecordingsLoading) ready = false;
+            Hint(lx, ry + 32, tw, 40,
+                 mGameCount.allCredits[1] != 0
+                     ? TrF("Uses your own ElevenLabs account. All game lines cost about {0} credits with text to voice and {1} with voice to voice, once for each voice and language. Voice to voice follows the original recordings, which are sent to ElevenLabs. The key is saved only on this computer.",
+                           mGameCount.allCredits[0], mGameCount.allCredits[1])
+                     : TrF("Uses your own ElevenLabs account: about {0} credits for all game lines, once for each voice and language. The key is saved only on this computer.", mGameCount.allCredits[0]),
+                 Theme::red);
         }
 
-        AnnouncerGenerate(lx, y + 214, cx, x + w - 14, engine, ready);
+        AnnouncerGenerate(lx, y + 230, cx, x + w - 14, engine, ready, recordings, warning);
 
         // one line, to hear the voice or what is wrong with it
         const float by = y + h - 40;
@@ -3561,11 +3587,26 @@ class LauncherWindow : public Ship::GuiWindow {
         }
     }
 
+    // Has the original announcer read from the ROM that speaks the game's language, if the player has it
+    void FindRecordings() {
+        const std::array<std::string, 3> of{ mGameLanguage, mState->rom, mState->languageRom };
+        if (of == mRecordingsOf) return;
+        mRecordingsOf = of;
+        std::string rom = mGameLanguage == "en" ? mState->rom : LanguageRomCode(mState->languageRom) == mGameLanguage ? mState->languageRom : "";
+        if (rom.empty()) {
+            for (const auto& [code, path] : Port::FindLanguageRomsBeside(mState->rom)) {
+                if (code == mGameLanguage) rom = path;
+            }
+        }
+        Port::SetAnnouncerRecordings(mGameLanguage, rom);
+    }
+
     // Making the lines before the game starts: the game's, and those of mods
-    void AnnouncerGenerate(float x, float y, float cx, float right, int engine, bool ready) {
+    void AnnouncerGenerate(float x, float y, float cx, float right, int engine, bool ready, Port::AnnouncerRecordingsState recordings,
+                           const std::string& warning) {
         const Port::AnnouncerProgress progress = Port::AnnouncerLinesProgress();
         const bool replace = CVarGetInteger("gAnnouncer.ReplaceAll", 0) != 0;
-        if (!mLinesCounted || mLinesLanguage != mGameLanguage || mLinesRunning != progress.running || mLinesReplace != replace) {
+        if (!mLinesCounted || mLinesLanguage != mGameLanguage || mLinesRunning != progress.running || mLinesReplace != replace || mLinesRecordings != recordings) {
             mModLines = Mods::AnnouncerLines();
             mGameCount = Port::CountAnnouncerLines(nullptr, mGameLanguage);
             mModCount = Port::CountAnnouncerLines(&mModLines, mGameLanguage);
@@ -3573,6 +3614,7 @@ class LauncherWindow : public Ship::GuiWindow {
             mLinesLanguage = mGameLanguage;
             mLinesRunning = progress.running;
             mLinesReplace = replace;
+            mLinesRecordings = recordings;
         }
         const auto row = [&](const char* name, const char* id, const std::vector<Port::AnnouncerModLine>* mods,
                              const Port::AnnouncerCount& count, float ry) {
@@ -3583,7 +3625,7 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             std::string status = TrF("{0} of {1} ready", count.ready, count.total);
             if (count.ready < count.total && engine == Port::kAnnouncerElevenLabs) {
-                status += ". " + TrF("The rest costs {0} characters of your plan.", count.characters);
+                status += ". " + TrF("The rest costs {0} credits of your plan.", count.credits);
             }
             const bool can = ready && !progress.running && count.ready < count.total;
             if (can && Button((std::string(Tr("Generate")) + "##" + id).c_str(), cx, ry, 120, 26)) {
@@ -3598,11 +3640,13 @@ class LauncherWindow : public Ship::GuiWindow {
             Fit(cx + 134, ry + 6, right - cx - 134, status, gFonts.small, Theme::dim);
         };
         if (engine != Port::kAnnouncerFiles) row(Tr("Game lines"), "game-lines", nullptr, mGameCount, y);
-        row(Tr("Mod lines"), "mod-lines", &mModLines, mModCount, y + 34);
+        row(Tr("Mod lines"), "mod-lines", &mModLines, mModCount, y + 30);
         if (!progress.running && !progress.error.empty()) {
-            Fit(x, y + 72, right - x, TrF("Not every line could be made: {0}", progress.error), gFonts.small, Theme::red);
+            Fit(x, y + 60, right - x, TrF("Not every line could be made: {0}", progress.error), gFonts.small, Theme::red);
+        } else if (!warning.empty()) {
+            Hint(x, y + 60, right - x, 28, warning, Theme::red);
         } else if (!replace) {
-            Fit(x, y + 72, right - x, Tr("To hear the game lines, set Original announcer to Replace on the Sound page."), gFonts.small, Theme::dim);
+            Fit(x, y + 60, right - x, Tr("To hear the game lines, set Original announcer to Replace on the Sound page."), gFonts.small, Theme::dim);
         }
     }
 #endif
@@ -4536,6 +4580,8 @@ class LauncherWindow : public Ship::GuiWindow {
     std::string mGameLanguage = "en", mLinesLanguage; // the game's text language, and when the lines were counted
     std::vector<Port::AnnouncerModLine> mModLines;
     Port::AnnouncerCount mGameCount, mModCount;
+    std::array<std::string, 3> mRecordingsOf; // the game's language, its ROM and its language ROM
+    Port::AnnouncerRecordingsState mLinesRecordings = Port::kRecordingsNone;
     bool mLinesCounted = false, mLinesRunning = false, mLinesReplace = false, mGeneratingMods = false;
     std::array<char, 128> mKey{}, mVoiceId{};
     bool mGraphicsTestOpened = false;
