@@ -3,6 +3,7 @@
 #include "mods.h" // PORT: Pokémon from outside the game
 #include "global.h"
 #include "fragment79.h"
+#include "arena.h" // PORT: arena mods
 u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c (an animation curve's end frame, raw or host data)
 #include "port_endian.h"
 
@@ -931,6 +932,10 @@ void BattleAnim_LoadCameraTrackResource(u8 arg0) {
     u8 *rom;
     if (D_841910D8 == 20 && arg0 == 0) arg0 = 1;
     if (D_841910D8 == 25 && arg0 == 3) arg0 = 1;
+    { // PORT: an arena mod can rule out some of the six tracks too: the next one that it does not
+        s32 tries;
+        for (tries = 0; tries < 6 && Port_ArenaSkipsIntro(arg0); tries++) arg0 = (arg0 + 1) % 6;
+    }
     D_841911F9 = arg0;
     rom = D_49B780 + (D_84183A90[D_841911F9] & 0xFFFFFF);
     func_80003F74(D_84190520, rom, rom + D_841851BC[D_841911F9][12], 0); // PORT: was D_841851D4[n][0], the same halfword
