@@ -1,9 +1,11 @@
 // The announcer spoken by a speech engine (announcer_voice.h): settings, the saved lines, the worker that makes them,
 // and playing them.
 //
-// Settings: gAnnouncer.ReplaceAll (0: only mods' lines; 1: every line) and gAnnouncer.Engine (AnnouncerEngine).
-// Tests: PORT_ANNOUNCER_REPLACE=0/1; PORT_ANNOUNCER_WAIT=1 makes a missing line when the game asks for it instead of
-// playing the recording; PORT_ANNOUNCER_TEST_LINE=<hex id>=<text> is a mod's line; PORT_TRACE_ANNOUNCER=1 logs.
+// Settings: gAnnouncer.ReplaceAll (0: only mods' lines; 1: every line), gAnnouncer.Engine (AnnouncerEngine),
+// gAnnouncer.Files (a folder of recordings) and gAnnouncer.ElevenLabsVoice (a voice's ID).
+// Tests: PORT_ANNOUNCER_REPLACE=0/1; PORT_ANNOUNCER_ENGINE=<AnnouncerEngine>, with PORT_ANNOUNCER_FILES=<folder> or
+// PORT_ANNOUNCER_TTS_VOICE=<ID>; PORT_ANNOUNCER_WAIT=1 makes a missing line when the game asks for it instead of playing the
+// recording; PORT_ANNOUNCER_TEST_LINE=<hex id>=<text> is a mod's line; PORT_TRACE_ANNOUNCER=1 logs.
 #include "announcer_voice.h"
 
 #include <SDL3/SDL.h>
@@ -26,6 +28,7 @@
 namespace fs = std::filesystem;
 
 extern "C" int CVarGetInteger(const char* name, int defaultValue);
+extern "C" const char* CVarGetString(const char* name, const char* defaultValue);
 
 namespace Port {
 std::string AppPath(const char* name); // Engine.cpp: a file in the data folder
@@ -47,6 +50,7 @@ struct Job {
     std::string text, language;
     fs::path file;
     int engine;
+    std::string voice; // ElevenLabs
 };
 
 // Lives as long as the process: the worker may still be running when the game ends.
@@ -58,7 +62,13 @@ struct State {
     bool workerStarted = false;
     std::map<uint32_t, Port::AnnouncerModLine> modLines;
     int engine = Port::kAnnouncerSystem;
+    std::string voice;                  // ElevenLabs
+    std::map<uint32_t, fs::path> files; // the player's recordings
+    bool elevenLabsStopped = false;     // until the settings change
     bool replaceAll = false;
+
+    Port::AnnouncerTry tryState = Port::kAnnouncerTryNone;
+    std::string tryError;
 
     std::mutex playLock;
     std::vector<int16_t> clip; // mono, at clipRate
@@ -91,28 +101,26 @@ template <class T> const T* InLanguage(const std::map<std::string, T>& by, const
     return it != by.end() ? &it->second : nullptr;
 }
 
-const char* EngineFolder(int engine) {
-    return engine == Port::kAnnouncerUtau ? "utau" : "system";
-}
-
 // Where the line is kept. The name holds a hash of what was said, so a changed text is a new file.
-fs::path FileFor(int engine, const std::string& language, const std::string& text) {
+fs::path FileFor(const Job& job) {
     uint64_t hash = 14695981039346656037ull; // FNV-1a
-    for (const char c : std::to_string(kVoiceVersion) + "\n" + text) {
+    for (const char c : std::to_string(kVoiceVersion) + "\n" + job.text) {
         hash = (hash ^ (unsigned char)c) * 1099511628211ull;
     }
     char name[32];
     snprintf(name, sizeof name, "%016llx.wav", (unsigned long long)hash);
-    return fs::u8path(Port::AppPath("announcer")) / EngineFolder(engine) / language / name;
+    return fs::u8path(Port::AppPath("announcer")) /
+           (job.engine == Port::kAnnouncerElevenLabs ? "elevenlabs-" + job.voice : "system") / job.language / name;
 }
 
-std::string Make(const Job& job) {
+std::string Make(const Job& job, bool& stop) {
+    stop = false;
     std::error_code ec;
     fs::create_directories(job.file.parent_path(), ec);
     fs::path part = job.file; // (renamed when complete: a line cut short by quitting is never kept)
     part.replace_extension(".part.wav");
-    std::string error = job.engine == Port::kAnnouncerSystem ? Port::SpeakWithSystemVoice(job.text, job.language, part)
-                                                             : "this engine is not available";
+    std::string error = job.engine == Port::kAnnouncerElevenLabs ? Port::SpeakWithElevenLabs(job.text, job.voice, part, stop)
+                                                                 : Port::SpeakWithSystemVoice(job.text, job.language, part);
     if (error.empty()) {
         fs::rename(part, job.file, ec);
         if (ec) error = ec.message();
@@ -140,13 +148,20 @@ void Worker() {
         }
         std::error_code ec;
         if (fs::exists(job.file, ec)) continue;
-        const std::string error = Make(job);
+        bool stop;
+        const std::string error = Make(job, stop);
         std::lock_guard<std::mutex> lock(s.lock);
         if (error.empty()) {
             made++;
         } else {
             if (s.failed.empty()) fprintf(stderr, "[announcer] \"%s\": %s\n", job.text.c_str(), error.c_str());
             s.failed.insert(Utf8(job.file));
+            // the player pays for each request: one voice or key that does not work must not be tried 1,000 times
+            if (job.engine == Port::kAnnouncerElevenLabs && (stop || s.failed.size() >= 3)) {
+                fprintf(stderr, "[announcer] no more lines from ElevenLabs until the next start: %s\n", error.c_str());
+                s.elevenLabsStopped = true;
+                std::erase_if(s.jobs, [](const Job& j) { return j.engine == Port::kAnnouncerElevenLabs; });
+            }
         }
     }
 }
@@ -154,7 +169,7 @@ void Worker() {
 // (the lock is held)
 void Queue(State& s, Job job, bool first) {
     std::error_code ec;
-    if (fs::exists(job.file, ec)) return;
+    if (fs::exists(job.file, ec) || (job.engine == Port::kAnnouncerElevenLabs && s.elevenLabsStopped)) return;
     if (first) s.jobs.push_front(std::move(job));
     else s.jobs.push_back(std::move(job));
     if (!s.workerStarted) {
@@ -167,7 +182,8 @@ void Queue(State& s, Job job, bool first) {
 // What an engine says for a line, with no text for nothing. (The lock is held.)
 Job JobFor(const State& s, uint32_t id) {
     const std::string own = Port::AnnouncerScriptLanguage();
-    Job job{ "", own, {}, s.engine };
+    // (recordings have no words of a mod: the system's voice says those)
+    Job job{ "", own, {}, s.engine == Port::kAnnouncerFiles ? Port::kAnnouncerSystem : s.engine, s.voice };
     if (const auto it = s.modLines.find(id); it != s.modLines.end()) {
         for (const std::string& language : { own, std::string("en") }) { // the player's language first, then English
             for (const auto* by : { &it->second.say, &it->second.text }) {
@@ -177,15 +193,15 @@ Job JobFor(const State& s, uint32_t id) {
                 job.language = language;
             }
         }
-    } else if (s.replaceAll) {
+    } else if (s.replaceAll && s.engine != Port::kAnnouncerFiles) {
 #if defined(__linux__)
-        const bool kana = true; // eSpeak NG cannot read kanji
+        const bool kana = s.engine == Port::kAnnouncerSystem; // eSpeak NG cannot read kanji
 #else
-        const bool kana = s.engine == Port::kAnnouncerUtau;
+        const bool kana = false;
 #endif
         job.text = Port::AnnouncerScript(id, kana);
     }
-    if (!job.text.empty()) job.file = FileFor(job.engine, job.language, job.text);
+    if (!job.text.empty()) job.file = FileFor(job);
     return job;
 }
 
@@ -193,11 +209,12 @@ Job JobFor(const State& s, uint32_t id) {
 void QueueMissing(State& s) {
     s.jobs.clear();
     s.failed.clear();
+    s.elevenLabsStopped = false;
     const auto add = [&](uint32_t id) {
         if (Job job = JobFor(s, id); !job.text.empty()) Queue(s, std::move(job), false);
     };
     for (const auto& [id, line] : s.modLines) add(id);
-    if (!s.replaceAll) return;
+    if (!s.replaceAll || s.engine == Port::kAnnouncerFiles) return;
     for (uint32_t i = 0; i < kFont5Lines; i++) add(kFont5 + i);
     for (uint32_t i = 0; i < kFont6Lines; i++) add(kFont6 + i);
 }
@@ -245,6 +262,46 @@ void Start(std::vector<int16_t> clip, int rate, int volume) {
     gLeft = (int32_t)(s.clip.size() - s.position);
 }
 
+// (the lock is held)
+void ReadSettings(State& s) {
+    const char* replace = getenv("PORT_ANNOUNCER_REPLACE");
+    const char* engine = getenv("PORT_ANNOUNCER_ENGINE");
+    s.replaceAll = (replace != nullptr ? atoi(replace) : CVarGetInteger("gAnnouncer.ReplaceAll", 0)) != 0;
+    s.engine = std::clamp(engine != nullptr ? atoi(engine) : CVarGetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem), 0, 2);
+    const char* files = getenv("PORT_ANNOUNCER_FILES");
+    const char* voice = getenv("PORT_ANNOUNCER_TTS_VOICE");
+    s.voice = voice != nullptr ? voice : CVarGetString("gAnnouncer.ElevenLabsVoice", "");
+    s.files.clear();
+    if (s.engine == Port::kAnnouncerFiles) {
+        s.files = Port::AnnouncerFiles(fs::u8path(files != nullptr ? files : CVarGetString("gAnnouncer.Files", "")));
+    }
+}
+
+// Makes the line if it is missing and plays it on the default device; "" when done, else why not
+std::string TryLine(Job job, fs::path file) {
+    bool stop;
+    std::error_code ec;
+    if (file.empty()) {
+        file = job.file;
+        if (!fs::exists(file, ec)) {
+            if (const std::string error = Make(job, stop); !error.empty()) return error;
+        }
+    }
+    constexpr int rate = 32000;
+    std::vector<int16_t> clip;
+    if (!Load(file, rate, true, clip)) return "the line has no sound";
+    const SDL_AudioSpec spec = { SDL_AUDIO_S16, 1, rate };
+    SDL_AudioStream* stream = SDL_InitSubSystem(SDL_INIT_AUDIO)
+                                  ? SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr) : nullptr;
+    if (stream == nullptr) return SDL_GetError();
+    SDL_PutAudioStreamData(stream, clip.data(), (int)(clip.size() * 2));
+    SDL_FlushAudioStream(stream);
+    SDL_ResumeAudioStreamDevice(stream);
+    SDL_Delay((Uint32)(clip.size() * 1000 / rate) + 200);
+    SDL_DestroyAudioStream(stream);
+    return "";
+}
+
 void ReadTestLine() {
     const char* test = getenv("PORT_ANNOUNCER_TEST_LINE");
     const char* text = test != nullptr ? strchr(test, '=') : nullptr;
@@ -283,11 +340,54 @@ std::string AnnouncerModText(uint32_t id, const std::string& language) {
 void ApplyAnnouncerVoice() {
     State& s = S();
     std::lock_guard<std::mutex> lock(s.lock);
-    const char* replace = getenv("PORT_ANNOUNCER_REPLACE");
-    s.replaceAll = (replace != nullptr ? atoi(replace) : CVarGetInteger("gAnnouncer.ReplaceAll", 0)) != 0;
-    s.engine = CVarGetInteger("gAnnouncer.Engine", kAnnouncerSystem) == kAnnouncerUtau ? kAnnouncerUtau : kAnnouncerSystem;
+    ReadSettings(s);
     ReadTestLine();
     QueueMissing(s);
+}
+
+std::map<uint32_t, fs::path> AnnouncerFiles(const fs::path& folder) {
+    std::map<uint32_t, fs::path> files;
+    std::error_code ec;
+    for (fs::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        std::string kind = Utf8(it->path().extension());
+        std::transform(kind.begin(), kind.end(), kind.begin(), [](unsigned char c) { return (char)tolower(c); });
+        const std::string name = Utf8(it->path().stem());
+        if (kind != ".wav" || name.size() != 4 || name.find_first_not_of("0123456789ABCDEFabcdef") != std::string::npos) continue;
+        const uint32_t id = (uint32_t)strtoul(name.c_str(), nullptr, 16);
+        if ((id >= kFont5 && id < kFont5 + kFont5Lines) || (id >= kFont6 && id < kFont6 + kFont6Lines)) files[id] = it->path();
+    }
+    return files;
+}
+
+void TryAnnouncerVoice() {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    if (s.tryState == kAnnouncerTryBusy) return;
+    ReadSettings(s);
+    const uint32_t id = AnnouncerSpeciesLine(25); // "Oh, it's Pikachu!"
+    fs::path file;
+    if (s.engine == kAnnouncerFiles) {
+        if (s.files.empty()) return;
+        file = s.files.count(id) != 0 ? s.files[id] : s.files.begin()->second;
+    }
+    const bool replaceAll = s.replaceAll;
+    s.replaceAll = true; // (so that the line is the engine's)
+    Job job = JobFor(s, id);
+    s.replaceAll = replaceAll;
+    s.tryState = kAnnouncerTryBusy;
+    std::thread([&s, job = std::move(job), file] {
+        const std::string error = TryLine(job, file);
+        std::lock_guard<std::mutex> lock(s.lock);
+        s.tryError = error;
+        s.tryState = error.empty() ? kAnnouncerTryDone : kAnnouncerTryFailed;
+    }).detach();
+}
+
+AnnouncerTry AnnouncerTryState(std::string* error) {
+    State& s = S();
+    std::lock_guard<std::mutex> lock(s.lock);
+    *error = s.tryError;
+    return s.tryState;
 }
 
 } // namespace Port
@@ -307,16 +407,20 @@ int Port_AnnouncerVoice_Play(int32_t sound, int32_t volume) {
     const char* from = "made";
     Job job = JobFor(s, id);
     const std::string words = job.text;
-    // a mod's own recording, unless one voice is to say everything
-    const fs::path* recording = mod != s.modLines.end() && (!s.replaceAll || words.empty())
+    // a mod's own recording, unless one voice is to say everything and can
+    const fs::path* recording = mod != s.modLines.end() && (!s.replaceAll || words.empty() || s.engine == Port::kAnnouncerFiles)
                                     ? InLanguage(mod->second.sound, Port::AnnouncerScriptLanguage()) : nullptr;
+    const auto own = mod == s.modLines.end() ? s.files.find(id) : s.files.end();
     if (recording != nullptr && Load(*recording, rate, false, clip)) {
         from = "recording";
+    } else if (own != s.files.end() && Load(own->second, rate, true, clip)) {
+        from = "the player's file";
     } else if (!words.empty()) {
         lock.unlock();
         std::error_code ec;
         static const bool wait = getenv("PORT_ANNOUNCER_WAIT") != nullptr;
-        if (wait && !fs::exists(job.file, ec)) Make(job);
+        bool stop;
+        if (wait && !fs::exists(job.file, ec)) Make(job, stop);
         const bool loaded = fs::exists(job.file, ec) && Load(job.file, rate, true, clip);
         lock.lock();
         if (!loaded) Queue(s, std::move(job), true); // for the next time
