@@ -272,10 +272,10 @@ class Demo {
             const Fighter& f = mFighters[shown];
             const float ahead = shown == 0 ? 1.0f : -1.0f; // the way it faces
             const float t = struck ? std::min((attacker.attack - impact) / 60, 1.0f) : attacker.attack / impact;
-            const float angle = (42 - 6 * t) * 3.14159f / 180, far = f.size * (1.12f - 0.12f * t) / (2 * std::tan(kFov * 3.14159f / 360) * 0.55f);
+            const float angle = (42 - 6 * t) * 3.14159f / 180, away = f.size * (1.12f - 0.12f * t) / (2 * std::tan(kFov * 3.14159f / 360) * 0.55f);
             const float x = ahead * (f.middle[2] - kApart + (struck ? 0 : 0.8f * Lunge(f))), y = f.middle[1];
             scene.at[0] = x, scene.at[1] = y - 0.12f * f.size, scene.at[2] = 0; // (above the buttons)
-            scene.eye[0] = x + ahead * far * std::cos(angle), scene.eye[1] = std::max(y + 0.14f * far, 15.0f), scene.eye[2] = far * std::sin(angle);
+            scene.eye[0] = x + ahead * away * std::cos(angle), scene.eye[1] = std::max(y + 0.14f * away, 15.0f), scene.eye[2] = away * std::sin(angle);
             return;
         }
         scene.at[0] = 0, scene.at[1] = 38, scene.at[2] = 0;
