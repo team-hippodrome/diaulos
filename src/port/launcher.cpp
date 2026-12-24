@@ -37,6 +37,7 @@
 #include "pad_assign.h"
 #include "enhancements/enhancements.h"
 #include "enhancements/gags.h"
+#include "enhancements/uber_rentals.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
 #include "save_editor/save_editor_ui.h"
@@ -2904,6 +2905,12 @@ class LauncherWindow : public Ship::GuiWindow {
                     "Mew, Snorlax and Tyranitar in round 2. Off by default."),
                     Port_Enh_HarderRivalEnabled() != 0);
             if (c >= 0) Port_Enh_SetHarderRivalEnabled(c == 0);
+            c = row(Tr("Uber rentals"), "uber-rentals",
+                    Tr("Mewtwo, Mew, Lugia, Ho-Oh and Celebi can be rented in Free Battle, the Prime Cup, vs Rival and "
+                    "the Gym Leader Castle, with poor moves to balance them. Mew and Celebi keep their own sets in "
+                    "Prime Cup round 2. Off by default."),
+                    Port_Enh_UberRentalsEnabled() != 0);
+            if (c >= 0) Port_Enh_SetUberRentalsEnabled(c == 0);
             c = row(Tr("Seeded Challenge Cup"), "seeded-cup",
                     Tr("Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same "
                     "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default."),

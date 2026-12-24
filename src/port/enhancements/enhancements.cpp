@@ -1,6 +1,7 @@
 // Settings and side files of the hippodrome-utils enhancements (enhancements.h). Stadion's enhancements.cpp, cut to
 // what Diaulos has so far.
 #include "enhancements.h"
+#include "uber_rentals.h"
 #include "DiaulosPort.h" // Port_StickClaim
 
 #include <hippodrome/analog_dpad.h>
@@ -167,6 +168,14 @@ extern "C" int Port_Enh_MoreDelibirdPresentsEnabled(void) {
 
 extern "C" void Port_Enh_SetMoreDelibirdPresentsEnabled(int on) {
     SetSetting("gEnhancements.MoreDelibirdPresents", on);
+}
+
+extern "C" int Port_Enh_UberRentalsEnabled(void) {
+    return Setting("PORT_UBER_RENTALS", "gEnhancements.UberRentals", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetUberRentalsEnabled(int on) {
+    SetSetting("gEnhancements.UberRentals", on);
 }
 
 extern "C" int Port_Enh_SeededCupEnabled(void) {
