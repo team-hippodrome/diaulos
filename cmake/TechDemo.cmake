@@ -20,7 +20,7 @@ foreach(property INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS)
 endforeach()
 
 add_executable(diaulos-tech-demo src/tech_demo/main.cpp src/tech_demo/demo.cpp ${TECH_DEMO_O2R_C}
-  src/port/mods.cpp src/port/mod_glb.cpp src/port/arena.cpp src/port/app_file.cpp src/port/launcher_text.cpp
+  src/port/mods.cpp src/port/mod_glb.cpp src/port/mod_texture.cpp src/port/arena.cpp src/port/app_file.cpp src/port/launcher_text.cpp
   src/port/port_text.cpp src/port/system_language.cpp)
 set_target_properties(diaulos-tech-demo PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/mods)
 target_include_directories(diaulos-tech-demo PRIVATE

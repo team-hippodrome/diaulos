@@ -272,7 +272,7 @@ extern "C" void* Port_ModDraw(float* scale) {
         } else {
             gDPSetTextureLUT(g++, G_TT_NONE);
             gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-            gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, image->width, image->rgba.data());
+            gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, image->width, Mods::TextureOf(*image));
             const int line = (image->width * 2 + 7) >> 3;
             gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
             gDPLoadSync(g++);

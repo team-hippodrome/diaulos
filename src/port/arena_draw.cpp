@@ -48,9 +48,7 @@ int Log2(int v) {
 }
 
 // tile 0 or 1; shift 15 doubles a coordinate, for textures too wide for 16 bits at 32 steps a texel
-// `number` tells apart textures that start alike: Fast3D compares the first megabyte and the tile's palette number, which
-// means nothing for these formats
-void LoadTexture(std::vector<Gfx>& out, int tile, int fmt, int siz, int w, int h, const void* texels, int shiftS, int shiftT, int wrap, int number = 0) {
+void LoadTexture(std::vector<Gfx>& out, int tile, int fmt, int siz, int w, int h, const void* texels, int shiftS, int shiftT, int wrap) {
     const auto next = [&] { return &out.emplace_back(); };
     const int tmem = tile * 256, line = siz == G_IM_SIZ_32b ? (w * 2 + 7) >> 3 : (w + 7) >> 3;
     if (siz == G_IM_SIZ_32b) {
@@ -62,7 +60,7 @@ void LoadTexture(std::vector<Gfx>& out, int tile, int fmt, int siz, int w, int h
     gDPLoadSync(next());
     gDPLoadTile(next(), G_TX_LOADTILE, 0, 0, (w - 1) << 2, (h - 1) << 2);
     gDPPipeSync(next());
-    gDPSetTile(next(), fmt, siz, line, tmem, tile, number & 15, wrap, Log2(h), shiftT, wrap, Log2(w), shiftS);
+    gDPSetTile(next(), fmt, siz, line, tmem, tile, 0, wrap, Log2(h), shiftT, wrap, Log2(w), shiftS);
     gDPSetTileSize(next(), tile, 0, 0, (w - 1) << 2, (h - 1) << 2);
 }
 
@@ -121,7 +119,7 @@ const Vtx* AddMesh(Built& built, std::vector<Gfx>& out, const Mesh& mesh, bool s
     }
     if (image != nullptr) {
         gSPTexture(next(), 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
-        LoadTexture(out, 0, G_IM_FMT_RGBA, G_IM_SIZ_32b, image->width, image->height, image->rgba.data(), shiftS, shiftT, sky ? G_TX_CLAMP : G_TX_WRAP, mesh.image); // (a sky's textures meet at their edges)
+        LoadTexture(out, 0, G_IM_FMT_RGBA, G_IM_SIZ_32b, image->width, image->height, Mods::TextureOf(*image), shiftS, shiftT, sky ? G_TX_CLAMP : G_TX_WRAP); // (a sky's textures meet at their edges)
         gDPSetCombineLERP(next(), TEXEL0, 0, SHADE, 0, TEXEL0, 0, SHADE, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
     } else {
         gDPSetCombineMode(next(), G_CC_SHADE, G_CC_PASS2);
