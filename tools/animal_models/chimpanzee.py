@@ -141,9 +141,9 @@ def make():
             o = v3((i - 1.2) * 0.0145 * x, -0.002, -0.004 * i)
             b.cone(O + o, O + o + v3(0.003 * x * (i - 1), -0.005, 0.042 - 0.003 * i), 0.0105, 0.0080, "toe" + s, 0.005, HAND)
         b.cone(A + v3(-0.012 * x, -0.030, 0.012), A + v3(-0.052 * x, -0.040, 0.050), 0.0155, 0.0105, "ankle" + s, 0.010, HAND)
-    parts = [b.part("body", coat, 11200, cell=0.0062, softness=0.018, displace=fluff)]
+    parts = [b.part("body", coat, 4850, cell=0.0062, softness=0.018, displace=fluff)]
     for s, x in (("L", 1), ("R", -1)):
-        parts.append(sphere(r, "eye" + s, (0.0305 * x, 0.9145, 0.0865), 0.0125, "head", eye_paint, 8, density=2.5))
+        parts.append(sphere(r, "eye" + s, (0.0305 * x, 0.9145, 0.0865), 0.0125, "head", eye_paint, 5, density=2.5))
 
         def ear(u, v, x=x):
             a, k = u * 2 * np.pi, v
@@ -156,7 +156,7 @@ def make():
             ridge = np.abs(np.sin(c.v * 8 + np.sin(c.u * 6.28) * 1.2))
             base = mix(v3(0.19, 0.125, 0.10), v3(0.42, 0.29, 0.235), ridge * 0.6 + 0.4 * fbm(c.p, 60, 3))
             return mix(base, v3(0.10, 0.065, 0.055), smooth(0.35, 0.1, c.v)), 0.0015 * ridge
-        parts.append(sheet(r, "ear" + s, ear, 16, 6, "head", ear_paint, thick=0.006, density=1.3))
+        parts.append(sheet(r, "ear" + s, ear, 10, 4, "head", ear_paint, thick=0.006, density=1.3))
     # teeth, seen when the mouth opens
     for bone, y, d in (("head", 0.8685, -1), ("jaw", 0.8655, 1)):
         for i in range(9):
@@ -164,10 +164,10 @@ def make():
             size = 0.0058 if abs(i - 4) != 2 else 0.0068
             tall = 0.0065 if abs(i - 4) != 2 else 0.014
             p0 = v3(0.030 * np.sin(a * 1.25), y, 0.094 + 0.036 * np.cos(a * 1.25))
-            t = np.linspace(0, 1, 3)
+            t = np.linspace(0, 1, 2)
             parts.append(tube(r, f"tooth{bone}{i}", [p0 + UP * d * tall * k for k in t], size * (1 - 0.65 * t ** 2), bone,
-                              lambda c: (mix(v3(0.80, 0.74, 0.58), v3(0.93, 0.90, 0.80), c.u), None), 5, density=0.8))
-    parts.append(sheet(r, "gums", lambda u, v: np.stack([(u - 0.5) * 0.068, 0.867 + 0 * u, 0.060 + v * 0.068 * np.sqrt(np.maximum(1 - (2 * u - 1) ** 2 * 0.7, 0))], 1), 6, 4,
+                              lambda c: (mix(v3(0.80, 0.74, 0.58), v3(0.93, 0.90, 0.80), c.u), None), 4, density=0.8))
+    parts.append(sheet(r, "gums", lambda u, v: np.stack([(u - 0.5) * 0.068, 0.867 + 0 * u, 0.060 + v * 0.068 * np.sqrt(np.maximum(1 - (2 * u - 1) ** 2 * 0.7, 0))], 1), 4, 2,
                        "jaw", lambda c: (mix(v3(0.30, 0.10, 0.095), v3(0.50, 0.22, 0.20), c.v), None), double=True, density=0.8))
     return r, parts, b
 
