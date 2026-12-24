@@ -32,6 +32,7 @@ int Port_ModBattlePortrait(int species, int side, float* middle, float* distance
 #ifdef __cplusplus
 }
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -53,6 +54,17 @@ void Unbind();
 // The mod folders: every folder in <data>/mods, then those in PORT_MODS (separated by ;). Which kind of mod one is shows by
 // the file in it: mod.json is read here
 const std::vector<std::string>& Folders();
+
+// A mod's Pokémon for the tech demo (src/tech_demo): its model and a few clips, and nothing that comes from the game
+struct Model;
+struct ShowPokemon {
+    std::string id, name, folder;
+    std::shared_ptr<Model> model; // from LoadForShow on
+    int idle = 0, arrive = 0, attack = 0, hit = 0; // clips
+    int impact = 0;                                // the frame of `attack` it lands in
+};
+std::vector<ShowPokemon> ListForShow(const std::string& folder);
+bool LoadForShow(ShowPokemon& pokemon);
 
 // The battle gives a move the number of one it does not use: what a mod's move has the announcer say goes under it too
 void BindMove(int number, const std::string& id);

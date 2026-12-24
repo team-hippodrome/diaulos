@@ -12,7 +12,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <optional>
 #include <stdexcept>
 #include <vector>
@@ -106,6 +105,29 @@ void Read(const fs::path& folder, const json& file, Arena& arena, Settings& sett
     }
 }
 
+// Puts the folder's arena in use. False: it has none, or not the wanted one, or one with a mistake
+bool UseFolder(const std::string& name, const char* wanted) {
+    const fs::path folder = fs::u8path(name);
+    const std::u8string path = (folder / "arena.json").u8string();
+    std::string text;
+    if (!ReadModFile(std::string(path.begin(), path.end()), text)) return false; // (another kind of mod)
+    try {
+        const json file = json::parse(text);
+        const std::string id = file.at("id");
+        if (wanted != nullptr && id != wanted) return false;
+        auto arena = std::make_shared<Arena>();
+        Settings settings;
+        arena->id = id, arena->folder = name;
+        Read(folder, file, *arena, settings);
+        gArena = arena, gSettings = settings;
+        fprintf(stderr, "[arena] %s\n", id.c_str());
+        return true;
+    } catch (const std::exception& e) {
+        fprintf(stderr, "[arena] %s is left out: %s\n", name.c_str(), e.what());
+        return false;
+    }
+}
+
 } // namespace
 
 std::shared_ptr<const Arena> CurrentArena() {
@@ -122,26 +144,13 @@ extern "C" int Port_ArenaBegin(void) {
     const char* const wanted = getenv("PORT_ARENA");
     if (wanted != nullptr && std::string(wanted) == "0") return 0;
     for (const std::string& name : Folders()) {
-        const fs::path folder = fs::u8path(name);
-        std::error_code missing;
-        if (!fs::exists(folder / "arena.json", missing)) continue; // (another kind of mod)
-        try {
-            std::ifstream in(folder / "arena.json", std::ios::binary);
-            const json file = json::parse(in);
-            const std::string id = file.at("id");
-            if (wanted != nullptr && id != wanted) continue;
-            auto arena = std::make_shared<Arena>();
-            Settings settings;
-            arena->id = id, arena->folder = name;
-            Read(folder, file, *arena, settings);
-            gArena = arena, gSettings = settings;
-            fprintf(stderr, "[arena] %s\n", id.c_str());
-            return 1;
-        } catch (const std::exception& e) {
-            fprintf(stderr, "[arena] %s is left out: %s\n", name.c_str(), e.what());
-        }
+        if (UseFolder(name, wanted)) return 1;
     }
     return 0;
+}
+
+bool Mods::UseArena(const std::string& folder) {
+    return UseFolder(folder, nullptr);
 }
 
 extern "C" int Port_ArenaActive(void) {
