@@ -15,6 +15,7 @@
    "weight": 45,
    "learnset": ["karatechop", "dynamicpunch", "submission", "bodyslam", "crunch", "slam", "rockslide", "bellydrum"],
 
+   "announcer": { "sendOut": { "text": { "en": "Oh, it's Chimpanzee!" } } },
    "model": { "file": "chimpanzee.glb", "scale": 78 },
    "cameraDistance": 1.15,
 
