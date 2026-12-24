@@ -872,14 +872,26 @@ s32 func_800191FC(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex) {
 }
 
 // MM AudioThread_GetSamplePosUntilEnd
+s32 Port_AnnouncerVoice_SamplesLeft(void); // PORT: src/port/announcer_voice.h
 s32 func_80019230(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex) {
     s32 loopEnd;
     s32 samplePosInt;
 
+    // PORT: the announcer's channel, while a speech engine says the line
+    if (seqPlayerIndex == 4 && channelIndex == 1 && Port_AnnouncerVoice_SamplesLeft() > 0) {
+        return Port_AnnouncerVoice_SamplesLeft();
+    }
     if (!func_8001926C(seqPlayerIndex, channelIndex, layerIndex, &loopEnd, &samplePosInt)) {
         return 0;
     }
     return loopEnd - samplePosInt;
+}
+
+// PORT: how far the announcer's sequence player is faded down (a battle's exit), for a line a speech engine says
+f32 Port_AnnouncerFade(void) {
+    SequencePlayer *seqPlayer = AUDIO_SEQ_PLAYER(4);
+
+    return seqPlayer != NULL && seqPlayer->enabled ? seqPlayer->fadeVolume : 0.0f;
 }
 
 // Same code as Majora's Mask AudioThread_GetSamplePos; Stadium 2 reaches the player through seqPlayerPtrs.

@@ -33,6 +33,10 @@ std::vector<std::pair<std::string, std::string>> FindLanguageRomsBeside(const st
 // Finds the announcers the player provided (the language ROM, European ROMs beside it or the US ROM `usRom`) and
 // loads the chosen one (gPort.Announcer; PORT_ANNOUNCER=<en|es|de|fr|it>). After LoadLanguageRom.
 void LoadAnnouncer(const std::string& usRom);
+// What the announcer says in line `id` (Port_SubtitleText below), in the text's language and whatever the subtitles
+// setting; "" for a silent one. `kana`: Japanese without kanji. And that language's code.
+std::string AnnouncerScript(uint32_t id, bool kana);
+std::string AnnouncerScriptLanguage();
 // Mobile Stadium's How to play photos, blank in the US and European ROMs, from a Japanese ROM beside the US one
 // `usRom` (unless the Japanese ROM is the language ROM: its own are used). After LoadLanguageRom; "" when loaded,
 // else why not

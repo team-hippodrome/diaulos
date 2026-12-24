@@ -3503,7 +3503,7 @@ class LauncherWindow : public Ship::GuiWindow {
             Fit(cx, oy + 5, ox - cx - 8, name, gFonts.body);
             const int c = Choice(id, labels, chosen, ox, oy, bw);
             Hint(cx, oy + 30, x + w - 14 - cx, 40, hint);
-            oy += 74;
+            oy += 68;
             return c;
         };
         {
@@ -3532,6 +3532,14 @@ class LauncherWindow : public Ship::GuiWindow {
                 changed = true;
             }
         }
+        {
+            const int c = option(Tr("Original announcer"), Tr("Replace: your computer's own voice says every line."), "snd-announcer",
+                                 { Tr("Keep"), Tr("Replace") }, CVarGetInteger("gAnnouncer.ReplaceAll", 0) != 0 ? 1 : 0, 72);
+            if (c >= 0) {
+                CVarSetInteger("gAnnouncer.ReplaceAll", c); // (applied when the game starts: ApplyAnnouncerVoice)
+                changed = true;
+            }
+        }
 
         // defaults
         const float by = y + h - 40;
@@ -3543,6 +3551,7 @@ class LauncherWindow : public Ship::GuiWindow {
             CVarSetInteger("gSound.On", 1);
             CVarSetInteger("gSound.MuteInBackground", 0);
             CVarSetInteger("gSound.Delay", 0);
+            CVarSetInteger("gAnnouncer.ReplaceAll", 0);
             changed = true;
         }
         Fit(lx + 104, by + 7, w - 132, Tr("Stereo or mono: the game's own Options menu."), gFonts.small, Theme::dim);

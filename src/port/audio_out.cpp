@@ -16,6 +16,7 @@
 // PORT_AUDIO_DUMP=<file> writes everything the AI accepts as raw 16-bit stereo PCM at the AI rate (host byte
 // order; the rate is printed as "[audio] rate"), plus <file>.frames with the VI frame of each buffer.
 #include <SDL3/SDL.h>
+#include "announcer_voice.h"
 #include "sound_settings.h"
 
 #include <algorithm>
@@ -26,6 +27,7 @@
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <vector>
 #include "DiaulosPort.h"
 
 extern "C" double Port_Speed();
@@ -311,6 +313,14 @@ int32_t port_osAiSetNextBuffer(void* buf, uint32_t size) {
         gCur = size;
     } else {
         gNext = size;
+    }
+    // The announcer's line, if a speech engine says it. On a copy: the driver reads its buffers back for its random
+    // numbers (func_800194A0), which must not depend on the voice.
+    if (Port_AnnouncerVoice_Active()) {
+        static std::vector<int16_t> mixed;
+        mixed.assign((const int16_t*)buf, (const int16_t*)buf + size / 2);
+        Port_AnnouncerVoice_Mix(mixed.data(), size / 4, gFreq);
+        buf = mixed.data();
     }
     Dump(buf, size);
     Output(buf, size);
