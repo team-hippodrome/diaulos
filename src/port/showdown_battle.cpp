@@ -42,6 +42,7 @@
 #include "replay_steer.h"
 #include "showdown_player.h"
 #include "showdown_replay.h"
+#include "mods.h"
 #include "showdown_rules.h"
 
 using nlohmann::json;
@@ -134,10 +135,12 @@ class Simulator {
         }
         const char* node = getenv("PORT_SHOWDOWN_NODE");
         const std::string script = Utf8(dir / "pokemon-showdown");
-        const char* args[] = { node != nullptr && *node ? node : "node", script.c_str(), "simulate-battle",
-                               "--skip-build", nullptr };
+        const std::string mods = Mods::SimulatorScript(Utf8(Folder()));
+        std::vector<const char*> args = { node != nullptr && *node ? node : "node" };
+        if (!mods.empty()) args.insert(args.end(), { "--require", mods.c_str() });
+        args.insert(args.end(), { script.c_str(), "simulate-battle", "--skip-build", nullptr });
         SDL_PropertiesID props = SDL_CreateProperties();
-        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args);
+        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args.data());
         SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_APP);
         SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
         SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_INHERITED);
@@ -1311,6 +1314,7 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.rulesFile = s.resuming ? sResume.value("rules", "") : rulesFile != nullptr ? rulesFile : "";
     sRules = {};
     if (std::string problem; !s.rulesFile.empty() && !ShowdownRules::Load(s.rulesFile, sRules, problem)) Crash(problem, false);
+    Mods::Apply(sRules);
     if (const char* fuzz = getenv("PORT_SHOWDOWN_FUZZ"); fuzz != nullptr && *fuzz && !s.resuming) {
         Fuzz((uint32_t)strtoul(fuzz, nullptr, 0));
     }
@@ -1521,7 +1525,7 @@ int Port_ShowdownBattle_SpeciesType(int species, int second, int own) {
 }
 
 const char* Port_ShowdownBattle_SpeciesName(int species) {
-    return Port_ShowdownBattle_NoModel(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : nullptr;
+    return sRules.speciesStandIns.count(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : nullptr;
 }
 
 const char* Port_ShowdownBattle_MoveName(int move) {
@@ -1529,7 +1533,7 @@ const char* Port_ShowdownBattle_MoveName(int move) {
 }
 
 int Port_ShowdownBattle_NoModel(int species) {
-    return sRules.speciesStandIns.count(species) != 0;
+    return sRules.speciesStandIns.count(species) != 0 && !Port_ModHasModel(species);
 }
 
 int Port_ShowdownBattle_NoAnimation(int shown) {
@@ -1625,6 +1629,7 @@ void Port_ShowdownBattle_End(void) {
 
 void Port_ShowdownBattle_AfterResults(void) {
     sRules.speciesStandIns.clear();
+    Mods::Unbind();
     sRules.moveStandIns.clear();
 }
 

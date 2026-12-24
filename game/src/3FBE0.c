@@ -3,6 +3,7 @@
 #include "4C2E0.h"
 #include "615D0.h"
 #include "C180.h"
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "showdown_battle.h"
 #include "enhancements/hue_choice.h" // PORT: hue choice hook
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
@@ -98,6 +99,10 @@ void *Port_ModelAnimationBank(void *asset, s32 arg) {
 s32 ModelAnim_SetAnimation(S1_unk_D_86002F58_004_000 *object, s32 animation) {
     s32 result = 0;
     SceneAnimationBank *bank;
+    if (animation != -1 && Port_ModHasModel(object->modelId)) { // PORT: a mod's model has clips of its own (src/port/mods.h)
+        ModelAnim_BindTransformCurve(object, (s16)animation, Port_ModCurve(object->modelId, animation), 0x10000);
+        return 1;
+    }
     if (object->unk_000.unk_0C != NULL) {
         if (((SceneAnimationAsset *)object->unk_000.unk_0C)->entry != NULL) {
             bank = Port_SceneAnimationBank(object->unk_000.unk_0C, 0);
@@ -120,6 +125,11 @@ s32 ModelAnim_SetResourceAnimation(SceneLoadContext *resource, u8 *object, s32 a
     SceneAnimationAsset *asset;
     SceneAnimationBank *bank;
     S1_unk_D_86002F58_004_000_040 *channel;
+    // PORT: a mod's model has clips of its own (src/port/mods.h)
+    if (animation != -1 && Port_ModHasModel(((S1_unk_D_86002F58_004_000 *)object)->modelId)) {
+        ModelAnim_BindTransformCurve((S1_unk_D_86002F58_004_000 *)object, (s16)animation, Port_ModCurve(((S1_unk_D_86002F58_004_000 *)object)->modelId, animation), 0x10000);
+        return 1;
+    }
     asset = (SceneAnimationAsset *)((S1_unk_D_86002F58_004_000 *)object)->unk_000.unk_0C;
     bank = Port_SceneAnimationBank(asset, 0);
     channel = &((S1_unk_D_86002F58_004_000 *)object)->unk_040;
@@ -153,7 +163,7 @@ s32 ModelAnim_SetEventTrack(void *arg0, s32 arg1) {
     SceneAnimationBank *result;
     data = (SceneAnimationAsset *)((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_0C;
     result = Port_SceneAnimationBank(data, 0);
-    if (arg1 == -1) {
+    if (arg1 == -1 || Port_ModHasModel(((S1_unk_D_86002F58_004_000 *)arg0)->modelId)) { // PORT: nor has a mod's model any
         ModelAnim_ClearEventTrack(arg0);
     } else if (arg1 < result->eventCount) {
         ModelAnim_BindEventTrack(arg0, (s16)arg1, (uintptr_t)result->eventTracks[arg1]);

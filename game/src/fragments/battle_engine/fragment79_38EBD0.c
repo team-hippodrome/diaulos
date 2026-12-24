@@ -1,3 +1,4 @@
+#include "mods.h" // PORT: Pokémon from outside the game
 #include "global.h"
 #include "fragment79.h"
 
@@ -57,14 +58,21 @@ void func_8411F400(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1) { // PORT: 
     index = func_8411E1F8(arg1);
     // FAKE: the (u32) round trip on D_84193DD0; diff score 20 without it.
     SceneObject_SetModelVariant(node, arg1->displayObject.modelId, *(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x14));
-    ModelAnim_SetResourceAnimation(arg1->unk_5C0, node, 0);
-    ModelAnim_SetFrame(node, *(s16 *)(arg1->unk_668 + 0x10));
+    // PORT: a mod's Pokémon has its idle clip anywhere, and a camera of its own (func_8411F4F4)
+    ModelAnim_SetResourceAnimation(arg1->unk_5C0, node, Port_ModHasModel(arg1->unk_658) ? arg1->animationRecords[0x139C] : 0);
+    ModelAnim_SetFrame(node, Port_ModHasModel(arg1->unk_658) ? 0 : *(s16 *)(arg1->unk_668 + 0x10));
     node[2] &= ~0x40;
     Vec3f_SetComponentsDuplicate((f32 *)(node + 0x24), 0.0f, 0.0f, 0.0f);
 }
 
 extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
 void func_8411F4F4(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1) {
+    f32 distance;
+    s16 turn;
+    if (Port_ModBattlePortrait(arg1->unk_658, func_8411E1F8(arg1), &arg0->unk_60.at.x, &distance, &turn)) { // PORT: a mod's Pokémon
+        Camera_ComputeEyeFromAngles(&arg0->unk_60.at, &arg0->unk_60.eye, distance, 0x500, turn);
+        return;
+    }
     Vec3f_SetComponentsDuplicate(&arg0->unk_60.at.x, *(f32 *)(arg1->unk_668 + 8), *(f32 *)(arg1->unk_668 + 0xC), 0.0f);
     Camera_ComputeEyeFromAngles(&arg0->unk_60.at, &arg0->unk_60.eye, *(f32 *)(arg1->unk_668 + 4) /* PORT: an f32 (was read as s32) */, *(s16 *)(arg1->unk_668 + 0), *(s16 *)(arg1->unk_668 + 2));
 }
