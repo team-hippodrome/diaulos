@@ -5,6 +5,9 @@
 extern void _bzero(void *, s32);
 
 
+/* Allocates (from pool arg0 when arg1 is NULL) and zeroes a 0xAA8-byte model library load table: 227 12-byte entries
+ * that func_80071984 fills per model library file it loads, plus the total bytes loaded at 0xAA4. Returns the table.
+ * Operation fully determined by the body. */
 // PORT: MainPool_AllocAligned is declared in main_pool.h
 void *ModelLibrary_InitLoadTable(void *arg0, void *arg1) { // PORT: pointers (were s32); host size of the table
     if (arg1 == NULL) {
@@ -40,6 +43,11 @@ void func_80071984(void *arg0, s32 arg1) {
     ((unk_func_80071984 *)arg0)->unk_AA4 += delta;
 }
 
+/*
+ * Calls func_80071984(arg0, value) for each s16 in the list arg1, stopping at the first negative entry.
+ * Called by func_82400704 (//@src/fragments/my_room/fragment13_EE5B0.c) and func_86004FDC
+ * (//@src/fragments/hitmontop_game/fragment47_24AE60.c).
+ */
 void func_80071A40(void *arg0, s16 *arg1) {
     s16 *ptr;
 
@@ -50,6 +58,10 @@ void func_80071A40(void *arg0, s16 *arg1) {
     }
 }
 
+/*
+ * For arg1 in 0-0xE2, returns the unk_04 field of entry arg1 in the table at arg0 when it is nonzero; otherwise returns 0.
+ * Called by func_82400704 (//@src/fragments/my_room/fragment13_EE5B0.c).
+ */
 s32 func_80071AA0(void *arg0, s32 arg1)
 {
   s32 temp_v1;
@@ -68,6 +80,12 @@ s32 func_80071AA0(void *arg0, s32 arg1)
   return 0;
 }
 
+/*
+ * For arg1 in 0-0xE2, returns the unk_00 field of entry arg1 in the table at arg0 when it is nonzero; otherwise returns 0.
+ * Callers: func_824001C0 (//@src/fragments/my_room/fragment13_EE0A0.c), func_824005D8 (//@src/fragments/my_room/fragment13_EE5B0.c),
+ * func_86002470 (//@src/fragments/hitmontop_game/fragment47_2471D0.c), func_8600520C (//@src/fragments/hitmontop_game/fragment47_24AE60.c)
+ * and one caller with no name in fragment47_24AE60.c.
+ */
 void *func_80071ADC(void *arg0, s32 arg1) {
     void *value;
 

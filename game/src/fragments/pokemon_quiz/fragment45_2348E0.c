@@ -414,7 +414,7 @@ s32 func_8AB104FC(s32 mode) {
             D_8AB17444 = 0;
             _bzero(D_8AB17260, 256);
             D_8AB12694++;
-            if (D_8AB12694 >= 269) {
+            if (D_8AB12694 >= US_JP(269, 274)) {
                 D_8AB12694 = 0;
             }
             for (i = 0; i < 4; i++) {
@@ -423,6 +423,11 @@ s32 func_8AB104FC(s32 mode) {
             D_8AB1725C->status |= 1;
             D_8AB11D00->status &= ~1;
             func_8AB04AE4();
+#ifdef VERSION_EU
+            D_eu_8AB175A8->unk_02 |= 2;
+            D_eu_8AB175AC->unk_02 |= 2;
+            D_eu_8AB175B0->unk_02 |= 2;
+#endif
             func_8004C594(2, D_8AB12694);
             break;
         case 1:
@@ -472,13 +477,25 @@ s32 func_8AB1075C(s32 arg0) {
     s32 result;
     s16 handled;
     s16 parameter;
+#ifdef VERSION_JP
+    s32 *frames = &D_8AB17448;
+#endif
 
     result = 67;
     switch (arg0) {
     case 0:
         TextPanels_UpdateVisibility();
         D_8AB1269C = 20;
+#ifdef VERSION_EU
+        D_eu_8AB175A8->unk_02 &= 0xFFFD;
+        D_eu_8AB175AC->unk_02 &= 0xFFFD;
+        D_eu_8AB175B0->unk_02 &= 0xFFFD;
+#endif
+#ifdef VERSION_JP
+        *frames = 0;
+#else
         D_8AB17448 = 0;
+#endif
         break;
     case 1:
         // 0 while no choice row was taken this frame, 1 once a row was taken or the
@@ -523,11 +540,19 @@ s32 func_8AB1075C(s32 arg0) {
         }
         TextHighlight_AnimateScales();
         func_8AB04038();
+#ifdef VERSION_JP
+        // *frames counts frames and Display_GetRefreshRate returns the refresh rate (60 or
+#else
         // D_8AB17448 counts frames and Display_GetRefreshRate returns the refresh rate (60 or
+#endif
         // 50), so this ticks the countdown four times a second. func_8AB09BD8 runs the
         // same countdown.
         //@src/fragments/45/fragment45_22AB80.c
+#ifdef VERSION_JP
+        if ((*frames % (60 / 4)) == 0) {
+#else
         if ((D_8AB17448 % (Display_GetRefreshRate() / 4)) == 0) {
+#endif
             D_8AB1269C -= 1;
             if (D_8AB1269C < 0) {
                 D_8AB1269C = 0;
@@ -546,7 +571,11 @@ s32 func_8AB1075C(s32 arg0) {
                 handled = 1;
             }
         }
+#ifdef VERSION_JP
+        if ((*frames % ((60 / 4) * 2)) == 0) {
+#else
         if ((D_8AB17448 % ((Display_GetRefreshRate() / 4) * 2)) == 0) {
+#endif
             parameter = D_8AB1269C / 2 + 1;
             if (handled == 0) {
                 func_8AB00BA4(0x65, parameter, 0);
@@ -555,7 +584,11 @@ s32 func_8AB1075C(s32 arg0) {
         if (handled == 1) {
             result = func_8AB10AD0(0);
         }
+#ifdef VERSION_JP
+        *frames += 1;
+#else
         D_8AB17448 += 1;
+#endif
         break;
     case 2:
         break;
@@ -626,11 +659,20 @@ s32 func_8AB10AD0(s32 arg0) {
             UiColor_Set(&D_8AB12CB0[0].sprite.colR, 0x1E82FF80);
             D_8AB12CB0[0].sprite.node.entry = 1;
         }
+#ifdef VERSION_EU
+        D_eu_8AB175A8->unk_02 |= 2;
+        D_eu_8AB175AC->unk_02 |= 2;
+        D_eu_8AB175B0->unk_02 |= 2;
+#endif
         break;
     case 1:
         *counter += 1;
         TextHighlight_AnimateScales();
+#ifdef VERSION_JP
+        if (*counter == 60 / 4) {
+#else
         if (*counter == Display_GetRefreshRate() / 4) {
+#endif
             func_8AB00BA4(0x66, 0, 0);
         }
         if (*counter >= 0x1F) {
@@ -721,6 +763,11 @@ s32 func_8AB10F14(s32 arg0) {
         }
         D_8AB11D00->status |= 1;
         func_8AB04AE4();
+#ifdef VERSION_EU
+        D_eu_8AB175A8->unk_02 |= 2;
+        D_eu_8AB175AC->unk_02 |= 2;
+        D_eu_8AB175B0->unk_02 |= 2;
+#endif
         Audio_PlayMusic(7);
         D_8AB17380->status |= 1;
         func_8AC06400(D_8AB17388, D_8AB17380);

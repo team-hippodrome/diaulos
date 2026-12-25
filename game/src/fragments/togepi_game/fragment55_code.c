@@ -2211,7 +2211,7 @@ void func_867043AC(s32 arg0, S1_GraphNode *arg1) { // PORT: arg1 is the object n
                             gStage55MainState.unk64 = 0;
                         }
                     }
-                    if (*((u8 *)D_8670FEB0 + 0x2180) == 4) {
+                    if (*((u8 *)D_8670FEB0 + US_JP(0x2180, 0x2018)) == 4) {
                         func_87F0C930(D_8670FEB8);
                     } else {
                         Fragment64_StartPlayerPanel(&D_8670D8B8, D_8670FEB0, 8, PI(&D_86728408x[0], 0x44),
@@ -3839,7 +3839,7 @@ extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 void Stage55_RunStage(void) {
     s32 index;
     StageLoader_RunFrames(2);
-    if (*((u8 *)D_8670FEB0 + 0x2180) == 4) {
+    if (*((u8 *)D_8670FEB0 + US_JP(0x2180, 0x2018)) == 4) {
         D_8670BE84 = 2773;
         D_8670BE80 = -32764;
         gStage55MainState.unk1C = 1610.0f;
@@ -3909,7 +3909,7 @@ s32 func_8670A96C(s32 arg0, u8 *arg1) {
     void *sp24; // PORT: a pointer (was 32-bit)
 
     D_8670FEB0 = arg1;
-    if (M2C_FIELD(D_8670FEB0, u8 *, 0x2180) == 4) {
+    if (M2C_FIELD(D_8670FEB0, u8 *, US_JP(0x2180, 0x2018)) == 4) {
         Audio_HandleEngineCommand(0xFFF);
     }
     main_pool_push_state(0x4D523033);

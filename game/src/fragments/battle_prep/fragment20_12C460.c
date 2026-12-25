@@ -1045,7 +1045,7 @@ void func_82605EF4(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
         }
     }
     for (i = 0; i < 2; i++) {
-        d[6 + i] = *(s16 *)(pool + 0x900 + i * 2);
+        d[6 + i] = *(s16 *)(pool + US_JP(0x900, 0x8A0) + i * 2);
     }
 }
 /* mkdraft:func_82605EF4 end */

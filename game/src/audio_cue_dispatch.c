@@ -5,6 +5,8 @@
 #include "audio_lib.h" // PORT: Audio_PlayEnhancementMenuSound
 
 
+/* Plays sound cue `arg0`: maps it to a sound id (some pick one of three at
+ * random) or to a special action such as stopping a cue. */
 void Audio_PlayCue(u32 arg0) {
     s32 cue;
     union { u8 *bank; s32 stop_id; } scratch;
@@ -232,7 +234,7 @@ legacy:
 scratch.bank = &D_800901B4;
 if (D_80090B80 != 1) {
 AudioThread_QueueCmdS32(0x82010000, 0);
-AudioThread_QueueCmdF32(0x41010000, 0.63f);
+AudioThread_QueueCmdF32(0x41010000, US_JP(0.63f, 0.7f));
 AudioThread_ScheduleProcessCmds();
 AudioThread_QueueCmdS32(0xF8000000, 0);
 AudioThread_QueueCmdS32(0xF8000000, 0);

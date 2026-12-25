@@ -220,6 +220,7 @@ void func_8AF0C1D8(void *arg0) {
         func_8004C54C(0x39, D_8AF2E8EC);
         func_8004C54C(0x3A, D_8AF2E8EC);
     }
+#ifndef VERSION_JP
     if (func_8AF00020() == 0) {
         func_8004C54C(0x36, &D_8AF292A8);
         func_8004C54C(0x3A, &D_8AF292AC);
@@ -229,6 +230,7 @@ void func_8AF0C1D8(void *arg0) {
             func_8004C54C(0x39, &D_8AF292B8);
         }
     }
+#endif
     func_8004C594(3, D_8AF2ED04);
     UI_TEXT(D_8AF2E8C4)->archive = 0x3B;
     if (*(u8 *)((u8 *)arg0 + 0xA) == 1) {
@@ -711,11 +713,13 @@ void func_8AF0D704(void) {
         case 1:
             UI_TEXT(D_8AF2E8DC)->entry = 269;
             UI_TEXT(D_8AF2E8E0)->entry = 270;
+#ifndef VERSION_JP
             if (func_8AF00020()) {
                 D_8AF2E8E0->status |= 2;
             } else {
                 D_8AF2E8E0->status &= ~2;
             }
+#endif
             break;
     }
 }
@@ -797,9 +801,11 @@ void func_8AF0D7C8(void) {
         UI_IMAGE(D_8AF2E8D8)->archive = 0xBE;
         UI_IMAGE(D_8AF2E8D8)->entry = 0;
     }
+#ifndef VERSION_JP
     if (func_8AF00020() == 0) {
         D_8AF2E8D8->status &= ~1;
     }
+#endif
     Icon_LoadForPokemon((void *)D_8AF2ED08, D_8AF2D302, 0);
     D_8AF2ED00 = Pokemon_GetType1((u8)D_8AF2D302 /* PORT: low byte */);
     D_8AF2ED02 = Pokemon_GetType2((u8)D_8AF2D302 /* PORT: low byte */);
@@ -856,6 +862,7 @@ void func_8AF0D7C8(void) {
     D_8AF2E8AC = (void *)func_8AC06D8C(page, 0x6D615F77);
     D_8AF2E894 = D_8AF2E8A4->x;
     D_8AF2E896 = D_8AF2E8A4->y;
+#ifndef VERSION_JP
     D_8AF2F98C = func_8AC06D8C(page, 0x4F594147);
     if (func_8AF00020() != 0) {
         UI_TEXT(D_8AF2F98C)->archive = 0x3B;
@@ -864,6 +871,7 @@ void func_8AF0D7C8(void) {
         UI_TEXT(D_8AF2F98C)->archive = 0x3B;
         UI_TEXT(D_8AF2F98C)->entry = 0x10D;
     }
+#endif
     func_8AC05ED4(page, 0x79613175, D_8AF2EA28);
     func_8AC05ED4(page, 0x79613173, D_8AF2EAA0);
     func_8AC05ED4(page, 0x79613275, D_8AF2EB18);

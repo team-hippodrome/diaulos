@@ -10,16 +10,16 @@ typedef struct AreaSelectAnimKeys {
 } AreaSelectAnimKeys; // size = 0x8
 
 typedef struct AreaSelectContext {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ u8 *unk_04; // PORT: a pointer, ResourceManager_LoadImage(6) (was s32: the main menu backdrop drew from a truncated address)
-    /* 0x08 */ u8 *unk_08;
-    /* 0x0C */ u8 *unk_0C;
-    /* 0x10 */ u8 *unk_10;
-    /* 0x14 */ u8 *unk_14;
-    /* 0x18 */ u8 *unk_18;
-    /* 0x1C */ void *unk_1C;
-    /* 0x20 */ void *unk_20;
-    /* 0x24 */ s16 unk_24;
+    /* 0x00 */ s32 selectedArea;
+    /* 0x04 */ u8 *backdrop; // PORT: a pointer, ResourceManager_LoadImage(6) (was s32: the main menu backdrop drew from a truncated address)
+    /* 0x08 */ u8 *maikoLayout;
+    /* 0x0C */ u8 *gbCheckLayout;
+    /* 0x10 */ u8 *mainUiLayout;
+    /* 0x14 */ u8 *messageUiLayout;
+    /* 0x18 */ u8 *subMenuUiLayout;
+    /* 0x1C */ void *maikoUiTree;
+    /* 0x20 */ void *outputCtx;
+    /* 0x24 */ s16 resumeSuspendFlag;
     /* 0x26 */ s16 unk_26; // PORT: sMaikoSlideOutFlag on the N64 (AreaSelect_InitContext clears 0x28 bytes; func_822087xx sets it)
 } AreaSelectContext; // PORT: sAreaSelectContext (fragment17_10F9E0.c sSlideState)
 
@@ -55,14 +55,14 @@ typedef struct AreaSelectTextureHeaderShort {
 } AreaSelectTextureHeaderShort;
 
 typedef struct AreaSelectGbPortEntry {
-    /* 0x00 */ u8 unk_00; // func_8005D8CC(port)
-    /* 0x01 */ u8 unk_01; // func_8005D92C(port)
-    /* 0x02 */ u8 unk_02; // func_8005D948(port)
-    /* 0x03 */ u8 unk_03; // func_8005DDD4(port)
+    /* 0x00 */ u8 saveState; // func_8005D8CC(port)
+    /* 0x01 */ u8 gameId; // func_8005D92C(port): 1..4=Gen 1, 5..6=Gold/Silver, 7=Crystal
+    /* 0x02 */ u8 partyCount; // func_8005D948(port)
+    /* 0x03 */ u8 savedAtPokemonCenter; // func_8005DDD4(port)
     /* 0x04 */ u8 connected; // bit `port` of func_800060E8's controller bits
     /* 0x05 */ u8 status; // AreaSelect_GetGbPortStatus(entry)
-    /* 0x06 */ u16 unk_06; // first halfword of GbSave_GetTrainerIdAndName's buffer
-    /* 0x08 */ s8 name[12]; // string after it
+    /* 0x06 */ u16 trainerId; // first halfword of GbSave_GetTrainerIdAndName's buffer
+    /* 0x08 */ s8 name[12]; // trainer name string after ID
 } AreaSelectGbPortEntry;
 
 typedef struct { u8 pad[4]; } F82201960_Blob;
@@ -165,12 +165,19 @@ typedef struct AreaSelectFadeRenderState {
 } AreaSelectFadeRenderState;
 
 typedef struct AreaSelectChoiceEntry {
-    s32 enabled;
-    u8 unk_04[24];
-} AreaSelectChoiceEntry;
+    /* 0x00 */ s32 enabled;
+    /* 0x04 */ s32 isGate;
+    /* 0x08 */ s32 flipCursor;
+    /* 0x0C */ Vec2s cursorPos;
+    /* 0x10 */ Vec2s exitOffset;
+    /* 0x14 */ s16 upNeighbor;
+    /* 0x16 */ s16 downNeighbor;
+    /* 0x18 */ s16 leftNeighbor;
+    /* 0x1A */ s16 rightNeighbor;
+} AreaSelectChoiceEntry; // size = 0x1C
 // PORT: the six choice records run from sAreaCursorEntries on over D_8220DF10 and D_8220DF64, which the data lifter keeps
 // apart (the decomp sizes sAreaCursorEntries as one record). Read them from fragment17's loaded image, where they are
-// contiguous: unk_04 stays big-endian there (read with Port_ReadBE16/32), and AreaSelect_InitCursor sets every enabled word
+// contiguous: every field after enabled stays big-endian there (read with Port_ReadBE16/32), and AreaSelect_InitCursor sets every enabled word
 // natively before it is read.
 #define sAreaCursorEntries ((AreaSelectChoiceEntry *)Memmap_GetFragmentVaddr(0x8220DEF4))
 
@@ -200,23 +207,14 @@ typedef struct AreaSelectCursorModelRecord {
     void *unk_16C; // PORT: a texture (was u8[4]); the N64 names it sCursorShadowTexture and sCursorSpriteTexture for entries 0 and 1
 } AreaSelectCursorModelRecord;
 
-typedef struct {
-    f32 unk00;
-    f32 unk04;
-    f32 unk08;
-    f32 unk0C;
-    f32 unk10;
-    f32 unk14;
-} Unk18;
-
-typedef struct Fragment17SpriteSlot {
-    f32 center_x;
-    f32 center_y;
-    f32 scale_x;
-    f32 scale_y;
-    u32 unk_10;
-    u32 unk_14;
-} Fragment17SpriteSlot;
+typedef struct AreaSelectBurstParticle {
+    /* 0x00 */ f32 center_x;
+    /* 0x04 */ f32 center_y;
+    /* 0x08 */ f32 scale_x;
+    /* 0x0C */ f32 scale_y;
+    /* 0x10 */ f32 vel_x;
+    /* 0x14 */ f32 vel_y;
+} AreaSelectBurstParticle; // size = 0x18
 
 typedef struct AreaSelectConfirmBurstHeader {
     /* 0x00 */ s16 state;
@@ -238,7 +236,7 @@ typedef struct F17GlintBurst {
     /* 0x0C */ u8 color[3];
     /* 0x0F */ u8 color2[3];
     /* 0x12 */ u8 unk_12[6]; // 0x14 held the texture on the N64
-    /* 0x18 */ Fragment17SpriteSlot glints[16];
+    /* 0x18 */ AreaSelectBurstParticle glints[16];
 } F17GlintBurst;
 
 typedef struct AreaSelectSuspendPromptHeader {
@@ -275,10 +273,10 @@ typedef struct AreaSelectSuspendPanel {
     s16 mode;
     s16 state;
     s16 counter;
-    Vec2s pair_06;
-    Vec2s pair_0A;
+    Vec2s size;
+    Vec2s offset;
     Vec2s startOffset;
-    Vec2s pair_12;
+    Vec2s pos;
 } AreaSelectSuspendPanel;
 
 typedef struct AreaSelectSuspendPromptPrefix {

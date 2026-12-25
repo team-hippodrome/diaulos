@@ -271,6 +271,7 @@ forever:
     goto forever;
 }
 
+/* Sets the framebuffer (uncached) and size that the crash screen draws to. */
 void crash_screen_set_framebuffer(s32 arg0, s32 arg1, s32 arg2) {
     s32 *arg1p = &arg1;
     s32 *arg2p = &arg2;

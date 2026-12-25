@@ -95,6 +95,8 @@ void Model_AdjustTextureColors(SceneTextureModel *model, S1_arg1_func_80010CA8 a
     }
 }
 
+/* Decodes the PRESJPEG image arg3 into arg1, or into a new block from sub-pool arg0 when arg1 is NULL.
+ * On failure the pool is reset to its previous size and NULL is returned. */
 void *Jpeg_AllocAndDecodeImage(void *arg0, void *arg1, s32 arg2, CandidateJpegHeader *arg3) {
     void *sp1C;
     s32 sp18;
@@ -120,6 +122,8 @@ void *Jpeg_AllocAndDecodeImage(void *arg0, void *arg1, s32 arg2, CandidateJpegHe
     return sp1C;
 }
 
+/* Decompresses the PERS-SZP (Yay0) file arg3 into arg1, or into a new block from sub-pool arg0
+ * when arg1 is NULL. Returns the destination. */
 u8 *Yay0_AllocAndDecompressFragment(void *arg0, u8 *arg1, s32 arg2, u8 *arg3) {
     u8 *var_a1;
     u8 *sp1C;
@@ -136,6 +140,8 @@ u8 *Yay0_AllocAndDecompressFragment(void *arg0, u8 *arg1, s32 arg2, u8 *arg3) {
     return var_a1;
 }
 
+/* Copies arg4 bytes from arg2 + arg3 into arg1, or into a new block from sub-pool arg0 when arg1 is NULL.
+ * Returns the destination. */
 void *Asset_AllocAndCopyFragment(void *arg0, void *arg1, u8 *arg2, s32 arg3, u32 arg4) { // PORT: arg2 is the buffer (was s32)
     void *var_a0;
     void *sp1C;
@@ -174,6 +180,8 @@ void *Fragment_LoadResourceFromRomRange(void *pool, void *destination, u32 start
     return result;
 }
 
+/* Relocates fragment arg2 with id arg1 inside sub-pool arg0, then sets the pool's used size to end
+ * just past the fragment's sizeInRam. Same body as Fragment_RelocateAndCommit in //@src/4420.c */
 // PORT: a model blob's pointer words are rewritten to its pseudo base (Port_RelocateDataBlob) before the relocation
 // table is released by the pool reset, as in Stadion's Fragment_RelocateAndCommit
 void Fragment_RelocateAndCommitResource(S1_MainPoolState* arg0, u32 arg1, S1_Fragment* arg2) {
@@ -184,12 +192,18 @@ void Fragment_RelocateAndCommitResource(S1_MainPoolState* arg0, u32 arg1, S1_Fra
     MainPool_ResetStateToOffset(arg0, ((uintptr_t)arg2 + arg2->sizeInRam) - (uintptr_t)arg0->listHeadR);
 }
 
+/* Loads archive entry `arg3` of archive header `arg2` into sub-pool `arg0`/`arg1` with Fragment_LoadResourceFromRomRange: the ROM range starts at
+ * the entry offset (arg3[0]) plus the archive ROM base (arg2[1]) and spans the entry size (arg3[1]).
+ * Called by BinArchive_LoadFileToPool when the entry is not resident or cached. */
 void *BinArchive_LoadEntryFromRom(void *arg0, void *arg1, S1_BinArchive *arg2, S1_BinArchiveFile4420 *arg3, u8 *arg4, s32 arg5) {
     u32 sum1 = arg3->offset + arg2->romStart;
     u32 sum2 = sum1 + arg3->size;
     return Fragment_LoadResourceFromRomRange(arg0, arg1, sum1, sum2, arg4, arg5);
 }
 
+/* Returns file arg3 of the BinArchive at arg2: its address when the archive is resident in RAM,
+ * its cached copy if it has one, or loads it into sub-pool arg0 (or arg1) and caches it.
+ * Loaded "FRAGMENT" files are relocated with Fragment_RelocateAndCommitResource. */
 // PORT: typed through S1_BinArchive and its file table (were raw offsets from s32 addresses). The file's cached copy
 // is a handle (Port_PtrToHandle), as in 4420.c's func_80004A40.
 void *BinArchive_LoadFileToPool(void *arg0, void *arg1, void *arg2, s32 arg3, u8 *arg4, s32 arg5) {
@@ -422,6 +436,8 @@ void Fragment_ProcessGeoLayoutList(S1_MemoryBlock* arg0, S1_arg1_func_80019420* 
     }
 }
 
+/* Loader thread request kind 1: loads model file message->id from the model archive into the request's
+ * buffer and processes its geo layout. Stores the result in message->data. */
 void SceneLoader_LoadModel(SceneWorkerMessageLoad *message) {
     void *fragment; // PORT: a pointer (was s32)
     s32 buffer;
@@ -473,6 +489,8 @@ void PokeIcon_LoadResourceList(SceneWorkerMessageLoad *message) {
 
 /* mkdraft:SceneLoader_LoadAnimation begin */
 
+/* Loader thread request kind 4: DMAs animation record message->id from the animation archive, then loads
+ * and decompresses its curves into the request's animation buffer. */
 // Loads an animation file. D_80126F1C is an archive (header and table only) whose files are archives themselves; the
 // request's id picks the nested archive and its buffer field the file in it. The file starts with the offset of its
 // curve header (unk_func_8004186C), whose words at +0xC..+0x18 are file-relative offsets that become addresses here.
@@ -549,6 +567,9 @@ void SceneLoader_LoadAnimation(void *arg0)
 }
 /* mkdraft:SceneLoader_LoadAnimation end */
 
+/* Loader thread request kind 8: loads file `id` of the image archive (D_80126F28) through its 0xF000-byte
+ * buffer into the request's destination; sets data, or NULL.
+ * Unreachable in US: kind-8 image requests are only queued by SceneLoader_RequestImageLoad, which has no static callers. */
 // PORT: arg0 is a SceneLoadResult (its id at +2, data at +0xC, destination at +0x14), typed (was raw offsets)
 void SceneLoader_LoadImage(void *arg0) {
     SceneLoadResult *message = arg0;
@@ -562,6 +583,8 @@ void SceneLoader_LoadImage(void *arg0) {
     message->data = NULL;
 }
 
+/* Asset loader thread: receives load requests on D_80126F00, runs the handler for the request kind
+ * (1 model, 2 resource list, 4 animation, 8 image) and replies on the request's queue. */
 void SceneLoader_ThreadMain(void *arg0) {
     OSMesg msg;
     OSMesgQueue *queue;
@@ -581,6 +604,7 @@ void SceneLoader_ThreadMain(void *arg0) {
     }
 }
 
+/* Creates the asset loader request queue and starts SceneLoader_ThreadMain at priority 10. */
 void SceneLoader_StartThread(void) {
     osCreateMesgQueue(&D_80126F00, &D_80126EE0, 8);
     osCreateThread(&D_80126530, 7, SceneLoader_ThreadMain, NULL, &D_80126EE0, 0xA);
@@ -692,11 +716,18 @@ void PokeIcon_InitResourceArchives(void) {
     Fragment_Load(((((u32)D_81000000 & 0x0FF00000) >> 20) - 0x10), fragment26_ROM_START, fragment27_ROM_START);
 }
 
+/* Opens ROM archive 8 as the loader's image archive (used by request kind 8) and allocates its
+ * 0xF000-byte file buffer.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 void SceneLoader_OpenImageArchive(void) {
     D_80126F28 = BinArchive_Open(RomTable_GetArchiveAddress(8), 0, 1, 1);
     D_80126F2C = main_pool_alloc(0xF000, 1);
 }
 
+/* Returns 1 if pointer `arg0` points at an entry of the -1-terminated species list D_8009F428
+ * (Charmander line, Magmar, Moltres, Koffing, Weezing, Ponyta, Rapidash, Articuno, Vaporeon, Gastly).
+ * Compares addresses, not species values. Called by SceneLoader_RequestModelLoad.
+ * pj64 (Dec 20 hunt on a382167): hit in Gym Leader Castle, Gold/Crystal trade evolution, and Debug Creating Icon. */
 s32 SceneLoader_IsEffectSpecies(s16 *arg0) {
     s16 *ptr = D_8009F428;
     s32 result = 0;
@@ -709,13 +740,22 @@ s32 SceneLoader_IsEffectSpecies(s16 *arg0) {
     return result;
 }
 
+/*
+ * Calls SceneLoader_RequestModelLoad with arg3 = 0 to queue a resource load for id arg1 in the SceneLoadContext arg0.
+ * Called by func_800429D8 (same file), and by fragments: demo_scenes (func_82900C40, func_8290A358),
+ * move_relearner_scene (func_833019CC, func_83301C60), prize_pokemon_award (func_83400B98),
+ * battle_engine (BattleScene_Init), golbat_game (func_86107A20), minigame_select (func_87E05CE4, func_87E14480),
+ * and debug_ogawanoyu (func_8FA00724).
+ */
 void func_80041FA0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2) {
     SceneLoader_RequestModelLoad(arg0, arg1, arg2, 0);
 }
 
 /* mkdraft:SceneLoader_RequestModelLoad begin */
 
-
+/* Queues a kind 1 request to the loader thread to load 3D model arg1 into the context's free model
+ * buffer. When arg3 (shiny) is set, the model gets the color variant from SpeciesTable_GetShinyModelVariant;
+ * callers pass Pokemon_IsShinyDvs. Used by the battle engine, model previews and icons. Returns 1 if sent. */
 s32 SceneLoader_RequestModelLoad(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 arg3) {
     s32 result = 0;
     SceneLoadResult *msg;
@@ -775,6 +815,8 @@ s32 SceneLoader_RequestModelLoad(SceneLoadContext *arg0, u16 arg1, Func80041FA0S
 }
 /* mkdraft:SceneLoader_RequestModelLoad end */
 
+/* Queues a kind 2 request to load the -1-terminated resource id list arg1 from ROM archive 5 (move effect
+ * resources) into the context's resource buffer, writing the loaded entries to arg2. Returns 1 if sent. */
 // PORT: typed SceneLoadContext/SceneLoadResult accesses (were raw offsets); arg2 is the request's data pointer
 s32 SceneLoader_RequestResourceListLoad(SceneLoadContext *arg0, intptr_t arg1, void *arg2) { // PORT: arg1 is the s16 id list (was s32)
     s32 result = 0;
@@ -801,6 +843,8 @@ s32 SceneLoader_RequestResourceListLoad(SceneLoadContext *arg0, intptr_t arg1, v
     return result;
 }
 
+/* Queues a kind 4 request to load animation arg2 into the context's animation buffer arg1 (0 or 1).
+ * Returns 1 if the request was sent. */
 s32 SceneLoader_RequestAnimationLoad(SceneLoadContext *arg0, s32 arg1, u16 arg2, u16 arg3) {
     s32 result = 0;
     SceneLoadResult *msg; // PORT: typed accesses (were raw offsets)
@@ -824,6 +868,9 @@ s32 SceneLoader_RequestAnimationLoad(SceneLoadContext *arg0, s32 arg1, u16 arg2,
     return result;
 }
 
+/* Queues a kind 8 request to load image arg1 from the image archive into the context's free 0x25C00-byte
+ * image buffer. Returns 1 if the request was sent.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 s32 SceneLoader_RequestImageLoad(SceneLoadContext *arg0, s32 arg1) {
     s32 result = 0;
     SceneLoadResult *msg; // PORT: typed accesses (were raw offsets)
@@ -955,6 +1002,7 @@ s32 PokeIcon_ApplyResourceLoadResult(SceneLoadContext *context, SceneLoadResult 
     return result;
 }
 
+/* Applies a finished model load (kind 1) to the context if one has arrived. Returns its result, or 0. */
 s32 SceneLoader_PollModelLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
@@ -965,6 +1013,8 @@ s32 SceneLoader_PollModelLoad(SceneLoadContext *arg0) {
     return sp18;
 }
 
+/* Applies a finished resource list load (kind 2) to the context if one has arrived. Returns its result,
+ * or 0. */
 s32 SceneLoader_PollResourceListLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
@@ -975,6 +1025,9 @@ s32 SceneLoader_PollResourceListLoad(SceneLoadContext *arg0) {
     return sp18;
 }
 
+/* Non-blocking check of the context's animation queue (queues[2]); applies the result with
+ * PokeIcon_ApplyResourceLoadResult and returns it, or 0 when nothing has arrived.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 s32 SceneLoader_PollAnimationLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
@@ -985,6 +1038,9 @@ s32 SceneLoader_PollAnimationLoad(SceneLoadContext *arg0) {
     return sp18;
 }
 
+/* Non-blocking check of the context's image queue (queues[3]); applies the result with
+ * PokeIcon_ApplyResourceLoadResult and returns it, or 0 when nothing has arrived.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 s32 SceneLoader_PollImageLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
@@ -995,6 +1051,7 @@ s32 SceneLoader_PollImageLoad(SceneLoadContext *arg0) {
     return sp18;
 }
 
+/* Blocks until the pending model load (kind 1) finishes and applies it to the context. */
 // PORT: returns the load result: callers (44300.c, fragment 69) use the value the N64 left in v0
 s32 SceneLoader_WaitModelLoad(SceneLoadContext *arg0) {
     void *sp1C;
@@ -1010,6 +1067,7 @@ void PokeIcon_WaitBackgroundLoad(SceneLoadContext *arg0) {
     PokeIcon_ApplyResourceLoadResult(arg0, sp1C);
 }
 
+/* Blocks until the pending animation load finishes and applies it to the context. */
 void SceneLoader_WaitAnimationLoad(SceneLoadContext *arg0) {
     void *sp1C;
 
@@ -1017,6 +1075,9 @@ void SceneLoader_WaitAnimationLoad(SceneLoadContext *arg0) {
     PokeIcon_ApplyResourceLoadResult(arg0, sp1C);
 }
 
+/* Blocks on the context's image queue (queues[3]) and applies the result with
+ * PokeIcon_ApplyResourceLoadResult.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 void SceneLoader_WaitImageLoad(SceneLoadContext *arg0) {
     void *sp1C;
 
@@ -1024,6 +1085,11 @@ void SceneLoader_WaitImageLoad(SceneLoadContext *arg0) {
     PokeIcon_ApplyResourceLoadResult(arg0, sp1C);
 }
 
+/*
+ * Queues resource arg1 for SceneLoadContext arg0 through func_80041FA0, calls SceneLoader_WaitModelLoad on the
+ * context, and returns the bank pointer computed afterwards.
+ * No caller found in code or data statically.
+ */
 // PORT: func_80041FA0 is declared in port_types.h
 // PORT: SceneLoader_RequestAnimationLoad is declared in port_types.h
 // PORT: SceneLoader_WaitModelLoad is declared in port_types.h
@@ -1052,6 +1118,9 @@ u8 *func_800429D8(SceneLoadContext *arg0, s32 arg1) { // PORT: a host context po
     return bank;
 }
 
+/*
+ * Stub that ignores arg0 and returns 0. No caller found in code or data statically.
+ */
 s32 func_80042A64(SceneLoadContext *arg0) { return 0; }
 
 // PORT (from Stadion): a resource table in a ROM fragment is big-endian with 8-byte records {s8 type; s16 id; u32
@@ -1093,5 +1162,7 @@ S1_arg1_func_80019420 *BattleAnim_LoadResourceTable(s32 arg0) {
     return sp20;
 }
 
+/* Returns the low nibble of byte 2 of loaded model `arg0` (-1 for NULL): the model buffer it was loaded
+ * into. Callers pass it as the animation buffer index (0 or 1) to SceneLoader_RequestAnimationLoad. */
 s32 SceneLoader_GetModelBufferIndex(u8 *arg0) { s32 result = -1; if (arg0 != NULL) result = arg0[2] & 0xF; return result; }
 

@@ -25,6 +25,9 @@ extern void Audio_RequestIfChanged(s32);
 extern s32 Game_SetState(s32);
 
 
+/* Runs the scene that a title screen command selects (case `arg0`, argument
+ * `arg1`), each in its own 'dbug' pool state.
+ * Only reached when the title screen returns debug-menu mode (low byte == 2). */
 void Title_RunSceneCommand(u32 arg0, s32 arg1) {
     /* FAKE: single-use pointer copy. It claims a 4-byte home in this frame; without it the
        frame shifts and the diff scores 60. */
@@ -113,22 +116,32 @@ void Title_RunSceneCommand(u32 arg0, s32 arg1) {
             fragment66_ROM_START, &fragment67_ROM_START, 0U, (uintptr_t) &sp2C);
         Port_ForceClassicAspect(0);
         break;
+#ifdef VERSION_JP
     case 14:
+        Fragment_Load(((u32) ((s32) D_81600000 & 0x0FF00000) >> 20) - 0x10,
+            fragment11_ROM_START, fragment12_ROM_START);
+        Fragment_Load(((u32) ((s32) D_81800000 & 0x0FF00000) >> 20) - 0x10,
+            fragment4_ROM_START, fragment5_ROM_START);
+        Fragment_LoadAndCall(((u32) ((s32) D_82F00000 & 0x0FF00000) >> 20) - 0x10,
+            fragment8_ROM_START, fragment9_ROM_START, 0U, 0U);
+        break;
+#endif
+    case US_JP(14, 15):
         Game_SetState(0x12);
         break;
-    case 15:
+    case US_JP(15, 16):
         Audio_SetModeBlocking(0xD, 0, 0);
         Port_ForceClassicAspect(1); // PORT: the ending's parade is always shown 4:3, as in Game_RunEnding
         Fragment_LoadAndCall(((u32) ((s32) &D_82900000 & 0x0FF00000) >> 20) - 0x10,
             &fragment67_ROM_START, &fragment68_ROM_START, 2U, 0U);
         Port_ForceClassicAspect(0);
         break;
-    case 16:
+    case US_JP(16, 17):
         Audio_SetModeBlocking(7, 0, 0);
         Fragment_LoadAndCall(((u32) ((s32) &D_82900000 & 0x0FF00000) >> 20) - 0x10,
             &fragment67_ROM_START, &fragment68_ROM_START, 3U, 0U);
         break;
-    case 17:
+    case US_JP(17, 18):
         Audio_SetModeBlocking(0xC, 0, 0);
         Fragment_Load(((u32) ((s32) D_81A00000 & 0x0FF00000) >> 20) - 0x10,
             fragment3_ROM_START, fragment4_ROM_START);
@@ -137,7 +150,7 @@ void Title_RunSceneCommand(u32 arg0, s32 arg1) {
         Fragment_LoadAndCall(((u32) ((s32) D_83300000 & 0x0FF00000) >> 20) - 0x10,
             fragment57_ROM_START, fragment58_ROM_START, 0U, 0U);
         break;
-    case 18:
+    case US_JP(18, 19):
         sp24[0] = 1;
         sp24[1] = 1;
         sp24[2] = 0;
@@ -157,7 +170,10 @@ extern s32 Audio_SetModeBlocking(s32, s32, s32);
 extern void Audio_RequestIfChanged(s32);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern u8 fragment17_ROM_START;
-extern int Port_BootSceneCommand(unsigned *command); // PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
+extern int Port_BootSceneCommand(unsigned *command); /* Sets audio mode 1, then loads and runs the title screen (fragment 16, src/fragments/title_screen) and returns its
+ * command word: low byte 1 runs the attract demos, 2 runs scene (byte 1, byte 2), anything else starts the main menu
+ * (Game_State01_TitleLoop). */
+// PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
 s32 Game_RunTitleScreen(void) {
     unsigned bootCommand; // PORT
     Audio_SetModeBlocking(1, 0, 0);
@@ -172,6 +188,9 @@ s32 Game_RunTitleScreen(void) {
 
 extern unk_D_8009DEA4 D_8009DEA4;
 
+/* Attract mode battle: builds a battle record with one of six demo team choices
+ * (picked by `arg0`) and runs the battle engine with it.
+ * pj64 (Dec 20 hunt on a382167): hit during the Title Screen attract demo battle, called from Title_RunAttractDemo+0x28. */
 void Title_RunDemoBattle(u32 arg0) {
     unk_D_8009DF70_1C *record; // PORT: typed (0x9DC on the N64)
     u8 *buffer;
@@ -199,6 +218,9 @@ void Title_RunDemoBattle(u32 arg0) {
 
 extern void Audio_ResetRequestId(void);
 extern void Game_State10_MiniGames(s32);
+/* Runs attract demo `arg0`: even numbers run a demo battle, odd numbers a
+ * mini-game demo; every third mini-game demo is followed by the boot sequence.
+ * pj64 (Dec 20 hunt on a382167): hit letting the Title Screen sit idle until the attract demo battle launched. */
 void Title_RunAttractDemo(u32 arg0) {
     s32 temp_v0;
     temp_v0 = arg0 & 1;
@@ -221,6 +243,8 @@ void Title_RunAttractDemo(u32 arg0) {
 
 extern s32 Game_GetState(void);
 
+/* Game state 1: runs the title screen and acts on its command word (low byte
+ * 1: attract demo, 2: scene command, else main menu) until the state changes. */
 void Game_State01_TitleLoop(void) {
     u16 iteration = 0;
     u32 command;
@@ -253,15 +277,4 @@ void Game_State01_TitleLoop(void) {
 }
 
 // PORT: D_82900000 is declared in a header
-extern u8 fragment15_ROM_START;
-extern u8 fragment67_ROM_START;
-extern u8 fragment68_ROM_START;
 extern void Port_BootSceneApply(void); // PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
-void Game_State17_Boot(void) {
-    Fragment_LoadAndCall(((u32)((s32)&D_83F00000 & 0x0FF00000) >> 20) - 0x10,
-        &fragment15_ROM_START, &fragment16_ROM_START, 0, 0);
-    Fragment_LoadAndCall(((u32)((s32)&D_82900000 & 0x0FF00000) >> 20) - 0x10,
-        &fragment67_ROM_START, &fragment68_ROM_START, 0, 0);
-    Game_SetState(1);
-    Port_BootSceneApply(); // PORT: PORT_BOOT_SCENE: the first boot goes on into the requested scene
-}

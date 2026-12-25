@@ -96,12 +96,12 @@ void func_82B00098(void) {
             handle = Deck_Open(0x20, i, 0, 0);
             Deck_ReadEntries(entry->unk_1C, entry->unk_02, handle);
             for (j = 0; j < entry->unk_02; j++) {
-                Pokemon_HealFully(entry->unk_1C + j * 0x58);
+                Pokemon_HealFully(entry->unk_1C + j * US_JP(0x58, 0x54));
             }
             Deck_Close(handle);
             for (k = 0; k < entry->unk_02; k++) {
                 Icon_LoadForPokemon(entry->unk_230 + k * 0xC80, 0,
-                              entry->unk_1C + k * 0x58);
+                              entry->unk_1C + k * US_JP(0x58, 0x54));
             }
         }
         switch (entry->status) {
@@ -381,7 +381,7 @@ typedef struct StagePhotoFlags StagePhotoFlags;
 // runs from the entry base, landing on byte 1 of the current record.
 struct StagePhotoBlob {
     u8 unk_00[4];
-    u32 unk_04[21];
+    u32 unk_04[US_JP(21, 20)];
 };
 
 // One upload destination: 0x10 of header then six records, for 0x220 bytes.
@@ -396,7 +396,7 @@ struct StageUploadEntry {
 };
 
 // The 68-byte block that sub-mode 4 copies over the descriptor at D_82B08520,
-// from the table at ((u8 *) D_82B087C0) + 39528, indexed by D_82B08528.
+// from the table at ((u8 *) D_82B087C0) + US_JP(39528, 39480), indexed by D_82B08528.
 struct StageUploadChunk {
     u32 data[17];
 };

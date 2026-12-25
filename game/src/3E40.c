@@ -14,7 +14,9 @@ s32 StageContext_IsHighResolution(void);
 u32 func_8000339C(void);
 /* PORT: Port_VResolve is declared in memmap.h */ // PORT: game/src/port_memmap.c
 int Port_SlotIsDataBlob(u32 slot); // PORT: game/src/port_fragments.c
-void *Lift_Resolve(u32 addr); // PORT: src/port/data_lift.c
+void *Lift_Resolve(u32 addr); /* Converts a physical, KSEG0/KSEG1 or fragment address to its virtual address;
+ * 0 for an invalid one. Same as Stadium 1's Util_ConvertAddrToVirtAddr. */
+// PORT: src/port/data_lift.c
 // PORT: resolves an N64 address (physical, segmented, fragment or KSEG0) to a host pointer; uintptr_t (was u32). A
 // host pointer, which is above 4 GB (Port_ReserveLowAddressSpace), is returned as it is.
 uintptr_t Util_ConvertAddrToVirtAddr(uintptr_t arg0) {
@@ -74,7 +76,9 @@ void Util_InitMainPools(void) {
 
 extern u32 D_800871F4; u32 func_8000339C(void) { return D_800871F4; }
 
+#ifndef VERSION_JP
 extern u32 D_800871F0; u32 func_800033A8(void) { return D_800871F0; }
+#endif
 
 
 struct MemPool3A00;
@@ -112,6 +116,9 @@ void Util_DrawRect(Gfx** dlist, s32 ulx, s32 lrx, u16 color) {
 // PORT: func_80002DF0 is declared in main_pool.h
 // PORT: main_pool_get_available is declared in main_pool.h
 
+/* Debug overlay: draws the main pool's layout (left and right allocations and
+ * free space) as bars, one pixel per 32 KiB.
+ * pj64 (Dec 20 hunt on a382167): verified rendering MEM(4M)/MEM(8M) bars by enabling profiler flags D_80087230 and D_80087234 in RAM. */
 void MainPool_DrawUsageBar(Gfx **dlist) {
     Pool3280 *pool;
     s32 sp58;

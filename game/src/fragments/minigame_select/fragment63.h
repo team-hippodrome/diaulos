@@ -470,7 +470,7 @@ extern struct unk_func_800505AC D_87E1A5E4; // an image animation key list (4F80
 
 
 typedef struct unk_func_87E00D54_Record {
-    /* 0x000 */ u8 unk_000[0x6B8];
+    /* 0x000 */ u8 unk_000[US_JP(0x6B8, 0x670)];
     /* 0x6B8 */ u32 unk_6B8_31 : 1;
                 u32 unk_6B8_30 : 1;
                 u32 unk_6B8_00 : 30;
@@ -491,7 +491,7 @@ typedef struct {
   s32 unk_8;
 } unk_D_87E1973C;
 
-typedef struct { u8 pad_00[0x2180]; u8 mode; } F1E24ObjB;
+typedef struct { u8 pad_00[US_JP(0x2180, 0x2018)]; u8 mode; } F1E24ObjB;
 
 typedef struct { u8 pad_00[4]; s32 value; u8 pad_08[0x278]; F1E24ObjB *obj; s8 out_284; s8 out_285; } F1E24StateB;
 
@@ -564,7 +564,7 @@ typedef struct {
     u8 level;
     u8 pad21[0x17];
     s8 name[10];
-    u8 pad42[0x1A];
+    u8 pad42[US_JP(0x1A, 0x16)];
 } F87E1921C_Entry; /* size 0x5C */
 
 typedef struct {
@@ -996,6 +996,7 @@ s32 func_87E078DC(MinigameSelectGameMenu *arg0);
 void func_87E07040(u8 *arg0, MinigameModelSlot *arg1, s32 arg2);
 void func_87E072FC(MinigameSelectGameMenu *a, u16 b);
 void func_87E07AC4(MinigameSelectGameMenu *arg0, s32 arg1);
+void func_87E0664C();
 void func_87E07C20(s32 arg0);
 void func_87E07C90(void);
 void func_87E07CB0(void);
@@ -1019,6 +1020,7 @@ void func_87E0ADA8(MinigameCountPicker *arg0, s32 arg1, s32 *arg2, s32 arg3, s32
 void func_87E0B6D4(MinigameCountPicker *arg0);
 void func_87E0B7F4(void);
 void func_87E0F188(u8 *arg0);
+void func_87E0BEB4();
 s32 func_87E0F1C4(void);
 void func_87E0F288(MinigameModelSlot *arg0, s32 arg1);
 void func_87E0F740(u8 *arg0, s32 arg1);

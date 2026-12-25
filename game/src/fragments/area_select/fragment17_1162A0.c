@@ -7,7 +7,7 @@ extern void* sSceneContext; // PORT: declaration kept from the port branch (merg
 
 
 // Legacy sBackdropFadeStateAlias..D_8220EC4A views address this same loader-cleared state.
-static AreaSelectFadeRenderState sFadeState;
+static AreaSelectFadeRenderState sBackdropFadeState;
 // PORT: C-owned so it holds a host pointer (lifted, it was an s32): the geo layout root
 void *sSceneRootGeoNode;
 GfxImage *gFragment17PanelImages[3]; // PORT: see fragment17.h
@@ -24,12 +24,13 @@ extern void UiTree_Draw(u8 *arg0);// PORT: as defined in game/src/4F800.c
 // PORT: ResourceManager_LoadImage is declared in port_types.h
 extern u8 StageContext_GetFadeMode(void);
 
+/* Clears the 0x650-byte sBackdropFadeState, loads backdrop image 7, and starts a 5-frame cross-fade (alpha 255 -> 0) when arriving from Game Pak Check (fadeMode == 0). */
 void AreaSelect_InitFadeState(void) {
-    s16 *alpha = &sFadeState.alpha;
-    s16 *timer = &sFadeState.timer;
-    _bzero((u8 *)&sFadeState, sizeof(sFadeState)); // PORT: was sBackdropFadeStateAlias (lifted, an s32 resource word)
-    sFadeState.resource = ResourceManager_LoadImage(7);
-    sFadeState.countdown = -1;
+    s16 *alpha = &sBackdropFadeState.alpha;
+    s16 *timer = &sBackdropFadeState.timer;
+    _bzero((u8 *)&sBackdropFadeState, sizeof(sBackdropFadeState)); // PORT: was sBackdropFadeStateAlias (lifted, an s32 resource word)
+    sBackdropFadeState.resource = ResourceManager_LoadImage(7);
+    sBackdropFadeState.countdown = -1;
     if (StageContext_GetFadeMode() == 0) {
         *alpha = 255;
         *timer = 5;
@@ -42,9 +43,10 @@ void AreaSelect_InitFadeState(void) {
 
 // Counts sBackdropFadeTimer down by one per call and sets sBackdropFadeAlpha, the env color alpha drawn by
 // AreaSelect_DrawBackdropFadeOverlay, to timer * 0xFF / 5. Returns that alpha; AreaSelect_UpdateFadeIn waits for 0.
+/* Decrements the cross-fade timer and computes alpha = (timer * 255) / 5, returning the updated alpha. */
 s32 AreaSelect_StepBackdropFade(void) {
     s16 alpha;
-    s16 *timer = &sFadeState.timer; // PORT: was sBackdropFadeTimer
+    s16 *timer = &sBackdropFadeState.timer; // PORT: was sBackdropFadeTimer
 
     if (*timer > 0) {
         (*timer)--;
@@ -52,18 +54,19 @@ s32 AreaSelect_StepBackdropFade(void) {
     } else {
         alpha = 0;
     }
-    sFadeState.alpha = alpha; // PORT: was sBackdropFadeAlpha
+    sBackdropFadeState.alpha = alpha; // PORT: was sBackdropFadeAlpha
     return alpha;
 }
 
 extern Gfx *D_800D0510;
-void Gfx_DrawTiledBackground(u8 *image); // PORT: as defined in game/src/44E70.c
+void Gfx_DrawTiledBackground(u8 *image); /* While cross-fade alpha > 0, draws the darker previous backdrop (image 6) over the scene with env color #FFFFFF and alpha. */
+// PORT: as defined in game/src/44E70.c
 void AreaSelect_DrawBackdropFadeOverlay(void) {
-    s16 *count_ptr = &sFadeState.alpha; // PORT: was sBackdropFadeAlpha
+    s16 *count_ptr = &sBackdropFadeState.alpha; // PORT: was sBackdropFadeAlpha
     if (*count_ptr > 0) {
         gSPDisplayList(D_800D0510++, sFadeOverlayGfx);
         gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, *count_ptr);
-        Gfx_DrawTiledBackground(((AreaSelectContext *)sSceneContext)->unk_04); // PORT: was ((s32 *)sSceneContext)[1] (truncated)
+        Gfx_DrawTiledBackground(((AreaSelectContext *)sSceneContext)->backdrop); // PORT: was ((s32 *)sSceneContext)[1] (truncated)
     }
 }
 
@@ -72,10 +75,10 @@ extern void Gfx_SetScissorRect(Gfx **, s16, s16, s16, s16);
 extern void Gfx_DrawScreenBackground(u8 *arg0);
 extern void func_81600F0C(void *, s32, s32, s32, s32);
 
-
+/* Draws the full backdrop when countdown != 0; otherwise redraws only the scissor-clipped dirty rects in sBackdropFadeState.buffers[active_buffer] ('WP00..99' or 'CH00..99'). */
 void AreaSelect_DrawBackdrop(void) {
-    // PORT: reads sFadeState by fields (was sBackdropFadeStateAlias + N64 offsets, the resource word truncated)
-    AreaSelectFadeRenderState *fade = &sFadeState;
+    // PORT: reads sBackdropFadeState by fields (was sBackdropFadeStateAlias + N64 offsets, the resource word truncated)
+    AreaSelectFadeRenderState *fade = &sBackdropFadeState;
     AreaSelectClipBuffer *buffer = &fade->buffers[fade->active_buffer];
     s32 i;
 
@@ -95,6 +98,7 @@ void AreaSelect_DrawBackdrop(void) {
 }
 /* mkdraft:AreaSelect_DrawBackdrop end */
 
+/* Returns (0x800 / width) & ~1, the max even row count per TMEM strip for mascot overlay textures. */
 s32 AreaSelect_CalcTextureStripHeight(s32 arg0) {
     return (0x800 / arg0) & ~1;
 }
@@ -102,6 +106,7 @@ s32 AreaSelect_CalcTextureStripHeight(s32 arg0) {
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void Gfx_SetVertexAttributes(Vtx *, s16, s16, s16, s16, s16, u8, u8, u8, u8);
 extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+/* Allocates strip_count * 4 white vertices, binds sStrippedQuadGfx, and renders a textured quad in horizontal TMEM strips using gSPVertex and gSP2Triangles. */
 void AreaSelect_DrawStrippedTextureQuad(s32 x, s32 y, s32 width, s32 remaining_height, u8 *image,
                    s32 format, s32 size, s32 rows_per_strip, s32 strip_count, s32 swapped) {
     s32 index;
@@ -153,6 +158,7 @@ void AreaSelect_DrawStrippedTextureQuad(s32 x, s32 y, s32 width, s32 remaining_h
 
 extern f32 D_80087E50[];
 
+/* Geo transform callback for Slowking's 5 animated center-gate parts (head/arms/feet). Places parts at z = -579 and sets rotationZ via sin(sSlowkingAnimAngle) * 4096 (0,3,4) or 2048 (1,2). */
 s32 AreaSelect_SlowkingPartGeoCb(s32 mode, void *node) {
     s32 index = (s32)(intptr_t)((S1_GraphNode *)node)->unk_14 /* PORT: typed */;
     f32 amplitude;
@@ -187,6 +193,7 @@ extern void AreaSelect_DrawStrippedTextureQuad(s32, s32, s32, s32, u8 *, s32, s3
 extern void GeoRender_ApplyMaterialState(void);
 extern AreaSelectTextureRecord sSlowkingPartRecords[];
 
+/* Geo draw callback for Slowking's 5 animated parts (sSlowkingPartRecords). Loads archive-1 textures and draws each part with a small vertical bob min(sin*12, 2) on parts 3-4. */
 s32 AreaSelect_SlowkingPartDrawCb(s32 mode, void *node)
 {
   s32 index = (s32)(intptr_t)((S1_GraphNode *)node)->unk_14; // PORT: typed (the geo command's parameter word)
@@ -250,6 +257,7 @@ s32 AreaSelect_SlowkingPartDrawCb(s32 mode, void *node)
   return 0;
 }
 
+/* Geo transform callback for Marill's 4 animated left-gate parts (arms & feet). Sets symmetric rotationZ = sin(sMarillAnimAngle) * 6144 (negated for indices 2-3). */
 s32 AreaSelect_MarillPartGeoCb(s32 arg0, void *arg1)
 {
   s32 temp_v1;
@@ -284,6 +292,7 @@ s32 AreaSelect_MarillPartGeoCb(s32 arg0, void *arg1)
 extern AreaSelectTextureRecord sMarillPartRecords[];
 extern AreaSelectTextureRecord sSentretPartRecords[];
 
+/* Geo draw callback for Marill's 4 animated parts (sMarillPartRecords). Loads archive-1 textures (2, 0, 3, 1) and renders via AreaSelect_DrawStrippedTextureQuad. */
 s32 AreaSelect_MarillPartDrawCb(s32 mode, void *node) {
     s32 index = (s32)(intptr_t)((S1_GraphNode *)node)->unk_14 /* PORT: typed */;
     s32 offset = index * 4;
@@ -314,6 +323,7 @@ s32 AreaSelect_MarillPartDrawCb(s32 mode, void *node) {
 }
 
 
+/* Geo transform callback for Sentret's 4 animated right-gate parts. Slides parts 0,2 horizontally by (sin+1)*5 and rotates parts 1,3 by sin*6144 (mirrored for indices 2-3). */
 s32 AreaSelect_SentretPartGeoCb(s32 mode, void *node) {
     s32 index = (s32)(intptr_t)((S1_GraphNode *)node)->unk_14 /* PORT: typed */;
     s16 offset;
@@ -349,6 +359,7 @@ s32 AreaSelect_SentretPartGeoCb(s32 mode, void *node) {
     return 0;
 }
 
+/* Geo draw callback for Sentret's 4 animated parts (sSentretPartRecords). Loads archive-1 textures (10, 8, 11, 9) and renders via AreaSelect_DrawStrippedTextureQuad. */
 s32 AreaSelect_SentretPartDrawCb(s32 mode, void *node) {
     s32 index = (s32)(intptr_t)((S1_GraphNode *)node)->unk_14 /* PORT: typed */;
     s32 offset = index * 4;
@@ -387,6 +398,7 @@ extern void *process_geo_layout(struct S1_MemoryBlock *, void *);
 // PORT: GeoNode_SetCallback is declared in 229E0.h
 extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 
+/* Processes the root geo layout and all 13 mascot part layouts (5 Slowking + 4 Marill + 4 Sentret) and attaches their transform callbacks. */
 void AreaSelect_InitMascotSpriteGroups(s32 arg0) {
     struct S1_MemoryBlock *pool;
     AreaSelectTextureRecord *record;
@@ -467,6 +479,7 @@ struct UiNode *sAreaSelectMainUiTree;
 struct UiNode *sMessageWindowUiTree;
 struct UiNode *sSubMenuUiTree;
 
+/* Initializes phase 1 (Mode Select): reads options save & Round 2 unlock flag, inits fade, allocates 3 offscreen 32x32 gate images, builds main/message/submenu UI trees, binds all 4CC callbacks, collects 'WP00..99' and 'CH00..99' dirty rects, preloads texture banks, and inits mascots, Ditto cursor (Mobile Stadium disabled in US), burst, landing ring, and suspend prompt. */
 void AreaSelect_InitScene(void *arg0, s32 arg1) {
     s32 pad0;
     s32 pad1;
@@ -485,14 +498,17 @@ void AreaSelect_InitScene(void *arg0, s32 arg1) {
     s8 sp5C[4];
     u16 digits;
 
-    temp_s0 = ((AreaSelectContext *)arg0)->unk_20; // PORT: typed (was a raw +0x20)
+    temp_s0 = ((AreaSelectContext *)arg0)->outputCtx; // PORT: typed (was a raw +0x20)
     sSceneContext = arg0;
+#ifdef VERSION_JP
+    pad1 = 0;
+#endif
     Save_GetOptions(sOptionsSaveData);
     // PORT: the second argument is the scene's "show the MOBILE STADIUM plate" flag (D_8220EB90; the US build passes 0 and the plate
     // "comi" with its US text "MOBILE STADIUM" stays hidden, so the entry had a cursor but no visible name)
     AreaSelect_InitSceneState(arg1, Port_Enh_MobileStadiumEnabled(), 0);
     sBattleNowMenuState = 0;
-    D_8220DA10 = Save_IsRivalBeaten(0);
+    sRound2Unlocked = Save_IsRivalBeaten(0);
     if ((*(u16 *)((u8 *)(sOptionsSaveData) + 2)) & 1) {
         (*(s16 *)((u8 *)(temp_s0) + 0)) = 1;
     } else {
@@ -501,7 +517,7 @@ void AreaSelect_InitScene(void *arg0, s32 arg1) {
     sInitialRound2Toggle = (s32) (*(s16 *)((u8 *)(temp_s0) + 0));
     (*(s16 *)((u8 *)(temp_s0) + 2)) = 0;
     (*(s16 *)((u8 *)(temp_s0) + 4)) = 0;
-    (((AreaSelectContext *)sSceneContext)->unk_00) = -1;
+    (((AreaSelectContext *)sSceneContext)->selectedArea) = -1;
     AreaSelect_InitFadeState();
     var_s2_2 = (u8 *)&sGatePanelStates, var_s2 = sGatePanelStatesEnd;
     do {
@@ -514,9 +530,9 @@ void AreaSelect_InitScene(void *arg0, s32 arg1) {
         var_s2_2 += 0x18;
     } while (var_s2_2 < var_s2); // PORT: pointer compare (was u32)
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
-    sAreaSelectMainUiTree = UiScript_Build(temp_v0, (((AreaSelectContext *)sSceneContext)->unk_10));
-    sMessageWindowUiTree = UiScript_Build(temp_v0, (((AreaSelectContext *)sSceneContext)->unk_14));
-    sSubMenuUiTree = UiScript_Build(temp_v0, (((AreaSelectContext *)sSceneContext)->unk_18));
+    sAreaSelectMainUiTree = UiScript_Build(temp_v0, (((AreaSelectContext *)sSceneContext)->mainUiLayout));
+    sMessageWindowUiTree = UiScript_Build(temp_v0, (((AreaSelectContext *)sSceneContext)->messageUiLayout));
+    sSubMenuUiTree = UiScript_Build(temp_v0, (((AreaSelectContext *)sSceneContext)->subMenuUiLayout));
     MainPool_FinalizeAllocation((struct S1_MemoryBlock *) temp_v0);
     for (var_s1 = 0; var_s1 < 3; var_s1++) {
         UiNode_SetCallback(UiTree_FindNode(sAreaSelectMainUiTree, var_s1 + 0x47544530), AreaSelect_GateNodeCb, var_s1);
@@ -567,12 +583,12 @@ void AreaSelect_InitScene(void *arg0, s32 arg1) {
     UiNode_SetCallback(node, AreaSelect_DifficultyIconNodeCb, 2);
     UiImageNode_SetAnimationCursor(node, (u8 *)&gFragment17ImageCursors[5]); // PORT: was sSubMenuIconCursor5
     UiImageNode_PlayAnimation(node, &sSubMenuIconAnimDesc);
-    // PORT: fills sFadeState.buffers by fields (was sOptionsSaveData + 0x18 .. sBackdropClipBuffersEnd in lifted storage, which
+    // PORT: fills sBackdropFadeState.buffers by fields (was sOptionsSaveData + 0x18 .. sBackdropClipBuffersEnd in lifted storage, which
     // AreaSelect_DrawBackdrop no longer reads). Buffer 0 takes the rectangles of the nodes "WP00".."WP99", buffer 1 "CH00".."CH99".
     {
         s32 b;
         for (b = 0; b < 2; b++) {
-            AreaSelectClipBuffer *buffer = &sFadeState.buffers[b];
+            AreaSelectClipBuffer *buffer = &sBackdropFadeState.buffers[b];
             buffer->count = 0;
             for (var_s1 = 0; var_s1 != 0x64; var_s1++) {
                 tag = (b == 0) ? 0x57503030 : 0x43483030;
@@ -663,7 +679,7 @@ void AreaSelect_InitScene(void *arg0, s32 arg1) {
     AreaSelect_InitMessageWindowAnim(UiTree_FindNode(sMessageWindowUiTree, 0x4D57494E));
     AreaSelect_InitConfirmBurst();
     AreaSelect_InitLandingEffectPool();
-    AreaSelect_InitSuspendPrompt((((AreaSelectContext *)sSceneContext)->unk_20) + 8);
+    AreaSelect_InitSuspendPrompt((((AreaSelectContext *)sSceneContext)->outputCtx) + 8);
 }
 
 /* mkdraft:AreaSelect_DrawPromptTextNode begin */
@@ -679,6 +695,7 @@ extern void Font_EnableTwoCycleTexturing(void);
 extern void Font_DisableTwoCycleTexturing(void);
 extern void Font_EndDraw(void);
 
+/* Manually draws the saved 'eran' ('Please Select') text node above the rest of the scene, supporting two-cycle gradient colors when primary != secondary. */
 void AreaSelect_DrawPromptTextNode(void) {
     // PORT: reads the "eran" text node (AreaSelect_TitleTextNodeCb) by UiTextNode fields; at the N64 offsets the host node
     // gave a wrong archive/entry pair ("BULBASAUR" in place of "Please Select") and wrong colours.
@@ -728,6 +745,7 @@ extern void AreaSelect_DrawPromptTextNode();
 extern void AreaSelect_DrawConfirmBurst();
 extern void AreaSelect_DrawLandingEffects();
 extern void AreaSelect_DrawSuspendPrompt();
+/* Draws a complete Mode Select frame in layer order: backdrop, main UI, mascot geo root, cross-fade overlay, message/submenu UI, landing ring, 16-star confirm burst, 'Please Select' text, Maiko, and suspend prompt; advances mascot oscillation angles. */
 void AreaSelect_DrawScene(void) {
     BgStage_DrawFrame();
     AreaSelect_DrawBackdrop();
@@ -738,7 +756,7 @@ void AreaSelect_DrawScene(void) {
     AreaSelect_DrawLandingEffects();
     AreaSelect_DrawConfirmBurst();
     AreaSelect_DrawPromptTextNode();
-    UiTree_Draw((((AreaSelectContext *)sSceneContext)->unk_1C));
+    UiTree_Draw((((AreaSelectContext *)sSceneContext)->maikoUiTree));
     AreaSelect_DrawSuspendPrompt();
     if (sSceneFlags & 1) {
         sSlowkingAnimAngle += 0x200;
@@ -750,6 +768,7 @@ void AreaSelect_DrawScene(void) {
 
 extern s32 AreaSelect_GetAreaGateFlag(s32);
 
+/* Waits for the backdrop cross-fade to hit alpha 0, enables menu animations (flags |= 1), launches the Ditto cursor drop-in, triggers the Mobile Stadium flash if pending, and plays entry SFX 52. */
 s32 AreaSelect_UpdateFadeIn(void) {
     s32 var_v0 = 0;
 
@@ -783,7 +802,7 @@ extern void *D_80087200;
 // confirmation was accepted (AreaSelect_StartCursorConfirm is then called for its switch side effects) and
 // -1 when bit 0x4000 was seen in mode 1.
 
-
+/* Handles input for the Battle Now! submenu: state 1 picks 1P/2P (rejecting unplugged P2 with SFX 5), state 2 picks COM difficulty (Easy/Normal/Hard). Confirming starts the cursor dive via AreaSelect_StartCursorConfirm. */
 s32 AreaSelect_UpdateBattleNowSubMenu(void) {
     s32 old_cursor;
     s32 result = 0;
@@ -792,7 +811,7 @@ s32 AreaSelect_UpdateBattleNowSubMenu(void) {
     s32 flags[2];
     u8 mask;
 
-    node = ((AreaSelectContext *)sSceneContext)->unk_20;
+    node = ((AreaSelectContext *)sSceneContext)->outputCtx;
     mask = func_800060E8();
     for (i = 0; i < 2; i++) {
         flags[i] = (mask & (1 << i)) != 0;
@@ -864,9 +883,11 @@ s32 AreaSelect_UpdateBattleNowSubMenu(void) {
 }
 /* mkdraft:AreaSelect_UpdateBattleNowSubMenu end */
 
-s32 AreaSelect_PollSuspendPromptResult(void) { s32 result = 0; s32 value = AreaSelect_GetSuspendPromptResult(); if (value != -1) { result = 1; if (value == 0) { ((AreaSelectContext *)sSceneContext)->unk_24 = 0; } else { ((AreaSelectContext *)sSceneContext)->unk_24 = 1; } } return result; }
+/* Polls the suspend-battle prompt result; once != -1, stores (result != 0) into sAreaSelectContext.resumeSuspendFlag (+0x24) and returns 1. */
+s32 AreaSelect_PollSuspendPromptResult(void) { s32 result = 0; s32 value = AreaSelect_GetSuspendPromptResult(); if (value != -1) { result = 1; if (value == 0) { ((AreaSelectContext *)sSceneContext)->resumeSuspendFlag = 0; } else { ((AreaSelectContext *)sSceneContext)->resumeSuspendFlag = 1; } } return result; }
 
 extern void AreaSelect_StartConfirmBurst(s32, s32, u8 *, u8 *);
+/* Resets the exit delay timer and spawns the 16-star radial burst at the Ditto cursor's position for gate entries (Battle Now! #FFFFFF/#FFFF00, White City #FFFFFF/#00FFFF, Event Battle #FFFFFF/#FF0000). */
 void AreaSelect_TriggerConfirmBurst(s32 arg0) {
     s16 coords[2];
     s32 pad[2];
@@ -880,6 +901,7 @@ void AreaSelect_TriggerConfirmBurst(s32 arg0) {
     }
 }
 
+/* Counts frames between the confirm burst and fade-out to white: 15 frames if the suspend prompt is active, else 30 frames. */
 s32 AreaSelect_UpdateExitDelay(void) { s32 result = 0; s32 limit; if (AreaSelect_IsSuspendPromptActive()) limit = 15; else limit = 30; sSceneHeaderAlias[2] = sSceneHeaderAlias[2] + 1; if (sSceneHeaderAlias[2] >= limit) result = 1; return result; }
 
 extern void Audio_PlayCue(s32);
@@ -890,12 +912,13 @@ extern void Audio_FadeOutMusic(s32);
 extern void StageContext_SetClearColor(u16);
 extern s32 StageFade_StartFromTransparent(s32);
 extern void AreaSelect_TriggerConfirmBurst(s32);
+/* Drives Mode Select states 0..9: fade-in, browse (including C-Right Round 2 toggle with SFX 0x12 when unlocked), Battle Now! submenu (3-4), suspend prompt (6), exit delay (7), fade-out to white/black (8), and exit (9). */
 s32 AreaSelect_StepStateMachine(s32 arg0) {
     s32 state = arg0;
     u8 *record; // PORT
     s32 v;
-    s16 *countdown = &sFadeState.countdown;
-    s16 *activeBuffer = &sFadeState.active_buffer;
+    s16 *countdown = &sBackdropFadeState.countdown;
+    s16 *activeBuffer = &sBackdropFadeState.active_buffer;
 
     switch (state) {
     case 0:
@@ -911,8 +934,8 @@ s32 AreaSelect_StepStateMachine(s32 arg0) {
         break;
     case 2:
         guRandom();
-        if (AreaSelect_IsCursorIdle() != 0 && D_8220DA10 != 0 && (*(u16 *)((u8 *)D_80087200 + 8) & 1)) {
-            s16 *p = ((AreaSelectContext *)sSceneContext)->unk_20;
+        if (AreaSelect_IsCursorIdle() != 0 && sRound2Unlocked != 0 && (*(u16 *)((u8 *)D_80087200 + 8) & 1)) {
+            s16 *p = ((AreaSelectContext *)sSceneContext)->outputCtx;
             *p ^= 1;
             Audio_PlayCue(0x12);
         }
@@ -927,7 +950,7 @@ s32 AreaSelect_StepStateMachine(s32 arg0) {
             break;
         case 1:
             *(s32 *)sSceneContext = v;
-            if (Save_SuspendHeaderIsValid(((AreaSelectContext *)sSceneContext)->unk_20 + 8) != 0) {
+            if (Save_SuspendHeaderIsValid(((AreaSelectContext *)sSceneContext)->outputCtx + 8) != 0) {
                 state = 6;
                 AreaSelect_OpenSuspendPrompt();
                 ((AreaSelectContext *)sSceneContext)->unk_26 = 1;
@@ -999,8 +1022,8 @@ s32 AreaSelect_StepStateMachine(s32 arg0) {
             state = 8;
             StageContext_SetClearColor(0xFFFF);
             StageFade_StartFromTransparent(5);
-            record = sAreaConfigs + ((AreaSelectContext *)sSceneContext)->unk_00 * 52; // PORT: a pointer (was s32 arg0)
-            if (((AreaSelectContext *)sSceneContext)->unk_24 != 0) {
+            record = sAreaConfigs + ((AreaSelectContext *)sSceneContext)->selectedArea * 52; // PORT: a pointer (was s32 arg0)
+            if (((AreaSelectContext *)sSceneContext)->resumeSuspendFlag != 0) {
                 Audio_FadeOutAllForStage(5);
             } else {
                 switch ((s16)Port_ReadBE16(record)) { // PORT: sAreaConfigs is big-endian bytes
@@ -1023,8 +1046,8 @@ s32 AreaSelect_StepStateMachine(s32 arg0) {
     return state;
 }
 
-
 extern u8 StageContext_GetFadeMode(void); extern void StageLoader_RunFrames(s32); extern void StageFade_StartFromOpaque(s32); extern void Game_ReadInputs(void); extern void AreaSelect_UpdateLandingEffects(void); extern void AreaSelect_UpdateSuspendPrompt(void); extern void AreaSelect_UpdateMessageWindowAnim(void); extern s32 AreaSelect_StepStateMachine(s32); extern void Save_SetOptions(void *); extern void Save_CommitTypedRecord(s32, s32); extern s32 sInitialRound2Toggle; extern u8 sOptionsSaveData[];
+/* Runs the Mode Select main loop until state 9. On exit, persists any change to the Round 2 toggle bit back into the options save block (slot 0x14). */
 void AreaSelect_RunMainLoop(void) {
     s32 temp_v0;
     s16 temp_v0_2;
@@ -1050,8 +1073,8 @@ void AreaSelect_RunMainLoop(void) {
         var_s0 = temp_v0;
     } while (temp_v0 != var_s1);
     ;
-    if (sInitialRound2Toggle != (*(s16 *)((AreaSelectContext *)sSceneContext)->unk_20) /* PORT: typed (was a raw +0x20) */) {
-        if ((*(s16 *)((AreaSelectContext *)sSceneContext)->unk_20) /* PORT: typed (was a raw +0x20) */ == 0) {
+    if (sInitialRound2Toggle != (*(s16 *)((AreaSelectContext *)sSceneContext)->outputCtx) /* PORT: typed (was a raw +0x20) */) {
+        if ((*(s16 *)((AreaSelectContext *)sSceneContext)->outputCtx) /* PORT: typed (was a raw +0x20) */ == 0) {
             *((u16 *) (sOptionsSaveData + 2)) &= 0xFFFE;
         } else {
             *((u16 *) (sOptionsSaveData + 2)) |= 1;

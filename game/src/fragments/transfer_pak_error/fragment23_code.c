@@ -295,34 +295,35 @@ s32 func_82A0089C(s32 arg0, UiNode *arg1) {
 s32 func_82A009A0(s32 arg0) {
     s32 var_v1;
 
-    var_v1 = 5;
+    var_v1 = US_JP(5, 2);
     switch (arg0) {
         case 1:
-            var_v1 = 11;
+            var_v1 = US_JP(11, 5);
             break;
         case 2:
-            var_v1 = 7;
+            var_v1 = US_JP(7, 3);
             break;
         case 3:
-            var_v1 = 1;
+            var_v1 = US_JP(1, 0);
             break;
         case 4:
-            var_v1 = 15;
+            var_v1 = US_JP(15, 7);
             break;
         case 5:
-            var_v1 = 9;
+            var_v1 = US_JP(9, 4);
             break;
         case 6:
-            var_v1 = 13;
+            var_v1 = US_JP(13, 6);
             break;
         case 7:
-            var_v1 = 3;
+            var_v1 = US_JP(3, 1);
             break;
     }
 
     return var_v1;
 }
 
+#ifndef VERSION_JP
 s32 func_82A00A04(s32 arg0, s32 arg1) {
     s32 var_v1;
 
@@ -357,6 +358,7 @@ s32 func_82A00A04(s32 arg0, s32 arg1) {
 
     return var_v1;
 }
+#endif
 
 s32 func_82A00A90(Fragment23PortStatus *arg0) {
     s32 var_v1;
@@ -376,11 +378,13 @@ s32 func_82A00ABC(s32 arg0, UiNode *arg1) {
     Node_82A005D8 *entry;
 
     index = NODE_INDEX(arg1);
+#ifndef VERSION_JP
     if (index < 2) {
         var_a1 = 1;
     } else {
         var_a1 = 0;
     }
+#endif
     switch (arg0) {
         case 0:
             ((UiImageNode *)arg1)->entry = func_82A00A04(sPortStatus[index].cart, var_a1);

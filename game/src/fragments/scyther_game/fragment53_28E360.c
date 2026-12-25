@@ -267,7 +267,7 @@ void func_865059A0(void) {
     s32 i;
     void *pool;
 
-    if (*((u8 *)D_8650DB10 + 0x2180) == 4) {
+    if (*((u8 *)D_8650DB10 + US_JP(0x2180, 0x2018)) == 4) {
         func_87F0C650(D_8650DA60);
         func_87F0C694(D_8650DA60, 0x14);
     }
@@ -312,16 +312,16 @@ void func_865059A0(void) {
     }
     *(s32 *)((u8 *)&D_8650C5E0 + 0x54) = 0;
     for (i = 0; i < 4; i++) {
-        if (*((u8 *)D_8650DB10 + 0x2182) & (1 << i)) {
+        if (*((u8 *)D_8650DB10 + US_JP(0x2182, 0x201A)) & (1 << i)) {
             D_8650C45C[i] = 0;
             *(s32 *)((u8 *)&D_86511698[i] + 0x4C) = i + 5;
         } else {
-            D_8650C45C[i] = 4 - *((s8 *)D_8650DB10 + 0x2181);
+            D_8650C45C[i] = 4 - *((s8 *)D_8650DB10 + US_JP(0x2181, 0x2019));
             *(s32 *)((u8 *)&D_86511698[i] + 0x4C) = i + 1;
             *(s32 *)((u8 *)&D_8650C5E0 + 0x54) = D_8650C45C[i];
         }
     }
-    if (*((u8 *)D_8650DB10 + 0x2180) == 4) {
+    if (*((u8 *)D_8650DB10 + US_JP(0x2180, 0x2018)) == 4) {
         // FAKE: D_8650C45C written through this file's .data symbol D_8650D1B0
         // (0xD54 bytes below it). Retail shares one `lui at` across the stores
         // to D_8650C460-D_8650C468, which as1 only does for an object defined
@@ -359,7 +359,9 @@ extern void GeoNode_SetCallback(void *, void *, void *); // PORT: void * where t
 extern void Fragment53_InitActorStateAndOrder(void);
 extern void func_86503B98(s32, void *);
 extern void Fragment53_UpdateActorModelHeights(s32 arg0, void *arg1); // PORT: as defined in src/fragments/scyther_game/fragment53_code.c
+#ifndef VERSION_JP
 extern void func_86504740(s32, void *);
+#endif
 
 void func_86505EA8(void) {
     s32 count;
@@ -802,7 +804,7 @@ void func_86507AFC(void) {
     for (i = 0; i < 4; i++) {
         tex = ResourceManager_GetTexture(0x1B2, D_8650C434[F53_ACTOR(i, 0x4C)]);
         Texture_LoadBlock(tex);
-        if (*((u8 *)D_8650DB10 + 0x2180) != 4) {
+        if (*((u8 *)D_8650DB10 + US_JP(0x2180, 0x2018)) != 4) {
             GfxRect_DrawTextured(D_8650D2EC[i], 0xB6, F53_ROUND(*(u16 *)tex * 0.8f),
                                  F53_ROUND(*(u16 *)(tex + 2) * 0.8f), 0, 0, 0x500, 0x500, 0);
         }
@@ -852,7 +854,7 @@ void func_86507AFC(void) {
                     Audio_PlayObjectSound(0x1F0B, i);
                 } else {
                     if (D_8650C4B0 < 5 || F53_ACTOR(i, 0x8) == 0x14) {
-                        if (*((u8 *)D_8650DB10 + 0x2180) != 4) {
+                        if (*((u8 *)D_8650DB10 + US_JP(0x2180, 0x2018)) != 4) {
                             func_86502D80(i);
                             func_86506B2C(i);
                         }
@@ -1832,7 +1834,9 @@ extern void Audio_HandleEngineCommand(s32);
 // PORT: StageContext_Allocate is declared in port_types.h
 // PORT: ResourceManager_Init is declared in port_types.h
 extern void *ModelLibrary_Load(s32);
+#ifndef VERSION_JP
 extern void ResourceManager_LoadTextureFile(s32);
+#endif
 extern s32 ModelLibrary_GetFirstLayout(s32);
 // PORT: ResourceManager_LoadImage is declared in port_types.h
 extern void func_87F00030(void);
@@ -1847,7 +1851,7 @@ s32 Fragment53_RunScene(s32 arg0, void *context) {
     if (Display_GetRefreshRate() == 60) {
         D_8650C508 = 1.0f;
     } else {
-        D_8650C508 = 1.2f;
+        D_8650C508 = US_JP(1.2f, 1.3f);
     }
     D_8650DB10 = context;
     if (*(u8 *)((u8 *)D_8650DB10 + 0x2180) == 4) {

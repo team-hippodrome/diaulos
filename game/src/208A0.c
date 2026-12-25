@@ -4,6 +4,8 @@
 #include "audio_stream.h"
 
 
+/* Resets a GSM audio stream channel and starts loading if dma_base_addr and dma_read_func
+ * are both non-zero. Matches pokestadium AudioStream_OpenChannel (src/audio_stream_channel.c). */
 void AudioStream_OpenChannel(S1_unk_D_800FCED8* arg0, s32 arg1, S1_unk_D_800FCED8_190 arg2) {
     _bzero(&arg0->unk_0000, sizeof(S1_unk_D_800FCED8_0000));
 
@@ -29,6 +31,9 @@ void AudioStream_OpenChannel(S1_unk_D_800FCED8* arg0, s32 arg1, S1_unk_D_800FCED
     arg0->decodeBudget = 2;
 }
 
+/* Completes in-flight compressed-stream DMAs, queues the next 0x400-byte refill when space
+ * permits, and decodes up to decodeBudget 160-sample GSM frames into pcmBuffer.
+ * Matches pokestadium AudioStream_RefillAndDecode (src/audio_stream_channel.c). */
 void AudioStream_RefillAndDecode(S1_unk_D_800FCED8* channel) {
     s32 request_bytes;
     s32 budget;
@@ -64,8 +69,8 @@ void AudioStream_RefillAndDecode(S1_unk_D_800FCED8* channel) {
             if (request_bytes > 0) {
                 channel->dmaPending = 1;
                 channel->dmaReadFunc(channel->dmaBaseAddr + channel->dmaBytesRequested,
-                    &channel->unk_1598[(channel->dmaBytesRequested & 0xFFF) >> 3],
-                    request_bytes, &channel->dmaMsgQueue);
+                                     &channel->unk_1598[(channel->dmaBytesRequested & 0xFFF) >> 3], request_bytes,
+                                     &channel->dmaMsgQueue);
             }
         }
     }
@@ -84,7 +89,9 @@ void AudioStream_RefillAndDecode(S1_unk_D_800FCED8* channel) {
     }
 }
 
-// AudioStream_ConsumeSamples: takes up to count decoded samples, returns how many
+/* Advances the channel's playback cursor by up to count decoded samples when playing
+ * (state 3), transitioning to done (state 4) once chunksRemaining hits 0, and returns
+ * the sample count consumed. Matches pokestadium AudioStream_ConsumeSamples (src/audio_stream_channel.c). */
 u32 AudioStream_ConsumeSamples(AudioStream *stream, u32 count) {
     u32 available;
     u32 taken;
@@ -101,9 +108,13 @@ u32 AudioStream_ConsumeSamples(AudioStream *stream, u32 count) {
     return 0;
 }
 
+/* Transitions a primed GSM stream channel from ready (state 2) to playing (state 3).
+ * Matches pokestadium AudioStream_MarkLoaded (src/audio_stream_channel.c). */
 // AudioStream_MarkLoaded
 void AudioStream_MarkLoaded(AudioStream *stream) { if (stream->state == 2) { stream->state = 3; } }
 
+/* Immediately stops a GSM stream channel by forcing its state to aborted/done (state 4).
+ * Matches pokestadium AudioStream_Abort (src/audio_stream_channel.c). */
 // AudioStream_Abort
 void AudioStream_Abort(AudioStream *stream) {
     stream->state = 4;

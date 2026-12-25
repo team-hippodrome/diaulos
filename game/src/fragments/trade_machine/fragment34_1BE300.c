@@ -19,7 +19,7 @@
 extern u8 D_8850D6D8;
 u8 *func_88500CF0(u8 arg0) {
     typedef struct {
-        u8 data[0x58];
+        u8 data[US_JP(0x58, 0x54)];
     } Item;
     typedef struct {
         Item items[30];
@@ -34,7 +34,7 @@ u8 *func_88500CF0(u8 arg0) {
     } State;
     State *state;
 
-    state = (State *)((arg0 * 0xA960) + &D_8850D6D8);
+    state = (State *)((arg0 * US_JP(0xA960, 0xA258)) + &D_8850D6D8);
     return (u8 *)&state->rows[state->rowIndex].items[state->itemIndex];
 }
 
@@ -57,7 +57,7 @@ void func_88500D60(s8 arg0) {
     for (i = 0; i < group[0]; i++) {
         Icon_LoadForPokemon(dst, entry[0], entry);
         dst += 0xC80;
-        entry += 0x58;
+        entry += US_JP(0x58, 0x54);
     }
     D_8850D6D0->bufferNext ^= 1;
 }
@@ -185,13 +185,13 @@ s32 func_88501380(void) {
 
     if (D_8850E361 == 0 || D_88518CC1 == 0) {
         for (i = 0; i < 2; i++) {
-            counts[i] = ((u8 *)&D_8850D6D8)[i * 0xA960 + 0xC8C];
-            _bcopy((u8 *)&D_8850E368 + i * 0xA960, blocks[i],
+            counts[i] = ((u8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258) + 0xC8C];
+            _bcopy((u8 *)&D_8850E368 + i * US_JP(0xA960, 0xA258), blocks[i],
                    counts[i] * sizeof(Record));
         }
         for (i = 0; i < 2; i++) {
-            if (((s8 *)&D_8850D6D8)[i * 0xA960 + 0xC89] == 0) {
-                blocks[i][((s8 *)&D_8850D6D8)[i * 0xA960 + 0xC88]] =
+            if (((s8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258) + 0xC89] == 0) {
+                blocks[i][((s8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258) + 0xC88]] =
                     *(Record *)func_88500CF0(1 - i);
             }
         }
@@ -241,7 +241,7 @@ void func_88501570(void) {
     // Row is 0x58-byte items at 0x0, State selects one with rowIndex/itemIndex at 0xC88/0xC89;
     // same layout as the Item/Row/State typedefs in func_88500CF0.
     typedef struct {
-        u8 data[0x58];
+        u8 data[US_JP(0x58, 0x54)];
     } Item;
     typedef struct {
         Item items[30];
@@ -477,8 +477,14 @@ void func_88501AE8(void) {
                         found = 1;
                     } else if (D_8850D6D0->unk_80 != 0) {
                         gDPPipeSync(D_800D0510++);
+#ifndef VERSION_JP
                         if (k >= rowp[col][0]) {
                             gDPSetFillColor(D_800D0510++, 0x09A909A9);
+#else
+                        if (k == rowp[col][0]) {
+                            gDPSetFillColor(D_800D0510++, 0x09A909A9);
+                            found = 1;
+#endif
                         } else if (func_880007B0(e) == 0 || Item_IsMail(e[1]) != 0) {
                             gDPSetFillColor(D_800D0510++, 0x50075007);
                         } else {
@@ -488,7 +494,7 @@ void func_88501AE8(void) {
                 }
                 func_88001144(x, y, 86, 65, 0x300000);
                 k++;
-                e += 0x58;
+                e += US_JP(0x58, 0x54);
             }
         }
     }
@@ -606,7 +612,7 @@ void func_88501AE8(void) {
                     }
                 }
                 k++;
-                e += 0x58;
+                e += US_JP(0x58, 0x54);
             }
         }
     }
@@ -649,7 +655,7 @@ void func_88501AE8(void) {
                     GfxRect_DrawTextured(x, y, D_8850D6D0->texture1C[0], D_8850D6D0->texture1C[1], 0, 0, 1024, 1024, 0);
                 }
                 k++;
-                e += 0x58;
+                e += US_JP(0x58, 0x54);
             }
         }
     }
@@ -693,7 +699,7 @@ void func_88501AE8(void) {
                     }
                 }
                 k++;
-                e += 0x58;
+                e += US_JP(0x58, 0x54);
             }
         }
     }
@@ -866,7 +872,7 @@ void func_88503830(u8 arg0, s8 arg1) {
         D_8850D6D0->layout[11] = 534;
         D_8850D6D0->rowCount = 14;
     }
-    group = &D_8850D6D8 + arg0 * 0xA960;
+    group = &D_8850D6D8 + arg0 * US_JP(0xA960, 0xA258);
     group[0] = arg1;
     group[1] = 0;
     group[0xC88] = 0;
@@ -892,9 +898,9 @@ void func_88503830(u8 arg0, s8 arg1) {
         }
         if (i == 0) {
             capacity = GbSave_GetRecordCapacity(33);
-            HAL_Strcpy(group + 0xA54, Text_GetString(52, 1));
+            HAL_Strcpy(group + US_JP(0xA54, 0x9DC), Text_GetString(52, 1));
         }
-        group += 0xA74;
+        group += US_JP(0xA74, 0x9FC);
     }
     D_8850D6D0->listSelected = 0;
     func_880024FC(&D_8850D6D0->listScroll, &D_8850D6D0->listSelected, (u8)(D_8850D6D0->listCount + 1), 527,

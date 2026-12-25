@@ -82,25 +82,45 @@ s16 func_8AB001D8(s16);
 s16 func_8AB001D8(s16 arg0) {
     s16 result = arg0;
     switch (arg0) {
+#ifndef VERSION_JP
     case 0x1D8:
+#endif
     case 0x1D9:
-        result = 0x1D1;
-        break;
-    case 0x1D6:
+#ifdef VERSION_JP
     case 0x1DA:
+        result = 0x1D2;
+#else
+        result = US_JP(0x1D1, 0x1D2);
+#endif
+        break;
+    case US_JP(0x1D6, 0x1D7):
+    case US_JP(0x1DA, 0x1DB):
         result = 0x1C8;
         break;
+#ifdef VERSION_JP
+    case 0x203:
+        result = 0x1F1;
+#else
     case 0x201:
-        result = 0x1F0;
+        result = US_JP(0x1F0, 0x1F1);
         break;
     case 0x1FD:
-        result = 0x1F7;
+        result = US_JP(0x1F7, 0x1F8);
+#endif
         break;
     case 0x1FF:
-        result = 0x1E0;
+        result = US_JP(0x1E0, 0x1F8);
         break;
+#ifdef VERSION_JP
+    case 0x201:
+        result = 0x1E1;
+        break;
+    case 0x22A:
+        result = 0x213;
+#else
     case 0x228:
-        result = 0x211;
+        result = US_JP(0x211, 0x213);
+#endif
         break;
     }
     return result;
@@ -163,7 +183,7 @@ void func_8AB003C4(s32 entry) {
     func_8004C4B0(entry);
 }
 
-extern u8 D_8AB14680[]; extern u8 D_8AB148B0[]; extern u8 D_8AB12F00[]; extern u16 D_8AB13F2E; extern void _bzero(void *, s32); void func_8AB003E4(void) { _bzero(D_8AB14680, 0x22C); _bzero(D_8AB148B0, 0x458); _bzero(D_8AB12F00, 0x1000); D_8AB13F2E = 0; }
+extern u8 D_8AB14680[]; extern u8 D_8AB148B0[]; extern u8 D_8AB12F00[]; extern u16 D_8AB13F2E; extern void _bzero(void *, s32); void func_8AB003E4(void) { _bzero(D_8AB14680, US_JP(0x22C, 0x236)); _bzero(D_8AB148B0, US_JP(0x458, 0x46C)); _bzero(D_8AB12F00, 0x1000); D_8AB13F2E = 0; }
 
 extern u8 D_8AB14D08[]; extern u8 D_8AB154D8[]; extern u8 D_8AB15CA8[]; extern void _bzero(void *, s32); void func_8AB00430(void) { _bzero(D_8AB14D08, 0x7D0); _bzero(D_8AB154D8, 0x7D0); _bzero(D_8AB15CA8, 0x7D0); }
 
@@ -432,8 +452,23 @@ void func_8AB012A4(void) {
             D_8AB12698 = 0x3E8;
         }
     }
+#ifndef VERSION_JP
     D_8AB14668 = 0;
+#endif
 }
+
+#ifdef VERSION_JP
+void func_jp_8AB01308(void) {
+    D_8AB12694 -= 1;
+    if (D_8AB12694 < 0) {
+        D_8AB12694 = D_8AB12696 - 1;
+        D_8AB12698 -= D_8AB12696;
+        if (D_8AB12698 < 0) {
+            D_8AB12698 = 0;
+        }
+    }
+}
+#endif
 
 extern u8 D_8AB148B0[];
 void func_8AB0130C(s16 arg0) {
@@ -987,20 +1022,20 @@ s32 func_8AB02BA8(void) {
     state = D_8AB11D0C[2];
     switch (state) {
     default:
-        D_8AB12696 = 0x17;
+        D_8AB12696 = US_JP(0x17, 0x18);
         result = 0x1C8;
         break;
     case 1:
-        D_8AB12696 = 0x17;
+        D_8AB12696 = US_JP(0x17, 0x18);
         result = 0x1C8;
         break;
     case 2:
-        D_8AB12696 = 0x2F;
-        result = 0x1DF;
+        D_8AB12696 = US_JP(0x2F, 0x30);
+        result = US_JP(0x1DF, 0x1E0);
         break;
     case 3:
-        result = 0x20E;
-        D_8AB12696 = 0x48;
+        result = US_JP(0x20E, 0x210);
+        D_8AB12696 = US_JP(0x48, 0x4B);
         break;
     }
     return result;
@@ -1014,24 +1049,24 @@ s32 func_8AB02C20(void) {
     state = D_8AB11D0C[2];
     switch (state) {
     default:
-        D_8AB12696 = 0x17;
+        D_8AB12696 = US_JP(0x17, 0x18);
         result = 0x1C8;
         break;
     case 1:
-        D_8AB12696 = 0x17;
+        D_8AB12696 = US_JP(0x17, 0x18);
         result = 0x1C8;
         break;
     case 2:
-        D_8AB12696 = 0x2F;
-        result = 0x1DF;
+        D_8AB12696 = US_JP(0x2F, 0x30);
+        result = US_JP(0x1DF, 0x1E0);
         break;
     case 3:
-        D_8AB12696 = 0x48;
-        result = 0x20E;
+        D_8AB12696 = US_JP(0x48, 0x4B);
+        result = US_JP(0x20E, 0x210);
         break;
     case 4:
-        result = 0x20E;
-        D_8AB12696 = 0x48;
+        result = US_JP(0x20E, 0x210);
+        D_8AB12696 = US_JP(0x48, 0x4B);
         break;
     }
     return result;
@@ -1100,7 +1135,7 @@ void TextReference_BuildModeSelection(void) {
         start = 392;
         break;
     case 0:
-        D_8AB12696 = 268;
+        D_8AB12696 = US_JP(268, 273);
         start = 330;
         break;
     default:
@@ -1180,8 +1215,14 @@ extern s16 D_8AB1466A;
 void func_8AB03064(u8 *arg0, u16 arg1, u16 arg2) {
     arg2 &= 0xFFFF;
     arg1 &= 0xFFFF;
+#ifdef VERSION_JP
+    D_8AB1466A = 0;
+#endif
     do {
         if (*(u16 *)arg0 == 0xFFFF) break;
+#ifdef VERSION_JP
+        D_8AB1466A++;
+#endif
         arg0 += 4;
     } while (1);
     *(u16 *)(arg0 + 0) = arg1;
@@ -1190,7 +1231,9 @@ void func_8AB03064(u8 *arg0, u16 arg1, u16 arg2) {
     *(u16 *)arg0 = 0xFFFF;
     arg0 += 2;
     *(u16 *)arg0 = 0xFFFF;
+#ifndef VERSION_JP
     D_8AB1466A++;
+#endif
 }
 
 void func_8AB030BC(u8 *arg0, u16 arg1, u16 arg2, u16 arg3) {
@@ -1256,7 +1299,11 @@ void func_8AB0318C(void) {
 s32 func_8AB03194(void) {
     u16 *source;
     u16 *destination;
+#ifdef VERSION_JP
+    u16 count;
+#else
     s16 count;
+#endif
     u16 first;
     u16 second;
     u16 terminator;
@@ -1276,12 +1323,17 @@ loop:
     }
     *destination++ = 0xFFFF;
     *destination++ = 0xFFFF;
+#ifdef VERSION_JP
+    return count;
+#else
     return count & 0xFFFF;
+#endif
 }
 /* mkdraft:func_8AB03194 end */
 
 extern u16 func_8AB023EC(u32 arg0);
 extern s16 D_8AB1466A;
+#ifndef VERSION_JP
 void func_8AB0322C(void) {
     s32 i;
     s16 x;
@@ -1297,10 +1349,12 @@ void func_8AB0322C(void) {
         table[x] = t;
     }
 }
+#endif
 
 extern s16 D_8AB14668;
 extern s16 D_8AB1466A;
 extern s32 func_8AB002F8(s16, s16);
+#ifndef VERSION_JP
 void func_8AB032F0(s16 arg0)
 {
   s16 *var_s0;
@@ -1309,6 +1363,7 @@ void func_8AB032F0(s16 arg0)
   var_s1 = 0;
  do { if (0, D_8AB1466A > 0) { var_s0 = &D_8AB13F30[0]; loop_2: D_8AB14668 = *var_s0; new_var = 0; if (func_8AB002F8(arg0, D_8AB14668)) { var_s1 += 1; var_s0 += 1; if (var_s1 < D_8AB1466A) { goto loop_2; } } } } while (0);
 }
+#endif
 
 extern s16 D_8AB1466A, D_8AB1466E, D_8AB1466C, D_8AB14678, D_8AB14668;
 extern u16 D_8AB1464A, D_8AB1464C, D_8AB1464E, D_8AB14650, D_8AB14652;
@@ -1326,7 +1381,7 @@ extern void func_8AB0130C(s16);
 extern void *Text_FormatString(void *, s32, s32, s32);
 extern s32 HAL_Strcmp(const s8 *, const s8 *);
 static F45Row sRows[4] = { 0 };
-static u8 sRowsTail[0x14670 - 0x12F00] = { 0 };
+static u8 sRowsTail[US_JP(0x14670 - 0x12F00, 0x14318 - 0x12BB8)] = { 0 };
 void func_8AB03394(void) {
     u16 *s0;
     u16 v;
@@ -1336,14 +1391,25 @@ void func_8AB03394(void) {
     s32 i;
     s32 j;
     s32 dup;
+#ifdef VERSION_JP
+    s16 sel;
+#else
     s32 sel;
+#endif
     s32 pad2; // FAKE
     u8 *txt;
     s32 k;
     void *name;
     u16 w;
     u16 arg;
+#ifdef VERSION_JP
+    s16 x;
+    s16 y;
+    s16 tmp;
+    s32 pad0[5]; // FAKE
+#else
     s32 pad0[7]; // FAKE
+#endif
     s16 seen[3];
     s32 pad1[4]; // FAKE
 
@@ -1355,9 +1421,13 @@ void func_8AB03394(void) {
     D_8AB1466A = 0;
     D_8AB1466E = 0;
     D_8AB1466C = 0;
+#ifdef VERSION_JP
+    D_8AB14668 = -1;
+#endif
     *(s32 *)D_8AB14218 = 0;
     D_8AB14678 = 0;
     while (1) {
+        do {} while (0); // FAKE: block boundary; only the JP registers need it (diff score 9 without it).
         v = *s0++;
         if (v == 0xFFFFU) {
             break;
@@ -1513,10 +1583,28 @@ void func_8AB03394(void) {
         for (k = 0; k < D_8AB1466A; k++) {
             D_8AB13F30[k] = k;
         }
+#ifdef VERSION_JP
+        for (k = 0; k < D_8AB1466A * 5; k++) {
+            y = func_8AB023EC(D_8AB1466A);
+            x = func_8AB023EC(D_8AB1466A);
+            tmp = D_8AB13F30[y];
+            D_8AB13F30[y] = D_8AB13F30[x];
+            D_8AB13F30[x] = tmp;
+        }
+        for (k = 0; k < D_8AB1466A; k++) {
+            D_8AB14668 = D_8AB13F30[k];
+            if (func_8AB002F8(sel, D_8AB14668) == 0) {
+                break;
+            }
+        }
+#else
         func_8AB0322C();
         func_8AB032F0(sel);
+#endif
         p = (u16 *)(D_8AB14D08 + D_8AB14668 * 4);
+#ifndef VERSION_JP
         sel = 1;
+#endif
         v = *p;
         arg = *++p;
         name = Text_GetString(v, arg);
@@ -1535,16 +1623,27 @@ void func_8AB03394(void) {
             break;
         }
     } else {
+#ifdef VERSION_JP
+        D_8AB14668 = -1;
+#else
         sel = -1;
+#endif
     }
     if (D_8AB14678 == 0) {
         func_8AB0130C(D_8AB12694);
     }
+#ifndef VERSION_JP
     if (sel == -1 && D_8AB1466A == 0) {
         D_8AB14668 = 0;
     }
+#endif
     if (D_8AB1466E > 0) {
         D_8AB1466E = func_8AB03124((u16 *)D_8AB154D8);
+#ifdef VERSION_JP
+        if (D_8AB14668 == -1) {
+            D_8AB14668 = 0;
+        }
+#endif
         func_8AB02FE0(0, D_8AB154D8, D_8AB14668);
         D_8AB1419C = Text_GetString(UI_TEXT(D_8AB12668[0])->archive, UI_TEXT(D_8AB12668[0])->entry);
         func_8AB0026C(((s16 *)D_8AB14680)[D_8AB12694], D_8AB14668);
@@ -1856,7 +1955,9 @@ void func_8AB04210(void) {
     D_8AB1418C = 1;
     D_8AB1268C = 0;
     D_8AB1418E = 15;
+#ifndef VERSION_JP
     D_8AB14668 = 0;
+#endif
     func_8AB03CE8();
     for (i = 0; i < 4; i++) {
         D_8AB14458[i]->status &= ~1;
@@ -2188,7 +2289,7 @@ s32 TextInterface_Run(s32 arg0, u8 *configuration) {
     }
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     archive = BinArchive_Open(D_47D310, D_48B920, 1, 1);
-    for (index = 0; index < 598; index++) {
+    for (index = 0; index < US_JP(598, 603); index++) {
         resource = BinArchive_GetFile(archive, index);
         // PORT: every entry is a list of u16 (question scripts and the tables they name, read through
         // D_8AB11D10 as u16 *); the archive brings them in as big-endian bytes, so swap them once here.

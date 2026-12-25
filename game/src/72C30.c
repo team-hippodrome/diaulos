@@ -15,6 +15,10 @@ void Minigame_UpdateControllerState(u8 *arg0, u8 arg1) {
 }
 
 
+/* Resets the minigame record arg0 (D_801291E0 + 0x2188): byte 0 = 7, counters +0x05/+0x06/+0x68/+0x6E cleared, +0x07 = 1,
+ * and for each of the four players the halfword at +0x00 cleared, bit 7 of its flags cleared and the two bytes after them
+ * cleared. Called by Minigame_InitSessionState and by func_800723FC after a minigame.
+ * pj64: hit once on entering Mini-Games with a0 = 0x8012B368 (ra Minigame_InitSessionState+0x38) (Dec 20, a382167). */
 void Minigame_ResetRecord(unk_func_800720A8 *arg0) {
     s32 var_v0;
 
@@ -43,6 +47,9 @@ void Minigame_ResetPlayerSubstate(s32 *arg0) {
     arg0[3] = 1;
 }
 
+/* Initializes the minigame session state arg0 (D_801291E0): +0x2183 = 5, +0x2180 = 0, +0x2181 = 1, controller mask
+ * +0x2182 = player 1, +0x2184 = 0, then resets the record at +0x2188 (Minigame_ResetRecord) and the player substate at
+ * +0x21F8. Game_State10_MiniGames calls it once on entry (jal at 0x800728BC). */
 void Minigame_InitSessionState(u8 *arg0) {
     arg0[0x2183] = 5;
     arg0[0x2180] = 0;
@@ -73,6 +80,12 @@ void Minigame_MapControllerButtons(u8 *arg0, u8 *arg1) {
 // flags byte on the host. The halfword reads here took bit 7 of the next byte instead, so no tied player ever counted as
 // selected and the tiebreak quiz was set up without its participants.
 #define SESSION_PLAYER_SELECTED(session, i) ((MG_SESSION_PLAYER((session), (i))->flags & MG_PLAYER_SELECTED) != 0)
+/*
+ * Writes s16 8 to arg1 and a code byte to arg1[2]. The code is 2 when the u16 values at arg0 + 0x21A6, 0x21BE, 0x21D6 and
+ * 0x21EE all have bit 15 set; otherwise it depends on the mode byte at arg0 + 0x2181 (0 -> 1, 1 -> 2, further cases in the switch).
+ * Called by func_800723FC (same file).
+ * pj64 (Dec 20 hunt on a382167): hit on a Mini-Game Champion sudden-death tie-breaker quiz, called from func_800723FC+0xBC.
+ */
 void Minigame_SetupTiebreakerQuizConfig(u8 *arg0, u8 *arg1, s32 arg2) {
     s32 mode;
     s32 i;
@@ -82,7 +95,7 @@ void Minigame_SetupTiebreakerQuizConfig(u8 *arg0, u8 *arg1, s32 arg2) {
         SESSION_PLAYER_SELECTED(arg0, 3)) {
         arg1[2] = 2;
     } else {
-        mode = *(s8 *)(arg0 + 0x2181);
+        mode = *(s8 *)(arg0 + US_JP(0x2181, 0x2019));
         switch (mode) {
             case 0:
                 arg1[2] = 1;
@@ -116,7 +129,7 @@ void Minigame_SetupTiebreakerQuizConfig(u8 *arg0, u8 *arg1, s32 arg2) {
         }
         i += 2;
     } while (i != 4);
-    arg1[0x14] = *(s8 *)(arg0 + 0x2183);
+    arg1[0x14] = *(s8 *)(arg0 + US_JP(0x2183, 0x201B));
 }
 
 extern u8 Fragment64_IncrementMatchingCounters;
@@ -137,6 +150,7 @@ extern void Fragment_Load(s32, u8 *, u8 *);
 // PORT: rewritten on the session's fields (D_8012B364 / D_8012B386.. were raw words and halfwords of it; the u16
 // reads of the player flags tested the wrong byte on a little-endian host). Same logic as retail.
 #define SESSION_SELECTED(i) ((D_801291E0.unk_2188.unk_08[(i)].unk_16.unk_00 & 0x80) != 0)
+// pj64 (Dec 20 hunt on a382167): hit in scene "mg pichu power plant", called from Game_State10_MiniGames+0x430.
 void func_800723FC(s32 arg0, s32 *arg1) {
     s32 *p364 = &D_801291E0.unk_2184;
     u8 *out = (u8 *)&D_8012B3E8;
@@ -184,6 +198,9 @@ void func_800723FC(s32 arg0, s32 *arg1) {
 extern unk_D_8012B3E8 D_8012B3E8;
 
 
+/* Fills D_8012B3E8 before the Pokemon Quiz (fragment 45) runs: mode 4 with the level byte from +0x21F8[3] when the
+ * session mode +0x2184 is 4, else mode 6 with +0x21F8[2]; level values 0/1/2-3 become 1/2/3. Copies the controller mask
+ * except in session modes 3 and 5. Game_State10_MiniGames calls it just before it loads and runs fragment 45. */
 void Minigame_SetupQuizConfig(u8 *arg0) {
     s32 var_v0;
     u32 temp_v0;
@@ -233,6 +250,9 @@ block_6:
 // exactly this pair for an empty void function, and the next function
 // (Minigame_ProcessInput) starts at 0x80072740.
 //@asm/us/nonmatchings/72C30/Minigame_SetupQuizConfig.s
+/*
+ * Empty placeholder (padding) function. No caller found in code or data statically.
+ */
 void func_80072738_padding(void) {}
 
 // PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h; its result is called as s32 (*)(s32 *)
@@ -264,7 +284,9 @@ extern u8 fragment27_ROM_START[];
 #define G ((u8 *)&D_801291E0)
 
 MinigameSession D_801291E0; // PORT: C-owned at host size (72C30.h)
-extern int Port_BootSceneMinigame(int selectState); // PORT: src/port/boot_scene.cpp
+extern int Port_BootSceneMinigame(int selectState); /* Game state 10 (and the attract demo with `arg0` 1): loads the mini-game
+ * libraries and runs the Mini-Game Park in its own 'mini' pool state. */
+// PORT: src/port/boot_scene.cpp
 void Game_State10_MiniGames(s32 arg0) {
     s32 state;
     main_pool_push_state(0x6D696E69);

@@ -33,6 +33,9 @@ extern GbPulse1State D_800D26B0;
 extern GbNoiseState D_800D2730;
 
 
+/* Sets up the Game Boy sound synthesizer for output rate `arg0`: loads its
+ * tables from ROM into the work buffer `arg1` and resets the APU register
+ * shadow to its power-on values. */
 void GbAudio_InitSynth(s32 arg0, void *arg1)
 {
   u32 i;
@@ -112,6 +115,8 @@ s16 GbAudio_RenderNoise();                                /* extern */
 void GbAudio_ApplyQueuedWrites(u16);                            /* extern */
 
 
+/* Renders `arg1` stereo samples of the emulated Game Boy APU (two square, wave
+ * and noise channels) into `arg0`. */
 s32 GbAudio_RenderBuffer(s16 *arg0, s32 arg1) {
     s32 pad[3];
     s16 sp4C[4];
@@ -180,6 +185,9 @@ s32 GbAudio_RenderBuffer(s16 *arg0, s32 arg1) {
 }
 /* mkdraft:GbAudio_RenderBuffer end */
 
+/* Applies the queued Game Boy sound register writes from the ring sGbRegQueue (head D_800D2AE0, 100 entries) while an
+ * entry's limit is >= arg0: stores the value through the entry's register pointer and sets that register's dirty byte.
+ * GbAudio_RenderBuffer calls it once per output sample with the sample counter. Operation fully determined by the body. */
 void GbAudio_ApplyQueuedWrites(u16 arg0) {
     while (sGbRegQueue[D_800D2AE0].limit >= arg0) {
         sGbRegQueue[D_800D2AE0].ptr[0] = sGbRegQueue[D_800D2AE0].value;
@@ -194,6 +202,10 @@ void GbAudio_ApplyQueuedWrites(u16 arg0) {
 #define GB_REG(n) (((u8 *)&D_800D2760)[(n) * 2])
 #define GB_DIRTY(n) (((u8 *)&D_800D2760)[(n) * 2 + 1])
 
+/* Renders one sample of Game Boy sound channel 1 (pulse with sweep): when its registers NR10-NR14 are dirty it
+ * recomputes the period from NR13/NR14, the duty split from NR11 bits 6-7, the envelope from NR12 and the sweep from NR10,
+ * and restarts on the NR14 trigger bit; then steps D_800D26B0 (length, sweep, envelope, duty). GbAudio_RenderBuffer mixes
+ * it with channels 2 and 4. Operation fully determined by the body. */
 s16 GbAudio_RenderPulse1(void) {
     u32 i;
     s32 changed;

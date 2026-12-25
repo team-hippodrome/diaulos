@@ -225,24 +225,24 @@ typedef struct {
     u8 *curAddr;
     s32 size;
     s32 numEntries;
-} AudioAllocPoolT;
+} AudioAllocPool;
 
 typedef struct {
     u32 numEntries;
-    AudioAllocPoolT pool;
+    AudioAllocPool pool;
     AudioCacheEntry entries[16];
-} AudioPersistentCacheT;
+} AudioPersistentCache;
 
 typedef struct {
     u32 nextSide;
-    AudioAllocPoolT pool;
+    AudioAllocPool pool;
     AudioCacheEntry entries[2];
-} AudioTemporaryCacheT;
+} AudioTemporaryCache;
 
 typedef struct {
-    AudioPersistentCacheT persistent;
-    AudioTemporaryCacheT temporary;
-} AudioCacheT;
+    AudioPersistentCache persistent;
+    AudioTemporaryCache temporary;
+} AudioCache;
 
 typedef struct {
     /* 0x00 */ s8 inUse;

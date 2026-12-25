@@ -18,11 +18,8 @@ const u8 D_800A3990[] = { 8, 15, 18, 12, 8, 11, 13, 6, 26, 12, 12, 7, 25 };
 
 extern AudioTuneRecord_80026990 D_800918DC[];
 
-/* Selects a weighted result for one of the audio columns in arg0's low two bits.
-   The fourth random draw picks which of the two scale tables is used, then the
-   result is mapped into [1.0, base] by dividing by the record's unk_00. */
-
-
+/* Returns a random scale for a sound voice in [1.0, base], weighted by the
+ * record that the upper bits of `arg0` select. */
 f32 Audio_GetRandomScale(u8 arg0) {
     u16 value;
     u16 result;
@@ -145,6 +142,7 @@ s32 Audio_ConfigureEventChannel(AudioChannelEvent *event, u8 request) {
     return Audio_NextChannelIndex(channel);
 }
 
+/* Stops the channel used by sound event slot `arg0` and clears the slot. */
 void Audio_ReleaseEventSlot(u8 arg0) {
     AudioThread_QueueCmdS8(0x06020000 | (((u8 *) &D_80090C84[arg0])[1] << 8), 0);
     D_80090C84[arg0] = D_80090CFC;
@@ -222,6 +220,7 @@ u8 Audio_FindEnabledChannel(AudioChannelMask *state, u8 channel, u8 advance) {
     return channel;
 }
 
+/* Returns the channel after `channel`, wrapping from 15 back to 0. */
 s32 Audio_NextChannelIndex(u8 channel) {
     if (channel < 0xF) {
         channel++;
@@ -246,6 +245,9 @@ u8 Audio_FindLowestPriorityChannel(AudioChannelGroup *state, u8 channel) {
 }
 
 
+/* Per-frame update of the sound effect engine: runs the ramp request, reads
+ * each channel's state port, then advances every event slot, releasing slots
+ * whose sound finished or whose hold time ran out. */
 void Audio_UpdateSoundEvents(void) {
     u8 i;
     u8 *p;
@@ -283,6 +285,11 @@ void Audio_UpdateSoundEvents(void) {
     }
 }
 
+/*
+ * Callback that fills a Candidate275E8Bits record: sets value to D_80090BBC[arg0][0] and active to 1,
+ * then returns arg0. No direct caller found. The address is passed by Audio_StartSoundEngine (same file) as the
+ * argument of command 0xE4000000 (//@src/27590.c, line 521).
+ */
 // Custom sequence function 0 (set by command 0xE4): the channel's pitch from the sSfxChannelRecords record for value.
 // The decomp's "return arg0" sits behind a test that always passes.
 u32 func_800275E8(s8 value, SequenceChannel *channel) {
@@ -338,6 +345,7 @@ void Audio_UpdateRampRequest(void) {
     D_80090BB4 = 0;
 }
 
+/* Plays sound `arg0` with the default resource, held for `arg1` frames (mini-games pass 36, 40, 68, 140). */
 void Audio_PlaySoundWithDuration(u16 arg0, u8 arg1) {
     ResourceContext_80027774 context;
 
@@ -347,10 +355,17 @@ void Audio_PlaySoundWithDuration(u16 arg0, u8 arg1) {
     Audio_BuildAndDispatchSoundEvent(arg0, 0, &context);
 }
 
+/*
+ * Forwards resource_id and mode to Audio_PlaySoundForPlayer with a garbage third argument; the sound-event
+ * dispatch behind it is not annotated here.
+ * Called by func_861000B8 and func_86105204 (//@src/fragments/golbat_game/fragment49_code.c).
+ * pj64 (Dec 20 hunt on a382167): hit in scene "mg gutsy golbat", called from func_86105204+0x290. */
 void func_800277C4(u16 resource_id, u8 mode) {
     Audio_PlaySoundForPlayer(resource_id, mode, PORT_MISSING_ARG); // PORT: the N64 passed the caller's stale a2
 }
 
+/* Plays sound `resource_id` through Audio_PlaySoundForPlayer with channel offset 0, panned by the s8
+ * value `context` points to (mini-games pass a per-player position). */
 void Audio_PlaySoundWithPan(u16 resource_id, void *context) {
     Audio_PlaySoundForPlayer(resource_id, 0, context);
 }
@@ -367,6 +382,10 @@ void Audio_PlaySoundWithPan(u16 resource_id, void *context) {
 #endif
 
 
+/* Plays sound `arg0` with sound resource `arg2` and channel offset `arg1` (a player index 0-3; 4 or more is clamped to 3).
+ * Audio_BuildAndDispatchSoundEvent shifts the sound's channel mask and slot by `arg1` times the sound's channel count, so each player's copy of a sound gets its own channels.
+ * Ids 0xFFF/0xFFE/0xFFD start/stop/restart the sound effect engine like Audio_HandleEngineCommand.
+ * Minigames pass their per-player index and per-player resource block (e.g. //@src/fragments/delibird_game/fragment60_code.c). */
 void Audio_PlaySoundForPlayer(u16 arg0, u8 arg1, void *arg2) {
     AudioChannelEvent event;
 
@@ -392,6 +411,14 @@ void Audio_PlaySoundForPlayer(u16 arg0, u8 arg1, void *arg2) {
 }
 
 
+/*
+ * Builds a ResourceContext with resource and pitch as scale. When channel is 0x4000 the scale is
+ * recomputed as pitch * 0.5 + 0.25, adjusted by type (0: -0.05, 1: +0.05, 3: -0.1). type is clamped
+ * to 3 when 4 or higher. Dispatches the result through func_80027BD4 (alias of
+ * Audio_BuildAndDispatchSoundEvent).
+ * Called by func_860032DC (//@src/fragments/hitmontop_game/fragment47_2471D0.c) and func_86006364
+ * (//@src/fragments/hitmontop_game/fragment47_24AE60.c).
+ * pj64 (Dec 20 hunt on a382167): hit in scene "mg topsy turvy", called from func_86006364+0xA4. */
 void func_800278C0(u16 channel, u8 type, void *resource, f32 pitch) {
     ResourceContext_80027774 context;
 
@@ -426,6 +453,8 @@ void Audio_PlayDefaultSound(u16 id) {
 
 extern u16 D_80090D08[], D_80090D10[], D_80090D20[], D_80090D18[];
 
+/* Plays sound `arg0` for object `arg1`, using the object's slot in the table for
+ * the sound's bank and a per-sound pitch for some objects. */
 void Audio_PlayObjectSound(u16 arg0, u8 arg1) {
  ResourceContext_80027774 context;
  context.kind = 0;
@@ -532,13 +561,15 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
 //       -> build/pokestadiumgs-us.z64: OK
 
 
+/* Starts the sound effect engine: clears the slots, points each sequence
+ * channel at its record and installs the channel callback. */
 void Audio_StartSoundEngine(void) {
     s32 i;
 
     Audio_ResetSoundSlots();
     D_80090BB0 = 1;
     AudioThread_QueueCmdS32(0x82020900, 0);
-    AudioThread_QueueCmdF32(0x41020000, 0.648f);
+    AudioThread_QueueCmdF32(0x41020000, US_JP(0.648f, 0.72f));
     for (i = 0; i < 16; i = (i + 1) & 0xFF) {
         AudioThread_QueueCmdPtr(((u8)i << 8) | 0x10020000, &sSfxChannelRecords[i]); // PORT: pointer data
     }
@@ -546,6 +577,8 @@ void Audio_StartSoundEngine(void) {
 }
 /* mkdraft:Audio_StartSoundEngine end */
 
+/* Handles the sound engine's special sound ids: 0xFFF starts the engine, 0xFFE
+ * stops it and 0xFFD restarts it. */
 void Audio_HandleEngineCommand(u16 arg0) {
     switch (arg0) {
         case 0xFFF:
@@ -563,14 +596,20 @@ void Audio_HandleEngineCommand(u16 arg0) {
     }
 }
 
+/* Stops the sound effect engine: queues command 0x83 for sequence player 2 with 20 frames (AudioThread_ProcessGlobalCmd starts its fade-out timer),
+ * resets the event slots and channel records with Audio_ResetSoundSlots and clears the engine-running flag D_80090BB0.
+ * Counterpart of Audio_StartSoundEngine (id 0xFFE in Audio_HandleEngineCommand).
+ * //@src/libaudio/thread.c */
 void Audio_StopSoundEngine(void) {
     AudioThread_QueueCmdS32(0x83020000U, 0x14);
     Audio_ResetSoundSlots();
     D_80090BB0 = 0;
 }
 
+/* Resets all 15 event slots and 16 channel records to their defaults. */
 void Audio_ResetSoundSlots(void) { u8 i; u8 j; for (i = 0; i < 15; i++) { D_80090C84[i] = D_80090CFC; } for (j = 0; j < 16; j++) { sSfxChannelRecords[j] = D_80090C78; } }
 
+/* Stops SFX (0xFFD), plays pause cue 0xCF07, and mutes/fades music player 0 (counterpart of Audio_UnmuteMusic). pj64 (Dec 20 hunt on a382167): hit pausing Eager Eevee, called from func_87F01A40+0xCC. */
 void Audio_PauseSfxAndMuteMusic(void) {
     Audio_HandleEngineCommand(0xFFD);
     Audio_PlayDefaultSound(0xCF07);
@@ -581,6 +620,10 @@ void Audio_PauseSfxAndMuteMusic(void) {
     AudioThread_QueueCmdS32(0xF1000000U, 0);
 }
 
+/* Returns the sequence id of sequence player 0 (the music player) minus 0x27, i.e. the BGM number the game passes when starting music,
+ * or 0 when the player is not enabled.
+ * The minigame select screen and Pokemon Quiz compare it with 0x48 to avoid restarting music that is already playing
+ * (//@src/fragments/minigame_select/fragment63_303990.c, //@src/fragments/pokemon_quiz/fragment45_22FAD0.c). */
 // The song sequence player 0 plays (its sequence id - 0x27, the song numbers Audio_PlayMusic takes), or 0 if it is off.
 // PORT: through the host AudioContext (was gAudioContext's N64 offsets: 0x346C = seqPlayers[0], whose first word's top
 // bit is `enabled`, and 0x3470 = its seqId). Read at those offsets on the host, it never named the playing song, so the
@@ -595,20 +638,37 @@ s32 Audio_GetCurrentBgmId(void) {
     return player->seqId - 0x27;
 }
 
+/* Queues audio command 0xF2 for sequence player 0 (music); AudioThread_ProcessGlobalCmd clears that player's muted flag.
+ * Counterpart of the 0xF1 mute queued by Audio_PauseSfxAndMuteMusic.
+ * //@src/libaudio/thread.c
+ * pj64 (Dec 20 hunt on a382167): hit unpausing Eager Eevee, called from func_87F019F0+0x8. */
 void Audio_UnmuteMusic(void) {
     AudioThread_QueueCmdS32(0xF2000000, 0);
 }
 
+/* Stops the sound effect engine (id 0xFFE) and queues command 0x4B for sequence player 0, which saves its current volume and fades it to 0% over one frame.
+ * Audio_ResumeSfxAndMusic restores both. The Eevee minigame pairs the two (//@src/fragments/eevee_game/fragment61_code.c).
+ * //@src/libaudio/thread.c
+ * pj64 (Dec 20 hunt on a382167): hit during Eager Eevee rounds, called from func_86B01770+0xC8. */
 void Audio_SuspendSfxAndMusic(void) {
     Audio_HandleEngineCommand(0xFFE);
     AudioThread_QueueCmdS32(0x4B000000U, 1);
 }
 
+/* Restarts the sound effect engine (id 0xFFF) and queues command 0x4C for sequence player 0, which fades its volume back over one frame to the value
+ * saved by the 0x4B command of Audio_SuspendSfxAndMusic.
+ * //@src/libaudio/thread.c
+ * pj64 (Dec 20 hunt on a382167): hit resuming after Eager Eevee Aipom fake-out, called from func_86B03228+0x278. */
 void Audio_ResumeSfxAndMusic(void) {
     Audio_HandleEngineCommand(0xFFF);
     AudioThread_QueueCmdS32(0x4C000000U, 1);
 }
 
+/* Sets the pending request D_80090BB4 to `arg0` + 1 for this frame. Audio_UpdateRampRequest consumes it and, while requests keep arriving,
+ * raises the music's tempo change (command 0x49 on sequence player 0) by one step every 450 / divisor ticks; the request value picks the divisor
+ * (4: 15, 6: 18, 11: 30, others 80). It must be called every frame; a frame without a request resets the ramp.
+ * Minigames call it during the last seconds of their timer (e.g. StageCountdown_UpdateAndCheckExit, //@src/fragments/delibird_game/fragment60_code.c).
+ * pj64 (Dec 20 hunt on a382167): hit during the Delibird's Delivery final countdown, called from StageCountdown_UpdateAndCheckExit+0x2C. */
 void Audio_RequestTempoRamp(u8 arg0) {
     D_80090BB4 = arg0 + 1;
 }
