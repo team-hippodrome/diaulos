@@ -1407,6 +1407,102 @@ s32 func_80049290(s32 font, s32 flags, const char *text) {
     return result;
 }
 
+// PORT: the width text[start..end) draws at in the current font and letter spacing
+static s32 Port_TextSpanWidth(char *text, s32 start, s32 end) {
+    const char saved = text[end];
+    s32 width;
+
+    text[end] = 0;
+    width = func_80049290(0, (s8)((struct FontHeightState *)D_80126F50)->attributes[0], text + start);
+    text[end] = saved;
+    return width;
+}
+
+// PORT: whether a line may end at the space text[index]: not before the punctuation French sets off with a space
+static s32 Port_TextCanBreakAt(const char *text, s32 index) {
+    switch (text[index + 1]) {
+    case 0:
+    case ' ':
+    case 10:
+    case '!':
+    case '?':
+    case ':':
+    case ';':
+        return 0;
+    }
+    return index > 0 && text[index - 1] != '>'; // nor right after a tag, which draws nothing
+}
+
+// PORT: the game has no line wrapping, and translated text can be wider than its box. Returns text itself when every
+// line fits limit, else a copy in buffer whose too-wide lines are broken at spaces (what is left of a line runs on
+// into the next one). Text that cannot be made to fit within maxLines lines is returned as it is.
+const char *Port_TextWrap(const char *text, char *buffer, s32 capacity, s32 limit, s32 maxLines) {
+    const s32 length = strlen(text);
+    s32 start;
+    s32 end;
+    s32 index;
+    s32 best;
+    s32 inTag;
+    s32 lines;
+    // measuring a line runs its tags, which leave their values here
+    const s32 saved0 = D_80094FA0;
+    const s32 saved4 = D_80094FA4;
+    const s32 saved8 = D_80094FA8;
+    const s32 savedC = D_80094FAC;
+    const s32 saved10 = D_80094FB0;
+
+    if (length >= capacity) {
+        return text;
+    }
+    _bcopy(text, buffer, length + 1);
+    if (Port_TextSpanWidth(buffer, 0, length) > limit) {
+        lines = 1;
+        for (start = 0; start < length; start = end + 1, lines++) {
+            if (lines > maxLines) {
+                buffer = NULL;
+                break;
+            }
+            for (end = start; end < length && buffer[end] != 10; end++) {
+            }
+            if (Port_TextSpanWidth(buffer, start, end) <= limit) {
+                continue;
+            }
+            best = -1;
+            inTag = 0;
+            for (index = start; index < end; index++) {
+                if (buffer[index] == '<') {
+                    inTag = 1;
+                } else if (buffer[index] == '>') {
+                    inTag = 0;
+                } else if (buffer[index] == ' ' && !inTag && Port_TextCanBreakAt(buffer, index)) {
+                    if (Port_TextSpanWidth(buffer, start, index) > limit) {
+                        break;
+                    }
+                    best = index;
+                }
+            }
+            if (best < 0) {
+                buffer = NULL;
+                break;
+            }
+            if (end < length && buffer[end - 1] != '-') { // a word split over two lines stays split
+                buffer[end] = ' ';
+            }
+            buffer[best] = 10;
+            end = best;
+        }
+        if (buffer != NULL) {
+            text = buffer;
+        }
+    }
+    D_80094FA0 = saved0;
+    D_80094FA4 = saved4;
+    D_80094FA8 = saved8;
+    D_80094FAC = savedC;
+    D_80094FB0 = saved10;
+    return text;
+}
+
 void func_800493B0(s32 x, s32 y, s32 mode, const char *format, va_list args) {
     s8 formatted[512];
     char line[512];

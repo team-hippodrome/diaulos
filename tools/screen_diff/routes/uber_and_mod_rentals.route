@@ -1,0 +1,37 @@
+# Uber rentals and a custom cup's Pokémon together: Gym Leader Castle -> Rental Only, C-Right twice to the New Pokedex order
+# and C-Down to its end. A team of Mewtwo, Mew, Celebi and the Animal Cup's armadillo, chimpanzee and hawk against Bird
+# Keeper Matt, a battle Showdown decides (docs/CUP_MODS.md).
+# Run with --port-only --port-env PORT_UBER_RENTALS=1 --port-env PORT_MOD_RENTALS=2 --port-env "PORT_MODS=<full paths of
+# mods/animal-cup and the six mods/realistic-* animals, separated by ;>".
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60
+A 1200
+A 400 A 700
+RIGHT 60 RIGHT 60
+A 400
+CR 100 CR 100
+CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 CD 40 60
+UP 60 UP 60
+A 100 A 100
+A 100 A 100
+A 100 A 100
+A 100 A 100
+A 100 A 100
+A 100 A 100
+A 1500 shot:order
+B 60 A 60 CD 400 shot:team
+A 900
+sync:cmd 120 shot:battle
+A 60 shot:moves CU sync:move 60 shot:m1
+sync:cmd 120 shot:t2
+B 60 shot:party CL sync:move 60 shot:sw
+sync:cmd 120 shot:arm
+A 60 shot:armmoves CR sync:move 60 shot:armmove
+sync:cmd 120 shot:t4
+200
