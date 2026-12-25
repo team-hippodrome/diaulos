@@ -4654,10 +4654,6 @@ extern u8 D_8AF34D78;
 extern u8 D_8AF34DF0;
 extern u8 D_8AF34E68;
 extern u8 D_8AF34EE0;
-extern u8* D_8AF34F70;
-extern u8* D_8AF34F74;
-extern u8* D_8AF34F78;
-extern u8* D_8AF34F7C;
 extern s16 D_8AF34FAC;
 extern s16 D_8AF34FAE;
 extern s16 D_8AF34FFC;
@@ -4688,7 +4684,6 @@ extern s16 D_8AF36F28;
 extern u8 D_8AF36F30[0x100] __attribute__((aligned(4))); // PORT: a lift alias 8 bytes into its block: clang must not assume 16-byte alignment // PORT: sized (up to 0x8AF37030); unsized the lifter stretched it over the later bss globals
 extern s16 D_8AF370F0;
 extern s16 D_8AF370F2;
-extern u8* D_8AF371F0;
 extern s16 D_8AF3720C;
 extern s16 D_8AF37560;
 extern s16 D_8AF37562;

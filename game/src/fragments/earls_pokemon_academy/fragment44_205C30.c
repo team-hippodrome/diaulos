@@ -259,23 +259,23 @@ void func_8AF180F4(void) {
 void func_8AF1812C(void) {
     f32 first = 0.6f;
     f32 second = 0.01f;
-    *(f32 *)(D_8AF34F70 + 0x40) = first;
-    *(f32 *)(D_8AF34F70 + 0x44) = first;
-    *(f32 *)(D_8AF34F74 + 0x40) = second;
-    *(f32 *)(D_8AF34F74 + 0x44) = second;
-    *(f32 *)(D_8AF34F70 + 0x48) = 120.0f;
-    *(f32 *)(D_8AF34F70 + 0x4C) = 180.0f;
+    D_8AF34F70->scaleX = first;
+    D_8AF34F70->scaleY = first;
+    D_8AF34F74->scaleX = second;
+    D_8AF34F74->scaleY = second;
+    D_8AF34F70->x = 120.0f;
+    D_8AF34F70->y = 180.0f;
 }
 
 void func_8AF18190(void) {
     f32 first = 0.6f;
     f32 second = 0.01f;
-    *(f32 *)(D_8AF34F78 + 0x40) = first;
-    *(f32 *)(D_8AF34F78 + 0x44) = first;
-    *(f32 *)(D_8AF34F7C + 0x40) = second;
-    *(f32 *)(D_8AF34F7C + 0x44) = second;
-    *(f32 *)(D_8AF34F78 + 0x48) = 120.0f;
-    *(f32 *)(D_8AF34F78 + 0x4C) = 260.0f;
+    D_8AF34F78->scaleX = first;
+    D_8AF34F78->scaleY = first;
+    D_8AF34F7C->scaleX = second;
+    D_8AF34F7C->scaleY = second;
+    D_8AF34F78->x = 120.0f;
+    D_8AF34F78->y = 260.0f;
 }
 
 /* mkdraft:func_8AF181F4 begin */
@@ -430,7 +430,6 @@ void func_8AF18848(f32 *arg0, f32 arg1, f32 arg2) {
 
 
 
-extern u8 *D_8AF34F68, *D_8AF34F6C;
 
 extern s16 D_8AF34FF4, D_8AF34FF6, D_8AF34FF8, D_8AF34FFA;
 
@@ -441,6 +440,11 @@ extern s16 D_8AF34FF4, D_8AF34FF6, D_8AF34FF8, D_8AF34FFA;
 
 /* PORT: func_8AC06400 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 
+// Frame handler of the Library's Items menu: the two game books (D_8AF34F60, D_8AF34F64), then the "by name" and
+// "by effect" books (D_8AF34F58, D_8AF34F5C). The picked book shrinks into the left column and the other one shrinks
+// away.
+// PORT: the books' scale and position are typed fields. The decomp's raw offsets (0x40 to 0x4C) are the N64's, and
+// F43_49A8State is larger on the host, so the books never moved and covered the ones of the next page.
 s16 func_8AF18888(void) {
     s16 result = 19;
     f32 scale;
@@ -566,8 +570,8 @@ s16 func_8AF18888(void) {
         default: D_8AF34F68 = D_8AF34F60; break;
         }
         scale = 1.1f;
-        *(f32 *)(D_8AF34F68 + 64) = scale;
-        *(f32 *)(D_8AF34F68 + 68) = scale;
+        D_8AF34F68->scaleX = scale;
+        D_8AF34F68->scaleY = scale;
         break;
     case 8: case 9:
         switch (D_8AF34FAC) {
@@ -584,8 +588,8 @@ s16 func_8AF18888(void) {
         case 1: D_8AF34F6C = D_8AF34F5C; break;
         default: D_8AF34F6C = D_8AF34F58; break;
         }
-        *(f32 *)(D_8AF34F6C + 64) = 1.1f;
-        *(f32 *)(D_8AF34F6C + 68) = 1.1f;
+        D_8AF34F6C->scaleX = 1.1f;
+        D_8AF34F6C->scaleY = 1.1f;
         scale = 1.1f;
         break;
     case 1: case 2: case 3:
@@ -602,51 +606,51 @@ s16 func_8AF18888(void) {
     }
     switch (D_8AF3500C) {
     case 8:
-        func_8AF18808((f32 *)(D_8AF34F70 + 64), 0.6f, 0.1f);
-        func_8AF18808((f32 *)(D_8AF34F74 + 64), 0.01f, 0.4f);
-        func_8AF18808((f32 *)(D_8AF34F70 + 68), 0.6f, 0.1f);
-        func_8AF18808((f32 *)(D_8AF34F74 + 68), 0.01f, 0.4f);
-        *(f32 *)(D_8AF34F70 + 72) += (120.0f - *(f32 *)(D_8AF34F70 + 72)) * 0.25f;
-        *(f32 *)(D_8AF34F70 + 76) += (180.0f - *(f32 *)(D_8AF34F70 + 76)) * 0.25f;
-        if (120.0f - *(f32 *)(D_8AF34F70 + 72) > -0.2f) *(f32 *)(D_8AF34F70 + 72) = 120.0f;
-        if (180.0f - *(f32 *)(D_8AF34F70 + 76) > -0.2f) *(f32 *)(D_8AF34F70 + 76) = 180.0f;
-        if ((s16)*(f32 *)(D_8AF34F70 + 72) == 120 && (s16)*(f32 *)(D_8AF34F70 + 76) == 180) { D_8AF3500C = 7; func_8AF17BA8(); }
+        func_8AF18808(&D_8AF34F70->scaleX, 0.6f, 0.1f);
+        func_8AF18808(&D_8AF34F74->scaleX, 0.01f, 0.4f);
+        func_8AF18808(&D_8AF34F70->scaleY, 0.6f, 0.1f);
+        func_8AF18808(&D_8AF34F74->scaleY, 0.01f, 0.4f);
+        D_8AF34F70->x += (120.0f - D_8AF34F70->x) * 0.25f;
+        D_8AF34F70->y += (180.0f - D_8AF34F70->y) * 0.25f;
+        if (120.0f - D_8AF34F70->x > -0.2f) D_8AF34F70->x = 120.0f;
+        if (180.0f - D_8AF34F70->y > -0.2f) D_8AF34F70->y = 180.0f;
+        if ((s16)D_8AF34F70->x == 120 && (s16)D_8AF34F70->y == 180) { D_8AF3500C = 7; func_8AF17BA8(); }
         break;
     case 9:
-        func_8AF18848((f32 *)(D_8AF34F70 + 64), scale, 0.1f);
-        func_8AF18848((f32 *)(D_8AF34F74 + 64), 1.0f, 0.4f);
-        func_8AF18848((f32 *)(D_8AF34F70 + 68), 1.1f, 0.1f);
-        func_8AF18848((f32 *)(D_8AF34F74 + 68), 1.0f, 0.4f);
-        *(f32 *)(D_8AF34F70 + 72) += (D_8AF34FF4 - *(f32 *)(D_8AF34F70 + 72)) * 0.25f;
-        *(f32 *)(D_8AF34F70 + 76) += (D_8AF34FF6 - *(f32 *)(D_8AF34F70 + 76)) * 0.25f;
-        if (D_8AF34FF4 - *(f32 *)(D_8AF34F70 + 72) < 1.0f) *(f32 *)(D_8AF34F70 + 72) = D_8AF34FF4;
-        if (D_8AF34FF6 - *(f32 *)(D_8AF34F70 + 76) < 1.0f) *(f32 *)(D_8AF34F70 + 76) = D_8AF34FF6;
-        if (D_8AF34FF4 == (s16)*(f32 *)(D_8AF34F70 + 72) && D_8AF34FF6 == (s16)*(f32 *)(D_8AF34F70 + 76)) { D_8AF3500C = 0; func_8AF17BA8(); }
+        func_8AF18848(&D_8AF34F70->scaleX, scale, 0.1f);
+        func_8AF18848(&D_8AF34F74->scaleX, 1.0f, 0.4f);
+        func_8AF18848(&D_8AF34F70->scaleY, 1.1f, 0.1f);
+        func_8AF18848(&D_8AF34F74->scaleY, 1.0f, 0.4f);
+        D_8AF34F70->x += (D_8AF34FF4 - D_8AF34F70->x) * 0.25f;
+        D_8AF34F70->y += (D_8AF34FF6 - D_8AF34F70->y) * 0.25f;
+        if (D_8AF34FF4 - D_8AF34F70->x < 1.0f) D_8AF34F70->x = D_8AF34FF4;
+        if (D_8AF34FF6 - D_8AF34F70->y < 1.0f) D_8AF34F70->y = D_8AF34FF6;
+        if (D_8AF34FF4 == (s16)D_8AF34F70->x && D_8AF34FF6 == (s16)D_8AF34F70->y) { D_8AF3500C = 0; func_8AF17BA8(); }
         break;
     case 2: case 5:
-        func_8AF18808((f32 *)(D_8AF34F78 + 64), 0.6f, 0.1f);
-        func_8AF18808((f32 *)(D_8AF34F7C + 64), 0.01f, 0.4f);
-        func_8AF18808((f32 *)(D_8AF34F78 + 68), 0.6f, 0.1f);
-        func_8AF18808((f32 *)(D_8AF34F7C + 68), 0.01f, 0.4f);
-        *(f32 *)(D_8AF34F78 + 72) += (120.0f - *(f32 *)(D_8AF34F78 + 72)) * 0.25f;
-        *(f32 *)(D_8AF34F78 + 76) += (180.0f - *(f32 *)(D_8AF34F78 + 76)) * 0.25f;
-        if (120.0f - *(f32 *)(D_8AF34F78 + 72) > -0.2f) *(f32 *)(D_8AF34F78 + 72) = 120.0f;
-        if (260.0f - *(f32 *)(D_8AF34F78 + 76) > -0.2f) *(f32 *)(D_8AF34F78 + 76) = 260.0f;
-        if ((s16)*(f32 *)(D_8AF34F78 + 72) == 120 && (s16)*(f32 *)(D_8AF34F78 + 76) == 260) {
+        func_8AF18808(&D_8AF34F78->scaleX, 0.6f, 0.1f);
+        func_8AF18808(&D_8AF34F7C->scaleX, 0.01f, 0.4f);
+        func_8AF18808(&D_8AF34F78->scaleY, 0.6f, 0.1f);
+        func_8AF18808(&D_8AF34F7C->scaleY, 0.01f, 0.4f);
+        D_8AF34F78->x += (120.0f - D_8AF34F78->x) * 0.25f;
+        D_8AF34F78->y += (180.0f - D_8AF34F78->y) * 0.25f;
+        if (120.0f - D_8AF34F78->x > -0.2f) D_8AF34F78->x = 120.0f;
+        if (260.0f - D_8AF34F78->y > -0.2f) D_8AF34F78->y = 260.0f;
+        if ((s16)D_8AF34F78->x == 120 && (s16)D_8AF34F78->y == 260) {
             switch (D_8AF3500C) { case 2: D_8AF3500C = 1; break; case 5: D_8AF3500C = 4; break; }
             func_8AF17BA8();
         }
         break;
     case 3: case 6:
-        func_8AF18848((f32 *)(D_8AF34F78 + 64), scale, 0.1f);
-        func_8AF18848((f32 *)(D_8AF34F7C + 64), 1.0f, 0.4f);
-        func_8AF18848((f32 *)(D_8AF34F78 + 68), 1.1f, 0.1f);
-        func_8AF18848((f32 *)(D_8AF34F7C + 68), 1.0f, 0.4f);
-        *(f32 *)(D_8AF34F78 + 72) += (D_8AF34FF8 - *(f32 *)(D_8AF34F78 + 72)) * 0.25f;
-        *(f32 *)(D_8AF34F78 + 76) += (D_8AF34FFA - *(f32 *)(D_8AF34F78 + 76)) * 0.25f;
-        if (D_8AF34FF8 - *(f32 *)(D_8AF34F78 + 72) < 1.0f) *(f32 *)(D_8AF34F78 + 72) = D_8AF34FF8;
-        if (D_8AF34FFA - *(f32 *)(D_8AF34F78 + 76) < 1.0f) *(f32 *)(D_8AF34F78 + 76) = D_8AF34FFA;
-        if (D_8AF34FF8 == (s16)*(f32 *)(D_8AF34F78 + 72) && D_8AF34FFA == (s16)*(f32 *)(D_8AF34F78 + 76)) { D_8AF3500C = 7; func_8AF17BA8(); }
+        func_8AF18848(&D_8AF34F78->scaleX, scale, 0.1f);
+        func_8AF18848(&D_8AF34F7C->scaleX, 1.0f, 0.4f);
+        func_8AF18848(&D_8AF34F78->scaleY, 1.1f, 0.1f);
+        func_8AF18848(&D_8AF34F7C->scaleY, 1.0f, 0.4f);
+        D_8AF34F78->x += (D_8AF34FF8 - D_8AF34F78->x) * 0.25f;
+        D_8AF34F78->y += (D_8AF34FFA - D_8AF34F78->y) * 0.25f;
+        if (D_8AF34FF8 - D_8AF34F78->x < 1.0f) D_8AF34F78->x = D_8AF34FF8;
+        if (D_8AF34FFA - D_8AF34F78->y < 1.0f) D_8AF34F78->y = D_8AF34FFA;
+        if (D_8AF34FF8 == (s16)D_8AF34F78->x && D_8AF34FFA == (s16)D_8AF34F78->y) { D_8AF3500C = 7; func_8AF17BA8(); }
         break;
     }
     func_8AF17F18();
