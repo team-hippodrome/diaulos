@@ -89,10 +89,10 @@ def table(data):
         for o in rule["options"]:
             bits = sum(1 << sets.index(s) for s in o["sets"])
             out.append(f"    {{ {string(o['id'])}, 0x{bits:X}, {string(o['label'])}, {string(o['detail'])} }},")
-    out += ["};", "const Rule kRules[] = { // id, title, options (first, count)"]
+    out += ["};", "const Rule kRules[] = { // id, category, title, options (first, count)"]
     first = 0
     for rule in data["rules"]:
-        out.append(f"    {{ {string(rule['id'])}, {string(rule['title'])}, {first}, {len(rule['options'])} }},")
+        out.append(f"    {{ {string(rule['id'])}, {string(rule['category'])}, {string(rule['title'])}, {first}, {len(rule['options'])} }},")
         first += len(rule["options"])
     return "\n".join(out + ["};", ""])
 
@@ -104,11 +104,11 @@ def texts(data):
         where.setdefault(s["name"], "A rule set (a button)")
         where.setdefault(s["about"], "What that rule set is")
     for rule in data["rules"]:
+        where.setdefault(rule["category"], "A group of rules")
         where.setdefault(rule["title"], f"Title of {rule['id']}")
         for option in rule["options"]:
-            if OWN not in option["sets"]:  # (the page lists what a rule set changes)
-                where.setdefault(option["label"], f"Answer to: {rule['question']}")
-                where.setdefault(option["detail"], "What that answer means")
+            where.setdefault(option["label"], f"Answer to: {rule['question']}")
+            where.setdefault(option["detail"], "What that answer means")
     known = {}
     if TEXTS.exists():
         with open(TEXTS, encoding="utf-8", newline="") as f:

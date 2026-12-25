@@ -25,6 +25,7 @@ struct RuleOption {
 
 struct Rule {
     const char* id;
+    const char* category;
     const char* title;
     int firstOption, optionCount;
 };
@@ -35,9 +36,16 @@ std::span<const RuleOption> RuleOptions(int rule);
 int RuleOptionOf(int rule, int ruleSet); // the option a rule set has
 
 void ChooseRuleSet(int ruleSet);
-int ChosenRuleSet(); // the rule set all rules match, or -1: a mix
+int ChosenRuleSet(); // -1: Custom, the player's own mix
 
-// The choice as one line of text: a rule set, then the rules that differ from it ("crystal sleep.length=one_to_three").
+// Custom. The mix is kept while a rule set is chosen (gRules.Custom); the first one starts as the chosen rule set.
+void ChooseCustomRules();
+int ChosenOption(int rule);
+void ChooseOption(int rule, int option);
+void SetAllRules(int ruleSet); // of the mix
+
+// The choice as one line of text: a rule set, or "custom", a rule set and the rules that differ from it ("custom crystal
+// sleep.length=one_to_three"; "custom" can be left out).
 // The setting holds this. PORT_RULES overrides it (and is then not saved).
 std::string RulesText();
 

@@ -3002,6 +3002,41 @@ class LauncherWindow : public Ship::GuiWindow {
         return ry;
     }
 
+    // Battle rules > Custom: every rule with its answers side by side, and below what the chosen one means and which
+    // games have it.
+    float CustomRuleRows(float lx, float ry, float cx, float right) {
+        auto rule = [](const char* text) { return TrC("rule", text); };
+        std::vector<std::string> sets;
+        for (const Port::RuleSet& set : Port::RuleSets()) sets.push_back(rule(set.name));
+        Fit(lx, ry + 5, cx - lx - 8, Tr("Set all rules to"), gFonts.body);
+        if (const int c = Choice("rule-all", sets, -1, cx, ry, 120); c >= 0) Port::SetAllRules(c);
+        ry += 42;
+        std::string category;
+        for (int r = 0; r < (int)Port::Rules().size(); r++) {
+            const Port::Rule& info = Port::Rules()[r];
+            if (category != info.category) {
+                category = info.category;
+                ImGui::GetWindowDrawList()->AddRectFilled(P(lx, ry), P(right, ry + 1), Hex(Theme::cardBorder));
+                Text(lx, ry + 9, rule(info.category), gFonts.body, Theme::dim);
+                ry += 36;
+            }
+            std::vector<std::string> labels;
+            for (const Port::RuleOption& o : Port::RuleOptions(r)) labels.push_back(rule(o.label));
+            const int chosen = Port::ChosenOption(r);
+            const float width = std::min(200.0f, (right - cx + 4) / (float)std::max<size_t>(3, labels.size()) - 4);
+            const float nameH = Hint(lx, ry + 4, cx - lx - 8, 44, rule(info.title), Theme::text, gFonts.body);
+            if (const int c = Choice(info.id, labels, chosen, cx, ry, width); c >= 0) Port::ChooseOption(r, c);
+            const Port::RuleOption& o = Port::RuleOptions(r)[chosen];
+            std::string from;
+            for (int s = 0; s < (int)sets.size(); s++) {
+                if (o.In(s)) from += (from.empty() ? "" : ", ") + sets[s];
+            }
+            const float detailH = Hint(cx, ry + 31, right - cx, 44, from + ": " + rule(o.detail));
+            ry += std::max(nameH + 4, 31 + detailH) + 14;
+        }
+        return ry;
+    }
+
     // Enhancements > Battle rules (rules/rules.h): the rule sets, and what the chosen one changes. Its texts are
     // rules.json's, translated in translation/rules.csv.
     float BattleRuleRows(float lx, float ry, float cx, float tx, float right) {
@@ -3014,9 +3049,15 @@ class LauncherWindow : public Ship::GuiWindow {
         Fit(lx, ry + 5, cx - lx - 8, Tr("Rules of"), gFonts.body);
         std::vector<std::string> names;
         for (const Port::RuleSet& set : Port::RuleSets()) names.push_back(rule(set.name));
-        if (const int c = Choice("rule-set", names, chosen, cx, ry, 130); c >= 0) Port::ChooseRuleSet(c);
+        const int sets = (int)names.size();
+        names.push_back(Tr("Custom"));
+        if (const int c = Choice("rule-set", names, chosen >= 0 ? chosen : sets, cx, ry, 120); c >= 0) {
+            if (c < sets) Port::ChooseRuleSet(c);
+            else Port::ChooseCustomRules();
+        }
         ry += 36;
-        ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Port::RulesText()) + 16;
+        ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Tr("Your own mix. Pick an answer for every rule below.")) + 16;
+        if (chosen < 0) return CustomRuleRows(lx, ry, cx, right);
         bool headed = false;
         for (int r = 0; r < (int)Port::Rules().size(); r++) {
             const int option = chosen >= 0 ? Port::RuleOptionOf(r, chosen) : 0;
