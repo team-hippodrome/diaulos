@@ -29,7 +29,13 @@ struct Clip {
 struct Image {
     int width = 0, height = 0;
     std::vector<uint8_t> rgba;
+    mutable const char* resource = nullptr; // its name once it was drawn (TextureOf)
 };
+
+// What gDPSetTextureImage takes for `image`: the name of a libultraship texture resource on its texels. From a plain
+// address Fast3D copies the texels at every load, which for a model of 1024 x 1024 drawn several times a picture took
+// longer than all the rest. The image must live as long as anything draws it.
+const char* TextureOf(const Image& image); // mod_texture.cpp
 
 struct Vertex {
     float pos[3], normal[3], uv[2], colour[4], weight[4];

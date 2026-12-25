@@ -80,6 +80,7 @@ set(PORT_MAIN_SOURCES
   # Pokémon and moves from outside the game (docs/MODS.md)
   src/port/mods.cpp
   src/port/mod_glb.cpp
+  src/port/mod_texture.cpp
   # and cups made of them (docs/CUP_MODS.md)
   src/port/mod_cups.cpp
   # and battle stages (docs/ARENA_MODS.md)
