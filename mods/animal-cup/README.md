@@ -12,11 +12,12 @@ You pick six of ten rental Pokémon, six of which are real animals, and meet two
 | A new Pokémon with its own model, clips, stats and types | [armadillo](../realistic-armadillo/mod.json), [chimpanzee](../realistic-chimpanzee/mod.json), [hawk](../realistic-hawk/mod.json), [Hercules beetle](../realistic-hercules-beetle/mod.json), [king cobra](../realistic-king-cobra/mod.json), [octopus](../realistic-octopus/mod.json) |
 | A new move, made from the effects of existing ones | the armadillo's Shell Roll |
 | A cup: its rentals, trainers, their lines and teams | [cup.json](cup.json) |
+| An arena | the [reflective water](../reflective-water/README.md) the battles are on |
 | IVs and EVs, or DVs and stat exp, held items and abilities | the armadillo and the hawk among the rentals, Marlo's octopus |
 
 ## Playing it
 
-1. Copy `animal-cup` and the six `realistic-*` folders into the `mods` folder of Diaulos's data folder.
+1. Copy `animal-cup`, `reflective-water` and the six `realistic-*` folders into the `mods` folder of Diaulos's data folder.
 2. Set up Showdown's simulator, which decides the battles: [docs/SHOWDOWN_BATTLES.md](../../docs/SHOWDOWN_BATTLES.md).
 3. On the main menu, press C-Left for Custom Cups.
 
