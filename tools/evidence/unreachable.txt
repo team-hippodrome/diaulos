@@ -137,3 +137,5 @@ func_86703E9C  tools/evidence/togepi_dead.py: needs player state 5, set only by 
 func_815067CC  tools/evidence/gbtower_sched_dead.py: needs a cartridge with destination code 0, which GbSave_IdentifyFormat rejects before GB Tower
 func_81506894  tools/evidence/gbtower_sched_dead.py: as func_815067CC, the same call site
 GbTower_Spin  tools/evidence/gbtower_sched_dead.py: PORT wait helper; the Transfer Pak thread always finishes a request before the emulator thread runs again
+func_84102D38  tools/evidence/effects_dead.py: only effect model 120 has a part with flags & 0x3F == 0x3F, and no emitter descriptor names that model
+ModelAnim_InterpolateKeyframeTangent  tools/evidence/effects_dead.py: no animation curve in the ROM has a tangent bit on a channel of two or more keys
