@@ -324,7 +324,8 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
             }
             any |= (c != NULL && c->loaded);
         }
-        if (fb <= 0 || !any) continue;
+        // no room for the cards in the window (a 16:9 picture in a 16:9 window): twelve models nobody would see
+        if (fb <= 0 || !any || !Port_Enh_CardsShown()) continue;
         SetFramebuffer(fb);
         for (i = 0; i < sides[s].count && i < HU_SIDE_MAX; i++) {
             CardModel *c = sCards[s][i];
