@@ -2875,6 +2875,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "points and less weight to carry. It was only ever unlocked by Japan's Mobile Stadium. Off by default."),
                     Port_Enh_DelibirdGameCubeEnabled() != 0);
             if (c >= 0) Port_Enh_SetDelibirdGameCubeEnabled(c == 0);
+            c = row(Tr("Rocket Executive's\nbattle music"), "rocket-executive-music",
+                    Tr("In the Gym Leader Castle, the male Team Rocket Executive's battle plays Team Rocket's battle music, "
+                    "like the other Rockets' battles, instead of the Johto Gym Leaders'. Off by default."),
+                    Port_Enh_RocketExecutiveMusicEnabled() != 0);
+            if (c >= 0) Port_Enh_SetRocketExecutiveMusicEnabled(c == 0);
             return ry;
         }
         if (mEnhancementsPage == 1) {

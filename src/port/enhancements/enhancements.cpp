@@ -162,6 +162,14 @@ extern "C" void Port_Enh_SetDelibirdGameCubeEnabled(int on) {
     SetSetting("gEnhancements.DelibirdGameCube", on);
 }
 
+extern "C" int Port_Enh_RocketExecutiveMusicEnabled(void) {
+    return Setting("PORT_ROCKET_EXECUTIVE_MUSIC", "gEnhancements.RocketExecutiveMusic", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetRocketExecutiveMusicEnabled(int on) {
+    SetSetting("gEnhancements.RocketExecutiveMusic", on);
+}
+
 extern "C" int Port_Enh_MoreDelibirdPresentsEnabled(void) {
     return Setting("PORT_MORE_DELIBIRD_PRESENTS", "gEnhancements.MoreDelibirdPresents", 0); // off by default
 }
