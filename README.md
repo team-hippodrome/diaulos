@@ -1,3 +1,4 @@
+
 # diaulos
 
 > diaulos (Δίαυλος, meaning "double pipe") - a **double-[stadion](https://github.com/team-hippodrome/stadion)** footrace of approximately 400 meters (1,300 feet) in the ancient Olympic Games.
@@ -10,7 +11,11 @@ Diaulos is a native PC and Android port of the sequel to an N64 game, built on a
 
 To download the game, please see the [latest release](https://github.com/team-hippodrome/diaulos/releases/latest).
 
-> **Note:** You must supply your own big-endian `.z64` ROM (64 MiB) US rom (SHA-1: `d8343e69a7dc63b869cf6361d87cde64444281d3`) to play Diaulos. Non-US ROMs still require a US ROM to play the port but can be sideloaded to use their localizations.
+> **Note:** You must supply your own big-endian `.z64` ROM (64 MiB) of the US release (SHA-1: `d8343e69a7dc63b869cf6361d87cde64444281d3`) or the European English release (SHA-1: `f6a7e8146433a48bf101722e30bf86311a641f7b`) to play Diaulos. ROMs in other languages still require one of these to play the port but can be sideloaded to use their localizations.
+
+<a href="https://quiverlauncher.com/apps/pokemon-stadium-2-diaulos">
+  <img src="https://cdn.quiverlauncher.com/v1/badges/pokemon-stadium-2-diaulos/installs.svg" alt="Quiver Launcher installs" height="26" />
+</a>
 
 - [**Join our Discord server**](https://discord.com/invite/8EvuQxbxu8)
 - [**Report an issue**](https://github.com/team-hippodrome/diaulos/issues/new/choose)
@@ -30,14 +35,17 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - A launcher that checks your ROM and save files, imports existing N64 saves and backs them up automatically.
 - Continues in the Gym Leader Castle.
 - Harder Vs Rival Fight.
+- Mewtwo, Mew, Lugia, Ho-Oh, Celebi and Missingno as rentals.
+- Easy rentals: an option that gives every rental Pokémon good moves.
 - Stat Exp difficulty settings for rentals and COM trainers.
 - Trainer Memory: have a record of what moves and held items opponent trainers have used.
 - Move Queuing: Press Z during move animations to queue a move.
 - Hue editor to change your Pokemon's hue without changing its nickname or make it shiny without changing its DVs.
 - Bug fixes.
 - GSC-accurate Shiny colors.
-- Mobile Stadium restored; with Pokemon Showdown replay support
+- Mobile Stadium restored; with Pokemon Showdown replay support.
 - Seeded Challenge Cup.
+- More presents in Delibird's Delivery, five of them cut from the original game.
 - Debug Menu Access.
 
 ## Acknowledgments

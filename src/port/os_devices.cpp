@@ -9,6 +9,7 @@
 #include "Engine.h"
 #include "file_io.h"
 #include "interp.h"
+#include "european_rom.h"
 #include "language_rom.h"
 #include "pacing.h"
 
@@ -72,6 +73,10 @@ bool Port::LoadRom(const char* path) {
         return false;
     }
     return true;
+}
+
+bool Port::UseUsRomLayout() {
+    return EuropeanRomToUsLayout(gRom);
 }
 
 const uint8_t* Port::RomData() {

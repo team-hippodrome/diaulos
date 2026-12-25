@@ -10,6 +10,16 @@ extern UiNode *D_8AF37030, *D_8AF35188, *D_8AF35174, *D_8AF35178; // PORT: nodes
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u8 func_8005431C(void);
 
+// The item list's scroll state (0x8AF357C0 on the N64). PORT: the decomp has this static for func_8AF1AE30 and the
+// externs D_8AF357C0/C2/C4 for the rest of the file, one object on the N64. On the host they were two: the setup filled
+// the extern and the input code read the static, whose last row stayed 0, so up and down never moved the cursor.
+static ScrollState sScroll;
+// The item list's cells, 4 per row (D_8AF357D0 on the N64, 0x1758 bytes). PORT: owned here at its full size. The lifted
+// storage held 496 of the 498 records, so clearing it also cleared the first 40 ids of D_8AF36F30, the item ids the
+// "Check by effect" lists are picked from: they lost their items from A to E.
+#define ITEM_CELL_COUNT 0x1F2
+static Unk8AF19CB0 sItemCells[ITEM_CELL_COUNT];
+
 
 
 // PORT: func_8004C874 is declared in port_types.h
@@ -184,7 +194,7 @@ void func_8AF19CB0(s16 arg0, s16 arg1) {
 
     D_8AF35050 = 0;
     sprintf(D_8AF354A8, &D_8AF29C40, func_8004C874(0x3B, arg0 + 0xC7));
-    _bzero(D_8AF357D0, 0x1F2 * sizeof(Unk8AF19CB0)); // 0x1758 on the N64
+    _bzero(sItemCells, sizeof(sItemCells)); // 0x1758 bytes on the N64
     slot = &D_8AF2BA90[arg1];
     source = *slot;
     n = arg0 * 1;
@@ -198,7 +208,7 @@ void func_8AF19CB0(s16 arg0, s16 arg1) {
         source++;
     }
 
-    destination = D_8AF357D0;
+    destination = sItemCells;
     while (1) {
         value = *source;
         id = value;
@@ -332,16 +342,16 @@ void func_8AF1A0DC(s16 arg0) {
     sprintf(D_8AF354A8, &D_8AF29D44,
             func_8004C874(0x3B, *p + 0xD2));
     sp22 = func_8AF19A1C(6);
-    _bzero(D_8AF357D0, 0x1F2 * sizeof(Unk8AF19CB0)); // 0x1758 on the N64
+    _bzero(sItemCells, sizeof(sItemCells)); // 0x1758 bytes on the N64
     value = *p;
     if (value == 1) {
-        temp_v0 = func_8AF19E7C(D_8AF357D0, sp1C, 0x4000, sp22);
+        temp_v0 = func_8AF19E7C(sItemCells, sp1C, 0x4000, sp22);
         temp_v0[0].unk0 = 0xFF;
         temp_v0[1].unk0 = 0xFF;
         func_8AF19E7C(temp_v0 + 2, sp1C, 0x100, sp22);
         return;
     }
-    func_8AF19E7C(D_8AF357D0, sp1C, (0x8000 >> value) & 0xFFFF, sp22);
+    func_8AF19E7C(sItemCells, sp1C, (0x8000 >> value) & 0xFFFF, sp22);
 }
 // PORT: func_8004C874 is declared in port_types.h
 void func_8AF1A1B8(s16 arg0, s16 arg1) {
@@ -356,20 +366,20 @@ void func_8AF1A1B8(s16 arg0, s16 arg1) {
     D_8AF35050 = 2;
     sprintf(D_8AF354A8, &D_8AF29DA0, func_8004C874(0x3B, arg1));
     sp22 = func_8AF19A1C(0xC);
-    _bzero(D_8AF357D0, 0x1F2 * sizeof(Unk8AF19CB0)); // 0x1758 on the N64
+    _bzero(sItemCells, sizeof(sItemCells)); // 0x1758 bytes on the N64
     value = *p0;
     switch (value) {
     case 0:
-        temp_v0 = func_8AF19FAC(D_8AF357D0, temp_s0, 0x8000, sp22);
+        temp_v0 = func_8AF19FAC(sItemCells, temp_s0, 0x8000, sp22);
         temp_v0[0].unk0 = 0xFF;
         temp_v0[1].unk0 = 0xFF;
         func_8AF19FAC(temp_v0 + 2, temp_s0, 0x200, sp22);
         return;
     case 4:
-        func_8AF19FAC(D_8AF357D0, temp_s0, 0x400, sp22);
+        func_8AF19FAC(sItemCells, temp_s0, 0x400, sp22);
         return;
     default:
-        func_8AF19FAC(D_8AF357D0, temp_s0, (0x8000 >> value) & 0xFFFF, sp22);
+        func_8AF19FAC(sItemCells, temp_s0, (0x8000 >> value) & 0xFFFF, sp22);
         return;
     }
 }
@@ -488,7 +498,7 @@ void func_8AF1A2B8(Unk8AF19CB0 *arg0) // PORT: the record is a host struct (its 
   func_8004C54C(0x31, (D_8AF352A8));
   func_8004C54C(0x32, (D_8AF353A8));
   func_8004C594(2, (s32) D_8AF357B4);
-  *((s16 *) (0x32 + ((u8 *) D_8AF3517C))) = 0xD1;
+  UI_TEXT(D_8AF3517C)->entry = 0xD1; // PORT: was a write at the N64 offset
   if (D_8AF34D70 == 3)
   {
     D_8AF35198->status = (u16) ((D_8AF35198->status) | 2);
@@ -511,7 +521,7 @@ void func_8AF1A2B8(Unk8AF19CB0 *arg0) // PORT: the record is a host struct (its 
 void func_8AF1A72C(void) {
     D_8AF357AC = 0;
     D_8AF357AE = 0;
-    _bzero(&D_8AF357C0, 0xE);
+    _bzero(&sScroll, sizeof(sScroll));
 }
 
 extern void func_8004C4B0(s32);
@@ -574,7 +584,7 @@ void func_8AF1A764(void) {
     func_8AC06E98((void *)page);
     D_8AF357B4 = 0;
     D_8AF36F28 = 0;
-    p = D_8AF357D0;
+    p = sItemCells;
     for (i = 0; i < 0xF9; i++, p++) {
         if (p->unk0 > 0) {
             D_8AF36F28++;
@@ -641,8 +651,8 @@ void func_8AF1A764(void) {
     D_8AF357B0 = func_8004C874(0x3B, 0x46);
     // FAKE: the (u32) conversion keeps the row offset as a separate *4 then *12;
     // without it IDO folds the row stride into one *48.
-    func_8AF1A2B8(D_8AF357D0 + D_8AF357AC + (u32)(D_8AF357AE * 4));
-    func_8AC0651C(&D_8AF357C0, (D_8AF36F28 - 1) / 4, 20, visible, 8);
+    func_8AF1A2B8(sItemCells + D_8AF357AC + (u32)(D_8AF357AE * 4));
+    func_8AC0651C(&sScroll, (D_8AF36F28 - 1) / 4, 20, visible, 8);
 }
 
 
@@ -654,12 +664,6 @@ void func_8AF1A764(void) {
 // PORT: func_8AC06220 is declared in fragment43.h
 // PORT: D_8AF263C0 is declared in a header
 extern void func_8AF00130(s32);
-
-// The list scroll state at 0x8AF357C0 (the D_8AF357C0/C2/C4 externs used by
-// the other functions in this file name its fields). It is this file's only
-// .bss, pinned at that address in linker_scripts/us/datamig_bss.ld. As a sized
-// static, as1 shares one lui between the tail's field stores.
-static ScrollState sScroll;
 
 s16 func_8AF1AE30(void) {
     s16 ret;
@@ -721,7 +725,7 @@ s16 func_8AF1AE30(void) {
         }
     }
     if (prevCol != D_8AF357AC || prevRow != D_8AF357AE) {
-        func_8AF1A2B8(D_8AF357D0 + D_8AF357AC + (u32)(D_8AF357AE * 4));
+        func_8AF1A2B8(sItemCells + D_8AF357AC + (u32)(D_8AF357AE * 4));
     }
     func_8AC0619C(&D_8AF35058, D_8AF2BDC6);
     func_8AC06220(&D_8AF350D0, D_8AF2BDC6);
@@ -767,10 +771,10 @@ extern void func_8004B314(s32, s32, s32, s32);
 // PORT: func_8AC0665C is declared in fragment43.h
 // PORT: func_8AC0672C is declared in fragment43.h
 
-// Lays the D_8AF357D0 cell table out over the D_8AF35180 rectangle: one
+// Lays the sItemCells cell table out over the D_8AF35180 rectangle: one
 // func_800495BC call per 12-byte cell, 4 columns per row and sp42 rows, after
 // clipping to (x-3, y, x+w, y+h) and setting the 0xFF fill. Then runs the
-// func_8AC0665C / func_8AC0672C-gated overlay updates and, when D_8AF357C4 is
+// func_8AC0665C / func_8AC0672C-gated overlay updates and, when sScroll.dir is
 // clear, moves the 130x36 area at D_8AF370F0/D_8AF370F2.
 
 
@@ -778,17 +782,8 @@ void func_8AF1B23C(void) {
     // FAKE: nothing else occupies these 24 bytes; removing the array shrinks the
     // frame to 0x48 and changes only the two addiu sp lines (score 10).
     s32 pad[6];
-    // FAKE: reading D_8AF357C2 directly hoists lui %hi(D_8AF357C2) out of the
-    // loop and puts sp42 at 0x46(sp); through this pointer the address is
-    // rebuilt once per iteration (score 2659 without it).
-    s16 *D_8AF357C2_ptr = &D_8AF357C2;
     s16 sp42;
     s16 left, right, bottom;
-    // FAKE: the tail load needs its own lui %hi / lh %lo of D_8AF357C0; through
-    // the base register the two query calls below carry, IDO reloads 0(base)
-    // instead (score 310 without this pointer). The loop read keeps the symbol
-    // spelling.
-    u8 *D_8AF357C0_ptr = &D_8AF357C0;
     s32 var_s2;
     Unk8AF19CB0 *var_s1;
     s32 var_s0;
@@ -802,7 +797,7 @@ void func_8AF1B23C(void) {
     func_800498C4();
     func_800496A4(4, 0);
     func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    var_s1 = D_8AF357D0;
+    var_s1 = sItemCells;
     for (var_s2 = 0; var_s2 < sp42; var_s2++) {
         for (var_s0 = 0; var_s0 != 4; var_s0++, var_s1++) {
             temp_v1_2 = var_s1->unk0;
@@ -810,22 +805,22 @@ void func_8AF1B23C(void) {
                 var_s2 = sp42;
                 break;
             }
-            if ((temp_v1_2 != 0xFFU) && ((*D_8AF357C2_ptr - 2) < var_s2) && (var_s2 < (*D_8AF357C2_ptr + 11))) {
-                func_800495BC(D_8AF35180->x + (var_s0 * 130) + 6, ((D_8AF35180->y + (var_s2 * 20)) - *(s16 *)&D_8AF357C0) + 4, var_s1->unk4);
+            if ((temp_v1_2 != 0xFFU) && ((sScroll.top - 2) < var_s2) && (var_s2 < (sScroll.top + 11))) {
+                func_800495BC(D_8AF35180->x + (var_s0 * 130) + 6, ((D_8AF35180->y + (var_s2 * 20)) - sScroll.pos) + 4, var_s1->unk4);
             }
         }
     }
     func_800499EC();
     func_8AC00738();
-    if (func_8AC0665C(D_8AF357C0_ptr, D_8AF357AE) != 0) {
+    if (func_8AC0665C(&sScroll.pos, D_8AF357AE) != 0) {
         func_8AC05F00(&D_8AF35058);
     }
-    if (func_8AC0672C(D_8AF357C0_ptr, D_8AF357AE) != 0) {
+    if (func_8AC0672C(&sScroll.pos, D_8AF357AE) != 0) {
         func_8AC05F00(&D_8AF350D0);
     }
-    if (D_8AF357C4 == 0) {
+    if (sScroll.dir == 0) {
         D_8AF370F0 = (D_8AF357A8 + (D_8AF357AC * 130)) - 4;
-        D_8AF370F2 = ((D_8AF357AA + (D_8AF357AE * 20)) - *(s16 *)D_8AF357C0_ptr) - 6;
+        D_8AF370F2 = ((D_8AF357AA + (D_8AF357AE * 20)) - sScroll.pos) - 6;
     }
     func_8004B314(D_8AF370F0, D_8AF370F2, 130, 36);
 }
@@ -944,8 +939,8 @@ s16 func_8AF1B770(void) {
         break;
     }
     scale = D_8AF29DF0;
-    *(f32 *)(D_8AF371F0 + 0x40) = scale;
-    *(f32 *)(D_8AF371F0 + 0x44) = scale;
+    D_8AF371F0->scaleX = scale;
+    D_8AF371F0->scaleY = scale;
     return sp1E;
 }
 /* mkdraft:func_8AF1B770 end */

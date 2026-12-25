@@ -2,6 +2,7 @@
 #include "41B60.h"
 #include "4420.h" // PORT: S1_BinArchive
 #include "4C2E0.h"
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: Memmap_RelocateFragment is declared in memmap.h
@@ -21,6 +22,13 @@ static void Port_AdjustBlobTextureColors(GeoShadowContextNode *node, S1_arg1_fun
         u8 *tex = (u8 *)func_80003240(Port_ReadBE32(t + 8));
         s32 n = (s16)Port_ReadBE16(t + 6);
         if (t[0] != 0 || tex == NULL) {
+            continue;
+        }
+        if (Port_Gags_IsGlitch(adjustment.raw)) { // the Missingno Rental
+            s32 width = (s16)Port_ReadBE16(t + 2);
+            if ((t[1] == 2 || t[1] == 3) && width > 0) {
+                Port_Gags_GlitchTexture(tex, width, n / width, t[1] == 2 ? 2 : 4);
+            }
             continue;
         }
         if (t[1] == 2) {

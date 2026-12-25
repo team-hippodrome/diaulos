@@ -281,6 +281,11 @@ void func_81305FB4(void *arg0, void *arg1, f32 arg2) {
     }
 }
 
+// PORT: whether func_813060C8 draws the item grid, whose cursor moves.
+s32 Fragment14_PortGridShown(Fragment14Grid *arg0) {
+    return arg0->raw[0x87] != 0;
+}
+
 void func_813060C8(void *arg0, void *arg1) {
     u8 sp38[8];
     u8 sp30[8];

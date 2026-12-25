@@ -1236,6 +1236,13 @@ loop:
                 bitmap = Port_Font_Glyph(cp, fontSize, &stride, &width, &advance);
                 str++;
                 c = '?';
+            } else {
+                // PORT: the Japanese ROM's text with kanji (language_rom.h)
+                s32 wide = c >= 0x80 && str[1] != 0;
+                u32 cp = Port_JapaneseTextCodepoint(wide ? (c << 8) | str[1] : c);
+                if (cp != 0 && (bitmap = Port_Font_Glyph(cp, fontSize, &stride, &width, &advance)) != NULL && wide) {
+                    str++;
+                }
             }
             s32 unicode = bitmap != NULL;
             if (!unicode) {

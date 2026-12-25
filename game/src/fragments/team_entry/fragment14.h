@@ -607,6 +607,7 @@ s32 Fragment14_PortHoveredEntry(Fragment14PartyPanel *arg0);
 s32 Fragment14_PortHoverNext(Fragment14PartyPanel *arg0);
 s32 Fragment14_PortEditItem(Fragment14PartyPanel *arg0);
 s32 Fragment14_PortListCursorShown(Fragment14RentalList *arg0); // (fragment14_FF070.c)
+s32 Fragment14_PortGridShown(Fragment14Grid *arg0);             // (fragment14_FD770.c)
 
 f32 func_81306F74(Fragment14RentalList *arg0, s16 *arg1);
 void func_8130728C(Fragment14RentalList *arg0, void *arg1, s32 arg2, s32 arg3);

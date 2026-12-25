@@ -37,6 +37,7 @@
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
 #endif
+#include "windows_console.h"
 
 extern "C" void Main(void); // game entry (game/src/main.c): starts libultra and the idle thread
 extern "C" void Port_InputFinish();
@@ -92,28 +93,6 @@ static void RelaunchToLauncher() {
 }
 
 #if defined(_WIN32)
-// diaulos.exe is a window-only program (no console window of its own); stdout/stderr (logs, crash reports) still
-// reach a console when there is one. Output redirected to a file or pipe (diaulos.exe 2> log.txt) is kept as is;
-// otherwise the program writes to the console of the shell it was started from, or to a console of its own with
-// PORT_CONSOLE=1.
-static void AttachToConsole() {
-    DWORD type = GetFileType(GetStdHandle(STD_ERROR_HANDLE));
-    if (type == FILE_TYPE_DISK || type == FILE_TYPE_PIPE) {
-        return;
-    }
-    const char* want = getenv("PORT_CONSOLE");
-    if (!AttachConsole(ATTACH_PARENT_PROCESS) && !(want != nullptr && strcmp(want, "1") == 0 && AllocConsole())) {
-        return;
-    }
-    FILE* f;
-    freopen_s(&f, "CONOUT$", "w", stdout);
-    freopen_s(&f, "CONOUT$", "w", stderr);
-    setvbuf(stderr, nullptr, _IONBF, 0);
-    // for code that writes to the handles directly (spdlog's console sink)
-    SetStdHandle(STD_OUTPUT_HANDLE, (HANDLE)_get_osfhandle(_fileno(stdout)));
-    SetStdHandle(STD_ERROR_HANDLE, (HANDLE)_get_osfhandle(_fileno(stderr)));
-}
-
 // libultraship's handler, replaced by CrashHandler below: it writes the registers and a traceback to the log file
 static LPTOP_LEVEL_EXCEPTION_FILTER sShipCrashHandler = nullptr;
 
@@ -214,19 +193,24 @@ static void InstallSignalHandlers() {
     signal(SIGINT, [](int) { _exit(0); });
 }
 
-// The loaded ROM must be the original dump (rom_check.h): any other starts and then crashes in the middle of the game.
+// The loaded ROM must be an original dump (rom_check.h): any other starts and then crashes in the middle of the game.
 // The message goes to stderr and, as there is no console on Windows or in the macOS app, to a message box.
 static bool RomIsOriginal(const std::string& path) {
     const std::string error = Port::CheckRomDump(Port::RomData(), Port::RomSize());
     if (error.empty()) {
+        if (Port::UseUsRomLayout()) {
+            fprintf(stderr, "[rom] European English ROM: read in the US ROM's layout\n");
+        }
         return true;
     }
     const std::string sha1 = Port::Sha1Hex(Port::RomData(), Port::RomSize());
     char message[1024];
     snprintf(message, sizeof message,
-             "%s is not the original Pokemon Stadium 2 (USA) ROM.\n\nSHA-1 %s (%zu bytes)\nexpected %s (%zu bytes, .z64)\n\n"
+             "%s is not the original Pokemon Stadium 2 (USA) or (Europe) ROM.\n\nSHA-1 %s (%zu bytes)\n"
+             "expected %s (USA)\nor %s (Europe), %zu bytes, .z64\n\n"
              "A different revision, a patched or translated ROM or a damaged dump does not work with the port.",
-             path.c_str(), sha1.c_str(), Port::RomSize(), Port::kRomSha1, Port::kRomSize);
+             path.c_str(), sha1.c_str(), Port::RomSize(), Port::kRomSha1, Port::kEuropeanRomSha1,
+             Port::kRomSize);
     fprintf(stderr, "%s\n", message);
     SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Diaulos: wrong ROM", message, nullptr);
     return false;
@@ -234,10 +218,10 @@ static bool RomIsOriginal(const std::string& path) {
 
 static int RunGame(int argc, char** argv) {
 #if defined(_WIN32)
-    AttachToConsole();
+    Port::AttachToConsole();
 #endif
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
-        printf("diaulos [path to Pokemon Stadium 2 (USA) .z64]\n"
+        printf("diaulos [path to Pokemon Stadium 2 (USA or Europe) .z64]\n"
                "Without a ROM the launcher shows (ROM, save, Transfer Pak cartridges, graphics, sound, controls).\n"
                "--launcher: show the launcher even when Auto-play is on\n"
                "--safe-mode: the launcher, with the safest renderer selected\n");
@@ -264,7 +248,7 @@ static int RunGame(int argc, char** argv) {
     // one, the launcher (launcher.cpp) asks for the ROM, the save and the Transfer Pak cartridges in the game window.
     std::string romPath = argc > 1 ? argv[1] : "";
     if (!romPath.empty() && !Port::LoadRom(romPath.c_str())) {
-        fprintf(stderr, "Could not read ROM '%s'\nUsage: diaulos [path to Pokemon Stadium 2 (USA) .z64]\n", romPath.c_str());
+        fprintf(stderr, "Could not read ROM '%s'\nUsage: diaulos [path to Pokemon Stadium 2 (USA or Europe) .z64]\n", romPath.c_str());
         return 1;
     }
     if (!romPath.empty() && !RomIsOriginal(romPath)) {
@@ -311,6 +295,10 @@ static int RunGame(int argc, char** argv) {
     // Mobile Stadium's How to play photos from a Japanese ROM beside the US one (the US ROM's are blank)
     if (const std::string why = Port::LoadHowToPlayPictures(romPath); !why.empty()) {
         fprintf(stderr, "[language] How to play pictures: %s\n", why.c_str());
+    }
+    // My Room's PIPPI and PURIN posters, Famicom and Super Famicom, from the same Japanese ROM
+    if (const std::string why = Port::LoadJapaneseDecorations(romPath); !why.empty()) {
+        fprintf(stderr, "[language] Japanese My Room decorations: %s\n", why.c_str());
     }
     // The US ROM's text: English or an AI translation (translation/en.csv), rebuilt into a text archive the Options'
     // Language row can switch in game. PORT_TEXT_LANGUAGE=<es|fr|de|it|pt|jp|ko>, else the setting gPort.TextLanguage (the

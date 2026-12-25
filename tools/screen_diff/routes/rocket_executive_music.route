@@ -1,0 +1,21 @@
+# Team Rocket's battle music for the male Rocket Executive (src/port/enhancements/rocket_executive_music.c), port only:
+# run with --port-only --port-env PORT_BOOT_SCENE=debug:17 --port-env PORT_BOOT_SCENE_CHECK=0 and
+# --port-env PORT_ROCKET_EXECUTIVE_MUSIC=0 or 1; tools/audio_diff/record.sh records the sound. The debug menu's Battle
+# Debug picks him (the castle's 18th trainer), then the battle plays to the first command menu.
+@rng 1234
+1800 shot:picker
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 60 shot:picker_executive
+A 400 shot:entry_choose
+RIGHT 60 RIGHT 60
+A 400 shot:rental
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100 shot:rental_done
+A 1500 shot:team_select
+A 60 CL 60 CU 400 shot:is_this_ok
+A 900 shot:battle_start
+sync:cmd 1200 shot:command_menu

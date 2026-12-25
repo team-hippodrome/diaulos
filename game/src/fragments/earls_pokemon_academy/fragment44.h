@@ -635,7 +635,7 @@ void func_8AF124A8(s16 category);
 u8 *func_8AF125D0(s16 category);
 void func_8AF127E8(s16 group, s16 selected);
 s32 func_8AF12E30(s16 arg0);
-void func_8AF14E40(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u32 arg4);
+void func_8AF14E40(s16 x, s16 y, s16 width, s16 height, u32 color);
 void func_8AF15120(u8 arg0);
 void func_8AF15584(s16 arg0, s16 arg1, s16 arg2);
 void func_8AF15670(UiNode *arg0);
@@ -1054,6 +1054,12 @@ extern F43_49A8State *D_8AF34F58;
 extern F43_49A8State *D_8AF34F5C;
 extern F43_49A8State *D_8AF34F60;
 extern F43_49A8State *D_8AF34F64;
+extern F43_49A8State *D_8AF34F68;
+extern F43_49A8State *D_8AF34F6C;
+extern F43_49A8State *D_8AF34F70;
+extern F43_49A8State *D_8AF34F74;
+extern F43_49A8State *D_8AF34F78;
+extern F43_49A8State *D_8AF34F7C;
 extern DualTexture43State D_8AF34F80;
 extern UiNode *D_8AF34FB0;
 extern UiNode *D_8AF34FB4;
@@ -1068,6 +1074,7 @@ extern UiNode *D_8AF35180;
 extern UiNode *D_8AF37038[15];
 extern F43_49A8State D_8AF37100[1];
 extern F43_49A8State D_8AF37178[1];
+extern F43_49A8State *D_8AF371F0;
 extern UiNode *D_8AF371F4;
 extern UiNode *D_8AF371F8;
 extern UiNode *D_8AF371FC;
@@ -1249,7 +1256,6 @@ extern DualTexture43State D_8AF3A408[], D_8AF3A438[];
 extern Growth43State D_8AF3A6E8[];
 extern PokeIconList44300 *D_8AF26A44; // PORT: holds a pointer
 extern F43TextEntry D_8AF30158[]; // 9 banks of 13 lines
-extern Unk8AF19CB0 D_8AF357D0[]; // PORT: was s32; 0x1F2 records (0x1758 bytes on the N64)
 // PORT: image animation key lists (they hold a pointer) and their cursors, typed so the lifter lays them out for the host.
 extern unk_func_800505AC D_8AF26498, D_8AF2653C;
 extern unk_func_80050528 D_8AF2C4E8, D_8AF2C550;

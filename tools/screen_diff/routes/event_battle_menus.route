@@ -1,0 +1,51 @@
+# Event Battle with two teams that may enter the Poke Cup: every row, its rules page (R), the Challenge Cup's levels and
+# provided teams, the empty custom rule list and the time settings (changed, confirmed, shown again).
+# Saves (tools/gb_save_gen2.py):
+#   gb_save_gen2.py gold_poke.sav --player GOLD --party TYPHLOSION:55:LEFTOVERS,FERALIGATR:50:QUICKCLAW,MEGANIUM:50:GOLDBERRY,
+#     AMPHAROS:50:BRIGHTPOWDER,FURRET:52:KINGSROCK,NOCTOWL:53:FOCUSBAND
+#   gb_save_gen2.py silver_poke.sav --player KRIS --id 54321 --party SNORLAX:50:LEFTOVERS,TYRANITAR:50:QUICKCLAW,
+#     TYPHLOSION:55:GOLDBERRY,MEGANIUM:51:BRIGHTPOWDER,AMPHAROS:50:KINGSROCK,FERALIGATR:50:FOCUSBAND
+# GB_ROM_GOLD / GB_ROM_SILVER = the USA Gold / Silver ROMs, GB_SAV_GOLD_POKE / GB_SAV_SILVER_POKE = those saves.
+# Run with --port-env PORT_RENDER_EVERY=1 (the menu redraws only its moving panels).
+@rng 1234
+@gb gold poke
+@gb2 silver poke
+2050
+B@2 20
+50 START
+350
+50 A
+300
+RIGHT 60 A 900 shot:enter
+R 500 shot:rules_little
+B 500 shot:back_little
+RIGHT 60 shot:cur_poke
+R 500 shot:rules_poke
+B 500 shot:back_poke
+RIGHT 60 shot:cur_prime
+R 500 shot:rules_prime
+B 500 shot:back_prime
+LEFT 30 LEFT 30 DOWN 60 shot:cur_challenge
+R 500 shot:rules_challenge
+B 500
+A 300 shot:chal_levels
+DOWN 60 shot:chal_l2
+DOWN 60 DOWN 60 shot:chal_l4
+A 300 shot:chal_teams
+300 shot:chal_teams2
+B 300 shot:chal_back
+RIGHT 60 shot:cur_custom
+A 300 shot:custom
+B 300
+RIGHT 60 shot:cur_settings
+A 300 shot:settings
+A 60 shot:set_off
+A 60 shot:set_on
+DOWN 60 RIGHT 60 shot:set_time_20
+LEFT 30 LEFT 30 LEFT 30 LEFT 60 shot:set_time_5
+DOWN 60 RIGHT 60 shot:set_move_40
+LEFT 30 LEFT 30 LEFT 30 LEFT 60 shot:set_move_10
+DOWN 60 shot:set_ok
+A 400 shot:set_done
+A 300 shot:settings_kept
+B 400 shot:set_back

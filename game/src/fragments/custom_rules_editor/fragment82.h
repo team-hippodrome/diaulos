@@ -3,14 +3,17 @@
 
 #include "global.h"
 
+// PORT: the flags word of a rule set (BattleRules.unk_40), as the native u32 every reader tests: the bitfields below
+// are declared from bit 0 up (the N64 compiler counts them from bit 31 down), so the editor's switches land on the bits
+// the battle setup and the save read. bit7..bit2 are the top byte's bits (31..26 of the word).
 typedef struct Fragment82DeckEntryFlags {
-    u8 bit7 : 1;
-    u8 bit6 : 1;
-    u8 bit5 : 1;
-    u8 bit4 : 1;
-    u8 bit3 : 1;
-    u8 bit2 : 1;
-    u8 bits1_0 : 2;
+    u32 bits25_0 : 26;
+    u32 bit2 : 1; // 26: held items allowed
+    u32 bit3 : 1; // 27: fixed-damage moves work (func_84149928)
+    u32 bit4 : 1;
+    u32 bit5 : 1; // 29: duplicate items allowed
+    u32 bit6 : 1; // 30: duplicate species allowed
+    u32 bit7 : 1; // 31: six Pokemon
 } Fragment82DeckEntryFlags;
 
 typedef struct Fragment82DeckEntry {
@@ -21,7 +24,6 @@ typedef struct Fragment82DeckEntry {
     u16 unk_38;
     u8 unk_3A[6];
     Fragment82DeckEntryFlags flags;
-    u8 unk_41[3];
 } Fragment82DeckEntry;
 
 typedef struct Fragment82StoredDeck {
@@ -47,19 +49,19 @@ typedef struct Fragment82NameState {
 } Fragment82NameState;
 
 typedef struct Fragment82SettingsFlagWord {
-    u32 bits31_27 : 5;
-    u32 flag26 : 1;
     u32 bits25_0 : 26;
+    u32 flag26 : 1;
+    u32 bits31_27 : 5;
 } Fragment82SettingsFlagWord;
 
 typedef char Fragment82SettingsFlagsSizeCheck[(sizeof(Fragment82SettingsFlagWord) == 4) ? 1 : PORT_N64_LAYOUT_CHECK];
 
 typedef struct Fragment82SettingsFlagsToggle {
-    u32 bits31_30 : 2;
-    u32 flag29 : 1;
-    u32 bits28_27 : 2;
-    u32 flag26 : 1;
     u32 bits25_0 : 26;
+    u32 flag26 : 1;
+    u32 bits28_27 : 2;
+    u32 flag29 : 1;
+    u32 bits31_30 : 2;
 } Fragment82SettingsFlagsToggle;
 
 typedef struct Fragment82DeckMenuState {
@@ -94,11 +96,11 @@ typedef struct Fragment82MenuRow {
 } Fragment82MenuRow;
 
 typedef struct {
-    u32 a : 2;
-    u32 bit29 : 1;
-    u32 b : 2;
-    u32 bit26 : 1;
     u32 rest : 26;
+    u32 bit26 : 1;
+    u32 b : 2;
+    u32 bit29 : 1;
+    u32 a : 2;
 } Fragment82Flags;
 
 typedef struct G82Group {

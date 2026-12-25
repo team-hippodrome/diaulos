@@ -72,10 +72,10 @@ static const Newcomer kNewcomers[LEADER_COUNT][3] = {
       { 1, SP_LAPRAS, IT_PRZ_CURE_BERRY, { MV_SURF, MV_ICE_BEAM, MV_BODY_SLAM, MV_RAIN_DANCE } },
       { 3, SP_SEAKING, IT_SCOPE_LENS, { MV_WATERFALL, MV_HORN_ATTACK, MV_AGILITY, MV_RAIN_DANCE } },
       { -1 } },
-    { // Erika: Chansey -> Victreebel (Red/Blue, Gold/Silver; Bitter Berry: Lucky Punch is Chansey's), Vaporeon ->
-      // Vileplume (Red/Blue)
-      { 3, SP_VICTREEBEL, IT_BITTER_BERRY, { MV_RAZOR_LEAF, MV_SLEEP_POWDER, MV_SLUDGE_BOMB, MV_SWORDS_DANCE } },
-      { 5, SP_VILEPLUME, IT_SCOPE_LENS, { MV_PETAL_DANCE, MV_ACID, MV_STUN_SPORE, MV_MOONLIGHT } },
+    { // Erika: Chansey -> Vileplume (Red/Blue; Lucky Punch is Chansey's, and Bitter Berry cures Petal Dance's
+      // confusion), Vaporeon -> Victreebel (Red/Blue, Gold/Silver)
+      { 3, SP_VILEPLUME, IT_BITTER_BERRY, { MV_PETAL_DANCE, MV_ACID, MV_STUN_SPORE, MV_MOONLIGHT } },
+      { 5, SP_VICTREEBEL, IT_SCOPE_LENS, { MV_RAZOR_LEAF, MV_SLEEP_POWDER, MV_SLUDGE_BOMB, MV_SWORDS_DANCE } },
       { -1 } },
     { // Janine: Stantler -> Venomoth (Gold/Silver), Gligar -> Muk (Koga's in Red/Blue; her round 2 team)
       { 3, SP_VENOMOTH, IT_SCOPE_LENS, { MV_PSYBEAM, MV_SUPERSONIC, MV_TOXIC, MV_SLUDGE_BOMB } },

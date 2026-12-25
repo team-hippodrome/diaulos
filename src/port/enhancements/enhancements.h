@@ -79,10 +79,38 @@ int Port_SleepClause_Blocks(unsigned char side); // 1: the Sleep Clause makes a 
 int Port_Enh_MysteryGiftRollFixEnabled(void);
 void Port_Enh_SetMysteryGiftRollFixEnabled(int on);
 
+// My Room console: gEnhancements.MyRoomConsoleJapanese, OFF by default (PORT_MY_ROOM_CONSOLE_JAPANESE=0/1 overrides it).
+// On, and with a Japanese ROM: My Room draws the NES as the Famicom and the Super NES as the Super Famicom
+// (japanese_decor.c), read when the room opens. The Game Boy save and game are not changed.
+int Port_Enh_MyRoomConsoleJapanese(void);
+void Port_Enh_SetMyRoomConsoleJapanese(int on);
+
 // Mobile Stadium (the Japanese version's sixth main menu entry, in fragment 7): gEnhancements.MobileStadium, OFF by
 // default (PORT_MOBILE_STADIUM=0/1 overrides it). On: the main menu's MOBILE STADIUM entry is enabled and runs it.
 int Port_Enh_MobileStadiumEnabled(void);
 void Port_Enh_SetMobileStadiumEnabled(int on);
+
+// Delibird's Delivery's two cut presents (fragment60 func_86A004B4): gEnhancements.DelibirdGba and
+// gEnhancements.DelibirdGameCube, both OFF by default (PORT_DELIBIRD_GBA=0/1 and PORT_DELIBIRD_GAMECUBE=0/1 override
+// them). On: the Game Boy Advance falls in place of the Game Boy, the GameCube in place of the Nintendo 64, for the same
+// points. Read when the mini-game starts; the save's own unlock bits are left alone.
+int Port_Enh_DelibirdGbaEnabled(void);
+void Port_Enh_SetDelibirdGbaEnabled(int on);
+int Port_Enh_DelibirdGameCubeEnabled(void);
+void Port_Enh_SetDelibirdGameCubeEnabled(int on);
+
+// Team Rocket's battle music for the male Executive in the Gym Leader Castle (rocket_executive_music.c):
+// gEnhancements.RocketExecutiveMusic, OFF by default (PORT_ROCKET_EXECUTIVE_MUSIC=0/1 overrides it).
+int Port_Enh_RocketExecutiveMusicEnabled(void);
+void Port_Enh_SetRocketExecutiveMusicEnabled(int on);
+// The battle song for a music category and request: `song`, or Team Rocket's where the option changes it.
+int32_t Port_RocketExecutive_Song(int32_t category, int32_t request, int32_t song);
+
+// More Delibird presents (game_specific/2/MORE_DELIBIRD_DELIVERY_ITEMS): gEnhancements.MoreDelibirdPresents, OFF by default
+// (PORT_MORE_DELIBIRD_PRESENTS=0/1 overrides it). Delibird's Delivery drops 14 presents by fragment60's sMoreItemTable; the
+// two options above then change nothing. Read when the mini-game starts.
+int Port_Enh_MoreDelibirdPresentsEnabled(void);
+void Port_Enh_SetMoreDelibirdPresentsEnabled(int on);
 
 // Seeded Challenge Cup (game_specific/2/SEEDED_CHALLENGE_CUP): gEnhancements.SeededChallengeCup, OFF by default
 // (PORT_SEEDED_CUP=0/1 overrides it). seeded_cup.c rolls a division's teams from one seed; Z on the division screen
@@ -168,6 +196,7 @@ typedef struct PortEnhBattleView {
 #define PORT_ENH_CARD_ATLAS_W (PORT_ENH_CARD_CELL * HU_SIDE_MAX)
 #define PORT_ENH_FAINT_FRAMES 40
 int Port_Enh_CardModelFramebuffer(int side);
+int Port_Enh_CardsShown(void); // the window has room for the cards, as of its last picture
 void Port_Enh_EnsureCardPictures(void); // (the render thread; what the summary bars window does when drawn)
 // The battle's display list room for the card models (fragment79: added to its 0x20000 while the bars are on).
 int Port_Enh_BattleDisplayListRoom(void);
@@ -232,7 +261,7 @@ int32_t Port_GlcCup_SameCup(int32_t gymA, int32_t gymB); // two castle gyms of o
 int32_t Port_GlcCup_Stage(int32_t stage, int32_t gym, int32_t battle);
 int32_t Port_GlcCup_Music(int32_t gym, int32_t battle, int32_t* bank, int32_t* track);
 // Around each castle battle (67F00.c); Port_GlcCup_WinLine: the announcer's line for the player's win in a Cup-format
-// fight that moves it (func_8002B2FC, 290C0.c), else -1
+// fight (func_8002B2FC, 290C0.c), else -1 (no cup fight)
 void Port_GlcCup_BattleBegins(int32_t gym, int32_t battle);
 void Port_GlcCup_BattleEnds(void);
 int32_t Port_GlcCup_WinLine(void);
@@ -307,6 +336,7 @@ namespace Port {
 const char* PortString(const char* id, const char* lang);
 // The same, nullptr when the table has no such row or its cells are empty
 const char* FindPortString(const char* id, const char* lang);
+const char* KanaString(const char* id); // the jp cell in kana (translation/port_kana.csv)
 std::string PortStringColumn(const char* lang); // every cell of a port.csv column (port_text.cpp)
 } // namespace Port
 #endif

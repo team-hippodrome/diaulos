@@ -2,6 +2,7 @@
 #include "6E850.h"
 #include "229E0.h" // PORT: S1_unk_D_86002F58_004_000 (the model part)
 #include "port_endian.h"
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include <stdlib.h>
 #include <string.h>
 
@@ -1375,6 +1376,10 @@ Gfx *func_80070974(Gfx *arg0) {
 
     state = (s16 *)func_8003F54C((void *)D_8009491C);
     if (state == NULL) {
+        return arg0;
+    }
+    if (Port_Gags_HidesFlame(((S1_unk_D_86002F58_004_000 *)D_8009491C)->modelId)) { // PORT: Baldtres
+        (*state)++;
         return arg0;
     }
     entry = (void *)func_80003240(Port_ReadBE32((u8 *)state + 0xC + (s16)*state * 4)); // PORT: was ((void **)state)[n + 3]

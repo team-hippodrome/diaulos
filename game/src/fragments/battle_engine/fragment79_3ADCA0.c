@@ -2167,7 +2167,15 @@ void func_84144A00(void *arg0) {
 extern s16 D_84186E10, D_84186E14;
 
 
+// PORT: the message box holds three lines of 248 units (the width Message Debug accepts); translated messages can be
+// wider and are wrapped as they are drawn (Port_TextWrap), so the queue and its timing stay the game's own.
+#define BATTLE_MESSAGE_WIDTH 248
+#define BATTLE_MESSAGE_LINES 3
+
 void func_84144A90(void *arg0) {
+    char wrapped[0x80]; // PORT
+    const char *text; // PORT
+    s32 spare; // PORT: the box's lines that no message needs yet
     u8 *pool;
     u32 acc;
     s32 cnt;
@@ -2179,13 +2187,23 @@ void func_84144A90(void *arg0) {
     cnt = 0;
     pool = func_8413D254();
     func_8004989C(D_84186E18);
+    spare = BATTLE_MESSAGE_LINES;
+    for (ret = 0; ret < *(u8 *)(pool + 0x182); ret++) {
+        spare -= func_800472E0(((u8 (*)[0x80])pool)[ret]);
+    }
     for (; i < *(u8 *)(pool + 0x182); acc += ret, i++) {
         ret = func_800472E0(((u8 (*)[0x80])pool)[i]);
+        // PORT: wrapped into the lines the other messages leave
+        text = Port_TextWrap((const char *)((u8 (*)[0x80])pool)[i], wrapped, sizeof(wrapped), BATTLE_MESSAGE_WIDTH,
+                             ret + spare);
+        spare += ret;
+        ret = func_800472E0((u8 *)text);
+        spare -= ret;
         cnt += ret;
         if (cnt < 4) {
             func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186E10,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186E14 + acc * D_84186E18,
-                          (s32 *)((u8 (*)[0x80])pool)[i]);
+                          text);
         }
     }
 }
@@ -2194,12 +2212,14 @@ void func_84144A90(void *arg0) {
 extern s16 D_84186E10, D_84186E14;
 void func_84144B98(void *arg0) {
     struct S { s32 *resource; s32 pad; } local;
+    char wrapped[0x80]; // PORT
 
     local.resource = func_8413D260();
     func_8004989C(D_84186E18);
     func_800495BC(*(s16 *)((u8 *)arg0 + 0xA) + D_84186E10,
                   *(s16 *)((u8 *)arg0 + 0xC) + D_84186E14,
-                  local.resource);
+                  Port_TextWrap((const char *)local.resource, wrapped, sizeof(wrapped), BATTLE_MESSAGE_WIDTH,
+                                BATTLE_MESSAGE_LINES)); // PORT: was local.resource
 }
 
 // PORT: func_8004C874 is declared in port_types.h
@@ -2451,8 +2471,9 @@ void func_84145B2C(void *arg0) {
 // middle of the picture (gDPPortAnchorLeft/Right in DiaulosPort.h): every panel of a side (side in byte 1) moves with
 // it: name plate, status box, portrait frame, Poké Ball row, command bar (kinds 0-8), the move list (9), the switch
 // menu (12), the quit prompt (14), their "MOVE"/"STATUS" hints (19, 20) and the side's other panels. The message box
-// (kinds 16, 17), the trainer portrait beside it (18) and the wipes (23-27) stay where they are. Emits a marker only
-// when the anchor changes; BattleHud_AnchorEnd closes it. Nothing is emitted at 4:3.
+// (kinds 16, 17), the trainer portrait beside it (18) and the wipes (23-27) stay where they are. The battle clock
+// ("TIME", kind 21) is one panel for both sides, marked side 0, but it sits above 2P's portrait, so it goes right.
+// Emits a marker only when the anchor changes; BattleHud_AnchorEnd closes it. Nothing is emitted at 4:3.
 static s32 sHudAnchor = 0;
 
 static void BattleHud_AnchorFor(u8 *panel) {
@@ -2461,7 +2482,7 @@ static void BattleHud_AnchorFor(u8 *panel) {
         return;
     }
     if (!(panel[8] & 1) && panel[0] != 16 && panel[0] != 17 && panel[0] != 18 && !(panel[0] >= 23 && panel[0] <= 27)) {
-        anchor = panel[1] == 0 ? -1 : 1;
+        anchor = panel[1] == 0 && panel[0] != 21 ? -1 : 1;
     }
     if (anchor == sHudAnchor) {
         return;

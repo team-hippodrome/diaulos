@@ -1,6 +1,7 @@
 #include "229E0.h"
 #include "25B20.h"
 #include "26CC0.h"
+#include "enhancements/enhancements.h" // PORT: Port_RocketExecutive_Song
 
 
 f32 func_80021DE0(s32 arg0) {
@@ -98,7 +99,7 @@ void func_80021ED8(s32 arg0) {
                 if (index < 0) {
                     index = 0;
                 }
-                arg0 = D_800900B0[index];
+                arg0 = Port_RocketExecutive_Song(D_80090B94, D_80090B98, D_800900B0[index]); // PORT: enhancement (rocket_executive_music.c)
             }
             break;
         }

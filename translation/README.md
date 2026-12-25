@@ -48,6 +48,19 @@ made from the German text, not copied from the US ROM.
 ROM (`b1271db50d6ef8f6b53cc640c3743e4f`, same text). `Pokemon Stadium 2 (Japan).n64` is a byte-swapped copy of
 Stadium 1 and is not a source at all.
 
+## The launcher
+
+`launcher.csv` is the launcher's own text, in all eight languages. The English text is the key and stays in the code:
+`Tr("Load ROM")` in `src/port` draws that row's cell in the launcher's language, and the English when there is none.
+`context` tells apart two uses of one English word ("Save" the button and the file). After adding or changing a text
+in the code, run `python3 tools/text/check_launcher_text.py --update` for its row, fill the cells, and run it again
+without `--update`. A label too wide for its button is drawn smaller; `PORT_LAUNCHER_FIT_LOG=1` logs those under 80%.
+
+The launcher starts in the system's language (`src/port/system_language.cpp`): the first entry of the system's ordered
+preferred languages that is one of the eight, region left aside; else the first that Unicode CLDR's language matching
+data (UTS #35) pairs with one of them, such as Catalan with Spanish; else English. The launcher's language menu
+overrides it. `PORT_LOCALE=ca,nl` stands in for the system's list.
+
 ## Names
 
 Species, move and item names are the only cells that do not come from a translator: they are TPCI's official names, so
@@ -88,7 +101,8 @@ id,md5,address,es,jp,pt,de,ko,fr,it,note
 ```
 
 The targets are `en,es,jp,pt,de,ko,fr,it` in that order with the source's own code left out (the source text is the
-ROM). `kanji.csv` is `id,md5,address,kanji,note` with the same ids as `jp.csv`.
+ROM). `kanji.csv` is `id,md5,address,kanji,note` with the same ids as `jp.csv`. `port_kana.csv` is `id,kana,note` with
+the ids of `port.csv` (the port's own strings, below).
 
 - `id` names the string. Western and Japanese ROMs both keep all text in one archive of **331 string tables** whose
   indices line up across regions, so a string is `T<table, 3 hex>_<index, 3 decimal>`, such as `T023_004`, and the
@@ -121,6 +135,21 @@ setting), because the game font has no Ã/Õ, kana, kanji or Hangul. In the rebu
 two bytes (a lead byte 0x81-0x8F, a trail byte 0x80-0xFF), so no byte of it means anything to the game's markup or
 printf, and a five-character Japanese or Korean name fits the ten bytes the game keeps for a name.
 
+The Japanese ROM is its own case. It is written in kana, in a font with no kanji, and the player picks how it shows (a
+question in the launcher, then Graphics > Font; `gPort.JapaneseText`, or `PORT_JAPANESE_TEXT=kana|kanji` in a test):
+
+- **Kana** is the ROM's text in the ROM's font. The port's own strings (menu rows, hints, the announcer's subtitles) are
+  drawn in that font too, from `port_kana.csv`.
+- **Kanji** writes `kanji.csv` over the ROM's strings when it is loaded, takes `port.csv`'s `jp` column for the port's
+  own, and draws all of it in the Unicode glyphs. A spelling must fit the bytes of its kana (two for each full-width
+  character); a longer one is left in kana.
+
+`port_kana.csv` has a row for every `port.csv` string whose `jp` cell uses a character the ROM's font lacks (kanji, `…`,
+`ヶ`); the other cells are used as they are. It keeps the cell's line breaks and `#nn` codes, and has spaces between
+phrases, as the game writes. `check_tables.py` reports a missing row or a character that font cannot draw, so a new or
+changed `jp` cell needs its kana. The rows only the launcher or the US ROM shows (`LANGUAGE_PROMPT*`, `TEXT_T*`) have
+none.
+
 ## Tools
 
 The tools read the ROM only to check the tables against it; nothing they emit is committed except the id, md5, address
@@ -136,6 +165,7 @@ python3 tools/text/check_tables.py                         # format
 python3 tools/text/check_tables.py --rom <rom.z64> ...     # also md5, address and tokens against those ROMs
 python3 tools/text/check_parity.py                         # every cell's markup matches its English source
 python3 tools/text/check_glyphs.py                         # every character is one the ROMs print
+python3 tools/text/check_launcher_text.py                 # launcher.csv: missing, unused and empty rows, characters
 python3 tools/text/report_drift.py <lang>                  # one English line, several translations
 python3 tools/text/audit_rom_match.py                      # cells that read like the same language's ROM
 python3 tools/text/audit_name_drift.py                     # cells that name a move or item another way

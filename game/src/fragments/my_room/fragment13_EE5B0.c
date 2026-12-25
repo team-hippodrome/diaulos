@@ -1,5 +1,7 @@
 #include "global.h"
+#include "enhancements/japanese_decor.h" // PORT: the Japanese My Room decorations
 #include "port_endian.h"
+#include "language_rom.h" // PORT: PORT_JP_DECOR_MODEL_FIRST
 #include "memmap.h"
 #include "fragment13.h"
 #include "3280.h"
@@ -75,6 +77,7 @@ s32 func_824005D8(s32 arg0, void *arg1) {
     s32 pad; // FAKE: unused; without it the frame is 0x20 and the diff score is 8.
     u8 *state;
     s32 result;
+    s32 model; // PORT
 
     state = ((S1_GraphNode *)arg1)->unk_14; // PORT: node data (was N64 +0x14)
     result = 0;
@@ -82,9 +85,16 @@ s32 func_824005D8(s32 arg0, void *arg1) {
     if (arg0 != 2) {
         return 0;
     }
-    // PORT: D_82407458 starts inside furniture spot 3 (D_82407370[3], now lifted in host layout), so its 12-byte
-    // records are read from the fragment's N64 image instead
-    switch ((s16)PORT_BE16(*(u16 *)func_80003240(0x82407458 + value * 12))) {
+    // PORT: D_82407458 is furniture spot 3's items pointer (D_82407370[3].items, the consoles). The TV shows the placed
+    // console's game; an empty spot's value is the -1 that ends the list before it (retail then reads the item before
+    // the first, which is not a console)
+    model = value >= 0 && value < D_82407370[3].count ? Fragment13_ItemWord(&D_82407370[3].items[value], 0) : -1;
+    if (model == PORT_JP_DECOR_MODEL_FIRST + 2) {
+        model = 42; // the Famicom: the NES's
+    } else if (model == PORT_JP_DECOR_MODEL_FIRST + 3) {
+        model = 11; // the Super Famicom: the Super NES's
+    }
+    switch (model) {
         case 9:
             result = *(s32 *)((u8 *)state + 0x1F4) + 1;
             break;
@@ -127,6 +137,7 @@ void func_82400704(s32 arg0) {
     s0 = &D_82409FC0;
     func_80071940(NULL, s0);
     func_80071A40(s0, &D_82408BE0);
+    Port_JpDecor_EnterRoom(arg0, s0); // PORT: the Japanese decorations this save has
     func_82400020(&D_82409308);
     D_82407550 = func_80071AA0(s0, 0x36);
     D_82407554 = func_80071AA0(s0, 0x1A);

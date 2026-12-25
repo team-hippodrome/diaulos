@@ -214,11 +214,13 @@ s32 Port_GlcCup_Music(s32 gym, s32 battle, s32* bank, s32* track) {
 
 // The announcer's line when the player wins a battle (func_8002B2FC, 290C0.c) follows the battle's music: Lance's
 // castle music gets "Congratulations! You've conquered the Gym Leader Castle!" (0x20A9), Red's "Congratulations! You
-// prevailed in the Kanto battles!" (0x20AA), a Kanto leader's (Blue's too) "That's it! Stage cleared!" (0x20A8). In
-// the Cup format Lance and Red are mid-cup fights, so bike (Dec 21) moved those lines to the cups' last fights:
-// the Kanto battles' line to Blue (the Kanto cup's end) and the castle's to EARL (the 5th cup's end, the castle
-// beaten). Lance and Red get the standard "And there goes the battle!" (0x20A6).
+// prevailed in the Kanto battles!" (0x20AA), every Kanto leader's and each Johto gym leader's "That's it! Stage
+// cleared!" (0x20A8), where a gym is a stage. In the Cup format a stage is a cup, and these leaders, Lance and Red are
+// mid-cup fights, so bike (Dec 21, Dec 23) moved the lines to the cups' last fights: "Stage cleared" to the Johto
+// cups' ends (Whitney, Jasmine, Clair), the Kanto battles' line to Blue (the Kanto cup's end) and the castle's to EARL
+// (the 5th cup's end, the castle beaten). Every other fight gets the standard "And there goes the battle!" (0x20A6).
 #define ANNOUNCER_BATTLE_OVER 0x20A6
+#define ANNOUNCER_STAGE_CLEARED 0x20A8
 #define ANNOUNCER_CASTLE_CLEARED 0x20A9
 #define ANNOUNCER_KANTO_CLEARED 0x20AA
 
@@ -233,20 +235,21 @@ void Port_GlcCup_BattleEnds(void) {
 }
 
 s32 Port_GlcCup_WinLine(void) {
+    s32 place;
     if (sBattleFight == NULL) {
         return -1;
     }
-    switch (sBattleFight->node) {
-        case N_BLUE:
-            return ANNOUNCER_KANTO_CLEARED;
-        case EXTRA_EARL:
-            return ANNOUNCER_CASTLE_CLEARED;
-        case N_LANCE:
-        case N_RED:
-            return ANNOUNCER_BATTLE_OVER;
-        default:
-            return -1;
+    if (sBattleFight->node == N_BLUE) {
+        return ANNOUNCER_KANTO_CLEARED;
     }
+    if (sBattleFight->node == EXTRA_EARL) {
+        return ANNOUNCER_CASTLE_CLEARED;
+    }
+    place = (s32)(sBattleFight - &kCups[0][0]); // cup * CUP_FIGHTS + battle
+    if (place < KANTO_CUP * CUP_FIGHTS && place % CUP_FIGHTS == CUP_FIGHTS - 1) { // a Johto cup's last fight
+        return ANNOUNCER_STAGE_CLEARED;
+    }
+    return ANNOUNCER_BATTLE_OVER;
 }
 
 static s32 CupsCleared(s32 round2);

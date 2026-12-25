@@ -41,6 +41,7 @@ namespace {
 // the cards' model pictures (card_models.c draws into them): created on the render thread, read by the game thread.
 // One picture per side, a row of cells each.
 std::atomic<int> gCardFb[2] = { 0, 0 };
+std::atomic<bool> gCardsShown{ true };
 ImTextureID gCardTexture[2] = { 0, 0 };
 
 void EnsureCardPictures() {
@@ -238,7 +239,9 @@ class SummaryBarsWindow : public Ship::GuiWindow {
         const bool wide = Port::AspectSetting() == 1 && !v.orderSelect;
         const float picW = std::min(W, H * (wide ? 16.0f / 9.0f : 4.0f / 3.0f));
         const float side = (W - picW) / 2;
-        if (side < kMinSide * H) return; // no room beside the picture: no bars
+        const bool room = side >= kMinSide * H;
+        gCardsShown.store(room); // (card_models.c draws no models nobody sees)
+        if (!room) return; // no room beside the picture: no bars
 
         // a window of its own, kept just above libultraship's game view ("Main Game") and under every other window
         ImGui::SetNextWindowPos(vp->Pos);
@@ -298,6 +301,10 @@ extern "C" void Port_Enh_EnsureCardPictures(void) {
 
 extern "C" int Port_Enh_CardModelFramebuffer(int side) {
     return (side == 0 || side == 1) ? gCardFb[side].load() : 0;
+}
+
+extern "C" int Port_Enh_CardsShown(void) {
+    return gCardsShown.load();
 }
 
 extern "C" void Port_Enh_InstallOverlay(void* gui) {

@@ -1,6 +1,8 @@
 // Settings and side files of the hippodrome-utils enhancements (enhancements.h). Stadion's enhancements.cpp, cut to
 // what Diaulos has so far.
 #include "enhancements.h"
+#include "uber_rentals.h"
+#include "easy_rentals.h"
 #include "DiaulosPort.h" // Port_StickClaim
 
 #include <hippodrome/analog_dpad.h>
@@ -80,6 +82,31 @@ extern "C" void Port_Enh_SetHarderRivalEnabled(int on) {
     SetSetting("gEnhancements.HarderRival", on);
 }
 
+// the gags (GAGS.md, gags.h): all off by default
+extern "C" int Port_Enh_BaldtresEnabled(void) {
+    return Setting("PORT_BALDTRES", "gEnhancements.Baldtres", 0);
+}
+
+extern "C" void Port_Enh_SetBaldtresEnabled(int on) {
+    SetSetting("gEnhancements.Baldtres", on);
+}
+
+extern "C" int Port_Enh_MetronomeModeEnabled(void) {
+    return Setting("PORT_METRONOME_MODE", "gEnhancements.MetronomeMode", 0);
+}
+
+extern "C" void Port_Enh_SetMetronomeModeEnabled(int on) {
+    SetSetting("gEnhancements.MetronomeMode", on);
+}
+
+extern "C" int Port_Enh_MissingnoRentalEnabled(void) {
+    return Setting("PORT_MISSINGNO_RENTAL", "gEnhancements.MissingnoRental", 0);
+}
+
+extern "C" void Port_Enh_SetMissingnoRentalEnabled(int on) {
+    SetSetting("gEnhancements.MissingnoRental", on);
+}
+
 extern "C" int Port_Enh_FocusBandFutureSightFixEnabled(void) {
     return Setting("PORT_FOCUS_BAND_FUTURE_SIGHT_FIX", "gEnhancements.FocusBandFutureSightFix"); // on by default
 }
@@ -104,12 +131,68 @@ extern "C" void Port_Enh_SetMysteryGiftRollFixEnabled(int on) {
     SetSetting("gEnhancements.MysteryGiftRollFix", on);
 }
 
+extern "C" int Port_Enh_MyRoomConsoleJapanese(void) {
+    return Setting("PORT_MY_ROOM_CONSOLE_JAPANESE", "gEnhancements.MyRoomConsoleJapanese", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetMyRoomConsoleJapanese(int on) {
+    SetSetting("gEnhancements.MyRoomConsoleJapanese", on);
+}
+
 extern "C" int Port_Enh_MobileStadiumEnabled(void) {
     return Setting("PORT_MOBILE_STADIUM", "gEnhancements.MobileStadium", 0); // off by default (the spec)
 }
 
 extern "C" void Port_Enh_SetMobileStadiumEnabled(int on) {
     SetSetting("gEnhancements.MobileStadium", on);
+}
+
+extern "C" int Port_Enh_DelibirdGbaEnabled(void) {
+    return Setting("PORT_DELIBIRD_GBA", "gEnhancements.DelibirdGba", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetDelibirdGbaEnabled(int on) {
+    SetSetting("gEnhancements.DelibirdGba", on);
+}
+
+extern "C" int Port_Enh_DelibirdGameCubeEnabled(void) {
+    return Setting("PORT_DELIBIRD_GAMECUBE", "gEnhancements.DelibirdGameCube", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetDelibirdGameCubeEnabled(int on) {
+    SetSetting("gEnhancements.DelibirdGameCube", on);
+}
+
+extern "C" int Port_Enh_RocketExecutiveMusicEnabled(void) {
+    return Setting("PORT_ROCKET_EXECUTIVE_MUSIC", "gEnhancements.RocketExecutiveMusic", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetRocketExecutiveMusicEnabled(int on) {
+    SetSetting("gEnhancements.RocketExecutiveMusic", on);
+}
+
+extern "C" int Port_Enh_MoreDelibirdPresentsEnabled(void) {
+    return Setting("PORT_MORE_DELIBIRD_PRESENTS", "gEnhancements.MoreDelibirdPresents", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetMoreDelibirdPresentsEnabled(int on) {
+    SetSetting("gEnhancements.MoreDelibirdPresents", on);
+}
+
+extern "C" int Port_Enh_UberRentalsEnabled(void) {
+    return Setting("PORT_UBER_RENTALS", "gEnhancements.UberRentals", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetUberRentalsEnabled(int on) {
+    SetSetting("gEnhancements.UberRentals", on);
+}
+
+extern "C" int Port_Enh_EasyRentalsEnabled(void) {
+    return Setting("PORT_EASY_RENTALS", "gEnhancements.EasyRentals", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetEasyRentalsEnabled(int on) {
+    SetSetting("gEnhancements.EasyRentals", on);
 }
 
 extern "C" int Port_Enh_SeededCupEnabled(void) {

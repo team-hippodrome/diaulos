@@ -9,6 +9,7 @@
 #include "3FBE0.h"
 #include "port_endian.h" // PORT: Port_Swap16
 #include "enhancements/enhancements.h" // PORT: extra Gym Leader Castle trainers
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u16 Color_AdjustRGB5551(); // parameters of a type this file does not declare
@@ -435,6 +436,40 @@ void *func_8004C990(s32 arg0, s32 arg1) { // PORT: returns the texture (was s32)
     return Port_LocalizedTextures_Title(arg0, arg1, var_v1); // PORT: a battle title in the translation's language
 }
 
+// PORT: list picture `index` of a Japanese My Room decoration (japanese_decor.c): the Japanese ROM's texture files 0xE7
+// (set 0) and 0xE9 (set 1), loaded with the models. As func_8004C8C0 and func_8004C990; NULL without a Japanese ROM
+void *Port_JapaneseDecor_Picture(s32 set, s32 index) {
+    BinArchive *archive = D_80097120 != NULL ? D_80097120->archives[8] : NULL;
+    s32 file = PORT_JP_DECOR_PICTURES + set;
+    u32 *value;
+
+    if (archive == NULL || !Port_JapaneseDecorationsFromRom()) {
+        return NULL;
+    }
+    value = func_8004C3B0(archive, file);
+    if (value == NULL) {
+        u32 i;
+
+        value = func_8004C3EC(archive, file, 1);
+        if (value == NULL) {
+            return NULL;
+        }
+        for (i = 1; i <= PORT_BE32(value[0]); i++) {
+            u16 *header;
+
+            value[i] = PORT_BE32(PORT_BE32(value[i]) & 0xFFFFF);
+            header = (u16 *)((u8 *)value + PORT_BE32(value[i]) - 8);
+            header[0] = PORT_BE16(header[0]);
+            header[1] = PORT_BE16(header[1]);
+            header[3] = PORT_BE16(header[3]);
+        }
+    }
+    if (index < 0 || (u32)index >= PORT_BE32(value[0])) {
+        return NULL;
+    }
+    return (u8 *)value + PORT_BE32(value[index + 1]) - 8;
+}
+
 s32 func_8004CA10(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = *arg0; } return value; }
 
 s32 func_8004CA24(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = arg0[1]; } return value; }
@@ -829,7 +864,11 @@ u8* func_8004D878(u8* destination, s32 id, u8* mon) {
             record = mon;
             result = func_8004D720(destination, Pokemon_GetDisplaySpecies(record), selected->mode == 1, selected->variant);
             if (result != NULL && selected->color.tint.raw != 0) {
-                PokeIcon_AdjustImageColors((u16*)destination, 0x640, selected->color.tint);
+                if (Port_Gags_IsGlitch(selected->color.tint.raw)) { // PORT: the Missingno Rental (a 40x40 RGBA5551 icon)
+                    Port_Gags_GlitchTexture(destination, 0x28, 0x28, 2);
+                } else {
+                    PokeIcon_AdjustImageColors((u16*)destination, 0x640, selected->color.tint);
+                }
             }
         }
     }
