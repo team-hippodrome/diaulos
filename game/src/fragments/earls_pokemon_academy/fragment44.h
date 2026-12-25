@@ -1249,7 +1249,6 @@ extern DualTexture43State D_8AF3A408[], D_8AF3A438[];
 extern Growth43State D_8AF3A6E8[];
 extern PokeIconList44300 *D_8AF26A44; // PORT: holds a pointer
 extern F43TextEntry D_8AF30158[]; // 9 banks of 13 lines
-extern Unk8AF19CB0 D_8AF357D0[]; // PORT: was s32; 0x1F2 records (0x1758 bytes on the N64)
 // PORT: image animation key lists (they hold a pointer) and their cursors, typed so the lifter lays them out for the host.
 extern unk_func_800505AC D_8AF26498, D_8AF2653C;
 extern unk_func_80050528 D_8AF2C4E8, D_8AF2C550;
