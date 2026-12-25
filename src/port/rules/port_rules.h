@@ -24,6 +24,7 @@ void Port_Rules_Log(void);
 void PortRule_BattleBegins(void); // Battle_InitState: which battles keep this game's own rules
 void PortRule_BattleEnds(void);
 int32_t PortRule_ExploderLoses(int32_t effect); // both last Pokémon fainted; effect: of the move that did it
+int32_t PortRule_ComExplodesToDraw(int32_t opponents_left); // whether its last Pokémon may, against a last one
 
 // status.c
 uint8_t PortRule_SleepCounter(uint8_t own); // for the status byte: one more than the turns that are lost

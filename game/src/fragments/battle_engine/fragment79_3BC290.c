@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 #include "638E0.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 
@@ -43,10 +44,13 @@ void BattleEffects_PlanCalculatedRecovery(void *state, u8 side, u8 move) {
 
 void func_8414CB10(void *arg0, u8 arg1, u8 arg2) {
     unk_func_8414CB10 info; //!bug: never filled in before info.mon is read
+    Fragment79DamageContext rec; // PORT: the user, below
     u8 *mon;
     u8 *selected;
 
-    if (D_841951F8[arg1][9] == 1) {
+    func_84149D54(&rec, arg1, arg2);
+    info.mon = rec.attacker; // PORT: the N64 read what the damage estimate before this call had left on the stack
+    if (D_841951F8[arg1][9] == 1 && !PortRule_ComExplodesToDraw(func_84126320(1 - arg1))) { // PORT: rule: both last Pokémon faint
         *(u16 *)((u8 *)arg0 + arg1 * 2 + 0xE) = 0;
     }
     mon = info.mon;

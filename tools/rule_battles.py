@@ -19,10 +19,10 @@ RULES = json.loads((ROOT / "src/port/rules/rules.json").read_text())
 TO_BATTLE = (ROOT / "tools/screen_diff/routes/sleep_talk_card.route").read_text().split("@hit\n")[1].split("sync:cmd")[0]
 
 TACKLE, TAKE_DOWN, GROWL, THUNDER_WAVE, SPLASH = 33, 36, 45, 86, 150
-SWORDS_DANCE, STRING_SHOT, EXPLOSION, SPORE, BELLY_DRUM, DRAGONBREATH, AGILITY = 14, 81, 153, 147, 187, 225, 97
+SWORDS_DANCE, STRING_SHOT, EXPLOSION, SPORE, BELLY_DRUM, DRAGONBREATH, QUICK_ATTACK = 14, 81, 153, 147, 187, 225, 98
 DRAGON_FANG, DRAGON_SCALE = 144, 151
 BURN, PARALYSIS = 0x10, 0x40
-FIRST, SECOND = "CU", "CL"  # the attack menu's buttons for a Pokémon's first two moves
+FIRST, SECOND = "CU", "CR"  # the attack menu's buttons for a Pokémon's first two moves
 
 
 class Battle:
@@ -134,9 +134,13 @@ CASES = {
                             Battle([TAKE_DOWN], [SPLASH], [FIRST], alive2=1, hp2=20, alive1=1, hp1=1)], {
         "not_taken": lambda a, b: (a.winner, b.winner) == (WON, WON) and lost_hp(a) == 0,
         "taken": lambda a, b: (a.winner, b.winner) == (WON, DRAW) and lost_hp(a) > 0}),
-    "end.both_last_faint": ([Battle([EXPLOSION], [SPLASH], [FIRST], alive1=1, alive2=1, hp2=1)], {
-        "exploder_loses": lambda p: p.winner == LOST,
-        "draw": lambda p: p.winner == DRAW}),
+    # the second: the computer's last Pokémon, about to faint (1P's first move beats the one before it, so that the game
+    # has counted the computer's Pokémon), chooses between Explosion and Tackle
+    "end.both_last_faint": ([Battle([EXPLOSION], [SPLASH], [FIRST], alive1=1, alive2=1, hp2=1),
+                             Battle([QUICK_ATTACK, TACKLE], [EXPLOSION, TACKLE], [FIRST, SECOND],
+                                    alive1=1, alive2=2, hp1=60, hp2=1)], {
+        "exploder_loses": lambda a, b: a.winner == LOST and b.executed(2) == [TACKLE] and b.winner == WON,
+        "draw": lambda a, b: a.winner == DRAW and b.executed(2) == [EXPLOSION] and b.winner == DRAW}),
     "moves.belly_drum_low_hp": ([Battle([BELLY_DRUM], [SPLASH], [FIRST], hp1=40),
                                   Battle([SPLASH], [SPLASH, BELLY_DRUM], [FIRST], hp2=40)], {  # what the computer picks
         "fails": lambda a, b: stage(a.orders()[1], 1, ATTACK) == 0 and lost_hp(a) == 0
