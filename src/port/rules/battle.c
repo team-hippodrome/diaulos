@@ -23,8 +23,3 @@ void PortRule_BattleEnds(void) {
 s32 PortRule_ExploderLoses(s32 effect) {
     return effect == EFFECT_SELF_DESTRUCT && !RULE_IS(END_BOTH_LAST_FAINT, DRAW);
 }
-
-// A draw is worth it only to a Pokémon about to faint; BattleEffects_ClearInsufficientAmount looks at that afterwards.
-s32 PortRule_ComExplodesToDraw(s32 opponents_left) {
-    return opponents_left == 1 && RULE_IS(END_BOTH_LAST_FAINT, DRAW);
-}

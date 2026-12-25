@@ -3009,7 +3009,8 @@ class LauncherWindow : public Ship::GuiWindow {
         const int chosen = Port::ChosenRuleSet();
         ry += Hint(lx, ry + 1, right - lx, 60,
                    Tr("The games disagree on many small battle rules: pick whose rules your battles follow. The computer "
-                      "knows them too. The Pokémon Academy, Mobile Stadium and replays always keep Stadium 2's.")) + 14;
+                      "keeps its usual strategies. The Pokémon Academy, Mobile Stadium and replays always keep "
+                      "Stadium 2's.")) + 14;
         Fit(lx, ry + 5, cx - lx - 8, Tr("Rules of"), gFonts.body);
         std::vector<std::string> names;
         for (const Port::RuleSet& set : Port::RuleSets()) names.push_back(rule(set.name));

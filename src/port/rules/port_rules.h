@@ -4,8 +4,10 @@
 //
 // How to add one: write the rule or option into rules.json, run tools/gen_rules.py (it says how that file works), write
 // the function here. A function asks for the answer to its question (RULE_IS), never for a game: two games may agree on
-// one question and not on the next. Everything a function needs comes in as arguments, so that the computer opponent's
-// estimates can call the same one. tools/check_rules.py holds all of this to it. Stadion's design.
+// one question and not on the next. tools/check_rules.py holds all of this to it. Stadion's design.
+//
+// The computer opponent: its damage estimates follow the rules (types, power, stats, items), because they share the
+// functions they work with. Its strategies do not: some trainers are a bit foolish on purpose (bike's decision).
 #ifndef PORT_RULES_H
 #define PORT_RULES_H
 
@@ -24,11 +26,9 @@ void Port_Rules_Log(void);
 void PortRule_BattleBegins(void); // Battle_InitState: which battles keep this game's own rules
 void PortRule_BattleEnds(void);
 int32_t PortRule_ExploderLoses(int32_t effect); // both last Pokémon fainted; effect: of the move that did it
-int32_t PortRule_ComExplodesToDraw(int32_t opponents_left); // whether its last Pokémon may, against a last one
 
 // status.c
 uint8_t PortRule_SleepCounter(uint8_t own); // for the status byte: one more than the turns that are lost
-uint8_t PortRule_ComWakeChance(uint8_t own, uint8_t turns_asleep); // of 255, the computer's guess
 void PortRule_StatWorkedOut(uint16_t* modified, int32_t stat, int32_t status); // from its stage. stat: 0 Attack, 2 Speed
 int32_t PortRule_CutsStay(void);
 

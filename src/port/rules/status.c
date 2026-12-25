@@ -18,14 +18,6 @@ u8 PortRule_SleepCounter(u8 own) {
     return roll + 1;
 }
 
-// It does not know the counter, only how many turns the Pokémon has lost: with 1 to 6 equally likely, it wakes after
-// `turns_asleep` of them in 1 of 7 - turns_asleep cases.
-u8 PortRule_ComWakeChance(u8 own, u8 turns_asleep) {
-    if (!RULE_IS(SLEEP_LENGTH, ONE_TO_SIX)) return own;
-    if (turns_asleep == 0) return 1;
-    return turns_asleep >= 6 ? 255 : 255 / (7 - turns_asleep);
-}
-
 s32 PortRule_CutsStay(void) {
     return RULE_IS(STATUS_STAT_CUTS, STAY);
 }

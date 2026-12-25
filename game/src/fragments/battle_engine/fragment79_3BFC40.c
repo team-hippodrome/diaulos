@@ -4,7 +4,6 @@
 #include "63CF0.h"
 #include "641E0.h"
 #include "enhancements/enhancements.h" // PORT: Sleep Clause ignores Rest (sleep_clause.c)
-#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 extern u8 *func_84156590(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c
@@ -1189,10 +1188,6 @@ void func_84153A64(void *arg0, u8 arg1)
   {
     BattlePlan_ScoreStatIncrease(arg0, arg1, 0xBB, 0xFF, 0, 0xD);
     *(((u8 *) arg0) + new_var) |= 2;
-  }
-  else if (PortRule_BellyDrumLowHpStages() > 0) // PORT: rule: Belly Drum at half HP or less
-  {
-    BattlePlan_ScoreStatIncrease(arg0, arg1, 0xBB, 0xFF, 0, PortRule_BellyDrumLowHpStages()); // PORT: (it checks the stage)
   }
 }
 
