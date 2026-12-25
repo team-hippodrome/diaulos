@@ -40,6 +40,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Delibird's Delivery can drop its cut Game Boy Advance and GameCube presents.
 - Mobile Stadium restored; with Pokemon Showdown replay support
 - Seeded Challenge Cup.
+- Team Rocket's battle music for the male Rocket Executive in the Gym Leader Castle.
 - More presents in Delibird's Delivery, five of them cut from the original game.
 - Gags: joke options on their own launcher page, all off by default.
 - Debug Menu Access.

@@ -99,6 +99,13 @@ void Port_Enh_SetDelibirdGbaEnabled(int on);
 int Port_Enh_DelibirdGameCubeEnabled(void);
 void Port_Enh_SetDelibirdGameCubeEnabled(int on);
 
+// Team Rocket's battle music for the male Executive in the Gym Leader Castle (rocket_executive_music.c):
+// gEnhancements.RocketExecutiveMusic, OFF by default (PORT_ROCKET_EXECUTIVE_MUSIC=0/1 overrides it).
+int Port_Enh_RocketExecutiveMusicEnabled(void);
+void Port_Enh_SetRocketExecutiveMusicEnabled(int on);
+// The battle song for a music category and request: `song`, or Team Rocket's where the option changes it.
+int32_t Port_RocketExecutive_Song(int32_t category, int32_t request, int32_t song);
+
 // More Delibird presents (game_specific/2/MORE_DELIBIRD_DELIVERY_ITEMS): gEnhancements.MoreDelibirdPresents, OFF by default
 // (PORT_MORE_DELIBIRD_PRESENTS=0/1 overrides it). Delibird's Delivery drops 14 presents by fragment60's sMoreItemTable; the
 // two options above then change nothing. Read when the mini-game starts.
