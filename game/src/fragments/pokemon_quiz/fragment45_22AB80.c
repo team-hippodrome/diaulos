@@ -171,7 +171,7 @@ void *func_8AB05B88(void) {
     D_8AB16978 = func_8AC06D8C(D_8AB167A0, 0x73636F72);
     func_8AC05E40(D_8AB167A0, 0x73636F72, D_8AB16980);
     func_8AC06400(D_8AB16980, D_8AB16978);
-    D_8AB169EC = 0xFF0000C8;
+    UiColor_Set(&D_8AB16980[0].colR, 0xFF0000C8); // PORT: was a u32 store at D_8AB169EC, the same bytes
     D_8AB16978->status &= 0xFFFE;
     D_8AB168B0->status &= 0xFFFD;
     D_8AB168B4->status &= 0xFFFD;
@@ -750,14 +750,8 @@ s32 func_8AB073F4(s32 arg0) {
 
 extern s16 D_8AB11210[][3];
 s32 func_8AB07538(s32 arg0) {
-    static s16 D_8AB169A6;
-    // Loader-cleared state that other functions use by address (D_8AB16A1E,
-    // D_8AB16A2A), kept so the two counters below stay at 0x8AB16A2E/30.
-    // Split up because IDO 8-aligns .bss arrays of 8 bytes or more.
-    static s16 D_8AB169A8;
-    static s16 D_8AB169AA;
-    static s16 D_8AB169AC;
-    static u8 D_8AB169AE[0x80];
+    // PORT: the decomp's static D_8AB169A6 is the picture number of the score sprite (D_8AB16980.node.entry).
+    // As a separate variable here it left the score on its first picture, "100".
     static s16 D_8AB16A2E;
     static s16 D_8AB16A30;
     s32 i;
@@ -774,13 +768,13 @@ s32 func_8AB07538(s32 arg0) {
         func_8004C8A0(D_8AB126A8, 0x100, 0x39, 0x184);
         switch (val) {
         case 0:
-            D_8AB169A6 = 0;
+            D_8AB16980[0].node.entry = 0;
             break;
         case 10:
-            D_8AB169A6 = 1;
+            D_8AB16980[0].node.entry = 1;
             break;
         default:
-            D_8AB169A6 = val + 1;
+            D_8AB16980[0].node.entry = val + 1;
             break;
         }
         if (D_8AB12CB0[0].unk_02 >= 8) {
@@ -819,11 +813,12 @@ s32 func_8AB07538(s32 arg0) {
         }
         break;
     case 2:
+        // PORT: the x and y of each mark still have the ROM's byte order; the result in column 0 is written at run time.
         for (i = 0; i < D_8AB16A30; i++) {
             if (D_8AB11210[i % 10][0] == 1) {
-                func_8AB00FF8(D_8AB11210[i % 10][1], D_8AB11210[i % 10][2]);
+                func_8AB00FF8(Port_ReadBE16(&D_8AB11210[i % 10][1]), Port_ReadBE16(&D_8AB11210[i % 10][2]));
             } else {
-                func_8AB01140(D_8AB11210[i % 10][1], D_8AB11210[i % 10][2]);
+                func_8AB01140(Port_ReadBE16(&D_8AB11210[i % 10][1]), Port_ReadBE16(&D_8AB11210[i % 10][2]));
             }
         }
         break;

@@ -31,7 +31,8 @@ and header lines:
                        relative to the route file or $DIAULOS_SAVES). Port only: its records are host order, so ares
                        gets no copy (run with --port-only)
   @save <edit>...      start from a flash save with the progress record edited by tools/save_editor.py (the debug
-                       Back Up Editor's fields): ROUND:PRESET (round1:rival) or ROUND.FIELD=VALUE (round1.pokecup=15);
+                       Back Up Editor's fields): ROUND:PRESET (round1:rival), ROUND.FIELD=VALUE (round1.pokecup=15)
+                       or academy=N (the first N Academy classes cleared, which opens the next one);
                        both sides get the same save (ares through ARES_REF_FLASH)
   @gb <name> [<save>]  a Transfer Pak with the Game Boy ROM $GB_ROM_<NAME> and the save $GB_SAV_<NAME> (if set), or
                        with <save>, $GB_SAV_<NAME>_<SAVE> (e.g. `@gb green lab`: $GB_SAV_GREEN_LAB, the Lab routes' save)
