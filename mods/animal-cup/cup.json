@@ -4,7 +4,7 @@
  "id": "animal-cup",
  "name": "ANIMAL CUP",
  "version": "0.1.0",
- "description": "Real animals and Johto Pokémon share one arena.",
+ "description": "A demonstration of what mods can do: real animals battle beside Johto's Pokémon.",
 
  "rules": "gen7",
  "mods": [
