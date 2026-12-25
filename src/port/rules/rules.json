@@ -1,0 +1,80 @@
+{
+  "rule_sets": [
+    { "id": "stadium2", "name": "Stadium 2", "about": "The original game's own rules." },
+    { "id": "crystal", "name": "Crystal", "about": "Battles as in Pokémon Crystal, outside its Battle Tower. Gold and Silver battle the same way." }
+  ],
+  "rules": [
+    {
+      "id": "sleep.length",
+      "category": "Status",
+      "title": "Length of sleep",
+      "question": "How many turns does a Pokémon put to sleep lose?",
+      "options": [
+        { "id": "one_to_three", "label": "1 to 3 turns", "sets": ["stadium2"],
+          "detail": "Mostly 2 or 3 turns: losing only 1 is rare (1 in 19)." },
+        { "id": "one_to_six", "label": "1 to 6 turns", "sets": ["crystal"],
+          "detail": "Each length is equally likely. Rest still costs 2 turns." }
+      ]
+    },
+    {
+      "id": "status.stat_cuts",
+      "category": "Status",
+      "title": "Burn and paralysis cuts",
+      "question": "Does burn still halve Attack, and paralysis still quarter Speed, after that stat goes up or down?",
+      "options": [
+        { "id": "lost", "label": "Lost when the stat changes", "sets": ["stadium2"],
+          "detail": "A move that changes the stat works it out anew without the cut." },
+        { "id": "stay", "label": "They stay", "sets": ["crystal"],
+          "detail": "Burn keeps Attack halved and paralysis keeps Speed at a quarter, even after a move changes that stat." }
+      ]
+    },
+    {
+      "id": "items.dragon_boost",
+      "category": "Items",
+      "title": "Item for Dragon moves",
+      "question": "Which held item makes Dragon-type moves stronger?",
+      "options": [
+        { "id": "both", "label": "Dragon Fang and Dragon Scale", "sets": ["stadium2"],
+          "detail": "Either one adds 10%." },
+        { "id": "dragon_scale", "label": "Dragon Scale", "sets": ["crystal"],
+          "detail": "Only the Dragon Scale adds 10%. The Dragon Fang does nothing." }
+      ]
+    },
+    {
+      "id": "recoil.winning_hit",
+      "category": "Damage",
+      "title": "Recoil on the winning hit",
+      "question": "Does a move such as Double-Edge hurt its user when it knocks out the last Pokémon?",
+      "options": [
+        { "id": "not_taken", "label": "Not taken", "sets": ["stadium2"],
+          "detail": "The battle is over before the recoil." },
+        { "id": "taken", "label": "Taken", "sets": ["crystal"],
+          "detail": "The user is hurt as always, and can faint from it." }
+      ]
+    },
+    {
+      "id": "end.both_last_faint",
+      "category": "End of the battle",
+      "title": "Both last Pokémon faint",
+      "question": "Who wins when the last Pokémon of both sides faint together?",
+      "options": [
+        { "id": "exploder_loses", "label": "Whoever exploded loses", "sets": ["stadium2"],
+          "detail": "Self-Destruct and Explosion lose the battle for their user. Anything else is a draw." },
+        { "id": "draw", "label": "A draw", "sets": ["crystal"],
+          "detail": "Always a draw, after Explosion too. Against the game, a draw counts as a loss." }
+      ]
+    },
+    {
+      "id": "moves.belly_drum_low_hp",
+      "category": "Moves",
+      "title": "Belly Drum at half HP or less",
+      "question": "What does Belly Drum do when its user cannot pay half of its HP?",
+      "options": [
+        { "id": "fails", "label": "It fails", "sets": ["stadium2"],
+          "detail": "Nothing changes." },
+        { "id": "raises_attack_2", "label": "Attack rises 2 stages", "sets": ["crystal"],
+          "detail": "The game says that it failed, but Attack goes up 2 stages at no cost." }
+      ]
+    }
+  ]
+}

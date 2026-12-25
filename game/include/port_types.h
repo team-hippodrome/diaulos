@@ -54,6 +54,7 @@ void Port_SpinWait(void); // PORT: lets other threads run during a busy wait (sr
 /* src/port/xcheck.c: battle cross-check hooks against ares (PORT_XCHECK_RNG, PORT_XCHECK_MOVES1/2, PORT_XCHECK_HIT,
    PORT_SYNC events) */
 void Port_XcheckBattleStart(void);
+void Port_XcheckBattleEnd(unsigned winner);
 unsigned int Port_XcheckOsGetCount(int fn, const char *name, unsigned int count);
 int Port_XcheckForcingRandom(void);
 unsigned int Port_XcheckRandomRange(unsigned int stream, unsigned int n);

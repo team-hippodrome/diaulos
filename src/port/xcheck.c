@@ -20,6 +20,8 @@
 //   ids, 0 = none; PP 5 each) when the battle starts (tools/move_anim: the move under test on 1P, Splash on the COM).
 // PORT_XCHECK_SPECIES1 / PORT_XCHECK_SPECIES2=<s1>,...,<s6>: side 1's / 2's party rows (in team order) become these
 //   species (0 = unchanged; stats, moves and nickname stay): a test aid for species-specific drawing (model effects).
+// PORT_XCHECK_ALIVE1 / PORT_XCHECK_ALIVE2=<n>: only side 1's / 2's first n Pokémon have HP when the battle starts (a
+//   test aid for how a battle ends: tools/rule_battles.py). PORT_XCHECK's "W <winner>" is the end: 0 1P, 1 2P, 2 a draw.
 // PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080 in func_841284A4) counts as 0,
 //   the lowest roll (it is still drawn, so the random numbers after it stay the same). Moves that fail for another
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
@@ -64,7 +66,7 @@ static struct {
     size_t retracesLen, retracesPos;
     int retracesOn;
     uint64_t retracesStart, retracesTarget; // route frame of the mapping; ares's VI frames from it to this frame's end
-    int hpPercent[2], status[2];
+    int hpPercent[2], status[2], alive[2];
     unsigned visualMove, visualSide, visualActorMask, visualBusy, visualEnded;
 } g;
 
@@ -101,6 +103,8 @@ static void Init(void) {
         v = getenv(key); g.hpPercent[side] = v ? atoi(v) : -1;
         snprintf(key, sizeof(key), "PORT_XCHECK_STATUS%d", side + 1);
         v = getenv(key); g.status[side] = v ? atoi(v) : -1;
+        snprintf(key, sizeof(key), "PORT_XCHECK_ALIVE%d", side + 1);
+        v = getenv(key); g.alive[side] = v ? atoi(v) : -1;
     }
     ParseList(getenv("PORT_XCHECK_MOVES1"), g.moves[0], 4, &g.haveMoves[0]);
     ParseList(getenv("PORT_XCHECK_MOVES2"), g.moves[1], 4, &g.haveMoves[1]);
@@ -245,7 +249,7 @@ void Port_XcheckApplyMoves(uint8_t* const teams[2]) {
         unsigned j, m, count;
         if (team == NULL ||
             (!g.haveMoves[side] && !g.haveSpecies[side] && g.hpPercent[side] < 0 && g.status[side] < 0 &&
-             g.item[side] < 0)) continue;
+             g.alive[side] < 0 && g.item[side] < 0)) continue;
         count = team[7];
         for (j = 0; j < count && j < 12; j++) {
             uint8_t* row = team + 24 + j * 88;
@@ -260,6 +264,7 @@ void Port_XcheckApplyMoves(uint8_t* const teams[2]) {
                 if (maximum && !hp) hp = 1;
                 memcpy(row + 0x26, &hp, 2);
             }
+            if (g.alive[side] >= 0 && j >= (unsigned)g.alive[side]) row[0x26] = row[0x27] = 0;
             if (g.status[side] >= 0 && g.status[side] <= 255) row[0x24] = g.status[side];
             if (g.haveSpecies[side] && j < 6 && g.species[side][j] != 0) row[0] = g.species[side][j];
             if (g.item[side] >= 0 && g.item[side] <= 255) row[1] = (uint8_t)g.item[side];
@@ -304,6 +309,13 @@ static void State(const char *event, unsigned side, unsigned move) {
     }
     fputc('\n', g.out);
     fflush(g.out);
+}
+
+void Port_XcheckBattleEnd(unsigned winner) {
+    Init();
+    if (!g.out) return;
+    fprintf(g.out, "W %u\n", winner);
+    State("over", 0, 0);
 }
 
 void Port_XcheckMoveCommand(unsigned int move) {

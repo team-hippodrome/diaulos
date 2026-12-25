@@ -6,6 +6,7 @@
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
 #include "enhancements/cheats_battle.h" // PORT: the launcher's battle cheats
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice rides beside the records' DVs
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
 
 // PORT: the four battle snapshot slots (the N64's D_84186160, D_84186164, D_84186168, D_8418616C, one pointer each).
@@ -2838,6 +2839,8 @@ void func_8413D37C(void) {
         }
     } while (D_84186150 != 0);
     Port_EnhBattleEnd(); // PORT: summary cards (src/port/enhancements/battle_cards.c)
+    Port_XcheckBattleEnd(((u8 *)D_841951F0)[0x9C6]); // PORT: battle cross-check (src/port/xcheck.c)
+    PortRule_BattleEnds(); // PORT: the battle rules (src/port/rules)
     func_84134944();
 }
 
@@ -3060,6 +3063,7 @@ void Battle_InitState(s32 arg0, u8 *arg1) {
             }
         }
         Port_XcheckApplyMoves((u8 *const *)D_841951F8); // PORT: battle cross-check: PORT_XCHECK_MOVES1/2 (src/port/xcheck.c)
+        PortRule_BattleBegins(); // PORT: the battle rules (src/port/rules)
         Port_SleepClause_BattleStart(); // PORT: Sleep Clause ignores Rest (enhancements/sleep_clause.c)
         Port_Enh_StatExpBattleStart((u8 *const *)D_841951F8); // PORT: Stat Exp difficulty (enhancements/statexp_difficulty.c)
         func_8413D6D4(D_84195208[0], D_84195200[0]);

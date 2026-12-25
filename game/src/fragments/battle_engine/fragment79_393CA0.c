@@ -6,6 +6,7 @@
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "color_adjustment.h"
 
 // PORT: Earl's remarks after a hit (glc_extra_trainers.c): his EXPLOSION into a ROCK / GHOST / STEEL type, or a move
@@ -501,6 +502,7 @@ void func_841256E0(u8 arg0, u8 arg1) {
     base = D_84195208[arg0];
     entry = (u16 *)base + arg1;
     func_84125508((u8 *)(entry + 0x1E), entry[0x19], (base + 0x1E)[arg1]);
+    PortRule_StatWorkedOut(entry + 0x1E, arg1, D_84195200[arg0][0x24]); // PORT: rule: burn and paralysis cuts
 }
 
 extern void func_84125650(u8 *, u8);
@@ -1932,7 +1934,7 @@ void BattleEffect_ApplySleep(void) {
         }
         if (next > 0 && next < 4) break;
     }
-    D_84195200[D_841951BD][36] = next + 1;
+    D_84195200[D_841951BD][36] = PortRule_SleepCounter(next + 1); // PORT: rule: length of sleep
     Port_SleepClause_MoveSleep(D_841951BD); // PORT: this sleep counts for the Sleep Clause (sleep_clause.c)
     func_84136218(D_841951BC, 6);
     func_84136218(D_841951BD, 5);
@@ -2444,7 +2446,7 @@ extern u8 D_841951BD;
 void BattleAnim_Table_84185F10_008(void) {
     s32 amount;
     s32 value;
-    if (func_84126320(D_841951BD) > 0) {
+    if (PortRule_RecoilTaken(func_84126320(D_841951BD))) { // PORT: rule: recoil on the winning hit, was > 0
         amount = D_841951C8 >> 2;
         if (amount == 0) amount++;
         value = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
@@ -4437,6 +4439,8 @@ extern void BattleRecord_AdvanceWriteSlot(void);
 extern u8 D_841951BC;
 void BattleAnim_Table_84186004_053(void) {
     if (func_84125B88(D_841951BC, 0, 0) == 0 || (((u16 *)D_84195200[D_841951BC])[0x14] >> 1) >= ((u16 *)D_84195200[D_841951BC])[0x13]) {
+        const s32 stages = PortRule_BellyDrumLowHpStages(); // PORT: rule: Belly Drum at half HP or less
+        if (stages > 0) func_84125EC0(D_841951BC, 0, stages, 0); // PORT: (does nothing at the highest stage)
         func_84126BFC(D_841951BC);
         return;
     }
@@ -5941,7 +5945,7 @@ void Battle_ResolveOpponentFaint(u8 side) {
         func_84137DB8();
         remaining[side] = func_84126320(side) > 0;
         if (remaining[0] == 0 && remaining[1] == 0) {
-            if (D_841951C3 == 7) {
+            if (PortRule_ExploderLoses(D_841951C3)) { // PORT: rule: both last Pokémon faint, was == 7
                 if ((u32)side != 0) func_8413D2E4(0);
                 else func_8413D2E4(1);
             } else func_8413D2E4(2);

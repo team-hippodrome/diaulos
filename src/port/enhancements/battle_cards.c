@@ -33,6 +33,7 @@
 #include "enhancements/enhancements.h"
 #include "enhancements/battle_cards.h"
 #include "enhancements/card_models.h"
+#include "rules/port_rules.h"
 
 #include <hippodrome/speed_estimate.h>
 #include <hippodrome/summary_card.h>
@@ -773,7 +774,8 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
     sShownStage[side] = (s8)(sShownStage[side] + delta);
     if (sShownStage[side] < -6) sShownStage[side] = -6;
     if (sShownStage[side] > 6) sShownStage[side] = 6;
-    sShownCuts[side] = 0; // (Speed worked out from the raw stat, without the paralysis cut: func_841256E0)
+    // (Speed worked out from the raw stat, without the paralysis cut unless the rules keep it: func_841256E0)
+    sShownCuts[side] = (u8)(PortRule_CutsStay() && ShownParalysed(side));
     EnhLog("speed stage: side %d now %d (\"%s\")", (int)side, sShownStage[side], line);
 }
 

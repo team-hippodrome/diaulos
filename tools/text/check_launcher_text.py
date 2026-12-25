@@ -7,7 +7,8 @@
 The English text is the key: Tr("..."), TrC("context", "..."), TrF("... {0}", x) and PORT_TR_NOOP("...") in src/port.
 Checked: every such text has a row, every row is used, every cell is filled, a cell has its English text's {0}
 placeholders, the Latin columns keep to Latin-1 (the launcher's built-in font), and hippodrome-utils' Unifont subset
-has every Japanese and Korean character (its tools/font/make_unifont_subset.py adds them).
+has every Japanese and Korean character (its tools/font/make_unifont_subset.py adds them). The cells of rules.csv, the
+battle rules' text (its rows come from tools/gen_rules.py), are checked too.
 """
 import argparse
 import csv
@@ -18,6 +19,7 @@ import sys
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 TABLE = os.path.join(ROOT, "translation", "launcher.csv")
+RULES = os.path.join(ROOT, "translation", "rules.csv")
 UNIFONT = os.path.join(ROOT, "hippodrome-utils", "assets", "font", "unifont_subset.hex")
 LANGS = ["en", "es", "jp", "pt", "de", "ko", "fr", "it"]
 HEADER = ["context"] + LANGS + ["note"]
@@ -44,6 +46,21 @@ def used():
     return found
 
 
+def read(path, problems):
+    """(context, english) -> its row"""
+    rows = {}
+    with open(path, encoding="utf-8", newline="") as f:
+        reader = csv.DictReader(f)
+        if reader.fieldnames != HEADER:
+            sys.exit(f"{os.path.basename(path)}: the header must be {','.join(HEADER)}")
+        for row in reader:
+            key = (row["context"], row["en"])
+            if key in rows:
+                problems.append(f"two rows for {key}")
+            rows[key] = row
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--update", action="store_true")
@@ -51,15 +68,7 @@ def main():
     rows = {}
     problems = []
     if os.path.exists(TABLE):
-        with open(TABLE, encoding="utf-8", newline="") as f:
-            reader = csv.DictReader(f)
-            if reader.fieldnames != HEADER:
-                sys.exit(f"launcher.csv: the header must be {','.join(HEADER)}")
-            for row in reader:
-                key = (row["context"], row["en"])
-                if key in rows:
-                    problems.append(f"two rows for {key}")
-                rows[key] = row
+        rows = read(TABLE, problems)
     texts = used()
     if a.update:
         with open(TABLE, "w", encoding="utf-8", newline="") as f:
@@ -73,6 +82,7 @@ def main():
               if ":" in line and not line.startswith("#")}
     problems += [f"no row: {key} ({where})" for key, where in texts.items() if key not in rows]
     problems += [f"not used: {key}" for key in rows if key not in texts]
+    rows |= read(RULES, problems)
     for (context, en), row in rows.items():
         for lang in LANGS[1:]:
             cell = row[lang]

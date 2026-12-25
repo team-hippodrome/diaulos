@@ -1,4 +1,4 @@
-// translation/launcher.csv: the launcher's text in every supported language (launcher_text.h)
+// translation/launcher.csv and rules.csv: the launcher's text in every supported language (launcher_text.h)
 #include "launcher_text.h"
 #include "app_file.h"
 
@@ -30,19 +30,21 @@ const LauncherTable& Table() {
     static LauncherTable table;
     static std::once_flag once;
     std::call_once(once, [] {
-        std::string text, where;
-        if (!Port::ReadAppFile("translation/launcher.csv", text, &where)) {
-            fprintf(stderr, "[launcher] %s not found: the launcher is in English\n", where.c_str());
-            return;
-        }
-        auto rows = Port::ParseCsv(text);
-        if (rows.empty()) return;
-        table.header = rows[0];
-        const size_t en = table.Column("en");
-        for (size_t r = 1; r < rows.size(); r++) {
-            if (rows[r].size() <= en) continue;
-            const std::string key = RowKey(rows[r][0], rows[r][en]);
-            table.rows[key] = std::move(rows[r]);
+        for (const char* file : { "translation/launcher.csv", "translation/rules.csv" }) { // (the same columns)
+            std::string text, where;
+            if (!Port::ReadAppFile(file, text, &where)) {
+                fprintf(stderr, "[launcher] %s not found: its text is in English\n", where.c_str());
+                continue;
+            }
+            auto rows = Port::ParseCsv(text);
+            if (rows.empty()) continue;
+            table.header = rows[0];
+            const size_t en = table.Column("en");
+            for (size_t r = 1; r < rows.size(); r++) {
+                if (rows[r].size() <= en) continue;
+                const std::string key = RowKey(rows[r][0], rows[r][en]);
+                table.rows[key] = std::move(rows[r]);
+            }
         }
     });
     return table;

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 #include "638E0.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 extern u8 *func_84156590(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c (was declared with one argument)
@@ -57,6 +58,7 @@ void func_8414FC30(u8 *plan, u8 side) {
             } else {
                 x = 0xFF;
             }
+            x = PortRule_ComWakeChance(x, a3); // PORT: rule: length of sleep
             if (move != 0xD6 && move != 0xAD) {
                 slot[4] = x;
             } else {
