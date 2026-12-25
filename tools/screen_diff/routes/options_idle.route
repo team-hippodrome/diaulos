@@ -1,0 +1,9 @@
+# Options left alone for 15 seconds: Xatu flies past (func_8270030C)
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600 shot:o0
+1200 shot:o1 300 shot:o2 300 shot:o3 300 shot:o4 600 shot:o5 A 200 shot:o6

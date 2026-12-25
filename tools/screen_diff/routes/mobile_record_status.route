@@ -1,0 +1,24 @@
+# Mobile Stadium, US Crystal (crystal_lab: four Pokemon) on N64 banks whose teams keep a "best three of six" rule
+# (replays/mobile_record_status.flash: mobile_record_status_flash.py): Battle Data > N64 Game Pak > team 0 > Battle > side:
+# the party breaks the rule, so the status panel says why (Fragment7_DrawRecordStatus).
+# Run with PORT_MOBILE_STADIUM=1 PORT_GB_ROM=gb/crystal.gb PORT_GB_RTC=0 PORT_GB_SAVE=replays/gb/crystal_lab.sav
+@gb crystal
+@gbsave replays/gb/crystal_lab.sav
+@flash replays/mobile_record_status.flash
+2050
+50 START
+350
+50 A
+600
+UP 60
+A 300
+A 100
+200
+A 200
+DOWN 40
+A 400
+A 400
+RIGHT 40
+A 400
+A 400
+200

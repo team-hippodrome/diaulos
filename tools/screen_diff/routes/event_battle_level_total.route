@@ -1,0 +1,31 @@
+# Options > Rule Edit makes a rule with a level total of 100; Event Battle > Edit Rule with 1P's six L55 Red-cart Pokemon: "The combined levels of the three lowest-level POKeMON are too high." (func_82B04624, func_80071890)
+@rng 1234
+@gb red
+@gbsave replays/gb/red_l55.sav
+@gb2 blue
+@gbsave2 replays/gb/blue_lab.sav
+2050
+B@2 20
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40
+UP 60 UP 60
+A 400 shot:menu
+A 300 A 300
+DOWN 40 DOWN 40 DOWN 40 A 60
+LEFT 30 LEFT 30 DOWN 30 DOWN 30 shot:t1 A 100
+DOWN 40 DOWN 40 A 60 DOWN 40 shot:ok A 300 shot:sv
+B 300
+B 300
+B 400
+A 900
+DOWN 60 RIGHT 60 RIGHT 60
+A 900
+DOWN 60 RIGHT 60
+A 300
+A 400 shot:teams
+400 shot:teams2

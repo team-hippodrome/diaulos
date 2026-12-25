@@ -125,3 +125,15 @@ func_8000DA7C  Audio synthesis: bookOffset 3 comes from channel command 0xE6, wh
 func_8000C800_Ram  Audio synthesis: reads a codec-5 stream from RAM for MEDIUM_RAM samples; every font sample is relocated to the bank table's medium 2 (cartridge) and the one RAM sample (269B0.c) is codec 4 (audio_tables.py tables, fonts)
 GbAudio_UpdateChannelIfEnabled  GB cry sequencer (340C0.c): func_800333CC case 0 updates record 0; the 251 cry records start only channels 4, 5 and 7 (audio_tables.py gb)
 Util_DrawRect  tools/evidence/state_dead.py: the memory pool bars of func_800034E4, drawn only while D_80087230 and D_80087234 are set, which nothing does
+func_8160024C  tools/evidence/slot_tables.py: a slot of fragment 11's function table (0x8160BD00) that no code uses, and no other reference in code or ROM
+func_8160029C  tools/evidence/slot_tables.py: a slot of fragment 11's function table (0x8160BD00) that no code uses, and no other reference in code or ROM
+func_816002E8  tools/evidence/slot_tables.py: a slot of fragment 11's function table (0x8160BD00) that no code uses, and no other reference in code or ROM
+func_81600340  tools/evidence/slot_tables.py: a slot of fragment 11's function table (0x8160BD00) that no code uses, and no other reference in code or ROM
+GbSave_GetGen2HeaderFlag80  tools/evidence/cartridge_dead.py: named nowhere but its definition; the one ROM word with its value is sample data
+func_81607DB0  tools/evidence/misc_dead.py: the translucent backdrop of the five Fragment12 panels, whose translucent argument is 0 in every call
+func_83007BE4  tools/evidence/mobile_dead.py: the callback of a Mobile Stadium selection script whose widget nothing points to
+fragment43_main  tools/evidence/mobile_dead.py: fragment 43 is a library, only loaded with Fragment_Load; its entry is never called
+func_86703E9C  tools/evidence/togepi_dead.py: needs player state 5, set only by obstacle type 9, which no course piece places
+func_815067CC  tools/evidence/gbtower_sched_dead.py: needs a cartridge with destination code 0, which GbSave_IdentifyFormat rejects before GB Tower
+func_81506894  tools/evidence/gbtower_sched_dead.py: as func_815067CC, the same call site
+GbTower_Spin  tools/evidence/gbtower_sched_dead.py: PORT wait helper; the Transfer Pak thread always finishes a request before the emulator thread runs again

@@ -1,0 +1,19 @@
+# Options > Rule Edit > Re-ordering with two saved rules: they swap places (func_82D022D0, DeckMenu_SwapEntries_fragment82)
+2050
+50 START
+350
+50 A
+300
+LEFT 60 UP 60
+A 600
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40
+UP 60 UP 60
+A 400 shot:menu
+A 300 A 300
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 shot:ok1 A 300 shot:sv1
+A 300
+DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 DOWN 40 A 300 shot:sv2
+B 300 shot:menu2
+DOWN 60 DOWN 60 DOWN 60 A 300 shot:r1
+A 200 shot:r2 DOWN 60 shot:r3 A 300 shot:r4
+A 200 B 200 shot:r5
