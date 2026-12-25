@@ -401,7 +401,7 @@ void func_8AB00BC4(s16 arg0, s16 arg1, s16 arg2, u8 arg3, u8 arg4, u8 arg5) {
 extern Gfx * D_800D0510;
 void func_8AB00FF8(s16 arg0, s16 arg1) {
     u8 color[8];
-    *(u32 *)color = 0xFF500080;
+    UiColor_Set(color, 0xFF500080); // PORT: was a u32 store, which put the bytes in ABGR order on the host
     gSPDisplayList(D_800D0510++, D_8AB11168);
     gDPSetEnvColor(D_800D0510++, ((struct {u8 r,g,b,a;} *)color)->r, ((struct {u8 r,g,b,a;} *)color)->g, ((struct {u8 r,g,b,a;} *)color)->b, ((struct {u8 r,g,b,a;} *)color)->a);
     func_8004D1FC(func_8004C990(0x115, 0));
@@ -412,7 +412,7 @@ void func_8AB00FF8(s16 arg0, s16 arg1) {
 extern Gfx * D_800D0510;
 void func_8AB01140(s16 arg0, s16 arg1) {
     u8 color[8];
-    *(u32 *)color = 0x1E82FF80;
+    UiColor_Set(color, 0x1E82FF80); // PORT: was a u32 store, which put the bytes in ABGR order on the host
     gSPDisplayList(D_800D0510++, D_8AB11168);
     gDPSetEnvColor(D_800D0510++, ((struct {u8 r,g,b,a;} *)color)->r, ((struct {u8 r,g,b,a;} *)color)->g, ((struct {u8 r,g,b,a;} *)color)->b, ((struct {u8 r,g,b,a;} *)color)->a);
     func_8004D1FC(func_8004C990(0x115, 1));

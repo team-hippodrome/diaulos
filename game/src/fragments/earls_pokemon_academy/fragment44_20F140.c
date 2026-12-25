@@ -332,7 +332,11 @@ void func_8AF21864(void) {
 
 /* mkdraft:func_8AF21960 begin */
 
-void func_8AF21960(void *arg0, u16 *arg1) {
+// Pulses the button image the player is asked to press on the Skill Test screens: a sine between 0.7 and 1.3 of its size,
+// one period every 8 calls; arg1 is the angle.
+// PORT: typed (was the N64 offsets 0x40 and 0x44). On the host those are the image node's colors, so the scale never
+// changed and the floats were written over the button's prim and env colors.
+void func_8AF21960(F43_49A8State *arg0, u16 *arg1) {
     f32 scale;
     u16 temp_v0;
 
@@ -342,8 +346,8 @@ void func_8AF21960(void *arg0, u16 *arg1) {
     // here instead of uopt's entry constant pool, so as1 schedules it next to the multiplies.
     if (arg0) {
     }
-    *(f32 *)((u8 *)arg0 + 0x40) = D_80088E50[temp_v0 >> 4] * scale + 1.0f;
-    *(f32 *)((u8 *)arg0 + 0x44) = D_80088E50[temp_v0 >> 4] * scale + 1.0f;
+    arg0->scaleX = D_80088E50[temp_v0 >> 4] * scale + 1.0f;
+    arg0->scaleY = D_80088E50[temp_v0 >> 4] * scale + 1.0f;
     temp_v0 += 0x2000;
     *arg1 = temp_v0;
 }

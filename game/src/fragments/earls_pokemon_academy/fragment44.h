@@ -566,7 +566,7 @@ void func_8AF210FC(s16 arg0);
 void func_8AF2123C(void);
 s16 func_8AF21610(void);
 void func_8AF21864(void);
-void func_8AF21960(void *arg0, u16 *arg1);
+void func_8AF21960(F43_49A8State *arg0, u16 *arg1);
 s16 func_8AF21C04(void);
 void func_8AF21C58(void);
 void func_8AF21D14(void);
