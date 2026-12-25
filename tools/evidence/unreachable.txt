@@ -124,3 +124,4 @@ func_8000DA2C  Audio synthesis: no sample has codec CODEC_S8: the 92 sound fonts
 func_8000DA7C  Audio synthesis: bookOffset 3 comes from channel command 0xE6, which no channel of the 137 sequences uses (audio_tables.py seq); channel->bookOffset stays 0
 func_8000C800_Ram  Audio synthesis: reads a codec-5 stream from RAM for MEDIUM_RAM samples; every font sample is relocated to the bank table's medium 2 (cartridge) and the one RAM sample (269B0.c) is codec 4 (audio_tables.py tables, fonts)
 GbAudio_UpdateChannelIfEnabled  GB cry sequencer (340C0.c): func_800333CC case 0 updates record 0; the 251 cry records start only channels 4, 5 and 7 (audio_tables.py gb)
+Util_DrawRect  tools/evidence/state_dead.py: the memory pool bars of func_800034E4, drawn only while D_80087230 and D_80087234 are set, which nothing does
