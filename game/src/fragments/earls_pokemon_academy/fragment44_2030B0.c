@@ -22,15 +22,17 @@ extern void _bzero(void *, s32);
 /* mkdraft:func_8AF14E40 begin */
 
 
-// arg4 is a packed RGBA color word (red in the high byte); func_8AF15AD8 passes
-// constants such as 0xFF000040, and the body reads the bytes through a Color_RGBA8 alias.
-void func_8AF14E40(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u32 arg4) {
-    Color_RGBA8 *color = (Color_RGBA8 *)&arg4; // FAKE: the alias makes the draw-list cursor spill at four packet sites instead of two; diff score 1466 without it.
+// Fills a rectangle with a flat translucent color: the cursor's row and column on the type matchup grid.
+// color is a packed RGBA word (red in the high byte), such as 0xFF000040.
+// PORT: the decomp reads the word through a Color_RGBA8 pointer. On a little-endian host that swaps red with alpha,
+// which drew the cursor row as an opaque near-black bar and lost the cursor column.
+void func_8AF14E40(s16 x, s16 y, s16 width, s16 height, u32 color) {
     gSPDisplayList(D_800D0510++, D_80094E38);
-    gDPSetEnvColor(D_800D0510++, color->r, color->g, color->b, color->a);
+    gDPSetEnvColor(D_800D0510++, Port_WordByte(color, 0), Port_WordByte(color, 1), Port_WordByte(color, 2),
+                   Port_WordByte(color, 3));
     gDPLoadTextureBlock(D_800D0510++, D_8AF27140, G_IM_FMT_IA, G_IM_SIZ_16b, 4, 2, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
-    gSPTextureRectangle(D_800D0510++, arg0 * 4, arg1 * 4,
-        (arg0 + arg2) * 4, (arg1 + arg3) * 4, G_TX_RENDERTILE, 0, 0, 0x400, 0x400);
+    gSPTextureRectangle(D_800D0510++, x * 4, y * 4,
+        (x + width) * 4, (y + height) * 4, G_TX_RENDERTILE, 0, 0, 0x400, 0x400);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 /* mkdraft:func_8AF14E40 end */
