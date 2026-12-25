@@ -338,8 +338,13 @@ void func_80033F5C(s32 arg0, s32 arg1) {}
 
 void func_80033F68(s32 arg0, s32 arg1) {}
 
+// Stream command 0xFD: loop. Its two bytes are the number of passes and the distance back to the loop's start.
+// PORT: the distance is read before the position is loaded, as on the N64 (80033FEC, 80034030). In one expression the
+// host loaded the position first, one byte too early, and the loop started on the byte before it: MAGCARGO's cry never
+// ended, and the Academy lecture page that plays it kept ignoring the buttons.
 void func_80033F74(u8 channel, u8 arg1) {
     u8 *entry;
+    s32 back;
 
     arg1 = func_800347E8(channel);
     entry = &D_800D2B78 + (channel * 0x3C);
@@ -349,7 +354,8 @@ void func_80033F74(u8 channel, u8 arg1) {
             entry[3] |= 4;
             entry[0x20] = arg1;
         } else {
-            *(s32 *)(entry + 8) = *(s32 *)(entry + 8) - func_800347E8(channel) - 1;
+            back = func_800347E8(channel);
+            *(s32 *)(entry + 8) = *(s32 *)(entry + 8) - back - 1;
             return;
         }
     }
@@ -358,7 +364,8 @@ void func_80033F74(u8 channel, u8 arg1) {
         *(s32 *)(entry + 8) += 1;
     } else {
         entry[0x20]--;
-        *(s32 *)(entry + 8) = *(s32 *)(entry + 8) - func_800347E8(channel) - 1;
+        back = func_800347E8(channel);
+        *(s32 *)(entry + 8) = *(s32 *)(entry + 8) - back - 1;
     }
 }
 
