@@ -2,10 +2,10 @@
 #include "fragment79.h"
 
 typedef struct S1_unk_D_843C2C00_064 S1_unk_D_843C2C00_064;
-typedef struct S1_DoubleTextureTrail S1_DoubleTextureTrail;
+typedef struct DoubleTextureTrail DoubleTextureTrail;
 typedef struct S1_unk_D_843C2C00_024 S1_unk_D_843C2C00_024;
 typedef struct S1_unk_D_84389CE0 S1_unk_D_84389CE0;
-typedef struct S1_unk_D_843C2C00_0B0 S1_unk_D_843C2C00_0B0;
+typedef struct DoubleTextureTrailNode DoubleTextureTrailNode;
 struct S1_unk_D_843C2C00_064 {
     /* 0x00 */ s16 unk_00;
     /* 0x02 */ s16 unk_02;
@@ -28,7 +28,7 @@ struct S1_unk_D_84389CE0 {
     /* 0x00 */ Color_RGBA8 unk_00;
     /* 0x04 */ u8 unk_04;
 };
-struct S1_unk_D_843C2C00_0B0 {
+struct DoubleTextureTrailNode {
     /* 0x00 */ s32 unk_00;
     /* 0x04 */ u8 unk_04;
     /* 0x08 */ f32 unk_08;
@@ -38,7 +38,7 @@ struct S1_unk_D_843C2C00_0B0 {
     /* 0x20 */ f32 unk_20;
     /* 0x24 */ f32 unk_24;
 };
-struct S1_DoubleTextureTrail {
+struct DoubleTextureTrail {
     /* 0x000 */ s16 unk_000;
     /* 0x002 */ s16 unk_002;
     /* 0x004 */ s16 unk_004;
@@ -61,18 +61,18 @@ struct S1_DoubleTextureTrail {
     /* 0x090 */ f32 unk_090;
     /* 0x094 */ s16 unk_094;
     /* 0x096 */ char unk096[0x1A];
-    /* 0x0B0 */ S1_unk_D_843C2C00_0B0 unk_0B0[10];
+    /* 0x0B0 */ DoubleTextureTrailNode unk_0B0[10];
 };
 // Four 0x41C-byte streams, each retaining fifteen current/previous samples.
 // GS adds a live scalar at 0x0C before the pool node's position.
 //@src/fragments/79/fragment79_3C60B0.c
-extern s16 D_841A4DB4, D_841A4DB2;
+extern s16 sLeafTrailPoolPhase, sLeafTrailPoolFrameCount;
 
 void OwnerAnchoredFourStream_Init(void) {
     s32 i;
     s32 j;
-    AnchorTrailStream* var_v0 = (AnchorTrailStream *)D_84187BD0;
-    TrailSample* var_a0;
+    OwnerAnchoredFourStream* var_v0 = (OwnerAnchoredFourStream *)sStingerStreamPoolPtr;
+    FourStreamTrailNode* var_a0;
 
     for (i = 0; i < 4; i++, var_v0++) {
         var_v0->active = 0;
@@ -99,8 +99,8 @@ void OwnerAnchoredFourStream_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 a
                    f32 argA, f32 argB, f32 argC, s16 argD) {
     s32 i;
     s32 j;
-    AnchorTrailStream* var_v1;
-    TrailSample* var_s0;
+    OwnerAnchoredFourStream* var_v1;
+    FourStreamTrailNode* var_s0;
     Vec3f sp64;
     Vec3f sp58;
 
@@ -111,7 +111,7 @@ void OwnerAnchoredFourStream_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 a
     sp58.y = arg4;
     sp58.z = arg5;
 
-    var_v1 = (AnchorTrailStream *)D_84187BD0;
+    var_v1 = (OwnerAnchoredFourStream *)sStingerStreamPoolPtr;
     for (i = 0; i < 4; i++, var_v1++) {
         if (var_v1->active == 0) {
             var_v1->active = 1;
@@ -160,9 +160,9 @@ void OwnerAnchoredFourStream_Update(f32 arg0, f32 *arg1, f32 arg2) {
 }
 
 void OwnerAnchoredFourStream_UpdateNodeChain(u8 *data) {
-    AnchorTrailStream *arg0 = (AnchorTrailStream *)data;
+    OwnerAnchoredFourStream *arg0 = (OwnerAnchoredFourStream *)data;
     s32 i;
-    TrailSample* var_s0 = &arg0->samples[0];
+    FourStreamTrailNode* var_s0 = &arg0->samples[0];
 
     for (i = 0; i < 15; i++, var_s0++) {
         if (i == 0) {
@@ -210,8 +210,8 @@ void OwnerAnchoredFourStream_UpdateNodeChain(u8 *data) {
     }
 }
 
-s32 func_84165C2C(void) {
-    u8 *ptr = D_84187BD0;
+s32 OwnerAnchoredFourStream_IsComplete(void) {
+    u8 *ptr = sStingerStreamPoolPtr;
     s32 i = 0;
     do {
         if (*(s16 *)ptr == 1) {
@@ -233,12 +233,12 @@ extern void func_8007D454(void *, f32, f32, f32);
 // Draws each active owner-anchored stream: a marker_scale-scaled marker at the head sample,
 // then a 30-vertex strip from the 15 samples. Same body as Pokemon Stadium 1
 // OwnerAnchoredFourStream_Draw (src/fragments/battle_engine/battle_engine_3540B0.c there).
-Gfx *func_84165CC0(Gfx *arg0) {
+Gfx *OwnerAnchoredFourStream_Draw(Gfx *arg0) {
     s32 i;
     s32 j;
     s32 k;
-    TrailSample *temp_s0;
-    AnchorTrailStream *var_s5;
+    FourStreamTrailNode *temp_s0;
+    OwnerAnchoredFourStream *var_s5;
     Vtx *var_s0;
     Vec3f sp154;
     UNUSED s32 pad[15]; // FAKE: unused stack space (also in Stadium 1); sets the frame layout.
@@ -247,7 +247,7 @@ Gfx *func_84165CC0(Gfx *arg0) {
     Mtx spC0;
     s16 var_s3;
 
-    var_s5 = (AnchorTrailStream *)D_84187BD0;
+    var_s5 = (OwnerAnchoredFourStream *)sStingerStreamPoolPtr;
     for (i = 0; i < 4; i++, var_s5++) {
         if (var_s5->active == 1) {
             temp_s0 = &var_s5->samples[0];
@@ -261,7 +261,7 @@ Gfx *func_84165CC0(Gfx *arg0) {
                 guMtxCatL(&spC0, temp_v0, temp_v0);
 
                 gSPMatrix(arg0++, temp_v0, G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
-                gSPDisplayList(arg0++, D_84188A70);
+                gSPDisplayList(arg0++, sSpikeStingerHeadMeshDL);
                 gSPPopMatrix(arg0++, G_MTX_MODELVIEW);
             }
 
@@ -306,7 +306,7 @@ Gfx *func_84165CC0(Gfx *arg0) {
 
             var_s0 = var_s5->vertices;
 
-            gSPDisplayList(arg0++, D_84187BD8);
+            gSPDisplayList(arg0++, sStingerTrailSetupDL);
 
             for (k = 0; k < 14; k++) {
                 gSPVertex(arg0++, var_s0, 4, 0);

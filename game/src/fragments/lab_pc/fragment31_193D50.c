@@ -27,7 +27,7 @@ void func_88220AD0(s16 arg0, s16 arg1) {
     u8 var_v0[512];
 
     func_8004C594(4, func_88203FB4());
-    LabPC_OpenMessageDialog(func_8004C8A0(var_v0, 512, 31, 19), arg0, arg1, 4,
+    LabPC_OpenMessageDialog(Text_FormatString(var_v0, 512, 31, 19), arg0, arg1, 4,
                  220, 220, 180, 2, 0, &D_880068B4, &D_880068B8,
                  func_88903B00, D_88000E4C);
     D_88234660 = 0;
@@ -51,8 +51,8 @@ void func_88220BB8(void) {
 
 
 
-extern void func_80060D70(void *arg0, void *arg1);
-extern void func_80062C30(void *arg0);
+extern void GbText_EncodeString(void *arg0, void *arg1);
+extern void GbMail_SetNationalityForLanguage(void *arg0);
 // PORT: Util_Free is declared in port_types.h
 
 
@@ -74,7 +74,7 @@ void func_88220BDC(void) {
         break;
     }
 
-    sprite = func_800635E0(*(u8 *)D_88234620);
+    sprite = Item_GetName(*(u8 *)D_88234620);
     func_88221034(width, height, (u8 *)D_882345F4 + 0x3C, sprite);
 
     HAL_Strcpy((s8 *)((u8 *)D_88234800 + 0x6A), D_8800686D);
@@ -83,10 +83,10 @@ void func_88220BDC(void) {
     *(u8 *)((u8 *)D_88234800 + 0x78) = *((u8 *)D_882345F4 + 8);
     *(u8 *)((u8 *)D_88234800 + 0x79) = *(u8 *)D_88234620;
 
-    func_80060D70((u8 *)D_88234800 + 0x48, (u8 *)D_88234800 + 4);
+    GbText_EncodeString((u8 *)D_88234800 + 0x48, (u8 *)D_88234800 + 4);
 
-    if (func_8003514C() != 0) {
-        func_80062C30((u8 *)D_88234800 + 4);
+    if (Game_GetLanguageMode() != 0) {
+        GbMail_SetNationalityForLanguage((u8 *)D_88234800 + 4);
     }
 
     func_88202FA0((void *)D_882345F4, D_88234620);
@@ -174,7 +174,7 @@ void func_88221034(s16 arg0, s16 arg1, const void *arg2, const void *arg3) {
     D_88234810->unk_23E = arg1;
     func_8004C54C(23, arg2);
     func_8004C54C(24, arg3);
-    D_88234810->line[0] = func_8004C8A0(D_88234810->buf, 512, 31, 20);
+    D_88234810->line[0] = Text_FormatString(D_88234810->buf, 512, 31, 20);
     func_88002AA8(&D_88234810->text, 0, D_88234810->line, 1, 8, 1, 6, 15, 18, 13, 16, 0, 0, D_88006020);
     D_88234810->window = &D_8800ED50[func_88004804(&D_88234810->text, 0, arg0, arg1, 4, 1, 219, 220, 180, &func_88220FB8,
                                                    &func_8822100C, &func_88220F40, &func_88220F4C, 0, 0)];

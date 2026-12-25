@@ -6,9 +6,9 @@ Usage: tools/gb_save_gen2.py <out.sav> [--game gs|crystal] [--player NAME] [--ri
 Species: the keys of SPECIES below (national dex numbers, as Gen 2 stores them). Items: the keys of ITEMS.
 
 The save is 32 KB. It holds what Pokémon Stadium 2 checks before it accepts a cartridge (585D0.c):
-  - the player name at 0x200B ends in 0x50 within 11 bytes (func_80057C74), and
-  - the 16-bit sum of 0x2009..0x2D68 is stored little-endian at 0x2D69 (Gold/Silver, func_80057E08), or
-    the sum of 0x2009..0x2B82 at 0x2D0D (Crystal, func_80057EB0), and
+  - the player name at 0x200B ends in 0x50 within 11 bytes (GbSave_IsNameTerminated), and
+  - the 16-bit sum of 0x2009..0x2D68 is stored little-endian at 0x2D69 (Gold/Silver, GbSave_IsGsChecksumValid), or
+    the sum of 0x2009..0x2B82 at 0x2D0D (Crystal, GbSave_IsCrystalChecksumValid), and
   - 0x2008 holds 0x63 and 0x2D6B (Crystal 0x2D0F) holds 0x7F (GbSave_LoadMainSave).
 The party is at 0x288A (Gold/Silver) or 0x2865 (Crystal): count, species list ending in 0xFF, six 48-byte records,
 then six OT names and six nicknames (GbSave_ReadGsPartyPokemon). Everything else is zero, so the Game Boy game itself

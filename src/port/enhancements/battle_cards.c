@@ -2,13 +2,13 @@
 // PARTY_SUMMARY_BARS.md, SPEED_STAT_ESTIMATE.md, TRAINER_MEMORY.md), kept from the battle's own state. Stadion's
 // battle_enhancements.c, for Stadium 2's engine. Compiled with the game code, so game/ holds only decomp code.
 //
-// Stadium 2 runs its battle engine on a thread of its own (func_841347A0), which works out a whole turn before the
-// presentation (the UI loop, func_8413D37C) shows it. The cards change as the screen shows the change, so they follow
-// the presentation: the HP and status of the Pokémon out are the HUD's (D_84195218, the shown values), a send-out is
+// Stadium 2 runs its battle engine on a thread of its own (BattleThread_MainLoop), which works out a whole turn before the
+// presentation (the UI loop, Battle_MainLoop) shows it. The cards change as the screen shows the change, so they follow
+// the presentation: the HP and status of the Pokémon out are the HUD's (sSideDisplayStates, the shown values), a send-out is
 // the HUD's (a BattleSnapshot side change of kind 4), a move is revealed when "<user> used <move>!" comes up. What
 // the engine decides (who moved first, from Speed) is kept until the turn's first move comes up on screen.
 //
-// Block layouts (team D_841951F8, party rows, battle state D_84195208): project memory diaulos-battle-state-layout.
+// Block layouts (team sBattleTeams, party rows, battle state sBattleActiveMons): project memory diaulos-battle-state-layout.
 //
 // Held items: the viewer's own are known from the start; the others' come up when a battle message names them (the
 // messages with the item-name token #42, see Port_EnhBattleText), or when the viewer can work them out: a Quick Claw
@@ -38,7 +38,7 @@
 #include <hippodrome/summary_card.h>
 #include <hippodrome/trainer_memory.h>
 
-// Team block (D_841951F8[side]) bytes
+// Team block (sBattleTeams[side]) bytes
 #define TEAM_PARTY_COUNT 7
 #define TEAM_BROUGHT 8
 #define TEAM_ACTIVE 10    // the engine's active row
@@ -57,13 +57,13 @@
 #define ROW_HP 0x26
 #define ROW_MAX_HP 0x28
 #define ROW_SPEED 0x2E
-// Battle state (D_84195208[side]) bytes
+// Battle state (sBattleActiveMons[side]) bytes
 #define STATE_SUBSTATUS4 0x10 // 0x10: behind a substitute
 #define STATE_SUBSTATUS5 0x11 // 0x01: badly poisoned, 0x08: transformed
 #define STATE_SPEED_STAGE 0x20 // 7 = no change
 #define STATE_SPEED_RAW 0x36
 #define STATE_SPEED 0x40       // with its stage and paralysis, as the turn order compares it
-// HUD values (D_84195218[side], BattleSnapshotDisplayState)
+// HUD values (sSideDisplayStates[side], BattleSnapshotDisplayState)
 typedef struct ShownMon {
     /* 0x00 */ u32 name;
     /* 0x04 */ f32 hp;
@@ -79,8 +79,8 @@ typedef struct ShownMon {
 #define MOVE_BATON_PASS 226
 #define SPECIES_MAX 251
 
-extern u8 D_84195218[];
-extern u8* D_84193DD0;
+extern u8 sSideDisplayStates[];
+extern u8* sActiveSnapshotPtr;
 
 static void EnhLog(const char* fmt, ...) {
     va_list ap;
@@ -93,7 +93,7 @@ static void EnhLog(const char* fmt, ...) {
 }
 
 static u8* Team(s32 s) {
-    return D_841951F8[s];
+    return sBattleTeams[s];
 }
 
 // On the battle order screen the cards read its own party records (sOrderRows, the same 0x58-byte rows); in battle,
@@ -113,7 +113,7 @@ static u16 Half(const u8* p) {
 }
 
 static const ShownMon* Shown(s32 s) {
-    return (const ShownMon*)(D_84195218 + s * sizeof(ShownMon));
+    return (const ShownMon*)(sSideDisplayStates + s * sizeof(ShownMon));
 }
 
 static u8 BaseSpeed(u8 species) {
@@ -135,7 +135,7 @@ static s32 IsCom(s32 s) {
 
 // ---- the trainer memory key ----
 
-// D_8009DF70's mode: the family in the high byte, the variant in the low one (func_8006A73C picks the trainer set).
+// D_8009DF70's mode: the family in the high byte, the variant in the low one (BattleSetup_GetTrainerSetForRoom picks the trainer set).
 #define MODE_FAMILY_CUP 0x000    // Stadium: variant 0 Little Cup, 1 Poké Cup, 2 Challenge Cup, 3 Prime Cup
 #define MODE_FAMILY_CASTLE 0x300 // Gym Leader Castle: the room in unk_02 (5..24)
 #define MODE_FAMILY_RIVAL 0x600
@@ -239,7 +239,7 @@ static const u8* sTransformedInto[2][6]; // a transformed card's target (its par
 static s8 sShownStage[2];
 // How many paralysis cuts each side's Speed has on it, as the screen has shown it. Being paralysed is not enough: the
 // game cuts Speed when the paralysis lands, when the Pokémon comes in and when all its stats are worked out again (HAZE,
-// PSYCH UP), but a change of its Speed stage works Speed out from the raw stat without the cut (func_841256E0), so a
+// PSYCH UP), but a change of its Speed stage works Speed out from the raw stat without the cut (BattleStats_RecalculateSingleStat), so a
 // paralysed Pokémon hit by ICY WIND or using AGILITY has no cut left. Moves with the screen like sShownStage.
 static u8 sShownCuts[2];
 static u8 sBatonPass[2]; // BATON PASS shown used: the Pokémon it sends out keeps the stages
@@ -420,7 +420,7 @@ void Port_EnhBattleBegin(void) {
     sSpeedSeen.pending = 0;
     memset(sPowderMiss, 0, sizeof(sPowderMiss));
     memset(sRockFlinch, 0, sizeof(sRockFlinch));
-    if (D_841951F8[0] == NULL || D_841951F8[1] == NULL) {
+    if (sBattleTeams[0] == NULL || sBattleTeams[1] == NULL) {
         return;
     }
     sViewer = (!IsCom(0) && IsCom(1)) ? 0 : (IsCom(0) && !IsCom(1)) ? 1 : -1;
@@ -463,7 +463,7 @@ void Port_EnhSentOut(int side, int row) {
 // engine's own numbers. Not from the status: a paralysed Pokémon can have no cut left (see sShownCuts), and TRANSFORM
 // copies the target's Speed with its cut.
 static hu_speed_mods ModsOf(s32 s) {
-    const u8* st = D_84195208[s];
+    const u8* st = sBattleActiveMons[s];
     hu_speed_mods m = hu_speed_mods_none();
     u16 v;
     m.stage = (s8)(st[STATE_SPEED_STAGE] - 7);
@@ -477,15 +477,15 @@ static hu_speed_mods ModsOf(s32 s) {
 }
 
 // The sanity check behind every item the viewer works out (Quick Claw, Bright Powder, King's Rock): party row `row` of
-// side `s` really holds `item`, and it has the held effect `effect` (func_80063660). An inference that fails it (an
+// side `s` really holds `item`, and it has the held effect `effect` (Item_GetEffect). An inference that fails it (an
 // edge case the reasoning missed) is logged and dropped, so a card never shows an item its Pokémon does not hold.
 static s32 HoldsItem(s32 s, s32 row, u16 item, u8 effect, const char* why) {
     const u8* r;
     if (Team(s) == NULL || row < 0 || row >= Team(s)[TEAM_PARTY_COUNT]) return 0;
     r = Row(s, row);
-    if (item != 0 && r[ROW_ITEM] == item && func_80063660((u8)item) == effect) return 1;
+    if (item != 0 && r[ROW_ITEM] == item && Item_GetEffect((u8)item) == effect) return 1;
     EnhLog("item sanity check failed (%s): side %d row %d holds item %u (effect %u), inferred item %u (effect %u)", why,
-           (int)s, (int)row, r[ROW_ITEM], func_80063660(r[ROW_ITEM]), item, effect);
+           (int)s, (int)row, r[ROW_ITEM], Item_GetEffect(r[ROW_ITEM]), item, effect);
     return 0;
 }
 
@@ -493,13 +493,13 @@ static s32 HoldsItem(s32 s, s32 row, u16 item, u8 effect, const char* why) {
 // for the side that moved first. Stadium 2 says nothing when it does, but the viewer can still work it out when the COM
 // moved first while even the top of its Speed estimate is below the viewer's Speed: then its card shows the item. When
 // the estimate still overlaps the viewer's Speed, moving first could have been Speed, so nothing is revealed.
-#define ITEM_EFFECT_QUICK_CLAW 74 // func_80063660: QUICK CLAW (item 73)
+#define ITEM_EFFECT_QUICK_CLAW 74 // Item_GetEffect: QUICK CLAW (item 73)
 static void QuickClawTurn(s32 h, s32 card, int order) {
     const u8* row = Row(h, Team(h)[TEAM_ACTIVE]);
-    const u16 mySpeed = Half(D_84195208[sViewer] + STATE_SPEED);
+    const u16 mySpeed = Half(sBattleActiveMons[sViewer] + STATE_SPEED);
     hu_speed_range shown;
     u8 item;
-    if (order - 1 != h || func_8413202C() != 0) return; // the viewer moved first, or priority decided
+    if (order - 1 != h || Battle_CompareMovePriority() != 0) return; // the viewer moved first, or priority decided
     item = row[ROW_ITEM];
     if (sSides[h].cards[card].item == item) return;
     if (!HoldsItem(h, Team(h)[TEAM_ACTIVE], item, ITEM_EFFECT_QUICK_CLAW, "Quick Claw")) return;
@@ -530,7 +530,7 @@ void Port_EnhSpeedCompared(void) {
     sSpeedCompared = 1;
 }
 
-// Speed decided the turn's order (func_8413207C: both used moves of the same priority bracket and no Quick Claw went
+// Speed decided the turn's order (Battle_CompareSpeedOrder: both used moves of the same priority bracket and no Quick Claw went
 // off): the hidden Pokémon is at least as fast as the viewer's if it moved first, at most as fast if second. Only
 // against the COM, and not while either side is transformed (a copied Speed says nothing of its own).
 void Port_EnhTurnOrder(int order) {
@@ -541,11 +541,11 @@ void Port_EnhTurnOrder(int order) {
     if (!sReady) return;
     // the turn's orders are in and no move has run: the engine's stages are what the screen has shown
     for (h = 0; h < 2; h++) {
-        if (sShownStage[h] != (s8)(D_84195208[h][STATE_SPEED_STAGE] - 7)) {
+        if (sShownStage[h] != (s8)(sBattleActiveMons[h][STATE_SPEED_STAGE] - 7)) {
             EnhLog("speed stage: side %d shown %d, engine %d at the turn's start", h, sShownStage[h],
-                   D_84195208[h][STATE_SPEED_STAGE] - 7);
+                   sBattleActiveMons[h][STATE_SPEED_STAGE] - 7);
         }
-        sShownStage[h] = (s8)(D_84195208[h][STATE_SPEED_STAGE] - 7);
+        sShownStage[h] = (s8)(sBattleActiveMons[h][STATE_SPEED_STAGE] - 7);
         if (sShownCuts[h] != ModsOf(h).paralysis_cuts) {
             EnhLog("speed cuts: side %d shown %d, engine %d at the turn's start", h, sShownCuts[h],
                    ModsOf(h).paralysis_cuts);
@@ -561,8 +561,8 @@ void Port_EnhTurnOrder(int order) {
     }
     if (sViewer < 0 || (order != 1 && order != 2)) return;
     h = !sViewer;
-    mine = D_84195208[sViewer];
-    theirs = D_84195208[h];
+    mine = sBattleActiveMons[sViewer];
+    theirs = sBattleActiveMons[h];
     card = CardOfRow(h, Team(h)[TEAM_ACTIVE]);
     if (card < 0 || (mine[STATE_SUBSTATUS5] & 8) || (theirs[STATE_SUBSTATUS5] & 8)) return;
     if (!compared) {
@@ -625,7 +625,7 @@ static void RevealMove(int side, s32 c, int move, const char* why) {
     }
 }
 
-// The "used" move and its user's side announced in each battle record (D_84195280's 30 records), written on the
+// The "used" move and its user's side announced in each battle record (sBattleSnapshotQueue's 30 records), written on the
 // engine's thread ahead of the presentation.
 #define RECORD_COUNT 30
 static u8 sRecordMove[RECORD_COUNT];
@@ -671,16 +671,16 @@ void Port_EnhMovePresented(int side, int move) {
     if (!(card->flags & HU_CARD_F_TRANSFORMED)) {
         RevealMove(side, c, move, "used");
     }
-    if (move == MOVE_TRANSFORM && (D_84195208[side][STATE_SUBSTATUS5] & 8) && !(card->flags & HU_CARD_F_TRANSFORMED)) {
+    if (move == MOVE_TRANSFORM && (sBattleActiveMons[side][STATE_SUBSTATUS5] & 8) && !(card->flags & HU_CARD_F_TRANSFORMED)) {
         // the copied Speed: the viewer knows its own exactly; the other side's is its estimate
         s32 o = !side;
         s32 oc = CardOfRow(o, sShownRow[o]);
         hu_speed_range copied = (oc >= 0) ? hu_card_shown_speed(&sSides[o].cards[oc]) : card->speed;
-        hu_side_transform(&sSides[side], c, D_84195208[side][0], copied);
+        hu_side_transform(&sSides[side], c, sBattleActiveMons[side][0], copied);
         if (c < 6) sTransformedInto[side][c] = Row(o, sShownRow[o]);
-        sShownStage[side] = sShownStage[o]; // (its stages and its Speed as it is are copied too: func_8412B1D4)
+        sShownStage[side] = sShownStage[o]; // (its stages and its Speed as it is are copied too: BattleEffect_ApplyTransform)
         sShownCuts[side] = sShownCuts[o];
-        EnhLog("transform: side %d card %d into species %u", side, (int)c, D_84195208[side][0]);
+        EnhLog("transform: side %d card %d into species %u", side, (int)c, sBattleActiveMons[side][0]);
     }
 }
 
@@ -701,7 +701,7 @@ static s32 NamesItem(s32 textId) {
 // The item a formatted line names: the template's text around #42 (from the last placeholder before it) must surround
 // the item's name exactly; the longest name that fits wins (GOLD BERRY over BERRY). 0 if none.
 static u16 ItemNamedBy(s32 textId, const char* line) {
-    const char* tpl = (const char*)func_8004C874(TEXT_BATTLE, textId);
+    const char* tpl = (const char*)Text_GetString(TEXT_BATTLE, textId);
     const char *token, *lit, *p;
     size_t litLen, postLen, lineLen;
     s32 anchored = 1;
@@ -720,7 +720,7 @@ static u16 ItemNamedBy(s32 textId, const char* line) {
     postLen = strlen(token + 3);
     lineLen = strlen(line);
     for (item = 1; item <= ITEM_MAX; item++) {
-        const char* name = (const char*)func_800635E0((u8)item);
+        const char* name = (const char*)Item_GetName((u8)item);
         size_t nameLen = (name != NULL) ? strlen(name) : 0;
         size_t tail = litLen + nameLen + postLen;
         const char* at;
@@ -753,7 +753,7 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
     switch (textId) {
         case TEXT_STAGES_CLEARED:
             sShownStage[0] = sShownStage[1] = 0;
-            sShownCuts[0] = (u8)ShownParalysed(0); // (all stats worked out again, with the cut: func_84125734)
+            sShownCuts[0] = (u8)ShownParalysed(0); // (all stats worked out again, with the cut: BattleStats_RecalculateSideStats)
             sShownCuts[1] = (u8)ShownParalysed(1);
             EnhLog("speed stage: both sides 0 (all stat changes eliminated)");
             return;
@@ -768,21 +768,21 @@ static void SpeedStageText(s32 side, s32 textId, const char* line) {
         case TEXT_STAT_SHARPLY_ROSE: delta = 2; break;
         default: return;
     }
-    speed = (const char*)func_8004C874(TEXT_BATTLE, TEXT_STAT_SPEED);
+    speed = (const char*)Text_GetString(TEXT_BATTLE, TEXT_STAT_SPEED);
     if (speed == NULL || line == NULL || strstr(line, speed) == NULL) return;
     sShownStage[side] = (s8)(sShownStage[side] + delta);
     if (sShownStage[side] < -6) sShownStage[side] = -6;
     if (sShownStage[side] > 6) sShownStage[side] = 6;
-    sShownCuts[side] = 0; // (Speed worked out from the raw stat, without the paralysis cut: func_841256E0)
+    sShownCuts[side] = 0; // (Speed worked out from the raw stat, without the paralysis cut: BattleStats_RecalculateSingleStat)
     EnhLog("speed stage: side %d now %d (\"%s\")", (int)side, sShownStage[side], line);
 }
 
 // A move of 100% accuracy (not one that skips the roll, like SWIFT or FAINT ATTACK) missed while both sides' stages
 // still left it sure to hit: the user's accuracy at least neutral and the target's evasion no higher than that (all
-// shown on screen). Stadium 2 has no 1/256 miss (func_841284A4 skips the roll at 255), and moves that cannot connect
+// shown on screen). Stadium 2 has no 1/256 miss (BattleMove_CheckHitAccuracy skips the roll at 255), and moves that cannot connect
 // (FLY, DIG, PROTECT, DREAM EATER on an awake target) fail before the roll, so the only thing left that can make it
 // miss is the target's held BRIGHT POWDER: its card shows it once "<user>'s attack missed!" comes up.
-#define ITEM_EFFECT_BRIGHT_POWDER 0x4D // func_80063660: BRIGHT POWDER (item 3, -20 accuracy)
+#define ITEM_EFFECT_BRIGHT_POWDER 0x4D // Item_GetEffect: BRIGHT POWDER (item 3, -20 accuracy)
 #define TEXT_BUT_MISSED 85 // "But #26's attack missed!"
 #define TEXT_MISSED 86     // "#26's attack missed!"
 
@@ -821,10 +821,10 @@ static void PowderMissText(s32 side, s32 textId) {
 }
 
 // A move with no flinch chance of its own (its command stream has no flinch command: not BITE, STOMP, SKY ATTACK,
-// SNORE...) made the target flinch: only the user's KING'S ROCK (command 0x44, BattleAnim_Table_84185F10_044) can
+// SNORE...) made the target flinch: only the user's KING'S ROCK (command 0x44, BattleCommand_ApplyHeldFlinch) can
 // have done it. The flinch shows only if the target had not moved yet this turn, as "<target> flinched!": then the
 // user's card shows the item.
-#define ITEM_EFFECT_KINGS_ROCK 0x4B // func_80063660: KING'S ROCK (item 82, 30/256)
+#define ITEM_EFFECT_KINGS_ROCK 0x4B // Item_GetEffect: KING'S ROCK (item 82, 30/256)
 #define TEXT_FLINCHED 90           // "#26 flinched!"
 
 void Port_EnhKingsRockFlinch(int attacker, int target, int item, int ownFlinchChance) {
@@ -912,7 +912,7 @@ u8 PortEnh_HuType(u8 t) {
     }
 }
 
-#define TEXT_MOVE_NAMES 6 // func_8004C874 table: entry move - 1 (0 = POUND)
+#define TEXT_MOVE_NAMES 6 // Text_GetString table: entry move - 1 (0 = POUND)
 #define ROW_NICKNAME 0x34
 #define NAME_MALE 0xA9   // the font's ♂ (text table 13 entry 29)
 #define NAME_FEMALE 0xBE // ♀ (entry 30)
@@ -950,9 +950,9 @@ static void Publish(void) {
                 const u16 move = c->moves[k];
                 v.moveTypes[s][i][k] = HU_TYPE_UNKNOWN;
                 if (move >= 1 && move <= 251) {
-                    Port_TextToUtf8((const char*)func_8004C874(TEXT_MOVE_NAMES, move - 1), v.moves[s][i][k],
+                    Port_TextToUtf8((const char*)Text_GetString(TEXT_MOVE_NAMES, move - 1), v.moves[s][i][k],
                                     PORT_ENH_TEXT);
-                    v.moveTypes[s][i][k] = PortEnh_HuType(func_80062D98((u8)move));
+                    v.moveTypes[s][i][k] = PortEnh_HuType(Move_GetType((u8)move));
                 }
             }
             // speed as the turn order compares it now: stage and paralysis applied to the active one, while the
@@ -968,10 +968,10 @@ static void Publish(void) {
                 m.stage = sShownStage[s];
                 if (s == sViewer && !(c->flags & HU_CARD_F_TRANSFORMED)) {
                     if (!ahead) {
-                        sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
+                        sr = hu_speed_exact(Half(sBattleActiveMons[s] + STATE_SPEED));
                     } else {
                         sr = hu_speed_exact(
-                            hu_effective_speed(&hu_gb_speed_rules, Half(D_84195208[s] + STATE_SPEED_RAW), m));
+                            hu_effective_speed(&hu_gb_speed_rules, Half(sBattleActiveMons[s] + STATE_SPEED_RAW), m));
                     }
                 } else {
                     sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
@@ -985,7 +985,7 @@ static void Publish(void) {
             }
             v.speed[s][i] = sr;
             if (c->item != 0) {
-                Port_TextToUtf8((const char*)func_800635E0((u8)c->item), v.items[s][i], PORT_ENH_TEXT);
+                Port_TextToUtf8((const char*)Item_GetName((u8)c->item), v.items[s][i], PORT_ENH_TEXT);
             }
             v.modelReady[s][i] = (u8)PortEnh_CardModelReady(s, i);
             v.species[s][i] = c->model_species;
@@ -1025,8 +1025,8 @@ void Port_EnhBattleFrame(void) {
             if (row == sShownRow[s]) {
                 const ShownMon* m = Shown(s);
                 hp = (m->hp > 1.0f) ? (u16)m->hp : (m->hp > 0.0f) ? 1 : 0; // (as the HUD shows it)
-                status = StatusOf((u8)m->status, (D_84195208[s][STATE_SUBSTATUS5] & 1) != 0);
-                hu_side_set_substitute(side, i, (D_84195208[s][STATE_SUBSTATUS4] & 0x10) != 0);
+                status = StatusOf((u8)m->status, (sBattleActiveMons[s][STATE_SUBSTATUS5] & 1) != 0);
+                hu_side_set_substitute(side, i, (sBattleActiveMons[s][STATE_SUBSTATUS4] & 0x10) != 0);
                 if (((sPresentedStatus[s][row] ^ (u8)m->status) & 0x40) != 0) {
                     sShownCuts[s] = (m->status & 0x40) != 0; // (paralysed: Speed is cut; cured: worked out again)
                     EnhLog("speed cuts: side %d now %d (paralysis shown)", (int)s, sShownCuts[s]);
@@ -1056,19 +1056,19 @@ void Port_EnhBattleFrame(void) {
 }
 
 // What side s's battle model shows from its species' battle cues (rows of 0x14 bytes: [0] animation, [1] event track,
-// -1 none): fainting (row 253, eyes at its byte 0xA: func_8411A3D4/func_8411A310), frozen (row 254 on frame 6, or 0
-// for the D_84183A50 species: func_84112464), asleep (row 261, func_84112324: every species plays the row's animation,
+// -1 none): fainting (row 253, eyes at its byte 0xA: BattleAnim_InitFaintTimingAndCamera/BattleAnim_ClampFaintFinalFrame), frozen (row 254 on frame 6, or 0
+// for the sFreezeFrameZeroSpecies species: BattleAnim_ApplyFreezePose), asleep (row 261, BattleAnim_ApplySleepPose: every species plays the row's animation,
 // for most the battle idle; Wigglytuff, Golbat, Primeape, Victreebel, Voltorb, Exeggutor, Weezing and Crobat have one of
-// their own. The func_84111C8C species leave out the row's eyes).
+// their own. The BattleAnim_UsesFullSleepAnim species leave out the row's eyes).
 #define CUE_ROW(n) ((n) * 0x14)
 #define CUE_IDLE 251
 #define CUE_FAINT 253
 #define CUE_FREEZE 254
 #define CUE_SLEEP 261
-extern ActivePokemon* D_84191200[2];
-extern s32 func_84111C8C(ActivePokemon*);
+extern ActivePokemon* sBattleActors[2];
+extern s32 BattleAnim_UsesFullSleepAnim(ActivePokemon*);
 static void BattleCues(s32 s, PortEnhCardCues* cues) {
-    const ActivePokemon* a = D_84191200[s];
+    const ActivePokemon* a = sBattleActors[s];
     const u8* r;
     memset(cues, 0, sizeof(*cues));
     cues->card = -1;
@@ -1082,8 +1082,8 @@ static void BattleCues(s32 s, PortEnhCardCues* cues) {
     cues->faintEyesFrame = r[CUE_ROW(CUE_FAINT) + 0xA];
     cues->freezeAnim = r[CUE_ROW(CUE_FREEZE)];
     cues->freezeEvents = (s8)r[CUE_ROW(CUE_FREEZE) + 1];
-    cues->freezeFrame = func_8411DC80((u16)a->displayObject.modelId, D_84183A50, 10) ? 0 : 6;
-    cues->noEyeTrack = func_84111C8C((ActivePokemon*)a) != 0;
+    cues->freezeFrame = BattleScene_U16ArrayContains((u16)a->displayObject.modelId, sFreezeFrameZeroSpecies, 10) ? 0 : 6;
+    cues->noEyeTrack = BattleAnim_UsesFullSleepAnim((ActivePokemon*)a) != 0;
     cues->sleepAnim = r[CUE_ROW(CUE_SLEEP)];
     // (the battle idle: the card keeps its own idle, the preview's)
     if (!cues->noEyeTrack && cues->sleepAnim == r[CUE_ROW(CUE_IDLE)]) cues->sleepAnim = -1;

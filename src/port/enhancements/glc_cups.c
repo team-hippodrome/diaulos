@@ -11,7 +11,7 @@
 // How the castle is bent into cups:
 // - Each map node (castle driver 67F00.c numbering: 1-9 the Johto gyms Violet..Blackthorn, 10 Elite Four, 11 Lance,
 //   12-19 the Kanto leaders Surge, Sabrina, Misty, Erika, Janine, Brock, Blaine, Blue, 20 Red; castle gym id = node
-//   + 4) belongs to one cup. The battle-prep table the game asks for a castle gym (func_8006A73C) becomes the cup's
+//   + 4) belongs to one cup. The battle-prep table the game asks for a castle gym (BattleSetup_GetTrainerSetForRoom) becomes the cup's
 //   own table, built here from the game's rows: archive 0xB file 72 + 2 x cup + round (the archive has 72 files).
 //   So the map shows the cup's eight trainers on every node of the cup, and the castle driver plays the cup's eight
 //   battles in a row, with the cups' continues (Port_Enh_GlcContinuesMode, 67F00.c).
@@ -46,14 +46,14 @@
 #define CUP_FIRST_TABLE 72 // archive 0xB has 72 files
 #define CASTLE_FIRST_GYM 5
 #define CASTLE_LAST_GYM 24
-#define CASTLE_TABLE_R1(node) (12 + (node)) // func_8006A73C: gym 5 (node 1) -> 13 ... gym 24 (node 20) -> 32
+#define CASTLE_TABLE_R1(node) (12 + (node)) // BattleSetup_GetTrainerSetForRoom: gym 5 (node 1) -> 13 ... gym 24 (node 20) -> 32
 #define CASTLE_TABLE_R2_OFFSET 27           // round 2: gym 5 -> 40 ... gym 24 -> 59
 
 #define EXTRA_CAL (-1 - GLC_EXTRA_CAL)
 #define EXTRA_EARL (-1 - GLC_EXTRA_EARL)
 
-extern void* func_80004B4C(void* archive, s32 file_number);
-extern s32 func_8006AD10(u16 code, s32 kind, s32 level);
+extern void* BinArchive_GetFile(void* archive, s32 file_number);
+extern s32 BattleSetup_GetStageForRoom(u16 code, s32 kind, s32 level);
 extern void func_80067930(s32 node, s32* bank, s32* track);
 
 typedef struct CupFight {
@@ -130,7 +130,7 @@ void* Port_GlcCup_LoadTable(void* archive, s32 file) {
     s32 cup, round2, i;
     u8* table;
     if (file < CUP_FIRST_TABLE || file >= CUP_FIRST_TABLE + CUP_COUNT * 2) {
-        return func_80004B4C(archive, file);
+        return BinArchive_GetFile(archive, file);
     }
     cup = (file - CUP_FIRST_TABLE) / 2;
     round2 = (file - CUP_FIRST_TABLE) & 1;
@@ -149,7 +149,7 @@ void* Port_GlcCup_LoadTable(void* archive, s32 file) {
             Port_GlcExtra_WriteRow(-1 - f->node, round2, row);
         } else {
             s32 src = CASTLE_TABLE_R1(f->node) + (round2 ? CASTLE_TABLE_R2_OFFSET : 0);
-            u8* srcTable = func_80004B4C(archive, src); // (the archive keeps it: not ours to free)
+            u8* srcTable = BinArchive_GetFile(archive, src); // (the archive keeps it: not ours to free)
             sSourceCount[cup][i] = srcTable != NULL ? srcTable[0] : 0;
             if (srcTable == NULL || f->row >= srcTable[0]) {
                 memset(row, 0, ROW_SIZE);
@@ -188,7 +188,7 @@ s32 Port_GlcCup_Stage(s32 stage, s32 gym, s32 battle) {
     if (f->node < 0) {
         return Port_GlcExtra_Stage(-1 - f->node);
     }
-    return func_8006AD10(0x300, f->node + 4, f->row);
+    return BattleSetup_GetStageForRoom(0x300, f->node + 4, f->row);
 }
 
 s32 Port_GlcCup_Music(s32 gym, s32 battle, s32* bank, s32* track) {
@@ -212,7 +212,7 @@ s32 Port_GlcCup_Music(s32 gym, s32 battle, s32* bank, s32* track) {
     return 1;
 }
 
-// The announcer's line when the player wins a battle (func_8002B2FC, 290C0.c) follows the battle's music: Lance's
+// The announcer's line when the player wins a battle (Announcer_CommentOnBattleEnd, 290C0.c) follows the battle's music: Lance's
 // castle music gets "Congratulations! You've conquered the Gym Leader Castle!" (0x20A9), Red's "Congratulations! You
 // prevailed in the Kanto battles!" (0x20AA), every Kanto leader's and each Johto gym leader's "That's it! Stage
 // cleared!" (0x20A8), where a gym is a stage. In the Cup format a stage is a cup, and these leaders, Lance and Red are
@@ -286,8 +286,8 @@ void Port_GlcCup_SetFinalClearBanner(s32 on) {
 }
 
 // The whole castle beaten, as the save's round record says it (Red's clear, Kanto +2 bit 8): in the Cup format, the
-// 5th cup cleared instead. With the four Stadium cups it brings the Rival (func_800560F0), it counts for the round's
-// clear marks (func_800561E4), and the Rival's win opens Round 2 (func_800562B8). The Cup format never writes it into
+// 5th cup cleared instead. With the four Stadium cups it brings the Rival (Save_IsRivalUnlocked), it counts for the round's
+// clear marks (Save_GetGbTowerUnlockTier), and the Rival's win opens Round 2 (Save_IsRivalBeaten). The Cup format never writes it into
 // the save, whose castle progress stays the Off / On formats' own.
 s32 Port_GlcCup_CastleBeaten(s32 round2, s32 saveBeaten) {
     if (!Port_GlcCup_Active()) {
@@ -296,10 +296,10 @@ s32 Port_GlcCup_CastleBeaten(s32 round2, s32 saveBeaten) {
     return CupsCleared(round2) >= CUP_COUNT;
 }
 
-// Round 2 opens with the Round 1 Rival's win (func_800562B8, which in the Cup format also asks for the 5th cup).
-extern s32 func_800562B8(s32 round2);
+// Round 2 opens with the Round 1 Rival's win (Save_IsRivalBeaten, which in the Cup format also asks for the 5th cup).
+extern s32 Save_IsRivalBeaten(s32 round2);
 s32 Port_GlcCup_Round2Open(void) {
-    return func_800562B8(0);
+    return Save_IsRivalBeaten(0);
 }
 
 static s32 CupsCleared(s32 round2) {

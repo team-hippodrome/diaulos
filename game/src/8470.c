@@ -115,7 +115,7 @@ void Gfx_SetDefaultGeometryState(void) {
 extern s32 func_8000339C(void);
 // PORT: Memmap_SetSegmentMap is declared in memmap.h
 // PORT: Memmap_SetSegments is declared in memmap.h
-void func_80007E18(void) {
+void StageLoader_ResetGraphicsState(void) {
     GfxImage_ResetCurrent();
     Memmap_SetSegmentMap(0, 0x80000000, func_8000339C());
     Memmap_SetSegments(&D_800D0510);
@@ -142,17 +142,17 @@ void StageLoader_SetupFrame(void) {
     }
     Gfx_SetScissorRect(&D_800D0510, 0, 0, *(s16 *)((u8 *)D_800D0554), *(s16 *)((u8 *)D_800D0554 + 2));
     StageFade_Update();
-    if (D_80087230 != 0) { func_8000B0F0(); }
+    if (D_80087230 != 0) { print_profiler_metrics(); }
     TextRenderer_FlushQueuedStrings(&D_800D0510, StageContext_IsHighResolution());
     Port_Subtitles_Draw(&D_800D0510, StageContext_IsHighResolution()); // PORT: the announcer's subtitles, on top
     if (D_80087230 != 0) { draw_profiler(D_80087230 - 1); }
-    if (D_80087230 != 0) { if (D_80087234 != 0) { func_800034E4(&D_800D0510); } }
+    if (D_80087230 != 0) { if (D_80087234 != 0) { MainPool_DrawUsageBar(&D_800D0510); } }
     gDPFullSync(D_800D0510++);
     gSPEndDisplayList(D_800D0510++);
     Gfx_AllocDisplayList(0);
 }
 
-void StageLoader_SwapDisplayListAndReset(void) { Gfx_SwapDisplayListBuffer(); func_80007E18(); }
+void StageLoader_SwapDisplayListAndReset(void) { Gfx_SwapDisplayListBuffer(); StageLoader_ResetGraphicsState(); }
 
 // PORT: the frame request (D_800D0540, with D_800D0544/D_800D0548 inside it) is a host record
 static DisplayFrameRequest sStageFrameRequest;
@@ -176,7 +176,7 @@ void StageLoader_BeginFrame(void) {
     }
 }
 
-void func_80008188(void) {
+void StageLoader_FillFrame(void) {
     typedef struct { s16 width, height; s16 left, right, top, bottom; } ClearFrameRect;
     BgStage_DrawFrame();
     gDPPipeSync(D_800D0510++);
@@ -191,7 +191,7 @@ void func_80008188(void) {
 
 // PORT: StageContextRecord is in port_types.h
 // PORT: main_pool_alloc is declared in main_pool.h
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount, s8 depthFlag, s8 type, s32 allocate) {
     StageContextRecord *context;
     s32 index;
@@ -219,11 +219,11 @@ StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount,
         if (allocate != 0) {
             index = 0;
             while (index < context->imageCount) {
-                context->images[index] = func_800071A4(0, 2, context->width, context->height, 1);
+                context->images[index] = GfxImage_Allocate(0, 2, context->width, context->height, 1);
                 index++;
             }
             if (context->depthFlag == 1) {
-                depth = func_800071A4(0, 2, context->width, context->height, 0);
+                depth = GfxImage_Allocate(0, 2, context->width, context->height, 0);
                 index = 0;
                 while (index < context->imageCount) {
                     GfxImage_AttachDepthBuffer(context->images[index], depth);
@@ -236,7 +236,7 @@ StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount,
 }
 
 
-void *func_80008494(void) {
+void *StageContext_GetCurrent(void) {
     return D_800D0554;
 }
 
@@ -263,9 +263,9 @@ void StageContext_SaveAndSwitch(void *arg0) {
 
 // PORT: Display_QueueFramebufferRequest is declared in port_types.h
 extern void Display_ClearFramebufferLine(u16);
-void func_80008514(void *arg0) { // PORT: the stage context (was s32)
+void StageContext_Activate(void *arg0) { // PORT: the stage context (was s32)
     D_800D0554 = arg0;
-    func_8003539C();
+    Audio_UpdateFrame();
     Display_QueueFramebufferRequest(0);
     Display_WaitForCompletion();
     *(u8 *)((u8 *)D_800D0554 + 0x17) = func_80002014();
@@ -273,11 +273,11 @@ void func_80008514(void *arg0) { // PORT: the stage context (was s32)
     StageLoader_SwapDisplayListAndReset();
 }
 
-void func_80008574(void) {
+void StageContext_Deactivate(void) {
     if (D_800D0554 != 0) {
-        func_80008188();
+        StageLoader_FillFrame();
         StageLoader_BeginFrame();
-        func_8003539C();
+        Audio_UpdateFrame();
         Display_QueueFramebufferRequest(&D_800D0540);
         Display_WaitForCompletion();
         *(u8 *)((u8 *)D_800D0554 + 0x17) = func_80002014();
@@ -286,21 +286,21 @@ void func_80008574(void) {
     }
 }
 
-s32 func_8000204C();
+s32 Display_IsFrameReady();
 
 void StageLoader_WaitForRetrace(void) {
-    if (func_8000204C() == 0) {
+    if (Display_IsFrameReady() == 0) {
         do {
 
-        } while (func_8000204C() == 0);
+        } while (Display_IsFrameReady() == 0);
     }
 }
 
-void func_80008624(void) { Memmap_SetSegments(&D_800D0510); } // PORT: Memmap_SetSegments (was func_80002178)
+void StageLoader_EmitSegments(void) { Memmap_SetSegments(&D_800D0510); } // PORT: Memmap_SetSegments (was func_80002178)
 
-s32 func_80008648(void) {
+s32 BgStage_AdvanceFrame(void) {
     StageLoader_BeginFrame();
-    func_8003539C();
+    Audio_UpdateFrame();
     Display_QueueFramebufferRequest(&D_800D0540);
     Display_WaitForCompletion();
     *(u8 *)((u8 *)D_800D0554 + 0x17) = func_80002014();
@@ -308,13 +308,13 @@ s32 func_80008648(void) {
     return *(s8 *)((u8 *)D_800D0554 + 0x17);
 }
 
-void func_800086A4(s32 frames) {
+void StageLoader_RunFrames(s32 frames) {
     void *request;
     while (frames-- > 0) {
         request = &D_800D0540;
-        func_80008188();
+        StageLoader_FillFrame();
         StageLoader_BeginFrame();
-        func_8003539C();
+        Audio_UpdateFrame();
         Display_QueueFramebufferRequest(request);
         Display_WaitForCompletion();
         ((u8 *)D_800D0554)[0x17] = func_80002014();
@@ -327,12 +327,12 @@ s32 BgStage_RunUntilCondition(u32 frames, s32 (*callback)(s32)) {
     if (frames == 0) {
         do {
             result = callback(((u8 *)D_800D0554)[0x11]);
-            func_80008648();
+            BgStage_AdvanceFrame();
         } while (result == 0);
     } else {
         while (frames-- > 0) {
             result = callback(((u8 *)D_800D0554)[0x11]);
-            func_80008648();
+            BgStage_AdvanceFrame();
             if (result != 0) break;
         }
     }
@@ -354,7 +354,7 @@ s32 BgStage_WaitForCondition(s32 (*callback)(s32), s32 opaqueFrames, s32 transpa
         } else {
             if (((u8 *)D_800D0554)[0x11] == 1) active = 0;
         }
-        func_80008648();
+        BgStage_AdvanceFrame();
     }
     return result;
 }

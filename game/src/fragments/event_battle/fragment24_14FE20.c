@@ -7,8 +7,8 @@ Fragment24Pointers gF24Ptrs; // PORT: the pointer slots of D_82B12450 (fragment2
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 StageFade_StartFromOpaque(s32);
-void func_800086A4(s32);
-void func_80064D28(void);
+void StageLoader_RunFrames(s32);
+void Game_ReadInputs(void);
 s32 func_8170024C(void);
 s32 func_82B07ABC(void);
 
@@ -39,19 +39,19 @@ s32 func_82B00020(u8 *arg0) {
 
 /* mkdraft:func_82B00098 begin */
 extern u8 func_800060E8(void);
-extern void func_80057908(u8);
-extern void func_8005D9E0(s32, void *);
+extern void GbPak_EnablePullShutdown(u8);
+extern void GbSave_GetTrainerIdAndName(s32, void *);
 extern u8 func_8005D8CC(s32);
 extern u8 func_8005D92C(s32);
 extern u8 func_8005D948(s32);
 extern s32 func_8005DDD4(s32);
 extern u8 func_800606F4(s32);
-extern u8 *func_8006218C(s32, s32, s32, s32);
+extern u8 *Deck_Open(s32, s32, s32, s32);
 extern s32 Deck_ReadEntries(u8 *, s32, u8 *);
-extern void func_80061F44(u8 *);
-extern s32 func_80062304(u8 *);
-extern u8 *func_8004D878(u8 *, s32, u8 *);
-// PORT: func_8004C874 is declared in port_types.h
+extern void Pokemon_HealFully(u8 *);
+extern s32 Deck_Close(u8 *);
+extern u8 *Icon_LoadForPokemon(u8 *, s32, u8 *);
+// PORT: Text_GetString is declared in port_types.h
 extern s8 *HAL_Strcpy(s8 *, s8 *);
 
 // Refreshes both controller-port records (0x4D30 bytes each) at D_82B087C0, then
@@ -72,14 +72,14 @@ void func_82B00098(void) {
 
     controller_bits = func_800060E8();
     for (i = 0; i < 2; i++) {
-        func_80057908(i);
+        GbPak_EnablePullShutdown(i);
     }
     for (i = 0; i < 2; i++) {
         // FAKE: `j` only moves the connectivity bit ahead of the entry pointer,
         // which fixes the loop prologue's register order; inline, this scores 90.
         j = (controller_bits & (1 << i)) != 0;
         entry = &D_82B087C0[i];
-        func_8005D9E0(i, &buffer);
+        GbSave_GetTrainerIdAndName(i, &buffer);
         entry->unk_00 = func_8005D8CC(i);
         entry->unk_01 = func_8005D92C(i);
         entry->unk_02 = func_8005D948(i);
@@ -93,14 +93,14 @@ void func_82B00098(void) {
     for (i = 0; i < 2; i++) {
         entry = &D_82B087C0[i];
         if (entry->status == 0) {
-            handle = func_8006218C(0x20, i, 0, 0);
+            handle = Deck_Open(0x20, i, 0, 0);
             Deck_ReadEntries(entry->unk_1C, entry->unk_02, handle);
             for (j = 0; j < entry->unk_02; j++) {
-                func_80061F44(entry->unk_1C + j * 0x58);
+                Pokemon_HealFully(entry->unk_1C + j * 0x58);
             }
-            func_80062304(handle);
+            Deck_Close(handle);
             for (k = 0; k < entry->unk_02; k++) {
-                func_8004D878(entry->unk_230 + k * 0xC80, 0,
+                Icon_LoadForPokemon(entry->unk_230 + k * 0xC80, 0,
                               entry->unk_1C + k * 0x58);
             }
         }
@@ -109,7 +109,7 @@ void func_82B00098(void) {
         case 5:
             break;
         default:
-            handle = (u8 *)func_8004C874(0x2A, i + 0x54);
+            handle = (u8 *)Text_GetString(0x2A, i + 0x54);
             HAL_Strcpy(entry->name, (s8 *)handle);
             break;
         }
@@ -118,11 +118,11 @@ void func_82B00098(void) {
 /* mkdraft:func_82B00098 end */
 
 
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 
 extern void func_8004C4B0(s32);
 
-extern void func_8004C8C0(s32);
+extern void ResourceManager_LoadTextureFile(s32);
 
 extern void func_817000A4(void);
 
@@ -149,25 +149,25 @@ void func_82B002B8(u32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 i;
     u8 *end;
     s16 *count = &D_82B12224;
-    func_8004C09C(11);
+    ResourceManager_Init(11);
     func_8004C4B0(27);
     func_8004C4B0(42);
-    func_8004C8C0(338);
+    ResourceManager_LoadTextureFile(338);
     _bzero(&gFragment24Records, sizeof(gFragment24Records)); // PORT: retail clears 40080 bytes from D_82B087C0
     func_82B00098();
-    handle = func_8006218C(24, 0, 0, 0);
+    handle = Deck_Open(24, 0, 0, 0);
     deck = (u8 *)D_82B12228; end = (u8 *)(D_82B12228 + 8); // PORT: the rule sets end at D_82B12448
     do {
         if (Deck_ReadEntries(deck, 1, handle) <= 0) break;
         deck += 68;
         *count = *count + 1;
     } while (deck != end);
-    func_80062304(handle);
+    Deck_Close(handle);
     func_817000A4();
     text = NULL;
-    func_81700974(0, 0, 48, 16, func_8004C874(27, 58), D_82B0853C, D_82B08540, 0);
+    func_81700974(0, 0, 48, 16, Text_GetString(27, 58), D_82B0853C, D_82B08540, 0);
     if (arg1 == 0) text = func_82B01850(D_82B0852C, arg0);
-    if (text == NULL) text = func_8004C874(27, 59);
+    if (text == NULL) text = Text_GetString(27, 59);
     func_81700974(1, 640, 48, 16, text, D_82B0853C, D_82B08540, 0);
     if (arg1 == 0) {
         func_81700C70(0);
@@ -183,15 +183,15 @@ void func_82B002B8(u32 arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 extern void BgStage_DrawFrame();
 extern void func_82B080D0();
-extern void func_80008648();
+extern void BgStage_AdvanceFrame();
 void func_82B004FC(s32 arg0) {
     BgStage_DrawFrame();
     func_82B080D0();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
-s32 func_8006A600(u16, s32, s32);
-// PORT: func_800718B8 is declared in port_types.h
+s32 BattleSetup_GetRulesForRoom(u16, s32, s32);
+// PORT: BattleRules_GetPreset is declared in port_types.h
 s16 func_82B084D4(void); // PORT: s16 as defined (an s32 declaration read garbage upper bits on the host)
 
 
@@ -219,7 +219,7 @@ s32 func_82B0052C(void) {
     }
     id = D_82B08530[index];
     if (id != 0x110) {
-        D_82B12448 = func_800718B8(func_8006A600(id, 1, 0));
+        D_82B12448 = BattleRules_GetPreset(BattleSetup_GetRulesForRoom(id, 1, 0));
     } else {
         D_82B12448 = &D_82B12228[D_82B08528]; // PORT: was D_82B087C0 + 0x9A68 + index * 0x44 in an s32
     }
@@ -252,9 +252,9 @@ s32 func_82B0069C(void) {
 extern u8 StageContext_GetFadeMode(void);
 extern s32 StageFade_StartFromTransparent(s32 duration);
 extern s32 func_81700C0C(s32 arg0);
-// FAKE: func_80035424 returns void (include/229E0.h:961, src/340C0.c:811); the s32
+// FAKE: Audio_FadeOutAllForStage returns void (include/229E0.h:961, src/340C0.c:811); the s32
 // return only re-colors the case-3 tail. Score without it: 110.
-extern s32 func_80035424(s32 arg0);
+extern s32 Audio_FadeOutAllForStage(s32 arg0);
 // func_82B0069C is defined above this function in src/fragments/24/fragment24_14FE20.c.
 
 
@@ -355,7 +355,7 @@ s32 func_82B006D8(s32 arg0, s32 arg1) {
             // FAKE: duplicate of the store below (var_v1 is 0 here); it keeps the
             // D_82B12220 store inside the branch. Score without it: 260.
             D_82B12220 = var_v1;
-            func_80035424(10);
+            Audio_FadeOutAllForStage(10);
             var_v1 = -1;
         }
         D_82B12220 = var_v1;
@@ -434,11 +434,11 @@ s32 func_82B00914(s32 arg0)
 
     // A fade already running is restarted from opaque over five steps.
     if (StageContext_GetFadeMode() != 0) {
-        func_800086A4(2);
+        StageLoader_RunFrames(2);
         StageFade_StartFromOpaque(5);
     }
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_8170024C();
         func_82B07ABC();
         func_82B004FC(state);
@@ -512,14 +512,14 @@ u32 func_82B00B78(void) {
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 extern void Gfx_FreeDisplayListBuffers(void);
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_80008514 is declared in port_types.h
-extern void func_80008574(void);
-extern void func_80008624(void);
+// PORT: StageContext_Activate is declared in port_types.h
+extern void StageContext_Deactivate(void);
+extern void StageLoader_EmitSegments(void);
 extern void func_8004C398(void);
 extern void func_80047610(void);
-extern u8 *func_80047588(s32, s32);
-extern s32 func_80055948(s32);
-extern void func_8005A014(s32);
+extern u8 *Font_Init(s32, s32);
+extern s32 Save_EnsureBankLoaded(s32);
+extern void GbSave_LoadMainSaveBuffer(s32);
 extern u8 *Asset_LoadToSegment(s32, u8 *, u8 *, s32);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern void StageLoader_WaitForRetrace(void);
@@ -540,7 +540,7 @@ u32 func_82B00BE0(uintptr_t arg0, uintptr_t arg1) { // PORT: fragment entry (poi
     BattleRules **request = &D_82B12448; // PORT: a pointer (was s32 *)
     // 1 on the first pass only; func_82B002B8 skips its setup while this is nonzero.
     s32 first_frame;
-    // StageContext_Allocate result, handed to func_80008514.
+    // StageContext_Allocate result, handed to StageContext_Activate.
     void *configuration; // PORT: a pointer (was 32-bit)
     // Loop state: 0 draws a stage frame, 1 loads and runs the requested fragment, 2 exits.
     s32 state;
@@ -556,18 +556,18 @@ u32 func_82B00BE0(uintptr_t arg0, uintptr_t arg1) { // PORT: fragment entry (poi
     D_82B08520 = (InitA278 *)arg1; // PORT: a pointer
     Gfx_InitDisplayListBuffers(0x10000, 0);
     configuration = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_80047588(0x1C, 0);
+    Font_Init(0x1C, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
-    func_80055948(3);
-    func_8005A014(0);
-    func_8005A014(1);
+    Save_EnsureBankLoaded(3);
+    GbSave_LoadMainSaveBuffer(0);
+    GbSave_LoadMainSaveBuffer(1);
     D_82B0852C = -1;
-    func_80008514(configuration);
+    StageContext_Activate(configuration);
     do {
         main_pool_push_state(0x6C6F6F70);
         switch (state) {
         case 0:
-            func_80008624();
+            StageLoader_EmitSegments();
             func_82B002B8(arg0, first_frame, var_s3, var_s4);
             state = func_82B00914(first_frame);
             first_frame = 0;
@@ -587,7 +587,7 @@ u32 func_82B00BE0(uintptr_t arg0, uintptr_t arg1) { // PORT: fragment entry (poi
         }
         main_pool_pop_state(0x6C6F6F70);
     } while (state != 2);
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4556534C);

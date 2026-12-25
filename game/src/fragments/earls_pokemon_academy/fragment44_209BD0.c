@@ -18,7 +18,7 @@ s32 func_8AF1B960(s32 arg0, UiNode *arg1) {
         case 0:
             break;
         case 1:
-            func_800504BC(position);
+            UiTree_GetDrawOrigin(position);
             D_8AF37560 = arg1->x + position[0];
             D_8AF37562 = arg1->y + position[1];
             break;
@@ -45,7 +45,7 @@ s32 func_8AF1B9C0(s32 arg0, UiNode *arg1) {
     return 0;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 s32 func_8AF1BA18(s32 arg0, UiNode *arg1) {
     switch (arg0) {
@@ -54,7 +54,7 @@ s32 func_8AF1BA18(s32 arg0, UiNode *arg1) {
             break;
         case 1:
             D_8AF3759C = UI_TEXT(arg1)->spacing;
-            D_8AF37594 = func_800472E0(func_8004C874(UI_TEXT(arg1)->archive, UI_TEXT(arg1)->entry));
+            D_8AF37594 = Text_CountLines(Text_GetString(UI_TEXT(arg1)->archive, UI_TEXT(arg1)->entry));
             D_8AF37598 = D_8AF37594 * D_8AF3759C;
             D_8AF27494 = arg1->y + D_8AF37598 - D_8AF37240->height - D_8AF3759C;
             if (D_8AF27494 <= 0) {
@@ -110,7 +110,7 @@ void func_8AF1BB84(s16 arg0) {
 /* mkdraft:func_8AF1BB9C begin */
 // PORT: func_8AF00504 is declared in fragment44.h
 // PORT: func_8AF003A8 is declared in fragment44.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC06E98 is declared in fragment43.h
 // PORT: func_8AC02C80 is declared in fragment43.h
@@ -126,17 +126,17 @@ void func_8AF1BB9C(void) {
     func_8AF00410(D_8AF27490);
     node = func_8AF003A8(D_8AF27490);
     D_8AF37244 = node->children;
-    func_8004E308(D_8AF37244, (s32 *)func_8AF1B9C0, NULL);
+    UiNode_SetCallback(D_8AF37244, (s32 *)func_8AF1B9C0, NULL);
     D_8AF37248 = func_8AC06D8C(node, 0x656E646C);
-    func_8004E308(D_8AF37248, (s32 *)func_8AF1BA18, NULL);
+    UiNode_SetCallback(D_8AF37248, (s32 *)func_8AF1BA18, NULL);
     node = func_8AF003A8(0x84);
     func_8AC06E98(node);
     D_8AF37240 = func_8AC06D8C(node, 0x77695F31);
-    func_8004E308(D_8AF37240, (s32 *)func_8AF1B960, NULL);
+    UiNode_SetCallback(D_8AF37240, (s32 *)func_8AF1B960, NULL);
     D_8AF37240->children = D_8AF37244;
     func_8AC02C80(D_8AF37240, 0x72626E31, 0x72626E32, &D_8AF37568);
     func_8AC06E98(D_8AF37240);
-    func_8004E308(func_8AC06D8C(node, 0x6E756E6F), (s32 *)func_8AF1BAE8, NULL);
+    UiNode_SetCallback(func_8AC06D8C(node, 0x6E756E6F), (s32 *)func_8AF1BAE8, NULL);
     D_8AF37260 = func_8AC06D8C(node, 0x686F5F31);
     D_8AF37264 = func_8AC06D8C(node, 0x686F5F32);
     D_8AF37268 = func_8AC06D8C(node, 0x686F5F33);
@@ -255,10 +255,10 @@ s16 func_8AF1BF38(void) {
 // PORT: func_8AC05F00 is declared in fragment43.h
 
 void func_8AF1C31C(void) {
-    func_800498C4();
-    func_800496A4(16, 0);
-    func_8004972C(255, 255, 255, 255);
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_SetActive(16, 0);
+    Font_SetEnvColor(255, 255, 255, 255);
+    Font_EndDraw();
     if (func_8AF1BED8() != 0) {
         func_8AC05F00(D_8AF37278);
     }

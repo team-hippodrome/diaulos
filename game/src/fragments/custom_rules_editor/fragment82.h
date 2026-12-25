@@ -9,7 +9,7 @@
 typedef struct Fragment82DeckEntryFlags {
     u32 bits25_0 : 26;
     u32 bit2 : 1; // 26: held items allowed
-    u32 bit3 : 1; // 27: fixed-damage moves work (func_84149928)
+    u32 bit3 : 1; // 27: fixed-damage moves work (BattleCom_ComputeEffectDamage)
     u32 bit4 : 1;
     u32 bit5 : 1; // 29: duplicate items allowed
     u32 bit6 : 1; // 30: duplicate species allowed

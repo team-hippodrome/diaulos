@@ -62,13 +62,13 @@ void Memmap_SetSegments(Gfx **gdl_p) {
 
 void Memmap_RelocateFragment(u32 id, void *fragmentArg) {
     struct Fragment *fragment = fragmentArg;
-    u32 isLoNeg;
+    u32 is_lo_neg;
     u32 *luiRefs[32];
     u32 luiVals[32];
-    u32 *luiInstRef;
-    u32 *relocDataP;
-    u32 relocSize;
-    struct RelocTable *relocInfo;
+    u32 *lui_inst_ref;
+    u32 *reloc_data_p;
+    u32 reloc_size;
+    struct RelocTable *reloc_info;
     UNUSED u32 relocOffset;
     u32 reloc;
     u32 temp_v0_5;
@@ -78,8 +78,8 @@ void Memmap_RelocateFragment(u32 id, void *fragmentArg) {
 
     Memmap_NormalizeFragmentHeader(fragment); // PORT: the header words are big-endian until swapped once
     relocOffset = fragment->relocOffset;
-    relocSize = fragment->sizeInRam - fragment->relocOffset;
-    relocInfo = (struct RelocTable *)((uintptr_t)fragment->relocOffset + (uintptr_t)fragment);
+    reloc_size = fragment->sizeInRam - fragment->relocOffset;
+    reloc_info = (struct RelocTable *)((uintptr_t)fragment->relocOffset + (uintptr_t)fragment);
 
     osInvalICache(fragment, fragment->sizeInRam);
     osInvalDCache(fragment, fragment->sizeInRam);
@@ -90,36 +90,36 @@ void Memmap_RelocateFragment(u32 id, void *fragmentArg) {
     return;
 #endif
 
-    for (i = 0; i < relocInfo->nRelocations; i++) {
-        reloc = relocInfo->relocations[i];
-        relocDataP = (u32 *)((reloc & 0xFFFFFF) + (uintptr_t)fragment);
+    for (i = 0; i < reloc_info->nRelocations; i++) {
+        reloc = reloc_info->relocations[i];
+        reloc_data_p = (u32 *)((reloc & 0xFFFFFF) + (uintptr_t)fragment);
 
         switch ((reloc & 0x7F000000) >> 24) {
             case R_MIPS_32:
-                *relocDataP = Memmap_GetFragmentVaddr(*relocDataP);
+                *reloc_data_p = Memmap_GetFragmentVaddr(*reloc_data_p);
                 break;
             case R_MIPS_26:
-                *relocDataP =
-                    (((u32)(Memmap_GetFragmentVaddr(((*relocDataP * 4) & 0x0FFFFFFC) + 0x80000000) & 0x0FFFFFFF) >> 2) |
-                     (*relocDataP & 0xFC000000));
+                *reloc_data_p =
+                    (((u32)(Memmap_GetFragmentVaddr(((*reloc_data_p * 4) & 0x0FFFFFFC) + 0x80000000) & 0x0FFFFFFF) >> 2) |
+                     (*reloc_data_p & 0xFC000000));
                 break;
             case R_MIPS_HI16:
-                luiRefs[(*relocDataP >> 0x10) & 0x1F] = relocDataP;
-                luiVals[(*relocDataP >> 0x10) & 0x1F] = *relocDataP;
+                luiRefs[(*reloc_data_p >> 0x10) & 0x1F] = reloc_data_p;
+                luiVals[(*reloc_data_p >> 0x10) & 0x1F] = *reloc_data_p;
                 break;
             case R_MIPS_LO16:
-                luiInstRef = luiRefs[(*relocDataP >> 0x15) & 0x1F];
-                regValP = &luiVals[(*relocDataP >> 0x15) & 0x1F];
+                lui_inst_ref = luiRefs[(*reloc_data_p >> 0x15) & 0x1F];
+                regValP = &luiVals[(*reloc_data_p >> 0x15) & 0x1F];
 
-                temp_v0_5 = Memmap_GetFragmentVaddr((*regValP << 0x10) + (s16)*relocDataP);
-                isLoNeg = (temp_v0_5 & 0x8000) ? 1 : 0;
-                *luiInstRef = (*luiInstRef & 0xFFFF0000) | ((temp_v0_5 >> 16) + isLoNeg);
-                *relocDataP = (*relocDataP & 0xFFFF0000) | (temp_v0_5 & 0xFFFF);
+                temp_v0_5 = Memmap_GetFragmentVaddr((*regValP << 0x10) + (s16)*reloc_data_p);
+                is_lo_neg = (temp_v0_5 & 0x8000) ? 1 : 0;
+                *lui_inst_ref = (*lui_inst_ref & 0xFFFF0000) | ((temp_v0_5 >> 16) + is_lo_neg);
+                *reloc_data_p = (*reloc_data_p & 0xFFFF0000) | (temp_v0_5 & 0xFFFF);
                 break;
         }
     }
-    if (relocSize != 0) {
-        bzero((void *)((uintptr_t)fragment->relocOffset + (uintptr_t)fragment), relocSize);
+    if (reloc_size != 0) {
+        bzero((void *)((uintptr_t)fragment->relocOffset + (uintptr_t)fragment), reloc_size);
     }
     osWritebackDCache(fragment, fragment->sizeInRam);
 }

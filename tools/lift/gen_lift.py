@@ -38,7 +38,7 @@ DECLARED_ONLY = {
 # declaration covers only 0x1B00 bytes; grid effects and the reset routine use
 # the full 0x5C90-byte region. Reserve room for host pointer/alignment expansion
 # without changing the symbol's N64 extent or aliases into neighbouring data.
-STORAGE_CAPACITY = {'D_8419F070': 0x5C90 * 2}
+STORAGE_CAPACITY = {'sBattleVfxSharedArena': 0x5C90 * 2}
 
 
 def storage_capacity(symbol, host_size):

@@ -3,7 +3,7 @@
 extern u8 D_801261B1; // PORT: declaration kept from the port branch (merge)
 
 
-void func_8003CA30(Gfx* arg0, S1_arg1_func_81407874_014_000_010* arg1) {
+void GeoRender_SetCombineMode(Gfx* arg0, S1_arg1_func_81407874_014_000_010* arg1) {
     gDPSetCombine(arg0++,
                   GCCc0w0(arg1->unk_00, arg1->unk_02, arg1->unk_04, arg1->unk_06) | GCCc1w0(arg1->unk_08, arg1->unk_0A),
 
@@ -11,16 +11,16 @@ void func_8003CA30(Gfx* arg0, S1_arg1_func_81407874_014_000_010* arg1) {
                       GCCc1w1(arg1->unk_09, arg1->unk_0C, arg1->unk_0E, arg1->unk_0B, arg1->unk_0D, arg1->unk_0F));
 }
 
-void func_8003CB3C(Gfx *arg0, u8 arg1, u8 arg2) {
+void GeoRender_SetCombineModeFromTable(Gfx *arg0, u8 arg1, u8 arg2) {
     S1_arg1_func_81407874_014_000_010 local;
     local = D_80094AAC[arg1];
     if (arg2 == 0xFF) {
         local.unk_0C = 7; local.unk_0D = 7; local.unk_0E = 7; local.unk_0F = 0;
     }
-    func_8003CA30(arg0, &local);
+    GeoRender_SetCombineMode(arg0, &local);
 }
 
-void func_8003CBD4(void) {
+void GeoRender_SyncMaterialState(void) {
     Gfx *command;
     if (D_801261A8 == 0) {
         D_801261A8 = 1;
@@ -46,7 +46,7 @@ void GeoRender_SetRenderMode(void) {
     }
 }
 
-s32 func_8003CD58(s32 arg0) { s32 var_v1; if ((arg0 != 0) && (arg0 != 5) && (arg0 != 0xA)) { var_v1 = 0; } else { var_v1 = 1; } return var_v1; }
+s32 GeoRender_IsUntexturedMode(s32 arg0) { s32 var_v1; if ((arg0 != 0) && (arg0 != 5) && (arg0 != 0xA)) { var_v1 = 0; } else { var_v1 = 1; } return var_v1; }
 
 void GeoRender_ApplyMaterialState(void) {
     S1_Color_RGBA8_u32 color;
@@ -59,12 +59,12 @@ void GeoRender_ApplyMaterialState(void) {
     gDPPipeSync(D_800D0510++);
     gDPSetPrimColor(D_800D0510++, 0, ((SceneMaterialState *)D_801263A8)->primitiveLevel, color.r, color.g, color.b, color.a);
     gDPSetTextureLUT(D_800D0510++, G_TT_NONE);
-    if (func_8003CD58(((SceneMaterialState *)D_801263A8)->combineMode) != 0) {
+    if (GeoRender_IsUntexturedMode(((SceneMaterialState *)D_801263A8)->combineMode) != 0) {
         gSPTexture(D_800D0510++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_OFF);
     } else {
         gSPTexture(D_800D0510++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     }
-    func_8003CB3C(D_800D0510++, ((SceneMaterialState *)D_801263A8)->combineMode, ((SceneMaterialState *)D_801263A8)->primitiveLevel);
+    GeoRender_SetCombineModeFromTable(D_800D0510++, ((SceneMaterialState *)D_801263A8)->combineMode, ((SceneMaterialState *)D_801263A8)->primitiveLevel);
     gSPSetGeometryMode(D_800D0510++, G_SHADE | G_CULL_BACK | G_SHADING_SMOOTH);
     gSPClearGeometryMode(D_800D0510++, G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR);
     gSPLookAt(D_800D0510++, PORT_PHYS(((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.lookat));
@@ -75,7 +75,7 @@ void GeoRender_ApplyMaterialState(void) {
 
 void GeoRender_SetFogColor(SceneMaterialParameters *node) {
     if (node->fogColor.rgba != ((SceneMaterialState *)D_801263A8)->fogColor.rgba) {
-        func_8003CBD4();
+        GeoRender_SyncMaterialState();
         gDPSetColor(D_800D0510++, G_SETFOGCOLOR, node->fogColor.rgba);
         gDPSetRenderMode(D_800D0510++, D_800949A4[D_801261A0][((SceneMaterialState *)D_801263A8)->unknown24], 0xC4000000);
         ((SceneMaterialState *)D_801263A8)->fogColor.rgba = node->fogColor.rgba;
@@ -91,7 +91,7 @@ void GeoRender_RestoreRenderMode(s32 arg0) {
 void GeoRender_SetPrimitiveColor(ScenePrimitiveColor *node) {
     if (node->color.rgba != ((SceneMaterialState *)D_801263A8)->primitiveColor.rgba ||
         node->level != ((SceneMaterialState *)D_801263A8)->primitiveLevel) {
-        func_8003CBD4();
+        GeoRender_SyncMaterialState();
         gDPSetPrimColor(D_800D0510++, 0, node->level, node->color.r, node->color.g,
                        node->color.b, node->color.a);
         ((SceneMaterialState *)D_801263A8)->primitiveColor.rgba = node->color.rgba;
@@ -99,17 +99,17 @@ void GeoRender_SetPrimitiveColor(ScenePrimitiveColor *node) {
     }
 }
 
-void func_8003D188(u8 *arg0) {
+void GeoRender_SetCombineTableEntry(u8 *arg0) {
     if (((SceneMaterialState *)D_801263A8)->combineMode != arg0[0]) { // PORT: typed (was N64 offset 0x25)
-        func_8003CBD4();
-        func_8003CB3C(D_800D0510++, arg0[0], arg0[1]);
+        GeoRender_SyncMaterialState();
+        GeoRender_SetCombineModeFromTable(D_800D0510++, arg0[0], arg0[1]);
         ((SceneMaterialState *)D_801263A8)->combineMode = arg0[0];
     }
 }
 
 // PORT: typed through SceneMaterialState (were N64 offsets 0x25 and 0x18..0x20; on the host 0x20 is primitiveColor)
-void func_8003D1F8(s32 arg0) {
-    if (func_8003CD58(((SceneMaterialState *)D_801263A8)->combineMode) == 0) {
+void GeoRender_DisableTexture(s32 arg0) {
+    if (GeoRender_IsUntexturedMode(((SceneMaterialState *)D_801263A8)->combineMode) == 0) {
         Gfx *command = D_800D0510++;
         command->words.w0 = 0xD7000000;
         command->words.w1 = 0xFFFFFFFF;
@@ -122,7 +122,7 @@ void func_8003D1F8(s32 arg0) {
 void GeoRender_BindTexture(SceneMaterialParameters *node) {
     SceneBoundTexture *texture;
     s32 imageSize;
-    if (func_8003CD58(((SceneMaterialState *)D_801263A8)->combineMode)) {
+    if (GeoRender_IsUntexturedMode(((SceneMaterialState *)D_801263A8)->combineMode)) {
         gSPTexture(D_800D0510++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
     }
     if (node->texture != NULL && node->displayList != NULL) {
@@ -193,7 +193,7 @@ void GeoRender_SelectMaterialSlot(s16 slot) {
     }
 }
 
-void func_8003D7B8(s16 arg0) {
+void GeoRender_SelectEnvMapVariant(s16 arg0) {
     if (((arg0 > 0) && (arg0 < 4)) || (arg0 == 0x84) || (arg0 == 7)) {
         D_801261B0.textureVariant = D_801261B0.unknown02;
         return;
@@ -201,7 +201,7 @@ void func_8003D7B8(s16 arg0) {
     D_801261B0.textureVariant = 0;
 }
 
-s16 func_8003D808(s16 arg0) {
+s16 GeoRender_ResolveRenderLayer(s16 arg0) {
     s16 value = arg0 & 0xF;
     s16 result = value;
     if (D_801261B0.level < 0xFF) { // PORT: D_801261B1 aliases D_801261B0.level
@@ -217,8 +217,8 @@ s16 func_8003D808(s16 arg0) {
 
 void GeoRender_SubmitMaterial(s16 format, Mtx *matrix) {
     if (D_800949A0 != 0 && !(D_801261A4 & 2) && D_801261B0.level > 0) {
-        func_8003D7B8(format);
-        GeoRender_SelectMaterialSlot(func_8003D808(format));
+        GeoRender_SelectEnvMapVariant(format);
+        GeoRender_SelectMaterialSlot(GeoRender_ResolveRenderLayer(format));
         D_801261A8 = 0;
         if (((SceneMaterialState *)D_801263A8)->unknown00 == 0) {
             GeoRender_SetRenderMode();
@@ -236,13 +236,13 @@ void GeoRender_SubmitMaterial(s16 format, Mtx *matrix) {
             if (((SceneMaterialState *)D_801263A8)->unknown27 == 1) {
                 GeoRender_ApplyMaterialState();
             }
-            if (func_8003CD58(D_801261B0.mode)) {
-                func_8003D1F8((s32)(&D_801261B0));
+            if (GeoRender_IsUntexturedMode(D_801261B0.mode)) {
+                GeoRender_DisableTexture((s32)(&D_801261B0));
             } else {
                 GeoRender_BindTexture((&D_801261B0));
             }
             GeoRender_SetPrimitiveColor((ScenePrimitiveColor *)(&D_801261B0));
-            func_8003D188((u8 *)(&D_801261B0));
+            GeoRender_SetCombineTableEntry((u8 *)(&D_801261B0));
         }
         if (matrix != ((SceneMaterialState *)D_801263A8)->unknown0C) {
             ((SceneMaterialState *)D_801263A8)->unknown0C = matrix;
@@ -252,7 +252,7 @@ void GeoRender_SubmitMaterial(s16 format, Mtx *matrix) {
 }
 
 // PORT: arg0 is the display list (was s32), as Stadion's GeoRender_SubmitDisplayList
-void func_8003DA20(Gfx *arg0, s32 arg1) {
+void GeoRender_SubmitDisplayList(Gfx *arg0, s32 arg1) {
     if (D_800949A0 != 0 && !(D_801261A4 & 2) && D_801261B0.level > 0) { // PORT: D_801261B1 aliases D_801261B0.level
         if (arg0 != NULL) {
             if ((uintptr_t)arg0 >= 0x81000000U && (uintptr_t)arg0 < 0x90000000U) {

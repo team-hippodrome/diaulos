@@ -37,7 +37,7 @@ typedef struct unk_D_86A443F0 {
     /* 0x0E18 */ s32 unk_0E18[4]; // func_86A095A0 draws it in decimal digits at the player's D_86A0F304 position
     /* 0x0E28 */ s32 unk_0E28[4]; // effect kind 1-4; func_86A095A0 picks the effect colors and texture by it
     /* 0x0E38 */ s32 unk_0E38[4]; // effect timer; func_86A095A0 draws the effect while nonzero and counts it down
-    /* 0x0E48 */ u8 unk_0E48[4][2]; // func_86A0B5CC passes the player's pair to func_8002781C
+    /* 0x0E48 */ u8 unk_0E48[4][2]; // func_86A0B5CC passes the player's pair to Audio_PlaySoundForPlayer
     /* 0x0E50 */ char unk_0E50[4];
     /* 0x0E54 */ Color_RGBA8_u32 unk_0E54; // func_86A07334 blends from this color to unk_0E58
     /* 0x0E58 */ Color_RGBA8_u32 unk_0E58; // both are refilled from D_86A464C0 every 10 frames
@@ -259,16 +259,16 @@ extern DelibirdGame *D_86A46548;
 /* PORT: pointers that were declared s32 / u8 (variables.h): host-wide now. */
 extern MinigameInstructions D_86A0F8E8;   // N64: 0x38 bytes at 0x86A0F8E8; its status word was D_86A0F8F0
 extern Fragment64PanelState D_86A0F920;   // N64: starts at 0x86A0F920; its status word was D_86A0F940
-extern void *D_86A0FB54[1];               // WidgetTree_RunMessagePanelSilent(state, 0x94)
+extern void *D_86A0FB54[1];               // ModelLibrary_BuildFirstModel(state, 0x94)
 extern void *D_86A0FCFC;                  // ... 0x93
 extern void *D_86A0FD00;                  // ... 0x67
 extern void *D_86A0FD04;                  // ... 0x52
 extern void *D_86A0FD08;                  // ... 0x5C
 extern void *D_86A104E8;                  // process_geo_layout(state, D_86A0D4F8)
-extern Gfx *D_86A104EC;                   // func_87F08DF8(func_8004C990(0x133, 0), ...)
+extern Gfx *D_86A104EC;                   // func_87F08DF8(ResourceManager_GetTexture(0x133, 0), ...)
 extern void *D_86A11180;                  // process_geo_layout(state, D_86A0D52C)
 extern Gfx *D_86A11184;                   // func_87F08E3C(D_86A11188, ...)
-extern void *D_86A42D50[4];               // func_8004E018(state, 0x7F, 0, tint), one per player
-extern void *D_86A42D60[4];               // func_8004E018(state, 0x7F, 1, tint)
+extern void *D_86A42D50[4];               // ModelLibrary_BuildTintedModel(state, 0x7F, 0, tint), one per player
+extern void *D_86A42D60[4];               // ModelLibrary_BuildTintedModel(state, 0x7F, 1, tint)
 
 #endif // _FRAGMENT60_H_

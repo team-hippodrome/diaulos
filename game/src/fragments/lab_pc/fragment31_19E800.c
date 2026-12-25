@@ -9,7 +9,7 @@ void func_88002720(s16 *arg0, u16 arg1, F29TextMask *arg2); // PORT: as defined 
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void LabPC_OpenMessageDialog(s8*, s16, s16, s32, u8, u8, u8, u8, u8, s32*, s32*, s32*, void*);
-void* func_8004C8A0(void*, s32, s32, s32);
+void* Text_FormatString(void*, s32, s32, s32);
 
 
 
@@ -29,7 +29,7 @@ void* func_8004C8A0(void*, s32, s32, s32);
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-M2C_UNK func_800226C0(M2C_UNK);                     /* extern */
+M2C_UNK Audio_PlayCue(M2C_UNK);                     /* extern */
 void func_88004990(u8, u8);                 /* extern */
 void func_882026A4(u8 *arg0, s32 arg1);                    /* extern */ // PORT: as defined in game/src/fragments/lab_pc/fragment31_175260.c
 
@@ -38,7 +38,7 @@ void func_882026A4(u8 *arg0, s32 arg1);                    /* extern */ // PORT:
 #define AD ((LabPCActionDialog *)D_88234910)
 
 void func_8822B580(s32 arg0) {
-    func_800226C0(0x47);
+    Audio_PlayCue(0x47);
     func_882026A4(D_882345F4, arg0);
     AD->chosen = 1;
     AD->action = arg0;
@@ -88,12 +88,12 @@ void func_8822B6A4(void) {
                 break;
             }
         } else {
-            func_800226C0(72);
+            Audio_PlayCue(72);
             D_880068B8 = 1;
         }
         func_88004990(AD->confirmWindow->id, 0);
     } else if (buttons & 0x4000) {
-        func_800226C0(72);
+        Audio_PlayCue(72);
         func_88004990(AD->confirmWindow->id, 0);
         D_880068B8 = 1;
     } else {
@@ -132,7 +132,7 @@ void func_8822B8FC(void) {
 extern u8 func_88903B00[];
 void func_8822B930(s32 arg0) {
     u8 buffer[128];
-    LabPC_OpenMessageDialog(func_8004C8A0(buffer, 128, 37, arg0),
+    LabPC_OpenMessageDialog(Text_FormatString(buffer, 128, 37, arg0),
         380, 287, 4, 219, 220, 180, 2, 0, &D_880068B4, &D_880068B8,
         func_88903B00, func_8822B8FC);
 }
@@ -143,15 +143,15 @@ void func_8822B9C4(void) {
     D_880068B8 = 0;
 }
 
-extern s32 *func_800635E0(u8);
+extern s32 *Item_GetName(u8);
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 extern void func_88001900(void);
 // PORT: Util_Free is declared in port_types.h
 
 void func_8822B9EC(void) {
     if (AD->chosen != 0) {
-        func_8004C54C(24, func_800635E0(AD->species));
+        func_8004C54C(24, Item_GetName(AD->species));
         if (AD->action == 4) {
             if (AD->confirmed != 0) {
                 func_8822B930(116);
@@ -162,7 +162,7 @@ void func_8822B9EC(void) {
             if (AD->action == 3) {
                 func_8004C54C(25, AD->name);
             } else {
-                func_8004C54C(25, func_8004C874(37, AD->action + 103));
+                func_8004C54C(25, Text_GetString(37, AD->action + 103));
             }
             if (AD->confirmed != 0) {
                 func_8822B930(115);
@@ -178,7 +178,7 @@ void func_8822B9EC(void) {
 }
 
 /* mkdraft:func_8822BAF8 begin */
-extern s32 func_80063754(s32 arg0);
+extern s32 Item_IsMail(s32 arg0);
 extern s32 func_8800005C(void);
 
 
@@ -187,7 +187,7 @@ void func_8822BAF8(void) {
     base = &AD->content.text;
     if (((u8 *)&D_889041B8)[0] == 0) {
         if (D_80087200->buttonsPressed & 0x4000) {
-            func_800226C0(0x48);
+            Audio_PlayCue(0x48);
             func_88004990(AD->window->id, 0);
             D_880068B8 = 1;
         } else if (D_80087200->buttonsPressed & 0x8000) {
@@ -198,11 +198,11 @@ void func_8822BAF8(void) {
                     func_8822B580(1);
                     break;
                 case 1:
-                    func_800226C0(0x47);
+                    Audio_PlayCue(0x47);
                     func_8822B80C();
                     break;
                 }
-            } else if (func_80063754(AD->species) != 0) {
+            } else if (Item_IsMail(AD->species) != 0) {
                 switch (base->selected) {
                 case 0:
                 case 1:
@@ -211,7 +211,7 @@ void func_8822BAF8(void) {
                 case 2:
                 case 3:
                 case 4:
-                    func_800226C0(0x47);
+                    Audio_PlayCue(0x47);
                     func_8822B80C();
                     break;
                 }
@@ -227,12 +227,12 @@ void func_8822BAF8(void) {
 
 /* mkdraft:func_8822BC58 begin */
 extern void func_88002BA0(u8, u8, u8);
-extern s32 func_8004D334(s32, s32);
-extern void func_8004D40C(s32);
+extern s32 TextureFont_Begin(s32, s32);
+extern void TextureFont_SetSpacing(s32);
 extern s32 func_8800005C(void);
-extern s32 func_80049290(s32, s32, const char *);
-extern s32 func_80063754(s32);
-extern void func_8004D5B8(s32, s32, s32, const char *, ...);
+extern s32 Font_MeasureString(s32, s32, const char *);
+extern s32 Item_IsMail(s32);
+extern void TextureFont_Printf(s32, s32, s32, const char *, ...);
 extern void func_8821D930(u8 *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_190BB0.c
 
 // Storage list header, laid out like fragment31_1A5E10's LabPCStorageList. The
@@ -243,7 +243,7 @@ extern void func_8821D930(u8 *arg0);// PORT: as defined in game/src/fragments/la
 // label's measured width: list 1 on names[0]'s row, list 3 on names[1]'s row.
 // menu+0/menu+2 is the box origin and menu+8 points at the two label strings.
 // When func_8800005C selects a fragment29 mode, only list 3's counts are
-// printed, on names[0]'s row; otherwise a Pokemon in func_80063754's set
+// printed, on names[0]'s row; otherwise a Pokemon in Item_IsMail's set
 // (species 0x9E or 0xB5-0xBD) also gets list 1's counts above it. The second
 // row's offset is the s16 at menu+0x16 plus 26.
 
@@ -253,19 +253,19 @@ void func_8822BC58(void) {
 
     gSPDisplayList(D_800D0510++, D_80094E38);
     func_88002BA0(255, 255, 255);
-    func_8004D334(239, 0);
-    func_8004D40C(1);
+    TextureFont_Begin(239, 0);
+    TextureFont_SetSpacing(1);
     if (func_8800005C() != 0) {
-        func_8004D5B8(menu->x + func_80049290(8, 1, (const char *)menu->strings[0]) + 6,
+        TextureFont_Printf(menu->x + Font_MeasureString(8, 1, (const char *)menu->strings[0]) + 6,
                      menu->y + 6, 0, "%d/%d",
                      ((LabPCStorageList *)D_88234630)[3].count,
                      ((LabPCStorageList *)D_88234630)[3].capacity);
-    } else if (func_80063754(AD->species) != 0) {
-        func_8004D5B8(menu->x + func_80049290(8, 1, (const char *)menu->strings[0]) + 6,
+    } else if (Item_IsMail(AD->species) != 0) {
+        TextureFont_Printf(menu->x + Font_MeasureString(8, 1, (const char *)menu->strings[0]) + 6,
                      menu->y + 6, 0, "%d/%d",
                      ((LabPCStorageList *)D_88234630)[1].count,
                      ((LabPCStorageList *)D_88234630)[1].capacity);
-        func_8004D5B8(menu->x + func_80049290(8, 1, (const char *)menu->strings[1]) + 6, // PORT: was a 4-byte stride
+        TextureFont_Printf(menu->x + Font_MeasureString(8, 1, (const char *)menu->strings[1]) + 6, // PORT: was a 4-byte stride
                      menu->spacing_y + menu->y + 26, 0, "%d/%d",
                      ((LabPCStorageList *)D_88234630)[3].count,
                      ((LabPCStorageList *)D_88234630)[3].capacity);
@@ -305,7 +305,7 @@ void func_8822BE00(u8 arg0) {
     mask.flags = AD->flags;
     _bzero(mask.flags, 5);
     if (func_8800005C() != 0) {
-        if (func_80063754(arg0) != 0) {
+        if (Item_IsMail(arg0) != 0) {
             rows.count = 2;
             rows.codes = D_88233910;
         } else {
@@ -314,7 +314,7 @@ void func_8822BE00(u8 arg0) {
                 sel = 1;
             }
         }
-    } else if (func_80063754(arg0) != 0) {
+    } else if (Item_IsMail(arg0) != 0) {
         rows.count = 5;
         rows.codes = D_88233914;
     } else {
@@ -326,9 +326,9 @@ void func_8822BE00(u8 arg0) {
         for (i = 0; i < limit; i++) {
             if (*rows.codes == 3) {
                 func_8004C54C(0x15, D_8800686D);
-                AD->labels[i] = func_8004C8A0(AD->name, 0x40, 0x25, 0x6A);
+                AD->labels[i] = Text_FormatString(AD->name, 0x40, 0x25, 0x6A);
             } else {
-                AD->labels[i] = func_8004C874(0x25, *rows.codes + 0x67);
+                AD->labels[i] = Text_GetString(0x25, *rows.codes + 0x67);
             }
             if (func_882025B4(*rows.codes, arg0) != 0) {
                 mask.enabled = 1;
@@ -341,31 +341,31 @@ void func_8822BE00(u8 arg0) {
         }
     }
     if (sel == limit) {
-        LabPC_OpenMessageDialog((s8 *)func_8004C874(0x25, 0x6E), 0x17C, 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 0,
+        LabPC_OpenMessageDialog((s8 *)Text_GetString(0x25, 0x6E), 0x17C, 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 0,
                                 &D_880068B4, &D_880068B8, (s32 *)func_88903B00, (void (*)(void))D_88000E4C); // PORT: was (s32 *)D_880068B4, the flag's value as an address
         Util_Free(D_88234910);
         return;
     }
     if (limit == 1) {
         func_882026A4(D_882345F4, 4);
-        func_8004C54C(0x18, func_800635E0(arg0));
+        func_8004C54C(0x18, Item_GetName(arg0));
         func_8822B930(0x6C);
         Util_Free(D_88234910);
         return;
     }
     func_88002AA8(&AD->content.text, 0, AD->labels, rows.count, 8, 1, 6, 0, 0, 0, 0, 0, sel, &mask);
-    func_8004C54C(0x18, func_800635E0(arg0));
-    AD->content.heading[0] = func_8004C8A0(AD->heading, 0x80, 0x25, 0x6D);
+    func_8004C54C(0x18, Item_GetName(arg0));
+    AD->content.heading[0] = Text_FormatString(AD->heading, 0x80, 0x25, 0x6D);
     AD->content.align = 0;
     AD->content.font = 4;
     AD->content.spacingX = 1;
     AD->content.spacingY = 4;
-    if (func_80063754(arg0) != 0) {
+    if (Item_IsMail(arg0) != 0) {
         for (i = 0; i < 2; i++) {
-            AD->confirmLabels[i] = func_8004C874(0x25, i + 0x70);
+            AD->confirmLabels[i] = Text_GetString(0x25, i + 0x70);
         }
         func_88002AA8(&AD->confirm.text, 0, AD->confirmLabels, 2, 8, 1, 6, 0, 0, 0, 0, 0, 0, D_88006020);
-        AD->confirm.heading[0] = func_8004C874(0x25, 0x6F);
+        AD->confirm.heading[0] = Text_GetString(0x25, 0x6F);
         AD->confirm.align = 0;
         AD->confirm.font = 4;
         AD->confirm.spacingX = 1;

@@ -1,10 +1,10 @@
 #include "global.h"
 #include "audio_functions.h"
-#include "1A140.h"
+#include "libaudio/os.h"
 
 // The N64 sound driver's thread side (Majora's Mask names: src/audio/lib/thread.c): builds each frame's RSP task and
-// runs the commands the game queues. Split from 14640.c at func_80017AC0, which starts 16-aligned right after
-// 14640.c's .data and .rodata end padding.
+// runs the commands the game queues. Split from libaudio/load.c at AudioThread_Update, which starts 16-aligned right after
+// libaudio/load.c's .data and .rodata end padding.
 
 extern void *D_80122A20; // gAudioCustomUpdateFunction
 extern void *D_80122A28; // gAudioCustomReverbFunction (MM)
@@ -16,16 +16,16 @@ extern s32 D_8008FA78;   // gAudioContextInitialized
 // scene's clear colour (white when the menus fade out to white).
 extern s32 D_800871D0;
 
-// File data between func_800179CC's and func_8001895C's statics (rom.yaml .data window).
+// File data between AudioLoad_ScriptLoad's and AudioThread_ProcessCmds's statics (rom.yaml .data window).
 AudioTask *D_8008FA80 = NULL; // sWaitingAudioTask
 s32 D_8008FA84 = 0;
 
 // MM AudioThread_Update
-AudioTask *func_80017AC0(void) {
+AudioTask *AudioThread_Update(void) {
     u32 prevMask;
     AudioTask *task;
 
-    task = func_80017B00();
+    task = AudioThread_UpdateImpl();
     prevMask = osSetIntMask(1U);
     func_80013A8C();
     osSetIntMask(prevMask);
@@ -35,7 +35,7 @@ AudioTask *func_80017AC0(void) {
 // Close to Majora's Mask AudioThread_UpdateImpl; Stadium 2 counts frame DMAs as unsigned, runs the GB channel slots
 // (func_8000C6D8) after the script loads and gives the task a DRAM stack (D_8008FC90). Returns the RSP task to run
 // this frame, or NULL; the task waiting for the last update of a multi-update frame is kept in D_8008FA80.
-AudioTask *func_80017B00(void) {
+AudioTask *AudioThread_UpdateImpl(void) {
     u32 samplesRemainingInAi;
     s32 abiCmdCnt;
     s32 index;
@@ -70,7 +70,7 @@ AudioTask *func_80017B00(void) {
 
     if (gAudioContext.resetTimer < 16) {
         if (gAudioContext.numSamplesPerFrame[index] != 0) {
-            func_800195C0(gAudioContext.aiBuffers[index], gAudioContext.numSamplesPerFrame[index] * 4);
+            Audio_AiSetNextBuffer(gAudioContext.aiBuffers[index], gAudioContext.numSamplesPerFrame[index] * 4);
         }
     }
 
@@ -99,13 +99,13 @@ AudioTask *func_80017B00(void) {
     }
 
     gAudioContext.curAudioFrameDmaCount = 0;
-    func_80013B54();
-    func_80015A10(gAudioContext.resetStatus);
-    func_80017A38();
+    AudioLoad_DecreaseSampleDmaTtls();
+    AudioLoad_ProcessLoads(gAudioContext.resetStatus);
+    AudioLoad_ProcessScriptLoads();
     func_8000C6D8();
 
     if (gAudioContext.resetStatus != 0) {
-        if (func_80011B78() == 0) {
+        if (AudioHeap_ResetStep() == 0) {
             if (gAudioContext.resetStatus == 0) {
                 osSendMesg(gAudioContext.audioResetQueueP, (OSMesg)(uintptr_t)gAudioContext.specId, OS_MESG_NOBLOCK);
             }
@@ -143,16 +143,16 @@ AudioTask *func_80017B00(void) {
     if (gAudioContext.resetStatus == 0) {
         // The message packs the command ring's read and end positions.
         while (osRecvMesg(gAudioContext.threadCmdProcQueueP, &msg, OS_MESG_NOBLOCK) != -1) {
-            func_8001895C((u32)(uintptr_t)msg);
+            AudioThread_ProcessCmds((u32)(uintptr_t)msg);
             j++;
         }
         if ((j == 0) && gAudioContext.threadCmdQueueFinished) {
-            func_800187AC();
+            AudioThread_ScheduleProcessCmds();
         }
     }
 
     gAudioContext.curAbiCmdBuf =
-        func_8000CDB8(gAudioContext.curAbiCmdBuf, &abiCmdCnt, curAiBuffer, gAudioContext.numSamplesPerFrame[index]);
+        AudioSynth_Update(gAudioContext.curAbiCmdBuf, &abiCmdCnt, curAiBuffer, gAudioContext.numSamplesPerFrame[index]);
 
     gAudioContext.audioRandom = (gAudioContext.audioRandom + gAudioContext.totalTaskCount) * osGetCount();
     gAudioContext.audioRandom =
@@ -193,7 +193,7 @@ AudioTask *func_80017B00(void) {
 }
 
 // MM AudioThread_ProcessGlobalCmd
-void func_80018078(AudioCmd *cmd) {
+void AudioThread_ProcessGlobalCmd(AudioCmd *cmd) {
     s32 i;
     Note *note;
     SequencePlayer *seqPlayer;
@@ -204,24 +204,24 @@ void func_80018078(AudioCmd *cmd) {
     seqPlayer = AUDIO_SEQ_PLAYER(cmd->arg0);
     switch (cmd->op) {
         case 0x81:
-            func_800144E4(cmd->arg1, cmd->arg2, cmd->asInt, &gAudioContext.externalLoadQueue);
+            AudioLoad_SyncLoadSeqParts(cmd->arg1, cmd->arg2, cmd->asInt, &gAudioContext.externalLoadQueue);
             break;
         case 0x82:
-            func_80014A18(cmd->arg0, cmd->arg1, cmd->arg2);
-            func_800185E8(cmd->arg0, cmd->asInt);
+            AudioLoad_SyncInitSeqPlayer(cmd->arg0, cmd->arg1, cmd->arg2);
+            AudioThread_SetFadeInTimer(cmd->arg0, cmd->asInt);
             break;
         case 0x85:
-            func_80014A5C(cmd->arg0, cmd->arg1, cmd->asInt);
-            func_8001F7A0(seqPlayer);
+            AudioLoad_SyncInitSeqPlayerSkipTicks(cmd->arg0, cmd->arg1, cmd->asInt);
+            AudioScript_SkipForwardSequence(seqPlayer);
             break;
         case 0x83:
             if (seqPlayer->enabled) {
                 switch (cmd->asInt) {
                     case 0:
-                        func_8001CA14(seqPlayer);
+                        AudioScript_SequencePlayerDisableAsFinished(seqPlayer);
                         break;
                     default:
-                        func_800185A8(cmd->arg0, cmd->asInt);
+                        AudioThread_SetFadeOutTimer(cmd->arg0, cmd->asInt);
                         break;
                 }
             }
@@ -261,19 +261,19 @@ void func_80018078(AudioCmd *cmd) {
             }
             break;
         case 0xF3:
-            func_80014638(cmd->arg0, cmd->arg1, cmd->arg2);
+            AudioLoad_SyncLoadInstrument(cmd->arg0, cmd->arg1, cmd->arg2);
             break;
         case 0xF4:
-            func_80014784(cmd->arg0, cmd->arg1, cmd->arg2, &gAudioContext.externalLoadQueue);
+            AudioLoad_AsyncLoadSampleBank(cmd->arg0, cmd->arg1, cmd->arg2, &gAudioContext.externalLoadQueue);
             break;
         case 0xF5:
-            func_800147C8(cmd->arg0, cmd->arg1, cmd->arg2, &gAudioContext.externalLoadQueue);
+            AudioLoad_AsyncLoadFont(cmd->arg0, cmd->arg1, cmd->arg2, &gAudioContext.externalLoadQueue);
             break;
         case 0xFC:
-            func_80014740(cmd->arg0, cmd->arg1, cmd->arg2, &gAudioContext.externalLoadQueue);
+            AudioLoad_AsyncLoadSeq(cmd->arg0, cmd->arg1, cmd->arg2, &gAudioContext.externalLoadQueue);
             break;
         case 0xF6:
-            func_80014850(cmd->arg1);
+            AudioLoad_DiscardSeqFonts(cmd->arg1);
             break;
         case 0x90:
             gAudioContext.threadCmdChannelMask[cmd->arg0] = cmd->asUShort;
@@ -317,34 +317,34 @@ void func_80018078(AudioCmd *cmd) {
         case 0xE0:
         case 0xE1:
         case 0xE2:
-            ResourceCatalog_SetEntry(cmd->op - 0xE0, cmd->arg1, cmd->arg2, cmd->asPtr);
+            AudioPlayback_SetFontInstrument(cmd->op - 0xE0, cmd->arg1, cmd->arg2, cmd->asPtr);
             break;
         case 0xFE:
             flags = cmd->asInt;
             if (flags == 1) {
                 for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
                     if (AUDIO_SEQ_PLAYER(i)->enabled) {
-                        func_8001CA14(AUDIO_SEQ_PLAYER(i));
+                        AudioScript_SequencePlayerDisableAsFinished(AUDIO_SEQ_PLAYER(i));
                     }
                 }
             }
-            func_800193B8(flags);
+            AudioThread_CountAndReleaseNotes(flags);
             break;
         case 0xE3:
-            func_8001068C(cmd->asInt);
+            AudioHeap_PopPersistentCache(cmd->asInt);
             break;
         case 0xE5:
             func_800149A8(cmd->arg0, cmd->arg1, cmd->arg2, cmd->asInt);
             break;
         case 0xE6:
             // PORT: data type 0 passes a ReverbSettings pointer, the others a number
-            func_80013210(cmd->arg1, cmd->arg0, (cmd->arg0 == 0) ? (intptr_t)cmd->asPtr : (intptr_t)cmd->asInt, 0);
+            AudioHeap_SetReverbData(cmd->arg1, cmd->arg0, (cmd->arg0 == 0) ? (intptr_t)cmd->asPtr : (intptr_t)cmd->asInt, 0);
             break;
     }
 }
 
 // MM AudioThread_SetFadeOutTimer
-void func_800185A8(s32 seqPlayerIndex, s32 fadeTimer) {
+void AudioThread_SetFadeOutTimer(s32 seqPlayerIndex, s32 fadeTimer) {
     SequencePlayer *seqPlayer = AUDIO_SEQ_PLAYER(seqPlayerIndex);
 
     if (fadeTimer == 0) {
@@ -356,7 +356,7 @@ void func_800185A8(s32 seqPlayerIndex, s32 fadeTimer) {
 }
 
 // MM AudioThread_SetFadeInTimer
-void func_800185E8(s32 seqPlayerIndex, s32 fadeTimer) {
+void AudioThread_SetFadeInTimer(s32 seqPlayerIndex, s32 fadeTimer) {
     SequencePlayer *seqPlayer;
 
     if (fadeTimer != 0) {
@@ -370,7 +370,7 @@ void func_800185E8(s32 seqPlayerIndex, s32 fadeTimer) {
 }
 
 // MM AudioThread_InitMesgQueuesInternal
-void func_80018620(void) {
+void AudioThread_InitMesgQueuesInternal(void) {
     gAudioContext.threadCmdWritePos = 0;
     gAudioContext.threadCmdReadPos = 0;
     gAudioContext.threadCmdQueueFinished = FALSE;
@@ -383,7 +383,7 @@ void func_80018620(void) {
 }
 
 // MM AudioThread_QueueCmd: appends a command (op/args word, data) to the ring; a full ring drops it.
-void func_800186B8(u32 opArgs, void **data) {
+void AudioThread_QueueCmd(u32 opArgs, void **data) {
     AudioCmd *cmd = &gAudioContext.threadCmdBuf[gAudioContext.threadCmdWritePos & 0xFF];
 
     cmd->opArgs = opArgs;
@@ -399,47 +399,47 @@ void func_800186B8(u32 opArgs, void **data) {
 // PORT: the typed queue functions below fill the data union through its own member instead of passing the address of
 // a 32-bit value as void ** (which reads past it on a 64-bit host); a small value lands where the command reads it.
 // MM AudioThread_QueueCmdF32
-void func_80018704(s32 opArgs, f32 data) {
+void AudioThread_QueueCmdF32(s32 opArgs, f32 data) {
     AudioCmd value = { 0 };
 
     value.asFloat = data;
-    func_800186B8(opArgs, &value.asPtr);
+    AudioThread_QueueCmd(opArgs, &value.asPtr);
 }
 
 // MM AudioThread_QueueCmdS32
-void func_80018728(s32 opArgs, s32 data) {
+void AudioThread_QueueCmdS32(s32 opArgs, s32 data) {
     AudioCmd value = { 0 };
 
     value.asInt = data;
-    func_800186B8(opArgs, &value.asPtr);
+    AudioThread_QueueCmd(opArgs, &value.asPtr);
 }
 
 // MM AudioThread_QueueCmdS8
-void func_8001874C(s32 opArgs, s8 data) {
+void AudioThread_QueueCmdS8(s32 opArgs, s8 data) {
     AudioCmd value = { 0 };
 
     value.asSbyte = data;
-    func_800186B8(opArgs, &value.asPtr);
+    AudioThread_QueueCmd(opArgs, &value.asPtr);
 }
 
 // MM AudioThread_QueueCmdU16
-void func_8001877C(s32 opArgs, s16 data) {
+void AudioThread_QueueCmdU16(s32 opArgs, s16 data) {
     AudioCmd value = { 0 };
 
     value.asUShort = data;
-    func_800186B8(opArgs, &value.asPtr);
+    AudioThread_QueueCmd(opArgs, &value.asPtr);
 }
 
-// PORT: commands whose data is a pointer (callbacks, tables). The game passed these through func_80018728 as s32.
+// PORT: commands whose data is a pointer (callbacks, tables). The game passed these through AudioThread_QueueCmdS32 as s32.
 void AudioThread_QueueCmdPtr(u32 opArgs, void *data) {
-    func_800186B8(opArgs, &data);
+    AudioThread_QueueCmd(opArgs, &data);
 }
 
 // MM AudioThread_ScheduleProcessCmds without the queue-size tracking.
-s32 func_800187AC(void) {
+s32 AudioThread_ScheduleProcessCmds(void) {
     s32 ret;
 
-    if (!Port_AudioEnabled()) { // PORT: sound engine off (PORT_AUDIO=0): func_80018620 never made the queue; drop the commands
+    if (!Port_AudioEnabled()) { // PORT: sound engine off (PORT_AUDIO=0): AudioThread_InitMesgQueuesInternal never made the queue; drop the commands
         gAudioContext.threadCmdReadPos = gAudioContext.threadCmdWritePos;
         return 0;
     }
@@ -458,42 +458,42 @@ s32 func_800187AC(void) {
 }
 
 // MM AudioThread_ResetCmdQueue
-void func_80018810(void) {
+void AudioThread_ResetCmdQueue(void) {
     gAudioContext.threadCmdReadPos = gAudioContext.threadCmdWritePos;
     gAudioContext.threadCmdQueueFinished = FALSE;
 }
 
 // Same code as Ocarina of Time Audio_ProcessCmd; Stadium 2 treats every op >= 0xE0 as global and keeps the sequence
 // players as a pointer array.
-void func_80018828(AudioCmd *cmd) {
+void AudioThread_ProcessCmd(AudioCmd *cmd) {
     SequencePlayer *seqPlayer;
     u16 channelMask;
     s32 i;
 
     if ((cmd->op & 0xF0) >= 0xE0) {
-        func_80018078(cmd);
+        AudioThread_ProcessGlobalCmd(cmd);
         return;
     }
 
     if (cmd->arg0 < gAudioContext.audioBufferParameters.numSequencePlayers) {
         seqPlayer = AUDIO_SEQ_PLAYER(cmd->arg0);
         if (cmd->op & 0x80) {
-            func_80018078(cmd);
+            AudioThread_ProcessGlobalCmd(cmd);
             return;
         }
         if (cmd->op & 0x40) {
-            func_80018CFC(seqPlayer, cmd);
+            AudioThread_ProcessSeqPlayerCmd(seqPlayer, cmd);
             return;
         }
         if (cmd->arg1 < 0x10) {
-            func_80018ED4(seqPlayer->channels[cmd->arg1], cmd);
+            AudioThread_ProcessChannelCmd(seqPlayer->channels[cmd->arg1], cmd);
             return;
         }
         if (cmd->arg1 == 0xFF) {
             channelMask = gAudioContext.threadCmdChannelMask[cmd->arg0];
             for (i = 0; i < 16; i++) {
                 if (channelMask & 1) {
-                    func_80018ED4(seqPlayer->channels[i], cmd);
+                    AudioThread_ProcessChannelCmd(seqPlayer->channels[i], cmd);
                 }
                 channelMask = channelMask >> 1;
             }
@@ -502,7 +502,7 @@ void func_80018828(AudioCmd *cmd) {
 }
 
 // Same code as Ocarina of Time Audio_ProcessCmds.
-void func_8001895C(u32 msg) {
+void AudioThread_ProcessCmds(u32 msg) {
     static u8 sCurCmdRdPos = 0;
     AudioCmd *cmd;
     u8 endPos;
@@ -522,13 +522,13 @@ void func_8001895C(u32 msg) {
             gAudioContext.threadCmdQueueFinished = TRUE;
             break;
         }
-        func_80018828(cmd);
+        AudioThread_ProcessCmd(cmd);
         cmd->op = 0;
     }
 }
 
 // MM AudioThread_GetExternalLoadQueueMsg
-u32 func_80018A10(s32 *retMsg) {
+u32 AudioThread_GetExternalLoadQueueMsg(s32 *retMsg) {
     OSMesg msg;
 
     if (osRecvMesg(&gAudioContext.externalLoadQueue, &msg, OS_MESG_NOBLOCK) == -1) {
@@ -539,14 +539,14 @@ u32 func_80018A10(s32 *retMsg) {
     return (u32)(uintptr_t)msg >> 0x18;
 }
 
-// MM AudioThread_GetFontsForSequence. The decomp calls func_8001480C without arguments: the caller's a0/a1 pass
+// MM AudioThread_GetFontsForSequence. The decomp calls AudioLoad_GetFontsForSequence without arguments: the caller's a0/a1 pass
 // through, and v0 (its result) is returned.
-u8 *func_80018A74(s32 seqId, u32 *outNumFonts) {
-    return func_8001480C(seqId, outNumFonts);
+u8 *AudioThread_GetFontsForSequence(s32 seqId, u32 *outNumFonts) {
+    return AudioLoad_GetFontsForSequence(seqId, outNumFonts);
 }
 
 // MM AudioThread_GetSampleBankIdsOfFont
-void func_80018A94(s32 fontId, s32 *sampleBankId1, s32 *sampleBankId2) {
+void AudioThread_GetSampleBankIdsOfFont(s32 fontId, s32 *sampleBankId1, s32 *sampleBankId2) {
     *sampleBankId1 = gAudioContext.soundFontList[fontId].sampleBankId1;
     *sampleBankId2 = gAudioContext.soundFontList[fontId].sampleBankId2;
 }
@@ -565,21 +565,21 @@ s32 func_80018ACC(void) {
 }
 
 // MM AudioThread_WaitForAudioResetQueueP
-void func_80018B24(void) {
+void AudioThread_WaitForAudioResetQueueP(void) {
     OSMesg msg;
 
     while (osRecvMesg(gAudioContext.audioResetQueueP, &msg, OS_MESG_NOBLOCK) != -1) {}
 }
 
-// MM AudioThread_ResetAudioHeap. The decomp has no final return: v0 is func_800187AC's result.
-s32 func_80018B78(s32 specId) {
+// MM AudioThread_ResetAudioHeap. The decomp has no final return: v0 is AudioThread_ScheduleProcessCmds's result.
+s32 AudioThread_ResetAudioHeap(s32 specId) {
     s32 resetStatus;
     OSMesg msg;
 
-    func_80018B24();
+    AudioThread_WaitForAudioResetQueueP();
     resetStatus = gAudioContext.resetStatus;
     if (resetStatus != 0) {
-        func_80018810();
+        AudioThread_ResetCmdQueue();
         if (specId == gAudioContext.specId) {
             return -2;
         }
@@ -589,24 +589,24 @@ s32 func_80018B78(s32 specId) {
         }
         osRecvMesg(gAudioContext.audioResetQueueP, &msg, OS_MESG_BLOCK);
     }
-    func_80018B24();
-    func_80018728(0xF9000000, specId);
-    return func_800187AC();
+    AudioThread_WaitForAudioResetQueueP();
+    AudioThread_QueueCmdS32(0xF9000000, specId);
+    return AudioThread_ScheduleProcessCmds();
 }
 
 // MM AudioThread_PreNMIInternal.
-// PORT: v0 is the caller's (flag clear) or func_80018B78's; its only reader, func_80025C9C, forwards it to a caller
+// PORT: v0 is the caller's (flag clear) or AudioThread_ResetAudioHeap's; its only reader, Audio_PreNMI, forwards it to a caller
 // that discards it.
-void func_80018C14(void) {
+void AudioThread_PreNMIInternal(void) {
     gAudioContext.resetTimer = 1;
     if (D_8008FA78 != 0) {
-        func_80018B78(0);
+        AudioThread_ResetAudioHeap(0);
         gAudioContext.resetStatus = 0;
     }
 }
 
 // MM AudioThread_GetChannelIO
-s8 func_80018C60(s32 seqPlayerIndex, s32 channelIndex, s32 ioPort) {
+s8 AudioThread_GetChannelIO(s32 seqPlayerIndex, s32 channelIndex, s32 ioPort) {
     SequencePlayer *seqPlayer = AUDIO_SEQ_PLAYER(seqPlayerIndex);
     SequenceChannel *channel;
 
@@ -618,22 +618,22 @@ s8 func_80018C60(s32 seqPlayerIndex, s32 channelIndex, s32 ioPort) {
 }
 
 // MM AudioThread_GetSeqPlayerIO
-s8 func_80018CA4(s32 seqPlayerIndex, s32 ioPort) {
+s8 AudioThread_GetSeqPlayerIO(s32 seqPlayerIndex, s32 ioPort) {
     return AUDIO_SEQ_PLAYER(seqPlayerIndex)->seqScriptIO[ioPort];
 }
 
 // MM AudioThread_InitExternalPool
-void func_80018CC0(void *addr, s32 size) {
-    GbApu_InitAllocator(&gAudioContext.externalPool, addr, size);
+void AudioThread_InitExternalPool(void *addr, s32 size) {
+    AudioHeap_InitPool(&gAudioContext.externalPool, addr, size);
 }
 
 // MM AudioThread_ResetExternalPool
-void func_80018CF0(void) {
+void AudioThread_ResetExternalPool(void) {
     gAudioContext.externalPool.startAddr = NULL;
 }
 
 // Same code as Majora's Mask AudioThread_ProcessSeqPlayerCmd.
-void func_80018CFC(SequencePlayer *seqPlayer, AudioCmd *cmd) {
+void AudioThread_ProcessSeqPlayerCmd(SequencePlayer *seqPlayer, AudioCmd *cmd) {
     f32 fadeVolume;
     s32 fadeTimer;
 
@@ -716,7 +716,7 @@ void func_80018CFC(SequencePlayer *seqPlayer, AudioCmd *cmd) {
 
 // Close to Majora's Mask AudioThread_ProcessChannelCmd; Stadium 2 has one extra opcode, 0x15, which sets the
 // channel's transposition from the command's unsigned byte.
-void func_80018ED4(SequenceChannel *channel, AudioCmd *cmd) {
+void AudioThread_ProcessChannelCmd(SequenceChannel *channel, AudioCmd *cmd) {
     u8 filterCutoff;
 
     switch (cmd->op) {
@@ -822,7 +822,7 @@ void func_80018ED4(SequenceChannel *channel, AudioCmd *cmd) {
                 channel->filter = cmd->asPtr;
             }
             if (channel->filter != NULL) {
-                func_80011864(channel->filter, filterCutoff >> 4, filterCutoff & 0xF);
+                AudioHeap_LoadFilter(channel->filter, filterCutoff >> 4, filterCutoff & 0xF);
             }
             break;
 
@@ -840,50 +840,50 @@ void func_80018ED4(SequenceChannel *channel, AudioCmd *cmd) {
 }
 
 // MM AudioThread_Noop1Cmd (Stadium 2 uses op 0xFA to feed the sound effect channel's inputs)
-void func_8001911C(s32 arg0, s32 arg1, s32 arg2) {
-    func_80018728(((arg0 & 0xFF) << 0x10) | 0xFA000000 | ((arg1 & 0xFF) << 8) | (arg2 & 0xFF), 1);
+void AudioThread_Noop1Cmd(s32 arg0, s32 arg1, s32 arg2) {
+    AudioThread_QueueCmdS32(((arg0 & 0xFF) << 0x10) | 0xFA000000 | ((arg1 & 0xFF) << 8) | (arg2 & 0xFF), 1);
 }
 
 // MM AudioThread_Noop1CmdZeroed
-void func_80019164(void) {
-    func_80018728(0xFA000000, 0);
+void AudioThread_Noop1CmdZeroed(void) {
+    AudioThread_QueueCmdS32(0xFA000000, 0);
 }
 
 // MM AudioThread_Noop2Cmd (Stadium 2: op 0xFD, the sound effect channel's pitch)
-void func_80019188(s32 arg0, s32 arg1) {
-    func_80018728((arg1 & 0xFF) | 0xFD000000, arg0);
+void AudioThread_Noop2Cmd(s32 arg0, s32 arg1) {
+    AudioThread_QueueCmdS32((arg1 & 0xFF) | 0xFD000000, arg0);
 }
 
 // MM AudioThread_WaitForAudioTask
-void func_800191BC(void) {
+void AudioThread_WaitForAudioTask(void) {
     osRecvMesg(gAudioContext.taskStartQueueP, NULL, OS_MESG_NOBLOCK);
     osRecvMesg(gAudioContext.taskStartQueueP, NULL, OS_MESG_BLOCK);
 }
 
 // MM AudioThread_GetSamplePosFromStart
-s32 func_800191FC(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex) {
+s32 AudioThread_GetSamplePosFromStart(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex) {
     s32 loopEnd;
     s32 samplePosInt;
 
-    if (!func_8001926C(seqPlayerIndex, channelIndex, layerIndex, &loopEnd, &samplePosInt)) {
+    if (!AudioThread_GetSamplePos(seqPlayerIndex, channelIndex, layerIndex, &loopEnd, &samplePosInt)) {
         return 0;
     }
     return samplePosInt;
 }
 
 // MM AudioThread_GetSamplePosUntilEnd
-s32 func_80019230(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex) {
+s32 AudioThread_GetSamplePosUntilEnd(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex) {
     s32 loopEnd;
     s32 samplePosInt;
 
-    if (!func_8001926C(seqPlayerIndex, channelIndex, layerIndex, &loopEnd, &samplePosInt)) {
+    if (!AudioThread_GetSamplePos(seqPlayerIndex, channelIndex, layerIndex, &loopEnd, &samplePosInt)) {
         return 0;
     }
     return loopEnd - samplePosInt;
 }
 
 // Same code as Majora's Mask AudioThread_GetSamplePos; Stadium 2 reaches the player through seqPlayerPtrs.
-s32 func_8001926C(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex, s32 *loopEnd, s32 *samplePosInt) {
+s32 AudioThread_GetSamplePos(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex, s32 *loopEnd, s32 *samplePosInt) {
     SequencePlayer *seqPlayer = AUDIO_SEQ_PLAYER(seqPlayerIndex);
     SequenceLayer *layer;
     Note *note;
@@ -928,24 +928,24 @@ s32 func_8001926C(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex, s32 *loo
     return FALSE;
 }
 
-// PORT: was void; func_80025D44 (the title screen's timeout) reads v0, func_800193B8's count of playing notes.
-s32 func_80019378(void) {
+// PORT: was void; Audio_GetPlayingNoteCount (the title screen's timeout) reads v0, AudioThread_CountAndReleaseNotes's count of playing notes.
+s32 AudioThread_GetEnabledNotesCount(void) {
     if (!Port_AudioEnabled()) {
         // PORT: with the sound engine off (PORT_AUDIO=0) no note ever plays and the title would time out at once (ares
         // leaves it when its music ends, ~frame 3830). Report the music as still playing.
         return 1;
     }
-    return func_800193B8(0);
+    return AudioThread_CountAndReleaseNotes(0);
 }
 
-// MM AudioThread_GetEnabledSampledNotesCount. The decomp has no return statement: v0 is func_800193B8's count.
-s32 func_80019398(void) {
-    return func_800193B8(2);
+// MM AudioThread_GetEnabledSampledNotesCount. The decomp has no return statement: v0 is AudioThread_CountAndReleaseNotes's count.
+s32 AudioThread_GetEnabledSampledNotesCount(void) {
+    return AudioThread_CountAndReleaseNotes(2);
 }
 
 // Same code as Majora's Mask AudioThread_CountAndReleaseNotes: counts the notes still playing and, for odd flags,
 // releases them.
-s32 func_800193B8(s32 flags) {
+s32 AudioThread_CountAndReleaseNotes(s32 flags) {
     s32 count;
     NotePlaybackState *playbackState;
     NoteSampleState *sampleState;
@@ -982,7 +982,7 @@ s32 func_800193B8(s32 flags) {
 }
 
 // Same code as Ocarina of Time Audio_NextRandom.
-u32 func_800194A0(void) {
+u32 AudioThread_NextRandom(void) {
     static u32 sAudioRandom = 0x12345678;
     static u32 sAudioRandomPrev = 0x11111111;
     u32 count = osGetCount();
@@ -994,6 +994,6 @@ u32 func_800194A0(void) {
 }
 
 // MM AudioThread_InitMesgQueues
-void func_8001951C(void) {
-    func_80018620();
+void AudioThread_InitMesgQueues(void) {
+    AudioThread_InitMesgQueuesInternal();
 }

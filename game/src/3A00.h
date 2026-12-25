@@ -3,26 +3,26 @@
 
 #include "global.h"
 
-// PORT: MemPoolBlock3A00 and MemPool3A00 are defined in main_pool.h
+// PORT: MemoryBlock and MemPool3A00 are defined in main_pool.h
 
-typedef struct MemPoolInit3A00 {
+typedef struct MemoryPoolInit {
     /* 0x00 */ OSMesg msgs[1];
     /* 0x04 */ OSMesgQueue queue;
     /* 0x1C */ u32 available;
-    /* 0x20 */ MemPoolBlock3A00 *firstBlock;
-    /* 0x24 */ MemPoolBlock3A00 *freeList;
-    /* 0x28 */ MemPoolBlock3A00 initialBlock;
-} MemPoolInit3A00;
+    /* 0x20 */ MemoryBlock *firstBlock;
+    /* 0x24 */ MemoryBlock *freeList;
+    /* 0x28 */ MemoryBlock initialBlock;
+} MemoryPoolInit;
 
 typedef unsigned int	S1_size_t;
 
-typedef struct S1_MemoryPool {
+typedef struct MemoryPool {
     /* 0x00 */ OSMesg msgs[1];
     /* 0x04 */ OSMesgQueue queue;
     /* 0x1C */ S1_size_t available;
     /* 0x20 */ struct S1_MemoryBlock *firstBlock;
     /* 0x24 */ struct S1_MemoryBlock freeList;
-} S1_MemoryPool;
+} MemoryPool;
 
 /* Function prototypes */
 // PORT: mem_pool_try_init is declared in main_pool.h

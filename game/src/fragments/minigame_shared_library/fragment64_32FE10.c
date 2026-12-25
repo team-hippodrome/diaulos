@@ -56,8 +56,8 @@ void func_87F0D1A8(void *arg0, void *arg1, s32 arg2, s32 arg3, s32 arg4) {
 extern u8 D_87F112F4[];
 extern Gfx *func_87F08E3C(void *, s32);
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script); // PORT: as defined in src/40600.c
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
-extern void func_80037E3C(S1_GraphNode *arg0, S1_func_D_86002F34_000_010 arg1, void *arg2); // PORT: as defined in src/38A00.c
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
+extern void GeoNode_SetCallback(S1_GraphNode *arg0, S1_func_D_86002F34_000_010 arg1, void *arg2); // PORT: as defined in src/38A00.c
 extern void GeoRender_ApplyMaterialState(void);
 
 #define GLOW_PLAYER(glow, i) ((MinigamePlayerRecord *)MG_SESSION_PLAYER((glow)->session, (i)))
@@ -76,9 +76,9 @@ void func_87F0D48C(MinigamePlayerGlow *arg0, u8 *session, void *graph) {
     arg0->frame = 0;
     arg0->geo = NULL;
     func_87F0D44C(arg0);
-    func_8004C8C0(372);
+    ResourceManager_LoadTextureFile(372);
     if (graph != NULL) {
-        arg0->displayList = func_87F08E3C(func_8004C990(372, 0), 0x0F000000);
+        arg0->displayList = func_87F08E3C(ResourceManager_GetTexture(372, 0), 0x0F000000);
         pool = MainPool_AllocState(main_pool_get_available(), 0);
         arg0->geo = process_geo_layout(pool, D_87F112C0);
         MainPool_FinalizeAllocation(pool);
@@ -117,8 +117,8 @@ void func_87F0D600(MinigamePlayerGlow *arg0, s32 arg1, s32 arg2, s32 arg3, f32 a
         color = func_87F0D1A0(arg0);
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetRenderMode(D_800D0510++, 0x00504340, 0);
-        image = func_8004C990(0x174, 0);
-        func_8004D1FC((u8 *)image);
+        image = ResourceManager_GetTexture(0x174, 0);
+        Texture_LoadBlock((u8 *)image);
         gDPSetCombine(D_800D0510++, 0xFF9BFF, 0xFF36FF7F);
         gDPSetEnvColor(D_800D0510++, color[0], color[1], color[2], color[3]);
         halfW = (6.0f * arg4 >= 0.0f) ? (s32)(6.0f * arg4 + 0.5f) : (s32)(6.0f * arg4 - 0.5f);
@@ -170,7 +170,7 @@ void func_87F0DA08(s32 arg0, s32 arg1) {
         c = &state->unk_03C;
         gDPSetCombine(D_800D0510++, 0xFCFF9BFF, 0xFFFEFE38);
         gDPSetEnvColor(D_800D0510++, c->r, c->g, c->b, c->a); // PORT: by name (was bytes 0..3, reversed on the host)
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)func_8004C990(0x174, 0)));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData((u8 *)ResourceManager_GetTexture(0x174, 0)));
         gSPDisplayList(D_800D0510++, ring->owner->displayList);
         GeoRender_ApplyMaterialState();
     }
@@ -185,9 +185,9 @@ void func_87F0DB3C(MinigamePlayerGlow *arg0, s32 arg1, void *source) {
         object = func_87F025B8(&arg0->pool, NULL);
         if (object != NULL) {
             data = (MinigamePlayerGlowRing *)object->model.unk_000.unk_14;
-            func_8003F1DC(&object->model);
-            func_8003F114((u8 *)&object->model, 0, -1, arg0->geo);
-            func_80037E3C((S1_GraphNode *)&object->model, (S1_func_D_86002F34_000_010)func_87F0D96C, data);
+            ModelRenderer_ClearDisplayObject(&object->model);
+            Model_InitDisplayObject((u8 *)&object->model, 0, -1, arg0->geo);
+            GeoNode_SetCallback((S1_GraphNode *)&object->model, (S1_func_D_86002F34_000_010)func_87F0D96C, data);
             data->player = arg1;
             data->source = source;
         }

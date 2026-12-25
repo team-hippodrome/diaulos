@@ -17,7 +17,7 @@
 s32 ModelAnim_IsEventTrackDone(u8 *arg0); // PORT: as defined in src/3EA20.c
 s32 ModelAnim_IsFinished(void*);
 s32 ModelAnim_SetSpeed(u8 *arg0, s32 arg1); // PORT: as defined in src/3EA20.c
-void func_8002781C(u16, u8, void*);
+void Audio_PlaySoundForPlayer(u16, u8, void*);
 
 
 /* PORT: this file is the select screen's twelve-game picker (D_87E1BA20->unk_734, D_87E1EB90), typed with
@@ -97,7 +97,7 @@ void func_87E055B0(void) {
     }
 }
 
-extern u8 *func_8004CA60(u8 *);
+extern u8 *Texture_GetData(u8 *);
 extern void GeoRender_ApplyMaterialState(void);
 void func_87E05874(s32 arg0, s32 arg1) {
     S1_unk_D_86002F58_004_000 *context;
@@ -108,7 +108,7 @@ void func_87E05874(s32 arg0, s32 arg1) {
         cursor = (MinigameSelectGameCursor *)context->unk_000.unk_14;
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF238);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(cursor->texture));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(cursor->texture));
         gSPDisplayList(D_800D0510++, cursor->displayList);
         GeoRender_ApplyMaterialState();
     }
@@ -206,12 +206,12 @@ void func_87E05BF0(s32 arg0, s32 arg1) {
 }
 
 extern Func80041FA0State D_87E1A174;
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_87E05CE4(SceneLoadContext *arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4) {
     Func80041FA0State temp_a2 = D_87E1A174;
     func_80041FA0(arg0, (u16)arg1, temp_a2);
-    func_800428F8(arg0);
-    func_8003F114(arg2, 0, 0, PokeIcon_GetLoadedGeometry(arg0)); // PORT: was loadedModel->geometry[0] at N64 offsets
+    SceneLoader_WaitModelLoad(arg0);
+    Model_InitDisplayObject(arg2, 0, 0, PokeIcon_GetLoadedGeometry(arg0)); // PORT: was loadedModel->geometry[0] at N64 offsets
     ModelAnim_SetResourceAnimation(arg0, arg2, arg3);
     ModelAnim_SetEventTrack(arg2, arg4);
 }
@@ -236,7 +236,7 @@ void func_87E05D74(void) {
                 if (MENU->phase == 2) {
                     ModelAnim_SetResourceAnimation(obj->icon, model, entry->chosenAnimation);
                 } else {
-                    r = func_8003570C() & 3;
+                    r = Math_NextLcg() & 3;
                     ModelAnim_SetResourceAnimation(obj->icon, model, -1);
                     ModelAnim_SetResourceAnimation(obj->icon, model, entry->animations[r]);
                     ModelAnim_SetEventTrack(model, -1);
@@ -245,7 +245,7 @@ void func_87E05D74(void) {
             }
             // The redundant second 0x7C test is in the retail branch sequence.
             if ((SLOT->model.unk_054.unk_04 == 0) || ((SLOT->model.unk_054.unk_04 != 0) && ModelAnim_IsEventTrackDone(model))) {
-                if (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f < (f64)0.05f) {
+                if (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f < (f64)0.05f) {
                     ModelAnim_SetEventTrack(model, -1);
                     ModelAnim_SetEventTrack(model, entry->idleEventTrack);
                 }
@@ -259,7 +259,7 @@ void func_87E05D74(void) {
             entry = NULL;
         }
         if (entry != NULL) {
-            func_8003F1DC(model);
+            ModelRenderer_ClearDisplayObject(model);
             func_87E05CE4(obj->icon, entry->species, model, entry->animations[0], entry->eventTracks[0]);
             SLOT->model.unk_024 = entry->position;
             SLOT->model.unk_01E = entry->rotation;
@@ -296,8 +296,8 @@ void func_87E06100(MinigameSelectGameMenu *arg0) {
         slot = func_87F025B8(&arg0->cursorPool, (void *)func_87E055B0);
         if (slot != NULL) {
             arg0->cursorSlot = slot;
-            func_8003F1DC(&slot->model);
-            func_8003F114((u8 *)&slot->model, 0, -1, arg0->cursorModel);
+            ModelRenderer_ClearDisplayObject(&slot->model);
+            Model_InitDisplayObject((u8 *)&slot->model, 0, -1, arg0->cursorModel);
             slot->model.unk_000.unk_14 = (intptr_t)cursor;
             cursor->slot = slot;
             switch (i) {
@@ -313,7 +313,7 @@ void func_87E06100(MinigameSelectGameMenu *arg0) {
                 } else {
                     entry = 1;
                 }
-                cursor->texture = func_8004C990(0x1B2, entry);
+                cursor->texture = ResourceManager_GetTexture(0x1B2, entry);
                 break;
             case 1:
                 cursor->target = first;
@@ -341,8 +341,8 @@ void func_87E06290(MinigameSelectGameMenu *arg0) {
     for (i = 0; i < 1; i++) {
         obj = func_87F025B8(&arg0->pool, (void *)func_87E05944);
         if (NULL != obj) {
-            func_8003F1DC(&obj->model);
-            func_8003F114((u8 *)&obj->model, 0, -1, arg0->bannerModel);
+            ModelRenderer_ClearDisplayObject(&obj->model);
+            Model_InitDisplayObject((u8 *)&obj->model, 0, -1, arg0->bannerModel);
             obj->model.unk_000.unk_14 = (intptr_t)obj;
             obj->flags |= 0x10000000;
             obj->data = &arg0->banner;
@@ -355,8 +355,8 @@ void func_87E06290(MinigameSelectGameMenu *arg0) {
         card = &arg0->cards[i];
         obj = func_87F025B8(&arg0->pool, (void *)func_87E05AB0);
         if (obj != NULL) {
-            func_8003F1DC(&obj->model);
-            func_8003F114((u8 *)&obj->model, 0, -1, arg0->cardModel);
+            ModelRenderer_ClearDisplayObject(&obj->model);
+            Model_InitDisplayObject((u8 *)&obj->model, 0, -1, arg0->cardModel);
             obj->model.unk_000.unk_14 = (intptr_t)obj;
             obj->flags |= 0x20000000;
             obj->data = card;
@@ -381,7 +381,7 @@ void func_87E06290(MinigameSelectGameMenu *arg0) {
         obj = func_87F025B8(&arg0->pokemonPool, (void *)func_87E05D74);
         if (NULL != obj) {
             pokemon->game = arg0->selected;
-            func_8003F1DC(&obj->model);
+            ModelRenderer_ClearDisplayObject(&obj->model);
             obj->data = pokemon;
             obj->flags |= 0x40000000;
             if (NULL != pose) {
@@ -420,7 +420,7 @@ void func_87E0664C(MinigameSelectGameMenu *arg0) {
     for (i = 0; i != 0xC; i++) {
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, 100, 60, 0, arg0->banner.icons[i].alpha);
-        func_8004D19C(9, 3, arg0->banner.icons[i].texture, 0, 0);
+        Texture_Draw(9, 3, arg0->banner.icons[i].texture, 0, 0);
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
@@ -440,27 +440,27 @@ void func_87E06808(MinigameSelectGameMenu *arg0) {
         GfxImage_FillCurrent(&D_800D0510, 0xFFFE);
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetRenderMode(D_800D0510++, 0x0F0A7008, 0);
-        func_8004D19C(0, 0, func_8004C990(0x172, func_87E067F0(i, card->unk_88)), 0, 0);
+        Texture_Draw(0, 0, ResourceManager_GetTexture(0x172, func_87E067F0(i, card->unk_88)), 0, 0);
     }
 }
 
 void func_87E06908(void) {
-    func_8004C8C0(0x18B);
-    func_8004C8C0(0x177);
-    func_8004C8C0(0x176);
-    func_8004C8C0(0x17F);
-    func_8004C8C0(0x184);
-    func_8004C8C0(0x193);
-    func_8004C8C0(0x18C);
-    func_8004C8C0(0x190);
-    func_8004C8C0(0x195);
-    func_8004C8C0(0x198);
-    func_8004C8C0(0x19B);
-    func_8004C8C0(0x1A1);
-    func_8004C8C0(0x172);
-    func_8004C8C0(0x1BF);
-    func_8004C8C0(0x169);
-    func_8004C8C0(0x1B2);
+    ResourceManager_LoadTextureFile(0x18B);
+    ResourceManager_LoadTextureFile(0x177);
+    ResourceManager_LoadTextureFile(0x176);
+    ResourceManager_LoadTextureFile(0x17F);
+    ResourceManager_LoadTextureFile(0x184);
+    ResourceManager_LoadTextureFile(0x193);
+    ResourceManager_LoadTextureFile(0x18C);
+    ResourceManager_LoadTextureFile(0x190);
+    ResourceManager_LoadTextureFile(0x195);
+    ResourceManager_LoadTextureFile(0x198);
+    ResourceManager_LoadTextureFile(0x19B);
+    ResourceManager_LoadTextureFile(0x1A1);
+    ResourceManager_LoadTextureFile(0x172);
+    ResourceManager_LoadTextureFile(0x1BF);
+    ResourceManager_LoadTextureFile(0x169);
+    ResourceManager_LoadTextureFile(0x1B2);
 }
 
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
@@ -481,12 +481,12 @@ void func_87E069A4(MinigameSelectGameMenu *arg0) {
         arg0->banner.icons[i].alpha = 0;
     }
     for (i = 0; i < 12; i++) {
-        arg0->banner.icons[i].texture = func_8004C990(files[i], 0);
+        arg0->banner.icons[i].texture = ResourceManager_GetTexture(files[i], 0);
     }
 }
 
 void func_87E06B18(MinigameSelectGameMenu *arg0) {
-    arg0->banner.image = func_800071A4(0, 2, 0x102, 0x17, 0);
+    arg0->banner.image = GfxImage_Allocate(0, 2, 0x102, 0x17, 0);
 }
 
 extern SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags); // PORT: as defined in src/41B60.c
@@ -516,7 +516,7 @@ void func_87E06BCC(MinigameSelectGameMenu *arg0) {
         arg0->cards[i].unk_88 = 0;
         arg0->cards[i].displayList = displayList;
         arg0->cards[i].unk_94 = 0.0f;
-        arg0->cards[i].image = func_800071A4(0, 2, 0x40, 0x40, 0);
+        arg0->cards[i].image = GfxImage_Allocate(0, 2, 0x40, 0x40, 0);
     }
 }
 
@@ -532,10 +532,10 @@ void func_87E06CB4(MinigameSelectGameMenu *arg0) {
     cursors = main_pool_alloc(2 * sizeof(MinigameSelectGameCursor), 0);
     arg0->cursors = cursors;
     cursors[0].kind = 0;
-    cursors[0].texture = func_8004C990(0x1B2, 1);
+    cursors[0].texture = ResourceManager_GetTexture(0x1B2, 1);
     cursors[0].displayList = func_87F08E3C(cursors[0].texture, 0x0F000000);
     cursors[1].kind = 1;
-    cursors[1].texture = func_8004C990(0x169, 0);
+    cursors[1].texture = ResourceManager_GetTexture(0x169, 0);
     // PORT: the floats (8.0, -9.5) were passed as their bit patterns
     cursors[1].displayList = func_87F08DF8(cursors[1].texture, 8.0f, -9.5f, 0x0F000000);
 }
@@ -615,9 +615,9 @@ void func_87E07040(u8 *arg0, MinigameModelSlot *arg1, s32 arg2) {
     u32 temp_a0;
 
     func_87F0B1A4(arg0, &arg1->model.unk_024.x, arg1->model.unk_024.x, arg1->model.unk_024.y + -360.0f, arg1->model.unk_024.z, arg2, 0x2000);
-    temp_v1 = func_8003570C();
-    temp_v0 = func_8003570C();
-    temp_a0 = func_8003570C();
+    temp_v1 = Math_NextLcg();
+    temp_v0 = Math_NextLcg();
+    temp_a0 = Math_NextLcg();
     func_87F0B2F4(arg0, (f32 *)&arg1->model.unk_01E, Port_IdoU32ToF32(temp_v1) / 4294967296.0f * 90.0f - 45.0f, Port_IdoU32ToF32(temp_v0) / 4294967296.0f * 90.0f - 45.0f, Port_IdoU32ToF32(temp_a0) / 4294967296.0f * 360.0f - 180.0f, arg2, 0);
 }
 
@@ -675,7 +675,7 @@ void func_87E0736C(MinigameSelectGameMenu *arg0) {
     case 0:
         if (arg0->timer >= 21U) {
             func_87E015F4(&arg0->cursorSlot->model.unk_024, (s8 *)buffer);
-            func_8002781C(0xCF04, (u8)arg0->port, buffer);
+            Audio_PlaySoundForPlayer(0xCF04, (u8)arg0->port, buffer);
             arg0->selected++;
             if (arg0->selected >= 12) {
                 arg0->selected = 0;
@@ -684,7 +684,7 @@ void func_87E0736C(MinigameSelectGameMenu *arg0) {
             if (arg0->stepsNeeded < arg0->steps) {
                 mask = 1 << arg0->selected;
                 if ((*(u16 *)(arg0->session + 0x21F4) & mask) == 0) {
-                    if ((func_8003570C() % (13 - func_87E07278(arg0))) == 0) {
+                    if ((Math_NextLcg() % (13 - func_87E07278(arg0))) == 0) {
                         func_87E072FC(arg0, mask);
                         arg0->roulettePhase = 1;
                         arg0->timer = 0;
@@ -733,7 +733,7 @@ u16 func_87E074BC(MinigameSelectGameMenu *arg0) {
         smallest = indices[0];
         smallest_index = 0;
         for (i = 1; i != 4; i++) {
-            if ((indices[i] < smallest) || ((smallest == indices[i]) && (func_8003570C() % 100 < 49))) {
+            if ((indices[i] < smallest) || ((smallest == indices[i]) && (Math_NextLcg() % 100 < 49))) {
                 smallest = indices[i];
                 smallest_index = i;
             }
@@ -776,7 +776,7 @@ void func_87E076E0(MinigameSelectGameMenu *arg0) {
             if ((func_87E05400(1) != 0) && (arg0->session[0x2180] == 0)) {
                 func_87E07194(arg0);
                 arg0->phase = 3;
-                func_800226C0(3);
+                Audio_PlayCue(3);
             }
         }
         if ((func_87E05400(2) != 0) && ((buttons & 0x8000) == 0) && ((buttons & 0x4000) == 0)) {
@@ -794,7 +794,7 @@ void func_87E076E0(MinigameSelectGameMenu *arg0) {
             }
             if (buttons & 0xF00) {
                 func_87E015F4(&arg0->cursorSlot->model.unk_024, result);
-                func_8002781C(0xCF04, (u8)arg0->port, result);
+                Audio_PlaySoundForPlayer(0xCF04, (u8)arg0->port, result);
             }
         }
     }
@@ -853,7 +853,7 @@ s32 func_87E07A2C(MinigameSelectGameMenu *state) {
     s32 step;
 
     selection = 0;
-    remaining = func_8003570C() % 145U;
+    remaining = Math_NextLcg() % 145U;
     if (*(u16 *)(state->session + 0x21F4) == 0xFFF) {
         *(u16 *)(state->session + 0x21F4) = 0;
     }
@@ -876,7 +876,7 @@ void func_87E07AC4(MinigameSelectGameMenu *arg0, s32 arg1) {
     arg0->roulettePhase = 0;
     arg0->timer = 0;
     arg0->steps = 0;
-    arg0->stepsNeeded = (func_8003570C() % 13U) + 6;
+    arg0->stepsNeeded = (Math_NextLcg() % 13U) + 6;
     arg0->port = arg1;
     arg0->target = func_87E07A2C(arg0);
     if (arg0->session[0x2180] == 0) {

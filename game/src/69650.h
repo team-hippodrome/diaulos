@@ -13,11 +13,11 @@ typedef struct SceneConfig69650 {
     s32 unk_0C;
 } SceneConfig69650;
 
-// PORT: the Free Battle setup record (0x5C, scalars only, so its layout is the N64's). func_80068CBC allocates it and
+// PORT: the Free Battle setup record (0x5C, scalars only, so its layout is the N64's). FreeBattle_RunRules allocates it and
 // passes it to fragment6 (the rules screen), which fills it in; func_80068B78 applies it.
 typedef struct FreeBattleConfig {
     /* 0x00 */ u8 unk_00;   // 3 - unk_00 goes to FREE_BATTLE_SETUP_BF05
-    /* 0x01 */ u8 unk_01;   // the built-in rules set (func_800718B8) for mode 5
+    /* 0x01 */ u8 unk_01;   // the built-in rules set (BattleRules_GetPreset) for mode 5
     /* 0x02 */ u8 mode;     // 1..4: a fixed set, 5: built-in by unk_01, 6: saved custom set unk_03
     /* 0x03 */ u8 unk_03;   // the saved custom set, 1-based
     /* 0x04 */ u8 unk_04;   // the selected row of the available list, 1-based (scrolled by unk_07)
@@ -41,7 +41,7 @@ typedef struct FreeBattleSetup {
 } FreeBattleSetup;
 _Static_assert(sizeof(FreeBattleSetup) == 0x5C, "FreeBattleSetup is the N64's 0x5C");
 
-#define FREE_BATTLE_SETUP_BF00(s) ((s)->flags[0] >> 3)        // passed to func_8006AE90 (D_831038E0 by list row)
+#define FREE_BATTLE_SETUP_BF00(s) ((s)->flags[0] >> 3)        // passed to BattleSetup_SetStage (D_831038E0 by list row)
 #define FREE_BATTLE_SETUP_BF05(s) (((s)->flags[0] >> 1) & 3)  // passed to func_80064CD0
 #define FREE_BATTLE_SETUP_CANCELLED(s) ((s)->flags[0] & 1)    // B pressed on the first screen
 #define FREE_BATTLE_SETUP_BF08(s) ((s)->flags[1] >> 7)        // uses unk_54..57 as four entries
@@ -59,7 +59,7 @@ typedef unk_D_8009DF70 SceneContext69650; // PORT: the battle-setup context (was
 void func_80068A50(void *arg0, void *arg1);
 void func_80068AB0(u32 arg0);
 void func_80068B78(Unk68B78 *arg0);
-s32 func_80068CBC(void *arg0);
-void func_80068E14(void);
+s32 FreeBattle_RunRules(void *arg0);
+void Game_State16_FreeBattle(void);
 
 #endif // _69650_H_

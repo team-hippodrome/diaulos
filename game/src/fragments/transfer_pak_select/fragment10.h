@@ -19,7 +19,7 @@ typedef struct TpakSelectState {
     /* 0x00 */ u8 unk_00[8];
     /* 0x08 */ void *tree;      // WidgetTree (func_81600E28)
     /* 0x0C */ u8 view[0xA8];   // slot view (func_82801510)
-    /* 0xB4 */ void *background; // image file 341 (func_8004D690)
+    /* 0xB4 */ void *background; // image file 341 (ResourceManager_LoadImage)
     /* 0xB8 */ TpakSelectParams *params; // the caller's parameter block (variables.h)
     /* 0xBC */ s32 fadedOut;     // D_82802A5C: the screen ended on a fade
 } TpakSelectState;

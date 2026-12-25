@@ -168,13 +168,13 @@ s32 func_8130F970(Fragment14SlotDialog *arg0, s32 arg1) {
 }
 
 extern s32 func_81603404(s32 arg0, s32 arg1); // PORT: as defined in src/fragments/menu_widget_library/fragment11_D9DE0.c
-extern void func_8005D9E0(s32, void *);
+extern void GbSave_GetTrainerIdAndName(s32, void *);
 void func_8130FA0C(Fragment14SlotDialog *arg0) {
     u8 status;
     s32 i;
     struct {
         u16 id;
-        char name[14]; // PORT: func_8005D9E0 writes 16 bytes (was 12, which overran the host stack frame)
+        char name[14]; // PORT: GbSave_GetTrainerIdAndName writes 16 bytes (was 12, which overran the host stack frame)
     } entry;
 
     for (i = 0; i < 4; i++) {
@@ -182,7 +182,7 @@ void func_8130FA0C(Fragment14SlotDialog *arg0) {
         arg0->unk_8C[i] = status;
         switch (status) {
             case 0:
-                func_8005D9E0(i, &entry);
+                GbSave_GetTrainerIdAndName(i, &entry);
                 HAL_Strcpy((s8 *)arg0->names[i], (s8 *)entry.name);
                 arg0->ids[i] = entry.id;
             case 6:
@@ -260,7 +260,7 @@ void func_8130FC80(Fragment14SlotDialog *arg0, s32 arg1, s32 arg2, u8 *arg3, u8 
 /* mkdraft:func_8130FC80 end */
 
 // The two 8-byte records func_8130FD10 copies into its object at 0x20 and 0x28.
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 void func_8130FD10(Fragment14SlotDialog *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, unk_D_8130FD10 *arg6,
                    unk_D_8130FD10 *arg7, s32 arg8, s32 arg9) {
     memcpy(arg0->colorA, arg6, sizeof(arg0->colorA));
@@ -276,7 +276,7 @@ void func_8130FD10(Fragment14SlotDialog *arg0, s32 arg1, s32 arg2, s32 arg3, s32
     arg0->unk_48 = arg2;
     func_8130FBC0(arg0);
     if (arg5 != 0) {
-        func_800226C0(0xA5);
+        Audio_PlayCue(0xA5);
     }
     switch (arg0->unk_38) {
         case 0:
@@ -482,7 +482,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
     arg0->unk_30 = 16.0f;
     Port_EnhEntryDialogFrame(arg0->unk_39); // PORT: the trainer memory screen (it takes the buttons while open)
     if (arg0->unk_A8 == 0) {
-        func_800226C0(5);
+        Audio_PlayCue(5);
         arg0->unk_38 = 2;
         arg0->unk_48 = -1;
         return 1;
@@ -509,7 +509,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
             arg0->unk_48 = index;
         }
         if (old != index) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     } else {
         arg0->unk_48 = 0;
@@ -521,7 +521,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
             // Written base first: `arg0[index + 0x8C]` makes IDO emit `addu $t9,$a1,$a3`.
             switch (arg0->unk_8C[index]) {
             case 0:
-                func_800226C0(0x8F);
+                Audio_PlayCue(0x8F);
                 arg0->unk_38 = 4;
                 func_8130F8B4(arg0, 0);
                 break;
@@ -531,7 +531,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
                 break;
             }
         } else {
-            func_800226C0(0x8F);
+            Audio_PlayCue(0x8F);
             arg0->unk_38 = 4;
             func_8130F8B4(arg0, 0);
         }
@@ -539,7 +539,7 @@ s32 func_8131058C(Fragment14SlotDialog *arg0) {
         arg0->unk_38 = 4;
         func_8130F8B4(arg0, 0);
         arg0->unk_48 = -1;
-        func_800226C0(3);
+        Audio_PlayCue(3);
     }
     return 1;
 }
@@ -576,8 +576,8 @@ extern void func_81604944(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 *arg4, s32
 extern void func_81605D24(s32, s32, s32, s32, u8 *);
 extern void func_8160615C(s32, s32, s32, f32);
 extern void func_81605F94(s32, s32, s32, u8 *, f32);
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_800499EC(void);
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_EndDraw(void);
 void func_81310894(Fragment14SlotDialog *arg0, void *arg1) {
     s32 result = 0;
     u8 unusedColor[3] = { 0xFF, 0xFF, 0xFF }; // unused: retail copies the template and never reads it
@@ -641,21 +641,21 @@ void func_81310A14(Fragment14SlotDialog *arg0) {
         func_81605D24(rect[0] - 6, rect[1] - 9, 289, 40, D_8131215C[arg0->unk_A5]);
         func_81605F94(rect[0] - 1, rect[1] - 18, arg0->unk_A4, D_81312154, 1.0f);
     }
-    func_800498C4();
-    func_800496A4(16, 1);
-    func_8004972C(255, 255, 255, 255.0f * scale);
-    func_800495F8(rect[0] + 235, rect[1] + 17, 1, func_8004C874(15, arg0->unk_3C ? 52 : 51));
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_SetActive(16, 1);
+    Font_SetEnvColor(255, 255, 255, 255.0f * scale);
+    Font_PrintfAligned(rect[0] + 235, rect[1] + 17, 1, Text_GetString(15, arg0->unk_3C ? 52 : 51));
+    Font_EndDraw();
 }
 
 
 /* mkdraft:func_81310BF8 begin */
-extern void func_800498C4(void);
-extern void func_8004989C(s32);
-extern void func_800496A4(s32, s32);
-extern void func_8004972C(s32, s32, s32, s32);
-extern void func_800495F8(s32, s32, s32, const char *, ...);
-// PORT: func_8004C874 is declared in port_types.h
+extern void Font_ResetDrawState(void);
+extern void Font_SetLineHeight(s32);
+extern void Font_SetActive(s32, s32);
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+extern void Font_PrintfAligned(s32, s32, s32, const char *, ...);
+// PORT: Text_GetString is declared in port_types.h
 extern void func_8004C594(s32, s32);
 extern const s16 D_81312898[70];
 #define R143 ((const s16 (*)[10])D_81312898)
@@ -691,16 +691,16 @@ void func_81310BF8(Fragment14SlotDialog *arg0) {
             func_81603598(a, b, value, i, alpha);
         }
     }
-    func_800498C4();
+    Font_ResetDrawState();
     if (arg0->unk_38 == 5) {
         if (arg0->unk_48 < 4 && arg0->unk_48 >= 0) {
-            func_800496A4(16, 1);
-            func_800495F8(0x140, 0x169, 1, func_8004C874(15, 0x5E));
+            Font_SetActive(16, 1);
+            Font_PrintfAligned(0x140, 0x169, 1, Text_GetString(15, 0x5E));
         }
     }
-    func_8004989C(0x18);
-    func_800496A4(8, 1);
-    func_8004972C(0xFF, 0xFF, 0xFF, (s32)(255.0f * alpha));
+    Font_SetLineHeight(0x18);
+    Font_SetActive(8, 1);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, (s32)(255.0f * alpha));
     for (i = 0; i != 7; i++) {
         // Slot label coordinates; they shadow the cursor x/y used after the loop.
         s16 number = R143[i][3];
@@ -711,31 +711,31 @@ void func_81310BF8(Fragment14SlotDialog *arg0) {
                 if (number == 0x37 && arg0->unk_3C != 0) {
                     number = 0x38;
                 }
-                func_800496A4(8, 1);
-                func_800495F8(x, y, 3, func_8004C874(15, number));
+                Font_SetActive(8, 1);
+                Font_PrintfAligned(x, y, 3, Text_GetString(15, number));
             } else if (i < 4) {
                 if (arg0->unk_8C[i] == 0) {
-                    func_800496A4(8, 1);
-                    func_800495F8(x, y, 1, arg0->names[i]);
-                    func_800496A4(4, 0);
-                    func_800495F8(x, y + 0x18, 1, "%s %05d", func_8004C874(13, 9),
+                    Font_SetActive(8, 1);
+                    Font_PrintfAligned(x, y, 1, arg0->names[i]);
+                    Font_SetActive(4, 0);
+                    Font_PrintfAligned(x, y + 0x18, 1, "%s %05d", Text_GetString(13, 9),
                                   arg0->ids[i]);
                 } else if (arg0->unk_8C[i] == 6) {
-                    func_800496A4(8, 1);
-                    func_800495F8(x, y, 1, func_8004C874(23, 0x40));
-                    func_800496A4(4, 0);
-                    func_800495F8(x, y + 0x18, 1, "%s %s", func_8004C874(13, 9),
-                                  func_8004C874(23, 0x41));
+                    Font_SetActive(8, 1);
+                    Font_PrintfAligned(x, y, 1, Text_GetString(23, 0x40));
+                    Font_SetActive(4, 0);
+                    Font_PrintfAligned(x, y + 0x18, 1, "%s %s", Text_GetString(13, 9),
+                                  Text_GetString(23, 0x41));
                 }
             }
         }
     }
     if (func_8130F970(arg0, 4) != 0) {
         func_8004C594(4, arg0->unk_A0);
-        func_800496A4(4, 0);
-        func_800495F8(0xDD, 0x16D, 2, func_8004C8A0(buffer, 0x100, 15, 0x5C));
+        Font_SetActive(4, 0);
+        Font_PrintfAligned(0xDD, 0x16D, 2, Text_FormatString(buffer, 0x100, 15, 0x5C));
     }
-    func_800499EC();
+    Font_EndDraw();
     if (scale > 0.98f && arg0->unk_A8 != 0) {
         if (arg0->unk_48 >= 0 && arg0->unk_48 < 7) {
             x = rect[0] + R143[arg0->unk_48][0];

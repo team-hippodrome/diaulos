@@ -40,11 +40,11 @@ void func_87E0B73C(s32 arg0, s32 arg1) {
 }
 
 void func_87E0B7F4(void) {
-    func_8004C8C0(0x15E);
-    func_8004C8C0(0x15F);
-    func_8004C8C0(0x160);
-    func_8004C8C0(0x162);
-    func_8004C8C0(0x163);
+    ResourceManager_LoadTextureFile(0x15E);
+    ResourceManager_LoadTextureFile(0x15F);
+    ResourceManager_LoadTextureFile(0x160);
+    ResourceManager_LoadTextureFile(0x162);
+    ResourceManager_LoadTextureFile(0x163);
 }
 
 void func_87E0B834(MinigameResultCards *arg0) {
@@ -63,8 +63,8 @@ void func_87E0B884(MinigameResultCards *arg0) {
     for (i = 0; i < 6; i++) {
         node = func_87F0AEC0(&arg0->panel, func_87E0B700, 0x0F000000, 124, 28, func_87E0C6CC, &base[i]);
         if (node != NULL) {
-            func_8003F1DC(&node->model);
-            func_8003F114(&node->model, 0, -1, arg0->geo);
+            ModelRenderer_ClearDisplayObject(&node->model);
+            Model_InitDisplayObject(&node->model, 0, -1, arg0->geo);
             // D_87E1A3B4 holds six rows of three floats
             node->model.unk_024.x = ((f32 (*)[3])D_87E1A3B4)[i][0];
             node->model.unk_024.y = ((f32 (*)[3])D_87E1A3B4)[i][1];
@@ -83,27 +83,27 @@ void func_87E0B9F0(MinigameResultCards *arg0) {
     for (i = 0; i < 6; i++) {
         card = arg0->panel.data[i].data;
         card->row = arg0->table + i * 3;
-        card->label = func_8004C990(0x162, i);
+        card->label = ResourceManager_GetTexture(0x162, i);
         switch ((s8)card->row[1]) {
         case 0:
-            card->frame = func_8004C990(0x15E, 1);
+            card->frame = ResourceManager_GetTexture(0x15E, 1);
             card->badge = NULL;
             break;
         case 1:
-            card->frame = func_8004C990(0x15E, 0);
-            card->badge = func_8004C990(0x15F, 0);
+            card->frame = ResourceManager_GetTexture(0x15E, 0);
+            card->badge = ResourceManager_GetTexture(0x15F, 0);
             break;
         case 2:
-            card->frame = func_8004C990(0x15E, 2);
-            card->badge = func_8004C990(0x15F, 1);
+            card->frame = ResourceManager_GetTexture(0x15E, 2);
+            card->badge = ResourceManager_GetTexture(0x15F, 1);
             break;
         }
         switch ((s8)card->row[2]) {
         case 0:
-            card->mark = func_8004C990(0x163, 0);
+            card->mark = ResourceManager_GetTexture(0x163, 0);
             break;
         case 1:
-            card->mark = func_8004C990(0x163, 1);
+            card->mark = ResourceManager_GetTexture(0x163, 1);
             break;
         }
     }
@@ -361,20 +361,20 @@ void func_87E0C6CC(MinigameRenderData *arg0) {
     gDPSetTextureFilter(D_800D0510++, G_TF_POINT);
     gDPSetRenderMode(D_800D0510++, 0x0F0A7008, 0);
     gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF279);
-    func_8004D19C(0, 0, card->frame, 0, 0);
+    Texture_Draw(0, 0, card->frame, 0, 0);
     gDPPipeSync(D_800D0510++);
     gDPSetRenderMode(D_800D0510++, 0x00504340, 0);
-    func_8004D19C(5, 4, card->label, 0, 0);
-    func_8004D19C(0x61, 2, card->mark, 0, 0);
+    Texture_Draw(5, 4, card->label, 0, 0);
+    Texture_Draw(0x61, 2, card->mark, 0, 0);
     if ((s8)card->row[1] == 0) {
         sp30 = 0x2E;
     } else {
         sp30 = 0x40;
-        func_8004D19C(0x1E, 3, card->badge, 0, 0);
+        Texture_Draw(0x1E, 3, card->badge, 0, 0);
     }
-    dot = func_8004C990(0x160, 0);
+    dot = ResourceManager_GetTexture(0x160, 0);
     for (var_s0 = (s8)card->row[0] - 1; var_s0 >= 0; var_s0--) {
-        func_8004D19C(sp30 + var_s0 * 7, 4, dot, 0, 0);
+        Texture_Draw(sp30 + var_s0 * 7, 4, dot, 0, 0);
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
 }

@@ -17,7 +17,7 @@ int Port_SlotIsDataBlob(u32 slot); // PORT: game/src/port_fragments.c
 void *Lift_Resolve(u32 addr); // PORT: src/port/data_lift.c
 // PORT: resolves an N64 address (physical, segmented, fragment or KSEG0) to a host pointer; uintptr_t (was u32). A
 // host pointer, which is above 4 GB (Port_ReserveLowAddressSpace), is returned as it is.
-uintptr_t func_80003240(uintptr_t arg0) {
+uintptr_t Util_ConvertAddrToVirtAddr(uintptr_t arg0) {
     u32 sp18;
     uintptr_t var_v1;
 
@@ -112,7 +112,7 @@ void Util_DrawRect(Gfx** dlist, s32 ulx, s32 lrx, u16 color) {
 // PORT: func_80002DF0 is declared in main_pool.h
 // PORT: main_pool_get_available is declared in main_pool.h
 
-void func_800034E4(Gfx **dlist) {
+void MainPool_DrawUsageBar(Gfx **dlist) {
     Pool3280 *pool;
     s32 sp58;
     s32 sp54;

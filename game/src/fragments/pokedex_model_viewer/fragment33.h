@@ -24,7 +24,7 @@ typedef struct unk_D_884017E0 {
     /* 0x28 */ PreviewSelectionRecord selection;
     /* 0x30 */ u8 unk_30;
     /* 0x31 */ u8 unk_31;
-    /* 0x32 */ u16 species; // passed to func_80042FE4, which calls ModelPreview_SetSelection
+    /* 0x32 */ u16 species; // passed to ModelPreview_SelectSpeciesNoLoad, which calls ModelPreview_SetSelection
     /* 0x34 */ s8 unk_34;
     /* 0x35 */ s8 unk_35;
     /* 0x38 */ u8 *unk_38;

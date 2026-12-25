@@ -26,7 +26,7 @@ class VisualCompletion(unittest.TestCase):
 #include <stdint.h>
 #include <string.h>
 struct { unsigned visualMove,visualSide,visualActorMask,visualBusy,visualEnded; FILE* out; } g;
-uint8_t packet[16]; uint8_t* D_84193DD0=packet;
+uint8_t packet[16]; uint8_t* sActiveSnapshotPtr=packet;
 int events=0;
 int Port_XcheckVisualEnabled() { return 1; }
 uint64_t Port_RouteTick() { return 0; }

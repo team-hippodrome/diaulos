@@ -31,18 +31,18 @@ void func_8F500020(void) {
     D_8F5009B4 = context;
     preview = ModelPreview_Create(context, 0x80, 0x80);
     D_8F5009B8 = (u8 *)preview;
-    func_80042D54((u8 *)preview, 0);
+    ModelPreview_SetClearColor((u8 *)preview, 0);
     D_8F5009BC = NULL;
     preview->flags &= 0xFFFD;
     preview->flags &= 0xFFFB;
-    func_80042FBC(preview, 0xAC);
+    ModelPreview_SetSpecies(preview, 0xAC);
     preview->scale *= D_8F500990[0];
     camera = ((S1_GraphNode *)preview->layout)->unk_0C;
     Camera_ComputeEyeFromAngles(&camera->unk_60.at, &camera->unk_60.eye, 1250.0f, 0x71C, 0);
 }
 
-extern void func_8004972C(s32, s32, s32, s32);
-// PORT: func_8004C874 is declared in port_types.h
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+// PORT: Text_GetString is declared in port_types.h
 extern s32 func_8004C594(s32, s32);
 s16 D_8F500980[2] = { 0x28, 0x29 };
 void func_8F500130(void) {
@@ -53,33 +53,33 @@ void func_8F500130(void) {
     s32 i;
     s32 footerEntry;
 
-    func_800498C4();
+    Font_ResetDrawState();
     selected = &D_8F5009A8;
-    func_800496A4(16, 0);
+    Font_SetActive(16, 0);
     Font_EnableTwoCycleTexturing();
-    func_8004972C(0, 0, 255, 255);
-    func_800497E4(255, 255, 255, 255);
-    func_800495F8(320, 120, 1, func_8004C874(0x42, 9));
+    Font_SetEnvColor(0, 0, 255, 255);
+    Font_SetPrimColor(255, 255, 255, 255);
+    Font_PrintfAligned(320, 120, 1, Text_GetString(0x42, 9));
     Font_DisableTwoCycleTexturing();
-    func_800496A4(8, 0);
+    Font_SetActive(8, 0);
     func_8004C594(3, D_8F5009AC);
     for (i = 0, item = D_8F500980, y = 190; i < 2; i++, item++) {
         if (i == *selected) {
-            func_8004972C(255, 255, 0, 255);
+            Font_SetEnvColor(255, 255, 0, 255);
         } else {
-            func_8004972C(255, 255, 255, 255);
+            Font_SetEnvColor(255, 255, 255, 255);
         }
-        func_800495BC(160, y, func_8004C8A0(buffer, 64, 0x42, *item));
+        Font_Printf(160, y, Text_FormatString(buffer, 64, 0x42, *item));
         y += 24;
     }
-    func_800496A4(8, 0);
-    func_8004972C(255, 255, 255, 255);
+    Font_SetActive(8, 0);
+    Font_SetEnvColor(255, 255, 255, 255);
     selected = &D_8F5009AA;
     func_8004C594(3, *selected);
-    func_8004989C(22);
+    Font_SetLineHeight(22);
     footerEntry = *selected != 0 ? 0x2A : 0x2B;
-    func_800495F8(320, 280, 3, func_8004C8A0(buffer, 64, 0x42, footerEntry));
-    func_800499EC();
+    Font_PrintfAligned(320, 280, 3, Text_FormatString(buffer, 64, 0x42, footerEntry));
+    Font_EndDraw();
 }
 
 void func_8F5002F4(void) {
@@ -105,9 +105,9 @@ extern s32 ModelAnim_IsFinished(void*);
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
 u8 *D_8F5009BC; // PORT: C-owned so it holds the 8-byte pixel pointer
 extern void BgStage_DrawFrame(void);
-extern void func_800468A0(u8 *);
+extern void Gfx_DrawScreenBackground(u8 *);
 extern void Ui_DrawAnimatedTextureMarker(s16, s16);
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 void func_8F500414(void) {
     s16* animation;
     u8* node = ((ModelPreviewState *)D_8F5009B8)->model; // PORT: typed (was +0x1C)
@@ -126,22 +126,22 @@ void func_8F500414(void) {
         ModelAnim_SetResourceAnimation(D_8F5009B4, node, -1);
         ModelAnim_SetResourceAnimation(D_8F5009B4, node, *animation);
     }
-    D_8F5009BC = func_80043678(D_8F5009B8);
+    D_8F5009BC = ModelPreview_Render(D_8F5009B8);
     BgStage_DrawFrame();
-    func_800468A0(D_8F5009A0);
+    Gfx_DrawScreenBackground(D_8F5009A0);
     func_8F5002F4();
     func_8F500130();
     gSPDisplayList(D_800D0510++, D_80094E38);
     Ui_DrawAnimatedTextureMarker(120, D_8F5009A8 * 24 + 194);
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 #include "35D60.h"
 #include "controller.h"
 
 
-extern void func_800225C4(s32);
-extern void func_80022644(s32);
+extern void Audio_FadeOutMusic(s32);
+extern void Audio_PlayMusicImmediate(s32);
 
 
 s32 func_8F500544(void) {
@@ -171,7 +171,7 @@ s32 func_8F500544(void) {
         }
     }
     if (prev != *cur) {
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
     switch (*cur) {
     case 0:
@@ -188,7 +188,7 @@ s32 func_8F500544(void) {
             }
         }
         if (prevSel != *pick) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
         if ((D_80087200->buttonsPressed) & 0x8000) {
             // FAKE: a named s32 copy of the picked column. Passing D_8F5009AC straight
@@ -197,17 +197,17 @@ s32 func_8F500544(void) {
             // the `jal` delay slot, as retail does (score 230 without these two lines;
             // an s16 local scores 35).
             s32 v = *pick;
-            func_80022644(v);
+            Audio_PlayMusicImmediate(v);
             *alt = *pick;
         } else if (((D_80087200->buttonsPressed) & 0x4000) && *alt != 0) {
             *alt = 0;
-            func_800225C4(0x28);
+            Audio_FadeOutMusic(0x28);
         }
         break;
     case 1:
         if ((D_80087200->buttonsPressed) & 0x8000) {
             result = 1;
-            func_800226C0(2);
+            Audio_PlayCue(2);
         }
         break;
     }
@@ -228,7 +228,7 @@ s32 func_8F500774(s32 incoming) {
         if (func_8F500544() != 0) {
             state = 2;
             StageFade_StartFromTransparent(5);
-            func_80035424(10);
+            Audio_FadeOutAllForStage(10);
         }
         break;
     case 2:
@@ -241,16 +241,16 @@ s32 func_8F500774(s32 incoming) {
 }
 
 extern void StageFade_StartFromOpaque(s32);
-extern void func_800086A4(s32);
+extern void StageLoader_RunFrames(s32);
 void func_8F500810(void) {
     s32 temp_v0;
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_8F500414();
         temp_v0 = func_8F500774(var_s0);
         var_s0 = temp_v0;
@@ -260,12 +260,12 @@ void func_8F500810(void) {
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 extern s32 func_8004C4B0(s32);
-// PORT: func_8004D690 is declared in port_types.h
+// PORT: ResourceManager_LoadImage is declared in port_types.h
 extern u8 D_1000000[], D_446E30[], D_447D00[];
-// PORT: func_80008514 is declared in port_types.h
-extern void func_80008574(void);
+// PORT: StageContext_Activate is declared in port_types.h
+extern void StageContext_Deactivate(void);
 extern void func_80047610(void);
 extern void func_8004C398(void);
 s32 fragment73_main(s32 arg0, s32 arg1) {
@@ -273,16 +273,16 @@ s32 fragment73_main(s32 arg0, s32 arg1) {
     main_pool_push_state(0x42474D50);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     configuration = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_8004C09C(7);
-    func_8004C8C0(0x79);
+    ResourceManager_Init(7);
+    ResourceManager_LoadTextureFile(0x79);
     func_8004C4B0(0x42);
-    D_8F5009A0 = func_8004D690(0x16);
-    func_80047588(0x18, 0);
+    D_8F5009A0 = ResourceManager_LoadImage(0x16);
+    Font_Init(0x18, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8F500020();
-    func_80008514(configuration);
+    StageContext_Activate(configuration);
     func_8F500810();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

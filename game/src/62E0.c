@@ -47,7 +47,7 @@ void SoftReset_ClearLines640(u16* buf) {
     }
 }
 
-void func_800057DC(void) {
+void SoftReset_FadeFramebuffer(void) {
     if (D_800CE040 <= 15) {
         if (D_800CE040 == 0) {
             u16 color = Display_GetFramebufferClearColor();
@@ -66,17 +66,17 @@ void func_800057DC(void) {
 }
 
 
-extern void func_80005568(void *);
+extern void Sched_AddClient(void *);
 
-void func_800058B4(UNUSED void *arg0) {
+void SoftReset_ThreadMain(UNUSED void *arg0) {
     f32 scale;
     struct_80001FE4 *temp_v0;
 
     __osSetFpcCsr(0x1000C01);
-    func_80005568(D_800CDA60);
+    Sched_AddClient(D_800CDA60);
     scale = 1.0f;
     while (1) {
-        func_80004F34(D_800CDA60);
+        Sched_WaitClientQueue(D_800CDA60);
         if (gSched.shutdownCounter != 0) {
             if ((u32)*(s32 *)(D_800CDA60 + 0x5E0) < 16) {
                 temp_v0 = func_80001FE4();
@@ -87,7 +87,7 @@ void func_800058B4(UNUSED void *arg0) {
                         SoftReset_ClearLines640(temp_v0->buf);
                     }
                 } else if (Display_IsCurrentFramebuffer()) {
-                    func_800057DC();
+                    SoftReset_FadeFramebuffer();
                 } else {
                     SoftReset_ClearLines320(osViGetCurrentFramebuffer());
                 }
@@ -105,6 +105,6 @@ extern void Sched_InitClientQueue(void *, s32, s32);
 void SoftReset_CreateThread(void) {
     Sched_InitClientQueue(D_800CDA60, 2, 1);
     *(s32 *)(D_800CDA60 + 0x5E0) = 0;
-    osCreateThread((OSThread *)D_800CDA60, 0x15, func_800058B4, NULL, &D_800CE040, 0x1E);
+    osCreateThread((OSThread *)D_800CDA60, 0x15, SoftReset_ThreadMain, NULL, &D_800CE040, 0x1E);
     osStartThread((OSThread *)D_800CDA60);
 }

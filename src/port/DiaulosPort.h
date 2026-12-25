@@ -52,7 +52,7 @@ int Port_LoadWaits(void);
 // switch. The canonical spec ("" when unset) goes into recordings (# boot scene); a replay with another value stops.
 const char* Port_BootSceneSpec(void);
 void Port_BootSceneCheckReplay(const char* file, const char* header);
-// The hooks in the game's scene switch (Game_State17_Boot, func_800657B0, Game_State11_DebugMenu, func_800727D4).
+// The hooks in the game's scene switch (Game_State17_Boot, Game_RunTitleScreen, Game_State11_DebugMenu, Game_State10_MiniGames).
 void Port_BootSceneApply(void);
 int Port_BootSceneCommand(unsigned* command);
 int Port_BootSceneDebugPending(void);
@@ -120,14 +120,14 @@ int Port_LZPressed(int pad);
 void Port_LZClaim(void);
 // Analog to digital (hippodrome-utils docs/specs/ANALOG_TO_DIGITAL.md, enhancements.h): the stick also works as the
 // D-pad. The game has this itself (ControllerState.flags bit 0: past half tilt the stick sets the D-pad bits, in
-// func_80005F0C) but turns it on only on some screens (the debug menu, My Room's menus, some mini-games); the port turns
+// Cont_ReadInputs) but turns it on only on some screens (the debug menu, My Room's menus, some mini-games); the port turns
 // it on everywhere else. Code that reads the stick itself (a mini-game, My Room's cursor, a camera, the hue choice's
 // card) claims its axes every frame it reads them (Port_StickClaim), and there the stick stays the game's own.
-// Port_StickDpadAxes: the axes to fold into the D-pad at this pad read (0 when the setting is off); func_80005F0C calls
+// Port_StickDpadAxes: the axes to fold into the D-pad at this pad read (0 when the setting is off); Cont_ReadInputs calls
 // it once per read.
 // The claims are hippodrome/analog_dpad.h's (hu_input_claims, which keeps LZ's too): Port_InputClaimsRead is called
 // once per controller read (osContGetReadData) and returns 1 while LZ is claimed; Port_StickDpadAxes then gives that
-// read's axes, so func_80005F0C calls it after osContGetReadData.
+// read's axes, so Cont_ReadInputs calls it after osContGetReadData.
 #define PORT_STICK_X 1  // HU_STICK_X
 #define PORT_STICK_Y 2  // HU_STICK_Y
 #define PORT_STICK_XY (PORT_STICK_X | PORT_STICK_Y)
@@ -263,11 +263,11 @@ void Port_XcheckPartyRoll(void);   // RecordSelection_PrepareTwoParties: Battle 
 void Port_XcheckGreetingRoll(void); // RecordText_SelectAndMeasure / func_82602E14: the battle-prep greetings' guRandom
 unsigned char Port_ReplayRetraces(unsigned char retraces); // the display worker's frame under PORT_RETRACES
 int Port_ReplayBehind(void);                                // (src/port/xcheck.c: ares's lag and load time)
-void Port_XcheckMoveStart(int side1);                               // func_841125F4(actor, 2): "<user> used <move>!"
+void Port_XcheckMoveStart(int side1);                               // BattleAnim_SetActorCallbackSet(actor, 2): "<user> used <move>!"
 void Port_XcheckMoveCommand(unsigned int move);
 void Port_XcheckAnimationRecord(int side1, int index);
 void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, const float* at);
-void Port_XcheckCommandStart(void);                                 // func_84134098(0): 1P's action is asked for
+void Port_XcheckCommandStart(void);                                 // Battle_GetTurnChoicePromptMode(0): 1P's action is asked for
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);           // the hit check's accuracy roll (PORT_XCHECK_HIT)
 unsigned int Port_XcheckEffectRoll(unsigned int roll);             // the effect chance roll (PORT_XCHECK_EFFECT)
 void Port_SyncEvent(const char* name); // tools/screen_diff sync points (os_devices.cpp, PORT_SYNC)

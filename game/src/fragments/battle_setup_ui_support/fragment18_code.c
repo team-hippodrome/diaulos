@@ -10,7 +10,7 @@ s32 D_81700DA0;
 unk_D_81700DB0 D_81700DB0[4];
 
 
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 void fragment18_main(unk_D_81700DB0 *arg0) { // PORT: typed
     _bzero(arg0, sizeof(unk_D_81700DB0));
     arg0->unk_00 = -1;
@@ -39,9 +39,9 @@ s32 func_817000A4(void) {
     s32 i;
 
     D_81700DA0 = 0;
-    D_81700DA0 = func_8004C8C0(0x13F);
+    D_81700DA0 = ResourceManager_LoadTextureFile(0x13F);
     if (D_81700DA0 != 0) {
-        func_8004C8C0(0x11C);
+        ResourceManager_LoadTextureFile(0x11C);
         for (i = 0; i < 4; i++) {
             fragment18_main(&D_81700DB0[i]);
         }
@@ -110,9 +110,9 @@ s32 func_8170024C(void)
 }
 /* mkdraft:func_8170024C end */
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
 
 // IDO 7.1 puts the more complex operand subtree in src1 of addu. Writing the
 // coordinate as a plain local in this arm makes the *mid load win src1 and the
@@ -136,16 +136,16 @@ s32 func_8170031C(unk_D_81700DB0 *arg0) {
     f32 scale;
 
     innerX = 0;
-    capLeft = func_8004C990(0x13F, 0);
-    capRight = func_8004C990(0x13F, 1);
+    capLeft = ResourceManager_GetTexture(0x13F, 0);
+    capRight = ResourceManager_GetTexture(0x13F, 1);
     mid = NULL;
     if (arg0->unk_10 > 0) {
         switch (arg0->unk_18) {
         case 1:
-            mid = func_8004C990(0x11C, 0);
+            mid = ResourceManager_GetTexture(0x11C, 0);
             break;
         case 2:
-            mid = func_8004C990(0x11C, 1);
+            mid = ResourceManager_GetTexture(0x11C, 1);
             break;
         }
         scale = (f32)arg0->unk_10 / (f32)(u32)*capLeft;
@@ -175,7 +175,7 @@ s32 func_8170031C(unk_D_81700DB0 *arg0) {
         }
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetColor(D_800D0510++, G_SETENVCOLOR, _SHIFTL(env[1], 16, 8) | _SHIFTL(env[2], 8, 8) | _SHIFTL(arg0->unk_1A, 0, 8) | _SHIFTL(env[0], 24, 8));
-        func_8004D1FC((u8 *)capLeft);
+        Texture_LoadBlock((u8 *)capLeft);
         GfxRect_DrawTextured(x, arg0->unk_02, arg0->unk_10, 2, tile, 0, step, 0x400, 0);
         GfxRect_DrawTextured(x, arg0->unk_02 + 0x10, arg0->unk_10, 2, tile, 0, step, 0x400, 0);
         scale = (f32)arg0->unk_10 / (f32)(u32)*capRight;
@@ -189,30 +189,30 @@ s32 func_8170031C(unk_D_81700DB0 *arg0) {
         }
         gDPPipeSync(D_800D0510++);
         gDPSetColor(D_800D0510++, G_SETENVCOLOR, _SHIFTL(env[1], 16, 8) | _SHIFTL(env[2], 8, 8) | _SHIFTL(arg0->unk_1A, 0, 8) | _SHIFTL(env[0], 24, 8));
-        func_8004D1FC((u8 *)capRight);
+        Texture_LoadBlock((u8 *)capRight);
         GfxRect_DrawTextured(x, arg0->unk_02 + 2, arg0->unk_10, 0xE, tile, 0, step, 0x400, 0);
         if (arg0->width_with_margin == arg0->unk_10) {
-            s32 offset = 0xC - func_800472B8(arg0->font);
+            s32 offset = 0xC - Font_GetHeight(arg0->font);
 
             if (mid != NULL) {
                 s32 unused1 = 0xE - mid[1];
 
                 gSPDisplayList(D_800D0510++, D_80094E38);
                 gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, arg0->unk_1C);
-                func_8004D19C(innerX, arg0->unk_02 + unused1, mid, 0, 0);
+                Texture_Draw(innerX, arg0->unk_02 + unused1, mid, 0, 0);
             }
-            func_800498C4();
-            func_800496A4(arg0->font, 0);
-            func_8004972C(0, 0, 0, arg0->unk_1C);
-            func_800495F8(textX + 2, arg0->unk_02 + offset + 2, alignment, arg0->text);
-            func_8004972C(0xFF, 0xFF, 0xFF, arg0->unk_1C);
-            func_800495F8(textX, arg0->unk_02 + offset, alignment, arg0->text);
-            func_800499EC();
+            Font_ResetDrawState();
+            Font_SetActive(arg0->font, 0);
+            Font_SetEnvColor(0, 0, 0, arg0->unk_1C);
+            Font_PrintfAligned(textX + 2, arg0->unk_02 + offset + 2, alignment, arg0->text);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, arg0->unk_1C);
+            Font_PrintfAligned(textX, arg0->unk_02 + offset, alignment, arg0->text);
+            Font_EndDraw();
         }
     }
 }
 
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 s32 func_81700908(void)
 {
   s32 temp_v1;
@@ -221,7 +221,7 @@ s32 func_81700908(void)
 }
 
 /* mkdraft:func_81700974 begin */
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 // Fills in the 0x24-byte move record D_81700DB0[arg0] and returns 1, or returns 0
 // when arg0 >= 4 or the record's s16 at +4 is already non-zero. Stores, in order:
@@ -231,8 +231,8 @@ s32 func_81700908(void)
 // first byte register for the third, which is what the retail code does; six
 // separate u8 stores give the same instructions but a different allocation).
 // The s16 at +0x18 is 0 when arg7 == 0, else 2 for arg3 == 0x10 and 1 otherwise;
-// the two non-zero arms call func_8004C990(0x11C, 1 or 0) and keep its result as a
-// u16 pointer. When arg4 != 0, +0x12 is func_80049148(arg3, 0, arg4) and +0x14 is
+// the two non-zero arms call ResourceManager_GetTexture(0x11C, 1 or 0) and keep its result as a
+// u16 pointer. When arg4 != 0, +0x12 is Font_MeasureTextExtent(arg3, 0, arg4) and +0x14 is
 // that value plus 0x4B, plus *lookup + 2 when lookup is non-NULL; when arg4 == 0,
 // +0x14 is 0. Bit 0 of the u16 at +0x0C is always set, and bit 1 of it as well
 // when arg0 is odd.
@@ -266,16 +266,16 @@ s32 func_81700974(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *arg4, u8 *
             if (arg7 != 0) {
                 if (arg3 == 0x10) {
                     new_var->unk_18 = 2;
-                    lookup = (u16 *) func_8004C990(0x11C, 1);
+                    lookup = (u16 *) ResourceManager_GetTexture(0x11C, 1);
                 } else {
                     new_var->unk_18 = 1;
-                    lookup = (u16 *) func_8004C990(0x11C, 0);
+                    lookup = (u16 *) ResourceManager_GetTexture(0x11C, 0);
                 }
             } else {
                 entry->unk_18 = 0;
             }
             if (arg4 != 0) {
-                new_var->width = func_80049148(arg3, 0, arg4);
+                new_var->width = Font_MeasureTextExtent(arg3, 0, arg4);
                 entry->width_with_margin = (entry->width) + 0x4B;
                 if (lookup != 0) {
                     entry->width_with_margin += (*lookup) + 2;
@@ -317,7 +317,7 @@ s32 func_81700B8C(s32 arg0, const char *arg1) {
     if (arg0 < 4 && arg1 != NULL) {
         if (entry->text != arg1) {
             entry->text = arg1;
-            entry->width = func_80049148(entry->font, 0, arg1);
+            entry->width = Font_MeasureTextExtent(entry->font, 0, arg1);
             entry->width_with_margin = entry->width + 75;
             result = 1;
         }
