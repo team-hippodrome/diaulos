@@ -1631,17 +1631,17 @@ void osSpTaskStartGo(OSTask* t) {
         return;
     }
 #endif
+    if ((t ? t : gLoaded)->t.type == M_GFXTASK && gMustDrawPending.exchange(0) != 0) {
+        gMustDrawTasks.push_back(t ? t : gLoaded);
+    }
 #if defined(__EMSCRIPTEN__)
     if ((t ? t : gLoaded)->t.type != M_GFXTASK) {
         static std::once_flag started;
         std::call_once(started, [] { std::thread(Port_CpuTaskThread).detach(); });
         gCpuTasks.push_back(t ? t : gLoaded);
         gCpuTaskCv.notify_one();
-    } else
+    } else // (guards the gTasks.push_back below: a task goes into one queue only)
 #endif
-    if ((t ? t : gLoaded)->t.type == M_GFXTASK && gMustDrawPending.exchange(0) != 0) {
-        gMustDrawTasks.push_back(t ? t : gLoaded);
-    }
     gTasks.push_back(t ? t : gLoaded);
     uint64_t mine = ++gTasksSubmitted;
     gTaskQueuedCv.notify_one();
