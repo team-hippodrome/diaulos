@@ -498,7 +498,7 @@ void func_8AF1A2B8(Unk8AF19CB0 *arg0) // PORT: the record is a host struct (its 
   func_8004C54C(0x31, (D_8AF352A8));
   func_8004C54C(0x32, (D_8AF353A8));
   func_8004C594(2, (s32) D_8AF357B4);
-  *((s16 *) (0x32 + ((u8 *) D_8AF3517C))) = 0xD1;
+  UI_TEXT(D_8AF3517C)->entry = 0xD1; // PORT: was a write at the N64 offset
   if (D_8AF34D70 == 3)
   {
     D_8AF35198->status = (u16) ((D_8AF35198->status) | 2);
@@ -939,8 +939,8 @@ s16 func_8AF1B770(void) {
         break;
     }
     scale = D_8AF29DF0;
-    *(f32 *)(D_8AF371F0 + 0x40) = scale;
-    *(f32 *)(D_8AF371F0 + 0x44) = scale;
+    D_8AF371F0->scaleX = scale;
+    D_8AF371F0->scaleY = scale;
     return sp1E;
 }
 /* mkdraft:func_8AF1B770 end */
