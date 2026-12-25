@@ -1,13 +1,16 @@
 #include "global.h"
 #include "fragment79.h"
 #include "6E850.h"
+
 extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32 *, f32 *, f32 *); // PORT: declaration kept from the port branch (merge)
 
-
 #define SQ(x) ((x) * (x))
+
 // Returns a graphics-buffer address, or zero when space is exhausted.
 //@src/78D0.c
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Draws a 10-vertex camera-facing translucent thick beam line quad strip between two 3D points with RGBA color. */
 Gfx* Gfx_DrawThickLine(Gfx* arg0, Vec3f* arg1, Vec3f* arg2, Vec3f* arg3, f32 arg4, u8 arg5, u8 arg6, u8 arg7, u8 arg8) {
     s32 i;
     Vtx* sp1E8;

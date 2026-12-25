@@ -2,12 +2,15 @@
 #include "fragment79.h"
 #include "DiaulosPort.h"
 #include "6E850.h"
+
 extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32 *, f32 *, f32 *); // PORT: declaration kept from the port branch (merge)
 
 extern Fragment79PhaseGridState *sPhaseGrid16Ptr;
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern f32 sqrtf(f32);
 extern f32 __sinf(f32);
+
+/* Adds an inverse-distance phase contribution centered at one grid cell to all 256 nodes of PhaseGrid16. */
 void PhaseGrid16_AddRipple(s16 origin_column, s16 origin_row) {
     Trail40VariantNode* node = &sPhaseGrid16Ptr->nodes[0][0];
     s32 row;
@@ -30,6 +33,7 @@ void PhaseGrid16_AddRipple(s16 origin_column, s16 origin_row) {
     }
 }
 
+/* Initializes the 16x16 PhaseGrid16 overlay mesh for Sing and Perish Song with a center ripple and 10 random ripples. */
 void PhaseGrid16_Initialize(s16 duration) {
     s32 row;
     s32 column;
@@ -84,6 +88,7 @@ void PhaseGrid16_Initialize(s16 duration) {
     }
 }
 
+/* Recomputes the averaged unit surface normal at one node of the 16x16 PhaseGrid16 mesh. */
 void PhaseGrid16_RecomputeNormal(s32 row, s32 column) {
     f32 sum_x;
     f32 sum_y;
@@ -201,6 +206,7 @@ void PhaseGrid16_RecomputeNormal(s32 row, s32 column) {
     }
 }
 
+/* Copies one PhaseGrid16 node position, UVs, scaled normal, and alpha into an N64 Vtx. */
 void PhaseGrid16_FillVertex(Trail40VariantNode* node, Vtx* vertex) {
     f32 normal_x;
     f32 normal_y;
@@ -223,6 +229,7 @@ void PhaseGrid16_FillVertex(Trail40VariantNode* node, Vtx* vertex) {
     vertex->v.cn[3] = sPhaseGrid16Ptr->alpha;
 }
 
+/* Updates fade alpha, advances each node phase by 0.1 radians, updates sine heights, and recomputes PhaseGrid16 normals. */
 s32 PhaseGrid16_Update(void) {
     Trail40VariantNode* node;
     s32 row;
@@ -274,6 +281,7 @@ s32 PhaseGrid16_Update(void) {
     return 0;
 }
 
+/* Builds the camera-aligned model matrix placing the PhaseGrid16 mesh 105 units in front of the active camera. */
 void PhaseGrid16_BuildViewMatrix(void) {
     S1_unk_D_86002F34_00C *camera;
     f32 eye_x;
@@ -292,7 +300,7 @@ void PhaseGrid16_BuildViewMatrix(void) {
     f32 offset_x;
 
     sPhaseGrid16Ptr->matrix = Gfx_AllocDisplayList(sizeof(Mtx) * 1);
-    camera = BattleAnim_GetCameraContext();
+    camera = (Fragment79GridCamera *)BattleAnim_GetCameraContext();
 
     at_x = camera->unk_60.at.x;
     at_y = camera->unk_60.at.y;
@@ -326,6 +334,8 @@ void PhaseGrid16_BuildViewMatrix(void) {
 }
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Populates 256 vertices, binds RGBA16 texture sBattleAnimFlatGridTexture, and renders the 15x15 PhaseGrid16 mesh. */
 Gfx* PhaseGrid16_Draw(Gfx* display_list) {
     s32 row;
     s32 column;

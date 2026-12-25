@@ -1,7 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 
-
+/* Initializes the 4-slot FourStreamTrail pool (Sonic Boom) with 15 trail samples per slot and owner-derived scale. */
 void FourStreamTrail_Init(void) {
     f32 scale;
     FourStreamTrail *stream;
@@ -34,6 +34,7 @@ void FourStreamTrail_Init(void) {
     }
 }
 
+/* Activates one free FourStreamTrail slot at the given position, velocity, RGB color, angular spin, and lifetime. */
 void FourStreamTrail_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9,
                    f32 argA, f32 argB, f32 argC, s16 argD) {
     FourStreamTrail* var_v1;
@@ -86,6 +87,7 @@ void FourStreamTrail_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32
     }
 }
 
+/* Computes a scaled and X-axis-rotated ribbon offset vector for a FourStreamTrail cross-section vertex. */
 void FourStreamTrail_Update(f32 arg0, f32 *arg1, f32 arg2, f32 arg3) {
     f32 spB0[4][4];
     f32 sp70[4][4];
@@ -98,6 +100,7 @@ void FourStreamTrail_Update(f32 arg0, f32 *arg1, f32 arg2, f32 arg3) {
     guMtxXFMF(spB0, 0.0f, 0.0f, arg2, &arg1[0], &arg1[1], &arg1[2]);
 }
 
+/* Advances the head sample with X acceleration and spring pull toward the anchor YZ plane, shifting samples 1..14 behind it. */
 void FourStreamTrail_UpdateNodeChain(FourStreamTrail *arg0) {
     FourStreamTrailNode* var_v0 = &arg0->samples[0];
     s32 i;
@@ -161,6 +164,7 @@ void FourStreamTrail_UpdateNodeChain(FourStreamTrail *arg0) {
     }
 }
 
+/* Increments age on all 4 FourStreamTrail slots, deactivates expired streams, and updates active node chains. */
 s32 FourStreamTrail_IsComplete(void) {
     FourStreamTrail *ptr = (FourStreamTrail *)sFourStreamTrailPoolPtr;
     s32 i = 0;
@@ -180,6 +184,8 @@ s32 FourStreamTrail_IsComplete(void) {
 }
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Renders each active Sonic Boom head mesh sSonicBoomHeadMeshDL and its 15-sample 30-vertex ribbon strip sSonicBoomTrailStripSetupDL. */
 Gfx* FourStreamTrail_Draw(Gfx* arg0) {
     s32 i;
     s32 j;
