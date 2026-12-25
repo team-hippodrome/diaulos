@@ -38,6 +38,7 @@
 #include "enhancements/enhancements.h"
 #include "enhancements/gags.h"
 #include "enhancements/uber_rentals.h"
+#include "enhancements/easy_rentals.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
 #include "save_editor/save_editor_ui.h"
@@ -2916,6 +2917,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "Prime Cup round 2. Off by default."),
                     Port_Enh_UberRentalsEnabled() != 0);
             if (c >= 0) Port_Enh_SetUberRentalsEnabled(c == 0);
+            c = row(Tr("Easy rentals"), "easy-rentals",
+                    Tr("Every rental Pokémon knows good moves, the uber rentals too. Only their moves change. Off by "
+                    "default: the original's rentals have odd moves on purpose, and winning with them is the challenge."),
+                    Port_Enh_EasyRentalsEnabled() != 0);
+            if (c >= 0) Port_Enh_SetEasyRentalsEnabled(c == 0);
             c = row(Tr("Seeded Challenge Cup"), "seeded-cup",
                     Tr("Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same "
                     "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default."),

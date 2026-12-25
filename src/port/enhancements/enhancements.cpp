@@ -2,6 +2,7 @@
 // what Diaulos has so far.
 #include "enhancements.h"
 #include "uber_rentals.h"
+#include "easy_rentals.h"
 #include "DiaulosPort.h" // Port_StickClaim
 
 #include <hippodrome/analog_dpad.h>
@@ -184,6 +185,14 @@ extern "C" int Port_Enh_UberRentalsEnabled(void) {
 
 extern "C" void Port_Enh_SetUberRentalsEnabled(int on) {
     SetSetting("gEnhancements.UberRentals", on);
+}
+
+extern "C" int Port_Enh_EasyRentalsEnabled(void) {
+    return Setting("PORT_EASY_RENTALS", "gEnhancements.EasyRentals", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetEasyRentalsEnabled(int on) {
+    SetSetting("gEnhancements.EasyRentals", on);
 }
 
 extern "C" int Port_Enh_SeededCupEnabled(void) {

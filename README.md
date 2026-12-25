@@ -36,6 +36,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - Continues in the Gym Leader Castle.
 - Harder Vs Rival Fight.
 - Mewtwo, Mew, Lugia, Ho-Oh, Celebi and Missingno as rentals.
+- Easy rentals: an option that gives every rental Pokémon good moves.
 - Stat Exp difficulty settings for rentals and COM trainers.
 - Trainer Memory: have a record of what moves and held items opponent trainers have used.
 - Move Queuing: Press Z during move animations to queue a move.

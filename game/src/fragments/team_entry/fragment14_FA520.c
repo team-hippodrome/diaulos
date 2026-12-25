@@ -4,6 +4,7 @@
 #include "4420.h"
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "enhancements/uber_rentals.h" // PORT
+#include "enhancements/easy_rentals.h" // PORT
 u8 StageContext_GetFadeMode(void); // PORT: declaration kept from the port branch (merge)
 s32 StageFade_StartFromTransparent(s32 duration); // PORT: declaration kept from the port branch (merge)
 void func_80008574(void); // PORT: declaration kept from the port branch (merge)
@@ -63,6 +64,7 @@ void func_8130251C(void) {
     D_81331980 = BinArchive_Open((void *)(uintptr_t)func_800356CC(0xB), 0, 1, 0);
     D_81331978 = func_80071B20(D_81331980, func_80071914(D_8133197C->unk_940));
     D_81331978 = Port_UberRentals_Table(D_81331978, D_8133197C->unk_940, D_8133197C->unk_950); // PORT: uber rentals
+    D_81331978 = Port_EasyRentals_Table(D_81331978); // PORT: easy rentals, the ubers too
     D_81331978 = Port_Gags_RentalTable(D_81331978); // PORT: with the Missingno Rental
     blk = MainPool_AllocState(main_pool_get_available(), 0);
     D_81331974 = func_81600E28(blk, 1, 0x1C);
