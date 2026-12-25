@@ -16,6 +16,9 @@ Field names follow the Back Up Editor's labels (its menu text, fragment71 rows 3
   littlecup (+6), pokecup (+7), challengecup (+8), primecup (+9), rival_defeated (RIVAL DEFEATED, +0xA),
   rival_arrives (RIVAL ARRIVES, +0xB), gymleader_demo (GYMLEADER-DEMO, +0xC)
   of round1 / round2 (the two 0x18-byte round records at record +0x1C / +0x34, func_80055EF0).
+
+academy=N clears the first N classes of Earl's Pokemon Academy (1 Trainer, 2 also Gym Leader, 3 also Elite Four), which
+opens the class after them. It is kept in another record (save record type 19, func_800510CC), written the same way.
 """
 import argparse
 import struct
@@ -26,6 +29,13 @@ RECORD20 = 3 * 0x4000 + 0x1A0  # bank 3 (func_80050D20(0x14)), record at +0x1A0 
 BACKUP = 0x10000               # func_80054E48 writes the backup copy 0x200 pages later
 SIZE20 = 0x60
 ROUNDS = {"round1": 0x1C, "round2": 0x34}
+RECORD19 = 3 * 0x4000 + 0x618  # bank 3 (func_80050D20(0x13)), record at +0x618 (func_800510CC)
+SIZE19 = 0x54
+# Earl's Pokemon Academy, all bytes: the Skill Test result against each student (func_80054488, 1 = won with the right
+# team) and the marks on the classroom board (func_800545B4: lecture, Wisdom Test and Skill Test of the three classes).
+ACADEMY_STUDENTS = 0x2F
+ACADEMY_MARKS = 0x3F
+ACADEMY_CLASS_STUDENTS = (range(0, 7), range(7, 12), range(12, 16))
 FIELDS = {  # name: (offset in the round record, struct format)
     "johto": (0x0, "H"), "kanto": (0x2, "H"), "elite4": (0x4, "H"),
     "littlecup": (0x6, "B"), "pokecup": (0x7, "B"), "challengecup": (0x8, "B"), "primecup": (0x9, "B"),
@@ -51,11 +61,11 @@ PRESETS = {
 
 
 def checksum(rec):
-    return sum(rec[:SIZE20 - 2]) & 0xFFFF  # Save_Checksum: every byte but the checksum's own two
+    return sum(rec[:-2]) & 0xFFFF  # Save_Checksum: every byte but the checksum's own two
 
 
 def valid(rec, e):
-    magic, version, csum = struct.unpack(e + "HHH", rec[SIZE20 - 6:])
+    magic, version, csum = struct.unpack(e + "HHH", rec[-6:])
     return magic == 0x5033 and version == 0x7630 and csum == checksum(rec)
 
 
@@ -70,9 +80,39 @@ def reset_record(e):
     return rec
 
 
+def reset_record19():
+    rec = bytearray(SIZE19)  # func_80052928 case 19
+    rec[0] |= 1
+    rec[0x48:0x4B] = bytes((0x19, 0xF, 5))
+    return rec
+
+
+def read_record(img, off, size, e):
+    """the record at off, or its backup copy; None if neither is valid"""
+    for at in (off, off + BACKUP):
+        cand = img[at:at + size]
+        if valid(cand, e):
+            return bytearray(cand)
+    return None
+
+
+def write_record(img, off, rec, e):
+    seal(rec, e)
+    img[off:off + len(rec)] = rec
+    img[off + BACKUP:off + BACKUP + len(rec)] = rec
+
+
+def clear_academy(rec, classes):
+    for c in range(classes):
+        for student in ACADEMY_CLASS_STUDENTS[c]:
+            rec[ACADEMY_STUDENTS + student] = 1
+        for test in range(3):
+            rec[ACADEMY_MARKS + test * 3 + c] = 1
+
+
 def seal(rec, e):
-    struct.pack_into(e + "HH", rec, SIZE20 - 6, 0x5033, 0x7630)  # func_80051610: "P3" "v0"
-    struct.pack_into(e + "H", rec, SIZE20 - 2, checksum(rec))
+    struct.pack_into(e + "HH", rec, len(rec) - 6, 0x5033, 0x7630)  # func_80051610: "P3" "v0"
+    struct.pack_into(e + "H", rec, len(rec) - 2, checksum(rec))
 
 
 def show(rec, e):
@@ -92,7 +132,7 @@ def main():
     ap.add_argument("--preset", action="append", default=[],
                     help="ROUND:NAME, NAME one of %s (e.g. round1:rival)" % ", ".join(PRESETS))
     ap.add_argument("--set", action="append", default=[],
-                    help="ROUND.FIELD=VALUE (e.g. round1.rival_arrives=1), stages=VALUE (Free Battle stage bits) or round=2 (the round switch)")
+                    help="ROUND.FIELD=VALUE (e.g. round1.rival_arrives=1), stages=VALUE (Free Battle stage bits) round=2 (the round switch) or academy=1 to 3 (Academy classes cleared)")
     ap.add_argument("--show", action="store_true", help="print the round records after editing")
     a = ap.parse_args()
     e = "<" if a.order == "port" else ">"
@@ -100,14 +140,7 @@ def main():
     img = bytearray(open(a.base, "rb").read()) if a.base else bytearray(b"\xFF" * FLASH_SIZE)
     if len(img) != FLASH_SIZE:
         sys.exit("flash image must be %d bytes (got %d)" % (FLASH_SIZE, len(img)))
-    rec = None
-    for off in (RECORD20, RECORD20 + BACKUP):
-        cand = img[off:off + SIZE20]
-        if valid(cand, e):
-            rec = bytearray(cand)
-            break
-    if rec is None:
-        rec = reset_record(e)
+    rec = read_record(img, RECORD20, SIZE20, e) or reset_record(e)
 
     edits = []
     for p in a.preset:
@@ -120,6 +153,13 @@ def main():
         edits += [(rnd, f, v) for f, v in PRESETS[name].items()]
     for s in a.set:
         key, _, val = s.partition("=")
+        if key == "academy":
+            if val not in ("1", "2", "3"):
+                sys.exit("bad --set %s (academy=1, 2 or 3)" % s)
+            academy = read_record(img, RECORD19, SIZE19, e) or reset_record19()
+            clear_academy(academy, int(val))
+            write_record(img, RECORD19, academy, e)
+            continue
         if key in RECORD_FIELDS:
             edits.append((None, key, int(val, 0)))
             continue
@@ -140,9 +180,7 @@ def main():
         off, fmt = FIELDS[field]
         struct.pack_into(e + fmt, rec, ROUNDS[rnd] + off, val)
 
-    seal(rec, e)
-    img[RECORD20:RECORD20 + SIZE20] = rec
-    img[RECORD20 + BACKUP:RECORD20 + BACKUP + SIZE20] = rec
+    write_record(img, RECORD20, rec, e)
     open(a.out, "wb").write(img)
     if a.show:
         show(rec, e)
