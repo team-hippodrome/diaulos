@@ -635,7 +635,7 @@ void func_8AF124A8(s16 category);
 u8 *func_8AF125D0(s16 category);
 void func_8AF127E8(s16 group, s16 selected);
 s32 func_8AF12E30(s16 arg0);
-void func_8AF14E40(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u32 arg4);
+void func_8AF14E40(s16 x, s16 y, s16 width, s16 height, u32 color);
 void func_8AF15120(u8 arg0);
 void func_8AF15584(s16 arg0, s16 arg1, s16 arg2);
 void func_8AF15670(UiNode *arg0);
