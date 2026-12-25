@@ -246,6 +246,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/gags.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/rocket_executive_music.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/uber_rentals.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/easy_rentals.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/japanese_decor.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/sleep_clause.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/statexp_difficulty.c
