@@ -37,6 +37,7 @@
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
 #endif
+#include "windows_console.h"
 
 extern "C" void Main(void); // game entry (game/src/main.c): starts libultra and the idle thread
 extern "C" void Port_InputFinish();
@@ -92,28 +93,6 @@ static void RelaunchToLauncher() {
 }
 
 #if defined(_WIN32)
-// diaulos.exe is a window-only program (no console window of its own); stdout/stderr (logs, crash reports) still
-// reach a console when there is one. Output redirected to a file or pipe (diaulos.exe 2> log.txt) is kept as is;
-// otherwise the program writes to the console of the shell it was started from, or to a console of its own with
-// PORT_CONSOLE=1.
-static void AttachToConsole() {
-    DWORD type = GetFileType(GetStdHandle(STD_ERROR_HANDLE));
-    if (type == FILE_TYPE_DISK || type == FILE_TYPE_PIPE) {
-        return;
-    }
-    const char* want = getenv("PORT_CONSOLE");
-    if (!AttachConsole(ATTACH_PARENT_PROCESS) && !(want != nullptr && strcmp(want, "1") == 0 && AllocConsole())) {
-        return;
-    }
-    FILE* f;
-    freopen_s(&f, "CONOUT$", "w", stdout);
-    freopen_s(&f, "CONOUT$", "w", stderr);
-    setvbuf(stderr, nullptr, _IONBF, 0);
-    // for code that writes to the handles directly (spdlog's console sink)
-    SetStdHandle(STD_OUTPUT_HANDLE, (HANDLE)_get_osfhandle(_fileno(stdout)));
-    SetStdHandle(STD_ERROR_HANDLE, (HANDLE)_get_osfhandle(_fileno(stderr)));
-}
-
 // libultraship's handler, replaced by CrashHandler below: it writes the registers and a traceback to the log file
 static LPTOP_LEVEL_EXCEPTION_FILTER sShipCrashHandler = nullptr;
 
@@ -237,7 +216,7 @@ static bool RomIsOriginal(const std::string& path) {
 
 static int RunGame(int argc, char** argv) {
 #if defined(_WIN32)
-    AttachToConsole();
+    Port::AttachToConsole();
 #endif
     if (argc > 1 && strcmp(argv[1], "--help") == 0) {
         printf("diaulos [path to Pokemon Stadium 2 (USA or Europe) .z64]\n"
