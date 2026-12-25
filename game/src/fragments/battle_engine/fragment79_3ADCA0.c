@@ -2177,7 +2177,15 @@ void func_84144A00(void *arg0) {
 extern s16 D_84186E10, D_84186E14;
 
 
+// PORT: the message box holds three lines of 248 units (the width Message Debug accepts); translated messages can be
+// wider and are wrapped as they are drawn (Port_TextWrap), so the queue and its timing stay the game's own.
+#define BATTLE_MESSAGE_WIDTH 248
+#define BATTLE_MESSAGE_LINES 3
+
 void func_84144A90(void *arg0) {
+    char wrapped[0x80]; // PORT
+    const char *text; // PORT
+    s32 spare; // PORT: the box's lines that no message needs yet
     u8 *pool;
     u32 acc;
     s32 cnt;
@@ -2189,13 +2197,23 @@ void func_84144A90(void *arg0) {
     cnt = 0;
     pool = func_8413D254();
     func_8004989C(D_84186E18);
+    spare = BATTLE_MESSAGE_LINES;
+    for (ret = 0; ret < *(u8 *)(pool + 0x182); ret++) {
+        spare -= func_800472E0(((u8 (*)[0x80])pool)[ret]);
+    }
     for (; i < *(u8 *)(pool + 0x182); acc += ret, i++) {
         ret = func_800472E0(((u8 (*)[0x80])pool)[i]);
+        // PORT: wrapped into the lines the other messages leave
+        text = Port_TextWrap((const char *)((u8 (*)[0x80])pool)[i], wrapped, sizeof(wrapped), BATTLE_MESSAGE_WIDTH,
+                             ret + spare);
+        spare += ret;
+        ret = func_800472E0((u8 *)text);
+        spare -= ret;
         cnt += ret;
         if (cnt < 4) {
             func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186E10,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186E14 + acc * D_84186E18,
-                          (s32 *)((u8 (*)[0x80])pool)[i]);
+                          text);
         }
     }
 }
@@ -2204,12 +2222,14 @@ void func_84144A90(void *arg0) {
 extern s16 D_84186E10, D_84186E14;
 void func_84144B98(void *arg0) {
     struct S { s32 *resource; s32 pad; } local;
+    char wrapped[0x80]; // PORT
 
     local.resource = func_8413D260();
     func_8004989C(D_84186E18);
     func_800495BC(*(s16 *)((u8 *)arg0 + 0xA) + D_84186E10,
                   *(s16 *)((u8 *)arg0 + 0xC) + D_84186E14,
-                  local.resource);
+                  Port_TextWrap((const char *)local.resource, wrapped, sizeof(wrapped), BATTLE_MESSAGE_WIDTH,
+                                BATTLE_MESSAGE_LINES)); // PORT: was local.resource
 }
 
 // PORT: func_8004C874 is declared in port_types.h

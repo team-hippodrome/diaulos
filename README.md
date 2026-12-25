@@ -30,6 +30,7 @@ To download the game, please see the [latest release](https://github.com/team-hi
 - A launcher that checks your ROM and save files, imports existing N64 saves and backs them up automatically.
 - Continues in the Gym Leader Castle.
 - Harder Vs Rival Fight.
+- Uber rentals: Mewtwo, Mew, Lugia, Ho-Oh and Celebi as rentals, held back by poor movesets.
 - Stat Exp difficulty settings for rentals and COM trainers.
 - Trainer Memory: have a record of what moves and held items opponent trainers have used.
 - Move Queuing: Press Z during move animations to queue a move.
