@@ -7,11 +7,12 @@ data only and holds no code. The format is a first version and may still change.
 
 ## Trying one
 
-Copy the folder (for example `mods/reflective-water`) into the `mods` folder of Diaulos's data folder and start a battle.
+Copy the folder (for example `mods/reflective-water`) into the `mods` folder of Diaulos's data folder.
 `PORT_MODS=<folder>` loads one from elsewhere, several with `;` between them.
 
-The first arena found is used in every battle, in place of whichever stage the game picked. `PORT_ARENA=<id>` picks
-another one, and `PORT_ARENA=0` brings the game's own stages back. The file is read again when a battle starts, so a change
+An arena is used by the [custom cups](CUP_MODS.md) that name it: `"arena": "reflective-water"` in the `cup.json`. An installed
+arena changes nothing else, so the game's own modes keep their stages. While making one, `PORT_ARENA=<id>` puts it in every
+battle, and `PORT_ARENA=0` turns all arenas off. The file is read again when a battle starts, so a change
 shows in the next battle. When a file cannot be used, the log says why (`[arena] ...`) and the game's own stage is shown.
 
 ## arena.json
