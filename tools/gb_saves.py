@@ -594,6 +594,9 @@ PRESETS = {
     "gold_dex": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20"], {1: G2_BOX_A},
                              G2_ITEMS, [0x1D], G2_BALLS, G2_PC,
                              caught=[1, 2, 3, 16, 25, 43, 44, 45, 69, 70, 71, 152, 153, 154, 155]),
+    # 130 species caught: with 100 or more the area map shows a place's details on a Gen 2 cartridge (func_8AE0626C, D_8AE07924)
+    "gold_dex130": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20"], {1: G2_BOX_A},
+                                G2_ITEMS, [0x1D], G2_BALLS, G2_PC, caught=list(range(1, 131))),
     "gold_full": lambda: gen2("gs", "GOLD", "SILVER", ["CYNDAQUIL:15", "PIDGEY:10", "PIKACHU:20", "SENTRET:6",
                                                         "MAREEP:12", "HOOTHOOT:7"],
                               {1: FULL20, 2: FULL20, 3: FULL20}, [(0x12, i + 1) for i in range(20)], [0x1D],

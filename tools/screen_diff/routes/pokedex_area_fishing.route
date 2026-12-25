@@ -1,0 +1,22 @@
+# Pokedex area map on a Gold cartridge with 130 species caught (replays/gb/gold_dex130.sav), old Pokedex order: Krabby's places (Rock Smash, fishing).
+@gb gold
+@gbsave replays/gb/gold_dex130.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60
+A 700
+A 600
+LEFT 80
+A 600
+300
+R 100 DOWN 40 A 200 LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 LEFT 100 DOWN 40 DOWN 40
+A 400
+LEFT 120
+A 800
+A 300
+DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130 DOWN 130
+B 300 B 400

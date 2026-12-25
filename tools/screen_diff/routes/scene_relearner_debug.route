@@ -1,0 +1,13 @@
+# Move Relearner scene started without data (boot scene 17, func_80065220 case 17), which turns its debug mode on (D_833090AC): Z shows the
+# camera values (func_83302AC8), START pauses with the editor (func_83302290, func_83307088), whose buttons are tried in turn.
+#@boot scene:17:0
+2050
+hold:Z:200 60
+300
+hold:Z:200 60
+START 60
+UP 30 DOWN 30 DOWN 30 LEFT 30 RIGHT 30 CU 30 CD 30 CL 30 CR 30
+hold:Z:100 30
+START 200
+R 300 L 300
+A 300 B 400

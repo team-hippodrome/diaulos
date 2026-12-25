@@ -1,0 +1,39 @@
+# Pokedex area map on a Gold cartridge with 130 species caught (replays/gb/gold_dex130.sav); with 100 or more the map shows a place's details
+# (func_8AE0626C). The places of Rattata (some have several parts: the C-up/C-down
+# arrows) and Caterpie (Headbutt, the Bug Catching Contest).
+@gb gold
+@gbsave replays/gb/gold_dex130.sav
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60
+A 700
+A 600
+LEFT 80
+A 600
+300
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20
+A 400
+LEFT 120
+A 800
+A 300
+DOWN 130
+DOWN 130
+DOWN 130
+CU 130 CD 130
+B 300 B 400
+DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20 DOWN 20
+A 400
+LEFT 120
+A 800
+A 300
+DOWN 130
+DOWN 130
+DOWN 130
+DOWN 130
+DOWN 130
+DOWN 130
+B 300 B 400
