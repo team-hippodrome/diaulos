@@ -1,6 +1,7 @@
 #include "global.h"
 #include "63CF0.h"
 #include "4CC20.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 const u32 D_800A5090[1] = { 0 };
@@ -102,7 +103,7 @@ char *func_80063270(u8 arg0) {
 
 u8 func_800632CC(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
     u16 result = 10;
-    u8 *entry = D_80097E90;
+    u8 *entry = PortRule_TypeChart(D_80097E90); // PORT: rule: type chart
     s32 hasDamage = 1;
 
     if (*arg0 == 0) {
@@ -141,7 +142,7 @@ u8 func_800632CC(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
 
 u8 func_80063454(u8 arg0, u8 arg1, u8 arg2, s32 arg3) {
     u16 result = 10;
-    u8 *entry = D_80097E90;
+    u8 *entry = PortRule_TypeChart(D_80097E90); // PORT: rule: type chart
     if (((arg3 == 0) && ((arg0 == 0) || (arg0 == 1))) && ((arg1 == 8) || (arg2 == 8))) {
         if (!arg0) {
         }

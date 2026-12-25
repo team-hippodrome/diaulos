@@ -10,4 +10,6 @@
 // RULE_IS(SLEEP_LENGTH, ONE_TO_SIX): whether the option "one_to_six" of the rule sleep.length is on
 #define RULE_IS(rule, option) (Port_RuleAnswer(RULE_##rule) == RULE_##rule##__##option)
 
+s32 Rules_ModeFollowsThem(void); // battle.c: whether the mode on the screen is one whose battles follow the player's rules
+
 #endif

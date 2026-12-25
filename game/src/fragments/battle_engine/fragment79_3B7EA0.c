@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 extern u8 func_80063454(u8, u8, u8, s32); // PORT: declaration kept from the port branch (merge)
 extern u8 func_80063660(u8); // PORT: declaration kept from the port branch (merge)
 extern u8 func_800632CC(s32 *, u8, u8, u8, s32); // PORT: declaration kept from the port branch (merge)
@@ -476,7 +477,7 @@ void MoveDamage_ComputeBase_fragment79(Fragment79DamageContext *arg0) {
         }
         ctx->damage = (((ctx->level * 2 / 5 + 2) * ctx->power * ctx->attack) / ctx->defense) / 50;
         if (func_800636C0(ctx->attacker[1], ctx->type)) {
-            ctx->damage *= func_80063690(ctx->attacker[1]) + 100;
+            ctx->damage *= PortRule_ItemBoost(func_80063690(ctx->attacker[1])) + 100; // PORT: rule: items that boost a type
             ctx->damage /= 100;
         }
         if (ctx->damage >= 999) {

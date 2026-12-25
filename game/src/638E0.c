@@ -1,6 +1,7 @@
 #include "global.h"
 #include "638E0.h"
 #include "4CC20.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 // PORT: func_8004C874 is declared in port_types.h
@@ -21,7 +22,7 @@ u8 func_80062D20(u8 arg0) { extern u8 D_8009782A[]; if (arg0 > 0 && arg0 < 0xFC)
 
 u8 func_80062D5C(u8 arg0) { extern u8 D_8009782B[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782B[arg0 * 6]; return 0; }
 
-u8 func_80062D98(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782C[arg0 * 6]; return 0xFF; }
+u8 func_80062D98(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return PortRule_MoveType(D_8009782C[arg0 * 6], arg0); /* PORT: rule: types of moves */ return 0xFF; }
 
 u8 func_80062DD4(u8 arg0) { extern u8 D_8009782D[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782D[arg0 * 6]; return 0; }
 

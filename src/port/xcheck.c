@@ -25,6 +25,8 @@
 // PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080 in func_841284A4) counts as 0,
 //   the lowest roll (it is still drawn, so the random numbers after it stay the same). Moves that fail for another
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
+// PORT_XCHECK_ACCURACY_ROLL / PORT_XCHECK_CRITICAL_ROLL=<0..255>: what that roll counts as (it is still drawn): a move
+//   hits, or hits critically, when it is below the chance (tools/rule_battles.py).
 // PORT_XCHECK_EFFECT=1: every move's side effect happens: the effect chance roll (BattleAnim_Table_84186004_050) counts
 //   as 0, still drawn, as PORT_XCHECK_HIT's (a 0% chance still fails).
 // PORT_RETRACES=<file> (ares_ref's ARES_REF_RETRACES; run.py sets both for @rng routes): the console's timing in
@@ -66,6 +68,7 @@ static struct {
     size_t retracesLen, retracesPos;
     int retracesOn;
     uint64_t retracesStart, retracesTarget; // route frame of the mapping; ares's VI frames from it to this frame's end
+    int accuracyRoll, criticalRoll; // -1: as drawn
     int hpPercent[2], status[2], alive[2];
     unsigned visualMove, visualSide, visualActorMask, visualBusy, visualEnded;
 } g;
@@ -92,6 +95,8 @@ static void Init(void) {
     }
     if ((v = getenv("PORT_XCHECK")) != NULL) g.out = fopen(v, "w");
     g.hit = (v = getenv("PORT_XCHECK_HIT")) != NULL && *v && *v != '0';
+    g.accuracyRoll = (v = getenv("PORT_XCHECK_ACCURACY_ROLL")) != NULL ? atoi(v) : -1;
+    g.criticalRoll = (v = getenv("PORT_XCHECK_CRITICAL_ROLL")) != NULL ? atoi(v) : -1;
     g.effect = (v = getenv("PORT_XCHECK_EFFECT")) != NULL && *v && *v != '0';
     g.camera = (v = getenv("PORT_XCHECK_CAMERA")) != NULL && *v && *v != '0';
     g.mesh = (v = getenv("PORT_XCHECK_MESH")) != NULL && *v && *v != '0';
@@ -196,7 +201,14 @@ int Port_XcheckForcingRandom(void) {
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll) {
     Init();
     if (g.hit && g.out) fprintf(g.out, "H %u\n", roll), fflush(g.out);
+    if (g.accuracyRoll >= 0) return g.accuracyRoll;
     return g.hit ? 0 : roll;
+}
+
+// the critical hit's roll (BattleDamage_RollCriticalHit)
+unsigned int Port_XcheckCriticalRoll(unsigned int roll) {
+    Init();
+    return g.criticalRoll >= 0 ? (unsigned int)g.criticalRoll : roll;
 }
 
 // the effect chance roll (BattleAnim_Table_84186004_050): 0 when every side effect must happen (PORT_XCHECK_EFFECT)

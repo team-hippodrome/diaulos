@@ -1721,7 +1721,7 @@ void BattleSelection_HandlePartyChoice(u8 arg0, u8 arg1) {
         BattleSelection_ShowChoiceError(arg0, 4);
         return;
     }
-    if (D_84195248[arg0].kind != 5 && D_84195208[arg0][27] > 0) {
+    if (D_84195248[arg0].kind != 5 && PortRule_TrapKeepsIn(D_84195208[arg0][27])) { // PORT: rule: Wrap and similar moves
         BattleSelection_ShowChoiceError(arg0, 4);
         return;
     }

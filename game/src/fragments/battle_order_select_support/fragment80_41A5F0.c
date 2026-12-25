@@ -3,6 +3,7 @@
 #include "638E0.h"
 #include "63CF0.h"
 #include "641E0.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 /* Original debug text preceding this translation unit's jump table. */
@@ -56,7 +57,7 @@ void MoveDamage_ComputeBase_fragment80(void *arg0) {
         }
         ctx->damage = (((ctx->level * 2 / 5 + 2) * ctx->power * ctx->attack) / ctx->defense) / 50;
         if (func_800636C0(ctx->attacker[1], ctx->type)) {
-            ctx->damage *= func_80063690(ctx->attacker[1]) + 100;
+            ctx->damage *= PortRule_ItemBoost(func_80063690(ctx->attacker[1])) + 100; // PORT: rule: items that boost a type
             ctx->damage /= 100;
         }
         if (ctx->damage >= 999) {

@@ -76,6 +76,7 @@ void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, c
 void Port_XcheckModel(int id, unsigned int flags, unsigned int frame, const short* rotation, const float* position, const float* scale);
 void Port_XcheckCommandStart(void);
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);
+unsigned int Port_XcheckCriticalRoll(unsigned int roll);
 unsigned int Port_XcheckEffectRoll(unsigned int roll);
 
 

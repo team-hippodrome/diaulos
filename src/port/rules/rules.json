@@ -1,7 +1,8 @@
 {
   "rule_sets": [
     { "id": "stadium2", "name": "Stadium 2", "about": "The original game's own rules." },
-    { "id": "crystal", "name": "Crystal", "about": "Battles as in Pokémon Crystal, outside its Battle Tower. Gold and Silver battle the same way." }
+    { "id": "crystal", "name": "Crystal", "about": "Battles as in Pokémon Crystal, outside its Battle Tower. Gold and Silver battle the same way." },
+    { "id": "space_world_97", "name": "Space World 97", "about": "The beta of Gold and Silver shown in 1997: its types, its type chart and its battle rules. Power, accuracy and stats stay as they are." }
   ],
   "rules": [
     {
@@ -13,7 +14,9 @@
         { "id": "one_to_three", "label": "1 to 3 turns", "sets": ["stadium2"],
           "detail": "Mostly 2 or 3 turns: losing only 1 is rare (1 in 19)." },
         { "id": "one_to_six", "label": "1 to 6 turns", "sets": ["crystal"],
-          "detail": "Each length is equally likely. Rest still costs 2 turns." }
+          "detail": "Each length is equally likely. Rest still costs 2 turns." },
+        { "id": "zero_to_six", "label": "0 to 6 turns", "sets": ["space_world_97"],
+          "detail": "Each length is equally likely, and the Pokémon acts on the turn it wakes. Rest still costs 2 turns." }
       ]
     },
     {
@@ -22,10 +25,106 @@
       "title": "Burn and paralysis cuts",
       "question": "Does burn still halve Attack, and paralysis still quarter Speed, after that stat goes up or down?",
       "options": [
-        { "id": "lost", "label": "Lost when the stat changes", "sets": ["stadium2"],
+        { "id": "lost", "label": "Lost when the stat changes", "sets": ["stadium2", "space_world_97"],
           "detail": "A move that changes the stat works it out anew without the cut." },
         { "id": "stay", "label": "They stay", "sets": ["crystal"],
           "detail": "Burn keeps Attack halved and paralysis keeps Speed at a quarter, even after a move changes that stat." }
+      ]
+    },
+    {
+      "id": "status.thaw",
+      "category": "Status",
+      "title": "Thawing out",
+      "question": "How does a frozen Pokémon thaw?",
+      "options": [
+        { "id": "by_chance", "label": "10% each turn", "sets": ["stadium2", "crystal"],
+          "detail": "At the end of every turn, and when a Fire move that can burn hits it." },
+        { "id": "fire_only", "label": "Only by a Fire move", "sets": ["space_world_97"],
+          "detail": "It never thaws by itself. A Fire move that can burn, or its own Flame Wheel or Sacred Fire, thaws it." }
+      ]
+    },
+    {
+      "id": "status.type_immunity",
+      "category": "Status",
+      "title": "Types that avoid a status",
+      "question": "Which types cannot be burned, frozen, paralyzed or poisoned?",
+      "options": [
+        { "id": "listed", "label": "Few types", "sets": ["stadium2", "crystal"],
+          "detail": "Fire cannot be burned, Ice cannot be frozen, and Poison and Steel cannot be poisoned." },
+        { "id": "resisting", "label": "Any that resists the move", "sets": ["space_world_97"],
+          "detail": "A move cannot burn, freeze, paralyze or poison a Pokémon that resists its type. Thunder Wave fails on Electric types." }
+      ]
+    },
+    {
+      "id": "status.toxic_growth",
+      "category": "Status",
+      "title": "Damage from Toxic",
+      "question": "How much more does Toxic hurt each turn?",
+      "options": [
+        { "id": "sixteenth", "label": "1/16 more", "sets": ["stadium2", "crystal"],
+          "detail": "1/16 of the HP, then 2/16, then 3/16." },
+        { "id": "eighth", "label": "1/8 more", "sets": ["space_world_97"],
+          "detail": "1/8 of the HP, then 2/8, then 3/8." }
+      ]
+    },
+    {
+      "id": "recoil.winning_hit",
+      "category": "Damage",
+      "title": "Recoil on the winning hit",
+      "question": "Does a move such as Double-Edge hurt its user when it knocks out the last Pokémon?",
+      "options": [
+        { "id": "not_taken", "label": "Not taken", "sets": ["stadium2"],
+          "detail": "The battle is over before the recoil." },
+        { "id": "taken", "label": "Taken", "sets": ["crystal", "space_world_97"],
+          "detail": "The user is hurt as always, and can faint from it." }
+      ]
+    },
+    {
+      "id": "damage.type_chart",
+      "category": "Damage",
+      "title": "Type chart",
+      "question": "Which type is strong against which?",
+      "options": [
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal"],
+          "detail": "Gold, Silver and Crystal's." },
+        { "id": "beta", "label": "The beta's", "sets": ["space_world_97"],
+          "detail": "Steel resists only Fighting, Poison and Rock, is weak to Water and Electric and immune to Steel. Dark is weak to Normal and Dark, and not immune to Psychic. Poison and Bug beat each other." }
+      ]
+    },
+    {
+      "id": "damage.critical_chance",
+      "category": "Damage",
+      "title": "Critical-hit chance",
+      "question": "What decides how often a move hits critically?",
+      "options": [
+        { "id": "fixed", "label": "The same for all", "sets": ["stadium2", "crystal"],
+          "detail": "About 1 in 15." },
+        { "id": "speed", "label": "The Pokémon's base Speed", "sets": ["space_world_97"],
+          "detail": "Up to 1 in 14 for the fastest, and never for the slowest. Moves such as Slash do it 4 times as often, and Focus Energy makes it 8 times." }
+      ]
+    },
+    {
+      "id": "damage.critical_damage",
+      "category": "Damage",
+      "title": "Critical-hit damage",
+      "question": "What does a critical hit double?",
+      "options": [
+        { "id": "damage", "label": "The damage", "sets": ["stadium2", "crystal"],
+          "detail": "It does twice the damage." },
+        { "id": "level", "label": "The level", "sets": ["space_world_97"],
+          "detail": "Its damage is worked out with twice the user's level: a little less than double." }
+      ]
+    },
+    {
+      "id": "damage.critical_stages",
+      "category": "Damage",
+      "title": "Critical hits and stat changes",
+      "question": "Which stat changes does a critical hit ignore?",
+      "options": [
+        { "id": "unless_higher", "label": "None if the user's are higher", "sets": ["stadium2", "crystal"],
+          "detail": "It ignores them all, and the screens, unless the user's stat is raised more than the target's." },
+        { "id": "all", "label": "All of them", "sets": ["space_world_97"],
+          "detail": "It ignores the changes of both sides, good or bad, and the screens." }
       ]
     },
     {
@@ -37,19 +136,177 @@
         { "id": "both", "label": "Dragon Fang and Dragon Scale", "sets": ["stadium2"],
           "detail": "Either one adds 10%." },
         { "id": "dragon_scale", "label": "Dragon Scale", "sets": ["crystal"],
-          "detail": "Only the Dragon Scale adds 10%. The Dragon Fang does nothing." }
+          "detail": "Only the Dragon Scale adds 10%. The Dragon Fang does nothing." },
+        { "id": "dragon_fang", "label": "Dragon Fang", "sets": ["space_world_97"],
+          "detail": "Only the Dragon Fang makes them stronger. The Dragon Scale does nothing." }
       ]
     },
     {
-      "id": "recoil.winning_hit",
-      "category": "Damage",
-      "title": "Recoil on the winning hit",
-      "question": "Does a move such as Double-Edge hurt its user when it knocks out the last Pokémon?",
+      "id": "items.type_boost",
+      "category": "Items",
+      "title": "Items that boost a type",
+      "question": "How much stronger do items such as Charcoal make their type?",
       "options": [
-        { "id": "not_taken", "label": "Not taken", "sets": ["stadium2"],
-          "detail": "The battle is over before the recoil." },
-        { "id": "taken", "label": "Taken", "sets": ["crystal"],
-          "detail": "The user is hurt as always, and can faint from it." }
+        { "id": "ten", "label": "10%", "sets": ["stadium2", "crystal"],
+          "detail": "Charcoal, Mystic Water and the like add 10%." },
+        { "id": "twenty", "label": "20%", "sets": ["space_world_97"],
+          "detail": "Charcoal, Mystic Water and the like add 20%." }
+      ]
+    },
+    {
+      "id": "accuracy.stages",
+      "category": "Accuracy",
+      "title": "Accuracy and evasion changes",
+      "question": "How far can Accuracy and Evasion go up and down?",
+      "options": [
+        { "id": "third_to_triple", "label": "From 1/3 to 3 times", "sets": ["stadium2", "crystal"],
+          "detail": "Sand-Attack at first takes accuracy down to 75%." },
+        { "id": "quarter_to_quadruple", "label": "From 1/4 to 4 times", "sets": ["space_world_97"],
+          "detail": "As far as the other stats. Sand-Attack at first takes accuracy down to 66%." }
+      ]
+    },
+    {
+      "id": "accuracy.sure_moves",
+      "category": "Accuracy",
+      "title": "Moves with 100% accuracy",
+      "question": "Can a move with 100% accuracy miss?",
+      "options": [
+        { "id": "never_miss", "label": "Never", "sets": ["stadium2", "crystal"],
+          "detail": "Unless Accuracy or Evasion changed." },
+        { "id": "miss_1_in_256", "label": "1 time in 256", "sets": ["space_world_97"],
+          "detail": "Any move that checks its accuracy can miss." }
+      ]
+    },
+    {
+      "id": "order.priorities",
+      "category": "Turn order",
+      "title": "Moves that go first or last",
+      "question": "Which moves ignore Speed?",
+      "options": [
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal"],
+          "detail": "Protect, Detect and Endure, then Quick Attack, Mach Punch and ExtremeSpeed go first. Counter, Mirror Coat, Roar, Whirlwind and Vital Throw go last." },
+        { "id": "beta", "label": "Only three moves", "sets": ["space_world_97"],
+          "detail": "Quick Attack and Mach Punch go first, and Counter goes last. Protect and Detect do nothing for the slower Pokémon." }
+      ]
+    },
+    {
+      "id": "moves.belly_drum_low_hp",
+      "category": "Moves",
+      "title": "Belly Drum at half HP or less",
+      "question": "What does Belly Drum do when its user cannot pay half of its HP?",
+      "options": [
+        { "id": "fails", "label": "It fails", "sets": ["stadium2", "space_world_97"],
+          "detail": "Nothing changes." },
+        { "id": "raises_attack_2", "label": "Attack rises 2 stages", "sets": ["crystal"],
+          "detail": "The game says that it failed, but Attack goes up 2 stages at no cost." }
+      ]
+    },
+    {
+      "id": "moves.types",
+      "category": "Moves",
+      "title": "Types of moves",
+      "question": "Which type do some moves have?",
+      "options": [
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal"],
+          "detail": "Gold, Silver and Crystal's." },
+        { "id": "beta", "label": "Nine are Normal", "sets": ["space_world_97"],
+          "detail": "Karate Chop, Bite, Sand-Attack, Pursuit, Mud-Slap, Spikes, Detect, Rain Dance and Sunny Day are Normal." }
+      ]
+    },
+    {
+      "id": "moves.trapping",
+      "category": "Moves",
+      "title": "Wrap and similar moves",
+      "question": "What do Wrap, Bind, Clamp, Fire Spin and Whirlpool do to the target?",
+      "options": [
+        { "id": "hurts", "label": "Hurt it for 2 to 5 turns", "sets": ["stadium2", "crystal"],
+          "detail": "It loses 1/16 of its HP each turn and cannot leave, but it can still attack." },
+        { "id": "holds", "label": "It cannot act", "sets": ["space_world_97"],
+          "detail": "For 2 to 5 turns the user hits again and the target loses its turn. It can still be recalled, and Rapid Spin still works." }
+      ]
+    },
+    {
+      "id": "moves.screens",
+      "category": "Moves",
+      "title": "Reflect and Light Screen",
+      "question": "How long do Reflect and Light Screen last?",
+      "options": [
+        { "id": "five_turns", "label": "5 turns", "sets": ["stadium2", "crystal"],
+          "detail": "They stay when their user leaves." },
+        { "id": "until_leaving", "label": "Until the user leaves", "sets": ["space_world_97"],
+          "detail": "They have no time limit, and end when their user leaves or someone uses Haze." }
+      ]
+    },
+    {
+      "id": "moves.protect",
+      "category": "Moves",
+      "title": "Protect twice in a row",
+      "question": "Do Protect, Detect and Endure still work when used again and again?",
+      "options": [
+        { "id": "halves", "label": "The chance halves each time", "sets": ["stadium2", "crystal"],
+          "detail": "It is back to normal after another move." },
+        { "id": "always", "label": "They always work", "sets": ["space_world_97"],
+          "detail": "As many times in a row as you like." }
+      ]
+    },
+    {
+      "id": "moves.haze",
+      "category": "Moves",
+      "title": "Haze",
+      "question": "What does Haze clear?",
+      "options": [
+        { "id": "stages", "label": "Stat changes", "sets": ["stadium2", "crystal"],
+          "detail": "Those of both Pokémon." },
+        { "id": "everything", "label": "Nearly everything", "sets": ["space_world_97"],
+          "detail": "It also cures the target's status, and ends both sides' confusion, Leech Seed, Disable, Mist, Focus Energy, Reflect and Light Screen." }
+      ]
+    },
+    {
+      "id": "moves.sandstorm",
+      "category": "Moves",
+      "title": "Sandstorm",
+      "question": "Whom does Sandstorm hurt?",
+      "options": [
+        { "id": "both_sides", "label": "Both sides, for 5 turns", "sets": ["stadium2", "crystal"],
+          "detail": "Rock, Ground and Steel types are safe." },
+        { "id": "other_side", "label": "Only the other side", "sets": ["space_world_97"],
+          "detail": "No type is safe, and it blows until another weather replaces it." }
+      ]
+    },
+    {
+      "id": "moves.curse",
+      "category": "Moves",
+      "title": "Curse",
+      "question": "What does Curse do?",
+      "options": [
+        { "id": "by_type", "label": "It depends on the user", "sets": ["stadium2", "crystal"],
+          "detail": "A Ghost type gives half its HP to curse the target. Others raise Attack and Defense and lower Speed." },
+        { "id": "always_curses", "label": "It always curses the target", "sets": ["space_world_97"],
+          "detail": "Any user pays 1/4 of its HP, and the target loses 1/4 each turn." }
+      ]
+    },
+    {
+      "id": "moves.rage",
+      "category": "Moves",
+      "title": "Rage",
+      "question": "What happens when a Pokémon using Rage is hit?",
+      "options": [
+        { "id": "counts_up", "label": "Rage gets stronger", "sets": ["stadium2", "crystal"],
+          "detail": "Each hit adds its power once more. The user can stop at any time." },
+        { "id": "raises_attack", "label": "Its Attack rises", "sets": ["space_world_97"],
+          "detail": "Each hit raises Attack 1 stage, but the user can do nothing else until Rage has no PP left." }
+      ]
+    },
+    {
+      "id": "pokemon.types",
+      "category": "Pokémon",
+      "title": "Types of Pokémon",
+      "question": "Which types do some Pokémon have?",
+      "options": [
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal"],
+          "detail": "Gold, Silver and Crystal's." },
+        { "id": "beta", "label": "17 are different", "sets": ["space_world_97"],
+          "detail": "Scizor is Bug/Flying, Umbreon Poison, Houndoom Fire, Sneasel Dark, Girafarig Dark/Normal, Ho-Oh Flying, Snubbull Psychic and Sunflora Grass/Psychic, among others." }
       ]
     },
     {
@@ -60,20 +317,8 @@
       "options": [
         { "id": "exploder_loses", "label": "Whoever exploded loses", "sets": ["stadium2"],
           "detail": "Self-Destruct and Explosion lose the battle for their user. Anything else is a draw." },
-        { "id": "draw", "label": "A draw", "sets": ["crystal"],
+        { "id": "draw", "label": "A draw", "sets": ["crystal", "space_world_97"],
           "detail": "Always a draw, after Explosion too. Against the game, a draw counts as a loss." }
-      ]
-    },
-    {
-      "id": "moves.belly_drum_low_hp",
-      "category": "Moves",
-      "title": "Belly Drum at half HP or less",
-      "question": "What does Belly Drum do when its user cannot pay half of its HP?",
-      "options": [
-        { "id": "fails", "label": "It fails", "sets": ["stadium2"],
-          "detail": "Nothing changes." },
-        { "id": "raises_attack_2", "label": "Attack rises 2 stages", "sets": ["crystal"],
-          "detail": "The game says that it failed, but Attack goes up 2 stages at no cost." }
       ]
     }
   ]

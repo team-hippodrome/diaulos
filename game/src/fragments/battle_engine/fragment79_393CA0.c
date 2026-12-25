@@ -41,13 +41,17 @@ void Battle_ApplyAccuracyEvasionStages(u8 *accuracy, u8 accuracy_stage, u8 evasi
     u16 scaled_accuracy;
 
     scaled_accuracy = *accuracy;
+    u16 before = *accuracy; // PORT
     scaled_accuracy *= D_8418542C[(u8)(accuracy_stage - 1)].numerator;
     scaled_accuracy /= D_8418542C[(u8)(accuracy_stage - 1)].denominator;
+    scaled_accuracy = PortRule_AccuracyAt(scaled_accuracy, before, accuracy_stage - 1); // PORT: rule: accuracy and evasion
     if (scaled_accuracy == 0) {
         scaled_accuracy = 1;
     }
+    before = scaled_accuracy; // PORT
     scaled_accuracy *= D_8418542C[(u8)(13 - evasion_stage)].numerator;
     scaled_accuracy /= D_8418542C[(u8)(13 - evasion_stage)].denominator;
+    scaled_accuracy = PortRule_AccuracyAt(scaled_accuracy, before, 13 - evasion_stage); // PORT: rule: accuracy and evasion
     if (scaled_accuracy == 0) {
         scaled_accuracy = 1;
     }
@@ -368,6 +372,7 @@ s32 func_841251CC(u8 arg0) {
 extern u8 D_841951D1, D_841951BC, D_841951BD;
 s32 func_84125200(u8 arg0) {
     if (D_841951D1 == 0) return 1;
+    if (PortRule_CriticalIgnoresAll()) return 0; // PORT: rule: critical hits and stat changes
     if (arg0 == 0) {
         if (D_84195208[D_841951BD][0x1F] < D_84195208[D_841951BC][0x1E]) return 1;
         return 0;
@@ -859,6 +864,7 @@ void func_841264F0(u8 arg0) {
         D_84195208[arg0][0xF] &= 0xFF9F;
     }
     D_84195208[arg0][0x18] = 0;
+    PortRule_TrapEnds(arg0); // PORT: rule: Wrap and similar moves
 }
 
 s32 func_84126568(u8 arg0) {
@@ -973,7 +979,7 @@ void func_8412693C(u8 arg0) {
     D_84195208[arg0][0x24] = 7;
 }
 
-void func_84126994(u8 arg0) { s32 offset; u8 **other; D_84195208[arg0][0x26]=0; D_84195208[arg0][0x27]=0; D_84195208[arg0][0x0D]=0; D_84195208[arg0][0x0E]=0; D_84195208[arg0][0x0F]=0; D_84195208[arg0][0x10]=0; D_84195208[arg0][0x11]=0; D_84195208[arg0][0x15]=0; offset=arg0<<2; offset=-offset; other=&D_84195208[1 - arg0]; /* PORT: the other side (was a 4-byte stride back from D_8419520C) */ D_84195208[arg0][0x18]=0; D_84195208[arg0][0x19]=0; D_84195208[arg0][0x1D]=0; D_84195208[arg0][0x25]=0; D_84195208[arg0][0x2A]=0; D_84195208[arg0][0x1B]=0; (*other)[0x26]=0; (*other)[0x1B]=0; (*other)[0x11]&=0xFF7F; ((u8 *)D_841951F8[arg0])[6]=0; }
+void func_84126994(u8 arg0) { s32 offset; u8 **other; D_84195208[arg0][0x26]=0; D_84195208[arg0][0x27]=0; D_84195208[arg0][0x0D]=0; D_84195208[arg0][0x0E]=0; D_84195208[arg0][0x0F]=0; D_84195208[arg0][0x10]=0; D_84195208[arg0][0x11]=0; D_84195208[arg0][0x15]=0; offset=arg0<<2; offset=-offset; other=&D_84195208[1 - arg0]; /* PORT: the other side (was a 4-byte stride back from D_8419520C) */ D_84195208[arg0][0x18]=0; D_84195208[arg0][0x19]=0; D_84195208[arg0][0x1D]=0; D_84195208[arg0][0x25]=0; D_84195208[arg0][0x2A]=0; D_84195208[arg0][0x1B]=0; (*other)[0x26]=0; (*other)[0x1B]=0; (*other)[0x11]&=0xFF7F; ((u8 *)D_841951F8[arg0])[6]=0; PortRule_ScreensLeave(arg0); /* PORT: rule: Reflect and Light Screen */ }
 
 void func_84126A64(void) {
     D_84195208[0][0xD] &= 0xFF7F;
@@ -1263,6 +1269,16 @@ void BattleTurn_CheckMoveStatus(void) {
             D_84195200[D_841951BC][36] &= ~0x20;
         }
     }
+    if (PortRule_TrapHolds(D_841951BC)) { // PORT: rule: Wrap and similar moves
+        BattleRecord_AdvanceWriteSlot();
+        func_84136678(D_841951BC, -1);
+        func_84135B00(183); // "It was trapped!"
+        func_84124594(D_841951BC);
+        BattleRecord_AdvanceWriteSlot();
+        func_841264F0(D_841951BC);
+        func_841265D4();
+        return;
+    }
     if (D_84195208[D_841951BC][15] & 8) {
         BattleRecord_AdvanceWriteSlot();
         func_84136678(D_841951BC, -1);
@@ -1408,6 +1424,9 @@ void func_84127B00(void) {
     if (D_84195208[D_841951BC][0xF] & 7) {
         return;
     }
+    if (PortRule_TrapGoesOn(D_841951BC, D_841951C3)) { // PORT: rule: Wrap and similar moves
+        return;
+    }
     if (Port_Gags_MetronomeMode()) { // PORT: unlimited PP
         return;
     }
@@ -1445,6 +1464,8 @@ extern u8 D_841951BC;
 extern s8 D_841951C2;
 void BattleDamage_RollCriticalHit(void) {
     u8 stage;
+    u8 chance;    // PORT
+    s32 high = 0; // PORT: a Lucky Punch or a Stick
     D_841951D1 = 0;
     D_841951E4 = 0;
     if ((u8)D_841951C2 != 0) {
@@ -1453,11 +1474,13 @@ void BattleDamage_RollCriticalHit(void) {
         case 113:
             if (D_841951C5 == 30) {
                 stage = 2;
+                high = 1; // PORT
             }
             break;
         case 83:
             if (D_841951C5 == 105) {
                 stage = 2;
+                high = 1; // PORT
             }
             break;
         default:
@@ -1472,7 +1495,12 @@ void BattleDamage_RollCriticalHit(void) {
             }
             break;
         }
-        if (Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, func_84125080(), D_84185484[stage]) < D_84185484[stage]) { // PORT: replay steering
+        // PORT: rule: critical-hit chance
+        chance = PortRule_CriticalChance(D_84185484[stage], D_84195208[D_841951BC][0], D_84195208[D_841951BC][16] & 4,
+                                         high || func_84124EFC(D_841951BF, D_8418547C),
+                                         func_80063660(D_841951C5) == 73);
+        // PORT: replay steering; the cross-check's roll (src/port/xcheck.c)
+        if (Port_XcheckCriticalRoll(Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, func_84125080(), chance)) < chance) {
             D_841951D1 = 1;
             D_841951E4 = 1;
         }
@@ -1640,6 +1668,7 @@ void func_841284A4(void) {
     if (func_841282C0() != 0) return;
     if (func_84128354() != 0) { func_84128298(); return; }
     if (func_841283FC() != 0 || (D_84195208[D_841951BC][0x10] & 1) || D_841951C3 == 0x11 || D_84187020 != 0) return;
+    if (PortRule_TrapGoesOn(D_841951BC, D_841951C3)) return; // PORT: rule: Wrap and similar moves
     func_84128438();
     // PORT: a move of 100% accuracy the stages leave sure to hit (Bright Powder's cut comes next): a miss now tells the
     // viewer the target holds it (Port_EnhSureHitMissed, src/port/enhancements/battle_cards.c)
@@ -1647,9 +1676,10 @@ void func_841284A4(void) {
     if (func_80063660(D_841951C6) == 0x4D) { value = func_80063690(D_841951C6); if (D_841951C4 >= value) D_841951C4 -= value; else D_841951C4 = 0; }
     // PORT: the accuracy roll goes through the cross-check hook (PORT_XCHECK_HIT: every move hits; ares_ref's ARES_REF_HIT)
     if (PortCheat_SureHit(D_841951BC)) return; // PORT: cheat Your moves never miss (cheats_battle.c)
-    if (D_841951C4 != 0xFF && Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, func_84125080(), D_841951C4)) >= D_841951C4) {
+    if ((D_841951C4 != 0xFF || PortRule_SureMovesMiss()) && // PORT: rule: moves with 100% accuracy
+        Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, func_84125080(), D_841951C4)) >= D_841951C4) {
         func_84128298();
-        if (sureHit) Port_EnhSureHitMissed(D_841951BC, D_841951BD, D_841951C6); // PORT: Bright Powder worked it
+        if (sureHit && !PortRule_SureMovesMiss()) Port_EnhSureHitMissed(D_841951BC, D_841951BD, D_841951C6); // PORT: Bright Powder worked it
     }
 }
 
@@ -1834,6 +1864,7 @@ void func_84128CB8(void) {
         u8 *ptr = D_84195208[D_841951BD];
         if (ptr[0x10] & 0x40) {
             if (ptr[0x1D] < 0xFF) {
+                if (!PortRule_RageRaisesAttack(D_841951BD)) // PORT: rule: Rage
                 ptr[0x1D]++;
                 func_84136678(D_841951BD, -1);
                 func_84135B00(0x43);
@@ -1856,7 +1887,7 @@ void BattleCommand_014(void) {
     if (D_84195200[D_841951BD][36] != 0) {
         return;
     }
-    if ((D_841951D5 & 0x7F) == 0) {
+    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
         return;
     }
     if (func_84126390(D_841951BD, 3) != 0) {
@@ -2022,7 +2053,7 @@ void BattleCommand_018(void) {
                 D_84195200[D_841951BD][36] = 0;
             }
         } else {
-            if ((D_841951D5 & 0x7F) != 0 &&
+            if (PortRule_StatusMatchup(D_841951D5 & 0x7F) != 0 && // PORT: rule: types that avoid a status
                 ((u8)D_841951C1 == 0 || func_84126390(D_841951BD, (u8)D_841951C1) == 0) &&
                 func_80063660(D_841951C6) != 21 &&
                 D_841951D3 == 0 &&
@@ -2054,7 +2085,7 @@ void BattleCommand_019(void) {
     if (D_84195200[D_841951BD][0x24] != 0) {
         return;
     }
-    if ((D_841951D5 & 0x7F) == 0) {
+    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
         return;
     }
     if (((u8 *)D_841951F0)[0x9C4] == 2) {
@@ -2119,7 +2150,7 @@ void BattleCommand_019(void) {
 void BattleCommand_020(void) {
     if ((D_84195208[D_841951BD][16] & 0x10) == 0 &&
         D_84195200[D_841951BD][36] == 0 &&
-        (D_841951D5 & 0x7F) != 0 &&
+        PortRule_StatusMatchup(D_841951D5 & 0x7F) != 0 && // PORT: rule: types that avoid a status
         func_80063660(D_841951C6) != 24 &&
         D_841951D3 == 0 &&
         (((u8 *)D_841951F8[D_841951BD])[11] & 0x4) == 0) {
@@ -2246,6 +2277,7 @@ void func_84129E84(void) {
         D_84195208[D_841951BC][i + 0x1E] = 7;
         D_84195208[D_841951BD][i + 0x1E] = 7;
     }
+    PortRule_HazeClears(D_841951BC, D_841951BD); // PORT: rule: Haze
     func_84125734(D_841951BC);
     func_84125734(D_841951BD);
     func_841366C4(D_841951BC, -1);
@@ -2724,7 +2756,8 @@ void BattleAnim_Table_84185F10_015(void) {
 }
 
 void BattleCommand_040(void) {
-    if ((D_841951D5 & 0x7F) == 0 || func_84126390(D_841951BD, 3) != 0) {
+    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0 || // PORT: rule: types that avoid a status
+        func_84126390(D_841951BD, 3) != 0) {
         func_84136678(D_841951BD, -1);
         func_84135B00(102);
         if ((D_841951D5 & 0x7F) == 0) PortGlcExtra_AfterHit(1); // PORT: Earl
@@ -2773,7 +2806,7 @@ void BattleCommand_040(void) {
 }
 
 void BattleCommand_041(void) {
-    if ((D_841951D5 & 0x7F) == 0) {
+    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
         func_84136678(D_841951BD, -1);
         func_84135B00(102);
         PortGlcExtra_AfterHit(1); // PORT: Earl
@@ -3050,7 +3083,7 @@ void BattleAnim_Table_84185F10_027(void) {
     temp_v0 = D_84195208[D_841951BD];
     if ((temp_v0[0x1B] <= 0) && !(temp_v0[0x10] & 0x10)) {
         ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_1B =
-            (func_84125080() & 3) + 3;
+            PortRule_TrapTurns((func_84125080() & 3) + 3); // PORT: rule: Wrap and similar moves
         ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_1C = D_841951BF;
     }
 }
@@ -3584,7 +3617,7 @@ void BattleCommand_075(void) {
     u16 amount;
     u32 damage;
     u8 changed;
-    if (func_84126390(D_841951BC, 8) != 0) {
+    if (PortRule_CurseCurses(func_84126390(D_841951BC, 8) != 0)) { // PORT: rule: Curse
         if ((D_84195208[D_841951BD][15] & 0x60) != 0 ||
             (D_84195208[D_841951BD][16] & 0x10) != 0 ||
             (D_84195208[D_841951BD][13] & 0x2) != 0) {
@@ -3592,7 +3625,7 @@ void BattleCommand_075(void) {
         } else {
             BattleAnim_Table_84186004_076();
             D_84195208[D_841951BD][13] |= 0x2;
-            amount = func_8412676C(D_841951BC, 1);
+            amount = func_8412676C(D_841951BC, PortRule_CurseCostShift()); // PORT: rule: Curse
             damage = func_84126804(D_841951BC, amount);
             func_84136AF8(D_841951BC, -1, (s16)(-damage), 1);
             func_84136218(D_841951BC, 6);
@@ -3659,7 +3692,7 @@ s32 func_8412E220(void) {
     u8 value;
     if (func_84126374() != 0) {
         if (!(D_84195208[D_841951BC][0x10] & 0x10)) {
-            count = (0xFF >> D_84195208[D_841951BC][0x19]) & 0xFF;
+            count = PortRule_ProtectChance(D_84195208[D_841951BC][0x19]); // PORT: rule: Protect twice in a row
             if (count > 0) {
                 do {
                     value = Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, func_84125080(), count); // PORT: replay steering
@@ -3767,11 +3800,13 @@ void BattleCommand_079(void) {
 }
 
 void BattleCommand_080(void) {
-    if (((u8 *)D_841951F0)[2500] == 3) {
+    s32 blowing = ((u8 *)D_841951F0)[2500] == 3;
+    s32 turns = ((u8 *)D_841951F0)[2501];
+    if (blowing && !PortRule_SandstormAgain(turns, D_841951BC)) { // PORT: rule: Sandstorm
         func_84126BFC(D_841951BC);
     } else {
         ((u8 *)D_841951F0)[2500] = 3;
-        ((u8 *)D_841951F0)[2501] = 5;
+        ((u8 *)D_841951F0)[2501] = PortRule_SandstormTurns(blowing, turns, D_841951BC); // PORT: rule: Sandstorm
         func_84136218(D_841951BC, 6);
         func_84136218(D_841951BD, 5);
         func_841366C4(D_841951BC, -1);
@@ -3982,12 +4017,13 @@ void BattleDamage_AccumulateBaseDamage(void) {
     if (D_841951C3 == 7) D_841951CE >>= 1;
     if (D_841951CE == 0) D_841951CE++;
     if (((u8)D_841951C2) != 0) {
-        damage = ((D_841951D0 * 2 / 5 + 2) * ((u8)D_841951C2) * D_841951CC / D_841951CE) / 50;
+        const s32 level = PortRule_CriticalLevel(D_841951D0, D_841951D1 == 1); // PORT: rule: critical-hit damage
+        damage = ((level * 2 / 5 + 2) * ((u8)D_841951C2) * D_841951CC / D_841951CE) / 50;
         if (func_800636C0(D_841951C5, ((u8)D_841951C1)) != 0) {
-            damage *= func_80063690(D_841951C5) + 100;
+            damage *= PortRule_ItemBoost(func_80063690(D_841951C5)) + 100; // PORT: rule: items that boost a type
             damage /= 100;
         }
-        if (D_841951D1 == 1) {
+        if (D_841951D1 == 1 && PortRule_CriticalDoublesDamage()) { // PORT: rule: critical-hit damage
             damage <<= 1;
             if (damage >= 65536) damage = 65535;
         }
@@ -5104,7 +5140,7 @@ s32 Battle_ApplyResidualStatusDamage(u8 side) {
         func_84135B00(44);
         if (D_84195208[side][17] & 1) {
             D_84195208[side][20]++;
-            amount = (((unk_D_84195200 *)D_84195200[side])->unk_28 >> 4) * D_84195208[side][20];
+            amount = (((unk_D_84195200 *)D_84195200[side])->unk_28 >> PortRule_ToxicShift(4)) * D_84195208[side][20]; // PORT: rule: damage from Toxic
             func_84134CBC(side, 61);
         } else {
             amount = func_8412676C(side, 3);
@@ -5187,12 +5223,13 @@ void func_84131EAC(u8 arg0) {
 u8 BattleMove_GetCurrentPriority(u8 side) {
     u8 *table = D_8418545C;
     s32 effect = func_80062D20(((u8 *)D_841951F8[side])[1]);
-    if (((u8 *)D_841951F8[side])[1] == 233) return 0;
+    const u8 move = ((u8 *)D_841951F8[side])[1]; // PORT: rule: moves that go first or last, in the three returns
+    if (move == 233) return PortRule_Priority(0, move); // PORT: rule
     while (table[0] != 255) {
-        if (effect == table[0]) return table[1];
+        if (effect == table[0]) return PortRule_Priority(table[1], move); // PORT: rule
         table += 2;
     }
-    return 1;
+    return PortRule_Priority(1, move); // PORT: rule
 }
 
 extern u8 BattleMove_GetCurrentPriority(u8);
@@ -5355,7 +5392,7 @@ extern void BattleRecord_AdvanceWriteSlot(void);
 void func_841324EC(void) {
     s32 i;
     if (((u8 *)D_841951F0)[0x9C4]) {
-        ((u8 *)D_841951F0)[0x9C5] = (u8)(((u8 *)D_841951F0)[0x9C5] - 1);
+        ((u8 *)D_841951F0)[0x9C5] = PortRule_WeatherTurnPasses(((u8 *)D_841951F0)[0x9C4], ((u8 *)D_841951F0)[0x9C5]); // PORT: rule: Sandstorm
         if (((u8 *)D_841951F0)[0x9C5] > 0) {
             func_84136678(0, -1);
             switch (((u8 *)D_841951F0)[0x9C4]) {
@@ -5366,7 +5403,9 @@ void func_841324EC(void) {
             BattleRecord_AdvanceWriteSlot();
             if (((u8 *)D_841951F0)[0x9C4] == 3) {
                 for (i = 0; i < 2; ++i) {
-                    if (!(D_84195208[i][0xF] & 0x20) && func_84126390((u8)i, 5) == 0 && func_84126390((u8)i, 4) == 0 && func_84126390((u8)i, 9) == 0) {
+                    if (!(D_84195208[i][0xF] & 0x20) && // PORT: rule: Sandstorm
+                        PortRule_SandstormHurts(func_84126390((u8)i, 5) == 0 && func_84126390((u8)i, 4) == 0 && func_84126390((u8)i, 9) == 0,
+                                                ((u8 *)D_841951F0)[0x9C5], i)) {
                         func_84136A9C((u8)i, -1, (s16)(-func_84126804((u8)i, func_8412676C((u8)i, 3))), 1);
                         func_84136678((u8)i, -1);
                         func_8004C54C(0x1A, D_84195200[i] + 0x34);
@@ -5407,6 +5446,7 @@ void Battle_ApplyTrappingDamage(void) {
             func_84136678(side, -1);
             func_8004C54C(30, func_80062CE0(D_84195208[i][28]));
             D_84195208[i][27]--;
+            if (D_84195208[i][27] > 0 && !PortRule_TrapHurts()) continue; // PORT: rule: Wrap and similar moves
             if (D_84195208[i][27] > 0) {
             func_84136A9C(side, -1, (s16)-func_84126804(side, func_8412676C(side, 4)), 1);
                 func_84136218(side, 7);
@@ -5546,7 +5586,7 @@ void func_84132D44(void) {
     for (count = 0; count != 2; count++) {
         if ((D_84195200[count][0x24] & 0x20) != 0) {
             if (D_84195208[count][0x28] == 0) {
-                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, func_84125080(), 0x19) < 0x19) { // PORT: replay steering
+                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, func_84125080(), PortRule_ThawChance(0x19)) < PortRule_ThawChance(0x19)) { // PORT: replay steering; rule: thawing out
                     func_84136678(count, -1);
                     func_8004C54C(0x1C, D_84195200[count] + 0x34);
                     func_84136B9C(count, -1, 0);
@@ -5587,6 +5627,7 @@ void func_84132F34(void) {
     s32 i;
     u8 **record;
 
+    if (!PortRule_ScreensRunOut()) return; // PORT: rule: Reflect and Light Screen
     for (i = 0; i < 2; i++) {
         record = &D_841951F8[i];
         if ((*record)[0xB] & 8) {
@@ -5995,11 +6036,12 @@ s32 func_84134018(u8 arg0) {
     D_84195208[arg0][0xF] &= 0xFFF7;
     if (D_84195208[arg0][0xF] & 0x12) return 0;
     if (D_84195208[arg0][0xD] & 0x40) return 0;
+    if (PortRule_UserLockedIn(arg0)) return 0; // PORT: rule: Rage, Wrap and similar moves
     return 1;
 }
 
 // The engine asks for a side's action; for side 0 the turn's presentation is over and the command menu comes up.
-u8 func_84134098(u8 arg0) { u8 result; u16 index; if (arg0 == 0) Port_XcheckCommandStart(); /* PORT: battle cross-check, src/port/xcheck.c */ PortCheat_CureStatus(arg0); /* PORT: cheat Status always good (cheats_battle.c) */ result = 1; index = arg0 * 4; ((u8 *)D_841951F8[arg0])[0] = 0xFF; if (func_84134018(arg0)) { if (D_84195208[arg0][0xF] & 1) { D_84195208[arg0][0x18] = 0; D_84195208[arg0][0x19] = 0; D_84195208[arg0][0x1D] = 0; D_84195208[arg0][0x10] &= 0xFFBF; } } else { result = 0xC; D_84195208[arg0][0x18] = 0; D_84195208[arg0][0x19] = 0; D_84195208[arg0][0x1D] = 0; D_84195208[arg0][0x10] &= 0xFFBF; } return result; }
+u8 func_84134098(u8 arg0) { u8 result; u16 index; if (arg0 == 0) Port_XcheckCommandStart(); /* PORT: battle cross-check, src/port/xcheck.c */ PortCheat_CureStatus(arg0); /* PORT: cheat Status always good (cheats_battle.c) */ result = 1; index = arg0 * 4; ((u8 *)D_841951F8[arg0])[0] = 0xFF; if (func_84134018(arg0)) { if (D_84195208[arg0][0xF] & 1) { D_84195208[arg0][0x18] = 0; D_84195208[arg0][0x19] = 0; D_84195208[arg0][0x1D] = 0; D_84195208[arg0][0x10] &= 0xFFBF; } } else { result = 0xC; D_84195208[arg0][0x18] = 0; D_84195208[arg0][0x19] = 0; D_84195208[arg0][0x1D] = 0; if (!PortRule_RageLocksIn()) /* PORT: rule: Rage */ D_84195208[arg0][0x10] &= 0xFFBF; } return result; }
 
 void func_84134170(u8 arg0) {
     u8 **ptr = (u8 **)&D_841951F8[arg0];

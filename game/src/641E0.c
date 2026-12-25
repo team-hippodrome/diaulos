@@ -94,9 +94,9 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     return 0;
 }
 
-u8 func_8006397C(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098311[index * 22]; return 0; }
+u8 func_8006397C(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return PortRule_SpeciesType(D_80098311[index * 22], arg0, 0); /* PORT: rule: types of Pokémon */ return 0; }
 
-u8 func_800639C0(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098312[index * 22]; return 0; }
+u8 func_800639C0(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return PortRule_SpeciesType(D_80098312[index * 22], arg0, 1); /* PORT: rule: types of Pokémon */ return 0; }
 
 u8 func_80063A04(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098316[index * 22]; return 0; }
 
