@@ -354,6 +354,8 @@ else()
   set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp src/port/announcer_voice.cpp
     src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
 endif()
+# reads mod.json: nlohmann/json comes with libultraship, whose include paths the rest of port_os does without
+set_property(SOURCE src/port/move_show.cpp APPEND PROPERTY INCLUDE_DIRECTORIES $<TARGET_PROPERTY:libultraship,INTERFACE_INCLUDE_DIRECTORIES>)
 target_link_libraries(diaulos PRIVATE port_os diaulos_game port_os)
 if(WIN32)
   target_link_libraries(diaulos PRIVATE winmm ole32 sapi) # timeBeginPeriod (pacing.cpp)
