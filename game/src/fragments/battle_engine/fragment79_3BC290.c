@@ -53,8 +53,8 @@ void BattleCom_PlanBoomSelfKo(void *arg0, u8 arg1, u8 arg2) {
     }
     mon = info.mon;
     selected = ((u8 *)arg0 + arg1 * 2 + 4);
-    selected->unk1A[0] = mon->maxHp;
-    selected->unk1E[0] = mon->maxHp;
+    selected->unk1A[0] = mon->hp;
+    selected->unk1E[0] = mon->hp;
 }
 
 /* Simulates multi-hit moves (3 hits for 2-5 hit effect 0x1D, 2 hits for Double Kick/Bonemerang/Twineedle) through Substitute. */
