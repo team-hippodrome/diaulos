@@ -2792,7 +2792,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return c;
         };
         int c;
-        if (mEnhancementsPage == 5) return BattleRuleRows(lx, ry, cx, tx, right);
+        if (mEnhancementsPage == 5) return BattleRuleRows(lx, ry, cx, right);
         if (mEnhancementsPage == 4) { // Gags (GAGS.md's text): all off by default
             ry += Hint(lx, ry + 1, right - lx, 40, Tr("Joke \"enhancements\" that lighten up the mood."), Theme::text, gFonts.body) + 18;
             c = row(Tr("Baldtres"), "baldtres", Tr("Gives Moltres a clean shave. \"Oh god, why am I so bald\""),
@@ -3002,8 +3002,16 @@ class LauncherWindow : public Ship::GuiWindow {
         return ry;
     }
 
-    // Battle rules > Custom: every rule with its answers side by side, and below what the chosen one means and which
-    // games have it.
+    static constexpr float kRuleNameWidth = 236; // the first column, with its gap
+
+    // a battle rule's name and, below it, the question it answers; returns their height
+    float RuleName(const Port::Rule& info, float x, float y, float w) {
+        const float nameH = Hint(x, y + 4, w, 44, TrC("rule", info.title), Theme::text, gFonts.body);
+        return 4 + nameH + 2 + Hint(x, y + nameH + 6, w, 58, TrC("rule", info.question));
+    }
+
+    // Battle rules > Custom, laid out as Stadion's: every rule with its answers one below the other, the rule sets that
+    // have each beside it, and at the bottom what the chosen one means.
     float CustomRuleRows(float lx, float ry, float cx, float right) {
         auto rule = [](const char* text) { return TrC("rule", text); };
         std::vector<std::string> sets;
@@ -3011,6 +3019,7 @@ class LauncherWindow : public Ship::GuiWindow {
         Fit(lx, ry + 5, cx - lx - 8, Tr("Set all rules to"), gFonts.body);
         if (const int c = Choice("rule-all", sets, -1, cx, ry, 120); c >= 0) Port::SetAllRules(c);
         ry += 42;
+        const float ox = lx + kRuleNameWidth, sx = right - 196;
         std::string category;
         for (int r = 0; r < (int)Port::Rules().size(); r++) {
             const Port::Rule& info = Port::Rules()[r];
@@ -3020,26 +3029,36 @@ class LauncherWindow : public Ship::GuiWindow {
                 Text(lx, ry + 9, rule(info.category), gFonts.body, Theme::dim);
                 ry += 36;
             }
-            std::vector<std::string> labels;
-            for (const Port::RuleOption& o : Port::RuleOptions(r)) labels.push_back(rule(o.label));
+            const float nameH = RuleName(info, lx, ry, kRuleNameWidth - 16);
             const int chosen = Port::ChosenOption(r);
-            const float width = std::min(200.0f, (right - cx + 4) / (float)std::max<size_t>(3, labels.size()) - 4);
-            const float nameH = Hint(lx, ry + 4, cx - lx - 8, 44, rule(info.title), Theme::text, gFonts.body);
-            if (const int c = Choice(info.id, labels, chosen, cx, ry, width); c >= 0) Port::ChooseOption(r, c);
-            const Port::RuleOption& o = Port::RuleOptions(r)[chosen];
-            std::string from;
-            for (int s = 0; s < (int)sets.size(); s++) {
-                if (o.In(s)) from += (from.empty() ? "" : ", ") + sets[s];
+            const auto options = Port::RuleOptions(r);
+            float oy = ry;
+            ImGui::PushID(info.id);
+            for (int o = 0; o < (int)options.size(); o++) {
+                ImGui::PushID(o);
+                if (ColorButton(rule(options[o].label), ox, oy, sx - 10 - ox, 26, o == chosen ? 0x23406B : Theme::button,
+                                o == chosen ? 0x23406B : Theme::buttonHover)) {
+                    Port::ChooseOption(r, o);
+                }
+                ImGui::PopID();
+                std::string from;
+                for (int s = 0; s < (int)sets.size(); s++) {
+                    if (options[o].In(s)) from += (from.empty() ? "" : ", ") + sets[s];
+                }
+                const std::string lines = Wrap(gFonts.small, right - sx, from);
+                Hint(sx, oy + (lines.find('\n') == std::string::npos ? 7 : 1), right - sx, 26, from);
+                oy += 30;
             }
-            const float detailH = Hint(cx, ry + 31, right - cx, 44, from + ": " + rule(o.detail));
-            ry += std::max(nameH + 4, 31 + detailH) + 14;
+            ImGui::PopID();
+            oy += 1 + Hint(ox, oy + 1, right - ox, 44, rule(options[chosen].detail));
+            ry = std::max(ry + nameH, oy) + 18;
         }
         return ry;
     }
 
     // Enhancements > Battle rules (rules/rules.h): the rule sets, and what the chosen one changes. Its texts are
     // rules.json's, translated in translation/rules.csv.
-    float BattleRuleRows(float lx, float ry, float cx, float tx, float right) {
+    float BattleRuleRows(float lx, float ry, float cx, float right) {
         auto rule = [](const char* text) { return TrC("rule", text); };
         const int chosen = Port::ChosenRuleSet();
         ry += Hint(lx, ry + 1, right - lx, 60,
@@ -3082,9 +3101,10 @@ class LauncherWindow : public Ship::GuiWindow {
                 headed = true;
             }
             const Port::RuleOption& o = Port::RuleOptions(r)[option];
-            const float nameH = Hint(lx, ry, cx - lx - 8, 40, rule(Port::Rules()[r].title), Theme::text, gFonts.body);
-            const float labelH = Hint(cx, ry + 2, tx - cx - 12, 40, rule(o.label), Theme::text);
-            const float detailH = Hint(tx, ry + 2, right - tx, 60, rule(o.detail));
+            const float ox = lx + kRuleNameWidth, dx = ox + 180;
+            const float nameH = RuleName(Port::Rules()[r], lx, ry - 4, kRuleNameWidth - 16);
+            const float labelH = Hint(ox, ry + 2, dx - ox - 12, 40, rule(o.label), Theme::text);
+            const float detailH = Hint(dx, ry + 2, right - dx, 60, rule(o.detail));
             ry += std::max({ nameH, labelH, detailH }) + 14;
         }
         return ry;

@@ -27,6 +27,7 @@ struct Rule {
     const char* id;
     const char* category;
     const char* title;
+    const char* question;
     int firstOption, optionCount;
 };
 
