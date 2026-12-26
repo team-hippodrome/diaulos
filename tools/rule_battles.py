@@ -27,6 +27,7 @@ PINK_BOW = 104
 CUT, STRENGTH, SHARPEN = 15, 70, 159
 STUN_SPORE, HARDEN, BARRIER, SELFDESTRUCT, EXTREMESPEED, SPIKES = 78, 106, 112, 120, 245, 191
 ICE_PUNCH, RAPID_SPIN, SING, SUBSTITUTE = 8, 229, 47, 164
+COUNTER, ROCK_SMASH, HI_JUMP_KICK = 68, 249, 136
 CLEFAIRY, EEVEE, MARILL, ACID = 35, 133, 183, 51
 PIKACHU, GASTLY, UMBREON, SCIZOR, STEELIX, ONIX, TANGELA = 25, 92, 197, 212, 208, 95, 114
 FREEZE, BURN, PARALYSIS = 0x20, 0x10, 0x40
@@ -152,6 +153,7 @@ CASES = {
                       for s in [*range(1, 9), 112648, 434754, 966318]], {
         "one_to_three": lambda *p: {slept(b) for b in p} <= {1, 2, 3},
         "one_to_six": lambda *p: {slept(b) for b in p} <= {1, 2, 3, 4, 5, 6} and max(slept(b) for b in p) > 3,
+        "one_to_four": lambda *p: {slept(b) for b in p} == {1, 2, 3, 4},
         "one_to_three_even": lambda *p: {slept(b) for b in p} == {1, 2, 3},
         "zero_to_six": lambda *p: {slept(b) for b in p} <= {0, 1, 2, 3, 4, 5, 6} and max(slept(b) for b in p) > 3}),
     # String Shot lowers the paralysed Pokémon's Speed; Growl the burnt one's Attack
@@ -237,6 +239,7 @@ CASES = {
                                 Battle([TACKLE], [SPLASH], [FIRST], **NO_CRITICAL)], {
         "fixed": lambda a, b, c: damage(a) > damage(c) * 1.5 > damage(b, 2),
         "speed": lambda a, b, c: damage(b, 2) > damage(c) * 1.5 > damage(a),
+        "sixteenth": lambda a, b, c: min(damage(a), damage(b, 2)) > damage(c) * 1.5,
         "low": lambda a, b, c: damage(b, 2) > damage(c) * 1.4 > damage(a)}),
     # Level 100: twice the level is 1.95 times the damage, and 2 more after either
     "damage.critical_damage": ([Battle([CUT], [SPLASH], [FIRST], critical_roll=r) for r in (0, 255)], {
@@ -269,10 +272,11 @@ CASES = {
     # the computer's Pokémon is faster
     "order.priorities": ([Battle([PROTECT], [TACKLE], [FIRST]), Battle([SPLASH], [ROAR], [FIRST]),
                           Battle([QUICK_ATTACK], [TACKLE], [FIRST]),
-                          Battle([EXTREMESPEED], [QUICK_ATTACK], [FIRST])], {
-        "final": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 2],
-        "beta": lambda *p: [b.sides()[0] for b in p] == [2, 2, 1, 2],
-        "latest": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 1]}),
+                          Battle([EXTREMESPEED], [QUICK_ATTACK], [FIRST]), Battle([COUNTER], [ROAR], [FIRST])], {
+        "final": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 2, 2],
+        "beta": lambda *p: [b.sides()[0] for b in p] == [2, 2, 1, 2, 2],
+        "remakes": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 2, 1],
+        "latest": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 1, 1]}),
     # Curse still works on a Normal type as a Ghost move
     "moves.types": ([Battle([BITE], [SPLASH], [FIRST], species2=GASTLY),
                      Battle([CURSE], [SPLASH], [FIRST], species1=GASTLY, species2=EEVEE)], {
@@ -289,11 +293,16 @@ CASES = {
         # (from the first Wrap on; the target may have been faster)
         "holds": lambda *p: all(2 <= len(b.executed(1)) <= 5 and set(b.executed(1)) == {WRAP}
                                 and 2 not in b.sides()[b.sides().index(1):] for b in p[:4])}),
-    # Sing meets a Substitute
+    # Sing meets a Substitute. Rock Smash next to Hi Jump Kick: 20 and 85, 40 and 100, 40 and 130.
     "moves.numbers": ([Battle([RAPID_SPIN], [SPLASH], [FIRST], **NO_CRITICAL),
-                       Battle([SPLASH, SING], [SUBSTITUTE, SPLASH], [FIRST, SECOND])], {
-        "final": lambda a, b: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0,
-        "latest": lambda a, b: stage(a.orders()[1], 1, SPEED) == 1 and status(b.orders()[2], 2) != 0}),
+                       Battle([SPLASH, SING], [SUBSTITUTE, SPLASH], [FIRST, SECOND])]
+                      + [Battle([m], [SPLASH], [FIRST], species2=STEELIX, **NO_CRITICAL) for m in (ROCK_SMASH, HI_JUMP_KICK)], {
+        "final": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
+        and damage(c) < damage(d) * .27,
+        "remakes": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
+        and damage(c) > damage(d) * .36,
+        "latest": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 1 and status(b.orders()[2], 2) != 0
+        and damage(d) * .27 < damage(c) < damage(d) * .35}),
     # the first Tackle comes before Reflect
     "moves.screens": ([Battle([REFLECT, SPLASH], [TACKLE, 1], [FIRST] + [SECOND] * 5 + [FIRST], **NO_CRITICAL)], {
         "five_turns": lambda p: damage(p, 2, 1) < damage(p, 1, 1) * .7 < damage(p, 7, 1),

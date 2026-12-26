@@ -1,5 +1,6 @@
-// Battle rules: Scarlet and Violet's numbers for the moves and Pokémon of this game. Moves that those games do not have
-// are as in the last ones that did. The numbers are Pokémon Showdown's.
+// Battle rules: later games' numbers for the moves and Pokémon of this game. Scarlet and Violet's are Pokémon Showdown's,
+// and moves that those games do not have are as in the last ones that did. HeartGold and SoulSilver's are their decomp's
+// (files/poketool/waza); these games' base stats are still the ones of this game.
 #include "rule_answers.h"
 #include "moves.h"
 #include "pokemon.h"
@@ -14,9 +15,11 @@ extern u8 sBattleAttackerSide, sBattleDefenderSide, sBattleCurrentMoveId; // the
 
 // The effect is one of the engine's (its scripts, sMoveEffectCommandStreams). It changes where the side effect does: Acid lowers Special
 // Defense, Crunch Defense, Waterfall makes flinch and Low Kick does not.
-static const struct {
+typedef struct {
     u8 move, effect, power, accuracy, pp, chance; // accuracy and chance in percent
-} kMoves[] = {
+} MoveNumbers;
+
+static const MoveNumbers kMoves[] = {
     { RAZOR_WIND, 39, 80, 100, 10, 0 },         // Sun and Moon
     { SWORDS_DANCE, 50, 0, 100, 20, 0 },
     { FLY, 155, 90, 95, 15, 0 },
@@ -85,6 +88,31 @@ static const struct {
     { WHIRLPOOL, 42, 35, 85, 15, 0 },
 };
 
+// HeartGold and SoulSilver's. Low Kick's power goes by weight there; it is 60 here, as above.
+static const MoveNumbers kRemakesMoves[] = {
+    { RAZOR_WIND, 39, 80, 100, 10, 0 },
+    { FLY, 155, 90, 95, 15, 0 },
+    { VINE_WHIP, 0, 35, 100, 15, 0 },
+    { JUMP_KICK, 45, 85, 95, 25, 0 },
+    { DISABLE, 86, 0, 80, 20, 0 },
+    { ACID, 72, 40, 100, 30, 10 },
+    { LOW_KICK, 0, 60, 100, 20, 0 },
+    { ABSORB, 3, 20, 100, 25, 0 },
+    { MEGA_DRAIN, 3, 40, 100, 15, 0 },
+    { PETAL_DANCE, 27, 90, 100, 20, 0 },
+    { DIG, 155, 80, 100, 10, 0 },
+    { RECOVER, 32, 0, 100, 10, 0 },
+    { WATERFALL, 31, 80, 100, 15, 20 },
+    { HI_JUMP_KICK, 45, 100, 90, 20, 0 },
+    { SKY_ATTACK, 75, 140, 90, 5, 30 },
+    { FLASH, 23, 0, 100, 20, 0 },
+    { ZAP_CANNON, 6, 120, 50, 5, 100 },
+    { OUTRAGE, 27, 120, 100, 15, 0 },
+    { GIGA_DRAIN, 3, 60, 100, 10, 0 },
+    { CRUNCH, 69, 80, 100, 15, 20 },
+    { ROCK_SMASH, 69, 40, 100, 15, 50 },
+};
+
 static const u8 kSpecialMoves[] = {
     RAZOR_WIND, GUST, SONICBOOM, ACID, EMBER, FLAMETHROWER, WATER_GUN, HYDRO_PUMP, SURF, ICE_BEAM, BLIZZARD,
     PSYBEAM, BUBBLEBEAM, AURORA_BEAM, HYPER_BEAM, ABSORB, MEGA_DRAIN, SOLARBEAM, PETAL_DANCE, DRAGON_RAGE,
@@ -134,18 +162,28 @@ static s32 Latest(void) {
     return RULE_IS(MOVES_NUMBERS, LATEST) && Rules_ModeFollowsThem();
 }
 
-u8 PortRule_MoveNumber(u8 own, u8 move, s32 field) {
-    u32 i;
+static s32 Remakes(void) {
+    return RULE_IS(MOVES_NUMBERS, REMAKES) && Rules_ModeFollowsThem();
+}
 
-    if (!Latest()) return own;
-    for (i = 0; i < COUNT(kMoves); i++) {
-        if (kMoves[i].move != move) continue;
+u8 PortRule_MoveNumber(u8 own, u8 move, s32 field) {
+    const MoveNumbers* row = kMoves;
+    const MoveNumbers* end = kMoves + COUNT(kMoves);
+
+    if (Remakes()) {
+        row = kRemakesMoves;
+        end = kRemakesMoves + COUNT(kRemakesMoves);
+    } else if (!Latest()) {
+        return own;
+    }
+    for (; row < end; row++) {
+        if (row->move != move) continue;
         switch (field) {
-        case MOVE_EFFECT: return kMoves[i].effect;
-        case MOVE_POWER: return kMoves[i].power;
-        case MOVE_ACCURACY: return kMoves[i].accuracy * 255 / 100;
-        case MOVE_PP: return kMoves[i].pp;
-        case MOVE_CHANCE: return kMoves[i].chance * 255 / 100;
+        case MOVE_EFFECT: return row->effect;
+        case MOVE_POWER: return row->power;
+        case MOVE_ACCURACY: return row->accuracy * 255 / 100;
+        case MOVE_PP: return row->pp;
+        case MOVE_CHANCE: return row->chance * 255 / 100;
         }
     }
     return own;
@@ -177,7 +215,7 @@ void PortRule_ResumesPlay(void* pokemon) {
 // The save has this game's own PP, whatever the rules are: the PC shows a team too. (A saved Pokémon starts with the same
 // bytes as one in play, PP included.)
 void PortRule_SavePp(void* record) {
-    if (!Latest()) return;
+    if (!Latest() && !Remakes()) return;
     Port_Rules_KeepOwn(1);
     MaxPp(record);
     Port_Rules_KeepOwn(0);
@@ -232,7 +270,7 @@ u8 PortRule_Hits(u8 own) {
 }
 
 s32 PortRule_TripleKickHits(s32 own) {
-    return Latest() ? 3 : own;
+    return Latest() || Remakes() ? 3 : own;
 }
 
 // It doubles with each use: 40, 80, 160
@@ -241,7 +279,7 @@ s32 PortRule_FuryCutterMost(s32 own) {
 }
 
 s32 PortRule_Recoil(s32 own, s32 damage, s32 full_hp) {
-    if (!Latest()) return own;
+    if (!Latest() && !Remakes()) return own;
     return sBattleCurrentMoveId == DOUBLE_EDGE ? damage / 3 : sBattleCurrentMoveId == STRUGGLE ? full_hp / 4 : own;
 }
 

@@ -40,8 +40,14 @@ static u8 LatestPriority(u8 move) {
     return 6;
 }
 
+// HeartGold and SoulSilver's order differs only in these two.
+static u8 RemakesPriority(u8 move) {
+    return move == EXTREMESPEED ? 7 : move == TELEPORT ? 6 : LatestPriority(move);
+}
+
 u8 PortRule_Priority(u8 own, u8 move) {
     if (RULE_IS(ORDER_PRIORITIES, LATEST)) return LatestPriority(move);
+    if (RULE_IS(ORDER_PRIORITIES, REMAKES)) return RemakesPriority(move);
     if (!RULE_IS(ORDER_PRIORITIES, BETA)) return own;
     return move == QUICK_ATTACK || move == MACH_PUNCH ? 2 : move == COUNTER ? 0 : 1;
 }
