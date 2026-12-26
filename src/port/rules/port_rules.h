@@ -61,6 +61,7 @@ int32_t PortRule_AccuracyAt(int32_t own, int32_t accuracy, int32_t index); // in
 int32_t PortRule_SureMovesMiss(void);
 
 // types.c
+#define TYPE_FAIRY 10 // (a number that the games leave unused; the pictures of the others are not made for it: fairy_type.c)
 uint8_t* PortRule_TypeChart(uint8_t* own); // attacker, defender, times ten; ends with 0xFF
 uint8_t PortRule_SpeciesType(uint8_t own, uint8_t species, int32_t second);
 uint8_t PortRule_MoveType(uint8_t own, uint8_t move);

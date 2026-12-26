@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment11.h"
+#include "fairy_type.h" // PORT: the Fairy type of some battle rules
 
 extern Gfx *D_800D0510; // PORT: the display list head (was declared u32 here, which read half of the host pointer)
 
@@ -79,6 +80,8 @@ void Fragment11_SetClippedScissor(void *arg0, s16 arg1, s16 arg2, s16 arg3, s16 
 // PORT: func_8004C990 is declared in port_types.h
 void *func_81602940(s32 arg0) {
     switch (arg0) {
+    case TYPE_FAIRY: // PORT: only under battle rules that have it (src/port/fairy_type.c)
+        return Port_Fairy_Icon();
     case 7:
         return func_8004C990(0x14C, 0);
     case 26:
@@ -163,6 +166,8 @@ void *func_81602C68(arg0)
     s32 arg0;
 {
     switch (arg0) {
+    case TYPE_FAIRY: // PORT: as above
+        return (void *)Port_FairyColor;
     case 7:
         return D_8160BDF8;
     case 26:

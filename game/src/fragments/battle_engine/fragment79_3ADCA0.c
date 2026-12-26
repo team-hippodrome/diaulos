@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
+#include "fairy_type.h" // PORT: the Fairy type of some battle rules
 #include "DiaulosPort.h"
 #include "47580.h"
 #include "4CC20.h"
@@ -407,6 +408,10 @@ void func_8413F640(s16 arg0, s16 arg1, s32 arg2) {
     s32 temp_v0;
     s32 saved_index;
     u8 *temp_v0_2;
+    if ((arg2 & 0xFF) == TYPE_FAIRY) { // PORT: only under battle rules that have it (src/port/fairy_type.c)
+        Port_Fairy_DrawLabel(arg0, arg1);
+        return;
+    }
     temp_v0 = Type_IdToChartIndex(arg2 & 0xFF);
     if (temp_v0 != 0x12) {
         saved_index = temp_v0;
@@ -1261,6 +1266,11 @@ void func_84141BE0(u8 *arg0)
         }
         rgb = &D_84186F98[color * 3];
         ParticleGfx_SetPrimColor_fragment79(rgb[0], rgb[1], rgb[2], arg0[0x25]);
+        if (move != 0 && func_80062D98((u8) move) == TYPE_FAIRY) // PORT: as above; it has no colour in the table
+        {
+          Port_Fairy_SetColor(arg0[0x25]);
+          color = 0;
+        }
         func_8413F2A8((*((s16 *) (arg0 + 0xA))) + (*((s16 *) ((arg0 + (i * 4)) + 0x12))), (*((s16 *) (arg0 + 0xC))) + (*((s16 *) ((arg0 + (i * 4)) + 0x14))));
       }
     }

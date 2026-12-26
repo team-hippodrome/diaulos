@@ -44,6 +44,13 @@ int ChosenOption(int rule);
 void ChooseOption(int rule, int option);
 void SetAllRules(int ruleSet); // of the mix
 
+// The Fairy type is a switch of its own beside the rule sets: an option of pokemon.fairy in place of the chosen set's
+// (gRules.Fairy; bike's decision). Custom has the rule in its mix instead.
+int FairyRule(); // pokemon.fairy
+int FairyChartRule(); // damage.fairy_chart
+int ChosenFairy(); // -1: the rule set's own
+void ChooseFairy(int option);
+
 // The choice as one line of text: a rule set, or "custom", a rule set and the rules that differ from it ("custom crystal
 // sleep.length=one_to_three"; "custom" can be left out).
 // The setting holds this. PORT_RULES overrides it (and is then not saved).

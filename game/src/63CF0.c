@@ -2,6 +2,7 @@
 #include "63CF0.h"
 #include "4CC20.h"
 #include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
+#include "language_rom.h" // PORT: Port_GameTextString
 
 
 const u32 D_800A5090[1] = { 0 };
@@ -91,6 +92,7 @@ s32 Type_ChartIndexToId(s32 arg0) {
 // PORT: func_8004C874 is declared in port_types.h
 char *func_80063270(u8 arg0) {
     void *result; // PORT: a pointer (was 32-bit)
+    if (arg0 == TYPE_FAIRY) return (char *)Port_GameTextString("PORT_TYPE_FAIRY"); // PORT: only under battle rules that have it
     if (arg0 < 0x1C) {
         result = func_8004C874(0xC, D_80097FD8[Type_IdToChartIndex(arg0)]);
         if (result != 0) {

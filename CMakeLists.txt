@@ -237,6 +237,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/subtitles.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/battle_cards.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/fairy_type.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/card_models.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/memory_screen.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/glc_extra_trainers.c

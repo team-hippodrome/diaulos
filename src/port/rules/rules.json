@@ -161,6 +161,18 @@
       ]
     },
     {
+      "id": "damage.fairy_chart",
+      "category": "Damage",
+      "title": "Fairy's match-ups",
+      "question": "What is the Fairy type strong and weak against, if there are Fairy types?",
+      "options": [
+        { "id": "beta", "label": "The beta's of X and Y", "sets": ["stadium2", "crystal", "space_world_97"],
+          "detail": "Fairy types are weak to Fire, Ice and Steel, resist Fighting, Bug and Dark and are immune to Dragon." },
+        { "id": "final", "label": "The released games'", "sets": ["modern"],
+          "detail": "Fairy types are weak to Poison and Steel, resist Fighting, Bug and Dark and are immune to Dragon." }
+      ]
+    },
+    {
       "id": "moves.category",
       "category": "Damage",
       "title": "Physical or special",
@@ -332,10 +344,12 @@
       "title": "Types of moves",
       "question": "Which type do some moves have?",
       "options": [
-        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal", "modern"],
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal"],
           "detail": "Gold, Silver and Crystal's." },
         { "id": "beta", "label": "Nine are Normal", "sets": ["space_world_97"],
-          "detail": "Karate Chop, Bite, Sand-Attack, Pursuit, Mud-Slap, Spikes, Detect, Rain Dance and Sunny Day are Normal." }
+          "detail": "Karate Chop, Bite, Sand-Attack, Pursuit, Mud-Slap, Spikes, Detect, Rain Dance and Sunny Day are Normal." },
+        { "id": "latest", "label": "Curse is Ghost", "sets": ["modern"],
+          "detail": "Curse is a Ghost move, not of the ??? type." }
       ]
     },
     {
@@ -452,6 +466,20 @@
           "detail": "Gold, Silver and Crystal's." },
         { "id": "beta", "label": "17 are different", "sets": ["space_world_97"],
           "detail": "Scizor is Bug/Flying, Umbreon Poison, Houndoom Fire, Sneasel Dark, Girafarig Dark/Normal, Ho-Oh Flying, Snubbull Psychic and Sunflora Grass/Psychic, among others." }
+      ]
+    },
+    {
+      "id": "pokemon.fairy",
+      "category": "Pokémon",
+      "title": "Fairy types",
+      "question": "Are there Fairy types?",
+      "options": [
+        { "id": "none", "label": "None", "sets": ["stadium2", "crystal", "space_world_97"],
+          "detail": "There is no Fairy type." },
+        { "id": "as_later", "label": "13 Pokémon", "sets": ["modern"],
+          "detail": "The families of Clefairy, Jigglypuff, Togepi, Marill and Snubbull and Mr. Mime are Fairy types as in later games. Moonlight, Charm and Sweet Kiss are Fairy moves." },
+        { "id": "keep_normal", "label": "Keep Normal", "sets": [],
+          "detail": "13 Pokémon are Fairy types as in later games, but Cleffa, Clefairy, Clefable, Togepi, Snubbull and Granbull are Normal/Fairy, so their Normal moves stay as strong." }
       ]
     },
     {

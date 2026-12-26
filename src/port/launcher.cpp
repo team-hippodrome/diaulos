@@ -3058,10 +3058,23 @@ class LauncherWindow : public Ship::GuiWindow {
         ry += 36;
         ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Tr("Your own mix. Pick an answer for every rule below.")) + 16;
         if (chosen < 0) return CustomRuleRows(lx, ry, cx, right);
+        // the Fairy type, for any rule set
+        std::vector<std::string> fairies = { Tr("As the rules") };
+        for (const Port::RuleOption& o : Port::RuleOptions(Port::FairyRule())) fairies.push_back(rule(o.label));
+        Fit(lx, ry + 5, cx - lx - 8, rule(Port::Rules()[Port::FairyRule()].title), gFonts.body);
+        if (const int c = Choice("rule-fairy", fairies, Port::ChosenFairy() + 1, cx, ry, 120); c >= 0) Port::ChooseFairy(c - 1);
+        ry += 36;
+        const int fairy = Port::ChosenFairy() >= 0 ? Port::ChosenFairy() : Port::RuleOptionOf(Port::FairyRule(), chosen);
+        std::string about = rule(Port::RuleOptions(Port::FairyRule())[fairy].detail);
+        if (fairy != 0) { // (its first option: none)
+            const int chart = Port::FairyChartRule();
+            about += " " + std::string(rule(Port::RuleOptions(chart)[Port::RuleOptionOf(chart, chosen)].detail));
+        }
+        ry += Hint(cx, ry, right - cx, 70, about) + 16;
         bool headed = false;
         for (int r = 0; r < (int)Port::Rules().size(); r++) {
             const int option = chosen >= 0 ? Port::RuleOptionOf(r, chosen) : 0;
-            if (option == Port::RuleOptionOf(r, 0)) continue; // (as in Stadium 2)
+            if (option == Port::RuleOptionOf(r, 0) || r == Port::FairyRule() || r == Port::FairyChartRule()) continue;
             if (!headed) {
                 ImGui::GetWindowDrawList()->AddRectFilled(P(lx, ry), P(right, ry + 1), Hex(Theme::cardBorder));
                 Text(lx, ry + 10, Tr("What changes from Stadium 2"), gFonts.body, Theme::text);
