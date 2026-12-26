@@ -76,7 +76,7 @@ void PortRule_HazeClears(s32 user, s32 target) {
     status = D_84195200[target][STATUS];
     if (status != 0) {
         D_84195200[target][STATUS] = 0;
-        func_84136BEC(target, 0xFFFF, 0);
+        func_84136BEC(target, 60, 0); // on screen after 60 frames: Haze's animation has no hit to wait for (0xFFFF)
         D_84195208[target][FLAGS_D] &= ~1; // Nightmare
         if (status & (STATUS_SLEEP | STATUS_FREEZE)) {
             func_841566D0(target, D_841951F8[target][ACTIVE_SLOT], 0x20); // what the computer remembers of it
