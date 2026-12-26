@@ -2,43 +2,26 @@
 #include "fragment79.h"
 #include "DiaulosPort.h"
 #include "6E850.h"
+
 extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32 *, f32 *, f32 *); // PORT: declaration kept from the port branch (merge)
 
 extern f32 sqrtf(f32);
 extern f32 __sinf(f32);
 extern const f64 D_8418C780, D_8418C790;
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
-typedef struct TexturedRibbonSheetNode {
-    /* 0x00 */ f32 unk_00;
-    /* 0x04 */ u8 unk_04;
-    /* 0x08 */ f32 unk_08;
-    /* 0x0C */ Vec3f unk_0C;
-    /* 0x18 */ Vec3f unk_18;
-    /* 0x24 */ Vec3f unk_24;
-    /* 0x30 */ Vtx unk_30[2];
-} TexturedRibbonSheetNode;
-typedef struct TexturedRibbonSheet {
-    /* 0x000 */ s16 unk_000;
-    /* 0x002 */ s16 unk_002;
-    /* 0x004 */ s16 unk_004;
-    /* 0x006 */ s16 unk_006;
-    /* 0x008 */ s16 unk_008;
-    /* 0x00A */ Color_RGB8 unk_00A;
-    /* 0x010 */ f32 unk_010;
-    /* 0x014 */ f32 unk_014;
-    /* 0x018 */ Vtx* unk_018;
-    /* 0x01C */ char unk01C[0x1C];
-    /* 0x038 */ TexturedRibbonSheetNode unk_038[10];
-} TexturedRibbonSheet;
+
 extern Fragment79FlatGridState *sFlatGrid16Ptr;
 extern s16 sSwiftPoolEndFrame, sSwiftPoolFrameCount, sSwiftPoolPhase;
 extern struct TexturedRibbonSheet *sSwiftRibbonPoolPtr;
+
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Initializes the low-amplitude 16x16 ripple overlay mesh sFlatGrid16Ptr for Growl, Supersonic, and Kinesis. */
 void FlatGrid16_Initialize(s16 duration) {
     s32 row;
     s32 column;
     s16 texture_row;
-    Fragment79GridNode *node;
+    Trail40Node *node;
 
     sFlatGrid16Ptr->age = 0;
     sFlatGrid16Ptr->duration = duration;
@@ -59,6 +42,7 @@ void FlatGrid16_Initialize(s16 duration) {
     }
 }
 
+/* Recomputes the averaged unit surface normal at one node of the 16x16 FlatGrid16 mesh. */
 void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     f32 sum_x;
     f32 sum_y;
@@ -75,7 +59,7 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     f32 second_x;
     f32 second_y;
     f32 second_z;
-    Fragment79GridNode *node;
+    Trail40Node *node;
     s16 contribution_count;
 
     node = &sFlatGrid16Ptr->nodes[row][column];
@@ -176,7 +160,8 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     }
 }
 
-void FlatGrid16_FillVertex(Fragment79GridNode* node, Vtx* vertex) {
+/* Copies one FlatGrid16 node position, UVs, scaled normal, and alpha into an N64 Vtx. */
+void FlatGrid16_FillVertex(Trail40Node* node, Vtx* vertex) {
     f32 normal_x;
     f32 normal_y;
     f32 normal_z;
@@ -198,8 +183,9 @@ void FlatGrid16_FillVertex(Fragment79GridNode* node, Vtx* vertex) {
     vertex->v.cn[3] = sFlatGrid16Ptr->alpha;
 }
 
+/* Updates fade alpha (capped at 80), low-amplitude radial sine waves (capped at 0.25), and normals for FlatGrid16. */
 s32 FlatGrid16_Update(void) {
-    Fragment79GridNode* node;
+    Trail40Node* node;
     s32 row;
     s32 column;
     s32 status;
@@ -255,6 +241,7 @@ s32 FlatGrid16_Update(void) {
     return 0;
 }
 
+/* Builds the camera-aligned model matrix placing the FlatGrid16 mesh 105 units in front of the active camera. */
 void FlatGrid16_BuildViewMatrix(void) {
     S1_unk_D_86002F34_00C *camera;
     f32 eye_x;
@@ -273,7 +260,7 @@ void FlatGrid16_BuildViewMatrix(void) {
     f32 offset_x;
 
     sFlatGrid16Ptr->matrix = Gfx_AllocDisplayList(sizeof(Mtx) * 1);
-    camera = BattleAnim_GetCameraContext();
+    camera = (Fragment79GridCamera *)BattleAnim_GetCameraContext();
 
     at_x = camera->unk_60.at.x;
     at_y = camera->unk_60.at.y;
@@ -306,10 +293,11 @@ void FlatGrid16_BuildViewMatrix(void) {
     Mtx_BuildTranslatedDirectionRotation(sFlatGrid16Ptr->matrix, eye_x, eye_y, eye_z, at_x, at_y, at_z);
 }
 
+/* Populates 256 vertices, binds RGBA16 texture sBattleAnimFlatGridTexture, and renders the 15x15 FlatGrid16 mesh. */
 Gfx* FlatGrid16_Draw(Gfx* display_list) {
     s32 row;
     s32 column;
-    Fragment79GridNode* node;
+    Trail40Node* node;
     s32 triangle_parity;
     Vtx* vertex;
     s32 index;
@@ -359,6 +347,7 @@ Gfx* FlatGrid16_Draw(Gfx* display_list) {
     return display_list;
 }
 
+/* Resets all 14 TexturedRibbonSheet Swift star slots and their 10 trail nodes. */
 void TexturedRibbonSheet_Init(void) {
     TexturedRibbonSheet* record;
     TexturedRibbonSheetNode* node;
@@ -386,6 +375,8 @@ void TexturedRibbonSheet_Init(void) {
 
 extern void func_8007D454(void *, f32, f32, f32);
 extern Gfx sSwiftStarHeadDL[], sSwiftRibbonStripSetupDL[];
+
+/* Allocates one free TexturedRibbonSheet slot for a Swift star projectile with initial downward drift and target velocity. */
 void TexturedRibbonSheet_Start(f32 x, f32 y, f32 z, f32 velocity_x, f32 velocity_y, f32 velocity_z, u8 red, u8 green, u8 blue, u8 alpha,
                    f32 phase_step, s16 duration) {
     TexturedRibbonSheet* record;
@@ -448,6 +439,7 @@ void TexturedRibbonSheet_Start(f32 x, f32 y, f32 z, f32 velocity_x, f32 velocity
     }
 }
 
+/* Computes a rotated ribbon cross-section offset vector from angle arg0 and half-width arg2. */
 void TexturedRibbonSheet_Update(f32 arg0, f32 *arg1, f32 arg2) {
     f32 sp30[4][4];
     f32 angle = (arg0 * 360.0) / (f64)TWO_PI_F;
@@ -455,6 +447,7 @@ void TexturedRibbonSheet_Update(f32 arg0, f32 *arg1, f32 arg2) {
     guMtxXFMF(sp30, 0.0f, 0.0f, arg2, &arg1[0], &arg1[1], &arg1[2]);
 }
 
+/* Shifts cached trail vertices back one slot and advances a Swift star head through fall (phase 0) and launch (phase 1). */
 void TexturedRibbonSheet_UpdateRecord(TexturedRibbonSheet* arg0) {
     s32 i;
     s32 j;
@@ -503,6 +496,7 @@ void TexturedRibbonSheet_UpdateRecord(TexturedRibbonSheet* arg0) {
     }
 }
 
+/* Ticks all 14 TexturedRibbonSheet records and end-phase countdown, returning 0 while any remain active or -1 when done. */
 s32 TexturedRibbonSheet_IsComplete(void) {
     s32 index;
     s32 status;
@@ -544,6 +538,7 @@ s32 TexturedRibbonSheet_IsComplete(void) {
     return -1;
 }
 
+/* Renders each active Swift star display list sSwiftStarHeadDL and its 10-node trailing ribbon strip sSwiftRibbonStripSetupDL. */
 Gfx* TexturedRibbonSheet_Draw(Gfx* display_list) {
     s32 record_index;
     TexturedRibbonSheet* record;

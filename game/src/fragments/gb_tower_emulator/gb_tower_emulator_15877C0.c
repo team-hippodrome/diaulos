@@ -707,14 +707,21 @@ s32 func_81500F7C(GbEmuContext* emu, u8* dst, s32 bank) {
     s32 count;
     s32 j;
 
+#ifdef VERSION_JP
+    if (D_8152FC8B == 0) {
+        return 0;
+    }
+#endif
     if (bank == 0) {
         return bank;
+#ifndef VERSION_JP
     }
     if (D_8152FC8B == 0) {
         count = bank / 8 + 8;
         if ((D_8152FC8E == 0) || !(D_81530F70[count] & (1 << (bank & 7)))) {
             return 0;
         }
+#endif
     }
 
     entry = D_81530F6C[bank];
@@ -1929,8 +1936,10 @@ void func_81503F90(s32 tvType, s32 port, OSId thread_id, s32 thread_priority, OS
     func_8000B6C0(D_8152EA38[0], D_8152EA38[1]);
     D_81530F5C = (u8*)(((uintptr_t)D_8152EA64 + 0xF) & ~0xF);
     D_8152EA64 += 0x810;
+#ifndef VERSION_JP
     D_81530F70 = D_8152EA64;
     D_8152EA64 += 0x220;
+#endif
     D_81530F6C = (u16*)(((uintptr_t)D_8152EA64 + 0xF) & ~0xF);
     D_8152EA64 += 0x430;
 
@@ -2898,6 +2907,7 @@ static void GbTower_SwapBankTable(s32 first, s32 count) {
     }
 }
 
+#ifndef VERSION_JP
 s32 func_81506968(GbEmuContext* emu, s32 count) {
     u8* tail;
     u8* rec;
@@ -2986,6 +2996,7 @@ s32 func_81506968(GbEmuContext* emu, s32 count) {
     D_81530F6C[i + 0x80] = 0;
     return 0;
 }
+#endif
 
 
 void Cont_StartReadInputs(void);
@@ -3827,6 +3838,9 @@ void func_815093F8(u8* dst) {
 }
 
 void func_81509440(GbEmuClient* client) {
+#ifdef VERSION_JP
+    D_81530F74 = &D_81511088;
+#else
     switch (Game_GetLanguageMode()) {
         case 1:
             D_81530F74 = &D_8151109C;
@@ -3848,6 +3862,7 @@ void func_81509440(GbEmuClient* client) {
             D_81530F74 = &D_81511088;
             break;
     }
+#endif
     D_8152FC80 = 0;
     D_8152FC8C = client->unk_220C;
     switch (client->unk_220A) {
@@ -3878,8 +3893,8 @@ void func_81509440(GbEmuClient* client) {
         D_81531084 = D_8153107C + 0x100;
         D_81531088 = D_81531080 + 0x100;
     } else {
-        D_81531084 = D_8153107C + 0xB0;
-        D_81531088 = D_81531080 + 0xB0;
+        D_81531084 = D_8153107C + US_JP(0xB0, 0x90);
+        D_81531088 = D_81531080 + US_JP(0xB0, 0x90);
     }
     func_81506360();
     func_81503F90(osTvType, GbSave_GetActivePort(), 5, 0x50, &D_800CE100, client->partyIcons);

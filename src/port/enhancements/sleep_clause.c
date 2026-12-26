@@ -27,7 +27,7 @@ static int ActiveRow(u8 side) {
     intptr_t off;
 
     if (side > 1 || sBattleTeams[side] == NULL || sBattleActivePartyMons[side] == NULL) return -1;
-    off = sBattleActivePartyMons[side] - (sBattleTeams[side] + ROWS_OFFSET);
+    off = ((u8*)sBattleActivePartyMons[side]) - (((u8*)sBattleTeams[side]) + ROWS_OFFSET);
     if (off < 0 || off % ROW_SIZE != 0 || off / ROW_SIZE >= PARTY_ROWS) return -1;
     return (int)(off / ROW_SIZE);
 }
@@ -50,7 +50,7 @@ void Port_SleepClause_MoveSleep(u8 side) {
 }
 
 int Port_SleepClause_Blocks(u8 side) {
-    const u8* team = sBattleTeams[side];
+    const u8* team = (u8*)sBattleTeams[side];
     // a Showdown replay (replay_steer.c) was fought under Showdown's Sleep Clause Mod, whatever the option says
     const int ignoreRest = Port_Enh_SleepClauseIgnoresRestEnabled() || Port_ReplaySteer_Active();
     int i;

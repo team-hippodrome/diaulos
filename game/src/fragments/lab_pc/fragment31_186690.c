@@ -771,7 +771,11 @@ s8 *Text_CopyCharacterPrefix(s8 *output, s8 *input, s32 limit) {
     count = 0;
     for (destination = output; ; count++) {
         if (count >= limit || *input == 0) break;
+#ifdef VERSION_JP
+        if ((u8)*input >= 0x80) {
+#else
         if ((u8)*input >= 0x80 && Game_GetLanguageMode() == 0) {
+#endif
             width = 2;
         } else {
             width = 1;

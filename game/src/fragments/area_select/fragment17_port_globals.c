@@ -26,6 +26,6 @@ s32 D_8220EB94;
 
 // PORT: the animation cursors AreaSelect_InitScene gives six image nodes of the sSubMenuUiTree tree (sSubMenuIconCursor0, AC, B8, C4, D0, DC on the
 // N64, 0xC bytes each). The host cursor holds a pointer and is 0x10 bytes, so in the lifted block each one overran the
-// next and the last wrote a pointer over sMobileFlashStateAlias, the "mo_l" flash state: the flash ran at once, set D_8220EB90
+// next and the last wrote a pointer over sMobileFlashStateAlias, the "mo_l" flash state: the flash ran at once, set sMobileStadiumVisible
 // and showed the MOBILE STADIUM entry.
 unk_func_80050528 gFragment17ImageCursors[6];

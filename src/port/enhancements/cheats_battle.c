@@ -21,7 +21,7 @@
 #include "enhancements/cheats_battle.h"
 
 extern u32 Pokemon_CalculateStat(s32 stat, s32 species, u16 stat_exp, u16 level, u16 dvs); // game/src/615D0.c
-extern u8 sBattleSnapshotQueue[]; // the battle's records (30 of 0x280 bytes; byte 0x4D81: the record being written)
+// sBattleSnapshotQueue: the battle's records (30 of 0x280 bytes; byte 0x4D81: the record being written)
 
 // one line on stderr each time a cheat changes what happens (test runs check them; a battle prints a handful)
 #define CHEAT_LOG(...) fprintf(stderr, "[cheats] " __VA_ARGS__)
@@ -56,10 +56,10 @@ static s32 Cheat_SidePlayers(s32 side) {
     u8* team;
     s32 players;
 
-    if (side < 0 || side > 1 || sBattleContext == NULL || (team = sBattleTeams[side]) == NULL) {
+    if (side < 0 || side > 1 || sBattleContext == NULL || (team = (u8*)sBattleTeams[side]) == NULL) {
         return 0;
     }
-    if (team[TEAM_COM_LEVEL] != 0 || sBattleDemoMode[0] != 0 || sBattleContext[0x9C2] == 2) {
+    if (team[TEAM_COM_LEVEL] != 0 || sBattleDemoMode[0] != 0 || ((u8*)sBattleContext)[0x9C2] == 2) {
         return 0; // the COM; a replay; the title's demo battle
     }
     players = 1 << (team[TEAM_INPUT0] & 3);
@@ -88,8 +88,8 @@ int32_t PortCheat_ShieldDamage(int32_t side, uint16_t damage) {
     if (damage == 0 || !Cheat_OnFor(PORT_CHEAT_INFINITE_HP, side)) {
         return 0;
     }
-    CHEAT_LOG("Infinite HP: side %d took no damage (%d, HP %d/%d)\n", side, damage, *(u16*)(sBattleActivePartyMons[side] + 0x26),
-              *(u16*)(sBattleActivePartyMons[side] + 0x28));
+    CHEAT_LOG("Infinite HP: side %d took no damage (%d, HP %d/%d)\n", side, damage, *(u16*)(((u8*)sBattleActivePartyMons[side]) + 0x26),
+              *(u16*)(((u8*)sBattleActivePartyMons[side]) + 0x28));
     return 1;
 }
 
@@ -154,7 +154,7 @@ void PortCheat_CureStatus(int32_t side) {
     u8* st;
     u8 status;
 
-    if (!Cheat_OnFor(PORT_CHEAT_NO_STATUS, side) || (row = sBattleActivePartyMons[side]) == NULL || (st = sBattleActiveMons[side]) == NULL) {
+    if (!Cheat_OnFor(PORT_CHEAT_NO_STATUS, side) || (row = (u8*)sBattleActivePartyMons[side]) == NULL || (st = (u8*)sBattleActiveMons[side]) == NULL) {
         return;
     }
     status = row[ROW_STATUS];
@@ -179,7 +179,7 @@ void PortCheat_CureStatus(int32_t side) {
     st[ST_SUBSTATUS5] &= ~0x01;
     st[ST_TOXIC_COUNT] = 0;
     if (status != 0) {
-        sCureRecord[side] = sBattleSnapshotQueue[RECORD_WRITE];
+        sCureRecord[side] = ((u8*)&sBattleSnapshotQueue)[RECORD_WRITE];
     }
 }
 
@@ -200,7 +200,7 @@ void PortCheat_RecordPresented(int32_t index) {
 void PortCheat_BattleFrame(void) {
     s32 side;
 
-    if (sBattlePhase != PHASE_COMMAND || sBattleSnapshotQueue[RECORD_READ] != sBattleSnapshotQueue[RECORD_WRITE]) {
+    if (sBattlePhase != PHASE_COMMAND || ((u8*)&sBattleSnapshotQueue)[RECORD_READ] != ((u8*)&sBattleSnapshotQueue)[RECORD_WRITE]) {
         return;
     }
     for (side = 0; side < 2; side++) {
@@ -220,8 +220,8 @@ void PortCheat_BattleStart(void) {
 // stats the game's own formula (Pokemon_CalculateStat) gives for DVs 15 and stat exp 65535, or DVs 0 and stat exp 0.
 // HP stays as it is. Called before the game applies paralysis and burn to the battle stats.
 void PortCheat_InitStats(int32_t side) {
-    u8* row = sBattleActivePartyMons[side];
-    u8* st = sBattleActiveMons[side];
+    u8* row = (u8*)sBattleActivePartyMons[side];
+    u8* st = (u8*)sBattleActiveMons[side];
     s32 perfect;
     s32 minimum;
     s32 i;

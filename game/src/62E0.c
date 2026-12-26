@@ -47,6 +47,9 @@ void SoftReset_ClearLines640(u16* buf) {
     }
 }
 
+/* Fades the framebuffer's clear color to black over 16 steps after a reset
+ * request.
+ * pj64 (Dec 20 hunt on a382167): hit on Pre-NMI soft reset during Display_WaitForFrames. */
 void SoftReset_FadeFramebuffer(void) {
     if (D_800CE040 <= 15) {
         if (D_800CE040 == 0) {
@@ -68,6 +71,8 @@ void SoftReset_FadeFramebuffer(void) {
 
 extern void Sched_AddClient(void *);
 
+/* Soft reset thread: after a pre-NMI, clears or fades the framebuffer for 16
+ * retraces, then blanks the screen. */
 void SoftReset_ThreadMain(UNUSED void *arg0) {
     f32 scale;
     struct_80001FE4 *temp_v0;

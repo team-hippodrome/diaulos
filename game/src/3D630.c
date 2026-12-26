@@ -3,6 +3,8 @@
 extern u8 D_801261B1; // PORT: declaration kept from the port branch (merge)
 
 
+/* Packs a descriptor's sixteen color and alpha mux selectors into one
+ * gDPSetCombine command. Same as Stadium 1's GeoRender_SetCombineMode. */
 void GeoRender_SetCombineMode(Gfx* arg0, S1_arg1_func_81407874_014_000_010* arg1) {
     gDPSetCombine(arg0++,
                   GCCc0w0(arg1->unk_00, arg1->unk_02, arg1->unk_04, arg1->unk_06) | GCCc1w0(arg1->unk_08, arg1->unk_0A),
@@ -11,6 +13,9 @@ void GeoRender_SetCombineMode(Gfx* arg0, S1_arg1_func_81407874_014_000_010* arg1
                       GCCc1w1(arg1->unk_09, arg1->unk_0C, arg1->unk_0E, arg1->unk_0B, arg1->unk_0D, arg1->unk_0F));
 }
 
+/* Emits the color combiner for material combine mode arg1 from the table D_80094AAC through GeoRender_SetCombineMode.
+ * When the primitive level arg2 is 0xFF the second cycle's alpha inputs become (0 - 0) * 0 + COMBINED. Called by
+ * GeoRender_ApplyMaterialState. Operation fully determined by the body. */
 void GeoRender_SetCombineModeFromTable(Gfx *arg0, u8 arg1, u8 arg2) {
     S1_arg1_func_81407874_014_000_010 local;
     local = D_80094AAC[arg1];
@@ -20,6 +25,9 @@ void GeoRender_SetCombineModeFromTable(Gfx *arg0, u8 arg1, u8 arg2) {
     GeoRender_SetCombineMode(arg0, &local);
 }
 
+/* Emits one gDPPipeSync per material change: only the first call after the
+ * sync flag D_801261A8 was cleared writes it. Same as Stadium 1's
+ * GeoRender_SyncMaterialState. */
 void GeoRender_SyncMaterialState(void) {
     Gfx *command;
     if (D_801261A8 == 0) {
@@ -46,6 +54,8 @@ void GeoRender_SetRenderMode(void) {
     }
 }
 
+/* Returns 1 for the material modes drawn without a texture (0, 5 and 10).
+ * GeoRender_SubmitMaterial skips GeoRender_BindTexture for them. */
 s32 GeoRender_IsUntexturedMode(s32 arg0) { s32 var_v1; if ((arg0 != 0) && (arg0 != 5) && (arg0 != 0xA)) { var_v1 = 0; } else { var_v1 = 1; } return var_v1; }
 
 void GeoRender_ApplyMaterialState(void) {
@@ -99,6 +109,9 @@ void GeoRender_SetPrimitiveColor(ScenePrimitiveColor *node) {
     }
 }
 
+/* Emits the combine mode from table D_80094AAC selected by the material, when it
+ * differs from the current one. Same role as Stadium 1's
+ * GeoRender_SetCombineTableEntry. */
 void GeoRender_SetCombineTableEntry(u8 *arg0) {
     if (((SceneMaterialState *)D_801263A8)->combineMode != arg0[0]) { // PORT: typed (was N64 offset 0x25)
         GeoRender_SyncMaterialState();
@@ -107,6 +120,9 @@ void GeoRender_SetCombineTableEntry(u8 *arg0) {
     }
 }
 
+/* Turns texturing off (gSPTexture with G_OFF) when the previous combine mode
+ * was textured, and forgets the bound textures. Stadium 1 has the same
+ * GeoRender_DisableTexture. */
 // PORT: typed through SceneMaterialState (were N64 offsets 0x25 and 0x18..0x20; on the host 0x20 is primitiveColor)
 void GeoRender_DisableTexture(s32 arg0) {
     if (GeoRender_IsUntexturedMode(((SceneMaterialState *)D_801263A8)->combineMode) == 0) {
@@ -193,6 +209,10 @@ void GeoRender_SelectMaterialSlot(s16 slot) {
     }
 }
 
+/* Selects the environment map of the material being submitted: sets D_801261B0.textureVariant to the material's byte
+ * unknown02 for texture formats 1-3, 7 and 0x84, otherwise to 0. GeoRender_SubmitMaterial then draws a material with a
+ * nonzero variant through GeoRender_EnableTextureGeneration, which loads the 32x32 reflection texture D_1000000 (variant 1)
+ * or D_10019D0 (variant 2) and turns on G_TEXTURE_GEN. Stadium 1's GeoRender_SetTextureMode tests format 6 instead of 7. */
 void GeoRender_SelectEnvMapVariant(s16 arg0) {
     if (((arg0 > 0) && (arg0 < 4)) || (arg0 == 0x84) || (arg0 == 7)) {
         D_801261B0.textureVariant = D_801261B0.unknown02;
@@ -201,6 +221,8 @@ void GeoRender_SelectEnvMapVariant(s16 arg0) {
     D_801261B0.textureVariant = 0;
 }
 
+/* Maps an opaque render layer to its translucent counterpart (1 -> 5, 2 -> 7, 3 -> 8, 4 -> 6) while the
+ * material alpha level is below 0xFF; otherwise returns arg0. */
 s16 GeoRender_ResolveRenderLayer(s16 arg0) {
     s16 value = arg0 & 0xF;
     s16 result = value;
@@ -251,6 +273,9 @@ void GeoRender_SubmitMaterial(s16 format, Mtx *matrix) {
     }
 }
 
+/* Calls display list `arg0` (translating fragment addresses) when geometry is
+ * being drawn, then reapplies the material state when `arg1` is set. Same as
+ * Stadium 1's GeoRender_SubmitDisplayList. */
 // PORT: arg0 is the display list (was s32), as Stadion's GeoRender_SubmitDisplayList
 void GeoRender_SubmitDisplayList(Gfx *arg0, s32 arg1) {
     if (D_800949A0 != 0 && !(D_801261A4 & 2) && D_801261B0.level > 0) { // PORT: D_801261B1 aliases D_801261B0.level

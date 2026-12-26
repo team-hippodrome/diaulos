@@ -4,10 +4,14 @@
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 
 
+/* Seeds the linear congruential generator read by Math_NextLcg. Mini-games
+ * seed it from osGetTime. */
 void Math_SeedLcg(u32 seed) {
     D_80124D50 = seed;
 }
 
+/* Advances the linear congruential generator (x * 0x19660D + 0x3C6EF35F) and
+ * returns the new state. */
 u32 Math_NextLcg(void) {
     D_80124D50 = D_80124D50 * 0x0019660D + 0x3C6EF35F;
     return D_80124D50;
@@ -91,6 +95,8 @@ Vec3f359A0 *Vec3f_CrossProduct(Vec3f359A0 *out, Vec3f359A0 *a, Vec3f359A0 *b) {
     return out;
 }
 
+/* Scales `arg0` to unit length in place and returns it. Same as Stadium 1's
+ * Vec3f_Normalize. */
 Vec3f35A10 *Vec3f_Normalize(Vec3f35A10 *arg0) {
     f32 scale = 1.0f / sqrtf((arg0->x * arg0->x) + (arg0->y * arg0->y) + (arg0->z * arg0->z));
     arg0->x *= scale; arg0->y *= scale; arg0->z *= scale; return arg0;
@@ -408,6 +414,9 @@ void MtxF_SetRotationAndScaledTranslation(MtxF *matrix, S1_Vec3f *position, S1_V
     matrix->mf[3][3] = 1.0f;
 }
 
+/* Builds a camera-facing matrix: the 3x3 part is the transpose of view matrix `a1`, each row scaled by
+ * the length of the matching axis of `a2` times `a4`, and the translation is point `a3` transformed by
+ * `a2`. Geo_NodeBillboard and Geo_NodeModelPart use it. Stadium 1 calls it MtxF_ApplyScaleTransform. */
 // PORT: a1..a3 are matrix and vector pointers (were s32)
 void MtxF_BuildBillboard(void *a0,void *a1,void *a2,void *a3,f32 a4){f32 r0,r1,r2; r0=sqrtf(((f32*)a2)[0]*((f32*)a2)[0]+((f32*)a2)[1]*((f32*)a2)[1]+((f32*)a2)[2]*((f32*)a2)[2])*a4;r1=sqrtf(((f32*)a2)[4]*((f32*)a2)[4]+((f32*)a2)[5]*((f32*)a2)[5]+((f32*)a2)[6]*((f32*)a2)[6])*a4;r2=sqrtf(((f32*)a2)[8]*((f32*)a2)[8]+((f32*)a2)[9]*((f32*)a2)[9]+((f32*)a2)[10]*((f32*)a2)[10])*a4;((f32*)a0)[0]=((f32*)a1)[0]*r0;((f32*)a0)[1]=((f32*)a1)[4]*r0;((f32*)a0)[2]=((f32*)a1)[8]*r0;((f32*)a0)[3]=0;((f32*)a0)[4]=((f32*)a1)[1]*r1;((f32*)a0)[5]=((f32*)a1)[5]*r1;((f32*)a0)[6]=((f32*)a1)[9]*r1;((f32*)a0)[7]=0;((f32*)a0)[8]=((f32*)a1)[2]*r2;((f32*)a0)[9]=((f32*)a1)[6]*r2;((f32*)a0)[10]=((f32*)a1)[10]*r2;((f32*)a0)[11]=0;((f32*)a0)[12]=((f32*)a2)[0]*((f32*)a3)[0]+((f32*)a2)[4]*((f32*)a3)[1]+((f32*)a2)[8]*((f32*)a3)[2]+((f32*)a2)[12];((f32*)a0)[13]=((f32*)a2)[1]*((f32*)a3)[0]+((f32*)a2)[5]*((f32*)a3)[1]+((f32*)a2)[9]*((f32*)a3)[2]+((f32*)a2)[13];((f32*)a0)[14]=((f32*)a2)[2]*((f32*)a3)[0]+((f32*)a2)[6]*((f32*)a3)[1]+((f32*)a2)[10]*((f32*)a3)[2]+((f32*)a2)[14];((f32*)a0)[15]=1;}
 
@@ -491,6 +500,8 @@ void MtxF_ScaleRows(MtxF* dest, MtxF* mtx, S1_Vec3f* s) {
     }
 }
 
+/* Writes the lengths of rows 0, 1 and 2 of the 4x4 float matrix arg0 (the scale along each local axis) to
+ * arg1[0..2]. Operation fully determined by the body. Geo_NodeShadow uses it. */
 void MtxF_GetAxisScales(f32 *arg0, f32 *arg1) {
     arg1[0] = sqrtf(arg0[0] * arg0[0] + arg0[1] * arg0[1] + arg0[2] * arg0[2]);
     arg1[1] = sqrtf(arg0[4] * arg0[4] + arg0[5] * arg0[5] + arg0[6] * arg0[6]);
@@ -535,6 +546,8 @@ void MtxF_BuildTransform(MtxF *arg0, S1_Vec3f *arg1, S1_Vec3s *arg2, S1_Vec3f *a
     MtxF_ScaleRows(arg0, &sp20, arg3);
 }
 
+/* Writes the distance from `arg0` to `arg1` and the pitch and yaw that point
+ * along it. Same as Stadium 1's Vec3f_CalculateDistanceAngles. */
 void Vec3f_CalculateDistanceAngles(S1_Vec3f *arg0, S1_Vec3f *arg1, f32 *arg2, s16 *arg3, s16 *arg4) {
     f32 dx; f32 dy; f32 dz;
     dx = arg1->x - arg0->x; dy = arg1->y - arg0->y; dz = arg1->z - arg0->z;
@@ -597,6 +610,8 @@ f32 Math_StepToF(f32 current, f32 target, f32 inc, f32 dec) {
     return current;
 }
 
+/* Reads signed bit field `arg1` of width `arg2` from a packed array of s16.
+ * Same as Stadium 1's PackedBits_ReadSigned. */
 s16 PackedBits_ReadSigned(s16* arg0, s32 arg1, s32 arg2) {
     S1_Vec2s_s32 spC;
     s16* temp_a3 = &arg0[(arg1 * arg2) / 16];

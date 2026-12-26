@@ -254,7 +254,6 @@ extern s16 D_88B05F6C;
 extern s32 GbTower_PollPortState(s32);
 extern void *func_88B04420(u16 arg0); // PORT: void * (was s32)
 
-extern s32 func_8005A228(s8);
 
 extern u8 GbSave_GetMysteryGiftPartnerCount(s32);
 extern s32 func_88B04A08(u16);
@@ -1235,18 +1234,21 @@ s32 func_88B041C4(u8 *arg0) {
     if (D_80087200->buttonsPressed & 0x8000) {
         *(u8 *)(arg0 + 0x208) = 6;
     }
-    if (arg0 == NULL) { } // FAKE: demotes arg0 in uopt's save-register walk; without it the diff score is 190
     while (1) {
         value = *(u8 *)(*(s16 *)(arg0 + 0x204) + ((u8 *)Port_HandleToPtr(*(u32 *)arg0)));
-        *(u8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = value;
+        *(s8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = value;
         *(s16 *)(arg0 + 0x204) += 1;
+#ifdef VERSION_JP
+        if (value >= 0x80) {
+#else
         if (value >= 0x80 && Game_GetLanguageMode() == 0) {
+#endif
             *(s8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = *(s8 *)(*(s16 *)(arg0 + 0x204) + ((u8 *)Port_HandleToPtr(*(u32 *)arg0)));
             *(s16 *)(arg0 + 0x204) += 1;
         } else if (value == 0x3C) {
             do {
                 value = *(u8 *)(*(s16 *)(arg0 + 0x204) + ((u8 *)Port_HandleToPtr(*(u32 *)arg0)));
-                *(u8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = value;
+                *(s8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = value;
                 *(s16 *)(arg0 + 0x204) += 1;
             } while (value != 0x3E);
         }

@@ -15,6 +15,8 @@ s32 GbSave_GetPortAvailability(s32 arg0);
 // PORT: main_pool_alloc is declared in main_pool.h
 
 
+/* Runs the Gym Leader Castle clear scene (fragment 1). Returns -1 in castle
+ * region 2, 0 when the player's Transfer Pak port is unavailable, else 1. */
 s32 GymLeaderCastle_RunClearScene(u8 *arg0) {
     s32 pad1; // FAKE: unreferenced stack slot 0x34; diff score 64 without it (42 without both pads).
     s32 sp30;
@@ -58,6 +60,11 @@ s32 GymLeaderCastle_RunClearScene(u8 *arg0) {
 }
 
 struct Func800675A0Source;
+/*
+ * Copies six Func80067454Copy records from the pointer at arg1 + 0x24 into arg0 and clears byte 0x240 of arg0.
+ * Called by GymLeaderCastle_RunMoveRelearner (same file).
+ * pj64 (Dec 20 hunt on a382167): hit unlocking Move Relearner after beating Elite 4 + Lance with a Gen 2 Crystal cart team, called from GymLeaderCastle_RunMoveRelearner+0x5C.
+ */
 void MoveRelearner_InitPartySelection(struct Func800675A0Source *arg0, void *arg1) {
     Func80067454Copy *dst;
     Func80067454Copy *src;
@@ -67,10 +74,14 @@ void MoveRelearner_InitPartySelection(struct Func800675A0Source *arg0, void *arg
     for (i = 0; i < 6; i++) {
         ((Func80067454Copy *)arg0)[i] = ((Func80067454Copy *)src)[i];
     }
-    ((u8 *)arg0)[0x240] = 0;
+    ((u8 *)arg0)[US_JP(0x240, 0x228)] = 0;
 }
 
 
+/* Fills the argument block arg0 of the move relearner scene (fragment 57) from the selection block arg1 that fragment 8
+ * filled: bytes 0x246 and 0x245 and the 0x60-byte record of the chosen Pokemon (index 0x244). Called by
+ * GymLeaderCastle_RunMoveRelearner between the two fragments.
+ * pj64 (Dec 20 hunt on a382167): hit selecting Crystal Kadabra in Move Relearner, called from GymLeaderCastle_RunMoveRelearner+0x114. */
 void MoveRelearner_BuildSceneArgs(Func800675A0Dest *arg0, Func800675A0Source *arg1) {
     arg0->value0 = arg1->value246;
     arg0->value2 = arg1->value245;
@@ -87,6 +98,8 @@ extern u8 fragment5_ROM_START[];
 // PORT: main_pool_pop_state is declared in main_pool.h
 extern void Audio_SetModeBlocking(s32, s32, s32);
 void MoveRelearner_InitPartySelection(Func800675A0Source *, void *);
+/* Runs the move relearner select screen (fragment 8) on a copy of the castle's
+ * party, then stores the selected Pokemon's record. */
 void GymLeaderCastle_RunMoveRelearner(void *arg0) {
     Func800675A0Source *sp2C;
     Func800675A0Dest *sp28;
@@ -126,6 +139,10 @@ void GymLeaderCastle_RunMoveRelearner(void *arg0) {
     main_pool_pop_state(0x777A7063);
 }
 
+/*
+ * Maps arg0 1-20 to arg0 + 4 (5-24); other values return 0.
+ * Called by func_800678CC and func_80067AE0 (same file).
+ */
 s32 func_80067800(s32 arg0) {
     s32 result = 0;
 
@@ -155,6 +172,11 @@ s32 func_80067800(s32 arg0) {
 }
 
 s32 func_80067800(s32);
+/*
+ * Reverse lookup of func_80067800: returns the i in 1-20 with func_80067800(i) == arg0, or 0 if none.
+ * Called by Game_State09_GymLeaderCastle (same file).
+ * pj64 (Dec 20 hunt on a382167): hit resuming a suspended Gym Leader Castle run, called from Game_State09_GymLeaderCastle+0xE4.
+ */
 s32 func_800678CC(s32 arg0) {
     s32 result;
     s32 i;
@@ -173,6 +195,11 @@ loop:
     return result;
 }
 
+/*
+ * Looks up a music bank (*arg1) and track (*arg2) for node arg0 with a switch (node 1 gives bank 0xA, track 0).
+ * Called by func_80067AE0 (same file). The PC port calls it for the gym castle music with node = gym - 4
+ * (PC port file src/port/debug_battle.c).
+ */
 void func_80067930(s32 arg0, s32 *arg1, s32 *arg2) {
     switch (arg0) {
     case 1:
@@ -260,6 +287,11 @@ void func_80067930(s32 arg0, s32 *arg1, s32 *arg2) {
     }
 }
 void func_80067930(s32, s32 *, s32 *);
+/*
+ * Calls BattleSetup_SetRoom with func_80067800(arg0), reads BattleSetup_GetModeCode and BattleSetup_GetRoom, calls BattleSetup_SetTrainerSet with them and
+ * BattleSetup_IsRound2(), then calls func_80067930(arg0, arg1, arg2).
+ * Called by Game_State09_GymLeaderCastle (same file).
+ */
 void func_80067AE0(s32 arg0, s32 *arg1, s32 *arg2) {
     u8 pad[8];
     s32 sp1C;
@@ -274,6 +306,11 @@ void func_80067AE0(s32 arg0, s32 *arg1, s32 *arg2) {
 
 s32 func_80067800();
 void func_80067930();
+/*
+ * Maps BattleSetup_GetCastleRegion(arg0): 1 -> 2, 2 -> 3, any other value -> 1.
+ * Called by Game_State09_GymLeaderCastle (same file).
+ * pj64 (Dec 20 hunt on a382167): hit resuming a suspended Gym Leader Castle run, called from Game_State09_GymLeaderCastle+0x104.
+ */
 s32 func_80067B48(s32 arg0) {
     s32 result;
 
@@ -311,6 +348,9 @@ void Game_SetState(s32);
 void StadiumSelect_SetLastDestination(s32);
 s32 func_8006B7D8(s32 value); // PORT: (6AA80.c) the continues count
 
+/* Game state 9: the Gym Leader Castle. Runs the castle screens, team entry,
+ * battle prep, battle order select, the battles and the clear scene in a loop
+ * until the player leaves. */
 void Game_State09_GymLeaderCastle(void) {
     s32 state;
     s32 temp_v0;
@@ -327,7 +367,7 @@ void Game_State09_GymLeaderCastle(void) {
     s32 sp2B4;
     s32 sp2B0;
     u8 sp288[0x28];
-    u8 sp78[0x210];
+    u8 sp78[US_JP(0x210, 0x1F8)];
     s32 sp74;
     u16 sp72;
     SceneConfig67B8C config;

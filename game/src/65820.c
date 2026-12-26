@@ -33,6 +33,9 @@ void* Fragment_Load(s32, u8*, u8*);
 
 
 
+/* Returns `arg0`, or -16 (no valid state) when the cartridge halfword at ROM
+ * offset 0xE38 is not 0x828A while the PI is idle. Game_Thread passes every
+ * game state through it. */
 s32 Game_CheckRomSignature(s32 arg0) {
     OSIntMask mask = osSetIntMask(OS_IM_NONE);
 
@@ -46,29 +49,49 @@ s32 Game_CheckRomSignature(s32 arg0) {
     return arg0;
 }
 
-
+/* Returns the active Transfer Pak port D_80128BE0 (0-3), or -1 when none is set. Shared by every mode
+ * that reads a Game Boy cartridge (Pokemon Lab, Trade Machine, Mystery Gift, GB Tower). Stadium 1 has the
+ * same pair as GbSave_GetActivePort/SetActivePort. */
 s32 GbSave_GetActivePort(void) {
     return D_80128BE0;
 }
 
+/* Sets the active Transfer Pak port D_80128BE0 to `value` (0-3); returns 0 for an out-of-range port.
+ * Counterpart of GbSave_GetActivePort. */
 s32 GbSave_SetActivePort(s32 value) { s32 result = 0; if (value >= 0 && value < 4) { D_80128BE0 = value; result = 1; } return result; }
 
 
+/* Stores `arg0` in D_80128BE8 (read back by func_80064CC4). Game_State02_Run sets it from the area select result (+0x02) before entering state 14;
+ * func_80068B78 sets 0. While it is 0, BattleSetup_BuildPrepArgs (mode kinds 0x200/0x500, and 0x700 with +0x1B == 3) copies D_80128BEA into its output
+ * at +0xC, otherwise it writes -1; Game_State14_BattleNow turns it into -1 (0) or 1. Its meaning is not established.
+ * pj64: not called on the Poke Cup path into battle, so it is not a hook for every route into state 14. */
 void func_80064CB8(s32 arg0) {
     D_80128BE8 = arg0;
 }
 
 
+/*
+ * Returns the s16 global D_80128BE8.
+ * Called by Game_State14_BattleNow (//@src/69F70.c) and BattleSetup_BuildPrepArgs (//@src/6AA80.c).
+ */
 s16 func_80064CC4(void) {
     return D_80128BE8;
 }
 
 
+/* Stores `arg0` in D_80128BEA (read back by func_80064CDC). Game_State02_Run sets it from the area select result (+0x04) before entering state 14;
+ * func_80068B78 sets it from a 2-bit setup field (bf_05). BattleSetup_BuildPrepArgs copies it to its output at +0xC while D_80128BE8 is 0.
+ * Its meaning is not established.
+ * pj64: not called on the Poke Cup path into battle. */
 void func_80064CD0(s32 arg0) {
     D_80128BEA = arg0;
 }
 
 
+/*
+ * Returns the s16 global D_80128BEA.
+ * Called by BattleSetup_BuildPrepArgs (//@src/6AA80.c).
+ */
 s16 func_80064CDC(void) {
     return D_80128BEA;
 }
@@ -92,6 +115,7 @@ s32 Fragment_LoadAndCall(s32 arg0, void* romStart, void* romEnd, uintptr_t arg3,
     return result;
 }
 
+/* Starts a controller read, waits for it and updates the controller states. */
 void Game_ReadInputs(void) { Cont_StartReadInputs(); Cont_ReadInputs(); func_80049ED0(); }
 
 extern void Display_ClearFramebufferLine(s32);
@@ -110,6 +134,9 @@ void Game_ShutdownAndLoadFragment(s32 arg0, s32 arg1) {
         fragment23_ROM_START, fragment24_ROM_START, (u32) arg0, (u32) arg1);
 }
 
+/* Empty. Called before a shutdown by Game_ShutdownAndLoadFragment and the pre-NMI handler. In Stadium 1
+ * the same call site reset the 64DD drive.
+ * pj64 (Dec 20 hunt on a382167): hit in scene "soft reset prenmi", called from Sched_HandlePreNMI+0x44. */
 void func_80064DF4(void) {
 }
 
@@ -121,6 +148,7 @@ s32 Game_GetState(void) {
 }
 
 
+/* Returns D_80128BE4, the game state that Game_SetState replaced at its last change. Game_State02_Run checks it for state 1. */
 s32 Game_GetPreviousState(void) {
     return D_80128BE4;
 }
@@ -282,7 +310,7 @@ void func_8006D240(void);
 void Game_ThreadInit(void) {
     __osSetFpcCsr(0x01000C01);
     Cont_SetupControllers();
-    func_80035140(1);
+    func_80035140(US_JP(1, 0));
     RomTable_Load();
     ResourceManager_LoadBootText();
     Font_LoadAnkTables();
@@ -294,6 +322,8 @@ void Game_ThreadInit(void) {
     main_pool_push_state(0x47414D45);
 }
 
+/* On the first call only: initializes the save data and scans every
+ * Transfer Pak port for Game Boy saves. */
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 void Game_InitSavesOnce(void) {
@@ -340,4 +370,7 @@ loop:
     goto loop;
 }
 
+/*
+ * Empty function. No caller found in code or data statically.
+ */
 void func_80065210(s32 arg0) { }

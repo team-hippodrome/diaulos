@@ -31,7 +31,7 @@ typedef struct WidgetTree {
     /* 0x2C */ WidgetTreeList *previous; // the previous frame's
 } WidgetTree; // size = 0x30 on the N64
 
-typedef struct { u8 unk_00[0x01]; u8 unk_01; u8 unk_02[0x5E]; } GbBoxEntry;
+typedef struct { u8 unk_00[0x01]; u8 unk_01; u8 unk_02[US_JP(0x5E, 0x5A)]; } GbBoxEntry;
 
 typedef struct { u8 data[0x90]; } GbPartyRecord;
 

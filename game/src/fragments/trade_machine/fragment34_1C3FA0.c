@@ -52,7 +52,7 @@ void func_88506AA8(void) {
     if ((D_88523010->values[4]) != -1) {
         temp_v1 = (D_88523010->values[0]);
         if (temp_v1 < 2) {
-            var_a0 = (temp_v1 * 0xA960) + &D_8850D6D8;
+            var_a0 = (temp_v1 * US_JP(0xA960, 0xA258)) + &D_8850D6D8;
         } else {
             var_a0 = ((D_88523010->values[1]) * 0xA960) + &D_8850D6D8;
         }
@@ -81,7 +81,7 @@ s32 func_88506B2C(void) {
     typedef struct {
         u8 count;
         u8 pad0C8D[3];
-        u8 data[0xA70];
+        u8 data[US_JP(0xA70, 0x9F8)];
     } Row;
     typedef struct {
         u8 pad0000[0xC88];
@@ -110,29 +110,29 @@ s32 func_88506B2C(void) {
         for (i = 0; i < 2; i++) {
             entries[i] = func_88500CF0(i);
             ctx[i] = fragment29_main(
-                D_8850D678[*(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960) * 20 + 1]);
-            if (*(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960 + 0xC89) == 0) {
+                D_8850D678[*(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)) * 20 + 1]);
+            if (*(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258) + 0xC89) == 0) {
                 handle = Deck_Open(
-                    0x20, *(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960), 0, 1);
+                    0x20, *(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)), 0, 1);
             } else {
                 handle = Deck_Open(
-                    0x21, *(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960),
-                    *(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960 + 0xC89) - 1, 1);
+                    0x21, *(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)),
+                    *(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258) + 0xC89) - 1, 1);
             }
             if ((entries[i][0x1E] & 1) == 0) {
                 GbSave_SetSeenOwnedBits(
-                    *(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960), entries[i][0],
+                    *(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)), entries[i][0],
                     *(u16 *)(entries[i] + 0x16), 3);
                 GbSave_SetSeenOwnedBits(
-                    *(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960),
-                    *(u8 *)((u8 *)&D_8850D6D8 + i * 0xA960 + 0xA958),
+                    *(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)),
+                    *(u8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258) + US_JP(0xA958, 0xA250)),
                     *(u16 *)(entries[i] + 0x16), 3);
             }
             Deck_WriteEntries(
-                ((State *)((u8 *)&D_8850D6D8 + i * 0xA960))
-                    ->rows[((State *)((u8 *)&D_8850D6D8 + i * 0xA960))->rowIndex].data,
-                ((State *)((u8 *)&D_8850D6D8 + i * 0xA960))
-                    ->rows[((State *)((u8 *)&D_8850D6D8 + i * 0xA960))->rowIndex].count,
+                ((State *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)))
+                    ->rows[((State *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)))->rowIndex].data,
+                ((State *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)))
+                    ->rows[((State *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258)))->rowIndex].count,
                 handle);
             Deck_Close(handle);
         }
@@ -144,16 +144,16 @@ s32 func_88506B2C(void) {
                 _bzero(&empty[i], 0x76);
                 if (ctx[i] == 0) {
                     handle = Deck_Open(
-                        0x25, ((s8 *)&D_8850D6D8)[i * 0xA960], 0, 0);
+                        0x25, ((s8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258)], 0, 0);
                     if (handle != 0) {
                         Deck_ReadEntries((u8 *)deckbuf[i], 6, handle);
                         Deck_Close(handle);
                     }
                 }
                 if (ctx[i] == 0 &&
-                    *(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960 + 0xC89) == 0) {
+                    *(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258) + 0xC89) == 0) {
                     selected[i] =
-                        &deckbuf[i][*(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960 + 0xC88)];
+                        &deckbuf[i][*(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258) + 0xC88)];
                 } else {
                     selected[i] = &empty[i];
                 }
@@ -164,7 +164,7 @@ s32 func_88506B2C(void) {
             for (i = 0; i != 2; i++) {
                 if (ctx[i] == 0) {
                     handle = Deck_Open(
-                        0x25, ((s8 *)&D_8850D6D8)[i * 0xA960], 0, 1);
+                        0x25, ((s8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258)], 0, 1);
                     if (handle != 0) {
                         Deck_WriteEntries((u8 *)deckbuf[i], 6, handle);
                         Deck_Close(handle);
@@ -173,7 +173,7 @@ s32 func_88506B2C(void) {
             }
         }
         for (i = 0; i != 2; i++) {
-            GbSave_RequirePakValid(((s8 *)&D_8850D6D8)[i * 0xA960]);
+            GbSave_RequirePakValid(((s8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258)]);
         }
     }
     if (D_88523010->values[0] < 2) {
@@ -195,7 +195,7 @@ s32 func_88506B2C(void) {
         if (i < D_88523010->values[1]) {
             continue;
         }
-        handle = (u8 *)(s32)(((s8 *)&D_8850D6D8)[i * 0xA960]);
+        handle = (u8 *)(s32)(((s8 *)&D_8850D6D8)[i * US_JP(0xA960, 0xA258)]);
         ptr = (u8 *)GbSave_CommitBoxes((s32)handle);
         if (ptr != 0) {
             ptr = (u8 *)GbSave_CommitMailAndGiftBlock((s32)handle);
@@ -457,14 +457,14 @@ void func_8850779C(void) {
 
     if (D_88523018.state != 0) {
         for (i = 0, pe = ents; i < 2; i++, pe++) {
-            *pe = ((Ent8850779C *)D_8850D678)[*(s8 *)((u8 *)&D_8850D6D8 + i * 0xA960)].b;
+            *pe = ((Ent8850779C *)D_8850D678)[*(s8 *)((u8 *)&D_8850D6D8 + i * US_JP(0xA960, 0xA258))].b;
         }
         gSPDisplayList(D_800D0510++, D_80094E38); // PORT: was GFXW with a (u32) cast
         q = D_8850D6E0; i = 0x91; do {
             gDPLoadTextureBlock(D_800D0510++, q, G_IM_FMT_RGBA, G_IM_SIZ_16b, 40, 40, 0, G_TX_CLAMP, G_TX_CLAMP,
                                 G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
             GfxRect_DrawTextured(i, 0x60, 0x40, 0x40, -16, -16, 0x280, 0x280, 0);
-            q += 0xA960;
+            q += US_JP(0xA960, 0xA258);
             i += 0x11C;
         } while (i < 0x2C9);
         i = 0; // FAKE: a use of i before the next loop keeps the `slti` loop test
@@ -491,11 +491,11 @@ void func_8850779C(void) {
             Font_SetLetterSpacing(1);
             for (j = 0, s2 = 0xC2; j != 3; j++, s2 += 0x1A) {
                 if (j != 0 || !(s3[0x1E] & 1)) {
-                    Font_PrintfAligned(k * 0x11C + 0x91, s2, 2, (const char *)Text_GetString(0x34, j + 0xD));
+                    Font_PrintfAligned(k * 0x11C + US_JP(0x91, 0xA9), s2, 2, (const char *)Text_GetString(0x34, j + 0xD));
                 }
             }
             Font_SetActive(8, 1);
-            s0 = (s16)(k * 0x11C + 0x97);
+            s0 = (s16)(k * 0x11C + US_JP(0x97, 0xAF));
             s2 = 0xA4;
             { u8 id = (s3[0x1E] & 1) ? 0xFD : s3[0]; Font_DrawString(D_8800687C, s0, s2, Species_GetName(id), 1); }
             s2 = (s16)(s2 + 0x1A);

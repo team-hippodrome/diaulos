@@ -1,12 +1,12 @@
 #include "global.h"
 #include "fragment79.h"
 
-
 extern void BattleCom_CalcMoveExecutionChance(u8 *, u8);
-extern void BattlePlan_UpdateMoveAccuracy(u8 *, u8);
 extern void BattleCom_PlanMoveDamageAndHeal(u8 *, u8);
 extern void BattleCom_ScoreMoveSecondaryEffect(u8 *, u8);
 extern void BattleEffects_PlanResidualDamage(u8 *, u8);
+
+/* Evaluates one side's execution chance, accuracy, damage/recovery, secondary effects, and residual damage for a branch. */
 void BattleCom_EvalSideTurnStep(u8 *arg0, u8 arg1) {
     BattleCom_CalcMoveExecutionChance(arg0, (u8)arg1);
     BattlePlan_UpdateMoveAccuracy(arg0, (u8)arg1);
@@ -16,18 +16,14 @@ void BattleCom_EvalSideTurnStep(u8 *arg0, u8 arg1) {
 }
 
 /* mkdraft:BattleCom_SimulateStayBranches begin */
-void BattlePlan_ApplyPursuitMultiplier(u8 *, u8);
+
 u8 BattleCom_PredictBestAttackMove(u8);
 u8 BattleCom_GetPredictedSwitchScore(void);
-void BattleCom_InitPlanBranchHeader(u8 *, u8);
 void BattleCom_ResolveStayTurnEffects(u8 *);
 void BattleCom_ApplySpikesSwitchDamage(u8 *, u8);
-void BattleCom_SimSwitchSideActiveMon(u8, u8);
-u8 BattleCom_GetDecidingSide(void);
-void BattleCom_PopSimSnapshot(void);
 
-
-void BattleCom_SimulateStayBranches(u8 *arg0) {
+/* Simulates a stay-in candidate across opponent-stay and (if likely) opponent-switch probability branches. */
+void BattleCom_SimulateStayBranches(unk_D_8419D7C0 *arg0) {
     u8 side;
     u8 other_side;
     u8 count;
@@ -67,10 +63,10 @@ void BattleCom_SimulateStayBranches(u8 *arg0) {
         BattleCom_PopSimSnapshot();
     }
 }
-/* mkdraft:BattleCom_SimulateStayBranches end */
 
-void BattleCom_SimulateStayCandidate(u8 *arg0) {
-    arg0[1] = 0;
+/* Resets branch count and runs stay-in turn simulation for a candidate move plan. */
+void BattleCom_SimulateStayCandidate(unk_D_8419D7C0 *arg0) {
+    arg0->unk_01 = 0;
     BattleCom_SimulateStayBranches(arg0);
 }
 
@@ -85,8 +81,8 @@ extern void BattleCom_CalcMoveExecutionChance(u8 *arg0, u8 arg1);
 extern void BattleCom_ApplySpikesSwitchDamage(u8 *plan, u8 side);
 extern void BattleCom_ScoreMoveSecondaryEffect(u8 *arg0, u8 arg1);
 
-
-void BattleCom_SimulateSwitchCandidate(u8 *arg0) {
+/* Simulates a switch-in candidate including forced-switch handling, voluntary switch incoming hit, Pursuit, Spikes, and next-turn exchange. */
+void BattleCom_SimulateSwitchCandidate(unk_D_8419D7C0 *arg0) {
     u8 side;
     u8 other;
     u8 *state;
@@ -99,11 +95,11 @@ void BattleCom_SimulateSwitchCandidate(u8 *arg0) {
 
     side = BattleCom_GetDecidingSide();
     other = (1 - side) & 0xFF;
-    arg0[1] = 0;
+    arg0->unk_01 = 0;
     BattleState_PushSnapshot();
-    if (arg0[0] & 4) {
+    if (arg0->unk_00 & 4) {
         state = BattleCom_AllocPlanBranch(arg0);
-        if (*(u16 *)(BattleCom_GetSimActiveMon(other) + 0x28) == 0) {
+        if (BattleCom_GetSimActiveMon(other)->hp == 0) {
             m1 = BattleCom_GetPredictedSwitchSlot();
             *(u8 *)((uintptr_t)state + (u32)other + 2) = m1;
             m2 = BattleCom_GetPredictedSwitchSlot();
@@ -132,9 +128,9 @@ void BattleCom_SimulateSwitchCandidate(u8 *arg0) {
         other_slot = (u8 *)((uintptr_t)(state = BattleCom_AllocPlanBranch(arg0)) + (u32)other);
     }
     if (((u8 *)sBattleContext)[0x9C5] == 1) {
-        ((u8 *)BattleCom_GetSimBattleState())[0x198] = 0;
+        BattleCom_GetSimBattleState()->unk_198 = 0;
     }
-    if (*(u16 *)(BattleCom_GetSimActiveMon(other) + 0x28) == 0) {
+    if (BattleCom_GetSimActiveMon(other)->hp == 0) {
         m3 = BattleCom_GetPredictedSwitchSlot();
         other_slot[2] = m3;
         m4 = BattleCom_GetPredictedSwitchSlot();
@@ -154,4 +150,5 @@ void BattleCom_SimulateSwitchCandidate(u8 *arg0) {
     BattleCom_ResolveSwitchTurnEffects(state);
     BattleCom_PopSimSnapshot();
 }
+
 /* mkdraft:BattleCom_SimulateSwitchCandidate end */

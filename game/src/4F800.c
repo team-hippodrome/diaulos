@@ -26,6 +26,8 @@ extern void _bzero(void *, s32);
 /* 0x80128128 */ u8 D_80128128[0x88];     // offset stack: (s16 x, s16 y) per depth
 
 
+/* Pushes draw origin (`arg0`, `arg1`) on the UI origin stack D_80128128 (index D_80128120, up to 32 entries; the previous top is copied up
+ * before the new top is written). func_8004EC5C pops it. Used by the UI node drawing in this file around child draws. */
 void UiNode_PushDrawOrigin(s32 arg0, s32 arg1) {
     s32 index;
     Pair4EC00G *entry;
@@ -99,18 +101,25 @@ void UiNode_DrawChildren(UiNode *arg0, s32 arg1, s32 arg2) {
     }
 }
 
+/*
+ * Adds the x and y fields of the Node_8004ECD4 at arg0 to arg1 and arg2, then calls UiNode_DrawChildren with the sums.
+ * Called by UiTree_Draw (same file).
+ */
 void func_8004EE04(UiNode *arg0, s32 arg1, s32 arg2) {
     arg1 += arg0->x;
     arg2 += arg0->y;
     UiNode_DrawChildren(arg0, arg1, arg2);
 }
 
+/* Copies the three RGB bytes of `arg1` to `arg0`. UiPanelNode_Draw uses it for panel colors. */
 void Color_CopyRGB(u8 *arg0, const u8 *arg1) {
     arg0[0] = arg1[0];
     arg0[1] = arg1[1];
     arg0[2] = arg1[2];
 }
 
+/* Packs the RGB bytes at `arg1` into an opaque RGBA5551 value at `arg0` (5 bits per channel, alpha bit set).
+ * UiPanelNode_Draw uses it for the panel fill color. */
 void Color_PackRGBA5551(u16 *arg0, u8 *arg1)
 {
   u8 r = arg1[0];
@@ -122,6 +131,9 @@ void Color_PackRGBA5551(u16 *arg0, u8 *arg1)
   *arg0 = (((r << 11) | (g << 6)) | (b << 1)) | 1;
 }
 
+/*
+ * Empty function. No caller found in code or data statically.
+ */
 void func_8004EE94(void) {
 }
 
@@ -493,6 +505,8 @@ void UiImageNode_DrawTiled(UiImageNode *node, s32 x, s32 y) {
     }
 }
 
+/* Draws an image node, unscaled or tiled, when it is visible, then its children.
+ * The node is held in D_800971F8 while it draws. */
 void UiImageNode_Draw(UiNode *base, s32 arg1, s32 arg2) {
     UiImageNode *arg0 = (UiImageNode *)base;
 
@@ -605,10 +619,14 @@ UiNode *func_80050428(UiNode *arg0, s32 arg1) {
     return result;
 }
 
+/* Returns the node in the tree whose four-character id (such as 'MSG0') equals
+ * `id`, or NULL. */
 UiNode *UiTree_FindNode(UiNode *arg0, s32 arg1) {
     return func_80050428(arg0, arg1);
 }
 
+/* Writes the screen origin of the node being drawn, or (0, 0) when no tree is
+ * being drawn. Node callbacks use it to draw at the node's position. */
 // PORT: v0 is the caller's; fragment44 reads it only as `r * 0` / an empty `if` (matching fakes).
 void UiTree_GetDrawOrigin(s16 *arg0) {
     if (D_800971F0 != NULL) {
@@ -620,10 +638,15 @@ void UiTree_GetDrawOrigin(s16 *arg0) {
     arg0[1] = 0;
 }
 
+/* Returns the alignment from the low four bits of a text node's alignment byte. */
 u8 UiText_GetAlignment(u8 arg0) {
     return arg0 & 0xF;
 }
 
+/*
+ * Initializes the struct at arg0: unk_00 = 0, unk_04 = 1, unk_08 = NULL.
+ * Called by UiImageNode_SetAnimationCursor (same file).
+ */
 // PORT: the cursor functions reach unk_func_80050528 / unk_func_800505AC through their fields (were N64 offsets and
 // a 32-bit animation address), as the decomp's current src/4F800.c does.
 void func_80050528(u8 *arg0) {
@@ -632,6 +655,7 @@ void func_80050528(u8 *arg0) {
     ((unk_func_80050528 *)arg0)->unk_08 = NULL;
 }
 
+/* Resets an animation cursor and attaches it to an image node. */
 void UiImageNode_SetAnimationCursor(UiImageNode *arg0, u8 *arg1) {
     if (arg0 != NULL) {
         func_80050528(arg1);
@@ -639,6 +663,7 @@ void UiImageNode_SetAnimationCursor(UiImageNode *arg0, u8 *arg1) {
     }
 }
 
+/* Starts the image node's animation cursor on `animation` from its first entry. */
 void UiImageNode_PlayAnimation(UiImageNode *arg0, void *arg1) {
     if (arg0 != NULL) {
         unk_func_80050528 *value = (unk_func_80050528 *)arg0->animation;
@@ -695,6 +720,8 @@ s32 UiAnimationCursor_Step(u8 *cursor) {
     return result;
 }
 
+/* Returns 1 when image node `arg0`'s animation cursor is on the last entry of its animation and on that entry's final frame, otherwise 0.
+ * Area select (Maiko's face, AreaSelect_MaikoFaceAnimNodeCb) and the Transfer Pak error screen check it. */
 s32 UiImageNode_IsAnimationOnLastFrame(UiImageNode *arg0) {
     s32 result = 0;
     unk_func_80050528 *value;
@@ -712,140 +739,6 @@ s32 UiImageNode_IsAnimationOnLastFrame(UiImageNode *arg0) {
 }
 
 // PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
-extern void Sched_InitClientQueue();
-extern void Sched_AddClient();
 // PORT: C-owned host pointers (were extern s32 D_801281B0 / D_801281B4)
 GbEmuClient *gGbEmuClient;
 GbAudioClient *gGbAudioClient;
-
-void GbTower_AudioThread(s32 arg0) {
-    CallbackThread_80050700 callback = (CallbackThread_80050700)Util_ConvertAddrToVirtAddr(D_815097B0);
-    __osSetFpcCsr(0x01000C01);
-    Sched_InitClientQueue(gGbAudioClient, 0, 1);
-    Sched_AddClient(gGbAudioClient);
-loop:
-    Sched_WaitClientQueue(gGbAudioClient);
-    if (gSched.shutdownCounter >= 0x15) {
-        goto loop;
-    }
-    callback(gGbAudioClient);
-    goto loop;
-}
-
-void GbTower_EmuThread(s32 arg0) {
-    CallbackThread_800507B8 callback1 = (CallbackThread_800507B8)Util_ConvertAddrToVirtAddr(D_81509440);
-    CallbackThread_800507B8 callback2 = (CallbackThread_800507B8)Util_ConvertAddrToVirtAddr(D_81509674);
-    __osSetFpcCsr(0x01000C01);
-    Sched_InitClientQueue(gGbEmuClient, 0, 1);
-    Sched_AddClient(gGbEmuClient);
-    callback1(gGbEmuClient);
-    osStartThread(&gGbAudioClient->thread);
-loop:
-    Sched_WaitClientQueue(gGbEmuClient);
-    if (gSched.shutdownCounter >= 0x15) {
-        goto loop;
-    }
-    callback2(gGbEmuClient);
-    goto loop;
-}
-
-// PORT: main_pool_alloc is declared in main_pool.h
-// PORT: main_pool_push_state is declared in main_pool.h
-// PORT: main_pool_pop_state is declared in main_pool.h
-
-// PORT: ResourceManager_Init is declared in port_types.h
-extern u8 *Icon_LoadForPokemon(u8 *, s32, u8 *);
-extern void func_8004C398(void);
-// Builds six 40-by-40 RGBA16 party-icon slots for the GB Tower state at +0x2204.
-// Deck_ReadEntries supplies the party records; Icon_LoadForPokemon renders each icon.
-//@src/615D0.c
-//@src/4CC20.c
-u8 *GbTower_LoadPartyIcons(void) {
-    u8 *result;
-    u8 *allocated;
-    s32 port;
-    u8 party[6][88];
-    u8 *handle;
-    s32 count;
-    s32 i;
-    u8 *cursor;
-
-    allocated = (u8 *)main_pool_alloc(19200, 0);
-    result = NULL;
-    if (allocated != NULL) {
-        port = GbSave_GetActivePort();
-        _bzero(allocated, 19200);
-        if (port != -1) {
-            main_pool_push_state(0x6769636E);
-            if (GbSave_LoadMainSaveBuffer(port) != 0) {
-                handle = Deck_Open(32, port, 0, 0);
-                count = Deck_ReadEntries(party[0], 6, handle);
-                Deck_Close(handle);
-                ResourceManager_Init(8);
-                cursor = allocated;
-                for (i = 0; i < count; i++) {
-                    Icon_LoadForPokemon(cursor, 0, party[i]);
-                    cursor += 3200;
-                }
-                func_8004C398();
-                result = allocated;
-            }
-            main_pool_pop_state(0x6769636E);
-        }
-    }
-    return result;
-}
-
-// PORT: main_pool_push_state is declared in main_pool.h
-// PORT: main_pool_alloc is declared in main_pool.h
-extern void Fragment_Load(s32, void *, void *);
-extern void *Font_OpenArchive(void);// PORT: as defined in game/src/47580.c
-// PORT: Font_GetFontAsset is declared in 47580.h
-
-// Same code as Pokemon Stadium's GbTower_Start (src/gb_tower_audio.c): allocates the
-// emulator state (D_801281B0) and audio thread (D_801281B4), loads the fragment at
-// 0x81500000, and starts both threads. GS takes both fonts from the archive returned
-// by Font_OpenArchive, stores GbTower_LoadPartyIcons's result at 0x2204, and keeps the poll mask
-// in D_801281B8.
-void GbTower_Start(void *arg0) {
-    void *archive;
-
-    main_pool_push_state(0x4742454D);
-    gGbEmuClient = main_pool_alloc(sizeof(GbEmuClient), 0);
-    gGbAudioClient = main_pool_alloc(sizeof(GbAudioClient), 0);
-    Fragment_Load((((u32)D_81500000 & 0x0FF00000) >> 20) - 0x10, D_15877A0, D_15B9B60);
-    archive = Font_OpenArchive();
-    gGbEmuClient->font1 = (u8 *)Font_GetFontAsset(archive, 1);
-    gGbEmuClient->font2 = (u8 *)Font_GetFontAsset(archive, 2);
-    gGbEmuClient->partyIcons = (u16 (*)[6][0x640])GbTower_LoadPartyIcons();
-    memcpy(&gGbEmuClient->buttonBindings, arg0, GB_EMU_CLIENT_LAUNCH_SIZE);
-    osCreateMesgQueue(&gGbEmuClient->queue, &gGbEmuClient->exitMesg, 1);
-    osCreateThread(&gGbAudioClient->thread, 10, GbTower_AudioThread, NULL,
-                   gGbAudioClient->stack + sizeof(gGbAudioClient->stack), 17);
-    osCreateThread(&gGbEmuClient->thread, 8, GbTower_EmuThread, NULL,
-                   gGbEmuClient->stack + sizeof(gGbEmuClient->stack), 15);
-    D_801281B8 = GbTower_SetPollMask(0);
-    osStartThread(&gGbEmuClient->thread);
-}
-
-
-void *GbTower_RecvExitMesg(void) {
-    void *sp1C;
-
-    osRecvMesg(&gGbEmuClient->queue, &sp1C, 1);
-    return sp1C;
-}
-
-extern void Sched_RemoveClient();
-// PORT: main_pool_pop_state is declared in main_pool.h
-void GbTower_Stop(void *arg0) {
-    memcpy(arg0, &gGbEmuClient->buttonBindings, GB_EMU_CLIENT_LAUNCH_SIZE);
-    GbTower_SetPollMask(D_801281B8);
-    osViBlack(1);
-    Display_ApplyPendingVideoMode();
-    Sched_RemoveClient(gGbEmuClient);
-    Sched_RemoveClient(gGbAudioClient);
-    osDestroyThread(&gGbEmuClient->thread);
-    osDestroyThread(&gGbAudioClient->thread);
-    main_pool_pop_state(0x4742454D);
-}

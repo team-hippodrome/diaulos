@@ -2,6 +2,11 @@
 #include "35D60.h"
 
 
+/*
+ * Returns the s32 at index arg0 of the table D_80094870 (no bounds check).
+ * Called by Save_InitAtBoot (//@src/517E0.c) and by func_82701300 and func_82701978
+ * (//@src/fragments/options/fragment22_14B090.c).
+ */
 s32 func_80035160(s32 index) { return D_80094870[index]; }
 
 void Audio_ThreadMain(void *unused) {
@@ -47,6 +52,9 @@ void Thread4_CreateThread(void) {
     osStartThread(&D_80122B20);
 }
 
+/* Runs one frame of audio updates by calling Audio_Update (src/226C0.c): pending player changes, sound events,
+ * deferred cries and announcer sounds, the announcer command queue and the move-sound fade timer, then
+ * AudioThread_ScheduleProcessCmds. Called by Audio_SetModeBlocking and on every frame advance in src/8470.c. */
 void Audio_UpdateFrame(void) {
     if (!Port_AudioEnabled()) { // PORT: see Audio_ThreadMain
         return;
@@ -73,6 +81,8 @@ s32 Audio_WaitForPendingTasks(void) {
     return completed;
 }
 
+/* Fades out all sequence players (Audio_FadeOutAll) over `arg0` scaled by
+ * field 0x10 of the current stage context, when one is active. */
 void Audio_FadeOutAllForStage(s32 arg0) {
     s32 value = arg0;
     void *entry = StageContext_GetCurrent();
