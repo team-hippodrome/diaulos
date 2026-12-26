@@ -202,22 +202,22 @@ extern s32 D_8691AB68[4];
 extern CleffaGame *D_8691AD58;
 
 /* PORT: pointers that were declared s32 / u8 (variables.h): host-wide now. */
-extern PokeIconList44300 *D_8690F9E0;     // the Pokémon icon list func_800437B4 builds (func_8004418C/func_80043A0C fill it)
-extern u8 *D_8690F9E4;                    // func_8004BA70(1)
+extern PokeIconList44300 *D_8690F9E0;     // the Pokémon icon list PokeIcon_CreateRenderList builds (PokeIcon_SetSlotPose/PokeIcon_SetSlotSpecies fill it)
+extern u8 *D_8690F9E4;                    // PokeIcon_LoadPoseTable(1)
 extern MinigameInstructions D_8690F9E8;   // N64: 0x38 bytes at 0x8690F9E8
 extern Fragment64PanelState D_8690FA20;   // N64: starts at 0x8690FA20
-extern UiNode *D_8690FAB0[4];             // func_8004EB58 of the scripts D_8690FAD0 (D_8690FAB0, +4, D_8690FAB8, D_8690FABC)
-extern UiNode *D_8690FAC0[4];             // func_8004EB58 of the scripts D_8690FAE0 (D_8690FAC0, D_8690FAC4, D_8690FAC8, D_8690FACC)
-extern void *D_8690FAD0[4];               // func_8004DC6C(130, 131, 125, 133)
-extern void *D_8690FAE0[4];               // func_8004DC6C(126, 129, 127, 128)
-extern void *D_8690FC94;                  // WidgetTree_RunMessagePanelSilent(pool, 0x75)
+extern UiNode *D_8690FAB0[4];             // UiScript_Build of the scripts D_8690FAD0 (D_8690FAB0, +4, D_8690FAB8, D_8690FABC)
+extern UiNode *D_8690FAC0[4];             // UiScript_Build of the scripts D_8690FAE0 (D_8690FAC0, D_8690FAC4, D_8690FAC8, D_8690FACC)
+extern void *D_8690FAD0[4];               // UiScript_Load(130, 131, 125, 133)
+extern void *D_8690FAE0[4];               // UiScript_Load(126, 129, 127, 128)
+extern void *D_8690FC94;                  // ModelLibrary_BuildFirstModel(pool, 0x75)
 extern void *D_8690FE3C;                  // ... 0x74
 extern void *D_8690FFE4;                  // ... 0x76
 extern void *D_86911290;                  // process_geo_layout(pool, D_8690E124)
 extern void *D_8691143C;                  // process_geo_layout(pool, D_8690E19C)
 extern void *D_86919020;                  // process_geo_layout(pool, D_8690E1D0)
-extern void *D_86919030[4];               // func_8004DFEC models, one per player
-extern void *D_86919CF0[4];               // WidgetTree_RunMessagePanelSilent(pool, 0x50, 0x64, 0x65, 0x66)
+extern void *D_86919030[4];               // ModelLibrary_BuildFirstTintedModel models, one per player
+extern void *D_86919CF0[4];               // ModelLibrary_BuildFirstModel(pool, 0x50, 0x64, 0x65, 0x66)
 
 /* PORT: the stage's pools, host-sized: a pool (F2684State) and the MinigameModelSlot array it hands out (0x14 and 0x18C
  * bytes per slot on the N64), the graph nodes (S1_GraphNode) the pooled models hang off, and the three model arrays. */

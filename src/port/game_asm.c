@@ -1,4 +1,4 @@
-// C versions of the functions the decomp keeps as handwritten assembly (game/src/unk_220C0.s and the decomp's
+// C versions of the functions the decomp keeps as handwritten assembly (game/src/libgsm/libgsm.s and the decomp's
 // hand_asm/), translated instruction by instruction. 32-bit wrapping arithmetic and arithmetic shifts are spelled
 // out where the MIPS code relies on them.
 #include "global.h"
@@ -79,17 +79,17 @@ void func_8001FC60(void* dst, const void* src) {
     }
 }
 
-// ---- game/src/unk_220C0.s: a GSM 06.10 full-rate speech decoder (RPE-LTP) -------------------------------------------
-// The state block (arg0 of func_800215B4 / func_80021834): s16 history[160] at 0 (the long-term predictor's past
+// ---- game/src/libgsm/libgsm.s: a GSM 06.10 full-rate speech decoder (RPE-LTP) -------------------------------------------
+// The state block (arg0 of Gsm_Long_term_synthesis_filtering / Gsm_Short_Term_Synthesis_Filter): s16 history[160] at 0 (the long-term predictor's past
 // residual, 120 old + 40 new samples), s32 v[8] at 0x140 (short-term synthesis filter), s16 msr at 0x164
 // (de-emphasis), s16 nrp at 0x166 (last valid lag), s16 LARpp[2][8] at 0x168 and the LARpp bank select at 0x188.
 
-// func_800214C0: RPE decoding of one sub-frame. xmaxc (arg0) gives exponent and mantissa (for xmaxc <= 7 from the
+// Gsm_RPE_Decoding: RPE decoding of one sub-frame. x_max_cr (arg0) gives exponent and mantissa (for x_max_cr <= 7 from the
 // table the code kept inline), the 13 pulses in xmc (arg2, s16[13]) are rescaled in place, and the 40-sample residual
 // erp (arg3) is built: zeros with the pulses at grid position Mc (arg1) and every third sample after it.
 static const s8 sRpeExpMant[8] = { (s8)0xC7, (s8)0xD7, (s8)0xE3, (s8)0xE7, (s8)0xF1, (s8)0xF3, (s8)0xF5, (s8)0xF7 };
 
-void func_800214C0(s16 xmaxc, s16 mc, void* xmcArg, s16* erp) {
+void Gsm_RPE_Decoding(s16 x_max_cr, s16 mc, void* xmcArg, s16* erp) {
     s16* xmc = xmcArg;
     s32 exp;
     s32 mant;
@@ -98,11 +98,11 @@ void func_800214C0(s16 xmaxc, s16 mc, void* xmcArg, s16* erp) {
     s32 round;
     s32 i;
 
-    if (xmaxc - 7 > 0) {
-        exp = (xmaxc - 8) >> 3;
-        mant = xmaxc & 7;
+    if (x_max_cr - 7 > 0) {
+        exp = (x_max_cr - 8) >> 3;
+        mant = x_max_cr & 7;
     } else {
-        s32 b = sRpeExpMant[xmaxc];
+        s32 b = sRpeExpMant[x_max_cr];
 
         exp = b >> 4;
         mant = b & 7;
@@ -126,11 +126,11 @@ void func_800214C0(s16 xmaxc, s16 mc, void* xmcArg, s16* erp) {
     }
 }
 
-// func_800215B4: long-term synthesis of one sub-frame. Lag nc (arg1, kept only when 40..120), gain index bc (arg2),
+// Gsm_Long_term_synthesis_filtering: long-term synthesis of one sub-frame. Lag nc (arg1, kept only when 40..120), gain index bc (arg2),
 // residual erp (arg3, s16[40]); the history shifts by 40 and the new 40 samples are written at history[120].
 static const u16 sLtpGain[4] = { 0x0CCD, 0x2CCD, 0x5333, 0x7FFF };
 
-void func_800215B4(void* stateArg, s16 nc, s16 bc, s16* erp) {
+void Gsm_Long_term_synthesis_filtering(void* stateArg, s16 nc, s16 bc, s16* erp) {
     s16* drp = stateArg;
     s16 nr = *(s16*)((u8*)stateArg + 0x166);
     s32 gain;
@@ -152,7 +152,7 @@ void func_800215B4(void* stateArg, s16 nc, s16 bc, s16* erp) {
     }
 }
 
-// func_80021834's LARp -> rp conversion (the code at 0x80021A6C), returning the 16-bit reflection coefficient
+// Gsm_Short_Term_Synthesis_Filter's LARp -> rp conversion (the code at 0x80021A6C), returning the 16-bit reflection coefficient
 static s32 LarpToRp(s32 larp) {
     s32 negative = 0;
     s32 v;
@@ -199,9 +199,9 @@ static s32 InterpolateLarp(s32 part, s32 cur, s32 prev) {
     }
 }
 
-// func_80021834: short-term synthesis filter and de-emphasis of a 160-sample frame: sr (arg1, s16[160]) through the
+// Gsm_Short_Term_Synthesis_Filter: short-term synthesis filter and de-emphasis of a 160-sample frame: sr (arg1, s16[160]) through the
 // 8-coefficient lattice into out (arg2, s16[160]), coefficients interpolated between the frame's LARpp sets.
-void func_80021834(void* stateArg, s16* srArg, s16* outArg) {
+void Gsm_Short_Term_Synthesis_Filter(void* stateArg, s16* srArg, s16* outArg) {
     u8* state = stateArg;
     const s16* sr = srArg;
     s16* out = outArg;
@@ -269,5 +269,5 @@ f32 func_8000B770(f32 x) {
     return __builtin_fabsf(x); // <math.h> here is the decomp's game/include/math.h
 }
 
-// func_80024974 (254A0.c) and func_86106784 (fragment49_code.c), which the decomp kept as hand assembly, are in C
+// Audio_PlayVoiceCue (254A0.c) and func_86106784 (fragment49_code.c), which the decomp kept as hand assembly, are in C
 // now; decomp PR #2783 matched both.

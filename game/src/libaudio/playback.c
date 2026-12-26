@@ -7,7 +7,7 @@
 
 // Same code as Majora's Mask AudioPlayback_InitSampleState, but Stadium 2 takes the note and its attributes (there
 // is no separate sample state list here), has no comb filter and always takes the given gain.
-void AudioNote_UpdateSynthesisParameters(Note *note, NoteAttributes *attrs) {
+void AudioPlayback_InitSampleState(Note *note, NoteAttributes *attrs) {
     s32 volume;
     NoteSampleState *sampleState;
     f32 volRight, volLeft;
@@ -20,7 +20,7 @@ void AudioNote_UpdateSynthesisParameters(Note *note, NoteAttributes *attrs) {
     StereoData stereoData;
     s32 stereoHeadsetEffects = note->playbackState.stereoHeadsetEffects;
 
-    AudioNote_SetResamplingRate(note, attrs->freqScale);
+    AudioPlayback_NoteSetResamplingRate(note, attrs->freqScale);
     velocity = attrs->velocity;
     pan = attrs->pan;
     targetReverbVol = attrs->targetReverbVol;
@@ -110,7 +110,7 @@ void AudioNote_UpdateSynthesisParameters(Note *note, NoteAttributes *attrs) {
 }
 
 // Same code as Majora's Mask AudioPlayback_SetFreqScale.
-void AudioNote_SetResamplingRate(Note *note, f32 freqScale) {
+void AudioPlayback_NoteSetResamplingRate(Note *note, f32 freqScale) {
     NoteSampleState *sampleState = &note->sampleState;
     f32 freqRatio;
 
@@ -133,14 +133,14 @@ void AudioNote_SetResamplingRate(Note *note, f32 freqScale) {
 }
 
 // Same code as Majora's Mask AudioPlayback_NoteInit.
-void func_80019CC0(Note *note) {
+void AudioPlayback_NoteInit(Note *note) {
     SequenceLayer *layer = note->playbackState.parentLayer;
 
     if (layer->adsr.decayIndex == 0) {
-        func_8001BE1C(&note->playbackState.adsr, layer->channel->adsr.envelope,
+        AudioEffects_InitAdsr(&note->playbackState.adsr, layer->channel->adsr.envelope,
                       &note->playbackState.adsrVolScaleUnused);
     } else {
-        func_8001BE1C(&note->playbackState.adsr, layer->adsr.envelope, &note->playbackState.adsrVolScaleUnused);
+        AudioEffects_InitAdsr(&note->playbackState.adsr, layer->adsr.envelope, &note->playbackState.adsrVolScaleUnused);
     }
     note->playbackState.status = 0;
     note->playbackState.adsr.action.s.status = 1; // ADSR_STATUS_INITIAL
@@ -148,7 +148,7 @@ void func_80019CC0(Note *note) {
 }
 
 // Same code as Majora's Mask AudioPlayback_NoteDisable.
-void func_80019D80(Note *note) {
+void AudioPlayback_NoteDisable(Note *note) {
     if (note->sampleState.bitField0.needsInit == TRUE) {
         note->sampleState.bitField0.needsInit = FALSE;
     }
@@ -163,8 +163,8 @@ void func_80019D80(Note *note) {
 }
 
 // Close to Majora's Mask AudioPlayback_ProcessNotes. Stadium 2 has no separate sample state list
-// (AudioNote_UpdateSynthesisParameters takes the note), no comb filter, and always takes the channel's gain.
-void func_80019DE4(void) {
+// (AudioPlayback_InitSampleState takes the note), no comb filter, and always takes the channel's gain.
+void AudioPlayback_ProcessNotes(void) {
     s32 playbackStatus;
     NoteAttributes *attrs;
     NoteSampleState *sampleState;
@@ -195,7 +195,7 @@ void func_80019DE4(void) {
                        (playbackState->priority >= 1)) {
                 // do nothing
             } else if (playbackState->parentLayer->channel->seqPlayer == NULL) {
-                func_8001C794(playbackState->parentLayer->channel);
+                AudioScript_SequenceChannelDisable(playbackState->parentLayer->channel);
                 playbackState->priority = 1;
                 playbackState->status = 1;
                 continue;
@@ -206,9 +206,9 @@ void func_80019DE4(void) {
                 goto out;
             }
 
-            func_8001A9B4(playbackState->parentLayer);
-            func_8001ADB4(&note->listItem);
-            func_8001AD74(&note->listItem.pool->decaying, &note->listItem);
+            AudioPlayback_SeqLayerNoteRelease(playbackState->parentLayer);
+            AudioList_Remove(&note->listItem);
+            AudioList_PushFront(&note->listItem.pool->decaying, &note->listItem);
             playbackState->priority = 1;
             playbackState->status = 2;
         } else if ((playbackState->status == 0) && (playbackState->priority >= 1)) {
@@ -221,18 +221,18 @@ void func_80019DE4(void) {
             if ((playbackState->status >= 1) || sampleState->bitField0.finished) {
                 if ((playbackState->adsr.action.s.status == 0) || sampleState->bitField0.finished) {
                     if (playbackState->wantedParentLayer != NO_LAYER) {
-                        func_80019D80(note);
+                        AudioPlayback_NoteDisable(note);
                         if (playbackState->wantedParentLayer->channel != NULL) {
-                            func_8001AE60(note, playbackState->wantedParentLayer);
-                            AudioVibrato_Init(note);
-                            func_8001BDF0(note);
-                            func_8001ADB4(&note->listItem);
-                            func_8001CB1C(&note->listItem.pool->active, &note->listItem);
+                            AudioPlayback_NoteInitForLayer(note, playbackState->wantedParentLayer);
+                            AudioEffects_InitVibrato(note);
+                            AudioEffects_InitPortamento(note);
+                            AudioList_Remove(&note->listItem);
+                            AudioList_PushBack(&note->listItem.pool->active, &note->listItem);
                             playbackState->wantedParentLayer = NO_LAYER;
                         } else {
-                            func_80019D80(note);
-                            func_8001ADB4(&note->listItem);
-                            func_8001CB1C(&note->listItem.pool->disabled, &note->listItem);
+                            AudioPlayback_NoteDisable(note);
+                            AudioList_Remove(&note->listItem);
+                            AudioList_PushBack(&note->listItem.pool->disabled, &note->listItem);
                             playbackState->wantedParentLayer = NO_LAYER;
                             goto skip;
                         }
@@ -240,9 +240,9 @@ void func_80019DE4(void) {
                         if (playbackState->parentLayer != NO_LAYER) {
                             playbackState->parentLayer->bit1 = TRUE;
                         }
-                        func_80019D80(note);
-                        func_8001ADB4(&note->listItem);
-                        func_8001CB1C(&note->listItem.pool->disabled, &note->listItem);
+                        AudioPlayback_NoteDisable(note);
+                        AudioList_Remove(&note->listItem);
+                        AudioList_PushBack(&note->listItem.pool->disabled, &note->listItem);
                         continue;
                     }
                 }
@@ -250,14 +250,14 @@ void func_80019DE4(void) {
                 if (playbackState->parentLayer != NO_LAYER) {
                     playbackState->parentLayer->bit1 = TRUE;
                 }
-                func_80019D80(note);
-                func_8001ADB4(&note->listItem);
-                func_8001CB1C(&note->listItem.pool->disabled, &note->listItem);
+                AudioPlayback_NoteDisable(note);
+                AudioList_Remove(&note->listItem);
+                AudioList_PushBack(&note->listItem.pool->disabled, &note->listItem);
                 continue;
             }
 
-            adsrVolumeScale = AudioAdsr_Update(&playbackState->adsr);
-            func_8001BCA4(note);
+            adsrVolumeScale = AudioEffects_UpdateAdsr(&playbackState->adsr);
+            AudioEffects_UpdatePortamentoAndVibrato(note);
             playbackStatus = playbackState->status;
             attrs = &playbackState->attributes;
             if ((playbackStatus == 1) || (playbackStatus == 2)) {
@@ -309,7 +309,7 @@ void func_80019DE4(void) {
             subAttrs.freqScale *= playbackState->vibratoFreqScale * playbackState->portamentoFreqScale;
             subAttrs.freqScale *= gAudioContext.audioBufferParameters.resampleRate;
             subAttrs.velocity *= adsrVolumeScale;
-            AudioNote_UpdateSynthesisParameters(note, &subAttrs);
+            AudioPlayback_InitSampleState(note, &subAttrs);
             sampleState->bitField1.bookOffset = bookOffset;
         skip:;
         }
@@ -317,7 +317,7 @@ void func_80019DE4(void) {
 }
 
 // Same code as Majora's Mask AudioPlayback_GetInstrumentTunedSample.
-TunedSample *func_8001A2CC(Instrument *instrument, s32 semitone) {
+TunedSample *AudioPlayback_GetInstrumentTunedSample(Instrument *instrument, s32 semitone) {
     TunedSample *tunedSample;
 
     if (semitone < instrument->normalRangeLo) {
@@ -331,13 +331,13 @@ TunedSample *func_8001A2CC(Instrument *instrument, s32 semitone) {
 }
 
 // Same code as Majora's Mask AudioPlayback_GetInstrumentInner.
-Instrument *func_8001A308(s32 fontId, s32 instId) {
+Instrument *AudioPlayback_GetInstrumentInner(s32 fontId, s32 instId) {
     Instrument *instrument;
 
     if (fontId == 0xFF) {
         return NULL;
     }
-    if (!func_80014190(fontId)) {
+    if (!AudioLoad_IsFontLoadComplete(fontId)) {
         gAudioContext.audioErrorFlags = fontId + 0x10000000;
         return NULL;
     }
@@ -354,13 +354,13 @@ Instrument *func_8001A308(s32 fontId, s32 instId) {
 }
 
 // Same code as Majora's Mask AudioPlayback_GetDrum.
-Drum *func_8001A3DC(s32 fontId, s32 drumId) {
+Drum *AudioPlayback_GetDrum(s32 fontId, s32 drumId) {
     Drum *drum;
 
     if (fontId == 0xFF) {
         return NULL;
     }
-    if (!func_80014190(fontId)) {
+    if (!AudioLoad_IsFontLoadComplete(fontId)) {
         gAudioContext.audioErrorFlags = fontId + 0x10000000;
         return NULL;
     }
@@ -380,13 +380,13 @@ Drum *func_8001A3DC(s32 fontId, s32 drumId) {
 }
 
 // Same code as Majora's Mask AudioPlayback_GetSoundEffect.
-SoundEffect *func_8001A4C0(s32 fontId, s32 sfxId) {
+SoundEffect *AudioPlayback_GetSoundEffect(s32 fontId, s32 sfxId) {
     SoundEffect *soundEffect;
 
     if (fontId == 0xFF) {
         return NULL;
     }
-    if (!func_80014190(fontId)) {
+    if (!AudioLoad_IsFontLoadComplete(fontId)) {
         gAudioContext.audioErrorFlags = fontId + 0x10000000;
         return NULL;
     }
@@ -394,7 +394,7 @@ SoundEffect *func_8001A4C0(s32 fontId, s32 sfxId) {
         gAudioContext.audioErrorFlags = ((fontId << 8) + sfxId) + 0x04000000;
         return NULL;
     }
-    // PORT: as in func_8001A3DC, the N64's range check of the list becomes a NULL check
+    // PORT: as in AudioPlayback_GetDrum, the N64's range check of the list becomes a NULL check
     if (gAudioContext.soundFontList[fontId].soundEffects == NULL) {
         return NULL;
     }
@@ -409,11 +409,11 @@ SoundEffect *func_8001A4C0(s32 fontId, s32 sfxId) {
 }
 
 // Same code as Majora's Mask AudioPlayback_SetFontInstrument (thread commands 0xE0-0xE2).
-s32 ResourceCatalog_SetEntry(s32 instrumentType, s32 fontId, s32 index, void *value) {
+s32 AudioPlayback_SetFontInstrument(s32 instrumentType, s32 fontId, s32 index, void *value) {
     if (fontId == 0xFF) {
         return -1;
     }
-    if (!func_80014190(fontId)) {
+    if (!AudioLoad_IsFontLoadComplete(fontId)) {
         return -2;
     }
     switch (instrumentType) {
@@ -441,7 +441,7 @@ s32 ResourceCatalog_SetEntry(s32 instrumentType, s32 fontId, s32 index, void *va
 
 // Same code as Majora's Mask AudioPlayback_SeqLayerDecayRelease without the comb filter. target: 6 = decay
 // (ADSR_STATUS_DECAY), 7 = release.
-void AudioLayer_DecayRelease(SequenceLayer *layer, s32 target) {
+void AudioPlayback_SeqLayerDecayRelease(SequenceLayer *layer, s32 target) {
     Note *note;
     NoteAttributes *attrs;
     SequenceChannel *channel;
@@ -522,35 +522,35 @@ void AudioLayer_DecayRelease(SequenceLayer *layer, s32 target) {
     }
 
     if (target == 6) {
-        func_8001ADB4(&note->listItem);
-        func_8001AD74(&note->listItem.pool->decaying, &note->listItem);
+        AudioList_Remove(&note->listItem);
+        AudioList_PushFront(&note->listItem.pool->decaying, &note->listItem);
     }
     (void)i;
 }
 
 // AudioPlayback_SeqLayerNoteDecay
-void func_8001A994(SequenceLayer *layer) {
-    AudioLayer_DecayRelease(layer, 6);
+void AudioPlayback_SeqLayerNoteDecay(SequenceLayer *layer) {
+    AudioPlayback_SeqLayerDecayRelease(layer, 6);
 }
 
 // AudioPlayback_SeqLayerNoteRelease
-void func_8001A9B4(SequenceLayer *layer) {
-    AudioLayer_DecayRelease(layer, 7);
+void AudioPlayback_SeqLayerNoteRelease(SequenceLayer *layer) {
+    AudioPlayback_SeqLayerDecayRelease(layer, 7);
 }
 
 // AudioList_InitNoteList
-void func_8001A9D4(AudioListItem *list) {
+void AudioList_InitNoteList(AudioListItem *list) {
     list->prev = list;
     list->next = list;
     list->u.count = 0;
 }
 
 // AudioList_InitNoteLists
-void func_8001A9E4(NotePool *pool) {
-    func_8001A9D4(&pool->disabled);
-    func_8001A9D4(&pool->decaying);
-    func_8001A9D4(&pool->releasing);
-    func_8001A9D4(&pool->active);
+void AudioList_InitNoteLists(NotePool *pool) {
+    AudioList_InitNoteList(&pool->disabled);
+    AudioList_InitNoteList(&pool->decaying);
+    AudioList_InitNoteList(&pool->releasing);
+    AudioList_InitNoteList(&pool->active);
     pool->disabled.pool = pool;
     pool->decaying.pool = pool;
     pool->releasing.pool = pool;
@@ -558,19 +558,19 @@ void func_8001A9E4(NotePool *pool) {
 }
 
 // AudioList_InitNoteFreeList
-void ResourcePool_InitLists(void) {
+void AudioList_InitNoteFreeList(void) {
     s32 i;
 
-    func_8001A9E4(&gAudioContext.noteFreeLists);
+    AudioList_InitNoteLists(&gAudioContext.noteFreeLists);
     for (i = 0; i < gAudioContext.numNotes; i++) {
         gAudioContext.notes[i].listItem.u.value = &gAudioContext.notes[i];
         gAudioContext.notes[i].listItem.prev = NULL;
-        func_8001CB1C(&gAudioContext.noteFreeLists.disabled, &gAudioContext.notes[i].listItem);
+        AudioList_PushBack(&gAudioContext.noteFreeLists.disabled, &gAudioContext.notes[i].listItem);
     }
 }
 
 // AudioList_ClearNotePool: returns all four lists' notes to the shared free lists.
-void AudioNotePool_Clear(NotePool *pool) {
+void AudioList_ClearNotePool(NotePool *pool) {
     s32 i;
     AudioListItem *source;
     AudioListItem *cur;
@@ -600,21 +600,21 @@ void AudioNotePool_Clear(NotePool *pool) {
             if ((cur == source) || (cur == NULL)) {
                 break;
             }
-            func_8001ADB4(cur);
-            func_8001CB1C(dest, cur);
+            AudioList_Remove(cur);
+            AudioList_PushBack(dest, cur);
         }
     }
 }
 
 // AudioList_FillNotePool: returns the pool's notes, then takes up to count notes from the free lists.
-void ResourcePool_AcquireEntries(NotePool *pool, s32 count) {
+void AudioList_FillNotePool(NotePool *pool, s32 count) {
     s32 i;
     s32 j;
     Note *note;
     AudioListItem *source;
     AudioListItem *dest;
 
-    AudioNotePool_Clear(pool);
+    AudioList_ClearNotePool(pool);
     for (i = 0, j = 0; j < count; i++) {
         if (i == 4) {
             return;
@@ -638,18 +638,18 @@ void ResourcePool_AcquireEntries(NotePool *pool, s32 count) {
                 break;
         }
         while (j < count) {
-            note = func_8001CB5C(source);
+            note = AudioList_PopBack(source);
             if (note == NULL) {
                 break;
             }
-            func_8001CB1C(dest, &note->listItem);
+            AudioList_PushBack(dest, &note->listItem);
             j++;
         }
     }
 }
 
 // AudioList_PushFront
-void func_8001AD74(AudioListItem *list, AudioListItem *item) {
+void AudioList_PushFront(AudioListItem *list, AudioListItem *item) {
     // add 'item' to the front of 'list'
     if (item->prev == NULL) {
         item->prev = list;
@@ -662,7 +662,7 @@ void func_8001AD74(AudioListItem *list, AudioListItem *item) {
 }
 
 // AudioList_Remove
-void func_8001ADB4(AudioListItem *item) {
+void AudioList_Remove(AudioListItem *item) {
     // remove 'item' from the list it's in, if any
     if (item->prev != NULL) {
         item->prev->next = item->next;
@@ -672,7 +672,7 @@ void func_8001ADB4(AudioListItem *item) {
 }
 
 // AudioPlayback_FindNodeWithPrioLessThan
-Note *func_8001ADE0(AudioListItem *list, s32 limit) {
+Note *AudioList_FindNodeWithPrioLessThan(AudioListItem *list, s32 limit) {
     AudioListItem *cur = list->next;
     AudioListItem *best;
 
@@ -695,7 +695,7 @@ Note *func_8001ADE0(AudioListItem *list, s32 limit) {
 
 // Same code as Majora's Mask AudioPlayback_NoteInitForLayer, but Stadium 2 sets the synthetic-wave flag for
 // instruments 0x80-0xBF without building a synthetic wave.
-void func_8001AE60(Note *note, SequenceLayer *layer) {
+void AudioPlayback_NoteInitForLayer(Note *note, SequenceLayer *layer) {
     s16 instId;
     SequenceChannel *channel = layer->channel;
     NotePlaybackState *playbackState = &note->playbackState;
@@ -710,7 +710,7 @@ void func_8001AE60(Note *note, SequenceLayer *layer) {
     channel->noteUnused = note;
     channel->layerUnused = layer;
     layer->noteVelocity = 0.0f;
-    func_80019CC0(note);
+    AudioPlayback_NoteInit(note);
     instId = layer->instOrWave;
 
     if (instId == 0xFF) {
@@ -740,13 +740,13 @@ void func_8001AE60(Note *note, SequenceLayer *layer) {
 
 // AudioPlayback_NoteReleaseAndTakeOwnership
 void func_8001AFAC(Note *note, SequenceLayer *layer) {
-    func_8001A9B4(note->playbackState.parentLayer);
+    AudioPlayback_SeqLayerNoteRelease(note->playbackState.parentLayer);
     note->playbackState.wantedParentLayer = layer;
 }
 
 // AudioPlayback_NoteReleaseAndTakeOwnership's second half (MM inlines it as AudioPlayback_NoteReleaseAndTakeOwnership
 // for a note already decaying)
-void AudioVoice_SetPendingRequest(Note *note, SequenceLayer *layer) {
+void AudioPlayback_NoteReleaseAndTakeOwnership(Note *note, SequenceLayer *layer) {
     note->playbackState.wantedParentLayer = layer;
     note->playbackState.priority = layer->channel->notePriority;
     note->playbackState.adsr.fadeOutVel = gAudioContext.audioBufferParameters.updatesPerFrameInv;
@@ -754,40 +754,40 @@ void AudioVoice_SetPendingRequest(Note *note, SequenceLayer *layer) {
 }
 
 // AudioPlayback_AllocNoteFromDisabled
-Note *func_8001B00C(NotePool *pool, SequenceLayer *layer) {
-    Note *note = func_8001CB5C(&pool->disabled);
+Note *AudioPlayback_AllocNoteFromDisabled(NotePool *pool, SequenceLayer *layer) {
+    Note *note = AudioList_PopBack(&pool->disabled);
 
     if (note != NULL) {
-        func_8001AE60(note, layer);
-        func_8001AD74(&pool->active, &note->listItem);
+        AudioPlayback_NoteInitForLayer(note, layer);
+        AudioList_PushFront(&pool->active, &note->listItem);
     }
     return note;
 }
 
 // AudioPlayback_AllocNoteFromDecaying
-Note *func_8001B058(NotePool *pool, SequenceLayer *layer) {
-    Note *note = func_8001ADE0(&pool->decaying, layer->channel->notePriority);
+Note *AudioPlayback_AllocNoteFromDecaying(NotePool *pool, SequenceLayer *layer) {
+    Note *note = AudioList_FindNodeWithPrioLessThan(&pool->decaying, layer->channel->notePriority);
 
     if (note != NULL) {
-        AudioVoice_SetPendingRequest(note, layer);
-        func_8001CB1C(&pool->releasing, &note->listItem);
+        AudioPlayback_NoteReleaseAndTakeOwnership(note, layer);
+        AudioList_PushBack(&pool->releasing, &note->listItem);
     }
     return note;
 }
 
 // AudioPlayback_AllocNoteFromActive
-Note *func_8001B0B0(NotePool *pool, SequenceLayer *layer) {
+Note *AudioPlayback_AllocNoteFromActive(NotePool *pool, SequenceLayer *layer) {
     Note *rNote;
     Note *aNote;
     s32 rPriority;
     s32 aPriority;
 
     rPriority = aPriority = 0x10;
-    rNote = func_8001ADE0(&pool->releasing, layer->channel->notePriority);
+    rNote = AudioList_FindNodeWithPrioLessThan(&pool->releasing, layer->channel->notePriority);
     if (rNote != NULL) {
         rPriority = rNote->playbackState.priority;
     }
-    aNote = func_8001ADE0(&pool->active, layer->channel->notePriority);
+    aNote = AudioList_FindNodeWithPrioLessThan(&pool->active, layer->channel->notePriority);
     if (aNote != NULL) {
         aPriority = aNote->playbackState.priority;
     }
@@ -795,9 +795,9 @@ Note *func_8001B0B0(NotePool *pool, SequenceLayer *layer) {
         return NULL;
     }
     if (aPriority < rPriority) {
-        func_8001ADB4(&aNote->listItem);
+        AudioList_Remove(&aNote->listItem);
         func_8001AFAC(aNote, layer);
-        func_8001CB1C(&pool->releasing, &aNote->listItem);
+        AudioList_PushBack(&pool->releasing, &aNote->listItem);
         aNote->playbackState.priority = layer->channel->notePriority;
         return aNote;
     }
@@ -808,18 +808,18 @@ Note *func_8001B0B0(NotePool *pool, SequenceLayer *layer) {
 
 // Stadium 2: takes a note from the active list only
 Note *func_8001B1A8(NotePool *pool, SequenceLayer *layer) {
-    Note *note = func_8001ADE0(&pool->active, layer->channel->notePriority);
+    Note *note = AudioList_FindNodeWithPrioLessThan(&pool->active, layer->channel->notePriority);
 
     if (note != NULL) {
         func_8001AFAC(note, layer);
-        func_8001CB1C(&pool->releasing, &note->listItem);
+        AudioList_PushBack(&pool->releasing, &note->listItem);
         note->playbackState.priority = layer->channel->notePriority;
     }
     return note;
 }
 
 // Same code as Majora's Mask AudioPlayback_AllocNote (note allocation policies 1, 2, 4, 8).
-Note *AudioVoice_AcquireForRequest(SequenceLayer *layer) {
+Note *AudioPlayback_AllocNote(SequenceLayer *layer) {
     Note *note;
     u32 policy = layer->channel->noteAllocPolicy;
     NotePool *chanPool = &layer->channel->notePool;
@@ -827,38 +827,38 @@ Note *AudioVoice_AcquireForRequest(SequenceLayer *layer) {
 
     if ((policy & 1) && ((note = layer->note) != NULL) && (note->playbackState.prevParentLayer == layer) &&
         (note->playbackState.wantedParentLayer == NO_LAYER)) {
-        AudioVoice_SetPendingRequest(note, layer);
-        func_8001ADB4(&note->listItem);
-        func_8001CB1C(&note->listItem.pool->releasing, &note->listItem);
+        AudioPlayback_NoteReleaseAndTakeOwnership(note, layer);
+        AudioList_Remove(&note->listItem);
+        AudioList_PushBack(&note->listItem.pool->releasing, &note->listItem);
         return note;
     }
 
     if (policy & 2) {
-        if (((note = func_8001B00C(chanPool, layer)) != NULL) || ((note = func_8001B058(chanPool, layer)) != NULL) ||
-            ((note = func_8001B0B0(chanPool, layer)) != NULL) || ((note = func_8001B1A8(chanPool, layer)) != NULL)) {
+        if (((note = AudioPlayback_AllocNoteFromDisabled(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromDecaying(chanPool, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromActive(chanPool, layer)) != NULL) || ((note = func_8001B1A8(chanPool, layer)) != NULL)) {
             return note;
         }
     } else if (policy & 4) {
-        if (((note = func_8001B00C(chanPool, layer)) != NULL) || ((note = func_8001B00C(seqPool, layer)) != NULL) ||
-            ((note = func_8001B058(chanPool, layer)) != NULL) || ((note = func_8001B058(seqPool, layer)) != NULL) ||
-            ((note = func_8001B0B0(chanPool, layer)) != NULL) || ((note = func_8001B0B0(seqPool, layer)) != NULL) ||
+        if (((note = AudioPlayback_AllocNoteFromDisabled(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromDisabled(seqPool, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromDecaying(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromDecaying(seqPool, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromActive(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromActive(seqPool, layer)) != NULL) ||
             ((note = func_8001B1A8(chanPool, layer)) != NULL) || ((note = func_8001B1A8(seqPool, layer)) != NULL)) {
             return note;
         }
     } else if (policy & 8) {
-        if (((note = func_8001B00C(&gAudioContext.noteFreeLists, layer)) != NULL) ||
-            ((note = func_8001B058(&gAudioContext.noteFreeLists, layer)) != NULL) ||
-            ((note = func_8001B0B0(&gAudioContext.noteFreeLists, layer)) != NULL) ||
+        if (((note = AudioPlayback_AllocNoteFromDisabled(&gAudioContext.noteFreeLists, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromDecaying(&gAudioContext.noteFreeLists, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromActive(&gAudioContext.noteFreeLists, layer)) != NULL) ||
             ((note = func_8001B1A8(&gAudioContext.noteFreeLists, layer)) != NULL)) {
             return note;
         }
     } else {
-        if (((note = func_8001B00C(chanPool, layer)) != NULL) || ((note = func_8001B00C(seqPool, layer)) != NULL) ||
-            ((note = func_8001B00C(&gAudioContext.noteFreeLists, layer)) != NULL) ||
-            ((note = func_8001B058(chanPool, layer)) != NULL) || ((note = func_8001B058(seqPool, layer)) != NULL) ||
-            ((note = func_8001B058(&gAudioContext.noteFreeLists, layer)) != NULL) ||
-            ((note = func_8001B0B0(chanPool, layer)) != NULL) || ((note = func_8001B0B0(seqPool, layer)) != NULL) ||
-            ((note = func_8001B0B0(&gAudioContext.noteFreeLists, layer)) != NULL) ||
+        if (((note = AudioPlayback_AllocNoteFromDisabled(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromDisabled(seqPool, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromDisabled(&gAudioContext.noteFreeLists, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromDecaying(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromDecaying(seqPool, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromDecaying(&gAudioContext.noteFreeLists, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromActive(chanPool, layer)) != NULL) || ((note = AudioPlayback_AllocNoteFromActive(seqPool, layer)) != NULL) ||
+            ((note = AudioPlayback_AllocNoteFromActive(&gAudioContext.noteFreeLists, layer)) != NULL) ||
             ((note = func_8001B1A8(chanPool, layer)) != NULL) || ((note = func_8001B1A8(seqPool, layer)) != NULL) ||
             ((note = func_8001B1A8(&gAudioContext.noteFreeLists, layer)) != NULL)) {
             return note;
@@ -870,7 +870,7 @@ Note *AudioVoice_AcquireForRequest(SequenceLayer *layer) {
 }
 
 // Same code as Majora's Mask AudioPlayback_NoteInitAll: every note gets its 480-byte synthesis buffers.
-void AudioVoicePool_Init(void) {
+void AudioPlayback_NoteInitAll(void) {
     Note *note;
     s32 i;
 
@@ -891,6 +891,6 @@ void AudioVoicePool_Init(void) {
         note->playbackState.portamento.speed = 0;
         note->playbackState.stereoHeadsetEffects = 0;
         note->playbackState.startSamplePos = 0;
-        note->synthesisState.synthesisBuffers = func_800104A0(&gAudioContext.miscPool, sizeof(NoteSynthesisBuffers));
+        note->synthesisState.synthesisBuffers = AudioHeap_AllocDmaMemory(&gAudioContext.miscPool, sizeof(NoteSynthesisBuffers));
     }
 }

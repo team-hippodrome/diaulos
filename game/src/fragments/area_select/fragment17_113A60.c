@@ -1,24 +1,24 @@
 #include "global.h"
 #include "fragment17.h"
 #include "port_endian.h" // PORT
-extern void* D_8220DA08; // PORT: declaration kept from the port branch (merge)
+extern void* sSceneContext; // PORT: declaration kept from the port branch (merge)
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32); // PORT: declaration kept from the port branch (merge)
-extern u8 *func_8004CA60(u8 *); // PORT: declaration kept from the port branch (merge)
-extern void func_800503A4(u8 *arg0); // PORT: declaration kept from the port branch (merge)
+extern u8 *Texture_GetData(u8 *); // PORT: declaration kept from the port branch (merge)
+extern void UiTree_Draw(u8 *arg0); // PORT: declaration kept from the port branch (merge)
 
 
 // The fragment loader clears these two-halfword transition-control records.
 //@src/2CA0.c
-/* PORT: the transition records at D_822105E8/D_822105EC and the window fade state at D_822105F0 (mode, step, current
- * x/y/z/w and the x/y/z/w targets) were static copies here, while func_82206804, func_822040A0 and the node callbacks
+/* PORT: the transition records at sMobileFlashStateAlias/D_822105EC and the window fade state at sMessageWindowAnimAlias (mode, step, current
+ * x/y/z/w and the x/y/z/w targets) were static copies here, while AreaSelect_MobileFlashNodeCb, AreaSelect_InitMessageWindowAnim and the node callbacks
  * use the lifted symbols: the window animation and the "mo_l" flash never reached the screen. All use D_822105xx now. */
 
-// PORT: extern s16 D_822106B4; (now fields of sTransitionRecord, fragment17.h)
-// PORT: extern s16 D_822106CC, D_822106CE; (now fields of sTransitionRecord, fragment17.h)
-extern void func_800226C0(s32);
+// PORT: extern s16 sCursorTimer; (now fields of sCursorState, fragment17.h)
+// PORT: extern s16 sCursorPosX, sCursorPosY; (now fields of sCursorState, fragment17.h)
+extern void Audio_PlayCue(s32);
 // PORT: Vec3f_SetComponentsDuplicate is declared in 229E0.h
-void func_822040A0(s16 *arg0) {
-    s16 *v0 = &D_822105F0;
+void AreaSelect_InitMessageWindowAnim(s16 *arg0) {
+    s16 *v0 = &sMessageWindowAnimAlias;
     v0[0] = 1;
     v0[1] = 0;
     v0[8] = arg0[4];
@@ -27,18 +27,18 @@ void func_822040A0(s16 *arg0) {
     v0[11] = arg0[7];
     v0[12] = arg0[6] - ((UiPanelNode *)arg0)->fillWidth; // PORT: typed (was arg0[0x14], the N64 offset 0x28)
     v0[13] = arg0[7] - ((UiPanelNode *)arg0)->fillHeight; // PORT: typed (was arg0[0x15])
-    *(Pair16_b2 *)&D_822105F4 = *(Pair16_b2 *)&v0[8];
+    *(Pair16_b2 *)&sMessageWindowCurX = *(Pair16_b2 *)&v0[8];
     v0[4] = v0[10];
     v0[5] = v0[11];
     v0[6] = v0[4] - v0[12];
     v0[7] = v0[5] - v0[13];
 }
 
-void func_82204148(void) {
+void AreaSelect_UpdateMessageWindowAnim(void) {
     s16 step;
     s16 y;
     s32 z;
-    s16 *st = &D_822105F0; // PORT: the lifted record the other users read (was a separate static copy)
+    s16 *st = &sMessageWindowAnimAlias; // PORT: the lifted record the other users read (was a separate static copy)
 
     switch (st[0]) {
         case 1:
@@ -91,61 +91,61 @@ void func_82204148(void) {
 }
 
 
-void func_82204430(s32 arg0) {
-    D_822105F0 = arg0;
-    ((s16 *)&D_822105F0)[1] = 0;
+void AreaSelect_SetMessageWindowAnimMode(s32 arg0) {
+    sMessageWindowAnimAlias = arg0;
+    ((s16 *)&sMessageWindowAnimAlias)[1] = 0;
 }
 
-// PORT: func_800503A4 is declared in 4F800.h
-void func_82204444(void) {
-    func_800503A4(D_8220DA18);
-    if (D_822105F0 == 2) {
-        func_800503A4(D_8220DA1C);
+// PORT: UiTree_Draw is declared in 4F800.h
+void AreaSelect_DrawMessageAndSubmenu(void) {
+    UiTree_Draw(sMessageWindowUiTree);
+    if (sMessageWindowAnimAlias == 2) {
+        UiTree_Draw(sSubMenuUiTree);
     }
 }
 
-void func_82204488(s16 *arg0) {
+void AreaSelect_ResetMobileFlashState(s16 *arg0) {
     arg0[0] = 0;
     arg0[1] = 0;
 }
 
 
-extern Color_RGB8 D_8220DB94;
-extern Color_RGB8 D_8220DB98;
+extern Color_RGB8 sMobileFlashStartColor;
+extern Color_RGB8 sMobileFlashEndColor;
 
 #define ROUND_82204494(x) (s32)((x) + ((x) > 0.0f ? 0.5f : -0.5f))
 
 // Steps a fade timer: arg0[0] enables it, arg0[1] counts frames. The colour
-// blends from D_8220DB94 to D_8220DB98 during the fade-in (D_8220DB9C frames),
-// holds (D_8220DBA0 frames, setting D_8220EB90), then the alpha fades out over
-// D_8220DBA4 frames. Writes RGBA to arg1[0x2C..0x2F] and toggles bit 1 of the
-// flags at arg1 + 2. Callers pass only arg0, hence the K&R definition (PORT: func_82206804 passes the node it got).
-void func_82204494(s16 *arg0, UiImageNode *arg1) { // PORT: prototyped; arg1 is the image node
+// blends from sMobileFlashStartColor to sMobileFlashEndColor during the fade-in (sMobileFlashFadeInFrames frames),
+// holds (sMobileFlashHoldFrames frames, setting D_8220EB90), then the alpha fades out over
+// sMobileFlashFadeOutFrames frames. Writes RGBA to arg1[0x2C..0x2F] and toggles bit 1 of the
+// flags at arg1 + 2. Callers pass only arg0, hence the K&R definition (PORT: AreaSelect_MobileFlashNodeCb passes the node it got).
+void AreaSelect_UpdateMobileFlash(s16 *arg0, UiImageNode *arg1) { // PORT: prototyped; arg1 is the image node
     s32 d;
     s16 **pp = &arg0; // arg0 is reloaded from its stack home after each store
     s32 active = 0;
     f32 alpha = 0.0f;
     f32 blend = 0.0f;
     u8 *dst = arg1->primColor; // keeps arg1 in a1 // PORT: was arg1 + 0x2C (the indices below are rebased)
-    Color_RGB8 from = D_8220DB94;
-    Color_RGB8 to = D_8220DB98;
+    Color_RGB8 from = sMobileFlashStartColor;
+    Color_RGB8 to = sMobileFlashEndColor;
 
     if ((*pp)[0] != 0) {
-        s32 a = D_8220DB9C; // read before the counter store, as in retail
+        s32 a = sMobileFlashFadeInFrames; // read before the counter store, as in retail
         (*pp)[1]++;
         active = 1;
         if ((*pp)[1] < a) {
             alpha = (f32)(*pp)[1] / (f32)a;
             blend = alpha;
-        } else if ((*pp)[1] < a + D_8220DBA0) {
+        } else if ((*pp)[1] < a + sMobileFlashHoldFrames) {
             alpha = 1.0f;
             blend = alpha;
             // On one line with the next condition: IDO's as1 orders the
             // instructions it hoists from both branches by source line.
-            D_8220EB90 = 1; } else if ((*pp)[1] < a + D_8220DBA0 + D_8220DBA4) {
+            D_8220EB90 = 1; } else if ((*pp)[1] < a + sMobileFlashHoldFrames + sMobileFlashFadeOutFrames) {
             blend = 1.0f;
-            d = (*pp)[1] - a - D_8220DBA0;
-            alpha = blend - (f32)d / (f32)D_8220DBA4;
+            d = (*pp)[1] - a - sMobileFlashHoldFrames;
+            alpha = blend - (f32)d / (f32)sMobileFlashFadeOutFrames;
         } else {
             blend = 1.0f;
             active = 0;
@@ -163,24 +163,24 @@ void func_82204494(s16 *arg0, UiImageNode *arg1) { // PORT: prototyped; arg1 is 
     }
 }
 
-/* mkdraft:func_82204744 begin */
+/* mkdraft:AreaSelect_StartMobileFlash begin */
 
-void func_82204744(void) {
-    F17TransitionState *state = (F17TransitionState *)&D_822105E8; // PORT: the record func_82206804 steps (was a separate static copy)
+void AreaSelect_StartMobileFlash(void) {
+    AreaSelectTransitionState *state = (AreaSelectTransitionState *)&sMobileFlashStateAlias; // PORT: the record AreaSelect_MobileFlashNodeCb steps (was a separate static copy)
 
-    if (D_822105E8 == 0) { // PORT: was *(s16 *)(D_822105DC + 12), the word after that 0xC-byte cursor
+    if (sMobileFlashStateAlias == 0) { // PORT: was *(s16 *)(sSubMenuIconCursor5 + 12), the word after that 0xC-byte cursor
         state->state = 1;
         state->unk_02 = 0;
-        func_800226C0(62);
+        Audio_PlayCue(62);
     }
 }
-/* mkdraft:func_82204744 end */
+/* mkdraft:AreaSelect_StartMobileFlash end */
 
-s32 func_82204780(s32 arg0, s32 arg1) {
+s32 AreaSelect_CalcStripHeight(s32 arg0, s32 arg1) {
     return (arg1 / arg0) & ~1;
 }
 
-s32 func_822047BC(s32 arg0, s32 arg1) {
+s32 AreaSelect_DivCeil(s32 arg0, s32 arg1) {
     s32 temp_lo;
     s32 var_v1;
 
@@ -193,9 +193,9 @@ s32 func_822047BC(s32 arg0, s32 arg1) {
 }
 
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GfxImage_SetRenderTarget(Gfx **, void *, s32, u8 *); // PORT: void * where the definition takes a pointer; the call count differs from the definition
-extern void func_80045DB4(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadMultiBlock(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 // The retail words pack the colour bytes as g, b, r with alpha in the low byte;
 // PR/gbi.h's gDPSetPrimColor and gDPSetEnvColor write r, g, b, a, which makes IDO
@@ -205,7 +205,7 @@ extern void func_80045DB4(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32
 #define gDPSetEnvColor2(pkt, r, g, b, a) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = _SHIFTL(G_SETENVCOLOR, 24, 8); _g->words.w1 = (unsigned int)(_SHIFTL(g, 16, 8) | _SHIFTL(b, 8, 8) | _SHIFTL(r, 24, 8) | _SHIFTL(a, 0, 8)); }
 
 
-void func_82204804(s32 arg0) {
+void AreaSelect_RenderGateTexture(s32 arg0) {
     u8 *base;
     u8 *state;
     void *tex0;
@@ -220,29 +220,29 @@ void func_82204804(s32 arg0) {
     // Row address in the 52-byte table. IDO places its frame adjustment between
     // the first two multiply steps only when the symbol is the first operand of
     // this sum; the retail prologue has it there.
-    base = (u8 *)(D_8220D8D0 + arg0 * 52);
-    tex0 = (void *)func_8004C990(2, Port_ReadBE16(base + 0xC) /* PORT: BE */);
-    tex1 = (void *)func_8004C990(2, Port_ReadBE16(base + 0xE) /* PORT: BE */);
+    base = (u8 *)(sAreaConfigs + arg0 * 52);
+    tex0 = (void *)ResourceManager_GetTexture(2, Port_ReadBE16(base + 0xC) /* PORT: BE */);
+    tex1 = (void *)ResourceManager_GetTexture(2, Port_ReadBE16(base + 0xE) /* PORT: BE */);
     prim = base + 0x2A;
     env = base + 0x2D;
-    if (*(s16 *)(((Fragment17SlideState *)D_8220DA08)->unk_20) != 0) {
+    if (*(s16 *)(((AreaSelectContext *)sSceneContext)->unk_20) != 0) {
         switch (arg0) {
         case 0:
-            prim = D_8220DBB0;
-            env = D_8220DBB4;
+            prim = sBattleNowAltPrimColor;
+            env = sBattleNowAltEnvColor;
             break;
         case 1:
-            prim = D_8220DBA8;
-            env = D_8220DBAC;
+            prim = sWhiteCityAltPrimColor;
+            env = sWhiteCityAltEnvColor;
             break;
         }
     }
-    state = (u8 *)(arg0 * 24 + (u8 *)&D_8220EB98);
+    state = (u8 *)(arg0 * 24 + (u8 *)&sGatePanelStates);
     GfxImage_SetRenderTarget(&D_800D0510, gFragment17PanelImages[arg0], arg0, prim); // PORT: was the word at state + 4
-    gSPDisplayList(D_800D0510++, D_8220D860);
+    gSPDisplayList(D_800D0510++, sGateTextureRenderGfx);
     gDPSetPrimColor2(D_800D0510++, 0, (s16)Port_ReadBE16(base + 0x10) /* PORT: BE */, prim[0], prim[1], prim[2], 0xFF);
     gDPSetEnvColor2(D_800D0510++, env[0], env[1], env[2], 0xFF);
-    func_80045DB4(func_8004CA60((u8 *)tex0), 0, 0, *(u8 *)((u8 *)tex0 + 4),
+    Gfx_LoadMultiBlock(Texture_GetData((u8 *)tex0), 0, 0, *(u8 *)((u8 *)tex0 + 4),
                   (s32)*(u8 *)((u8 *)tex0 + 5), (s32)*(u16 *)((u8 *)tex0 + 0),
                   (s32)*(u16 *)((u8 *)tex0 + 2), 1, 0, 0, 0, 5, 5,
                   (s32)(s16)Port_ReadBE16(base + 0x1C) /* PORT: BE */, (s32)(s16)Port_ReadBE16(base + 0x1E) /* PORT: BE */);
@@ -251,7 +251,7 @@ void func_82204804(s32 arg0) {
     lrs = (u32)((*(f32 *)(state + 8) + 31.0f) * 4.0f);
     lrt = (u32)((*(f32 *)(state + 0xC) + 31.0f) * 4.0f);
     gDPSetTileSize(D_800D0510++, 0, uls, ult, lrs, lrt);
-    func_80045DB4(func_8004CA60((u8 *)tex1), 0x100, 1, *(u8 *)((u8 *)tex1 + 4),
+    Gfx_LoadMultiBlock(Texture_GetData((u8 *)tex1), 0x100, 1, *(u8 *)((u8 *)tex1 + 4),
                   (s32)*(u8 *)((u8 *)tex1 + 5), (s32)*(u16 *)((u8 *)tex1 + 0),
                   (s32)*(u16 *)((u8 *)tex1 + 2), 1, 0, 0, 0, 5, 5,
                   (s32)(s16)Port_ReadBE16(base + 0x20) /* PORT: BE */, (s32)(s16)Port_ReadBE16(base + 0x22) /* PORT: BE */);
@@ -292,7 +292,7 @@ void func_82204804(s32 arg0) {
 }
 
 extern void BgStage_DrawFrame(void);
-void func_8220510C(void *arg0, s32 arg1, s32 arg2, s32 arg3) {
+void AreaSelect_DrawGatePortal(void *arg0, s32 arg1, s32 arg2, s32 arg3) {
     u8 *base;
     u16 *hdr;
     s32 step;
@@ -307,17 +307,17 @@ void func_8220510C(void *arg0, s32 arg1, s32 arg2, s32 arg3) {
     f32 t;
     f32 s;
 
-    base = D_8220D8D0 + arg1 * 52;
-    hdr = (u16 *)func_8004C990(3, Port_ReadBE16(base + 8) /* PORT: BE */);
-    step = func_82204780(hdr[0], 0x800);
+    base = sAreaConfigs + arg1 * 52;
+    hdr = (u16 *)ResourceManager_GetTexture(3, Port_ReadBE16(base + 8) /* PORT: BE */);
+    step = AreaSelect_CalcStripHeight(hdr[0], 0x800);
     remaining = hdr[1];
-    count = func_822047BC(remaining, step);
-    pix = func_8004CA60((u8 *)hdr);
-    func_82204804(arg1);
+    count = AreaSelect_DivCeil(remaining, step);
+    pix = Texture_GetData((u8 *)hdr);
+    AreaSelect_RenderGateTexture(arg1);
     BgStage_DrawFrame();
     gSPDisplayList(D_800D0510++, D_80094EC0);
     gDPSetEnvColor(D_800D0510++, 255, 255, 255, (s16)Port_ReadBE16(base + 0x12) /* PORT: BE */);
-    state = (u8 *)(arg1 * 24 + (u8 *)&D_8220EB98);
+    state = (u8 *)(arg1 * 24 + (u8 *)&sGatePanelStates);
     for (i = 0; i < count; i++) {
         h = (remaining < step) ? remaining : step;
         gDPSetTextureImage(D_800D0510++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, gFragment17PanelImages[arg1]->img_p) /* PORT: was the word at state + 4 */;
@@ -330,13 +330,13 @@ void func_8220510C(void *arg0, s32 arg1, s32 arg2, s32 arg3) {
         gDPSetTile(D_800D0510++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 8, 0x0000, G_TX_RENDERTILE, 0, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD, G_TX_NOMIRROR | G_TX_WRAP, 5, G_TX_NOLOD);
         gDPSetTileSize(D_800D0510++, G_TX_RENDERTILE, 0, 0, (32 - 1) << G_TEXTURE_IMAGE_FRAC, (32 - 1) << G_TEXTURE_IMAGE_FRAC);
         gDPSetTileSize(D_800D0510++, 0, (u32)(s * 4.0f), (u32)(t * 4.0f), (u32)((s + 31.0f) * 4.0f), (u32)((t + 31.0f) * 4.0f));
-        func_80045DB4(pix + hdr[0] * step * i, 0x100, 1, 4, *(u8 *)((u8 *)hdr + 5), hdr[0], step, 1, 0, 2, 2, 0, 0, 0, 0);
+        Gfx_LoadMultiBlock(pix + hdr[0] * step * i, 0x100, 1, 4, *(u8 *)((u8 *)hdr + 5), hdr[0], step, 1, 0, 2, 2, 0, 0, 0, 0);
         GfxRect_DrawTextured(arg2, arg3 + i * step, hdr[0], h, 0, 0, 0x400, 0x400, 0x100000);
         remaining -= h;
     }
 }
 
-void func_822056C0(UiImageNode *arg0, s32 arg1, s16 arg2, s32 arg3, s32 arg4) { // PORT: arg0 is the image node (was u8 * read at N64 offsets)
+void AreaSelect_DrawGateShutter(UiImageNode *arg0, s32 arg1, s16 arg2, s32 arg3, s32 arg4) { // PORT: arg0 is the image node (was u8 * read at N64 offsets)
     s32 pad1;
     u16 *tex2;
     s16 x;
@@ -355,22 +355,22 @@ void func_822056C0(UiImageNode *arg0, s32 arg1, s16 arg2, s32 arg3, s32 arg4) { 
     s32 pad2;
     u16 *tex;
 
-    base = D_8220D8D0 + arg1 * 52;
-    tex = (u16 *)func_8004C990(8, Port_ReadBE16(base + 0xA) /* PORT: BE */);
-    w = func_82204780(tex[0], 0x1000);
-    cut = *(s16 *)((u8 *)&D_8220EB98 + arg1 * 24) * tex[1] / 10;
+    base = sAreaConfigs + arg1 * 52;
+    tex = (u16 *)ResourceManager_GetTexture(8, Port_ReadBE16(base + 0xA) /* PORT: BE */);
+    w = AreaSelect_CalcStripHeight(tex[0], 0x1000);
+    cut = *(s16 *)((u8 *)&sGatePanelStates + arg1 * 24) * tex[1] / 10;
     rem = tex[1] - cut;
-    n = func_822047BC(cut, w);
-    img = func_8004CA60((u8 *)tex);
+    n = AreaSelect_DivCeil(cut, w);
+    img = Texture_GetData((u8 *)tex);
     tex2 = NULL;
     if (arg4 && (s16)Port_ReadBE16(base + 6) /* PORT: BE */ != -1) {
-        tex2 = (u16 *)func_8004C990(9, (s16)Port_ReadBE16(base + 6) /* PORT: BE */);
+        tex2 = (u16 *)ResourceManager_GetTexture(9, (s16)Port_ReadBE16(base + 6) /* PORT: BE */);
     }
     if (tex2 == NULL) {
-        tex2 = (u16 *)func_8004C990(arg0->archive, arg0->entry); // PORT: N64 +0x24, +0x26
+        tex2 = (u16 *)ResourceManager_GetTexture(arg0->archive, arg0->entry); // PORT: N64 +0x24, +0x26
     }
     c = arg0->primColor; // PORT: N64 +0x2C
-    img2 = func_8004CA60((u8 *)tex2);
+    img2 = Texture_GetData((u8 *)tex2);
     gSPDisplayList(D_800D0510++, D_80094EC0);
     gDPSetEnvColor2(D_800D0510++, c[0], c[1], c[2], 0xFF);
     if (n > 0) {
@@ -381,9 +381,9 @@ void func_822056C0(UiImageNode *arg0, s32 arg1, s16 arg2, s32 arg3, s32 arg4) { 
         do {
             rows = (w > cut) ? cut : w;
             tw = tex2[0];
-            func_80045DB4(((u8 *)img2 + tw * rem / 2 + tw * w * i / 2), 0, 0, ((u8 *)tex2)[4], ((u8 *)tex2)[5],
+            Gfx_LoadMultiBlock(((u8 *)img2 + tw * rem / 2 + tw * w * i / 2), 0, 0, ((u8 *)tex2)[4], ((u8 *)tex2)[5],
                           tw, w, 1, 0, 2, 2, 0, 0, 0, 0);
-            func_80045DB4(((u8 *)img + tex[0] * w * i / 2), 0x100, 1, ((u8 *)tex)[4], ((u8 *)tex)[5], tex[0], w, 1, 0, 2, 2,
+            Gfx_LoadMultiBlock(((u8 *)img + tex[0] * w * i / 2), 0x100, 1, ((u8 *)tex)[4], ((u8 *)tex)[5], tex[0], w, 1, 0, 2, 2,
                           0, 0, 0, 0);
             GfxRect_DrawTextured(x, y, *(s16 *)tex, rows, 0, 0, 0x400, 0x400, 0x100000);
             y += w;
@@ -392,10 +392,10 @@ void func_822056C0(UiImageNode *arg0, s32 arg1, s16 arg2, s32 arg3, s32 arg4) { 
     }
 }
 
-s32 func_82205A14(s32 arg0, void *arg1) {
+s32 AreaSelect_TitleTextNodeCb(s32 arg0, void *arg1) {
     switch (arg0) {
     case 0:
-        D_8220EB88 = arg1;
+        sPromptTextNode = arg1;
         ((UiNode *)arg1)->status &= 0xFFFD;
         break;
     case 1:
@@ -406,7 +406,7 @@ s32 func_82205A14(s32 arg0, void *arg1) {
     return 0;
 }
 
-s32 func_82205A48(s32 arg0, void *arg1) {
+s32 AreaSelect_RoundToggleIconNodeCb(s32 arg0, void *arg1) {
     if (arg0 != 0 && arg0 == 1) {
         if (D_8220DA10 != 0) {
             ((UiNode *)arg1)->status |= 2;
@@ -417,11 +417,11 @@ s32 func_82205A48(s32 arg0, void *arg1) {
     return 0;
 }
 
-s32 func_82205A8C(s32 arg0, void *arg1) {
+s32 AreaSelect_RoundToggleTextNodeCb(s32 arg0, void *arg1) {
     if (arg0 != 0 && arg0 == 1) {
         if (D_8220DA10 != 0) {
             ((UiTextNode *)arg1)->node.status |= 2;
-            if (*(s16 *)((Fragment17SlideState *)D_8220DA08)->unk_20 == 0) {
+            if (*(s16 *)((AreaSelectContext *)sSceneContext)->unk_20 == 0) {
                 ((UiTextNode *)arg1)->entry = 0x44;
             } else {
                 ((UiTextNode *)arg1)->entry = 0x45;

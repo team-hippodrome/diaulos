@@ -1,6 +1,6 @@
 // Easy rentals (easy_rentals.h): the moves written over the rental table's when the team entry screen opens (fragment14).
 //
-// Every set passes the game's own check of a move (func_800643CC) at the levels its rental comes in: 100, 50 and, for the
+// Every set passes the game's own check of a move (Pokemon_IsMoveLegal) at the levels its rental comes in: 100, 50 and, for the
 // Little Cup's, 5. Return and Hidden Power are left out, since the rentals' happiness and DVs make them weak.
 #include <string.h>
 

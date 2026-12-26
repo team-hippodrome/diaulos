@@ -33,7 +33,7 @@ typedef struct Pool3280 {
 
 void main_pool_init(void *start, void *end);
 void *main_pool_alloc_from_pool(u32 size, s32 side);
-s32 func_800027F0(void *addr, s32 runBlockFunc);
+s32 main_pool_free(void *addr, s32 runBlockFunc);
 void *main_pool_alloc_with_func(u32 size, s32 side, intptr_t arg, void *func);
 void *main_pool_alloc(u32 size, s32 side);
 s32 main_pool_try_free(void *addr);
@@ -49,16 +49,16 @@ size_t Port_PoolBlockSize(void *data);
 void Port_GfxForgetRenderTargets(const void *addr, size_t size);
 
 /* game/src/3A00.c: first-fit pools and bump states carved from the main pool */
-typedef struct MemPoolBlock3A00 {
-    struct MemPoolBlock3A00 *next;
+typedef struct MemoryBlock {
+    struct MemoryBlock *next;
     u32 size;
-} MemPoolBlock3A00;
+} MemoryBlock;
 typedef struct MemPool3A00 {
     OSMesg msgs[1];
     OSMesgQueue queue;
     u32 available;
-    MemPoolBlock3A00 *firstBlock;
-    MemPoolBlock3A00 freeList;
+    MemoryBlock *firstBlock;
+    MemoryBlock freeList;
 } MemPool3A00;
 /* Laid out as Stadium 1's MainPoolState on the host (freeSpace, listHeadL, listHeadR, prev) */
 typedef struct BumpState3A00 {

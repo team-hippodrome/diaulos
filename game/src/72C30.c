@@ -4,18 +4,18 @@
 
 
 extern s32 func_87F0EFA0;
-// PORT: func_80003240 is declared in memmap.h
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 void Minigame_ProcessPlayerEvents(u8 *arg0, u8 arg1, s32 arg2) {
-    ((void (*)(u8 *, u8, s32))(void *)func_80003240((uintptr_t)&func_87F0EFA0))(arg0, arg1, arg2);
+    ((void (*)(u8 *, u8, s32))(void *)Util_ConvertAddrToVirtAddr((uintptr_t)&func_87F0EFA0))(arg0, arg1, arg2);
 }
 
 extern s32 func_87F0EDDC;
 void Minigame_UpdateControllerState(u8 *arg0, u8 arg1) {
-    ((void (*)(u8 *, u8))(void *)func_80003240((uintptr_t)&func_87F0EDDC))(arg0, arg1);
+    ((void (*)(u8 *, u8))(void *)Util_ConvertAddrToVirtAddr((uintptr_t)&func_87F0EDDC))(arg0, arg1);
 }
 
 
-void func_800720A8(unk_func_800720A8 *arg0) {
+void Minigame_ResetRecord(unk_func_800720A8 *arg0) {
     s32 var_v0;
 
     arg0->unk_00 = 7;
@@ -43,7 +43,7 @@ void Minigame_ResetPlayerSubstate(s32 *arg0) {
     arg0[3] = 1;
 }
 
-void func_80072184(u8 *arg0) {
+void Minigame_InitSessionState(u8 *arg0) {
     arg0[0x2183] = 5;
     arg0[0x2180] = 0;
     arg0[0x2181] = 1;
@@ -51,7 +51,7 @@ void func_80072184(u8 *arg0) {
     // diff score 130 without it.
     *(s8 *)(arg0 + 0x2182) = 1;
     *(s32 *)(arg0 + 0x2184) = 0;
-    func_800720A8((unk_func_800720A8 *)(arg0 + 0x2188));
+    Minigame_ResetRecord((unk_func_800720A8 *)(arg0 + 0x2188));
     Minigame_ResetPlayerSubstate((s32 *)(arg0 + 0x21F8));
 }
 
@@ -73,7 +73,7 @@ void Minigame_MapControllerButtons(u8 *arg0, u8 *arg1) {
 // flags byte on the host. The halfword reads here took bit 7 of the next byte instead, so no tied player ever counted as
 // selected and the tiebreak quiz was set up without its participants.
 #define SESSION_PLAYER_SELECTED(session, i) ((MG_SESSION_PLAYER((session), (i))->flags & MG_PLAYER_SELECTED) != 0)
-void func_80072264(u8 *arg0, u8 *arg1, s32 arg2) {
+void Minigame_SetupTiebreakerQuizConfig(u8 *arg0, u8 *arg1, s32 arg2) {
     s32 mode;
     s32 i;
 
@@ -121,7 +121,7 @@ void func_80072264(u8 *arg0, u8 *arg1, s32 arg2) {
 
 extern u8 Fragment64_IncrementMatchingCounters;
 void Minigame_UpdatePlayerCounters(void) {
-    ((void (*)(void *, s8))(void *)func_80003240((uintptr_t)&Fragment64_IncrementMatchingCounters))(&D_801291E0, D_801291E0.unk_2183);
+    ((void (*)(void *, s8))(void *)Util_ConvertAddrToVirtAddr((uintptr_t)&Fragment64_IncrementMatchingCounters))(&D_801291E0, D_801291E0.unk_2183);
 }
 
 struct unk_D_8012B3E8;
@@ -129,7 +129,7 @@ struct unk_D_8012B3E8;
 // before it uses only D_8012B3E8's address.
 extern struct unk_D_8012B3E8 D_8012B3E8;
 // PORT: D_8012B368 is D_801291E0.unk_2188
-extern void func_80072264(u8 *, u8 *, s32);
+extern void Minigame_SetupTiebreakerQuizConfig(u8 *, u8 *, s32);
 extern void Fragment_Load(s32, u8 *, u8 *);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 
@@ -156,7 +156,7 @@ void func_800723FC(s32 arg0, s32 *arg1) {
             if (arg0 == 2) {
                 arg0 = SESSION_SELECTED(0) + SESSION_SELECTED(1) + SESSION_SELECTED(2) + SESSION_SELECTED(3);
                 if (arg0 != 1) {
-                    func_80072264((u8 *)&D_801291E0, out, arg0);
+                    Minigame_SetupTiebreakerQuizConfig((u8 *)&D_801291E0, out, arg0);
                     Fragment_Load(((((u32) D_8AC00000) & 0x0FF00000) >> 20) - 0x10, fragment43_ROM_START, fragment44_ROM_START);
                     Fragment_LoadAndCall(((((u32) D_8AB00000) & 0x0FF00000) >> 20) - 0x10, fragment45_ROM_START, fragment46_ROM_START, 0, (uintptr_t)out);
                     // the winner (out[0xF]) gets the selected flag, the others lose it
@@ -174,17 +174,17 @@ void func_800723FC(s32 arg0, s32 *arg1) {
             }
     }
     if (*p364 == 0) {
-        func_800720A8(&D_801291E0.unk_2188);
+        Minigame_ResetRecord(&D_801291E0.unk_2188);
     }
     *arg1 = -1;
 }
 
-/* mkdraft:func_80072650 begin */
+/* mkdraft:Minigame_SetupQuizConfig begin */
 
 extern unk_D_8012B3E8 D_8012B3E8;
 
 
-void func_80072650(u8 *arg0) {
+void Minigame_SetupQuizConfig(u8 *arg0) {
     s32 var_v0;
     u32 temp_v0;
 
@@ -226,35 +226,35 @@ block_6:
         break;
     }
 }
-/* mkdraft:func_80072650 end */
+/* mkdraft:Minigame_SetupQuizConfig end */
 
 // Isolated `jr ra; nop` at 0x80072738 with no symbol_addrs entry. It restores neither
-// sp nor ra, so it cannot be an epilogue of func_80072650's 0x20-byte frame; IDO emits
+// sp nor ra, so it cannot be an epilogue of Minigame_SetupQuizConfig's 0x20-byte frame; IDO emits
 // exactly this pair for an empty void function, and the next function
 // (Minigame_ProcessInput) starts at 0x80072740.
-//@asm/us/nonmatchings/72C30/func_80072650.s
+//@asm/us/nonmatchings/72C30/Minigame_SetupQuizConfig.s
 void func_80072738_padding(void) {}
 
-// PORT: func_80003240 is declared in memmap.h; its result is called as s32 (*)(s32 *)
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h; its result is called as s32 (*)(s32 *)
 extern u8 func_87F0EE0C;
 void Minigame_ProcessInput(u8 *arg0) {
-    ((s32 (*)(s32 *))func_80003240((uintptr_t)&func_87F0EE0C))(&D_801291E0);
+    ((s32 (*)(s32 *))Util_ConvertAddrToVirtAddr((uintptr_t)&func_87F0EE0C))(&D_801291E0);
 }
 
 extern u8 func_87F0F390;
 void Minigame_ResetControllerPoll(u8 *arg0) {
-    ((s32 (*)(s32 *))func_80003240((uintptr_t)&func_87F0F390))((s32 *)arg0);
+    ((s32 (*)(s32 *))Util_ConvertAddrToVirtAddr((uintptr_t)&func_87F0F390))((s32 *)arg0);
 }
 
 extern u8 func_87F0F3E4;
 void Minigame_ResetRoundPlayers(u8 *arg0) {
-    ((s32 (*)(s32 *))func_80003240((uintptr_t)&func_87F0F3E4))((s32 *)arg0);
+    ((s32 (*)(s32 *))Util_ConvertAddrToVirtAddr((uintptr_t)&func_87F0F3E4))((s32 *)arg0);
 }
 
 #define SEG(x) (((((u32)(x)) & 0x0FF00000) >> 20) - 0x10)
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
-extern void func_80035424(s32);
+extern void Audio_FadeOutAllForStage(s32);
 static const s16 D_800A5B00[] = { 1, 0, 3, 4, 6, 2, 5, 8, 10, 7, 9, 11 };
 extern u8 D_87F00000[];
 extern u8 D_81000000[];
@@ -265,14 +265,14 @@ extern u8 fragment27_ROM_START[];
 
 MinigameSession D_801291E0; // PORT: C-owned at host size (72C30.h)
 extern int Port_BootSceneMinigame(int selectState); // PORT: src/port/boot_scene.cpp
-void func_800727D4(s32 arg0) {
+void Game_State10_MiniGames(s32 arg0) {
     s32 state;
     main_pool_push_state(0x6D696E69);
     Fragment_Load(SEG(D_81A00000), fragment3_ROM_START, fragment3_ROM_END);
     Fragment_Load(SEG(D_87F00000), fragment64_ROM_START, fragment64_ROM_END);
     Fragment_Load(SEG(D_81000000), fragment26_ROM_START, fragment26_ROM_END);
     Fragment_Load(SEG(D_81900000), fragment2_ROM_START, fragment2_ROM_END);
-    func_80072184(G);
+    Minigame_InitSessionState(G);
     Minigame_ProcessInput(G);
     Minigame_SetModeDefaults((u8 *)&D_8012B3E8);
     switch (arg0) {
@@ -299,7 +299,7 @@ loop:
     main_pool_push_state(0x7A6D676D);
     switch (state) {
     case 0xFE:
-        func_80072650(G);
+        Minigame_SetupQuizConfig(G);
         Fragment_Load(SEG(D_8AC00000), fragment43_ROM_START, fragment43_ROM_END);
         Fragment_LoadAndCall(SEG(D_8AB00000), fragment45_ROM_START, fragment45_ROM_END, 0, (uintptr_t)&D_8012B3E8);
         if (D_8012B3F8 != 0) {
@@ -369,7 +369,7 @@ loop:
     main_pool_pop_state(0x7A6D676D);
     if (state != 0xFF) goto loop;
     Minigame_ResetRoundPlayers(G);
-    func_80035424(2);
+    Audio_FadeOutAllForStage(2);
     main_pool_pop_state(0x6D696E69);
 }
 

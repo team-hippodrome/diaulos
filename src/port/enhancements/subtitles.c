@@ -4,7 +4,7 @@
 // - Line start and identity: every announcer line the game plays goes through Audio_QueueDeferredSound (28D40.c) on
 //   channel 1 of sequence player 4, as the sound id the game queued: 0x3xxx line xxx of sound font 5, 0x2xxx line xxx
 //   of font 6. Port_Subtitles_OnLine records it there (the game thread).
-// - Still playing: func_80019230(4, 1, 0), what Audio_UpdateCommandQueue (290C0.c) waits on before the next line.
+// - Still playing: AudioThread_GetSamplePosUntilEnd(4, 1, 0), what Audio_UpdateCommandQueue (290C0.c) waits on before the next line.
 // - Text: the rows SUBTITLE_ANNOUNCER_<id> of translation/port.csv (language_rom.cpp Port_SubtitleText, which also
 //   applies the Options' Subtitles row, ON or OFF).
 // - Drawn at the end of the frame's display list (8470.c StageLoader_SetupFrame, after the game's queued text) in the
@@ -24,7 +24,7 @@
 
 const char* Port_SubtitleText(u32 id); // language_rom.cpp
 s32 Port_JapaneseKana(void);           // language_rom.cpp
-s32 func_80019230(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex); // 186C0.c: samples left of the layer's note
+s32 AudioThread_GetSamplePosUntilEnd(s32 seqPlayerIndex, s32 channelIndex, s32 layerIndex); // libaudio/thread.c: samples left of the layer's note
 
 // 320x240 coordinates, doubled on the 640x480 screens. Stadium 2's battle message box spans x 32-288 from y 173
 // (measured on Battle Now!'s "It's not very effective" box): the subtitle box sits above it, from its left edge, and
@@ -161,7 +161,7 @@ void Port_Subtitles_Draw(Gfx** gfx, s32 highResolution) {
         if (test != NULL && test[0] != '\0') sTestId = (s32)strtol(test, NULL, 16);
     }
     // the timing runs whatever the setting, so turning subtitles off mid-line does not desync it
-    hu_subtitle_timer_tick(&sTimer, serial, sPublishedId, func_80019230(4, 1, 0) != 0);
+    hu_subtitle_timer_tick(&sTimer, serial, sPublishedId, AudioThread_GetSamplePosUntilEnd(4, 1, 0) != 0);
     if (sTestId >= 0) {
         hu_subtitle_timer_pin(&sTimer, (u32)sTestId);
     }

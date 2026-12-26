@@ -97,14 +97,14 @@ void Fragment64_AdvancePanelAnimation(Fragment64MotionState *state) {
     }
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void Fragment64_DrawExpandingPanel(Fragment64MotionState *state) {
     F64TextureExtent *texture;
     if (state->mode != 0) {
         gSPDisplayList(D_800D0510++, D_80094E38);
-        texture = (F64TextureExtent *)func_8004C990(444, 0);
-        func_8004D1FC((u8 *)texture);
+        texture = (F64TextureExtent *)ResourceManager_GetTexture(444, 0);
+        Texture_LoadBlock((u8 *)texture);
         GfxRect_DrawTextured(
             ((state->x >= 20.0f) ? (s32)(((state->x - 20.0f)) + 0.5f) : (s32)(((state->x - 20.0f)) - 0.5f)),
             ((state->y >= 0.0f) ? (s32)((state->y) + 0.5f) : (s32)((state->y) - 0.5f)),
@@ -121,17 +121,17 @@ void Fragment64_DrawExpandingPanel(Fragment64MotionState *state) {
         gDPSetCombineLERP(D_800D0510++, 0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0,
                                       0, 0, 0, TEXEL0, TEXEL0, 0, PRIMITIVE, 0);
         gDPSetPrimColor(D_800D0510++, 0, 0, state->color.r, state->color.g, state->color.b, state->color.a);
-        func_8004D19C(70, 115, func_8004C990(445, 0), 0, 0);
+        Texture_Draw(70, 115, ResourceManager_GetTexture(445, 0), 0, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
     }
 }
 
-extern void *func_8004DC6C(s32);
+extern void *UiScript_Load(s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
-// PORT: func_8004EB58 is declared in 4EE50.h
+// PORT: UiScript_Build is declared in 4EE50.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-extern void func_8004DCFC(u8 *, s32 *);
+extern void UiScript_LoadResources(u8 *, s32 *);
 
 // The player panel shown before a game starts (state + 0x73C54 in furret, +0x724 in donphan ...): four UI scripts
 // (archives 0x5D-0x60, one per panel size) and their node trees, and the input reader that confirms it.
@@ -143,19 +143,19 @@ void func_87F09EBC(Fragment64PanelState *state, u8 *session) {
 
     func_87F0E390(&state->input, session);
     for (i = 0; i < 4; i++) {
-        state->archives[i] = func_8004DC6C(0x5D + i);
+        state->archives[i] = UiScript_Load(0x5D + i);
         if (state->archives[i] != 0) {
             pool = MainPool_AllocState(main_pool_get_available(), 0);
-            state->trees[i] = (Fragment64ModelPosition *)func_8004EB58(pool, state->archives[i]);
+            state->trees[i] = (Fragment64ModelPosition *)UiScript_Build(pool, state->archives[i]);
             MainPool_FinalizeAllocation(pool);
         }
     }
     for (i = 0; i < 4; i++) {
-        func_8004DCFC((u8 *)state->archives[i], &status);
+        UiScript_LoadResources((u8 *)state->archives[i], &status);
         state->status |= status;
     }
-    func_8004C8C0(444);
-    func_8004C8C0(445);
+    ResourceManager_LoadTextureFile(444);
+    ResourceManager_LoadTextureFile(445);
     state->flags = 0;
     state->model = state->model_one;
     state->model->unk_0A = -0xF0;
@@ -165,8 +165,8 @@ void func_87F09EBC(Fragment64PanelState *state, u8 *session) {
     state->velocity = 0.0f;
 }
 extern void func_87F0A688(TreeNode_80050428 *, s32, s32);
-extern void func_80027774(u16, u8);
-extern void func_80021ED8(s32);
+extern void Audio_PlaySoundWithDuration(u16, u8);
+extern void Audio_PlayMusic(s32);
 void Fragment64_StartPlayerPanel(Fragment64PanelState *state, u8 *root, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
     s32 count;
     u8 enabled;
@@ -235,11 +235,11 @@ void Fragment64_StartPlayerPanel(Fragment64PanelState *state, u8 *root, s32 arg2
             }
         }
         if (state->model != state->default_model) {
-            func_80021ED8(55);
-            func_80027774(0xCA0F, 36);
+            Audio_PlayMusic(55);
+            Audio_PlaySoundWithDuration(0xCA0F, 36);
         } else {
-            func_80021ED8(56);
-            func_80027774(0x1E09, 40);
+            Audio_PlayMusic(56);
+            Audio_PlaySoundWithDuration(0x1E09, 40);
         }
         if ((root[0x2180] == 1) && (count != 1)) {
             state->flags |= 4;
@@ -254,9 +254,9 @@ s32 Fragment64_UpdateBounceAndConfirm(Fragment64PanelState *state) {
     u16 buttons;
 
     done = 0;
-    buttons = func_87F0E610(&state->input, func_80001FF0());
+    buttons = func_87F0E610(&state->input, Display_GetRefreshRate());
     if (state->flags & 1) {
-        state->velocity += 58.80000305f / (f32)func_80001FF0();
+        state->velocity += 58.80000305f / (f32)Display_GetRefreshRate();
         state->y += state->velocity;
         if (state->y > 0.0f) {
             state->y = 0.0f;
@@ -275,7 +275,7 @@ s32 Fragment64_UpdateBounceAndConfirm(Fragment64PanelState *state) {
         }
         if (state->flags & 2) {
             state->elapsed_frames++;
-            if (state->elapsed_frames == 120) func_80021ED8(80);
+            if (state->elapsed_frames == 120) Audio_PlayMusic(80);
             state->wait_frames++;
             if (state->wait_frames >= 61) {
                 state->wait_frames = 60;
@@ -285,7 +285,7 @@ s32 Fragment64_UpdateBounceAndConfirm(Fragment64PanelState *state) {
                 }
                 if (done == 1) {
                     Audio_PlayDefaultSound(0xCF02);
-                    if (state->elapsed_frames < 120) func_80021ED8(80);
+                    if (state->elapsed_frames < 120) Audio_PlayMusic(80);
                 }
             }
         }
@@ -294,8 +294,8 @@ s32 Fragment64_UpdateBounceAndConfirm(Fragment64PanelState *state) {
     return done;
 }
 
-extern void func_800503A4(u8 *arg0);// PORT: as defined in game/src/4F800.c
+extern void UiTree_Draw(u8 *arg0);// PORT: as defined in game/src/4F800.c
 void func_87F0A5BC(Fragment64PanelState *state) {
-    func_800503A4((u8 *)state->model);
+    UiTree_Draw((u8 *)state->model);
     Fragment64_DrawExpandingPanel(&state->panel);
 }

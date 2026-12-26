@@ -2,7 +2,7 @@
 #include "66990.h"
 
 
-void func_80065D90(s32 arg0) {
+void StadiumSelect_SetLastDestination(s32 arg0) {
     D_8009DEC0 = arg0;
 }
 
@@ -15,19 +15,19 @@ extern u8 fragment4_ROM_START[];
 extern u8 fragment5_ROM_START[];
 extern u8 fragment26_ROM_START[];
 
-extern void func_80057944(u8);
+extern void GbPak_DisablePullShutdown(u8);
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 extern void Fragment_Load(s32, void *, void *);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern void Game_SetState(s32);
 
-void func_80065D9C(void) {
+void Game_State03_StadiumSelect(void) {
     s32 i;
     s32 ret;
 
     for (i = 0; i < 4; i++) {
-        func_80057944(i);
+        GbPak_DisablePullShutdown(i);
     }
 
     main_pool_push_state(0x70736C64);

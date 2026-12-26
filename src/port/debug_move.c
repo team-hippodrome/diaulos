@@ -20,7 +20,7 @@
 
 #include "DiaulosPort.h"
 
-#define TEXT_SPECIES_NAMES 0 // func_8004C874 table: entry species - 1
+#define TEXT_SPECIES_NAMES 0 // Text_GetString table: entry species - 1
 #define TEXT_MOVE_NAMES 6    // entry move - 1
 #define SPECIES_COUNT 251
 #define MOVE_COUNT 251
@@ -35,28 +35,28 @@
 
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 extern void Gfx_FreeDisplayListBuffers(void);
-extern u8* func_80047588(s32 flags, s32 side);
+extern u8* Font_Init(s32 flags, s32 side);
 extern void func_80047610(void);
 extern void func_8004C398(void);
 extern s32 func_8004C4B0(s32 table);
-extern void func_80008574(void);
-extern void func_80008648(void);
-extern void func_800086A4(s32 frames);
+extern void StageContext_Deactivate(void);
+extern void BgStage_AdvanceFrame(void);
+extern void StageLoader_RunFrames(s32 frames);
 extern void BgStage_DrawFrame(void);
 extern void StageFade_StartFromOpaque(s32);
 extern void StageFade_StartFromTransparent(s32);
 extern u8 StageContext_GetFadeMode(void);
-extern void func_80064D28(void);
-extern void func_800226C0(u32 sound);
-extern void func_80035424(s32 frames);
+extern void Game_ReadInputs(void);
+extern void Audio_PlayCue(u32 sound);
+extern void Audio_FadeOutAllForStage(s32 frames);
 extern void Font_EnableTwoCycleTexturing(void);
 extern void Font_DisableTwoCycleTexturing(void);
-extern void func_80049064(s32 x, s32 y, s32 mode, const char* text);
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_8004972C(s32 r, s32 g, s32 b, s32 a);
-extern void func_800497E4(s32 r, s32 g, s32 b, s32 a);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char* text);
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_SetEnvColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_SetPrimColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 
 static s32 sSpecies = 25; // PIKACHU
 static s32 sMove = 85;    // THUNDERBOLT
@@ -92,7 +92,7 @@ s32 Port_MoveDebug_WantsExit(void) {
 // ---- the picker ----
 
 static const char* Text(s32 file, s32 entry) {
-    const char* t = entry >= 0 ? func_8004C874(file, entry) : NULL;
+    const char* t = entry >= 0 ? Text_GetString(file, entry) : NULL;
     return t != NULL ? t : "";
 }
 
@@ -111,14 +111,14 @@ static void DrawField(s32 field, s32 y, const char* label, s32 number, const cha
     char buf[16];
 
     if (sField == field) {
-        func_8004972C(0xFF, 0xFF, 0, 0xFF);
+        Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
     } else {
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     }
-    func_80049064(80, y, 0, label);
+    Font_DrawAlignedText(80, y, 0, label);
     snprintf(buf, sizeof buf, "%03d", number);
-    func_80049064(260, y, 0, buf);
-    func_80049064(330, y, 0, name);
+    Font_DrawAlignedText(260, y, 0, buf);
+    Font_DrawAlignedText(330, y, 0, name);
 }
 
 static void Draw(void) {
@@ -126,22 +126,22 @@ static void Draw(void) {
     FillRect(0, 0, 640, 480, RGBA5551(16, 24, 64));
     FillRect(64, 156 + sField * 60, 512, 34, RGBA5551(48, 72, 144));
 
-    func_800498C4();
-    func_800496A4(16, 0);
+    Font_ResetDrawState();
+    Font_SetActive(16, 0);
     Font_EnableTwoCycleTexturing();
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800497E4(0, 0, 0xFF, 0xFF);
-    func_80049064(320, 30, 1, "Move Debug");
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetPrimColor(0, 0, 0xFF, 0xFF);
+    Font_DrawAlignedText(320, 30, 1, "Move Debug");
     Font_DisableTwoCycleTexturing();
 
     DrawField(0, 164, "Pokemon", sSpecies, Text(TEXT_SPECIES_NAMES, sSpecies - 1));
     DrawField(1, 224, "Move", sMove, Text(TEXT_MOVE_NAMES, sMove - 1));
-    func_8004972C(0xC0, 0xC0, 0xC0, 0xFF);
-    func_80049064(320, 330, 1, "Left/Right: 1   C-Left/C-Right: 10");
-    func_80049064(320, 360, 1, "In battle, L + R together: back here");
-    func_80049064(320, 420, 1, "A: Battle   B: Back");
-    func_800499EC();
-    func_80008648();
+    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
+    Font_DrawAlignedText(320, 330, 1, "Left/Right: 1   C-Left/C-Right: 10");
+    Font_DrawAlignedText(320, 360, 1, "In battle, L + R together: back here");
+    Font_DrawAlignedText(320, 420, 1, "A: Battle   B: Back");
+    Font_EndDraw();
+    BgStage_AdvanceFrame();
 }
 
 static s32 Wrap(s32 value, s32 step, s32 count) {
@@ -164,7 +164,7 @@ static s32 Update(s32 state, s32* picked) {
     case 1:
         if (pad->buttonsRepeat & (U_JPAD | D_JPAD)) {
             sField ^= 1;
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
         if (pad->buttonsRepeat & L_JPAD) {
             step = -1;
@@ -181,17 +181,17 @@ static s32 Update(s32 state, s32* picked) {
             } else {
                 sMove = Wrap(sMove, step, MOVE_COUNT);
             }
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
         if (pad->buttonsPressed & A_BUTTON) {
             *picked = 1;
             leaving = 1;
-            func_800226C0(2);
-            func_80035424(15); // the music fades with the screen (Battle Debug's picker: audio mode changes wait for it)
+            Audio_PlayCue(2);
+            Audio_FadeOutAllForStage(15); // the music fades with the screen (Battle Debug's picker: audio mode changes wait for it)
         } else if (pad->buttonsPressed & B_BUTTON) {
             *picked = 0;
             leaving = 1;
-            func_800226C0(3);
+            Audio_PlayCue(3);
         }
         if (leaving) {
             state = 2;
@@ -216,21 +216,21 @@ static s32 Pick(void) {
     main_pool_push_state(0x64626D76); // 'dbmv'
     Gfx_InitDisplayListBuffers(0x10000, 0);
     config = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_8004C09C(3);
+    ResourceManager_Init(3);
     func_8004C4B0(TEXT_SPECIES_NAMES);
     func_8004C4B0(TEXT_MOVE_NAMES);
-    func_80047588(0x1B, 0);
-    func_80006148(D_80087200);
-    func_80008514(config);
-    func_800086A4(2);
+    Font_Init(0x1B, 0);
+    Cont_EnableStickAsDpad(D_80087200);
+    StageContext_Activate(config);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         Draw();
         state = Update(state, &picked);
     } while (state != 3);
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

@@ -7,10 +7,10 @@
 // bring both teams and the Challenge Cup rolls random ones, as in the game (yours too at every trainer, where the cup
 // keeps the one it rolled at the first: Port_BattleDebug_TakePlayerRoll).
 //
-// Each battle is set up the way its mode's driver sets one up: the castle (func_80067B8C, 67F00.c: the gym's node
-// gives the music, func_80067930), the cups (func_80066D24, 674D0.c), the Academy (66DF0.c) and the Rival
-// (69F70.c). The mode code and room pick the battle-prep table (func_8006A73C), rules (func_8006A600) and stage
-// (func_8006AD10); the row picks the trainer. The drivers' states run here: team entry, battle prep, order select,
+// Each battle is set up the way its mode's driver sets one up: the castle (Game_State09_GymLeaderCastle, 67F00.c: the gym's node
+// gives the music, func_80067930), the cups (Game_State08_Stadium, 674D0.c), the Academy (66DF0.c) and the Rival
+// (69F70.c). The mode code and room pick the battle-prep table (BattleSetup_GetTrainerSetForRoom), rules (BattleSetup_GetRulesForRoom) and stage
+// (BattleSetup_GetStageForRoom); the row picks the trainer. The drivers' states run here: team entry, battle prep, order select,
 // battle, after the battle; then back here instead of to the mode's menu. While it runs (Port_BattleDebug_Active):
 // - the castle's Cup format is off (Port_GlcCup_Active), so a castle trainer is the castle's own and not the cup's
 //   (but with Cup and its Balanced Kanto Cup difficulty on, the Kanto leaders field the 4th Cup's Balanced teams);
@@ -45,8 +45,8 @@
 #define CASTLE_ELITE_FOUR 14   // node 10
 #define CASTLE_FIRST_KANTO 16  // Lt. Surge (node 12)
 #define CASTLE_LAST_KANTO 23   // Blue (node 19)
-#define CASTLE_TABLE_R1(gym) (13 + (gym) - CASTLE_FIRST_GYM) // func_8006A73C(0x300, gym, 0)
-#define CASTLE_TABLE_R2_OFFSET 27                            // func_8006A73C(0x300, gym, 1)
+#define CASTLE_TABLE_R1(gym) (13 + (gym) - CASTLE_FIRST_GYM) // BattleSetup_GetTrainerSetForRoom(0x300, gym, 0)
+#define CASTLE_TABLE_R2_OFFSET 27                            // BattleSetup_GetTrainerSetForRoom(0x300, gym, 1)
 // The extra trainers' one-row table: a battle-prep table number past the archive's 72 files and the Cup format's ten
 // (glc_cups.c, 72-81).
 #define DEBUG_TABLE 0x7E
@@ -90,11 +90,11 @@ extern u8 fragment27_ROM_START[];
 extern u8 fragment82_ROM_START[];
 
 extern SceneContext67B8C* func_8006A160(s32 arg0, void* arg1, void* arg2);
-extern s32 func_8006A73C(u16 code, s32 room, s32 round2);
-extern s32 func_8006A600(u16 code, s32 room, s32 round2);
+extern s32 BattleSetup_GetTrainerSetForRoom(u16 code, s32 room, s32 round2);
+extern s32 BattleSetup_GetRulesForRoom(u16 code, s32 room, s32 round2);
 extern s32 func_8006A51C(s32 rules);
-extern s32 func_8006B0B8(void);
-extern s32 func_8006AFB4(s32 table);
+extern s32 BattleSetup_ApplyPrepTeams(void);
+extern s32 BattleSetup_IsAcademyTrainerSet(s32 table);
 extern NodeA1FC* func_8006A1FC(void* arg0);
 // The drivers' scene configs (16 bytes: the controllers of the four slots): the castle's, the cups' (674D0.c), the
 // Academy's (66DF0.c: its 16 bytes run into D_8009DEDC) and the Rival's (69F70.c).
@@ -102,48 +102,48 @@ extern s32 D_8009DED0[3];
 extern u8 D_8009DEF8[];
 extern u8 D_8009DF50[];
 extern void func_80067930(s32 node, s32* bank, s32* track);
-extern s32 func_8006AD10(u16 code, s32 kind, s32 level);
+extern s32 BattleSetup_GetStageForRoom(u16 code, s32 kind, s32 level);
 extern s32 func_8006A2F8(u16 value);
 extern s32 func_8006A328(u16 value);
-extern s32 func_8006A3B8(u16 value);
-extern s32 func_8006A400(s32 value);
-extern s32 func_8006A444(s32 value);
-extern s32 func_8006AB8C(u16 arg0, s32 arg1, s32 arg2);
+extern s32 BattleSetup_SetModeCode(u16 value);
+extern s32 BattleSetup_SetRoom(s32 value);
+extern s32 BattleSetup_SetRules(s32 value);
+extern s32 BattleSetup_SetTrainerSet(u16 arg0, s32 arg1, s32 arg2);
 extern s32 func_8006ABD8(void* arg0);
 extern s32 func_8006AC28(s32 value);
-extern s32 func_8006AC4C(s32 value);
-extern s32 func_8006AC70(void);
-extern s32 func_8006ACCC(s32 value);
-extern s32 func_8006AE90(s32 value);
-extern s32 func_8006AEB4(void);
+extern s32 BattleSetup_SetBattleIndex(s32 value);
+extern s32 BattleSetup_GetBattleIndex(void);
+extern s32 BattleSetup_SetBattleCount(s32 value);
+extern s32 BattleSetup_SetStage(s32 value);
+extern s32 BattleSetup_GetStage(void);
 extern void func_8006A2EC(void);
 extern unk_D_8009DF70_2C* func_8006C58C(void);
 extern unk_D_8009DF70_2C* func_8006C644(void);
 
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 extern void Gfx_FreeDisplayListBuffers(void);
-extern u8* func_80047588(s32 flags, s32 side);
+extern u8* Font_Init(s32 flags, s32 side);
 extern void func_80047610(void);
 extern void func_8004C398(void);
 extern s32 func_8004C4B0(s32 table);
-extern void func_80008574(void);
-extern void func_80008648(void);
-extern void func_800086A4(s32 frames);
+extern void StageContext_Deactivate(void);
+extern void BgStage_AdvanceFrame(void);
+extern void StageLoader_RunFrames(s32 frames);
 extern void BgStage_DrawFrame(void);
 extern void StageFade_StartFromOpaque(s32);
 extern void StageFade_StartFromTransparent(s32);
 extern u8 StageContext_GetFadeMode(void);
-extern void func_80064D28(void);
-extern void func_800226C0(u32 sound);
-extern void func_80035424(s32 frames);
+extern void Game_ReadInputs(void);
+extern void Audio_PlayCue(u32 sound);
+extern void Audio_FadeOutAllForStage(s32 frames);
 extern void Font_EnableTwoCycleTexturing(void);
 extern void Font_DisableTwoCycleTexturing(void);
-extern void func_80049064(s32 x, s32 y, s32 mode, const char* text);
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_8004972C(s32 r, s32 g, s32 b, s32 a);
-extern void func_800497E4(s32 r, s32 g, s32 b, s32 a);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char* text);
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_SetEnvColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_SetPrimColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 
 typedef struct Entry {
     u16 code; // mode (MODE_*)
@@ -200,13 +200,13 @@ static void AddEntry(u16 code, s32 gym, s32 row, s32 extra, const u8* data, s32 
 }
 
 static void AddTable(void* archive, u16 code, s32 room, s32 file) {
-    // (the archive keeps what func_80004B4C returns: not ours to free)
-    u8* table = archive != NULL && file >= 0 ? func_80004B4C(archive, file) : NULL;
+    // (the archive keeps what BinArchive_GetFile returns: not ours to free)
+    u8* table = archive != NULL && file >= 0 ? BinArchive_GetFile(archive, file) : NULL;
     s32 i;
     if (table == NULL) {
         return;
     }
-    if (func_8006AFB4(file) == 1) {
+    if (BattleSetup_IsAcademyTrainerSet(file) == 1) {
         // the Academy's tables hold pairs: the student's team, then the opponent; battle prep's battle n is pair n
         // (fragment20_1280F0.c rowIndices)
         for (i = 0; i < table[0] / 2; i++) {
@@ -220,12 +220,12 @@ static void AddTable(void* archive, u16 code, s32 room, s32 file) {
 }
 
 static void BuildList(void) {
-    void* archive = BinArchive_Open((void*)(uintptr_t)(u32)func_800356CC(0xB), 0, 1, 0);
+    void* archive = BinArchive_Open((void*)(uintptr_t)(u32)RomTable_GetArchiveAddress(0xB), 0, 1, 0);
     s32 gym, i;
     u8 row[ROW_SIZE];
 
     sEntryCount = 0;
-    // the castle (its tables directly: func_8006A73C gives the Cup format's while that is on)
+    // the castle (its tables directly: BattleSetup_GetTrainerSetForRoom gives the Cup format's while that is on)
     for (gym = CASTLE_FIRST_GYM; gym <= CASTLE_LAST_GYM; gym++) {
         AddTable(archive, MODE_CASTLE, gym, CASTLE_TABLE_R1(gym) + (sRound2 ? CASTLE_TABLE_R2_OFFSET : 0));
     }
@@ -234,16 +234,16 @@ static void BuildList(void) {
         AddEntry(MODE_CASTLE, CASTLE_ELITE_FOUR, 0, i, row, 1);
     }
     for (i = 0; i < 3; i++) {
-        AddTable(archive, MODE_ACADEMY, ACADEMY_FIRST_ROOM + i, func_8006A73C(MODE_ACADEMY, ACADEMY_FIRST_ROOM + i, sRound2));
+        AddTable(archive, MODE_ACADEMY, ACADEMY_FIRST_ROOM + i, BattleSetup_GetTrainerSetForRoom(MODE_ACADEMY, ACADEMY_FIRST_ROOM + i, sRound2));
     }
-    AddTable(archive, MODE_RIVAL, 0, func_8006A73C(MODE_RIVAL, 0, sRound2));
-    AddTable(archive, MODE_LITTLE_CUP, 1, func_8006A73C(MODE_LITTLE_CUP, 1, sRound2));
+    AddTable(archive, MODE_RIVAL, 0, BattleSetup_GetTrainerSetForRoom(MODE_RIVAL, 0, sRound2));
+    AddTable(archive, MODE_LITTLE_CUP, 1, BattleSetup_GetTrainerSetForRoom(MODE_LITTLE_CUP, 1, sRound2));
     for (i = 1; i <= 4; i++) {
-        AddTable(archive, MODE_POKE_CUP, i, func_8006A73C(MODE_POKE_CUP, i, sRound2));
+        AddTable(archive, MODE_POKE_CUP, i, BattleSetup_GetTrainerSetForRoom(MODE_POKE_CUP, i, sRound2));
     }
-    AddTable(archive, MODE_PRIME_CUP, 1, func_8006A73C(MODE_PRIME_CUP, 1, sRound2));
+    AddTable(archive, MODE_PRIME_CUP, 1, BattleSetup_GetTrainerSetForRoom(MODE_PRIME_CUP, 1, sRound2));
     for (i = 1; i <= 4; i++) {
-        AddTable(archive, MODE_CHALLENGE_CUP, i, func_8006A73C(MODE_CHALLENGE_CUP, i, sRound2));
+        AddTable(archive, MODE_CHALLENGE_CUP, i, BattleSetup_GetTrainerSetForRoom(MODE_CHALLENGE_CUP, i, sRound2));
     }
     if (sCursor >= sEntryCount) {
         sCursor = sEntryCount > 0 ? sEntryCount - 1 : 0;
@@ -294,7 +294,7 @@ static s32 StageTextOf(const Entry* e) {
 }
 
 static const char* Text(s32 file, s32 entry) {
-    const char* t = entry >= 0 ? func_8004C874(file, entry) : NULL;
+    const char* t = entry >= 0 ? Text_GetString(file, entry) : NULL;
     return t != NULL ? t : "";
 }
 
@@ -317,37 +317,37 @@ static void Draw(void) {
     FillRect(0, 0, 640, 480, RGBA5551(16, 24, 64));
     FillRect(24, 94 + (sCursor - sTop) * 26, 592, 26, RGBA5551(48, 72, 144));
 
-    func_800498C4();
-    func_800496A4(16, 0);
+    Font_ResetDrawState();
+    Font_SetActive(16, 0);
     Font_EnableTwoCycleTexturing();
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800497E4(0, 0, 0xFF, 0xFF);
-    func_80049064(320, 30, 1, "Battle Debug");
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetPrimColor(0, 0, 0xFF, 0xFF);
+    Font_DrawAlignedText(320, 30, 1, "Battle Debug");
     Font_DisableTwoCycleTexturing();
 
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     snprintf(buf, sizeof buf, "Round %d   (L/R)", sRound2 ? 2 : 1);
-    func_80049064(320, 62, 1, buf);
+    Font_DrawAlignedText(320, 62, 1, buf);
     for (i = 0; i < VISIBLE_ROWS && sTop + i < sEntryCount; i++) {
         const Entry* e = &sEntries[sTop + i];
         s32 y = 98 + i * 26;
         if (sTop + i == sCursor) {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        func_80049064(40, y, 0, Text(TEXT_STAGES, StageTextOf(e)));
+        Font_DrawAlignedText(40, y, 0, Text(TEXT_STAGES, StageTextOf(e)));
         if (BallTextOf(e) >= 0) {
-            func_80049064(200, y, 0, Text(TEXT_STAGES, BallTextOf(e)));
+            Font_DrawAlignedText(200, y, 0, Text(TEXT_STAGES, BallTextOf(e)));
         }
-        func_80049064(340, y, 0, Text(TEXT_CLASSES, e->klass - 1));
-        func_80049064(610, y, 2, Text(TEXT_NAMES, e->name - 1));
+        Font_DrawAlignedText(340, y, 0, Text(TEXT_CLASSES, e->klass - 1));
+        Font_DrawAlignedText(610, y, 2, Text(TEXT_NAMES, e->name - 1));
     }
-    func_8004972C(0xC0, 0xC0, 0xC0, 0xFF);
+    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
     snprintf(buf, sizeof buf, "%d / %d    A: Battle   B: Back", sEntryCount > 0 ? sCursor + 1 : 0, sEntryCount);
-    func_80049064(320, 420, 1, buf);
-    func_800499EC();
-    func_80008648();
+    Font_DrawAlignedText(320, 420, 1, buf);
+    Font_EndDraw();
+    BgStage_AdvanceFrame();
 }
 
 // fragment 68's menu states: 0 fading in, 1 picking, 2 fading out, 3 done.
@@ -366,7 +366,7 @@ static s32 Update(s32 state, s32* picked) {
         if (pad->buttonsPressed & (L_TRIG | R_TRIG)) {
             sRound2 ^= 1;
             BuildList();
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
         if (sEntryCount > 0) {
             if (pad->buttonsRepeat & U_JPAD) {
@@ -404,18 +404,18 @@ static s32 Update(s32 state, s32* picked) {
             }
         }
         if (previous != sCursor) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
         if ((pad->buttonsPressed & A_BUTTON) && sEntryCount > 0) {
             *picked = 1;
             leaving = 1;
-            func_800226C0(2);
-            func_80035424(15); // the music fades out with the screen, as the main menu's does (fragment17): the
+            Audio_PlayCue(2);
+            Audio_FadeOutAllForStage(15); // the music fades out with the screen, as the main menu's does (fragment17): the
                                // team entry's Audio_SetModeBlocking waits for it to end
         } else if (pad->buttonsPressed & B_BUTTON) {
             *picked = 0;
             leaving = 1;
-            func_800226C0(3);
+            Audio_PlayCue(3);
         }
         if (leaving) {
             state = 2;
@@ -445,26 +445,26 @@ static s32 Pick(void) {
     main_pool_push_state(0x64626274); // 'dbbt'
     Gfx_InitDisplayListBuffers(0x10000, 0);
     config = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_8004C09C(3);
+    ResourceManager_Init(3);
     func_8004C4B0(TEXT_CLASSES);
     func_8004C4B0(TEXT_NAMES);
     func_8004C4B0(TEXT_STAGES);
-    func_80047588(0x1B, 0);
-    func_80006148(D_80087200);
-    func_80008514(config);
+    Font_Init(0x1B, 0);
+    Cont_EnableStickAsDpad(D_80087200);
+    StageContext_Activate(config);
     BuildList();
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         Draw();
         state = Update(state, &picked);
     } while (state != 3);
     if (picked) {
         sPlaying = sEntries[sCursor];
     }
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
@@ -540,11 +540,11 @@ static s32 StageOf(const Entry* e, s32 battle) {
     if (e->extra >= 0) {
         return Port_GlcExtra_Stage(e->extra);
     }
-    return func_8006AD10(e->code, e->gym, battle);
+    return BattleSetup_GetStageForRoom(e->code, e->gym, battle);
 }
 
 // Whether the player picks a team (the Academy's battles bring both teams; the Challenge Cup rolls random ones): the
-// cups' driver skips its team entry for the Challenge Cup and battle prep fills the teams (func_8006B0B8 after it).
+// cups' driver skips its team entry for the Challenge Cup and battle prep fills the teams (BattleSetup_ApplyPrepTeams after it).
 static s32 HasTeamEntry(const Entry* e) {
     return e->code != MODE_ACADEMY && e->code != MODE_CHALLENGE_CUP;
 }
@@ -553,7 +553,7 @@ static void StartMusic(const Entry* e, s32 battle, s32 bank, s32 track) {
     if (e->code == MODE_ACADEMY) { // 66DF0.c
         Audio_SetModeBlocking(8, MUSIC_ACADEMY_BANK, MUSIC_ACADEMY_TRACK);
     } else if (e->code != MODE_CASTLE) { // the cups (674D0.c) and the Rival (69F70.c): by the rules
-        Audio_SetModeBlocking(8, func_8006A51C(func_8006A48C()), battle + 1);
+        Audio_SetModeBlocking(8, func_8006A51C(BattleSetup_GetRules()), battle + 1);
     } else if (e->extra == GLC_EXTRA_CAL) {
         Audio_SetModeBlocking(8, MUSIC_FREE_BATTLE_BANK, MUSIC_FREE_BATTLE_TRACK);
     } else if (e->extra >= 0) {
@@ -590,7 +590,7 @@ static void Play(const Entry* e) {
             lesson->unk_00 = e->gym - ACADEMY_FIRST_ROOM;
             lesson->unk_01 = e->row;
         }
-        func_8006ACCC(1);
+        BattleSetup_SetBattleCount(1);
     } else {
         if (e->code == MODE_RIVAL) {
             config = *(SceneConfig67B8C*)D_8009DF50;
@@ -601,7 +601,7 @@ static void Play(const Entry* e) {
     }
     func_8006AC28(0);
     func_8006ABD8(&config);
-    func_8006A3B8(e->code);
+    BattleSetup_SetModeCode(e->code);
     func_8006B7D8(0);
     if (sRound2) {
         func_8006A2F8(1);
@@ -609,17 +609,17 @@ static void Play(const Entry* e) {
         func_8006A328(1);
     }
     // the room, its rules and its battle-prep table, as the mode's driver sets them
-    func_8006A400(e->gym);
-    func_8006A444(func_8006A600(e->code, e->gym, sRound2));
-    func_8006AB8C(e->code, e->gym, sRound2);
+    BattleSetup_SetRoom(e->gym);
+    BattleSetup_SetRules(BattleSetup_GetRulesForRoom(e->code, e->gym, sRound2));
+    BattleSetup_SetTrainerSet(e->code, e->gym, sRound2);
     if (e->code == MODE_CASTLE) {
         func_80067930(e->gym - 4, &bank, &track); // the castle's music: the gym's node (gym = node + 4)
     }
     if (e->extra >= 0) {
         context->unk_10 = DEBUG_TABLE;
     }
-    func_8006AC4C(e->extra >= 0 ? 0 : e->row);
-    func_8006AE90(StageOf(e, func_8006AC70()));
+    BattleSetup_SetBattleIndex(e->extra >= 0 ? 0 : e->row);
+    BattleSetup_SetStage(StageOf(e, BattleSetup_GetBattleIndex()));
     fprintf(stderr, "[battle-debug] mode 0x%X room %d row %d extra %d round %d table %d\n", e->code, e->gym, e->row,
             e->extra, sRound2 + 1, context->unk_10);
     state = HasTeamEntry(e) ? 3 : 4;
@@ -628,9 +628,9 @@ static void Play(const Entry* e) {
         main_pool_push_state(0x62746C70);
         switch (state) {
         case 3: // team entry
-            func_8006A180();
+            BattleSetup_ResetTeamEntry();
             Audio_SetModeBlocking(7, 0, 0);
-            arg = func_8006B928();
+            arg = BattleSetup_BuildTeamEntryArgs();
             state = 0;
             if (arg != NULL) {
                 Fragment_Load((((u32)D_81700000 & 0x0FF00000) >> 20) - 0x10, fragment18_ROM_START, fragment19_ROM_START);
@@ -652,17 +652,17 @@ static void Play(const Entry* e) {
                 Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START,
                                      fragment21_ROM_START, 1, (uintptr_t)context->unk_2C);
                 if (e->code != MODE_ACADEMY) { // (the Academy's driver keeps its own battle and stage)
-                    func_8006AC4C(*(s16*)((u8*)context->unk_2C + 0x88));
-                    func_8006ACCC(*(s16*)((u8*)context->unk_2C + 0x8A));
-                    func_8006AE90(StageOf(e, func_8006AC70()));
+                    BattleSetup_SetBattleIndex(*(s16*)((u8*)context->unk_2C + 0x88));
+                    BattleSetup_SetBattleCount(*(s16*)((u8*)context->unk_2C + 0x8A));
+                    BattleSetup_SetStage(StageOf(e, BattleSetup_GetBattleIndex()));
                 }
                 if (!HasTeamEntry(e)) {
-                    func_8006B0B8(); // the teams battle prep made (the Academy's, the Challenge Cup's)
+                    BattleSetup_ApplyPrepTeams(); // the teams battle prep made (the Academy's, the Challenge Cup's)
                 }
             }
             break;
         case 5: // order select
-            arg = func_8006BAC4();
+            arg = BattleSetup_BuildOrderSelectArgs();
             if (arg != NULL) {
                 Fragment_Load((((u32)D_84200000 & 0x0FF00000) >> 20) - 0x10, fragment80_ROM_START, fragment81_ROM_START);
                 Fragment_Load((((u32)D_81600000 & 0x0FF00000) >> 20) - 0x10, fragment11_ROM_START, fragment12_ROM_START);
@@ -673,16 +673,16 @@ static void Play(const Entry* e) {
             }
             break;
         case 6: { // the battle
-            s32 kind = func_8006AEB4();
-            func_80026938(kind);
+            s32 kind = BattleSetup_GetStage();
+            Audio_SelectStageAudioConfig(kind);
             state = 8;
-            StartMusic(e, func_8006AC70(), bank, track);
+            StartMusic(e, BattleSetup_GetBattleIndex(), bank, track);
             Audio_RequestIfChanged(0x5A);
             Port_GlcExtra_AnnouncerRules(kind); // CAL: the Prime Cup's rules line, as in the castle driver (67F00.c)
             Fragment_Load((((u32)D_81100000 & 0x0FF00000) >> 20) - 0x10, fragment27_ROM_START, fragment28_ROM_START);
             if (kind >= 0) {
                 Fragment_LoadAndCall((((u32)D_84100000 & 0x0FF00000) >> 20) - 0x10, fragment79_ROM_START,
-                                     fragment80_ROM_START, kind, (uintptr_t)func_8006C664());
+                                     fragment80_ROM_START, kind, (uintptr_t)BattleSetup_BuildBattleArgs());
             }
             break;
         }

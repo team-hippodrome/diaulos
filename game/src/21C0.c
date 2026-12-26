@@ -4,17 +4,17 @@
 #ifdef VERSION_JP
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/DisplayTask_Initialize.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80001684.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/DisplayTask_Submit.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/Vi_SelectMode.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_8000177C.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/DisplayWorker_SetBufferConfig.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_800017F8.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/DisplayWorker_ProcessFrame.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/DisplayWorker_DrainEvents.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80001B20.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/DisplayWorker_ThreadMain.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80001CA8.s")
 
@@ -54,9 +54,9 @@
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80002078.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80002084.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/Display_DisableBlackout.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80002090.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/Display_GetViYScale.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_800020AC.s")
 
@@ -172,7 +172,7 @@
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80003F34.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80003F54.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/Flash_EraseSector.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80004004.s")
 
@@ -204,7 +204,7 @@
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80004998.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_800049B8.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/BinArchive_Free.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80004A20.s")
 
@@ -409,7 +409,7 @@ void func_80004FD4(void) {
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80008434.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_80008494.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/StageContext_GetCurrent.s")
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_8000850C.s")
 
@@ -527,5 +527,5 @@ void func_80004FD4(void) {
 
 #pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_8000B570.s")
 
-#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/func_8000B5B0.s")
+#pragma GLOBAL_ASM("asm/jp/nonmatchings/21C0/String_Append.s")
 #endif

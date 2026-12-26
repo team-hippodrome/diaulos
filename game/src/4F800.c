@@ -18,7 +18,7 @@ extern void _bzero(void *, s32);
 #include "4EE50.h"
 
 // PORT: the draw state (lifted .data and bss on the N64) is defined here with host types.
-/* 0x800971F0 */ UiNode *D_800971F0;      // the tree being drawn (func_800503A4)
+/* 0x800971F0 */ UiNode *D_800971F0;      // the tree being drawn (UiTree_Draw)
 /* 0x800971F4 */ UiPanelNode *D_800971F4; // the panel whose children are being drawn
 /* 0x800971F8 */ UiImageNode *D_800971F8; // the image whose children are being drawn
 /* 0x800971FC */ UiTextNode *D_800971FC;  // the text whose children are being drawn
@@ -26,7 +26,7 @@ extern void _bzero(void *, s32);
 /* 0x80128128 */ u8 D_80128128[0x88];     // offset stack: (s16 x, s16 y) per depth
 
 
-void func_8004EC00(s32 arg0, s32 arg1) {
+void UiNode_PushDrawOrigin(s32 arg0, s32 arg1) {
     s32 index;
     Pair4EC00G *entry;
     unk_func_8004EC00 *entry2;
@@ -46,7 +46,7 @@ void func_8004EC5C(void) { if (D_80128120 > 0) { D_80128120--; } }
 
 // Returns 1 if (x, y) lies within x = -640..640 and y = -479..480, else 0.
 // Callers (UiPanelNode_Draw, UiImageNode_DrawUnscaled, UiTextNode_Draw) branch past their following code when it returns 0.
-s32 func_8004EC7C(s16 x, s16 y) {
+s32 Ui_IsOnScreen(s16 x, s16 y) {
     s32 in_bounds = 1;
 
     if ((x < -640) || (x > 640)) {
@@ -57,21 +57,21 @@ s32 func_8004EC7C(s16 x, s16 y) {
     return in_bounds;
 }
 
-void func_8004EC00(s32 arg0, s32 arg1);
-// PORT: func_8004ECD4 is declared in 4F800.h
+void UiNode_PushDrawOrigin(s32 arg0, s32 arg1);
+// PORT: UiNode_DrawChildren is declared in 4F800.h
 void func_8004EC5C(void);
 // PORT: func_8004EE04 is declared in 4F800.h
-void func_800501A0(UiNode *arg0, s32 arg1, s32 arg2);
+void UiImageNode_Draw(UiNode *arg0, s32 arg1, s32 arg2);
 void UiPanelNode_Draw(UiNode *node, s32 x, s32 y);
 void UiTextNode_Draw(UiNode *node, s32 x, s32 y);
 // PORT: the node drawers by UiNodeType (was lifted .data, N64 function addresses), defined here
 typedef void (*UiNodeDrawFunc)(UiNode *node, s32 x, s32 y);
 UiNodeDrawFunc D_80097200[6] = {
-    func_8004ECD4, func_8004EE04, UiPanelNode_Draw, func_800501A0, UiTextNode_Draw, NULL,
+    UiNode_DrawChildren, func_8004EE04, UiPanelNode_Draw, UiImageNode_Draw, UiTextNode_Draw, NULL,
 };
 
 // Draws the children of arg0 at (arg1, arg2) plus each child's offset.
-void func_8004ECD4(UiNode *arg0, s32 arg1, s32 arg2) {
+void UiNode_DrawChildren(UiNode *arg0, s32 arg1, s32 arg2) {
     UiNode *head;
     UiNode *node;
     UiNodeCallback callback;
@@ -82,7 +82,7 @@ void func_8004ECD4(UiNode *arg0, s32 arg1, s32 arg2) {
     coords = (s16 *)pair.bytes;
     if (head != NULL) {
         do {
-            func_8004EC00(arg1, arg2);
+            UiNode_PushDrawOrigin(arg1, arg2);
             if (node->status & UI_NODE_STATUS_ACTIVE) {
                 callback = node->callback;
                 if (callback != NULL) {
@@ -102,16 +102,16 @@ void func_8004ECD4(UiNode *arg0, s32 arg1, s32 arg2) {
 void func_8004EE04(UiNode *arg0, s32 arg1, s32 arg2) {
     arg1 += arg0->x;
     arg2 += arg0->y;
-    func_8004ECD4(arg0, arg1, arg2);
+    UiNode_DrawChildren(arg0, arg1, arg2);
 }
 
-void func_8004EE30(u8 *arg0, const u8 *arg1) {
+void Color_CopyRGB(u8 *arg0, const u8 *arg1) {
     arg0[0] = arg1[0];
     arg0[1] = arg1[1];
     arg0[2] = arg1[2];
 }
 
-void func_8004EE4C(u16 *arg0, u8 *arg1)
+void Color_PackRGBA5551(u16 *arg0, u8 *arg1)
 {
   u8 r = arg1[0];
   u8 g = arg1[1];
@@ -128,13 +128,13 @@ void func_8004EE94(void) {
 // Same layout as TextureRenderHeader in 4CC20.c: texture data begins after this eight-byte header.
 //@src/4CC20.c
 
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 // Draws the border of the width x height box at (x, y) from four corner textures. Each corner is drawn
 // at its own size; the edges between corners are drawn with dsdx or dtdy 0, which repeats the
 // corner texture's first column or row across the edge. The interior is not drawn.
 // Draws nothing unless all four textures are non-NULL.
-void func_8004EE9C(s32 x, s32 y, s32 width, s32 height, TextureRenderHeader *topLeft, TextureRenderHeader *topRight,
+void Ui_DrawCornerTextureBorder(s32 x, s32 y, s32 width, s32 height, TextureRenderHeader *topLeft, TextureRenderHeader *topRight,
                    TextureRenderHeader *bottomLeft, TextureRenderHeader *bottomRight) {
     s32 right;
     s32 bottom;
@@ -143,15 +143,15 @@ void func_8004EE9C(s32 x, s32 y, s32 width, s32 height, TextureRenderHeader *top
     u8 *image;
 
     if ((topLeft != NULL) && (topRight != NULL) && (bottomLeft != NULL) && (bottomRight != NULL)) {
-        image = func_8004CA60(topLeft);
-        func_800459AC((u8 *)image, topLeft->format, topLeft->size, topLeft->width, topLeft->height, 1, 0, 2,
+        image = Texture_GetData(topLeft);
+        Gfx_LoadTextureBlock((u8 *)image, topLeft->format, topLeft->size, topLeft->width, topLeft->height, 1, 0, 2,
                       2, 0, 0, 0, 0);
         first_corner_width = topLeft->width;
         first_corner_height = topLeft->height;
         GfxRect_DrawTextured(x, y, first_corner_width, first_corner_height, 0, 0, 0x400, 0x400, 0);
 
         // Top edge, then the top-right corner.
-        func_800459AC((u8 *)func_8004CA60(topRight), topRight->format, topRight->size, topRight->width, topRight->height, 1,
+        Gfx_LoadTextureBlock((u8 *)Texture_GetData(topRight), topRight->format, topRight->size, topRight->width, topRight->height, 1,
                       0, 2, 2, 0, 0, 0, 0);
         GfxRect_DrawTextured(topLeft->width + x, y, width - topLeft->width - topRight->width, topRight->height, 0, 0,
                              0, 0x400, 0);
@@ -159,7 +159,7 @@ void func_8004EE9C(s32 x, s32 y, s32 width, s32 height, TextureRenderHeader *top
         GfxRect_DrawTextured(right - topRight->width, y, topRight->width, topRight->height, 0, 0, 0x400, 0x400, 0);
 
         // Left edge, then the bottom-left corner.
-        func_800459AC((u8 *)func_8004CA60(bottomLeft), bottomLeft->format, bottomLeft->size, bottomLeft->width,
+        Gfx_LoadTextureBlock((u8 *)Texture_GetData(bottomLeft), bottomLeft->format, bottomLeft->size, bottomLeft->width,
                       bottomLeft->height, 1, 0, 2, 2, 0, 0, 0, 0);
         GfxRect_DrawTextured(x, topLeft->height + y, bottomLeft->width, height - topLeft->height - bottomLeft->height,
                              0, 0, 0x400, 0, 0);
@@ -168,7 +168,7 @@ void func_8004EE9C(s32 x, s32 y, s32 width, s32 height, TextureRenderHeader *top
                              0);
 
         // Bottom edge, right edge, then the bottom-right corner.
-        func_800459AC((u8 *)func_8004CA60(bottomRight), bottomRight->format, bottomRight->size, bottomRight->width,
+        Gfx_LoadTextureBlock((u8 *)Texture_GetData(bottomRight), bottomRight->format, bottomRight->size, bottomRight->width,
                       bottomRight->height, 1, 0, 2, 2, 0, 0, 0, 0);
         GfxRect_DrawTextured(bottomLeft->width + x, bottom - bottomLeft->height,
                              width - bottomLeft->width - bottomRight->width, bottomRight->height, 0, 0, 0, 0x400, 0);
@@ -190,7 +190,7 @@ void Ui_DrawMirroredTextureBorder(s32 x, s32 y, s32 width, s32 height, TextureRe
     s32 vertical;
 
     if (texture != NULL) {
-        func_800459AC((u8 *)func_8004CA60(texture), texture->format, texture->size,
+        Gfx_LoadTextureBlock((u8 *)Texture_GetData(texture), texture->format, texture->size,
                       texture->width, texture->height, 1, 0, 2, 2, 0, 0, 0, 0);
         vertical = (texture->height - 1) << 5;
         GfxRect_DrawTextured(x, y, texture->width, texture->height,
@@ -236,8 +236,8 @@ void Ui_DrawMirroredTextureBorder(s32 x, s32 y, s32 width, s32 height, TextureRe
     }
 }
 
-// PORT: func_80008494 is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: StageContext_GetCurrent is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // Fills the panel interior, draws its texture border, then traverses child nodes.
 void UiPanelNode_Draw(UiNode *base, s32 x, s32 y) {
     UiPanelNode *panel = (UiPanelNode *)base;
@@ -256,7 +256,7 @@ void UiPanelNode_Draw(UiNode *base, s32 x, s32 y) {
     u16 packed_fill;
     UiPanelTint tint;
 
-    func_80008494();
+    StageContext_GetCurrent();
     key_fields = (u16 *)&top_left;
     key_fields[0] = panel->borderImages[0][0];
     key_fields[1] = panel->borderImages[0][1];
@@ -287,7 +287,7 @@ void UiPanelNode_Draw(UiNode *base, s32 x, s32 y) {
     fill_x = panel->fillX + x;
     fill_y = panel->fillY + y;
     if (panel->node.status & UI_NODE_STATUS_VISIBLE) {
-        if (func_8004EC7C((s16)x, (s16)y) != 0 && panel->fillWidth > 0 && panel->fillHeight > 0) {
+        if (Ui_IsOnScreen((s16)x, (s16)y) != 0 && panel->fillWidth > 0 && panel->fillHeight > 0) {
             switch (fill_mode) {
             case 0:
                 gSPDisplayList(D_800D0510++, D_80094DB8);
@@ -296,13 +296,13 @@ void UiPanelNode_Draw(UiNode *base, s32 x, s32 y) {
                 memcpy(tint.rgba, panel->borderColor, 4);
                 break;
             case 1:
-                func_8004EE30(first_rgb, panel->fillColor);
-                func_8004EE30(second_rgb, panel->fillColor2);
+                Color_CopyRGB(first_rgb, panel->fillColor);
+                Color_CopyRGB(second_rgb, panel->fillColor2);
                 Ui_DrawGradientQuad(fill_x, fill_y, panel->fillWidth, panel->fillHeight, first_rgb, second_rgb);
                 tint.packed = 0xFFFFFFFF;
                 break;
             case 2:
-                func_8004EE4C(&packed_fill, panel->fillColor);
+                Color_PackRGBA5551(&packed_fill, panel->fillColor);
                 gSPDisplayList(D_800D0510++, D_80094DE0);
                 {
                     Gfx *color_packet = D_800D0510++;
@@ -329,19 +329,19 @@ void UiPanelNode_Draw(UiNode *base, s32 x, s32 y) {
             gSPDisplayList(D_800D0510++, D_80097218);
             gDPSetEnvColor(D_800D0510++, tint.channels.r, tint.channels.g, tint.channels.b, tint.channels.a);
             if (!same_keys) {
-                func_8004EE9C(x, y, panel->node.width, panel->node.height,
-                              (TextureRenderHeader *)func_8004C990(panel->borderImages[0][0], panel->borderImages[0][1]),
-                              (TextureRenderHeader *)func_8004C990(panel->borderImages[1][0], panel->borderImages[1][1]),
-                              (TextureRenderHeader *)func_8004C990(panel->borderImages[2][0], panel->borderImages[2][1]),
-                              (TextureRenderHeader *)func_8004C990(panel->borderImages[3][0], panel->borderImages[3][1]));
+                Ui_DrawCornerTextureBorder(x, y, panel->node.width, panel->node.height,
+                              (TextureRenderHeader *)ResourceManager_GetTexture(panel->borderImages[0][0], panel->borderImages[0][1]),
+                              (TextureRenderHeader *)ResourceManager_GetTexture(panel->borderImages[1][0], panel->borderImages[1][1]),
+                              (TextureRenderHeader *)ResourceManager_GetTexture(panel->borderImages[2][0], panel->borderImages[2][1]),
+                              (TextureRenderHeader *)ResourceManager_GetTexture(panel->borderImages[3][0], panel->borderImages[3][1]));
             } else {
                 Ui_DrawMirroredTextureBorder(x, y, panel->node.width, panel->node.height,
-                              (TextureRenderHeader *)func_8004C990(panel->borderImages[2][0], panel->borderImages[2][1]));
+                              (TextureRenderHeader *)ResourceManager_GetTexture(panel->borderImages[2][0], panel->borderImages[2][1]));
             }
         }
     }
     D_800971F4 = panel;
-    func_8004ECD4(&panel->node, x, y);
+    UiNode_DrawChildren(&panel->node, x, y);
     D_800971F4 = NULL;
 }
 
@@ -385,7 +385,7 @@ void UiImageNode_SetRenderState(UiImageNode *node) {
     }
 }
 
-// PORT: func_8004D150 is declared in port_types.h
+// PORT: Texture_DrawFlipped is declared in port_types.h
 // Resolves the animated image entry, clips it, and draws at its native dimensions.
 // Palette lookup is enabled only for CI images and restored before the default display list.
 //@src/4CC20.c
@@ -411,7 +411,7 @@ void UiImageNode_DrawUnscaled(UiImageNode *node, s32 x, s32 y) {
         }
     }
     if (entry >= 0) {
-        image_address = func_8004C990(node->archive, entry);
+        image_address = ResourceManager_GetTexture(node->archive, entry);
     }
     if (node->node.flags & 1) {
         flags = 1;
@@ -422,13 +422,13 @@ void UiImageNode_DrawUnscaled(UiImageNode *node, s32 x, s32 y) {
     if (node->node.flags & 4) {
         flags |= 0x100;
     }
-    if (image_address != 0 && func_8004EC7C((s16)x, (s16)y) != 0) {
+    if (image_address != 0 && Ui_IsOnScreen((s16)x, (s16)y) != 0) {
         UiImageNode_SetRenderState(node);
         if (((u8 *)image_address)[4] == G_IM_FMT_CI) {
             setup_packet = D_800D0510++;
             gDPSetTextureLUT(setup_packet, G_TT_RGBA16);
         }
-        func_8004D150(x, y, image_address, 0, flags, 0);
+        Texture_DrawFlipped(x, y, image_address, 0, flags, 0);
         if (((u8 *)image_address)[4] == G_IM_FMT_CI) {
             restore_packet = D_800D0510++;
             gDPSetTextureLUT(restore_packet, G_TT_NONE);
@@ -438,7 +438,7 @@ void UiImageNode_DrawUnscaled(UiImageNode *node, s32 x, s32 y) {
     }
 }
 
-// PORT: func_8004DDAC is declared in 4CC20.h
+// PORT: ResourceManager_GetCachedTiledImage is declared in 4CC20.h
 // Scales a row-major grid of 16-by-16 RGBA16 tiles to the node dimensions.
 // Each tile occupies 512 bytes in the image returned by the current resource pack.
 //@src/4CC20.c
@@ -460,7 +460,7 @@ void UiImageNode_DrawTiled(UiImageNode *node, s32 x, s32 y) {
     if (tile_width > 0 && tile_height > 0) {
         scale = (f32)node->node.width / tile_width;
         vertical_scale = (f32)node->node.height / tile_height;
-        image_address = func_8004DDAC(node->entry);
+        image_address = ResourceManager_GetCachedTiledImage(node->entry);
         rounding = (16.0f * scale) > 0.0f ? 0.5f : -0.5f;
         unrounded = (16.0f * scale);
         tile_width = (s32)(rounding + unrounded);
@@ -493,7 +493,7 @@ void UiImageNode_DrawTiled(UiImageNode *node, s32 x, s32 y) {
     }
 }
 
-void func_800501A0(UiNode *base, s32 arg1, s32 arg2) {
+void UiImageNode_Draw(UiNode *base, s32 arg1, s32 arg2) {
     UiImageNode *arg0 = (UiImageNode *)base;
 
     if (arg0->node.status & UI_NODE_STATUS_VISIBLE) {
@@ -504,12 +504,12 @@ void func_800501A0(UiNode *base, s32 arg1, s32 arg2) {
         }
     }
     D_800971F8 = arg0;
-    func_8004ECD4(&arg0->node, arg1, arg2);
+    UiNode_DrawChildren(&arg0->node, arg1, arg2);
     D_800971F8 = NULL;
 }
 
 // Loads and aligns resource text, applies font spacing and optional two-color rendering,
-// then traverses child nodes through func_8004ECD4.
+// then traverses child nodes through UiNode_DrawChildren.
 //@src/47580.c
 //@src/4CC20.c
 void UiTextNode_Draw(UiNode *base, s32 x, s32 y) {
@@ -529,11 +529,11 @@ void UiTextNode_Draw(UiNode *base, s32 x, s32 y) {
     two_colors = 0;
     draw_x = x;
     if (node->node.status & UI_NODE_STATUS_VISIBLE) {
-        text = func_8004C8A0(buffer, 512, archive_key[0], node->entry);
+        text = Text_FormatString(buffer, 512, archive_key[0], node->entry);
         font_id = node->font;
         if (font_id != 0 && text != NULL) {
-            text_width = func_80049148(font_id, 0, text);
-            alignment = func_80050518(node->align);
+            text_width = Font_MeasureTextExtent(font_id, 0, text);
+            alignment = UiText_GetAlignment(node->align);
             switch (alignment) {
                 case 0:
                     draw_x = x - text_width / 2;
@@ -542,34 +542,34 @@ void UiTextNode_Draw(UiNode *base, s32 x, s32 y) {
                     draw_x = x - text_width;
                     break;
             }
-            if (func_8004EC7C((s16)draw_x, (s16)y) != 0) {
-                func_800498C4();
+            if (Ui_IsOnScreen((s16)draw_x, (s16)y) != 0) {
+                Font_ResetDrawState();
                 secondary_color = node->color2;
-                func_800496A4(node->font, 0);
-                func_8004989C(node->spacing);
+                Font_SetActive(node->font, 0);
+                Font_SetLineHeight(node->spacing);
                 primary_color = node->color;
-                func_8004972C(primary_color[0], primary_color[1], primary_color[2], primary_color[3]);
+                Font_SetEnvColor(primary_color[0], primary_color[1], primary_color[2], primary_color[3]);
                 if (memcmp(secondary_color, node->color, 4) != 0) {
                     two_colors = 1;
                     Font_EnableTwoCycleTexturing();
-                    func_800497E4(secondary_color[0], secondary_color[1],
+                    Font_SetPrimColor(secondary_color[0], secondary_color[1],
                                       secondary_color[2], secondary_color[3]);
                 }
-                func_800495BC(draw_x, y, text);
+                Font_Printf(draw_x, y, text);
                 if (two_colors) {
                     Font_DisableTwoCycleTexturing();
                 }
-                func_800499EC();
+                Font_EndDraw();
             }
         }
     }
     D_800971FC = node;
-    func_8004ECD4(&node->node, x, y);
+    UiNode_DrawChildren(&node->node, x, y);
     D_800971FC = NULL;
 }
 
 // Draws the tree arg0 if it is active.
-void func_800503A4(UiNode *arg0) {
+void UiTree_Draw(UiNode *arg0) {
     if (arg0 != NULL && (arg0->status & UI_NODE_STATUS_ACTIVE)) {
         D_80128120 = 0;
         *(s16 *)(D_80128128 + 0) = 0;
@@ -605,12 +605,12 @@ UiNode *func_80050428(UiNode *arg0, s32 arg1) {
     return result;
 }
 
-UiNode *func_8005049C(UiNode *arg0, s32 arg1) {
+UiNode *UiTree_FindNode(UiNode *arg0, s32 arg1) {
     return func_80050428(arg0, arg1);
 }
 
 // PORT: v0 is the caller's; fragment44 reads it only as `r * 0` / an empty `if` (matching fakes).
-void func_800504BC(s16 *arg0) {
+void UiTree_GetDrawOrigin(s16 *arg0) {
     if (D_800971F0 != NULL) {
         arg0[0] = *(s16 *)(D_80128128 + D_80128120 * 4);
         arg0[1] = *(s16 *)(D_80128128 + D_80128120 * 4 + 2);
@@ -620,7 +620,7 @@ void func_800504BC(s16 *arg0) {
     arg0[1] = 0;
 }
 
-u8 func_80050518(u8 arg0) {
+u8 UiText_GetAlignment(u8 arg0) {
     return arg0 & 0xF;
 }
 
@@ -632,14 +632,14 @@ void func_80050528(u8 *arg0) {
     ((unk_func_80050528 *)arg0)->unk_08 = NULL;
 }
 
-void func_8005053C(UiImageNode *arg0, u8 *arg1) {
+void UiImageNode_SetAnimationCursor(UiImageNode *arg0, u8 *arg1) {
     if (arg0 != NULL) {
         func_80050528(arg1);
         arg0->animation = arg1;
     }
 }
 
-void func_80050578(UiImageNode *arg0, void *arg1) {
+void UiImageNode_PlayAnimation(UiImageNode *arg0, void *arg1) {
     if (arg0 != NULL) {
         unk_func_80050528 *value = (unk_func_80050528 *)arg0->animation;
         if (value != NULL) {
@@ -695,7 +695,7 @@ s32 UiAnimationCursor_Step(u8 *cursor) {
     return result;
 }
 
-s32 func_800506A4(UiImageNode *arg0) {
+s32 UiImageNode_IsAnimationOnLastFrame(UiImageNode *arg0) {
     s32 result = 0;
     unk_func_80050528 *value;
     unk_func_800505AC *sub;
@@ -711,20 +711,20 @@ s32 func_800506A4(UiImageNode *arg0) {
     return result;
 }
 
-// PORT: func_80003240 is declared in memmap.h
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 extern void Sched_InitClientQueue();
-extern void func_80005568();
+extern void Sched_AddClient();
 // PORT: C-owned host pointers (were extern s32 D_801281B0 / D_801281B4)
 GbEmuClient *gGbEmuClient;
 GbAudioClient *gGbAudioClient;
 
 void GbTower_AudioThread(s32 arg0) {
-    CallbackThread_80050700 callback = (CallbackThread_80050700)func_80003240(D_815097B0);
+    CallbackThread_80050700 callback = (CallbackThread_80050700)Util_ConvertAddrToVirtAddr(D_815097B0);
     __osSetFpcCsr(0x01000C01);
     Sched_InitClientQueue(gGbAudioClient, 0, 1);
-    func_80005568(gGbAudioClient);
+    Sched_AddClient(gGbAudioClient);
 loop:
-    func_80004F34(gGbAudioClient);
+    Sched_WaitClientQueue(gGbAudioClient);
     if (gSched.shutdownCounter >= 0x15) {
         goto loop;
     }
@@ -733,15 +733,15 @@ loop:
 }
 
 void GbTower_EmuThread(s32 arg0) {
-    CallbackThread_800507B8 callback1 = (CallbackThread_800507B8)func_80003240(D_81509440);
-    CallbackThread_800507B8 callback2 = (CallbackThread_800507B8)func_80003240(D_81509674);
+    CallbackThread_800507B8 callback1 = (CallbackThread_800507B8)Util_ConvertAddrToVirtAddr(D_81509440);
+    CallbackThread_800507B8 callback2 = (CallbackThread_800507B8)Util_ConvertAddrToVirtAddr(D_81509674);
     __osSetFpcCsr(0x01000C01);
     Sched_InitClientQueue(gGbEmuClient, 0, 1);
-    func_80005568(gGbEmuClient);
+    Sched_AddClient(gGbEmuClient);
     callback1(gGbEmuClient);
     osStartThread(&gGbAudioClient->thread);
 loop:
-    func_80004F34(gGbEmuClient);
+    Sched_WaitClientQueue(gGbEmuClient);
     if (gSched.shutdownCounter >= 0x15) {
         goto loop;
     }
@@ -753,11 +753,11 @@ loop:
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 
-// PORT: func_8004C09C is declared in port_types.h
-extern u8 *func_8004D878(u8 *, s32, u8 *);
+// PORT: ResourceManager_Init is declared in port_types.h
+extern u8 *Icon_LoadForPokemon(u8 *, s32, u8 *);
 extern void func_8004C398(void);
 // Builds six 40-by-40 RGBA16 party-icon slots for the GB Tower state at +0x2204.
-// Deck_ReadEntries supplies the party records; func_8004D878 renders each icon.
+// Deck_ReadEntries supplies the party records; Icon_LoadForPokemon renders each icon.
 //@src/615D0.c
 //@src/4CC20.c
 u8 *GbTower_LoadPartyIcons(void) {
@@ -773,18 +773,18 @@ u8 *GbTower_LoadPartyIcons(void) {
     allocated = (u8 *)main_pool_alloc(19200, 0);
     result = NULL;
     if (allocated != NULL) {
-        port = func_80064C88();
+        port = GbSave_GetActivePort();
         _bzero(allocated, 19200);
         if (port != -1) {
             main_pool_push_state(0x6769636E);
-            if (func_8005A014(port) != 0) {
-                handle = func_8006218C(32, port, 0, 0);
+            if (GbSave_LoadMainSaveBuffer(port) != 0) {
+                handle = Deck_Open(32, port, 0, 0);
                 count = Deck_ReadEntries(party[0], 6, handle);
-                func_80062304(handle);
-                func_8004C09C(8);
+                Deck_Close(handle);
+                ResourceManager_Init(8);
                 cursor = allocated;
                 for (i = 0; i < count; i++) {
-                    func_8004D878(cursor, 0, party[i]);
+                    Icon_LoadForPokemon(cursor, 0, party[i]);
                     cursor += 3200;
                 }
                 func_8004C398();
@@ -799,24 +799,24 @@ u8 *GbTower_LoadPartyIcons(void) {
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_alloc is declared in main_pool.h
 extern void Fragment_Load(s32, void *, void *);
-extern void *func_80047524(void);// PORT: as defined in game/src/47580.c
-// PORT: func_80047558 is declared in 47580.h
+extern void *Font_OpenArchive(void);// PORT: as defined in game/src/47580.c
+// PORT: Font_GetFontAsset is declared in 47580.h
 
 // Same code as Pokemon Stadium's GbTower_Start (src/gb_tower_audio.c): allocates the
 // emulator state (D_801281B0) and audio thread (D_801281B4), loads the fragment at
 // 0x81500000, and starts both threads. GS takes both fonts from the archive returned
-// by func_80047524, stores GbTower_LoadPartyIcons's result at 0x2204, and keeps the poll mask
+// by Font_OpenArchive, stores GbTower_LoadPartyIcons's result at 0x2204, and keeps the poll mask
 // in D_801281B8.
-void func_80050994(void *arg0) {
+void GbTower_Start(void *arg0) {
     void *archive;
 
     main_pool_push_state(0x4742454D);
     gGbEmuClient = main_pool_alloc(sizeof(GbEmuClient), 0);
     gGbAudioClient = main_pool_alloc(sizeof(GbAudioClient), 0);
     Fragment_Load((((u32)D_81500000 & 0x0FF00000) >> 20) - 0x10, D_15877A0, D_15B9B60);
-    archive = func_80047524();
-    gGbEmuClient->font1 = (u8 *)func_80047558(archive, 1);
-    gGbEmuClient->font2 = (u8 *)func_80047558(archive, 2);
+    archive = Font_OpenArchive();
+    gGbEmuClient->font1 = (u8 *)Font_GetFontAsset(archive, 1);
+    gGbEmuClient->font2 = (u8 *)Font_GetFontAsset(archive, 2);
     gGbEmuClient->partyIcons = (u16 (*)[6][0x640])GbTower_LoadPartyIcons();
     memcpy(&gGbEmuClient->buttonBindings, arg0, GB_EMU_CLIENT_LAUNCH_SIZE);
     osCreateMesgQueue(&gGbEmuClient->queue, &gGbEmuClient->exitMesg, 1);
@@ -836,15 +836,15 @@ void *GbTower_RecvExitMesg(void) {
     return sp1C;
 }
 
-extern void func_800055B0();
+extern void Sched_RemoveClient();
 // PORT: main_pool_pop_state is declared in main_pool.h
-void func_80050B40(void *arg0) {
+void GbTower_Stop(void *arg0) {
     memcpy(arg0, &gGbEmuClient->buttonBindings, GB_EMU_CLIENT_LAUNCH_SIZE);
     GbTower_SetPollMask(D_801281B8);
     osViBlack(1);
     Display_ApplyPendingVideoMode();
-    func_800055B0(gGbEmuClient);
-    func_800055B0(gGbAudioClient);
+    Sched_RemoveClient(gGbEmuClient);
+    Sched_RemoveClient(gGbAudioClient);
     osDestroyThread(&gGbEmuClient->thread);
     osDestroyThread(&gGbAudioClient->thread);
     main_pool_pop_state(0x4742454D);

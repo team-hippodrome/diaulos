@@ -6,75 +6,75 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
-void func_8410971C(Vec3f *); // PORT: the position is a pointer (was s32)
-void func_841098C0(Vec3f *); // PORT: the position is a pointer (was s32)
+void BattleAnim_GetCurrentOwnerAnchorPos(Vec3f *); // PORT: the position is a pointer (was s32)
+void BattleAnim_GetTertiaryOwnerCenterPos(Vec3f *); // PORT: the position is a pointer (was s32)
 s32 TexturedRibbonSheet_IsComplete(void);
 
 
 
-void func_84156820(void) {
-    func_84169B80();
-    _bzero(D_8419F070, 0x5C90);
+void BattleAnim_ResetAuxAndTrailEffects(void) {
+    AuxiliaryEffect_Init();
+    _bzero(sBattleVfxSharedArena, 0x5C90);
 }
 void func_84156820_padding(void) {}
 void func_84156820_padding2(void) {}
 
-s32 func_84156860(void) {
+s32 BattleAnim_DefaultStartEffect_CompleteImmediately(void) {
     return -1;
 }
 
-s32 func_84156868(void) {
+s32 BattleAnim_DefaultEndEffect_CompleteImmediately(void) {
     return -1;
 }
 
 void func_84156870(void) {}
 void func_84156870_padding(void) {}
 
-void func_84156880(Vec3f *arg0) { // PORT: retail passes a0 through; the position (was no parameter)
-    func_841098C0(arg0);
+void BattleAnim_EffectTertiaryOwnerBonePosUnused(Vec3f *arg0) { // PORT: retail passes a0 through; the position (was no parameter)
+    BattleAnim_GetTertiaryOwnerCenterPos(arg0);
 }
 
 void BattleAnim_EffectSecondaryOwnerAnchorPosition(f32 *position) {
-    func_84109780(position);
+    BattleAnim_GetSecondaryOwnerAnchorPos(position);
 }
 
 void BattleAnim_EffectTertiaryOwnerBonePosition(Vec3f *arg0) { // PORT: retail passes a0 through (was no parameter)
-    func_841098C0(arg0);
+    BattleAnim_GetTertiaryOwnerCenterPos(arg0);
 }
 
 void BattleAnim_EffectSecondaryOwnerBonePosition(Vec3f *arg0) { // PORT: a pointer (was s32)
-    extern void func_84109884(Vec3f *arg0);
-    func_84109884(arg0);
+    extern void BattleAnim_GetSecondaryOwnerCenterPos(Vec3f *arg0);
+    BattleAnim_GetSecondaryOwnerCenterPos(arg0);
   }
 
 f32 BattleAnim_EffectTertiaryOwnerModelScale(void) {
-    return func_84109590();
+    return BattleAnim_GetTertiaryOwnerScale();
   }
 
 f32 BattleAnim_EffectSecondaryOwnerModelScale(void) {
-    return func_84109544();
+    return BattleAnim_GetSecondaryOwnerScale();
 }
 
-f32 func_84156940(void) {
-    return func_841094F8();
+f32 BattleAnim_EffectPrimaryOwnerModelScale(void) {
+    return BattleAnim_GetCurrentOwnerScale();
   }
 
-  void func_84156960(Vec3f *arg0) { // PORT: retail passes a0 through (was no parameter)
-      func_8410971C(arg0);
+  void BattleAnim_EffectPrimaryOwnerAnchorPosition(Vec3f *arg0) { // PORT: retail passes a0 through (was no parameter)
+      BattleAnim_GetCurrentOwnerAnchorPos(arg0);
   }
 
-void func_84156980(Vec3f *arg0) { // PORT: a pointer (was s32)
-    extern void func_84109848(Vec3f *arg0);
-    func_84109848(arg0);
+void BattleAnim_EffectPrimaryOwnerBonePosition(Vec3f *arg0) { // PORT: a pointer (was s32)
+    extern void BattleAnim_GetCurrentOwnerCenterPos(Vec3f *arg0);
+    BattleAnim_GetCurrentOwnerCenterPos(arg0);
   }
 
-f32 func_841569A0(void) {
-    return func_841095DC();
+f32 BattleAnim_EffectPrimaryOwnerAnimScale(void) {
+    return BattleAnim_GetCurrentOwnerEventScale();
   }
 
-void func_841569C0(Vec3f *arg0) { // PORT: a pointer (was s32)
-    extern void func_84109B1C(Vec3f *arg0);
-    func_84109B1C(arg0);
+void BattleAnim_EffectPrimaryOwnerAnimAnchorPos(Vec3f *arg0) { // PORT: a pointer (was s32)
+    extern void BattleAnim_GetCurrentOwnerEventAnchorPos(Vec3f *arg0);
+    BattleAnim_GetCurrentOwnerEventAnchorPos(arg0);
   }
 
 void BattleAnim_CalcVectorAtToDm(f32* arg0, f32* arg1, f32* arg2, f32* arg3, f32* arg4, f32* arg5) {
@@ -107,7 +107,7 @@ void BattleAnim_CalcVectorAtToDm(f32* arg0, f32* arg1, f32* arg2, f32* arg3, f32
 
     if (diff_x == 0.0f || diff_y == 0.0f || diff_z == 0.0f) {} // karodo
 
-    func_80070C14(&diff_x, &diff_y, &diff_z);
+    Math_NormalizeXYZ(&diff_x, &diff_y, &diff_z);
 
     *arg0 = anchor_x;
     *arg1 = anchor_y;
@@ -150,7 +150,7 @@ void BattleAnim_CalcVectorAtToDm2(f32* arg0, f32* arg1, f32* arg2, f32* arg3, f3
 
     if (diff_x == 0.0f || diff_y == 0.0f || diff_z == 0.0f) {} // karodo
 
-    func_80070C14(&diff_x, &diff_y, &diff_z);
+    Math_NormalizeXYZ(&diff_x, &diff_y, &diff_z);
 
     *arg0 = anchor_x;
     *arg1 = anchor_y;
@@ -162,7 +162,7 @@ void BattleAnim_CalcVectorAtToDm2(f32* arg0, f32* arg1, f32* arg2, f32* arg3, f3
 
 extern void func_8007D454(void *, f32, f32, f32);
 void BattleAnim_ResetSharedEffectMatrix(void) {
-    func_8007D454(D_841A4D08, 0.0f, 0.0f, 0.0f);
+    func_8007D454(sSharedEffectModelMtx, 0.0f, 0.0f, 0.0f);
 }
 
 void BattleAnim_StartEffect34TerrainGrid_Init(void) {
@@ -177,22 +177,22 @@ void BattleAnim_StartEffect34TerrainGrid_Init(void) {
     BattleAnim_InitializeTerrainGrid(-1, 0, 0x4650);
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
-s32 func_84156C40(void) {
+s32 BattleAnim_StartEffect34TerrainGrid_Update(void) {
     return BattleAnim_UpdateTerrainGrid();
 }
 
 extern Gfx *D_800D0510; // PORT: the display list head (was s32)
-void func_84156C60(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
-    D_800D0510 = func_8415ADE0(D_800D0510);
+void BattleAnim_StartEffect34TerrainGrid_Draw(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    D_800D0510 = BattleAnim_DrawTerrainGrid(D_800D0510);
 }
 
 void func_84156CB4(void) {
 }
 
-s32 func_84156CBC(void) {
+s32 BattleAnim_SurfCompleteImmediately(void) {
     return -1;
 }
 
@@ -222,75 +222,75 @@ void BattleAnim_StartEffect19Radial20_EmitVariantD(void) {
     Radial20_StartZVelocityWave(x, y, z, vx, (((randomY % 4) * 0.01f) + vy) - 0.02f, (vz - (((randomZ = guRandom()) % 5) * 0.3f)) + 0.6f, 2, 100, 200, 255, 200, 0, 100, 200, 0.1f, scale, 4.0f * scale, 60);
 }
 
-void func_84156E58(void) {
-    D_841A4D4A = 0;
+void BattleAnim_StartEffect19Radial20_Init(void) {
+    sTrapLassoEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
-    func_8415C530();
+    Radial20_ResetPool();
     BattleAnim_StartEffect19Radial20_EmitVariantD();
 }
 
-s32 func_84156E8C(void) {
-    (*(s16 *)&D_841A4D4A) = (*(s16 *)&D_841A4D4A) + 1;
-    if (*(s16 *)&D_841A4D4A >= 0xB5) {
+s32 BattleAnim_StartEffect19Radial20_Update(void) {
+    (*(s16 *)&sTrapLassoEmitTimer) = (*(s16 *)&sTrapLassoEmitTimer) + 1;
+    if (*(s16 *)&sTrapLassoEmitTimer >= 0xB5) {
         return -1;
     }
-    if (*(s16 *)&D_841A4D4A < 0x78 && (*(s16 *)&D_841A4D4A % 7) == 0) {
+    if (*(s16 *)&sTrapLassoEmitTimer < 0x78 && (*(s16 *)&sTrapLassoEmitTimer % 7) == 0) {
         BattleAnim_StartEffect19Radial20_EmitVariantD();
     }
-    return func_8415DAE4();
+    return Radial20_IsComplete();
 }
 
 // PORT: Radial20_Draw is declared in fragment79.h
-void func_84156EFC(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+void BattleAnim_StartEffect19Radial20_Draw(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Radial20_Draw(D_800D0510);
 }
 
 // PORT: Strip400_Initialize is declared in fragment79.h
-void func_84156F50(void) {
+void BattleAnim_EndEffectLassoStrip400_Init(void) {
     Vec3f sp34; // PORT: the position the call fills (were three stack words, sp34-sp3C)
     f32 sp30;
 
     BattleAnim_ResetSharedEffectMatrix();
-    func_84156980(&sp34);
-    sp30 = func_84156940();
+    BattleAnim_EffectPrimaryOwnerBonePosition(&sp34);
+    sp30 = BattleAnim_EffectPrimaryOwnerModelScale();
     BattleAnim_ResetSharedEffectMatrix();
     Strip400_Initialize(sp34.x, sp34.y, sp34.z, sp30, 0x64, 0xC8, 0xFF, 0, 0x64, 0xC8);
 }
 
 // PORT: Strip400_Update is declared in fragment79.h
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
-s32 func_84156FC8(void) {
+s32 BattleAnim_EndEffectLassoStrip400_Update(void) {
     return Strip400_Update(0);
 }
 
 // PORT: Strip400_Draw is declared in fragment79.h
-void func_84156FE8(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+void BattleAnim_EndEffectLassoStrip400_Draw(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Strip400_Draw(D_800D0510);
 }
 
 // PORT: Strip400_Initialize is declared in fragment79.h
-void func_8415703C(void) {
+void BattleAnim_TrapResidualStrip400_Init(void) {
     Vec3f sp34; // PORT: the position the call fills (were three stack words, sp34-sp3C)
     f32 sp30;
 
     BattleAnim_ResetSharedEffectMatrix();
-    func_841569C0(&sp34);
-    sp30 = func_841569A0();
+    BattleAnim_EffectPrimaryOwnerAnimAnchorPos(&sp34);
+    sp30 = BattleAnim_EffectPrimaryOwnerAnimScale();
     BattleAnim_ResetSharedEffectMatrix();
     Strip400_Initialize(sp34.x, sp34.y, sp34.z, sp30, 0x64, 0xC8, 0xFF, 0, 0x64, 0xC8);
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
-s32 func_841570B4(void) {
+s32 BattleAnim_TrapResidualStrip400_Update(void) {
     return Strip400_Update(1);
 }
 
-void func_841570D4(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+void BattleAnim_TrapResidualStrip400_Draw(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Strip400_Draw(D_800D0510);
 }
 
@@ -326,18 +326,18 @@ void BattleAnim_StartEffect7TexturedRibbonSheet_Emit(void) {
 
 extern void TexturedRibbonSheet_Init(void);
 void BattleAnim_StartEffect7TexturedRibbonSheet_Init(void) {
-    D_841A4D4C = 0;
+    sSwiftEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     TexturedRibbonSheet_Init();
     BattleAnim_StartEffect7TexturedRibbonSheet_Emit();
 }
 
 s32 BattleAnim_StartEffect7TexturedRibbonSheet_Update(void) {
-    (*(s16 *)&D_841A4D4C) = (*(s16 *)&D_841A4D4C) + 1;
-    if (*(s16 *)&D_841A4D4C >= 0x709) {
+    (*(s16 *)&sSwiftEmitTimer) = (*(s16 *)&sSwiftEmitTimer) + 1;
+    if (*(s16 *)&sSwiftEmitTimer >= 0x709) {
         return -1;
     }
-    if (*(s16 *)&D_841A4D4C < 0x6EA && (*(s16 *)&D_841A4D4C % 3) == 0) {
+    if (*(s16 *)&sSwiftEmitTimer < 0x6EA && (*(s16 *)&sSwiftEmitTimer % 3) == 0) {
         BattleAnim_StartEffect7TexturedRibbonSheet_Emit();
     }
     return TexturedRibbonSheet_IsComplete();
@@ -345,7 +345,7 @@ s32 BattleAnim_StartEffect7TexturedRibbonSheet_Update(void) {
 
 // PORT: TexturedRibbonSheet_Draw is declared in fragment79.h
 void BattleAnim_StartEffect7TexturedRibbonSheet_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = TexturedRibbonSheet_Draw(D_800D0510);
 }
 
@@ -375,25 +375,25 @@ void BattleAnim_StartEffect33Radial20_Emit(void) {
 }
 
 void BattleAnim_StartEffect33Radial20_Init(void) {
-    D_841A4D4E = 0;
+    sStringShotEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
-    func_8415C530();
+    Radial20_ResetPool();
     BattleAnim_StartEffect33Radial20_Emit();
 }
 
 s32 BattleAnim_StartEffect33Radial20_Update(void) {
-    (*(s16 *)&D_841A4D4E) = (*(s16 *)&D_841A4D4E) + 1;
-    if (*(s16 *)&D_841A4D4E >= 0xB5) {
+    (*(s16 *)&sStringShotEmitTimer) = (*(s16 *)&sStringShotEmitTimer) + 1;
+    if (*(s16 *)&sStringShotEmitTimer >= 0xB5) {
         return -1;
     }
-    if (*(s16 *)&D_841A4D4E < 0x78 && (*(s16 *)&D_841A4D4E % 7) == 0) {
+    if (*(s16 *)&sStringShotEmitTimer < 0x78 && (*(s16 *)&sStringShotEmitTimer % 7) == 0) {
         BattleAnim_StartEffect33Radial20_Emit();
     }
-    return func_8415DAE4();
+    return Radial20_IsComplete();
 }
 
 void BattleAnim_StartEffect33Radial20_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Radial20_Draw(D_800D0510);
 }
 
@@ -409,14 +409,14 @@ void BattleAnim_EndEffect32Radial20_Init(void) {
     Strip400_Initialize(sp34.x, sp34.y, sp34.z, sp30, 0xFF, 0xFF, 0xFF, 0x64, 0x96, 0x96);
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
-s32 func_841576CC(void) {
+s32 BattleAnim_EndEffect32Radial20_Update(void) {
     return Strip400_Update(0);
 }
 
 void BattleAnim_EndEffect32Radial20_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Strip400_Draw(D_800D0510);
 }
 
@@ -432,14 +432,14 @@ void BattleAnim_EndEffect33Radial20_Init(void) {
     Strip400_Initialize(sp34.x, sp34.y, sp34.z, sp30, 0xFF, 0xFF, 0x64, 0x96, 0x96, 0);
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
-s32 func_841577B8(void) {
+s32 BattleAnim_EndEffect33Radial20_Update(void) {
     return Strip400_Update(0);
 }
 
 void BattleAnim_EndEffect33Radial20_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Strip400_Draw(D_800D0510);
 }
 
@@ -465,31 +465,31 @@ void BattleAnim_StartEffect98Radial20_EmitVariantD(void) {
 }
 
 void BattleAnim_StartEffect98Radial20_Init(void) {
-    D_841A4D52 = 0;
+    sDisableBeamEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
-    func_8415C530();
+    Radial20_ResetPool();
     BattleAnim_StartEffect98Radial20_EmitVariantD();
 }
 
 s32 BattleAnim_StartEffect98Radial20_Update(void) {
-    (*(s16 *)&D_841A4D52) = (*(s16 *)&D_841A4D52) + 1;
-    if (*(s16 *)&D_841A4D52 >= 0xB5) {
+    (*(s16 *)&sDisableBeamEmitTimer) = (*(s16 *)&sDisableBeamEmitTimer) + 1;
+    if (*(s16 *)&sDisableBeamEmitTimer >= 0xB5) {
         return -1;
     }
-    if (*(s16 *)&D_841A4D52 < 0x78 && (*(s16 *)&D_841A4D52 % 7) == 0) {
+    if (*(s16 *)&sDisableBeamEmitTimer < 0x78 && (*(s16 *)&sDisableBeamEmitTimer % 7) == 0) {
         BattleAnim_StartEffect98Radial20_EmitVariantD();
     }
-    return func_8415DAE4();
+    return Radial20_IsComplete();
 }
 
 void BattleAnim_StartEffect98Radial20_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Radial20_Draw(D_800D0510);
 }
 
 extern void TrailEffectPool_Init(void);
 void BattleAnim_StartEffect11Trail50Alt_Init(void) {
-    D_841A4D54 = 0;
+    sRazorLeafEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     TrailEffectPool_Init();
 }
@@ -505,8 +505,8 @@ s32 BattleAnim_StartEffect11Trail50Alt_Update(void) {
     f32 velocity;
     f32 scale;
 
-    *(s16 *)&D_841A4D54 += 1;
-    if ((*(s16 *)&D_841A4D54 & 1) == 0) {
+    *(s16 *)&sRazorLeafEmitTimer += 1;
+    if ((*(s16 *)&sRazorLeafEmitTimer & 1) == 0) {
         scale = BattleAnim_EffectSecondaryOwnerModelScale();
         BattleAnim_EffectSecondaryOwnerAnchorPosition((f32 *)&anchor);
         jitterX = ((guRandom() % 50) - 25) * scale;
@@ -524,14 +524,14 @@ s32 BattleAnim_StartEffect11Trail50Alt_Update(void) {
     return TrailEffectPool_IsComplete();
 }
 
-extern Gfx *func_84166A64(Gfx *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_3D59C0.c
-void func_84157C58(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
-    D_800D0510 = func_84166A64(D_800D0510, 0x22);
+extern Gfx *TrailEffectPool_Draw(Gfx *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_3D59C0.c
+void BattleAnim_StartEffect11Trail50Alt_Draw(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
+    D_800D0510 = TrailEffectPool_Draw(D_800D0510, 0x22);
 }
 
 void BattleAnim_StartEffect57Trail50_Init(void) {
-    D_841A4D56 = 0;
+    sPetalDanceEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     TrailEffectPool_Init();
 }
@@ -547,8 +547,8 @@ s32 BattleAnim_StartEffect57Trail50_Update(void) {
     f32 velocity;
     f32 scale;
 
-    *(s16 *)&D_841A4D56 += 1;
-    if ((*(s16 *)&D_841A4D56 & 1) == 0) {
+    *(s16 *)&sPetalDanceEmitTimer += 1;
+    if ((*(s16 *)&sPetalDanceEmitTimer & 1) == 0) {
         scale = BattleAnim_EffectSecondaryOwnerModelScale();
         BattleAnim_EffectSecondaryOwnerAnchorPosition((f32 *)&anchor);
         jitterX = ((guRandom() % 50) - 25) * scale;
@@ -566,9 +566,9 @@ s32 BattleAnim_StartEffect57Trail50_Update(void) {
     return TrailEffectPool_IsComplete();
 }
 
-void func_84157E58(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
-    D_800D0510 = func_84166A64(D_800D0510, 0x23);
+void BattleAnim_StartEffect57Trail50_Draw(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
+    D_800D0510 = TrailEffectPool_Draw(D_800D0510, 0x23);
 }
 
 // PORT: RippleGrid16_Initialize is declared in fragment79.h
@@ -581,7 +581,7 @@ void BattleAnim_StartEffect42Trail40_Init(void) {
 }
 
 // PORT: RippleGrid16_Update is declared in fragment79.h
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect42Trail40_Update(void) {
     return RippleGrid16_Update();
@@ -589,7 +589,7 @@ s32 BattleAnim_StartEffect42Trail40_Update(void) {
 
 // PORT: RippleGrid16_Draw is declared in fragment79.h
 void BattleAnim_StartEffect42Trail40_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = RippleGrid16_Draw(D_800D0510);
 }
 
@@ -601,7 +601,7 @@ void BattleAnim_StartEffect43Trail40Variant_Init(void) {
 }
 
 // PORT: PhaseGrid16_Update is declared in fragment79.h
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect43Trail40Variant_Update(void) {
     return PhaseGrid16_Update();
@@ -609,7 +609,7 @@ s32 BattleAnim_StartEffect43Trail40Variant_Update(void) {
 
 // PORT: PhaseGrid16_Draw is declared in fragment79.h
 void BattleAnim_StartEffect43Trail40Variant_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = PhaseGrid16_Draw(D_800D0510);
 }
 
@@ -622,7 +622,7 @@ void BattleAnim_StartEffect44Trail40GridAlt_Init(void) {
 }
 
 // PORT: FlatGrid16_Update is declared in fragment79.h
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect44Trail40GridAlt_Update(void) {
     return FlatGrid16_Update();
@@ -630,12 +630,12 @@ s32 BattleAnim_StartEffect44Trail40GridAlt_Update(void) {
 
 // PORT: FlatGrid16_Draw is declared in fragment79.h
 void BattleAnim_StartEffect44Trail40GridAlt_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = FlatGrid16_Draw(D_800D0510);
 }
 
 void BattleAnim_StartEffect45FourStreamTrail_Init(void) {
-    D_841A4D00 = 0;
+    sSonicBoomFrameTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     FourStreamTrail_Init();
 }
@@ -646,7 +646,7 @@ void BattleAnim_StartEffect45FourStreamTrail_Init(void) {
 // (src/fragments/battle_engine/battle_engine_343BA0.c there).
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
-s32 func_841580C8(void) {
+s32 BattleAnim_StartEffect45FourStreamTrail_Update(void) {
     s32 var_v1;
     f32 sp68[3];
     f32 sp64;
@@ -657,21 +657,21 @@ s32 func_841580C8(void) {
     f32 sp50;
     f32 sp4C;
 
-    *(s16 *)&D_841A4D00 += 1;
-    if (*(s16 *)&D_841A4D00 >= 50) {
+    *(s16 *)&sSonicBoomFrameTimer += 1;
+    if (*(s16 *)&sSonicBoomFrameTimer >= 50) {
         return -1;
     }
 
-    if (*(s16 *)&D_841A4D00 < 4) {
+    if (*(s16 *)&sSonicBoomFrameTimer < 4) {
         BattleAnim_EffectSecondaryOwnerBonePosition((Vec3f *)sp68); // PORT: no (s32) cast
         sp64 = sp68[0];
         sp60 = sp68[1];
         sp5C = sp68[2];
         sp58 = 1.0f;
-        sp4C = (((*(s16 *)&D_841A4D00 % 3) * 3.1415927f) / 3.0) + 0.5235987901687622;
+        sp4C = (((*(s16 *)&sSonicBoomFrameTimer % 3) * 3.1415927f) / 3.0) + 0.5235987901687622;
         sp54 = (f64)__sinf(sp4C);
         sp50 = (f64)__cosf(sp4C);
-        func_80070C14(&sp58, &sp54, &sp50);
+        Math_NormalizeXYZ(&sp58, &sp54, &sp50);
         sp54 *= 20.0;
         sp50 *= 20.0;
         sp58 = 10.0f;
@@ -682,7 +682,7 @@ s32 func_841580C8(void) {
                               2.0f, 13.0f, 40);
     }
 
-    if (*(s16 *)&D_841A4D00 >= 2) {
+    if (*(s16 *)&sSonicBoomFrameTimer >= 2) {
         var_v1 = FourStreamTrail_IsComplete();
     } else {
         var_v1 = 0;
@@ -691,23 +691,23 @@ s32 func_841580C8(void) {
 }
 
 // PORT: FourStreamTrail_Draw is declared in fragment79.h
-extern Gfx *func_841650A8(Gfx *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_3D4060.c
+extern Gfx *OwnerLinkedFourStream_Draw(Gfx *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_3D4060.c
 void BattleAnim_StartEffect45FourStreamTrail_Draw(void) {
-    if (*(s16 *)&D_841A4D00 >= 2) {
-        gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
+    if (*(s16 *)&sSonicBoomFrameTimer >= 2) {
+        gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
         D_800D0510 = FourStreamTrail_Draw(D_800D0510);
     }
 }
 
 void BattleAnim_StartEffect62OwnerLinkedFourStream_Init(void) {
-    D_841A4D02 = 0;
+    sSpikeCannonFrameTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     OwnerLinkedFourStream_Init();
 }
 
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
-s32 BattleAnim_StartEffect62OwnerLinkedFourStream_Update(void) {
+s32 BattleAnim_StartEffect62OwnerLinkedFourStream_Upda(void) {
     s32 result;
     f32 x;
     f32 y;
@@ -716,16 +716,16 @@ s32 BattleAnim_StartEffect62OwnerLinkedFourStream_Update(void) {
     f32 vy;
     f32 vz;
     f32 angle;
-    *(s16 *)&D_841A4D02 += 1;
-    if ((*(s16 *)&D_841A4D02 >> 2) < 4 && (*(s16 *)&D_841A4D02 & 3) == 0) {
+    *(s16 *)&sSpikeCannonFrameTimer += 1;
+    if ((*(s16 *)&sSpikeCannonFrameTimer >> 2) < 4 && (*(s16 *)&sSpikeCannonFrameTimer & 3) == 0) {
         BattleAnim_CalcVectorAtToDm(&x, &y, &z, &vx, &vy, &vz);
-        angle = (2 - (((*(s16 *)&D_841A4D02 >> 2) + 2) % 3)) * DEG_TO_RAD(30) + 0.34906587f;
+        angle = (2 - (((*(s16 *)&sSpikeCannonFrameTimer >> 2) + 2) % 3)) * DEG_TO_RAD(30) + 0.34906587f;
         vx *= 7.0f * __cosf(angle);
         vy = __sinf(angle) * 10.0f;
         vz = 0.0f;
         OwnerLinkedFourStream_Start(x, y, z, vx, vy, vz, 208, 255, 255, 128, 0.8f, 2.0f, 4.0f, 40);
     }
-    if (*(s16 *)&D_841A4D02 >= 2) {
+    if (*(s16 *)&sSpikeCannonFrameTimer >= 2) {
         result = OwnerLinkedFourStream_IsComplete();
     } else {
         result = 0;
@@ -734,13 +734,13 @@ s32 BattleAnim_StartEffect62OwnerLinkedFourStream_Update(void) {
 }
 
 void BattleAnim_StartEffect62OwnerLinkedFourStream_Draw(void) {
-    if (*(s16 *)&D_841A4D02 >= 2) {
-        gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
-        D_800D0510 = func_841650A8(D_800D0510);
+    if (*(s16 *)&sSpikeCannonFrameTimer >= 2) {
+        gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_MODELVIEW | G_MTX_LOAD); // PORT: no s32 copy of the display list head
+        D_800D0510 = OwnerLinkedFourStream_Draw(D_800D0510);
     }
 }
 
-void BattleAnim_StartEffect67OwnerAnchoredFourStream_Init(void) {
+void BattleAnim_StartEffect67OwnerAnchoredFourStream_In(void) {
     Vec3f position;
     f32 x;
     f32 y;
@@ -748,7 +748,7 @@ void BattleAnim_StartEffect67OwnerAnchoredFourStream_Init(void) {
     f32 vx;
     f32 vy;
     f32 vz;
-    D_841A4D04 = 0;
+    sStingerStreamFrameTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     OwnerAnchoredFourStream_Init();
     BattleAnim_CalcVectorAtToDm(&x, &y, &z, &vx, &vy, &vz);
@@ -762,18 +762,18 @@ void BattleAnim_StartEffect67OwnerAnchoredFourStream_Init(void) {
     func_84109B88(position, 1);
 }
 
-s32 BattleAnim_StartEffect67OwnerAnchoredFourStream_Update(void) {
-    (*(s16 *)&D_841A4D04) = (*(s16 *)&D_841A4D04) + 1;
-    if (*(s16 *)&D_841A4D04 >= 0x32) {
+s32 BattleAnim_StartEffect67OwnerAnchoredFourStream_Up(void) {
+    (*(s16 *)&sStingerStreamFrameTimer) = (*(s16 *)&sStingerStreamFrameTimer) + 1;
+    if (*(s16 *)&sStingerStreamFrameTimer >= 0x32) {
         return -1;
     }
-    return func_84165C2C();
+    return OwnerAnchoredFourStream_IsComplete();
 }
 
-extern Gfx *func_84165CC0(Gfx *); // PORT: returns the display list head (was s32)
-void BattleAnim_StartEffect67OwnerAnchoredFourStream_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
-    D_800D0510 = func_84165CC0(D_800D0510);
+extern Gfx *OwnerAnchoredFourStream_Draw(Gfx *); // PORT: returns the display list head (was s32)
+void BattleAnim_StartEffect67OwnerAnchoredFourStream_Dr(void) {
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    D_800D0510 = OwnerAnchoredFourStream_Draw(D_800D0510);
 }
 
 // PORT: Radial20_StartStraight is declared in fragment79.h
@@ -787,22 +787,22 @@ void BattleAnim_StartEffect78Radial20_EmitVariantA(void) {
 }
 
 void BattleAnim_StartEffect78Radial20_Init(void) {
-    D_841A4D06 = 0;
+    sTriAttackFrameTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
-    func_8415C530();
+    Radial20_ResetPool();
     BattleAnim_StartEffect78Radial20_EmitVariantA();
 }
 
 s32 BattleAnim_StartEffect78Radial20_Update(void) {
-    (*(s16 *)&D_841A4D06) = (*(s16 *)&D_841A4D06) + 1;
-    if (*(s16 *)&D_841A4D06 >= 0xB5) {
+    (*(s16 *)&sTriAttackFrameTimer) = (*(s16 *)&sTriAttackFrameTimer) + 1;
+    if (*(s16 *)&sTriAttackFrameTimer >= 0xB5) {
         return -1;
     }
-    return func_8415DAE4();
+    return Radial20_IsComplete();
 }
 
 void BattleAnim_StartEffect78Radial20_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = Radial20_Draw(D_800D0510);
 }
 
@@ -812,22 +812,22 @@ typedef struct S1_unk_D_843C2C00_024 {
 extern f32 __cosf(f32);
 extern void DoubleTextureTrail_Spawn(f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, f32, s16, s32, s32, s16, s16, s16, s16, s16, s16, s16, s16, S1_unk_D_843C2C00_024 *, S1_unk_D_843C2C00_024 *, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8, u8);
 extern void BattleAnim_SixSlotTrail_Spawn(s16, f32, f32, f32, f32, f32, f32, u8, u8, u8, u8, u8, u8, u8, u8, u8, f32, f32, f32, s16, s32, s32, s16, s16, s16, s16, s16, s16, s16, s16, S1_unk_D_843C2C00_024 *, S1_unk_D_843C2C00_024 *);
-extern S1_unk_D_843C2C00_024 D_84187070;
-extern S1_unk_D_843C2C00_024 D_84187090;
-extern S1_unk_D_843C2C00_024 D_841870B0;
-extern S1_unk_D_843C2C00_024 D_841870D0;
-extern S1_unk_D_843C2C00_024 D_841870F0;
-extern S1_unk_D_843C2C00_024 D_84187110;
-extern S1_unk_D_843C2C00_024 D_84187130;
-extern S1_unk_D_843C2C00_024 D_84187150;
-extern S1_unk_D_843C2C00_024 D_84187170;
-extern S1_unk_D_843C2C00_024 D_84187190;
-extern S1_unk_D_843C2C00_024 D_841871B0;
-extern S1_unk_D_843C2C00_024 D_841871D0;
-extern S1_unk_D_843C2C00_024 D_841871F0;
-extern S1_unk_D_843C2C00_024 D_84187210;
-extern S1_unk_D_843C2C00_024 D_84187230;
-extern S1_unk_D_843C2C00_024 D_84187250;
+extern S1_unk_D_843C2C00_024 sAuroraBeamInnerCombineC1;
+extern S1_unk_D_843C2C00_024 sAuroraBeamInnerCombineC2;
+extern S1_unk_D_843C2C00_024 sAuroraBeamOuterCombineC1;
+extern S1_unk_D_843C2C00_024 sAuroraBeamOuterCombineC2;
+extern S1_unk_D_843C2C00_024 sIceBeamRibbonCombineC1;
+extern S1_unk_D_843C2C00_024 sIceBeamRibbonCombineC2;
+extern S1_unk_D_843C2C00_024 sPsybeamInnerCombineC1;
+extern S1_unk_D_843C2C00_024 sPsybeamInnerCombineC2;
+extern S1_unk_D_843C2C00_024 sPsybeamOuterCombineC1;
+extern S1_unk_D_843C2C00_024 sPsybeamOuterCombineC2;
+extern S1_unk_D_843C2C00_024 sEffect77InnerCombineC1;
+extern S1_unk_D_843C2C00_024 sEffect77InnerCombineC2;
+extern S1_unk_D_843C2C00_024 sEffect77OuterCombineC1;
+extern S1_unk_D_843C2C00_024 sEffect77OuterCombineC2;
+extern S1_unk_D_843C2C00_024 sSolarBeamTubeCombineC1;
+extern S1_unk_D_843C2C00_024 sSolarBeamTubeCombineC2;
 
 void BattleAnim_StartEffect26DoubleTextureTrail_Emit(void) {
     f32 x;
@@ -844,7 +844,7 @@ void BattleAnim_StartEffect26DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 2.0f, 10.0f, 20,
         19, 19, 6, 10, 15, 14,
-        -3, 5, 0, 15, &D_84187070, &D_84187090,
+        -3, 5, 0, 15, &sAuroraBeamInnerCombineC1, &sAuroraBeamInnerCombineC2,
         255, 255, 0, 150, 100, 255,
         0, 200, 50, 255, 150, 255,
         120);
@@ -852,7 +852,7 @@ void BattleAnim_StartEffect26DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 3.0f, 15.0f, 20,
         19, 20, 2, 6, 0, 15,
-        -4, 2, 0, 0, &D_841870B0, &D_841870D0,
+        -4, 2, 0, 0, &sAuroraBeamOuterCombineC1, &sAuroraBeamOuterCombineC2,
         0, 255, 100, 150, 100, 100,
         0, 255, 200, 0, 0, 0,
         0);
@@ -866,7 +866,7 @@ void BattleAnim_StartEffect26DoubleTextureTrail_Init(void) {
 }
 
 // PORT: DoubleTextureTrail_UpdateAll is declared in fragment79.h
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect26DoubleTextureTrail_Update(void) {
     return DoubleTextureTrail_UpdateAll();
@@ -874,7 +874,7 @@ s32 BattleAnim_StartEffect26DoubleTextureTrail_Update(void) {
 
 // PORT: DoubleTextureTrail_DrawAll is declared in fragment79.h
 void BattleAnim_StartEffect26DoubleTextureTrail_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = DoubleTextureTrail_DrawAll(D_800D0510);
 }
 
@@ -900,12 +900,12 @@ void BattleAnim_StartEffect47SixSlotTrail_Emit(void) {
         0, 100, 255, 255, 0.4f, 2.0f,
         20.0f, 60, 25, 25, 0, 10,
         0, 13, 0, 0, 0, 0,
-        &D_841870F0, &D_84187110);
+        &sIceBeamRibbonCombineC1, &sIceBeamRibbonCombineC2);
 }
 
 extern void BattleAnim_SixSlotTrail_ResetPool(void);
 void BattleAnim_StartEffect47SixSlotTrail_Init(void) {
-    D_841A4D48 = 0;
+    sIceBeamEmitTimer = 0;
     BattleAnim_ResetSharedEffectMatrix();
     BattleAnim_SixSlotTrail_ResetPool();
     BattleAnim_StartEffect47SixSlotTrail_Emit();
@@ -913,17 +913,17 @@ void BattleAnim_StartEffect47SixSlotTrail_Init(void) {
 
 extern s32 BattleAnim_SixSlotTrail_UpdateAll(void);
 s32 BattleAnim_StartEffect47SixSlotTrail_Update(void) {
-    (*(s16 *)&D_841A4D48) = (*(s16 *)&D_841A4D48) + 1;
-    if ((*(s16 *)&D_841A4D48 % 10) == 0) {
+    (*(s16 *)&sIceBeamEmitTimer) = (*(s16 *)&sIceBeamEmitTimer) + 1;
+    if ((*(s16 *)&sIceBeamEmitTimer % 10) == 0) {
         BattleAnim_StartEffect47SixSlotTrail_Emit();
     }
     return BattleAnim_SixSlotTrail_UpdateAll();
 }
 
-extern Gfx *func_84169618(Gfx *); // PORT: returns the display list head (was s32)
+extern Gfx *BattleAnim_SixSlotTrail_DrawAll(Gfx *); // PORT: returns the display list head (was s32)
 void BattleAnim_StartEffect47SixSlotTrail_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
-    D_800D0510 = func_84169618(D_800D0510);
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    D_800D0510 = BattleAnim_SixSlotTrail_DrawAll(D_800D0510);
 }
 
 void BattleAnim_StartEffect4DoubleTextureTrail_Emit(void) {
@@ -941,7 +941,7 @@ void BattleAnim_StartEffect4DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 2.0f, 10.0f, 20,
         23, 23, 5, 10, 15, 15,
-        -5, 5, 15, 15, &D_84187130, &D_84187150,
+        -5, 5, 15, 15, &sPsybeamInnerCombineC1, &sPsybeamInnerCombineC2,
         200, 200, 0, 100, 0, 0,
         200, 0, 255, 0, 255, 0,
         90);
@@ -949,7 +949,7 @@ void BattleAnim_StartEffect4DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 3.0f, 15.0f, 20,
         21, 21, -2, 10, 15, 15,
-        5, 15, 15, 15, &D_84187170, &D_84187190,
+        5, 15, 15, 15, &sPsybeamOuterCombineC1, &sPsybeamOuterCombineC2,
         255, 50, 100, 200, 0, 100,
         50, 255, 255, 0, 0, 0,
         0);
@@ -961,14 +961,14 @@ void BattleAnim_StartEffect4DoubleTextureTrail_Init(void) {
     BattleAnim_StartEffect4DoubleTextureTrail_Emit();
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect4DoubleTextureTrail_Update(void) {
     return DoubleTextureTrail_UpdateAll();
 }
 
 void BattleAnim_StartEffect4DoubleTextureTrail_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = DoubleTextureTrail_DrawAll(D_800D0510);
 }
 
@@ -987,7 +987,7 @@ void BattleAnim_StartEffect77DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 2.0f, 10.0f, 20,
         27, 28, -5, 20, 15, 13,
-        -5, 20, 0, 14, &D_841871B0, &D_841871D0,
+        -5, 20, 0, 14, &sEffect77InnerCombineC1, &sEffect77InnerCombineC2,
         255, 255, 255, 50, 100, 100,
         0, 255, 255, 200, 255, 255,
         150);
@@ -995,7 +995,7 @@ void BattleAnim_StartEffect77DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 3.0f, 15.0f, 20,
         27, 28, 5, 15, 15, 14,
-        0, 15, 15, 15, &D_841871F0, &D_84187210,
+        0, 15, 15, 15, &sEffect77OuterCombineC1, &sEffect77OuterCombineC2,
         255, 255, 255, 50, 100, 100,
         100, 255, 255, 0, 0, 0,
         0);
@@ -1007,14 +1007,14 @@ void BattleAnim_StartEffect77DoubleTextureTrail_Init(void) {
     BattleAnim_StartEffect77DoubleTextureTrail_Emit();
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect77DoubleTextureTrail_Update(void) {
     return DoubleTextureTrail_UpdateAll();
 }
 
 void BattleAnim_StartEffect77DoubleTextureTrail_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = DoubleTextureTrail_DrawAll(D_800D0510);
 }
 
@@ -1033,7 +1033,7 @@ void BattleAnim_StartEffect70DoubleTextureTrail_Emit(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 3.0f, 15.0f, 20,
         27, 24, 0, 20, 14, 15,
-        0, 20, 15, 14, &D_84187230, &D_84187250,
+        0, 20, 15, 14, &sSolarBeamTubeCombineC1, &sSolarBeamTubeCombineC2,
         255, 255, 255, 150, 150, 255,
         255, 0, 255, 255, 255, 0,
         150);
@@ -1045,24 +1045,24 @@ void BattleAnim_StartEffect70DoubleTextureTrail_Init(void) {
     BattleAnim_StartEffect70DoubleTextureTrail_Emit();
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect70DoubleTextureTrail_Update(void) {
     return DoubleTextureTrail_UpdateAll();
 }
 
 void BattleAnim_StartEffect70DoubleTextureTrail_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
     D_800D0510 = DoubleTextureTrail_DrawAll(D_800D0510);
 }
 
-extern S1_unk_D_843C2C00_024 D_84187270;
-extern S1_unk_D_843C2C00_024 D_84187290;
-extern S1_unk_D_843C2C00_024 D_841872B0;
-extern S1_unk_D_843C2C00_024 D_841872D0;
-extern S1_unk_D_843C2C00_024 D_841872F0;
-extern S1_unk_D_843C2C00_024 D_84187310;
-void BattleAnim_StartEffect39CombinedTrail_EmitDoubleTexture(void) {
+extern S1_unk_D_843C2C00_024 sHyperBeamInnerCombineC1;
+extern S1_unk_D_843C2C00_024 sHyperBeamInnerCombineC2;
+extern S1_unk_D_843C2C00_024 sHyperBeamOuterCombineC1;
+extern S1_unk_D_843C2C00_024 sHyperBeamOuterCombineC2;
+extern S1_unk_D_843C2C00_024 sHyperBeamRibbonCombineC1;
+extern S1_unk_D_843C2C00_024 sHyperBeamRibbonCombineC2;
+void BattleAnim_StartEffect39CombinedTrail_EmitDoubleTe(void) {
     f32 x;
     f32 y;
     f32 z;
@@ -1077,7 +1077,7 @@ void BattleAnim_StartEffect39CombinedTrail_EmitDoubleTexture(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 2.0f, 10.0f, 20,
         21, 22, 5, 30, 0, 13,
-        -5, 30, 15, 13, &D_84187270, &D_84187290,
+        -5, 30, 15, 13, &sHyperBeamInnerCombineC1, &sHyperBeamInnerCombineC2,
         255, 255, 0, 255, 150, 50,
         0, 0, 255, 255, 200, 100,
         200);
@@ -1085,7 +1085,7 @@ void BattleAnim_StartEffect39CombinedTrail_EmitDoubleTexture(void) {
         x, y, z, vx, vy, vz,
         0.0f, 5.0f, 1.2f, 3.0f, 15.0f, 20,
         27, 26, 6, 20, 14, 15,
-        -3, 10, 0, 15, &D_841872B0, &D_841872D0,
+        -3, 10, 0, 15, &sHyperBeamOuterCombineC1, &sHyperBeamOuterCombineC2,
         255, 255, 100, 150, 255, 255,
         100, 0, 200, 0, 0, 0,
         0);
@@ -1113,22 +1113,22 @@ void BattleAnim_StartEffect39CombinedTrail_EmitSixSlot(void) {
         255, 50, 0, 255, 0.4f, 2.0f,
         5.0f, 60, 25, 25, 0, 20,
         0, 13, 0, 25, 0, 13,
-        &D_841872F0, &D_84187310);
+        &sHyperBeamRibbonCombineC1, &sHyperBeamRibbonCombineC2);
 }
 
 void BattleAnim_StartEffect39CombinedTrail_Init(void) {
     BattleAnim_ResetSharedEffectMatrix();
     DoubleTextureTrail_InitPool();
-    BattleAnim_StartEffect39CombinedTrail_EmitDoubleTexture();
+    BattleAnim_StartEffect39CombinedTrail_EmitDoubleTe();
     BattleAnim_SixSlotTrail_ResetPool();
     BattleAnim_StartEffect39CombinedTrail_EmitSixSlot();
 }
 
-// PORT: v0: an effect poll (D_84183778): its caller ends the effect when it returns nonzero. The N64 returned the
+// PORT: v0: an effect poll (sProceduralEffectUpdateTable): its caller ends the effect when it returns nonzero. The N64 returned the
 // last call's v0; on the PC a void function returned garbage and dropped the effect after its first frame.
 s32 BattleAnim_StartEffect39CombinedTrail_Update(void) {
-    (*(s16 *)&D_841A4D50) = (*(s16 *)&D_841A4D50) + 1;
-    if ((*(s16 *)&D_841A4D50 % 10) == 0) {
+    (*(s16 *)&sHyperBeamEmitTimer) = (*(s16 *)&sHyperBeamEmitTimer) + 1;
+    if ((*(s16 *)&sHyperBeamEmitTimer % 10) == 0) {
         BattleAnim_StartEffect39CombinedTrail_EmitSixSlot();
     }
     BattleAnim_SixSlotTrail_UpdateAll();
@@ -1136,15 +1136,15 @@ s32 BattleAnim_StartEffect39CombinedTrail_Update(void) {
 }
 
 void BattleAnim_StartEffect39CombinedTrail_Draw(void) {
-    gSPMatrix(D_800D0510++, D_841A4D08, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
+    gSPMatrix(D_800D0510++, sSharedEffectModelMtx, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW); // PORT: was written word by word through an s32
    
     D_800D0510 = DoubleTextureTrail_DrawAll(D_800D0510);
-    D_800D0510 = func_84169618(D_800D0510);
+    D_800D0510 = BattleAnim_SixSlotTrail_DrawAll(D_800D0510);
 }
 
 extern f32 D_8418C5F0;
 extern f32 D_8418C5F4;
-extern void func_80070C14(f32 *, f32 *, f32 *);
+extern void Math_NormalizeXYZ(f32 *, f32 *, f32 *);
 extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32 *, f32 *, f32 *);
 extern f32 Math_AbsF32(f32);
 extern f32 __sinf(f32);
@@ -1198,7 +1198,7 @@ void BattleAnim_BuildTerrainCameraBounds(void *output) {
     dx = atX - eyeXOrHalfHeight;
     dy = atY - eyeY;
     dz = atZ - eyeZ;
-    func_80070C14(&dx, &dy, &dz);
+    Math_NormalizeXYZ(&dx, &dy, &dz);
     distance = nearPlane + 20.0f;
     ((f32 *)output)[0] = (distance * dx) + eyeXOrHalfHeight;
     ((f32 *)output)[1] = (distance * dy) + eyeY;
@@ -1218,8 +1218,8 @@ void BattleAnim_BuildTerrainCameraBounds(void *output) {
     halfWidth = aspect * eyeXOrHalfHeight * ratio * D_8418C5F4;
     Vec3f_CrossProductComponents(dx, dy, dz, upX, upY, upZ, &rightX, &rightY, &rightZ);
     Vec3f_CrossProductComponents(dx, dy, dz, rightX, rightY, rightZ, &planeUpX, &planeUpY, &planeUpZ);
-    func_80070C14(&rightX, &rightY, &rightZ);
-    func_80070C14(&planeUpX, &planeUpY, &planeUpZ);
+    Math_NormalizeXYZ(&rightX, &rightY, &rightZ);
+    Math_NormalizeXYZ(&planeUpX, &planeUpY, &planeUpZ);
     ((f32 *)output)[3] = rightX * halfWidth;
     ((f32 *)output)[4] = rightY * halfWidth;
     ((f32 *)output)[5] = rightZ * halfWidth;
@@ -1285,19 +1285,19 @@ f32 BattleAnim_SampleTerrainHeightAndSlope(f32 x, f32 z, f32 *slope) {
     if (j >= 15) {
         j = 14;
     }
-    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)D_84187330) + 0x1010))[i][j];
+    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)sSurfTerrainGridPtr) + 0x1010))[i][j];
     ax = point->field_00;
     ay = point->field_04;
     az = point->field_08;
-    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)D_84187330) + 0x1010))[i + 1][j];
+    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)sSurfTerrainGridPtr) + 0x1010))[i + 1][j];
     bx = point->field_00;
     by = point->field_04;
     bz = point->field_08;
-    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)D_84187330) + 0x1010))[i][j + 1];
+    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)sSurfTerrainGridPtr) + 0x1010))[i][j + 1];
     cx = point->field_00;
     cy = point->field_04;
     cz = point->field_08;
-    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)D_84187330) + 0x1010))[i + 1][j + 1];
+    point = &((Fragment79TerrainPointView (*)[16])(((u8 *)sSurfTerrainGridPtr) + 0x1010))[i + 1][j + 1];
     dx = point->field_00;
     dy = point->field_04;
     dz = point->field_08;
@@ -1356,7 +1356,7 @@ f32 BattleAnim_SampleTerrainHeightAndSlope(f32 x, f32 z, f32 *slope) {
 
 extern f32 __sinf(f32);
 
-s32 func_8415A364(void) {
+s32 BattleAnim_UpdateTerrainGridWaves(void) {
     s32 i;
     s32 j;
     WaterHeightNode *ptr;
@@ -1365,21 +1365,21 @@ s32 func_8415A364(void) {
     WaterHeightMap *map;
     f32 tmp;
 
-    ((WaterHeightMap *)D_84187330)->counter++;
-    if (((WaterHeightMap *)D_84187330)->limit < ((WaterHeightMap *)D_84187330)->counter) {
+    ((WaterHeightMap *)sSurfTerrainGridPtr)->counter++;
+    if (((WaterHeightMap *)sSurfTerrainGridPtr)->limit < ((WaterHeightMap *)sSurfTerrainGridPtr)->counter) {
         return -1;
     }
 
-    if (((WaterHeightMap *)D_84187330)->counter < 60) {
-        ptr = &((WaterHeightMap *)D_84187330)->nodes[0][0];
+    if (((WaterHeightMap *)sSurfTerrainGridPtr)->counter < 60) {
+        ptr = &((WaterHeightMap *)sSurfTerrainGridPtr)->nodes[0][0];
         for (j = 0; j < 16; j++) {
-            ptr->rotation += (30.0 * __sinf((((((WaterHeightMap *)D_84187330)->counter + j) % 15) * D_8418C5F8) / 15.0f)) + 10.0;
+            ptr->rotation += (30.0 * __sinf((((((WaterHeightMap *)sSurfTerrainGridPtr)->counter + j) % 15) * D_8418C5F8) / 15.0f)) + 10.0;
             ptr++;
         }
-        ((WaterHeightMap *)D_84187330)->waveScale += D_8418C600;
+        ((WaterHeightMap *)sSurfTerrainGridPtr)->waveScale += D_8418C600;
     } else {
-        ptr = (WaterHeightNode *)(((u8 *)D_84187330) + 0x1038);
-        if (((((WaterHeightMap *)D_84187330)->counter - 60) % 90) < 70) {
+        ptr = (WaterHeightNode *)(((u8 *)sSurfTerrainGridPtr) + 0x1038);
+        if (((((WaterHeightMap *)sSurfTerrainGridPtr)->counter - 60) % 90) < 70) {
             for (j = 0; j < 13; j++) {
                 if (0) {} // karodo
                 if (ptr->rotation > 0.0) {
@@ -1392,19 +1392,19 @@ s32 func_8415A364(void) {
                 ptr++;
             }
         } else {
-            ptr = (WaterHeightNode *)(((u8 *)D_84187330) + 0x1038);
+            ptr = (WaterHeightNode *)(((u8 *)sSurfTerrainGridPtr) + 0x1038);
             for (j = 0; j < 13; j++) {
                 ptr->rotation += 30.0;
                 ptr++;
             }
         }
-        ((WaterHeightMap *)D_84187330)->waveScale += D_8418C608;
-        if (((WaterHeightMap *)D_84187330)->waveScale > D_8418C610) {
-            ((WaterHeightMap *)D_84187330)->waveScale = D_8418C618;
+        ((WaterHeightMap *)sSurfTerrainGridPtr)->waveScale += D_8418C608;
+        if (((WaterHeightMap *)sSurfTerrainGridPtr)->waveScale > D_8418C610) {
+            ((WaterHeightMap *)sSurfTerrainGridPtr)->waveScale = D_8418C618;
         }
     }
 
-    map = (WaterHeightMap *)D_84187330;
+    map = (WaterHeightMap *)sSurfTerrainGridPtr;
     ptr = &map->nodes[0][0];
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 16; j++) {
@@ -1413,25 +1413,25 @@ s32 func_8415A364(void) {
             var_fv0 = 0.0f;
             if (i > 0) {
                 temp_v0 = 2;
-                var_fv0 += ((WaterHeightMap *)D_84187330)->nodes[i - 1][j].rotation - tmp;
+                var_fv0 += ((WaterHeightMap *)sSurfTerrainGridPtr)->nodes[i - 1][j].rotation - tmp;
             }
             if ((!ptr) && (!ptr)) {} // FAKE: duplicated empty test; without it the function does not match (fd 455)
             if (j > 0) {
-                var_fv0 += ((WaterHeightMap *)D_84187330)->nodes[i][j - 1].rotation - tmp;
+                var_fv0 += ((WaterHeightMap *)sSurfTerrainGridPtr)->nodes[i][j - 1].rotation - tmp;
             }
             if (j < 15) {
-                var_fv0 += ((WaterHeightMap *)D_84187330)->nodes[i][j + 1].rotation - tmp;
+                var_fv0 += ((WaterHeightMap *)sSurfTerrainGridPtr)->nodes[i][j + 1].rotation - tmp;
             }
             // FAKE: temp_v0 is never read; without these dead updates the function does not match (fd 2495)
             temp_v0++;
             temp_v0++;
             if (temp_v0) {}
-            ptr->unk_0C = (var_fv0 * ((WaterHeightMap *)D_84187330)->waveScale) + tmp;
+            ptr->unk_0C = (var_fv0 * ((WaterHeightMap *)sSurfTerrainGridPtr)->waveScale) + tmp;
             ptr++;
         }
     }
 
-    ptr = &((WaterHeightMap *)D_84187330)->nodes[0][0];
+    ptr = &((WaterHeightMap *)sSurfTerrainGridPtr)->nodes[0][0];
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 16; j++, ptr++) {
             ptr->rotation = ptr->unk_0C;
@@ -1450,12 +1450,12 @@ void BattleAnim_InitializeTerrainGrid(s32 orientation, s16 warmup, s32 duration)
     s32 j;
     Fragment79TerrainPointView *point;
 
-    D_841A4D60 = 0;
-    *(s16 *)(D_84187330 + 4) = 0;
-    *(f32 *)D_84187330 = 0.0f;
-    *(s16 *)(D_84187330 + 6) = warmup;
-    *(s16 *)(D_84187330 + 8) = 30000;
-    point = (Fragment79TerrainPointView *)(D_84187330 + 0x1010);
+    sSurfGridEndTriggered = 0;
+    *(s16 *)(sSurfTerrainGridPtr + 4) = 0;
+    *(f32 *)sSurfTerrainGridPtr = 0.0f;
+    *(s16 *)(sSurfTerrainGridPtr + 6) = warmup;
+    *(s16 *)(sSurfTerrainGridPtr + 8) = 30000;
+    point = (Fragment79TerrainPointView *)(sSurfTerrainGridPtr + 0x1010);
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 16; j++) {
             point->field_00 = (f32)orientation * (((f32)i * 150.0f - 1200.0f) - 440.0f);
@@ -1466,13 +1466,13 @@ void BattleAnim_InitializeTerrainGrid(s32 orientation, s16 warmup, s32 duration)
             point++;
         }
     }
-    D_841A4D62 = 0;
-    D_841A4D64 = 8;
+    sSurfWaterTile0Scroll = 0;
+    sSurfWaterTile1Scroll = 8;
     if (warmup > 0) {
         for (i = 0; i < warmup; i++) {
-            func_8415A364();
+            BattleAnim_UpdateTerrainGridWaves();
         }
-        BattleAnim_BuildTerrainCameraBounds(D_84187334);
+        BattleAnim_BuildTerrainCameraBounds(sSurfCameraBoundsPtr);
     }
 }
 
@@ -1484,33 +1484,33 @@ void BattleAnim_SetTerrainGridPointValue(u8 value) {
 
     for (i = 1; i < 15; i++) {
         for (j = 1; j < 15; j++) {
-            point = &((Fragment79TerrainPointView (*)[16])(((u8 *)D_84187330) + 0x1010))[i][j];
+            point = &((Fragment79TerrainPointView (*)[16])(((u8 *)sSurfTerrainGridPtr) + 0x1010))[i][j];
             point->value = value;
         }
     }
 }
 
 
-// PORT: v0: returns func_8415A364's result (left in v0 on the N64): -1 once the sea has run its course.
+// PORT: v0: returns BattleAnim_UpdateTerrainGridWaves's result (left in v0 on the N64): -1 once the sea has run its course.
 s32 BattleAnim_UpdateTerrainGrid(void) {
     s32 status;
     s32 result;
 
-    status = (s32)func_841094EC();
-    if (status == 1 && D_841A4D60 == 0) {
-        *(s16 *)(D_84187330 + 8) = *(s16 *)(D_84187330 + 4) + 0x463C;
-        D_841A4D60 = 1;
+    status = (s32)BattleAnim_GetImpactPhaseFlag();
+    if (status == 1 && sSurfGridEndTriggered == 0) {
+        *(s16 *)(sSurfTerrainGridPtr + 8) = *(s16 *)(sSurfTerrainGridPtr + 4) + 0x463C;
+        sSurfGridEndTriggered = 1;
     }
-    result = func_8415A364();
-    D_841A4D62 = (D_841A4D62 + 2) & 0x3FFF;
-    D_841A4D64 = (D_841A4D64 - 1) & 0x3FFF;
+    result = BattleAnim_UpdateTerrainGridWaves();
+    sSurfWaterTile0Scroll = (sSurfWaterTile0Scroll + 2) & 0x3FFF;
+    sSurfWaterTile1Scroll = (sSurfWaterTile1Scroll - 1) & 0x3FFF;
     return result;
 }
 
 
 extern void Port_XcheckTerrainSample(unsigned, float, float, float);
 extern void Port_XcheckTerrainDraw(const void *, const void *);
-Gfx *func_8415ADE0(Gfx *gfx) {
+Gfx *BattleAnim_DrawTerrainGrid(Gfx *gfx) {
     s32 i;
     s32 j;
     s32 r;
@@ -1544,9 +1544,9 @@ Gfx *func_8415ADE0(Gfx *gfx) {
     f32 z3;
     s32 pad;
 
-    *(Vtx **)(D_84187330 + 0xC) = Gfx_AllocDisplayList(0x1000);
-    vtx = *(Vtx **)(D_84187330 + 0xC);
-    point = (Fragment79TerrainPointView *)(D_84187330 + 0x1010);
+    *(Vtx **)(sSurfTerrainGridPtr + 0xC) = Gfx_AllocDisplayList(0x1000);
+    vtx = *(Vtx **)(sSurfTerrainGridPtr + 0xC);
+    point = (Fragment79TerrainPointView *)(sSurfTerrainGridPtr + 0x1010);
     for (i = 0; i < 16; i++) {
         for (j = 0; j < 16; j++) {
             vtx->v.ob[0] = point->field_00;
@@ -1559,12 +1559,12 @@ Gfx *func_8415ADE0(Gfx *gfx) {
             point++;
         }
     }
-    gSPDisplayList(gfx++, D_84187338);
+    gSPDisplayList(gfx++, sSurfWaterSurfaceSetupDL);
     gDPPipeSync(gfx++);
-    if (*(s16 *)(D_84187330 + 4) < 20) {
-        alpha = *(s16 *)(D_84187330 + 4) * 255 / 20;
-    } else if (*(s16 *)(D_84187330 + 8) - 20 < *(s16 *)(D_84187330 + 4)) {
-        alpha = (*(s16 *)(D_84187330 + 8) - *(s16 *)(D_84187330 + 4)) * 255 / 20;
+    if (*(s16 *)(sSurfTerrainGridPtr + 4) < 20) {
+        alpha = *(s16 *)(sSurfTerrainGridPtr + 4) * 255 / 20;
+    } else if (*(s16 *)(sSurfTerrainGridPtr + 8) - 20 < *(s16 *)(sSurfTerrainGridPtr + 4)) {
+        alpha = (*(s16 *)(sSurfTerrainGridPtr + 8) - *(s16 *)(sSurfTerrainGridPtr + 4)) * 255 / 20;
     } else {
         alpha = 255;
     }
@@ -1572,11 +1572,11 @@ Gfx *func_8415ADE0(Gfx *gfx) {
     gDPSetPrimColor(gfx++, 0, 0x7D, 0xAF, 0xFF, 0xFF, 0xFF);
     gDPSetEnvColor(gfx++, 0x00, 0x28, 0xAF, 0x37);
     gDPSetBlendColor(gfx++, 0xFF, 0xFF, 0xFF, 0xFF);
-    gDPLoadMultiTile_4b(gfx++, D_8418CA20[0x1F], 0, G_TX_RENDERTILE, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 1, 1);
-    gDPSetTileSize(gfx++, G_TX_RENDERTILE, D_841A4D62, 0, D_841A4D62 + 31, 31);
-    gDPLoadMultiTile_4b(gfx++, D_8418CA20[0x20], 0x100, 1, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 0, 0);
-    gDPSetTileSize(gfx++, 1, D_841A4D64, 0, D_841A4D64 + 31, 31);
-    vtx = *(Vtx **)(D_84187330 + 0xC);
+    gDPLoadMultiTile_4b(gfx++, sBattleAnimAssetPointers[0x1F], 0, G_TX_RENDERTILE, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 1, 1);
+    gDPSetTileSize(gfx++, G_TX_RENDERTILE, sSurfWaterTile0Scroll, 0, sSurfWaterTile0Scroll + 31, 31);
+    gDPLoadMultiTile_4b(gfx++, sBattleAnimAssetPointers[0x20], 0x100, 1, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 0, 0);
+    gDPSetTileSize(gfx++, 1, sSurfWaterTile1Scroll, 0, sSurfWaterTile1Scroll + 31, 31);
+    vtx = *(Vtx **)(sSurfTerrainGridPtr + 0xC);
     for (i = 0; i < 15; i++) {
         for (j = 0; j < 15; j++) {
             c = i * 16 + j;
@@ -1587,16 +1587,16 @@ Gfx *func_8415ADE0(Gfx *gfx) {
             gSP2Triangles(gfx++, 0, 2, 1, 0, 2, 3, 1, 0);
         }
     }
-    BattleAnim_BuildTerrainCameraBounds(D_84187334);
-    cx = ((f32 *)D_84187334)[0] * 10.0f;
-    cy = ((f32 *)D_84187334)[1] * 10.0f;
-    cz = ((f32 *)D_84187334)[2] * 10.0f;
-    rx = ((f32 *)D_84187334)[3] * 10.0f;
-    ry = ((f32 *)D_84187334)[4] * 10.0f;
-    rz = ((f32 *)D_84187334)[5] * 10.0f;
-    ux = ((f32 *)D_84187334)[6] * 10.0f;
-    uy = ((f32 *)D_84187334)[7] * 10.0f;
-    uz = ((f32 *)D_84187334)[8] * 10.0f;
+    BattleAnim_BuildTerrainCameraBounds(sSurfCameraBoundsPtr);
+    cx = ((f32 *)sSurfCameraBoundsPtr)[0] * 10.0f;
+    cy = ((f32 *)sSurfCameraBoundsPtr)[1] * 10.0f;
+    cz = ((f32 *)sSurfCameraBoundsPtr)[2] * 10.0f;
+    rx = ((f32 *)sSurfCameraBoundsPtr)[3] * 10.0f;
+    ry = ((f32 *)sSurfCameraBoundsPtr)[4] * 10.0f;
+    rz = ((f32 *)sSurfCameraBoundsPtr)[5] * 10.0f;
+    ux = ((f32 *)sSurfCameraBoundsPtr)[6] * 10.0f;
+    uy = ((f32 *)sSurfCameraBoundsPtr)[7] * 10.0f;
+    uz = ((f32 *)sSurfCameraBoundsPtr)[8] * 10.0f;
     x0 = cx - rx - ux;
     z0 = cz - rz - uz;
     x1 = cx + rx - ux;
@@ -1635,11 +1635,11 @@ Gfx *func_8415ADE0(Gfx *gfx) {
         quad[3].v.ob[2] = z3;
         quad[3].v.tc[0] = 0x3E0;
         quad[3].v.tc[1] = 0x3E0;
-        gSPDisplayList(gfx++, D_841873B0);
-        gDPLoadMultiTile_4b(gfx++, D_8418CA20[0x21], 0, G_TX_RENDERTILE, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 15, 0);
-        gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, D_841A4D62, 31, D_841A4D62 + 31);
-        gDPLoadMultiTile_4b(gfx++, D_8418CA20[0x21], 0x100, 1, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 14, 0);
-        gDPSetTileSize(gfx++, 1, 0, D_841A4D64, 31, D_841A4D64 + 31);
+        gSPDisplayList(gfx++, sSurfUnderwaterQuadSetupDL);
+        gDPLoadMultiTile_4b(gfx++, sBattleAnimAssetPointers[0x21], 0, G_TX_RENDERTILE, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 15, 0);
+        gDPSetTileSize(gfx++, G_TX_RENDERTILE, 0, sSurfWaterTile0Scroll, 31, sSurfWaterTile0Scroll + 31);
+        gDPLoadMultiTile_4b(gfx++, sBattleAnimAssetPointers[0x21], 0x100, 1, G_IM_FMT_I, 32, 32, 0, 0, 31, 31, 0, G_TX_WRAP, G_TX_WRAP, 5, 5, 14, 0);
+        gDPSetTileSize(gfx++, 1, 0, sSurfWaterTile1Scroll, 31, sSurfWaterTile1Scroll + 31);
         mtx = Gfx_AllocDisplayList(sizeof(Mtx));
         guScale(mtx, D_8418C61C, D_8418C61C, D_8418C61C);
         Port_XcheckTerrainDraw(mtx, quad);

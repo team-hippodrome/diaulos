@@ -25,12 +25,12 @@ enum {
 #ifdef __cplusplus
 extern "C" {
 #endif
-// a battle starts: playback = Watch Battle of a record (D_841951F0[0x9C2] == 2), seed = the record's seed
+// a battle starts: playback = Watch Battle of a record (sBattleContext[0x9C2] == 2), seed = the record's seed
 void Port_ReplaySteer_Begin(int playback, unsigned seed);
 int Port_ReplaySteer_Active(void);
 // command phases the steering file holds (0: none, the record's own commands play)
 int Port_ReplaySteer_Commands(void);
-// the command of side in phase (D_8419527C before it counts the phase); natural if the file has none for it
+// the command of side in phase (sBattleSelectionCount before it counts the phase); natural if the file has none for it
 int Port_ReplaySteer_Command(int side, int phase, int natural);
 // how many phases the watch plays: the file's count, else natural (the record's +0x6B)
 int Port_ReplaySteer_PhaseCount(int natural);
@@ -38,7 +38,7 @@ int Port_ReplaySteer_PhaseCount(int natural);
 unsigned char Port_ReplaySteer_SleepStatus(unsigned char side, unsigned char status);
 // the confusion counter of the acting side before it counts down, so it stays confused or snaps out as logged
 unsigned char Port_ReplaySteer_ConfusionCounter(unsigned char counter);
-// a random roll of the acting side (D_841951BC) that succeeds below threshold, forced to the logged outcome
+// a random roll of the acting side (sBattleAttackerSide) that succeeds below threshold, forced to the logged outcome
 unsigned char Port_ReplaySteer_Roll(int kind, unsigned char roll, int threshold);
 // the same for a roll of side (end of turn rolls, such as thawing)
 unsigned char Port_ReplaySteer_RollSide(int kind, int side, unsigned char roll, int threshold);

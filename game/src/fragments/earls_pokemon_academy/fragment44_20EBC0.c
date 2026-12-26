@@ -20,7 +20,7 @@ s32 func_8AF20950(s32 arg0, UiNode *arg1) {
 
     ptr = arg1->userData;
     if ((arg0 != 0) && (arg0 == 1)) {
-        func_800504BC(scratch.angles);
+        UiTree_GetDrawOrigin(scratch.angles);
         x = arg1->x + scratch.angles[0];
         y = arg1->y + scratch.angles[1];
         z = arg1->width;
@@ -91,10 +91,10 @@ void func_8AF20A78(UiNode *arg0, F44ListObject *destination) {
 // PORT: D_8AF39840 is declared in fragment44.h
 // PORT: D_8AF398B8 is declared in fragment44.h
 
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: Text_GetString is declared in port_types.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC0651C is declared in fragment43.h
@@ -114,12 +114,12 @@ void func_8AF20B7C(void) {
     u8 dead; /* FAKE: unused; packs grp into 0x2A instead of 0x2B (score 2 without) */
     u8 grp;
 
-    func_8004B7A4(D_8AF37798);
+    Species_GetName(D_8AF37798);
     func_8AF00504(139);
     page = func_8AF003A8(139);
     func_8AC06E98(page);
     D_8AF39940 = func_8AC06D8C(page, 0x77695F31);
-    func_8004E308(D_8AF39940, func_8AF20950, D_8AF279A0);
+    UiNode_SetCallback(D_8AF39940, func_8AF20950, D_8AF279A0);
     func_8AC02C80(page, 0x725F6C5F, 0x725F725F, &D_8AF39948);
     func_8AC05ED4(page, 0x79613175, &D_8AF39840);
     func_8AC05ED4(page, 0x79613173, &D_8AF398B8);
@@ -129,7 +129,7 @@ void func_8AF20B7C(void) {
         grp = 0x10;
     }
     func_8AF1E32C(&D_8AF39640, grp);
-    func_8004C54C(68, func_8004C874(59, grp + 235));
+    func_8004C54C(68, Text_GetString(59, grp + 235));
     node = func_8AC06D8C(page, 0x736C6966);
     UI_TEXT(node)->archive = 59;
     node->status = node->status & 0xFFFD;
@@ -147,7 +147,7 @@ void func_8AF20B7C(void) {
         UI_TEXT(node)->entry = 276;
         break;
     }
-    func_8004C54C(25, func_8004B7A4(D_8AF37798));
+    func_8004C54C(25, Species_GetName(D_8AF37798));
     Fragment44_InitializeScrollList(D_8AF279A0, &D_8AF39640, &D_8AF2BE28, 0x494C5331);
     D_8AF279A0->body.grid.mode = 1;
     func_8AC0651C(&D_8AF39930, (D_8AF279A0->body.grid.count - 1) / 6, 60, 3, 10);

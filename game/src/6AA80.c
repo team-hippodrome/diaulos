@@ -21,7 +21,7 @@ extern u8 fragment29_ROM_START;
 extern u8 fragment30_ROM_START;
 extern u8 fragment40_ROM_START;
 extern u8 fragment41_ROM_START;
-void func_80069E80(void) {
+void MysteryGift_Run(void) {
     main_pool_push_state(0x70727374);
     Audio_RequestIfChanged(0x44);
     Fragment_Load(((u32) ((s32) &D_88000000 & 0x0FF00000) >> 20) - 0x10, &fragment29_ROM_START, &fragment30_ROM_START);
@@ -33,10 +33,10 @@ void func_80069E80(void) {
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_alloc is declared in main_pool.h
-extern void func_8005487C(void *);
-extern s32 func_80054CC4(u8 *arg0, u8 *arg1);// PORT: as defined in game/src/517E0.c
-extern s32 func_80054E48(s32);
-extern void func_80055948(s32);
+extern void Save_GetOptions(void *);
+extern s32 Save_LoadSuspendRecord(u8 *arg0, u8 *arg1);// PORT: as defined in game/src/517E0.c
+extern s32 Save_FlushBank(s32);
+extern void Save_EnsureBankLoaded(s32);
 extern void Save_ResetAndCommitTypedRecord(s32, s32);
 extern s16 D_8009DF74;
 // PORT: the battle-setup context is C-owned and typed (6AA80.h).
@@ -57,10 +57,10 @@ unk_D_8009DF70 *func_80069F20(s32 arg0, void *arg1, void *arg2) // PORT: typed c
   if ((arg0 != 0) || (arg1 != 0))
   {
     main_pool_push_state(0x5F62746C);
-    func_80055948(3);
+    Save_EnsureBankLoaded(3);
     if (arg0 != 0)
     {
-      func_8005487C(local);
+      Save_GetOptions(local);
       if ((*((u16 *) (((u8 *) local) + 2))) & 1)
       {
         flag = 1;
@@ -68,11 +68,11 @@ unk_D_8009DF70 *func_80069F20(s32 arg0, void *arg1, void *arg2) // PORT: typed c
     }
     if (arg1 != NULL)
     {
-      func_80054CC4(arg1, arg2);
+      Save_LoadSuspendRecord(arg1, arg2);
       if (D_8009DF74 != 0)
       {
         Save_ResetAndCommitTypedRecord(0x15, 0);
-        func_80054E48(3);
+        Save_FlushBank(3);
       }
     }
     main_pool_pop_state(0x5F62746C);
@@ -146,7 +146,7 @@ unk_D_8009DF70 *BattleScene_ResetParticipantModelFlags(s32 arg0) {
 // PORT: on the N64 this passes its a0-a2 through (674D0.c calls it with three arguments).
 unk_D_8009DF70 *func_8006A160(s32 arg0, void *arg1, void *arg2) { return func_80069F20(arg0, arg1, arg2); }
 
-void func_8006A180(void) {
+void BattleSetup_ResetTeamEntry(void) {
     unk_D_8009DF70_24 *ptr;
     if (D_8009DF70 != NULL) {
         ptr = D_8009DF70->unk_24;
@@ -175,7 +175,7 @@ NodeA1FC *func_8006A1FC(void *arg0) { // PORT: typed
     return result;
 }
 
-InitA278 *func_8006A278(void) { // PORT: typed
+InitA278 *BattleSetup_CreateEventBattleBlock(void) { // PORT: typed
     InitA278 *result = NULL;
     if (D_8009DF70 != NULL) {
         result = main_pool_alloc(sizeof(InitA278), 0);
@@ -197,23 +197,23 @@ s32 func_8006A2F8(u16 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009D
 
 s32 func_8006A328(u16 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_04 &= ~value; result = 1; } return result; }
 
-s32 func_8006A35C(u16 value) { s32 result = 0; if (D_8009DF70 != NULL) result = ((D_8009DF70->unk_04 & value) != 0); return result; }
+s32 BattleSetup_TestFlags(u16 value) { s32 result = 0; if (D_8009DF70 != NULL) result = ((D_8009DF70->unk_04 & value) != 0); return result; }
 
-s32 func_8006A388(void) { s32 result = 0; if (D_8009DF70 != NULL && (D_8009DF70->unk_04 & 1) != 0) result = 1; return result; }
+s32 BattleSetup_IsRound2(void) { s32 result = 0; if (D_8009DF70 != NULL && (D_8009DF70->unk_04 & 1) != 0) result = 1; return result; }
 
-s32 func_8006A3B8(u16 arg0) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_00 = arg0; result = 1; } return result; }
+s32 BattleSetup_SetModeCode(u16 arg0) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_00 = arg0; result = 1; } return result; }
 
-s32 func_8006A3E0(void) { s32 result = 0xFFFF; if (D_8009DF70 != NULL) result = D_8009DF70->unk_00; return result; }
+s32 BattleSetup_GetModeCode(void) { s32 result = 0xFFFF; if (D_8009DF70 != NULL) result = D_8009DF70->unk_00; return result; }
 
-s32 func_8006A400(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_02 = value; result = 1; } return result; }
+s32 BattleSetup_SetRoom(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_02 = value; result = 1; } return result; }
 
-s32 func_8006A424(void) { s32 result = 0; if (D_8009DF70 != NULL) result = D_8009DF70->unk_02; return result; }
+s32 BattleSetup_GetRoom(void) { s32 result = 0; if (D_8009DF70 != NULL) result = D_8009DF70->unk_02; return result; }
 
-s32 func_8006A444(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_06 = value; _bzero(&D_8009DF70->unk_3C, sizeof(BattleRules)); result = 1; } return result; }
+s32 BattleSetup_SetRules(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_06 = value; _bzero(&D_8009DF70->unk_3C, sizeof(BattleRules)); result = 1; } return result; }
 
-s32 func_8006A48C(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_06; return result; }
+s32 BattleSetup_GetRules(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_06; return result; }
 
-s32 func_8006A4AC(void *arg0) {
+s32 BattleSetup_SetCustomRules(void *arg0) {
     s32 result = 0;
     if ((D_8009DF70 != NULL) && (arg0 != NULL)) {
         D_8009DF70->unk_06 = 0xE;
@@ -283,7 +283,7 @@ s32 func_8006A5AC(s32 arg0) {
 }
 
 extern s32 func_8006A5AC(s32);
-s32 func_8006A600(u16 code, s32 arg1, s32 arg2) {
+s32 BattleSetup_GetRulesForRoom(u16 code, s32 arg1, s32 arg2) {
     s32 result = -1;
     s32 index;
 
@@ -342,14 +342,14 @@ s32 func_8006A600(u16 code, s32 arg1, s32 arg2) {
     return result;
 }
 
-/* mkdraft:func_8006A73C begin */
+/* mkdraft:BattleSetup_GetTrainerSetForRoom begin */
 
 
-s32 func_8006A73C(u16 arg0, s32 arg1, s32 arg2) {
+s32 BattleSetup_GetTrainerSetForRoom(u16 arg0, s32 arg1, s32 arg2) {
  u16 high; s32 value; s32 low; s32 result; u16 *home=&arg0;
  { s32 cup = Port_GlcCup_TableId(arg0, arg1, arg2); if (cup >= 0) return cup; } // PORT: the castle's Cup format (glc_cups.c)
  /* arg0's address is taken only to reproduce the 0(sp) store IDO emits in the prologue;
-    no statement reads through home. Same declaration shape as func_8006CEE8. */
+    no statement reads through home. Same declaration shape as BattleSetup_GetModeNameTextId. */
  high=arg0;
  value=high;
  result=-1;
@@ -417,16 +417,16 @@ s32 func_8006A73C(u16 arg0, s32 arg1, s32 arg2) {
  }
  return result;
 }
-/* mkdraft:func_8006A73C end */
+/* mkdraft:BattleSetup_GetTrainerSetForRoom end */
 
-extern s32 func_8006A73C(u16, s32, s32);
-s32 func_8006AB68(s32 arg0, s32 arg1, s32 arg2) { s32 *p = &arg0; return func_8006A73C(arg0 & 0xFFFF, arg1, arg2); } // PORT: was void; callers read v0
+extern s32 BattleSetup_GetTrainerSetForRoom(u16, s32, s32);
+s32 func_8006AB68(s32 arg0, s32 arg1, s32 arg2) { s32 *p = &arg0; return BattleSetup_GetTrainerSetForRoom(arg0 & 0xFFFF, arg1, arg2); } // PORT: was void; callers read v0
 
-s32 func_8006AB8C(u16 arg0, s32 arg1, s32 arg2) {
+s32 BattleSetup_SetTrainerSet(u16 arg0, s32 arg1, s32 arg2) {
     s32 result = 0;
     s32 value;
     if (D_8009DF70 != NULL) {
-        value = func_8006A73C(arg0, arg1, arg2);
+        value = BattleSetup_GetTrainerSetForRoom(arg0, arg1, arg2);
         D_8009DF70->unk_10 = value;
         result = 1;
     }
@@ -449,21 +449,21 @@ s32 func_8006ABD8(void *arg0) {
 
 s32 func_8006AC28(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_0C = value; result = 1; } return result; }
 
-s32 func_8006AC4C(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_12 = value; result = 1; } return result; }
+s32 BattleSetup_SetBattleIndex(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_12 = value; result = 1; } return result; }
 
-s32 func_8006AC70(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_12; return result; }
+s32 BattleSetup_GetBattleIndex(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_12; return result; }
 
-extern s32 func_8006CBA0(s32, s32);
-s32 func_8006AC90(void) { s32 result = 0; if (D_8009DF70 != NULL) result = func_8006CBA0(D_8009DF70->unk_12, D_8009DF70->unk_16); return result; }
+extern s32 BattleSetup_IsLastBattleIndex(s32, s32);
+s32 BattleSetup_IsFinalBattle(void) { s32 result = 0; if (D_8009DF70 != NULL) result = BattleSetup_IsLastBattleIndex(D_8009DF70->unk_12, D_8009DF70->unk_16); return result; }
 
-s32 func_8006ACCC(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_16 = value; result = 1; } return result; }
+s32 BattleSetup_SetBattleCount(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_16 = value; result = 1; } return result; }
 
-s32 func_8006ACF0(void) { s32 result = 0; if (D_8009DF70 != NULL) result = D_8009DF70->unk_16; return result; }
+s32 BattleSetup_GetBattleCount(void) { s32 result = 0; if (D_8009DF70 != NULL) result = D_8009DF70->unk_16; return result; }
 
-/* mkdraft:func_8006AD10 begin */
+/* mkdraft:BattleSetup_GetStageForRoom begin */
 
 
-s32 func_8006AD10(u16 code, s32 kind, s32 level) {
+s32 BattleSetup_GetStageForRoom(u16 code, s32 kind, s32 level) {
     s32 result = -1;
     // FAKE: `code` is already u16, so this mask is an arithmetic nop; it keeps a
     // zero-extended copy of `code` alive in a second register for the default
@@ -572,13 +572,13 @@ s32 func_8006AD10(u16 code, s32 kind, s32 level) {
     }
     return result;
 }
-/* mkdraft:func_8006AD10 end */
+/* mkdraft:BattleSetup_GetStageForRoom end */
 
-s32 func_8006AE90(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_14 = value; result = 1; } return result; }
+s32 BattleSetup_SetStage(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_14 = value; result = 1; } return result; }
 
-s32 func_8006AEB4(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_14; return result; }
+s32 BattleSetup_GetStage(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_14; return result; }
 
-s32 func_8006AED4(s32 arg0, void *arg1) {
+s32 BattleSetup_SetSideComHeader(s32 arg0, void *arg1) {
     unk_D_8009DF70_1C *base;
     s32 result = 0;
     if (D_8009DF70 != NULL) {
@@ -612,9 +612,9 @@ unk_D_8009DF70_1C *func_8006AF84(void) {
     return D_8009DF70->unk_1C;
 }
 
-s32 func_8006AF94(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_10; return result; }
+s32 BattleSetup_GetTrainerSet(void) { s32 result = -1; if (D_8009DF70 != NULL) result = D_8009DF70->unk_10; return result; }
 
-s32 func_8006AFB4(s32 arg0) {
+s32 BattleSetup_IsAcademyTrainerSet(s32 arg0) {
     s32 result;
     s32 value = 1;
     if ((arg0 != 0x45) && (arg0 != 0x46) && (arg0 != 0x47)) {
@@ -686,7 +686,7 @@ s32 func_8006B07C(s8 *arg0) {
 // 0x58-byte entries) from unk_2C into the unk_24 slot that unk_08[i] names; -1 selects the slot
 // func_8006B07C reports as free, and other negative values skip the group. Returns 1 when
 // D_8009DF70 is set, else 0.
-s32 func_8006B0B8(void) {
+s32 BattleSetup_ApplyPrepTeams(void) {
     s32 result = 0;
     s32 free_slot;
     s32 i;
@@ -716,10 +716,10 @@ s32 func_8006B0B8(void) {
 }
 
 
-/* mkdraft:func_8006B428 begin */
+/* mkdraft:BattleSetup_LoadTeamEntrySides begin */
 
 
-s32 func_8006B428(u8 *arg0, s32 arg1) {
+s32 BattleSetup_LoadTeamEntrySides(u8 *arg0, s32 arg1) {
     s32 result = 0;
     s32 free_slot;
     s32 i;
@@ -755,7 +755,7 @@ s32 func_8006B428(u8 *arg0, s32 arg1) {
     }
     return result;
 }
-/* mkdraft:func_8006B428 end */
+/* mkdraft:BattleSetup_LoadTeamEntrySides end */
 
 s32 func_8006B790(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_1A = value; result = 1; } return result; }
 
@@ -763,7 +763,7 @@ s32 func_8006B7B4(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009D
 
 s32 func_8006B7D8(s32 value) { s32 result = 0; if (D_8009DF70 != NULL) { D_8009DF70->unk_18 = value; result = 1; } return result; }
 
-s32 func_8006B7FC(s32 arg0) {
+s32 BattleSetup_GetModeForTeamGroup(s32 arg0) {
     s32 var_v1;
 
     var_v1 = 0xFFFF;
@@ -791,7 +791,7 @@ s32 func_8006B7FC(s32 arg0) {
     return var_v1;
 }
 
-s32 func_8006B854(s32 arg0, s32 arg1) {
+s32 BattleSetup_GetTeamGroupForMode(s32 arg0, s32 arg1) {
     s32 high;
     s32 low;
     s32 result;
@@ -842,10 +842,10 @@ s32 func_8006B854(s32 arg0, s32 arg1) {
     return result;
 }
 
-/* mkdraft:func_8006B928 begin */
+/* mkdraft:BattleSetup_BuildTeamEntryArgs begin */
 
 
-unk_D_8009DF70_24 *func_8006B928(void) { // PORT: typed
+unk_D_8009DF70_24 *BattleSetup_BuildTeamEntryArgs(void) { // PORT: typed
     unk_D_8009DF70 *state;
     unk_D_8009DF70_24 *record = NULL;
     state = D_8009DF70;
@@ -863,11 +863,11 @@ unk_D_8009DF70_24 *func_8006B928(void) { // PORT: typed
                 }
             }
             if (state->unk_06 != 0xE) {
-                record->unk_940 = func_800718B8(state->unk_06);
+                record->unk_940 = BattleRules_GetPreset(state->unk_06);
             } else {
                 record->unk_940 = &state->unk_3C;
             }
-            record->unk_944 = func_8006B854(state->unk_00, state->unk_06);
+            record->unk_944 = BattleSetup_GetTeamGroupForMode(state->unk_00, state->unk_06);
             record->unk_948 = state->unk_20;
             record->unk_94C = (state->unk_04 & 1) != 0;
             record->unk_950 = state->unk_00;
@@ -876,7 +876,7 @@ unk_D_8009DF70_24 *func_8006B928(void) { // PORT: typed
     }
     return record;
 }
-/* mkdraft:func_8006B928 end */
+/* mkdraft:BattleSetup_BuildTeamEntryArgs end */
 
 void func_8006BA74(u8 *arg0) {
     s32 i;
@@ -894,7 +894,7 @@ void func_8006BA74(u8 *arg0) {
     }
 }
 
-unk_D_8009DF70_28 *func_8006BAC4(void) { // PORT: typed
+unk_D_8009DF70_28 *BattleSetup_BuildOrderSelectArgs(void) { // PORT: typed
     extern void func_80073394(u8 *, u8 *, u8, u8);
     s32 i;
     u16 mode;
@@ -913,7 +913,7 @@ unk_D_8009DF70_28 *func_8006BAC4(void) { // PORT: typed
             }
             result->unk_840 = ctx->unk_1C;
             if (ctx->unk_06 != 14) {
-                result->unk_844 = func_800718B8(ctx->unk_06);
+                result->unk_844 = BattleRules_GetPreset(ctx->unk_06);
             } else {
                 result->unk_844 = &ctx->unk_3C;
             }
@@ -961,7 +961,7 @@ unk_D_8009DF70_28 *func_8006BAC4(void) { // PORT: typed
 }
 extern s16 func_80064CC4(void); // PORT: as defined in src/65820.c
 extern s16 func_80064CDC(void);
-unk_D_8009DF70_2C *func_8006BF78(s32 arg0) { // PORT: typed context (unk_2C and unk_1C keep their N64 offsets: no pointers)
+unk_D_8009DF70_2C *BattleSetup_BuildPrepArgs(s32 arg0) { // PORT: typed context (unk_2C and unk_1C keep their N64 offsets: no pointers)
     s32 k;
     s32 pad[3];
     s32 freeSlot;
@@ -1014,7 +1014,7 @@ unk_D_8009DF70_2C *func_8006BF78(s32 arg0) { // PORT: typed context (unk_2C and 
                 }
                 break;
             }
-            out[0xE] = func_8006A35C(2);
+            out[0xE] = BattleSetup_TestFlags(2);
             out[0xF] = (D_8009DF70->unk_04 & 1) != 0;
             for (i = 0; i < 12; i++) {
                 if (arg0 != 0) {
@@ -1078,7 +1078,7 @@ unk_D_8009DF70_2C *func_8006BF78(s32 arg0) { // PORT: typed context (unk_2C and 
     return (unk_D_8009DF70_2C *)out;
 }
 
-unk_D_8009DF70_2C *func_8006C58C(void) { return func_8006BF78(0); }
+unk_D_8009DF70_2C *func_8006C58C(void) { return BattleSetup_BuildPrepArgs(0); }
 
 void func_8006C5AC(s32 arg0, void *arg1, s32 arg2, s32 arg3) // PORT: typed context
 {
@@ -1095,10 +1095,10 @@ void func_8006C5AC(s32 arg0, void *arg1, s32 arg2, s32 arg3) // PORT: typed cont
   }
 }
 
-unk_D_8009DF70_2C *func_8006C644(void) { return func_8006BF78(1); }
+unk_D_8009DF70_2C *func_8006C644(void) { return BattleSetup_BuildPrepArgs(1); }
 
 extern void func_80073208(u8 *arg0, u8 *arg1);// PORT: as defined in game/src/73C80.c
-unk_D_8009DF70_1C *func_8006C664(void) { // PORT: typed
+unk_D_8009DF70_1C *BattleSetup_BuildBattleArgs(void) { // PORT: typed
     unk_D_8009DF70_1C *result = NULL;
     unk_D_8009DF70 *state = D_8009DF70;
     if (state != NULL) {
@@ -1107,7 +1107,7 @@ unk_D_8009DF70_1C *func_8006C664(void) { // PORT: typed
         if (state->unk_20 != NULL) {
             result->unk_9D8 = state->unk_20 + 0x3B8;
         }
-        if (state->unk_06 != 0xE) result->unk_9D4 = func_800718B8(state->unk_06);
+        if (state->unk_06 != 0xE) result->unk_9D4 = BattleRules_GetPreset(state->unk_06);
         else result->unk_9D4 = &state->unk_3C;
         if (result->unk_9C2 == 2) {
             func_80073208((u8 *)result, state->unk_20);
@@ -1116,10 +1116,10 @@ unk_D_8009DF70_1C *func_8006C664(void) { // PORT: typed
     return result;
 }
 
-/* mkdraft:func_8006C714 begin */
+/* mkdraft:BattleSetup_CreateDemoSceneArgs begin */
 
 
-unk_8006C714_result *func_8006C714(void) { // PORT: typed context
+unk_8006C714_result *BattleSetup_CreateDemoSceneArgs(void) { // PORT: typed context
     unk_8006C714_result *result;
     s32 i;
 
@@ -1150,16 +1150,16 @@ unk_8006C714_result *func_8006C714(void) { // PORT: typed context
     }
     return result;
 }
-/* mkdraft:func_8006C714 end */
+/* mkdraft:BattleSetup_CreateDemoSceneArgs end */
 
 // PORT: main_pool_try_free is declared in main_pool.h
-void func_8006C9C0(void *arg0) { main_pool_try_free(arg0); /* PORT: a0 passes through */ if (D_8009DF70 != NULL) D_8009DF70->unk_38 = NULL; }
+void BattleSetup_FreeDemoSceneArgs(void *arg0) { main_pool_try_free(arg0); /* PORT: a0 passes through */ if (D_8009DF70 != NULL) D_8009DF70->unk_38 = NULL; }
 
-void *func_8006C9F4(void) { void *result = main_pool_alloc(0x440, 0); if (result != NULL) _bzero(result, 0x440); return result; }
+void *BattleSetup_AllocEventBattleSides(void) { void *result = main_pool_alloc(0x440, 0); if (result != NULL) _bzero(result, 0x440); return result; }
 
 /* PORT: main_pool_try_free is declared in main_pool.h */ void func_8006CA34(void *arg0) { main_pool_try_free(arg0); } // PORT: a0 passes through
 
-SmallCA54 *func_8006CA54(s32 arg0) {
+SmallCA54 *BattleSetup_CreateCupSelectArgs(s32 arg0) {
     SmallCA54 *result = main_pool_alloc(4, 0);
     if (result != NULL) {
         _bzero(result, 4);
@@ -1173,7 +1173,7 @@ SmallCA54 *func_8006CA54(s32 arg0) {
 
 /* PORT: main_pool_try_free is declared in main_pool.h */ void func_8006CAC0(void *arg0) { main_pool_try_free(arg0); } // PORT: a0 passes through
 
-InitCAE0 *func_8006CAE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u16 arg5) {
+InitCAE0 *BattleSetup_CreateGymLeaderCastleArgs(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u16 arg5) {
     InitCAE0 *result = main_pool_alloc(0x10, 0);
     if (result != NULL) {
         _bzero(result, 0x10);
@@ -1192,9 +1192,9 @@ InitCAE0 *func_8006CAE0(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, u16 ar
 
 /* PORT: main_pool_try_free is declared in main_pool.h */ void func_8006CB80(void *arg0) { main_pool_try_free(arg0); } // PORT: a0 passes through
 
-s32 func_8006CBA0(s32 a,s32 b){s32 result=0; s32 next=a+1; if(b==next)result=1; return result;}
+s32 BattleSetup_IsLastBattleIndex(s32 a,s32 b){s32 result=0; s32 next=a+1; if(b==next)result=1; return result;}
 
-s32 func_8006CBB8(s32 arg0) {
+s32 BattleSetup_GetCastleRegion(s32 arg0) {
     s32 var_v1;
 
     var_v1 = -1;
@@ -1236,8 +1236,8 @@ extern s16 D_8009DF74; void func_8006CC0C(void) { D_8009DF74 = 0; }
 
 // PORT: Util_Malloc is declared in port_types.h
 // PORT: Util_Free is declared in port_types.h
-extern void func_80051D64(s32, s32);
-s32 func_8006CC18(s32 arg0, s32 arg1) {
+extern void Save_CommitTypedRecord(s32, s32);
+s32 BattleSetup_SaveSuspendData(s32 arg0, s32 arg1) {
     s32 result;
     u8 pad[8];
     PacketCC18B packet;
@@ -1269,19 +1269,19 @@ s32 func_8006CC18(s32 arg0, s32 arg1) {
                 count++;
             }
         } while (offset != 0x240);
-        func_80054B7C(&packet, buffer, count);
-        func_80051D64(0x15, 0);
+        Save_WriteSuspendData(&packet, buffer, count);
+        Save_CommitTypedRecord(0x15, 0);
         Util_Free(buffer);
     }
     return result;
 }
 
-s32 func_8006CDA0(u8 *arg0,u8 *arg1) {
+s32 BattleSetup_RestoreSuspendData(u8 *arg0,u8 *arg1) {
  s32 result=0; s32 offset; u8 *src; u8 *dst;
  if(D_8009DF70!=NULL) { // PORT: typed context
-  result=1; func_8006A3B8(*(u16 *)arg0); func_8006A400(*(s16 *)(arg0+2));
+  result=1; BattleSetup_SetModeCode(*(u16 *)arg0); BattleSetup_SetRoom(*(s16 *)(arg0+2));
   if(arg0[4]!=0) func_8006A2F8(1); else func_8006A328(1);
-  func_8006AC4C(arg0[5]); func_8006B7D8(arg0[6]);
+  BattleSetup_SetBattleIndex(arg0[5]); func_8006B7D8(arg0[6]);
   D_8009DF70->unk_24->unk_934[0]=*(u16 *)(arg0+8);
   _bcopy(arg0+0xA,D_8009DF70->unk_24->unk_904,0xC);
   D_8009DF70->unk_24->unk_955=arg0[0x16];
@@ -1296,7 +1296,7 @@ s32 func_8006CDA0(u8 *arg0,u8 *arg1) {
  return result;
 }
 
-s32 func_8006CEE8(u16 arg0) {
+s32 BattleSetup_GetModeNameTextId(u16 arg0) {
  u16 high; s32 value; s32 low; s32 result; u16 *home=&arg0;
  high=arg0;
  value=high;
@@ -1312,7 +1312,7 @@ s32 func_8006CEE8(u16 arg0) {
  return result;
 }
 
-s32 func_8006CF70(s16 arg0) {
+s32 BattleSetup_GetRoomNameTextId(s16 arg0) {
     s32 id = -1;
 
     switch (arg0) {
@@ -1344,11 +1344,11 @@ s32 func_8006CF70(s16 arg0) {
     return id;
 }
 
-/* mkdraft:func_8006D068 begin */
+/* mkdraft:BattleSetup_FormatSuspendLabel begin */
 extern s32 func_8004C594(s32, s32);
 
 
-void func_8006D068(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, s32 arg5) {
+void BattleSetup_FormatSuspendLabel(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, s32 arg5) {
     s32 temp_a1;
     s32 temp_a1_2;
     s32 temp_a2;
@@ -1407,7 +1407,7 @@ void func_8006D068(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, s32 arg5) {
         break;
     }
     if (var_s0 >= 0) {
-        func_8004C8A0(arg0, arg1, 0x12, var_s0);
+        Text_FormatString(arg0, arg1, 0x12, var_s0);
     }
 }
-/* mkdraft:func_8006D068 end */
+/* mkdraft:BattleSetup_FormatSuspendLabel end */

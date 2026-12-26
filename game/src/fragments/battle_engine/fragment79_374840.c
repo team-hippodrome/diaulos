@@ -3,14 +3,14 @@
 #include "geo.h"
 
 
-intptr_t func_84104FB0(u8 *arg0) { // PORT: unk_000.unk_14 is pointer-sized (the shape's particle)
+intptr_t BattleAnim_GetDisplayObjectParticle(u8 *arg0) { // PORT: unk_000.unk_14 is pointer-sized (the shape's particle)
     return ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_14;
 }
 
 // PORT: D_8009491C is declared in a header
-extern GfxImage *func_8411EF64(ActivePokemon *arg0); // PORT: as defined in src/fragments/battle_engine/fragment79_38D510.c
-Gfx *func_84104FB8(Gfx *gfx, s32 frame) {
-    u8 *tex = (u8 *)func_8411EF64(((BattleParticle *)func_84104FB0(D_8009491C))->owner) /* PORT: typed */;
+extern GfxImage *BattleActor_GetThumbnailImage(ActivePokemon *arg0); // PORT: as defined in src/fragments/battle_engine/fragment79_38D510.c
+Gfx *BattleAnim_LoadOwnerPortraitTexture(Gfx *gfx, s32 frame) {
+    u8 *tex = (u8 *)BattleActor_GetThumbnailImage(((BattleParticle *)BattleAnim_GetDisplayObjectParticle(D_8009491C))->owner) /* PORT: typed */;
     u32 width = *(u16 *)(tex + 4);
     u32 height = *(u16 *)(tex + 6);
 
@@ -20,9 +20,9 @@ Gfx *func_84104FB8(Gfx *gfx, s32 frame) {
     return gfx;
 }
 
-extern Gfx *func_84104FB8(Gfx *, s32);
-void func_841050E4(s32 arg0, S1_GraphNode *arg1) {
+extern Gfx *BattleAnim_LoadOwnerPortraitTexture(Gfx *, s32);
+void BattleAnim_OwnerPortraitGeoCallback(s32 arg0, S1_GraphNode *arg1) {
     if (arg0 == 5) {
-        D_800D0510 = func_84104FB8(D_800D0510, ((S1_unk_D_86002F58_004_000 *)arg1)->unk_000.unk_14); // PORT: typed
+        D_800D0510 = BattleAnim_LoadOwnerPortraitTexture(D_800D0510, ((S1_unk_D_86002F58_004_000 *)arg1)->unk_000.unk_14); // PORT: typed
     }
 }

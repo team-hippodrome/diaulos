@@ -6,15 +6,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-Fragment79GridState *D_84187630;
-s16 D_841A4D70;
+Fragment79GridState *sRippleGrid16Ptr;
+s16 sRippleGrid16FadeOutFlag;
 float __sinf(float angle) { return sinf(angle); }
 
 // Use the 4:3 grid coordinates from Engine.cpp without linking the window and aspect settings.
 float Port_WidenEffectGridX(float x) { return x; }
 
-u32 func_841094EC(void) { return 0; }
-void func_80070C14(f32 *x, f32 *y, f32 *z) {
+u32 BattleAnim_GetImpactPhaseFlag(void) { return 0; }
+void Math_NormalizeXYZ(f32 *x, f32 *y, f32 *z) {
     float length = sqrtf(*x * *x + *y * *y + *z * *z);
     if (length > 0) { *x /= length; *y /= length; *z /= length; }
 }
@@ -27,7 +27,7 @@ int main(int argc, char **argv) {
     size_t capacity = argc > 1 ? strtoul(argv[1], NULL, 0) : 0;
     unsigned char *storage = calloc(1, capacity + sizeof(Fragment79GridState) + 64);
     if (!storage) return 2;
-    D_84187630 = (Fragment79GridState *)storage;
+    sRippleGrid16Ptr = (Fragment79GridState *)storage;
     memset(storage + capacity, 0xA5, 64);
     RippleGrid16_Initialize(1800);
     for (int frame = 0; frame < 32; frame++) RippleGrid16_Update();

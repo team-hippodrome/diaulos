@@ -5,60 +5,60 @@
 #include "63CF0.h"
 
 
-/* mkdraft:func_84154820 begin */
-extern s32 func_84154FC4(u8 *, u8, u8);
+/* mkdraft:BattleCom_SimSwitchSideActiveMon begin */
+extern s32 BattleCom_LoadSimSwitchInMon(u8 *, u8, u8);
 
-// D_8419E780 is an array of 0xCC-byte side records (func_84154B30 returns
-// D_8419E780 + arg0 * 0xCC for the same array), so a record pointer makes an
-// entry index scale by 0xCC without a source-level multiply. D_8419E84C is the
-// next record (D_8419E780 + 0xCC), so 8 - arg0 * 0xCC below addresses record
+// sComSimBattleState is an array of 0xCC-byte side records (BattleCom_GetSimSideState returns
+// sComSimBattleState + arg0 * 0xCC for the same array), so a record pointer makes an
+// entry index scale by 0xCC without a source-level multiply. sComSimSide1State is the
+// next record (sComSimBattleState + 0xCC), so 8 - arg0 * 0xCC below addresses record
 // 1 - arg0 at byte 0x1D. Writing that address as base + (8 - arg0 * 0xCC)
 // computes the product a second time; reusing the entry-block product instead
-// makes IDO keep the product in a word spill across the func_84154FC4 call,
+// makes IDO keep the product in a word spill across the BattleCom_LoadSimSwitchInMon call,
 // while the target spills only the u8 parameter (sb/lbu of its home-slot byte
 // at 0x1B).
 //@src/fragments/79/fragment79_3C40B0.c
 
-// func_84154FC4 reads a0, a1 and a2 (its asm masks a1 and a2 and stores all
+// BattleCom_LoadSimSwitchInMon reads a0, a1 and a2 (its asm masks a1 and a2 and stores all
 // three to their home slots), so it takes three arguments. Passing arg1 as the
 // third one keeps arg1's masked value in a2 up to the call, which leaves a3 for
 // the masked arg0 that survives the call.
 
 
-void func_84154820(u8 arg0, u8 arg1) {
-    u8 *p = (u8 *)((struct unk_D_8419E780 *)D_8419E780 + arg0);
+void BattleCom_SimSwitchSideActiveMon(u8 arg0, u8 arg1) {
+    u8 *p = (u8 *)((struct unk_D_8419E780 *)sComSimBattleState + arg0);
     if (p[0] != arg1) {
         p[1] = arg1;
-        func_84154FC4(p + 8, arg0, arg1);
-        ((struct unk_D_8419E780 *)(D_8419E780 + (1 - arg0) * 0xCC + 8))->unk_15 &= ~0x80; // PORT: D_8419E84C is the N64 alias of record 1; no (u32) math
+        BattleCom_LoadSimSwitchInMon(p + 8, arg0, arg1);
+        ((struct unk_D_8419E780 *)(sComSimBattleState + (1 - arg0) * 0xCC + 8))->unk_15 &= ~0x80; // PORT: sComSimSide1State is the N64 alias of record 1; no (u32) math
     }
 }
-/* mkdraft:func_84154820 end */
+/* mkdraft:BattleCom_SimSwitchSideActiveMon end */
 
-void func_841548CC(u8 arg0) {
-    D_8419E780[arg0 * 0xCC] = D_841951F8[arg0][8];
-    D_8419E780[arg0 * 0xCC + 1] = D_841951F8[arg0][0xA];
-    D_8419E780[arg0 * 0xCC + 2] = D_841951F8[arg0][9];
-    D_8419E780[arg0 * 0xCC + 3] = D_841951F8[arg0][0xB];
-    D_8419E780[arg0 * 0xCC + 4] = D_841951F8[arg0][0xC];
-    D_8419E780[arg0 * 0xCC + 5] = D_841951F8[arg0][0xD];
-    D_8419E780[arg0 * 0xCC + 6] = D_841951F8[arg0][0xE];
+void BattleCom_CopySimSideHeader(u8 arg0) {
+    sComSimBattleState[arg0 * 0xCC] = sBattleTeams[arg0][8];
+    sComSimBattleState[arg0 * 0xCC + 1] = sBattleTeams[arg0][0xA];
+    sComSimBattleState[arg0 * 0xCC + 2] = sBattleTeams[arg0][9];
+    sComSimBattleState[arg0 * 0xCC + 3] = sBattleTeams[arg0][0xB];
+    sComSimBattleState[arg0 * 0xCC + 4] = sBattleTeams[arg0][0xC];
+    sComSimBattleState[arg0 * 0xCC + 5] = sBattleTeams[arg0][0xD];
+    sComSimBattleState[arg0 * 0xCC + 6] = sBattleTeams[arg0][0xE];
 }
 
-extern void func_84156550(void);
-extern void func_8415541C(u8 *, u8, u8);
-extern void func_841554B4(u8 *, u8, u8);
-extern void func_841551D4(u8 *, u8, u8);
-/* Side flags at 0x8419E918 (read back by the getters below as D_8419E918..B).
+extern void BattleCom_GetTrackedMemoryArray(void);
+extern void BattleCom_CacheOwnPartySlot(u8 *, u8, u8);
+extern void BattleCom_CacheOppPartySlot(u8 *, u8, u8);
+extern void BattleCom_LoadSimOppActiveMon(u8 *, u8, u8);
+/* Side flags at 0x8419E918 (read back by the getters below as sComSimWeather..B).
  * A function-scope static so as1 shares the `lui $at` for its stores; the TU's
  * .bss is pinned there by datamig_bss.ld. */
-// PORT: 0x8419E918 is D_8419E780 + 0x198: the last 4 bytes of the COM AI's 0x19C-byte planning block, which
-// BattleState_PushSnapshot/func_841557B0 save and restore and the planner reads and writes as
-// func_84154B0C()[0x198] (its simulated weather: Sunny Day, Solar Beam, Thunder, fire/water damage). A separate C
+// PORT: 0x8419E918 is sComSimBattleState + 0x198: the last 4 bytes of the COM AI's 0x19C-byte planning block, which
+// BattleState_PushSnapshot/BattleCom_PopSimSnapshot save and restore and the planner reads and writes as
+// BattleCom_GetSimBattleState()[0x198] (its simulated weather: Sunny Day, Solar Beam, Thunder, fire/water damage). A separate C
 // static here left that byte 0 on the host, so the COM planned every turn as if there were no weather.
-#define sFlags (*(F79Flags *)(D_8419E780 + 0x198))
+#define sFlags (*(F79Flags *)(sComSimBattleState + 0x198))
 
-void func_84154948(u8 arg0) {
+void BattleCom_InitSimStateForSide(u8 arg0) {
     u32 self;
     u8 o;
     u8 j;
@@ -67,58 +67,58 @@ void func_84154948(u8 arg0) {
     s32 other;
     s32 i;
 
-    func_84156550();
-    _bzero(D_8419E780, 0x19C);
+    BattleCom_GetTrackedMemoryArray();
+    _bzero(sComSimBattleState, 0x19C);
     self = arg0;
     sFlags.c = arg0;
     other = 1 - arg0;
     sFlags.d = o = other;
     self = self * 0xCC;
-    func_841548CC(0);
-    func_841548CC(1);
-    a = D_8419E780 + self;
-    b = D_8419E780 + other * 0xCC;
+    BattleCom_CopySimSideHeader(0);
+    BattleCom_CopySimSideHeader(1);
+    a = sComSimBattleState + self;
+    b = sComSimBattleState + other * 0xCC;
     for (i = 0; i < 6; i++) {
         j = i;
-        func_8415541C(a + 0x54 + i * 0x14, arg0, j);
-        func_841554B4(b + 0x54 + i * 0x14, o, j);
+        BattleCom_CacheOwnPartySlot(a + 0x54 + i * 0x14, arg0, j);
+        BattleCom_CacheOppPartySlot(b + 0x54 + i * 0x14, o, j);
     }
-    func_84154C10(a + 8, arg0);
+    BattleCom_LoadSimOwnActiveMon(a + 8, arg0);
     if (!o) { } // FAKE
-    func_841551D4(b + 8, o, D_841951F8[other][0xA]);
-    // volatile view: retail reloads D_841951F0 after the first flag store.
-    sFlags.a = (*(u8 *volatile *)&D_841951F0)[0x9C4];
-    sFlags.b = (*(u8 *volatile *)&D_841951F0)[0x9C5];
+    BattleCom_LoadSimOppActiveMon(b + 8, o, sBattleTeams[other][0xA]);
+    // volatile view: retail reloads sBattleContext after the first flag store.
+    sFlags.a = (*(u8 *volatile *)&sBattleContext)[0x9C4];
+    sFlags.b = (*(u8 *volatile *)&sBattleContext)[0x9C5];
 }
 
-void func_84154AD4(void) {
-    _bzero(D_8419E780, 0x19C);
-    _bzero(D_8419E920, 0x4D8);
+void BattleCom_ClearSimStateAndStack(void) {
+    _bzero(sComSimBattleState, 0x19C);
+    _bzero(sComSimSnapshotStack, 0x4D8);
 }
 
-u8 *func_84154B0C(void) {
-    return D_8419E780;
+u8 *BattleCom_GetSimBattleState(void) {
+    return sComSimBattleState;
 }
 
-u8 func_84154B18(void) {
-    return sFlags.a; // PORT: was D_8419E918
+u8 BattleCom_GetSimWeather(void) {
+    return sFlags.a; // PORT: was sComSimWeather
 }
 
-u8 func_84154B24(void) {
-    return sFlags.c; // PORT: was D_8419E91A
+u8 BattleCom_GetDecidingSide(void) {
+    return sFlags.c; // PORT: was sComSimDecidingSide
 }
 
-u8 *func_84154B30(u8 arg0) {
-    return D_8419E780 + arg0 * 0xCC;
+u8 *BattleCom_GetSimSideState(u8 arg0) {
+    return sComSimBattleState + arg0 * 0xCC;
 }
 
-u8 *func_84154B64(u8 arg0) {
-    return D_8419E780 + arg0 * 0xCC + 8;
+u8 *BattleCom_GetSimActiveMon(u8 arg0) {
+    return sComSimBattleState + arg0 * 0xCC + 8;
 }
 
-s32 func_84154B9C(u8 arg0, u16 arg1) {
+s32 BattleCom_TeamHasAliveStatusMask(u8 arg0, u16 arg1) {
     s32 i = 0;
-    u8 *record = D_841951F8[arg0];
+    u8 *record = sBattleTeams[arg0];
 
     for (; i < record[8]; i++) {
         if ((*(u16 *)(record + i * 0x58 + 0x3E) != 0) && (*(u8 *)(record + i * 0x58 + 0x3C) & arg1)) {
@@ -129,9 +129,9 @@ s32 func_84154B9C(u8 arg0, u16 arg1) {
 }
 
 
-void func_84154C10(u8 *arg0, u8 arg1) {
-    u8 *value = D_84195208[arg1];
-    u8 *aux = D_84195200[arg1];
+void BattleCom_LoadSimOwnActiveMon(u8 *arg0, u8 arg1) {
+    u8 *value = sBattleActiveMons[arg1];
+    u8 *aux = sBattleActivePartyMons[arg1];
     arg0[0] = value[0];
     arg0[1] = aux[1];
     ((unk_D_84195200 *)arg0)->unk_26 = aux[0x24];
@@ -192,14 +192,14 @@ void func_84154C10(u8 *arg0, u8 arg1) {
 }
 
 
-void func_84154DF8(u8 *arg0, u8 arg1, u8 arg2) {
+void BattleCom_LoadSimPartyMonDirect(u8 *arg0, u8 arg1, u8 arg2) {
     u8 *p;
-    p = D_841951F8[arg1] + arg2 * 88 + 0x18;
+    p = sBattleTeams[arg1] + arg2 * 88 + 0x18;
     arg0[0] = p[0];
     arg0[1] = p[1];
     ((unk_D_84195200 *)arg0)->unk_26 = p[0x24];
-    arg0[2] = func_8006397C(p[0]);
-    arg0[3] = func_800639C0(p[0]);
+    arg0[2] = Pokemon_GetType1(p[0]);
+    arg0[3] = Pokemon_GetType2(p[0]);
     arg0[4] = p[2];
     arg0[5] = p[3];
     arg0[6] = p[4];
@@ -253,24 +253,24 @@ void func_84154DF8(u8 *arg0, u8 arg1, u8 arg2) {
     *(s32 *)(arg0 + 0x48) = 0;
 }
 
-extern u8 func_8006397C(u8 arg0);
-extern u8 func_800639C0(u8 arg0);
+extern u8 Pokemon_GetType1(u8 arg0);
+extern u8 Pokemon_GetType2(u8 arg0);
 
 
-s32 func_84154FC4(u8 *arg0, u8 arg1, u8 arg2) {
+s32 BattleCom_LoadSimSwitchInMon(u8 *arg0, u8 arg1, u8 arg2) {
     u8 *side;
     u8 *state;
 
-    state = D_841951F8[arg1] + arg2 * 0x58;
-    side = D_8419E780 + (u32)arg1 * 0xCC + (u32)arg2 * 0x14;
+    state = sBattleTeams[arg1] + arg2 * 0x58;
+    side = sComSimBattleState + (u32)arg1 * 0xCC + (u32)arg2 * 0x14;
 
     arg0[0] = state[0x18];
     arg0[1] = side[0x5C];
     side += 0x54;
     state += 0x18;
     ((unk_D_84195200 *)arg0)->unk_26 = state[0x24];
-    arg0[2] = func_8006397C(state[0]);
-    arg0[3] = func_800639C0(state[0]);
+    arg0[2] = Pokemon_GetType1(state[0]);
+    arg0[3] = Pokemon_GetType2(state[0]);
     arg0[4] = side[0];
     arg0[5] = side[1];
     arg0[6] = side[2];
@@ -324,21 +324,21 @@ s32 func_84154FC4(u8 *arg0, u8 arg1, u8 arg2) {
     *(s32 *)(arg0 + 0x48) = 0;
 }
 
-/* mkdraft:func_841551D4 begin */
-extern u8 *func_84156590(u8, u8);
-extern u8 *func_841565E0(u8 arg0);
+/* mkdraft:BattleCom_LoadSimOppActiveMon begin */
+extern u8 *BattleCom_GetMonTrackedRecord(u8, u8);
+extern u8 *BattleCom_GetActiveTrackedMoves(u8 arg0);
 
 
-void func_841551D4(u8 *arg0, u8 arg1, u8 arg2) {
+void BattleCom_LoadSimOppActiveMon(u8 *arg0, u8 arg1, u8 arg2) {
     u8 *sp1C;
     u8 *temp_v0;
     u8 *temp_v1;
     u8 *temp_a1;
 
-    sp1C = func_841565E0(arg1);
-    temp_v0 = func_84156590(arg1, arg2);
-    temp_v1 = D_84195208[arg1];
-    temp_a1 = D_841951F8[arg1] + arg2 * 0x58 + 0x18;
+    sp1C = BattleCom_GetActiveTrackedMoves(arg1);
+    temp_v0 = BattleCom_GetMonTrackedRecord(arg1, arg2);
+    temp_v1 = sBattleActiveMons[arg1];
+    temp_a1 = sBattleTeams[arg1] + arg2 * 0x58 + 0x18;
     arg0[0] = temp_v1[0];
     arg0[1] = temp_v0[0xB];
     *(s16 *)(arg0 + 0x26) = temp_a1[0x24];
@@ -396,11 +396,11 @@ void func_841551D4(u8 *arg0, u8 arg1, u8 arg2) {
     ((unk_D_84195200 *)arg0)->unk_46 = *(u16 *)(temp_v1 + 0x30);
     *(s32 *)(arg0 + 0x48) = temp_v1[0x2A];
 }
-/* mkdraft:func_841551D4 end */
+/* mkdraft:BattleCom_LoadSimOppActiveMon end */
 
-void func_8415541C(u8 *arg0, u8 arg1, u8 arg2) {
+void BattleCom_CacheOwnPartySlot(u8 *arg0, u8 arg1, u8 arg2) {
     u8 *value;
-    value = D_841951F8[arg1] + arg2 * 0x58;
+    value = sBattleTeams[arg1] + arg2 * 0x58;
     arg0[0] = value[0x1A];
     value += 0x18;
     arg0[1] = value[3];
@@ -415,10 +415,10 @@ void func_8415541C(u8 *arg0, u8 arg1, u8 arg2) {
     ((unk_D_84195200 *)arg0)->unk_12 = ((unk_D_84195200 *)value)->unk_32;
 }
 
-extern u8 *func_84156590(u8, u8);
-void func_841554B4(u8 *arg0, u8 arg1, u8 arg2) {
+extern u8 *BattleCom_GetMonTrackedRecord(u8, u8);
+void BattleCom_CacheOppPartySlot(u8 *arg0, u8 arg1, u8 arg2) {
     u8 *value;
-    value = func_84156590(arg1, arg2);
+    value = BattleCom_GetMonTrackedRecord(arg1, arg2);
     arg0[0] = value[1];
     arg0[1] = value[2];
     arg0[2] = value[3];
@@ -432,7 +432,7 @@ void func_841554B4(u8 *arg0, u8 arg1, u8 arg2) {
     ((unk_D_84195200 *)arg0)->unk_12 = ((unk_D_84195200 *)value)->unk_16;
 }
 
-s32 func_84155544(u8 *arg0, u8 arg1) {
+s32 BattleCom_SimMonHasType(u8 *arg0, u8 arg1) {
     s32 result;
     result = (arg1 == arg0[2]);
     if (result == 0) {
@@ -441,8 +441,8 @@ s32 func_84155544(u8 *arg0, u8 arg1) {
     return result;
 }
 
-s32 func_84155574(u8 *arg0, u8 arg1) { // PORT: was void; callers read v0, the type matchup
-    return func_80063454(arg1, arg0[2], arg0[3], (arg0[0x15] & 8) != 0);
+s32 BattleCom_GetSimTypeEffectiveness(u8 *arg0, u8 arg1) { // PORT: was void; callers read v0, the type matchup
+    return Type_GetEffectiveness(arg1, arg0[2], arg0[3], (arg0[0x15] & 8) != 0);
 }
 
 s32 BattleRecord_HasPoweredMoveOfType(u8 *record, u8 type) {
@@ -457,7 +457,7 @@ s32 BattleRecord_HasPoweredMoveOfType(u8 *record, u8 type) {
         if (move == 0) {
             return 0;
         }
-        if (type == func_80062D98((u8)move) && func_80062D5C((u8)move) >= 2) {
+        if (type == Move_GetType((u8)move) && Move_GetPower((u8)move) >= 2) {
             return 1;
         }
     }
@@ -477,7 +477,7 @@ s32 BattleRecord_HasMove(u8 *record, u8 move) {
     return 0;
 }
 
-s32 func_841556C4(u8 *arg0, u8 arg1)
+s32 BattleCom_SimMonHasMoveEffect(u8 *arg0, u8 arg1)
 {
     s32 var_s0;
     u8 *var_s1;
@@ -494,7 +494,7 @@ s32 func_841556C4(u8 *arg0, u8 arg1)
 loop_1:
     temp_a0 = var_s1[4];
     if (temp_a0 != var_s4) {
-        if (var_s3 == func_80062D20(temp_a0)) {
+        if (var_s3 == Move_GetEffect(temp_a0)) {
             return 1;
         }
         var_s0 += 1;
@@ -509,12 +509,12 @@ block_5:
 }
 
 void BattleState_PushSnapshot(void) {
-    _bcopy(D_8419E780, &D_8419E920[D_8419E920[0]++ * 0x19C + 4], 0x19C);
+    _bcopy(sComSimBattleState, &sComSimSnapshotStack[sComSimSnapshotStack[0]++ * 0x19C + 4], 0x19C);
 }
 
-void func_841557B0(void)
+void BattleCom_PopSimSnapshot(void)
 {
   u8 temp_v0;
-  temp_v0 = ((*D_8419E920) - 1) & 0xFF;
- *D_8419E920 = temp_v0; _bcopy((D_8419E920 + (temp_v0 * 0x19C)) + 4, D_8419E780, 0x19C);
+  temp_v0 = ((*sComSimSnapshotStack) - 1) & 0xFF;
+ *sComSimSnapshotStack = temp_v0; _bcopy((sComSimSnapshotStack + (temp_v0 * 0x19C)) + 4, sComSimBattleState, 0x19C);
 }

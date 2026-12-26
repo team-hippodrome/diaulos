@@ -12,7 +12,7 @@
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: func_8004C54C is declared in port_types.h
 s32 func_8004C594(s32, s32);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 
 
@@ -20,12 +20,12 @@ s32 func_8004C594(s32, s32);
 #pragma GLOBAL_ASM("asm/us/nonmatchings/fragments/earls_pokemon_academy/fragment44_1F85B0/D_8AF29130.s")
 
 /* mkdraft:func_8AF0A340 begin */
-// PORT: func_8004C990 is declared in port_types.h
-s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 
 // Fills the 18 pointer slots D_8AF2D510 to D_8AF2D558 (D_8AF2D558 is the slot just past
 // the end, 0x48 bytes in total) with the archive 0x14C entries named by the index table
-// D_8AF2698C, in table order. func_8004C8C0 marks archive 0x14C's entries as loaded;
+// D_8AF2698C, in table order. ResourceManager_LoadTextureFile marks archive 0x14C's entries as loaded;
 // func_8AF0A3A8 then draws through D_8AF2D510[index]. Its only caller is func_8AF15F28
 // (//@src/fragments/44/fragment44_2030B0.c).
 
@@ -36,13 +36,13 @@ void func_8AF0A340(void) {
     u8 **end;
     u8 *p;
 
-    func_8004C8C0(0x14C);
+    ResourceManager_LoadTextureFile(0x14C);
     // One comma expression, not three statements: as separate statements IDO emits the
     // %lo addends in statement order (src, dst, end), while the retail preheader takes
     // them in reverse (end, dst, src).
     src = D_8AF2698C, dst = D_8AF2D510, end = D_8AF2D558;
     do {
-        p = (u8 *)func_8004C990(0x14C, *src);
+        p = (u8 *)ResourceManager_GetTexture(0x14C, *src);
         src++;
         *(dst++) = p;
     } while (dst != end);
@@ -51,14 +51,14 @@ void func_8AF0A340(void) {
 
 void func_8AF0A3A8(s32 x, s32 y, s16 index) {
     gSPDisplayList(D_800D0510++, D_80094E38);
-    func_8004D1FC(D_8AF2D510[index]);
+    Texture_LoadBlock(D_8AF2D510[index]);
     gSPTextureRectangle(D_800D0510++, x << 2, y << 2, (x + 20) << 2, (y + 20) << 2, G_TX_RENDERTILE, 0, 0, 1 << 10,
                         1 << 10);
 }
 
 /* mkdraft:func_8AF0A4AC begin */
 // PORT: func_8AC010D4 is declared in fragment43.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 
 void func_8AF0A4AC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
@@ -76,13 +76,13 @@ void func_8AF0A4AC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5) {
     }
     gSPDisplayList(D_800D0510++, D_80094E38);
     // D_8AF2D568/D_8AF2D558/D_8AF2D578 are three parallel pointer tables indexed by arg5;
-    // func_8AC010D4 uploads the 3x4 tile, func_8004D19C draws one end cap of the bar.
+    // func_8AC010D4 uploads the 3x4 tile, Texture_Draw draws one end cap of the bar.
     func_8AC010D4(D_8AF2D568[arg5], 3, 4);
     var_t3 = arg0 + var_t2;
     gSPTextureRectangle(D_800D0510++, (arg0 + 8) << 2, arg1 << 2, var_t3 << 2, (arg1 + 0xE) << 2, G_TX_RENDERTILE, 0, 0,
                         0x400, 0x400);
-    func_8004D19C(arg0, arg1, D_8AF2D558[arg5], 0, 0);
-    func_8004D19C(var_t3, arg1, D_8AF2D578[arg5], 0, 0);
+    Texture_Draw(arg0, arg1, D_8AF2D558[arg5], 0, 0);
+    Texture_Draw(var_t3, arg1, D_8AF2D578[arg5], 0, 0);
     if (var_t0 == 1) {
         func_8AF0A4AC(arg0, arg1 + 4, arg2, arg3 - arg4, arg4, arg5);
     }
@@ -145,7 +145,7 @@ s32 func_8AF0A6E4(s32 phase, UiNode *object) {
 
     if (phase != 0) {
         if (phase == 1) {
-            func_800504BC(origin);
+            UiTree_GetDrawOrigin(origin);
             screen_x = node->x + origin[0];
             screen_y = node->y + origin[1];
             func_8AF0A4AC(screen_x, screen_y, 150, parameters.value, parameters.scale, parameters.row);
@@ -166,19 +166,19 @@ s32 func_8AF0A800(ModelPreviewState *arg0) {
 s32 func_8AF0A850(s32 arg0, UiNode *arg1) {
     struct { s32 pad[2]; s16 angles[2]; } scratch;
     if ((arg0 != 0) && (arg0 == 1)) {
-        func_800504BC(scratch.angles);
+        UiTree_GetDrawOrigin(scratch.angles);
     }
     return 0;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 void func_8AF0A888(void) {
-    D_8AF2D428 = func_8004C990(0xAD, 0);
-    D_8AF2D42C = func_8004C990(0xAD, 1);
-    D_8AF2D430 = func_8004C990(0xAD, 2);
-    D_8AF2D434 = func_8004C990(0xAD, 3);
-    D_8AF2D438 = func_8004C990(0xAD, 4);
+    D_8AF2D428 = ResourceManager_GetTexture(0xAD, 0);
+    D_8AF2D42C = ResourceManager_GetTexture(0xAD, 1);
+    D_8AF2D430 = ResourceManager_GetTexture(0xAD, 2);
+    D_8AF2D434 = ResourceManager_GetTexture(0xAD, 3);
+    D_8AF2D438 = ResourceManager_GetTexture(0xAD, 4);
 }
 
 
@@ -194,7 +194,7 @@ void func_8AF0A900(s16 arg0) {
     byte_offset = arg0 * 2;
     entry = (u16 *)((u8 *)entry + byte_offset - 2);
     flags = *entry;
-    if (func_8003514C() != 0) {
+    if (Game_GetLanguageMode() != 0) {
         shifted_flags = (flags & 0x4000) >> 1;
         flags &= 0xDFFF;
         flags |= shifted_flags;
@@ -207,10 +207,10 @@ void func_8AF0A900(s16 arg0) {
             D_8AF2D390[i]->status |= 2;
         }
     }
-    if (func_8003514C() != 0) {
+    if (Game_GetLanguageMode() != 0) {
         D_8AF2D390[1]->status &= ~2; // PORT: was D_8AF2D394[1] (element 1's status halfword)
     }
-    if (byte_offset == 502 && (func_8005431C() & 0x10)) {
+    if (byte_offset == 502 && (Save_GetAcademyItemFlags() & 0x10)) {
         D_8AF2D390[6]->status |= 2; // PORT: was D_8AF2D3A8[1] (element 6's status halfword)
     }
     if (D_8AF26940 == 0) {
@@ -243,8 +243,8 @@ void func_8AF0A900(s16 arg0) {
 /**
  * Fills D_8AF2D3D8[typeSlot] for all 17 attacking-type slots with the matchup
  * multiplier of that type against the selected species D_8AF2D302 (its low byte).
- * func_8006397C/func_800639C0 are the species -> type 1 / type 2 converters
- * (see src/641E0.c:100), and func_80063454 is the matchup multiplier lookup
+ * Pokemon_GetType1/Pokemon_GetType2 are the species -> type 1 / type 2 converters
+ * (see src/641E0.c:100), and Type_GetEffectiveness is the matchup multiplier lookup
  * (see src/63CF0.c:105). The consumer func_8AF0B7BC below scans the filled
  * table and draws one icon per slot whose matchup equals its argument.
  */
@@ -257,10 +257,10 @@ void func_8AF0AAF8(void)
     s16 *matchups = &D_8AF2D3D8;
 
     // PORT: the species' low byte (the N64 read byte 1 of the big-endian s16)
-    types[0] = func_8006397C((u8)D_8AF2D302);
-    types[1] = func_800639C0((u8)D_8AF2D302);
+    types[0] = Pokemon_GetType1((u8)D_8AF2D302);
+    types[1] = Pokemon_GetType2((u8)D_8AF2D302);
     for (i = 0; i < 17; i++) {
-        matchups[i] = func_80063454((u8) Trade_GetSelectedBox(i), types[0], types[1], 0);
+        matchups[i] = Type_GetEffectiveness((u8) Trade_GetSelectedBox(i), types[0], types[1], 0);
     }
 }
 void func_8AF0AB84(u8 arg0) {
@@ -292,7 +292,7 @@ void func_8AF0AB84(u8 arg0) {
         break;
     }
     if (texture != NULL) {
-        func_8004D1FC(texture);
+        Texture_LoadBlock(texture);
     }
 }
 extern void func_8004C4B0(s32);
@@ -306,7 +306,7 @@ extern SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags); // PORT: as defin
 extern SceneLoadContext *D_8AF2BA88; // PORT: holds a pointer
 extern u16 *D_8AF2BA84;
 // PORT: ModelPreview_Create is declared in 43700.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 void func_8AF0ACDC(void) {
     s32 pad[2]; // FAKE
     u8 *data = (u8 *)D_8AF26944; // used as bytes while the stats page is up (the list is snapshotted)
@@ -323,17 +323,17 @@ void func_8AF0ACDC(void) {
     func_8004C4B0(1);
     func_8004C4B0(2);
     func_8004C4B0(3);
-    func_8004C8C0(0xAD);
-    func_8004C8C0(0xBE);
-    func_8004C8C0(0x14C);
-    func_8004C8C0(0xBC);
-    func_8004C8C0(0x38);
+    ResourceManager_LoadTextureFile(0xAD);
+    ResourceManager_LoadTextureFile(0xBE);
+    ResourceManager_LoadTextureFile(0x14C);
+    ResourceManager_LoadTextureFile(0xBC);
+    ResourceManager_LoadTextureFile(0x38);
     func_8AF0A888();
-    func_8004C8C0(0xC7);
+    ResourceManager_LoadTextureFile(0xC7);
     for (i = 0; &D_8AF2D578[i] < &D_8AF2D578[3]; i++) {
-        D_8AF2D558[i] = func_8004C990(0xC7, i * 3);
-        D_8AF2D568[i] = func_8004C990(0xC7, i * 3 + 1);
-        D_8AF2D578[i] = func_8004C990(0xC7, i * 3 + 2);
+        D_8AF2D558[i] = ResourceManager_GetTexture(0xC7, i * 3);
+        D_8AF2D568[i] = ResourceManager_GetTexture(0xC7, i * 3 + 1);
+        D_8AF2D578[i] = ResourceManager_GetTexture(0xC7, i * 3 + 2);
     }
     func_8AF0A340();
     func_8AF00504(0x3A);
@@ -343,9 +343,9 @@ void func_8AF0ACDC(void) {
     D_8AF2D380 = (u8 *)func_8AC06D8C(page, 0x6E616D65);
     UI_TEXT(D_8AF2D380)->archive = 0;
     UI_TEXT(D_8AF2D380)->entry = D_8AF2D302 - 1;
-    func_8004C54C(0x2C, func_8004C874(2, D_8AF2D302 - 1));
-    func_8004C54C(0x2D, func_8004C874(3, D_8AF2D302 - 1));
-    func_8004C54C(0x2E, func_8004C874(1, D_8AF2D302 - 1));
+    func_8004C54C(0x2C, Text_GetString(2, D_8AF2D302 - 1));
+    func_8004C54C(0x2D, Text_GetString(3, D_8AF2D302 - 1));
+    func_8004C54C(0x2E, Text_GetString(1, D_8AF2D302 - 1));
     D_8AF2D384 = (u8 *)func_8AC06D8C(page, 0x63757031);
     D_8AF2D388 = (u8 *)func_8AC06D8C(page, 0x63757032);
     D_8AF2D38C = (u8 *)func_8AC06D8C(page, 0x63757033);
@@ -374,12 +374,12 @@ void func_8AF0ACDC(void) {
     D_8AF2D3B8 = (void *)func_8AC06D8C(page, 0x6D747361);
     D_8AF2D3BC = (void *)func_8AC06D8C(page, 0x6D747362);
     D_8AF2D3C0 = (void *)func_8AC06D8C(page, 0x6D747370);
-    func_8004E308(D_8AF2D3AC, func_8AF0A6E4, 0);
-    func_8004E308(D_8AF2D3B0, func_8AF0A6E4, 1);
-    func_8004E308(D_8AF2D3B4, func_8AF0A6E4, 2);
-    func_8004E308(D_8AF2D3B8, func_8AF0A6E4, 3);
-    func_8004E308(D_8AF2D3BC, func_8AF0A6E4, 4);
-    func_8004E308(D_8AF2D3C0, func_8AF0A6E4, 5);
+    UiNode_SetCallback(D_8AF2D3AC, func_8AF0A6E4, 0);
+    UiNode_SetCallback(D_8AF2D3B0, func_8AF0A6E4, 1);
+    UiNode_SetCallback(D_8AF2D3B4, func_8AF0A6E4, 2);
+    UiNode_SetCallback(D_8AF2D3B8, func_8AF0A6E4, 3);
+    UiNode_SetCallback(D_8AF2D3BC, func_8AF0A6E4, 4);
+    UiNode_SetCallback(D_8AF2D3C0, func_8AF0A6E4, 5);
     D_8AF2D3AC->status &= ~2;
     D_8AF2D3B0->status &= ~2;
     D_8AF2D3B4->status &= ~2;
@@ -388,8 +388,8 @@ void func_8AF0ACDC(void) {
     D_8AF2D3C0->status &= ~2;
     D_8AF2D3C4 = (void *)func_8AC06D8C(page, 0x74655F31);
     D_8AF2D3C8 = (void *)func_8AC06D8C(page, 0x74655F32);
-    func_8004E308(D_8AF2D3C4, func_8AF013D8, 0);
-    func_8004E308(D_8AF2D3C8, func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF2D3C4, func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF2D3C8, func_8AF013D8, 0);
     D_8AF2D3D0 = (void *)func_8AC06D8C(page, 0x626F6F6B);
     i = 0;
     do {
@@ -412,8 +412,8 @@ void func_8AF0ACDC(void) {
     s1[10] = Pokemon_GetBaseStat(sp8, 4);
     s1[11] = Pokemon_GetBaseStat(sp8, 5);
     s1[12] = Pokemon_GetBaseStat(sp8, 6);
-    s1[0xD] = func_8AF01530(func_8006397C(sp8));
-    s1[0xE] = func_8AF01530(func_800639C0(sp8));
+    s1[0xD] = func_8AF01530(Pokemon_GetType1(sp8));
+    s1[0xE] = func_8AF01530(Pokemon_GetType2(sp8));
     D_8AF2D488 = func_8AC06D8C(page, 0x6162746E);
     func_8AC05E40(page, 0x6162746E, &D_8AF2D490);
     func_8AC06400(&D_8AF2D490, D_8AF2D488);
@@ -426,20 +426,20 @@ void func_8AF0ACDC(void) {
     D_8AF2D3CC = (void *)func_8AC06D8C(page, 0x706F6B65);
     D_8AF2BA88 = PokeIcon_AllocLoadContext(1);
     D_8AF2BA84 = ModelPreview_Create(D_8AF2BA88, 0x60, 0x70);
-    func_8004E308(D_8AF2D3CC, func_8AF0A850, 0);
-    func_80042D74(D_8AF2BA84, func_8AF0A800);
-    func_80042FBC(D_8AF2BA84, id);
+    UiNode_SetCallback(D_8AF2D3CC, func_8AF0A850, 0);
+    ModelPreview_SetBackgroundCallback(D_8AF2BA84, func_8AF0A800);
+    ModelPreview_SetSpecies(D_8AF2BA84, id);
     *D_8AF2BA84 |= 0x100;
     *D_8AF2BA84 &= ~2;
     *D_8AF2BA84 &= 0xFFFB;
     D_8AF2BAC8 = 1;
     D_8AF26948 = 0;
     if (D_8AF2D420 == 1) {
-        func_8004C54C(0x2F, func_8004C874(0xC, D_8AF263C4[s1[0xD]]));
+        func_8004C54C(0x2F, Text_GetString(0xC, D_8AF263C4[s1[0xD]]));
     } else {
-        sa = func_8004C874(0xC, D_8AF263C4[s1[0xD]]);
+        sa = Text_GetString(0xC, D_8AF263C4[s1[0xD]]);
         sprintf((char *)(D_8AF26944 + 1), // PORT: was + 0x52C bytes, the next list object; port_lint: ok n64_offset
-                "%s/%s", sa, func_8004C874(0xC, D_8AF263C4[s1[0xE]]));
+                "%s/%s", sa, Text_GetString(0xC, D_8AF263C4[s1[0xE]]));
         func_8004C54C(0x2F, (u8 *)(D_8AF26944 + 1)); // port_lint: ok n64_offset (next list object as scratch, as above)
     }
 }
@@ -621,6 +621,6 @@ void func_8AF0B850(void) {
 
 void func_8AF0BB04(void) {
     if (D_8AF2694C != 0) {
-        func_80043E70(D_8AF2694C, 0);
+        PokeIcon_UpdateListLoads(D_8AF2694C, 0);
     }
 }

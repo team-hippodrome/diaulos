@@ -9,15 +9,15 @@ s32 func_81700974(s32 arg0, s32 arg1, s32 arg2, s32 arg3, const char *arg4, u8 *
 
 u8 func_8005D92C(s32);
 u8 func_800606F4(s32);
-extern void func_80057908(u8);
-extern s32 func_8005A0B4(s32);
+extern void GbPak_EnablePullShutdown(u8);
+extern s32 GbSave_LoadMainSaveAndBoxSpecies(s32);
 extern s8 *HAL_Strcpy(s8 *, s8 *);
 
 void func_81300020(s32 arg0) {
     main_pool_pop_state(0x50504354);
     main_pool_push_state(0x50504354);
-    func_80057908((u8)arg0);
-    func_8005A0B4(arg0);
+    GbPak_EnablePullShutdown((u8)arg0);
+    GbSave_LoadMainSaveAndBoxSpecies(arg0);
 }
 
 s32 func_81300064(s32 arg0) {
@@ -54,16 +54,16 @@ void Fragment14_UpdateTitleText(Fragment14State *arg0, s32 arg1) {
     char *text;
 
     if (arg1 != 0) {
-        text = func_8004C874(0xF, 0x5D);
+        text = Text_GetString(0xF, 0x5D);
     } else if ((arg0->data->unk_950 & 0xFF00) == 0x200) {
         arg1 = arg0->data->unk_940->unk_3E;
         if (arg1 >= 0) {
-            text = func_8004C874(0xF, arg1);
+            text = Text_GetString(0xF, arg1);
         } else {
             text = arg0->data->unk_940->name;
         }
     } else {
-        text = func_8004C874(0xF, 0x2B);
+        text = Text_GetString(0xF, 0x2B);
     }
     if (text != arg0->title) {
         func_81700B8C(1, text);
@@ -108,17 +108,17 @@ s32 func_81300314(Fragment14State *arg0, s32 arg1, s32 arg2) {
     return arg1;
 }
 
-extern void func_80057944(s32);
+extern void GbPak_DisablePullShutdown(s32);
 
 void func_81300350(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        func_80057944(i & 0xFF);
+        GbPak_DisablePullShutdown(i & 0xFF);
     }
 }
 
-extern void func_8005D9E0(s32, void *);
+extern void GbSave_GetTrainerIdAndName(s32, void *);
 
 // Sets up the rental list and the party panel for the current slot. arg1: the controller; arg2: the Game Pak slot
 // whose trainer name to show; arg3: start from an empty party (else the slot's saved one).
@@ -138,7 +138,7 @@ void Fragment14_ConfigureControllerSelection(Fragment14State *arg0, s32 arg1, s3
     id = 0;
     name[0] = '\0'; // D_81312180, an empty string
     if (arg2 < 4 && arg2 >= 0) {
-        func_8005D9E0(arg2, info);
+        GbSave_GetTrainerIdAndName(arg2, info);
         HAL_Strcpy((s8 *)name, (s8 *)info + 2);
         id = *(u16 *)info;
         if (func_81300064(arg2) != 0) {
@@ -163,12 +163,12 @@ void func_81300570(Fragment14State *arg0) {
 
     func_817000A4();
     if ((arg0->data->unk_950 & 0xFF00) == 0x200) {
-        name = func_8004C874(0xF, 0x30);
-        text = (rules->unk_3E >= 0) ? func_8004C874(0xF, rules->unk_3E) : rules->name;
+        name = Text_GetString(0xF, 0x30);
+        text = (rules->unk_3E >= 0) ? Text_GetString(0xF, rules->unk_3E) : rules->name;
         index = 1;
     } else {
-        text = func_8004C874(0xF, 0x2B);
-        name = (rules->unk_3E >= 0) ? func_8004C874(0xF, rules->unk_3E) : rules->name;
+        text = Text_GetString(0xF, 0x2B);
+        name = (rules->unk_3E >= 0) ? Text_GetString(0xF, rules->unk_3E) : rules->name;
         if ((arg0->data->unk_950 & 0xFF00) == 0x300) {
             index = 2;
         }
@@ -212,11 +212,11 @@ void Fragment14_AdvanceSelectionSlot(Fragment14State *arg0, s32 arg1) {
 
 extern u8 D_8009F860;
 extern void PokeIcon_InitResourceArchives(void);
-extern u8 *func_8004D878(u8 *destination, s32 id, u8 *mon); // PORT: as defined in game/src/4CC20.c
-extern void func_800060F4(s16, s16);
-extern s32 func_80055948(s32);
-extern s32 func_80055A74(s32);
-extern void func_80055BF8(void);
+extern u8 *Icon_LoadForPokemon(u8 *destination, s32 id, u8 *mon); // PORT: as defined in game/src/4CC20.c
+extern void Cont_SetRepeatDelays(s16, s16);
+extern s32 Save_EnsureBankLoaded(s32);
+extern s32 Save_SelectTeamGroup(s32);
+extern void Deck_CompactRegisteredTeams(void);
 extern u8 func_8005D8CC(s32);
 
 void func_81300830(Fragment14State *arg0, u8 *arg1, unk_D_8009DF70_24 *arg2, u8 *arg3) {
@@ -234,15 +234,15 @@ void func_81300830(Fragment14State *arg0, u8 *arg1, unk_D_8009DF70_24 *arg2, u8 
     PokeIcon_InitResourceArchives();
     resource = PokeIcon_AllocLoadContext(1);
     model = ModelPreview_Create(resource, 0x38, 0x38);
-    func_8004D878(arg0->emptyIcon, 0x84, NULL);
+    Icon_LoadForPokemon(arg0->emptyIcon, 0x84, NULL);
     arg0->data = arg2;
     arg0->data->unk_955 = 0;
-    func_800060F4(8, 2);
+    Cont_SetRepeatDelays(8, 2);
     if ((s8)arg0->data->unk_944 >= 0) {
-        func_80055948(0);
-        func_80055948(1);
-        func_80055A74((s8)arg0->data->unk_944);
-        func_80055BF8();
+        Save_EnsureBankLoaded(0);
+        Save_EnsureBankLoaded(1);
+        Save_SelectTeamGroup((s8)arg0->data->unk_944);
+        Deck_CompactRegisteredTeams();
     }
     arg0->unk_1A13C = 0;
     arg0->mode = 0;
@@ -320,7 +320,7 @@ void func_81300BE8(Fragment14State *arg0, Fragment14PartyPanel *arg1, s32 arg2) 
             data->unk_934[arg2] = arg1->base.trainerId;
         } else {
             if (data->unk_900[arg2] >= 0 && data->unk_900[arg2] < 4) {
-                HAL_Strcpy((s8 *)&data->unk_904[arg2], (s8 *)func_8004C874(15, data->unk_900[arg2] + 98));
+                HAL_Strcpy((s8 *)&data->unk_904[arg2], (s8 *)Text_GetString(15, data->unk_900[arg2] + 98));
             }
             data->unk_934[arg2] = 0;
         }
@@ -402,7 +402,7 @@ void Fragment14_InitSelectedController(Fragment14State *arg0) {
     func_81300350();
     arg0->status = 0;
     if (selected >= 0 && selected < 4) {
-        func_80057908(selected);
+        GbPak_EnablePullShutdown(selected);
     }
     Fragment14_ConfigureControllerSelection(arg0, func_813002D0(arg0), selected, 1, 0, 1, 0);
     arg0->mode = 1;
@@ -620,7 +620,7 @@ void Fragment14_UpdateSelectionCommit(Fragment14State *arg0, void *arg1) {
             data->unk_955 &= ~(1 << arg0->slot);
         }
         if (*(s8 *)&data->unk_904[arg0->slot] == 0) {
-            HAL_Strcpy((s8 *)&data->unk_904[arg0->slot], (s8 *)func_8004C874(0xF, data->unk_900[arg0->slot] + 0x62));
+            HAL_Strcpy((s8 *)&data->unk_904[arg0->slot], (s8 *)Text_GetString(0xF, data->unk_900[arg0->slot] + 0x62));
         }
         data->unk_93C[arg0->slot] = 4;
         Fragment14_AdvanceSelectionSlot(arg0, 1);
@@ -774,7 +774,7 @@ s32 func_81302290(Fragment14State *arg0) {
     if (value < 0) {
         return 0;
     }
-    func_80055A74(value);
+    Save_SelectTeamGroup(value);
     return Deck_FindFirstFreeTeamSlot();
 }
 
@@ -782,7 +782,7 @@ s32 func_813022D8(Fragment14State *arg0) {
     return (s8)arg0->data->unk_944 >= 0;
 }
 
-extern void func_80055028(void);
+extern void Save_FlushDirtyBanks(void);
 
 // Stores the party panel arg1 as a new team in the selected box, if it has room.
 s32 func_813022F4(Fragment14State *arg0, PartyPanel *arg1) {
@@ -794,7 +794,7 @@ s32 func_813022F4(Fragment14State *arg0, PartyPanel *arg1) {
             func_8160A270(arg1);
             func_8160A384(arg1, (s8)arg0->data->unk_944, count, arg0->status);
             arg0->unk_1A13C = 1;
-            func_80055028();
+            Save_FlushDirtyBanks();
             return 1;
         }
     }

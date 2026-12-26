@@ -12,7 +12,7 @@
 /* PORT: the select screen's view block (func_87E1144C; D_87E1BA20->unk_24C8), as a host struct: 0x93C bytes on the
  * N64, whose offsets are given. Its UI trees, model pool and geo root hold host pointers. */
 typedef struct MinigameSelectTree {
-    /* 0x00 */ struct UiNode *tree; // func_8004EB58
+    /* 0x00 */ struct UiNode *tree; // UiScript_Build
     /* 0x04 */ u8 alpha;            // faded by func_87E11534; drawn while nonzero (func_87E11A5C)
 } MinigameSelectTree;               // 8 bytes on the N64
 
@@ -52,18 +52,18 @@ typedef struct MinigameSelectView {
     /* 0x1E4 */ MinigameSelectIdle unk_1E4;
     /* 0x1FC */ MinigameSelectIdle unk_1FC;
     /* 0x214 */ MinigameSelectIdle unk_214;
-    /* 0x22C */ struct FontItemGroup fontGroups[9]; // func_800476A0
-    /* 0x2BC */ s32 errors;    // func_8004DCFC results, read by fragment63_303990.c
+    /* 0x22C */ struct FontItemGroup fontGroups[9]; // Font_ClearItemGroups
+    /* 0x2BC */ s32 errors;    // UiScript_LoadResources results, read by fragment63_303990.c
     /* 0x2C0 */ s32 frame;
     /* 0x2C4 */ u8 *session;   // read at N64 offsets (0x2182 ...)
     /* 0x2C8 */ F2684State pool;
     /* 0x2DC */ MinigameModelSlot slots[4];
-    /* 0x90C */ void *modelData; // process_geo_layout, passed to func_8003F114
+    /* 0x90C */ void *modelData; // process_geo_layout, passed to Model_InitDisplayObject
     /* 0x910 */ s32 unk_910;     // func_87F08DF8
     /* 0x914 */ MinigameSelectStick sticks[4];
     /* 0x934 */ void *geoRoot;
     /* 0x938 */ s8 cursor;
-    /* 0x93A */ u16 unk_93A;     // func_80054668
+    /* 0x93A */ u16 unk_93A;     // Save_GetQuizBestScore
 } MinigameSelectView;
 extern MinigameSelectView *D_87E1EBB8;
 
@@ -75,7 +75,7 @@ typedef struct MinigameSelectCard {
     /* 0x00 */ s32 frame;
     /* 0x04 */ s32 kind;
     /* 0x08 */ Gfx *displayList; // func_87F08E7C
-    /* 0x0C */ void *image;      // render target (func_800071A4)
+    /* 0x0C */ void *image;      // render target (GfxImage_Allocate)
     /* 0x10 */ u8 motion[0x88];  // func_87F0B1A4's interpolation record; its word at 0x84 is nonzero while moving
 } MinigameSelectCard;           // 0x98 bytes on the N64
 
@@ -95,7 +95,7 @@ typedef struct MinigameSelectCardMenu {
  * 0x27C bytes on the N64, whose offsets are given. The choice goes to the session's byte 0x2181, in reverse order. */
 typedef struct MinigameSelectLevelCard {
     /* 0x00 */ s32 index;
-    /* 0x04 */ void *image;      // render target (func_800071A4), drawn by func_87E05258
+    /* 0x04 */ void *image;      // render target (GfxImage_Allocate), drawn by func_87E05258
     /* 0x08 */ Gfx *displayList; // func_87F08E7C
     /* 0x0C */ u8 motion[0x88];  // func_87F0B1A4's interpolation record; its word at 0x84 is nonzero while moving
 } MinigameSelectLevelCard;      // 0x94 bytes on the N64
@@ -116,7 +116,7 @@ typedef struct MinigameSelectGameCard {
     /* 0x00 */ u8 motion[0x88];  // func_87F0B1A4's interpolation record; its word at 0x84 is nonzero while moving
     /* 0x88 */ s32 unk_88;       // passed to func_87E067F0, which ignores it
     /* 0x8C */ Gfx *displayList; // func_87F08E7C
-    /* 0x90 */ void *image;      // render target (func_800071A4), drawn by func_87E06808
+    /* 0x90 */ void *image;      // render target (GfxImage_Allocate), drawn by func_87E06808
     /* 0x94 */ f32 unk_94;
     /* 0x98 */ s8 index;
 } MinigameSelectGameCard;       // 0x9C bytes on the N64
@@ -144,13 +144,13 @@ typedef struct MinigameSelectGameCursor {
     /* 0x00 */ s32 kind;             // 0 the cursor, 1 its shadow
     /* 0x04 */ MinigameModelSlot *slot;
     /* 0x08 */ MinigameModelSlot *target; // the card the cursor sits on; the cursor, for the shadow
-    /* 0x0C */ void *texture;        // func_8004C990
+    /* 0x0C */ void *texture;        // ResourceManager_GetTexture
     /* 0x10 */ Gfx *displayList;
     /* 0x14 */ u8 motion[0x88];
 } MinigameSelectGameCursor;     // 0x9C bytes on the N64
 
 typedef struct MinigameSelectGameIcon {
-    /* 0x0 */ void *texture;         // func_8004C990
+    /* 0x0 */ void *texture;         // ResourceManager_GetTexture
     /* 0x4 */ u8 alpha;
 } MinigameSelectGameIcon;       // 8 bytes on the N64
 
@@ -231,7 +231,7 @@ typedef struct MinigameScorePanels {
 /* PORT: the eight rule icons of fragment63_315A90 (main menu N64 +0x628), as host structs; N64 offsets given. */
 typedef struct MinigameRuleIcon {
     /* 0x00 */ s32 kind;          // 0-7: which icon (4-7 flash in the player colours)
-    /* 0x04 */ void *texture;     // func_8004C990
+    /* 0x04 */ void *texture;     // ResourceManager_GetTexture
     /* 0x08 */ Gfx *displayList;  // func_87F08E3C(texture)
     /* 0x0C */ u8 motion[0x88];   // func_87F0B1A4's record; its word at 0x84 (icon 0x90) is nonzero while moving
 } MinigameRuleIcon;               // 0x94 bytes on the N64
@@ -304,7 +304,7 @@ typedef struct MinigameCountPicker {
 /* PORT: the six result cards of fragment63_30F070 (main menu N64 +0x60), as host structs; N64 offsets given. */
 typedef struct MinigameResultCard {
     /* 0x00 */ u8 *row;          // three bytes of the result table: count, kind, mark
-    /* 0x04 */ void *frame;      // images (func_8004C990)
+    /* 0x04 */ void *frame;      // images (ResourceManager_GetTexture)
     /* 0x08 */ void *label;
     /* 0x0C */ void *badge;
     /* 0x10 */ void *mark;
@@ -402,7 +402,7 @@ typedef struct MinigameDice {
     /* 0x0004 */ s32 frames;
     /* 0x0008 */ u8 *session;
     /* 0x000C */ void *geo;         // its root's +0xC field is the camera (func_87C037C0)
-    /* 0x0010 */ void *model;       // archive model 0x98 (WidgetTree_RunMessagePanelSilent)
+    /* 0x0010 */ void *model;       // archive model 0x98 (ModelLibrary_BuildFirstModel)
     /* 0x0014 */ void *shadowGeo;
     /* 0x0018 */ Gfx *displayList;
     /* 0x001C */ F2684State pool;
@@ -1055,7 +1055,7 @@ extern MinigameDice *D_87E1EC88; // PORT: typed (was u8 *)
 
 typedef struct unk_D_87E1BA20 {
     /* 0x0000 */ u8 *session;        // the Mini-Game Park session record (fragment63_main's arg1; read at N64 offsets)
-    /* 0x0004 */ void *images[3];    // background images (func_8004D690(18)), by background mode
+    /* 0x0004 */ void *images[3];    // background images (ResourceManager_LoadImage(18)), by background mode
     /* 0x0010 */ s32 bgMode;
     /* 0x0014 */ s32 prevBgMode;
     /* 0x0018 */ u32 bgFade;         // 0..9

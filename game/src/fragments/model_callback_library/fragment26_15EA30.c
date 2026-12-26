@@ -12,7 +12,7 @@ int Lift_IsLifted(const void *host);
  * PORT: material records (see fragment26.h) read into host views. A record is read the way the geo layout processor
  * reads its commands (40600.c): raw ROM bytes and lifted byte data are big-endian words, lifted data typed as 32-bit
  * words is in host order. The decoded tree lives in an arena that each top-level decode starts over: the callers walk
- * it right away and keep nothing. Data addresses go through func_80003240; texture addresses stay N64 addresses for
+ * it right away and keep nothing. Data addresses go through Util_ConvertAddrToVirtAddr; texture addresses stay N64 addresses for
  * the display list translator.
  */
 static union {
@@ -44,11 +44,11 @@ static u32 Port_PdlWord(const u8 *p, s32 offset) {
 #define PDL_U8(p, offset) ((u8)(Port_PdlWord((p), (offset)) >> (24 - 8 * ((offset) & 3))))
 #define PDL_S16(p, offset) ((s16)(Port_PdlWord((p), (offset)) >> (16 - 8 * ((offset) & 2))))
 #define PDL_U32(p, offset) Port_PdlWord((p), (offset))
-// (func_80003240 maps address 0 to 0x80000000, the start of the N64's RAM: a null record stays NULL)
+// (Util_ConvertAddrToVirtAddr maps address 0 to 0x80000000, the start of the N64's RAM: a null record stays NULL)
 #define PDL_DATA(p, offset) Port_PdlData(PDL_U32((p), (offset)))
 
 static const u8 *Port_PdlData(u32 addr) {
-    return addr != 0 ? (const u8 *)func_80003240(addr) : NULL;
+    return addr != 0 ? (const u8 *)Util_ConvertAddrToVirtAddr(addr) : NULL;
 }
 
 static u8 *Port_PdlBytes(const u8 *p, s32 count) {
@@ -588,7 +588,7 @@ void func_810020E0(Gfx *gfx, ParticleCombineFields26 *values, s32 mode, u8 selec
                     _SHIFTL(values->alphaB1, 3, 3) | _SHIFTL(values->alphaD1, 0, 3);
 }
 
-extern s32 func_84100054(u8 *, s32);
+extern s32 Particle_HasFlags(u8 *, s32);
 // PORT: arg0 is the decoded layer (its animation was read at N64 offset 4); arg2 the model part, whose animation
 // (unk_040: unk_04 the curve, unk_08 the 16.16 frame) was a flat N64 view {pad[0x44]; flag; value}
 s32 func_810023AC(DispatchLayer26 *arg0, u8 *arg1, S1_unk_D_86002F58_004_000 *arg2) {
@@ -598,7 +598,7 @@ s32 func_810023AC(DispatchLayer26 *arg0, u8 *arg1, S1_unk_D_86002F58_004_000 *ar
         s16 denominator = range->second;
         s16 selector = range->first;
         if (denominator == 0) {
-            if (arg1 != NULL && func_84100054(arg1, 0x100) != 0) {
+            if (arg1 != NULL && Particle_HasFlags(arg1, 0x100) != 0) {
                 result = ((Func810023ACInputA *)arg1)->frame / selector;
             } else {
                 result = ParticleGfx_GetFrameDivisor(selector);
@@ -653,13 +653,13 @@ Gfx *func_810024E0(Gfx *address, void *layerData, s32 mode, u8 *explicitObject, 
                         } else {
                             gDPSetPrimColor(gfx++, 0, primary->color->prim->lod, primary->color->prim->r, primary->color->prim->g, primary->color->prim->b, primary->color->prim->a);
                         }
-                    } else if (func_84100054((u8 *)object, 4)) {
-                        if (func_84100054((u8 *)object, 0x10)) {
+                    } else if (Particle_HasFlags((u8 *)object, 4)) {
+                        if (Particle_HasFlags((u8 *)object, 0x10)) {
                             gDPSetPrimColor(gfx++, 0, primary->color->prim->lod, object->primR, object->primG, object->primB, object->primA);
                         } else {
                             gDPSetPrimColor(gfx++, 0, primary->color->prim->lod, object->primR, object->primG, object->primB, primary->color->prim->a);
                         }
-                    } else if (func_84100054((u8 *)object, 0x10)) {
+                    } else if (Particle_HasFlags((u8 *)object, 0x10)) {
                         gDPSetPrimColor(gfx++, 0, primary->color->prim->lod, primary->color->prim->r, primary->color->prim->g, primary->color->prim->b, object->primA);
                     } else {
                         gDPSetPrimColor(gfx++, 0, primary->color->prim->lod, primary->color->prim->r, primary->color->prim->g, primary->color->prim->b, primary->color->prim->a);
@@ -668,13 +668,13 @@ Gfx *func_810024E0(Gfx *address, void *layerData, s32 mode, u8 *explicitObject, 
                 if (primary->color->env != NULL) {
                     if (object == NULL) {
                         gDPSetEnvColor(gfx++, primary->color->env->r, primary->color->env->g, primary->color->env->b, primary->color->env->a);
-                    } else if (func_84100054((u8 *)object, 8)) {
-                        if (func_84100054((u8 *)object, 0x20)) {
+                    } else if (Particle_HasFlags((u8 *)object, 8)) {
+                        if (Particle_HasFlags((u8 *)object, 0x20)) {
                             gDPSetEnvColor(gfx++, object->envR, object->envG, object->envB, object->envA);
                         } else {
                             gDPSetEnvColor(gfx++, object->envR, object->envG, object->envB, primary->color->env->a);
                         }
-                    } else if (func_84100054((u8 *)object, 0x20)) {
+                    } else if (Particle_HasFlags((u8 *)object, 0x20)) {
                         gDPSetEnvColor(gfx++, primary->color->env->r, primary->color->env->g, primary->color->env->b, object->envA);
                     } else {
                         gDPSetEnvColor(gfx++, primary->color->env->r, primary->color->env->g, primary->color->env->b, primary->color->env->a);
@@ -720,14 +720,14 @@ Gfx *func_810024E0(Gfx *address, void *layerData, s32 mode, u8 *explicitObject, 
                         } else {
                             gDPSetPrimColor(gfx++, 0, prim->lod, prim->r, prim->g, prim->b, prim->a);
                         }
-                    } else if (func_84100054((u8 *)object, 4)) {
-                        if (func_84100054((u8 *)object, 0x10)) {
+                    } else if (Particle_HasFlags((u8 *)object, 4)) {
+                        if (Particle_HasFlags((u8 *)object, 0x10)) {
                             gDPSetPrimColor(gfx++, 0, prim->lod, object->primR, object->primG, object->primB, object->primA);
                         } else {
                             gDPSetPrimColor(gfx++, 0, prim->lod, object->primR, object->primG, object->primB, prim->a);
                         }
-                    } else if (func_84100054((u8 *)object, 0x10)) {
-                        if (func_84100054((u8 *)object, 0x40)) {
+                    } else if (Particle_HasFlags((u8 *)object, 0x10)) {
+                        if (Particle_HasFlags((u8 *)object, 0x40)) {
                             alpha = (object->primA * prim->a) / 255;
                             gDPSetPrimColor(gfx++, 0, prim->lod, prim->r, prim->g, prim->b, alpha);
                         } else {
@@ -745,14 +745,14 @@ Gfx *func_810024E0(Gfx *address, void *layerData, s32 mode, u8 *explicitObject, 
                     else if (track->type == 2) { env = (Color_RGBA8 *)func_8100107C(envBuffer, (ParticleSplineColors26 *)track, index); }
                     if (object == NULL) {
                         gDPSetEnvColor(gfx++, env->r, env->g, env->b, env->a);
-                    } else if (func_84100054((u8 *)object, 8)) {
-                        if (func_84100054((u8 *)object, 0x20)) {
+                    } else if (Particle_HasFlags((u8 *)object, 8)) {
+                        if (Particle_HasFlags((u8 *)object, 0x20)) {
                             gDPSetEnvColor(gfx++, object->envR, object->envG, object->envB, object->envA);
                         } else {
                             gDPSetEnvColor(gfx++, object->envR, object->envG, object->envB, env->a);
                         }
-                    } else if (func_84100054((u8 *)object, 0x20)) {
-                        if (func_84100054((u8 *)object, 0x40)) {
+                    } else if (Particle_HasFlags((u8 *)object, 0x20)) {
+                        if (Particle_HasFlags((u8 *)object, 0x40)) {
                             alpha = (object->envA * env->a) / 255;
                             gDPSetEnvColor(gfx++, env->r, env->g, env->b, alpha);
                         } else {
@@ -914,14 +914,14 @@ void func_81003750(u8 *arg0, s32 arg1) {}
 void func_8100375C(u8 *arg0, s32 arg1) {}
 
 // PORT: D_80128C5C is declared in variables.h (Color_RGBA8)
-// PORT: func_8003F498 is declared in port_types.h, Vec3f_SetComponentsDuplicate in 229E0.h
+// PORT: Model_SetFogBlendColorAlt is declared in port_types.h, Vec3f_SetComponentsDuplicate in 229E0.h
 // Geo callback on a model part's own node: sets its scale to D_80128C58 and its color to D_80128C5C.
 // PORT: the node is the model part (S1_unk_D_86002F58_004_000: scale was N64 offset 0x30)
 s32 func_81003768(s32 event, u8 *node) {
     if (event == 2) {
         S1_unk_D_86002F58_004_000 *part = (S1_unk_D_86002F58_004_000 *)node;
         Vec3f_SetComponentsDuplicate((Vec3f *)&part->unk_030, D_80128C58, D_80128C58, D_80128C58);
-        func_8003F498(node, D_80128C5C.r, D_80128C5C.g, D_80128C5C.b, D_80128C5C.a);
+        Model_SetFogBlendColorAlt(node, D_80128C5C.r, D_80128C5C.g, D_80128C5C.b, D_80128C5C.a);
     }
     return 0;
 }

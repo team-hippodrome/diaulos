@@ -7,7 +7,7 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: Util_Malloc is declared in port_types.h
-void func_800226C0(u32);
+void Audio_PlayCue(u32);
 void func_88004990(u8, u8);
 
 
@@ -38,7 +38,7 @@ void func_88228AB4(void) {
 
     flags = D_80087200->buttonsPressed;
     if (flags & 0x4000) {
-        func_800226C0(72);
+        Audio_PlayCue(72);
         func_88004990(D_88234890->window->id, 0);
         D_880068B8 = 1;
         D_88234890->confirmed = 0;
@@ -49,9 +49,9 @@ void func_88228AB4(void) {
         D_880068B8 = 1;
         D_88234890->confirmed = 1 - menu->selected;
         if (menu->selected == 0) {
-            func_800226C0(302);
+            Audio_PlayCue(302);
         } else {
-            func_800226C0(72);
+            Audio_PlayCue(72);
         }
     } else {
         func_88002720(&menu->selected, menu->count, &menu->mask);
@@ -65,10 +65,10 @@ void func_88228BA4(void) {
 
 void func_88228BCC(s16 arg0, s16 arg1, LabWindowCallback arg2) {
     D_88234890 = Util_Malloc(sizeof(LabPcConfirmDialog)); // PORT: was 0x64
-    D_88234890->choices[0] = func_8004C874(0x27, 7);
-    D_88234890->choices[1] = func_8004C874(0x27, 8);
+    D_88234890->choices[0] = Text_GetString(0x27, 7);
+    D_88234890->choices[1] = Text_GetString(0x27, 8);
     func_88002AA8(&D_88234890->body.text, 0, D_88234890->choices, 2, 8, 1, 6, 0, 0, 0, 0, 0, 0, &D_88006020);
-    D_88234890->body.heading[0] = func_8004C874(0x27, 0);
+    D_88234890->body.heading[0] = Text_GetString(0x27, 0);
     D_88234890->body.align = 0;
     D_88234890->body.font = 4;
     D_88234890->body.spacingX = 1;

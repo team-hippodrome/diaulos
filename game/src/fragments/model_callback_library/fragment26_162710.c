@@ -15,11 +15,11 @@ void func_81003E60(Func81003E60State *arg0) {
 
 extern Func81003ECCHeaderRetry *D_8100678C;
 extern Func81003E60StateRetry *D_81006780;
-extern void *func_8003F54C(void *);
+extern void *ModelAnim_GetAnimatedModelState(void *);
 extern void func_81003E60();
 void func_81003ECC(void *context) {
     s32 i;
-    D_8100678C = func_8003F54C(context);
+    D_8100678C = ModelAnim_GetAnimatedModelState(context);
     if (D_8100678C != NULL) {
         D_81006780 = (Func81003E60StateRetry *)F26_HEADER_POOL(D_8100678C); // PORT: an N64 address in the model data
         if (D_81006780 != NULL) {
@@ -41,7 +41,7 @@ void func_81003F44(void) {
 // PORT: D_8009491C is declared in 229E0.h (the current model part)
 extern ParticleTriggerFrames26 D_81006020[];
 extern Vec3f D_81006188;
-extern void *func_8003936C(s32);
+extern void *GeoRender_GetRelativeMatrix(s32);
 // Initializes an inactive slot from the current and parent matrix origins.
 // Species select particle scale, position jitter, velocity, and slot count.
 void Particle31_SpawnSpeciesEffect(Func81003E60State *slot) {
@@ -60,9 +60,9 @@ void Particle31_SpawnSpeciesEffect(Func81003E60State *slot) {
     f32 speed;
 
     limit = 10;
-    matrix = func_8003936C(-1);
+    matrix = GeoRender_GetRelativeMatrix(-1);
     guMtxXFMF(matrix, 0, 0, 0, &origin.x, &origin.y, &origin.z);
-    matrix = func_8003936C(0);
+    matrix = GeoRender_GetRelativeMatrix(0);
     guMtxXFMF(matrix, 0, 0, 0, &position.x, &position.y, &position.z);
     model = D_8009491C;
     sx = model->unk_030.x;
@@ -246,7 +246,7 @@ void Particle31_UpdateSpeciesEffectTrigger(Func81003E60State *slot) {
 // This view describes the accessed prefix of the callback's resource table.
 // PORT: D_80094920 (the type 0xE node) and D_80094908 (the camera node) are declared in 229E0.h
 extern Color_RGB8 D_81006194, D_81006198, D_8100619C, D_810061A0;
-extern void func_80070DEC(f32 [4][4], void *);
+extern void MtxF_TransposeRotation(f32 [4][4], void *);
 extern void MtxF_Copy(u32 *, u32 *);
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 // Draws one species effect and advances its motion when the pool is enabled.
@@ -277,14 +277,14 @@ Gfx *Particle31_DrawAndUpdateSpeciesEffect(Gfx *gfx, Func81005480Slot *raw_slot,
     resources = raw_resources;
     matrix_out = (Mtx *)Gfx_AllocDisplayList(sizeof(Mtx));
     // PORT: the camera's view matrix (was D_80094908 + 0x64)
-    func_80070DEC(view_rotation.mf, (f32 *)&((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.mtxf);
+    MtxF_TransposeRotation(view_rotation.mf, (f32 *)&((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.mtxf);
     guMtxF2L(view_rotation.mf, &orientation);
     model = D_8009491C;
     guScale(&scale_matrix, model->unk_030.x * slot->scale.x * 0.1f,
             model->unk_030.y * slot->scale.y * 0.1f,
             model->unk_030.z * slot->scale.z * 0.1f);
     if (model->modelId == 92) {
-        MtxF_Copy((u32 *)&model_matrix, (u32 *)func_8003936C(0));
+        MtxF_Copy((u32 *)&model_matrix, (u32 *)GeoRender_GetRelativeMatrix(0));
         guMtxXFMF(model_matrix.mf, 0, 0, 0, &x, &y, &z);
         guTranslate(&model_translation, x, y, z);
         guMtxCatL(&scale_matrix, &model_translation, matrix_out);
@@ -457,7 +457,7 @@ void Particle31_DisplayListCallback(s32 phase, DisplayListState26 *state) {
     Port_PdlWords(state->addresses, (uintptr_t *)&addresses, 10);
     if (phase == 2) {
         context = D_8009491C;
-        D_8100678C = func_8003F54C(context);
+        D_8100678C = ModelAnim_GetAnimatedModelState(context);
         if (D_8100678C != NULL) {
             D_81006780 = (Func81003E60StateRetry *)F26_HEADER_POOL(D_8100678C); // PORT: an N64 address in the model data
             if (D_81006780 != NULL) {
@@ -483,7 +483,7 @@ void Particle31_DisplayListCallback(s32 phase, DisplayListState26 *state) {
 /* mkdraft:func_81005628 begin */
 extern Func81003ECCHeaderRetry *D_8100678C;
 extern Func81003E60StateRetry *D_81006780;
-extern void *func_8003F54C(void *);
+extern void *ModelAnim_GetAnimatedModelState(void *);
 
 
 void func_81005628(u8 *arg0) {
@@ -497,7 +497,7 @@ void func_81005628(u8 *arg0) {
     u8 flags;
     u8 type;
 
-    D_8100678C = func_8003F54C(D_8009491C);
+    D_8100678C = ModelAnim_GetAnimatedModelState(D_8009491C);
     if (D_8100678C != NULL) {
         D_81006780 = (Func81003E60StateRetry *)F26_HEADER_POOL(D_8100678C); // PORT: an N64 address in the model data
         if (D_81006780 != NULL) {
@@ -547,7 +547,7 @@ void func_81005628(u8 *arg0) {
 /* mkdraft:func_81005758 begin */
 extern Func81003ECCHeaderRetry *D_8100678C;
 extern Func81003E60StateRetry *D_81006780;
-extern void *func_8003F54C(void *);
+extern void *ModelAnim_GetAnimatedModelState(void *);
 
 
 void func_81005758(S1_unk_D_86002F58_004_000 *model, u8 *data) { // PORT: the model part (was ParticleEffectModel26)
@@ -563,7 +563,7 @@ void func_81005758(S1_unk_D_86002F58_004_000 *model, u8 *data) { // PORT: the mo
     u8 flag;
     s32 i;
 
-    D_8100678C = func_8003F54C(D_8009491C);
+    D_8100678C = ModelAnim_GetAnimatedModelState(D_8009491C);
     if (D_8100678C != NULL) {
         D_81006780 = (Func81003E60StateRetry *)F26_HEADER_POOL(D_8100678C); // PORT: an N64 address in the model data
         if (D_81006780 != NULL) {

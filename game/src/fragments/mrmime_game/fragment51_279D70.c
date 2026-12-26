@@ -6,8 +6,8 @@
 
 
 /* mkdraft:func_86303F50 begin */
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *arg0);// PORT: as defined in game/src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *arg0);// PORT: as defined in game/src/4CC20.c
 extern void GeoRender_ApplyMaterialState(void);
 
 
@@ -16,11 +16,11 @@ void func_86303F50(s32 arg0, s32 arg1) {
 
     if (arg0 == 5) {
         context = D_8009491C;
-        // src/4CC20.c defines func_8004C990 as s32 (s32, s32); the four-parameter
+        // src/4CC20.c defines ResourceManager_GetTexture as s32 (s32, s32); the four-parameter
         // declaration shared with func_863040C4 is what the call uses. $a2/$a3
         // already hold the Gfx cursor and the node at this point, so the two extra
         // arguments add no instructions.
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(func_8004C990(0x97, 0) /* PORT: two extra arguments dropped */));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(ResourceManager_GetTexture(0x97, 0) /* PORT: two extra arguments dropped */));
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0x309BFF, 0x5FFEFE38);
         gDPSetPrimColor(D_800D0510++, context->materialAlpha, context->materialAlpha, context->unk_0A0.r, context->unk_0A0.g, context->unk_0A0.b, context->unk_0A0.a);
@@ -32,8 +32,8 @@ void func_86303F50(s32 arg0, s32 arg1) {
 /* mkdraft:func_86303F50 end */
 
 /* mkdraft:func_863040C4 begin */
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *arg0);// PORT: as defined in game/src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *arg0);// PORT: as defined in game/src/4CC20.c
 extern void GeoRender_ApplyMaterialState(void);
 
 
@@ -42,7 +42,7 @@ void func_863040C4(s32 arg0, s32 arg1) {
 
     if (arg0 == 5) {
         node = D_8009491C;
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(func_8004C990(0x97, 0) /* PORT: two extra arguments dropped */));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(ResourceManager_GetTexture(0x97, 0) /* PORT: two extra arguments dropped */));
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0x371BFF, 0x5FFEFE38);
         gDPSetPrimColor(D_800D0510++, node->materialAlpha, node->materialAlpha, node->unk_0A0.r, node->unk_0A0.g, node->unk_0A0.b, node->unk_0A0.a);
@@ -71,8 +71,8 @@ void func_8630421C(void)
   *((s8 *) &((MinigameModelSlot *)D_87F119DC)->model.materialAlpha) = temp_v0;
 }
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_86304318(f32 x, f32 y, f32 z, f32 scale, u8 kind) {
     MinigameModelSlot *object;
     S1_unk_D_86002F58_004_000 *base;
@@ -80,8 +80,8 @@ void func_86304318(f32 x, f32 y, f32 z, f32 scale, u8 kind) {
     object = func_87F025B8(&MM_HOST->pool1F84, func_8630421C);
     if (object != NULL) {
         base = &object->model;
-        func_8003F1DC(base);
-        func_8003F114((u8 *)base, 0, -1, MM_HOST->graph128);
+        ModelRenderer_ClearDisplayObject(base);
+        Model_InitDisplayObject((u8 *)base, 0, -1, MM_HOST->graph128);
         base->unk_024.x = x;
         base->unk_024.y = y;
         base->unk_024.z = z;
@@ -147,8 +147,8 @@ void func_86304544(MinigameModelSlot *parent) {
         f32 scale;
         u8 *owner;
 
-        func_8003F1DC(&object->model);
-        func_8003F114((u8 *)&object->model, 0, -1, MM_HOST->graph124);
+        ModelRenderer_ClearDisplayObject(&object->model);
+        Model_InitDisplayObject((u8 *)&object->model, 0, -1, MM_HOST->graph124);
         scale = D_86307548;
         owner = parent->data;
         object->model.unk_000.unk_14 = (intptr_t)parent;

@@ -1,13 +1,13 @@
 #include "global.h"
-#include "20C50.h"
+#include "libgsm/decode.h"
 #include "audio_stream.h"
 extern void _bzero(void *, s32);
 
 
 // PORT: the two sample buffers are pointers (they were s32, which truncates them on a 64-bit host)
-void func_80021834(void *, s16 *, s16 *);
-void Anim_UpdateDoubleBufferedTransform(AnimState *arg0, AnimBlock *arg1, void *arg2, void *arg3) { // PORT: pointers, were s32
-    AnimBlock *dst = &arg0->blocks[arg0->index];
+void Gsm_Short_Term_Synthesis_Filter(void *, s16 *, s16 *);
+void Decoding_of_the_coded_Log_Area_Ratios(AnimState *arg0, GsmLarBlock *arg1, void *arg2, void *arg3) { // PORT: pointers, were s32
+    GsmLarBlock *dst = &arg0->blocks[arg0->index];
     dst->unk0 = (s16)(((((arg1->unk0 - 0x20) << 10) * 0x3333 + 0x4000) >> 15) * 2);
     dst->unk2 = (s16)(((((arg1->unk2 - 0x20) << 10) * 0x3333 + 0x4000) >> 15) * 2);
     dst->unk4 = (s16)(((((arg1->unk4 - 0x10) << 10) * 0x3333 - 0x0332F000) >> 15) * 2);
@@ -16,20 +16,20 @@ void Anim_UpdateDoubleBufferedTransform(AnimState *arg0, AnimBlock *arg1, void *
     dst->unkA = (s16)(((((arg1->unkA - 8) << 10) * 0x4444 + 0x03BBF800) >> 15) * 2);
     dst->unkC = (s16)(((((arg1->unkC - 4) << 10) * 0x7ADE + 0x0147936C) >> 15) * 2);
     dst->unkE = (s16)(((((arg1->unkE - 4) << 10) * 0x740C + 0x040D6B40) >> 15) * 2);
-    func_80021834(arg0, arg2, arg3);
+    Gsm_Short_Term_Synthesis_Filter(arg0, arg2, arg3);
     arg0->index ^= 1;
 }
 
-// hand-written assembly (src/unk_220C0.s); host versions in src/port/game_asm.c
-void func_800214C0(s16 arg0, s16 arg1, void* arg2, s16* out);
-void func_800215B4(void* arg0, s16 arg1, s16 arg2, s16* curves);
-void Anim_BuildTransformCurves(S1_unk_arg0_func_80045A80* arg0, AnimBlock* arg1, s16* arg2, s16* arg3, s16* arg4, s16* arg5, S1_AnimBlock19* arg6, void* arg7) { // PORT: arg7 is a pointer, was s32
+// hand-written assembly (src/libgsm/libgsm.s); host versions in src/port/game_asm.c
+void Gsm_RPE_Decoding(s16 arg0, s16 arg1, void* arg2, s16* out);
+void Gsm_Long_term_synthesis_filtering(void* arg0, s16 arg1, s16 arg2, s16* curves);
+void Gsm_Decoder(GsmState* arg0, GsmLarBlock* arg1, s16* arg2, s16* arg3, s16* arg4, s16* arg5, GsmXmc* arg6, void* arg7) { // PORT: arg7 is a pointer, was s32
     s32 i;
     s16 sp44[40];
 
     for (i = 0; i < 4; i++) {
-        func_800214C0(*arg5, *arg4, arg6, sp44);
-        func_800215B4(arg0, *arg2, *arg3, sp44);
+        Gsm_RPE_Decoding(*arg5, *arg4, arg6, sp44);
+        Gsm_Long_term_synthesis_filtering(arg0, *arg2, *arg3, sp44);
         arg5++;
         arg3++;
         arg2++;
@@ -39,19 +39,19 @@ void Anim_BuildTransformCurves(S1_unk_arg0_func_80045A80* arg0, AnimBlock* arg1,
 
 
 #ifdef CC_CHECK
-    Anim_UpdateDoubleBufferedTransform((AnimState *)arg0, (AnimBlock *)arg1, (void *)arg0, arg7);
+    Decoding_of_the_coded_Log_Area_Ratios((AnimState *)arg0, (GsmLarBlock *)arg1, (void *)arg0, arg7);
 #else
-    Anim_UpdateDoubleBufferedTransform(arg0, arg1, arg0, arg7);
+    Decoding_of_the_coded_Log_Area_Ratios(arg0, arg1, arg0, arg7);
 #endif
 }
 
-s32 func_80020330(S1_unk_arg0_func_80045A80 *arg0, S1_unk_arg1_func_80045D60 *arg1, void *arg2) { // PORT: arg2 is a pointer, was s32
-    AnimBlock header;
+s32 Gsm_Decode(GsmState *arg0, GsmFrameChunk *arg1, void *arg2) { // PORT: arg2 is a pointer, was s32
+    GsmLarBlock header;
     s16 spC8[4];
     s16 spC0[4];
     s16 spB8[4];
     s16 spB0[4];
-    S1_AnimBlock19 sp48[4];
+    GsmXmc sp48[4];
     s32 i;
 
     header.unk0 = ((arg1[0].unk0 & 0xF) << 2) | ((arg1[0].unk1 >> 6) & 3);
@@ -67,38 +67,38 @@ s32 func_80020330(S1_unk_arg0_func_80045A80 *arg0, S1_unk_arg1_func_80045D60 *ar
         spB8[i] = ((arg1[i].unk5 & 1) << 1) | ((arg1[i].unk6 >> 7) & 1);
         spC0[i] = (arg1[i].unk6 >> 5) & 3;
         spB0[i] = ((arg1[i].unk6 & 0x1F) << 1) | ((arg1[i + 1].unk0 >> 7) & 1);
-        sp48[i].xRotA = (arg1[i + 1].unk0 >> 4) & 7;
-        sp48[i].xRotB = (arg1[i + 1].unk0 >> 1) & 7;
+        sp48[i].xmc0 = (arg1[i + 1].unk0 >> 4) & 7;
+        sp48[i].xmc1 = (arg1[i + 1].unk0 >> 1) & 7;
         sp48[i].flag0 = ((arg1[i + 1].unk0 & 1) << 2) | ((arg1[i + 1].unk1 >> 6) & 3);
-        sp48[i].yRotA = (arg1[i + 1].unk1 >> 3) & 7;
-        sp48[i].yRotB = arg1[i + 1].unk1 & 7;
+        sp48[i].xmc3 = (arg1[i + 1].unk1 >> 3) & 7;
+        sp48[i].xmc4 = arg1[i + 1].unk1 & 7;
         sp48[i].flag1 = (arg1[i + 1].unk2 >> 5) & 7;
-        sp48[i].zRotA = (arg1[i + 1].unk2 >> 2) & 7;
-        sp48[i].zRotB = ((arg1[i + 1].unk2 & 3) << 1) | ((arg1[i + 1].unk3 >> 7) & 1);
+        sp48[i].xmc6 = (arg1[i + 1].unk2 >> 2) & 7;
+        sp48[i].xmc7 = ((arg1[i + 1].unk2 & 3) << 1) | ((arg1[i + 1].unk3 >> 7) & 1);
         sp48[i].flag2 = (arg1[i + 1].unk3 >> 4) & 7;
         sp48[i].unkA = (arg1[i + 1].unk3 >> 1) & 7;
         sp48[i].unkB = ((arg1[i + 1].unk3 & 1) << 2) | ((arg1[i + 1].unk4 >> 6) & 3);
         sp48[i].unkC = (arg1[i + 1].unk4 >> 3) & 7;
         sp48[i].unkD = arg1[i + 1].unk4 & 7;
     }
-    Anim_BuildTransformCurves(arg0, &header, spC8, spB8, spC0, spB0, sp48, arg2);
+    Gsm_Decoder(arg0, &header, spC8, spB8, spC0, spB0, sp48, arg2);
     return 0;
 }
 
 // PORT: the compressed ring holds ROM bytes as DMA'd, so its 32-bit words are read big-endian
 #define GSM_STREAM_WORD(state, pos) Port_ReadBE32(&((u32 *)(state)->unk_1598)[((pos) >> 5) & 0x3FF])
-#define READ_BITS(dst, n) if (bitsLeft > (n)) { (dst) = window & ((1 << (n)) - 1); window >>= (n); bitsLeft -= (n); } else { (dst) = window & ((1 << bitsLeft) - 1); pos += 32; window = GSM_STREAM_WORD(state, pos); if (bitsLeft != (n)) { (dst) |= (window & ((1 << ((n) - bitsLeft)) - 1)) << bitsLeft; } window >>= (n) - bitsLeft; bitsLeft += 32 - (n); }
+#define READ_BITS(dst, n) if (bits_left > (n)) { (dst) = window & ((1 << (n)) - 1); window >>= (n); bits_left -= (n); } else { (dst) = window & ((1 << bits_left) - 1); pos += 32; window = GSM_STREAM_WORD(state, pos); if (bits_left != (n)) { (dst) |= (window & ((1 << ((n) - bits_left)) - 1)) << bits_left; } window >>= (n) - bits_left; bits_left += 32 - (n); }
 // Decodes one GSM 06.10 frame (160 samples) from the stream's compressed ring into arg1. PORT: takes the host
 // AudioStream (the decomp viewed it through N64 offsets).
-s32 func_800205C0(AudioStream* state, void* arg1) {
+s32 Gsm_Decode_Stream(AudioStream* state, void* arg1) {
     s16 LARc[8];
     s16 Nc[4];
     s16 Mc[4];
     s16 bc[4];
-    s16 xmaxc[4];
-    S1_AnimBlock19 xM[4];
+    s16 x_max_cr[4];
+    GsmXmc xM[4];
     s32 unused; // required for the stack layout to match
-    s32 bitsLeft;
+    s32 bits_left;
     s32 i;
     s32 pos;
     u32 window;
@@ -107,7 +107,7 @@ s32 func_800205C0(AudioStream* state, void* arg1) {
     pos = state->lastChunkOffset;
     bitOffset = pos & 0x1F;
     window = GSM_STREAM_WORD(state, pos) >> bitOffset;
-    bitsLeft = 32 - bitOffset;
+    bits_left = 32 - bitOffset;
 
     if ((state->unk_0000.unk_18A == 0) && (state->unk_0000.unk_18C == 0)) {
         READ_BITS(i, 1);
@@ -137,15 +137,15 @@ s32 func_800205C0(AudioStream* state, void* arg1) {
             READ_BITS(Nc[i], 7);
             READ_BITS(bc[i], 2);
             READ_BITS(Mc[i], 2);
-            READ_BITS(xmaxc[i], 6);
-            READ_BITS(xM[i].xRotA, 3);
-            READ_BITS(xM[i].xRotB, 3);
+            READ_BITS(x_max_cr[i], 6);
+            READ_BITS(xM[i].xmc0, 3);
+            READ_BITS(xM[i].xmc1, 3);
             READ_BITS(xM[i].flag0, 3);
-            READ_BITS(xM[i].yRotA, 3);
-            READ_BITS(xM[i].yRotB, 3);
+            READ_BITS(xM[i].xmc3, 3);
+            READ_BITS(xM[i].xmc4, 3);
             READ_BITS(xM[i].flag1, 3);
-            READ_BITS(xM[i].zRotA, 3);
-            READ_BITS(xM[i].zRotB, 3);
+            READ_BITS(xM[i].xmc6, 3);
+            READ_BITS(xM[i].xmc7, 3);
             READ_BITS(xM[i].flag2, 3);
             READ_BITS(xM[i].unkA, 3);
             READ_BITS(xM[i].unkB, 3);
@@ -154,9 +154,9 @@ s32 func_800205C0(AudioStream* state, void* arg1) {
         }
 
         state->unk_0000.unk_18A--;
-        Anim_BuildTransformCurves((S1_unk_arg0_func_80045A80 *)&state->unk_0000, LARc, Nc, bc, Mc, xmaxc, xM, (void *)arg1);
+        Gsm_Decoder((GsmState *)&state->unk_0000, LARc, Nc, bc, Mc, x_max_cr, xM, (void *)arg1);
     }
 
-    state->lastChunkOffset = (pos & ~0x1F) - bitsLeft + 32;
+    state->lastChunkOffset = (pos & ~0x1F) - bits_left + 32;
     return 0;
 }

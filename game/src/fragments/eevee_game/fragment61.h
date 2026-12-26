@@ -151,7 +151,7 @@ extern void *D_86B0E1A4;
 extern void *D_86B17908;
 extern void *D_86B18178;
 extern Gfx *D_86B0E7F4;
-extern void *D_86B0E0A4; // func_8004D690(44)
+extern void *D_86B0E0A4; // ResourceManager_LoadImage(44)
 extern void *D_86B180F8[4];
 extern void *D_86B18108[4];
 extern void *D_86B18118[4];
