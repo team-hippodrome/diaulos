@@ -170,10 +170,11 @@ extern s32 Audio_SetModeBlocking(s32, s32, s32);
 extern void Audio_RequestIfChanged(s32);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern u8 fragment17_ROM_START;
-extern int Port_BootSceneCommand(unsigned *command); /* Sets audio mode 1, then loads and runs the title screen (fragment 16, src/fragments/title_screen) and returns its
+extern int Port_BootSceneCommand(unsigned *command); // PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
+
+/* Sets audio mode 1, then loads and runs the title screen (fragment 16, src/fragments/title_screen) and returns its
  * command word: low byte 1 runs the attract demos, 2 runs scene (byte 1, byte 2), anything else starts the main menu
  * (Game_State01_TitleLoop). */
-// PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)
 s32 Game_RunTitleScreen(void) {
     unsigned bootCommand; // PORT
     Audio_SetModeBlocking(1, 0, 0);
@@ -277,4 +278,3 @@ void Game_State01_TitleLoop(void) {
 }
 
 // PORT: D_82900000 is declared in a header
-extern void Port_BootSceneApply(void); // PORT: PORT_BOOT_SCENE (src/port/boot_scene.cpp)

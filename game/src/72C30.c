@@ -284,9 +284,10 @@ extern u8 fragment27_ROM_START[];
 #define G ((u8 *)&D_801291E0)
 
 MinigameSession D_801291E0; // PORT: C-owned at host size (72C30.h)
-extern int Port_BootSceneMinigame(int selectState); /* Game state 10 (and the attract demo with `arg0` 1): loads the mini-game
+extern int Port_BootSceneMinigame(int selectState); // PORT: src/port/boot_scene.cpp
+
+/* Game state 10 (and the attract demo with `arg0` 1): loads the mini-game
  * libraries and runs the Mini-Game Park in its own 'mini' pool state. */
-// PORT: src/port/boot_scene.cpp
 void Game_State10_MiniGames(s32 arg0) {
     s32 state;
     main_pool_push_state(0x6D696E69);

@@ -16,7 +16,9 @@ s32 func_80043700(s32 arg0, void *arg1) { if (!arg0) { D_80094CF0 = arg1; } retu
 
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
-extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);/* Builds an icon render list's scene from geo layout D_80094CF8 in its own pool
+extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);
+
+/* Builds an icon render list's scene from geo layout D_80094CF8 in its own pool
  * and sets the camera viewport for icons of `arg1` x `arg2` pixels. Same role
  * as Stadium 1's PokeIcon_InitRenderScene. */
 // PORT: as defined in game/src/40600.c

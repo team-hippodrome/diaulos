@@ -55,7 +55,9 @@ void ModelPreview_ClearSelectionPending(PreviewSelectionRecord *arg0) {
 
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
-extern void *process_geo_layout(); /* Builds the preview's scene from geo layout D_80094C64 in its own pool and
+extern void *process_geo_layout();
+
+/* Builds the preview's scene from geo layout D_80094C64 in its own pool and
  * sets the camera viewport and a 30 degree perspective. */
 // PORT: returns the root node
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
