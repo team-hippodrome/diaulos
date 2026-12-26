@@ -14,6 +14,7 @@ import json, sys
 
 new, old = json.load(open(sys.argv[1])), json.load(open(sys.argv[2]))
 kept = dropped = 0
+absolute = set(old["absolute"]["provided"]) | set(new["absolute"]["provided"])
 for img, v in new.items():
     if img not in old:
         continue
@@ -30,6 +31,9 @@ for img, v in new.items():
                 od[fresh[0]] = a
     bounds = set(od.values()) | set(op.values())
     prov = dict(op)
+    for n, a in od.items():
+        prov.setdefault(n, a)  # a renamed label's new name too: gen_lift.py looks names up in "provided"
+    inside, split = {}, {}
     for name, addr in list(v["provided"].items()) + list(v["defined"].items()):
         if name in prov or name in od:
             continue
@@ -37,8 +41,17 @@ for img, v in new.items():
             prov[name] = addr  # a new name for an address the older map already cut at
         else:
             dropped += 1       # a new cut: left out (port code naming a D_<address> still splits there)
+            if name in v["provided"] and "D_%08X" % addr in absolute:
+                inside[name] = addr
+            elif name in v["provided"] and not name.startswith("D_"):
+                split[name] = addr
     kept += sum(1 for n in od if n not in v["defined"])
     v["defined"] = dict(od)
     v["provided"] = prov
+    # The decomp's name for an address the older map assigns outright (D_841951D1 = 0x841951d1): like that D_ name, it
+    # becomes an alias inside the storage around it and cuts nothing.
+    new["absolute"]["provided"].update(inside)
+    # The decomp's name for any other new cut: gen_lift.py cuts there if the port names it, like a D_<address> name.
+    v["split"] = split
 json.dump(new, open(sys.argv[1], "w"))
 print(f"older map's cuts kept ({kept} labels the newer map lacks); {dropped} new cuts left out")
