@@ -190,11 +190,11 @@
       "id": "damage.critical_damage",
       "category": "Damage",
       "title": "Critical-hit damage",
-      "question": "What does a critical hit double?",
+      "question": "How much harder does a critical hit land?",
       "options": [
-        { "id": "damage", "label": "The damage", "sets": ["stadium2", "crystal"],
+        { "id": "damage", "label": "Twice the damage", "sets": ["stadium2", "crystal"],
           "detail": "It does twice the damage." },
-        { "id": "level", "label": "The level", "sets": ["space_world_97"],
+        { "id": "level", "label": "Twice the level", "sets": ["space_world_97"],
           "detail": "Its damage is worked out with twice the user's level: a little less than double." },
         { "id": "half_more", "label": "1.5 times the damage", "sets": ["modern"],
           "detail": "Half as much again as an ordinary hit." }
