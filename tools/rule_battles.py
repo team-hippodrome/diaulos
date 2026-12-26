@@ -29,6 +29,7 @@ STUN_SPORE, HARDEN, BARRIER, SELFDESTRUCT, EXTREMESPEED, SPIKES = 78, 106, 112, 
 ICE_PUNCH, RAPID_SPIN, SING, SUBSTITUTE = 8, 229, 47, 164
 COUNTER, ROCK_SMASH, HI_JUMP_KICK = 68, 249, 136
 CLEFAIRY, EEVEE, MARILL, ACID = 35, 133, 183, 51
+CATERPIE = 10
 PIKACHU, GASTLY, UMBREON, SCIZOR, STEELIX, ONIX, TANGELA = 25, 92, 197, 212, 208, 95, 114
 FREEZE, BURN, PARALYSIS = 0x20, 0x10, 0x40
 NO_CRITICAL = dict(critical_roll=255)
@@ -293,14 +294,15 @@ CASES = {
         # (from the first Wrap on; the target may have been faster)
         "holds": lambda *p: all(2 <= len(b.executed(1)) <= 5 and set(b.executed(1)) == {WRAP}
                                 and 2 not in b.sides()[b.sides().index(1):] for b in p[:4])}),
-    # Sing meets a Substitute. Rock Smash next to Hi Jump Kick: 20 and 85, 40 and 100, 40 and 130.
+    # Sing meets a Substitute. Rock Smash next to Hi Jump Kick: 20 and 85, 40 and 100, 40 and 130
+    # (a Bug type resists them: nothing faints).
     "moves.numbers": ([Battle([RAPID_SPIN], [SPLASH], [FIRST], **NO_CRITICAL),
                        Battle([SPLASH, SING], [SUBSTITUTE, SPLASH], [FIRST, SECOND])]
-                      + [Battle([m], [SPLASH], [FIRST], species2=STEELIX, **NO_CRITICAL) for m in (ROCK_SMASH, HI_JUMP_KICK)], {
+                      + [Battle([m], [SPLASH], [FIRST], species2=CATERPIE, **NO_CRITICAL) for m in (ROCK_SMASH, HI_JUMP_KICK)], {
         "final": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
-        and damage(c) < damage(d) * .27,
+        and 0 < damage(c) < damage(d) * .27,
         "remakes": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
-        and damage(c) > damage(d) * .36,
+        and damage(c) > damage(d) * .36 > 0,
         "latest": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 1 and status(b.orders()[2], 2) != 0
         and damage(d) * .27 < damage(c) < damage(d) * .35}),
     # the first Tackle comes before Reflect
