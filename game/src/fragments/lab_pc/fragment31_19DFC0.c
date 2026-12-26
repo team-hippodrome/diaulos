@@ -41,7 +41,7 @@ void Input_SetRepeatController(s32 value);
 
 void func_8822AD4C(void) {
     if (D_88234660 != 0) {
-        func_88220AD0(0x17C, 0x11F);
+        func_88220AD0(US_JP(0x17C, 0x178), 0x11F);
     } else {
         Input_SetRepeatController(D_80087200);
         func_88001900();
@@ -188,7 +188,7 @@ extern void func_80047650(s32);
 
 void func_8822B2D8(void) {
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_880008B0(210, 257, 332);
+    func_880008B0(US_JP(210, 206), 257, 332);
     Font_ResetDrawState();
     Font_SetActive(4, 1);
     Font_DrawString(D_8800687C, 210, 235, ENTRY_DLG->title, 1);

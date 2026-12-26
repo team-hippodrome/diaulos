@@ -2,192 +2,33 @@
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
 #include "global.h"
 #include "fragment79.h"
-u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c (an animation curve's end frame, raw or host data)
 #include "port_endian.h"
+#include "24610.h"
+#include "641E0.h"
+#include "36300.h"
+#include "25080.h"
+#include "4420.h"
+#include "638E0.h"
+#include "3280.h"
+#include "3EA20.h"
+#include "3FBE0.h"
+#include "41B60.h"
 
-// Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-s32 ModelAnim_IsFinished(void*);
-void ModelAnim_SetFrame(u8*, s16);
+// Basis with normalized arg1 as row 1, rows 0 and 2 from cross products with the reference
+// vector (sin arg3, 0, cos arg3); scaled by arg4 and translated to arg2. Same body as Stadium 1 ParticleGfx_BuildDirectionMatrix
+// (src/fragments/particle_math/particle_math_261F90.c there); Vec3f_Normalize normalizes in place.
+extern void Vec3f_SetComponentsDuplicate(Vec3f *, f32, f32, f32);
 void Announcer_CommentOnBattleEnd(void);
-void ModelAnim_ResumeEventTrack(u8*);
-void BattleAnim_ReleaseOwnerEffectsExceptDig(ActivePokemon *);
-s32 BattleActor_GetSideIndex(ActivePokemon *);
-
-
-extern void BattleAnim_ResetSubCameraStages(void);
-extern void BattleAnim_ResetMainCameraStages();
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
-extern void BattleAnim_PrepareSoloActorForCamera(S1_unk_D_86002F34_00C *, ActivePokemon *);
-extern void BattleCam_LoadOrbitPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, BattleCameraController *arg2, s16 arg3);
-extern u8 *sActiveSnapshotPtr;
-extern void BattleSnapshot_SetDuration(s32);
-extern s32 sActiveCamStageIndex;
-extern void BattleCam_ApplyPresetWithFaintHeight(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s16 arg2);
-extern void BattleCam_UpdateOrbitAroundAnchor(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1);
-extern void BattleCam_ApplyRawOffsetPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s16 arg2);
-extern void BattleCam_InitArenaOverviewPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s16 arg2);
-extern void BattleActor_SetSplitAnimType(ActivePokemon *);
-// PORT: BattleActor_ShowModel is declared by the port (merge)
-extern void BattleActor_ResetStagePosition(ActivePokemon *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern void BattleCam_RestoreFullscreenViewport(void);
-extern void BattleCam_SetShakeAmplitude(f32 arg0);
-extern void BattleCam_UpdateOrbitFromSideFacing(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1);
-
-extern void BattleCam_DampenTargetHeight(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_37A6E0.c
-extern void BattleCam_UpdateOrbitFromSideFacing(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1);
-void BattleAnim_UpdateBurrowCamera(u8 *arg0, ActivePokemon *arg1) {
-    ((S1_unk_D_86002F34_00C *)arg0)->unk_24.fovy = 45.0f; // PORT: was *(f32 *)(arg0 + 0x2C), the N64 offset
-    BattleCam_DampenTargetHeight(arg0, arg1);
-    BattleCam_UpdateOrbitFromSideFacing(arg0, arg1);
-}
-
-extern void BattleCam_UpdateOrbitAroundAnchor(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1);
-void BattleAnim_UpdateDigEmergeCamera(u8 *arg0, void *arg1) {
-    ((S1_unk_D_86002F34_00C *)arg0)->unk_24.fovy = 45.0f; // PORT: was *(f32 *)(arg0 + 0x2C), the N64 offset
-    BattleCam_UpdateOrbitAroundAnchor(arg0, arg1);
-}
-
-extern void BattleCam_ApplyRawOffsetPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s16 arg2);
-extern void BattleCam_InitArenaOverviewPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s16 arg2);
-extern s32 sActiveCamStageIndex;
-void BattleAnim_InitArenaPresetCamera(u8 *arg0, void *arg1) {
-    sActiveCamController = BattleCam_GetController(arg0);
-    BattleCam_InitArenaOverviewPreset(arg0, arg1, sActiveCamController->unk_98);
-    sActiveCamController->stages[sActiveCamStageIndex].update = sCameraStageNoop;
-}
-
-void func_8411123C(u8 *arg0, s32 arg1) {}
-
-void BattleAnim_ResetMainCameraStages(void) {
-    s32 i;
-
-    for (i = 0; i < 7; i++) {
-        sMainCamController->stages[i].update = sCameraStageNoop;
-    }
-}
-
-void BattleAnim_ResetSubCameraStages(void) {
-    s32 i;
-
-    for (i = 0; i < 7; i++) {
-        sSubCamController->stages[i].update = sCameraStageNoop;
-    }
-}
-
-void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1) {
-    BattleCameraStepSet *temp_v0;
-
-    temp_v0 = &sCameraStageSetTable[arg1];
-    sMainCamController->stages[0].update = temp_v0->steps[0];
-    sMainCamController->stages[1].update = temp_v0->steps[1];
-    sMainCamController->stages[2].update = temp_v0->steps[2];
-    sMainCamController->stages[3].update = temp_v0->steps[3];
-    sMainCamController->stages[4].update = temp_v0->steps[4];
-    sMainCamController->stages[5].update = temp_v0->steps[5];
-    sMainCamController->stages[6].update = temp_v0->steps[6];
-    sMainCamController->stages[0].context = arg0;
-    sMainCamController->stages[1].context = arg0;
-    sMainCamController->stages[2].context = arg0;
-    sMainCamController->stages[3].context = arg0;
-    sMainCamController->stages[4].context = arg0;
-    sMainCamController->stages[5].context = arg0;
-    sMainCamController->stages[6].context = arg0;
-}
-
-void BattleAnim_SetSubCameraStageSet(ActivePokemon *arg0, s32 arg1) {
-    BattleCameraStepSet *temp_v0;
-
-    temp_v0 = &sCameraStageSetTable[arg1];
-    sSubCamController->stages[0].update = temp_v0->steps[0];
-    sSubCamController->stages[1].update = temp_v0->steps[1];
-    sSubCamController->stages[2].update = temp_v0->steps[2];
-    sSubCamController->stages[3].update = temp_v0->steps[3];
-    sSubCamController->stages[4].update = temp_v0->steps[4];
-    sSubCamController->stages[5].update = temp_v0->steps[5];
-    sSubCamController->stages[6].update = temp_v0->steps[6];
-    sSubCamController->stages[0].context = arg0;
-    sSubCamController->stages[1].context = arg0;
-    sSubCamController->stages[2].context = arg0;
-    sSubCamController->stages[3].context = arg0;
-    sSubCamController->stages[4].context = arg0;
-    sSubCamController->stages[5].context = arg0;
-    sSubCamController->stages[6].context = arg0;
-}
-
-extern Vec3f sAudioArenaOrigin;
-extern Vec3f sAudioReferencePoint;
-extern void Audio_SetSoundPosition(s32, f32, s32);
-extern u8 * sActiveSnapshotPtr;
-void BattleAnim_UpdateAudioProjections(S1_unk_D_86002F34_00C *arg0, S1_unk_D_86002F34_00C *arg1) { // PORT: typed cameras (eye / at were N64 offsets 168 / 180)
-    Vec3f origin = sAudioArenaOrigin;
-    Vec3f reference = sAudioReferencePoint;
-    f32 distance;
-    s16 angle;
-    s16 pitch;
-    f32 reference_distance;
-    s16 reference_angle;
-    s16 reference_pitch;
-    Port_XcheckCamera(1, &arg0->unk_24.fovy, &arg0->unk_60.eye.x, &arg0->unk_60.at.x);
-    Port_XcheckCamera(2, &arg1->unk_24.fovy, &arg1->unk_60.eye.x, &arg1->unk_60.at.x);
-    Vec3f_CalculateDistanceAngles((u8 *)&sSide0BattleActor->displayObject.unk_024, &arg0->unk_60.eye, &distance, &angle, &pitch);
-    Audio_SetSoundPosition(0, (f32)pitch, (s32)distance);
-    if (*(u16 *)((u8 *)sActiveSnapshotPtr + 4) == 34 || *(u16 *)((u8 *)sActiveSnapshotPtr + 4) == 101) {
-        if (sSubBattleCamera.unk_00.unk_01 & 16) {
-            Vec3f_CalculateDistanceAngles((u8 *)&sSide1BattleActor->displayObject.unk_024, &arg1->unk_60.eye, &distance, &angle, &pitch);
-        } else {
-            Vec3f_CalculateDistanceAngles((u8 *)&sSide1BattleActor->displayObject.unk_024, &arg0->unk_60.eye, &distance, &angle, &pitch);
-        }
-    } else {
-        Vec3f_CalculateDistanceAngles((u8 *)&sSide1BattleActor->displayObject.unk_024, &arg0->unk_60.eye, &distance, &angle, &pitch);
-    }
-    Audio_SetSoundPosition(1, (f32)pitch, (s32)distance);
-    if (sSubBattleCamera.unk_00.unk_01 & 16) {
-        Vec3f_CalculateDistanceAngles(&arg1->unk_60.at, &arg1->unk_60.eye, &distance, &angle, &pitch);
-        Vec3f_CalculateDistanceAngles(&origin, &reference, &reference_distance, &reference_angle, &reference_pitch);
-        pitch = reference_pitch - pitch;
-        Vec3f_CalculateDistanceAngles(&arg1->unk_60.eye, &reference, &distance, &reference_angle, &reference_pitch);
-        Audio_SetSoundPosition(2, (f32)pitch, (s32)distance);
-    } else {
-        Vec3f_CalculateDistanceAngles(&arg0->unk_60.at, &arg0->unk_60.eye, &distance, &angle, &pitch);
-        Vec3f_CalculateDistanceAngles(&origin, &reference, &reference_distance, &reference_angle, &reference_pitch);
-        pitch = reference_pitch - pitch;
-        Vec3f_CalculateDistanceAngles(&arg0->unk_60.eye, &reference, &distance, &reference_angle, &reference_pitch);
-        Audio_SetSoundPosition(2, (f32)pitch, (s32)distance);
-    }
-}
-
-extern s32 sActiveCamStageIndex;
-void BattleAnim_RunCameraStageCallbacks(S1_unk_D_86002F34_00C *arg0, S1_unk_D_86002F34_00C *arg1) { // PORT: typed cameras
-    for (sActiveCamStageIndex = 0; sActiveCamStageIndex < 7; sActiveCamStageIndex++) {
-        sMainCamController->stages[sActiveCamStageIndex].update(arg0, sMainCamController->stages[sActiveCamStageIndex].context);
-    }
-    for (sActiveCamStageIndex = 0; sActiveCamStageIndex < 7; sActiveCamStageIndex++) {
-        sSubCamController->stages[sActiveCamStageIndex].update(arg1, sSubCamController->stages[sActiveCamStageIndex].context);
-    }
-    BattleAnim_UpdateAudioProjections(arg0, arg1);
-}
-
-s32 BattleAnim_DispatchCameraLifecycle(s32 arg0, u8 *arg1, u8 *arg2) {
-    extern void BattleCam_AllocControllers(S1_unk_D_86002F34_00C *arg0, S1_unk_D_86002F34_00C *arg1);
-    extern void BattleAnim_RunCameraStageCallbacks(S1_unk_D_86002F34_00C *, S1_unk_D_86002F34_00C *);
-
-    switch (arg0) {
-    case 0:
-        BattleCam_AllocControllers(arg1, arg2);
-        break;
-    case 1:
-    case 2:
-        BattleAnim_RunCameraStageCallbacks(arg1, arg2);
-        break;
-    case 3:
-        BattleCam_ResetCameraPlanes(arg1, arg2);
-        break;
-    }
-    return 0;
-}
+u16 Port_ModelAnimEndFrame(const void *curve);
+extern unk_D_841849BC sMoveCameraPresetTable[];
+extern void Audio_PlayMoveSound(int, u32, s32, ...);
+extern void Port_XcheckVisualActorDone(unsigned side);
+extern u8 D_841849BA[];
+extern u8 D_841849B6[];
 
 // PORT: main_pool_alloc is declared in main_pool.h
+
+/* Allocates and zero-initializes both ActivePokemon runtime objects, binds their battle team pointers, and allocates sBattleSceneDebugState. */
 void BattleAnim_AllocateSideObjects(void) {
     sBattleActors[0] = main_pool_alloc(sizeof(ActivePokemon), 0); // PORT: was 2040 (0x7F8), the N64 size
     sBattleActors[1] = main_pool_alloc(sizeof(ActivePokemon), 0); // PORT: was 2040 (0x7F8), the N64 size
@@ -204,8 +45,9 @@ void BattleAnim_AllocateSideObjects(void) {
     sBattleSceneDebugState = main_pool_alloc(148, 0);
 }
 
-extern u16 sCamPresetPoolStandard[6];
 extern u32 Math_NextLcg(void);
+
+/* Resolves camera preset selector arg1 onto controller unk_98, randomly picking from preset pools for selectors 40 through 50. */
 void BattleAnim_SelectCameraPreset(BattleCameraController *arg0, u16 arg1) {
     s32 selector = arg1;
     switch (selector) {
@@ -224,7 +66,6 @@ void BattleAnim_SelectCameraPreset(BattleCameraController *arg0, u16 arg1) {
     }
 }
 
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
 // An explicit comparison-fixture clock jump must not alias an actor's cached
 // last-render stamp. Preserve animation/event frames and only invalidate the
 // update guards, symmetrically with the original reference driver.
@@ -239,6 +80,7 @@ void Port_XcheckInvalidateActorAnimationStamps(unsigned clock) {
     }
 }
 
+/* Resets the actor frame timer, clears the battle snapshot hold duration, and clears active actor model transform state. */
 void BattleAnim_FinishActorAction(ActivePokemon *arg0) {
     // Read-only presentation completion probe; callback reset alone is not an
     // effect-end boundary because particles and effect scripts can outlive it.
@@ -252,124 +94,135 @@ void BattleAnim_FinishActorAction(ActivePokemon *arg0) {
 }
 
 extern void BattleAnim_StopAllEffects(s32);
+
+/* Stops active move particle and sprite effects via effect-cleanup mode 1. */
 void BattleAnim_ClearActiveEffects(void) {
     BattleAnim_StopAllEffects(1);
 }
+
+/* Empty alignment padding stub following BattleAnim_ClearActiveEffects. */
 void func_84111C1C_padding(void) {}
 
 extern s32 Audio_FadeOutPlayer1Slow(void);
+
+/* Stops active move visual effects and starts a slow fade-out on audio player 1. */
 void BattleAnim_ClearEffectsAndFadeSfx(void) {
     (void)BattleAnim_StopAllEffects(1);
     (void)Audio_FadeOutPlayer1Slow();
 }
 
+/* Stops transient visual effects via effect-cleanup mode 0 without fading audio. */
 void BattleAnim_ClearTransientEffects(void) {
     BattleAnim_StopAllEffects(0);
 }
 
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-
+/* Returns 1 if the actor model has no event tracks or belongs to the nine species in sFullSleepAnimSpecies that use full sleep animations. */
 s32 BattleAnim_UsesFullSleepAnim(ActivePokemon *arg0) {
     u8 *result;
-    u8 *v0;
+    unk_func_800384C0 *v0;
 
     v0 = arg0->displayObject.unk_000.unk_0C;
     result = (u8 *)Port_ModelAnimationBank(v0, 0); // PORT: was a call through the asset's N64 +0x2C getter
-    if ((*(u8 *)(result + 5) - 1 < 0) || (BattleScene_U16ArrayContains(arg0->displayObject.modelId, (s32 *)sFullSleepAnimSpecies, 0x12) != 0)) { // PORT: the bank's eventCount (+5 on both)
+    if ((result[5] - 1 < 0) || (BattleScene_U16ArrayContains((u16) arg0->displayObject.modelId, sFullSleepAnimSpecies, 0x12) != 0)) { // PORT: the bank's eventCount (+5 on both)
         return 1;
     }
     return 0;
 }
 
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-
+/* Returns 1 if the actor model has no event tracks or belongs to the nine species in sSkipEventTrackSpecies whose event track frame updates are skipped. */
 s32 BattleAnim_ShouldSkipEventTrack(ActivePokemon *arg0) {
     u8 *result;
-    u8 *v0;
+    unk_func_800384C0 *v0;
 
     v0 = arg0->displayObject.unk_000.unk_0C;
     result = (u8 *)Port_ModelAnimationBank(v0, 0); // PORT: was a call through the asset's N64 +0x2C getter
-    if ((*(u8 *)(result + 5) - 1 < 0) || (BattleScene_U16ArrayContains(arg0->displayObject.modelId, (s32 *)sSkipEventTrackSpecies, 0x12) != 0)) { // PORT: the bank's eventCount (+5 on both)
+    if ((result[5] - 1 < 0) || (BattleScene_U16ArrayContains((u16) arg0->displayObject.modelId, sSkipEventTrackSpecies, 0x12) != 0)) { // PORT: the bank's eventCount (+5 on both)
         return 1;
     }
     return 0;
 }
 
+/* Sets the actor display object animation index from either the Substitute doll resource (model 0xFC) or the actor species resource. */
 void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1) {
     // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
     // PORT: a doll in place of a missing model is the actor's own, not Substitute's shared one
     if (arg0->unk_658 == 0xFC && arg0->displayObject.unk_000.unk_0C == PokeIcon_GetLoadedGeometry(sSubstituteModelContext)) {
-        ModelAnim_SetResourceAnimation(sSubstituteModelContext, arg0, arg1);
+        ModelAnim_SetResourceAnimation(sSubstituteModelContext, &arg0->displayObject, arg1);
     } else {
-        ModelAnim_SetResourceAnimation(arg0->unk_5C0, arg0, arg1);
+        ModelAnim_SetResourceAnimation(arg0->unk_5C0, &arg0->displayObject, arg1);
     }
 }
 
 extern void Audio_PlayVoiceCue(s32, s16, s16, s32, s32);
+
+/* Triggers the species voice cue for grounded or airborne pose and sets the actor animation frame to arg1. */
 void BattleAnim_SetActorFrameWithVoice(ActivePokemon *arg0, s32 arg1) {
     if ((arg0->displayObject.unk_024.y) == 0.0f) {
         Audio_PlayVoiceCue(BattleActor_GetSideIndex(arg0) & 0xFF, (arg0->displayObject.modelId), (arg0->displayObject.unk_040.unk_00), 0, arg1);
     } else {
         Audio_PlayVoiceCue(BattleActor_GetSideIndex(arg0) & 0xFF, (arg0->displayObject.modelId), (arg0->displayObject.unk_040.unk_00), 1, arg1);
     }
-    ModelAnim_SetFrame(arg0, (s16) arg1);
+    ModelAnim_SetFrame(&arg0->displayObject, (s16) arg1);
 }
 
 // PORT: ModelAnim_SetEventTrack is declared in port_types.h
 // PORT: the matching K&R form hides arg1, which the callers pass in a1 and ModelAnim_SetEventTrack reads from it
+
+/* Sets the actor facial/eyelid event track to arg1 unless the event track is currently paused. */
 void BattleAnim_SetActorEventTrack(ActivePokemon *arg0, s32 arg1) {
     if ((arg0->displayObject.unk_054.unk_02 & 1) == 0) {
-        ModelAnim_SetEventTrack(arg0, arg1);
+        ModelAnim_SetEventTrack(&arg0->displayObject, arg1);
     }
 }
 
-extern void ModelAnim_SetEventFrame(void *, s16);
-s32 BattleAnim_ShouldSkipEventTrack();
-
+/* Sets the actor event track frame to arg1 unless paused or skipped for the species. */
 void BattleAnim_SetActorEventFrame(ActivePokemon *arg0, s32 arg1) {
     if (!((arg0->displayObject.unk_054.unk_02) & 1) && (BattleAnim_ShouldSkipEventTrack(arg0) == 0)) {
-        ModelAnim_SetEventFrame(arg0, arg1);
+        ModelAnim_SetEventFrame(&arg0->displayObject, arg1);
     }
 }
 
-extern u8 *sActiveSnapshotPtr;
-extern s32 BattleAnim_UsesFullSleepAnim(ActivePokemon *);
-extern s32 BattleAnim_ShouldSkipEventTrack(ActivePokemon *);
 // PORT: ModelAnim_SetEventTrack is declared in port_types.h
 extern s32 ModelAnim_IsEventTrackDone();
+
+/* Detaches a completed actor event track when the Pokemon is neither paused, frozen, asleep, nor exempted by species. */
 void BattleAnim_ClearFinishedEventTrack(ActivePokemon *arg0) {
     u16 flags;
     if ((arg0->displayObject.unk_054.unk_02 & 1) != 0) return;
-    if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] == 32) return;
-    if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) return;
+    if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status == 32) return;
+    if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) != 0) return;
     if (BattleAnim_UsesFullSleepAnim(arg0) != 0) return;
     if (BattleAnim_ShouldSkipEventTrack(arg0) != 0) return;
     flags = arg0->unk_7F4;
     if ((flags & 2) == 0 && (flags & 1) == 0 &&
-        arg0->displayObject.unk_054.unk_04 != 0 && ModelAnim_IsEventTrackDone(arg0) != 0) {
-        ModelAnim_SetEventTrack(arg0, -1);
+        arg0->displayObject.unk_054.unk_04 != 0 && ModelAnim_IsEventTrackDone(&arg0->displayObject) != 0) {
+        ModelAnim_SetEventTrack(&arg0->displayObject, -1);
     }
 }
 
 s32 ModelAnim_IsEventTrackDone();
+
+/* Returns 1 if the actor has no active event track or its current event track has finished playing. */
 s32 BattleAnim_IsEventTrackComplete(ActivePokemon *arg0) {
     if ((arg0->displayObject.unk_054.unk_04) == 0) {
         return 1;
     }
-    if (ModelAnim_IsEventTrackDone(arg0) != 0) { // PORT: retail passes its a0 through (was called with no argument)
+    if (ModelAnim_IsEventTrackDone(&arg0->displayObject) != 0) { // PORT: retail passes its a0 through (was called with no argument)
         return 1;
     }
     return 0;
 }
 
 extern void func_8003EF60(u8 *arg0); // PORT: as defined in src/3EA20.c
+
 // PORT: retail passes its a0 (the actor) straight through to func_8003EF60, which sets bit 0 of the event-channel
 // flags. Declared (void) and called with no argument, the host set that bit at whatever address was left in rdi.
+/* Pauses the actor display object event track by setting its pause flag. */
 void BattleAnim_PauseActorEventTrack(ActivePokemon *arg0) {
-    func_8003EF60((u8 *)arg0);
+    func_8003EF60(arg0);
 }
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
+/* Plays a sleeping target hit reaction animation from frame 0, using animation 7 for Voltorb, Weezing, and Crobat or cue 254 otherwise. */
 void BattleAnim_PlaySleepingHitAnim(ActivePokemon *arg0) {
     s16 temp = arg0->displayObject.modelId;
     if (temp == 0x64) {
@@ -384,21 +237,23 @@ void BattleAnim_PlaySleepingHitAnim(ActivePokemon *arg0) {
     BattleAnim_SetActorFrameWithVoice(arg0, 0);
 }
 
+/* Empty per-actor post-update stub called every frame for both sides. */
 void func_841120A4(ActivePokemon *arg0) {}
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
+/* Starts cue record arg1 on the actor at a frame offset aligned so the animation finishes after arg2 frames. */
 void BattleAnim_PlayRecordAlignedFrame(ActivePokemon *arg0, s32 arg1, s32 arg2) {
     s32 temp_v0;
     temp_v0 = arg1 * 0x14;
-    BattleAnim_SetActorAnimation(arg0, *(u8 *)(arg0->animationRecords + temp_v0));
-    BattleAnim_SetActorEventTrack(arg0, *(s8 *)(arg0->animationRecords + temp_v0 + 1));
+    BattleAnim_SetActorAnimation(arg0, *(u8 *)(((u8 *)arg0->animationRecords) + temp_v0));
+    BattleAnim_SetActorEventTrack(arg0, *(s8 *)(((u8 *)arg0->animationRecords) + temp_v0 + 1));
     BattleAnim_SetActorFrameWithVoice(arg0, (Port_ModelAnimEndFrame(arg0->displayObject.unk_040.unk_04) * // PORT: end frames (raw BE curve data)
         ((arg2 / Port_ModelAnimEndFrame(arg0->displayObject.unk_040.unk_04)) + 1)) - arg2);
 }
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
+/* Plays cue record arg1 (animation and event track from unk_2D4) on the actor starting from frame 0. */
 void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1) { BattleAnim_SetActorAnimation(arg0, *(u8 *)((u8 *)arg0->animationRecords + arg1 * 0x14)); BattleAnim_SetActorEventTrack(arg0, *(s8 *)((u8 *)arg0->animationRecords + arg1 * 0x14 + 1)); BattleAnim_SetActorFrameWithVoice(arg0, 0); BattleAnim_SetActorEventFrame(arg0, 0); }
 
+/* Sets an actor display object animation ID, event track ID, and both animation and event track frames to frame. */
 void BattleAnim_SetAnimationAndFrame(ActivePokemon *arg0, s32 animation, s32 event, s32 frame) {
     BattleAnim_SetActorAnimation(arg0, animation);
     BattleAnim_SetActorEventTrack(arg0, event);
@@ -413,83 +268,91 @@ void BattleAnim_PlayActorCueAtFrame(ActivePokemon *arg0, s32 arg1, s32 arg2) {
     BattleAnim_SetActorFrameWithVoice(arg0, arg2);
     BattleAnim_SetActorEventFrame(arg0, arg2);
 }
-/* mkdraft:BattleAnim_PlayActorCueAtFrame end */
 
+/* Resumes an actor event track, re-enables model animation playback flag 0x20, and clears the active event track. */
 void BattleAnim_ResumeActorAnimation(ActivePokemon *arg0) {
-    ModelAnim_ResumeEventTrack(arg0);
+    ModelAnim_ResumeEventTrack(&arg0->displayObject);
     arg0->displayObject.unk_000.unk_02 = arg0->displayObject.unk_000.unk_02 | 0x20;
-    ModelAnim_SetEventTrack(arg0, -1);
-    ModelAnim_SetEventFrame(arg0, 0);
+    ModelAnim_SetEventTrack(&arg0->displayObject, -1);
+    ModelAnim_SetEventFrame(&arg0->displayObject, 0);
 }
 
-extern s32 BattleAnim_UsesFullSleepAnim(ActivePokemon *);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
-void BattleAnim_StartSleepAnimation(ActivePokemon *arg0) { if (BattleAnim_UsesFullSleepAnim(arg0) != 0) { BattleAnim_PlayActorCueRecord(arg0, 0x105); } else { arg0->unk_7F4 |= 1; BattleAnim_SetActorEventTrack(arg0, *(u8 *)(arg0->animationRecords + 0x1465)); } }
+/* Starts the sleep cue (record 261) on the actor, playing the full animation for exempted species or only the eyelid event track otherwise. */
+void BattleAnim_StartSleepAnimation(ActivePokemon *arg0) {
+    if (BattleAnim_UsesFullSleepAnim(arg0) != 0) {
+        BattleAnim_PlayActorCueRecord(arg0, 0x105);
+    } else {
+        arg0->unk_7F4 |= 1;
+        BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[261].unk_01);
+    }
+}
 
 /* mkdraft:BattleAnim_ApplySleepPose begin */
 void BattleAnim_ApplySleepPose(ActivePokemon *arg0) {
     if (BattleAnim_UsesFullSleepAnim(arg0) != 0) {
-        BattleAnim_SetActorAnimation(arg0, *(u8 *)(arg0->animationRecords + 0x1464));
+        BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[261].unk_00);
         if (arg0->displayObject.modelId == 0x6E) {
-            BattleAnim_SetActorEventTrack(arg0, *(s8 *)(arg0->animationRecords + 0x1465));
-            if (*(s8 *)(arg0->animationRecords + 0x1465) >= 0) {
-                BattleAnim_SetActorEventFrame(arg0, arg0->displayObject.unk_054.unk_04->unk_0A - 1);
+            BattleAnim_SetActorEventTrack(arg0, arg0->animationRecords[261].unk_01);
+            if (arg0->animationRecords[261].unk_01 >= 0) {
+                BattleAnim_SetActorEventFrame(arg0, (arg0->displayObject.unk_054.unk_04)->unk_0A - 1);
             }
         }
-        if (ModelAnim_IsFinished(arg0) != 0) {
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
             BattleAnim_SetActorFrameWithVoice(arg0, 0);
         }
     } else {
         arg0->unk_7F4 |= 1;
-        BattleAnim_SetActorAnimation(arg0, *(u8 *)(arg0->animationRecords + 0x1464));
-        BattleAnim_SetActorEventTrack(arg0, *(s8 *)(arg0->animationRecords + 0x1465));
-        if (*(s8 *)(arg0->animationRecords + 0x1465) >= 0) {
-            BattleAnim_SetActorEventFrame(arg0, arg0->displayObject.unk_054.unk_04->unk_0A - 1);
+        BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[261].unk_00);
+        BattleAnim_SetActorEventTrack(arg0, arg0->animationRecords[261].unk_01);
+        if (arg0->animationRecords[261].unk_01 >= 0) {
+            BattleAnim_SetActorEventFrame(arg0, (arg0->displayObject.unk_054.unk_04)->unk_0A - 1);
         }
     }
 }
-/* mkdraft:BattleAnim_ApplySleepPose end */
 
-s32 BattleAnim_LoopFullSleepAnim(ActivePokemon *arg0) { if (BattleAnim_UsesFullSleepAnim(arg0)) { if (ModelAnim_IsFinished(arg0) != 0) { BattleAnim_SetActorFrameWithVoice(arg0, 0); } return 0; } return 0; }
+/* Rewinds the sleep animation to frame 0 when finished for species that use a full-body sleep animation. */
+s32 BattleAnim_LoopFullSleepAnim(ActivePokemon *arg0) { if (BattleAnim_UsesFullSleepAnim(arg0)) { if (ModelAnim_IsFinished(&arg0->displayObject) != 0) { BattleAnim_SetActorFrameWithVoice(arg0, 0); } return 0; } return 0; }
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-
+/* Freezes the actor in place on its freeze frame (0 for sFreezeFrameZeroSpecies species or Substitute, 6 otherwise), clearing playback flag 0x20 and pausing event tracks. */
 void BattleAnim_ApplyFreezePose(ActivePokemon *arg0) {
-        if (arg0->displayObject.modelId == 0xFC) {
-        BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[0x139C]);
-        BattleAnim_SetActorFrameWithVoice(arg0, 0);
-        arg0->displayObject.unk_000.unk_02 &= 0xFFDF;
+    ActivePokemon *self = arg0;
+    if (self->displayObject.modelId == 0xFC) {
+        BattleAnim_SetActorAnimation(self, (self->animationRecords)[251].unk_00);
+        BattleAnim_SetActorFrameWithVoice(self, 0);
+        self->displayObject.unk_000.unk_02 &= 0xFFDF;
         BattleAnim_PauseActorEventTrack(arg0);
-        arg0->unk_7F4 |= 2;
+        self->unk_7F4 |= 2;
         return;
     }
-    BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[0x13D8]);
-    BattleAnim_SetActorEventTrack(arg0, arg0->animationRecords[0x13D9]);
-    if (BattleScene_U16ArrayContains(arg0->displayObject.modelId, sFreezeFrameZeroSpecies, 10) != 0) {
-        BattleAnim_SetActorFrameWithVoice(arg0, 0);
-        BattleAnim_SetActorEventFrame(arg0, 0);
+    BattleAnim_SetActorAnimation(self, (self->animationRecords)[254].unk_00);
+    BattleAnim_SetActorEventTrack(self, (u8)self->animationRecords[254].unk_01);
+    if (BattleScene_U16ArrayContains((u16) self->displayObject.modelId, sFreezeFrameZeroSpecies, 10) != 0) {
+        BattleAnim_SetActorFrameWithVoice(self, 0);
+        BattleAnim_SetActorEventFrame(self, 0);
     } else {
-        BattleAnim_SetActorFrameWithVoice(arg0, 6);
-        BattleAnim_SetActorEventFrame(arg0, 6);
+        BattleAnim_SetActorFrameWithVoice(self, 6);
+        BattleAnim_SetActorEventFrame(self, 6);
     }
-    arg0->displayObject.unk_000.unk_02 &= 0xFFDF;
+    self->displayObject.unk_000.unk_02 &= 0xFFDF;
     BattleAnim_PauseActorEventTrack(arg0);
-    arg0->unk_7F4 |= 2;
+    self->unk_7F4 |= 2;
 }
 
-
+/* Sets bit 0 of sActiveSnapshotPtr->flags to notify the battle engine that the current animation reached its primary synchronization point. */
 void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0) {
-    sActiveSnapshotPtr[1] |= 1;
+    sActiveSnapshotPtr->flags |= 1;
 }
 
+/* Sets bit 2 of sActiveSnapshotPtr->flags to notify the battle engine that the current animation reached its secondary synchronization point. */
 void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0) {
-    sActiveSnapshotPtr[1] |= 4;
+    sActiveSnapshotPtr->flags |= 4;
 }
 
+/* Empty stub function. */
 void func_8411259C(void) {
 }
 
+/* Clears all seven presentation callback slots on an actor to the empty callback stub sActorCallbackNoop. */
 void BattleAnim_ResetActorCallbacks(ActivePokemon *arg0) {
     s32 i;
 
@@ -512,7 +375,7 @@ void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1) {
     // then turns into the target. Moves with yet other sets (SUBSTITUTE 11, CURSE, BIDE, BEAT UP) are revealed when
     // their "used" message comes up (BattleSnapshot_DequeueNext).
     if (arg1 == 2 || arg1 == 6 || arg1 == 7 || arg1 == 8 || arg1 == 13 || arg1 == 15) {
-        Port_EnhMovePresented(arg0 == sSide0BattleActor ? 0 : 1, sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0);
+        Port_EnhMovePresented(arg0 == sSide0BattleActor ? 0 : 1, ((u8 *)sActiveSnapshotPtr) ? sActiveSnapshotPtr->moveId : 0);
     }
 
     temp_v0 = &sActorCallbackSetTable[arg1];
@@ -525,6 +388,7 @@ void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1) {
     arg0->callbacks[6] = temp_v0->steps[6];
 }
 
+/* Executes all seven active presentation callbacks on actor arg0 in order and increments the actor frame counter unk_7E8. */
 void BattleAnim_RunObjectCallbacks(ActivePokemon *arg0) {
     for (sActiveActorCallbackSlot = 0; sActiveActorCallbackSlot < 7; sActiveActorCallbackSlot++) {
         arg0->callbacks[sActiveActorCallbackSlot](arg0);
@@ -532,31 +396,32 @@ void BattleAnim_RunObjectCallbacks(ActivePokemon *arg0) {
     (arg0->unk_7E8)++;
 }
 
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleAnim_ResetActorCallbacks(ActivePokemon *);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
+/* Clears the opposing actor's callbacks and resets it to its idle animation cue (record 251). */
 void BattleAnim_ResetOpponentToIdle(ActivePokemon *arg0) {
     BattleAnim_ResetActorCallbacks(BattleActor_GetOpponent(arg0));
     BattleAnim_PlayActorCueRecord(BattleActor_GetOpponent(arg0), 0xFB);
 }
 
+/* Copies species camera/bounding dimensions and resting height from the loaded species metrics record arg0->unk_664 onto actor fields. */
 void BattleAnim_CopySpeciesMetrics(ActivePokemon *arg0) {
-    void *temp_v0;
+    unk_D_84193E38 *temp_v0;
 
     temp_v0 = (arg0->unk_664);
-    (arg0->unk_644) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0x20)));
-    (arg0->unk_640) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0x1C)));
-    (arg0->unk_654) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0xC)));
-    (arg0->unk_64C) = (f32) (*(f32 *)((u8 *)(temp_v0) + (4)));
-    (arg0->unk_650) = (f32) (*(f32 *)((u8 *)(temp_v0) + (8)));
-    (arg0->unk_654) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0xC)));
-    (arg0->unk_634) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0x10)));
-    (arg0->unk_638) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0x14)));
-    (arg0->unk_63C) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0x18)));
-    (arg0->unk_648) = (f32) (*(f32 *)((u8 *)(temp_v0) + (0x14)));
+    (arg0->unk_644) = temp_v0->unk_20;
+    (arg0->unk_640) = temp_v0->unk_1C;
+    (arg0->unk_654) = temp_v0->unk_0C;
+    (arg0->unk_64C) = temp_v0->unk_04;
+    (arg0->unk_650) = temp_v0->unk_08;
+    (arg0->unk_654) = temp_v0->unk_0C;
+    (arg0->unk_634) = temp_v0->unk_10;
+    (arg0->unk_638) = temp_v0->unk_14;
+    (arg0->unk_63C) = temp_v0->unk_18;
+    (arg0->unk_648) = temp_v0->unk_14;
 }
 
 extern void Dma_ReadRomChunks(u8 *, u8 *, u8 *, s32);
+
+/* DMAs the 5600-byte move-animation cue table for species arg0->unk_658 from ROM into the actor side's slot in sSpeciesCueTableBuffer. */
 void BattleAnim_LoadModelResource(ActivePokemon *arg0) {
     u8 *start;
     u8 *end;
@@ -565,9 +430,10 @@ void BattleAnim_LoadModelResource(ActivePokemon *arg0) {
     start = (u8 *)(entry[0] + *(s32 *)(sSpeciesCueArchive + 4));
     end = start + entry[1];
     Dma_ReadRomChunks(sSpeciesCueTableBuffer + BattleActor_GetSideIndex(arg0) * 5600, start, end, 0);
-    arg0->animationRecords = sSpeciesCueTableBuffer + BattleActor_GetSideIndex(arg0) * 5600;
+    arg0->animationRecords = (unk_D_84191210 *)(sSpeciesCueTableBuffer + BattleActor_GetSideIndex(arg0) * 5600);
 }
 
+/* Wrapper that loads the species animation cue table during initial actor setup. */
 void BattleAnim_LoadInitialCueTable(ActivePokemon *arg0) {
     BattleAnim_LoadModelResource(arg0);
 }
@@ -576,14 +442,13 @@ void BattleAnim_LoadInitialCueTable(ActivePokemon *arg0) {
 // PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-extern void SceneObject_SetModelVariant(u8 *, s32, u16);
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-extern u8 *sActiveSnapshotPtr;
 
+/* Attaches and initializes both hidden afterimage display objects for an actor during initial battle setup. */
 void BattleAnim_InitActorAfterimages(ActivePokemon *arg0) {
     s32 index;
     s32 i;
-    u8 *elem;
+    S1_unk_D_86002F58_004_000 *elem;
 
     for (i = 0; i < 2; i++) {
         elem = (u8 *)&arg0->afterimages[i].displayObject;
@@ -591,12 +456,13 @@ void BattleAnim_InitActorAfterimages(ActivePokemon *arg0) {
         ModelRenderer_ClearDisplayObject(elem);
         Model_InitDisplayObject(elem, 0, arg0->unk_658, PokeIcon_GetLoadedGeometry(arg0->unk_5C0));
         index = BattleActor_GetSideIndex(arg0);
-        SceneObject_SetModelVariant(arg0, arg0->displayObject.modelId, *(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x14));
+        SceneObject_SetModelVariant(&arg0->displayObject, arg0->displayObject.modelId, *(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x14));
         ModelAnim_SetResourceAnimation(arg0->unk_5C0, elem, 0); // PORT: elem was cast to s32
-        *(u8 *)(elem + 2) &= ~0x40;
-        *(u8 *)(elem + 1) &= ~1;
+        elem->unk_000.unk_02 &= ~0x40;
+        elem->unk_000.unk_01 &= ~1;
     }
 }
+
 /* mkdraft:BattleAnim_InitActorAfterimages end */
 
 // PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
@@ -604,8 +470,8 @@ void BattleAnim_InitActorAfterimages(ActivePokemon *arg0) {
 extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-extern void SceneObject_SetModelVariant(u8 *, s32, u16);
-extern u8 * sActiveSnapshotPtr;
+
+/* Attaches an actor display object to the model renderer, initializes its species model and DV variant, and starts idle cue 251. */
 void BattleAnim_AttachActorModel(ActivePokemon *arg0, S1_unk_D_86002F58_004_000 *arg1, s16 arg2) {
     s32 index;
     ModelRenderer_AttachDisplayObject((u8 *)arg1);
@@ -613,13 +479,12 @@ void BattleAnim_AttachActorModel(ActivePokemon *arg0, S1_unk_D_86002F58_004_000 
     Model_InitDisplayObject((u8 *)arg1, arg2, arg0->unk_658, PokeIcon_GetLoadedGeometry(arg0->unk_5C0));
     index = BattleActor_GetSideIndex(arg0);
     SceneObject_SetModelVariant((u8 *)arg1, arg1->modelId, *(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x14));
-    ModelAnim_SetResourceAnimation(arg0->unk_5C0, (u8 *)arg1, *(u8 *)(arg0->animationRecords + 0x139C));
-    ModelAnim_SetEventTrack((u8 *)arg1, *(u8 *)(arg0->animationRecords + 0x139D));
+    ModelAnim_SetResourceAnimation(arg0->unk_5C0, (u8 *)arg1, *(u8 *)(((u8 *)arg0->animationRecords) + 0x139C));
+    ModelAnim_SetEventTrack((u8 *)arg1, *(u8 *)(((u8 *)arg0->animationRecords) + 0x139D));
 }
 
-void BattleAnim_InitActorDisplayModel(ActivePokemon *arg0, s16 arg1, void *arg2) { // PORT: arg2 is the geometry pointer (was s32)
-    extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-    extern void SceneObject_SetModelVariant(u8 *, s32, u16);
+/* Initializes an actor's already-attached display object with model ID arg1, geometry arg2, and its side's DV color variant. */
+void BattleAnim_InitActorDisplayModel(ActivePokemon *arg0, s16 arg1, void *arg2) {
     s32 index;
 
     Model_InitDisplayObject(arg0, 0, arg1, arg2);
@@ -631,14 +496,13 @@ void BattleAnim_InitActorDisplayModel(ActivePokemon *arg0, s16 arg1, void *arg2)
 /* mkdraft:BattleAnim_RefreshActorAfterimages begin */
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-extern void SceneObject_SetModelVariant(u8 *, s32, u16);
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-extern u8 *sActiveSnapshotPtr;
 
+/* Reinitializes both afterimage display objects with the actor's newly loaded species model and DV variant while keeping them hidden. */
 void BattleAnim_RefreshActorAfterimages(ActivePokemon *arg0) {
     s32 index;
     s32 i;
-    u8 *elem;
+    S1_unk_D_86002F58_004_000 *elem;
 
     for (i = 0; i < 2; i++) {
         elem = (u8 *)&arg0->afterimages[i].displayObject;
@@ -648,22 +512,21 @@ void BattleAnim_RefreshActorAfterimages(ActivePokemon *arg0) {
         SceneObject_SetModelVariant(elem, arg0->displayObject.modelId, *(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x14));
         ModelAnim_SetFrame(elem, 0);
         ModelAnim_SetResourceAnimation(arg0->unk_5C0, elem, 0); // PORT: elem was cast to s32
-        *(u8 *)(elem + 2) &= ~0x40;
-        *(u8 *)(elem + 1) &= ~1;
+        elem->unk_000.unk_02 &= ~0x40;
+        elem->unk_000.unk_01 &= ~1;
     }
 }
-/* mkdraft:BattleAnim_RefreshActorAfterimages end */
 
+/* Wrapper that reloads the species animation cue table when switching between normal and Substitute models. */
 void BattleAnim_ReloadModelCueTable(ActivePokemon *arg0) {
     BattleAnim_LoadModelResource(arg0);
 }
 
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
-extern void BattleAnim_HideOwnerStatusEffect(ActivePokemon *, s32);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern u8 * sActiveSnapshotPtr;
+
+/* Swaps an actor's display model to the Substitute doll (model 252) unless Diglett/Dugtrio is underground, hiding active status VFX. */
 void BattleAnim_LoadSpecialModel(ActivePokemon *arg0) {
-    if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) != 0) {
+    if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 4) != 0) {
         if (arg0->unk_658 == 50 || arg0->unk_658 == 51) {
             return;
         }
@@ -677,21 +540,19 @@ void BattleAnim_LoadSpecialModel(ActivePokemon *arg0) {
         BattleAnim_PlayActorCueRecord(arg0, 251);
         BattleAnim_CopySpeciesMetrics(arg0);
         func_841242C0();
-        if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] == 0x20) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status == 0x20) {
             BattleAnim_HideOwnerStatusEffect(arg0, 1);
         }
-        if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) {
+        if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) != 0) {
             BattleAnim_HideOwnerStatusEffect(arg0, 2);
         }
         arg0->unk_7EA = 0;
     }
 }
 
-extern void BattleAnim_ShowOwnerStatusEffect(ActivePokemon *, s32);
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleActor_ResetStagePosition(ActivePokemon *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 * sActiveSnapshotPtr;
+
+/* Restores an actor's display model from Substitute back to its active species unk_65C and restores active status VFX. */
 void BattleAnim_RefreshSpeciesModel(ActivePokemon *arg0) {
     if (arg0->unk_65C == arg0->unk_658) return;
     arg0->unk_658 = arg0->unk_65C;
@@ -704,27 +565,27 @@ void BattleAnim_RefreshSpeciesModel(ActivePokemon *arg0) {
     BattleAnim_CopySpeciesMetrics(arg0);
     func_841242C0();
     BattleActor_ResetStagePosition(arg0);
-    if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] == 32) BattleAnim_ShowOwnerStatusEffect(arg0, 1);
-    if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_ShowOwnerStatusEffect(arg0, 2);
+    if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status == 32) BattleAnim_ShowOwnerStatusEffect(arg0, 1);
+    if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) != 0) BattleAnim_ShowOwnerStatusEffect(arg0, 2);
     arg0->unk_7EA = 0;
     arg0->unk_7F4 = 0;
 }
 
-extern void BattleAnim_RefreshSpeciesModel();
+/* Synchronizes both active Pokemon models with their snapshot Substitute flags, showing the doll or real species for each side. */
 void BattleAnim_SyncBothSubstituteModels(void) {
-    if ((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (0x12))) & 1) {
+    if ((sActiveSnapshotPtr->sides[0].flags) & BATTLE_SNAPSHOT_SIDE_FLAG_SUBSTITUTE) {
         BattleAnim_LoadSpecialModel(sSide0BattleActor);
     } else {
         BattleAnim_RefreshSpeciesModel(sSide0BattleActor);
     }
-    if ((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (0x22))) & 1) {
+    if ((sActiveSnapshotPtr->sides[1].flags) & BATTLE_SNAPSHOT_SIDE_FLAG_SUBSTITUTE) {
         BattleAnim_LoadSpecialModel(sSide1BattleActor);
         return;
     }
     BattleAnim_RefreshSpeciesModel(sSide1BattleActor);
 }
 
-extern void BattleAnim_RefreshSpeciesModel();
+/* Synchronizes actor arg0's model with the acting side's snapshot Substitute flag. */
 void BattleAnim_SyncActiveSubstituteModel(ActivePokemon *arg0) {
 // PORT: BattleDispatch_GetActorBySide is declared by the port (merge)
     s32 index;
@@ -737,7 +598,7 @@ void BattleAnim_SyncActiveSubstituteModel(ActivePokemon *arg0) {
     BattleAnim_RefreshSpeciesModel(arg0);
 }
 
-
+/* Restores actor arg0 to its real species model if it is currently displaying the Substitute doll (model 0xFC). */
 void BattleAnim_RestoreFromSubstitute(ActivePokemon *arg0) {
     if ((arg0->displayObject.modelId) == 0xFC) {
         BattleAnim_RefreshSpeciesModel(arg0);
@@ -745,14 +606,13 @@ void BattleAnim_RestoreFromSubstitute(ActivePokemon *arg0) {
 }
 
 // PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
-extern void BattleThumbnail_RefreshActor(S1_unk_D_86002F34_00C *, ActivePokemon *);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleActor_ResetStagePosition(ActivePokemon *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
+
+/* Unconditionally rebuilds an actor's display model, cues, species tables, camera alignment, and afterimages for species unk_65C. */
 void BattleAnim_RebuildSpeciesModel(ActivePokemon *arg0) {
     arg0->unk_658 = arg0->unk_65C;
     BattleAnim_ReloadModelCueTable(arg0);
     BattleAnim_LoadSpeciesTableRecords(arg0);
-    ModelRenderer_ClearDisplayObject(arg0);
+    ModelRenderer_ClearDisplayObject(&arg0->displayObject);
     BattleAnim_InitActorDisplayModel(arg0, arg0->unk_658, PokeIcon_GetLoadedGeometry(arg0->unk_5C0));
     if (arg0->unk_658 == 0x32 || arg0->unk_658 == 0x33) {
         arg0->displayObject.unk_000.unk_02 &= 0xFFBF;
@@ -772,19 +632,24 @@ void BattleAnim_RebuildSpeciesModel(ActivePokemon *arg0) {
 }
 
 // PORT: SceneLoader_RequestModelLoad is declared in port_types.h
-void BattleAnim_RequestSpeciesModelLoad(u8 *arg0, u16 arg1, Func80041FA0State arg2, s32 arg3) {
+
+/* Forwards an asynchronous species model load request with color/shiny parameters to the scene loader. */
+void BattleAnim_RequestSpeciesModelLoad(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 arg3) {
     SceneLoader_RequestModelLoad(arg0, arg1, arg2, arg3);
 }
 
-void BattleAnim_SetActorCameraDataPtr(ActivePokemon *arg0, u8 *arg1) { // PORT: arg1 is a pointer (was s32)
+/* Assigns the loaded 0x20-byte species camera-offset table pointer to arg0->unk_678. */
+void BattleAnim_SetActorCameraDataPtr(ActivePokemon *arg0, unk_D_84193DF8 *arg1) { // PORT: arg1 is a pointer (was s32)
     arg0->unk_678 = arg1;
 }
 
-void BattleAnim_SetActorMetricsDataPtr(ActivePokemon *arg0, u8 *arg1) { // PORT: arg1 is a pointer (was s32)
+/* Assigns the loaded 0x30-byte species model metrics table pointer to arg0->unk_664. */
+void BattleAnim_SetActorMetricsDataPtr(ActivePokemon *arg0, unk_D_84193E38 *arg1) { // PORT: arg1 is a pointer (was s32)
     arg0->unk_664 = arg1;
 }
 
-void BattleAnim_SetActorAuxDataPtr(ActivePokemon *arg0, u8 *arg1) { // PORT: arg1 is a pointer (was s32)
+/* Assigns the loaded 0x20-byte species auxiliary camera/entry table pointer to arg0->unk_668. */
+void BattleAnim_SetActorAuxDataPtr(ActivePokemon *arg0, unk_D_84193E98 *arg1) { // PORT: arg1 is a pointer (was s32)
     arg0->unk_668 = arg1;
 }
 
@@ -793,10 +658,6 @@ void BattleAnim_SetActorAuxDataPtr(ActivePokemon *arg0, u8 *arg1) { // PORT: arg
 extern u8 _gp;
 extern u8 D_49B780[];
 extern void Dma_ReadRomChunks(u8 *, u8 *, u8 *, s32);
-extern void BattleAnim_SetActorCameraDataPtr(ActivePokemon *, u8 *);
-extern void BattleAnim_SetActorMetricsDataPtr(ActivePokemon *, u8 *);
-extern void BattleAnim_SetActorAuxDataPtr(ActivePokemon *, u8 *);
-
 
 // PORT: the per-species battle records BattleAnim_LoadSpeciesTableRecords copies from ROM stay big-endian; these swap the fields the
 // battle reads (the others are left as stored).
@@ -804,15 +665,18 @@ static void Port_SwapSpeciesOffsets(u8 *p) { // 0x20 (unk_678): f32 x, y, z, 0xC
     Port_SwapWords(p, 4);
     Port_SwapHalves(p + 0x10, 2);
 }
+
 static void Port_SwapSpeciesScales(u8 *p) { // 0x30 (unk_664): f32 words
     Port_SwapWords(p, 12);
 }
+
 static void Port_SwapSpeciesE98(u8 *p) { // 0x20 (unk_668): s16 0, 2; f32 4, 8, 0xC; s16 0x10, 0x12
     Port_SwapHalves(p, 2);
     Port_SwapWords(p + 4, 3);
     Port_SwapHalves(p + 0x10, 2);
 }
 
+/* DMAs four per-species ROM tables (anchor VFX 0x50, camera 0x20, metrics 0x30, and side-mirrored aux 0x20) for actor unk_658. */
 void BattleAnim_LoadSpeciesTableRecords(ActivePokemon *arg0) {
     u8 *p1;
     u8 *e1;
@@ -837,39 +701,40 @@ void BattleAnim_LoadSpeciesTableRecords(ActivePokemon *arg0) {
     p3 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((arg0->unk_658 * 0x20 - 0x20) + &_gp)) & 0xFFFFFF)));
     p4 = (u8 *)((s32)&D_49B780 - (0 - (((s32)((arg0->unk_658 * 0x50 - 0x50) + &D_8970)) & 0xFFFFFF)));
     if (arg0 == sSide0BattleActor) {
-        Dma_ReadRomChunks(sSpeciesSpecialCueAnchors + BattleActor_GetSideIndex(arg0) * 0x50, p4, p4 + 0x50, 0);
-        Dma_ReadRomChunks(sSpeciesCloseUpCamData + BattleActor_GetSideIndex(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(sSpeciesCloseUpCamData + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
-        Dma_ReadRomChunks(sSpeciesMetricsData + BattleActor_GetSideIndex(arg0) * 0x30, p1, p1 + 0x30, 0); Port_SwapSpeciesScales(sSpeciesMetricsData + BattleActor_GetSideIndex(arg0) * 0x30); // PORT
+        Dma_ReadRomChunks(((u8 *)sSpeciesSpecialCueAnchors) + BattleActor_GetSideIndex(arg0) * 0x50, p4, p4 + 0x50, 0);
+        Dma_ReadRomChunks(((u8 *)sSpeciesCloseUpCamData) + BattleActor_GetSideIndex(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(((u8 *)sSpeciesCloseUpCamData) + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
+        Dma_ReadRomChunks(((u8 *)sSpeciesMetricsData) + BattleActor_GetSideIndex(arg0) * 0x30, p1, p1 + 0x30, 0); Port_SwapSpeciesScales(((u8 *)sSpeciesMetricsData) + BattleActor_GetSideIndex(arg0) * 0x30); // PORT
         if (arg0->unk_658 != 0xFC || arg0->unk_65C == 0xFC) { // PORT: or a doll in place of a missing model
-            Dma_ReadRomChunks(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
+            Dma_ReadRomChunks(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
         }
     } else {
-        Dma_ReadRomChunks(sSpeciesSpecialCueAnchors + BattleActor_GetSideIndex(arg0) * 0x50, p4, p4 + 0x50, 0);
-        Dma_ReadRomChunks(sSpeciesCloseUpCamData + BattleActor_GetSideIndex(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(sSpeciesCloseUpCamData + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
-        Dma_ReadRomChunks(sSpeciesMetricsData + BattleActor_GetSideIndex(arg0) * 0x30, p1, p1 + 0x30, 0); Port_SwapSpeciesScales(sSpeciesMetricsData + BattleActor_GetSideIndex(arg0) * 0x30); // PORT
+        Dma_ReadRomChunks(((u8 *)sSpeciesSpecialCueAnchors) + BattleActor_GetSideIndex(arg0) * 0x50, p4, p4 + 0x50, 0);
+        Dma_ReadRomChunks(((u8 *)sSpeciesCloseUpCamData) + BattleActor_GetSideIndex(arg0) * 0x20, p3, p3 + 0x20, 0); Port_SwapSpeciesOffsets(((u8 *)sSpeciesCloseUpCamData) + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
+        Dma_ReadRomChunks(((u8 *)sSpeciesMetricsData) + BattleActor_GetSideIndex(arg0) * 0x30, p1, p1 + 0x30, 0); Port_SwapSpeciesScales(((u8 *)sSpeciesMetricsData) + BattleActor_GetSideIndex(arg0) * 0x30); // PORT
         if (arg0->unk_658 != 0xFC || arg0->unk_65C == 0xFC) { // PORT: as above
-            Dma_ReadRomChunks(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
-            *(f32 *)(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20 + 8) *= -1.0f;
-            *(s16 *)(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20 + 2) *= -1;
-            if (*(s16 *)(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20 + 0x12) /* PORT: D_84193EAA is an N64 alias */ != 0x200) {
-                p2 = (u8 *)((((s32)((*(s16 *)(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20 + 0x12) /* PORT: D_84193EAA is an N64 alias */ * 0x20 - 0x40) + &D_5730)) & 0xFFFFFF) + (s32)&D_49B780);
-                Dma_ReadRomChunks(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
+            Dma_ReadRomChunks(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
+            *(f32 *)(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20 + 8) *= -1.0f;
+            *(s16 *)(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20 + 2) *= -1;
+            if (*(s16 *)(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20 + 0x12) /* PORT: D_84193EAA is an N64 alias */ != 0x200) {
+                p2 = (u8 *)((((s32)((*(s16 *)(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20 + 0x12) /* PORT: D_84193EAA is an N64 alias */ * 0x20 - 0x40) + &D_5730)) & 0xFFFFFF) + (s32)&D_49B780);
+                Dma_ReadRomChunks(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20, p2, p2 + 0x20, 0); Port_SwapSpeciesE98(((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20); // PORT
             }
         }
     }
-    arg0->unk_67C = sSpeciesSpecialCueAnchors + BattleActor_GetSideIndex(arg0) * 0x50; // PORT: the pointers here were s32
-    BattleAnim_SetActorCameraDataPtr(arg0, sSpeciesCloseUpCamData + BattleActor_GetSideIndex(arg0) * 0x20);
-    BattleAnim_SetActorMetricsDataPtr(arg0, sSpeciesMetricsData + BattleActor_GetSideIndex(arg0) * 0x30);
+    arg0->unk_67C = ((u8 *)sSpeciesSpecialCueAnchors) + BattleActor_GetSideIndex(arg0) * 0x50; // PORT: the pointers here were s32
+    BattleAnim_SetActorCameraDataPtr(arg0, ((u8 *)sSpeciesCloseUpCamData) + BattleActor_GetSideIndex(arg0) * 0x20);
+    BattleAnim_SetActorMetricsDataPtr(arg0, ((u8 *)sSpeciesMetricsData) + BattleActor_GetSideIndex(arg0) * 0x30);
     if (arg0->unk_658 != 0xFC || arg0->unk_65C == 0xFC) { // PORT: as above
-        BattleAnim_SetActorAuxDataPtr(arg0, sSpeciesThumbnailFraming + BattleActor_GetSideIndex(arg0) * 0x20);
+        BattleAnim_SetActorAuxDataPtr(arg0, ((u8 *)sSpeciesThumbnailFraming) + BattleActor_GetSideIndex(arg0) * 0x20);
     }
 }
 
+/* Returns non-zero while move resource list DMA/loading busy flags (0xD0) remain set in sMoveResourceRequestFlags. */
 s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *arg0) {
     return sMoveResourceRequest.flags & 0xD0; // PORT: was sMoveResourceRequestFlags
 }
 
-extern s32 SceneLoader_PollResourceListRequest(SceneBackgroundRequest *);
+/* Polls the active battle resource list load request and returns the remaining load busy flags (0xC0). */
 s32 BattleAnim_PollResourceListLoad(ActivePokemon *arg0) {
     SceneLoader_PollResourceListRequest(&sMoveResourceRequest);
     return sMoveResourceRequest.flags & 0xC0; // PORT: was sMoveResourceRequestFlags
@@ -877,6 +742,7 @@ s32 BattleAnim_PollResourceListLoad(ActivePokemon *arg0) {
 
 extern void BattleAnim_RegisterAllAssetTables(SceneBackgroundRequest *);
 
+/* Polls resource loading and, once complete, registers the loaded asset tables into sBattleAnimAssetPointers and returns 1. */
 s32 BattleAnim_TryCommitLoadedResources(ActivePokemon *arg0) {
     extern void Port_XcheckEffectLoad(int);
     s32 pending = BattleAnim_PollResourceListLoad(arg0);
@@ -888,24 +754,26 @@ s32 BattleAnim_TryCommitLoadedResources(ActivePokemon *arg0) {
     return 0;
 }
 
-extern void BattleAnim_RequestMoveResourcesDefault(SceneBackgroundRequest *, s16);
-void BattleAnim_RequestBaseResourceList(s32 arg0) {
+/* Holds the snapshot timer indefinitely and requests base battle resource list 0. */
+void BattleAnim_RequestBaseResourceList(s32 arg0)  {
     BattleSnapshot_SetDuration(0xFFFF);
     BattleAnim_RequestMoveResourcesDefault(&sMoveResourceRequest, 0);
 }
 
-extern void BattleAnim_RequestMoveResources(SceneBackgroundRequest *, s16);
+/* Holds the snapshot timer indefinitely and requests the resource list for the actor's queued move ID arg0->unk_618. */
 void BattleAnim_RequestMoveResourceList(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(0xFFFF);
     BattleAnim_RequestMoveResources(&sMoveResourceRequest, arg0->unk_618);
 }
 
 extern u8 Move_GetEffect(u8);
+
+/* Holds the snapshot timer and, for Future Sight (0xF8) or multi-hit move effects (0x4D/0x1D), clears active VFX and reloads move resources. */
 void BattleAnim_RequestHitResourceList(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(0xFFFF);
     if (arg0->unk_618 != 0xF8) {
-        if (Move_GetEffect(sActiveSnapshotPtr[8]) != 0x4D &&
-            Move_GetEffect(sActiveSnapshotPtr[8]) != 0x1D) {
+        if (Move_GetEffect(sActiveSnapshotPtr->moveId) != 0x4D &&
+            Move_GetEffect(sActiveSnapshotPtr->moveId) != 0x1D) {
             return;
         }
     }
@@ -913,6 +781,7 @@ void BattleAnim_RequestHitResourceList(ActivePokemon *arg0) {
     BattleAnim_RequestMoveResources(&sMoveResourceRequest, arg0->unk_618);
 }
 
+/* Requests battle effect resource list arg0 from the scene loader. */
 void BattleAnim_RequestResourceListById(s32 arg0) {
     BattleAnim_RequestMoveResources(&sMoveResourceRequest, (s16)arg0);
 }
@@ -920,6 +789,8 @@ void BattleAnim_RequestResourceListById(s32 arg0) {
 extern u8 sSendOutCamTrackBuffer[];
 extern u8 D_49B780[];
 extern void Dma_ReadRomChunks(u8 *, u8 *, u8 *, s32);
+
+/* DMAs stadium camera track resource arg0 from ROM into sSendOutCamTrackBuffer, remapping stage-specific track exceptions. */
 void BattleAnim_LoadCameraTrackResource(u8 arg0) {
     u8 *rom;
     if (sBattleArenaId == 20 && arg0 == 0) arg0 = 1;
@@ -932,8 +803,9 @@ void BattleAnim_LoadCameraTrackResource(u8 arg0) {
 }
 
 extern u8 D_49B780[];
-extern u8 sBattleCameraPresets[];
 extern void Dma_ReadRomChunks(u8 *, u8 *, u8 *, s32);
+
+/* DMAs a 16-byte species-specific camera preset record from ROM table D_E0A0 into preset slot 39 of sBattleCameraPresets. */
 void BattleAnim_LoadSpeciesCameraPreset(ActivePokemon *arg0) {
     u8 *rom;
     unk_func_84113658 *destination;
@@ -949,12 +821,12 @@ void BattleAnim_LoadSpeciesCameraPreset(ActivePokemon *arg0) {
     destination->unk_0C = record.unk_0C;
 }
 
-extern u8 * sActiveSnapshotPtr;
+/* Clears lingering underground, freeze, or sleep status particles once the snapshot no longer reports the corresponding condition. */
 void BattleAnim_ClearStaleStatusEffects(ActivePokemon *arg0) {
     s32 index;
     if ((arg0->unk_7F4 & 0x10) != 0) {
         index = BattleActor_GetSideIndex(arg0);
-        if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 4) == 0) { arg0->unk_7F4 &= 0xFFEF; BattleAnim_PruneOwnerPersistentEffects(arg0); }
+        if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND) == 0) { arg0->unk_7F4 &= 0xFFEF; BattleAnim_PruneOwnerPersistentEffects(arg0); }
     }
     if ((arg0->unk_7F4 & 0x20) != 0) {
         index = BattleActor_GetSideIndex(arg0);
@@ -966,36 +838,56 @@ void BattleAnim_ClearStaleStatusEffects(ActivePokemon *arg0) {
     }
 }
 
+/* Empty actor presentation callback stub used to fill inactive slots in sActorCallbackSetTable. */
 void func_841137F0(ActivePokemon *arg0) {}
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-void BattleAnim_LoopIdleAnimation(ActivePokemon *arg0) { if ((arg0->unk_7E8 % 0xC8) == 0) { BattleAnim_SetActorEventTrack(arg0, (arg0->animationRecords)[0x139D]); BattleAnim_SetActorEventFrame(arg0, 0); } if (ModelAnim_IsFinished(arg0) != 0) { if (arg0->displayObject.unk_040.unk_00 != (arg0->animationRecords)[0x139C]) { BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[0x139C]); } else { BattleAnim_SetActorFrameWithVoice(arg0, 0); } } }
+/* Loops the actor's standard idle cue (record 251) and retriggers its idle event track every 200 frames. */
+void BattleAnim_LoopIdleAnimation(ActivePokemon *arg0) {
+    if ((arg0->unk_7E8 % 0xC8) == 0) {
+        BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[251].unk_01);
+        BattleAnim_SetActorEventFrame(arg0, 0);
+    }
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
+        if (arg0->displayObject.unk_040.unk_00 != arg0->animationRecords[251].unk_00) {
+            BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[251].unk_00);
+        } else {
+            BattleAnim_SetActorFrameWithVoice(arg0, 0);
+        }
+    }
+}
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-void BattleAnim_LoopFlyingIdleAnimation(ActivePokemon *arg0) { if ((arg0->unk_7E8 % 0xC8) == 0) { BattleAnim_SetActorEventTrack(arg0, (arg0->animationRecords)[0x1479]); BattleAnim_SetActorEventFrame(arg0, 0); } if (ModelAnim_IsFinished(arg0) != 0 || arg0->displayObject.unk_040.unk_00 != (arg0->animationRecords)[0x1478]) { BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[0x1478]); BattleAnim_SetActorFrameWithVoice(arg0, 0); } }
+/* Loops the actor's airborne Fly idle cue (record 262) and retriggers its event track every 200 frames. */
+void BattleAnim_LoopFlyingIdleAnimation(ActivePokemon *arg0) {
+    if ((arg0->unk_7E8 % 0xC8) == 0) {
+        BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[262].unk_01);
+        BattleAnim_SetActorEventFrame(arg0, 0);
+    }
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0 || arg0->displayObject.unk_040.unk_00 != arg0->animationRecords[262].unk_00) {
+        BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[262].unk_00);
+        BattleAnim_SetActorFrameWithVoice(arg0, 0);
+    }
+}
 
-extern void BattleAnim_PlayActorCueAtFrame(ActivePokemon *, s32, s32);
+/* Holds Diglett (0x32) or Dugtrio (0x33) at their underground burrow pose frame when the snapshot underground flag is set. */
 void BattleAnim_HoldDiglettBurrowPose(ActivePokemon *arg0) {
     s32 index;
 
     index = BattleActor_GetSideIndex(arg0);
-    if (((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (index << 4) + 0x12)) & 4) != 0) {
+    if (((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (index << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND) != 0) {
         if (arg0->displayObject.modelId == 0x32) {
             BattleAnim_PlayActorCueAtFrame(arg0, 0x102, 0x28);
             return;
         }
     }
     index = BattleActor_GetSideIndex(arg0);
-    if (((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (index << 4) + 0x12)) & 4) != 0) {
+    if (((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (index << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND) != 0) {
         if (arg0->displayObject.modelId == 0x33) {
             BattleAnim_PlayActorCueAtFrame(arg0, 0x102, 0x30);
         }
     }
 }
 
-extern void BattleAnim_PlayActorCueAtFrame(ActivePokemon *, s32, s32);
-extern void BattleActor_HideAndPauseStatusVfx();
-extern u8 * sActiveSnapshotPtr;
+/* Overrides an actor's idle animation when flying, underground, frozen, asleep, or fainted, returning 1 if an override applied. */
 s32 BattleAnim_ApplyStatusOrStatePose(ActivePokemon *arg0) {
     s32 result;
     s32 index;
@@ -1017,15 +909,16 @@ s32 BattleAnim_ApplyStatusOrStatePose(ActivePokemon *arg0) {
 done: return result;
 }
 
+/* Actor callback that enters idle state, applying any status/state pose or resetting to idle cue 251 and clearing stale status VFX. */
 void BattleAnim_EnterIdleState(ActivePokemon *arg0) {
     if ((BattleAnim_ApplyStatusOrStatePose(arg0) == 0) && ((arg0->displayObject.unk_040.unk_00) != 0)) {
         BattleAnim_PlayActorCueRecord(arg0, 0xFB);
     }
     BattleAnim_ClearStaleStatusEffects(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
+/* Actor callback that enters idle state and reapplies the 0.8x Minimize scale when the snapshot minimized flag is set. */
 void BattleAnim_EnterMinimizedIdleState(ActivePokemon *arg0) {
     s32 index;
 
@@ -1034,19 +927,21 @@ void BattleAnim_EnterMinimizedIdleState(ActivePokemon *arg0) {
     }
     BattleAnim_ClearStaleStatusEffects(arg0);
     index = BattleActor_GetSideIndex(arg0);
-    if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 8) != 0) {
+    if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & BATTLE_SNAPSHOT_SIDE_FLAG_MINIMIZED) != 0) {
         Vec3f_SetComponentsDuplicate((f32 *)&arg0->displayObject.unk_030.x,
             0.8000000119f, 0.8000000119f, 0.8000000119f);
     }
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Per-frame actor idle callback that maintains status/state poses or loops the standard idle animation. */
 void BattleAnim_UpdateIdleLoop(ActivePokemon *arg0) {
     if (BattleAnim_ApplyStatusOrStatePose(arg0) == 0) {
         BattleAnim_LoopIdleAnimation(arg0);
     }
 }
 
+/* Resets an actor to its status/state override or idle cue 251 and clears stale status VFX without clearing a callback slot. */
 void BattleAnim_ResetActorToIdlePose(ActivePokemon *arg0) {
     if ((BattleAnim_ApplyStatusOrStatePose(arg0) == 0) && ((arg0->displayObject.unk_040.unk_00) != 0)) {
         BattleAnim_PlayActorCueRecord(arg0, 0xFB);
@@ -1054,71 +949,63 @@ void BattleAnim_ResetActorToIdlePose(ActivePokemon *arg0) {
     BattleAnim_ClearStaleStatusEffects(arg0);
 }
 
-extern void BattleAnim_RequestResourceListById(s32);
-extern u8 sIdleWeatherSpawned;
-extern u8 * sActiveSnapshotPtr;
+/* Actor callback that clears active VFX and requests rain (0x11C), sun (0x11E), or sandstorm (0x11D) resources on the first idle cut. */
 void BattleAnim_RequestWeatherVfxResources(ActivePokemon *arg0) {
     s32 index;
     if (sIdleWeatherSpawned == 0) { BattleAnim_ClearActiveEffects(); }
     if (sIdleWeatherSpawned == 0) {
         index = BattleActor_GetSideIndex(arg0);
-        if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & 0x10) != 0) { BattleAnim_RequestResourceListById(0x11C); }
-        else { index = BattleActor_GetSideIndex(arg0); if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & 0x20) != 0) { BattleAnim_RequestResourceListById(0x11E); } else { index = BattleActor_GetSideIndex(arg0); if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & 0x40) != 0) BattleAnim_RequestResourceListById(0x11D); } }
+        if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_RAIN) != 0) { BattleAnim_RequestResourceListById(0x11C); }
+        else { index = BattleActor_GetSideIndex(arg0); if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_SUN) != 0) { BattleAnim_RequestResourceListById(0x11E); } else { index = BattleActor_GetSideIndex(arg0); if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_SANDSTORM) != 0) BattleAnim_RequestResourceListById(0x11D); } }
     }
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_LoadSpeciesCameraPreset(ActivePokemon *);
 // PORT: BattleDispatch_GetActorBySide is declared by the port (merge)
 extern void Announcer_CommentOnTimeUp(void);
 extern u32 Math_NextLcg(void);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 sIdleWeatherSpawned;
-extern u8 * sActiveSnapshotPtr;
+
+/* Waits for weather resources, spawns active weather VFX, and dispatches idle, time-up, or battle-end camera cuts. */
 void BattleAnim_ConfigureGuardedCategoryCamera(ActivePokemon *arg0) {
     u8 blocked = 0;
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
     if (sIdleWeatherSpawned == 0) {
-        if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 16) != 0) BattleAnim_QueueEventAnim(284, arg0);
-        else if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 32) != 0) BattleAnim_QueueEventAnim(286, arg0);
-        else if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 64) != 0) BattleAnim_QueueEventAnim(285, arg0);
+        if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 16) != 0) BattleAnim_QueueEventAnim(284, arg0);
+        else if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 32) != 0) BattleAnim_QueueEventAnim(286, arg0);
+        else if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 64) != 0) BattleAnim_QueueEventAnim(285, arg0);
     }
     sIdleWeatherSpawned = 1;
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 104:
         Announcer_CommentOnTimeUp();
         BattleSnapshot_SetDuration(150);
         BattleAnim_SetMainCameraStageSet(arg0, 4);
-        BattleAnim_SetActorCallbackSet((void *)sSide1BattleActor, 0);
-        BattleAnim_SetActorCallbackSet((void *)sSide0BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide1BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0);
         break;
     case 105:
         BattleSnapshot_SetDuration(150);
         Announcer_CommentOnBattleEnd();
         BattleAnim_SetMainCameraStageSet(arg0, 4);
-        BattleAnim_SetActorCallbackSet((void *)sSide1BattleActor, 0);
-        BattleAnim_SetActorCallbackSet((void *)sSide0BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide1BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0);
         break;
     case 92:
         BattleSnapshot_SetDuration(300);
         BattleAnim_SetMainCameraStageSet(arg0, 4);
-        BattleAnim_SetActorCallbackSet((void *)sSide1BattleActor, 0);
-        BattleAnim_SetActorCallbackSet((void *)sSide0BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide1BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0);
         break;
     case 93:
         BattleSnapshot_SetDuration(300);
-        BattleAnim_SetActorCallbackSet((void *)sSide1BattleActor, 0);
-        BattleAnim_SetActorCallbackSet((void *)sSide0BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide1BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0);
         BattleAnim_SetMainCameraStageSet(arg0, 8);
         break;
     case 94:
         BattleSnapshot_SetDuration(300);
-        BattleAnim_SetActorCallbackSet((void *)sSide1BattleActor, 0);
-        BattleAnim_SetActorCallbackSet((void *)sSide0BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide1BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0);
         BattleAnim_SetMainCameraStageSet(arg0, 9);
         break;
     case 95:
@@ -1172,14 +1059,14 @@ void BattleAnim_ConfigureGuardedCategoryCamera(ActivePokemon *arg0) {
             BattleSnapshot_SetDuration(100);
             BattleAnim_SetMainCameraStageSet(BattleDispatch_GetActorBySide(BattleActor_GetSideIndex(arg0)), 14);
             BattleAnim_SetActorCallbackSet((void *)BattleActor_GetOpponent(arg0), 0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+            arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         }
         break;
     case 100:
         BattleSnapshot_SetDuration(80);
         BattleAnim_SetMainCameraStageSet(arg0, 28);
-        BattleAnim_SetActorCallbackSet((void *)sSide1BattleActor, 0);
-        BattleAnim_SetActorCallbackSet((void *)sSide0BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide1BattleActor, 0);
+        BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0);
         break;
     case 99:
         if (BattleDispatch_IsSideFlying(BattleActor_GetSideIndex(arg0)) != 0) blocked = 1;
@@ -1200,14 +1087,13 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     if (blocked != 0) arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Queues the attack visual effect for arg0->unk_618 and plays the normal or miss-variant move sound effect. */
 void BattleAnim_TriggerMoveEffectAndSfx(ActivePokemon *arg0) {
-    extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-    extern void Audio_PlayMoveSound(int, u32, s32, ...);
-    ActivePokemon *result;
+    s32 *result;
 
     result = BattleActor_GetOpponent(arg0);
     BattleAnim_QueueMoveAttack(arg0->unk_618, arg0, result);
-    if ((sActiveSnapshotPtr[9] & 7) == 1) {
+    if ((sActiveSnapshotPtr->animFlags & 7) == 1) {
         Audio_PlayMoveSound(arg0->unk_618,
             arg0->unk_658, 2, arg0);
         return;
@@ -1216,43 +1102,41 @@ void BattleAnim_TriggerMoveEffectAndSfx(ActivePokemon *arg0) {
         arg0->unk_658, 0, arg0);
 }
 
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
+/* Plays the move sound effect without spawning move VFX for species with built-in animations (Withdraw, Lick, Rollout). */
 void BattleAnim_PlayMoveSfxOnly(ActivePokemon *arg0) {
-    if (((*(u8 *)((u8 *)(sActiveSnapshotPtr) + (9))) & 7) == 1) {
+    if (((sActiveSnapshotPtr->animFlags) & 7) == 1) {
         Audio_PlayMoveSound((arg0->unk_618), (arg0->unk_658), 2, arg0);
         return;
     }
     Audio_PlayMoveSound((arg0->unk_618), (arg0->unk_658), 0, arg0);
 }
 
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *);
+/* Loads animation ID, event track, timing checkpoints, and attacker/defender anchor fields from cue table entry index. */
 void BattleAnim_ApplyAnimationRecord(ActivePokemon *arg0, s32 index) {
-    u8 *entry;
+    unk_D_84191210 *entry;
 
     Port_XcheckAnimationRecord(arg0 == sSide0BattleActor, index);
 
-    entry = arg0->animationRecords + index * 20;
-    arg0->unk_616 = entry[0];
-    arg0->unk_617 = entry[1];
-    arg0->unk_619 = entry[11];
-    arg0->unk_61A = entry[10];
-    arg0->unk_61B = entry[6];
-    arg0->unk_620 = entry[9];
-    arg0->unk_61C = entry[2];
-    arg0->unk_61D = entry[3];
-    arg0->unk_628 = entry[12];
-    arg0->unk_62A = entry[13];
-    arg0->unk_62C = entry[14];
-    arg0->unk_661 = entry[15];
-    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_628 = (((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords)[index * 20 + 16];
-    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_62A = (((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords)[index * 20 + 17];
-    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_62C = (((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords)[index * 20 + 18];
-    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_661 = (((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords)[index * 20 + 19];
+    entry = &arg0->animationRecords[index];
+    arg0->unk_616 = entry->unk_00;
+    arg0->unk_617 = *(u8 *)&entry->unk_01;
+    arg0->unk_619 = entry->unk_0B[0];
+    arg0->unk_61A = entry->unk_0A;
+    arg0->unk_61B = entry->unk_04[2];
+    arg0->unk_620 = entry->unk_09;
+    arg0->unk_61C = entry->unk_02;
+    arg0->unk_61D = entry->unk_03;
+    arg0->unk_628 = entry->unk_0B[1];
+    arg0->unk_62A = entry->unk_0B[2];
+    arg0->unk_62C = entry->unk_0B[3];
+    arg0->unk_661 = entry->unk_0F;
+    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_628 = ((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords[index].unk_10;
+    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_62A = ((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords[index].unk_11;
+    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_62C = ((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords[index].unk_12;
+    ((ActivePokemon *)BattleActor_GetOpponent(arg0))->unk_661 = ((ActivePokemon *)BattleActor_GetOpponent(arg0))->animationRecords[index].unk_13;
 }
 
-extern void BattleAnim_SelectCameraPreset(BattleCameraController *, u16);
-extern void BattleAnim_ApplyAnimationRecord(ActivePokemon *, s32);
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
+/* Selects the move's camera preset, assigns its model movement transform type unk_61F, and loads its cue record. */
 void BattleAnim_ConfigureMoveTransform(ActivePokemon *arg0) {
     u8 id;
     if ((arg0->unk_7EC & 1) == 0) {
@@ -1278,35 +1162,23 @@ void BattleAnim_ConfigureMoveTransform(ActivePokemon *arg0) {
     }
 }
 
+/* Starts standard move execution by storing moveId, clearing active VFX/fading audio, and requesting the move's resource list. */
 void BattleAnim_StartMoveResourceLoad(ActivePokemon *arg0) {
-    (arg0->unk_618) = (u8) (*(u8 *)((u8 *)(sActiveSnapshotPtr) + (8)));
+    (arg0->unk_618) = (u8) (sActiveSnapshotPtr->moveId);
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestMoveResourceList(arg0);
     (arg0->unk_7F6) = 5;
     (arg0->unk_7E8) = 0;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SyncActiveSubstituteModel(ActivePokemon *arg0);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+/* Polls move resources, restores Substitute if needed, configures camera/move record, and initializes the move timeline. */
 void BattleAnim_BeginMoveExecution(ActivePokemon *a){s32 i;if(!BattleAnim_TryCommitLoadedResources(a))return;if(a->unk_618==164)BattleAnim_SyncActiveSubstituteModel(a);else BattleAnim_RestoreFromSubstitute(a);BattleAnim_ConfigureMoveTransform(a);BattleAnim_ResetOpponentToIdle(a);if(sMainCamController->unk_98!=33){if(a->unk_618==19){sMainCamController->unk_98=14;BattleAnim_SetMainCameraStageSet(a,5);}else if(a->unk_618==57)BattleAnim_SetMainCameraStageSet(a,13);else if(a->unk_618==127)BattleAnim_SetMainCameraStageSet(a,3);else if(a->unk_618==229)BattleAnim_SetMainCameraStageSet(a,17);else BattleAnim_SetMainCameraStageSet(a,0);}if(a->unk_618==19)a->unk_7F4|=8;a->unk_7E8=0;if(a->unk_619<0){a->unk_7E8=a->unk_619;BattleAnim_PlayRecordAlignedFrame(a,251,-a->unk_7E8);}a->unk_7F6=0;a->unk_61A=a->unk_61A-a->unk_61B;a->unk_619=a->unk_619-a->unk_61B;BattleSnapshot_SetDuration(600);if(a->unk_618==156)BattleAnim_PlayRecordAlignedFrame(a,251,a->unk_619);else if(a->unk_618==173){i=BattleActor_GetSideIndex(a);if((*(u16 *)((u8 *)sActiveSnapshotPtr+(i<<4)+16)&7)!=0)BattleAnim_ApplySleepPose(a);}a->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;}
 
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void Model_SetEnvMapMode();
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleAnim_HideOwnerStatusEffect(ActivePokemon *, s32);
-extern void BattleCam_SetShakeAmplitude(f32 arg0);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-extern void BattleAnim_InitMovementByType(ActivePokemon *, s32);
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Advances a standard move's timeline: starts anim/announcer, triggers critical flash, VFX, camera shake, metallic env-map, movement transform, and completion. */
 void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
     if (arg0->unk_7E8 == 0) {
         Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 0);
@@ -1315,16 +1187,16 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
         BattleAnim_SetActorEventFrame(arg0, arg0->unk_61B);
         BattleAnim_SetActorFrameWithVoice(arg0, arg0->unk_61B);
         if (arg0->unk_618 == 185) BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
-        if (arg0->unk_618 == 173 && (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_ApplySleepPose(arg0);
+        if (arg0->unk_618 == 173 && (((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_ApplySleepPose(arg0);
     }
-    if (arg0->unk_7E8 == arg0->unk_620 && (sActiveSnapshotPtr[9] & 8) != 0) {
+    if (arg0->unk_7E8 == arg0->unk_620 && (sActiveSnapshotPtr->animFlags & 8) != 0) {
         Audio_PlayBattleSfx(15, 0, 0);
         BattleAnim_QueueEventAnim(252, arg0);
     }
     if (arg0->unk_619 + 1 == arg0->unk_7E8 && sMainCamController->unk_98 == 4) sMainCamController->unk_88 = 60.0f;
-    if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0 && arg0->unk_619 + 1 == arg0->unk_7E8 && arg0->unk_618 != 156) BattleAnim_HideOwnerStatusEffect(arg0, 2);
+    if ((((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0 && arg0->unk_619 + 1 == arg0->unk_7E8 && arg0->unk_618 != 156) BattleAnim_HideOwnerStatusEffect(arg0, 2);
     if (arg0->unk_619 == arg0->unk_7E8) {
-        if (arg0->unk_618 == 226 && (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) {
+        if (arg0->unk_618 == 226 && (((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) {
             BattleAnim_ResumeActorAnimation(arg0);
             BattleAnim_ReleaseOwnerPersistentEffects(arg0);
         }
@@ -1332,7 +1204,7 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
         BattleCam_SetShakeAmplitude(0.0f);
         if (arg0->unk_618 == 89 || arg0->unk_618 == 90) BattleCam_SetShakeAmplitude(45.0f);
         if (arg0->unk_618 == 222 || arg0->unk_618 == 175 || arg0->unk_618 == 218 || arg0->unk_618 == 216) BattleCam_SetShakeAmplitude(55.0f);
-        if (arg0->unk_618 == 106) Model_SetEnvMapMode(arg0, 1);
+        if (arg0->unk_618 == 106) Model_SetEnvMapMode(&arg0->displayObject, 1);
         if (BattleScene_U16ArrayContains(arg0->unk_618, sActorRenderFlag2Moves, 10) != 0) arg0->displayObject.unk_000.unk_02 |= 2;
         if (arg0->unk_618 == 110) {
             if (BattleScene_U16ArrayContains(arg0->displayObject.modelId, sWithdrawBuiltInShellSpecies, 6) == 0) BattleAnim_TriggerMoveEffectAndSfx(arg0);
@@ -1344,11 +1216,11 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
             if (BattleScene_U16ArrayContains(arg0->displayObject.modelId, sRolloutBuiltInBallSpecies, 6) == 0) BattleAnim_TriggerMoveEffectAndSfx(arg0);
             else BattleAnim_PlayMoveSfxOnly(arg0);
         } else if (arg0->unk_618 == 174) {
-            if ((sActiveSnapshotPtr[9] & 128) != 0) BattleAnim_TriggerMoveEffectAndSfx(arg0);
+            if ((sActiveSnapshotPtr->animFlags & 128) != 0) BattleAnim_TriggerMoveEffectAndSfx(arg0);
         } else BattleAnim_TriggerMoveEffectAndSfx(arg0);
     }
-    if (arg0->unk_619 + 15 == arg0->unk_7E8 && arg0->unk_618 == 243) Model_SetEnvMapMode(arg0, 2);
-    if (arg0->unk_619 + 1 == arg0->unk_7E8 && (arg0->unk_618 == 232 || arg0->unk_618 == 231 || arg0->unk_618 == 211)) Model_SetEnvMapMode(arg0, 2);
+    if (arg0->unk_619 + 15 == arg0->unk_7E8 && arg0->unk_618 == 243) Model_SetEnvMapMode(&arg0->displayObject, 2);
+    if (arg0->unk_619 + 1 == arg0->unk_7E8 && (arg0->unk_618 == 232 || arg0->unk_618 == 231 || arg0->unk_618 == 211)) Model_SetEnvMapMode(&arg0->displayObject, 2);
     if (BattleScene_U16ArrayContains(arg0->unk_618, sDelayedEventSignalMoves, 14) == 0) {
         if ((s32) arg0->unk_61A - 30 >= arg0->unk_619) {
             if (arg0->unk_619 == arg0->unk_7E8) BattleAnim_SignalPrimaryEventFlag(arg0);
@@ -1386,7 +1258,7 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
         }
     }
     if (arg0->unk_61A == 0) {
-        if (ModelAnim_IsFinished(arg0) != 0) {
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
             arg0->unk_7F4 &= 0xFFF7;
             arg0->unk_7F4 &= 0xFFFE;
             arg0->unk_7F6 = 4;
@@ -1394,9 +1266,9 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
             if (arg0->unk_618 == 185 || arg0->unk_618 == 104) arg0->displayObject.materialAlpha = 255;
         }
     } else {
-        if (arg0->unk_618 == 173 && (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_LoopFullSleepAnim(arg0);
+        if (arg0->unk_618 == 173 && (((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_LoopFullSleepAnim(arg0);
         else {
-            if (ModelAnim_IsFinished(arg0) != 0) BattleAnim_PlayActorCueRecord(arg0, 251);
+            if (ModelAnim_IsFinished(&arg0->displayObject) != 0) BattleAnim_PlayActorCueRecord(arg0, 251);
         }
         if (arg0->unk_61A == arg0->unk_7E8) {
             arg0->unk_7F4 &= 0xFFF7;
@@ -1416,12 +1288,9 @@ void BattleAnim_UpdateMoveTimeline(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
 extern void Audio_PlayBattleSfx(s32, s32, s32);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
-extern ActivePokemon *BattleActor_GetOpponent();
+
+/* Advances Rest (move 0x9C): triggers healing/sleep VFX and SFX at unk_619, starts sleep animation, and completes at unk_61A. */
 void BattleAnim_UpdateTimedFinishPhase(ActivePokemon *object) {
     ActivePokemon *arg0 = object;
     if (arg0->unk_619 == arg0->unk_7E8) {
@@ -1436,7 +1305,7 @@ void BattleAnim_UpdateTimedFinishPhase(ActivePokemon *object) {
     }
     BattleAnim_LoopFullSleepAnim(arg0);
     if (arg0->unk_61A == 0) {
-        if (ModelAnim_IsFinished(arg0) != 0) {
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
             arg0->unk_7F4 &= ~1;
             arg0->unk_7F6 = 4;
             BattleAnim_FinishActorAction(arg0);
@@ -1450,7 +1319,7 @@ void BattleAnim_UpdateTimedFinishPhase(ActivePokemon *object) {
     }
 }
 
-extern void BattleAnim_UpdateTimedFinishPhase(ActivePokemon *);
+/* Per-frame move execution callback that dispatches Rest (0x9C) to BattleAnim_UpdateTimedFinishPhase and all other moves to BattleAnim_UpdateMoveTimeline. */
 void BattleAnim_UpdateMoveExecution(ActivePokemon *arg0) {
     if ((BattleAnim_IsResourceLoadBusy(arg0) == 0) && ((arg0->unk_7F6) == 0)) {
         if ((arg0->unk_618) == 0x9C) {
@@ -1461,16 +1330,17 @@ void BattleAnim_UpdateMoveExecution(ActivePokemon *arg0) {
     }
 }
 
+/* Starts the Fly charge turn (move 0x13), stopping active VFX and requesting Fly's resource list. */
 void BattleAnim_StartFlyCharge(ActivePokemon *arg0) {
-    (arg0->unk_618) = 0x13;
+    arg0->unk_618 = 0x13;
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestMoveResourceList(arg0);
     (arg0->unk_7E8) = 0;
     (arg0->unk_7F6) = 5;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_ApplyAnimationRecord(ActivePokemon *, s32);
+/* Configures Fly ascent movement transform (type 3) and applies the Fly ascent cue record (index 0x100). */
 void BattleAnim_ConfigureFlyAscentRecord(ActivePokemon *arg0) {
     if ((arg0->unk_7EC & 1) == 0) {
         arg0->unk_61F = 3;
@@ -1479,12 +1349,11 @@ void BattleAnim_ConfigureFlyAscentRecord(ActivePokemon *arg0) {
 }
 
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleSnapshot_SetDuration(s32);
+
+/* Polls Fly resources, sets up the Fly ascent camera (stage set 3) and animation, and notifies the announcer. */
 void BattleAnim_BeginFlyAscent(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
-    BattleAnim_RestoreFromSubstitute((void *)arg0);
+    BattleAnim_RestoreFromSubstitute(arg0);
     BattleAnim_ConfigureFlyAscentRecord(arg0);
     BattleAnim_ResetOpponentToIdle(arg0);
     arg0->unk_7E8 = 0;
@@ -1499,18 +1368,10 @@ void BattleAnim_BeginFlyAscent(ActivePokemon *arg0) {
     BattleAnim_SetActorFrameWithVoice(arg0, 0);
     Announcer_HandleMoveEvent(BattleActor_GetSideIndex(arg0) & 0xFF, 0x13, arg0->displayObject.modelId, 4);
     arg0->unk_7F6 = 0;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_QueueMoveCharge(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleAnim_InitMovementByType(ActivePokemon *, s32);
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern u8 * sActiveSnapshotPtr;
+/* Drives Fly's upward ascent, triggering charge VFX/SFX and sway lift until reaching +200.0 units above resting height. */
 void BattleAnim_UpdateAscentPhase(ActivePokemon *arg0) {
     ActivePokemon *a = arg0;
     s32 trigger;
@@ -1521,7 +1382,7 @@ void BattleAnim_UpdateAscentPhase(ActivePokemon *arg0) {
     if (trigger == elapsed) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
         BattleAnim_QueueMoveCharge(a->unk_618, a, BattleActor_GetOpponent(arg0));
-        Audio_PlayMoveSound(sActiveSnapshotPtr[8], a->unk_658, 4);
+        Audio_PlayMoveSound(sActiveSnapshotPtr->moveId, a->unk_658, 4);
         BattleAnim_InitMovementByType(a, a->unk_61F);
     }
     trigger = a->unk_619;
@@ -1537,28 +1398,25 @@ void BattleAnim_UpdateAscentPhase(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
-extern void BattleSnapshot_SetDuration(s32);
+/* Holds the airborne Fly pose after ascent, cutting to sky camera stage set 15 on frame 1 and releasing the snapshot hold on frame 30. */
 void BattleAnim_UpdateFlyHoldPhase(ActivePokemon *arg0) {
     s16 var_v0;
 
-    var_v0 = ((ActivePokemon *)arg0)->unk_7E8;
+    var_v0 = arg0->unk_7E8;
     if (var_v0 == 1) {
         sMainCamController->unk_98 = 8;
         BattleAnim_SetMainCameraStageSet(arg0, 0xF);
-        var_v0 = ((ActivePokemon *)arg0)->unk_7E8;
+        var_v0 = arg0->unk_7E8;
     }
     if (var_v0 == 0x1E) {
         BattleSnapshot_SetDuration(0);
     }
-    if (ModelAnim_IsFinished(arg0) != 0) {
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
         BattleAnim_PlayActorCueRecord(arg0, 0x106);
     }
 }
 
-extern void BattleAnim_UpdateAscentPhase(ActivePokemon *);
-extern void BattleAnim_UpdateFlyHoldPhase(ActivePokemon *);
+/* Per-frame Fly charge state machine that updates the opponent's status pose and dispatches ascent (0) or sky-hold (1) phases. */
 void BattleAnim_UpdateFlyCharge(ActivePokemon *arg0) {
     s8 temp_v0;
 
@@ -1578,31 +1436,31 @@ void BattleAnim_UpdateFlyCharge(ActivePokemon *arg0) {
     }
 }
 
+/* Starts the Dig burrow charge turn (move 0x5B), clearing active VFX and requesting Dig's resource list. */
 void BattleAnim_StartDigCharge(ActivePokemon *arg0) {
-    (arg0->unk_618) = 0x5B;
+    arg0->unk_618 = 0x5B;
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestMoveResourceList(arg0);
     BattleSnapshot_SetDuration(0x258);
     (arg0->unk_7F6) = 5;
     (arg0->unk_7E8) = 0;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Configures Dig burrow camera preset 16, movement transform type 5, and cue record 0x102. */
 void BattleAnim_ConfigureDigBurrowRecord(ActivePokemon *arg0) {
     if (!((arg0->unk_7EC) & 1)) {
         (sMainCamController->unk_98) = 0x10;
-        (arg0->unk_61F) = 5;
+        arg0->unk_61F = 5;
         BattleAnim_ApplyAnimationRecord(arg0, 0x102);
     }
 }
 
-extern f32 BattleActor_GetModelHeight(ActivePokemon *);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1);
-extern void BattleActor_HideAndPauseStatusVfx();
+/* Monitors standard species sinking underground during Dig until reaching -3.0x model height, then hides the actor and enters finish state 3. */
 void BattleAnim_UpdateDigSinkDepth(ActivePokemon *arg0) {
-    if (ModelAnim_IsFinished(arg0)) {
-        BattleAnim_SetActorEventTrack(arg0, *(s8 *)(arg0->animationRecords + 0x139D));
-        BattleAnim_SetActorAnimation(arg0, *(u8 *)(arg0->animationRecords + 0x139C));
+    if (ModelAnim_IsFinished(&arg0->displayObject)) {
+        BattleAnim_SetActorEventTrack(arg0, arg0->animationRecords[251].unk_01);
+        BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[251].unk_00);
     }
     if (arg0->displayObject.unk_024.y <= -BattleActor_GetModelHeight(arg0) * 3.0f) {
         arg0->displayObject.unk_000.unk_02 &= ~2;
@@ -1612,13 +1470,14 @@ void BattleAnim_UpdateDigSinkDepth(ActivePokemon *arg0) {
     }
 }
 
+/* Waits for Diglett or Dugtrio's built-in burrow animation to complete, then clears transform flag bit 1 and enters finish state 3. */
 void BattleAnim_UpdateDiglettBurrowFinish(ActivePokemon *arg0)
 {
-  if (ModelAnim_IsFinished(arg0) != 0) // PORT: was PORT_MISSING_ARG (retail's a0 is still arg0)
+  if (ModelAnim_IsFinished(&arg0->displayObject) != 0) // PORT: was PORT_MISSING_ARG (retail's a0 is still arg0)
   {
-    (arg0->displayObject.unk_000.unk_02) = (u8) (((arg0->displayObject.unk_000.unk_02)) & 0xFFFD);
-    (arg0->unk_7F6) = 3;
-    (arg0->unk_7E8) = 0;
+    arg0->displayObject.unk_000.unk_02 = (u8) ((arg0->displayObject.unk_000.unk_02) & 0xFFFD);
+    arg0->unk_7F6 = 3;
+    arg0->unk_7E8 = 0;
   }
   if (arg0)
   {
@@ -1626,11 +1485,11 @@ void BattleAnim_UpdateDiglettBurrowFinish(ActivePokemon *arg0)
 }
 
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleSnapshot_SetDuration(s32);
+
+/* Polls Dig resources, starts the lead-in idle frames and burrow setup, and notifies the announcer for the Dig charge turn. */
 void BattleAnim_BeginDigBurrow(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
-    BattleAnim_RestoreFromSubstitute((void *)arg0);
+    BattleAnim_RestoreFromSubstitute(arg0);
     BattleAnim_ConfigureDigBurrowRecord(arg0);
     BattleAnim_ResetOpponentToIdle(arg0);
     arg0->unk_7E8 = 0;
@@ -1642,20 +1501,12 @@ void BattleAnim_BeginDigBurrow(ActivePokemon *arg0) {
     }
     BattleAnim_PlayActorCueAtFrame(arg0, 0xFB, Port_ModelAnimEndFrame(arg0->displayObject.unk_040.unk_04) - 0xF); // PORT: end frame (raw BE curve data)
     Announcer_HandleMoveEvent(BattleActor_GetSideIndex(arg0) & 0xFF, 0x5B, arg0->displayObject.modelId, 4);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern s32 BattleActor_GetDefaultFacingAngle(ActivePokemon *);
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern void BattleAnim_QueueMoveCharge(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *arg0);
 // PORT: BattleAnim_UpdateDiglettBurrowFinish is declared by the port (merge)
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleAnim_InitMovementByType(ActivePokemon *, s32);
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
+
+/* Per-frame Dig burrow state machine: waits 25 frames, triggers burrow VFX/SFX and spin-sink or Diglett burrow, then finishes after 30 frames. */
 void BattleAnim_UpdateBurrowTransition(ActivePokemon *arg0) {
     if (BattleAnim_IsResourceLoadBusy(arg0) != 0) return;
     switch (arg0->unk_7F6) {
@@ -1694,24 +1545,28 @@ void BattleAnim_UpdateBurrowTransition(ActivePokemon *arg0) {
     }
 }
 
+/* Starts the Dig emerge attack turn (move 0x5B), clearing active VFX and requesting Dig's resource list. */
 void BattleAnim_StartDigEmerge(ActivePokemon *arg0) {
     (arg0->unk_7E8) = 0;
     (arg0->unk_7F6) = 5;
-    (arg0->unk_618) = 0x5B;
+    arg0->unk_618 = 0x5B;
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestMoveResourceList(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-void BattleAnim_ConfigureDigEmergeRecord(ActivePokemon *arg0) { if ((arg0->unk_7EC & 1) == 0) { s32 index = (s32) arg0->unk_618 - 1; sMainCamController->unk_98 = 14; arg0->unk_61F = 255; BattleAnim_ApplyAnimationRecord(arg0, index); } }
+/* Configures Dig emerge camera preset 14, clears movement transform type, and applies Dig's attack cue record. */
+void BattleAnim_ConfigureDigEmergeRecord(ActivePokemon *arg0) { if ((arg0->unk_7EC & 1) == 0) { s32 index = arg0->unk_618 - 1;
+        sMainCamController->unk_98 = 14;
+        arg0->unk_61F = 255; BattleAnim_ApplyAnimationRecord(arg0, index); } }
 
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
+/* Ends the Dig emerge attack when Diglett/Dugtrio's animation finishes or on frame 25 for other species, clearing underground particles. */
 void BattleAnim_UpdateDigEmergeFinish(ActivePokemon *arg0) {
     s16 temp_v0;
 
     temp_v0 = (arg0->displayObject.modelId);
     if ((temp_v0 == 0x32) || (temp_v0 == 0x33)) {
-        if (ModelAnim_IsFinished(arg0) != 0) {
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
             BattleAnim_ReleaseOwnerPersistentEffects(arg0);
             BattleAnim_FinishActorAction(arg0);
             (arg0->unk_7F6) = 1;
@@ -1724,9 +1579,8 @@ void BattleAnim_UpdateDigEmergeFinish(ActivePokemon *arg0) {
 }
 
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleSnapshot_SetDuration(s32);
+
+/* Polls Dig resources, activates emerge camera stage set 6, starts Dig's attack animation, and notifies the announcer. */
 void BattleAnim_BeginDigEmerge(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) {
         return;
@@ -1744,11 +1598,10 @@ void BattleAnim_BeginDigEmerge(ActivePokemon *arg0) {
     BattleAnim_SetActorEventFrame(arg0, 0);
     Announcer_HandleMoveEvent(BattleActor_GetSideIndex(arg0) & 0xFF, 0x5B, arg0->displayObject.modelId, 0);
     arg0->unk_7F6 = 0;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
+/* Per-frame Dig emerge callback that triggers emerge VFX and SFX on frame 2, clears underground flag 0x10, and checks completion. */
 void BattleAnim_UpdateDigEmerge(ActivePokemon *arg0) {
     ActivePokemon *result;
     if (BattleAnim_IsResourceLoadBusy(arg0) != 0) return;
@@ -1765,61 +1618,60 @@ void BattleAnim_UpdateDigEmerge(ActivePokemon *arg0) {
     BattleAnim_UpdateDigEmergeFinish(arg0);
 }
 
-extern u8 * sActiveSnapshotPtr;
+/* Starts a two-turn charge move (Razor Wind, Solar Beam, Skull Bash, or Sky Attack) by requesting the move's resource list. */
 void BattleAnim_StartChargeMove(ActivePokemon *arg0) {
-    (arg0->unk_618) = (u8) (*((u8 *) (((u8 *) sActiveSnapshotPtr) + 8)));
-    (arg0->unk_7E8) = 0;
-    (arg0->unk_7F6) = 5;
+    arg0->unk_618 = (u8) (sActiveSnapshotPtr->moveId);
+    arg0->unk_7E8 = 0;
+    arg0->unk_7F6 = 5;
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestMoveResourceList(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    *(&arg0->callbacks[sActiveActorCallbackSlot]) = sActorCallbackNoop;
 }
-
 
 /* mkdraft:BattleAnim_ConfigureChargeMoveRecord begin */
 
-
+/* Maps charge snapshot commands 0x16..0x19 (Razor Wind, Solar Beam, Skull Bash, Sky Attack) to their camera presets and cue records 0xFF..0x104. */
 void BattleAnim_ConfigureChargeMoveRecord(ActivePokemon *arg0) {
     s32 index;
 
     if ((arg0->unk_7EC & 1) == 0) {
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x16) {
+        if (sActiveSnapshotPtr->command == 0x16) {
             index = 0xFF;
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x17) {
+        if (sActiveSnapshotPtr->command == 0x17) {
             index = 0x101;
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x18) {
+        if (sActiveSnapshotPtr->command == 0x18) {
             index = 0x103;
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x19) {
+        if (sActiveSnapshotPtr->command == 0x19) {
             index = 0x104;
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x16) {
+        if (sActiveSnapshotPtr->command == 0x16) {
             BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16((const u8 *)&sRazorWindChargeCamPreset)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x17) {
+        if (sActiveSnapshotPtr->command == 0x17) {
             BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16((const u8 *)&sSolarBeamChargeCamPreset)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x18) {
+        if (sActiveSnapshotPtr->command == 0x18) {
             BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16((const u8 *)&sSkullBashChargeCamPreset)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         }
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x19) {
+        if (sActiveSnapshotPtr->command == 0x19) {
             BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16((const u8 *)&sSkyAttackChargeCamPreset)); // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
         }
         arg0->unk_61F = 0xFF;
         BattleAnim_ApplyAnimationRecord(arg0, index);
     }
 }
+
 /* mkdraft:BattleAnim_ConfigureChargeMoveRecord end */
 
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleSnapshot_SetDuration(s32);
+
+/* Polls charge move resources, restores Substitute if needed, applies the charge cue/camera, and notifies the announcer. */
 void BattleAnim_BeginChargeMove(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
-    BattleAnim_RestoreFromSubstitute((void *)arg0);
+    BattleAnim_RestoreFromSubstitute(arg0);
     BattleAnim_ResetOpponentToIdle(arg0);
     BattleAnim_ConfigureChargeMoveRecord(arg0);
     if (sMainCamController->unk_98 != 0x21) BattleAnim_SetMainCameraStageSet(arg0, 0);
@@ -1836,19 +1688,10 @@ void BattleAnim_BeginChargeMove(ActivePokemon *arg0) {
     }
     Announcer_HandleMoveEvent(BattleActor_GetSideIndex(arg0) & 0xFF, arg0->unk_618, arg0->displayObject.modelId, 4);
     arg0->unk_7F6 = 0;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_QueueMoveCharge(s32, ActivePokemon *, ActivePokemon *);
-extern void Model_SetEnvMapMode();
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern void BattleCam_SetShakeAmplitude(f32 arg0);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern u8 * sActiveSnapshotPtr;
+/* Advances a two-turn charge move timeline: triggers charge VFX/SFX at unk_619, applies camera shake/env-map, and transitions to state 1 on completion. */
 void BattleAnim_UpdateChargeTimeline(ActivePokemon *arg0) {
     ActivePokemon *a = arg0;
     if (a->unk_619 == a->unk_7E8) {
@@ -1858,23 +1701,23 @@ void BattleAnim_UpdateChargeTimeline(ActivePokemon *arg0) {
             sMainCamController->unk_88 = 60.0f;
         }
         BattleCam_SetShakeAmplitude(0.0f);
-        if (sActiveSnapshotPtr[8] == 0x59) {
+        if (sActiveSnapshotPtr->moveId == 0x59) {
             BattleCam_SetShakeAmplitude(45.0f);
         }
-        if (sActiveSnapshotPtr[8] == 0x6A) {
-            Model_SetEnvMapMode(a, 1);
+        if (sActiveSnapshotPtr->moveId == 0x6A) {
+            Model_SetEnvMapMode(&a->displayObject, 1);
         }
         Audio_PlayMoveSound(a->unk_618, a->unk_658, 4);
     }
     if (a->unk_61A == 0) {
-        if (ModelAnim_IsFinished(a)) {
+        if (ModelAnim_IsFinished(&a->displayObject)) {
             BattleSnapshot_SetDuration(0);
             BattleAnim_ClearActorTransformState(a);
             a->unk_7E8 = 0;
             a->unk_7F6 = 1;
         }
     } else {
-        if (ModelAnim_IsFinished(a)) {
+        if (ModelAnim_IsFinished(&a->displayObject)) {
             BattleAnim_PlayActorCueRecord(arg0, 0xFB);
         }
         if (a->unk_61A == a->unk_7E8) {
@@ -1886,9 +1729,8 @@ void BattleAnim_UpdateChargeTimeline(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
+/* Per-frame two-turn charge move callback that runs the charge timeline (state 0) then loops idle cue 251 (state 1). */
 void BattleAnim_UpdateChargeMove(ActivePokemon *arg0) {
-    extern void BattleAnim_UpdateChargeTimeline(ActivePokemon *);
 
     if (BattleAnim_IsResourceLoadBusy(arg0) == 0) {
         s8 temp_v0 = arg0->unk_7F6;
@@ -1897,7 +1739,7 @@ void BattleAnim_UpdateChargeMove(ActivePokemon *arg0) {
             BattleAnim_UpdateChargeTimeline(arg0);
             return;
         case 1:
-            if (ModelAnim_IsFinished(arg0) != 0) {
+            if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
                 BattleAnim_PlayActorCueRecord(arg0, 0xFB);
             }
             break;
@@ -1905,39 +1747,39 @@ void BattleAnim_UpdateChargeMove(ActivePokemon *arg0) {
     }
 }
 
+/* Loads the move cue record for the current Beat Up ally strike onto actor arg0. */
 void BattleAnim_ConfigureBeatUpRecord(ActivePokemon *arg0) {
     if ((arg0->unk_7EC & 1) == 0) {
         s32 index = arg0->unk_618 - 1;
-        arg0->unk_616 = *(u8 *)(arg0->animationRecords + (index * 0x14));
+        arg0->unk_616 = arg0->animationRecords[index].unk_00;
         BattleAnim_ApplyAnimationRecord(arg0, index);
     }
 }
 
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Starts a Beat Up ally strike (move 251) by asynchronously loading the striking party member's species model and clearing status VFX. */
 void BattleAnim_StartBeatUpAllyLoad(ActivePokemon *arg0) {
     f64 reservation;
     u8 index;
     s32 value;
 
-    arg0->unk_618 = sActiveSnapshotPtr[8];
+    arg0->unk_618 = sActiveSnapshotPtr->moveId;
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 0;
     BattleSnapshot_SetDuration(0x258);
-    arg0->unk_65C = *(u16 *)(((u8 (*)[0x10])sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0)] + 0xC);
+    arg0->unk_65C = sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].displaySpecies;
     index = BattleActor_GetSideIndex(arg0);
-    value = Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(*(u16 *)(((u8 (*)[0x10])sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0)] + 0x14))); // PORT: LZ's shiny choice (hue_choice.c)
-    BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)(((u8 (*)[0x10])sActiveSnapshotPtr)[index] + 0x18), value);
+    value = Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs)); // PORT: LZ's shiny choice (hue_choice.c)
+    BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)&sActiveSnapshotPtr->sides[index].color, value);
     BattleAnim_ReleaseOwnerPersistentEffects(arg0);
     BattleAnim_ResetOpponentToIdle(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SelectCameraPreset(BattleCameraController *, u16);
 // PORT: SceneLoader_PollModelLoad is declared in port_types.h
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
+
+/* Polls the Beat Up ally model load and, once ready, swaps the actor to the ally species model and configures the strike camera. */
 void BattleAnim_SwapBeatUpAllyModel(ActivePokemon *arg0) {
     BattleAnim_ApplyStatusOrStatePose(BattleActor_GetOpponent(arg0));
     if (SceneLoader_PollModelLoad(arg0->unk_5C0) != 0) {
@@ -1956,9 +1798,8 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
+
+/* Waits for Beat Up resources, starts the ally strike animation from unk_61B, signals primary sync flag, and notifies the announcer. */
 void BattleAnim_BeginBeatUpAllyAnim(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) != 0) {
         BattleAnim_SetActorEventTrack(arg0, arg0->unk_617);
@@ -1978,32 +1819,25 @@ void BattleAnim_BeginBeatUpAllyAnim(ActivePokemon *arg0) {
     }
 }
 
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleCam_SetShakeAmplitude(f32 arg0);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern u8 * sActiveSnapshotPtr;
+/* Triggers Beat Up strike VFX and SFX at unk_619 and transitions to state 4 once the strike animation or duration finishes. */
 void BattleAnim_UpdateBeatUpAllyAttack(ActivePokemon *arg0) {
     if (arg0->unk_619 == arg0->unk_7E8) {
         BattleCameraController *state = sMainCamController;
         if (state->unk_98 == 4) state->unk_88 = 60.0f;
         BattleCam_SetShakeAmplitude(0.0f);
-        if ((sActiveSnapshotPtr[9] & 7) == 1) Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 2);
+        if ((sActiveSnapshotPtr->animFlags & 7) == 1) Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 2);
         else Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 0);
         BattleAnim_QueueMoveAttack(arg0->unk_618, arg0, BattleActor_GetOpponent(arg0));
     }
     if (arg0->unk_61A == 0) {
-        if (ModelAnim_IsFinished(arg0) != 0) {
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
             BattleAnim_ClearActorTransformState(arg0);
             arg0->unk_7E8 = 0;
             arg0->unk_7F6 = 4;
             BattleSnapshot_SetDuration(0);
         }
     } else {
-        if (ModelAnim_IsFinished(arg0) != 0) BattleAnim_PlayActorCueRecord(arg0, 0xFB);
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) BattleAnim_PlayActorCueRecord(arg0, 0xFB);
         if (arg0->unk_61A == arg0->unk_7E8) {
             BattleAnim_ClearActorTransformState(arg0);
             arg0->unk_7E8 = 0;
@@ -2013,12 +1847,11 @@ void BattleAnim_UpdateBeatUpAllyAttack(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_SetAnimationAndFrame(ActivePokemon *, s32, s32, s32);
-extern u8 * sActiveSnapshotPtr;
+/* Per-frame Beat Up state machine cycling through move init (1), resource/anim start (2), strike playback (3), and final-frame hold (4). */
 void BattleAnim_UpdateBeatUpSequence(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
         case 1:
-            arg0->unk_618 = sActiveSnapshotPtr[8];
+            arg0->unk_618 = sActiveSnapshotPtr->moveId;
             arg0->unk_7EA = 0;
             arg0->unk_7F6 = 2;
             break;
@@ -2035,6 +1868,8 @@ void BattleAnim_UpdateBeatUpSequence(ActivePokemon *arg0) {
 }
 
 extern u32 Math_NextLcg(void);
+
+/* Selects a random attack camera preset from sCamPresetPoolStandard and loads the Pound (move 1) cue record for a confusion self-hit. */
 void BattleAnim_ConfigureConfusionHitRecord(ActivePokemon *arg0) {
     extern u16 sCamPresetPoolStandard[6];
     extern u32 Math_NextLcg(void);
@@ -2043,26 +1878,24 @@ void BattleAnim_ConfigureConfusionHitRecord(ActivePokemon *arg0) {
     if ((arg0->unk_7EC & 1) == 0) {
         sp1C = arg0->unk_618 - 1;
         sMainCamController->unk_98 =
-            *(u16 *)((u8 *)&sCamPresetPoolStandard +
-                ((Math_NextLcg() % 6) * 2));
+            ((u16 *) &sCamPresetPoolStandard)[Math_NextLcg() % 6];
         arg0->unk_61F = 0xFF;
         BattleAnim_ApplyAnimationRecord(arg0, sp1C);
     }
 }
 
+/* Starts a confusion self-hit windup (cmd 1), using move ID 1, clearing stale status VFX, and requesting its resource list. */
 void BattleAnim_StartConfusionSelfHit(ActivePokemon *arg0) {
     (arg0->unk_7E8) = 0;
     (arg0->unk_7F6) = 5;
-    (arg0->unk_618) = 1;
+    arg0->unk_618 = 1;
     BattleAnim_ClearStaleStatusEffects(arg0);
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestMoveResourceList(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleSnapshot_SetDuration(s32);
+/* Polls resources for a confusion self-hit windup, restores Substitute if needed, sets the camera, and starts the animation. */
 void BattleAnim_BeginConfusionSelfHit(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) != 0) {
         BattleAnim_RestoreFromSubstitute(arg0);
@@ -2077,15 +1910,14 @@ void BattleAnim_BeginConfusionSelfHit(ActivePokemon *arg0) {
         arg0->unk_7E8 = arg0->unk_61B;
         BattleSnapshot_SetDuration(0x258);
         BattleAnim_SignalPrimaryEventFlag(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
+/* Ends the confusion self-hit windup when the animation or duration unk_61A completes, clearing the transform and snapshot hold. */
 void BattleAnim_UpdateConfusionHitFinish(ActivePokemon *arg0) {
     if (arg0->unk_61A == 0) {
-        if (ModelAnim_IsFinished((void *)arg0)) {
+        if (ModelAnim_IsFinished(&arg0->displayObject)) {
             BattleSnapshot_SetDuration(0);
             BattleAnim_ClearActorTransformState(arg0);
             arg0->unk_7E8 = 0;
@@ -2099,9 +1931,7 @@ void BattleAnim_UpdateConfusionHitFinish(ActivePokemon *arg0) {
     }
 }
 
-s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *arg0);
-s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *);
-
+/* Per-frame confusion self-hit callback that triggers impact VFX and SFX 0x12C at unk_619 and monitors completion. */
 void BattleAnim_UpdateConfusionSelfHit(ActivePokemon *arg0)
 {
   if ((BattleAnim_IsResourceLoadBusy(arg0) == 0) && (((arg0->unk_7F6)) == 0))
@@ -2115,25 +1945,10 @@ void BattleAnim_UpdateConfusionSelfHit(ActivePokemon *arg0)
   }
 }
 
-extern ActivePokemon *BattleActor_GetOpponent();
-extern ActivePokemon *BattleActor_GetOpponent();
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
-
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 sHitKoShortenedFlag;
-extern u8 * sActiveSnapshotPtr;
+/* Sets hit-reaction duration unk_61A, extending it for critical-hit VFX (animFlags 0x10) and setting negative lead-in timing when unk_619 <= 0. */
 void BattleAnim_SetHitReactionDuration(ActivePokemon *arg0, s16 arg1) {
     arg0->unk_61A = arg1;
-    if (sActiveSnapshotPtr[9] & 0x10) {
+    if (sActiveSnapshotPtr->animFlags & 0x10) {
         if (arg0->unk_61A - arg0->unk_620 < 40) {
             arg0->unk_61A += 40 - (arg0->unk_61A - arg0->unk_620);
         }
@@ -2145,23 +1960,24 @@ void BattleAnim_SetHitReactionDuration(ActivePokemon *arg0, s16 arg1) {
     sHitKoShortenedFlag = 0;
 }
 
+/* Loads target hit-reaction timing/anchor fields, assigns target movement transform unk_61F, and selects the hit camera preset by command. */
 void BattleAnim_ConfigureAnimationCamera(ActivePokemon *arg0) {
     if (arg0->unk_7EC & 1) return;
-    arg0->unk_619 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-13];
-    arg0->unk_61A = (arg0->unk_618 * 20 + (arg0->animationRecords))[-10];
-    arg0->unk_620 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-12];
-    arg0->unk_61C = (arg0->animationRecords)[5082];
-    arg0->unk_61D = (arg0->animationRecords)[5083];
-    arg0->unk_628 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-4];
-    arg0->unk_62A = (arg0->unk_618 * 20 + (arg0->animationRecords))[-3];
-    arg0->unk_62C = (arg0->unk_618 * 20 + (arg0->animationRecords))[-2];
-    arg0->unk_661 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-1];
+    arg0->unk_619 = arg0->animationRecords[arg0->unk_618 - 1].unk_07;
+    arg0->unk_61A = arg0->animationRecords[arg0->unk_618 - 1].unk_0A;
+    arg0->unk_620 = arg0->animationRecords[arg0->unk_618 - 1].unk_08;
+    arg0->unk_61C = arg0->animationRecords[254].unk_02;
+    arg0->unk_61D = arg0->animationRecords[254].unk_03;
+    arg0->unk_628 = arg0->animationRecords[arg0->unk_618 - 1].unk_10;
+    arg0->unk_62A = arg0->animationRecords[arg0->unk_618 - 1].unk_11;
+    arg0->unk_62C = arg0->animationRecords[arg0->unk_618 - 1].unk_12;
+    arg0->unk_661 = arg0->animationRecords[arg0->unk_618 - 1].unk_13;
     if (arg0->unk_618 == 23 || arg0->unk_618 == 34) arg0->unk_61F = 15;
     else if (arg0->unk_618 == 205) arg0->unk_61F = 18;
     else if (BattleScene_U16ArrayContains(arg0->unk_618, sLassoSqueezeHitMoves, 10) != 0) arg0->unk_61F = 16;
     else if (arg0->unk_618 == 18 || arg0->unk_618 == 46) arg0->unk_61F = 21;
     else arg0->unk_61F = 255;
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 16: case 20: case 75: BattleAnim_SelectCameraPreset(sMainCamController, 40); break;
     case 17: sMainCamController->unk_98 = sCamPresetPoolStandard[Math_NextLcg() % 6]; break;
     case 13: BattleAnim_SelectCameraPreset(sMainCamController, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted sArenaOverviewCamPresets block; native reads gave 0x2800 for 40)
@@ -2176,25 +1992,24 @@ void BattleAnim_ConfigureAnimationCamera(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_SetHitReactionDuration(ActivePokemon *, s16);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern u8 * sActiveSnapshotPtr;
 // PORT: for unk_619 > 0 the retail code reads `timer` from a stack slot it never wrote (sw skipped by the bgtz); clang
 // takes that path as impossible and always passed unk_619 - 1 (0 for the usual unk_619 = 1), so the hit reaction's
 // animation started at the wrong frame. ares (Battle Now!, 10 hit reactions, peek at 0x84116EB4) had small positive
 // words there every time (7, 0x2D, 0x3C, 0x3D, 1): the N64 takes the unk_7E8 branch. Same case as stadion's Hyper Beam
 // strands (Plethron stadion_bugfix_ref 055).
-void BattleAnim_ComputeHitReactionDuration(ActivePokemon *arg0) { s16 height; s32 timer; if (arg0->unk_619 <= 0) timer = arg0->unk_619 - 1; else timer = 0; BattleAnim_PlayActorCueRecord(arg0, 0xFE); height = (s16)Port_ModelAnimEndFrame(arg0->displayObject.unk_040.unk_04); /* PORT: the curve's end frame (raw big-endian model data; a native read gave 0x6800 for 104, so the hit reaction ended at once) */ if (timer < 0) BattleAnim_PlayRecordAlignedFrame(arg0, 0xFB, -timer); else BattleAnim_PlayRecordAlignedFrame(arg0, 0xFB, arg0->unk_7E8); if (height < 0x50) height = 0x50; if ((sActiveSnapshotPtr[9] & 7) == 2 || (sActiveSnapshotPtr[9] & 7) == 5) height = (s16)0x3C; BattleAnim_SetHitReactionDuration(arg0, height); }
+/* Computes a target's hit-reaction duration from hit cue 254 length (minimum 80 frames, or 60 on no-effect/protect) and aligns the idle lead-in. */
+void BattleAnim_ComputeHitReactionDuration(ActivePokemon *arg0) { s16 height; s32 timer; if (arg0->unk_619 <= 0) timer = arg0->unk_619 - 1; else timer = 0; BattleAnim_PlayActorCueRecord(arg0, 0xFE); height = (s16)Port_ModelAnimEndFrame(arg0->displayObject.unk_040.unk_04); /* PORT: the curve's end frame (raw big-endian model data; a native read gave 0x6800 for 104, so the hit reaction ended at once) */ if (timer < 0) BattleAnim_PlayRecordAlignedFrame(arg0, 0xFB, -timer); else BattleAnim_PlayRecordAlignedFrame(arg0, 0xFB, arg0->unk_7E8); if (height < 0x50) height = 0x50; if ((sActiveSnapshotPtr->animFlags & 7) == 2 || (sActiveSnapshotPtr->animFlags & 7) == 5) height = (s16)0x3C; BattleAnim_SetHitReactionDuration(arg0, height); }
 
+/* Starts a target hit-reaction sequence (Row 4 slot 0), choosing moveId (or 1 for self/recoil cmds 16/20/75) and requesting hit resources. */
 void BattleAnim_BeginMoveAnimation(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(300);
-    if (*(u16 *)(sActiveSnapshotPtr + 4) == 16 || *(u16 *)(sActiveSnapshotPtr + 4) == 20 || *(u16 *)(sActiveSnapshotPtr + 4) == 75) {
+    if (sActiveSnapshotPtr->command == 16 || sActiveSnapshotPtr->command == 20 || sActiveSnapshotPtr->command == 75) {
         arg0->unk_618 = 1;
     } else {
-        arg0->unk_618 = sActiveSnapshotPtr[8];
+        arg0->unk_618 = sActiveSnapshotPtr->moveId;
     }
-    if (*(u16 *)(sActiveSnapshotPtr + 4) != 18 && *(u16 *)(sActiveSnapshotPtr + 4) != 19 && *(u16 *)(sActiveSnapshotPtr + 4) != 17) {
-        if (sActiveSnapshotPtr[8] == 18 || sActiveSnapshotPtr[8] == 46) {
+    if (sActiveSnapshotPtr->command != 18 && sActiveSnapshotPtr->command != 19 && sActiveSnapshotPtr->command != 17) {
+        if (sActiveSnapshotPtr->moveId == 18 || sActiveSnapshotPtr->moveId == 46) {
             BattleAnim_ReleaseOwnerPersistentEffects(arg0);
         }
     }
@@ -2207,29 +2022,22 @@ void BattleAnim_BeginMoveAnimation(ActivePokemon *arg0) {
     if (BattleScene_U16ArrayContains(arg0->unk_618, sActorRenderFlag2Moves, 10) != 0) {
         arg0->displayObject.unk_000.unk_02 |= 2;
     }
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_ConfigureAnimationCamera(ActivePokemon *);
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
 extern u8 Move_GetEffect(u8);
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SyncActiveSubstituteModel(ActivePokemon *arg0);
-extern void BattleAnim_SetHitReactionDuration(ActivePokemon *arg0, s16 arg1);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern u8 * sActiveSnapshotPtr;
+
+/* Polls hit resources and initializes the target's hit-reaction animation, duration, camera, and announcer call based on snapshot command. */
 void BattleAnim_InitializeCategoryAction(ActivePokemon *arg0) {
     s16 duration;
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
-    if (*(u16 *)(sActiveSnapshotPtr + 4) != 16 && *(u16 *)(sActiveSnapshotPtr + 4) != 20 && *(u16 *)(sActiveSnapshotPtr + 4) != 75) BattleAnim_SyncActiveSubstituteModel(arg0);
+    if (sActiveSnapshotPtr->command != 16 && sActiveSnapshotPtr->command != 20 && sActiveSnapshotPtr->command != 75) BattleAnim_SyncActiveSubstituteModel(arg0);
     BattleAnim_PlayActorCueRecord(BattleActor_GetOpponent(arg0), 251);
     BattleAnim_ConfigureAnimationCamera(arg0);
     arg0->unk_7F6 = 0;
     arg0->unk_7E8 = 0;
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 17:
         BattleAnim_PlayActorCueRecord(arg0, 251);
         BattleAnim_ApplyStatusOrStatePose(arg0);
@@ -2245,9 +2053,9 @@ void BattleAnim_InitializeCategoryAction(ActivePokemon *arg0) {
     case 14: case 59:
         BattleAnim_PlayActorCueRecord(arg0, 254);
         duration = Port_ModelAnimEndFrame(arg0->displayObject.unk_040.unk_04); // PORT: end frame (raw BE curve data)
-        if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) != 0) BattleAnim_ApplyStatusOrStatePose(arg0);
+        if ((((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) != 0) BattleAnim_ApplyStatusOrStatePose(arg0);
         else BattleAnim_PlayActorCueRecord(arg0, 251);
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 59) BattleAnim_SetHitReactionDuration(arg0, 60);
+        if (sActiveSnapshotPtr->command == 59) BattleAnim_SetHitReactionDuration(arg0, 60);
         else BattleAnim_SetHitReactionDuration(arg0, duration);
         break;
     case 18:
@@ -2275,10 +2083,10 @@ void BattleAnim_InitializeCategoryAction(ActivePokemon *arg0) {
         BattleAnim_SetHitReactionDuration(arg0, 60);
         break;
     case 10:
-        if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 2) != 0) {
+        if ((((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][1] & 2) != 0) {
             BattleAnim_ApplyStatusOrStatePose(arg0);
             BattleAnim_SetHitReactionDuration(arg0, 60);
-        } else if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) != 0) {
+        } else if ((((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) != 0) {
             BattleAnim_ApplyStatusOrStatePose(arg0);
             BattleAnim_SetHitReactionDuration(arg0, 60);
         } else BattleAnim_ComputeHitReactionDuration(arg0);
@@ -2291,20 +2099,21 @@ void BattleAnim_InitializeCategoryAction(ActivePokemon *arg0) {
     }
     BattleAnim_ResetOpponentToIdle(arg0);
     if (sMainCamController->unk_98 != 33) BattleAnim_SetMainCameraStageSet(arg0, 1);
-    if (Move_GetEffect(sActiveSnapshotPtr[8]) == 77 || Move_GetEffect(sActiveSnapshotPtr[8]) == 29 || sActiveSnapshotPtr[8] == 251 || sActiveSnapshotPtr[8] == 167) {
-        if (sActiveSnapshotPtr[11] != sActiveSnapshotPtr[10]) {
-            if (sActiveSnapshotPtr[11] != sActiveSnapshotPtr[10]) arg0->unk_61A = 40;
+    if (Move_GetEffect(sActiveSnapshotPtr->moveId) == 77 || Move_GetEffect(sActiveSnapshotPtr->moveId) == 29 || sActiveSnapshotPtr->moveId == 251 || sActiveSnapshotPtr->moveId == 167) {
+        if (sActiveSnapshotPtr->animParam1 != sActiveSnapshotPtr->animParam0) {
+            if (sActiveSnapshotPtr->animParam1 != sActiveSnapshotPtr->animParam0) arg0->unk_61A = 40;
         }
     }
     if (arg0->unk_618 == 217 || arg0->unk_618 == 168) {
-        if ((sActiveSnapshotPtr[9] & 64) != 0 || (sActiveSnapshotPtr[9] & 32) != 0) Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 11);
+        if ((sActiveSnapshotPtr->animFlags & 64) != 0 || (sActiveSnapshotPtr->animFlags & 32) != 0) Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 11);
         else Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 1);
-    } else if ((sActiveSnapshotPtr[9] & 7) == 1) Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 2);
+    } else if ((sActiveSnapshotPtr->animFlags & 7) == 1) Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 2);
     else Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), arg0->unk_618, arg0->displayObject.modelId, 1);
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     BattleAnim_HoldDiglettBurrowPose(arg0);
 }
 
+/* Shortens the remaining hit-reaction duration to 50 frames once the target's displayed HP bar reaches zero. */
 void BattleAnim_ShortenDurationOnKo(ActivePokemon *arg0) {
     extern f32 BattleHud_GetDisplayedHp(s32);
     extern u8 sHitKoShortenedFlag;
@@ -2312,14 +2121,15 @@ void BattleAnim_ShortenDurationOnKo(ActivePokemon *arg0) {
 
     if ((BattleHud_GetDisplayedHp(BattleActor_GetSideIndex(arg0) & 0xFF) == 0.0f) &&
         (sHitKoShortenedFlag == 0)) {
-        temp_v0 = ((ActivePokemon *)arg0)->unk_7E8 + 0x32;
-        if (temp_v0 < (s32)((ActivePokemon *)arg0)->unk_61A) {
-            ((ActivePokemon *)arg0)->unk_61A = (u8)temp_v0;
+        temp_v0 = arg0->unk_7E8 + 0x32;
+        if (temp_v0 < arg0->unk_61A) {
+            arg0->unk_61A = (u8)temp_v0;
         }
         sHitKoShortenedFlag = 1;
     }
 }
 
+/* Checks KO shortening and ends the hit reaction when unk_7E8 reaches unk_61A, clearing freeze/sleep pose bits and resetting state. */
 void BattleAnim_CheckHitReactionEnd(ActivePokemon *arg0) {
     s32 state;
     BattleAnim_ShortenDurationOnKo(arg0);
@@ -2340,15 +2150,16 @@ void BattleAnim_CheckHitReactionEnd(ActivePokemon *arg0) {
 }
 
 extern void Audio_PlayBattleSfx(s32, s32, s32);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
+
+/* Plays critical-hit sound effect 16 and spawns critical-hit visual effect 0xFD when animFlags bit 0x10 is set at frame unk_619. */
 void BattleAnim_TriggerCriticalHitVfx(ActivePokemon *arg0) {
-    if (((arg0->unk_7E8) == (arg0->unk_619)) && ((*(u8 *)((u8 *)(sActiveSnapshotPtr) + (9))) & 0x10)) {
+    if (((arg0->unk_7E8) == (arg0->unk_619)) && ((sActiveSnapshotPtr->animFlags) & 0x10)) {
         Audio_PlayBattleSfx(0x10, 0, 0);
         BattleAnim_QueueEventAnim(0xFD, arg0);
     }
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
+/* Applies fixed hit-reaction durations for Lock-On, Rollout, Whirlwind, Roar, Spite, and Foresight, cycling three camera cuts for Foresight. */
 void BattleAnim_UpdateMoveFramesAndCamera(ActivePokemon *arg0) {
     if (arg0->unk_618 == 199) arg0->unk_61A = 120;
     if (arg0->unk_618 == 205) arg0->unk_61A = 90;
@@ -2367,34 +2178,34 @@ void BattleAnim_UpdateMoveFramesAndCamera(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleCam_SetShakeAmplitude(f32 arg0);
-extern u8 * sActiveSnapshotPtr;
+/* Triggers camera shake amplitude (10, 15, 20, or 25 units) on the frame after impact based on hit-effectiveness flags. */
 void BattleAnim_ApplyHitCameraShake(ActivePokemon *arg0) {
-    if ((s8) arg0->unk_619 + 1 != arg0->unk_7E8) return;
-    if ((sActiveSnapshotPtr[9] & 7) == 2) BattleCam_SetShakeAmplitude(10.0f);
-    if ((sActiveSnapshotPtr[9] & 7) == 0) BattleCam_SetShakeAmplitude(15.0f);
-    if ((sActiveSnapshotPtr[9] & 7) == 3) BattleCam_SetShakeAmplitude(20.0f);
-    if ((sActiveSnapshotPtr[9] & 7) == 4) BattleCam_SetShakeAmplitude(25.0f);
+    if (arg0->unk_619 + 1 != arg0->unk_7E8) return;
+    if ((sActiveSnapshotPtr->animFlags & 7) == 2) BattleCam_SetShakeAmplitude(10.0f);
+    if ((sActiveSnapshotPtr->animFlags & 7) == 0) BattleCam_SetShakeAmplitude(15.0f);
+    if ((sActiveSnapshotPtr->animFlags & 7) == 3) BattleCam_SetShakeAmplitude(20.0f);
+    if ((sActiveSnapshotPtr->animFlags & 7) == 4) BattleCam_SetShakeAmplitude(25.0f);
 }
 
+/* Plays the target's hit cue (record 254) on freeze hits (cmd 14) or damaging hits, skipping Mean Look (0xD4) and zero-damage flags. */
 void BattleAnim_PlayTargetHitCue(ActivePokemon *arg0) {
     s32 temp_v0;
 
-    if ((*(u16 *)((u8 *)(sActiveSnapshotPtr) + (4))) == 0xE) {
+    if ((sActiveSnapshotPtr->command) == 0xE) {
         BattleAnim_PlayActorCueRecord(arg0, 0xFE);
         return;
     }
-    temp_v0 = (*(u8 *)((u8 *)(sActiveSnapshotPtr) + (9))) & 7;
+    temp_v0 = (sActiveSnapshotPtr->animFlags) & 7;
     if ((temp_v0 != 6) && ((arg0->unk_618) != 0xD4) && (temp_v0 != 2) && (temp_v0 != 5)) {
         BattleAnim_PlayActorCueRecord(arg0, 0xFE);
     }
 }
 
+/* Plays only the hit animation (record 254 without altering event track) from frame 0 when the hit deals damage. */
 void BattleAnim_PlayTargetHitAnimOnly(ActivePokemon *arg0) {
-    extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
     s32 temp_v0;
 
-    temp_v0 = sActiveSnapshotPtr[9] & 7;
+    temp_v0 = sActiveSnapshotPtr->animFlags & 7;
     if ((temp_v0 != 6) && (temp_v0 != 2) && (temp_v0 != 5)) {
         BattleAnim_SetActorAnimation(arg0,
             *(u8 *)((u8 *)arg0->animationRecords + 0x13D8));
@@ -2402,11 +2213,10 @@ void BattleAnim_PlayTargetHitAnimOnly(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PrepareSoloActorForCamera(S1_unk_D_86002F34_00C *, ActivePokemon *);
+/* Cuts to camera stage set 25 on frame unk_619 + 2 when the target is hit by Lock-On (move 0xC7). */
 void BattleAnim_TriggerLockOnHitCamera(ActivePokemon *arg0) {
 
-    if (((arg0->unk_619 + 2) == arg0->unk_7E8) &&
+    if ((arg0->unk_619 + 2) == (arg0->unk_7E8) &&
         (arg0->unk_618 == 0xC7)) {
         BattleAnim_PrepareSoloActorForCamera(sMainCamController->camera, arg0);
         BattleCam_ApplyPresetWithFaintHeight(sMainCamController->camera, arg0,
@@ -2417,32 +2227,33 @@ void BattleAnim_TriggerLockOnHitCamera(ActivePokemon *arg0) {
 
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern void Audio_PlayCry(s32, s32);
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
-extern u8 * sActiveSnapshotPtr;
+
+/* Plays target impact sound effects and the defender's hurt cry (if awake and unfrozen), with special handling for Supersonic, Present, and Thief. */
 void BattleAnim_DispatchActionFeedback(ActivePokemon *arg0) {
     s32 selection;
     selection = arg0->unk_618;
     if (arg0->unk_618 == 48) {
-        if ((sActiveSnapshotPtr[9] & 7) != 5) {
+        if ((sActiveSnapshotPtr->animFlags & 7) != 5) {
             Audio_PlayBattleSfx(8, 0, 0);
         }
         Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 1);
     } else if (selection == 217 || selection == 168) {
-        if ((sActiveSnapshotPtr[9] & 0x40) != 0 || (sActiveSnapshotPtr[9] & 0x20) != 0) {
+        if ((sActiveSnapshotPtr->animFlags & 0x40) != 0 || (sActiveSnapshotPtr->animFlags & 0x20) != 0) {
             Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 11);
         } else {
             Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 1);
         }
     } else {
         Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 1);
-        if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] != 32 &&
-            (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) == 0) {
-            if ((sActiveSnapshotPtr[9] & 7) == 3 || (sActiveSnapshotPtr[9] & 7) == 4) Audio_PlayCry(arg0->displayObject.modelId, 6);
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status != 32 &&
+            (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) == 0) {
+            if ((sActiveSnapshotPtr->animFlags & 7) == 3 || (sActiveSnapshotPtr->animFlags & 7) == 4) Audio_PlayCry(arg0->displayObject.modelId, 6);
             else Audio_PlayCry(arg0->displayObject.modelId, 5);
         }
     }
 }
 
+/* Signals the primary event synchronization flag at impact frame unk_619, or delayed by +57 frames for Present and +19 for Rollout. */
 void BattleAnim_SignalHitCompletionTiming(ActivePokemon *arg0)
 {
   u8 temp_v0;
@@ -2469,21 +2280,17 @@ void BattleAnim_SignalHitCompletionTiming(ActivePokemon *arg0)
   }
 }
 
+/* Returns 1 at impact frame unk_619 when the hit result is not suppressed (animFlags & 7 != 6). */
 s32 BattleAnim_ShouldTriggerHitEffect(ActivePokemon *arg0) {
-    if (((arg0->unk_619) == (arg0->unk_7E8)) && (((*(u8 *)((u8 *)(sActiveSnapshotPtr) + (9))) & 7) != 6)) {
+    if (((arg0->unk_7E8) == (arg0->unk_619)) && (((sActiveSnapshotPtr->animFlags) & 7) != 6)) {
         return 1;
     }
     return 0;
 }
 
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
 // PORT: BattleAnim_SignalHitCompletionTiming is declared by the port (merge)
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern void BattleAnim_InitMovementByType(ActivePokemon *, s32);
+
+/* Updates a hit reaction on an underground target, triggering non-lasso hit VFX, movement transform, feedback, shake, and completion. */
 void BattleAnim_UpdateUndergroundHitReaction(ActivePokemon *arg0) {
     u8 pad[8];
     BattleAnim_UpdateMoveFramesAndCamera(arg0);
@@ -2507,17 +2314,13 @@ void BattleAnim_UpdateUndergroundHitReaction(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
 // PORT: BattleAnim_SignalHitCompletionTiming is declared by the port (merge)
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
+
+/* Updates a hit reaction on a flying target, looping flying idle cue 262 while triggering hit VFX, movement transform, feedback, and shake. */
 void BattleAnim_UpdateFlyingHitReaction(ActivePokemon *arg0) {
     u8 pad[8];
     BattleAnim_UpdateMoveFramesAndCamera(arg0);
-    if (ModelAnim_IsFinished((void *)arg0)) {
+    if (ModelAnim_IsFinished(&arg0->displayObject)) {
         BattleAnim_PlayActorCueRecord(arg0, 0x106);
     }
     if (BattleAnim_ShouldTriggerHitEffect(arg0)) {
@@ -2538,24 +2341,18 @@ void BattleAnim_UpdateFlyingHitReaction(ActivePokemon *arg0) {
 }
 
 extern void Audio_PlayBattleSfx(s32, s32, s32);
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern s32 BattleAnim_UsesFullSleepAnim(ActivePokemon *);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueAtFrame(ActivePokemon *, s32, s32);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
 // PORT: BattleAnim_SignalHitCompletionTiming is declared by the port (merge)
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Updates standard and sleeping target hit reactions: plays hit cue, critical/impact VFX, SFX, target movement transform (including Rollout pose), and end check. */
 void BattleAnim_UpdateTimedMoveEvents(ActivePokemon *arg0) {
     BattleAnim_UpdateMoveFramesAndCamera(arg0);
     if (arg0->unk_7E8 == 0) {
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 11) {
+        if (sActiveSnapshotPtr->command == 11) {
             if (BattleAnim_UsesFullSleepAnim(arg0) != 0) {
                 if (arg0->displayObject.modelId == 252) {
-                    if ((sActiveSnapshotPtr[9] & 7) != 2) BattleAnim_PlayTargetHitAnimOnly(arg0);
+                    if ((sActiveSnapshotPtr->animFlags & 7) != 2) BattleAnim_PlayTargetHitAnimOnly(arg0);
                 } else {
-                    if ((sActiveSnapshotPtr[9] & 7) != 2) BattleAnim_PlaySleepingHitAnim(arg0);
+                    if ((sActiveSnapshotPtr->animFlags & 7) != 2) BattleAnim_PlaySleepingHitAnim(arg0);
                 }
             } else {
                 BattleAnim_ApplySleepPose(arg0);
@@ -2569,7 +2366,7 @@ void BattleAnim_UpdateTimedMoveEvents(ActivePokemon *arg0) {
     if (BattleAnim_ShouldTriggerHitEffect(arg0) != 0) {
         BattleAnim_QueueMoveImpactChecked(arg0->unk_618, BattleActor_GetOpponent(arg0), arg0);
         BattleAnim_InitMovementByType(arg0, arg0->unk_61F);
-        switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+        switch (sActiveSnapshotPtr->command) {
         case 16: Audio_PlayBattleSfx(17, 0, 0); break;
         case 20: Audio_PlayBattleSfx(18, 0, 0); break;
         default: BattleAnim_DispatchActionFeedback(arg0); break;
@@ -2591,20 +2388,14 @@ void BattleAnim_UpdateTimedMoveEvents(ActivePokemon *arg0) {
         BattleAnim_UpdateMovementByType(arg0, arg0->unk_61F);
     }
     if (arg0->unk_619 + 10 == arg0->unk_7E8) BattleAnim_SignalSecondaryEventFlag(arg0);
-    if (ModelAnim_IsFinished(arg0) != 0) {
-        BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[5020]);
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 11) BattleAnim_ApplySleepPose(arg0);
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
+        BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[251].unk_00);
+        if (sActiveSnapshotPtr->command == 11) BattleAnim_ApplySleepPose(arg0);
     }
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_HideOwnerStatusEffect(ActivePokemon *, s32);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
-extern u8 * sActiveSnapshotPtr;
+/* Updates a newly frozen target hit reaction (cmd 14): plays hit cue, freeze SFX 9, locks freeze pose at frame 0/6, and spawns ice block VFX 0xFE. */
 void BattleAnim_UpdateFreezeHitReaction(ActivePokemon *arg0) {
     BattleAnim_UpdateMoveFramesAndCamera(arg0);
     if (arg0->unk_7E8 == 0) {
@@ -2628,25 +2419,19 @@ void BattleAnim_UpdateFreezeHitReaction(ActivePokemon *arg0) {
     if (arg0->unk_7E8 == 8) BattleAnim_QueueEventAnim(0xFE, arg0);
     if (arg0->unk_7E8 == 9) {
         s32 i = BattleActor_GetSideIndex(arg0);
-        if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (i << 4) + 0x12) & 2) ||
-            ((i = BattleActor_GetSideIndex(arg0)), (*(u16 *)((u8 *)sActiveSnapshotPtr + (i << 4) + 0x12) & 4))) BattleAnim_HideOwnerStatusEffect(arg0, 1);
+        if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (i << 4) + 0x12) & BATTLE_SNAPSHOT_SIDE_FLAG_FLYING) ||
+            ((i = BattleActor_GetSideIndex(arg0)), (*(u16 *)((u8 *)sActiveSnapshotPtr + (i << 4) + 0x12) & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND))) BattleAnim_HideOwnerStatusEffect(arg0, 1);
     }
     BattleAnim_ApplyStatusOrStatePose(arg0);
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_HideOwnerStatusEffect(ActivePokemon *, s32);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-extern u8 * sActiveSnapshotPtr;
+/* Updates target freeze reaction when a move breaks Substitute and freezes the defender (command 59), playing hit feedback, SFX 9, frozen pose, and ice block VFX 0xFE. */
 void BattleAnim_UpdateFreezeAfterSubBreak(ActivePokemon *a){s32 i;if(a->unk_7E8==0)BattleAnim_PlayActorCueRecord(a,0xFE);if(BattleAnim_ShouldTriggerHitEffect(a)){BattleAnim_DispatchActionFeedback(a);Audio_PlayBattleSfx(9,0,0);a->unk_7F4|=0x20;}BattleAnim_SignalHitCompletionTiming(a);if(a->unk_619+10==a->unk_7E8)BattleAnim_SignalSecondaryEventFlag(a);if(BattleScene_U16ArrayContains(a->displayObject.modelId,sFreezeFrameZeroSpecies,10)){if((a->displayObject.unk_040.unk_08>>16)==0)BattleAnim_ApplyFreezePose(a);}else if((a->displayObject.unk_040.unk_08>>16)==6)BattleAnim_ApplyFreezePose(a);if(a->unk_7E8==8)BattleAnim_QueueEventAnim(0xFE,a);if(a->unk_7E8==9){i=BattleActor_GetSideIndex(a);if((*(u16*)((u8*)sActiveSnapshotPtr+(i<<4)+0x12)&2)||(i=BattleActor_GetSideIndex(a),(*(u16*)((u8*)sActiveSnapshotPtr+(i<<4)+0x12)&4)))BattleAnim_HideOwnerStatusEffect(a,1);}BattleAnim_ApplyStatusOrStatePose(a);BattleAnim_CheckHitReactionEnd(a);}
 
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
 // PORT: BattleAnim_SignalHitCompletionTiming is declared by the port (merge)
-extern ActivePokemon *BattleActor_GetOpponent();
+
+/* Updates move impact on an already-frozen target (command 13), spawning move VFX, camera shake, and hit-reaction transforms (skipped for Rollout 0xCD) without breaking the frozen pose. */
 void BattleAnim_UpdateFrozenTargetHit(ActivePokemon *arg0) {
     BattleAnim_UpdateMoveFramesAndCamera(arg0);
     if (BattleAnim_ShouldTriggerHitEffect(arg0)) {
@@ -2670,16 +2455,13 @@ void BattleAnim_UpdateFrozenTargetHit(ActivePokemon *arg0) {
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
-extern void BattleAnim_QueueMoveImpactChecked(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
+/* Updates a frozen target thawing from a fire move hit (commands 15 and 21), clearing freeze flags and ice VFX, resuming model playback, and returning to idle animation 251. */
 void BattleAnim_UpdateThawOnHit(ActivePokemon *arg0) {
     if (BattleAnim_ShouldTriggerHitEffect(arg0) != 0) {
         BattleAnim_QueueMoveImpactChecked(arg0->unk_618, BattleActor_GetOpponent(arg0), arg0);
         BattleAnim_DispatchActionFeedback(arg0);
         arg0->unk_7F4 &= 0xFFFD;
-        ModelAnim_ResumeEventTrack(arg0);
+        ModelAnim_ResumeEventTrack(&arg0->displayObject);
         arg0->displayObject.unk_000.unk_02 |= 0x20;
         BattleAnim_ReleaseOwnerPersistentEffects(arg0);
         arg0->unk_7F4 &= 0xFFDF;
@@ -2687,8 +2469,8 @@ void BattleAnim_UpdateThawOnHit(ActivePokemon *arg0) {
     BattleAnim_ApplyHitCameraShake(arg0);
     BattleAnim_SignalHitCompletionTiming(arg0);
     BattleAnim_TriggerCriticalHitVfx(arg0);
-    if (ModelAnim_IsFinished(arg0) != 0) {
-        BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[0x139C]);
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
+        BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[251].unk_00);
     }
     if (arg0->unk_619 + 10 == arg0->unk_7E8) {
         BattleAnim_SignalSecondaryEventFlag(arg0);
@@ -2696,10 +2478,7 @@ void BattleAnim_UpdateThawOnHit(ActivePokemon *arg0) {
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
-extern void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
+/* Updates target reaction when put to sleep by a move (command 12), spawning move VFX, sleep animation 0x105, Zzz effect 0x100, and battle SFX 0xC. */
 void BattleAnim_UpdateSleepInflictHit(ActivePokemon *arg0) {
     BattleAnim_UpdateMoveFramesAndCamera(arg0);
     if (BattleAnim_ShouldTriggerHitEffect(arg0) != 0) {
@@ -2721,8 +2500,8 @@ void BattleAnim_UpdateSleepInflictHit(ActivePokemon *arg0) {
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
+/* Updates a healthy target during a missed move (command 17), signaling HUD text on frame 0 and maintaining flying or underground visibility until the action ends. */
 void BattleAnim_UpdateMissedMoveTarget(ActivePokemon *arg0) {
-    extern void BattleAnim_CheckHitReactionEnd(ActivePokemon *);
 
     if (arg0->unk_7E8 == 0) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
@@ -2732,7 +2511,7 @@ void BattleAnim_UpdateMissedMoveTarget(ActivePokemon *arg0) {
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
-
+/* Updates a frozen target during a missed move (command 18), signaling HUD text and refreshing visibility once on frame 0 while preserving the frozen pose. */
 void BattleAnim_UpdateMissedMoveFrozenTarget(ActivePokemon *arg0) {
     if ((arg0->unk_7E8) == 0) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
@@ -2741,6 +2520,7 @@ void BattleAnim_UpdateMissedMoveFrozenTarget(ActivePokemon *arg0) {
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
+/* Updates a sleeping target during a missed move (command 19), signaling HUD text on frame 0 and looping the sleep animation until the action ends. */
 void BattleAnim_UpdateMissedMoveSleepingTarget(ActivePokemon *arg0) {
     if ((arg0->unk_7E8) == 0) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
@@ -2750,11 +2530,10 @@ void BattleAnim_UpdateMissedMoveSleepingTarget(ActivePokemon *arg0) {
     BattleAnim_CheckHitReactionEnd(arg0);
 }
 
-extern s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *arg0);
-extern u8 * sActiveSnapshotPtr;
+/* Row 4 slot 2 callback that routes move-impact, miss, and status-infliction frame updates by snapshot command (10-15, 17-19, 21, 59, 75) and flying or underground flags. */
 void BattleAnim_DispatchAnimationStart(ActivePokemon *arg0) {
     if (BattleAnim_IsResourceLoadBusy(arg0) == 0 && arg0->unk_7F6 == 0) {
-        switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+        switch (sActiveSnapshotPtr->command) {
         case 17: BattleAnim_UpdateMissedMoveTarget(arg0); break;
         case 13: BattleAnim_UpdateFrozenTargetHit(arg0); break;
         case 14: BattleAnim_UpdateFreezeHitReaction(arg0); break;
@@ -2765,9 +2544,9 @@ void BattleAnim_DispatchAnimationStart(ActivePokemon *arg0) {
         case 21: BattleAnim_UpdateThawOnHit(arg0); break;
         case 59: BattleAnim_UpdateFreezeAfterSubBreak(arg0); break;
         case 10:
-            if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) {
+            if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 4) {
                 BattleAnim_UpdateUndergroundHitReaction(arg0);
-            } else if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 2) {
+            } else if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 2) {
                 BattleAnim_UpdateFlyingHitReaction(arg0);
             } else {
                 BattleAnim_UpdateTimedMoveEvents(arg0);
@@ -2779,25 +2558,25 @@ void BattleAnim_DispatchAnimationStart(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 9 slot 0 callback that initializes residual status, trapping, stat-change, held-item, and end-of-turn effect sequences by clearing split-screen, fading SFX, and setting an 80-frame duration. */
 void BattleAnim_InitResidualEffectRow(ActivePokemon *arg0) {
-    extern void BattleCam_RestoreFullscreenViewport(void);
     BattleCam_RestoreFullscreenViewport();
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleSnapshot_SetDuration(0x50);
     arg0->unk_7E8 = 0;
+#ifndef VERSION_JP
     arg0->unk_7F6 = 1;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+#endif
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_RequestMoveResources(SceneBackgroundRequest *, s16);
-extern void BattleAnim_RequestResourceListById(s32 arg0);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+/* Row 9 slot 1 callback that waits 2 frames and queues the effect resource list for residual status, trapping, stat-change, held-item, or Perish Song commands (6, 64-67, 70, 72-74, 76-89). */
 void BattleAnim_DispatchCategoryRecord(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(80);
+#ifndef VERSION_JP
     if (arg0->unk_7E8 < 2) return;
     arg0->unk_7F6 = 2;
+#endif
     switch (*(u16 *)((u8 *)sActiveSnapshotPtr + 4)) {
         case 65: BattleAnim_RequestResourceListById(252); break;
         case 78: BattleAnim_RequestResourceListById(272); break;
@@ -2826,22 +2605,22 @@ void BattleAnim_DispatchCategoryRecord(ActivePokemon *arg0) {
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SelectCameraPreset(BattleCameraController *arg0, u16 arg1);
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 9 slot 2 callback that waits for effect resources, selects either default camera 0 or a new preset from group 40, notifies the announcer for Curse (move 174), and reapplies freeze or sleep poses. */
 void BattleAnim_RefreshCategoryCamera(ActivePokemon *arg0) {
     s16 previous;
     BattleCameraController *camera;
+#ifndef VERSION_JP
     if (arg0->unk_7F6 == 1) return;
+#endif
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
     BattleAnim_RestoreFromSubstitute(arg0);
     arg0->unk_7E8 = 0;
     BattleSnapshot_SetDuration(80);
     BattleAnim_ResetOpponentToIdle(arg0);
     BattleAnim_ClearActiveEffects();
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 6:
     case 60:
     case 61:
@@ -2854,7 +2633,7 @@ void BattleAnim_RefreshCategoryCamera(ActivePokemon *arg0) {
         BattleAnim_ResetActorToIdlePose(arg0);
         break;
     case 79:
-        if (sActiveSnapshotPtr[8] == 174) Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), sActiveSnapshotPtr[8], arg0->displayObject.modelId, 1);
+        if (sActiveSnapshotPtr->moveId == 174) Announcer_HandleMoveEvent((u8)BattleActor_GetSideIndex(arg0), sActiveSnapshotPtr->moveId, arg0->displayObject.modelId, 1);
         /* fall through */
     case 62:
     case 63:
@@ -2889,34 +2668,27 @@ void BattleAnim_RefreshCategoryCamera(ActivePokemon *arg0) {
     default:
         break;
     }
-    if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] == 32) BattleAnim_ApplyFreezePose(arg0);
-    else if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_ApplySleepPose(arg0);
+    if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status == 32) BattleAnim_ApplyFreezePose(arg0);
+    else if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) != 0) BattleAnim_ApplySleepPose(arg0);
     BattleAnim_SetMainCameraStageSet(arg0, 0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
-extern void BattleAnim_InitMovementByType(ActivePokemon *, s32);
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern void Audio_StopBattleSfx(u32 arg0, s32 arg1);
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
-extern s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *arg0);
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 9 slot 3 callback that spawns command-specific residual/stat/trapping/item VFX and battle SFX on frame 2, ticks trapping transform for command 69, and cleans up at frame 71. */
 void BattleAnim_UpdateCategoryActionTimeline(ActivePokemon *arg0) {
+#ifndef VERSION_JP
     if (arg0->unk_7F6 == 1) return;
+#endif
     if (BattleAnim_IsResourceLoadBusy(arg0) != 0) return;
     if (arg0->unk_7E8 == 2) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
         BattleAnim_SignalSecondaryEventFlag(arg0);
-        switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+        switch (sActiveSnapshotPtr->command) {
         case 69:
-            if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) == 0) {
+            if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 4) == 0) {
                 BattleAnim_QueueEventAnim(261, arg0);
                 Audio_PlayBattleSfx(30, 0, 0);
                 BattleAnim_InitMovementByType(arg0, 16);
@@ -3030,40 +2802,40 @@ void BattleAnim_UpdateCategoryActionTimeline(ActivePokemon *arg0) {
             break;
         }
     }
-    if (*(u16 *)(sActiveSnapshotPtr + 4) == 69 && arg0->unk_7E8 >= 2) BattleAnim_UpdateMovementByType(arg0, 16);
+    if (sActiveSnapshotPtr->command == 69 && arg0->unk_7E8 >= 2) BattleAnim_UpdateMovementByType(arg0, 16);
     BattleAnim_ResetActorToIdlePose(arg0);
-    if ((((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) BattleAnim_LoopFullSleepAnim(arg0);
+    if ((sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) != 0) BattleAnim_LoopFullSleepAnim(arg0);
     if (arg0->unk_7E8 == 71) {
         BattleAnim_ClearActiveEffects();
         arg0->unk_7F4 &= 0xFFFE;
         arg0->unk_7F4 &= 0xFFFD;
         BattleAnim_ClearActorTransformState(arg0);
         BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 69) Audio_StopBattleSfx(30, 0);
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 80) Audio_StopBattleSfx(35, 0);
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        if (sActiveSnapshotPtr->command == 69) Audio_StopBattleSfx(30, 0);
+        if (sActiveSnapshotPtr->command == 80) Audio_StopBattleSfx(35, 0);
     }
 }
 
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 28 slot 0 callback that initializes weather-tick/subside (commands 48-53) and full-paralysis (command 54) sequences by fading SFX, setting an 80-frame duration, and marking phase 1. */
 void BattleAnim_InitWeatherOrParalysisRow(ActivePokemon *arg0) {
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleSnapshot_SetDuration(0x50);
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 1;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_RequestMoveResources(SceneBackgroundRequest *, s16);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_RequestResourceListById(s32 arg0);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+/* Row 28 slot 1 callback that waits 2 frames, queues the weather (48-53) or full-paralysis (54) effect resource list, and sets arena camera mode 29 for weather commands. */
 void BattleAnim_DispatchDelayedCategory(ActivePokemon *arg0) {
+#ifdef VERSION_JP
+    BattleAnim_ClearEffectsAndFadeSfx();
+#else
     if (arg0->unk_7E8 < 2) return;
     arg0->unk_7F6 = 2;
+#endif
     BattleSnapshot_SetDuration(80);
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 49: BattleAnim_RequestResourceListById(262); break;
     case 52: BattleAnim_RequestResourceListById(289); break;
     case 50: BattleAnim_RequestResourceListById(263); break;
@@ -3072,65 +2844,64 @@ void BattleAnim_DispatchDelayedCategory(ActivePokemon *arg0) {
     case 48: BattleAnim_RequestMoveResources(&sMoveResourceRequest, 275); break;
     case 51: BattleAnim_RequestResourceListById(288); break;
     }
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 48:
     case 49:
     case 50:
     case 51:
     case 52:
     case 53:
-        BattleAnim_ResetActorToIdlePose((u8 *)sSide0BattleActor);
-        BattleAnim_ResetActorToIdlePose((u8 *)sSide1BattleActor);
+        BattleAnim_ResetActorToIdlePose(sSide0BattleActor);
+        BattleAnim_ResetActorToIdlePose(sSide1BattleActor);
         if (sMainCamController->unk_98 != 33) {
             BattleAnim_SetMainCameraStageSet(arg0, 29);
         }
         break;
     }
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 28 slot 2 callback that waits for weather or paralysis resources to finish loading, sets a 100-frame duration, and for full paralysis (command 54) focuses camera 0 and starts jolt transform 0x17. */
 void BattleAnim_WaitWeatherOrParalysisLoad(ActivePokemon *arg0) {
+#ifndef VERSION_JP
     if (arg0->unk_7F6 != 1) {
+#endif
         if (BattleAnim_TryCommitLoadedResources(arg0) != 0) {
             arg0->unk_7E8 = 0;
             BattleSnapshot_SetDuration(0x64);
-            if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x36) {
+            if (sActiveSnapshotPtr->command == 0x36) {
                 BattleAnim_RestoreFromSubstitute(arg0);
                 BattleAnim_ResetActorToIdlePose(arg0);
                 sMainCamController->unk_98 = 0;
                 BattleAnim_SetMainCameraStageSet(arg0, 0);
                 BattleAnim_InitMovementByType(arg0, 0x17);
             }
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+            arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         }
+#ifndef VERSION_JP
     }
+#endif
 }
 
 /* mkdraft:BattleAnim_UpdateWeatherOrParalysis begin */
-extern u8 *sActiveSnapshotPtr;
-extern s32 BattleAnim_IsResourceLoadBusy(ActivePokemon *);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
+
 extern void Audio_PlayBattleSfx(s32, s32, s32);
-extern void BattleAnim_UpdateMovementByType(ActivePokemon *, s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
 extern void Audio_StopBattleSfx(u32, s32);
 
+/* Row 28 slot 3 callback that spawns weather (48-53) or full-paralysis (54) VFX and SFX on frame 2, ticks actors and paralysis jolt transform, and stops looping weather SFX at frame 51. */
 void BattleAnim_UpdateWeatherOrParalysis(ActivePokemon *arg0) {
+#ifndef VERSION_JP
     if (arg0->unk_7F6 == 1) {
         return;
     }
+#endif
     if (BattleAnim_IsResourceLoadBusy(arg0) != 0) {
         return;
     }
     if (arg0->unk_7E8 == 2) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
         BattleAnim_SignalSecondaryEventFlag(arg0);
-        switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+        switch (sActiveSnapshotPtr->command) {
             case 0x31:
                 BattleAnim_QueueEventAnim(0x106, arg0);
                 Audio_PlayBattleSfx(0x1A, 0, 0);
@@ -3161,32 +2932,32 @@ void BattleAnim_UpdateWeatherOrParalysis(ActivePokemon *arg0) {
                 break;
         }
     }
-    if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x36) {
+    if (sActiveSnapshotPtr->command == 0x36) {
         BattleAnim_UpdateMovementByType(arg0, 0x17);
     }
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
         case 0x30:
         case 0x31:
         case 0x32:
         case 0x33:
         case 0x34:
         case 0x35:
-            BattleAnim_UpdateIdleLoop((u8 *)sSide0BattleActor);
-            BattleAnim_UpdateIdleLoop((u8 *)sSide1BattleActor);
+            BattleAnim_UpdateIdleLoop(sSide0BattleActor);
+            BattleAnim_UpdateIdleLoop(sSide1BattleActor);
             break;
         case 0x36:
             BattleAnim_UpdateIdleLoop(arg0);
             break;
     }
     if (arg0->unk_7E8 == 0x33) {
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 0x36) {
+        if (sActiveSnapshotPtr->command == 0x36) {
             BattleAnim_ClearActiveEffects();
         }
         arg0->unk_7F4 &= ~1;
         arg0->unk_7F4 &= ~2;
         BattleAnim_ClearActorTransformState(arg0);
         BattleSnapshot_SetDuration(0);
-        switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+        switch (sActiveSnapshotPtr->command) {
             case 0x31:
             case 0x34:
                 Audio_StopBattleSfx(0x1A, 0);
@@ -3200,9 +2971,10 @@ void BattleAnim_UpdateWeatherOrParalysis(ActivePokemon *arg0) {
                 Audio_StopBattleSfx(0x1C, 0);
                 break;
         }
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
+
 /* mkdraft:BattleAnim_UpdateWeatherOrParalysis end */
 
 #ifdef CC_CHECK
@@ -3210,15 +2982,14 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 #else
 #define CALL_FUNC_84111C8C(x) BattleAnim_UsesFullSleepAnim(x)
 #endif
+
+/* Row 19 slot 0 callback that starts the wake-up-from-sleep sequence (command 29), either resuming immediately if underground or focusing camera mode 7 and staging wake-up animation entry 271. */
 void BattleAnim_InitWakeUpSequence(ActivePokemon *arg0) {
-#ifndef CC_CHECK
-    extern s32 BattleAnim_UsesFullSleepAnim();
-#endif
     struct {
         u8 *saved;
         s32 unused;
     } local;
-    u8 *table;
+    unk_func_800384C0 *table;
     s32 index;
 
     table = arg0->displayObject.unk_000.unk_0C;
@@ -3236,7 +3007,7 @@ void BattleAnim_InitWakeUpSequence(ActivePokemon *arg0) {
         BattleAnim_SetMainCameraStageSet(arg0, 0);
         BattleAnim_ReleaseOwnerEffectsExceptDig(arg0);
         arg0->unk_7F4 &= ~1;
-        ModelAnim_ResumeEventTrack(arg0);
+        ModelAnim_ResumeEventTrack(&arg0->displayObject);
         arg0->unk_7F4 &= ~0x40;
         arg0->unk_7F6 = 4;
         BattleAnim_SignalPrimaryEventFlag(arg0);
@@ -3244,40 +3015,38 @@ void BattleAnim_InitWakeUpSequence(ActivePokemon *arg0) {
     } else {
         BattleAnim_SetMainCameraStageSet(arg0, 7);
         BattleAnim_PlayActorCueRecord(arg0, 0xFB);
-        if (CALL_FUNC_84111C8C(arg0)) {
+        if (BattleAnim_UsesFullSleepAnim(arg0)) {
             BattleAnim_PlayRecordAlignedFrame(arg0, 0x105, 0x14);
         } else {
-            BattleAnim_SetActorEventTrack(arg0, (arg0->animationRecords)[0x152D]);
-            if (*(s8 *)(arg0->animationRecords + 0x152D) < 0 || local.saved[5] <= 0) {
+            BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[271].unk_01);
+            if (arg0->animationRecords[271].unk_01 < 0 || local.saved[5] <= 0) {
                 BattleAnim_PlayRecordAlignedFrame(arg0, 0x105, 0x14);
             } else {
-                BattleAnim_PlayRecordAlignedFrame(arg0, 0xFB, arg0->displayObject.unk_054.unk_04->unk_0A + 0x36);
+                BattleAnim_PlayRecordAlignedFrame(arg0, 0xFB, (arg0->displayObject.unk_054.unk_04)->unk_0A + 0x36);
             }
         }
         BattleAnim_ApplySleepPose(arg0);
     }
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
+
 #undef CALL_FUNC_84111C8C
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
-extern s32 BattleAnim_UsesFullSleepAnim(ActivePokemon *);
+/* Row 19 slot 1 callback that drives the multi-phase wake-up sequence, clearing sleep flags and Zzz VFX at frame 20, playing wake-up track 271, transitioning to idle 251, and finishing after 30 frames. */
 void BattleAnim_UpdateModelEventSequence(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 0:
         if (arg0->unk_7E8 == 20) {
             arg0->unk_7F4 &= ~1;
-            ModelAnim_ResumeEventTrack(arg0);
+            ModelAnim_ResumeEventTrack(&arg0->displayObject);
             arg0->unk_7F4 &= ~0x40;
             BattleAnim_ReleaseOwnerEffectsExceptDig(arg0);
             if (BattleAnim_UsesFullSleepAnim(arg0)) {
-                BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[5420]);
+                BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[271].unk_00);
                 BattleAnim_SetActorFrameWithVoice(arg0, 0);
                 arg0->unk_7F6 = 1;
             } else {
-                BattleAnim_SetActorEventTrack(arg0, (arg0->animationRecords)[5421]);
+                BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[271].unk_01);
                 BattleAnim_SetActorEventFrame(arg0, 0);
                 arg0->unk_7F6 = 1;
             }
@@ -3285,8 +3054,8 @@ void BattleAnim_UpdateModelEventSequence(ActivePokemon *arg0) {
         break;
     case 1:
         if (BattleAnim_UsesFullSleepAnim(arg0)) {
-            if (ModelAnim_IsFinished(arg0)) {
-                BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[5020]);
+            if (ModelAnim_IsFinished(&arg0->displayObject)) {
+                BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[251].unk_00);
                 BattleAnim_SetActorFrameWithVoice(arg0, 0);
                 arg0->unk_7E8 = 0;
                 arg0->unk_7F6 = 2;
@@ -3295,7 +3064,7 @@ void BattleAnim_UpdateModelEventSequence(ActivePokemon *arg0) {
             }
         } else {
             if (BattleAnim_IsEventTrackComplete(arg0)) {
-                BattleAnim_SetActorEventTrack(arg0, (arg0->animationRecords)[5021]);
+                BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[251].unk_01);
                 BattleAnim_SetActorEventFrame(arg0, 0);
                 arg0->unk_7E8 = 0;
                 arg0->unk_7F6 = 2;
@@ -3320,21 +3089,15 @@ void BattleAnim_UpdateModelEventSequence(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleCam_RestoreFullscreenViewport();
+/* Row 17 slot 0 callback that initializes status-check, thaw-out, and turn-idle sequences (commands 2-5, 7-9, 44) by setting a 62-frame duration, fading SFX, and resetting split-screen. */
 void BattleAnim_InitStatusCheckRow(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(0x3E);
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleCam_RestoreFullscreenViewport();
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_SyncActiveSubstituteModel(ActivePokemon *arg0);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+/* Row 17 slot 1 callback that configures camera preset, duration (60 or 35 frames), and actor pose for frozen (2, 9), thaw-out (44), sleeping (4, 8), or healthy (3, 5, 7) status-check commands. */
 void BattleAnim_InitializeCategorySequence(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
     BattleAnim_ResetOpponentToIdle(arg0);
@@ -3345,10 +3108,10 @@ void BattleAnim_InitializeCategorySequence(ActivePokemon *arg0) {
     sMainCamController->unk_98 = 0;
     BattleAnim_SetMainCameraStageSet(arg0, 0);
     arg0->unk_61F = 255;
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
     case 44:
         arg0->unk_7F6 = 0;
-        if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 4) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 4) {
             BattleAnim_ApplyStatusOrStatePose(arg0);
         } else {
             BattleAnim_ApplyFreezePose(arg0);
@@ -3367,7 +3130,7 @@ void BattleAnim_InitializeCategorySequence(ActivePokemon *arg0) {
         break;
     case 7:
         BattleAnim_PlayActorCueRecord(arg0, 251);
-        if (((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][1] & 2) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & 2) {
             sMainCamController->unk_98 = 37;
         } else {
             sMainCamController->unk_98 = 36;
@@ -3391,7 +3154,7 @@ void BattleAnim_InitializeCategorySequence(ActivePokemon *arg0) {
     }
     BattleAnim_SignalPrimaryEventFlag(arg0);
     BattleAnim_SignalSecondaryEventFlag(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 /* mkdraft:BattleAnim_UpdateStatusCheckSequence begin */
@@ -3402,10 +3165,10 @@ void BattleAnim_UpdateStatusCheckSequence(ActivePokemon *arg0) {
     if (BattleAnim_IsResourceLoadBusy(arg0) != 0) {
         return;
     }
-    switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+    switch (sActiveSnapshotPtr->command) {
         case 0x2C:
             index = BattleActor_GetSideIndex(arg0);
-            if (*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 4) {
+            if (*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND) {
                 BattleAnim_ApplyStatusOrStatePose(arg0);
                 arg0->unk_7F4 &= ~2;
                 BattleAnim_ResumeActorAnimation(arg0);
@@ -3417,7 +3180,7 @@ void BattleAnim_UpdateStatusCheckSequence(ActivePokemon *arg0) {
                         if (arg0->unk_7E8 == 0x23) {
                             arg0->unk_7F6 = 1;
                             arg0->unk_7F4 &= ~2;
-                            ModelAnim_ResumeEventTrack(arg0);
+                            ModelAnim_ResumeEventTrack(&arg0->displayObject);
                             arg0->displayObject.unk_000.unk_02 |= 0x20;
                             BattleAnim_ReleaseOwnerEffectsExceptDig(arg0);
                             arg0->unk_7F4 &= ~0x20;
@@ -3441,7 +3204,7 @@ void BattleAnim_UpdateStatusCheckSequence(ActivePokemon *arg0) {
             break;
         case 7:
             if (arg0->unk_7E8 >= 0x23) {
-                BattleActor_ShowModel((u8 *)BattleActor_GetOpponent(arg0));
+                BattleActor_ShowModel(BattleActor_GetOpponent(arg0));
             }
             BattleAnim_UpdateIdleLoop(arg0);
             break;
@@ -3457,17 +3220,17 @@ void BattleAnim_UpdateStatusCheckSequence(ActivePokemon *arg0) {
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
+
 /* mkdraft:BattleAnim_UpdateStatusCheckSequence end */
 
-extern void BattleAnim_SyncActiveSubstituteModel(ActivePokemon *);
+/* Row 20 slot 0 callback that starts the pre-move confusion check sequence (command 38) by setting a 31-frame duration and preparing the actor state. */
 void BattleAnim_InitConfusionCheckRow(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(0x1F);
     BattleAnim_SyncActiveSubstituteModel(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 20 slot 1 callback that waits for resources, resets opponent animation, selects aerial camera 0x24 if flying or camera 0 otherwise, and restores idle pose for the confusion check. */
 void BattleAnim_SetupConfusionCheckCamera(ActivePokemon *arg0) {
     s32 index;
 
@@ -3476,7 +3239,7 @@ void BattleAnim_SetupConfusionCheckCamera(ActivePokemon *arg0) {
         arg0->unk_7E8 = 0;
         BattleSnapshot_SetDuration(0x1F);
         index = BattleActor_GetSideIndex(arg0);
-        if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & 2) != 0) {
+        if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_FLYING) != 0) {
             sMainCamController->unk_98 = 0x24;
         } else {
             sMainCamController->unk_98 = 0;
@@ -3487,11 +3250,11 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
+/* Row 20 slot 2 callback that ticks idle motion during the confusion check, spawns confusion VFX 0x104 and SFX 8 with HUD signal at frame 2, and cleans up at frame 30. */
 void BattleAnim_UpdateConfusionCheck(ActivePokemon *arg0) {
     if (BattleAnim_IsResourceLoadBusy(arg0) != 0) return;
 
-    BattleAnim_UpdateIdleLoop((u8 *)arg0);
+    BattleAnim_UpdateIdleLoop(arg0);
     if (arg0->unk_7E8 == 2) {
         BattleAnim_SignalPrimaryEventFlag(arg0);
         BattleAnim_QueueEventAnim(0x104, arg0);
@@ -3500,12 +3263,13 @@ void BattleAnim_UpdateConfusionCheck(ActivePokemon *arg0) {
     if (arg0->unk_7E8 == 0x1E) {
         arg0->unk_7F4 &= 0xFFFE;
         arg0->unk_7F4 &= 0xFFFD;
-        BattleAnim_ClearActorTransformState((u8 *)arg0);
+        BattleAnim_ClearActorTransformState(arg0);
         arg0->unk_7E8 = 0;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
+/* Clamps the faint facial/event animation track (entry 253) to its final frame or unk_61A once the faint sequence reaches or passes unk_61A. */
 void BattleAnim_ClampFaintFinalFrame(ActivePokemon *arg0) {
     u8 *temp_v0;
     u8 *temp_v1;
@@ -3513,8 +3277,8 @@ void BattleAnim_ClampFaintFinalFrame(ActivePokemon *arg0) {
     temp_v0 = arg0->displayObject.unk_000.unk_0C;
     temp_v1 = (u8 *)Port_ModelAnimationBank(temp_v0, 0); // PORT: was a call through the asset's N64 +0x2C getter
     if (arg0->unk_7E8 >= arg0->unk_61A) {
-        BattleAnim_SetActorEventTrack(arg0, *(s8 *)(arg0->animationRecords + 0x13C5));
-        if (*(s8 *)(arg0->animationRecords + 0x13C5) >= 0) {
+        BattleAnim_SetActorEventTrack(arg0, *(s8 *)(((u8 *)arg0->animationRecords) + 0x13C5));
+        if (*(s8 *)(((u8 *)arg0->animationRecords) + 0x13C5) >= 0) {
             if (temp_v1[5] > 0) { // the bank's eventCount (+5 on both)
                 temp_a3 = Port_ModelAnimEndFrame(arg0->displayObject.unk_054.unk_04) - 1; // PORT: the event header's end frame (raw BE data; N64 +0xA)
                 if (temp_a3 < arg0->unk_61A) {
@@ -3527,10 +3291,10 @@ void BattleAnim_ClampFaintFinalFrame(ActivePokemon *arg0) {
     }
 }
 
+/* Selects one of three faint camera presets from sFaintCamPresetPool and loads faint thud/recall cue frames (unk_619, unk_61A, unk_620) from unk_2D4[253] when not in debug step mode. */
 void BattleAnim_InitFaintTimingAndCamera(ActivePokemon *arg0) {
     extern u8 sFaintCamPresetPool;
-    extern u32 Math_NextLcg(void);
-    void *temp_v1;
+    unk_D_84191210 *temp_v1;
 
     if ((arg0->unk_7EC & 1) == 0) {
         // The fainting selector is a raw byte table, unlike the neighboring
@@ -3543,44 +3307,40 @@ void BattleAnim_InitFaintTimingAndCamera(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 5 slot 0 callback that starts the fainting sequence (command 28) by setting a 600-frame duration, fading SFX, clearing attached actor effects, and marking phase 3. */
 void BattleAnim_InitFaintRow(ActivePokemon *arg0) {
-    extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
 
     BattleSnapshot_SetDuration(0x258);
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_ReleaseOwnerPersistentEffects(arg0);
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 3;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_RequestResourceListById(s32);
-extern s32 BattleScene_U16ArrayContains(u16, s32 *, s32);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 5 slot 1 callback that waits 2 frames, checks the 50-species table sFaintFloatingSpecies, queues faint Poké Ball recall effect list 0x11A, and advances to phase 5. */
 void BattleAnim_LoadFaintEffectResources(ActivePokemon *arg0) {
     if (arg0->unk_7E8 >= 2) {
         arg0->unk_7F6 = 5;
         BattleSnapshot_SetDuration(0x258);
-        if (BattleScene_U16ArrayContains(arg0->displayObject.modelId, (s32 *)&sFaintFloatingSpecies, 0x32)) {
+        if (BattleScene_U16ArrayContains((u16) arg0->displayObject.modelId, sFaintFloatingSpecies, 0x32)) {
             BattleAnim_RequestResourceListById(0x11A);
             arg0->unk_7E8 = 0;
         } else {
             BattleAnim_RequestResourceListById(0x11A);
             arg0->unk_7E8 = 0;
         }
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
 extern void Audio_PlayCry(s32, s32);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleSnapshot_SetDuration(s32);
+
+/* Row 5 slot 2 callback that waits for faint resources, clears status flags and effects, plays the faint cry (variant 1), sets faint camera mode 0xB, starts faint track 0xFD, and signals HUD. */
 void BattleAnim_StartFaintAnimation(ActivePokemon *arg0) {
+#ifndef VERSION_JP
     if (arg0->unk_7F6 == 3) return;
+#endif
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
     BattleAnim_ResetOpponentToIdle(arg0);
     arg0->unk_7F4 = 0;
@@ -3595,7 +3355,7 @@ void BattleAnim_StartFaintAnimation(ActivePokemon *arg0) {
     BattleAnim_PlayActorCueRecord(arg0, 0xFD);
     arg0->unk_7F6 = 0;
     BattleAnim_SignalPrimaryEventFlag(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
@@ -3614,10 +3374,13 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-u8 BattleActor_GetSpecialCueBoneId(ActivePokemon *, M2C_UNK);                   /* extern */
-
+/* Row 5 slot 3 callback that triggers the ground-thud VFX 0x119 and SFX 7 at unk_619, triggers faint recall beam 0x11A and SFX 6 at unk_61A, hides the actor in debug step mode, and clamps faint face frames. */
 void BattleAnim_UpdateFaintSequence(ActivePokemon *arg0) {
+#ifdef VERSION_JP
+    if ((arg0->unk_7F6 {
+#else
     if ((arg0->unk_7F6 != 3) && (BattleAnim_IsResourceLoadBusy(arg0) == 0)) {
+#endif
         if (arg0->unk_7F6 == 0) {
             if (arg0->unk_619 == arg0->unk_7E8) {
                 if (BattleActor_GetSpecialCueBoneId(arg0, 0x119) != 0xFF) {
@@ -3640,20 +3403,21 @@ void BattleAnim_UpdateFaintSequence(ActivePokemon *arg0) {
     }
 }
 
+/* Row 32 slot 0 callback that initializes the fainted Pokémon recall transition (command 55) by setting an 80-frame snapshot duration. */
 void BattleAnim_InitFaintedRecallRow(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(0x50);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleActor_HideAndPauseStatusVfx();
+/* Row 32 slot 1 callback that signals HUD/damage at remaining duration 0x4D, hides the fainted actor model at duration 0x37, and keeps faint face frames clamped. */
 void BattleAnim_UpdateFaintedRecall(ActivePokemon *arg0) {
     s32 temp_v0;
 
-    temp_v0 = *(u16 *)((u8 *)sActiveSnapshotPtr + 6);
+    temp_v0 = sActiveSnapshotPtr->duration;
     if (temp_v0 == 0x4D) {
         BattleAnim_SignalSecondaryEventFlag(arg0);
         BattleAnim_SignalPrimaryEventFlag(arg0);
-        temp_v0 = *(u16 *)((u8 *)sActiveSnapshotPtr + 6);
+        temp_v0 = sActiveSnapshotPtr->duration;
     }
     if (temp_v0 == 0x37) {
         BattleActor_HideAndPauseStatusVfx(arg0);
@@ -3661,9 +3425,9 @@ void BattleAnim_UpdateFaintedRecall(ActivePokemon *arg0) {
     BattleAnim_ClampFaintFinalFrame(arg0);
 }
 
-extern void BattleSnapshot_SetDuration(s32);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern u8 *sActiveSnapshotPtr;
+
+/* Row 3 slot 0 callback (command 37) that resets counters, sets a 300-frame duration, and starts an asynchronous species model reload with the side's color adjustment and shiny DVs. */
 void BattleAnim_ResetPackedModelState(ActivePokemon *arg0) {
     s32 variant;
     struct {
@@ -3674,14 +3438,14 @@ void BattleAnim_ResetPackedModelState(ActivePokemon *arg0) {
     arg0->unk_7F6 = 0;
     BattleSnapshot_SetDuration(300);
     model.side = BattleActor_GetSideIndex(arg0);
-    model.format_input = ((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2];
+    model.format_input = sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs;
     variant = Port_BattleShiny(model.side, Pokemon_IsShinyDvs(model.format_input)); // PORT: LZ's shiny choice (hue_choice.c)
     BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C,
-        *(Func80041FA0State *)(((u8 (*)[16])(sActiveSnapshotPtr + 16))[model.side] + 8), variant);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        *(Func80041FA0State *)&sActiveSnapshotPtr->sides[model.side].color, variant);
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
+/* Row 3 slot 1 callback that polls SceneLoader_PollModelLoad, binds the newly loaded species model via BattleAnim_RebuildSpeciesModel, resets camera 0, and advances to phase 1. */
 void BattleAnim_PollModelReload(ActivePokemon *arg0) {
     // PORT: SceneLoader_PollModelLoad is declared in port_types.h
     extern void BattleAnim_RebuildSpeciesModel(ActivePokemon *);
@@ -3692,22 +3456,22 @@ void BattleAnim_PollModelReload(ActivePokemon *arg0) {
         arg0->unk_7F6 = 1;
         sMainCamController->unk_98 = 0;
         BattleAnim_SetMainCameraStageSet(arg0, 0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
+/* Row 3 slot 2 callback that clears actor transform state and ends the model reload command 4 frames after binding completes. */
 void BattleAnim_FinishModelReload(ActivePokemon *arg0) {
     if (((arg0->unk_7F6) != 0) && ((arg0->unk_7E8) == 4)) {
         BattleAnim_ClearActorTransformState(arg0);
         BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 23 slot 0 callback that starts restoring the active Pokémon's original species model after Beat Up (command 40) by clearing effects and requesting an async model load from snapshot displaySpecies. */
 void BattleAnim_InitBeatUpModelRestore(ActivePokemon *arg0) {
     s32 first;
     s32 second;
@@ -3729,7 +3493,8 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 // PORT: SceneLoader_PollModelLoad is declared in port_types.h
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
+
+/* Row 23 slot 1 callback that keeps opponent visibility synced, polls for the restored Beat Up species model, binds it via BattleAnim_RebuildSpeciesModel, and re-spawns sleep Zzz VFX 0x100 if sleeping. */
 void BattleAnim_PollBeatUpModelRestore(ActivePokemon *arg0) {
     // PORT: SceneLoader_PollModelLoad is declared in port_types.h
     extern void BattleAnim_RebuildSpeciesModel(ActivePokemon *);
@@ -3749,56 +3514,75 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 23 slot 2 callback that keeps opponent visibility synced and finishes the Beat Up model restore 4 frames after the model binds. */
 void BattleAnim_FinishBeatUpModelRestore(ActivePokemon *arg0) {
     if (arg0->unk_7F6 != 0) {
         BattleAnim_ApplyStatusOrStatePose(BattleActor_GetOpponent(arg0));
         if (arg0->unk_7E8 == 4) {
             BattleAnim_ClearActorTransformState(arg0);
             BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+            arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         }
     }
 }
 
-extern void BattleAnim_RequestResourceListById(s32);
+/* Row 18 slot 0 callback that initializes a voluntary Poké Ball recall sequence (commands 30-32) by fading SFX and queueing recall effect list 0x126. */
 void BattleAnim_InitSwitchOutRecallRow(ActivePokemon *arg0) {
     arg0->unk_618 = 1;
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_RequestResourceListById(0x126);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 extern u32 Math_NextLcg(void);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 18 slot 1 callback that selects a recall camera preset (random from sRecallSwitchOutCamPresetPool or 0x11 if frozen), plays SFX 6, sets normal/sleep/freeze pose (commands 30-32), signals HUD, and spawns recall beam 0x126. */
 void BattleAnim_StartSwitchOutRecall(ActivePokemon *arg0) {
-    if (BattleAnim_TryCommitLoadedResources(arg0) == 0) return;
-    BattleAnim_ResetOpponentToIdle(arg0); arg0->unk_7E8 = 0; BattleSnapshot_SetDuration(0x258);
-    sMainCamController->unk_98 = *(u16 *)((u8 *)&sRecallSwitchOutCamPresetPool + ((Math_NextLcg() & 3) << 1)); BattleAnim_SetMainCameraStageSet(arg0, 0x1B); Audio_PlayBattleSfx(6, 0, 0);
-    switch (*(u16 *)((u8 *)sActiveSnapshotPtr + 4)) { case 0x20: sMainCamController->unk_98 = 0x11; BattleAnim_ReleaseOwnerPersistentEffects(arg0); BattleAnim_ApplyFreezePose(arg0); break; case 0x1E: BattleAnim_SetActorAnimation(arg0, *(u8 *)(arg0->animationRecords + 0x139C)); break; case 0x1F: BattleAnim_ReleaseOwnerPersistentEffects(arg0); BattleAnim_SetActorAnimation(arg0, *(u8 *)(arg0->animationRecords + 0x139C)); BattleAnim_ApplySleepPose(arg0); break; default: break; }
-    BattleAnim_SignalPrimaryEventFlag(arg0); BattleAnim_QueueEventAnim(0x126, arg0);arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    if (BattleAnim_TryCommitLoadedResources(arg0) == 0)
+        return;
+    BattleAnim_ResetOpponentToIdle(arg0);
+    arg0->unk_7E8 = 0;
+    BattleSnapshot_SetDuration(0x258);
+    sMainCamController->unk_98 = ((u16 *) &sRecallSwitchOutCamPresetPool)[Math_NextLcg() & 3];
+    BattleAnim_SetMainCameraStageSet(arg0, 0x1B);
+    Audio_PlayBattleSfx(6, 0, 0);
+    switch (sActiveSnapshotPtr->command) {
+        case 0x20:
+            sMainCamController->unk_98 = 0x11;
+            BattleAnim_ReleaseOwnerPersistentEffects(arg0);
+            BattleAnim_ApplyFreezePose(arg0);
+            break;
+        case 0x1E:
+            BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[251].unk_00);
+            break;
+        case 0x1F:
+            BattleAnim_ReleaseOwnerPersistentEffects(arg0);
+            BattleAnim_SetActorAnimation(arg0, arg0->animationRecords[251].unk_00);
+            BattleAnim_ApplySleepPose(arg0);
+            break;
+        default:
+            break;
+    }
+    BattleAnim_SignalPrimaryEventFlag(arg0);
+    BattleAnim_QueueEventAnim(0x126, arg0);
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 18 slot 2 callback that clears sleep/freeze pose flags, resets actor transforms, and ends the voluntary Poké Ball recall sequence at frame 70. */
 void BattleAnim_FinishSwitchOutRecall(ActivePokemon *arg0) {
     if (BattleAnim_IsResourceLoadBusy(arg0) == 0) {
         if (arg0->unk_7E8 == 0x46) {
             arg0->unk_7F4 = arg0->unk_7F4 & 0xFFFE;
             arg0->unk_7F4 = arg0->unk_7F4 & 0xFFFD;
-            BattleAnim_ClearActorTransformState((u8 *)arg0);
+            BattleAnim_ClearActorTransformState(arg0);
             arg0->unk_7E8 = 0;
             BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+            arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         }
     }
 }
 
+/* Row 14 slot 2 callback that steps through unk_7F6 phases 1-3, plays entry/roar track 0xFC, and returns to idle 0xFB while clearing snapshot duration once finished. */
 void BattleAnim_UpdateModelSwapRoar(ActivePokemon *arg0) {
     s8 temp_v0;
 
@@ -3812,7 +3596,7 @@ void BattleAnim_UpdateModelSwapRoar(ActivePokemon *arg0) {
         (arg0->unk_7F6) = 3;
         return;
     case 3:
-        if (ModelAnim_IsFinished(arg0) != 0) {
+        if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
             BattleAnim_ClearActorTransformState(arg0);
             BattleAnim_PlayActorCueRecord(arg0, 0xFB);
             BattleSnapshot_SetDuration(0);
@@ -3822,26 +3606,26 @@ void BattleAnim_UpdateModelSwapRoar(ActivePokemon *arg0) {
 }
 
 extern s32 Pokemon_IsShinyDvs(s32);
-extern u8 * sActiveSnapshotPtr;
-void BattleAnim_RequestTransformModelLoad(ActivePokemon *arg0) { s32 first; s32 second; u8 saved; s32 result; first = BattleActor_GetSideIndex(arg0); arg0->unk_65C = *(u16 *)((u8 *)sActiveSnapshotPtr + (first << 4) + 0xC); saved = (u8)BattleActor_GetSideIndex(arg0); second = BattleActor_GetSideIndex(arg0); result = Port_BattleShiny(second, Pokemon_IsShinyDvs(*(u16 *)((u8 *)sActiveSnapshotPtr + (second << 4) + 0x14))); BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)((u8 *)sActiveSnapshotPtr + (saved << 4) + 0x18), result); arg0->unk_7F6 = 3; } // PORT: LZ's shiny choice (hue_choice.c)
 
-extern void Audio_PlayMoveSound(int, u32, s32, ...);
+/* Requests an asynchronous model load of the target's displaySpecies with color and shiny DVs during Transform (and row 14 slot 0), advancing phase to 3. */
+void BattleAnim_RequestTransformModelLoad(ActivePokemon *arg0) { s32 first; s32 second; u8 saved; s32 result; first = BattleActor_GetSideIndex(arg0); arg0->unk_65C = *(u16 *)((u8 *)sActiveSnapshotPtr + (first << 4) + 0xC); saved = (u8)BattleActor_GetSideIndex(arg0); second = BattleActor_GetSideIndex(arg0); result = Port_BattleShiny(second, Pokemon_IsShinyDvs(*(u16 *)((u8 *)sActiveSnapshotPtr + (second << 4) + 0x14))); BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)((u8 *)sActiveSnapshotPtr + (saved << 4) + 0x18), result); arg0->unk_7F6 = 3; }
+ // PORT: LZ's shiny choice (hue_choice.c)
+
 // PORT: SceneLoader_PollModelLoad is declared in port_types.h
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern ActivePokemon *BattleActor_GetOpponent();
+
+/* Polls for the Transform target species model, plays Transform move sound and VFX, binds the new species model, refreshes timing anchors from unk_2D4, resets camera 0, and advances phase to 4. */
 void BattleAnim_PollTransformModelLoad(ActivePokemon *arg0) {
-    u8 *entry;
+    unk_D_84191210 *entry;
     if (SceneLoader_PollModelLoad(arg0->unk_5C0)) {
         Audio_PlayMoveSound(arg0->unk_618, arg0->unk_658, 0);
         BattleAnim_QueueMoveAttack(arg0->unk_618, arg0, BattleActor_GetOpponent(arg0));
         BattleAnim_ResetOpponentToIdle(arg0);
         BattleAnim_RebuildSpeciesModel(arg0);
-        entry = arg0->unk_618 * 0x14 + arg0->animationRecords;
-        arg0->unk_628 = entry[-8];
-        arg0->unk_62A = entry[-7];
-        arg0->unk_62C = entry[-6];
-        arg0->unk_661 = entry[-5];
+        entry = &(arg0->animationRecords)[arg0->unk_618];
+        arg0->unk_628 = entry[-1].unk_0B[1];
+        arg0->unk_62A = entry[-1].unk_0B[2];
+        arg0->unk_62C = entry[-1].unk_0B[3];
+        arg0->unk_661 = entry[-1].unk_0F;
         arg0->unk_7E8 = 0;
         sMainCamController->unk_98 = 0;
         BattleAnim_SetMainCameraStageSet(arg0, 0);
@@ -3849,41 +3633,40 @@ void BattleAnim_PollTransformModelLoad(ActivePokemon *arg0) {
     }
 }
 
+/* Populates animation track IDs, cue frames, and anchor offsets from unk_2D4[unk_618 - 1] for Transform (move 144) when not in debug step mode. */
 void BattleAnim_LoadTransformMoveParams(ActivePokemon *arg0) {
-    u8 *entry;
+    unk_D_84191210 *entry;
     s32 index;
     if ((arg0->unk_7EC & 1) == 0) {
         sMainCamController->unk_98 = 0;
         index = arg0->unk_618 - 1;
-        entry = arg0->animationRecords + (index * 0x14);
-        arg0->unk_616 = entry[0];
+        entry = &arg0->animationRecords[index];
+        arg0->unk_616 = entry->unk_00;
         arg0->unk_61F = 0xFF;
-        arg0->unk_617 = entry[1];
-        arg0->unk_619 = entry[0xB];
-        arg0->unk_61A = entry[0xA];
-        arg0->unk_61B = entry[6];
-        arg0->unk_620 = entry[9];
-        arg0->unk_61C = entry[2];
-        arg0->unk_61D = entry[3];
-        arg0->unk_628 = entry[0xC];
-        arg0->unk_62A = entry[0xD];
-        arg0->unk_62C = entry[0xE];
-        arg0->unk_661 = entry[0xF];
+        arg0->unk_617 = *(u8 *)&entry->unk_01;
+        arg0->unk_619 = entry->unk_0B[0];
+        arg0->unk_61A = entry->unk_0A;
+        arg0->unk_61B = entry->unk_04[2];
+        arg0->unk_620 = entry->unk_09;
+        arg0->unk_61C = entry->unk_02;
+        arg0->unk_61D = entry->unk_03;
+        arg0->unk_628 = entry->unk_0B[1];
+        arg0->unk_62A = entry->unk_0B[2];
+        arg0->unk_62C = entry->unk_0B[3];
+        arg0->unk_661 = entry->unk_0F;
     }
 }
 
+/* Row 13 slot 0 callback that initializes Transform (command 0, moveId 144) by fading SFX, recording moveId in unk_618, and queueing move resources. */
 void BattleAnim_InitTransformMoveRow(ActivePokemon *arg0) {
     BattleAnim_ClearEffectsAndFadeSfx();
     (arg0->unk_7F6) = 0;
-    (arg0->unk_618) = (u8) (*(u8 *)((u8 *)(sActiveSnapshotPtr) + (8)));
+    (arg0->unk_618) = (u8) (sActiveSnapshotPtr->moveId);
     BattleAnim_RequestMoveResourceList(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SelectCameraPreset(BattleCameraController *, u16);
-extern void BattleAnim_SetActorAnimation(ActivePokemon *arg0, s32 arg1);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 13 slot 1 callback that waits for Transform resources, loads move params, selects the move camera preset from sMoveCameraPresetTable, starts the cast animation at frame unk_61B, and enters phase 1. */
 void BattleAnim_StartTransformMove(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0)) {
         arg0->unk_7E8 = 0;
@@ -3902,17 +3685,25 @@ void BattleAnim_StartTransformMove(ActivePokemon *arg0) {
             BattleSnapshot_SetDuration(500);
         }
         arg0->unk_7F6 = 1;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *);
-void BattleAnim_UpdateTransformCast(ActivePokemon *arg0) { if (arg0->unk_619 == arg0->unk_7E8) { arg0->unk_7F6 = 2; if (sMainCamController->unk_98 == 4) sMainCamController->unk_88 = 60.0f; BattleAnim_SignalPrimaryEventFlag(arg0); } if (ModelAnim_IsFinished(arg0) != 0) { BattleAnim_SetActorEventTrack(arg0, (arg0->animationRecords)[0x139D]); BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[0x139C]); } }
+/* Phase 1 Transform helper that advances to model-load phase 2 at cue frame unk_619, widens camera distance on preset 4, signals HUD, and returns to idle 251 if the cast animation ends. */
+void BattleAnim_UpdateTransformCast(ActivePokemon *arg0) {
+    if (arg0->unk_7E8 == arg0->unk_619) {
+        arg0->unk_7F6 = 2;
+        if (sMainCamController->unk_98 == 4)
+            sMainCamController->unk_88 = 60.0f;
+        BattleAnim_SignalPrimaryEventFlag(arg0);
+    }
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
+        BattleAnim_SetActorEventTrack(arg0, (u8)arg0->animationRecords[251].unk_01);
+        BattleAnim_SetActorAnimation(arg0, (arg0->animationRecords)[251].unk_00);
+    }
+}
 
-extern void BattleAnim_RequestTransformModelLoad(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
+/* Row 13 slot 2 callback driving Transform across four phases: cast animation, async target-species load, model swap plus VFX, and a 40-frame hold before cleanup. */
 void BattleAnim_UpdateTransformSequence(ActivePokemon *arg0) {
     s8 status;
     status = arg0->unk_7F6;
@@ -3936,23 +3727,23 @@ void BattleAnim_UpdateTransformSequence(ActivePokemon *arg0) {
     }
 }
 
+/* Row 11 slot 0 callback that initializes Substitute creation (command 0, moveId 164 = 0xA4) by setting a 100-frame duration, fading SFX, and queueing move resources. */
 void BattleAnim_InitSubstituteCreateRow(ActivePokemon *arg0)
 {
   int new_var;
   new_var = 0xA4;
-  (arg0->unk_7E8) = 0;
-  (arg0->unk_7F6) = 0;
+  arg0->unk_7E8 = 0;
+  arg0->unk_7F6 = 0;
   BattleSnapshot_SetDuration(0x64);
-  (arg0->unk_618) = new_var;
+  *((s8 *) (&arg0->unk_618)) = new_var;
   BattleAnim_ClearEffectsAndFadeSfx();
   BattleAnim_RequestMoveResourceList(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+  *(&arg0->callbacks[sActiveActorCallbackSlot]) = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SelectCameraPreset(BattleCameraController *, u16);
 extern void Announcer_HandleMoveEvent(s32, s32, u32, s32);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
+
+/* Row 11 slot 1 callback that waits for Substitute resources, resets opponent animation, selects Substitute's camera preset from sMoveCameraPresetTable, notifies the announcer, and enters phase 1. */
 void BattleAnim_StartSubstituteCreate(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) == 0) {
         return;
@@ -3969,10 +3760,7 @@ void BattleAnim_StartSubstituteCreate(ActivePokemon *arg0) {
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *);
-extern void BattleActor_ResetStagePosition(ActivePokemon *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 11 slot 2 callback that spawns Substitute VFX/SFX at frame 30, swaps the actor to the Substitute doll model (252) on the next frame with HUD signal, and finishes after 40 frames. */
 void BattleAnim_UpdateSubstituteCreate(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
@@ -3993,15 +3781,14 @@ void BattleAnim_UpdateSubstituteCreate(ActivePokemon *arg0) {
     case 3:
         if (arg0->unk_7E8 == 40) {
             BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+            arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         }
         break;
     }
 }
 
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 21 slot 0 callback that initializes Substitute breaking (command 39) by ensuring the doll model is active, setting poof move ID 0x90, clearing effects, and queueing resources. */
 void BattleAnim_InitSubstituteBreakRow(ActivePokemon *arg0) {
-    extern void BattleAnim_PruneOwnerPersistentEffects(ActivePokemon *);
 
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 0;
@@ -4011,9 +3798,10 @@ void BattleAnim_InitSubstituteBreakRow(ActivePokemon *arg0) {
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_PruneOwnerPersistentEffects(arg0);
     BattleAnim_RequestMoveResourceList(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Row 21 slot 1 callback that maintains flying/underground visibility while waiting for Substitute-break resources, then sets idle 0xFB, resets camera 0, and enters phase 1. */
 void BattleAnim_StartSubstituteBreak(ActivePokemon *arg0) {
     BattleAnim_ApplyStatusOrStatePose(arg0);
     BattleAnim_HoldDiglettBurrowPose(arg0);
@@ -4023,19 +3811,13 @@ void BattleAnim_StartSubstituteBreak(ActivePokemon *arg0) {
         (sMainCamController->unk_98) = 0;
         BattleAnim_SetMainCameraStageSet(arg0, 0);
         (arg0->unk_7F6) = 1;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
 extern void Audio_PlayBattleSfx(s32, s32, s32);
-extern void BattleAnim_QueueMoveAttack(s32, ActivePokemon *, ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_SignalSecondaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_RefreshSpeciesModel();
-extern ActivePokemon *BattleActor_GetOpponent();
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 21 slot 2 callback that plays the Substitute-break poof VFX 0x90 and SFX 0x2D at frame 30, restores the real species model and status pose on the next frame, and finishes after 50 frames. */
 void BattleAnim_UpdateSubstituteBreak(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
@@ -4054,9 +3836,9 @@ void BattleAnim_UpdateSubstituteBreak(ActivePokemon *arg0) {
         arg0->unk_7F6 = 3;
         BattleAnim_SignalPrimaryEventFlag(arg0);
         BattleAnim_SignalSecondaryEventFlag(arg0);
-        if (((u16 (*)[8])(sActiveSnapshotPtr + 0x10))[BattleActor_GetSideIndex(arg0)][0] == 0x20) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status == 0x20) {
             BattleAnim_ApplyFreezePose(arg0);
-        } else if (((u16 (*)[8])(sActiveSnapshotPtr + 0x10))[BattleActor_GetSideIndex(arg0)][0] & 7) {
+        } else if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].status & 7) {
             BattleAnim_ApplySleepPose(arg0);
         }
         break;
@@ -4070,6 +3852,7 @@ void BattleAnim_UpdateSubstituteBreak(ActivePokemon *arg0) {
     BattleAnim_HoldDiglettBurrowPose(arg0);
 }
 
+/* Copies the side's incoming displaySpecies from the battle snapshot into arg0->unk_65C for a forced switch-in when not in debug step mode. */
 void BattleAnim_SyncForcedSwitchSpecies(ActivePokemon *arg0) {
     s32 index;
     if ((arg0->unk_7EC & 1) == 0) {
@@ -4079,8 +3862,8 @@ void BattleAnim_SyncForcedSwitchSpecies(ActivePokemon *arg0) {
 }
 
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 25 slot 0 callback that starts a forced switch-in (commands 45-47 from Roar/Whirlwind) by syncing the incoming species and requesting an async model load with color and shiny DVs. */
 void BattleAnim_InitForcedSwitchInRow(ActivePokemon *arg0) {
     s32 reservation;
     u8 padding;
@@ -4090,12 +3873,14 @@ void BattleAnim_InitForcedSwitchInRow(ActivePokemon *arg0) {
     BattleSnapshot_SetDuration(0x12C);
     arg0->unk_7E8 = 0;
     index = BattleActor_GetSideIndex(arg0);
-    value = Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(*(u16 *)(((u8 (*)[0x10])sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0)] + 0x14))); // PORT: LZ's shiny choice (hue_choice.c)
-    BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)(((u8 (*)[0x10])sActiveSnapshotPtr)[index] + 0x18), value);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    value = Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs)); // PORT: LZ's shiny choice (hue_choice.c)
+    BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C, *(Func80041FA0State *)&sActiveSnapshotPtr->sides[index].color, value);
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 // PORT: SceneLoader_PollModelLoad is declared in port_types.h
+
+/* Row 25 slot 1 callback that polls for the forced switch-in species model, binds it with alpha 0, spawns forced-entry effect 0x12C, and enters phase 1. */
 void BattleAnim_PollForcedSwitchInLoad(ActivePokemon *arg0) {
     if (SceneLoader_PollModelLoad((arg0->unk_5C0)) != 0) {
         BattleAnim_ResetOpponentToIdle(arg0);
@@ -4105,9 +3890,9 @@ void BattleAnim_PollForcedSwitchInLoad(ActivePokemon *arg0) {
         (arg0->unk_7EA) = 0;
         (arg0->unk_7E8) = 0;
         (arg0->unk_7F6) = 1;
-        (arg0->displayObject.materialAlpha) = 0;
+        arg0->displayObject.materialAlpha = 0;
         BattleAnim_QueueEventAnim(0x12C, arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
@@ -4127,6 +3912,7 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
+/* Row 25 slot 2 callback that resets camera 0, applies normal (45), frozen (46), or sleeping (47) pose at frame 5, spawns ice 0xFE or Zzz 0x100 at frame 6, and finishes at frame 60. */
 void BattleAnim_UpdateForcedSwitchIn(ActivePokemon *arg0) {
     s8 temp_v0;
     u16 temp_v0_2;
@@ -4146,7 +3932,7 @@ void BattleAnim_UpdateForcedSwitchIn(ActivePokemon *arg0) {
         return;
     case 2:                                         /* switch 1 */
         if (arg0->unk_7E8 == 5) {
-            temp_v0_2 = M2C_FIELD(sActiveSnapshotPtr, u16 *, 4);
+            temp_v0_2 = sActiveSnapshotPtr->command;
             switch (temp_v0_2) {                    /* switch 2; irregular */
             case 45:                                /* switch 2 */
                 BattleAnim_PlayActorCueRecord(arg0, 0xFB);
@@ -4165,7 +3951,7 @@ void BattleAnim_UpdateForcedSwitchIn(ActivePokemon *arg0) {
         }
         break;
     case 3:                                         /* switch 1 */
-        temp_v0_3 = M2C_FIELD(sActiveSnapshotPtr, u16 *, 4);
+        temp_v0_3 = sActiveSnapshotPtr->command;
         switch (temp_v0_3) {                        /* switch 3; irregular */
         case 45:                                    /* switch 3 */
             if (arg0->unk_7E8 == 0x3C) {
@@ -4204,6 +3990,7 @@ void BattleAnim_UpdateForcedSwitchIn(ActivePokemon *arg0) {
     }
 }
 
+/* Copies the side's incoming displaySpecies from the battle snapshot into arg0->unk_65C for a Poké Ball send-out when not in debug step mode. */
 void BattleAnim_SyncSendOutSpecies(ActivePokemon *arg0) {
     s32 index;
     if ((arg0->unk_7EC & 1) == 0) {
@@ -4212,13 +3999,10 @@ void BattleAnim_SyncSendOutSpecies(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleActor_HideAndPauseStatusVfx(ActivePokemon *);
 extern u32 Math_NextLcg(void);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_ResetMainCameraStages(void);
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleCam_InitSideOriginPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s32 arg2);// PORT: as defined in game/src/fragments/battle_engine/fragment79_37A6E0.c
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 12 slot 0 callback that initializes a mid-battle Poké Ball send-out (commands 33, 35, 36, 41-43, 56-58), hides the actor, picks a send-out camera preset from sSendOutCamPresetPool, and starts async model load. */
 void BattleAnim_InitializePackedModelState(ActivePokemon *arg0) {
     extern u8 sSendOutCamPresetPool[];
     s32 variant;
@@ -4240,16 +4024,16 @@ void BattleAnim_InitializePackedModelState(ActivePokemon *arg0) {
         BattleCam_InitSideOriginPreset(sMainCamController->camera, arg0, sMainCamController->unk_98);
     }
     model.side = BattleActor_GetSideIndex(arg0);
-    model.format_input = ((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2];
+    model.format_input = ((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][2];
     variant = Port_BattleShiny(model.side, Pokemon_IsShinyDvs(model.format_input)); // PORT: LZ's shiny choice (hue_choice.c)
     BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, arg0->unk_65C,
-        *(Func80041FA0State *)(((u8 (*)[16])(sActiveSnapshotPtr + 16))[model.side] + 8), variant);
+        *(Func80041FA0State *)(((u8 (*)[16])(((u8 *)sActiveSnapshotPtr) + 16))[model.side] + 8), variant);
 arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 // PORT: SceneLoader_PollModelLoad is declared in port_types.h
-extern void BattleAnim_RequestResourceListById(s32);
-void BattleActor_HideAndPauseStatusVfx(ActivePokemon *arg0);
+
+/* Row 12 slot 1 callback that keeps the actor hidden while polling for the incoming species model, binds it with alpha 0, and queues Poké Ball send-out effect list 0x122. */
 void BattleAnim_PollSendOutModelLoad(ActivePokemon *arg0) {
     BattleActor_HideAndPauseStatusVfx(arg0);
     if (SceneLoader_PollModelLoad((arg0->unk_5C0)) != 0) {
@@ -4261,27 +4045,19 @@ void BattleAnim_PollSendOutModelLoad(ActivePokemon *arg0) {
         (arg0->unk_7E8) = 0;
         (arg0->unk_7F6) = 1;
         BattleAnim_ResetOpponentToIdle(arg0);
-        (arg0->displayObject.materialAlpha) = 0;
+        arg0->displayObject.materialAlpha = 0;
         BattleAnim_RequestResourceListById(0x122);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         BattleActor_HideAndPauseStatusVfx(arg0);
     }
 }
 
-extern void BattleCam_ApproachSwitchInOrbit(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern void Audio_PlayCry(s32, s32);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleCam_LoadOrbitPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, BattleCameraController *arg2, s16 arg3);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleActor_HideAndPauseStatusVfx();
 // PORT: BattleActor_ShowModel is declared by the port (merge)
-extern void BattleSnapshot_SetDuration(s32);
-extern void BattleAnim_ClearActorTransformState(ActivePokemon *);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 12 slot 2 callback driving the mid-battle Poké Ball send-out sequence: Poké Ball burst 290/SFX 5, camera zoom, normal (60) or shiny (61) SFX, send-out animation 252 + cry, or sleep/freeze overlay. */
 void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
     s16 saved_camera;
     switch (arg0->unk_7F6) {
@@ -4296,7 +4072,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             arg0->unk_7E8 = 0;
             arg0->unk_7F6 = 2;
             sMainCamController->unk_44 = 0.0f;
-            switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+            switch (sActiveSnapshotPtr->command) {
             case 33: case 34: case 41: case 56:
                 BattleAnim_PlayActorCueRecord(arg0, 251);
                 break;
@@ -4304,7 +4080,9 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
                 BattleAnim_ApplyFreezePose(arg0);
                 break;
             case 35: case 42: case 57:
-                ModelAnim_ResumeEventTrack(arg0);
+#ifndef VERSION_JP
+                ModelAnim_ResumeEventTrack(&arg0->displayObject);
+#endif
                 BattleAnim_ApplySleepPose(arg0);
                 break;
             }
@@ -4319,7 +4097,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             sMainCamController->unk_3C = 0;
         }
         if (arg0->unk_7E8 == 49) {
-            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2])) == 1) Audio_PlayBattleSfx(61, 0, 0); // PORT: LZ's shiny choice (hue_choice.c)
+            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs)) == 1) Audio_PlayBattleSfx(61, 0, 0); // PORT: LZ's shiny choice (hue_choice.c)
             else Audio_PlayBattleSfx(60, 0, 0);
         }
         if (arg0->unk_7E8 == 62) sMainCamController->unk_44 = 0.0f;
@@ -4338,7 +4116,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
         }
         break;
     case 3:
-        if (*(u16 *)(sActiveSnapshotPtr + 4) == 33 || *(u16 *)(sActiveSnapshotPtr + 4) == 34 || *(u16 *)(sActiveSnapshotPtr + 4) == 41 || *(u16 *)(sActiveSnapshotPtr + 4) == 56) {
+        if (sActiveSnapshotPtr->command == 33 || sActiveSnapshotPtr->command == 34 || sActiveSnapshotPtr->command == 41 || sActiveSnapshotPtr->command == 56) {
             BattleAnim_PlayActorCueRecord(arg0, 252);
             Audio_PlayCry(arg0->unk_658, 4);
         }
@@ -4350,9 +4128,9 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
         if (arg0->unk_7E8 == 5) arg0->unk_7F6 = 5;
         break;
     case 5:
-        switch (*(u16 *)(sActiveSnapshotPtr + 4)) {
+        switch (sActiveSnapshotPtr->command) {
         case 33: case 34: case 41: case 56:
-            if (ModelAnim_IsFinished(arg0)) {
+            if (ModelAnim_IsFinished(&arg0->displayObject)) {
                 BattleAnim_ClearActorTransformState(arg0);
                 BattleSnapshot_SetDuration(0);
                 BattleAnim_PlayActorCueRecord(arg0, 251);
@@ -4360,7 +4138,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             }
             break;
         case 35: case 42: case 57:
-            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
+            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs)) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 if (arg0->unk_7E8 == 16) BattleAnim_QueueEventAnim(256, arg0);
             } else {
                 if (arg0->unk_7E8 == 6) BattleAnim_QueueEventAnim(256, arg0);
@@ -4374,7 +4152,7 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
             }
             break;
         case 36: case 43: case 58:
-            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
+            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs)) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 if (arg0->unk_7E8 == 16) BattleAnim_QueueEventAnim(254, arg0);
             } else {
                 if (arg0->unk_7E8 == 6) BattleAnim_QueueEventAnim(254, arg0);
@@ -4391,12 +4169,9 @@ void BattleAnim_UpdateCategoryCameraSequence(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleCam_ApproachSwitchInOrbit(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
-
 /* mkdraft:BattleAnim_UpdateIntroRevealCamera begin */
-extern void BattleCam_ApproachSwitchInOrbit(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, f32 arg2, f32 arg3, f32 arg4, s32 arg5);
 
-
+/* Updates the battle intro reveal camera controller, initializing target tracking on frame 1 and switching BattleCam_ApproachSwitchInOrbit from zoom-in to reveal orbit at arg2 - 35 frames. */
 void BattleAnim_UpdateIntroRevealCamera(ActivePokemon *arg0, BattleCameraController *arg1, s32 arg2) {
     arg1->unk_98 = 0;
     if (sSide0BattleActor->unk_7E8 == 1) {
@@ -4411,16 +4186,16 @@ void BattleAnim_UpdateIntroRevealCamera(ActivePokemon *arg0, BattleCameraControl
         BattleCam_ApproachSwitchInOrbit(arg1->camera, arg0, 75.0f, 30.0f, 0.5f, 0x1C71);
     }
 }
+
 /* mkdraft:BattleAnim_UpdateIntroRevealCamera end */
 
-extern void BattleAnim_ResetActorCallbacks(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 24 slot 0 callback that initializes the opening-turn lead Pokémon send-out sequence (command 34 on standard camera tracks) by clearing side 1 callbacks and setting an 800-frame duration. */
 void BattleAnim_InitIntroSendOutRow(ActivePokemon *arg0) {
     BattleAnim_ResetActorCallbacks(sSide1BattleActor);
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 0;
     BattleSnapshot_SetDuration(0x320);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
@@ -4437,10 +4212,9 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 #define M2C_SYNC() ((void)0)
 #define M2C_CARRY 0
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
-#endif
+#endif               /* extern */ // PORT: as defined in game/src/fragments/battle_engine/fragment79_37A6E0.c
 
-void BattleCam_InitSideOriginPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s32 arg2);               /* extern */ // PORT: as defined in game/src/fragments/battle_engine/fragment79_37A6E0.c
-
+/* Row 24 slot 1 callback that reveals side 0's lead Pokémon with send-out animation 0xFC and cry while keeping side 1 hidden on camera 1, configures camera mode 0x1A, and signals HUD. */
 void BattleAnim_StartIntroFirstMonReveal(ActivePokemon *arg0) {
     BattleAnim_PlayActorCueRecord(sSide0BattleActor, 0xFC);
     Audio_PlayCry(sSide0BattleActor->displayObject.modelId, 4);
@@ -4452,38 +4226,27 @@ void BattleAnim_StartIntroFirstMonReveal(ActivePokemon *arg0) {
     BattleAnim_SetMainCameraStageSet(arg0, 0x1A);
     sSubCamController->unk_98 = 0;
     BattleCam_InitSideOriginPreset(sSubCamController->camera, sSide1BattleActor, sSubCamController->unk_98);
-    BattleActor_ShowModel((u8 *) arg0);
+    BattleActor_ShowModel(arg0);
     arg0->displayObject.materialAlpha = 0;
-    BattleActor_SetSplitAnimType((u8 *) sSide1BattleActor);
-    BattleActor_HideAndPauseStatusVfx((u8 *) sSide1BattleActor);
+    BattleActor_SetSplitAnimType(sSide1BattleActor);
+    BattleActor_HideAndPauseStatusVfx(sSide1BattleActor);
     BattleAnim_SignalPrimaryEventFlag(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleCam_SetViewportRect(BattleCameraController *arg0, s16 a1, s16 a2, s16 a3, s16 a4);
-extern void BattleAnim_UpdateIntroRevealCamera(ActivePokemon *, BattleCameraController *, s32);
 extern s32 Math_StepToS32(s32, s32, s32, s32);
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern void Audio_PlayCry(s32, s32);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleCam_InitSideOriginPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, s32 arg2);// PORT: as defined in game/src/fragments/battle_engine/fragment79_37A6E0.c
-extern void BattleAnim_ResetMainCameraStages(void);
-extern void BattleAnim_ResetSubCameraStages(void);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleActor_HideAndPauseStatusVfx();
 // PORT: BattleActor_ShowModel is declared by the port (merge)
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 24 slot 2 callback that wipes a 320px split-screen transition from side 0 to side 1 after side 0 finishes its intro animation, spawns side 1 Poké Ball burst 292 and normal/shiny SFX, and plays side 1's reveal animation and cry. */
 void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
-        if (ModelAnim_IsFinished((u8 *)sSide0BattleActor)) {
+        if (ModelAnim_IsFinished(&sSide0BattleActor->displayObject)) {
             BattleAnim_PlayActorCueRecord(sSide0BattleActor, 251);
-            BattleAnim_PlayRecordAlignedFrame((u8 *)sSide1BattleActor, 251, 31);
+            BattleAnim_PlayRecordAlignedFrame(sSide1BattleActor, 251, 31);
             BattleCam_SetViewportRect(sMainCamController, 0, 0, 320, 240);
             BattleCam_SetViewportRect(sSubCamController, 320, 0, 0, 240);
             arg0->unk_7F6 = 2;
@@ -4498,7 +4261,7 @@ void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
         sMainCamController->unk_9E = 320 - sSubCamController->unk_9E;
         if (sSubCamController->unk_9E == 30) {
             BattleAnim_QueueEventAnim(292, sSide1BattleActor);
-            if (Port_BattleShiny(1, Pokemon_IsShinyDvs(*(u16 *)(sActiveSnapshotPtr + 36))) == 1) Audio_PlayBattleSfx(61, 0, 0); // PORT: LZ's shiny choice (hue_choice.c)
+            if (Port_BattleShiny(1, Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[1].dvs)) == 1) Audio_PlayBattleSfx(61, 0, 0); // PORT: LZ's shiny choice (hue_choice.c)
             else Audio_PlayBattleSfx(60, 0, 0);
         }
         if (sSubCamController->unk_9E == 320) {
@@ -4538,9 +4301,9 @@ void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
         }
         break;
     case 5:
-        if (ModelAnim_IsFinished((u8 *)sSide1BattleActor)) {
-            BattleAnim_ReleaseOwnerPersistentEffects((u8 *)sSide0BattleActor);
-            BattleAnim_ReleaseOwnerPersistentEffects((u8 *)sSide1BattleActor);
+        if (ModelAnim_IsFinished(&sSide1BattleActor->displayObject)) {
+            BattleAnim_ReleaseOwnerPersistentEffects(sSide0BattleActor);
+            BattleAnim_ReleaseOwnerPersistentEffects(sSide1BattleActor);
             arg0->unk_7E8 = 0;
             BattleSnapshot_SetDuration(0);
             arg0->unk_7F6 = 6;
@@ -4550,8 +4313,7 @@ void BattleAnim_UpdateSideTrackViewportTransition(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleCam_StepOrBlendSendOutTrack(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, f32 arg2, f32 arg3, f32 arg4, s16 arg5);
-extern void BattleCam_LoadOrbitPreset(S1_unk_D_86002F34_00C *arg0, ActivePokemon *arg1, BattleCameraController *arg2, s16 arg3);
+/* Updates an intro camera controller's orbit via BattleCam_StepOrBlendSendOutTrack, initializing tracking on frame 1 and widening the orbit with angle step 0x1C71 once sSide0BattleActor->unk_7E8 reaches arg2. */
 void BattleAnim_UpdateIntroOrbitCamera(ActivePokemon *arg0, BattleCameraController *arg1, s32 arg2) { // PORT: typed controller (was void * at N64 offsets)
     arg1->unk_98 = 0;
     if (sSide0BattleActor->unk_7E8 == 1) {
@@ -4570,6 +4332,8 @@ void BattleAnim_UpdateIntroOrbitCamera(ActivePokemon *arg0, BattleCameraControll
 
 #define C8_PREFIX(A) BattleAnim_ResetActorCallbacks(sSide1BattleActor); (A)->unk_7E8 = 0; (A)->unk_7F6 = 0; BattleSnapshot_SetDuration(0x320); BattleAnim_RequestResourceListById(0x112); BattleCam_EnableHorizontalSplit(); BattleAnim_ResetMainCameraStages(); BattleCam_InitSendOutTrack(sMainCamController->camera, sSide0BattleActor, sMainCamController->unk_98); BattleAnim_ResetSubCameraStages(); BattleCam_InitSendOutTrack(sSubCamController->camera, sSide1BattleActor, sSubCamController->unk_98);
 #define C8_STORE(A) (A)->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop
+
+/* Row 26 slot 0 callback that initializes the opening battle intro dual Poké Ball throw (command 101 on standard camera tracks), enabling split-screen, binding both intro cameras, hiding both Pokémon, and queueing effect list 0x112. */
 void BattleAnim_InitIntroDualBallRow(ActivePokemon *arg0) {
     BattleAnim_ResetActorCallbacks(sSide1BattleActor);
     arg0->unk_7E8 = 0;
@@ -4583,25 +4347,24 @@ void BattleAnim_InitIntroDualBallRow(ActivePokemon *arg0) {
     BattleCam_InitSendOutTrack(sSubCamController->camera, sSide1BattleActor, sSubCamController->unk_98);
     sSide0BattleActor->displayObject.unk_000.unk_01 &= 0xFFFE;
     sSide1BattleActor->displayObject.unk_000.unk_01 &= 0xFFFE;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Row 26 slot 1 callback that waits for dual Poké Ball intro resources to load, spawns effect 0x112, and enters phase 1. */
 void BattleAnim_StartIntroDualBallThrow(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) != 0) {
         BattleAnim_QueueEventAnim(0x112, arg0);
         (arg0->unk_7E8) = 0;
         (arg0->unk_7F6) = 1;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
-extern void BattleAnim_UpdateIntroOrbitCamera(ActivePokemon *arg0, BattleCameraController *arg1, s32 arg2);
 extern s32 Math_StepToS32(s32, s32, s32, s32);
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleCam_RestoreFullscreenViewport(void);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 26 slot 2 callback that plays Poké Ball throw SFX 4 for both sides, orbits both cameras, expands camera 0's viewport to full 240px from frame 60, plays side 0 normal/shiny SFX at frame 107, and finishes at frame 160. */
 void BattleAnim_UpdateIntroDualBallThrow(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
@@ -4625,14 +4388,13 @@ void BattleAnim_UpdateIntroDualBallThrow(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_ResetActorCallbacks(ActivePokemon *);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 34 slot 0 callback that initializes the opening-turn lead Pokémon send-out on single-camera intro track 5 (command 34 when sSendOutCamTrackId == 5) by clearing side 1 callbacks and setting an 800-frame duration. */
 void BattleAnim_InitTrack5SendOutRow(ActivePokemon *arg0) {
     BattleAnim_ResetActorCallbacks(sSide1BattleActor);
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 0;
     BattleSnapshot_SetDuration(0x320);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
@@ -4651,8 +4413,7 @@ arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-void BattleAnim_LoadCameraTrackResource(u8);                     /* extern */
-
+/* Row 34 slot 1 callback that reveals side 0's lead Pokémon with animation 0xFC and cry on track 5, loads camera track resource 4 for side 1's camera, hides side 1, and signals HUD. */
 void BattleAnim_StartTrack5FirstMonReveal(ActivePokemon *arg0) {
     BattleAnim_PlayActorCueRecord(sSide0BattleActor, 0xFC);
     Audio_PlayCry(sSide0BattleActor->displayObject.modelId, 4);
@@ -4664,37 +4425,28 @@ void BattleAnim_StartTrack5FirstMonReveal(ActivePokemon *arg0) {
     BattleAnim_SetMainCameraStageSet(arg0, 0x1A);
     BattleAnim_ResetSubCameraStages();
     BattleAnim_LoadCameraTrackResource(4);
-    BattleCam_InitSendOutTrack(M2C_FIELD(sSubCamController, u8 **, 0), sSide1BattleActor, (s32) sSubCamController->unk_98);
-    BattleActor_ShowModel((u8 *) arg0);
+    BattleCam_InitSendOutTrack(M2C_FIELD(sSubCamController, u8 **, 0), sSide1BattleActor, sSubCamController->unk_98);
+    BattleActor_ShowModel(arg0);
     arg0->displayObject.materialAlpha = 0;
-    BattleActor_SetSplitAnimType((u8 *) sSide1BattleActor);
-    BattleActor_HideAndPauseStatusVfx((u8 *) sSide1BattleActor);
+    BattleActor_SetSplitAnimType(sSide1BattleActor);
+    BattleActor_HideAndPauseStatusVfx(sSide1BattleActor);
     BattleAnim_SignalPrimaryEventFlag(arg0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleCam_SetViewportRect(BattleCameraController *arg0, s16 a1, s16 a2, s16 a3, s16 a4);
 extern s32 Math_StepToS32(s32, s32, s32, s32);
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern void Audio_PlayCry(s32, s32);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleAnim_ResetMainCameraStages(void);
-extern void BattleAnim_ResetSubCameraStages(void);
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *arg0, s32 arg1);
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0);
-extern void BattleAnim_UpdateIntroOrbitCamera(ActivePokemon *arg0, BattleCameraController *arg1, s32 arg2);
-extern void BattleActor_HideAndPauseStatusVfx();
 // PORT: BattleActor_ShowModel is declared by the port (merge)
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 34 slot 2 callback that wipes horizontally to side 1 on track 5, spawns side 1 Poké Ball throw 299 and SFX 4, orbits camera 1, plays normal/shiny SFX at frame 107, and reveals side 1 with anim 252 and cry at frame 160. */
 void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
-        if (ModelAnim_IsFinished((u8 *)sSide0BattleActor)) {
+        if (ModelAnim_IsFinished(&sSide0BattleActor->displayObject)) {
             BattleAnim_PlayActorCueRecord(sSide0BattleActor, 251);
-            BattleAnim_PlayRecordAlignedFrame((u8 *)sSide1BattleActor, 251, 31);
+            BattleAnim_PlayRecordAlignedFrame(sSide1BattleActor, 251, 31);
             BattleCam_SetViewportRect(sMainCamController, 0, 0, 320, 240);
             BattleCam_SetViewportRect(sSubCamController, 320, 0, 0, 240);
             arg0->unk_7F6 = 2;
@@ -4715,7 +4467,7 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
             arg0->unk_7E8 = 0;
             arg0->unk_7F6 = 3;
             BattleSnapshot_SetDuration(0);
-            BattleAnim_UpdateIntroOrbitCamera((u8 *)sSide1BattleActor, sSubCamController, 120);
+            BattleAnim_UpdateIntroOrbitCamera(sSide1BattleActor, sSubCamController, 120);
             BattleAnim_QueueEventAnim(299, sSide1BattleActor);
             Audio_PlayBattleSfx(4, 1, 0);
         } else {
@@ -4724,18 +4476,18 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
         break;
     case 3:
         BattleSnapshot_SetDuration(180);
-        BattleAnim_UpdateIntroOrbitCamera((u8 *)sSide1BattleActor, sSubCamController, 120);
+        BattleAnim_UpdateIntroOrbitCamera(sSide1BattleActor, sSubCamController, 120);
         arg0->unk_7F6 = 4;
         break;
     case 4:
         if (arg0->unk_7E8 == 107) {
-            if (Port_BattleShiny(BattleActor_GetSideIndex(sSide1BattleActor), Pokemon_IsShinyDvs(((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(sSide1BattleActor)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
+            if (Port_BattleShiny(BattleActor_GetSideIndex(sSide1BattleActor), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(sSide1BattleActor)].dvs)) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 Audio_PlayBattleSfx(61, 0, 0);
             } else {
                 Audio_PlayBattleSfx(60, 0, 0);
             }
         }
-        BattleAnim_UpdateIntroOrbitCamera((u8 *)sSide1BattleActor, sSubCamController, 120);
+        BattleAnim_UpdateIntroOrbitCamera(sSide1BattleActor, sSubCamController, 120);
         if (arg0->unk_7E8 == 160) {
             BattleActor_ShowModel(sSide1BattleActor);
             sSide1BattleActor->displayObject.materialAlpha = 0;
@@ -4748,9 +4500,9 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
         }
         break;
     case 5:
-        if (ModelAnim_IsFinished((u8 *)sSide1BattleActor)) {
-            BattleAnim_ReleaseOwnerPersistentEffects((u8 *)sSide0BattleActor);
-            BattleAnim_ReleaseOwnerPersistentEffects((u8 *)sSide1BattleActor);
+        if (ModelAnim_IsFinished(&sSide1BattleActor->displayObject)) {
+            BattleAnim_ReleaseOwnerPersistentEffects(sSide0BattleActor);
+            BattleAnim_ReleaseOwnerPersistentEffects(sSide1BattleActor);
             arg0->unk_7E8 = 0;
             BattleSnapshot_SetDuration(0);
             arg0->unk_7F6 = 6;
@@ -4760,10 +4512,7 @@ void BattleAnim_UpdateSideViewportTransition(ActivePokemon *arg0) {
     }
 }
 
-extern void BattleAnim_ResetMainCameraStages();
-extern void BattleAnim_ResetActorCallbacks(ActivePokemon *);
-extern void BattleAnim_RequestResourceListById(s32);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 33 slot 0 callback that initializes the track-5 opening battle intro (command 101 when sSendOutCamTrackId == 5), clearing side 1 callbacks, queueing Poké Ball effect list 0x12A, binding camera 0, and hiding both Pokémon. */
 void BattleAnim_InitTrack5IntroBallRow(ActivePokemon *arg0) {
     BattleAnim_ResetActorCallbacks(sSide1BattleActor);
     BattleAnim_ResetSubCameraStages();
@@ -4775,27 +4524,26 @@ void BattleAnim_InitTrack5IntroBallRow(ActivePokemon *arg0) {
     BattleCam_InitSendOutTrack(sMainCamController->camera, sSide0BattleActor, sMainCamController->unk_98);
     sSide0BattleActor->displayObject.unk_000.unk_01 &= 0xFFFE;
     sSide1BattleActor->displayObject.unk_000.unk_01 &= 0xFFFE;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Row 33 slot 1 callback that waits for track-5 intro Poké Ball resources to finish loading, resets the timer, and enters phase 1. */
 void BattleAnim_WaitTrack5IntroBallLoad(ActivePokemon *arg0) {
     if (BattleAnim_TryCommitLoadedResources(arg0) != 0) {
         (arg0->unk_7E8) = 0;
         (arg0->unk_7F6) = 1;
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
 extern void Audio_PlayBattleSfx(s32, s32, s32);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_QueueEventAnim(s32, ActivePokemon *);
-extern void BattleAnim_UpdateIntroOrbitCamera(ActivePokemon *arg0, BattleCameraController *arg1, s32 arg2);
-extern void BattleSnapshot_SetDuration(s32);
-extern u8 * sActiveSnapshotPtr;
+
+/* Row 33 slot 2 callback that orbits camera 0 on track 5, spawns side 0's Poké Ball throw VFX 298 and SFX 4 at frame 100, plays normal/shiny SFX at frame 207, and finishes at frame 260. */
 void BattleAnim_UpdateTimedEffectSequence(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 1:
-        BattleAnim_UpdateIntroOrbitCamera((void *)sSide0BattleActor, sMainCamController, 220);
+        BattleAnim_UpdateIntroOrbitCamera(sSide0BattleActor, sMainCamController, 220);
         if (arg0->unk_7E8 == 100) {
             BattleAnim_QueueEventAnim(298, arg0);
             Audio_PlayBattleSfx(4, 0, 0);
@@ -4804,13 +4552,13 @@ void BattleAnim_UpdateTimedEffectSequence(ActivePokemon *arg0) {
         break;
     case 2:
         if (arg0->unk_7E8 == 207) {
-            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2])) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
+            if (Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].dvs)) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
                 Audio_PlayBattleSfx(61, 0, 0);
             } else {
                 Audio_PlayBattleSfx(60, 0, 0);
             }
         }
-        BattleAnim_UpdateIntroOrbitCamera((void *)sSide0BattleActor, sMainCamController, 220);
+        BattleAnim_UpdateIntroOrbitCamera(sSide0BattleActor, sMainCamController, 220);
         if (arg0->unk_7E8 == 260) {
             BattleSnapshot_SetDuration(0);
             arg0->unk_7F6 = 3;
@@ -4819,34 +4567,31 @@ void BattleAnim_UpdateTimedEffectSequence(ActivePokemon *arg0) {
     }
 }
 
+/* Empty no-op stub in sActorCallbackSetTable row 29 slot 0 (dispatched for command 102). */
 void BattleAnim_Dispatch_204(ActivePokemon *arg0) {}
 
+/* Empty no-op stub in sActorCallbackSetTable row 29 slot 1 (dispatched for command 102). */
 void BattleAnim_Dispatch_205(ActivePokemon *arg0) {}
 
-extern void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *);
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0);
-extern void BattleSnapshot_SetDuration(s32);
 void BattleAnim_Dispatch_211(ActivePokemon *arg0) {
-    u8 *result;
+    ActivePokemon *result;
     arg0->unk_7E8 = 0;
     arg0->unk_7F6 = 0;
     BattleSnapshot_SetDuration(0x154);
     BattleAnim_ResetOpponentToIdle(arg0);
     arg0->displayObject.unk_000.unk_01 |= 1;
-    result = (u8 *)BattleActor_GetOpponent(arg0);
-    result[1] = (u8)(result[1] & 0xFFFE);
+    result = BattleActor_GetOpponent(arg0);
+    result->displayObject.unk_000.unk_01 &= 0xFFFE;
     BattleAnim_ClearEffectsAndFadeSfx();
     BattleAnim_ResumeActorAnimation(arg0);
     BattleAnim_ReleaseOwnerPersistentEffects(arg0);
     arg0->unk_7EA = 0;
     BattleAnim_SetMainCameraStageSet(arg0, 0x18);
     Announcer_CommentOnBattleEnd();
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1);
-extern void BattleSnapshot_SetDuration(s32);
+/* Row 30 slot 1 callback that monitors victory camera convergence to within 1.75 units after frame 6, then switches to close hold camera mode 7 for 50 frames before ending the sequence. */
 void BattleAnim_UpdateVictoryCamera(ActivePokemon *arg0) {
     f32 position[3];
     f32 distance;
@@ -4856,7 +4601,7 @@ void BattleAnim_UpdateVictoryCamera(ActivePokemon *arg0) {
     switch (arg0->unk_7F6) {
     case 0:
         Camera_ComputeEyeFromAngles(&sMainBattleCamera.unk_60.at, (u8 *)position, sMainCamController->unk_40, sMainCamController->unk_3C, sMainCamController->unk_3E);
-        Vec3f_CalculateDistanceAngles(&sMainBattleCamera.unk_60.eye, position, (f32 *)&distance, &angleY, &angleX);
+        Vec3f_CalculateDistanceAngles(&sMainBattleCamera.unk_60.eye, position, &distance, &angleY, &angleX);
         if ((distance <= 1.75f) && (arg0->unk_7E8 >= 6)) {
             arg0->unk_7E8 = 0;
             arg0->unk_7F6 = 1;
@@ -4873,6 +4618,8 @@ void BattleAnim_UpdateVictoryCamera(ActivePokemon *arg0) {
 }
 
 extern void Audio_PlayCry(s32, s32);
+
+/* Row 1 slot 0 callback that starts an idle-camera roar/taunt animation (0xFC) and cry variant 2 when the actor is visible (neither flying nor underground) and sets a 300-frame duration. */
 void BattleAnim_InitIdleRoarRow(ActivePokemon *arg0) {
     (arg0->unk_7E8) = 0;
     if (BattleAnim_ApplyStatusOrStatePose(arg0) == 0) {
@@ -4880,38 +4627,38 @@ void BattleAnim_InitIdleRoarRow(ActivePokemon *arg0) {
         Audio_PlayCry((arg0->unk_658), 2);
     }
     BattleSnapshot_SetDuration(0x12C);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
+/* Row 1 slot 1 callback that maintains flying/underground visibility and ends the idle roar after 60 frames for a Substitute doll (0xFC) or upon animation completion (120-frame cap) for regular species. */
 void BattleAnim_UpdateIdleRoar(ActivePokemon *arg0) {
     BattleAnim_ApplyStatusOrStatePose(arg0);
     if ((arg0->displayObject.modelId) == 0xFC) {
         if ((arg0->unk_7E8) == 0x3C) {
             BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+            arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
         }
-    } else if ((ModelAnim_IsFinished(arg0) != 0) || ((arg0->unk_7E8) == 0x78)) {
+    } else if ((ModelAnim_IsFinished(&arg0->displayObject) != 0) || ((arg0->unk_7E8) == 0x78)) {
         BattleSnapshot_SetDuration(0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+        arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
     }
 }
 
-extern void BattleAnim_SetActorAnimation(ActivePokemon *, s32);
+/* Row 35 slot 0 callback that starts direct playback of the debug-selected animation track sBattleSceneDebugState->unk_7C from frame 0 with facial animation disabled. */
 void BattleAnim_InitDebugAnimPlaybackRow(ActivePokemon *arg0) {
     arg0->unk_7E8 = 0;
     BattleAnim_SetActorEventTrack(arg0, -1);
-    BattleAnim_SetActorAnimation(arg0, *(s8 *)(sBattleSceneDebugState + 0x7C));
+    BattleAnim_SetActorAnimation(arg0, sBattleSceneDebugState->unk_7C);
     BattleAnim_SetActorEventFrame(arg0, 0);
     BattleAnim_SetActorFrameWithVoice(arg0, 0);
-arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
+    arg0->callbacks[sActiveActorCallbackSlot] = sActorCallbackNoop;
 }
 
-extern void BattleAnim_PlayActorCueRecord(ActivePokemon *, s32);
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1);
+/* Row 35 slot 1 callback that restores idle animation 0xFB, resets actor transform state, and returns the actor to idle row 0 once debug animation playback finishes. */
 void BattleAnim_UpdateDebugAnimPlayback(ActivePokemon *arg0) {
-    if (ModelAnim_IsFinished(arg0) != 0) {
+    if (ModelAnim_IsFinished(&arg0->displayObject) != 0) {
         BattleAnim_PlayActorCueRecord(arg0, 0xFB);
-        BattleAnim_ClearActorTransformState((u8 *)arg0);
+        BattleAnim_ClearActorTransformState(arg0);
         BattleAnim_SetActorCallbackSet(arg0, 0);
         arg0->unk_7E8 = 0;
     }
@@ -4935,8 +4682,8 @@ void BattleAnim_UpdateDebugAnimPlayback(ActivePokemon *arg0) {
 
 s32 BattleSetup_GetModeCode();                                /* extern */
 s32 BattleSetup_GetBattleIndex();                                /* extern */
-void BattleAnim_LoadCameraTrackResource(u8);                         /* extern */
 
+/* Selects and DMA-loads the battle intro camera track resource (fixed track 5 for Gym Leader Castle, Stadium battle 0, and special mode/arena combinations, or random track 0-4 otherwise). */
 void BattleAnim_SelectIntroCameraTrack(void) {
     s32 temp_v1;
 
@@ -4978,25 +4725,24 @@ void BattleAnim_SelectIntroCameraTrack(void) {
 // PORT: SceneLoader_WaitModelLoad is declared in port_types.h
 extern void SceneLoader_InitResourceListRequest(SceneBackgroundRequest *, void *);
 extern s32 Pokemon_IsShinyDvs(s32);
-extern void BattleAnim_ResetActorCallbacks(ActivePokemon *arg0);
-extern void BattleActor_ResetStagePosition(ActivePokemon *arg0);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 * sActiveSnapshotPtr;
+
+/* Synchronously loads and initializes one ActivePokemon actor from sActiveSnapshotPtr->sides[side] at battle start, including species model, color/shiny DVs, Diglett/Dugtrio flags, home position, and sBattleSceneDebugState side state. */
 void BattleAnim_InitializeActorFromSide(ActivePokemon *arg0) {
     u16 *requested_species;
     s32 variant;
     u8 side;
     arg0->unk_5BC.word = 0;
     requested_species = (u16 *)&arg0->unk_65C;
-    arg0->unk_65C = arg0->unk_658 = ((s16 (*)[8])sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0)][6];
+    arg0->unk_65C = arg0->unk_658 = ((s16 (*)[8])((u8 *)sActiveSnapshotPtr))[BattleActor_GetSideIndex(arg0)][6];
     side = BattleActor_GetSideIndex(arg0);
-    variant = Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(((u16 (*)[8])(sActiveSnapshotPtr + 16))[BattleActor_GetSideIndex(arg0)][2])); // PORT: LZ's shiny choice (hue_choice.c)
-    BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, *requested_species, *(Func80041FA0State *)(((u8 (*)[16])(sActiveSnapshotPtr + 16))[side] + 8), variant);
+    variant = Port_BattleShiny(BattleActor_GetSideIndex(arg0), Pokemon_IsShinyDvs(((u16 (*)[8])(((u8 *)sActiveSnapshotPtr) + 16))[BattleActor_GetSideIndex(arg0)][2])); // PORT: LZ's shiny choice (hue_choice.c)
+    BattleAnim_RequestSpeciesModelLoad(arg0->unk_5C0, *requested_species, *(Func80041FA0State *)(((u8 (*)[16])(((u8 *)sActiveSnapshotPtr) + 16))[side] + 8), variant);
     SceneLoader_WaitModelLoad(arg0->unk_5C0);
     BattleAnim_LoadInitialCueTable(arg0);
     BattleAnim_LoadSpeciesTableRecords(arg0);
     BattleAnim_AttachActorModel(arg0, &arg0->displayObject, 0);
-    if (arg0 == sSide0BattleActor) *(s16 *)(sBattleSceneDebugState + 116) = arg0->unk_658;
-    *(s16 *)(sBattleSceneDebugState + 118) = arg0->unk_658;
+    if (arg0 == sSide0BattleActor) *(s16 *)(((u8 *)sBattleSceneDebugState) + 116) = arg0->unk_658;
+    *(s16 *)(((u8 *)sBattleSceneDebugState) + 118) = arg0->unk_658;
     BattleAnim_CopySpeciesMetrics(arg0);
     func_841242C0();
     if (arg0->unk_658 == 50 || arg0->unk_658 == 51) arg0->displayObject.unk_000.unk_02 &= ~0x40;
@@ -5008,75 +4754,72 @@ void BattleAnim_InitializeActorFromSide(ActivePokemon *arg0) {
     arg0->unk_7EA = 0;
     arg0->unk_61F = 255;
     arg0->unk_7EC &= ~1;
-    if (arg0 == sSide0BattleActor) sBattleSceneDebugState[52] = 1;
-    else sBattleSceneDebugState[65] = 1;
+    if (arg0 == sSide0BattleActor) ((u8 *)sBattleSceneDebugState)[52] = 1;
+    else ((u8 *)sBattleSceneDebugState)[65] = 1;
 }
 
+/* Lifecycle stage 3 handler that resets both sides' state flags, initializes both ActivePokemon actors from snapshot data, clears debug pause flags, and selects the battle intro camera track. */
 void BattleAnim_InitializeBattleActors(void) {
-    extern u8 sBattleDebugPaused;
-    extern u8 sBattleDebugStepFrame;
-    extern u8 sIdleWeatherSpawned;
-    extern void BattleAnim_InitializeActorFromSide(ActivePokemon *);
-    extern void BattleAnim_SelectIntroCameraTrack(void);
 
-    ((ActivePokemon *)*(u8 **)&sSide0BattleActor)->unk_7EC = 0;
-    ((ActivePokemon *)*(u8 **)&sSide1BattleActor)->unk_7EC = 0;
-    ((ActivePokemon *)*(u8 **)&sSide0BattleActor)->unk_7F4 = 0;
-    ((ActivePokemon *)*(u8 **)&sSide1BattleActor)->unk_7F4 = 0;
-    BattleAnim_InitializeActorFromSide(*(u8 **)&sSide0BattleActor);
-    BattleAnim_InitializeActorFromSide(*(u8 **)&sSide1BattleActor);
+    sSide0BattleActor->unk_7EC = 0;
+    sSide1BattleActor->unk_7EC = 0;
+    sSide0BattleActor->unk_7F4 = 0;
+    sSide1BattleActor->unk_7F4 = 0;
+    BattleAnim_InitializeActorFromSide(sSide0BattleActor);
+    BattleAnim_InitializeActorFromSide(sSide1BattleActor);
     sBattleDebugPaused = 0;
     sBattleDebugStepFrame = 0;
     sIdleWeatherSpawned = 0;
     BattleAnim_SelectIntroCameraTrack();
 }
 
+/* Thin wrapper that runs an ActivePokemon actor's 7-slot callback array via BattleAnim_RunObjectCallbacks. */
 void BattleAnim_StepActorCallbacks(ActivePokemon *arg0) {
     BattleAnim_RunObjectCallbacks(arg0);
 }
 
 /* mkdraft:BattleAnim_UpdateActorsNormal begin */
-extern void BattleAnim_StepActorCallbacks();
 
+/* Lifecycle stages 1 and 2 handler for normal per-frame battle animation updates: clears debug-step bit, dispatches snapshot commands, steps both sides' callbacks and animations, decrements duration, and clears finished event tracks. */
 void BattleAnim_UpdateActorsNormal(void) {
     sSide0BattleActor->unk_7EC &= ~1;
     sSide1BattleActor->unk_7EC &= ~1;
     BattleDispatch_ProcessSnapshotCommand();
-    BattleAnim_StepActorCallbacks((u8 *)sSide0BattleActor);
-    BattleAnim_StepActorCallbacks((u8 *)sSide1BattleActor);
-    func_841120A4((u8 *)sSide0BattleActor);
-    func_841120A4((u8 *)sSide1BattleActor);
+    BattleAnim_StepActorCallbacks(sSide0BattleActor);
+    BattleAnim_StepActorCallbacks(sSide1BattleActor);
+    func_841120A4(sSide0BattleActor);
+    func_841120A4(sSide1BattleActor);
     BattleSnapshot_TickDuration();
-    BattleAnim_ClearFinishedEventTrack((u8 *)sSide0BattleActor);
-    BattleAnim_ClearFinishedEventTrack((u8 *)sSide1BattleActor);
+    BattleAnim_ClearFinishedEventTrack(sSide0BattleActor);
+    BattleAnim_ClearFinishedEventTrack(sSide1BattleActor);
 }
+
 /* mkdraft:BattleAnim_UpdateActorsNormal end */
 
-extern u8 sBattleDebugPaused;
-extern u8 sBattleDebugStepFrame;
-extern void BattleAnim_StepActorCallbacks(ActivePokemon *arg0);
+/* Lifecycle stage 30 handler for debug/step-frame updates: sets debug-step bit unk_7EC */
 void BattleAnim_UpdateBothSideCallbacks(void) {
     sSide0BattleActor->unk_7EC |= 1;
     sSide1BattleActor->unk_7EC |= 1;
     if (sBattleDebugPaused == 0) {
         BattleDebug_DispatchActorMode();
         BattleDispatch_ProcessSnapshotCommand();
-        BattleAnim_StepActorCallbacks((u8 *)sSide0BattleActor);
-        BattleAnim_StepActorCallbacks((u8 *)sSide1BattleActor);
+        BattleAnim_StepActorCallbacks(sSide0BattleActor);
+        BattleAnim_StepActorCallbacks(sSide1BattleActor);
         BattleSnapshot_TickDuration();
     } else {
         BattleDebug_DispatchActorMode();
         BattleDispatch_ProcessSnapshotCommand();
-        if (sBattleDebugStepFrame != 0) BattleAnim_StepActorCallbacks((u8 *)sSide0BattleActor);
-        if (sBattleDebugStepFrame != 0) BattleAnim_StepActorCallbacks((u8 *)sSide1BattleActor);
-        func_841120A4((u8 *)sSide0BattleActor);
-        func_841120A4((u8 *)sSide1BattleActor);
+        if (sBattleDebugStepFrame != 0) BattleAnim_StepActorCallbacks(sSide0BattleActor);
+        if (sBattleDebugStepFrame != 0) BattleAnim_StepActorCallbacks(sSide1BattleActor);
+        func_841120A4(sSide0BattleActor);
+        func_841120A4(sSide1BattleActor);
         if (sBattleDebugStepFrame != 0) BattleSnapshot_TickDuration();
     }
-    BattleAnim_ClearFinishedEventTrack((u8 *)sSide0BattleActor);
-    BattleAnim_ClearFinishedEventTrack((u8 *)sSide1BattleActor);
+    BattleAnim_ClearFinishedEventTrack(sSide0BattleActor);
+    BattleAnim_ClearFinishedEventTrack(sSide1BattleActor);
 }
 
+/* Top-level battle animation lifecycle dispatcher routing stage 0 to allocation, 1/2 to normal frame updates, 30 to debug-step updates, 3 to actor initialization, and 5 to teardown stub BattleAnim_DispatchDebugDraw. */
 s32 BattleAnim_DispatchLifecycle(s32 arg0) {
     /* Case bodies are emitted in *source* order, not case-value order --
      * recovered from jtbl_841893D4's actual call targets: retail's switch

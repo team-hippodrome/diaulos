@@ -212,7 +212,6 @@ s32 PortRule_Recoil(s32 own, s32 damage, s32 full_hp) {
 }
 
 // Sounds pass through a Substitute: while such a move runs, the engine does not see it.
-#define FLAGS_10 0x10
 #define SUBSTITUTE 0x10
 
 s32 PortRule_SubstituteSteps(s32 aside) {
@@ -221,13 +220,13 @@ s32 PortRule_SubstituteSteps(s32 aside) {
     u32 i;
 
     if (!aside) { // the move is over
-        sBattleActiveMons[sSide][FLAGS_10] |= SUBSTITUTE;
+        sBattleActiveMons[sSide]->subStatus4 |= SUBSTITUTE;
         return 0;
     }
-    if (!Latest() || !(sBattleActiveMons[sBattleDefenderSide][FLAGS_10] & SUBSTITUTE)) return 0;
+    if (!Latest() || !(sBattleActiveMons[sBattleDefenderSide]->subStatus4 & SUBSTITUTE)) return 0;
     for (i = 0; i < COUNT(kSounds) && kSounds[i] != sBattleCurrentMoveId; i++) {}
     if (i == COUNT(kSounds)) return 0;
     sSide = sBattleDefenderSide;
-    sBattleActiveMons[sSide][FLAGS_10] &= ~SUBSTITUTE;
+    sBattleActiveMons[sSide]->subStatus4 &= ~SUBSTITUTE;
     return 1;
 }

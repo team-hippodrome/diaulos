@@ -4,6 +4,8 @@
 #include "geo.h"
 
 extern f32 __sinf(f32);
+
+/* Marks both AuxiliaryEffect sparkle pool slots in sAuxSparklePoolPtr inactive. */
 void AuxiliaryEffect_Init(void) {
     u8 *ptr = *(u8 **)&sAuxSparklePoolPtr;
     s32 i = 0;
@@ -14,6 +16,7 @@ void AuxiliaryEffect_Init(void) {
     }
 }
 
+/* Allocates one of the two AuxiliaryEffect sparkle pool slots and resets its 20 sparkle nodes. */
 s16 AuxiliaryEffect_Alloc(void) {
     AuxiliaryEffect* var_a0;
     AuxiliaryEffectNode* var_v1;
@@ -39,6 +42,7 @@ s16 AuxiliaryEffect_Alloc(void) {
     return -1;
 }
 
+/* Spawns one falling billboard sparkle node inside an allocated AuxiliaryEffect slot at the given 3D position. */
 void AuxiliaryEffect_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, s16 arg4, f32 arg5) {
     s32 i;
     AuxiliaryEffect* temp_v0 = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[arg0];
@@ -61,6 +65,7 @@ void AuxiliaryEffect_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, s16 arg4, f32
     }
 }
 
+/* Ticks all 20 sparkle nodes in an AuxiliaryEffect slot, expiring finished nodes and applying -0.75 Y fall speed. */
 void AuxiliaryEffect_Update(s16 arg0) {
     AuxiliaryEffect* temp_v0 = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[arg0];
     AuxiliaryEffectNode* var_v1;
@@ -83,6 +88,8 @@ void AuxiliaryEffect_Update(s16 arg0) {
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 /* PORT: Gfx_AllocDisplayList is declared in port_types.h */ // PORT: as defined in src/78D0.c
 extern Gfx sAuxSparkleBillboardDL[];
+
+/* Draws one camera-billboarded AuxiliaryEffect sparkle sAuxSparkleBillboardDL pulsing in scale by sin(age * pi / 10). */
 Gfx* AuxiliaryEffect_DrawOne(Gfx* gfx, AuxiliaryEffectNode* node, Mtx* billboard_matrix) {
     f32 x;
     f32 y;
@@ -112,6 +119,7 @@ Gfx* AuxiliaryEffect_DrawOne(Gfx* gfx, AuxiliaryEffectNode* node, Mtx* billboard
     return gfx;
 }
 
+/* Computes the camera-transposed billboard matrix and draws all active sparkle nodes in an AuxiliaryEffect slot. */
 Gfx* AuxiliaryEffect_Draw(s16 slot, Gfx* gfx) {
     AuxiliaryEffect* effect = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[slot];
     AuxiliaryEffectNode* node;
@@ -138,7 +146,11 @@ Gfx* AuxiliaryEffect_Draw(s16 slot, Gfx* gfx) {
     return gfx;
 }
 
+/* Empty unreferenced no-op stub at the end of the AuxiliaryEffect translation unit. */
 void func_8416A140(void) {}
+
+/* Empty unreferenced no-op stub following func_8416A140. */
 void func_8416A140_padding(void) {}
 
+/* Unreferenced identity passthrough stub returning arg0 unchanged (possible no-op Gfx draw stub; S1 AuxEffect_GetId). */
 void *func_8416A150(void *arg0) { return arg0; }

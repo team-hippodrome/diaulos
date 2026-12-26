@@ -7,8 +7,6 @@
 
 #define BASE_SPEED 3
 #define SCOPE_LENS_CHANCE 30
-#define STAGES 0x1E // in the active Pokémon's block, from Attack on; 7 is unchanged
-#define STATUS 0x24
 #define STATUS_BURN 0x10
 #define SANDSTORM_BLOWS 3
 
@@ -69,11 +67,11 @@ void PortRule_CriticalStats(s32 stat, u16* attack, u16* defense) {
 
     if (sBattleCritFlag != 1 || !RULE_IS(DAMAGE_CRITICAL_STAGES, HARMFUL)) return;
     *attack = own[stat + 5];
-    if (sBattleActiveMons[sBattleAttackerSide][STAGES + stat] < 7) {
+    if (sBattleActiveMons[sBattleAttackerSide]->statStages[stat] < 7) {
         *attack = own[stat];
-        if (stat == 0 && (sBattleActivePartyMons[sBattleAttackerSide][STATUS] & STATUS_BURN)) *attack >>= 1;
+        if (stat == 0 && (sBattleActivePartyMons[sBattleAttackerSide]->statusCondition & STATUS_BURN)) *attack >>= 1;
     }
-    *defense = others[stat + 1 + (sBattleActiveMons[sBattleDefenderSide][STAGES + stat + 1] > 7 ? 0 : 5)];
+    *defense = others[stat + 1 + (sBattleActiveMons[sBattleDefenderSide]->statStages[stat + 1] > 7 ? 0 : 5)];
 }
 
 s32 PortRule_ExplosionHalvesDefense(void) {

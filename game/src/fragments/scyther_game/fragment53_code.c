@@ -4,10 +4,21 @@
 #include "controller.h" // PORT: D_800CE060 is the host ControllerState[4] (was a local 0x28-byte record type)
 #include "36300.h"
 #include "3EA20.h"
+#ifdef VERSION_JP
+// fragment53_28E360.c (included at the end) declares these with its own types.
+extern void ModelRenderer_AttachDisplayObject(void *);
+extern void ModelRenderer_AttachDisplayObjectTo(void *, void *);
+extern void ModelRenderer_ClearDisplayObject(void *);
+extern void ModelRenderer_InitDisplayRoots(void);
+extern void Model_InitDisplayObject(void *, s32, s32, s32);
+#else
 #include "3FBE0.h"
+#endif
+#include "fragment53.h"
 #include "27590.h"
 #include "4CC20.h"
 #include "8470.h"
+#include "fragments/minigame_shared_graphics/fragment2.h"
 #include "3D630.h"
 
 extern struct Fragment53ActorState D_86511698[];
@@ -16,7 +27,7 @@ extern struct Fragment53ActorState D_86511698[];
 extern Gfx *D_800D0510;
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void GeoRender_ApplyMaterialState(void);
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 
 
 void func_86500020(s32 arg0, void *arg1)
@@ -148,7 +159,11 @@ void func_86500780(s32 arg0, void *arg1) {
    }
   }
   for (i = 0; i < 14; i++) vtx[i] = D_8650C160[i];
+#ifdef VERSION_JP
+  scale *= 35.0f * *(f32 *)((u8 *)st + 0x64);
+#else
   scale *= 35.0f;
+#endif
   for (j = 0; j < 7; j++) {
    vtx[D_8650C84C[j]].v.ob[1] = *(s32 *)((u8 *)st + 0x5C) + scale;
    vtx[D_8650C868[j]].v.ob[1] = *(s32 *)((u8 *)st + 0x5C) - scale;
@@ -264,7 +279,7 @@ s32 func_8650123C(s32 arg0, s32 arg1) {
     return var_v1;
 }
 
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 // Words of the per-player actor records, addressed through D_86511698 so that
 // IDO knows the stores do not alias the score globals.
 #define ACT_F18(i) (*(s32 *)((u8 *)&D_86511698[i] + 0x18))
@@ -414,7 +429,7 @@ s32 func_86501280(void) {
             }
             break;
         }
-        if (D_8650C5E0 >= 4) {
+        if (D_8650C5E0.f00 >= 4) {
             if (ACT_F18(i) + func_8650123C(ACT_F1C(i), i) <= 0) {
                 if (ACT_F1C(i) < D_8650D9D4) {
                     ACT_F1C(i) = D_8650D9D4 + D_8650C4DC - (Math_NextLcg() & 3) - 1;
@@ -513,7 +528,7 @@ void Fragment53_UpdateTrajectoryPosition(void) {
 
 
 extern F53Course D_8650C50C[];
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 extern f32 sqrtf(f32);
 #pragma intrinsic(sqrtf)
 #define POS D_8650F200 // PORT: the player-position models (N64 records 16..19 of the D_8650DB80 block)
@@ -529,8 +544,8 @@ void func_865020D8(void) {
         D_8650C4B4 = D_8650C498 - D_8650C4CC - 10;
         break;
     case 1:
-        c = &D_8650C50C[D_8650C5E0];
-        POS[0].unk_030.y = D_8650C50C[D_8650C5E0].scale;
+        c = &D_8650C50C[D_8650C5E0.f00];
+        POS[0].unk_030.y = D_8650C50C[D_8650C5E0.f00].scale;
         D_8650C4C4 = c->speed;
         D_8650C4AC = c->top;
         (*dist) = c->height;
@@ -608,7 +623,7 @@ extern f32 D_8650D0A0;
 extern f32 D_8650D09C;
 extern f32 D_8650D094;
 extern f32 D_8650D098;
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 extern s32 D_8650D9D8;
 extern void func_87F034CC(F2684State *);
 extern s32 func_86501280(void);
@@ -677,7 +692,7 @@ void Fragment53_InitRoundState(void) {
 }
 
 extern s32 D_8650C49C[];
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 extern void func_87F034CC(F2684State *);
 void Fragment53_InitActorStateAndOrder(void) {
     s32 i;
@@ -724,8 +739,8 @@ void Fragment53_InitActorStateAndOrder(void) {
     Fragment53_InitRoundState();
 }
 
-extern s32 D_8650C5E0;
 extern void func_81900164(void *, f32, f32, f32, s32);
+extern Ctrl5E0 D_8650C5E0;
 
 
 void func_86502B88(void)
@@ -952,7 +967,7 @@ void Fragment53_ApplyPendingPrimaryAnimation(s32 arg0) {
     }
 }
 
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 extern void ModelAnim_SetAnimation(void *, s32);
 void Fragment53_UpdatePrimaryAnimationState(s32 arg0) {
     s32 index;
@@ -985,7 +1000,7 @@ void Fragment53_UpdatePrimaryAnimationState(s32 arg0) {
         D_86511698[index].animation = 0;
         break;
     case 6:
-        if (D_8650C5E0 != D_8650C4B0) {
+        if (D_8650C5E0.f00 != D_8650C4B0) {
             D_86511698[index].pending = 1;
             D_86511698[index].animation = 0;
         }
@@ -1127,7 +1142,7 @@ void func_86503B98_padding(void) {}
 // not referenced.
 s32 D_8650D130 = 20;
 
-extern s32 D_8650C5E0;
+extern Ctrl5E0 D_8650C5E0;
 extern s32 D_8650C49C[4];
 extern s32 D_8650C4A0, D_8650C4A4, D_8650C4A8;
 extern s32 D_8650D13C[];
@@ -1333,3 +1348,9 @@ void func_86504740(s32 arg0, void *arg1) {
         break;
     }
 }
+
+// In the JP ROM this file and fragment53_28E360.c are one translation unit.
+#ifdef VERSION_JP
+s32 D_8650D1AC = 0; // unreferenced word ahead of D_8650D1B0
+#include "fragment53_28E360.c"
+#endif

@@ -3,7 +3,7 @@
 #include "23DA0.h"
 #include "36300.h"
 
-
+/* Returns the ActivePokemon pointer for side index arg0 (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
 ActivePokemon *BattleDispatch_GetActorBySide(s32 arg0) {
     if (arg0 == 0) {
         return sSide0BattleActor;
@@ -11,14 +11,16 @@ ActivePokemon *BattleDispatch_GetActorBySide(s32 arg0) {
     return sSide1BattleActor; // PORT: a pointer (the decomp's (s32) cast truncates it on the host)
 }
 
+/* Returns the side index (0 or 1) corresponding to an ActivePokemon pointer. */
 s32 BattleDispatch_GetSideByActor(ActivePokemon *arg0) { if (arg0 == sSide0BattleActor) return 0; return 1; }
 
-extern u8 *sActiveSnapshotPtr; extern void BattleSnapshot_SetDuration(u16);
-s32 BattleDispatch_IsSideFlying(s32 arg0) { if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0x12)) & 0x2) != 0) { BattleSnapshot_SetDuration(0); return 1; } return 0; }
+/* Returns 1 and clears snapshot duration if side arg0 has BATTLE_SNAPSHOT_SIDE_FLAG_FLYING set; otherwise returns 0. */
+s32 BattleDispatch_IsSideFlying(s32 arg0) { if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_FLYING) != 0) { BattleSnapshot_SetDuration(0); return 1; } return 0; }
 
-extern u8 *sActiveSnapshotPtr; extern void BattleSnapshot_SetDuration(u16);
-s32 BattleDispatch_IsSideUnderground(s32 arg0) { if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0x12)) & 0x4) != 0) { BattleSnapshot_SetDuration(0); return 1; } return 0; }
+/* Returns 1 and clears snapshot duration if side arg0 has BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND set; otherwise returns 0. */
+s32 BattleDispatch_IsSideUnderground(s32 arg0) { if (((*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0x12)) & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND) != 0) { BattleSnapshot_SetDuration(0); return 1; } return 0; }
 
+/* Returns 1 and clears snapshot duration if side arg0's snapshot status equals 0x20 (frozen); otherwise returns 0. */
 s32 BattleDispatch_IsSideFrozen(s32 arg0) {
     if (*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0x10) == 0x20) {
         BattleSnapshot_SetDuration(0);
@@ -27,6 +29,7 @@ s32 BattleDispatch_IsSideFrozen(s32 arg0) {
     return 0;
 }
 
+/* Returns 1 and clears snapshot duration if side arg0's snapshot status equals 7 (the 3-bit sleep mask value); otherwise returns 0. */
 s32 BattleDispatch_IsSideSleeping(s32 arg0) {
     if (*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0x10) == 7) {
         BattleSnapshot_SetDuration(0);
@@ -35,13 +38,13 @@ s32 BattleDispatch_IsSideSleeping(s32 arg0) {
     return 0;
 }
 
-extern u8 *sActiveSnapshotPtr; extern void BattleSnapshot_SetDuration(u16);
+/* Returns 1 and clears snapshot duration if side arg0's snapshot HP is 0; otherwise returns 0. */
 s32 BattleDispatch_IsSideFainted(s32 arg0) { if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (arg0 << 4) + 0xE)) == 0) { BattleSnapshot_SetDuration(0); return 1; } return 0; }
 
-extern void BattleCam_RestoreFullscreenViewport(void);
 extern void Audio_FadeOutPlayer1Slow(void);
 // PORT: BattleDispatch_GetActorBySide is declared by the port (merge)
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+
+/* Restores fullscreen viewport, fades out audio player 1, and starts actor sequence 0x1F (guarded idle/end camera selection) for side arg0. */
 void BattleDispatch_StartIdleCameraShot(s32 arg0, s32 arg1) {
     BattleCam_RestoreFullscreenViewport();
     Audio_FadeOutPlayer1Slow();
@@ -49,10 +52,10 @@ void BattleDispatch_StartIdleCameraShot(s32 arg0, s32 arg1) {
 }
 
 // PORT: Math_NextLcg is declared by the port (merge)
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1); // PORT: as defined in src/fragments/battle_engine/fragment79_380A00.c
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+
 // PORT: BattleDispatch_GetActorBySide is declared by the port (merge)
-extern void BattleSnapshot_SetDuration(u16 arg0);
+
+/* Sets duration to 100, resets both actors to idle sequence 0, picks a random overview preset from sArenaOverviewPresetPool[0..4], and starts camera sequence 10. */
 void BattleDispatch_StartArenaOverview(s32 arg0, s32 arg1) { // PORT: side and value (were void *)
     u32 v0;
 
@@ -64,8 +67,7 @@ void BattleDispatch_StartArenaOverview(s32 arg0, s32 arg1) { // PORT: side and v
     BattleAnim_SetMainCameraStageSet(BattleDispatch_GetActorBySide(arg0), 0xA);
 }
 
-extern void BattleAnim_SignalPrimaryEventFlag(ActivePokemon *arg0); // PORT: as defined in src/fragments/battle_engine/fragment79_380A00.c
-extern void BattleAnim_SetMainCameraStageSet(ActivePokemon *arg0, s32 arg1); // PORT: as defined in src/fragments/battle_engine/fragment79_380A00.c
+/* Sets duration to 300, assigns sequence 0x1B to both actors, flags the snapshot, resets camera preset to 0, and starts turn-start focus camera sequence 0x12. */
 void BattleDispatch_StartTurnFocus(s32 arg0, s32 arg1) {
     BattleSnapshot_SetDuration(0x12C);
     BattleAnim_SetActorCallbackSet(sSide0BattleActor, 0x1B);
@@ -75,49 +77,70 @@ void BattleDispatch_StartTurnFocus(s32 arg0, s32 arg1) {
     BattleAnim_SetMainCameraStageSet(BattleDispatch_GetActorBySide(arg0), 0x12);
 }
 
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1); void BattleDispatch_StartBeatUpMove(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x16); } // PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+/* Returns the ActivePokemon pointer for side index arg0 (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
+void BattleDispatch_StartBeatUpMove(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x16); }
+ // PORT: as defined in game/src/fragments/battle_engine/fragment79_381170.c
 
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1); void BattleDispatch_StartStandardMove(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 2); } // PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+/* Returns the ActivePokemon pointer for side index arg0 (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
+void BattleDispatch_StartStandardMove(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 2); }
+ // PORT: as defined in game/src/fragments/battle_engine/fragment79_381170.c
 
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1); void BattleDispatch_StartChargeMove(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 8); } // PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+/* Returns the ActivePokemon pointer for side index arg0 (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
+void BattleDispatch_StartChargeMove(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 8); }
+ // PORT: as defined in game/src/fragments/battle_engine/fragment79_381170.c
 
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1); void BattleDispatch_StartFlyAscent(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 6); } // PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+/* Returns the ActivePokemon pointer for side index arg0 (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
+void BattleDispatch_StartFlyAscent(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 6); }
+ // PORT: as defined in game/src/fragments/battle_engine/fragment79_381170.c
 
-extern void BattleAnim_SetActorCallbackSet(ActivePokemon *arg0, s32 arg1); void BattleDispatch_StartDigBurrow(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 7); } // PORT: as defined in game/src/fragments/battle_engine/fragment79_380A00.c
+/* Returns the ActivePokemon pointer for side index arg0 (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
+void BattleDispatch_StartDigBurrow(s32 arg0, s32 arg1) { BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 7); }
 
+// PORT: as defined in game/src/fragments/battle_engine/fragment79_381170.c
+/* Starts actor animation sequence 0xF (Dig turn-2 underground emergence and attack) for side arg0. */
 void BattleDispatch_StartDigEmerge(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0xF);
 }
+
+/* Empty retail padding stub immediately following BattleDispatch_StartDigEmerge. */
 void func_8411FB2C_padding(void) {}
 
+/* Starts actor animation sequence 0x10 (hurt itself in confusion self-hit) for side arg0. */
 void BattleDispatch_StartConfusionHit(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x10);
 }
 
+/* Starts actor animation sequence 0x11 (status/unable-to-act/thaw/turn-focus presentation) for side arg0. */
 void BattleDispatch_StartStatusFocus(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x11);
 }
 
+/* Starts actor animation sequence 4 (move hit/miss/recoil target reaction) for side arg0. */
 void BattleDispatch_StartHitReaction(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 4);
 }
 
+/* Starts actor animation sequence 5 (Pokémon faint cry, collapse, and Poké Ball return) for side arg0. */
 void BattleDispatch_StartFaintSequence(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 5);
 }
 
+/* Starts actor animation sequence 0x13 (wake-up / status cure presentation) for side arg0. */
 void BattleDispatch_StartWakeUpSequence(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x13);
 }
 
+/* Starts actor animation sequence 0x17 (reload side's active display species model after Beat Up) for side arg0. */
 void BattleDispatch_StartModelRestore(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x17);
 }
 
+/* Starts actor animation sequence 3 (BattleAnim_ResetPackedModelState model reload) for side arg0. */
 void BattleDispatch_StartModelReload(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 3);
 }
 
+/* Starts side 0 opening send-out sequence 0x22 when camera track sSendOutCamTrackId == 5 or sequence 0x18 otherwise. */
 void BattleDispatch_StartDualSendOut(s32 arg0, s32 arg1) {
     if (sSendOutCamTrackId == 5) {
         BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(0), 0x22);
@@ -126,81 +149,84 @@ void BattleDispatch_StartDualSendOut(s32 arg0, s32 arg1) {
     }
 }
 
+/* Starts actor animation sequence 0xC (Poké Ball send-out switch-in) for side arg0. */
 void BattleDispatch_StartSwitchIn(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0xC);
 }
 
+/* Starts actor animation sequence 0x19 (forced switch-in from Whirlwind/Roar) for side arg0. */
 void BattleDispatch_StartForcedSwitchIn(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x19);
 }
 
+/* Starts actor animation sequence 0x12 (Poké Ball recall switch-out) for side arg0. */
 void BattleDispatch_StartRecallSwitchOut(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x12);
 }
 
+/* Starts actor animation sequence 0x14 (confusion animation prior to self-hit check) for side arg0. */
 void BattleDispatch_StartConfusionAnim(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x14);
 }
 
+/* Starts actor animation sequence 9 (residual status, trapping, infatuation, and held-item effect presentation) for side arg0. */
 void BattleDispatch_StartResidualEffect(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 9);
 }
 
+/* Starts actor animation sequence 0xB (Substitute doll deployment) for side arg0. */
 void BattleDispatch_StartSubstituteMove(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0xB);
 }
 
+/* Starts actor animation sequence 0xD (Transform species copy animation) for side arg0. */
 void BattleDispatch_StartTransformMove(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0xD);
 }
 
+/* Starts actor animation sequence 0x15 (Substitute doll fading/breaking) for side arg0. */
 void BattleDispatch_StartSubstituteBreak(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x15);
 }
 
+/* Starts actor animation sequence 0x1C (field weather continuation/end or full-paralysis presentation) for side arg0. */
 void BattleDispatch_StartWeatherOrParalysis(s32 arg0, s32 arg1) {
     BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(arg0), 0x1C);
 }
 
+/* Checks and clears sActiveSnapshotPtr->enabled, returning 0 if a new snapshot command was pending or 1 if idle. */
 s32 BattleSnapshot_ConsumeTrigger(void) {
-    if ((*(u8 *)((u8 *)(sActiveSnapshotPtr) + (2))) == 0) {
+    if ((sActiveSnapshotPtr->enabled) == 0) {
         return 1;
     }
-    (*(u8 *)((u8 *)(sActiveSnapshotPtr) + (2))) = 0U;
+    (sActiveSnapshotPtr->enabled) = 0U;
     return 0;
 }
 
+/* Populates sActiveSnapshotPtr actorSide, command, moveId, and sets enabled = 1 to trigger presentation dispatch. */
 void BattleSnapshot_SetCommand(u8 arg0, u16 arg1, u8 arg2) {
-    sActiveSnapshotPtr[0] = arg0;
-    *(u16 *)(sActiveSnapshotPtr + 4) = arg1;
-    sActiveSnapshotPtr[2] = 1;
-    sActiveSnapshotPtr[8] = arg2;
+    sActiveSnapshotPtr->actorSide = arg0;
+    sActiveSnapshotPtr->command = arg1;
+    sActiveSnapshotPtr->enabled = 1;
+    sActiveSnapshotPtr->moveId = arg2;
 }
 
+/* Sets the remaining presentation timer (sActiveSnapshotPtr->duration) in frames (0 signals completion to the snapshot pump). */
 void BattleSnapshot_SetDuration(u16 arg0) {
-    *(u16 *)(sActiveSnapshotPtr + 6) = arg0;
+    sActiveSnapshotPtr->duration = arg0;
 }
 
+/* Decrements sActiveSnapshotPtr->duration by 1 each frame while nonzero. */
 void BattleSnapshot_TickDuration(void) {
-    if (*(u16 *)(sActiveSnapshotPtr + 6) != 0) {
-        *(u16 *)(sActiveSnapshotPtr + 6) -= 1;
+    if (sActiveSnapshotPtr->duration != 0) {
+        sActiveSnapshotPtr->duration -= 1;
     }
 }
 
 // Record that sActiveSnapshotPtr points to. unk_00 selects one of the 16-byte unk_10 entries;
 // BattleDispatch_IsSideFlying tests bit 0x2 of unk_10[arg0].unk_02, the halfword tested here for 0x10/0x20/0x40.
-typedef struct unk_D_84193DD0 {
-    /* 0x00 */ u8 unk_00;
-    /* 0x01 */ u8 unk_01[3];
-    /* 0x04 */ u16 unk_04;
-    /* 0x06 */ u16 unk_06;
-    /* 0x08 */ u8 unk_08;
-    /* 0x09 */ u8 unk_09[7];
-    /* 0x10 */ unk_D_84193DD0_entry unk_10[1];
-} unk_D_84193DD0;
-extern void BattleCam_SetShakeAmplitude(f32 arg0);
-extern void BattleAnim_StopWeatherEffect(s32);
-extern u8 sIdleWeatherSpawned;
+
+// Record that sActiveSnapshotPtr points to (see unk_D_84193DD0 in fragment79.h).
 void BattleDispatch_ProcessSnapshotCommand(void) {
     s32 flags;
     s32 cmd;
@@ -210,7 +236,7 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     }
     BattleCam_SetShakeAmplitude(0.0f);
     BattleSnapshot_SetDuration(100);
-    switch (((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04) {
+    switch (sActiveSnapshotPtr->command) {
     case 92:
     case 93:
     case 94:
@@ -223,53 +249,53 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     case 104:
     case 105:
         BattleAnim_SyncBothSubstituteModels();
-        BattleDispatch_StartIdleCameraShot(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartIdleCameraShot(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 90:
         sIdleWeatherSpawned = 0;
         BattleAnim_SyncBothSubstituteModels();
-        BattleDispatch_StartArenaOverview(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartArenaOverview(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 91:
-        flags = ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_10[((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00].unk_02;
-        if (flags & 0x10) {
+        flags = sActiveSnapshotPtr->sides[sActiveSnapshotPtr->actorSide].flags;
+        if (flags & BATTLE_SNAPSHOT_SIDE_FLAG_RAIN) {
             BattleAnim_StopWeatherEffect(1);
-        } else if (flags & 0x20) {
+        } else if (flags & BATTLE_SNAPSHOT_SIDE_FLAG_SUN) {
             BattleAnim_StopWeatherEffect(0);
-        } else if (flags & 0x40) {
+        } else if (flags & BATTLE_SNAPSHOT_SIDE_FLAG_SANDSTORM) {
             BattleAnim_StopWeatherEffect(2);
         }
         BattleAnim_SyncBothSubstituteModels();
-        BattleDispatch_StartTurnFocus(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartTurnFocus(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 0:
-        cmd = ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_08;
+        cmd = sActiveSnapshotPtr->moveId;
         if (cmd == 91) {
-            BattleDispatch_StartDigEmerge(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+            BattleDispatch_StartDigEmerge(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         } else if (cmd == 164) {
-            BattleDispatch_StartSubstituteMove(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+            BattleDispatch_StartSubstituteMove(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         } else if (cmd == 144) {
-            BattleDispatch_StartTransformMove(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+            BattleDispatch_StartTransformMove(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         } else if (cmd == 251) {
-            BattleDispatch_StartBeatUpMove(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+            BattleDispatch_StartBeatUpMove(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         } else if (cmd > 0 && cmd < 251) {
-            BattleDispatch_StartStandardMove(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+            BattleDispatch_StartStandardMove(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         }
         break;
     case 26:
-        BattleDispatch_StartFlyAscent(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartFlyAscent(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 27:
-        BattleDispatch_StartDigBurrow(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartDigBurrow(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 22:
     case 23:
     case 24:
     case 25:
-        BattleDispatch_StartChargeMove(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartChargeMove(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 1:
-        BattleDispatch_StartConfusionHit(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartConfusionHit(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 6:
     case 60:
@@ -301,7 +327,7 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     case 87:
     case 88:
     case 89:
-        BattleDispatch_StartResidualEffect(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartResidualEffect(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 2:
     case 3:
@@ -311,7 +337,7 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     case 8:
     case 9:
     case 44:
-        BattleDispatch_StartStatusFocus(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartStatusFocus(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 10:
     case 11:
@@ -327,32 +353,32 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     case 21:
     case 59:
     case 75:
-        BattleDispatch_StartHitReaction(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartHitReaction(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 55:
-        BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00), 32);
+        BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(sActiveSnapshotPtr->actorSide), 32);
         break;
     case 28:
-        BattleDispatch_StartFaintSequence(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartFaintSequence(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 29:
-        BattleDispatch_StartWakeUpSequence(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartWakeUpSequence(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 38:
-        BattleDispatch_StartConfusionAnim(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartConfusionAnim(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 34:
-        BattleDispatch_StartDualSendOut(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartDualSendOut(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 45:
     case 46:
     case 47:
-        BattleDispatch_StartForcedSwitchIn(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartForcedSwitchIn(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 33:
     case 35:
     case 36:
-        BattleDispatch_StartSwitchIn(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartSwitchIn(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 41:
     case 42:
@@ -362,12 +388,12 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     case 58:
         sIdleWeatherSpawned = 0;
         BattleAnim_ClearActiveEffects();
-        BattleDispatch_StartSwitchIn(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartSwitchIn(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 30:
     case 31:
     case 32:
-        BattleDispatch_StartRecallSwitchOut(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartRecallSwitchOut(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 48:
     case 49:
@@ -377,16 +403,16 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
     case 53:
         BattleAnim_SyncBothSubstituteModels();
     case 54:
-        BattleDispatch_StartWeatherOrParalysis(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartWeatherOrParalysis(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 39:
-        BattleDispatch_StartSubstituteBreak(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartSubstituteBreak(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 37:
-        BattleDispatch_StartModelReload(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartModelReload(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 40:
-        BattleDispatch_StartModelRestore(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00, ((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_04);
+        BattleDispatch_StartModelRestore(sActiveSnapshotPtr->actorSide, sActiveSnapshotPtr->command);
         break;
     case 101:
         if (sSendOutCamTrackId == 5) {
@@ -399,7 +425,7 @@ void BattleDispatch_ProcessSnapshotCommand(void) {
         BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(0), 29);
         break;
     case 103:
-        BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(((unk_D_84193DD0 *)sActiveSnapshotPtr)->unk_00), 30);
+        BattleAnim_SetActorCallbackSet(BattleDispatch_GetActorBySide(sActiveSnapshotPtr->actorSide), 30);
         break;
     }
 }

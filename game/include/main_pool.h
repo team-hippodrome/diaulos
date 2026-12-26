@@ -49,6 +49,7 @@ size_t Port_PoolBlockSize(void *data);
 void Port_GfxForgetRenderTargets(const void *addr, size_t size);
 
 /* game/src/3A00.c: first-fit pools and bump states carved from the main pool */
+/* Intrusive header prepended to every block managed by mem_pool_alloc / mem_pool_free. */
 typedef struct MemoryBlock {
     struct MemoryBlock *next;
     u32 size;
@@ -68,14 +69,14 @@ typedef struct BumpState3A00 {
     u8 *bump;
 } BumpState3A00;
 void *mem_pool_try_init(u32 size, s32 side);
-void *mem_pool_init(void *pool, s32 size);
+void *mem_pool_init(void *pool_addr, s32 total_size);
 void *mem_pool_alloc(void *pool, s32 size);
 void mem_pool_free(void *pool, void *addr);
-void *MainPool_AllocState(s32 arg0, s32 arg1); // PORT: as defined in src/3A00.c
+void *MainPool_AllocState(s32 size, s32 side); // PORT: as defined in src/3A00.c
 void MainPool_FinalizeAllocation(void *arg0); // PORT: as defined in src/3A00.c
-void *MainPool_InitState(void *block, s32 size);
-void *MainPool_AllocAligned(void *state, s32 size, s32 align);
-void MainPool_ResetStateToOffset(void *state, s32 size);
+void *MainPool_InitState(void *buf, s32 total_size);
+void *MainPool_AllocAligned(void *state, s32 size, s32 alignment);
+void MainPool_ResetStateToOffset(void *state, s32 offset);
 void MainPool_ResetState(void *state);
 
 #endif // MAIN_POOL_H

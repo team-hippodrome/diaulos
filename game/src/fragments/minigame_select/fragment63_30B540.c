@@ -39,6 +39,7 @@ void func_87E07BD0(void) {
 extern void Save_EnsureBankLoaded(s32);
 extern void Save_CommitTypedRecord(s32, s32);
 extern void Save_FlushBank(s32);
+#ifndef VERSION_JP
 void func_87E07C20(s32 arg0) {
     u16 sp18[4];
 
@@ -51,20 +52,26 @@ void func_87E07C20(s32 arg0) {
     Save_FlushBank(3);
     main_pool_pop_state(0x4D475346);
 }
+#endif
 
+#ifndef VERSION_JP
 void func_87E07C90(void) {
     func_87E07C20(2);
 }
+#endif
 
+#ifndef VERSION_JP
 void func_87E07CB0(void) {
     func_87E07C20(1);
 }
+#endif
 
 /* mkdraft:func_87E07CD0 begin */
 extern void func_800279C4(s32);
 
 
 
+#ifndef VERSION_JP
 void func_87E07CD0(void) {
     u32 value;
     u32 var_v1;
@@ -100,6 +107,7 @@ void func_87E07CD0(void) {
         }
     }
 }
+#endif
 /* mkdraft:func_87E07CD0 end */
 
 // The main menu: play, results and podium (MinigameSelectMain, fragment63.h).
@@ -993,7 +1001,9 @@ void func_87E09F20(MinigameSelectMain *arg0) {
                 Audio_PlayDefaultSound(0xCF02);
             }
         }
+#ifndef VERSION_JP
         func_87E07CD0();
+#endif
     }
 }
 

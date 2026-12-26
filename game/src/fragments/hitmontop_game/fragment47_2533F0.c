@@ -104,7 +104,7 @@ s32 func_8600CFDC(u8 *arg0, void *arg1) {
     s32 temp_v0;
     void *sp20; // PORT: a pointer (was 32-bit)
 
-    if ((*(u8 *)((u8 *)arg1 + 0x2180)) == 4) {
+    if ((*(u8 *)((u8 *)arg1 + US_JP(0x2180, 0x2018))) == 4) {
         Audio_HandleEngineCommand(0xFFF);
     }
     main_pool_push_state(0x4D474B50);

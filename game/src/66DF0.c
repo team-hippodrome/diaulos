@@ -21,6 +21,8 @@ extern void *func_8006C58C(void);
 extern void Audio_SelectStageAudioConfig(u16);
 extern void *func_8006C644(void);
 extern u8 fragment27_ROM_START[];
+/* Game state 6: Earl's Pokemon Academy, with its shared library (fragment 43)
+ * and the academy fragment. */
 void Game_State06_Academy(void) {
     u32 state;
     u32 mode;

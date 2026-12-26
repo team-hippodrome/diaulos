@@ -47,7 +47,9 @@ extern u8 *D_8800ECF0; // PORT: a pointer (fragment29_port_globals.c)
 
 void func_8821CE40(s32 arg0) {
     u32 i;
+#ifndef VERSION_JP
     Quad8821CE40 sp3C;
+#endif
     S1_unk_D_86002F34_00C *camera;
 
     if (arg0 == 6) {
@@ -92,6 +94,9 @@ void func_8821CE40(s32 arg0) {
         ResourceManager_LoadTextureFile(0x37);
         Font_ClearItemGroups((s32 *)&D_8800ED08, 2);
         Font_SetItemGroups((s32 *)&D_8800ED08, 2);
+#ifdef VERSION_JP
+        Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x37, 1), 0, 0);
+#else
         Save_GetOptions(&sp3C);
         if (!(sp3C.flags & 0x100)) {
             ResourceManager_LoadTextureFile(0x143);
@@ -99,6 +104,7 @@ void func_8821CE40(s32 arg0) {
         } else {
             Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x37, 1), 0, 0);
         }
+#endif
         Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x37, 0), 0, 0);
         func_8004C4B0(0xD);
         func_8004C4B0(0x1F);

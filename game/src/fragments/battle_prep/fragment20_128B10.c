@@ -278,7 +278,7 @@ void RecordSelection_InitializePartyRecords(BattlePrepContext *context, s32 enab
                     }
                 }
             }
-            side++, descriptor += 1064;
+            side++, descriptor += US_JP(1064, 1016);
         } while (side != 2);
     }
 }
@@ -429,12 +429,12 @@ void RecordNames_LoadFourSlots(BattlePrepContext *context, s32 override_names) {
             if (*owner >= 0 && override_names) {
                 name = Text_GetString(42, 87);
                 if (name != 0) {
-                    _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+                    _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
                 }
             } else if (*owner == -1) {
                 name = Text_GetString(42, entry[1] - 1);
                 if (name != 0) {
-                    _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+                    _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
                 }
             }
             index++;
@@ -463,17 +463,17 @@ void RecordNames_FormatTwoSlots(BattlePrepContext *context) {
         if (context->descs[index].count < 2) {
             if (descriptor[2] >= 0) {
                 func_8004C594(1, descriptor[2] + 1);
-                Text_FormatString((u8 *)state + index * 12 + 2256, 12, 18, 29);
+                Text_FormatString((u8 *)state + index * 12 + US_JP(2256, 2160), 12, 18, 29);
             } else {
                 name = Text_GetString(42, record[1] - 1);
                 if (name != 0) {
-                    _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+                    _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
                 }
             }
         } else {
             func_8004C594(1, descriptor[2] + 1);
             func_8004C594(2, descriptor[3] + 1);
-            Text_FormatString((u8 *)state + index * 12 + 2256, 12, 18, 28);
+            Text_FormatString((u8 *)state + index * 12 + US_JP(2256, 2160), 12, 18, 28);
         }
         index++;
         descriptor += 1064;
@@ -515,7 +515,7 @@ void RecordNames_LoadTwoSlots(BattlePrepContext *context) {
             name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
-            _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+            _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
         }
         index++;
         cursor++;
@@ -556,7 +556,7 @@ void RecordNames_LoadSelectedOrDefaultSlots(BattlePrepContext *context) {
             name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
-            _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+            _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
         }
         index++;
         cursor++;
@@ -777,11 +777,15 @@ void func_826020C0(BattlePrepContext *context)
       member_cursor[4] = 0;
       for (scan_record = 0; scan_record < 6; scan_record++)
       {
-        if (((RecordSelectionWorkingEntry *) ((u8 *) state + 144 + (((side * 2) + member) * 528)))[scan_record].species != 0)
+        if (((RecordSelectionWorkingEntry *) ((u8 *) state + 144 + (((side * 2) + member) * US_JP(528, 504))))[scan_record].species != 0)
         {
           member_cursor[4]++;
-          descriptor->entries[used] = ((RecordSelectionWorkingEntry *) ((u8 *) state + 144 + (((side * 2) + member) * 528)))[scan_record];
+#ifdef VERSION_JP
+          descriptor->entries[used++] = ((RecordSelectionWorkingEntry *) ((u8 *) state + 144 + (((side * 2) + member) * US_JP(528, 504))))[scan_record];
+#else
+          descriptor->entries[used] = ((RecordSelectionWorkingEntry *) ((u8 *) state + 144 + (((side * 2) + member) * US_JP(528, 504))))[scan_record];
           used++;
+#endif
         }
       }
 
@@ -990,7 +994,7 @@ void RecordNames_LoadUnassignedFourSlots(BattlePrepContext *context) {
         if (*cursor == -1) {
             name = Text_GetString(42, record[1] - 1);
             if (name != 0) {
-                _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+                _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
             }
         }
         index++;
@@ -1033,7 +1037,7 @@ void RecordNames_LoadTwoSlotsOptionalDefaults(BattlePrepContext *context, s32 us
             name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
-            _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+            _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
         }
         index++;
         cursor++;
@@ -1074,7 +1078,7 @@ void RecordNames_LoadSelectedOrDefaultPair(BattlePrepContext *context) {
             name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
-            _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
+            _bcopy(name, (u8 *)state + index * 12 + US_JP(2256, 2160), 12);
         }
         index++;
         cursor++;
@@ -1226,7 +1230,7 @@ void RecordSelection_InitializeDisplayContext(BattlePrepContext *context) {
     *(s16 *)(state + 138) = context->rowCount;
     category = func_826058CC(state[7]);
     if (category >= 0 && category < 2) {
-        if (((s16 *)(state + 2304))[category] < 99) ((s16 *)(state + 2304))[category]++;
+        if (((s16 *)(state + US_JP(2304, 2208)))[category] < 99) ((s16 *)(state + US_JP(2304, 2208)))[category]++;
     }
     side = 0;
     for (; side < context->rowCount; side++) {
@@ -1261,8 +1265,12 @@ void RecordSelection_InitializeDisplayContext(BattlePrepContext *context) {
                 for (scan_record = 0; scan_record < 6; scan_record++) {
                     if (((RecordSelectionWorkingGrid *)state)->groups[side * group_count + member][scan_record].species != 0) {
                         member_cursor[4]++;
+#ifdef VERSION_JP
+                        descriptor->entries[used++] = ((RecordSelectionWorkingGrid *)state)->groups[side * group_count + member][scan_record];
+#else
                         descriptor->entries[used] = ((RecordSelectionWorkingGrid *)state)->groups[side * group_count + member][scan_record];
                         used++;
+#endif
                     }
                 }
             } while ((member_cursor++, ++member) < group_count);

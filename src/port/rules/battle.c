@@ -22,7 +22,7 @@ s32 Rules_ModeFollowsThem(void) {
 }
 
 void PortRule_BattleBegins(void) {
-    s32 played_back = sBattleContext[0x9C2] == 2 || sBattleDemoMode[0] != 0; // a record, the title's demo
+    s32 played_back = ((u8*)sBattleContext)[0x9C2] == 2 || sBattleDemoMode[0] != 0; // a record, the title's demo
 
     sLastToFaint = -1;
     Port_Rules_KeepOwn(played_back || KeepsOwn());
@@ -53,5 +53,5 @@ s32 PortRule_HurtsAtEndOfTurn(void) {
 }
 
 s32 PortRule_FasterSide(void) {
-    return ((unk_D_84195208*)sBattleActiveMons[1])->unk_40 > ((unk_D_84195208*)sBattleActiveMons[0])->unk_40;
+    return sBattleActiveMons[1]->modifiedSpeed > sBattleActiveMons[0]->modifiedSpeed;
 }

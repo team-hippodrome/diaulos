@@ -277,6 +277,13 @@ s32 func_82E00868(s32 kind, void *data) {
 /* Declared int-returning (the real one is void) so v0 stays pinned across the call, as in retail. */
 extern s32 Font_SetPrimColorMode(s32, s32, s32, s32, s32);
 
+// Pixels that credits block `id` has scrolled: its frame count times the scroll speed (tenths of a pixel in US).
+#ifdef VERSION_JP
+#define CREDITS_SCROLL_OFFSET(id) (D_82E06168[0xFA0 / 4] * D_82E08750[id])
+#else
+#define CREDITS_SCROLL_OFFSET(id) ((D_82E06168[0xFA0 / 4] * D_82E08750[id]) / 10)
+#endif
+
 s32 func_82E00E5C(s32 kind, u8 *event) {
     s32 i;
     s32 count;

@@ -66,6 +66,9 @@ void *main_pool_alloc_from_pool(u32 arg0, s32 arg1) {
     return result;
 }
 
+/* Frees the main pool block at `arg0` and every block allocated after it on
+ * the same side, calling their free callbacks when `arg1` is set. Same as
+ * Stadium 1's main_pool_free. */
 s32 main_pool_free(void *arg0, s32 arg1) {
     PoolBlock3280 *target;
     PoolBlock3280 *block;

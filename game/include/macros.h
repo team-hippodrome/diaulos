@@ -20,4 +20,11 @@
 #endif
 
 
+/* Selects a constant that differs between the US and JP ROMs. */
+#ifdef VERSION_JP
+#define US_JP(us, jp) (jp)
+#else
+#define US_JP(us, jp) (us)
+#endif
+
 #endif

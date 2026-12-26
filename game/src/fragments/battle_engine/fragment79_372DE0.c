@@ -1,9 +1,12 @@
 #include "global.h"
 #include "fragment79.h"
+#include "36300.h"
 
 extern Gfx* D_800D0510;
 extern f32 D_80087E50[];
 extern f32 D_80088E50[0x1000];
+
+/* Registers non-zero entries from a battle animation resource table into the global asset pointer table sBattleAnimAssetPointers. */
 void BattleAnim_RegisterAssetTable(S1_arg1_func_80019420* arg0) {
     if (arg0 != NULL) {
         do {
@@ -17,6 +20,7 @@ void BattleAnim_RegisterAssetTable(S1_arg1_func_80019420* arg0) {
 
 extern S1_arg1_func_80019420 *BattleAnim_LoadResourceTable(s32);
 
+/* Clears all 520 slots of the battle animation asset pointer table sBattleAnimAssetPointers and registers the resident base resource table 0. */
 void BattleAnim_ResetAssetTable(void) {
     s32 i;
 
@@ -27,6 +31,8 @@ void BattleAnim_ResetAssetTable(void) {
     }
     BattleAnim_RegisterAssetTable(BattleAnim_LoadResourceTable(0));
 }
+
+/* Copies the resource IDs from sMoveAnimRecords[arg0].resources up to MOVE_ANIM_RESOURCE_LIST_END into the -1-terminated request list sBattleAnimResourceList. */
 void BattleAnim_BuildResourceListForMove(s16 arg0) {
     s32 i = 0;
     u8 *ptr = sMoveAnimRecords[arg0].resources; // PORT: typed (was D_84182A60[arg0][0])
@@ -38,21 +44,24 @@ void BattleAnim_BuildResourceListForMove(s16 arg0) {
     sBattleAnimResourceList[i] = -1;
 }
 
-extern void BattleAnim_BuildResourceListForMove(s16);
 extern void func_8003F84C(SceneBackgroundRequest *, void *, void *);
 extern void PokeIcon_RequestBackgroundForObject(SceneBackgroundRequest *);
+
+/* Builds the resource list for animation ID arg1 and queues asynchronous loading into sBattleAnimResourceTablePtrs for session object arg0. */
 void BattleAnim_RequestMoveResourcesDefault(SceneBackgroundRequest *arg0, s16 arg1) { // PORT: arg0 is a pointer (was s32)
     BattleAnim_BuildResourceListForMove(arg1);
     func_8003F84C(arg0, sBattleAnimResourceList, sBattleAnimResourceTablePtrs);
     PokeIcon_RequestBackgroundForObject(arg0);
 }
 
+/* Builds the resource list for move or event animation ID arg1 and queues asynchronous loading into sBattleAnimResourceTablePtrs for session object arg0. */
 void BattleAnim_RequestMoveResources(SceneBackgroundRequest *arg0, s16 arg1) { // PORT: arg0 is a pointer (was s32)
     BattleAnim_BuildResourceListForMove(arg1);
     func_8003F84C(arg0, sBattleAnimResourceList, sBattleAnimResourceTablePtrs);
     PokeIcon_RequestBackgroundForObject(arg0);
 }
 
+/* Duplicate entry point that builds the resource list for animation ID arg1 and queues asynchronous loading into sBattleAnimResourceTablePtrs. */
 void BattleAnim_RequestMoveResourcesAlt(SceneBackgroundRequest *arg0, s16 arg1) { // PORT: arg0 is a pointer (was s32)
     BattleAnim_BuildResourceListForMove(arg1);
     func_8003F84C(arg0, sBattleAnimResourceList, sBattleAnimResourceTablePtrs);
@@ -62,10 +71,7 @@ void BattleAnim_RequestMoveResourcesAlt(SceneBackgroundRequest *arg0, s16 arg1) 
 /* mkdraft:BattleAnim_RegisterAllAssetTables begin */
 extern void func_8003F864(SceneBackgroundRequest *);
 
-// Registers every asset table linked into the DMA table sBattleAnimResourceTablePtrs (NULL terminated).
-// `index` is a leftover counter: its value is never read, and the empty block below is
-// all that is left of whatever consumed it in the original source.
-
+/* Finalizes pending resource loads and registers every loaded asset table pointer in the NULL-terminated array sBattleAnimResourceTablePtrs. */
 void BattleAnim_RegisterAllAssetTables(SceneBackgroundRequest *arg0) { // PORT: was (void); the request passed through in a0
     s32 index = 0;
     S1_arg1_func_80019420 **table = (S1_arg1_func_80019420 **) sBattleAnimResourceTablePtrs;
@@ -80,6 +86,7 @@ void BattleAnim_RegisterAllAssetTables(SceneBackgroundRequest *arg0) { // PORT: 
         if (index) { } // karodo
     }
 }
+
 /* mkdraft:BattleAnim_RegisterAllAssetTables end */
 
 extern unk_D_84190074* sParticleMatrixPool;
@@ -96,6 +103,7 @@ void ParticleGfx_PushMatrix(MtxF* arg0) {
         sParticleMatrixPoolIndex++;
     }
 }
+
 /* mkdraft:ParticleGfx_PushMatrix end */
 
 /* mkdraft:ParticleGfx_Build2DTransformMatrix begin */
@@ -123,6 +131,7 @@ void ParticleGfx_Build2DTransformMatrix(MtxF* arg0, s16 arg1, s16 arg2, s16 arg3
     arg0->mf[3][2] = 0.0f;
     arg0->mf[3][3] = 1.0f;
 }
+
 /* mkdraft:ParticleGfx_Build2DTransformMatrix end */
 
 /* mkdraft:ParticleGfx_Build2DTransformMatrixYScaled begin */
@@ -150,9 +159,10 @@ void ParticleGfx_Build2DTransformMatrixYScaled(MtxF* arg0, s16 arg1, s16 arg2, s
     arg0->mf[3][2] = 0.0f;
     arg0->mf[3][3] = 1.0f;
 }
+
 /* mkdraft:ParticleGfx_Build2DTransformMatrixYScaled end */
 
-extern void ParticleGfx_Build2DTransformMatrix(MtxF *, s16, s16, s16, f32);
+/* Builds a uniformly scaled 2D transform matrix and loads it through the particle matrix pool. */
 void ParticleGfx_Push2DTransform(s16 arg0, s16 arg1, s16 arg2, f32 arg3) {
     MtxF mat;
 
@@ -160,7 +170,7 @@ void ParticleGfx_Push2DTransform(s16 arg0, s16 arg1, s16 arg2, f32 arg3) {
     ParticleGfx_PushMatrix(&mat);
 }
 
-extern void ParticleGfx_Build2DTransformMatrixYScaled(MtxF *, s16, s16, s16, f32);
+/* Builds a Y-scaled 2D transform matrix and loads it through the particle matrix pool. */
 void ParticleGfx_Push2DTransformYScaled(s16 arg0, s16 arg1, s16 arg2, f32 arg3) {
     MtxF mat;
 
@@ -287,8 +297,8 @@ void ParticleGfx_BuildTransformMatrixXYScaled(MtxF* arg0, Vec3f arg1, Vec3s arg2
     arg0->mf[3][2] = arg1.z;
     arg0->mf[3][3] = 1.0f;
 }
-/* mkdraft:ParticleGfx_BuildTransformMatrixXYScaled end */
 
+/* Builds a camera-facing billboard matrix by transposing the view matrix rotation basis, applying uniform scale arg3, and translating to arg2. */
 void ParticleGfx_BuildBillboardMatrix(MtxF* arg0, MtxF* arg1, Vec3f arg2, f32 arg3) {
     arg0->mf[0][0] = arg1->mf[0][0] * arg3;
     arg0->mf[0][1] = arg1->mf[1][0] * arg3;
@@ -311,6 +321,7 @@ void ParticleGfx_BuildBillboardMatrix(MtxF* arg0, MtxF* arg1, Vec3f arg2, f32 ar
     arg0->mf[3][3] = 1.0f;
 }
 
+/* Builds a camera-facing billboard matrix by transposing the view matrix basis and scaling only its Y basis row by arg3. */
 void ParticleGfx_BuildBillboardMatrixYScaled(MtxF* arg0, MtxF* arg1, Vec3f arg2, f32 arg3) {
     arg0->mf[0][0] = arg1->mf[0][0];
     arg0->mf[0][1] = arg1->mf[1][0];
@@ -333,6 +344,7 @@ void ParticleGfx_BuildBillboardMatrixYScaled(MtxF* arg0, MtxF* arg1, Vec3f arg2,
     arg0->mf[3][3] = 1.0f;
 }
 
+/* Builds a camera-facing billboard matrix rotated in-plane by rotationZ arg4 with uniform scale arg3 and translation arg2. */
 void ParticleGfx_BuildBillboardRotatedMatrix(MtxF* arg0, MtxF* arg1, Vec3f arg2, f32 arg3, s16 arg4) {
     f32 temp_fv0 = D_80087E50[(u16) arg4 >> 4];
     f32 temp_fv1 = D_80088E50[(u16) arg4 >> 4];
@@ -362,6 +374,8 @@ void ParticleGfx_BuildBillboardRotatedMatrix(MtxF* arg0, MtxF* arg1, Vec3f arg2,
 #define SINS(x) D_80087E50[(u16) (x) >> 4]
 extern f32 D_80087E50[];
 extern f32 D_80088E50[0x1000];
+
+/* Builds a camera-facing billboard matrix rotated in-plane by rotationZ arg4 with Y-only scale arg3 and translation arg2. */
 void ParticleGfx_BuildBillboardRotatedMatrixYScaled(MtxF* arg0, MtxF* arg1, Vec3f arg2, f32 arg3, s16 arg4) {
     f32 temp_fv0 = SINS(arg4);
     f32 temp_fv1 = COSS(arg4);
@@ -393,6 +407,8 @@ void ParticleGfx_BuildBillboardRotatedMatrixYScaled(MtxF* arg0, MtxF* arg1, Vec3
 extern void Vec3f_SetComponentsDuplicate(Vec3f *, f32, f32, f32);
 extern Vec3f *Vec3f_Normalize(Vec3f *);
 extern Vec3f *Vec3f_CrossProduct(Vec3f *, Vec3f *, Vec3f *);
+
+/* Builds a scaled orthonormal basis matrix aligned with direction vector arg1 using reference angle arg3 and translation arg2. */
 void ParticleGfx_BuildDirectionMatrix(MtxF* arg0, Vec3f arg1, Vec3f arg2, s16 arg3, f32 arg4) {
     Vec3f sp3C;
     Vec3f sp30;
@@ -426,7 +442,7 @@ void ParticleGfx_BuildDirectionMatrix(MtxF* arg0, Vec3f arg1, Vec3f arg2, s16 ar
     arg0->mf[3][3] = 1.0f;
 }
 
-extern void ParticleGfx_BuildTransformMatrix(MtxF *, Vec3f, Vec3s, f32);
+/* Builds a uniformly scaled 3D transform matrix and loads it through the particle matrix pool. */
 void ParticleGfx_PushTransformMatrix(Vec3f arg0, Vec3s arg1, f32 arg2) {
     MtxF sp28;
 
@@ -434,8 +450,7 @@ void ParticleGfx_PushTransformMatrix(Vec3f arg0, Vec3s arg1, f32 arg2) {
     ParticleGfx_PushMatrix(&sp28);
 }
 
-extern void ParticleGfx_BuildTransformMatrixYScaled(MtxF *, Vec3f, Vec3s, f32);
-extern void ParticleGfx_BuildTransformMatrixXYScaled(MtxF *, Vec3f, Vec3s, f32, f32);
+/* Builds a Y-scaled 3D transform matrix and loads it through the particle matrix pool. */
 void ParticleGfx_PushTransformMatrixYScaled(Vec3f arg0, Vec3s arg1, f32 arg2) {
     MtxF sp28;
 
@@ -443,6 +458,7 @@ void ParticleGfx_PushTransformMatrixYScaled(Vec3f arg0, Vec3s arg1, f32 arg2) {
     ParticleGfx_PushMatrix(&sp28);
 }
 
+/* Builds an XY-scaled 3D transform matrix and loads it through the particle matrix pool. */
 void ParticleGfx_PushTransformMatrixXYScaled(Vec3f arg0, Vec3s arg1, f32 arg2, f32 arg3) {
     MtxF sp28;
 
@@ -450,34 +466,34 @@ void ParticleGfx_PushTransformMatrixXYScaled(Vec3f arg0, Vec3s arg1, f32 arg2, f
     ParticleGfx_PushMatrix(&sp28);
 }
 
-extern void ParticleGfx_BuildBillboardMatrix(MtxF *, MtxF *, Vec3f, f32);
-void ParticleGfx_PushBillboardMatrix(MtxF *arg0, Vec3f arg1, f32 arg2) {
+/* Builds a uniformly scaled camera-facing billboard matrix from camera arg0 and loads it through the particle matrix pool. */
+void ParticleGfx_PushBillboardMatrix(S1_unk_D_86002F34_00C *arg0, Vec3f arg1, f32 arg2) {
     MtxF mat;
 
-    ParticleGfx_BuildBillboardMatrix(&mat, &((S1_unk_D_86002F34_00C *)arg0)->unk_60.mtxf /* PORT: the camera's view matrix (was N64 offset 0x64) */, arg1, arg2);
+    ParticleGfx_BuildBillboardMatrix(&mat, &arg0->unk_60.mtxf, arg1, arg2);
     ParticleGfx_PushMatrix(&mat);
 }
 
-extern void ParticleGfx_BuildBillboardRotatedMatrix(MtxF *, MtxF *, Vec3f, f32, s16);
-void ParticleGfx_PushBillboardRotatedMatrix(MtxF *arg0, Vec3f arg1, f32 arg2, s16 arg3) {
+/* Builds a rotationZ-rotated uniformly scaled billboard matrix from camera arg0 and loads it through the particle matrix pool. */
+void ParticleGfx_PushBillboardRotatedMatrix(S1_unk_D_86002F34_00C *arg0, Vec3f arg1, f32 arg2, s16 arg3) {
     MtxF mat;
 
-    ParticleGfx_BuildBillboardRotatedMatrix(&mat, &((S1_unk_D_86002F34_00C *)arg0)->unk_60.mtxf /* PORT: the camera's view matrix (was N64 offset 0x64) */, arg1, arg2, arg3);
+    ParticleGfx_BuildBillboardRotatedMatrix(&mat, &arg0->unk_60.mtxf, arg1, arg2, arg3);
     ParticleGfx_PushMatrix(&mat);
 }
 
-extern void ParticleGfx_BuildBillboardMatrixYScaled(MtxF *, MtxF *, Vec3f, f32);
-void ParticleGfx_PushBillboardMatrixYScaled(MtxF *arg0, Vec3f arg1, f32 arg2) {
+/* Builds a Y-scaled billboard matrix from camera arg0 and loads it through the particle matrix pool. */
+void ParticleGfx_PushBillboardMatrixYScaled(S1_unk_D_86002F34_00C *arg0, Vec3f arg1, f32 arg2) {
     MtxF mat;
 
-    ParticleGfx_BuildBillboardMatrixYScaled(&mat, &((S1_unk_D_86002F34_00C *)arg0)->unk_60.mtxf /* PORT: the camera's view matrix (was N64 offset 0x64) */, arg1, arg2);
+    ParticleGfx_BuildBillboardMatrixYScaled(&mat, &arg0->unk_60.mtxf, arg1, arg2);
     ParticleGfx_PushMatrix(&mat);
 }
 
-extern void ParticleGfx_BuildBillboardRotatedMatrixYScaled(MtxF *, MtxF *, Vec3f, f32, s16);
-void ParticleGfx_PushBillboardRotatedMatrixYScaled(MtxF *arg0, Vec3f arg1, f32 arg2, s16 arg3) {
+/* Builds a rotationZ-rotated Y-scaled billboard matrix from camera arg0 and loads it through the particle matrix pool. */
+void ParticleGfx_PushBillboardRotatedMatrixYScaled(S1_unk_D_86002F34_00C *arg0, Vec3f arg1, f32 arg2, s16 arg3) {
     MtxF mat;
 
-    ParticleGfx_BuildBillboardRotatedMatrixYScaled(&mat, &((S1_unk_D_86002F34_00C *)arg0)->unk_60.mtxf /* PORT: the camera's view matrix (was N64 offset 0x64) */, arg1, arg2, arg3);
+    ParticleGfx_BuildBillboardRotatedMatrixYScaled(&mat, &arg0->unk_60.mtxf, arg1, arg2, arg3);
     ParticleGfx_PushMatrix(&mat);
 }

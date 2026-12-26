@@ -7,10 +7,7 @@
 #define STATUS_POISON 8
 #define STATUS_BURN 0x10
 #define STATUS_PARALYSIS 0x40
-#define FLAGS_11 0x11 // in a side's active Pokémon
 #define TOXIC_TURNS 0x14
-#define ACTIVE_SLOT 0xA // in its side
-#define STATUS 0x24 // in the party's row
 #define STAT_ATTACK 0
 #define STAT_SPEED 2
 
@@ -83,7 +80,7 @@ s32 PortRule_ParalysisMatchup(s32 matchup) {
 static u8 sBadly[2];
 
 void PortRule_Poisoned(s32 side, s32 toxic) {
-    u8 slot = 1 << sBattleTeams[side][ACTIVE_SLOT];
+    u8 slot = 1 << sBattleTeams[side]->activePartyIndex;
 
     if (toxic) sBadly[side] |= slot;
     else sBadly[side] &= ~slot;
@@ -91,10 +88,10 @@ void PortRule_Poisoned(s32 side, s32 toxic) {
 
 void PortRule_PoisonedComesIn(s32 side) {
     if (!RULE_IS(STATUS_TOXIC_SWITCH, STAYS)) return;
-    sBattleActiveMons[side][FLAGS_11] &= ~1;
-    if ((sBattleActivePartyMons[side][STATUS] & STATUS_POISON) && (sBadly[side] >> sBattleTeams[side][ACTIVE_SLOT] & 1)) {
-        sBattleActiveMons[side][FLAGS_11] |= 1;
-        sBattleActiveMons[side][TOXIC_TURNS] = 0;
+    sBattleActiveMons[side]->subStatus5 &= ~1;
+    if ((sBattleActivePartyMons[side]->statusCondition & STATUS_POISON) && (sBadly[side] >> sBattleTeams[side]->activePartyIndex & 1)) {
+        sBattleActiveMons[side]->subStatus5 |= 1;
+        ((u8*)sBattleActiveMons[side])[TOXIC_TURNS] = 0;
     }
 }
 
