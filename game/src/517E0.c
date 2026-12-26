@@ -6,6 +6,7 @@
 #include "35D60.h"
 #include "26850.h"
 #include "../../src/port/DiaulosPort.h" // PORT: Port_BeginFlashBankWrite
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "enhancements/enhancements.h" // PORT: the Gym Leader Castle's Cup format (glc_cups.c)
 
 
@@ -452,10 +453,11 @@ extern void Pokemon_RecalcStats(void *);
 void func_80051830(void *arg0, void *arg1) {
     Pokemon_UnpackSaveRecord((u8 *)arg0, (u8 *)arg1);
     Pokemon_RecalcStats(arg0);
+    PortRule_FillPp(arg0); // PORT: rule: moves' numbers
     ((unk_func_80051830 *)arg0)->unk_26 = ((unk_func_80051830 *)arg0)->unk_28;
 }
 
-extern void Pokemon_PackSaveRecord(void *arg0, void *arg1); void func_80051864(void *a0, void *a1){Pokemon_PackSaveRecord(a1,a0);} // PORT: as defined in game/src/615D0.c
+extern void Pokemon_PackSaveRecord(void *arg0, void *arg1); void func_80051864(void *a0, void *a1){Pokemon_PackSaveRecord(a1,a0); PortRule_SavePp(a1); /* PORT: rule: moves' numbers */} // PORT: as defined in game/src/615D0.c
 
 /* Unpacks a stored 0x48-byte record 0x18 entry (arg1) into the 0x44-byte in-memory layout (arg0): three bytes,
  * six flag bits packed into a bitfield at 0x40, a 0x20-byte block and a 0x14-byte block. Called by Deck_ReadSaveEntry.

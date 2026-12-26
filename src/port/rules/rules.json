@@ -161,6 +161,18 @@
       ]
     },
     {
+      "id": "moves.category",
+      "category": "Damage",
+      "title": "Physical or special",
+      "question": "What makes a move physical or special?",
+      "options": [
+        { "id": "by_type", "label": "Its type", "sets": ["stadium2", "crystal", "space_world_97"],
+          "detail": "All Fire moves are special, all Ghost moves are physical." },
+        { "id": "by_move", "label": "The move itself", "sets": ["modern"],
+          "detail": "Fire Punch is physical, Shadow Ball is special." }
+      ]
+    },
+    {
       "id": "damage.critical_chance",
       "category": "Damage",
       "title": "Critical-hit chance",
@@ -303,6 +315,18 @@
       ]
     },
     {
+      "id": "moves.numbers",
+      "category": "Moves",
+      "title": "Power, accuracy and PP",
+      "question": "Whose power, accuracy, PP and side effects do moves have?",
+      "options": [
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal", "space_world_97"],
+          "detail": "Gold, Silver and Crystal's." },
+        { "id": "latest", "label": "Scarlet and Violet's", "sets": ["modern"],
+          "detail": "Also: Growth raises Attack too, Rapid Spin raises Speed, and sounds pass through Substitute." }
+      ]
+    },
+    {
       "id": "moves.types",
       "category": "Moves",
       "title": "Types of moves",
@@ -428,6 +452,18 @@
           "detail": "Gold, Silver and Crystal's." },
         { "id": "beta", "label": "17 are different", "sets": ["space_world_97"],
           "detail": "Scizor is Bug/Flying, Umbreon Poison, Houndoom Fire, Sneasel Dark, Girafarig Dark/Normal, Ho-Oh Flying, Snubbull Psychic and Sunflora Grass/Psychic, among others." }
+      ]
+    },
+    {
+      "id": "pokemon.base_stats",
+      "category": "Pokémon",
+      "title": "Base stats",
+      "question": "Whose base stats do Pokémon have?",
+      "options": [
+        { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal", "space_world_97"],
+          "detail": "Gold, Silver and Crystal's." },
+        { "id": "latest", "label": "Scarlet and Violet's", "sets": ["modern"],
+          "detail": "30 Pokémon have higher ones, among them Pikachu and Alakazam." }
       ]
     },
     {

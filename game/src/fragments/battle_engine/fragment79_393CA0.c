@@ -377,7 +377,7 @@ extern u8 Move_GetType(u8);
 
 /* Returns 1 if the move's Gen 2 type ID is 0x14 (Fire) or higher (special category), or 0 for physical types. */
 s32 BattleMove_IsSpecialCategory(u8 arg0) {
-    if (Move_GetType(arg0) < 0x14) return 0;
+    if (PortRule_MoveIsPhysical(Move_GetType(arg0) < 0x14, arg0)) return 0; // PORT: rule: physical or special
     return 1;
 }
 
@@ -672,6 +672,7 @@ s32 BattleStats_CanApplyTargetStageChange(u8 arg0, u8 arg1) {
 
 /* Applies a stat stage change after checking target guards, Mist, and stage bounds, updating modified stats, Minimize state, and result code sBattleStatChangeResult. */
 void BattleStats_ApplyGuardedStageChange(u8 side, u8 stat, u8 amount, u8 lower) {
+    amount = PortRule_StagesOf(amount, sBattleCurrentMoveId, stat); // PORT: rule: moves' numbers
     sBattleStatChangeParam = stat | ((amount - 1) << 4);
     if (BattleStats_CanApplyTargetStageChange(side, lower) == 0) {
         sBattleStatChangeResult = 1;
@@ -1134,7 +1135,7 @@ s32 BattleDamage_CalcHiddenPowerPower(u16 dvs) {
     power += dvs & 3;
     power >>= 1;
     power += 31;
-    return power;
+    return PortRule_HiddenPowerPower(power); // PORT: rule: moves' numbers
 }
 
 /* Calculates Hidden Power type ID (Fighting..Dark, skipping Normal, Bird, and Curse) from the Attack and Defense DV low-2-bit nibbles. */
@@ -1550,7 +1551,7 @@ void BattleDamage_RollCriticalHit(void) {
 void BattleDamage_PrepareAttackDefense(void) {
     sBattleCurrentDamage = 0;
     if ((u8)sBattleCurrentMovePower == 0) return;
-    if ((u8)sBattleCurrentMoveType < 20) {
+    if (PortRule_MoveIsPhysical((u8)sBattleCurrentMoveType < 20, sBattleCurrentMoveId)) { // PORT: rule: physical or special
         if (BattleDamage_ShouldUseModifiedStats(0)) {
             sBattleCalcAttackStat = sBattleActiveMons[sBattleAttackerSide]->modifiedAttack;
             sBattleCalcDefenseStat = sBattleActiveMons[sBattleDefenderSide]->modifiedDefense;
@@ -2393,7 +2394,7 @@ void BattleEffect_AdvanceMultiHitLoop(void) {
         break;
     case 0x68:
         do { choice = BattleRng_NextByte() & 3; } while (choice == 0);
-        choice = (u8)(choice - 1);
+        choice = (u8)(PortRule_TripleKickHits(choice) - 1); // PORT: rule: moves' numbers
         if (choice > 0) {
             sBattleActiveMons[sBattleAttackerSide]->unk_12 = choice;
             choice = (u8)(choice + 1);
@@ -2419,6 +2420,7 @@ void BattleEffect_AdvanceMultiHitLoop(void) {
     default:
         choice = BattleRng_NextByte() & 3;
         if (choice >= 2) choice = BattleRng_NextByte() & 3;
+        choice = PortRule_Hits(choice); // PORT: rule: moves' numbers
         choice = Port_ReplaySteer_Pick(REPLAY_STEER_HITS, choice); // PORT: replay steering
         choice += 1;
         sBattleActiveMons[sBattleAttackerSide]->unk_12 = choice;
@@ -2470,7 +2472,7 @@ void BattleEffect_ApplyRecoilDamage(void) {
     s32 amount;
     s32 value;
     if (PortRule_RecoilTaken(BattleParty_CountActiveSideAlive(sBattleDefenderSide))) { // PORT: rule: recoil on the winning hit, was > 0
-        amount = sBattleCurrentDamage >> 2;
+        amount = PortRule_Recoil(sBattleCurrentDamage >> 2, sBattleCurrentDamage, sBattleActivePartyMons[sBattleAttackerSide]->maxHp); // PORT: rule: moves' numbers
         if (amount == 0) amount++;
         value = sBattleActivePartyMons[sBattleAttackerSide]->hp;
         if (value < amount) amount = value;
@@ -3799,6 +3801,7 @@ void BattleAnim_Table_84186004_000(void) {
     if (sBattleActiveMons[sBattleAttackerSide]->unk_13[5] >= 6) {
         sBattleActiveMons[sBattleAttackerSide]->unk_13[5] = 5;
     }
+    if (sBattleActiveMons[sBattleAttackerSide]->unk_13[5] > PortRule_FuryCutterMost(5)) sBattleActiveMons[sBattleAttackerSide]->unk_13[5] = PortRule_FuryCutterMost(5); // PORT: rule: moves' numbers
     sBattleCurrentDamage <<= sBattleActiveMons[sBattleAttackerSide]->unk_13[5] + 0x1F;
     if (sBattleCurrentDamage >= 0x10000) sBattleCurrentDamage = 0xFFFF;
 }
@@ -4031,6 +4034,16 @@ void BattleCommand_ClearHazards(void) {
         BattleSnapshot_SetBookmarkedTextMeta(0, sBattleAttackerSide, -1);
         BattleSnapshot_AppendBookmarkedText(0, 0xAB);
     }
+    if (PortRule_SpinRaisesSpeed()) { // PORT: rule: moves' numbers, as AncientPower's stats
+        BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 2, 1, 0);
+        if (sBattleStatChangeResult == 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleText_BindStatName(2);
+            BattleSnapshot_AppendCurrentText(0x8F);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x4E);
+            BattleSnapshot_AdvanceWriteSlot();
+        }
+    }
 }
 
 /* Restores HP scaled by weather (1/2 in clear, full in Sun, 1/4 in Rain/Sandstorm) for Morning Sun, Synthesis, and Moonlight. */
@@ -4124,7 +4137,7 @@ void BattleCommand_RaiseUserDefense(void) { BattleStats_ApplyGuardedStageChange(
 
 void BattleCommand_RaiseUserSpeed(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 2, 1, 0); }
 
-void BattleCommand_RaiseUserSpAtk(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 3, 1, 0); }
+void BattleCommand_RaiseUserSpAtk(void) { if (PortRule_GrowthRaisesAttack(sBattleCurrentMoveId)) BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 0, 1, 0); /* PORT: rule: moves' numbers */ BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 3, 1, 0); }
 
 void BattleCommand_RaiseUserSpDef(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 4, 1, 0); }
 
@@ -4867,8 +4880,11 @@ void Battle_RunSideCommandSequence(u8 arg0) {
         BattleSnapshot_ClearBookmarks();
         BattleTurn_CheckMoveStatus();
         if (sBattleTurnAborted == 0) {
+            s32 aside; // PORT
             BattleMove_PrepareActiveMoveStream();
+            aside = PortRule_SubstituteSteps(1); // PORT: rule: moves' numbers
             BattleCommand_RunSequence();
+            if (aside) PortRule_SubstituteSteps(0); // PORT: rule: moves' numbers
         }
     }
 }

@@ -449,7 +449,7 @@ u8 BattleCom_GetTurnRandomByte(void) { return sComTurnRandomByte; }
 // with Metal Powder (35), which raises defense by half.
 void BattleCom_LoadDamageCalcStats(Fragment79DamageContext *arg0) {
     if (arg0->power != 0) {
-        if (arg0->type < 20) {
+        if (PortRule_MoveIsPhysical(arg0->type < 20, arg0->unk_01)) { // PORT: rule: physical or special
             arg0->attack = arg0->attacker->modifiedAttack;
             arg0->defense = arg0->defender->modifiedDefense;
             if (arg0->unk_1C->unk_03 & 0x10) {
