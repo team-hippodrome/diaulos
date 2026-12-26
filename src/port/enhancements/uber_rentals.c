@@ -11,7 +11,7 @@
 
 #define SPECIES_DRAGONITE 149
 
-// The battle family is the high byte of the mode (func_8006A600): 0 and 1 are the Stadium cups, 2 is Free Battle, 3 the
+// The battle family is the high byte of the mode (BattleSetup_GetRulesForRoom): 0 and 1 are the Stadium cups, 2 is Free Battle, 3 the
 // Gym Leader Castle and 6 vs Rival. The spec does not name the others.
 static s32 HasUberRentals(u16 mode) {
     s32 family = mode >> 8;

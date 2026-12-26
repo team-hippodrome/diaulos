@@ -16,16 +16,16 @@
 u8* Asset_LoadToSegment(s32, u8*, u8*, s32);
 void Gfx_FreeDisplayListBuffers(void);
 void Gfx_InitDisplayListBuffers(s32, s32);
-void func_80006148(ControllerState *arg0); // PORT: as defined in src/6670.c
-void func_80006158(void);
-// PORT: func_80008514 is declared in port_types.h
-void func_80008574(void);
-void func_80027EE0(u16);
-u8 *func_80047588(s32 flags, s32 side); // PORT: as defined in src/47580.c
+void Cont_EnableStickAsDpad(ControllerState *arg0); // PORT: as defined in src/6670.c
+void Cont_ResetInputModes(void);
+// PORT: StageContext_Activate is declared in port_types.h
+void StageContext_Deactivate(void);
+void Audio_HandleEngineCommand(u16);
+u8 *Font_Init(s32 flags, s32 side); // PORT: as defined in src/47580.c
 void func_80047610(void);
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
-s32 func_80055948(s32);
+s32 Save_EnsureBankLoaded(s32);
 void func_87E13654(void);
 void func_87F0DBE0(u8*, s32);
 void func_87F0EECC(void);
@@ -42,7 +42,7 @@ void func_87E00030(void) {
     D_87E1BA20->unk_2E04 = 1;
 }
 
-void func_87E00044(void) { func_8004C8C0(260); func_8004C8C0(424); }
+void func_87E00044(void) { ResourceManager_LoadTextureFile(260); ResourceManager_LoadTextureFile(424); }
 
 // PORT: main_pool_push_state is declared in main_pool.h
 
@@ -124,21 +124,21 @@ void func_87E002E4(void) {
     func_87E08BEC(&D_87E1BA20->unk_8C4, D_87E1BA20->session);
 }
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 
 void func_87E00320(s32 *arg0) {
     D_87E1BA20->result = 0xFF;
     *arg0 = 2;
     StageFade_StartFromTransparent(0xF);
-    func_800225C4(0xF);
+    Audio_FadeOutMusic(0xF);
 }
 
-extern void func_80021ED8(s32);
-s32 func_8002806C();
+extern void Audio_PlayMusic(s32);
+s32 Audio_GetCurrentBgmId();
 
 void func_87E00360(void) {
-    if (func_8002806C() != 0x48) {
-        func_80021ED8(0x48);
+    if (Audio_GetCurrentBgmId() != 0x48) {
+        Audio_PlayMusic(0x48);
     }
 }
 
@@ -146,7 +146,7 @@ void func_87E00360(void) {
 // PORT: MainPool_AllocState is declared in main_pool.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_8004D690 is declared in port_types.h
+// PORT: ResourceManager_LoadImage is declared in port_types.h
 extern void *GeoNode_CreateContainer(void *, void *);
 extern void func_87E107B4(MinigameSelectView *);
 
@@ -157,8 +157,8 @@ void func_87E00394(void) {
     MainPool_FinalizeAllocation(pool);
     D_87E1BA20->unk_3114 = 0;
     func_87F0E390(&D_87E1BA20->unk_3108, D_87E1BA20->session);
-    func_8004C8C0(418);
-    D_87E1BA20->images[0] = func_8004D690(18);
+    ResourceManager_LoadTextureFile(418);
+    D_87E1BA20->images[0] = ResourceManager_LoadImage(18);
     D_87E1BA20->images[1] = D_87E1BA20->images[0];
     D_87E1BA20->images[2] = D_87E1BA20->images[0];
     D_87E1BA20->bgMode = 0;
@@ -176,7 +176,7 @@ void func_87E00394(void) {
         case 0:
             func_87E0006C();
             func_87E00148();
-            func_80021ED8(72);
+            Audio_PlayMusic(72);
             break;
         case 1:
             D_87E1BA20->bgMode = 1;
@@ -213,20 +213,20 @@ void func_87E00590(void) {
     Geo_RenderRootNode(D_87E1BA20->geoRoot);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
-// PORT: func_8004D150 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
+// PORT: Texture_DrawFlipped is declared in port_types.h
 
 void func_87E005C0(void) {
     void *var_sp24; // PORT: a pointer (was 32-bit)
 
-    var_sp24 = func_8004C990(418, 0);
-    func_8004D19C(0, 0, var_sp24, 0, 0);
-    func_8004D150(160, 0, var_sp24, 0, 1, 0);
+    var_sp24 = ResourceManager_GetTexture(418, 0);
+    Texture_Draw(0, 0, var_sp24, 0, 0);
+    Texture_DrawFlipped(160, 0, var_sp24, 0, 1, 0);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 
-extern void func_800468A0(u8 *);
+extern void Gfx_DrawScreenBackground(u8 *);
 void func_87E00648(s32 arg0) {
     switch (arg0) {
         case 2:
@@ -235,7 +235,7 @@ void func_87E00648(s32 arg0) {
             gDPFillRectangle(D_800D0510++, 0, 0, 319, 239);
             break;
         case 0:
-            func_800468A0(D_87E1BA20->images[arg0]);
+            Gfx_DrawScreenBackground(D_87E1BA20->images[arg0]);
             break;
         case 1:
             gSPDisplayList(D_800D0510++, D_80094E38);
@@ -244,7 +244,7 @@ void func_87E00648(s32 arg0) {
     }
 }
 
-// PORT: func_80046634 is declared in 44E70.h
+// PORT: Gfx_DrawTiledBackground is declared in 44E70.h
 
 
 void func_87E0072C(void) {
@@ -278,7 +278,7 @@ void func_87E0072C(void) {
                         gSPTextureRectangle(D_800D0510++, 0, 0, 320 << 2, 240 << 2, 0, 0, 0, 1024, 1024);
                         break;
                     case 0:
-                        func_80046634(D_87E1BA20->images[D_87E1BA20->bgMode]);
+                        Gfx_DrawTiledBackground(D_87E1BA20->images[D_87E1BA20->bgMode]);
                         break;
                     case 1:
                         func_87E005C0();
@@ -339,7 +339,7 @@ void func_87E00A84(void) {
         func_87E11AB8();
     }
     StageLoader_UpdateSegments();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 void func_87E00BDC(s32 *arg0) {
@@ -408,7 +408,7 @@ void func_87E00D54(void) {
     u8 *state;
     u8 *base;
 
-    buttons = func_8005D8C0();
+    buttons = GbSave_GetPresentPortMask();
     state = D_87E1BA20->session;
     base = state;
     result = 0;
@@ -627,16 +627,16 @@ s32 func_87E0132C(s32 arg0) {
 
 s32 func_87E0132C(s32);
 u32 func_87F0F468(void);
-void func_80064D28(void);
+void Game_ReadInputs(void);
 void func_87E013AC(void) {
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
         if (func_87F0F468() == -1U) {
-            func_80064D28();
+            Game_ReadInputs();
         }
         var_s0 = func_87E0132C(var_s0);
         func_87E00A84();
@@ -656,13 +656,13 @@ s32 func_87E01424(s32 arg0, u8 *arg1) { // PORT: arg1 is the session record (was
     u8 *end;
 
     main_pool_push_state(0x4D475345); // 'MGSE'
-    func_80055948(3);
-    func_80027EE0(0xFFF);
-    func_80035700(Port_XcheckOsGetCount(4, "func_87E01424", (u32)osGetTime())); // PORT: mini-game cross-check (xcheck.c)
+    Save_EnsureBankLoaded(3);
+    Audio_HandleEngineCommand(0xFFF);
+    Math_SeedLcg(Port_XcheckOsGetCount(4, "func_87E01424", (u32)osGetTime())); // PORT: mini-game cross-check (xcheck.c)
     // FAKE: both pointer assignments share one source line; diff score 30 without it.
     ptr = (u8 *)D_800CE060, end = (u8 *)&D_800CE060[4]; // PORT: host ControllerState stride, stop at the array end (D_800CE100 is not adjacent on the host)
     do {
-        func_80006148((ControllerState *)ptr);
+        Cont_EnableStickAsDpad((ControllerState *)ptr);
         ptr += sizeof(ControllerState);
     } while (ptr != end);
     Gfx_InitDisplayListBuffers(0x20000, 0);
@@ -670,17 +670,17 @@ s32 func_87E01424(s32 arg0, u8 *arg1) { // PORT: arg1 is the session record (was
     D_87E1BA20 = &sMinigameSelectState; // PORT: C-owned (was the lifted D_87E1BA28)
     D_87E1BA20->session = arg1;
     func_87F0DBE0(D_87E1BA20->unk_30F4, display);
-    func_8004C09C(295);
+    ResourceManager_Init(295);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_87E1144C(&D_87E1BA20->unk_24C8, D_87E1BA20->session);
-    func_80047588(D_87E1BA20->unk_24C8.errors | 1, 0); // N64 0x2784
+    Font_Init(D_87E1BA20->unk_24C8.errors | 1, 0); // N64 0x2784
     func_87F0EECC();
     func_87E11248(&D_87E1BA20->unk_24C8);
     func_87E00394();
-    func_80008514(display);
+    StageContext_Activate(display);
     func_87E013AC();
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

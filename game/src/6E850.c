@@ -8,7 +8,7 @@
 
 /*
  * PORT: the flame meshes (Charmander's tail, Magmar, Moltres, ...). Each model with flames has a header in its data
- * (func_8003F54C) whose words at 0xC are the N64 addresses of up to three flame entries, also in the model data. An
+ * (ModelAnim_GetAnimatedModelState) whose words at 0xC are the N64 addresses of up to three flame entries, also in the model data. An
  * entry is runtime state: s16 0 and 2 (set up / initialized), at 8 a copy of the shared mesh template D_8009F3B0 (a
  * ModelSegmentAnimDesc: type, counts and the N64 addresses of its tables), and from 0x40 one 0x50-byte record per
  * vertex. On the N64 the word at 4 pointed at the copy; the host leaves it alone (a pointer does not fit) and finds the
@@ -37,12 +37,12 @@ void *Port_FlameTable(u32 addr) { // (u32: the callers pass s32 words too)
             return sPortFlameTables[i].host;
         }
     }
-    return (void *)func_80003240(addr);
+    return (void *)Util_ConvertAddrToVirtAddr(addr);
 }
 
 // count s16 at addr, in host order (the data is lifted as bytes, or typed as s16)
 static s16 *Port_FlameS16Copy(u32 addr, s32 count) {
-    const u8 *src = (const u8 *)func_80003240(addr);
+    const u8 *src = (const u8 *)Util_ConvertAddrToVirtAddr(addr);
     s16 *out;
     s32 i;
 
@@ -90,7 +90,7 @@ static void Port_FlameCopyTemplate(void *entry, const void *templ) {
     for (i = 2; i < 8; i++) {
         *(u32 *)(seg + i * 4) = words[i]; // index, child lists, classes, remap, vertices, display list
     }
-    if (Port_FlameTable(words[4]) != (void *)func_80003240(words[4])) {
+    if (Port_FlameTable(words[4]) != (void *)Util_ConvertAddrToVirtAddr(words[4])) {
         return; // decoded already
     }
     vertexCount = (u16)(words[1] >> 16);
@@ -100,7 +100,7 @@ static void Port_FlameCopyTemplate(void *entry, const void *templ) {
     Port_FlameKeep(words[5], Port_FlameS16Copy(words[5], vertexCount));
     {
         // the child lists: one -1-terminated list per vertex
-        const u8 *src = (const u8 *)func_80003240(words[3]);
+        const u8 *src = (const u8 *)Util_ConvertAddrToVirtAddr(words[3]);
         s32 n = 0;
         s32 lists = 0;
         while (lists < vertexCount && n < 0x400) {
@@ -113,7 +113,7 @@ static void Port_FlameCopyTemplate(void *entry, const void *templ) {
     }
     {
         // the vertices (Vtx: s16 x, y, z, flag, s, t; then the normal and alpha bytes)
-        const u8 *src = (const u8 *)func_80003240(words[6]);
+        const u8 *src = (const u8 *)Util_ConvertAddrToVirtAddr(words[6]);
         u8 *out = calloc(vertexCount, 16);
         for (i = 0; out != NULL && i < vertexCount; i++) {
             s32 j;
@@ -135,7 +135,7 @@ const char D_800A5948[] = "\n";
 const char D_800A594C[] = "%10.4f  ";
 const char D_800A5958[] = "\n";
 const char D_800A595C[] = "\n";
-s32 func_8006DC50(s32 arg0) {
+s32 Model_GetAnimVertexOffset(s32 arg0) {
     s32 sp4;
     return ((((u8 *)&sp4) + (arg0 * 0x50)) - ((u8 *)&sp4)) + 0x40;
 }
@@ -173,7 +173,7 @@ s16 func_8006DDE8(s16 *arg0, s32 arg1) {
     return result;
 }
 
-s16 func_8006DE08(s16 *arg0, s32 arg1) { s16 index = arg0[arg1]; u16 *table = D_8009E3C8 + index; s16 result = (s16)(*table - 1); return result; }
+s16 Model_GetVertexBlendWeightIndex(s16 *arg0, s32 arg1) { s16 index = arg0[arg1]; u16 *table = D_8009E3C8 + index; s16 result = (s16)(*table - 1); return result; }
 
 s16 func_8006DE34(s16 *arg0, s32 arg1) {
     s16 *table = D_8009E7D0;
@@ -190,7 +190,7 @@ s16 func_8006DE54(s16 *arg0, s32 arg1)
   return new_var;
 }
 
-s16 func_8006DE74(s16 *arg0, s32 arg1)
+s16 Model_GetVertexMatrixIndex(s16 *arg0, s32 arg1)
 {
   s16 new_var;
   s16 value = arg0[arg1];
@@ -201,7 +201,7 @@ s16 func_8006DE74(s16 *arg0, s32 arg1)
 void func_8006DE94(void) {
 }
 
-s16 func_8006DE9C(s16 *arg0, s32 arg1)
+s16 Model_GetVertexHeightMode(s16 *arg0, s32 arg1)
 {
   s16 new_var;
   s16 value = arg0[arg1];
@@ -213,7 +213,7 @@ s16 func_8006DE9C(s16 *arg0, s32 arg1)
 extern void guMtxXFMF(f32 (*arg0)[4], f32, f32, f32, f32 *, f32 *, f32 *);
 
 
-void func_8006DEBC(u8 *arg0, u8 *arg1, f32 (*arg2)[4]) {
+void Model_BuildVertexRuntimeData(u8 *arg0, u8 *arg1, f32 (*arg2)[4]) {
     s16 *temp_s2_2;
     u8 *temp_s6;
     u8 *temp_v0;
@@ -269,7 +269,7 @@ void func_8006DEBC(u8 *arg0, u8 *arg1, f32 (*arg2)[4]) {
         } while (var_s3 != temp_s4);
         var_s1 = temp_s6;
     }
-    func_8006EA18(temp_v0, arg1, temp_s6);
+    Model_InitializeVertexPositions(temp_v0, arg1, temp_s6);
     var_s3_2 = 0;
     var_s0 = 0;
     do {
@@ -317,8 +317,8 @@ loop_16:
 
 // PORT: Memmap_GetSegmentVaddr is declared in memmap.h
 extern VertexNormalCounter *D_80128C70;
-void func_8006DEBC(u8 *arg0, u8 *arg1, f32 (*arg2)[4]);
-void func_8006E1C8(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
+void Model_BuildVertexRuntimeData(u8 *arg0, u8 *arg1, f32 (*arg2)[4]);
+void Model_Initialize(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
     f32 scale;
 
     // PORT: the arguments are host pointers (were resolved as 32-bit addresses with Memmap_GetSegmentVaddr)
@@ -328,23 +328,23 @@ void func_8006E1C8(void *arg0, void *arg1, void *arg2, void *arg3, void *arg4) {
     *(s16 *)arg0 = 1;
     // PORT: the word at 4 pointed at the copy at 8: a host pointer does not fit, Port_FlameSegment finds it
     guScale(&D_80129038, scale, scale, scale);
-    func_8006DEBC(arg0, arg2, arg4);
-    func_8006F23C(arg0);
+    Model_BuildVertexRuntimeData(arg0, arg2, arg4);
+    Model_BuildTransformCommands(arg0);
 }
 
-void func_8006E2D0(void *arg0, void *arg1, void *arg2) {
-    func_8006DEBC(arg0, arg1, arg2);
-    func_8006F23C(arg0);
+void Model_RebuildVertexData(void *arg0, void *arg1, void *arg2) {
+    Model_BuildVertexRuntimeData(arg0, arg1, arg2);
+    Model_BuildTransformCommands(arg0);
 }
 
 // PORT: Memmap_GetSegmentVaddr is declared in memmap.h
 extern VertexNormalCounter *D_80128C70;
-/* mkdraft:func_8006E2F8 begin */
+/* mkdraft:Model_ComputeVertexNormals begin */
 // Accumulates face normals over the segment's triangle list (indices mapped
 // through remap) into the per-vertex counters behind D_80128C70, then averages
 // each accumulated normal into the vertex color fields, scaled so a unit
 // normal maps to 120.
-void func_8006E2F8(ModelSegmentAnimDesc *segment, ModelAnimVertex *vertices)
+void Model_ComputeVertexNormals(ModelSegmentAnimDesc *segment, ModelAnimVertex *vertices)
 {
   s32 i;
   f32 x0;
@@ -464,9 +464,9 @@ void func_8006E2F8(ModelSegmentAnimDesc *segment, ModelAnimVertex *vertices)
   }
 
 }
-/* mkdraft:func_8006E2F8 end */
+/* mkdraft:Model_ComputeVertexNormals end */
 
-void func_8006E7DC(f32 (*arg0)[4], void *arg1) {
+void Model_TransformVertexPosition(f32 (*arg0)[4], void *arg1) {
     f32 sp3C;
     f32 sp38;
     f32 sp34;
@@ -480,7 +480,7 @@ void func_8006E7DC(f32 (*arg0)[4], void *arg1) {
     (*(f32 *)((u8 *)(arg1) + (0x14))) = sp34;
 }
 
-void func_8006E858(f32 (*mtx)[4], void *arg1, f32 weight) {
+void Model_BlendVertexPosition(f32 (*mtx)[4], void *arg1, f32 weight) {
     f32 x;
     f32 y;
     f32 z;
@@ -507,9 +507,9 @@ void func_8006E858(f32 (*mtx)[4], void *arg1, f32 weight) {
     (*(f32 *)((u8 *)(arg1) + (0x20))) += dz * 0.5f;
 }
 
-/* mkdraft:func_8006E944 begin */
+/* mkdraft:Model_AccumulateVertexOffset begin */
 
-void func_8006E944(f32 (*arg0)[4], void *arg1, BlendWeight1F arg2) {
+void Model_AccumulateVertexOffset(f32 (*arg0)[4], void *arg1, BlendWeight1F arg2) {
     f32 x; f32 y; f32 z;
     f32 dx; f32 dy; f32 dz;
     x = (*(f32 *)((u8 *)(arg1) + (0)));
@@ -527,11 +527,11 @@ void func_8006E944(f32 (*arg0)[4], void *arg1, BlendWeight1F arg2) {
     (*(f32 *)((u8 *)(arg1) + (0x1C))) += dy * (f32) 1;
     (*(f32 *)((u8 *)(arg1) + (0x20))) += dz * (f32) 1;
 }
-/* mkdraft:func_8006E944 end */
+/* mkdraft:Model_AccumulateVertexOffset end */
 
 // PORT: Memmap_GetSegmentVaddr is declared in memmap.h
-extern s16 func_8006DE74(s16 *arg0, s32 arg1);
-void func_8006EA18(u8 *model, u8 *transforms, u8 *out) {
+extern s16 Model_GetVertexMatrixIndex(s16 *arg0, s32 arg1);
+void Model_InitializeVertexPositions(u8 *model, u8 *transforms, u8 *out) {
     u8 *vertices;
     s32 count;
     s32 i;
@@ -547,14 +547,14 @@ void func_8006EA18(u8 *model, u8 *transforms, u8 *out) {
             case 0:
             default:
                 entry = node + 0x14;
-                func_8006E7DC(transforms, entry);
+                Model_TransformVertexPosition(transforms, entry);
                 *(f32 *)(entry + 0x18) = 0.0f;
                 *(f32 *)(entry + 0x1C) = 0.0f;
                 *(f32 *)(entry + 0x20) = 0.0f;
                 break;
             case 4:
                 entry = node + 0x14;
-                func_8006E7DC(transforms + (func_8006DE74(vertices, i) << 6), entry);
+                Model_TransformVertexPosition(transforms + (Model_GetVertexMatrixIndex(vertices, i) << 6), entry);
                 *(f32 *)(entry + 0x18) = 0.0f;
                 *(f32 *)(entry + 0x1C) = 0.0f;
                 *(f32 *)(entry + 0x20) = 0.0f;
@@ -569,7 +569,7 @@ void Model_CopyPositionBuffer(void *arg0, void *arg1) {
 void func_8006EB14_padding(void) {}
 
 extern Copy60 D_80128C78[];
-void func_8006EB54(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAnimVertex *out) {
+void Model_UpdateAnchoredVertexPositions(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAnimVertex *out) {
     s16 *classes;
     s16 *remap;
     s32 count;
@@ -585,22 +585,22 @@ void func_8006EB54(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAni
         if (i == *remap) {
             switch (Model_GetVertexClass(classes, i)) {
             case 0:
-                func_8006E7DC(transforms, &vertex->position);
+                Model_TransformVertexPosition(transforms, &vertex->position);
                 break;
             case 4:
-                func_8006E7DC(transforms + func_8006DE74(classes, i) * 4, &vertex->position);
+                Model_TransformVertexPosition(transforms + Model_GetVertexMatrixIndex(classes, i) * 4, &vertex->position);
                 break;
             case 1:
-                func_8006E858(transforms, &vertex->position, D_8009F1E4[func_8006DE08(classes, i)]);
+                Model_BlendVertexPosition(transforms, &vertex->position, D_8009F1E4[Model_GetVertexBlendWeightIndex(classes, i)]);
                 break;
             case 2:
                 blend = &vertex->position;
-                func_8006E7DC(transforms, blend);
+                Model_TransformVertexPosition(transforms, blend);
                 Model_CopyPositionBuffer(blend, &D_80128C78[func_8006DE34(classes, i)]);
                 break;
             case 3:
                 blend = &vertex->position;
-                func_8006E7DC(transforms, blend);
+                Model_TransformVertexPosition(transforms, blend);
                 Model_CopyPositionBuffer(blend, &D_80128C78[func_8006DE54(classes, i)]);
                 break;
             }
@@ -608,10 +608,10 @@ void func_8006EB54(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAni
     }
 }
 
-extern void func_8006E944(f32 (*arg0)[4], void *arg1, BlendWeight1F arg2);
-#define func_8006E944(a, b, w) func_8006E944((a), (b), (BlendWeight1F){ (w) }) // PORT: callers pass the f32 the struct wraps
+extern void Model_AccumulateVertexOffset(f32 (*arg0)[4], void *arg1, BlendWeight1F arg2);
+#define Model_AccumulateVertexOffset(a, b, w) Model_AccumulateVertexOffset((a), (b), (BlendWeight1F){ (w) }) // PORT: callers pass the f32 the struct wraps
 
-void func_8006ED10(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAnimVertex *out) {
+void Model_UpdateAnchoredVertexPositionsWeighted(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAnimVertex *out) {
     s32 i;
     s32 count;
     s16 *classes;
@@ -627,25 +627,25 @@ void func_8006ED10(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAni
         if (i == *remap) {
             switch (Model_GetVertexClass(classes, i)) {
             case 0:
-                func_8006E7DC(transforms, &vertex->position);
+                Model_TransformVertexPosition(transforms, &vertex->position);
                 break;
             case 4:
-                func_8006E7DC(transforms + func_8006DE74(classes, i) * 4, &vertex->position);
+                Model_TransformVertexPosition(transforms + Model_GetVertexMatrixIndex(classes, i) * 4, &vertex->position);
                 break;
             case 1:
-                func_8006E858(transforms, &vertex->position, D_8009F1E4[func_8006DE08(classes, i)]);
+                Model_BlendVertexPosition(transforms, &vertex->position, D_8009F1E4[Model_GetVertexBlendWeightIndex(classes, i)]);
                 break;
             case 5:
-                func_8006E944(transforms, &vertex->position, D_8009F1E4[func_8006DDE8(classes, i)]);
+                Model_AccumulateVertexOffset(transforms, &vertex->position, D_8009F1E4[func_8006DDE8(classes, i)]);
                 break;
             case 2:
                 blend = &vertex->position;
-                func_8006E7DC(transforms, blend);
+                Model_TransformVertexPosition(transforms, blend);
                 Model_CopyPositionBuffer(blend, &D_80128C78[func_8006DE34(classes, i)]);
                 break;
             case 3:
                 blend = &vertex->position;
-                func_8006E7DC(transforms, blend);
+                Model_TransformVertexPosition(transforms, blend);
                 Model_CopyPositionBuffer(blend, &D_80128C78[func_8006DE54(classes, i)]);
                 break;
             }
@@ -653,7 +653,7 @@ void func_8006ED10(ModelSegmentAnimDesc *segment, f32 (*transforms)[4], ModelAni
     }
 }
 
-f32 func_8006EF04(f32 *arg0, f32 *arg1) {
+f32 Model_GetVertexBaseDistance(f32 *arg0, f32 *arg1) {
     f32 x = arg0[3] - arg1[3];
     f32 y = arg0[4] - arg1[4];
     f32 z = arg0[5] - arg1[5];
@@ -664,7 +664,7 @@ f32 func_8006EF04(f32 *arg0, f32 *arg1) {
     return sqrtf((x * x) + (y * y) + (z * z));
 }
 
-void func_8006EFF0(f32 *src, f32 *dst, f32 totalTime, f32 elapsed, f32 stiffness) {
+void Model_ApplyLinkSpring(f32 *src, f32 *dst, f32 totalTime, f32 elapsed, f32 stiffness) {
     f32 dx;
     f32 dy;
     f32 dz;
@@ -688,7 +688,7 @@ void func_8006EFF0(f32 *src, f32 *dst, f32 totalTime, f32 elapsed, f32 stiffness
     dst[5] += dz * stiffness;
 }
 
-void func_8006F0A8(f32 *src, f32 *dst, f32 totalTime, f32 elapsed, f32 stiffness) {
+void Model_ApplyLinkSpringWithOffset(f32 *src, f32 *dst, f32 totalTime, f32 elapsed, f32 stiffness) {
     f32 dx;
     f32 dy;
     f32 dz;
@@ -725,16 +725,16 @@ void func_8006F0A8(f32 *src, f32 *dst, f32 totalTime, f32 elapsed, f32 stiffness
     dst[8] += dz * stiffness;
 }
 
-// Transform command built by func_8006F23C and applied by func_8006F438 and
-// func_8006F548; a targetIndex of -1 ends the list.
+// Transform command built by Model_BuildTransformCommands and applied by Model_ApplyVertexLinks and
+// Model_ApplyVertexLinksWithOffset; a targetIndex of -1 ends the list.
 
 // Per-vertex record of a model, 0x50 bytes each from 0x40 of the model.
 
 // Same code as Pokemon Stadium's Model_BuildTransformCommands (src/33FE0.c), with the
 // segment descriptor at 0x4 of the model and the vertex records at 0x40. GS measures
-// the blend distance between the records' positions (0x14) with func_8006EF04
+// the blend distance between the records' positions (0x14) with Model_GetVertexBaseDistance
 // instead of reading a vertex segment, and orders joints with func_8006DDE8.
-void func_8006F23C(void *arg0) {
+void Model_BuildTransformCommands(void *arg0) {
     // FAKE: pad1, pad2 and pad3 place i, count, sp64, sp60 and sp44 in the original's
     // stack slots; diff score 282 without them.
     s32 i;
@@ -789,7 +789,7 @@ void func_8006F23C(void *arg0) {
                 temp_s4_2 = Model_GetVertexClass(temp_s3, temp_s0);
                 // FAKE: adding the index before the vertex array orders the addu operands like
                 // the original; diff score 20 without it.
-                weight = func_8006EF04((temp_s2 + vertices)->position, (temp_s0 + vertices)->position);
+                weight = Model_GetVertexBaseDistance((temp_s2 + vertices)->position, (temp_s0 + vertices)->position);
                 cmd = &mvtx->cmd;
                 mvtx++;
                 cmd->targetIndex = temp_s2;
@@ -806,8 +806,8 @@ void func_8006F23C(void *arg0) {
     mvtx->cmd.blendWeight = -1.0f;
 }
 
-extern void func_8006EFF0(f32 *, f32 *, f32, f32, f32);
-void func_8006F438(void *arg0, u8 *arg1, void *arg2, f32 arg3)
+extern void Model_ApplyLinkSpring(f32 *, f32 *, f32, f32, f32);
+void Model_ApplyVertexLinks(void *arg0, u8 *arg1, void *arg2, f32 arg3)
 {
   u8 *record;
   u8 *item;
@@ -851,15 +851,15 @@ void func_8006F438(void *arg0, u8 *arg1, void *arg2, f32 arg3)
     {
       posA = (f32 *) (objA + 0x14);
       posB = (f32 *) (objB + 0x14);
-      computed = func_8006EF04(posA, posB);
-      func_8006EFF0(posA, posB, weight, computed, arg3);
+      computed = Model_GetVertexBaseDistance(posA, posB);
+      Model_ApplyLinkSpring(posA, posB, weight, computed, arg3);
     }
   }
 
 }
 
-extern void func_8006F0A8(f32 *, f32 *, f32, f32, f32);
-void func_8006F548(void *arg0, u8 *arg1, void *arg2, f32 arg3)
+extern void Model_ApplyLinkSpringWithOffset(f32 *, f32 *, f32, f32, f32);
+void Model_ApplyVertexLinksWithOffset(void *arg0, u8 *arg1, void *arg2, f32 arg3)
 {
   u8 *record;
   u8 *item;
@@ -903,15 +903,15 @@ void func_8006F548(void *arg0, u8 *arg1, void *arg2, f32 arg3)
     {
       posA = (f32 *) (objA + 0x14);
       posB = (f32 *) (objB + 0x14);
-      computed = func_8006EF04(posA, posB);
-      func_8006F0A8(posA, posB, weight, computed, arg3);
+      computed = Model_GetVertexBaseDistance(posA, posB);
+      Model_ApplyLinkSpringWithOffset(posA, posB, weight, computed, arg3);
     }
   }
 
 }
 
 // PORT: Memmap_GetSegmentVaddr is declared in memmap.h
-void func_8006F658(u8 *arg0, u8 *arg1, f32 arg2) {
+void Model_OffsetVertexHeights(u8 *arg0, u8 *arg1, f32 arg2) {
     s16 *classes;
     s16 *indices;
     s32 cls;
@@ -956,7 +956,7 @@ void Model_OffsetVertexHeightsByClass(u8 *arg0, u8 *arg1, f32 arg2) {
     while (i < count) {
         cls1 = Model_GetVertexClass(classes, i);
         if ((cls1 != 0) && (i == *indices)) {
-            cls2 = func_8006DE9C(classes, i);
+            cls2 = Model_GetVertexHeightMode(classes, i);
             switch (cls2) {
             case 1:
                 target = record + new_var;
@@ -974,7 +974,7 @@ void Model_OffsetVertexHeightsByClass(u8 *arg0, u8 *arg1, f32 arg2) {
     }
 }
 
-void func_8006F83C(u8 *arg0, u8 *arg1, f32 arg2, void *arg3)
+void Model_OffsetVertexHeightsByClassXYZ(u8 *arg0, u8 *arg1, f32 arg2, void *arg3)
 {
   s16 *classes;
   s16 *indices;
@@ -1018,7 +1018,7 @@ void func_8006F83C(u8 *arg0, u8 *arg1, f32 arg2, void *arg3)
     cls1 = Model_GetVertexClass(classes, i);
     if ((cls1 != 0) && (i == (*indices)))
     {
-      cls2 = func_8006DE9C(classes, i);
+      cls2 = Model_GetVertexHeightMode(classes, i);
       switch (cls2)
       {
         case 1:
@@ -1050,7 +1050,7 @@ void func_8006F83C(u8 *arg0, u8 *arg1, f32 arg2, void *arg3)
 // D_800A59B0 is the near-zero cutoff (1e-4f) and D_800A59B4 the per-frame offset decay
 // (0.3f); they are copied to locals in the loop guard because this file's rodata is
 // still in asm/us/data/A6500.rodata.s, so float literals cannot be used yet.
-void func_8006F9B0(ModelSegmentAnimDesc *segment, ModelAnimVertex *vertices) {
+void Model_ApplyVertexOffsets(ModelSegmentAnimDesc *segment, ModelAnimVertex *vertices) {
     f32 divisor;
     s16 *classes;
     s16 *remap;
@@ -1108,7 +1108,7 @@ void func_8006F9B0(ModelSegmentAnimDesc *segment, ModelAnimVertex *vertices) {
     }
 }
 
-void func_8006FBC4(void *arg0, f32 (*arg1)[4]) {
+void Model_UpdateVertexPositions(void *arg0, f32 (*arg1)[4]) {
     ModelSegmentAnimDesc *segment;
     s32 pad; // FAKE: preserves the original stack layout.
     s32 count;
@@ -1121,67 +1121,67 @@ void func_8006FBC4(void *arg0, f32 (*arg1)[4]) {
     count = *(u16 *)((u8 *)segment + 4);
     switch (*(u16 *)segment) {
     case 3:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F658((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F438(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 0.7f);
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_OffsetVertexHeights((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexLinks(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 0.7f);
         break;
     case 4:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F658((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_OffsetVertexHeights((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         break;
     case 13:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         break;
     case 12:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F658((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F438(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 0.7f);
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_OffsetVertexHeights((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexLinks(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 0.7f);
         break;
     case 14:
-        func_8006ED10(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F438(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 0.7f);
+        Model_UpdateAnchoredVertexPositionsWeighted(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexLinks(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 0.7f);
         break;
     case 10:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         Model_OffsetVertexHeightsByClass((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), 160.0f);
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F548(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 1.0f);
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexLinksWithOffset(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 1.0f);
         break;
     case 11:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F83C((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), 160.0f, arg0);
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F548(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 1.0f);
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_OffsetVertexHeightsByClassXYZ((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), 160.0f, arg0);
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexLinksWithOffset(segment, (u8 *)((u8 *)arg0 + 0x40), arg0, 1.0f);
         break;
     case 1:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         break;
     case 2:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F658((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_OffsetVertexHeights((u8 *)segment, (u8 *)((u8 *)arg0 + 0x40), -10.0f);
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         break;
     case 5:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         break;
     case 6:
-        func_8006EB54(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006E2F8(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
-        func_8006F9B0(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_UpdateAnchoredVertexPositions(segment, arg1, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ComputeVertexNormals(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
+        Model_ApplyVertexOffsets(segment, (ModelAnimVertex *)((u8 *)arg0 + 0x40));
         break;
     default:
         return;
@@ -1217,7 +1217,7 @@ void func_8006FBC4(void *arg0, f32 (*arg1)[4]) {
 
 // Stadium 1 Model_WriteVtxBuffer. The per-iteration `v` copy (block-scoped) is what lets
 // IDO unroll the loop 4x as retail does; the hoisted count `n` keeps it from being reloaded.
-void func_8006FF80(Model_8006FF80 *model, Vtx *vtxBuf) {
+void Model_WriteVtxBuffer(Model_8006FF80 *model, Vtx *vtxBuf) {
     ModelSegment_8006FF80 *segment;
     ModelVertex_8006FF80 *mvtx;
     Vtx *vtx;
@@ -1248,14 +1248,14 @@ void func_8006FF80(Model_8006FF80 *model, Vtx *vtxBuf) {
 }
 
 // PORT: Memmap_GetSegmentVaddr is declared in memmap.h
-extern void func_8006FF80();
+extern void Model_WriteVtxBuffer();
 Gfx *Model_Draw(Gfx *arg0, void *arg1, void *arg2) { // PORT: arg2 is the vertex buffer (was s32)
     void *segment;
     segment = Port_FlameSegment(arg1); // PORT: was the address at +4, truncated to 32 bits
     if (*(u16 *)segment >= 0xF) {
         return arg0;
     }
-    func_8006FF80(arg1, arg2);
+    Model_WriteVtxBuffer(arg1, arg2);
     gMoveWd(arg0++, G_MW_SEGMENT, 0x38, arg2);
     gSPMatrix(arg0++, &D_80129038, G_MTX_PUSH);
     gSPDisplayList(arg0++, (uintptr_t)*(u32 *)((u8 *)segment + 0x1C)); // PORT: an N64 address (was read as a pointer)
@@ -1263,7 +1263,7 @@ Gfx *Model_Draw(Gfx *arg0, void *arg1, void *arg2) { // PORT: arg2 is the vertex
     return arg0;
 }
 
-// PORT: func_80003240 is declared in memmap.h
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 // PORT: D_8009491C (the current model part) is declared in geo.h
 s16 ModelRenderer_GetObjectType(void) {
     s16 result;
@@ -1271,15 +1271,15 @@ s16 ModelRenderer_GetObjectType(void) {
     return result;
 }
 
-// PORT: func_8003F54C is declared in 229E0.h (returns void *)
+// PORT: ModelAnim_GetAnimatedModelState is declared in 229E0.h (returns void *)
 extern s16 D_80129078;
 extern void func_81003ECC(void *);
 // PORT: arg0 is the model part (S1_unk_D_86002F58_004_000: modelId was read at N64 offset 0x1A). The state is the
 // particle header in the loaded model data (raw big-endian): its three words at 0xC are N64 addresses (were
 // dereferenced as truncated host pointers). The stores are zeros, the same in either byte order.
-void func_8007074C(void *arg0)
+void ModelRenderer_ResetModelState(void *arg0)
 {
-  u16 *state = func_8003F54C(arg0);
+  u16 *state = ModelAnim_GetAnimatedModelState(arg0);
   s16 *result;
   if (state != 0)
   {
@@ -1288,13 +1288,13 @@ void func_8007074C(void *arg0)
     {
       for (i = 0; i < 3; i++)
       {
-        u8 *entry = (u8 *)func_80003240(Port_ReadBE32((u8 *)state + 0xC + i * 4));
+        u8 *entry = (u8 *)Util_ConvertAddrToVirtAddr(Port_ReadBE32((u8 *)state + 0xC + i * 4));
         *((s16 *) (entry + 2)) = 0;
       }
 
       *((s16 *) (((u8 *) state) + 2)) = 0;
       D_80129078 = 0;
-      result = func_80003240((uintptr_t)func_81003ECC);
+      result = Util_ConvertAddrToVirtAddr((uintptr_t)func_81003ECC);
       if (result != 0)
       {
         ((void (*)(void *)) result)(arg0);
@@ -1303,11 +1303,11 @@ void func_8007074C(void *arg0)
   }
 }
 
-// PORT: func_8003F54C is declared in 229E0.h
+// PORT: ModelAnim_GetAnimatedModelState is declared in 229E0.h
 // PORT: D_80094904 (u16) is declared in 229E0.h
 extern void func_81003F44(void);
-void func_800707D0(void *arg0) {
-    u16 *state = func_8003F54C(arg0);
+void ModelRenderer_AdvanceFrame(void *arg0) {
+    u16 *state = ModelAnim_GetAnimatedModelState(arg0);
 
     if ((state != NULL) && (((S1_unk_D_86002F58_004_000 *)arg0)->modelId != 0xDB)) { // PORT: typed (was N64 offset 0x1A)
         state[0] = 0;
@@ -1318,35 +1318,35 @@ void func_800707D0(void *arg0) {
             state[3] = 1;
         }
         state[2] = D_80094904;
-        ((void (*)(void))func_80003240((uintptr_t)func_81003F44))();
+        ((void (*)(void))Util_ConvertAddrToVirtAddr((uintptr_t)func_81003F44))();
     }
 }
 
 extern s16 D_80129078; void func_80070860(void *arg0) { D_80129078++; } // PORT: arg0 is the display object (was s32)
 
 extern void MtxF_Copy(u32 *, u32 *);
-// PORT: func_8003936C is declared in 229E0.h (returns void *)
-extern void func_8006E1C8();
-extern void func_8006FBC4();
-void func_80071068(f32 arg0[4][4]);
-void func_8007087C(void) {
+// PORT: GeoRender_GetRelativeMatrix is declared in 229E0.h (returns void *)
+extern void Model_Initialize();
+extern void Model_UpdateVertexPositions();
+void Model_ApplyCameraBillboard(f32 arg0[4][4]);
+void ModelRenderer_UpdateModel(void) {
     u16 *state;
     u8 *entry;
     f32 scaleMtx[4][4];
 
-    state = func_8003F54C((void *)D_8009491C);
+    state = ModelAnim_GetAnimatedModelState((void *)D_8009491C);
     if (state != NULL) {
         // PORT: the entry's N64 address in the model data (was read as a host pointer, 8 bytes)
-        entry = (u8 *)func_80003240(Port_ReadBE32((u8 *)state + 0xC + (s16)*state * 4));
-        MtxF_Copy(D_80129120[0], func_8003936C(0));
-        func_80070FDC(D_80129120);
-        func_80071068(D_80129120);
+        entry = (u8 *)Util_ConvertAddrToVirtAddr(Port_ReadBE32((u8 *)state + 0xC + (s16)*state * 4));
+        MtxF_Copy(D_80129120[0], GeoRender_GetRelativeMatrix(0));
+        Model_StripMatrixRotation(D_80129120);
+        Model_ApplyCameraBillboard(D_80129120);
         if ((*(s16 *)(entry + 2) == 0) || (*(s16 *)((u8 *)state + 6) == 0)) {
             guScaleF(scaleMtx, 1.0f, 1.0f, 1.0f);
-            func_8006E1C8(entry, D_80129080, D_80129120, D_8009F3B0, scaleMtx);
+            Model_Initialize(entry, D_80129080, D_80129120, D_8009F3B0, scaleMtx);
             *(s16 *)(entry + 2) = 1;
         } else {
-            func_8006FBC4(entry, D_80129120);
+            Model_UpdateVertexPositions(entry, D_80129120);
         }
     }
 }
@@ -1368,13 +1368,13 @@ static Mtx *Port_FlameIdentityMtx(void) {
     return &identity;
 }
 
-Gfx *func_80070974(Gfx *arg0) {
+Gfx *ModelRenderer_Draw(Gfx *arg0) {
     s16 *state;
     void *entry;
     void *matrix; // PORT: a pointer (was 32-bit)
     Gfx *gfx;
 
-    state = (s16 *)func_8003F54C((void *)D_8009491C);
+    state = (s16 *)ModelAnim_GetAnimatedModelState((void *)D_8009491C);
     if (state == NULL) {
         return arg0;
     }
@@ -1382,10 +1382,10 @@ Gfx *func_80070974(Gfx *arg0) {
         (*state)++;
         return arg0;
     }
-    entry = (void *)func_80003240(Port_ReadBE32((u8 *)state + 0xC + (s16)*state * 4)); // PORT: was ((void **)state)[n + 3]
+    entry = (void *)Util_ConvertAddrToVirtAddr(Port_ReadBE32((u8 *)state + 0xC + (s16)*state * 4)); // PORT: was ((void **)state)[n + 3]
     matrix = Gfx_AllocDisplayList(0xA0);
     gSPMatrix(arg0++, Port_FlameIdentityMtx(), G_MTX_LOAD | G_MTX_PUSH); // PORT: was D_8009F3D0
-    gfx = func_80070A4C(arg0);
+    gfx = ModelRenderer_SetupSlotColors(arg0);
     gfx = Model_Draw(gfx, entry, matrix);
     gSPPopMatrixN(gfx++, G_MTX_MODELVIEW, 1);
     gSPDisplayList(gfx++, D_8009F410);
@@ -1393,7 +1393,7 @@ Gfx *func_80070974(Gfx *arg0) {
     return gfx;
 }
 
-Gfx *func_80070A4C(Gfx *gfx) {
+Gfx *ModelRenderer_SetupSlotColors(Gfx *gfx) {
     u8 material_alpha;
 
     material_alpha = ((S1_unk_D_86002F58_004_000 *)D_8009491C)->materialAlpha; // PORT: typed (was N64 offset 29)
@@ -1424,7 +1424,7 @@ void Vec3f_CrossProductComponents(f32 a0, f32 a1, f32 a2, f32 a3, f32 a4, f32 a5
     *o2 = (a0 * a4) - (a1 * a3);
 }
 
-void func_80070C14(f32 *arg0, f32 *arg1, f32 *arg2) { f32 x = *arg0; f32 y = *arg1; f32 z = *arg2; f32 length = sqrtf(x * x + y * y + z * z); if (length > 0.0f) { x /= length; y /= length; z /= length; } *arg0 = x; *arg1 = y; *arg2 = z; }
+void Math_NormalizeXYZ(f32 *arg0, f32 *arg1, f32 *arg2) { f32 x = *arg0; f32 y = *arg1; f32 z = *arg2; f32 length = sqrtf(x * x + y * y + z * z); if (length > 0.0f) { x /= length; y /= length; z /= length; } *arg0 = x; *arg1 = y; *arg2 = z; }
 
 extern s16 MathUtil_Atan2s(f32, f32);
 extern void guTranslate(Mtx *, f32, f32, f32);
@@ -1434,7 +1434,7 @@ extern void guMtxCatL(Mtx *, Mtx *, Mtx *);
 // a MathUtil_Atan2s angle with a D_800A59F0/D_800A59F8 (D_800A5A00/D_800A5A08) ratio.
 // Same body as Pokemon Stadium 1 Mtx_BuildTranslatedDirectionRotation (src/gallery.c there);
 // guRotate sits where S1 calls guRotate (same arguments).
-void func_80070C68(Mtx *mtx, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6) {
+void Mtx_BuildTranslatedDirectionRotation(Mtx *mtx, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6) {
     f32 sp10C;
     f32 sp108;
     struct { f32 x, y, z; } direction;
@@ -1455,7 +1455,7 @@ void func_80070C68(Mtx *mtx, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f
     *mtx = spB8;
 }
 
-void func_80070DEC(f32 *arg0, f32 *arg1) {
+void MtxF_TransposeRotation(f32 *arg0, f32 *arg1) {
     f32 r0;
     f32 r1;
     f32 r2;
@@ -1481,7 +1481,7 @@ void func_80070DEC(f32 *arg0, f32 *arg1) {
     arg0[15] = 1.0f;
 }
 
-void func_80070F30(f32 *arg0, f32 *arg1) {
+void MtxF_GetScale(f32 *arg0, f32 *arg1) {
     f32 x0 = arg0[0];
     f32 y0 = arg0[1];
     f32 z0 = arg0[2];
@@ -1496,7 +1496,7 @@ void func_80070F30(f32 *arg0, f32 *arg1) {
     arg1[2] = sqrtf((x2 * x2) + (y2 * y2) + (z2 * z2));
 }
 
-void func_80070FDC(f32 arg0[4][4]) {
+void Model_StripMatrixRotation(f32 arg0[4][4]) {
     u8 pad[12];
     f32 x;
     f32 y;
@@ -1505,7 +1505,7 @@ void func_80070FDC(f32 arg0[4][4]) {
     f32 scaleMtx[4][4];
     f32 scale[3];
 
-    func_80070F30((f32 *)arg0, scale);
+    MtxF_GetScale((f32 *)arg0, scale);
     guScaleF(scaleMtx, scale[0], scale[1], scale[2]);
     guMtxXFMF(arg0, 0.0f, 0.0f, 0.0f, &x, &y, &z);
     guTranslateF(translateMtx, x, y, z);
@@ -1513,9 +1513,9 @@ void func_80070FDC(f32 arg0[4][4]) {
 }
 
 // PORT: D_80094908 is declared in 229E0.h (void *)
-void func_80071068(float arg0[4][4]) {
+void Model_ApplyCameraBillboard(float arg0[4][4]) {
     float temp[18];
-    func_80070DEC((float (*)[4])(temp + 1), (f32 *)&((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.mtxf); // PORT: typed (was N64 offset 0x64, the view matrix)
+    MtxF_TransposeRotation((float (*)[4])(temp + 1), (f32 *)&((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.mtxf); // PORT: typed (was N64 offset 0x64, the view matrix)
     guMtxCatF((float (*)[4])(temp + 1), arg0, arg0);
 }
 

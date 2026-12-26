@@ -14,13 +14,13 @@ static Fragment2State D_81900820;
 static u8 sFragment2StatePad[0x1C];
 
 extern S1_GraphNode D_81900DE0[1]; // PORT: a graph container node (was s32)
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern void GeoNode_CreateContainer(void *, void *);
-// PORT: func_8003F03C is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObjectTo is declared in port_types.h
 extern Gfx *func_87F08E3C(void *arg0, s32 arg1);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
 void func_81900020(void *arg0) {
     Fragment2State *st = &D_81900820;
@@ -39,11 +39,11 @@ void func_81900020(void *arg0) {
     MainPool_FinalizeAllocation(pool);
     st->scale = 0.0f;
     st->unk_014 = 0;
-    func_8004C8C0(0x1B1);
-    D_81900838 = func_87F08E3C(func_8004C990(0x1B1, 0), 0x0F000000);
+    ResourceManager_LoadTextureFile(0x1B1);
+    D_81900838 = func_87F08E3C(ResourceManager_GetTexture(0x1B1, 0), 0x0F000000);
     GeoNode_CreateContainer(NULL, D_81900DE0);
     for (i = 0; i < 4; i++) {
-        func_8003F03C(&st->models[i], D_81900DE0);
+        ModelRenderer_AttachDisplayObjectTo(&st->models[i], D_81900DE0);
         st->active[i] = 0;
     }
 }
@@ -52,7 +52,7 @@ void func_81900154(void) {
     D_81900718 = 1;
 }
 
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_81900164(void *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4) {
     S1_unk_D_86002F58_004_000 *model;
 
@@ -60,7 +60,7 @@ void func_81900164(void *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4) {
     D_81900820.active[arg4] = 1;
     D_81900820.unk_014 = 0;
     model = &D_81900820.models[arg4];
-    func_8003F114(model, 0, -1, D_81900820.unk_01C);
+    Model_InitDisplayObject(model, 0, -1, D_81900820.unk_01C);
     D_81900820.models[arg4].unk_030.z = 0.0f;
     D_81900820.models[arg4].unk_030.y = 0.0f;
     D_81900820.models[arg4].unk_030.x = 0.0f;
@@ -113,23 +113,23 @@ void func_8190037C(s32 arg0) {
         }
     }
     if (any) {
-        func_800498C4();
+        Font_ResetDrawState();
         sBlinkTimer++;
         if (sBlinkTimer > 20) {
             sBlinkTimer = 0;
         }
-        func_800496A4(1, 0);
-        func_8004972C(255, 255, 255, 255);
+        Font_SetActive(1, 0);
+        Font_SetEnvColor(255, 255, 255, 255);
         if (D_81900DF8 != 0 || sBlinkTimer >= 10) {
-            func_800495F8(100, 40, 1, D_81900800, D_81900710);
+            Font_PrintfAligned(100, 40, 1, D_81900800, D_81900710);
         }
         if (D_81900DF8 != 1 || sBlinkTimer >= 10) {
-            func_800495F8(100, 50, 1, D_8190080C, D_81900820.scale);
+            Font_PrintfAligned(100, 50, 1, D_8190080C, D_81900820.scale);
         }
         if (D_81900DF8 != 2 || sBlinkTimer >= 10) {
-            func_800495F8(100, 60, 1, D_81900818, D_81900714);
+            Font_PrintfAligned(100, 60, 1, D_81900818, D_81900714);
         }
-        func_800499EC();
+        Font_EndDraw();
     }
 }
 
@@ -142,7 +142,7 @@ void func_8190037C(s32 arg0) {
 // The env color reuses primAlpha because the table has no separate env alpha.
 
 extern Fragment2Color D_81900784[];
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GeoRender_ApplyMaterialState(void);
 
 void func_81900500(s32 arg0, s32 arg1) {
@@ -152,7 +152,7 @@ void func_81900500(s32 arg0, s32 arg1) {
 
     if (arg0 == 5) {
         sceneObject = D_8009491C;
-        asset = func_8004C990(0x1B1, 0);
+        asset = ResourceManager_GetTexture(0x1B1, 0);
         gDPPipeSync(D_800D0510++);
         gDPSetPrimColor(D_800D0510++, 0, 0,
                         D_81900784[sceneObject->unk_000.unk_14].primRed,
@@ -165,21 +165,21 @@ void func_81900500(s32 arg0, s32 arg1) {
                        D_81900784[sceneObject->unk_000.unk_14].envBlue,
                        D_81900784[sceneObject->unk_000.unk_14].primAlpha);
         gDPSetCombine(D_800D0510++, 0x30B3FF, 0x5FFEFE38);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)asset));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData((u8 *)asset));
         gSPDisplayList(D_800D0510++, D_81900838);
         GeoRender_ApplyMaterialState();
     }
 }
 /* mkdraft:func_81900500 end */
 
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern S1_GraphNode D_81900DE0[1]; // PORT: a graph container node (was s32)
 void func_819006A0(void *arg0)
 {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        func_8003F1DC(&D_81900820.models[i]);
+        ModelRenderer_ClearDisplayObject(&D_81900820.models[i]);
         D_81900820.active[i] = 0;
     }
     D_81900834 = 0;

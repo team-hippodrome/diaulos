@@ -2,9 +2,9 @@
 // Rival brings Mewtwo, Ho-Oh and Lugia (one row of the battle-prep table, archive 0xB, with three of its six slots
 // used); with the option on (gEnhancements.HarderRival, off by default) the row gets the spec's three more Pokémon
 // for the round, so the Rival has a full team of six. The table is a fresh copy for each battle prep
-// (func_82600020 loads it with func_80004B4C), so it is patched in place.
+// (func_82600020 loads it with BinArchive_GetFile), so it is patched in place.
 //
-// Packed party records (24 bytes, read by func_80071E48): level, species, held item, -, four moves, PP Ups, happiness,
+// Packed party records (24 bytes, read by Pokemon_FromPresetRecord): level, species, held item, -, four moves, PP Ups, happiness,
 // five big-endian stat exp words (HP, Attack, Defense, Speed, Special) and the big-endian DVs (Attack, Defense, Speed,
 // Special nibbles). The Rival's own Pokémon set the "comparable" values: round 1 Ho-Oh and Lugia have 50000 stat exp
 // (65535 Speed), DVs 6/7/7/7; round 2 all three have 65535 stat exp and 15/15/15/15 DVs.

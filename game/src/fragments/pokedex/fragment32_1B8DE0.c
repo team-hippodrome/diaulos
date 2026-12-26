@@ -5,7 +5,7 @@
 #include "63CF0.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-s32 func_80001FF0(void);
+s32 Display_GetRefreshRate(void);
 
 
 
@@ -44,17 +44,17 @@ s32 func_88307AD0(s32 list, s8 offset) {
 }
 
 extern s32 func_88307AD0(s32, s8);
-// PORT: func_8004C874 is declared in port_types.h
-extern char *func_80063270(u8);
+// PORT: Text_GetString is declared in port_types.h
+extern char *Type_GetName(u8);
 u8 *func_88307BCC(s32 arg0, u8 arg1) {
     s32 value = func_88307AD0(arg0, arg1);
     s8 narrowed = value;
     void *result; // PORT: a pointer (was 32-bit)
 
     if (value == -1) {
-        result = func_8004C874(0x28, 0x24);
+        result = Text_GetString(0x28, 0x24);
     } else {
-        result = func_80063270(narrowed);
+        result = Type_GetName(narrowed);
     }
     return result;
 }
@@ -71,8 +71,8 @@ void func_88307C2C(void)
   f32 var_fv0_2;
   f32 new_var2;
   int new_var3;
-  sp30 = func_80001FF0();
-  if ((1800.0f / ((f32) func_80001FF0())) > 0.0f)
+  sp30 = Display_GetRefreshRate();
+  if ((1800.0f / ((f32) Display_GetRefreshRate())) > 0.0f)
   {
     var_fv0 = 0.5f;
   }
@@ -82,8 +82,8 @@ void func_88307C2C(void)
   }
   new_var4 = 1800.0f / ((f32) sp30);
   func_880024FC(&D_88308ED0[0], &gPokedexTypeSel[0], 0x11, 0x8C, (s32) (var_fv0 + new_var4), 0xA, 0x300, 0xE, 0x4B);
-  sp30 = func_80001FF0();
-  if (new_var3 = (1800.0f / (new_var2 = (f32) func_80001FF0())) > 0.0f)
+  sp30 = Display_GetRefreshRate();
+  if (new_var3 = (1800.0f / (new_var2 = (f32) Display_GetRefreshRate())) > 0.0f)
   {
     var_fv0_2 = 0.5f;
   }
@@ -109,7 +109,7 @@ void func_88307DA4(void) {
 
 
 extern void Gfx_SetScissorRect(Gfx **, s16, s16, s16, s16);
-extern void func_80049064(s32 x, s32 y, s32 mode, const char *text);// PORT: as defined in game/src/47580.c
+extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char *text);// PORT: as defined in game/src/47580.c
 extern void func_88000510(u8 *, s8);
 extern s32 func_88307AD0(s32, s8);
 void func_88307DE8(void) {
@@ -127,8 +127,8 @@ void func_88307DE8(void) {
         count = (node->phase == 0) ? 1 : 2;
         for (j = 0, x = 461; j != count; j++, x += 140) {
             func_88000510(color, func_88307AD0(i, j));
-            func_8004972C(color[0], color[1], color[2], 255);
-            func_80049064(x - node->phase, y, 1, func_88307BCC(i, j));
+            Font_SetEnvColor(color[0], color[1], color[2], 255);
+            Font_DrawAlignedText(x - node->phase, y, 1, func_88307BCC(i, j));
         }
     }
     Gfx_SetScissorRect(&D_800D0510, 0, 0, 640, 480);

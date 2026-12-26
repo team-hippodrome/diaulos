@@ -6,7 +6,7 @@
 
 #define EFFECT_TRAP 42
 
-// A side's active Pokémon (D_84195208)
+// A side's active Pokémon (sBattleActiveMons)
 #define FLAGS_D 0xD
 #define FLAGS_F 0xF
 #define FLAGS_10 0x10
@@ -17,8 +17,8 @@
 #define TRAP_TURNS 0x1B
 #define TRAP_MOVE 0x1C
 #define DISABLED_MOVE 0x25
-#define STATUS 0x24 // in the party's row (D_84195200)
-// Its side (D_841951F8)
+#define STATUS 0x24 // in the party's row (sBattleActivePartyMons)
+// Its side (sBattleTeams)
 #define SELECTED_MOVE 1
 #define ACTIVE_SLOT 0xA
 #define SIDE_FLAGS 0xB
@@ -64,7 +64,7 @@ s32 PortRule_ScreensRunOut(void) {
 }
 
 void PortRule_ScreensLeave(s32 side) {
-    if (!PortRule_ScreensRunOut()) D_841951F8[side][SIDE_FLAGS] &= ~SCREENS;
+    if (!PortRule_ScreensRunOut()) sBattleTeams[side][SIDE_FLAGS] &= ~SCREENS;
 }
 
 // After the stat stages, which every Haze clears, and before the stats are worked out again.
@@ -73,18 +73,18 @@ void PortRule_HazeClears(s32 user, s32 target) {
     u8 status;
 
     if (!RULE_IS(MOVES_HAZE, EVERYTHING)) return;
-    status = D_84195200[target][STATUS];
+    status = sBattleActivePartyMons[target][STATUS];
     if (status != 0) {
-        D_84195200[target][STATUS] = 0;
-        func_84136BEC(target, 60, 0); // on screen after 60 frames: Haze's animation has no hit to wait for (0xFFFF)
-        D_84195208[target][FLAGS_D] &= ~1; // Nightmare
+        sBattleActivePartyMons[target][STATUS] = 0;
+        BattleSnapshot_SetPrevSideStatus(target, 60, 0); // on screen after 60 frames: Haze's animation has no hit to wait for (0xFFFF)
+        sBattleActiveMons[target][FLAGS_D] &= ~1; // Nightmare
         if (status & (STATUS_SLEEP | STATUS_FREEZE)) {
-            func_841566D0(target, D_841951F8[target][ACTIVE_SLOT], 0x20); // what the computer remembers of it
-            D_841951F8[target][SELECTED_MOVE] = 0; // too late to act this turn
+            BattleCom_ClearMonTrackedFlag(target, sBattleTeams[target][ACTIVE_SLOT], 0x20); // what the computer remembers of it
+            sBattleTeams[target][SELECTED_MOVE] = 0; // too late to act this turn
         }
     }
     for (side = 0; side < 2; side++) {
-        u8* own = D_84195208[side];
+        u8* own = sBattleActiveMons[side];
         own[FLAGS_F] &= ~0x80; // confusion
         own[CONFUSION_TURNS] = 0;
         own[FLAGS_10] &= ~(1 | 2 | 4 | 0x80); // X Accuracy, Mist, Focus Energy, Leech Seed
@@ -92,7 +92,7 @@ void PortRule_HazeClears(s32 user, s32 target) {
         own[TOXIC_TURNS] = 0;
         own[DISABLE_TURNS] = 0;
         own[DISABLED_MOVE] = 0;
-        D_841951F8[side][SIDE_FLAGS] &= ~SCREENS;
+        sBattleTeams[side][SIDE_FLAGS] &= ~SCREENS;
     }
 }
 
@@ -106,7 +106,7 @@ s32 PortRule_CurseCostShift(void) {
 
 s32 PortRule_RageRaisesAttack(s32 hit_side) {
     if (!RULE_IS(MOVES_RAGE, RAISES_ATTACK) && !RULE_IS(MOVES_RAGE, RAISES_ATTACK_FREELY)) return 0;
-    func_84125EC0(hit_side, 0, 1, 0); // Attack, one stage, up
+    BattleStats_ApplyUnguardedStageChange(hit_side, 0, 1, 0); // Attack, one stage, up
     return 1;
 }
 
@@ -116,10 +116,10 @@ s32 PortRule_RageLocksIn(void) {
 
 // Without PP the user is let go: two Pokémon in a rage that cannot hurt each other would never end the battle.
 static s32 LockedInRage(s32 side) {
-    u8* own = D_84195208[side];
+    u8* own = sBattleActiveMons[side];
     s32 i;
 
-    if (!PortRule_RageLocksIn() || !(own[FLAGS_10] & 0x40) || D_841951F8[side][SELECTED_MOVE] != RAGE) return 0;
+    if (!PortRule_RageLocksIn() || !(own[FLAGS_10] & 0x40) || sBattleTeams[side][SELECTED_MOVE] != RAGE) return 0;
     for (i = 0; i < 4; i++) {
         if (own[5 + i] == RAGE) return (own[9 + i] & 0x3F) != 0;
     }
@@ -130,10 +130,10 @@ static s32 LockedInRage(s32 side) {
 u8 PortRule_TrapTurns(u8 own) {
     s32 roll;
 
-    if (RULE_IS(MOVES_TRAPPING, HURTS_MORE)) return 5 + (func_84125080() & 1); // the last turn only frees it
+    if (RULE_IS(MOVES_TRAPPING, HURTS_MORE)) return 5 + (BattleRng_NextByte() & 1); // the last turn only frees it
     if (PortRule_TrapHurts()) return own;
-    roll = func_84125080() & 3;
-    if (roll >= 2) roll = func_84125080() & 3;
+    roll = BattleRng_NextByte() & 3;
+    if (roll >= 2) roll = BattleRng_NextByte() & 3;
     return roll + 2;
 }
 
@@ -146,25 +146,25 @@ s32 PortRule_TrapDamageShift(s32 own) {
 }
 
 s32 PortRule_TrapKeepsIn(s32 side, s32 turns_left) {
-    if (RULE_IS(MOVES_TRAPPING, HURTS_MORE) && func_84126390(side, GHOST)) return 0;
+    if (RULE_IS(MOVES_TRAPPING, HURTS_MORE) && BattleMon_HasType(side, GHOST)) return 0;
     return turns_left > 0 && PortRule_TrapHurts();
 }
 
 s32 PortRule_TrapHolds(s32 side) {
-    return D_84195208[side][TRAP_TURNS] > 0 && D_841951F8[side][SELECTED_MOVE] != RAPID_SPIN && !PortRule_TrapHurts();
+    return sBattleActiveMons[side][TRAP_TURNS] > 0 && sBattleTeams[side][SELECTED_MOVE] != RAPID_SPIN && !PortRule_TrapHurts();
 }
 
 s32 PortRule_TrapGoesOn(s32 user, s32 effect) {
-    return effect == EFFECT_TRAP && D_84195208[1 - user][TRAP_TURNS] > 0 && !PortRule_TrapHurts();
+    return effect == EFFECT_TRAP && sBattleActiveMons[1 - user][TRAP_TURNS] > 0 && !PortRule_TrapHurts();
 }
 
 void PortRule_TrapEnds(s32 user) {
-    if (!PortRule_TrapHurts()) D_84195208[1 - user][TRAP_TURNS] = 0;
+    if (!PortRule_TrapHurts()) sBattleActiveMons[1 - user][TRAP_TURNS] = 0;
 }
 
 s32 PortRule_UserLockedIn(s32 side) {
-    if (D_84195208[1 - side][TRAP_TURNS] > 0 && !PortRule_TrapHurts()) {
-        D_841951F8[side][SELECTED_MOVE] = D_84195208[1 - side][TRAP_MOVE]; // Metronome may have called it
+    if (sBattleActiveMons[1 - side][TRAP_TURNS] > 0 && !PortRule_TrapHurts()) {
+        sBattleTeams[side][SELECTED_MOVE] = sBattleActiveMons[1 - side][TRAP_MOVE]; // Metronome may have called it
         return 1;
     }
     return LockedInRage(side);
@@ -184,7 +184,7 @@ s32 PortRule_SpikesLaid(s32 side, s32 there) {
 // 1/8, 1/6 and 1/4 of the full HP
 s32 PortRule_SpikesDamage(s32 side, s32 own) {
     if (!RULE_IS(MOVES_SPIKES, THREE_LAYERS) || sSpikes[side] < 2) return own;
-    return ((unk_D_84195200*)D_84195200[side])->unk_28 / (sSpikes[side] == 2 ? 6 : 4);
+    return ((unk_D_84195200*)sBattleActivePartyMons[side])->unk_28 / (sSpikes[side] == 2 ? 6 : 4);
 }
 
 s32 PortRule_SandstormShift(s32 own) {

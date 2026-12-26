@@ -152,7 +152,7 @@ extern "C" void Port_LocalizedTextures_Apply(int file, uint8_t* data) {
         const uint8_t* word = data + 4 + 4 * b.entry;
         uint8_t* header = data + ((uint32_t)word[0] << 24 | word[1] << 16 | word[2] << 8 | word[3]) - 8;
         uint16_t width, height;
-        memcpy(&width, header, 2); // host order (func_8004C8C0 swapped them)
+        memcpy(&width, header, 2); // host order (ResourceManager_LoadTextureFile swapped them)
         memcpy(&height, header + 2, 2);
         const uint8_t format = header[4], size = header[5];
         const bool expected = b.format == kRgba16 ? (format == 0 && size == 2) : (format == 3 && size == 1);

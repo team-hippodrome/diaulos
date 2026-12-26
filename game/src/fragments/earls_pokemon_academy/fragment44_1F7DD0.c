@@ -45,7 +45,7 @@ extern MenuScrollState D_8AF2D258; extern s32 D_8AF26938; void func_8AF09CC8(voi
 
 // PORT: func_8004C54C is declared in port_types.h
 s32 func_8004C594(s32, s32);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 /* PORT: func_8AC05E40 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
@@ -111,12 +111,12 @@ void func_8AF09CF4(void) {
     }
     switch (D_8AF2CB80) {
     case 0:
-        func_8004C54C(0x3D, func_8004C874(0x3B, D_8AF2C9E0 + 0x12));
+        func_8004C54C(0x3D, Text_GetString(0x3B, D_8AF2C9E0 + 0x12));
         UI_TEXT(title)->entry = 0xC4;
         sel = func_8AF01718(D_8AF2BA90[0], D_8AF2C9E0);
         break;
     case 1:
-        func_8004C54C(0x3D, func_8004C874(0xC, D_8AF263C4[D_8AF2C9E2]));
+        func_8004C54C(0x3D, Text_GetString(0xC, D_8AF263C4[D_8AF2C9E2]));
         UI_TEXT(title)->entry = 0xC3;
         sel = func_8AF01718(D_8AF2BAD0, D_8AF2C9E2);
         break;
@@ -209,7 +209,7 @@ void func_8AF0A244(void) {
     y = snapshot->body.grid.cursorRow * snapshot->body.grid.rowStep + snapshot->body.grid.top + snapshot->y - 2;
     func_8AC007B8(snapshot->x, snapshot->y, snapshot->body.grid.width, 260);
     func_8AF02F18(snapshot);
-    func_8004B314(x, y, 88, 68);
+    Ui_DrawGoldCorners(x, y, 88, 68);
     func_8AC00738();
     if (func_8AC0665C((s16 *)&D_8AF2D258, snapshot->body.grid.row) != 0) {
         func_8AC05F00(D_8AF2D168);

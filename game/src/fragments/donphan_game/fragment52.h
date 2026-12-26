@@ -125,10 +125,10 @@ typedef struct DonphanGame {
     /* 0xE0 */ F2684State pool0;            // func_87F0252C(D_87F15B70, ..): the four players' marks
     /* 0xF4 */ MinigameModelSlot slots0[4];
     /* 0x724 */ Fragment64PanelState panel; // func_87F09EBC
-    /* 0x788 */ void *tintA[4];             // func_8004E018(pool, 0x6C, 0, tint) per player
-    /* 0x798 */ void *tintB[4];             // func_8004E018(pool, 0x6C, 1, tint)
-    /* 0x7A8 */ void *model7A8;             // func_8004DF38(pool, 0x71, 0)
-    /* 0x7AC */ void *model7AC;             // func_8004DF38(pool, 0x71, 1)
+    /* 0x788 */ void *tintA[4];             // ModelLibrary_BuildTintedModel(pool, 0x6C, 0, tint) per player
+    /* 0x798 */ void *tintB[4];             // ModelLibrary_BuildTintedModel(pool, 0x6C, 1, tint)
+    /* 0x7A8 */ void *model7A8;             // ModelLibrary_BuildModel(pool, 0x71, 0)
+    /* 0x7AC */ void *model7AC;             // ModelLibrary_BuildModel(pool, 0x71, 1)
     /* 0x7B0 */ void *graph;
     /* 0x7B4 */ void *geo7B4;               // process_geo_layout(D_86409928)
     /* 0x7B8 */ void *geo7B8;               // process_geo_layout(D_8640995C)
@@ -140,8 +140,8 @@ typedef struct DonphanGame {
     /* 0x3348 */ MinigameModelSlot slots3[0x50];
     /* 0xAF08 */ F2684State pool4;
     /* 0xAF1C */ MinigameModelSlot items[4];
-    /* 0xB54C */ Gfx *shadowDisplayList;    // func_87F08E3C(func_8004C990(0x133, 0), 0x0F000000): the shadows (func_86407BF0)
-    /* 0xB550 */ Gfx *displayList;          // func_87F08E3C(func_8004C990(0x96, ..), 0x0F000000)
+    /* 0xB54C */ Gfx *shadowDisplayList;    // func_87F08E3C(ResourceManager_GetTexture(0x133, 0), 0x0F000000): the shadows (func_86407BF0)
+    /* 0xB550 */ Gfx *displayList;          // func_87F08E3C(ResourceManager_GetTexture(0x96, ..), 0x0F000000)
     /* 0xB554 */ unk_func_86409280 pool5;
     /* 0xC8BC */ S1_unk_D_86002F58_004_000 objA;
     /* 0xCA24 */ S1_unk_D_86002F58_004_000 objB;

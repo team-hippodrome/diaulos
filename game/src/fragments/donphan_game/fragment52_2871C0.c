@@ -70,7 +70,7 @@ void func_86408D4C(void)
 
 /* mkdraft:func_86408F84 begin */
 extern Gfx *D_800D0510;
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GeoRender_ApplyMaterialState(void);
 extern u8 D_864095D0[];
 
@@ -101,7 +101,7 @@ void func_86408F84(s32 arg0, s32 arg1) {
                 (_SHIFTL(context->materialAlpha, 0, 8) |
                  ((_SHIFTL(env[1], 16, 8) | _SHIFTL(env[2], 8, 8)) |
                   _SHIFTL(env[0], 24, 8))));
-            gSPSegment(D_800D0510++, 15, func_8004CA60(func_8004C990(384, 0)));
+            gSPSegment(D_800D0510++, 15, Texture_GetData(ResourceManager_GetTexture(384, 0)));
             gSPDisplayList(D_800D0510++, state->displayList);
             GeoRender_ApplyMaterialState();
         }
@@ -109,9 +109,9 @@ void func_86408F84(s32 arg0, s32 arg1) {
 }
 /* mkdraft:func_86408F84 end */
 
-extern s32 func_80037E3C(void *, void *, void *);
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+extern s32 GeoNode_SetCallback(void *, void *, void *);
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 void func_8640912C(unk_func_86409280 *arg0, MinigameModelSlot *arg1) {
     MinigameModelSlot *object;
@@ -123,9 +123,9 @@ void func_8640912C(unk_func_86409280 *arg0, MinigameModelSlot *arg1) {
         object = func_87F025B8(&arg0->pool, (void *)func_86408D4C);
         if (object != NULL) {
             base = &object->model;
-            func_80037E3C(base, (void *)func_86408D00, (void *)object->model.unk_000.unk_14);
-            func_8003F1DC(base);
-            func_8003F114((u8 *)base, 0, -1, arg0->geo);
+            GeoNode_SetCallback(base, (void *)func_86408D00, (void *)object->model.unk_000.unk_14);
+            ModelRenderer_ClearDisplayObject(base);
+            Model_InitDisplayObject((u8 *)base, 0, -1, arg0->geo);
             child = (DonphanRecord12 *)object->model.unk_000.unk_14;
             object->model.unk_0A0.rgba = -0x100;
             object->model.unk_000.unk_02 |= 0x10;
@@ -149,7 +149,7 @@ void func_86409260(void *arg0) { // PORT: arg0 passes through in $a0 (the decomp
     func_87F0277C(arg0);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
@@ -161,11 +161,11 @@ void func_86409280(unk_func_86409280 *arg0, void *arg1) {
     Gfx *dl;
     s32 i;
 
-    func_8004C8C0(384);
+    ResourceManager_LoadTextureFile(384);
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     arg0->geo = process_geo_layout(pool, D_86409840);
     MainPool_FinalizeAllocation(pool);
-    dl = func_87F08E3C(func_8004C990(384, 0), 0x0F000000);
+    dl = func_87F08E3C(ResourceManager_GetTexture(384, 0), 0x0F000000);
     func_87F0252C(arg1, &arg0->pool, arg0->slots, 12);
     for (i = 0; i < 12; i++) {
         arg0->slots[i].model.unk_000.unk_14 = (intptr_t)&arg0->records[i];

@@ -3,27 +3,27 @@
 #include "4F800.h"
 #include "517E0.h"
 #include "4CC20.h"
-extern void* D_8220DA08; // PORT: declaration kept from the port branch (merge)
+extern void* sSceneContext; // PORT: declaration kept from the port branch (merge)
 extern void _bzero(void *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
-void func_82204488(s16*);
+void AreaSelect_ResetMobileFlashState(s16*);
 
 
-/* mkdraft:Fragment17_OptionColorCallback begin */
+/* mkdraft:AreaSelect_OptionTextColorCb begin */
 
-s32 Fragment17_OptionColorCallback(s32 mode, void *node) { // PORT: node is a UiTextNode (fields typed)
+s32 AreaSelect_OptionTextColorCb(s32 mode, void *node) { // PORT: node is a UiTextNode (fields typed)
     s32 visible;
     typedef struct { u32 rgba; } Fragment17OptionColorWord;
 
     s32 index = (s32)(intptr_t)((UiNode *)node)->userData /* PORT: typed */;
-    s32 selection = func_8220AD10();
+    s32 selection = AreaSelect_GetSelectedArea();
 
     switch (mode) {
     case 0:
-        ((Fragment17OptionColorWord *)D_82210610)[index] = *(Fragment17OptionColorWord *)((UiTextNode *)node)->color;
-        ((Fragment17OptionColorWord *)D_82210628)[index] = *(Fragment17OptionColorWord *)((UiTextNode *)node)->color2;
+        ((Fragment17OptionColorWord *)sOptionTextColorCache)[index] = *(Fragment17OptionColorWord *)((UiTextNode *)node)->color;
+        ((Fragment17OptionColorWord *)sOptionTextColor2Cache)[index] = *(Fragment17OptionColorWord *)((UiTextNode *)node)->color2;
         break;
     case 1:
         visible = 1;
@@ -39,8 +39,8 @@ s32 Fragment17_OptionColorCallback(s32 mode, void *node) { // PORT: node is a Ui
         }
         if (visible != 0) {
             if (selection != index) {
-                *(Fragment17OptionColorWord *)((UiTextNode *)node)->color = ((Fragment17OptionColorWord *)D_82210610)[index];
-                *(Fragment17OptionColorWord *)((UiTextNode *)node)->color2 = ((Fragment17OptionColorWord *)D_82210628)[index];
+                *(Fragment17OptionColorWord *)((UiTextNode *)node)->color = ((Fragment17OptionColorWord *)sOptionTextColorCache)[index];
+                *(Fragment17OptionColorWord *)((UiTextNode *)node)->color2 = ((Fragment17OptionColorWord *)sOptionTextColor2Cache)[index];
             } else {
                 ((UiTextNode *)node)->color[0] = 0xFF;
                 ((UiTextNode *)node)->color[1] = 0xFF;
@@ -52,13 +52,13 @@ s32 Fragment17_OptionColorCallback(s32 mode, void *node) { // PORT: node is a Ui
     }
     return 0;
 }
-/* mkdraft:Fragment17_OptionColorCallback end */
+/* mkdraft:AreaSelect_OptionTextColorCb end */
 
 
 // Slide-in offset for an option node: case 0 records the node's base position
 // and resets the offset; case 1 slides it down 0x30 per frame (when
-// func_8220D67C allows) up to 0x1E0 and applies it to the node.
-s32 func_82205C14(s32 arg0, s16 *arg1) {
+// AreaSelect_IsSuspendPromptActive allows) up to 0x1E0 and applies it to the node.
+s32 AreaSelect_MessageWindowSlideCb(s32 arg0, s16 *arg1) {
     static s16 sX;
     static s16 sY;
     static struct { s16 x; s16 y; } sBase;
@@ -72,7 +72,7 @@ s32 func_82205C14(s32 arg0, s16 *arg1) {
         sY = 0;
         break;
     case 1:
-        if (func_8220D67C() != 0 && sY < 0x1E0) {
+        if (AreaSelect_IsSuspendPromptActive() != 0 && sY < 0x1E0) {
             sY += 0x30;
             if (sY >= 0x1E0) {
                 sY = 0x1E0;
@@ -85,17 +85,17 @@ s32 func_82205C14(s32 arg0, s16 *arg1) {
     return 0;
 }
 
-s32 func_82205CE8(s32 arg0, void *arg1) { if (arg0 != 0 && arg0 == 1) { ((UiPanelNode *)arg1)->node.x = D_822105F4; ((UiPanelNode *)arg1)->node.y = D_822105F6; ((UiPanelNode *)arg1)->node.width = D_822105F8; ((UiPanelNode *)arg1)->node.height = D_822105FA; ((UiPanelNode *)arg1)->fillWidth = D_822105FC; ((UiPanelNode *)arg1)->fillHeight = D_822105FE; if (D_822105F0 != 2) { ((UiPanelNode *)arg1)->node.status |= 2; } else { ((UiPanelNode *)arg1)->node.status &= 0xFFFD; } } return 0; }
+s32 AreaSelect_MessageWindowPanelCb(s32 arg0, void *arg1) { if (arg0 != 0 && arg0 == 1) { ((UiPanelNode *)arg1)->node.x = sMessageWindowCurX; ((UiPanelNode *)arg1)->node.y = sMessageWindowCurY; ((UiPanelNode *)arg1)->node.width = sMessageWindowCurW; ((UiPanelNode *)arg1)->node.height = sMessageWindowCurH; ((UiPanelNode *)arg1)->fillWidth = sMessageWindowCurFillW; ((UiPanelNode *)arg1)->fillHeight = sMessageWindowCurFillH; if (sMessageWindowAnimAlias != 2) { ((UiPanelNode *)arg1)->node.status |= 2; } else { ((UiPanelNode *)arg1)->node.status &= 0xFFFD; } } return 0; }
 
-s32 func_82205D78(s32 arg0, void *arg1) {
+s32 AreaSelect_MessageTextCb(s32 arg0, void *arg1) {
     s32 temp_v0;
 
-    temp_v0 = func_8220AD10();
+    temp_v0 = AreaSelect_GetSelectedArea();
     if ((arg0 != 0) && (arg0 == 1)) {
-        if (D_822105F0 == 1) {
+        if (sMessageWindowAnimAlias == 1) {
             ((UiTextNode *)arg1)->node.status |= 2;
             ((UiTextNode *)arg1)->entry =
-                (s16)Port_ReadBE16(D_8220D8D2 + temp_v0 * 0x34); // PORT: D_8220D8D0 rows are big-endian bytes
+                (s16)Port_ReadBE16(sAreaConfigMsgIds + temp_v0 * 0x34); // PORT: sAreaConfigs rows are big-endian bytes
         } else {
             ((UiTextNode *)arg1)->node.status &= 0xFFFD;
         }
@@ -103,21 +103,21 @@ s32 func_82205D78(s32 arg0, void *arg1) {
     return 0;
 }
 
-/* mkdraft:func_82205E04 begin */
+/* mkdraft:AreaSelect_OptionPanelColorCb begin */
 
 
-s32 func_82205E04(s32 mode, void *state) {
+s32 AreaSelect_OptionPanelColorCb(s32 mode, void *state) {
     s32 value;
     s32 index;
     s32 show;
 
     index = ((UiPanelNode *)state)->node.userData;
-    value = func_8220AD10();
+    value = AreaSelect_GetSelectedArea();
     switch (mode) {
     case 0:
-        ((unk_func_82205E04_word *)D_82210648)[index] =
+        ((unk_func_82205E04_word *)sOptionPanelColorCache)[index] =
             *(unk_func_82205E04_word *)&((UiPanelNode *)state)->fillColor;
-        ((unk_func_82205E04_word *)D_82210660)[index] =
+        ((unk_func_82205E04_word *)sOptionPanelColor2Cache)[index] =
             *(unk_func_82205E04_word *)&((UiPanelNode *)state)->fillColor2;
         break;
     case 1:
@@ -137,9 +137,9 @@ s32 func_82205E04(s32 mode, void *state) {
         if (show != 0) {
             if (value != index) {
                 *(unk_func_82205E04_word *)&((UiPanelNode *)state)->fillColor =
-                    ((unk_func_82205E04_word *)D_82210648)[index];
+                    ((unk_func_82205E04_word *)sOptionPanelColorCache)[index];
                 *(unk_func_82205E04_word *)&((UiPanelNode *)state)->fillColor2 =
-                    ((unk_func_82205E04_word *)D_82210660)[index];
+                    ((unk_func_82205E04_word *)sOptionPanelColor2Cache)[index];
             } else {
                 *(u8 *)&((UiPanelNode *)state)->fillColor = 0;
                 ((UiPanelNode *)state)->fillColor[1] = 0x9C;
@@ -153,15 +153,15 @@ s32 func_82205E04(s32 mode, void *state) {
     }
     return 0;
 }
-/* mkdraft:func_82205E04 end */
+/* mkdraft:AreaSelect_OptionPanelColorCb end */
 
-/* mkdraft:func_82205F2C begin */
+/* mkdraft:AreaSelect_GateNodeCb begin */
 
-extern void func_8220510C(void *, s32, s32, s32);
-extern void func_822056C0(void *, s32, s16, s32, s32);
+extern void AreaSelect_DrawGatePortal(void *, s32, s32, s32);
+extern void AreaSelect_DrawGateShutter(void *, s32, s16, s32, s32);
 
 
-s32 func_82205F2C(s32 arg0, u8 *arg1) {
+s32 AreaSelect_GateNodeCb(s32 arg0, u8 *arg1) {
     s32 idx;
     u8 *record;
     s32 pad1[3]; // FAKE: unused; growing the frame from 0x48 to 0x58 bytes also moves counter, flag and
@@ -171,20 +171,20 @@ s32 func_82205F2C(s32 arg0, u8 *arg1) {
     s32 flag;
 
     idx = ((UiImageNode *)arg1)->node.userData;
-    counter = (s16 *)((u8 *)&D_8220EB98 + idx * 24);
+    counter = (s16 *)((u8 *)&sGatePanelStates + idx * 24);
     switch (arg0) {
     case 0:
         *counter = 10;
         ((UiImageNode *)arg1)->renderMode = 0x21;
-        record = D_8220D8D0 + idx * 52 + 0x30; // PORT: pointer arithmetic (was an s32 sum)
+        record = sAreaConfigs + idx * 52 + 0x30; // PORT: pointer arithmetic (was an s32 sum)
         *(u8 *)&((UiImageNode *)arg1)->primColor = record[0];
         ((UiImageNode *)arg1)->primColor[1] = record[1];
         ((UiImageNode *)arg1)->primColor[2] = record[2];
         ((UiImageNode *)arg1)->node.status &= 0xFFFD;
         break;
     case 1:
-        if (D_8220EB82 & 1) {
-            if (func_8220AD10() != idx) {
+        if (sSceneFlags & 1) {
+            if (AreaSelect_GetSelectedArea() != idx) {
                 if (*counter < 10) {
                     *counter = *counter + 1;
                 }
@@ -194,33 +194,33 @@ s32 func_82205F2C(s32 arg0, u8 *arg1) {
                 }
             }
         }
-        func_800504BC(coords);
+        UiTree_GetDrawOrigin(coords);
         coords[0] += ((UiImageNode *)arg1)->node.x;
         coords[1] += ((UiImageNode *)arg1)->node.y;
-        if (func_8220D6AC() == 0 && *counter < 10) {
-            func_8220510C(arg1, idx, coords[0], coords[1]);
+        if (AreaSelect_IsSuspendPromptInteractive() == 0 && *counter < 10) {
+            AreaSelect_DrawGatePortal(arg1, idx, coords[0], coords[1]);
         }
         if (*counter <= 0) {
             break;
         }
-        flag = *(s16 *)((u8 *)((Fragment17SlideState *)D_8220DA08)->unk_20) != 0;
-        if (func_8220D6AC() != 0 && idx == 1) {
+        flag = *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20) != 0;
+        if (AreaSelect_IsSuspendPromptInteractive() != 0 && idx == 1) {
             break;
         }
-        func_822056C0(arg1, idx, coords[0], coords[1], flag);
+        AreaSelect_DrawGateShutter(arg1, idx, coords[0], coords[1], flag);
         break;
     }
     return 0;
 }
-/* mkdraft:func_82205F2C end */
+/* mkdraft:AreaSelect_GateNodeCb end */
 
-s32 func_82206124(s32 arg0, void *arg1) { s32 value; s32 result; value = ((UiNode *)arg1)->userData; result = 0; if (arg0 == 0) goto done; if (arg0 != 1) goto done; switch (D_8220EC38) { case 1: if (value == 0) result = 1; break; case 2: if (value == 1) result = 1; break; default: break; } if (result != 0) ((UiNode *)arg1)->status |= 2; else ((UiNode *)arg1)->status &= 0xFFFD; done: return 0; }
+s32 AreaSelect_SubmenuPageNodeCb(s32 arg0, void *arg1) { s32 value; s32 result; value = ((UiNode *)arg1)->userData; result = 0; if (arg0 == 0) goto done; if (arg0 != 1) goto done; switch (sBattleNowMenuState) { case 1: if (value == 0) result = 1; break; case 2: if (value == 1) result = 1; break; default: break; } if (result != 0) ((UiNode *)arg1)->status |= 2; else ((UiNode *)arg1)->status &= 0xFFFD; done: return 0; }
 
-/* mkdraft:func_822061A8 begin */
+/* mkdraft:AreaSelect_PlayerModeTextNodeCb begin */
 u8 func_800060E8(void);
 
 
-s32 func_822061A8(s32 arg0, void *arg1) {
+s32 AreaSelect_PlayerModeTextNodeCb(s32 arg0, void *arg1) {
     u32 flags;
     // Entry index: indexes both color caches and selects a bit of `flags`.
     s32 index;
@@ -232,23 +232,23 @@ s32 func_822061A8(s32 arg0, void *arg1) {
     flags = func_800060E8();
     switch (arg0) {
     case 0:
-        ((unk_func_822061A8_color *)D_82210678)[index] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color;
-        ((unk_func_822061A8_color *)D_82210680)[index] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2;
+        ((unk_func_822061A8_color *)sPlayerModeColorCache)[index] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color;
+        ((unk_func_822061A8_color *)sPlayerModeColor2Cache)[index] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2;
         break;
     case 1:
-        if (D_8220EC38 == 1) {
+        if (sBattleNowMenuState == 1) {
             bit = ((flags & 0xFF & (1 << index)) != 0);
             if (bit != 0) {
-                // The selected entry (index at +2 of D_8220DA08->[0x20]) is yellow.
-                if (index == *(s16 *)((u8 *)((Fragment17SlideState *)D_8220DA08)->unk_20 + 2)) {
+                // The selected entry (index at +2 of sSceneContext->[0x20]) is yellow.
+                if (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 2)) {
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.r = 0xFF;
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.g = 0xFF;
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.b = 0;
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.a = 0xFF;
                     *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2 = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color;
                 } else {
-                    *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color = ((unk_func_822061A8_color *)D_82210678)[index];
-                    *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2 = ((unk_func_822061A8_color *)D_82210680)[index];
+                    *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color = ((unk_func_822061A8_color *)sPlayerModeColorCache)[index];
+                    *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2 = ((unk_func_822061A8_color *)sPlayerModeColor2Cache)[index];
                 }
             } else {
                 // Entries without a mask bit are gray.
@@ -270,9 +270,9 @@ s32 func_822061A8(s32 arg0, void *arg1) {
     }
     return 0;
 }
-/* mkdraft:func_822061A8 end */
+/* mkdraft:AreaSelect_PlayerModeTextNodeCb end */
 
-s32 func_82206304(s32 arg0, u8 *arg1) {
+s32 AreaSelect_DifficultyTextNodeCb(s32 arg0, u8 *arg1) {
     s32 var_v0;
     s32 var_v1;
 
@@ -280,21 +280,21 @@ s32 func_82206304(s32 arg0, u8 *arg1) {
     var_v1 = 0;
     switch (arg0) {
     case 0:
-        ((unk_func_822061A8_color *)D_82210688)[var_v0] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color;
-        ((unk_func_822061A8_color *)D_82210698)[var_v0] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2;
+        ((unk_func_822061A8_color *)sDifficultyColorCache)[var_v0] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color;
+        ((unk_func_822061A8_color *)sDifficultyColor2Cache)[var_v0] = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2;
         break;
     case 1:
-        if (D_8220EC38 == 2) {
+        if (sBattleNowMenuState == 2) {
             var_v1 = 1;
-            if (var_v0 == *(s16 *)((u8 *)((Fragment17SlideState *)D_8220DA08)->unk_20 + 4)) {
+            if (var_v0 == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 4)) {
                 ((UiTextNode *)arg1)->color[0] = 0xFF; // PORT: typed (a text node)
                 ((UiTextNode *)arg1)->color[1] = 0xFF;
                 ((UiTextNode *)arg1)->color[2] = 0;
                 ((UiTextNode *)arg1)->color[3] = 0xFF;
                 *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2 = *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color;
             } else {
-                *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color = ((unk_func_822061A8_color *)D_82210688)[var_v0];
-                *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2 = ((unk_func_822061A8_color *)D_82210698)[var_v0];
+                *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color = ((unk_func_822061A8_color *)sDifficultyColorCache)[var_v0];
+                *(unk_func_822061A8_color *)&((UiTextNode *)arg1)->color2 = ((unk_func_822061A8_color *)sDifficultyColor2Cache)[var_v0];
             }
         }
         if (var_v1 != 0) {
@@ -307,18 +307,18 @@ s32 func_82206304(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-/* mkdraft:func_82206400 begin */
+/* mkdraft:AreaSelect_PlayerModeIconNodeCb begin */
 u8 func_800060E8(void);
 
-s32 func_82206400(s32 arg0, void *arg1) {
+s32 AreaSelect_PlayerModeIconNodeCb(s32 arg0, void *arg1) {
     u32 mask;
     s32 index = ((UiImageNode *)arg1)->node.userData;
     s32 show = 0;
 
     mask = func_800060E8();
     if ((arg0 != 0) && (arg0 == 1)) {
-        if ((D_8220EC38 == 1) &&
-            (index == *(s16 *)((u8 *)((Fragment17SlideState *)D_8220DA08)->unk_20 + 2))) {
+        if ((sBattleNowMenuState == 1) &&
+            (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 2))) {
             show = 1;
             {
                 s32 bit = ((mask & 0xFF & (1 << index)) != 0);
@@ -339,13 +339,13 @@ s32 func_82206400(s32 arg0, void *arg1) {
     }
     return 0;
 }
-/* mkdraft:func_82206400 end */
+/* mkdraft:AreaSelect_PlayerModeIconNodeCb end */
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern s32 UiAnimationCursor_Step(u8 *);
 
 
-s32 func_822064DC(s32 arg0, void *arg1) {
+s32 AreaSelect_DifficultyIconNodeCb(s32 arg0, void *arg1) {
     s32 show;
     s32 index;
     u16 *texture;
@@ -365,14 +365,14 @@ s32 func_822064DC(s32 arg0, void *arg1) {
         ((UiImageNode *)arg1)->node.status &= 0xFFFD;
         break;
     case 1:
-        if ((D_8220EC38 == 2) &&
-            (index == *(s16 *)((u8 *)((Fragment17SlideState *)D_8220DA08)->unk_20 + 4))) {
+        if ((sBattleNowMenuState == 2) &&
+            (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 4))) {
             show = 1;
         }
         if (show != 0) {
-            texture = (u16 *)func_8004C990(((UiImageNode *)arg1)->archive,
+            texture = (u16 *)ResourceManager_GetTexture(((UiImageNode *)arg1)->archive,
                                            UiAnimationCursor_Step(((UiImageNode *)arg1)->animation));
-            scale = D_8220DBB8[index];
+            scale = sDifficultyIconScales[index];
             if ((texture != NULL) && (scale > 0.0f)) {
                 width = (f32)(u32)texture[0] * scale;
                 draw_width = (s32)(width + ((width > 0.0f) ? 0.5f : -0.5f));
@@ -380,7 +380,7 @@ s32 func_822064DC(s32 arg0, void *arg1) {
                 x = (s32)(texture[0] - draw_width) / 2;
                 y = (s32)(texture[1] - draw_height) / 2;
                 gSPDisplayList(D_800D0510++, D_80094E38);
-                func_8004D1FC((u8 *)texture);
+                Texture_LoadBlock((u8 *)texture);
                 step = 1024.0f / scale;
                 GfxRect_DrawTextured((s16)(((UiImageNode *)arg1)->node.x + x),
                                      (s16)(((UiImageNode *)arg1)->node.y + y),
@@ -395,7 +395,7 @@ s32 func_822064DC(s32 arg0, void *arg1) {
 }
 
 
-void func_822067C4(s32 arg0, void *arg1) {
+void AreaSelect_MobileIconNodeCb(s32 arg0, void *arg1) {
     if ((arg0 != 0) && (arg0 == 1)) {
         if (D_8220EB90 != 0) {
             (((UiNode *)arg1)->status) = (u16) ((((UiNode *)arg1)->status) | 2);
@@ -405,20 +405,20 @@ void func_822067C4(s32 arg0, void *arg1) {
     }
 }
 
-extern void func_82204494(s16 *, UiImageNode *); // PORT: the node rides along in a1 on the N64
-void func_82206804(s32 arg0, void *arg1) { // PORT: takes the node (a UI callback) to pass it on
+extern void AreaSelect_UpdateMobileFlash(s16 *, UiImageNode *); // PORT: the node rides along in a1 on the N64
+void AreaSelect_MobileFlashNodeCb(s32 arg0, void *arg1) { // PORT: takes the node (a UI callback) to pass it on
     switch (arg0) {                                 /* irregular */
     case 0:
-        func_82204488(&D_822105E8);
+        AreaSelect_ResetMobileFlashState(&sMobileFlashStateAlias);
         return;
     case 1:
-        func_82204494(&D_822105E8, arg1);
+        AreaSelect_UpdateMobileFlash(&sMobileFlashStateAlias, arg1);
         return;
     }
 }
 
-/* The 0x18-byte scene record at 0x8220EB80 that func_82206854 clears; the other
- * functions reach its fields through D_8220EB82, D_8220EB88 and D_8220EB90.
+/* The 0x18-byte scene record at 0x8220EB80 that AreaSelect_InitSceneState clears; the other
+ * functions reach its fields through sSceneFlags, sPromptTextNode and D_8220EB90.
  * linker_scripts/us/datamig_bss.ld pins this object's .data there.
  * IDO's assembler gives two stores one lui only when the symbol is defined in
  * this file, and the original uses three symbols: the stores to +0xC and +0x10
@@ -426,20 +426,20 @@ void func_82206804(s32 arg0, void *arg1) { // PORT: takes the node (a UI callbac
  * IDO from loading each address into a base register. */
 
 
-// PORT: the record was static copies here (sSceneHeader, sSceneValue, sScenePair) while every reader uses the lifted
-// D_8220EB80 (s16 mode), D_8220EB82 (flags), D_8220EB84, D_8220EB88 (the title text node) and D_8220EB90: the
+// PORT: the record was static copies here (sSceneHeader, sSceneUnk0C, sMobileUnlockFlags) while every reader uses the lifted
+// sSceneHeaderAlias (s16 mode), sSceneFlags (flags), sSceneExitTimer, sPromptTextNode (the title text node) and D_8220EB90: the
 // clear never reached them. It writes those now (+0x14 is C-owned as D_8220EB94); the word at +0xC has no readers.
-void func_82206854(s32 arg0, s32 arg1, s32 arg2) {
-    D_8220EB80[0] = arg0;
-    D_8220EB82 = 0;
-    D_8220EB84 = 0;
-    D_8220EB88 = NULL;
+void AreaSelect_InitSceneState(s32 arg0, s32 arg1, s32 arg2) {
+    sSceneHeaderAlias[0] = arg0;
+    sSceneFlags = 0;
+    sSceneExitTimer = 0;
+    sPromptTextNode = NULL;
     D_8220EB90 = arg1;
     if ((arg1 != 0) && (arg2 != 0)) {
         D_8220EB90 = 0;
     }
     D_8220EB94 = arg2;
-    func_80054CC4((u8 *)((Fragment17SlideState *)D_8220DA08)->unk_20 + 8, NULL);
+    Save_LoadSuspendRecord((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 8, NULL);
 }
 
 

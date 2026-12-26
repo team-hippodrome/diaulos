@@ -4,7 +4,7 @@
 #include "global.h"
 #include "4EE50.h" // PORT: UiNode
 #include "controller.h"
-#include "4F800.h" // PORT: func_800503A4
+#include "4F800.h" // PORT: UiTree_Draw
 #include "4420.h" // PORT: BinArchive
 #include "port_endian.h"
 #include "47580.h" // PORT: struct FontItemGroup
@@ -359,8 +359,8 @@ extern UiNode *D_8AB12684;
 extern u8 D_8AB12BA8[];
 extern Sprite43Tile D_8AB16508; // copied from one of the D_8AB11060.. templates
 extern UiNode *D_8AB11D00;
-/* RGBA16 preview image handle: set from func_8004D690, passed to func_8AC00F04 (s32). */
-extern void *D_8AB11D08; // PORT: void * (was u32): holds func_8004D690's image
+/* RGBA16 preview image handle: set from ResourceManager_LoadImage, passed to func_8AC00F04 (s32). */
+extern void *D_8AB11D08; // PORT: void * (was u32): holds ResourceManager_LoadImage's image
 /* Flag cleared to 0 in three fragment45 files; fragment45_2251A0.c also reads the word at
    + arg0 * 0x94 through a (u8 *) cast. */
 

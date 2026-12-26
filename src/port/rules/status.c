@@ -14,7 +14,7 @@
 #define STAT_ATTACK 0
 #define STAT_SPEED 2
 
-extern u8 D_841951BD, D_841951BF; // the target, the move
+extern u8 sBattleDefenderSide, sBattleCurrentMoveId; // the target, the move
 
 // The counter goes down before each action, and the Pokémon acts on the turn it reaches 0.
 u8 PortRule_SleepCounter(u8 own) {
@@ -23,13 +23,13 @@ u8 PortRule_SleepCounter(u8 own) {
 
     if (RULE_IS(SLEEP_LENGTH, ONE_TO_THREE_EVEN)) {
         do {
-            roll = func_84125080() & 3;
+            roll = BattleRng_NextByte() & 3;
         } while (roll == 0);
         return roll + 1;
     }
     if (!may_wake_at_once && !RULE_IS(SLEEP_LENGTH, ONE_TO_SIX)) return own;
     do {
-        roll = func_84125080() & 7;
+        roll = BattleRng_NextByte() & 7;
     } while (roll == 0 || (roll == 7 && !may_wake_at_once));
     return may_wake_at_once ? roll : roll + 1;
 }
@@ -50,7 +50,7 @@ u8 PortRule_ThawChance(u8 own) {
 }
 
 s32 PortRule_ThawsBeforeMoving(void) {
-    return RULE_IS(STATUS_THAW, BEFORE_MOVING) && func_84125080() < 51; // 20%
+    return RULE_IS(STATUS_THAW, BEFORE_MOVING) && BattleRng_NextByte() < 51; // 20%
 }
 
 s32 PortRule_ParalysisShift(s32 own) {
@@ -70,12 +70,12 @@ static s32 Powder(u8 move) {
 }
 
 s32 PortRule_StatusMatchup(s32 matchup) {
-    if (RULE_IS(STATUS_TYPE_IMMUNITY, LISTED_AND_MORE) && Powder(D_841951BF) && func_84126390(D_841951BD, GRASS)) return 0;
+    if (RULE_IS(STATUS_TYPE_IMMUNITY, LISTED_AND_MORE) && Powder(sBattleCurrentMoveId) && BattleMon_HasType(sBattleDefenderSide, GRASS)) return 0;
     return matchup < 10 && RULE_IS(STATUS_TYPE_IMMUNITY, RESISTING) ? 0 : matchup;
 }
 
 s32 PortRule_ParalysisMatchup(s32 matchup) {
-    if (RULE_IS(STATUS_TYPE_IMMUNITY, LISTED_AND_MORE) && func_84126390(D_841951BD, ELECTRIC)) return 0;
+    if (RULE_IS(STATUS_TYPE_IMMUNITY, LISTED_AND_MORE) && BattleMon_HasType(sBattleDefenderSide, ELECTRIC)) return 0;
     return PortRule_StatusMatchup(matchup);
 }
 
@@ -83,7 +83,7 @@ s32 PortRule_ParalysisMatchup(s32 matchup) {
 static u8 sBadly[2];
 
 void PortRule_Poisoned(s32 side, s32 toxic) {
-    u8 slot = 1 << D_841951F8[side][ACTIVE_SLOT];
+    u8 slot = 1 << sBattleTeams[side][ACTIVE_SLOT];
 
     if (toxic) sBadly[side] |= slot;
     else sBadly[side] &= ~slot;
@@ -91,10 +91,10 @@ void PortRule_Poisoned(s32 side, s32 toxic) {
 
 void PortRule_PoisonedComesIn(s32 side) {
     if (!RULE_IS(STATUS_TOXIC_SWITCH, STAYS)) return;
-    D_84195208[side][FLAGS_11] &= ~1;
-    if ((D_84195200[side][STATUS] & STATUS_POISON) && (sBadly[side] >> D_841951F8[side][ACTIVE_SLOT] & 1)) {
-        D_84195208[side][FLAGS_11] |= 1;
-        D_84195208[side][TOXIC_TURNS] = 0;
+    sBattleActiveMons[side][FLAGS_11] &= ~1;
+    if ((sBattleActivePartyMons[side][STATUS] & STATUS_POISON) && (sBadly[side] >> sBattleTeams[side][ACTIVE_SLOT] & 1)) {
+        sBattleActiveMons[side][FLAGS_11] |= 1;
+        sBattleActiveMons[side][TOXIC_TURNS] = 0;
     }
 }
 

@@ -35,12 +35,12 @@ typedef struct Fragment34State {
     /* 0x10 */ u8 bufferShown;              // which of decoded[] is drawn
     /* 0x11 */ u8 bufferNext;               // which of decoded[] func_88500D60 fills next
     /* 0x14 */ u8 *decoded[2];              // capacity * 0xC80 bytes each, from the main pool
-    /* 0x1C */ s16 *texture1C;              // func_8004C990(154, 0); [0], [1] = width, height
-    /* 0x20 */ s16 *texture20;              // func_8004C990(241, 0)
-    /* 0x24 */ s16 *texture24;              // func_8004C990(243, 0)
-    /* 0x28 */ s16 *texture28;              // func_8004C990(252, 0)
+    /* 0x1C */ s16 *texture1C;              // ResourceManager_GetTexture(154, 0); [0], [1] = width, height
+    /* 0x20 */ s16 *texture20;              // ResourceManager_GetTexture(241, 0)
+    /* 0x24 */ s16 *texture24;              // ResourceManager_GetTexture(243, 0)
+    /* 0x28 */ s16 *texture28;              // ResourceManager_GetTexture(252, 0)
     /* 0x2C */ u8 capacity;                 // GbSave_GetRecordCapacity(33)
-    /* 0x2D */ u8 unk_2D;                   // 9 or 14 (func_8003514C)
+    /* 0x2D */ u8 unk_2D;                   // 9 or 14 (Game_GetLanguageMode)
     /* 0x2E */ u8 rowCount;                 // rows read after row 0
     /* 0x2F */ u8 listCount;                // non-empty rows listed in list[]
     /* 0x30 */ s8 listSelected;             // driven by listScroll
@@ -53,7 +53,7 @@ typedef struct Fragment34State {
     /* 0x80 */ s32 unk_80;
     /* 0x84 */ s32 unk_84;
     /* 0x88 */ s32 dialogCancel;            // the cancel result of LabPC_OpenMessageDialog (func_88501274)
-    /* 0x8C */ s16 layout[12];              // x positions and widths, two sets by func_8003514C; N64 0x8C..0xA2
+    /* 0x8C */ s16 layout[12];              // x positions and widths, two sets by Game_GetLanguageMode; N64 0x8C..0xA2
 } Fragment34State;
 #define F34_LAYOUT(o) (D_8850D6D0->layout[((o) - 0x8C) / 2]) // PORT: N64 offset 0x8C..0xA2 -> layout[]
 extern Fragment34State *D_8850D6D0;
@@ -299,6 +299,6 @@ extern u8 *D_885229A0; // PORT: untyped (was unk_D_885229A0 *): the block is all
 extern void *D_88523000;
 extern void *D_88523004;
 
-extern GfxImage *D_8852304C; // PORT: a func_800071A4 render target (was s32), C-owned in fragment34_port_globals.c
+extern GfxImage *D_8852304C; // PORT: a GfxImage_Allocate render target (was s32), C-owned in fragment34_port_globals.c
 
 #endif // _FRAGMENT34_H_

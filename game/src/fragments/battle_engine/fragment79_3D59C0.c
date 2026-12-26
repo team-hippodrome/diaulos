@@ -6,20 +6,20 @@
 // Translation unit for the 26-record trail pool (Stadium 1 counterpart:
 // src/fragments/battle_engine/battle_engine_354CD0.c). Its .text starts at 0x84166130 and its
 // .rodata at the 16-byte-aligned 0x8418C8E0; the three zero words that end
-// fragment79_3D4DA0.c's .rodata (after func_84165CC0's constants) pad up to that boundary.
+// fragment79_3D4DA0.c's .rodata (after OwnerAnchoredFourStream_Draw's constants) pad up to that boundary.
 // GS adds a live scalar at 0x0C before the pool node's position.
 //@src/fragments/79/fragment79_3C60B0.c
-extern s16 D_841A4DB4, D_841A4DB2;
+extern s16 sLeafTrailPoolPhase, sLeafTrailPoolFrameCount;
 
 // Unlike Stadium 1's fifty-record pool, GS initializes twenty-six records.
 void TrailEffectPool_Init(void) {
-    TrailPoolRecord* var_v0 = &D_8419F070[0];
-    TrailPoolSample* var_a0;
+    Trail50Effect* var_v0 = &sBattleVfxSharedArena[0];
+    Trail50EffectNode* var_a0;
     s32 i;
     s32 j;
 
-    D_841A4DB4 = 0;
-    D_841A4DB2 = 0;
+    sLeafTrailPoolPhase = 0;
+    sLeafTrailPoolFrameCount = 0;
 
     for (i = 0; i < 26; i++, var_v0++) {
         var_v0->active = 0;
@@ -45,8 +45,8 @@ void TrailEffectPool_Init(void) {
 
 void TrailEffectPool_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9,
                    f32 argA, f32 argB, f32 argC, s16 argD) {
-    TrailPoolRecord* var_v1;
-    TrailPoolSample* var_s0;
+    Trail50Effect* var_v1;
+    Trail50EffectNode* var_s0;
     s32 i;
     s32 j;
     Vec3f sp7C;
@@ -54,11 +54,11 @@ void TrailEffectPool_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32
     Vec3f sp64;
     f32 temp_fv1;
 
-    if (D_841A4DB4 == 2) {
+    if (sLeafTrailPoolPhase == 2) {
         return;
     }
 
-    temp_fv1 = func_84109544() * 0.5f;
+    temp_fv1 = BattleAnim_GetSecondaryOwnerScale() * 0.5f;
 
     sp7C.x = arg0;
     sp7C.y = (80.0f * temp_fv1) + arg1;
@@ -72,7 +72,7 @@ void TrailEffectPool_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32
     sp64.y = temp_fv1 * -2.0;
     sp64.z = 0.0f;
 
-    var_v1 = &D_8419F070[0];
+    var_v1 = &sBattleVfxSharedArena[0];
 
     for (i = 0; i < 26; i++, var_v1++) {
         if (var_v1->active == 0) {
@@ -108,7 +108,7 @@ void TrailEffectPool_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32
     }
 }
 
-void func_8416654C(f32 arg0, f32 *arg1, f32 arg2) {
+void TrailEffectPool_RotateVertexOffset(f32 arg0, f32 *arg1, f32 arg2) {
     f32 sp30[4][4];
     f32 angle = (arg0 * 360.0) / (f64)TWO_PI_F;
     guRotateRPYF(sp30, 90.0f, angle, angle);
@@ -118,11 +118,11 @@ void func_8416654C(f32 arg0, f32 *arg1, f32 arg2) {
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
 
-void func_841665D4(TrailPoolRecord *arg0) {
+void TrailEffectPool_AdvanceNodes(Trail50Effect *arg0) {
     UNUSED f32 pad[5]; // FAKE: unreferenced local slots the frame reserves.
     s32 i;
     f32 wave_scale = arg0->unk014;
-    TrailPoolSample *var_s0 = &arg0->samples[0];
+    Trail50EffectNode *var_s0 = &arg0->samples[0];
     f32 denom;
     f32 dy;
     Vec3f anchor;
@@ -146,7 +146,7 @@ void func_841665D4(TrailPoolRecord *arg0) {
                     if (arg0->unk004 >= 21) {
                         arg0->age = 1;
                         arg0->unk004 = 0;
-                        func_841098FC(&anchor);
+                        BattleAnim_GetTertiaryOwnerTargetPos(&anchor);
                         denom = Math_AbsF32(anchor.x - var_s0->position.x);
                         if (anchor.y < 0.0f) {
                             anchor.y = 0.0f;
@@ -195,33 +195,33 @@ void func_841665D4(TrailPoolRecord *arg0) {
 
 s32 TrailEffectPool_IsComplete(void) {
     s32 i;
-    TrailPoolRecord *stream;
+    Trail50Effect *stream;
     s32 state_flag;
 
-    D_841A4DB2++;
+    sLeafTrailPoolFrameCount++;
     // Setup routines initialize this flag to 0 or 1; its getter returns u32.
     //@src/fragments/79/fragment79_377F80.c
-    state_flag = func_841094EC();
-    if (state_flag == 1 && D_841A4DB4 == 0) {
-        D_841A4DB0 = D_841A4DB2 + 70;
-        D_841A4DB4 = 1;
-    } else if (D_841A4DB4 == 1) {
-        if (D_841A4DB0 - 50 < D_841A4DB2) {
-            D_841A4DB4 = 2;
+    state_flag = BattleAnim_GetImpactPhaseFlag();
+    if (state_flag == 1 && sLeafTrailPoolPhase == 0) {
+        sLeafTrailPoolEndFrame = sLeafTrailPoolFrameCount + 70;
+        sLeafTrailPoolPhase = 1;
+    } else if (sLeafTrailPoolPhase == 1) {
+        if (sLeafTrailPoolEndFrame - 50 < sLeafTrailPoolFrameCount) {
+            sLeafTrailPoolPhase = 2;
         }
-    } else if (D_841A4DB4 == 2) {
-        if (D_841A4DB0 < D_841A4DB2) {
+    } else if (sLeafTrailPoolPhase == 2) {
+        if (sLeafTrailPoolEndFrame < sLeafTrailPoolFrameCount) {
             return -1;
         }
     }
-    stream = &D_8419F070[0];
+    stream = &sBattleVfxSharedArena[0];
     for (i = 0; i < 26; i++, stream++) {
         if (stream->active == 1) {
             stream->unk004++;
             if (stream->age == 1 && stream->unk006 < stream->unk004) {
                 stream->active = 0;
             } else {
-                func_841665D4(stream);
+                TrailEffectPool_AdvanceNodes(stream);
             }
         }
     }
@@ -230,16 +230,16 @@ s32 TrailEffectPool_IsComplete(void) {
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void func_8007D454(void *, f32, f32, f32);
-// Draws the 26 pooled trails with texture D_8418CA20[arg1]: an unk014-scaled marker at each
+// Draws the 26 pooled trails with texture sBattleAnimAssetPointers[arg1]: an unk014-scaled marker at each
 // active record's head sample, then a 20-vertex strip from its 10 samples. Same body as Pokemon
 // Stadium 1 Trail50Effect_Draw (src/fragments/battle_engine/battle_engine_354CD0.c there),
 // which draws 50 records with a fixed, wrapping texture.
-Gfx *func_84166A64(Gfx *arg0, s32 arg1) {
+Gfx *TrailEffectPool_Draw(Gfx *arg0, s32 arg1) {
     s32 i;
     s32 j;
     s32 k;
-    TrailPoolSample *temp_s0;
-    TrailPoolRecord *var_s5;
+    Trail50EffectNode *temp_s0;
+    Trail50Effect *var_s5;
     Vtx *var_s0;
     Vec3f sp184;
     UNUSED s32 pad[15]; // FAKE: unused stack space (also in Stadium 1); sets the frame layout.
@@ -250,10 +250,10 @@ Gfx *func_84166A64(Gfx *arg0, s32 arg1) {
     s16 var_s3;
     f32 tmp;
 
-    gDPLoadTextureBlock(arg0++, D_8418CA20[arg1], G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+    gDPLoadTextureBlock(arg0++, sBattleAnimAssetPointers[arg1], G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_NOMIRROR | G_TX_CLAMP,
                         G_TX_NOMIRROR | G_TX_CLAMP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
 
-    var_s5 = &D_8419F070[0];
+    var_s5 = &sBattleVfxSharedArena[0];
     for (i = 0; i < 26; i++, var_s5++) {
         if (var_s5->active == 1) {
             temp_s0 = &var_s5->samples[0];
@@ -268,7 +268,7 @@ Gfx *func_84166A64(Gfx *arg0, s32 arg1) {
                 guMtxCatL(&spC0, temp_v0, temp_v0);
 
                 gSPMatrix(arg0++, temp_v0, G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
-                gSPDisplayList(arg0++, D_84187CC0);
+                gSPDisplayList(arg0++, sLeafPetalHeadQuadDL);
                 gSPPopMatrix(arg0++, G_MTX_MODELVIEW);
             }
 
@@ -276,7 +276,7 @@ Gfx *func_84166A64(Gfx *arg0, s32 arg1) {
 
             var_s0 = var_s5->vertices;
             for (j = 0; j < 10; j++) {
-                func_8416654C(temp_s0->angle, &sp184.x, temp_s0->scale * tmp);
+                TrailEffectPool_RotateVertexOffset(temp_s0->angle, &sp184.x, temp_s0->scale * tmp);
 
                 var_s3 = temp_s0->position.y + sp184.y;
                 if (var_s3 < 0) {
@@ -292,7 +292,7 @@ Gfx *func_84166A64(Gfx *arg0, s32 arg1) {
                 var_s0->v.cn[3] = temp_s0->alpha;
                 var_s0++;
 
-                func_8416654C(temp_s0->angle + 3.1415927f, &sp184.x, temp_s0->scale * tmp);
+                TrailEffectPool_RotateVertexOffset(temp_s0->angle + 3.1415927f, &sp184.x, temp_s0->scale * tmp);
 
                 var_s3 = temp_s0->position.y + sp184.y;
                 if (var_s3 < 0) {
@@ -313,7 +313,7 @@ Gfx *func_84166A64(Gfx *arg0, s32 arg1) {
 
             var_s0 = var_s5->vertices;
 
-            gSPDisplayList(arg0++, D_84187C30);
+            gSPDisplayList(arg0++, sLeafTrailStripSetupDL);
 
             for (k = 0; k < 9; k++) {
                 gSPVertex(arg0++, var_s0, 4, 0);

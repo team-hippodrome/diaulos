@@ -42,7 +42,7 @@ static u8 Texel(s32 x, s32 y) {
 }
 
 void Port_Fairy_SetColor(u8 alpha) {
-    ParticleGfx_SetPrimColor_fragment79(Port_FairyColor[0], Port_FairyColor[1], Port_FairyColor[2], alpha);
+    BattleUi_SetPrimColor(Port_FairyColor[0], Port_FairyColor[1], Port_FairyColor[2], alpha);
 }
 
 void Port_Fairy_DrawLabel(s16 x, s16 y) {
@@ -50,7 +50,7 @@ void Port_Fairy_DrawLabel(s16 x, s16 y) {
     u8* texels = (u8*)&sLabel[1];
 
     if (sLabel[0] == 0) {
-        const void* fire = func_8004C990(LABEL_FILE, LABEL_FIRE);
+        const void* fire = ResourceManager_GetTexture(LABEL_FILE, LABEL_FIRE);
         s32 i, j;
 
         if (fire == NULL) return;
@@ -65,7 +65,7 @@ void Port_Fairy_DrawLabel(s16 x, s16 y) {
         memcpy(&sLabel[0], fire, 8);
     }
     Port_Fairy_SetColor(0xFF);
-    func_8004D19C(x, y, sLabel, 0, 0);
+    Texture_Draw(x, y, sLabel, 0, 0);
 }
 
 // The menus' pictures of the types, in texture file 0x14C, are 20x20 (16 bits a pixel): one or two letters on a button
@@ -110,7 +110,7 @@ void* Port_Fairy_Icon(void) {
     s32 x, y;
 
     if (sIcon[0] == 0) {
-        const u8* normal = func_8004C990(ICON_FILE, ICON_NORMAL);
+        const u8* normal = ResourceManager_GetTexture(ICON_FILE, ICON_NORMAL);
 
         if (normal == NULL) return NULL;
         for (y = 0; y < ICON_SIZE; y++) {

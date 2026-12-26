@@ -5,7 +5,7 @@
 
 // PORT: the sound effect engine's 16 channel records (12 bytes each). They were D_80090BB8, declared unsized, so the
 // lifted storage was 20 bytes and records 2..15 overwrote the neighbouring globals: the default record D_80090C78,
-// the 15 event slots D_80090C84 (func_80027490 stores each channel's IO port 2 in byte 8 of its record, which landed
+// the 15 event slots D_80090C84 (Audio_UpdateSoundEvents stores each channel's IO port 2 in byte 8 of its record, which landed
 // on an event slot's state byte, so a finished sound was never released and its looping channel script ran on
 // forever), D_80090CFC and the tables after them. File-local storage of the right size; D_80090BBC (the pitch at
 // +4) and D_80090BC1 (the priority at +9) were the same array.
@@ -23,7 +23,7 @@ extern AudioTuneRecord_80026990 D_800918DC[];
    result is mapped into [1.0, base] by dividing by the record's unk_00. */
 
 
-f32 func_80026990(u8 arg0) {
+f32 Audio_GetRandomScale(u8 arg0) {
     u16 value;
     u16 result;
     u16 sum;
@@ -41,12 +41,12 @@ f32 func_80026990(u8 arg0) {
     upper = arg0 >> 2;
     index = upper - 1;
     if (index == 2) {
-        value = func_800194A0() & 0x7FFF;
+        value = AudioThread_NextRandom() & 0x7FFF;
         result = (u16)((D_800918DC[index].unk_00 * value) / 32767);
     } else {
         result = 0;
         sum = 0;
-        value = func_800194A0() & 0x7FFF;
+        value = AudioThread_NextRandom() & 0x7FFF;
         upper = (u16)((D_800918DC[index].unk_02 * value) / 32767);
         /* Add weights while their running total stays under the target. */
         while (sum < upper) {
@@ -56,7 +56,7 @@ f32 func_80026990(u8 arg0) {
             sum += D_80091814[result++];
         }
     }
-    value = func_800194A0() & 0x7FFF;
+    value = AudioThread_NextRandom() & 0x7FFF;
     if (value < 0x3FFF) {
         col = arg0 & 3;
         return (f32)result * (D_800918BC[col][0] - 1.0f) / (f32)D_800918DC[index].unk_00 + 1.0f;
@@ -69,7 +69,7 @@ void Audio_DebugSampleHistogram(u8 mode) {
     s32 i;
     for (i = 0; i < 100; i++) D_800D19A0[i] = 0;
     for (i = 0; i < 1000; i++) {
-        osSyncPrintf("%f\n", (f64)func_80026990(mode));
+        osSyncPrintf("%f\n", (f64)Audio_GetRandomScale(mode));
     }
     for (i = 0; i < 100; i++) {
         osSyncPrintf("%2d : %3d\n", i, D_800D19A0[i]);
@@ -96,14 +96,14 @@ static u16 SfxTable_Channels(u16 sound) {
 void Audio_ProcessChannelEvent(AudioChannelEvent *event, s32 arg1) {
     PackedRecord *entry;
     if (event->slot == 15) {
-        D_800918E8 = func_8002738C(Audio_SetupEventVoice(event, D_800918E8));
+        D_800918E8 = Audio_NextChannelIndex(Audio_SetupEventVoice(event, D_800918E8));
         return;
     }
     entry = &D_80090C84[event->slot];
     if (((u8 *)entry)[6] == 1) {
         switch (((u8 *)entry)[0]) {
         case 1:
-            func_80026ED8(event->slot);
+            Audio_ReleaseEventSlot(event->slot);
             break;
         case 3:
             ((u8 *)entry)[0] = 2;
@@ -131,7 +131,7 @@ void Audio_ProcessChannelEvent(AudioChannelEvent *event, s32 arg1) {
 
 s32 Audio_ConfigureEventChannel(AudioChannelEvent *event, u8 request) {
     u8 channel;
-    func_80026ED8(event->slot);
+    Audio_ReleaseEventSlot(event->slot);
     channel = Audio_SetupEventVoice(event, request);
     ((u8 *)&D_80090C84[event->slot])[1] = channel;
     *(u16 *)((u8 *)&D_80090C84[event->slot] + 4) = event->sound;
@@ -142,11 +142,11 @@ s32 Audio_ConfigureEventChannel(AudioChannelEvent *event, u8 request) {
         ((u8 *)&D_80090C84[event->slot])[0] = 4;
     }
     ((u8 *)&D_80090C84[event->slot])[6] = 1;
-    return func_8002738C(channel);
+    return Audio_NextChannelIndex(channel);
 }
 
-void func_80026ED8(u8 arg0) {
-    func_8001874C(0x06020000 | (((u8 *) &D_80090C84[arg0])[1] << 8), 0);
+void Audio_ReleaseEventSlot(u8 arg0) {
+    AudioThread_QueueCmdS8(0x06020000 | (((u8 *) &D_80090C84[arg0])[1] << 8), 0);
     D_80090C84[arg0] = D_80090CFC;
 }
 
@@ -154,9 +154,9 @@ u8 Audio_SetupEventVoice(AudioChannelEvent *arg0, u8 request) {
     request = (u8)Audio_SelectEventChannel(arg0, request);
     Audio_UpdateEventVoiceParameters(arg0, request, 1);
     ((u8 *)&sSfxChannelRecords[request])[9] = ((u8 *)D_80090D28)[arg0->sound * 16 + 12];
-    func_8001874C(((0x06020000 | (((u32)request & 0xFF) << 8)) | 1), (s8)((u8 *)D_80090D28)[arg0->sound * 16]);
-    func_8001874C((0x06020000 | (((u32)request & 0xFF) << 8)), 1);
-    func_8001874C(((0x06020000 | (((u32)request & 0xFF) << 8)) | 3), (s8)((((u8 *)D_80090D28)[arg0->sound * 16] & 0x80) >> 7));
+    AudioThread_QueueCmdS8(((0x06020000 | (((u32)request & 0xFF) << 8)) | 1), (s8)((u8 *)D_80090D28)[arg0->sound * 16]);
+    AudioThread_QueueCmdS8((0x06020000 | (((u32)request & 0xFF) << 8)), 1);
+    AudioThread_QueueCmdS8(((0x06020000 | (((u32)request & 0xFF) << 8)) | 3), (s8)((((u8 *)D_80090D28)[arg0->sound * 16] & 0x80) >> 7));
     return request;
 }
 
@@ -172,7 +172,7 @@ void Audio_UpdateEventVoiceParameters(void *arg0, u8 channel, u8 reset) {
         *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) = 0.01f;
     }
     if (((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] & 0xF0) {
-        *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) *= func_80026990(((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] >> 4);
+        *(f32 *)((u8 *)(&sSfxChannelRecords[channel]) + 4) *= Audio_GetRandomScale(((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] >> 4);
     }
     if (((u8 *)D_80090D28)[((AudioVoiceParameters *)arg0)->sound * 16 + 13] & 1) {
         if (*((AudioVoiceParameters *)arg0)->pan >= 64) {
@@ -192,7 +192,7 @@ s32 Audio_SelectEventChannel(void *arg0, u8 request) {
     u8 scanned;
     u32 next;
     for (i = 0; i < 16; i++) {
-        ((u8 *)&sSfxChannelRecords[(u32)i])[8] = func_80018C60(2, i, 2);
+        ((u8 *)&sSfxChannelRecords[(u32)i])[8] = AudioThread_GetChannelIO(2, i, 2);
     }
     next = Audio_FindEnabledChannel((AudioChannelMask *)arg0, request, 0);
     request = next;
@@ -210,19 +210,19 @@ s32 Audio_SelectEventChannel(void *arg0, u8 request) {
 
 u8 Audio_FindEnabledChannel(AudioChannelMask *state, u8 channel, u8 advance) {
     if (advance) {
-        channel = func_8002738C(channel);
+        channel = Audio_NextChannelIndex(channel);
     }
     if (!((state->mask >> channel) & 1)) {
         s32 next;
         do {
-            next = func_8002738C(channel);
+            next = Audio_NextChannelIndex(channel);
             channel = next;
         } while (!((state->mask >> next) & 1));
     }
     return channel;
 }
 
-s32 func_8002738C(u8 channel) {
+s32 Audio_NextChannelIndex(u8 channel) {
     if (channel < 0xF) {
         channel++;
     } else {
@@ -246,14 +246,14 @@ u8 Audio_FindLowestPriorityChannel(AudioChannelGroup *state, u8 channel) {
 }
 
 
-void func_80027490(void) {
+void Audio_UpdateSoundEvents(void) {
     u8 i;
     u8 *p;
 
     if ((u8)D_80090BB0 != 0) {
-        func_80027634();
+        Audio_UpdateRampRequest();
         for (i = 0; i < 16; i++) {
-            ((u8 *)&sSfxChannelRecords[i])[8] = func_80018C60(2, i, 2);
+            ((u8 *)&sSfxChannelRecords[i])[8] = AudioThread_GetChannelIO(2, i, 2);
         }
         for (i = 0; i < 15; i++) {
             p = (u8 *)&D_80090C84[i];
@@ -269,7 +269,7 @@ void func_80027490(void) {
                     }
                     /* fallthrough */
                 case 2:
-                    func_80026ED8(i);
+                    Audio_ReleaseEventSlot(i);
                     break;
                 case 0:
                 default:
@@ -293,7 +293,7 @@ u32 func_800275E8(s8 value, SequenceChannel *channel) {
 
 // Consumes the pending mode request and advances a timed sequence of command 0x49 values.
 // A call without a request resets the elapsed ticks and signed command value.
-void func_80027634(void) {
+void Audio_UpdateRampRequest(void) {
     static u16 sAudioRequestTicks = 0;
     static s8 sAudioRequestValue = 0;
     s32 divisor;
@@ -327,7 +327,7 @@ void func_80027634(void) {
         if (sAudioRequestTicks < 450) {
             interval = 450 / divisor;
             if (sAudioRequestTicks % interval == 0) {
-                func_80018728(0x49000000, ++sAudioRequestValue);
+                AudioThread_QueueCmdS32(0x49000000, ++sAudioRequestValue);
             }
             sAudioRequestTicks++;
         }
@@ -338,7 +338,7 @@ void func_80027634(void) {
     D_80090BB4 = 0;
 }
 
-void func_80027774(u16 arg0, u8 arg1) {
+void Audio_PlaySoundWithDuration(u16 arg0, u8 arg1) {
     ResourceContext_80027774 context;
 
     context.resource = D_80090D04;
@@ -348,40 +348,40 @@ void func_80027774(u16 arg0, u8 arg1) {
 }
 
 void func_800277C4(u16 resource_id, u8 mode) {
-    func_8002781C(resource_id, mode, PORT_MISSING_ARG); // PORT: the N64 passed the caller's stale a2
+    Audio_PlaySoundForPlayer(resource_id, mode, PORT_MISSING_ARG); // PORT: the N64 passed the caller's stale a2
 }
 
-void func_800277F0(u16 resource_id, void *context) {
-    func_8002781C(resource_id, 0, context);
+void Audio_PlaySoundWithPan(u16 resource_id, void *context) {
+    Audio_PlaySoundForPlayer(resource_id, 0, context);
 }
 
 // extern void Audio_BuildAndDispatchSoundEvent(u16, u8, ResourceContext_80027774 *); /* PORT: conflicts with 229E0.h; linker alias of Audio_BuildAndDispatchSoundEvent; u8 2nd param = in-place narrowing */
 
-/* include/229E0.h declares func_8002781C variadic so func_800277C4's
+/* include/229E0.h declares Audio_PlaySoundForPlayer variadic so func_800277C4's
  * two-argument call leaves a2 untouched (retail does the same). IDO accepts
  * this fixed three-parameter definition under that variadic prototype; gcc
  * does not, so the host syntax check sees the function under another name.
- * Nothing in this file calls func_8002781C after this definition. */
+ * Nothing in this file calls Audio_PlaySoundForPlayer after this definition. */
 #ifdef CC_CHECK
-#define func_8002781C func_8002781C_cc_check
+#define Audio_PlaySoundForPlayer func_8002781C_cc_check
 #endif
 
 
-void func_8002781C(u16 arg0, u8 arg1, void *arg2) {
+void Audio_PlaySoundForPlayer(u16 arg0, u8 arg1, void *arg2) {
     AudioChannelEvent event;
 
     event.resource = arg2;
     event.scale = 1.0f;
     switch (arg0) {
         case 0xFFF:
-            func_80027E30();
+            Audio_StartSoundEngine();
             return;
         case 0xFFE:
-            func_80027F4C();
+            Audio_StopSoundEngine();
             return;
         case 0xFFD:
-            func_80027F4C();
-            func_80027E30();
+            Audio_StopSoundEngine();
+            Audio_StartSoundEngine();
             return;
         default:
             event.kind = 0;
@@ -419,14 +419,14 @@ void Audio_PlayDefaultSound(u16 id) {
     context.kind = 0;
     context.scale = 1.0f;
     if (id == 0x5F0A) {
-        func_800225C4(5);
+        Audio_FadeOutMusic(5);
     }
     Audio_BuildAndDispatchSoundEvent(id, 0, &context);
 }
 
 extern u16 D_80090D08[], D_80090D10[], D_80090D20[], D_80090D18[];
 
-void func_80027A28(u16 arg0, u8 arg1) {
+void Audio_PlayObjectSound(u16 arg0, u8 arg1) {
  ResourceContext_80027774 context;
  context.kind = 0;
  context.scale = 1.0f;
@@ -501,8 +501,8 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
     if (event->count) Audio_ProcessChannelEvent(event, offset);
 }
 
-/* mkdraft:func_80027E30 begin */
-// func_80027E30 -- MATCHED (byte-identical, full ROM check passes)
+/* mkdraft:Audio_StartSoundEngine begin */
+// Audio_StartSoundEngine -- MATCHED (byte-identical, full ROM check passes)
 //
 // Start the fade, then dispatch command 0x1002xx00 with i in bits 8-15 and a
 // pointer to record i of sSfxChannelRecords for i = 0..15; finish with command
@@ -513,7 +513,7 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
 // t7,s0,0xff` and latch `addiu s0,s0,1; andi s0,s0,0xff; slti at,s0,0x10;
 // bnel at,zero,L; sll t9,s0,2`.
 //
-// The key is the (u32) cast on the address. `func_80018728` is varargs, so the
+// The key is the (u32) cast on the address. `AudioThread_QueueCmdS32` is varargs, so the
 // address is already converted to an integer there; writing it explicitly moves
 // the address expression out of the "pointer argument" path and makes IDO/uopt
 // expand the x12 struct scale in place in a single pseudo (t9):
@@ -527,66 +527,66 @@ void Audio_BuildAndDispatchSoundEvent(u16 encoded, s32 offset, ResourceContext_8
 //
 // Verified with:
 //   .venv/bin/python3 matching_notes/try_candidate.py src/229E0.c \
-//       func_80027E30 <this file>   -> score 0
+//       Audio_StartSoundEngine <this file>   -> score 0
 //   PATH="$PWD/.venv/bin:$PATH" make -j4 rom PYTHON=.venv/bin/python3
 //       -> build/pokestadiumgs-us.z64: OK
 
 
-void func_80027E30(void) {
+void Audio_StartSoundEngine(void) {
     s32 i;
 
-    func_80027F7C();
+    Audio_ResetSoundSlots();
     D_80090BB0 = 1;
-    func_80018728(0x82020900, 0);
-    func_80018704(0x41020000, 0.648f);
+    AudioThread_QueueCmdS32(0x82020900, 0);
+    AudioThread_QueueCmdF32(0x41020000, 0.648f);
     for (i = 0; i < 16; i = (i + 1) & 0xFF) {
         AudioThread_QueueCmdPtr(((u8)i << 8) | 0x10020000, &sSfxChannelRecords[i]); // PORT: pointer data
     }
     AudioThread_QueueCmdPtr(0xE4000000, func_800275E8); // PORT: pointer data
 }
-/* mkdraft:func_80027E30 end */
+/* mkdraft:Audio_StartSoundEngine end */
 
-void func_80027EE0(u16 arg0) {
+void Audio_HandleEngineCommand(u16 arg0) {
     switch (arg0) {
         case 0xFFF:
-            func_80027E30();
+            Audio_StartSoundEngine();
             return;
         case 0xFFE:
-            func_80027F4C();
+            Audio_StopSoundEngine();
             return;
         case 0xFFD:
-            func_80027F4C();
-            func_80027E30();
+            Audio_StopSoundEngine();
+            Audio_StartSoundEngine();
             return;
         default:
             return;
     }
 }
 
-void func_80027F4C(void) {
-    func_80018728(0x83020000U, 0x14);
-    func_80027F7C();
+void Audio_StopSoundEngine(void) {
+    AudioThread_QueueCmdS32(0x83020000U, 0x14);
+    Audio_ResetSoundSlots();
     D_80090BB0 = 0;
 }
 
-void func_80027F7C(void) { u8 i; u8 j; for (i = 0; i < 15; i++) { D_80090C84[i] = D_80090CFC; } for (j = 0; j < 16; j++) { sSfxChannelRecords[j] = D_80090C78; } }
+void Audio_ResetSoundSlots(void) { u8 i; u8 j; for (i = 0; i < 15; i++) { D_80090C84[i] = D_80090CFC; } for (j = 0; j < 16; j++) { sSfxChannelRecords[j] = D_80090C78; } }
 
-void func_80028014(void) {
-    func_80027EE0(0xFFD);
+void Audio_PauseSfxAndMuteMusic(void) {
+    Audio_HandleEngineCommand(0xFFD);
     Audio_PlayDefaultSound(0xCF07);
     if (D_8011F300 == 0x5C) {
-        func_80018728(0x83000000U, 0x1E);
+        AudioThread_QueueCmdS32(0x83000000U, 0x1E);
         return;
     }
-    func_80018728(0xF1000000U, 0);
+    AudioThread_QueueCmdS32(0xF1000000U, 0);
 }
 
-// The song sequence player 0 plays (its sequence id - 0x27, the song numbers func_80021ED8 takes), or 0 if it is off.
+// The song sequence player 0 plays (its sequence id - 0x27, the song numbers Audio_PlayMusic takes), or 0 if it is off.
 // PORT: through the host AudioContext (was gAudioContext's N64 offsets: 0x346C = seqPlayers[0], whose first word's top
 // bit is `enabled`, and 0x3470 = its seqId). Read at those offsets on the host, it never named the playing song, so the
 // Mini-Game Park (func_87E00360: play song 0x48 unless it already plays) restarted its song on every return from a
 // game's instructions screen.
-s32 func_8002806C(void) {
+s32 Audio_GetCurrentBgmId(void) {
     SequencePlayer *player = &gAudioContext.seqPlayers[0];
 
     if (!player->enabled) {
@@ -595,21 +595,21 @@ s32 func_8002806C(void) {
     return player->seqId - 0x27;
 }
 
-void func_8002809C(void) {
-    func_80018728(0xF2000000, 0);
+void Audio_UnmuteMusic(void) {
+    AudioThread_QueueCmdS32(0xF2000000, 0);
 }
 
-void func_800280C0(void) {
-    func_80027EE0(0xFFE);
-    func_80018728(0x4B000000U, 1);
+void Audio_SuspendSfxAndMusic(void) {
+    Audio_HandleEngineCommand(0xFFE);
+    AudioThread_QueueCmdS32(0x4B000000U, 1);
 }
 
-void func_800280EC(void) {
-    func_80027EE0(0xFFF);
-    func_80018728(0x4C000000U, 1);
+void Audio_ResumeSfxAndMusic(void) {
+    Audio_HandleEngineCommand(0xFFF);
+    AudioThread_QueueCmdS32(0x4C000000U, 1);
 }
 
-void func_80028118(u8 arg0) {
+void Audio_RequestTempoRamp(u8 arg0) {
     D_80090BB4 = arg0 + 1;
 }
 

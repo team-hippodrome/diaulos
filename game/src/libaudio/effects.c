@@ -6,7 +6,7 @@
 #include "../../src/port/DiaulosPort.h" // PORT: Port_SoundPartGainQ15
 
 // Same code as Majora's Mask AudioScript_SequenceChannelProcessSound (six layers in Stadium 2).
-void AudioChannel_Update(SequenceChannel *channel, s32 recalculateVolume, s32 applyBend) {
+void AudioScript_SequenceChannelProcessSound(SequenceChannel *channel, s32 recalculateVolume, s32 applyBend) {
     s32 i;
     f32 channelVolume;
     f32 chanFreqScale;
@@ -70,8 +70,8 @@ void AudioChannel_Update(SequenceChannel *channel, s32 recalculateVolume, s32 ap
 
 // PORT: the launcher's Music / Sound effects / Voices sliders (plethron stadion_bugfix_ref 137a), as a Q15 gain for
 // a sequence player. What each player plays: 0 the songs (title, battle themes); 2 the songs and jingles
-// func_80023A3C picks through player 2's IO port (the intro song); 1 the effects (sequence 0); 3 the Pokemon's
-// voices synced to their animations (func_80024974, per-species cue banks); 4 the announcer and the cries
+// Audio_PlayBattleSfx picks through player 2's IO port (the intro song); 1 the effects (sequence 0); 3 the Pokemon's
+// voices synced to their animations (Audio_PlayVoiceCue, per-species cue banks); 4 the announcer and the cries
 // (Audio_QueueDeferredSound; Audio_UpdateCommandQueue waits for player 4); 5 the enhancements' menu sounds.
 // *changed: the gain differs from the one this player last used.
 static s32 Port_SeqPlayerGainQ15(SequencePlayer *seqPlayer, s32 *changed) {
@@ -95,7 +95,7 @@ static s32 Port_SeqPlayerGainQ15(SequencePlayer *seqPlayer, s32 *changed) {
 }
 
 // Same code as Majora's Mask AudioScript_SequencePlayerProcessSound.
-void AudioSequence_Update(SequencePlayer *seqPlayer) {
+void AudioScript_SequencePlayerProcessSound(SequencePlayer *seqPlayer) {
     s32 i;
     s32 gain;
     s32 changed;
@@ -111,12 +111,12 @@ void AudioSequence_Update(SequencePlayer *seqPlayer) {
         }
         seqPlayer->fadeTimer--;
         if ((seqPlayer->fadeTimer == 0) && (seqPlayer->state == 2)) { // SEQPLAYER_STATE_FADE_OUT
-            AudioSequence_Disable(seqPlayer);
+            AudioScript_SequencePlayerDisable(seqPlayer);
             return;
         }
     }
 
-    // PORT: the slider gain scales the fade volume, which AudioChannel_Update squares (amplitude = slider^2, as
+    // PORT: the slider gain scales the fade volume, which AudioScript_SequenceChannelProcessSound squares (amplitude = slider^2, as
     // Master). At 100 % nothing changes. Moving a slider recomputes the channels' volumes.
     gain = Port_SeqPlayerGainQ15(seqPlayer, &changed);
     if (changed) {
@@ -131,14 +131,14 @@ void AudioSequence_Update(SequencePlayer *seqPlayer) {
 
     for (i = 0; i < 16; i++) {
         if (seqPlayer->channels[i]->enabled == TRUE) {
-            AudioChannel_Update(seqPlayer->channels[i], seqPlayer->recalculateVolume, seqPlayer->applyBend);
+            AudioScript_SequenceChannelProcessSound(seqPlayer->channels[i], seqPlayer->recalculateVolume, seqPlayer->applyBend);
         }
     }
     seqPlayer->recalculateVolume = FALSE;
 }
 
 // Same code as Majora's Mask AudioEffects_GetPortamentoFreqScale.
-f32 func_8001BA28(Portamento *portamento) {
+f32 AudioEffects_UpdatePortamento(Portamento *portamento) {
     u32 loResCur;
     f32 portamentoFreq;
 
@@ -153,7 +153,7 @@ f32 func_8001BA28(Portamento *portamento) {
 }
 
 // Same code as Majora's Mask AudioEffects_GetVibratoPitchChange.
-s16 func_8001BA84(VibratoState *vib) {
+s16 AudioEffects_GetVibratoPitchChange(VibratoState *vib) {
     s32 index;
 
     vib->time += (s32)vib->rate;
@@ -162,7 +162,7 @@ s16 func_8001BA84(VibratoState *vib) {
 }
 
 // Same code as Majora's Mask AudioEffects_GetVibratoFreqScale.
-f32 AudioVibrato_Update(VibratoState *vib) {
+f32 AudioEffects_UpdateVibrato(VibratoState *vib) {
     static f32 D_80130510 = 0.0f; // unused in MM too
     static s32 D_80130514 = 0;
     f32 pitchChange;
@@ -209,24 +209,24 @@ f32 AudioVibrato_Update(VibratoState *vib) {
         return 1.0f;
     }
 
-    pitchChange = func_8001BA84(vib);
+    pitchChange = AudioEffects_GetVibratoPitchChange(vib);
     depth = vib->depth / 4096.0f;
     result = 65536.0f / (65536.0f + pitchChange * depth);
     return result;
 }
 
 // Same code as Majora's Mask AudioEffects_UpdatePortamentoAndVibrato.
-void func_8001BCA4(Note *note) {
+void AudioEffects_UpdatePortamentoAndVibrato(Note *note) {
     if (note->playbackState.portamento.mode != 0) {
-        note->playbackState.portamentoFreqScale = func_8001BA28(&note->playbackState.portamento);
+        note->playbackState.portamentoFreqScale = AudioEffects_UpdatePortamento(&note->playbackState.portamento);
     }
     if (note->playbackState.vibratoState.active) {
-        note->playbackState.vibratoFreqScale = AudioVibrato_Update(&note->playbackState.vibratoState);
+        note->playbackState.vibratoFreqScale = AudioEffects_UpdateVibrato(&note->playbackState.vibratoState);
     }
 }
 
 // Same code as Majora's Mask AudioEffects_InitVibrato.
-void AudioVibrato_Init(Note *note) {
+void AudioEffects_InitVibrato(Note *note) {
     VibratoState *vib = &note->playbackState.vibratoState;
     VibratoSubStruct *subVib;
 
@@ -257,13 +257,13 @@ void AudioVibrato_Init(Note *note) {
 }
 
 // Same code as Majora's Mask AudioEffects_InitPortamento.
-void func_8001BDF0(Note *note) {
+void AudioEffects_InitPortamento(Note *note) {
     note->playbackState.portamentoFreqScale = 1.0f;
     note->playbackState.portamento = note->playbackState.parentLayer->portamento;
 }
 
 // Same code as Majora's Mask AudioEffects_InitAdsr, which also clears the velocity and fade-out rate.
-void func_8001BE1C(AdsrState *adsr, EnvelopePoint *envelope, s16 *volOut) {
+void AudioEffects_InitAdsr(AdsrState *adsr, EnvelopePoint *envelope, s16 *volOut) {
     (void)volOut;
     adsr->action.asByte = 0;
     adsr->delay = 0;
@@ -276,7 +276,7 @@ void func_8001BE1C(AdsrState *adsr, EnvelopePoint *envelope, s16 *volOut) {
 
 // Same code as Majora's Mask AudioEffects_UpdateAdsr, with Stadium 2's -4 envelope command (a starting level: the
 // "hang" flag is set and the point's value becomes startLevel).
-f32 AudioAdsr_Update(AdsrState *adsr) {
+f32 AudioEffects_UpdateAdsr(AdsrState *adsr) {
     u8 status = adsr->action.s.status;
 
     switch (status) {

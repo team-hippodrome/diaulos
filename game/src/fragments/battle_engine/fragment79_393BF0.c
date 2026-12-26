@@ -2,8 +2,8 @@
 #include "fragment79.h"
 
 
-void func_84124360(s32 *arg0, u8 arg1, u8 arg2) {
-    u8 *entry = D_84185400;
+void BattleDamage_ApplyWeatherModifier(s32 *arg0, u8 arg1, u8 arg2) {
+    u8 *entry = sWeatherTypeDamageModifiers;
     if (*arg0 == 0) return;
     while (entry[0] != 0xFF) {
         if (arg1 == entry[0] && arg2 == entry[1]) {

@@ -42,6 +42,6 @@ typedef struct {
 struct Sample;
 void *Audio_RenderNextBuffer(struct Sample *sample, s32 samples, s8 initialize, s32 noteIndex);
 void Audio_InitializeBufferMemory(void *buffer);
-void func_80026068(u32 arg0);
+void Audio_PlayGbCry(u32 arg0);
 
 #endif // _269B0_H_

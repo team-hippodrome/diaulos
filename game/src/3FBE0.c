@@ -13,24 +13,24 @@ void ModelRenderer_InitDisplayRoots(void) {
 }
 
 // PORT: the model object is a host pointer (was s32); field accesses typed
-void func_8003F018(S1_unk_D_86002F58_004_000 *arg0) {
-    func_8003F03C(arg0, D_80126420);
+void ModelRenderer_AttachDisplayObject(S1_unk_D_86002F58_004_000 *arg0) {
+    ModelRenderer_AttachDisplayObjectTo(arg0, D_80126420);
 }
 
-void func_8003F03C(S1_unk_D_86002F58_004_000 *arg0, void *arg1) {
+void ModelRenderer_AttachDisplayObjectTo(S1_unk_D_86002F58_004_000 *arg0, void *arg1) {
     GeoNode_CreateModelPart(NULL, arg0, -1, &D_800948D0, &D_800948DC, &D_800948E4);
-    func_80038F8C(arg1, arg0);
+    GraphNode_AppendChild(arg1, arg0);
     arg0->unk_000.unk_01 &= ~1;
 }
 
 void ModelRenderer_AttachSecondaryDisplayObject(void *arg0) {
     GeoNode_CreateModelPart(NULL, arg0, 0, &D_800948D0, &D_800948DC, &D_800948E4);
-    func_80038F8C(&D_80126438, arg0);
+    GraphNode_AppendChild(&D_80126438, arg0);
     ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_01 &= ~1; // PORT: typed (was a raw +1 byte)
 }
 
-void func_8003F114(u8 *node, s16 animation, s16 model, void *data) {
-    func_80038F8C(node, data);
+void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data) {
+    GraphNode_AppendChild(node, data);
     MtxF_Identity((f32 *)&((S1_unk_D_86002F58_004_000 *)node)->unk_060.mf);
     ((S1_unk_D_86002F58_004_000 *)node)->animType = animation;
     ((S1_unk_D_86002F58_004_000 *)node)->modelId = model;
@@ -49,11 +49,11 @@ void func_8003F114(u8 *node, s16 animation, s16 model, void *data) {
     ((S1_unk_D_86002F58_004_000 *)node)->unk_054.unk_00 = -1;
     ((S1_unk_D_86002F58_004_000 *)node)->unk_054.unk_04 = NULL;
     ((S1_unk_D_86002F58_004_000 *)node)->unk_000.unk_02 &= ~8;
-    if (model >= 0) func_8007074C(node);
+    if (model >= 0) ModelRenderer_ResetModelState(node);
     func_8006D430(node); // PORT: a pointer (was cast to s32)
 }
 
-void func_8003F1DC(void *arg0) {
+void ModelRenderer_ClearDisplayObject(void *arg0) {
     func_8006D438(arg0);
     ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_0C = NULL; // PORT: typed (was a raw s32 store at +0xC)
     ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_01 &= ~1;
@@ -78,12 +78,12 @@ static void *Port_SceneAnimationBank(void *assetArg, s32 arg) {
         if (arg == 0 && Port_SceneModelOf(asset->entry) != NULL) {
             return Port_SceneModelOf(asset->entry);
         }
-        return (void *)func_80003240(Port_CallBlobEntry(asset->entry, arg, 0));
+        return (void *)Util_ConvertAddrToVirtAddr(Port_CallBlobEntry(asset->entry, arg, 0));
     }
     return ((SceneAnimationBankGetter)asset->entry)(arg, 0);
 }
 
-// PORT: stores the model blob in a type 0xE node's getAnimationBank slot (N64 +0x2C; func_8004DF38 does it on the N64)
+// PORT: stores the model blob in a type 0xE node's getAnimationBank slot (N64 +0x2C; ModelLibrary_BuildModel does it on the N64)
 void Model_SetAnimationBlob(void *node, void *blob) {
     ((SceneAnimationAsset *)node)->entry = blob;
 }
@@ -127,9 +127,9 @@ s32 ModelAnim_SetResourceAnimation(SceneLoadContext *resource, u8 *object, s32 a
     } else if (animation < bank->transformCount) {
         if (channel->unk_04 != resource->loadedCurve || animation != channel->unk_00) {
             s32 format;
-            format = func_80042ADC((u8 *)bank);
+            format = SceneLoader_GetModelBufferIndex((u8 *)bank);
             if (format >= 0) {
-                if (!func_800422B4(resource, format, *(u16 *)bank, (u16)(uintptr_t)bank->transformTracks[animation]) &&
+                if (!SceneLoader_RequestAnimationLoad(resource, format, *(u16 *)bank, (u16)(uintptr_t)bank->transformTracks[animation]) &&
                     !(resource->pending & 4)) {
                     fprintf(stderr, "[animation-load] rejected model=%u animation=%d format=%d flags=%u pending=%u modelSize=%d capacity=%d curveCapacity=%d\n",
                             *(u16 *)bank, animation, format, resource->flags, resource->pending,
@@ -137,7 +137,7 @@ s32 ModelAnim_SetResourceAnimation(SceneLoadContext *resource, u8 *object, s32 a
                             format < 2 ? resource->animationBufferSizes[format] : 0);
                     return 0; // No request was queued, so there is no completion message to wait for.
                 }
-                func_80042968(resource);
+                SceneLoader_WaitAnimationLoad(resource);
             }
         }
         ModelAnim_BindTransformCurve(object, (s16)animation, resource->loadedCurve, 0x10000);
@@ -161,7 +161,7 @@ s32 ModelAnim_SetEventTrack(void *arg0, s32 arg1) {
     return 0;
 }
 
-void func_8003F454(void *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) { // PORT: a host pointer (was s32)
+void Model_SetFogBlendColor(void *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) { // PORT: a host pointer (was s32)
     // PORT: set by name (Color_SetRGBA wrote the bytes in memory order, which a little-endian Color_RGBA8_u32 reverses)
     Color_RGBA8_u32 *color = &((S1_unk_D_86002F58_004_000 *)arg0)->unk_0A0;
     color->r = arg1 & 0xFF;
@@ -170,7 +170,7 @@ void func_8003F454(void *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) { // PORT:
     color->a = (u8)(s32)arg4;
 }
 
-void func_8003F498(void *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) { // PORT: a host pointer (was s32)
+void Model_SetFogBlendColorAlt(void *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) { // PORT: a host pointer (was s32)
     // PORT: set by name (Color_SetRGBA wrote the bytes in memory order, which a little-endian Color_RGBA8_u32 reverses)
     Color_RGBA8_u32 *color = &((S1_unk_D_86002F58_004_000 *)arg0)->unk_0A0;
     color->r = arg1 & 0xFF;
@@ -179,11 +179,11 @@ void func_8003F498(void *arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) { // PORT:
     color->a = (u8)(s32)arg4;
 }
 
-void func_8003F4DC(u8 *arg0, u8 value) { ((S1_unk_D_86002F58_004_000 *)arg0)->materialAlpha = value; } // PORT: typed (was arg0[0x1D])
+void SceneObject_SetMaterialAlpha(u8 *arg0, u8 value) { ((S1_unk_D_86002F58_004_000 *)arg0)->materialAlpha = value; } // PORT: typed (was arg0[0x1D])
 
-void func_8003F4E8(u8 *arg0, u8 value) { ((S1_unk_D_86002F58_004_000 *)arg0)->textureMode = value; } // PORT: typed (was arg0[0x1C])
+void Model_SetEnvMapMode(u8 *arg0, u8 value) { ((S1_unk_D_86002F58_004_000 *)arg0)->textureMode = value; } // PORT: typed (was arg0[0x1C])
 
-s32 func_8003F4F4(void *arg0, s32 arg1) {
+s32 ModelAnim_GetAnimationRecord(void *arg0, s32 arg1) {
     s32 result = 0;
     void *entry;
     if (arg0 == NULL) arg0 = D_8009491C;
@@ -194,7 +194,7 @@ s32 func_8003F4F4(void *arg0, s32 arg1) {
     return result;
 }
 
-void *func_8003F54C(void *arg0) {
+void *ModelAnim_GetAnimatedModelState(void *arg0) {
     void *result = NULL;
     void *entry;
     void *value;
@@ -203,28 +203,28 @@ void *func_8003F54C(void *arg0) {
     if (entry != NULL) {
         // PORT: the table's word at +0x18 is past SceneProcessedModel's fields: read it from the blob's table
         if (Port_VIsRaw(((SceneAnimationAsset *)entry)->entry)) {
-            const u8 *table = (const u8 *)func_80003240(Port_CallBlobEntry(((SceneAnimationAsset *)entry)->entry, 0, 0));
+            const u8 *table = (const u8 *)Util_ConvertAddrToVirtAddr(Port_CallBlobEntry(((SceneAnimationAsset *)entry)->entry, 0, 0));
             if (table != NULL && Port_ReadBE32(table + 0x18) != 0) {
-                result = (void *)func_80003240(Port_ReadBE32(table + 0x18));
+                result = (void *)Util_ConvertAddrToVirtAddr(Port_ReadBE32(table + 0x18));
             }
         } else {
             value = Port_SceneAnimationBank(entry, 0);
             if (*(void **)((u8 *)value + 0x18) != NULL) {
-                result = (void *)func_80003240((uintptr_t)*(void **)((u8 *)value + 0x18));
+                result = (void *)Util_ConvertAddrToVirtAddr((uintptr_t)*(void **)((u8 *)value + 0x18));
             }
         }
     }
     return result;
 }
 
-/* mkdraft:func_8003F5AC begin */
+/* mkdraft:Model_ComputeNicknameColorVariant begin */
 extern char *func_80060F68(char *arg0, char *arg1);
-extern char *func_800625E0(char *arg0, s32 arg1);
+extern char *Text_CopySpeciesName(char *arg0, s32 arg1);
 
 
 // The tint for a Pokemon's icon: a hue shift from its species, nickname and trainer name. PORT: returns the struct by
 // value; IDO passes the result through a hidden pointer, which the callers' by-value declarations did not.
-ColorAdjustment func_8003F5AC(unk_func_8003F5AC_arg1 *arg1) {
+ColorAdjustment Model_ComputeNicknameColorVariant(unk_func_8003F5AC_arg1 *arg1) {
     char sp50[0x10];
     char sp40[0x10];
     ColorAdjustment sp3C;
@@ -238,10 +238,10 @@ ColorAdjustment func_8003F5AC(unk_func_8003F5AC_arg1 *arg1) {
         sp3C.raw = Port_Gags_GlitchAdjustment();
         return sp3C;
     }
-    sp3A = func_8004B920(arg1->species, 0);
-    sp38 = func_8004B920(arg1->species, 1);
+    sp3A = SpeciesTable_GetNicknameHueLimit(arg1->species, 0);
+    sp38 = SpeciesTable_GetNicknameHueLimit(arg1->species, 1);
     sp3C.raw = 0;
-    func_800625E0((char *)sp50, arg1->species);
+    Text_CopySpeciesName((char *)sp50, arg1->species);
     func_80060F68(sp40, (char *)arg1->unk_34);
     if (arg1->species != 0xEB && HAL_Strcmp((const s8 *)sp40, (const s8 *)sp50) != 0) {
         var_a0 = ((arg1->unk_06 >> 8) & 0xFF) + (arg1->unk_06 & 0xFF);
@@ -264,18 +264,18 @@ ColorAdjustment func_8003F5AC(unk_func_8003F5AC_arg1 *arg1) {
     sp3C.unk_00 = Port_HueShift((const u8 *)arg1, arg1->species, sp3C.unk_00);
     return sp3C;
 }
-/* mkdraft:func_8003F5AC end */
+/* mkdraft:Model_ComputeNicknameColorVariant end */
 
-/* mkdraft:func_8003F6E0 begin */
+/* mkdraft:Model_ComputeNicknameColorForSpecies begin */
 extern char *func_80060F68(char *arg0, char *arg1);
-extern char *func_800625E0(char *arg0, s32 arg1);
+extern char *Text_CopySpeciesName(char *arg0, s32 arg1);
 extern s32 HAL_Strcmp(const s8 *a, const s8 *b);
 
 
-// The same icon tint as func_8003F5AC, with the species given separately: Transform (func_8412B1D4) recolours the
+// The same icon tint as Model_ComputeNicknameColorVariant, with the species given separately: Transform (BattleEffect_ApplyTransform) recolours the
 // user's form with the target's species and the user's own nickname and trainer. Returns the struct by value like
-// func_8003F5AC (IDO passed the result through a hidden pointer in a0; was typed SizeResult).
-ColorAdjustment func_8003F6E0(u8 *arg1, s32 arg2)
+// Model_ComputeNicknameColorVariant (IDO passed the result through a hidden pointer in a0; was typed SizeResult).
+ColorAdjustment Model_ComputeNicknameColorForSpecies(u8 *arg1, s32 arg2)
 {
     char speciesName[16];
     char nickname[16];
@@ -285,14 +285,14 @@ ColorAdjustment func_8003F6E0(u8 *arg1, s32 arg2)
     s8 *storedName;
     s8 *p;
     u8 sum;
-    if (Port_Gags_IsMissingno(arg2)) { // PORT: as in func_8003F5AC
+    if (Port_Gags_IsMissingno(arg2)) { // PORT: as in Model_ComputeNicknameColorVariant
         result.raw = Port_Gags_GlitchAdjustment();
         return result;
     }
-    low = func_8004B920(arg2, 0);
-    high = func_8004B920(arg2, 1);
+    low = SpeciesTable_GetNicknameHueLimit(arg2, 0);
+    high = SpeciesTable_GetNicknameHueLimit(arg2, 1);
     result.raw = 0;
-    func_800625E0((char *)speciesName, arg1[0]);
+    Text_CopySpeciesName((char *)speciesName, arg1[0]);
     storedName = (s8 *)(arg1 + 0x34);
     func_80060F68(nickname, storedName);
     if (arg1[0] != 0xEB && HAL_Strcmp(nickname, speciesName) != 0) {
@@ -309,10 +309,10 @@ ColorAdjustment func_8003F6E0(u8 *arg1, s32 arg2)
     result.unk_00 = Port_HueShift(arg1, arg2, result.unk_00);
     return result;
 }
-/* mkdraft:func_8003F6E0 end */
+/* mkdraft:Model_ComputeNicknameColorForSpecies end */
 
 // PORT: the request is typed (SceneBackgroundRequest; were raw N64 offsets and s32 pointers)
-void func_8003F818(SceneBackgroundRequest *arg0, void *arg1) {
+void SceneLoader_InitResourceListRequest(SceneBackgroundRequest *arg0, void *arg1) {
     _bzero(arg0, sizeof(SceneBackgroundRequest)); // PORT: was 0x10, the N64 size
     arg0->context = arg1;
 }
@@ -323,7 +323,7 @@ void func_8003F864(SceneBackgroundRequest *arg0) { arg0->flags = (u8)(arg0->flag
 
 void PokeIcon_RequestBackgroundForObject(SceneBackgroundRequest *request) {
     if (!(request->flags & 0x40) && (request->flags & 0x80)) {
-        func_800421E0(request->context, request->source, request->background);
+        SceneLoader_RequestResourceListLoad(request->context, request->source, request->background);
         request->flags |= 0x40;
         request->flags &= ~0x10;
         if (request->flags & 0x20) {
@@ -334,15 +334,15 @@ void PokeIcon_RequestBackgroundForObject(SceneBackgroundRequest *request) {
     }
 }
 
-void func_8003F904(SceneBackgroundRequest *arg0) { // PORT: typed (were raw offsets and s32 pointers)
-    if (func_80042808((SceneLoadContext *)arg0->context)) {
+void SceneLoader_PollResourceListRequest(SceneBackgroundRequest *arg0) { // PORT: typed (were raw offsets and s32 pointers)
+    if (SceneLoader_PollResourceListLoad((SceneLoadContext *)arg0->context)) {
         arg0->background = ((SceneLoadContext *)arg0->context)->loadedBackground, arg0->flags = (arg0->flags & ~0xE0), arg0->flags |= 0x10;
     }
 }
 
 s32 func_8003F954(u16 value) { return value % 9; }
 
-s32 func_8003F970(s32 arg0, u16 arg1) {
+s32 Pokemon_GetSmeargleVariant(s32 arg0, u16 arg1) {
     s32 result = 0;
     if (arg0 == 0xEB) {
         result = func_8003F954(arg1);
@@ -353,7 +353,7 @@ s32 func_8003F970(s32 arg0, u16 arg1) {
 s32 SceneObject_SetModelVariant(u8 *object, s32 kind, u16 value) {
     s32 result = 0;
     if (object != NULL) {
-        ((S1_unk_D_86002F58_004_000 *)object)->poolIndex = func_8003F970(kind, value); // PORT: typed (was N64 offset 0xA6)
+        ((S1_unk_D_86002F58_004_000 *)object)->poolIndex = Pokemon_GetSmeargleVariant(kind, value); // PORT: typed (was N64 offset 0xA6)
         result = 1;
     }
     return result;

@@ -68,26 +68,26 @@ s32 func_80064980(u8 arg0) {
 }
 
 
-void func_800649E0(void) {
+void RoomDecor_ClearSpriteList(void) {
     D_80128B50 = 0;
     _bzero(&D_80128B58, 0x80);
 }
 
-void func_80064A10(u8 arg0, u8 arg1) {
+void RoomDecor_AddSprite(u8 arg0, u8 arg1) {
     (&D_80128B58)[(u8)D_80128B50 * 4] = arg0;
     (&D_80128B58)[(u8)D_80128B50 * 4 + 1] = arg1;
     (&D_80128B5A)[(u8)D_80128B50 * 4] = func_80064980(arg1);
     D_80128B50 = (u8)D_80128B50 + 1;
 }
 
-u8 func_80064A7C(u8 arg0)
+u8 RoomDecor_GetSpriteTileOffset(u8 arg0)
 {
  do { register u8 *ptr = &D_80128B58; loop: if ((*ptr) != 0) { if (arg0 == (*ptr)) { return ptr[3]; } ptr += 4; if (ptr != (&D_80128BD8)) { goto loop; } } } while (0);
   return 0;
 }
 
 
-void func_80064AC8(void) {
+void RoomDecor_SortSpritesByClass(void) {
     s32 last_index = 31;
     s32 index;
     unk_func_80064AC8 temporary;
@@ -107,7 +107,7 @@ void func_80064AC8(void) {
     }
 }
 
-void func_80064B84(u8 arg0) {
+void RoomDecor_AssignSpriteTileOffsets(u8 arg0) {
     u8 sum = 0;
     s32 i = 0;
     for (; i != 32; i++) {

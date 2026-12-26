@@ -3,7 +3,7 @@
 #include "enhancements/cheats_battle.h" // PORT: the launcher's battle cheats
 #include "global.h"
 #include "fragment79.h"
-#include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block D_841951F0 points to
+#include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block sBattleContext points to
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
@@ -13,20 +13,20 @@
 // his Pokémon is immune to. Goes into the record of the hit's message, as the game's own reactions do.
 static void PortGlcExtra_AfterHit(s32 immune) {
     s32 attackerSpeaks = 0;
-    s32 entry = Port_GlcExtra_HitComment(((u8 *)D_841951F8[D_841951BC])[0x49B], ((u8 *)D_841951F8[D_841951BD])[0x49B],
-                                         D_841951BF, D_84195208[D_841951BD][1], D_84195208[D_841951BD][2], immune,
+    s32 entry = Port_GlcExtra_HitComment(((u8 *)sBattleTeams[sBattleAttackerSide])[0x49B], ((u8 *)sBattleTeams[sBattleDefenderSide])[0x49B],
+                                         sBattleCurrentMoveId, sBattleActiveMons[sBattleDefenderSide][1], sBattleActiveMons[sBattleDefenderSide][2], immune,
                                          &attackerSpeaks);
     if (entry >= 0) {
-        func_84135C78(attackerSpeaks ? D_841951BC : D_841951BD, -1, 60, entry);
+        BattleSnapshot_SetCurrentDialogue(attackerSpeaks ? sBattleAttackerSide : sBattleDefenderSide, -1, 60, entry);
     }
 }
 #include "moves.h" // PORT: WING_ATTACK/HORN_ATTACK for BattleMove_AnnounceUse
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 char* HAL_Memset(char*, s32, u32);
-s32 func_800636C0(u8, u8);
-u8 func_8006397C(u8);
-u8 func_800639C0(u8);
+s32 Item_BoostsType(u8, u8);
+u8 Pokemon_GetType1(u8);
+u8 Pokemon_GetType2(u8);
 s32 func_80064474(u8, u16);
 
 
@@ -34,7 +34,7 @@ s32 func_80064474(u8, u16);
 const char D_8418AD80[] = "SendFightThread\n";
 
 
-extern AccuracyStageRatio D_8418542C[];
+extern StatStageMultiplier sAccuracyStageMultipliers[];
 // Apply accuracy and inverse evasion stages, flooring each result at one.
 // The u16 working value preserves the retail product and quotient truncations.
 void Battle_ApplyAccuracyEvasionStages(u8 *accuracy, u8 accuracy_stage, u8 evasion_stage) {
@@ -42,15 +42,15 @@ void Battle_ApplyAccuracyEvasionStages(u8 *accuracy, u8 accuracy_stage, u8 evasi
 
     scaled_accuracy = *accuracy;
     u16 before = *accuracy; // PORT
-    scaled_accuracy *= D_8418542C[(u8)(accuracy_stage - 1)].numerator;
-    scaled_accuracy /= D_8418542C[(u8)(accuracy_stage - 1)].denominator;
+    scaled_accuracy *= sAccuracyStageMultipliers[(u8)(accuracy_stage - 1)].numerator;
+    scaled_accuracy /= sAccuracyStageMultipliers[(u8)(accuracy_stage - 1)].denominator;
     scaled_accuracy = PortRule_AccuracyAt(scaled_accuracy, before, accuracy_stage - 1); // PORT: rule: accuracy and evasion
     if (scaled_accuracy == 0) {
         scaled_accuracy = 1;
     }
     before = scaled_accuracy; // PORT
-    scaled_accuracy *= D_8418542C[(u8)(13 - evasion_stage)].numerator;
-    scaled_accuracy /= D_8418542C[(u8)(13 - evasion_stage)].denominator;
+    scaled_accuracy *= sAccuracyStageMultipliers[(u8)(13 - evasion_stage)].numerator;
+    scaled_accuracy /= sAccuracyStageMultipliers[(u8)(13 - evasion_stage)].denominator;
     scaled_accuracy = PortRule_AccuracyAt(scaled_accuracy, before, 13 - evasion_stage); // PORT: rule: accuracy and evasion
     if (scaled_accuracy == 0) {
         scaled_accuracy = 1;
@@ -61,250 +61,250 @@ void Battle_ApplyAccuracyEvasionStages(u8 *accuracy, u8 accuracy_stage, u8 evasi
     *accuracy = scaled_accuracy;
 }
 
-/* mkdraft:Audio_LookupScaledRatio_fragment79 begin */
+/* mkdraft:BattleDamage_ComputeFlailReversalPower begin */
 
-u8 Audio_LookupScaledRatio_fragment79(u16 numerator, u16 denominator) {
+u8 BattleDamage_ComputeFlailReversalPower(u16 numerator, u16 denominator) {
     s32 scaled = (numerator * 48) / denominator;
     s32 index = 0;
     do {
-        if (D_84185448[index * 2] >= scaled) {
+        if (sFlailReversalPowerTable[index * 2] >= scaled) {
             break;
         }
         index++;
-    } while (D_84185454 != &D_84185448[index * 2]);
-    return D_84185448[index * 2 + 1];
+    } while (sPresentOutcomeTable != &sFlailReversalPowerTable[index * 2]);
+    return sFlailReversalPowerTable[index * 2 + 1];
 }
-/* mkdraft:Audio_LookupScaledRatio_fragment79 end */
+/* mkdraft:BattleDamage_ComputeFlailReversalPower end */
 
-extern void func_84134CBC(u8, u8);
-void func_84124594(u8 arg0) {
-    if (D_84195200[arg0][0x24] & 7) {
-        func_84134CBC(arg0, 4);
-    } else if (D_84195200[arg0][0x24] & 0x20) {
-        func_84134CBC(arg0, 2);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+void BattleSnapshot_BuildUserActionFailHeader(u8 arg0) {
+    if (sBattleActivePartyMons[arg0][0x24] & 7) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 4);
+    } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 2);
     } else {
-        func_84134CBC(arg0, 3);
+        BattleSnapshot_BuildCurrentHeader(arg0, 3);
     }
 }
 
-extern void func_84134F78(u8, u8);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-void func_84124604(u8 arg0, u8 arg1) {
-    func_84134DD8(arg1);
-    if (D_84195200[arg0][0x24] & 7) {
-        func_84134CBC(arg0, 0xB);
-    } else if (D_84195200[arg0][0x24] & 0x20) {
-        func_84134CBC(arg0, 0xD);
+extern void BattleSnapshot_SetCurrentSideFlags(u8, u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1) {
+    BattleSnapshot_SetCurrentMoveId(arg1);
+    if (sBattleActivePartyMons[arg0][0x24] & 7) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 0xB);
+    } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 0xD);
     } else {
-        func_84134CBC(arg0, 0xA);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0xA);
     }
-    if (D_841951E6 != 0) {
-        func_84134F78(arg0, 1);
+    if (sBattleSubstituteHitState != 0) {
+        BattleSnapshot_SetCurrentSideFlags(arg0, 1);
     }
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void func_84134E30(s32 arg0);
-extern void func_84134F78(u8 arg0, u8 arg1);
-void func_841246AC(u8 arg0, u8 arg1) {
-    func_84134DD8(arg1);
-    func_84134E30(1);
-    func_84134E7C(0, 1);
-    if (D_84195200[arg0][0x24] & 7) {
-        func_84134CBC(arg0, 0x13);
-    } else if (D_84195200[arg0][0x24] & 0x20) {
-        func_84134CBC(arg0, 0x12);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_SetCurrentSideFlags(u8 arg0, u8 arg1);
+void BattleSnapshot_BuildTargetMissHeader(u8 arg0, u8 arg1) {
+    BattleSnapshot_SetCurrentMoveId(arg1);
+    BattleSnapshot_SetCurrentHitResult(1);
+    BattleSnapshot_SetBookmarkedHitResult(0, 1);
+    if (sBattleActivePartyMons[arg0][0x24] & 7) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x13);
+    } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x12);
     } else {
-        func_84134CBC(arg0, 0x11);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x11);
     }
-    if (D_841951E6 != 0) {
-        func_84134F78(arg0, 1);
+    if (sBattleSubstituteHitState != 0) {
+        BattleSnapshot_SetCurrentSideFlags(arg0, 1);
     }
 }
 
-extern void func_84134DD8(u8);
-void func_84124768(u8 arg0) {
-    func_84134DD8(0xC2);
-    func_84134CBC(arg0, 0x55);
+extern void BattleSnapshot_SetCurrentMoveId(u8);
+void BattleSnapshot_BuildDestinyBondKoHeader(u8 arg0) {
+    BattleSnapshot_SetCurrentMoveId(0xC2);
+    BattleSnapshot_BuildCurrentHeader(arg0, 0x55);
 }
 
-extern u8 D_841951E4;
-extern void func_84136678(u8, s16);
-extern void func_84135B00(u16);
-extern void func_84136218(u8, u8);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
+extern u8 sBattleDisplayCritResult;
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
 // PORT: func_8004C54C is declared in port_types.h
-void func_84124798(u8 arg0) {
+void BattleSnapshot_AppendCritOrOhkoMessage(u8 arg0) {
     u8 other = 1 - arg0;
 
-    switch (D_841951E4) {
+    switch (sBattleDisplayCritResult) {
     case 1:
-        func_84136678(arg0, -1);
-        func_84135B00(41);
-        func_84136218(arg0, 4);
-        func_84136218(other, 3);
-        if (func_841360C0(other, -1, 60, 3, 0) == 0) {
-            func_8004C54C(26, (D_84195200[arg0] + 0x34));
-            func_8004C54C(28, (D_84195200[other] + 0x34));
-            func_841360C0(arg0, -1, 60, 4, 0);
-            func_8004C54C(26, (D_84195200[other] + 0x34));
-            func_8004C54C(28, (D_84195200[arg0] + 0x34));
+        BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+        BattleSnapshot_AppendCurrentText(41);
+        BattleDialogue_ArmEvent(arg0, 4);
+        BattleDialogue_ArmEvent(other, 3);
+        if (BattleSnapshot_TryQueueCurrentDialogue(other, -1, 60, 3, 0) == 0) {
+            func_8004C54C(26, (sBattleActivePartyMons[arg0] + 0x34));
+            func_8004C54C(28, (sBattleActivePartyMons[other] + 0x34));
+            BattleSnapshot_TryQueueCurrentDialogue(arg0, -1, 60, 4, 0);
+            func_8004C54C(26, (sBattleActivePartyMons[other] + 0x34));
+            func_8004C54C(28, (sBattleActivePartyMons[arg0] + 0x34));
         }
         break;
     case 2:
-        func_84136678(arg0, -1);
-        func_84135B00(62);
+        BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+        BattleSnapshot_AppendCurrentText(62);
         break;
     }
 }
 
-extern u8 D_841951E4, D_841951E5;
-extern void func_84136678(u8, s16);
-extern void func_84135B00(u16);
-void func_841248DC(u8 arg0) {
-    if (D_841951E4 != 2) {
-        if (D_841951E5 >= 0xB) {
-            func_84136678(arg0, -1);
-            func_84135B00(0x25);
-        } else if (D_841951E5 < 0xA) {
-            func_84136678(arg0, -1);
-            func_84135B00(0x44);
+extern u8 sBattleDisplayCritResult, sBattleDisplayEffectiveness;
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AppendCurrentText(u16);
+void BattleSnapshot_AppendEffectivenessMessage(u8 arg0) {
+    if (sBattleDisplayCritResult != 2) {
+        if (sBattleDisplayEffectiveness >= 0xB) {
+            BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+            BattleSnapshot_AppendCurrentText(0x25);
+        } else if (sBattleDisplayEffectiveness < 0xA) {
+            BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+            BattleSnapshot_AppendCurrentText(0x44);
             PortGlcExtra_AfterHit(0); // PORT: Earl
         }
     }
 }
 
-extern s32 *func_800635E0(u8);
+extern s32 *Item_GetName(u8);
 // PORT: func_8004C54C is declared in port_types.h
-void func_84124954(u8 arg0) {
-    switch (D_841951E7) {
+void BattleSnapshot_AppendEndureOrBandMessage(u8 arg0) {
+    switch (sBattleSurvivalTrigger) {
     case 1:
-        func_84136678(arg0, -1);
-        func_84135B00(0x62);
+        BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+        BattleSnapshot_AppendCurrentText(0x62);
         break;
     case 2:
-        func_84136678(arg0, -1);
-        func_8004C54C(0x2A, func_800635E0(D_841951C6));
-        func_84135B00(0x86);
+        BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+        func_8004C54C(0x2A, Item_GetName(sBattleDefenderHeldItem));
+        BattleSnapshot_AppendCurrentText(0x86);
         break;
     }
 }
 
-void func_841249D8(u8 arg0) {
-    if (D_841951E6 == 0) return;
-    func_84136678(arg0, -1);
-    func_84135B00(0x7D);
+void BattleSnapshot_AppendSubstituteHitMessage(u8 arg0) {
+    if (sBattleSubstituteHitState == 0) return;
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    BattleSnapshot_AppendCurrentText(0x7D);
 }
 
-extern void func_84136D40(u8);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_84124A14(u8 arg0) {
-    if (D_841951E6 == 2) {
-        func_84136678(arg0, -1);
-        func_84135B00(0x7B);
-        func_84134DD8(D_841951BF);
-        func_84134CBC(arg0, 0x27);
-        func_84136D40(3);
-        BattleRecord_AdvanceWriteSlot();
+extern void BattleSnapshot_BookmarkWriteSlot(u8);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleSnapshot_QueueSubstituteBreak(u8 arg0) {
+    if (sBattleSubstituteHitState == 2) {
+        BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+        BattleSnapshot_AppendCurrentText(0x7B);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x27);
+        BattleSnapshot_BookmarkWriteSlot(3);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern u8 func_80062D20(u8);
-extern void func_84134E30(s32 arg0);
-extern u8 D_841951E5;
-void func_84124A7C(void) {
-    if (D_841951E4 == 1 || D_841951E4 == 2) { func_84134E30(4); func_84134E7C(0, 4); }
-    else if (D_841951E5 >= 0xB) { func_84134E30(3); func_84134E7C(0, 3); }
-    else if (D_841951E5 < 0xA) { func_84134E30(2); func_84134E7C(0, 2); }
-    else { func_84134E30(0); func_84134E7C(0, 0); }
-    if (D_841951BF == 0x14 || D_841951BF == 0x23 || D_841951BF == 0x84) { func_84134E30(5); func_84134E7C(0, 5); }
-    if (func_80062D20(D_841951BF) == 0x75) { func_84134E30(5); func_84134E7C(0, 5); }
+extern u8 Move_GetEffect(u8);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern u8 sBattleDisplayEffectiveness;
+void BattleSnapshot_UpdateCurrentHitResult(void) {
+    if (sBattleDisplayCritResult == 1 || sBattleDisplayCritResult == 2) { BattleSnapshot_SetCurrentHitResult(4); BattleSnapshot_SetBookmarkedHitResult(0, 4); }
+    else if (sBattleDisplayEffectiveness >= 0xB) { BattleSnapshot_SetCurrentHitResult(3); BattleSnapshot_SetBookmarkedHitResult(0, 3); }
+    else if (sBattleDisplayEffectiveness < 0xA) { BattleSnapshot_SetCurrentHitResult(2); BattleSnapshot_SetBookmarkedHitResult(0, 2); }
+    else { BattleSnapshot_SetCurrentHitResult(0); BattleSnapshot_SetBookmarkedHitResult(0, 0); }
+    if (sBattleCurrentMoveId == 0x14 || sBattleCurrentMoveId == 0x23 || sBattleCurrentMoveId == 0x84) { BattleSnapshot_SetCurrentHitResult(5); BattleSnapshot_SetBookmarkedHitResult(0, 5); }
+    if (Move_GetEffect(sBattleCurrentMoveId) == 0x75) { BattleSnapshot_SetCurrentHitResult(5); BattleSnapshot_SetBookmarkedHitResult(0, 5); }
 }
 
-void func_84124BA0(u8 arg0) {
-    if (D_84195200[arg0][0x24] & 7) {
-        func_84134CBC(arg0, 8);
-    } else if (D_84195200[arg0][0x24] & 0x20) {
-        func_84134CBC(arg0, 9);
+void BattleSnapshot_BuildTurnStartHeader(u8 arg0) {
+    if (sBattleActivePartyMons[arg0][0x24] & 7) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 8);
+    } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 9);
     } else {
-        func_84134CBC(arg0, 7);
+        BattleSnapshot_BuildCurrentHeader(arg0, 7);
     }
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-void func_84124C10(u8 arg0) {
-    u8 *ptr = D_84195200[arg0];
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+void BattleSnapshot_BuildSwitchOutHeader(u8 arg0) {
+    u8 *ptr = sBattleActivePartyMons[arg0];
     if (*(u16 *)(ptr + 0x26) == 0) {
-        func_84134CBC(arg0, 0x37);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x37);
     } else if (ptr[0x24] & 7) {
-        func_84134CBC(arg0, 0x1F);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x1F);
     } else if (ptr[0x24] & 0x20) {
-        func_84134CBC(arg0, 0x20);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x20);
     } else {
-        func_84134CBC(arg0, 0x1E);
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x1E);
     }
-    func_84136A9C(arg0, -1, 0, 5);
+    BattleSnapshot_SetCurrentSideChange(arg0, -1, 0, 5);
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-void func_84124CC4(u8 arg0, s32 arg1, s32 arg2) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+void BattleSnapshot_BuildSwitchInHeader(u8 arg0, s32 arg1, s32 arg2) {
     if (arg1 != 0) {
-        if (D_84195200[arg0][0x24] & 7) {
-            func_84134CBC(arg0, 0x2A);
-        } else if (D_84195200[arg0][0x24] & 0x20) {
-            func_84134CBC(arg0, 0x2B);
+        if (sBattleActivePartyMons[arg0][0x24] & 7) {
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x2A);
+        } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x2B);
         } else {
-            func_84134CBC(arg0, 0x29);
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x29);
         }
     } else if (arg2 != 0) {
-        if (D_84195200[arg0][0x24] & 7) {
-            func_84134CBC(arg0, 0x39);
-        } else if (D_84195200[arg0][0x24] & 0x20) {
-            func_84134CBC(arg0, 0x3A);
+        if (sBattleActivePartyMons[arg0][0x24] & 7) {
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x39);
+        } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x3A);
         } else {
-            func_84134CBC(arg0, 0x38);
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x38);
         }
     } else {
-        if (D_84195200[arg0][0x24] & 7) {
-            func_84134CBC(arg0, 0x23);
-        } else if (D_84195200[arg0][0x24] & 0x20) {
-            func_84134CBC(arg0, 0x24);
+        if (sBattleActivePartyMons[arg0][0x24] & 7) {
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x23);
+        } else if (sBattleActivePartyMons[arg0][0x24] & 0x20) {
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x24);
         } else {
-            func_84134CBC(arg0, 0x21);
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x21);
         }
     }
 }
 
-extern void func_84134E30(s32); extern void func_84134E00(u8);
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern u8 D_841951BC;
-void func_84124DEC(u8 arg0) {
-    if (arg0 == D_841951BC) {
-        func_84134CBC(arg0, 0x41);
+extern void BattleSnapshot_SetCurrentHitResult(s32); extern void BattleSnapshot_OrCurrentAnimFlags(u8);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern u8 sBattleAttackerSide;
+void BattleSnapshot_BuildStatChangeHeader(u8 arg0) {
+    if (arg0 == sBattleAttackerSide) {
+        BattleSnapshot_BuildCurrentHeader(arg0, 0x41);
     } else {
-        func_84124604(arg0, D_841951BF);
-        func_84134E00(8);
-        func_84134E30(5);
+        BattleSnapshot_BuildTargetHitHeader(arg0, sBattleCurrentMoveId);
+        BattleSnapshot_OrCurrentAnimFlags(8);
+        BattleSnapshot_SetCurrentHitResult(5);
     }
 }
 
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8004C54C is declared in port_types.h
-void func_84124E44(u8 arg0) {
+void BattleText_BindActiveMonNames(u8 arg0) {
     u8 other;
 
-    func_8004C54C(0x19, func_8004B7A4(D_84195208[arg0][0]));
-    func_8004C54C(0x1A, (D_84195200[arg0] + 0x34));
+    func_8004C54C(0x19, Species_GetName(sBattleActiveMons[arg0][0]));
+    func_8004C54C(0x1A, (sBattleActivePartyMons[arg0] + 0x34));
     other = 1 - arg0;
-    func_8004C54C(0x1B, func_8004B7A4(D_84195208[other][0]));
-    func_8004C54C(0x1C, (D_84195200[other] + 0x34));
+    func_8004C54C(0x1B, Species_GetName(sBattleActiveMons[other][0]));
+    func_8004C54C(0x1C, (sBattleActivePartyMons[other] + 0x34));
 }
 
-s32 func_84124EFC(u8 arg0, u8 *arg1) {
+s32 BattleUtil_IsByteInTerminatedList(u8 arg0, u8 *arg1) {
     while (*arg1 != 0xFF) {
         if (*arg1 == arg0) {
             return 1;
@@ -314,82 +314,82 @@ s32 func_84124EFC(u8 arg0, u8 *arg1) {
     return 0;
 }
 
-static u8 D_84195188[10];
-extern void func_80035700(u32);
-extern u32 func_8003570C(void);
+static u8 sBattleRngBuffer[10];
+extern void Math_SeedLcg(u32);
+extern u32 Math_NextLcg(void);
 void Battle_SeedRandomByteBuffer(u32 seed) {
     s32 i;
     const f32 byte_scale = 255.0f;
 
     osSetIntMask(1);
-    func_80035700(((seed & 0xFFFF0000) >> 16) | ((seed & 0xFFFF) << 16));
+    Math_SeedLcg(((seed & 0xFFFF0000) >> 16) | ((seed & 0xFFFF) << 16));
 
     for (i = 0; i < 10; i++) {
-        D_84195188[i] = (u32)((Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) * byte_scale);
+        sBattleRngBuffer[i] = (u32)((Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) * byte_scale);
     }
 
     osSetIntMask(0x3FFF01);
 }
 
 
-u8 func_84125080(void) {
+u8 BattleRng_NextByte(void) {
     s32 i;
 
-    if (D_84195180 >= 10) {
+    if (sBattleRngBufferIndex >= 10) {
         for (i = 0; i < 10; i++) {
-            D_84195188[i] = D_84195188[i] * 5 + 1;
+            sBattleRngBuffer[i] = sBattleRngBuffer[i] * 5 + 1;
         }
-        D_84195180 = 0;
+        sBattleRngBufferIndex = 0;
     }
-    return D_84195188[D_84195180++];
+    return sBattleRngBuffer[sBattleRngBufferIndex++];
 }
 
-extern u8 D_84195188[];
-u8 func_84125158(u8 arg0) {
-    return D_84195188[arg0];
+extern u8 sBattleRngBuffer[];
+u8 BattleRng_GetBufferByte(u8 arg0) {
+    return sBattleRngBuffer[arg0];
 }
 
-u8 func_84125170(void) {
-    return D_84195180;
+u8 BattleRng_GetBufferIndex(void) {
+    return sBattleRngBufferIndex;
 }
 
-extern u8 func_80063660(u8);
-extern s32 func_84124EFC(u8, u8 *);
-s32 func_8412517C(u8 arg0) {
-    return func_84124EFC((u8)func_80063660(arg0), D_8418549C);
+extern u8 Item_GetEffect(u8);
+extern s32 BattleUtil_IsByteInTerminatedList(u8, u8 *);
+s32 BattleItem_IsConsumableHeldItem(u8 arg0) {
+    return BattleUtil_IsByteInTerminatedList((u8)Item_GetEffect(arg0), sConsumableHeldItemEffects);
 }
 
-u8 func_841251B0(u8 arg0) {
+u8 BattleUtil_SwapByteNibbles(u8 arg0) {
     return (arg0 << 4) | (arg0 >> 4);
 }
 
-extern u8 func_80062D98(u8);
-s32 func_841251CC(u8 arg0) {
-    if (PortRule_MoveIsPhysical(func_80062D98(arg0) < 0x14, arg0)) return 0; // PORT: rule: physical or special
+extern u8 Move_GetType(u8);
+s32 BattleMove_IsSpecialCategory(u8 arg0) {
+    if (PortRule_MoveIsPhysical(Move_GetType(arg0) < 0x14, arg0)) return 0; // PORT: rule: physical or special
     return 1;
 }
 
-extern u8 D_841951D1, D_841951BC, D_841951BD;
-s32 func_84125200(u8 arg0) {
-    if (D_841951D1 == 0) return 1;
+extern u8 sBattleCritFlag, sBattleAttackerSide, sBattleDefenderSide;
+s32 BattleDamage_ShouldUseModifiedStats(u8 arg0) {
+    if (sBattleCritFlag == 0) return 1;
     if (PortRule_CriticalIgnoresAll()) return 0; // PORT: rule: critical hits and stat changes
     if (arg0 == 0) {
-        if (D_84195208[D_841951BD][0x1F] < D_84195208[D_841951BC][0x1E]) return 1;
+        if (sBattleActiveMons[sBattleDefenderSide][0x1F] < sBattleActiveMons[sBattleAttackerSide][0x1E]) return 1;
         return 0;
     }
-    if (D_84195208[D_841951BD][0x22] < D_84195208[D_841951BC][0x21]) return 1;
+    if (sBattleActiveMons[sBattleDefenderSide][0x22] < sBattleActiveMons[sBattleAttackerSide][0x21]) return 1;
     return 0;
 }
 
-extern s8 D_841951C1;
-extern s8 D_841951C2;
-extern u8 D_841951C3;
-extern u8 D_841951BC;
-extern u8 func_80062D98(u8);
-extern u8 func_80062D5C(u8);
-extern u8 func_80062DD4(u8);
-extern u8 func_80062D20(u8);
-extern s32 *func_80062CE0(u8);
+extern s8 sBattleCurrentMoveType;
+extern s8 sBattleCurrentMovePower;
+extern u8 sBattleCurrentMoveEffect;
+extern u8 sBattleAttackerSide;
+extern u8 Move_GetType(u8);
+extern u8 Move_GetPower(u8);
+extern u8 Move_GetAccuracy(u8);
+extern u8 Move_GetEffect(u8);
+extern s32 *Move_GetName(u8);
 // PORT: func_8004C54C is declared in port_types.h
 // Loads move metadata, records its move slot, and selects its effect command stream.
 // The copy includes the 0xFF terminator and is limited to the 30-byte command buffer.
@@ -399,64 +399,64 @@ void Battle_LoadMoveCommandStream(u8 move_id) {
     u8 slot_move;
     s32 i;
     Port_XcheckMoveCommand(move_id);
-    D_841951BF = move_id;
-    D_841951C0 = 0;
-    D_841951C1 = func_80062D98(D_841951BF);
-    D_841951C2 = func_80062D5C(D_841951BF);
-    D_841951C4 = func_80062DD4(D_841951BF);
-    D_841951C3 = func_80062D20(D_841951BF);
-    func_8004C54C(29, func_80062CE0(D_841951BF));
+    sBattleCurrentMoveId = move_id;
+    sBattleCurrentMoveSlot = 0;
+    sBattleCurrentMoveType = Move_GetType(sBattleCurrentMoveId);
+    sBattleCurrentMovePower = Move_GetPower(sBattleCurrentMoveId);
+    sBattleCurrentMoveAccuracy = Move_GetAccuracy(sBattleCurrentMoveId);
+    sBattleCurrentMoveEffect = Move_GetEffect(sBattleCurrentMoveId);
+    func_8004C54C(29, Move_GetName(sBattleCurrentMoveId));
     i = 0;
-    source = D_84195208[D_841951BC];
+    source = sBattleActiveMons[sBattleAttackerSide];
     do {
         slot_move = source[5];
-        if (slot_move != 0 && slot_move == D_841951BF) {
-            D_841951C0 = i;
+        if (slot_move != 0 && slot_move == sBattleCurrentMoveId) {
+            sBattleCurrentMoveSlot = i;
             break;
         }
         source++;
     } while ((s32)++i < 4);
-    for (destination = D_84195198, source = D_84185C3C[D_841951C3], i = 0xFF;;) {
+    for (destination = sBattleCommandStream, source = sMoveEffectCommandStreams[sBattleCurrentMoveEffect], i = 0xFF;;) {
         ++destination;
         destination[-1] = *source;
         if (destination[-1] == i) {
             break;
         }
         source++;
-        if (destination == D_841951B6) {
+        if (destination == sBattleCommandStreamEnd) {
             break;
         }
     }
 }
 
-extern u8 D_841951BC;
-void func_841253F4(void) {
-    D_84195208[D_841951BC][0x29] = 1;
-    D_841951B8 = -1;
+extern u8 sBattleAttackerSide;
+void BattleCommand_RestartForCalledMove(void) {
+    sBattleActiveMons[sBattleAttackerSide][0x29] = 1;
+    sBattleCommandCursor = -1;
 }
 
-void func_84125424(u8 arg0) {
-    while ((D_84195198[D_841951B8] != 0xFF) && (D_84195198[D_841951B8] != arg0)) {
-        D_841951B8++;
+void BattleCommand_SeekForwardToOpcode(u8 arg0) {
+    while ((sBattleCommandStream[sBattleCommandCursor] != 0xFF) && (sBattleCommandStream[sBattleCommandCursor] != arg0)) {
+        sBattleCommandCursor++;
     }
 }
 
-void func_84125484(u8 arg0) {
-    while ((D_841951B8 > 0) && (arg0 != D_84195198[D_841951B8])) {
-        D_841951B8--;
+void BattleCommand_SeekBackwardToOpcode(u8 arg0) {
+    while ((sBattleCommandCursor > 0) && (arg0 != sBattleCommandStream[sBattleCommandCursor])) {
+        sBattleCommandCursor--;
     }
-    D_841951B8--;
+    sBattleCommandCursor--;
 }
 
-void func_841254E0(void) {
-    D_84195198[D_841951B8 + 1] = 0xFF;
-    D_84195198[D_841951B8 + 2] = 0xFF;
-    D_84195198[D_841951B8 + 3] = 0xFF;
+void BattleCommand_TerminateStream(void) {
+    sBattleCommandStream[sBattleCommandCursor + 1] = 0xFF;
+    sBattleCommandStream[sBattleCommandCursor + 2] = 0xFF;
+    sBattleCommandStream[sBattleCommandCursor + 3] = 0xFF;
 }
 
-void func_84125508(u8 *arg0, u16 arg1, u8 arg2) {
+void BattleStats_ApplyStageMultiplier(u8 *arg0, u16 arg1, u8 arg2) {
     if (arg2 != 0) {
-        *(u16 *)arg0 = (arg1 * D_84185410[(arg2 - 1) * 2]) / D_84185410[(arg2 - 1) * 2 + 1];
+        *(u16 *)arg0 = (arg1 * sStatStageMultipliers[(arg2 - 1) * 2]) / sStatStageMultipliers[(arg2 - 1) * 2 + 1];
         if (*(u16 *)arg0 == 0) {
             *(u16 *)arg0 = 1;
         }
@@ -466,9 +466,9 @@ void func_84125508(u8 *arg0, u16 arg1, u8 arg2) {
     }
 }
 
-void func_841255AC(u8 *arg0, u16 arg1, u8 arg2) {
+void BattleStats_ApplyInverseStageMultiplier(u8 *arg0, u16 arg1, u8 arg2) {
     if (arg2 != 0) {
-        *(u16 *)arg0 = (arg1 * D_84185410[(arg2 - 1) * 2 + 1]) / D_84185410[(arg2 - 1) * 2];
+        *(u16 *)arg0 = (arg1 * sStatStageMultipliers[(arg2 - 1) * 2 + 1]) / sStatStageMultipliers[(arg2 - 1) * 2];
         if (*(u16 *)arg0 == 0) {
             *(u16 *)arg0 = 1;
         }
@@ -478,14 +478,14 @@ void func_841255AC(u8 *arg0, u16 arg1, u8 arg2) {
     }
 }
 
-extern void func_84125508(u8 *, u16, u8);
-void func_84125650(u8 *arg0, u8 arg1) {
+extern void BattleStats_ApplyStageMultiplier(u8 *, u16, u8);
+void BattleStats_RecalculateAllModified(u8 *arg0, u8 arg1) {
     u16 flags;
     s32 i;
 
     i = 0;
     do {
-        func_84125508(arg0 + (i << 1) + 0x3C, *(u16 *)(arg0 + (i << 1) + 0x32), *(u8 *)(arg0 + i + 0x1E)); // PORT: no (u32) pointer casts
+        BattleStats_ApplyStageMultiplier(arg0 + (i << 1) + 0x3C, *(u16 *)(arg0 + (i << 1) + 0x32), *(u8 *)(arg0 + i + 0x1E)); // PORT: no (u32) pointer casts
         i = (i + 1) & 0xFF;
     } while (i < 5);
     flags = arg1; // PORT: was *(u16 *)((u8 *)&arg1 - 1), the zero byte above arg1 on the N64 stack
@@ -499,34 +499,34 @@ void func_84125650(u8 *arg0, u8 arg1) {
     }
 }
 
-extern void func_84125508(u8 *arg0, u16 arg1, u8 arg2);
-void func_841256E0(u8 arg0, u8 arg1) {
+extern void BattleStats_ApplyStageMultiplier(u8 *arg0, u16 arg1, u8 arg2);
+void BattleStats_RecalculateSingleStat(u8 arg0, u8 arg1) {
     u8 *base;
     u16 *entry;
 
-    base = D_84195208[arg0];
+    base = sBattleActiveMons[arg0];
     entry = (u16 *)base + arg1;
-    func_84125508((u8 *)(entry + 0x1E), entry[0x19], (base + 0x1E)[arg1]);
-    PortRule_StatWorkedOut(entry + 0x1E, arg1, D_84195200[arg0][0x24]); // PORT: rule: burn and paralysis cuts
+    BattleStats_ApplyStageMultiplier((u8 *)(entry + 0x1E), entry[0x19], (base + 0x1E)[arg1]);
+    PortRule_StatWorkedOut(entry + 0x1E, arg1, sBattleActivePartyMons[arg0][0x24]); // PORT: rule: burn and paralysis cuts
 }
 
-extern void func_84125650(u8 *, u8);
+extern void BattleStats_RecalculateAllModified(u8 *, u8);
 extern void Battle_QueueHpLossFeedback(u8);
 extern void Battle_RefreshSideAfterSwitch(u8);
-void func_84125734(u8 arg0) {
-    func_84125650(D_84195208[arg0], D_84195200[arg0][0x24]);
+void BattleStats_RecalculateSideStats(u8 arg0) {
+    BattleStats_RecalculateAllModified(sBattleActiveMons[arg0], sBattleActivePartyMons[arg0][0x24]);
 }
 
-extern void func_84136B9C(u8, s16, u16);
-extern void func_841566D0(u8, u8, u8);
-extern s32 func_84125778(u8);
-extern u8 D_841951BC;
-s32 func_84125778(u8 arg0) {
+extern void BattleSnapshot_SetCurrentSideStatus(u8, s16, u16);
+extern void BattleCom_ClearMonTrackedFlag(u8, u8, u8);
+extern s32 BattleItem_TryCureMajorStatus(u8);
+extern u8 sBattleAttackerSide;
+s32 BattleItem_TryCureMajorStatus(u8 arg0) {
     s32 kind;
     u8 flags;
 
-    kind = func_80063660(D_84195200[arg0][1]);
-    flags = D_84195200[arg0][0x24];
+    kind = Item_GetEffect(sBattleActivePartyMons[arg0][1]);
+    flags = sBattleActivePartyMons[arg0][0x24];
     switch (kind) {
     case 10:
         if ((flags & 0x8) == 0) {
@@ -561,174 +561,174 @@ s32 func_84125778(u8 arg0) {
     default:
         return 0;
     }
-    func_84136B9C(arg0, -1, 0);
-    func_84136678(arg0, -1);
-    func_84135B00(72);
-    func_84134DD8(D_841951BF);
+    BattleSnapshot_SetCurrentSideStatus(arg0, -1, 0);
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    BattleSnapshot_AppendCurrentText(72);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
     if (flags & 0x20) {
-        func_84134CBC(arg0, 44);
+        BattleSnapshot_BuildCurrentHeader(arg0, 44);
     } else if (flags & 7) {
-        func_84134CBC(arg0, 29);
-        func_841566D0(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[0xA], 0x20);
+        BattleSnapshot_BuildCurrentHeader(arg0, 29);
+        BattleCom_ClearMonTrackedFlag(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[0xA], 0x20);
     } else {
-        func_84134CBC(arg0, 86);
+        BattleSnapshot_BuildCurrentHeader(arg0, 86);
     }
-    BattleRecord_AdvanceWriteSlot();
-    D_84195200[arg0][0x24] = 0;
-    D_84195208[arg0][0x14] = 0;
-    D_84195208[arg0][0x11] &= 0xFFFE;
-    D_84195208[arg0][0xD] &= 0xFFFE;
+    BattleSnapshot_AdvanceWriteSlot();
+    sBattleActivePartyMons[arg0][0x24] = 0;
+    sBattleActiveMons[arg0][0x14] = 0;
+    sBattleActiveMons[arg0][0x11] &= 0xFFFE;
+    sBattleActiveMons[arg0][0xD] &= 0xFFFE;
     if (kind == 15) {
-        D_84195208[arg0][0xF] &= 0xFF7F;
+        sBattleActiveMons[arg0][0xF] &= 0xFF7F;
     }
-    func_84125734(arg0);
-    if (func_8412517C(D_84195200[arg0][1])) {
-        D_84195200[arg0][1] = 0;
+    BattleStats_RecalculateSideStats(arg0);
+    if (BattleItem_IsConsumableHeldItem(sBattleActivePartyMons[arg0][1])) {
+        sBattleActivePartyMons[arg0][1] = 0;
     }
     return 1;
 }
 
-void func_841259D4(u8 arg0) {
+void BattleItem_TryCureConfusion(u8 arg0) {
     s32 result;
 
-    if (D_84195208[arg0][0xF] & 0x80) {
-        result = func_80063660(D_84195200[arg0][1]);
+    if (sBattleActiveMons[arg0][0xF] & 0x80) {
+        result = Item_GetEffect(sBattleActivePartyMons[arg0][1]);
         if (result == 16 || result == 15) {
-            D_84195208[arg0][0xF] &= ~0x80;
-            func_84136678(arg0, -1);
-            func_8004C54C(28, D_84195200[arg0] + 0x34);
-            func_8004C54C(42, func_800635E0(D_84195200[arg0][1]));
-            func_84135B00(95);
-            func_84134CBC(arg0, 86);
-            BattleRecord_AdvanceWriteSlot();
-            D_84195200[arg0][1] = 0;
+            sBattleActiveMons[arg0][0xF] &= ~0x80;
+            BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+            func_8004C54C(28, sBattleActivePartyMons[arg0] + 0x34);
+            func_8004C54C(42, Item_GetName(sBattleActivePartyMons[arg0][1]));
+            BattleSnapshot_AppendCurrentText(95);
+            BattleSnapshot_BuildCurrentHeader(arg0, 86);
+            BattleSnapshot_AdvanceWriteSlot();
+            sBattleActivePartyMons[arg0][1] = 0;
         }
     }
 }
 
-extern u8 D_841951C3;
-s32 func_84125AB8(u8 arg0) {
-    if ((s32) D_841951C3 < 0x12) {
+extern u8 sBattleCurrentMoveEffect;
+s32 BattleStats_IsBlockedByMist(u8 arg0) {
+    if ((s32) sBattleCurrentMoveEffect < 0x12) {
         return 0;
     }
-    if ((s32) D_841951C3 < 0x19) {
-        return ((*(u8 *)((u8 *)(D_84195208[arg0]) + (0x10))) & 2) != 0;
+    if ((s32) sBattleCurrentMoveEffect < 0x19) {
+        return ((*(u8 *)((u8 *)(sBattleActiveMons[arg0]) + (0x10))) & 2) != 0;
     }
-    if ((s32) D_841951C3 < 0x3A) {
+    if ((s32) sBattleCurrentMoveEffect < 0x3A) {
         return 0;
     }
-    if ((s32) D_841951C3 < 0x41) {
-        return ((*(u8 *)((u8 *)(D_84195208[arg0]) + (0x10))) & 2) != 0;
+    if ((s32) sBattleCurrentMoveEffect < 0x41) {
+        return ((*(u8 *)((u8 *)(sBattleActiveMons[arg0]) + (0x10))) & 2) != 0;
     }
-    if ((s32) D_841951C3 < 0x44) {
+    if ((s32) sBattleCurrentMoveEffect < 0x44) {
         return 0;
     }
-    if ((s32) D_841951C3 < 0x4B) {
-        return ((*(u8 *)((u8 *)(D_84195208[arg0]) + (0x10))) & 2) != 0;
+    if ((s32) sBattleCurrentMoveEffect < 0x4B) {
+        return ((*(u8 *)((u8 *)(sBattleActiveMons[arg0]) + (0x10))) & 2) != 0;
     }
     return 0;
 }
 
-s32 func_84125B88(u8 arg0, u8 arg1, u8 arg2) {
+s32 BattleStats_CanModifyStage(u8 arg0, u8 arg1, u8 arg2) {
     if (arg2 == 0) {
-        if (*(D_84195208[arg0] + arg1 + 0x1E) >= 0xD) return 0;
-        if (arg1 != 5 && arg1 != 6 && *(u16 *)(D_84195208[arg0] + 0x3C + arg1 * 2) >= 0x3E7) return 0;
+        if (*(sBattleActiveMons[arg0] + arg1 + 0x1E) >= 0xD) return 0;
+        if (arg1 != 5 && arg1 != 6 && *(u16 *)(sBattleActiveMons[arg0] + 0x3C + arg1 * 2) >= 0x3E7) return 0;
     } else {
-        if (*(D_84195208[arg0] + arg1 + 0x1E) < 2) return 0;
-        if (arg1 != 5 && arg1 != 6 && *(u16 *)(D_84195208[arg0] + 0x3C + arg1 * 2) < 2) return 0;
+        if (*(sBattleActiveMons[arg0] + arg1 + 0x1E) < 2) return 0;
+        if (arg1 != 5 && arg1 != 6 && *(u16 *)(sBattleActiveMons[arg0] + 0x3C + arg1 * 2) < 2) return 0;
     }
     return 1;
 }
 
-extern u8 D_841951D2;
-s32 func_84125C68(u8 arg0, u8 arg1) {
-    if (D_841951D2 != 0) {
+extern u8 sBattleMoveFailed;
+s32 BattleStats_CanApplyTargetStageChange(u8 arg0, u8 arg1) {
+    if (sBattleMoveFailed != 0) {
         return 0;
     }
-    if (D_841951D3 != 0) {
+    if (sBattleSecondaryEffectBlocked != 0) {
         return 0;
     }
     if (arg1 == 1) {
-        if (D_84195208[arg0][0x10] & 0x10) {
+        if (sBattleActiveMons[arg0][0x10] & 0x10) {
             return 0;
         }
-        if (D_84195208[arg0][0xF] & 0x60) {
+        if (sBattleActiveMons[arg0][0xF] & 0x60) {
             return 0;
         }
     }
     return 1;
 }
 
-extern s32 func_84125B88(u8 arg0, u8 arg1, u8 arg2);
-extern u8 D_841951D2;
+extern s32 BattleStats_CanModifyStage(u8 arg0, u8 arg1, u8 arg2);
+extern u8 sBattleMoveFailed;
 void BattleStats_ApplyGuardedStageChange(u8 side, u8 stat, u8 amount, u8 lower) {
-    amount = PortRule_StagesOf(amount, D_841951BF, stat); // PORT: rule: moves' numbers
-    D_841951D9 = stat | ((amount - 1) << 4);
-    if (func_84125C68(side, lower) == 0) {
-        D_841951D8 = 1;
-        D_841951D2 = 1;
+    amount = PortRule_StagesOf(amount, sBattleCurrentMoveId, stat); // PORT: rule: moves' numbers
+    sBattleStatChangeParam = stat | ((amount - 1) << 4);
+    if (BattleStats_CanApplyTargetStageChange(side, lower) == 0) {
+        sBattleStatChangeResult = 1;
+        sBattleMoveFailed = 1;
         return;
     }
-    if (lower == 1 && func_84125AB8(side) != 0) {
-        D_841951D8 = 3;
-        D_841951D2 = 1;
+    if (lower == 1 && BattleStats_IsBlockedByMist(side) != 0) {
+        sBattleStatChangeResult = 3;
+        sBattleMoveFailed = 1;
         return;
     }
-    if (func_84125B88(side, stat, lower) != 0) {
-        *(D_84195208[side] + stat + 0x1E) += (1 - lower * 2) * amount;
-        if (*(D_84195208[side] + stat + 0x1E) >= 0xE) {
-            *(D_84195208[side] + stat + 0x1E) = 0xD;
+    if (BattleStats_CanModifyStage(side, stat, lower) != 0) {
+        *(sBattleActiveMons[side] + stat + 0x1E) += (1 - lower * 2) * amount;
+        if (*(sBattleActiveMons[side] + stat + 0x1E) >= 0xE) {
+            *(sBattleActiveMons[side] + stat + 0x1E) = 0xD;
             }
-        if (*(D_84195208[side] + stat + 0x1E) <= 0) {
-            *(D_84195208[side] + stat + 0x1E) = 1;
+        if (*(sBattleActiveMons[side] + stat + 0x1E) <= 0) {
+            *(sBattleActiveMons[side] + stat + 0x1E) = 1;
         }
         if (stat < 5) {
-            func_841256E0(side, stat);
+            BattleStats_RecalculateSingleStat(side, stat);
         }
-        if (stat == 6 && D_841951BF == 0x6B) {
-            D_84195208[side][0x2A] = 1;
+        if (stat == 6 && sBattleCurrentMoveId == 0x6B) {
+            sBattleActiveMons[side][0x2A] = 1;
         }
-        D_841951D8 = 0;
+        sBattleStatChangeResult = 0;
         return;
     }
-    D_841951D8 = 2;
-    D_841951D2 = 1;
+    sBattleStatChangeResult = 2;
+    sBattleMoveFailed = 1;
 }
 
-extern s32 func_84125B88(u8 arg0, u8 arg1, u8 arg2);
-void func_84125EC0(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
+extern s32 BattleStats_CanModifyStage(u8 arg0, u8 arg1, u8 arg2);
+void BattleStats_ApplyUnguardedStageChange(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
     arg1 = arg1 & 0xFF;
-    D_841951D9 = arg1 | ((arg2 - 1) << 4);
-    if (arg3 == 1 && func_84125AB8(arg0) != 0) {
-        D_841951D8 = 3;
+    sBattleStatChangeParam = arg1 | ((arg2 - 1) << 4);
+    if (arg3 == 1 && BattleStats_IsBlockedByMist(arg0) != 0) {
+        sBattleStatChangeResult = 3;
         return;
     }
-    if (func_84125B88(arg0, arg1, arg3) != 0) {
-        *(D_84195208[arg0] + arg1 + 0x1E) += (1 - arg3 * 2) * arg2;
-        if (*(D_84195208[arg0] + arg1 + 0x1E) >= 0xE) {
-            *(D_84195208[arg0] + arg1 + 0x1E) = 0xD;
+    if (BattleStats_CanModifyStage(arg0, arg1, arg3) != 0) {
+        *(sBattleActiveMons[arg0] + arg1 + 0x1E) += (1 - arg3 * 2) * arg2;
+        if (*(sBattleActiveMons[arg0] + arg1 + 0x1E) >= 0xE) {
+            *(sBattleActiveMons[arg0] + arg1 + 0x1E) = 0xD;
             }
-        if (*(D_84195208[arg0] + arg1 + 0x1E) <= 0) {
-            *(D_84195208[arg0] + arg1 + 0x1E) = 1;
+        if (*(sBattleActiveMons[arg0] + arg1 + 0x1E) <= 0) {
+            *(sBattleActiveMons[arg0] + arg1 + 0x1E) = 1;
         }
         if (arg1 < 4) {
-            func_841256E0(arg0, arg1);
+            BattleStats_RecalculateSingleStat(arg0, arg1);
         }
-        if (arg1 == 6 && D_841951BF == 0x6B) {
-            D_84195208[arg0][0x2A] = 1;
+        if (arg1 == 6 && sBattleCurrentMoveId == 0x6B) {
+            sBattleActiveMons[arg0][0x2A] = 1;
         }
-        D_841951D8 = 0;
+        sBattleStatChangeResult = 0;
         return;
     }
-    D_841951D8 = 2;
+    sBattleStatChangeResult = 2;
 }
 
-/* mkdraft:func_84126064 begin */
+/* mkdraft:BattleParty_CountAliveMons begin */
 
 
-s32 func_84126064(u8 arg0) {
+s32 BattleParty_CountAliveMons(u8 arg0) {
     u8 count = 0;
-    u8 *ptr = D_841951F8[arg0];
+    u8 *ptr = sBattleTeams[arg0];
     s32 i = 0;
 
     if (ptr[8] > 0) {
@@ -742,69 +742,69 @@ s32 func_84126064(u8 arg0) {
     ptr[9] = count;
     return count;
 }
-/* mkdraft:func_84126064 end */
+/* mkdraft:BattleParty_CountAliveMons end */
 
-s32 func_841260D4(u8 arg0, u8 arg1, u8 arg2) {
+s32 BattleParty_CountAliveInRange(u8 arg0, u8 arg1, u8 arg2) {
     u8 count = 0;
     s32 i;
 
     for (i = arg1; i < arg2; i++) {
-        if (*(u16 *)((u8 *)D_841951F8[arg0] + i * 0x58 + 0x3E) > 0) {
+        if (*(u16 *)((u8 *)sBattleTeams[arg0] + i * 0x58 + 0x3E) > 0) {
             count++;
         }
     }
     return count;
 }
 
-extern s32 func_84126200(u8); extern s32 func_84126260(u8); extern s32 func_84126064(u8); extern s32 func_841260D4(u8, u8, u8); extern s32 func_84129C8C(u8);
-s32 func_84126200(u8 arg0) { // PORT: was void; callers read v0, func_841260D4's result
-    u8 *ptr = D_841951F8[arg0];
+extern s32 BattleParty_CountActiveTrainerAlive(u8); extern s32 BattleParty_CountPartnerTrainerAlive(u8); extern s32 BattleParty_CountAliveMons(u8); extern s32 BattleParty_CountAliveInRange(u8, u8, u8); extern s32 BattleEffect_IsValidConversionMoveSlot(u8);
+s32 BattleParty_CountActiveTrainerAlive(u8 arg0) { // PORT: was void; callers read v0, BattleParty_CountAliveInRange's result
+    u8 *ptr = sBattleTeams[arg0];
 
     if (ptr[0xA] < ptr[3]) {
-        return func_841260D4(arg0, 0, ptr[3]);
+        return BattleParty_CountAliveInRange(arg0, 0, ptr[3]);
     } else {
-        return func_841260D4(arg0, ptr[3], ptr[8]);
+        return BattleParty_CountAliveInRange(arg0, ptr[3], ptr[8]);
     }
 }
 
-s32 func_84126260(u8 arg0) { // PORT: returns func_841260D4's result (v0); the decomp has no return
-    u8 *ptr = D_841951F8[arg0];
+s32 BattleParty_CountPartnerTrainerAlive(u8 arg0) { // PORT: returns BattleParty_CountAliveInRange's result (v0); the decomp has no return
+    u8 *ptr = sBattleTeams[arg0];
 
     if (ptr[0xA] < ptr[3]) {
-        return func_841260D4(arg0, ptr[3], ptr[8]);
+        return BattleParty_CountAliveInRange(arg0, ptr[3], ptr[8]);
     } else {
-        return func_841260D4(arg0, 0, ptr[3]);
+        return BattleParty_CountAliveInRange(arg0, 0, ptr[3]);
     }
 }
 
-extern s32 func_84126260(u8);
-extern s32 func_84126064(u8);
-s32 func_841262C4(u8 arg0) {
-    if (((u8 *) D_841951F8[arg0])[0x12] != 0) {
-        return 0 < func_84126260(arg0);
+extern s32 BattleParty_CountPartnerTrainerAlive(u8);
+extern s32 BattleParty_CountAliveMons(u8);
+s32 BattleParty_HasSwitchableMon(u8 arg0) {
+    if (((u8 *) sBattleTeams[arg0])[0x12] != 0) {
+        return 0 < BattleParty_CountPartnerTrainerAlive(arg0);
     } else {
-        return func_84126064(arg0) >= 2;
+        return BattleParty_CountAliveMons(arg0) >= 2;
     }
 }
 
-extern void func_84134E30(s32); extern u8 D_84199D81; extern u8 D_8418548C[];
-extern s32 func_84126064(u8);
-s32 func_84126320(u8 arg0) {
-    if (((u8 *) D_841951F8[arg0])[0x12] != 0) {
-        return func_84126200(arg0); // PORT: v0
+extern void BattleSnapshot_SetCurrentHitResult(s32); extern u8 sActiveSnapshotFlags; extern u8 sMetronomeExcludedMoves[];
+extern s32 BattleParty_CountAliveMons(u8);
+s32 BattleParty_CountActiveSideAlive(u8 arg0) {
+    if (((u8 *) sBattleTeams[arg0])[0x12] != 0) {
+        return BattleParty_CountActiveTrainerAlive(arg0); // PORT: v0
     } else {
-        return func_84126064(arg0);
+        return BattleParty_CountAliveMons(arg0);
     }
 }
 
-s32 func_84126374(void) {
-    return D_841951BC == D_841951BE;
+s32 BattleTurn_IsActingFirst(void) {
+    return sBattleAttackerSide == sBattleFirstMoverSide;
 }
 
-s32 func_84126390(u8 arg0, u8 arg1)
+s32 BattleMon_HasType(u8 arg0, u8 arg1)
 {
-  s32 result = arg1 == D_84195208[arg0][1];
-  u8 *ptr = D_84195208[arg0];
+  s32 result = arg1 == sBattleActiveMons[arg0][1];
+  u8 *ptr = sBattleActiveMons[arg0];
   if (result == 0)
   {
     result = arg1 == ptr[2];
@@ -812,12 +812,12 @@ s32 func_84126390(u8 arg0, u8 arg1)
   return result;
 }
 
-s32 func_841263D8(u8 arg0, u8 arg1) {
+s32 BattleMon_FindMoveSlotOneBased(u8 arg0, u8 arg1) {
     u8 *ptr;
     s32 i;
     u8 value;
     arg1 &= 0xFF;
-    ptr = D_84195208[arg0];
+    ptr = sBattleActiveMons[arg0];
     i = 0;
     while (1) {
         value = ptr[i + 5]; // PORT: was *(u8 *)((unsigned long)ptr + i + 5): a long is 32 bits on Windows, the pointer was cut
@@ -834,9 +834,9 @@ s32 func_841263D8(u8 arg0, u8 arg1) {
     }
 }
 
-extern u8 func_80062D20(u8);
-s32 func_84126440(u8 arg0) {
-    switch (func_80062D20(arg0)) {
+extern u8 Move_GetEffect(u8);
+s32 BattleMove_IsMultiTurnOrBideEffect(u8 arg0) {
+    switch (Move_GetEffect(arg0)) {
     case 0x91:
         return 1;
     case 0x27:
@@ -853,23 +853,23 @@ s32 func_84126440(u8 arg0) {
     return 0;
 }
 
-extern s32 func_84126440(u8);
+extern s32 BattleMove_IsMultiTurnOrBideEffect(u8);
 s32 BattleMove_IsSleepTalkEffectExcluded(u8 move) {
-    return func_84126440(move);
+    return BattleMove_IsMultiTurnOrBideEffect(move);
 }
 
-void func_841264F0(u8 arg0) {
-    D_84195208[arg0][0xD] &= 0xFFBF;
-    D_84195208[arg0][0xF] &= 0xFFEC;
-    if (((u8 *)D_841951F8[arg0])[1] == 0x13 || ((u8 *)D_841951F8[arg0])[1] == 0x5B) {
-        D_84195208[arg0][0xF] &= 0xFF9F;
+void BattleMove_ClearMultiTurnState(u8 arg0) {
+    sBattleActiveMons[arg0][0xD] &= 0xFFBF;
+    sBattleActiveMons[arg0][0xF] &= 0xFFEC;
+    if (((u8 *)sBattleTeams[arg0])[1] == 0x13 || ((u8 *)sBattleTeams[arg0])[1] == 0x5B) {
+        sBattleActiveMons[arg0][0xF] &= 0xFF9F;
     }
-    D_84195208[arg0][0x18] = 0;
+    sBattleActiveMons[arg0][0x18] = 0;
     PortRule_TrapEnds(arg0); // PORT: rule: Wrap and similar moves
 }
 
-s32 func_84126568(u8 arg0) {
-    u8 *ptr = D_84195208[arg0];
+s32 BattleMove_IsLockedInMultiTurn(u8 arg0) {
+    u8 *ptr = sBattleActiveMons[arg0];
     if (ptr[0x10] & 0x20) {
         return 1;
     }
@@ -882,31 +882,31 @@ s32 func_84126568(u8 arg0) {
     return 0;
 }
 
-void func_841265D4(void) {
-    D_841951D6 = 1;
-    D_841951C8 = 0;
+void BattleTurn_AbortMoveExecution(void) {
+    sBattleTurnAborted = 1;
+    sBattleCurrentDamage = 0;
 }
 
-extern u16 D_841951CC, D_841951CE;
-extern u8 D_841951BC;
-extern s8 D_841951C2;
-void func_841265EC(void) { s32 offset = D_841951BC * 4; u8 *src = D_84195208[(offset) / 4] /* PORT: was a 4-byte stride */; D_841951C8 = 0; D_841951CC = *(u16 *)(src + 0x3C); D_841951CE = *(u16 *)(src + 0x3E); if (((u8 *)D_841951F8[(offset) / 4] /* PORT: was a 4-byte stride */)[0xB] & 0x10) D_841951CE = D_841951CE << 1; if (D_841951CC >= 0x100 || D_841951CE >= 0x100) { D_841951CC >>= 2; if (!D_841951CC) D_841951CC = 1; D_841951CE >>= 2; if (!D_841951CE) D_841951CE = 1; } D_841951C2 = 0x28; D_841951D0 = (D_84195200[(offset) / 4] /* PORT: was a 4-byte stride */)[0x1D]; }
+extern u16 sBattleCalcAttackStat, sBattleCalcDefenseStat;
+extern u8 sBattleAttackerSide;
+extern s8 sBattleCurrentMovePower;
+void BattleDamage_PrepareConfusionSelfHit(void) { s32 offset = sBattleAttackerSide * 4; u8 *src = sBattleActiveMons[(offset) / 4] /* PORT: was a 4-byte stride */; sBattleCurrentDamage = 0; sBattleCalcAttackStat = *(u16 *)(src + 0x3C); sBattleCalcDefenseStat = *(u16 *)(src + 0x3E); if (((u8 *)sBattleTeams[(offset) / 4] /* PORT: was a 4-byte stride */)[0xB] & 0x10) sBattleCalcDefenseStat = sBattleCalcDefenseStat << 1; if (sBattleCalcAttackStat >= 0x100 || sBattleCalcDefenseStat >= 0x100) { sBattleCalcAttackStat >>= 2; if (!sBattleCalcAttackStat) sBattleCalcAttackStat = 1; sBattleCalcDefenseStat >>= 2; if (!sBattleCalcDefenseStat) sBattleCalcDefenseStat = 1; } sBattleCurrentMovePower = 0x28; sBattleCalcAttackerLevel = (sBattleActivePartyMons[(offset) / 4] /* PORT: was a 4-byte stride */)[0x1D]; }
 
 extern void Battle_LoadMoveCommandStream(u8);
-extern u8 D_841951BC;
-void func_841266C4(void) {
+extern u8 sBattleAttackerSide;
+void BattleMove_PrepareActiveMoveStream(void) {
     s32 result;
 
-    D_84195208[D_841951BC][3] = ((u8 *)D_841951F8[D_841951BC])[1];
-    result = func_841263D8(D_841951BC, D_84195208[D_841951BC][3]);
+    sBattleActiveMons[sBattleAttackerSide][3] = ((u8 *)sBattleTeams[sBattleAttackerSide])[1];
+    result = BattleMon_FindMoveSlotOneBased(sBattleAttackerSide, sBattleActiveMons[sBattleAttackerSide][3]);
     if (result != 0) {
-        D_84195208[D_841951BC][4] = result - 1;
+        sBattleActiveMons[sBattleAttackerSide][4] = result - 1;
     }
-    Battle_LoadMoveCommandStream(D_84195208[D_841951BC][3]);
+    Battle_LoadMoveCommandStream(sBattleActiveMons[sBattleAttackerSide][3]);
 }
 
-s32 func_8412676C(u8 arg0, u8 arg1) {
-    u16 *ptr = (u16 *)D_84195200[arg0];
+s32 BattleMon_CalcClampedHpFractionLoss(u8 arg0, u8 arg1) {
+    u16 *ptr = (u16 *)sBattleActivePartyMons[arg0];
     s32 result;
     u16 limit;
     result = (u16)(ptr[0x14] >> arg1);
@@ -917,14 +917,14 @@ s32 func_8412676C(u8 arg0, u8 arg1) {
     return result;
 }
 
-s32 func_841267B4(u8 arg0, u8 arg1) { struct Record { u8 pad[0x26]; u16 b; u16 a; }; struct Record *record = (struct Record *)D_84195200[arg0]; s32 result = (record->a >> arg1) & 0xFFFF; if (record->a < record->b + result) result = (record->a - record->b) & 0xFFFF; return result; }
+s32 BattleMon_CalcClampedHpFractionHeal(u8 arg0, u8 arg1) { struct Record { u8 pad[0x26]; u16 b; u16 a; }; struct Record *record = (struct Record *)sBattleActivePartyMons[arg0]; s32 result = (record->a >> arg1) & 0xFFFF; if (record->a < record->b + result) result = (record->a - record->b) & 0xFFFF; return result; }
 
-/* mkdraft:func_84126804 begin */
+/* mkdraft:BattleMon_DeductHp begin */
 extern float sqrtf(float value);
 
-u16 func_84126804(u8 arg0, u16 arg1)
+u16 BattleMon_DeductHp(u8 arg0, u16 arg1)
 {
-  u8 *ptr = D_84195200[arg0];
+  u8 *ptr = sBattleActivePartyMons[arg0];
   u16 take = arg1;
   if (PortCheat_ShieldDamage(arg0, arg1)) // PORT: cheat Infinite HP (src/port/enhancements/cheats_battle.c)
   {
@@ -940,10 +940,10 @@ u16 func_84126804(u8 arg0, u16 arg1)
   *((u16 *) (ptr + 0x26)) = (*((u16 *) (ptr + 0x26))) - take;
   return arg1;
 }
-/* mkdraft:func_84126804 end */
+/* mkdraft:BattleMon_DeductHp end */
 
-u16 func_84126850(u8 arg0, u16 arg1) {
-    u8 *ptr = D_84195200[arg0];
+u16 BattleMon_RestoreHp(u8 arg0, u16 arg1) {
+    u8 *ptr = sBattleActivePartyMons[arg0];
 
     if (*(u16 *)(ptr + 0x28) < *(u16 *)(ptr + 0x26) + arg1) {
         arg1 = *(u16 *)(ptr + 0x28) - *(u16 *)(ptr + 0x26);
@@ -952,138 +952,138 @@ u16 func_84126850(u8 arg0, u16 arg1) {
     return arg1;
 }
 
-extern u16 func_84126804(u8, u16);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-void func_841268A0(void) {
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0x5C);
-    func_84134CBC(D_841951BC, 1);
-    BattleRecord_AdvanceWriteSlot();
-    D_841951D1 = 0;
-    func_841265EC();
+extern u16 BattleMon_DeductHp(u8, u16);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+void BattleTurn_ApplyConfusionSelfDamage(void) {
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0x5C);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 1);
+    BattleSnapshot_AdvanceWriteSlot();
+    sBattleCritFlag = 0;
+    BattleDamage_PrepareConfusionSelfHit();
     BattleDamage_AccumulateBaseDamage();
-    D_841951C8 = func_84126804(D_841951BC, D_841951CA);
-    func_84136A9C(D_841951BC, -1, -D_841951C8, 1);
+    sBattleCurrentDamage = BattleMon_DeductHp(sBattleAttackerSide, sBattleCurrentDamageLow);
+    BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, -sBattleCurrentDamage, 1);
 }
 
-void func_8412693C(u8 arg0) {
-    D_84195208[arg0][0x1E] = 7;
-    D_84195208[arg0][0x1F] = 7;
-    D_84195208[arg0][0x20] = 7;
-    D_84195208[arg0][0x21] = 7;
-    D_84195208[arg0][0x22] = 7;
-    D_84195208[arg0][0x23] = 7;
-    D_84195208[arg0][0x24] = 7;
+void BattleStats_ResetSideStages(u8 arg0) {
+    sBattleActiveMons[arg0][0x1E] = 7;
+    sBattleActiveMons[arg0][0x1F] = 7;
+    sBattleActiveMons[arg0][0x20] = 7;
+    sBattleActiveMons[arg0][0x21] = 7;
+    sBattleActiveMons[arg0][0x22] = 7;
+    sBattleActiveMons[arg0][0x23] = 7;
+    sBattleActiveMons[arg0][0x24] = 7;
 }
 
-void func_84126994(u8 arg0) { s32 offset; u8 **other; D_84195208[arg0][0x26]=0; D_84195208[arg0][0x27]=0; D_84195208[arg0][0x0D]=0; D_84195208[arg0][0x0E]=0; D_84195208[arg0][0x0F]=0; D_84195208[arg0][0x10]=0; D_84195208[arg0][0x11]=0; D_84195208[arg0][0x15]=0; offset=arg0<<2; offset=-offset; other=&D_84195208[1 - arg0]; /* PORT: the other side (was a 4-byte stride back from D_8419520C) */ D_84195208[arg0][0x18]=0; D_84195208[arg0][0x19]=0; D_84195208[arg0][0x1D]=0; D_84195208[arg0][0x25]=0; D_84195208[arg0][0x2A]=0; D_84195208[arg0][0x1B]=0; (*other)[0x26]=0; (*other)[0x1B]=0; (*other)[0x11]&=0xFF7F; ((u8 *)D_841951F8[arg0])[6]=0; PortRule_ScreensLeave(arg0); /* PORT: rule: Reflect and Light Screen */ }
+void BattleMon_ClearVolatileState(u8 arg0) { s32 offset; u8 **other; sBattleActiveMons[arg0][0x26]=0; sBattleActiveMons[arg0][0x27]=0; sBattleActiveMons[arg0][0x0D]=0; sBattleActiveMons[arg0][0x0E]=0; sBattleActiveMons[arg0][0x0F]=0; sBattleActiveMons[arg0][0x10]=0; sBattleActiveMons[arg0][0x11]=0; sBattleActiveMons[arg0][0x15]=0; offset=arg0<<2; offset=-offset; other=&sBattleActiveMons[1 - arg0]; /* PORT: the other side (was a 4-byte stride back from sBattleActiveMon1) */ sBattleActiveMons[arg0][0x18]=0; sBattleActiveMons[arg0][0x19]=0; sBattleActiveMons[arg0][0x1D]=0; sBattleActiveMons[arg0][0x25]=0; sBattleActiveMons[arg0][0x2A]=0; sBattleActiveMons[arg0][0x1B]=0; (*other)[0x26]=0; (*other)[0x1B]=0; (*other)[0x11]&=0xFF7F; ((u8 *)sBattleTeams[arg0])[6]=0; PortRule_ScreensLeave(arg0); /* PORT: rule: Reflect and Light Screen */ }
 
-void func_84126A64(void) {
-    D_84195208[0][0xD] &= 0xFF7F;
-    D_84195208[1][0xD] &= 0xFF7F;
+void BattleMon_ClearBothInfatuation(void) {
+    sBattleActiveMons[0][0xD] &= 0xFF7F;
+    sBattleActiveMons[1][0xD] &= 0xFF7F;
 }
 
-extern void func_841246AC(u8, u8);
-extern void func_84136678(u8, s16);
-extern void func_84135B00(u16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_84126A90(u8 arg0, u8 arg1, u8 arg2) {
-    func_84136678(arg0, -1);
-    if ((arg2 != 0) && (D_84195208[arg1][0xD] & 4)) {
-        func_84135B00(0xA5);
+extern void BattleSnapshot_BuildTargetMissHeader(u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleSnapshot_QueueMoveNoEffect(u8 arg0, u8 arg1, u8 arg2) {
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    if ((arg2 != 0) && (sBattleActiveMons[arg1][0xD] & 4)) {
+        BattleSnapshot_AppendCurrentText(0xA5);
     } else {
-        func_84135B00(0xA4);
+        BattleSnapshot_AppendCurrentText(0xA4);
     }
-    func_841246AC(arg1, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_BuildTargetMissHeader(arg1, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void func_84126B1C(u8 arg0, u8 arg1, u8 arg2) {
-    func_84136678(arg0, -1);
-    if ((arg2 != 0) && (D_84195208[arg1][0xD] & 4)) {
-        func_84135B00(0x56);
+void BattleSnapshot_QueueMoveMissed(u8 arg0, u8 arg1, u8 arg2) {
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    if ((arg2 != 0) && (sBattleActiveMons[arg1][0xD] & 4)) {
+        BattleSnapshot_AppendCurrentText(0x56);
     } else {
-        func_84135B00(0x55);
+        BattleSnapshot_AppendCurrentText(0x55);
     }
-    func_841246AC(arg1, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_BuildTargetMissHeader(arg1, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_841246AC(u8, u8);
-void func_84126BA8(u8 arg0) {
-    func_84136678(arg0, -1);
-    func_84135B00(0xB5U);
-    func_841246AC((1 - arg0) & 0xFF, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+extern void BattleSnapshot_BuildTargetMissHeader(u8, u8);
+void BattleSnapshot_QueueTargetMoveFailed(u8 arg0) {
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    BattleSnapshot_AppendCurrentText(0xB5U);
+    BattleSnapshot_BuildTargetMissHeader((1 - arg0) & 0xFF, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void func_84126BFC(u8 arg0) {
-    func_84136678(arg0, -1);
-    func_84135B00(0xB5U);
-    func_84124594(arg0);
-    BattleRecord_AdvanceWriteSlot();
+void BattleSnapshot_QueueUserMoveFailed(u8 arg0) {
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    BattleSnapshot_AppendCurrentText(0xB5U);
+    BattleSnapshot_BuildUserActionFailHeader(arg0);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_841246AC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_84126C3C(u8 arg0) {
-    func_84136678(arg0, -1);
-    if ((D_84195208[1 - (arg0)])[0xD] & 4) {
-        func_84135B00(0xB6);
+extern void BattleSnapshot_BuildTargetMissHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleSnapshot_QueueMoveFailedOrProtected(u8 arg0) {
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    if ((sBattleActiveMons[1 - (arg0)])[0xD] & 4) {
+        BattleSnapshot_AppendCurrentText(0xB6);
     } else {
-        func_84135B00(0xB5);
+        BattleSnapshot_AppendCurrentText(0xB5);
     }
-    func_841246AC((1 - arg0) & 0xFF, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_BuildTargetMissHeader((1 - arg0) & 0xFF, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_80031844(s32, s32);
-extern u8 func_80062D20(u8);
+extern void Announcer_SetSelectedMove(s32, s32);
+extern u8 Move_GetEffect(u8);
 void BattleMove_ResolveSelectedMoves(void) {
     s32 side;
     u8 effect;
     for (side = 0; side < 2; side = (u8)(side + 1)) {
-        if (((u8 *)D_841951F8[side])[0] != 255) {
-            if (((u8 *)D_841951F8[side])[0] < 4) {
-                if (D_84195208[side][17] & 0x10) {
-                    ((u8 *)D_841951F8[side])[1] = D_84195208[side][39];
-                } else if (D_84195208[side][15] & 1) {
-                    ((u8 *)D_841951F8[side])[1] = 117;
-                } else if ((*(((u8 *)D_841951F8[side])[0] + D_84195208[side] + 9) & 0x3F) > 0) {
-                    ((u8 *)D_841951F8[side])[1] = *(((u8 *)D_841951F8[side])[0] + D_84195208[side] + 5);
+        if (((u8 *)sBattleTeams[side])[0] != 255) {
+            if (((u8 *)sBattleTeams[side])[0] < 4) {
+                if (sBattleActiveMons[side][17] & 0x10) {
+                    ((u8 *)sBattleTeams[side])[1] = sBattleActiveMons[side][39];
+                } else if (sBattleActiveMons[side][15] & 1) {
+                    ((u8 *)sBattleTeams[side])[1] = 117;
+                } else if ((*(((u8 *)sBattleTeams[side])[0] + sBattleActiveMons[side] + 9) & 0x3F) > 0) {
+                    ((u8 *)sBattleTeams[side])[1] = *(((u8 *)sBattleTeams[side])[0] + sBattleActiveMons[side] + 5);
                 } else {
-                    ((u8 *)D_841951F8[side])[1] = 165;
+                    ((u8 *)sBattleTeams[side])[1] = 165;
                 }
                 // PORT: the gag Metronome Mode (gags.h): any move picked is Metronome; Bide's (117) still builds up
-                if (Port_Gags_MetronomeMode() && !(D_84195208[side][15] & 1)) {
-                    ((u8 *)D_841951F8[side])[1] = METRONOME;
+                if (Port_Gags_MetronomeMode() && !(sBattleActiveMons[side][15] & 1)) {
+                    ((u8 *)sBattleTeams[side])[1] = METRONOME;
                 }
             } else {
-                ((u8 *)D_841951F8[side])[1] = 0;
+                ((u8 *)sBattleTeams[side])[1] = 0;
             }
         }
-        if (func_84126568(side) == 0) D_84195208[side][41] = 0;
-        effect = func_80062D20(((u8 *)D_841951F8[side])[1]);
-        if (effect != 119) D_84195208[side][24] = 0;
+        if (BattleMove_IsLockedInMultiTurn(side) == 0) sBattleActiveMons[side][41] = 0;
+        effect = Move_GetEffect(((u8 *)sBattleTeams[side])[1]);
+        if (effect != 119) sBattleActiveMons[side][24] = 0;
         if ((u8)effect != 81) {
-            D_84195208[side][16] &= ~0x40;
-            D_84195208[side][29] = 0;
+            sBattleActiveMons[side][16] &= ~0x40;
+            sBattleActiveMons[side][29] = 0;
         }
-        if ((u8)effect != 111 && (u8)effect != 116) D_84195208[side][25] = 0;
-        func_80031844(side & 0xFF, ((u8 *)D_841951F8[side])[1] > 0 ? ((u8 *)D_841951F8[side])[1] : -1);
+        if ((u8)effect != 111 && (u8)effect != 116) sBattleActiveMons[side][25] = 0;
+        Announcer_SetSelectedMove(side & 0xFF, ((u8 *)sBattleTeams[side])[1] > 0 ? ((u8 *)sBattleTeams[side])[1] : -1);
     }
 }
 
 // Hidden Power base power from a packed DV word (attack, defense, speed and special
 // nibbles from high to low): (5 * (top bit of each DV) + (special DV & 3)) / 2 + 31.
-s32 func_84126E88(u16 dvs) {
+s32 BattleDamage_CalcHiddenPowerPower(u16 dvs) {
     u16 power = ((dvs & 0x8000) >> 12) | ((dvs & 0x800) >> 9) | ((dvs & 0x80) >> 6) | ((dvs & 8) >> 3);
 
     power *= 5;
@@ -1093,7 +1093,7 @@ s32 func_84126E88(u16 dvs) {
     return PortRule_HiddenPowerPower(power); // PORT: rule: moves' numbers
 }
 
-s32 func_84126EDC(u16 arg0) {
+s32 BattleDamage_CalcHiddenPowerType(u16 arg0) {
     u8 value;
 
     value = (((arg0 & 0x3000) >> 10) | ((arg0 & 0x300) >> 8)) + 1;
@@ -1107,9 +1107,9 @@ s32 func_84126EDC(u16 arg0) {
 }
 
 
-s32 func_84126F2C(u8 arg0, u16 arg1) {
+s32 BattleParty_HasAliveMonWithStatus(u8 arg0, u16 arg1) {
     s32 i = 0;
-    u8 *ptr = D_841951F8[arg0];
+    u8 *ptr = sBattleTeams[arg0];
 
     for (; i < ptr[8]; i++) {
         if ((*(u16 *)(ptr + i * 0x58 + 0x3E) != 0) && (*(u8 *)(ptr + i * 0x58 + 0x3C) & arg1)) {
@@ -1119,48 +1119,48 @@ s32 func_84126F2C(u8 arg0, u16 arg1) {
     return 0;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
-void func_84126FA0(u8 arg0) {
+// PORT: Text_GetString is declared in port_types.h
+void BattleText_BindStatName(u8 arg0) {
     switch (arg0) {
     case 0:
-        func_8004C54C(43, func_8004C874(16, 9));
+        func_8004C54C(43, Text_GetString(16, 9));
         break;
     case 1:
-        func_8004C54C(43, func_8004C874(16, 11));
+        func_8004C54C(43, Text_GetString(16, 11));
         break;
     case 2:
-        func_8004C54C(43, func_8004C874(16, 13));
+        func_8004C54C(43, Text_GetString(16, 13));
         break;
     case 3:
-        func_8004C54C(43, func_8004C874(16, 14));
+        func_8004C54C(43, Text_GetString(16, 14));
         break;
     case 4:
-        func_8004C54C(43, func_8004C874(16, 15));
+        func_8004C54C(43, Text_GetString(16, 15));
         break;
     case 5:
-        func_8004C54C(43, func_8004C874(16, 12));
+        func_8004C54C(43, Text_GetString(16, 12));
         break;
     case 6:
-        func_8004C54C(43, func_8004C874(16, 10));
+        func_8004C54C(43, Text_GetString(16, 10));
         break;
     case 7:
-        func_8004C54C(43, func_8004C874(16, 8));
+        func_8004C54C(43, Text_GetString(16, 8));
         break;
     }
 }
 
 
 // Stores (arg0 & 1) << 4 | (arg1 & 0xF) into the first 0xFF byte of the
-// 12-byte table at D_841951F0 + 0x9C8. Declared s32 but has no return on the
+// 12-byte table at sBattleContext + 0x9C8. Declared s32 but has no return on the
 // path that reaches the end; its caller discards the result.
-s32 func_841270D8(u8 arg0, u8 arg1)
+s32 BattleContext_RecordFaintOrder(u8 arg0, u8 arg1)
 {
   s32 slot;
   slot = 0;
-  if ((*((u8 *) (((u8 *) D_841951F0) + 0x9C8))) != 0xFF)
+  if ((*((u8 *) (((u8 *) sBattleContext) + 0x9C8))) != 0xFF)
   {
  while (slot != 11) { slot++; // FAKE: one-line loop head (permuter layout)
-      if ((*((u8 *) ((((u8 *) D_841951F0) + 0x9C8) + slot))) == 0xFF)
+      if ((*((u8 *) ((((u8 *) sBattleContext) + 0x9C8) + slot))) == 0xFF)
       {
         break;
         return slot; // FAKE: unreachable after break
@@ -1168,13 +1168,13 @@ s32 func_841270D8(u8 arg0, u8 arg1)
     }
 
   }
-  *((u8 *) ((((u8 *) D_841951F0) + 0x9C8) + slot)) = ((arg0 & 1) << 4) | (arg1 & 0xF);
+  *((u8 *) ((((u8 *) sBattleContext) + 0x9C8) + slot)) = ((arg0 & 1) << 4) | (arg1 & 0xF);
 }
 
-s32 func_84127140(u8 arg0) {
-    u8 x = ((u8 *)D_841951F8[arg0])[0x49A];
+s32 BattleDialogue_CanComSpeak(u8 arg0) {
+    u8 x = ((u8 *)sBattleTeams[arg0])[0x49A];
 
-    if (((u8 *)D_841951F8[arg0])[0x11] != 0) {
+    if (((u8 *)sBattleTeams[arg0])[0x11] != 0) {
         return 0;
     }
     if (x > 0 && x < 0xFF) {
@@ -1183,449 +1183,449 @@ s32 func_84127140(u8 arg0) {
     return 0;
 }
 
-extern void *func_84156590(u8, u8);
-extern void func_841566D0(u8, u8, u8);
-extern s32 *func_80062CE0(u8);
-extern void func_84136B9C(u8, s16, u16);
+extern void *BattleCom_GetMonTrackedRecord(u8, u8);
+extern void BattleCom_ClearMonTrackedFlag(u8, u8, u8);
+extern s32 *Move_GetName(u8);
+extern void BattleSnapshot_SetCurrentSideStatus(u8, s16, u16);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84124E44(u8 arg0);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16 arg0);
-extern s32 func_841360C0(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
-extern void func_84136218(u8 arg0, u8 arg1);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-extern u8 D_841951E4;
-extern u8 D_841951E5;
+extern void BattleText_BindActiveMonNames(u8 arg0);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16 arg0);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
+extern void BattleDialogue_ArmEvent(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+extern u8 sBattleDisplayCritResult;
+extern u8 sBattleDisplayEffectiveness;
 void BattleTurn_CheckMoveStatus(void) {
-    if (((u8 *)D_841951F8[D_841951BC])[1] == 0) {
-        func_841265D4();
+    if (((u8 *)sBattleTeams[sBattleAttackerSide])[1] == 0) {
+        BattleTurn_AbortMoveExecution();
         return;
     }
-    D_841951D2 = 0;
-    D_841951D3 = 0;
-    D_841951D7 = 0;
-    D_841951D5 = 10;
-    D_841951E5 = 10;
-    D_841951E4 = 0;
-    D_841951E6 = 0;
-    D_841951E7 = 0;
-    D_841951E8 = 0;
+    sBattleMoveFailed = 0;
+    sBattleSecondaryEffectBlocked = 0;
+    sBattleKickCounter = 0;
+    sBattleTypeModifier = 10;
+    sBattleDisplayEffectiveness = 10;
+    sBattleDisplayCritResult = 0;
+    sBattleSubstituteHitState = 0;
+    sBattleSurvivalTrigger = 0;
+    sBattleLastAppliedDamage = 0;
     D_841951EA = 0;
-    PortCheat_CureStatus(D_841951BC); // PORT: cheat Status always good (src/port/enhancements/cheats_battle.c)
-    if (D_84195208[D_841951BC][16] & 0x20) {
-        D_84195208[D_841951BC][16] &= ~0x20;
-        func_84136678(D_841951BC, -1);
-        func_84135B00(84);
-        BattleRecord_AdvanceWriteSlot();
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
-        func_841264F0(D_841951BC);
-        func_841265D4();
+    PortCheat_CureStatus(sBattleAttackerSide); // PORT: cheat Status always good (src/port/enhancements/cheats_battle.c)
+    if (sBattleActiveMons[sBattleAttackerSide][16] & 0x20) {
+        sBattleActiveMons[sBattleAttackerSide][16] &= ~0x20;
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(84);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+        BattleTurn_AbortMoveExecution();
         return;
     }
-    if (D_84195200[D_841951BC][36] & 7) {
+    if (sBattleActivePartyMons[sBattleAttackerSide][36] & 7) {
         // PORT: a Showdown replay's logged sleep turns (src/port/replay_steer.c)
-        D_84195200[D_841951BC][36] = Port_ReplaySteer_SleepStatus(D_841951BC, D_84195200[D_841951BC][36]);
-        ((u8 *)func_84156590(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[10]))[13]++;
-        D_84195200[D_841951BC][36]--;
-        if (D_84195200[D_841951BC][36] > 0) {
-            func_84136678(D_841951BC, -1);
-            func_84135B00(168);
-            BattleRecord_AdvanceWriteSlot();
-            func_84134CBC(D_841951BC, 4);
-            if (((u8 *)D_841951F8[D_841951BC])[1] != 173 && ((u8 *)D_841951F8[D_841951BC])[1] != 214) {
-                BattleRecord_AdvanceWriteSlot();
-                func_841264F0(D_841951BC);
-                func_841265D4();
+        sBattleActivePartyMons[sBattleAttackerSide][36] = Port_ReplaySteer_SleepStatus(sBattleAttackerSide, sBattleActivePartyMons[sBattleAttackerSide][36]);
+        ((u8 *)BattleCom_GetMonTrackedRecord(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[10]))[13]++;
+        sBattleActivePartyMons[sBattleAttackerSide][36]--;
+        if (sBattleActivePartyMons[sBattleAttackerSide][36] > 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(168);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 4);
+            if (((u8 *)sBattleTeams[sBattleAttackerSide])[1] != 173 && ((u8 *)sBattleTeams[sBattleAttackerSide])[1] != 214) {
+                BattleSnapshot_AdvanceWriteSlot();
+                BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+                BattleTurn_AbortMoveExecution();
                 return;
             }
         } else {
-            func_84136678(D_841951BC, -1);
-            func_84135B00(169);
-            BattleRecord_AdvanceWriteSlot();
-            func_84136B9C(D_841951BC, -1, 0);
-            func_84134CBC(D_841951BC, 29);
-            func_841264F0(D_841951BC);
-            D_84195208[D_841951BC][13] &= ~1;
-            func_841566D0(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[10], 0x20);
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(169);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 0);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 29);
+            BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+            sBattleActiveMons[sBattleAttackerSide][13] &= ~1;
+            BattleCom_ClearMonTrackedFlag(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[10], 0x20);
         }
     }
-    if ((D_84195200[D_841951BC][36] & 0x20) && PortRule_ThawsBeforeMoving()) { // PORT: rule: thawing out, as func_84132D44
-        BattleRecord_AdvanceWriteSlot();
-        func_84136678(D_841951BC, -1);
-        func_8004C54C(0x1C, D_84195200[D_841951BC] + 0x34);
-        func_84136B9C(D_841951BC, -1, 0);
-        func_84135B00(0x77);
-        func_84134CBC(D_841951BC, 0x2C);
-        D_84195200[D_841951BC][36] = 0;
+    if ((sBattleActivePartyMons[sBattleAttackerSide][36] & 0x20) && PortRule_ThawsBeforeMoving()) { // PORT: rule: thawing out, as Battle_RollFreezeThaw
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        func_8004C54C(0x1C, sBattleActivePartyMons[sBattleAttackerSide] + 0x34);
+        BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 0);
+        BattleSnapshot_AppendCurrentText(0x77);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x2C);
+        sBattleActivePartyMons[sBattleAttackerSide][36] = 0;
     }
-    if (D_84195200[D_841951BC][36] & 0x20) {
-        BattleRecord_AdvanceWriteSlot();
-        if (((u8 *)D_841951F8[D_841951BC])[1] != 172 && ((u8 *)D_841951F8[D_841951BC])[1] != 221) {
-            func_84136678(D_841951BC, -1);
-            func_84135B00(66);
-            func_84134CBC(D_841951BC, 2);
-            BattleRecord_AdvanceWriteSlot();
-            func_841264F0(D_841951BC);
-            func_841265D4();
+    if (sBattleActivePartyMons[sBattleAttackerSide][36] & 0x20) {
+        BattleSnapshot_AdvanceWriteSlot();
+        if (((u8 *)sBattleTeams[sBattleAttackerSide])[1] != 172 && ((u8 *)sBattleTeams[sBattleAttackerSide])[1] != 221) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(66);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 2);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+            BattleTurn_AbortMoveExecution();
             return;
         } else {
-            func_84136678(D_841951BC, -1);
-            func_84136B9C(D_841951BC, -1, 0);
-            func_84135B00(77);
-            func_84134CBC(D_841951BC, 44);
-            D_84195200[D_841951BC][36] &= ~0x20;
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 0);
+            BattleSnapshot_AppendCurrentText(77);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 44);
+            sBattleActivePartyMons[sBattleAttackerSide][36] &= ~0x20;
         }
     }
-    if (PortRule_TrapHolds(D_841951BC)) { // PORT: rule: Wrap and similar moves
-        BattleRecord_AdvanceWriteSlot();
-        func_84136678(D_841951BC, -1);
-        func_84135B00(183); // "It was trapped!"
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
-        func_841264F0(D_841951BC);
-        func_841265D4();
+    if (PortRule_TrapHolds(sBattleAttackerSide)) { // PORT: rule: Wrap and similar moves
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(183); // "It was trapped!"
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+        BattleTurn_AbortMoveExecution();
         return;
     }
-    if (D_84195208[D_841951BC][15] & 8) {
-        BattleRecord_AdvanceWriteSlot();
-        func_84136678(D_841951BC, -1);
-        func_84135B00(90);
-        func_84124E44(D_841951BD);
-        func_84136218(D_841951BD, 6);
-        func_841360C0(D_841951BD, -2, 60, 6, 7);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
-        D_84195208[D_841951BC][15] &= ~8;
-        func_841264F0(D_841951BC);
-        func_841265D4();
+    if (sBattleActiveMons[sBattleAttackerSide][15] & 8) {
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(90);
+        BattleText_BindActiveMonNames(sBattleDefenderSide);
+        BattleDialogue_ArmEvent(sBattleDefenderSide, 6);
+        BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 6, 7);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
+        sBattleActiveMons[sBattleAttackerSide][15] &= ~8;
+        BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+        BattleTurn_AbortMoveExecution();
         return;
     }
-    if (D_84195208[D_841951BC][21] > 0) {
-        D_84195208[D_841951BC][21]--;
-        D_84195208[D_841951BC][21] &= 0xF;
-        if (D_84195208[D_841951BC][21] == 0) {
-            D_84195208[D_841951BC][37] = 0;
-            func_84136678(D_841951BC, -1);
-            func_84135B00(159);
+    if (sBattleActiveMons[sBattleAttackerSide][21] > 0) {
+        sBattleActiveMons[sBattleAttackerSide][21]--;
+        sBattleActiveMons[sBattleAttackerSide][21] &= 0xF;
+        if (sBattleActiveMons[sBattleAttackerSide][21] == 0) {
+            sBattleActiveMons[sBattleAttackerSide][37] = 0;
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(159);
         }
     }
-    if (D_84195208[D_841951BC][15] & 0x80) {
-        func_84136678(D_841951BC, -1);
-        D_84195208[D_841951BC][19] = Port_ReplaySteer_ConfusionCounter(D_84195208[D_841951BC][19]); // PORT: replay steering
-        D_84195208[D_841951BC][19]--;
-        if (D_84195208[D_841951BC][19] == 0) {
-            D_84195208[D_841951BC][15] &= ~0x80;
-            func_84135B00(93);
+    if (sBattleActiveMons[sBattleAttackerSide][15] & 0x80) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        sBattleActiveMons[sBattleAttackerSide][19] = Port_ReplaySteer_ConfusionCounter(sBattleActiveMons[sBattleAttackerSide][19]); // PORT: replay steering
+        sBattleActiveMons[sBattleAttackerSide][19]--;
+        if (sBattleActiveMons[sBattleAttackerSide][19] == 0) {
+            sBattleActiveMons[sBattleAttackerSide][15] &= ~0x80;
+            BattleSnapshot_AppendCurrentText(93);
         } else {
-            func_84135B00(91);
-            BattleRecord_AdvanceWriteSlot();
-            func_84134CBC(D_841951BC, 38);
+            BattleSnapshot_AppendCurrentText(91);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 38);
             const s32 chance = PortRule_ConfusionHitChance(128); // PORT: rule: chance to hit itself
-            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, func_84125080(), chance) < chance) { // PORT: replay steering
-                BattleRecord_AdvanceWriteSlot();
-                D_84195208[D_841951BC][15] &= 0x80;
-                func_841268A0();
-                func_84134CBC(D_841951BC, 16);
-                BattleRecord_AdvanceWriteSlot();
-                func_841264F0(D_841951BC);
-                func_841265D4();
+            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, BattleRng_NextByte(), chance) < chance) { // PORT: replay steering
+                BattleSnapshot_AdvanceWriteSlot();
+                sBattleActiveMons[sBattleAttackerSide][15] &= 0x80;
+                BattleTurn_ApplyConfusionSelfDamage();
+                BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 16);
+                BattleSnapshot_AdvanceWriteSlot();
+                BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+                BattleTurn_AbortMoveExecution();
                 return;
             }
         }
     }
-    if (D_84195208[D_841951BC][13] & 0x80) {
-        func_84136678(D_841951BC, -1);
-        func_84135B00(120);
-        BattleRecord_AdvanceWriteSlot();
-        if (Port_ReplaySteer_Roll(REPLAY_STEER_LOVE, func_84125080(), 128) >= 128) { // PORT: replay steering
-            func_84136678(D_841951BC, -1);
-            func_84135B00(121);
-            func_841264F0(D_841951BC);
-            func_841265D4();
-            func_84134CBC(D_841951BC, 6);
-            BattleRecord_AdvanceWriteSlot();
+    if (sBattleActiveMons[sBattleAttackerSide][13] & 0x80) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(120);
+        BattleSnapshot_AdvanceWriteSlot();
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_LOVE, BattleRng_NextByte(), 128) >= 128) { // PORT: replay steering
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(121);
+            BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+            BattleTurn_AbortMoveExecution();
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 6);
+            BattleSnapshot_AdvanceWriteSlot();
             return;
         } else {
-            func_84134CBC(D_841951BC, 6);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 6);
         }
     }
-    if (((u8 *)D_841951F8[D_841951BC])[1] != 0 && ((u8 *)D_841951F8[D_841951BC])[1] == D_84195208[D_841951BC][37]) {
-        D_84195208[D_841951BC][15] &= ~0x10;
-        func_84136678(D_841951BC, -1);
-        func_8004C54C(29, func_80062CE0(((u8 *)D_841951F8[D_841951BC])[1]));
-        func_84135B00(42);
-        BattleRecord_AdvanceWriteSlot();
-        func_841264F0(D_841951BC);
-        func_841265D4();
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
+    if (((u8 *)sBattleTeams[sBattleAttackerSide])[1] != 0 && ((u8 *)sBattleTeams[sBattleAttackerSide])[1] == sBattleActiveMons[sBattleAttackerSide][37]) {
+        sBattleActiveMons[sBattleAttackerSide][15] &= ~0x10;
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        func_8004C54C(29, Move_GetName(((u8 *)sBattleTeams[sBattleAttackerSide])[1]));
+        BattleSnapshot_AppendCurrentText(42);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+        BattleTurn_AbortMoveExecution();
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    if (D_84195200[D_841951BC][36] & 0x40) {
-        if (Port_ReplaySteer_Roll(REPLAY_STEER_PARALYSIS, func_84125080(), 63) < 63) { // PORT: replay steering
-            func_84136678(D_841951BC, -1);
-            func_84135B00(109);
-            BattleRecord_AdvanceWriteSlot();
-            func_841264F0(D_841951BC);
-            func_841265D4();
-            func_84134CBC(D_841951BC, 54);
-            BattleRecord_AdvanceWriteSlot();
+    if (sBattleActivePartyMons[sBattleAttackerSide][36] & 0x40) {
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_PARALYSIS, BattleRng_NextByte(), 63) < 63) { // PORT: replay steering
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(109);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+            BattleTurn_AbortMoveExecution();
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 54);
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
 extern void BattleMoveState_UpdateMoveSlot(u8, u8);
 // PORT: func_8004C54C is declared in port_types.h
-extern s32 *func_80062CE0(u8);
-extern s32 func_84124EFC(u8 arg0, u8 *arg1);
-extern void func_84135B00(u16);
-extern void func_84135B40(u16 arg0);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
-extern void func_84136218(u8, u8);
-extern void func_84136678(u8, s16);
-extern void func_841366C4(u8 arg0, s16 arg1);
-extern u8 D_841951BC;
-extern u8 D_841951C3;
+extern s32 *Move_GetName(u8);
+extern s32 BattleUtil_IsByteInTerminatedList(u8 arg0, u8 *arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_AppendPrevText(u16 arg0);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetPrevTextMeta(u8 arg0, s16 arg1);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleCurrentMoveEffect;
 void BattleMove_AnnounceUse(void) {
     u16 message;
-    if (D_84195208[D_841951BC][41] == 0) {
-        D_84195208[D_841951BC][38] = D_841951BF;
-        D_84195208[D_841951BC][39] = D_841951BF;
+    if (sBattleActiveMons[sBattleAttackerSide][41] == 0) {
+        sBattleActiveMons[sBattleAttackerSide][38] = sBattleCurrentMoveId;
+        sBattleActiveMons[sBattleAttackerSide][39] = sBattleCurrentMoveId;
     }
-    if (func_84124EFC(D_841951BF, D_841854B4)) message = 185;
-    else if (func_84124EFC(D_841951BF, D_841854D4)) message = 166;
-    else if (func_84124EFC(D_841951BF, D_841854DC)) message = 184;
-    // Move-text grammar lists (GSC's MoveGrammar): D_841854E8 holds the moves announced with text 101
+    if (BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sMoveAnnounceUsedMoves1)) message = 185;
+    else if (BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sMoveAnnounceUsedMoves2)) message = 166;
+    else if (BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sMoveAnnounceUsedMoves3)) message = 184;
+    // Move-text grammar lists (GSC's MoveGrammar): sMoveAnnounceAttackMoves holds the moves announced with text 101
     // "#26's #29 attack!". PORT: the original list keeps WING ATTACK and HORN ATTACK, so English shows
     // "WING ATTACK attack!"; those two take the plain "#26's #29!" (text 43) instead.
-    else if (D_841951BF != WING_ATTACK && D_841951BF != HORN_ATTACK && func_84124EFC(D_841951BF, D_841854E8))
+    else if (sBattleCurrentMoveId != WING_ATTACK && sBattleCurrentMoveId != HORN_ATTACK && BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sMoveAnnounceAttackMoves))
         message = 101;
     else message = 43;
-    func_8004C54C(29, func_80062CE0(D_841951BF));
-    if (D_84195208[D_841951BC][41] != 0) {
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(message);
+    func_8004C54C(29, Move_GetName(sBattleCurrentMoveId));
+    if (sBattleActiveMons[sBattleAttackerSide][41] != 0) {
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(message);
     } else {
-    BattleMoveState_UpdateMoveSlot(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[0]);
+    BattleMoveState_UpdateMoveSlot(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[0]);
     // PORT: summary cards: this record says "<user> used <move>!". The move a SLEEP TALK, METRONOME or MIRROR MOVE calls
     // is announced into the same record (the branch above) and only the called move's own record follows.
-    Port_EnhMoveAnnounced(D_84195280[0x4D81], D_841951BC, D_841951BF);
-    func_84136218(D_841951BC, 8);
-    func_84136218(D_841951BC, 12);
-    func_84136678(D_841951BC, -1);
-    func_84135B00(message);
-    if (func_841360C0(D_841951BC, -1, 60, 8, D_841951BF) == 0) {
-        func_841360C0(D_841951BC, -1, 60, 12, D_841951C3);
+    Port_EnhMoveAnnounced(sBattleSnapshotQueue[0x4D81], sBattleAttackerSide, sBattleCurrentMoveId);
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 8);
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 12);
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(message);
+    if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -1, 60, 8, sBattleCurrentMoveId) == 0) {
+        BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -1, 60, 12, sBattleCurrentMoveEffect);
     }
-    if (D_841951BF != 228 || func_84134D04() != 0) BattleRecord_AdvanceWriteSlot();
+    if (sBattleCurrentMoveId != 228 || BattleSnapshot_GetCurrentCommand() != 0) BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
 
-void func_84127B00(void) {
-    if (D_84195208[D_841951BC][0x29] != 0) {
+void BattleMove_DeductActiveMovePp(void) {
+    if (sBattleActiveMons[sBattleAttackerSide][0x29] != 0) {
         return;
     }
-    if (D_841951BF == 0xA5) {
+    if (sBattleCurrentMoveId == 0xA5) {
         return;
     }
-    if (D_84195208[D_841951BC][0xF] & 7) {
+    if (sBattleActiveMons[sBattleAttackerSide][0xF] & 7) {
         return;
     }
-    if (PortRule_TrapGoesOn(D_841951BC, D_841951C3)) { // PORT: rule: Wrap and similar moves
+    if (PortRule_TrapGoesOn(sBattleAttackerSide, sBattleCurrentMoveEffect)) { // PORT: rule: Wrap and similar moves
         return;
     }
     if (Port_Gags_MetronomeMode()) { // PORT: unlimited PP
         return;
     }
-    if ((D_84195208[D_841951BC][D_841951C0 + 9] & 0x3F) > 0) {
-        if (PortCheat_KeepPp(D_841951BC)) { // PORT: cheat Infinite PP (src/port/enhancements/cheats_battle.c)
+    if ((sBattleActiveMons[sBattleAttackerSide][sBattleCurrentMoveSlot + 9] & 0x3F) > 0) {
+        if (PortCheat_KeepPp(sBattleAttackerSide)) { // PORT: cheat Infinite PP (src/port/enhancements/cheats_battle.c)
             return;
         }
-        D_84195208[D_841951BC][D_841951C0 + 9]--;
-        if (D_84195208[D_841951BC][0x11] & 8) {
+        sBattleActiveMons[sBattleAttackerSide][sBattleCurrentMoveSlot + 9]--;
+        if (sBattleActiveMons[sBattleAttackerSide][0x11] & 8) {
             return;
         }
-        if (D_84195200[D_841951BC][D_841951C0 + 2] == 0x66) {
-            if (D_84195208[D_841951BC][D_841951C0 + 5] != 0x66) {
+        if (sBattleActivePartyMons[sBattleAttackerSide][sBattleCurrentMoveSlot + 2] == 0x66) {
+            if (sBattleActiveMons[sBattleAttackerSide][sBattleCurrentMoveSlot + 5] != 0x66) {
                 return;
             }
         }
-        D_84195200[D_841951BC][D_841951C0 + 0x18]--;
+        sBattleActivePartyMons[sBattleAttackerSide][sBattleCurrentMoveSlot + 0x18]--;
         return;
     }
-    D_841951D2 = 1;
-    func_84136678(D_841951BC, -1);
-    if ((D_841951C3 == 0x1A) || (D_841951C3 == 0x1B) || (D_841951C3 == 0x27) || (D_841951C3 == 0x4B) || (D_841951C3 == 0x75) || (D_841951C3 == 0x91) || (D_841951C3 == 0x97) || (D_841951C3 == 0x9B)) {
-        func_84135B00(0x93);
+    sBattleMoveFailed = 1;
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    if ((sBattleCurrentMoveEffect == 0x1A) || (sBattleCurrentMoveEffect == 0x1B) || (sBattleCurrentMoveEffect == 0x27) || (sBattleCurrentMoveEffect == 0x4B) || (sBattleCurrentMoveEffect == 0x75) || (sBattleCurrentMoveEffect == 0x91) || (sBattleCurrentMoveEffect == 0x97) || (sBattleCurrentMoveEffect == 0x9B)) {
+        BattleSnapshot_AppendCurrentText(0x93);
     } else {
-        func_84135B00(0x92);
+        BattleSnapshot_AppendCurrentText(0x92);
     }
-    func_84134CBC(D_841951BC, 5);
-    BattleRecord_AdvanceWriteSlot();
-    func_841254E0();
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 5);
+    BattleSnapshot_AdvanceWriteSlot();
+    BattleCommand_TerminateStream();
 }
 
-extern u8 func_80063660(u8);
-extern s32 func_84124EFC(u8 arg0, u8 *arg1);
-extern u8 D_841951BC;
-extern s8 D_841951C2;
+extern u8 Item_GetEffect(u8);
+extern s32 BattleUtil_IsByteInTerminatedList(u8 arg0, u8 *arg1);
+extern u8 sBattleAttackerSide;
+extern s8 sBattleCurrentMovePower;
 void BattleDamage_RollCriticalHit(void) {
     u8 stage;
     u8 chance;    // PORT
     s32 high = 0; // PORT: a Lucky Punch or a Stick
-    D_841951D1 = 0;
-    D_841951E4 = 0;
-    if ((u8)D_841951C2 != 0) {
+    sBattleCritFlag = 0;
+    sBattleDisplayCritResult = 0;
+    if ((u8)sBattleCurrentMovePower != 0) {
         stage = 0;
-        switch (D_84195208[D_841951BC][0]) {
+        switch (sBattleActiveMons[sBattleAttackerSide][0]) {
         case 113:
-            if (D_841951C5 == 30) {
+            if (sBattleAttackerHeldItem == 30) {
                 stage = 2;
                 high = 1; // PORT
             }
             break;
         case 83:
-            if (D_841951C5 == 105) {
+            if (sBattleAttackerHeldItem == 105) {
                 stage = 2;
                 high = 1; // PORT
             }
             break;
         default:
-            if (D_84195208[D_841951BC][16] & 4) {
+            if (sBattleActiveMons[sBattleAttackerSide][16] & 4) {
                 stage = 1;
             }
-            if (func_84124EFC(D_841951BF, D_8418547C)) {
+            if (BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sHighCritMoves)) {
                 stage += 2;
             }
-            if (func_80063660(D_841951C5) == 73) {
+            if (Item_GetEffect(sBattleAttackerHeldItem) == 73) {
                 stage++;
             }
             break;
         }
         // PORT: rule: critical-hit chance
-        chance = PortRule_CriticalChance(D_84185484[stage], D_84195208[D_841951BC][0], D_84195208[D_841951BC][16] & 4,
-                                         high ? 2 : func_84124EFC(D_841951BF, D_8418547C) != 0,
-                                         func_80063660(D_841951C5) == 73);
+        chance = PortRule_CriticalChance(sCritStageThresholds[stage], sBattleActiveMons[sBattleAttackerSide][0], sBattleActiveMons[sBattleAttackerSide][16] & 4,
+                                         high ? 2 : BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sHighCritMoves) != 0,
+                                         Item_GetEffect(sBattleAttackerHeldItem) == 73);
         // PORT: replay steering; the cross-check's roll (src/port/xcheck.c)
-        if (Port_XcheckCriticalRoll(Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, func_84125080(), chance)) < chance) {
-            D_841951D1 = 1;
-            D_841951E4 = 1;
+        if (Port_XcheckCriticalRoll(Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, BattleRng_NextByte(), chance)) < chance) {
+            sBattleCritFlag = 1;
+            sBattleDisplayCritResult = 1;
         }
     }
 }
 
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern s8 D_841951C1;
-extern s8 D_841951C2;
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern s8 sBattleCurrentMoveType;
+extern s8 sBattleCurrentMovePower;
 void BattleDamage_PrepareAttackDefense(void) {
-    D_841951C8 = 0;
-    if ((u8)D_841951C2 == 0) return;
-    if (PortRule_MoveIsPhysical((u8)D_841951C1 < 20, D_841951BF)) { // PORT: rule: physical or special
-        if (func_84125200(0)) {
-            D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_3C;
-            D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_3E;
-            if (((u8 *)D_841951F8[D_841951BD])[11] & 16) D_841951CE <<= 1;
+    sBattleCurrentDamage = 0;
+    if ((u8)sBattleCurrentMovePower == 0) return;
+    if (PortRule_MoveIsPhysical((u8)sBattleCurrentMoveType < 20, sBattleCurrentMoveId)) { // PORT: rule: physical or special
+        if (BattleDamage_ShouldUseModifiedStats(0)) {
+            sBattleCalcAttackStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_3C;
+            sBattleCalcDefenseStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_3E;
+            if (((u8 *)sBattleTeams[sBattleDefenderSide])[11] & 16) sBattleCalcDefenseStat <<= 1;
         } else {
-            D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_32;
-            D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_34;
+            sBattleCalcAttackStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_32;
+            sBattleCalcDefenseStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_34;
         }
-        PortRule_CriticalStats(0, &D_841951CC, &D_841951CE); // PORT: rule: critical hits and stat changes
-        if (D_841951C5 == 118 && (D_84195208[D_841951BC][0] == 104 || D_84195208[D_841951BC][0] == 105)) D_841951CC <<= 1;
+        PortRule_CriticalStats(0, &sBattleCalcAttackStat, &sBattleCalcDefenseStat); // PORT: rule: critical hits and stat changes
+        if (sBattleAttackerHeldItem == 118 && (sBattleActiveMons[sBattleAttackerSide][0] == 104 || sBattleActiveMons[sBattleAttackerSide][0] == 105)) sBattleCalcAttackStat <<= 1;
     } else {
-        if (func_84125200(1)) {
-            D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_42;
-            D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_44;
-            if (((u8 *)D_841951F8[D_841951BD])[11] & 8) D_841951CE <<= 1;
+        if (BattleDamage_ShouldUseModifiedStats(1)) {
+            sBattleCalcAttackStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_42;
+            sBattleCalcDefenseStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_44;
+            if (((u8 *)sBattleTeams[sBattleDefenderSide])[11] & 8) sBattleCalcDefenseStat <<= 1;
         } else {
-            D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_38;
-            D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_3A;
+            sBattleCalcAttackStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_38;
+            sBattleCalcDefenseStat = ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_3A;
         }
-        PortRule_CriticalStats(3, &D_841951CC, &D_841951CE); // PORT: rule: critical hits and stat changes
+        PortRule_CriticalStats(3, &sBattleCalcAttackStat, &sBattleCalcDefenseStat); // PORT: rule: critical hits and stat changes
         // PORT: rule: Rock types in a sandstorm
-        D_841951CE = PortRule_SandGuards(D_841951CE, ((u8 *)D_841951F0)[0x9C4], D_84195208[D_841951BD][1], D_84195208[D_841951BD][2]);
-        if (D_841951C5 == 163 && D_84195208[D_841951BC][0] == 25) D_841951CC <<= 1;
+        sBattleCalcDefenseStat = PortRule_SandGuards(sBattleCalcDefenseStat, ((u8 *)sBattleContext)[0x9C4], sBattleActiveMons[sBattleDefenderSide][1], sBattleActiveMons[sBattleDefenderSide][2]);
+        if (sBattleAttackerHeldItem == 163 && sBattleActiveMons[sBattleAttackerSide][0] == 25) sBattleCalcAttackStat <<= 1;
     }
-    if (D_841951CC >= 256 || D_841951CE >= 256) {
-        D_841951CC >>= 2;
-        if (D_841951CC == 0) D_841951CC = 1;
-        D_841951CE >>= 2;
-        if (D_841951CE == 0) D_841951CE = 1;
+    if (sBattleCalcAttackStat >= 256 || sBattleCalcDefenseStat >= 256) {
+        sBattleCalcAttackStat >>= 2;
+        if (sBattleCalcAttackStat == 0) sBattleCalcAttackStat = 1;
+        sBattleCalcDefenseStat >>= 2;
+        if (sBattleCalcDefenseStat == 0) sBattleCalcDefenseStat = 1;
     }
-    if (D_841951C6 == 35 && D_84195208[D_841951BD][0] == 132) {
-        D_841951CE = D_841951CE + (D_841951CE >> 1);
-        if (D_841951CE >= 256) {
-            D_841951CC >>= 1;
-            if (D_841951CC == 0) D_841951CC = 1;
-            D_841951CE >>= 1;
+    if (sBattleDefenderHeldItem == 35 && sBattleActiveMons[sBattleDefenderSide][0] == 132) {
+        sBattleCalcDefenseStat = sBattleCalcDefenseStat + (sBattleCalcDefenseStat >> 1);
+        if (sBattleCalcDefenseStat >= 256) {
+            sBattleCalcAttackStat >>= 1;
+            if (sBattleCalcAttackStat == 0) sBattleCalcAttackStat = 1;
+            sBattleCalcDefenseStat >>= 1;
         }
     }
-    D_841951D0 = D_84195200[D_841951BC][29];
+    sBattleCalcAttackerLevel = sBattleActivePartyMons[sBattleAttackerSide][29];
 }
 
-extern u8 func_800632CC(s32 *, u8, u8, u8, s32);
-extern void func_84124360(s32 *, u8, u8);
-extern s32 func_84126390(u8 arg0, u8 arg1);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern s8 D_841951C1;
-extern u8 D_841951C3;
-extern u8 D_841951D2;
+extern u8 Type_ApplyEffectiveness(s32 *, u8, u8, u8, s32);
+extern void BattleDamage_ApplyWeatherModifier(s32 *, u8, u8);
+extern s32 BattleMon_HasType(u8 arg0, u8 arg1);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern s8 sBattleCurrentMoveType;
+extern u8 sBattleCurrentMoveEffect;
+extern u8 sBattleMoveFailed;
 void BattleDamage_ApplyTypeAndWeather(void) {
     u8 result;
-    if (D_841951BF != 165) {
-    if (func_84126390(D_841951BC, D_841951C1) != 0) {
-            D_841951C8 += D_841951C8 >> 1;
-            D_841951D5 |= 0x80;
+    if (sBattleCurrentMoveId != 165) {
+    if (BattleMon_HasType(sBattleAttackerSide, sBattleCurrentMoveType) != 0) {
+            sBattleCurrentDamage += sBattleCurrentDamage >> 1;
+            sBattleTypeModifier |= 0x80;
         }
-        func_84124360(&D_841951C8, ((u8 *)D_841951F0)[2500], D_841951C1);
-        if (D_841951C3 == 151 && ((u8 *)D_841951F0)[2500] == 1) {
-            D_841951C8 >>= 1;
+        BattleDamage_ApplyWeatherModifier(&sBattleCurrentDamage, ((u8 *)sBattleContext)[2500], sBattleCurrentMoveType);
+        if (sBattleCurrentMoveEffect == 151 && ((u8 *)sBattleContext)[2500] == 1) {
+            sBattleCurrentDamage >>= 1;
         }
-        result = func_800632CC(&D_841951C8, D_841951C1, D_84195208[D_841951BD][1], D_84195208[D_841951BD][2], (D_84195208[D_841951BD][13] & 8) != 0);
-        if (result == 0) D_841951D2 = 1;
-        D_841951D5 = (D_841951D5 & 0x80) | result;
+        result = Type_ApplyEffectiveness(&sBattleCurrentDamage, sBattleCurrentMoveType, sBattleActiveMons[sBattleDefenderSide][1], sBattleActiveMons[sBattleDefenderSide][2], (sBattleActiveMons[sBattleDefenderSide][13] & 8) != 0);
+        if (result == 0) sBattleMoveFailed = 1;
+        sBattleTypeModifier = (sBattleTypeModifier & 0x80) | result;
     }
 }
 
 
-// Same function as func_84125080 (undefined_syms.ld); this caller declares the return as
+// Same function as BattleRng_NextByte (undefined_syms.ld); this caller declares the return as
 // unsigned short because that type puts the result in a separate temp, which IDO
 // colors v1 via `move v1,v0` in both loop delay slots. The callee returns an lbu byte.
 extern unsigned short func_84125080_u16();
-void func_84128204(void) {
+void BattleDamage_ApplyRandomVariance(void) {
     u8 r;
 
-    if (D_841951C8 >= 2) {
-        r = func_84125080();
+    if (sBattleCurrentDamage >= 2) {
+        r = BattleRng_NextByte();
         while (r < 217) {
-            r = func_84125080();
+            r = BattleRng_NextByte();
         }
         // PORT: a Showdown replay picks the roll that leaves the logged HP (src/port/replay_steer.c)
-        D_841951C8 = Port_ReplaySteer_Active() ? Port_ReplaySteer_Damage(D_841951C8, r) : (s32)(D_841951C8 * r) / 255;
-        if (D_841951C8 == 0) {
-            D_841951C8++;
+        sBattleCurrentDamage = Port_ReplaySteer_Active() ? Port_ReplaySteer_Damage(sBattleCurrentDamage, r) : (s32)(sBattleCurrentDamage * r) / 255;
+        if (sBattleCurrentDamage == 0) {
+            sBattleCurrentDamage++;
         }
     }
 }
 
-extern u8 D_841951C3; extern u8 D_841951D2;
-void func_84128298(void) { if (D_841951C3 != 0x2D) D_841951C8 = 0; D_841951D2 = 1; }
+extern u8 sBattleCurrentMoveEffect; extern u8 sBattleMoveFailed;
+void BattleMove_MarkMissed(void) { if (sBattleCurrentMoveEffect != 0x2D) sBattleCurrentDamage = 0; sBattleMoveFailed = 1; }
 
-s32 func_841282C0(void)
+s32 BattleMove_ConsumeLockOnGuarantee(void)
 {
   u8 *temp_v0;
   u8 temp_v1;
-  temp_v0 = D_84195208[D_841951BD];
+  temp_v0 = sBattleActiveMons[sBattleDefenderSide];
   if ((*((u8 *) (((u8 *) temp_v0) + 0x11))) & 0x20)
   {
     *((u8 *) (((u8 *) temp_v0) + 0x11)) = (u8) ((*((u8 *) (((u8 *) temp_v0) + 0x11))) & 0xFFDF);
-    if (((*((u8 *) (((u8 *) D_84195208[D_841951BD]) + 0xF))) & 0x40) && (((D_841951BF == 0x59) || (D_841951BF == 0x5A)) || (D_841951BF == 0xDE)))
+    if (((*((u8 *) (((u8 *) sBattleActiveMons[sBattleDefenderSide]) + 0xF))) & 0x40) && (((sBattleCurrentMoveId == 0x59) || (sBattleCurrentMoveId == 0x5A)) || (sBattleCurrentMoveId == 0xDE)))
     {
       return 0;
     }
@@ -1634,179 +1634,179 @@ s32 func_841282C0(void)
   return 0;
 }
 
-extern u8 D_841951BD;
-s32 func_84128354(void) {
+extern u8 sBattleDefenderSide;
+s32 BattleMove_IsBlockedBySemiInvulnerable(void) {
     s32 state;
-    state = D_84195208[D_841951BD][0xF];
+    state = sBattleActiveMons[sBattleDefenderSide][0xF];
     if ((state & 0x60) == 0) {
         return 0;
     }
     if (state & 0x40) {
-        if (D_841951BF == 0x10 || D_841951BF == 0x12 || D_841951BF == 0x57 || D_841951BF == 0xEF) {
+        if (sBattleCurrentMoveId == 0x10 || sBattleCurrentMoveId == 0x12 || sBattleCurrentMoveId == 0x57 || sBattleCurrentMoveId == 0xEF) {
             return 0;
         }
         return 1;
     }
-    if (D_841951BF == 0x59 || D_841951BF == 0x5A || D_841951BF == 0xDE) {
+    if (sBattleCurrentMoveId == 0x59 || sBattleCurrentMoveId == 0x5A || sBattleCurrentMoveId == 0xDE) {
         return 0;
     }
     return 1;
 }
 
 
-s32 func_841283FC(void) {
-    if ((D_841951BF == 0x57) && ((*(u8 *)((u8 *)(D_841951F0) + (0x9C4))) == 1)) {
+s32 BattleMove_IsThunderInRain(void) {
+    if ((sBattleCurrentMoveId == 0x57) && ((*(u8 *)((u8 *)(sBattleContext) + (0x9C4))) == 1)) {
         return 1;
     }
     return 0;
 }
 
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void func_84128438(void) {
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleMove_ApplyAccuracyModifiers(void) {
     u8 *temp_v0;
-    temp_v0 = D_84195208[D_841951BD];
+    temp_v0 = sBattleActiveMons[sBattleDefenderSide];
     if (!(temp_v0[0xD] & 8)) {
-        Battle_ApplyAccuracyEvasionStages(&D_841951C4, D_84195208[D_841951BC][0x23], temp_v0[0x24]);
+        Battle_ApplyAccuracyEvasionStages(&sBattleCurrentMoveAccuracy, sBattleActiveMons[sBattleAttackerSide][0x23], temp_v0[0x24]);
     }
 }
 
-extern u8 func_80063660(u8);
-extern u8 func_80063690(u8);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951C3;
-void func_841284A4(void) {
+extern u8 Item_GetEffect(u8);
+extern u8 Item_GetEffectParam(u8);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleCurrentMoveEffect;
+void BattleMove_CheckHitAccuracy(void) {
     unsigned short value;
     s32 sureHit; // PORT
-    if (PortCheat_ForceMiss(D_841951BC, D_841951BD)) { func_84128298(); return; } // PORT: cheat Opponent never hits (cheats_battle.c)
-    if ((D_841951C3 == 8 && !(D_84195200[D_841951BD][0x24] & 7)) || (D_84195208[D_841951BD][0xD] & 4) || ((D_84195208[D_841951BD][0x10] & 0x10) && (D_841951C3 == 3 || D_841951C3 == 8))) { func_84128298(); return; }
-    if (func_841282C0() != 0) return;
-    if (func_84128354() != 0) { func_84128298(); return; }
-    if (func_841283FC() != 0 || (D_84195208[D_841951BC][0x10] & 1) || D_841951C3 == 0x11 || D_84187020 != 0) return;
-    if (PortRule_TrapGoesOn(D_841951BC, D_841951C3)) return; // PORT: rule: Wrap and similar moves
-    func_84128438();
+    if (PortCheat_ForceMiss(sBattleAttackerSide, sBattleDefenderSide)) { BattleMove_MarkMissed(); return; } // PORT: cheat Opponent never hits (cheats_battle.c)
+    if ((sBattleCurrentMoveEffect == 8 && !(sBattleActivePartyMons[sBattleDefenderSide][0x24] & 7)) || (sBattleActiveMons[sBattleDefenderSide][0xD] & 4) || ((sBattleActiveMons[sBattleDefenderSide][0x10] & 0x10) && (sBattleCurrentMoveEffect == 3 || sBattleCurrentMoveEffect == 8))) { BattleMove_MarkMissed(); return; }
+    if (BattleMove_ConsumeLockOnGuarantee() != 0) return;
+    if (BattleMove_IsBlockedBySemiInvulnerable() != 0) { BattleMove_MarkMissed(); return; }
+    if (BattleMove_IsThunderInRain() != 0 || (sBattleActiveMons[sBattleAttackerSide][0x10] & 1) || sBattleCurrentMoveEffect == 0x11 || sBattleDemoTeamsGenerated != 0) return;
+    if (PortRule_TrapGoesOn(sBattleAttackerSide, sBattleCurrentMoveEffect)) return; // PORT: rule: Wrap and similar moves
+    BattleMove_ApplyAccuracyModifiers();
     // PORT: a move of 100% accuracy the stages leave sure to hit (Bright Powder's cut comes next): a miss now tells the
     // viewer the target holds it (Port_EnhSureHitMissed, src/port/enhancements/battle_cards.c)
-    sureHit = D_841951C4 == 0xFF && func_80062DD4(D_841951BF) == 0xFF;
-    if (func_80063660(D_841951C6) == 0x4D) { value = func_80063690(D_841951C6); if (D_841951C4 >= value) D_841951C4 -= value; else D_841951C4 = 0; }
+    sureHit = sBattleCurrentMoveAccuracy == 0xFF && Move_GetAccuracy(sBattleCurrentMoveId) == 0xFF;
+    if (Item_GetEffect(sBattleDefenderHeldItem) == 0x4D) { value = Item_GetEffectParam(sBattleDefenderHeldItem); if (sBattleCurrentMoveAccuracy >= value) sBattleCurrentMoveAccuracy -= value; else sBattleCurrentMoveAccuracy = 0; }
     // PORT: the accuracy roll goes through the cross-check hook (PORT_XCHECK_HIT: every move hits; ares_ref's ARES_REF_HIT)
-    if (PortCheat_SureHit(D_841951BC)) return; // PORT: cheat Your moves never miss (cheats_battle.c)
-    if ((D_841951C4 != 0xFF || PortRule_SureMovesMiss()) && // PORT: rule: moves with 100% accuracy
-        Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, func_84125080(), D_841951C4)) >= D_841951C4) {
-        func_84128298();
-        if (sureHit && !PortRule_SureMovesMiss()) Port_EnhSureHitMissed(D_841951BC, D_841951BD, D_841951C6); // PORT: Bright Powder worked it
+    if (PortCheat_SureHit(sBattleAttackerSide)) return; // PORT: cheat Your moves never miss (cheats_battle.c)
+    if ((sBattleCurrentMoveAccuracy != 0xFF || PortRule_SureMovesMiss()) && // PORT: rule: moves with 100% accuracy
+        Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, BattleRng_NextByte(), sBattleCurrentMoveAccuracy)) >= sBattleCurrentMoveAccuracy) {
+        BattleMove_MarkMissed();
+        if (sureHit && !PortRule_SureMovesMiss()) Port_EnhSureHitMissed(sBattleAttackerSide, sBattleDefenderSide, sBattleDefenderHeldItem); // PORT: Bright Powder worked it
     }
 }
 
-void BattleCommand_008(void) {
-    if (D_841951D2 != 0) {
-        func_84136678(D_841951BC, -1);
-        if ((D_841951D5 & 0x7F) == 0) {
-            func_84135B00(102);
+void BattleEffect_HandleMoveFailure(void) {
+    if (sBattleMoveFailed != 0) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        if ((sBattleTypeModifier & 0x7F) == 0) {
+            BattleSnapshot_AppendCurrentText(102);
             PortGlcExtra_AfterHit(1); // PORT: Earl
-        } else if (D_841951C3 == 148) {
-            func_84135B00(129);
-            if (D_84195208[D_841951BD][13] & 0x4) func_84135B00(182);
-            else func_84135B00(181);
-        } else if (D_841951D1 != 255) {
-            if (D_84195208[D_841951BD][13] & 0x4) func_84135B00(86);
-            else func_84135B00(85);
+        } else if (sBattleCurrentMoveEffect == 148) {
+            BattleSnapshot_AppendCurrentText(129);
+            if (sBattleActiveMons[sBattleDefenderSide][13] & 0x4) BattleSnapshot_AppendCurrentText(182);
+            else BattleSnapshot_AppendCurrentText(181);
+        } else if (sBattleCritFlag != 255) {
+            if (sBattleActiveMons[sBattleDefenderSide][13] & 0x4) BattleSnapshot_AppendCurrentText(86);
+            else BattleSnapshot_AppendCurrentText(85);
         } else {
-            func_84135B00(191);
+            BattleSnapshot_AppendCurrentText(191);
         }
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-        D_841951D1 = 0;
-        if (D_841951C3 == 45 && (D_841951D5 & 0x7F)) {
-            D_841951C8 >>= 3;
-            if (D_841951C8 == 0) D_841951C8 = 1;
-            func_84136678(D_841951BC, -1);
-            func_84135B00(38);
-            if (((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 < D_841951C8) D_841951C8 = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
-            func_84136A9C(D_841951BC, -1, (s16)-func_84126804(D_841951BC, (u16)D_841951C8), 2);
-            func_84134CBC(D_841951BC, 20);
-            BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+        sBattleCritFlag = 0;
+        if (sBattleCurrentMoveEffect == 45 && (sBattleTypeModifier & 0x7F)) {
+            sBattleCurrentDamage >>= 3;
+            if (sBattleCurrentDamage == 0) sBattleCurrentDamage = 1;
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(38);
+            if (((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 < sBattleCurrentDamage) sBattleCurrentDamage = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26;
+            BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)-BattleMon_DeductHp(sBattleAttackerSide, (u16)sBattleCurrentDamage), 2);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 20);
+            BattleSnapshot_AdvanceWriteSlot();
         }
-        if (D_841951BF == 251) {
-            func_84134CBC(D_841951BC, 40);
-            func_84134DD8(D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
-            D_84195208[D_841951BC][15] &= 0xFFFB;
+        if (sBattleCurrentMoveId == 251) {
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 40);
+            BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
+            sBattleActiveMons[sBattleAttackerSide][15] &= 0xFFFB;
         }
-        func_841254E0();
+        BattleCommand_TerminateStream();
     }
 }
 
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern void func_84125424(u8);
-void func_841288DC(void) {
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern void BattleCommand_SeekForwardToOpcode(u8);
+void BattleEffect_AccumulateBideDamage(void) {
     u8 *temp_v0;
 
-    temp_v0 = D_84195208[D_841951BD];
+    temp_v0 = sBattleActiveMons[sBattleDefenderSide];
     if (!((*(u8 *)((u8 *)temp_v0 + 0x10)) & 0x10)) {
-        *(s32 *)((u8 *)temp_v0 + 0x4C) += D_841951C8;
-        temp_v0 = D_84195208[D_841951BD];
+        *(s32 *)((u8 *)temp_v0 + 0x4C) += sBattleCurrentDamage;
+        temp_v0 = sBattleActiveMons[sBattleDefenderSide];
         if ((u32)(*(s32 *)((u8 *)temp_v0 + 0x4C)) >= 0x10000U) {
             *(s32 *)((u8 *)temp_v0 + 0x4C) = 0xFFFF;
         }
     }
 }
 
-extern void BattleAnim_Table_84185F10_042(void);
-extern u8 func_80063660(u8);
-extern u8 func_80063690(u8);
-extern u8 D_841951BD;
-void func_84128954(void) {
+extern void BattleCommand_FalseSwipe(void);
+extern u8 Item_GetEffect(u8);
+extern u8 Item_GetEffectParam(u8);
+extern u8 sBattleDefenderSide;
+void BattleDamage_ApplyDamageToTarget(void) {
     u8 chance;
 
-    D_841951E7 = 0;
-    if (D_84195208[D_841951BD][0xD] & 0x20) {
-        BattleAnim_Table_84185F10_042();
-        if (D_841951D4 == 1) {
-            D_841951E7 = 1;
+    sBattleSurvivalTrigger = 0;
+    if (sBattleActiveMons[sBattleDefenderSide][0xD] & 0x20) {
+        BattleCommand_FalseSwipe();
+        if (sBattleLethalDamageClamped == 1) {
+            sBattleSurvivalTrigger = 1;
         }
-    } else if (func_80063660(D_841951C6) == 0x4F) {
-        chance = func_80063690(D_841951C6);
-        if (Port_ReplaySteer_Roll(REPLAY_STEER_FOCUS_BAND, func_84125080(), chance) < chance) { // PORT: replay steering
-            BattleAnim_Table_84185F10_042();
-            if (D_841951D4 == 1) {
-                D_841951E7 = 2;
+    } else if (Item_GetEffect(sBattleDefenderHeldItem) == 0x4F) {
+        chance = Item_GetEffectParam(sBattleDefenderHeldItem);
+        if (Port_ReplaySteer_Roll(REPLAY_STEER_FOCUS_BAND, BattleRng_NextByte(), chance) < chance) { // PORT: replay steering
+            BattleCommand_FalseSwipe();
+            if (sBattleLethalDamageClamped == 1) {
+                sBattleSurvivalTrigger = 2;
             }
         }
     }
-    func_841288DC();
-    if (D_841951C8 != 0) {
-        D_841951E6 = 0;
-        if (D_84195208[D_841951BD][0x10] & 0x10) {
-            D_841951E6 = 1;
-            if (D_841951C8 >= ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_46) {
-                D_84195208[D_841951BD][0x10] &= ~0x10;
-                ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_46 = 0;
-                D_841951E6 = 2;
+    BattleEffect_AccumulateBideDamage();
+    if (sBattleCurrentDamage != 0) {
+        sBattleSubstituteHitState = 0;
+        if (sBattleActiveMons[sBattleDefenderSide][0x10] & 0x10) {
+            sBattleSubstituteHitState = 1;
+            if (sBattleCurrentDamage >= ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_46) {
+                sBattleActiveMons[sBattleDefenderSide][0x10] &= ~0x10;
+                ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_46 = 0;
+                sBattleSubstituteHitState = 2;
             } else {
-                ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_46 -= D_841951C8;
+                ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_46 -= sBattleCurrentDamage;
             }
-            D_841951C8 = 0;
+            sBattleCurrentDamage = 0;
         } else {
-            if (((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26 < D_841951C8) {
-                D_841951C8 = ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26;
+            if (((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26 < sBattleCurrentDamage) {
+                sBattleCurrentDamage = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26;
             }
-            if (PortCheat_ShieldDamage(D_841951BD, D_841951C8)) { // PORT: cheat Infinite HP (cheats_battle.c)
-                D_841951C8 = 0;
+            if (PortCheat_ShieldDamage(sBattleDefenderSide, sBattleCurrentDamage)) { // PORT: cheat Infinite HP (cheats_battle.c)
+                sBattleCurrentDamage = 0;
             }
-            ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26 -= D_841951C8;
+            ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26 -= sBattleCurrentDamage;
         }
-        D_841951E8 = D_841951C8;
+        sBattleLastAppliedDamage = sBattleCurrentDamage;
     }
 }
 
-extern u8 D_841951D1;
+extern u8 sBattleCritFlag;
 
 
-void func_84128B04(void) {
-    switch (D_841951D1) {
+void BattleDamage_ResetCritFlag(void) {
+    switch (sBattleCritFlag) {
     case 0:
         return;
     case 1:
@@ -1814,858 +1814,858 @@ void func_84128B04(void) {
     case 2:
         break;
     }
-    D_841951D1 = 0;
+    sBattleCritFlag = 0;
 }
 
-/* mkdraft:func_84128B30 begin */
-extern u8 D_841951E5;
+/* mkdraft:BattleDamage_CacheEffectiveness begin */
+extern u8 sBattleDisplayEffectiveness;
 
 
-void func_84128B30(void) {
+void BattleDamage_CacheEffectiveness(void) {
     s32 c, v;
     // FAKE: c is always 0, so uopt deletes the branch but keeps its join label
     // before the jr. as1 declines to move the store into the delay slot across
     // that label, which is what leaves the trailing nop. Without it: score 325.
-    c = D_841951D5 & 0;
-    v = D_841951D5 & 0x7F;
+    c = sBattleTypeModifier & 0;
+    v = sBattleTypeModifier & 0x7F;
     if (c) {
     } else {
-        D_841951E5 = v;
+        sBattleDisplayEffectiveness = v;
     }
 }
-/* mkdraft:func_84128B30 end */
+/* mkdraft:BattleDamage_CacheEffectiveness end */
 
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void func_84128B4C(void) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleEffect_CheckTargetFaintAndDestinyBond(void) {
     s16 *status = &D_841951EC;
     *status = 0;
-    if (((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26 <= 0) {
-        if (D_84195208[D_841951BD][0x11] & 0x40) {
-            if (((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 > 0) {
-                func_8004C54C(0x1A, D_84195200[D_841951BC] + 0x34);
-                func_8004C54C(0x1C, D_84195200[D_841951BD] + 0x34);
-                func_84136A9C(D_841951BC, -1, -(s32)((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26, 2);
-                func_84136678(D_841951BD, -1);
-                func_84135B00(0x83);
-                func_84124768(D_841951BC);
-                BattleRecord_AdvanceWriteSlot();
+    if (((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26 <= 0) {
+        if (sBattleActiveMons[sBattleDefenderSide][0x11] & 0x40) {
+            if (((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 > 0) {
+                func_8004C54C(0x1A, sBattleActivePartyMons[sBattleAttackerSide] + 0x34);
+                func_8004C54C(0x1C, sBattleActivePartyMons[sBattleDefenderSide] + 0x34);
+                BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, -(s32)((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26, 2);
+                BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+                BattleSnapshot_AppendCurrentText(0x83);
+                BattleSnapshot_BuildDestinyBondKoHeader(sBattleAttackerSide);
+                BattleSnapshot_AdvanceWriteSlot();
             }
-            ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 = 0;
+            ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 = 0;
         }
-        if (D_841951BF == 0xFB) {
-            func_84134CBC(D_841951BC, 0x28);
-            func_84134DD8(D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
+        if (sBattleCurrentMoveId == 0xFB) {
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x28);
+            BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
         }
-        func_841254E0();
+        BattleCommand_TerminateStream();
     }
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-void func_84128CB8(void) {
-    if (D_841951D2 == 0) {
-        u8 *ptr = D_84195208[D_841951BD];
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+void BattleEffect_BuildTargetRage(void) {
+    if (sBattleMoveFailed == 0) {
+        u8 *ptr = sBattleActiveMons[sBattleDefenderSide];
         if (ptr[0x10] & 0x40) {
             if (ptr[0x1D] < 0xFF) {
-                if (!PortRule_RageRaisesAttack(D_841951BD)) // PORT: rule: Rage
+                if (!PortRule_RageRaisesAttack(sBattleDefenderSide)) // PORT: rule: Rage
                 ptr[0x1D]++;
-                func_84136678(D_841951BD, -1);
-                func_84135B00(0x43);
-                func_84134CBC(D_841951BD, 0x41);
-                BattleRecord_AdvanceWriteSlot();
+                BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+                BattleSnapshot_AppendCurrentText(0x43);
+                BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 0x41);
+                BattleSnapshot_AdvanceWriteSlot();
             }
         }
     }
 }
 
-extern s32 func_84125778(u8);
-extern void func_84136BEC(u8, u16, u16);
-extern void func_84135B40(u16 arg0);
-extern s32 func_84136124(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
-extern void func_841366C4(u8 arg0, s16 arg1);
-void BattleCommand_014(void) {
-    if ((D_84195208[D_841951BD][16] & 0x10) != 0) {
+extern s32 BattleItem_TryCureMajorStatus(u8);
+extern void BattleSnapshot_SetPrevSideStatus(u8, u16, u16);
+extern void BattleSnapshot_AppendPrevText(u16 arg0);
+extern s32 BattleSnapshot_TryQueuePrevDialogue(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
+extern void BattleSnapshot_SetPrevTextMeta(u8 arg0, s16 arg1);
+void BattleEffect_ApplySecondaryPoison(void) {
+    if ((sBattleActiveMons[sBattleDefenderSide][16] & 0x10) != 0) {
         return;
     }
-    if (D_84195200[D_841951BD][36] != 0) {
+    if (sBattleActivePartyMons[sBattleDefenderSide][36] != 0) {
         return;
     }
-    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
         return;
     }
-    if (func_84126390(D_841951BD, 3) != 0) {
+    if (BattleMon_HasType(sBattleDefenderSide, 3) != 0) {
         return;
     }
-    if (func_80063660(D_841951C6) == 20) {
+    if (Item_GetEffect(sBattleDefenderHeldItem) == 20) {
         return;
     }
-    if (D_841951D3 != 0) {
+    if (sBattleSecondaryEffectBlocked != 0) {
         return;
     }
-    if ((((u8 *)D_841951F8[D_841951BD])[11] & 0x4) != 0) {
+    if ((((u8 *)sBattleTeams[sBattleDefenderSide])[11] & 0x4) != 0) {
         return;
     }
-    D_84195200[D_841951BD][36] |= 0x8;
-    PortRule_Poisoned(D_841951BD, 0); // PORT: rule: Toxic after switching
-    func_84136BEC(D_841951BD, 0xFFFF, 0x8);
-    func_84136218(D_841951BC, 6);
-    func_84136218(D_841951BD, 5);
-    func_841366C4(D_841951BD, -1);
-    func_84135B40(148);
-    if (func_84136124(D_841951BC, -2, 60, 6, 2) == 0) {
-        func_84136124(D_841951BD, -2, 60, 5, 2);
+    sBattleActivePartyMons[sBattleDefenderSide][36] |= 0x8;
+    PortRule_Poisoned(sBattleDefenderSide, 0); // PORT: rule: Toxic after switching
+    BattleSnapshot_SetPrevSideStatus(sBattleDefenderSide, 0xFFFF, 0x8);
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+    BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+    BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+    BattleSnapshot_AppendPrevText(148);
+    if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 2) == 0) {
+        BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 2);
     }
-    func_84125778(D_841951BD);
+    BattleItem_TryCureMajorStatus(sBattleDefenderSide);
 }
 
-extern u8 func_80063660(u8);
-extern void func_841246AC(u8 arg0, u8 arg1);
-extern s32 func_84125778(u8 arg0);
-extern void func_84134CBC(u8, u8);
-extern void func_84134DD8(u8 arg0);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
-extern void func_84136218(u8, u8);
-extern void func_84136678(u8, s16);
-extern void func_84136B9C(u8, s16, u16);
-extern void * func_84156590(u8, u8);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
+extern u8 Item_GetEffect(u8);
+extern void BattleSnapshot_BuildTargetMissHeader(u8 arg0, u8 arg1);
+extern s32 BattleItem_TryCureMajorStatus(u8 arg0);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideStatus(u8, s16, u16);
+extern void * BattleCom_GetMonTrackedRecord(u8, u8);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
 void BattleEffect_ApplySleep(void) {
     u8 choice;
     u8 next;
 
-    if (func_80063660(D_841951C6) == 23) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(71);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+    if (Item_GetEffect(sBattleDefenderHeldItem) == 23) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(71);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    if (D_84195200[D_841951BD][36] & 7) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(32);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+    if (sBattleActivePartyMons[sBattleDefenderSide][36] & 7) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(32);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    // PORT: Sleep Clause: func_84126F2C(D_841951BD, 7), which can leave out Pokémon asleep from Rest (sleep_clause.c)
-    if (D_84195200[D_841951BD][36] || Port_SleepClause_Blocks(D_841951BD) ||
-        (D_84195208[D_841951BD][16] & 0x10)) {
-        func_84126A90(D_841951BC, D_841951BD, 0);
+    // PORT: Sleep Clause: BattleParty_HasAliveMonWithStatus(sBattleDefenderSide, 7), which can leave out Pokémon asleep from Rest (sleep_clause.c)
+    if (sBattleActivePartyMons[sBattleDefenderSide][36] || Port_SleepClause_Blocks(sBattleDefenderSide) ||
+        (sBattleActiveMons[sBattleDefenderSide][16] & 0x10)) {
+        BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
         return;
     }
-    if (D_841951D2) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+    if (sBattleMoveFailed) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         return;
     }
     for (;;) {
-        choice = func_84125080() & 7;
+        choice = BattleRng_NextByte() & 7;
         next = choice;
         if (choice == 1) {
-            next = func_84125080() & 7;
+            next = BattleRng_NextByte() & 7;
         }
         if (next > 0 && next < 4) break;
     }
-    D_84195200[D_841951BD][36] = PortRule_SleepCounter(next + 1); // PORT: rule: length of sleep
-    Port_SleepClause_MoveSleep(D_841951BD); // PORT: this sleep counts for the Sleep Clause (sleep_clause.c)
-    func_84136218(D_841951BC, 6);
-    func_84136218(D_841951BD, 5);
-    func_84136678(D_841951BD, -1);
-    func_84135B00(167);
-    if (func_841360C0(D_841951BC, -2, 60, 6, 1) == 0)
-        func_841360C0(D_841951BD, -2, 60, 5, 1);
-    func_84136B9C(D_841951BD, -1, 7);
-    func_84134CBC(D_841951BD, 12);
-    func_84134DD8(D_841951BF);
-    if (D_841951BF == 142) func_84134E30(5);
-    BattleRecord_AdvanceWriteSlot();
-    if (!func_84125778(D_841951BD)) func_841264F0(D_841951BD);
-    ((u8 *)func_84156590(D_841951BD, ((u8 *)D_841951F8[D_841951BD])[10]))[13] = 0;
+    sBattleActivePartyMons[sBattleDefenderSide][36] = PortRule_SleepCounter(next + 1); // PORT: rule: length of sleep
+    Port_SleepClause_MoveSleep(sBattleDefenderSide); // PORT: this sleep counts for the Sleep Clause (sleep_clause.c)
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+    BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+    BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+    BattleSnapshot_AppendCurrentText(167);
+    if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 1) == 0)
+        BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 1);
+    BattleSnapshot_SetCurrentSideStatus(sBattleDefenderSide, -1, 7);
+    BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 12);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    if (sBattleCurrentMoveId == 142) BattleSnapshot_SetCurrentHitResult(5);
+    BattleSnapshot_AdvanceWriteSlot();
+    if (!BattleItem_TryCureMajorStatus(sBattleDefenderSide)) BattleMove_ClearMultiTurnState(sBattleDefenderSide);
+    ((u8 *)BattleCom_GetMonTrackedRecord(sBattleDefenderSide, ((u8 *)sBattleTeams[sBattleDefenderSide])[10]))[13] = 0;
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-void func_84129180(void) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+void BattleEffect_ApplyHpDrain(void) {
     u16 amount;
 
-    amount = D_841951C8 >> 1;
+    amount = sBattleCurrentDamage >> 1;
     if (amount == 0) {
         amount++;
     }
-    if (((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 + amount > ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28) {
-        amount = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28 - ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
+    if (((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 + amount > ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28) {
+        amount = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28 - ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26;
     }
-    ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 += amount;
-    func_84136A9C(D_841951BC, -1, amount, 1);
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0xAF);
-    switch (D_841951BF) {
+    ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 += amount;
+    BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, amount, 1);
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0xAF);
+    switch (sBattleCurrentMoveId) {
         case 0x8D:
-            func_84134CBC(D_841951BC, 0x51);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x51);
             break;
         case 0x47:
-            func_84134CBC(D_841951BC, 0x54);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x54);
             break;
         case 0x48:
-            func_84134CBC(D_841951BC, 0x52);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x52);
             break;
         case 0xCA:
-            func_84134CBC(D_841951BC, 0x53);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x53);
             break;
         default:
-            func_84134CBC(D_841951BC, 0x4A);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x4A);
             break;
     }
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-void func_841292C4(void) {
-    u16 delta = (u16)(D_841951C8 >> 1);
-    u16 old_value = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
-    u16 limit = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28;
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+void BattleEffect_ApplyDreamEaterDrain(void) {
+    u16 delta = (u16)(sBattleCurrentDamage >> 1);
+    u16 old_value = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26;
+    u16 limit = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28;
     if (limit < old_value + delta) { delta = limit - old_value; }
-    ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 = old_value + delta;
-    func_84136A9C(D_841951BC, -1, (s16)delta, 1);
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0xBE);
-    func_84134CBC(D_841951BC, 0x4A);
-    BattleRecord_AdvanceWriteSlot();
+    ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 = old_value + delta;
+    BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)delta, 1);
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0xBE);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x4A);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern s8 D_841951C1;
-void BattleCommand_018(void) {
-    if ((D_84195208[D_841951BD][16] & 0x10) == 0) {
-        if (D_84195200[D_841951BD][36] != 0) {
-            if ((D_84195200[D_841951BD][36] & 0x20) != 0) {
-                func_84136BEC(D_841951BD, 0xFFFF, 0);
-                func_841366C4(D_841951BD, -1);
-                func_84135B40(119);
-                func_84134D28(D_841951BD, 15);
-                D_84195200[D_841951BD][36] = 0;
+extern s8 sBattleCurrentMoveType;
+void BattleEffect_ApplySecondaryBurn(void) {
+    if ((sBattleActiveMons[sBattleDefenderSide][16] & 0x10) == 0) {
+        if (sBattleActivePartyMons[sBattleDefenderSide][36] != 0) {
+            if ((sBattleActivePartyMons[sBattleDefenderSide][36] & 0x20) != 0) {
+                BattleSnapshot_SetPrevSideStatus(sBattleDefenderSide, 0xFFFF, 0);
+                BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+                BattleSnapshot_AppendPrevText(119);
+                BattleSnapshot_BuildPrevHeader(sBattleDefenderSide, 15);
+                sBattleActivePartyMons[sBattleDefenderSide][36] = 0;
             }
         } else {
-            if (PortRule_StatusMatchup(D_841951D5 & 0x7F) != 0 && // PORT: rule: types that avoid a status
-                ((u8)D_841951C1 == 0 || func_84126390(D_841951BD, (u8)D_841951C1) == 0) &&
-                func_80063660(D_841951C6) != 21 &&
-                D_841951D3 == 0 &&
-                (((u8 *)D_841951F8[D_841951BD])[11] & 0x4) == 0) {
-                ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_3C >>= 1;
-                D_84195200[D_841951BD][36] |= 0x10;
-                func_84136BEC(D_841951BD, 0xFFFF, 0x10);
-                func_841366C4(D_841951BD, -1);
-                func_84135B40(188);
-                func_84136218(D_841951BC, 6);
-                func_84136218(D_841951BD, 5);
-                if (func_84136124(D_841951BC, -2, 60, 6, 4) == 0) {
-                    func_84136124(D_841951BD, -2, 60, 5, 4);
+            if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) != 0 && // PORT: rule: types that avoid a status
+                ((u8)sBattleCurrentMoveType == 0 || BattleMon_HasType(sBattleDefenderSide, (u8)sBattleCurrentMoveType) == 0) &&
+                Item_GetEffect(sBattleDefenderHeldItem) != 21 &&
+                sBattleSecondaryEffectBlocked == 0 &&
+                (((u8 *)sBattleTeams[sBattleDefenderSide])[11] & 0x4) == 0) {
+                ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_3C >>= 1;
+                sBattleActivePartyMons[sBattleDefenderSide][36] |= 0x10;
+                BattleSnapshot_SetPrevSideStatus(sBattleDefenderSide, 0xFFFF, 0x10);
+                BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+                BattleSnapshot_AppendPrevText(188);
+                BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+                BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+                if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 4) == 0) {
+                    BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 4);
                 }
-                func_84125778(D_841951BD);
+                BattleItem_TryCureMajorStatus(sBattleDefenderSide);
             }
         }
     }
 }
 
-extern void func_84134FEC(u8, u8);
-extern void func_84134D80(u8, u8, u8);
-void BattleCommand_019(void) {
+extern void BattleSnapshot_ClearCurrentSideFlags(u8, u8);
+extern void BattleSnapshot_BuildBookmarkedHeader(u8, u8, u8);
+void BattleEffect_ApplySecondaryFreeze(void) {
     u16 saved;
 
-    if ((D_84195208[D_841951BD][0x10] & 0x10) != 0) {
+    if ((sBattleActiveMons[sBattleDefenderSide][0x10] & 0x10) != 0) {
         return;
     }
-    if (D_84195200[D_841951BD][0x24] != 0) {
+    if (sBattleActivePartyMons[sBattleDefenderSide][0x24] != 0) {
         return;
     }
-    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
         return;
     }
-    if (((u8 *)D_841951F0)[0x9C4] == 2) {
+    if (((u8 *)sBattleContext)[0x9C4] == 2) {
         return;
     }
-    if ((u8)D_841951C1 != 0 && func_84126390(D_841951BD, (u8)D_841951C1) != 0) {
+    if ((u8)sBattleCurrentMoveType != 0 && BattleMon_HasType(sBattleDefenderSide, (u8)sBattleCurrentMoveType) != 0) {
         return;
     }
-    if (func_80063660(D_841951C6) == 22) {
+    if (Item_GetEffect(sBattleDefenderHeldItem) == 22) {
         return;
     }
-    if (D_841951D3 != 0) {
+    if (sBattleSecondaryEffectBlocked != 0) {
         return;
     }
-    if (func_84126F2C(D_841951BD, 0x20) != 0) {
+    if (BattleParty_HasAliveMonWithStatus(sBattleDefenderSide, 0x20) != 0) {
         return;
     }
-    if (((u8 *)D_841951F8[D_841951BD])[0xB] & 4) {
+    if (((u8 *)sBattleTeams[sBattleDefenderSide])[0xB] & 4) {
         return;
     }
-    D_84195200[D_841951BD][0x24] |= 0x20;
-    func_84136218(D_841951BC, 6);
-    func_84136218(D_841951BD, 5);
-    if (D_841951E6 == 2) {
-        func_84136B9C(D_841951BD, -1, 0x20);
-        func_84136678(D_841951BD, -1);
-        func_84135B00(65);
-        func_84134DD8(D_841951BF);
-        func_84134CBC(D_841951BD, 59);
-        func_84134FEC(D_841951BD, 6);
-        if (func_841360C0(D_841951BC, -2, 60, 6, 5) == 0) {
-            func_841360C0(D_841951BD, -2, 60, 5, 5);
+    sBattleActivePartyMons[sBattleDefenderSide][0x24] |= 0x20;
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+    BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+    if (sBattleSubstituteHitState == 2) {
+        BattleSnapshot_SetCurrentSideStatus(sBattleDefenderSide, -1, 0x20);
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(65);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 59);
+        BattleSnapshot_ClearCurrentSideFlags(sBattleDefenderSide, 6);
+        if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 5) == 0) {
+            BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 5);
         }
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_AdvanceWriteSlot();
     } else {
-        func_84136BEC(D_841951BD, 65535, 0x20);
-        func_841366C4(D_841951BD, -1);
-        func_84135B40(65);
-        func_84134D28(D_841951BD, 14);
-        if (func_84136124(D_841951BC, -2, 60, 6, 5) == 0) {
-            func_84136124(D_841951BD, -2, 60, 5, 5);
+        BattleSnapshot_SetPrevSideStatus(sBattleDefenderSide, 65535, 0x20);
+        BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendPrevText(65);
+        BattleSnapshot_BuildPrevHeader(sBattleDefenderSide, 14);
+        if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 5) == 0) {
+            BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 5);
         }
     }
-    if (func_84125778(D_841951BD) == 0) {
-        D_84195208[D_841951BD][0xD] &= ~0x20;
-        D_84195208[D_841951BD][0xF] &= ~0x13;
-        D_84195208[D_841951BD][0x18] = 0;
-        if (D_84195208[D_841951BD][3] == 19 || D_84195208[D_841951BD][3] == 91) {
-            D_84195208[D_841951BD][0xF] &= ~0x60;
+    if (BattleItem_TryCureMajorStatus(sBattleDefenderSide) == 0) {
+        sBattleActiveMons[sBattleDefenderSide][0xD] &= ~0x20;
+        sBattleActiveMons[sBattleDefenderSide][0xF] &= ~0x13;
+        sBattleActiveMons[sBattleDefenderSide][0x18] = 0;
+        if (sBattleActiveMons[sBattleDefenderSide][3] == 19 || sBattleActiveMons[sBattleDefenderSide][3] == 91) {
+            sBattleActiveMons[sBattleDefenderSide][0xF] &= ~0x60;
         }
-        D_84195208[D_841951BD][0x10] &= ~0x20;
-        D_84195208[D_841951BD][0x28] = 1;
+        sBattleActiveMons[sBattleDefenderSide][0x10] &= ~0x20;
+        sBattleActiveMons[sBattleDefenderSide][0x28] = 1;
     }
-    if (D_841951E6 == 2 && (D_84195208[D_841951BD][3] == 19 || D_84195208[D_841951BD][3] == 91)) {
-        saved = D_84195200[D_841951BD][0x24];
-        D_84195200[D_841951BD][0x24] = 0;
-        func_84134D80(3, D_841951BD, 39);
-        D_84195200[D_841951BD][0x24] = saved;
+    if (sBattleSubstituteHitState == 2 && (sBattleActiveMons[sBattleDefenderSide][3] == 19 || sBattleActiveMons[sBattleDefenderSide][3] == 91)) {
+        saved = sBattleActivePartyMons[sBattleDefenderSide][0x24];
+        sBattleActivePartyMons[sBattleDefenderSide][0x24] = 0;
+        BattleSnapshot_BuildBookmarkedHeader(3, sBattleDefenderSide, 39);
+        sBattleActivePartyMons[sBattleDefenderSide][0x24] = saved;
     }
 }
 
-void BattleCommand_020(void) {
-    if ((D_84195208[D_841951BD][16] & 0x10) == 0 &&
-        D_84195200[D_841951BD][36] == 0 &&
-        PortRule_ParalysisMatchup(D_841951D5 & 0x7F) != 0 && // PORT: rule: types that avoid a status
-        func_80063660(D_841951C6) != 24 &&
-        D_841951D3 == 0 &&
-        (((u8 *)D_841951F8[D_841951BD])[11] & 0x4) == 0) {
-        D_84195200[D_841951BD][36] |= 0x40;
-        func_84136BEC(D_841951BD, 0xFFFF, 0x40);
-        func_841366C4(D_841951BD, -1);
-        func_84135B40(108);
-        func_84136218(D_841951BC, 6);
-        func_84136218(D_841951BD, 5);
-        if (func_84136124(D_841951BC, -2, 60, 6, 6) == 0) {
-            func_84136124(D_841951BD, -2, 60, 5, 6);
+void BattleEffect_ApplySecondaryParalyze(void) {
+    if ((sBattleActiveMons[sBattleDefenderSide][16] & 0x10) == 0 &&
+        sBattleActivePartyMons[sBattleDefenderSide][36] == 0 &&
+        PortRule_ParalysisMatchup(sBattleTypeModifier & 0x7F) != 0 && // PORT: rule: types that avoid a status
+        Item_GetEffect(sBattleDefenderHeldItem) != 24 &&
+        sBattleSecondaryEffectBlocked == 0 &&
+        (((u8 *)sBattleTeams[sBattleDefenderSide])[11] & 0x4) == 0) {
+        sBattleActivePartyMons[sBattleDefenderSide][36] |= 0x40;
+        BattleSnapshot_SetPrevSideStatus(sBattleDefenderSide, 0xFFFF, 0x40);
+        BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendPrevText(108);
+        BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+        BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+        if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 6) == 0) {
+            BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 6);
         }
-        ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_40 >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
-        func_84125778(D_841951BD);
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_40 >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
+        BattleItem_TryCureMajorStatus(sBattleDefenderSide);
     }
 }
 
-extern u8 D_841951BC;
-extern void func_84136A9C(u8, s16, s16, u8);
-extern void func_84136B9C(u8, s16, u16);
-void func_84129A80(void) {
-    func_84136A9C(D_841951BC, -1, (s16)(-*(u16 *)((u8 *)(D_84195200[D_841951BC]) + 0x26)), 3);
-    func_84136B9C(D_841951BC, -1, 0);
-    *(u8 *)((u8 *)(D_84195200[D_841951BC]) + 0x24) = 0;
-    *(u16 *)((u8 *)(D_84195200[D_841951BC]) + 0x26) = 0;
-    D_84195208[D_841951BC][0x10] &= 0xFF7F;
-    D_84195208[D_841951BC][0x11] &= 0xFFBF;
+extern u8 sBattleAttackerSide;
+extern void BattleSnapshot_SetCurrentSideChange(u8, s16, s16, u8);
+extern void BattleSnapshot_SetCurrentSideStatus(u8, s16, u16);
+void BattleEffect_ApplyBoomSelfKo(void) {
+    BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)(-*(u16 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + 0x26)), 3);
+    BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 0);
+    *(u8 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + 0x24) = 0;
+    *(u16 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + 0x26) = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x10] &= 0xFF7F;
+    sBattleActiveMons[sBattleAttackerSide][0x11] &= 0xFFBF;
 }
 
 extern void Battle_LoadMoveCommandStream(u8);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void func_84129B60(void) {
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleEffect_ApplyMirrorMove(void) {
     u8 a2;
 
-    D_84195208[D_841951BC][0x26] = 0;
-    D_84195208[D_841951BC][0x27] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x26] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x27] = 0;
 
-    a2 = D_84195208[D_841951BD][0x26];
+    a2 = sBattleActiveMons[sBattleDefenderSide][0x26];
 
-    if (a2 == 0 || a2 == D_84195208[D_841951BC][5] || a2 == D_84195208[D_841951BC][6] || a2 == D_84195208[D_841951BC][7] || a2 == D_84195208[D_841951BC][8]) {
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x8C);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
-        func_841254E0();
+    if (a2 == 0 || a2 == sBattleActiveMons[sBattleAttackerSide][5] || a2 == sBattleActiveMons[sBattleAttackerSide][6] || a2 == sBattleActiveMons[sBattleAttackerSide][7] || a2 == sBattleActiveMons[sBattleAttackerSide][8]) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x8C);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleCommand_TerminateStream();
     } else {
-        ((u8 *)D_841951F8[D_841951BC])[0] = 0xFF;
-        ((u8 *)D_841951F8[D_841951BC])[1] = a2;
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[0] = 0xFF;
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[1] = a2;
         Battle_LoadMoveCommandStream(a2);
-        func_841253F4();
+        BattleCommand_RestartForCalledMove();
     }
 }
 void func_84129B60_padding1(void) {}
 
-extern u8 D_841951BC;
-s32 func_84129C8C(u8 arg0) {
+extern u8 sBattleAttackerSide;
+s32 BattleEffect_IsValidConversionMoveSlot(u8 arg0) {
     u8 value;
-    value = D_84195208[D_841951BC][arg0 + 5];
+    value = sBattleActiveMons[sBattleAttackerSide][arg0 + 5];
     if (value == 0) {
         return 0;
     }
-    value = func_80062D98(value);
+    value = Move_GetType(value);
     if (value == 0x13) {
         return 0;
     }
-    if (value == D_84195208[D_841951BC][1]) {
+    if (value == sBattleActiveMons[sBattleAttackerSide][1]) {
         return 0;
     }
-    if (value == D_84195208[D_841951BC][2]) {
+    if (value == sBattleActiveMons[sBattleAttackerSide][2]) {
         return 0;
     }
     return 1;
 }
 
-s32 func_84129D3C(void) {
+s32 BattleEffect_HasValidConversionMove(void) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (func_84129C8C((u8) i) != 0) {
+        if (BattleEffect_IsValidConversionMoveSlot((u8) i) != 0) {
             return 1;
         }
     }
     return 0;
 }
 
-char *func_80063270(u8);
+char *Type_GetName(u8);
 // PORT: func_8004C54C is declared in port_types.h
-extern s32 func_84129C8C(u8);
-extern void func_84135B40(u16);
-extern void func_841366C4(u8, s16);
-extern u8 D_841951BC;
-void BattleAnim_Table_84185F10_000(void) {
+extern s32 BattleEffect_IsValidConversionMoveSlot(u8);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern u8 sBattleAttackerSide;
+void BattleEffect_ApplyConversion(void) {
     u8 var;
 
-    if (func_84129D3C() != 0) {
+    if (BattleEffect_HasValidConversionMove() != 0) {
         do {
-            var = func_84125080() & 3;
-        } while (func_84129C8C(var) == 0);
+            var = BattleRng_NextByte() & 3;
+        } while (BattleEffect_IsValidConversionMoveSlot(var) == 0);
 
-        var = func_80062D98(D_84195208[D_841951BC][var + 5]);
-        D_84195208[D_841951BC][1] = var;
-        D_84195208[D_841951BC][2] = var;
-        func_841366C4(D_841951BC, -1);
-        func_8004C54C(0x2F, func_80063270(var));
-        func_84135B40(0x3C);
+        var = Move_GetType(sBattleActiveMons[sBattleAttackerSide][var + 5]);
+        sBattleActiveMons[sBattleAttackerSide][1] = var;
+        sBattleActiveMons[sBattleAttackerSide][2] = var;
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        func_8004C54C(0x2F, Type_GetName(var));
+        BattleSnapshot_AppendPrevText(0x3C);
     } else {
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(0xB5);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(0xB5);
     }
 }
 
-extern u8 D_841951BC, D_841951BD;
-// Resets all seven stat stages (bytes 0x1E-0x24, 7 = neutral; func_84125B88 bounds them to
-// 1-13) of both active Pokemon, then has func_84125734 recompute the five stats at 0x3C
+extern u8 sBattleAttackerSide, sBattleDefenderSide;
+// Resets all seven stat stages (bytes 0x1E-0x24, 7 = neutral; BattleStats_CanModifyStage bounds them to
+// 1-13) of both active Pokemon, then has BattleStats_RecalculateSideStats recompute the five stats at 0x3C
 // from those stages.
-void func_84129E84(void) {
+void BattleEffect_ApplyHaze(void) {
     s32 i;
 
     for (i = 0; i < 7; i++) {
-        D_84195208[D_841951BC][i + 0x1E] = 7;
-        D_84195208[D_841951BD][i + 0x1E] = 7;
+        sBattleActiveMons[sBattleAttackerSide][i + 0x1E] = 7;
+        sBattleActiveMons[sBattleDefenderSide][i + 0x1E] = 7;
     }
-    PortRule_HazeClears(D_841951BC, D_841951BD); // PORT: rule: Haze
-    func_84125734(D_841951BC);
-    func_84125734(D_841951BD);
-    func_841366C4(D_841951BC, -1);
-    func_84135B40(104);
+    PortRule_HazeClears(sBattleAttackerSide, sBattleDefenderSide); // PORT: rule: Haze
+    BattleStats_RecalculateSideStats(sBattleAttackerSide);
+    BattleStats_RecalculateSideStats(sBattleDefenderSide);
+    BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendPrevText(104);
 }
 
-extern void func_84125424(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern s8 D_841951C2;
-extern u8 D_841951D2;
-void func_8412A028(void) {
-    if (D_84195208[D_841951BC][0xF] & 1) {
-        D_84195208[D_841951BC][0x12]--;
-        if (D_84195208[D_841951BC][0x12] > 0) {
-            func_84136678(D_841951BC, -1);
-            func_84135B00(0x35);
-            func_84124594(D_841951BC);
-            BattleRecord_AdvanceWriteSlot();
-            func_841254E0();
+extern void BattleCommand_SeekForwardToOpcode(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern s8 sBattleCurrentMovePower;
+extern u8 sBattleMoveFailed;
+void BattleEffect_UpdateOrUnleashBide(void) {
+    if (sBattleActiveMons[sBattleAttackerSide][0xF] & 1) {
+        sBattleActiveMons[sBattleAttackerSide][0x12]--;
+        if (sBattleActiveMons[sBattleAttackerSide][0x12] > 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(0x35);
+            BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleCommand_TerminateStream();
         } else {
-            D_84195208[D_841951BC][0xF] &= ~1;
-            func_84136678(D_841951BC, -1);
-            func_84135B00(0x36);
-            *(u8 *)&D_841951C2 = 1;
-            D_841951C8 = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C * 2;
-            ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = 0;
-            D_84195208[D_841951BC][0x29] = 0;
-            D_841951BF = 0x75;
-            if (D_841951C8 >= 0x10000) {
-                D_841951C8 = 0xFFFF;
+            sBattleActiveMons[sBattleAttackerSide][0xF] &= ~1;
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(0x36);
+            *(u8 *)&sBattleCurrentMovePower = 1;
+            sBattleCurrentDamage = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C * 2;
+            ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = 0;
+            sBattleActiveMons[sBattleAttackerSide][0x29] = 0;
+            sBattleCurrentMoveId = 0x75;
+            if (sBattleCurrentDamage >= 0x10000) {
+                sBattleCurrentDamage = 0xFFFF;
             }
-            if (D_841951C8 == 0) {
-                D_841951D2 = 1;
+            if (sBattleCurrentDamage == 0) {
+                sBattleMoveFailed = 1;
             }
-            func_84125424(0x1B);
+            BattleCommand_SeekForwardToOpcode(0x1B);
         }
     }
 }
 
-void BattleAnim_Table_84185F10_003(void) {
+void BattleEffect_StartBide(void) {
     u8 *temp_v0;
 
-    ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_0F |= 1;
-    ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = 0;
-    ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_12 = (func_84125080() & 1) + 2;
-    func_841254E0();
+    ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_0F |= 1;
+    ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = 0;
+    ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_12 = (BattleRng_NextByte() & 1) + 2;
+    BattleCommand_TerminateStream();
 }
 
-s32 func_841262C4(u8);
+s32 BattleParty_HasSwitchableMon(u8);
 
-s32 func_8412A200(u8 arg0) {
+s32 BattleEffect_CanForceSwitchOut(u8 arg0) {
     s32 var_a0;
 
-    var_a0 = func_84126374() == 0;
+    var_a0 = BattleTurn_IsActingFirst() == 0;
     if (var_a0 != 0) {
-        var_a0 = func_841262C4(arg0) != 0;
+        var_a0 = BattleParty_HasSwitchableMon(arg0) != 0;
     }
     return var_a0;
 }
 
-s32 func_8412A23C(u8 arg0,u8 arg1){s32 result=arg1;u8 *ptr=D_841951F8[arg0];u8 *record=ptr;record+=(u32)arg1*0x58;if(result==ptr[0xA])return 1;if(result>=ptr[8])return 1;if(*(u16 *)(record+0x3E)==0)return 1;if(ptr[0x12]!=0){if(ptr[0xA]<ptr[3]){if(result<ptr[3])return 1;}else if(result>=ptr[3])return 1;}return 0;}
+s32 BattleEffect_IsInvalidForceSwitchSlot(u8 arg0,u8 arg1){s32 result=arg1;u8 *ptr=sBattleTeams[arg0];u8 *record=ptr;record+=(u32)arg1*0x58;if(result==ptr[0xA])return 1;if(result>=ptr[8])return 1;if(*(u16 *)(record+0x3E)==0)return 1;if(ptr[0x12]!=0){if(ptr[0xA]<ptr[3]){if(result<ptr[3])return 1;}else if(result>=ptr[3])return 1;}return 0;}
 
-extern s32 func_8412A23C(u8, u8);
+extern s32 BattleEffect_IsInvalidForceSwitchSlot(u8, u8);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84126BA8(u8 arg0);
-extern void func_84131EAC(u8 arg0);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-void BattleAnim_Table_84185F10_004(void) {
-    if (func_8412A200(D_841951BD) != 0) {
-        if (D_841951D2 != 0) func_84126B1C(D_841951BC, D_841951BD, 1);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_QueueTargetMoveFailed(u8 arg0);
+extern void Battle_ApplySpikesDamage(u8 arg0);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+void BattleEffect_ForceSwitchOut(void) {
+    if (BattleEffect_CanForceSwitchOut(sBattleDefenderSide) != 0) {
+        if (sBattleMoveFailed != 0) BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         else {
-            u8 value; do { value = Port_ReplaySteer_Pick(REPLAY_STEER_DRAG, func_84125080() & 7); /* PORT: replay steering */ } while (func_8412A23C(D_841951BD, value) != 0);
-            func_84124604(D_841951BD, D_841951BF); BattleRecord_AdvanceWriteSlot(); func_84133984(D_841951BD, value); func_84136678(D_841951BD, -1);
-            func_8004C54C(0x1C, D_84195200[D_841951BD] + 0x34); func_84135B00(0x45);
-            if (D_84195200[D_841951BD][0x24] & 7) func_84134CBC(D_841951BD, 0x2F); else if (D_84195200[D_841951BD][0x24] & 0x20) func_84134CBC(D_841951BD, 0x2E); else func_84134CBC(D_841951BD, 0x2D);
-            BattleRecord_AdvanceWriteSlot(); func_84131EAC(D_841951BD);
+            u8 value; do { value = Port_ReplaySteer_Pick(REPLAY_STEER_DRAG, BattleRng_NextByte() & 7); /* PORT: replay steering */ } while (BattleEffect_IsInvalidForceSwitchSlot(sBattleDefenderSide, value) != 0);
+            BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId); BattleSnapshot_AdvanceWriteSlot(); Battle_ApplyForcedSwitchIn(sBattleDefenderSide, value); BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            func_8004C54C(0x1C, sBattleActivePartyMons[sBattleDefenderSide] + 0x34); BattleSnapshot_AppendCurrentText(0x45);
+            if (sBattleActivePartyMons[sBattleDefenderSide][0x24] & 7) BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 0x2F); else if (sBattleActivePartyMons[sBattleDefenderSide][0x24] & 0x20) BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 0x2E); else BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 0x2D);
+            BattleSnapshot_AdvanceWriteSlot(); Battle_ApplySpikesDamage(sBattleDefenderSide);
         }
-    } else func_84126BA8(D_841951BC);
+    } else BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951C3;
-void func_8412A454(void) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleCurrentMoveEffect;
+void BattleEffect_AdvanceMultiHitLoop(void) {
     u8 choice;
     u8 timer;
-    if (D_84195208[D_841951BC][0xF] & 4) {
-        D_84195208[D_841951BC][0x12]--;
-        if (D_84195208[D_841951BC][0x12] != 0) goto update;
-        D_84195208[D_841951BC][0xF] &= ~4;
-        ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = 0;
-        if (D_841951BF == 0xFB) {
-            func_84135068(0, 0);
-            func_84134CBC(D_841951BC, 0x28);
-            func_84134DD8(D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
+    if (sBattleActiveMons[sBattleAttackerSide][0xF] & 4) {
+        sBattleActiveMons[sBattleAttackerSide][0x12]--;
+        if (sBattleActiveMons[sBattleAttackerSide][0x12] != 0) goto update;
+        sBattleActiveMons[sBattleAttackerSide][0xF] &= ~4;
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = 0;
+        if (sBattleCurrentMoveId == 0xFB) {
+            BattleSnapshot_SetPrevAnimParams(0, 0);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x28);
+            BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
         }
         return;
     }
-    D_84195208[D_841951BC][0xF] |= 4;
-    switch (D_841951C3) {
+    sBattleActiveMons[sBattleAttackerSide][0xF] |= 4;
+    switch (sBattleCurrentMoveEffect) {
     case 0x2C:
     case 0x4D:
-        D_84195208[D_841951BC][0x12] = 1;
-        ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = 2;
+        sBattleActiveMons[sBattleAttackerSide][0x12] = 1;
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = 2;
         break;
     case 0x68:
-        do { choice = func_84125080() & 3; } while (choice == 0);
+        do { choice = BattleRng_NextByte() & 3; } while (choice == 0);
         choice = (u8)(PortRule_TripleKickHits(choice) - 1); // PORT: rule: moves' numbers
         if (choice > 0) {
-            D_84195208[D_841951BC][0x12] = choice;
+            sBattleActiveMons[sBattleAttackerSide][0x12] = choice;
             choice = (u8)(choice + 1);
-            ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = choice;
+            ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = choice;
         } else {
-            D_84195208[D_841951BC][0xF] &= ~4;
-            ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = 1;
-            func_841350AC(1, 0, 0);
+            sBattleActiveMons[sBattleAttackerSide][0xF] &= ~4;
+            ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = 1;
+            BattleSnapshot_SetBookmarkedAnimParams(1, 0, 0);
             return;
         }
         break;
     case 0x9A:
-        if (((u8 *)D_841951F8[D_841951BC])[8] < 2) {
-            D_84195208[D_841951BC][0xF] &= ~4;
-            func_84135068(0, 0);
-            BattleAnim_Table_84186004_070();
-            func_841254E0();
+        if (((u8 *)sBattleTeams[sBattleAttackerSide])[8] < 2) {
+            sBattleActiveMons[sBattleAttackerSide][0xF] &= ~4;
+            BattleSnapshot_SetPrevAnimParams(0, 0);
+            BattleCommand_BeatUpFailText();
+            BattleCommand_TerminateStream();
             return;
         }
-        D_84195208[D_841951BC][0x12] = ((u8 *)D_841951F8[D_841951BC])[8] - 1;
-        ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = ((u8 *)D_841951F8[D_841951BC])[9];
+        sBattleActiveMons[sBattleAttackerSide][0x12] = ((u8 *)sBattleTeams[sBattleAttackerSide])[8] - 1;
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = ((u8 *)sBattleTeams[sBattleAttackerSide])[9];
         break;
     default:
-        choice = func_84125080() & 3;
-        if (choice >= 2) choice = func_84125080() & 3;
+        choice = BattleRng_NextByte() & 3;
+        if (choice >= 2) choice = BattleRng_NextByte() & 3;
         choice = PortRule_Hits(choice); // PORT: rule: moves' numbers
         choice = Port_ReplaySteer_Pick(REPLAY_STEER_HITS, choice); // PORT: replay steering
         choice += 1;
-        D_84195208[D_841951BC][0x12] = choice;
+        sBattleActiveMons[sBattleAttackerSide][0x12] = choice;
         choice = (u8)(choice + 1);
-        ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_4C = choice;
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_4C = choice;
     }
 update:
-    func_84125484(3);
+    BattleCommand_SeekBackwardToOpcode(3);
 }
 
-void BattleAnim_Table_84185F10_006(void) {
-    if (!(((u8 *)D_84195208[D_841951BD])[0x10] & 0x10) &&
-        !(((u8 *)D_84195200[D_841951BD])[0x24] & 0x27) &&
-        (func_84126374() != 0) &&
-        (D_841951D3 == 0)) {
-        ((u8 *)D_84195208[D_841951BD])[0xF] |= 8;
-        ((u8 *)D_84195208[D_841951BD])[0x10] &= 0xFFDF;
+void BattleEffect_ApplyFlinch(void) {
+    if (!(((u8 *)sBattleActiveMons[sBattleDefenderSide])[0x10] & 0x10) &&
+        !(((u8 *)sBattleActivePartyMons[sBattleDefenderSide])[0x24] & 0x27) &&
+        (BattleTurn_IsActingFirst() != 0) &&
+        (sBattleSecondaryEffectBlocked == 0)) {
+        ((u8 *)sBattleActiveMons[sBattleDefenderSide])[0xF] |= 8;
+        ((u8 *)sBattleActiveMons[sBattleDefenderSide])[0x10] &= 0xFFDF;
     }
 }
 
-extern u8 func_80062DD4(u8);
-void BattleCommand_031(void) {
-    D_841951C8 = 0;
-    if (!(D_841951D5 & 0x7F) || D_84195200[D_841951BC][29] < D_84195200[D_841951BD][29]) {
-        D_841951D1 = 255;
-        D_841951E4 = 255;
-        D_841951D2 = 1;
+extern u8 Move_GetAccuracy(u8);
+void BattleEffect_ApplyOneHitKo(void) {
+    sBattleCurrentDamage = 0;
+    if (!(sBattleTypeModifier & 0x7F) || sBattleActivePartyMons[sBattleAttackerSide][29] < sBattleActivePartyMons[sBattleDefenderSide][29]) {
+        sBattleCritFlag = 255;
+        sBattleDisplayCritResult = 255;
+        sBattleMoveFailed = 1;
     } else {
-        u16 result = func_80062DD4(D_841951BF);
-        result += (D_84195200[D_841951BC][29] - D_84195200[D_841951BD][29]) * 2;
+        u16 result = Move_GetAccuracy(sBattleCurrentMoveId);
+        result += (sBattleActivePartyMons[sBattleAttackerSide][29] - sBattleActivePartyMons[sBattleDefenderSide][29]) * 2;
         if (result >= 256) {
             result = 255;
         }
-        D_841951C4 = result;
-        func_841284A4();
-        if (D_841951D2 == 0) {
-            D_841951C8 = 65535;
-            D_841951D1 = 2;
-            D_841951E4 = 2;
+        sBattleCurrentMoveAccuracy = result;
+        BattleMove_CheckHitAccuracy();
+        if (sBattleMoveFailed == 0) {
+            sBattleCurrentDamage = 65535;
+            sBattleCritFlag = 2;
+            sBattleDisplayCritResult = 2;
         }
     }
 }
 
-extern s32 func_84126320(u8 arg0);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void BattleAnim_Table_84185F10_008(void) {
+extern s32 BattleParty_CountActiveSideAlive(u8 arg0);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleEffect_ApplyRecoilDamage(void) {
     s32 amount;
     s32 value;
-    if (PortRule_RecoilTaken(func_84126320(D_841951BD))) { // PORT: rule: recoil on the winning hit, was > 0
-        amount = PortRule_Recoil(D_841951C8 >> 2, D_841951C8, ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28); // PORT: rule: moves' numbers
+    if (PortRule_RecoilTaken(BattleParty_CountActiveSideAlive(sBattleDefenderSide))) { // PORT: rule: recoil on the winning hit, was > 0
+        amount = PortRule_Recoil(sBattleCurrentDamage >> 2, sBattleCurrentDamage, ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28); // PORT: rule: moves' numbers
         if (amount == 0) amount++;
-        value = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
+        value = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26;
         if (value < amount) amount = value;
-        PortRule_LosesHp(D_841951BC, amount >= value); // PORT: rule: both last Pokémon faint
-        ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 = value - amount;
-        func_84136A9C(D_841951BC, -1, (s16)(-amount), 2);
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x38);
-        func_84134CBC(D_841951BC, 0x14);
-        BattleRecord_AdvanceWriteSlot();
+        PortRule_LosesHp(sBattleAttackerSide, amount >= value); // PORT: rule: both last Pokémon faint
+        ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 = value - amount;
+        BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)(-amount), 2);
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x38);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x14);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84135B40(u16);
-extern void func_841366C4(u8, s16);
-extern u8 D_841951BC;
-void BattleAnim_Table_84185F10_009(void) {
-    u8 *ptr = D_84195208[D_841951BC];
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern u8 sBattleAttackerSide;
+void BattleEffect_ApplyMist(void) {
+    u8 *ptr = sBattleActiveMons[sBattleAttackerSide];
     if (ptr[0x10] & 2) {
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(0xB5);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(0xB5);
     } else {
         ptr[0x10] |= 2;
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(0x2F);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(0x2F);
     }
 }
 
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void BattleAnim_Table_84185F10_010(void) {
-    u8 *ptr = D_84195208[D_841951BC];
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleEffect_ApplyFocusEnergy(void) {
+    u8 *ptr = sBattleActiveMons[sBattleAttackerSide];
     if (ptr[0x10] & 4) {
-        func_84126BFC(D_841951BC);
+        BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
         return;
     }
     ptr[0x10] |= 4;
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0x58);
-    func_84124594(D_841951BC);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0x58);
+    BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void BattleCommand_035(void) {
+void BattleEffect_ApplyConfusion(void) {
     u8 type;
-    if (func_80063660(D_841951C6) == 25) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(71);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+    if (Item_GetEffect(sBattleDefenderHeldItem) == 25) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(71);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     } else {
-        if ((D_84195208[D_841951BD][15] & 0x80) != 0) {
-            func_84136678(D_841951BC, -1);
-            func_84135B00(96);
-            func_841246AC(D_841951BD, D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
-        } else if ((D_84195208[D_841951BD][16] & 0x10) != 0) {
-            if (D_841951C3 != 76 && D_841951C3 != 92 && D_841951C3 != 118) {
-                func_84126A90(D_841951BC, D_841951BD, 1);
+        if ((sBattleActiveMons[sBattleDefenderSide][15] & 0x80) != 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(96);
+            BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
+        } else if ((sBattleActiveMons[sBattleDefenderSide][16] & 0x10) != 0) {
+            if (sBattleCurrentMoveEffect != 76 && sBattleCurrentMoveEffect != 92 && sBattleCurrentMoveEffect != 118) {
+                BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 1);
             }
-        } else if (D_841951D2 != 0) {
-            if (D_841951C3 != 76 && D_841951C3 != 92 && D_841951C3 != 118) {
-                func_84126B1C(D_841951BC, D_841951BD, 1);
+        } else if (sBattleMoveFailed != 0) {
+            if (sBattleCurrentMoveEffect != 76 && sBattleCurrentMoveEffect != 92 && sBattleCurrentMoveEffect != 118) {
+                BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
             }
         } else {
-            D_84195208[D_841951BD][19] = (func_84125080() & 0x3) + 2;
-            D_84195208[D_841951BD][15] |= 0x80;
-            func_84136218(D_841951BC, 6);
-            func_84136218(D_841951BD, 5);
-            func_84136678(D_841951BD, -1);
-            func_84135B00(94);
-            if (func_841360C0(D_841951BC, -2, 60, 6, 9) == 0) {
-                func_841360C0(D_841951BD, -2, 60, 5, 9);
+            sBattleActiveMons[sBattleDefenderSide][19] = (BattleRng_NextByte() & 0x3) + 2;
+            sBattleActiveMons[sBattleDefenderSide][15] |= 0x80;
+            BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+            BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+            BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            BattleSnapshot_AppendCurrentText(94);
+            if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 9) == 0) {
+                BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 9);
             }
-            func_84124604(D_841951BD, D_841951BF);
-            if (D_841951BF == 186) {
-                func_84134E30(5);
+            BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            if (sBattleCurrentMoveId == 186) {
+                BattleSnapshot_SetCurrentHitResult(5);
             } else {
-                func_84134E30(0);
+                BattleSnapshot_SetCurrentHitResult(0);
             }
-            BattleRecord_AdvanceWriteSlot();
-            type = func_80063660(D_841951C6);
+            BattleSnapshot_AdvanceWriteSlot();
+            type = Item_GetEffect(sBattleDefenderHeldItem);
             if (type == 15 || type == 16) {
-                D_84195200[D_841951BD][1] = 0;
-                D_841951C6 = 0;
-                D_84195208[D_841951BD][15] &= ~0x80;
-                func_84136678(D_841951BD, -1);
-                func_84135B00(95);
-                func_84134CBC(D_841951BD, 86);
-                func_84134DD8(D_841951BF);
-                BattleRecord_AdvanceWriteSlot();
+                sBattleActivePartyMons[sBattleDefenderSide][1] = 0;
+                sBattleDefenderHeldItem = 0;
+                sBattleActiveMons[sBattleDefenderSide][15] &= ~0x80;
+                BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+                BattleSnapshot_AppendCurrentText(95);
+                BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 86);
+                BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+                BattleSnapshot_AdvanceWriteSlot();
             }
         }
     }
 }
 
-extern u8 func_80063660(u8);
-extern void func_84134CBC(u8, u8);
-extern void func_84134DD8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84135B40(u16 arg0);
-extern s32 func_84136124(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
-extern void func_84136218(u8, u8);
-extern void func_84136678(u8, s16);
-extern void func_841366C4(u8 arg0, s16 arg1);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
+extern u8 Item_GetEffect(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_AppendPrevText(u16 arg0);
+extern s32 BattleSnapshot_TryQueuePrevDialogue(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetPrevTextMeta(u8 arg0, s16 arg1);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
 void BattleEffect_ApplySecondaryConfusion(void) {
     u8 type;
-    if (func_80063660(D_841951C6) != 25 && D_841951D3 == 0 && !(((u8 *)D_841951F8[D_841951BD])[11] & 4) && !(D_84195208[D_841951BD][16] & 16) && !(D_84195208[D_841951BD][15] & 0x80)) {
-        D_84195208[D_841951BD][19] = (func_84125080() & 3) + 2;
-        D_84195208[D_841951BD][15] |= 0x80;
-        func_84136218(D_841951BC, 6);
-        func_84136218(D_841951BD, 5);
-        func_841366C4(D_841951BD, -1);
-        func_84135B40(94);
-        if (func_84136124(D_841951BC, -2, 60, 6, 9) == 0) {
-            func_84136124(D_841951BD, -2, 60, 5, 9);
+    if (Item_GetEffect(sBattleDefenderHeldItem) != 25 && sBattleSecondaryEffectBlocked == 0 && !(((u8 *)sBattleTeams[sBattleDefenderSide])[11] & 4) && !(sBattleActiveMons[sBattleDefenderSide][16] & 16) && !(sBattleActiveMons[sBattleDefenderSide][15] & 0x80)) {
+        sBattleActiveMons[sBattleDefenderSide][19] = (BattleRng_NextByte() & 3) + 2;
+        sBattleActiveMons[sBattleDefenderSide][15] |= 0x80;
+        BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+        BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+        BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendPrevText(94);
+        if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 9) == 0) {
+            BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 9);
         }
-        type = func_80063660(D_841951C6);
+        type = Item_GetEffect(sBattleDefenderHeldItem);
         if (type == 15 || type == 16) {
-            D_84195200[D_841951BD][1] = 0;
-            D_841951C6 = 0;
-            D_84195208[D_841951BD][15] &= ~0x80;
-            func_84136678(D_841951BD, -1);
-            func_84135B00(95);
-            func_84134CBC(D_841951BD, 86);
-            func_84134DD8(D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
+            sBattleActivePartyMons[sBattleDefenderSide][1] = 0;
+            sBattleDefenderHeldItem = 0;
+            sBattleActiveMons[sBattleDefenderSide][15] &= ~0x80;
+            BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            BattleSnapshot_AppendCurrentText(95);
+            BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 86);
+            BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
-extern void *func_84156590(u8, u8);
-extern s32 func_84156674(u8, u8, s32);
-extern u8 D_841951BC;
+extern void *BattleCom_GetMonTrackedRecord(u8, u8);
+extern s32 BattleCom_SetMonTrackedFlag(u8, u8, s32);
+extern u8 sBattleAttackerSide;
 
-void func_8412AFE0(void) {
-    if (((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 >= ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28) {
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x76);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
+void BattleEffect_ApplyRecoveryOrRest(void) {
+    if (((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 >= ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x76);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    func_84136678(D_841951BC, -1);
-    if (D_841951BF == 0x9C) {
-        D_84195208[D_841951BC][0x11] &= 0xFFFE;
-        func_84156674(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[0xA], 0x20);
-        ((u8 *)func_84156590(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[0xA]))[0xD] = 0;
-        if (D_84195200[D_841951BC][0x24] != 0) {
-            func_84135B00(0x4F);
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    if (sBattleCurrentMoveId == 0x9C) {
+        sBattleActiveMons[sBattleAttackerSide][0x11] &= 0xFFFE;
+        BattleCom_SetMonTrackedFlag(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[0xA], 0x20);
+        ((u8 *)BattleCom_GetMonTrackedRecord(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[0xA]))[0xD] = 0;
+        if (sBattleActivePartyMons[sBattleAttackerSide][0x24] != 0) {
+            BattleSnapshot_AppendCurrentText(0x4F);
         } else {
-            func_84135B00(0x4E);
+            BattleSnapshot_AppendCurrentText(0x4E);
         }
-        D_84195200[D_841951BC][0x24] = 3;
-        Port_SleepClause_RestSleep(D_841951BC); // PORT: asleep from Rest (Sleep Clause, sleep_clause.c)
-        func_84125734(D_841951BC);
-        func_84136A9C(D_841951BC, -1, (s16)func_84126850(D_841951BC, ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28), 1);
-        func_84136B9C(D_841951BC, -1, 7);
+        sBattleActivePartyMons[sBattleAttackerSide][0x24] = 3;
+        Port_SleepClause_RestSleep(sBattleAttackerSide); // PORT: asleep from Rest (Sleep Clause, sleep_clause.c)
+        BattleStats_RecalculateSideStats(sBattleAttackerSide);
+        BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)BattleMon_RestoreHp(sBattleAttackerSide, ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28), 1);
+        BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 7);
     } else {
-        func_84136A9C(D_841951BC, -1, (s16)func_84126850(D_841951BC, (u16)func_841267B4(D_841951BC, 1)), 1);
+        BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)BattleMon_RestoreHp(sBattleAttackerSide, (u16)BattleMon_CalcClampedHpFractionHeal(sBattleAttackerSide, 1)), 1);
     }
-    func_84135B00(0x50);
-    func_84134CBC(D_841951BC, 0);
-    func_84134DD8(D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_AppendCurrentText(0x50);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
@@ -2684,44 +2684,44 @@ void func_8412AFE0(void) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-extern ColorAdjustment func_8003F6E0(u8 *arg1, s32 arg2); // PORT: as defined in src/3FBE0.c
+extern ColorAdjustment Model_ComputeNicknameColorForSpecies(u8 *arg1, s32 arg2); // PORT: as defined in src/3FBE0.c
 
-void func_8412B1D4(void) {
+void BattleEffect_ApplyTransform(void) {
     s32 var_a1;
     u8 *temp_v0;
     u8 *temp_v0_2;
     u8 *temp_v0_3;
     u8 temp_a0;
 
-    M2C_FIELD(D_84195208[D_841951BC], s8 *, 0x26) = 0;
-    M2C_FIELD(D_84195208[D_841951BC], s8 *, 0x27) = 0;
-    temp_v0 = D_84195208[D_841951BD];
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s8 *, 0x26) = 0;
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s8 *, 0x27) = 0;
+    temp_v0 = sBattleActiveMons[sBattleDefenderSide];
     if ((M2C_FIELD(temp_v0, u8 *, 0x11) & 8) || (M2C_FIELD(temp_v0, u8 *, 0xF) & 0x60)) {
-        func_84134E7C(0U, 1U);
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(0xB5U);
+        BattleSnapshot_SetBookmarkedHitResult(0U, 1U);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(0xB5U);
         return;
     }
-    temp_v0_2 = D_84195208[D_841951BC];
+    temp_v0_2 = sBattleActiveMons[sBattleAttackerSide];
     M2C_FIELD(temp_v0_2, u8 *, 0x11) = (u8) (M2C_FIELD(temp_v0_2, u8 *, 0x11) | 8);
-    M2C_FIELD(D_84195208[D_841951BC], s8 *, 0x15) = 0;
-    M2C_FIELD(D_84195208[D_841951BC], s8 *, 0x25) = 0;
-    *D_84195208[D_841951BC] = *D_84195208[D_841951BD];
-    M2C_FIELD(D_84195208[D_841951BC], u16 *, 0x2C) = (u16) M2C_FIELD(D_84195208[D_841951BD], u16 *, 0x2C);
-    M2C_FIELD(D_84195208[D_841951BC], u16 *, 0x2E) = (u16) M2C_FIELD(D_84195208[D_841951BD], u16 *, 0x2E);
-    M2C_FIELD(D_84195208[D_841951BC], u8 *, 0x2A) = (u8) M2C_FIELD(D_84195208[D_841951BD], u8 *, 0x2A);
-    _bcopy(D_84195208[D_841951BD] + 5, D_84195208[D_841951BC] + 5, 4);
-    _bcopy(D_84195208[D_841951BD] + 1, D_84195208[D_841951BC] + 1, 2);
-    _bcopy(D_84195208[D_841951BD] + 0x32, D_84195208[D_841951BC] + 0x32, 0xA);
-    _bcopy(D_84195208[D_841951BD] + 0x3C, D_84195208[D_841951BC] + 0x3C, 0xA);
-    _bcopy(D_84195208[D_841951BD] + 0x1E, D_84195208[D_841951BC] + 0x1E, 7);
-    // PORT: func_8003F6E0 returns the tint by value, which IDO returns through a hidden pointer in a0: retail passes
-    // the destination (+0x50, as Battle_InitializeActivePokemon's func_8003F5AC) first. Called with three arguments,
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s8 *, 0x15) = 0;
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s8 *, 0x25) = 0;
+    *sBattleActiveMons[sBattleAttackerSide] = *sBattleActiveMons[sBattleDefenderSide];
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], u16 *, 0x2C) = (u16) M2C_FIELD(sBattleActiveMons[sBattleDefenderSide], u16 *, 0x2C);
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], u16 *, 0x2E) = (u16) M2C_FIELD(sBattleActiveMons[sBattleDefenderSide], u16 *, 0x2E);
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], u8 *, 0x2A) = (u8) M2C_FIELD(sBattleActiveMons[sBattleDefenderSide], u8 *, 0x2A);
+    _bcopy(sBattleActiveMons[sBattleDefenderSide] + 5, sBattleActiveMons[sBattleAttackerSide] + 5, 4);
+    _bcopy(sBattleActiveMons[sBattleDefenderSide] + 1, sBattleActiveMons[sBattleAttackerSide] + 1, 2);
+    _bcopy(sBattleActiveMons[sBattleDefenderSide] + 0x32, sBattleActiveMons[sBattleAttackerSide] + 0x32, 0xA);
+    _bcopy(sBattleActiveMons[sBattleDefenderSide] + 0x3C, sBattleActiveMons[sBattleAttackerSide] + 0x3C, 0xA);
+    _bcopy(sBattleActiveMons[sBattleDefenderSide] + 0x1E, sBattleActiveMons[sBattleAttackerSide] + 0x1E, 7);
+    // PORT: Model_ComputeNicknameColorForSpecies returns the tint by value, which IDO returns through a hidden pointer in a0: retail passes
+    // the destination (+0x50, as Battle_InitializeActivePokemon's Model_ComputeNicknameColorVariant) first. Called with three arguments,
     // the host read the destination as the source record and dropped the result.
-    *(ColorAdjustment *)(D_84195208[D_841951BC] + 0x50) = func_8003F6E0(D_84195200[D_841951BC], *D_84195208[D_841951BD]);
+    *(ColorAdjustment *)(sBattleActiveMons[sBattleAttackerSide] + 0x50) = Model_ComputeNicknameColorForSpecies(sBattleActivePartyMons[sBattleAttackerSide], *sBattleActiveMons[sBattleDefenderSide]);
     var_a1 = 0;
     do {
-        temp_v0_3 = &D_84195208[D_841951BC][var_a1];
+        temp_v0_3 = &sBattleActiveMons[sBattleAttackerSide][var_a1];
         temp_a0 = M2C_FIELD(temp_v0_3, u8 *, 5);
         var_a1 = (var_a1 + 1) & 0xFF;
         if (temp_a0 == 0) {
@@ -2732,193 +2732,193 @@ void func_8412B1D4(void) {
             M2C_FIELD(temp_v0_3, s8 *, 9) = 5;
         }
     } while (var_a1 < 4);
-    func_841366C4(D_841951BC, -1);
-    func_84135B40(0x3DU);
-    func_841352DC(D_841951BC);
+    BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendPrevText(0x3DU);
+    BattleSnapshot_SetPrevSideAppearance(sBattleAttackerSide);
 }
 
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951C3;
-void BattleAnim_Table_84185F10_015(void) {
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleCurrentMoveEffect;
+void BattleEffect_ApplyScreen(void) {
     u8 *ptr;
     u8 flags;
-    if (D_841951C3 == 0x23) {
-        ptr = (u8 *)D_841951F8[D_841951BC];
+    if (sBattleCurrentMoveEffect == 0x23) {
+        ptr = (u8 *)sBattleTeams[sBattleAttackerSide];
         flags = ptr[0xB];
         if (flags & 8) {
-            func_84126BFC(D_841951BC);
+            BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
             return;
         }
         ptr[0xB] = flags | 8;
-        ((u8 *)D_841951F8[D_841951BC])[0xD] = 5;
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x4B);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
-    } else if (D_841951C3 == 0x41) {
-        ptr = (u8 *)D_841951F8[D_841951BC];
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[0xD] = 5;
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x4B);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
+    } else if (sBattleCurrentMoveEffect == 0x41) {
+        ptr = (u8 *)sBattleTeams[sBattleAttackerSide];
         flags = ptr[0xB];
         if (flags & 0x10) {
-            func_84126BFC(D_841951BC);
+            BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
             return;
         }
         ptr[0xB] = flags | 0x10;
-        ((u8 *)D_841951F8[D_841951BC])[0xE] = 5;
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x4C);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[0xE] = 5;
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x4C);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-void BattleCommand_040(void) {
-    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0 || // PORT: rule: types that avoid a status
-        func_84126390(D_841951BD, 3) != 0) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(102);
-        if ((D_841951D5 & 0x7F) == 0) PortGlcExtra_AfterHit(1); // PORT: Earl
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-    } else if ((D_84195200[D_841951BD][36] & 0x8) != 0) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(150);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-    } else if (func_80063660(D_841951C6) == 20) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(71);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+void BattleEffect_ApplyPoisonOrToxic(void) {
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0 || // PORT: rule: types that avoid a status
+        BattleMon_HasType(sBattleDefenderSide, 3) != 0) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(102);
+        if ((sBattleTypeModifier & 0x7F) == 0) PortGlcExtra_AfterHit(1); // PORT: Earl
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+    } else if ((sBattleActivePartyMons[sBattleDefenderSide][36] & 0x8) != 0) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(150);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+    } else if (Item_GetEffect(sBattleDefenderHeldItem) == 20) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(71);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     } else {
-        if (D_84195200[D_841951BD][36] != 0 || (D_84195208[D_841951BD][16] & 0x10) != 0) {
-            func_84126A90(D_841951BC, D_841951BD, 0);
-        } else if (D_841951D2 != 0) {
-            func_84126B1C(D_841951BC, D_841951BD, 1);
+        if (sBattleActivePartyMons[sBattleDefenderSide][36] != 0 || (sBattleActiveMons[sBattleDefenderSide][16] & 0x10) != 0) {
+            BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
+        } else if (sBattleMoveFailed != 0) {
+            BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         } else {
-            D_84195200[D_841951BD][36] = D_84195200[D_841951BD][36] | 0x8;
-            PortRule_Poisoned(D_841951BD, D_841951C3 == 33); // PORT: rule: Toxic after switching
-            func_84136B9C(D_841951BD, -1, 0x8);
-            func_84136218(D_841951BC, 6);
-            func_84136218(D_841951BD, 5);
-            if (D_841951C3 == 33) {
-                D_84195208[D_841951BD][17] |= 0x1;
-                D_84195208[D_841951BD][20] = 0;
-                func_84136678(D_841951BC, -1);
-                func_84135B00(149);
-                if (func_841360C0(D_841951BC, -2, 60, 6, 3) == 0) {
-                    func_841360C0(D_841951BD, -2, 60, 5, 3);
+            sBattleActivePartyMons[sBattleDefenderSide][36] = sBattleActivePartyMons[sBattleDefenderSide][36] | 0x8;
+            PortRule_Poisoned(sBattleDefenderSide, sBattleCurrentMoveEffect == 33); // PORT: rule: Toxic after switching
+            BattleSnapshot_SetCurrentSideStatus(sBattleDefenderSide, -1, 0x8);
+            BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+            BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+            if (sBattleCurrentMoveEffect == 33) {
+                sBattleActiveMons[sBattleDefenderSide][17] |= 0x1;
+                sBattleActiveMons[sBattleDefenderSide][20] = 0;
+                BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+                BattleSnapshot_AppendCurrentText(149);
+                if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 3) == 0) {
+                    BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 3);
                 }
             } else {
-                func_84136678(D_841951BC, -1);
-                func_84135B00(148);
-                if (func_841360C0(D_841951BC, -2, 60, 6, 2) == 0) {
-                    func_841360C0(D_841951BD, -2, 60, 5, 2);
+                BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+                BattleSnapshot_AppendCurrentText(148);
+                if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 2) == 0) {
+                    BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 2);
                 }
             }
-            func_84124604(D_841951BD, D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
-            func_84125778(D_841951BD);
+            BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleItem_TryCureMajorStatus(sBattleDefenderSide);
         }
     }
 }
 
-void BattleCommand_041(void) {
-    if (PortRule_ParalysisMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
-        func_84136678(D_841951BD, -1);
-        func_84135B00(102);
+void BattleEffect_ApplyParalyze(void) {
+    if (PortRule_ParalysisMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(102);
         PortGlcExtra_AfterHit(1); // PORT: Earl
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-    } else if ((D_84195200[D_841951BD][36] & 0x40) != 0) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(110);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-    } else if (func_80063660(D_841951C6) == 24) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(71);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+    } else if ((sBattleActivePartyMons[sBattleDefenderSide][36] & 0x40) != 0) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(110);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+    } else if (Item_GetEffect(sBattleDefenderHeldItem) == 24) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(71);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     } else {
-        if (D_84195200[D_841951BD][36] != 0 || (D_84195208[D_841951BD][16] & 0x10) != 0) {
-            func_84126A90(D_841951BC, D_841951BD, 0);
-        } else if (D_841951D2 != 0) {
-            func_84126B1C(D_841951BC, D_841951BD, 1);
+        if (sBattleActivePartyMons[sBattleDefenderSide][36] != 0 || (sBattleActiveMons[sBattleDefenderSide][16] & 0x10) != 0) {
+            BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
+        } else if (sBattleMoveFailed != 0) {
+            BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         } else {
-            D_84195200[D_841951BD][36] = D_84195200[D_841951BD][36] | 0x40;
-            func_84125734(D_841951BD);
-            func_84136B9C(D_841951BD, -1, 0x40);
-            func_84136218(D_841951BC, 6);
-            func_84136218(D_841951BD, 5);
-            if (func_841360C0(D_841951BC, -2, 60, 6, 6) == 0) {
-                func_841360C0(D_841951BD, -2, 60, 5, 6);
+            sBattleActivePartyMons[sBattleDefenderSide][36] = sBattleActivePartyMons[sBattleDefenderSide][36] | 0x40;
+            BattleStats_RecalculateSideStats(sBattleDefenderSide);
+            BattleSnapshot_SetCurrentSideStatus(sBattleDefenderSide, -1, 0x40);
+            BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+            BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+            if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 6) == 0) {
+                BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 6);
             }
-            func_84136678(D_841951BD, -1);
-            func_84135B00(108);
-            func_84124604(D_841951BD, D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
-            func_84125778(D_841951BD);
+            BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            BattleSnapshot_AppendCurrentText(108);
+            BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
+            BattleItem_TryCureMajorStatus(sBattleDefenderSide);
         }
     }
 }
 
-extern s32 func_8412676C(u8 arg0, u8 arg1);
-extern u16 func_84126804(u8, u16);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-void func_8412BB9C(void) {
+extern s32 BattleMon_CalcClampedHpFractionLoss(u8 arg0, u8 arg1);
+extern u16 BattleMon_DeductHp(u8, u16);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+void BattleEffect_ApplySubstitute(void) {
     u8 *resource;
     u8 flags;
     u16 value;
-    flags = D_84195208[D_841951BC][0x10];
+    flags = sBattleActiveMons[sBattleAttackerSide][0x10];
     if (0x10 & flags) {
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x7E);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x7E);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    resource = D_84195200[D_841951BC];
+    resource = sBattleActivePartyMons[sBattleAttackerSide];
     if (((*(u16 *)(resource + 0x28)) >> 2) >= *(u16 *)(resource + 0x26)) {
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x7F);
-        func_84124594(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x7F);
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    D_84195208[D_841951BC][0x10] = flags | 0x10;
-    value = (u8)func_8412676C(D_841951BC, 2);
-    ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_46 = value;
-    D_84195208[D_841951BC][0x1B] = 0;
-    D_84195208[D_841951BC][0x1C] = 0;
-    func_84136A9C(D_841951BC, -1, (s16)(-func_84126804(D_841951BC, value)), 1);
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0x7C);
-    func_84134CBC(D_841951BC, 0);
-    func_84134DD8(D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    sBattleActiveMons[sBattleAttackerSide][0x10] = flags | 0x10;
+    value = (u8)BattleMon_CalcClampedHpFractionLoss(sBattleAttackerSide, 2);
+    ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_46 = value;
+    sBattleActiveMons[sBattleAttackerSide][0x1B] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x1C] = 0;
+    BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)(-BattleMon_DeductHp(sBattleAttackerSide, value)), 1);
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0x7C);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern u8 D_841951BC; extern u8 *D_84195208[]; void BattleAnim_Table_84185F10_019(void) { D_84195208[D_841951BC][0x10] |= 0x20; }
+extern u8 sBattleAttackerSide; extern u8 *sBattleActiveMons[]; void BattleEffect_SetRechargeFlag(void) { sBattleActiveMons[sBattleAttackerSide][0x10] |= 0x20; }
 
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-s32 func_8412BD3C(void) {
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+s32 BattleEffect_CanMimicTargetMove(void) {
     u8 value; u8 i;
-    if (D_841951D2 != 0) return 0;
-    if ((D_84195208[D_841951BD][0xF] & 0x60) != 0) return 0;
-    value = D_84195208[D_841951BD][0x26];
+    if (sBattleMoveFailed != 0) return 0;
+    if ((sBattleActiveMons[sBattleDefenderSide][0xF] & 0x60) != 0) return 0;
+    value = sBattleActiveMons[sBattleDefenderSide][0x26];
     if (value == 0 || value == 0xA5) return 0;
-    for (i = 0; i < 4; i++) if (D_84195208[D_841951BC][i + 5] == value) return 0;
+    for (i = 0; i < 4; i++) if (sBattleActiveMons[sBattleAttackerSide][i + 5] == value) return 0;
     return 1;
 }
 
@@ -2938,42 +2938,42 @@ s32 func_8412BD3C(void) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-s32 *func_80062CE0(u8);                              /* extern */
+s32 *Move_GetName(u8);                              /* extern */
 
-void func_8412BDF0(void) {
-    M2C_FIELD(D_84195208[D_841951BC], s8 *, 0x26) = 0;
-    M2C_FIELD(D_84195208[D_841951BC], s8 *, 0x27) = 0;
-    if (func_8412BD3C() != 0) {
-        M2C_FIELD(&D_84195208[D_841951BC][D_841951C0], u8 *, 5) = (u8) M2C_FIELD(D_84195208[D_841951BD], u8 *, 0x26);
-        M2C_FIELD(&D_84195208[D_841951BC][D_841951C0], s8 *, 9) = 5;
-        func_84136678(D_841951BC, -1);
-        func_8004C54C(0x1EU, func_80062CE0(M2C_FIELD(D_84195208[D_841951BD], u8 *, 0x26)));
-        func_84135B00(0x85U);
+void BattleEffect_ApplyMimic(void) {
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s8 *, 0x26) = 0;
+    M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s8 *, 0x27) = 0;
+    if (BattleEffect_CanMimicTargetMove() != 0) {
+        M2C_FIELD(&sBattleActiveMons[sBattleAttackerSide][sBattleCurrentMoveSlot], u8 *, 5) = (u8) M2C_FIELD(sBattleActiveMons[sBattleDefenderSide], u8 *, 0x26);
+        M2C_FIELD(&sBattleActiveMons[sBattleAttackerSide][sBattleCurrentMoveSlot], s8 *, 9) = 5;
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        func_8004C54C(0x1EU, Move_GetName(M2C_FIELD(sBattleActiveMons[sBattleDefenderSide], u8 *, 0x26)));
+        BattleSnapshot_AppendCurrentText(0x85U);
     } else {
-        func_84136678(D_841951BC, -1);
-        if (M2C_FIELD(D_84195208[D_841951BD], u8 *, 0xD) & 4) {
-            func_84135B00(0xB6U);
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        if (M2C_FIELD(sBattleActiveMons[sBattleDefenderSide], u8 *, 0xD) & 4) {
+            BattleSnapshot_AppendCurrentText(0xB6U);
         } else {
-            func_84135B00(0xB5U);
+            BattleSnapshot_AppendCurrentText(0xB5U);
         }
     }
-    func_84124594(D_841951BC);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern u8 D_8418548C[]; extern s32 func_84124EFC(u8, u8 *);
-extern u8 D_841951BC;
-s32 func_8412BF4C(u8 arg0) {
+extern u8 sMetronomeExcludedMoves[]; extern s32 BattleUtil_IsByteInTerminatedList(u8, u8 *);
+extern u8 sBattleAttackerSide;
+s32 BattleEffect_IsMetronomeMoveExcluded(u8 arg0) {
     u8 i;
 
     if (arg0 == 0 || arg0 >= 0xFC) {
         return 1;
     }
-    if (func_84124EFC(arg0, D_8418548C) != 0) {
+    if (BattleUtil_IsByteInTerminatedList(arg0, sMetronomeExcludedMoves) != 0) {
         return 1;
     }
     for (i = 0; i < 4; i++) {
-        if (D_84195208[D_841951BC][i + 5] == arg0) {
+        if (sBattleActiveMons[sBattleAttackerSide][i + 5] == arg0) {
             return 1;
         }
     }
@@ -2981,390 +2981,390 @@ s32 func_8412BF4C(u8 arg0) {
 }
 
 extern void Battle_LoadMoveCommandStream(u8);
-extern u8 D_841951BC;
-void BattleAnim_Table_84185F10_021(void) {
+extern u8 sBattleAttackerSide;
+void BattleEffect_ApplyMetronome(void) {
     u8 value;
-    D_84195208[D_841951BC][0x26] = 0;
-    D_84195208[D_841951BC][0x27] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x26] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x27] = 0;
     do {
-        value = func_84125080() & 0xFF;
-    } while (func_8412BF4C(value));
-    ((u8 *)D_841951F8[D_841951BC])[0] = 0xFF;
-    ((u8 *)D_841951F8[D_841951BC])[1] = value;
+        value = BattleRng_NextByte() & 0xFF;
+    } while (BattleEffect_IsMetronomeMoveExcluded(value));
+    ((u8 *)sBattleTeams[sBattleAttackerSide])[0] = 0xFF;
+    ((u8 *)sBattleTeams[sBattleAttackerSide])[1] = value;
     Battle_LoadMoveCommandStream(value);
-    func_841253F4();
+    BattleCommand_RestartForCalledMove();
 }
 
-/* mkdraft:func_8412C0AC begin */
-extern void func_84136218(u8, u8);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
+/* mkdraft:BattleEffect_ApplyLeechSeed begin */
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
 
-void func_8412C0AC(void) {
+void BattleEffect_ApplyLeechSeed(void) {
     s32 id;
 
-    if (func_84126390(D_841951BD, 22) != 0) {
-        func_84136678(D_841951BD, -1);
-        func_84135B00(102);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+    if (BattleMon_HasType(sBattleDefenderSide, 22) != 0) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(102);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     } else {
-        id = D_841951BD;
-        if ((D_84195208[id][0x10] & 0x10) || (D_84195208[id][0x10] & 0x80)) {
-            func_84136678(id, -1);
-            func_84135B00(87);
-            func_841246AC(D_841951BD, D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
-        } else if (D_841951D2 != 0) {
-            func_84126B1C(D_841951BC, id, 1);
+        id = sBattleDefenderSide;
+        if ((sBattleActiveMons[id][0x10] & 0x10) || (sBattleActiveMons[id][0x10] & 0x80)) {
+            BattleSnapshot_SetCurrentTextMeta(id, -1);
+            BattleSnapshot_AppendCurrentText(87);
+            BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
+        } else if (sBattleMoveFailed != 0) {
+            BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, id, 1);
         } else {
-            D_84195208[id][0x10] |= 0x80;
-            func_84136218(D_841951BC, 6);
-            func_84136218(D_841951BD, 5);
-            func_84136678(D_841951BC, -1);
-            func_84135B00(186);
-            if (func_841360C0(D_841951BC, -2, 60, 6, 13) == 0) {
-                func_841360C0(D_841951BD, -2, 60, 5, 13);
+            sBattleActiveMons[id][0x10] |= 0x80;
+            BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+            BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendCurrentText(186);
+            if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 13) == 0) {
+                BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 13);
             }
-            func_84124604(D_841951BD, D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
+            BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
-/* mkdraft:func_8412C0AC end */
+/* mkdraft:BattleEffect_ApplyLeechSeed end */
 
-void BattleAnim_Table_84185F10_023(void) {
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0x87U);
-    func_84134CBC(D_841951BC, 0U);
-    func_84134DD8(D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+void BattleEffect_ApplySplash(void) {
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0x87U);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0U);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void BattleCommand_048(void) {
+void BattleEffect_ApplyDisable(void) {
     u8 turns;
     u8 move;
-    move = D_84195208[D_841951BD][38];
-    if (D_84195208[D_841951BD][21] > 0 || move == 0 || move == 165 || (*(D_84195208[D_841951BD][4] + (D_84195208[D_841951BD] + 9)) & 0x3F) == 0) {
-        func_84126C3C(D_841951BC);
-    } else if (D_841951D2 != 0) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+    move = sBattleActiveMons[sBattleDefenderSide][38];
+    if (sBattleActiveMons[sBattleDefenderSide][21] > 0 || move == 0 || move == 165 || (*(sBattleActiveMons[sBattleDefenderSide][4] + (sBattleActiveMons[sBattleDefenderSide] + 9)) & 0x3F) == 0) {
+        BattleSnapshot_QueueMoveFailedOrProtected(sBattleAttackerSide);
+    } else if (sBattleMoveFailed != 0) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
     } else {
         do {
-            turns = func_84125080() & 0x7;
+            turns = BattleRng_NextByte() & 0x7;
         } while (turns == 0);
         turns++;
-        turns += func_841251B0(D_84195208[D_841951BD][4] + 1);
-        D_84195208[D_841951BD][21] = turns;
-        D_84195208[D_841951BD][37] = move;
-        func_8004C54C(30, func_80062CE0(move));
-        func_84136218(D_841951BC, 6);
-        func_84136218(D_841951BD, 5);
-        func_84136678(D_841951BC, -1);
-        func_84135B00(82);
-        if (func_841360C0(D_841951BC, -2, 60, 6, 8) == 0) {
-            func_841360C0(D_841951BD, -2, 60, 5, 8);
+        turns += BattleUtil_SwapByteNibbles(sBattleActiveMons[sBattleDefenderSide][4] + 1);
+        sBattleActiveMons[sBattleDefenderSide][21] = turns;
+        sBattleActiveMons[sBattleDefenderSide][37] = move;
+        func_8004C54C(30, Move_GetName(move));
+        BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+        BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(82);
+        if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 8) == 0) {
+            BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 8);
         }
-        func_84124604(D_841951BD, D_841951BF);
-        func_84134E30(5);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_SetCurrentHitResult(5);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84125424(u8 arg0);
-extern void func_84126BA8(u8 arg0);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951C3;
-void func_8412C47C(void) {
-    if (D_84195200[D_841951BC][0x24] & 7) { func_84126BA8(D_841951BC); func_841254E0(); return; }
-    if (D_84195208[D_841951BC][0x29] == 0) { D_84195208[D_841951BC][0x26] = D_841951BF; D_84195208[D_841951BC][0x27] = D_841951BF; BattleRecord_AdvanceWriteSlot(); }
-    D_841951C8 = 0; func_84136678(D_841951BC, -1); func_84134DD8(D_841951BF);
-    switch (D_841951BF) { case 0xD: func_84135B00(0x51); func_84134CBC(D_841951BC, 0x16); break; case 0x4C: func_84135B00(0xAA); func_84134CBC(D_841951BC, 0x17); break; case 0x82: func_84135B00(0x9E); func_84134CBC(D_841951BC, 0x18); break; case 0x8F: func_84135B00(0x37); func_84134CBC(D_841951BC, 0x19); break; case 0x13: func_84135B00(0x69); func_84134CBC(D_841951BC, 0x1A); break; case 0x5B: func_84135B00(0x24); func_84134CBC(D_841951BC, 0x1B); break; }
-    D_84195208[D_841951BC][0xF] |= 0x10; switch (D_841951BF) { case 0x13: D_84195208[D_841951BC][0xF] |= 0x40; break; case 0x5B: D_84195208[D_841951BC][0xF] |= 0x20; break; }
-    BattleRecord_AdvanceWriteSlot(); if (D_841951C3 == 0x91) func_84125424(0xFE); else func_841254E0();
+extern void BattleCommand_SeekForwardToOpcode(u8 arg0);
+extern void BattleSnapshot_QueueTargetMoveFailed(u8 arg0);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleCurrentMoveEffect;
+void BattleEffect_ApplyTwoTurnCharge(void) {
+    if (sBattleActivePartyMons[sBattleAttackerSide][0x24] & 7) { BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide); BattleCommand_TerminateStream(); return; }
+    if (sBattleActiveMons[sBattleAttackerSide][0x29] == 0) { sBattleActiveMons[sBattleAttackerSide][0x26] = sBattleCurrentMoveId; sBattleActiveMons[sBattleAttackerSide][0x27] = sBattleCurrentMoveId; BattleSnapshot_AdvanceWriteSlot(); }
+    sBattleCurrentDamage = 0; BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1); BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    switch (sBattleCurrentMoveId) { case 0xD: BattleSnapshot_AppendCurrentText(0x51); BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x16); break; case 0x4C: BattleSnapshot_AppendCurrentText(0xAA); BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x17); break; case 0x82: BattleSnapshot_AppendCurrentText(0x9E); BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x18); break; case 0x8F: BattleSnapshot_AppendCurrentText(0x37); BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x19); break; case 0x13: BattleSnapshot_AppendCurrentText(0x69); BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x1A); break; case 0x5B: BattleSnapshot_AppendCurrentText(0x24); BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x1B); break; }
+    sBattleActiveMons[sBattleAttackerSide][0xF] |= 0x10; switch (sBattleCurrentMoveId) { case 0x13: sBattleActiveMons[sBattleAttackerSide][0xF] |= 0x40; break; case 0x5B: sBattleActiveMons[sBattleAttackerSide][0xF] |= 0x20; break; }
+    BattleSnapshot_AdvanceWriteSlot(); if (sBattleCurrentMoveEffect == 0x91) BattleCommand_SeekForwardToOpcode(0xFE); else BattleCommand_TerminateStream();
 }
 
-extern u8 D_841951BC;
-extern void func_84125424(u8);
-void BattleAnim_Table_84185F10_026(void) {
-    u8 *rec = D_84195208[D_841951BC];
+extern u8 sBattleAttackerSide;
+extern void BattleCommand_SeekForwardToOpcode(u8);
+void BattleCommand_CheckChargeTurn(void) {
+    u8 *rec = sBattleActiveMons[sBattleAttackerSide];
     if (rec[0xF] & 0x10) {
         rec[0xF] &= 0xFF8F;
-        func_84125424(0x31);
+        BattleCommand_SeekForwardToOpcode(0x31);
     }
 }
 
-void BattleAnim_Table_84185F10_027(void) {
+void BattleCommand_ApplyTrapTarget(void) {
     u8 *temp_v0;
-    temp_v0 = D_84195208[D_841951BD];
+    temp_v0 = sBattleActiveMons[sBattleDefenderSide];
     if ((temp_v0[0x1B] <= 0) && !(temp_v0[0x10] & 0x10)) {
-        ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_1B =
-            PortRule_TrapTurns((func_84125080() & 3) + 3); // PORT: rule: Wrap and similar moves
-        ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_1C = D_841951BF;
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_1B =
+            PortRule_TrapTurns((BattleRng_NextByte() & 3) + 3); // PORT: rule: Wrap and similar moves
+        ((unk_D_84195208 *)sBattleActiveMons[sBattleDefenderSide])->unk_1C = sBattleCurrentMoveId;
     }
 }
 
-void BattleAnim_Table_84185F10_028(void) {
+void BattleCommand_StartRampage(void) {
     u8 *temp_v0;
 
-    if (!((*(u8 *)((u8 *)(D_84195200[D_841951BC]) + (0x24))) & 7)) {
-        temp_v0 = D_84195208[D_841951BC];
+    if (!((*(u8 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + (0x24))) & 7)) {
+        temp_v0 = sBattleActiveMons[sBattleAttackerSide];
         (*(u8 *)((u8 *)(temp_v0) + (0xF))) = (u8) ((*(u8 *)((u8 *)(temp_v0) + (0xF))) | 2);
-        (*(s8 *)((u8 *)(D_84195208[D_841951BC]) + (0x12))) = (s8) (Port_ReplaySteer_Pick(REPLAY_STEER_RAMPAGE, func_84125080() & 1) + 1); // PORT: replay steering
+        (*(s8 *)((u8 *)(sBattleActiveMons[sBattleAttackerSide]) + (0x12))) = (s8) (Port_ReplaySteer_Pick(REPLAY_STEER_RAMPAGE, BattleRng_NextByte() & 1) + 1); // PORT: replay steering
     }
 }
 
-extern void func_84125424(u8);
-extern u8 D_841951BC;
-void BattleAnim_Table_84185F10_029(void) {
-    if ((D_84195208[D_841951BC][0xF] & 2) == 0) {
+extern void BattleCommand_SeekForwardToOpcode(u8);
+extern u8 sBattleAttackerSide;
+void BattleCommand_CheckRampage(void) {
+    if ((sBattleActiveMons[sBattleAttackerSide][0xF] & 2) == 0) {
         return;
     }
-    D_84195208[D_841951BC][0x12]--;
-    if (D_84195208[D_841951BC][0x12] == 0) {
-        D_84195208[D_841951BC][0xF] &= 0xFFFD;
-        if ((((u8 *)D_841951F8[D_841951BC])[0xB] & 4) == 0) {
-            D_84195208[D_841951BC][0xF] |= 0x80;
-            D_84195208[D_841951BC][0x13] = (func_84125080() & 1) + 2;
+    sBattleActiveMons[sBattleAttackerSide][0x12]--;
+    if (sBattleActiveMons[sBattleAttackerSide][0x12] == 0) {
+        sBattleActiveMons[sBattleAttackerSide][0xF] &= 0xFFFD;
+        if ((((u8 *)sBattleTeams[sBattleAttackerSide])[0xB] & 4) == 0) {
+            sBattleActiveMons[sBattleAttackerSide][0xF] |= 0x80;
+            sBattleActiveMons[sBattleAttackerSide][0x13] = (BattleRng_NextByte() & 1) + 2;
         }
     }
-    func_84125424(0x34);
+    BattleCommand_SeekForwardToOpcode(0x34);
 }
 
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern s8 D_841951C2;
-extern u8 D_841951C3;
-extern u8 D_841951D2;
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern s8 sBattleCurrentMovePower;
+extern u8 sBattleCurrentMoveEffect;
+extern u8 sBattleMoveFailed;
 void BattleDamage_ApplySpecialFormula(void) {
     s32 limit;
     s32 roll;
     u8 bounded_roll;
     s32 level;
-    switch (D_841951C3) {
+    switch (sBattleCurrentMoveEffect) {
     case 87:
-        D_841951C8 = D_84195200[D_841951BC][29];
+        sBattleCurrentDamage = sBattleActivePartyMons[sBattleAttackerSide][29];
         break;
     case 88:
-        level = D_84195200[D_841951BC][29];
+        level = sBattleActivePartyMons[sBattleAttackerSide][29];
         limit = (level >> 1) + level;
         do {
-            roll = func_84125080();
+            roll = BattleRng_NextByte();
             bounded_roll = (u8)roll;
         } while (roll == 0 || bounded_roll > limit);
-        D_841951C8 = roll;
+        sBattleCurrentDamage = roll;
         break;
     case 40:
-        limit = *(u16 *)(D_84195200[D_841951BD] + 38) >> 1;
+        limit = *(u16 *)(sBattleActivePartyMons[sBattleDefenderSide] + 38) >> 1;
         if (limit == 0) limit++;
-        D_841951C8 = limit;
+        sBattleCurrentDamage = limit;
         break;
     case 99:
-        D_841951C2 = Audio_LookupScaledRatio_fragment79(*(u16 *)(D_84195200[D_841951BC] + 38), *(u16 *)(D_84195200[D_841951BC] + 40));
+        sBattleCurrentMovePower = BattleDamage_ComputeFlailReversalPower(*(u16 *)(sBattleActivePartyMons[sBattleAttackerSide] + 38), *(u16 *)(sBattleActivePartyMons[sBattleAttackerSide] + 40));
         BattleDamage_PrepareAttackDefense();
         BattleDamage_AccumulateBaseDamage();
-        D_841951C2 = 1;
+        sBattleCurrentMovePower = 1;
         break;
     default:
-        if ((D_841951BF == 49 || D_841951BF == 82) && ((((((unk_D_8009DF70_1C *)D_841951F0)->unk_9D4->unk_40 >> 27) & 1) == 0))) { /* PORT: typed; MSB-first flag bit */
-            D_841951C8 = 0;
-            D_841951D2 = 1;
+        if ((sBattleCurrentMoveId == 49 || sBattleCurrentMoveId == 82) && ((((((unk_D_8009DF70_1C *)sBattleContext)->unk_9D4->unk_40 >> 27) & 1) == 0))) { /* PORT: typed; MSB-first flag bit */
+            sBattleCurrentDamage = 0;
+            sBattleMoveFailed = 1;
         } else {
-            D_841951C8 = (u8)D_841951C2;
+            sBattleCurrentDamage = (u8)sBattleCurrentMovePower;
         }
         break;
     }
 }
 
-extern u8 func_80062D5C(u8);
-extern u8 func_80063454(u8, u8, u8, s32);
-extern s32 func_841251CC(u8 arg0);
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-extern u8 D_841951E5;
-void BattleAnim_Table_84185F10_031(void) {
-    u8 field = D_84195208[D_841951BD][0x26];
-    D_841951D2 = 1;
+extern u8 Move_GetPower(u8);
+extern u8 Type_GetEffectiveness(u8, u8, u8, s32);
+extern s32 BattleMove_IsSpecialCategory(u8 arg0);
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+extern u8 sBattleDisplayEffectiveness;
+void BattleCommand_Counter(void) {
+    u8 field = sBattleActiveMons[sBattleDefenderSide][0x26];
+    sBattleMoveFailed = 1;
     if (field != 0 && field != 0x44) {
-        if (func_80063454(0, D_84195208[D_841951BD][1], D_84195208[D_841951BD][2], (D_84195208[D_841951BD][0xD] & 8) != 0) == 0) { D_841951D5 = 0; D_841951E5 = 0; return; }
-        if (func_84126374() == 0 && func_80062D5C(field) != 0 && func_841251CC(field) != 1) {
-            if (D_841951C8 != 0) { D_841951C8 *= 2; if (D_841951C8 >= 0x10000) D_841951C8 = 0xFFFF; D_841951D2 = 0; }
+        if (Type_GetEffectiveness(0, sBattleActiveMons[sBattleDefenderSide][1], sBattleActiveMons[sBattleDefenderSide][2], (sBattleActiveMons[sBattleDefenderSide][0xD] & 8) != 0) == 0) { sBattleTypeModifier = 0; sBattleDisplayEffectiveness = 0; return; }
+        if (BattleTurn_IsActingFirst() == 0 && Move_GetPower(field) != 0 && BattleMove_IsSpecialCategory(field) != 1) {
+            if (sBattleCurrentDamage != 0) { sBattleCurrentDamage *= 2; if (sBattleCurrentDamage >= 0x10000) sBattleCurrentDamage = 0xFFFF; sBattleMoveFailed = 0; }
         }
     }
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
 void BattleEffect_ApplyEncore(void) {
     u8 move;
     u8 slot;
     s32 raw_slot;
-    move = D_84195208[D_841951BD][39];
-    raw_slot = func_841263D8(D_841951BD, move);
+    move = sBattleActiveMons[sBattleDefenderSide][39];
+    raw_slot = BattleMon_FindMoveSlotOneBased(sBattleDefenderSide, move);
     slot = raw_slot;
-    if (move == 0 || move == 165 || move == 227 || move == 119 || raw_slot == 0 || (D_84195208[D_841951BD][raw_slot + 8] & 63) == 0 || (D_84195208[D_841951BD][17] & 16)) {
-        func_84126A90(D_841951BC, D_841951BD, 0);
+    if (move == 0 || move == 165 || move == 227 || move == 119 || raw_slot == 0 || (sBattleActiveMons[sBattleDefenderSide][raw_slot + 8] & 63) == 0 || (sBattleActiveMons[sBattleDefenderSide][17] & 16)) {
+        BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
         return;
     }
-    if (D_841951D2 != 0) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+    if (sBattleMoveFailed != 0) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         return;
     }
-    D_84195208[D_841951BD][17] |= 16;
-    D_84195208[D_841951BD][22] = (func_84125080() & 3) + 3;
-    if (func_84126374() != 0) {
-        ((u8 *)D_841951F8[D_841951BD])[1] = move;
-        D_84195208[D_841951BD][3] = move;
-        D_84195208[D_841951BD][4] = slot - 1;
+    sBattleActiveMons[sBattleDefenderSide][17] |= 16;
+    sBattleActiveMons[sBattleDefenderSide][22] = (BattleRng_NextByte() & 3) + 3;
+    if (BattleTurn_IsActingFirst() != 0) {
+        ((u8 *)sBattleTeams[sBattleDefenderSide])[1] = move;
+        sBattleActiveMons[sBattleDefenderSide][3] = move;
+        sBattleActiveMons[sBattleDefenderSide][4] = slot - 1;
     }
-    func_84136678(D_841951BC, -1);
-    func_84135B00(50);
-    func_84124604(D_841951BD, D_841951BF);
-    func_84134E30(5);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(50);
+    BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+    BattleSnapshot_SetCurrentHitResult(5);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_84134CBC(u8, u8);
-extern void func_84134DD8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
 void BattleEffect_ApplyPainSplit(void) {
     u16 average;
     s32 changes[2];
     s32 capped;
-    if (D_84195208[D_841951BD][16] & 16) {
-        func_84126A90(D_841951BC, D_841951BD, 0);
+    if (sBattleActiveMons[sBattleDefenderSide][16] & 16) {
+        BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
         return;
     }
-    if (D_841951D2) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+    if (sBattleMoveFailed) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         return;
     }
-    average = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 + ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26;
+    average = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 + ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26;
     average >>= 1;
-    capped = average < ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28 ? average : ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28;
-    changes[D_841951BC] = capped - ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
-    capped = average < ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_28 ? average : ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_28;
-    changes[D_841951BD] = capped - ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26;
-    ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 += changes[D_841951BC];
-    ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26 += changes[D_841951BD];
-    func_84136A9C(D_841951BC, -1, changes[D_841951BC], 1);
-    func_84136A9C(D_841951BD, -1, changes[D_841951BD], 1);
-    D_841951C8 = 0;
-    func_84136678(D_841951BC, -1);
-    func_84135B00(70);
-    func_84134DD8(D_841951BF);
-    func_84134CBC(D_841951BC, 0);
-    BattleRecord_AdvanceWriteSlot();
+    capped = average < ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28 ? average : ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_28;
+    changes[sBattleAttackerSide] = capped - ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26;
+    capped = average < ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_28 ? average : ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_28;
+    changes[sBattleDefenderSide] = capped - ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26;
+    ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_26 += changes[sBattleAttackerSide];
+    ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26 += changes[sBattleDefenderSide];
+    BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, changes[sBattleAttackerSide], 1);
+    BattleSnapshot_SetCurrentSideChange(sBattleDefenderSide, -1, changes[sBattleDefenderSide], 1);
+    sBattleCurrentDamage = 0;
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(70);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_84126C3C(u8);
-void BattleAnim_Table_84185F10_034(void) {
-    if (!((*(u8 *)((u8 *)(D_84195200[D_841951BC]) + (0x24))) & 7)) {
-        D_841951C8 = 0;
-        D_841951D2 = 1;
-        func_84126C3C(D_841951BC);
-        func_841254E0();
+extern void BattleSnapshot_QueueMoveFailedOrProtected(u8);
+void BattleCommand_CheckSnoreSleep(void) {
+    if (!((*(u8 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + (0x24))) & 7)) {
+        sBattleCurrentDamage = 0;
+        sBattleMoveFailed = 1;
+        BattleSnapshot_QueueMoveFailedOrProtected(sBattleAttackerSide);
+        BattleCommand_TerminateStream();
     }
 }
 
-extern u8 func_80063454(u8, u8, u8, s32);
-extern u8 D_841951BD;
-s32 func_8412CFE4(u8 arg0, u8 arg1) {
+extern u8 Type_GetEffectiveness(u8, u8, u8, s32);
+extern u8 sBattleDefenderSide;
+s32 BattleEffect_IsConversion2TypeValid(u8 arg0, u8 arg1) {
     u8 value = arg1;
     if ((value < 10) || ((value >= 20) && (value < 28))) {
-        if (func_80063454(arg0, value, value, (D_84195208[D_841951BD][0xD] & 8) != 0) < 10) {
+        if (Type_GetEffectiveness(arg0, value, value, (sBattleActiveMons[sBattleDefenderSide][0xD] & 8) != 0) < 10) {
             return 1;
         }
     }
     return 0;
 }
 
-extern char *func_80063270(u8);
+extern char *Type_GetName(u8);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84135B40(u16);
-extern void func_841366C4(u8, s16);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-void BattleAnim_Table_84185F10_035(void) {
-    u8 status = D_84195208[D_841951BD][0x26];
-    u8 result = func_80062D98(status);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+void BattleCommand_Conversion2(void) {
+    u8 status = sBattleActiveMons[sBattleDefenderSide][0x26];
+    u8 result = Move_GetType(status);
     if (status == 0 || result == 0x13) {
-        func_841366C4(D_841951BC, -1);
-        if (D_84195208[D_841951BD][0xD] & 4) func_84135B40(0xB6);
-        else func_84135B40(0xB5);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        if (sBattleActiveMons[sBattleDefenderSide][0xD] & 4) BattleSnapshot_AppendPrevText(0xB6);
+        else BattleSnapshot_AppendPrevText(0xB5);
         return;
     }
-    if (D_841951D2 != 0) {
-        func_841366C4(D_841951BC, -1);
-        if (D_84195208[D_841951BD][0xD] & 4) func_84135B40(0x56);
-        else func_84135B40(0x55);
+    if (sBattleMoveFailed != 0) {
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        if (sBattleActiveMons[sBattleDefenderSide][0xD] & 4) BattleSnapshot_AppendPrevText(0x56);
+        else BattleSnapshot_AppendPrevText(0x55);
         return;
     }
     for (;;) {
-        u8 candidate = func_84125080() & 0x1F;
-        if (func_8412CFE4(result, candidate)) {
-            D_84195208[D_841951BC][1] = candidate;
-            D_84195208[D_841951BC][2] = candidate;
-            func_841366C4(D_841951BC, -1);
-            func_8004C54C(0x2F, func_80063270(candidate));
-            func_84135B40(0x3C);
+        u8 candidate = BattleRng_NextByte() & 0x1F;
+        if (BattleEffect_IsConversion2TypeValid(result, candidate)) {
+            sBattleActiveMons[sBattleAttackerSide][1] = candidate;
+            sBattleActiveMons[sBattleAttackerSide][2] = candidate;
+            BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+            func_8004C54C(0x2F, Type_GetName(candidate));
+            BattleSnapshot_AppendPrevText(0x3C);
             return;
         }
     }
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-void BattleAnim_Table_84185F10_036(void) {
-    u8 *ptr = D_84195208[D_841951BD];
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+void BattleCommand_LockOn(void) {
+    u8 *ptr = sBattleActiveMons[sBattleDefenderSide];
     if (ptr[0x10] & 0x10) {
-        func_84126A90(D_841951BC, D_841951BD, 0);
-    } else if (D_841951D2 != 0) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+        BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
+    } else if (sBattleMoveFailed != 0) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
     } else {
         ptr[0x11] |= 0x20;
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x6A);
-        func_84124604(D_841951BD, D_841951BF);
-        func_84134E30(5);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x6A);
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_SetCurrentHitResult(5);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-void BattleAnim_Table_84185F10_037(void) {
-    (*(s8 *)((u8 *)(D_84195208[D_841951BC]) + (0x26))) = 0;
-    (*(s8 *)((u8 *)(D_84195208[D_841951BC]) + (0x27))) = 0;
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0x87U);
-    func_84134CBC(D_841951BC, 0U);
-    func_84134DD8(D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+void BattleCommand_Sketch(void) {
+    (*(s8 *)((u8 *)(sBattleActiveMons[sBattleAttackerSide]) + (0x26))) = 0;
+    (*(s8 *)((u8 *)(sBattleActiveMons[sBattleAttackerSide]) + (0x27))) = 0;
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0x87U);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0U);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void BattleAnim_Table_84185F10_038(void) {
+void BattleCommand_DefrostOpponent(void) {
     u8 *temp_v0;
 
-    temp_v0 = D_84195200[D_841951BD];
+    temp_v0 = sBattleActivePartyMons[sBattleDefenderSide];
     if ((*(u8 *)((u8 *)(temp_v0) + (0x24))) & 0x20) {
         (*(u8 *)((u8 *)(temp_v0) + (0x24))) = 0U;
     }
@@ -3372,736 +3372,736 @@ void BattleAnim_Table_84185F10_038(void) {
 
 s32 BattleMove_HasSleepTalkChoice(void) {
     s32 slot;
-    if (D_841951D2 != 0) return 0;
-    if ((D_84195200[D_841951BC][36] & 7) == 0) return 0;
+    if (sBattleMoveFailed != 0) return 0;
+    if ((sBattleActivePartyMons[sBattleAttackerSide][36] & 7) == 0) return 0;
     for (slot = 0; slot < 4; slot = (u8)(slot + 1)) {
-        D_841951BF = D_84195208[D_841951BC][slot + 5];
-        if (D_841951BF == 0) return 0;
-        if (BattleMove_IsSleepTalkEffectExcluded(D_841951BF) == 0 && D_841951BF != 214 && D_841951BF != D_84195208[D_841951BC][37]) return 1;
+        sBattleCurrentMoveId = sBattleActiveMons[sBattleAttackerSide][slot + 5];
+        if (sBattleCurrentMoveId == 0) return 0;
+        if (BattleMove_IsSleepTalkEffectExcluded(sBattleCurrentMoveId) == 0 && sBattleCurrentMoveId != 214 && sBattleCurrentMoveId != sBattleActiveMons[sBattleAttackerSide][37]) return 1;
     }
     return 0;
 }
 
 s32 BattleMove_IsSleepTalkSlotEligible(u8 slot) {
-    u8 move = D_84195208[D_841951BC][slot + 5];
-    if (move == 0 || move == 214 || BattleMove_IsSleepTalkEffectExcluded(move) != 0 || move == D_84195208[D_841951BC][37]) return 0;
+    u8 move = sBattleActiveMons[sBattleAttackerSide][slot + 5];
+    if (move == 0 || move == 214 || BattleMove_IsSleepTalkEffectExcluded(move) != 0 || move == sBattleActiveMons[sBattleAttackerSide][37]) return 0;
     return 1;
 }
 
 extern void Battle_LoadMoveCommandStream(u8);
-extern void func_84126BFC(u8 arg0);
-extern u8 D_841951BC;
-void func_8412D53C(void) {
+extern void BattleSnapshot_QueueUserMoveFailed(u8 arg0);
+extern u8 sBattleAttackerSide;
+void BattleCommand_SleepTalk(void) {
     u8 choice;
-    D_84195208[D_841951BC][0x26] = 0;
-    D_84195208[D_841951BC][0x27] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x26] = 0;
+    sBattleActiveMons[sBattleAttackerSide][0x27] = 0;
     if (BattleMove_HasSleepTalkChoice() != 0) {
         do {
-            choice = Port_ReplaySteer_Pick(REPLAY_STEER_SLEEP_TALK, func_84125080() & 3); // PORT: replay steering
+            choice = Port_ReplaySteer_Pick(REPLAY_STEER_SLEEP_TALK, BattleRng_NextByte() & 3); // PORT: replay steering
         } while (BattleMove_IsSleepTalkSlotEligible(choice) == 0);
-        ((u8 *)D_841951F8[D_841951BC])[0] = 0xFF;
-        ((u8 *)D_841951F8[D_841951BC])[1] = *((u8 *)D_84195208[D_841951BC] + choice + 5);
-        Battle_LoadMoveCommandStream(*((u8 *)D_84195208[D_841951BC] + choice + 5));
-        func_841253F4();
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[0] = 0xFF;
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[1] = *((u8 *)sBattleActiveMons[sBattleAttackerSide] + choice + 5);
+        Battle_LoadMoveCommandStream(*((u8 *)sBattleActiveMons[sBattleAttackerSide] + choice + 5));
+        BattleCommand_RestartForCalledMove();
     } else {
-        func_84126BFC(D_841951BC);
+        BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
     }
 }
 
-s32 func_84126320(u8);
-extern void func_84135B40(u16);
-extern void func_841366C4(u8, s16);
-void BattleAnim_Table_84185F10_040(void) {
+s32 BattleParty_CountActiveSideAlive(u8);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+void BattleCommand_DestinyBond(void) {
     u8 *temp_v0;
 
-    if (func_84126320(D_841951BC) >= 2) {
-        temp_v0 = D_84195208[D_841951BC];
+    if (BattleParty_CountActiveSideAlive(sBattleAttackerSide) >= 2) {
+        temp_v0 = sBattleActiveMons[sBattleAttackerSide];
         (*(u8 *)((u8 *)(temp_v0) + (0x11))) = (u8) ((*(u8 *)((u8 *)(temp_v0) + (0x11))) | 0x40);
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(0x82);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(0x82);
         return;
     }
-    func_84126BA8(D_841951BC);
+    BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
 }
 
-extern s32 *func_80062CE0(u8);
+extern s32 *Move_GetName(u8);
 // PORT: func_8004C54C is declared in port_types.h
 extern void func_8004C594(s32, s32);
-extern void func_84136678(u8, s16);
-extern void func_84135B00(u16);
-extern void func_84134E30(s32 arg0);
-extern void func_84124604(u8 arg0, u8 arg1);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-void func_8412D6C0(void) {
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+void BattleCommand_Spite(void) {
     u8 amount;
     u8 move;
     s16 slot;
     s32 raw_slot;
 
-    move = D_84195208[D_841951BD][0x26];
-    raw_slot = func_841263D8(D_841951BD, move);
+    move = sBattleActiveMons[sBattleDefenderSide][0x26];
+    raw_slot = BattleMon_FindMoveSlotOneBased(sBattleDefenderSide, move);
     slot = (u8)raw_slot;
-    if (move == 0 || move == 0xA5 || raw_slot == 0 || !(D_84195208[D_841951BD][raw_slot + 8] & 0x3F)) {
-        func_84126A90(D_841951BC, D_841951BD, 0);
+    if (move == 0 || move == 0xA5 || raw_slot == 0 || !(sBattleActiveMons[sBattleDefenderSide][raw_slot + 8] & 0x3F)) {
+        BattleSnapshot_QueueMoveNoEffect(sBattleAttackerSide, sBattleDefenderSide, 0);
         return;
     }
-    if (D_841951D2 != 0) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+    if (sBattleMoveFailed != 0) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         return;
     }
     slot = (u8)(slot - 1);
-    func_84136678(D_841951BC, -1);
-    func_8004C54C(0x1E, func_80062CE0(D_84195208[D_841951BD][slot + 5])); // PORT: the move name pointer went through the s32 local
-    amount = (func_84125080() & 3) + 2;
-    if ((D_84195208[D_841951BD][slot + 9] & 0x3F) < amount) {
-        D_84195208[D_841951BD][slot + 9] &= 0x3F;
-        amount = D_84195208[D_841951BD][slot + 9];
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    func_8004C54C(0x1E, Move_GetName(sBattleActiveMons[sBattleDefenderSide][slot + 5])); // PORT: the move name pointer went through the s32 local
+    amount = (BattleRng_NextByte() & 3) + 2;
+    if ((sBattleActiveMons[sBattleDefenderSide][slot + 9] & 0x3F) < amount) {
+        sBattleActiveMons[sBattleDefenderSide][slot + 9] &= 0x3F;
+        amount = sBattleActiveMons[sBattleDefenderSide][slot + 9];
     }
-    D_84195208[D_841951BD][slot + 9] -= amount;
+    sBattleActiveMons[sBattleDefenderSide][slot + 9] -= amount;
     func_8004C594(1, amount);
-    if (!(D_84195208[D_841951BD][0x11] & 8)) {
-        D_84195200[D_841951BD][slot + 0x18] -= amount;
+    if (!(sBattleActiveMons[sBattleDefenderSide][0x11] & 8)) {
+        sBattleActivePartyMons[sBattleDefenderSide][slot + 0x18] -= amount;
     }
-    func_84135B00(0x98);
-    func_84134E30(5);
-    func_84124604(D_841951BD, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_AppendCurrentText(0x98);
+    BattleSnapshot_SetCurrentHitResult(5);
+    BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern u8 D_841951BD;
-void BattleAnim_Table_84185F10_042(void) {
-    if (D_841951C8 < ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26) {
-        D_841951D4 = 0;
+extern u8 sBattleDefenderSide;
+void BattleCommand_FalseSwipe(void) {
+    if (sBattleCurrentDamage < ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26) {
+        sBattleLethalDamageClamped = 0;
     } else {
-        D_841951D4 = 1;
-        D_841951C8 = ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_26 - 1;
-        D_841951E8 = D_841951C8;
-        if (D_841951D1 == 2) {
-            D_841951D1 = 0;
-            D_841951E4 = 0;
+        sBattleLethalDamageClamped = 1;
+        sBattleCurrentDamage = ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_26 - 1;
+        sBattleLastAppliedDamage = sBattleCurrentDamage;
+        if (sBattleCritFlag == 2) {
+            sBattleCritFlag = 0;
+            sBattleDisplayCritResult = 0;
         }
     }
 }
 
-extern void func_84136678(u8, s16);
-extern void func_84135B00(u16);
-extern void func_84134DD8(u8);
-extern void func_84134CBC(u8, u8);
-extern void func_84136B9C(u8, s16, u16);
-extern void func_841566D0(u8, u8, u8);
-extern void func_84125734(u8 arg0);
-extern u8 D_841951BC;
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentMoveId(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_SetCurrentSideStatus(u8, s16, u16);
+extern void BattleCom_ClearMonTrackedFlag(u8, u8, u8);
+extern void BattleStats_RecalculateSideStats(u8 arg0);
+extern u8 sBattleAttackerSide;
 void BattleEffect_ClearPartyStatus(void) {
     u8 next_index;
     u16 previous_status;
     s32 index;
     u8 *pokemon;
     u8 *party;
-    func_84136678(D_841951BC, -1);
-    func_84135B00(180);
-    func_84134DD8(D_841951BF);
-    func_84134CBC(D_841951BC, 0);
-    BattleRecord_AdvanceWriteSlot();
-    D_84195208[D_841951BC][13] &= ~1;
-    pokemon = D_84195200[D_841951BC];
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(180);
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+    BattleSnapshot_AdvanceWriteSlot();
+    sBattleActiveMons[sBattleAttackerSide][13] &= ~1;
+    pokemon = sBattleActivePartyMons[sBattleAttackerSide];
     previous_status = pokemon[36];
     pokemon[36] = 0;
-    func_84136B9C(D_841951BC, -1, 0);
-    func_84125734(D_841951BC);
+    BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 0);
+    BattleStats_RecalculateSideStats(sBattleAttackerSide);
     if (previous_status & 0x20) {
-        func_84134CBC(D_841951BC, 44);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 44);
     } else if (previous_status & 7) {
-        func_84134CBC(D_841951BC, 29);
-        func_841566D0(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[10], 0x20);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 29);
+        BattleCom_ClearMonTrackedFlag(sBattleAttackerSide, ((u8 *)sBattleTeams[sBattleAttackerSide])[10], 0x20);
     } else {
-        func_84134CBC(D_841951BC, 86);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 86);
     }
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_AdvanceWriteSlot();
     index = 0;
-    D_84195208[D_841951BC][20] = 0;
-    party = (u8 *)D_841951F8[D_841951BC];
+    sBattleActiveMons[sBattleAttackerSide][20] = 0;
+    party = (u8 *)sBattleTeams[sBattleAttackerSide];
     while (index < party[8]) {
         party[index * 88 + 60] = 0;
         next_index = index + 1;
         index = next_index;
-        party = (u8 *)D_841951F8[D_841951BC];
+        party = (u8 *)sBattleTeams[sBattleAttackerSide];
     }
 }
 
-extern u8 func_80063690(u8);
-extern u8 func_80063660(u8);
-// PORT: whether the running move can make its target flinch on its own: its command stream (D_84195198) has a flinch
-// command, 0x1E (BattleAnim_Table_84185F10_006: BITE, STOMP, SKY ATTACK, SNORE...) or 0x89 (BattleAnim_Table_84186004_052)
+extern u8 Item_GetEffectParam(u8);
+extern u8 Item_GetEffect(u8);
+// PORT: whether the running move can make its target flinch on its own: its command stream (sBattleCommandStream) has a flinch
+// command, 0x1E (BattleEffect_ApplyFlinch: BITE, STOMP, SKY ATTACK, SNORE...) or 0x89 (BattleCommand_ApplyGuaranteedFlinch)
 static s32 KingsRock_MoveCanFlinch(void) {
     s32 i;
-    for (i = 0; i < 30 && D_84195198[i] != 0xFF; i++) {
-        if (D_84195198[i] == 0x1E || D_84195198[i] == 0x89) return 1;
+    for (i = 0; i < 30 && sBattleCommandStream[i] != 0xFF; i++) {
+        if (sBattleCommandStream[i] == 0x1E || sBattleCommandStream[i] == 0x89) return 1;
     }
     return 0;
 }
 
-void BattleAnim_Table_84185F10_044(void) {
+void BattleCommand_ApplyHeldFlinch(void) {
     u8 limit;
-    if ((D_841951D2 == 0) &&
-        (func_80063660(D_841951C5) == 0x4B) &&
-        !(((u8 *)D_84195208[D_841951BD])[0x10] & 0x10)) {
-        limit = func_80063690(D_841951C5);
-        if (func_84125080() < limit) {
-            ((u8 *)D_84195208[D_841951BD])[0x10] &= 0xFFDF;
-            ((u8 *)D_84195208[D_841951BD])[0xF] |= 8;
-            Port_EnhKingsRockFlinch(D_841951BC, D_841951BD, D_841951C5, KingsRock_MoveCanFlinch()); // PORT: cards
+    if ((sBattleMoveFailed == 0) &&
+        (Item_GetEffect(sBattleAttackerHeldItem) == 0x4B) &&
+        !(((u8 *)sBattleActiveMons[sBattleDefenderSide])[0x10] & 0x10)) {
+        limit = Item_GetEffectParam(sBattleAttackerHeldItem);
+        if (BattleRng_NextByte() < limit) {
+            ((u8 *)sBattleActiveMons[sBattleDefenderSide])[0x10] &= 0xFFDF;
+            ((u8 *)sBattleActiveMons[sBattleDefenderSide])[0xF] |= 8;
+            Port_EnhKingsRockFlinch(sBattleAttackerSide, sBattleDefenderSide, sBattleAttackerHeldItem, KingsRock_MoveCanFlinch()); // PORT: cards
         }
     }
 }
 
-void BattleAnim_Table_84185F10_045(void) {
-    if (D_841951D7 != 0) {
-        D_841951C8 *= D_841951D7 + 1;
-        if (D_841951C8 >= 0x10000) D_841951C8 = 0xFFFF;
+void BattleCommand_ScaleTripleKickDamage(void) {
+    if (sBattleKickCounter != 0) {
+        sBattleCurrentDamage *= sBattleKickCounter + 1;
+        if (sBattleCurrentDamage >= 0x10000) sBattleCurrentDamage = 0xFFFF;
     }
 }
 
-void BattleAnim_Table_84185F10_046(void) {
-    D_841951D7 += 1;
+void BattleCommand_IncrementKickCounter(void) {
+    sBattleKickCounter += 1;
 }
 
-extern s32 func_80063754(s32);
-extern void func_84135B40(u16);
-extern void func_841366C4(u8, s16);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void func_8412DC20(void) {
+extern s32 Item_IsMail(s32);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_Thief(void) {
     u8 value;
 
-    if (D_84195200[D_841951BC][1] == 0) {
-        value = D_84195200[D_841951BD][1];
-        if ((value != 0) && (func_80063754(value) == 0) && (D_841951D3 == 0)) {
-            D_84195200[D_841951BC][1] = D_84195200[D_841951BD][1];
-            D_84195200[D_841951BD][1] = 0;
-            func_841366C4(D_841951BD, -1);
-            func_84135B40(0x2D);
-            func_84134EC8(0x20);
+    if (sBattleActivePartyMons[sBattleAttackerSide][1] == 0) {
+        value = sBattleActivePartyMons[sBattleDefenderSide][1];
+        if ((value != 0) && (Item_IsMail(value) == 0) && (sBattleSecondaryEffectBlocked == 0)) {
+            sBattleActivePartyMons[sBattleAttackerSide][1] = sBattleActivePartyMons[sBattleDefenderSide][1];
+            sBattleActivePartyMons[sBattleDefenderSide][1] = 0;
+            BattleSnapshot_SetPrevTextMeta(sBattleDefenderSide, -1);
+            BattleSnapshot_AppendPrevText(0x2D);
+            BattleSnapshot_OrPrevAnimFlags(0x20);
         }
     }
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84126BA8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void BattleAnim_Table_84185F10_048(void) {
-    if ((D_84195208[D_841951BD][0xF] & 0x60) != 0 || (D_84195208[D_841951BC][0x11] & 0x80) != 0) {
-        func_84126BA8(D_841951BC);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_QueueTargetMoveFailed(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_ApplyMeanLook(void) {
+    if ((sBattleActiveMons[sBattleDefenderSide][0xF] & 0x60) != 0 || (sBattleActiveMons[sBattleAttackerSide][0x11] & 0x80) != 0) {
+        BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
     } else {
-        D_84195208[D_841951BC][0x11] |= 0x80;
-        func_84136678(D_841951BD, -1);
-        func_84135B00(0xAE);
-        func_84124604(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        sBattleActiveMons[sBattleAttackerSide][0x11] |= 0x80;
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(0xAE);
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84126BA8(u8 arg0);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16 arg0);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void BattleCommand_073(void) {
-    u8 *ptr = D_84195208[D_841951BD];
-    if ((ptr[15] & 0x60) || (ptr[16] & 0x10) || !(D_84195200[D_841951BD][36] & 7) || (ptr[13] & 1)) {
-        func_84126BA8(D_841951BC);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_QueueTargetMoveFailed(u8 arg0);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16 arg0);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_Nightmare(void) {
+    u8 *ptr = sBattleActiveMons[sBattleDefenderSide];
+    if ((ptr[15] & 0x60) || (ptr[16] & 0x10) || !(sBattleActivePartyMons[sBattleDefenderSide][36] & 7) || (ptr[13] & 1)) {
+        BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
     } else {
         ptr[13] |= 1;
-        func_84136678(D_841951BD, -1);
-        func_84135B00(30);
-        func_84134E30(5);
-        func_84124604(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(30);
+        BattleSnapshot_SetCurrentHitResult(5);
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 void BattleCommand_NoOp074(void) {
 }
 
-extern void func_84126FA0(u8);
-extern void BattleAnim_Table_84186004_018(void);
-extern void BattleAnim_Table_84186004_019(void);
-extern void func_84136AF8(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-void BattleCommand_075(void) {
+extern void BattleText_BindStatName(u8);
+extern void BattleCommand_RaiseUserAttack(void);
+extern void BattleCommand_RaiseUserDefense(void);
+extern void BattleSnapshot_SetPrevSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+void BattleCommand_Curse(void) {
     u16 amount;
     u32 damage;
     u8 changed;
-    if (PortRule_CurseCurses(func_84126390(D_841951BC, 8) != 0)) { // PORT: rule: Curse
-        if ((D_84195208[D_841951BD][15] & 0x60) != 0 ||
-            (D_84195208[D_841951BD][16] & 0x10) != 0 ||
-            (D_84195208[D_841951BD][13] & 0x2) != 0) {
-            func_84126BA8(D_841951BC);
+    if (PortRule_CurseCurses(BattleMon_HasType(sBattleAttackerSide, 8) != 0)) { // PORT: rule: Curse
+        if ((sBattleActiveMons[sBattleDefenderSide][15] & 0x60) != 0 ||
+            (sBattleActiveMons[sBattleDefenderSide][16] & 0x10) != 0 ||
+            (sBattleActiveMons[sBattleDefenderSide][13] & 0x2) != 0) {
+            BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
         } else {
-            BattleAnim_Table_84186004_076();
-            D_84195208[D_841951BD][13] |= 0x2;
-            amount = func_8412676C(D_841951BC, PortRule_CurseCostShift()); // PORT: rule: Curse
-            damage = func_84126804(D_841951BC, amount);
-            func_84136AF8(D_841951BC, -1, (s16)(-damage), 1);
-            func_84136218(D_841951BC, 6);
-            func_84136218(D_841951BD, 5);
-            func_841366C4(D_841951BC, -1);
-            func_84135B40(103);
-            if (func_84136124(D_841951BC, -2, 60, 6, 11) == 0) {
-                func_84136124(D_841951BD, -2, 60, 5, 11);
+            BattleCommand_EmitMoveUseAnim();
+            sBattleActiveMons[sBattleDefenderSide][13] |= 0x2;
+            amount = BattleMon_CalcClampedHpFractionLoss(sBattleAttackerSide, PortRule_CurseCostShift()); // PORT: rule: Curse
+            damage = BattleMon_DeductHp(sBattleAttackerSide, amount);
+            BattleSnapshot_SetPrevSideChange(sBattleAttackerSide, -1, (s16)(-damage), 1);
+            BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+            BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+            BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_AppendPrevText(103);
+            if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 11) == 0) {
+                BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 11);
             }
-            func_84134EC8(0x80);
-            func_84134E30(5);
-            func_84124604(D_841951BD, D_841951BF);
-            BattleRecord_AdvanceWriteSlot();
+            BattleSnapshot_OrPrevAnimFlags(0x80);
+            BattleSnapshot_SetCurrentHitResult(5);
+            BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+            BattleSnapshot_AdvanceWriteSlot();
         }
-    } else if (func_84125B88(D_841951BC, 0, 0) != 0 || func_84125B88(D_841951BC, 1, 0) != 0) {
-        D_841951D2 = 0;
+    } else if (BattleStats_CanModifyStage(sBattleAttackerSide, 0, 0) != 0 || BattleStats_CanModifyStage(sBattleAttackerSide, 1, 0) != 0) {
+        sBattleMoveFailed = 0;
         changed = 0;
-        func_84125EC0(D_841951BC, 2, 1, 1);
-        if (D_841951D8 == 0) {
-            func_84136678(D_841951BC, -1);
-            func_84126FA0((u8)(D_841951D9 & 0xF));
-            func_8004C54C(28, (D_84195200[D_841951BC] + 52));
-            func_84135B00(141);
-            func_8004C54C(28, (D_84195200[D_841951BD] + 52));
+        BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 2, 1, 1);
+        if (sBattleStatChangeResult == 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleText_BindStatName((u8)(sBattleStatChangeParam & 0xF));
+            func_8004C54C(28, (sBattleActivePartyMons[sBattleAttackerSide] + 52));
+            BattleSnapshot_AppendCurrentText(141);
+            func_8004C54C(28, (sBattleActivePartyMons[sBattleDefenderSide] + 52));
             changed = 1;
         }
-        D_841951D2 = 0;
-        BattleAnim_Table_84186004_018();
-        if (D_841951D8 == 0) {
-            func_84136678(D_841951BC, -1);
-            func_84126FA0((u8)(D_841951D9 & 0xF));
-            func_84135B00(143);
+        sBattleMoveFailed = 0;
+        BattleCommand_RaiseUserAttack();
+        if (sBattleStatChangeResult == 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleText_BindStatName((u8)(sBattleStatChangeParam & 0xF));
+            BattleSnapshot_AppendCurrentText(143);
         }
-        D_841951D2 = 0;
-        BattleAnim_Table_84186004_019();
-        if (D_841951D8 == 0) {
-            func_84136678(D_841951BC, -1);
-            func_84126FA0((u8)(D_841951D9 & 0xF));
-            func_84135B00(143);
+        sBattleMoveFailed = 0;
+        BattleCommand_RaiseUserDefense();
+        if (sBattleStatChangeResult == 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleText_BindStatName((u8)(sBattleStatChangeParam & 0xF));
+            BattleSnapshot_AppendCurrentText(143);
         }
-        func_84134DD8(D_841951BF);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
         if (changed != 0) {
-            func_84134CBC(D_841951BC, 79);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 79);
         } else {
-            func_84134CBC(D_841951BC, 65);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 65);
         }
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_AdvanceWriteSlot();
     } else {
-        BattleRecord_AdvanceWriteSlot();
-        D_841951D8 = 2;
-        D_841951D9 = 7;
-        func_84124594(D_841951BC);
-        func_84136678(D_841951BC, -1);
-        func_84126FA0((u8)(D_841951D9 & 0xF));
-        func_84135B00(99);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_AdvanceWriteSlot();
+        sBattleStatChangeResult = 2;
+        sBattleStatChangeParam = 7;
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleText_BindStatName((u8)(sBattleStatChangeParam & 0xF));
+        BattleSnapshot_AppendCurrentText(99);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern u8 D_841951BC;
-s32 func_8412E220(void) {
+extern u8 sBattleAttackerSide;
+s32 BattleEffect_RollProtectChance(void) {
     u8 pad[8];
     s32 count;
     u8 value;
-    if (func_84126374() != 0) {
-        if (!(D_84195208[D_841951BC][0x10] & 0x10)) {
-            count = PortRule_ProtectChance(D_84195208[D_841951BC][0x19]); // PORT: rule: Protect twice in a row
+    if (BattleTurn_IsActingFirst() != 0) {
+        if (!(sBattleActiveMons[sBattleAttackerSide][0x10] & 0x10)) {
+            count = PortRule_ProtectChance(sBattleActiveMons[sBattleAttackerSide][0x19]); // PORT: rule: Protect twice in a row
             if (count > 0) {
                 do {
-                    value = Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, func_84125080(), count); // PORT: replay steering
+                    value = Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, BattleRng_NextByte(), count); // PORT: replay steering
                 } while (value == 0);
                 value = (value - 1) & 0xFF;
                 if (value < count) {
-                    D_84195208[D_841951BC][0x19]++;
+                    sBattleActiveMons[sBattleAttackerSide][0x19]++;
                     return 1;
                 }
             }
         }
     }
-    D_84195208[D_841951BC][0x19] = 0;
-    func_84126BFC(D_841951BC);
+    sBattleActiveMons[sBattleAttackerSide][0x19] = 0;
+    BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
     return 0;
 }
 
-void BattleAnim_Table_84185FDC_001(void) {
+void BattleCommand_Protect(void) {
     u8 *temp_v0;
 
-    if (func_8412E220() != 0) {
-        temp_v0 = D_84195208[D_841951BC];
+    if (BattleEffect_RollProtectChance() != 0) {
+        temp_v0 = sBattleActiveMons[sBattleAttackerSide];
         (*(u8 *)((u8 *)(temp_v0) + (0xD))) = (u8) ((*(u8 *)((u8 *)(temp_v0) + (0xD))) | 4);
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x74U);
-        func_84134CBC(D_841951BC, 0U);
-        func_84134DD8(D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x74U);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0U);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void BattleAnim_Table_84185FDC_002(void) {
-    u8 *ptr = (u8 *)D_841951F8[D_841951BD];
-    if (!PortRule_SpikesLaid(D_841951BD, ptr[0xB] & 1)) { // PORT: rule: Spikes, was ptr[0xB] & 1
-        func_84126C3C(D_841951BC);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_Spikes(void) {
+    u8 *ptr = (u8 *)sBattleTeams[sBattleDefenderSide];
+    if (!PortRule_SpikesLaid(sBattleDefenderSide, ptr[0xB] & 1)) { // PORT: rule: Spikes, was ptr[0xB] & 1
+        BattleSnapshot_QueueMoveFailedOrProtected(sBattleAttackerSide);
         return;
     }
     ptr[0xB] |= 1;
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0x70);
-    func_84134E30(5);
-    func_84124604(D_841951BD, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0x70);
+    BattleSnapshot_SetCurrentHitResult(5);
+    BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84126C3C(u8);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-void func_8412E420(void) {
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_QueueMoveFailedOrProtected(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+void BattleCommand_Foresight(void) {
     u8 *ptr;
 
-    ptr = D_84195208[D_841951BD];
+    ptr = sBattleActiveMons[sBattleDefenderSide];
     if ((ptr[0xF] & 0x60) || (ptr[0xD] & 8)) {
-        func_84126C3C(D_841951BC);
-    } else if (D_841951D2 != 0) {
-        func_84126B1C(D_841951BC, D_841951BD, 1);
+        BattleSnapshot_QueueMoveFailedOrProtected(sBattleAttackerSide);
+    } else if (sBattleMoveFailed != 0) {
+        BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
     } else {
         ptr[0xD] |= 8;
-        func_84134CBC(D_841951BC, 0);
-        func_84134DD8(D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x84);
-        func_84134E30(5);
-        func_84124604(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x84);
+        BattleSnapshot_SetCurrentHitResult(5);
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-void BattleCommand_079(void) {
-    if (((D_84195208[D_841951BC][13] & 0x10) && (D_84195208[D_841951BD][13] & 0x10)) || func_84126320(D_841951BC) < 2) {
-        func_84126BFC(D_841951BC);
+void BattleCommand_PerishSong(void) {
+    if (((sBattleActiveMons[sBattleAttackerSide][13] & 0x10) && (sBattleActiveMons[sBattleDefenderSide][13] & 0x10)) || BattleParty_CountActiveSideAlive(sBattleAttackerSide) < 2) {
+        BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
         return;
     }
-    if ((D_84195208[D_841951BC][13] & 0x10) == 0) {
-        D_84195208[D_841951BC][13] |= 0x10;
-        D_84195208[D_841951BC][23] = 4;
+    if ((sBattleActiveMons[sBattleAttackerSide][13] & 0x10) == 0) {
+        sBattleActiveMons[sBattleAttackerSide][13] |= 0x10;
+        sBattleActiveMons[sBattleAttackerSide][23] = 4;
     }
-    if ((D_84195208[D_841951BD][13] & 0x10) == 0) {
-        D_84195208[D_841951BD][13] |= 0x10;
-        D_84195208[D_841951BD][23] = 4;
+    if ((sBattleActiveMons[sBattleDefenderSide][13] & 0x10) == 0) {
+        sBattleActiveMons[sBattleDefenderSide][13] |= 0x10;
+        sBattleActiveMons[sBattleDefenderSide][23] = 4;
     }
-    func_84136678(D_841951BC, -1);
-    func_84135B00(63);
-    func_84134E30(5);
-    func_84124604(D_841951BD, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
-    func_84134CBC(D_841951BC, 89);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(63);
+    BattleSnapshot_SetCurrentHitResult(5);
+    BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 89);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void BattleCommand_080(void) {
-    s32 blowing = ((u8 *)D_841951F0)[2500] == 3;
-    s32 turns = ((u8 *)D_841951F0)[2501];
-    if (blowing && !PortRule_SandstormAgain(turns, D_841951BC)) { // PORT: rule: Sandstorm
-        func_84126BFC(D_841951BC);
+void BattleCommand_StartSandstorm(void) {
+    s32 blowing = ((u8 *)sBattleContext)[2500] == 3;
+    s32 turns = ((u8 *)sBattleContext)[2501];
+    if (blowing && !PortRule_SandstormAgain(turns, sBattleAttackerSide)) { // PORT: rule: Sandstorm
+        BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
     } else {
-        ((u8 *)D_841951F0)[2500] = 3;
-        ((u8 *)D_841951F0)[2501] = PortRule_SandstormTurns(blowing, turns, D_841951BC); // PORT: rule: Sandstorm
-        func_84136218(D_841951BC, 6);
-        func_84136218(D_841951BD, 5);
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(178);
-        if (func_84136124(D_841951BC, -1, 60, 6, 16) == 0) {
-            func_84136124(D_841951BD, -1, 60, 5, 16);
+        ((u8 *)sBattleContext)[2500] = 3;
+        ((u8 *)sBattleContext)[2501] = PortRule_SandstormTurns(blowing, turns, sBattleAttackerSide); // PORT: rule: Sandstorm
+        BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+        BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(178);
+        if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -1, 60, 6, 16) == 0) {
+            BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -1, 60, 5, 16);
         }
     }
 }
 
-void BattleAnim_Table_84185FDC_006(void) {
+void BattleCommand_Endure(void) {
     u8 *temp_v0;
 
-    if (func_8412E220() != 0) {
-        temp_v0 = D_84195208[D_841951BC];
+    if (BattleEffect_RollProtectChance() != 0) {
+        temp_v0 = sBattleActiveMons[sBattleAttackerSide];
         (*(u8 *)((u8 *)(temp_v0) + (0xD))) = (u8) ((*(u8 *)((u8 *)(temp_v0) + (0xD))) | 0x20);
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x61U);
-        func_84134DD8(D_841951BF);
-        func_84134CBC(D_841951BC, 0U);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x61U);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0U);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84125424(u8);
-void BattleAnim_Table_84185FDC_007(void) {
+extern void BattleCommand_SeekForwardToOpcode(u8);
+void BattleCommand_CheckRollout(void) {
     u8 *temp_v0;
 
-    temp_v0 = D_84195208[D_841951BC];
+    temp_v0 = sBattleActiveMons[sBattleAttackerSide];
     if ((*(u8 *)((u8 *)(temp_v0) + (0xD))) & 0x40) {
-        func_84125424(2);
+        BattleCommand_SeekForwardToOpcode(2);
         return;
     }
     (*(s8 *)((u8 *)(temp_v0) + (0x12))) = 0;
 }
 
-extern u8 D_841951BC;
-extern u8 D_841951D2;
-void BattleCommand_083(void) {
+extern u8 sBattleAttackerSide;
+extern u8 sBattleMoveFailed;
+void BattleCommand_RolloutPower(void) {
     u8 *ptr;
     s32 bit;
-    if (!(D_84195200[D_841951BC][36] & 7)) {
-        if (D_841951D2) {
-            ptr = D_84195208[D_841951BC];
+    if (!(sBattleActivePartyMons[sBattleAttackerSide][36] & 7)) {
+        if (sBattleMoveFailed) {
+            ptr = sBattleActiveMons[sBattleAttackerSide];
             ptr[13] &= 0xFFBF;
             return;
         }
-        ptr = D_84195208[D_841951BC];
+        ptr = sBattleActiveMons[sBattleAttackerSide];
         ptr[18]++;
-        ptr = D_84195208[D_841951BC];
+        ptr = sBattleActiveMons[sBattleAttackerSide];
         if (ptr[18] >= 5) {
             ptr[13] &= 0xFFBF;
         } else {
             ptr[13] |= 0x40;
         }
-        ptr = D_84195208[D_841951BC];
+        ptr = sBattleActiveMons[sBattleAttackerSide];
         if (ptr[14] & 1) {
             bit = 1;
         } else {
             bit = 0;
         }
-        D_841951C8 <<= ptr[18] + bit + 31;
-        if (D_841951C8 >= 0x10000) {
-            D_841951C8 = 0xFFFF;
+        sBattleCurrentDamage <<= ptr[18] + bit + 31;
+        if (sBattleCurrentDamage >= 0x10000) {
+            sBattleCurrentDamage = 0xFFFF;
         }
     }
 }
 void BattleCommand_NoOp084(void) {
 }
 
-extern u8 D_841951BC;
-extern u8 D_841951D2;
+extern u8 sBattleAttackerSide;
+extern u8 sBattleMoveFailed;
 void BattleAnim_Table_84186004_000(void) {
-    if (D_841951D2 != 0) {
-        D_84195208[D_841951BC][0x18] = 0;
+    if (sBattleMoveFailed != 0) {
+        sBattleActiveMons[sBattleAttackerSide][0x18] = 0;
         return;
     }
-    D_84195208[D_841951BC][0x18]++;
-    if (D_84195208[D_841951BC][0x18] >= 6) {
-        D_84195208[D_841951BC][0x18] = 5;
+    sBattleActiveMons[sBattleAttackerSide][0x18]++;
+    if (sBattleActiveMons[sBattleAttackerSide][0x18] >= 6) {
+        sBattleActiveMons[sBattleAttackerSide][0x18] = 5;
     }
-    if (D_84195208[D_841951BC][0x18] > PortRule_FuryCutterMost(5)) D_84195208[D_841951BC][0x18] = PortRule_FuryCutterMost(5); // PORT: rule: moves' numbers
-    D_841951C8 <<= D_84195208[D_841951BC][0x18] + 0x1F;
-    if (D_841951C8 >= 0x10000) D_841951C8 = 0xFFFF;
+    if (sBattleActiveMons[sBattleAttackerSide][0x18] > PortRule_FuryCutterMost(5)) sBattleActiveMons[sBattleAttackerSide][0x18] = PortRule_FuryCutterMost(5); // PORT: rule: moves' numbers
+    sBattleCurrentDamage <<= sBattleActiveMons[sBattleAttackerSide][0x18] + 0x1F;
+    if (sBattleCurrentDamage >= 0x10000) sBattleCurrentDamage = 0xFFFF;
 }
 
-s32 func_8412EA28(void) {
+s32 BattleEffect_CanApplyAttract(void) {
     u8 first_value;
     u8 second_value;
 
-    if (D_841951D2 != 0) {
+    if (sBattleMoveFailed != 0) {
         return 0;
     }
-    if ((D_84195208[D_841951BD][0xF] & 0x60) != 0) {
+    if ((sBattleActiveMons[sBattleDefenderSide][0xF] & 0x60) != 0) {
         return 0;
     }
-    if (D_84195208[D_841951BD][0xD] & 0x80) {
+    if (sBattleActiveMons[sBattleDefenderSide][0xD] & 0x80) {
         return 0;
     }
-    first_value = func_80064474(D_84195200[D_841951BC][0], ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_16);
-    second_value = func_80064474(D_84195200[D_841951BD][0], ((unk_D_84195200 *)D_84195200[D_841951BD])->unk_16);
+    first_value = func_80064474(sBattleActivePartyMons[sBattleAttackerSide][0], ((unk_D_84195200 *)sBattleActivePartyMons[sBattleAttackerSide])->unk_16);
+    second_value = func_80064474(sBattleActivePartyMons[sBattleDefenderSide][0], ((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_16);
     if (first_value == 0 || second_value == 0 || first_value == second_value) {
         return 0;
     }
     return 1;
 }
 
-extern void func_84134DD8(u8);
-extern void func_84134CBC(u8, u8);
-extern void func_84136218(u8, u8);
-extern void func_84136678(u8, s16);
-extern void func_84135B00(u16);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
-extern void func_84134E30(s32);
-extern void func_84124604(u8, u8);
-extern void func_84126C3C(u8);
+extern void BattleSnapshot_SetCurrentMoveId(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
+extern void BattleSnapshot_SetCurrentHitResult(s32);
+extern void BattleSnapshot_BuildTargetHitHeader(u8, u8);
+extern void BattleSnapshot_QueueMoveFailedOrProtected(u8);
 
-void func_8412EB10(void) {
-    if (func_8412EA28() != 0) {
-        D_84195208[D_841951BD][0xD] |= 0x80;
-        func_84134DD8(D_841951BF);
-        func_84134CBC(D_841951BC, 0);
-        BattleRecord_AdvanceWriteSlot();
-        func_84136218(D_841951BC, 6);
-        func_84136218(D_841951BD, 5);
-        func_84136678(D_841951BD, -1);
-        func_84135B00(122);
-        if (func_841360C0(D_841951BC, -2, 60, 6, 10) == 0) {
-            func_841360C0(D_841951BD, -2, 60, 5, 10);
+void BattleCommand_Attract(void) {
+    if (BattleEffect_CanApplyAttract() != 0) {
+        sBattleActiveMons[sBattleDefenderSide][0xD] |= 0x80;
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+        BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(122);
+        if (BattleSnapshot_TryQueueCurrentDialogue(sBattleAttackerSide, -2, 60, 6, 10) == 0) {
+            BattleSnapshot_TryQueueCurrentDialogue(sBattleDefenderSide, -2, 60, 5, 10);
         }
-        func_84134E30(5);
-        func_84124604(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentHitResult(5);
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    func_84126C3C(D_841951BC);
+    BattleSnapshot_QueueMoveFailedOrProtected(sBattleAttackerSide);
 }
 
-extern s8 D_841951C2;
+extern s8 sBattleCurrentMovePower;
 
-void BattleAnim_Table_84186004_002(void) {
-    D_841951C2 = (s8) ((s32) ((*(u8 *)((u8 *)(D_84195200[D_841951BC]) + (0x1C))) * 0xA) / 25);
+void BattleCommand_ReturnPower(void) {
+    sBattleCurrentMovePower = (s8) ((s32) ((*(u8 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + (0x1C))) * 0xA) / 25);
 }
 
-extern s8 D_841951C1;
+extern s8 sBattleCurrentMoveType;
 // PORT: func_8004C54C is declared in port_types.h
-extern u8 func_80063454(u8, u8, u8, s32);
-extern void func_84124604(u8 arg0, u8 arg1);
-extern s32 func_841267B4(u8 arg0, u8 arg1);
-extern u16 func_84126850(u8 arg0, u16 arg1);
-extern void func_84134CBC(u8, u8);
-extern void func_84134DD8(u8 arg0);
-extern void func_84134E00(u8);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern s8 D_841951C2;
-extern u8 D_841951D2;
+extern u8 Type_GetEffectiveness(u8, u8, u8, s32);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern s32 BattleMon_CalcClampedHpFractionHeal(u8 arg0, u8 arg1);
+extern u16 BattleMon_RestoreHp(u8 arg0, u16 arg1);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_OrCurrentAnimFlags(u8);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern s8 sBattleCurrentMovePower;
+extern u8 sBattleMoveFailed;
 void BattleEffect_ApplyPresent(void) {
     u8 random;
     u8 (*table)[2];
     u8 bucket;
     int effectiveness;
-    table = (u8 (*)[2])D_84185454;
-    if (D_841951D2 != 0) return;
-    effectiveness = func_80063454((u8)D_841951C1, D_84195208[D_841951BD][1], D_84195208[D_841951BD][2], (D_84195208[D_841951BD][13] & 8) != 0);
+    table = (u8 (*)[2])sPresentOutcomeTable;
+    if (sBattleMoveFailed != 0) return;
+    effectiveness = Type_GetEffectiveness((u8)sBattleCurrentMoveType, sBattleActiveMons[sBattleDefenderSide][1], sBattleActiveMons[sBattleDefenderSide][2], (sBattleActiveMons[sBattleDefenderSide][13] & 8) != 0);
     if (effectiveness != 0) {
-        random = func_84125080();
+        random = BattleRng_NextByte();
         bucket = 0;
         do {
             if ((*table)[0] >= random) {
-                D_841951D7 = bucket;
-                D_841951C2 = (*table)[1];
+                sBattleKickCounter = bucket;
+                sBattleCurrentMovePower = (*table)[1];
                 return;
             }
             bucket++;
             table++;
         } while ((*table)[0] != 255);
-        func_84134DD8(D_841951BF);
-        func_84134CBC(D_841951BC, 0);
-        BattleRecord_AdvanceWriteSlot();
-        if (*(u16 *)(D_84195200[D_841951BD] + 38) == *(u16 *)(D_84195200[D_841951BD] + 40)) {
-            func_84136678(D_841951BD, -1);
-            func_84135B00(154);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+        BattleSnapshot_AdvanceWriteSlot();
+        if (*(u16 *)(sBattleActivePartyMons[sBattleDefenderSide] + 38) == *(u16 *)(sBattleActivePartyMons[sBattleDefenderSide] + 40)) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            BattleSnapshot_AppendCurrentText(154);
         } else {
-            func_84136A9C(D_841951BD, -1, (s16)func_84126850(D_841951BD, (u16)func_841267B4(D_841951BD, 2)), 1);
-            func_8004C54C(26, (D_84195200[D_841951BD] + 52));
-            func_84136678(D_841951BD, -1);
-            func_84135B00(80);
-            func_8004C54C(26, (D_84195200[D_841951BC] + 52));
+            BattleSnapshot_SetCurrentSideChange(sBattleDefenderSide, -1, (s16)BattleMon_RestoreHp(sBattleDefenderSide, (u16)BattleMon_CalcClampedHpFractionHeal(sBattleDefenderSide, 2)), 1);
+            func_8004C54C(26, (sBattleActivePartyMons[sBattleDefenderSide] + 52));
+            BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            BattleSnapshot_AppendCurrentText(80);
+            func_8004C54C(26, (sBattleActivePartyMons[sBattleAttackerSide] + 52));
         }
-        func_84134E30(5);
-        func_84124604(D_841951BD, D_841951BF);
-        func_84134E00(64);
-        BattleRecord_AdvanceWriteSlot();
-        func_841254E0();
+        BattleSnapshot_SetCurrentHitResult(5);
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_OrCurrentAnimFlags(64);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleCommand_TerminateStream();
     }
 }
 
-extern u8 func_80063690(u8);
-extern s8 D_841951C1;
-extern s8 D_841951C2;
-extern u8 D_841951C3;
+extern u8 Item_GetEffectParam(u8);
+extern s8 sBattleCurrentMoveType;
+extern s8 sBattleCurrentMovePower;
+extern u8 sBattleCurrentMoveEffect;
 void BattleDamage_AccumulateBaseDamage(void) {
     u32 damage;
-    if (D_841951C3 == 7 && PortRule_ExplosionHalvesDefense()) D_841951CE >>= 1; // PORT: rule: Explosion and Defense
-    if (D_841951CE == 0) D_841951CE++;
-    if (((u8)D_841951C2) != 0) {
-        const s32 level = PortRule_CriticalLevel(D_841951D0, D_841951D1 == 1); // PORT: rule: critical-hit damage
-        damage = ((level * 2 / 5 + 2) * ((u8)D_841951C2) * D_841951CC / D_841951CE) / 50;
-        if (func_800636C0(D_841951C5, ((u8)D_841951C1)) != 0) {
-            damage *= PortRule_ItemBoost(func_80063690(D_841951C5)) + 100; // PORT: rule: items that boost a type
+    if (sBattleCurrentMoveEffect == 7 && PortRule_ExplosionHalvesDefense()) sBattleCalcDefenseStat >>= 1; // PORT: rule: Explosion and Defense
+    if (sBattleCalcDefenseStat == 0) sBattleCalcDefenseStat++;
+    if (((u8)sBattleCurrentMovePower) != 0) {
+        const s32 level = PortRule_CriticalLevel(sBattleCalcAttackerLevel, sBattleCritFlag == 1); // PORT: rule: critical-hit damage
+        damage = ((level * 2 / 5 + 2) * ((u8)sBattleCurrentMovePower) * sBattleCalcAttackStat / sBattleCalcDefenseStat) / 50;
+        if (Item_BoostsType(sBattleAttackerHeldItem, ((u8)sBattleCurrentMoveType)) != 0) {
+            damage *= PortRule_ItemBoost(Item_GetEffectParam(sBattleAttackerHeldItem)) + 100; // PORT: rule: items that boost a type
             damage /= 100;
         }
-        if (D_841951D1 == 1) {
+        if (sBattleCritFlag == 1) {
             damage = PortRule_CriticalDamage(damage); // PORT: rule: critical-hit damage, was damage <<= 1
             if (damage >= 65536) damage = 65535;
         }
-        D_841951C8 += damage;
-        if (D_841951C8 >= 999) D_841951C8 = 996;
-        D_841951C8 += 2;
+        sBattleCurrentDamage += damage;
+        if (sBattleCurrentDamage >= 999) sBattleCurrentDamage = 996;
+        sBattleCurrentDamage += 2;
     }
 }
 
-extern u8 D_841951BC;
-extern s8 D_841951C2;
-void BattleAnim_Table_84186004_005(void) {
-    D_841951C2 = ((-(s32)D_84195200[D_841951BC][0x1C] * 10) + 0x9F6) / 25;
+extern u8 sBattleAttackerSide;
+extern s8 sBattleCurrentMovePower;
+void BattleCommand_FrustrationPower(void) {
+    sBattleCurrentMovePower = ((-(s32)sBattleActivePartyMons[sBattleAttackerSide][0x1C] * 10) + 0x9F6) / 25;
 }
 
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-void BattleAnim_Table_84186004_006(void) {
-    if ((((u8 *)D_841951F8[D_841951BC])[0xB] & 4) != 0) { func_84126BFC(D_841951BC); return; }
-    ((u8 *)D_841951F8[D_841951BC])[0xB] = ((u8 *)D_841951F8[D_841951BC])[0xB] | 4; ((u8 *)D_841951F8[D_841951BC])[0xC] = 5;
-    func_84136678(D_841951BC, -1); func_84135B00(0xA3); func_84134DD8(D_841951BF);
-    func_84134CBC(D_841951BC, 0); BattleRecord_AdvanceWriteSlot();
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+void BattleCommand_Safeguard(void) {
+    if ((((u8 *)sBattleTeams[sBattleAttackerSide])[0xB] & 4) != 0) { BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide); return; }
+    ((u8 *)sBattleTeams[sBattleAttackerSide])[0xB] = ((u8 *)sBattleTeams[sBattleAttackerSide])[0xB] | 4; ((u8 *)sBattleTeams[sBattleAttackerSide])[0xC] = 5;
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1); BattleSnapshot_AppendCurrentText(0xA3); BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0); BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void BattleAnim_Table_84186004_007(void) {
-    if (((u8 *)D_841951F8[D_841951BD])[0xB] & 4) {
-        D_841951D2 = 1;
-        func_84136678(D_841951BD, -1);
-        func_84135B00(0x73);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
-        func_841254E0();
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleCommand_CheckSafeguard(void) {
+    if (((u8 *)sBattleTeams[sBattleDefenderSide])[0xB] & 4) {
+        sBattleMoveFailed = 1;
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+        BattleSnapshot_AppendCurrentText(0x73);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleCommand_TerminateStream();
     }
 }
 
-void func_84135034(u8, u8);
+void BattleSnapshot_SetCurrentAnimParams(u8, u8);
 extern void func_8004C594(s32, s32);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern u8 D_841951BC;
-extern s8 D_841951C2;
-void func_8412F170(void) {
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern u8 sBattleAttackerSide;
+extern s8 sBattleCurrentMovePower;
+void BattleCommand_MagnitudePower(void) {
     u8 value;
     u8 count;
     u8 (*p)[2];
     u32 raw;
 
-    raw = func_84125080();
+    raw = BattleRng_NextByte();
     value = raw;
-    p = (u8 (*)[2])D_8418546C;
+    p = (u8 (*)[2])sMagnitudePowerTable;
     count = 4;
     if ((*p)[0] < (s32)raw) {
         do {
@@ -4109,91 +4109,91 @@ void func_8412F170(void) {
             p++;
         } while ((*p)[0] < value);
     }
-    D_841951C2 = (*p)[1];
-    func_84136678(D_841951BC, -1);
+    sBattleCurrentMovePower = (*p)[1];
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
     func_8004C594(1, count);
-    func_84135B00(0x6B);
-    func_84135034(count, count);
+    BattleSnapshot_AppendCurrentText(0x6B);
+    BattleSnapshot_SetCurrentAnimParams(count, count);
 }
 
 extern void Battle_ApplySwitchInState(u8);
-extern s32 func_841262C4(u8 arg0);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134DD8(u8 arg0);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void BattleAnim_Table_84186004_009(void) {
+extern s32 BattleParty_HasSwitchableMon(u8 arg0);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_BatonPass(void) {
     u8 *record;
-    if (func_841262C4(D_841951BC) != 0) {
-        func_84134DD8(D_841951BF);
-        func_84134CBC(D_841951BC, 0);
-        BattleRecord_AdvanceWriteSlot();
-        Port_GlcExtra_NoteReturn(D_841951BC, 1); // PORT: BATON PASS is Earl's own choice of switch too
-        Battle_ApplySwitchInState(D_841951BC);
-        if ((D_84195200[D_841951BC][0x24] & 7) == 0) {
-            record = D_84195208[D_841951BC];
+    if (BattleParty_HasSwitchableMon(sBattleAttackerSide) != 0) {
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+        BattleSnapshot_AdvanceWriteSlot();
+        Port_GlcExtra_NoteReturn(sBattleAttackerSide, 1); // PORT: BATON PASS is Earl's own choice of switch too
+        Battle_ApplySwitchInState(sBattleAttackerSide);
+        if ((sBattleActivePartyMons[sBattleAttackerSide][0x24] & 7) == 0) {
+            record = sBattleActiveMons[sBattleAttackerSide];
             record[0xD] &= 0xFFFE;
         }
-        D_84195208[D_841951BC][0x15] = 0;
-        D_84195208[D_841951BC][0x25] = 0;
-        func_84126A64();
-        record = D_84195208[D_841951BC];
+        sBattleActiveMons[sBattleAttackerSide][0x15] = 0;
+        sBattleActiveMons[sBattleAttackerSide][0x25] = 0;
+        BattleMon_ClearBothInfatuation();
+        record = sBattleActiveMons[sBattleAttackerSide];
         record[0x11] &= 0xFFE7;
-        D_84195208[D_841951BC][0x27] = 0;
-        D_84195208[D_841951BC][0x1B] = 0;
-        D_84195208[D_841951BD][0x1B] = 0;
+        sBattleActiveMons[sBattleAttackerSide][0x27] = 0;
+        sBattleActiveMons[sBattleAttackerSide][0x1B] = 0;
+        sBattleActiveMons[sBattleDefenderSide][0x1B] = 0;
     } else {
-        func_84126BFC(D_841951BC);
+        BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
     }
 }
 
-extern u8 D_841951BD;
-void BattleAnim_Table_84186004_010(void) {
-    void *rec = D_841951F8[D_841951BD];
+extern u8 sBattleDefenderSide;
+void BattleCommand_PursuitDouble(void) {
+    void *rec = sBattleTeams[sBattleDefenderSide];
     u8 *flag = (u8 *) rec + 0x10;
     if (*flag != 0) {
-        D_841951C8 = D_841951C8 << 1;
-        if (D_841951C8 >= 0x10000) {
-            D_841951C8 = 0xFFFF;
+        sBattleCurrentDamage = sBattleCurrentDamage << 1;
+        if (sBattleCurrentDamage >= 0x10000) {
+            sBattleCurrentDamage = 0xFFFF;
         }
     }
     *flag = 0;
 }
 
-extern u8 D_841951BC;
-void func_8412F39C(void) {
-    if (D_84195208[D_841951BC][0x10] & 0x80) {
-        D_84195208[D_841951BC][0x10] &= 0xFF7F;
-        func_84136720(0, D_841951BC, -1);
-        func_84135B8C(0, 0xAC);
+extern u8 sBattleAttackerSide;
+void BattleCommand_ClearHazards(void) {
+    if (sBattleActiveMons[sBattleAttackerSide][0x10] & 0x80) {
+        sBattleActiveMons[sBattleAttackerSide][0x10] &= 0xFF7F;
+        BattleSnapshot_SetBookmarkedTextMeta(0, sBattleAttackerSide, -1);
+        BattleSnapshot_AppendBookmarkedText(0, 0xAC);
     }
-    if (((u8 *)D_841951F8[D_841951BC])[0xB] & 1) {
-        ((u8 *)D_841951F8[D_841951BC])[0xB] &= 0xFFFE;
-        func_84136720(0, D_841951BC, -1);
-        func_84135B8C(0, 0xAD);
+    if (((u8 *)sBattleTeams[sBattleAttackerSide])[0xB] & 1) {
+        ((u8 *)sBattleTeams[sBattleAttackerSide])[0xB] &= 0xFFFE;
+        BattleSnapshot_SetBookmarkedTextMeta(0, sBattleAttackerSide, -1);
+        BattleSnapshot_AppendBookmarkedText(0, 0xAD);
     }
-    if (D_84195208[D_841951BC][0x1B] > 0) {
-        D_84195208[D_841951BC][0x1B] = 0;
-        func_84136720(0, D_841951BC, -1);
-        func_84135B8C(0, 0xAB);
+    if (sBattleActiveMons[sBattleAttackerSide][0x1B] > 0) {
+        sBattleActiveMons[sBattleAttackerSide][0x1B] = 0;
+        BattleSnapshot_SetBookmarkedTextMeta(0, sBattleAttackerSide, -1);
+        BattleSnapshot_AppendBookmarkedText(0, 0xAB);
     }
     if (PortRule_SpinRaisesSpeed()) { // PORT: rule: moves' numbers, as AncientPower's stats
-        func_84125EC0(D_841951BC, 2, 1, 0);
-        if (D_841951D8 == 0) {
-            func_84136678(D_841951BC, -1);
-            func_84126FA0(2);
-            func_84135B00(0x8F);
-            func_84134CBC(D_841951BC, 0x4E);
-            BattleRecord_AdvanceWriteSlot();
+        BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 2, 1, 0);
+        if (sBattleStatChangeResult == 0) {
+            BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+            BattleText_BindStatName(2);
+            BattleSnapshot_AppendCurrentText(0x8F);
+            BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x4E);
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
-extern void func_841366C4(u8, s16);
-extern void func_84135B40(u16);
-extern void func_84136AF8(u8, s16, s16, u8);
-extern u8 D_841951BC;
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_SetPrevSideChange(u8, s16, s16, u8);
+extern u8 sBattleAttackerSide;
 void BattleEffect_HealByWeather(void) {
     u16 amount;
     u8 shift;
@@ -4202,15 +4202,15 @@ void BattleEffect_HealByWeather(void) {
     u16 maximum_hp;
     u16 current_hp;
     u8 *pokemon;
-    pokemon = D_84195200[D_841951BC];
+    pokemon = sBattleActivePartyMons[sBattleAttackerSide];
     maximum_hp = *(u16 *)(pokemon + 40);
     current_hp = *(u16 *)(pokemon + 38);
     if (maximum_hp == current_hp) {
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(118);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(118);
         return;
     }
-    switch (((u8 *)D_841951F0)[2500]) {
+    switch (((u8 *)sBattleContext)[2500]) {
     case 0:
         shift = 1;
         break;
@@ -4230,140 +4230,140 @@ void BattleEffect_HealByWeather(void) {
         amount = healing;
     }
     *(u16 *)(pokemon + 38) = current_hp + amount;
-    func_84136AF8(D_841951BC, -1, amount, 1);
-    func_841366C4(D_841951BC, -1);
-    func_84135B40(80);
+    BattleSnapshot_SetPrevSideChange(sBattleAttackerSide, -1, amount, 1);
+    BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendPrevText(80);
 }
 
-void BattleAnim_Table_84186004_012(void) {
+void BattleCommand_MorningSun(void) {
     BattleEffect_HealByWeather();
 }
 
-void BattleAnim_Table_84186004_013(void) {
+void BattleCommand_Synthesis(void) {
     BattleEffect_HealByWeather();
 }
 
-void BattleAnim_Table_84186004_014(void) {
+void BattleCommand_Moonlight(void) {
     BattleEffect_HealByWeather();
 }
 
-extern u8 D_841951BC; extern u8 *D_84195208[]; extern s8 D_841951C1; extern s8 D_841951C2; extern s32 func_84126EDC(u16); extern s32 func_84126E88(u16); extern void BattleDamage_PrepareAttackDefense(void);
-void BattleAnim_Table_84186004_015(void) {
-    u16 val = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_2E;
-    D_841951C1 = func_84126EDC(val);
-    D_841951C2 = func_84126E88(val);
+extern u8 sBattleAttackerSide; extern u8 *sBattleActiveMons[]; extern s8 sBattleCurrentMoveType; extern s8 sBattleCurrentMovePower; extern s32 BattleDamage_CalcHiddenPowerType(u16); extern s32 BattleDamage_CalcHiddenPowerPower(u16); extern void BattleDamage_PrepareAttackDefense(void);
+void BattleCommand_HiddenPower(void) {
+    u16 val = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_2E;
+    sBattleCurrentMoveType = BattleDamage_CalcHiddenPowerType(val);
+    sBattleCurrentMovePower = BattleDamage_CalcHiddenPowerPower(val);
     BattleDamage_PrepareAttackDefense();
 }
 
-extern u8 D_841951BC;
-extern void func_84136218(u8, u8);
-extern void func_841366C4(u8, s16);
-extern void func_84135B40(u16);
-extern s32 func_84136124(u8, s16, u16, u8, u8);
-void BattleAnim_Table_84186004_016(void) {
-    (*(u8 *)((u8 *)D_841951F0 + 0x9C4)) = 1;
-    (*(u8 *)((u8 *)D_841951F0 + 0x9C5)) = 5;
-    func_84136218(D_841951BC, 6);
-    func_841366C4(D_841951BC, -1);
-    func_84135B40(0x23);
-    func_84136124(D_841951BC, -1, 0x3C, 6, 0xF);
+extern u8 sBattleAttackerSide;
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern s32 BattleSnapshot_TryQueuePrevDialogue(u8, s16, u16, u8, u8);
+void BattleCommand_StartRain(void) {
+    (*(u8 *)((u8 *)sBattleContext + 0x9C4)) = 1;
+    (*(u8 *)((u8 *)sBattleContext + 0x9C5)) = 5;
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+    BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendPrevText(0x23);
+    BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -1, 0x3C, 6, 0xF);
 }
 
-void BattleAnim_Table_84186004_017(void) {
-    (*(u8 *)((u8 *)D_841951F0 + 0x9C4)) = 2;
-    (*(u8 *)((u8 *)D_841951F0 + 0x9C5)) = 5;
-    func_84136218(D_841951BC, 6);
-    func_841366C4(D_841951BC, -1);
-    func_84135B40(0x8A);
-    func_84136124(D_841951BC, -1, 0x3C, 6, 0xE);
+void BattleCommand_StartSun(void) {
+    (*(u8 *)((u8 *)sBattleContext + 0x9C4)) = 2;
+    (*(u8 *)((u8 *)sBattleContext + 0x9C5)) = 5;
+    BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
+    BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendPrevText(0x8A);
+    BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -1, 0x3C, 6, 0xE);
 }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_018(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 0, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserAttack(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 0, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_019(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 1, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserDefense(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 1, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_020(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 2, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserSpeed(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 2, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_021(void) { if (PortRule_GrowthRaisesAttack(D_841951BF)) func_84125EC0(D_841951BC, 0, 1, 0); /* PORT: rule: moves' numbers */ BattleStats_ApplyGuardedStageChange(D_841951BC, 3, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserSpAtk(void) { if (PortRule_GrowthRaisesAttack(sBattleCurrentMoveId)) BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 0, 1, 0); /* PORT: rule: moves' numbers */ BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 3, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_022(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 4, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserSpDef(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 4, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_023(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 5, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserAccuracy(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 5, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_024(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 6, 1, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserEvasion(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 6, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_025(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 0, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserAttack2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 0, 2, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_026(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 1, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserDefense2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 1, 2, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_027(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 2, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserSpeed2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 2, 2, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_028(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 3, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserSpAtk2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 3, 2, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_029(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 4, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserSpDef2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 4, 2, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_030(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 5, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserAccuracy2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 5, 2, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_031(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 6, 2, 0); }
+extern u8 sBattleAttackerSide; void BattleCommand_RaiseUserEvasion2(void) { BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, 6, 2, 0); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_032(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 0, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetAttack(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 0, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_033(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 1, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetDefense(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 1, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_034(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 2, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetSpeed(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 2, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_035(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 3, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetSpAtk(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 3, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_036(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 4, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetSpDef(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 4, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_037(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 5, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetAccuracy(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 5, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_038(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 6, 1, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetEvasion(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 6, 1, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_039(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 0, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetAttack2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 0, 2, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_040(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 1, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetDefense2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 1, 2, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_041(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 2, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetSpeed2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 2, 2, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_042(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 3, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetSpAtk2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 3, 2, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_043(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 4, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetSpDef2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 4, 2, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_044(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 5, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetAccuracy2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 5, 2, 1); }
 
-extern u8 D_841951BD; void BattleAnim_Table_84186004_045(void) { BattleStats_ApplyGuardedStageChange(D_841951BD, 6, 2, 1); }
+extern u8 sBattleDefenderSide; void BattleCommand_LowerTargetEvasion2(void) { BattleStats_ApplyGuardedStageChange(sBattleDefenderSide, 6, 2, 1); }
 
-extern void func_84124DEC(u8);
-extern void func_84126FA0(u8);
-void BattleAnim_Table_84186004_046(void) {
-    if (D_841951D8 == 0) {
-        func_84136678(D_841951BC, -1);
-        func_84126FA0(D_841951D9 & 0xF & 0xFF);
-        if (D_841951D9 & 0xF0) {
-            func_84135B00(0x90U);
+extern void BattleSnapshot_BuildStatChangeHeader(u8);
+extern void BattleText_BindStatName(u8);
+void BattleCommand_EmitStatUpMessage(void) {
+    if (sBattleStatChangeResult == 0) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleText_BindStatName(sBattleStatChangeParam & 0xF & 0xFF);
+        if (sBattleStatChangeParam & 0xF0) {
+            BattleSnapshot_AppendCurrentText(0x90U);
         } else {
-            func_84135B00(0x8FU);
+            BattleSnapshot_AppendCurrentText(0x8FU);
         }
-        func_84124DEC(D_841951BC);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_BuildStatChangeHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84126FA0(u8);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84134E00(u8 arg0);
-extern void func_84134E30(s32 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BD;
-void func_8412FD24(void) {
-    if (D_841951D8 == 0) {
-        func_84126FA0((u8)(D_841951D9 & 0xF));
-        func_84124604(D_841951BD, D_841951BF);
-        switch (D_841951BF) {
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleText_BindStatName(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_OrCurrentAnimFlags(u8 arg0);
+extern void BattleSnapshot_SetCurrentHitResult(s32 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleDefenderSide;
+void BattleCommand_EmitStatDownMessage(void) {
+    if (sBattleStatChangeResult == 0) {
+        BattleText_BindStatName((u8)(sBattleStatChangeParam & 0xF));
+        BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        switch (sBattleCurrentMoveId) {
             case 0x2D:
             case 0x51:
             case 0x67:
@@ -4371,85 +4371,85 @@ void func_8412FD24(void) {
             case 0xB2:
             case 0xCC:
             case 0xE6:
-                func_84134E30(5);
+                BattleSnapshot_SetCurrentHitResult(5);
             case 0x1C:
             case 0x94:
-                BattleRecord_AdvanceWriteSlot();
-                func_84136678(D_841951BD, -1);
-                if (D_841951D9 & 0xF0) {
-                    func_84135B00(0x8E);
+                BattleSnapshot_AdvanceWriteSlot();
+                BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+                if (sBattleStatChangeParam & 0xF0) {
+                    BattleSnapshot_AppendCurrentText(0x8E);
                 } else {
-                    func_84135B00(0x8D);
+                    BattleSnapshot_AppendCurrentText(0x8D);
                 }
-                func_84134CBC(D_841951BD, 0x42);
+                BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 0x42);
                 break;
             case 0x27:
             case 0x2B:
             case 0x86:
             case 0xB8:
-                func_84136678(D_841951BD, -1);
-                if (D_841951D9 & 0xF0) {
-                    func_84135B00(0x8E);
+                BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+                if (sBattleStatChangeParam & 0xF0) {
+                    BattleSnapshot_AppendCurrentText(0x8E);
                 } else {
-                    func_84135B00(0x8D);
+                    BattleSnapshot_AppendCurrentText(0x8D);
                 }
-                func_84134E30(6);
-                func_84134E00(0x10);
+                BattleSnapshot_SetCurrentHitResult(6);
+                BattleSnapshot_OrCurrentAnimFlags(0x10);
                 break;
             default:
-                func_84136678(D_841951BD, -1);
-                if (D_841951D9 & 0xF0) {
-                    func_84135B00(0x8E);
+                BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+                if (sBattleStatChangeParam & 0xF0) {
+                    BattleSnapshot_AppendCurrentText(0x8E);
                 } else {
-                    func_84135B00(0x8D);
+                    BattleSnapshot_AppendCurrentText(0x8D);
                 }
-                func_84134E00(0x10);
-                func_84134E30(5);
+                BattleSnapshot_OrCurrentAnimFlags(0x10);
+                BattleSnapshot_SetCurrentHitResult(5);
                 break;
         }
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-void BattleAnim_Table_84186004_048(void) {
-    switch (D_841951D8) {                           /* irregular */
+void BattleCommand_ReportStatUpFailure(void) {
+    switch (sBattleStatChangeResult) {                           /* irregular */
     case 1:
-        func_84126BA8(D_841951BC);
+        BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
         return;
     case 2:
-        func_841366C4(D_841951BC, -1);
-        func_84126FA0(D_841951D9 & 0xF & 0xFF);
-        func_84135B40(0x63);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleText_BindStatName(sBattleStatChangeParam & 0xF & 0xFF);
+        BattleSnapshot_AppendPrevText(0x63);
         /* fallthrough */
     case 0:
         return;
     }
 }
 
-extern void func_84126BA8(u8 arg0);
-extern void func_84126FA0(u8);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void func_8412FF80(void) {
-    switch (D_841951D8) {
+extern void BattleSnapshot_QueueTargetMoveFailed(u8 arg0);
+extern void BattleText_BindStatName(u8);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_ReportStatDownFailure(void) {
+    switch (sBattleStatChangeResult) {
     case 1:
-        func_84126BA8(D_841951BC);
+        BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
         return;
     case 2:
-        func_84136678(D_841951BC, -1);
-        func_84126FA0(D_841951D9 & 0xF & 0xFF);
-        func_84135B00(0x64);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleText_BindStatName(sBattleStatChangeParam & 0xF & 0xFF);
+        BattleSnapshot_AppendCurrentText(0x64);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     case 3:
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x30);
-        func_841246AC(D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x30);
+        BattleSnapshot_BuildTargetMissHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     case 0:
     default:
@@ -4457,389 +4457,389 @@ void func_8412FF80(void) {
     }
 }
 
-extern u8 func_80062F2C(u8);
-extern u8 D_841951BD;
-void BattleAnim_Table_84186004_050(void) {
+extern u8 Move_GetEffectChance(u8);
+extern u8 sBattleDefenderSide;
+void BattleCommand_RollEffectChance(void) {
     u8 value;
 
-    D_841951D3 = 0;
-    if ((D_84195208[D_841951BD][0x10] & 0x10) ||
-        (value = func_80062F2C(D_841951BF), Port_XcheckEffectRoll(Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, func_84125080(), value)) >= value)) { // PORT: replay steering, xcheck
-        D_841951D3 = 1;
+    sBattleSecondaryEffectBlocked = 0;
+    if ((sBattleActiveMons[sBattleDefenderSide][0x10] & 0x10) ||
+        (value = Move_GetEffectChance(sBattleCurrentMoveId), Port_XcheckEffectRoll(Port_ReplaySteer_Roll(REPLAY_STEER_EFFECT, BattleRng_NextByte(), value)) >= value)) { // PORT: replay steering, xcheck
+        sBattleSecondaryEffectBlocked = 1;
     }
 }
 
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8004C54C is declared in port_types.h
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-void func_841300D0(void) {
-    D_841951BC = 1 - D_841951BC;
-    D_841951BD = 1 - D_841951BD;
-    func_8004C54C(0x19, func_8004B7A4(D_84195208[D_841951BC][0]));
-    func_8004C54C(0x1A, (D_84195200[D_841951BC] + 0x34));
-    func_8004C54C(0x1B, func_8004B7A4(D_84195208[D_841951BD][0]));
-    func_8004C54C(0x1C, (D_84195200[D_841951BD] + 0x34));
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+void BattleCommand_SwapAttackerDefender(void) {
+    sBattleAttackerSide = 1 - sBattleAttackerSide;
+    sBattleDefenderSide = 1 - sBattleDefenderSide;
+    func_8004C54C(0x19, Species_GetName(sBattleActiveMons[sBattleAttackerSide][0]));
+    func_8004C54C(0x1A, (sBattleActivePartyMons[sBattleAttackerSide] + 0x34));
+    func_8004C54C(0x1B, Species_GetName(sBattleActiveMons[sBattleDefenderSide][0]));
+    func_8004C54C(0x1C, (sBattleActivePartyMons[sBattleDefenderSide] + 0x34));
 }
 
-void BattleAnim_Table_84186004_052(void) {
-    if (D_841951D2 == 0) {
-        if ((((u8 *)D_84195208[D_841951BD])[0x10] & 0x10) ||
-            (((unk_D_84195200 *)D_84195200[D_841951BD])->unk_24 & 0x27) ||
-            (func_84126374() == 0)) {
-            D_841951D2 = 1;
+void BattleCommand_ApplyGuaranteedFlinch(void) {
+    if (sBattleMoveFailed == 0) {
+        if ((((u8 *)sBattleActiveMons[sBattleDefenderSide])[0x10] & 0x10) ||
+            (((unk_D_84195200 *)sBattleActivePartyMons[sBattleDefenderSide])->unk_24 & 0x27) ||
+            (BattleTurn_IsActingFirst() == 0)) {
+            sBattleMoveFailed = 1;
             return;
         }
-        ((u8 *)D_84195208[D_841951BD])[0xF] |= 8;
-        ((u8 *)D_84195208[D_841951BD])[0x10] &= 0xFFDF;
+        ((u8 *)sBattleActiveMons[sBattleDefenderSide])[0xF] |= 8;
+        ((u8 *)sBattleActiveMons[sBattleDefenderSide])[0x10] &= 0xFFDF;
     }
 }
 
-extern s32 func_84125B88(u8, u8, u8);
-extern s32 func_8412676C(u8 arg0, u8 arg1);
-extern u16 func_84126804(u8, u16);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-void BattleAnim_Table_84186004_053(void) {
-    if (func_84125B88(D_841951BC, 0, 0) == 0 || (((u16 *)D_84195200[D_841951BC])[0x14] >> 1) >= ((u16 *)D_84195200[D_841951BC])[0x13]) {
+extern s32 BattleStats_CanModifyStage(u8, u8, u8);
+extern s32 BattleMon_CalcClampedHpFractionLoss(u8 arg0, u8 arg1);
+extern u16 BattleMon_DeductHp(u8, u16);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+void BattleCommand_BellyDrum(void) {
+    if (BattleStats_CanModifyStage(sBattleAttackerSide, 0, 0) == 0 || (((u16 *)sBattleActivePartyMons[sBattleAttackerSide])[0x14] >> 1) >= ((u16 *)sBattleActivePartyMons[sBattleAttackerSide])[0x13]) {
         const s32 stages = PortRule_BellyDrumLowHpStages(); // PORT: rule: Belly Drum at half HP or less
-        if (stages > 0) func_84125EC0(D_841951BC, 0, stages, 0); // PORT: (does nothing at the highest stage)
-        func_84126BFC(D_841951BC);
+        if (stages > 0) BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 0, stages, 0); // PORT: (does nothing at the highest stage)
+        BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
         return;
     }
     {
-        s32 value = func_84126804(D_841951BC, (u16)func_8412676C(D_841951BC, 1));
-        func_84136A9C(D_841951BC, -1, (s16)-value, 1);
-        D_84195208[D_841951BC][0x1E] = 0xD;
-        func_841256E0(D_841951BC, 0);
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x39);
-        func_84134CBC(D_841951BC, 0x41);
-        BattleRecord_AdvanceWriteSlot();
+        s32 value = BattleMon_DeductHp(sBattleAttackerSide, (u16)BattleMon_CalcClampedHpFractionLoss(sBattleAttackerSide, 1));
+        BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)-value, 1);
+        sBattleActiveMons[sBattleAttackerSide][0x1E] = 0xD;
+        BattleStats_RecalculateSingleStat(sBattleAttackerSide, 0);
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x39);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x41);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-/* mkdraft:func_84130380 begin */
-extern u8 D_841951BD;
-extern u8 D_841951BC;
-extern void func_84125734(u8);
-extern void func_841366C4(u8, s16);
-extern void func_84135B40(u16);
-extern void func_84126BFC(u8);
+/* mkdraft:BattleCommand_PsychUp begin */
+extern u8 sBattleDefenderSide;
+extern u8 sBattleAttackerSide;
+extern void BattleStats_RecalculateSideStats(u8);
+extern void BattleSnapshot_SetPrevTextMeta(u8, s16);
+extern void BattleSnapshot_AppendPrevText(u16);
+extern void BattleSnapshot_QueueUserMoveFailed(u8);
 
-void func_84130380(void) {
+void BattleCommand_PsychUp(void) {
     s32 var_a1;
     s32 var_v0;
     s32 var_v0_2;
 
     var_a1 = 0;
     for (var_v0 = 0; var_v0 < 7; var_v0 = (var_v0 + 1) & 0xFF) {
-        if (D_84195208[D_841951BD][var_v0 + 0x1E] != 7) {
+        if (sBattleActiveMons[sBattleDefenderSide][var_v0 + 0x1E] != 7) {
             var_a1 = 1;
             break;
         }
     }
     if (var_a1 != 0) {
         for (var_v0_2 = 0; var_v0_2 < 7; var_v0_2 = (var_v0_2 + 1) & 0xFF) {
-            D_84195208[D_841951BC][var_v0_2 + 0x1E] = D_84195208[D_841951BD][var_v0_2 + 0x1E];
+            sBattleActiveMons[sBattleAttackerSide][var_v0_2 + 0x1E] = sBattleActiveMons[sBattleDefenderSide][var_v0_2 + 0x1E];
         }
-        func_84125734(D_841951BC);
-        func_841366C4(D_841951BC, -1);
-        func_84135B40(0x49);
+        BattleStats_RecalculateSideStats(sBattleAttackerSide);
+        BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendPrevText(0x49);
         return;
     }
-    func_84126BFC(D_841951BC);
+    BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
 }
-/* mkdraft:func_84130380 end */
+/* mkdraft:BattleCommand_PsychUp end */
 
-extern u8 D_841951BC; extern u8 *D_84195208[]; void BattleAnim_Table_84186004_055(void) { D_84195208[D_841951BC][0x10] |= 0x40; }
+extern u8 sBattleAttackerSide; extern u8 *sBattleActiveMons[]; void BattleCommand_SetRageFlag(void) { sBattleActiveMons[sBattleAttackerSide][0x10] |= 0x40; }
 
-void BattleAnim_Table_84186004_056(void) {
-    if (D_84195208[D_841951BD][0xF] & 0x40) {
-        D_841951C8 = D_841951C8 << 1;
-        if (D_841951C8 >= 0x10000) {
-            D_841951C8 = 0xFFFF;
+void BattleCommand_DoubleFlyingDamage(void) {
+    if (sBattleActiveMons[sBattleDefenderSide][0xF] & 0x40) {
+        sBattleCurrentDamage = sBattleCurrentDamage << 1;
+        if (sBattleCurrentDamage >= 0x10000) {
+            sBattleCurrentDamage = 0xFFFF;
         }
     }
 }
 
-void BattleAnim_Table_84186004_057(void) {
-    if (D_84195208[D_841951BD][0xF] & 0x20) {
-        D_841951C8 = D_841951C8 << 1;
-        if (D_841951C8 >= 0x10000) {
-            D_841951C8 = 0xFFFF;
+void BattleCommand_DoubleUndergroundDamage(void) {
+    if (sBattleActiveMons[sBattleDefenderSide][0xF] & 0x20) {
+        sBattleCurrentDamage = sBattleCurrentDamage << 1;
+        if (sBattleCurrentDamage >= 0x10000) {
+            sBattleCurrentDamage = 0xFFFF;
         }
     }
 }
 
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-extern u8 D_841951E5;
-extern u8 func_80063454(u8, u8, u8, s32);
-extern u8 func_80062D5C(u8);
-extern s32 func_841251CC(u8);
-void BattleAnim_Table_84186004_058(void) {
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+extern u8 sBattleDisplayEffectiveness;
+extern u8 Type_GetEffectiveness(u8, u8, u8, s32);
+extern u8 Move_GetPower(u8);
+extern s32 BattleMove_IsSpecialCategory(u8);
+void BattleCommand_MirrorCoat(void) {
     u8 field;
     u8 *rec;
 
-    rec = D_84195208[D_841951BD];
+    rec = sBattleActiveMons[sBattleDefenderSide];
     field = rec[0x26];
-    D_841951D2 = 1;
+    sBattleMoveFailed = 1;
     if (field == 0 || field == 0xF3) {
         return;
     }
-    if (func_80063454(0x18, rec[1], rec[2], (rec[0xD] & 8) != 0) == 0) {
-        D_841951D5 = 0;
-        D_841951E5 = 0;
+    if (Type_GetEffectiveness(0x18, rec[1], rec[2], (rec[0xD] & 8) != 0) == 0) {
+        sBattleTypeModifier = 0;
+        sBattleDisplayEffectiveness = 0;
         return;
     }
-    if (func_84126374() != 0) {
+    if (BattleTurn_IsActingFirst() != 0) {
         return;
     }
-    if (func_80062D5C(field) == 0) {
+    if (Move_GetPower(field) == 0) {
         return;
     }
-    if (func_841251CC(field) != 0) {
-        if (D_841951C8 != 0) {
-            D_841951C8 = D_841951C8 << 1;
-            if (D_841951C8 >= 0x10000) {
-                D_841951C8 = 0xFFFF;
+    if (BattleMove_IsSpecialCategory(field) != 0) {
+        if (sBattleCurrentDamage != 0) {
+            sBattleCurrentDamage = sBattleCurrentDamage << 1;
+            if (sBattleCurrentDamage >= 0x10000) {
+                sBattleCurrentDamage = 0xFFFF;
             }
-            D_841951D2 = 0;
+            sBattleMoveFailed = 0;
         }
     }
 }
 
-void BattleAnim_Table_84186004_059(void) {
+void BattleCommand_CheckFutureSight(void) {
     u8 *temp_v0;
 
-    temp_v0 = D_84195208[D_841951BC];
+    temp_v0 = sBattleActiveMons[sBattleAttackerSide];
     if (*(u8 *)((u8 *)temp_v0 + 0x1A) == 1) {
         *(u8 *)((u8 *)temp_v0 + 0x1A) = 0;
-        D_841951C8 = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_30;
-        func_84125424(0x91);
+        sBattleCurrentDamage = ((unk_D_84195208 *)sBattleActiveMons[sBattleAttackerSide])->unk_30;
+        BattleCommand_SeekForwardToOpcode(0x91);
     }
 }
 
-extern void func_84126BA8(u8 arg0);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern u8 D_841951BC;
-void func_841306AC(void) {
-    if (D_84195208[D_841951BC][0x29] == 0) {
-        D_84195208[D_841951BC][0x26] = D_841951BF;
-        D_84195208[D_841951BC][0x27] = D_841951BF;
+extern void BattleSnapshot_QueueTargetMoveFailed(u8 arg0);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern u8 sBattleAttackerSide;
+void BattleCommand_FutureSight(void) {
+    if (sBattleActiveMons[sBattleAttackerSide][0x29] == 0) {
+        sBattleActiveMons[sBattleAttackerSide][0x26] = sBattleCurrentMoveId;
+        sBattleActiveMons[sBattleAttackerSide][0x27] = sBattleCurrentMoveId;
     }
-    if (D_84195208[D_841951BC][0x1A] != 0) {
-        D_841951C8 = 0;
-        func_84126BA8(D_841951BC);
+    if (sBattleActiveMons[sBattleAttackerSide][0x1A] != 0) {
+        sBattleCurrentDamage = 0;
+        BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
     } else {
-        D_84195208[D_841951BC][0x1A] = 4;
-        *(s16 *)(D_84195208[D_841951BC] + 0x30) = D_841951C8;
-        D_841951C8 = 0;
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x80);
-        BattleAnim_Table_84186004_076();
+        sBattleActiveMons[sBattleAttackerSide][0x1A] = 4;
+        *(s16 *)(sBattleActiveMons[sBattleAttackerSide] + 0x30) = sBattleCurrentDamage;
+        sBattleCurrentDamage = 0;
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x80);
+        BattleCommand_EmitMoveUseAnim();
     }
-    func_841254E0();
+    BattleCommand_TerminateStream();
 }
 
-void BattleAnim_Table_84186004_061(void) {
-    if (D_84195208[D_841951BD][0x2A] != 0) {
-        D_841951C8 = D_841951C8 << 1;
-        if (D_841951C8 >= 0x10000) {
-            D_841951C8 = 0xFFFF;
+void BattleCommand_DoubleMinimizeDamage(void) {
+    if (sBattleActiveMons[sBattleDefenderSide][0x2A] != 0) {
+        sBattleCurrentDamage = sBattleCurrentDamage << 1;
+        if (sBattleCurrentDamage >= 0x10000) {
+            sBattleCurrentDamage = 0xFFFF;
         }
     }
 }
 
 
-void BattleAnim_Table_84186004_062(void) {
-    if ((*(u8 *)((u8 *)(D_841951F0) + (0x9C4))) == 2) {
-        func_84125424(0x31);
+void BattleCommand_SkipSunCharge(void) {
+    if ((*(u8 *)((u8 *)(sBattleContext) + (0x9C4))) == 2) {
+        BattleCommand_SeekForwardToOpcode(0x31);
     }
 }
 
-void BattleAnim_Table_84186004_063(void) {
-    u8 value = *(u8 *)((u8 *)D_841951F0 + 0x9C4);
+void BattleCommand_ThunderAccuracy(void) {
+    u8 value = *(u8 *)((u8 *)sBattleContext + 0x9C4);
     if (value != 1) {
         if (value == 2) {
-            D_841951C4 = 0x80;
+            sBattleCurrentMoveAccuracy = 0x80;
         }
     } else {
-        D_841951C4 = 0xFF;
+        sBattleCurrentMoveAccuracy = 0xFF;
     }
 }
 
-void BattleAnim_Table_84186004_064(void) {
-    func_84136678(D_841951BC, -1);
-    func_84135B00(0xB5U);
-    func_84124594(D_841951BC);
-    BattleRecord_AdvanceWriteSlot();
+void BattleCommand_Teleport(void) {
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    BattleSnapshot_AppendCurrentText(0xB5U);
+    BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern void func_8413523C(u8, u8);
-void BattleCommand_150(void) {
+extern void BattleSnapshot_SetCurrentPartyMember(u8, u8);
+void BattleCommand_BeatUp(void) {
     u8 slot;
-    D_841951C8 = 0;
-    if ((D_84195208[D_841951BC][15] & 0x4) == 0) {
-        D_84195208[D_841951BC][18] = 0;
-        D_841951E0 = 0;
+    sBattleCurrentDamage = 0;
+    if ((sBattleActiveMons[sBattleAttackerSide][15] & 0x4) == 0) {
+        sBattleActiveMons[sBattleAttackerSide][18] = 0;
+        sBattleBeatUpDidHit = 0;
     }
-    slot = D_84195208[D_841951BC][18];
-    if (*(u16 *)(((u8 *)D_841951F8[D_841951BC] + (u32)slot * 88) + 62) == 0 || ((u8 *)D_841951F8[D_841951BC] + (u32)slot * 88)[60] != 0) {
-        func_84125424(13);
+    slot = sBattleActiveMons[sBattleAttackerSide][18];
+    if (*(u16 *)(((u8 *)sBattleTeams[sBattleAttackerSide] + (u32)slot * 88) + 62) == 0 || ((u8 *)sBattleTeams[sBattleAttackerSide] + (u32)slot * 88)[60] != 0) {
+        BattleCommand_SeekForwardToOpcode(13);
         return;
     }
-    D_841951E0 = 1;
-    D_841951CC = *(u16 *)(((u8 *)D_841951F8[D_841951BC] + (u32)slot * 88) + 66);
-    D_841951CE = *(u16 *)(D_84195208[D_841951BD] + 52);
-    D_841951D0 = ((u8 *)D_841951F8[D_841951BC] + (u32)slot * 88)[53];
-    func_84136678(D_841951BC, -1);
-    func_8004C54C(26, ((u8 *)D_841951F8[D_841951BC] + (u32)slot * 88 + 76));
-    func_84135B00(52);
-    func_84134CBC(D_841951BC, 0);
-    if (D_84195208[D_841951BC][15] & 0x4) {
-        func_84135034((u8)(*(s32 *)(D_84195208[D_841951BC] + 76) - slot), (u8)(*(s32 *)(D_84195208[D_841951BC] + 76) - 1));
+    sBattleBeatUpDidHit = 1;
+    sBattleCalcAttackStat = *(u16 *)(((u8 *)sBattleTeams[sBattleAttackerSide] + (u32)slot * 88) + 66);
+    sBattleCalcDefenseStat = *(u16 *)(sBattleActiveMons[sBattleDefenderSide] + 52);
+    sBattleCalcAttackerLevel = ((u8 *)sBattleTeams[sBattleAttackerSide] + (u32)slot * 88)[53];
+    BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+    func_8004C54C(26, ((u8 *)sBattleTeams[sBattleAttackerSide] + (u32)slot * 88 + 76));
+    BattleSnapshot_AppendCurrentText(52);
+    BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0);
+    if (sBattleActiveMons[sBattleAttackerSide][15] & 0x4) {
+        BattleSnapshot_SetCurrentAnimParams((u8)(*(s32 *)(sBattleActiveMons[sBattleAttackerSide] + 76) - slot), (u8)(*(s32 *)(sBattleActiveMons[sBattleAttackerSide] + 76) - 1));
     } else {
-        func_84135034(0, 1);
+        BattleSnapshot_SetCurrentAnimParams(0, 1);
     }
-    func_84134DD8(D_841951BF);
-    func_8413523C(D_841951BC, slot);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_SetCurrentPartyMember(sBattleAttackerSide, slot);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-extern u8 D_841951BC;
-void func_84130A74(void) {
-    D_841951C8 *= D_84195208[D_841951BC][0x1D] + 1;
-    if (D_841951C8 >= 0x10000) {
-        D_841951C8 = 0xFFFF;
+extern u8 sBattleAttackerSide;
+void BattleCommand_ScaleRageDamage(void) {
+    sBattleCurrentDamage *= sBattleActiveMons[sBattleAttackerSide][0x1D] + 1;
+    if (sBattleCurrentDamage >= 0x10000) {
+        sBattleCurrentDamage = 0xFFFF;
     }
 }
 
-extern u8 func_80063454(u8, u8, u8, s32);
-void BattleAnim_Table_84186004_067(void) {
+extern u8 Type_GetEffectiveness(u8, u8, u8, s32);
+void BattleCommand_CheckFixedDmgImmunity(void) {
     u8 *temp_v0;
 
-    temp_v0 = D_84195208[D_841951BD];
-    if (func_80063454(D_841951C1,
+    temp_v0 = sBattleActiveMons[sBattleDefenderSide];
+    if (Type_GetEffectiveness(sBattleCurrentMoveType,
                       *(u8 *)((u8 *)temp_v0 + 1),
                       *(u8 *)((u8 *)temp_v0 + 2),
                       ((*(u8 *)((u8 *)temp_v0 + 0xD) & 8) != 0)) == 0) {
-        D_841951C8 = 0;
-        D_841951D5 = 0;
-        D_841951E5 = 0;
-        D_841951D2 = 1;
+        sBattleCurrentDamage = 0;
+        sBattleTypeModifier = 0;
+        sBattleDisplayEffectiveness = 0;
+        sBattleMoveFailed = 1;
     }
 }
 
-extern void func_84126FA0(u8);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BC;
-extern u8 D_841951D2;
-void BattleAnim_Table_84186004_068(void) {
+extern void BattleText_BindStatName(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleAttackerSide;
+extern u8 sBattleMoveFailed;
+void BattleCommand_AllStatsUp(void) {
     s32 done = 0;
     s32 i;
     for (i = 0; i < 5; i = (i + 1) & 0xFF) {
-        D_841951D2 = 0;
-        BattleStats_ApplyGuardedStageChange(D_841951BC, (u8)i, 1, 0);
-        if (D_841951D8 == 0) done = 1;
+        sBattleMoveFailed = 0;
+        BattleStats_ApplyGuardedStageChange(sBattleAttackerSide, (u8)i, 1, 0);
+        if (sBattleStatChangeResult == 0) done = 1;
     }
     if (done != 0) {
-        func_84136678(D_841951BC, -1);
-        func_84126FA0(7);
-        func_84135B00(0x8F);
-        func_84134CBC(D_841951BC, 0x4E);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleText_BindStatName(7);
+        BattleSnapshot_AppendCurrentText(0x8F);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x4E);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void func_84130EA8();
-extern u8 D_841951D2;
-extern void func_84126BA8(u8);
-void BattleAnim_Table_84186004_069(void) {
-    if (D_841951D2 != 0) {
-        if (D_841951D5 & 0x7F) {
-            func_84126BA8(D_841951BC);
+extern void BattleCommand_EmitStandardImpact();
+extern u8 sBattleMoveFailed;
+extern void BattleSnapshot_QueueTargetMoveFailed(u8);
+void BattleCommand_EmitBideImpact(void) {
+    if (sBattleMoveFailed != 0) {
+        if (sBattleTypeModifier & 0x7F) {
+            BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
             return;
         }
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x66U);
-        func_841246AC((s32) D_841951BD, D_841951BF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x66U);
+        BattleSnapshot_BuildTargetMissHeader((s32) sBattleDefenderSide, sBattleCurrentMoveId);
+        BattleSnapshot_AdvanceWriteSlot();
         return;
     }
-    func_84130EA8();
+    BattleCommand_EmitStandardImpact();
 }
 
 
-void BattleAnim_Table_84186004_070(void) {
-    if (D_841951E0 == 0) {
-        func_84126BA8(D_841951BC);
+void BattleCommand_BeatUpFailText(void) {
+    if (sBattleBeatUpDidHit == 0) {
+        BattleSnapshot_QueueTargetMoveFailed(sBattleAttackerSide);
     }
 }
 
-void BattleAnim_Table_84186004_071(void) {
-    if (D_841951D2 != 0) D_841951C8 = 0;
+void BattleCommand_ZeroDamageOnMiss(void) {
+    if (sBattleMoveFailed != 0) sBattleCurrentDamage = 0;
 }
 
-void BattleAnim_Table_84186004_072(void) {
+void BattleCommand_ApplyTriAttackStatus(void) {
     u8 val;
 
-    BattleAnim_Table_84186004_050();
+    BattleCommand_RollEffectChance();
     do {
-        val = func_841251B0(func_84125080()) & 3;
+        val = BattleUtil_SwapByteNibbles(BattleRng_NextByte()) & 3;
     } while (val == 0);
     val = Port_ReplaySteer_Pick(REPLAY_STEER_TRI_ATTACK, val); // PORT: replay steering (1 paralysis, 2 freeze, 3 burn)
     switch (val) {
     case 1:
-        BattleCommand_020();
+        BattleEffect_ApplySecondaryParalyze();
         break;
     case 2:
-        BattleCommand_019();
+        BattleEffect_ApplySecondaryFreeze();
         break;
     case 3:
-        BattleCommand_018();
+        BattleEffect_ApplySecondaryBurn();
         break;
     }
 }
 
-extern void func_84128B30();
-void BattleAnim_Table_84186004_073(void) {
-    if (!((*(u8 *)((u8 *)(D_84195208[D_841951BC]) + (0xF))) & 4)) {
-        func_84128B30();
+extern void BattleDamage_CacheEffectiveness();
+void BattleCommand_SyncFirstHitEff(void) {
+    if (!((*(u8 *)((u8 *)(sBattleActiveMons[sBattleAttackerSide]) + (0xF))) & 4)) {
+        BattleDamage_CacheEffectiveness();
     }
 }
 
-extern u8 D_841951BC; extern u8 *D_84195208[]; void BattleAnim_Table_84186004_074(void) { D_84195208[D_841951BC][0x12] = 0; }
+extern u8 sBattleAttackerSide; extern u8 *sBattleActiveMons[]; void BattleCommand_ResetLoopCounter(void) { sBattleActiveMons[sBattleAttackerSide][0x12] = 0; }
 
-void BattleAnim_Table_84186004_075(void) { D_84195208[D_841951BC][0xE] |= 1; }
+void BattleCommand_SetDefenseCurlFlag(void) { sBattleActiveMons[sBattleAttackerSide][0xE] |= 1; }
 
-extern void func_84134E30(s32);
-void func_84134DD8(u8 arg0);
-void func_84136D40(u8 arg0);
-void BattleAnim_Table_84186004_076(void) {
-    if (D_841951D2 != 0) {
-        func_84134E30(1);
+extern void BattleSnapshot_SetCurrentHitResult(s32);
+void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+void BattleSnapshot_BookmarkWriteSlot(u8 arg0);
+void BattleCommand_EmitMoveUseAnim(void) {
+    if (sBattleMoveFailed != 0) {
+        BattleSnapshot_SetCurrentHitResult(1);
     }
-    if ((D_841951BF == 0xAD) && !((*(u8 *)((u8 *)(D_84195200[D_841951BC]) + (0x24))) & 7)) {
-        func_84124594(D_841951BC);
+    if ((sBattleCurrentMoveId == 0xAD) && !((*(u8 *)((u8 *)(sBattleActivePartyMons[sBattleAttackerSide]) + (0x24))) & 7)) {
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
     } else {
-        func_84134CBC(D_841951BC, 0U);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0U);
     }
-    func_84134DD8(D_841951BF);
-    func_84136D40(0U);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+    BattleSnapshot_BookmarkWriteSlot(0U);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void func_84124798(u8);
+void BattleSnapshot_AppendCritOrOhkoMessage(u8);
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
 #define M2C_UNK s32
 #define M2C_UNK8 s8
@@ -4859,63 +4859,63 @@ void func_84124798(u8);
 s32 func_800630C0(u8);                              /* extern */
 // PORT: BattleMoveState_CopyPartyStatToRecord is declared in fragment79.h
 
-void func_84130EA8(void) {
-    func_84124798(D_841951BD);
-    func_841248DC(D_841951BD);
-    func_84124954(D_841951BD);
-    func_841249D8(D_841951BD);
-    if (D_841951BF == 6) {
-        func_84136678(D_841951BC, -1);
-        func_84135B00(0x88U);
+void BattleCommand_EmitStandardImpact(void) {
+    BattleSnapshot_AppendCritOrOhkoMessage(sBattleDefenderSide);
+    BattleSnapshot_AppendEffectivenessMessage(sBattleDefenderSide);
+    BattleSnapshot_AppendEndureOrBandMessage(sBattleDefenderSide);
+    BattleSnapshot_AppendSubstituteHitMessage(sBattleDefenderSide);
+    if (sBattleCurrentMoveId == 6) {
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(0x88U);
     }
-    func_84124A7C();
-    func_84136A9C(D_841951BD, -1, (s16) ((s16) D_841951E8 * -1), 2U);
-    if ((s16) D_841951E8 == M2C_FIELD(D_84195200[D_841951BD], u16 *, 0x28)) {
-        if (func_84127140(D_841951BD) != 0) {
-            func_84136218(D_841951BD, 1U);
-        } else if (func_84127140(D_841951BC) != 0) {
-            func_84136218(D_841951BC, 2U);
+    BattleSnapshot_UpdateCurrentHitResult();
+    BattleSnapshot_SetCurrentSideChange(sBattleDefenderSide, -1, (s16) ((s16) sBattleLastAppliedDamage * -1), 2U);
+    if ((s16) sBattleLastAppliedDamage == M2C_FIELD(sBattleActivePartyMons[sBattleDefenderSide], u16 *, 0x28)) {
+        if (BattleDialogue_CanComSpeak(sBattleDefenderSide) != 0) {
+            BattleDialogue_ArmEvent(sBattleDefenderSide, 1U);
+        } else if (BattleDialogue_CanComSpeak(sBattleAttackerSide) != 0) {
+            BattleDialogue_ArmEvent(sBattleAttackerSide, 2U);
         }
     }
-    if ((s16) D_841951E8 > 0) {
-        if (M2C_FIELD(D_841951F8[D_841951BC], u8 *, 0x49A) != 0) {
-            if (func_800630C0(D_841951BF) != 0) {
-                BattleMoveState_CopyPartyStatToRecord(D_841951BD, M2C_FIELD(D_841951F8[D_841951BD], u8 *, 0xA), 1);
+    if ((s16) sBattleLastAppliedDamage > 0) {
+        if (M2C_FIELD(sBattleTeams[sBattleAttackerSide], u8 *, 0x49A) != 0) {
+            if (func_800630C0(sBattleCurrentMoveId) != 0) {
+                BattleMoveState_CopyPartyStatToRecord(sBattleDefenderSide, M2C_FIELD(sBattleTeams[sBattleDefenderSide], u8 *, 0xA), 1);
             } else {
-                BattleMoveState_CopyPartyStatToRecord(D_841951BD, M2C_FIELD(D_841951F8[D_841951BD], u8 *, 0xA), 4);
+                BattleMoveState_CopyPartyStatToRecord(sBattleDefenderSide, M2C_FIELD(sBattleTeams[sBattleDefenderSide], u8 *, 0xA), 4);
             }
         }
-        if (M2C_FIELD(D_841951F8[D_841951BD], u8 *, 0x49A) != 0) {
-            if (func_800630C0(D_841951BF) != 0) {
-                BattleMoveState_CopyPartyStatToRecord(D_841951BC, M2C_FIELD(D_841951F8[D_841951BC], u8 *, 0xA), 0);
+        if (M2C_FIELD(sBattleTeams[sBattleDefenderSide], u8 *, 0x49A) != 0) {
+            if (func_800630C0(sBattleCurrentMoveId) != 0) {
+                BattleMoveState_CopyPartyStatToRecord(sBattleAttackerSide, M2C_FIELD(sBattleTeams[sBattleAttackerSide], u8 *, 0xA), 0);
             } else {
-                BattleMoveState_CopyPartyStatToRecord(D_841951BC, M2C_FIELD(D_841951F8[D_841951BC], u8 *, 0xA), 3);
+                BattleMoveState_CopyPartyStatToRecord(sBattleAttackerSide, M2C_FIELD(sBattleTeams[sBattleAttackerSide], u8 *, 0xA), 3);
             }
         }
     }
-    func_84124604(D_841951BD, D_841951BF);
-    func_84136D40(2U);
-    BattleRecord_AdvanceWriteSlot();
-    func_84124A14(D_841951BD);
+    BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+    BattleSnapshot_BookmarkWriteSlot(2U);
+    BattleSnapshot_AdvanceWriteSlot();
+    BattleSnapshot_QueueSubstituteBreak(sBattleDefenderSide);
 }
 
-void func_84134DD8(u8 arg0);
-void func_84135034(u8 arg0, u8 arg1);
-void BattleAnim_Table_84186004_078(void) {
+void BattleSnapshot_SetCurrentMoveId(u8 arg0);
+void BattleSnapshot_SetCurrentAnimParams(u8 arg0, u8 arg1);
+void BattleCommand_EmitTripleKickAnim(void) {
     s32 temp_v1;
     u8 *temp_v0;
 
-    if ((*(u8 *)((u8 *)(D_84195208[D_841951BC]) + (0xF))) & 4) {
-        func_84134CBC(D_841951BC, 0U);
-        func_84134DD8(D_841951BF);
-        temp_v0 = D_84195208[D_841951BC];
+    if ((*(u8 *)((u8 *)(sBattleActiveMons[sBattleAttackerSide]) + (0xF))) & 4) {
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0U);
+        BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
+        temp_v0 = sBattleActiveMons[sBattleAttackerSide];
         temp_v1 = (*(s32 *)((u8 *)(temp_v0) + (0x4C)));
-        func_84135034((temp_v1 - (*(u8 *)((u8 *)(temp_v0) + (0x12)))) & 0xFF, (temp_v1 - 1) & 0xFF);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentAnimParams((temp_v1 - (*(u8 *)((u8 *)(temp_v0) + (0x12)))) & 0xFF, (temp_v1 - 1) & 0xFF);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-void func_84124798(u8);
+void BattleSnapshot_AppendCritOrOhkoMessage(u8);
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
 #define M2C_UNK s32
 #define M2C_UNK8 s8
@@ -4932,55 +4932,55 @@ void func_84124798(u8);
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-void func_84131174(void) {
+void BattleCommand_EmitMultiHitImpact(void) {
     s32 temp_v1;
     u8 *var_v0;
     u8 var_a2;
 
-    func_84136678(D_841951BD, -1);
-    func_84124798(D_841951BD);
-    var_v0 = D_84195208[D_841951BC];
+    BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+    BattleSnapshot_AppendCritOrOhkoMessage(sBattleDefenderSide);
+    var_v0 = sBattleActiveMons[sBattleAttackerSide];
     if (!(M2C_FIELD(var_v0, u8 *, 0xF) & 4)) {
-        func_841248DC(D_841951BD);
-        func_84135034(0U, 1U);
-        func_84136D40(1U);
+        BattleSnapshot_AppendEffectivenessMessage(sBattleDefenderSide);
+        BattleSnapshot_SetCurrentAnimParams(0U, 1U);
+        BattleSnapshot_BookmarkWriteSlot(1U);
     } else {
         var_a2 = M2C_FIELD(var_v0, u8 *, 0x12);
         if (var_a2 == 1) {
-            func_84136678(D_841951BD, -1);
-            if (D_841951BF != 0xFB) {
-                func_8004C594(1, M2C_FIELD(D_84195208[D_841951BC], s32 *, 0x4C));
-                func_84135B00(0x9CU);
+            BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
+            if (sBattleCurrentMoveId != 0xFB) {
+                func_8004C594(1, M2C_FIELD(sBattleActiveMons[sBattleAttackerSide], s32 *, 0x4C));
+                BattleSnapshot_AppendCurrentText(0x9CU);
             }
-            func_84124954(D_841951BD);
-            var_v0 = D_84195208[D_841951BC];
+            BattleSnapshot_AppendEndureOrBandMessage(sBattleDefenderSide);
+            var_v0 = sBattleActiveMons[sBattleAttackerSide];
             var_a2 = M2C_FIELD(var_v0, u8 *, 0x12);
         }
         temp_v1 = M2C_FIELD(var_v0, s32 *, 0x4C);
-        func_84135034((temp_v1 - var_a2) & 0xFF, (temp_v1 - 1) & 0xFF);
+        BattleSnapshot_SetCurrentAnimParams((temp_v1 - var_a2) & 0xFF, (temp_v1 - 1) & 0xFF);
     }
-    func_841249D8(D_841951BD);
-    func_84124A7C();
-    func_84136A9C(D_841951BD, -1, (s16) ((s16) D_841951E8 * -1), 2U);
-    func_84124604(D_841951BD, D_841951BF);
-    BattleRecord_AdvanceWriteSlot();
-    func_84124A14(D_841951BD);
+    BattleSnapshot_AppendSubstituteHitMessage(sBattleDefenderSide);
+    BattleSnapshot_UpdateCurrentHitResult();
+    BattleSnapshot_SetCurrentSideChange(sBattleDefenderSide, -1, (s16) ((s16) sBattleLastAppliedDamage * -1), 2U);
+    BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId);
+    BattleSnapshot_AdvanceWriteSlot();
+    BattleSnapshot_QueueSubstituteBreak(sBattleDefenderSide);
 }
 
-extern void func_84124798(u8);
-extern void func_84124604(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BD;
-void BattleAnim_Table_84186004_080(void) { func_84124798(D_841951BD); func_841248DC(D_841951BD); func_84124954(D_841951BD); func_841249D8(D_841951BD); if (D_84195208[D_841951BD][0x1B] == 0 || !(D_84195208[D_841951BD][0x10] & 0x10) || *(s16 *)&D_841951E8 < ((u16 *)D_84195200[D_841951BD])[0x13]) { func_84136678(D_841951BD, -1); switch (D_841951BF) { case 0x14: func_84135B00(0xA0); break; case 0x23: func_84135B00(0x72); break; case 0x53: func_84135B00(0xB7); break; case 0x80: func_84135B00(0x53); break; case 0xFA: func_84135B00(0xB7); break; } } func_84124A7C(); func_84136A9C(D_841951BD, -1, (s16)(-*(s16 *)&D_841951E8), 2); func_84124604(D_841951BD, D_841951BF); BattleRecord_AdvanceWriteSlot(); func_84124A14(D_841951BD); }
+extern void BattleSnapshot_AppendCritOrOhkoMessage(u8);
+extern void BattleSnapshot_BuildTargetHitHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleDefenderSide;
+void BattleCommand_EmitTrappingImpact(void) { BattleSnapshot_AppendCritOrOhkoMessage(sBattleDefenderSide); BattleSnapshot_AppendEffectivenessMessage(sBattleDefenderSide); BattleSnapshot_AppendEndureOrBandMessage(sBattleDefenderSide); BattleSnapshot_AppendSubstituteHitMessage(sBattleDefenderSide); if (sBattleActiveMons[sBattleDefenderSide][0x1B] == 0 || !(sBattleActiveMons[sBattleDefenderSide][0x10] & 0x10) || *(s16 *)&sBattleLastAppliedDamage < ((u16 *)sBattleActivePartyMons[sBattleDefenderSide])[0x13]) { BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1); switch (sBattleCurrentMoveId) { case 0x14: BattleSnapshot_AppendCurrentText(0xA0); break; case 0x23: BattleSnapshot_AppendCurrentText(0x72); break; case 0x53: BattleSnapshot_AppendCurrentText(0xB7); break; case 0x80: BattleSnapshot_AppendCurrentText(0x53); break; case 0xFA: BattleSnapshot_AppendCurrentText(0xB7); break; } } BattleSnapshot_UpdateCurrentHitResult(); BattleSnapshot_SetCurrentSideChange(sBattleDefenderSide, -1, (s16)(-*(s16 *)&sBattleLastAppliedDamage), 2); BattleSnapshot_BuildTargetHitHeader(sBattleDefenderSide, sBattleCurrentMoveId); BattleSnapshot_AdvanceWriteSlot(); BattleSnapshot_QueueSubstituteBreak(sBattleDefenderSide); }
 
-void BattleAnim_Table_84186004_081(void) {
+void BattleCommand_EmitSelfStatUpAnim(void) {
     u32 value;
 
-    if (D_841951D8 == 0) {
-        switch (D_841951BF) {
+    if (sBattleStatChangeResult == 0) {
+        switch (sBattleCurrentMoveId) {
         case 14:
         case 96:
         case 97:
@@ -4993,74 +4993,74 @@ void BattleAnim_Table_84186004_081(void) {
         case 133:
         case 151:
         case 159:
-            BattleAnim_Table_84186004_046();
+            BattleCommand_EmitStatUpMessage();
             break;
         default:
-            func_841366C4(D_841951BC, -1);
-            func_84134EC8(8);
-            value = D_841951D9;
+            BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
+            BattleSnapshot_OrPrevAnimFlags(8);
+            value = sBattleStatChangeParam;
             if (value & 0xF0) {
-                func_84126FA0(value & 0xF);
-                func_84135B40(144);
+                BattleText_BindStatName(value & 0xF);
+                BattleSnapshot_AppendPrevText(144);
             } else {
-                func_84126FA0(value & 0xF);
-                func_84135B40(143);
+                BattleText_BindStatName(value & 0xF);
+                BattleSnapshot_AppendPrevText(143);
             }
             break;
         }
     }
 }
 
-extern void func_84126FA0(u8);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951BD;
-void BattleAnim_Table_84186004_082(void) {
-    if (D_841951D8 == 0) {
-        func_84134CBC(D_841951BD, 0x42);
-        func_84136678(D_841951BD, -1);
+extern void BattleText_BindStatName(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleDefenderSide;
+void BattleCommand_EmitSecondaryStatDown(void) {
+    if (sBattleStatChangeResult == 0) {
+        BattleSnapshot_BuildCurrentHeader(sBattleDefenderSide, 0x42);
+        BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
         {
-            int status = D_841951D9;
+            int status = sBattleStatChangeParam;
             u8 low = status & 0xF;
             if (status & 0xF0) {
-                func_84126FA0(low);
-                func_84135B00(0x8E);
+                BattleText_BindStatName(low);
+                BattleSnapshot_AppendCurrentText(0x8E);
             } else {
-                func_84126FA0(low);
-                func_84135B00(0x8D);
+                BattleText_BindStatName(low);
+                BattleSnapshot_AppendCurrentText(0x8D);
             }
         }
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
 
-extern void (*D_84185EB0[])(void);
+extern void (*sBattleCommandHandlers[])(void);
 void BattleCommand_RunSequence(void) {
-    s32 command = D_84195198[0];
-    D_841951B8 = 0;
-    while (command < 254 && D_841951B8 < 27) {
-        D_84185EB0[command]();
-        D_841951B8++;
-        command = D_84195198[D_841951B8];
+    s32 command = sBattleCommandStream[0];
+    sBattleCommandCursor = 0;
+    while (command < 254 && sBattleCommandCursor < 27) {
+        sBattleCommandHandlers[command]();
+        sBattleCommandCursor++;
+        command = sBattleCommandStream[sBattleCommandCursor];
     }
 }
 
 void Battle_RunSideCommandSequence(u8 arg0) {
-    if (((u8 *)D_841951F8[arg0])[16] == 0) {
-        D_841951BC = arg0;
-        D_841951BD = 1 - arg0;
-        D_841951C5 = D_84195200[D_841951BC][1];
-        D_841951C6 = D_84195200[D_841951BD][1];
-        func_84124E44(D_841951BC);
-        func_8004C54C(42, func_800635E0(D_84195200[D_841951BD][1]));
-        D_841951D6 = 0;
-        func_84136D84();
+    if (((u8 *)sBattleTeams[arg0])[16] == 0) {
+        sBattleAttackerSide = arg0;
+        sBattleDefenderSide = 1 - arg0;
+        sBattleAttackerHeldItem = sBattleActivePartyMons[sBattleAttackerSide][1];
+        sBattleDefenderHeldItem = sBattleActivePartyMons[sBattleDefenderSide][1];
+        BattleText_BindActiveMonNames(sBattleAttackerSide);
+        func_8004C54C(42, Item_GetName(sBattleActivePartyMons[sBattleDefenderSide][1]));
+        sBattleTurnAborted = 0;
+        BattleSnapshot_ClearBookmarks();
         BattleTurn_CheckMoveStatus();
-        if (D_841951D6 == 0) {
+        if (sBattleTurnAborted == 0) {
             s32 aside; // PORT
-            func_841266C4();
+            BattleMove_PrepareActiveMoveStream();
             aside = PortRule_SubstituteSteps(1); // PORT: rule: moves' numbers
             BattleCommand_RunSequence();
             if (aside) PortRule_SubstituteSteps(0); // PORT: rule: moves' numbers
@@ -5068,61 +5068,61 @@ void Battle_RunSideCommandSequence(u8 arg0) {
     }
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern u8 D_841951D2;
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern u8 sBattleMoveFailed;
 
-void func_84131760(void) {
+void Battle_ProcessBerserkGene(void) {
     s32 i;
     s32 ret;
     u8 t;
 
     for (i = 0; i != 2; i++) {
-        if (D_84195200[i][1] == 152) {
-            D_84195200[i][1] = 0;
-            D_84195208[i][0xF] |= 0x80;
-            ret = func_84125080();
+        if (sBattleActivePartyMons[i][1] == 152) {
+            sBattleActivePartyMons[i][1] = 0;
+            sBattleActiveMons[i][0xF] |= 0x80;
+            ret = BattleRng_NextByte();
             t = i;
-            D_84195208[i][0x13] = (ret & 3) + 2;
-            D_841951D2 = 0;
-            D_841951D3 = 0;
+            sBattleActiveMons[i][0x13] = (ret & 3) + 2;
+            sBattleMoveFailed = 0;
+            sBattleSecondaryEffectBlocked = 0;
             BattleStats_ApplyGuardedStageChange(t, 0, 2, 0);
-            func_84136678(t, -1);
-            func_8004C54C(26, D_84195200[i] + 0x34);
-            func_8004C54C(42, func_8004C874(8, 151));
-            func_84135B00(151);
-            func_8004C54C(28, D_84195200[i] + 0x34);
-            func_84135B00(94);
-            func_84134CBC(t, 65);
-            BattleRecord_AdvanceWriteSlot();
+            BattleSnapshot_SetCurrentTextMeta(t, -1);
+            func_8004C54C(26, sBattleActivePartyMons[i] + 0x34);
+            func_8004C54C(42, Text_GetString(8, 151));
+            BattleSnapshot_AppendCurrentText(151);
+            func_8004C54C(28, sBattleActivePartyMons[i] + 0x34);
+            BattleSnapshot_AppendCurrentText(94);
+            BattleSnapshot_BuildCurrentHeader(t, 65);
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
 #include "color_adjustment.h"
-extern ColorAdjustment func_8003F5AC(u8 *);
+extern ColorAdjustment Model_ComputeNicknameColorVariant(u8 *);
 extern u16 Pokemon_GetDisplaySpecies(u8 *);
-extern void func_841567B8(u8, u8);
+extern void BattleCom_ClearSideTrackedFlag(u8, u8);
 extern void BattleMoveState_CopySelectedMoves(u8);
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
 void Battle_InitializeActivePokemon(u8 arg0, u8 arg1) {
-    u8 *base = (u8 *)D_841951F8[arg0];
-    u8 *rec = (u8 *)D_841951F8[arg0];
-    u8 *out = D_84195208[arg0];
+    u8 *base = (u8 *)sBattleTeams[arg0];
+    u8 *rec = (u8 *)sBattleTeams[arg0];
+    u8 *out = sBattleActiveMons[arg0];
     rec += (u32)arg1 * 0x58;
     rec += 0x18;
     base[0xA] = arg1;
-    D_84195200[arg0] = rec;
+    sBattleActivePartyMons[arg0] = rec;
     out[0] = rec[0];
     *(u16 *)(out + 0x2C) = Pokemon_GetDisplaySpecies(rec);
-    out[1] = func_8006397C(rec[0]);
-    out[2] = func_800639C0(rec[0]);
+    out[1] = Pokemon_GetType1(rec[0]);
+    out[2] = Pokemon_GetType2(rec[0]);
     _bcopy(rec + 2, out + 5, 4);
     _bcopy(rec + 0x18, out + 9, 4);
     *(u16 *)(out + 0x2E) = *(u16 *)(rec + 0x16);
@@ -5137,128 +5137,128 @@ void Battle_InitializeActivePokemon(u8 arg0, u8 arg1) {
     *(u16 *)(out + 0x42) = *(u16 *)(rec + 0x30);
     *(u16 *)(out + 0x44) = *(u16 *)(rec + 0x32);
     *(u16 *)(out + 0x48) = *(u16 *)(rec + 0x26);
-    *(ColorAdjustment *)(out + 0x50) = func_8003F5AC(rec);
+    *(ColorAdjustment *)(out + 0x50) = Model_ComputeNicknameColorVariant(rec);
     PortCheat_InitStats(arg0); // PORT: cheats Perfect stats / Opponent minimum stats (cheats_battle.c)
     if (rec[0x24] & 0x40) *(u16 *)(out + 0x40) >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
     if (rec[0x24] & 0x10) *(u16 *)(out + 0x3C) >>= 1;
-    func_841567B8(arg0, 1);
+    BattleCom_ClearSideTrackedFlag(arg0, 1);
     BattleMoveState_CopySelectedMoves(arg0);
-    func_8004C54C(0x19, func_8004B7A4(rec[0]));
+    func_8004C54C(0x19, Species_GetName(rec[0]));
     func_8004C54C(0x1A, (rec + 0x34));
-    { u8 **opponent = &D_84195200[1 - arg0]; /* PORT: the other side (was a 4-byte stride) */
-      func_8004C54C(0x1B, func_8004B7A4((*opponent)[0]));
+    { u8 **opponent = &sBattleActivePartyMons[1 - arg0]; /* PORT: the other side (was a 4-byte stride) */
+      func_8004C54C(0x1B, Species_GetName((*opponent)[0]));
       func_8004C54C(0x1C, (*opponent + 0x34)); }
-    func_84136A9C(arg0, -1, (s32)arg1, 4);
+    BattleSnapshot_SetCurrentSideChange(arg0, -1, (s32)arg1, 4);
 }
 
 extern void Battle_InitializeActivePokemon(u8, u8);
-void func_84131AB8(u8 arg0) {
-    Battle_InitializeActivePokemon(arg0, ((u8 *) D_841951F8[arg0])[0] - 4);
+void Battle_SwitchToSelectedPokemon(u8 arg0) {
+    Battle_InitializeActivePokemon(arg0, ((u8 *) sBattleTeams[arg0])[0] - 4);
 }
 
-extern u16 func_84126804(u8 arg0, u16 arg1);
-extern void func_84124E44(u8 arg0);
-extern s32 func_8412676C(u8 arg0, u8 arg1);
-extern u16 func_84126850(u8 arg0, u16 arg1);
-extern void func_84134CBC(u8, u8);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern u16 BattleMon_DeductHp(u8 arg0, u16 arg1);
+extern void BattleText_BindActiveMonNames(u8 arg0);
+extern s32 BattleMon_CalcClampedHpFractionLoss(u8 arg0, u8 arg1);
+extern u16 BattleMon_RestoreHp(u8 arg0, u16 arg1);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
 s32 Battle_ApplyResidualStatusDamage(u8 side) {
     u16 amount;
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) return 0;
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) return 0;
     PortCheat_CureStatus(side); // PORT: cheat Status always good (src/port/enhancements/cheats_battle.c)
-    func_84124E44(side);
-    if (D_84195200[side][36] & 8) {
-        func_84136678(side, -1);
-        func_84135B00(44);
-        if (D_84195208[side][17] & 1) {
-            D_84195208[side][20]++;
-            amount = (((unk_D_84195200 *)D_84195200[side])->unk_28 >> PortRule_ToxicShift(4)) * D_84195208[side][20]; // PORT: rule: damage from Toxic
-            func_84134CBC(side, 61);
+    BattleText_BindActiveMonNames(side);
+    if (sBattleActivePartyMons[side][36] & 8) {
+        BattleSnapshot_SetCurrentTextMeta(side, -1);
+        BattleSnapshot_AppendCurrentText(44);
+        if (sBattleActiveMons[side][17] & 1) {
+            sBattleActiveMons[side][20]++;
+            amount = (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_28 >> PortRule_ToxicShift(4)) * sBattleActiveMons[side][20]; // PORT: rule: damage from Toxic
+            BattleSnapshot_BuildCurrentHeader(side, 61);
         } else {
-            amount = func_8412676C(side, 3);
-            func_84134CBC(side, 60);
+            amount = BattleMon_CalcClampedHpFractionLoss(side, 3);
+            BattleSnapshot_BuildCurrentHeader(side, 60);
         }
-        amount = func_84126804(side, amount);
-        func_84136A9C(side, -1, (s16)-amount, 1);
-        BattleRecord_AdvanceWriteSlot();
-    } else if (D_84195200[side][36] & 16) {
-        func_84136678(side, -1);
-        func_84135B00(189);
-        amount = func_8412676C(side, PortRule_BurnShift(3)); // PORT: rule: damage from a burn
-        amount = func_84126804(side, amount);
-        func_84136A9C(side, -1, (s16)-amount, 1);
-        func_84134CBC(side, 62);
-        BattleRecord_AdvanceWriteSlot();
+        amount = BattleMon_DeductHp(side, amount);
+        BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-amount, 1);
+        BattleSnapshot_AdvanceWriteSlot();
+    } else if (sBattleActivePartyMons[side][36] & 16) {
+        BattleSnapshot_SetCurrentTextMeta(side, -1);
+        BattleSnapshot_AppendCurrentText(189);
+        amount = BattleMon_CalcClampedHpFractionLoss(side, PortRule_BurnShift(3)); // PORT: rule: damage from a burn
+        amount = BattleMon_DeductHp(side, amount);
+        BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-amount, 1);
+        BattleSnapshot_BuildCurrentHeader(side, 62);
+        BattleSnapshot_AdvanceWriteSlot();
     }
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) return 0;
-    if (D_84195208[side][16] & 128) {
-        amount = func_8412676C(side, 3);
-        amount = func_84126804(side, amount);
-        func_84136A9C(side, -1, (s16)-amount, 1);
-        amount = func_84126850(1 - side, amount);
-        func_84136A9C(1 - side, -1, (s16)amount, 1);
-        func_84136678(side, -1);
-        func_84135B00(187);
-        func_84134CBC(side, 63);
-        BattleRecord_AdvanceWriteSlot();
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) return 0;
+    if (sBattleActiveMons[side][16] & 128) {
+        amount = BattleMon_CalcClampedHpFractionLoss(side, 3);
+        amount = BattleMon_DeductHp(side, amount);
+        BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-amount, 1);
+        amount = BattleMon_RestoreHp(1 - side, amount);
+        BattleSnapshot_SetCurrentSideChange(1 - side, -1, (s16)amount, 1);
+        BattleSnapshot_SetCurrentTextMeta(side, -1);
+        BattleSnapshot_AppendCurrentText(187);
+        BattleSnapshot_BuildCurrentHeader(side, 63);
+        BattleSnapshot_AdvanceWriteSlot();
     }
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) return 0;
-    if (D_84195208[side][13] & 1) {
-        amount = func_8412676C(side, 2);
-        amount = func_84126804(side, amount);
-        func_84136A9C(side, -1, (s16)-amount, 1);
-        func_84136678(side, -1);
-        func_84135B00(31);
-        func_84134CBC(side, 64);
-        BattleRecord_AdvanceWriteSlot();
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) return 0;
+    if (sBattleActiveMons[side][13] & 1) {
+        amount = BattleMon_CalcClampedHpFractionLoss(side, 2);
+        amount = BattleMon_DeductHp(side, amount);
+        BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-amount, 1);
+        BattleSnapshot_SetCurrentTextMeta(side, -1);
+        BattleSnapshot_AppendCurrentText(31);
+        BattleSnapshot_BuildCurrentHeader(side, 64);
+        BattleSnapshot_AdvanceWriteSlot();
     }
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) return 0;
-    if (D_84195208[side][13] & 2) {
-        amount = func_8412676C(side, 2);
-        amount = func_84126804(side, amount);
-        func_84136A9C(side, -1, (s16)-amount, 1);
-        func_84136678(side, -1);
-        func_84135B00(139);
-        func_84134CBC(side, 67);
-        BattleRecord_AdvanceWriteSlot();
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) return 0;
+    if (sBattleActiveMons[side][13] & 2) {
+        amount = BattleMon_CalcClampedHpFractionLoss(side, 2);
+        amount = BattleMon_DeductHp(side, amount);
+        BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-amount, 1);
+        BattleSnapshot_SetCurrentTextMeta(side, -1);
+        BattleSnapshot_AppendCurrentText(139);
+        BattleSnapshot_BuildCurrentHeader(side, 67);
+        BattleSnapshot_AdvanceWriteSlot();
     }
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) return 0;
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) return 0;
     return 1;
 }
 
-extern s32 func_8412676C(u8, u8);
-extern u16 func_84126804(u8, u16);
+extern s32 BattleMon_CalcClampedHpFractionLoss(u8, u8);
+extern u16 BattleMon_DeductHp(u8, u16);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_84131EAC(u8 arg0) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void Battle_ApplySpikesDamage(u8 arg0) {
     u16 v0;
     s16 result;
 
     PortRule_PoisonedComesIn(arg0); // PORT: rule: Toxic after switching
-    if (((u8 *) D_841951F8[arg0])[0xB] & 1) {
-        if (func_84126390(arg0, 2) == 0) {
-            func_8004C54C(0x1A, D_84195200[arg0] + 0x34);
-            func_84136678(arg0, -1);
-            func_84135B00(0x71);
-            func_84134CBC(arg0, 0x46);
-            v0 = PortRule_SpikesDamage(arg0, func_8412676C(arg0, 3)); // PORT: rule: Spikes
-            result = -func_84126804(arg0, v0);
-            func_84136A9C(arg0, -1, result, 1);
-            BattleRecord_AdvanceWriteSlot();
+    if (((u8 *) sBattleTeams[arg0])[0xB] & 1) {
+        if (BattleMon_HasType(arg0, 2) == 0) {
+            func_8004C54C(0x1A, sBattleActivePartyMons[arg0] + 0x34);
+            BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+            BattleSnapshot_AppendCurrentText(0x71);
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x46);
+            v0 = PortRule_SpikesDamage(arg0, BattleMon_CalcClampedHpFractionLoss(arg0, 3)); // PORT: rule: Spikes
+            result = -BattleMon_DeductHp(arg0, v0);
+            BattleSnapshot_SetCurrentSideChange(arg0, -1, result, 1);
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
 u8 BattleMove_GetCurrentPriority(u8 side) {
-    u8 *table = D_8418545C;
-    s32 effect = func_80062D20(((u8 *)D_841951F8[side])[1]);
-    const u8 move = ((u8 *)D_841951F8[side])[1]; // PORT: rule: moves that go first or last, in the three returns
+    u8 *table = sMoveEffectPriorities;
+    s32 effect = Move_GetEffect(((u8 *)sBattleTeams[side])[1]);
+    const u8 move = ((u8 *)sBattleTeams[side])[1]; // PORT: rule: moves that go first or last, in the three returns
     if (move == 233) return PortRule_Priority(0, move); // PORT: rule
     while (table[0] != 255) {
         if (effect == table[0]) return PortRule_Priority(table[1], move); // PORT: rule
@@ -5268,7 +5268,7 @@ u8 BattleMove_GetCurrentPriority(u8 side) {
 }
 
 extern u8 BattleMove_GetCurrentPriority(u8);
-s32 func_8413202C(void) {
+s32 Battle_CompareMovePriority(void) {
     u8 first;
     s32 second;
 
@@ -5283,12 +5283,12 @@ s32 func_8413202C(void) {
     return 2;
 }
 
-s32 func_8413207C(void) {
+s32 Battle_CompareSpeedOrder(void) {
     Port_EnhSpeedCompared(); // PORT: Speed orders the turn: speed estimates (src/port/enhancements/battle_cards.c)
-    u16 y = ((unk_D_84195208 *)D_84195208[0])->unk_40;
-    u16 x = ((unk_D_84195208 *)D_84195208[1])->unk_40;
+    u16 y = ((unk_D_84195208 *)sBattleActiveMons[0])->unk_40;
+    u16 x = ((unk_D_84195208 *)sBattleActiveMons[1])->unk_40;
     if (y == x) {
-        if (func_84125080() < 0x80) {
+        if (BattleRng_NextByte() < 0x80) {
             return 1;
         }
         return 2;
@@ -5299,47 +5299,47 @@ s32 func_8413207C(void) {
     return 2;
 }
 
-extern u8 func_80063690(u8);
-extern u8 func_80063660(u8);
+extern u8 Item_GetEffectParam(u8);
+extern u8 Item_GetEffect(u8);
 s32 Battle_SelectTurnOrder(void) {
     s32 quick[2];
     s32 action;
     u8 chance;
     const s32 invalidAction = 255;
-    action = ((u8 *)D_841951F8[0])[0];
+    action = ((u8 *)sBattleTeams[0])[0];
     if (!(action < 4 || invalidAction == action)) {
-        action = ((u8 *)D_841951F8[1])[0];
+        action = ((u8 *)sBattleTeams[1])[0];
         if (!(action < 4 || invalidAction == action)) return 5;
         return 3;
     }
-    action = ((u8 *)D_841951F8[1])[0];
+    action = ((u8 *)sBattleTeams[1])[0];
     if (!(action < 4 || invalidAction == action)) return 4;
-    // PORT: the N64 returns func_8413202C's result (still in v0) when it is not 0, 1 or 2; C falls off the end
-    action = func_8413202C();
+    // PORT: the N64 returns Battle_CompareMovePriority's result (still in v0) when it is not 0, 1 or 2; C falls off the end
+    action = Battle_CompareMovePriority();
     switch (action) {
     case 0:
-        quick[0] = func_80063660(D_84195200[0][1]) == 74;
-        quick[1] = func_80063660(((u8 *)D_84195204)[1]) == 74;
-        if (func_84125080() & 1) {
+        quick[0] = Item_GetEffect(sBattleActivePartyMons[0][1]) == 74;
+        quick[1] = Item_GetEffect(((u8 *)sBattleActivePartyMon1)[1]) == 74;
+        if (BattleRng_NextByte() & 1) {
             if (quick[0]) {
-                chance = func_80063690(D_84195200[0][1]);
-                if (func_84125080() < chance) return 1;
+                chance = Item_GetEffectParam(sBattleActivePartyMons[0][1]);
+                if (BattleRng_NextByte() < chance) return 1;
             }
             if (quick[1]) {
-                chance = func_80063690(((u8 *)D_84195204)[1]);
-                if (func_84125080() < chance) return 2;
+                chance = Item_GetEffectParam(((u8 *)sBattleActivePartyMon1)[1]);
+                if (BattleRng_NextByte() < chance) return 2;
             }
-            return func_8413207C();
+            return Battle_CompareSpeedOrder();
         } else {
             if (quick[1]) {
-                chance = func_80063690(((u8 *)D_84195204)[1]);
-                if (func_84125080() < chance) return 2;
+                chance = Item_GetEffectParam(((u8 *)sBattleActivePartyMon1)[1]);
+                if (BattleRng_NextByte() < chance) return 2;
             }
             if (quick[0]) {
-                chance = func_80063690(D_84195200[0][1]);
-                if (func_84125080() < chance) return 1;
+                chance = Item_GetEffectParam(sBattleActivePartyMons[0][1]);
+                if (BattleRng_NextByte() < chance) return 1;
             }
-            return func_8413207C();
+            return Battle_CompareSpeedOrder();
         }
     case 1: return 1;
     case 2: return 2;
@@ -5348,67 +5348,67 @@ s32 Battle_SelectTurnOrder(void) {
 }
 
 extern void Battle_ResolveOpponentFaint(u8);
-void func_84132300(void) {
-    if ((*(u16 *)((u8 *)(*D_84195200) + (0x26))) == 0) {
+void Battle_CheckActiveFaints(void) {
+    if ((*(u16 *)((u8 *)(*sBattleActivePartyMons) + (0x26))) == 0) {
         Battle_ResolveOpponentFaint(1);
     }
-    if ((*(u16 *)((u8 *)(D_84195204) + (0x26))) == 0) {
+    if ((*(u16 *)((u8 *)(sBattleActivePartyMon1) + (0x26))) == 0) {
         Battle_ResolveOpponentFaint(0);
     }
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-extern u8 D_841951BC;
-extern u8 D_841951BD;
-extern u8 D_841951D2;
-extern u8 D_841951E4;
-extern u8 D_841951E5;
+extern u8 sBattleAttackerSide;
+extern u8 sBattleDefenderSide;
+extern u8 sBattleMoveFailed;
+extern u8 sBattleDisplayCritResult;
+extern u8 sBattleDisplayEffectiveness;
 void Battle_ResolveFutureSight(void) {
     s32 side;
     s32 other;
     u8 saved;
     for (side = 0; side < 2; side++) {
-        if (D_84195208[side][26] != 0) {
-            D_84195208[side][26]--;
-            if (D_84195208[side][26] == 1) {
-                D_841951BC = side;
+        if (sBattleActiveMons[side][26] != 0) {
+            sBattleActiveMons[side][26]--;
+            if (sBattleActiveMons[side][26] == 1) {
+                sBattleAttackerSide = side;
                 other = 1 - side;
-                D_841951BD = other;
-                if (*(u16 *)(D_84195200[D_841951BD] + 38) > 0) {
+                sBattleDefenderSide = other;
+                if (*(u16 *)(sBattleActivePartyMons[sBattleDefenderSide] + 38) > 0) {
                     // PORT: Focus Band / Future Sight fix (hippodrome-utils game_specific/2/FOCUS_BAND_FUTURE_SIGHT_FIX):
                     // the original keeps the held-item cache of the turn's last move, so the Focus Band check reads
                     // that move's defender's item. Reload it from the active rows for this hit, as
                     // Battle_RunSideCommandSequence does, and put the old cache back afterwards.
                     s32 fixItems = Port_Enh_FocusBandFutureSightFixEnabled();
-                    u8 savedAtkItem = D_841951C5;
-                    u8 savedDefItem = D_841951C6;
+                    u8 savedAtkItem = sBattleAttackerHeldItem;
+                    u8 savedDefItem = sBattleDefenderHeldItem;
                     if (fixItems) {
-                        D_841951C5 = D_84195200[D_841951BC][1];
-                        D_841951C6 = D_84195200[D_841951BD][1];
-                        func_8004C54C(42, func_800635E0(D_841951C6));
+                        sBattleAttackerHeldItem = sBattleActivePartyMons[sBattleAttackerSide][1];
+                        sBattleDefenderHeldItem = sBattleActivePartyMons[sBattleDefenderSide][1];
+                        func_8004C54C(42, Item_GetName(sBattleDefenderHeldItem));
                     }
-                    saved = ((u8 *)D_841951F8[side])[1];
-                    ((u8 *)D_841951F8[side])[1] = 248;
-                    func_8004C54C(28, (D_84195200[D_841951BD] + 52));
-                    func_841266C4();
-                    D_841951D2 = 0;
-                    D_841951D5 = 10;
-                    D_841951E5 = 10;
-                    D_841951E4 = 0;
-                    D_841951E6 = 0;
-                    D_841951E7 = 0;
-                    D_841951E8 = 0;
+                    saved = ((u8 *)sBattleTeams[side])[1];
+                    ((u8 *)sBattleTeams[side])[1] = 248;
+                    func_8004C54C(28, (sBattleActivePartyMons[sBattleDefenderSide] + 52));
+                    BattleMove_PrepareActiveMoveStream();
+                    sBattleMoveFailed = 0;
+                    sBattleTypeModifier = 10;
+                    sBattleDisplayEffectiveness = 10;
+                    sBattleDisplayCritResult = 0;
+                    sBattleSubstituteHitState = 0;
+                    sBattleSurvivalTrigger = 0;
+                    sBattleLastAppliedDamage = 0;
                     D_841951EA = 0;
-                    func_84136D84();
+                    BattleSnapshot_ClearBookmarks();
                     BattleCommand_RunSequence();
-                    func_84136720(2, other, -1);
-                    func_84135B8C(2, 129);
-                    D_841951C8 = 0;
-                    ((u8 *)D_841951F8[side])[1] = saved;
+                    BattleSnapshot_SetBookmarkedTextMeta(2, other, -1);
+                    BattleSnapshot_AppendBookmarkedText(2, 129);
+                    sBattleCurrentDamage = 0;
+                    ((u8 *)sBattleTeams[side])[1] = saved;
                     if (fixItems) { // PORT: Focus Band / Future Sight fix, see above
-                        D_841951C5 = savedAtkItem;
-                        D_841951C6 = savedDefItem;
-                        func_8004C54C(42, func_800635E0(savedDefItem));
+                        sBattleAttackerHeldItem = savedAtkItem;
+                        sBattleDefenderHeldItem = savedDefItem;
+                        func_8004C54C(42, Item_GetName(savedDefItem));
                     }
                 }
             }
@@ -5416,139 +5416,139 @@ void Battle_ResolveFutureSight(void) {
     }
 }
 
-extern s32 func_8412676C(u8, u8);
-extern u16 func_84126804(u8, u16);
+extern s32 BattleMon_CalcClampedHpFractionLoss(u8, u8);
+extern u16 BattleMon_DeductHp(u8, u16);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_841324EC(void) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void Battle_StepWeatherEffects(void) {
     s32 i;
-    if (((u8 *)D_841951F0)[0x9C4]) {
-        ((u8 *)D_841951F0)[0x9C5] = PortRule_WeatherTurnPasses(((u8 *)D_841951F0)[0x9C4], ((u8 *)D_841951F0)[0x9C5]); // PORT: rule: Sandstorm
-        if (((u8 *)D_841951F0)[0x9C5] > 0) {
-            func_84136678(0, -1);
-            switch (((u8 *)D_841951F0)[0x9C4]) {
-            case 1: func_84135B00(0x22); func_84134CBC(0, 0x32); break;
-            case 2: func_84135B00(0x3B); func_84134CBC(0, 0x31); break;
-            case 3: func_84135B00(0xB1); func_84134CBC(0, 0x30); break;
+    if (((u8 *)sBattleContext)[0x9C4]) {
+        ((u8 *)sBattleContext)[0x9C5] = PortRule_WeatherTurnPasses(((u8 *)sBattleContext)[0x9C4], ((u8 *)sBattleContext)[0x9C5]); // PORT: rule: Sandstorm
+        if (((u8 *)sBattleContext)[0x9C5] > 0) {
+            BattleSnapshot_SetCurrentTextMeta(0, -1);
+            switch (((u8 *)sBattleContext)[0x9C4]) {
+            case 1: BattleSnapshot_AppendCurrentText(0x22); BattleSnapshot_BuildCurrentHeader(0, 0x32); break;
+            case 2: BattleSnapshot_AppendCurrentText(0x3B); BattleSnapshot_BuildCurrentHeader(0, 0x31); break;
+            case 3: BattleSnapshot_AppendCurrentText(0xB1); BattleSnapshot_BuildCurrentHeader(0, 0x30); break;
             }
-            BattleRecord_AdvanceWriteSlot();
-            if (((u8 *)D_841951F0)[0x9C4] == 3) {
+            BattleSnapshot_AdvanceWriteSlot();
+            if (((u8 *)sBattleContext)[0x9C4] == 3) {
                 for (i = 0; i < 2; ++i) {
-                    if (!(D_84195208[i][0xF] & 0x20) && // PORT: rule: Sandstorm
-                        PortRule_SandstormHurts(func_84126390((u8)i, 5) == 0 && func_84126390((u8)i, 4) == 0 && func_84126390((u8)i, 9) == 0,
-                                                ((u8 *)D_841951F0)[0x9C5], i)) {
-                        func_84136A9C((u8)i, -1, (s16)(-func_84126804((u8)i, func_8412676C((u8)i, PortRule_SandstormShift(3)))), 1); // PORT: rule
-                        func_84136678((u8)i, -1);
-                        func_8004C54C(0x1A, D_84195200[i] + 0x34);
-                        func_84135B00(0xB3); func_84134CBC((u8)i, 0x48); BattleRecord_AdvanceWriteSlot();
+                    if (!(sBattleActiveMons[i][0xF] & 0x20) && // PORT: rule: Sandstorm
+                        PortRule_SandstormHurts(BattleMon_HasType((u8)i, 5) == 0 && BattleMon_HasType((u8)i, 4) == 0 && BattleMon_HasType((u8)i, 9) == 0,
+                                                ((u8 *)sBattleContext)[0x9C5], i)) {
+                        BattleSnapshot_SetCurrentSideChange((u8)i, -1, (s16)(-BattleMon_DeductHp((u8)i, BattleMon_CalcClampedHpFractionLoss((u8)i, PortRule_SandstormShift(3)))), 1); // PORT: rule
+                        BattleSnapshot_SetCurrentTextMeta((u8)i, -1);
+                        func_8004C54C(0x1A, sBattleActivePartyMons[i] + 0x34);
+                        BattleSnapshot_AppendCurrentText(0xB3); BattleSnapshot_BuildCurrentHeader((u8)i, 0x48); BattleSnapshot_AdvanceWriteSlot();
                     }
                 }
             }
         } else {
-            func_84136678(0, -1);
-            switch (((u8 *)D_841951F0)[0x9C4]) {
-            case 1: func_84135B00(0x21); func_84134CBC(0, 0x35); break;
-            case 2: func_84135B00(0x3A); func_84134CBC(0, 0x34); break;
-            case 3: func_84135B00(0xB0); func_84134CBC(0, 0x33); break;
+            BattleSnapshot_SetCurrentTextMeta(0, -1);
+            switch (((u8 *)sBattleContext)[0x9C4]) {
+            case 1: BattleSnapshot_AppendCurrentText(0x21); BattleSnapshot_BuildCurrentHeader(0, 0x35); break;
+            case 2: BattleSnapshot_AppendCurrentText(0x3A); BattleSnapshot_BuildCurrentHeader(0, 0x34); break;
+            case 3: BattleSnapshot_AppendCurrentText(0xB0); BattleSnapshot_BuildCurrentHeader(0, 0x33); break;
             }
-            BattleRecord_AdvanceWriteSlot(); ((u8 *)D_841951F0)[0x9C4] = 0;
+            BattleSnapshot_AdvanceWriteSlot(); ((u8 *)sBattleContext)[0x9C4] = 0;
         }
     }
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-extern s32 *func_80062CE0(u8);
-extern void func_84124E44(u8 arg0);
-extern s32 func_8412676C(u8 arg0, u8 arg1);
-extern u16 func_84126804(u8 arg0, u16 arg1);
-extern void func_84134CBC(u8, u8);
-extern void func_84135B00(u16);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
-extern void func_84136218(u8, u8);
-extern void func_84136678(u8, s16);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern s32 *Move_GetName(u8);
+extern void BattleText_BindActiveMonNames(u8 arg0);
+extern s32 BattleMon_CalcClampedHpFractionLoss(u8 arg0, u8 arg1);
+extern u16 BattleMon_DeductHp(u8 arg0, u16 arg1);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
+extern void BattleDialogue_ArmEvent(u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
 void Battle_ApplyTrappingDamage(void) {
     s32 i;
     u8 side;
     for (i = 0; i < 2; i++) {
-        if (D_84195208[i][27] > 0 && !(D_84195208[i][16] & 16)) {
+        if (sBattleActiveMons[i][27] > 0 && !(sBattleActiveMons[i][16] & 16)) {
             side = i;
-            func_84124E44(side);
-            func_84136678(side, -1);
-            func_8004C54C(30, func_80062CE0(D_84195208[i][28]));
-            D_84195208[i][27]--;
-            if (D_84195208[i][27] > 0 && !PortRule_TrapHurts()) continue; // PORT: rule: Wrap and similar moves
-            if (D_84195208[i][27] > 0) {
-            func_84136A9C(side, -1, (s16)-func_84126804(side, func_8412676C(side, PortRule_TrapDamageShift(4))), 1); // PORT: rule: Wrap and similar moves
-                func_84136218(side, 7);
-                func_841360C0(side, -1, 60, 7, 0);
-                func_84135B00(161);
-                switch (D_84195208[i][28]) {
-            case 250: func_84134CBC(side, 80); break;
-            case 83: func_84134CBC(side, 76); break;
-            case 128: func_84134CBC(side, 88); break;
-                default: func_84134CBC(side, 69); break;
+            BattleText_BindActiveMonNames(side);
+            BattleSnapshot_SetCurrentTextMeta(side, -1);
+            func_8004C54C(30, Move_GetName(sBattleActiveMons[i][28]));
+            sBattleActiveMons[i][27]--;
+            if (sBattleActiveMons[i][27] > 0 && !PortRule_TrapHurts()) continue; // PORT: rule: Wrap and similar moves
+            if (sBattleActiveMons[i][27] > 0) {
+            BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-BattleMon_DeductHp(side, BattleMon_CalcClampedHpFractionLoss(side, PortRule_TrapDamageShift(4))), 1); // PORT: rule: Wrap and similar moves
+                BattleDialogue_ArmEvent(side, 7);
+                BattleSnapshot_TryQueueCurrentDialogue(side, -1, 60, 7, 0);
+                BattleSnapshot_AppendCurrentText(161);
+                switch (sBattleActiveMons[i][28]) {
+            case 250: BattleSnapshot_BuildCurrentHeader(side, 80); break;
+            case 83: BattleSnapshot_BuildCurrentHeader(side, 76); break;
+            case 128: BattleSnapshot_BuildCurrentHeader(side, 88); break;
+                default: BattleSnapshot_BuildCurrentHeader(side, 69); break;
                 }
             } else {
-                func_84135B00(162);
-                func_84124594(side);
+                BattleSnapshot_AppendCurrentText(162);
+                BattleSnapshot_BuildUserActionFailHeader(side);
             }
-            BattleRecord_AdvanceWriteSlot();
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
 extern void func_8004C594(s32, s32);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void func_84136A9C(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_8413293C(void) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void Battle_StepPerishSongCounters(void) {
     s32 i;
     u8 id;
 
     for (i = 0; i != 2; i++) {
         id = i;
-        if (D_84195208[i][0xD] & 0x10) {
-            func_84136678(id, -1);
-            func_8004C54C(0x1A, (D_84195200[i] + 0x34));
-            D_84195208[i][0x17]--;
-            if (D_84195208[i][0x17] == 0) {
-                D_84195208[i][0xD] &= ~0x10;
-                func_8004C594(1, D_84195208[i][0x17]);
-                func_84135B00(0x28);
-                func_84136A9C(id, -1, -*(u16 *)(D_84195200[i] + 0x26), 1);
-                *(u16 *)(D_84195200[i] + 0x26) = 0;
-                func_84134CBC(id, 0x57);
+        if (sBattleActiveMons[i][0xD] & 0x10) {
+            BattleSnapshot_SetCurrentTextMeta(id, -1);
+            func_8004C54C(0x1A, (sBattleActivePartyMons[i] + 0x34));
+            sBattleActiveMons[i][0x17]--;
+            if (sBattleActiveMons[i][0x17] == 0) {
+                sBattleActiveMons[i][0xD] &= ~0x10;
+                func_8004C594(1, sBattleActiveMons[i][0x17]);
+                BattleSnapshot_AppendCurrentText(0x28);
+                BattleSnapshot_SetCurrentSideChange(id, -1, -*(u16 *)(sBattleActivePartyMons[i] + 0x26), 1);
+                *(u16 *)(sBattleActivePartyMons[i] + 0x26) = 0;
+                BattleSnapshot_BuildCurrentHeader(id, 0x57);
             } else {
-                func_8004C594(1, D_84195208[i][0x17]);
-                func_84135B00(0x28);
-                func_84134CBC(id, 0x49);
+                func_8004C594(1, sBattleActiveMons[i][0x17]);
+                BattleSnapshot_AppendCurrentText(0x28);
+                BattleSnapshot_BuildCurrentHeader(id, 0x49);
             }
-            BattleRecord_AdvanceWriteSlot();
+            BattleSnapshot_AdvanceWriteSlot();
         }
     }
 }
 
-/* mkdraft:func_84132A94 begin */
-extern u8 func_80063660(u8);
-extern s32 func_841267B4(u8, u8);
-extern u16 func_84126850(u8, u16);
-extern void func_84136A9C(u8, s16, s16, u8);
-extern void func_84136678(u8, s16);
+/* mkdraft:Battle_ProcessLeftoversHealing begin */
+extern u8 Item_GetEffect(u8);
+extern s32 BattleMon_CalcClampedHpFractionHeal(u8, u8);
+extern u16 BattleMon_RestoreHp(u8, u16);
+extern void BattleSnapshot_SetCurrentSideChange(u8, s16, s16, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
 // PORT: func_8004C54C is declared in port_types.h
-extern s32 *func_800635E0(u8);
-extern void func_84135B00(u16);
-extern void func_84134CBC(u8, u8);
-extern void BattleRecord_AdvanceWriteSlot(void);
+extern s32 *Item_GetName(u8);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
 
-void func_84132A94(void) {
+void Battle_ProcessLeftoversHealing(void) {
     s32 i;
     u8 player;
     s32 kind;
@@ -5557,52 +5557,52 @@ void func_84132A94(void) {
     for (i = 0; i < 2; i++) {
         s32 result;
 
-        result = func_80063660(D_84195200[i][1]);
+        result = Item_GetEffect(sBattleActivePartyMons[i][1]);
         if (kind != result) {
             continue;
         }
         player = i;
-        if (*(u16 *)(D_84195200[i] + 0x26) == *(u16 *)(D_84195200[i] + 0x28)) {
+        if (*(u16 *)(sBattleActivePartyMons[i] + 0x26) == *(u16 *)(sBattleActivePartyMons[i] + 0x28)) {
             continue;
         }
-        func_84136A9C(player, -1, (s16)func_84126850(player, (u16)func_841267B4(player, 4)), 1);
-        func_84136678(player, -1);
-        func_8004C54C(0x1C, (D_84195200[i] + 0x34));
-        func_8004C54C(0x2A, func_800635E0(D_84195200[i][1]));
-        func_84135B00(0x40);
-        func_84134CBC(player, 0x4A);
-        BattleRecord_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentSideChange(player, -1, (s16)BattleMon_RestoreHp(player, (u16)BattleMon_CalcClampedHpFractionHeal(player, 4)), 1);
+        BattleSnapshot_SetCurrentTextMeta(player, -1);
+        func_8004C54C(0x1C, (sBattleActivePartyMons[i] + 0x34));
+        func_8004C54C(0x2A, Item_GetName(sBattleActivePartyMons[i][1]));
+        BattleSnapshot_AppendCurrentText(0x40);
+        BattleSnapshot_BuildCurrentHeader(player, 0x4A);
+        BattleSnapshot_AdvanceWriteSlot();
     }
 }
-/* mkdraft:func_84132A94 end */
+/* mkdraft:Battle_ProcessLeftoversHealing end */
 
 // PORT: func_8004C54C is declared in port_types.h
-extern s32 * func_800635E0(u8);
-extern u8 func_80063660(u8);
-extern void func_84134CBC(u8, u8);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
+extern s32 * Item_GetName(u8);
+extern u8 Item_GetEffect(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
 void Battle_ProcessPpRestoringHeldItems(void) {
     s32 side;
     s32 slot;
     for (side = 0; side < 2; side++) {
-        if (func_80063660(D_84195200[side][1]) == 6) {
+        if (Item_GetEffect(sBattleActivePartyMons[side][1]) == 6) {
             for (slot = 0; slot < 4; slot = (u8)(slot + 1)) {
-                if (D_84195208[side][slot + 5] == 0) break;
-                if ((D_84195208[side][slot + 9] & 0x3F) == 0) {
-                    if (D_84195208[side][slot + 5] == 166) D_84195208[side][slot + 9] += 1;
-                    else D_84195208[side][slot + 9] += 5;
-                    if (D_84195200[side][slot + 2] == D_84195208[side][slot + 5] && !(D_84195208[side][17] & 8)) {
-                        if (D_84195208[side][slot + 5] == 166) D_84195200[side][slot + 24] += 1;
-                        else D_84195200[side][slot + 24] += 5;
+                if (sBattleActiveMons[side][slot + 5] == 0) break;
+                if ((sBattleActiveMons[side][slot + 9] & 0x3F) == 0) {
+                    if (sBattleActiveMons[side][slot + 5] == 166) sBattleActiveMons[side][slot + 9] += 1;
+                    else sBattleActiveMons[side][slot + 9] += 5;
+                    if (sBattleActivePartyMons[side][slot + 2] == sBattleActiveMons[side][slot + 5] && !(sBattleActiveMons[side][17] & 8)) {
+                        if (sBattleActiveMons[side][slot + 5] == 166) sBattleActivePartyMons[side][slot + 24] += 1;
+                        else sBattleActivePartyMons[side][slot + 24] += 5;
                     }
-                    func_84136678(side, -1);
-                    func_8004C54C(26, (D_84195200[side] + 52));
-                    func_8004C54C(42, func_800635E0(D_84195200[side][1]));
-                    func_84135B00(153);
-                    func_84134CBC(side, 77);
-                    BattleRecord_AdvanceWriteSlot();
-                    D_84195200[side][1] = 0;
+                    BattleSnapshot_SetCurrentTextMeta(side, -1);
+                    func_8004C54C(26, (sBattleActivePartyMons[side] + 52));
+                    func_8004C54C(42, Item_GetName(sBattleActivePartyMons[side][1]));
+                    BattleSnapshot_AppendCurrentText(153);
+                    BattleSnapshot_BuildCurrentHeader(side, 77);
+                    BattleSnapshot_AdvanceWriteSlot();
+                    sBattleActivePartyMons[side][1] = 0;
                 }
             }
         }
@@ -5610,25 +5610,25 @@ void Battle_ProcessPpRestoringHeldItems(void) {
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern void func_84136678(u8, s16);
-extern void func_84136B9C(u8 arg0, s16 arg1, u16 arg2);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_84132D44(void) {
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
+extern void BattleSnapshot_SetCurrentSideStatus(u8 arg0, s16 arg1, u16 arg2);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void Battle_RollFreezeThaw(void) {
     s32 count;
     s32 offset = 0;
     for (count = 0; count != 2; count++) {
-        if ((D_84195200[count][0x24] & 0x20) != 0) {
-            if (D_84195208[count][0x28] == 0) {
-                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, func_84125080(), PortRule_ThawChance(0x19)) < PortRule_ThawChance(0x19)) { // PORT: replay steering; rule: thawing out
-                    func_84136678(count, -1);
-                    func_8004C54C(0x1C, D_84195200[count] + 0x34);
-                    func_84136B9C(count, -1, 0);
-                    func_84135B00(0x77);
-                    func_84134CBC(count, 0x2C);
-                    BattleRecord_AdvanceWriteSlot();
-                    D_84195200[count][0x24] = 0;
+        if ((sBattleActivePartyMons[count][0x24] & 0x20) != 0) {
+            if (sBattleActiveMons[count][0x28] == 0) {
+                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, BattleRng_NextByte(), PortRule_ThawChance(0x19)) < PortRule_ThawChance(0x19)) { // PORT: replay steering; rule: thawing out
+                    BattleSnapshot_SetCurrentTextMeta(count, -1);
+                    func_8004C54C(0x1C, sBattleActivePartyMons[count] + 0x34);
+                    BattleSnapshot_SetCurrentSideStatus(count, -1, 0);
+                    BattleSnapshot_AppendCurrentText(0x77);
+                    BattleSnapshot_BuildCurrentHeader(count, 0x2C);
+                    BattleSnapshot_AdvanceWriteSlot();
+                    sBattleActivePartyMons[count][0x24] = 0;
                 }
             }
         }
@@ -5637,54 +5637,54 @@ void func_84132D44(void) {
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_84135B00(u16);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void BattleRecord_AdvanceWriteSlot(void);
-void func_84132E40(void) {
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+void Battle_StepSafeguardTimers(void) {
     s32 i;
 
     for (i = 0; i != 2; i++) {
-        if (((u8 *)D_841951F8[i])[0xB] & 4) {
-            ((u8 *)D_841951F8[i])[0xC]--;
-            if (((u8 *)D_841951F8[i])[0xC] == 0) {
-                ((u8 *)D_841951F8[i])[0xB] &= ~4;
-                func_84136678(i, -1);
-                func_8004C54C(0x1A, (D_84195200[i] + 0x34));
-                func_84135B00(0x59);
-                func_84124594(i);
-                BattleRecord_AdvanceWriteSlot();
+        if (((u8 *)sBattleTeams[i])[0xB] & 4) {
+            ((u8 *)sBattleTeams[i])[0xC]--;
+            if (((u8 *)sBattleTeams[i])[0xC] == 0) {
+                ((u8 *)sBattleTeams[i])[0xB] &= ~4;
+                BattleSnapshot_SetCurrentTextMeta(i, -1);
+                func_8004C54C(0x1A, (sBattleActivePartyMons[i] + 0x34));
+                BattleSnapshot_AppendCurrentText(0x59);
+                BattleSnapshot_BuildUserActionFailHeader(i);
+                BattleSnapshot_AdvanceWriteSlot();
             }
         }
     }
 }
 
-void func_84132F34(void) {
+void Battle_StepScreenTimers(void) {
     s32 i;
     u8 **record;
 
     if (!PortRule_ScreensRunOut()) return; // PORT: rule: Reflect and Light Screen
     for (i = 0; i < 2; i++) {
-        record = &D_841951F8[i];
+        record = &sBattleTeams[i];
         if ((*record)[0xB] & 8) {
             (*record)[0xD]--;
             if ((*record)[0xD] == 0) {
                 (*record)[0xB] &= ~8;
-                func_84136678(i, -1);
-                func_8004C54C(26, D_84195200[i] + 0x34);
-                func_84135B00(74);
-                func_84124594(i);
-                BattleRecord_AdvanceWriteSlot();
+                BattleSnapshot_SetCurrentTextMeta(i, -1);
+                func_8004C54C(26, sBattleActivePartyMons[i] + 0x34);
+                BattleSnapshot_AppendCurrentText(74);
+                BattleSnapshot_BuildUserActionFailHeader(i);
+                BattleSnapshot_AdvanceWriteSlot();
             }
         }
         if ((*record)[0xB] & 0x10) {
             (*record)[0xE]--;
             if ((*record)[0xE] == 0) {
                 (*record)[0xB] &= ~0x10;
-                func_84136678(i, -1);
-                func_8004C54C(26, D_84195200[i] + 0x34);
-                func_84135B00(155);
-                func_84124594(i);
-                BattleRecord_AdvanceWriteSlot();
+                BattleSnapshot_SetCurrentTextMeta(i, -1);
+                func_8004C54C(26, sBattleActivePartyMons[i] + 0x34);
+                BattleSnapshot_AppendCurrentText(155);
+                BattleSnapshot_BuildUserActionFailHeader(i);
+                BattleSnapshot_AdvanceWriteSlot();
             }
         }
     }
@@ -5693,117 +5693,117 @@ void func_84132F34(void) {
 void func_841330B4(void) {
 }
 
-extern s32 func_84125778(u8);
+extern s32 BattleItem_TryCureMajorStatus(u8);
 void Battle_ProcessLowHpHeldItems(void) {
     s32 i;
     u8 side;
     u8 **entry;
-    entry = D_84195200;
+    entry = sBattleActivePartyMons;
     i = 0;
     do {
         func_8004C54C(28, ((*entry) + 52));
-        func_8004C54C(42, func_800635E0((*entry)[1]));
-        if (func_80063660((*entry)[1]) == 1) {
+        func_8004C54C(42, Item_GetName((*entry)[1]));
+        if (Item_GetEffect((*entry)[1]) == 1) {
             if (*(u16 *)((*entry) + 38) < (*(u16 *)((*entry) + 40) >> 1)) {
                 side = i;
-                func_84136A9C(side, -1, (s16)func_84126850(side, (u16)func_80063690((*entry)[1])), 1);
-                func_84136678(side, -1);
-                func_84135B00(72);
-                func_84134CBC(side, 74);
-                BattleRecord_AdvanceWriteSlot();
-                if (func_8412517C((*entry)[1])) {
+                BattleSnapshot_SetCurrentSideChange(side, -1, (s16)BattleMon_RestoreHp(side, (u16)Item_GetEffectParam((*entry)[1])), 1);
+                BattleSnapshot_SetCurrentTextMeta(side, -1);
+                BattleSnapshot_AppendCurrentText(72);
+                BattleSnapshot_BuildCurrentHeader(side, 74);
+                BattleSnapshot_AdvanceWriteSlot();
+                if (BattleItem_IsConsumableHeldItem((*entry)[1])) {
                     (*entry)[1] = 0;
                 }
             }
         }
         side = i;
-        func_84125778(side);
-        func_841259D4(side);
+        BattleItem_TryCureMajorStatus(side);
+        BattleItem_TryCureConfusion(side);
         i++;
         entry++;
     } while (i < 2);
 }
 
-// Same code as func_84132E40 on D_84195208's records, with flag 0x10 at 0x11 and its
+// Same code as Battle_StepSafeguardTimers on sBattleActiveMons's records, with flag 0x10 at 0x11 and its
 // counter at 0x16; GS also ends the effect early when the low six bits of the byte at
-// 9 + record[4] are clear, and passes 0x1C to func_8004C54C and 0x31 to func_84135B00.
-void func_841331F8(void) {
+// 9 + record[4] are clear, and passes 0x1C to func_8004C54C and 0x31 to BattleSnapshot_AppendCurrentText.
+void Battle_StepEncoreTimers(void) {
     s32 i;
 
     for (i = 0; i != 2; i++) {
-        if (D_84195208[i][0x11] & 0x10) {
-            D_84195208[i][0x16]--;
+        if (sBattleActiveMons[i][0x11] & 0x10) {
+            sBattleActiveMons[i][0x16]--;
             // FAKE: adding the index before the record pointer orders the addu operands like
             // the original; diff score 10 without it.
-            if (D_84195208[i][0x16] == 0 || !((D_84195208[i][4] + D_84195208[i])[9] & 0x3F)) {
-                D_84195208[i][0x11] &= ~0x10;
-                func_84136678(i, -1);
-                func_8004C54C(0x1C, (D_84195200[i] + 0x34));
-                func_84135B00(0x31);
-                func_84124594(i);
-                BattleRecord_AdvanceWriteSlot();
+            if (sBattleActiveMons[i][0x16] == 0 || !((sBattleActiveMons[i][4] + sBattleActiveMons[i])[9] & 0x3F)) {
+                sBattleActiveMons[i][0x11] &= ~0x10;
+                BattleSnapshot_SetCurrentTextMeta(i, -1);
+                func_8004C54C(0x1C, (sBattleActivePartyMons[i] + 0x34));
+                BattleSnapshot_AppendCurrentText(0x31);
+                BattleSnapshot_BuildUserActionFailHeader(i);
+                BattleSnapshot_AdvanceWriteSlot();
             }
         }
     }
 }
 
-extern void func_84124E44(u8);
-extern s32 func_841270D8(u8, u8);
+extern void BattleText_BindActiveMonNames(u8);
+extern s32 BattleContext_RecordFaintOrder(u8, u8);
 extern void Battle_RunSideCommandSequence(u8);
-extern u8 func_80062D20(u8);
-extern void func_84134CBC(u8 arg0, u8 arg1);
-extern void func_84135B00(u16);
-extern s32 func_841360C0(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
-extern void func_84136678(u8 arg0, s16 arg1);
-extern void BattleRecord_AdvanceWriteSlot(void);
-s32 func_84133304(u8 arg0) {
+extern u8 Move_GetEffect(u8);
+extern void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 arg1);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4);
+extern void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+s32 Battle_TriggerPursuitOnSwitch(u8 arg0) {
     u8 other = 1 - arg0;
 
-    if (((unk_D_84195200 *)D_84195200[arg0])->unk_26 == 0) {
+    if (((unk_D_84195200 *)sBattleActivePartyMons[arg0])->unk_26 == 0) {
         return 1;
     }
-    if (func_80062D20(((u8 *)D_841951F8[other])[1]) == 0x80) {
+    if (Move_GetEffect(((u8 *)sBattleTeams[other])[1]) == 0x80) {
         Battle_RunSideCommandSequence(other);
-        ((u8 *)D_841951F8[other])[1] = 0;
-        if (((unk_D_84195200 *)D_84195200[arg0])->unk_26 == 0) {
-            func_841270D8(arg0, ((u8 *)D_841951F8[arg0])[0xA]);
-            func_84124E44(other);
-            func_841360C0(other, -1, 0x3C, 2, 0);
-            func_84124E44(arg0);
-            func_84136678(arg0, -1);
-            func_84135B00(0x6F);
-            func_84134CBC(arg0, 0x1C);
-            BattleRecord_AdvanceWriteSlot();
+        ((u8 *)sBattleTeams[other])[1] = 0;
+        if (((unk_D_84195200 *)sBattleActivePartyMons[arg0])->unk_26 == 0) {
+            BattleContext_RecordFaintOrder(arg0, ((u8 *)sBattleTeams[arg0])[0xA]);
+            BattleText_BindActiveMonNames(other);
+            BattleSnapshot_TryQueueCurrentDialogue(other, -1, 0x3C, 2, 0);
+            BattleText_BindActiveMonNames(arg0);
+            BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+            BattleSnapshot_AppendCurrentText(0x6F);
+            BattleSnapshot_BuildCurrentHeader(arg0, 0x1C);
+            BattleSnapshot_AdvanceWriteSlot();
             return 1;
         }
     }
     return 0;
 }
 
-void func_84133440(void) {
-    func_84132300();
+void Battle_ProcessEndOfTurnEffects(void) {
+    Battle_CheckActiveFaints();
     Battle_ResolveFutureSight();
-    func_84132300();
-    func_841324EC();
-    func_84132300();
+    Battle_CheckActiveFaints();
+    Battle_StepWeatherEffects();
+    Battle_CheckActiveFaints();
     if (PortRule_HurtsAtEndOfTurn()) { // PORT: rule: when status hurts: after Leftovers, the faster Pokémon first
         s32 first = PortRule_FasterSide();
-        func_84132A94();
+        Battle_ProcessLeftoversHealing();
         Battle_ApplyResidualStatusDamage(first);
         Battle_ApplyResidualStatusDamage(1 - first);
-        func_84132300();
+        Battle_CheckActiveFaints();
     }
     Battle_ApplyTrappingDamage();
-    func_84132300();
-    func_8413293C();
-    func_84132300();
-    if (!PortRule_HurtsAtEndOfTurn()) func_84132A94(); // PORT: rule: when status hurts
+    Battle_CheckActiveFaints();
+    Battle_StepPerishSongCounters();
+    Battle_CheckActiveFaints();
+    if (!PortRule_HurtsAtEndOfTurn()) Battle_ProcessLeftoversHealing(); // PORT: rule: when status hurts
     Battle_ProcessPpRestoringHeldItems();
-    func_84132D44();
-    func_84132E40();
-    func_84132F34();
+    Battle_RollFreezeThaw();
+    Battle_StepSafeguardTimers();
+    Battle_StepScreenTimers();
     Battle_ProcessLowHpHeldItems();
-    func_841331F8();
+    Battle_StepEncoreTimers();
 }
 
 // Selects a message and animation from opponent HP loss, with fainting overrides.
@@ -5813,18 +5813,18 @@ void Battle_QueueHpLossFeedback(u8 side) {
     u16 message;
     s32 opponent_side;
 
-    BattleRecord_AdvanceWriteSlot();
-    func_84133304(side);
+    BattleSnapshot_AdvanceWriteSlot();
+    Battle_TriggerPursuitOnSwitch(side);
     // PORT: Earl remarks on his next send-out only when this Pokémon leaves by his choice (not fainted)
-    Port_GlcExtra_NoteReturn(side, *(u16 *)(D_84195200[side] + 38) != 0);
-    func_84136678(side, -1);
-    func_8004C54C(25, func_8004B7A4(D_84195208[(unsigned int)side][0]));
-    func_8004C54C(26, (D_84195200[(unsigned int)side] + 52));
+    Port_GlcExtra_NoteReturn(side, *(u16 *)(sBattleActivePartyMons[side] + 38) != 0);
+    BattleSnapshot_SetCurrentTextMeta(side, -1);
+    func_8004C54C(25, Species_GetName(sBattleActiveMons[(unsigned int)side][0]));
+    func_8004C54C(26, (sBattleActivePartyMons[(unsigned int)side] + 52));
     opponent_side = 1 - side;
     hp_loss_percent =
-        (*(u16 *)(D_84195208[opponent_side] + 72) -
-         *(u16 *)(D_84195200[opponent_side] + 38)) *
-        100 / *(u16 *)(D_84195200[opponent_side] + 40);
+        (*(u16 *)(sBattleActiveMons[opponent_side] + 72) -
+         *(u16 *)(sBattleActivePartyMons[opponent_side] + 38)) *
+        100 / *(u16 *)(sBattleActivePartyMons[opponent_side] + 40);
     if (hp_loss_percent <= 0) {
         animation = 8;
         message = 20;
@@ -5838,32 +5838,32 @@ void Battle_QueueHpLossFeedback(u8 side) {
         animation = 11;
         message = 21;
     }
-    if (func_84127140(side)) {
-        if (*(u16 *)(D_84195200[(unsigned int)side] + 38) == 0) {
+    if (BattleDialogue_CanComSpeak(side)) {
+        if (*(u16 *)(sBattleActivePartyMons[(unsigned int)side] + 38) == 0) {
             animation = 20;
             message = 21;
         }
-        if (func_841360C0(side, -1, 60, 1, 0) == 0) {
-            func_84135C78(side, -1, 60, animation);
+        if (BattleSnapshot_TryQueueCurrentDialogue(side, -1, 60, 1, 0) == 0) {
+            BattleSnapshot_SetCurrentDialogue(side, -1, 60, animation);
         }
         goto finish;
     }
-    if (!func_84127140(opponent_side)) {
+    if (!BattleDialogue_CanComSpeak(opponent_side)) {
         goto finish;
     }
-    if (*(u16 *)(D_84195200[(unsigned int)side] + 38) != 0) {
+    if (*(u16 *)(sBattleActivePartyMons[(unsigned int)side] + 38) != 0) {
         goto finish;
     }
-    if (func_84126320(side) > 0) {
+    if (BattleParty_CountActiveSideAlive(side) > 0) {
         goto finish;
     }
-    func_84124E44(opponent_side);
-    func_84135C78(opponent_side, -1, 60, 19);
-    func_84124E44(side);
+    BattleText_BindActiveMonNames(opponent_side);
+    BattleSnapshot_SetCurrentDialogue(opponent_side, -1, 60, 19);
+    BattleText_BindActiveMonNames(side);
 finish:
-    func_84135B00(message);
-    func_84124C10(side);
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_AppendCurrentText(message);
+    BattleSnapshot_BuildSwitchOutHeader(side);
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
 void Battle_QueueSwitchInHpMessage(u8 arg0, s32 arg1, s32 arg2) {
@@ -5871,20 +5871,20 @@ void Battle_QueueSwitchInHpMessage(u8 arg0, s32 arg1, s32 arg2) {
     u16 animation;
     u16 message;
 
-    func_84136678(arg0, -1);
-    func_8004C54C(25, func_8004B7A4(D_84195208[arg0][0]));
-    func_8004C54C(26, (D_84195200[arg0] + 52));
-    if (((u8 *)D_841951F0)[2503]) {
+    BattleSnapshot_SetCurrentTextMeta(arg0, -1);
+    func_8004C54C(25, Species_GetName(sBattleActiveMons[arg0][0]));
+    func_8004C54C(26, (sBattleActivePartyMons[arg0] + 52));
+    if (((u8 *)sBattleContext)[2503]) {
         animation = 3;
         message = 22;
-        func_84134CBC(arg0, 34);
+        BattleSnapshot_BuildCurrentHeader(arg0, 34);
     } else {
-        *(u16 *)(D_84195208[1 - arg0] + 72) = *(u16 *)(D_84195200[1 - arg0] + 38);
-        if (*(u16 *)(D_84195208[arg0] + 72) == 0) {
-            *(u16 *)(D_84195208[arg0] + 72) = *(u16 *)(D_84195200[arg0] + 38);
+        *(u16 *)(sBattleActiveMons[1 - arg0] + 72) = *(u16 *)(sBattleActivePartyMons[1 - arg0] + 38);
+        if (*(u16 *)(sBattleActiveMons[arg0] + 72) == 0) {
+            *(u16 *)(sBattleActiveMons[arg0] + 72) = *(u16 *)(sBattleActivePartyMons[arg0] + 38);
         }
-        ratio = (*(u16 *)((D_84195200[1 - (arg0)]) + 38)) * 25 / (*(u16 *)((D_84195200[1 - (arg0)]) + 40) >> 2);
-        if (ratio >= 70 || (*(u16 *)((D_84195200[1 - (arg0)]) + 38)) == 0) {
+        ratio = (*(u16 *)((sBattleActivePartyMons[1 - (arg0)]) + 38)) * 25 / (*(u16 *)((sBattleActivePartyMons[1 - (arg0)]) + 40) >> 2);
+        if (ratio >= 70 || (*(u16 *)((sBattleActivePartyMons[1 - (arg0)]) + 38)) == 0) {
             animation = 4;
             message = 22;
         } else if (ratio >= 40) {
@@ -5897,170 +5897,170 @@ void Battle_QueueSwitchInHpMessage(u8 arg0, s32 arg1, s32 arg2) {
             animation = 7;
             message = 39;
         }
-        func_84124CC4(arg0, arg1, arg2);
+        BattleSnapshot_BuildSwitchInHeader(arg0, arg1, arg2);
     }
-    func_84135B00(message);
-    if (func_84127140(arg0)) {
-        func_84135C78(arg0, -1, 60, animation);
+    BattleSnapshot_AppendCurrentText(message);
+    if (BattleDialogue_CanComSpeak(arg0)) {
+        BattleSnapshot_SetCurrentDialogue(arg0, -1, 60, animation);
     }
-    BattleRecord_AdvanceWriteSlot();
+    BattleSnapshot_AdvanceWriteSlot();
 }
 
-void func_84133924(u8 arg0) {
+void Battle_ClearForcedSwitchMoveState(u8 arg0) {
     s32 offset;
     offset = arg0 << 2;
     offset = -offset;
-    D_84195208[arg0][0x26] = 0;
-    D_84195208[1 - arg0][0x26] = 0; // PORT: the other side (was D_8419520C + offset at a 4-byte stride)
-    D_84195208[1 - arg0][0x27] = 0;
-    D_84195208[arg0][0x1B] = 0;
-    ((u8 *)D_841951F8[arg0])[1] = 0;
+    sBattleActiveMons[arg0][0x26] = 0;
+    sBattleActiveMons[1 - arg0][0x26] = 0; // PORT: the other side (was sBattleActiveMon1 + offset at a 4-byte stride)
+    sBattleActiveMons[1 - arg0][0x27] = 0;
+    sBattleActiveMons[arg0][0x1B] = 0;
+    ((u8 *)sBattleTeams[arg0])[1] = 0;
 }
 
-extern void func_8412693C(u8);
-extern void func_84126994(u8);
+extern void BattleStats_ResetSideStages(u8);
+extern void BattleMon_ClearVolatileState(u8);
 extern void Battle_InitializeActivePokemon(u8, u8);
-extern void func_84133924(u8);
-void func_84133984(u8 arg0, u8 arg1) {
-    func_84133924(arg0);
+extern void Battle_ClearForcedSwitchMoveState(u8);
+void Battle_ApplyForcedSwitchIn(u8 arg0, u8 arg1) {
+    Battle_ClearForcedSwitchMoveState(arg0);
     Battle_InitializeActivePokemon(arg0, arg1);
-    func_84126994(arg0);
-    func_8412693C(arg0);
-    func_84126A64();
+    BattleMon_ClearVolatileState(arg0);
+    BattleStats_ResetSideStages(arg0);
+    BattleMon_ClearBothInfatuation();
 }
 
 extern void Battle_QueueSwitchInHpMessage(u8, s32, s32);
 extern void Battle_LoadMoveCommandStream(u8);
-extern void func_8412693C(u8 side);
-extern void func_84126994(u8 side);
-extern void func_84131AB8(u8 side);
-extern void func_84131EAC(u8 side);
+extern void BattleStats_ResetSideStages(u8 side);
+extern void BattleMon_ClearVolatileState(u8 side);
+extern void Battle_SwitchToSelectedPokemon(u8 side);
+extern void Battle_ApplySpikesDamage(u8 side);
 void Battle_RefreshSideAfterSwitch(u8 side) {
     s32 fainted;
-    D_84195208[side][16] &= ~0x40;
+    sBattleActiveMons[side][16] &= ~0x40;
     fainted = 0;
-    if (*(u16 *)(D_84195200[side] + 38) == 0) fainted = 1;
-    func_84131AB8(side);
-    func_8412693C(side);
+    if (*(u16 *)(sBattleActivePartyMons[side] + 38) == 0) fainted = 1;
+    Battle_SwitchToSelectedPokemon(side);
+    BattleStats_ResetSideStages(side);
     Battle_QueueSwitchInHpMessage(side, fainted, 0);
-    func_84126994(side);
-    func_84126A64();
-    ((u8 *)D_841951F8[side])[1] = 0;
-    D_84195208[side][38] = 0;
-    (D_84195208[1 - (side)])[38] = 0;
-    D_84195208[side][39] = 0;
-    D_841951D5 = 0;
+    BattleMon_ClearVolatileState(side);
+    BattleMon_ClearBothInfatuation();
+    ((u8 *)sBattleTeams[side])[1] = 0;
+    sBattleActiveMons[side][38] = 0;
+    (sBattleActiveMons[1 - (side)])[38] = 0;
+    sBattleActiveMons[side][39] = 0;
+    sBattleTypeModifier = 0;
     Battle_LoadMoveCommandStream(0);
-    func_84131EAC(side);
+    Battle_ApplySpikesDamage(side);
 }
 
-void func_84133ACC(u8 arg0) {
-    ((u8 *) D_841951F8[arg0])[0x10] = 1;
+void Battle_ExecuteManualSwitch(u8 arg0) {
+    ((u8 *) sBattleTeams[arg0])[0x10] = 1;
     Battle_QueueHpLossFeedback(arg0);
     Battle_RefreshSideAfterSwitch(arg0);
 }
 
 extern void func_841383B4(u8, u8, u8);
-extern void func_84131AB8(u8);
-extern void func_84125734(u8);
+extern void Battle_SwitchToSelectedPokemon(u8);
+extern void BattleStats_RecalculateSideStats(u8);
 extern void Battle_QueueSwitchInHpMessage(u8, s32, s32);
-extern void func_84131EAC(u8);
+extern void Battle_ApplySpikesDamage(u8);
 void Battle_ApplySwitchInState(u8 arg0) {
     s32 fainted;
     fainted = 0;
-    func_84137DB8();
+    BattleSnapshot_FlushAndWait();
     if (arg0) func_841383B4(12, 5, 1);
     else func_841383B4(5, 12, 1);
-    if (*(u16 *)(D_84195200[arg0] + 38) == 0) fainted = 1;
-    func_84131AB8(arg0);
-    func_84125734(arg0);
+    if (*(u16 *)(sBattleActivePartyMons[arg0] + 38) == 0) fainted = 1;
+    Battle_SwitchToSelectedPokemon(arg0);
+    BattleStats_RecalculateSideStats(arg0);
     Battle_QueueSwitchInHpMessage(arg0, fainted, 1);
-    ((u8 *)D_841951F8[arg0])[1] = 0;
-    D_84195208[arg0][38] = 0;
-    (D_84195208[1 - (arg0)])[38] = 0;
-    D_84195208[arg0][39] = 0;
-    D_841951D5 = 0;
-    func_84131EAC(arg0);
+    ((u8 *)sBattleTeams[arg0])[1] = 0;
+    sBattleActiveMons[arg0][38] = 0;
+    (sBattleActiveMons[1 - (arg0)])[38] = 0;
+    sBattleActiveMons[arg0][39] = 0;
+    sBattleTypeModifier = 0;
+    Battle_ApplySpikesDamage(arg0);
 }
 
-extern void func_8413D2E4(u8);
+extern void Battle_SignalBattleEnd(u8);
 extern void Battle_RefreshSideAfterSwitch(u8 side);
-extern void func_84124E44(u8 arg0);
-extern s32 func_84126320(u8 arg0);
-extern void func_84126994(u8 arg0);
-extern s32 func_841270D8(u8 arg0, u8 arg1);
+extern void BattleText_BindActiveMonNames(u8 arg0);
+extern s32 BattleParty_CountActiveSideAlive(u8 arg0);
+extern void BattleMon_ClearVolatileState(u8 arg0);
+extern s32 BattleContext_RecordFaintOrder(u8 arg0, u8 arg1);
 extern void Battle_QueueHpLossFeedback(u8);
-extern void func_84134CBC(u8, u8);
-extern void func_84135B00(u16);
-extern s32 func_841360C0(u8, s16, u16, u8, u8);
-extern void func_84136678(u8, s16);
+extern void BattleSnapshot_BuildCurrentHeader(u8, u8);
+extern void BattleSnapshot_AppendCurrentText(u16);
+extern s32 BattleSnapshot_TryQueueCurrentDialogue(u8, s16, u16, u8, u8);
+extern void BattleSnapshot_SetCurrentTextMeta(u8, s16);
 extern void func_841383B4(u8, u8, u8);
-extern u8 D_841951C3;
+extern u8 sBattleCurrentMoveEffect;
 void Battle_ResolveOpponentFaint(u8 side) {
     s32 remaining[2];
     u8 peer;
     peer = 1 - side;
-    D_84195208[side][0xF] &= 0xFFFB;
-    ((unk_D_84195208 *)D_84195208[peer])->unk_4C = 0;
-    func_84126994(peer);
-    func_841270D8(peer, ((u8 *)D_841951F8[peer])[0xA]);
-    func_84124E44(side);
-    func_841360C0(side, -1, 60, 2, 0);
-    func_84124E44(peer);
-    func_84136678(peer, -1);
-    func_84135B00(111);
-    func_84134CBC(peer, 28);
-    BattleRecord_AdvanceWriteSlot();
+    sBattleActiveMons[side][0xF] &= 0xFFFB;
+    ((unk_D_84195208 *)sBattleActiveMons[peer])->unk_4C = 0;
+    BattleMon_ClearVolatileState(peer);
+    BattleContext_RecordFaintOrder(peer, ((u8 *)sBattleTeams[peer])[0xA]);
+    BattleText_BindActiveMonNames(side);
+    BattleSnapshot_TryQueueCurrentDialogue(side, -1, 60, 2, 0);
+    BattleText_BindActiveMonNames(peer);
+    BattleSnapshot_SetCurrentTextMeta(peer, -1);
+    BattleSnapshot_AppendCurrentText(111);
+    BattleSnapshot_BuildCurrentHeader(peer, 28);
+    BattleSnapshot_AdvanceWriteSlot();
     Battle_QueueHpLossFeedback(peer);
-    remaining[peer] = func_84126320(peer) > 0;
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) {
-        D_84195208[peer][0xF] &= 0xFFFB;
-        ((unk_D_84195208 *)D_84195208[side])->unk_4C = 0;
-        func_84126994(side);
-        func_84124E44(side);
-        func_841270D8(side, ((u8 *)D_841951F8[side])[0xA]);
-        func_841360C0(peer, -1, 60, 2, 0);
-        func_84136678(side, -1);
-        func_84135B00(111);
-        func_84134CBC(side, 28);
-        BattleRecord_AdvanceWriteSlot();
+    remaining[peer] = BattleParty_CountActiveSideAlive(peer) > 0;
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) {
+        sBattleActiveMons[peer][0xF] &= 0xFFFB;
+        ((unk_D_84195208 *)sBattleActiveMons[side])->unk_4C = 0;
+        BattleMon_ClearVolatileState(side);
+        BattleText_BindActiveMonNames(side);
+        BattleContext_RecordFaintOrder(side, ((u8 *)sBattleTeams[side])[0xA]);
+        BattleSnapshot_TryQueueCurrentDialogue(peer, -1, 60, 2, 0);
+        BattleSnapshot_SetCurrentTextMeta(side, -1);
+        BattleSnapshot_AppendCurrentText(111);
+        BattleSnapshot_BuildCurrentHeader(side, 28);
+        BattleSnapshot_AdvanceWriteSlot();
         Battle_QueueHpLossFeedback(side);
-        func_84137DB8();
-        remaining[side] = func_84126320(side) > 0;
+        BattleSnapshot_FlushAndWait();
+        remaining[side] = BattleParty_CountActiveSideAlive(side) > 0;
         if (remaining[0] == 0 && remaining[1] == 0) {
-            func_8413D2E4(PortRule_BothFainted(D_841951C3, side)); // PORT: rule: both last Pokémon faint
+            Battle_SignalBattleEnd(PortRule_BothFainted(sBattleCurrentMoveEffect, side)); // PORT: rule: both last Pokémon faint
         } else if (remaining[0] == 0) {
-            func_8413D2E4(1);
+            Battle_SignalBattleEnd(1);
         } else if (remaining[1] == 0) {
-            func_8413D2E4(0);
+            Battle_SignalBattleEnd(0);
         }
         func_841383B4(5, 5, 0);
         Battle_RefreshSideAfterSwitch(side);
     } else {
         PortRule_LosesHp(-1, 1); // PORT: rule: both last Pokémon faint: this was one alone
-        func_84137DB8();
-        if (remaining[peer] == 0) func_8413D2E4(side);
-        if (D_84195200 != &D_84195200[side]) func_841383B4(5, 12, 0);
+        BattleSnapshot_FlushAndWait();
+        if (remaining[peer] == 0) Battle_SignalBattleEnd(side);
+        if (sBattleActivePartyMons != &sBattleActivePartyMons[side]) func_841383B4(5, 12, 0);
         else func_841383B4(12, 5, 0);
     }
     Battle_RefreshSideAfterSwitch(peer);
-    func_84137DB8();
+    BattleSnapshot_FlushAndWait();
 }
 
 extern void Battle_ResolveOpponentFaint(u8 side);
 extern void Battle_RunSideCommandSequence(u8 arg0);
 s32 Battle_ResolveSideAfterCommands(u8 side) {
     u8 peer;
-    D_84195208[side][0x11] &= 0xFFBF;
+    sBattleActiveMons[side][0x11] &= 0xFFBF;
     Battle_RunSideCommandSequence(side);
     peer = 1 - side;
-    D_84195208[peer][0xD] &= 0xFFDB;
-    D_84195208[peer][0x11] &= 0xFFBF;
-    if (((unk_D_84195200 *)D_84195200[peer])->unk_26 == 0) {
+    sBattleActiveMons[peer][0xD] &= 0xFFDB;
+    sBattleActiveMons[peer][0x11] &= 0xFFBF;
+    if (((unk_D_84195200 *)sBattleActivePartyMons[peer])->unk_26 == 0) {
         Battle_ResolveOpponentFaint(side);
         return 1;
     }
-    if (((unk_D_84195200 *)D_84195200[side])->unk_26 == 0) {
+    if (((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_26 == 0) {
         Battle_ResolveOpponentFaint(peer);
         return 1;
     }
@@ -6071,20 +6071,20 @@ s32 Battle_ResolveSideAfterCommands(u8 side) {
     return 0;
 }
 
-s32 func_84134018(u8 arg0) {
-    if (D_84195208[arg0][0x10] & 0x20) return 0;
-    D_84195208[arg0][0xF] &= 0xFFF7;
-    if (D_84195208[arg0][0xF] & 0x12) return 0;
-    if (D_84195208[arg0][0xD] & 0x40) return 0;
+s32 Battle_CanSelectTurnAction(u8 arg0) {
+    if (sBattleActiveMons[arg0][0x10] & 0x20) return 0;
+    sBattleActiveMons[arg0][0xF] &= 0xFFF7;
+    if (sBattleActiveMons[arg0][0xF] & 0x12) return 0;
+    if (sBattleActiveMons[arg0][0xD] & 0x40) return 0;
     if (PortRule_UserLockedIn(arg0)) return 0; // PORT: rule: Rage, Wrap and similar moves
     return 1;
 }
 
 // The engine asks for a side's action; for side 0 the turn's presentation is over and the command menu comes up.
-u8 func_84134098(u8 arg0) { u8 result; u16 index; if (arg0 == 0) Port_XcheckCommandStart(); /* PORT: battle cross-check, src/port/xcheck.c */ PortCheat_CureStatus(arg0); /* PORT: cheat Status always good (cheats_battle.c) */ result = 1; index = arg0 * 4; ((u8 *)D_841951F8[arg0])[0] = 0xFF; if (func_84134018(arg0)) { if (D_84195208[arg0][0xF] & 1) { D_84195208[arg0][0x18] = 0; D_84195208[arg0][0x19] = 0; D_84195208[arg0][0x1D] = 0; D_84195208[arg0][0x10] &= 0xFFBF; } } else { result = 0xC; D_84195208[arg0][0x18] = 0; D_84195208[arg0][0x19] = 0; D_84195208[arg0][0x1D] = 0; if (!PortRule_RageLocksIn()) /* PORT: rule: Rage */ D_84195208[arg0][0x10] &= 0xFFBF; } return result; }
+u8 Battle_GetTurnChoicePromptMode(u8 arg0) { u8 result; u16 index; if (arg0 == 0) Port_XcheckCommandStart(); /* PORT: battle cross-check, src/port/xcheck.c */ PortCheat_CureStatus(arg0); /* PORT: cheat Status always good (cheats_battle.c) */ result = 1; index = arg0 * 4; ((u8 *)sBattleTeams[arg0])[0] = 0xFF; if (Battle_CanSelectTurnAction(arg0)) { if (sBattleActiveMons[arg0][0xF] & 1) { sBattleActiveMons[arg0][0x18] = 0; sBattleActiveMons[arg0][0x19] = 0; sBattleActiveMons[arg0][0x1D] = 0; sBattleActiveMons[arg0][0x10] &= 0xFFBF; } } else { result = 0xC; sBattleActiveMons[arg0][0x18] = 0; sBattleActiveMons[arg0][0x19] = 0; sBattleActiveMons[arg0][0x1D] = 0; if (!PortRule_RageLocksIn()) /* PORT: rule: Rage */ sBattleActiveMons[arg0][0x10] &= 0xFFBF; } return result; }
 
-void func_84134170(u8 arg0) {
-    u8 **ptr = (u8 **)&D_841951F8[arg0];
+void Battle_ResetTeamTurnState(u8 arg0) {
+    u8 **ptr = (u8 **)&sBattleTeams[arg0];
     (*ptr)[0] = 0xFF;
     (*ptr)[1] = 0;
     (*ptr)[6] = 0;
@@ -6096,53 +6096,53 @@ void func_84134170(u8 arg0) {
     (*ptr)[0x10] = 0;
 }
 
-extern s32 func_8006A48C(void);
-void func_841341D8(void) {
+extern s32 BattleSetup_GetRules(void);
+void Battle_InitPartnerSplitFlags(void) {
     s32 i; s32 flag;
     for (i = 0; i < 2; i++) {
-        flag = ((u8 *)D_841951F8[i])[2] == 2;
-        if (flag != 0) flag = func_8006A48C() != 5;
-        ((u8 *)D_841951F8[i])[0x12] = flag;
+        flag = ((u8 *)sBattleTeams[i])[2] == 2;
+        if (flag != 0) flag = BattleSetup_GetRules() != 5;
+        ((u8 *)sBattleTeams[i])[0x12] = flag;
     }
 }
 
-void func_8413425C(void) {
+void Battle_InitializeBattleState(void) {
     u8 i;
 
-    Battle_SeedRandomByteBuffer(*(u32 *)((unk_D_8009DF70_1C *)D_841951F0)->unk_9D8); // PORT: typed (the seed osGetCount wrote)
-    func_841341D8();
-    ((u8 *)D_841951F0)[0x9C7] = 1;
-    ((u8 *)D_841951F0)[0x9C4] = 0;
-    ((u8 *)D_841951F0)[0x9C5] = 0;
-    ((u8 *)D_841951F0)[0x9C6] = 0;
-    // Mark every slot of the 12-byte table filled by func_841270D8 as empty (0xFF).
-    HAL_Memset((u8 *)D_841951F0 + 0x9C8, 0xFF, 12);
+    Battle_SeedRandomByteBuffer(*(u32 *)((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8); // PORT: typed (the seed osGetCount wrote)
+    Battle_InitPartnerSplitFlags();
+    ((u8 *)sBattleContext)[0x9C7] = 1;
+    ((u8 *)sBattleContext)[0x9C4] = 0;
+    ((u8 *)sBattleContext)[0x9C5] = 0;
+    ((u8 *)sBattleContext)[0x9C6] = 0;
+    // Mark every slot of the 12-byte table filled by BattleContext_RecordFaintOrder as empty (0xFF).
+    HAL_Memset((u8 *)sBattleContext + 0x9C8, 0xFF, 12);
     for (i = 0; i < 2; i++) {
-        func_84134170(i);
-        func_84126994(i);
-        D_84195208[i][0x12] = 0;
-        D_84195208[i][0x13] = 0;
-        D_84195208[i][0x14] = 0;
-        D_84195208[i][0x15] = 0;
-        D_84195208[i][0x16] = 0;
-        D_84195208[i][0x17] = 0;
-        D_84195208[i][0x18] = 0;
-        D_84195208[i][0x19] = 0;
-        D_84195208[i][0x1A] = 0;
-        *(u16 *)(D_84195208[i] + 0x48) = *(u16 *)(D_84195200[i] + 0x26);
-        func_8412693C(i);
+        Battle_ResetTeamTurnState(i);
+        BattleMon_ClearVolatileState(i);
+        sBattleActiveMons[i][0x12] = 0;
+        sBattleActiveMons[i][0x13] = 0;
+        sBattleActiveMons[i][0x14] = 0;
+        sBattleActiveMons[i][0x15] = 0;
+        sBattleActiveMons[i][0x16] = 0;
+        sBattleActiveMons[i][0x17] = 0;
+        sBattleActiveMons[i][0x18] = 0;
+        sBattleActiveMons[i][0x19] = 0;
+        sBattleActiveMons[i][0x1A] = 0;
+        *(u16 *)(sBattleActiveMons[i] + 0x48) = *(u16 *)(sBattleActivePartyMons[i] + 0x26);
+        BattleStats_ResetSideStages(i);
     }
-    if (((u8 *)D_841951F0)[0x9C3] == 0) {
-        func_84136A9C(0, -1, ((u8 *)D_841951F8[0])[0xA], 4);
+    if (((u8 *)sBattleContext)[0x9C3] == 0) {
+        BattleSnapshot_SetCurrentSideChange(0, -1, ((u8 *)sBattleTeams[0])[0xA], 4);
         Battle_QueueSwitchInHpMessage(0, 0, 0);
-        func_84136A9C(1, -1, ((u8 *)D_841951F8[1])[0xA], 4);
+        BattleSnapshot_SetCurrentSideChange(1, -1, ((u8 *)sBattleTeams[1])[0xA], 4);
         Battle_QueueSwitchInHpMessage(1, 0, 0);
     }
-    func_84126A64();
+    BattleMon_ClearBothInfatuation();
 }
 
 extern s32 Battle_ResolveSideAfterCommands(u8);
-void func_841343FC(void) {
+void Battle_ExecuteTurnActions(void) {
     u8 side;
     s32 result;
     s32 order = Battle_SelectTurnOrder();
@@ -6152,82 +6152,82 @@ void func_841343FC(void) {
     order = Port_ReplaySteer_Order(order); // PORT: a Showdown replay's logged turn order (src/port/replay_steer.c)
     switch (order) {
     case 1:
-        func_84134CBC(0, 91);
-        func_84136A9C(0, 5, 0, 6);
-        D_841951BE = 0;
+        BattleSnapshot_BuildCurrentHeader(0, 91);
+        BattleSnapshot_SetCurrentSideChange(0, 5, 0, 6);
+        sBattleFirstMoverSide = 0;
         result = Battle_ResolveSideAfterCommands(0);
-        func_84137DB8();
-        ((u8 *)D_841951F8[0])[6]++;
+        BattleSnapshot_FlushAndWait();
+        ((u8 *)sBattleTeams[0])[6]++;
         if (result == 0) {
-            func_84124BA0(1);
-            func_84136A9C(1, 5, 0, 6);
+            BattleSnapshot_BuildTurnStartHeader(1);
+            BattleSnapshot_SetCurrentSideChange(1, 5, 0, 6);
             Battle_ResolveSideAfterCommands(1);
-            func_84137DB8();
-            D_841951F8[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
+            BattleSnapshot_FlushAndWait();
+            sBattleTeams[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
         }
         break;
     case 2:
-        func_84134CBC(1, 91);
-        func_84136A9C(1, 5, 0, 6);
-        D_841951BE = 1;
+        BattleSnapshot_BuildCurrentHeader(1, 91);
+        BattleSnapshot_SetCurrentSideChange(1, 5, 0, 6);
+        sBattleFirstMoverSide = 1;
         result = Battle_ResolveSideAfterCommands(1);
-        func_84137DB8();
-        ((u8 *)D_841951F8[0])[6]++;
+        BattleSnapshot_FlushAndWait();
+        ((u8 *)sBattleTeams[0])[6]++;
         if (result == 0) {
-            func_84124BA0(0);
-            func_84136A9C(0, 5, 0, 6);
+            BattleSnapshot_BuildTurnStartHeader(0);
+            BattleSnapshot_SetCurrentSideChange(0, 5, 0, 6);
             Battle_ResolveSideAfterCommands(0);
-            func_84137DB8();
-            D_841951F8[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
+            BattleSnapshot_FlushAndWait();
+            sBattleTeams[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
         }
         break;
     case 3:
-        func_84134CBC(0, 91);
-        func_84136A9C(0, 5, 0, 6);
-        D_841951BE = 0;
-        func_84133ACC(0);
+        BattleSnapshot_BuildCurrentHeader(0, 91);
+        BattleSnapshot_SetCurrentSideChange(0, 5, 0, 6);
+        sBattleFirstMoverSide = 0;
+        Battle_ExecuteManualSwitch(0);
         result = Battle_ResolveSideAfterCommands(0);
-        func_84137DB8();
-        ((u8 *)D_841951F8[0])[6]++;
+        BattleSnapshot_FlushAndWait();
+        ((u8 *)sBattleTeams[0])[6]++;
         if (result == 0) {
-            func_84124BA0(1);
-            func_84136A9C(1, 5, 0, 6);
+            BattleSnapshot_BuildTurnStartHeader(1);
+            BattleSnapshot_SetCurrentSideChange(1, 5, 0, 6);
             Battle_ResolveSideAfterCommands(1);
-            func_84137DB8();
-            D_841951F8[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
+            BattleSnapshot_FlushAndWait();
+            sBattleTeams[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
         }
         break;
     case 4:
-        func_84134CBC(1, 91);
-        func_84136A9C(1, 5, 0, 6);
-        D_841951BE = 1;
-        func_84133ACC(1);
+        BattleSnapshot_BuildCurrentHeader(1, 91);
+        BattleSnapshot_SetCurrentSideChange(1, 5, 0, 6);
+        sBattleFirstMoverSide = 1;
+        Battle_ExecuteManualSwitch(1);
         result = Battle_ResolveSideAfterCommands(1);
-        func_84137DB8();
-        D_841951F8[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
+        BattleSnapshot_FlushAndWait();
+        sBattleTeams[1][6]++; /* PORT: was ((u8 *)D_841951FC[0])[6] */
         if (result == 0) {
-            func_84124BA0(0);
-            func_84136A9C(0, 5, 0, 6);
+            BattleSnapshot_BuildTurnStartHeader(0);
+            BattleSnapshot_SetCurrentSideChange(0, 5, 0, 6);
             Battle_ResolveSideAfterCommands(0);
-            func_84137DB8();
-            ((u8 *)D_841951F8[0])[6]++;
+            BattleSnapshot_FlushAndWait();
+            ((u8 *)sBattleTeams[0])[6]++;
         }
         break;
     case 5:
-        side = func_84125080() & 1;
-        func_84134CBC(side, 91);
-        func_84136A9C(side, 5, 0, 6);
-        func_84133ACC(side);
-        func_84137DB8();
-        ((u8 *)D_841951F8[side])[6]++;
-        func_84124BA0(1 - side);
-        func_84136A9C(1 - side, 5, 0, 6);
-        func_84133ACC(1 - side);
+        side = BattleRng_NextByte() & 1;
+        BattleSnapshot_BuildCurrentHeader(side, 91);
+        BattleSnapshot_SetCurrentSideChange(side, 5, 0, 6);
+        Battle_ExecuteManualSwitch(side);
+        BattleSnapshot_FlushAndWait();
+        ((u8 *)sBattleTeams[side])[6]++;
+        BattleSnapshot_BuildTurnStartHeader(1 - side);
+        BattleSnapshot_SetCurrentSideChange(1 - side, 5, 0, 6);
+        Battle_ExecuteManualSwitch(1 - side);
         Battle_ResolveSideAfterCommands(1 - side);
-        func_84137DB8();
-        ((u8 *)D_841951F8[1 - side])[6]++;
+        BattleSnapshot_FlushAndWait();
+        ((u8 *)sBattleTeams[1 - side])[6]++;
         Battle_ResolveSideAfterCommands(side);
-        func_84137DB8();
+        BattleSnapshot_FlushAndWait();
         break;
     }
 }

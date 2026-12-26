@@ -79,10 +79,10 @@ int Port_LangRomRead(uint32_t off, void* dst, size_t n);
 // pointed at the language ROM's
 void Port_LangRomPatchRomTable(int32_t* table, int count);
 // The announcer (the voice sample banks and sound fonts 5, 6, 8, and the comment lists) can come from any European
-// ROM the player provided, apart from the text. Before the audio tables are swapped to host order (14640.c): the
+// ROM the player provided, apart from the text. Before the audio tables are swapped to host order (libaudio/load.c): the
 // announcer's entries in the big-endian font and sample bank tables point at the chosen announcer
 void Port_LangRomPatchAudioTables(uint8_t* fontTable, uint8_t* sampleTable);
-// On the audio thread (14640.c): 1 when the announcer was switched, with the cartridge addresses and sizes of its
+// On the audio thread (libaudio/load.c): 1 when the announcer was switched, with the cartridge addresses and sizes of its
 // fonts and banks 5, 6, 8 (the loaded fonts are then read again)
 int Port_AnnouncerTakeSwitch(uint32_t* font, uint32_t* fontSize, uint32_t* bank, uint32_t* bankSize);
 // The Options' VOICE row (fragment22_14B090.c): the announcer languages provided (1: English alone), the current
@@ -111,7 +111,7 @@ const char* Port_GameTextString(const char* id);
 // current text language; any other text as it is. With the Japanese ROM's font the original draws, so it stays.
 const char* Port_DebugTextTranslate(const char* text);
 // The debug menu's strings (text file 0x42) that the US ROM leaves in romaji ("Ogawanoyu", "BAKKATSUKUN", "JYOTO") as
-// their port.csv translation in the current text language (4CC20.c func_8004C874); nullptr for any other string.
+// their port.csv translation in the current text language (4CC20.c Text_GetString); nullptr for any other string.
 const char* Port_DebugMenuTextOverride(int file, int index);
 
 // Whether the game's text is drawn in the Unicode glyphs (text_glyphs.h) rather than the game font: the Portuguese,
