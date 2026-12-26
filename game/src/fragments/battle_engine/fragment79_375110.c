@@ -4,8 +4,9 @@
 #include "36300.h"
 #include "BF50.h"
 
-
 extern Vec3f *Vec3f_Normalize(Vec3f *);
+
+/* Computes the normalized unit direction vector from arg1 to arg2, falling back to (0, 0, 1) if the points coincide. */
 Vec3f *ParticleMath_NormalizedDirection(Vec3f *arg0, Vec3f arg1, Vec3f arg2) {
     arg0->x = arg2.x - arg1.x;
     arg0->y = arg2.y - arg1.y;
@@ -20,77 +21,84 @@ Vec3f *ParticleMath_NormalizedDirection(Vec3f *arg0, Vec3f arg1, Vec3f arg2) {
     return arg0;
 }
 
-void BattleAnim_GetPointAlongCameraRay(u8 *arg0, f32 arg1) {
-    *(f32 *)(arg0 + 0) = arg1 * *(f32 *)(sBattleAnimCameraSnapshotPtr + 0x58) + *(f32 *)(sBattleAnimCameraSnapshotPtr + 0x40);
-    *(f32 *)(arg0 + 4) = arg1 * *(f32 *)(sBattleAnimCameraSnapshotPtr + 0x5C) + *(f32 *)(sBattleAnimCameraSnapshotPtr + 0x44);
-    *(f32 *)(arg0 + 8) = arg1 * *(f32 *)(sBattleAnimCameraSnapshotPtr + 0x60) + *(f32 *)(sBattleAnimCameraSnapshotPtr + 0x48);
+/* Computes the world-space point at distance arg1 along the cached camera look ray from the eye position. */
+void BattleAnim_GetPointAlongCameraRay(Vec3f *arg0, f32 arg1) {
+    arg0->x = sBattleAnimCameraSnapshotPtr->unk_40.x + (arg1 * sBattleAnimCameraSnapshotPtr->unk_58.x);
+    arg0->y = sBattleAnimCameraSnapshotPtr->unk_40.y + (arg1 * sBattleAnimCameraSnapshotPtr->unk_58.y);
+    arg0->z = sBattleAnimCameraSnapshotPtr->unk_40.z + (arg1 * sBattleAnimCameraSnapshotPtr->unk_58.z);
 }
 
-extern S1_unk_D_86002F34_00C *sBattleAnimCameraContext; // PORT: the particle camera (was u8 *)
 // PORT: MathUtil_Atan2s is declared by the port (merge)
-void BattleAnim_GetCameraEyeAngles(u8 *arg0, u8 *arg1) {
+
+/* Computes the elevation and horizontal rotationY angles from the camera look-at target toward the camera eye position. */
+void BattleAnim_GetCameraEyeAngles(s16 *arg0, s16 *arg1) {
     f32 x = sBattleAnimCameraContext->unk_60.eye.x - sBattleAnimCameraContext->unk_60.at.x;
     f32 y = sBattleAnimCameraContext->unk_60.eye.y - sBattleAnimCameraContext->unk_60.at.y;
     f32 z = sBattleAnimCameraContext->unk_60.eye.z - sBattleAnimCameraContext->unk_60.at.z;
-    *(s16 *)arg0 = MathUtil_Atan2s(sqrtf(x * x + z * z), y);
-    *(s16 *)arg1 = MathUtil_Atan2s(z, x);
+    *arg0 = MathUtil_Atan2s(sqrtf(x * x + z * z), y);
+    *arg1 = MathUtil_Atan2s(z, x);
 }
 
-void BattleAnim_GetCameraEyeRotationY(u8 *arg0) {
+/* Computes the horizontal rotationY angle from the camera look-at target toward the camera eye position. */
+void BattleAnim_GetCameraEyeRotationY(s16 *arg0) {
     f32 x = sBattleAnimCameraContext->unk_60.eye.x - sBattleAnimCameraContext->unk_60.at.x;
     f32 z = sBattleAnimCameraContext->unk_60.eye.z - sBattleAnimCameraContext->unk_60.at.z;
-    *(s16 *)arg0 = MathUtil_Atan2s(z, x);
+    *arg0 = MathUtil_Atan2s(z, x);
 }
 
-void BattleAnim_GetCameraLookAngles(u8 *arg0, u8 *arg1) {
+/* Computes the elevation and horizontal rotationY angles from the camera eye position toward the look-at target. */
+void BattleAnim_GetCameraLookAngles(s16 *arg0, s16 *arg1) {
     f32 x = sBattleAnimCameraContext->unk_60.at.x - sBattleAnimCameraContext->unk_60.eye.x;
     f32 y = sBattleAnimCameraContext->unk_60.at.y - sBattleAnimCameraContext->unk_60.eye.y;
     f32 z = sBattleAnimCameraContext->unk_60.at.z - sBattleAnimCameraContext->unk_60.eye.z;
-    *(s16 *)arg0 = MathUtil_Atan2s(sqrtf(x * x + z * z), y);
-    *(s16 *)arg1 = MathUtil_Atan2s(z, x);
+    *arg0 = MathUtil_Atan2s(sqrtf(x * x + z * z), y);
+    *arg1 = MathUtil_Atan2s(z, x);
 }
 
-void BattleAnim_GetCameraLookRotationY(u8 *arg0) {
+/* Computes the horizontal rotationY angle from the camera eye position toward the look-at target. */
+void BattleAnim_GetCameraLookRotationY(s16 *arg0) {
     f32 x = sBattleAnimCameraContext->unk_60.at.x - sBattleAnimCameraContext->unk_60.eye.x;
     f32 z = sBattleAnimCameraContext->unk_60.at.z - sBattleAnimCameraContext->unk_60.eye.z;
-    *(s16 *)arg0 = MathUtil_Atan2s(z, x);
+    *arg0 = MathUtil_Atan2s(z, x);
 }
 
-void BattleAnim_GetCachedEyeAngles(u8 *arg0, u8 *arg1) {
-    *(s16 *)arg0 = *(s16 *)(sBattleAnimCameraSnapshotPtr + 0x76);
-    *(s16 *)arg1 = *(s16 *)(sBattleAnimCameraSnapshotPtr + 0x78);
+/* Outputs the cached target-to-eye elevation and horizontal rotationY angles from sBattleAnimCameraSnapshotPtr. */
+void BattleAnim_GetCachedEyeAngles(s16 *arg0, s16 *arg1) {
+    *arg0 = sBattleAnimCameraSnapshotPtr->unk_76;
+    *arg1 = sBattleAnimCameraSnapshotPtr->unk_78;
 }
 
-void BattleAnim_GetCachedEyeRotationY(u8 *arg0) {
-    *(s16 *)arg0 = *(s16 *)(sBattleAnimCameraSnapshotPtr + 0x78);
+/* Outputs the cached target-to-eye horizontal rotationY angle from sBattleAnimCameraSnapshotPtr. */
+void BattleAnim_GetCachedEyeRotationY(s16 *arg0) {
+    *arg0 = sBattleAnimCameraSnapshotPtr->unk_78;
 }
 
-void BattleAnim_GetCachedLookAngles(u8 *arg0, u8 *arg1) {
-    *(s16 *)arg0 = *(s16 *)(*(u8 **)&sBattleAnimCameraSnapshotPtr + 0x70);
-    *(s16 *)arg1 = *(s16 *)(*(u8 **)&sBattleAnimCameraSnapshotPtr + 0x72);
+/* Outputs the cached eye-to-target elevation and horizontal rotationY angles from sBattleAnimCameraSnapshotPtr. */
+void BattleAnim_GetCachedLookAngles(s16 *arg0, s16 *arg1) {
+    *arg0 = sBattleAnimCameraSnapshotPtr->unk_70;
+    *arg1 = sBattleAnimCameraSnapshotPtr->unk_72;
 }
 
-void BattleAnim_GetCachedLookRotationY(u8 *arg0) {
-    *(s16 *)arg0 = *(s16 *)(sBattleAnimCameraSnapshotPtr + 0x72);
+/* Outputs the cached eye-to-target horizontal rotationY angle from sBattleAnimCameraSnapshotPtr. */
+void BattleAnim_GetCachedLookRotationY(s16 *arg0) {
+    *arg0 = sBattleAnimCameraSnapshotPtr->unk_72;
 }
 
-
+/* Snapshots the active battle camera's view matrix, eye, target, look/eye angles, and normalized look/eye directions into sBattleAnimCameraSnapshot. */
 void BattleAnim_UpdateCamera(S1_unk_D_86002F34_00C *arg0) { // PORT: a camera node (was u8 *)
-    u8 *var_s0;
+    unk_D_84190098 *var_s0;
 
     sBattleAnimCameraContext = arg0;
-    sBattleAnimCameraSnapshotPtr = sBattleAnimCameraSnapshot;
-    MtxF_Copy((u32 *)sBattleAnimCameraSnapshotPtr, (u32 *)&arg0->unk_60.mtxf); // PORT: typed (N64 +100)
-    ParticleMath_CopyVec3f((f32 *)(sBattleAnimCameraSnapshotPtr + 64), &arg0->unk_60.eye.x); // PORT: typed (N64 +168)
-    ParticleMath_CopyVec3f((f32 *)(sBattleAnimCameraSnapshotPtr + 76), &arg0->unk_60.at.x); // PORT: typed (N64 +180)
+    sBattleAnimCameraSnapshotPtr = &sBattleAnimCameraSnapshot;
+    MtxF_Copy(&sBattleAnimCameraSnapshotPtr->unk_00, &arg0->unk_60.mtxf); // PORT: typed (N64 +100)
+    ParticleMath_CopyVec3f(&sBattleAnimCameraSnapshotPtr->unk_40.x, &arg0->unk_60.eye.x); // PORT: typed (N64 +168)
+    ParticleMath_CopyVec3f(&sBattleAnimCameraSnapshotPtr->unk_4C.x, &arg0->unk_60.at.x); // PORT: typed (N64 +180)
     var_s0 = sBattleAnimCameraSnapshotPtr;
-    BattleAnim_GetCameraLookAngles(var_s0 + 112, var_s0 + 114);
+    BattleAnim_GetCameraLookAngles(&var_s0->unk_70, &var_s0->unk_72);
     var_s0 = sBattleAnimCameraSnapshotPtr;
-    BattleAnim_GetCameraEyeAngles(var_s0 + 118, var_s0 + 120);
+    BattleAnim_GetCameraEyeAngles(&var_s0->unk_76, &var_s0->unk_78);
     var_s0 = sBattleAnimCameraSnapshotPtr;
-    ParticleMath_NormalizedDirection((Vec3f *)(var_s0 + 88),
-                  *(Vec3f *)(var_s0 + 64), *(Vec3f *)(var_s0 + 76));
+    ParticleMath_NormalizedDirection(&var_s0->unk_58, var_s0->unk_40, var_s0->unk_4C);
     var_s0 = sBattleAnimCameraSnapshotPtr;
-    ParticleMath_NormalizedDirection((Vec3f *)(var_s0 + 100),
-                  *(Vec3f *)(var_s0 + 76), *(Vec3f *)(var_s0 + 64));
+    ParticleMath_NormalizedDirection(&var_s0->unk_64, var_s0->unk_4C, var_s0->unk_40);
 }

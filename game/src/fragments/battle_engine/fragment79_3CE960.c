@@ -2,16 +2,20 @@
 #include "fragment79.h"
 #include "DiaulosPort.h"
 #include "6E850.h"
+
 extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32 *, f32 *, f32 *); // PORT: declaration kept from the port branch (merge)
 
 extern Fragment79GridState *sRippleGrid16Ptr;
+
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Initializes the 16x16 concentric ripple screen-space mesh grid sRippleGrid16Ptr for Hypnosis, Screech, and Snore. */
 void RippleGrid16_Initialize(s16 duration) {
     s32 row;
     s32 column;
     s16 row_uv;
     s16 column_uv;
-    Fragment79GridNode* node;
+    Trail40Node* node;
 
     sRippleGrid16Ptr->age = 0;
     sRippleGrid16Ptr->duration = duration;
@@ -37,6 +41,7 @@ void RippleGrid16_Initialize(s16 duration) {
     }
 }
 
+/* Recomputes the averaged unit surface normal at one node of the 16x16 RippleGrid16 mesh from up to four adjacent quads. */
 void RippleGrid16_RecomputeNormal(s32 row, s32 column) {
     f32 sum_x;
     f32 sum_y;
@@ -53,7 +58,7 @@ void RippleGrid16_RecomputeNormal(s32 row, s32 column) {
     f32 second_x;
     f32 second_y;
     f32 second_z;
-    Fragment79GridNode *node;
+    Trail40Node *node;
     s16 contribution_count;
 
     node = &sRippleGrid16Ptr->nodes[row][column];
@@ -154,7 +159,8 @@ void RippleGrid16_RecomputeNormal(s32 row, s32 column) {
     }
 }
 
-void RippleGrid16_FillVertex(Fragment79GridNode* node, Vtx* vertex) {
+/* Copies one RippleGrid16 node position, UVs, scaled lighting normal, and grid alpha into an N64 Vtx. */
+void RippleGrid16_FillVertex(Trail40Node* node, Vtx* vertex) {
     f32 normal_x;
     f32 normal_y;
     f32 normal_z;
@@ -178,8 +184,10 @@ void RippleGrid16_FillVertex(Fragment79GridNode* node, Vtx* vertex) {
 
 extern f32 sqrtf(f32);
 extern f32 __sinf(f32);
+
+/* Updates alpha fade, concentric radial sine-wave heights, and per-vertex normals for the RippleGrid16 overlay. */
 s32 RippleGrid16_Update(void) {
-    Fragment79GridNode* node;
+    Trail40Node* node;
     s32 row;
     s32 column;
     s32 status;
@@ -231,6 +239,7 @@ s32 RippleGrid16_Update(void) {
     return 0;
 }
 
+/* Builds the camera-aligned model matrix placing the RippleGrid16 mesh 105 units in front of the active camera. */
 void RippleGrid16_BuildViewMatrix(void) {
     S1_unk_D_86002F34_00C *camera;
     f32 eye_x;
@@ -283,10 +292,12 @@ void RippleGrid16_BuildViewMatrix(void) {
 }
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Populates 256 vertices, binds the RGBA16 ripple texture sBattleAnimRippleGridTexture, and renders the 15x15 RippleGrid16 mesh. */
 Gfx* RippleGrid16_Draw(Gfx* display_list) {
     s32 row;
     s32 column;
-    Fragment79GridNode* node;
+    Trail40Node* node;
     s32 triangle_parity;
     Vtx* vertex;
     s32 index;
