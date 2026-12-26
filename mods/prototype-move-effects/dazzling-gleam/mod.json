@@ -1,0 +1,70 @@
+{
+ "format": 1,
+ "id": "dazzling-gleam",
+ "name": "Dazzling Gleam",
+ "version": "0.1.0",
+ "rules": "gen7",
+ "moves": {
+  "dazzlinggleam": {
+   "base": "dazzlinggleam",
+   "name": "DAZZLING GLEAM",
+   "animation": {
+    "from": "leer",
+    "startup": {
+     "effects": [
+      {
+       "id": "eyes",
+       "from": "leer",
+       "color": "#FF78D2",
+       "rotate": {
+        "4": 45,
+        "6": 45
+       }
+      },
+      {
+       "from": "psybeam",
+       "layers": [
+        1
+       ],
+       "color": "#FF46BE",
+       "delay": 45,
+       "at": {
+        "effect": "eyes",
+        "part": 4
+       }
+      },
+      {
+       "from": "psybeam",
+       "layers": [
+        1
+       ],
+       "color": "#FF46BE",
+       "delay": 45,
+       "at": {
+        "effect": "eyes",
+        "part": 6
+       }
+      }
+     ],
+     "sound": "psybeam"
+    },
+    "impact": {
+     "effects": [
+      {
+       "from": "psybeam",
+       "layers": [
+        1,
+        2,
+        3,
+        5
+       ],
+       "color": "#FF78D2"
+      }
+     ],
+     "sound": "psybeam",
+     "camera": "psybeam"
+    }
+   }
+  }
+ }
+}

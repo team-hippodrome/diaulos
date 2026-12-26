@@ -69,12 +69,16 @@ struct S1_DoubleTextureTrail {
     /* 0x0B0 */ S1_unk_D_843C2C00_0B0 unk_0B0[10];
 };
 
+extern int Port_MoveShow_TrailKeep(void);
+extern void Port_MoveShow_TrailSpawn(int slot, u8 *prim, u8 *env, u8 *halo);
+extern int Port_MoveShow_TrailFrom(int slot, f32 *at);
 void DoubleTextureTrail_InitPool(void) {
     s32 i;
     s32 j;
     S1_DoubleTextureTrail* var_v0 = (S1_DoubleTextureTrail *)D_84187D40;
     S1_unk_D_843C2C00_0B0* var_a0;
 
+    if (Port_MoveShow_TrailKeep()) return;
     for (i = 0; i < 4; i++, var_v0++) {
         var_v0->unk_000 = 0;
         var_v0->unk_002 = 0;
@@ -165,6 +169,7 @@ void DoubleTextureTrail_Spawn(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, 
             var_v0->unk_086.b = arg23;
             var_v0->unk_086.a = arg24;
 
+            Port_MoveShow_TrailSpawn(i, &var_v0->unk_07C.unk_00.r, &var_v0->unk_081.unk_00.r, &var_v0->unk_086.r);
             var_v0->unk_08C = 1.0f;
             var_v0->unk_090 = 1.0f;
             var_v0->unk_094 = 65;
@@ -208,6 +213,7 @@ void DoubleTextureTrail_Update(S1_DoubleTextureTrail *arg0) {
     f32 var_fv1;
 
     func_84109780(&sp58);
+    Port_MoveShow_TrailFrom(arg0 - (S1_DoubleTextureTrail *)D_84187D40, &sp58.x);
     func_841098FC(&sp4C);
     if (sp4C.y > 200.0f) {
         sp4C.y = 200.0f;

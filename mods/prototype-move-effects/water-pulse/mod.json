@@ -1,0 +1,22 @@
+{
+ "format": 1, "id": "water-pulse", "name": "Water Pulse", "version": "0.1.0", "rules": "gen7",
+ "moves": {
+  "waterpulse": {
+   "base": "waterpulse", "name": "WATER PULSE",
+   "animation": {
+    "from": "psywave",
+    "startup": {
+     "effects": [ { "from": "psywave", "color": "#3C96FF" } ],
+     "sound": "bubble"
+    },
+    "impact": {
+     "effects": [
+      { "from": "psywave", "layers": [1], "color": "#3C96FF" },
+      { "from": "bubble" }
+     ],
+     "sound": "bubble"
+    }
+   }
+  }
+ }
+}

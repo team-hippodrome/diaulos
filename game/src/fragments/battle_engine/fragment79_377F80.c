@@ -378,7 +378,10 @@ void func_8410922C(s32 arg0) {
 
 /* mkdraft:func_841092B8 begin */
 void func_841092B8(void* arg0) {
+    extern void Port_MoveShow_Tick(void);
     s32 i;
+
+    Port_MoveShow_Tick();
 
     for (i = 0; i < 8; i++) {
         if ((D_841901C0[i] != NULL) && (D_841901C0[i]() != 0)) {

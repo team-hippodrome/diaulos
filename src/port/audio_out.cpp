@@ -271,6 +271,7 @@ void Dump(const void* data, uint32_t bytes) {
 }
 
 } // namespace
+extern "C" unsigned long long Port_AudioTick(void) { return gTick; } // throwaway: move_show.cpp's sound log
 
 extern "C" void Port_GbAudioSetFrequency(int32_t freq); // gb_audio_out.cpp
 

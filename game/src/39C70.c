@@ -690,6 +690,7 @@ void Geo_NodeAnimatedPart(void *root) { // PORT: a node pointer (was s32)
     scaling = node->unk_24;
     Vec3f_FromVec3s((Vec3f *)&position, (Vec3s *)&node->unk_18);
     func_8003E8C8(&position, &rotation, &scaling, node->unk_32 * 3);
+    { extern void Port_MoveShow_Part(int, s16 *); Port_MoveShow_Part(node->unk_30, &rotation.x); }
     if (node->unk_31 & 2) {
         MtxF_BuildTransform(&matrix, &position, &rotation, &scaling, &((S1_unk_D_86002F34_00C *)D_80094908)->unk_60.mtxf, &D_80124F68.matrices[D_80124F68.top]);
         D_80124F68.top++;
@@ -726,6 +727,7 @@ void Geo_NodeAnimatedPart(void *root) { // PORT: a node pointer (was s32)
     if (reuse == 0) {
         D_80124D68[node->unk_30] = D_80124F68.stack[D_80124F68.top]; // PORT: a pointer (was s32)
     }
+    { extern void Port_MoveShow_PartAt(int, const f32 *); Port_MoveShow_PartAt(node->unk_30, D_80124F68.matrices[D_80124F68.top].mf[3]); }
     Geo_ProcessNodeChildren(root);
     D_80124F68.top--;
     if (pushed != 0) {
@@ -855,8 +857,11 @@ void Geo_NodeModelPart(void *root) {
                 }
                 {
                     extern u32 Port_MoveShow_TintOf(void *); extern void Port_MoveShow_TintGfx(void *, u32);
+                    extern void Port_MoveShow_Model(u32);
                     u32 tint = Port_MoveShow_TintOf(node); Gfx *from = D_800D0510;
+                    Port_MoveShow_Model(tint);
                     Geo_ProcessNodeChildren(root);
+                    Port_MoveShow_Model(0);
                     if (tint != 0) Port_MoveShow_TintGfx(from, tint);
                 }
                 if (node->modelId >= 0) {

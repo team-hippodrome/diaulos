@@ -1376,11 +1376,14 @@ void func_841031F4(BattleParticle *record, BattleEffectEmitter *arg1, void *matr
         model = Port_EffectLink(entry + 4); // PORT: big-endian blob data (see Port_EffectLink)
         type = Port_ReadBE16(entry);
         count = Port_ReadBE16(entry + 2);
+        Gfx *from = D_800D0510;
+        extern void Port_MoveShow_TintSprite(void *, u32);
         func_84102B3C(record, matrix, type);
         for (i = 0; i < count; i++) {
             Port_DrawEffectPart(record, model); // PORT: draw callback, render mode and display list of the part
             model += 0x10;
         }
+        Port_MoveShow_TintSprite(from, record->portTint);
     }
 }
 
