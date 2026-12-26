@@ -158,6 +158,7 @@ loop_1:
     } else {
         var_a0_2->active = 1;
         func_84100174(var_a0_2);
+        var_a0_2->portTint = 0;
         D_8418C954 = var_v0 + 1;
         if (D_8418C954 >= 300) {
             D_8418C954 = 0;

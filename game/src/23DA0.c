@@ -13,6 +13,7 @@ void func_800231A0(u32 arg0, u32 arg1, u32 arg2) {
 
     arg0 = Port_ModBasis(arg0); // PORT: a mod's Pokémon has its basis's cry (src/port/mods.h)
     arg1 = Port_ModBasis(arg1);
+    { extern int Port_MoveShow_Sound(int, int); arg0 = Port_MoveShow_Sound(arg0, arg2); }
     flag = 0;
     if (arg1 == 0x117) {
         arg1 = 0x12C;

@@ -323,6 +323,7 @@ typedef struct BattleParticle {
     /* 0x97 */ u8 heightPercent;
     /* 0x98 */ s8 active;
     /* 0x99 */ u8 unk99[3];
+    u32 portTint;
 } BattleParticle; // N64 size 0x9C
 
 #endif // _STRUCTS_H_

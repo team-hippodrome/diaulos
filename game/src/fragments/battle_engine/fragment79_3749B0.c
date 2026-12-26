@@ -97,12 +97,23 @@ static u16 *Port_EffectList(s32 word) {
     return D_84182A30[word - 0x8000];
 }
 
+int Port_MoveShow_Scripts(int move, int impact, unsigned short *out) {
+    s32 v = D_84182A5C[move].effects[impact], n = 0;
+    if (!impact && (v & 0x4000)) v = Port_EffectPair(v)[0];
+    if (v & 0x8000) { u16 *l = Port_EffectList(v); while (*l != 0) { if (*l < MOVE_ANIM_WORD_EFFECT) out[n++] = *l; l++; } }
+    else if (v < MOVE_ANIM_WORD_EFFECT) out[n++] = v;
+    return n;
+}
 void func_841052AC(void) {
     s32 index;
     s32 flag;
     s32 value;
 
     if (D_84190184 == 0) return;
+    {
+        extern int Port_MoveShow_Plays(int, int); extern void Port_MoveShow_Play(int);
+        if (Port_MoveShow_Plays(D_84190180, D_84190188 == 2)) { Port_MoveShow_Play(D_84190188 == 2); D_84190184 = 0; return; }
+    }
     switch (D_84190188) {
     case 0:
         index = D_84190180;

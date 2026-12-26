@@ -3,6 +3,7 @@
 #include "mods.h" // PORT: Pokémon from outside the game
 #include "global.h"
 #include "fragment79.h"
+int Port_MoveShow_Camera(int, int); int Port_MoveShow_Motion(int);
 #include "arena.h" // PORT: arena mods
 u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c (an animation curve's end frame, raw or host data)
 #include "port_endian.h"
@@ -1268,7 +1269,7 @@ extern s32 func_8411DC80(u16, s32 *, s32);
 void func_84114804(ActivePokemon *arg0) {
     u8 id;
     if ((arg0->unk_7EC & 1) == 0) {
-        BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849B6 + (arg0->unk_618 * 8))); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+        BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849B6 + Port_MoveShow_Camera(arg0->unk_618, 0) * 8)); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
         id = arg0->unk_618;
         if (id == 0x39) { arg0->unk_61F = 10; }
         else if (id == 0x42) { arg0->unk_61F = 4; }
@@ -1286,7 +1287,7 @@ void func_84114804(ActivePokemon *arg0) {
         else if (arg0->unk_618 == 0xBB) { arg0->unk_61F = 26; }
         else if (arg0->unk_618 == 0xC2) { arg0->unk_61F = 24; }
         else { arg0->unk_61F = 0xFF; }
-        BattleAnim_ApplyAnimationRecord(arg0, arg0->unk_618 - 1);
+        BattleAnim_ApplyAnimationRecord(arg0, Port_MoveShow_Motion(arg0->unk_618) - 1);
     }
 }
 
@@ -1961,7 +1962,7 @@ void BattleAnim_Dispatch_156(ActivePokemon *arg0) {
         arg0->unk_7F6 = 1;
         arg0->unk_7E8 = 0;
         BattleAnim_SelectCameraPreset(D_841911E0,
-            Port_ReadBE16(D_841849B6 + (arg0->unk_618 << 3))); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+            Port_ReadBE16(D_841849B6 + Port_MoveShow_Camera(arg0->unk_618, 0) * 8)); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
         func_84111348(arg0, 0);
 arg0->callbacks[D_841911F4] = D_84183D50;
     }
@@ -2159,15 +2160,15 @@ void func_84116B40(ActivePokemon *arg0, s16 arg1) {
 
 void BattleAnim_ConfigureAnimationCamera(ActivePokemon *arg0) {
     if (arg0->unk_7EC & 1) return;
-    arg0->unk_619 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-13];
-    arg0->unk_61A = (arg0->unk_618 * 20 + (arg0->animationRecords))[-10];
-    arg0->unk_620 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-12];
+    arg0->unk_619 = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-13];
+    arg0->unk_61A = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-10];
+    arg0->unk_620 = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-12];
     arg0->unk_61C = (arg0->animationRecords)[5082];
     arg0->unk_61D = (arg0->animationRecords)[5083];
-    arg0->unk_628 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-4];
-    arg0->unk_62A = (arg0->unk_618 * 20 + (arg0->animationRecords))[-3];
-    arg0->unk_62C = (arg0->unk_618 * 20 + (arg0->animationRecords))[-2];
-    arg0->unk_661 = (arg0->unk_618 * 20 + (arg0->animationRecords))[-1];
+    arg0->unk_628 = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-4];
+    arg0->unk_62A = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-3];
+    arg0->unk_62C = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-2];
+    arg0->unk_661 = (Port_MoveShow_Motion(arg0->unk_618) * 20 + (arg0->animationRecords))[-1];
     if (arg0->unk_618 == 23 || arg0->unk_618 == 34) arg0->unk_61F = 15;
     else if (arg0->unk_618 == 205) arg0->unk_61F = 18;
     else if (func_8411DC80(arg0->unk_618, D_84183A0C, 10) != 0) arg0->unk_61F = 16;
@@ -2176,15 +2177,15 @@ void BattleAnim_ConfigureAnimationCamera(ActivePokemon *arg0) {
     switch (*(u16 *)(D_84193DD0 + 4)) {
     case 16: case 20: case 75: BattleAnim_SelectCameraPreset(D_841911E0, 40); break;
     case 17: D_841911E0->unk_98 = D_84183BDC[func_8003570C() % 6]; break;
-    case 13: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
-    case 15: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+    case 13: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + Port_MoveShow_Camera(arg0->unk_618, 1) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+    case 15: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + Port_MoveShow_Camera(arg0->unk_618, 1) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
     case 21: D_841911E0->unk_98 = 3; break;
-    case 14: case 59: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+    case 14: case 59: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + Port_MoveShow_Camera(arg0->unk_618, 1) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
     case 18: D_841911E0->unk_98 = 3; break;
-    case 11: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
-    case 12: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+    case 11: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + Port_MoveShow_Camera(arg0->unk_618, 1) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+    case 12: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + Port_MoveShow_Camera(arg0->unk_618, 1) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
     case 19: D_841911E0->unk_98 = 22; break;
-    default: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + arg0->unk_618 * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+    default: BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849BA + Port_MoveShow_Camera(arg0->unk_618, 1) * 8)); break; // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
     }
 }
 
@@ -3900,7 +3901,7 @@ void func_8411B070(ActivePokemon *arg0) {
     if (func_84113430(arg0)) {
         arg0->unk_7E8 = 0;
         func_8411AF6C(arg0);
-        BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849B6 + arg0->unk_618 * 8)); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+        BattleAnim_SelectCameraPreset(D_841911E0, Port_ReadBE16(D_841849B6 + Port_MoveShow_Camera(arg0->unk_618, 0) * 8)); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
         func_84111348(arg0, 0);
         func_84111E50(arg0, arg0->unk_617);
         func_84111D64(arg0, arg0->unk_616);
@@ -3973,7 +3974,7 @@ void BattleAnim_Dispatch_079(ActivePokemon *arg0) {
     arg0->unk_7E8 = 0;
     func_84112158(arg0, 0xFB);
     BattleAnim_SelectCameraPreset(D_841911E0,
-        Port_ReadBE16(D_841849B6 + (arg0->unk_618 << 3))); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
+        Port_ReadBE16(D_841849B6 + Port_MoveShow_Camera(arg0->unk_618, 0) * 8)); // PORT: BE read (raw ROM bytes in the lifted D_841844D0 block; native reads gave 0x2800 for 40)
     func_84111348(arg0, 0);
     arg0->unk_7F6 = 1;
     func_80030420(func_8411E1F8(arg0) & 0xFF,

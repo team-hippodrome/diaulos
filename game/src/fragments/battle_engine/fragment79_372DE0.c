@@ -27,10 +27,17 @@ void func_8410358C(void) {
     }
     BattleAnim_RegisterAssetTable(BattleAnim_LoadResourceTable(0));
 }
+int Port_MoveShow_Resources(int move, short *out, int n) {
+    u8 *p = D_84182A5C[move].resources; s32 i;
+    for (; *p != 131; p++) { for (i = 0; i < n && out[i] != *p; i++) {} if (i == n && n < 15) out[n++] = *p; }
+    return n;
+}
 void func_841035DC(s16 arg0) {
+    extern int Port_MoveShow_Load(int, short *);
     s32 i = 0;
     u8 *ptr = D_84182A5C[arg0].resources; // PORT: typed (was D_84182A60[arg0][0])
 
+    if (Port_MoveShow_Load(arg0, D_8418D240)) return;
     while (*ptr != 131) { // list terminator
         D_8418D240[i] = *ptr++;
         i++;

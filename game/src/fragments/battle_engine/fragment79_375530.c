@@ -71,6 +71,7 @@ BattleEffectSpawn *func_84105DD0(void) {
         entry->repeat = 1;
         entry->flags = 0; // FAKE: repeated clear before the flag is set
         entry->source = NULL;
+        entry->portTint = 0;
         entry->flags |= 1;
     }
     return entry;
@@ -546,6 +547,7 @@ void func_84107170(BattleEffectSpawn *arg0, BattleParticle *arg1) {
     arg1->descriptor = temp_s1;
     arg1->mode = arg0->kind;
     arg1->moveId = arg0->moveId;
+    arg1->portTint = arg0->portTint;
     arg1->owner = D_84190194; // PORT: a host pointer (was stored as 32 bits)
     if (temp_s1->flags & 0x10) {
         func_84100020(arg1, 1);

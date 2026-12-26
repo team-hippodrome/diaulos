@@ -324,7 +324,13 @@ void func_84108654(u16 arg0, u16 arg1) {
     script = D_84190170;
     if (script != NULL) {
         do {
-            D_8416A218[*script].callback();
+            {
+                extern int Port_MoveShow_Wants(void); extern int Port_MoveShow_Delay(void); extern unsigned Port_MoveShow_Tint(void);
+                u8 c = *script; s32 makes = (c >= 4 && c <= 8) || (c >= 13 && c <= 15);
+                if (makes && !Port_MoveShow_Wants()) { D_84190170 += D_8416A218[c].size; script = D_84190170; continue; }
+                D_8416A218[c].callback();
+                if (makes && D_84190174 != NULL) { D_84190174->portTint = Port_MoveShow_Tint(); D_84190174->delay += Port_MoveShow_Delay(); }
+            }
             script = D_84190170;
         } while (script != NULL);
     }

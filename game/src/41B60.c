@@ -637,7 +637,7 @@ SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags) {
             }
         }
         if (flags & 2) {
-            context->backgroundBuffer = (void *)main_pool_alloc(0x18000, 1);
+            context->backgroundBuffer = (void *)main_pool_alloc(0x60000, 1);
         }
         if (flags & 0x10) {
             doubleBuffered = flags & 4;
@@ -793,7 +793,7 @@ s32 func_800421E0(SceneLoadContext *arg0, intptr_t arg1, void *arg2) { // PORT: 
                 msg->data = arg2;
                 msg->source = arg1;
                 msg->destination = arg0->backgroundBuffer;
-                msg->size = 0x18000;
+                msg->size = 0x60000;
                 osSendMesg(&D_80126F00, (OSMesg)msg, 1);
                 arg0->pending |= 2;
                 result = 1;

@@ -328,6 +328,7 @@ typedef struct BattleEffectSpawn {
     /* 0x08 */ u8 flags;  // 1: in use
     /* 0x09 */ u8 kind;
     /* 0x0A */ s16 moveId;
+    u32 portTint;
 } BattleEffectSpawn; // N64 size 0xC
 extern BattleEffectSpawn *D_84190150;
 extern BattleEffectSpawn *D_84190174; // the spawn the script command being run made

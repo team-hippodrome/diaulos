@@ -293,3 +293,8 @@ S1_unk_D_86002F58_004_000 *func_84104F54(BattleParticle *arg0) {
     }
     return value;
 }
+
+u32 Port_MoveShow_TintOf(void *node) {
+    if ((u8 *)node < (u8 *)D_8418D2A0 || (u8 *)node >= (u8 *)&D_8418D2A0[32] || ((S1_unk_D_86002F58_004_000 *)node)->unk_000.unk_14 == 0) return 0;
+    return ((BattleParticle *)((S1_unk_D_86002F58_004_000 *)node)->unk_000.unk_14)->portTint;
+}

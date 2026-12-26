@@ -853,7 +853,12 @@ void Geo_NodeModelPart(void *root) {
                 if (node->modelId >= 0) {
                     func_800707D0(node);
                 }
-                Geo_ProcessNodeChildren(root);
+                {
+                    extern u32 Port_MoveShow_TintOf(void *); extern void Port_MoveShow_TintGfx(void *, u32);
+                    u32 tint = Port_MoveShow_TintOf(node); Gfx *from = D_800D0510;
+                    Geo_ProcessNodeChildren(root);
+                    if (tint != 0) Port_MoveShow_TintGfx(from, tint);
+                }
                 if (node->modelId >= 0) {
                     func_80070860(node);
                 }
