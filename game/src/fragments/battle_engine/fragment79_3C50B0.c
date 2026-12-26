@@ -127,6 +127,7 @@ extern s32 func_800630C0(u8);
 u8 BattleMoveState_FindStrongestMove(u8 side, u8 category) {
     u8 active_side;
     u16 best_power;
+    u8 power; // PORT
     u8 best_move;
     s32 slot;
     u8 move;
@@ -141,16 +142,17 @@ u8 BattleMoveState_FindStrongestMove(u8 side, u8 category) {
             move = sComTrackedMoveMemory[side].moves[slot];
         }
         if (move != 0xFF) {
+            power = PortRule_PowerAgainst(Move_GetPower(move), move, sBattleActiveMons[1 - side]->species); // PORT: rule: Low Kick goes by weight
             switch (category) {
                 case 0:
-                    if (func_800630C0(move) && best_power < Move_GetPower(move)) {
-                        best_power = Move_GetPower(move);
+                    if (func_800630C0(move) && best_power < power) {
+                        best_power = power;
                         best_move = move;
                     }
                     break;
                 case 1:
-                    if (!func_800630C0(move) && best_power < Move_GetPower(move)) {
-                        best_power = Move_GetPower(move);
+                    if (!func_800630C0(move) && best_power < power) {
+                        best_power = power;
                         best_move = move;
                     }
                     break;

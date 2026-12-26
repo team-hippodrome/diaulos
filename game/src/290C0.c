@@ -4,6 +4,7 @@
 #include "26CC0.h"
 #include "enhancements/enhancements.h" // PORT: Port_GlcExtra_TakeCalOpening, Port_GlcCup_WinLine
 #include "638E0.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "63CF0.h"
 #include "audio_cue_dispatch.h"
 #include "port_endian.h"
@@ -103,7 +104,7 @@ u32 Announcer_EstimateMoveDamage(u8 arg0, u32 arg1) {
     other = D_800D1B88[arg0 ^ 1];
     arg1 = (u8)arg1;
     effect = Move_GetEffect(arg1);
-    base_power = Move_GetPower(arg1);
+    base_power = PortRule_PowerAgainst(Move_GetPower(arg1), arg1, defender[0]); // PORT: rule: Low Kick goes by weight
     type = Move_GetType(arg1);
     if (type >= 20) {
         special = 1;

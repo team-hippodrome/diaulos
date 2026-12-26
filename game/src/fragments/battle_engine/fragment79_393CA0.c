@@ -413,7 +413,7 @@ void Battle_LoadMoveCommandStream(u8 move_id) {
     sBattleCurrentMoveId = move_id;
     sBattleCurrentMoveSlot = 0;
     sBattleCurrentMoveType = Move_GetType(sBattleCurrentMoveId);
-    sBattleCurrentMovePower = Move_GetPower(sBattleCurrentMoveId);
+    sBattleCurrentMovePower = PortRule_PowerAgainst(Move_GetPower(sBattleCurrentMoveId), sBattleCurrentMoveId, sBattleActiveMons[sBattleDefenderSide]->species); // PORT: rule: Low Kick goes by weight
     sBattleCurrentMoveAccuracy = Move_GetAccuracy(sBattleCurrentMoveId);
     sBattleCurrentMoveEffect = Move_GetEffect(sBattleCurrentMoveId);
     func_8004C54C(29, Move_GetName(sBattleCurrentMoveId));
@@ -3621,7 +3621,7 @@ s32 BattleEffect_RollProtectChance(void) {
             count = PortRule_ProtectChance(sBattleActiveMons[sBattleAttackerSide]->unk_13[6]); // PORT: rule: Protect twice in a row
             if (count > 0) {
                 do {
-                    value = Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, BattleRng_NextByte(), count); // PORT: replay steering
+                    value = Port_XcheckProtectRoll(Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, BattleRng_NextByte(), count)); // PORT: replay steering
                 } while (value == 0);
                 value = (value - 1) & 0xFF;
                 if (value < count) {

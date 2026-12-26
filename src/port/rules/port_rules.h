@@ -69,6 +69,7 @@ uint8_t PortRule_MoveType(uint8_t own, uint8_t move);
 // latest.c
 enum { MOVE_EFFECT, MOVE_POWER, MOVE_ACCURACY, MOVE_PP, MOVE_CHANCE };
 uint8_t PortRule_MoveNumber(uint8_t own, uint8_t move, int32_t field);
+uint8_t PortRule_PowerAgainst(uint8_t own, uint8_t move, uint8_t target); // target: a species, or 0
 void PortRule_FillPp(void* pokemon); // a saved Pokémon that comes to play
 void PortRule_ResumesPlay(void* pokemon); // one of a suspended cup, which is read before there is a mode
 void PortRule_SavePp(void* record); // the saved form of one

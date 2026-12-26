@@ -25,7 +25,7 @@
 // PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (BattleRng_NextByte in BattleMove_CheckHitAccuracy) counts as 0,
 //   the lowest roll (it is still drawn, so the random numbers after it stay the same). Moves that fail for another
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
-// PORT_XCHECK_ACCURACY_ROLL / PORT_XCHECK_CRITICAL_ROLL=<0..255>: what that roll counts as (it is still drawn): a move
+// PORT_XCHECK_ACCURACY_ROLL / PORT_XCHECK_CRITICAL_ROLL / PORT_XCHECK_PROTECT_ROLL=<0..255>: what that roll counts as (it is still drawn): a move
 //   hits, or hits critically, when it is below the chance (tools/rule_battles.py).
 // PORT_XCHECK_EFFECT=1: every move's side effect happens: the effect chance roll (BattleCommand_RollEffectChance) counts
 //   as 0, still drawn, as PORT_XCHECK_HIT's (a 0% chance still fails).
@@ -68,7 +68,7 @@ static struct {
     size_t retracesLen, retracesPos;
     int retracesOn;
     uint64_t retracesStart, retracesTarget; // route frame of the mapping; ares's VI frames from it to this frame's end
-    int accuracyRoll, criticalRoll; // -1: as drawn
+    int accuracyRoll, criticalRoll, protectRoll; // -1: as drawn
     int hpPercent[2], status[2], alive[2];
     unsigned visualMove, visualSide, visualActorMask, visualBusy, visualEnded;
 } g;
@@ -97,6 +97,7 @@ static void Init(void) {
     g.hit = (v = getenv("PORT_XCHECK_HIT")) != NULL && *v && *v != '0';
     g.accuracyRoll = (v = getenv("PORT_XCHECK_ACCURACY_ROLL")) != NULL ? atoi(v) : -1;
     g.criticalRoll = (v = getenv("PORT_XCHECK_CRITICAL_ROLL")) != NULL ? atoi(v) : -1;
+    g.protectRoll = (v = getenv("PORT_XCHECK_PROTECT_ROLL")) != NULL ? atoi(v) : -1;
     g.effect = (v = getenv("PORT_XCHECK_EFFECT")) != NULL && *v && *v != '0';
     g.camera = (v = getenv("PORT_XCHECK_CAMERA")) != NULL && *v && *v != '0';
     g.mesh = (v = getenv("PORT_XCHECK_MESH")) != NULL && *v && *v != '0';
@@ -209,6 +210,12 @@ unsigned int Port_XcheckAccuracyRoll(unsigned int roll) {
 unsigned int Port_XcheckCriticalRoll(unsigned int roll) {
     Init();
     return g.criticalRoll >= 0 ? (unsigned int)g.criticalRoll : roll;
+}
+
+// the roll of Protect, Detect and Endure (BattleEffect_RollProtectChance), which is never 0
+unsigned int Port_XcheckProtectRoll(unsigned int roll) {
+    Init();
+    return g.protectRoll > 0 ? (unsigned int)g.protectRoll : roll;
 }
 
 // the effect chance roll (BattleCommand_RollEffectChance): 0 when every side effect must happen (PORT_XCHECK_EFFECT)

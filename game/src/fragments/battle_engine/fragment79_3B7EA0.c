@@ -743,6 +743,7 @@ void BattleCom_InitDamageContext(Fragment79DamageContext *arg0, u8 arg1, u8 arg2
     arg0->unk_1C = (unk_D_8419E780 *)defender;
     arg0->attacker = &attacker->mon;
     arg0->defender = &((unk_D_8419E780 *)defender)->mon;
+    arg0->power = PortRule_PowerAgainst(arg0->power, arg2, arg0->defender->species); // PORT: rule: Low Kick goes by weight
 }
 
 /* Checks if a move automatically fails against the defender (Dream Eater on awake target or drain vs Substitute). */

@@ -24,6 +24,7 @@ u8 PortRule_SleepCounter(u8 own) {
         } while (roll == 0);
         return roll + 1;
     }
+    if (RULE_IS(SLEEP_LENGTH, ONE_TO_FOUR)) return (BattleRng_NextByte() & 3) + 2;
     if (!may_wake_at_once && !RULE_IS(SLEEP_LENGTH, ONE_TO_SIX)) return own;
     do {
         roll = BattleRng_NextByte() & 7;

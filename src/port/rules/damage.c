@@ -31,12 +31,12 @@ s32 PortRule_RecoilTaken(s32 opponents_left) {
 // high: 1 for a move such as Slash, 2 for a Lucky Punch or a Stick. item: Scope Lens.
 u8 PortRule_CriticalChance(u8 own, u8 species, s32 focus, s32 high, s32 item) {
     static const u8 kStages[] = { 11, 32, 128, 255 }; // 1/24, 1/8, 1/2, always (the roll is below 256)
+    static const u8 kEarlierStages[] = { 16, 32, 64, 85, 128 }; // 1/16, 1/8, 1/4, 1/3, 1/2
+    const s32 stage = (focus ? 2 : 0) + high + (item ? 1 : 0);
     s32 chance;
 
-    if (RULE_IS(DAMAGE_CRITICAL_CHANCE, LOW)) {
-        s32 stage = (focus ? 2 : 0) + high + (item ? 1 : 0);
-        return kStages[stage > 3 ? 3 : stage];
-    }
+    if (RULE_IS(DAMAGE_CRITICAL_CHANCE, LOW)) return kStages[stage > 3 ? 3 : stage];
+    if (RULE_IS(DAMAGE_CRITICAL_CHANCE, SIXTEENTH)) return kEarlierStages[stage > 4 ? 4 : stage];
     if (!RULE_IS(DAMAGE_CRITICAL_CHANCE, SPEED)) return own;
     chance = Pokemon_GetBaseStat(species, BASE_SPEED) * 4 >> (5 - (focus ? 3 : 0) - (high ? 2 : 0));
     if (chance > 255) chance = 255;

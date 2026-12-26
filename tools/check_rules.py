@@ -15,7 +15,7 @@ RULES = ROOT / "src/port/rules"
 sys.path.insert(0, str(ROOT / "tools"))
 from gen_rules import OWN, constant  # noqa: E402
 
-GAMES = re.compile(r"stadium_?2|crystal|space_?world|\bsw97|modern|\bgen_?[0-9]|RuleSet", re.I)
+GAMES = re.compile(r"stadium_?2|crystal|space_?world|\bsw97|heart_?gold|modern|\bgen_?[0-9]|RuleSet", re.I)
 
 
 def code(path):

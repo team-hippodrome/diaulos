@@ -3,6 +3,7 @@
 #include "638E0.h"
 #include "641E0.h"
 #include "63CF0.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 /* mkdraft:BattleCom_SimSwitchSideActiveMon begin */
 extern s32 BattleCom_LoadSimSwitchInMon(unk_func_84154C10 *, u8, u8);
@@ -470,7 +471,7 @@ s32 BattleRecord_HasPoweredMoveOfType(unk_func_84154C10 *record, u8 type) {
         if (move == 0) {
             return 0;
         }
-        if (type == Move_GetType((u8)move) && Move_GetPower((u8)move) >= 2) {
+        if (type == Move_GetType((u8)move) && PortRule_PowerAgainst(Move_GetPower((u8)move), move, 0) >= 2) { // PORT: rule: Low Kick goes by weight
             return 1;
         }
     }

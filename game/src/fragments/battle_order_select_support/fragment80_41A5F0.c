@@ -149,7 +149,7 @@ void func_84201620(unk_func_84201620* arg0) {
     }
 }
 
-void func_8420168C(void *arg0) { MoveDamage_ApplyPowerEffect_fragment80(arg0); MoveDamage_ApplyEffect_fragment80(arg0); func_84201620(arg0); }
+void func_8420168C(void *arg0) { Fragment80DamageContext *context = arg0; context->move.power = PortRule_PowerAgainst(context->move.power, context->move.move_id, context->defender[0]); /* PORT: rule: Low Kick goes by weight */ MoveDamage_ApplyPowerEffect_fragment80(arg0); MoveDamage_ApplyEffect_fragment80(arg0); func_84201620(arg0); }
 
 // unk_func_842016BC (the move record) is in fragment80.h.
 

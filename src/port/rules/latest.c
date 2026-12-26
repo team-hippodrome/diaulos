@@ -1,5 +1,6 @@
-// Battle rules: Scarlet and Violet's numbers for the moves and Pokémon of this game. Moves that those games do not have
-// are as in the last ones that did. The numbers are Pokémon Showdown's.
+// Battle rules: later games' numbers for the moves and Pokémon of this game. Scarlet and Violet's are Pokémon Showdown's,
+// and moves that those games do not have are as in the last ones that did. HeartGold and SoulSilver's are their decomp's
+// (files/poketool/waza); these games' base stats are still the ones of this game.
 #include "rule_answers.h"
 #include "moves.h"
 #include "pokemon.h"
@@ -14,9 +15,11 @@ extern u8 sBattleAttackerSide, sBattleDefenderSide, sBattleCurrentMoveId; // the
 
 // The effect is one of the engine's (its scripts, sMoveEffectCommandStreams). It changes where the side effect does: Acid lowers Special
 // Defense, Crunch Defense, Waterfall makes flinch and Low Kick does not.
-static const struct {
+typedef struct {
     u8 move, effect, power, accuracy, pp, chance; // accuracy and chance in percent
-} kMoves[] = {
+} MoveNumbers;
+
+static const MoveNumbers kMoves[] = {
     { RAZOR_WIND, 39, 80, 100, 10, 0 },         // Sun and Moon
     { SWORDS_DANCE, 50, 0, 100, 20, 0 },
     { FLY, 155, 90, 95, 15, 0 },
@@ -35,7 +38,7 @@ static const struct {
     { ICE_BEAM, 5, 90, 100, 10, 10 },
     { BLIZZARD, 5, 110, 70, 5, 10 },
     { SUBMISSION, 48, 80, 80, 20, 0 },          // Sword and Shield
-    { LOW_KICK, 0, 60, 100, 20, 0 },
+    { LOW_KICK, 0, 1, 100, 20, 0 },
     { ABSORB, 3, 20, 100, 25, 0 },
     { MEGA_DRAIN, 3, 40, 100, 15, 0 },
     { GROWTH, 13, 0, 100, 20, 0 },
@@ -83,6 +86,48 @@ static const struct {
     { FUTURE_SIGHT, 148, 120, 100, 10, 0 },
     { ROCK_SMASH, 69, 40, 100, 15, 50 },
     { WHIRLPOOL, 42, 35, 85, 15, 0 },
+};
+
+// HeartGold and SoulSilver's.
+static const MoveNumbers kRemakesMoves[] = {
+    { RAZOR_WIND, 39, 80, 100, 10, 0 },
+    { FLY, 155, 90, 95, 15, 0 },
+    { VINE_WHIP, 0, 35, 100, 15, 0 },
+    { JUMP_KICK, 45, 85, 95, 25, 0 },
+    { DISABLE, 86, 0, 80, 20, 0 },
+    { ACID, 72, 40, 100, 30, 10 },
+    { LOW_KICK, 0, 1, 100, 20, 0 },
+    { ABSORB, 3, 20, 100, 25, 0 },
+    { MEGA_DRAIN, 3, 40, 100, 15, 0 },
+    { PETAL_DANCE, 27, 90, 100, 20, 0 },
+    { DIG, 155, 80, 100, 10, 0 },
+    { RECOVER, 32, 0, 100, 10, 0 },
+    { WATERFALL, 31, 80, 100, 15, 20 },
+    { HI_JUMP_KICK, 45, 100, 90, 20, 0 },
+    { SKY_ATTACK, 75, 140, 90, 5, 30 },
+    { FLASH, 23, 0, 100, 20, 0 },
+    { ZAP_CANNON, 6, 120, 50, 5, 100 },
+    { OUTRAGE, 27, 120, 100, 15, 0 },
+    { GIGA_DRAIN, 3, 60, 100, 10, 0 },
+    { CRUNCH, 69, 80, 100, 15, 20 },
+    { ROCK_SMASH, 69, 40, 100, 15, 50 },
+};
+
+// Each species' weight in tenths of a kilogram, the same in HeartGold and SoulSilver as in Scarlet and Violet. This game's
+// Pokédex has them too, but in pounds without decimals, which moves the six that are on an edge. The last is Missingno's (gags.c).
+static const u16 kWeights[] = {
+    69, 130, 1000, 85, 190, 905, 90, 225, 855, 29, 99, 320, 32, 100, 295, 18, 300, 395, 35, 185, 20, 380, 69, 650,
+    60, 300, 120, 295, 70, 200, 600, 90, 195, 620, 75, 400, 99, 199, 55, 120, 75, 550, 54, 86, 186, 54, 295, 300,
+    125, 8, 333, 42, 320, 196, 766, 280, 320, 190, 1550, 124, 200, 540, 195, 565, 480, 195, 705, 1300, 40, 64, 155,
+    455, 550, 200, 1050, 3000, 300, 950, 360, 785, 60, 600, 150, 392, 852, 900, 1200, 300, 300, 40, 1325, 1, 1, 405,
+    2100, 324, 756, 65, 600, 104, 666, 25, 1200, 65, 450, 498, 502, 655, 10, 95, 1150, 1200, 346, 350, 800, 80, 250,
+    150, 390, 345, 800, 545, 560, 406, 300, 445, 550, 884, 100, 2350, 2200, 40, 65, 290, 245, 250, 365, 75, 350,
+    115, 405, 590, 4600, 554, 526, 600, 33, 165, 2100, 1220, 40, 64, 158, 1005, 79, 190, 795, 95, 250, 888, 60, 325,
+    212, 408, 108, 356, 85, 335, 750, 120, 225, 20, 30, 10, 15, 32, 20, 150, 78, 133, 615, 58, 85, 285, 380, 339, 5,
+    10, 30, 115, 18, 85, 380, 85, 750, 265, 270, 21, 795, 10, 50, 285, 415, 72, 1258, 140, 648, 4000, 78, 487, 39,
+    1180, 205, 540, 280, 88, 1258, 350, 550, 65, 558, 50, 120, 285, 160, 2200, 505, 108, 350, 1520, 335, 1200, 325,
+    712, 580, 210, 480, 60, 235, 214, 755, 468, 1780, 1980, 1870, 720, 1520, 2020, 2160, 1990, 50,
+    15908,
 };
 
 static const u8 kSpecialMoves[] = {
@@ -134,21 +179,47 @@ static s32 Latest(void) {
     return RULE_IS(MOVES_NUMBERS, LATEST) && Rules_ModeFollowsThem();
 }
 
-u8 PortRule_MoveNumber(u8 own, u8 move, s32 field) {
-    u32 i;
+static s32 Remakes(void) {
+    return RULE_IS(MOVES_NUMBERS, REMAKES) && Rules_ModeFollowsThem();
+}
 
-    if (!Latest()) return own;
-    for (i = 0; i < COUNT(kMoves); i++) {
-        if (kMoves[i].move != move) continue;
+u8 PortRule_MoveNumber(u8 own, u8 move, s32 field) {
+    const MoveNumbers* row = kMoves;
+    const MoveNumbers* end = kMoves + COUNT(kMoves);
+
+    if (Remakes()) {
+        row = kRemakesMoves;
+        end = kRemakesMoves + COUNT(kRemakesMoves);
+    } else if (!Latest()) {
+        return own;
+    }
+    for (; row < end; row++) {
+        if (row->move != move) continue;
         switch (field) {
-        case MOVE_EFFECT: return kMoves[i].effect;
-        case MOVE_POWER: return kMoves[i].power;
-        case MOVE_ACCURACY: return kMoves[i].accuracy * 255 / 100;
-        case MOVE_PP: return kMoves[i].pp;
-        case MOVE_CHANCE: return kMoves[i].chance * 255 / 100;
+        case MOVE_EFFECT: return row->effect;
+        case MOVE_POWER: return row->power;
+        case MOVE_ACCURACY: return row->accuracy * 255 / 100;
+        case MOVE_PP: return row->pp;
+        case MOVE_CHANCE: return row->chance * 255 / 100;
         }
     }
     return own;
+}
+
+// Low Kick goes by the target's weight. A power of 1 stands for one that varies, as with this game's own such moves:
+// menus show dashes. target: its species, or 0 when there is none yet, for a middling 60.
+u8 PortRule_PowerAgainst(u8 own, u8 move, u8 target) {
+    static const struct {
+        u16 above;
+        u8 power;
+    } kSteps[] = { { 2000, 120 }, { 1000, 100 }, { 500, 80 }, { 250, 60 }, { 100, 40 }, { 0, 20 } };
+    const s32 remakes = Remakes(); // a weight on the edge counts as the lighter class there
+    u32 i;
+
+    if (move != LOW_KICK || !(remakes || Latest())) return own;
+    if (target == 0 || target > COUNT(kWeights)) return 60;
+    for (i = 0; kWeights[target - 1] < kSteps[i].above + remakes; i++) {}
+    return kSteps[i].power;
 }
 
 static void MaxPp(BattleMon* pokemon) {
@@ -177,7 +248,7 @@ void PortRule_ResumesPlay(void* pokemon) {
 // The save has this game's own PP, whatever the rules are: the PC shows a team too. (A saved Pokémon starts with the same
 // bytes as one in play, PP included.)
 void PortRule_SavePp(void* record) {
-    if (!Latest()) return;
+    if (!Latest() && !Remakes()) return;
     Port_Rules_KeepOwn(1);
     MaxPp(record);
     Port_Rules_KeepOwn(0);
@@ -232,7 +303,7 @@ u8 PortRule_Hits(u8 own) {
 }
 
 s32 PortRule_TripleKickHits(s32 own) {
-    return Latest() ? 3 : own;
+    return Latest() || Remakes() ? 3 : own;
 }
 
 // It doubles with each use: 40, 80, 160
@@ -241,7 +312,7 @@ s32 PortRule_FuryCutterMost(s32 own) {
 }
 
 s32 PortRule_Recoil(s32 own, s32 damage, s32 full_hp) {
-    if (!Latest()) return own;
+    if (!Latest() && !Remakes()) return own;
     return sBattleCurrentMoveId == DOUBLE_EDGE ? damage / 3 : sBattleCurrentMoveId == STRUGGLE ? full_hp / 4 : own;
 }
 
