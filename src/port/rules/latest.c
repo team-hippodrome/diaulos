@@ -4,6 +4,8 @@
 #include "moves.h"
 #include "pokemon.h"
 #include "types.h"
+#include "615D0.h"
+#include "638E0.h"
 #include "fragments/battle_engine/fragment79.h"
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
@@ -147,6 +149,38 @@ u8 PortRule_MoveNumber(u8 own, u8 move, s32 field) {
         }
     }
     return own;
+}
+
+static void MaxPp(BattleMon* pokemon) {
+    s32 i;
+
+    for (i = 0; i < 4; i++) {
+        if (pokemon->moves[i] != 0) pokemon->pp[i] = Move_GetMaxPp(pokemon->moves[i], pokemon->pp[i]);
+    }
+}
+
+// A registered team keeps the PP that its moves had when it was saved, so it comes to play with those of the rules.
+void PortRule_FillPp(void* pokemon) {
+    if (Rules_ModeFollowsThem()) MaxPp(pokemon);
+}
+
+// A suspended cup's team was read before its mode was set, so it has this game's own stats too.
+void PortRule_ResumesPlay(void* pokemon) {
+    BattleMon* mon = pokemon;
+
+    if (!Rules_ModeFollowsThem()) return;
+    Pokemon_RecalcStats(pokemon);
+    mon->hp = mon->maxHp;
+    MaxPp(mon);
+}
+
+// The save has this game's own PP, whatever the rules are: the PC shows a team too. (A saved Pokémon starts with the same
+// bytes as one in play, PP included.)
+void PortRule_SavePp(void* record) {
+    if (!Latest()) return;
+    Port_Rules_KeepOwn(1);
+    MaxPp(record);
+    Port_Rules_KeepOwn(0);
 }
 
 s32 PortRule_MoveIsPhysical(s32 own, u8 move) {

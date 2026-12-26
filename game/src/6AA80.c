@@ -1,5 +1,6 @@
 #include "global.h"
 #include "enhancements/enhancements.h" // PORT: the castle's Cup format
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "6AA80.h"
 #include "65820.h"
 #include "71E10.h"
@@ -1424,6 +1425,7 @@ s32 BattleSetup_RestoreSuspendData(u8 *arg0,u8 *arg1) {
             dst=(u8 *)D_8009DF70->unk_24+offset;
             _bzero(dst,0x60);
             *(CopyCC18Phase2B *)dst=*(CopyCC18Phase2B *)src;
+            if (dst[0] != 0) PortRule_ResumesPlay(dst); // PORT: rule: moves' numbers, base stats
             src+=0x58;
         }
  }
