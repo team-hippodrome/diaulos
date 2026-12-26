@@ -3465,6 +3465,55 @@ class LauncherWindow : public Ship::GuiWindow {
         if (changed) CVarSave();
     }
 
+    // < label >: steps through n choices, round at the ends; returns the new choice (`cur` when none was picked)
+    int Stepper(const char* id, const std::string& label, int n, int cur, float x, float y, float w, float h, ImFont* font,
+                float textH, uint32_t color = Theme::text) {
+        int pick = cur;
+        if (Button((std::string("<##") + id).c_str(), x, y, h, h, font)) pick = (cur + n - 1) % n;
+        if (Button((std::string(">##") + id).c_str(), x + w - h, y, h, h, font)) pick = (cur + 1) % n;
+        ImGui::GetWindowDrawList()->AddRectFilled(P(x + h + 6, y), P(x + w - h - 6, y + h), Hex(Theme::button), 5 * mScale);
+        const float room = w - 2 * h - 24, tw = std::min(room, TextWidth(font, label));
+        Fit(x + (w - tw) / 2, y + (h - textH) / 2, room, label, font, color);
+        return pick;
+    }
+
+    // The announcer's language, apart from the text's (gPort.Announcer, which the game's Options > VOICE changes too):
+    // "" follows the language ROM, else one of the languages whose ROM the game will find
+    void AnnouncerLanguage(float lx, float sx, float y, float sw) {
+        const State& s = *mState;
+        const std::string languageCode = LanguageRomCode(s.languageRom);
+        const std::string languageRom = languageCode.empty() ? "" : s.languageRom; // (the game leaves an unknown one out)
+        const int frame = ImGui::GetFrameCount();
+        if (frame > mAnnouncerFrame + 1 || mAnnouncerRoms != std::make_pair(s.rom, languageRom)) {
+            mAnnouncerRoms = { s.rom, languageRom }; // (looked for when the panel opens, not every frame)
+            mAnnouncerCodes = Port::AnnouncerLanguages(s.rom, languageRom);
+        }
+        mAnnouncerFrame = frame;
+        std::vector<std::string> codes = { "" };
+        codes.insert(codes.end(), mAnnouncerCodes.begin(), mAnnouncerCodes.end());
+        const std::string chosen = CVarGetString("gPort.Announcer", "");
+        auto at = std::find(codes.begin(), codes.end(), chosen);
+        const bool missing = at == codes.end(); // its ROM was moved away: the game speaks English
+        if (missing) at = codes.insert(codes.end(), chosen);
+        const int cur = (int)(at - codes.begin());
+        const std::string name = NativeLanguageName(!chosen.empty() ? chosen : languageCode.empty() ? "en" : languageCode);
+        Fit(lx, y + 4, sx - lx - 8, Tr("Announcer language"), gFonts.body);
+        const int pick = Stepper("announcer-language", chosen.empty() ? TrF("Automatic ({0})", name) : name, (int)codes.size(),
+                                 cur, sx, y, sw, 26, gFonts.body, 16, missing ? Theme::red : Theme::text);
+        if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && ImGui::IsMouseHoveringRect(P(lx, y), P(sx + sw, y + 26))) {
+            Tip(missing ? Tr("The ROM with this announcer was not found: the game's announcer speaks English.")
+                        : Tr("Automatic: the language ROM's announcer, else English. The other languages come from the Stadium 2 "
+                             "ROMs next to the US ROM or the language ROM. The game's Options > VOICE changes it too."));
+        }
+        if (pick != cur) {
+            CVarSetString("gPort.Announcer", codes[pick].c_str());
+            CVarSave();
+        }
+    }
+    std::vector<std::string> mAnnouncerCodes;                // the announcers found (Port::AnnouncerLanguages)
+    std::pair<std::string, std::string> mAnnouncerRoms;      // for this US ROM and language ROM
+    int mAnnouncerFrame = -2;                                // the last frame the row was drawn
+
     void SoundPanel(float x, float y, float w, float h) {
         ImDrawList* dl = ImGui::GetWindowDrawList();
         dl->AddRectFilled(P(x, y), P(x + w, y + h), Hex(Theme::card), 8 * mScale);
@@ -3496,7 +3545,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 d->AddRectFilled(P(sx + 40, ry), P(sx + sw - 40, ry + 26), Hex(Theme::button), 5 * mScale);
                 d->AddRectFilled(P(sx + 40, ry), P(sx + 40 + (sw - 80) * v / 100.0f, ry + 26), Hex(0x2C4C80), 5 * mScale);
                 Text(sx + sw / 2 - 14, ry + 5, v == 0 ? Tr("off") : (std::to_string(v) + "%").c_str(), gFonts.body);
-                ry += 44;
+                ry += 38;
                 return;
             }
             if (ImGui::SliderInt(id.c_str(), &v, 0, 100, v == 0 ? Tr("off") : "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
@@ -3505,13 +3554,14 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             ImGui::PopStyleColor(2);
             if (ImGui::IsItemHovered() && hint != nullptr) Tip(hint);
-            ry += 44;
+            ry += 38;
         };
         volume(Tr("Master"), "gSound.Master", Tr("All sound, the Game Boy included"));
         volume(Tr("Music"), "gSound.Music", Tr("The game's songs"));
         volume(Tr("Sound effects"), "gSound.Effects", Tr("Menus, moves and the other effects"));
         volume(Tr("Voices"), "gSound.Voices", Tr("Pokémon cries and the announcer"));
         volume(Tr("Game Boy"), "gSound.GameBoy", Tr("The Game Boy games in the GB Tower"));
+        AnnouncerLanguage(lx, sx, ry, sw);
 
         // switches (right column)
         const float cx = x + 470, ox = x + 640;
@@ -3561,6 +3611,7 @@ class LauncherWindow : public Ship::GuiWindow {
             CVarSetInteger("gSound.On", 1);
             CVarSetInteger("gSound.MuteInBackground", 0);
             CVarSetInteger("gSound.Delay", 0);
+            CVarSetString("gPort.Announcer", "");
             changed = true;
         }
         Fit(lx + 104, by + 7, w - 132, Tr("Stereo or mono: the game's own Options menu."), gFonts.small, Theme::dim);
@@ -3595,8 +3646,7 @@ class LauncherWindow : public Ship::GuiWindow {
                          "German, Italian or Japanese Stadium 2 dump (.z64).")
                     : Tr("ROM: the official text, signs and announcer from that country's Stadium 2 ROM (the game still runs "
                          "from the US ROM; the menu lists those next to the US ROM). AI: an AI translation of the US text. "
-                         "The game's Options > VOICE picks the announcer among the Stadium 2 ROMs next to the US ROM or this "
-                         "one."));
+                         "Sound > Announcer language picks the announcer apart from the text."));
         }
         if (!s.languageRom.empty() && code.empty()) {
             ImGui::GetWindowDrawList()->AddCircleFilled(P(x + 52, y + 13), 3 * mScale, Hex(Theme::red));
@@ -3685,14 +3735,9 @@ class LauncherWindow : public Ship::GuiWindow {
         for (int i = 0; i < n; i++) {
             if (codes[i] == s.launcherLanguage) cur = i;
         }
-        int pick = cur;
-        if (Button("<##launcher-language", x, y, h, h, gFonts.game)) pick = (cur + n - 1) % n;
-        if (Button(">##launcher-language", x + w - h, y, h, h, gFonts.game)) pick = (cur + 1) % n;
         const std::string name = NativeLanguageName(Port::LauncherLanguage());
-        const std::string label = cur == 0 ? TrF("System ({0})", name) : name;
-        ImGui::GetWindowDrawList()->AddRectFilled(P(x + h + 6, y), P(x + w - h - 6, y + h), Hex(Theme::button), 5 * mScale);
-        const float room = w - 2 * h - 24, tw = std::min(room, TextWidth(gFonts.game, label));
-        Fit(x + (w - tw) / 2, y + (h - 16) / 2, room, label, gFonts.game);
+        const int pick = Stepper("launcher-language", cur == 0 ? TrF("System ({0})", name) : name, n, cur, x, y, w, h,
+                                 gFonts.game, 16);
         if (pick != cur) {
             s.launcherLanguage = codes[pick];
             ApplyLauncherLanguage(s);
@@ -3866,7 +3911,7 @@ class LauncherWindow : public Ship::GuiWindow {
             mGraphics = mControls = mTools = mEnhancements = false;
         }
         if (ImGui::IsItemHovered()) {
-            Tip(Tr("Volume of music, sound effects, voices and the Game Boy; mute in the background"));
+            Tip(Tr("Volume of music, sound effects, voices and the Game Boy; the announcer's language; mute in the background"));
         }
         if (Button(mGraphics ? Tr("Players") : Tr("Graphics"), x + 340, y + 86, 100, 26)) {
             mGraphics = !mGraphics;
