@@ -1762,7 +1762,7 @@ void BattleSelection_HandlePartyChoice(u8 arg0, u8 arg1) {
         BattleSelection_ShowChoiceError(arg0, 4);
         return;
     }
-    if (sSideSelectionStates[arg0].rootMenuKind != 5 && PortRule_TrapKeepsIn(sBattleActiveMons[arg0]->unk_1B)) { // PORT: rule: Wrap and similar moves
+    if (sSideSelectionStates[arg0].rootMenuKind != 5 && PortRule_TrapKeepsIn(arg0, sBattleActiveMons[arg0]->unk_1B)) { // PORT: rule: Wrap and similar moves
         BattleSelection_ShowChoiceError(arg0, 4);
         return;
     }

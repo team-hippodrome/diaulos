@@ -44,7 +44,24 @@ static const u8 kBetaNormalMoves[] = {
     KARATE_CHOP, BITE, SAND_ATTACK, PURSUIT, MUD_SLAP, SPIKES, DETECT, RAIN_DANCE, SUNNY_DAY,
 };
 
+// The own chart without two lines: Steel no longer resists Ghost and Dark.
+static u8* LatestChart(const u8* own) {
+    static u8 sChart[3 * 128];
+    u8* to = sChart;
+
+    for (; own[0] != 0xFF && to < sChart + sizeof(sChart) - 3; own += 3) {
+        if (own[1] == STEEL && (own[0] == GHOST || own[0] == DARK)) continue;
+        to[0] = own[0];
+        to[1] = own[1];
+        to[2] = own[2];
+        to += 3;
+    }
+    to[0] = 0xFF;
+    return sChart;
+}
+
 u8* PortRule_TypeChart(u8* own) {
+    if (RULE_IS(DAMAGE_TYPE_CHART, LATEST) && Rules_ModeFollowsThem()) return LatestChart(own);
     return RULE_IS(DAMAGE_TYPE_CHART, BETA) && Rules_ModeFollowsThem() ? sBetaChart : own;
 }
 

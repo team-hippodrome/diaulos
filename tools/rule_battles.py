@@ -24,8 +24,10 @@ DRAGON_FANG, DRAGON_SCALE = 144, 151
 EMBER, TOXIC, CONFUSION, BITE, SAND_ATTACK, FOCUS_ENERGY, ROAR, PROTECT = 52, 92, 93, 44, 28, 116, 46, 182
 WRAP, REFLECT, HAZE, CONFUSE_RAY, SANDSTORM, CURSE, RAGE = 35, 115, 114, 109, 201, 174, 99
 PINK_BOW = 104
-CUT, STRENGTH, HARDEN, SHARPEN = 15, 70, 106, 159
-PIKACHU, GASTLY, UMBREON, SCIZOR = 25, 92, 197, 212
+CUT, STRENGTH, SHARPEN = 15, 70, 159
+STUN_SPORE, HARDEN, BARRIER, SELFDESTRUCT, EXTREMESPEED, SPIKES = 78, 106, 112, 120, 245, 191
+EEVEE = 133
+PIKACHU, GASTLY, UMBREON, SCIZOR, STEELIX, ONIX, TANGELA = 25, 92, 197, 212, 208, 95, 114
 FREEZE, BURN, PARALYSIS = 0x20, 0x10, 0x40
 NO_CRITICAL = dict(critical_roll=255)
 FIRST, SECOND = "CU", "CR"  # the attack menu's buttons for a Pokémon's first two moves
@@ -44,7 +46,8 @@ class Battle:
     def play(self, out, option):
         out.mkdir(parents=True, exist_ok=True)
         route = out / "battle.route"
-        turns = "".join("sync:cmd 120\nA 290 %s 400\n" % o for o in self.orders)
+        # an order is a move's button, or "B" and the button of the Pokémon to change to
+        turns = "".join("sync:cmd 120\n%s 290 %s 400\n" % (*(["A"] + o.split())[-2:],) for o in self.orders)
         route.write_text("@rng %d\n@moves1 %s\n@moves2 %s\n%s%s%ssync:cmd %d\n" %
                          (self.seed, *self.moves, "" if "PORT_XCHECK_ACCURACY_ROLL" in self.env else "@hit\n",
                           TO_BATTLE, turns, self.after))
@@ -75,6 +78,9 @@ class Played:
     def sides(self):
         """who acted, in order"""
         return [int(s["side"]) for s in self.states if s["event"] == "execute"]
+
+    def acts(self, side):
+        return [s for s in self.states if s["event"] == "execute" and int(s["side"]) == side]
 
     def executed(self, side):
         return [int(s["move"]) for s in self.states if s["event"] == "execute" and int(s["side"]) == side]
@@ -123,9 +129,13 @@ def damage(p, turn=1, side=2):
     return hp(p.orders()[turn - 1], side) - hp(p.orders()[turn], side)
 
 
-def lost_hp(p):
-    """what 1P's Pokémon has lost since the first order when the battle ends"""
-    return hp(p.orders()[0], 1) - hp(p.states[-1], 1)
+def lost_hp(p, side=1):
+    """what a side's Pokémon has lost since the first order when the battle ends"""
+    return hp(p.orders()[0], side) - hp(p.states[-1], side)
+
+
+def full(p, side, state=0):
+    return party(p.states[state], side, 2)
 
 
 def slept(p):
@@ -137,9 +147,11 @@ def slept(p):
 
 # rule id -> (battles, {option: what must be true of them})
 CASES = {
-    "sleep.length": ([Battle([SPORE], [SPLASH], [FIRST], seed=s) for s in range(1, 9)], {
+    "sleep.length": ([Battle([SPORE], [SPLASH], [FIRST], seed=s)
+                      for s in [*range(1, 9), 112648, 434754, 966318]], {
         "one_to_three": lambda *p: {slept(b) for b in p} <= {1, 2, 3},
         "one_to_six": lambda *p: {slept(b) for b in p} <= {1, 2, 3, 4, 5, 6} and max(slept(b) for b in p) > 3,
+        "one_to_three_even": lambda *p: {slept(b) for b in p} == {1, 2, 3},
         "zero_to_six": lambda *p: {slept(b) for b in p} <= {0, 1, 2, 3, 4, 5, 6} and max(slept(b) for b in p) > 3}),
     # String Shot lowers the paralysed Pokémon's Speed; Growl the burnt one's Attack
     "status.stat_cuts": ([Battle([STRING_SHOT], [SPLASH], [FIRST], status2=PARALYSIS),
@@ -157,9 +169,11 @@ CASES = {
                             Battle([TAKE_DOWN], [SPLASH], [FIRST], alive2=1, hp2=20, alive1=1, hp1=1)], {
         "not_taken": lambda a, b: (a.winner, b.winner) == (WON, WON) and lost_hp(a) == 0,
         "taken": lambda a, b: (a.winner, b.winner) == (WON, DRAW) and lost_hp(a) > 0}),
-    "end.both_last_faint": ([Battle([EXPLOSION], [SPLASH], [FIRST], alive1=1, alive2=1, hp2=1)], {
-        "exploder_loses": lambda p: p.winner == LOST,
-        "draw": lambda p: p.winner == DRAW}),
+    "end.both_last_faint": ([Battle([m], [SPLASH], [FIRST], rules="recoil.winning_hit=taken", alive1=1, alive2=1, hp1=1, hp2=20)
+                              for m in (EXPLOSION, TAKE_DOWN)], {
+        "exploder_loses": lambda a, b: (a.winner, b.winner) == (LOST, DRAW),
+        "draw": lambda a, b: (a.winner, b.winner) == (DRAW, DRAW),
+        "last_one_wins": lambda a, b: (a.winner, b.winner) == (LOST, WON)}),
     "moves.belly_drum_low_hp": ([Battle([BELLY_DRUM], [SPLASH], [FIRST], hp1=40)], {
         "fails": lambda p: stage(p.orders()[1], 1, ATTACK) == 0 and lost_hp(p) == 0,
         "raises_attack_2": lambda p: stage(p.orders()[1], 1, ATTACK) == 2 and lost_hp(p) == 0}),
@@ -167,33 +181,70 @@ CASES = {
                     + [Battle([EMBER], [SPLASH], [FIRST], status2=FREEZE)], {
         "by_chance": lambda *p: 0 in [status(b.orders()[-1], 2) for b in p[:4]] and status(p[4].orders()[1], 2) != FREEZE,
         "fire_only": lambda *p: {status(b.orders()[-1], 2) for b in p[:4]} == {FREEZE}
-        and status(p[4].orders()[1], 2) != FREEZE}),
+        and status(p[4].orders()[1], 2) != FREEZE,
+        "before_moving": lambda *p: 0 in [status(b.orders()[-1], 2) for b in p[:4]] and status(p[4].orders()[1], 2) != FREEZE}),
     "status.type_immunity": ([Battle([THUNDER_WAVE], [SPLASH], [FIRST], species2=PIKACHU),
-                              Battle([THUNDER_WAVE], [SPLASH], [FIRST])], {
-        "listed": lambda a, b: status(a.orders()[1], 2) == status(b.orders()[1], 2) == PARALYSIS,
-        "resisting": lambda a, b: status(a.orders()[1], 2) == 0 and status(b.orders()[1], 2) == PARALYSIS}),
+                              Battle([THUNDER_WAVE], [SPLASH], [FIRST]),
+                              Battle([STUN_SPORE], [SPLASH], [FIRST], species2=TANGELA)], {
+        "listed": lambda *p: [status(b.orders()[1], 2) for b in p] == [PARALYSIS] * 3,
+        "resisting": lambda *p: [status(b.orders()[1], 2) for b in p] == [0, PARALYSIS, 0],
+        "listed_and_more": lambda *p: [status(b.orders()[1], 2) for b in p] == [0, PARALYSIS, 0]}),
+    "status.paralysis_speed": ([Battle([THUNDER_WAVE], [SPLASH], [FIRST])], {
+        "quarter": lambda p: current(p.orders()[1], 2, SPEED) == raw(p.orders()[1], 2, SPEED) // 4,
+        "half": lambda p: current(p.orders()[1], 2, SPEED) == raw(p.orders()[1], 2, SPEED) // 2}),
+    "status.burn_damage": ([Battle([SPLASH], [SPLASH], [FIRST], status2=BURN)], {
+        "eighth": lambda p: damage(p) == full(p, 2) // 8,
+        "sixteenth": lambda p: damage(p) == full(p, 2) // 16}),
+    # 1P's first Pokémon leaves and comes back, which already hurts it once
+    "status.toxic_switch": ([Battle([SPLASH], [TOXIC], [FIRST, "B CR", "B B", FIRST, FIRST], species1=EEVEE)], {
+        "ordinary": lambda p: damage(p, 4, 1) == damage(p, 5, 1) == full(p, 1) // 8,
+        "stays": lambda p: (damage(p, 4, 1), damage(p, 5, 1)) == (full(p, 1) // 16 * 2, full(p, 1) // 16 * 3)}),
+    # a seed whose roll is between the two chances
+    "status.confusion_hit": ([Battle([CONFUSE_RAY, SPLASH], [SPLASH], [FIRST, SECOND, SECOND], seed=s) for s in range(1, 9)], {
+        "half": lambda *p: sum(lost_hp(b, 2) > 0 for b in p) >= 5,
+        "third": lambda *p: 1 <= sum(lost_hp(b, 2) > 0 for b in p) <= 6}),
+    # the computer's Pokémon is faster; the other one's burn is its last HP's end
+    "status.damage_time": ([Battle([SPLASH], [SPLASH], [FIRST], status2=BURN),
+                            Battle([SPLASH], [SPLASH], [FIRST], status2=BURN, alive2=1, hp2=1)], {
+        "after_acting": lambda a, b: hp(a.acts(1)[0], 2) < full(a, 2) and damage(a) > 0 and b.winner == WON,
+        "end_of_turn": lambda a, b: hp(a.acts(1)[0], 2) == full(a, 2) and damage(a) > 0 and b.winner == WON}),
     "status.toxic_growth": ([Battle([TOXIC, SPLASH], [SPLASH], [FIRST, SECOND, SECOND])], {
-        "sixteenth": lambda p: (damage(p, 2), damage(p, 3)) == (party(p.states[0], 2, 2) // 16, party(p.states[0], 2, 2) // 16 * 2),
-        "eighth": lambda p: (damage(p, 2), damage(p, 3)) == (party(p.states[0], 2, 2) // 8, party(p.states[0], 2, 2) // 8 * 2)}),
+        "sixteenth": lambda p: (damage(p, 2), damage(p, 3)) == (full(p, 2) // 16, full(p, 2) // 16 * 2),
+        "eighth": lambda p: (damage(p, 2), damage(p, 3)) == (full(p, 2) // 8, full(p, 2) // 8 * 2)}),
     "damage.type_chart": ([Battle([CONFUSION], [SPLASH], [FIRST], species2=UMBREON),
                            Battle([TACKLE], [SPLASH], [FIRST], species2=UMBREON, **NO_CRITICAL),
-                           Battle([TACKLE], [SPLASH], [FIRST], **NO_CRITICAL)], {
-        "final": lambda a, b, c: damage(a) == 0 and damage(b) == damage(c),
-        "beta": lambda a, b, c: damage(a) > 0 and damage(b) > damage(c) * 1.8}),
+                           Battle([TACKLE], [SPLASH], [FIRST], **NO_CRITICAL),
+                           # (on the computer's Abra Bite does double damage)
+                           Battle([BITE], [SPLASH], [FIRST], species2=STEELIX, **NO_CRITICAL),
+                           Battle([BITE], [SPLASH], [FIRST], **NO_CRITICAL)], {
+        "final": lambda a, b, c, d, e: damage(a) == 0 and damage(b) == damage(c) and damage(d) < damage(e) * .3,
+        "beta": lambda a, b, c, d, e: damage(a) > 0 and damage(b) > damage(c) * 1.8 and damage(d) > damage(e) * .4,
+        "latest": lambda a, b, c, d, e: damage(a) == 0 and damage(b) == damage(c) and damage(d) > damage(e) * .4}),
     # a roll that only the one or the other chance is above; the last battle: no critical hit
     "damage.critical_chance": ([Battle([TACKLE], [SPLASH], [FIRST], critical_roll=12),
                                 Battle([FOCUS_ENERGY, TACKLE], [SPLASH], [FIRST, SECOND], critical_roll=60),
                                 Battle([TACKLE], [SPLASH], [FIRST], **NO_CRITICAL)], {
         "fixed": lambda a, b, c: damage(a) > damage(c) * 1.5 > damage(b, 2),
-        "speed": lambda a, b, c: damage(b, 2) > damage(c) * 1.5 > damage(a)}),
+        "speed": lambda a, b, c: damage(b, 2) > damage(c) * 1.5 > damage(a),
+        "low": lambda a, b, c: damage(b, 2) > damage(c) * 1.4 > damage(a)}),
     # Level 100: twice the level is 1.95 times the damage, and 2 more after either
     "damage.critical_damage": ([Battle([CUT], [SPLASH], [FIRST], critical_roll=r) for r in (0, 255)], {
         "damage": lambda a, b: damage(a) > damage(b) * 1.96,
+        "half_more": lambda a, b: damage(b) * 1.4 < damage(a) < damage(b) * 1.6,
         "level": lambda a, b: damage(b) * 1.9 < damage(a) < damage(b) * 1.96}),
     "damage.critical_stages": ([Battle([SHARPEN, TACKLE], [SPLASH], [FIRST, SECOND], critical_roll=0),
-                                Battle([SPLASH, TACKLE], [SPLASH], [FIRST, SECOND], critical_roll=0)], {
-        "unless_higher": lambda a, b: damage(a, 2) > damage(b, 2) * 1.35,
-        "all": lambda a, b: damage(a, 2) < damage(b, 2) * 1.15}),
+                                Battle([SPLASH, TACKLE], [SPLASH], [FIRST, SECOND], critical_roll=0),
+                                Battle([SHARPEN, TACKLE], [HARDEN], [FIRST, SECOND], critical_roll=0)], {
+        "unless_higher": lambda a, b, c: damage(a, 2) > damage(b, 2) * 1.35 and damage(c, 2) < damage(b, 2) * 1.15,
+        "all": lambda a, b, c: damage(a, 2) < damage(b, 2) * 1.15 and damage(c, 2) < damage(b, 2) * 1.15,
+        "harmful": lambda a, b, c: min(damage(a, 2), damage(c, 2)) > damage(b, 2) * 1.35}),
+    # after three Barriers. The powers are 200 and 35.
+    "damage.explosion": ([Battle([SPLASH, m], [BARRIER], [FIRST, FIRST, SECOND], **NO_CRITICAL) for m in (SELFDESTRUCT, TACKLE)], {
+        "half_defense": lambda a, b: lost_hp(a, 2) > lost_hp(b, 2) * 8,
+        "full_defense": lambda a, b: lost_hp(b, 2) * 4 < lost_hp(a, 2) < lost_hp(b, 2) * 7}),
+    "damage.sand_guard": ([Battle([CONFUSION], [m], [FIRST], species2=ONIX, **NO_CRITICAL) for m in (SPLASH, SANDSTORM)], {
+        "none": lambda a, b: damage(a) == damage(b),
+        "rock_types": lambda a, b: damage(b) < damage(a) * .75}),
     "items.type_boost": ([Battle([TACKLE], [SPLASH], [FIRST], item1=i, **NO_CRITICAL) for i in (0, PINK_BOW)], {
         "ten": lambda a, b: damage(a) < damage(b) < damage(a) * 1.15,
         "twenty": lambda a, b: damage(b) > damage(a) * 1.15}),
@@ -206,15 +257,21 @@ CASES = {
         "miss_1_in_256": lambda p: damage(p) == 0}),
     # the computer's Pokémon is faster
     "order.priorities": ([Battle([PROTECT], [TACKLE], [FIRST]), Battle([SPLASH], [ROAR], [FIRST]),
-                          Battle([QUICK_ATTACK], [TACKLE], [FIRST])], {
-        "final": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1],
-        "beta": lambda *p: [b.sides()[0] for b in p] == [2, 2, 1]}),
+                          Battle([QUICK_ATTACK], [TACKLE], [FIRST]),
+                          Battle([EXTREMESPEED], [QUICK_ATTACK], [FIRST])], {
+        "final": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 2],
+        "beta": lambda *p: [b.sides()[0] for b in p] == [2, 2, 1, 2],
+        "latest": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 1]}),
     "moves.types": ([Battle([BITE], [SPLASH], [FIRST], species2=GASTLY)], {
         "final": lambda p: damage(p) > 0,
         "beta": lambda p: damage(p) == 0}),
     # one order is enough: the user goes on by itself
-    "moves.trapping": ([Battle([WRAP], [TACKLE], [FIRST], seed=s, after=3000) for s in range(1, 5)], {
-        "hurts": lambda *p: all(b.executed(1) == [WRAP] and b.executed(2) == [TACKLE] for b in p),
+    "moves.trapping": ([Battle([WRAP], [TACKLE], [FIRST], seed=s, after=3000) for s in range(1, 5)]
+                       + [Battle([WRAP, SPLASH], [SPLASH, HARDEN], [FIRST] + [SECOND] * 5)], {
+        "hurts": lambda *p: all(b.executed(1) == [WRAP] and b.executed(2) == [TACKLE] for b in p[:4])
+        and damage(p[4], 2) == full(p[4], 2) // 16,
+        "hurts_more": lambda *p: all(b.executed(1) == [WRAP] and b.executed(2) == [TACKLE] for b in p[:4])
+        and [damage(p[4], n) for n in (2, 3, 4)] == [full(p[4], 2) // 8] * 3 and damage(p[4], 6) == 0,
         # (from the first Wrap on; the target may have been faster)
         "holds": lambda *p: all(2 <= len(b.executed(1)) <= 5 and set(b.executed(1)) == {WRAP}
                                 and 2 not in b.sides()[b.sides().index(1):] for b in p[:4])}),
@@ -224,6 +281,7 @@ CASES = {
         "until_leaving": lambda p: damage(p, 7, 1) < damage(p, 1, 1) * .7}),
     "moves.protect": ([Battle([PROTECT], [TACKLE], [FIRST] * 5)], {
         "halves": lambda p: lost_hp(p) > 0,
+        "thirds": lambda p: lost_hp(p) > 0,
         "always": lambda p: lost_hp(p) == 0}),
     "moves.haze": ([Battle([CONFUSE_RAY, HAZE], [SPLASH], [FIRST, SECOND], status2=BURN)], {
         "stages": lambda p: status(p.orders()[2], 2) == BURN and flags(p.orders()[2], 2, 0xF) & 0x80,
@@ -231,16 +289,22 @@ CASES = {
         and not flags(p.orders()[2], 2, 0xF) & 0x80}),
     # (a move has 5 PP)
     "moves.sandstorm": ([Battle([SANDSTORM, SPLASH], [SPLASH, HARDEN], [FIRST] + [SECOND] * 5)], {
-        "both_sides": lambda p: lost_hp(p) > 0 and damage(p, 2) > 0 and damage(p, 6) == 0,
+        "both_sides": lambda p: lost_hp(p) > 0 and damage(p, 2) == full(p, 2) // 8 and damage(p, 6) == 0,
+        "both_sides_less": lambda p: lost_hp(p) > 0 and damage(p, 2) == full(p, 2) // 16 and damage(p, 6) == 0,
         "other_side": lambda p: lost_hp(p) == 0 and damage(p, 2) > 0 and damage(p, 6) > 0}),
+    # the computer lays them in the first two turns
+    "moves.spikes": ([Battle([SPLASH], [SPIKES], [FIRST, FIRST, "B CR"])], {
+        "one_layer": lambda p: hp(p.orders()[3], 1) == full(p, 1, -1) - full(p, 1, -1) // 8,
+        "three_layers": lambda p: hp(p.orders()[3], 1) == full(p, 1, -1) - full(p, 1, -1) // 6}),
     "moves.curse": ([Battle([CURSE], [SPLASH], [FIRST])], {
         "by_type": lambda p: lost_hp(p) == 0 and stage(p.orders()[1], 1, ATTACK) == 1,
         "always_curses": lambda p: lost_hp(p) == party(p.states[0], 1, 2) // 4 and flags(p.orders()[1], 2, 0xD) & 2
         and stage(p.orders()[1], 1, ATTACK) == 0}),
-    # Rage has 5 PP here
-    "moves.rage": ([Battle([RAGE], [TACKLE], [FIRST], after=5000)], {
-        "counts_up": lambda p: p.executed(1) == [RAGE] and stage(p.states[-1], 1, ATTACK) == 0,
-        "raises_attack": lambda p: p.executed(1) == [RAGE] * 5 and stage(p.states[-1], 1, ATTACK) >= 4}),
+    # Rage has 5 PP here. The computer's Pokémon is faster: in turn 2 it hits one in a rage.
+    "moves.rage": ([Battle([RAGE], [TACKLE], [FIRST], after=5000), Battle([RAGE], [TACKLE], [FIRST, FIRST])], {
+        "counts_up": lambda a, b: a.executed(1) == [RAGE] and stage(b.orders()[2], 1, ATTACK) == 0,
+        "raises_attack_freely": lambda a, b: a.executed(1) == [RAGE] and stage(b.orders()[2], 1, ATTACK) == 1,
+        "raises_attack": lambda a, b: a.executed(1) == [RAGE] * 5 and stage(a.states[-1], 1, ATTACK) >= 4}),
     "pokemon.types": ([Battle([SPLASH], [SPLASH], [FIRST], species1=SCIZOR)], {
         "final": lambda p: types(p.orders()[0], 1) == (7, 9),
         "beta": lambda p: types(p.orders()[0], 1) == (7, 2)}),

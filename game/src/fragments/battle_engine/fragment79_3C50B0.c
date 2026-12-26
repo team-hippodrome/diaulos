@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "638E0.h"
 #include "615D0.h"
 
@@ -21,7 +22,7 @@ void BattleMoveState_RefreshSelectedStats(u8 side) {
     BattleStats_ApplyStageMultiplier(&(sComTrackedMoveMemory + side)->special_defense, ((MoveStatSide *)stat_base)->records[0].special_defense, sBattleActiveMons[side]->statStages[4]);
     stat_base = (u8 *)(sComTrackedMoveMemory + side);
     if (sBattleActivePartyMons[side]->statusCondition & STATUS_PARALYSIS) {
-        ((MoveStatSide *)stat_base)->speed >>= 2;
+        ((MoveStatSide *)stat_base)->speed >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
     }
     if (sBattleActivePartyMons[side]->statusCondition & STATUS_BURN) {
         ((MoveStatSide *)stat_base)->attack >>= 1;

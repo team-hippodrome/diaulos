@@ -508,7 +508,7 @@ void BattleStats_RecalculateAllModified(u8 *arg0, u8 arg1)  {
     if (!arg0) {
     }
     if (flags & 0x40) {
-        *(u16 *)((u8 *)arg0 + 0x40) >>= 2; // PORT: no (u32) math
+        *(u16 *)((u8 *)arg0 + 0x40) >>= PortRule_ParalysisShift(2); // PORT: no (u32) math; rule: Speed under paralysis
     }
     if (flags & 0x10) {
         *(u16 *)((u8 *)arg0 + 0x3C) >>= 1; // PORT: no (u32) math
@@ -957,6 +957,7 @@ u16 BattleMon_DeductHp(u8 arg0, u16 arg1)
   {
     return 0;
   }
+  PortRule_LosesHp(arg0, ptr->hp <= arg1); // PORT: rule: both last Pokémon faint
   arg0 = 0;
   if ((ptr->hp) < arg1)
   {
@@ -1288,6 +1289,15 @@ void BattleTurn_CheckMoveStatus(void) {
             BattleCom_ClearMonTrackedFlag(sBattleAttackerSide, sBattleTeams[sBattleAttackerSide]->activePartyIndex, 0x20);
         }
     }
+    if ((sBattleActivePartyMons[sBattleAttackerSide]->statusCondition & 0x20) && PortRule_ThawsBeforeMoving()) { // PORT: rule: thawing out, as Battle_RollFreezeThaw
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        func_8004C54C(0x1C, sBattleActivePartyMons[sBattleAttackerSide]->nickname);
+        BattleSnapshot_SetCurrentSideStatus(sBattleAttackerSide, -1, 0);
+        BattleSnapshot_AppendCurrentText(0x77);
+        BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 0x2C);
+        sBattleActivePartyMons[sBattleAttackerSide]->statusCondition = 0;
+    }
     if (sBattleActivePartyMons[sBattleAttackerSide]->statusCondition & STATUS_FREEZE) {
         BattleSnapshot_AdvanceWriteSlot();
         if (sBattleTeams[sBattleAttackerSide]->unk_001 != 172 && sBattleTeams[sBattleAttackerSide]->unk_001 != 221) {
@@ -1350,7 +1360,8 @@ void BattleTurn_CheckMoveStatus(void) {
             BattleSnapshot_AppendCurrentText(91);
             BattleSnapshot_AdvanceWriteSlot();
             BattleSnapshot_BuildCurrentHeader(sBattleAttackerSide, 38);
-            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, BattleRng_NextByte(), 128) < 128) { // PORT: replay steering
+            const s32 chance = PortRule_ConfusionHitChance(128); // PORT: rule: chance to hit itself
+            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, BattleRng_NextByte(), chance) < chance) { // PORT: replay steering
                 BattleSnapshot_AdvanceWriteSlot();
                 sBattleActiveMons[sBattleAttackerSide]->subStatus3 &= SUBSTATUS3_CONFUSED;
                 BattleTurn_ApplyConfusionSelfDamage();
@@ -1525,7 +1536,7 @@ void BattleDamage_RollCriticalHit(void) {
         }
         // PORT: rule: critical-hit chance
         chance = PortRule_CriticalChance(sCritStageThresholds[stage], sBattleActiveMons[sBattleAttackerSide]->species, sBattleActiveMons[sBattleAttackerSide]->subStatus4 & 4,
-                                         high || BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sHighCritMoves),
+                                         high ? 2 : BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sHighCritMoves) != 0,
                                          Item_GetEffect(sBattleAttackerHeldItem) == 73);
         // PORT: replay steering; the cross-check's roll (src/port/xcheck.c)
         if (Port_XcheckCriticalRoll(Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, BattleRng_NextByte(), chance)) < chance) {
@@ -1548,6 +1559,7 @@ void BattleDamage_PrepareAttackDefense(void) {
             sBattleCalcAttackStat = sBattleActiveMons[sBattleAttackerSide]->unmodifiedAttack;
             sBattleCalcDefenseStat = sBattleActiveMons[sBattleDefenderSide]->unmodifiedDefense;
         }
+        PortRule_CriticalStats(0, &sBattleCalcAttackStat, &sBattleCalcDefenseStat); // PORT: rule: critical hits and stat changes
         if (sBattleAttackerHeldItem == 118 && (sBattleActiveMons[sBattleAttackerSide]->species == 104 || sBattleActiveMons[sBattleAttackerSide]->species == 105)) sBattleCalcAttackStat <<= 1;
     } else {
         if (BattleDamage_ShouldUseModifiedStats(1)) {
@@ -1558,6 +1570,9 @@ void BattleDamage_PrepareAttackDefense(void) {
             sBattleCalcAttackStat = sBattleActiveMons[sBattleAttackerSide]->unmodifiedSpecialAttack;
             sBattleCalcDefenseStat = sBattleActiveMons[sBattleDefenderSide]->unmodifiedSpecialDefense;
         }
+        PortRule_CriticalStats(3, &sBattleCalcAttackStat, &sBattleCalcDefenseStat); // PORT: rule: critical hits and stat changes
+        // PORT: rule: Rock types in a sandstorm
+        sBattleCalcDefenseStat = PortRule_SandGuards(sBattleCalcDefenseStat, ((u8 *)sBattleContext)[0x9C4], sBattleActiveMons[sBattleDefenderSide]->type1, sBattleActiveMons[sBattleDefenderSide]->type2);
         if (sBattleAttackerHeldItem == 163 && sBattleActiveMons[sBattleAttackerSide]->species == 25) sBattleCalcAttackStat <<= 1;
     }
     if (sBattleCalcAttackStat >= 256 || sBattleCalcDefenseStat >= 256) {
@@ -1908,6 +1923,7 @@ void BattleEffect_ApplySecondaryPoison(void) {
         return;
     }
     sBattleActivePartyMons[sBattleDefenderSide]->statusCondition |= STATUS_POISON;
+    PortRule_Poisoned(sBattleDefenderSide, 0); // PORT: rule: Toxic after switching
     BattleSnapshot_SetPrevSideStatus(sBattleDefenderSide, 0xFFFF, 0x8);
     BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
     BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
@@ -2134,7 +2150,7 @@ void BattleEffect_ApplySecondaryFreeze(void) {
 void BattleEffect_ApplySecondaryParalyze(void) {
     if ((sBattleActiveMons[sBattleDefenderSide]->subStatus4 & SUBSTATUS4_SUBSTITUTE) == 0 &&
         sBattleActivePartyMons[sBattleDefenderSide]->statusCondition == 0 &&
-        PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) != 0 && // PORT: rule: types that avoid a status
+        PortRule_ParalysisMatchup(sBattleTypeModifier & 0x7F) != 0 && // PORT: rule: types that avoid a status
         Item_GetEffect(sBattleDefenderHeldItem) != 24 &&
         sBattleSecondaryEffectBlocked == 0 &&
         (sBattleTeams[sBattleDefenderSide]->sideScreens & SIDE_SCREEN_SAFEGUARD) == 0) {
@@ -2147,7 +2163,7 @@ void BattleEffect_ApplySecondaryParalyze(void) {
         if (BattleSnapshot_TryQueuePrevDialogue(sBattleAttackerSide, -2, 60, 6, 6) == 0) {
             BattleSnapshot_TryQueuePrevDialogue(sBattleDefenderSide, -2, 60, 5, 6);
         }
-        sBattleActiveMons[sBattleDefenderSide]->modifiedSpeed >>= 2;
+        sBattleActiveMons[sBattleDefenderSide]->modifiedSpeed >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
         BattleItem_TryCureMajorStatus(sBattleDefenderSide);
     }
 }
@@ -2458,6 +2474,7 @@ void BattleEffect_ApplyRecoilDamage(void) {
         if (amount == 0) amount++;
         value = sBattleActivePartyMons[sBattleAttackerSide]->hp;
         if (value < amount) amount = value;
+        PortRule_LosesHp(sBattleAttackerSide, amount >= value); // PORT: rule: both last Pokémon faint
         sBattleActivePartyMons[sBattleAttackerSide]->hp = value - amount;
         BattleSnapshot_SetCurrentSideChange(sBattleAttackerSide, -1, (s16)(-amount), 2);
         BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
@@ -2738,6 +2755,7 @@ void BattleEffect_ApplyPoisonOrToxic(void) {
             BattleSnapshot_QueueMoveMissed(sBattleAttackerSide, sBattleDefenderSide, 1);
         } else {
             sBattleActivePartyMons[sBattleDefenderSide]->statusCondition = sBattleActivePartyMons[sBattleDefenderSide]->statusCondition | STATUS_POISON;
+            PortRule_Poisoned(sBattleDefenderSide, sBattleCurrentMoveEffect == 33); // PORT: rule: Toxic after switching
             BattleSnapshot_SetCurrentSideStatus(sBattleDefenderSide, -1, 0x8);
             BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
             BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
@@ -2765,7 +2783,7 @@ void BattleEffect_ApplyPoisonOrToxic(void) {
 
 /* Inflicts primary paralysis (0x40) on the defender, recalculating its speed, checking type immunity, existing status, item 24, Substitute, miss, and berry cure. */
 void BattleEffect_ApplyParalyze(void) {
-    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
+    if (PortRule_ParalysisMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
         BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
         BattleSnapshot_AppendCurrentText(102);
         PortGlcExtra_AfterHit(1); // PORT: Earl
@@ -3634,7 +3652,7 @@ void BattleCommand_Protect(void) {
 /* Lays Spikes (bit 0x01 in sideScreens) on the defender's side, failing if Spikes are already set. */
 void BattleCommand_Spikes(void) {
     BattleTeam *ptr = sBattleTeams[sBattleDefenderSide];
-    if (ptr->sideScreens & SIDE_SCREEN_SPIKES) {
+    if (!PortRule_SpikesLaid(sBattleDefenderSide, ptr->sideScreens & SIDE_SCREEN_SPIKES)) { // PORT: rule: Spikes, was ptr[0xB] & 1
         BattleSnapshot_QueueMoveFailedOrProtected(sBattleAttackerSide);
         return;
     }
@@ -3884,7 +3902,7 @@ extern u8 Item_GetEffectParam(u8);
 /* Computes Gen 2 base damage from level, power, attack, defense, type-boosting held items, and critical hits, adding +2. */
 void BattleDamage_AccumulateBaseDamage(void) {
     u32 damage;
-    if (sBattleCurrentMoveEffect == 7) sBattleCalcDefenseStat >>= 1;
+    if (sBattleCurrentMoveEffect == 7 && PortRule_ExplosionHalvesDefense()) sBattleCalcDefenseStat >>= 1; // PORT: rule: Explosion and Defense
     if (sBattleCalcDefenseStat == 0) sBattleCalcDefenseStat++;
     if (((u8)sBattleCurrentMovePower) != 0) {
         const s32 level = PortRule_CriticalLevel(sBattleCalcAttackerLevel, sBattleCritFlag == 1); // PORT: rule: critical-hit damage
@@ -3893,8 +3911,8 @@ void BattleDamage_AccumulateBaseDamage(void) {
             damage *= PortRule_ItemBoost(Item_GetEffectParam(sBattleAttackerHeldItem)) + 100; // PORT: rule: items that boost a type
             damage /= 100;
         }
-        if (sBattleCritFlag == 1 && PortRule_CriticalDoublesDamage()) { // PORT: rule: critical-hit damage
-            damage <<= 1;
+        if (sBattleCritFlag == 1) {
+            damage = PortRule_CriticalDamage(damage); // PORT: rule: critical-hit damage, was damage <<= 1
             if (damage >= 65536) damage = 65535;
         }
         sBattleCurrentDamage += damage;
@@ -4918,7 +4936,7 @@ void Battle_InitializeActivePokemon(u8 arg0, u8 arg1) {
     out->hpAtLastSwitchIn = rec->hp;
     out->colorAdjustment = Model_ComputeNicknameColorVariant(rec);
     PortCheat_InitStats(arg0); // PORT: cheats Perfect stats / Opponent minimum stats (cheats_battle.c)
-    if (rec->statusCondition & STATUS_PARALYSIS) out->modifiedSpeed >>= 2;
+    if (rec->statusCondition & STATUS_PARALYSIS) out->modifiedSpeed >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
     if (rec->statusCondition & STATUS_BURN) out->modifiedAttack >>= 1;
     BattleCom_ClearSideTrackedFlag(arg0, 1);
     BattleMoveState_CopySelectedMoves(arg0);
@@ -4958,7 +4976,7 @@ s32 Battle_ApplyResidualStatusDamage(u8 side) {
     } else if (sBattleActivePartyMons[side]->statusCondition & STATUS_BURN) {
         BattleSnapshot_SetCurrentTextMeta(side, -1);
         BattleSnapshot_AppendCurrentText(189);
-        amount = BattleMon_CalcClampedHpFractionLoss(side, 3);
+        amount = BattleMon_CalcClampedHpFractionLoss(side, PortRule_BurnShift(3)); // PORT: rule: damage from a burn
         amount = BattleMon_DeductHp(side, amount);
         BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-amount, 1);
         BattleSnapshot_BuildCurrentHeader(side, 62);
@@ -5007,13 +5025,14 @@ void Battle_ApplySpikesDamage(u8 arg0) {
     u16 v0;
     s16 result;
 
+    PortRule_PoisonedComesIn(arg0); // PORT: rule: Toxic after switching
     if (sBattleTeams[arg0]->sideScreens & SIDE_SCREEN_SPIKES) {
         if (BattleMon_HasType(arg0, 2) == 0) {
             func_8004C54C(0x1A, sBattleActivePartyMons[arg0]->nickname);
             BattleSnapshot_SetCurrentTextMeta(arg0, -1);
             BattleSnapshot_AppendCurrentText(0x71);
             BattleSnapshot_BuildCurrentHeader(arg0, 0x46);
-            v0 = BattleMon_CalcClampedHpFractionLoss(arg0, 3);
+            v0 = PortRule_SpikesDamage(arg0, BattleMon_CalcClampedHpFractionLoss(arg0, 3)); // PORT: rule: Spikes
             result = -BattleMon_DeductHp(arg0, v0);
             BattleSnapshot_SetCurrentSideChange(arg0, -1, result, 1);
             BattleSnapshot_AdvanceWriteSlot();
@@ -5203,7 +5222,7 @@ void Battle_StepWeatherEffects(void) {
                     if (!(sBattleActiveMons[i]->subStatus3 & SUBSTATUS3_UNDERGROUND) && // PORT: rule: Sandstorm
                         PortRule_SandstormHurts(BattleMon_HasType((u8)i, 5) == 0 && BattleMon_HasType((u8)i, 4) == 0 && BattleMon_HasType((u8)i, 9) == 0,
                                                 ((u8 *)sBattleContext)[0x9C5], i)) {
-                        BattleSnapshot_SetCurrentSideChange((u8)i, -1, (s16)(-BattleMon_DeductHp((u8)i, BattleMon_CalcClampedHpFractionLoss((u8)i, 3))), 1);
+                        BattleSnapshot_SetCurrentSideChange((u8)i, -1, (s16)(-BattleMon_DeductHp((u8)i, BattleMon_CalcClampedHpFractionLoss((u8)i, PortRule_SandstormShift(3)))), 1); // PORT: rule
                         BattleSnapshot_SetCurrentTextMeta((u8)i, -1);
                         func_8004C54C(0x1A, sBattleActivePartyMons[i]->nickname);
                         BattleSnapshot_AppendCurrentText(0xB3); BattleSnapshot_BuildCurrentHeader((u8)i, 0x48); BattleSnapshot_AdvanceWriteSlot();
@@ -5238,7 +5257,7 @@ void Battle_ApplyTrappingDamage(void) {
             sBattleActiveMons[i]->unk_1B--;
             if (sBattleActiveMons[i]->unk_1B > 0 && !PortRule_TrapHurts()) continue; // PORT: rule: Wrap and similar moves
             if (sBattleActiveMons[i]->unk_1B > 0) {
-            BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-BattleMon_DeductHp(side, BattleMon_CalcClampedHpFractionLoss(side, 4)), 1);
+            BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-BattleMon_DeductHp(side, BattleMon_CalcClampedHpFractionLoss(side, PortRule_TrapDamageShift(4))), 1); // PORT: rule: Wrap and similar moves
                 BattleDialogue_ArmEvent(side, 7);
                 BattleSnapshot_TryQueueCurrentDialogue(side, -1, 60, 7, 0);
                 BattleSnapshot_AppendCurrentText(161);
@@ -5525,11 +5544,18 @@ void Battle_ProcessEndOfTurnEffects(void) {
     Battle_CheckActiveFaints();
     Battle_StepWeatherEffects();
     Battle_CheckActiveFaints();
+    if (PortRule_HurtsAtEndOfTurn()) { // PORT: rule: when status hurts: after Leftovers, the faster Pokémon first
+        s32 first = PortRule_FasterSide();
+        Battle_ProcessLeftoversHealing();
+        Battle_ApplyResidualStatusDamage(first);
+        Battle_ApplyResidualStatusDamage(1 - first);
+        Battle_CheckActiveFaints();
+    }
     Battle_ApplyTrappingDamage();
     Battle_CheckActiveFaints();
     Battle_StepPerishSongCounters();
     Battle_CheckActiveFaints();
-    Battle_ProcessLeftoversHealing();
+    if (!PortRule_HurtsAtEndOfTurn()) Battle_ProcessLeftoversHealing(); // PORT: rule: when status hurts
     Battle_ProcessPpRestoringHeldItems();
     Battle_RollFreezeThaw();
     Battle_StepSafeguardTimers();
@@ -5740,10 +5766,7 @@ void Battle_ResolveOpponentFaint(u8 side) {
         BattleSnapshot_FlushAndWait();
         remaining[side] = BattleParty_CountActiveSideAlive(side) > 0;
         if (remaining[0] == 0 && remaining[1] == 0) {
-            if (PortRule_ExploderLoses(sBattleCurrentMoveEffect)) { // PORT: rule: both last Pokémon faint, was == 7
-                if ((u32)side != 0) Battle_SignalBattleEnd(0);
-                else Battle_SignalBattleEnd(1);
-            } else Battle_SignalBattleEnd(2);
+            Battle_SignalBattleEnd(PortRule_BothFainted(sBattleCurrentMoveEffect, side)); // PORT: rule: both last Pokémon faint
         } else if (remaining[0] == 0) {
             Battle_SignalBattleEnd(1);
         } else if (remaining[1] == 0) {
@@ -5752,6 +5775,7 @@ void Battle_ResolveOpponentFaint(u8 side) {
         BattleThread_RequestTurnChoices(5, 5, 0);
         Battle_RefreshSideAfterSwitch(side);
     } else {
+        PortRule_LosesHp(-1, 1); // PORT: rule: both last Pokémon faint: this was one alone
         BattleSnapshot_FlushAndWait();
         if (remaining[peer] == 0) Battle_SignalBattleEnd(side);
         if (sBattleActivePartyMons != &sBattleActivePartyMons[side]) BattleThread_RequestTurnChoices(5, 12, 0);
@@ -5777,7 +5801,7 @@ s32 Battle_ResolveSideAfterCommands(u8 side) {
         Battle_ResolveOpponentFaint(peer);
         return 1;
     }
-    if (Battle_ApplyResidualStatusDamage(side) == 0) {
+    if (!PortRule_HurtsAtEndOfTurn() && Battle_ApplyResidualStatusDamage(side) == 0) { // PORT: rule: when status hurts
         Battle_ResolveOpponentFaint(peer);
         return 1;
     }

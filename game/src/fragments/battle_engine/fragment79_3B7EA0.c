@@ -464,6 +464,8 @@ void BattleCom_LoadDamageCalcStats(Fragment79DamageContext *arg0) {
             if (arg0->unk_1C->unk_03 & 8) {
                 arg0->defense <<= 1;
             }
+            // PORT: rule: Rock types in a sandstorm
+            arg0->defense = PortRule_SandGuards(arg0->defense, ((u8 *)sBattleContext)[0x9C4], arg0->defender->type1, arg0->defender->type2);
             if (arg0->attacker->heldItem == 163 && arg0->attacker->species == 25) {
                 arg0->attack <<= 1;
             }
@@ -479,7 +481,7 @@ void BattleCom_LoadDamageCalcStats(Fragment79DamageContext *arg0) {
 void MoveDamage_ComputeBase_fragment79(void *arg0) {
     Fragment79DamageContext *ctx = arg0;
     if (ctx->power != 0) {
-        if (ctx->effect == 7) {
+        if (ctx->effect == 7 && PortRule_ExplosionHalvesDefense()) { // PORT: rule: Explosion and Defense
             ctx->defense >>= 1;
         }
         if (ctx->defense == 0) {

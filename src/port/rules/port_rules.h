@@ -25,14 +25,25 @@ void Port_Rules_Log(void);
 // battle.c
 void PortRule_BattleBegins(void); // Battle_InitState: which battles keep this game's own rules
 void PortRule_BattleEnds(void);
-int32_t PortRule_ExploderLoses(int32_t effect); // both last Pokémon fainted; effect: of the move that did it
+// Both last Pokémon have fainted. effect: of the turn's last move; user: whose it was. The winner: 0, 1 or 2 for a draw.
+int32_t PortRule_BothFainted(int32_t effect, int32_t user);
+void PortRule_LosesHp(int32_t side, int32_t faints); // to anything but a move's hit
+int32_t PortRule_HurtsAtEndOfTurn(void); // poison, a burn, Leech Seed, Nightmare and Curse
+int32_t PortRule_FasterSide(void);
 
 // status.c
 uint8_t PortRule_SleepCounter(uint8_t own); // for the status byte: one more than the turns that are lost
 void PortRule_StatWorkedOut(uint16_t* modified, int32_t stat, int32_t status); // from its stage. stat: 0 Attack, 2 Speed
 int32_t PortRule_CutsStay(void);
+int32_t PortRule_ParalysisShift(int32_t own); // Speed >> this
+int32_t PortRule_BurnShift(int32_t own); // the damage: the full HP >> this
+uint8_t PortRule_ConfusionHitChance(uint8_t own); // of 256
+int32_t PortRule_ThawsBeforeMoving(void);
+void PortRule_Poisoned(int32_t side, int32_t toxic);
+void PortRule_PoisonedComesIn(int32_t side);
 uint8_t PortRule_ThawChance(uint8_t own); // of 256, at the end of each turn
 int32_t PortRule_StatusMatchup(int32_t matchup); // times ten, of the move that burns, freezes...; 0: the status fails
+int32_t PortRule_ParalysisMatchup(int32_t matchup); // the same of one that paralyzes
 int32_t PortRule_ToxicShift(int32_t own); // the damage grows by the full HP >> this
 
 // damage.c
@@ -40,9 +51,12 @@ int32_t PortRule_ItemBoosts(int32_t item, int32_t type);
 int32_t PortRule_ItemBoost(int32_t own); // in percent
 int32_t PortRule_RecoilTaken(int32_t opponents_left);
 uint8_t PortRule_CriticalChance(uint8_t own, uint8_t species, int32_t focus, int32_t high, int32_t item); // of 256
-int32_t PortRule_CriticalDoublesDamage(void);
+uint32_t PortRule_CriticalDamage(uint32_t damage);
 int32_t PortRule_CriticalLevel(int32_t level, int32_t critical);
 int32_t PortRule_CriticalIgnoresAll(void);
+void PortRule_CriticalStats(int32_t stat, uint16_t* attack, uint16_t* defense); // stat: 0 Attack, 3 Special Attack
+int32_t PortRule_ExplosionHalvesDefense(void);
+int32_t PortRule_SandGuards(int32_t defense, int32_t weather, uint8_t type1, uint8_t type2);
 int32_t PortRule_AccuracyAt(int32_t own, int32_t accuracy, int32_t index); // index: 0 for a stage of -6, 12 for +6
 int32_t PortRule_SureMovesMiss(void);
 
@@ -53,7 +67,7 @@ uint8_t PortRule_MoveType(uint8_t own, uint8_t move);
 
 // moves.c
 int32_t PortRule_BellyDrumLowHpStages(void); // how many stages Attack still rises
-uint8_t PortRule_Priority(uint8_t own, uint8_t move); // 0 last, 1, 2, 3 first
+uint8_t PortRule_Priority(uint8_t own, uint8_t move); // the higher one goes first
 uint8_t PortRule_ProtectChance(uint8_t used_in_a_row); // of 255
 void PortRule_ScreensLeave(int32_t side); // its Pokémon has left
 int32_t PortRule_ScreensRunOut(void);
@@ -64,12 +78,17 @@ int32_t PortRule_RageRaisesAttack(int32_t hit_side); // 1: it did, in place of t
 // Wrap and the like. The target's block holds the turns left and the move.
 uint8_t PortRule_TrapTurns(uint8_t own);
 int32_t PortRule_TrapHurts(void);
-int32_t PortRule_TrapKeepsIn(int32_t turns_left);
+int32_t PortRule_TrapKeepsIn(int32_t side, int32_t turns_left);
+int32_t PortRule_TrapDamageShift(int32_t own); // the full HP >> this
 int32_t PortRule_TrapHolds(int32_t side); // it loses its turn
 int32_t PortRule_TrapGoesOn(int32_t user, int32_t effect); // the user hits again
 void PortRule_TrapEnds(int32_t user); // the user could not act
 int32_t PortRule_UserLockedIn(int32_t side); // by such a move or by Rage: no order this turn
 int32_t PortRule_RageLocksIn(void);
+// Spikes on a side
+int32_t PortRule_SpikesLaid(int32_t side, int32_t there); // 0: the move fails
+int32_t PortRule_SpikesDamage(int32_t side, int32_t own);
+int32_t PortRule_SandstormShift(int32_t own); // the damage: the full HP >> this
 // Sandstorm. turns: what the engine counts; without an end it says whom it hurts.
 int32_t PortRule_SandstormAgain(int32_t turns, int32_t user); // it has a use although one is blowing
 uint8_t PortRule_SandstormTurns(int32_t blowing, int32_t turns, int32_t user);
