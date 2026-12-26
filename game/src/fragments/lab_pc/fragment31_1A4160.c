@@ -6,7 +6,7 @@
 #include "fragment30_globals.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_800496A4(s32, s32);
+void Font_SetActive(s32, s32);
 void func_88230D80(s16*, s16*);
 void StorageList_DrawCategoryLabel(s16, s16, u8, u8, u8);
 
@@ -18,11 +18,11 @@ extern void func_88220AD0(s16, s16);
 
 
 void func_88230EE0(void) {
-    func_800226C0(0x5E);
+    Audio_PlayCue(0x5E);
     if (func_8821C0B0() == 0) {
         func_8822AF00(D_882345F4 + 0x3C);
     } else if (D_88234660 != 0) {
-        func_88220AD0(0x17C, 0x11F);
+        func_88220AD0(US_JP(0x17C, 0x178), 0x11F);
     } else {
         func_88001900();
         D_880068B4 = 1;
@@ -44,7 +44,7 @@ void func_88230FF4(void) {
     // Same func_88230D80 outputs as LabPC_DrawMoveFieldValue.
     //@src/fragments/31/fragment31_1A60F0.c
     func_88230D80(&half, &alpha);
-    func_800496A4(4, 1);
+    Font_SetActive(4, 1);
     if (half < D_8800EF58) {
         StorageList_DrawCategoryLabel(D_882349C0->x, D_882349C0->y, D_882349C0->unk_00[0], D_882349C0->unk_00[1], alpha);
     } else {

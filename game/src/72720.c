@@ -2,22 +2,31 @@
 #include "72720.h"
 
 
-// PORT: func_80004B4C is declared in port_types.h
+/*
+ * For arg1 in 0-4, returns BinArchive_GetFile(arg0, arg1) as an s32; otherwise returns 0.
+ * Called by func_8130251C (//@src/fragments/team_entry/fragment14_FA520.c).
+ */
+// PORT: BinArchive_GetFile is declared in port_types.h
 // File arg1 (0..4) of the rental archive: a count byte, then 0x18-byte rental rows (fragment14 func_81307600).
 u8 *func_80071B20(void *arg0, s32 arg1) { // PORT: pointers (were s32)
     if ((arg1 < 0) || (arg1 >= 5)) {
         return NULL;
     }
-    return func_80004B4C(arg0, arg1);
+    return BinArchive_GetFile(arg0, arg1);
 }
 
+/*
+ * Returns 0 when arg0 is 0 or BinArchive_GetFile(arg0, arg1) returns 0. Otherwise returns that base address + arg2 * 0x98 + 4,
+ * so arg2 indexes 0x98-byte (152-byte) rows; the same row size is noted at //@src/fragments/battle_prep/fragment20_128B10.c:67.
+ * No caller found in code or data statically.
+ */
 u8 *func_80071B58(void *arg0, s32 arg1, s32 arg2) { // PORT: pointers (were s32)
     s32 offset;
     u8 *base;
     if (arg0 == NULL) {
         return NULL;
     }
-    base = func_80004B4C(arg0, arg1);
+    base = BinArchive_GetFile(arg0, arg1);
     if (base == NULL) {
         return NULL;
     }
@@ -26,12 +35,16 @@ u8 *func_80071B58(void *arg0, s32 arg1, s32 arg2) { // PORT: pointers (were s32)
 }
 
 
-void func_80071E48(void *, void *);
-void func_80071BB8(CopyFillDstRecord *arg0, CopyFillInput *arg1) {
+void Pokemon_FromPresetRecord(void *, void *);
+
+/* Converts up to six compact Pokemon records of a preset (COM trainer) roster `arg1` into the party
+ * `arg0` with Pokemon_FromPresetRecord and clears the remaining slots. Its callers pass the same row to
+ * BattleSetup_SetSideComHeader. */
+void Party_FromPresetRoster(CopyFillDstRecord *arg0, CopyFillInput *arg1) {
     s32 i;
     if (arg1 != NULL) {
         for (i = 0; (i < (s32)arg1->count) && (i != 6); i++) {
-            func_80071E48(&arg0[i], &arg1->records[i]);
+            Pokemon_FromPresetRecord(&arg0[i], &arg1->records[i]);
         }
         for (; i < 6; i++) {
             arg0[i].bytes[0] = 0;
@@ -39,4 +52,9 @@ void func_80071BB8(CopyFillDstRecord *arg0, CopyFillInput *arg1) {
     }
 }
 
-f32 func_80071CA0(f32 arg0, f32 *arg1) { s32 value = (s32)arg0; *arg1 = (f32)value; return arg0 - *arg1; }
+/*
+ * Splits arg0 into its integer part, stored through arg1, and returns the fractional part (arg0 minus the integer part).
+ * Called by func_81305BA8 (//@src/fragments/team_entry/fragment14_FD770.c).
+ * pj64 (Dec 20 hunt on a382167): hit scrolling in Team Entry, called from func_81305BA8+0x58.
+ */
+f32 Math_Modf(f32 arg0, f32 *arg1) { s32 value = (s32)arg0; *arg1 = (f32)value; return arg0 - *arg1; }

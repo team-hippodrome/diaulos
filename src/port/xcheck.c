@@ -7,7 +7,7 @@
 //   pick, fragment81 func_84302148; its order and lead, fragment80 func_842033EC with guRandom): those calls get
 //   splitmix64 values as well, and guRandom restarts first. Pokémon Quiz (fragment45 func_8AB04210) seeds the LCG that
 //   orders its questions from osGetCount() too: with a seed it gets a splitmix64 value (stream 3). The presentation draws from guRandom (particles) and from the resident LCG
-//   func_8003570C (D_80124D50: camera presets); both restart at each battle's start and at each move's presentation.
+//   Math_NextLcg (D_80124D50: camera presets); both restart at each battle's start and at each move's presentation.
 //   Mini-games: the Mini-Game Park select screen (fragment63 func_87E01424, stream 4), Furret's Frolic (func_86202AC4,
 //   stream 5) and Rampage Rolling (func_86405CB4, stream 6) seed the LCG from osGetTime(): with a seed they get
 //   splitmix64 values, and both generators restart when a mini-game's fragment is mapped (Port_XcheckFragmentMapped).
@@ -20,21 +20,21 @@
 //   ids, 0 = none; PP 5 each) when the battle starts (tools/move_anim: the move under test on 1P, Splash on the COM).
 // PORT_XCHECK_SPECIES1 / PORT_XCHECK_SPECIES2=<s1>,...,<s6>: side 1's / 2's party rows (in team order) become these
 //   species (0 = unchanged; stats, moves and nickname stay): a test aid for species-specific drawing (model effects).
-// PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080 in func_841284A4) counts as 0,
+// PORT_XCHECK_HIT=1: every move hits: the accuracy roll of the hit check (BattleRng_NextByte in BattleMove_CheckHitAccuracy) counts as 0,
 //   the lowest roll (it is still drawn, so the random numbers after it stay the same). Moves that fail for another
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
-// PORT_XCHECK_EFFECT=1: every move's side effect happens: the effect chance roll (BattleAnim_Table_84186004_050) counts
+// PORT_XCHECK_EFFECT=1: every move's side effect happens: the effect chance roll (BattleCommand_RollEffectChance) counts
 //   as 0, still drawn, as PORT_XCHECK_HIT's (a 0% chance still fails).
 // PORT_RETRACES=<file> (ares_ref's ARES_REF_RETRACES; run.py sets both for @rng routes): the console's timing in
 //   mini-games replayed. func_80002014 returns how many retraces the last game frame took: 2 on the port, more on the
 //   N64 when a frame ran late; the game scales animations and timers by it (func_80008970). The console also spends
 //   ~40 frames' time loading a mini-game, which the port does not need. Both shift which game frame a press or a
 //   picture lands on, and with it which frame's random numbers an animation event draws. From each mini-game fragment
-//   (and the battle engine's, fragment79: ares lags in heavy move animations such as Whirlpool) mapped on, each display frame (func_800017F8) takes as many retraces as ares's same frame did, and ends no sooner
+//   (and the battle engine's, fragment79: ares lags in heavy move animations such as Whirlpool) mapped on, each display frame (DisplayWorker_ProcessFrame) takes as many retraces as ares's same frame did, and ends no sooner
 //   after the mapping (in route frames) than ares's did (Port_ReplayRetraces / Port_ReplayBehind), until the
 //   recording runs out.
 // Sync events (PORT_SYNC, os_devices.cpp): "cmd" when the engine asks for 1P's action (the command menu comes up),
-// "move" when a move's presentation starts ("<user> used <move>!", func_841125F4 set 2; the animation follows),
+// "move" when a move's presentation starts ("<user> used <move>!", BattleAnim_SetActorCallbackSet set 2; the animation follows),
 // "anim1" when its user is 1P's.
 #include <stdint.h>
 #include <stdio.h>
@@ -43,11 +43,11 @@
 #include "DiaulosPort.h"
 
 uint64_t Port_RouteTick(void); // os_devices.cpp: the route frame
-extern uint8_t *D_84195200[2];
-extern uint8_t *D_84195208[2];
-extern uint8_t *D_84193DD0;
-extern uint8_t D_841951BC;
-extern unsigned int D_80124D50; // func_8003570C's state (game/src/36300.c)
+extern uint8_t *sBattleActivePartyMons[2];
+extern uint8_t *sBattleActiveMons[2];
+extern uint8_t *sActiveSnapshotPtr;
+extern uint8_t sBattleAttackerSide;
+extern unsigned int D_80124D50; // Math_NextLcg's state (game/src/36300.c)
 extern void Port_XcheckInvalidateActorAnimationStamps(unsigned clock);
 
 static struct {
@@ -188,14 +188,14 @@ int Port_XcheckForcingRandom(void) {
     return g.force;
 }
 
-// the hit check's accuracy roll (func_841284A4): 0 when every move must hit (PORT_XCHECK_HIT)
+// the hit check's accuracy roll (BattleMove_CheckHitAccuracy): 0 when every move must hit (PORT_XCHECK_HIT)
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll) {
     Init();
     if (g.hit && g.out) fprintf(g.out, "H %u\n", roll), fflush(g.out);
     return g.hit ? 0 : roll;
 }
 
-// the effect chance roll (BattleAnim_Table_84186004_050): 0 when every side effect must happen (PORT_XCHECK_EFFECT)
+// the effect chance roll (BattleCommand_RollEffectChance): 0 when every side effect must happen (PORT_XCHECK_EFFECT)
 unsigned int Port_XcheckEffectRoll(unsigned int roll) {
     Init();
     if (g.effect && g.out) fprintf(g.out, "X %u\n", roll), fflush(g.out);
@@ -277,7 +277,7 @@ static void State(const char *event, unsigned side, unsigned move) {
     fprintf(g.out, "S event=%s side=%u move=%u frame=%llu", event, side, move,
             (unsigned long long)Port_RouteTick());
     for (i = 0; i < 2; i++) {
-        const uint8_t *row = D_84195200[i];
+        const uint8_t *row = sBattleActivePartyMons[i];
         uint16_t hp = 0, maximum = 0;
         if (row == NULL) { fprintf(g.out, " p%u=none", i + 1); continue; }
         memcpy(&hp, row + 0x26, 2);
@@ -289,7 +289,7 @@ static void State(const char *event, unsigned side, unsigned move) {
     fputc('\n', g.out);
     fprintf(g.out, "Q event=%s side=%u move=%u", event, side, move);
     for (i = 0; i < 2; i++) {
-        const uint8_t *row = D_84195208[i];
+        const uint8_t *row = sBattleActiveMons[i];
         uint16_t half;
         if (!row) { fprintf(g.out, " b%u=none", i + 1); continue; }
         fprintf(g.out, " b%u=%u,%u,%u", i + 1, row[0], row[1], row[2]);
@@ -309,11 +309,11 @@ static void State(const char *event, unsigned side, unsigned move) {
 void Port_XcheckMoveCommand(unsigned int move) {
     Init();
     if (!move) return;
-    if (D_841951BC == 0) { g.moveActive = 1; g.partyLogged = 0; }
-    if (D_841951BC == 0) Port_SyncEvent("exec1");
+    if (sBattleAttackerSide == 0) { g.moveActive = 1; g.partyLogged = 0; }
+    if (sBattleAttackerSide == 0) Port_SyncEvent("exec1");
     if (!g.out) return;
-    fprintf(g.out, "E side=%u move=%u\n", D_841951BC + 1, move);
-    State("execute", D_841951BC + 1, move);
+    fprintf(g.out, "E side=%u move=%u\n", sBattleAttackerSide + 1, move);
+    State("execute", sBattleAttackerSide + 1, move);
 }
 
 void Port_XcheckAnimationRecord(int side1, int index) {
@@ -338,22 +338,22 @@ void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, c
     for (unsigned i = 0; i < 14; i++) fprintf(g.out, " %08x", bits[i]);
     fputc('\n', g.out);
     if (side == 1) {
-        extern uint8_t D_80128C5C[], D_84190218[];
+        extern uint8_t D_80128C5C[], sBattleStageLightTints[];
         extern float D_80128C58;
         uint32_t scale; memcpy(&scale, &D_80128C58, 4);
         fprintf(g.out, "BGT frame=%llu rgba=", (unsigned long long)Port_RouteTick());
         for (unsigned i = 0; i < 4; i++) fprintf(g.out, "%02x", D_80128C5C[i]);
         fprintf(g.out, " light=");
-        for (unsigned i = 0; i < 12; i++) fprintf(g.out, "%02x", D_84190218[i]);
+        for (unsigned i = 0; i < 12; i++) fprintf(g.out, "%02x", sBattleStageLightTints[i]);
         fprintf(g.out, " scale=%08x\n", scale);
-        if (D_84193DD0 && D_84193DD0[8] == 57) {
-            extern uint8_t *D_84187330, *D_84187334;
-            if (D_84187330 && D_84187334) {
+        if (sActiveSnapshotPtr && sActiveSnapshotPtr[8] == 57) {
+            extern uint8_t *sSurfTerrainGridPtr, *sSurfCameraBoundsPtr;
+            if (sSurfTerrainGridPtr && sSurfCameraBoundsPtr) {
                 uint16_t counter, limit; uint32_t wave;
-                memcpy(&counter, D_84187330 + 4, 2); memcpy(&limit, D_84187330 + 8, 2); memcpy(&wave, D_84187330, 4);
+                memcpy(&counter, sSurfTerrainGridPtr + 4, 2); memcpy(&limit, sSurfTerrainGridPtr + 8, 2); memcpy(&wave, sSurfTerrainGridPtr, 4);
                 fprintf(g.out, "WATER frame=%llu counter=%u limit=%u wave=%08x", (unsigned long long)Port_RouteTick(), counter, limit, wave);
-                for (unsigned i = 0; i < 9; i++) { uint32_t bits; memcpy(&bits, D_84187334 + i * 4, 4); fprintf(g.out, " b%u=%08x", i, bits); }
-                for (unsigned i = 0; i < 3; i++) { uint32_t bits; memcpy(&bits, D_84187330 + 0x1014 + i * 127 * 20, 4); fprintf(g.out, " h%u=%08x", i, bits); }
+                for (unsigned i = 0; i < 9; i++) { uint32_t bits; memcpy(&bits, sSurfCameraBoundsPtr + i * 4, 4); fprintf(g.out, " b%u=%08x", i, bits); }
+                for (unsigned i = 0; i < 3; i++) { uint32_t bits; memcpy(&bits, sSurfTerrainGridPtr + 0x1014 + i * 127 * 20, 4); fprintf(g.out, " h%u=%08x", i, bits); }
                 fputc('\n', g.out);
             }
         }
@@ -405,7 +405,7 @@ void Port_XcheckModel(int id, unsigned int flags, unsigned int frame, const shor
 
 void Port_XcheckMoveStart(int side1) {
     Init();
-    g.visualMove = D_84193DD0 ? D_84193DD0[8] : 0;
+    g.visualMove = sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0;
     g.visualSide = side1 ? 1 : 2;
     g.visualActorMask = g.visualBusy = g.visualEnded = 0;
     g.readyClockArmed = g.force && getenv("PORT_XCHECK_EFFECT_CLOCK_READY") != NULL;
@@ -421,8 +421,8 @@ void Port_XcheckMoveStart(int side1) {
     if (g.force) RestartEffects();
     Port_SyncEvent("move");
     if (side1) Port_SyncEvent("anim1");
-    if (g.out) fprintf(g.out, "A side=%d move=%u\n", side1 ? 1 : 2, D_84193DD0 ? D_84193DD0[8] : 0), fflush(g.out);
-    State("present", side1 ? 1 : 2, D_84193DD0 ? D_84193DD0[8] : 0);
+    if (g.out) fprintf(g.out, "A side=%d move=%u\n", side1 ? 1 : 2, sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0), fflush(g.out);
+    State("present", side1 ? 1 : 2, sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0);
 }
 
 // a fragment was mapped (Memmap_SetFragmentMap): a mini-game's own fragment (link 0x86000000-0x86BFFFFF, ids
@@ -456,7 +456,7 @@ void Port_XcheckCastRoll(void) {
 }
 
 // RecordSelection_PrepareTwoParties (fragment20): Battle Now! draws both random teams from guRandom, whose state
-// depends on how many frames the main menu idled (func_82208A1C draws once a frame; the port reaches the menu ~8 frames
+// depends on how many frames the main menu idled (AreaSelect_StepStateMachine draws once a frame; the port reaches the menu ~8 frames
 // sooner than the console): restart the random numbers alike on both sides, as ares_ref's hook on the same function.
 void Port_XcheckPartyRoll(void) {
     Init();
@@ -501,11 +501,11 @@ void Port_XcheckEffectLoad(int ready) {
         Port_XcheckInvalidateActorAnimationStamps(D_80094904);
         // Keep the frame-begin particle derivatives coherent with this explicit
         // mid-frame fixture reset, before any newly loaded effect can read them.
-        { extern void func_8006D2C0(void); func_8006D2C0(); }
+        { extern void FrameCounter_Update(void); FrameCounter_Update(); }
         g.readyClockArmed = 0;
     }
     if (!g.load || !g.out) return;
-    fprintf(g.out, "LOAD frame=%llu side=%u move=%u ready=%d clock=%u gu=%08x lcg=%08x\n", (unsigned long long)Port_RouteTick(), D_841951BC + 1, D_84193DD0 ? D_84193DD0[8] : 0, ready, D_80094904, Port_GuRandomState(), D_80124D50);
+    fprintf(g.out, "LOAD frame=%llu side=%u move=%u ready=%d clock=%u gu=%08x lcg=%08x\n", (unsigned long long)Port_RouteTick(), sBattleAttackerSide + 1, sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0, ready, D_80094904, Port_GuRandomState(), D_80124D50);
     fflush(g.out);
 }
 
@@ -524,10 +524,10 @@ int Port_XcheckVisualEnabled(void) {
 void Port_XcheckVisualActorDone(unsigned side) {
     extern uint64_t Port_RouteTick(void);
     if (!Port_XcheckVisualEnabled() || side < 1 || side > 2) return;
-    if (g.visualMove && D_84193DD0 && D_84193DD0[8] == g.visualMove) {
+    if (g.visualMove && sActiveSnapshotPtr && sActiveSnapshotPtr[8] == g.visualMove) {
         g.visualActorMask |= 1u << (side - 1);
     }
-    fprintf(g.out, "VACTOR frame=%llu side=%u move=%u\n", (unsigned long long)Port_RouteTick(), side, D_84193DD0 ? D_84193DD0[8] : 0);
+    fprintf(g.out, "VACTOR frame=%llu side=%u move=%u\n", (unsigned long long)Port_RouteTick(), side, sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0);
     fflush(g.out);
 }
 
@@ -544,7 +544,7 @@ void Port_XcheckVisualProbe(unsigned updateMask, unsigned drawMask, unsigned scr
         g.visualEnded = 1;
     }
     static unsigned last[7];
-    unsigned values[] = { updateMask, drawMask, scriptActive, pendingMask, particles, spawns, D_84193DD0 ? D_84193DD0[8] : 0 };
+    unsigned values[] = { updateMask, drawMask, scriptActive, pendingMask, particles, spawns, sActiveSnapshotPtr ? sActiveSnapshotPtr[8] : 0 };
     if (!memcmp(values, last, sizeof last)) return;
     memcpy(last, values, sizeof last);
     fprintf(g.out, "VPROBE frame=%llu move=%u update=%u draw=%u script=%u pending=%u particles=%u spawns=%u\n", (unsigned long long)Port_RouteTick(), values[6], updateMask, drawMask, scriptActive, pendingMask, particles, spawns);

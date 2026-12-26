@@ -74,7 +74,7 @@ typedef struct {
     u8 fourth;
 } Func87F08E7C_Record;
 
-typedef struct { u8 bytes[0x6C0]; } Fragment64ModelSpan;
+typedef struct { u8 bytes[US_JP(0x6C0, 0x678)]; } Fragment64ModelSpan;
 
 typedef struct { u16 enabled:1; u16 other:15; } Fragment64CounterState;
 
@@ -218,7 +218,7 @@ typedef struct State {
 } State;
 
 typedef struct unk_func_87F0E660_00 {
-    u8 unk_00[0x5C];
+    u8 unk_00[US_JP(0x5C, 0x58)];
 } unk_func_87F0E660_00;
 
 typedef struct unk_func_87F0E660_678 {
@@ -234,7 +234,7 @@ typedef struct unk_func_87F0E660 {
 // Elem: the session ports, now MinigameSession (72C30.h)
 
 typedef struct unk_func_87F0EE0C {
-    u8 unk_000[1704];
+    u8 unk_000[US_JP(1704, 1632)];
     u8 unk_6A8[16];
     u8 unk_6B8_7 : 1;
     u8 unk_6B8_6 : 1;
@@ -243,7 +243,7 @@ typedef struct unk_func_87F0EE0C {
 } unk_func_87F0EE0C;
 
 typedef struct unk_func_87F0EFA0 {
-    /* 0x000 */ u8 unk_000[18][0x5C];
+    /* 0x000 */ u8 unk_000[18][US_JP(0x5C, 0x58)];
     /* 0x678 */ u8 unk_678[0x40];
     /* 0x6B8 */ u32 unk_6B8_7 : 1;
                 u32 unk_6B8_6 : 1;
@@ -254,7 +254,7 @@ typedef struct unk_func_87F0EFA0 {
 typedef struct unk_func_87F0F2B8_Item {
     /* 0x00 */ u8 unk_00[0x30];
     /* 0x30 */ s8 unk_30;
-    /* 0x31 */ u8 unk_31[0x2B];
+    /* 0x31 */ u8 unk_31[US_JP(0x2B, 0x27)];
 } unk_func_87F0F2B8_Item; // size = 0x5C
 
 typedef struct unk_func_87F0F2B8 {
@@ -265,7 +265,7 @@ typedef struct unk_func_87F0F2B8 {
 } unk_func_87F0F2B8; // size = 0x6C0
 
 typedef struct {
-    u8 pad_0000[0x2184]; s32 unk_2184; u8 pad_2188[0x1E]; u16 unk_21A6;
+    u8 pad_0000[US_JP(0x2184, 0x201C)]; s32 unk_2184; u8 pad_2188[0x1E]; u16 unk_21A6;
     u8 pad_21A8[0x16]; u16 unk_21BE; u8 pad_21C0[0x16]; u16 unk_21D6;
     u8 pad_21D8[0x16]; u16 unk_21EE;
 } State_87F0F480;
@@ -391,7 +391,7 @@ void func_87F0CA68(s32 arg0, s32 arg1, s32 arg2);
 /* PORT: the results screen's time record, D_87F15B98 on the N64 (D_87F15B90 points at it); C-owned in 32F5F0.c. */
 typedef struct MinigameResultTime {
     /* 0x00 */ s32 ticks;    // counted by func_87F0C9D0 while running; the time is (ticks * 100 + fraction) / (rate / 2)
-    /* 0x04 */ s32 fraction; // func_8003570C() % 100 at each tick
+    /* 0x04 */ s32 fraction; // Math_NextLcg() % 100 at each tick
     /* 0x08 */ f32 x;        // slide-in offset: 320 at func_87F0CB24, eases to 0
     /* 0x0C */ f32 y;
     /* 0x10 */ s32 running;  // func_87F0CA30 starts, func_87F0CA58 stops
@@ -470,9 +470,9 @@ typedef struct MinigameCore {
     /* 0x00 */ MinigameInput input;         // input.session is the same pointer as session
     /* 0x0C */ u8 *session;                 // the mini-game's session (byte 0x2180: player count mode)
     /* 0x10 */ s32 mode;                    // 0 one player, 1 two-player, 2 sub-menu
-    /* 0x14 */ void *resource[3];           // UI script archive per slot (func_8004DC6C)
-    /* 0x20 */ struct UiNode *node[3];      // its node tree (func_8004EB58)
-    /* 0x2C */ s32 errors;                  // func_8004DCFC status
+    /* 0x14 */ void *resource[3];           // UI script archive per slot (UiScript_Load)
+    /* 0x20 */ struct UiNode *node[3];      // its node tree (UiScript_Build)
+    /* 0x2C */ s32 errors;                  // UiScript_LoadResources status
     /* 0x30 */ s32 selected;                // 2..4
     /* 0x34 */ u16 controllerFlags[4];      // ControllerState.flags saved while the menu is open
     /* 0x3C */ u8 alpha;

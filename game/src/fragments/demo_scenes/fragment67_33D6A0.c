@@ -17,7 +17,7 @@ u16 Port_ModelAnimEndFrame(const void *curve); // PORT: game/src/3EA20.c
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 StageFade_StartFromTransparent(s32);
-void func_80025CBC(s32);
+void Audio_FadeOutAll(s32);
 
 
 
@@ -39,19 +39,19 @@ s32 func_82900BD0(s32 arg0, void *arg1) {
 }
 
 extern void PokeIcon_InitResourceArchives(void);
-// PORT: func_8003F018 is declared in 229E0.h
+// PORT: ModelRenderer_AttachDisplayObject is declared in 229E0.h
 // PORT: PokeIcon_AllocLoadContext is declared in 229E0.h
 void func_82900C04(unk_D_8291A7C0_000 *record) { // PORT: a host record pointer (was s32)
     PokeIcon_InitResourceArchives();
-    func_8003F018(&record->model);
+    ModelRenderer_AttachDisplayObject(&record->model);
     record->loadContext = PokeIcon_AllocLoadContext(5);
 }
 
 
-// PORT: func_8003F114 is declared in 229E0.h
-// PORT: func_8003F1DC is declared in 229E0.h
+// PORT: Model_InitDisplayObject is declared in 229E0.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in 229E0.h
 // PORT: func_80041FA0 is declared in 229E0.h
-// PORT: func_800428F8 is declared in 229E0.h
+// PORT: SceneLoader_WaitModelLoad is declared in 229E0.h
 // PORT: Vec3f_SetComponentsDuplicate is declared in 229E0.h
 // PORT: ModelAnim_SetResourceAnimation is declared in 229E0.h
 
@@ -61,13 +61,13 @@ void func_82900C40(unk_D_8291A7C0_000 *record) { // PORT: typed record accesses 
     S1_unk_D_86002F58_004_000 *model = &record->model;
 
     frame.state.word = D_82911E34;
-    func_8003F1DC(model);
+    ModelRenderer_ClearDisplayObject(model);
     func_80041FA0(record->loadContext,
                   Port_ReadBE16((u8 *)D_82911C60 + (D_82918858 * 0x14)), frame.state); // PORT: a big-endian ROM table
-    func_800428F8(record->loadContext);
+    SceneLoader_WaitModelLoad(record->loadContext);
     // PORT: the loaded model's word at +8 has no field in SceneAnimationBank yet (unknown06); kept as the
     // decomp's chain of reads into the loaded file.
-    func_8003F114((u8 *)model, 0,
+    Model_InitDisplayObject((u8 *)model, 0,
                   (s16)Port_ReadBE16((u8 *)D_82911C60 + (D_82918858 * 0x14)), // PORT: a big-endian ROM table
                   *(void **)*(void **)((u8 *)record->loadContext->loadedModel + 8));
     model->unk_000.unk_02 &= ~0x40;
@@ -130,7 +130,7 @@ void func_82900EFC(void) {
     }
     GeoCamera_SetViewport(D_829188A0, x, D_829188A0->unk_18.y, width, D_829188A0->unk_18.height);
     GeoCamera_SetPerspective(D_829188A0, D_829188A0->unk_24.fovy, 20.0f, 6400.0f);
-    func_80038E14(D_829188A0, D_829188A0->unk_60.eye.x, D_829188A0->unk_60.eye.y, D_829188A0->unk_60.eye.z,
+    GeoCamera_SetEyeAtUp(D_829188A0, D_829188A0->unk_60.eye.x, D_829188A0->unk_60.eye.y, D_829188A0->unk_60.eye.z,
                   D_829188A0->unk_60.at.x, D_829188A0->unk_60.at.y, D_829188A0->unk_60.at.z, 0);
 }
 
@@ -280,14 +280,14 @@ void func_82901510(u8 *arg0) {
     func_82900C40(D_8291889C);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void func_829000F8(u8, u8, u8, u8);
 extern void func_82900AFC(s16 arg0, s16 arg1, u16 arg2, u16 arg3, u16 *arg4);// PORT: as defined in game/src/fragments/demo_scenes/fragment67_33CB20.c
 extern void func_82900254(s16, s16, u16, u16, s16, s16, s16, s16);
 void func_82901554(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     void *var_v0; // PORT: a pointer (was 32-bit)
 
-    var_v0 = func_8004C990(344, 0);
+    var_v0 = ResourceManager_GetTexture(344, 0);
     func_829000A0();
     gDPSetCombineLERP(D_800D0510++, 0, 0, 0, PRIMITIVE, 0, 0, 0, TEXEL0,
                      0, 0, 0, PRIMITIVE, 0, 0, 0, TEXEL0);
@@ -354,13 +354,14 @@ void func_82901A6C(void) {
     }
 }
 
+#ifndef VERSION_JP
 /* mkdraft:func_82901AE0 begin */
-// PORT: func_8004C874 is declared in port_types.h
-extern s32 func_80049148(s32 font, s32 flags, const char *format, ...);
-extern void func_800498C4(void);
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_800499EC(void);
-extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...);
+// PORT: Text_GetString is declared in port_types.h
+extern s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...);
+extern void Font_ResetDrawState(void);
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_EndDraw(void);
+extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...);
 
 
 void func_82901AE0(void) {
@@ -372,16 +373,16 @@ void func_82901AE0(void) {
     s32 width;
 
     if (func_800061EC() == 0) {
-        text = func_8004C874(22, 0);
-        width = func_80049148(16, 0, text);
+        text = Text_GetString(22, 0);
+        width = Font_MeasureTextExtent(16, 0, text);
         pos = *scroll;
         saved_width = width;
-        func_800498C4();
-        func_800496A4(16, 0);
-        func_800495BC(pos, 400, text);
+        Font_ResetDrawState();
+        Font_SetActive(16, 0);
+        Font_Printf(pos, 400, text);
         pos = pos + saved_width;
-        func_800495BC(pos + 120, 400, text);
-        func_800499EC();
+        Font_Printf(pos + 120, 400, text);
+        Font_EndDraw();
         next_pos = (*scroll -= 2);
         if (-saved_width >= next_pos) {
             *scroll = *scroll + saved_width + 120;
@@ -389,10 +390,11 @@ void func_82901AE0(void) {
     }
 }
 /* mkdraft:func_82901AE0 end */
+#endif
 
 extern void BgStage_DrawFrame(void);
 // PORT: GfxImage_FillRectangle is declared in 229E0.h
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 void func_82901BA8(void) {
     BgStage_DrawFrame();
     if (D_82918868[0x31] == 3 || D_82918868[0x32] == 0 || D_82918868[0x32] == 6) {
@@ -400,14 +402,18 @@ void func_82901BA8(void) {
     } else {
         GfxImage_FillRectangle(&D_800D0510, D_829188B0[3], D_829188B0[4], D_829188B0[1], D_829188B0[2], 1);
     }
+#ifndef VERSION_JP
     if ((func_800061EC() & 1) == 0) {
         GfxImage_FillRectangle(&D_800D0510, 0, 0x190, 0x280, 0x1C, 1);
     }
+#endif
     GeoRender_AdvanceFrameCounter();
     func_82901A6C();
     func_829016B0();
+#ifndef VERSION_JP
     func_82901AE0();
-    func_80008648();
+#endif
+    BgStage_AdvanceFrame();
 }
 
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
@@ -605,7 +611,7 @@ void func_829022E8(s32 arg0) {
     case 3: {
         func_829011D0();
         if (D_82918868[0x32] == ((u8 *)&((Record *)D_82911C60)[(u8)arg0])[0x11]) {
-            func_80025ACC((s32)Port_ReadBE32((u8 *)&((Record *)D_82911C60)[(u8)arg0] + 4)); // PORT: a big-endian ROM table
+            Audio_StopCommandPreset((s32)Port_ReadBE32((u8 *)&((Record *)D_82911C60)[(u8)arg0] + 4)); // PORT: a big-endian ROM table
             if (D_829188EC == 0) {
                 D_829177F0.unk_106A = 5;
             } else {
@@ -682,7 +688,7 @@ void func_8290263C(void) {
     StageFade_StartFromOpaque(0x10);
     var_s0 = 0;
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_82901BA8();
         var_s0 += 1;
     } while (var_s0 != 0x10);
@@ -696,7 +702,7 @@ void func_82902694(void) {
     sIntroSkipped = 0; // PORT
     if (D_829188EC != 0) {
         do {
-            func_80064D28();
+            Game_ReadInputs();
             func_8290260C();
             func_82902634();
             if ((D_80087200->buttonsPressed & 0xD000) != 0) {
@@ -731,7 +737,7 @@ void func_82902714(void) {
         func_82901BA8();
         var_s0 += 1;
     } while (var_s0 != frames);
-    func_80025CBC(1);
+    Audio_FadeOutAll(1);
 }
 
 /* mkdraft:func_8290277C begin */
@@ -776,13 +782,13 @@ u8 *Asset_LoadToSegment(s32 id, u8 *rom_start, u8 *rom_end, s32 arg3); /* extern
 M2C_UNK Gfx_FreeDisplayListBuffers();               /* extern */
 M2C_UNK Gfx_InitDisplayListBuffers(M2C_UNK, M2C_UNK); /* extern */
 /* PORT: StageContext_Allocate is declared in port_types.h */ /* extern */
-/* PORT: func_80008514 is declared in port_types.h */                         /* extern */
-M2C_UNK func_80008574();                            /* extern */
-u8 *func_80047588(s32 flags, s32 side);            /* extern */ // PORT: as defined in game/src/47580.c
-/* PORT: func_8004C09C is declared in port_types.h */                     /* extern */
+/* PORT: StageContext_Activate is declared in port_types.h */                         /* extern */
+M2C_UNK StageContext_Deactivate();                            /* extern */
+u8 *Font_Init(s32 flags, s32 side);            /* extern */ // PORT: as defined in game/src/47580.c
+/* PORT: ResourceManager_Init is declared in port_types.h */                     /* extern */
 M2C_UNK func_8004C398();                            /* extern */
 M2C_UNK func_8004C4B0(M2C_UNK);                     /* extern */
-M2C_UNK func_8004C8C0(M2C_UNK);                     /* extern */
+M2C_UNK ResourceManager_LoadTextureFile(M2C_UNK);                     /* extern */
 M2C_UNK func_8290277C();                            /* extern */
 M2C_UNK func_82902920();                            /* extern */
 /* PORT: main_pool_pop_state is declared in main_pool.h */               /* extern */
@@ -797,18 +803,20 @@ s32 func_82902808(s32 arg0, M2C_UNK arg1) {
     main_pool_push_state(0x4F50454E);
     Gfx_InitDisplayListBuffers(0x14000, 0);
     sp24 = StageContext_Allocate(1, 0, 2, 1, 2, 1);
-    func_8004C09C(3);
+    ResourceManager_Init(3);
     func_8004C4B0(0x16);
-    func_8004C8C0(0x158);
+    ResourceManager_LoadTextureFile(0x158);
     func_82902920();
-    func_80047588(0x10, 0);
+#ifndef VERSION_JP
+    Font_Init(0x10, 0);
+#endif
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_8290277C();
-    func_80008514(sp24);
+    StageContext_Activate(sp24);
     func_8290263C();
     func_82902694();
     func_82902714();
-    func_80008574();
+    StageContext_Deactivate();
     Gfx_FreeDisplayListBuffers();
     func_8004C398();
     main_pool_pop_state(0x4F50454E);

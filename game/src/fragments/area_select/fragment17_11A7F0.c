@@ -3,7 +3,8 @@
 #include "44E70.h"
 #include "4CC20.h"
 
-void func_8220AE30(s16 *arg0) {
+/* Spawns 16 radial star particles evenly spaced around 360 degrees (step 4096 = 22.5 deg, offset 2048 = 11.25 deg) at speed 4.0 and initial Y bias -6.0. */
+void AreaSelect_InitConfirmBurstParticles(s16 *arg0) {
     s16 *origin = arg0 + 2;
     f32 *particle = (f32 *) ((u8 *) arg0 + 0x18);
     s32 i;
@@ -13,16 +14,17 @@ void func_8220AE30(s16 *arg0) {
         particle[1] = origin[1];
         particle[2] = 1.0f;
         particle[3] = 1.0f;
-        particle[4] = D_80087E50[(u16)(i * 4096 + 2048) >> 4] * D_8220E048;
-        particle[5] = 0.0f - D_80088E50[(u16)(i * 4096 + 2048) >> 4] * D_8220E048 + D_8220E04C;
+        particle[4] = D_80087E50[(u16)(i * 4096 + 2048) >> 4] * sConfirmBurstSpeed;
+        particle[5] = 0.0f - D_80088E50[(u16)(i * 4096 + 2048) >> 4] * sConfirmBurstSpeed + sConfirmBurstInitVelY;
         particle += 6;
     }
 }
-/* mkdraft:func_8220B248 begin */
+/* mkdraft:AreaSelect_UpdateConfirmBurst begin */
 
-void func_8220B248(s16 *arg0)
+/* Advances all 16 burst particles under gravity 0.2/frame^2, holds alpha at 255 for 10 frames, then fades to 0 over 30 frames (sConfirmBurstFadeFrames) before deactivating. */
+void AreaSelect_UpdateConfirmBurst(s16 *arg0)
 {
-  Unk18 *e;
+  AreaSelectBurstParticle *e;
   s16 *o;
   s32 i;
   s32 v;
@@ -30,34 +32,34 @@ void func_8220B248(s16 *arg0)
   f32 t;
 
   arg0[1] += 1;
-  e = (Unk18 *) ((u8 *) arg0 + 0x18);
+  e = (AreaSelectBurstParticle *) ((u8 *) arg0 + 0x18);
   o = arg0 + 2;
   v = arg0[1] - 10;
   if (v < 0)
   {
     v = 0;
   }
-  arg0[4] = 0xFF - (s32) ((u32) v * 0xFF) / D_8220E054;
+  arg0[4] = 0xFF - (s32) ((u32) v * 0xFF) / sConfirmBurstFadeFrames;
   if (arg0[4] > 0)
   {
     for (i = 0; i < 16; i += 4)
     {
-      vx = e[0].unk10;
-      t = (D_8220E050 * ((f32) arg0[1])) + e[0].unk14;
-      e[0].unk00 = (vx * ((f32) arg0[1])) + ((f32) o[0]);
-      e[0].unk04 = (t * ((f32) arg0[1])) + ((f32) o[1]);
-      vx = e[1].unk10;
-      t = (D_8220E050 * ((f32) arg0[1])) + e[1].unk14;
-      e[1].unk00 = (vx * ((f32) arg0[1])) + ((f32) o[0]);
-      e[1].unk04 = (t * ((f32) arg0[1])) + ((f32) o[1]);
-      vx = e[2].unk10;
-      t = (D_8220E050 * ((f32) arg0[1])) + e[2].unk14;
-      e[2].unk00 = (vx * ((f32) arg0[1])) + ((f32) o[0]);
-      e[2].unk04 = (t * ((f32) arg0[1])) + ((f32) o[1]);
-      vx = e[3].unk10;
-      t = (D_8220E050 * ((f32) arg0[1])) + e[3].unk14;
-      e[3].unk00 = (vx * ((f32) arg0[1])) + ((f32) o[0]);
-      e[3].unk04 = (t * ((f32) arg0[1])) + ((f32) o[1]);
+      vx = e[0].vel_x;
+      t = (sConfirmBurstGravity * ((f32) arg0[1])) + e[0].vel_y;
+      e[0].center_x = (vx * ((f32) arg0[1])) + ((f32) o[0]);
+      e[0].center_y = (t * ((f32) arg0[1])) + ((f32) o[1]);
+      vx = e[1].vel_x;
+      t = (sConfirmBurstGravity * ((f32) arg0[1])) + e[1].vel_y;
+      e[1].center_x = (vx * ((f32) arg0[1])) + ((f32) o[0]);
+      e[1].center_y = (t * ((f32) arg0[1])) + ((f32) o[1]);
+      vx = e[2].vel_x;
+      t = (sConfirmBurstGravity * ((f32) arg0[1])) + e[2].vel_y;
+      e[2].center_x = (vx * ((f32) arg0[1])) + ((f32) o[0]);
+      e[2].center_y = (t * ((f32) arg0[1])) + ((f32) o[1]);
+      vx = e[3].vel_x;
+      t = (sConfirmBurstGravity * ((f32) arg0[1])) + e[3].vel_y;
+      e[3].center_x = (vx * ((f32) arg0[1])) + ((f32) o[0]);
+      e[3].center_y = (t * ((f32) arg0[1])) + ((f32) o[1]);
       e += 4;
     }
   }
@@ -66,14 +68,15 @@ void func_8220B248(s16 *arg0)
     arg0[0] = 0;
   }
 }
-/* mkdraft:func_8220B248 end */
+/* mkdraft:AreaSelect_UpdateConfirmBurst end */
 
-/* mkdraft:func_8220B478 begin */
+/* mkdraft:AreaSelect_DrawConfirmBurst begin */
 // PORT: C-owned so it holds a host pointer (lifted, it was an s32)
-void *D_822109D4;
+void *sConfirmBurstTexture;
 static F17GlintBurst sGlintBurst; // PORT: the single owner of the burst (fragment17.h)
 
-void func_8220B478(void) {
+/* Steps and draws the 16-star confirm burst using setup DL sConfirmBurstSetupDL, texture archive 0x93 entry 0, prim color (with fading alpha), and env color. */
+void AreaSelect_DrawConfirmBurst(void) {
     s16 *state;
     f32 bias;
     f32 width;
@@ -82,20 +85,20 @@ void func_8220B478(void) {
     s32 draw_width;
     s32 i;
     u16 *texture;
-    Fragment17SpriteSlot *slot;
+    AreaSelectBurstParticle *slot;
 
-    state = &sGlintBurst.header.state; // PORT: was the lifted D_822109C0
+    state = &sGlintBurst.header.state; // PORT: was the lifted sConfirmBurstState
     if (*state != 0) {
-        func_8220B248(state);
+        AreaSelect_UpdateConfirmBurst(state);
     }
     if (*state != 0) {
-        texture = D_822109D4;
+        texture = sConfirmBurstTexture;
         slot = sGlintBurst.glints; // PORT
         if (texture != 0) {
-            gSPDisplayList(D_800D0510++, D_8220E010);
+            gSPDisplayList(D_800D0510++, sConfirmBurstSetupDL);
             gDPSetColor(D_800D0510++, 0xFA, _SHIFTL(sGlintBurst.color[1], 16, 8) | _SHIFTL(sGlintBurst.color[2], 8, 8) | _SHIFTL(sGlintBurst.color[0], 24, 8) | _SHIFTL(sGlintBurst.alpha, 0, 8));
             gDPSetColor(D_800D0510++, 0xFB, _SHIFTL(sGlintBurst.color2[1], 16, 8) | _SHIFTL(sGlintBurst.color2[2], 8, 8) | _SHIFTL(sGlintBurst.color2[0], 24, 8) | _SHIFTL(255, 0, 8));
-            func_8004D1FC((u8 *)texture);
+            Texture_LoadBlock((u8 *)texture);
             i = 0;
             do {
                 dims = (f32 *)((u8 *)slot + 8);
@@ -119,21 +122,23 @@ void func_8220B478(void) {
         }
     }
 }
-/* mkdraft:func_8220B478 end */
+/* mkdraft:AreaSelect_DrawConfirmBurst end */
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
-void func_8220B770(void) {
+/* Deactivates the confirm burst overlay and caches its star texture from archive 0x93 (147) entry 0. */
+void AreaSelect_InitConfirmBurst(void) {
     sGlintBurst.header.state = 0; // PORT
-    D_822109D4 = func_8004C990(0x93, 0);
+    sConfirmBurstTexture = ResourceManager_GetTexture(0x93, 0);
 }
 
 // PORT: the decomp defines the header here as a one-element static array (an IDO matching trick); the port uses
 // sGlintBurst above, which also holds the colours and glints this function writes.
 
+/* Starts the 16-star burst at (x, y) with the given prim and env RGB triples (alpha 255) when idle; returns 1 if started. */
 // Starts the burst when it is idle: stores the position and the two colors (color, with alpha 255, and color2) that
-// func_8220B478 draws with. Returns 1 when started and 0 when the burst was already active.
-s32 func_8220B7A0(s32 x, s32 y, u8 *color, u8 *color2) {
+// AreaSelect_DrawConfirmBurst draws with. Returns 1 when started and 0 when the burst was already active.
+s32 AreaSelect_StartConfirmBurst(s32 x, s32 y, u8 *color, u8 *color2) {
     s32 result = 0;
     F17GlintBurst *burst = &sGlintBurst;
 
@@ -146,7 +151,7 @@ s32 func_8220B7A0(s32 x, s32 y, u8 *color, u8 *color2) {
         result = 1;
         *(Color_RGB8 *)burst->color2 = *(Color_RGB8 *)color2;
         burst->alpha = 0xFF;
-        func_8220AE30(&burst->header.state);
+        AreaSelect_InitConfirmBurstParticles(&burst->header.state);
     }
     return result;
 }

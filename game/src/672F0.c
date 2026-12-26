@@ -21,7 +21,8 @@ extern void Fragment_Load(s32, void *, void *);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern void Game_SetState(s32);
 
-void func_800666F0(void) {
+/* Game state 7: My Room, in its own 'myrm' pool state. */
+void Game_State07_MyRoom(void) {
     s32 ret;
     struct {
         s16 unk0;

@@ -1,0 +1,3221 @@
+#include "replay_steer.h" // PORT: Showdown replays in Mobile Stadium
+#include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
+#include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
+#include "global.h"
+#include "fragment79.h"
+#include "enhancements/order_queue.h" // PORT: order queueing hooks
+#include "enhancements/cheats_battle.h" // PORT: the launcher's battle cheats
+#include "enhancements/hue_choice.h" // PORT: LZ's shiny choice rides beside the records' DVs
+#include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block sBattleContext points to
+#include "color_adjustment.h"
+#include "controller.h"
+#include "3280.h"
+#include "fragments/demo_battle_driver/fragment86.h"
+
+static u8 *sBattleSnapshotBookmarksStorage[4] = {0};
+// Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
+char* HAL_Memset(char*, s32, u32);
+extern u16 Pokemon_GetDisplaySpecies(u8 *);
+// PORT: the four battle snapshot slots (the N64's sBattleSnapshotBookmarks, sBattleSnapshotBookmark1, sBattleSnapshotBookmark2, sBattleSnapshotBookmark3, one pointer each).
+// They were declared as the unsized array sBattleSnapshotBookmarks[], so the lifted storage was 8 bytes (the map's labels cut it to
+// one N64 pointer) and slots 2 and 3 only worked because the next, unused lifted symbols happened to follow it in the
+// link order. Host pointers are 8 bytes: file-local storage of four of them.
+static u8 *sBattleSnapshotBookmarks[4];
+void Text_GetFaceTagArgs(s32*, s32*, u8*);
+extern u8 D_8419A024[];
+extern u8 D_8418AF68[];
+extern u8 D_8418AF78[];
+extern u8 D_84199F74[];
+extern u8 D_8418AF70[];
+extern s32 Port_MoveIsLegal(s32, s32, s32);
+
+/* Rounds a non-negative f32 value to the nearest integer (half-up) for HUD HP snapping. */
+s32 Battle_RoundFloatHalfUp(f32 float_value) {
+    s32 value = (s32)float_value;
+    f64 fraction = (f64)(float_value - (f32)value);
+    return fraction >= 0.5 ? value + 1 : value;
+}
+
+/* Steps a delayed event timer: counts start delay down to 0, then decrements duration and returns 1. */
+s32 BattleSnapshot_StepDelayTimer(u16 duration, s16 *start, u16 *timer) {
+    if (duration == 0xFFFF) {
+        return 0;
+    }
+    if (*timer > 0) {
+        if (*start == 0) {
+            *timer = *timer - 1;
+            return 1;
+        }
+        if (*start > 0) {
+            *start = *start - 1;
+        }
+    }
+    return 0;
+}
+
+/* The prefix used here; the full snapshot occupies 640 bytes. */
+
+// PORT: which presentation record `data` is, for LZ's shiny choice beside its DVs (hue_choice.c): 0-29 one of
+// sBattleSnapshotQueue's, -1 the one the screen reads (sActiveSnapshot), -2 neither.
+static s32 PortShinyRecord(const u8 *data) {
+    if (data == ((u8 *)&sActiveSnapshot)) {
+        return -1;
+    }
+    if (data >= ((u8 *)&sBattleSnapshotQueue) && data < ((u8 *)&sBattleSnapshotQueue) + 30 * 0x280) {
+        return (s32)((data - ((u8 *)&sBattleSnapshotQueue)) / 0x280);
+    }
+    return -2;
+}
+
+/* Populates a 0x280-byte BattleSnapshot header with both sides' current visual state (species, pre-change HP, status, DVs, color, flags); called for every battle event and idle camera cut. */
+void BattleSnapshot_BuildHeader(BattleSnapshot *data, u8 originating_side, u8 command) {
+    s32 side;
+    BattleMonRuntime **display;
+    BattleMon **party;
+    BattleSnapshot *change_base;
+    BattleMon **end;
+    BattleSnapshot *snapshot = data; // FAKE: local alias preserves IDO register allocation
+    snapshot->actorSide = originating_side;
+    snapshot->enabled = 1;
+    snapshot->command = command;
+    /* IDO schedules this prologue from the shared initializer/loop-entry line. */
+    /* clang-format off */
+    side = 0; display = (BattleMonRuntime **)sBattleActiveMons; change_base = data; party = (BattleMon **)sBattleActivePartyMons; do {
+        /* clang-format on */
+        snapshot->sides[side].displaySpecies = (*display)->displaySpecies;
+        if (change_base->changes[0].kind > 0 && change_base->changes[0].kind < 4)
+            snapshot->sides[side].hp = (u16)((*party)->hp - change_base->changes[0].delta);
+        else
+            snapshot->sides[side].hp = (*party)->hp;
+        snapshot->sides[side].status = (*party)->statusCondition;
+        snapshot->sides[side].dvs = (*party)->dvs;
+        Port_BattleRecordSide(PortShinyRecord(data), side, (const u8 *)*party); // PORT: LZ's shiny choice
+        snapshot->sides[side].color = (*display)->colorAdjustment;
+        snapshot->sides[side].flags = 0;
+        if ((*display)->subStatus3 & SUBSTATUS3_FLYING)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_FLYING;
+        if ((*display)->subStatus3 & SUBSTATUS3_UNDERGROUND)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND;
+        if ((*display)->subStatus4 & SUBSTATUS4_SUBSTITUTE)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_SUBSTITUTE;
+        if ((*display)->minimized)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_MINIMIZED;
+        if (((u8 *)sBattleContext)[2500] == 1)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_RAIN;
+        else if (((u8 *)sBattleContext)[2500] == 2)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_SUN;
+        else if (((u8 *)sBattleContext)[2500] == 3)
+            snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_SANDSTORM;
+        change_base = (BattleSnapshot *)((u8 *)change_base + sizeof(struct BattleSnapshotSideChange));
+        party++;
+        side++;
+        display++;
+        end = (BattleMon **)sBattleActivePartyMons + 2;
+    } while (party != end);
+}
+
+/* Builds the header of the current write slot in the 30-slot battle snapshot ring buffer. */
+void BattleSnapshot_BuildCurrentHeader(u8 arg0, u8 command) {
+    BattleSnapshot_BuildHeader(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, command);
+}
+
+/* Returns the 16-bit animation/camera command ID of the current snapshot write slot. */
+s32 BattleSnapshot_GetCurrentCommand(void) { return sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex].command; }
+
+/* Builds the header of the previous write slot ((writeIndex - 1 + 30) % 30) in the snapshot ring. */
+void BattleSnapshot_BuildPrevHeader(u8 arg0, u8 arg1) {
+    s32 idx = sBattleSnapshotQueue.writeIndex - 1;
+    if (idx < 0) {
+        idx = 0x1D;
+    }
+    BattleSnapshot_BuildHeader(((u8 *)&sBattleSnapshotQueue) + idx * 0x280, arg0, arg1);
+}
+
+/* Builds the header of a bookmarked snapshot slot (0..3) if non-NULL. */
+void BattleSnapshot_BuildBookmarkedHeader(u8 arg0, u8 arg1, u8 arg2) {
+    if (arg0 < 4) {
+        BattleSnapshot *ptr = (BattleSnapshot *)sBattleSnapshotBookmarks[arg0];
+        if (ptr != NULL) {
+            BattleSnapshot_BuildHeader(ptr, arg1, arg2);
+        }
+    }
+}
+
+/* Sets the move ID / sub-command byte (+0x08) on the current snapshot write slot. */
+void BattleSnapshot_SetCurrentMoveId(u8 arg0) { sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex].moveId = arg0; }
+
+/* ORs animation flag bits into byte +0x09 of the current snapshot write slot. */
+void BattleSnapshot_OrCurrentAnimFlags(u8 arg0) { sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex].animFlags |= arg0; }
+
+/* Replaces the low 3 bits (hit result 0..6: normal, miss, NVE, SE, crit, non-damaging, stat-down) of byte +0x09 on the current snapshot write slot. */
+void BattleSnapshot_SetCurrentHitResult(s32 arg0) {
+    s32 *home;
+    home = &arg0;
+    sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex].animFlags &= 0xFFF8;
+    sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex].animFlags |= arg0;
+}
+
+/* Replaces the low 3 bits (hit result 0..6) of byte +0x09 on a bookmarked snapshot slot (0..3). */
+void BattleSnapshot_SetBookmarkedHitResult(u8 arg0, u8 arg1) {
+    if (arg0 < 4) {
+        u8 *ptr = sBattleSnapshotBookmarks[arg0];
+        u8 *field = ptr + 8;
+        if (ptr) {
+            field[1] &= 0xFFF8;
+            field[1] |= arg1;
+        }
+    }
+}
+
+/* ORs animation flag bits into byte +0x09 of the previous snapshot write slot. */
+void BattleSnapshot_OrPrevAnimFlags(u8 arg0) {
+    s32 index;
+    u8 *record;
+    index = sBattleSnapshotQueue.writeIndex - 1;
+    if (index < 0) {
+        index = 0x1D;
+    }
+    record = ((u8 *)&sBattleSnapshotQueue) + index * 0x280;
+    record[9] |= arg0;
+}
+
+/* ORs animation flag bits into byte +0x09 of a bookmarked snapshot slot (0..3). */
+void BattleSnapshot_OrBookmarkedAnimFlags(u8 arg0, u8 arg1) {
+    if (arg0 < 4) {
+        BattleSnapshot *ptr = sBattleSnapshotBookmarks[arg0];
+        u8 *base = &ptr->moveId;
+        if (ptr != NULL)
+            base[1] |= arg1;
+    }
+}
+
+/* ORs flag bits into sides[arg1].flags (+0x12 / +0x22) of a given BattleSnapshot. */
+void BattleSnapshot_SetSideFlags(BattleSnapshot *arg0, u8 arg1, u8 arg2) {
+    arg0->sides[arg1].flags |= (u16)(u8)arg2;
+}
+
+/* ORs visual state flag bits into sides[arg0].flags of the current snapshot write slot. */
+void BattleSnapshot_SetCurrentSideFlags(u8 arg0, u8 arg1) {
+    BattleSnapshot_SetSideFlags(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1);
+}
+
+/* Clears flag bits from sides[arg1].flags (+0x12 / +0x22) of a given BattleSnapshot. */
+void BattleSnapshot_ClearSideFlags(BattleSnapshot *arg0, u8 arg1, u8 arg2) {
+    arg0->sides[arg1].flags = arg0->sides[arg1].flags & ~(u16)(u8)arg2;
+}
+
+/* Clears visual state flag bits from sides[arg0].flags of the current snapshot write slot. */
+void BattleSnapshot_ClearCurrentSideFlags(u8 arg0, u8 arg1) {
+    BattleSnapshot_ClearSideFlags(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1);
+}
+
+/* Sets the two auxiliary animation parameter bytes (+0x0A, +0x0B) on the current snapshot write slot. */
+void BattleSnapshot_SetCurrentAnimParams(u8 arg0, u8 arg1) {
+    u8 *ptr = &sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex].moveId;
+    ptr[2] = arg0;
+    ptr[3] = arg1;
+}
+
+/* Sets the two auxiliary animation parameter bytes (+0x0A, +0x0B) on the previous snapshot write slot. */
+void BattleSnapshot_SetPrevAnimParams(u8 arg0, u8 arg1) {
+    s32 idx = sBattleSnapshotQueue.writeIndex - 1;
+    if (idx < 0) {
+        idx = 0x1D;
+    }
+    ((u8 *)&sBattleSnapshotQueue)[idx * 0x280 + 0xA] = arg0;
+    ((u8 *)&sBattleSnapshotQueue)[idx * 0x280 + 0xB] = arg1;
+}
+
+/* Sets the two auxiliary animation parameter bytes (+0x0A, +0x0B) on a bookmarked snapshot slot (0..3). */
+void BattleSnapshot_SetBookmarkedAnimParams(u8 arg0, u8 arg1, u8 arg2) {
+    if (arg0 < 4) {
+        BattleSnapshot *ptr = sBattleSnapshotBookmarks[arg0];
+        u8 *base = &ptr->moveId;
+        if (ptr != NULL) {
+            base[2] = arg1;
+            base[3] = arg2;
+        }
+    }
+}
+
+extern ColorAdjustment Model_ComputeNicknameColorVariant(u8 *);
+
+/* Copies a specific party member's appearance, HP, and status into snapshot->sides[side] (used for Beat Up). */
+void BattleSnapshot_SetPartyMember(u8 *snapshot, u8 side, u8 index) {
+    u8 *party;
+    u8 *dst = (u8 *)&((u8(*)[16])snapshot)[side];
+    party = (u8 *)sBattleTeams[side] + index * 88 + 24;
+    if (index == ((u8 *)sBattleTeams[side])[10]) {
+        *(u16 *)(dst + 12) = ((unk_D_84195208 *)sBattleActiveMons[side])->unk_2C;
+        *(u16 *)(dst + 20) = ((unk_D_84195200 *)sBattleActivePartyMons[side])->unk_16;
+        *(ColorAdjustment *)(dst + 24) = ((unk_D_84195208 *)sBattleActiveMons[side])->unk_50;
+    } else {
+        *(u16 *)(dst + 12) = Pokemon_GetDisplaySpecies(party);
+        *(u16 *)(dst + 20) = *(u16 *)(party + 22);
+        *(ColorAdjustment *)(dst + 24) = Model_ComputeNicknameColorVariant(party);
+    }
+    // PORT: LZ's shiny choice for the DVs just written (hue_choice.c)
+    Port_BattleRecordSide(PortShinyRecord(snapshot), side,
+                          index == ((u8 *)sBattleTeams[side])[10] ? sBattleActivePartyMons[side] : party);
+    *(u16 *)(dst + 14) = *(u16 *)(party + 38);
+    *(u16 *)(dst + 16) = party[36];
+}
+
+/* Updates only display species, DVs, and ColorAdjustment in snapshot->sides[arg1] from the active battler. */
+void BattleSnapshot_SetSideAppearance(BattleSnapshot *arg0, u8 arg1) {
+    struct BattleHeaderSide *dst;
+
+    dst = &arg0->sides[arg1];
+    dst->displaySpecies = sBattleActiveMons[arg1]->displaySpecies;
+    dst->dvs = sBattleActivePartyMons[arg1]->dvs;
+    dst->color = sBattleActiveMons[arg1]->colorAdjustment;
+    Port_BattleRecordSide(PortShinyRecord((const u8 *)arg0), arg1, sBattleActivePartyMons[arg1]); // PORT: LZ's shiny choice
+}
+
+/* Writes party slot arg1's appearance, HP, and status into the current snapshot write slot. */
+void BattleSnapshot_SetCurrentPartyMember(u8 arg0, u8 arg1) {
+    BattleSnapshot_SetPartyMember(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1);
+}
+
+/* Writes party slot arg1's appearance, HP, and status into the previous snapshot write slot. */
+void BattleSnapshot_SetPrevPartyMember(u8 arg0, u8 arg1) {
+    s32 idx = sBattleSnapshotQueue.writeIndex - 1;
+    if (idx < 0) {
+        idx = 0x1D;
+    }
+    BattleSnapshot_SetPartyMember(((u8 *)&sBattleSnapshotQueue) + idx * 0x280, arg0, arg1);
+}
+
+/* Updates sides[arg0] display species, DVs, and ColorAdjustment on the previous snapshot write slot. */
+void BattleSnapshot_SetPrevSideAppearance(u8 arg0) {
+    s32 idx = sBattleSnapshotQueue.writeIndex - 1;
+    if (idx < 0) {
+        idx = 0x1D;
+    }
+    BattleSnapshot_SetSideAppearance(((u8 *)&sBattleSnapshotQueue) + idx * 0x280, arg0);
+}
+
+/* Debug dump of the move being executed; the print calls are compiled out, which leaves only their format strings. */
+void func_841352DC_padding1(void) {
+    (void)"mov  idx:%d\n";
+    (void)"    waza:%d\n";
+    (void)" renzoku:%d(%d)\n";
+    (void)"  monsNo:%d,%d\n";
+    (void)"condflag:%d,%d\n";
+    (void)"powerRnd:%04X,%04X\n";
+    (void)" ctrlcol:%08x,%08x\n";
+    (void)"dcd[%d]\n";
+}
+
+/* Empty 8-byte retail stub (`jr $ra; nop`) preserved per style guide. */
+void func_841352DC_padding2(void) {}
+
+/* Slides out HUD widgets 0..3 (nameplate, HP box, 3D portrait, Poké Balls) for one side with staggered delays. */
+void BattleHud_SlideOutSidePanels(u8 arg0) {
+    BattleHud_SendWidgetCommand(0, arg0, 0, 0xB, 3);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 0xB, 2);
+    BattleHud_SendWidgetCommand(2, arg0, 0, 0xB, 1);
+    BattleHud_SendWidgetCommand(3, arg0, 0, 0xB, 0);
+    BattleHud_SendWidgetCommand(0, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(2, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(3, arg0, 0, 4, 4);
+}
+
+extern u16 sActiveSnapshotDuration;
+extern u8 sBattleMidTurnSwitchFlag, sIdleCameraUseEntryShot, sActiveSnapshotEnabled;
+
+/* Queues the next idle camera/pose snapshot during command selection when the active snapshot timer expires. */
+void BattleSnapshot_QueueIdleCamera(void){if(sActiveSnapshotDuration==0&&sBattleMidTurnSwitchFlag==0){_bzero(((u8 *)&sActiveSnapshot),0x280);Port_BattleRecordShown(-1); /* PORT: LZ's shiny choice */if(sIdleCameraStep==0&&(sBattleActivePartyMons[0]->statusCondition&0x27))sIdleCameraStep++;if(sIdleCameraStep==1&&(*(u8*)((u8*)((u8 *)sBattleActivePartyMons[1])+0x24)&0x27))sIdleCameraStep++;switch(sIdleCameraStep){case 0:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x62);break;case 1:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),1,0x62);break;case 2:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x5C);break;case 3:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x5D);break;case 4:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x60);break;case 5:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x61);break;case 6:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),1,0x60);break;case 7:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),1,0x61);break;case 8:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x5E);break;case 9:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,0x64);break;case 10:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),0,sIdleCameraUseEntryShot?0x63:0x5F);break;case 11:BattleSnapshot_BuildHeader(((u8 *)&sActiveSnapshot),1,sIdleCameraUseEntryShot?0x63:0x5F);break;}sIdleCameraStep++;if(sIdleCameraStep>=0xC){sIdleCameraUseEntryShot=0;sIdleCameraStep=2;}sActiveSnapshotEnabled=1;}sIdleCameraActive=1;}
+
+/* Returns 1 when both sides' active snapshot HP/switch change timers have reached 0. */
+s32 BattleSnapshot_AreSideChangesDone(void) {
+    if (sBattleSnapshotQueue.active.changes[0].timer != 0) {
+        return 0;
+    }
+    if (sBattleSnapshotQueue.active.changes[1].timer != 0) {
+        return 0;
+    }
+    return 1;
+}
+
+/* Returns 1 when any deferred post-text trainer dialogue has finished playing. */
+s32 BattleSnapshot_IsDialogueWaitDone(void) {
+    if (sWaitTrainerDialogueAfterText != 0) {
+        if (sActiveDialogueDuration != 0) return 0;
+        sWaitTrainerDialogueAfterText = 0;
+    }
+    return 1;
+}
+
+/* Returns 1 when the active snapshot is finished (or was an idle camera shot) and the next record can dequeue. */
+s32 BattleSnapshot_IsReadyToDequeue(void) {
+    if ((u8)sIdleCameraActive != 0) {
+        return 1;
+    }
+    if (sBattleSnapshotQueue.active.duration != 0) {
+        return 0;
+    }
+    if (sBattleSnapshotQueue.active.enabled != 0) {
+        return 0;
+    }
+    if (BattleSnapshot_AreSideChangesDone() == 0) {
+        return 0;
+    }
+    if (BattleSnapshot_IsDialogueWaitDone() == 0) {
+        return 0;
+    }
+    return 1;
+}
+
+/* Resets the idle camera cycle to step 0 whenever a switch-in/send-out snapshot is dequeued. */
+void BattleSnapshot_CheckSwitchInReset(BattleSnapshot *arg0) {
+    if (arg0->enabled != 0) {
+        switch (arg0->command) {
+        case 0x21:
+        case 0x23:
+        case 0x24:
+        case 0x29:
+        case 0x2A:
+        case 0x2B:
+        case 0x2D:
+        case 0x2E:
+        case 0x2F:
+            sIdleCameraStep = 0;
+            break;
+        }
+    }
+}
+
+extern void StageFade_StartFromTransparent(s32);
+
+/* Starts the battle exit fade-out over arg0 frames and enters battle phase 7. */
+void Battle_StartExitFadeOut(u8 arg0) {
+    StageFade_StartFromTransparent(arg0);
+    BattleHud_SendWidgetCommand(US_JP(0x1D, 0x1C), 0U, 0, 0xA, (s32)arg0);
+    BattleHud_SendWidgetCommand(US_JP(0x1D, 0x1C), 0U, 0, 4, 4);
+    sBattlePhase = 7;
+}
+
+extern s32 sBattleHudRenderEnabled;
+s32 Port_Announcer_HoldBattleExit(void); // PORT: 290C0.c
+
+// sBattleSnapshotQueue starts with 0x280-byte records. BattleSnapshot_BuildCurrentHeader and its siblings fill the record at
+// byte 0x4D81's index; this copies the record at byte 0x4D80's index to sActiveSnapshot and advances
+// that index, wrapping at 30. When the two indexes are equal there is nothing to copy.
+/* Dequeues the next BattleSnapshot into the active slot, or wakes the battle thread ('MVED') / fades out when empty. */
+void BattleSnapshot_DequeueNext(void) {
+    if (sBattleSnapshotQueue.writeIndex == sBattleSnapshotQueue.readIndex) {
+        if (sBattlePhase != 6) {
+            BattleThread_SendSyncMessage((OSMesg)0x4D564544);
+        } else if (!Port_Announcer_HoldBattleExit()) { // PORT: let the announcer finish first (290C0.c)
+            sBattleHudRenderEnabled = 0;
+            Battle_StartExitFadeOut(20);
+        }
+    } else {
+        sActiveSnapshot = sBattleSnapshotQueue.records[sBattleSnapshotQueue.readIndex];
+        Port_EnhRecordPresented(sBattleSnapshotQueue.readIndex); // PORT: summary cards: which record sActiveSnapshot now holds
+        Port_BattleRecordShown(sBattleSnapshotQueue.readIndex); // PORT: and LZ's shiny choice beside its DVs
+        PortCheat_RecordPresented(sBattleSnapshotQueue.readIndex); // PORT: cheat Status always good: the HUD drops a cured status
+        BattleSnapshot_CheckSwitchInReset(&sActiveSnapshot);
+        sBattleSnapshotQueue.readIndex++;
+        if (sBattleSnapshotQueue.readIndex >= 30) {
+            sBattleSnapshotQueue.readIndex = 0;
+        }
+        sWaitTrainerDialogueAfterText = 0;
+    }
+}
+
+s32 BattleSnapshot_IsReadyToDequeue();
+
+/* Dequeues the next battle snapshot if ready and clears the idle-camera active flag. */
+void BattleSnapshot_TryDequeueNext(void) {
+    if (BattleSnapshot_IsReadyToDequeue() != 0) {
+        BattleSnapshot_DequeueNext();
+        sIdleCameraActive = 0;
+    }
+}
+
+/* Per-frame snapshot dispatcher: pumps idle camera in phase 1 or dequeues battle snapshots in phases 2 and 6. */
+void BattleSnapshot_UpdatePump(void) {
+    switch (sBattlePhase) {                           /* irregular */
+    case 1:
+        BattleSnapshot_QueueIdleCamera();
+        return;
+    case 2:
+    case 6:
+        BattleSnapshot_TryDequeueNext();
+        return;
+    }
+}
+
+extern s32 Text_CountLines(u8 *);
+extern void *Text_FormatString(void *, s32, s32, s32);
+
+/* Appends a formatted message from text bank 0x10 to a BattleSnapshot's 3-line battle text block. */
+void BattleSnapshot_AppendText(BattleSnapshot *snapshot, u16 text_id) {
+    BattleSnapshotText *part;
+    s32 lines;
+    u8 *text;
+    part = &snapshot->text;
+    if (snapshot->text.entryCount + 1 < 4) {
+        text = Text_GetString(0x10, text_id);
+
+        if (part->lineCount + (lines = Text_CountLines(text)) < 4) {
+            part->textIds[part->entryCount] = text_id;
+            Text_FormatString(part->lines[part->entryCount], 0x80, 0x10, text_id);
+            part->entryCount++;
+            part->lineCount += lines;
+            part->duration = 30 + 10 * part->lineCount;
+        }
+    }
+}
+
+/* Appends a battle narration text ID (bank 0x10) to the current snapshot write slot. */
+void BattleSnapshot_AppendCurrentText(u16 arg0) {
+    BattleSnapshot_AppendText(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0);
+}
+
+/* Appends a battle narration text ID (bank 0x10) to the previous snapshot write slot. */
+void BattleSnapshot_AppendPrevText(u16 arg0) {
+    s32 index = sBattleSnapshotQueue.writeIndex - 1;
+    if (index < 0) {
+        index = 0x1D;
+    }
+    BattleSnapshot_AppendText(((u8 *)&sBattleSnapshotQueue) + index * 0x280, arg0);
+}
+
+/* Appends a battle narration text ID (bank 0x10) to a bookmarked snapshot slot (0..3). */
+void BattleSnapshot_AppendBookmarkedText(u8 arg0, u16 arg1) {
+    if (arg0 < 4) {
+        BattleSnapshot *ptr = sBattleSnapshotBookmarks[arg0];
+        if (ptr != NULL) {
+            BattleSnapshot_AppendText(ptr, arg1);
+        }
+    }
+}
+
+/* Populates a BattleSnapshot's trainer dialogue block (+0x1F6) and parses its <FACE,id,expr> portrait tag. */
+void BattleSnapshot_SetTrainerDialogue(BattleSnapshot *arg0, u8 arg1, s16 arg2, u16 arg3, u16 arg4) {
+    s32 sp2C;
+    s32 sp28;
+    BattleSnapshotDialogue *s0 = &arg0->dialogue;
+
+    Text_FormatString(s0->text, 0x80, sBattleTeams[arg1]->unk_49B + 0x4C, arg4);
+    Text_GetFaceTagArgs(&sp2C, &sp28, s0->text);
+    s0->side = arg1;
+    s0->portraitSide = arg1;
+    s0->faceId = sp2C;
+    s0->expression = sp28;
+    s0->startDelay = arg2;
+    s0->duration = arg3;
+}
+
+/* Writes a direct trainer dialogue entry ID into the current snapshot write slot. */
+void BattleSnapshot_SetCurrentDialogue(u8 arg0, s16 arg1, u16 arg2, u16 arg3) {
+    // PORT: Earl (Gym Leader Castle cup format) skips moments he has no line for, and only remarks on a send-out right
+    // after he called a Pokémon back himself.
+    if (!Port_GlcExtra_CommentAllowed(arg0, ((u8 *)sBattleTeams[arg0])[0x49B], arg3)) {
+        return;
+    }
+    BattleSnapshot_SetTrainerDialogue(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1, arg2, arg3);
+}
+
+/* Writes a direct trainer dialogue entry ID into the previous snapshot write slot. */
+void BattleSnapshot_SetPrevDialogue(u8 arg0, s16 arg1, u16 arg2, u16 arg3) {
+    s32 var_v0;
+
+    var_v0 = *(u8 *)((u8 *)(((u8 *)&sBattleSnapshotQueue)) + (0x4D81)) - 1;
+    if (var_v0 < 0) {
+        var_v0 = 0x1D;
+    }
+    BattleSnapshot_SetTrainerDialogue(((u8 *)&sBattleSnapshotQueue) + (var_v0 * 0x280), arg0, arg1, arg2, (s32)arg3);
+}
+
+extern u32 Math_NextLcg(void);
+
+/* Compares two 4-byte trainer dialogue rules: prefers specific sub-param, then higher mode, then random tie-break. */
+s32 BattleDialogue_CompareEntries(u8 *arg0, u8 *arg1) {
+    if ((arg0[2] == 0) && (arg1[2] != 0)) {
+        return 1;
+    }
+    if ((arg0[2] != 0) && (arg1[2] == 0)) {
+        return -1;
+    }
+    if (arg0[1] < arg1[1]) {
+        return 1;
+    }
+    if (arg1[1] < arg0[1]) {
+        return -1;
+    }
+    return 1 - ((Math_NextLcg() & 1) * 2);
+}
+
+/* Matches a dialogue rule's sub-parameter against a runtime event parameter (excluding weather from status wildcards). */
+s32 BattleDialogue_MatchSubParam(u8 arg0, u8 arg1, u8 arg2) {
+    u8 *p = &arg0;
+    s32 result = 0;
+    if (arg0 == 6) {
+        if (arg1 == 0) {
+            if (arg2 != 0xE && arg2 != 0xF && arg2 != 0x10) result = 1;
+        } else if (arg1 == arg2) result = 1;
+    } else if (arg1 == arg2) result = 1;
+    return result;
+}
+
+/* Selects and consumes the highest-priority armed trainer dialogue entry for (side, eventCode, subParam). */
+u8 *BattleDialogue_SelectEntry(u8 arg0, u8 arg1, u8 arg2) {
+    s32 i = 0;
+    u8 *best = 0;
+    u8 *entry;
+
+    if (sBattleTrainerDialogue[arg0].armedMask & (1 << arg1)) {
+        for (; i < 13 && i < sBattleTrainerDialogue[arg0].count; i++) {
+            entry = sBattleTrainerDialogue[arg0].entries[i];
+            if (entry[0] == arg1 && entry[1] != 0 && BattleDialogue_MatchSubParam(arg1, entry[2], arg2)) {
+                if (best == 0) {
+                    best = entry;
+                } else if (BattleDialogue_CompareEntries(best, entry) > 0) {
+                    best = entry;
+                }
+            }
+        }
+        sBattleTrainerDialogue[arg0].armedMask &= ~(1 << arg1);
+    }
+    return best;
+}
+
+extern u32 Math_NextLcg(void);
+
+/* Evaluates and updates a dialogue entry's frequency mode (1=always, 2=once, 3=first-then-50%, 4=50%). */
+s32 BattleDialogue_RollFrequency(u8 *arg0) {
+    s32 result;
+
+    result = 0;
+    switch (arg0[1]) {
+    case 1:
+        result = 1;
+        break;
+    case 2:
+        result = 1;
+        arg0[1] = 0;
+        break;
+    case 4:
+        result = Math_NextLcg() & 1;
+        break;
+    case 3:
+        result = 1;
+        arg0[1] = 4;
+        break;
+    }
+    return result;
+}
+
+extern u8 Move_GetType(u8); // 638E0.c: a move's type
+
+/* Attempts to select, roll, and queue a conditional COM trainer quote into a BattleSnapshot. */
+s32 BattleSnapshot_TryQueueDialogue(void *arg0, u8 arg1, s16 arg2, u16 arg3, s32 arg4, s32 arg5) {
+    s32 result = 0;
+    u8 *ptr;
+
+    if (sBattleTeams[arg1]->comProfileId == 0) {
+        return result;
+    }
+    ptr = BattleDialogue_SelectEntry(arg1, (u8)arg4, (u8)arg5);
+    // PORT: Earl's remark on a status only counts one from a move of the Pokémon's own type (glc_extra_trainers.c);
+    // code 5 is called for the Pokémon that got the status (sBattleCurrentMoveId = the move).
+    if (ptr != NULL &&
+        (!Port_GlcExtra_CommentCondition(sBattleTeams[arg1]->unk_49B, (u8)arg4, (u8)arg5,
+                                         Move_GetType(sBattleCurrentMoveId), sBattleActiveMons[arg1]->type1, sBattleActiveMons[arg1]->type2) ||
+         !Port_GlcExtra_CommentAllowed(arg1, sBattleTeams[arg1]->unk_49B, ptr[3]))) {
+        ptr = NULL;
+    }
+    if (ptr != NULL) {
+        if (BattleDialogue_RollFrequency(ptr) != 0) {
+            BattleSnapshot_SetTrainerDialogue(arg0, arg1, arg2, arg3, ptr[3]);
+            result = 1;
+        }
+    }
+    return result;
+}
+
+/* Attempts to queue a conditional COM trainer quote on the current snapshot write slot. */
+s32 BattleSnapshot_TryQueueCurrentDialogue(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4) {
+    return BattleSnapshot_TryQueueDialogue(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1, arg2, arg3, arg4);
+}
+
+/* Attempts to queue a conditional COM trainer quote on the previous snapshot write slot. */
+s32 BattleSnapshot_TryQueuePrevDialogue(u8 arg0, s16 arg1, u16 arg2, u8 arg3, u8 arg4) {
+    s32 var_v0;
+
+    var_v0 = *(u8 *)((u8 *)(((u8 *)&sBattleSnapshotQueue)) + (0x4D81)) - 1;
+    if (var_v0 < 0) {
+        var_v0 = 0x1D;
+    }
+    return BattleSnapshot_TryQueueDialogue(((u8 *)&sBattleSnapshotQueue) + (var_v0 * 0x280), arg0, arg1, arg2, (s32)arg3, (s32)arg4);
+}
+
+/* Attempts to queue a conditional COM trainer quote on a bookmarked snapshot slot (0..3). */
+s32 BattleSnapshot_TryQueueBookmarkedDialogue(u8 arg0, u8 arg1, s16 arg2, u16 arg3, u8 arg4, u8 arg5) {
+    u8 *ptr;
+    if (arg0 >= 4) return 0;
+    ptr = sBattleSnapshotBookmarks[arg0];
+    if (ptr == 0) return 0;
+    BattleSnapshot_TryQueueDialogue(ptr, arg1, arg2, arg3, arg4, arg5);
+}
+
+/* Arms event code arg1 in side arg0's trainer dialogue armedMask if that COM trainer has a matching rule. */
+void BattleDialogue_ArmEvent(u8 arg0, u8 arg1) {
+    u8 *ptr = (u8 *)sBattleTeams[arg0];
+    u32 *base = ((u32 *)sBattleTrainerDialogue) + arg0 * 0x10;
+    u32 mask = 1 << arg1;
+    if (ptr[0x49A] != 0 && ptr[0x49A] != 0xFF && ptr[0x11] == 0 && (base[0] & mask) != 0) {
+        base[1] |= mask;
+    }
+}
+
+/* Returns non-zero if side arg0 has any registered trainer dialogue rule for event code arg1. */
+s32 BattleDialogue_HasEventRule(u8 arg0, u8 arg1) {
+    BattleTrainerDialogueState *p = &sBattleTrainerDialogue[arg0]; // PORT: no u32 round trip
+    return (p->availableMask & (1 << arg1)) != 0;
+}
+
+/* Clears side arg0's armed trainer dialogue event bitmask at the start of each turn. */
+void BattleDialogue_ClearArmedEvents(u8 arg0) {
+    *(u32 *)(D_8419A024 + ((u32)arg0 << 6)) = 0;
+}
+
+/* Appends a 4-byte dialogue trigger rule to side arg0 and sets its bit in availableMask. */
+void BattleDialogue_AddEntry(u8 arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
+    BattleTrainerDialogueState *p = &sBattleTrainerDialogue[arg0];
+    u8 *entry = (u8 *)p;
+    entry += p->count << 2;
+    p->availableMask |= 1 << arg1;
+    entry[9] = arg1;
+    entry[10] = arg2;
+    entry[11] = arg3;
+    entry += 9;
+    entry[3] = (u8)arg4; // PORT: the low byte (was ((u8 *)&arg4)[3], the high byte on a little-endian host: text 0)
+    p->count = p->count + 1;
+}
+
+/* Registers the 7 standard COM trainer battle-event dialogue entries (codes 1..7 -> text IDs 0xC..0x12). */
+void BattleDialogue_RegisterDefaultEntries(u8 arg0) {
+    BattleDialogue_AddEntry(arg0, 1, 1, 0, 0xC);
+    BattleDialogue_AddEntry(arg0, 2, 1, 0, 0xD);
+    BattleDialogue_AddEntry(arg0, 3, 3, 0, 0xE);
+    BattleDialogue_AddEntry(arg0, 4, 3, 0, 0xF);
+    BattleDialogue_AddEntry(arg0, 5, 4, 0, 0x10);
+    BattleDialogue_AddEntry(arg0, 6, 4, 0, 0x11);
+    BattleDialogue_AddEntry(arg0, 7, 3, 0, 0x12);
+}
+
+extern void Text_GetBattleTriggerTagArgs(u8 *, u8 *, u8 *, u8 *);
+
+/* Scans trainer speech archive entries 21..24 for optional <WAZA>/<KOKA>/status tags and registers them. */
+void BattleDialogue_CollectEntriesForSide(u8 side) {
+    s32 text_id;
+    u8 code;
+    u8 parameter0;
+    u8 parameter1;
+    u8 *entry;
+
+    for (text_id = 21; text_id != 25; text_id++) {
+        parameter1 = 0;
+        parameter0 = 0;
+        code = 0;
+        Text_GetBattleTriggerTagArgs(&code, &parameter0, &parameter1, Text_GetString(sBattleTeams[side]->unk_49B + 76, text_id));
+        if (code > 0) {
+            sBattleTrainerDialogue[side].availableMask |= 1 << code;
+            entry = sBattleTrainerDialogue[side].entries[sBattleTrainerDialogue[side].count];
+            entry[0] = code;
+            entry[1] = parameter0;
+            entry[2] = parameter1;
+            entry[3] = text_id;
+            sBattleTrainerDialogue[side].count++;
+        }
+    }
+}
+
+/* Initializes conditional trainer dialogue rule tables for both battle sides if COM-controlled. */
+void BattleDialogue_InitAllSides(void) {
+    s32 i;
+    for (i = 0; i < 2; i++) {
+        if (sBattleTeams[i]->comProfileId != 0) {
+            sBattleTrainerDialogue[i].availableMask = 0;
+            if (Port_GlcExtra_IsEarl(((u8 *)sBattleTeams[i])[0x49B])) {
+                // PORT: Earl's own reactions in place of the defaults (glc_extra_trainers.c): critical hits landed /
+                // taken (codes 3 / 4, the first time then 1 in 2), a major status (code 5, params 1-6, always).
+                s32 status;
+                BattleDialogue_AddEntry((u8)i, 3, 3, 0, 14);
+                BattleDialogue_AddEntry((u8)i, 4, 3, 0, 15);
+                for (status = 1; status <= 6; status++) {
+                    BattleDialogue_AddEntry((u8)i, 5, 1, (u8)status, 16);
+                }
+            } else
+            BattleDialogue_RegisterDefaultEntries((u8)i);
+            BattleDialogue_CollectEntriesForSide((u8)i);
+        }
+    }
+}
+
+/* Sets subject side, controller-colored textbox palette slot, and start delay on a BattleSnapshot's text block. */
+void BattleSnapshot_SetTextMetadata(BattleSnapshot *arg0, u8 arg1, s16 arg2) {
+    BattleSnapshotText *base;
+    base = &arg0->text;
+    arg0->text.side = arg1;
+    if (sBattleTeams[arg1]->activePartyIndex < sBattleTeams[arg1]->partnerSplitIndex) {
+        base->colorSlot = sSideSelectionStates[arg1].controllerPort0;
+    } else {
+        base->colorSlot = sSideSelectionStates[arg1].controllerPort1;
+    }
+    base->startDelay = arg2;
+}
+
+/* Sets battle text box side, color slot, and start delay on the current snapshot write slot. */
+void BattleSnapshot_SetCurrentTextMeta(u8 arg0, s16 arg1) {
+    BattleSnapshot_SetTextMetadata(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1);
+}
+
+/* Sets battle text box side, color slot, and start delay on the previous snapshot write slot. */
+void BattleSnapshot_SetPrevTextMeta(u8 arg0, s16 arg1) {
+    s32 var_v0;
+
+    var_v0 = sBattleSnapshotQueue.writeIndex - 1;
+    if (var_v0 < 0) {
+        var_v0 = 29;
+    }
+    BattleSnapshot_SetTextMetadata(((u8 *)&sBattleSnapshotQueue) + (var_v0 * 640), arg0, arg1);
+}
+
+/* Sets battle text box side, color slot, and start delay on a bookmarked snapshot slot (0..3). */
+void BattleSnapshot_SetBookmarkedTextMeta(u8 arg0, u8 arg1, s16 arg2) {
+    if (arg0 < 4) {
+        u8 *ptr = sBattleSnapshotBookmarks[arg0];
+        if (ptr != NULL) {
+            BattleSnapshot_SetTextMetadata(ptr, arg1, arg2);
+        }
+    }
+}
+
+extern f32 func_8000B770(f32);
+
+/* Stages an HP drain/heal, HUD shake, switch-in swap, recall hide, or attacker highlight change on a snapshot. */
+void BattleSnapshot_SetSideChange(BattleSnapshot *arg0, u8 arg1, s16 arg2, s16 arg3, u8 arg4) {
+    struct BattleSnapshotSideChange *change;
+    arg0->changes[arg1].start = arg2;
+    arg0->changes[arg1].kind = (u8)arg4;
+    change = &arg0->changes[arg1];
+    switch (arg4) {
+    case 0:
+        arg0->changes[arg1].timer = 0;
+        break;
+
+    case 1:
+
+    case 2:
+        change->delta = (f32)arg3;
+        change->timer = (u16)((90.0f * func_8000B770((f32)arg3)) / ((f32)(*((u16 *)(((u8 *)sBattleActivePartyMons[arg1]) + 40)))));
+        if (arg3 && (change->timer == 0)) {
+            change->timer++;
+        }
+        break;
+
+    case 3:
+        change->delta = (f32)arg3;
+        change->timer = (u16)((20.0f * func_8000B770((f32)arg3)) / ((f32)(*((u16 *)(((u8 *)sBattleActivePartyMons[arg1]) + 40)))));
+        if (arg3 && (change->timer == 0)) {
+            change->timer++;
+        }
+        break;
+
+    case 4:
+        change->delta = (f32)arg3;
+        change->value = *((u16 *)(((u8 *)sBattleActivePartyMons[arg1]) + 38));
+        change->maximum = *((u16 *)(((u8 *)sBattleActivePartyMons[arg1]) + 40));
+        change->status = *((u8 *)(((u8 *)sBattleActivePartyMons[arg1]) + 36));
+        change->name = Port_PtrToHandle(((u8 *)sBattleActivePartyMons[arg1]) + 52); // PORT: the nickname kept in a 32-bit word as a handle
+        change->dvs = *((u16 *)(((u8 *)sBattleActivePartyMons[arg1]) + 22));
+        change->species = *((u8 *)sBattleActivePartyMons[arg1]);
+        change->level = *((u8 *)(((u8 *)sBattleActivePartyMons[arg1]) + 29));
+        change->timer = 1;
+        break;
+
+    case 5:
+
+    case 6:
+        arg0->changes[arg1].timer = 1;
+        break;
+    }
+}
+
+/* Stages a side HP/HUD change event on the current snapshot write slot. */
+void BattleSnapshot_SetCurrentSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3) {
+    BattleSnapshot_SetSideChange(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1, arg2, arg3);
+}
+
+/* Stages a side HP/HUD change event on the previous snapshot write slot. */
+void BattleSnapshot_SetPrevSideChange(u8 arg0, s16 arg1, s16 arg2, u8 arg3) {
+    s32 var_v0;
+
+    var_v0 = *(u8 *)((u8 *)(((u8 *)&sBattleSnapshotQueue)) + (0x4D81)) - 1;
+    if (var_v0 < 0) {
+        var_v0 = 0x1D;
+    }
+    BattleSnapshot_SetSideChange(((u8 *)&sBattleSnapshotQueue) + (var_v0 * 0x280), arg0, arg1, arg2, (s32)arg3);
+}
+
+/* Stages a delayed HUD status-ailment update on a BattleSnapshot (statuses[arg1] at +0x5C/+0x62). */
+void BattleSnapshot_SetSideStatus(BattleSnapshot *arg0, u8 arg1, s16 arg2, u16 arg3) {
+    struct BattleSnapshotStatusChange *ptr = &arg0->statuses[arg1];
+    ptr->start = arg2;
+    ptr->value = arg3;
+    ptr->timer = 1;
+}
+
+/* Stages a delayed HUD status-ailment update on the current snapshot write slot. */
+void BattleSnapshot_SetCurrentSideStatus(u8 arg0, s16 arg1, u16 arg2) {
+    BattleSnapshot_SetSideStatus(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], arg0, arg1, arg2);
+}
+
+/* Stages a delayed HUD status-ailment update on the previous snapshot write slot. */
+void BattleSnapshot_SetPrevSideStatus(u8 arg0, u16 arg1, u16 arg2) {
+    s32 idx = sBattleSnapshotQueue.writeIndex - 1;
+    if (idx < 0) {
+        idx = 0x1D;
+    }
+    BattleSnapshot_SetSideStatus(((u8 *)&sBattleSnapshotQueue) + idx * 0x280, arg0, arg1, arg2);
+}
+
+/* Stages a delayed HUD status-ailment update on a bookmarked snapshot slot (0..3). */
+void BattleSnapshot_SetBookmarkedSideStatus(u8 arg0, u8 arg1, s32 arg2, u16 arg3) {
+    u8 *ptr;
+
+    if (arg0 >= 4) {
+        return;
+    }
+    ptr = sBattleSnapshotBookmarks[arg0];
+    if (ptr != NULL) {
+        BattleSnapshot_SetSideStatus(ptr, arg1, arg2, arg3);
+    }
+}
+
+/* Commits the current snapshot write slot, advances writeIndex mod 30, and zeroes the next slot. */
+void BattleSnapshot_AdvanceWriteSlot(void) {
+    sBattleSnapshotQueue.writeIndex += 1;
+    if (sBattleSnapshotQueue.writeIndex >= 30) {
+        sBattleSnapshotQueue.writeIndex = 0;
+    }
+    _bzero(&sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex], sizeof(BattleSnapshot));
+    Port_BattleRecordClear(sBattleSnapshotQueue.writeIndex); // PORT: LZ's shiny choice beside the record's DVs
+    Port_EnhMoveAnnounced(sBattleSnapshotQueue.writeIndex, 0, 0); // PORT: summary cards: the new record announces no move yet
+}
+
+/* Returns a pointer to the current read slot in the 30-slot snapshot ring buffer. */
+u8 *BattleSnapshot_GetReadSlot(void) { return &sBattleSnapshotQueue.records[sBattleSnapshotQueue.readIndex]; }
+
+/* Returns a pointer to the current write slot in the 30-slot snapshot ring buffer. */
+u8 *BattleSnapshot_GetWriteSlot(void) { return &sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex]; }
+
+/* Saves a pointer to the current snapshot write slot into bookmark slot arg0 (0..3). */
+void BattleSnapshot_BookmarkWriteSlot(u8 arg0) {
+    if (arg0 < 4) {
+        sBattleSnapshotBookmarks[arg0] = &sBattleSnapshotQueue.records[sBattleSnapshotQueue.writeIndex];
+    }
+}
+
+extern u8 *sBattleSnapshotBookmark1, *sBattleSnapshotBookmark2, *sBattleSnapshotBookmark3;
+// Snapshot destinations selected by BattleSnapshot_BookmarkWriteSlot and read by the per-side writers.
+static u8 *sSnapshotPointers[4] = { 0 };
+
+/* Clears all four saved snapshot bookmark pointers (0..3) to NULL. */
+void BattleSnapshot_ClearBookmarks(void) {
+    s32 index;
+
+    index = 0;
+    do {
+        sSnapshotPointers[index] = 0;
+        index++;
+    } while (index < 4);
+}
+
+/* Per-frame animator for active snapshot HP interpolation, status updates, switch-in HUD swaps, and HP box shake/flash. */
+void BattleSnapshot_AdvanceSideChanges(void) {
+
+    BattleSnapshot *snapshot = &sActiveSnapshot;
+    BattleSideSelectionState *effects;
+    u8 i;
+    u16 duration = sActiveSnapshotDuration;
+    BattleTeam *party;
+    f32 step;
+    s32 divisor;
+    u16 remaining;
+    for (i = 0; i < 2; i++) {
+        if ((snapshot->flags & 4) && snapshot->statuses[i].start == -1)
+            snapshot->statuses[i].start = 0;
+        if (BattleSnapshot_StepDelayTimer(duration, &snapshot->statuses[i].start, &snapshot->statuses[i].timer))
+            sSideDisplayStates[i].status = snapshot->statuses[i].value;
+        if ((snapshot->flags & 1) && snapshot->changes[i].start == -1)
+            snapshot->changes[i].start = 0;
+        switch (snapshot->changes[i].kind) {
+        case 1:
+        case 2:
+        case 3:
+            if (BattleSnapshot_StepDelayTimer(duration, &snapshot->changes[i].start, &snapshot->changes[i].timer)) {
+                if (snapshot->changes[i].kind == 2) {
+                    BattleHud_SendWidgetCommand(1, i, 0, 16, snapshot->changes[i].timer);
+                    snapshot->changes[i].kind = 1;
+                }
+                remaining = snapshot->changes[i].timer;
+                divisor = remaining ? remaining : 1;
+                step = snapshot->changes[i].delta / divisor;
+                snapshot->changes[i].delta -= step;
+                sSideDisplayStates[i].displayedHp += step;
+                if (snapshot->changes[i].delta == 0.0)
+                    sSideDisplayStates[i].displayedHp =
+                        (f32)Battle_RoundFloatHalfUp(sSideDisplayStates[i].displayedHp);
+            }
+            break;
+        case 4:
+            if (BattleSnapshot_StepDelayTimer(duration, &snapshot->changes[i].start, &snapshot->changes[i].timer)) {
+                party = sBattleTeams[i];
+                sBattleActivePartyMons[i] = &party->party[(u16)snapshot->changes[i].delta];
+                Port_EnhSentOut(i, (u16)snapshot->changes[i].delta); // PORT: summary cards (src/port/enhancements)
+                sSideDisplayStates[i].name = snapshot->changes[i].name;
+                sSideDisplayStates[i].displayedHp = (f32)snapshot->changes[i].value;
+                sSideDisplayStates[i].maxHp = snapshot->changes[i].maximum;
+                sSideDisplayStates[i].status = snapshot->changes[i].status;
+                sSideDisplayStates[i].dvs = snapshot->changes[i].dvs;
+                sSideDisplayStates[i].species = snapshot->changes[i].species;
+                sSideDisplayStates[i].level = snapshot->changes[i].level;
+                if (party->trainerType == 2) {
+                    if ((u16)snapshot->changes[i].delta < party->partnerSplitIndex)
+                        sSideSelectionStates[i].activeTrainer = 0;
+                    else
+                        sSideSelectionStates[i].activeTrainer = 1;
+                }
+                effects = &sSideSelectionStates[i];
+                BattleHud_SendWidgetCommand(1, i, 0, 5, 16);
+                BattleHud_SendWidgetCommand(2, i, 0, 5, 16);
+                BattleHud_SendWidgetCommand(1, i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(1, i, 0, 3, 0);
+                BattleHud_SendWidgetCommand(1, i, 0, 2, 0);
+                BattleHud_SendWidgetCommand(1, i, 0, 15, 0);
+                BattleHud_SendWidgetCommand(1, i, 0, 10, 0);
+                BattleHud_SendWidgetCommand(0, i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(0, i, 0, 3, 0);
+                BattleHud_SendWidgetCommand(2, i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(2, i, 0, 3, 0);
+                BattleHud_SendWidgetCommand(10, i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(10, i, 0, 3, 0);
+                BattleHud_SendWidgetCommand(14, i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(14, i, 0, 3, 0);
+                BattleHud_SendWidgetCommand(15, i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(15, i, 0, 3, 0);
+                BattleHud_SendWidgetCommand(US_JP(28, 27), i, 0, 8, effects->activeTrainer);
+                BattleHud_SendWidgetCommand(US_JP(28, 27), i, 0, 3, 0);
+            }
+            break;
+        case 5:
+            if (BattleSnapshot_StepDelayTimer(duration, &snapshot->changes[i].start, &snapshot->changes[i].timer))
+                BattleHud_SendWidgetCommand(1, i, 0, 11, 0);
+            break;
+        case 6:
+            if (BattleSnapshot_StepDelayTimer(duration, &snapshot->changes[i].start, &snapshot->changes[i].timer))
+                BattleHud_SendWidgetCommand(1, i, 0, 17, 0);
+            break;
+        }
+    }
+}
+
+extern void Announcer_CommentOnSendOut(u8, u32);
+extern void Audio_RequestSlot(u8);
+extern void Announcer_CommentOnFaint(u8);
+extern void Announcer_QueueTurnEvent(u16);
+
+/* Routes a bank 0x10 battle text ID to the announcer commentary subsystem (switch-in, recall, KO, or event queue). */
+void BattleAnnouncer_DispatchTextId(u8 arg0, u16 arg1) {
+    switch (arg1) {
+        case 0:
+            break;
+        case 16:
+        case 18:
+        case 22:
+        case 39:
+        case 69:
+            Announcer_CommentOnSendOut(arg0, sBattleActiveMons[arg0]->species);
+            break;
+        case 17:
+        case 19:
+        case 20:
+        case 21:
+            Audio_RequestSlot(arg0);
+            break;
+        case 111:
+            Announcer_CommentOnFaint(arg0);
+            break;
+        default:
+            Announcer_QueueTurnEvent(arg1);
+            break;
+    }
+}
+
+extern void BattleAnnouncer_DispatchTextId(u8, u16); extern void Announcer_CommentOnTurnResult(u8);
+
+/* Dispatches all queued text IDs in a snapshot text block to the announcer and flushes commentary. */
+void BattleAnnouncer_FlushTextBlock(BattleSnapshotText *arg0) {
+    s32 i;
+
+    for (i = 0; i < arg0->entryCount; i++) {
+        BattleAnnouncer_DispatchTextId(arg0->side, arg0->textIds[i]);
+        // PORT: summary cards: the line as shown (its text in the 0x80-byte row i), for the held items it names
+        Port_EnhBattleText(*(u8 *)((u8 *)arg0 + 0x180), *(u16 *)((u8 *)arg0 + 0x184 + i * 2), (const char *)arg0 + i * 0x80);
+    }
+    Announcer_CommentOnTurnResult(arg0->side);
+}
+
+/* Opens the trainer dialogue text box (widget 17) and trainer portrait box (widget 18) for the speaking side. */
+void BattleHud_ShowTrainerDialogue(BattleSnapshotDialogue *arg0) {
+    BattleHud_SendWidgetCommand(0x11, 0U, 0, 6, (s32)arg0->side);
+    BattleHud_SendWidgetCommand(0x11, 0U, 0, 8, (s32)arg0->portraitSide);
+    BattleHud_SendWidgetCommand(0x11, 0U, 0, 3, 0);
+    BattleHud_SendWidgetCommand(0x11, 0U, 0, 0xA, 0);
+    BattleHud_SendWidgetCommand(0x12, 0U, 0, 6, (s32)arg0->side);
+    BattleHud_SendWidgetCommand(0x12, 0U, 0, 3, 0);
+    BattleHud_SendWidgetCommand(0x12, 0U, 0, 1, 0);
+    BattleHud_SendWidgetCommand(0x12, 0U, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(0x12, 0U, 0, 0xA, 0);
+}
+
+/* Hides the trainer dialogue box (widget 17) and portrait (widget 18) if currently visible. */
+void BattleHud_HideTrainerDialogue(void) {
+    if (BattleHud_TestWidgetFlags(0x11, 0, 0, 1) == 0) {
+        BattleHud_SendWidgetCommand(0x11, 0U, 0, 4, 3);
+        BattleHud_SendWidgetCommand(0x12, 0U, 0, 4, 3);
+    }
+}
+
+/* Opens the main battle narration text box (widget 16) tinted to the acting trainer's color slot. */
+void BattleHud_ShowBattleText(BattleSnapshotText *arg0) {
+    BattleHud_SendWidgetCommand(0x10, 0U, 0, 8, (s32)arg0->colorSlot);
+    BattleHud_SendWidgetCommand(0x10, 0U, 0, 3, 0);
+    BattleHud_SendWidgetCommand(0x10, 0U, 0, 0xA, 0);
+}
+
+/* Hides the main battle narration text box (widget 16) if currently visible, returning 1 if it just closed. */
+s32 BattleHud_HideBattleText(void) {
+    s32 result = 0;
+    if (BattleHud_TestWidgetFlags(0x10, 0, 0, 1) == 0) {
+        BattleHud_SendWidgetCommand(0x10, 0U, 0, 4, 3);
+        result = 1;
+    }
+    return result;
+}
+
+/* Per-frame state machine driving the battle text box (widget 16), trainer dialogue (17/18), and announcer triggers. */
+void BattleSnapshot_UpdateDisplay(void) {
+    if (sActiveSnapshotFlags & 1) {
+        if (sActiveTextStartDelay == -1)
+            *(s16 *)(((u8 *)&sActiveSnapshot) + 498) = 0;
+        if (sActiveDialogueStartDelay == -1)
+            *(s16 *)(((u8 *)&sActiveSnapshot) + 634) = 0;
+    }
+    if (sActiveDialogueDuration != 0 && sActiveTextLineCount < 2 && sActiveDialogueStartDelay != -2) {
+        if (BattleSnapshot_StepDelayTimer(sActiveSnapshotDuration, (s16 *)(((u8 *)&sActiveSnapshot) + 634), (u16 *)(((u8 *)&sActiveSnapshot) + 636))) {
+            if (BattleHud_TestWidgetFlags(17, 0, 0, 1)) {
+                BattleHud_ShowTrainerDialogue(D_84199F74 + 2);
+                BattleAnnouncer_FlushTextBlock(sActiveSnapshotTextBlock);
+                *(u16 *)D_84199F74 = 0;
+            }
+        } else {
+            BattleHud_HideTrainerDialogue();
+        }
+        BattleHud_HideBattleText();
+        return;
+    }
+    if (*(u16 *)D_84199F74) {
+        if (BattleSnapshot_StepDelayTimer(sActiveSnapshotDuration, (s16 *)(sActiveSnapshotTextBlock + 394), (u16 *)(((u8 *)&sActiveSnapshot) + 500))) {
+            if (BattleHud_TestWidgetFlags(16, 0, 0, 1)) {
+                BattleHud_ShowBattleText(sActiveSnapshotTextBlock);
+                BattleAnnouncer_FlushTextBlock(sActiveSnapshotTextBlock);
+                if (sActiveDialogueStartDelay >= -1)
+                    sActiveDialogueDuration = 0;
+                else
+                    sWaitTrainerDialogueAfterText = 1;
+            }
+        } else {
+            BattleHud_HideBattleText();
+        }
+        BattleHud_HideTrainerDialogue();
+        return;
+    }
+    if (BattleHud_HideBattleText() && sActiveDialogueStartDelay == -2) {
+        *(s16 *)(((u8 *)&sActiveSnapshot) + 634) = 0;
+        sActiveTextLineCount = 0;
+    }
+    BattleHud_HideTrainerDialogue();
+}
+
+// PORT: typed with the shared host layouts. The local N64 views (a `void *name` in both) put every later field 4 bytes
+// late on a 64-bit host: the status written here landed in dvs, so the HP panel kept "Nm" after e.g. Zap Cannon's
+// paralysis until the next panel refresh.
+/* Instantaneously commits one BattleSnapshot's HP deltas, switch-in display fields, status updates, and announcer cues. */
+void BattleSnapshot_ApplySideChanges(BattleSnapshot *arg0) {
+    u8 i;
+    struct BattleSnapshotSideChange *change;
+    BattleSnapshotDisplayState *state;
+    struct BattleSnapshotStatusChange *status;
+    BattleSnapshotText *events = &arg0->text;
+
+    for (i = 0; i < 2; i++) {
+        change = &arg0->changes[i];
+        if (change->timer != 0) {
+            state = &sSideDisplayStates[i];
+            switch (change->kind) {
+            case 1:
+            case 2:
+            case 3:
+                state->displayedHp += change->delta;
+                change->delta = 0.0f;
+                if (change->delta == 0.0) {
+                    state->displayedHp = (f32)Battle_RoundFloatHalfUp(state->displayedHp);
+                }
+                break;
+            case 4:
+                sBattleActivePartyMons[i] = &sBattleTeams[i]->party[(u16)change->delta];
+                Port_EnhSentOut(i, (u16)change->delta); // PORT: summary cards (src/port/enhancements)
+                state->name = change->name;
+                state->displayedHp = change->value;
+                state->dvs = change->dvs;
+                state->species = change->species;
+                state->maxHp = change->maximum;
+                state->status = change->status;
+                break;
+            }
+            change->timer = 0;
+        }
+        status = arg0->statuses;
+        status += (u32)i;
+        if (status->timer != 0) {
+            sSideDisplayStates[i].status = status->value;
+        }
+    }
+    if (events->duration > 0) {
+        BattleAnnouncer_FlushTextBlock(events);
+    }
+    arg0->duration = 0;
+}
+
+/* Drains the entire snapshot ring buffer instantaneously via BattleSnapshot_ApplySideChanges. */
+void BattleSnapshot_FlushAllImmediate(void) {
+    BattleSnapshot *destination = &sActiveSnapshot;
+    while (sBattleSnapshotQueue.readIndex != sBattleSnapshotQueue.writeIndex) {
+        BattleSnapshot_ApplySideChanges(destination);
+        sBattleSnapshotQueue.readIndex++;
+        if (sBattleSnapshotQueue.readIndex >= 0x1E) {
+            sBattleSnapshotQueue.readIndex = 0;
+        }
+        *destination = sBattleSnapshotQueue.records[sBattleSnapshotQueue.readIndex];
+        Port_BattleRecordShown(sBattleSnapshotQueue.readIndex); // PORT: LZ's shiny choice beside its DVs
+    }
+    BattleSnapshot_ApplySideChanges(destination);
+}
+ extern u8 sMetronomeExcludedMoves[];
+
+/* Clears one-frame animation pulse bits (0x01, 0x02, 0x04) from sActiveSnapshotFlags at end of frame. */
+void BattleSnapshot_ClearFrameFlags(void) {
+    u8 *addr = &sActiveSnapshotFlags;
+    u8 flags;
+
+    flags = *addr;
+    if (flags & 1) {
+        flags = *addr;
+        flags &= 0xFFFE;
+        *addr = flags;
+    }
+    flags = *addr;
+    if (flags & 2) {
+        flags &= 0xFFFD;
+    }
+    *addr = flags;
+    if (flags & 4) {
+        flags &= 0xFFFB;
+        *addr = flags;
+    }
+}
+
+/* Repositions and slides in side arg0's battle-mode HP box (widget 1) when leaving command selection. */
+void BattleHud_RestoreBattleHpBox(u8 arg0) {
+    if (*(f32 *)(sSide0DisplayedHp + arg0 * 24) > 0.0f) {
+        BattleHud_SendWidgetCommand(1, arg0, 0, 2, 0);
+        BattleHud_SendWidgetCommand(1, arg0, 0, 0xF, 0);
+        if (sBattleMidTurnSwitchFlag == 0 || sSideSelectionStates[arg0].rootMenuKind != 5) {
+            BattleHud_SendWidgetCommand(1, arg0, 0, 0xA, 0);
+        }
+    }
+}
+
+void Audio_PlayBattleSfx(s32, s32, s32);
+#ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
+#define M2C_UNK s32
+#define M2C_UNK8 s8
+#define M2C_UNK16 s16
+#define M2C_UNK32 s32
+#define M2C_UNK64 s64
+#define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
+#define M2C_BITWISE(type, expr) ((type)(expr))
+#define M2C_ERROR(desc) 0
+#define M2C_TRAP_IF(cond) ((void)0)
+#define M2C_BREAK() ((void)0)
+#define M2C_SYNC() ((void)0)
+#define M2C_CARRY 0
+#define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
+#endif
+
+/* Flushes queued snapshots to the render thread (opening the screen wipe if leaving selection) and blocks until drained. */
+void BattleSnapshot_FlushAndWait(void) {
+    if (M2C_FIELD(((u8 *)&sBattleSnapshotQueue), u8 *, 0x4D80) != M2C_FIELD(((u8 *)&sBattleSnapshotQueue), u8 *, 0x4D81)) {
+        if (sBattlePhase == 3) {
+            BattleHud_RestoreBattleHpBox(0U);
+            BattleHud_RestoreBattleHpBox(1U);
+            if ((sSideSelectionStates[0].rootMenuKind == 5) || (sSideSelectionStates[1].rootMenuKind == 5)) {
+                BattleHud_SendWidgetCommand(0x17, 0U, 0, 7, 1);
+                BattleHud_SendWidgetCommand(0x17, 0U, 0, 0xB, 4);
+            } else {
+                BattleHud_SendWidgetCommand(0x17, 0U, 0, 7, 0);
+                BattleHud_SendWidgetCommand(0x17, 0U, 0, 0xB, 2);
+            }
+            BattleHud_SendWidgetCommand(0x17, 0U, 0, 4, 4);
+            Audio_PlayBattleSfx(0x27, 0, 0);
+        }
+        sBattlePhase = 2;
+        BattleThread_WaitSyncMessage();
+    }
+}
+
+/* Slides in all command-selection HUD panels and action buttons (widgets 0..8) for side arg0. */
+void BattleHud_ShowSelectionMenu(u8 arg0) {
+    BattleHud_SendWidgetCommand(0, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(2, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(3, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(4, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(5, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(6, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(7, arg0, 0, 1, 0);
+    BattleHud_SendWidgetCommand(8, arg0, 0, 1, sSideSelectionStates[arg0].rootMenuKind != 1);
+    BattleHud_SendWidgetCommand(0, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(2, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(3, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(4, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(5, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(6, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(7, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(8, arg0, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(0, arg0, 0, 0xA, 0);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 0xA, 1);
+    BattleHud_SendWidgetCommand(2, arg0, 0, 0xA, 2);
+    BattleHud_SendWidgetCommand(3, arg0, 0, 0xA, 3);
+    BattleHud_SendWidgetCommand(0, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(2, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(3, arg0, 0, 4, 4);
+    switch (sSideSelectionStates[arg0].rootMenuKind) {
+    case 1:
+        BattleHud_SendWidgetCommand(4, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(5, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(6, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(4, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(5, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(6, arg0, 0, 4, 4);
+        break;
+    case 2:
+    case 5:
+        BattleHud_SendWidgetCommand(7, arg0, 0, 0xB, 0);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+        break;
+    }
+    if (*(f32 *)(sSide0DisplayedHp + (arg0 * 24)) > 0.0f) {
+        BattleHud_SendWidgetCommand(1, arg0, 0, 5, 0x10);
+        BattleHud_SendWidgetCommand(2, arg0, 0, 5, 0x10);
+    } else {
+        BattleHud_SendWidgetCommand(1, arg0, 0, 4, 0x10);
+        BattleHud_SendWidgetCommand(2, arg0, 0, 4, 0x10);
+    }
+}
+
+/* Slides out side arg0's battle-phase HP box (widget 1) before entering command selection. */
+void BattleHud_SlideOutBattleHpBox(u8 arg0) {
+    BattleHud_SendWidgetCommand(1, arg0, 0, 0xB, 0);
+    BattleHud_SendWidgetCommand(1, arg0, 0, 4, 4);
+}
+
+extern s32 sBattleSceneRenderEnabled;
+extern void Announcer_SetBattleTimerProgress(s32, s32);
+extern void Announcer_UpdateBattleState(s32);
+extern void Audio_PlayBattleSfx(s32, s32, s32);
+
+/* Transitions to command selection (phase 4), starts wipe/audio, and blocks the battle thread until choices are confirmed. */
+void BattleThread_RequestTurnChoices(u8 arg0, u8 arg1, u8 arg2) {
+    s32 i;
+    sSideSelectionStates[0].menuPhase = arg0;
+    sSideSelectionStates[0].rootMenuKind = arg0;
+    sSideSelectionStates[1].menuPhase = arg1;
+    sSideSelectionStates[1].rootMenuKind = arg1;
+    sBattleMidTurnSwitchFlag = arg2; sBattlePhase = 4;
+    Announcer_SetBattleTimerProgress((u16)sBattleTimerState[0].elapsedSeconds, (u16)sBattleTimerState[0].totalTimeLimitSeconds);
+    if (sBattleSceneRenderEnabled != 0) Announcer_UpdateBattleState(1);
+    i = 0;
+    do { BattleHud_SlideOutBattleHpBox((u8)i); i++; } while (i != 2);
+    if ((sBattleDemoMode[0] == 0 || sBattleCompletedSelections != 0) && arg2 == 0) {
+        if (sSideSelectionStates[0].rootMenuKind == 5 || sSideSelectionStates[1].rootMenuKind == 5) BattleHud_SendWidgetCommand(0x17, 0, 0, 7, 2);
+        else BattleHud_SendWidgetCommand(0x17, 0, 0, 7, 0);
+        BattleHud_SendWidgetCommand(0x17, 0, 0, 10, 0);
+        BattleHud_SendWidgetCommand(0x17, 0, 0, 4, 4);
+        Audio_PlayBattleSfx(0x26, 0, 0);
+    }
+    BattleThread_WaitSyncMessage();
+}
+
+// PORT: typed with the host display layout (the N64 view held `void *ptr`, which moved every field and the 24-byte
+// stride on a 64-bit host); the nickname is kept as a handle like BattleSnapshot_SetSideChange's.
+/* Copies a party Pokémon's name pointer, HP, max HP, status, DVs, species, and level into sSideDisplayStates[arg0]. */
+void BattleHud_InitSideDisplayState(u8 arg0, BattleMon *arg1) {
+    BattleSnapshotDisplayState *record = &sSideDisplayStates[arg0];
+    record->name = Port_PtrToHandle(arg1->nickname);
+    record->displayedHp = arg1->hp;
+    record->maxHp = arg1->maxHp;
+    record->status = arg1->statusCondition;
+    record->dvs = arg1->dvs;
+    record->species = arg1->species;
+    record->level = arg1->level;
+}
+
+/* Packs side arg0's chosen action (0..15) into the current selection phase's nibble in the battle replay buffer. */
+void BattleReplay_RecordChoice(u8 arg0, u8 arg1) {
+    // PORT: the battle block is a host struct (6AA80.h); its byte buffer is unk_9D8
+    if (sBattleSelectionCount < 0x67) {
+        u8 field = sBattleContext->replayBuffer->unk_04[sBattleSelectionCount];
+        u8 high = arg1 << 4;
+        sBattleContext->replayBuffer->unk_04[sBattleSelectionCount] = arg0 ? ((field & 0xF0) | (arg1 & 0xF)) : ((field & 0xF) | high);
+    }
+}
+
+/* Unpacks side arg0's recorded action nibble for the current selection phase from the battle replay buffer. */
+s32 BattleReplay_ReadChoice(u8 arg0) {
+    s32 selected;
+    s32 result;
+    u8 packed;
+    result = sBattleSelectionCount;
+    if (Port_ReplaySteer_Commands() > 0) { // PORT: a Showdown replay's commands, past the record's 103 too
+        return Port_ReplaySteer_Command(arg0, result, result < 0x67 ? (arg0 ? ((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8[result + 4] & 0xF : ((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8[result + 4] >> 4) : result);
+    }
+    if (result < 0x67) {
+        packed = ((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8[result + 4]; // PORT: typed
+        if (arg0) {
+            selected = (unsigned int) (packed & 0xF);
+        } else {
+            selected = (packed & 0xF0) >> 4;
+        }
+        result = selected & 0xFF;
+        return result;
+    }
+    return result; // PORT: v0 still holds sBattleSelectionCount
+}
+
+/* Scans both parties with Pokemon_IsMoveLegal to flag illegal moves and trigger purple trainer/move text. */
+void Battle_ScanIllegalPartyMoves(void) {
+    extern s32 Port_MoveIsLegal(s32, s32, s32);
+    s32 side;
+    s32 i;
+    s32 j;
+    u8 half;
+    u8 bit;
+
+    for (side = 0; side < 2; side = (side + 1) & 0xFF) {
+        BattleSnapshotDisplayState *flag = &sSideDisplayStates[side];
+        // FAKE: `side | 0` blocks common-subexpression merging with `flag`,
+        // whose address arithmetic is identical. Without it the function
+        // scores 2939.
+        BattleSnapshotDisplayState *mask = &sSideDisplayStates[side | 0];
+
+        flag->hasIllegalMove = 0;
+        for (i = 0; i < 6; i = (i + 1) & 0xFF) {
+            mask->illegalMoveMasks[i] = 0;
+        }
+        for (i = 0; i < sBattleTeams[side]->broughtCount; i = (i + 1) & 0xFF) {
+            for (j = 0; j < 4; j = (j + 1) & 0xFF) {
+                u8 *row = (u8 *)&sBattleTeams[side]->party[i];
+                if (*(row + j + 2) == 0)
+                    break;
+                // PORT: the game's check plus Gen II PCNY event moves and Smeargle's Baton Pass (legal_moves.c)
+                if (Port_MoveIsLegal(row[0], *(row + j + 2), row[29]) == 0) {
+                    // FAKE: `i << 0` is an arithmetic nop that keeps a separate
+                    // copy of i for the divide and modulo pair. Without it the
+                    // function scores 148.
+                    s32 k = i << 0;
+                    half = k / 2;
+                    bit = (k % 2) * 4;
+                    mask->illegalMoveMasks[half] |= 1 << (bit + j);
+                }
+            }
+        }
+        for (i = 0; i < 6; i = (i + 1) & 0xFF) {
+            if (mask->illegalMoveMasks[i] != 0)
+                flag->hasIllegalMove = 1;
+        }
+    }
+}
+
+/* Checks whether switching to party slot arg1 obeys the 2-player tag-team alternating-partner rule. */
+s32 BattleSelection_IsAllowedPartnerSlot(u8 arg0, u8 arg1) {
+    BattleTeam *ptr = sBattleTeams[arg0];
+
+    if (ptr->unk_012 != 0) {
+        if (ptr->activePartyIndex < ptr->partnerSplitIndex) {
+            return arg1 >= ptr->partnerSplitIndex;
+        }
+        return arg1 < ptr->partnerSplitIndex;
+    }
+    return 1;
+}
+
+/* Returns 1 if side arg0's active Pokémon has any move with remaining PP > 0 (ignoring Disable). */
+s32 Battle_HasMoveWithPp(u8 arg0) {
+    BattleMonRuntime *ptr = sBattleActiveMons[arg0];
+
+    if (ptr->moves[0] == 0) {
+        return 0;
+    }
+    if ((ptr->pp[0] & 0x3F) > 0) {
+        return 1;
+    }
+    if (ptr->moves[1] == 0) {
+        return 0;
+    }
+    if ((ptr->pp[1] & 0x3F) > 0) {
+        return 1;
+    }
+    if (ptr->moves[2] == 0) {
+        return 0;
+    }
+    if ((ptr->pp[2] & 0x3F) > 0) {
+        return 1;
+    }
+    if (ptr->moves[3] == 0) {
+        return 0;
+    }
+    if ((ptr->pp[3] & 0x3F) > 0) {
+        return 1;
+    }
+    return 0;
+}
+
+/* Returns 1 if side arg0's active Pokémon has at least one non-disabled move with PP > 0. */
+s32 Battle_HasUsableMove(u8 arg0) {
+    s32 result = 0;
+    BattleMonRuntime *base = sBattleActiveMons[arg0];
+    u8 *ptr = (u8 *) base;
+    while (result != 4) {
+        if (ptr[5] == 0)
+            return 0;
+        if ((ptr[9] & 0x3F) > 0 && ptr[5] != base[0].disabledMove)
+            return 1;
+        result += 2;
+        if (ptr[6] == 0)
+            return 0;
+        if ((ptr[0xA] & 0x3F) > 0 && ptr[6] != base[0].disabledMove)
+            return 1;
+        ptr += 2;
+    }
+    return 0;
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Closes active submenu widgets, displays choice error code arg1 in widget 15 with buzzer SFX, and enters phase 9. */
+void BattleSelection_ShowChoiceError(u8 arg0, u8 arg1) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+    case 2:
+    case 5:
+        BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(7, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+        break;
+    case 3:
+        BattleHud_SendWidgetCommand(9, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(19, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(9, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(19, arg0, 0, 4, 4);
+        break;
+    case 4:
+        BattleHud_SendWidgetCommand(10, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(10, arg0, 0, 4, 4);
+        break;
+    case 6:
+        if (sBattleTeams[arg0]->trainerType == 1) {
+            if (sBattleTeams[arg0]->pickedCount >= 4) {
+                BattleHud_SendWidgetCommand(12, arg0, 0, 11, 0);
+                BattleHud_SendWidgetCommand(12, arg0, 0, 4, 4);
+            } else {
+                BattleHud_SendWidgetCommand(11, arg0, 0, 11, 0);
+                BattleHud_SendWidgetCommand(11, arg0, 0, 4, 4);
+            }
+        } else {
+            BattleHud_SendWidgetCommand(11, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 11, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 4, 4);
+        }
+        BattleHud_SendWidgetCommand(20, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(20, arg0, 0, 4, 4);
+        break;
+    case 7:
+        BattleHud_SendWidgetCommand(13, arg0, 0, 11, 0);
+        BattleHud_SendWidgetCommand(13, arg0, 0, 4, 4);
+        break;
+    }
+    BattleHud_SendWidgetCommand(15, arg0, 0, 7, arg1);
+    BattleHud_SendWidgetCommand(15, arg0, 0, 10, 0);
+    BattleHud_SendWidgetCommand(15, arg0, 0, 4, 4);
+    Audio_PlayCue(5);
+    sSideSelectionStates[arg0].menuPhase = 9;
+}
+
+/* Closes the choice error dialog (widget 15), restores CANCEL/CHECK buttons, and returns to phase 2 or 5. */
+void BattleSelection_DismissChoiceError(u8 arg0) {
+    BattleHud_SendWidgetCommand(7, arg0, 0, 10, 0);
+    BattleHud_SendWidgetCommand(8, arg0, 0, 10, 0);
+    BattleHud_SendWidgetCommand(7, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(0xF, arg0, 0, 0xB, 0);
+    BattleHud_SendWidgetCommand(0xF, arg0, 0, 4, 4);
+    switch (BattleHud_GetWidgetValue(0xF, arg0, 0)) {
+    case 0:
+    case 1:
+        sSideSelectionStates[arg0].menuPhase = 2;
+        break;
+    case 2:
+    case 4:
+    case 5:
+    case 6:
+        sSideSelectionStates[arg0].menuPhase = 5;
+        break;
+    }
+}
+
+/* Hides active selection submenus, stores chosen action (0..3 move, 4..9 switch), and locks side into phase 11. */
+void BattleSelection_ConfirmChoice(u8 side, u8 selection) {
+    extern void Port_XcheckPartyChoice(unsigned);
+    Port_XcheckPartyChoice(side);
+    switch (sSideSelectionStates[side].menuPhase) {
+    case 2:
+    case 5:
+        BattleHud_SendWidgetCommand(7, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(8, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(7, side, 0, 4, 4);
+        BattleHud_SendWidgetCommand(8, side, 0, 4, 4);
+        break;
+    case 3:
+        BattleHud_SendWidgetCommand(9, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(19, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(9, side, 0, 4, 4);
+        BattleHud_SendWidgetCommand(19, side, 0, 4, 4);
+        break;
+    case 4:
+        BattleHud_SendWidgetCommand(10, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(10, side, 0, 4, 4);
+        break;
+    case 6:
+        if (sBattleTeams[side]->trainerType == 1) {
+            if (sBattleTeams[side]->pickedCount >= 4) {
+                BattleHud_SendWidgetCommand(12, side, 0, 11, 0);
+                BattleHud_SendWidgetCommand(12, side, 0, 4, 4);
+            } else {
+                BattleHud_SendWidgetCommand(11, side, 0, 11, 0);
+                BattleHud_SendWidgetCommand(11, side, 0, 4, 4);
+            }
+        } else {
+            BattleHud_SendWidgetCommand(11, side, 0, 11, 0);
+            BattleHud_SendWidgetCommand(11, side, 0, 4, 4);
+            BattleHud_SendWidgetCommand(11, side, 1, 11, 0);
+            BattleHud_SendWidgetCommand(11, side, 1, 4, 4);
+        }
+        BattleHud_SendWidgetCommand(20, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(20, side, 0, 4, 4);
+        break;
+    case 7:
+        BattleHud_SendWidgetCommand(13, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(13, side, 0, 4, 4);
+        break;
+    }
+    if (BattleHud_TestWidgetFlags(22, side, 0, 1) == 0) {
+        BattleHud_SendWidgetCommand(22, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(22, side, 0, 4, 4);
+    }
+    if (sBattleDemoMode[0] == 0) {
+        Audio_PlayCue(2);
+    }
+    sBattleTeams[side]->selectedCommand = selection;
+    sSideSelectionStates[side].menuPhase = 11;
+    sSideSelectionStates[side].uiReady = 0;
+}
+
+/* Fallback when no usable moves remain: confirms a 0-PP move slot (or slot 0) so the engine executes Struggle. */
+void BattleSelection_ConfirmStruggle(u8 arg0) {
+    s32 i;
+
+    for (i = 0; i != 4; i++) {
+        if ((sBattleActiveMons[arg0]->moves[i] != 0) && ((sBattleActiveMons[arg0]->pp[i] & 0x3F) == 0)) {
+            BattleSelection_ConfirmChoice(arg0, i);
+        }
+    }
+    BattleSelection_ConfirmChoice(arg0, 0);
+}
+
+/* Auto-selects the first non-empty, non-disabled move with PP > 0 when the turn timer expires. */
+void BattleSelection_ConfirmFirstUsableMove(u8 arg0) {
+    u8 index = arg0;
+    BattleMonRuntime *base = sBattleActiveMons[index];
+    s32 i;
+    for (i = 0; i < 4; i++) {
+        u8 *ptr = (u8 *) base + i;
+        if (ptr[5] != 0 && ptr[5] != base[0].disabledMove && (ptr[9] & 0x3F) > 0) {
+            BattleSelection_ConfirmChoice(index, i);
+            return;
+        }
+    }
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Cancels a locked-in choice (phase 11) on L press before the opponent locks in, restoring rootMenuKind. */
+void BattleSelection_CancelConfirmedChoice(u8 arg0) {
+    switch (sSideSelectionStates[arg0].rootMenuKind) {
+        case 1:
+            BattleHud_SendWidgetCommand(4, arg0, 0, 13, 0);
+            BattleHud_SendWidgetCommand(5, arg0, 0, 13, 0);
+            BattleHud_SendWidgetCommand(6, arg0, 0, 13, 0);
+            BattleHud_SendWidgetCommand(4, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(5, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(6, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 15, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 15, 0);
+            break;
+        default:
+            BattleHud_SendWidgetCommand(8, arg0, 0, 10, 0);
+            break;
+    }
+    if (sBattleTimerFlags & 2) {
+        BattleHud_SendWidgetCommand(22, arg0, 0, 10, 0);
+        BattleHud_SendWidgetCommand(22, arg0, 0, 4, 4);
+    }
+    sSideSelectionStates[arg0].menuPhase = sSideSelectionStates[arg0].rootMenuKind;
+    Audio_PlayCue(3);
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Validates move slot arg1 (0..3): emits SFX 5 / error 0 (no PP) / error 1 (disabled), confirms move, or triggers Struggle. */
+void BattleSelection_HandleMoveChoice(u8 arg0, u8 arg1) {
+    if (Battle_HasUsableMove(arg0) != 0) {
+        if (sBattleActiveMons[arg0]->moves[arg1] == 0) {
+            Audio_PlayCue(5);
+        } else if ((sBattleActiveMons[arg0]->pp[arg1] & 0x3F) == 0) {
+            BattleSelection_ShowChoiceError(arg0, 0);
+        } else if (sBattleActiveMons[arg0]->moves[arg1] == sBattleActiveMons[arg0]->disabledMove) {
+            BattleSelection_ShowChoiceError(arg0, 1);
+        } else {
+            BattleSelection_ConfirmChoice(arg0, arg1);
+        }
+    } else {
+        if (sBattleActiveMons[arg0]->moves[arg1] == 0) {
+            Audio_PlayCue(5);
+        } else {
+            BattleSelection_ConfirmStruggle(arg0);
+        }
+    }
+}
+
+/* Validates party switch slot arg1 (0..5): checks bounds, HP, active slot, trapping, and 2P tag-team partner rule. */
+void BattleSelection_HandlePartyChoice(u8 arg0, u8 arg1) {
+    if (arg1 >= sBattleTeams[arg0]->pickedCount) {
+        Audio_PlayCue(5);
+        return;
+    }
+    if (sBattleTeams[arg0]->party[(u32)arg1].hp == 0) {
+        BattleSelection_ShowChoiceError(arg0, 2);
+        return;
+    }
+    if (arg1 == sBattleTeams[arg0]->activePartyIndex) {
+        BattleSelection_ShowChoiceError(arg0, 5);
+        return;
+    }
+    if (sSideSelectionStates[arg0].rootMenuKind != 5 &&
+        (sBattleActiveMons[1 - arg0]->subStatus5 & SUBSTATUS5_CANT_ESCAPE) /* PORT: the other side */ != 0) {
+        BattleSelection_ShowChoiceError(arg0, 4);
+        return;
+    }
+    if (sSideSelectionStates[arg0].rootMenuKind != 5 && sBattleActiveMons[arg0]->unk_1B > 0) {
+        BattleSelection_ShowChoiceError(arg0, 4);
+        return;
+    }
+    if (BattleSelection_IsAllowedPartnerSlot(arg0, arg1) == 0) {
+        BattleSelection_ShowChoiceError(arg0, 6);
+    } else {
+        BattleSelection_ConfirmChoice(arg0, arg1 + 4);
+    }
+}
+
+/* Auto-selects the first healthy, non-active party Pokémon on turn timeout during a forced switch. */
+void BattleSelection_ConfirmFirstHealthyMon(u8 arg0) {
+    BattleTeam *base = sBattleTeams[arg0];
+    s32 i;
+    for (i = 0; i < base->pickedCount; i++) {
+        BattleMon *ptr = &base->party[i];
+        if (ptr->species != 0 && ptr->hp > 0 && i != base->activePartyIndex) {
+            BattleSelection_ConfirmChoice(arg0, (u8)(i + 4));
+            return;
+        }
+    }
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Transitions from the top-level menu (phase 1) into Fight (arg1=2) or Pokémon (arg1=5). */
+void BattleSelection_EnterSubMenu(u8 arg0, u8 arg1) {
+    u8 index = arg0;
+    Audio_PlayCue(2);
+    sSideSelectionStates[index].menuPhase = arg1;
+    BattleHud_SendWidgetCommand(4, index, 0, 0xC, 0);
+    BattleHud_SendWidgetCommand(5, index, 0, 0xC, 0);
+    BattleHud_SendWidgetCommand(6, index, 0, 0xC, 0);
+    BattleHud_SendWidgetCommand(7, index, 0, 0xA, 2);
+    BattleHud_SendWidgetCommand(8, index, 0, 0xA, 2);
+    BattleHud_SendWidgetCommand(4, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(5, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(6, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(7, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(8, index, 0, 4, 4);
+}
+
+/* Closes the active Fight/Pokémon submenu (phases 2..7) and slides the main A/B/Start buttons back in. */
+void BattleSelection_ReturnToMainMenu(u8 arg0, u8 arg1) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+        case 2:
+        case 5:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+            break;
+        case 3:
+            BattleHud_SendWidgetCommand(9, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 11, 0);
+            break;
+        case 4:
+            BattleHud_SendWidgetCommand(10, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(10, arg0, 0, 4, 4);
+            break;
+        case 6:
+            if (sBattleTeams[arg0]->trainerType == 1) {
+                if (sBattleTeams[arg0]->pickedCount >= 4) {
+                    BattleHud_SendWidgetCommand(12, arg0, 0, 11, 0);
+                } else {
+                    BattleHud_SendWidgetCommand(11, arg0, 0, 11, 0);
+                }
+            } else {
+                BattleHud_SendWidgetCommand(11, arg0, 0, 11, 0);
+                BattleHud_SendWidgetCommand(11, arg0, 1, 11, 0);
+            }
+            BattleHud_SendWidgetCommand(20, arg0, 0, 11, 0);
+            break;
+        case 7:
+            BattleHud_SendWidgetCommand(13, arg0, 0, 11, 0);
+            break;
+    }
+    BattleHud_SendWidgetCommand(4, arg0, 0, 13, 2);
+    BattleHud_SendWidgetCommand(5, arg0, 0, 13, 2);
+    BattleHud_SendWidgetCommand(6, arg0, 0, 13, 2);
+    BattleHud_SendWidgetCommand(4, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(5, arg0, 0, 4, 4);
+    BattleHud_SendWidgetCommand(6, arg0, 0, 4, 4);
+    Audio_PlayCue(3);
+    sSideSelectionStates[arg0].menuPhase = arg1;
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Opens the QUIT? NO/YES confirmation dialog (widget 14, phase 8) if the opponent is not already quitting. */
+void BattleSelection_OpenQuitDialog(u8 arg0) {
+    if (*(&sSide1MenuPhase + -(arg0 * 24)) != 8) {
+        sSideSelectionStates[arg0].menuPhase = 8;
+        Audio_PlayCue(2);
+        BattleHud_SendWidgetCommand(4, arg0, 0, 0xB, 0);
+        BattleHud_SendWidgetCommand(5, arg0, 0, 0xB, 0);
+        BattleHud_SendWidgetCommand(6, arg0, 0, 0xB, 0);
+        BattleHud_SendWidgetCommand(4, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(5, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(6, arg0, 0, 4, 4);
+        BattleHud_SendWidgetCommand(0xE, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(0xE, arg0, 0, 4, 4);
+    }
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Closes the QUIT? dialog (widget 14) and restores the top-level BATTLE/POKéMON/RUN buttons (phase 1). */
+void BattleSelection_CloseQuitDialog(u8 arg0) {
+    u8 index = arg0;
+    sSideSelectionStates[index].menuPhase = 1;
+    Audio_PlayCue(3);
+    BattleHud_SendWidgetCommand(4, index, 0, 0xA, 0);
+    BattleHud_SendWidgetCommand(5, index, 0, 0xA, 0);
+    BattleHud_SendWidgetCommand(6, index, 0, 0xA, 0);
+    BattleHud_SendWidgetCommand(4, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(5, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(6, index, 0, 4, 4);
+    BattleHud_SendWidgetCommand(0xE, index, 0, 0xB, 0);
+    BattleHud_SendWidgetCommand(0xE, index, 0, 4, 4);
+}
+
+/* Handles top-level command menu input (phase 1): A -> Fight, B -> Pokémon, Start -> Quit. */
+void BattleSelection_HandleMainMenuInput(s32 arg0) {
+    BattleSideSelectionState *data; s32 flags;
+    data = sSideSelectionStates[arg0].inputs[sSideSelectionStates[arg0].activeTrainer]; // PORT: typed (N64 24-byte stride)
+    // PORT: this read sat inside the comment above, so flags was never set and the command menu ignored A, B and Z
+    flags = ((ControllerState *)data)->buttonsPressed;
+    if (flags & 0x8000) BattleSelection_EnterSubMenu(arg0, 2); else if (flags & 0x4000) BattleSelection_EnterSubMenu(arg0, 5); else if (flags & 0x1000) BattleSelection_OpenQuitDialog(arg0);
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Opens the 4-move overview panel (widget 9) and control hint box (widget 19) while R is held (phase 3). */
+void BattleSelection_ShowMoveOverlay(u8 arg0) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+        case 2:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 5, 6);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 5, 6);
+            Audio_PlayCue(8);
+            break;
+        case 4:
+            BattleHud_SendWidgetCommand(10, arg0, 0, 4, 1);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 5, 3);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 5, 3);
+            break;
+    }
+    sSideSelectionStates[arg0].menuPhase = 3;
+}
+
+/* Opens the single-move detail popup (widget 10, phase 4) for move slot arg1 while D-pad is held. */
+void BattleSelection_ShowMoveDetail(u8 arg0, u8 arg1) {
+    if (sBattleActiveMons[(u32)arg0]->moves[(u32)arg1] == 0) {
+        return;
+    }
+    switch (sSideSelectionStates[arg0].menuPhase) {
+        case 2:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(10, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(10, arg0, 0, 4, 6);
+            Audio_PlayCue(8);
+            break;
+        case 3:
+            BattleHud_SendWidgetCommand(9, arg0, 0, 4, 3);
+            BattleHud_SendWidgetCommand(9, arg0, 0, 9, 0);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 4, 3);
+            BattleHud_SendWidgetCommand(19, arg0, 0, 9, 0);
+            BattleHud_SendWidgetCommand(10, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(10, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(10, arg0, 0, 5, 3);
+            Audio_PlayCue(8);
+            break;
+    }
+    sSideSelectionStates[arg0].menuPhase = 4;
+    BattleHud_SendWidgetCommand(10, arg0, 0, 7, arg1);
+}
+
+/* Closes the 4-move overview (phase 3) or move detail popup (phase 4) and returns to bare Fight prompt (phase 2). */
+void BattleSelection_CloseMoveInspect(u8 arg0) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+    case 3:
+        BattleHud_SendWidgetCommand(7,arg0,0,10,0);
+        BattleHud_SendWidgetCommand(8,arg0,0,10,0);
+        BattleHud_SendWidgetCommand(7,arg0,0,5,4);
+        BattleHud_SendWidgetCommand(8,arg0,0,5,4);
+        BattleHud_SendWidgetCommand(9,arg0,0,11,0);
+        BattleHud_SendWidgetCommand(9,arg0,0,5,4);
+        BattleHud_SendWidgetCommand(9,arg0,0,4,2);
+        BattleHud_SendWidgetCommand(19,arg0,0,11,0);
+        BattleHud_SendWidgetCommand(19,arg0,0,5,4);
+        break;
+    case 4:
+        BattleHud_SendWidgetCommand(7,arg0,0,10,0);
+        BattleHud_SendWidgetCommand(8,arg0,0,10,0);
+        BattleHud_SendWidgetCommand(7,arg0,0,4,4);
+        BattleHud_SendWidgetCommand(8,arg0,0,4,4);
+        BattleHud_SendWidgetCommand(10,arg0,0,11,0);
+        BattleHud_SendWidgetCommand(10,arg0,0,4,4);
+        break;
+    }
+    sSideSelectionStates[arg0].menuPhase = 2;
+}
+
+/* Handles Fight menu input (phases 2, 3, 4): D-pad inspects move detail, R shows all moves, L cancels, C-buttons pick moves. */
+void BattleSelection_HandleMoveInput(u8 arg0) {
+    ControllerState *data = sSideSelectionStates[arg0].inputs[sSideSelectionStates[arg0].activeTrainer];
+    if (data->buttonsHeld & 0x800) BattleSelection_ShowMoveDetail(arg0, 0);
+    else if (data->buttonsHeld & 0x100) BattleSelection_ShowMoveDetail(arg0, 1);
+    else if (data->buttonsHeld & 0x400) BattleSelection_ShowMoveDetail(arg0, 2);
+    else if (data->buttonsHeld & 0x200) BattleSelection_ShowMoveDetail(arg0, 3);
+    else if (data->buttonsHeld & 0x10) BattleSelection_ShowMoveOverlay(arg0);
+    else BattleSelection_CloseMoveInspect(arg0);
+    if (data->buttonsPressed & 0x20) {
+        if (sSideSelectionStates[arg0].rootMenuKind < 2) BattleSelection_ReturnToMainMenu(arg0, 1);
+    } else if (data->buttonsPressed & 8) BattleSelection_HandleMoveChoice(arg0, 0);
+    else if (data->buttonsPressed & 1) BattleSelection_HandleMoveChoice(arg0, 1);
+    else if (data->buttonsPressed & 4) BattleSelection_HandleMoveChoice(arg0, 2);
+    else if (data->buttonsPressed & 2) BattleSelection_HandleMoveChoice(arg0, 3);
+}
+
+/* Opens the single-controller party roster panel (widget 11 for <=3 mons or 12 for 4-6 mons) + hint box 20 (phase 6). */
+void BattleSelection_ShowRosterOverlay(u8 side, u8 partition, u8 element) {
+    switch (sSideSelectionStates[side].menuPhase) {
+    case 5:
+        BattleHud_SendWidgetCommand(7, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(8, side, 0, 11, 0);
+        BattleHud_SendWidgetCommand(7, side, 0, 5, 4);
+        BattleHud_SendWidgetCommand(8, side, 0, 5, 4);
+        BattleHud_SendWidgetCommand(element, side, partition, 10, 0);
+        BattleHud_SendWidgetCommand(element, side, partition, 5, 6);
+        BattleHud_SendWidgetCommand(20, side, 0, 10, 0);
+        BattleHud_SendWidgetCommand(20, side, 0, 5, 6);
+        Audio_PlayCue(8);
+        break;
+    case 7:
+        BattleHud_SendWidgetCommand(13, side, partition, 4, 1);
+        BattleHud_SendWidgetCommand(element, side, partition, 1, 0);
+        BattleHud_SendWidgetCommand(element, side, partition, 3, 0);
+        BattleHud_SendWidgetCommand(element, side, partition, 5, 3);
+        BattleHud_SendWidgetCommand(20, side, 0, 5, 3);
+        BattleHud_SendWidgetCommand(20, side, 0, 3, 0);
+        break;
+    }
+    sSideSelectionStates[side].menuPhase = 6;
+}
+
+/* Opens both co-op trainer party roster rows (widget 11 sub 0 & 1) and hint box 20 while R is held (phase 6). */
+void BattleSelection_ShowDualRosterOverlay(u8 arg0) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+        case 5:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 5, 6);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 10, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 5, 6);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 5, 6);
+            Audio_PlayCue(8);
+            break;
+        case 7:
+            BattleHud_SendWidgetCommand(13, arg0, 0, 4, 1);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 5, 3);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 1, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 3, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 5, 3);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 5, 3);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 3, 0);
+            break;
+    }
+    sSideSelectionStates[arg0].menuPhase = 6;
+}
+
+extern void Audio_PlayCue(s32);
+
+// Close to BattleSelection_ShowCoopMonDetail; gated on arg2 being below byte 8 of sBattleTeams[arg0] instead of a
+// per-slot flag, has no case 7, and case 6 starts with two calls whose first argument is arg3.
+/* Opens the single party Pokémon detail card (widget 13, phase 7) for a single-controller side when slot < battleCount. */
+void BattleSelection_ShowPartyMonDetail(u8 arg0, u8 arg1, s8 arg2, u8 arg3) {
+    if ((u8)arg2 < sBattleTeams[arg0]->pickedCount) {
+        switch (sSideSelectionStates[arg0].menuPhase) {
+        case 5:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 8, arg1);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 4, 6);
+            Audio_PlayCue(8);
+            break;
+        case 6:
+            // FAKE: reading arg3 through its address reloads it from its stack slot for each
+            // call; diff score 474 with plain arg3.
+            BattleHud_SendWidgetCommand(*(u8 *)&arg3, arg0, 0, 4, 1);
+            BattleHud_SendWidgetCommand(*(u8 *)&arg3, arg0, 0, 9, 0);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 4, 3);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 9, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 8, arg1);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 5, 3);
+            Audio_PlayCue(8);
+            break;
+        }
+        sSideSelectionStates[arg0].menuPhase = 7;
+        BattleHud_SendWidgetCommand(13, arg0, 0, 7, *(u8 *)&arg2);
+    }
+}
+
+extern void Audio_PlayCue(s32);
+
+/* Opens or updates the party Pokémon detail card (widget 13, phase 7) for a 2-player co-op partition. */
+void BattleSelection_ShowCoopMonDetail(u8 arg0, u8 arg1, u8 arg2) {
+    /* BattleTeam records use an unsigned byte index and an 88-byte stride. */
+    if (sBattleTeams[arg0]->party[(u32)arg2].species != 0) {
+        switch (sSideSelectionStates[arg0].menuPhase) {
+        case 5:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 4, 4);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 8, arg1);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 4, 6);
+            Audio_PlayCue(8);
+            break;
+        case 6:
+            BattleHud_SendWidgetCommand(11, arg0, 0, 4, 1);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 4, 1);
+            BattleHud_SendWidgetCommand(11, arg0, 0, 9, 0);
+            BattleHud_SendWidgetCommand(11, arg0, 1, 9, 0);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 4, 3);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 9, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 8, arg1);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 1, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 3, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 5, 3);
+            Audio_PlayCue(8);
+            break;
+        case 7:
+            BattleHud_SendWidgetCommand(13, arg0, 0, 8, arg1);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 3, 0);
+            break;
+        }
+        sSideSelectionStates[arg0].menuPhase = 7;
+        BattleHud_SendWidgetCommand(13, arg0, 0, 7, arg2);
+    }
+}
+
+// FAKE: volatile makes each use of arg1 reload it from its stack home; diff score 784 without it.
+
+/* Closes the single-controller roster panel (widget 11/12) or detail card (widget 13) and returns to phase 5. */
+void BattleSelection_CloseRosterInspect(u8 arg0, volatile u8 arg1) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+        case 6:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(7, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(arg1, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(arg1, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(arg1, arg0, 0, 4, 2);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 11, 0);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 5, 4);
+            BattleHud_SendWidgetCommand(20, arg0, 0, 4, 2);
+            break;
+        case 7:
+            BattleHud_SendWidgetCommand(7, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(8, arg0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(13, arg0, 0, 11, 0);
+            break;
+    }
+    sSideSelectionStates[arg0].menuPhase = 5;
+}
+
+/* Closes both co-op roster partitions (widget 11 sub 0 & 1) or detail card (widget 13) and returns to phase 5. */
+void BattleSelection_CloseDualRosterInspect(u8 arg0) {
+    switch (sSideSelectionStates[arg0].menuPhase) {
+    case 6:
+        BattleHud_SendWidgetCommand(7, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(7, arg0, 0, 5, 4);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 5, 4);
+        BattleHud_SendWidgetCommand(0xB, arg0, 0, 0xB, 0);
+        BattleHud_SendWidgetCommand(0xB, arg0, 0, 5, 4);
+        BattleHud_SendWidgetCommand(0xB, arg0, 0, 4, 2);
+        BattleHud_SendWidgetCommand(0xB, arg0, 1, 0xB, 0);
+        BattleHud_SendWidgetCommand(0xB, arg0, 1, 5, 4);
+        BattleHud_SendWidgetCommand(0xB, arg0, 1, 4, 2);
+        BattleHud_SendWidgetCommand(0x14, arg0, 0, 0xB, 0);
+        BattleHud_SendWidgetCommand(0x14, arg0, 0, 5, 4);
+        BattleHud_SendWidgetCommand(0x14, arg0, 0, 4, 2);
+        break;
+    case 7:
+        BattleHud_SendWidgetCommand(7, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(8, arg0, 0, 0xA, 0);
+        BattleHud_SendWidgetCommand(0xD, arg0, 0, 0xB, 0);
+        break;
+    }
+    sSideSelectionStates[arg0].menuPhase = 5;
+}
+
+/* Handles 1-player Pokémon menu input for parties of <=3 Pokémon (widget 11). */
+void BattleSelection_HandleSmallRosterInput(u8 side) {
+    ControllerState *record;
+    record = sSideSelectionStates[side].inputs[0];
+    if (record->buttonsHeld & 0x200)
+        BattleSelection_ShowPartyMonDetail(side, 0, 0, 11);
+    else if (record->buttonsHeld & 0x100)
+        BattleSelection_ShowPartyMonDetail(side, 0, 2, 11);
+    else if (record->buttonsHeld & 0x800)
+        BattleSelection_ShowPartyMonDetail(side, 0, 1, 11);
+    else if (record->buttonsHeld & 0x10)
+        BattleSelection_ShowRosterOverlay(side, 0, 11);
+    else
+        BattleSelection_CloseRosterInspect(side, 11);
+    if (record->buttonsPressed & 0x20) {
+        if (sSideSelectionStates[side].rootMenuKind < 2)
+            BattleSelection_ReturnToMainMenu(side, 1);
+    } else if (record->buttonsPressed & 2)
+        BattleSelection_HandlePartyChoice(side, 0);
+    else if (record->buttonsPressed & 8)
+        BattleSelection_HandlePartyChoice(side, 1);
+    else if (record->buttonsPressed & 1)
+        BattleSelection_HandlePartyChoice(side, 2);
+}
+
+/* Handles 1-player Pokémon menu input for 4-6 Pokémon parties (widget 12) with D-Up/Down row latching. */
+void BattleSelection_HandleLargeRosterInput(u8 side) {
+    ControllerState *record = sSideSelectionStates[side].inputs[0];
+    if (record->buttonsHeld & 0x800) {
+        sSideSelectionStates[side].rosterRowLatch = 1;
+    } else if (record->buttonsHeld & 0x400) {
+        sSideSelectionStates[side].rosterRowLatch = 2;
+    } else if (!(record->buttonsHeld & 0x300)) {
+        sSideSelectionStates[side].rosterRowLatch = 0;
+    }
+    if (sSideSelectionStates[side].rosterRowLatch == 1) {
+        if (record->buttonsHeld & 0x200)
+            BattleSelection_ShowPartyMonDetail(side, 0, 0, 12);
+        else if (record->buttonsHeld & 0x100)
+            BattleSelection_ShowPartyMonDetail(side, 0, 2, 12);
+        else if (record->buttonsHeld & 0x800)
+            BattleSelection_ShowPartyMonDetail(side, 0, 1, 12);
+    } else if (sSideSelectionStates[side].rosterRowLatch == 2) {
+        if (record->buttonsHeld & 0x200)
+            BattleSelection_ShowPartyMonDetail(side, 0, 3, 12);
+        else if (record->buttonsHeld & 0x100)
+            BattleSelection_ShowPartyMonDetail(side, 0, 5, 12);
+        else if (record->buttonsHeld & 0x400)
+            BattleSelection_ShowPartyMonDetail(side, 0, 4, 12);
+    } else if (record->buttonsHeld & 0x10)
+        BattleSelection_ShowRosterOverlay(side, 0, 12);
+    else
+        BattleSelection_CloseRosterInspect(side, 12);
+    if (record->buttonsPressed & 0x20) {
+        if (sSideSelectionStates[side].rootMenuKind < 2)
+            BattleSelection_ReturnToMainMenu(side, 1);
+    } else if (record->buttonsPressed & 0x4000)
+        BattleSelection_HandlePartyChoice(side, 0);
+    else if (record->buttonsPressed & 2)
+        BattleSelection_HandlePartyChoice(side, 1);
+    else if (record->buttonsPressed & 8)
+        BattleSelection_HandlePartyChoice(side, 2);
+    else if (record->buttonsPressed & 0x8000)
+        BattleSelection_HandlePartyChoice(side, 3);
+    else if (record->buttonsPressed & 4)
+        BattleSelection_HandlePartyChoice(side, 4);
+    else if (record->buttonsPressed & 1)
+        BattleSelection_HandlePartyChoice(side, 5);
+}
+
+/* Handles 2-player co-op Pokémon menu input across two controller partitions (widget 11 sub 0 & 1). */
+void BattleSelection_HandleCoopRosterInput(u8 arg0) {
+    ControllerState *records[2];
+    u8 counts[2];
+    u8 offsets[2];
+    u8 index;
+
+    index = BattleHud_GetDetailPartnerSlot(arg0);
+    records[index] = sSideSelectionStates[arg0].inputs[0];
+    records[(1 - index)] = sSideSelectionStates[arg0].inputs[1];
+    offsets[index] = 0;
+    offsets[(1 - index)] = sBattleTeams[arg0]->partnerSplitIndex;
+    counts[index] = sBattleTeams[arg0]->partnerSplitIndex;
+    counts[(1 - index)] = sBattleTeams[arg0]->pickedCount - sBattleTeams[arg0]->partnerSplitIndex;
+    if ((records[0]->buttonsHeld & 0x200) != 0 && counts[0] > 0) {
+        BattleSelection_ShowCoopMonDetail(arg0, index, offsets[0]);
+    } else if ((records[0]->buttonsHeld & 0x100) != 0 && counts[0] >= 3) {
+        BattleSelection_ShowCoopMonDetail(arg0, index, offsets[0] + 2);
+    } else if ((records[0]->buttonsHeld & 0x800) != 0 && counts[0] >= 2) {
+        BattleSelection_ShowCoopMonDetail(arg0, index, offsets[0] + 1);
+    } else if ((records[1]->buttonsHeld & 0x200) != 0 && counts[1] > 0) {
+        BattleSelection_ShowCoopMonDetail(arg0, (1 - index), offsets[1]);
+    } else if ((records[1]->buttonsHeld & 0x100) != 0 && counts[1] >= 3) {
+        BattleSelection_ShowCoopMonDetail(arg0, (1 - index), offsets[1] + 2);
+    } else if ((records[1]->buttonsHeld & 0x800) != 0 && counts[1] >= 2) {
+        BattleSelection_ShowCoopMonDetail(arg0, (1 - index), offsets[1] + 1);
+    } else if ((records[0]->buttonsHeld | records[1]->buttonsHeld) & 0x10) {
+        BattleSelection_ShowDualRosterOverlay(arg0);
+    } else {
+        BattleSelection_CloseDualRosterInspect(arg0);
+    }
+    if ((records[0]->buttonsPressed | records[1]->buttonsPressed) & 0x20) {
+        if (sSideSelectionStates[arg0].rootMenuKind < 2) {
+            Audio_PlayCue(3);
+            BattleSelection_ReturnToMainMenu(arg0, 1);
+        }
+    } else if ((records[0]->buttonsPressed & 0x2) != 0 && counts[0] > 0) {
+        BattleSelection_HandlePartyChoice(arg0, offsets[0]);
+    } else if ((records[0]->buttonsPressed & 0x8) != 0 && counts[0] >= 2) {
+        BattleSelection_HandlePartyChoice(arg0, offsets[0] + 1);
+    } else if ((records[0]->buttonsPressed & 0x1) != 0 && counts[0] >= 3) {
+        BattleSelection_HandlePartyChoice(arg0, offsets[0] + 2);
+    } else if ((records[1]->buttonsPressed & 0x2) != 0 && counts[1] > 0) {
+        BattleSelection_HandlePartyChoice(arg0, offsets[1]);
+    } else if ((records[1]->buttonsPressed & 0x8) != 0 && counts[1] >= 2) {
+        BattleSelection_HandlePartyChoice(arg0, offsets[1] + 1);
+    } else if ((records[1]->buttonsPressed & 0x1) != 0 && counts[1] >= 3) {
+        BattleSelection_HandlePartyChoice(arg0, offsets[1] + 2);
+    }
+}
+
+/* Routes Pokémon switch menu input (phases 5, 6, 7) to Small, Large, or 2P Partitioned roster handlers. */
+void BattleSelection_HandleRosterInput(s32 arg0) {
+    extern void Port_XcheckPartyReady(unsigned);
+    s32 *home = &arg0;
+    u8 index = (u8)(*home & 0xFF);
+    BattleTeam *ptr = sBattleTeams[index];
+    Port_XcheckPartyReady(index);
+    if (ptr->trainerType == 1) {
+        if (ptr->pickedCount >= 4) BattleSelection_HandleLargeRosterInput(index);
+        else BattleSelection_HandleSmallRosterInput(index);
+    } else {
+        BattleSelection_HandleCoopRosterInput(index);
+    }
+}
+
+/* Handles QUIT? NO/YES confirmation input (phase 8): D-Left/Right toggles cursor, A confirms forfeit or cancels. */
+void BattleSelection_HandleQuitDialogInput(u8 arg0) {
+    ControllerState *controller;
+    u8 current;
+    controller = sSideSelectionStates[arg0].inputs[sSideSelectionStates[arg0].activeTrainer];
+    current = BattleHud_GetWidgetValue(14, arg0, 0);
+    if (controller->buttonsPressed & 0x8000) {
+        if (current != 0) {
+            Audio_PlayCue(9);
+            ((u8 *)sBattleContext)[2502] = arg0 + 3;
+            if (((u8 *)sBattleContext)[2498] == 1 && sBattleSelectionCount < 104) {
+                ((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8[107] = sBattleSelectionCount; // PORT: typed
+            }
+            Battle_StartExitFadeOut(20);
+        } else {
+            BattleSelection_CloseQuitDialog(arg0);
+        }
+    } else if (controller->buttonsPressed & 0x300) {
+        Audio_PlayCue(1);
+        current = (current + 1) & 0x1;
+        BattleHud_SendWidgetCommand(14, arg0, 0, 7, current);
+    }
+}
+
+/* Allows a side in confirmed-waiting state (phase 11) to press L to undo its locked choice. */
+void BattleSelection_HandleConfirmedInput(u8 arg0) {
+    ControllerState **entry = sSideSelectionStates[arg0].inputs; // PORT: typed
+    if (((entry[0]->buttonsPressed & 0x20) != 0) || (sBattleTeams[arg0]->trainerType == 2 && ((entry[1]->buttonsPressed & 0x20) != 0))) {
+        BattleSelection_CancelConfirmedChoice(arg0);
+    }
+}
+
+/* Dismisses an active choice error dialog (phase 9) when any button is pressed on the side's controller(s). */
+void BattleSelection_HandleErrorInput(u8 arg0) {
+    ControllerState **entry = sSideSelectionStates[arg0].inputs; // PORT: typed
+    if (entry[0]->buttonsPressed != 0 || (entry[1] != NULL && entry[1]->buttonsPressed != 0)) {
+        BattleSelection_DismissChoiceError(arg0);
+    }
+}
+
+extern u8 func_84148510(u8);
+
+/* Per-side human input state machine dispatching menuPhase 1..11 to the corresponding input handler. */
+void BattleSelection_UpdateHumanInput(s32 arg0) {
+    switch (sSideSelectionStates[arg0].menuPhase - 1) {
+    case 0:
+        BattleSelection_HandleMainMenuInput(arg0);
+        break;
+    case 1:
+    case 2:
+    case 3:
+        BattleSelection_HandleMoveInput((u8)arg0);
+        break;
+    case 4:
+    case 5:
+    case 6:
+        BattleSelection_HandleRosterInput((u8)arg0);
+        break;
+    case 7:
+        BattleSelection_HandleQuitDialogInput((u8)arg0);
+        break;
+    case 8:
+        BattleSelection_HandleErrorInput((u8)arg0);
+        break;
+    case 10:
+        BattleSelection_HandleConfirmedInput((u8)arg0);
+        break;
+    case 9:
+        sBattleComControlEnabled[arg0] = func_84148510((u8)arg0);
+        break;
+    }
+}
+
+/* Drives a COM trainer's menu selections using the packed step-1/step-2 commands written by the COM planner. */
+void BattleSelection_UpdateComDriver(s32 arg0){
+    BattleSideSelectionState *state = &sSideSelectionStates[arg0]; /* PORT: typed */switch(state->menuPhase){case 1:if(state->comDelayTimer ==0)
+            state->comDelayTimer =(state->comStep1Cmd &0xF)*3+3;else if(--state->comDelayTimer ==0)BattleSelection_EnterSubMenu(arg0,(state->comStep1Cmd &0xF0)>>4);break;case 2:if(state->comDelayTimer ==0)
+            state->comDelayTimer =(state->comStep2Cmd &0xF)*3+3;else if(--state->comDelayTimer ==0)BattleSelection_HandleMoveChoice(arg0,(state->comStep2Cmd &0xF0)>>4);break;case 5:if(state->comDelayTimer ==0)
+            state->comDelayTimer =(state->comStep2Cmd &0xF)*4+4;else if(--state->comDelayTimer ==0)BattleSelection_HandlePartyChoice(arg0,(state->comStep2Cmd &0xF0)>>4);break;}}
+
+/* Automatically resolves a side's menu state when the per-turn countdown timer expires. */
+void BattleSelection_AutoResolveTimeout(u8 arg0) {
+    switch (sSideSelectionStates[arg0].menuPhase - 1) {
+    case 0:
+        BattleSelection_EnterSubMenu(arg0, 2);
+        break;
+    case 1:
+    case 2:
+    case 3:
+        if (Battle_HasUsableMove(arg0)) BattleSelection_ConfirmFirstUsableMove(arg0);
+        else BattleSelection_ConfirmStruggle(arg0);
+        break;
+    case 4:
+    case 5:
+    case 6:
+        if (sSideSelectionStates[arg0].rootMenuKind < 5) BattleSelection_ReturnToMainMenu(arg0, 1);
+        else BattleSelection_ConfirmFirstHealthyMon(arg0);
+        break;
+    case 7:
+        BattleSelection_CloseQuitDialog(arg0);
+        break;
+    case 8:
+        BattleSelection_DismissChoiceError(arg0);
+        break;
+    }
+}
+
+/* Drives menu transitions during battle replay playback (replayMode == 2) using recorded choice nibbles. */
+void BattleSelection_UpdateReplayDriver(u8 arg0) {
+    BattleSideSelectionState *state = &sSideSelectionStates[arg0]; /* PORT: typed */ switch (state->menuPhase) { case 1: if (state->comDelayTimer == 0)
+            state->comDelayTimer = (Math_NextLcg() & 0xF) * 3 + 3; else if (--state->comDelayTimer == 0) { if (BattleReplay_ReadChoice(arg0) < 4) BattleSelection_EnterSubMenu(arg0, 2); else if (BattleReplay_ReadChoice(arg0) < 10) BattleSelection_EnterSubMenu(arg0, 5); } break; case 2: case 5: if (state->comDelayTimer == 0)
+            state->comDelayTimer = (Math_NextLcg() & 0xF) * 3 + 3; else if (--state->comDelayTimer == 0) BattleSelection_ConfirmChoice(arg0, (u8)BattleReplay_ReadChoice(arg0)); break; } }
+
+extern s32 sBattleTurnTimerExpired;
+
+/* Drives scripted attract-mode demo battles and triggers fade-out after 2 selection phases (a faint replacement counts as one). */
+void BattleSelection_UpdateDemoDriver(u8 arg0) {
+    s32 index = sBattleCompletedSelections & 0xFF;
+
+    if (sBattleTurnTimerExpired != 0) {
+        if (sBattleCompletedSelections < 2) {
+            if (sSideSelectionStates[arg0].menuPhase < 11) {
+                if (sBattleActivePartyMons[arg0]->hp > 0) {
+                    if (sBattleActiveMons[arg0]->subStatus5 & SUBSTATUS5_TRANSFORMED) {
+                        index = (u8)(index + 1);
+                    }
+                    if (sBattleActiveMons[arg0]->moves[index] == 0) {
+                        index = 0;
+                    }
+                    BattleSelection_ConfirmChoice(arg0, index);
+                } else {
+                    BattleSelection_ConfirmChoice(arg0, index + 4);
+                }
+            }
+        } else {
+            Battle_StartExitFadeOut(20);
+        }
+    }
+}
+
+extern s32 sBattleTurnTimerExpired;
+
+/* Master per-frame command-selection dispatcher choosing Replay, Demo, Timeout, COM, or Human driver for each side. */
+void BattleSelection_UpdateAllSides(void) {
+    s32 mode;
+    s32 i;
+    s32 active;
+    mode = ((u8 *)sBattleContext)[0x9C2] == 2;
+    if (sBattlePhase == 1) {
+        for (i = 0; i < 2; i++) {
+            if (sSideSelectionStates[i].uiReady != 0) {
+                active = sBattleComControlEnabled[i] != 0;
+                if (active) active = sBattleTeams[i]->comProfileId != 0;
+                if (mode) BattleSelection_UpdateReplayDriver((u8)i);
+                else if (sBattleDemoMode[0] != 0) BattleSelection_UpdateDemoDriver((u8)i);
+                else if (sBattleTurnTimerExpired != 0) BattleSelection_AutoResolveTimeout((u8)i);
+                else if (active) BattleSelection_UpdateComDriver(i);
+                else {
+                    Port_OrderQueueCommandFrame((u8)i); // PORT: order queueing enters a queued order (src/port/enhancements)
+                    BattleSelection_UpdateHumanInput(i);
+                }
+            }
+        }
+    }
+}
+
+/* Determines the battle winner on time-up by living Pokémon count, then average HP percentage, else draw. */
+void Battle_JudgeTimeUpWinner(void) {
+    u8 cnt[2];
+    f32 sum[2];
+    s32 i;
+    s32 j;
+
+    for (i = 0; i < 2; i++) {
+        cnt[i] = 0;
+        sum[i] = 0.0f;
+        if (sBattleTeams[i]->pickedCount > 0) {
+            for (j = 0; j < sBattleTeams[i]->pickedCount; j++) {
+                BattleMon *r = &sBattleTeams[i]->party[j];
+                if (r->species != 0) {
+                    if (r->hp > 0) {
+                        cnt[i]++;
+                    }
+                    sum[i] += (f32)(u32)r->hp / (f32)(u32)r->maxHp;
+                }
+            }
+            sum[i] /= (f32)(u32)sBattleTeams[i]->pickedCount;
+        }
+    }
+    if (cnt[1] < cnt[0]) {
+        sBattleContext->winnerSide = 0;
+    } else if (cnt[0] < cnt[1]) {
+        sBattleContext->winnerSide = 1;
+    } else if (sum[1] < sum[0]) {
+        sBattleContext->winnerSide = 0;
+    } else if (sum[0] < sum[1]) {
+        sBattleContext->winnerSide = 1;
+    } else {
+        sBattleContext->winnerSide = 2;
+    }
+}
+
+/* Starts battle-end presentation (phase 6): frees HUD textures, queues end snapshot, and launches the END BATTLE banner. */
+void Battle_StartEndSequence(u8 arg0, u16 arg1) {
+    BattleHud_SwapToEndBannerTextures();
+    switch (arg0) {
+        case 0:
+            BattleSnapshot_BuildCurrentHeader(0, arg1);
+            break;
+        case 1:
+            BattleSnapshot_BuildCurrentHeader(1, arg1);
+            break;
+        case 2:
+            BattleSnapshot_BuildCurrentHeader(0, arg1);
+            break;
+    }
+    BattleSnapshot_AdvanceWriteSlot();
+    BattleHud_SendWidgetCommand(1, 0, 0, 4, 1);
+    BattleHud_SendWidgetCommand(1, 1, 0, 4, 1);
+    sBattlePhase = 6;
+    if ((((u8 *)sBattleContext)[0x9C2] == 1) && (sBattleSelectionCount < 104)) {
+        sBattleContext->replayBuffer->unk_6B = sBattleSelectionCount; // PORT: typed
+    }
+    BattleHud_SendWidgetCommand(24, 0, 0, 10, 0);
+}
+
+extern void GfxImage_FillCurrent(s32 *, s32);
+
+/* Clears the framebuffer to black and fakes a 45-frame snapshot timer when 3D scene rendering is disabled. */
+void Battle_RenderBlankFallback(void) {
+    GfxImage_FillCurrent(&D_800D0510, 1);
+    if (sBattleSnapshotQueue.active.enabled != 0) {
+        sBattleSnapshotQueue.active.duration = 0x2DU;
+        sBattleSnapshotQueue.active.enabled = 0U;
+        sBattleSnapshotQueue.active.flags = 5;
+    }
+    if ((s32)sBattleSnapshotQueue.active.duration > 0) {
+        sBattleSnapshotQueue.active.duration = (u16)(sBattleSnapshotQueue.active.duration - 1);
+    }
+}
+
+extern s32 sBattleLoopRunning, sBattleTurnTimerExpired, sBattleTimeLimitReached;
+extern s32 Display_GetRefreshRate(void);
+
+/* Core battle phase state machine driving transitions across phases 1, 3, 4, 5, 7, and 8. */
+void Battle_UpdatePhase(void) {
+    s32 i;
+
+    switch (sBattlePhase) {
+    case 1:
+        if (sSideSelectionStates[0].menuPhase >= 11 && sSideSelectionStates[1].menuPhase >= 11) {
+            if (sSideSelectionStates[0].uiReady == 0 || sSideSelectionStates[1].uiReady == 0) break;
+            BattleHud_SlideOutSidePanels(0);
+            BattleHud_SlideOutSidePanels(1);
+            if (sBattleTimerState[0].flags & 1) {
+                BattleHud_SendWidgetCommand(21, 0, 0, 11, 0);
+                BattleHud_SendWidgetCommand(21, 0, 0, 4, 4);
+            }
+            if (((u8 *)sBattleContext)[2498] == 1) {
+                if (sSideSelectionStates[0].rootMenuKind != 12) BattleReplay_RecordChoice(0, sBattleTeams[0]->selectedCommand);
+                if (sSideSelectionStates[1].rootMenuKind != 12) BattleReplay_RecordChoice(1, sBattleTeams[1]->selectedCommand);
+            }
+            if (sBattleSelectionCount + 1 >= 256) sBattleSelectionCount = 254;
+            sBattleSelectionCount++;
+            if (((u8 *)sBattleContext)[2498] == 2 && sBattleSelectionCount >= Port_ReplaySteer_PhaseCount(((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8[107])) { // PORT: typed; a replay's phase count
+                sBattleTimeLimitReached = 1;
+            }
+            if (sSideSelectionStates[0].rootMenuKind == 5 || sSideSelectionStates[1].rootMenuKind == 5) {
+                BattleHud_SendWidgetCommand(23, 0, 0, 7, 2);
+            } else {
+                BattleHud_SendWidgetCommand(23, 0, 0, 7, 0);
+            }
+            BattleHud_SendWidgetCommand(23, 0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(23, 0, 0, 4, 4);
+            Audio_PlayBattleSfx(38, 0, 0);
+            sBattlePhase = 3;
+        } else {
+            if ((sBattleTimerState[0].flags & 3) && (sBattleTimerState[0].flags & 4)) {
+                sBattleTimerState[0].flags = sBattleTimerState[0].flags & ~4;
+                sBattleTimerState[0].elapsed = 0;
+            }
+            BattleSelection_UpdateAllSides();
+        }
+        break;
+    case 4:
+        if (sSideSelectionStates[0].uiReady == 0 || sSideSelectionStates[1].uiReady == 0) break;
+        BattleHud_ShowSelectionMenu(0);
+        BattleHud_ShowSelectionMenu(1);
+        sIdleCameraUseEntryShot = 1;
+        if (BattleHud_TestWidgetFlags(23, 0, 0, 1) == 0) {
+            if (sSideSelectionStates[0].rootMenuKind == 5 || sSideSelectionStates[1].rootMenuKind == 5) {
+                BattleHud_SendWidgetCommand(23, 0, 0, 7, 1);
+                BattleHud_SendWidgetCommand(23, 0, 0, 11, 4);
+            } else {
+                BattleHud_SendWidgetCommand(23, 0, 0, 7, 0);
+                BattleHud_SendWidgetCommand(23, 0, 0, 11, 2);
+            }
+            BattleHud_SendWidgetCommand(23, 0, 0, 4, 4);
+        }
+        if (sBattleTimeLimitReached != 0) {
+            Announcer_UpdateBattleState(0);
+            Battle_JudgeTimeUpWinner();
+            Audio_PlayBattleSfx(52, 0, 0);
+            Battle_StartEndSequence(((u8 *)sBattleContext)[2502], 104);
+        } else {
+            if (sSideSelectionStates[0].menuPhase == 12 && sSideSelectionStates[1].menuPhase == 12) {
+                BattleHud_SendWidgetCommand(US_JP(29, 28), 0, 0, 10, 120);
+                BattleHud_SendWidgetCommand(US_JP(29, 28), 0, 0, 4, 4);
+            }
+            sBattlePhase = 5;
+        }
+        break;
+    case 3:
+        if (sSideSelectionStates[0].uiReady == 0 || sSideSelectionStates[1].uiReady == 0) break;
+        sBattleCompletedSelections++;
+        Announcer_UpdateBattleState(0);
+        sBattleSnapshotQueue.active.duration = 0;
+        sBattleSnapshotQueue.active.enabled = 0;
+        if (sIdleCameraStep < 2) sIdleCameraStep = 2;
+        BattleThread_SendSyncMessage((OSMesg)0x4B495054);
+        break;
+    case 5:
+        if (sSideSelectionStates[0].menuPhase < 11 && sBattleTeams[0]->comProfileId != 0 && sBattleComControlEnabled[0] != 0) BattleCom_DecideSideTurn(0);
+        if (sSideSelectionStates[1].menuPhase < 11 && sBattleTeams[1]->comProfileId != 0 && sBattleComControlEnabled[1] != 0) BattleCom_DecideSideTurn(1);
+        if (sBattleTimerState[0].flags & 2) {
+            sBattleTurnTimerExpired = 0;
+            sBattleTimerState[0].turnElapsed = sBattleTimerState[0].elapsed % Display_GetRefreshRate();
+            for (i = 0; i != 2; i++) {
+                if (sSideSelectionStates[i].menuPhase < 11) {
+                    BattleHud_SendWidgetCommand(22, (u8)i, 0, 10, 0);
+                    BattleHud_SendWidgetCommand(22, (u8)i, 0, 4, 4);
+                }
+            }
+        }
+        if (sBattleTimerState[0].flags & 1) {
+            BattleHud_SendWidgetCommand(21, 0, 0, 10, 0);
+            BattleHud_SendWidgetCommand(21, 0, 0, 4, 4);
+        }
+        Audio_PlayBattleSfx(39, 0, 0);
+        sBattlePhase = 1;
+        break;
+    case 7:
+        if (sSideSelectionStates[0].uiReady != 0 && sSideSelectionStates[1].uiReady != 0) sBattleLoopRunning = 0;
+        break;
+    case 8:
+        BattleScene_UpdateDebugStepFrame();
+        break;
+    }
+}
+
+extern s32 Display_GetRefreshRate(void);
+extern u8 func_80002014(void);
+extern s32 sBattleTimeLimitReached;
+
+/* Updates match and turn countdown timers, sets warning colors (green/yellow/red), plays tick cues, and flags expiry. */
+s32 Battle_UpdateTimers(void) {
+    s32 sp2C;
+    s32 sp28;
+    s32 sp24;
+    s32 sp20;
+
+    if ((sBattleTimerFlags & 3) && !(sBattleTimerFlags & 4)) {
+        sBattleTimerState[0].elapsed = func_80002014() + sBattleTimerState[0].elapsed;
+        sBattleTimerState[0].turnElapsed = func_80002014() + sBattleTimerState[0].turnElapsed;
+        sp2C = sBattleTimerState[0].totalTimeLimit - (s32)sBattleTimerState[0].elapsed;
+        sp28 = sBattleTimerState[0].turnTimeLimit - sBattleTimerState[0].turnElapsed;
+        if (sp2C < 0) {
+            sp2C = 0;
+            sBattleTimeLimitReached = 1;
+        }
+        if ((Display_GetRefreshRate() * 0xA) < sp28) {
+            BattleHud_SendWidgetCommand(0x16, 0U, 0, 3, 0);
+            BattleHud_SendWidgetCommand(0x16, 1U, 0, 3, 0);
+        } else if ((Display_GetRefreshRate() * 3) < sp28) {
+            BattleHud_SendWidgetCommand(0x16, 0U, 0, 3, 1);
+            BattleHud_SendWidgetCommand(0x16, 1U, 0, 3, 1);
+        } else {
+            BattleHud_SendWidgetCommand(0x16, 0U, 0, 3, 2);
+            BattleHud_SendWidgetCommand(0x16, 1U, 0, 3, 2);
+        }
+        if (sp28 < 0) {
+            sp28 = 0;
+            sBattleTurnTimerExpired = 1;
+        }
+        if ((u32)sBattleTurnTimeLimit < (u32)sp28) {
+            sp28 = sBattleTurnTimeLimit;
+        }
+        sp24 = ((s32)(sp2C * 0x64) / Display_GetRefreshRate()) + 0x63;
+        sp20 = ((s32)(sp28 * 0x64) / Display_GetRefreshRate()) + 0x63;
+        if (*sBattleDemoMode == 0) {
+            if ((BattleHud_TestWidgetFlags(0x15, 0, 0, 1) == 0) && ((sp24 / 100) != (BattleHud_GetWidgetValue(0x15, 0, 0) / 100U))) {
+                Audio_PlayBattleSfx(0x32, 0, 0);
+            }
+            if (((BattleHud_TestWidgetFlags(0x16, 0, 0, 1) == 0) || (BattleHud_TestWidgetFlags(0x16, 1, 0, 1) == 0)) &&
+                (BattleHud_GetWidgetValue(0x16, 0, 0) != 0)) {
+                if ((sp20 / 100) != (BattleHud_GetWidgetValue(0x16, 0, 0) / 100U)) {
+                    Audio_PlayBattleSfx(0x33, sp20 / 100, 0);
+                }
+            }
+        }
+        sBattleElapsedSeconds = (s16)((u32)sBattleElapsedFrames / Display_GetRefreshRate());
+        BattleHud_SendWidgetCommand(0x15, 0U, 0, 7, sp24);
+        BattleHud_SendWidgetCommand(0x16, 0U, 0, 7, sp20);
+        BattleHud_SendWidgetCommand(0x16, 1U, 0, 7, sp20);
+    }
+}
+
+/* Returns a pointer to the active BattleSnapshot's battle narration text block (sActiveSnapshotTextBlock). */
+u8 *BattleSnapshot_GetActiveTextBlock(void) {
+    return sActiveSnapshotTextBlock;
+}
+
+/* Returns a pointer to the active BattleSnapshot's trainer dialogue string and portrait metadata (sActiveSnapshotDialogue). */
+u8 *BattleSnapshot_GetActiveDialogue(void) {
+    return &D_84199F74[2];
+}
+
+/* Returns the controller port (0..3) assigned to side arg0 and trainer sub-slot arg1 for HUD palette coloring. */
+u8 BattleHud_GetSideControllerPort(u8 arg0, u8 arg1) {
+    return (&sSideSelectionStates[arg0].controllerPort0)[arg1] /* PORT: N64 alias of sSideSelectionStates */;
+}
+
+/* Returns a pointer to side arg0's 24-byte BattleSideDisplayState (HP, status, species, illegal-move flags). */
+BattleSnapshotDisplayState *BattleHud_GetSideDisplayState(u8 arg0) { return &sSideDisplayStates[arg0]; }
+
+/* Sets side arg0's uiReady flag (0 while blocking HUD animations run, 1 when idle). */
+void BattleSelection_SetSideUiReady(u8 arg0, s32 arg1) {
+    sSideSelectionStates[arg0].uiReady = arg1;
+}
+
+/* Called by the battle logic thread on KO victory or double-KO draw to start end presentation and block. */
+void Battle_SignalBattleEnd(u8 arg0) {
+    sBattleContext->winnerSide = arg0;
+    if (sBattleActivePartyMons[0]->hp != 0 || sBattleActivePartyMons[1]->hp != 0) {
+        Battle_StartEndSequence(arg0, 0x67);
+    } else {
+        Battle_StartEndSequence(arg0, 0x69);
+    }
+    BattleThread_WaitSyncMessage();
+}
+
+/* Returns side arg0's current smoothly interpolated displayed HP float. */
+f32 BattleHud_GetDisplayedHp(u8 arg0) {
+    return *(f32 *)(sSide0DisplayedHp + arg0 * 24);
+}
+
+#ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
+#define M2C_UNK s32
+#define M2C_UNK8 s8
+#define M2C_UNK16 s16
+#define M2C_UNK32 s32
+#define M2C_UNK64 s64
+#define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
+#define M2C_BITWISE(type, expr) ((type)(expr))
+#define M2C_ERROR(desc) 0
+#define M2C_TRAP_IF(cond) ((void)0)
+#define M2C_BREAK() ((void)0)
+#define M2C_SYNC() ((void)0)
+#define M2C_CARRY 0
+#define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
+#endif
+
+M2C_UNK BgStage_AdvanceFrame();                            /* extern */
+M2C_UNK BgStage_DrawFrame();                            /* extern */
+M2C_UNK Announcer_PlayBattleOpening();                            /* extern */
+M2C_UNK Game_ReadInputs();                            /* extern */
+M2C_UNK BattleScene_UpdateFrame();                            /* extern */
+M2C_UNK BattleScene_RenderFrame();                            /* extern */
+M2C_UNK BattleScene_DispatchDebugDraw();                            /* extern */
+M2C_UNK Battle_UpdateTimers();                            /* extern */
+M2C_UNK BattleHud_Render(u8);                          /* extern */
+M2C_UNK BattleHud_RenderEndOverlay();                            /* extern */
+M2C_UNK BattleHud_UpdateAllWidgets();                            /* extern */
+
+extern s32 sBattleLoopRunning;
+extern s32 sBattleHudRenderEnabled;
+
+/* Main per-frame battle loop coordinating input, timers, HUD animations, 3D scene, snapshots, and demo/replay exits. */
+void Battle_MainLoop(void) {
+    s32 var_s7;
+
+    var_s7 = 0;
+    if (M2C_FIELD(((u8 *)sBattleContext), u8 *, 0x9C2) == 2) {
+        BattleHud_SendWidgetCommand(0x19, 0U, 0, 5, 3);
+    }
+    if (*sBattleDemoMode != 0) {
+        BattleHud_SendWidgetCommand(0x1A, 0U, 0, 5, 3);
+    } else {
+        BattleSnapshot_BuildCurrentHeader(0U, 0x65U);
+        BattleSnapshot_AdvanceWriteSlot();
+    }
+    BattleHud_SendWidgetCommand(0x18, 0U, 0, 7, 1);
+    BattleThread_Start();
+    if (*sBattleDemoMode != 0) {
+        sBattlePhase = 1;
+    } else {
+        M2C_FIELD((((u8 *)&sBattleSnapshotQueue) + (M2C_FIELD(((u8 *)&sBattleSnapshotQueue), u8 *, 0x4D81) * 0x280)), s8 *, -0x27E) = 0;
+    }
+    BattleHud_SendWidgetCommand(1, 0U, 0, 0xF, 0);
+    BattleHud_SendWidgetCommand(1, 1U, 0, 0xF, 0);
+    Port_OrderQueueBattleBegin(); // PORT: order queueing (src/port/enhancements/order_queue.c)
+    if (*sBattleDemoMode == 0) {
+        Port_EnhBattleBegin(); // PORT: summary cards, speed estimates, trainer memory (src/port/enhancements)
+    }
+    do {
+        Game_ReadInputs();
+        Battle_UpdateTimers();
+        if ((s32) sBattleInputLockoutFrames > 0) {
+            sBattleInputLockoutFrames -= 1;
+        }
+        BattleHud_UpdateAllWidgets();
+        Battle_UpdatePhase();
+        Port_OrderQueueFrame(); // PORT: order queueing (src/port/enhancements/order_queue.c)
+        Port_EnhBattleFrame(); // PORT: summary cards (src/port/enhancements/battle_cards.c)
+        PortCheat_BattleFrame(); // PORT: cheat Status always good (src/port/enhancements/cheats_battle.c)
+        if (var_s7 == 0) {
+            var_s7 = 1;
+            Announcer_PlayBattleOpening();
+        }
+        if ((sBattlePhase != 8) && (sBattleSceneRenderEnabled != 0)) {
+            BattleScene_UpdateFrame();
+        }
+        if (sBattlePhase != 8) {
+            BattleSnapshot_UpdatePump();
+        }
+        BattleSnapshot_UpdateDisplay();
+        BattleSnapshot_AdvanceSideChanges();
+        BattleSnapshot_ClearFrameFlags();
+        BgStage_DrawFrame();
+        if (sBattleSceneRenderEnabled != 0) {
+            BattleScene_RenderFrame();
+        } else {
+            Battle_RenderBlankFallback();
+        }
+        switch (sBattlePhase) {
+        case 8:
+            BattleScene_DispatchDebugDraw();
+            break;
+        case 1:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 7:
+            if (sBattleHudRenderEnabled != 0) {
+                BattleHud_Render(*sBattleDemoMode);
+            }
+            break;
+        case 6:
+            BattleHud_RenderEndOverlay();
+            break;
+        }
+        Port_EnhBattleDraw(); // PORT: the summary cards' models (src/port/enhancements/card_models.c)
+        BgStage_AdvanceFrame();
+        if ((*sBattleDemoMode != 0) && (sBattleInputLockoutFrames == 0) && (sBattlePhase != 7) && (M2C_FIELD(D_80087200, u16 *, 8) & 0xD000)) {
+            Battle_StartExitFadeOut(0x14U);
+        }
+        if ((M2C_FIELD(((u8 *)sBattleContext), u8 *, 0x9C2) == 2) && (sBattleInputLockoutFrames == 0) && (sBattlePhase != 7) && (M2C_FIELD(D_80087200, u16 *, 8) & 0x1000)) {
+            Battle_StartExitFadeOut(0x14U);
+            sBattleReplayAborted = 1;
+        }
+        if ((sBattleInputLockoutFrames == 0) && (sBattlePhase != 7) && Port_MoveDebug_WantsExit()) { // PORT: the debug menu's Move Debug: L + R end its battle (src/port/debug_move.c)
+            Battle_StartExitFadeOut(0x14U);
+        }
+    } while (sBattleLoopRunning != 0);
+    Port_EnhBattleEnd(); // PORT: summary cards (src/port/enhancements/battle_cards.c)
+    BattleThread_Destroy();
+}
+
+extern u8 Pokemon_GetType1(u8);
+extern u8 Pokemon_GetType2(u8);
+extern ColorAdjustment Model_ComputeNicknameColorVariant(u8 *);
+
+/* Initializes a 0x54-byte active battler record from a party Pokémon (species, types, moves, PP, stats, stages=7, color). */
+void Battle_InitActiveMonFromParty(BattleMonRuntime *arg0, BattleMon *arg1) { u8 i; _bzero(arg0, 0x54); arg0->species = arg1->species;
+    arg0->displaySpecies = Pokemon_GetDisplaySpecies(arg1); arg0->type1 = Pokemon_GetType1(arg0->species); arg0->type2 = Pokemon_GetType2(arg0->species); _bcopy(arg1->moves, arg0->moves, 4); _bcopy(arg1->pp, arg0->pp, 4);
+    arg0->dvs = arg1->dvs; _bcopy(&arg1->attack, &arg0->unmodifiedAttack, 0xA); _bcopy(&arg1->attack, &arg0->modifiedAttack, 0xA); for (i = 0; i < 7; ++i)
+        arg0->statStages[i] = 7;
+    arg0->colorAdjustment = Model_ComputeNicknameColorVariant(arg1); }
+
+extern u8 Move_GetBasePp(u8);
+extern s32 Pokemon_ExpForLevel(s32, u16);
+extern char *Pokemon_GetSpeciesName(u8);
+extern s8 *HAL_Strcpy(s8 *, s8 *);
+extern void Pokemon_RecalcStats(u8 *);
+
+/* Populates a 6-Pokémon Lv.100 debug fallback team with descending moves (251..), max StatExp, and OT 'Satoru'. */
+void BattleParty_InitializeFallbackTeam(u8 arg0) {
+    struct Label7 {
+        u8 bytes[7];
+    };
+    BattleTeam *data;
+    s32 i;
+    s32 j;
+
+    sBattleTeams[arg0] = &sBattleContext->teams[arg0];
+    sBattleTeams[arg0]->trainerType = 1;
+    sBattleTeams[arg0]->broughtCount = 6;
+    sBattleTeams[arg0]->pickedCount = 3;
+    sBattleTeams[arg0]->unk_009 = 3;
+    sBattleTeams[arg0]->partnerSplitIndex = 3;
+    for (i = 0; i < 6; i++) {
+        sBattleActivePartyMons[arg0] = &sBattleTeams[arg0]->party[i];
+        sBattleActivePartyMons[arg0]->species = arg0 * 3 + i + 6;
+        for (j = 0; j < 4; j++) {
+            sBattleActivePartyMons[arg0]->moves[j] = 251 - arg0 * 24 - i * 4 - j;
+            sBattleActivePartyMons[arg0]->pp[j] = Move_GetBasePp(sBattleActivePartyMons[arg0]->moves[j]);
+        }
+        sBattleActivePartyMons[arg0]->level = 100;
+        sBattleActivePartyMons[arg0]->experience = Pokemon_ExpForLevel(sBattleActivePartyMons[arg0]->species, sBattleActivePartyMons[arg0]->level);
+        sBattleActivePartyMons[arg0]->hpStatExp = 0xFFFF;
+        sBattleActivePartyMons[arg0]->attackStatExp = 0xFFFF;
+        sBattleActivePartyMons[arg0]->defenseStatExp = 0xFFFF;
+        sBattleActivePartyMons[arg0]->speedStatExp = 0xFFFF;
+        sBattleActivePartyMons[arg0]->specialStatExp = 0xFFFF;
+        sBattleActivePartyMons[arg0]->dvs = Math_NextLcg() & 0xFFFF;
+        sBattleActivePartyMons[arg0]->friendship = 255;
+        data = (BattleTeam *)Pokemon_GetSpeciesName(sBattleActivePartyMons[arg0]->species);
+        HAL_Strcpy((s8 *)sBattleActivePartyMons[arg0]->nickname, (s8 *)data);
+        *(struct Label7 *)sBattleActivePartyMons[arg0]->otName = *(struct Label7 *)D_8418AF68; // PORT: the lifted ROM string (the decomp spells it US_JP("Satoru", "さとる"))
+        Pokemon_RecalcStats(sBattleActivePartyMons[arg0]);
+        sBattleActivePartyMons[arg0]->hp = sBattleActivePartyMons[arg0]->maxHp;
+    }
+    data = sBattleTeams[arg0];
+    sBattleActivePartyMons[arg0] = data->party;
+    sBattleActiveMons[arg0] = &data->activeMon;
+}
+
+extern void GbSave_LoadMainSaveBuffer(s32);
+extern u8 *Deck_Open(s32, s32, s32, s32);
+extern s32 Deck_ReadEntries(u8 *, s32, u8 *);
+extern s32 Deck_Close(u8 *);
+
+/* Loads up to 6 party Pokémon from the Game Boy Transfer Pak save on port arg0, falling back to BattleParty_InitializeFallbackTeam if empty. */
+void Battle_LoadPlayerDeck(u8 arg0) {
+    struct Team {
+        u8 bytes[sizeof(BattleTeam)];
+    };
+    u8 *handle;
+    s32 value;
+
+    value = arg0;
+    sBattleTeams[arg0] = ((struct Team *)sBattleContext)[arg0].bytes;
+    sBattleActivePartyMons[arg0] = sBattleTeams[arg0]->party;
+    sBattleActiveMons[arg0] = &sBattleTeams[arg0]->activeMon;
+    GbSave_LoadMainSaveBuffer(value);
+    handle = Deck_Open(32, value, 0, 0);
+    sBattleTeams[arg0]->trainerType = 1;
+    value = Deck_ReadEntries(sBattleTeams[arg0]->party, 6, handle);
+    sBattleTeams[arg0]->broughtCount = value;
+    if (sBattleTeams[arg0]->broughtCount == 0) {
+        BattleParty_InitializeFallbackTeam(arg0);
+    } else {
+        sBattleTeams[arg0]->pickedCount = sBattleTeams[arg0]->broughtCount;
+        sBattleTeams[arg0]->unk_009 = sBattleTeams[arg0]->pickedCount;
+        sBattleTeams[arg0]->partnerSplitIndex = sBattleTeams[arg0]->pickedCount;
+    }
+    Deck_Close(handle);
+}
+
+/* Binds controller pointers, resets per-side selection states, and updates HUD widget sub-indices and colors. */
+void BattleSelection_InitSideStates(void) {
+    s32 i;
+    u8 side;
+    BattleSideSelectionState *state;
+    BattleTeam *team;
+    for (i = 0; i < 2; i++) {
+        state = &sSideSelectionStates[i]; // PORT: typed (N64 24-byte stride, pointers at 0/4)
+        team = (u8 *)sBattleTeams[i];
+        // PORT: index the host ControllerState array (the N64 stepped 40 bytes, its record size; the host's is larger)
+        state->inputs[0] = (u8 *)&D_800CE060[state->controllerPort0];
+        state->inputs[1] = (u8 *)&D_800CE060[state->controllerPort1];
+        state->menuPhase = 1;
+        state->rootMenuKind = 1;
+        state->comDelayTimer = 10;
+        state->rosterRowLatch = 0;
+        state->uiReady = 1;
+        if (team->trainerType == 2 && team->activePartyIndex >= team->partnerSplitIndex) {
+            state->activeTrainer = 1;
+        } else {
+            state->activeTrainer = 0;
+        }
+        side = i;
+        BattleHud_SendWidgetCommand(1, side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(1, side, 0, 3, 0);
+        BattleHud_SendWidgetCommand(0, side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(0, side, 0, 3, 0);
+        BattleHud_SendWidgetCommand(2, side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(2, side, 0, 3, 0);
+        BattleHud_SendWidgetCommand(10, side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(10, side, 0, 3, 0);
+        BattleHud_SendWidgetCommand(14, side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(14, side, 0, 3, 0);
+        BattleHud_SendWidgetCommand(15, side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(15, side, 0, 3, 0);
+        BattleHud_SendWidgetCommand(US_JP(28, 27), side, 0, 8, state->activeTrainer);
+        BattleHud_SendWidgetCommand(US_JP(28, 27), side, 0, 3, 0);
+    }
+}
+
+/* Zeroes the 0x4D84-byte snapshot queue and seeds the active snapshot's initial side appearance fields. */
+void BattleSnapshot_InitializeBuffer(void) {
+    s32 i;
+
+    _bzero(&sBattleSnapshotQueue, sizeof(sBattleSnapshotQueue));
+    for (i = 0; i < 30; i++) {
+        Port_BattleRecordClear(i); // PORT: LZ's shiny choice beside the records' DVs
+    }
+    for (i = 0; i < 2; i++) {
+        BattleMonRuntime **left = &sBattleActiveMons[i];
+        BattleMon **right = &sBattleActivePartyMons[i];
+
+        sActiveSnapshot.sides[i].displaySpecies = (*left)->displaySpecies;
+        sActiveSnapshot.sides[i].hp = 1;
+        sActiveSnapshot.sides[i].status = 0;
+        sActiveSnapshot.sides[i].dvs = (*right)->dvs;
+        Port_BattleRecordSide(-1, i, *right); // PORT: LZ's shiny choice
+        sActiveSnapshotSide0Color[i * 4] = (*left)->colorAdjustment; // PORT: no u32 round trip
+    }
+}
+
+extern s32 GbSave_GetPresentPortMask(void);
+extern void Announcer_AttachBattleState(void *);
+extern s32 Display_GetRefreshRate(void);
+// PORT: main_pool_push_state is declared in main_pool.h
+// PORT: main_pool_pop_state is declared in main_pool.h
+
+/* Initializes all battle runtime state: teams, active battlers, display states, snapshots, legality, announcer, COM, timers, replay, and battle thread. */
+void Battle_InitState(s32 arg0, u8 *arg1) {
+    u8 i;
+    u8 j;
+    struct BattleName { u8 bytes[8]; };
+    struct PartyRow { u8 bytes[88]; };
+    struct Team { u8 header[24]; struct PartyRow rows[12]; u8 tail[168]; };
+
+    Port_XcheckBattleStart(); // PORT: battle cross-check (src/port/xcheck.c)
+    sBattlePhase = 2;
+    D_84195279 = 2;
+    sIdleCameraStep = 2;
+    sBattleSelectionCount = 0;
+    sBattleDemoTeamsGenerated = 0;
+    sBattleReplayAborted = 0;
+    sBattleContext = (void *)arg1;
+    if (sBattleContext != NULL) {
+        sBattleDemoMode[0] = ((u8 *)sBattleContext)[2499];
+        sBattleCompletedSelections = 0;
+        if (((u8 *)sBattleContext)[2] == 0) {
+            if (sBattleDemoMode[0] != 0) {
+                Teams_GenerateLevel100_fragment86(sBattleContext, arg0);
+                sBattleDemoTeamsGenerated = 1;
+            } else {
+                main_pool_push_state(0x504D4C44);
+                for (i = 0; i < 2; i++) {
+                    if (GbSave_GetPresentPortMask() & (1 << i)) {
+                        Battle_LoadPlayerDeck(i);
+                    } else {
+                        BattleParty_InitializeFallbackTeam(i);
+                    }
+                }
+                main_pool_pop_state(0x504D4C44);
+            }
+            for (i = 0; i < 2; i++) {
+                sBattleTeams[i] = &((struct Team *)sBattleContext)[i];
+                sBattleTeams[i]->activePartyIndex = 0;
+                sBattleActivePartyMons[i] = sBattleTeams[i]->party;
+                sBattleActiveMons[i] = &sBattleTeams[i]->activeMon;
+                sBattleTeams[i]->comProfileId = 0;
+            }
+            *(struct BattleName *)((u8 *)sBattleTeams[0] + 1164) = *(struct BattleName *)D_8418AF70;
+            *(struct BattleName *)((u8 *)sBattleTeams[1] + 1164) = *(struct BattleName *)D_8418AF78;
+            sSideSelectionStates[0].controllerPort0 = 0;
+            sSideSelectionStates[1].controllerPort0 = 1;
+            sSideSelectionStates[0].controllerPort1 = 2;
+            sSideSelectionStates[1].controllerPort1 = 3;
+        } else {
+            sBattleTeams[0] = sBattleContext;
+            sBattleTeams[1] = &((struct Team *)sBattleContext)[1];
+            sBattleActivePartyMons[0] = ((struct Team *)sBattleTeams[0])->rows[((u8 *)sBattleTeams[0])[10]].bytes;
+            sBattleActivePartyMons[1] = ((struct Team *)sBattleTeams[1])->rows[((u8 *)sBattleTeams[1])[10]].bytes;
+            sBattleActiveMons[0] = (u8 *)sBattleTeams[0] + 1080;
+            sBattleActiveMons[1] = (u8 *)sBattleTeams[1] + 1080;
+            sSideSelectionStates[0].controllerPort0 = ((u8 *)sBattleTeams[0])[4];
+            sSideSelectionStates[0].controllerPort1 = ((u8 *)sBattleTeams[0])[5];
+            sSideSelectionStates[1].controllerPort0 = ((u8 *)sBattleTeams[1])[4];
+            sSideSelectionStates[1].controllerPort1 = ((u8 *)sBattleTeams[1])[5];
+        }
+        for (i = 0; i < 2; i++) {
+            for (j = 0; j < sBattleTeams[i]->broughtCount; j++) {
+                sBattleTeams[i]->party[j].statusCondition = 0;
+            }
+        }
+        Port_XcheckApplyMoves((u8 *const *)sBattleTeams); // PORT: battle cross-check: PORT_XCHECK_MOVES1/2 (src/port/xcheck.c)
+        Port_SleepClause_BattleStart(); // PORT: Sleep Clause ignores Rest (enhancements/sleep_clause.c)
+        Port_Enh_StatExpBattleStart((u8 *const *)sBattleTeams); // PORT: Stat Exp difficulty (enhancements/statexp_difficulty.c)
+        Battle_InitActiveMonFromParty(sBattleActiveMons[0], sBattleActivePartyMons[0]);
+        Battle_InitActiveMonFromParty(sBattleActiveMons[1], sBattleActivePartyMons[1]);
+        PortCheat_BattleStart();
+        PortCheat_InitStats(0); // PORT: cheats Perfect stats / Opponent minimum stats for the leads (cheats_battle.c)
+        PortCheat_InitStats(1);
+        BattleHud_InitSideDisplayState(0, sBattleActivePartyMons[0]);
+        BattleHud_InitSideDisplayState(1, sBattleActivePartyMons[1]);
+        BattleSelection_InitSideStates();
+        BattleSnapshot_InitializeBuffer();
+        Battle_ScanIllegalPartyMoves();
+        Announcer_AttachBattleState(sBattleContext);
+        sBattleComControlEnabled[0] = 1;
+        sBattleComControlEnabled[1] = 1;
+        sIdleCameraActive = 0;
+        BattleCom_InitBattleState();
+        if (sBattleDemoMode[0] != 0) {
+            ((u8 *)sBattleContext)[2496] = 7;
+            ((u8 *)sBattleContext)[2497] = 7;
+        }
+        if (((u8 *)sBattleContext)[2496] != 0) {
+            ((u8 *)&sBattleTimerState)[18] |= 1;
+        }
+        if (((u8 *)sBattleContext)[2497] != 0) {
+            ((u8 *)&sBattleTimerState)[18] |= 2;
+        }
+        ((u8 *)&sBattleTimerState)[18] |= 4;
+        *(s32 *)(((u8 *)&sBattleTimerState) + 0) = ((u8 *)sBattleContext)[2496] * Display_GetRefreshRate() * 60;
+        *(s32 *)(((u8 *)&sBattleTimerState) + 4) = ((u8 *)sBattleContext)[2497] * Display_GetRefreshRate();
+        *(s32 *)(((u8 *)&sBattleTimerState) + 8) = 0;
+        *(s16 *)(((u8 *)&sBattleTimerState) + 12) = 0;
+        *(s16 *)(((u8 *)&sBattleTimerState) + 16) = ((u8 *)sBattleContext)[2496] * 60;
+        if (((u8 *)sBattleContext)[2498] != 2) {
+            // PORT: battle cross-check: PORT_XCHECK_RNG seeds the battle (src/port/xcheck.c)
+            *(u32 *)((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8 = Port_XcheckOsGetCount(0, "Battle_InitState", osGetCount()); // PORT: typed
+        }
+        if (((u8 *)sBattleContext)[2498] == 1) {
+            HAL_Memset(((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8 + 4, 0xFF, 103);
+        }
+        // PORT: a watched record built from a Showdown log gets its rolls steered (src/port/replay_steer.c)
+        Port_ReplaySteer_Begin(((u8 *)sBattleContext)[2498] == 2, *(u32 *)((unk_D_8009DF70_1C *)sBattleContext)->unk_9D8);
+        BattleThread_Create();
+    }
+}
+
+#ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
+#define M2C_UNK s32
+#define M2C_UNK8 s8
+#define M2C_UNK16 s16
+#define M2C_UNK32 s32
+#define M2C_UNK64 s64
+#define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
+#define M2C_BITWISE(type, expr) ((type)(expr))
+#define M2C_ERROR(desc) 0
+#define M2C_TRAP_IF(cond) ((void)0)
+#define M2C_BREAK() ((void)0)
+#define M2C_SYNC() ((void)0)
+#define M2C_CARRY 0
+#define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
+#endif
+
+u8 *Asset_LoadToSegment(s32 id, u8 *rom_start, u8 *rom_end, s32 arg3); /* extern */ // PORT: as defined in game/src/4420.c
+M2C_UNK Gfx_FreeDisplayListBuffers();               /* extern */
+M2C_UNK Gfx_InitDisplayListBuffers(M2C_UNK, M2C_UNK); /* extern */
+M2C_UNK StageFade_StartFromOpaque(M2C_UNK);         /* extern */
+/* PORT: StageContext_Allocate is declared in port_types.h */ /* extern */
+/* PORT: StageContext_Activate is declared in port_types.h */                         /* extern */
+M2C_UNK StageContext_Deactivate();                            /* extern */
+M2C_UNK Audio_FadeOutAllForStage(M2C_UNK);                     /* extern */
+M2C_UNK func_80047610();                            /* extern */
+/* PORT: ResourceManager_Init is declared in port_types.h */                     /* extern */
+M2C_UNK func_8004C398();                            /* extern */
+void BattleScene_Init(void *, s32, u8 *); // PORT: arg0 is the stage context (was s32)
+void Battle_InitState(s32, u8 *);                    /* extern */
+M2C_UNK BattleHud_Init(u8);                          /* extern */
+/* PORT: main_pool_pop_state is declared in main_pool.h */               /* extern */
+/* PORT: main_pool_push_state is declared in main_pool.h */              /* extern */
+extern M2C_UNK D_1000000;
+extern M2C_UNK D_446E30;
+extern M2C_UNK D_447D00;
+
+/* Top-level entry point for fragment79 (battle_engine): initializes graphics/archives/battle state, runs Battle_MainLoop, and tears down. */
+u8 Battle_Entry(s32 arg0, u8 *arg1) { // PORT: arg1 is the battle (D_8009DF70->unk_1C; was s32)
+    void *sp24; // PORT: a pointer (was 32-bit)
+
+    main_pool_push_state(0x504D4254);
+    Gfx_InitDisplayListBuffers(0x20000 + Port_Enh_BattleDisplayListRoom(), 0); // PORT: + the summary cards' models
+    sp24 = StageContext_Allocate(0, 1, 3, 1, 2, 1);
+    Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol; avoids a pointer-to-int cast) */, &D_446E30, &D_447D00, 0);
+    ResourceManager_Init(0x43);
+    Battle_InitState(arg0, arg1);
+    BattleScene_Init(sp24, arg0, &sActiveSnapshot);
+    BattleHud_Init(*sBattleDemoMode);
+    BattleDialogue_InitAllSides();
+    StageContext_Activate(sp24);
+    StageFade_StartFromOpaque(0xA);
+    sBattleInputLockoutFrames = 0xA;
+    Battle_MainLoop();
+    StageContext_Deactivate();
+    Audio_FadeOutAllForStage(4);
+    func_80047610();
+    func_8004C398();
+    Gfx_FreeDisplayListBuffers();
+    main_pool_pop_state(0x504D4254);
+    return sBattleReplayAborted;
+}

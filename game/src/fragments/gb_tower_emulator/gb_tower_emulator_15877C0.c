@@ -43,19 +43,19 @@ extern u16 D_81510AE4[16];
 extern u16 D_81510B04[16];
 extern u16 D_81510B24[16];
 extern u16 D_81510B44[16];
-extern u8* D_8152EA70; // from func_80046980
+extern u8* D_8152EA70; // from Font_LoadAnkTables
 extern u8 D_8152FC87; // text draw mode: 0 draw, 1 measure only, 2 additive blend
 extern u8 D_8152FC88; // palette swapped in by the \\R escape
 extern u8* D_8153107C; // glyph widths, 10-pixel font
 extern u8* D_81531080; // glyph widths, other font
 extern u8* D_81531084; // glyph bitmaps, 10-pixel font
 extern u8* D_81531088; // glyph bitmaps, other font
-s32 func_800470B8(s32 c);
+s32 Font_GetGlyphIndex(s32 c);
 void func_81509328(s32 romOffset, void* dst, s32 size);
 void func_8000B6C0(void* src, void* dst);
 void func_815092BC(s32 romAddress, void* dst, s32 size);
-s32 func_800356CC(s32 arg0);
-void func_80003F74(u8* dst, u8* romStart, u8* romEnd, s32 arg3);
+s32 RomTable_GetArchiveAddress(s32 arg0);
+void Dma_ReadRomChunks(u8* dst, u8* romStart, u8* romEnd, s32 arg3);
 // PORT: the two frame buffers as one array: the code indexes (&D_8152E950)[i], which needs D_8152E954 right after
 // D_8152E950 (true on the N64, not for separate host globals). C-owned.
 GfxImage* gGbEmuFrameBuffers[2];
@@ -64,16 +64,16 @@ GfxImage* gGbEmuFrameBuffers[2];
 extern u8 D_1600010[];
 extern u8 D_1600630[];
 extern u8 D_16061C0[];
-s32 func_80064C88(void);
+s32 GbSave_GetActivePort(void);
 s32 func_8005DF48(s32 index);
 s32 func_8150FE44(void);
 void func_81502FBC(void);
 extern u8 D_8152FC5A;
 extern u8 D_8152FC80;
 extern s32 D_8152FC54;
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 s32 func_8004C4B0(s32 value);
-void* func_8004C874(s32 arg0, s32 arg1);
+void* Text_GetString(s32 arg0, s32 arg1);
 void func_8004C398(void);
 extern s8 D_8152FCB0[]; // strings copied from the message table
 extern s8* D_81530CB0[0x18];
@@ -138,8 +138,8 @@ extern u8 D_8152FC8C;
 extern u8 D_8152FC60;
 extern u8 D_8152FC68;
 extern u8 D_8152FC7C;
-s32 func_8003514C(void);
-u8* func_80046980(void);
+s32 Game_GetLanguageMode(void);
+u8* Font_LoadAnkTables(void);
 void func_81503F90(s32 tvType, s32 port, OSId thread_id, s32 thread_priority, OSMesgQueue* si_event_queue,
                    u16 (*party_icons)[6][0x640]);
 void func_81502E1C(s32 overlay_index, s32 text_offset);
@@ -179,7 +179,7 @@ void func_8150E04C(s32 double_speed);
 void func_8150FAB0(void);
 void func_8150F93C(u16 address, u8 value, u16 time);
 void func_8150FD60(void);
-void* func_800071A4(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
+void* GfxImage_Allocate(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 // PORT: main_pool_alloc is declared in main_pool.h
 s32 func_81506D9C(s32 arg0);
 
@@ -707,14 +707,21 @@ s32 func_81500F7C(GbEmuContext* emu, u8* dst, s32 bank) {
     s32 count;
     s32 j;
 
+#ifdef VERSION_JP
+    if (D_8152FC8B == 0) {
+        return 0;
+    }
+#endif
     if (bank == 0) {
         return bank;
+#ifndef VERSION_JP
     }
     if (D_8152FC8B == 0) {
         count = bank / 8 + 8;
         if ((D_8152FC8E == 0) || !(D_81530F70[count] & (1 << (bank & 7)))) {
             return 0;
         }
+#endif
     }
 
     entry = D_81530F6C[bank];
@@ -1247,9 +1254,9 @@ loop:
             s32 unicode = bitmap != NULL;
             if (!unicode) {
                 if ((*D_8152EA70 == 1) || (c < 0x80)) {
-                    glyph = func_800470B8(c);
+                    glyph = Font_GetGlyphIndex(c);
                 } else {
-                    glyph = func_800470B8(((c << 8) | str[1]) & 0xFFFF);
+                    glyph = Font_GetGlyphIndex(((c << 8) | str[1]) & 0xFFFF);
                     str++;
                 }
                 bitmap = glyphs + glyph * fontSize * 16;
@@ -1801,8 +1808,8 @@ void func_81503F90(s32 tvType, s32 port, OSId thread_id, s32 thread_priority, OS
 
     D_8152FC89 = tvType;
     if (D_8152EA6C == NULL) {
-        D_8152E950 = func_800071A4(0, 2, 320, 288, 1);
-        D_8152E954 = func_800071A4(0, 2, 320, 288, 1);
+        D_8152E950 = GfxImage_Allocate(0, 2, 320, 288, 1);
+        D_8152E954 = GfxImage_Allocate(0, 2, 320, 288, 1);
         D_8152EA60 = 0x180000;
         do {
             // PORT: plus the host context's growth over its N64 size (GB_EMU_CONTEXT_SIZE) and alignment slack
@@ -1929,8 +1936,10 @@ void func_81503F90(s32 tvType, s32 port, OSId thread_id, s32 thread_priority, OS
     func_8000B6C0(D_8152EA38[0], D_8152EA38[1]);
     D_81530F5C = (u8*)(((uintptr_t)D_8152EA64 + 0xF) & ~0xF);
     D_8152EA64 += 0x810;
+#ifndef VERSION_JP
     D_81530F70 = D_8152EA64;
     D_8152EA64 += 0x220;
+#endif
     D_81530F6C = (u16*)(((uintptr_t)D_8152EA64 + 0xF) & ~0xF);
     D_8152EA64 += 0x430;
 
@@ -2710,7 +2719,7 @@ s32 func_81506360(void) {
     s8* src;
     s8* dst;
 
-    if (func_8004C09C(2) == 0) {
+    if (ResourceManager_Init(2) == 0) {
         return 0;
     }
     if (func_8004C4B0(0x3E) == 0) {
@@ -2718,7 +2727,7 @@ s32 func_81506360(void) {
     }
     dst = D_8152FCB0;
     for (i = 0; i < 0x18; i++) {
-        src = func_8004C874(0x3E, i);
+        src = Text_GetString(0x3E, i);
         if (src == NULL) {
             return 0;
         }
@@ -2877,7 +2886,7 @@ void func_81506894(GbEmuContext* arg0) { // PORT: as func_815067CC
 
 void func_8150690C(GbEmuContext* emu) {
     if (emu->unk_5D45 >= 5) {
-        if (func_8005DF48(func_80064C88()) == 0) {
+        if (func_8005DF48(GbSave_GetActivePort()) == 0) {
             D_8152FC5A = 0;
             bzero(D_8152EA50, 0x2800);
             func_81502FBC();
@@ -2898,6 +2907,7 @@ static void GbTower_SwapBankTable(s32 first, s32 count) {
     }
 }
 
+#ifndef VERSION_JP
 s32 func_81506968(GbEmuContext* emu, s32 count) {
     u8* tail;
     u8* rec;
@@ -2986,10 +2996,11 @@ s32 func_81506968(GbEmuContext* emu, s32 count) {
     D_81530F6C[i + 0x80] = 0;
     return 0;
 }
+#endif
 
 
 void Cont_StartReadInputs(void);
-void func_80005F0C(void);
+void Cont_ReadInputs(void);
 void Sched_SubmitTask(void* task, s32 arg1);
 s32 _bcmp(void* a, void* b, s32 size);
 void _bzero(void* dst, s32 size);
@@ -3090,7 +3101,7 @@ s32 func_81506D9C(s32 emu_index) {
                         }
                     }
                 }
-                func_80005F0C();
+                Cont_ReadInputs();
                 emu->unk_53FE = (D_80087200->buttonsHeld & 0xCFFF) | ((D_80087200->buttonsHeld & D_8152FCAA) ? 0x1000 : 0) |
                                 ((D_80087200->buttonsHeld & D_8152FCAC) ? 0x2000 : 0);
                 emu->unk_5402 = D_80087200->buttonsPressed;
@@ -3804,30 +3815,33 @@ void func_815092BC(s32 romAddress, void* dst, s32 size) {
     } else {
         osWritebackDCacheAll();
     }
-    func_80003F74(dst, (u8*)(uintptr_t)romAddress, (u8*)(uintptr_t)(romAddress + size), 0); // PORT: ROM offsets
+    Dma_ReadRomChunks(dst, (u8*)(uintptr_t)romAddress, (u8*)(uintptr_t)(romAddress + size), 0); // PORT: ROM offsets
 }
 
 void func_81509328(s32 romOffset, void* dst, s32 size) {
-    func_815092BC(func_800356CC(9) + romOffset, dst, size);
+    func_815092BC(RomTable_GetArchiveAddress(9) + romOffset, dst, size);
 }
 
 void func_81509368(u8* dst) {
     osWritebackDCacheAll();
-    func_80003F74(dst, D_1600630, (u8*)(((uintptr_t)D_16061C0 + 1) & ~1), 0);
+    Dma_ReadRomChunks(dst, D_1600630, (u8*)(((uintptr_t)D_16061C0 + 1) & ~1), 0);
 }
 
 void func_815093B0(u8* dst) {
     osWritebackDCacheAll();
-    func_80003F74(dst, D_15B9B60, (u8*)(((uintptr_t)D_1600010 + 1) & ~1), 0);
+    Dma_ReadRomChunks(dst, D_15B9B60, (u8*)(((uintptr_t)D_1600010 + 1) & ~1), 0);
 }
 
 void func_815093F8(u8* dst) {
     osWritebackDCacheAll();
-    func_80003F74(dst, D_1600010, (u8*)(((uintptr_t)D_1600630 + 1) & ~1), 0);
+    Dma_ReadRomChunks(dst, D_1600010, (u8*)(((uintptr_t)D_1600630 + 1) & ~1), 0);
 }
 
 void func_81509440(GbEmuClient* client) {
-    switch (func_8003514C()) {
+#ifdef VERSION_JP
+    D_81530F74 = &D_81511088;
+#else
+    switch (Game_GetLanguageMode()) {
         case 1:
             D_81530F74 = &D_8151109C;
             break;
@@ -3848,6 +3862,7 @@ void func_81509440(GbEmuClient* client) {
             D_81530F74 = &D_81511088;
             break;
     }
+#endif
     D_8152FC80 = 0;
     D_8152FC8C = client->unk_220C;
     switch (client->unk_220A) {
@@ -3871,18 +3886,18 @@ void func_81509440(GbEmuClient* client) {
     D_8152FC7E[0] = (client->buttonBindings & 0xFF00) >> 8;
     D_8152FC7E[1] = (client->buttonBindings + 1) & 0xFF;
     func_815048A0();
-    D_8152EA70 = func_80046980();
+    D_8152EA70 = Font_LoadAnkTables();
     D_8153107C = client->font1;
     D_81531080 = client->font2;
     if (*D_8152EA70 == 0) {
         D_81531084 = D_8153107C + 0x100;
         D_81531088 = D_81531080 + 0x100;
     } else {
-        D_81531084 = D_8153107C + 0xB0;
-        D_81531088 = D_81531080 + 0xB0;
+        D_81531084 = D_8153107C + US_JP(0xB0, 0x90);
+        D_81531088 = D_81531080 + US_JP(0xB0, 0x90);
     }
     func_81506360();
-    func_81503F90(osTvType, func_80064C88(), 5, 0x50, &D_800CE100, client->partyIcons);
+    func_81503F90(osTvType, GbSave_GetActivePort(), 5, 0x50, &D_800CE100, client->partyIcons);
     D_8152FC7C = 0xFF;
     func_81502FBC();
     func_81502E1C(0, 1);

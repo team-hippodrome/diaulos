@@ -43,7 +43,7 @@ s32 func_8AF179C0(s32 mode, UiNode *record) {
         preserved->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = preserved->x + values[0];
         y = preserved->y + values[1];
         func_8AC015B0(x, y, D_8AF35000, D_8AF27430, D_8AF35008);
@@ -68,7 +68,7 @@ s32 func_8AF17A5C(s32 mode, UiNode *record) {
         preserved->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = preserved->x + values[0];
         y = preserved->y + values[1];
         func_8AC015B0(x, y, D_8AF35004, D_8AF27434, D_8AF3500A);
@@ -80,7 +80,7 @@ s32 func_8AF17A5C(s32 mode, UiNode *record) {
 
 // PORT: D_8AF27170 / D_8AF27390 / D_8AF272B0 are the N64's raw big-endian 0x20-byte text-entry records (u8 blobs);
 // F43TextEntry is a host struct (a host pointer, 0x28 bytes), so func_8AC01354 and Fragment43_DrawTextEntries read
-// them as garbage (func_80049148 faulted on the "text" pointer). Decode them into host-order copies.
+// them as garbage (Font_MeasureTextExtent faulted on the "text" pointer). Decode them into host-order copies.
 // PORT: D_8AF34D78..D_8AF34EE0 are four 0x78-byte N64 blocks of lifted storage, too small for the host F43_49A8State
 // (it holds a copy of a UiImageNode); the four name/kokan/aka/kin image states live here instead.
 static F43_49A8State sItemMenuStates[4];
@@ -279,12 +279,12 @@ void func_8AF18190(void) {
 }
 
 /* mkdraft:func_8AF181F4 begin */
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
 extern s32 func_8004C4B0(s32 value);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 /* PORT: func_8AC05E40 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
@@ -307,16 +307,22 @@ void func_8AF181F4(void) {
     func_8004C4B0(9);
     func_8004C4B0(0xB);
     func_8004C4B0(7);
-    func_8004C8C0(0x37U);
-    func_8004C8C0(0x143U);
-    func_800476A0(D_8AF35030, 2);
-    func_800476FC(D_8AF35030, 2);
-    func_80047738(0, func_8004C990(0x37, 0), 0, 0);
+    ResourceManager_LoadTextureFile(0x37U);
+#ifndef VERSION_JP
+    ResourceManager_LoadTextureFile(0x143U);
+#endif
+    Font_ClearItemGroups(D_8AF35030, 2);
+    Font_SetItemGroups(D_8AF35030, 2);
+    Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x37, 0), 0, 0);
+#ifdef VERSION_JP
+    Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x37, 1), 0, 0);
+#else
     if (func_8AF00020() != 0) {
-        func_80047738(1, func_8004C990(0x37, 1), 0, 0);
+        Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x37, 1), 0, 0);
     } else {
-        func_80047738(1, func_8004C990(0x143, 0), 0, 0);
+        Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x143, 0), 0, 0);
     }
+#endif
     func_8AF00504(0x78);
     func_8AF00504(0x35);
     temp_v0 = func_8AF003A8(0x78);
@@ -325,6 +331,7 @@ void func_8AF181F4(void) {
     D_8AF34FC4 = func_8AC06D8C(temp_v0, 0x6B6F6B61);
     D_8AF34FC8 = func_8AC06D8C(temp_v0, 0x616B615F);
     D_8AF34FCC = func_8AC06D8C(temp_v0, 0x6B696E5F);
+#ifndef VERSION_JP
     if (func_8AF00020() != 0) {
         d_8af34fcc_val = D_8AF34FCC;
         UI_IMAGE(d_8af34fcc_val)->archive = 0xB1;
@@ -334,6 +341,7 @@ void func_8AF181F4(void) {
         UI_IMAGE(d_8af34fcc_val)->archive = 0x143;
         UI_IMAGE(d_8af34fcc_val)->entry = 1;
     }
+#endif
     func_8AC05E40(temp_v0, 0x6E616D65, &sItemMenuStates[0]);
     func_8AC05E40(temp_v0, 0x6B6F6B61, &sItemMenuStates[1]);
     func_8AC05E40(temp_v0, 0x616B615F, &sItemMenuStates[2]);
@@ -344,8 +352,8 @@ void func_8AF181F4(void) {
     D_8AF34F64 = &sItemMenuStates[3];
     D_8AF34FB0 = func_8AC06D8C(temp_v0, 0x74655F31);
     D_8AF34FB4 = func_8AC06D8C(temp_v0, 0x74655F33);
-    func_8004E308(D_8AF34FB0, func_8AF013D8, NULL);
-    func_8004E308(D_8AF34FB4, func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF34FB0, func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF34FB4, func_8AF013D8, NULL);
     D_8AF34FB8 = func_8AC06D8C(temp_v0, 0x626F6F6B);
     D_8AF34FBC = func_8AC06D8C(temp_v0, 0x70616765);
     D_8AF34FD0 = func_8AC06D8C(temp_v0, 0x6E5F7769);
@@ -364,11 +372,15 @@ void func_8AF181F4(void) {
     D_8AF3502C = func_8AC06D8C(temp_v0, 0x6B5F6B5F);
     D_8AF35028->status = (u16) (D_8AF35028->status & 0xFFFE);
     D_8AF35028->status = (u16) (D_8AF35028->status & 0xFFFD);
-    func_8004E308(D_8AF35024, (s32 *) func_8AF179C0, NULL);
-    func_8004E308(D_8AF3502C, (s32 *) func_8AF17A5C, NULL);
+    UiNode_SetCallback(D_8AF35024, (s32 *) func_8AF179C0, NULL);
+    UiNode_SetCallback(D_8AF3502C, (s32 *) func_8AF17A5C, NULL);
     temp_v0_2 = func_8AF003A8(0x35);
+#ifdef VERSION_JP
+    D_8AF34FF0 = func_8AC06D8C(temp_v0_2, 0x7469746C);
+#else
     temp_v0_3 = func_8AC06D8C(temp_v0_2, 0x7469746C);
     D_8AF34FF0 = temp_v0_3;
+#endif
     UI_TEXT(D_8AF34FF0)->archive = 0x36;
     UI_TEXT(D_8AF34FF0)->entry = 0x10;
     func_8AC02C80(temp_v0_2, 0x74697431, 0x74697432, &D_8AF34F80);
@@ -544,7 +556,7 @@ s16 func_8AF18888(void) {
             switch (D_8AF34FAC) {
             case 2: {
                 // PORT: D_8AF2739E is the N64's raw big-endian table; read the text id as big-endian (the native read
-                // gave a negative id, func_8004C874 returned NULL and the list title printed "(null)")
+                // gave a negative id, Text_GetString returned NULL and the list title printed "(null)")
                 const u8 *id = (const u8 *)&D_8AF2739E[D_8AF3500A][0];
                 func_8AF1A1B8(D_8AF3500A, (s16)((id[0] << 8) | id[1]));
                 break;
@@ -672,6 +684,6 @@ s16 func_8AF18888(void) {
     return result;
 }
 void func_8AF19850(void) {
-    func_800498C4();
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_EndDraw();
 }

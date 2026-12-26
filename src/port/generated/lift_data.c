@@ -31,9 +31,9 @@ extern unsigned char D_80087E00[];
 LIFT_STORAGE(D_80087E50, 26400);
 extern unsigned char D_80088E50[];
 extern unsigned char D_8008CE50[];
-extern unsigned char D_8008D660[];
-extern unsigned char D_8008D850[];
-extern unsigned char D_8008DEE0[];
+extern unsigned char sLowPassFilterData[];
+extern unsigned char sBandStopFilterData[];
+extern unsigned char sBandPassFilterData[];
 LIFT_STORAGE(D_8008E778, 56);
 LIFT_STORAGE(D_8008E794, 2608);
 extern unsigned char D_8008E994[];
@@ -55,10 +55,10 @@ extern unsigned char D_8008FA50[];
 extern unsigned char D_8008FA54[];
 extern unsigned char D_8008FA58[];
 LIFT_STORAGE(Audio_AiHdwrBugFlag, 376);
-extern unsigned char D_8008FAA4[];
-extern unsigned char D_8008FAB8[];
-LIFT_STORAGE(D_8008FC18, 8);
-LIFT_STORAGE(D_8008FC1C, 8);
+extern unsigned char sAudioDiskZoneBlockSizes[];
+extern unsigned char sAudioDiskZoneSizeIndexTable[];
+LIFT_STORAGE(sAudioDiskZoneLbaStarts, 8);
+LIFT_STORAGE(sAudioDiskZoneSizeIndices, 8);
 LIFT_STORAGE(D_8008FC20, 1136);
 LIFT_STORAGE(D_80090090, 8);
 LIFT_STORAGE(D_80090094, 2576);
@@ -121,7 +121,7 @@ extern unsigned char D_800925EC[];
 extern unsigned char D_80092620[];
 LIFT_STORAGE(D_80094454, 568);
 LIFT_STORAGE(D_80094570, 16);
-LIFT_STORAGE(D_80094658, 576);
+LIFT_STORAGE(gAudioSpecs, 576);
 LIFT_STORAGE(D_80094850, 146);
 extern unsigned char D_80094860[];
 extern unsigned char D_80094864[];
@@ -229,7 +229,7 @@ extern unsigned char D_800A1CF8[];
 extern unsigned char D_800A1CFC[];
 LIFT_STORAGE(D_800A2660, 4912);
 extern unsigned char D_800A2664[];
-LIFT_STORAGE(D_800A42A2, 3550);
+LIFT_STORAGE(sAudioTicksPerBeat, 3550);
 extern unsigned char D_800A42A4[];
 extern unsigned char D_800A42B0[];
 extern unsigned char D_800A42B4[];
@@ -240,6 +240,7 @@ extern unsigned char D_800A5A08[];
 LIFT_STORAGE(D_800A63D0, 6832);
 extern unsigned char D_800A7A00[];
 extern unsigned char D_800A7E20[];
+LIFT_STORAGE(D_800AA9E0, 32);
 LIFT_STORAGE(D_800AB3C0, 8);
 LIFT_STORAGE(D_800AB3C4, 8);
 LIFT_STORAGE(D_800AB3CC, 40);
@@ -305,7 +306,7 @@ LIFT_STORAGE(D_800D1214, 12);
 extern unsigned char D_800D1218[];
 extern unsigned char D_800D121C[];
 LIFT_STORAGE(D_800D1220, 320);
-LIFT_STORAGE(D_800D12F0, 48);
+LIFT_STORAGE(sSampleBankCacheApply, 48);
 extern unsigned char D_800D1300[];
 LIFT_STORAGE(D_800D1320, 40);
 LIFT_STORAGE(D_800D1338, 128);
@@ -403,14 +404,7 @@ extern unsigned char D_801263F0[];
 extern unsigned char D_80126410[];
 LIFT_STORAGE(D_80126420, 48);
 LIFT_STORAGE(D_80126438, 48);
-LIFT_STORAGE(D_80126450, 8);
 LIFT_STORAGE(D_80126454, 8);
-LIFT_STORAGE(D_80126458, 216);
-extern unsigned char D_80126498[];
-extern unsigned char D_80126518[];
-extern unsigned char D_8012651A[];
-extern unsigned char D_8012651E[];
-extern unsigned char D_80126520[];
 LIFT_STORAGE(D_80126530, 2480);
 LIFT_STORAGE(D_80126EE0, 64);
 LIFT_STORAGE(D_80126F00, 40);
@@ -429,9 +423,8 @@ extern unsigned char D_801270A8[];
 LIFT_STORAGE(D_801270B0, 4048);
 LIFT_STORAGE(D_80128080, 16);
 LIFT_STORAGE(D_801281B8, 960);
-LIFT_STORAGE(D_801285D0, 1540);
-extern unsigned char D_80128730[];
-extern unsigned char D_80128740[];
+LIFT_STORAGE(D_801285D0, 352);
+LIFT_STORAGE(D_80128740, 1172);
 extern unsigned char D_80128748[];
 extern unsigned char D_8012874C[];
 LIFT_STORAGE(D_80128BD8, 140);
@@ -755,190 +748,186 @@ extern unsigned char D_82104168[];
 extern unsigned char D_8210416C[];
 extern unsigned char D_82104210[];
 LIFT_STORAGE(D_82200000, 32);
-LIFT_STORAGE(D_8220D770, 64);
-extern unsigned char D_8220D778[];
-extern unsigned char D_8220D77C[];
-extern unsigned char D_8220D780[];
-extern unsigned char D_8220D784[];
-extern unsigned char D_8220D788[];
-extern unsigned char D_8220D78C[];
-extern unsigned char D_8220D790[];
-extern unsigned char D_8220D794[];
-extern unsigned char D_8220D79C[];
-LIFT_STORAGE(D_8220D7B0, 112);
-LIFT_STORAGE(D_8220D7E8, 8);
-extern unsigned char D_8220D7EC[];
-LIFT_STORAGE(D_8220D800, 16);
-LIFT_STORAGE(D_8220D808, 112);
-LIFT_STORAGE(D_8220D840, 456);
-extern unsigned char D_8220D844[];
-extern unsigned char D_8220D848[];
-extern unsigned char D_8220D84C[];
-extern unsigned char D_8220D850[];
-extern unsigned char D_8220D854[];
-extern unsigned char D_8220D858[];
-extern unsigned char D_8220D85C[];
-extern unsigned char D_8220D860[];
-LIFT_STORAGE(D_8220DA08, 8);
-LIFT_STORAGE(D_8220DA0C, 8);
-extern unsigned char D_8220DA10[];
-LIFT_STORAGE(D_8220DA20, 64);
-LIFT_STORAGE(D_8220DA40, 4);
-LIFT_STORAGE(D_8220DA44, 40);
-LIFT_STORAGE(D_8220DA5A, 62);
-extern unsigned char D_8220DA6C[];
-extern unsigned char D_8220DA80[];
-extern unsigned char D_8220DA94[];
-LIFT_STORAGE(D_8220DA98, 32);
-LIFT_STORAGE(D_8220DAAA, 50);
-extern unsigned char D_8220DAB8[];
-extern unsigned char D_8220DAC8[];
-extern unsigned char D_8220DAD8[];
-LIFT_STORAGE(D_8220DADC, 32);
-LIFT_STORAGE(D_8220DAEE, 126);
-extern unsigned char D_8220DAFC[];
-extern unsigned char D_8220DB0C[];
-extern unsigned char D_8220DB1C[];
-LIFT_STORAGE(D_8220DB8C, 16);
-LIFT_STORAGE(D_8220DB94, 3);
-LIFT_STORAGE(D_8220DB98, 3);
-LIFT_STORAGE(D_8220DB9C, 100);
-extern unsigned char D_8220DBA0[];
-extern unsigned char D_8220DBA4[];
-extern unsigned char D_8220DBA8[];
-extern unsigned char D_8220DBB8[];
-extern unsigned char D_8220DBC8[];
-LIFT_STORAGE(D_8220DEB0, 80);
-LIFT_STORAGE(D_8220DED8, 16);
-LIFT_STORAGE(D_8220DEE0, 20);
-extern unsigned char D_8220DEF0[];
-LIFT_STORAGE(D_8220DEF8, 24);
-LIFT_STORAGE(D_8220E048, 644);
-extern unsigned char D_8220E04C[];
-extern unsigned char D_8220E050[];
-extern unsigned char D_8220E054[];
-extern unsigned char D_8220E060[];
-extern unsigned char D_8220E068[];
-extern unsigned char D_8220E06C[];
-extern unsigned char D_8220E070[];
-extern unsigned char D_8220E0C0[];
-extern unsigned char D_8220E0C8[];
-extern unsigned char D_8220E0CC[];
-extern unsigned char D_8220E1D0[];
-LIFT_STORAGE(D_8220E2D0, 36);
-LIFT_STORAGE(D_8220E2F6, 26);
-extern unsigned char D_8220E2F8[];
-LIFT_STORAGE(D_8220E311, 7);
-LIFT_STORAGE(D_8220E338, 40);
-LIFT_STORAGE(D_8220E360, 8);
-LIFT_STORAGE(D_8220E364, 8);
-LIFT_STORAGE(D_8220E368, 8);
-LIFT_STORAGE(D_8220E378, 344);
-extern unsigned char D_8220E3B2[];
-extern unsigned char D_8220E3B4[];
-extern unsigned char D_8220E3EE[];
-extern unsigned char D_8220E3F0[];
-extern unsigned char D_8220E42A[];
-extern unsigned char D_8220E42C[];
-extern unsigned char D_8220E466[];
-extern unsigned char D_8220E468[];
-extern unsigned char D_8220E4B8[];
-extern unsigned char D_8220E4BC[];
-extern unsigned char D_8220E4C0[];
-extern unsigned char D_8220E4C8[];
-extern unsigned char D_8220E4CC[];
-extern unsigned char D_8220E4CE[];
-LIFT_STORAGE(D_8220E4D0, 32);
-LIFT_STORAGE(D_8220E4E0, 1704);
-extern unsigned char D_8220E7F8[];
-extern unsigned char D_8220EB10[];
-extern unsigned char D_8220EB50[];
-extern unsigned char D_8220EB70[];
-extern unsigned char D_8220EB80[];
-extern unsigned char D_8220EB84[];
-LIFT_STORAGE(D_8220EB88, 8);
-LIFT_STORAGE(D_8220EB90, 4);
-LIFT_STORAGE(D_8220EB98, 1784);
-extern unsigned char D_8220EBE0[];
-extern unsigned char D_8220EC38[];
-extern unsigned char D_8220EC40[];
-extern unsigned char D_8220EC44[];
-extern unsigned char D_8220EC46[];
-extern unsigned char D_8220EC48[];
-extern unsigned char D_8220F284[];
-LIFT_STORAGE(D_8220F290, 2160);
-LIFT_STORAGE(D_8220F9D8, 1728);
-LIFT_STORAGE(D_8220FFA8, 1728);
-LIFT_STORAGE(D_822105A0, 96);
-extern unsigned char D_822105E8[];
+LIFT_STORAGE(sGbCheckFrameCount, 64);
+extern unsigned char sCartArcDuration[];
+extern unsigned char sCartArcInitVelX[];
+extern unsigned char sCartArcInitVelY[];
+extern unsigned char sGbBurstTriggered[];
+extern unsigned char sGbExitMinY[];
+extern unsigned char sGbExitInitVelY[];
+extern unsigned char sGbExitAccelY[];
+extern unsigned char sGbCheckPulseColorStart[];
+extern unsigned char sGen1GlowColorRed[];
+LIFT_STORAGE(sGbParticleSetupDL, 112);
+LIFT_STORAGE(sGbGlowPulsePeriod, 8);
+extern unsigned char sGbGlowBurstDuration[];
+LIFT_STORAGE(sAButtonAnimData, 16);
+LIFT_STORAGE(sGbCartFlashSetupDL, 112);
+LIFT_STORAGE(sWin0PulseTimer, 456);
+extern unsigned char sMsg0PulseTimer[];
+extern unsigned char sCartArcStartDelay[];
+extern unsigned char sGbFadeInWaitTimer[];
+extern unsigned char sBgClipMarginLeft[];
+extern unsigned char sBgClipMarginRight[];
+extern unsigned char sBgClipMarginTop[];
+extern unsigned char sBgClipMarginBottom[];
+extern unsigned char sGateTextureRenderGfx[];
+LIFT_STORAGE(sSceneContext, 8);
+LIFT_STORAGE(sInitialRound2Toggle, 8);
+extern unsigned char sRound2Unlocked[];
+LIFT_STORAGE(sStrippedQuadGfx, 64);
+LIFT_STORAGE(sSlowkingAnimAngle, 4);
+LIFT_STORAGE(sSlowkingPartLayouts, 40);
+LIFT_STORAGE(sSlowkingPartTextureIds, 62);
+extern unsigned char sSlowkingPartPositions[];
+extern unsigned char sSlowkingPartOffsets[];
+extern unsigned char sMarillAnimAngle[];
+LIFT_STORAGE(sMarillPartLayouts, 32);
+LIFT_STORAGE(sMarillPartTextureIds, 50);
+extern unsigned char sMarillPartPositions[];
+extern unsigned char sMarillPartOffsets[];
+extern unsigned char sSentretAnimAngle[];
+LIFT_STORAGE(sSentretPartLayouts, 32);
+LIFT_STORAGE(sSentretPartTextureIds, 126);
+extern unsigned char sSentretPartPositions[];
+extern unsigned char sSentretPartOffsets[];
+extern unsigned char sSceneRootGeoLayout[];
+LIFT_STORAGE(sSubMenuIconAnimDesc, 16);
+LIFT_STORAGE(sMobileFlashStartColor, 3);
+LIFT_STORAGE(sMobileFlashEndColor, 3);
+LIFT_STORAGE(sMobileFlashFadeInFrames, 100);
+extern unsigned char sMobileFlashHoldFrames[];
+extern unsigned char sMobileFlashFadeOutFrames[];
+extern unsigned char sWhiteCityAltPrimColor[];
+extern unsigned char sDifficultyIconScales[];
+extern unsigned char sFadeOverlayGfx[];
+LIFT_STORAGE(sCursorSpriteGfx, 80);
+LIFT_STORAGE(sCursorGeoLayouts, 16);
+LIFT_STORAGE(sCursorTextureIds, 20);
+extern unsigned char sCursorDropAccel[];
+LIFT_STORAGE(sAreaCursorGateFlags, 24);
+LIFT_STORAGE(sConfirmBurstSpeed, 644);
+extern unsigned char sConfirmBurstInitVelY[];
+extern unsigned char sConfirmBurstGravity[];
+extern unsigned char sConfirmBurstFadeFrames[];
+extern unsigned char sSuspendPromptOptionMsgIds[];
+extern unsigned char sSuspendDeleteOptionMsgIds[];
+extern unsigned char sSuspendPanelSlideInFrames[];
+extern unsigned char sSuspendPanelSlideOutFrames[];
+extern unsigned char sTrainerIdFmt[];
+extern unsigned char sGbParticleScaleRange[];
+extern unsigned char sGbParticleScaleMin[];
+extern unsigned char sLandingEffectFrames[];
+LIFT_STORAGE(sAreaSelectContext, 36);
+LIFT_STORAGE(sMaikoSlideOutFlag, 26);
+extern unsigned char sMaikoEyeAnimCursor[];
+LIFT_STORAGE(sGbPort0GameId, 7);
+LIFT_STORAGE(sGbPort2Entry, 40);
+LIFT_STORAGE(sGbCheckContext, 8);
+LIFT_STORAGE(sGbCheckUiTree, 8);
+LIFT_STORAGE(sN64ConsolePos, 8);
+LIFT_STORAGE(sGbPortAnims, 344);
+extern unsigned char sGbPort0CartExitY[];
+extern unsigned char sGbPort1AnimState[];
+extern unsigned char sGbPort1CartExitY[];
+extern unsigned char sGbPort2AnimState[];
+extern unsigned char sGbPort2CartExitY[];
+extern unsigned char sGbPort3AnimState[];
+extern unsigned char sGbPort3CartExitY[];
+extern unsigned char sWindowMorphWin0[];
+extern unsigned char sGbIntroTimer[];
+extern unsigned char sGbExitTimer[];
+extern unsigned char sGbCheckUiFlags[];
+extern unsigned char sGbBgClipRect[];
+extern unsigned char sGbBgClipRectW[];
+extern unsigned char sGbBgClipRectH[];
+LIFT_STORAGE(sPortErrorNodes, 32);
+LIFT_STORAGE(sGbGlowEffects, 1704);
+extern unsigned char sGbGlowEffectPort2[];
+extern unsigned char sGbCheckFontGroups[];
+extern unsigned char sAButtonAnimCursor[];
+extern unsigned char sGen1WarpLabelOffsets[];
+extern unsigned char sSceneHeaderAlias[];
+extern unsigned char sSceneExitTimer[];
+LIFT_STORAGE(sPromptTextNode, 8);
+LIFT_STORAGE(sMobileStadiumVisible, 4);
+LIFT_STORAGE(sGatePanelStates, 1784);
+extern unsigned char sGatePanelStatesEnd[];
+extern unsigned char sBattleNowMenuState[];
+extern unsigned char sBackdropFadeStateAlias[];
+extern unsigned char sBackdropFadeAlpha[];
+extern unsigned char sBackdropFadeTimer[];
+extern unsigned char sBackdropRedrawCountdown[];
+extern unsigned char sBackdropClipBuffersEnd[];
+LIFT_STORAGE(sSlowkingPartRecords, 2160);
+LIFT_STORAGE(sMarillPartRecords, 1728);
+LIFT_STORAGE(sSentretPartRecords, 1728);
+LIFT_STORAGE(sSubMenuIconCursor0, 96);
+extern unsigned char sMobileFlashStateAlias[];
 extern unsigned char D_822105EA[];
-extern unsigned char D_822105F0[];
-extern unsigned char D_822105F4[];
-extern unsigned char D_822105F6[];
-extern unsigned char D_822105F8[];
-extern unsigned char D_822105FA[];
-extern unsigned char D_822105FC[];
-extern unsigned char D_822105FE[];
-LIFT_STORAGE(D_82210610, 164);
-extern unsigned char D_82210628[];
+extern unsigned char sMessageWindowAnimAlias[];
+extern unsigned char sMessageWindowCurX[];
+extern unsigned char sMessageWindowCurY[];
+extern unsigned char sMessageWindowCurW[];
+extern unsigned char sMessageWindowCurH[];
+extern unsigned char sMessageWindowCurFillW[];
+extern unsigned char sMessageWindowCurFillH[];
+LIFT_STORAGE(sOptionTextColorCache, 164);
+extern unsigned char sOptionTextColor2Cache[];
 extern unsigned char D_82210640[];
 extern unsigned char D_82210642[];
 extern unsigned char D_82210644[];
 extern unsigned char D_82210646[];
-extern unsigned char D_82210648[];
-extern unsigned char D_822106B0[];
-LIFT_STORAGE(D_822106B6, 10);
-extern unsigned char D_822106B8[];
-extern unsigned char D_822106BA[];
-LIFT_STORAGE(D_822106C4, 8);
-extern unsigned char D_822106C8[];
-LIFT_STORAGE(D_822106D0, 4);
-extern unsigned char D_822106D2[];
+extern unsigned char sOptionPanelColorCache[];
+extern unsigned char sCursorStateAlias[];
+LIFT_STORAGE(sCursorFlags, 10);
+extern unsigned char sCursorSelectedArea[];
+extern unsigned char sCursorResult[];
+LIFT_STORAGE(sCursorScaleX, 8);
+extern unsigned char sCursorScaleY[];
+LIFT_STORAGE(sCursorSwayX, 4);
+extern unsigned char sCursorSwayY[];
 LIFT_STORAGE(D_822106D6, 2);
-LIFT_STORAGE(D_82210844, 92);
-LIFT_STORAGE(D_822109B4, 12);
-LIFT_STORAGE(D_82210B60, 226);
-extern unsigned char D_82210C30[];
-extern unsigned char D_82210C32[];
+LIFT_STORAGE(sCursorShadowTexture, 92);
+LIFT_STORAGE(sSuspendPromptFsmState, 16);
 extern unsigned char D_82210C34[];
-extern unsigned char D_82210C36[];
-extern unsigned char D_82210C38[];
-extern unsigned char D_82210C3A[];
-extern unsigned char D_82210C3C[];
-LIFT_STORAGE(D_82210C44, 4);
+extern unsigned char sSuspendPromptActivePanel[];
+extern unsigned char sSuspendPromptResult[];
+extern unsigned char sSuspendPromptSelection[];
+extern unsigned char sSuspendDeleteSelection[];
 LIFT_STORAGE(D_82300000, 32);
-LIFT_STORAGE(D_82305A70, 8);
-LIFT_STORAGE(D_82305A74, 272);
-extern unsigned char D_82305B04[];
-extern unsigned char D_82305B34[];
-LIFT_STORAGE(D_82305B94, 15);
-extern unsigned char D_82305B98[];
-extern unsigned char D_82305B9C[];
-extern unsigned char D_82305BA0[];
-LIFT_STORAGE(D_82305BA4, 124);
-extern unsigned char D_82305BB0[];
-extern unsigned char D_82305BC0[];
-extern unsigned char D_82305BD8[];
-extern unsigned char D_82305BE8[];
-extern unsigned char D_82305C10[];
-extern unsigned char D_82305C14[];
-extern unsigned char D_82305C18[];
-LIFT_STORAGE(D_82305C20, 64);
-LIFT_STORAGE(D_82305C40, 64);
-LIFT_STORAGE(D_82305C60, 520);
-extern unsigned char D_82305C64[];
-extern unsigned char D_82305C70[];
-extern unsigned char D_82305D70[];
-extern unsigned char D_82305D88[];
-LIFT_STORAGE(D_823068F0, 144);
-extern unsigned char D_82306910[];
-extern unsigned char D_82306930[];
-extern unsigned char D_82306950[];
-extern unsigned char D_82306970[];
-LIFT_STORAGE(D_82306AE8, 8);
-LIFT_STORAGE(D_82306AEC, 12);
-extern unsigned char D_82306AF0[];
-extern unsigned char D_82306AF4[];
+LIFT_STORAGE(sCupSelectParams, 8);
+LIFT_STORAGE(sCupEntries, 272);
+extern unsigned char sCupLabelBars[];
+extern unsigned char sCupSelectGeoLayout[];
+LIFT_STORAGE(sInfoWindowOpenFrames, 15);
+extern unsigned char sInfoWindowCloseFrames[];
+extern unsigned char sCursorBobPhase[];
+extern unsigned char sHeaderBarColorPrimary[];
+LIFT_STORAGE(sHeaderBarColorSecondary, 124);
+extern unsigned char sBannerLabelTextureIds[];
+extern unsigned char sPokeCupBannerPlateColors[];
+extern unsigned char sBannerBasePositions[];
+extern unsigned char sChallengeCupBannerPlateColors[];
+extern unsigned char sBannerSlideInFrames[];
+extern unsigned char sBannerSlideOutFrames[];
+extern unsigned char sBannerConfirmExitFrames[];
+LIFT_STORAGE(sBannerSpriteSetupDlist, 64);
+LIFT_STORAGE(sCursorGlowSetupDlist, 64);
+LIFT_STORAGE(sBannerSlideInStaggerFrames, 520);
+extern unsigned char sBannerSlideOutStaggerFrames[];
+extern unsigned char sBannerPlateGeoLayout[];
+extern unsigned char sStadiumSaveRecord[];
+extern unsigned char sTrophyGlints[];
+LIFT_STORAGE(sCupNameSavedColor1, 144);
+extern unsigned char sCupNameBasePos[];
+extern unsigned char sCupLevelSavedColor1[];
+extern unsigned char sCupLevelBasePos[];
+extern unsigned char sCursorHandBasePos[];
+LIFT_STORAGE(sBannerCursorTexture, 8);
+LIFT_STORAGE(sBannerPulseFrame, 12);
+extern unsigned char sBannerCursorOffset[];
+extern unsigned char sSelectedBannerPos[];
 LIFT_STORAGE(D_82400000, 32);
 LIFT_STORAGE(D_82407350, 18);
 extern unsigned char D_8240735C[];
@@ -1304,8 +1293,7 @@ LIFT_STORAGE(D_8291BE80, 52);
 extern unsigned char D_8291BE98[];
 extern unsigned char D_8291BEB0[];
 LIFT_STORAGE(D_82A00000, 32);
-LIFT_STORAGE(D_82A01898, 276);
-extern unsigned char D_82A018A8[];
+LIFT_STORAGE(D_82A018A8, 260);
 extern unsigned char D_82A018AC[];
 extern unsigned char D_82A018B0[];
 extern unsigned char D_82A018B4[];
@@ -1318,7 +1306,7 @@ extern unsigned char D_82A0199A[];
 LIFT_STORAGE(D_82A019B8, 8);
 LIFT_STORAGE(D_82A019BC, 8);
 LIFT_STORAGE(D_82A019C0, 16);
-LIFT_STORAGE(D_82A019C8, 92);
+LIFT_STORAGE(D_82A01A08, 28);
 LIFT_STORAGE(D_82B00000, 32);
 LIFT_STORAGE(D_82B08524, 68);
 extern unsigned char D_82B08528[];
@@ -1790,97 +1778,103 @@ extern unsigned char D_835040E0[];
 LIFT_STORAGE(D_83F00000, 32);
 LIFT_STORAGE(D_83F003F0, 16);
 LIFT_STORAGE(D_84100000, 32);
-LIFT_STORAGE(D_8416A170, 160);
-LIFT_STORAGE(D_8416A1C0, 160);
+LIFT_STORAGE(sParticleRenderCleanupDL, 160);
+LIFT_STORAGE(sParticleRenderSetupDL, 160);
 LIFT_STORAGE(D_84172A18, 24);
-LIFT_STORAGE(D_84182154, 1596);
-LIFT_STORAGE(D_84182A18, 24);
-LIFT_STORAGE(D_84182A30, 88);
-LIFT_STORAGE(D_84182A5C, 4864);
-LIFT_STORAGE(D_841833E0, 800);
-LIFT_STORAGE(D_84183700, 240);
-LIFT_STORAGE(D_84183778, 240);
-LIFT_STORAGE(D_841837F0, 256);
-LIFT_STORAGE(D_84183870, 360);
-extern unsigned char D_84183930[];
-extern unsigned char D_8418393C[];
-extern unsigned char D_841839C0[];
-extern unsigned char D_841839CC[];
-LIFT_STORAGE(D_841839E0, 714);
-extern unsigned char D_841839EC[];
-extern unsigned char D_841839F4[];
-extern unsigned char D_84183A04[];
-extern unsigned char D_84183A0C[];
-extern unsigned char D_84183A18[];
-extern unsigned char D_84183A28[];
-extern unsigned char D_84183A50[];
-extern unsigned char D_84183A5C[];
-extern unsigned char D_84183A90[];
-extern unsigned char D_84183AA8[];
-extern unsigned char D_84183AB0[];
-extern unsigned char D_84183BDC[];
-extern unsigned char D_84183BE8[];
-extern unsigned char D_84183BF0[];
-extern unsigned char D_84183BFC[];
-extern unsigned char D_84183C04[];
-extern unsigned char D_84183C0C[];
-extern unsigned char D_84183C14[];
-extern unsigned char D_84183C1C[];
-extern unsigned char D_84183C24[];
-extern unsigned char D_84183C2C[];
-extern unsigned char D_84183C34[];
-extern unsigned char D_84183C44[];
-extern unsigned char D_84183C54[];
-extern unsigned char D_84183C60[];
-extern unsigned char D_84183C6C[];
-extern unsigned char D_84183C74[];
-extern unsigned char D_84183C7C[];
-extern unsigned char D_84183C90[];
-extern unsigned char D_84183C98[];
-extern unsigned char D_84183CA4[];
-LIFT_STORAGE(D_84183CAC, 18);
-extern unsigned char D_84183CB8[];
-LIFT_STORAGE(D_84183CC0, 34);
-extern unsigned char D_84183CCC[];
-extern unsigned char D_84183CDC[];
-LIFT_STORAGE(D_84183CE4, 46);
-extern unsigned char D_84183CF0[];
-extern unsigned char D_84183D00[];
-extern unsigned char D_84183D0C[];
-LIFT_STORAGE(D_84183D14, 18);
-extern unsigned char D_84183D20[];
-LIFT_STORAGE(D_84183D28, 18);
-extern unsigned char D_84183D34[];
-LIFT_STORAGE(D_84183D3C, 12);
-LIFT_STORAGE(D_84183D50, 8);
-LIFT_STORAGE(D_84183D54, 2016);
-LIFT_STORAGE(D_84184144, 4);
-LIFT_STORAGE(D_84184148, 8);
-LIFT_STORAGE(D_8418414C, 1792);
-LIFT_STORAGE(D_841844D0, 4160);
-extern unsigned char D_841851BC[];
-extern unsigned char D_84185258[];
-LIFT_STORAGE(D_84185C3C, 1256);
-LIFT_STORAGE(D_84185EB0, 1344);
-LIFT_STORAGE(D_84186150, 16);
-extern unsigned char D_84186154[];
-extern unsigned char D_84186158[];
-extern unsigned char D_8418615C[];
-LIFT_STORAGE(D_84186164, 8);
-LIFT_STORAGE(D_84186168, 8);
-LIFT_STORAGE(D_8418616C, 8);
-LIFT_STORAGE(D_84186170, 2480);
-extern unsigned char D_84186174[];
+LIFT_STORAGE(sBattleAnimScriptTable, 1596);
+LIFT_STORAGE(sMoveAnimIndirectWords, 24);
+LIFT_STORAGE(sMoveAnimWordLists, 88);
+LIFT_STORAGE(sMoveAnimRecords, 4864);
+LIFT_STORAGE(sBattleStageBaseLights, 800);
+LIFT_STORAGE(sProceduralEffectStartTable, 240);
+LIFT_STORAGE(sProceduralEffectUpdateTable, 240);
+LIFT_STORAGE(sProceduralEffectDrawTable, 256);
+LIFT_STORAGE(sSplitDividerTopColor, 360);
+extern unsigned char sCamSnapOrbitPresets[];
+extern unsigned char sCamLockedFacingTransforms[];
+extern unsigned char sCamTargetOrbitPresets[];
+extern unsigned char sCamHitTargetOrbitPresets[];
+extern unsigned char sCamForwardLeadPresets[];
+extern unsigned char sCamDeadzoneSkipSpecies[];
+extern unsigned char sAudioArenaOrigin[];
+extern unsigned char sAudioReferencePoint[];
+LIFT_STORAGE(sActorRenderFlag2Moves, 714);
+extern unsigned char sWithdrawBuiltInShellSpecies[];
+extern unsigned char sLickBuiltInTongueSpecies[];
+extern unsigned char sRolloutBuiltInBallSpecies[];
+extern unsigned char sLassoSqueezeHitMoves[];
+extern unsigned char sDelayedEventSignalMoves[];
+extern unsigned char sFullSleepAnimSpecies[];
+extern unsigned char sSkipEventTrackSpecies[];
+extern unsigned char sFreezeFrameZeroSpecies[];
+extern unsigned char sFaintFloatingSpecies[];
+extern unsigned char sSendOutCamTrackRomOffsets[];
+extern unsigned char sSendOutCamPresetPool[];
+extern unsigned char sBone9TrackingSpecies[];
+extern unsigned char sCamPresetPoolStandard[];
+extern unsigned char sCamPresetPoolAngled[];
+extern unsigned char sCamPresetPoolForwardLead[];
+extern unsigned char sCamPresetPoolForwardAngled[];
+extern unsigned char sCamPresetPoolSweepIn[];
+extern unsigned char sCamPresetPoolHighForward[];
+extern unsigned char sCamPresetPoolLowStandard[];
+extern unsigned char sCamPresetPoolSideStandard[];
+extern unsigned char sCamPresetPoolSideForward[];
+extern unsigned char sCamPresetPoolBreathAttack[];
+extern unsigned char sCamPresetPoolBreathTarget[];
+extern unsigned char sIdleRoarCamPresetPool[];
+extern unsigned char sIdleOrbitCamPresetPool[];
+extern unsigned char sArenaOverviewPresetPool[];
+extern unsigned char sForesightCamPresetSeq[];
+extern unsigned char sFaintCamPresetPool[];
+extern unsigned char sRecallSwitchOutCamPresetPool[];
+extern unsigned char sSwayLaunchSpeedDefault[];
+extern unsigned char sAfterimageTrailRatios[];
+extern unsigned char sAfterimageRotationYStepLag[];
+LIFT_STORAGE(sAgilityOffsetInit, 18);
+extern unsigned char sDoubleTeamInitPhases[];
+LIFT_STORAGE(sDoubleTeamOffsetInit, 34);
+extern unsigned char sDoubleTeamCloneSigns[];
+extern unsigned char sFaintAttackInitPhases[];
+LIFT_STORAGE(sFaintAttackOffsetInit, 46);
+extern unsigned char sFaintAttackCloneSigns[];
+extern unsigned char sSignedMotionTransInit[];
+extern unsigned char sSignedMotionRotationInit[];
+LIFT_STORAGE(sBlowAwayTransInit, 18);
+extern unsigned char sBlowAwayRotationInit[];
+LIFT_STORAGE(sPokeBallThrowTransInit, 18);
+extern unsigned char sPokeBallThrowRotationInit[];
+LIFT_STORAGE(sParalysisShiverOffsetInit, 12);
+LIFT_STORAGE(sActorCallbackNoop, 8);
+LIFT_STORAGE(sActorCallbackSetTable, 2016);
+LIFT_STORAGE(sEmptyCameraStage, 4);
+LIFT_STORAGE(sCameraStageNoop, 8);
+LIFT_STORAGE(sCameraStageSetTable, 1792);
+LIFT_STORAGE(sArenaOverviewCamPresets, 3884);
+extern unsigned char sSendOutCamTrackDescs[];
+extern unsigned char sArenaFixedCameras[];
+LIFT_STORAGE(sWeatherTypeDamageModifiers, 272);
+LIFT_STORAGE(sMoveEffectCommandStreams, 1256);
+LIFT_STORAGE(sBattleCommandHandlers, 1344);
+LIFT_STORAGE(sBattleLoopRunning, 16);
+extern unsigned char sBattleTurnTimerExpired[];
+extern unsigned char sBattleTimeLimitReached[];
+extern unsigned char sBattleMidTurnSwitchFlag[];
+LIFT_STORAGE(sBattleSnapshotBookmark1, 8);
+LIFT_STORAGE(sBattleSnapshotBookmark2, 8);
+LIFT_STORAGE(sBattleSnapshotBookmark3, 8);
+LIFT_STORAGE(sBattleSceneRenderEnabled, 2480);
+extern unsigned char sBattleHudRenderEnabled[];
 extern unsigned char D_84186180[];
-extern unsigned char D_84186188[];
-extern unsigned char D_841869A8[];
-LIFT_STORAGE(D_84186B20, 128);
-LIFT_STORAGE(D_84186B60, 2000);
-extern unsigned char D_84186BA0[];
+extern unsigned char sBattleHudWidgets[];
+extern unsigned char sBattleHudOpaDecalDL[];
+LIFT_STORAGE(sEndBannerSilhouetteDL, 128);
+LIFT_STORAGE(sEndBannerGlowLerpDL, 2000);
+extern unsigned char sPortraitBaseX[];
 extern unsigned char D_84186BA4[];
 extern unsigned char D_84186BA8[];
-extern unsigned char D_84186BAC[];
-extern unsigned char D_84186BB0[];
+extern unsigned char sSideBoxBaseX[];
+extern unsigned char sNameplateBaseY[];
 extern unsigned char D_84186BB4[];
 extern unsigned char D_84186BB8[];
 extern unsigned char D_84186BBC[];
@@ -1896,12 +1890,12 @@ extern unsigned char D_84186BE0[];
 extern unsigned char D_84186BE4[];
 extern unsigned char D_84186BE8[];
 extern unsigned char D_84186BEC[];
-extern unsigned char D_84186BF0[];
-extern unsigned char D_84186BF4[];
+extern unsigned char sHpBarMaxWidth[];
+extern unsigned char sPokeBallRowBaseX[];
 extern unsigned char D_84186BF8[];
-extern unsigned char D_84186BFC[];
-extern unsigned char D_84186C00[];
-extern unsigned char D_84186C0C[];
+extern unsigned char sPokeBallIconSpacingX[];
+extern unsigned char sCommandButtonBaseX[];
+extern unsigned char sCommandButtonBaseY[];
 extern unsigned char D_84186C10[];
 extern unsigned char D_84186C14[];
 extern unsigned char D_84186C18[];
@@ -1909,9 +1903,9 @@ extern unsigned char D_84186C1C[];
 extern unsigned char D_84186C20[];
 extern unsigned char D_84186C24[];
 extern unsigned char D_84186C28[];
-extern unsigned char D_84186C2C[];
+extern unsigned char sMoveMenuBaseX[];
 extern unsigned char D_84186C30[];
-extern unsigned char D_84186C34[];
+extern unsigned char sMoveMenuPillOffsetX[];
 extern unsigned char D_84186C36[];
 extern unsigned char D_84186C38[];
 extern unsigned char D_84186C3A[];
@@ -1934,7 +1928,7 @@ extern unsigned char D_84186C6C[];
 extern unsigned char D_84186C74[];
 extern unsigned char D_84186C7C[];
 extern unsigned char D_84186C84[];
-extern unsigned char D_84186C8C[];
+extern unsigned char sMoveDetailBaseX[];
 extern unsigned char D_84186C90[];
 extern unsigned char D_84186C94[];
 extern unsigned char D_84186C98[];
@@ -1952,7 +1946,7 @@ extern unsigned char D_84186CC4[];
 extern unsigned char D_84186CC8[];
 extern unsigned char D_84186CCC[];
 extern unsigned char D_84186CD0[];
-extern unsigned char D_84186CD4[];
+extern unsigned char sRosterPanelBaseX[];
 extern unsigned char D_84186CD8[];
 extern unsigned char D_84186CE0[];
 extern unsigned char D_84186CE4[];
@@ -1977,7 +1971,7 @@ extern unsigned char D_84186D2C[];
 extern unsigned char D_84186D30[];
 extern unsigned char D_84186D34[];
 extern unsigned char D_84186D38[];
-extern unsigned char D_84186D3C[];
+extern unsigned char sMonDetailBaseX[];
 extern unsigned char D_84186D40[];
 extern unsigned char D_84186D44[];
 extern unsigned char D_84186D48[];
@@ -1992,7 +1986,7 @@ extern unsigned char D_84186D68[];
 extern unsigned char D_84186D6C[];
 extern unsigned char D_84186D70[];
 extern unsigned char D_84186D74[];
-extern unsigned char D_84186D78[];
+extern unsigned char sMonDetailTypeBadgeOffsetX[];
 extern unsigned char D_84186D7C[];
 extern unsigned char D_84186D80[];
 extern unsigned char D_84186D84[];
@@ -2015,28 +2009,28 @@ extern unsigned char D_84186DC8[];
 extern unsigned char D_84186DCC[];
 extern unsigned char D_84186DD0[];
 extern unsigned char D_84186DD4[];
-extern unsigned char D_84186DD8[];
+extern unsigned char sDialogPanelBaseX[];
 extern unsigned char D_84186DDC[];
-extern unsigned char D_84186DE0[];
+extern unsigned char sDialogPanelWidth[];
 extern unsigned char D_84186DE4[];
-extern unsigned char D_84186DE8[];
-extern unsigned char D_84186DEC[];
+extern unsigned char sQuitOptionGapX[];
+extern unsigned char sQuitCursorWidth[];
 extern unsigned char D_84186DF0[];
 extern unsigned char D_84186DF4[];
 extern unsigned char D_84186DF8[];
 extern unsigned char D_84186DFC[];
-extern unsigned char D_84186E00[];
+extern unsigned char sMessageBoxBaseX[];
 extern unsigned char D_84186E04[];
 extern unsigned char D_84186E08[];
 extern unsigned char D_84186E0C[];
 extern unsigned char D_84186E10[];
 extern unsigned char D_84186E14[];
-extern unsigned char D_84186E18[];
-extern unsigned char D_84186E1C[];
+extern unsigned char sMessageBoxLineHeight[];
+extern unsigned char sTrainerPortraitBaseX[];
 extern unsigned char D_84186E20[];
 extern unsigned char D_84186E24[];
 extern unsigned char D_84186E28[];
-extern unsigned char D_84186E2C[];
+extern unsigned char sMoveHintBaseX[];
 extern unsigned char D_84186E30[];
 extern unsigned char D_84186E34[];
 extern unsigned char D_84186E38[];
@@ -2044,10 +2038,10 @@ extern unsigned char D_84186E3C[];
 extern unsigned char D_84186E40[];
 extern unsigned char D_84186E44[];
 extern unsigned char D_84186E48[];
-extern unsigned char D_84186E4C[];
+extern unsigned char sRosterHint1v1BaseX[];
 extern unsigned char D_84186E50[];
 extern unsigned char D_84186E54[];
-extern unsigned char D_84186E58[];
+extern unsigned char sRosterHintCoopBaseX[];
 extern unsigned char D_84186E5C[];
 extern unsigned char D_84186E60[];
 extern unsigned char D_84186E64[];
@@ -2060,13 +2054,13 @@ extern unsigned char D_84186E7C[];
 extern unsigned char D_84186E80[];
 extern unsigned char D_84186E84[];
 extern unsigned char D_84186E88[];
-extern unsigned char D_84186E8C[];
+extern unsigned char sTurnTimerBaseX[];
 extern unsigned char D_84186E90[];
 extern unsigned char D_84186E94[];
 extern unsigned char D_84186E98[];
-extern unsigned char D_84186E9C[];
+extern unsigned char sTurnTimerDigitsOffsetX[];
 extern unsigned char D_84186EA0[];
-extern unsigned char D_84186EA4[];
+extern unsigned char sMatchTimerBaseX[];
 extern unsigned char D_84186EA8[];
 extern unsigned char D_84186EAC[];
 extern unsigned char D_84186EB0[];
@@ -2077,84 +2071,84 @@ extern unsigned char D_84186EC0[];
 extern unsigned char D_84186EC4[];
 extern unsigned char D_84186EC8[];
 extern unsigned char D_84186ECC[];
-extern unsigned char D_84186ED0[];
+extern unsigned char sEndBannerBaseX[];
 extern unsigned char D_84186ED4[];
-extern unsigned char D_84186ED8[];
+extern unsigned char sReplayBadgeBaseX[];
 extern unsigned char D_84186EDC[];
-extern unsigned char D_84186EE0[];
+extern unsigned char sDemoLogoBaseX[];
 extern unsigned char D_84186EE4[];
-extern unsigned char D_84186EE8[];
+extern unsigned char sDemoMarqueeBaseX[];
 extern unsigned char D_84186EEC[];
-extern unsigned char D_84186EF0[];
+extern unsigned char sAuxBackdropBaseX[];
 extern unsigned char D_84186EF4[];
 extern unsigned char D_84186EF8[];
 extern unsigned char D_84186EFC[];
-extern unsigned char D_84186F00[];
-extern unsigned char D_84187020[];
-extern unsigned char D_84187030[];
-extern unsigned char D_84187038[];
-extern unsigned char D_8418703C[];
-extern unsigned char D_84187070[];
-extern unsigned char D_84187090[];
-extern unsigned char D_841870B0[];
-extern unsigned char D_841870D0[];
-extern unsigned char D_841870F0[];
-extern unsigned char D_84187110[];
-extern unsigned char D_84187130[];
-extern unsigned char D_84187150[];
-extern unsigned char D_84187170[];
-extern unsigned char D_84187190[];
-extern unsigned char D_841871B0[];
-extern unsigned char D_841871D0[];
-extern unsigned char D_841871F0[];
-extern unsigned char D_84187210[];
-extern unsigned char D_84187230[];
-extern unsigned char D_84187250[];
-extern unsigned char D_84187270[];
-extern unsigned char D_84187290[];
-extern unsigned char D_841872B0[];
-extern unsigned char D_841872D0[];
-extern unsigned char D_841872F0[];
-extern unsigned char D_84187310[];
-LIFT_STORAGE(D_84187330, 8);
-LIFT_STORAGE(D_84187334, 8);
-LIFT_STORAGE(D_84187338, 240);
-LIFT_STORAGE(D_841873B0, 208);
-LIFT_STORAGE(D_84187498, 16);
-LIFT_STORAGE(D_841874A0, 288);
-LIFT_STORAGE(D_84187530, 16);
-LIFT_STORAGE(D_84187538, 272);
-LIFT_STORAGE(D_841875C0, 160);
-LIFT_STORAGE(D_84187610, 32);
-extern unsigned char D_8418761C[];
-LIFT_STORAGE(D_84187630, 16);
-LIFT_STORAGE(D_84187660, 256);
-LIFT_STORAGE(D_841876E0, 16);
-LIFT_STORAGE(D_84187710, 256);
-LIFT_STORAGE(D_84187790, 16);
-LIFT_STORAGE(D_841877C0, 256);
-LIFT_STORAGE(D_84187840, 16);
-LIFT_STORAGE(D_84187888, 160);
-LIFT_STORAGE(D_841878D8, 208);
-LIFT_STORAGE(D_84187940, 288);
-LIFT_STORAGE(D_841879D0, 160);
-LIFT_STORAGE(D_84187A70, 16);
-LIFT_STORAGE(D_84187AB8, 208);
-LIFT_STORAGE(D_84187B20, 160);
-LIFT_STORAGE(D_84187B70, 16);
-LIFT_STORAGE(D_84187B78, 176);
-LIFT_STORAGE(D_84187BD0, 16);
-LIFT_STORAGE(D_84187BD8, 176);
-LIFT_STORAGE(D_84187C30, 160);
-LIFT_STORAGE(D_84187CC0, 256);
-LIFT_STORAGE(D_84187D40, 16);
-LIFT_STORAGE(D_84187D48, 240);
-LIFT_STORAGE(D_84187DC0, 8);
-LIFT_STORAGE(D_84187DC4, 10);
-LIFT_STORAGE(D_84187DD0, 224);
-LIFT_STORAGE(D_84187E40, 16);
-LIFT_STORAGE(D_84188690, 336);
-LIFT_STORAGE(D_84188A70, 1888);
+extern unsigned char sHudSlideFadeAnimFrames[];
+extern unsigned char sBattleDemoTeamsGenerated[];
+extern unsigned char sComOffenseScoreWeight[];
+extern unsigned char sComSwitchBaseWeight[];
+extern unsigned char sComMoveComboWeight[];
+extern unsigned char sAuroraBeamInnerCombineC1[];
+extern unsigned char sAuroraBeamInnerCombineC2[];
+extern unsigned char sAuroraBeamOuterCombineC1[];
+extern unsigned char sAuroraBeamOuterCombineC2[];
+extern unsigned char sIceBeamRibbonCombineC1[];
+extern unsigned char sIceBeamRibbonCombineC2[];
+extern unsigned char sPsybeamInnerCombineC1[];
+extern unsigned char sPsybeamInnerCombineC2[];
+extern unsigned char sPsybeamOuterCombineC1[];
+extern unsigned char sPsybeamOuterCombineC2[];
+extern unsigned char sEffect77InnerCombineC1[];
+extern unsigned char sEffect77InnerCombineC2[];
+extern unsigned char sEffect77OuterCombineC1[];
+extern unsigned char sEffect77OuterCombineC2[];
+extern unsigned char sSolarBeamTubeCombineC1[];
+extern unsigned char sSolarBeamTubeCombineC2[];
+extern unsigned char sHyperBeamInnerCombineC1[];
+extern unsigned char sHyperBeamInnerCombineC2[];
+extern unsigned char sHyperBeamOuterCombineC1[];
+extern unsigned char sHyperBeamOuterCombineC2[];
+extern unsigned char sHyperBeamRibbonCombineC1[];
+extern unsigned char sHyperBeamRibbonCombineC2[];
+LIFT_STORAGE(sSurfTerrainGridPtr, 8);
+LIFT_STORAGE(sSurfCameraBoundsPtr, 8);
+LIFT_STORAGE(sSurfWaterSurfaceSetupDL, 240);
+LIFT_STORAGE(sSurfUnderwaterQuadSetupDL, 208);
+LIFT_STORAGE(sStrip400StatePtr, 16);
+LIFT_STORAGE(sStrip400RenderSetupDL, 288);
+LIFT_STORAGE(sRadial20PoolBasePtr, 16);
+LIFT_STORAGE(sRadial20FlatRibbonSetupDL, 272);
+LIFT_STORAGE(sRadial20PrismBeamSetupDL, 160);
+LIFT_STORAGE(sTriAttackRibbonRedLut, 32);
+extern unsigned char sTriAttackPrismRadiusScale[];
+LIFT_STORAGE(sRippleGrid16Ptr, 16);
+LIFT_STORAGE(sRippleGrid16SetupDL, 256);
+LIFT_STORAGE(sPhaseGrid16Ptr, 16);
+LIFT_STORAGE(sPhaseGrid16SetupDL, 256);
+LIFT_STORAGE(sFlatGrid16Ptr, 16);
+LIFT_STORAGE(sFlatGrid16SetupDL, 256);
+LIFT_STORAGE(sSwiftRibbonPoolPtr, 16);
+LIFT_STORAGE(sSwiftRibbonStripSetupDL, 160);
+LIFT_STORAGE(sSwiftStarHeadDL, 208);
+LIFT_STORAGE(sThickLineSetupDL, 288);
+LIFT_STORAGE(sThickLineTemplateVtx, 160);
+LIFT_STORAGE(sFourStreamTrailPoolPtr, 16);
+LIFT_STORAGE(sSonicBoomHeadMeshDL, 208);
+LIFT_STORAGE(sSonicBoomTrailStripSetupDL, 160);
+LIFT_STORAGE(sSpikeCannonPoolPtr, 16);
+LIFT_STORAGE(sSpikeCannonTrailSetupDL, 176);
+LIFT_STORAGE(sStingerStreamPoolPtr, 16);
+LIFT_STORAGE(sStingerTrailSetupDL, 176);
+LIFT_STORAGE(sLeafTrailStripSetupDL, 160);
+LIFT_STORAGE(sLeafPetalHeadQuadDL, 256);
+LIFT_STORAGE(sDoubleTextureTrailPoolPtr, 16);
+LIFT_STORAGE(sDoubleTextureTrailSetupDL, 240);
+LIFT_STORAGE(sSixSlotTrailArenaBasePtr, 8);
+LIFT_STORAGE(sSixSlotTrailDefaultColor, 10);
+LIFT_STORAGE(sSixSlotTrailSetupDL, 224);
+LIFT_STORAGE(sAuxSparklePoolPtr, 16);
+LIFT_STORAGE(sAuxSparkleBillboardDL, 336);
+LIFT_STORAGE(sSpikeStingerHeadMeshDL, 1888);
 LIFT_STORAGE(D_84188E20, 2560);
 extern unsigned char D_84188E24[];
 extern unsigned char D_84188E28[];
@@ -2231,151 +2225,158 @@ extern unsigned char D_8418C61C[];
 extern unsigned char D_8418C780[];
 extern unsigned char D_8418C788[];
 extern unsigned char D_8418C790[];
-LIFT_STORAGE(D_8418C950, 8);
-LIFT_STORAGE(D_8418C954, 204);
-extern unsigned char D_8418C958[];
-LIFT_STORAGE(D_8418CA20, 4160);
-LIFT_STORAGE(D_8418D240, 32);
-LIFT_STORAGE(D_8418D260, 128);
-LIFT_STORAGE(D_8418D2A0, 13312);
-LIFT_STORAGE(D_84190020, 16);
-LIFT_STORAGE(D_84190030, 96);
-LIFT_STORAGE(D_84190070, 4);
-LIFT_STORAGE(D_84190074, 8);
-LIFT_STORAGE(D_84190078, 24);
-LIFT_STORAGE(D_84190090, 16);
-LIFT_STORAGE(D_84190098, 124);
-LIFT_STORAGE(D_84190114, 120);
-LIFT_STORAGE(D_84190150, 8);
-LIFT_STORAGE(D_84190154, 28);
-extern unsigned char D_84190158[];
-extern unsigned char D_84190160[];
-extern unsigned char D_84190164[];
-LIFT_STORAGE(D_84190170, 8);
-LIFT_STORAGE(D_84190174, 8);
-LIFT_STORAGE(D_84190178, 28);
-extern unsigned char D_84190180[];
-extern unsigned char D_84190184[];
-extern unsigned char D_84190188[];
-extern unsigned char D_8419018C[];
-extern unsigned char D_84190190[];
-LIFT_STORAGE(D_84190194, 8);
-LIFT_STORAGE(D_84190198, 8);
-LIFT_STORAGE(D_8419019C, 16);
-LIFT_STORAGE(D_841901A4, 28);
-extern unsigned char D_841901A8[];
-extern unsigned char D_841901AC[];
-extern unsigned char D_841901B0[];
-extern unsigned char D_841901B4[];
-extern unsigned char D_841901B8[];
-LIFT_STORAGE(D_841901C0, 64);
-LIFT_STORAGE(D_841901E0, 64);
-LIFT_STORAGE(D_84190200, 8);
-LIFT_STORAGE(D_84190204, 8);
-extern unsigned char D_84190208[];
-LIFT_STORAGE(D_8419020C, 8);
-LIFT_STORAGE(D_84190210, 16);
-LIFT_STORAGE(D_84190218, 22);
-LIFT_STORAGE(D_84190230, 304);
-LIFT_STORAGE(D_84190320, 304);
-LIFT_STORAGE(D_84190410, 4);
-LIFT_STORAGE(D_84190414, 8);
-LIFT_STORAGE(D_84190418, 8);
-LIFT_STORAGE(D_8419041C, 8);
-LIFT_STORAGE(D_84190420, 16);
-LIFT_STORAGE(D_84190428, 304);
-LIFT_STORAGE(D_84190518, 8);
-LIFT_STORAGE(D_8419051C, 8);
-LIFT_STORAGE(D_84190520, 3004);
-extern unsigned char D_841910D8[];
-LIFT_STORAGE(D_841910DC, 8);
-LIFT_STORAGE(D_841910E0, 304);
-LIFT_STORAGE(D_841911E0, 8);
-LIFT_STORAGE(D_841911E4, 8);
-LIFT_STORAGE(D_841911E8, 8);
-LIFT_STORAGE(D_841911EC, 20);
-extern unsigned char D_841911F4[];
-extern unsigned char D_841911F8[];
-LIFT_STORAGE(D_84191200, 16);
-LIFT_STORAGE(D_84191208, 8);
-LIFT_STORAGE(D_8419120C, 8);
-LIFT_STORAGE(D_84191210, 11200);
-LIFT_STORAGE(D_84193DD0, 16);
-LIFT_STORAGE(D_84193DD8, 32);
-LIFT_STORAGE(D_84193DF8, 392);
-LIFT_STORAGE(D_84193F80, 16);
-LIFT_STORAGE(D_84193F88, 8);
-LIFT_STORAGE(D_84193F8C, 8);
-LIFT_STORAGE(D_84193F90, 16);
-extern unsigned char D_84193F94[];
-extern unsigned char D_84193F98[];
-extern unsigned char D_84193F9C[];
-LIFT_STORAGE(D_84193FA0, 8);
-LIFT_STORAGE(D_84193FA4, 12);
-LIFT_STORAGE(D_84193FB0, 4560);
-LIFT_STORAGE(D_84195160, 8);
-LIFT_STORAGE(D_84195164, 40);
-LIFT_STORAGE(D_84195180, 112);
-extern unsigned char D_841951B8[];
-extern unsigned char D_841951BC[];
-extern unsigned char D_841951C8[];
-extern unsigned char D_841951CC[];
-extern unsigned char D_841951CE[];
-extern unsigned char D_841951D0[];
-extern unsigned char D_841951DC[];
-extern unsigned char D_841951E0[];
-extern unsigned char D_841951E4[];
-extern unsigned char D_841951E8[];
+LIFT_STORAGE(sParticlePool, 8);
+LIFT_STORAGE(sParticlePoolCursor, 196);
+extern unsigned char sParticleSharedAnchors[];
+LIFT_STORAGE(sBattleAnimAssetPointers, 4160);
+LIFT_STORAGE(sBattleAnimResourceList, 32);
+LIFT_STORAGE(sBattleAnimResourceTablePtrs, 128);
+LIFT_STORAGE(sEffectDisplayPool, 13312);
+LIFT_STORAGE(sParticleCachedAnchorPos, 12);
+LIFT_STORAGE(sEffectDisplayRootNode, 96);
+LIFT_STORAGE(sParticleMatrixPoolIndex, 4);
+LIFT_STORAGE(sParticleMatrixPool, 8);
+LIFT_STORAGE(sBattleAnimDefaultScale, 24);
+LIFT_STORAGE(sBattleAnimCameraContext, 16);
+LIFT_STORAGE(sBattleAnimCameraSnapshot, 124);
+LIFT_STORAGE(sBattleAnimCameraSnapshotPtr, 120);
+LIFT_STORAGE(sParticleEmitterPool, 8);
+LIFT_STORAGE(sParticleEmitterPoolCursor, 28);
+extern unsigned char sParticleBurstRotationJitter[];
+extern unsigned char sParticleBurstAxisOffsetXY[];
+extern unsigned char sParticleBurstAxisOffsetZ[];
+LIFT_STORAGE(sBattleAnimScriptCursor, 8);
+LIFT_STORAGE(sBattleAnimScriptEmitter, 8);
+LIFT_STORAGE(sBattleAnimSingleAnchorMode, 28);
+extern unsigned char sPrimaryAnimQueuedId[];
+extern unsigned char sPrimaryAnimPending[];
+extern unsigned char sPrimaryAnimPhaseMode[];
+extern unsigned char sSecondaryAnimQueuedId[];
+extern unsigned char sSecondaryAnimPending[];
+LIFT_STORAGE(sBattleAnimCurrentOwner, 8);
+LIFT_STORAGE(sBattleAnimSecondaryOwner, 8);
+LIFT_STORAGE(sBattleAnimTertiaryOwner, 16);
+LIFT_STORAGE(sForcedSwitchFadeTrigger, 28);
+extern unsigned char sDigMoundEventPending[];
+extern unsigned char sProceduralEffectPersist[];
+extern unsigned char sProceduralEffectStateFlag[];
+extern unsigned char sEffectCallbackSlotCursor[];
+extern unsigned char sBattleAnimImpactPhaseFlag[];
+LIFT_STORAGE(sEffectUpdateCallbacks, 64);
+LIFT_STORAGE(sEffectDrawCallbacks, 64);
+LIFT_STORAGE(sBattleStageGeoLayoutPtr, 8);
+LIFT_STORAGE(sBattleStageBackdrop, 8);
+extern unsigned char sBattleStageIndex[];
+LIFT_STORAGE(sBattleMainSceneGraphRoot, 8);
+LIFT_STORAGE(sBattleSplitSceneGraphRoot, 16);
+LIFT_STORAGE(sBattleStageLightTints, 22);
+LIFT_STORAGE(sSide0ThumbnailCamera, 304);
+LIFT_STORAGE(sSide1ThumbnailCamera, 304);
+LIFT_STORAGE(sBattleDebugPaused, 4);
+LIFT_STORAGE(sSide0ThumbnailImage, 8);
+LIFT_STORAGE(sSide1ThumbnailImage, 8);
+LIFT_STORAGE(sSide0ThumbnailRoot, 8);
+LIFT_STORAGE(sSide1ThumbnailRoot, 16);
+LIFT_STORAGE(sMainBattleCamera, 304);
+LIFT_STORAGE(sSubstituteModelContext, 8);
+LIFT_STORAGE(sMoveVfxLoadContext, 8);
+LIFT_STORAGE(sSendOutCamTrackBuffer, 3004);
+extern unsigned char sBattleArenaId[];
+LIFT_STORAGE(sSpeciesCueArchive, 8);
+LIFT_STORAGE(sSubBattleCamera, 304);
+LIFT_STORAGE(sMainCamController, 8);
+LIFT_STORAGE(sSubCamController, 8);
+LIFT_STORAGE(sActiveCamController, 8);
+LIFT_STORAGE(sActiveCamStageIndex, 20);
+extern unsigned char sActiveActorCallbackSlot[];
+extern unsigned char sHitKoShortenedFlag[];
+LIFT_STORAGE(sBattleActors, 16);
+LIFT_STORAGE(sSide0BattleActor, 8);
+LIFT_STORAGE(sSide1BattleActor, 8);
+LIFT_STORAGE(sSpeciesCueTableBuffer, 11200);
+LIFT_STORAGE(sActiveSnapshotPtr, 16);
+LIFT_STORAGE(sMoveResourceRequest, 32);
+LIFT_STORAGE(sSpeciesCloseUpCamData, 384);
+extern unsigned char sSpeciesMetricsData[];
+extern unsigned char sSpeciesThumbnailFraming[];
+extern unsigned char sSpeciesSpecialCueAnchors[];
+LIFT_STORAGE(sThumbnailStates, 16);
+LIFT_STORAGE(sSide0ThumbnailState, 8);
+LIFT_STORAGE(sSide1ThumbnailState, 8);
+LIFT_STORAGE(sMotionPreVelDamping, 16);
+extern unsigned char sMotionLaunchImpulse[];
+extern unsigned char sMotionPostVelDrag[];
+extern unsigned char sMotionTimeScaleFactor[];
+LIFT_STORAGE(sBattleSceneDebugState, 8);
+LIFT_STORAGE(sDebugStepInputReady, 12);
+LIFT_STORAGE(sBattleThread, 4560);
+LIFT_STORAGE(sBattleThreadSyncMesg, 8);
+LIFT_STORAGE(sBattleThreadSyncQueue, 40);
+LIFT_STORAGE(sBattleRngBufferIndex, 8);
+LIFT_STORAGE(D_84195192, 94);
+extern unsigned char sBattleCommandCursor[];
+extern unsigned char sBattleAttackerSide[];
+extern unsigned char sBattleCurrentDamage[];
+extern unsigned char sBattleCalcAttackStat[];
+extern unsigned char sBattleCalcDefenseStat[];
+extern unsigned char sBattleCalcAttackerLevel[];
+extern unsigned char sBattleThreadStopRequested[];
+extern unsigned char sBattleBeatUpDidHit[];
+extern unsigned char sBattleDisplayCritResult[];
+extern unsigned char sBattleLastAppliedDamage[];
 extern unsigned char D_841951EA[];
 extern unsigned char D_841951EC[];
-LIFT_STORAGE(D_841951F0, 16);
-LIFT_STORAGE(D_841951F8, 16);
-LIFT_STORAGE(D_84195200, 16);
-LIFT_STORAGE(D_84195208, 16);
-LIFT_STORAGE(D_84195210, 56);
-LIFT_STORAGE(D_84195248, 64);
-LIFT_STORAGE(D_84195278, 19876);
-extern unsigned char D_8419527C[];
-extern unsigned char D_84195280[];
-extern unsigned char D_84199FFC[];
-extern unsigned char D_8419A004[];
-extern unsigned char D_8419A008[];
-LIFT_STORAGE(D_8419A020, 144);
-extern unsigned char D_8419A024[];
-LIFT_STORAGE(D_8419A0B0, 16);
-LIFT_STORAGE(D_8419A0B8, 20396);
-extern unsigned char D_8419D7A0[];
-extern unsigned char D_8419D7A4[];
-extern unsigned char D_8419D7B0[];
-LIFT_STORAGE(D_8419F070, 47392);
-LIFT_STORAGE(D_841A4D00, 20208);
-extern unsigned char D_841A4D02[];
-extern unsigned char D_841A4D04[];
-extern unsigned char D_841A4D06[];
-extern unsigned char D_841A4D08[];
-extern unsigned char D_841A4D48[];
-extern unsigned char D_841A4D4A[];
-extern unsigned char D_841A4D4C[];
-extern unsigned char D_841A4D4E[];
-extern unsigned char D_841A4D50[];
-extern unsigned char D_841A4D52[];
-extern unsigned char D_841A4D54[];
-extern unsigned char D_841A4D56[];
-extern unsigned char D_841A4D60[];
-extern unsigned char D_841A4D62[];
-extern unsigned char D_841A4D64[];
-extern unsigned char D_841A4D70[];
-extern unsigned char D_841A4D80[];
-extern unsigned char D_841A4D90[];
-extern unsigned char D_841A4DA0[];
-extern unsigned char D_841A4DA2[];
-extern unsigned char D_841A4DA4[];
-extern unsigned char D_841A4DB0[];
-extern unsigned char D_841A4DB2[];
-extern unsigned char D_841A4DB4[];
-extern unsigned char D_841A4DC0[];
-extern unsigned char D_841A4DC2[];
-extern unsigned char D_841A4DC4[];
+LIFT_STORAGE(sBattleContext, 16);
+LIFT_STORAGE(sBattleTeams, 16);
+LIFT_STORAGE(sBattleActivePartyMons, 16);
+LIFT_STORAGE(sBattleActiveMons, 16);
+LIFT_STORAGE(sBattleComControlEnabled, 56);
+extern unsigned char sSideDisplayStates[];
+LIFT_STORAGE(sSideSelectionStates, 64);
+LIFT_STORAGE(sBattlePhase, 19876);
+extern unsigned char sBattleSelectionCount[];
+extern unsigned char sBattleSnapshotQueue[];
+extern unsigned char sWaitTrainerDialogueAfterText[];
+extern unsigned char sBattleTimerState[];
+LIFT_STORAGE(sBattleTrainerDialogue, 144);
+extern unsigned char sBattleDemoMode[];
+LIFT_STORAGE(sBattleHudFontHandle, 16);
+LIFT_STORAGE(sTrainerPortraitTexBuf, 20396);
+extern unsigned char sDemoMarqueeWrapWidth[];
+extern unsigned char sQuitOptionOffsetsX[];
+extern unsigned char sComPredictedSwitchPair[];
+extern unsigned char sComCandidatePlans[];
+extern unsigned char sComSimBattleState[];
+extern unsigned char sComTrackedMoveMemory[];
+LIFT_STORAGE(sBattleVfxSharedArena, 47392);
+LIFT_STORAGE(sSonicBoomFrameTimer, 20208);
+extern unsigned char sSpikeCannonFrameTimer[];
+extern unsigned char sStingerStreamFrameTimer[];
+extern unsigned char sTriAttackFrameTimer[];
+extern unsigned char sSharedEffectModelMtx[];
+extern unsigned char sIceBeamEmitTimer[];
+extern unsigned char sTrapLassoEmitTimer[];
+extern unsigned char sSwiftEmitTimer[];
+extern unsigned char sStringShotEmitTimer[];
+extern unsigned char sHyperBeamEmitTimer[];
+extern unsigned char sDisableBeamEmitTimer[];
+extern unsigned char sRazorLeafEmitTimer[];
+extern unsigned char sPetalDanceEmitTimer[];
+extern unsigned char sSurfGridEndTriggered[];
+extern unsigned char sSurfWaterTile0Scroll[];
+extern unsigned char sSurfWaterTile1Scroll[];
+extern unsigned char sRippleGrid16FadeOutFlag[];
+extern unsigned char sPhaseGrid16FadeOutFlag[];
+extern unsigned char sFlatGrid16FadeOutFlag[];
+extern unsigned char sSwiftPoolEndFrame[];
+extern unsigned char sSwiftPoolFrameCount[];
+extern unsigned char sSwiftPoolPhase[];
+extern unsigned char sLeafTrailPoolEndFrame[];
+extern unsigned char sLeafTrailPoolFrameCount[];
+extern unsigned char sLeafTrailPoolPhase[];
+extern unsigned char sSixSlotTrailEndFrame[];
+extern unsigned char sSixSlotTrailFrameCount[];
+extern unsigned char sSixSlotTrailEndingFlag[];
 LIFT_STORAGE(D_84200000, 32);
 LIFT_STORAGE(D_842034C0, 720);
 extern unsigned char D_842034C4[];
@@ -5337,24 +5338,24 @@ enum LiftTypeId {
     LT_01e85cecb9, // r:Fragment47SteeringVector@fragment47.h
     LT_02046aec40, // r:struct GbApuWrite@gb_tower_emulator_15957C0.c
     LT_02701d5d78, // r:unk_D_88104EA0@fragment30_170D70.c
-    LT_0273ca44d5, // r:struct S1_MainPoolState@structs.h
     LT_027bd584df, // r:struct BattleCameraController@fragment79.h
     LT_02e403fff7, // r:struct BattleEffectEmitter@fragment79.h
     LT_0334d737b3, // r:struct S1_unk_D_86002F58_004_000_010_024@structs.h
     LT_03b780d1df, // p:r:struct unk_D_8F809FB0@fragment77.h
     LT_0495e8ab8a, // r:unk_D_82407458@fragment13.h
-    LT_04b212c19a, // r:struct AccuracyStageRatio@fragment79.h
     LT_0565a93c2b, // r:struct Fragment81TypeEntry@fragment81.h
     LT_056e198fc6, // r:struct FadeTimer@fragment64.h
     LT_05df75e011, // r:struct unk_func_800505AC_entry@4EE50.h
     LT_05fe846b8d, // r:struct Fragment88GiftPokemon@fragment88.h
     LT_06237f2f3b, // p:r:struct unk_D_88104E90@fragment30.h
+    LT_06482554c5, // r:MoveStatRecord@fragment79.h
     LT_06569c827d, // r:Fragment58State@fragment58.h
     LT_0669d7958b, // p:r:struct LabPcGroupKindMenu@fragment31.h
     LT_0690fb0d31, // r:UnkE438@fragment59.h
     LT_06975ffd7e, // r:Func81003E60StateRetry@fragment26.h
     LT_06b8609dc3, // p:r:struct BattlePrepContext@fragment20.h
     LT_06d24825e7, // r:struct MinigameSelectLevelMenu@fragment63.h
+    LT_071307c54c, // p:r:struct BattleSnapshot@fragment79.h
     LT_071b349b87, // r:struct MinigameTwinklePool@fragment64_shared.h
     LT_0725e00508, // p:r:struct unk_D_82919C14@fragment67.h
     LT_0736a9ff16, // r:struct AdpcmBook@audio_lib.h
@@ -5362,7 +5363,6 @@ enum LiftTypeId {
     LT_08d74fe7d3, // r:struct AfterimageRotation@fragment79.h
     LT_08d7a62446, // r:union S1_arg1_func_80010CA8@color_adjustment.h
     LT_0919e9bc24, // p:r:struct MinigameSelectLevelMenu@fragment63.h
-    LT_0924ba421a, // r:struct unk_D_84195248@fragment79.h
     LT_0982d074ad, // r:struct MenuGridEntry@fragment44.h
     LT_098a3861d7, // p:r:struct MinigameSelectGameMenu@fragment63.h
     LT_09a4b78e8f, // as1u[20]
@@ -5381,7 +5381,7 @@ enum LiftTypeId {
     LT_0f7d261066, // r:Rect818017A8@fragment4.h
     LT_0f8ed62640, // r:OSIoMesg@pi.h
     LT_0fcee809be, // r:Ent86728328@fragment55.h
-    LT_10126a68e4, // r:struct AudioStreamSlot@CE80.c
+    LT_0fe2eef0f7, // r:struct unk_BattleContext_9D8@fragment79.h
     LT_1076fae850, // r:struct MysteryGiftEntry@fragment40.h
     LT_10a101f12b, // p:r:Func81003E60StateRetry@fragment26.h
     LT_10cbe54da7, // r:struct MinigameSelectTree@fragment63.h
@@ -5409,9 +5409,9 @@ enum LiftTypeId {
     LT_16ad985f6f, // as2u[256]
     LT_16bdf2d826, // r:struct CastleMenuEntry@fragment21.h
     LT_1712bdf0c3, // r:OSContStatus@controller.h
+    LT_17bf06d103, // r:struct BattleSideSelectionState@fragment79.h
     LT_18337a63ce, // r:struct MinigameSelectStick@fragment63.h
     LT_194153c5a8, // r:Frag54Bss7224@fragment54.h
-    LT_1a5f327b92, // r:struct BattlePortraitModel@fragment79.h
     LT_1b04027595, // r:struct BoxGroup@fragment30_globals.h
     LT_1cafdd6f43, // r:struct ActivePokemonCallbackSet@fragment79.h
     LT_1cc2e26c0f, // r:Lights7@gbi.h
@@ -5439,8 +5439,10 @@ enum LiftTypeId {
     LT_23be7dfc2a, // ap:?[2]
     LT_242af30b6b, // r:OSViFieldRegs@vi.h
     LT_25aa6c1da6, // p:r:struct GbEmuContext@gb_tower_emulator.h
+    LT_25f2eb92cc, // r:struct (unnamed at game/src/24610.c:267:8)@24610.c
     LT_260c45df39, // r:struct F44PageSlot@fragment44.h
     LT_26203fc75e, // p:r:struct MinigameCountdown@fragment64_shared.h
+    LT_268ed38103, // r:struct BattleTeam@fragment79.h
     LT_26fe188021, // r:struct BattleEffectSpawnSet@fragment79.h
     LT_27630d0c84, // r:RecordSelectionTextSize@fragment20.h
     LT_279690299c, // p:r:unk_D_88104EA0@fragment30_170D70.c
@@ -5468,7 +5470,7 @@ enum LiftTypeId {
     LT_2e765e2067, // r:struct unk_func_882226F0@fragment31.h
     LT_2e80dee70b, // r:struct Strip400Node_79@fragment79.h
     LT_2ee0970c88, // r:F78EditorState@fragment78.h
-    LT_2f0a78a396, // ar:Fragment79PhaseGridNode@fragment79.h[16]
+    LT_2f5f3dfcf4, // p:r:struct BattleSetupContext@fragment79.h
     LT_2f8fd5bb3e, // r:struct OSThread@thread.h
     LT_2fb629ccd4, // r:F67TextBlock@fragment67.h
     LT_2fc2048ba3, // r:struct Fragment82MenuRow@fragment82.h
@@ -5479,7 +5481,6 @@ enum LiftTypeId {
     LT_333e53ec0e, // r:struct EeveeMainState@fragment61.h
     LT_34f7ae88f1, // p:?
     LT_34fef50752, // p:r:struct SceneMaterialState@229E0.h
-    LT_35722c0f14, // r:struct BattleMoveEffect@fragment79.h
     LT_361bd40c72, // r:struct unk_func_87E04400@fragment63.h
     LT_37348755b3, // r:Func81003ECCHeaderRetry@fragment26.h
     LT_3739b10f10, // r:WidgetSelection_DirectionAngles@fragment4.h
@@ -5487,10 +5488,15 @@ enum LiftTypeId {
     LT_383a630781, // r:Fragment4TextRecordView@fragment4.h
     LT_38dc7aa805, // r:struct AdpcmLoop@audio_lib.h
     LT_3900a3f664, // r:struct MinigameSelectGamePokemon@fragment63.h
+    LT_3901e59027, // r:struct unk_D_8419D7C0@fragment79.h
+    LT_392ce63c65, // r:struct AudioStreamSlot@synthesis.c
     LT_3998af4c90, // r:struct unk_D_82911E50_Pair@fragment67.h
     LT_3a2985fe98, // as2s[13]
+    LT_3a701e5e13, // r:struct Trail50EffectNode@fragment79.h
     LT_3a7e88696e, // p:r:Func81003ECCHeaderRetry@fragment26.h
     LT_3b78212892, // p:r:F43_49A8State@fragment43.h
+    LT_3b82379467, // r:struct AreaSelectLandingEffectFrame@fragment17.h
+    LT_3bbedc51d5, // r:MoveStatSide@fragment79.h
     LT_3c9af0f90f, // r:struct OSMesgQueue@message.h
     LT_3d103c32b2, // as2u[15]
     LT_3d99e879ec, // r:struct MinigameSelectPlayerMenu@fragment63.h
@@ -5505,13 +5511,17 @@ enum LiftTypeId {
     LT_413ac56643, // r:union Color_RGBA8_u32@color.h
     LT_41cbb13026, // r:struct Sprite43Tile@fragment43.h
     LT_42a5d2652f, // p:r:unk_D_800D1B88@229E0.h
+    LT_4303fedf38, // r:struct BattleSetupContext@fragment79.h
+    LT_4384281cf7, // r:struct S1_unk_D_843C2C00_024@fragment79.h
     LT_43ff592cfc, // as4s[4]
     LT_44ae165dfc, // r:struct LabListColumn@fragment30_globals.h
     LT_44dee5c299, // r:struct BattleEffectColorTrack@fragment79.h
     LT_4541d26c98, // r:struct UiNode@4EE50.h
+    LT_45b383d515, // r:struct BattleSnapshotStatusChange@fragment79.h
     LT_467b289581, // r:struct BattleEffectLook@fragment79.h
     LT_477f34a628, // r:Fragment79FlatGridState@fragment79.h
-    LT_488509d613, // r:struct Fragment17TextureRecord@fragment17.h
+    LT_47b33df301, // r:struct AreaSelectTextureRecord@fragment17.h
+    LT_49a5529102, // p:r:struct BattleMonRuntime@fragment79.h
     LT_4b4791d661, // r:unk_D_882349C0@fragment31.h
     LT_4b96348392, // r:AudioTuneRecord_80026990@27590.h
     LT_4bae4eb480, // r:struct State86703DF4@fragment55.h
@@ -5527,7 +5537,6 @@ enum LiftTypeId {
     LT_4ed8b7051b, // r:struct BattleCameraStage@fragment79.h
     LT_4fc4c30fcd, // r:struct unk_D_82911E50_Bytes@fragment67.h
     LT_502feb84ba, // r:struct MinigameCountdown@fragment64_shared.h
-    LT_50c0663446, // p:r:struct AudioTask@audio_lib.h
     LT_525669e967, // r:Frag41_State@fragment41.h
     LT_52b49ed491, // p:r:struct F842029A8Record@fragment80.h
     LT_52ee95abac, // ar:struct Fragment88GiftPokemon@fragment88.h[6]
@@ -5543,20 +5552,24 @@ enum LiftTypeId {
     LT_56f894d745, // r:struct BattleEffectCount@fragment79.h
     LT_575bdc2fda, // r:struct Box@fragment30_globals.h
     LT_576fe791ed, // r:struct BattleParticle@structs.h
+    LT_577354cc69, // r:LEODiskID@variables.h
     LT_5773aaef7c, // r:StagePoolResetRecord@fragment60.h
     LT_57c4da3b8c, // r:struct DualTexture43State@fragment43.h
     LT_57cbb58f8e, // r:PointGrid@fragment10.h
     LT_5891fd32f3, // as1u[32]
     LT_5907263dac, // p:r:union Gfx@gbi.h
+    LT_59895bc850, // r:struct CupSelectColorWord@fragment19.h
+    LT_599b8b0d84, // as1u[128]
     LT_59ddf19e30, // p:r:MtxS@types.h
     LT_59f3d3d955, // as1u[1728]
     LT_5b227c9983, // r:struct unk_D_801291E0@72C30.h
     LT_5b5a04aee4, // r:struct AudioSlowLoad@audio_lib.h
-    LT_5c1deefa03, // r:struct unk_D_82305EB0@fragment19.h
     LT_5d216d698b, // r:struct SequenceChannel@audio_lib.h
+    LT_5d54600fd5, // r:struct Trail40VariantNode@fragment79.h
     LT_5d91dfe966, // r:GbNoiseState@325D0.h
     LT_5dc2be15a8, // p:r:unk_D_882349C0@fragment31.h
     LT_5df2e693db, // r:struct (unnamed at game/src/fragments/togepi_game/fragment55_code.c:155:8)@fragment55_code.c
+    LT_5e19a72005, // ar:struct unk_D_84193ED8@fragment79.h[16]
     LT_5e4a418c94, // r:struct MenuResult@fragment34.h
     LT_5e50e4c8e9, // r:struct LabPcCupGroupMenu@fragment31.h
     LT_5eb5ee0960, // r:struct S1_unk_D_86002F58_004_000_004@structs.h
@@ -5566,12 +5579,10 @@ enum LiftTypeId {
     LT_5ff0611b12, // ar:struct S1_unk_D_86002F58_004_000@structs.h[60]
     LT_60097681d9, // r:struct BattleEffectLayerCue@fragment79.h
     LT_609fa8b27b, // p:r:struct unk_D_87F11980@fragment64_shared.h
-    LT_61226e8810, // r:struct (unnamed at game/src/24610.c:258:8)@24610.c
     LT_616ef63a10, // r:struct Fragment44RowJob@fragment44.h
     LT_6191423545, // r:struct MinigameSelectSequence@fragment63.h
     LT_620a615831, // p:r:Fragment79FlatGridState@fragment79.h
     LT_62e5c51114, // r:struct Rect02424@fragment7.h
-    LT_62fa502547, // r:struct S1_TexturedRibbonSheetNode@fragment79_3D0D70.c
     LT_63b1b07fc4, // r:struct Fragment87ActorTemplate@fragment87.h
     LT_63ba0b9b85, // r:Fragment7ListRect@fragment7.h
     LT_63c2adaeed, // r:SceneMaterialParameters@229E0.h
@@ -5580,19 +5591,20 @@ enum LiftTypeId {
     LT_645c44cb30, // ap:s1u[12]
     LT_647cc4c726, // r:struct Fragment2Color@fragment2.h
     LT_660b81e9fa, // r:struct BattleEffectShape@fragment79.h
-    LT_661f410609, // p:r:struct S1_TexturedRibbonSheet@fragment79_3D0D70.c
+    LT_66457e2611, // r:struct StatStageMultiplier@fragment79.h
     LT_67ad660147, // r:struct S1_unk_D_800A7440@structs.h
     LT_67cfe0fe54, // r:struct Fragment51PlayerRecord@fragment51.h
     LT_680d17134a, // as4s[11]
     LT_68932774e4, // r:Fragment67Entry@fragment67.h
     LT_689505bb3b, // af4[6]
-    LT_68a716a2a7, // r:Fragment79PhaseGridNode@fragment79.h
+    LT_6a69c29124, // p:r:struct ThumbnailState@fragment79.h
     LT_6a774c3126, // r:Entry_8AC07A8C@fragment43.h
     LT_6b4ac1e8ed, // r:struct BattleEffectAnchor@fragment79.h
-    LT_6b531f0953, // p:r:struct SoundFont@audio_lib.h
     LT_6b5dfa1474, // r:struct ControllerState@controller.h
     LT_6b6f414a6a, // r:struct LabPCItemActionDialog@fragment31.h
     LT_6b75adf222, // r:struct MinigameDice@fragment63.h
+    LT_6b87c55f10, // p:r:struct unk_D_84190098@fragment79.h
+    LT_6bb55dbd28, // r:struct BattleHeaderSide@fragment79.h
     LT_6bde331b91, // r:struct NoteSampleState@audio_lib.h
     LT_6bf9f4fec2, // s1s
     LT_6dd21b96dd, // r:struct Fragment56PointRecord@fragment56.h
@@ -5616,7 +5628,6 @@ enum LiftTypeId {
     LT_7651485841, // r:Ctrl5E0@fragment53.h
     LT_765f8fd661, // r:struct unk_D_863072B8@fragment51.h
     LT_766268f9d3, // r:AudioBattleState@290C0.h
-    LT_76a472a794, // r:TrailPoolSample@fragment79.h
     LT_76d7c826c7, // r:GfxImage@structs.h
     LT_7700ff70a3, // ap:r:struct MinigameSelectPokemonPose@fragment63.h[2]
     LT_776362bb95, // r:struct BattlePanel@fragment79.h
@@ -5634,7 +5645,10 @@ enum LiftTypeId {
     LT_7e3fc1cb87, // p:r:Frag41_State@fragment41.h
     LT_7eada54fbc, // r:WidgetVariant@fragment4.h
     LT_7ecb2b8100, // p:r:unk_D_88234700@fragment31.h
+    LT_7f78699b75, // r:struct unk_D_84193E38@fragment79.h
     LT_7fe7556556, // r:struct Copy60@6E850.h
+    LT_802d1f0422, // r:struct AreaSelectTextureHeader@fragment17.h
+    LT_803841bf9f, // r:struct unk_D_84191210@fragment79.h
     LT_805aadcb33, // r:struct TunedSample@audio_lib.h
     LT_80b935d8c3, // as1u[2]
     LT_81b421a750, // p:r:struct unk_D_8670FEB0@fragment55.h
@@ -5666,9 +5680,9 @@ enum LiftTypeId {
     LT_89cb24aad5, // r:struct BattlePrepMenuEntry@fragment20.h
     LT_8a4d3476de, // r:struct F2684State@fragment64_shared.h
     LT_8a9ad77b84, // r:struct unk_D_8009DF70_1C@6AA80.h
-    LT_8aaf97795e, // r:struct unk_D_8419A008@fragment79.h
     LT_8acd1c8206, // r:struct Fragment13GroupItem@fragment13.h
     LT_8b631c6a33, // p:r:struct LabPcCupGroupMenu@fragment31.h
+    LT_8b70d0b82c, // r:struct BattleTimerState@fragment79.h
     LT_8c2da8f2b3, // r:struct BattleEffectSpin@fragment79.h
     LT_8cf256c201, // r:struct NodeA1FC@6AA80.h
     LT_8d4db46267, // r:unk_D_88234700_Record@fragment31.h
@@ -5679,11 +5693,13 @@ enum LiftTypeId {
     LT_90579815f6, // p:r:struct LabPCCountDialog@fragment31.h
     LT_90af16c8f9, // p:r:struct unk_func_882226F0@fragment31.h
     LT_91078a9d99, // r:F53Course@fragment53.h
+    LT_920423f5f4, // r:struct BattleMonRuntime@fragment79.h
     LT_92eb36e77c, // r:ParticleTriggerFrames26@fragment26.h
     LT_937e0c99ee, // r:Fragment4TransitionFlags@fragment4.h
     LT_93f182c499, // r:struct SequencePlayer@audio_lib.h
     LT_9430560a25, // p:r:struct Strip400State_79@fragment79.h
     LT_946ebf1529, // r:struct Fragment88GiftTeam@fragment88.h
+    LT_956f1e4357, // p:r:struct TexturedRibbonSheet@fragment79.h
     LT_96b5a485dc, // r:struct unk_D_884017E0@fragment33.h
     LT_96b5cee756, // r:PackedRecord@229E0.h
     LT_96bf10fde5, // r:F84202744Entry@fragment80.h
@@ -5697,12 +5713,13 @@ enum LiftTypeId {
     LT_9a9caee009, // r:struct LabPcStorageUi@fragment31.h
     LT_9ab6402227, // r:struct BattleEffectDrift@fragment79.h
     LT_9b11176106, // p:r:struct MinigameSelectCardMenu@fragment63.h
-    LT_9b60856983, // r:struct S1_unk_D_843C2C00_024@fragment79_3C60B0.c
     LT_9b66eaddd6, // r:struct unk_D_88904190@fragment38.h
     LT_9c40b5d094, // r:struct Color_RGBA8@color.h
     LT_9c45980ad8, // as4u[13]
     LT_9c75ea41ea, // r:struct MinigamePlayerBadgePool@fragment64_shared.h
+    LT_9c8bb039a1, // r:struct unk_D_84193ED8@fragment79.h
     LT_9cbaa44db9, // af4[5]
+    LT_9ce67217f0, // p:r:struct BattleTeam@fragment79.h
     LT_9d6cb6e90e, // p:r:struct Fragment36NameEntry@fragment36.h
     LT_9d8ff6cc3f, // r:struct S1_unk_D_86002F58_004_000_00C@structs.h
     LT_9deeefe92e, // p:p:s1u
@@ -5712,8 +5729,6 @@ enum LiftTypeId {
     LT_9ecccd87c6, // r:struct MinigameSelectTracker@fragment63.h
     LT_9f542355b0, // r:struct BattleEffectDynamics@fragment79.h
     LT_9fd3166c47, // r:struct F66TimerTable@fragment66.h
-    LT_a0939da017, // p:r:struct S1_MainPoolState@structs.h
-    LT_a0a4ea593a, // r:TrailPoolRecord@fragment79.h
     LT_a0ddc1f664, // p:r:struct unk_D_86B1817C@fragment61.h
     LT_a12f664b96, // r:struct unk_D_8419C0C0@fragment79.h
     LT_a224c4fe5d, // r:struct F44BookPage@fragment44.h
@@ -5725,13 +5740,15 @@ enum LiftTypeId {
     LT_a5286cf2f4, // r:Fragment7TextRecord@fragment7.h
     LT_a5c37025ce, // r:struct F44ListObject@fragment44.h
     LT_a611484322, // r:struct MinigamePlayerGlow@fragment64_shared.h
-    LT_a70a0a4b78, // r:struct Fragment17TextureHeader@fragment17.h
     LT_a739060eca, // r:struct EnvelopePoint@audio_lib.h
     LT_a7b63c1018, // r:Acmd@abi.h
+    LT_a7f3fb8a98, // r:struct BattleSnapshotDisplayState@fragment79.h
+    LT_a803e0937c, // r:struct BattleSnapshotQueue@fragment79.h
     LT_a8aedf3ef1, // r:struct DonphanGame@fragment52.h
     LT_a8b8f8c328, // r:struct Fragment46LookupEntry@fragment46.h
     LT_a8cf221527, // p:r:struct unk_D_86808590@fragment56.h
-    LT_a958af7fec, // p:r:struct BattlePortraitModel@fragment79.h
+    LT_a8dc976d36, // r:struct BattleSnapshotSideChange@fragment79.h
+    LT_a8e31d60b0, // r:struct Trail50Effect@fragment79.h
     LT_a960eccbdb, // r:struct SceneBackgroundRequest@port_types.h
     LT_aa564a0566, // r:struct GbApuChannelState@gb_tower_emulator_15957C0.c
     LT_aa84841e47, // r:WidgetTextureRefList@fragment5.h
@@ -5759,10 +5776,8 @@ enum LiftTypeId {
     LT_b075567b8a, // ap:s1u[7]
     LT_b07b8abcd9, // r:struct QuizBounceIcon@fragment45.h
     LT_b0dd50fcc5, // p:r:struct LabPcConfirmDialog@fragment31.h
-    LT_b12225b8f2, // r:struct unk_D_82305A74@fragment19.h
     LT_b1b722809c, // p:r:struct LabPCItemActionDialog@fragment31.h
     LT_b1cb33c9dc, // r:struct PokeIconList44300@44300.h
-    LT_b23f7e76bc, // r:struct Fragment17SlotFrame@fragment17.h
     LT_b25677ee79, // r:struct LabRulesCache@fragment31.h
     LT_b2614faa6e, // r:struct F67DisplayRecord@fragment67.h
     LT_b2c06a5f20, // r:struct unk_D_8291BC50@fragment67.h
@@ -5773,19 +5788,21 @@ enum LiftTypeId {
     LT_b60a150c42, // r:RecordSelectionWorkingEntry@fragment20.h
     LT_b6982b5e26, // r:struct unk_D_88104E90@fragment30.h
     LT_b69b2df9d3, // r:Fragment79GridState@fragment79.h
+    LT_b70c44bab2, // r:struct TexturedRibbonSheet@fragment79.h
     LT_b75490ba17, // r:struct Fragment34EvolutionState@fragment34.h
     LT_b7bb678b52, // r:F29Callbacks@fragment30_globals.h
     LT_b7e8fb07c2, // p:r:struct unk_D_88234820@fragment31.h
     LT_b7fb9d8c36, // r:struct F44MoveSlot@fragment44.h
     LT_b828d1b9f5, // af4[2]
     LT_b94df5b6ef, // r:struct MinigameSelectView@fragment63.h
+    LT_b96efb3c52, // r:struct BattleMon@fragment79.h
     LT_b9c5654f6b, // p:s2s
     LT_b9e09e3e35, // r:struct Color_RGB8@color.h
     LT_ba47f1fc16, // r:struct F34F0Pool@fragment64_shared.h
-    LT_bab80a8353, // r:struct S1_unk_D_84389CE0@fragment79_3D7DD0.c
     LT_bb6f7dc51b, // p:r:struct unk_D_8291A7C0_000@fragment67.h
     LT_bc67574ba2, // r:struct DonphanBounce@fragment52.h
     LT_bcb2952ac4, // r:WidgetFrameCornerTile@fragment4.h
+    LT_bcbd83d856, // r:Frag79Entry@fragment79.h
     LT_bcd70e1a09, // r:struct SceneMaterialState@229E0.h
     LT_bce403cbcd, // ar:struct S1_unk_D_86002F58_004_000@structs.h[20]
     LT_bcf77ee2b0, // r:struct BattleEffectFall@fragment79.h
@@ -5807,13 +5824,14 @@ enum LiftTypeId {
     LT_c1e83e0d44, // r:struct Fragment13GroupAnchor@fragment13.h
     LT_c276d65467, // r:unk_D_8690EF78_type@fragment59.h
     LT_c31776bbff, // r:OSContPad@controller.h
+    LT_c35c762904, // r:struct unk_D_84193E98@fragment79.h
     LT_c3626c3668, // r:struct unk_D_87E1BA20@fragment63.h
     LT_c374ce6396, // p:r:struct LabRulesCache@fragment31.h
     LT_c379ad1174, // r:struct AudioFrameDmaReq@audio_lib.h
     LT_c3ca737d0a, // r:struct Strip400State_79@fragment79.h
     LT_c4fc2e404a, // p:r:struct S1_unk_D_86002F34_00C@geo_camera.h
+    LT_c523a364c4, // r:struct ThumbnailState@fragment79.h
     LT_c5a028f94d, // r:struct S1_unk_D_800ABCC0_008@geo.h
-    LT_c5f717c12c, // r:struct S1_TexturedRibbonSheet@fragment79_3D0D70.c
     LT_c5f903f705, // p:r:struct unk_D_882346F8@fragment31.h
     LT_c697250d8b, // r:struct MinigamePodiumMon@fragment63.h
     LT_c713e45287, // p:p:?
@@ -5837,15 +5855,18 @@ enum LiftTypeId {
     LT_cd934ba231, // r:struct BattleEffectRise@fragment79.h
     LT_cdf5c33445, // p:f4
     LT_ce59154121, // r:struct unk_D_8AF27E30@fragment44.h
+    LT_ce84920164, // r:struct S1_unk_D_84389CE0@fragment79.h
     LT_cea65e6e2d, // r:struct F66Timer@fragment66.h
     LT_cedc9774bc, // r:struct F80BattleParameters@fragment80.h
     LT_cf21d7403c, // r:struct MinigameSelectGameMenu@fragment63.h
     LT_cf4d0754f7, // r:struct LabWindow@fragment30_globals.h
+    LT_cfc36d5b2d, // r:struct BattleSnapshot@fragment79.h
     LT_d115413a2f, // p:r:struct BattleEffectTrack@fragment79.h
     LT_d163c340fa, // r:struct SceneConfig69900@69F70.h
     LT_d18be633b2, // r:struct unk_func_800505AC@4EE50.h
     LT_d2360bb9c6, // r:Fragment13ColorKeyframe@fragment13.h
     LT_d23fae64dd, // r:const struct DonphanBounce@fragment52.h
+    LT_d25259dc45, // r:struct CupSelectCupEntry@fragment19.h
     LT_d2d6a5ef89, // r:struct AudioSpec@audio_lib.h
     LT_d33aa544fc, // r:struct Sample@audio_lib.h
     LT_d378f0f293, // r:struct unk_func_80050528@4EE50.h
@@ -5866,6 +5887,7 @@ enum LiftTypeId {
     LT_d7bb5e9d1f, // r:Fragment58NodePair@fragment58.h
     LT_d7fd88ada3, // r:struct Fragment56PointGroupView@fragment56.h
     LT_d88c96047e, // r:struct MenuScrollState@fragment43.h
+    LT_d8a5eb9125, // r:struct TexturedRibbonSheetNode@fragment79.h
     LT_d8d0971a2b, // r:Anim84100B3C@fragment79.h
     LT_d98b40e361, // p:r:struct unk_D_882345D0@fragment31.h
     LT_d9db5ca0be, // r:Func83300CB0Entry@fragment57.h
@@ -5873,6 +5895,7 @@ enum LiftTypeId {
     LT_da84552bb6, // r:struct BoxEntry58@fragment30_globals.h
     LT_dab5859d94, // r:struct unk_D_8009DEA4@65E20.h
     LT_dad360cc8b, // r:Func834006A8Entry@fragment58.h
+    LT_daf190c521, // r:struct MoveAnimRecord@fragment79.h
     LT_db240e4f8d, // r:AudioConfig@229E0.h
     LT_db412410a4, // r:unk_D_83503E80@fragment1.h
     LT_db683e9966, // r:struct BattleEffectFadeIn@fragment79.h
@@ -5894,10 +5917,12 @@ enum LiftTypeId {
     LT_e14ecba0b5, // r:struct LabPCItemSwapDialog@fragment31.h
     LT_e16f505855, // r:struct IDs@fragment22_14B090.c
     LT_e201882a70, // r:struct MinigameTwinkle@fragment64_shared.h
+    LT_e21fec6d64, // p:r:struct BattleMon@fragment79.h
     LT_e2764456c9, // p:r:struct S1_GraphNode@geo_camera.h
     LT_e29703554f, // r:struct BattleEffectFade@fragment79.h
     LT_e2eb5d1192, // r:SceneScaleStack@geo.h
     LT_e35ddc43ed, // as2u[2]
+    LT_e389fe36a9, // p:r:struct (unnamed at game/src/24610.c:267:8)@24610.c
     LT_e3b47e88b3, // r:Fragment47TrailColorPair@fragment47.h
     LT_e3fbf36187, // p:r:struct unk_D_84190074@fragment79.h
     LT_e498d95f33, // r:struct Vec2s@math.h
@@ -5923,7 +5948,8 @@ enum LiftTypeId {
     LT_e8b87615c5, // p:r:ModelFrame@geo_camera.h
     LT_e8ff4bae40, // p:r:struct Fragment22ModelPreview@fragment22.h
     LT_e92a922293, // r:union Vtx@gbi.h
-    LT_e9c7420b56, // p:r:struct (unnamed at game/src/24610.c:258:8)@24610.c
+    LT_e961f01dae, // r:struct unk_D_84193FA0@fragment79.h
+    LT_ea048e0136, // ar:struct Trail40VariantNode@fragment79.h[16]
     LT_ea17db3315, // r:Fragment58State188@fragment58.h
     LT_ea486059dc, // r:GbNoiseEntry@325D0.h
     LT_eb6dae53c0, // r:struct MinigamePickerMotion@fragment63.h
@@ -5934,8 +5960,8 @@ enum LiftTypeId {
     LT_ec86493ce2, // r:Candidate27F7CRecord@229E0.h
     LT_ec8b813d33, // r:struct MinigameSelectPortIcon@fragment63.h
     LT_eca43d457a, // r:struct BattleEffectColorCue@fragment79.h
-    LT_ecced1a402, // r:struct S1_MainPoolBlock@structs.h
     LT_ed274586c6, // p:r:struct Instrument@audio_lib.h
+    LT_edb13bd5e1, // r:struct unk_D_84190098@fragment79.h
     LT_edda84d72d, // p:r:struct MinigameDice@fragment63.h
     LT_ef4a8f8cbd, // r:struct unk_D_84190218@fragment79.h
     LT_f04aa0317f, // r:struct Fragment81MovePoolsPrefix@fragment81.h
@@ -5951,9 +5977,11 @@ enum LiftTypeId {
     LT_f2a3d6f776, // p:r:struct LabPCItemSwapDialog@fragment31.h
     LT_f2b42fab60, // r:struct BattleEffectSpeed@fragment79.h
     LT_f2c3d92a77, // p:r:struct DelibirdGame@fragment60.h
+    LT_f31bd0885f, // r:struct BattleTrainerDialogueState@fragment79.h
     LT_f39d95e65e, // r:struct DonphanPost@fragment52.h
     LT_f4163bdb3f, // r:struct F76MenuEntry@fragment76.h
     LT_f5219abede, // r:struct Note@audio_lib.h
+    LT_f571650c3f, // r:struct unk_D_84193DF8@fragment79.h
     LT_f5727cb371, // as1u[1248]
     LT_f5901045b6, // r:struct Vec2f@math.h
     LT_f5b8f24104, // p:r:Rect818017A8@fragment4.h
@@ -5978,6 +6006,7 @@ enum LiftTypeId {
     LT_fbd3be8680, // r:Fragment79PhaseGridState@fragment79.h
     LT_fbf0f5f52e, // p:r:struct MinigameSelectView@fragment63.h
     LT_fc1d2a78b8, // r:struct Fragment53FlashColor@fragment53.h
+    LT_fc2c622704, // p:r:struct unk_D_84193FA0@fragment79.h
     LT_fd16088f69, // r:F43_49A8State@fragment43.h
     LT_fe1d29febe, // p:r:struct BattleEffectSpawn@fragment79.h
     LT_fec008179f, // r:struct Fragment56MotionRecord@fragment56.h
@@ -5994,33 +6023,32 @@ enum LiftOpStart {
     LO_01e85cecb9 = LO_01cfb4caf2 + 7,
     LO_02046aec40 = LO_01e85cecb9 + 1,
     LO_02701d5d78 = LO_02046aec40 + 2,
-    LO_0273ca44d5 = LO_02701d5d78 + 17,
-    LO_027bd584df = LO_0273ca44d5 + 4,
+    LO_027bd584df = LO_02701d5d78 + 17,
     LO_02e403fff7 = LO_027bd584df + 5,
     LO_0334d737b3 = LO_02e403fff7 + 5,
     LO_03b780d1df = LO_0334d737b3 + 3,
     LO_0495e8ab8a = LO_03b780d1df + 1,
-    LO_04b212c19a = LO_0495e8ab8a + 2,
-    LO_0565a93c2b = LO_04b212c19a + 1,
+    LO_0565a93c2b = LO_0495e8ab8a + 2,
     LO_056e198fc6 = LO_0565a93c2b + 2,
     LO_05df75e011 = LO_056e198fc6 + 4,
     LO_05fe846b8d = LO_05df75e011 + 1,
     LO_06237f2f3b = LO_05fe846b8d + 2,
-    LO_06569c827d = LO_06237f2f3b + 1,
+    LO_06482554c5 = LO_06237f2f3b + 1,
+    LO_06569c827d = LO_06482554c5 + 5,
     LO_0669d7958b = LO_06569c827d + 1,
     LO_0690fb0d31 = LO_0669d7958b + 1,
     LO_06975ffd7e = LO_0690fb0d31 + 4,
     LO_06b8609dc3 = LO_06975ffd7e + 3,
     LO_06d24825e7 = LO_06b8609dc3 + 1,
-    LO_071b349b87 = LO_06d24825e7 + 8,
+    LO_071307c54c = LO_06d24825e7 + 8,
+    LO_071b349b87 = LO_071307c54c + 1,
     LO_0725e00508 = LO_071b349b87 + 7,
     LO_0736a9ff16 = LO_0725e00508 + 1,
     LO_0860eebc4b = LO_0736a9ff16 + 2,
     LO_08d74fe7d3 = LO_0860eebc4b + 10,
     LO_08d7a62446 = LO_08d74fe7d3 + 1,
     LO_0919e9bc24 = LO_08d7a62446 + 2,
-    LO_0924ba421a = LO_0919e9bc24 + 1,
-    LO_0982d074ad = LO_0924ba421a + 3,
+    LO_0982d074ad = LO_0919e9bc24 + 1,
     LO_098a3861d7 = LO_0982d074ad + 1,
     LO_09a4b78e8f = LO_098a3861d7 + 1,
     LO_0a8967eac9 = LO_09a4b78e8f + 1,
@@ -6038,8 +6066,8 @@ enum LiftOpStart {
     LO_0f7d261066 = LO_0f658d37bf + 4,
     LO_0f8ed62640 = LO_0f7d261066 + 1,
     LO_0fcee809be = LO_0f8ed62640 + 7,
-    LO_10126a68e4 = LO_0fcee809be + 3,
-    LO_1076fae850 = LO_10126a68e4 + 5,
+    LO_0fe2eef0f7 = LO_0fcee809be + 3,
+    LO_1076fae850 = LO_0fe2eef0f7 + 2,
     LO_10a101f12b = LO_1076fae850 + 2,
     LO_10cbe54da7 = LO_10a101f12b + 1,
     LO_10d46fc908 = LO_10cbe54da7 + 2,
@@ -6066,10 +6094,10 @@ enum LiftOpStart {
     LO_16ad985f6f = LO_16972183cc + 6,
     LO_16bdf2d826 = LO_16ad985f6f + 1,
     LO_1712bdf0c3 = LO_16bdf2d826 + 4,
-    LO_18337a63ce = LO_1712bdf0c3 + 2,
+    LO_17bf06d103 = LO_1712bdf0c3 + 2,
+    LO_18337a63ce = LO_17bf06d103 + 4,
     LO_194153c5a8 = LO_18337a63ce + 1,
-    LO_1a5f327b92 = LO_194153c5a8 + 2,
-    LO_1b04027595 = LO_1a5f327b92 + 34,
+    LO_1b04027595 = LO_194153c5a8 + 2,
     LO_1cafdd6f43 = LO_1b04027595 + 4,
     LO_1cc2e26c0f = LO_1cafdd6f43 + 1,
     LO_1e2a9519ba = LO_1cc2e26c0f + 3,
@@ -6096,9 +6124,11 @@ enum LiftOpStart {
     LO_23be7dfc2a = LO_23914f6f76 + 1,
     LO_242af30b6b = LO_23be7dfc2a + 1,
     LO_25aa6c1da6 = LO_242af30b6b + 1,
-    LO_260c45df39 = LO_25aa6c1da6 + 1,
+    LO_25f2eb92cc = LO_25aa6c1da6 + 1,
+    LO_260c45df39 = LO_25f2eb92cc + 1,
     LO_26203fc75e = LO_260c45df39 + 2,
-    LO_26fe188021 = LO_26203fc75e + 1,
+    LO_268ed38103 = LO_26203fc75e + 1,
+    LO_26fe188021 = LO_268ed38103 + 16,
     LO_27630d0c84 = LO_26fe188021 + 5,
     LO_279690299c = LO_27630d0c84 + 1,
     LO_27b667f2f6 = LO_279690299c + 1,
@@ -6125,8 +6155,8 @@ enum LiftOpStart {
     LO_2e765e2067 = LO_2e34fe90ec + 1,
     LO_2e80dee70b = LO_2e765e2067 + 6,
     LO_2ee0970c88 = LO_2e80dee70b + 1,
-    LO_2f0a78a396 = LO_2ee0970c88 + 1,
-    LO_2f8fd5bb3e = LO_2f0a78a396 + 1,
+    LO_2f5f3dfcf4 = LO_2ee0970c88 + 1,
+    LO_2f8fd5bb3e = LO_2f5f3dfcf4 + 1,
     LO_2fb629ccd4 = LO_2f8fd5bb3e + 9,
     LO_2fc2048ba3 = LO_2fb629ccd4 + 2,
     LO_30f511e834 = LO_2fc2048ba3 + 7,
@@ -6136,19 +6166,23 @@ enum LiftOpStart {
     LO_333e53ec0e = LO_32b56f367f + 3,
     LO_34f7ae88f1 = LO_333e53ec0e + 6,
     LO_34fef50752 = LO_34f7ae88f1 + 1,
-    LO_35722c0f14 = LO_34fef50752 + 1,
-    LO_361bd40c72 = LO_35722c0f14 + 2,
+    LO_361bd40c72 = LO_34fef50752 + 1,
     LO_37348755b3 = LO_361bd40c72 + 1,
     LO_3739b10f10 = LO_37348755b3 + 2,
     LO_3826d24714 = LO_3739b10f10 + 1,
     LO_383a630781 = LO_3826d24714 + 7,
     LO_38dc7aa805 = LO_383a630781 + 5,
     LO_3900a3f664 = LO_38dc7aa805 + 2,
-    LO_3998af4c90 = LO_3900a3f664 + 3,
+    LO_3901e59027 = LO_3900a3f664 + 3,
+    LO_392ce63c65 = LO_3901e59027 + 4,
+    LO_3998af4c90 = LO_392ce63c65 + 5,
     LO_3a2985fe98 = LO_3998af4c90 + 2,
-    LO_3a7e88696e = LO_3a2985fe98 + 1,
+    LO_3a701e5e13 = LO_3a2985fe98 + 1,
+    LO_3a7e88696e = LO_3a701e5e13 + 2,
     LO_3b78212892 = LO_3a7e88696e + 1,
-    LO_3c9af0f90f = LO_3b78212892 + 1,
+    LO_3b82379467 = LO_3b78212892 + 1,
+    LO_3bbedc51d5 = LO_3b82379467 + 2,
+    LO_3c9af0f90f = LO_3bbedc51d5 + 4,
     LO_3d103c32b2 = LO_3c9af0f90f + 4,
     LO_3d99e879ec = LO_3d103c32b2 + 1,
     LO_3e83333ca9 = LO_3d99e879ec + 20,
@@ -6162,14 +6196,18 @@ enum LiftOpStart {
     LO_413ac56643 = LO_4119211e63 + 2,
     LO_41cbb13026 = LO_413ac56643 + 1,
     LO_42a5d2652f = LO_41cbb13026 + 5,
-    LO_43ff592cfc = LO_42a5d2652f + 1,
+    LO_4303fedf38 = LO_42a5d2652f + 1,
+    LO_4384281cf7 = LO_4303fedf38 + 5,
+    LO_43ff592cfc = LO_4384281cf7 + 1,
     LO_44ae165dfc = LO_43ff592cfc + 1,
     LO_44dee5c299 = LO_44ae165dfc + 4,
     LO_4541d26c98 = LO_44dee5c299 + 3,
-    LO_467b289581 = LO_4541d26c98 + 9,
+    LO_45b383d515 = LO_4541d26c98 + 9,
+    LO_467b289581 = LO_45b383d515 + 1,
     LO_477f34a628 = LO_467b289581 + 3,
-    LO_488509d613 = LO_477f34a628 + 6,
-    LO_4b4791d661 = LO_488509d613 + 35,
+    LO_47b33df301 = LO_477f34a628 + 6,
+    LO_49a5529102 = LO_47b33df301 + 35,
+    LO_4b4791d661 = LO_49a5529102 + 1,
     LO_4b96348392 = LO_4b4791d661 + 2,
     LO_4bae4eb480 = LO_4b96348392 + 2,
     LO_4bbd4f41a1 = LO_4bae4eb480 + 23,
@@ -6184,8 +6222,7 @@ enum LiftOpStart {
     LO_4ed8b7051b = LO_4eab52f3cc + 4,
     LO_4fc4c30fcd = LO_4ed8b7051b + 2,
     LO_502feb84ba = LO_4fc4c30fcd + 1,
-    LO_50c0663446 = LO_502feb84ba + 45,
-    LO_525669e967 = LO_50c0663446 + 1,
+    LO_525669e967 = LO_502feb84ba + 45,
     LO_52b49ed491 = LO_525669e967 + 7,
     LO_52ee95abac = LO_52b49ed491 + 1,
     LO_53393681ef = LO_52ee95abac + 1,
@@ -6200,21 +6237,25 @@ enum LiftOpStart {
     LO_56f894d745 = LO_5593704255 + 5,
     LO_575bdc2fda = LO_56f894d745 + 1,
     LO_576fe791ed = LO_575bdc2fda + 5,
-    LO_5773aaef7c = LO_576fe791ed + 10,
+    LO_577354cc69 = LO_576fe791ed + 10,
+    LO_5773aaef7c = LO_577354cc69 + 5,
     LO_57c4da3b8c = LO_5773aaef7c + 2,
     LO_57cbb58f8e = LO_57c4da3b8c + 6,
     LO_5891fd32f3 = LO_57cbb58f8e + 1,
     LO_5907263dac = LO_5891fd32f3 + 1,
-    LO_59ddf19e30 = LO_5907263dac + 1,
+    LO_59895bc850 = LO_5907263dac + 1,
+    LO_599b8b0d84 = LO_59895bc850 + 1,
+    LO_59ddf19e30 = LO_599b8b0d84 + 1,
     LO_59f3d3d955 = LO_59ddf19e30 + 1,
     LO_5b227c9983 = LO_59f3d3d955 + 1,
     LO_5b5a04aee4 = LO_5b227c9983 + 10,
-    LO_5c1deefa03 = LO_5b5a04aee4 + 28,
-    LO_5d216d698b = LO_5c1deefa03 + 1,
-    LO_5d91dfe966 = LO_5d216d698b + 54,
+    LO_5d216d698b = LO_5b5a04aee4 + 28,
+    LO_5d54600fd5 = LO_5d216d698b + 54,
+    LO_5d91dfe966 = LO_5d54600fd5 + 3,
     LO_5dc2be15a8 = LO_5d91dfe966 + 5,
     LO_5df2e693db = LO_5dc2be15a8 + 1,
-    LO_5e4a418c94 = LO_5df2e693db + 2,
+    LO_5e19a72005 = LO_5df2e693db + 2,
+    LO_5e4a418c94 = LO_5e19a72005 + 1,
     LO_5e50e4c8e9 = LO_5e4a418c94 + 1,
     LO_5eb5ee0960 = LO_5e50e4c8e9 + 26,
     LO_5ef9c666d3 = LO_5eb5ee0960 + 3,
@@ -6223,13 +6264,11 @@ enum LiftOpStart {
     LO_5ff0611b12 = LO_5f6d671168 + 37,
     LO_60097681d9 = LO_5ff0611b12 + 1,
     LO_609fa8b27b = LO_60097681d9 + 2,
-    LO_61226e8810 = LO_609fa8b27b + 1,
-    LO_616ef63a10 = LO_61226e8810 + 1,
+    LO_616ef63a10 = LO_609fa8b27b + 1,
     LO_6191423545 = LO_616ef63a10 + 5,
     LO_620a615831 = LO_6191423545 + 2,
     LO_62e5c51114 = LO_620a615831 + 1,
-    LO_62fa502547 = LO_62e5c51114 + 1,
-    LO_63b1b07fc4 = LO_62fa502547 + 4,
+    LO_63b1b07fc4 = LO_62e5c51114 + 1,
     LO_63ba0b9b85 = LO_63b1b07fc4 + 1,
     LO_63c2adaeed = LO_63ba0b9b85 + 1,
     LO_63cde18e77 = LO_63c2adaeed + 4,
@@ -6237,20 +6276,21 @@ enum LiftOpStart {
     LO_645c44cb30 = LO_63e56a34fb + 1,
     LO_647cc4c726 = LO_645c44cb30 + 1,
     LO_660b81e9fa = LO_647cc4c726 + 1,
-    LO_661f410609 = LO_660b81e9fa + 33,
-    LO_67ad660147 = LO_661f410609 + 1,
+    LO_66457e2611 = LO_660b81e9fa + 33,
+    LO_67ad660147 = LO_66457e2611 + 1,
     LO_67cfe0fe54 = LO_67ad660147 + 1,
     LO_680d17134a = LO_67cfe0fe54 + 3,
     LO_68932774e4 = LO_680d17134a + 1,
     LO_689505bb3b = LO_68932774e4 + 3,
-    LO_68a716a2a7 = LO_689505bb3b + 1,
-    LO_6a774c3126 = LO_68a716a2a7 + 3,
+    LO_6a69c29124 = LO_689505bb3b + 1,
+    LO_6a774c3126 = LO_6a69c29124 + 1,
     LO_6b4ac1e8ed = LO_6a774c3126 + 5,
-    LO_6b531f0953 = LO_6b4ac1e8ed + 1,
-    LO_6b5dfa1474 = LO_6b531f0953 + 1,
+    LO_6b5dfa1474 = LO_6b4ac1e8ed + 1,
     LO_6b6f414a6a = LO_6b5dfa1474 + 4,
     LO_6b75adf222 = LO_6b6f414a6a + 20,
-    LO_6bde331b91 = LO_6b75adf222 + 25,
+    LO_6b87c55f10 = LO_6b75adf222 + 25,
+    LO_6bb55dbd28 = LO_6b87c55f10 + 1,
+    LO_6bde331b91 = LO_6bb55dbd28 + 3,
     LO_6bf9f4fec2 = LO_6bde331b91 + 19,
     LO_6dd21b96dd = LO_6bf9f4fec2 + 1,
     LO_6de6e6853c = LO_6dd21b96dd + 3,
@@ -6273,8 +6313,7 @@ enum LiftOpStart {
     LO_7651485841 = LO_75940e8375 + 2,
     LO_765f8fd661 = LO_7651485841 + 1,
     LO_766268f9d3 = LO_765f8fd661 + 3,
-    LO_76a472a794 = LO_766268f9d3 + 1,
-    LO_76d7c826c7 = LO_76a472a794 + 2,
+    LO_76d7c826c7 = LO_766268f9d3 + 1,
     LO_7700ff70a3 = LO_76d7c826c7 + 3,
     LO_776362bb95 = LO_7700ff70a3 + 1,
     LO_78f5893da7 = LO_776362bb95 + 6,
@@ -6291,8 +6330,11 @@ enum LiftOpStart {
     LO_7e3fc1cb87 = LO_7bfac53cfb + 5,
     LO_7eada54fbc = LO_7e3fc1cb87 + 1,
     LO_7ecb2b8100 = LO_7eada54fbc + 2,
-    LO_7fe7556556 = LO_7ecb2b8100 + 1,
-    LO_805aadcb33 = LO_7fe7556556 + 1,
+    LO_7f78699b75 = LO_7ecb2b8100 + 1,
+    LO_7fe7556556 = LO_7f78699b75 + 3,
+    LO_802d1f0422 = LO_7fe7556556 + 1,
+    LO_803841bf9f = LO_802d1f0422 + 3,
+    LO_805aadcb33 = LO_803841bf9f + 3,
     LO_80b935d8c3 = LO_805aadcb33 + 2,
     LO_81b421a750 = LO_80b935d8c3 + 1,
     LO_81dce5633a = LO_81b421a750 + 1,
@@ -6323,10 +6365,10 @@ enum LiftOpStart {
     LO_89cb24aad5 = LO_89af081a63 + 2,
     LO_8a4d3476de = LO_89cb24aad5 + 2,
     LO_8a9ad77b84 = LO_8a4d3476de + 4,
-    LO_8aaf97795e = LO_8a9ad77b84 + 6,
-    LO_8acd1c8206 = LO_8aaf97795e + 3,
+    LO_8acd1c8206 = LO_8a9ad77b84 + 6,
     LO_8b631c6a33 = LO_8acd1c8206 + 2,
-    LO_8c2da8f2b3 = LO_8b631c6a33 + 1,
+    LO_8b70d0b82c = LO_8b631c6a33 + 1,
+    LO_8c2da8f2b3 = LO_8b70d0b82c + 3,
     LO_8cf256c201 = LO_8c2da8f2b3 + 1,
     LO_8d4db46267 = LO_8cf256c201 + 3,
     LO_8d66d7667a = LO_8d4db46267 + 3,
@@ -6336,12 +6378,14 @@ enum LiftOpStart {
     LO_90579815f6 = LO_8fcb909e19 + 7,
     LO_90af16c8f9 = LO_90579815f6 + 1,
     LO_91078a9d99 = LO_90af16c8f9 + 1,
-    LO_92eb36e77c = LO_91078a9d99 + 1,
+    LO_920423f5f4 = LO_91078a9d99 + 1,
+    LO_92eb36e77c = LO_920423f5f4 + 10,
     LO_937e0c99ee = LO_92eb36e77c + 1,
     LO_93f182c499 = LO_937e0c99ee + 9,
     LO_9430560a25 = LO_93f182c499 + 37,
     LO_946ebf1529 = LO_9430560a25 + 1,
-    LO_96b5a485dc = LO_946ebf1529 + 3,
+    LO_956f1e4357 = LO_946ebf1529 + 3,
+    LO_96b5a485dc = LO_956f1e4357 + 1,
     LO_96b5cee756 = LO_96b5a485dc + 16,
     LO_96bf10fde5 = LO_96b5cee756 + 1,
     LO_97106668d3 = LO_96bf10fde5 + 3,
@@ -6354,13 +6398,14 @@ enum LiftOpStart {
     LO_9a9caee009 = LO_9a29047123 + 1,
     LO_9ab6402227 = LO_9a9caee009 + 16,
     LO_9b11176106 = LO_9ab6402227 + 1,
-    LO_9b60856983 = LO_9b11176106 + 1,
-    LO_9b66eaddd6 = LO_9b60856983 + 1,
+    LO_9b66eaddd6 = LO_9b11176106 + 1,
     LO_9c40b5d094 = LO_9b66eaddd6 + 37,
     LO_9c45980ad8 = LO_9c40b5d094 + 1,
     LO_9c75ea41ea = LO_9c45980ad8 + 1,
-    LO_9cbaa44db9 = LO_9c75ea41ea + 7,
-    LO_9d6cb6e90e = LO_9cbaa44db9 + 1,
+    LO_9c8bb039a1 = LO_9c75ea41ea + 7,
+    LO_9cbaa44db9 = LO_9c8bb039a1 + 1,
+    LO_9ce67217f0 = LO_9cbaa44db9 + 1,
+    LO_9d6cb6e90e = LO_9ce67217f0 + 1,
     LO_9d8ff6cc3f = LO_9d6cb6e90e + 1,
     LO_9deeefe92e = LO_9d8ff6cc3f + 5,
     LO_9e38209098 = LO_9deeefe92e + 1,
@@ -6369,9 +6414,7 @@ enum LiftOpStart {
     LO_9ecccd87c6 = LO_9e6d8f8d3b + 10,
     LO_9f542355b0 = LO_9ecccd87c6 + 51,
     LO_9fd3166c47 = LO_9f542355b0 + 3,
-    LO_a0939da017 = LO_9fd3166c47 + 2,
-    LO_a0a4ea593a = LO_a0939da017 + 1,
-    LO_a0ddc1f664 = LO_a0a4ea593a + 8,
+    LO_a0ddc1f664 = LO_9fd3166c47 + 2,
     LO_a12f664b96 = LO_a0ddc1f664 + 1,
     LO_a224c4fe5d = LO_a12f664b96 + 2,
     LO_a250684933 = LO_a224c4fe5d + 3,
@@ -6382,14 +6425,16 @@ enum LiftOpStart {
     LO_a5286cf2f4 = LO_a502e782d0 + 2,
     LO_a5c37025ce = LO_a5286cf2f4 + 4,
     LO_a611484322 = LO_a5c37025ce + 9,
-    LO_a70a0a4b78 = LO_a611484322 + 9,
-    LO_a739060eca = LO_a70a0a4b78 + 3,
+    LO_a739060eca = LO_a611484322 + 9,
     LO_a7b63c1018 = LO_a739060eca + 1,
-    LO_a8aedf3ef1 = LO_a7b63c1018 + 1,
+    LO_a7f3fb8a98 = LO_a7b63c1018 + 1,
+    LO_a803e0937c = LO_a7f3fb8a98 + 4,
+    LO_a8aedf3ef1 = LO_a803e0937c + 14,
     LO_a8b8f8c328 = LO_a8aedf3ef1 + 160,
     LO_a8cf221527 = LO_a8b8f8c328 + 4,
-    LO_a958af7fec = LO_a8cf221527 + 1,
-    LO_a960eccbdb = LO_a958af7fec + 1,
+    LO_a8dc976d36 = LO_a8cf221527 + 1,
+    LO_a8e31d60b0 = LO_a8dc976d36 + 3,
+    LO_a960eccbdb = LO_a8e31d60b0 + 8,
     LO_aa564a0566 = LO_a960eccbdb + 5,
     LO_aa84841e47 = LO_aa564a0566 + 17,
     LO_ab2c983274 = LO_aa84841e47 + 1,
@@ -6416,11 +6461,9 @@ enum LiftOpStart {
     LO_b075567b8a = LO_b0705e1c7d + 1,
     LO_b07b8abcd9 = LO_b075567b8a + 1,
     LO_b0dd50fcc5 = LO_b07b8abcd9 + 25,
-    LO_b12225b8f2 = LO_b0dd50fcc5 + 1,
-    LO_b1b722809c = LO_b12225b8f2 + 3,
+    LO_b1b722809c = LO_b0dd50fcc5 + 1,
     LO_b1cb33c9dc = LO_b1b722809c + 1,
-    LO_b23f7e76bc = LO_b1cb33c9dc + 6,
-    LO_b25677ee79 = LO_b23f7e76bc + 2,
+    LO_b25677ee79 = LO_b1cb33c9dc + 6,
     LO_b2614faa6e = LO_b25677ee79 + 3,
     LO_b2c06a5f20 = LO_b2614faa6e + 6,
     LO_b3cef75426 = LO_b2c06a5f20 + 3,
@@ -6430,20 +6473,22 @@ enum LiftOpStart {
     LO_b60a150c42 = LO_b5164e6cf6 + 41,
     LO_b6982b5e26 = LO_b60a150c42 + 8,
     LO_b69b2df9d3 = LO_b6982b5e26 + 17,
-    LO_b75490ba17 = LO_b69b2df9d3 + 6,
+    LO_b70c44bab2 = LO_b69b2df9d3 + 6,
+    LO_b75490ba17 = LO_b70c44bab2 + 6,
     LO_b7bb678b52 = LO_b75490ba17 + 3,
     LO_b7e8fb07c2 = LO_b7bb678b52 + 6,
     LO_b7fb9d8c36 = LO_b7e8fb07c2 + 1,
     LO_b828d1b9f5 = LO_b7fb9d8c36 + 3,
     LO_b94df5b6ef = LO_b828d1b9f5 + 1,
-    LO_b9c5654f6b = LO_b94df5b6ef + 24,
+    LO_b96efb3c52 = LO_b94df5b6ef + 24,
+    LO_b9c5654f6b = LO_b96efb3c52 + 11,
     LO_b9e09e3e35 = LO_b9c5654f6b + 1,
     LO_ba47f1fc16 = LO_b9e09e3e35 + 1,
-    LO_bab80a8353 = LO_ba47f1fc16 + 7,
-    LO_bb6f7dc51b = LO_bab80a8353 + 1,
+    LO_bb6f7dc51b = LO_ba47f1fc16 + 7,
     LO_bc67574ba2 = LO_bb6f7dc51b + 1,
     LO_bcb2952ac4 = LO_bc67574ba2 + 3,
-    LO_bcd70e1a09 = LO_bcb2952ac4 + 1,
+    LO_bcbd83d856 = LO_bcb2952ac4 + 1,
+    LO_bcd70e1a09 = LO_bcbd83d856 + 17,
     LO_bce403cbcd = LO_bcd70e1a09 + 9,
     LO_bcf77ee2b0 = LO_bce403cbcd + 1,
     LO_bd77576b32 = LO_bcf77ee2b0 + 1,
@@ -6464,14 +6509,15 @@ enum LiftOpStart {
     LO_c1e83e0d44 = LO_c1b3142a14 + 1,
     LO_c276d65467 = LO_c1e83e0d44 + 3,
     LO_c31776bbff = LO_c276d65467 + 1,
-    LO_c3626c3668 = LO_c31776bbff + 2,
+    LO_c35c762904 = LO_c31776bbff + 2,
+    LO_c3626c3668 = LO_c35c762904 + 4,
     LO_c374ce6396 = LO_c3626c3668 + 341,
     LO_c379ad1174 = LO_c374ce6396 + 1,
     LO_c3ca737d0a = LO_c379ad1174 + 3,
     LO_c4fc2e404a = LO_c3ca737d0a + 7,
-    LO_c5a028f94d = LO_c4fc2e404a + 1,
-    LO_c5f717c12c = LO_c5a028f94d + 2,
-    LO_c5f903f705 = LO_c5f717c12c + 6,
+    LO_c523a364c4 = LO_c4fc2e404a + 1,
+    LO_c5a028f94d = LO_c523a364c4 + 34,
+    LO_c5f903f705 = LO_c5a028f94d + 2,
     LO_c697250d8b = LO_c5f903f705 + 1,
     LO_c713e45287 = LO_c697250d8b + 5,
     LO_c7c756bdeb = LO_c713e45287 + 1,
@@ -6488,22 +6534,25 @@ enum LiftOpStart {
     LO_cad5bed40b = LO_cac6baa49e + 1,
     LO_cc10280f3a = LO_cad5bed40b + 1,
     LO_cc1608f5ad = LO_cc10280f3a + 4,
-    LO_ccad338763 = LO_cc1608f5ad + 1,
+    LO_ccad338763 = LO_cc1608f5ad + 2,
     LO_cd1a6fda81 = LO_ccad338763 + 1,
     LO_cd5bda3861 = LO_cd1a6fda81 + 2,
     LO_cd934ba231 = LO_cd5bda3861 + 1,
     LO_cdf5c33445 = LO_cd934ba231 + 2,
     LO_ce59154121 = LO_cdf5c33445 + 1,
-    LO_cea65e6e2d = LO_ce59154121 + 4,
+    LO_ce84920164 = LO_ce59154121 + 4,
+    LO_cea65e6e2d = LO_ce84920164 + 1,
     LO_cedc9774bc = LO_cea65e6e2d + 3,
     LO_cf21d7403c = LO_cedc9774bc + 4,
     LO_cf4d0754f7 = LO_cf21d7403c + 32,
-    LO_d115413a2f = LO_cf4d0754f7 + 10,
+    LO_cfc36d5b2d = LO_cf4d0754f7 + 10,
+    LO_d115413a2f = LO_cfc36d5b2d + 12,
     LO_d163c340fa = LO_d115413a2f + 1,
     LO_d18be633b2 = LO_d163c340fa + 1,
     LO_d2360bb9c6 = LO_d18be633b2 + 2,
     LO_d23fae64dd = LO_d2360bb9c6 + 8,
-    LO_d2d6a5ef89 = LO_d23fae64dd + 3,
+    LO_d25259dc45 = LO_d23fae64dd + 3,
+    LO_d2d6a5ef89 = LO_d25259dc45 + 3,
     LO_d33aa544fc = LO_d2d6a5ef89 + 5,
     LO_d378f0f293 = LO_d33aa544fc + 9,
     LO_d3b3f088b0 = LO_d378f0f293 + 3,
@@ -6523,14 +6572,16 @@ enum LiftOpStart {
     LO_d7bb5e9d1f = LO_d793d1bf35 + 22,
     LO_d7fd88ada3 = LO_d7bb5e9d1f + 1,
     LO_d88c96047e = LO_d7fd88ada3 + 14,
-    LO_d8d0971a2b = LO_d88c96047e + 1,
+    LO_d8a5eb9125 = LO_d88c96047e + 1,
+    LO_d8d0971a2b = LO_d8a5eb9125 + 4,
     LO_d98b40e361 = LO_d8d0971a2b + 2,
     LO_d9db5ca0be = LO_d98b40e361 + 1,
     LO_da29c720bf = LO_d9db5ca0be + 1,
     LO_da84552bb6 = LO_da29c720bf + 5,
     LO_dab5859d94 = LO_da84552bb6 + 4,
     LO_dad360cc8b = LO_dab5859d94 + 1,
-    LO_db240e4f8d = LO_dad360cc8b + 1,
+    LO_daf190c521 = LO_dad360cc8b + 1,
+    LO_db240e4f8d = LO_daf190c521 + 2,
     LO_db412410a4 = LO_db240e4f8d + 2,
     LO_db683e9966 = LO_db412410a4 + 1,
     LO_db7c246441 = LO_db683e9966 + 2,
@@ -6551,11 +6602,13 @@ enum LiftOpStart {
     LO_e14ecba0b5 = LO_e1403da51e + 18,
     LO_e16f505855 = LO_e14ecba0b5 + 32,
     LO_e201882a70 = LO_e16f505855 + 1,
-    LO_e2764456c9 = LO_e201882a70 + 11,
+    LO_e21fec6d64 = LO_e201882a70 + 11,
+    LO_e2764456c9 = LO_e21fec6d64 + 1,
     LO_e29703554f = LO_e2764456c9 + 1,
     LO_e2eb5d1192 = LO_e29703554f + 2,
     LO_e35ddc43ed = LO_e2eb5d1192 + 2,
-    LO_e3b47e88b3 = LO_e35ddc43ed + 1,
+    LO_e389fe36a9 = LO_e35ddc43ed + 1,
+    LO_e3b47e88b3 = LO_e389fe36a9 + 1,
     LO_e3fbf36187 = LO_e3b47e88b3 + 2,
     LO_e498d95f33 = LO_e3fbf36187 + 1,
     LO_e4e01e755c = LO_e498d95f33 + 1,
@@ -6580,8 +6633,9 @@ enum LiftOpStart {
     LO_e8b87615c5 = LO_e89cd3e8c1 + 1,
     LO_e8ff4bae40 = LO_e8b87615c5 + 1,
     LO_e92a922293 = LO_e8ff4bae40 + 1,
-    LO_e9c7420b56 = LO_e92a922293 + 3,
-    LO_ea17db3315 = LO_e9c7420b56 + 1,
+    LO_e961f01dae = LO_e92a922293 + 3,
+    LO_ea048e0136 = LO_e961f01dae + 12,
+    LO_ea17db3315 = LO_ea048e0136 + 1,
     LO_ea486059dc = LO_ea17db3315 + 9,
     LO_eb6dae53c0 = LO_ea486059dc + 2,
     LO_eb91d98495 = LO_eb6dae53c0 + 2,
@@ -6591,9 +6645,9 @@ enum LiftOpStart {
     LO_ec86493ce2 = LO_ec7b4a0d3b + 2,
     LO_ec8b813d33 = LO_ec86493ce2 + 1,
     LO_eca43d457a = LO_ec8b813d33 + 3,
-    LO_ecced1a402 = LO_eca43d457a + 2,
-    LO_ed274586c6 = LO_ecced1a402 + 4,
-    LO_edda84d72d = LO_ed274586c6 + 1,
+    LO_ed274586c6 = LO_eca43d457a + 2,
+    LO_edb13bd5e1 = LO_ed274586c6 + 1,
+    LO_edda84d72d = LO_edb13bd5e1 + 6,
     LO_ef4a8f8cbd = LO_edda84d72d + 1,
     LO_f04aa0317f = LO_ef4a8f8cbd + 2,
     LO_f070b0c5c1 = LO_f04aa0317f + 10,
@@ -6608,10 +6662,12 @@ enum LiftOpStart {
     LO_f2a3d6f776 = LO_f27fc28c42 + 4,
     LO_f2b42fab60 = LO_f2a3d6f776 + 1,
     LO_f2c3d92a77 = LO_f2b42fab60 + 3,
-    LO_f39d95e65e = LO_f2c3d92a77 + 1,
+    LO_f31bd0885f = LO_f2c3d92a77 + 1,
+    LO_f39d95e65e = LO_f31bd0885f + 4,
     LO_f4163bdb3f = LO_f39d95e65e + 3,
     LO_f5219abede = LO_f4163bdb3f + 4,
-    LO_f5727cb371 = LO_f5219abede + 68,
+    LO_f571650c3f = LO_f5219abede + 68,
+    LO_f5727cb371 = LO_f571650c3f + 3,
     LO_f5901045b6 = LO_f5727cb371 + 1,
     LO_f5b8f24104 = LO_f5901045b6 + 1,
     LO_f5bd660e43 = LO_f5b8f24104 + 1,
@@ -6635,7 +6691,8 @@ enum LiftOpStart {
     LO_fbd3be8680 = LO_fb88d27b41 + 19,
     LO_fbf0f5f52e = LO_fbd3be8680 + 6,
     LO_fc1d2a78b8 = LO_fbf0f5f52e + 1,
-    LO_fd16088f69 = LO_fc1d2a78b8 + 1,
+    LO_fc2c622704 = LO_fc1d2a78b8 + 1,
+    LO_fd16088f69 = LO_fc2c622704 + 1,
     LO_fe1d29febe = LO_fd16088f69 + 22,
     LO_fec008179f = LO_fe1d29febe + 1,
     LO_fef106f389 = LO_fec008179f + 1,
@@ -6651,24 +6708,24 @@ const LiftType gLiftTypes[] = {
     [LT_01e85cecb9] = { 24, 24, LO_01e85cecb9, 1 },
     [LT_02046aec40] = { 4, 4, LO_02046aec40, 2 },
     [LT_02701d5d78] = { 376, 472, LO_02701d5d78, 17 },
-    [LT_0273ca44d5] = { 16, 32, LO_0273ca44d5, 4 },
     [LT_027bd584df] = { 164, 224, LO_027bd584df, 5 },
     [LT_02e403fff7] = { 24, 40, LO_02e403fff7, 5 },
     [LT_0334d737b3] = { 12, 16, LO_0334d737b3, 3 },
     [LT_03b780d1df] = { 4, 8, LO_03b780d1df, 1 },
     [LT_0495e8ab8a] = { 12, 12, LO_0495e8ab8a, 2 },
-    [LT_04b212c19a] = { 2, 2, LO_04b212c19a, 1 },
     [LT_0565a93c2b] = { 8, 16, LO_0565a93c2b, 2 },
     [LT_056e198fc6] = { 12, 12, LO_056e198fc6, 4 },
     [LT_05df75e011] = { 4, 4, LO_05df75e011, 1 },
     [LT_05fe846b8d] = { 6, 6, LO_05fe846b8d, 2 },
     [LT_06237f2f3b] = { 4, 8, LO_06237f2f3b, 1 },
+    [LT_06482554c5] = { 24, 24, LO_06482554c5, 5 },
     [LT_06569c827d] = { 60, 60, LO_06569c827d, 1 },
     [LT_0669d7958b] = { 4, 8, LO_0669d7958b, 1 },
     [LT_0690fb0d31] = { 16, 32, LO_0690fb0d31, 4 },
     [LT_06975ffd7e] = { 44, 44, LO_06975ffd7e, 3 },
     [LT_06b8609dc3] = { 4, 8, LO_06b8609dc3, 1 },
     [LT_06d24825e7] = { 636, 704, LO_06d24825e7, 8 },
+    [LT_071307c54c] = { 4, 8, LO_071307c54c, 1 },
     [LT_071b349b87] = { 32, 56, LO_071b349b87, 7 },
     [LT_0725e00508] = { 4, 8, LO_0725e00508, 1 },
     [LT_0736a9ff16] = { 12, 12, LO_0736a9ff16, 2 },
@@ -6676,7 +6733,6 @@ const LiftType gLiftTypes[] = {
     [LT_08d74fe7d3] = { 6, 6, LO_08d74fe7d3, 1 },
     [LT_08d7a62446] = { 4, 4, LO_08d7a62446, 2 },
     [LT_0919e9bc24] = { 4, 8, LO_0919e9bc24, 1 },
-    [LT_0924ba421a] = { 24, 32, LO_0924ba421a, 3 },
     [LT_0982d074ad] = { 4, 4, LO_0982d074ad, 1 },
     [LT_098a3861d7] = { 4, 8, LO_098a3861d7, 1 },
     [LT_09a4b78e8f] = { 20, 20, LO_09a4b78e8f, 1 },
@@ -6695,7 +6751,7 @@ const LiftType gLiftTypes[] = {
     [LT_0f7d261066] = { 8, 8, LO_0f7d261066, 1 },
     [LT_0f8ed62640] = { 24, 48, LO_0f8ed62640, 7 },
     [LT_0fcee809be] = { 56, 56, LO_0fcee809be, 3 },
-    [LT_10126a68e4] = { 24, 40, LO_10126a68e4, 5 },
+    [LT_0fe2eef0f7] = { 108, 108, LO_0fe2eef0f7, 2 },
     [LT_1076fae850] = { 16, 16, LO_1076fae850, 2 },
     [LT_10a101f12b] = { 4, 8, LO_10a101f12b, 1 },
     [LT_10cbe54da7] = { 8, 16, LO_10cbe54da7, 2 },
@@ -6723,9 +6779,9 @@ const LiftType gLiftTypes[] = {
     [LT_16ad985f6f] = { 512, 512, LO_16ad985f6f, 1 },
     [LT_16bdf2d826] = { 48, 48, LO_16bdf2d826, 4 },
     [LT_1712bdf0c3] = { 4, 4, LO_1712bdf0c3, 2 },
+    [LT_17bf06d103] = { 24, 32, LO_17bf06d103, 4 },
     [LT_18337a63ce] = { 8, 8, LO_18337a63ce, 1 },
     [LT_194153c5a8] = { 8, 8, LO_194153c5a8, 2 },
-    [LT_1a5f327b92] = { 412, 464, LO_1a5f327b92, 34 },
     [LT_1b04027595] = { 20, 24, LO_1b04027595, 4 },
     [LT_1cafdd6f43] = { 28, 56, LO_1cafdd6f43, 1 },
     [LT_1cc2e26c0f] = { 120, 120, LO_1cc2e26c0f, 3 },
@@ -6753,8 +6809,10 @@ const LiftType gLiftTypes[] = {
     [LT_23be7dfc2a] = { 8, 16, LO_23be7dfc2a, 1 },
     [LT_242af30b6b] = { 20, 20, LO_242af30b6b, 1 },
     [LT_25aa6c1da6] = { 4, 8, LO_25aa6c1da6, 1 },
+    [LT_25f2eb92cc] = { 2501, 2501, LO_25f2eb92cc, 1 },
     [LT_260c45df39] = { 12, 16, LO_260c45df39, 2 },
     [LT_26203fc75e] = { 4, 8, LO_26203fc75e, 1 },
+    [LT_268ed38103] = { 1248, 1248, LO_268ed38103, 16 },
     [LT_26fe188021] = { 20, 40, LO_26fe188021, 5 },
     [LT_27630d0c84] = { 4, 4, LO_27630d0c84, 1 },
     [LT_279690299c] = { 4, 8, LO_279690299c, 1 },
@@ -6782,7 +6840,7 @@ const LiftType gLiftTypes[] = {
     [LT_2e765e2067] = { 32, 40, LO_2e765e2067, 6 },
     [LT_2e80dee70b] = { 16, 16, LO_2e80dee70b, 1 },
     [LT_2ee0970c88] = { 36, 36, LO_2ee0970c88, 1 },
-    [LT_2f0a78a396] = { 512, 512, LO_2f0a78a396, 1 },
+    [LT_2f5f3dfcf4] = { 4, 8, LO_2f5f3dfcf4, 1 },
     [LT_2f8fd5bb3e] = { 432, 456, LO_2f8fd5bb3e, 9 },
     [LT_2fb629ccd4] = { 112, 112, LO_2fb629ccd4, 2 },
     [LT_2fc2048ba3] = { 40, 48, LO_2fc2048ba3, 7 },
@@ -6793,7 +6851,6 @@ const LiftType gLiftTypes[] = {
     [LT_333e53ec0e] = { 40, 48, LO_333e53ec0e, 6 },
     [LT_34f7ae88f1] = { 4, 8, LO_34f7ae88f1, 1 },
     [LT_34fef50752] = { 4, 8, LO_34fef50752, 1 },
-    [LT_35722c0f14] = { 8, 16, LO_35722c0f14, 2 },
     [LT_361bd40c72] = { 12, 12, LO_361bd40c72, 1 },
     [LT_37348755b3] = { 12, 12, LO_37348755b3, 2 },
     [LT_3739b10f10] = { 16, 16, LO_3739b10f10, 1 },
@@ -6801,10 +6858,15 @@ const LiftType gLiftTypes[] = {
     [LT_383a630781] = { 32, 48, LO_383a630781, 5 },
     [LT_38dc7aa805] = { 48, 48, LO_38dc7aa805, 2 },
     [LT_3900a3f664] = { 148, 152, LO_3900a3f664, 3 },
+    [LT_3901e59027] = { 168, 168, LO_3901e59027, 4 },
+    [LT_392ce63c65] = { 24, 40, LO_392ce63c65, 5 },
     [LT_3998af4c90] = { 8, 16, LO_3998af4c90, 2 },
     [LT_3a2985fe98] = { 26, 26, LO_3a2985fe98, 1 },
+    [LT_3a701e5e13] = { 80, 80, LO_3a701e5e13, 2 },
     [LT_3a7e88696e] = { 4, 8, LO_3a7e88696e, 1 },
     [LT_3b78212892] = { 4, 8, LO_3b78212892, 1 },
+    [LT_3b82379467] = { 12, 12, LO_3b82379467, 2 },
+    [LT_3bbedc51d5] = { 306, 306, LO_3bbedc51d5, 4 },
     [LT_3c9af0f90f] = { 24, 40, LO_3c9af0f90f, 4 },
     [LT_3d103c32b2] = { 30, 30, LO_3d103c32b2, 1 },
     [LT_3d99e879ec] = { 520, 688, LO_3d99e879ec, 20 },
@@ -6819,13 +6881,17 @@ const LiftType gLiftTypes[] = {
     [LT_413ac56643] = { 4, 4, LO_413ac56643, 1 },
     [LT_41cbb13026] = { 52, 56, LO_41cbb13026, 5 },
     [LT_42a5d2652f] = { 4, 8, LO_42a5d2652f, 1 },
+    [LT_4303fedf38] = { 2524, 2536, LO_4303fedf38, 5 },
+    [LT_4384281cf7] = { 32, 32, LO_4384281cf7, 1 },
     [LT_43ff592cfc] = { 16, 16, LO_43ff592cfc, 1 },
     [LT_44ae165dfc] = { 16, 32, LO_44ae165dfc, 4 },
     [LT_44dee5c299] = { 12, 24, LO_44dee5c299, 3 },
     [LT_4541d26c98] = { 36, 56, LO_4541d26c98, 9 },
+    [LT_45b383d515] = { 6, 6, LO_45b383d515, 1 },
     [LT_467b289581] = { 16, 24, LO_467b289581, 3 },
     [LT_477f34a628] = { 7188, 7200, LO_477f34a628, 6 },
-    [LT_488509d613] = { 372, 432, LO_488509d613, 35 },
+    [LT_47b33df301] = { 372, 432, LO_47b33df301, 35 },
+    [LT_49a5529102] = { 4, 8, LO_49a5529102, 1 },
     [LT_4b4791d661] = { 8, 8, LO_4b4791d661, 2 },
     [LT_4b96348392] = { 4, 4, LO_4b96348392, 2 },
     [LT_4bae4eb480] = { 172, 172, LO_4bae4eb480, 23 },
@@ -6841,7 +6907,6 @@ const LiftType gLiftTypes[] = {
     [LT_4ed8b7051b] = { 8, 16, LO_4ed8b7051b, 2 },
     [LT_4fc4c30fcd] = { 4, 4, LO_4fc4c30fcd, 1 },
     [LT_502feb84ba] = { 452, 544, LO_502feb84ba, 45 },
-    [LT_50c0663446] = { 4, 8, LO_50c0663446, 1 },
     [LT_525669e967] = { 48, 48, LO_525669e967, 7 },
     [LT_52b49ed491] = { 4, 8, LO_52b49ed491, 1 },
     [LT_52ee95abac] = { 36, 36, LO_52ee95abac, 1 },
@@ -6857,20 +6922,24 @@ const LiftType gLiftTypes[] = {
     [LT_56f894d745] = { 4, 4, LO_56f894d745, 1 },
     [LT_575bdc2fda] = { 32, 40, LO_575bdc2fda, 5 },
     [LT_576fe791ed] = { 156, 176, LO_576fe791ed, 10 },
+    [LT_577354cc69] = { 32, 32, LO_577354cc69, 5 },
     [LT_5773aaef7c] = { 32, 32, LO_5773aaef7c, 2 },
     [LT_57c4da3b8c] = { 44, 64, LO_57c4da3b8c, 6 },
     [LT_57cbb58f8e] = { 32, 32, LO_57cbb58f8e, 1 },
     [LT_5891fd32f3] = { 32, 32, LO_5891fd32f3, 1 },
     [LT_5907263dac] = { 4, 8, LO_5907263dac, 1 },
+    [LT_59895bc850] = { 4, 4, LO_59895bc850, 1 },
+    [LT_599b8b0d84] = { 128, 128, LO_599b8b0d84, 1 },
     [LT_59ddf19e30] = { 4, 8, LO_59ddf19e30, 1 },
     [LT_59f3d3d955] = { 1728, 1728, LO_59f3d3d955, 1 },
     [LT_5b227c9983] = { 8904, 9096, LO_5b227c9983, 10 },
     [LT_5b5a04aee4] = { 100, 176, LO_5b5a04aee4, 28 },
-    [LT_5c1deefa03] = { 4, 4, LO_5c1deefa03, 1 },
     [LT_5d216d698b] = { 256, 400, LO_5d216d698b, 54 },
+    [LT_5d54600fd5] = { 32, 32, LO_5d54600fd5, 3 },
     [LT_5d91dfe966] = { 44, 44, LO_5d91dfe966, 5 },
     [LT_5dc2be15a8] = { 4, 8, LO_5dc2be15a8, 1 },
     [LT_5df2e693db] = { 172, 172, LO_5df2e693db, 2 },
+    [LT_5e19a72005] = { 80, 80, LO_5e19a72005, 1 },
     [LT_5e4a418c94] = { 12, 12, LO_5e4a418c94, 1 },
     [LT_5e50e4c8e9] = { 176, 264, LO_5e50e4c8e9, 26 },
     [LT_5eb5ee0960] = { 24, 48, LO_5eb5ee0960, 3 },
@@ -6880,12 +6949,10 @@ const LiftType gLiftTypes[] = {
     [LT_5ff0611b12] = { 21600, 24480, LO_5ff0611b12, 1 },
     [LT_60097681d9] = { 16, 32, LO_60097681d9, 2 },
     [LT_609fa8b27b] = { 4, 8, LO_609fa8b27b, 1 },
-    [LT_61226e8810] = { 2501, 2501, LO_61226e8810, 1 },
     [LT_616ef63a10] = { 24, 40, LO_616ef63a10, 5 },
     [LT_6191423545] = { 8, 16, LO_6191423545, 2 },
     [LT_620a615831] = { 4, 8, LO_620a615831, 1 },
     [LT_62e5c51114] = { 8, 8, LO_62e5c51114, 1 },
-    [LT_62fa502547] = { 80, 80, LO_62fa502547, 4 },
     [LT_63b1b07fc4] = { 40, 40, LO_63b1b07fc4, 1 },
     [LT_63ba0b9b85] = { 8, 8, LO_63ba0b9b85, 1 },
     [LT_63c2adaeed] = { 24, 40, LO_63c2adaeed, 4 },
@@ -6894,19 +6961,20 @@ const LiftType gLiftTypes[] = {
     [LT_645c44cb30] = { 48, 96, LO_645c44cb30, 1 },
     [LT_647cc4c726] = { 28, 28, LO_647cc4c726, 1 },
     [LT_660b81e9fa] = { 364, 416, LO_660b81e9fa, 33 },
-    [LT_661f410609] = { 4, 8, LO_661f410609, 1 },
+    [LT_66457e2611] = { 2, 2, LO_66457e2611, 1 },
     [LT_67ad660147] = { 8, 8, LO_67ad660147, 1 },
     [LT_67cfe0fe54] = { 76, 80, LO_67cfe0fe54, 3 },
     [LT_680d17134a] = { 44, 44, LO_680d17134a, 1 },
     [LT_68932774e4] = { 18, 18, LO_68932774e4, 3 },
     [LT_689505bb3b] = { 24, 24, LO_689505bb3b, 1 },
-    [LT_68a716a2a7] = { 32, 32, LO_68a716a2a7, 3 },
+    [LT_6a69c29124] = { 4, 8, LO_6a69c29124, 1 },
     [LT_6a774c3126] = { 408, 416, LO_6a774c3126, 5 },
     [LT_6b4ac1e8ed] = { 4, 4, LO_6b4ac1e8ed, 1 },
-    [LT_6b531f0953] = { 4, 8, LO_6b531f0953, 1 },
     [LT_6b5dfa1474] = { 40, 48, LO_6b5dfa1474, 4 },
     [LT_6b6f414a6a] = { 236, 272, LO_6b6f414a6a, 20 },
     [LT_6b75adf222] = { 4532, 5272, LO_6b75adf222, 25 },
+    [LT_6b87c55f10] = { 4, 8, LO_6b87c55f10, 1 },
+    [LT_6bb55dbd28] = { 16, 16, LO_6bb55dbd28, 3 },
     [LT_6bde331b91] = { 32, 40, LO_6bde331b91, 19 },
     [LT_6bf9f4fec2] = { 1, 1, LO_6bf9f4fec2, 1 },
     [LT_6dd21b96dd] = { 24, 24, LO_6dd21b96dd, 3 },
@@ -6930,7 +6998,6 @@ const LiftType gLiftTypes[] = {
     [LT_7651485841] = { 96, 96, LO_7651485841, 1 },
     [LT_765f8fd661] = { 12, 12, LO_765f8fd661, 3 },
     [LT_766268f9d3] = { 1248, 1248, LO_766268f9d3, 1 },
-    [LT_76a472a794] = { 80, 80, LO_76a472a794, 2 },
     [LT_76d7c826c7] = { 16, 24, LO_76d7c826c7, 3 },
     [LT_7700ff70a3] = { 8, 16, LO_7700ff70a3, 1 },
     [LT_776362bb95] = { 40, 40, LO_776362bb95, 6 },
@@ -6948,7 +7015,10 @@ const LiftType gLiftTypes[] = {
     [LT_7e3fc1cb87] = { 4, 8, LO_7e3fc1cb87, 1 },
     [LT_7eada54fbc] = { 8, 16, LO_7eada54fbc, 2 },
     [LT_7ecb2b8100] = { 4, 8, LO_7ecb2b8100, 1 },
+    [LT_7f78699b75] = { 48, 48, LO_7f78699b75, 3 },
     [LT_7fe7556556] = { 60, 60, LO_7fe7556556, 1 },
+    [LT_802d1f0422] = { 8, 8, LO_802d1f0422, 3 },
+    [LT_803841bf9f] = { 20, 20, LO_803841bf9f, 3 },
     [LT_805aadcb33] = { 8, 16, LO_805aadcb33, 2 },
     [LT_80b935d8c3] = { 2, 2, LO_80b935d8c3, 1 },
     [LT_81b421a750] = { 4, 8, LO_81b421a750, 1 },
@@ -6980,9 +7050,9 @@ const LiftType gLiftTypes[] = {
     [LT_89cb24aad5] = { 12, 12, LO_89cb24aad5, 2 },
     [LT_8a4d3476de] = { 20, 32, LO_8a4d3476de, 4 },
     [LT_8a9ad77b84] = { 2524, 2536, LO_8a9ad77b84, 6 },
-    [LT_8aaf97795e] = { 20, 20, LO_8aaf97795e, 3 },
     [LT_8acd1c8206] = { 12, 12, LO_8acd1c8206, 2 },
     [LT_8b631c6a33] = { 4, 8, LO_8b631c6a33, 1 },
+    [LT_8b70d0b82c] = { 20, 20, LO_8b70d0b82c, 3 },
     [LT_8c2da8f2b3] = { 12, 12, LO_8c2da8f2b3, 1 },
     [LT_8cf256c201] = { 12, 24, LO_8cf256c201, 3 },
     [LT_8d4db46267] = { 44, 44, LO_8d4db46267, 3 },
@@ -6993,11 +7063,13 @@ const LiftType gLiftTypes[] = {
     [LT_90579815f6] = { 4, 8, LO_90579815f6, 1 },
     [LT_90af16c8f9] = { 4, 8, LO_90af16c8f9, 1 },
     [LT_91078a9d99] = { 16, 16, LO_91078a9d99, 1 },
+    [LT_920423f5f4] = { 84, 84, LO_920423f5f4, 10 },
     [LT_92eb36e77c] = { 12, 12, LO_92eb36e77c, 1 },
     [LT_937e0c99ee] = { 4, 4, LO_937e0c99ee, 9 },
     [LT_93f182c499] = { 352, 520, LO_93f182c499, 37 },
     [LT_9430560a25] = { 4, 8, LO_9430560a25, 1 },
     [LT_946ebf1529] = { 50, 50, LO_946ebf1529, 3 },
+    [LT_956f1e4357] = { 4, 8, LO_956f1e4357, 1 },
     [LT_96b5a485dc] = { 76, 112, LO_96b5a485dc, 16 },
     [LT_96b5cee756] = { 8, 8, LO_96b5cee756, 1 },
     [LT_96bf10fde5] = { 12, 12, LO_96bf10fde5, 3 },
@@ -7011,12 +7083,13 @@ const LiftType gLiftTypes[] = {
     [LT_9a9caee009] = { 296, 448, LO_9a9caee009, 16 },
     [LT_9ab6402227] = { 14, 14, LO_9ab6402227, 1 },
     [LT_9b11176106] = { 4, 8, LO_9b11176106, 1 },
-    [LT_9b60856983] = { 32, 32, LO_9b60856983, 1 },
     [LT_9b66eaddd6] = { 348, 424, LO_9b66eaddd6, 37 },
     [LT_9c40b5d094] = { 4, 4, LO_9c40b5d094, 1 },
     [LT_9c45980ad8] = { 52, 52, LO_9c45980ad8, 1 },
     [LT_9c75ea41ea] = { 32, 56, LO_9c75ea41ea, 7 },
+    [LT_9c8bb039a1] = { 5, 5, LO_9c8bb039a1, 1 },
     [LT_9cbaa44db9] = { 20, 20, LO_9cbaa44db9, 1 },
+    [LT_9ce67217f0] = { 4, 8, LO_9ce67217f0, 1 },
     [LT_9d6cb6e90e] = { 4, 8, LO_9d6cb6e90e, 1 },
     [LT_9d8ff6cc3f] = { 44, 72, LO_9d8ff6cc3f, 5 },
     [LT_9deeefe92e] = { 4, 8, LO_9deeefe92e, 1 },
@@ -7026,8 +7099,6 @@ const LiftType gLiftTypes[] = {
     [LT_9ecccd87c6] = { 748, 864, LO_9ecccd87c6, 51 },
     [LT_9f542355b0] = { 12, 24, LO_9f542355b0, 3 },
     [LT_9fd3166c47] = { 1208, 2408, LO_9fd3166c47, 2 },
-    [LT_a0939da017] = { 4, 8, LO_a0939da017, 1 },
-    [LT_a0a4ea593a] = { 864, 872, LO_a0a4ea593a, 8 },
     [LT_a0ddc1f664] = { 4, 8, LO_a0ddc1f664, 1 },
     [LT_a12f664b96] = { 122, 122, LO_a12f664b96, 2 },
     [LT_a224c4fe5d] = { 12, 24, LO_a224c4fe5d, 3 },
@@ -7039,13 +7110,15 @@ const LiftType gLiftTypes[] = {
     [LT_a5286cf2f4] = { 32, 48, LO_a5286cf2f4, 4 },
     [LT_a5c37025ce] = { 1324, 2536, LO_a5c37025ce, 9 },
     [LT_a611484322] = { 40, 64, LO_a611484322, 9 },
-    [LT_a70a0a4b78] = { 8, 8, LO_a70a0a4b78, 3 },
     [LT_a739060eca] = { 4, 4, LO_a739060eca, 1 },
     [LT_a7b63c1018] = { 8, 8, LO_a7b63c1018, 1 },
+    [LT_a7f3fb8a98] = { 24, 24, LO_a7f3fb8a98, 4 },
+    [LT_a803e0937c] = { 19844, 19844, LO_a803e0937c, 14 },
     [LT_a8aedf3ef1] = { 53064, 62288, LO_a8aedf3ef1, 160 },
     [LT_a8b8f8c328] = { 16, 16, LO_a8b8f8c328, 4 },
     [LT_a8cf221527] = { 4, 8, LO_a8cf221527, 1 },
-    [LT_a958af7fec] = { 4, 8, LO_a958af7fec, 1 },
+    [LT_a8dc976d36] = { 24, 24, LO_a8dc976d36, 3 },
+    [LT_a8e31d60b0] = { 864, 872, LO_a8e31d60b0, 8 },
     [LT_a960eccbdb] = { 16, 32, LO_a960eccbdb, 5 },
     [LT_aa564a0566] = { 80, 80, LO_aa564a0566, 17 },
     [LT_aa84841e47] = { 12, 12, LO_aa84841e47, 1 },
@@ -7073,10 +7146,8 @@ const LiftType gLiftTypes[] = {
     [LT_b075567b8a] = { 28, 56, LO_b075567b8a, 1 },
     [LT_b07b8abcd9] = { 144, 184, LO_b07b8abcd9, 25 },
     [LT_b0dd50fcc5] = { 4, 8, LO_b0dd50fcc5, 1 },
-    [LT_b12225b8f2] = { 36, 36, LO_b12225b8f2, 3 },
     [LT_b1b722809c] = { 4, 8, LO_b1b722809c, 1 },
     [LT_b1cb33c9dc] = { 28, 48, LO_b1cb33c9dc, 6 },
-    [LT_b23f7e76bc] = { 12, 12, LO_b23f7e76bc, 2 },
     [LT_b25677ee79] = { 560, 576, LO_b25677ee79, 3 },
     [LT_b2614faa6e] = { 24, 24, LO_b2614faa6e, 6 },
     [LT_b2c06a5f20] = { 20, 20, LO_b2c06a5f20, 3 },
@@ -7087,19 +7158,21 @@ const LiftType gLiftTypes[] = {
     [LT_b60a150c42] = { 88, 88, LO_b60a150c42, 8 },
     [LT_b6982b5e26] = { 212, 240, LO_b6982b5e26, 17 },
     [LT_b69b2df9d3] = { 7188, 7200, LO_b69b2df9d3, 6 },
+    [LT_b70c44bab2] = { 856, 864, LO_b70c44bab2, 6 },
     [LT_b75490ba17] = { 12, 24, LO_b75490ba17, 3 },
     [LT_b7bb678b52] = { 24, 48, LO_b7bb678b52, 6 },
     [LT_b7e8fb07c2] = { 4, 8, LO_b7e8fb07c2, 1 },
     [LT_b7fb9d8c36] = { 20, 32, LO_b7fb9d8c36, 3 },
     [LT_b828d1b9f5] = { 8, 8, LO_b828d1b9f5, 1 },
     [LT_b94df5b6ef] = { 2364, 3272, LO_b94df5b6ef, 24 },
+    [LT_b96efb3c52] = { 88, 88, LO_b96efb3c52, 11 },
     [LT_b9c5654f6b] = { 4, 8, LO_b9c5654f6b, 1 },
     [LT_b9e09e3e35] = { 3, 3, LO_b9e09e3e35, 1 },
     [LT_ba47f1fc16] = { 36, 64, LO_ba47f1fc16, 7 },
-    [LT_bab80a8353] = { 5, 5, LO_bab80a8353, 1 },
     [LT_bb6f7dc51b] = { 4, 8, LO_bb6f7dc51b, 1 },
     [LT_bc67574ba2] = { 12, 12, LO_bc67574ba2, 3 },
     [LT_bcb2952ac4] = { 8, 8, LO_bcb2952ac4, 1 },
+    [LT_bcbd83d856] = { 64, 64, LO_bcbd83d856, 17 },
     [LT_bcd70e1a09] = { 40, 72, LO_bcd70e1a09, 9 },
     [LT_bce403cbcd] = { 7200, 8160, LO_bce403cbcd, 1 },
     [LT_bcf77ee2b0] = { 4, 4, LO_bcf77ee2b0, 1 },
@@ -7121,13 +7194,14 @@ const LiftType gLiftTypes[] = {
     [LT_c1e83e0d44] = { 60, 72, LO_c1e83e0d44, 3 },
     [LT_c276d65467] = { 28, 28, LO_c276d65467, 1 },
     [LT_c31776bbff] = { 6, 20, LO_c31776bbff, 2 },
+    [LT_c35c762904] = { 32, 32, LO_c35c762904, 4 },
     [LT_c3626c3668] = { 12584, 15656, LO_c3626c3668, 341 },
     [LT_c374ce6396] = { 4, 8, LO_c374ce6396, 1 },
     [LT_c379ad1174] = { 16, 24, LO_c379ad1174, 3 },
     [LT_c3ca737d0a] = { 6456, 6464, LO_c3ca737d0a, 7 },
     [LT_c4fc2e404a] = { 4, 8, LO_c4fc2e404a, 1 },
+    [LT_c523a364c4] = { 412, 464, LO_c523a364c4, 34 },
     [LT_c5a028f94d] = { 10, 10, LO_c5a028f94d, 2 },
-    [LT_c5f717c12c] = { 856, 864, LO_c5f717c12c, 6 },
     [LT_c5f903f705] = { 4, 8, LO_c5f903f705, 1 },
     [LT_c697250d8b] = { 12, 16, LO_c697250d8b, 5 },
     [LT_c713e45287] = { 4, 8, LO_c713e45287, 1 },
@@ -7144,22 +7218,25 @@ const LiftType gLiftTypes[] = {
     [LT_cac6baa49e] = { 24, 24, LO_cac6baa49e, 1 },
     [LT_cad5bed40b] = { 4, 8, LO_cad5bed40b, 1 },
     [LT_cc10280f3a] = { 152, 160, LO_cc10280f3a, 4 },
-    [LT_cc1608f5ad] = { 12, 12, LO_cc1608f5ad, 1 },
+    [LT_cc1608f5ad] = { 12, 12, LO_cc1608f5ad, 2 },
     [LT_ccad338763] = { 4, 8, LO_ccad338763, 1 },
     [LT_cd1a6fda81] = { 8, 16, LO_cd1a6fda81, 2 },
     [LT_cd5bda3861] = { 6, 6, LO_cd5bda3861, 1 },
     [LT_cd934ba231] = { 6, 6, LO_cd934ba231, 2 },
     [LT_cdf5c33445] = { 4, 8, LO_cdf5c33445, 1 },
     [LT_ce59154121] = { 52, 56, LO_ce59154121, 4 },
+    [LT_ce84920164] = { 5, 5, LO_ce84920164, 1 },
     [LT_cea65e6e2d] = { 12, 24, LO_cea65e6e2d, 3 },
     [LT_cedc9774bc] = { 68, 68, LO_cedc9774bc, 4 },
     [LT_cf21d7403c] = { 400, 584, LO_cf21d7403c, 32 },
     [LT_cf4d0754f7] = { 68, 84, LO_cf4d0754f7, 10 },
+    [LT_cfc36d5b2d] = { 640, 640, LO_cfc36d5b2d, 12 },
     [LT_d115413a2f] = { 4, 8, LO_d115413a2f, 1 },
     [LT_d163c340fa] = { 16, 16, LO_d163c340fa, 1 },
     [LT_d18be633b2] = { 8, 16, LO_d18be633b2, 2 },
     [LT_d2360bb9c6] = { 56, 56, LO_d2360bb9c6, 8 },
     [LT_d23fae64dd] = { 12, 12, LO_d23fae64dd, 3 },
+    [LT_d25259dc45] = { 36, 36, LO_d25259dc45, 3 },
     [LT_d2d6a5ef89] = { 56, 64, LO_d2d6a5ef89, 5 },
     [LT_d33aa544fc] = { 16, 32, LO_d33aa544fc, 9 },
     [LT_d378f0f293] = { 12, 16, LO_d378f0f293, 3 },
@@ -7180,6 +7257,7 @@ const LiftType gLiftTypes[] = {
     [LT_d7bb5e9d1f] = { 64, 64, LO_d7bb5e9d1f, 1 },
     [LT_d7fd88ada3] = { 292, 292, LO_d7fd88ada3, 14 },
     [LT_d88c96047e] = { 14, 14, LO_d88c96047e, 1 },
+    [LT_d8a5eb9125] = { 80, 80, LO_d8a5eb9125, 4 },
     [LT_d8d0971a2b] = { 8, 16, LO_d8d0971a2b, 2 },
     [LT_d98b40e361] = { 4, 8, LO_d98b40e361, 1 },
     [LT_d9db5ca0be] = { 68, 68, LO_d9db5ca0be, 1 },
@@ -7187,6 +7265,7 @@ const LiftType gLiftTypes[] = {
     [LT_da84552bb6] = { 100, 104, LO_da84552bb6, 4 },
     [LT_dab5859d94] = { 6, 6, LO_dab5859d94, 1 },
     [LT_dad360cc8b] = { 68, 68, LO_dad360cc8b, 1 },
+    [LT_daf190c521] = { 8, 16, LO_daf190c521, 2 },
     [LT_db240e4f8d] = { 96, 96, LO_db240e4f8d, 2 },
     [LT_db412410a4] = { 8, 8, LO_db412410a4, 1 },
     [LT_db683e9966] = { 4, 4, LO_db683e9966, 2 },
@@ -7208,10 +7287,12 @@ const LiftType gLiftTypes[] = {
     [LT_e14ecba0b5] = { 552, 608, LO_e14ecba0b5, 32 },
     [LT_e16f505855] = { 6, 6, LO_e16f505855, 1 },
     [LT_e201882a70] = { 60, 72, LO_e201882a70, 11 },
+    [LT_e21fec6d64] = { 4, 8, LO_e21fec6d64, 1 },
     [LT_e2764456c9] = { 4, 8, LO_e2764456c9, 1 },
     [LT_e29703554f] = { 8, 16, LO_e29703554f, 2 },
     [LT_e2eb5d1192] = { 388, 388, LO_e2eb5d1192, 2 },
     [LT_e35ddc43ed] = { 4, 4, LO_e35ddc43ed, 1 },
+    [LT_e389fe36a9] = { 4, 8, LO_e389fe36a9, 1 },
     [LT_e3b47e88b3] = { 8, 8, LO_e3b47e88b3, 2 },
     [LT_e3fbf36187] = { 4, 8, LO_e3fbf36187, 1 },
     [LT_e498d95f33] = { 4, 4, LO_e498d95f33, 1 },
@@ -7237,7 +7318,8 @@ const LiftType gLiftTypes[] = {
     [LT_e8b87615c5] = { 4, 8, LO_e8b87615c5, 1 },
     [LT_e8ff4bae40] = { 4, 8, LO_e8ff4bae40, 1 },
     [LT_e92a922293] = { 16, 16, LO_e92a922293, 3 },
-    [LT_e9c7420b56] = { 4, 8, LO_e9c7420b56, 1 },
+    [LT_e961f01dae] = { 148, 148, LO_e961f01dae, 12 },
+    [LT_ea048e0136] = { 512, 512, LO_ea048e0136, 1 },
     [LT_ea17db3315] = { 144, 144, LO_ea17db3315, 9 },
     [LT_ea486059dc] = { 8, 8, LO_ea486059dc, 2 },
     [LT_eb6dae53c0] = { 140, 144, LO_eb6dae53c0, 2 },
@@ -7248,8 +7330,8 @@ const LiftType gLiftTypes[] = {
     [LT_ec86493ce2] = { 12, 12, LO_ec86493ce2, 1 },
     [LT_ec8b813d33] = { 12, 24, LO_ec8b813d33, 3 },
     [LT_eca43d457a] = { 8, 16, LO_eca43d457a, 2 },
-    [LT_ecced1a402] = { 16, 32, LO_ecced1a402, 4 },
     [LT_ed274586c6] = { 4, 8, LO_ed274586c6, 1 },
+    [LT_edb13bd5e1] = { 124, 124, LO_edb13bd5e1, 6 },
     [LT_edda84d72d] = { 4, 8, LO_edda84d72d, 1 },
     [LT_ef4a8f8cbd] = { 11, 11, LO_ef4a8f8cbd, 2 },
     [LT_f04aa0317f] = { 782, 782, LO_f04aa0317f, 10 },
@@ -7265,9 +7347,11 @@ const LiftType gLiftTypes[] = {
     [LT_f2a3d6f776] = { 4, 8, LO_f2a3d6f776, 1 },
     [LT_f2b42fab60] = { 12, 24, LO_f2b42fab60, 3 },
     [LT_f2c3d92a77] = { 4, 8, LO_f2c3d92a77, 1 },
+    [LT_f31bd0885f] = { 64, 64, LO_f31bd0885f, 4 },
     [LT_f39d95e65e] = { 12, 12, LO_f39d95e65e, 3 },
     [LT_f4163bdb3f] = { 48, 56, LO_f4163bdb3f, 4 },
     [LT_f5219abede] = { 256, 328, LO_f5219abede, 68 },
+    [LT_f571650c3f] = { 32, 32, LO_f571650c3f, 3 },
     [LT_f5727cb371] = { 1248, 1248, LO_f5727cb371, 1 },
     [LT_f5901045b6] = { 8, 8, LO_f5901045b6, 1 },
     [LT_f5b8f24104] = { 4, 8, LO_f5b8f24104, 1 },
@@ -7292,6 +7376,7 @@ const LiftType gLiftTypes[] = {
     [LT_fbd3be8680] = { 8212, 8224, LO_fbd3be8680, 6 },
     [LT_fbf0f5f52e] = { 4, 8, LO_fbf0f5f52e, 1 },
     [LT_fc1d2a78b8] = { 28, 28, LO_fc1d2a78b8, 1 },
+    [LT_fc2c622704] = { 4, 8, LO_fc2c622704, 1 },
     [LT_fd16088f69] = { 120, 152, LO_fd16088f69, 22 },
     [LT_fe1d29febe] = { 4, 8, LO_fe1d29febe, 1 },
     [LT_fec008179f] = { 32, 32, LO_fec008179f, 1 },
@@ -7338,10 +7423,6 @@ const LiftOp gLiftOps[] = {
     { 4, 164, 248, 0, 2, 100, 104, LT_da84552bb6, 0, 0, 0, 0 }, // LT_02701d5d78
     { 0, 364, 456, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_02701d5d78
     { 0, 372, 464, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_02701d5d78
-    { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_0273ca44d5
-    { 1, 4, 8, 4, 1, 4, 8, LT_ecced1a402, 0, 0, 0, 0 }, // LT_0273ca44d5
-    { 1, 8, 16, 4, 1, 4, 8, LT_ecced1a402, 0, 0, 0, 0 }, // LT_0273ca44d5
-    { 1, 12, 24, 4, 1, 4, 8, LT_0273ca44d5, 0, 0, 0, 0 }, // LT_0273ca44d5
     { 1, 0, 0, 4, 1, 4, 8, LT_54440baaf0, 0, 0, 0, 0 }, // LT_027bd584df
     { 4, 4, 8, 0, 7, 8, 16, LT_4ed8b7051b, 0, 0, 0, 0 }, // LT_027bd584df
     { 0, 60, 120, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_027bd584df
@@ -7358,7 +7439,6 @@ const LiftOp gLiftOps[] = {
     { 1, 0, 0, 4, 1, 4, 8, LT_aeb30b5935, 0, 0, 0, 0 }, // LT_03b780d1df
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_0495e8ab8a
     { 0, 4, 4, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_0495e8ab8a
-    { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_04b212c19a
     { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_0565a93c2b
     { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_0565a93c2b
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_056e198fc6
@@ -7369,6 +7449,11 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_05fe846b8d
     { 0, 2, 2, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_05fe846b8d
     { 1, 0, 0, 4, 1, 4, 8, LT_b6982b5e26, 0, 0, 0, 0 }, // LT_06237f2f3b
+    { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_06482554c5
+    { 0, 1, 1, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_06482554c5
+    { 0, 5, 5, 1, 7, 1, 1, -1, 0, 0, 0, 0 }, // LT_06482554c5
+    { 0, 12, 12, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_06482554c5
+    { 0, 14, 14, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_06482554c5
     { 0, 0, 0, 4, 15, 4, 4, -1, 0, 0, 0, 0 }, // LT_06569c827d
     { 1, 0, 0, 4, 1, 4, 8, LT_81ec2b51be, 0, 0, 0, 0 }, // LT_0669d7958b
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_0690fb0d31
@@ -7387,6 +7472,7 @@ const LiftOp gLiftOps[] = {
     { 1, 620, 680, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_06d24825e7
     { 1, 624, 688, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_06d24825e7
     { 0, 628, 696, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_06d24825e7
+    { 1, 0, 0, 4, 1, 4, 8, LT_cfc36d5b2d, 0, 0, 0, 0 }, // LT_071307c54c
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_071b349b87
     { 1, 8, 8, 4, 1, 4, 8, LT_5f6d671168, 0, 0, 0, 0 }, // LT_071b349b87
     { 1, 12, 16, 4, 1, 4, 8, LT_5f6d671168, 0, 0, 0, 0 }, // LT_071b349b87
@@ -7411,9 +7497,6 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_08d7a62446
     { 0, 2, 2, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_08d7a62446
     { 1, 0, 0, 4, 1, 4, 8, LT_06d24825e7, 0, 0, 0, 0 }, // LT_0919e9bc24
-    { 1, 0, 0, 4, 2, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_0924ba421a
-    { 0, 8, 16, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_0924ba421a
-    { 0, 20, 28, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_0924ba421a
     { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_0982d074ad
     { 1, 0, 0, 4, 1, 4, 8, LT_cf21d7403c, 0, 0, 0, 0 }, // LT_098a3861d7
     { 0, 0, 0, 1, 20, 1, 1, -1, 0, 0, 0, 0 }, // LT_09a4b78e8f
@@ -7451,11 +7534,8 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 4, 10, 4, 4, -1, 0, 0, 0, 0 }, // LT_0fcee809be
     { 0, 40, 40, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_0fcee809be
     { 0, 44, 44, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_0fcee809be
-    { 1, 0, 0, 4, 1, 4, 8, LT_e1403da51e, 0, 0, 0, 0 }, // LT_10126a68e4
-    { 0, 4, 8, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_10126a68e4
-    { 1, 12, 16, 4, 1, 4, 8, LT_00cbf98f79, 0, 0, 0, 0 }, // LT_10126a68e4
-    { 0, 16, 24, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_10126a68e4
-    { 1, 20, 32, 4, 1, 4, 8, LT_00cbf98f79, 0, 0, 0, 0 }, // LT_10126a68e4
+    { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_0fe2eef0f7
+    { 0, 4, 4, 1, 104, 1, 1, -1, 0, 0, 0, 0 }, // LT_0fe2eef0f7
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_1076fae850
     { 0, 4, 4, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_1076fae850
     { 1, 0, 0, 4, 1, 4, 8, LT_06975ffd7e, 0, 0, 0, 0 }, // LT_10a101f12b
@@ -7541,43 +7621,13 @@ const LiftOp gLiftOps[] = {
     { 0, 32, 32, 2, 8, 2, 2, -1, 0, 0, 0, 0 }, // LT_16bdf2d826
     { 0, 0, 0, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_1712bdf0c3
     { 0, 2, 2, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_1712bdf0c3
+    { 1, 0, 0, 4, 2, 4, 8, LT_6b5dfa1474, 0, 0, 0, 0 }, // LT_17bf06d103
+    { 0, 8, 16, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_17bf06d103
+    { 0, 16, 24, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_17bf06d103
+    { 0, 20, 28, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_17bf06d103
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_18337a63ce
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_194153c5a8
     { 0, 4, 4, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_194153c5a8
-    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 4, 8, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 8, 16, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 12, 24, 4, 1, 4, 8, LT_9d8ff6cc3f, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 16, 32, 4, 1, 4, 8, LT_dbb070a80f, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 3, 20, 40, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 24, 48, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 28, 52, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 30, 54, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 36, 60, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 60, 84, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 64, 88, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 68, 96, 4, 1, 4, 8, LT_290bd8f7b0, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 72, 104, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 80, 112, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 82, 114, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 84, 120, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 88, 128, 4, 1, 4, 8, LT_e830b7c224, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 92, 136, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 4, 96, 144, 0, 4, 16, 16, LT_ae608e9de0, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 160, 208, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 164, 212, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 168, 216, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 170, 218, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 172, 220, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 184, 232, 1, 36, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 220, 268, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 232, 280, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 236, 284, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 248, 296, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 252, 300, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 264, 312, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 1, 360, 408, 4, 1, 4, 8, LT_54440baaf0, 0, 0, 0, 0 }, // LT_1a5f327b92
-    { 0, 364, 416, 1, 48, 1, 1, -1, 0, 0, 0, 0 }, // LT_1a5f327b92
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_1b04027595
     { 0, 8, 8, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_1b04027595
     { 0, 9, 9, 1, 7, 1, 1, -1, 0, 0, 0, 0 }, // LT_1b04027595
@@ -7684,9 +7734,26 @@ const LiftOp gLiftOps[] = {
     { 1, 0, 0, 4, 2, 4, 8, -1, 0, 0, 0, 0 }, // LT_23be7dfc2a
     { 0, 0, 0, 4, 5, 4, 4, -1, 0, 0, 0, 0 }, // LT_242af30b6b
     { 1, 0, 0, 4, 1, 4, 8, LT_290568a3b9, 0, 0, 0, 0 }, // LT_25aa6c1da6
+    { 0, 0, 0, 1, 2501, 1, 1, -1, 0, 0, 0, 0 }, // LT_25f2eb92cc
     { 0, 0, 0, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_260c45df39
     { 1, 8, 8, 4, 1, 4, 8, LT_4541d26c98, 0, 0, 0, 0 }, // LT_260c45df39
     { 1, 0, 0, 4, 1, 4, 8, LT_502feb84ba, 0, 0, 0, 0 }, // LT_26203fc75e
+    { 0, 0, 0, 1, 19, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 19, 19, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 4, 24, 24, 0, 6, 88, 88, LT_b96efb3c52, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 552, 552, 1, 533, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1085, 1085, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1089, 1089, 1, 10, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1099, 1099, 1, 11, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1110, 1110, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1118, 1118, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1124, 1124, 2, 16, 2, 2, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1156, 1156, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1160, 1160, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1162, 1162, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1164, 1164, 1, 16, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1180, 1180, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_268ed38103
+    { 0, 1184, 1184, 1, 64, 1, 1, -1, 0, 0, 0, 0 }, // LT_268ed38103
     { 1, 0, 0, 4, 1, 4, 8, LT_56f894d745, 0, 0, 0, 0 }, // LT_26fe188021
     { 1, 4, 8, 4, 1, 4, 8, LT_fa8b9748c6, 0, 0, 0, 0 }, // LT_26fe188021
     { 1, 8, 16, 4, 1, 4, 8, LT_d115413a2f, 0, 0, 0, 0 }, // LT_26fe188021
@@ -7826,7 +7893,7 @@ const LiftOp gLiftOps[] = {
     { 0, 18, 22, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_2e765e2067
     { 0, 0, 0, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_2e80dee70b
     { 0, 0, 0, 4, 9, 4, 4, -1, 0, 0, 0, 0 }, // LT_2ee0970c88
-    { 4, 0, 0, 0, 16, 32, 32, LT_68a716a2a7, 0, 0, 0, 0 }, // LT_2f0a78a396
+    { 1, 0, 0, 4, 1, 4, 8, LT_4303fedf38, 0, 0, 0, 0 }, // LT_2f5f3dfcf4
     { 1, 0, 0, 4, 1, 4, 8, LT_2f8fd5bb3e, 0, 0, 0, 0 }, // LT_2f8fd5bb3e
     { 0, 4, 8, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_2f8fd5bb3e
     { 1, 8, 16, 4, 1, 4, 8, LT_8d7b5c8acc, 0, 0, 0, 0 }, // LT_2f8fd5bb3e
@@ -7889,8 +7956,6 @@ const LiftOp gLiftOps[] = {
     { 0, 28, 36, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_333e53ec0e
     { 1, 0, 0, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_34f7ae88f1
     { 1, 0, 0, 4, 1, 4, 8, LT_bcd70e1a09, 0, 0, 0, 0 }, // LT_34fef50752
-    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_35722c0f14
-    { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_35722c0f14
     { 0, 0, 0, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_361bd40c72
     { 0, 0, 0, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_37348755b3
     { 0, 8, 8, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_37348755b3
@@ -7912,11 +7977,28 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_3900a3f664
     { 0, 8, 8, 1, 136, 1, 1, -1, 0, 0, 0, 0 }, // LT_3900a3f664
     { 1, 144, 144, 4, 1, 4, 8, LT_1394f86942, 0, 0, 0, 0 }, // LT_3900a3f664
+    { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_3901e59027
+    { 0, 2, 2, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_3901e59027
+    { 0, 12, 12, 4, 7, 4, 4, -1, 0, 0, 0, 0 }, // LT_3901e59027
+    { 4, 40, 40, 0, 2, 64, 64, LT_bcbd83d856, 0, 0, 0, 0 }, // LT_3901e59027
+    { 1, 0, 0, 4, 1, 4, 8, LT_e1403da51e, 0, 0, 0, 0 }, // LT_392ce63c65
+    { 0, 4, 8, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_392ce63c65
+    { 1, 12, 16, 4, 1, 4, 8, LT_00cbf98f79, 0, 0, 0, 0 }, // LT_392ce63c65
+    { 0, 16, 24, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_392ce63c65
+    { 1, 20, 32, 4, 1, 4, 8, LT_00cbf98f79, 0, 0, 0, 0 }, // LT_392ce63c65
     { 1, 0, 0, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_3998af4c90
     { 1, 4, 8, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_3998af4c90
     { 0, 0, 0, 2, 13, 2, 2, -1, 0, 0, 0, 0 }, // LT_3a2985fe98
+    { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_3a701e5e13
+    { 0, 4, 4, 4, 19, 4, 4, -1, 0, 0, 0, 0 }, // LT_3a701e5e13
     { 1, 0, 0, 4, 1, 4, 8, LT_37348755b3, 0, 0, 0, 0 }, // LT_3a7e88696e
     { 1, 0, 0, 4, 1, 4, 8, LT_fd16088f69, 0, 0, 0, 0 }, // LT_3b78212892
+    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_3b82379467
+    { 0, 4, 4, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_3b82379467
+    { 0, 0, 0, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_3bbedc51d5
+    { 0, 3, 3, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_3bbedc51d5
+    { 0, 8, 8, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_3bbedc51d5
+    { 4, 18, 18, 0, 12, 24, 24, LT_06482554c5, 0, 0, 0, 0 }, // LT_3bbedc51d5
     { 1, 0, 0, 4, 1, 4, 8, LT_2f8fd5bb3e, 0, 0, 0, 0 }, // LT_3c9af0f90f
     { 1, 4, 8, 4, 1, 4, 8, LT_2f8fd5bb3e, 0, 0, 0, 0 }, // LT_3c9af0f90f
     { 0, 8, 16, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_3c9af0f90f
@@ -7983,7 +8065,7 @@ const LiftOp gLiftOps[] = {
     { 0, 252, 300, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 264, 312, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 360, 408, 1, 364, 1, 1, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 724, 776, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 724, 776, 4, 1, 4, 8, LT_803841bf9f, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 4, 728, 784, 0, 2, 368, 416, LT_78f5893da7, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 1464, 1616, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 1468, 1620, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
@@ -8004,13 +8086,13 @@ const LiftOp gLiftOps[] = {
     { 0, 1628, 1816, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 1630, 1818, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 1634, 1822, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1636, 1824, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1640, 1832, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1644, 1840, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1648, 1848, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1652, 1856, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1656, 1864, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
-    { 1, 1660, 1872, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1636, 1824, 4, 1, 4, 8, LT_7f78699b75, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1640, 1832, 4, 1, 4, 8, LT_c35c762904, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1644, 1840, 4, 1, 4, 8, LT_920423f5f4, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1648, 1848, 4, 1, 4, 8, LT_268ed38103, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1652, 1856, 4, 1, 4, 8, LT_b96efb3c52, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1656, 1864, 4, 1, 4, 8, LT_f571650c3f, 0, 0, 0, 0 }, // LT_40d44fb54f
+    { 1, 1660, 1872, 4, 1, 4, 8, LT_9c8bb039a1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 0, 1664, 1880, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 1, 1668, 1888, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_40d44fb54f
     { 1, 1672, 1896, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_40d44fb54f
@@ -8056,6 +8138,12 @@ const LiftOp gLiftOps[] = {
     { 0, 34, 38, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_41cbb13026
     { 0, 36, 40, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_41cbb13026
     { 1, 0, 0, 4, 1, 4, 8, LT_292fc1defe, 0, 0, 0, 0 }, // LT_42a5d2652f
+    { 4, 0, 0, 0, 2, 1248, 1248, LT_268ed38103, 0, 0, 0, 0 }, // LT_4303fedf38
+    { 0, 2496, 2496, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_4303fedf38
+    { 0, 2504, 2504, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_4303fedf38
+    { 1, 2516, 2520, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_4303fedf38
+    { 1, 2520, 2528, 4, 1, 4, 8, LT_0fe2eef0f7, 0, 0, 0, 0 }, // LT_4303fedf38
+    { 0, 0, 0, 4, 8, 4, 4, -1, 0, 0, 0, 0 }, // LT_4384281cf7
     { 0, 0, 0, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_43ff592cfc
     { 1, 0, 0, 4, 1, 4, 8, LT_0cae1fa2f7, 0, 0, 0, 0 }, // LT_44ae165dfc
     { 0, 4, 8, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_44ae165dfc
@@ -8073,6 +8161,7 @@ const LiftOp gLiftOps[] = {
     { 1, 24, 32, 4, 1, 4, 8, LT_4541d26c98, 0, 0, 0, 0 }, // LT_4541d26c98
     { 2, 28, 40, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_4541d26c98
     { 1, 32, 48, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_4541d26c98
+    { 0, 0, 0, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_45b383d515
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_467b289581
     { 1, 8, 8, 4, 1, 4, 8, LT_44dee5c299, 0, 0, 0, 0 }, // LT_467b289581
     { 1, 12, 16, 4, 1, 4, 8, LT_e29703554f, 0, 0, 0, 0 }, // LT_467b289581
@@ -8082,41 +8171,42 @@ const LiftOp gLiftOps[] = {
     { 1, 12, 16, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_477f34a628
     { 1, 16, 24, 4, 1, 4, 8, LT_0e48eaf551, 0, 0, 0, 0 }, // LT_477f34a628
     { 4, 20, 32, 0, 16, 448, 448, LT_28d264d994, 0, 0, 0, 0 }, // LT_477f34a628
-    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 4, 8, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 8, 16, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 12, 24, 4, 1, 4, 8, LT_9d8ff6cc3f, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 16, 32, 4, 1, 4, 8, LT_dbb070a80f, 0, 0, 0, 0 }, // LT_488509d613
-    { 3, 20, 40, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 24, 48, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 28, 52, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 30, 54, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 36, 60, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 60, 84, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 64, 88, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 68, 96, 4, 1, 4, 8, LT_290bd8f7b0, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 72, 104, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 80, 112, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 82, 114, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 84, 120, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 88, 128, 4, 1, 4, 8, LT_e830b7c224, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 92, 136, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 4, 96, 144, 0, 4, 16, 16, LT_ae608e9de0, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 160, 208, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 164, 212, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 168, 216, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 170, 218, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 172, 220, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 184, 232, 1, 36, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 220, 268, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 232, 280, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 236, 284, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 248, 296, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 252, 300, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 264, 312, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 360, 408, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_488509d613
-    { 1, 364, 416, 4, 1, 4, 8, LT_a70a0a4b78, 0, 0, 0, 0 }, // LT_488509d613
-    { 0, 368, 424, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_488509d613
+    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 4, 8, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 8, 16, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 12, 24, 4, 1, 4, 8, LT_9d8ff6cc3f, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 16, 32, 4, 1, 4, 8, LT_dbb070a80f, 0, 0, 0, 0 }, // LT_47b33df301
+    { 3, 20, 40, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 24, 48, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 28, 52, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 30, 54, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 36, 60, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 60, 84, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 64, 88, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 68, 96, 4, 1, 4, 8, LT_290bd8f7b0, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 72, 104, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 80, 112, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 82, 114, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 84, 120, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 88, 128, 4, 1, 4, 8, LT_e830b7c224, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 92, 136, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 4, 96, 144, 0, 4, 16, 16, LT_ae608e9de0, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 160, 208, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 164, 212, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 168, 216, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 170, 218, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 172, 220, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 184, 232, 1, 36, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 220, 268, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 232, 280, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 236, 284, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 248, 296, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 252, 300, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 264, 312, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 360, 408, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 364, 416, 4, 1, 4, 8, LT_802d1f0422, 0, 0, 0, 0 }, // LT_47b33df301
+    { 0, 368, 424, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_47b33df301
+    { 1, 0, 0, 4, 1, 4, 8, LT_920423f5f4, 0, 0, 0, 0 }, // LT_49a5529102
     { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_4b4791d661
     { 0, 2, 2, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_4b4791d661
     { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_4b96348392
@@ -8221,7 +8311,6 @@ const LiftOp gLiftOps[] = {
     { 0, 340, 428, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_502feb84ba
     { 0, 352, 440, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_502feb84ba
     { 1, 448, 536, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_502feb84ba
-    { 1, 0, 0, 4, 1, 4, 8, LT_6de6e6853c, 0, 0, 0, 0 }, // LT_50c0663446
     { 0, 0, 0, 1, 32, 1, 1, -1, 0, 0, 0, 0 }, // LT_525669e967
     { 0, 32, 32, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_525669e967
     { 0, 34, 34, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_525669e967
@@ -8363,6 +8452,11 @@ const LiftOp gLiftOps[] = {
     { 0, 118, 138, 1, 29, 1, 1, -1, 0, 0, 0, 0 }, // LT_576fe791ed
     { 0, 147, 167, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_576fe791ed
     { 0, 153, 173, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_576fe791ed
+    { 0, 0, 0, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_577354cc69
+    { 0, 8, 8, 8, 1, 8, 8, -1, 0, 0, 0, 0 }, // LT_577354cc69
+    { 0, 16, 16, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_577354cc69
+    { 0, 24, 24, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_577354cc69
+    { 0, 26, 26, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_577354cc69
     { 0, 0, 0, 1, 28, 1, 1, -1, 0, 0, 0, 0 }, // LT_5773aaef7c
     { 0, 28, 28, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_5773aaef7c
     { 1, 0, 0, 4, 1, 4, 8, LT_4541d26c98, 0, 0, 0, 0 }, // LT_57c4da3b8c
@@ -8374,6 +8468,8 @@ const LiftOp gLiftOps[] = {
     { 4, 0, 0, 0, 2, 16, 16, LT_0eef76d0c8, 0, 0, 0, 0 }, // LT_57cbb58f8e
     { 0, 0, 0, 1, 32, 1, 1, -1, 0, 0, 0, 0 }, // LT_5891fd32f3
     { 1, 0, 0, 4, 1, 4, 8, LT_a502e782d0, 0, 0, 0, 0 }, // LT_5907263dac
+    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_59895bc850
+    { 0, 0, 0, 1, 128, 1, 1, -1, 0, 0, 0, 0 }, // LT_599b8b0d84
     { 1, 0, 0, 4, 1, 4, 8, LT_0e48eaf551, 0, 0, 0, 0 }, // LT_59ddf19e30
     { 0, 0, 0, 1, 1728, 1, 1, -1, 0, 0, 0, 0 }, // LT_59f3d3d955
     { 4, 0, 0, 0, 4, 1728, 1728, LT_59f3d3d955, 0, 0, 0, 0 }, // LT_5b227c9983
@@ -8414,7 +8510,6 @@ const LiftOp gLiftOps[] = {
     { 0, 88, 152, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_5b5a04aee4
     { 3, 92, 160, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_5b5a04aee4
     { 1, 96, 168, 4, 1, 4, 8, LT_bf2b6584bc, 0, 0, 0, 0 }, // LT_5b5a04aee4
-    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_5c1deefa03
     { 5, 0, 0, 1, 1, 1, 1, -1, 0, 0, 1, 0 }, // LT_5d216d698b
     { 5, 0, 0, 1, 1, 1, 1, -1, 1, 1, 1, 0 }, // LT_5d216d698b
     { 5, 0, 0, 1, 1, 1, 1, -1, 2, 2, 1, 0 }, // LT_5d216d698b
@@ -8469,6 +8564,9 @@ const LiftOp gLiftOps[] = {
     { 5, 224, 368, 1, 1, 1, 1, -1, 6, 6, 2, 0 }, // LT_5d216d698b
     { 0, 228, 372, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_5d216d698b
     { 0, 236, 380, 1, 20, 1, 1, -1, 0, 0, 0, 0 }, // LT_5d216d698b
+    { 0, 0, 0, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_5d54600fd5
+    { 0, 24, 24, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_5d54600fd5
+    { 0, 28, 28, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_5d54600fd5
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_5d91dfe966
     { 0, 4, 4, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_5d91dfe966
     { 0, 5, 5, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_5d91dfe966
@@ -8477,6 +8575,7 @@ const LiftOp gLiftOps[] = {
     { 1, 0, 0, 4, 1, 4, 8, LT_4b4791d661, 0, 0, 0, 0 }, // LT_5dc2be15a8
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_5df2e693db
     { 0, 4, 4, 1, 168, 1, 1, -1, 0, 0, 0, 0 }, // LT_5df2e693db
+    { 4, 0, 0, 0, 16, 5, 5, LT_9c8bb039a1, 0, 0, 0, 0 }, // LT_5e19a72005
     { 0, 0, 0, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_5e4a418c94
     { 1, 0, 0, 4, 1, 4, 8, LT_847c1672af, 0, 0, 0, 0 }, // LT_5e50e4c8e9
     { 1, 4, 8, 4, 1, 4, 8, LT_847c1672af, 0, 0, 0, 0 }, // LT_5e50e4c8e9
@@ -8550,7 +8649,6 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_60097681d9
     { 1, 4, 8, 4, 3, 4, 8, LT_d8d0971a2b, 0, 0, 0, 0 }, // LT_60097681d9
     { 1, 0, 0, 4, 1, 4, 8, LT_7a1afdcbe4, 0, 0, 0, 0 }, // LT_609fa8b27b
-    { 0, 0, 0, 1, 2501, 1, 1, -1, 0, 0, 0, 0 }, // LT_61226e8810
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_616ef63a10
     { 1, 4, 8, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_616ef63a10
     { 1, 8, 16, 4, 1, 4, 8, LT_bef219855a, 0, 0, 0, 0 }, // LT_616ef63a10
@@ -8560,10 +8658,6 @@ const LiftOp gLiftOps[] = {
     { 0, 4, 8, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_6191423545
     { 1, 0, 0, 4, 1, 4, 8, LT_477f34a628, 0, 0, 0, 0 }, // LT_620a615831
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_62e5c51114
-    { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_62fa502547
-    { 0, 4, 4, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_62fa502547
-    { 0, 8, 8, 4, 10, 4, 4, -1, 0, 0, 0, 0 }, // LT_62fa502547
-    { 4, 48, 48, 0, 2, 16, 16, LT_e92a922293, 0, 0, 0, 0 }, // LT_62fa502547
     { 0, 0, 0, 1, 40, 1, 1, -1, 0, 0, 0, 0 }, // LT_63b1b07fc4
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_63ba0b9b85
     { 0, 0, 0, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_63c2adaeed
@@ -8612,7 +8706,7 @@ const LiftOp gLiftOps[] = {
     { 0, 252, 300, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_660b81e9fa
     { 0, 264, 312, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_660b81e9fa
     { 0, 360, 408, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_660b81e9fa
-    { 1, 0, 0, 4, 1, 4, 8, LT_c5f717c12c, 0, 0, 0, 0 }, // LT_661f410609
+    { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_66457e2611
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_67ad660147
     { 0, 0, 0, 4, 16, 4, 4, -1, 0, 0, 0, 0 }, // LT_67cfe0fe54
     { 1, 64, 64, 4, 1, 4, 8, LT_5f6d671168, 0, 0, 0, 0 }, // LT_67cfe0fe54
@@ -8622,16 +8716,13 @@ const LiftOp gLiftOps[] = {
     { 0, 6, 6, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_68932774e4
     { 0, 10, 10, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_68932774e4
     { 0, 0, 0, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_689505bb3b
-    { 0, 0, 0, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_68a716a2a7
-    { 0, 24, 24, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_68a716a2a7
-    { 0, 28, 28, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_68a716a2a7
+    { 1, 0, 0, 4, 1, 4, 8, LT_c523a364c4, 0, 0, 0, 0 }, // LT_6a69c29124
     { 0, 0, 0, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_6a774c3126
     { 0, 10, 10, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_6a774c3126
     { 0, 18, 18, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_6a774c3126
     { 1, 20, 24, 4, 1, 4, 8, LT_bef219855a, 0, 0, 0, 0 }, // LT_6a774c3126
     { 4, 24, 32, 0, 16, 24, 24, LT_f7c551c6e4, 0, 0, 0, 0 }, // LT_6a774c3126
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_6b4ac1e8ed
-    { 1, 0, 0, 4, 1, 4, 8, LT_e65831aa25, 0, 0, 0, 0 }, // LT_6b531f0953
     { 0, 0, 0, 2, 10, 2, 2, -1, 0, 0, 0, 0 }, // LT_6b5dfa1474
     { 0, 20, 20, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_6b5dfa1474
     { 1, 32, 32, 4, 1, 4, 8, LT_1712bdf0c3, 0, 0, 0, 0 }, // LT_6b5dfa1474
@@ -8681,6 +8772,10 @@ const LiftOp gLiftOps[] = {
     { 0, 4296, 5032, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_6b75adf222
     { 0, 4312, 5048, 1, 128, 1, 1, -1, 0, 0, 0, 0 }, // LT_6b75adf222
     { 0, 4440, 5176, 4, 23, 4, 4, -1, 0, 0, 0, 0 }, // LT_6b75adf222
+    { 1, 0, 0, 4, 1, 4, 8, LT_edb13bd5e1, 0, 0, 0, 0 }, // LT_6b87c55f10
+    { 0, 0, 0, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_6bb55dbd28
+    { 0, 12, 12, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_6bb55dbd28
+    { 0, 14, 14, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_6bb55dbd28
     { 5, 0, 0, 1, 1, 1, 1, -1, 0, 0, 1, 0 }, // LT_6bde331b91
     { 5, 0, 0, 1, 1, 1, 1, -1, 1, 1, 1, 0 }, // LT_6bde331b91
     { 5, 0, 0, 1, 1, 1, 1, -1, 2, 2, 1, 0 }, // LT_6bde331b91
@@ -8872,8 +8967,6 @@ const LiftOp gLiftOps[] = {
     { 0, 1, 1, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_765f8fd661
     { 0, 4, 4, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_765f8fd661
     { 0, 0, 0, 4, 312, 4, 4, -1, 0, 0, 0, 0 }, // LT_766268f9d3
-    { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_76a472a794
-    { 0, 4, 4, 4, 19, 4, 4, -1, 0, 0, 0, 0 }, // LT_76a472a794
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_76d7c826c7
     { 1, 8, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_76d7c826c7
     { 1, 12, 16, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_76d7c826c7
@@ -8969,7 +9062,16 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_7eada54fbc
     { 1, 4, 8, 4, 1, 4, 8, LT_7a7c5e1acf, 0, 0, 0, 0 }, // LT_7eada54fbc
     { 1, 0, 0, 4, 1, 4, 8, LT_fb384fb57e, 0, 0, 0, 0 }, // LT_7ecb2b8100
+    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_7f78699b75
+    { 0, 4, 4, 4, 8, 4, 4, -1, 0, 0, 0, 0 }, // LT_7f78699b75
+    { 0, 36, 36, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_7f78699b75
     { 0, 0, 0, 4, 15, 4, 4, -1, 0, 0, 0, 0 }, // LT_7fe7556556
+    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_802d1f0422
+    { 0, 4, 4, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_802d1f0422
+    { 0, 6, 6, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_802d1f0422
+    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_803841bf9f
+    { 0, 4, 4, 1, 7, 1, 1, -1, 0, 0, 0, 0 }, // LT_803841bf9f
+    { 0, 11, 11, 1, 9, 1, 1, -1, 0, 0, 0, 0 }, // LT_803841bf9f
     { 1, 0, 0, 4, 1, 4, 8, LT_d33aa544fc, 0, 0, 0, 0 }, // LT_805aadcb33
     { 0, 4, 8, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_805aadcb33
     { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_80b935d8c3
@@ -9068,12 +9170,12 @@ const LiftOp gLiftOps[] = {
     { 0, 2504, 2504, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_8a9ad77b84
     { 1, 2516, 2520, 4, 1, 4, 8, LT_bec7b60e3e, 0, 0, 0, 0 }, // LT_8a9ad77b84
     { 1, 2520, 2528, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_8a9ad77b84
-    { 0, 0, 0, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_8aaf97795e
-    { 0, 12, 12, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_8aaf97795e
-    { 0, 18, 18, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_8aaf97795e
     { 0, 0, 0, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_8acd1c8206
     { 0, 6, 6, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_8acd1c8206
     { 1, 0, 0, 4, 1, 4, 8, LT_5e50e4c8e9, 0, 0, 0, 0 }, // LT_8b631c6a33
+    { 0, 0, 0, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_8b70d0b82c
+    { 0, 12, 12, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_8b70d0b82c
+    { 0, 18, 18, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_8b70d0b82c
     { 0, 0, 0, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_8c2da8f2b3
     { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_8cf256c201
     { 1, 4, 8, 4, 1, 4, 8, LT_8a9ad77b84, 0, 0, 0, 0 }, // LT_8cf256c201
@@ -9094,6 +9196,16 @@ const LiftOp gLiftOps[] = {
     { 1, 0, 0, 4, 1, 4, 8, LT_16972183cc, 0, 0, 0, 0 }, // LT_90579815f6
     { 1, 0, 0, 4, 1, 4, 8, LT_2e765e2067, 0, 0, 0, 0 }, // LT_90af16c8f9
     { 0, 0, 0, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_91078a9d99
+    { 0, 0, 0, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 5, 5, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 9, 9, 1, 10, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 19, 19, 1, 11, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 30, 30, 1, 8, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 38, 38, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 44, 44, 2, 16, 2, 2, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 76, 76, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 80, 80, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_920423f5f4
+    { 0, 82, 82, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_920423f5f4
     { 0, 0, 0, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_92eb36e77c
     { 5, 0, 0, 4, 1, 4, 4, -1, 0, 0, 1, 0 }, // LT_937e0c99ee
     { 5, 0, 0, 4, 1, 4, 4, -1, 1, 1, 1, 0 }, // LT_937e0c99ee
@@ -9145,6 +9257,7 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_946ebf1529
     { 4, 12, 12, 0, 6, 6, 6, LT_05fe846b8d, 0, 0, 0, 0 }, // LT_946ebf1529
     { 0, 48, 48, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_946ebf1529
+    { 1, 0, 0, 4, 1, 4, 8, LT_b70c44bab2, 0, 0, 0, 0 }, // LT_956f1e4357
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_96b5a485dc
     { 1, 8, 8, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_96b5a485dc
     { 0, 12, 16, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_96b5a485dc
@@ -9208,7 +9321,6 @@ const LiftOp gLiftOps[] = {
     { 0, 292, 440, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_9a9caee009
     { 0, 0, 0, 2, 7, 2, 2, -1, 0, 0, 0, 0 }, // LT_9ab6402227
     { 1, 0, 0, 4, 1, 4, 8, LT_21a6dc98c7, 0, 0, 0, 0 }, // LT_9b11176106
-    { 0, 0, 0, 4, 8, 4, 4, -1, 0, 0, 0, 0 }, // LT_9b60856983
     { 1, 0, 0, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_9b66eaddd6
     { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_9b66eaddd6
     { 0, 8, 16, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_9b66eaddd6
@@ -9255,7 +9367,9 @@ const LiftOp gLiftOps[] = {
     { 1, 20, 32, 4, 1, 4, 8, LT_5f6d671168, 0, 0, 0, 0 }, // LT_9c75ea41ea
     { 1, 24, 40, 4, 1, 4, 8, LT_ca0f445ba2, 0, 0, 0, 0 }, // LT_9c75ea41ea
     { 1, 28, 48, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_9c75ea41ea
+    { 0, 0, 0, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_9c8bb039a1
     { 0, 0, 0, 4, 5, 4, 4, -1, 0, 0, 0, 0 }, // LT_9cbaa44db9
+    { 1, 0, 0, 4, 1, 4, 8, LT_268ed38103, 0, 0, 0, 0 }, // LT_9ce67217f0
     { 1, 0, 0, 4, 1, 4, 8, LT_d4b334ab6d, 0, 0, 0, 0 }, // LT_9d6cb6e90e
     { 1, 0, 0, 4, 4, 4, 8, LT_5eb5ee0960, 0, 0, 0, 0 }, // LT_9d8ff6cc3f
     { 1, 16, 32, 4, 1, 4, 8, LT_9d8ff6cc3f, 0, 0, 0, 0 }, // LT_9d8ff6cc3f
@@ -9331,15 +9445,6 @@ const LiftOp gLiftOps[] = {
     { 1, 8, 16, 4, 1, 4, 8, LT_bcf77ee2b0, 0, 0, 0, 0 }, // LT_9f542355b0
     { 4, 0, 0, 0, 100, 12, 24, LT_cea65e6e2d, 0, 0, 0, 0 }, // LT_9fd3166c47
     { 0, 1200, 2400, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_9fd3166c47
-    { 1, 0, 0, 4, 1, 4, 8, LT_0273ca44d5, 0, 0, 0, 0 }, // LT_a0939da017
-    { 0, 0, 0, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 0, 10, 10, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 0, 16, 16, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 0, 28, 28, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 1, 32, 32, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 0, 36, 40, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 0, 48, 52, 1, 16, 1, 1, -1, 0, 0, 0, 0 }, // LT_a0a4ea593a
-    { 4, 64, 68, 0, 10, 80, 80, LT_76a472a794, 0, 0, 0, 0 }, // LT_a0a4ea593a
     { 1, 0, 0, 4, 1, 4, 8, LT_c7c756bdeb, 0, 0, 0, 0 }, // LT_a0ddc1f664
     { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_a12f664b96
     { 0, 1, 1, 1, 121, 1, 1, -1, 0, 0, 0, 0 }, // LT_a12f664b96
@@ -9405,11 +9510,26 @@ const LiftOp gLiftOps[] = {
     { 1, 28, 40, 4, 1, 4, 8, LT_5f6d671168, 0, 0, 0, 0 }, // LT_a611484322
     { 1, 32, 48, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_a611484322
     { 1, 36, 56, 4, 1, 4, 8, LT_a502e782d0, 0, 0, 0, 0 }, // LT_a611484322
-    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_a70a0a4b78
-    { 0, 4, 4, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_a70a0a4b78
-    { 0, 6, 6, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_a70a0a4b78
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_a739060eca
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_a7b63c1018
+    { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_a7f3fb8a98
+    { 0, 8, 8, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_a7f3fb8a98
+    { 0, 14, 14, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_a7f3fb8a98
+    { 0, 17, 17, 1, 7, 1, 1, -1, 0, 0, 0, 0 }, // LT_a7f3fb8a98
+    { 4, 0, 0, 0, 30, 640, 640, LT_cfc36d5b2d, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19200, 19200, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19204, 19204, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19208, 19208, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 4, 19212, 19212, 0, 2, 16, 16, LT_6bb55dbd28, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 4, 19244, 19244, 0, 2, 24, 24, LT_a8dc976d36, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 4, 19292, 19292, 0, 2, 6, 6, LT_45b383d515, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 4, 19304, 19304, 0, 3, 128, 128, LT_599b8b0d84, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19688, 19688, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19692, 19692, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19702, 19702, 1, 132, 1, 1, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19834, 19834, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19838, 19838, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a803e0937c
+    { 0, 19842, 19842, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_a803e0937c
     { 0, 0, 0, 1, 108, 1, 1, -1, 0, 0, 0, 0 }, // LT_a8aedf3ef1
     { 1, 108, 112, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_a8aedf3ef1
     { 1, 112, 120, 4, 1, 4, 8, LT_5b227c9983, 0, 0, 0, 0 }, // LT_a8aedf3ef1
@@ -9575,7 +9695,17 @@ const LiftOp gLiftOps[] = {
     { 0, 4, 4, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_a8b8f8c328
     { 0, 8, 8, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_a8b8f8c328
     { 1, 0, 0, 4, 1, 4, 8, LT_e4e01e755c, 0, 0, 0, 0 }, // LT_a8cf221527
-    { 1, 0, 0, 4, 1, 4, 8, LT_1a5f327b92, 0, 0, 0, 0 }, // LT_a958af7fec
+    { 0, 0, 0, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_a8dc976d36
+    { 0, 12, 12, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_a8dc976d36
+    { 0, 20, 20, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a8dc976d36
+    { 0, 0, 0, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 0, 10, 10, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 0, 16, 16, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 0, 28, 28, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 1, 32, 32, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 0, 36, 40, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 0, 48, 52, 1, 16, 1, 1, -1, 0, 0, 0, 0 }, // LT_a8e31d60b0
+    { 4, 64, 68, 0, 10, 80, 80, LT_3a701e5e13, 0, 0, 0, 0 }, // LT_a8e31d60b0
     { 1, 0, 0, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_a960eccbdb
     { 0, 4, 8, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_a960eccbdb
     { 0, 5, 9, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_a960eccbdb
@@ -9699,9 +9829,6 @@ const LiftOp gLiftOps[] = {
     { 0, 138, 178, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_b07b8abcd9
     { 0, 140, 180, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_b07b8abcd9
     { 1, 0, 0, 4, 1, 4, 8, LT_fb88d27b41, 0, 0, 0, 0 }, // LT_b0dd50fcc5
-    { 0, 0, 0, 2, 8, 2, 2, -1, 0, 0, 0, 0 }, // LT_b12225b8f2
-    { 0, 16, 16, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_b12225b8f2
-    { 0, 28, 28, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_b12225b8f2
     { 1, 0, 0, 4, 1, 4, 8, LT_6b6f414a6a, 0, 0, 0, 0 }, // LT_b1b722809c
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_b1cb33c9dc
     { 1, 8, 8, 4, 1, 4, 8, LT_1394f86942, 0, 0, 0, 0 }, // LT_b1cb33c9dc
@@ -9709,8 +9836,6 @@ const LiftOp gLiftOps[] = {
     { 1, 16, 24, 4, 1, 4, 8, LT_76d7c826c7, 0, 0, 0, 0 }, // LT_b1cb33c9dc
     { 1, 20, 32, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_b1cb33c9dc
     { 1, 24, 40, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_b1cb33c9dc
-    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_b23f7e76bc
-    { 0, 4, 4, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_b23f7e76bc
     { 1, 0, 0, 4, 3, 4, 8, LT_bec7b60e3e, 0, 0, 0, 0 }, // LT_b25677ee79
     { 0, 12, 24, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_b25677ee79
     { 4, 16, 28, 0, 8, 68, 68, LT_bec7b60e3e, 0, 0, 0, 0 }, // LT_b25677ee79
@@ -9816,6 +9941,12 @@ const LiftOp gLiftOps[] = {
     { 1, 12, 16, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_b69b2df9d3
     { 1, 16, 24, 4, 1, 4, 8, LT_0e48eaf551, 0, 0, 0, 0 }, // LT_b69b2df9d3
     { 4, 20, 32, 0, 16, 448, 448, LT_28d264d994, 0, 0, 0, 0 }, // LT_b69b2df9d3
+    { 0, 0, 0, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_b70c44bab2
+    { 0, 10, 10, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_b70c44bab2
+    { 0, 16, 16, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_b70c44bab2
+    { 1, 24, 24, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_b70c44bab2
+    { 0, 28, 32, 1, 28, 1, 1, -1, 0, 0, 0, 0 }, // LT_b70c44bab2
+    { 4, 56, 64, 0, 10, 80, 80, LT_d8a5eb9125, 0, 0, 0, 0 }, // LT_b70c44bab2
     { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_b75490ba17
     { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_b75490ba17
     { 0, 8, 16, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_b75490ba17
@@ -9854,6 +9985,17 @@ const LiftOp gLiftOps[] = {
     { 1, 2356, 3256, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_b94df5b6ef
     { 0, 2360, 3264, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_b94df5b6ef
     { 0, 2362, 3266, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_b94df5b6ef
+    { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 2, 2, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 6, 6, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 8, 8, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 12, 12, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 24, 24, 1, 9, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 33, 33, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 38, 38, 2, 7, 2, 2, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 52, 52, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 64, 64, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
+    { 0, 76, 76, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_b96efb3c52
     { 1, 0, 0, 4, 1, 4, 8, LT_00cbf98f79, 0, 0, 0, 0 }, // LT_b9c5654f6b
     { 0, 0, 0, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_b9e09e3e35
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_ba47f1fc16
@@ -9863,12 +10005,28 @@ const LiftOp gLiftOps[] = {
     { 1, 20, 32, 4, 1, 4, 8, LT_5f6d671168, 0, 0, 0, 0 }, // LT_ba47f1fc16
     { 1, 24, 40, 4, 1, 4, 8, LT_63cde18e77, 0, 0, 0, 0 }, // LT_ba47f1fc16
     { 1, 28, 48, 4, 2, 4, 8, -1, 0, 0, 0, 0 }, // LT_ba47f1fc16
-    { 0, 0, 0, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_bab80a8353
     { 1, 0, 0, 4, 1, 4, 8, LT_b5164e6cf6, 0, 0, 0, 0 }, // LT_bb6f7dc51b
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_bc67574ba2
     { 0, 8, 8, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_bc67574ba2
     { 0, 10, 10, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bc67574ba2
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcb2952ac4
+    { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 2, 2, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 6, 6, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 8, 8, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 10, 10, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 12, 12, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 14, 14, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 18, 18, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 22, 22, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 26, 26, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 30, 30, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 34, 34, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 38, 38, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 42, 42, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 46, 46, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 48, 48, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
+    { 0, 56, 56, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_bcbd83d856
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_bcd70e1a09
     { 1, 4, 8, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_bcd70e1a09
     { 1, 8, 16, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_bcd70e1a09
@@ -9997,6 +10155,10 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 4, 7, 4, 4, -1, 0, 0, 0, 0 }, // LT_c276d65467
     { 0, 0, 0, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_c31776bbff
     { 0, 2, 2, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_c31776bbff
+    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_c35c762904
+    { 0, 4, 4, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_c35c762904
+    { 0, 16, 16, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_c35c762904
+    { 0, 20, 20, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_c35c762904
     { 1, 0, 0, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_c3626c3668
     { 1, 4, 8, 4, 3, 4, 8, -1, 0, 0, 0, 0 }, // LT_c3626c3668
     { 0, 16, 32, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_c3626c3668
@@ -10350,14 +10512,42 @@ const LiftOp gLiftOps[] = {
     { 0, 54, 62, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_c3ca737d0a
     { 4, 56, 64, 0, 400, 16, 16, LT_2e80dee70b, 0, 0, 0, 0 }, // LT_c3ca737d0a
     { 1, 0, 0, 4, 1, 4, 8, LT_54440baaf0, 0, 0, 0, 0 }, // LT_c4fc2e404a
+    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 4, 8, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 8, 16, 4, 1, 4, 8, LT_2e208cc3a8, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 12, 24, 4, 1, 4, 8, LT_9d8ff6cc3f, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 16, 32, 4, 1, 4, 8, LT_dbb070a80f, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 3, 20, 40, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 24, 48, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 28, 52, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 30, 54, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 36, 60, 4, 6, 4, 4, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 60, 84, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 64, 88, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 68, 96, 4, 1, 4, 8, LT_290bd8f7b0, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 72, 104, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 80, 112, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 82, 114, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 84, 120, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 88, 128, 4, 1, 4, 8, LT_e830b7c224, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 92, 136, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 4, 96, 144, 0, 4, 16, 16, LT_ae608e9de0, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 160, 208, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 164, 212, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 168, 216, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 170, 218, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 172, 220, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 184, 232, 1, 36, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 220, 268, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 232, 280, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 236, 284, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 248, 296, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 252, 300, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 264, 312, 1, 96, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 1, 360, 408, 4, 1, 4, 8, LT_54440baaf0, 0, 0, 0, 0 }, // LT_c523a364c4
+    { 0, 364, 416, 1, 48, 1, 1, -1, 0, 0, 0, 0 }, // LT_c523a364c4
     { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_c5a028f94d
     { 0, 4, 4, 2, 3, 2, 2, -1, 0, 0, 0, 0 }, // LT_c5a028f94d
-    { 0, 0, 0, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_c5f717c12c
-    { 0, 10, 10, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_c5f717c12c
-    { 0, 16, 16, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_c5f717c12c
-    { 1, 24, 24, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_c5f717c12c
-    { 0, 28, 32, 1, 28, 1, 1, -1, 0, 0, 0, 0 }, // LT_c5f717c12c
-    { 4, 56, 64, 0, 10, 80, 80, LT_62fa502547, 0, 0, 0, 0 }, // LT_c5f717c12c
     { 1, 0, 0, 4, 1, 4, 8, LT_0f658d37bf, 0, 0, 0, 0 }, // LT_c5f903f705
     { 1, 0, 0, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_c697250d8b
     { 0, 4, 8, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_c697250d8b
@@ -10405,7 +10595,8 @@ const LiftOp gLiftOps[] = {
     { 1, 8, 8, 4, 1, 4, 8, LT_a502e782d0, 0, 0, 0, 0 }, // LT_cc10280f3a
     { 1, 12, 16, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_cc10280f3a
     { 0, 16, 24, 1, 136, 1, 1, -1, 0, 0, 0, 0 }, // LT_cc10280f3a
-    { 0, 0, 0, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_cc1608f5ad
+    { 4, 0, 0, 0, 2, 4, 4, LT_9c40b5d094, 0, 0, 0, 0 }, // LT_cc1608f5ad
+    { 0, 8, 8, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_cc1608f5ad
     { 1, 0, 0, 4, 1, 4, 8, LT_f26a57b5d0, 0, 0, 0, 0 }, // LT_ccad338763
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_cd1a6fda81
     { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_cd1a6fda81
@@ -10417,6 +10608,7 @@ const LiftOp gLiftOps[] = {
     { 0, 1, 1, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_ce59154121
     { 0, 4, 4, 4, 11, 4, 4, -1, 0, 0, 0, 0 }, // LT_ce59154121
     { 1, 48, 48, 4, 1, 4, 8, LT_4541d26c98, 0, 0, 0, 0 }, // LT_ce59154121
+    { 0, 0, 0, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_ce84920164
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_cea65e6e2d
     { 1, 4, 8, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_cea65e6e2d
     { 0, 8, 16, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_cea65e6e2d
@@ -10466,6 +10658,18 @@ const LiftOp gLiftOps[] = {
     { 2, 56, 60, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_cf4d0754f7
     { 2, 60, 68, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_cf4d0754f7
     { 2, 64, 76, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_cf4d0754f7
+    { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 4, 4, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 8, 8, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 4, 12, 12, 0, 2, 16, 16, LT_6bb55dbd28, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 4, 44, 44, 0, 2, 24, 24, LT_a8dc976d36, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 4, 92, 92, 0, 2, 6, 6, LT_45b383d515, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 4, 104, 104, 0, 3, 128, 128, LT_599b8b0d84, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 488, 488, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 492, 492, 2, 5, 2, 2, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 502, 502, 1, 132, 1, 1, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 634, 634, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
+    { 0, 638, 638, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_cfc36d5b2d
     { 1, 0, 0, 4, 1, 4, 8, LT_b3cef75426, 0, 0, 0, 0 }, // LT_d115413a2f
     { 0, 0, 0, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_d163c340fa
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_d18be633b2
@@ -10481,6 +10685,9 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_d23fae64dd
     { 0, 8, 8, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_d23fae64dd
     { 0, 10, 10, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_d23fae64dd
+    { 0, 0, 0, 2, 8, 2, 2, -1, 0, 0, 0, 0 }, // LT_d25259dc45
+    { 0, 16, 16, 2, 6, 2, 2, -1, 0, 0, 0, 0 }, // LT_d25259dc45
+    { 0, 28, 28, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_d25259dc45
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_d2d6a5ef89
     { 0, 4, 4, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_d2d6a5ef89
     { 1, 12, 16, 4, 1, 4, 8, LT_27fe476710, 0, 0, 0, 0 }, // LT_d2d6a5ef89
@@ -10573,6 +10780,10 @@ const LiftOp gLiftOps[] = {
     { 0, 268, 268, 4, 3, 4, 4, -1, 0, 0, 0, 0 }, // LT_d7fd88ada3
     { 0, 280, 280, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_d7fd88ada3
     { 0, 0, 0, 2, 7, 2, 2, -1, 0, 0, 0, 0 }, // LT_d88c96047e
+    { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_d8a5eb9125
+    { 0, 4, 4, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_d8a5eb9125
+    { 0, 8, 8, 4, 10, 4, 4, -1, 0, 0, 0, 0 }, // LT_d8a5eb9125
+    { 4, 48, 48, 0, 2, 16, 16, LT_e92a922293, 0, 0, 0, 0 }, // LT_d8a5eb9125
     { 1, 0, 0, 4, 1, 4, 8, LT_3e83333ca9, 0, 0, 0, 0 }, // LT_d8d0971a2b
     { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_d8d0971a2b
     { 1, 0, 0, 4, 1, 4, 8, LT_4d6d68ff29, 0, 0, 0, 0 }, // LT_d98b40e361
@@ -10588,6 +10799,8 @@ const LiftOp gLiftOps[] = {
     { 1, 96, 96, 4, 1, 4, 8, LT_575bdc2fda, 0, 0, 0, 0 }, // LT_da84552bb6
     { 0, 0, 0, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_dab5859d94
     { 0, 0, 0, 4, 17, 4, 4, -1, 0, 0, 0, 0 }, // LT_dad360cc8b
+    { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_daf190c521
+    { 1, 4, 8, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_daf190c521
     { 0, 0, 0, 1, 46, 1, 1, -1, 0, 0, 0, 0 }, // LT_db240e4f8d
     { 0, 46, 46, 1, 50, 1, 1, -1, 0, 0, 0, 0 }, // LT_db240e4f8d
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_db412410a4
@@ -10720,12 +10933,14 @@ const LiftOp gLiftOps[] = {
     { 0, 32, 32, 4, 5, 4, 4, -1, 0, 0, 0, 0 }, // LT_e201882a70
     { 1, 52, 56, 4, 1, 4, 8, LT_071b349b87, 0, 0, 0, 0 }, // LT_e201882a70
     { 1, 56, 64, 4, 1, 4, 8, LT_a250684933, 0, 0, 0, 0 }, // LT_e201882a70
+    { 1, 0, 0, 4, 1, 4, 8, LT_b96efb3c52, 0, 0, 0, 0 }, // LT_e21fec6d64
     { 1, 0, 0, 4, 1, 4, 8, LT_99c92487f7, 0, 0, 0, 0 }, // LT_e2764456c9
     { 1, 0, 0, 4, 1, 4, 8, LT_1ea86681eb, 0, 0, 0, 0 }, // LT_e29703554f
     { 1, 4, 8, 4, 1, 4, 8, LT_db683e9966, 0, 0, 0, 0 }, // LT_e29703554f
     { 4, 0, 0, 0, 32, 12, 12, LT_b0705e1c7d, 0, 0, 0, 0 }, // LT_e2eb5d1192
     { 0, 384, 384, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_e2eb5d1192
     { 0, 0, 0, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_e35ddc43ed
+    { 1, 0, 0, 4, 1, 4, 8, LT_25f2eb92cc, 0, 0, 0, 0 }, // LT_e389fe36a9
     { 0, 0, 0, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_e3b47e88b3
     { 0, 4, 4, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_e3b47e88b3
     { 1, 0, 0, 4, 1, 4, 8, LT_fb097b89b4, 0, 0, 0, 0 }, // LT_e3fbf36187
@@ -10790,7 +11005,19 @@ const LiftOp gLiftOps[] = {
     { 0, 0, 0, 2, 4, 2, 2, -1, 0, 0, 0, 0 }, // LT_e92a922293
     { 0, 8, 8, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_e92a922293
     { 0, 12, 12, 1, 4, 1, 1, -1, 0, 0, 0, 0 }, // LT_e92a922293
-    { 1, 0, 0, 4, 1, 4, 8, LT_61226e8810, 0, 0, 0, 0 }, // LT_e9c7420b56
+    { 0, 0, 0, 1, 53, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 53, 53, 1, 13, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 66, 66, 1, 50, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 116, 116, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 120, 120, 1, 5, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 125, 125, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 128, 128, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 132, 132, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 134, 134, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 138, 138, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 144, 144, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 0, 146, 146, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_e961f01dae
+    { 4, 0, 0, 0, 16, 32, 32, LT_5d54600fd5, 0, 0, 0, 0 }, // LT_ea048e0136
     { 0, 0, 0, 4, 7, 4, 4, -1, 0, 0, 0, 0 }, // LT_ea17db3315
     { 0, 28, 28, 1, 24, 1, 1, -1, 0, 0, 0, 0 }, // LT_ea17db3315
     { 0, 52, 52, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_ea17db3315
@@ -10830,11 +11057,13 @@ const LiftOp gLiftOps[] = {
     { 0, 8, 16, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_ec8b813d33
     { 0, 0, 0, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_eca43d457a
     { 1, 4, 8, 4, 1, 4, 8, LT_d8d0971a2b, 0, 0, 0, 0 }, // LT_eca43d457a
-    { 1, 0, 0, 4, 1, 4, 8, LT_ecced1a402, 0, 0, 0, 0 }, // LT_ecced1a402
-    { 1, 4, 8, 4, 1, 4, 8, LT_ecced1a402, 0, 0, 0, 0 }, // LT_ecced1a402
-    { 2, 8, 16, 4, 1, 4, 8, -1, 0, 0, 0, 0 }, // LT_ecced1a402
-    { 0, 12, 24, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_ecced1a402
     { 1, 0, 0, 4, 1, 4, 8, LT_d687fb5880, 0, 0, 0, 0 }, // LT_ed274586c6
+    { 4, 0, 0, 0, 4, 16, 16, LT_ae608e9de0, 0, 0, 0, 0 }, // LT_edb13bd5e1
+    { 0, 64, 64, 4, 12, 4, 4, -1, 0, 0, 0, 0 }, // LT_edb13bd5e1
+    { 0, 112, 112, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_edb13bd5e1
+    { 0, 116, 116, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_edb13bd5e1
+    { 0, 118, 118, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_edb13bd5e1
+    { 0, 122, 122, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_edb13bd5e1
     { 1, 0, 0, 4, 1, 4, 8, LT_6b75adf222, 0, 0, 0, 0 }, // LT_edda84d72d
     { 4, 0, 0, 0, 2, 4, 4, LT_9c40b5d094, 0, 0, 0, 0 }, // LT_ef4a8f8cbd
     { 0, 8, 8, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_ef4a8f8cbd
@@ -10876,6 +11105,10 @@ const LiftOp gLiftOps[] = {
     { 1, 4, 8, 4, 1, 4, 8, LT_217e75030c, 0, 0, 0, 0 }, // LT_f2b42fab60
     { 1, 8, 16, 4, 1, 4, 8, LT_b3cef75426, 0, 0, 0, 0 }, // LT_f2b42fab60
     { 1, 0, 0, 4, 1, 4, 8, LT_f84d68a088, 0, 0, 0, 0 }, // LT_f2c3d92a77
+    { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_f31bd0885f
+    { 0, 8, 8, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_f31bd0885f
+    { 4, 9, 9, 0, 13, 4, 4, LT_8879fda4fb, 0, 0, 0, 0 }, // LT_f31bd0885f
+    { 0, 61, 61, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_f31bd0885f
     { 0, 0, 0, 1, 1, 1, 1, -1, 0, 0, 0, 0 }, // LT_f39d95e65e
     { 0, 1, 1, 1, 3, 1, 1, -1, 0, 0, 0, 0 }, // LT_f39d95e65e
     { 0, 4, 4, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_f39d95e65e
@@ -10951,6 +11184,9 @@ const LiftOp gLiftOps[] = {
     { 0, 232, 304, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_f5219abede
     { 0, 234, 306, 1, 6, 1, 1, -1, 0, 0, 0, 0 }, // LT_f5219abede
     { 0, 240, 312, 1, 16, 1, 1, -1, 0, 0, 0, 0 }, // LT_f5219abede
+    { 0, 0, 0, 4, 4, 4, 4, -1, 0, 0, 0, 0 }, // LT_f571650c3f
+    { 0, 16, 16, 2, 2, 2, 2, -1, 0, 0, 0, 0 }, // LT_f571650c3f
+    { 0, 20, 20, 1, 12, 1, 1, -1, 0, 0, 0, 0 }, // LT_f571650c3f
     { 0, 0, 0, 1, 1248, 1, 1, -1, 0, 0, 0, 0 }, // LT_f5727cb371
     { 0, 0, 0, 4, 2, 4, 4, -1, 0, 0, 0, 0 }, // LT_f5901045b6
     { 1, 0, 0, 4, 1, 4, 8, LT_0f7d261066, 0, 0, 0, 0 }, // LT_f5b8f24104
@@ -11409,9 +11645,10 @@ const LiftOp gLiftOps[] = {
     { 0, 8, 8, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_fbd3be8680
     { 1, 12, 16, 4, 1, 4, 8, LT_e92a922293, 0, 0, 0, 0 }, // LT_fbd3be8680
     { 1, 16, 24, 4, 1, 4, 8, LT_0e48eaf551, 0, 0, 0, 0 }, // LT_fbd3be8680
-    { 4, 20, 32, 0, 16, 512, 512, LT_2f0a78a396, 0, 0, 0, 0 }, // LT_fbd3be8680
+    { 4, 20, 32, 0, 16, 512, 512, LT_ea048e0136, 0, 0, 0, 0 }, // LT_fbd3be8680
     { 1, 0, 0, 4, 1, 4, 8, LT_b94df5b6ef, 0, 0, 0, 0 }, // LT_fbf0f5f52e
     { 0, 0, 0, 4, 7, 4, 4, -1, 0, 0, 0, 0 }, // LT_fc1d2a78b8
+    { 1, 0, 0, 4, 1, 4, 8, LT_e961f01dae, 0, 0, 0, 0 }, // LT_fc2c622704
     { 0, 0, 0, 1, 2, 1, 1, -1, 0, 0, 0, 0 }, // LT_fd16088f69
     { 0, 2, 2, 2, 1, 2, 2, -1, 0, 0, 0, 0 }, // LT_fd16088f69
     { 0, 4, 4, 4, 1, 4, 4, -1, 0, 0, 0, 0 }, // LT_fd16088f69
@@ -11475,9 +11712,9 @@ const LiftSym gLiftSyms[] = {
     { 0x80087E50, 0x1000, 1024, LT_adfec5772a, 0, 0, 0x88A50, D_80087E50 }, // D_80087E50
     { 0x80088E50, 0x4000, 4096, LT_adfec5772a, 0, 0, 0x89A50, D_80088E50 }, // D_80088E50
     { 0x8008CE50, 0x810, 1032, LT_00cbf98f79, 0, 0, 0x8DA50, D_8008CE50 }, // D_8008CE50
-    { 0x8008D660, 0x1F0, 496, LT_1ea86681eb, 0, 0, 0x8E260, D_8008D660 }, // D_8008D660
-    { 0x8008D850, 0x690, 840, LT_00cbf98f79, 0, 0, 0x8E450, D_8008D850 }, // D_8008D850
-    { 0x8008DEE0, 0x690, 840, LT_00cbf98f79, 0, 0, 0x8EAE0, D_8008DEE0 }, // D_8008DEE0
+    { 0x8008D660, 0x1F0, 496, LT_1ea86681eb, 0, 0, 0x8E260, sLowPassFilterData }, // sLowPassFilterData
+    { 0x8008D850, 0x690, 840, LT_00cbf98f79, 0, 0, 0x8E450, sBandStopFilterData }, // sBandStopFilterData
+    { 0x8008DEE0, 0x690, 840, LT_00cbf98f79, 0, 0, 0x8EAE0, sBandPassFilterData }, // sBandPassFilterData
     { 0x8008E778, 0x1C, 7, LT_b9c5654f6b, 0, 0, 0x8F378, D_8008E778 }, // D_8008E778
     { 0x8008E794, 0x200, 128, LT_adfec5772a, 0, 0, 0x8F394, D_8008E794 }, // D_8008E794
     { 0x8008E994, 0x200, 128, LT_adfec5772a, 0, 0, 0x8F594, D_8008E994 }, // D_8008E994
@@ -11499,12 +11736,12 @@ const LiftSym gLiftSyms[] = {
     { 0x8008FA54, 0x4, 1, LT_ab2c983274, 0, 0, 0x90654, D_8008FA54 }, // D_8008FA54
     { 0x8008FA58, 0x18, 6, LT_ab2c983274, 0, 0, 0x90658, D_8008FA58 }, // D_8008FA58
     { 0x8008FAA0, 0x4, 4, LT_1ea86681eb, 0, 0, 0x906A0, Audio_AiHdwrBugFlag }, // Audio_AiHdwrBugFlag
-    { 0x8008FAA4, 0x14, 10, LT_00cbf98f79, 0, 0, 0x906A4, D_8008FAA4 }, // D_8008FAA4
-    { 0x8008FAB8, 0x160, 352, LT_1ea86681eb, 0, 0, 0x906B8, D_8008FAB8 }, // D_8008FAB8
-    { 0x8008FC18, 0x4, 1, LT_34f7ae88f1, 0, 0, 0x90818, D_8008FC18 }, // D_8008FC18
-    { 0x8008FC1C, 0x4, 1, LT_34f7ae88f1, 0, 0, 0x9081C, D_8008FC1C }, // D_8008FC1C
+    { 0x8008FAA4, 0x14, 10, LT_00cbf98f79, 0, 0, 0x906A4, sAudioDiskZoneBlockSizes }, // sAudioDiskZoneBlockSizes
+    { 0x8008FAB8, 0x160, 352, LT_1ea86681eb, 0, 0, 0x906B8, sAudioDiskZoneSizeIndexTable }, // sAudioDiskZoneSizeIndexTable
+    { 0x8008FC18, 0x4, 1, LT_34f7ae88f1, 0, 0, 0x90818, sAudioDiskZoneLbaStarts }, // sAudioDiskZoneLbaStarts
+    { 0x8008FC1C, 0x4, 1, LT_34f7ae88f1, 0, 0, 0x9081C, sAudioDiskZoneSizeIndices }, // sAudioDiskZoneSizeIndices
     { 0x8008FC20, 0x470, 1136, LT_1ea86681eb, 0, 0, 0x90820, D_8008FC20 }, // D_8008FC20
-    { 0x80090090, 0x4, 1, LT_50c0663446, 0, 0, 0x90C90, D_80090090 }, // D_80090090
+    { 0x80090090, 0x4, 1, LT_34f7ae88f1, 0, 0, 0x90C90, D_80090090 }, // D_80090090
     { 0x80090094, 0x4, 4, LT_1ea86681eb, 0, 0, 0x90C94, D_80090094 }, // D_80090094
     { 0x80090098, 0x4, 1, LT_81dce5633a, 0, 0, 0x90C98, D_80090098 }, // D_80090098
     { 0x8009009C, 0x11C, 284, LT_1ea86681eb, 0, 0, 0x90C9C, D_8009009C }, // D_8009009C
@@ -11565,7 +11802,7 @@ const LiftSym gLiftSyms[] = {
     { 0x80092620, 0x5FA, 255, LT_ad4d9a62c2, 0, 0, 0x93220, D_80092620 }, // D_80092620
     { 0x80094454, 0x11C, 71, LT_0cae1fa2f7, 0, 0, 0x95054, D_80094454 }, // D_80094454
     { 0x80094570, 0x10, 4, LT_81dce5633a, 0, 0, 0x95170, D_80094570 }, // D_80094570
-    { 0x80094658, 0x1F8, 9, LT_d2d6a5ef89, 0, 0, 0x95258, D_80094658 }, // D_80094658
+    { 0x80094658, 0x1F8, 9, LT_d2d6a5ef89, 0, 0, 0x95258, gAudioSpecs }, // gAudioSpecs
     { 0x80094850, 0x10, 4, LT_81dce5633a, 0, 0, 0x95450, D_80094850 }, // D_80094850
     { 0x80094860, 0x4, 1, LT_81dce5633a, 0, 0, 0x95460, D_80094860 }, // D_80094860
     { 0x80094864, 0x4, 1, LT_81dce5633a, 0, 0, 0x95464, D_80094864 }, // D_80094864
@@ -11673,7 +11910,7 @@ const LiftSym gLiftSyms[] = {
     { 0x800A1CFC, 0xC8, 50, LT_adfec5772a, 0, 0, 0xA28FC, D_800A1CFC }, // D_800A1CFC
     { 0x800A2660, 0x4, 1, LT_adfec5772a, 0, 0, 0xA3260, D_800A2660 }, // D_800A2660
     { 0x800A2664, 0x132C, 1227, LT_adfec5772a, 0, 0, 0xA3264, D_800A2664 }, // D_800A2664
-    { 0x800A42A2, 0x2, 1, LT_00cbf98f79, 0, 0, 0xA4EA2, D_800A42A2 }, // D_800A42A2
+    { 0x800A42A2, 0x2, 1, LT_00cbf98f79, 0, 0, 0xA4EA2, sAudioTicksPerBeat }, // sAudioTicksPerBeat
     { 0x800A42A4, 0xC, 1, LT_2e34fe90ec, 0, 0, 0xA4EA4, D_800A42A4 }, // D_800A42A4
     { 0x800A42B0, 0x4, 1, LT_adfec5772a, 0, 0, 0xA4EB0, D_800A42B0 }, // D_800A42B0
     { 0x800A42B4, 0x26C, 155, LT_adfec5772a, 0, 0, 0xA4EB4, D_800A42B4 }, // D_800A42B4
@@ -11684,6 +11921,7 @@ const LiftSym gLiftSyms[] = {
     { 0x800A63D0, 0x1630, 710, LT_23914f6f76, 0, 0, 0xA6FD0, D_800A63D0 }, // D_800A63D0
     { 0x800A7A00, 0x420, 132, LT_23914f6f76, 0, 0, 0xA8600, D_800A7A00 }, // D_800A7A00
     { 0x800A7E20, 0x60, 96, LT_1ea86681eb, 0, 0, 0xA8A20, D_800A7E20 }, // D_800A7E20
+    { 0x800AA9E0, 0x20, 1, LT_577354cc69, 0, 1, 0x0, D_800AA9E0 }, // D_800AA9E0
     { 0x800AB3C0, 0x4, 1, LT_0cae1fa2f7, 0, 1, 0x0, D_800AB3C0 }, // D_800AB3C0
     { 0x800AB3C4, 0x8, 8, LT_1ea86681eb, 0, 1, 0x0, D_800AB3C4 }, // D_800AB3C4
     { 0x800AB3CC, 0x18, 1, LT_3c9af0f90f, 0, 1, 0x0, D_800AB3CC }, // D_800AB3CC
@@ -11748,8 +11986,8 @@ const LiftSym gLiftSyms[] = {
     { 0x800D1214, 0x4, 1, LT_81dce5633a, 0, 1, 0x0, D_800D1214 }, // D_800D1214
     { 0x800D1218, 0x4, 4, LT_1ea86681eb, 0, 1, 0x0, D_800D1218 }, // D_800D1218
     { 0x800D121C, 0x4, 1, LT_ab2c983274, 0, 1, 0x0, D_800D121C }, // D_800D121C
-    { 0x800D1220, 0xC0, 8, LT_10126a68e4, 0, 1, 0x0, D_800D1220 }, // D_800D1220
-    { 0x800D12F0, 0x10, 4, LT_81dce5633a, 0, 1, 0x0, D_800D12F0 }, // D_800D12F0
+    { 0x800D1220, 0xC0, 8, LT_392ce63c65, 0, 1, 0x0, D_800D1220 }, // D_800D1220
+    { 0x800D12F0, 0x10, 4, LT_81dce5633a, 0, 1, 0x0, sSampleBankCacheApply }, // sSampleBankCacheApply
     { 0x800D1300, 0x20, 8, LT_81dce5633a, 0, 1, 0x0, D_800D1300 }, // D_800D1300
     { 0x800D1320, 0x18, 1, LT_3c9af0f90f, 0, 1, 0x0, D_800D1320 }, // D_800D1320
     { 0x800D1338, 0x40, 16, LT_34f7ae88f1, 0, 1, 0x0, D_800D1338 }, // D_800D1338
@@ -11771,7 +12009,7 @@ const LiftSym gLiftSyms[] = {
     { 0x800D1B3A, 0x6, 6, LT_1ea86681eb, 0, 1, 0x0, D_800D1B3A }, // D_800D1B3A
     { 0x800D1B5E, 0x6, 6, LT_1ea86681eb, 0, 1, 0x0, D_800D1B5E }, // D_800D1B5E
     { 0x800D1B6A, 0x6, 6, LT_1ea86681eb, 0, 1, 0x0, D_800D1B6A }, // D_800D1B6A
-    { 0x800D1B70, 0x8, 2, LT_e9c7420b56, 0, 1, 0x0, D_800D1B70 }, // D_800D1B70
+    { 0x800D1B70, 0x8, 2, LT_e389fe36a9, 0, 1, 0x0, D_800D1B70 }, // D_800D1B70
     { 0x800D1B78, 0x4, 1, LT_0cae1fa2f7, 0, 1, 0x0, D_800D1B78 }, // D_800D1B78
     { 0x800D1B80, 0x4, 1, LT_0cae1fa2f7, 0, 1, 0x0, D_800D1B80 }, // D_800D1B80
     { 0x800D1B88, 0x8, 2, LT_42a5d2652f, 0, 1, 0x0, D_800D1B88 }, // D_800D1B88
@@ -11847,14 +12085,7 @@ const LiftSym gLiftSyms[] = {
     { 0x80126410, 0x10, 4, LT_81dce5633a, 0, 1, 0x0, D_80126410 }, // D_80126410
     { 0x80126420, 0x18, 1, LT_99c92487f7, 0, 1, 0x0, D_80126420 }, // D_80126420
     { 0x80126438, 0x18, 1, LT_99c92487f7, 0, 1, 0x0, D_80126438 }, // D_80126438
-    { 0x80126450, 0x4, 1, LT_a0939da017, 0, 1, 0x0, D_80126450 }, // D_80126450
     { 0x80126454, 0x4, 1, LT_34f7ae88f1, 0, 1, 0x0, D_80126454 }, // D_80126454
-    { 0x80126458, 0x40, 16, LT_81dce5633a, 0, 1, 0x0, D_80126458 }, // D_80126458
-    { 0x80126498, 0x80, 32, LT_81dce5633a, 0, 1, 0x0, D_80126498 }, // D_80126498
-    { 0x80126518, 0x2, 1, LT_00cbf98f79, 0, 1, 0x0, D_80126518 }, // D_80126518
-    { 0x8012651A, 0x4, 2, LT_00cbf98f79, 0, 1, 0x0, D_8012651A }, // D_8012651A
-    { 0x8012651E, 0x2, 1, LT_00cbf98f79, 0, 1, 0x0, D_8012651E }, // D_8012651E
-    { 0x80126520, 0x10, 4, LT_81dce5633a, 0, 1, 0x0, D_80126520 }, // D_80126520
     { 0x80126530, 0x870, 5, LT_2f8fd5bb3e, 0, 1, 0x0, D_80126530 }, // D_80126530
     { 0x80126EE0, 0x20, 8, LT_34f7ae88f1, 0, 1, 0x0, D_80126EE0 }, // D_80126EE0
     { 0x80126F00, 0x18, 1, LT_3c9af0f90f, 0, 1, 0x0, D_80126F00 }, // D_80126F00
@@ -11874,7 +12105,6 @@ const LiftSym gLiftSyms[] = {
     { 0x80128080, 0x8, 1, LT_cd1a6fda81, 0, 1, 0x0, D_80128080 }, // D_80128080
     { 0x801281B8, 0x3C0, 960, LT_1ea86681eb, 0, 1, 0x0, D_801281B8 }, // D_801281B8
     { 0x801285D0, 0x160, 352, LT_1ea86681eb, 0, 1, 0x0, D_801285D0 }, // D_801285D0
-    { 0x80128730, 0x10, 4, LT_81dce5633a, 0, 1, 0x0, D_80128730 }, // D_80128730
     { 0x80128740, 0x8, 8, LT_1ea86681eb, 0, 1, 0x0, D_80128740 }, // D_80128740
     { 0x80128748, 0x4, 1, LT_81dce5633a, 0, 1, 0x0, D_80128748 }, // D_80128748
     { 0x8012874C, 0x488, 1160, LT_1ea86681eb, 0, 1, 0x0, D_8012874C }, // D_8012874C
@@ -12199,190 +12429,186 @@ const LiftSym gLiftSyms[] = {
     { 0x8210416C, 0xA4, 41, LT_adfec5772a, 20, 0, 0x3C, D_8210416C }, // D_8210416C
     { 0x82104210, 0x660, 1632, LT_1ea86681eb, 20, 0, 0xE0, D_82104210 }, // D_82104210
     { 0x82200000, 0x20, 32, LT_1ea86681eb, 10, 0, 0x0, D_82200000 }, // D_82200000
-    { 0x8220D770, 0x8, 2, LT_81dce5633a, 10, 0, 0xD770, D_8220D770 }, // D_8220D770
-    { 0x8220D778, 0x4, 1, LT_81dce5633a, 10, 0, 0xD778, D_8220D778 }, // D_8220D778
-    { 0x8220D77C, 0x4, 1, LT_adfec5772a, 10, 0, 0xD77C, D_8220D77C }, // D_8220D77C
-    { 0x8220D780, 0x4, 1, LT_adfec5772a, 10, 0, 0xD780, D_8220D780 }, // D_8220D780
-    { 0x8220D784, 0x4, 1, LT_81dce5633a, 10, 0, 0xD784, D_8220D784 }, // D_8220D784
-    { 0x8220D788, 0x4, 2, LT_00cbf98f79, 10, 0, 0xD788, D_8220D788 }, // D_8220D788
-    { 0x8220D78C, 0x4, 1, LT_adfec5772a, 10, 0, 0xD78C, D_8220D78C }, // D_8220D78C
-    { 0x8220D790, 0x4, 1, LT_adfec5772a, 10, 0, 0xD790, D_8220D790 }, // D_8220D790
-    { 0x8220D794, 0x8, 2, LT_81dce5633a, 10, 0, 0xD794, D_8220D794 }, // D_8220D794
-    { 0x8220D79C, 0x14, 20, LT_1ea86681eb, 10, 0, 0xD79C, D_8220D79C }, // D_8220D79C
-    { 0x8220D7B0, 0x38, 7, LT_a502e782d0, 10, 0, 0xD7B0, D_8220D7B0 }, // D_8220D7B0
-    { 0x8220D7E8, 0x4, 1, LT_81dce5633a, 10, 0, 0xD7E8, D_8220D7E8 }, // D_8220D7E8
-    { 0x8220D7EC, 0x4, 1, LT_81dce5633a, 10, 0, 0xD7EC, D_8220D7EC }, // D_8220D7EC
-    { 0x8220D800, 0x8, 1, LT_d18be633b2, 10, 0, 0xD800, D_8220D800 }, // D_8220D800
-    { 0x8220D808, 0x38, 7, LT_a502e782d0, 10, 0, 0xD808, D_8220D808 }, // D_8220D808
-    { 0x8220D840, 0x4, 1, LT_ab2c983274, 10, 0, 0xD840, D_8220D840 }, // D_8220D840
-    { 0x8220D844, 0x4, 1, LT_ab2c983274, 10, 0, 0xD844, D_8220D844 }, // D_8220D844
-    { 0x8220D848, 0x4, 1, LT_81dce5633a, 10, 0, 0xD848, D_8220D848 }, // D_8220D848
-    { 0x8220D84C, 0x4, 1, LT_81dce5633a, 10, 0, 0xD84C, D_8220D84C }, // D_8220D84C
-    { 0x8220D850, 0x4, 1, LT_81dce5633a, 10, 0, 0xD850, D_8220D850 }, // D_8220D850
-    { 0x8220D854, 0x4, 1, LT_81dce5633a, 10, 0, 0xD854, D_8220D854 }, // D_8220D854
-    { 0x8220D858, 0x4, 1, LT_81dce5633a, 10, 0, 0xD858, D_8220D858 }, // D_8220D858
-    { 0x8220D85C, 0x4, 1, LT_81dce5633a, 10, 0, 0xD85C, D_8220D85C }, // D_8220D85C
-    { 0x8220D860, 0x1A8, 424, LT_1ea86681eb, 10, 0, 0xD860, D_8220D860 }, // D_8220D860
-    { 0x8220DA08, 0x4, 1, LT_34f7ae88f1, 10, 0, 0xDA08, D_8220DA08 }, // D_8220DA08
-    { 0x8220DA0C, 0x4, 1, LT_81dce5633a, 10, 0, 0xDA0C, D_8220DA0C }, // D_8220DA0C
-    { 0x8220DA10, 0x4, 1, LT_81dce5633a, 10, 0, 0xDA10, D_8220DA10 }, // D_8220DA10
-    { 0x8220DA20, 0x20, 4, LT_a502e782d0, 10, 0, 0xDA20, D_8220DA20 }, // D_8220DA20
-    { 0x8220DA40, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDA40, D_8220DA40 }, // D_8220DA40
-    { 0x8220DA44, 0x14, 5, LT_34f7ae88f1, 10, 0, 0xDA44, D_8220DA44 }, // D_8220DA44
-    { 0x8220DA5A, 0x12, 9, LT_00cbf98f79, 10, 0, 0xDA5A, D_8220DA5A }, // D_8220DA5A
-    { 0x8220DA6C, 0x14, 5, LT_84a9673f3e, 10, 0, 0xDA6C, D_8220DA6C }, // D_8220DA6C
-    { 0x8220DA80, 0x14, 10, LT_00cbf98f79, 10, 0, 0xDA80, D_8220DA80 }, // D_8220DA80
-    { 0x8220DA94, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDA94, D_8220DA94 }, // D_8220DA94
-    { 0x8220DA98, 0x10, 4, LT_34f7ae88f1, 10, 0, 0xDA98, D_8220DA98 }, // D_8220DA98
-    { 0x8220DAAA, 0xE, 7, LT_00cbf98f79, 10, 0, 0xDAAA, D_8220DAAA }, // D_8220DAAA
-    { 0x8220DAB8, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDAB8, D_8220DAB8 }, // D_8220DAB8
-    { 0x8220DAC8, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDAC8, D_8220DAC8 }, // D_8220DAC8
-    { 0x8220DAD8, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDAD8, D_8220DAD8 }, // D_8220DAD8
-    { 0x8220DADC, 0x10, 4, LT_34f7ae88f1, 10, 0, 0xDADC, D_8220DADC }, // D_8220DADC
-    { 0x8220DAEE, 0xE, 7, LT_00cbf98f79, 10, 0, 0xDAEE, D_8220DAEE }, // D_8220DAEE
-    { 0x8220DAFC, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDAFC, D_8220DAFC }, // D_8220DAFC
-    { 0x8220DB0C, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDB0C, D_8220DB0C }, // D_8220DB0C
-    { 0x8220DB1C, 0x50, 80, LT_1ea86681eb, 10, 0, 0xDB1C, D_8220DB1C }, // D_8220DB1C
-    { 0x8220DB8C, 0x8, 1, LT_d18be633b2, 10, 0, 0xDB8C, D_8220DB8C }, // D_8220DB8C
-    { 0x8220DB94, 0x3, 1, LT_b9e09e3e35, 10, 0, 0xDB94, D_8220DB94 }, // D_8220DB94
-    { 0x8220DB98, 0x3, 1, LT_b9e09e3e35, 10, 0, 0xDB98, D_8220DB98 }, // D_8220DB98
-    { 0x8220DB9C, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDB9C, D_8220DB9C }, // D_8220DB9C
-    { 0x8220DBA0, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDBA0, D_8220DBA0 }, // D_8220DBA0
-    { 0x8220DBA4, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDBA4, D_8220DBA4 }, // D_8220DBA4
-    { 0x8220DBA8, 0x10, 16, LT_1ea86681eb, 10, 0, 0xDBA8, D_8220DBA8 }, // D_8220DBA8
-    { 0x8220DBB8, 0x10, 4, LT_adfec5772a, 10, 0, 0xDBB8, D_8220DBB8 }, // D_8220DBB8
-    { 0x8220DBC8, 0x38, 56, LT_1ea86681eb, 10, 0, 0xDBC8, D_8220DBC8 }, // D_8220DBC8
-    { 0x8220DEB0, 0x28, 5, LT_a502e782d0, 10, 0, 0xDEB0, D_8220DEB0 }, // D_8220DEB0
-    { 0x8220DED8, 0x8, 2, LT_34f7ae88f1, 10, 0, 0xDED8, D_8220DED8 }, // D_8220DED8
-    { 0x8220DEE0, 0x10, 2, LT_2da5118512, 10, 0, 0xDEE0, D_8220DEE0 }, // D_8220DEE0
-    { 0x8220DEF0, 0x4, 1, LT_adfec5772a, 10, 0, 0xDEF0, D_8220DEF0 }, // D_8220DEF0
-    { 0x8220DEF8, 0x18, 24, LT_1ea86681eb, 10, 0, 0xDEF8, D_8220DEF8 }, // D_8220DEF8
-    { 0x8220E048, 0x4, 1, LT_adfec5772a, 10, 0, 0xE048, D_8220E048 }, // D_8220E048
-    { 0x8220E04C, 0x4, 1, LT_adfec5772a, 10, 0, 0xE04C, D_8220E04C }, // D_8220E04C
-    { 0x8220E050, 0x4, 1, LT_adfec5772a, 10, 0, 0xE050, D_8220E050 }, // D_8220E050
-    { 0x8220E054, 0xC, 6, LT_00cbf98f79, 10, 0, 0xE054, D_8220E054 }, // D_8220E054
-    { 0x8220E060, 0x8, 4, LT_00cbf98f79, 10, 0, 0xE060, D_8220E060 }, // D_8220E060
-    { 0x8220E068, 0x4, 2, LT_00cbf98f79, 10, 0, 0xE068, D_8220E068 }, // D_8220E068
-    { 0x8220E06C, 0x4, 1, LT_81dce5633a, 10, 0, 0xE06C, D_8220E06C }, // D_8220E06C
-    { 0x8220E070, 0x50, 20, LT_81dce5633a, 10, 0, 0xE070, D_8220E070 }, // D_8220E070
-    { 0x8220E0C0, 0x8, 8, LT_1ea86681eb, 10, 0, 0xE0C0, D_8220E0C0 }, // D_8220E0C0
-    { 0x8220E0C8, 0x4, 1, LT_adfec5772a, 10, 0, 0xE0C8, D_8220E0C8 }, // D_8220E0C8
-    { 0x8220E0CC, 0x104, 65, LT_adfec5772a, 10, 0, 0xE0CC, D_8220E0CC }, // D_8220E0CC
-    { 0x8220E1D0, 0xFC, 21, LT_b23f7e76bc, 10, 0, 0xE1D0, D_8220E1D0 }, // D_8220E1D0
-    { 0x8220E2D0, 0x24, 9, LT_81dce5633a, 10, 0, 0xE2D0, D_8220E2D0 }, // D_8220E2D0
-    { 0x8220E2F6, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE2F6, D_8220E2F6 }, // D_8220E2F6
-    { 0x8220E2F8, 0x18, 24, LT_1ea86681eb, 10, 0, 0xE2F8, D_8220E2F8 }, // D_8220E2F8
-    { 0x8220E311, 0x7, 7, LT_1ea86681eb, 10, 0, 0xE311, D_8220E311 }, // D_8220E311
-    { 0x8220E338, 0x28, 40, LT_1ea86681eb, 10, 0, 0xE338, D_8220E338 }, // D_8220E338
-    { 0x8220E360, 0x4, 1, LT_34f7ae88f1, 10, 0, 0xE360, D_8220E360 }, // D_8220E360
-    { 0x8220E364, 0x4, 1, LT_0cae1fa2f7, 10, 0, 0xE364, D_8220E364 }, // D_8220E364
-    { 0x8220E368, 0x8, 8, LT_1ea86681eb, 10, 0, 0xE368, D_8220E368 }, // D_8220E368
-    { 0x8220E378, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE378, D_8220E378 }, // D_8220E378
-    { 0x8220E3B2, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE3B2, D_8220E3B2 }, // D_8220E3B2
-    { 0x8220E3B4, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE3B4, D_8220E3B4 }, // D_8220E3B4
-    { 0x8220E3EE, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE3EE, D_8220E3EE }, // D_8220E3EE
-    { 0x8220E3F0, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE3F0, D_8220E3F0 }, // D_8220E3F0
-    { 0x8220E42A, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE42A, D_8220E42A }, // D_8220E42A
-    { 0x8220E42C, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE42C, D_8220E42C }, // D_8220E42C
-    { 0x8220E466, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE466, D_8220E466 }, // D_8220E466
-    { 0x8220E468, 0x50, 80, LT_1ea86681eb, 10, 0, 0xE468, D_8220E468 }, // D_8220E468
-    { 0x8220E4B8, 0x4, 1, LT_81dce5633a, 10, 0, 0xE4B8, D_8220E4B8 }, // D_8220E4B8
-    { 0x8220E4BC, 0x4, 1, LT_81dce5633a, 10, 0, 0xE4BC, D_8220E4BC }, // D_8220E4BC
-    { 0x8220E4C0, 0x8, 4, LT_bef219855a, 10, 0, 0xE4C0, D_8220E4C0 }, // D_8220E4C0
-    { 0x8220E4C8, 0x4, 4, LT_1ea86681eb, 10, 0, 0xE4C8, D_8220E4C8 }, // D_8220E4C8
-    { 0x8220E4CC, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE4CC, D_8220E4CC }, // D_8220E4CC
-    { 0x8220E4CE, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE4CE, D_8220E4CE }, // D_8220E4CE
-    { 0x8220E4D0, 0x10, 4, LT_0cae1fa2f7, 10, 0, 0xE4D0, D_8220E4D0 }, // D_8220E4D0
-    { 0x8220E4E0, 0x318, 198, LT_81dce5633a, 10, 0, 0xE4E0, D_8220E4E0 }, // D_8220E4E0
-    { 0x8220E7F8, 0x318, 792, LT_1ea86681eb, 10, 0, 0xE7F8, D_8220E7F8 }, // D_8220E7F8
-    { 0x8220EB10, 0x40, 16, LT_81dce5633a, 10, 0, 0xEB10, D_8220EB10 }, // D_8220EB10
-    { 0x8220EB50, 0x20, 32, LT_1ea86681eb, 10, 0, 0xEB50, D_8220EB50 }, // D_8220EB50
-    { 0x8220EB70, 0x10, 8, LT_00cbf98f79, 10, 0, 0xEB70, D_8220EB70 }, // D_8220EB70
-    { 0x8220EB80, 0x4, 2, LT_00cbf98f79, 10, 0, 0xEB80, D_8220EB80 }, // D_8220EB80
-    { 0x8220EB84, 0x4, 2, LT_00cbf98f79, 10, 0, 0xEB84, D_8220EB84 }, // D_8220EB84
-    { 0x8220EB88, 0x4, 1, LT_34f7ae88f1, 10, 0, 0xEB88, D_8220EB88 }, // D_8220EB88
-    { 0x8220EB90, 0x4, 1, LT_81dce5633a, 10, 0, 0xEB90, D_8220EB90 }, // D_8220EB90
-    { 0x8220EB98, 0x48, 36, LT_00cbf98f79, 10, 0, 0xEB98, D_8220EB98 }, // D_8220EB98
-    { 0x8220EBE0, 0x58, 88, LT_1ea86681eb, 10, 0, 0xEBE0, D_8220EBE0 }, // D_8220EBE0
-    { 0x8220EC38, 0x8, 2, LT_81dce5633a, 10, 0, 0xEC38, D_8220EC38 }, // D_8220EC38
-    { 0x8220EC40, 0x4, 1, LT_81dce5633a, 10, 0, 0xEC40, D_8220EC40 }, // D_8220EC40
-    { 0x8220EC44, 0x2, 1, LT_00cbf98f79, 10, 0, 0xEC44, D_8220EC44 }, // D_8220EC44
-    { 0x8220EC46, 0x2, 1, LT_00cbf98f79, 10, 0, 0xEC46, D_8220EC46 }, // D_8220EC46
-    { 0x8220EC48, 0x63C, 798, LT_00cbf98f79, 10, 0, 0xEC48, D_8220EC48 }, // D_8220EC48
-    { 0x8220F284, 0xC, 12, LT_1ea86681eb, 10, 0, 0xF284, D_8220F284 }, // D_8220F284
-    { 0x8220F290, 0x744, 5, LT_488509d613, 10, 0, 0xF290, D_8220F290 }, // D_8220F290
-    { 0x8220F9D8, 0x5D0, 4, LT_488509d613, 10, 0, 0xF9D8, D_8220F9D8 }, // D_8220F9D8
-    { 0x8220FFA8, 0x5D0, 4, LT_488509d613, 10, 0, 0xFFA8, D_8220FFA8 }, // D_8220FFA8
-    { 0x822105A0, 0x48, 72, LT_1ea86681eb, 10, 0, 0x105A0, D_822105A0 }, // D_822105A0
-    { 0x822105E8, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105E8, D_822105E8 }, // D_822105E8
+    { 0x8220D770, 0x8, 2, LT_81dce5633a, 10, 0, 0xD770, sGbCheckFrameCount }, // sGbCheckFrameCount
+    { 0x8220D778, 0x4, 1, LT_81dce5633a, 10, 0, 0xD778, sCartArcDuration }, // sCartArcDuration
+    { 0x8220D77C, 0x4, 1, LT_adfec5772a, 10, 0, 0xD77C, sCartArcInitVelX }, // sCartArcInitVelX
+    { 0x8220D780, 0x4, 1, LT_adfec5772a, 10, 0, 0xD780, sCartArcInitVelY }, // sCartArcInitVelY
+    { 0x8220D784, 0x4, 1, LT_81dce5633a, 10, 0, 0xD784, sGbBurstTriggered }, // sGbBurstTriggered
+    { 0x8220D788, 0x4, 2, LT_00cbf98f79, 10, 0, 0xD788, sGbExitMinY }, // sGbExitMinY
+    { 0x8220D78C, 0x4, 1, LT_adfec5772a, 10, 0, 0xD78C, sGbExitInitVelY }, // sGbExitInitVelY
+    { 0x8220D790, 0x4, 1, LT_adfec5772a, 10, 0, 0xD790, sGbExitAccelY }, // sGbExitAccelY
+    { 0x8220D794, 0x8, 2, LT_81dce5633a, 10, 0, 0xD794, sGbCheckPulseColorStart }, // sGbCheckPulseColorStart
+    { 0x8220D79C, 0x14, 20, LT_1ea86681eb, 10, 0, 0xD79C, sGen1GlowColorRed }, // sGen1GlowColorRed
+    { 0x8220D7B0, 0x38, 7, LT_a502e782d0, 10, 0, 0xD7B0, sGbParticleSetupDL }, // sGbParticleSetupDL
+    { 0x8220D7E8, 0x4, 1, LT_81dce5633a, 10, 0, 0xD7E8, sGbGlowPulsePeriod }, // sGbGlowPulsePeriod
+    { 0x8220D7EC, 0x4, 1, LT_81dce5633a, 10, 0, 0xD7EC, sGbGlowBurstDuration }, // sGbGlowBurstDuration
+    { 0x8220D800, 0x8, 1, LT_d18be633b2, 10, 0, 0xD800, sAButtonAnimData }, // sAButtonAnimData
+    { 0x8220D808, 0x38, 7, LT_a502e782d0, 10, 0, 0xD808, sGbCartFlashSetupDL }, // sGbCartFlashSetupDL
+    { 0x8220D840, 0x4, 1, LT_ab2c983274, 10, 0, 0xD840, sWin0PulseTimer }, // sWin0PulseTimer
+    { 0x8220D844, 0x4, 1, LT_ab2c983274, 10, 0, 0xD844, sMsg0PulseTimer }, // sMsg0PulseTimer
+    { 0x8220D848, 0x4, 1, LT_81dce5633a, 10, 0, 0xD848, sCartArcStartDelay }, // sCartArcStartDelay
+    { 0x8220D84C, 0x4, 1, LT_81dce5633a, 10, 0, 0xD84C, sGbFadeInWaitTimer }, // sGbFadeInWaitTimer
+    { 0x8220D850, 0x4, 1, LT_81dce5633a, 10, 0, 0xD850, sBgClipMarginLeft }, // sBgClipMarginLeft
+    { 0x8220D854, 0x4, 1, LT_81dce5633a, 10, 0, 0xD854, sBgClipMarginRight }, // sBgClipMarginRight
+    { 0x8220D858, 0x4, 1, LT_81dce5633a, 10, 0, 0xD858, sBgClipMarginTop }, // sBgClipMarginTop
+    { 0x8220D85C, 0x4, 1, LT_81dce5633a, 10, 0, 0xD85C, sBgClipMarginBottom }, // sBgClipMarginBottom
+    { 0x8220D860, 0x1A8, 424, LT_1ea86681eb, 10, 0, 0xD860, sGateTextureRenderGfx }, // sGateTextureRenderGfx
+    { 0x8220DA08, 0x4, 1, LT_34f7ae88f1, 10, 0, 0xDA08, sSceneContext }, // sSceneContext
+    { 0x8220DA0C, 0x4, 1, LT_81dce5633a, 10, 0, 0xDA0C, sInitialRound2Toggle }, // sInitialRound2Toggle
+    { 0x8220DA10, 0x4, 1, LT_81dce5633a, 10, 0, 0xDA10, sRound2Unlocked }, // sRound2Unlocked
+    { 0x8220DA20, 0x20, 4, LT_a502e782d0, 10, 0, 0xDA20, sStrippedQuadGfx }, // sStrippedQuadGfx
+    { 0x8220DA40, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDA40, sSlowkingAnimAngle }, // sSlowkingAnimAngle
+    { 0x8220DA44, 0x14, 5, LT_34f7ae88f1, 10, 0, 0xDA44, sSlowkingPartLayouts }, // sSlowkingPartLayouts
+    { 0x8220DA5A, 0x12, 9, LT_00cbf98f79, 10, 0, 0xDA5A, sSlowkingPartTextureIds }, // sSlowkingPartTextureIds
+    { 0x8220DA6C, 0x14, 5, LT_84a9673f3e, 10, 0, 0xDA6C, sSlowkingPartPositions }, // sSlowkingPartPositions
+    { 0x8220DA80, 0x14, 10, LT_00cbf98f79, 10, 0, 0xDA80, sSlowkingPartOffsets }, // sSlowkingPartOffsets
+    { 0x8220DA94, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDA94, sMarillAnimAngle }, // sMarillAnimAngle
+    { 0x8220DA98, 0x10, 4, LT_34f7ae88f1, 10, 0, 0xDA98, sMarillPartLayouts }, // sMarillPartLayouts
+    { 0x8220DAAA, 0xE, 7, LT_00cbf98f79, 10, 0, 0xDAAA, sMarillPartTextureIds }, // sMarillPartTextureIds
+    { 0x8220DAB8, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDAB8, sMarillPartPositions }, // sMarillPartPositions
+    { 0x8220DAC8, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDAC8, sMarillPartOffsets }, // sMarillPartOffsets
+    { 0x8220DAD8, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDAD8, sSentretAnimAngle }, // sSentretAnimAngle
+    { 0x8220DADC, 0x10, 4, LT_34f7ae88f1, 10, 0, 0xDADC, sSentretPartLayouts }, // sSentretPartLayouts
+    { 0x8220DAEE, 0xE, 7, LT_00cbf98f79, 10, 0, 0xDAEE, sSentretPartTextureIds }, // sSentretPartTextureIds
+    { 0x8220DAFC, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDAFC, sSentretPartPositions }, // sSentretPartPositions
+    { 0x8220DB0C, 0x10, 4, LT_84a9673f3e, 10, 0, 0xDB0C, sSentretPartOffsets }, // sSentretPartOffsets
+    { 0x8220DB1C, 0x50, 80, LT_1ea86681eb, 10, 0, 0xDB1C, sSceneRootGeoLayout }, // sSceneRootGeoLayout
+    { 0x8220DB8C, 0x8, 1, LT_d18be633b2, 10, 0, 0xDB8C, sSubMenuIconAnimDesc }, // sSubMenuIconAnimDesc
+    { 0x8220DB94, 0x3, 1, LT_b9e09e3e35, 10, 0, 0xDB94, sMobileFlashStartColor }, // sMobileFlashStartColor
+    { 0x8220DB98, 0x3, 1, LT_b9e09e3e35, 10, 0, 0xDB98, sMobileFlashEndColor }, // sMobileFlashEndColor
+    { 0x8220DB9C, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDB9C, sMobileFlashFadeInFrames }, // sMobileFlashFadeInFrames
+    { 0x8220DBA0, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDBA0, sMobileFlashHoldFrames }, // sMobileFlashHoldFrames
+    { 0x8220DBA4, 0x4, 2, LT_00cbf98f79, 10, 0, 0xDBA4, sMobileFlashFadeOutFrames }, // sMobileFlashFadeOutFrames
+    { 0x8220DBA8, 0x10, 16, LT_1ea86681eb, 10, 0, 0xDBA8, sWhiteCityAltPrimColor }, // sWhiteCityAltPrimColor
+    { 0x8220DBB8, 0x10, 4, LT_adfec5772a, 10, 0, 0xDBB8, sDifficultyIconScales }, // sDifficultyIconScales
+    { 0x8220DBC8, 0x38, 56, LT_1ea86681eb, 10, 0, 0xDBC8, sFadeOverlayGfx }, // sFadeOverlayGfx
+    { 0x8220DEB0, 0x28, 5, LT_a502e782d0, 10, 0, 0xDEB0, sCursorSpriteGfx }, // sCursorSpriteGfx
+    { 0x8220DED8, 0x8, 2, LT_34f7ae88f1, 10, 0, 0xDED8, sCursorGeoLayouts }, // sCursorGeoLayouts
+    { 0x8220DEE0, 0x10, 2, LT_2da5118512, 10, 0, 0xDEE0, sCursorTextureIds }, // sCursorTextureIds
+    { 0x8220DEF0, 0x4, 1, LT_adfec5772a, 10, 0, 0xDEF0, sCursorDropAccel }, // sCursorDropAccel
+    { 0x8220DEF8, 0x18, 24, LT_1ea86681eb, 10, 0, 0xDEF8, sAreaCursorGateFlags }, // sAreaCursorGateFlags
+    { 0x8220E048, 0x4, 1, LT_adfec5772a, 10, 0, 0xE048, sConfirmBurstSpeed }, // sConfirmBurstSpeed
+    { 0x8220E04C, 0x4, 1, LT_adfec5772a, 10, 0, 0xE04C, sConfirmBurstInitVelY }, // sConfirmBurstInitVelY
+    { 0x8220E050, 0x4, 1, LT_adfec5772a, 10, 0, 0xE050, sConfirmBurstGravity }, // sConfirmBurstGravity
+    { 0x8220E054, 0xC, 6, LT_00cbf98f79, 10, 0, 0xE054, sConfirmBurstFadeFrames }, // sConfirmBurstFadeFrames
+    { 0x8220E060, 0x8, 4, LT_00cbf98f79, 10, 0, 0xE060, sSuspendPromptOptionMsgIds }, // sSuspendPromptOptionMsgIds
+    { 0x8220E068, 0x4, 2, LT_00cbf98f79, 10, 0, 0xE068, sSuspendDeleteOptionMsgIds }, // sSuspendDeleteOptionMsgIds
+    { 0x8220E06C, 0x4, 1, LT_81dce5633a, 10, 0, 0xE06C, sSuspendPanelSlideInFrames }, // sSuspendPanelSlideInFrames
+    { 0x8220E070, 0x50, 20, LT_81dce5633a, 10, 0, 0xE070, sSuspendPanelSlideOutFrames }, // sSuspendPanelSlideOutFrames
+    { 0x8220E0C0, 0x8, 8, LT_1ea86681eb, 10, 0, 0xE0C0, sTrainerIdFmt }, // sTrainerIdFmt
+    { 0x8220E0C8, 0x4, 1, LT_adfec5772a, 10, 0, 0xE0C8, sGbParticleScaleRange }, // sGbParticleScaleRange
+    { 0x8220E0CC, 0x104, 65, LT_adfec5772a, 10, 0, 0xE0CC, sGbParticleScaleMin }, // sGbParticleScaleMin
+    { 0x8220E1D0, 0xFC, 21, LT_3b82379467, 10, 0, 0xE1D0, sLandingEffectFrames }, // sLandingEffectFrames
+    { 0x8220E2D0, 0x24, 9, LT_81dce5633a, 10, 0, 0xE2D0, sAreaSelectContext }, // sAreaSelectContext
+    { 0x8220E2F6, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE2F6, sMaikoSlideOutFlag }, // sMaikoSlideOutFlag
+    { 0x8220E2F8, 0x18, 24, LT_1ea86681eb, 10, 0, 0xE2F8, sMaikoEyeAnimCursor }, // sMaikoEyeAnimCursor
+    { 0x8220E311, 0x7, 7, LT_1ea86681eb, 10, 0, 0xE311, sGbPort0GameId }, // sGbPort0GameId
+    { 0x8220E338, 0x28, 40, LT_1ea86681eb, 10, 0, 0xE338, sGbPort2Entry }, // sGbPort2Entry
+    { 0x8220E360, 0x4, 1, LT_34f7ae88f1, 10, 0, 0xE360, sGbCheckContext }, // sGbCheckContext
+    { 0x8220E364, 0x4, 1, LT_0cae1fa2f7, 10, 0, 0xE364, sGbCheckUiTree }, // sGbCheckUiTree
+    { 0x8220E368, 0x8, 8, LT_1ea86681eb, 10, 0, 0xE368, sN64ConsolePos }, // sN64ConsolePos
+    { 0x8220E378, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE378, sGbPortAnims }, // sGbPortAnims
+    { 0x8220E3B2, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE3B2, sGbPort0CartExitY }, // sGbPort0CartExitY
+    { 0x8220E3B4, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE3B4, sGbPort1AnimState }, // sGbPort1AnimState
+    { 0x8220E3EE, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE3EE, sGbPort1CartExitY }, // sGbPort1CartExitY
+    { 0x8220E3F0, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE3F0, sGbPort2AnimState }, // sGbPort2AnimState
+    { 0x8220E42A, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE42A, sGbPort2CartExitY }, // sGbPort2CartExitY
+    { 0x8220E42C, 0x3A, 29, LT_00cbf98f79, 10, 0, 0xE42C, sGbPort3AnimState }, // sGbPort3AnimState
+    { 0x8220E466, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE466, sGbPort3CartExitY }, // sGbPort3CartExitY
+    { 0x8220E468, 0x50, 80, LT_1ea86681eb, 10, 0, 0xE468, sWindowMorphWin0 }, // sWindowMorphWin0
+    { 0x8220E4B8, 0x4, 1, LT_81dce5633a, 10, 0, 0xE4B8, sGbIntroTimer }, // sGbIntroTimer
+    { 0x8220E4BC, 0x4, 1, LT_81dce5633a, 10, 0, 0xE4BC, sGbExitTimer }, // sGbExitTimer
+    { 0x8220E4C0, 0x8, 4, LT_bef219855a, 10, 0, 0xE4C0, sGbCheckUiFlags }, // sGbCheckUiFlags
+    { 0x8220E4C8, 0x4, 4, LT_1ea86681eb, 10, 0, 0xE4C8, sGbBgClipRect }, // sGbBgClipRect
+    { 0x8220E4CC, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE4CC, sGbBgClipRectW }, // sGbBgClipRectW
+    { 0x8220E4CE, 0x2, 1, LT_00cbf98f79, 10, 0, 0xE4CE, sGbBgClipRectH }, // sGbBgClipRectH
+    { 0x8220E4D0, 0x10, 4, LT_0cae1fa2f7, 10, 0, 0xE4D0, sPortErrorNodes }, // sPortErrorNodes
+    { 0x8220E4E0, 0x318, 198, LT_81dce5633a, 10, 0, 0xE4E0, sGbGlowEffects }, // sGbGlowEffects
+    { 0x8220E7F8, 0x318, 792, LT_1ea86681eb, 10, 0, 0xE7F8, sGbGlowEffectPort2 }, // sGbGlowEffectPort2
+    { 0x8220EB10, 0x40, 16, LT_81dce5633a, 10, 0, 0xEB10, sGbCheckFontGroups }, // sGbCheckFontGroups
+    { 0x8220EB50, 0x20, 32, LT_1ea86681eb, 10, 0, 0xEB50, sAButtonAnimCursor }, // sAButtonAnimCursor
+    { 0x8220EB70, 0x10, 8, LT_00cbf98f79, 10, 0, 0xEB70, sGen1WarpLabelOffsets }, // sGen1WarpLabelOffsets
+    { 0x8220EB80, 0x4, 2, LT_00cbf98f79, 10, 0, 0xEB80, sSceneHeaderAlias }, // sSceneHeaderAlias
+    { 0x8220EB84, 0x4, 2, LT_00cbf98f79, 10, 0, 0xEB84, sSceneExitTimer }, // sSceneExitTimer
+    { 0x8220EB88, 0x4, 1, LT_34f7ae88f1, 10, 0, 0xEB88, sPromptTextNode }, // sPromptTextNode
+    { 0x8220EB90, 0x4, 1, LT_81dce5633a, 10, 0, 0xEB90, sMobileStadiumVisible }, // sMobileStadiumVisible
+    { 0x8220EB98, 0x48, 36, LT_00cbf98f79, 10, 0, 0xEB98, sGatePanelStates }, // sGatePanelStates
+    { 0x8220EBE0, 0x58, 88, LT_1ea86681eb, 10, 0, 0xEBE0, sGatePanelStatesEnd }, // sGatePanelStatesEnd
+    { 0x8220EC38, 0x8, 2, LT_81dce5633a, 10, 0, 0xEC38, sBattleNowMenuState }, // sBattleNowMenuState
+    { 0x8220EC40, 0x4, 1, LT_81dce5633a, 10, 0, 0xEC40, sBackdropFadeStateAlias }, // sBackdropFadeStateAlias
+    { 0x8220EC44, 0x2, 1, LT_00cbf98f79, 10, 0, 0xEC44, sBackdropFadeAlpha }, // sBackdropFadeAlpha
+    { 0x8220EC46, 0x2, 1, LT_00cbf98f79, 10, 0, 0xEC46, sBackdropFadeTimer }, // sBackdropFadeTimer
+    { 0x8220EC48, 0x63C, 798, LT_00cbf98f79, 10, 0, 0xEC48, sBackdropRedrawCountdown }, // sBackdropRedrawCountdown
+    { 0x8220F284, 0xC, 12, LT_1ea86681eb, 10, 0, 0xF284, sBackdropClipBuffersEnd }, // sBackdropClipBuffersEnd
+    { 0x8220F290, 0x744, 5, LT_47b33df301, 10, 0, 0xF290, sSlowkingPartRecords }, // sSlowkingPartRecords
+    { 0x8220F9D8, 0x5D0, 4, LT_47b33df301, 10, 0, 0xF9D8, sMarillPartRecords }, // sMarillPartRecords
+    { 0x8220FFA8, 0x5D0, 4, LT_47b33df301, 10, 0, 0xFFA8, sSentretPartRecords }, // sSentretPartRecords
+    { 0x822105A0, 0x48, 72, LT_1ea86681eb, 10, 0, 0x105A0, sSubMenuIconCursor0 }, // sSubMenuIconCursor0
+    { 0x822105E8, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105E8, sMobileFlashStateAlias }, // sMobileFlashStateAlias
     { 0x822105EA, 0x6, 6, LT_1ea86681eb, 10, 0, 0x105EA, D_822105EA }, // D_822105EA
-    { 0x822105F0, 0x4, 2, LT_00cbf98f79, 10, 0, 0x105F0, D_822105F0 }, // D_822105F0
-    { 0x822105F4, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105F4, D_822105F4 }, // D_822105F4
-    { 0x822105F6, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105F6, D_822105F6 }, // D_822105F6
-    { 0x822105F8, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105F8, D_822105F8 }, // D_822105F8
-    { 0x822105FA, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105FA, D_822105FA }, // D_822105FA
-    { 0x822105FC, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105FC, D_822105FC }, // D_822105FC
-    { 0x822105FE, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105FE, D_822105FE }, // D_822105FE
-    { 0x82210610, 0x18, 6, LT_81dce5633a, 10, 0, 0x10610, D_82210610 }, // D_82210610
-    { 0x82210628, 0x18, 6, LT_81dce5633a, 10, 0, 0x10628, D_82210628 }, // D_82210628
+    { 0x822105F0, 0x4, 2, LT_00cbf98f79, 10, 0, 0x105F0, sMessageWindowAnimAlias }, // sMessageWindowAnimAlias
+    { 0x822105F4, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105F4, sMessageWindowCurX }, // sMessageWindowCurX
+    { 0x822105F6, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105F6, sMessageWindowCurY }, // sMessageWindowCurY
+    { 0x822105F8, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105F8, sMessageWindowCurW }, // sMessageWindowCurW
+    { 0x822105FA, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105FA, sMessageWindowCurH }, // sMessageWindowCurH
+    { 0x822105FC, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105FC, sMessageWindowCurFillW }, // sMessageWindowCurFillW
+    { 0x822105FE, 0x2, 1, LT_00cbf98f79, 10, 0, 0x105FE, sMessageWindowCurFillH }, // sMessageWindowCurFillH
+    { 0x82210610, 0x18, 6, LT_81dce5633a, 10, 0, 0x10610, sOptionTextColorCache }, // sOptionTextColorCache
+    { 0x82210628, 0x18, 6, LT_81dce5633a, 10, 0, 0x10628, sOptionTextColor2Cache }, // sOptionTextColor2Cache
     { 0x82210640, 0x2, 1, LT_00cbf98f79, 10, 0, 0x10640, D_82210640 }, // D_82210640
     { 0x82210642, 0x2, 1, LT_00cbf98f79, 10, 0, 0x10642, D_82210642 }, // D_82210642
     { 0x82210644, 0x2, 1, LT_00cbf98f79, 10, 0, 0x10644, D_82210644 }, // D_82210644
     { 0x82210646, 0x2, 1, LT_00cbf98f79, 10, 0, 0x10646, D_82210646 }, // D_82210646
-    { 0x82210648, 0x68, 104, LT_1ea86681eb, 10, 0, 0x10648, D_82210648 }, // D_82210648
-    { 0x822106B0, 0x4, 1, LT_adfec5772a, 10, 0, 0x106B0, D_822106B0 }, // D_822106B0
-    { 0x822106B6, 0x2, 1, LT_bef219855a, 10, 0, 0x106B6, D_822106B6 }, // D_822106B6
-    { 0x822106B8, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106B8, D_822106B8 }, // D_822106B8
-    { 0x822106BA, 0x6, 3, LT_00cbf98f79, 10, 0, 0x106BA, D_822106BA }, // D_822106BA
-    { 0x822106C4, 0x4, 1, LT_adfec5772a, 10, 0, 0x106C4, D_822106C4 }, // D_822106C4
-    { 0x822106C8, 0x4, 1, LT_adfec5772a, 10, 0, 0x106C8, D_822106C8 }, // D_822106C8
-    { 0x822106D0, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106D0, D_822106D0 }, // D_822106D0
-    { 0x822106D2, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106D2, D_822106D2 }, // D_822106D2
+    { 0x82210648, 0x68, 104, LT_1ea86681eb, 10, 0, 0x10648, sOptionPanelColorCache }, // sOptionPanelColorCache
+    { 0x822106B0, 0x4, 1, LT_adfec5772a, 10, 0, 0x106B0, sCursorStateAlias }, // sCursorStateAlias
+    { 0x822106B6, 0x2, 1, LT_bef219855a, 10, 0, 0x106B6, sCursorFlags }, // sCursorFlags
+    { 0x822106B8, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106B8, sCursorSelectedArea }, // sCursorSelectedArea
+    { 0x822106BA, 0x6, 3, LT_00cbf98f79, 10, 0, 0x106BA, sCursorResult }, // sCursorResult
+    { 0x822106C4, 0x4, 1, LT_adfec5772a, 10, 0, 0x106C4, sCursorScaleX }, // sCursorScaleX
+    { 0x822106C8, 0x4, 1, LT_adfec5772a, 10, 0, 0x106C8, sCursorScaleY }, // sCursorScaleY
+    { 0x822106D0, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106D0, sCursorSwayX }, // sCursorSwayX
+    { 0x822106D2, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106D2, sCursorSwayY }, // sCursorSwayY
     { 0x822106D6, 0x2, 1, LT_00cbf98f79, 10, 0, 0x106D6, D_822106D6 }, // D_822106D6
-    { 0x82210844, 0x5C, 23, LT_81dce5633a, 10, 0, 0x10844, D_82210844 }, // D_82210844
-    { 0x822109B4, 0xC, 3, LT_81dce5633a, 10, 1, 0x0, D_822109B4 }, // D_822109B4
-    { 0x82210B60, 0xD0, 208, LT_1ea86681eb, 10, 1, 0x0, D_82210B60 }, // D_82210B60
-    { 0x82210C30, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, D_82210C30 }, // D_82210C30
-    { 0x82210C32, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, D_82210C32 }, // D_82210C32
+    { 0x82210844, 0x5C, 23, LT_81dce5633a, 10, 0, 0x10844, sCursorShadowTexture }, // sCursorShadowTexture
+    { 0x82210C32, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, sSuspendPromptFsmState }, // sSuspendPromptFsmState
     { 0x82210C34, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, D_82210C34 }, // D_82210C34
-    { 0x82210C36, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, D_82210C36 }, // D_82210C36
-    { 0x82210C38, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, D_82210C38 }, // D_82210C38
-    { 0x82210C3A, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, D_82210C3A }, // D_82210C3A
-    { 0x82210C3C, 0x6, 3, LT_00cbf98f79, 10, 1, 0x0, D_82210C3C }, // D_82210C3C
-    { 0x82210C44, 0x4, 4, LT_1ea86681eb, 10, 1, 0x0, D_82210C44 }, // D_82210C44
+    { 0x82210C36, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, sSuspendPromptActivePanel }, // sSuspendPromptActivePanel
+    { 0x82210C38, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, sSuspendPromptResult }, // sSuspendPromptResult
+    { 0x82210C3A, 0x2, 1, LT_00cbf98f79, 10, 1, 0x0, sSuspendPromptSelection }, // sSuspendPromptSelection
+    { 0x82210C3C, 0x6, 3, LT_00cbf98f79, 10, 1, 0x0, sSuspendDeleteSelection }, // sSuspendDeleteSelection
     { 0x82300000, 0x20, 32, LT_1ea86681eb, 12, 0, 0x0, D_82300000 }, // D_82300000
-    { 0x82305A70, 0x4, 1, LT_88ae695221, 12, 0, 0x5A70, D_82305A70 }, // D_82305A70
-    { 0x82305A74, 0x90, 4, LT_b12225b8f2, 12, 0, 0x5A74, D_82305A74 }, // D_82305A74
-    { 0x82305B04, 0x30, 8, LT_4d45de7689, 12, 0, 0x5B04, D_82305B04 }, // D_82305B04
-    { 0x82305B34, 0x50, 80, LT_1ea86681eb, 12, 0, 0x5B34, D_82305B34 }, // D_82305B34
-    { 0x82305B94, 0x4, 1, LT_81dce5633a, 12, 0, 0x5B94, D_82305B94 }, // D_82305B94
-    { 0x82305B98, 0x4, 1, LT_81dce5633a, 12, 0, 0x5B98, D_82305B98 }, // D_82305B98
-    { 0x82305B9C, 0x4, 2, LT_00cbf98f79, 12, 0, 0x5B9C, D_82305B9C }, // D_82305B9C
-    { 0x82305BA0, 0x3, 1, LT_b9e09e3e35, 12, 0, 0x5BA0, D_82305BA0 }, // D_82305BA0
-    { 0x82305BA4, 0xC, 4, LT_b9e09e3e35, 12, 0, 0x5BA4, D_82305BA4 }, // D_82305BA4
-    { 0x82305BB0, 0x10, 4, LT_84a9673f3e, 12, 0, 0x5BB0, D_82305BB0 }, // D_82305BB0
-    { 0x82305BC0, 0x18, 24, LT_1ea86681eb, 12, 0, 0x5BC0, D_82305BC0 }, // D_82305BC0
-    { 0x82305BD8, 0x10, 4, LT_84a9673f3e, 12, 0, 0x5BD8, D_82305BD8 }, // D_82305BD8
-    { 0x82305BE8, 0x28, 40, LT_1ea86681eb, 12, 0, 0x5BE8, D_82305BE8 }, // D_82305BE8
-    { 0x82305C10, 0x4, 1, LT_81dce5633a, 12, 0, 0x5C10, D_82305C10 }, // D_82305C10
-    { 0x82305C14, 0x4, 1, LT_81dce5633a, 12, 0, 0x5C14, D_82305C14 }, // D_82305C14
-    { 0x82305C18, 0x8, 2, LT_81dce5633a, 12, 0, 0x5C18, D_82305C18 }, // D_82305C18
-    { 0x82305C20, 0x20, 4, LT_a502e782d0, 12, 0, 0x5C20, D_82305C20 }, // D_82305C20
-    { 0x82305C40, 0x20, 4, LT_a502e782d0, 12, 0, 0x5C40, D_82305C40 }, // D_82305C40
-    { 0x82305C60, 0x4, 1, LT_81dce5633a, 12, 0, 0x5C60, D_82305C60 }, // D_82305C60
-    { 0x82305C64, 0xC, 3, LT_81dce5633a, 12, 0, 0x5C64, D_82305C64 }, // D_82305C64
-    { 0x82305C70, 0x100, 256, LT_1ea86681eb, 12, 0, 0x5C70, D_82305C70 }, // D_82305C70
-    { 0x82305D70, 0x18, 1, LT_1275e7f1d0, 12, 0, 0x5D70, D_82305D70 }, // D_82305D70
-    { 0x82305D88, 0xE0, 56, LT_ab2c983274, 12, 0, 0x5D88, D_82305D88 }, // D_82305D88
-    { 0x823068F0, 0x20, 32, LT_1ea86681eb, 12, 0, 0x68F0, D_823068F0 }, // D_823068F0
-    { 0x82306910, 0x20, 8, LT_84a9673f3e, 12, 0, 0x6910, D_82306910 }, // D_82306910
-    { 0x82306930, 0x20, 32, LT_1ea86681eb, 12, 0, 0x6930, D_82306930 }, // D_82306930
-    { 0x82306950, 0x20, 8, LT_84a9673f3e, 12, 0, 0x6950, D_82306950 }, // D_82306950
-    { 0x82306970, 0x10, 4, LT_84a9673f3e, 12, 0, 0x6970, D_82306970 }, // D_82306970
-    { 0x82306AE8, 0x4, 1, LT_0cae1fa2f7, 12, 0, 0x6AE8, D_82306AE8 }, // D_82306AE8
-    { 0x82306AEC, 0x4, 2, LT_bef219855a, 12, 0, 0x6AEC, D_82306AEC }, // D_82306AEC
-    { 0x82306AF0, 0x4, 1, LT_e498d95f33, 12, 0, 0x6AF0, D_82306AF0 }, // D_82306AF0
-    { 0x82306AF4, 0x4, 1, LT_e498d95f33, 12, 0, 0x6AF4, D_82306AF4 }, // D_82306AF4
+    { 0x82305A70, 0x4, 1, LT_88ae695221, 12, 0, 0x5A70, sCupSelectParams }, // sCupSelectParams
+    { 0x82305A74, 0x90, 4, LT_d25259dc45, 12, 0, 0x5A74, sCupEntries }, // sCupEntries
+    { 0x82305B04, 0x30, 8, LT_4d45de7689, 12, 0, 0x5B04, sCupLabelBars }, // sCupLabelBars
+    { 0x82305B34, 0x50, 80, LT_1ea86681eb, 12, 0, 0x5B34, sCupSelectGeoLayout }, // sCupSelectGeoLayout
+    { 0x82305B94, 0x4, 1, LT_81dce5633a, 12, 0, 0x5B94, sInfoWindowOpenFrames }, // sInfoWindowOpenFrames
+    { 0x82305B98, 0x4, 1, LT_81dce5633a, 12, 0, 0x5B98, sInfoWindowCloseFrames }, // sInfoWindowCloseFrames
+    { 0x82305B9C, 0x4, 2, LT_00cbf98f79, 12, 0, 0x5B9C, sCursorBobPhase }, // sCursorBobPhase
+    { 0x82305BA0, 0x3, 1, LT_b9e09e3e35, 12, 0, 0x5BA0, sHeaderBarColorPrimary }, // sHeaderBarColorPrimary
+    { 0x82305BA4, 0xC, 4, LT_b9e09e3e35, 12, 0, 0x5BA4, sHeaderBarColorSecondary }, // sHeaderBarColorSecondary
+    { 0x82305BB0, 0x10, 4, LT_84a9673f3e, 12, 0, 0x5BB0, sBannerLabelTextureIds }, // sBannerLabelTextureIds
+    { 0x82305BC0, 0x18, 24, LT_1ea86681eb, 12, 0, 0x5BC0, sPokeCupBannerPlateColors }, // sPokeCupBannerPlateColors
+    { 0x82305BD8, 0x10, 4, LT_84a9673f3e, 12, 0, 0x5BD8, sBannerBasePositions }, // sBannerBasePositions
+    { 0x82305BE8, 0x28, 40, LT_1ea86681eb, 12, 0, 0x5BE8, sChallengeCupBannerPlateColors }, // sChallengeCupBannerPlateColors
+    { 0x82305C10, 0x4, 1, LT_81dce5633a, 12, 0, 0x5C10, sBannerSlideInFrames }, // sBannerSlideInFrames
+    { 0x82305C14, 0x4, 1, LT_81dce5633a, 12, 0, 0x5C14, sBannerSlideOutFrames }, // sBannerSlideOutFrames
+    { 0x82305C18, 0x8, 2, LT_81dce5633a, 12, 0, 0x5C18, sBannerConfirmExitFrames }, // sBannerConfirmExitFrames
+    { 0x82305C20, 0x20, 4, LT_a502e782d0, 12, 0, 0x5C20, sBannerSpriteSetupDlist }, // sBannerSpriteSetupDlist
+    { 0x82305C40, 0x20, 4, LT_a502e782d0, 12, 0, 0x5C40, sCursorGlowSetupDlist }, // sCursorGlowSetupDlist
+    { 0x82305C60, 0x4, 1, LT_81dce5633a, 12, 0, 0x5C60, sBannerSlideInStaggerFrames }, // sBannerSlideInStaggerFrames
+    { 0x82305C64, 0xC, 3, LT_81dce5633a, 12, 0, 0x5C64, sBannerSlideOutStaggerFrames }, // sBannerSlideOutStaggerFrames
+    { 0x82305C70, 0x100, 256, LT_1ea86681eb, 12, 0, 0x5C70, sBannerPlateGeoLayout }, // sBannerPlateGeoLayout
+    { 0x82305D70, 0x18, 1, LT_1275e7f1d0, 12, 0, 0x5D70, sStadiumSaveRecord }, // sStadiumSaveRecord
+    { 0x82305D88, 0xE0, 56, LT_ab2c983274, 12, 0, 0x5D88, sTrophyGlints }, // sTrophyGlints
+    { 0x823068F0, 0x20, 32, LT_1ea86681eb, 12, 0, 0x68F0, sCupNameSavedColor1 }, // sCupNameSavedColor1
+    { 0x82306910, 0x20, 8, LT_84a9673f3e, 12, 0, 0x6910, sCupNameBasePos }, // sCupNameBasePos
+    { 0x82306930, 0x20, 32, LT_1ea86681eb, 12, 0, 0x6930, sCupLevelSavedColor1 }, // sCupLevelSavedColor1
+    { 0x82306950, 0x20, 8, LT_84a9673f3e, 12, 0, 0x6950, sCupLevelBasePos }, // sCupLevelBasePos
+    { 0x82306970, 0x10, 4, LT_84a9673f3e, 12, 0, 0x6970, sCursorHandBasePos }, // sCursorHandBasePos
+    { 0x82306AE8, 0x4, 1, LT_0cae1fa2f7, 12, 0, 0x6AE8, sBannerCursorTexture }, // sBannerCursorTexture
+    { 0x82306AEC, 0x4, 2, LT_bef219855a, 12, 0, 0x6AEC, sBannerPulseFrame }, // sBannerPulseFrame
+    { 0x82306AF0, 0x4, 1, LT_e498d95f33, 12, 0, 0x6AF0, sBannerCursorOffset }, // sBannerCursorOffset
+    { 0x82306AF4, 0x4, 1, LT_e498d95f33, 12, 0, 0x6AF4, sSelectedBannerPos }, // sSelectedBannerPos
     { 0x82400000, 0x20, 32, LT_1ea86681eb, 6, 0, 0x0, D_82400000 }, // D_82400000
     { 0x82407350, 0xC, 1, LT_b0705e1c7d, 6, 0, 0x7350, D_82407350 }, // D_82407350
     { 0x8240735C, 0x6, 1, LT_f1ec5846b5, 6, 0, 0x735C, D_8240735C }, // D_8240735C
@@ -12748,7 +12974,6 @@ const LiftSym gLiftSyms[] = {
     { 0x8291BE98, 0x18, 1, LT_b2614faa6e, 66, 1, 0x0, D_8291BE98 }, // D_8291BE98
     { 0x8291BEB0, 0x4, 4, LT_1ea86681eb, 66, 1, 0x0, D_8291BEB0 }, // D_8291BEB0
     { 0x82A00000, 0x20, 32, LT_1ea86681eb, 17, 0, 0x0, D_82A00000 }, // D_82A00000
-    { 0x82A01898, 0x10, 4, LT_81dce5633a, 17, 0, 0x1898, D_82A01898 }, // D_82A01898
     { 0x82A018A8, 0x4, 2, LT_00cbf98f79, 17, 0, 0x18A8, D_82A018A8 }, // D_82A018A8
     { 0x82A018AC, 0x4, 2, LT_00cbf98f79, 17, 0, 0x18AC, D_82A018AC }, // D_82A018AC
     { 0x82A018B0, 0x4, 1, LT_ab2c983274, 17, 0, 0x18B0, D_82A018B0 }, // D_82A018B0
@@ -12762,7 +12987,7 @@ const LiftSym gLiftSyms[] = {
     { 0x82A019B8, 0x4, 1, LT_0cae1fa2f7, 17, 0, 0x19B8, D_82A019B8 }, // D_82A019B8
     { 0x82A019BC, 0x4, 1, LT_0cae1fa2f7, 17, 0, 0x19BC, D_82A019BC }, // D_82A019BC
     { 0x82A019C0, 0x8, 2, LT_0cae1fa2f7, 17, 0, 0x19C0, D_82A019C0 }, // D_82A019C0
-    { 0x82A019C8, 0x5C, 92, LT_1ea86681eb, 17, 0, 0x19C8, D_82A019C8 }, // D_82A019C8
+    { 0x82A01A08, 0x1C, 28, LT_1ea86681eb, 17, 0, 0x1A08, D_82A01A08 }, // D_82A01A08
     { 0x82B00000, 0x20, 32, LT_1ea86681eb, 18, 0, 0x0, D_82B00000 }, // D_82B00000
     { 0x82B08524, 0x4, 1, LT_81dce5633a, 18, 0, 0x8524, D_82B08524 }, // D_82B08524
     { 0x82B08528, 0x4, 1, LT_81dce5633a, 18, 0, 0x8528, D_82B08528 }, // D_82B08528
@@ -13234,97 +13459,103 @@ const LiftSym gLiftSyms[] = {
     { 0x83F00000, 0x20, 32, LT_1ea86681eb, 8, 0, 0x0, D_83F00000 }, // D_83F00000
     { 0x83F003F0, 0x10, 4, LT_81dce5633a, 8, 0, 0x3F0, D_83F003F0 }, // D_83F003F0
     { 0x84100000, 0x20, 32, LT_1ea86681eb, 79, 0, 0x0, D_84100000 }, // D_84100000
-    { 0x8416A170, 0x50, 10, LT_a502e782d0, 79, 0, 0x6A170, D_8416A170 }, // D_8416A170
-    { 0x8416A1C0, 0x50, 10, LT_a502e782d0, 79, 0, 0x6A1C0, D_8416A1C0 }, // D_8416A1C0
+    { 0x8416A170, 0x50, 10, LT_a502e782d0, 79, 0, 0x6A170, sParticleRenderCleanupDL }, // sParticleRenderCleanupDL
+    { 0x8416A1C0, 0x50, 10, LT_a502e782d0, 79, 0, 0x6A1C0, sParticleRenderSetupDL }, // sParticleRenderSetupDL
     { 0x84172A18, 0x18, 6, LT_e35ddc43ed, 79, 0, 0x72A18, D_84172A18 }, // D_84172A18
-    { 0x84182154, 0x63C, 399, LT_81dce5633a, 79, 0, 0x82154, D_84182154 }, // D_84182154
-    { 0x84182A18, 0x18, 6, LT_e35ddc43ed, 79, 0, 0x82A18, D_84182A18 }, // D_84182A18
-    { 0x84182A30, 0x2C, 11, LT_868af60df7, 79, 0, 0x82A30, D_84182A30 }, // D_84182A30
-    { 0x84182A5C, 0x980, 304, LT_35722c0f14, 79, 0, 0x82A5C, D_84182A5C }, // D_84182A5C
-    { 0x841833E0, 0x320, 800, LT_1ea86681eb, 79, 0, 0x833E0, D_841833E0 }, // D_841833E0
-    { 0x84183700, 0x78, 30, LT_1e3f4fd42c, 79, 0, 0x83700, D_84183700 }, // D_84183700
-    { 0x84183778, 0x78, 30, LT_1e3f4fd42c, 79, 0, 0x83778, D_84183778 }, // D_84183778
-    { 0x841837F0, 0x80, 32, LT_1e3f4fd42c, 79, 0, 0x837F0, D_841837F0 }, // D_841837F0
-    { 0x84183870, 0xC0, 192, LT_1ea86681eb, 79, 0, 0x83870, D_84183870 }, // D_84183870
-    { 0x84183930, 0xC, 3, LT_81dce5633a, 79, 0, 0x83930, D_84183930 }, // D_84183930
-    { 0x8418393C, 0x84, 132, LT_1ea86681eb, 79, 0, 0x8393C, D_8418393C }, // D_8418393C
-    { 0x841839C0, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x839C0, D_841839C0 }, // D_841839C0
-    { 0x841839CC, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x839CC, D_841839CC }, // D_841839CC
-    { 0x841839E0, 0xC, 3, LT_81dce5633a, 79, 0, 0x839E0, D_841839E0 }, // D_841839E0
-    { 0x841839EC, 0x8, 2, LT_81dce5633a, 79, 0, 0x839EC, D_841839EC }, // D_841839EC
-    { 0x841839F4, 0x10, 4, LT_81dce5633a, 79, 0, 0x839F4, D_841839F4 }, // D_841839F4
-    { 0x84183A04, 0x8, 2, LT_81dce5633a, 79, 0, 0x83A04, D_84183A04 }, // D_84183A04
-    { 0x84183A0C, 0xC, 3, LT_81dce5633a, 79, 0, 0x83A0C, D_84183A0C }, // D_84183A0C
-    { 0x84183A18, 0x10, 4, LT_81dce5633a, 79, 0, 0x83A18, D_84183A18 }, // D_84183A18
-    { 0x84183A28, 0x28, 40, LT_1ea86681eb, 79, 0, 0x83A28, D_84183A28 }, // D_84183A28
-    { 0x84183A50, 0xC, 3, LT_81dce5633a, 79, 0, 0x83A50, D_84183A50 }, // D_84183A50
-    { 0x84183A5C, 0x34, 13, LT_81dce5633a, 79, 0, 0x83A5C, D_84183A5C }, // D_84183A5C
-    { 0x84183A90, 0x18, 6, LT_ab2c983274, 79, 0, 0x83A90, D_84183A90 }, // D_84183A90
-    { 0x84183AA8, 0x8, 8, LT_1ea86681eb, 79, 0, 0x83AA8, D_84183AA8 }, // D_84183AA8
-    { 0x84183AB0, 0x12C, 75, LT_81dce5633a, 79, 0, 0x83AB0, D_84183AB0 }, // D_84183AB0
-    { 0x84183BDC, 0xC, 6, LT_bef219855a, 79, 0, 0x83BDC, D_84183BDC }, // D_84183BDC
-    { 0x84183BE8, 0x8, 4, LT_bef219855a, 79, 0, 0x83BE8, D_84183BE8 }, // D_84183BE8
-    { 0x84183BF0, 0xC, 6, LT_bef219855a, 79, 0, 0x83BF0, D_84183BF0 }, // D_84183BF0
-    { 0x84183BFC, 0x8, 4, LT_bef219855a, 79, 0, 0x83BFC, D_84183BFC }, // D_84183BFC
-    { 0x84183C04, 0x8, 4, LT_bef219855a, 79, 0, 0x83C04, D_84183C04 }, // D_84183C04
-    { 0x84183C0C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C0C, D_84183C0C }, // D_84183C0C
-    { 0x84183C14, 0x8, 4, LT_bef219855a, 79, 0, 0x83C14, D_84183C14 }, // D_84183C14
-    { 0x84183C1C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C1C, D_84183C1C }, // D_84183C1C
-    { 0x84183C24, 0x8, 4, LT_bef219855a, 79, 0, 0x83C24, D_84183C24 }, // D_84183C24
-    { 0x84183C2C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C2C, D_84183C2C }, // D_84183C2C
-    { 0x84183C34, 0x10, 8, LT_bef219855a, 79, 0, 0x83C34, D_84183C34 }, // D_84183C34
-    { 0x84183C44, 0x10, 8, LT_bef219855a, 79, 0, 0x83C44, D_84183C44 }, // D_84183C44
-    { 0x84183C54, 0xC, 6, LT_bef219855a, 79, 0, 0x83C54, D_84183C54 }, // D_84183C54
-    { 0x84183C60, 0xC, 6, LT_bef219855a, 79, 0, 0x83C60, D_84183C60 }, // D_84183C60
-    { 0x84183C6C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C6C, D_84183C6C }, // D_84183C6C
-    { 0x84183C74, 0x8, 8, LT_1ea86681eb, 79, 0, 0x83C74, D_84183C74 }, // D_84183C74
-    { 0x84183C7C, 0x14, 10, LT_bef219855a, 79, 0, 0x83C7C, D_84183C7C }, // D_84183C7C
-    { 0x84183C90, 0x8, 2, LT_adfec5772a, 79, 0, 0x83C90, D_84183C90 }, // D_84183C90
-    { 0x84183C98, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83C98, D_84183C98 }, // D_84183C98
-    { 0x84183CA4, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83CA4, D_84183CA4 }, // D_84183CA4
-    { 0x84183CAC, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83CAC, D_84183CAC }, // D_84183CAC
-    { 0x84183CB8, 0x6, 1, LT_cd5bda3861, 79, 0, 0x83CB8, D_84183CB8 }, // D_84183CB8
-    { 0x84183CC0, 0xC, 3, LT_adfec5772a, 79, 0, 0x83CC0, D_84183CC0 }, // D_84183CC0
-    { 0x84183CCC, 0x10, 4, LT_adfec5772a, 79, 0, 0x83CCC, D_84183CCC }, // D_84183CCC
-    { 0x84183CDC, 0x6, 1, LT_08d74fe7d3, 79, 0, 0x83CDC, D_84183CDC }, // D_84183CDC
-    { 0x84183CE4, 0xC, 3, LT_adfec5772a, 79, 0, 0x83CE4, D_84183CE4 }, // D_84183CE4
-    { 0x84183CF0, 0x10, 4, LT_adfec5772a, 79, 0, 0x83CF0, D_84183CF0 }, // D_84183CF0
-    { 0x84183D00, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D00, D_84183D00 }, // D_84183D00
-    { 0x84183D0C, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83D0C, D_84183D0C }, // D_84183D0C
-    { 0x84183D14, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D14, D_84183D14 }, // D_84183D14
-    { 0x84183D20, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83D20, D_84183D20 }, // D_84183D20
-    { 0x84183D28, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D28, D_84183D28 }, // D_84183D28
-    { 0x84183D34, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83D34, D_84183D34 }, // D_84183D34
-    { 0x84183D3C, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D3C, D_84183D3C }, // D_84183D3C
-    { 0x84183D50, 0x4, 1, LT_1e3f4fd42c, 79, 0, 0x83D50, D_84183D50 }, // D_84183D50
-    { 0x84183D54, 0x3F0, 36, LT_1cafdd6f43, 79, 0, 0x83D54, D_84183D54 }, // D_84183D54
-    { 0x84184144, 0x4, 4, LT_1ea86681eb, 79, 0, 0x84144, D_84184144 }, // D_84184144
-    { 0x84184148, 0x4, 1, LT_1e3f4fd42c, 79, 0, 0x84148, D_84184148 }, // D_84184148
-    { 0x8418414C, 0x380, 32, LT_5390254700, 79, 0, 0x8414C, D_8418414C }, // D_8418414C
-    { 0x841844D0, 0xCEC, 3308, LT_1ea86681eb, 79, 0, 0x844D0, D_841844D0 }, // D_841844D0
-    { 0x841851BC, 0x9C, 6, LT_3a2985fe98, 79, 0, 0x851BC, D_841851BC }, // D_841851BC
-    { 0x84185258, 0x2B8, 696, LT_1ea86681eb, 79, 0, 0x85258, D_84185258 }, // D_84185258
-    { 0x84185C3C, 0x274, 157, LT_0cae1fa2f7, 79, 0, 0x85C3C, D_84185C3C }, // D_84185C3C
-    { 0x84185EB0, 0x2A0, 168, LT_1e3f4fd42c, 79, 0, 0x85EB0, D_84185EB0 }, // D_84185EB0
-    { 0x84186150, 0x4, 1, LT_81dce5633a, 79, 0, 0x86150, D_84186150 }, // D_84186150
-    { 0x84186154, 0x4, 1, LT_81dce5633a, 79, 0, 0x86154, D_84186154 }, // D_84186154
-    { 0x84186158, 0x4, 1, LT_81dce5633a, 79, 0, 0x86158, D_84186158 }, // D_84186158
-    { 0x8418615C, 0x4, 4, LT_1ea86681eb, 79, 0, 0x8615C, D_8418615C }, // D_8418615C
-    { 0x84186164, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86164, D_84186164 }, // D_84186164
-    { 0x84186168, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86168, D_84186168 }, // D_84186168
-    { 0x8418616C, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x8616C, D_8418616C }, // D_8418616C
-    { 0x84186170, 0x4, 1, LT_81dce5633a, 79, 0, 0x86170, D_84186170 }, // D_84186170
-    { 0x84186174, 0xC, 3, LT_81dce5633a, 79, 0, 0x86174, D_84186174 }, // D_84186174
+    { 0x84182154, 0x63C, 399, LT_81dce5633a, 79, 0, 0x82154, sBattleAnimScriptTable }, // sBattleAnimScriptTable
+    { 0x84182A18, 0x18, 6, LT_e35ddc43ed, 79, 0, 0x82A18, sMoveAnimIndirectWords }, // sMoveAnimIndirectWords
+    { 0x84182A30, 0x2C, 11, LT_868af60df7, 79, 0, 0x82A30, sMoveAnimWordLists }, // sMoveAnimWordLists
+    { 0x84182A5C, 0x980, 304, LT_daf190c521, 79, 0, 0x82A5C, sMoveAnimRecords }, // sMoveAnimRecords
+    { 0x841833E0, 0x320, 800, LT_1ea86681eb, 79, 0, 0x833E0, sBattleStageBaseLights }, // sBattleStageBaseLights
+    { 0x84183700, 0x78, 30, LT_1e3f4fd42c, 79, 0, 0x83700, sProceduralEffectStartTable }, // sProceduralEffectStartTable
+    { 0x84183778, 0x78, 30, LT_1e3f4fd42c, 79, 0, 0x83778, sProceduralEffectUpdateTable }, // sProceduralEffectUpdateTable
+    { 0x841837F0, 0x80, 32, LT_1e3f4fd42c, 79, 0, 0x837F0, sProceduralEffectDrawTable }, // sProceduralEffectDrawTable
+    { 0x84183870, 0xC0, 192, LT_1ea86681eb, 79, 0, 0x83870, sSplitDividerTopColor }, // sSplitDividerTopColor
+    { 0x84183930, 0xC, 6, LT_bef219855a, 79, 0, 0x83930, sCamSnapOrbitPresets }, // sCamSnapOrbitPresets
+    { 0x8418393C, 0x8, 8, LT_1ea86681eb, 79, 0, 0x8393C, sCamLockedFacingTransforms }, // sCamLockedFacingTransforms
+    { 0x84183944, 0x1C, 14, LT_bef219855a, 79, 0, 0x83944, sCamTargetOrbitPresets }, // sCamTargetOrbitPresets
+    { 0x84183960, 0x10, 8, LT_bef219855a, 79, 0, 0x83960, sCamHitTargetOrbitPresets }, // sCamHitTargetOrbitPresets
+    { 0x84183970, 0x18, 12, LT_bef219855a, 79, 0, 0x83970, sCamForwardLeadPresets }, // sCamForwardLeadPresets
+    { 0x84183988, 0x38, 28, LT_bef219855a, 79, 0, 0x83988, sCamDeadzoneSkipSpecies }, // sCamDeadzoneSkipSpecies
+    { 0x841839C0, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x839C0, sAudioArenaOrigin }, // sAudioArenaOrigin
+    { 0x841839CC, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x839CC, sAudioReferencePoint }, // sAudioReferencePoint
+    { 0x841839E0, 0xC, 6, LT_bef219855a, 79, 0, 0x839E0, sActorRenderFlag2Moves }, // sActorRenderFlag2Moves
+    { 0x841839EC, 0x8, 4, LT_bef219855a, 79, 0, 0x839EC, sWithdrawBuiltInShellSpecies }, // sWithdrawBuiltInShellSpecies
+    { 0x841839F4, 0x10, 8, LT_bef219855a, 79, 0, 0x839F4, sLickBuiltInTongueSpecies }, // sLickBuiltInTongueSpecies
+    { 0x84183A04, 0x8, 4, LT_bef219855a, 79, 0, 0x83A04, sRolloutBuiltInBallSpecies }, // sRolloutBuiltInBallSpecies
+    { 0x84183A0C, 0xC, 6, LT_bef219855a, 79, 0, 0x83A0C, sLassoSqueezeHitMoves }, // sLassoSqueezeHitMoves
+    { 0x84183A18, 0x10, 8, LT_bef219855a, 79, 0, 0x83A18, sDelayedEventSignalMoves }, // sDelayedEventSignalMoves
+    { 0x84183A28, 0x14, 10, LT_bef219855a, 79, 0, 0x83A28, sFullSleepAnimSpecies }, // sFullSleepAnimSpecies
+    { 0x84183A3C, 0x14, 10, LT_bef219855a, 79, 0, 0x83A3C, sSkipEventTrackSpecies }, // sSkipEventTrackSpecies
+    { 0x84183A50, 0xC, 6, LT_bef219855a, 79, 0, 0x83A50, sFreezeFrameZeroSpecies }, // sFreezeFrameZeroSpecies
+    { 0x84183A5C, 0x34, 26, LT_bef219855a, 79, 0, 0x83A5C, sFaintFloatingSpecies }, // sFaintFloatingSpecies
+    { 0x84183A90, 0x18, 6, LT_ab2c983274, 79, 0, 0x83A90, sSendOutCamTrackRomOffsets }, // sSendOutCamTrackRomOffsets
+    { 0x84183AA8, 0x8, 8, LT_1ea86681eb, 79, 0, 0x83AA8, sSendOutCamPresetPool }, // sSendOutCamPresetPool
+    { 0x84183AB0, 0x12C, 75, LT_81dce5633a, 79, 0, 0x83AB0, sBone9TrackingSpecies }, // sBone9TrackingSpecies
+    { 0x84183BDC, 0xC, 6, LT_bef219855a, 79, 0, 0x83BDC, sCamPresetPoolStandard }, // sCamPresetPoolStandard
+    { 0x84183BE8, 0x8, 4, LT_bef219855a, 79, 0, 0x83BE8, sCamPresetPoolAngled }, // sCamPresetPoolAngled
+    { 0x84183BF0, 0xC, 6, LT_bef219855a, 79, 0, 0x83BF0, sCamPresetPoolForwardLead }, // sCamPresetPoolForwardLead
+    { 0x84183BFC, 0x8, 4, LT_bef219855a, 79, 0, 0x83BFC, sCamPresetPoolForwardAngled }, // sCamPresetPoolForwardAngled
+    { 0x84183C04, 0x8, 4, LT_bef219855a, 79, 0, 0x83C04, sCamPresetPoolSweepIn }, // sCamPresetPoolSweepIn
+    { 0x84183C0C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C0C, sCamPresetPoolHighForward }, // sCamPresetPoolHighForward
+    { 0x84183C14, 0x8, 4, LT_bef219855a, 79, 0, 0x83C14, sCamPresetPoolLowStandard }, // sCamPresetPoolLowStandard
+    { 0x84183C1C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C1C, sCamPresetPoolSideStandard }, // sCamPresetPoolSideStandard
+    { 0x84183C24, 0x8, 4, LT_bef219855a, 79, 0, 0x83C24, sCamPresetPoolSideForward }, // sCamPresetPoolSideForward
+    { 0x84183C2C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C2C, sCamPresetPoolBreathAttack }, // sCamPresetPoolBreathAttack
+    { 0x84183C34, 0x10, 8, LT_bef219855a, 79, 0, 0x83C34, sCamPresetPoolBreathTarget }, // sCamPresetPoolBreathTarget
+    { 0x84183C44, 0x10, 8, LT_bef219855a, 79, 0, 0x83C44, sIdleRoarCamPresetPool }, // sIdleRoarCamPresetPool
+    { 0x84183C54, 0xC, 6, LT_bef219855a, 79, 0, 0x83C54, sIdleOrbitCamPresetPool }, // sIdleOrbitCamPresetPool
+    { 0x84183C60, 0xC, 6, LT_bef219855a, 79, 0, 0x83C60, sArenaOverviewPresetPool }, // sArenaOverviewPresetPool
+    { 0x84183C6C, 0x8, 4, LT_bef219855a, 79, 0, 0x83C6C, sForesightCamPresetSeq }, // sForesightCamPresetSeq
+    { 0x84183C74, 0x8, 8, LT_1ea86681eb, 79, 0, 0x83C74, sFaintCamPresetPool }, // sFaintCamPresetPool
+    { 0x84183C7C, 0x14, 10, LT_bef219855a, 79, 0, 0x83C7C, sRecallSwitchOutCamPresetPool }, // sRecallSwitchOutCamPresetPool
+    { 0x84183C90, 0x8, 2, LT_adfec5772a, 79, 0, 0x83C90, sSwayLaunchSpeedDefault }, // sSwayLaunchSpeedDefault
+    { 0x84183C98, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83C98, sAfterimageTrailRatios }, // sAfterimageTrailRatios
+    { 0x84183CA4, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83CA4, sAfterimageRotationYStepLag }, // sAfterimageRotationYStepLag
+    { 0x84183CAC, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83CAC, sAgilityOffsetInit }, // sAgilityOffsetInit
+    { 0x84183CB8, 0x6, 1, LT_cd5bda3861, 79, 0, 0x83CB8, sDoubleTeamInitPhases }, // sDoubleTeamInitPhases
+    { 0x84183CC0, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83CC0, sDoubleTeamOffsetInit }, // sDoubleTeamOffsetInit
+    { 0x84183CCC, 0x10, 4, LT_adfec5772a, 79, 0, 0x83CCC, sDoubleTeamCloneSigns }, // sDoubleTeamCloneSigns
+    { 0x84183CDC, 0x6, 1, LT_08d74fe7d3, 79, 0, 0x83CDC, sFaintAttackInitPhases }, // sFaintAttackInitPhases
+    { 0x84183CE4, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83CE4, sFaintAttackOffsetInit }, // sFaintAttackOffsetInit
+    { 0x84183CF0, 0x10, 4, LT_adfec5772a, 79, 0, 0x83CF0, sFaintAttackCloneSigns }, // sFaintAttackCloneSigns
+    { 0x84183D00, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D00, sSignedMotionTransInit }, // sSignedMotionTransInit
+    { 0x84183D0C, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83D0C, sSignedMotionRotationInit }, // sSignedMotionRotationInit
+    { 0x84183D14, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D14, sBlowAwayTransInit }, // sBlowAwayTransInit
+    { 0x84183D20, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83D20, sBlowAwayRotationInit }, // sBlowAwayRotationInit
+    { 0x84183D28, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D28, sPokeBallThrowTransInit }, // sPokeBallThrowTransInit
+    { 0x84183D34, 0x6, 1, LT_f1ec5846b5, 79, 0, 0x83D34, sPokeBallThrowRotationInit }, // sPokeBallThrowRotationInit
+    { 0x84183D3C, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x83D3C, sParalysisShiverOffsetInit }, // sParalysisShiverOffsetInit
+    { 0x84183D50, 0x4, 1, LT_1e3f4fd42c, 79, 0, 0x83D50, sActorCallbackNoop }, // sActorCallbackNoop
+    { 0x84183D54, 0x3F0, 36, LT_1cafdd6f43, 79, 0, 0x83D54, sActorCallbackSetTable }, // sActorCallbackSetTable
+    { 0x84184144, 0x4, 4, LT_1ea86681eb, 79, 0, 0x84144, sEmptyCameraStage }, // sEmptyCameraStage
+    { 0x84184148, 0x4, 1, LT_1e3f4fd42c, 79, 0, 0x84148, sCameraStageNoop }, // sCameraStageNoop
+    { 0x8418414C, 0x380, 32, LT_5390254700, 79, 0, 0x8414C, sCameraStageSetTable }, // sCameraStageSetTable
+    { 0x841844D0, 0xCEC, 3308, LT_1ea86681eb, 79, 0, 0x844D0, sArenaOverviewCamPresets }, // sArenaOverviewCamPresets
+    { 0x841851BC, 0x9C, 6, LT_3a2985fe98, 79, 0, 0x851BC, sSendOutCamTrackDescs }, // sSendOutCamTrackDescs
+    { 0x84185258, 0x1A4, 420, LT_1ea86681eb, 79, 0, 0x85258, sArenaFixedCameras }, // sArenaFixedCameras
+    { 0x84185400, 0x110, 272, LT_1ea86681eb, 79, 0, 0x85400, sWeatherTypeDamageModifiers }, // sWeatherTypeDamageModifiers
+    { 0x84185C3C, 0x274, 157, LT_0cae1fa2f7, 79, 0, 0x85C3C, sMoveEffectCommandStreams }, // sMoveEffectCommandStreams
+    { 0x84185EB0, 0x2A0, 168, LT_1e3f4fd42c, 79, 0, 0x85EB0, sBattleCommandHandlers }, // sBattleCommandHandlers
+    { 0x84186150, 0x4, 1, LT_81dce5633a, 79, 0, 0x86150, sBattleLoopRunning }, // sBattleLoopRunning
+    { 0x84186154, 0x4, 1, LT_81dce5633a, 79, 0, 0x86154, sBattleTurnTimerExpired }, // sBattleTurnTimerExpired
+    { 0x84186158, 0x4, 1, LT_81dce5633a, 79, 0, 0x86158, sBattleTimeLimitReached }, // sBattleTimeLimitReached
+    { 0x8418615C, 0x4, 4, LT_1ea86681eb, 79, 0, 0x8615C, sBattleMidTurnSwitchFlag }, // sBattleMidTurnSwitchFlag
+    { 0x84186164, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86164, sBattleSnapshotBookmark1 }, // sBattleSnapshotBookmark1
+    { 0x84186168, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x86168, sBattleSnapshotBookmark2 }, // sBattleSnapshotBookmark2
+    { 0x8418616C, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x8616C, sBattleSnapshotBookmark3 }, // sBattleSnapshotBookmark3
+    { 0x84186170, 0x4, 1, LT_81dce5633a, 79, 0, 0x86170, sBattleSceneRenderEnabled }, // sBattleSceneRenderEnabled
+    { 0x84186174, 0xC, 3, LT_81dce5633a, 79, 0, 0x86174, sBattleHudRenderEnabled }, // sBattleHudRenderEnabled
     { 0x84186180, 0x8, 8, LT_1ea86681eb, 79, 0, 0x86180, D_84186180 }, // D_84186180
-    { 0x84186188, 0x820, 52, LT_776362bb95, 79, 0, 0x86188, D_84186188 }, // D_84186188
-    { 0x841869A8, 0x178, 376, LT_1ea86681eb, 79, 0, 0x869A8, D_841869A8 }, // D_841869A8
-    { 0x84186B20, 0x40, 8, LT_a502e782d0, 79, 0, 0x86B20, D_84186B20 }, // D_84186B20
-    { 0x84186B60, 0x40, 64, LT_1ea86681eb, 79, 0, 0x86B60, D_84186B60 }, // D_84186B60
-    { 0x84186BA0, 0x4, 2, LT_bef219855a, 79, 0, 0x86BA0, D_84186BA0 }, // D_84186BA0
+    { 0x84186188, 0x820, 52, LT_776362bb95, 79, 0, 0x86188, sBattleHudWidgets }, // sBattleHudWidgets
+    { 0x841869A8, 0x178, 376, LT_1ea86681eb, 79, 0, 0x869A8, sBattleHudOpaDecalDL }, // sBattleHudOpaDecalDL
+    { 0x84186B20, 0x40, 8, LT_a502e782d0, 79, 0, 0x86B20, sEndBannerSilhouetteDL }, // sEndBannerSilhouetteDL
+    { 0x84186B60, 0x40, 64, LT_1ea86681eb, 79, 0, 0x86B60, sEndBannerGlowLerpDL }, // sEndBannerGlowLerpDL
+    { 0x84186BA0, 0x4, 2, LT_bef219855a, 79, 0, 0x86BA0, sPortraitBaseX }, // sPortraitBaseX
     { 0x84186BA4, 0x4, 2, LT_bef219855a, 79, 0, 0x86BA4, D_84186BA4 }, // D_84186BA4
     { 0x84186BA8, 0x4, 2, LT_bef219855a, 79, 0, 0x86BA8, D_84186BA8 }, // D_84186BA8
-    { 0x84186BAC, 0x4, 2, LT_bef219855a, 79, 0, 0x86BAC, D_84186BAC }, // D_84186BAC
-    { 0x84186BB0, 0x4, 2, LT_bef219855a, 79, 0, 0x86BB0, D_84186BB0 }, // D_84186BB0
+    { 0x84186BAC, 0x4, 2, LT_bef219855a, 79, 0, 0x86BAC, sSideBoxBaseX }, // sSideBoxBaseX
+    { 0x84186BB0, 0x4, 2, LT_bef219855a, 79, 0, 0x86BB0, sNameplateBaseY }, // sNameplateBaseY
     { 0x84186BB4, 0x4, 2, LT_bef219855a, 79, 0, 0x86BB4, D_84186BB4 }, // D_84186BB4
     { 0x84186BB8, 0x4, 2, LT_bef219855a, 79, 0, 0x86BB8, D_84186BB8 }, // D_84186BB8
     { 0x84186BBC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86BBC, D_84186BBC }, // D_84186BBC
@@ -13340,12 +13571,12 @@ const LiftSym gLiftSyms[] = {
     { 0x84186BE4, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86BE4, D_84186BE4 }, // D_84186BE4
     { 0x84186BE8, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86BE8, D_84186BE8 }, // D_84186BE8
     { 0x84186BEC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86BEC, D_84186BEC }, // D_84186BEC
-    { 0x84186BF0, 0x4, 2, LT_bef219855a, 79, 0, 0x86BF0, D_84186BF0 }, // D_84186BF0
-    { 0x84186BF4, 0x4, 2, LT_bef219855a, 79, 0, 0x86BF4, D_84186BF4 }, // D_84186BF4
+    { 0x84186BF0, 0x4, 2, LT_bef219855a, 79, 0, 0x86BF0, sHpBarMaxWidth }, // sHpBarMaxWidth
+    { 0x84186BF4, 0x4, 2, LT_bef219855a, 79, 0, 0x86BF4, sPokeBallRowBaseX }, // sPokeBallRowBaseX
     { 0x84186BF8, 0x4, 2, LT_bef219855a, 79, 0, 0x86BF8, D_84186BF8 }, // D_84186BF8
-    { 0x84186BFC, 0x4, 2, LT_bef219855a, 79, 0, 0x86BFC, D_84186BFC }, // D_84186BFC
-    { 0x84186C00, 0xC, 6, LT_bef219855a, 79, 0, 0x86C00, D_84186C00 }, // D_84186C00
-    { 0x84186C0C, 0x4, 2, LT_bef219855a, 79, 0, 0x86C0C, D_84186C0C }, // D_84186C0C
+    { 0x84186BFC, 0x4, 2, LT_bef219855a, 79, 0, 0x86BFC, sPokeBallIconSpacingX }, // sPokeBallIconSpacingX
+    { 0x84186C00, 0xC, 3, LT_e35ddc43ed, 79, 0, 0x86C00, sCommandButtonBaseX }, // sCommandButtonBaseX
+    { 0x84186C0C, 0x4, 2, LT_bef219855a, 79, 0, 0x86C0C, sCommandButtonBaseY }, // sCommandButtonBaseY
     { 0x84186C10, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86C10, D_84186C10 }, // D_84186C10
     { 0x84186C14, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86C14, D_84186C14 }, // D_84186C14
     { 0x84186C18, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86C18, D_84186C18 }, // D_84186C18
@@ -13353,9 +13584,9 @@ const LiftSym gLiftSyms[] = {
     { 0x84186C20, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86C20, D_84186C20 }, // D_84186C20
     { 0x84186C24, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86C24, D_84186C24 }, // D_84186C24
     { 0x84186C28, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86C28, D_84186C28 }, // D_84186C28
-    { 0x84186C2C, 0x4, 2, LT_bef219855a, 79, 0, 0x86C2C, D_84186C2C }, // D_84186C2C
+    { 0x84186C2C, 0x4, 2, LT_bef219855a, 79, 0, 0x86C2C, sMoveMenuBaseX }, // sMoveMenuBaseX
     { 0x84186C30, 0x4, 2, LT_bef219855a, 79, 0, 0x86C30, D_84186C30 }, // D_84186C30
-    { 0x84186C34, 0x2, 1, LT_00cbf98f79, 79, 0, 0x86C34, D_84186C34 }, // D_84186C34
+    { 0x84186C34, 0x2, 1, LT_00cbf98f79, 79, 0, 0x86C34, sMoveMenuPillOffsetX }, // sMoveMenuPillOffsetX
     { 0x84186C36, 0x2, 1, LT_00cbf98f79, 79, 0, 0x86C36, D_84186C36 }, // D_84186C36
     { 0x84186C38, 0x2, 1, LT_00cbf98f79, 79, 0, 0x86C38, D_84186C38 }, // D_84186C38
     { 0x84186C3A, 0x2, 1, LT_00cbf98f79, 79, 0, 0x86C3A, D_84186C3A }, // D_84186C3A
@@ -13378,7 +13609,7 @@ const LiftSym gLiftSyms[] = {
     { 0x84186C74, 0x8, 4, LT_00cbf98f79, 79, 0, 0x86C74, D_84186C74 }, // D_84186C74
     { 0x84186C7C, 0x8, 4, LT_00cbf98f79, 79, 0, 0x86C7C, D_84186C7C }, // D_84186C7C
     { 0x84186C84, 0x8, 4, LT_00cbf98f79, 79, 0, 0x86C84, D_84186C84 }, // D_84186C84
-    { 0x84186C8C, 0x4, 2, LT_bef219855a, 79, 0, 0x86C8C, D_84186C8C }, // D_84186C8C
+    { 0x84186C8C, 0x4, 2, LT_bef219855a, 79, 0, 0x86C8C, sMoveDetailBaseX }, // sMoveDetailBaseX
     { 0x84186C90, 0x4, 2, LT_bef219855a, 79, 0, 0x86C90, D_84186C90 }, // D_84186C90
     { 0x84186C94, 0x4, 2, LT_bef219855a, 79, 0, 0x86C94, D_84186C94 }, // D_84186C94
     { 0x84186C98, 0x4, 2, LT_bef219855a, 79, 0, 0x86C98, D_84186C98 }, // D_84186C98
@@ -13396,7 +13627,7 @@ const LiftSym gLiftSyms[] = {
     { 0x84186CC8, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86CC8, D_84186CC8 }, // D_84186CC8
     { 0x84186CCC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86CCC, D_84186CCC }, // D_84186CCC
     { 0x84186CD0, 0x4, 2, LT_bef219855a, 79, 0, 0x86CD0, D_84186CD0 }, // D_84186CD0
-    { 0x84186CD4, 0x4, 2, LT_bef219855a, 79, 0, 0x86CD4, D_84186CD4 }, // D_84186CD4
+    { 0x84186CD4, 0x4, 2, LT_bef219855a, 79, 0, 0x86CD4, sRosterPanelBaseX }, // sRosterPanelBaseX
     { 0x84186CD8, 0x8, 4, LT_bef219855a, 79, 0, 0x86CD8, D_84186CD8 }, // D_84186CD8
     { 0x84186CE0, 0x4, 2, LT_bef219855a, 79, 0, 0x86CE0, D_84186CE0 }, // D_84186CE0
     { 0x84186CE4, 0x4, 2, LT_bef219855a, 79, 0, 0x86CE4, D_84186CE4 }, // D_84186CE4
@@ -13421,7 +13652,7 @@ const LiftSym gLiftSyms[] = {
     { 0x84186D30, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D30, D_84186D30 }, // D_84186D30
     { 0x84186D34, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D34, D_84186D34 }, // D_84186D34
     { 0x84186D38, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D38, D_84186D38 }, // D_84186D38
-    { 0x84186D3C, 0x4, 2, LT_bef219855a, 79, 0, 0x86D3C, D_84186D3C }, // D_84186D3C
+    { 0x84186D3C, 0x4, 2, LT_bef219855a, 79, 0, 0x86D3C, sMonDetailBaseX }, // sMonDetailBaseX
     { 0x84186D40, 0x4, 2, LT_bef219855a, 79, 0, 0x86D40, D_84186D40 }, // D_84186D40
     { 0x84186D44, 0x4, 2, LT_bef219855a, 79, 0, 0x86D44, D_84186D44 }, // D_84186D44
     { 0x84186D48, 0x4, 2, LT_bef219855a, 79, 0, 0x86D48, D_84186D48 }, // D_84186D48
@@ -13436,7 +13667,7 @@ const LiftSym gLiftSyms[] = {
     { 0x84186D6C, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D6C, D_84186D6C }, // D_84186D6C
     { 0x84186D70, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D70, D_84186D70 }, // D_84186D70
     { 0x84186D74, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D74, D_84186D74 }, // D_84186D74
-    { 0x84186D78, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D78, D_84186D78 }, // D_84186D78
+    { 0x84186D78, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D78, sMonDetailTypeBadgeOffsetX }, // sMonDetailTypeBadgeOffsetX
     { 0x84186D7C, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D7C, D_84186D7C }, // D_84186D7C
     { 0x84186D80, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D80, D_84186D80 }, // D_84186D80
     { 0x84186D84, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86D84, D_84186D84 }, // D_84186D84
@@ -13459,28 +13690,28 @@ const LiftSym gLiftSyms[] = {
     { 0x84186DCC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DCC, D_84186DCC }, // D_84186DCC
     { 0x84186DD0, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DD0, D_84186DD0 }, // D_84186DD0
     { 0x84186DD4, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DD4, D_84186DD4 }, // D_84186DD4
-    { 0x84186DD8, 0x4, 2, LT_bef219855a, 79, 0, 0x86DD8, D_84186DD8 }, // D_84186DD8
+    { 0x84186DD8, 0x4, 2, LT_bef219855a, 79, 0, 0x86DD8, sDialogPanelBaseX }, // sDialogPanelBaseX
     { 0x84186DDC, 0x4, 2, LT_bef219855a, 79, 0, 0x86DDC, D_84186DDC }, // D_84186DDC
-    { 0x84186DE0, 0x4, 2, LT_bef219855a, 79, 0, 0x86DE0, D_84186DE0 }, // D_84186DE0
+    { 0x84186DE0, 0x4, 2, LT_bef219855a, 79, 0, 0x86DE0, sDialogPanelWidth }, // sDialogPanelWidth
     { 0x84186DE4, 0x4, 2, LT_bef219855a, 79, 0, 0x86DE4, D_84186DE4 }, // D_84186DE4
-    { 0x84186DE8, 0x4, 2, LT_bef219855a, 79, 0, 0x86DE8, D_84186DE8 }, // D_84186DE8
-    { 0x84186DEC, 0x4, 2, LT_bef219855a, 79, 0, 0x86DEC, D_84186DEC }, // D_84186DEC
+    { 0x84186DE8, 0x4, 2, LT_bef219855a, 79, 0, 0x86DE8, sQuitOptionGapX }, // sQuitOptionGapX
+    { 0x84186DEC, 0x4, 2, LT_bef219855a, 79, 0, 0x86DEC, sQuitCursorWidth }, // sQuitCursorWidth
     { 0x84186DF0, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DF0, D_84186DF0 }, // D_84186DF0
     { 0x84186DF4, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DF4, D_84186DF4 }, // D_84186DF4
     { 0x84186DF8, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DF8, D_84186DF8 }, // D_84186DF8
     { 0x84186DFC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86DFC, D_84186DFC }, // D_84186DFC
-    { 0x84186E00, 0x4, 2, LT_bef219855a, 79, 0, 0x86E00, D_84186E00 }, // D_84186E00
+    { 0x84186E00, 0x4, 2, LT_bef219855a, 79, 0, 0x86E00, sMessageBoxBaseX }, // sMessageBoxBaseX
     { 0x84186E04, 0x4, 2, LT_bef219855a, 79, 0, 0x86E04, D_84186E04 }, // D_84186E04
     { 0x84186E08, 0x4, 2, LT_bef219855a, 79, 0, 0x86E08, D_84186E08 }, // D_84186E08
     { 0x84186E0C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E0C, D_84186E0C }, // D_84186E0C
     { 0x84186E10, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E10, D_84186E10 }, // D_84186E10
     { 0x84186E14, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E14, D_84186E14 }, // D_84186E14
-    { 0x84186E18, 0x4, 2, LT_bef219855a, 79, 0, 0x86E18, D_84186E18 }, // D_84186E18
-    { 0x84186E1C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E1C, D_84186E1C }, // D_84186E1C
+    { 0x84186E18, 0x4, 2, LT_bef219855a, 79, 0, 0x86E18, sMessageBoxLineHeight }, // sMessageBoxLineHeight
+    { 0x84186E1C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E1C, sTrainerPortraitBaseX }, // sTrainerPortraitBaseX
     { 0x84186E20, 0x4, 2, LT_bef219855a, 79, 0, 0x86E20, D_84186E20 }, // D_84186E20
     { 0x84186E24, 0x4, 2, LT_bef219855a, 79, 0, 0x86E24, D_84186E24 }, // D_84186E24
     { 0x84186E28, 0x4, 2, LT_bef219855a, 79, 0, 0x86E28, D_84186E28 }, // D_84186E28
-    { 0x84186E2C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E2C, D_84186E2C }, // D_84186E2C
+    { 0x84186E2C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E2C, sMoveHintBaseX }, // sMoveHintBaseX
     { 0x84186E30, 0x4, 2, LT_bef219855a, 79, 0, 0x86E30, D_84186E30 }, // D_84186E30
     { 0x84186E34, 0x4, 2, LT_bef219855a, 79, 0, 0x86E34, D_84186E34 }, // D_84186E34
     { 0x84186E38, 0x4, 2, LT_bef219855a, 79, 0, 0x86E38, D_84186E38 }, // D_84186E38
@@ -13488,10 +13719,10 @@ const LiftSym gLiftSyms[] = {
     { 0x84186E40, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E40, D_84186E40 }, // D_84186E40
     { 0x84186E44, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E44, D_84186E44 }, // D_84186E44
     { 0x84186E48, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E48, D_84186E48 }, // D_84186E48
-    { 0x84186E4C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E4C, D_84186E4C }, // D_84186E4C
+    { 0x84186E4C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E4C, sRosterHint1v1BaseX }, // sRosterHint1v1BaseX
     { 0x84186E50, 0x4, 2, LT_bef219855a, 79, 0, 0x86E50, D_84186E50 }, // D_84186E50
     { 0x84186E54, 0x4, 2, LT_bef219855a, 79, 0, 0x86E54, D_84186E54 }, // D_84186E54
-    { 0x84186E58, 0x4, 2, LT_bef219855a, 79, 0, 0x86E58, D_84186E58 }, // D_84186E58
+    { 0x84186E58, 0x4, 2, LT_bef219855a, 79, 0, 0x86E58, sRosterHintCoopBaseX }, // sRosterHintCoopBaseX
     { 0x84186E5C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E5C, D_84186E5C }, // D_84186E5C
     { 0x84186E60, 0x4, 2, LT_bef219855a, 79, 0, 0x86E60, D_84186E60 }, // D_84186E60
     { 0x84186E64, 0x4, 2, LT_bef219855a, 79, 0, 0x86E64, D_84186E64 }, // D_84186E64
@@ -13504,13 +13735,13 @@ const LiftSym gLiftSyms[] = {
     { 0x84186E80, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E80, D_84186E80 }, // D_84186E80
     { 0x84186E84, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E84, D_84186E84 }, // D_84186E84
     { 0x84186E88, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E88, D_84186E88 }, // D_84186E88
-    { 0x84186E8C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E8C, D_84186E8C }, // D_84186E8C
+    { 0x84186E8C, 0x4, 2, LT_bef219855a, 79, 0, 0x86E8C, sTurnTimerBaseX }, // sTurnTimerBaseX
     { 0x84186E90, 0x4, 2, LT_bef219855a, 79, 0, 0x86E90, D_84186E90 }, // D_84186E90
     { 0x84186E94, 0x4, 2, LT_bef219855a, 79, 0, 0x86E94, D_84186E94 }, // D_84186E94
     { 0x84186E98, 0x4, 2, LT_bef219855a, 79, 0, 0x86E98, D_84186E98 }, // D_84186E98
-    { 0x84186E9C, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E9C, D_84186E9C }, // D_84186E9C
+    { 0x84186E9C, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86E9C, sTurnTimerDigitsOffsetX }, // sTurnTimerDigitsOffsetX
     { 0x84186EA0, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86EA0, D_84186EA0 }, // D_84186EA0
-    { 0x84186EA4, 0x4, 2, LT_bef219855a, 79, 0, 0x86EA4, D_84186EA4 }, // D_84186EA4
+    { 0x84186EA4, 0x4, 2, LT_bef219855a, 79, 0, 0x86EA4, sMatchTimerBaseX }, // sMatchTimerBaseX
     { 0x84186EA8, 0x4, 2, LT_bef219855a, 79, 0, 0x86EA8, D_84186EA8 }, // D_84186EA8
     { 0x84186EAC, 0x4, 2, LT_bef219855a, 79, 0, 0x86EAC, D_84186EAC }, // D_84186EAC
     { 0x84186EB0, 0x4, 2, LT_bef219855a, 79, 0, 0x86EB0, D_84186EB0 }, // D_84186EB0
@@ -13521,84 +13752,84 @@ const LiftSym gLiftSyms[] = {
     { 0x84186EC4, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86EC4, D_84186EC4 }, // D_84186EC4
     { 0x84186EC8, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86EC8, D_84186EC8 }, // D_84186EC8
     { 0x84186ECC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x86ECC, D_84186ECC }, // D_84186ECC
-    { 0x84186ED0, 0x4, 2, LT_bef219855a, 79, 0, 0x86ED0, D_84186ED0 }, // D_84186ED0
+    { 0x84186ED0, 0x4, 2, LT_bef219855a, 79, 0, 0x86ED0, sEndBannerBaseX }, // sEndBannerBaseX
     { 0x84186ED4, 0x4, 2, LT_bef219855a, 79, 0, 0x86ED4, D_84186ED4 }, // D_84186ED4
-    { 0x84186ED8, 0x4, 2, LT_bef219855a, 79, 0, 0x86ED8, D_84186ED8 }, // D_84186ED8
+    { 0x84186ED8, 0x4, 2, LT_bef219855a, 79, 0, 0x86ED8, sReplayBadgeBaseX }, // sReplayBadgeBaseX
     { 0x84186EDC, 0x4, 2, LT_bef219855a, 79, 0, 0x86EDC, D_84186EDC }, // D_84186EDC
-    { 0x84186EE0, 0x4, 2, LT_bef219855a, 79, 0, 0x86EE0, D_84186EE0 }, // D_84186EE0
+    { 0x84186EE0, 0x4, 2, LT_bef219855a, 79, 0, 0x86EE0, sDemoLogoBaseX }, // sDemoLogoBaseX
     { 0x84186EE4, 0x4, 2, LT_bef219855a, 79, 0, 0x86EE4, D_84186EE4 }, // D_84186EE4
-    { 0x84186EE8, 0x4, 2, LT_bef219855a, 79, 0, 0x86EE8, D_84186EE8 }, // D_84186EE8
+    { 0x84186EE8, 0x4, 2, LT_bef219855a, 79, 0, 0x86EE8, sDemoMarqueeBaseX }, // sDemoMarqueeBaseX
     { 0x84186EEC, 0x4, 2, LT_bef219855a, 79, 0, 0x86EEC, D_84186EEC }, // D_84186EEC
-    { 0x84186EF0, 0x4, 2, LT_bef219855a, 79, 0, 0x86EF0, D_84186EF0 }, // D_84186EF0
+    { 0x84186EF0, 0x4, 2, LT_bef219855a, 79, 0, 0x86EF0, sAuxBackdropBaseX }, // sAuxBackdropBaseX
     { 0x84186EF4, 0x4, 2, LT_bef219855a, 79, 0, 0x86EF4, D_84186EF4 }, // D_84186EF4
     { 0x84186EF8, 0x4, 2, LT_bef219855a, 79, 0, 0x86EF8, D_84186EF8 }, // D_84186EF8
     { 0x84186EFC, 0x4, 2, LT_bef219855a, 79, 0, 0x86EFC, D_84186EFC }, // D_84186EFC
-    { 0x84186F00, 0x120, 288, LT_1ea86681eb, 79, 0, 0x86F00, D_84186F00 }, // D_84186F00
-    { 0x84187020, 0x10, 4, LT_81dce5633a, 79, 0, 0x87020, D_84187020 }, // D_84187020
-    { 0x84187030, 0x8, 8, LT_1ea86681eb, 79, 0, 0x87030, D_84187030 }, // D_84187030
-    { 0x84187038, 0x4, 2, LT_bef219855a, 79, 0, 0x87038, D_84187038 }, // D_84187038
-    { 0x8418703C, 0x34, 52, LT_1ea86681eb, 79, 0, 0x8703C, D_8418703C }, // D_8418703C
-    { 0x84187070, 0x20, 1, LT_9b60856983, 79, 0, 0x87070, D_84187070 }, // D_84187070
-    { 0x84187090, 0x20, 1, LT_9b60856983, 79, 0, 0x87090, D_84187090 }, // D_84187090
-    { 0x841870B0, 0x20, 1, LT_9b60856983, 79, 0, 0x870B0, D_841870B0 }, // D_841870B0
-    { 0x841870D0, 0x20, 1, LT_9b60856983, 79, 0, 0x870D0, D_841870D0 }, // D_841870D0
-    { 0x841870F0, 0x20, 1, LT_9b60856983, 79, 0, 0x870F0, D_841870F0 }, // D_841870F0
-    { 0x84187110, 0x20, 1, LT_9b60856983, 79, 0, 0x87110, D_84187110 }, // D_84187110
-    { 0x84187130, 0x20, 1, LT_9b60856983, 79, 0, 0x87130, D_84187130 }, // D_84187130
-    { 0x84187150, 0x20, 1, LT_9b60856983, 79, 0, 0x87150, D_84187150 }, // D_84187150
-    { 0x84187170, 0x20, 1, LT_9b60856983, 79, 0, 0x87170, D_84187170 }, // D_84187170
-    { 0x84187190, 0x20, 1, LT_9b60856983, 79, 0, 0x87190, D_84187190 }, // D_84187190
-    { 0x841871B0, 0x20, 1, LT_9b60856983, 79, 0, 0x871B0, D_841871B0 }, // D_841871B0
-    { 0x841871D0, 0x20, 1, LT_9b60856983, 79, 0, 0x871D0, D_841871D0 }, // D_841871D0
-    { 0x841871F0, 0x20, 1, LT_9b60856983, 79, 0, 0x871F0, D_841871F0 }, // D_841871F0
-    { 0x84187210, 0x20, 1, LT_9b60856983, 79, 0, 0x87210, D_84187210 }, // D_84187210
-    { 0x84187230, 0x20, 1, LT_9b60856983, 79, 0, 0x87230, D_84187230 }, // D_84187230
-    { 0x84187250, 0x20, 1, LT_9b60856983, 79, 0, 0x87250, D_84187250 }, // D_84187250
-    { 0x84187270, 0x20, 1, LT_9b60856983, 79, 0, 0x87270, D_84187270 }, // D_84187270
-    { 0x84187290, 0x20, 1, LT_9b60856983, 79, 0, 0x87290, D_84187290 }, // D_84187290
-    { 0x841872B0, 0x20, 1, LT_9b60856983, 79, 0, 0x872B0, D_841872B0 }, // D_841872B0
-    { 0x841872D0, 0x20, 1, LT_9b60856983, 79, 0, 0x872D0, D_841872D0 }, // D_841872D0
-    { 0x841872F0, 0x20, 1, LT_9b60856983, 79, 0, 0x872F0, D_841872F0 }, // D_841872F0
-    { 0x84187310, 0x20, 1, LT_9b60856983, 79, 0, 0x87310, D_84187310 }, // D_84187310
-    { 0x84187330, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x87330, D_84187330 }, // D_84187330
-    { 0x84187334, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x87334, D_84187334 }, // D_84187334
-    { 0x84187338, 0x78, 15, LT_a502e782d0, 79, 0, 0x87338, D_84187338 }, // D_84187338
-    { 0x841873B0, 0x68, 13, LT_a502e782d0, 79, 0, 0x873B0, D_841873B0 }, // D_841873B0
-    { 0x84187498, 0x8, 2, LT_9430560a25, 79, 0, 0x87498, D_84187498 }, // D_84187498
-    { 0x841874A0, 0x90, 18, LT_a502e782d0, 79, 0, 0x874A0, D_841874A0 }, // D_841874A0
-    { 0x84187530, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87530, D_84187530 }, // D_84187530
-    { 0x84187538, 0x88, 17, LT_a502e782d0, 79, 0, 0x87538, D_84187538 }, // D_84187538
-    { 0x841875C0, 0x50, 10, LT_a502e782d0, 79, 0, 0x875C0, D_841875C0 }, // D_841875C0
-    { 0x84187610, 0xC, 12, LT_1ea86681eb, 79, 0, 0x87610, D_84187610 }, // D_84187610
-    { 0x8418761C, 0x14, 5, LT_adfec5772a, 79, 0, 0x8761C, D_8418761C }, // D_8418761C
-    { 0x84187630, 0x8, 2, LT_9e5875e9c3, 79, 0, 0x87630, D_84187630 }, // D_84187630
-    { 0x84187660, 0x80, 16, LT_a502e782d0, 79, 0, 0x87660, D_84187660 }, // D_84187660
-    { 0x841876E0, 0x8, 2, LT_16117bd407, 79, 0, 0x876E0, D_841876E0 }, // D_841876E0
-    { 0x84187710, 0x80, 16, LT_a502e782d0, 79, 0, 0x87710, D_84187710 }, // D_84187710
-    { 0x84187790, 0x8, 2, LT_620a615831, 79, 0, 0x87790, D_84187790 }, // D_84187790
-    { 0x841877C0, 0x80, 16, LT_a502e782d0, 79, 0, 0x877C0, D_841877C0 }, // D_841877C0
-    { 0x84187840, 0x8, 2, LT_661f410609, 79, 0, 0x87840, D_84187840 }, // D_84187840
-    { 0x84187888, 0x50, 10, LT_a502e782d0, 79, 0, 0x87888, D_84187888 }, // D_84187888
-    { 0x841878D8, 0x68, 13, LT_a502e782d0, 79, 0, 0x878D8, D_841878D8 }, // D_841878D8
-    { 0x84187940, 0x90, 18, LT_a502e782d0, 79, 0, 0x87940, D_84187940 }, // D_84187940
-    { 0x841879D0, 0xA0, 10, LT_e92a922293, 79, 0, 0x879D0, D_841879D0 }, // D_841879D0
-    { 0x84187A70, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87A70, D_84187A70 }, // D_84187A70
-    { 0x84187AB8, 0x68, 13, LT_a502e782d0, 79, 0, 0x87AB8, D_84187AB8 }, // D_84187AB8
-    { 0x84187B20, 0x50, 10, LT_a502e782d0, 79, 0, 0x87B20, D_84187B20 }, // D_84187B20
-    { 0x84187B70, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87B70, D_84187B70 }, // D_84187B70
-    { 0x84187B78, 0x58, 11, LT_a502e782d0, 79, 0, 0x87B78, D_84187B78 }, // D_84187B78
-    { 0x84187BD0, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87BD0, D_84187BD0 }, // D_84187BD0
-    { 0x84187BD8, 0x58, 11, LT_a502e782d0, 79, 0, 0x87BD8, D_84187BD8 }, // D_84187BD8
-    { 0x84187C30, 0x50, 10, LT_a502e782d0, 79, 0, 0x87C30, D_84187C30 }, // D_84187C30
-    { 0x84187CC0, 0x80, 16, LT_a502e782d0, 79, 0, 0x87CC0, D_84187CC0 }, // D_84187CC0
-    { 0x84187D40, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87D40, D_84187D40 }, // D_84187D40
-    { 0x84187D48, 0x78, 15, LT_a502e782d0, 79, 0, 0x87D48, D_84187D48 }, // D_84187D48
-    { 0x84187DC0, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x87DC0, D_84187DC0 }, // D_84187DC0
-    { 0x84187DC4, 0xA, 2, LT_bab80a8353, 79, 0, 0x87DC4, D_84187DC4 }, // D_84187DC4
-    { 0x84187DD0, 0x70, 14, LT_a502e782d0, 79, 0, 0x87DD0, D_84187DD0 }, // D_84187DD0
-    { 0x84187E40, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87E40, D_84187E40 }, // D_84187E40
-    { 0x84188690, 0xA8, 21, LT_a502e782d0, 79, 0, 0x88690, D_84188690 }, // D_84188690
-    { 0x84188A70, 0x3B0, 118, LT_a502e782d0, 79, 0, 0x88A70, D_84188A70 }, // D_84188A70
+    { 0x84186F00, 0x120, 288, LT_1ea86681eb, 79, 0, 0x86F00, sHudSlideFadeAnimFrames }, // sHudSlideFadeAnimFrames
+    { 0x84187020, 0x10, 4, LT_81dce5633a, 79, 0, 0x87020, sBattleDemoTeamsGenerated }, // sBattleDemoTeamsGenerated
+    { 0x84187030, 0x8, 8, LT_1ea86681eb, 79, 0, 0x87030, sComOffenseScoreWeight }, // sComOffenseScoreWeight
+    { 0x84187038, 0x4, 2, LT_bef219855a, 79, 0, 0x87038, sComSwitchBaseWeight }, // sComSwitchBaseWeight
+    { 0x8418703C, 0x34, 52, LT_1ea86681eb, 79, 0, 0x8703C, sComMoveComboWeight }, // sComMoveComboWeight
+    { 0x84187070, 0x20, 1, LT_4384281cf7, 79, 0, 0x87070, sAuroraBeamInnerCombineC1 }, // sAuroraBeamInnerCombineC1
+    { 0x84187090, 0x20, 1, LT_4384281cf7, 79, 0, 0x87090, sAuroraBeamInnerCombineC2 }, // sAuroraBeamInnerCombineC2
+    { 0x841870B0, 0x20, 1, LT_4384281cf7, 79, 0, 0x870B0, sAuroraBeamOuterCombineC1 }, // sAuroraBeamOuterCombineC1
+    { 0x841870D0, 0x20, 1, LT_4384281cf7, 79, 0, 0x870D0, sAuroraBeamOuterCombineC2 }, // sAuroraBeamOuterCombineC2
+    { 0x841870F0, 0x20, 1, LT_4384281cf7, 79, 0, 0x870F0, sIceBeamRibbonCombineC1 }, // sIceBeamRibbonCombineC1
+    { 0x84187110, 0x20, 1, LT_4384281cf7, 79, 0, 0x87110, sIceBeamRibbonCombineC2 }, // sIceBeamRibbonCombineC2
+    { 0x84187130, 0x20, 1, LT_4384281cf7, 79, 0, 0x87130, sPsybeamInnerCombineC1 }, // sPsybeamInnerCombineC1
+    { 0x84187150, 0x20, 1, LT_4384281cf7, 79, 0, 0x87150, sPsybeamInnerCombineC2 }, // sPsybeamInnerCombineC2
+    { 0x84187170, 0x20, 1, LT_4384281cf7, 79, 0, 0x87170, sPsybeamOuterCombineC1 }, // sPsybeamOuterCombineC1
+    { 0x84187190, 0x20, 1, LT_4384281cf7, 79, 0, 0x87190, sPsybeamOuterCombineC2 }, // sPsybeamOuterCombineC2
+    { 0x841871B0, 0x20, 1, LT_4384281cf7, 79, 0, 0x871B0, sEffect77InnerCombineC1 }, // sEffect77InnerCombineC1
+    { 0x841871D0, 0x20, 1, LT_4384281cf7, 79, 0, 0x871D0, sEffect77InnerCombineC2 }, // sEffect77InnerCombineC2
+    { 0x841871F0, 0x20, 1, LT_4384281cf7, 79, 0, 0x871F0, sEffect77OuterCombineC1 }, // sEffect77OuterCombineC1
+    { 0x84187210, 0x20, 1, LT_4384281cf7, 79, 0, 0x87210, sEffect77OuterCombineC2 }, // sEffect77OuterCombineC2
+    { 0x84187230, 0x20, 1, LT_4384281cf7, 79, 0, 0x87230, sSolarBeamTubeCombineC1 }, // sSolarBeamTubeCombineC1
+    { 0x84187250, 0x20, 1, LT_4384281cf7, 79, 0, 0x87250, sSolarBeamTubeCombineC2 }, // sSolarBeamTubeCombineC2
+    { 0x84187270, 0x20, 1, LT_4384281cf7, 79, 0, 0x87270, sHyperBeamInnerCombineC1 }, // sHyperBeamInnerCombineC1
+    { 0x84187290, 0x20, 1, LT_4384281cf7, 79, 0, 0x87290, sHyperBeamInnerCombineC2 }, // sHyperBeamInnerCombineC2
+    { 0x841872B0, 0x20, 1, LT_4384281cf7, 79, 0, 0x872B0, sHyperBeamOuterCombineC1 }, // sHyperBeamOuterCombineC1
+    { 0x841872D0, 0x20, 1, LT_4384281cf7, 79, 0, 0x872D0, sHyperBeamOuterCombineC2 }, // sHyperBeamOuterCombineC2
+    { 0x841872F0, 0x20, 1, LT_4384281cf7, 79, 0, 0x872F0, sHyperBeamRibbonCombineC1 }, // sHyperBeamRibbonCombineC1
+    { 0x84187310, 0x20, 1, LT_4384281cf7, 79, 0, 0x87310, sHyperBeamRibbonCombineC2 }, // sHyperBeamRibbonCombineC2
+    { 0x84187330, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x87330, sSurfTerrainGridPtr }, // sSurfTerrainGridPtr
+    { 0x84187334, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x87334, sSurfCameraBoundsPtr }, // sSurfCameraBoundsPtr
+    { 0x84187338, 0x78, 15, LT_a502e782d0, 79, 0, 0x87338, sSurfWaterSurfaceSetupDL }, // sSurfWaterSurfaceSetupDL
+    { 0x841873B0, 0x68, 13, LT_a502e782d0, 79, 0, 0x873B0, sSurfUnderwaterQuadSetupDL }, // sSurfUnderwaterQuadSetupDL
+    { 0x84187498, 0x8, 2, LT_9430560a25, 79, 0, 0x87498, sStrip400StatePtr }, // sStrip400StatePtr
+    { 0x841874A0, 0x90, 18, LT_a502e782d0, 79, 0, 0x874A0, sStrip400RenderSetupDL }, // sStrip400RenderSetupDL
+    { 0x84187530, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87530, sRadial20PoolBasePtr }, // sRadial20PoolBasePtr
+    { 0x84187538, 0x88, 17, LT_a502e782d0, 79, 0, 0x87538, sRadial20FlatRibbonSetupDL }, // sRadial20FlatRibbonSetupDL
+    { 0x841875C0, 0x50, 10, LT_a502e782d0, 79, 0, 0x875C0, sRadial20PrismBeamSetupDL }, // sRadial20PrismBeamSetupDL
+    { 0x84187610, 0xC, 12, LT_1ea86681eb, 79, 0, 0x87610, sTriAttackRibbonRedLut }, // sTriAttackRibbonRedLut
+    { 0x8418761C, 0x14, 5, LT_adfec5772a, 79, 0, 0x8761C, sTriAttackPrismRadiusScale }, // sTriAttackPrismRadiusScale
+    { 0x84187630, 0x8, 2, LT_9e5875e9c3, 79, 0, 0x87630, sRippleGrid16Ptr }, // sRippleGrid16Ptr
+    { 0x84187660, 0x80, 16, LT_a502e782d0, 79, 0, 0x87660, sRippleGrid16SetupDL }, // sRippleGrid16SetupDL
+    { 0x841876E0, 0x8, 2, LT_16117bd407, 79, 0, 0x876E0, sPhaseGrid16Ptr }, // sPhaseGrid16Ptr
+    { 0x84187710, 0x80, 16, LT_a502e782d0, 79, 0, 0x87710, sPhaseGrid16SetupDL }, // sPhaseGrid16SetupDL
+    { 0x84187790, 0x8, 2, LT_620a615831, 79, 0, 0x87790, sFlatGrid16Ptr }, // sFlatGrid16Ptr
+    { 0x841877C0, 0x80, 16, LT_a502e782d0, 79, 0, 0x877C0, sFlatGrid16SetupDL }, // sFlatGrid16SetupDL
+    { 0x84187840, 0x8, 2, LT_956f1e4357, 79, 0, 0x87840, sSwiftRibbonPoolPtr }, // sSwiftRibbonPoolPtr
+    { 0x84187888, 0x50, 10, LT_a502e782d0, 79, 0, 0x87888, sSwiftRibbonStripSetupDL }, // sSwiftRibbonStripSetupDL
+    { 0x841878D8, 0x68, 13, LT_a502e782d0, 79, 0, 0x878D8, sSwiftStarHeadDL }, // sSwiftStarHeadDL
+    { 0x84187940, 0x90, 18, LT_a502e782d0, 79, 0, 0x87940, sThickLineSetupDL }, // sThickLineSetupDL
+    { 0x841879D0, 0xA0, 10, LT_e92a922293, 79, 0, 0x879D0, sThickLineTemplateVtx }, // sThickLineTemplateVtx
+    { 0x84187A70, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87A70, sFourStreamTrailPoolPtr }, // sFourStreamTrailPoolPtr
+    { 0x84187AB8, 0x68, 13, LT_a502e782d0, 79, 0, 0x87AB8, sSonicBoomHeadMeshDL }, // sSonicBoomHeadMeshDL
+    { 0x84187B20, 0x50, 10, LT_a502e782d0, 79, 0, 0x87B20, sSonicBoomTrailStripSetupDL }, // sSonicBoomTrailStripSetupDL
+    { 0x84187B70, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87B70, sSpikeCannonPoolPtr }, // sSpikeCannonPoolPtr
+    { 0x84187B78, 0x58, 11, LT_a502e782d0, 79, 0, 0x87B78, sSpikeCannonTrailSetupDL }, // sSpikeCannonTrailSetupDL
+    { 0x84187BD0, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87BD0, sStingerStreamPoolPtr }, // sStingerStreamPoolPtr
+    { 0x84187BD8, 0x58, 11, LT_a502e782d0, 79, 0, 0x87BD8, sStingerTrailSetupDL }, // sStingerTrailSetupDL
+    { 0x84187C30, 0x50, 10, LT_a502e782d0, 79, 0, 0x87C30, sLeafTrailStripSetupDL }, // sLeafTrailStripSetupDL
+    { 0x84187CC0, 0x80, 16, LT_a502e782d0, 79, 0, 0x87CC0, sLeafPetalHeadQuadDL }, // sLeafPetalHeadQuadDL
+    { 0x84187D40, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87D40, sDoubleTextureTrailPoolPtr }, // sDoubleTextureTrailPoolPtr
+    { 0x84187D48, 0x78, 15, LT_a502e782d0, 79, 0, 0x87D48, sDoubleTextureTrailSetupDL }, // sDoubleTextureTrailSetupDL
+    { 0x84187DC0, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x87DC0, sSixSlotTrailArenaBasePtr }, // sSixSlotTrailArenaBasePtr
+    { 0x84187DC4, 0xA, 2, LT_ce84920164, 79, 0, 0x87DC4, sSixSlotTrailDefaultColor }, // sSixSlotTrailDefaultColor
+    { 0x84187DD0, 0x70, 14, LT_a502e782d0, 79, 0, 0x87DD0, sSixSlotTrailSetupDL }, // sSixSlotTrailSetupDL
+    { 0x84187E40, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x87E40, sAuxSparklePoolPtr }, // sAuxSparklePoolPtr
+    { 0x84188690, 0xA8, 21, LT_a502e782d0, 79, 0, 0x88690, sAuxSparkleBillboardDL }, // sAuxSparkleBillboardDL
+    { 0x84188A70, 0x3B0, 118, LT_a502e782d0, 79, 0, 0x88A70, sSpikeStingerHeadMeshDL }, // sSpikeStingerHeadMeshDL
     { 0x84188E20, 0x4, 1, LT_adfec5772a, 79, 0, 0x88E20, D_84188E20 }, // D_84188E20
     { 0x84188E24, 0x4, 1, LT_adfec5772a, 79, 0, 0x88E24, D_84188E24 }, // D_84188E24
     { 0x84188E28, 0x4, 1, LT_adfec5772a, 79, 0, 0x88E28, D_84188E28 }, // D_84188E28
@@ -13675,151 +13906,158 @@ const LiftSym gLiftSyms[] = {
     { 0x8418C780, 0x8, 1, LT_e62f41d02c, 79, 0, 0x8C780, D_8418C780 }, // D_8418C780
     { 0x8418C788, 0x8, 2, LT_adfec5772a, 79, 0, 0x8C788, D_8418C788 }, // D_8418C788
     { 0x8418C790, 0x1C0, 56, LT_e62f41d02c, 79, 0, 0x8C790, D_8418C790 }, // D_8418C790
-    { 0x8418C950, 0x4, 1, LT_12d69e7053, 79, 0, 0x8C950, D_8418C950 }, // D_8418C950
-    { 0x8418C954, 0x4, 1, LT_81dce5633a, 79, 0, 0x8C954, D_8418C954 }, // D_8418C954
-    { 0x8418C958, 0xC8, 200, LT_1ea86681eb, 79, 0, 0x8C958, D_8418C958 }, // D_8418C958
-    { 0x8418CA20, 0x820, 520, LT_0cae1fa2f7, 79, 0, 0x8CA20, D_8418CA20 }, // D_8418CA20
-    { 0x8418D240, 0x20, 16, LT_00cbf98f79, 79, 0, 0x8D240, D_8418D240 }, // D_8418D240
-    { 0x8418D260, 0x40, 16, LT_34f7ae88f1, 79, 0, 0x8D260, D_8418D260 }, // D_8418D260
-    { 0x8418D2A0, 0x2D80, 32, LT_660b81e9fa, 79, 0, 0x8D2A0, D_8418D2A0 }, // D_8418D2A0
-    { 0x84190020, 0x10, 4, LT_adfec5772a, 79, 0, 0x90020, D_84190020 }, // D_84190020
-    { 0x84190030, 0x30, 2, LT_99c92487f7, 79, 0, 0x90030, D_84190030 }, // D_84190030
-    { 0x84190070, 0x4, 1, LT_81dce5633a, 79, 0, 0x90070, D_84190070 }, // D_84190070
-    { 0x84190074, 0x4, 1, LT_e3fbf36187, 79, 0, 0x90074, D_84190074 }, // D_84190074
-    { 0x84190078, 0x18, 6, LT_81dce5633a, 79, 0, 0x90078, D_84190078 }, // D_84190078
-    { 0x84190090, 0x8, 2, LT_c4fc2e404a, 79, 0, 0x90090, D_84190090 }, // D_84190090
-    { 0x84190098, 0x7C, 124, LT_1ea86681eb, 79, 0, 0x90098, D_84190098 }, // D_84190098
-    { 0x84190114, 0x3C, 15, LT_0cae1fa2f7, 79, 0, 0x90114, D_84190114 }, // D_84190114
-    { 0x84190150, 0x4, 1, LT_fe1d29febe, 79, 0, 0x90150, D_84190150 }, // D_84190150
-    { 0x84190154, 0x4, 1, LT_81dce5633a, 79, 0, 0x90154, D_84190154 }, // D_84190154
-    { 0x84190158, 0x8, 4, LT_00cbf98f79, 79, 0, 0x90158, D_84190158 }, // D_84190158
-    { 0x84190160, 0x4, 2, LT_00cbf98f79, 79, 0, 0x90160, D_84190160 }, // D_84190160
-    { 0x84190164, 0xC, 6, LT_00cbf98f79, 79, 0, 0x90164, D_84190164 }, // D_84190164
-    { 0x84190170, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x90170, D_84190170 }, // D_84190170
-    { 0x84190174, 0x4, 1, LT_fe1d29febe, 79, 0, 0x90174, D_84190174 }, // D_84190174
-    { 0x84190178, 0x8, 2, LT_81dce5633a, 79, 0, 0x90178, D_84190178 }, // D_84190178
-    { 0x84190180, 0x4, 1, LT_81dce5633a, 79, 0, 0x90180, D_84190180 }, // D_84190180
-    { 0x84190184, 0x4, 1, LT_81dce5633a, 79, 0, 0x90184, D_84190184 }, // D_84190184
-    { 0x84190188, 0x4, 1, LT_81dce5633a, 79, 0, 0x90188, D_84190188 }, // D_84190188
-    { 0x8419018C, 0x4, 1, LT_81dce5633a, 79, 0, 0x9018C, D_8419018C }, // D_8419018C
-    { 0x84190190, 0x4, 1, LT_81dce5633a, 79, 0, 0x90190, D_84190190 }, // D_84190190
-    { 0x84190194, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x90194, D_84190194 }, // D_84190194
-    { 0x84190198, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x90198, D_84190198 }, // D_84190198
-    { 0x8419019C, 0x8, 2, LT_d4d11d94b9, 79, 0, 0x9019C, D_8419019C }, // D_8419019C
-    { 0x841901A4, 0x4, 1, LT_81dce5633a, 79, 0, 0x901A4, D_841901A4 }, // D_841901A4
-    { 0x841901A8, 0x4, 1, LT_81dce5633a, 79, 0, 0x901A8, D_841901A8 }, // D_841901A8
-    { 0x841901AC, 0x4, 1, LT_81dce5633a, 79, 0, 0x901AC, D_841901AC }, // D_841901AC
-    { 0x841901B0, 0x4, 1, LT_ab2c983274, 79, 0, 0x901B0, D_841901B0 }, // D_841901B0
-    { 0x841901B4, 0x4, 4, LT_1ea86681eb, 79, 0, 0x901B4, D_841901B4 }, // D_841901B4
-    { 0x841901B8, 0x8, 2, LT_ab2c983274, 79, 0, 0x901B8, D_841901B8 }, // D_841901B8
-    { 0x841901C0, 0x20, 8, LT_1e3f4fd42c, 79, 0, 0x901C0, D_841901C0 }, // D_841901C0
-    { 0x841901E0, 0x20, 8, LT_1e3f4fd42c, 79, 0, 0x901E0, D_841901E0 }, // D_841901E0
-    { 0x84190200, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x90200, D_84190200 }, // D_84190200
-    { 0x84190204, 0x4, 1, LT_81dce5633a, 79, 0, 0x90204, D_84190204 }, // D_84190204
-    { 0x84190208, 0x4, 1, LT_81dce5633a, 79, 0, 0x90208, D_84190208 }, // D_84190208
-    { 0x8419020C, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x9020C, D_8419020C }, // D_8419020C
-    { 0x84190210, 0x8, 2, LT_34f7ae88f1, 79, 0, 0x90210, D_84190210 }, // D_84190210
-    { 0x84190218, 0x16, 2, LT_ef4a8f8cbd, 79, 0, 0x90218, D_84190218 }, // D_84190218
-    { 0x84190230, 0xF0, 1, LT_54440baaf0, 79, 0, 0x90230, D_84190230 }, // D_84190230
-    { 0x84190320, 0xF0, 1, LT_54440baaf0, 79, 0, 0x90320, D_84190320 }, // D_84190320
-    { 0x84190410, 0x4, 4, LT_1ea86681eb, 79, 0, 0x90410, D_84190410 }, // D_84190410
-    { 0x84190414, 0x4, 1, LT_726e4b193b, 79, 0, 0x90414, D_84190414 }, // D_84190414
-    { 0x84190418, 0x4, 1, LT_726e4b193b, 79, 0, 0x90418, D_84190418 }, // D_84190418
-    { 0x8419041C, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x9041C, D_8419041C }, // D_8419041C
-    { 0x84190420, 0x8, 2, LT_34f7ae88f1, 79, 0, 0x90420, D_84190420 }, // D_84190420
-    { 0x84190428, 0xF0, 1, LT_54440baaf0, 79, 0, 0x90428, D_84190428 }, // D_84190428
-    { 0x84190518, 0x4, 1, LT_40c4398244, 79, 0, 0x90518, D_84190518 }, // D_84190518
-    { 0x8419051C, 0x4, 1, LT_40c4398244, 79, 0, 0x9051C, D_8419051C }, // D_8419051C
-    { 0x84190520, 0xBB8, 1500, LT_00cbf98f79, 79, 0, 0x90520, D_84190520 }, // D_84190520
-    { 0x841910D8, 0x4, 1, LT_81dce5633a, 79, 0, 0x910D8, D_841910D8 }, // D_841910D8
-    { 0x841910DC, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x910DC, D_841910DC }, // D_841910DC
-    { 0x841910E0, 0xF0, 1, LT_54440baaf0, 79, 0, 0x910E0, D_841910E0 }, // D_841910E0
-    { 0x841911E0, 0x4, 1, LT_ff26946e05, 79, 0, 0x911E0, D_841911E0 }, // D_841911E0
-    { 0x841911E4, 0x4, 1, LT_ff26946e05, 79, 0, 0x911E4, D_841911E4 }, // D_841911E4
-    { 0x841911E8, 0x4, 1, LT_ff26946e05, 79, 0, 0x911E8, D_841911E8 }, // D_841911E8
-    { 0x841911EC, 0x8, 2, LT_81dce5633a, 79, 0, 0x911EC, D_841911EC }, // D_841911EC
-    { 0x841911F4, 0x4, 1, LT_81dce5633a, 79, 0, 0x911F4, D_841911F4 }, // D_841911F4
-    { 0x841911F8, 0x8, 8, LT_1ea86681eb, 79, 0, 0x911F8, D_841911F8 }, // D_841911F8
-    { 0x84191200, 0x8, 2, LT_d4d11d94b9, 79, 0, 0x91200, D_84191200 }, // D_84191200
-    { 0x84191208, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x91208, D_84191208 }, // D_84191208
-    { 0x8419120C, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x9120C, D_8419120C }, // D_8419120C
-    { 0x84191210, 0x2BC0, 11200, LT_1ea86681eb, 79, 0, 0x91210, D_84191210 }, // D_84191210
-    { 0x84193DD0, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x93DD0, D_84193DD0 }, // D_84193DD0
-    { 0x84193DD8, 0x10, 1, LT_a960eccbdb, 79, 0, 0x93DD8, D_84193DD8 }, // D_84193DD8
-    { 0x84193DF8, 0x188, 392, LT_1ea86681eb, 79, 0, 0x93DF8, D_84193DF8 }, // D_84193DF8
-    { 0x84193F80, 0x8, 2, LT_a958af7fec, 79, 0, 0x93F80, D_84193F80 }, // D_84193F80
-    { 0x84193F88, 0x4, 1, LT_a958af7fec, 79, 0, 0x93F88, D_84193F88 }, // D_84193F88
-    { 0x84193F8C, 0x4, 1, LT_a958af7fec, 79, 0, 0x93F8C, D_84193F8C }, // D_84193F8C
-    { 0x84193F90, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F90, D_84193F90 }, // D_84193F90
-    { 0x84193F94, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F94, D_84193F94 }, // D_84193F94
-    { 0x84193F98, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F98, D_84193F98 }, // D_84193F98
-    { 0x84193F9C, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F9C, D_84193F9C }, // D_84193F9C
-    { 0x84193FA0, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x93FA0, D_84193FA0 }, // D_84193FA0
-    { 0x84193FA4, 0xC, 3, LT_81dce5633a, 79, 0, 0x93FA4, D_84193FA4 }, // D_84193FA4
-    { 0x84193FB0, 0x10E0, 10, LT_2f8fd5bb3e, 79, 0, 0x93FB0, D_84193FB0 }, // D_84193FB0
-    { 0x84195160, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x95160, D_84195160 }, // D_84195160
-    { 0x84195164, 0x18, 1, LT_3c9af0f90f, 79, 0, 0x95164, D_84195164 }, // D_84195164
-    { 0x84195180, 0x38, 56, LT_1ea86681eb, 79, 0, 0x95180, D_84195180 }, // D_84195180
-    { 0x841951B8, 0x4, 1, LT_81dce5633a, 79, 0, 0x951B8, D_841951B8 }, // D_841951B8
-    { 0x841951BC, 0xC, 12, LT_1ea86681eb, 79, 0, 0x951BC, D_841951BC }, // D_841951BC
-    { 0x841951C8, 0x4, 1, LT_81dce5633a, 79, 0, 0x951C8, D_841951C8 }, // D_841951C8
-    { 0x841951CC, 0x2, 1, LT_bef219855a, 79, 0, 0x951CC, D_841951CC }, // D_841951CC
-    { 0x841951CE, 0x2, 1, LT_bef219855a, 79, 0, 0x951CE, D_841951CE }, // D_841951CE
-    { 0x841951D0, 0xC, 12, LT_1ea86681eb, 79, 0, 0x951D0, D_841951D0 }, // D_841951D0
-    { 0x841951DC, 0x4, 1, LT_81dce5633a, 79, 0, 0x951DC, D_841951DC }, // D_841951DC
-    { 0x841951E0, 0x4, 1, LT_81dce5633a, 79, 0, 0x951E0, D_841951E0 }, // D_841951E0
-    { 0x841951E4, 0x4, 4, LT_1ea86681eb, 79, 0, 0x951E4, D_841951E4 }, // D_841951E4
-    { 0x841951E8, 0x2, 1, LT_bef219855a, 79, 0, 0x951E8, D_841951E8 }, // D_841951E8
+    { 0x8418C950, 0x4, 1, LT_12d69e7053, 79, 0, 0x8C950, sParticlePool }, // sParticlePool
+    { 0x8418C954, 0x4, 1, LT_81dce5633a, 79, 0, 0x8C954, sParticlePoolCursor }, // sParticlePoolCursor
+    { 0x8418C958, 0xC0, 16, LT_b0705e1c7d, 79, 0, 0x8C958, sParticleSharedAnchors }, // sParticleSharedAnchors
+    { 0x8418CA20, 0x820, 520, LT_0cae1fa2f7, 79, 0, 0x8CA20, sBattleAnimAssetPointers }, // sBattleAnimAssetPointers
+    { 0x8418D240, 0x20, 16, LT_00cbf98f79, 79, 0, 0x8D240, sBattleAnimResourceList }, // sBattleAnimResourceList
+    { 0x8418D260, 0x40, 16, LT_34f7ae88f1, 79, 0, 0x8D260, sBattleAnimResourceTablePtrs }, // sBattleAnimResourceTablePtrs
+    { 0x8418D2A0, 0x2D80, 32, LT_660b81e9fa, 79, 0, 0x8D2A0, sEffectDisplayPool }, // sEffectDisplayPool
+    { 0x84190020, 0xC, 1, LT_b0705e1c7d, 79, 0, 0x90020, sParticleCachedAnchorPos }, // sParticleCachedAnchorPos
+    { 0x84190030, 0x30, 2, LT_99c92487f7, 79, 0, 0x90030, sEffectDisplayRootNode }, // sEffectDisplayRootNode
+    { 0x84190070, 0x4, 1, LT_81dce5633a, 79, 0, 0x90070, sParticleMatrixPoolIndex }, // sParticleMatrixPoolIndex
+    { 0x84190074, 0x4, 1, LT_e3fbf36187, 79, 0, 0x90074, sParticleMatrixPool }, // sParticleMatrixPool
+    { 0x84190078, 0x18, 2, LT_b0705e1c7d, 79, 0, 0x90078, sBattleAnimDefaultScale }, // sBattleAnimDefaultScale
+    { 0x84190090, 0x8, 2, LT_c4fc2e404a, 79, 0, 0x90090, sBattleAnimCameraContext }, // sBattleAnimCameraContext
+    { 0x84190098, 0x7C, 1, LT_edb13bd5e1, 79, 0, 0x90098, sBattleAnimCameraSnapshot }, // sBattleAnimCameraSnapshot
+    { 0x84190114, 0x3C, 15, LT_6b87c55f10, 79, 0, 0x90114, sBattleAnimCameraSnapshotPtr }, // sBattleAnimCameraSnapshotPtr
+    { 0x84190150, 0x4, 1, LT_fe1d29febe, 79, 0, 0x90150, sParticleEmitterPool }, // sParticleEmitterPool
+    { 0x84190154, 0x4, 1, LT_81dce5633a, 79, 0, 0x90154, sParticleEmitterPoolCursor }, // sParticleEmitterPoolCursor
+    { 0x84190158, 0x8, 4, LT_00cbf98f79, 79, 0, 0x90158, sParticleBurstRotationJitter }, // sParticleBurstRotationJitter
+    { 0x84190160, 0x4, 2, LT_00cbf98f79, 79, 0, 0x90160, sParticleBurstAxisOffsetXY }, // sParticleBurstAxisOffsetXY
+    { 0x84190164, 0xC, 6, LT_00cbf98f79, 79, 0, 0x90164, sParticleBurstAxisOffsetZ }, // sParticleBurstAxisOffsetZ
+    { 0x84190170, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x90170, sBattleAnimScriptCursor }, // sBattleAnimScriptCursor
+    { 0x84190174, 0x4, 1, LT_fe1d29febe, 79, 0, 0x90174, sBattleAnimScriptEmitter }, // sBattleAnimScriptEmitter
+    { 0x84190178, 0x8, 2, LT_81dce5633a, 79, 0, 0x90178, sBattleAnimSingleAnchorMode }, // sBattleAnimSingleAnchorMode
+    { 0x84190180, 0x4, 1, LT_81dce5633a, 79, 0, 0x90180, sPrimaryAnimQueuedId }, // sPrimaryAnimQueuedId
+    { 0x84190184, 0x4, 1, LT_81dce5633a, 79, 0, 0x90184, sPrimaryAnimPending }, // sPrimaryAnimPending
+    { 0x84190188, 0x4, 1, LT_81dce5633a, 79, 0, 0x90188, sPrimaryAnimPhaseMode }, // sPrimaryAnimPhaseMode
+    { 0x8419018C, 0x4, 1, LT_81dce5633a, 79, 0, 0x9018C, sSecondaryAnimQueuedId }, // sSecondaryAnimQueuedId
+    { 0x84190190, 0x4, 1, LT_81dce5633a, 79, 0, 0x90190, sSecondaryAnimPending }, // sSecondaryAnimPending
+    { 0x84190194, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x90194, sBattleAnimCurrentOwner }, // sBattleAnimCurrentOwner
+    { 0x84190198, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x90198, sBattleAnimSecondaryOwner }, // sBattleAnimSecondaryOwner
+    { 0x8419019C, 0x8, 2, LT_d4d11d94b9, 79, 0, 0x9019C, sBattleAnimTertiaryOwner }, // sBattleAnimTertiaryOwner
+    { 0x841901A4, 0x4, 1, LT_81dce5633a, 79, 0, 0x901A4, sForcedSwitchFadeTrigger }, // sForcedSwitchFadeTrigger
+    { 0x841901A8, 0x4, 1, LT_81dce5633a, 79, 0, 0x901A8, sDigMoundEventPending }, // sDigMoundEventPending
+    { 0x841901AC, 0x4, 1, LT_81dce5633a, 79, 0, 0x901AC, sProceduralEffectPersist }, // sProceduralEffectPersist
+    { 0x841901B0, 0x4, 1, LT_ab2c983274, 79, 0, 0x901B0, sProceduralEffectStateFlag }, // sProceduralEffectStateFlag
+    { 0x841901B4, 0x4, 4, LT_6bf9f4fec2, 79, 0, 0x901B4, sEffectCallbackSlotCursor }, // sEffectCallbackSlotCursor
+    { 0x841901B8, 0x8, 2, LT_ab2c983274, 79, 0, 0x901B8, sBattleAnimImpactPhaseFlag }, // sBattleAnimImpactPhaseFlag
+    { 0x841901C0, 0x20, 8, LT_1e3f4fd42c, 79, 0, 0x901C0, sEffectUpdateCallbacks }, // sEffectUpdateCallbacks
+    { 0x841901E0, 0x20, 8, LT_1e3f4fd42c, 79, 0, 0x901E0, sEffectDrawCallbacks }, // sEffectDrawCallbacks
+    { 0x84190200, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x90200, sBattleStageGeoLayoutPtr }, // sBattleStageGeoLayoutPtr
+    { 0x84190204, 0x4, 1, LT_81dce5633a, 79, 0, 0x90204, sBattleStageBackdrop }, // sBattleStageBackdrop
+    { 0x84190208, 0x4, 1, LT_81dce5633a, 79, 0, 0x90208, sBattleStageIndex }, // sBattleStageIndex
+    { 0x8419020C, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x9020C, sBattleMainSceneGraphRoot }, // sBattleMainSceneGraphRoot
+    { 0x84190210, 0x8, 2, LT_34f7ae88f1, 79, 0, 0x90210, sBattleSplitSceneGraphRoot }, // sBattleSplitSceneGraphRoot
+    { 0x84190218, 0x16, 2, LT_ef4a8f8cbd, 79, 0, 0x90218, sBattleStageLightTints }, // sBattleStageLightTints
+    { 0x84190230, 0xF0, 1, LT_54440baaf0, 79, 0, 0x90230, sSide0ThumbnailCamera }, // sSide0ThumbnailCamera
+    { 0x84190320, 0xF0, 1, LT_54440baaf0, 79, 0, 0x90320, sSide1ThumbnailCamera }, // sSide1ThumbnailCamera
+    { 0x84190410, 0x4, 4, LT_1ea86681eb, 79, 0, 0x90410, sBattleDebugPaused }, // sBattleDebugPaused
+    { 0x84190414, 0x4, 1, LT_726e4b193b, 79, 0, 0x90414, sSide0ThumbnailImage }, // sSide0ThumbnailImage
+    { 0x84190418, 0x4, 1, LT_726e4b193b, 79, 0, 0x90418, sSide1ThumbnailImage }, // sSide1ThumbnailImage
+    { 0x8419041C, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x9041C, sSide0ThumbnailRoot }, // sSide0ThumbnailRoot
+    { 0x84190420, 0x8, 2, LT_34f7ae88f1, 79, 0, 0x90420, sSide1ThumbnailRoot }, // sSide1ThumbnailRoot
+    { 0x84190428, 0xF0, 1, LT_54440baaf0, 79, 0, 0x90428, sMainBattleCamera }, // sMainBattleCamera
+    { 0x84190518, 0x4, 1, LT_40c4398244, 79, 0, 0x90518, sSubstituteModelContext }, // sSubstituteModelContext
+    { 0x8419051C, 0x4, 1, LT_40c4398244, 79, 0, 0x9051C, sMoveVfxLoadContext }, // sMoveVfxLoadContext
+    { 0x84190520, 0xBB8, 1500, LT_00cbf98f79, 79, 0, 0x90520, sSendOutCamTrackBuffer }, // sSendOutCamTrackBuffer
+    { 0x841910D8, 0x4, 1, LT_81dce5633a, 79, 0, 0x910D8, sBattleArenaId }, // sBattleArenaId
+    { 0x841910DC, 0x4, 1, LT_0cae1fa2f7, 79, 0, 0x910DC, sSpeciesCueArchive }, // sSpeciesCueArchive
+    { 0x841910E0, 0xF0, 1, LT_54440baaf0, 79, 0, 0x910E0, sSubBattleCamera }, // sSubBattleCamera
+    { 0x841911E0, 0x4, 1, LT_ff26946e05, 79, 0, 0x911E0, sMainCamController }, // sMainCamController
+    { 0x841911E4, 0x4, 1, LT_ff26946e05, 79, 0, 0x911E4, sSubCamController }, // sSubCamController
+    { 0x841911E8, 0x4, 1, LT_ff26946e05, 79, 0, 0x911E8, sActiveCamController }, // sActiveCamController
+    { 0x841911EC, 0x8, 2, LT_81dce5633a, 79, 0, 0x911EC, sActiveCamStageIndex }, // sActiveCamStageIndex
+    { 0x841911F4, 0x4, 1, LT_81dce5633a, 79, 0, 0x911F4, sActiveActorCallbackSlot }, // sActiveActorCallbackSlot
+    { 0x841911F8, 0x8, 8, LT_1ea86681eb, 79, 0, 0x911F8, sHitKoShortenedFlag }, // sHitKoShortenedFlag
+    { 0x84191200, 0x8, 2, LT_d4d11d94b9, 79, 0, 0x91200, sBattleActors }, // sBattleActors
+    { 0x84191208, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x91208, sSide0BattleActor }, // sSide0BattleActor
+    { 0x8419120C, 0x4, 1, LT_d4d11d94b9, 79, 0, 0x9120C, sSide1BattleActor }, // sSide1BattleActor
+    { 0x84191210, 0x2BC0, 11200, LT_1ea86681eb, 79, 0, 0x91210, sSpeciesCueTableBuffer }, // sSpeciesCueTableBuffer
+    { 0x84193DD0, 0x8, 2, LT_071307c54c, 79, 0, 0x93DD0, sActiveSnapshotPtr }, // sActiveSnapshotPtr
+    { 0x84193DD8, 0x10, 1, LT_a960eccbdb, 79, 0, 0x93DD8, sMoveResourceRequest }, // sMoveResourceRequest
+    { 0x84193DF8, 0x40, 2, LT_f571650c3f, 79, 0, 0x93DF8, sSpeciesCloseUpCamData }, // sSpeciesCloseUpCamData
+    { 0x84193E38, 0x60, 2, LT_7f78699b75, 79, 0, 0x93E38, sSpeciesMetricsData }, // sSpeciesMetricsData
+    { 0x84193E98, 0x40, 2, LT_c35c762904, 79, 0, 0x93E98, sSpeciesThumbnailFraming }, // sSpeciesThumbnailFraming
+    { 0x84193ED8, 0xA0, 2, LT_5e19a72005, 79, 0, 0x93ED8, sSpeciesSpecialCueAnchors }, // sSpeciesSpecialCueAnchors
+    { 0x84193F80, 0x8, 2, LT_6a69c29124, 79, 0, 0x93F80, sThumbnailStates }, // sThumbnailStates
+    { 0x84193F88, 0x4, 1, LT_6a69c29124, 79, 0, 0x93F88, sSide0ThumbnailState }, // sSide0ThumbnailState
+    { 0x84193F8C, 0x4, 1, LT_6a69c29124, 79, 0, 0x93F8C, sSide1ThumbnailState }, // sSide1ThumbnailState
+    { 0x84193F90, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F90, sMotionPreVelDamping }, // sMotionPreVelDamping
+    { 0x84193F94, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F94, sMotionLaunchImpulse }, // sMotionLaunchImpulse
+    { 0x84193F98, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F98, sMotionPostVelDrag }, // sMotionPostVelDrag
+    { 0x84193F9C, 0x4, 1, LT_adfec5772a, 79, 0, 0x93F9C, sMotionTimeScaleFactor }, // sMotionTimeScaleFactor
+    { 0x84193FA0, 0x4, 1, LT_fc2c622704, 79, 0, 0x93FA0, sBattleSceneDebugState }, // sBattleSceneDebugState
+    { 0x84193FA4, 0xC, 3, LT_81dce5633a, 79, 0, 0x93FA4, sDebugStepInputReady }, // sDebugStepInputReady
+    { 0x84193FB0, 0x10E0, 10, LT_2f8fd5bb3e, 79, 0, 0x93FB0, sBattleThread }, // sBattleThread
+    { 0x84195160, 0x4, 1, LT_34f7ae88f1, 79, 0, 0x95160, sBattleThreadSyncMesg }, // sBattleThreadSyncMesg
+    { 0x84195164, 0x18, 1, LT_3c9af0f90f, 79, 0, 0x95164, sBattleThreadSyncQueue }, // sBattleThreadSyncQueue
+    { 0x84195180, 0x8, 8, LT_1ea86681eb, 79, 0, 0x95180, sBattleRngBufferIndex }, // sBattleRngBufferIndex
+    { 0x84195192, 0x26, 38, LT_1ea86681eb, 79, 0, 0x95192, D_84195192 }, // D_84195192
+    { 0x841951B8, 0x4, 1, LT_81dce5633a, 79, 0, 0x951B8, sBattleCommandCursor }, // sBattleCommandCursor
+    { 0x841951BC, 0xC, 12, LT_1ea86681eb, 79, 0, 0x951BC, sBattleAttackerSide }, // sBattleAttackerSide
+    { 0x841951C8, 0x4, 1, LT_81dce5633a, 79, 0, 0x951C8, sBattleCurrentDamage }, // sBattleCurrentDamage
+    { 0x841951CC, 0x2, 1, LT_bef219855a, 79, 0, 0x951CC, sBattleCalcAttackStat }, // sBattleCalcAttackStat
+    { 0x841951CE, 0x2, 1, LT_bef219855a, 79, 0, 0x951CE, sBattleCalcDefenseStat }, // sBattleCalcDefenseStat
+    { 0x841951D0, 0xC, 12, LT_1ea86681eb, 79, 0, 0x951D0, sBattleCalcAttackerLevel }, // sBattleCalcAttackerLevel
+    { 0x841951DC, 0x4, 1, LT_81dce5633a, 79, 0, 0x951DC, sBattleThreadStopRequested }, // sBattleThreadStopRequested
+    { 0x841951E0, 0x4, 1, LT_81dce5633a, 79, 0, 0x951E0, sBattleBeatUpDidHit }, // sBattleBeatUpDidHit
+    { 0x841951E4, 0x4, 4, LT_1ea86681eb, 79, 0, 0x951E4, sBattleDisplayCritResult }, // sBattleDisplayCritResult
+    { 0x841951E8, 0x2, 1, LT_bef219855a, 79, 0, 0x951E8, sBattleLastAppliedDamage }, // sBattleLastAppliedDamage
     { 0x841951EA, 0x2, 1, LT_bef219855a, 79, 0, 0x951EA, D_841951EA }, // D_841951EA
     { 0x841951EC, 0x4, 2, LT_00cbf98f79, 79, 0, 0x951EC, D_841951EC }, // D_841951EC
-    { 0x841951F0, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x951F0, D_841951F0 }, // D_841951F0
-    { 0x841951F8, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x951F8, D_841951F8 }, // D_841951F8
-    { 0x84195200, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x95200, D_84195200 }, // D_84195200
-    { 0x84195208, 0x8, 2, LT_0cae1fa2f7, 79, 0, 0x95208, D_84195208 }, // D_84195208
-    { 0x84195210, 0x38, 56, LT_1ea86681eb, 79, 0, 0x95210, D_84195210 }, // D_84195210
-    { 0x84195248, 0x30, 2, LT_0924ba421a, 79, 0, 0x95248, D_84195248 }, // D_84195248
-    { 0x84195278, 0x4, 4, LT_1ea86681eb, 79, 0, 0x95278, D_84195278 }, // D_84195278
-    { 0x8419527C, 0x4, 1, LT_81dce5633a, 79, 0, 0x9527C, D_8419527C }, // D_8419527C
-    { 0x84195280, 0x4D7C, 19836, LT_1ea86681eb, 79, 0, 0x95280, D_84195280 }, // D_84195280
-    { 0x84199FFC, 0x8, 4, LT_bef219855a, 79, 0, 0x99FFC, D_84199FFC }, // D_84199FFC
-    { 0x8419A004, 0x4, 4, LT_1ea86681eb, 79, 0, 0x9A004, D_8419A004 }, // D_8419A004
-    { 0x8419A008, 0x14, 1, LT_8aaf97795e, 79, 0, 0x9A008, D_8419A008 }, // D_8419A008
-    { 0x8419A020, 0x4, 1, LT_ab2c983274, 79, 0, 0x9A020, D_8419A020 }, // D_8419A020
-    { 0x8419A024, 0x8C, 140, LT_1ea86681eb, 79, 0, 0x9A024, D_8419A024 }, // D_8419A024
-    { 0x8419A0B0, 0x8, 2, LT_34f7ae88f1, 79, 0, 0x9A0B0, D_8419A0B0 }, // D_8419A0B0
-    { 0x8419A0B8, 0x36E8, 14056, LT_1ea86681eb, 79, 0, 0x9A0B8, D_8419A0B8 }, // D_8419A0B8
-    { 0x8419D7A0, 0x4, 2, LT_bef219855a, 79, 0, 0x9D7A0, D_8419D7A0 }, // D_8419D7A0
-    { 0x8419D7A4, 0xC, 6, LT_00cbf98f79, 79, 0, 0x9D7A4, D_8419D7A4 }, // D_8419D7A4
-    { 0x8419D7B0, 0x18B4, 6324, LT_1ea86681eb, 79, 0, 0x9D7B0, D_8419D7B0 }, // D_8419D7B0
-    { 0x8419F070, 0x1B00, 8, LT_a0a4ea593a, 79, 0, 0x9F070, D_8419F070 }, // D_8419F070
-    { 0x841A4D00, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D00, D_841A4D00 }, // D_841A4D00
-    { 0x841A4D02, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D02, D_841A4D02 }, // D_841A4D02
-    { 0x841A4D04, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D04, D_841A4D04 }, // D_841A4D04
-    { 0x841A4D06, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D06, D_841A4D06 }, // D_841A4D06
-    { 0x841A4D08, 0x40, 1, LT_0e48eaf551, 79, 0, 0xA4D08, D_841A4D08 }, // D_841A4D08
-    { 0x841A4D48, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D48, D_841A4D48 }, // D_841A4D48
-    { 0x841A4D4A, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D4A, D_841A4D4A }, // D_841A4D4A
-    { 0x841A4D4C, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D4C, D_841A4D4C }, // D_841A4D4C
-    { 0x841A4D4E, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D4E, D_841A4D4E }, // D_841A4D4E
-    { 0x841A4D50, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D50, D_841A4D50 }, // D_841A4D50
-    { 0x841A4D52, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D52, D_841A4D52 }, // D_841A4D52
-    { 0x841A4D54, 0x2, 1, LT_bef219855a, 79, 0, 0xA4D54, D_841A4D54 }, // D_841A4D54
-    { 0x841A4D56, 0xA, 5, LT_bef219855a, 79, 0, 0xA4D56, D_841A4D56 }, // D_841A4D56
-    { 0x841A4D60, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D60, D_841A4D60 }, // D_841A4D60
-    { 0x841A4D62, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D62, D_841A4D62 }, // D_841A4D62
-    { 0x841A4D64, 0xC, 6, LT_00cbf98f79, 79, 0, 0xA4D64, D_841A4D64 }, // D_841A4D64
-    { 0x841A4D70, 0x10, 8, LT_00cbf98f79, 79, 0, 0xA4D70, D_841A4D70 }, // D_841A4D70
-    { 0x841A4D80, 0x10, 8, LT_00cbf98f79, 79, 0, 0xA4D80, D_841A4D80 }, // D_841A4D80
-    { 0x841A4D90, 0x10, 8, LT_00cbf98f79, 79, 0, 0xA4D90, D_841A4D90 }, // D_841A4D90
-    { 0x841A4DA0, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DA0, D_841A4DA0 }, // D_841A4DA0
-    { 0x841A4DA2, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DA2, D_841A4DA2 }, // D_841A4DA2
-    { 0x841A4DA4, 0xC, 6, LT_00cbf98f79, 79, 0, 0xA4DA4, D_841A4DA4 }, // D_841A4DA4
-    { 0x841A4DB0, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DB0, D_841A4DB0 }, // D_841A4DB0
-    { 0x841A4DB2, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DB2, D_841A4DB2 }, // D_841A4DB2
-    { 0x841A4DB4, 0xC, 6, LT_00cbf98f79, 79, 0, 0xA4DB4, D_841A4DB4 }, // D_841A4DB4
-    { 0x841A4DC0, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DC0, D_841A4DC0 }, // D_841A4DC0
-    { 0x841A4DC2, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DC2, D_841A4DC2 }, // D_841A4DC2
-    { 0x841A4DC4, 0x4E2C, 10006, LT_00cbf98f79, 79, 0, 0xA4DC4, D_841A4DC4 }, // D_841A4DC4
+    { 0x841951F0, 0x8, 2, LT_2f5f3dfcf4, 79, 0, 0x951F0, sBattleContext }, // sBattleContext
+    { 0x841951F8, 0x8, 2, LT_9ce67217f0, 79, 0, 0x951F8, sBattleTeams }, // sBattleTeams
+    { 0x84195200, 0x8, 2, LT_e21fec6d64, 79, 0, 0x95200, sBattleActivePartyMons }, // sBattleActivePartyMons
+    { 0x84195208, 0x8, 2, LT_49a5529102, 79, 0, 0x95208, sBattleActiveMons }, // sBattleActiveMons
+    { 0x84195210, 0x8, 8, LT_1ea86681eb, 79, 0, 0x95210, sBattleComControlEnabled }, // sBattleComControlEnabled
+    { 0x84195218, 0x30, 2, LT_a7f3fb8a98, 79, 0, 0x95218, sSideDisplayStates }, // sSideDisplayStates
+    { 0x84195248, 0x30, 2, LT_17bf06d103, 79, 0, 0x95248, sSideSelectionStates }, // sSideSelectionStates
+    { 0x84195278, 0x4, 4, LT_1ea86681eb, 79, 0, 0x95278, sBattlePhase }, // sBattlePhase
+    { 0x8419527C, 0x4, 1, LT_81dce5633a, 79, 0, 0x9527C, sBattleSelectionCount }, // sBattleSelectionCount
+    { 0x84195280, 0x4D84, 1, LT_a803e0937c, 79, 0, 0x95280, sBattleSnapshotQueue }, // sBattleSnapshotQueue
+    { 0x8419A004, 0x4, 4, LT_1ea86681eb, 79, 0, 0x9A004, sWaitTrainerDialogueAfterText }, // sWaitTrainerDialogueAfterText
+    { 0x8419A008, 0x14, 1, LT_8b70d0b82c, 79, 0, 0x9A008, sBattleTimerState }, // sBattleTimerState
+    { 0x8419A020, 0x80, 2, LT_f31bd0885f, 79, 0, 0x9A020, sBattleTrainerDialogue }, // sBattleTrainerDialogue
+    { 0x8419A0A0, 0x10, 16, LT_1ea86681eb, 79, 0, 0x9A0A0, sBattleDemoMode }, // sBattleDemoMode
+    { 0x8419A0B0, 0x8, 2, LT_34f7ae88f1, 79, 0, 0x9A0B0, sBattleHudFontHandle }, // sBattleHudFontHandle
+    { 0x8419A0B8, 0x36E8, 14056, LT_1ea86681eb, 79, 0, 0x9A0B8, sTrainerPortraitTexBuf }, // sTrainerPortraitTexBuf
+    { 0x8419D7A0, 0x4, 2, LT_bef219855a, 79, 0, 0x9D7A0, sDemoMarqueeWrapWidth }, // sDemoMarqueeWrapWidth
+    { 0x8419D7A4, 0xC, 6, LT_00cbf98f79, 79, 0, 0x9D7A4, sQuitOptionOffsetsX }, // sQuitOptionOffsetsX
+    { 0x8419D7B0, 0x10, 16, LT_1ea86681eb, 79, 0, 0x9D7B0, sComPredictedSwitchPair }, // sComPredictedSwitchPair
+    { 0x8419D7C0, 0xFC0, 24, LT_3901e59027, 79, 0, 0x9D7C0, sComCandidatePlans }, // sComCandidatePlans
+    { 0x8419E780, 0x680, 1664, LT_1ea86681eb, 79, 0, 0x9E780, sComSimBattleState }, // sComSimBattleState
+    { 0x8419EE00, 0x264, 2, LT_3bbedc51d5, 79, 0, 0x9EE00, sComTrackedMoveMemory }, // sComTrackedMoveMemory
+    { 0x8419F070, 0x1B00, 8, LT_a8e31d60b0, 79, 0, 0x9F070, sBattleVfxSharedArena }, // sBattleVfxSharedArena
+    { 0x841A4D00, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D00, sSonicBoomFrameTimer }, // sSonicBoomFrameTimer
+    { 0x841A4D02, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D02, sSpikeCannonFrameTimer }, // sSpikeCannonFrameTimer
+    { 0x841A4D04, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D04, sStingerStreamFrameTimer }, // sStingerStreamFrameTimer
+    { 0x841A4D06, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D06, sTriAttackFrameTimer }, // sTriAttackFrameTimer
+    { 0x841A4D08, 0x40, 1, LT_0e48eaf551, 79, 0, 0xA4D08, sSharedEffectModelMtx }, // sSharedEffectModelMtx
+    { 0x841A4D48, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D48, sIceBeamEmitTimer }, // sIceBeamEmitTimer
+    { 0x841A4D4A, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D4A, sTrapLassoEmitTimer }, // sTrapLassoEmitTimer
+    { 0x841A4D4C, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D4C, sSwiftEmitTimer }, // sSwiftEmitTimer
+    { 0x841A4D4E, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D4E, sStringShotEmitTimer }, // sStringShotEmitTimer
+    { 0x841A4D50, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D50, sHyperBeamEmitTimer }, // sHyperBeamEmitTimer
+    { 0x841A4D52, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D52, sDisableBeamEmitTimer }, // sDisableBeamEmitTimer
+    { 0x841A4D54, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D54, sRazorLeafEmitTimer }, // sRazorLeafEmitTimer
+    { 0x841A4D56, 0xA, 5, LT_00cbf98f79, 79, 0, 0xA4D56, sPetalDanceEmitTimer }, // sPetalDanceEmitTimer
+    { 0x841A4D60, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D60, sSurfGridEndTriggered }, // sSurfGridEndTriggered
+    { 0x841A4D62, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4D62, sSurfWaterTile0Scroll }, // sSurfWaterTile0Scroll
+    { 0x841A4D64, 0xC, 6, LT_00cbf98f79, 79, 0, 0xA4D64, sSurfWaterTile1Scroll }, // sSurfWaterTile1Scroll
+    { 0x841A4D70, 0x10, 8, LT_00cbf98f79, 79, 0, 0xA4D70, sRippleGrid16FadeOutFlag }, // sRippleGrid16FadeOutFlag
+    { 0x841A4D80, 0x10, 8, LT_00cbf98f79, 79, 0, 0xA4D80, sPhaseGrid16FadeOutFlag }, // sPhaseGrid16FadeOutFlag
+    { 0x841A4D90, 0x10, 8, LT_00cbf98f79, 79, 0, 0xA4D90, sFlatGrid16FadeOutFlag }, // sFlatGrid16FadeOutFlag
+    { 0x841A4DA0, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DA0, sSwiftPoolEndFrame }, // sSwiftPoolEndFrame
+    { 0x841A4DA2, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DA2, sSwiftPoolFrameCount }, // sSwiftPoolFrameCount
+    { 0x841A4DA4, 0xC, 6, LT_00cbf98f79, 79, 0, 0xA4DA4, sSwiftPoolPhase }, // sSwiftPoolPhase
+    { 0x841A4DB0, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DB0, sLeafTrailPoolEndFrame }, // sLeafTrailPoolEndFrame
+    { 0x841A4DB2, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DB2, sLeafTrailPoolFrameCount }, // sLeafTrailPoolFrameCount
+    { 0x841A4DB4, 0xC, 6, LT_00cbf98f79, 79, 0, 0xA4DB4, sLeafTrailPoolPhase }, // sLeafTrailPoolPhase
+    { 0x841A4DC0, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DC0, sSixSlotTrailEndFrame }, // sSixSlotTrailEndFrame
+    { 0x841A4DC2, 0x2, 1, LT_00cbf98f79, 79, 0, 0xA4DC2, sSixSlotTrailFrameCount }, // sSixSlotTrailFrameCount
+    { 0x841A4DC4, 0x4E2C, 10006, LT_00cbf98f79, 79, 0, 0xA4DC4, sSixSlotTrailEndingFlag }, // sSixSlotTrailEndingFlag
     { 0x84200000, 0x20, 32, LT_1ea86681eb, 81, 0, 0x0, D_84200000 }, // D_84200000
     { 0x842034C0, 0x4, 2, LT_bef219855a, 81, 0, 0x34C0, D_842034C0 }, // D_842034C0
     { 0x842034C4, 0x4, 2, LT_bef219855a, 81, 0, 0x34C4, D_842034C4 }, // D_842034C4
@@ -47670,16 +47908,16 @@ extern void fragment28_main(void);
 extern void Idle_ThreadEntry(void);
 extern void Main(void);
 extern void DisplayTask_Initialize(void);
-extern void func_80001684(void);
+extern void DisplayTask_Submit(void);
 extern void Vi_SelectMode(void);
-extern void func_8000177C(void);
-extern void func_800017F8(void);
+extern void DisplayWorker_SetBufferConfig(void);
+extern void DisplayWorker_ProcessFrame(void);
 extern void DisplayWorker_DrainEvents(void);
-extern void func_80001B20(void);
+extern void DisplayWorker_ThreadMain(void);
 extern void func_80001CA8(void);
 extern void func_80001CB0(void);
 extern void func_80001CD4(void);
-extern void func_80001CDC(void);
+extern void Display_IsTvTypeSupported(void);
 extern void Thread5_CreateThread(void);
 extern void Display_ClearFramebufferLine(void);
 extern void func_80001E70(void);
@@ -47688,15 +47926,15 @@ extern void Display_IsCurrentFramebuffer(void);
 extern void Display_WaitForCompletion(void);
 extern void Display_QueueFramebufferRequest(void);
 extern void Display_WaitForFrames(void);
-extern void func_80001FA8(void);
+extern void Display_SetBufferConfig(void);
 extern void func_80001FE4(void);
-extern void func_80001FF0(void);
+extern void Display_GetRefreshRate(void);
 extern void func_80002014(void);
 extern void Display_ApplyPendingVideoMode(void);
-extern void func_8000204C(void);
+extern void Display_IsFrameReady(void);
 extern void Display_EnableBlackout(void);
-extern void func_80002084(void);
-extern void func_80002090(void);
+extern void Display_DisableBlackout(void);
+extern void Display_GetViYScale(void);
 extern void Memmap_SetSegmentMap(void);
 extern void Memmap_GetSegmentBaseVaddr(void);
 extern void Memmap_GetSegmentVaddr(void);
@@ -47712,7 +47950,7 @@ extern void Memmap_ClearFragmentMemmap(void);
 extern void Memmap_GetLoadedFragmentVaddr(void);
 extern void main_pool_init(void);
 extern void main_pool_alloc_from_pool(void);
-extern void func_800027F0(void);
+extern void main_pool_free(void);
 extern void main_pool_alloc_with_func(void);
 extern void main_pool_alloc(void);
 extern void main_pool_try_free(void);
@@ -47734,7 +47972,7 @@ extern void MainPool_InitState(void);
 extern void MainPool_AllocAligned(void);
 extern void MainPool_ResetStateToOffset(void);
 extern void MainPool_ResetState(void);
-extern void func_80003240(void);
+extern void Util_ConvertAddrToVirtAddr(void);
 extern void Util_Memcpy(void);
 extern void Util_InitMainPools(void);
 extern void func_8000339C(void);
@@ -47742,49 +47980,49 @@ extern void func_800033A8(void);
 extern void Util_Malloc(void);
 extern void Util_Free(void);
 extern void Util_DrawRect(void);
-extern void func_800034E4(void);
+extern void MainPool_DrawUsageBar(void);
 extern void Util_Memclear(void);
 extern void Util_CheckStubMemArea(void);
 extern void Jpeg_ReadBigEndianU16(void);
-extern void func_80003838(void);
-extern void func_800039C8(void);
-extern void func_80003A78(void);
+extern void Jpeg_ParseStreamMarkers(void);
+extern void Jpeg_InitializeDspTask(void);
+extern void Jpeg_BuildDspInput(void);
 extern void Jpeg_BuildDspOutput(void);
 extern void Jpeg_DecodeImage(void);
 extern void Dma_InitializeCompletionQueue(void);
 extern void Yay0_DecompressAndRelocate(void);
 extern void Dma_ReadChunks(void);
-extern void func_80003E84(void);
-extern void func_80003F54(void);
-extern void func_80003F74(void);
+extern void Flash_TransferPages(void);
+extern void Flash_EraseSector(void);
+extern void Dma_ReadRomChunks(void);
 extern void Dma_CopyChunks(void);
 extern void func_800040C4(void);
-extern void func_800040D0(void);
-extern void func_800041E4(void);
-extern void func_80004254(void);
-extern void func_800042C0(void);
-extern void func_80004458(void);
-extern void func_800045E0(void);
+extern void Jpeg_LoadDecodedImage(void);
+extern void Yay0_LoadDecompressedAsset(void);
+extern void Asset_CopyUncompressed(void);
+extern void Asset_LoadCompressed(void);
+extern void Asset_LoadCompressedToPool(void);
+extern void Memmap_ClearSegmentOnBlockFree(void);
 extern void Asset_LoadToSegment(void);
-extern void func_800046C0(void);
-extern void func_80004718(void);
-extern void func_800047B0(void);
+extern void Fragment_FreeCallback(void);
+extern void Fragment_Register(void);
+extern void Fragment_RelocateAndCommit(void);
 extern void Fragment_Load(void);
 extern void BinArchive_Open(void);
-extern void func_800049B8(void);
-extern void func_800049D8(void);
+extern void BinArchive_Free(void);
+extern void BinArchive_LoadFileFromRom(void);
 extern void func_80004A40(void);
-extern void func_80004B4C(void);
+extern void BinArchive_GetFile(void);
 extern void func_80004B78(void);
 extern void BinArchive_GetCachedFile(void);
 extern void Sched_ResetTaskState(void);
-extern void func_80004BEC(void);
-extern void func_80004C14(void);
+extern void Sched_WaitForTaskMessage(void);
+extern void Sched_StartTask(void);
 extern void Sched_RequestTaskYield(void);
 extern void Sched_HandleRspCompletion(void);
 extern void Sched_HandleRdpCompletion(void);
 extern void Sched_InitClientQueue(void);
-extern void func_80004F34(void);
+extern void Sched_WaitClientQueue(void);
 extern void Sched_TryReceiveClientQueue(void);
 extern void Sched_PromotePendingTasks(void);
 extern void Sched_NotifyClients(void);
@@ -47792,46 +48030,46 @@ extern void Sched_TryStartTask(void);
 extern void Sched_StartPendingTask(void);
 extern void Sched_TryYieldActiveTask(void);
 extern void Sched_HandlePreNMI(void);
-extern void func_800051B0(void);
+extern void Sched_HandleRetrace(void);
 extern void Sched_HandleRspEvent(void);
 extern void Sched_HandleRdpEvent(void);
-extern void func_800053D4(void);
+extern void Sched_ThreadEntry(void);
 extern void Thread3_CreateThread(void);
-extern void func_80005568(void);
-extern void func_800055B0(void);
+extern void Sched_AddClient(void);
+extern void Sched_RemoveClient(void);
 extern void Sched_SubmitTask(void);
 extern void SoftReset_ClearLines320(void);
 extern void SoftReset_ClearLines640(void);
-extern void func_800057DC(void);
-extern void func_800058B4(void);
+extern void SoftReset_FadeFramebuffer(void);
+extern void SoftReset_ThreadMain(void);
 extern void SoftReset_CreateThread(void);
-extern void func_80005A70(void);
-extern void func_80005B88(void);
-extern void func_80005CA4(void);
+extern void Cont_InitControllers(void);
+extern void Cont_AdjustAnalogStick(void);
+extern void Cont_UpdateButtonRepeat(void);
 extern void Cont_StartReadInputs(void);
-extern void func_80005F0C(void);
+extern void Cont_ReadInputs(void);
 extern void func_800060E8(void);
-extern void func_800060F4(void);
+extern void Cont_SetRepeatDelays(void);
 extern void func_8000612C(void);
-extern void func_80006148(void);
-extern void func_80006158(void);
+extern void Cont_EnableStickAsDpad(void);
+extern void Cont_ResetInputModes(void);
 extern void func_800061C4(void);
 extern void func_800061EC(void);
 extern void func_80006230(void);
-extern void func_80006240(void);
-extern void func_800062F8(void);
+extern void Cont_AttemptReadEeprom(void);
+extern void Cont_AttemptWriteEeprom(void);
 extern void Cont_BlockEepromQueue(void);
 extern void Cont_NoBlockEepromQueue(void);
 extern void Cont_InitEepromQueue(void);
-extern void func_8000644C(void);
-extern void func_80006540(void);
+extern void Cont_SetupControllers(void);
+extern void Storage_GetSramHandle(void);
 extern void Storage_ReadSram(void);
-extern void func_80006664(void);
-extern void func_800066EC(void);
-extern void func_80006778(void);
+extern void Storage_WriteSram(void);
+extern void Storage_ReadRom(void);
+extern void Storage_WriteRom(void);
 extern void Storage_ReadFlashArray(void);
 extern void Storage_StartFlashWriteBuffer(void);
-extern void func_800068C4(void);
+extern void Storage_ThreadEntry(void);
 extern void rsp_init(void);
 extern void Dma_QueueRequestMessage(void);
 extern void Dma_QueueRomRead(void);
@@ -47849,10 +48087,10 @@ extern void GfxRect_ClipToScissor(void);
 extern void Gfx_SetScissorRect(void);
 extern void Gfx_ApplyScissorRect(void);
 extern void GfxImage_Initialize(void);
-extern void func_800071A4(void);
+extern void GfxImage_Allocate(void);
 extern void GfxImage_AttachDepthBuffer(void);
 extern void GfxImage_ResetCurrent(void);
-extern void func_8000731C(void);
+extern void GfxImage_GetCurrent(void);
 extern void GfxImage_SetRenderTarget(void);
 extern void GfxImage_FillRectangle(void);
 extern void GfxImage_ClearDepthRectangle(void);
@@ -47865,21 +48103,21 @@ extern void StageFade_SetMode(void);
 extern void Profiler_SetDisplayModes(void);
 extern void Gfx_SetDefaultRenderState(void);
 extern void Gfx_SetDefaultGeometryState(void);
-extern void func_80007E18(void);
+extern void StageLoader_ResetGraphicsState(void);
 extern void StageLoader_SetupFrame(void);
 extern void StageLoader_SwapDisplayListAndReset(void);
 extern void StageLoader_BeginFrame(void);
-extern void func_80008188(void);
+extern void StageLoader_FillFrame(void);
 extern void StageContext_Allocate(void);
-extern void func_80008494(void);
+extern void StageContext_GetCurrent(void);
 extern void StageContext_GetFadeMode(void);
 extern void StageContext_SaveAndSwitch(void);
-extern void func_80008514(void);
-extern void func_80008574(void);
+extern void StageContext_Activate(void);
+extern void StageContext_Deactivate(void);
 extern void StageLoader_WaitForRetrace(void);
-extern void func_80008624(void);
-extern void func_80008648(void);
-extern void func_800086A4(void);
+extern void StageLoader_EmitSegments(void);
+extern void BgStage_AdvanceFrame(void);
+extern void StageLoader_RunFrames(void);
 extern void BgStage_RunUntilCondition(void);
 extern void BgStage_WaitForCondition(void);
 extern void StageContext_SetClearColor(void);
@@ -47908,7 +48146,7 @@ extern void crash_screen_print_fpcsr(void);
 extern void crash_screen_draw(void);
 extern void crash_screen_get_faulted_thread(void);
 extern void crash_screen_thread_entry(void);
-extern void func_80009EB4(void);
+extern void crash_screen_set_framebuffer(void);
 extern void crash_screen_init(void);
 extern void crash_screen_printf_with_bg(void);
 extern void profiler_log_worker_time(void);
@@ -47919,53 +48157,53 @@ extern void draw_profiler_rect(void);
 extern void draw_profiler_bar_cpu(void);
 extern void draw_profiler_bar_cpu_keep_max(void);
 extern void draw_reference_profiler_bars(void);
-extern void func_8000A730(void);
-extern void func_8000AA2C(void);
+extern void draw_profiler_mode_1(void);
+extern void draw_profiler_mode_0(void);
 extern void draw_profiler(void);
-extern void func_8000B0F0(void);
+extern void print_profiler_metrics(void);
 extern void clear_profiler_data(void);
 extern void func_8000B28C(void);
-extern void func_8000B2A4(void);
+extern void set_get_time_diff(void);
 extern void MathUtil_Atan2Lookup(void);
 extern void MathUtil_Atan2s(void);
 extern void MathUtil_Random16(void);
 extern void MathUtil_Random_ZeroOne(void);
 extern void HAL_Strcpy(void);
-extern void func_8000B5B0(void);
+extern void String_Append(void);
 extern void HAL_Strcmp(void);
 extern void HAL_Memset(void);
 extern void func_8000B690(void);
 extern void func_8000B6C0(void);
-extern void func_8000B780(void);
-extern void func_8000B7E8(void);
-extern void func_8000B86C(void);
-extern void func_8000B8D8(void);
-extern void func_8000B980(void);
-extern void func_8000BA3C(void);
-extern void func_8000BB14(void);
-extern void func_8000BBBC(void);
+extern void JpegUtils_ProcessQuantizationTable(void);
+extern void JpegUtils_ParseHuffmanCodesLengths(void);
+extern void JpegUtils_GetHuffmanCodes(void);
+extern void JpegUtils_SetHuffmanTable(void);
+extern void JpegUtils_ProcessHuffmanTableImpl(void);
+extern void JpegUtils_ProcessHuffmanTable(void);
+extern void JpegUtils_SetHuffmanTableOld(void);
+extern void JpegUtils_ProcessHuffmanTableImplOld(void);
 extern void Jpeg_DecodeMcus(void);
 extern void Jpeg_DecodeBlock(void);
 extern void Jpeg_DecodeHuffmanSymbol(void);
 extern void Jpeg_ReadBits(void);
-extern void func_8000C280(void);
+extern void AudioSynth_AddReverbBufferEntry(void);
 extern void func_8000C614(void);
 extern void func_8000C6D8(void);
 extern void func_8000C800(void);
 extern void func_8000C85C(void);
-extern void func_8000CCF0(void);
-extern void func_8000CDB8(void);
-extern void func_8000CFB4(void);
-extern void func_8000D024(void);
-extern void func_8000D0CC(void);
-extern void func_8000D174(void);
-extern void func_8000D1D8(void);
-extern void func_8000D374(void);
-extern void func_8000D56C(void);
-extern void func_8000D710(void);
-extern void func_8000D7B8(void);
+extern void AudioSynth_SyncSampleStates(void);
+extern void AudioSynth_Update(void);
+extern void AudioSynth_DisableSampleStates(void);
+extern void AudioSynth_LoadMixedReverbSamples(void);
+extern void AudioSynth_SaveMixedReverbSamples(void);
+extern void AudioSynth_LeakReverb(void);
+extern void AudioSynth_LoadDownsampledReverbSamples(void);
+extern void AudioSynth_SaveResampledReverbSamples(void);
+extern void AudioSynth_LoadResampledReverbSamples(void);
+extern void AudioSynth_FilterReverb(void);
+extern void AudioSynth_MixOtherReverbIndex(void);
 extern void func_8000D7B8_padding(void);
-extern void func_8000D880(void);
+extern void AudioSynth_ClearBuffer(void);
 extern void func_8000D8A0(void);
 extern void func_8000D8A0_padding(void);
 extern void func_8000D8A0_padding2(void);
@@ -47973,27 +48211,27 @@ extern void func_8000D8A0_padding3(void);
 extern void func_8000D8A0_padding4(void);
 extern void func_8000D8A0_padding5(void);
 extern void func_8000D8A0_padding6(void);
-extern void func_8000D8D8(void);
+extern void AudioSynth_SetBuffer(void);
 extern void func_8000D90C(void);
 extern void func_8000D90C_padding(void);
-extern void func_8000D91C(void);
+extern void AudioSynth_DMemMove(void);
 extern void func_8000D948(void);
 extern void func_8000D948_padding(void);
 extern void func_8000D948_padding2(void);
 extern void func_8000D948_padding3(void);
-extern void func_8000D968(void);
-extern void func_8000D98C(void);
+extern void AudioSynth_InterL(void);
+extern void AudioSynth_EnvSetup1(void);
 extern void func_8000D9C0(void);
-extern void func_8000D9C8(void);
+extern void AudioSynth_LoadBuffer(void);
 extern void func_8000D9F0(void);
-extern void func_8000D9F8(void);
+extern void AudioSynth_EnvSetup2(void);
 extern void func_8000DA14(void);
 extern void func_8000DA14_padding(void);
 extern void func_8000DA14_padding2(void);
-extern void func_8000DA2C(void);
-extern void func_8000DA48(void);
-extern void func_8000DA7C(void);
-extern void ParticleGfx_NoopStub2(void);
+extern void AudioSynth_S8Dec(void);
+extern void AudioSynth_HiLoGain(void);
+extern void AudioSynth_UnkCmd19(void);
+extern void AudioSynth_Noop18(void);
 extern void func_8000DAA8_padding(void);
 extern void func_8000DAA8_padding2(void);
 extern void func_8000DAA8_padding3(void);
@@ -48001,474 +48239,474 @@ extern void func_8000DAA8_padding4(void);
 extern void func_8000DAA8_padding5(void);
 extern void func_8000DAA8_padding6(void);
 extern void func_8000DAA8_padding7(void);
-extern void func_8000DAE8(void);
-extern void func_8000DB0C(void);
-extern void func_8000DB24(void);
-extern void func_8000DBD0(void);
-extern void func_8000DC7C(void);
-extern void func_8000DDC8(void);
-extern void func_8000DE34(void);
+extern void AudioSynth_LoadFilterBuffer(void);
+extern void AudioSynth_LoadFilterSize(void);
+extern void AudioSynth_LoadDefaultReverbSamples(void);
+extern void AudioSynth_LoadSubReverbSamples(void);
+extern void AudioSynth_SaveResampledReverbSamplesImpl(void);
+extern void AudioSynth_LoadReverbSamplesImpl(void);
+extern void AudioSynth_SaveReverbSamplesImpl(void);
 extern void func_8000DEA0(void);
-extern void func_8000DEA8(void);
-extern void func_8000DEE8(void);
-extern void func_8000DF5C(void);
-extern void func_8000E13C(void);
-extern void func_8000E1E4(void);
-extern void func_8000E750(void);
-extern void func_8000F4E0(void);
-extern void func_8000F794(void);
-extern void func_8000F834(void);
-extern void func_8000FCF0(void);
-extern void func_8000FFB0(void);
-extern void func_8000FFCC(void);
-extern void func_80010110(void);
-extern void func_800101D8(void);
-extern void func_800102BC(void);
-extern void func_80010334(void);
-extern void func_800103C8(void);
-extern void func_800103F0(void);
-extern void func_80010448(void);
-extern void func_800104A0(void);
-extern void func_800104D8(void);
-extern void func_80010510(void);
-extern void func_8001056C(void);
-extern void GbApu_Alloc(void);
-extern void GbApu_InitAllocator(void);
-extern void func_80010638(void);
-extern void func_8001064C(void);
-extern void func_8001067C(void);
-extern void func_8001068C(void);
-extern void func_800107CC(void);
-extern void func_8001082C(void);
-extern void func_800108B0(void);
-extern void func_80010934(void);
-extern void func_800109F8(void);
-extern void func_80010ABC(void);
-extern void func_80011250(void);
-extern void func_800112A8(void);
-extern void func_800113B4(void);
-extern void func_80011788(void);
-extern void func_800117B8(void);
-extern void func_8001180C(void);
-extern void func_80011864(void);
-extern void func_80011A40(void);
-extern void func_80011A48(void);
-extern void func_80011B0C(void);
-extern void func_80011B78(void);
-extern void func_80011E7C(void);
-extern void func_8001244C(void);
-extern void func_800124A4(void);
-extern void func_80012528(void);
-extern void func_80012598(void);
-extern void func_80012630(void);
-extern void func_8001291C(void);
-extern void func_80012A90(void);
-extern void func_80012B80(void);
-extern void func_80012BC4(void);
-extern void func_80012C64(void);
-extern void func_80012CA0(void);
-extern void func_80012DF0(void);
-extern void func_80012EAC(void);
-extern void func_80012ED8(void);
-extern void func_80012F08(void);
-extern void func_80013174(void);
-extern void func_80013210(void);
-extern void func_800137AC(void);
+extern void AudioSynth_LoadSubReverbSamplesWithoutDownsample(void);
+extern void AudioSynth_LoadReverbSamples(void);
+extern void AudioSynth_SaveReverbSamples(void);
+extern void AudioSynth_SaveSubReverbSamples(void);
+extern void AudioSynth_ProcessSamples(void);
+extern void AudioSynth_ProcessSample(void);
+extern void AudioSynth_ApplySurroundEffect(void);
+extern void AudioSynth_FinalResample(void);
+extern void AudioSynth_ProcessEnvelope(void);
+extern void AudioSynth_ApplyHaasEffect(void);
+extern void AudioHeap_CalculateAdsrDecay(void);
+extern void AudioHeap_InitAdsrDecayTable(void);
+extern void AudioHeap_ResetLoadStatus(void);
+extern void AudioHeap_DiscardFont(void);
+extern void AudioHeap_ReleaseNotesForFont(void);
+extern void AudioHeap_DiscardSequence(void);
+extern void AudioHeap_WritebackAndUncache(void);
+extern void AudioHeap_AllocZeroedAttemptExternal(void);
+extern void AudioHeap_AllocAttemptExternal(void);
+extern void AudioHeap_AllocDmaMemory(void);
+extern void AudioHeap_AllocDmaMemoryZeroed(void);
+extern void AudioHeap_AllocZeroed(void);
+extern void AudioHeap_TestAlloc(void);
+extern void AudioHeap_Alloc(void);
+extern void AudioHeap_InitPool(void);
+extern void AudioHeap_InitPersistentCache(void);
+extern void AudioHeap_InitTemporaryCache(void);
+extern void AudioHeap_ResetPool(void);
+extern void AudioHeap_PopPersistentCache(void);
+extern void AudioHeap_InitMainPool(void);
+extern void AudioHeap_InitSessionPool(void);
+extern void AudioHeap_InitCachePool(void);
+extern void AudioHeap_InitPersistentPoolsAndCaches(void);
+extern void AudioHeap_InitTemporaryPoolsAndCaches(void);
+extern void AudioHeap_AllocCached(void);
+extern void AudioHeap_SearchCaches(void);
+extern void AudioHeap_SearchRegularCaches(void);
+extern void AudioHeap_CalcTwoPoleFilter(void);
+extern void AudioHeap_ClearFilter(void);
+extern void AudioHeap_LoadLowPassFilter(void);
+extern void AudioHeap_LoadHighPassFilter(void);
+extern void AudioHeap_LoadFilter(void);
+extern void AudioHeap_UpdateReverb(void);
+extern void AudioHeap_UpdateReverbs(void);
+extern void AudioHeap_ClearAiBuffers(void);
+extern void AudioHeap_ResetStep(void);
+extern void AudioHeap_ResetLoad(void);
+extern void AudioHeap_SearchPermanentCache(void);
+extern void AudioHeap_AllocPermanent(void);
+extern void AudioHeap_AllocSampleCache(void);
+extern void AudioHeap_InitSampleCaches(void);
+extern void AudioHeap_AllocTemporarySampleCacheEntry(void);
+extern void AudioHeap_UnapplySampleCacheForFont(void);
+extern void AudioHeap_DiscardSampleCacheEntry(void);
+extern void AudioHeap_UnapplySampleCache(void);
+extern void AudioHeap_AllocPersistentSampleCacheEntry(void);
+extern void AudioHeap_DiscardSampleCacheForFont(void);
+extern void AudioHeap_DiscardSampleCaches(void);
+extern void AudioHeap_ChangeStorage(void);
+extern void AudioHeap_UnapplySampleBankCache(void);
+extern void AudioHeap_ApplySampleBankCache(void);
+extern void AudioHeap_ApplySampleBankCacheInternal(void);
+extern void AudioHeap_DiscardSampleBanks(void);
+extern void AudioHeap_SetReverbData(void);
+extern void AudioHeap_InitReverb(void);
 extern void func_80013A40(void);
 extern void func_80013A8C(void);
-extern void func_80013B54(void);
-extern void func_80013C40(void);
-extern void func_80013EF8(void);
-extern void func_80014190(void);
-extern void func_80014208(void);
-extern void func_80014280(void);
-extern void func_800142F8(void);
-extern void func_80014328(void);
-extern void func_80014358(void);
-extern void func_800143B8(void);
-extern void func_800143E8(void);
-extern void func_80014448(void);
-extern void func_800144E4(void);
-extern void func_8001454C(void);
-extern void func_80014638(void);
-extern void func_80014708(void);
-extern void func_80014740(void);
-extern void func_80014784(void);
-extern void func_800147C8(void);
-extern void func_8001480C(void);
-extern void func_80014850(void);
-extern void func_80014900(void);
+extern void AudioLoad_DecreaseSampleDmaTtls(void);
+extern void AudioLoad_DmaSampleData(void);
+extern void AudioLoad_InitSampleDmaBuffers(void);
+extern void AudioLoad_IsFontLoadComplete(void);
+extern void AudioLoad_IsSeqLoadComplete(void);
+extern void AudioLoad_IsSampleLoadComplete(void);
+extern void AudioLoad_SetFontLoadStatus(void);
+extern void AudioLoad_SetSeqLoadStatus(void);
+extern void AudioLoad_SetSampleFontLoadStatusAndApplyCaches(void);
+extern void AudioLoad_SetSampleFontLoadStatus(void);
+extern void AudioLoad_InitTable(void);
+extern void AudioLoad_SyncLoadSeqFonts(void);
+extern void AudioLoad_SyncLoadSeqParts(void);
+extern void AudioLoad_SyncLoadSample(void);
+extern void AudioLoad_SyncLoadInstrument(void);
+extern void AudioLoad_AsyncLoad(void);
+extern void AudioLoad_AsyncLoadSeq(void);
+extern void AudioLoad_AsyncLoadSampleBank(void);
+extern void AudioLoad_AsyncLoadFont(void);
+extern void AudioLoad_GetFontsForSequence(void);
+extern void AudioLoad_DiscardSeqFonts(void);
+extern void AudioLoad_DiscardFont(void);
 extern void func_800149A8(void);
-extern void func_80014A18(void);
-extern void func_80014A5C(void);
-extern void func_80014AA8(void);
-extern void func_80014BD4(void);
-extern void func_80014C28(void);
-extern void func_80014C48(void);
-extern void func_80014D64(void);
-extern void func_80014E68(void);
-extern void func_8001510C(void);
-extern void func_80015148(void);
-extern void func_8001519C(void);
-extern void func_800151E0(void);
-extern void func_8001544C(void);
-extern void func_80015570(void);
-extern void func_80015584(void);
-extern void func_8001565C(void);
-extern void func_80015664(void);
-extern void func_80015684(void);
-extern void func_80015A10(void);
-extern void func_80015A40(void);
-extern void func_80015A4C(void);
-extern void func_80015A58(void);
-extern void func_80015AB8(void);
-extern void func_80015E58(void);
-extern void func_80015E6C(void);
-extern void func_8001603C(void);
+extern void AudioLoad_SyncInitSeqPlayer(void);
+extern void AudioLoad_SyncInitSeqPlayerSkipTicks(void);
+extern void AudioLoad_SyncInitSeqPlayerInternal(void);
+extern void AudioLoad_SyncLoadSeq(void);
+extern void AudioLoad_GetSampleBank(void);
+extern void AudioLoad_TrySyncLoadSampleBank(void);
+extern void AudioLoad_SyncLoadFont(void);
+extern void AudioLoad_SyncLoad(void);
+extern void AudioLoad_GetRealTableIndex(void);
+extern void AudioLoad_SearchCaches(void);
+extern void AudioLoad_GetLoadTable(void);
+extern void AudioLoad_RelocateFont(void);
+extern void AudioLoad_SyncDma(void);
+extern void AudioLoad_SyncDmaUnkMedium(void);
+extern void AudioLoad_Dma(void);
+extern void AudioLoad_Unused1(void);
+extern void AudioLoad_SyncLoadSimple(void);
+extern void AudioLoad_AsyncLoadInner(void);
+extern void AudioLoad_ProcessLoads(void);
+extern void AudioLoad_SetDmaHandler(void);
+extern void AudioLoad_SetUnusedHandler(void);
+extern void AudioLoad_InitSoundFont(void);
+extern void AudioLoad_Init(void);
+extern void AudioLoad_InitSlowLoads(void);
+extern void AudioLoad_SlowLoadSample(void);
+extern void AudioLoad_GetFontSample(void);
 extern void func_8001603C_padding(void);
-extern void func_800160D4(void);
-extern void func_80016148(void);
-extern void GbApu_InitSlowCopySlot(void);
-extern void func_80016354(void);
-extern void func_80016368(void);
-extern void GbApu_ResetSlotFlags(void);
-extern void func_8001647C(void);
-extern void func_80016500(void);
-extern void func_80016624(void);
-extern void func_80016748(void);
-extern void func_80016754(void);
-extern void BackgroundCopy_ServiceRequest(void);
-extern void func_80016A24(void);
-extern void func_80016AB4(void);
-extern void func_80016B24(void);
-extern void func_80016B38(void);
-extern void func_80016C78(void);
-extern void func_80017070(void);
-extern void func_80017224(void);
-extern void func_8001726C(void);
-extern void func_800173A0(void);
-extern void func_800173F8(void);
-extern void func_80017874(void);
-extern void func_800179B4(void);
+extern void AudioLoad_FinishSlowLoad(void);
+extern void AudioLoad_ProcessSlowLoads(void);
+extern void AudioLoad_DmaSlowCopy(void);
+extern void AudioLoad_DmaSlowCopyUnkMedium(void);
+extern void AudioLoad_SlowLoadSeq(void);
+extern void AudioLoad_InitAsyncLoads(void);
+extern void AudioLoad_StartAsyncLoadUnkMedium(void);
+extern void AudioLoad_StartAsyncLoad(void);
+extern void AudioLoad_ProcessAsyncLoads(void);
+extern void AudioLoad_ProcessAsyncLoadUnkMedium(void);
+extern void AudioLoad_FinishAsyncLoad(void);
+extern void AudioLoad_ProcessAsyncLoad(void);
+extern void AudioLoad_AsyncDma(void);
+extern void AudioLoad_AsyncDmaRamUnloaded(void);
+extern void AudioLoad_AsyncDmaUnkMedium(void);
+extern void AudioLoad_RelocateSample(void);
+extern void AudioLoad_RelocateFontAndPreloadSamples(void);
+extern void AudioLoad_ProcessSamplePreloads(void);
+extern void AudioLoad_AddToSampleSet(void);
+extern void AudioLoad_GetSamplesForFont(void);
+extern void AudioLoad_AddUsedSample(void);
+extern void AudioLoad_PreloadSamplesForFont(void);
+extern void AudioLoad_LoadPermanentSamples(void);
+extern void AudioLoad_Unused3(void);
 extern void func_800179B4_padding(void);
 extern void func_800179B4_padding2(void);
-extern void func_800179CC(void);
-extern void func_80017A38(void);
-extern void func_80017A90(void);
-extern void func_80017AC0(void);
-extern void func_80017B00(void);
-extern void func_80018078(void);
-extern void func_800185A8(void);
-extern void func_800185E8(void);
-extern void func_80018620(void);
-extern void func_800186B8(void);
-extern void func_80018704(void);
-extern void func_80018728(void);
-extern void func_8001874C(void);
-extern void func_8001877C(void);
-extern void func_800187AC(void);
-extern void func_80018810(void);
-extern void func_80018828(void);
-extern void func_8001895C(void);
-extern void func_80018A10(void);
-extern void func_80018A74(void);
-extern void func_80018A94(void);
+extern void AudioLoad_ScriptLoad(void);
+extern void AudioLoad_ProcessScriptLoads(void);
+extern void AudioLoad_InitScriptLoads(void);
+extern void AudioThread_Update(void);
+extern void AudioThread_UpdateImpl(void);
+extern void AudioThread_ProcessGlobalCmd(void);
+extern void AudioThread_SetFadeOutTimer(void);
+extern void AudioThread_SetFadeInTimer(void);
+extern void AudioThread_InitMesgQueuesInternal(void);
+extern void AudioThread_QueueCmd(void);
+extern void AudioThread_QueueCmdF32(void);
+extern void AudioThread_QueueCmdS32(void);
+extern void AudioThread_QueueCmdS8(void);
+extern void AudioThread_QueueCmdU16(void);
+extern void AudioThread_ScheduleProcessCmds(void);
+extern void AudioThread_ResetCmdQueue(void);
+extern void AudioThread_ProcessCmd(void);
+extern void AudioThread_ProcessCmds(void);
+extern void AudioThread_GetExternalLoadQueueMsg(void);
+extern void AudioThread_GetFontsForSequence(void);
+extern void AudioThread_GetSampleBankIdsOfFont(void);
 extern void func_80018ACC(void);
-extern void func_80018B24(void);
-extern void func_80018B78(void);
-extern void func_80018C14(void);
-extern void func_80018C60(void);
-extern void func_80018CA4(void);
-extern void func_80018CC0(void);
-extern void func_80018CF0(void);
-extern void func_80018CFC(void);
-extern void func_80018ED4(void);
-extern void func_8001911C(void);
-extern void func_80019164(void);
-extern void func_80019188(void);
-extern void func_800191BC(void);
-extern void func_800191FC(void);
-extern void func_80019230(void);
-extern void func_8001926C(void);
-extern void func_80019378(void);
-extern void func_80019398(void);
-extern void func_800193B8(void);
-extern void func_800194A0(void);
-extern void func_8001951C(void);
-extern void func_80019540(void);
-extern void func_80019580(void);
-extern void func_800195C0(void);
-extern void func_80019634(void);
-extern void func_80019670(void);
-extern void func_800196E0(void);
-extern void AudioNote_UpdateSynthesisParameters(void);
-extern void AudioNote_SetResamplingRate(void);
-extern void func_80019CC0(void);
-extern void func_80019D80(void);
-extern void func_80019DE4(void);
-extern void func_8001A2CC(void);
-extern void func_8001A308(void);
-extern void func_8001A3DC(void);
-extern void func_8001A4C0(void);
-extern void ResourceCatalog_SetEntry(void);
-extern void AudioLayer_DecayRelease(void);
-extern void func_8001A994(void);
-extern void func_8001A9B4(void);
-extern void func_8001A9D4(void);
-extern void func_8001A9E4(void);
-extern void ResourcePool_InitLists(void);
-extern void AudioNotePool_Clear(void);
-extern void ResourcePool_AcquireEntries(void);
-extern void func_8001AD74(void);
-extern void func_8001ADB4(void);
-extern void func_8001ADE0(void);
-extern void func_8001AE60(void);
+extern void AudioThread_WaitForAudioResetQueueP(void);
+extern void AudioThread_ResetAudioHeap(void);
+extern void AudioThread_PreNMIInternal(void);
+extern void AudioThread_GetChannelIO(void);
+extern void AudioThread_GetSeqPlayerIO(void);
+extern void AudioThread_InitExternalPool(void);
+extern void AudioThread_ResetExternalPool(void);
+extern void AudioThread_ProcessSeqPlayerCmd(void);
+extern void AudioThread_ProcessChannelCmd(void);
+extern void AudioThread_Noop1Cmd(void);
+extern void AudioThread_Noop1CmdZeroed(void);
+extern void AudioThread_Noop2Cmd(void);
+extern void AudioThread_WaitForAudioTask(void);
+extern void AudioThread_GetSamplePosFromStart(void);
+extern void AudioThread_GetSamplePosUntilEnd(void);
+extern void AudioThread_GetSamplePos(void);
+extern void AudioThread_GetEnabledNotesCount(void);
+extern void AudioThread_GetEnabledSampledNotesCount(void);
+extern void AudioThread_CountAndReleaseNotes(void);
+extern void AudioThread_NextRandom(void);
+extern void AudioThread_InitMesgQueues(void);
+extern void Audio_InvalDCache(void);
+extern void Audio_WritebackDCache(void);
+extern void Audio_AiSetNextBuffer(void);
+extern void AudioDisk_SelectDiskType(void);
+extern void AudioDisk_GetLbaByteSize(void);
+extern void AudioDisk_AdvanceLbaByBytes(void);
+extern void AudioPlayback_InitSampleState(void);
+extern void AudioPlayback_NoteSetResamplingRate(void);
+extern void AudioPlayback_NoteInit(void);
+extern void AudioPlayback_NoteDisable(void);
+extern void AudioPlayback_ProcessNotes(void);
+extern void AudioPlayback_GetInstrumentTunedSample(void);
+extern void AudioPlayback_GetInstrumentInner(void);
+extern void AudioPlayback_GetDrum(void);
+extern void AudioPlayback_GetSoundEffect(void);
+extern void AudioPlayback_SetFontInstrument(void);
+extern void AudioPlayback_SeqLayerDecayRelease(void);
+extern void AudioPlayback_SeqLayerNoteDecay(void);
+extern void AudioPlayback_SeqLayerNoteRelease(void);
+extern void AudioList_InitNoteList(void);
+extern void AudioList_InitNoteLists(void);
+extern void AudioList_InitNoteFreeList(void);
+extern void AudioList_ClearNotePool(void);
+extern void AudioList_FillNotePool(void);
+extern void AudioList_PushFront(void);
+extern void AudioList_Remove(void);
+extern void AudioList_FindNodeWithPrioLessThan(void);
+extern void AudioPlayback_NoteInitForLayer(void);
 extern void func_8001AFAC(void);
-extern void AudioVoice_SetPendingRequest(void);
-extern void func_8001B00C(void);
-extern void func_8001B058(void);
-extern void func_8001B0B0(void);
+extern void AudioPlayback_NoteReleaseAndTakeOwnership(void);
+extern void AudioPlayback_AllocNoteFromDisabled(void);
+extern void AudioPlayback_AllocNoteFromDecaying(void);
+extern void AudioPlayback_AllocNoteFromActive(void);
 extern void func_8001B1A8(void);
-extern void AudioVoice_AcquireForRequest(void);
-extern void AudioVoicePool_Init(void);
-extern void AudioChannel_Update(void);
-extern void AudioSequence_Update(void);
-extern void func_8001BA28(void);
-extern void func_8001BA84(void);
-extern void AudioVibrato_Update(void);
-extern void func_8001BCA4(void);
-extern void AudioVibrato_Init(void);
-extern void func_8001BDF0(void);
-extern void func_8001BE1C(void);
-extern void AudioAdsr_Update(void);
-extern void func_8001C1C0(void);
-extern void func_8001C228(void);
-extern void func_8001C404(void);
-extern void AudioChannel_AllocateLayer(void);
-extern void AudioLayer_Disable(void);
-extern void func_8001C744(void);
-extern void func_8001C794(void);
-extern void func_8001C804(void);
-extern void func_8001C8FC(void);
-extern void AudioChannel_StartScript(void);
-extern void func_8001CA14(void);
-extern void AudioSequence_Disable(void);
-extern void func_8001CB1C(void);
-extern void func_8001CB5C(void);
-extern void AudioLayerPool_Init(void);
-extern void func_8001CC3C(void);
-extern void func_8001CC50(void);
-extern void func_8001CC88(void);
-extern void AudioLayer_UpdateScript(void);
-extern void AudioLayer_PrepareNote(void);
-extern void func_8001CE70(void);
-extern void func_8001CF5C(void);
-extern void func_8001D340(void);
-extern void func_8001DA54(void);
-extern void func_8001DE58(void);
-extern void AudioChannel_ResolveInstrument(void);
-extern void AudioChannel_SetProgram(void);
-extern void func_8001DFD0(void);
-extern void func_8001DFF4(void);
-extern void func_8001ED64(void);
-extern void Audio_UpdateSequencesAndNotes(void);
-extern void func_8001F7A0(void);
-extern void func_8001F7F0(void);
-extern void AudioSequence_AllocateChannels(void);
-extern void func_8001F9B0(void);
-extern void func_8001FA80(void);
+extern void AudioPlayback_AllocNote(void);
+extern void AudioPlayback_NoteInitAll(void);
+extern void AudioScript_SequenceChannelProcessSound(void);
+extern void AudioScript_SequencePlayerProcessSound(void);
+extern void AudioEffects_UpdatePortamento(void);
+extern void AudioEffects_GetVibratoPitchChange(void);
+extern void AudioEffects_UpdateVibrato(void);
+extern void AudioEffects_UpdatePortamentoAndVibrato(void);
+extern void AudioEffects_InitVibrato(void);
+extern void AudioEffects_InitPortamento(void);
+extern void AudioEffects_InitAdsr(void);
+extern void AudioEffects_UpdateAdsr(void);
+extern void AudioScript_GetScriptControlFlowArgument(void);
+extern void AudioScript_HandleScriptFlowControl(void);
+extern void AudioScript_InitSequenceChannel(void);
+extern void AudioScript_SeqChannelSetLayer(void);
+extern void AudioScript_SeqLayerDisable(void);
+extern void AudioScript_SeqLayerFree(void);
+extern void AudioScript_SequenceChannelDisable(void);
+extern void AudioScript_SequencePlayerSetupChannels(void);
+extern void AudioScript_SequencePlayerDisableChannels(void);
+extern void AudioScript_SequenceChannelEnable(void);
+extern void AudioScript_SequencePlayerDisableAsFinished(void);
+extern void AudioScript_SequencePlayerDisable(void);
+extern void AudioList_PushBack(void);
+extern void AudioList_PopBack(void);
+extern void AudioScript_InitLayerFreelist(void);
+extern void AudioScript_ScriptReadU8(void);
+extern void AudioScript_ScriptReadS16(void);
+extern void AudioScript_ScriptReadCompressedU16(void);
+extern void AudioScript_SeqLayerProcessScript(void);
+extern void AudioScript_SeqLayerProcessScriptStep1(void);
+extern void AudioScript_SeqLayerProcessScriptStep5(void);
+extern void AudioScript_SeqLayerProcessScriptStep2(void);
+extern void AudioScript_SeqLayerProcessScriptStep4(void);
+extern void AudioScript_SeqLayerProcessScriptStep3(void);
+extern void AudioScript_SetChannelPriorities(void);
+extern void AudioScript_GetInstrument(void);
+extern void AudioScript_SetInstrument(void);
+extern void AudioScript_SequenceChannelSetVolume(void);
+extern void AudioScript_SequenceChannelProcessScript(void);
+extern void AudioScript_SequencePlayerProcessSequence(void);
+extern void AudioScript_ProcessSequences(void);
+extern void AudioScript_SkipForwardSequence(void);
+extern void AudioScript_ResetSequencePlayer(void);
+extern void AudioScript_InitSequencePlayerChannels(void);
+extern void AudioScript_InitSequencePlayer(void);
+extern void AudioScript_InitSequencePlayers(void);
 extern void func_8001FC60(void);
 extern void AudioStream_OpenChannel(void);
-extern void func_8001FD50(void);
-extern void func_8001FFB0(void);
-extern void func_80020018(void);
-extern void func_80020038(void);
-extern void Anim_UpdateDoubleBufferedTransform(void);
-extern void Anim_BuildTransformCurves(void);
-extern void func_80020330(void);
-extern void func_800205C0(void);
-extern void func_800214C0(void);
-extern void func_800215B4(void);
-extern void func_80021834(void);
-extern void func_80021AC0(void);
+extern void AudioStream_RefillAndDecode(void);
+extern void AudioStream_ConsumeSamples(void);
+extern void AudioStream_MarkLoaded(void);
+extern void AudioStream_Abort(void);
+extern void Decoding_of_the_coded_Log_Area_Ratios(void);
+extern void Gsm_Decoder(void);
+extern void Gsm_Decode(void);
+extern void Gsm_Decode_Stream(void);
+extern void Gsm_RPE_Decoding(void);
+extern void Gsm_Long_term_synthesis_filtering(void);
+extern void Gsm_Short_Term_Synthesis_Filter(void);
+extern void Audio_InitPlayers(void);
 extern void Audio_InitializeTaskState(void);
-extern void func_80021B50(void);
+extern void Audio_PlaySeq0OnPlayer1(void);
 extern void Audio_BuildSchedulerTask(void);
-extern void func_80021BBC(void);
-extern void func_80021DE0(void);
-extern void func_80021ED8(void);
-extern void func_800225C4(void);
-extern void func_8002260C(void);
+extern void Audio_Update(void);
+extern void Audio_GetBgmVolume(void);
+extern void Audio_PlayMusic(void);
+extern void Audio_FadeOutMusic(void);
+extern void Audio_PlaySeq1OnBgmPlayer(void);
 extern void func_8002263C(void);
-extern void func_80022644(void);
-extern void func_800226C0(void);
+extern void Audio_PlayMusicImmediate(void);
+extern void Audio_PlayCue(void);
 extern void func_80023110(void);
-extern void func_800231A0(void);
-extern void func_800238C4(void);
-extern void func_8002390C(void);
-extern void func_80023954(void);
+extern void Audio_PlayMoveSound(void);
+extern void Audio_FadeOutPlayer1Slow(void);
+extern void Audio_FadeOutPlayer1(void);
+extern void Audio_SetMoveSfxChannel0Port5(void);
 extern void Audio_GetSpeciesMaskBit(void);
-extern void func_800239B4(void);
-extern void func_800239C8(void);
+extern void Audio_ScheduleMoveSfxFadeOut(void);
+extern void Audio_UpdateMoveSfxFadeOutTimer(void);
 extern void func_80023A10(void);
-extern void func_80023A3C(void);
-extern void func_80024180(void);
-extern void func_8002421C(void);
-extern void func_80024480(void);
-extern void func_80024864(void);
-extern void func_800248A0(void);
+extern void Audio_PlayBattleSfx(void);
+extern void Audio_StopBattleSfx(void);
+extern void Audio_SetSoundPosition(void);
+extern void Audio_PlayCry(void);
+extern void Audio_IsCryPlaying(void);
+extern void Audio_LoadVoiceCueTable(void);
 extern void func_800248EC(void);
-extern void func_80024974(void);
-extern void func_80024D10(void);
-extern void func_80024D44(void);
+extern void Audio_PlayVoiceCue(void);
+extern void Audio_FadeOutVoiceCue(void);
+extern void Audio_ResetVoiceCues(void);
 extern void Audio_GetOrCacheResourceId(void);
 extern void func_80024D6C_padding(void);
-extern void func_80024E30(void);
-extern void func_80024E8C(void);
+extern void Audio_FindCachedVoiceCueSlot(void);
+extern void Audio_PlayYellowPikachuCry(void);
 extern void func_80024F20(void);
 extern void func_800251F8(void);
 extern void func_80025294(void);
-extern void func_80025848(void);
+extern void Audio_StopSfxChannelForCue(void);
 extern void func_800258F4(void);
 extern void Audio_ApplyCommandPreset(void);
-extern void func_80025ACC(void);
+extern void Audio_StopCommandPreset(void);
 extern void Audio_SetPreset(void);
-extern void func_80025C50(void);
-extern void func_80025C9C(void);
-extern void func_80025CBC(void);
-extern void func_80025D44(void);
-extern void func_80025D64(void);
-extern void func_80025DB0(void);
+extern void Audio_SetSoundMode(void);
+extern void Audio_PreNMI(void);
+extern void Audio_FadeOutAll(void);
+extern void Audio_GetPlayingNoteCount(void);
+extern void Audio_SetAllSeqPlayersMuted(void);
+extern void Audio_BuildGbStreamInstrument(void);
 extern void func_80025E7C(void);
 extern void Audio_RenderNextBuffer(void);
 extern void Audio_InitializeBufferMemory(void);
 extern void func_8002602C(void);
-extern void func_80026068(void);
+extern void Audio_PlayGbCry(void);
 extern void func_80026098(void);
-extern void func_800260C0(void);
-extern void func_80026298(void);
+extern void Audio_StartModeChange(void);
+extern void Audio_IsModeChangeDone(void);
 extern void Audio_ResetCategoryState(void);
 extern void func_800265B0(void);
 extern void Audio_GetEventConfigIndex(void);
-extern void func_80026938(void);
-extern void func_80026990(void);
+extern void Audio_SelectStageAudioConfig(void);
+extern void Audio_GetRandomScale(void);
 extern void Audio_DebugSampleHistogram(void);
 extern void Audio_ProcessChannelEvent(void);
 extern void Audio_ConfigureEventChannel(void);
-extern void func_80026ED8(void);
+extern void Audio_ReleaseEventSlot(void);
 extern void Audio_SetupEventVoice(void);
 extern void Audio_UpdateEventVoiceParameters(void);
 extern void Audio_SelectEventChannel(void);
 extern void Audio_FindEnabledChannel(void);
-extern void func_8002738C(void);
+extern void Audio_NextChannelIndex(void);
 extern void Audio_FindLowestPriorityChannel(void);
-extern void func_80027490(void);
+extern void Audio_UpdateSoundEvents(void);
 extern void func_800275E8(void);
-extern void func_80027634(void);
-extern void func_80027774(void);
+extern void Audio_UpdateRampRequest(void);
+extern void Audio_PlaySoundWithDuration(void);
 extern void func_800277C4(void);
-extern void func_800277F0(void);
-extern void func_8002781C(void);
+extern void Audio_PlaySoundWithPan(void);
+extern void Audio_PlaySoundForPlayer(void);
 extern void func_800278C0(void);
 extern void Audio_PlayDefaultSound(void);
-extern void func_80027A28(void);
+extern void Audio_PlayObjectSound(void);
 extern void Audio_BuildAndDispatchSoundEvent(void);
-extern void func_80027E30(void);
-extern void func_80027EE0(void);
-extern void func_80027F4C(void);
-extern void func_80027F7C(void);
-extern void func_80028014(void);
-extern void func_8002806C(void);
-extern void func_8002809C(void);
-extern void func_800280C0(void);
-extern void func_800280EC(void);
-extern void func_80028118(void);
+extern void Audio_StartSoundEngine(void);
+extern void Audio_HandleEngineCommand(void);
+extern void Audio_StopSoundEngine(void);
+extern void Audio_ResetSoundSlots(void);
+extern void Audio_PauseSfxAndMuteMusic(void);
+extern void Audio_GetCurrentBgmId(void);
+extern void Audio_UnmuteMusic(void);
+extern void Audio_SuspendSfxAndMusic(void);
+extern void Audio_ResumeSfxAndMusic(void);
+extern void Audio_RequestTempoRamp(void);
 extern void func_80028140(void);
 extern void Audio_QueueDeferredSound(void);
-extern void func_80028300(void);
+extern void Audio_CancelDeferredSounds(void);
 extern void Audio_UpdateDeferredSounds(void);
 extern void Audio_LookupScaledRatio(void);
-extern void func_80028540(void);
+extern void Announcer_EstimateMoveDamage(void);
 extern void Audio_SwapSoundCandidates(void);
 extern void Audio_FilterRecentSoundId(void);
-extern void func_800289B0(void);
+extern void Announcer_RecordRecentLine(void);
 extern void Audio_RemoveRecentSoundAt(void);
-extern void func_80028ADC(void);
-extern void func_80028CA8(void);
+extern void Announcer_SelectLineAvoidingRecent(void);
+extern void Announcer_QueueLineAvoidingRecent(void);
 extern void func_80028CA8_padding(void);
 extern void func_80028CA8_padding2(void);
-extern void func_80028CE8(void);
-extern void func_80028D9C(void);
-extern void func_80028E60(void);
+extern void Audio_GetListNode(void);
+extern void Audio_QueueSoundFromTieredPool(void);
+extern void Audio_TestAndSetMoveUsed(void);
 extern void func_80028EA8(void);
-extern void func_80028ECC(void);
+extern void Announcer_CommentOnSituation(void);
 extern void Audio_ResetQueueAndBitmap(void);
-extern void func_8002A25C(void);
-extern void func_8002A7A8(void);
-extern void func_8002A7E8(void);
-extern void func_8002A80C(void);
-extern void func_8002A830(void);
+extern void Announcer_Reset(void);
+extern void Announcer_SetBattleCategory(void);
+extern void Announcer_SetEnabled(void);
+extern void Announcer_SetActive(void);
+extern void Announcer_AttachBattleState(void);
 extern void func_8002A9C0(void);
 extern void func_8002A9CC(void);
-extern void func_8002A9D8(void);
+extern void Announcer_DebugPrintParties(void);
 extern void func_8002AAD0(void);
-extern void func_8002AAFC(void);
+extern void Announcer_UpdateBattleState(void);
 extern void func_8002B1A0(void);
-extern void func_8002B1CC(void);
-extern void func_8002B2FC(void);
-extern void func_8002B43C(void);
-extern void func_8002B47C(void);
+extern void Announcer_PlayBattleOpening(void);
+extern void Announcer_CommentOnBattleEnd(void);
+extern void Announcer_CommentOnTimeUp(void);
+extern void Announcer_SetBattleTimerProgress(void);
 extern void Audio_RequestSlot(void);
-extern void func_8002B5B0(void);
-extern void func_8002BE44(void);
-extern void func_8002C2A0(void);
-extern void func_8002C2E0(void);
-extern void func_80030420(void);
-extern void func_80030AD4(void);
-extern void func_8003121C(void);
-extern void func_800314D4(void);
-extern void func_80031530(void);
+extern void Announcer_CommentOnSendOut(void);
+extern void Announcer_CommentOnFaint(void);
+extern void Announcer_QueueTurnEvent(void);
+extern void Announcer_CommentOnTurnResult(void);
+extern void Announcer_HandleMoveEvent(void);
+extern void Announcer_ClassifyMove(void);
+extern void Announcer_CommentOnMove(void);
+extern void Audio_QueueCommand(void);
+extern void Audio_QueueDelay(void);
 extern void func_80031530_padding(void);
 extern void Audio_ClearCommandQueue(void);
 extern void Audio_DisableCommandQueue(void);
 extern void Audio_UpdateCommandQueue(void);
-extern void func_80031844(void);
-extern void func_80031880(void);
-extern void func_800318C8(void);
+extern void Announcer_SetSelectedMove(void);
+extern void Announcer_QueueLineWithBank(void);
+extern void Announcer_IsSpeaking(void);
 extern void Party_CountLivingGroupMembers(void);
 extern void GbAudio_QueueRegisterWrite(void);
 extern void GbAudio_GetRegisterValue(void);
-extern void func_80031A6C(void);
-extern void func_80031C84(void);
-extern void func_80031E6C(void);
-extern void func_80031F00(void);
+extern void GbAudio_InitSynth(void);
+extern void GbAudio_RenderBuffer(void);
+extern void GbAudio_ApplyQueuedWrites(void);
+extern void GbAudio_RenderPulse1(void);
 extern void GbAudio_RenderPulse2(void);
-extern void func_80032A28(void);
-extern void func_80032E40(void);
+extern void GbAudio_RenderNoise(void);
+extern void GbAudio_ClearChannel(void);
 extern void GbAudio_ResetState(void);
-extern void func_80033188(void);
+extern void GbAudio_MusicFadeRestart(void);
 extern void func_800331B8(void);
 extern void func_800331C8(void);
-extern void func_800331D4(void);
-extern void func_800333CC(void);
+extern void GbAudio_UpdateChannels(void);
+extern void GbAudio_WriteChannelRegisters(void);
 extern void GbAudio_UpdateChannelIfEnabled(void);
 extern void GbAudio_UpdateSquare1Registers(void);
-extern void func_8003364C(void);
+extern void GbAudio_UpdateChannel2(void);
 extern void GbAudio_UpdateSquare2Registers(void);
 extern void func_800337D8(void);
 extern void func_800337FC(void);
 extern void func_80033864(void);
-extern void func_8003386C(void);
+extern void GbAudio_UpdateChannel4(void);
 extern void GbAudio_UpdateNoiseRegisters(void);
-extern void func_80033950(void);
+extern void GbAudio_IsSfxChannelOn(void);
 extern void func_800339CC(void);
 extern void func_800339D4(void);
 extern void func_800339DC(void);
 extern void func_800339E4(void);
-extern void func_800339EC(void);
-extern void func_80033A78(void);
-extern void func_80033ACC(void);
-extern void func_80033B04(void);
+extern void GbAudio_UpdateChannelEffects(void);
+extern void GbAudio_RotateDutyPattern(void);
+extern void GbAudio_ApplyPitchOffset(void);
+extern void GbAudio_ApplyVibrato(void);
 extern void func_80033BF4(void);
 extern void func_80033C40(void);
 extern void func_80033C48(void);
@@ -48477,12 +48715,12 @@ extern void func_80033C58(void);
 extern void GbAudio_ProcessChannelStream(void);
 extern void GbAudio_ReadChannelParameters(void);
 extern void func_80033ED0(void);
-extern void func_80033ED8(void);
+extern void GbAudio_DispatchCommand(void);
 extern void func_80033F14(void);
-extern void func_80033F20(void);
+extern void GbAudio_CmdReturn(void);
 extern void func_80033F5C(void);
 extern void func_80033F68(void);
-extern void func_80033F74(void);
+extern void GbAudio_CmdLoop(void);
 extern void func_80034058(void);
 extern void func_80034098(void);
 extern void func_800340A4(void);
@@ -48492,75 +48730,75 @@ extern void GbAudio_ReadPackedChannelParameters(void);
 extern void func_800341BC(void);
 extern void AudioSeq_ReadWordParameter(void);
 extern void func_80034238(void);
-extern void func_8003428C(void);
+extern void GbAudio_CmdDutyCyclePattern(void);
 extern void func_800342F4(void);
-extern void func_80034348(void);
-extern void func_80034394(void);
-extern void func_800343FC(void);
-extern void func_80034464(void);
-extern void func_800344C4(void);
-extern void func_80034518(void);
-extern void func_8003455C(void);
-extern void func_8003459C(void);
-extern void func_800345E8(void);
-extern void func_80034614(void);
-extern void func_80034654(void);
-extern void func_800346A4(void);
-extern void func_800346F8(void);
-extern void func_80034738(void);
-extern void func_800347A4(void);
-extern void func_800347BC(void);
+extern void GbAudio_CmdToggleSfx(void);
+extern void GbAudio_CmdConsumeDrumSet(void);
+extern void GbAudio_CmdSfxConsumeDrumSet(void);
+extern void GbAudio_CmdNoteType(void);
+extern void GbAudio_CmdPitchSweep(void);
+extern void GbAudio_CmdDutyCycle(void);
+extern void GbAudio_CmdVolumeEnvelope(void);
+extern void GbAudio_CmdTempo(void);
+extern void GbAudio_CmdOctave(void);
+extern void GbAudio_CmdTranspose(void);
+extern void GbAudio_CmdStereoPanning(void);
+extern void GbAudio_CmdForceStereoPanning(void);
+extern void GbAudio_CmdVolume(void);
+extern void GbAudio_CmdTempoRelative(void);
+extern void GbAudio_CmdSfxPriorityOn(void);
+extern void GbAudio_CmdSfxPriorityOff(void);
 extern void func_800347D0(void);
 extern void func_800347DC(void);
-extern void func_800347E8(void);
-extern void func_80034838(void);
-extern void func_800348C4(void);
-extern void func_8003492C(void);
-extern void func_80034A08(void);
-extern void func_80034A50(void);
-extern void func_80034A94(void);
+extern void GbAudio_ReadStreamByte(void);
+extern void GbAudio_GetNoteFrequency(void);
+extern void GbAudio_SetNoteDuration(void);
+extern void GbAudio_SetGroupTempo(void);
+extern void GbAudio_StartChannel(void);
+extern void GbAudio_SetLRTracks(void);
+extern void GbAudio_SetMusicIdAndPause(void);
 extern void GbAudio_StartSequence(void);
 extern void func_80034C48(void);
 extern void func_80034C50(void);
 extern void GbAudio_StartSequenceChannel(void);
-extern void func_80034CF8(void);
+extern void GbAudio_ReadByte(void);
 extern void GbAudio_QueueChannelReset(void);
-extern void func_80034D98(void);
+extern void GbAudio_LoadStreamByte(void);
 extern void func_80034DA0(void);
 extern void func_80034DD0(void);
 extern void func_80034DF0(void);
 extern void func_80034E10(void);
-extern void func_80034E1C(void);
-extern void func_80034E5C(void);
-extern void func_80034EA4(void);
+extern void GbAudio_SetMusicIdOrReset(void);
+extern void GbAudio_PlayPokemonCry(void);
+extern void GbAudio_SetMasterVolumeMax(void);
 extern void func_80034EB4(void);
 extern void func_80034EC4(void);
 extern void func_80034ED0(void);
 extern void func_80034EE0(void);
-extern void func_80034EF0(void);
+extern void GbAudio_RunTicks(void);
 extern void GbAudio_GetActiveChannelMask(void);
-extern void func_80034FE0(void);
-extern void func_80035020(void);
+extern void GbAudio_Tick(void);
+extern void Rom_InitDevice(void);
 extern void Audio_ReadRomBlocking(void);
 extern void func_80035140(void);
-extern void func_8003514C(void);
+extern void Game_GetLanguageMode(void);
 extern void func_80035160(void);
 extern void Audio_ThreadMain(void);
 extern void Thread4_CreateThread(void);
-extern void func_8003539C(void);
+extern void Audio_UpdateFrame(void);
 extern void Audio_StopProcessing(void);
 extern void Audio_WaitForPendingTasks(void);
-extern void func_80035424(void);
+extern void Audio_FadeOutAllForStage(void);
 extern void Audio_SetProcessingEnabled(void);
 extern void Audio_ResetModeSelector(void);
 extern void Audio_EnableModeFlag(void);
 extern void Audio_SetModeBlocking(void);
 extern void Audio_ResetRequestId(void);
 extern void Audio_RequestIfChanged(void);
-extern void func_80035620(void);
-extern void func_800356CC(void);
-extern void func_80035700(void);
-extern void func_8003570C(void);
+extern void RomTable_Load(void);
+extern void RomTable_GetArchiveAddress(void);
+extern void Math_SeedLcg(void);
+extern void Math_NextLcg(void);
 extern void Color_SetRGB(void);
 extern void Color_SetRGBA(void);
 extern void Vec3f_SetComponents(void);
@@ -48572,7 +48810,7 @@ extern void Vec3f_Subtract(void);
 extern void Vec3f_FromVec3s(void);
 extern void Vec3f_CrossProductFromPoints(void);
 extern void Vec3f_CrossProduct(void);
-extern void func_80035A10(void);
+extern void Vec3f_Normalize(void);
 extern void Vec3s_SetComponents(void);
 extern void Vec3s_AddInPlace(void);
 extern void Vec3s_Add(void);
@@ -48588,20 +48826,20 @@ extern void MtxF_SetRotationTranslationF(void);
 extern void MtxF_SetRotationAndTransformTranslation(void);
 extern void MtxF_SetRotationScaleTranslation(void);
 extern void MtxF_SetRotationAndScaledTranslation(void);
-extern void func_80036714(void);
+extern void MtxF_BuildBillboard(void);
 extern void MtxF_SetOrthonormalBasis(void);
 extern void MtxF_Multiply(void);
 extern void MtxF_ScaleRows(void);
-extern void func_80036D8C(void);
+extern void MtxF_GetAxisScales(void);
 extern void MtxF_TransformVec3s(void);
 extern void MtxF_ToFixed(void);
 extern void MtxF_BuildTransform(void);
-extern void func_80037120(void);
+extern void Vec3f_CalculateDistanceAngles(void);
 extern void Camera_ComputeEyeFromAngles(void);
 extern void Math_StepToS(void);
 extern void Math_StepToS32(void);
 extern void Math_StepToF(void);
-extern void func_80037360(void);
+extern void PackedBits_ReadSigned(void);
 extern void Color_RGBToHSV(void);
 extern void Color_RGBA8ToHSV(void);
 extern void Color_RGB5551ToHSV(void);
@@ -48612,64 +48850,64 @@ extern void Color_HSVToRGBA8(void);
 extern void Color_AdjustRGB5551(void);
 extern void Color_AdjustRGBA8(void);
 extern void GeoNode_Init(void);
-extern void func_80037E3C(void);
+extern void GeoNode_SetCallback(void);
 extern void GeoNode_CreateContainer(void);
 extern void GeoNode_CreateWithReference(void);
 extern void GeoNode_CreateCamera(void);
 extern void GeoNode_CreateType3(void);
 extern void GeoNode_CreateType4(void);
-extern void func_800380B8(void);
-extern void func_8003811C(void);
+extern void GeoNode_CreateOrtho(void);
+extern void GeoNode_CreatePerspective(void);
 extern void GeoNode_CreateBackground(void);
-extern void func_8003820C(void);
+extern void GeoNode_CreateClearDepth(void);
 extern void GeoNode_CreateFog(void);
 extern void GeoNode_CreateLight(void);
-extern void func_80038390(void);
-extern void func_800383DC(void);
+extern void GeoLight_SetPointLight(void);
+extern void GeoLight_SetDirection(void);
 extern void GeoNode_CreateAmbientLight(void);
-extern void func_80038474(void);
-extern void func_800384C0(void);
+extern void GeoNode_CreateUpdateLights(void);
+extern void GeoNode_CreateModelContext(void);
 extern void GeoNode_CreateShadow(void);
 extern void GeoNode_CreateCullDistance(void);
 extern void GeoNode_CreateSwitchCase(void);
 extern void GeoNode_CreateTranslateRotate(void);
-extern void GeoNode_CreateTranslate(void);
+extern void GeoNode_CreateScale(void);
 extern void GeoNode_CreateAnimatedPart(void);
 extern void GeoNode_CreateDisplayListPart(void);
 extern void GeoNode_CreateModelPart(void);
-extern void func_8003899C(void);
+extern void GeoNode_CreateDisplayListMatrix(void);
 extern void GeoNode_CreateDisplayListMatrixFromTransform(void);
-extern void GeoNode_CreateScale(void);
+extern void GeoNode_CreateBillboard(void);
 extern void GeoNode_CreateDisplayList(void);
 extern void GeoNode_CreateShadowTexture(void);
 extern void GeoNode_CreateAnchor(void);
 extern void GeoNode_CreateGroup(void);
 extern void GeoCamera_SetViewport(void);
 extern void GeoCamera_SetPerspective(void);
-extern void func_80038E14(void);
+extern void GeoCamera_SetEyeAtUp(void);
 extern void GeoCamera_SetBackground(void);
-extern void func_80038F8C(void);
+extern void GraphNode_AppendChild(void);
 extern void GraphNode_RemoveChild(void);
-extern void func_80039018(void);
-extern void func_80039070(void);
+extern void GraphNode_GetChildAtIndex(void);
+extern void GeoRender_InitMatrixStack(void);
 extern void GeoRender_CommitMatrix(void);
 extern void GeoRender_SetMatrix(void);
 extern void GeoRender_PushMultipliedMatrix(void);
 extern void GeoRender_PushScaledMatrix(void);
-extern void func_8003936C(void);
+extern void GeoRender_GetRelativeMatrix(void);
 extern void GeoRender_GetMatrix(void);
 extern void GeoRender_ResetTransformStack(void);
-extern void func_800393F0(void);
+extern void GeoRender_PushScale(void);
 extern void GeoOverlay_BuildFadeQuad(void);
 extern void GeoOverlay_DrawFadeQuad(void);
-extern void func_80039808(void);
-extern void func_800398F8(void);
+extern void GeoOverlay_SetRotatedVertex(void);
+extern void GeoOverlay_BuildRotatingQuad(void);
 extern void GeoOverlay_DrawRotatingQuad(void);
 extern void GeoOverlay_Draw(void);
 extern void Geo_ProcessNodeChildren(void);
-extern void Geo_PrepareShadowChildren(void);
+extern void Geo_PrepareChildren(void);
 extern void Geo_NodeReference(void);
-extern void func_8003A4CC(void);
+extern void Geo_NodeCamera(void);
 extern void Geo_NodeType3Pass(void);
 extern void Geo_NodeModelRoot(void);
 extern void Geo_NodeModelPartRoot(void);
@@ -48683,21 +48921,21 @@ extern void Geo_NodeLight(void);
 extern void func_8003B03C(void);
 extern void Geo_NodeAmbientLight(void);
 extern void Geo_NodeUpdateLights(void);
-extern void func_8003B350(void);
+extern void Geo_NodeModelContext(void);
 extern void Geo_NodeCullDistance(void);
 extern void Geo_NodeSwitchCase(void);
-extern void func_8003B5AC(void);
-extern void func_8003B600(void);
-extern void func_8003B690(void);
+extern void Geo_NodeTranslateRotate(void);
+extern void Geo_NodeScale(void);
+extern void Geo_PrepareScale(void);
 extern void Geo_NodeAnimatedPart(void);
 extern void Geo_PrepareAnimatedPart(void);
-extern void func_8003BC48(void);
+extern void Geo_NodeDisplayListPart(void);
 extern void Geo_NodeModelPart(void);
-extern void func_8003BEF0(void);
-extern void func_8003BF9C(void);
+extern void Geo_NodeDisplayListMatrix(void);
+extern void Geo_NodeBillboard(void);
 extern void Geo_NodeDisplayList(void);
 extern void Geo_NodeShadowTexture(void);
-extern void func_8003C2D8(void);
+extern void GeoRender_RecordAnchorPosition(void);
 extern void Geo_NodeAnchor(void);
 extern void Geo_NodeGroup(void);
 extern void Geo_NodeShadow(void);
@@ -48707,24 +48945,24 @@ extern void func_8003C964(void);
 extern void GeoRender_AdvanceFrameCounter(void);
 extern void GeoRender_IsModelFrameCurrent(void);
 extern void GeoRender_FindAnchorPosition(void);
-extern void func_8003CA30(void);
-extern void func_8003CB3C(void);
-extern void func_8003CBD4(void);
+extern void GeoRender_SetCombineMode(void);
+extern void GeoRender_SetCombineModeFromTable(void);
+extern void GeoRender_SyncMaterialState(void);
 extern void GeoRender_SetRenderMode(void);
-extern void func_8003CD58(void);
+extern void GeoRender_IsUntexturedMode(void);
 extern void GeoRender_ApplyMaterialState(void);
 extern void GeoRender_SetFogColor(void);
 extern void GeoRender_RestoreRenderMode(void);
 extern void GeoRender_SetPrimitiveColor(void);
-extern void func_8003D188(void);
-extern void func_8003D1F8(void);
+extern void GeoRender_SetCombineTableEntry(void);
+extern void GeoRender_DisableTexture(void);
 extern void GeoRender_BindTexture(void);
 extern void GeoRender_EnableTextureGeneration(void);
 extern void GeoRender_SelectMaterialSlot(void);
-extern void func_8003D7B8(void);
-extern void func_8003D808(void);
+extern void GeoRender_SelectEnvMapVariant(void);
+extern void GeoRender_ResolveRenderLayer(void);
 extern void GeoRender_SubmitMaterial(void);
-extern void func_8003DA20(void);
+extern void GeoRender_SubmitDisplayList(void);
 extern void GeoRender_SetMaterialParams(void);
 extern void GeoRender_SetMaterialTexture(void);
 extern void GeoRender_InitMaterialState(void);
@@ -48739,9 +48977,9 @@ extern void ModelAnim_EvaluateRotationCurve(void);
 extern void ModelAnim_EvaluateScaleCurve(void);
 extern void ModelAnim_AdvanceCurveFrame(void);
 extern void ModelAnim_ResetCurveContext(void);
-extern void func_8003E7B0(void);
+extern void ModelAnim_BeginCurveContext(void);
 extern void ModelAnim_EndCurveContext(void);
-extern void func_8003E8C8(void);
+extern void ModelAnim_EvaluateJointTransform(void);
 extern void ModelAnim_ClearTransformChannel(void);
 extern void ModelAnim_BindTransformCurve(void);
 extern void ModelAnim_SetSpeed(void);
@@ -48749,61 +48987,61 @@ extern void ModelAnim_SetFrame(void);
 extern void ModelAnim_HasCrossedFrame(void);
 extern void ModelAnim_IsAnimationDone(void);
 extern void ModelAnim_IsFinished(void);
-extern void func_8003EC54(void);
+extern void ModelAnim_GetFrame(void);
 extern void ModelAnim_ResolveEventIndex(void);
 extern void ModelAnim_AdvanceEventFrame(void);
 extern void ModelAnim_ResetEventContext(void);
 extern void ModelAnim_BeginEventContext(void);
 extern void ModelAnim_EndEventContext(void);
-extern void func_8003EE20(void);
+extern void ModelAnim_GetEventAtFrame(void);
 extern void ModelAnim_ClearEventTrack(void);
 extern void ModelAnim_BindEventTrack(void);
 extern void ModelAnim_SetEventFrame(void);
 extern void func_8003EF60(void);
-extern void func_8003EF70(void);
+extern void ModelAnim_ResumeEventTrack(void);
 extern void ModelAnim_IsEventFrame(void);
 extern void ModelAnim_IsEventTrackNearEnd(void);
 extern void ModelAnim_IsEventTrackDone(void);
 extern void ModelRenderer_InitDisplayRoots(void);
-extern void func_8003F018(void);
-extern void func_8003F03C(void);
+extern void ModelRenderer_AttachDisplayObject(void);
+extern void ModelRenderer_AttachDisplayObjectTo(void);
 extern void ModelRenderer_AttachSecondaryDisplayObject(void);
-extern void func_8003F114(void);
-extern void func_8003F1DC(void);
+extern void Model_InitDisplayObject(void);
+extern void ModelRenderer_ClearDisplayObject(void);
 extern void ModelAnim_SetAnimation(void);
 extern void ModelAnim_SetResourceAnimation(void);
 extern void ModelAnim_SetEventTrack(void);
-extern void func_8003F454(void);
-extern void func_8003F498(void);
-extern void func_8003F4DC(void);
-extern void func_8003F4E8(void);
-extern void func_8003F4F4(void);
-extern void func_8003F54C(void);
-extern void func_8003F5AC(void);
-extern void func_8003F6E0(void);
-extern void func_8003F818(void);
+extern void Model_SetFogBlendColor(void);
+extern void Model_SetFogBlendColorAlt(void);
+extern void SceneObject_SetMaterialAlpha(void);
+extern void Model_SetEnvMapMode(void);
+extern void ModelAnim_GetAnimationRecord(void);
+extern void ModelAnim_GetAnimatedModelState(void);
+extern void Model_ComputeNicknameColorVariant(void);
+extern void Model_ComputeNicknameColorForSpecies(void);
+extern void SceneLoader_InitResourceListRequest(void);
 extern void func_8003F84C(void);
 extern void func_8003F864(void);
 extern void PokeIcon_RequestBackgroundForObject(void);
-extern void func_8003F904(void);
+extern void SceneLoader_PollResourceListRequest(void);
 extern void func_8003F954(void);
-extern void func_8003F970(void);
+extern void Pokemon_GetSmeargleVariant(void);
 extern void SceneObject_SetModelVariant(void);
 extern void geo_layout_cmd_branch_and_link(void);
 extern void geo_layout_cmd_2A(void);
-extern void func_8003FB2C(void);
+extern void geo_layout_cmd_end(void);
 extern void geo_layout_cmd_jump(void);
-extern void func_8003FBE0(void);
+extern void geo_layout_cmd_branch(void);
 extern void geo_layout_cmd_27(void);
 extern void geo_layout_cmd_return(void);
 extern void geo_layout_cmd_open_node(void);
 extern void geo_layout_cmd_close_node(void);
-extern void func_8003FD34(void);
+extern void register_graph_node(void);
 extern void geo_layout_cmd_attach_node(void);
-extern void func_8003FDD0(void);
-extern void func_8003FE2C(void);
+extern void geo_layout_cmd_set_callback(void);
+extern void geo_layout_cmd_create_container(void);
 extern void geo_layout_cmd_create_reference(void);
-extern void func_8003FEB8(void);
+extern void geo_layout_cmd_create_camera(void);
 extern void geo_layout_cmd_create_type3(void);
 extern void geo_layout_cmd_create_type4(void);
 extern void geo_layout_cmd_create_ortho(void);
@@ -48822,12 +49060,12 @@ extern void geo_layout_cmd_create_shadow(void);
 extern void geo_layout_cmd_create_cull_distance(void);
 extern void geo_layout_cmd_create_switch_case(void);
 extern void geo_layout_cmd_create_translate_rotate(void);
-extern void geo_layout_cmd_create_translate(void);
+extern void geo_layout_cmd_create_scale(void);
 extern void geo_layout_cmd_create_animated_part(void);
 extern void geo_layout_cmd_create_display_list_part(void);
 extern void geo_layout_cmd_create_model_part(void);
 extern void geo_layout_cmd_create_display_list_matrix(void);
-extern void geo_layout_cmd_create_scale(void);
+extern void geo_layout_cmd_create_billboard(void);
 extern void geo_layout_cmd_create_display_list(void);
 extern void geo_layout_cmd_create_shadow_texture(void);
 extern void geo_layout_cmd_create_anchor(void);
@@ -48835,90 +49073,90 @@ extern void geo_layout_cmd_set_node_flag4(void);
 extern void geo_layout_cmd_create_group(void);
 extern void process_geo_layout(void);
 extern void Model_AdjustTextureColors(void);
-extern void func_80041130(void);
-extern void func_800411F0(void);
-extern void func_8004124C(void);
+extern void Jpeg_AllocAndDecodeImage(void);
+extern void Yay0_AllocAndDecompressFragment(void);
+extern void Asset_AllocAndCopyFragment(void);
 extern void Fragment_LoadResourceFromRomRange(void);
-extern void func_800413A0(void);
-extern void func_800413E8(void);
-extern void func_80041430(void);
+extern void Fragment_RelocateAndCommitResource(void);
+extern void BinArchive_LoadEntryFromRom(void);
+extern void BinArchive_LoadFileToPool(void);
 extern void Fragment_ProcessGeoLayout(void);
 extern void Fragment_ProcessGeoLayoutList(void);
-extern void func_800416C8(void);
+extern void SceneLoader_LoadModel(void);
 extern void PokeIcon_LoadResourceList(void);
-extern void func_8004186C(void);
-extern void func_80041A18(void);
-extern void func_80041A78(void);
-extern void func_80041B84(void);
+extern void SceneLoader_LoadAnimation(void);
+extern void SceneLoader_LoadImage(void);
+extern void SceneLoader_ThreadMain(void);
+extern void SceneLoader_StartThread(void);
 extern void PokeIcon_InitLoadContext(void);
 extern void PokeIcon_AllocLoadContext(void);
 extern void PokeIcon_AllocSpecialModelContext(void);
 extern void PokeIcon_InitResourceArchives(void);
-extern void func_80041F14(void);
-extern void func_80041F60(void);
+extern void SceneLoader_OpenImageArchive(void);
+extern void SceneLoader_IsEffectSpecies(void);
 extern void func_80041FA0(void);
-extern void func_80041FD0(void);
-extern void func_800421E0(void);
-extern void func_800422B4(void);
-extern void func_8004239C(void);
+extern void SceneLoader_RequestModelLoad(void);
+extern void SceneLoader_RequestResourceListLoad(void);
+extern void SceneLoader_RequestAnimationLoad(void);
+extern void SceneLoader_RequestImageLoad(void);
 extern void Model_FindLowestTextureAddress(void);
 extern void PokeIcon_ApplyResourceLoadResult(void);
-extern void func_800427B8(void);
-extern void func_80042808(void);
-extern void func_80042858(void);
-extern void func_800428A8(void);
-extern void func_800428F8(void);
+extern void SceneLoader_PollModelLoad(void);
+extern void SceneLoader_PollResourceListLoad(void);
+extern void SceneLoader_PollAnimationLoad(void);
+extern void SceneLoader_PollImageLoad(void);
+extern void SceneLoader_WaitModelLoad(void);
 extern void PokeIcon_WaitBackgroundLoad(void);
-extern void func_80042968(void);
-extern void func_800429A0(void);
+extern void SceneLoader_WaitAnimationLoad(void);
+extern void SceneLoader_WaitImageLoad(void);
 extern void func_800429D8(void);
 extern void func_80042A64(void);
 extern void BattleAnim_LoadResourceTable(void);
-extern void func_80042ADC(void);
-extern void func_80042B00(void);
-extern void func_80042B14(void);
-extern void func_80042B20(void);
-extern void func_80042BB0(void);
-extern void func_80042BC0(void);
+extern void SceneLoader_GetModelBufferIndex(void);
+extern void ModelPreview_CaptureGeoNode(void);
+extern void ModelPreview_ClearSelection(void);
+extern void ModelPreview_StoreSelection(void);
+extern void ModelPreview_ClearSelectionPending(void);
+extern void ModelPreview_BuildScene(void);
 extern void ModelPreview_Create(void);
-extern void func_80042D54(void);
-extern void func_80042D74(void);
+extern void ModelPreview_SetClearColor(void);
+extern void ModelPreview_SetBackgroundCallback(void);
 extern void ModelPreview_RefreshSelection(void);
 extern void ModelPreview_SetSelection(void);
-extern void func_80042F94(void);
-extern void func_80042FBC(void);
-extern void func_80042FE4(void);
+extern void ModelPreview_SetPokemon(void);
+extern void ModelPreview_SetSpecies(void);
+extern void ModelPreview_SelectSpeciesNoLoad(void);
 extern void ModelPreview_TryCopySelection(void);
-extern void func_80043064(void);
+extern void ModelPreview_PollModelLoad(void);
 extern void ModelPreview_ApplyEditControls(void);
 extern void func_8004335C(void);
 extern void func_80043444(void);
 extern void ModelPreview_UpdateAutoRotation(void);
-extern void func_80043500(void);
-extern void func_800435D4(void);
-extern void func_80043678(void);
+extern void ModelPreview_Update(void);
+extern void ModelPreview_ClearImage(void);
+extern void ModelPreview_Render(void);
 extern void func_800436CC(void);
 extern void func_800436E8(void);
 extern void func_80043700(void);
-extern void func_80043714(void);
-extern void func_800437B4(void);
-extern void func_80043950(void);
-extern void func_80043A0C(void);
-extern void func_80043A30(void);
-extern void func_80043A54(void);
-extern void func_80043AA0(void);
-extern void func_80043AEC(void);
-extern void func_80043B48(void);
-extern void func_80043B8C(void);
-extern void func_80043BD4(void);
-extern void func_80043C14(void);
-extern void func_80043E70(void);
-extern void func_8004410C(void);
-extern void func_80044144(void);
-extern void func_8004418C(void);
+extern void PokeIcon_InitRenderScene(void);
+extern void PokeIcon_CreateRenderList(void);
+extern void PokeIcon_SetSlotSubject(void);
+extern void PokeIcon_SetSlotSpecies(void);
+extern void PokeIcon_SetSlotPokemon(void);
+extern void PokeIcon_SetSlotRotationY(void);
+extern void PokeIcon_SetSlotAnimFrame(void);
+extern void PokeIcon_SetSlotPosition(void);
+extern void PokeIcon_SetSlotScale(void);
+extern void PokeIcon_SetSlotFillColor(void);
+extern void PokeIcon_SetSlotBackdropCallback(void);
+extern void PokeIcon_RenderSlot(void);
+extern void PokeIcon_UpdateListLoads(void);
+extern void PokeIcon_GetImage(void);
+extern void PokeIcon_IsListIdle(void);
+extern void PokeIcon_SetSlotPose(void);
 extern void func_80044250(void);
 extern void GfxRect_DrawTextured(void);
-extern void func_80044424(void);
+extern void GfxRect_DrawTexturedTile(void);
 extern void Gfx_FillRectRgb(void);
 extern void Gfx_FillRectRgba(void);
 extern void Gfx_DrawTextureRgba16(void);
@@ -48929,97 +49167,97 @@ extern void Gfx_DrawTextureI4(void);
 extern void Gfx_DrawTextureI8(void);
 extern void Gfx_DrawTextureI16(void);
 extern void Gfx_DrawTextureRgba16Ia8(void);
-extern void func_800459AC(void);
-extern void func_80045DB4(void);
-extern void func_80046204(void);
-extern void func_800464F8(void);
+extern void Gfx_LoadTextureBlock(void);
+extern void Gfx_LoadMultiBlock(void);
+extern void Gfx_LoadTextureTile(void);
+extern void Math_CeilDivide(void);
 extern void func_80046540(void);
-extern void func_8004657C(void);
-extern void func_80046634(void);
-extern void func_800468A0(void);
+extern void Gfx_ResetScreenScissor(void);
+extern void Gfx_DrawTiledBackground(void);
+extern void Gfx_DrawScreenBackground(void);
 extern void Gfx_SetVertexAttributes(void);
 extern void Gfx_SetViewportDimensions(void);
-extern void func_80046980(void);
-extern void func_80046AC0(void);
-extern void func_80046B14(void);
-extern void func_80046B2C(void);
-extern void func_80046BB4(void);
-extern void func_80046C18(void);
-extern void func_80046CA8(void);
-extern void func_80046D70(void);
-extern void func_80046DD4(void);
-extern void func_80046E64(void);
-extern void func_80046F2C(void);
-extern void func_80046F34(void);
-extern void func_80047058(void);
-extern void func_800470B8(void);
-extern void func_80047104(void);
-extern void func_80047158(void);
+extern void Font_LoadAnkTables(void);
+extern void Font_StackSetFont(void);
+extern void Font_StackPopFont(void);
+extern void Font_SelectLoadedFont(void);
+extern void Font_StackSetEnvColor(void);
+extern void Font_PopEnvColor(void);
+extern void Font_StateSetEnvColor(void);
+extern void Font_StackSetPrimColor(void);
+extern void Font_PopPrimColor(void);
+extern void Font_StateSetPrimColor(void);
+extern void Font_StateSetLineHeight(void);
+extern void Font_GetJisGlyphIndex(void);
+extern void Font_GetAnkGlyphIndex(void);
+extern void Font_GetGlyphIndex(void);
+extern void Font_IdToSlot(void);
+extern void Font_SizeToId(void);
 extern void func_800471B4(void);
-extern void func_800471D8(void);
-extern void func_80047244(void);
-extern void func_800472B8(void);
-extern void func_800472E0(void);
+extern void Font_GetGlyphAdvance(void);
+extern void Font_GetFontHeight(void);
+extern void Font_GetHeight(void);
+extern void Text_CountLines(void);
 extern void func_80047318(void);
-extern void func_80047348(void);
+extern void Font_OnStateFreed(void);
 extern void Font_FreeSetAsset(void);
-extern void func_80047398(void);
-extern void func_80047444(void);
-extern void func_80047524(void);
-extern void func_80047558(void);
-extern void func_80047588(void);
+extern void Font_LoadSet(void);
+extern void Font_LoadSizes(void);
+extern void Font_OpenArchive(void);
+extern void Font_GetFontAsset(void);
+extern void Font_Init(void);
 extern void func_80047610(void);
-extern void func_80047634(void);
+extern void Font_SetFlags(void);
 extern void func_80047650(void);
-extern void func_80047670(void);
-extern void Font_EnableLineBreak(void);
-extern void func_800476A0(void);
-extern void func_800476FC(void);
-extern void func_80047738(void);
-extern void func_80047790(void);
-extern void func_800477C4(void);
-extern void func_80047864(void);
-extern void func_80047B4C(void);
-extern void func_80047BD4(void);
-extern void func_80047D24(void);
-extern void func_80047DC4(void);
-extern void func_80047EC4(void);
-extern void func_8004803C(void);
-extern void func_80048188(void);
-extern void func_800481C0(void);
-extern void func_800481FC(void);
-extern void func_80048234(void);
-extern void func_800482C0(void);
-extern void func_80048344(void);
-extern void func_80048390(void);
-extern void func_80048830(void);
-extern void func_80048E30(void);
-extern void func_80049064(void);
-extern void func_80049148(void);
-extern void func_80049290(void);
-extern void func_800493B0(void);
-extern void func_800495BC(void);
-extern void func_800495F8(void);
-extern void func_80049628(void);
-extern void func_80049668(void);
-extern void func_800496A4(void);
-extern void func_800496D8(void);
+extern void Font_EnableGlyphClipping(void);
+extern void Font_DisableGlyphClipping(void);
+extern void Font_ClearItemGroups(void);
+extern void Font_SetItemGroups(void);
+extern void Font_SetItemGroupAsset(void);
+extern void Font_IsTagSeparator(void);
+extern void Font_NextTagToken(void);
+extern void Text_LookupMarkupTag(void);
+extern void Text_LookupMarkupOperation(void);
+extern void Font_ParseTagInt(void);
+extern void Font_TagFont(void);
+extern void Font_TagEnvColor(void);
+extern void Text_ApplyCol2Tag(void);
+extern void Text_ApplyTexTag(void);
+extern void Font_TagLineHeight(void);
+extern void Font_StateSetLetterSpacing(void);
+extern void Font_TagLetterSpacing(void);
+extern void Text_ParseFaceTagArgs(void);
+extern void Text_ParseBattleTriggerTagArgs(void);
+extern void Text_ParseStatusTriggerTagArg(void);
+extern void Text_ProcessMarkupTag(void);
+extern void Font_DrawGlyph(void);
+extern void Font_DrawString(void);
+extern void Font_DrawAlignedText(void);
+extern void Font_MeasureTextExtent(void);
+extern void Font_MeasureString(void);
+extern void Font_DrawFormattedV(void);
+extern void Font_Printf(void);
+extern void Font_PrintfAligned(void);
+extern void Font_DrawChar(void);
+extern void Font_SetLetterSpacing(void);
+extern void Font_SetActive(void);
+extern void Font_SelectFont(void);
 extern void func_80049708(void);
-extern void func_8004972C(void);
-extern void func_80049770(void);
+extern void Font_SetEnvColor(void);
+extern void Font_SetEnvColorMode(void);
 extern void func_800497C0(void);
-extern void func_800497E4(void);
-extern void func_80049828(void);
+extern void Font_SetPrimColor(void);
+extern void Font_SetPrimColorMode(void);
 extern void func_80049878(void);
-extern void func_8004989C(void);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+extern void Font_SetLineHeight(void);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 extern void Font_EnableTwoCycleTexturing(void);
 extern void Font_DisableTwoCycleTexturing(void);
-extern void func_80049BDC(void);
+extern void Font_ResetPrimColorStack(void);
 extern void Font_EndTexturedTextRendering(void);
-extern void func_80049C70(void);
-extern void func_80049D9C(void);
+extern void Text_GetFaceTagArgs(void);
+extern void Text_GetBattleTriggerTagArgs(void);
 extern void func_80049ED0(void);
 extern void Input_SetRepeatController(void);
 extern void Input_GetRepeatedDPad(void);
@@ -49032,180 +49270,180 @@ extern void Ui_FillInsetRectangleB(void);
 extern void Ui_DrawGradientQuad(void);
 extern void Ui_DrawBorderedPanel(void);
 extern void Ui_DrawGradientPanel(void);
-extern void func_8004AE3C(void);
-extern void func_8004AF18(void);
+extern void Ui_DrawBorderedPanelStyleB(void);
+extern void Ui_DrawTextureMarker(void);
 extern void Ui_DrawAnimatedTextureMarker(void);
-extern void func_8004B09C(void);
-extern void func_8004B2CC(void);
-extern void func_8004B314(void);
-extern void func_8004B35C(void);
-extern void func_8004B6E0(void);
-extern void func_8004B754(void);
-extern void func_8004B7A4(void);
-extern void func_8004B7E0(void);
-extern void func_8004B888(void);
+extern void Ui_DrawPulsingCorners(void);
+extern void Ui_DrawSelectionCorners(void);
+extern void Ui_DrawGoldCorners(void);
+extern void Ui_DrawMirroredTextureFrame(void);
+extern void SpeciesModel_LoadTable(void);
+extern void SpeciesTable_GetIndex(void);
+extern void Species_GetName(void);
+extern void SpeciesModel_GetPosition(void);
+extern void SpeciesModel_GetScale(void);
 extern void func_8004B8E4(void);
-extern void func_8004B920(void);
-extern void func_8004B98C(void);
-extern void func_8004B9E0(void);
-extern void func_8004BA34(void);
-extern void func_8004BA70(void);
-extern void func_8004BAE8(void);
-extern void func_8004BB58(void);
-extern void func_8004BBA8(void);
-extern void func_8004BC6C(void);
-extern void func_8004BCBC(void);
-extern void func_8004BD28(void);
-extern void func_8004BD78(void);
-extern void func_8004BDB0(void);
-extern void func_8004BE18(void);
-extern void func_8004BE50(void);
-extern void func_8004BE84(void);
-extern void func_8004BEEC(void);
-extern void func_8004BF3C(void);
-extern void func_8004BFC4(void);
-extern void func_8004C020(void);
+extern void SpeciesTable_GetNicknameHueLimit(void);
+extern void SpeciesTable_GetShinyModelVariant(void);
+extern void SpeciesTable_GetShinyColorAdjustment(void);
+extern void SpeciesModel_GetFrame(void);
+extern void PokeIcon_LoadPoseTable(void);
+extern void IconPose_GetScale(void);
+extern void IconPose_GetRotationY(void);
+extern void IconPose_GetPosition(void);
+extern void IconPose_GetFrame(void);
+extern void SpeciesModel_SetPosition(void);
+extern void SpeciesModel_SetScale(void);
+extern void SpeciesModel_SetFrame(void);
+extern void SpeciesTable_SetNicknameHueLimit(void);
+extern void SpeciesTable_SetShinyColorAdjustment(void);
+extern void SpeciesModel_WriteTableToRom(void);
+extern void IconPose_SetScale(void);
+extern void IconPose_SetRotationY(void);
+extern void IconPose_SetPosition(void);
+extern void IconPose_SetFrame(void);
+extern void ResourceManager_LoadBootText(void);
 extern void func_8004C088(void);
-extern void func_8004C09C(void);
+extern void ResourceManager_Init(void);
 extern void func_8004C398(void);
 extern void func_8004C3A4(void);
-extern void func_8004C3B0(void);
-extern void func_8004C3EC(void);
-extern void func_8004C468(void);
+extern void BinArchive_GetLoadedFile(void);
+extern void ResourceManager_LoadFile(void);
+extern void ResourceManager_FreeFile(void);
 extern void func_8004C4A4(void);
 extern void func_8004C4B0(void);
 extern void func_8004C504(void);
 extern void func_8004C54C(void);
 extern void func_8004C594(void);
-extern void func_8004C5E0(void);
-extern void func_8004C7A0(void);
-extern void func_8004C874(void);
-extern void func_8004C8A0(void);
-extern void func_8004C8C0(void);
+extern void Text_ExpandVariables(void);
+extern void Text_LookupString(void);
+extern void Text_GetString(void);
+extern void Text_FormatString(void);
+extern void ResourceManager_LoadTextureFile(void);
 extern void func_8004C948(void);
-extern void func_8004C990(void);
-extern void func_8004CA10(void);
-extern void func_8004CA24(void);
-extern void func_8004CA38(void);
-extern void func_8004CA4C(void);
-extern void func_8004CA60(void);
-extern void func_8004CA74(void);
-extern void func_8004CB28(void);
-extern void func_8004CB7C(void);
-extern void func_8004D150(void);
-extern void func_8004D19C(void);
+extern void ResourceManager_GetTexture(void);
+extern void Texture_GetWidth(void);
+extern void Texture_GetHeight(void);
+extern void Texture_GetFormat(void);
+extern void Texture_GetSize(void);
+extern void Texture_GetData(void);
+extern void Texture_GetPixelDataSize(void);
+extern void Texture_GetPalette(void);
+extern void Texture_DrawChunked(void);
+extern void Texture_DrawFlipped(void);
+extern void Texture_Draw(void);
 extern void func_8004D1C4(void);
-extern void func_8004D1FC(void);
-extern void func_8004D27C(void);
+extern void Texture_LoadBlock(void);
+extern void Texture_LoadMultiBlock(void);
 extern void func_8004D314(void);
-extern void func_8004D334(void);
-extern void func_8004D40C(void);
+extern void TextureFont_Begin(void);
+extern void TextureFont_SetSpacing(void);
 extern void func_8004D418(void);
 extern void func_8004D43C(void);
-extern void func_8004D488(void);
+extern void TextureFont_DrawString(void);
 extern void func_8004D570(void);
-extern void func_8004D5B8(void);
-extern void func_8004D690(void);
-extern void func_8004D6D8(void);
-extern void func_8004D720(void);
+extern void TextureFont_Printf(void);
+extern void ResourceManager_LoadImage(void);
+extern void ResourceManager_FreeImage(void);
+extern void Icon_LoadImage(void);
 extern void PokeIcon_AdjustImageColors(void);
-extern void func_8004D878(void);
-extern void func_8004D998(void);
+extern void Icon_LoadForPokemon(void);
+extern void Icon_Draw(void);
 extern void func_8004DA18(void);
 extern void func_8004DA8C(void);
 extern void func_8004DAF0(void);
 extern void func_8004DB5C(void);
-extern void func_8004DC6C(void);
+extern void UiScript_Load(void);
 extern void func_8004DCB4(void);
-extern void func_8004DCFC(void);
+extern void UiScript_LoadResources(void);
 extern void func_8004DD1C(void);
 extern void func_8004DD64(void);
-extern void func_8004DDAC(void);
-extern void func_8004DDF4(void);
+extern void ResourceManager_GetCachedTiledImage(void);
+extern void ModelLibrary_Load(void);
 extern void func_8004DE3C(void);
 extern void func_8004DE84(void);
-extern void func_8004DEF8(void);
-extern void WidgetTree_RunMessagePanelSilent(void);
-extern void func_8004DF38(void);
-extern void func_8004DFEC(void);
-extern void func_8004E018(void);
-extern void func_8004E0F0(void);
-extern void func_8004E250(void);
-extern void func_8004E298(void);
-extern void func_8004E308(void);
-extern void func_8004E368(void);
+extern void ModelLibrary_GetFirstLayout(void);
+extern void ModelLibrary_BuildFirstModel(void);
+extern void ModelLibrary_BuildModel(void);
+extern void ModelLibrary_BuildFirstTintedModel(void);
+extern void ModelLibrary_BuildTintedModel(void);
+extern void ResourceManager_LoadTrainerImage(void);
+extern void UiTree_AppendChild(void);
+extern void UiTree_InitNode(void);
+extern void UiNode_SetCallback(void);
+extern void UiTree_MakeRootNode(void);
 extern void func_8004E3C8(void);
 extern void func_8004E438(void);
 extern void func_8004E52C(void);
 extern void func_8004E610(void);
-extern void func_8004E748(void);
+extern void UiScript_AttachNode(void);
 extern void func_8004E7AC(void);
-extern void func_8004E7B8(void);
-extern void func_8004E7FC(void);
-extern void func_8004E828(void);
-extern void func_8004E868(void);
-extern void func_8004E8D0(void);
-extern void func_8004E9C8(void);
-extern void func_8004EA60(void);
+extern void UiScript_CmdOpenChildren(void);
+extern void UiScript_CmdCloseChildren(void);
+extern void UiScript_CmdRoot(void);
+extern void UiScript_CmdGroup(void);
+extern void UiScript_CmdPanel(void);
+extern void UiScript_CmdImage(void);
+extern void UiScript_CmdText(void);
 extern void func_8004EB1C(void);
 extern void func_8004EB38(void);
 extern void func_8004EB40(void);
-extern void func_8004EB58(void);
-extern void func_8004EC00(void);
+extern void UiScript_Build(void);
+extern void UiNode_PushDrawOrigin(void);
 extern void func_8004EC5C(void);
-extern void func_8004EC7C(void);
-extern void func_8004ECD4(void);
+extern void Ui_IsOnScreen(void);
+extern void UiNode_DrawChildren(void);
 extern void func_8004EE04(void);
-extern void func_8004EE30(void);
-extern void func_8004EE4C(void);
+extern void Color_CopyRGB(void);
+extern void Color_PackRGBA5551(void);
 extern void func_8004EE94(void);
-extern void func_8004EE9C(void);
+extern void Ui_DrawCornerTextureBorder(void);
 extern void Ui_DrawMirroredTextureBorder(void);
 extern void UiPanelNode_Draw(void);
 extern void UiImageNode_SetRenderState(void);
 extern void UiImageNode_DrawUnscaled(void);
 extern void UiImageNode_DrawTiled(void);
-extern void func_800501A0(void);
+extern void UiImageNode_Draw(void);
 extern void UiTextNode_Draw(void);
-extern void func_800503A4(void);
+extern void UiTree_Draw(void);
 extern void func_80050428(void);
-extern void func_8005049C(void);
-extern void func_800504BC(void);
-extern void func_80050518(void);
+extern void UiTree_FindNode(void);
+extern void UiTree_GetDrawOrigin(void);
+extern void UiText_GetAlignment(void);
 extern void func_80050528(void);
-extern void func_8005053C(void);
-extern void func_80050578(void);
+extern void UiImageNode_SetAnimationCursor(void);
+extern void UiImageNode_PlayAnimation(void);
 extern void UiAnimationCursor_NextFrame(void);
 extern void UiAnimationCursor_Step(void);
-extern void func_800506A4(void);
+extern void UiImageNode_IsAnimationOnLastFrame(void);
 extern void GbTower_AudioThread(void);
 extern void GbTower_EmuThread(void);
 extern void GbTower_LoadPartyIcons(void);
-extern void func_80050994(void);
+extern void GbTower_Start(void);
 extern void GbTower_RecvExitMesg(void);
-extern void func_80050B40(void);
-extern void func_80050BE0(void);
-extern void func_80050CAC(void);
+extern void GbTower_Stop(void);
+extern void Save_InitAtBoot(void);
+extern void Save_GetBankBuffer(void);
 extern void func_80050CF8(void);
-extern void func_80050D20(void);
-extern void func_80050DE4(void);
-extern void func_80050E88(void);
+extern void Save_GetRecordBank(void);
+extern void Save_GetRecordSize(void);
+extern void Save_GetTeamRecord(void);
 extern void func_80050F60(void);
-extern void func_80051028(void);
-extern void func_800510CC(void);
-extern void func_80051138(void);
-extern void func_800511A4(void);
-extern void func_80051208(void);
-extern void func_80051274(void);
-extern void func_800512E0(void);
-extern void func_8005134C(void);
-extern void func_800513B8(void);
-extern void func_80051424(void);
-extern void func_80051490(void);
-extern void func_800514FC(void);
-extern void func_80051568(void);
+extern void Save_GetItemStorageRecord(void);
+extern void Save_GetAcademyRecord(void);
+extern void Save_GetProgressRecord(void);
+extern void Save_GetSuspendRecord(void);
+extern void Save_GetMailListRecord(void);
+extern void Save_GetMailSlotsRecord(void);
+extern void Save_GetCustomRulesRecord(void);
+extern void Save_GetRecordType19(void);
+extern void Save_GetRecordType1A(void);
+extern void Save_GetRecordType1B(void);
+extern void Save_GetGiftRecipientRecord(void);
+extern void Save_GetGiftHistoryRecord(void);
+extern void Save_GetGiftGivenFlagsRecord(void);
 extern void Save_Checksum(void);
-extern void func_80051610(void);
+extern void Save_WriteFooter(void);
 extern void Save_WriteRecord(void);
 extern void Save_CommitRecord(void);
 extern void Save_InvalidateRecord(void);
@@ -49215,94 +49453,94 @@ extern void func_80051830(void);
 extern void func_80051864(void);
 extern void func_80051890(void);
 extern void func_800519AC(void);
-extern void func_80051A8C(void);
-extern void func_80051BF0(void);
+extern void Save_IsTypedRecordFlagSet(void);
+extern void Save_SetTypedRecordFlags(void);
 extern void func_80051D5C(void);
-extern void func_80051D64(void);
-extern void func_80052150(void);
-extern void func_8005253C(void);
-extern void func_80052928(void);
-extern void func_80052ECC(void);
+extern void Save_CommitTypedRecord(void);
+extern void Save_InvalidateTypedRecord(void);
+extern void Save_RestoreTypedRecord(void);
+extern void Save_ResetTypedRecord(void);
+extern void Save_CommitBankRecords(void);
 extern void func_800530DC(void);
 extern void Save_ResetAndCommitTypedRecord(void);
-extern void func_8005314C(void);
-extern void func_80053230(void);
-extern void func_800532C4(void);
-extern void func_800532F0(void);
+extern void Save_ResetLoadedBanks(void);
+extern void Save_GetRecordCapacity(void);
+extern void Save_GetRecordListCount(void);
+extern void Save_GetRecordEntrySize(void);
 extern void Deck_IsSaveEntryPresent(void);
-extern void func_800533A4(void);
-extern void func_80053440(void);
+extern void Save_GetEntryTrainerId(void);
+extern void Save_GetEntryTrainerName(void);
 extern void func_800534FC(void);
-extern void func_80053524(void);
-extern void func_80053584(void);
-extern void func_800535D4(void);
-extern void func_8005370C(void);
-extern void func_80053808(void);
-extern void func_80053908(void);
+extern void Save_GetBoxName(void);
+extern void Save_SetBoxName(void);
+extern void Save_SetEntryTrainerInfo(void);
+extern void Save_GetRecordEntryCount(void);
+extern void Save_SetRecordEntryCount(void);
+extern void Save_IncrementRecordEntryCount(void);
 extern void func_80053A30(void);
 extern void func_80053A50(void);
 extern void func_80053AC8(void);
 extern void func_80053B04(void);
-extern void func_80053B38(void);
+extern void Deck_ReadSaveEntry(void);
 extern void func_80053DDC(void);
 extern void func_80053E08(void);
 extern void func_80053E8C(void);
 extern void func_80053ECC(void);
-extern void func_80053F04(void);
-extern void func_80054210(void);
-extern void func_80054248(void);
-extern void func_800542B0(void);
+extern void Save_WriteRecordEntry(void);
+extern void Save_GetGbTowerSettings(void);
+extern void Save_SetGbTowerSettings(void);
+extern void Save_GetAcademyEntry(void);
 extern void func_800542E4(void);
-extern void func_8005431C(void);
-extern void func_8005437C(void);
+extern void Save_GetAcademyItemFlags(void);
+extern void Save_SetAcademyItemFlags(void);
 extern void func_80054410(void);
 extern void func_80054488(void);
-extern void func_8005453C(void);
-extern void func_800545B4(void);
-extern void func_80054668(void);
-extern void func_800546E0(void);
+extern void Save_GetAcademySectionClearFlag(void);
+extern void Save_SetAcademySectionClearFlag(void);
+extern void Save_GetQuizBestScore(void);
+extern void Save_SetQuizBestScore(void);
 extern void func_80054794(void);
 extern void func_800547F4(void);
-extern void func_8005487C(void);
-extern void func_800548C4(void);
+extern void Save_GetOptions(void);
+extern void Save_SetOptions(void);
 extern void func_8005493C(void);
 extern void func_80054974(void);
-extern void func_800549DC(void);
-extern void func_80054A24(void);
-extern void func_80054AA0(void);
-extern void func_80054AF4(void);
-extern void func_80054B7C(void);
-extern void func_80054CC4(void);
-extern void func_80054E10(void);
-extern void func_80054E48(void);
-extern void func_80055028(void);
+extern void Save_GetPrizePokemonFlag(void);
+extern void Save_SetPrizePokemonFlag(void);
+extern void Save_IsStageUnlocked(void);
+extern void Save_UnlockStage(void);
+extern void Save_WriteSuspendData(void);
+extern void Save_LoadSuspendRecord(void);
+extern void Save_SuspendHeaderIsValid(void);
+extern void Save_FlushBank(void);
+extern void Save_FlushDirtyBanks(void);
 extern void Save_ResetBank(void);
-extern void func_800550E8(void);
-extern void func_800551EC(void);
-extern void func_80055260(void);
+extern void Save_AllocateBank(void);
+extern void Save_IsRecordFooterValid(void);
+extern void Save_LoadWithRepair(void);
 extern void func_800555B4(void);
 extern void func_8005565C(void);
 extern void func_8005577C(void);
 extern void func_800557E4(void);
-extern void func_80055948(void);
-extern void func_80055A34(void);
-extern void func_80055A74(void);
-extern void func_80055A9C(void);
-extern void func_80055B14(void);
+extern void Save_EnsureBankLoaded(void);
+extern void Save_LoadAllBanks(void);
+extern void Save_SelectTeamGroup(void);
+extern void Save_ReadTeam(void);
+extern void Save_WriteTeam(void);
 extern void Deck_FindFirstFreeTeamSlot(void);
-extern void func_80055BF8(void);
+extern void Deck_CompactRegisteredTeams(void);
 extern void func_80055CCC(void);
 extern void func_80055D44(void);
 extern void func_80055DC4(void);
 extern void func_80055E54(void);
-extern void func_80055EF0(void);
-extern void func_80055F6C(void);
-extern void func_80056024(void);
-extern void func_800560F0(void);
-extern void func_80056184(void);
-extern void func_800561E4(void);
-extern void func_800562B8(void);
-extern void func_8005633C(void);
+extern void Save_GetRoundProgress(void);
+extern void Save_SetRoundProgress(void);
+extern void Save_GetCastleRoomClearBit(void);
+extern void Save_IsRivalUnlocked(void);
+extern void Save_AreAllCupsCleared(void);
+extern void Save_GetGbTowerUnlockTier(void);
+extern void Save_IsRivalBeaten(void);
+extern void Save_GetRivalRoundsBeaten(void);
 extern void GbPak_EnableRamAccess(void);
 extern void GbPak_SelectRamBank(void);
 extern void GbPak_ReadWriteRam(void);
@@ -49312,7 +49550,7 @@ extern void GbPak_ReadIdAndDetectRam(void);
 extern void GbPak_ValidateAndRefresh(void);
 extern void GbTower_CheckPakRemoved(void);
 extern void GbTower_PowerOffAllPaks(void);
-extern void func_80056BA4(void);
+extern void GbPak_IsPokemonCartridge(void);
 extern void GbPak_InitializePorts(void);
 extern void GbPak_IsCartOff(void);
 extern void GbPak_IsCartOn(void);
@@ -49320,183 +49558,183 @@ extern void GbPak_InitializeCartridge(void);
 extern void GbTower_VerifyPakStillInserted(void);
 extern void GbPak_ReadCommand(void);
 extern void GbPak_WriteCommand(void);
-extern void func_8005718C(void);
-extern void func_80057210(void);
-extern void func_80057294(void);
-extern void func_800572D8(void);
-extern void func_80057318(void);
-extern void func_800573C4(void);
-extern void func_80057450(void);
+extern void GbPak_RawRead(void);
+extern void GbPak_RawWrite(void);
+extern void GbPak_ReadId(void);
+extern void GbPak_EnableCartRam(void);
+extern void GbPak_LatchClock(void);
+extern void GbPak_ReadClockRegister(void);
+extern void GbPak_WriteClockRegister(void);
 extern void GbPak_ReadClock(void);
 extern void GbPak_WriteClock(void);
 extern void GbTower_SetPollMask(void);
 extern void GbPak_PollConnection(void);
-extern void func_80057908(void);
-extern void func_80057944(void);
-extern void func_80057970(void);
-extern void func_800579D0(void);
-extern void func_800579E8(void);
+extern void GbPak_EnablePullShutdown(void);
+extern void GbPak_DisablePullShutdown(void);
+extern void GbPak_ClearPortState(void);
+extern void GbSave_ReadU16LE(void);
+extern void GbSave_WriteU16LittleEndian(void);
 extern void func_800579FC(void);
 extern void func_800579FC_padding(void);
 extern void func_800579FC_padding2(void);
 extern void func_800579FC_padding3(void);
-extern void func_80057A1C(void);
+extern void GbSave_IsGoldSilver(void);
 extern void func_80057A5C(void);
-extern void func_80057A80(void);
-extern void func_80057ACC(void);
-extern void func_80057BCC(void);
-extern void func_80057C74(void);
-extern void func_80057D74(void);
-extern void func_80057E08(void);
-extern void func_80057EB0(void);
-extern void func_80057F58(void);
+extern void GbSave_IsGen1Cartridge(void);
+extern void GbPak_VerifyWrite(void);
+extern void GbPak_WriteVerified(void);
+extern void GbSave_IsNameTerminated(void);
+extern void GbSave_IsGen1ChecksumValid(void);
+extern void GbSave_IsGsChecksumValid(void);
+extern void GbSave_IsCrystalChecksumValid(void);
+extern void GbSave_VerifyMainSaveChecksum(void);
 extern void GbSave_ComputeChecksum(void);
 extern void GbSave_ComputeChecksumRange(void);
 extern void GbSave_IdentifyFormat(void);
-extern void func_8005818C(void);
+extern void GbSave_ReadGen1MainSave(void);
 extern void GbSave_ReadGoldSilverMainSave(void);
 extern void GbSave_ReadCrystalMainSave(void);
-extern void func_800587BC(void);
-extern void func_80058850(void);
+extern void GbSave_ReadMainSave(void);
+extern void GbSave_GetDecorationEventFlag(void);
 extern void GbSave_ReadGiftDataAndSyncFlags(void);
 extern void GbSave_WriteGen1SaveBlock(void);
 extern void GbSave_WriteGoldSilverMainSave(void);
-extern void func_80058C6C(void);
-extern void func_80058D18(void);
-extern void func_80058D98(void);
+extern void GbSave_WriteCrystalMainSave(void);
+extern void GbSave_WriteMainSave(void);
+extern void GbSave_WriteMailAndGiftBlock(void);
 extern void func_80058D98_padding(void);
 extern void func_80058D98_padding2(void);
-extern void func_80058DE4(void);
-extern void func_80058E60(void);
-extern void func_80058F18(void);
-extern void func_80058FD0(void);
-extern void func_80059050(void);
-extern void func_800590CC(void);
-extern void func_8005910C(void);
-extern void func_8005914C(void);
-extern void func_800591BC(void);
-extern void func_80059234(void);
-extern void func_80059274(void);
-extern void func_800592B0(void);
+extern void GbSave_InvalidateGen1Checksum(void);
+extern void GbSave_InvalidateGoldSilverChecksum(void);
+extern void GbSave_InvalidateCrystalChecksum(void);
+extern void GbSave_InvalidateMainSaveChecksum(void);
+extern void GbSave_ReadGen1BoxBank(void);
+extern void GbSave_ReadGen1BoxBanks(void);
+extern void GbSave_ReadGen2BoxBanks(void);
+extern void GbSave_ReadBoxBanks(void);
+extern void GbSave_WriteGen1BoxBank(void);
+extern void GbSave_WriteGen1BoxBanks(void);
+extern void GbSave_WriteGen2BoxBanks(void);
+extern void GbSave_WriteBoxBanks(void);
 extern void GbSave_WriteRequestedBuffers(void);
-extern void func_80059468(void);
-extern void func_80059488(void);
-extern void func_80059578(void);
-extern void func_80059670(void);
-extern void func_800596D0(void);
-extern void func_8005989C(void);
+extern void GbSave_CommitBoxes(void);
+extern void GbSave_ClearGen1Boxes(void);
+extern void GbSave_ClearGen2Boxes(void);
+extern void GbSave_ClearBoxBuffers(void);
+extern void GbSave_OnBufferFreed(void);
+extern void GbSave_ClassifySaveLocation(void);
 extern void func_80059AE0(void);
 extern void GbSave_LoadMainSave(void);
-extern void func_80059D00(void);
+extern void GbSave_LoadMailAndGiftData(void);
 extern void func_80059D00_padding(void);
 extern void func_80059D00_padding2(void);
-extern void func_80059DD0(void);
+extern void GbSave_LoadBoxData(void);
 extern void GbSave_LoadRequestedBuffers(void);
-extern void func_8005A014(void);
-extern void func_8005A034(void);
-extern void func_8005A054(void);
-extern void func_8005A074(void);
-extern void func_8005A094(void);
-extern void func_8005A0B4(void);
-extern void func_8005A0F4(void);
-extern void func_8005A134(void);
+extern void GbSave_LoadMainSaveBuffer(void);
+extern void GbSave_LoadMailAndGiftBlock(void);
+extern void GbSave_LoadMainSaveAndBoxes(void);
+extern void GbSave_LoadRequestedBuffersFlag08(void);
+extern void GbSave_LoadRequestedBuffersFlag10(void);
+extern void GbSave_LoadMainSaveAndBoxSpecies(void);
+extern void GbSave_LoadAllAndBoxSpecies(void);
+extern void GbSave_LoadAllBuffers(void);
 extern void GbSave_ResetPortCache(void);
 extern void GbTower_PollPortState(void);
 extern void GbTower_ValidatePortCartridge(void);
-extern void func_8005A468(void);
+extern void GbSave_CollectGen1FeatureFlags(void);
 extern void func_8005A468_padding(void);
-extern void func_8005A5C4(void);
+extern void GbSave_FlagEventMailItem(void);
 extern void GbSave_CollectGsFeatureFlags(void);
 extern void func_8005A8E4(void);
-extern void func_8005A8EC(void);
+extern void GbSave_AddCrystalKeyItemFlag(void);
 extern void GbSave_ReadAuxiliaryStatus(void);
 extern void GbSave_CollectCrystalFeatureFlags(void);
-extern void func_8005ACE8(void);
-extern void func_8005AD58(void);
+extern void GbSave_CollectFeatureFlags(void);
+extern void GbSave_LoadPortSave(void);
 extern void GbTower_StartPortSession(void);
-extern void func_8005AEA0(void);
-extern void func_8005AFF4(void);
-extern void func_8005B058(void);
-extern void func_8005B078(void);
-extern void func_8005B0B0(void);
-extern void func_8005B0E8(void);
-extern void func_8005B120(void);
-extern void func_8005B140(void);
+extern void GbSave_ScanAllPorts(void);
+extern void GbSave_SetGen1HasChangedBoxes(void);
+extern void GbSave_CommitMainSave(void);
+extern void GbSave_CommitMailAndGiftBlock(void);
+extern void GbSave_CommitBufferFlag8(void);
+extern void GbSave_CommitBufferFlag16(void);
+extern void GbSave_CommitAll(void);
+extern void GbSave_RequirePakValid(void);
 extern void GbSave_RequirePakPresent(void);
-extern void func_8005B1C4(void);
+extern void GbSave_GetGen1BoxBuffer(void);
 extern void GbSave_GetGen2BoxBuffer(void);
-extern void func_8005B314(void);
+extern void GbSave_ImportName(void);
 extern void GbSave_ReadGen1PartyPokemon(void);
 extern void GbSave_ReadGsPartyPokemon(void);
 extern void GbSave_ReadCrystalPartyPokemon(void);
-extern void func_8005B6F0(void);
+extern void GbSave_ReadPartyPokemon(void);
 extern void GbSave_WriteGen1PartyPokemon(void);
-extern void func_8005B848(void);
-extern void func_8005B924(void);
-extern void func_8005BA00(void);
+extern void GbSave_WriteGsPartyPokemon(void);
+extern void GbSave_WriteCrystalPartyPokemon(void);
+extern void GbSave_WritePartyPokemon(void);
 extern void GbSave_ReadGen1BoxPokemon(void);
 extern void GbSave_ReadGen2BoxPokemon(void);
-extern void func_8005BCF0(void);
+extern void GbSave_ReadBoxPokemon(void);
 extern void GbSave_WriteGen1BoxPokemon(void);
 extern void GbSave_WriteGen2BoxPokemon(void);
-extern void func_8005BECC(void);
+extern void GbSave_WriteBoxPokemon(void);
 extern void GbSave_GetGen1BoxCount(void);
-extern void func_8005BF78(void);
+extern void GbSave_GetGen2BoxCount(void);
 extern void GbSave_GetBoxCount(void);
-extern void func_8005BFF0(void);
-extern void func_8005C028(void);
-extern void func_8005C060(void);
-extern void func_8005C0B0(void);
-extern void func_8005C12C(void);
-extern void func_8005C1AC(void);
-extern void func_8005C22C(void);
+extern void GbSave_SetGen1BoxCount(void);
+extern void GbSave_SetGen2BoxCount(void);
+extern void GbSave_SetBoxCount(void);
+extern void GbSave_GetGen1ItemPair(void);
+extern void GbSave_GetGsItemPair(void);
+extern void GbSave_GetCrystalItemPair(void);
+extern void GbSave_ReadPcItemEntry(void);
 extern void GbSave_SetGen1ItemPair(void);
-extern void func_8005C2FC(void);
-extern void func_8005C348(void);
-extern void func_8005C394(void);
+extern void GbSave_SetGsItemPair(void);
+extern void GbSave_SetCrystalItemPair(void);
+extern void GbSave_SetItemPair(void);
 extern void GbSave_ClampInventoryPacket(void);
-extern void func_8005C52C(void);
-extern void func_8005C584(void);
-extern void func_8005C5CC(void);
-extern void func_8005C614(void);
-extern void func_8005C694(void);
-extern void func_8005C6D8(void);
-extern void func_8005C714(void);
-extern void func_8005C750(void);
-extern void func_8005C7D0(void);
-extern void func_8005C880(void);
-extern void func_8005C8D8(void);
-extern void func_8005C988(void);
+extern void GbSave_ReadGen1Inventory(void);
+extern void GbSave_ReadGsInventory(void);
+extern void GbSave_ReadCrystalInventory(void);
+extern void GbSave_ReadInventoryPacket(void);
+extern void GbSave_WriteGen1Inventory(void);
+extern void GbSave_WriteGsInventory(void);
+extern void GbSave_WriteCrystalInventory(void);
+extern void GbSave_WriteInventoryPacket(void);
+extern void GbSave_ReadMailboxMail(void);
+extern void GbSave_WriteMailboxMail(void);
+extern void GbSave_ReadPartyMail(void);
+extern void GbSave_WritePartyMail(void);
 extern void GbSave_IsRecordTypeAvailable(void);
 extern void GbSave_GetRecordCapacity(void);
-extern void func_8005CB38(void);
+extern void GbSave_GetRecordListCount(void);
 extern void GbSave_GetRecordSize(void);
-extern void func_8005CC14(void);
+extern void GbSave_GetGen1RecordCount(void);
 extern void GbSave_GetGsRecordCount(void);
 extern void GbSave_GetCrystalRecordCount(void);
-extern void func_8005CF20(void);
-extern void func_8005CFE8(void);
-extern void func_8005D0B0(void);
+extern void GbSave_GetRecordCount(void);
+extern void GbSave_TruncateGen1RecordCount(void);
+extern void GbSave_TruncateGsRecordCount(void);
 extern void GbSave_TruncateCrystalRecordCount(void);
-extern void func_8005D2BC(void);
-extern void func_8005D348(void);
-extern void func_8005D418(void);
+extern void GbSave_TruncateRecordCount(void);
+extern void GbSave_IncrementGen1RecordCount(void);
+extern void GbSave_IncrementGsRecordCount(void);
 extern void GbSave_IncrementCrystalRecordCount(void);
-extern void func_8005D610(void);
+extern void GbSave_IncrementRecordCount(void);
 extern void GbSave_ReadRecord(void);
 extern void GbSave_WriteRecord(void);
-extern void func_8005D8C0(void);
+extern void GbSave_GetPresentPortMask(void);
 extern void func_8005D8CC(void);
 extern void GbSave_GetPortAvailability(void);
 extern void func_8005D92C(void);
 extern void func_8005D948(void);
-extern void func_8005D964(void);
-extern void func_8005D9E0(void);
-extern void func_8005DA1C(void);
-extern void func_8005DAC8(void);
-extern void func_8005DB84(void);
-extern void func_8005DC48(void);
-extern void func_8005DD14(void);
+extern void GbSave_CacheTrainerInfo(void);
+extern void GbSave_GetTrainerIdAndName(void);
+extern void GbSave_GetTrainerId(void);
+extern void GbSave_SetTrainerId(void);
+extern void GbSave_GetCurrentBoxNumber(void);
+extern void GbSave_GetPlayerName(void);
+extern void GbSave_SetPlayerName(void);
 extern void func_8005DDD4(void);
 extern void func_8005DDF8(void);
 extern void func_8005DE1C(void);
@@ -49509,148 +49747,148 @@ extern void func_8005DEFC(void);
 extern void func_8005DF20(void);
 extern void func_8005DF48(void);
 extern void func_8005DF70(void);
-extern void func_8005DF98(void);
-extern void func_8005DFD4(void);
-extern void func_8005E03C(void);
-extern void func_8005E07C(void);
-extern void func_8005E0BC(void);
+extern void GbSave_GetMysteryGiftItem(void);
+extern void GbSave_SetMysteryGiftItem(void);
+extern void GbSave_GetMysteryGiftPartnerCount(void);
+extern void GbSave_SetMysteryGiftPartnerCount(void);
+extern void GbSave_SetMysteryGiftPartnerId(void);
 extern void GbSave_IsGiftTrainerUnrecorded(void);
-extern void func_8005E1F0(void);
-extern void func_8005E278(void);
-extern void func_8005E2BC(void);
+extern void GbSave_SetTrainerHouseEntry(void);
+extern void GbSave_GetMysteryGiftTimer(void);
+extern void GbSave_SetMysteryGiftTimer(void);
 extern void func_8005E304(void);
-extern void func_8005E350(void);
+extern void GbSave_MarkSpeciesInBitmap(void);
 extern void GbSave_BuildGen1SpeciesBitmap(void);
-extern void func_8005E524(void);
-extern void func_8005E5D8(void);
-extern void func_8005E648(void);
-extern void func_8005E6B8(void);
-extern void func_8005E728(void);
+extern void GbSave_AddGen2BoxSpeciesToBitmap(void);
+extern void GbSave_BuildGsSpeciesBitmap(void);
+extern void GbSave_BuildCrystalSpeciesBitmap(void);
+extern void GbSave_BuildSpeciesBitmap(void);
+extern void GbSave_GetSpeciesProgressLevel(void);
 extern void GbSave_SetSeenOwnedBits(void);
 extern void GbSave_CountBitmapBits(void);
-extern void func_8005ECA4(void);
-extern void func_8005ED78(void);
-extern void func_8005EE4C(void);
-extern void func_8005EE88(void);
+extern void GbSave_CountSeenSpecies(void);
+extern void GbSave_CountOwnedSpecies(void);
+extern void GbSave_CountSpeciesInPartyAndBoxes(void);
+extern void GbSave_GetBoxName(void);
 extern void GbSave_WriteGen2BoxName(void);
-extern void func_8005F04C(void);
-extern void func_8005F0B8(void);
+extern void GbSave_ClearPortPakState(void);
+extern void GbSave_ClearPortCartridgeState(void);
 extern void GbSave_ResetPortState(void);
 extern void GbSave_ReadRtcTime(void);
 extern void GbSave_ReadRtcTimeWithSavedOffset(void);
-extern void func_8005F3B0(void);
+extern void GbSave_ReadClock(void);
 extern void GbSave_WriteRtcTime(void);
 extern void GbSave_SetRelativeRtcTime(void);
-extern void func_8005F620(void);
-extern void func_8005F668(void);
-extern void func_8005F790(void);
-extern void func_8005F7B8(void);
-extern void func_8005F7E0(void);
+extern void GbSave_WriteClock(void);
+extern void GbSave_AccessGiftDecorationFlag(void);
+extern void GbSave_TestGiftDecorationFlag(void);
+extern void GbSave_MarkGiftDecorationReceived(void);
+extern void GbSave_ClearGiftDecorationFlag(void);
 extern void GbSave_AccessEventFlag(void);
-extern void func_8005F9A4(void);
-extern void func_8005F9CC(void);
-extern void func_8005F9F4(void);
+extern void GbSave_TestEventFlag(void);
+extern void GbSave_SetEventFlag(void);
+extern void GbSave_ClearEventFlag(void);
 extern void GbSave_GetRoomDecorations(void);
 extern void GbSave_GetSavedMapX(void);
 extern void GbSave_GetSavedMapY(void);
-extern void func_8005FBCC(void);
+extern void GbSave_SetPlayerPosition(void);
 extern void GbSave_SetRoomMapBlock(void);
 extern void GbSave_GetRoomSpriteIds(void);
 extern void GbSave_SetMapObjectState(void);
 extern void GbSave_GetMapActor(void);
 extern void GbSave_GetMapObject(void);
 extern void GbSave_GetRoomDecoration(void);
-extern void func_80060110(void);
+extern void GbSave_GetFirstUnownSeen(void);
 extern void GbSave_GetUnownDexEntry(void);
-extern void func_80060250(void);
+extern void GbSave_FormatCarrierCartridge(void);
 extern void func_80060348(void);
 extern void func_80060358(void);
-extern void func_80060368(void);
-extern void func_80060538(void);
-extern void func_800606D8(void);
+extern void GbSave_GetCoins(void);
+extern void GbSave_SetCoins(void);
+extern void GbSave_GetEmptyText(void);
 extern void func_800606E8(void);
 extern void func_800606F4(void);
 extern void GbSave_RepairCrystalEggTrainerNames(void);
 extern void GbSave_GetGen2HeaderFlag80(void);
-extern void func_800609D0(void);
-extern void func_80060A4C(void);
+extern void GbText_SelectDefaultCharTable(void);
+extern void GbData_ReadU16BE(void);
 extern void GbData_ReadU24BE(void);
-extern void func_80060A84(void);
+extern void GbData_WriteU16BE(void);
 extern void GbData_WriteU24BE(void);
-extern void func_80060AAC(void);
+extern void GbText_DecodeChar(void);
 extern void GbText_DecodeCharForMode(void);
-extern void func_80060B28(void);
+extern void GbText_EncodeChar(void);
 extern void GbText_EncodeCharForMode(void);
-extern void func_80060C08(void);
+extern void GbText_DecodeString(void);
 extern void func_80060C50(void);
-extern void func_80060C98(void);
-extern void func_80060D1C(void);
-extern void func_80060D70(void);
-extern void func_80060DDC(void);
-extern void func_80060E48(void);
-extern void func_80060E88(void);
-extern void func_80060EC8(void);
-extern void func_80060EF8(void);
-extern void func_80060F38(void);
+extern void GbText_Decode(void);
+extern void GbText_DecodeTrainerName(void);
+extern void GbText_EncodeString(void);
+extern void GbText_EncodeTrainerName(void);
+extern void GbText_DecodeName(void);
+extern void GbText_DecodeTrainerName10(void);
+extern void GbText_EncodeName(void);
+extern void GbText_DecodeName8(void);
+extern void GbText_EncodeBoxName(void);
 extern void func_80060F68(void);
-extern void func_80060F88(void);
-extern void func_80060F90(void);
-extern void func_80060F98(void);
-extern void func_80060FF8(void);
-extern void func_80061124(void);
-extern void func_80061248(void);
-extern void func_800612B8(void);
-extern void func_8006136C(void);
-extern void func_800613F8(void);
-extern void func_800614EC(void);
-extern void func_800615D0(void);
-extern void func_8006162C(void);
-extern void func_800616BC(void);
+extern void GbData_GetDefaultFriendship(void);
+extern void GbData_GetDefaultPokerus(void);
+extern void GbData_ConvertCatchRateToItem(void);
+extern void GbMon_UnpackGen1Box(void);
+extern void GbMon_UnpackGen2Box(void);
+extern void Pokemon_UnpackSaveRecord(void);
+extern void GbMon_UnpackGen1Party(void);
+extern void GbMon_UnpackGen2Party(void);
+extern void GbMon_PackGen1Box(void);
+extern void GbMon_PackGen2Box(void);
+extern void Pokemon_PackSaveRecord(void);
+extern void GbMon_PackGen1Party(void);
+extern void GbData_WriteGen2PartyMon(void);
 extern void StatExpSqrt(void);
 extern void Pokemon_GetDVForStat(void);
 extern void Pokemon_CalculateStat(void);
 extern void Pokemon_ClampCurrentStat(void);
-extern void func_800619E8(void);
+extern void Pokemon_RecalcStats(void);
 extern void Pokemon_StatExpForTarget(void);
-extern void func_80061B88(void);
+extern void Pokemon_ExpForLevel(void);
 extern void Pokemon_LevelFromExpWithHint(void);
 extern void Pokemon_LevelFromExp(void);
-extern void func_80061F44(void);
+extern void Pokemon_HealFully(void);
 extern void GbSave_PlayerIdentityMatches(void);
 extern void func_80061FD0(void);
 extern void Species_ToInternalIndex(void);
-extern void func_80062008(void);
-extern void func_80062030(void);
-extern void func_80062054(void);
-extern void func_800620E8(void);
-extern void func_8006218C(void);
+extern void Species_FromInternalIndex(void);
+extern void GbData_ValidateSpeciesId(void);
+extern void Deck_InitializeSaveBackend(void);
+extern void Deck_InitializeBoxBackend(void);
+extern void Deck_Open(void);
 extern void Deck_OpenAndSetName(void);
-extern void func_8006229C(void);
-extern void func_80062304(void);
-extern void func_8006236C(void);
+extern void Deck_CloseAndInvalidate(void);
+extern void Deck_Close(void);
+extern void Deck_SetCursor(void);
 extern void Deck_ReadEntries(void);
 extern void Deck_WriteEntries(void);
-extern void func_800625E0(void);
+extern void Text_CopySpeciesName(void);
 extern void GbMail_ImportRecord(void);
-extern void func_8006276C(void);
+extern void GbMail_ExportRecord(void);
 extern void func_800627F0(void);
 extern void func_800627FC(void);
 extern void Pokemon_ValidateSpeciesForGbPort(void);
 extern void Pokemon_ValidateMovesForGbPort(void);
-extern void func_80062978(void);
-extern void func_80062BD4(void);
+extern void Pokemon_FixLevelAndStats(void);
+extern void Pokemon_SanitizeImported(void);
 extern void func_80062C18(void);
-extern void func_80062C24(void);
-extern void func_80062C30(void);
-extern void func_80062CE0(void);
-extern void func_80062D20(void);
-extern void func_80062D5C(void);
-extern void func_80062D98(void);
-extern void func_80062DD4(void);
-extern void func_80062E10(void);
+extern void GbText_IsValid(void);
+extern void GbMail_SetNationalityForLanguage(void);
+extern void Move_GetName(void);
+extern void Move_GetEffect(void);
+extern void Move_GetPower(void);
+extern void Move_GetType(void);
+extern void Move_GetAccuracy(void);
+extern void Move_GetBasePp(void);
 extern void func_80062E4C(void);
-extern void func_80062EB0(void);
-extern void func_80062F2C(void);
+extern void Move_GetMaxPp(void);
+extern void Move_GetEffectChance(void);
 extern void func_80062F68(void);
 extern void func_80062F98(void);
 extern void func_80063014(void);
@@ -49658,213 +49896,213 @@ extern void func_80063044(void);
 extern void func_800630C0(void);
 extern void Type_IdToChartIndex(void);
 extern void Type_ChartIndexToId(void);
-extern void func_80063270(void);
-extern void func_800632CC(void);
-extern void func_80063454(void);
+extern void Type_GetName(void);
+extern void Type_ApplyEffectiveness(void);
+extern void Type_GetEffectiveness(void);
 extern void func_80063550(void);
-extern void func_800635E0(void);
-extern void func_80063620(void);
-extern void func_80063660(void);
-extern void func_80063690(void);
-extern void func_800636C0(void);
-extern void func_80063754(void);
+extern void Item_GetName(void);
+extern void Item_GetGen1Name(void);
+extern void Item_GetEffect(void);
+extern void Item_GetEffectParam(void);
+extern void Item_BoostsType(void);
+extern void Item_IsMail(void);
 extern void func_8006378C(void);
-extern void func_800637C0(void);
-extern void func_80063804(void);
+extern void Pokemon_GetJohtoDexNumber(void);
+extern void Pokemon_GetSpeciesByJohtoDexNumber(void);
 extern void Pokemon_GetBaseStat(void);
-extern void func_8006397C(void);
-extern void func_800639C0(void);
-extern void func_80063A04(void);
-extern void func_80063A48(void);
+extern void Pokemon_GetType1(void);
+extern void Pokemon_GetType2(void);
+extern void Pokemon_GetGrowthRate(void);
+extern void Pokemon_GetEggGroups(void);
 extern void Pokemon_FindEvolutionMethod(void);
-extern void func_80063B7C(void);
-extern void func_80063BB8(void);
-extern void func_80063BF4(void);
-extern void func_80063C90(void);
-extern void func_80063CC4(void);
+extern void Pokemon_GetPreEvolution(void);
+extern void Pokemon_GetEvolutions(void);
+extern void Pokemon_CanLearnGen2Machine(void);
+extern void Pokemon_CanLearnGen2MachineMove(void);
+extern void Pokemon_CheckGen1MachineTable(void);
 extern void Pokemon_CanLearnGen1Machine(void);
 extern void func_80063EE4(void);
-extern void func_80063F18(void);
-extern void func_80063F4C(void);
-extern void func_80064070(void);
-extern void func_800640B4(void);
+extern void Pokemon_CanLearnMoveByGen1Machine(void);
+extern void Pokemon_FindLevelUpMoveLevel(void);
+extern void Pokemon_CanLearnByLevelAnyVersion(void);
+extern void Pokemon_CanLearnByLevelGoldSilver(void);
 extern void Pokemon_GetMoveLearnLevelForVersion(void);
 extern void Pokemon_IsSmeargleMoveAllowed(void);
 extern void func_80064248(void);
-extern void func_800643CC(void);
-extern void func_80064404(void);
-extern void func_8006443C(void);
+extern void Pokemon_IsMoveLegal(void);
+extern void Pokemon_IsMoveLegalGoldSilver(void);
+extern void Pokemon_IsMoveLegalAnyVersion(void);
 extern void func_80064474(void);
-extern void func_80064520(void);
-extern void func_8006456C(void);
-extern void func_80064590(void);
-extern void func_8006461C(void);
+extern void Unown_GetLetter(void);
+extern void Pokemon_IsShinyDvs(void);
+extern void HpBar_GetColorClass(void);
+extern void Pokemon_GetPokerusState(void);
 extern void func_80064650(void);
-extern void func_800646C8(void);
-extern void func_80064700(void);
+extern void Pokemon_GetStatusText(void);
+extern void Unown_GetDisplaySpecies(void);
 extern void Pokemon_GetDisplaySpecies(void);
-extern void func_800647C8(void);
-extern void func_80064800(void);
-extern void func_8006483C(void);
+extern void Pokemon_GetSpeciesName(void);
+extern void Pokemon_GetLearnset(void);
+extern void Pokemon_GetEggHatchCategory(void);
 extern void func_800648A0(void);
 extern void func_800648B8(void);
 extern void func_80064940(void);
 extern void func_80064980(void);
-extern void func_800649E0(void);
-extern void func_80064A10(void);
-extern void func_80064A7C(void);
-extern void func_80064AC8(void);
-extern void func_80064B84(void);
-extern void func_80064C20(void);
-extern void func_80064C88(void);
-extern void func_80064C94(void);
+extern void RoomDecor_ClearSpriteList(void);
+extern void RoomDecor_AddSprite(void);
+extern void RoomDecor_GetSpriteTileOffset(void);
+extern void RoomDecor_SortSpritesByClass(void);
+extern void RoomDecor_AssignSpriteTileOffsets(void);
+extern void Game_CheckRomSignature(void);
+extern void GbSave_GetActivePort(void);
+extern void GbSave_SetActivePort(void);
 extern void func_80064CB8(void);
 extern void func_80064CC4(void);
 extern void func_80064CD0(void);
 extern void func_80064CDC(void);
 extern void Fragment_LoadAndCall(void);
-extern void func_80064D28(void);
+extern void Game_ReadInputs(void);
 extern void Game_ShutdownAndLoadFragment(void);
 extern void func_80064DF4(void);
 extern void Game_SetState(void);
 extern void Game_GetState(void);
-extern void func_80064E38(void);
+extern void Game_GetPreviousState(void);
 extern void Game_State11_Options(void);
 extern void Game_ThreadInit(void);
-extern void func_80064F54(void);
+extern void Game_InitSavesOnce(void);
 extern void Game_Thread(void);
 extern void func_80065210(void);
-extern void func_80065220(void);
-extern void func_800657B0(void);
-extern void func_80065814(void);
-extern void func_80065974(void);
-extern void func_80065A18(void);
+extern void Title_RunSceneCommand(void);
+extern void Game_RunTitleScreen(void);
+extern void Title_RunDemoBattle(void);
+extern void Title_RunAttractDemo(void);
+extern void Game_State01_TitleLoop(void);
 extern void Game_State17_Boot(void);
 extern void Game_State02_Run(void);
-extern void func_80065D90(void);
-extern void func_80065D9C(void);
-extern void func_80065F50(void);
-extern void func_800661F0(void);
-extern void func_800666F0(void);
+extern void StadiumSelect_SetLastDestination(void);
+extern void Game_State03_StadiumSelect(void);
+extern void Game_State04_GbTower(void);
+extern void Game_State06_Academy(void);
+extern void Game_State07_MyRoom(void);
 extern void Game_State12_Nop(void);
 extern void func_800668D0(void);
 extern void func_80066924(void);
 extern void func_8006694C(void);
-extern void func_800669C4(void);
-extern void func_80066D24(void);
-extern void func_80067300(void);
-extern void func_80067454(void);
-extern void func_800675A0(void);
-extern void func_800675F8(void);
+extern void Stadium_RunCupSelect(void);
+extern void Game_State08_Stadium(void);
+extern void GymLeaderCastle_RunClearScene(void);
+extern void MoveRelearner_InitPartySelection(void);
+extern void MoveRelearner_BuildSceneArgs(void);
+extern void GymLeaderCastle_RunMoveRelearner(void);
 extern void func_80067800(void);
 extern void func_800678CC(void);
 extern void func_80067930(void);
 extern void func_80067AE0(void);
 extern void func_80067B48(void);
-extern void func_80067B8C(void);
+extern void Game_State09_GymLeaderCastle(void);
 extern void func_80068390(void);
 extern void func_80068464(void);
-extern void func_800684F0(void);
+extern void Game_State13_EventBattle(void);
 extern void func_80068A50(void);
 extern void func_80068AB0(void);
 extern void func_80068B78(void);
-extern void func_80068CBC(void);
-extern void func_80068E14(void);
-extern void func_80069370(void);
-extern void func_80069750(void);
-extern void func_800697B8(void);
-extern void func_80069868(void);
-extern void func_80069900(void);
+extern void FreeBattle_RunRules(void);
+extern void Game_State16_FreeBattle(void);
+extern void Game_State14_BattleNow(void);
+extern void Game_CheckBootCodeForState(void);
+extern void Game_RunEnding(void);
+extern void Game_RunPrizeAward(void);
+extern void Game_State15_Run(void);
 extern void func_80069E10(void);
 extern void func_80069E10_padding(void);
 extern void func_80069E10_padding2(void);
 extern void func_80069E10_padding3(void);
 extern void func_80069E10_padding4(void);
 extern void Game_State18_Run(void);
-extern void func_80069E80(void);
+extern void MysteryGift_Run(void);
 extern void func_80069F20(void);
 extern void BattleScene_ResetParticipantModelFlags(void);
 extern void func_8006A160(void);
-extern void func_8006A180(void);
+extern void BattleSetup_ResetTeamEntry(void);
 extern void func_8006A1FC(void);
-extern void func_8006A278(void);
+extern void BattleSetup_CreateEventBattleBlock(void);
 extern void func_8006A2EC(void);
 extern void func_8006A2F8(void);
 extern void func_8006A328(void);
-extern void func_8006A35C(void);
-extern void func_8006A388(void);
-extern void func_8006A3B8(void);
-extern void func_8006A3E0(void);
-extern void func_8006A400(void);
-extern void func_8006A424(void);
-extern void func_8006A444(void);
-extern void func_8006A48C(void);
-extern void func_8006A4AC(void);
+extern void BattleSetup_TestFlags(void);
+extern void BattleSetup_IsRound2(void);
+extern void BattleSetup_SetModeCode(void);
+extern void BattleSetup_GetModeCode(void);
+extern void BattleSetup_SetRoom(void);
+extern void BattleSetup_GetRoom(void);
+extern void BattleSetup_SetRules(void);
+extern void BattleSetup_GetRules(void);
+extern void BattleSetup_SetCustomRules(void);
 extern void func_8006A51C(void);
 extern void func_8006A5AC(void);
-extern void func_8006A600(void);
-extern void func_8006A73C(void);
+extern void BattleSetup_GetRulesForRoom(void);
+extern void BattleSetup_GetTrainerSetForRoom(void);
 extern void func_8006AB68(void);
-extern void func_8006AB8C(void);
+extern void BattleSetup_SetTrainerSet(void);
 extern void func_8006ABD8(void);
 extern void func_8006AC28(void);
-extern void func_8006AC4C(void);
-extern void func_8006AC70(void);
-extern void func_8006AC90(void);
-extern void func_8006ACCC(void);
-extern void func_8006ACF0(void);
-extern void func_8006AD10(void);
-extern void func_8006AE90(void);
-extern void func_8006AEB4(void);
-extern void func_8006AED4(void);
+extern void BattleSetup_SetBattleIndex(void);
+extern void BattleSetup_GetBattleIndex(void);
+extern void BattleSetup_IsFinalBattle(void);
+extern void BattleSetup_SetBattleCount(void);
+extern void BattleSetup_GetBattleCount(void);
+extern void BattleSetup_GetStageForRoom(void);
+extern void BattleSetup_SetStage(void);
+extern void BattleSetup_GetStage(void);
+extern void BattleSetup_SetSideComHeader(void);
 extern void func_8006AF28(void);
 extern void func_8006AF84(void);
-extern void func_8006AF94(void);
-extern void func_8006AFB4(void);
+extern void BattleSetup_GetTrainerSet(void);
+extern void BattleSetup_IsAcademyTrainerSet(void);
 extern void func_8006AFE4(void);
 extern void func_8006B07C(void);
-extern void func_8006B0B8(void);
-extern void func_8006B428(void);
+extern void BattleSetup_ApplyPrepTeams(void);
+extern void BattleSetup_LoadTeamEntrySides(void);
 extern void func_8006B790(void);
 extern void func_8006B7B4(void);
 extern void func_8006B7D8(void);
-extern void func_8006B7FC(void);
-extern void func_8006B854(void);
-extern void func_8006B928(void);
+extern void BattleSetup_GetModeForTeamGroup(void);
+extern void BattleSetup_GetTeamGroupForMode(void);
+extern void BattleSetup_BuildTeamEntryArgs(void);
 extern void func_8006BA74(void);
-extern void func_8006BAC4(void);
-extern void func_8006BF78(void);
+extern void BattleSetup_BuildOrderSelectArgs(void);
+extern void BattleSetup_BuildPrepArgs(void);
 extern void func_8006C58C(void);
 extern void func_8006C5AC(void);
 extern void func_8006C644(void);
-extern void func_8006C664(void);
-extern void func_8006C714(void);
-extern void func_8006C9C0(void);
-extern void func_8006C9F4(void);
+extern void BattleSetup_BuildBattleArgs(void);
+extern void BattleSetup_CreateDemoSceneArgs(void);
+extern void BattleSetup_FreeDemoSceneArgs(void);
+extern void BattleSetup_AllocEventBattleSides(void);
 extern void func_8006CA34(void);
-extern void func_8006CA54(void);
+extern void BattleSetup_CreateCupSelectArgs(void);
 extern void func_8006CAC0(void);
-extern void func_8006CAE0(void);
+extern void BattleSetup_CreateGymLeaderCastleArgs(void);
 extern void func_8006CB80(void);
-extern void func_8006CBA0(void);
-extern void func_8006CBB8(void);
+extern void BattleSetup_IsLastBattleIndex(void);
+extern void BattleSetup_GetCastleRegion(void);
 extern void func_8006CBFC(void);
 extern void func_8006CC0C(void);
-extern void func_8006CC18(void);
-extern void func_8006CDA0(void);
-extern void func_8006CEE8(void);
-extern void func_8006CF70(void);
-extern void func_8006D068(void);
-extern void func_8006D1A0(void);
+extern void BattleSetup_SaveSuspendData(void);
+extern void BattleSetup_RestoreSuspendData(void);
+extern void BattleSetup_GetModeNameTextId(void);
+extern void BattleSetup_GetRoomNameTextId(void);
+extern void BattleSetup_FormatSuspendLabel(void);
+extern void FlagGroup_GetHalfwordPtr(void);
 extern void func_8006D240(void);
 extern void func_8006D268(void);
-extern void func_8006D2C0(void);
+extern void FrameCounter_Update(void);
 extern void func_8006D424(void);
 extern void func_8006D430(void);
 extern void func_8006D438(void);
-extern void func_8006D440(void);
+extern void Game_State05_Run(void);
 extern void Game_State19_Run(void);
-extern void func_8006DC50(void);
+extern void Model_GetAnimVertexOffset(void);
 extern void func_8006DC78(void);
 extern void Math_FAbs(void);
 extern void func_8006DCB8(void);
@@ -49873,117 +50111,117 @@ extern void func_8006DCB8_padding2(void);
 extern void Model_GetVertexClass(void);
 extern void Model_GetVertexThreshold(void);
 extern void func_8006DDE8(void);
-extern void func_8006DE08(void);
+extern void Model_GetVertexBlendWeightIndex(void);
 extern void func_8006DE34(void);
 extern void func_8006DE54(void);
-extern void func_8006DE74(void);
+extern void Model_GetVertexMatrixIndex(void);
 extern void func_8006DE94(void);
-extern void func_8006DE9C(void);
-extern void func_8006DEBC(void);
-extern void func_8006E1C8(void);
-extern void func_8006E2D0(void);
-extern void func_8006E2F8(void);
-extern void func_8006E7DC(void);
-extern void func_8006E858(void);
-extern void func_8006E944(void);
-extern void func_8006EA18(void);
+extern void Model_GetVertexHeightMode(void);
+extern void Model_BuildVertexRuntimeData(void);
+extern void Model_Initialize(void);
+extern void Model_RebuildVertexData(void);
+extern void Model_ComputeVertexNormals(void);
+extern void Model_TransformVertexPosition(void);
+extern void Model_BlendVertexPosition(void);
+extern void Model_AccumulateVertexOffset(void);
+extern void Model_InitializeVertexPositions(void);
 extern void Model_CopyPositionBuffer(void);
 extern void func_8006EB14_padding(void);
-extern void func_8006EB54(void);
-extern void func_8006ED10(void);
-extern void func_8006EF04(void);
-extern void func_8006EFF0(void);
-extern void func_8006F0A8(void);
-extern void func_8006F23C(void);
-extern void func_8006F438(void);
-extern void func_8006F548(void);
-extern void func_8006F658(void);
+extern void Model_UpdateAnchoredVertexPositions(void);
+extern void Model_UpdateAnchoredVertexPositionsWeighted(void);
+extern void Model_GetVertexBaseDistance(void);
+extern void Model_ApplyLinkSpring(void);
+extern void Model_ApplyLinkSpringWithOffset(void);
+extern void Model_BuildTransformCommands(void);
+extern void Model_ApplyVertexLinks(void);
+extern void Model_ApplyVertexLinksWithOffset(void);
+extern void Model_OffsetVertexHeights(void);
 extern void Model_OffsetVertexHeightsByClass(void);
-extern void func_8006F83C(void);
-extern void func_8006F9B0(void);
-extern void func_8006FBC4(void);
-extern void func_8006FF80(void);
+extern void Model_OffsetVertexHeightsByClassXYZ(void);
+extern void Model_ApplyVertexOffsets(void);
+extern void Model_UpdateVertexPositions(void);
+extern void Model_WriteVtxBuffer(void);
 extern void Model_Draw(void);
 extern void ModelRenderer_GetObjectType(void);
-extern void func_8007074C(void);
-extern void func_800707D0(void);
+extern void ModelRenderer_ResetModelState(void);
+extern void ModelRenderer_AdvanceFrame(void);
 extern void func_80070860(void);
-extern void func_8007087C(void);
-extern void func_80070974(void);
-extern void func_80070A4C(void);
+extern void ModelRenderer_UpdateModel(void);
+extern void ModelRenderer_Draw(void);
+extern void ModelRenderer_SetupSlotColors(void);
 extern void Math_AbsF32(void);
 extern void Vec3f_CrossProductComponents(void);
-extern void func_80070C14(void);
-extern void func_80070C68(void);
-extern void func_80070DEC(void);
-extern void func_80070F30(void);
-extern void func_80070FDC(void);
-extern void func_80071068(void);
+extern void Math_NormalizeXYZ(void);
+extern void Mtx_BuildTranslatedDirectionRotation(void);
+extern void MtxF_TransposeRotation(void);
+extern void MtxF_GetScale(void);
+extern void Model_StripMatrixRotation(void);
+extern void Model_ApplyCameraBillboard(void);
 extern void Gfx_SetCombineMode(void);
 extern void func_800711A8(void);
 extern void func_800711B0(void);
 extern void func_800711B8(void);
 extern void func_800711EC(void);
-extern void func_80071210(void);
-extern void func_80071230(void);
-extern void func_80071250(void);
+extern void Rules_AllowsDuplicateSpecies(void);
+extern void Rules_AllowsDuplicateItems(void);
+extern void Rules_IsChallengeCup(void);
 extern void func_8007126C(void);
 extern void func_800712DC(void);
 extern void func_8007131C(void);
 extern void func_800714E8(void);
-extern void func_80071890(void);
-extern void func_800718B8(void);
+extern void Rules_IsLevelSumWithinLimit(void);
+extern void BattleRules_GetPreset(void);
 extern void func_800718E4(void);
 extern void func_80071914(void);
-extern void func_80071940(void);
+extern void ModelLibrary_InitLoadTable(void);
 extern void func_80071984(void);
 extern void func_80071A40(void);
 extern void func_80071AA0(void);
 extern void func_80071ADC(void);
 extern void func_80071B20(void);
 extern void func_80071B58(void);
-extern void func_80071BB8(void);
-extern void func_80071CA0(void);
-extern void func_80071CD0(void);
+extern void Party_FromPresetRoster(void);
+extern void Math_Modf(void);
+extern void BitArray_Test(void);
 extern void func_80071D14(void);
 extern void func_80071D98(void);
 extern void func_80071DD8(void);
-extern void func_80071E48(void);
+extern void Pokemon_FromPresetRecord(void);
 extern void Minigame_ProcessPlayerEvents(void);
 extern void Minigame_UpdateControllerState(void);
-extern void func_800720A8(void);
+extern void Minigame_ResetRecord(void);
 extern void Minigame_SetPlayerMask(void);
 extern void Minigame_ResetPlayerSubstate(void);
-extern void func_80072184(void);
+extern void Minigame_InitSessionState(void);
 extern void Minigame_SetModeDefaults(void);
 extern void Minigame_MapControllerButtons(void);
-extern void func_80072264(void);
+extern void Minigame_SetupTiebreakerQuizConfig(void);
 extern void Minigame_UpdatePlayerCounters(void);
 extern void func_800723FC(void);
-extern void func_80072650(void);
+extern void Minigame_SetupQuizConfig(void);
 extern void func_80072738_padding(void);
 extern void Minigame_ProcessInput(void);
 extern void Minigame_ResetControllerPoll(void);
 extern void Minigame_ResetRoundPlayers(void);
-extern void func_800727D4(void);
+extern void Game_State10_MiniGames(void);
 extern void func_80073080(void);
 extern void func_800730BC(void);
 extern void func_80073208(void);
 extern void func_80073394(void);
-extern void func_80073420(void);
-extern void func_80073450(void);
-extern void func_80073480(void);
+extern void Species_GetByNameRank(void);
+extern void Species_GetNameRank(void);
+extern void NameOrder_SpeciesAtRankWithoutEgg(void);
 extern void func_800734CC(void);
-extern void func_80073510(void);
-extern void func_80073540(void);
-extern void func_80073570(void);
-extern void func_800735A0(void);
-extern void func_800735D0(void);
-extern void func_80073600(void);
+extern void Move_GetByNameRank(void);
+extern void Move_GetNameRank(void);
+extern void Item_GetByNameRank(void);
+extern void Item_GetNameRank(void);
+extern void Item_GetByAlternateRank(void);
+extern void Item_GetAlternateRank(void);
 extern void func_80073600_padding(void);
-extern void func_80073638(void);
-extern void func_80073828(void);
-extern void func_800739EC(void);
+extern void Text_BuildSortKey(void);
+extern void Text_CompareNamesForSort(void);
+extern void Text_EucToShiftJis(void);
 extern void guScale(void);
 extern void guScaleF(void);
 extern void osFlashSectorErase(void);
@@ -51042,258 +51280,258 @@ extern void func_82102CE4(void);
 extern void func_82102D10(void);
 extern void func_82102D34(void);
 extern void func_82102DB8(void);
-extern void func_82200020(void);
-extern void func_822000F0(void);
-extern void func_82200184(void);
-extern void func_82200374(void);
-extern void func_822003EC(void);
-extern void func_82200600(void);
-extern void func_82200694(void);
-extern void func_822006CC(void);
-extern void func_822007D8(void);
-extern void func_82200918(void);
-extern void func_82200C3C(void);
-extern void func_82200C60(void);
-extern void func_82200CB4(void);
-extern void func_82200CEC(void);
-extern void func_82200D28(void);
-extern void func_82200D8C(void);
-extern void func_82200E04(void);
-extern void func_822011AC(void);
-extern void func_82201460(void);
-extern void func_822014D8(void);
-extern void func_822014FC(void);
-extern void func_82201518(void);
-extern void func_8220158C(void);
-extern void func_822015B4(void);
-extern void Fragment17_ResetAnimationEntries(void);
-extern void func_822017B0(void);
-extern void func_82201834(void);
-extern void func_82201960(void);
-extern void func_82201AE0(void);
-extern void func_82201B70(void);
-extern void func_82201C14(void);
-extern void func_82201C70(void);
-extern void func_82201D08(void);
-extern void func_82201D30(void);
-extern void func_82201EB4(void);
-extern void func_82201FBC(void);
-extern void func_822023D8(void);
-extern void func_82202534(void);
-extern void func_82202628(void);
-extern void func_8220268C(void);
-extern void func_82202718(void);
-extern void func_82202A84(void);
-extern void func_82202B80(void);
-extern void func_82202BE4(void);
-extern void func_82202E0C(void);
-extern void func_82202FC8(void);
-extern void func_822030BC(void);
-extern void func_822031D0(void);
-extern void func_82203210(void);
-extern void func_8220336C(void);
-extern void func_822033BC(void);
-extern void func_822037E4(void);
-extern void func_822039C8(void);
-extern void func_82203A84(void);
-extern void func_82203A98(void);
-extern void func_82203B3C(void);
-extern void func_82203B98(void);
-extern void func_82203BD8(void);
-extern void func_82203E40(void);
-extern void func_82203E70(void);
-extern void func_8220402C(void);
-extern void func_822040A0(void);
-extern void func_82204148(void);
-extern void func_82204430(void);
-extern void func_82204444(void);
-extern void func_82204488(void);
-extern void func_82204494(void);
-extern void func_82204744(void);
-extern void func_82204780(void);
-extern void func_822047BC(void);
-extern void func_82204804(void);
-extern void func_8220510C(void);
-extern void func_822056C0(void);
-extern void func_82205A14(void);
-extern void func_82205A48(void);
-extern void func_82205A8C(void);
-extern void Fragment17_OptionColorCallback(void);
-extern void func_82205C14(void);
-extern void func_82205CE8(void);
-extern void func_82205D78(void);
-extern void func_82205E04(void);
-extern void func_82205F2C(void);
-extern void func_82206124(void);
-extern void func_822061A8(void);
-extern void func_82206304(void);
-extern void func_82206400(void);
-extern void func_822064DC(void);
-extern void func_822067C4(void);
-extern void func_82206804(void);
-extern void func_82206854(void);
-extern void Fragment17_InitFadeState(void);
-extern void func_82206950(void);
-extern void func_822069A4(void);
-extern void func_82206A2C(void);
-extern void func_82206B64(void);
-extern void func_82206BA4(void);
-extern void func_82206EB8(void);
-extern void func_82206FBC(void);
-extern void func_822071E8(void);
-extern void func_822072D0(void);
-extern void func_82207414(void);
-extern void func_822075D0(void);
-extern void func_82207714(void);
-extern void func_8220792C(void);
-extern void func_822083C4(void);
-extern void func_82208518(void);
-extern void func_822085EC(void);
-extern void func_82208678(void);
-extern void func_822088FC(void);
-extern void func_82208954(void);
-extern void func_822089C0(void);
-extern void func_82208A1C(void);
-extern void func_82208DCC(void);
-extern void func_82208EB0(void);
-extern void func_82209000(void);
-extern void func_822091E0(void);
-extern void func_822091F0(void);
-extern void func_82209360(void);
-extern void func_822094C4(void);
-extern void func_8220980C(void);
-extern void func_82209974(void);
-extern void func_82209BA4(void);
-extern void func_82209E90(void);
-extern void func_82209EA8(void);
-extern void func_82209F50(void);
-extern void func_8220A098(void);
-extern void func_8220A154(void);
-extern void func_8220A1C4(void);
-extern void func_8220A5BC(void);
-extern void func_8220A608(void);
-extern void func_8220AA08(void);
-extern void func_8220AA54(void);
-extern void func_8220AC38(void);
-extern void func_8220AC64(void);
-extern void func_8220ACF4(void);
-extern void func_8220AD04(void);
-extern void func_8220AD10(void);
-extern void func_8220AD1C(void);
-extern void func_8220AD38(void);
-extern void func_8220AD70(void);
-extern void func_8220ADA8(void);
-extern void func_8220ADE0(void);
-extern void func_8220AE10(void);
-extern void func_8220AE30(void);
-extern void func_8220B248(void);
-extern void func_8220B478(void);
-extern void func_8220B770(void);
-extern void func_8220B7A0(void);
-extern void func_8220B850(void);
-extern void func_8220B900(void);
-extern void func_8220B930(void);
-extern void func_8220B984(void);
-extern void func_8220BC40(void);
-extern void func_8220BC7C(void);
-extern void func_8220BD00(void);
-extern void func_8220BD90(void);
-extern void func_8220BDAC(void);
-extern void func_8220BE84(void);
-extern void func_8220BE94(void);
-extern void func_8220BF68(void);
-extern void func_8220C030(void);
-extern void func_8220C08C(void);
-extern void func_8220C1C4(void);
-extern void func_8220C340(void);
-extern void func_8220C42C(void);
-extern void func_8220C470(void);
-extern void func_8220C6C4(void);
-extern void func_8220CB34(void);
-extern void func_8220CE10(void);
-extern void func_8220CF9C(void);
-extern void func_8220D3C4(void);
-extern void func_8220D560(void);
-extern void func_8220D630(void);
-extern void func_8220D670(void);
-extern void func_8220D67C(void);
-extern void func_8220D6AC(void);
-extern void func_82300020(void);
-extern void func_8230009C(void);
-extern void func_823000E8(void);
-extern void func_823000F8(void);
-extern void func_8230010C(void);
-extern void func_82300368(void);
-extern void func_823003B4(void);
-extern void func_823008CC(void);
-extern void func_8230099C(void);
-extern void func_82300A78(void);
-extern void func_82300AB4(void);
-extern void func_82300AD4(void);
-extern void func_82300AF8(void);
-extern void func_82300F00(void);
-extern void func_82300F1C(void);
-extern void func_82300F34(void);
-extern void func_82300F4C(void);
-extern void func_82300F6C(void);
-extern void func_82301088(void);
-extern void func_823010B0(void);
-extern void func_823010EC(void);
-extern void func_82301140(void);
-extern void func_8230125C(void);
-extern void func_82301428(void);
-extern void func_82301434(void);
-extern void func_82301494(void);
-extern void func_823014EC(void);
-extern void func_823015B0(void);
-extern void func_82301638(void);
-extern void func_823016B4(void);
-extern void func_82301814(void);
-extern void func_82301964(void);
-extern void func_823019F4(void);
-extern void func_82301B2C(void);
-extern void func_82301C80(void);
-extern void func_82301D78(void);
-extern void func_82301DA0(void);
-extern void func_82301EF0(void);
-extern void func_823020EC(void);
-extern void func_82302258(void);
-extern void func_82302320(void);
-extern void func_82302B44(void);
-extern void func_82302B8C(void);
-extern void func_82302D2C(void);
-extern void func_82303038(void);
-extern void func_823030A4(void);
-extern void func_823030C4(void);
-extern void func_82303308(void);
-extern void func_82303488(void);
-extern void func_82303508(void);
-extern void func_8230362C(void);
-extern void func_82303A04(void);
-extern void func_82303B5C(void);
-extern void func_82303B94(void);
-extern void func_82303D60(void);
-extern void func_82303D84(void);
-extern void func_82303E14(void);
-extern void func_82304260(void);
-extern void func_823043D8(void);
-extern void func_82304520(void);
-extern void func_82304608(void);
-extern void func_823049A8(void);
-extern void func_82304C88(void);
-extern void func_82304F5C(void);
-extern void func_823052FC(void);
-extern void func_823053A8(void);
-extern void func_823055DC(void);
-extern void func_8230570C(void);
-extern void func_8230583C(void);
-extern void func_82305914(void);
-extern void func_82305988(void);
-extern void func_823059D4(void);
-extern void func_823059F0(void);
-extern void func_82305A0C(void);
-extern void func_82305A28(void);
-extern void func_82305A4C(void);
+extern void AreaSelect_MaikoSlideNodeCb(void);
+extern void AreaSelect_MaikoFaceAnimNodeCb(void);
+extern void AreaSelect_InitContext(void);
+extern void AreaSelect_GetExitCode(void);
+extern void AreaSelect_Main(void);
+extern void AreaSelect_GetGen1GlowColor(void);
+extern void AreaSelect_FindFreeGbParticleSlot(void);
+extern void AreaSelect_InitGbParticle(void);
+extern void AreaSelect_UpdateGbParticles(void);
+extern void AreaSelect_DrawGbParticles(void);
+extern void AreaSelect_ClearGbParticles(void);
+extern void AreaSelect_AreGbParticlesFinished(void);
+extern void AreaSelect_InitGbGlowSystem(void);
+extern void AreaSelect_IsGen1GameId(void);
+extern void AreaSelect_StartGbIdleGlow(void);
+extern void AreaSelect_StartGbBurstGlow(void);
+extern void AreaSelect_UpdateGbGlow(void);
+extern void AreaSelect_DrawGbGlowHalo(void);
+extern void AreaSelect_DrawGbGlowEffect(void);
+extern void AreaSelect_ResetBgClipRect(void);
+extern void AreaSelect_SetBgClipRect(void);
+extern void AreaSelect_GetGbPortStatus(void);
+extern void AreaSelect_IsGbPortVisible(void);
+extern void AreaSelect_ScanGbPorts(void);
+extern void AreaSelect_ResetPortAnims(void);
+extern void AreaSelect_UpdatePortAnimIdle(void);
+extern void AreaSelect_StartCartArcAnim(void);
+extern void AreaSelect_UpdateCartArcAnim(void);
+extern void AreaSelect_UpdatePortAnimBob(void);
+extern void AreaSelect_UpdateAllPortAnims(void);
+extern void AreaSelect_AreAllPortAnimsDone(void);
+extern void AreaSelect_InitWindowMorph(void);
+extern void AreaSelect_StartWindowMorph(void);
+extern void AreaSelect_UpdateWindowMorph(void);
+extern void AreaSelect_N64ConsoleNodeCb(void);
+extern void AreaSelect_DrawControllerCord(void);
+extern void AreaSelect_ControllerNodeCb(void);
+extern void AreaSelect_ControllerShadowNodeCb(void);
+extern void AreaSelect_GetLeftCartSpriteIdx(void);
+extern void AreaSelect_GetCartSpriteIdx(void);
+extern void AreaSelect_GbCartridgeNodeCb(void);
+extern void AreaSelect_ControllerPlugNodeCb(void);
+extern void AreaSelect_AButtonPromptNodeCb(void);
+extern void AreaSelect_MessageWindowNodeCb(void);
+extern void AreaSelect_MessageTextNodeCb(void);
+extern void AreaSelect_TrainerNameNodeCb(void);
+extern void AreaSelect_TrainerIdNodeCb(void);
+extern void AreaSelect_PortErrorNodeCb(void);
+extern void AreaSelect_Gen1WarpLabelNodeCb(void);
+extern void AreaSelect_SetFontGroupYellowEnv(void);
+extern void AreaSelect_InitGbCheckScreen(void);
+extern void AreaSelect_DrawPortErrorTexts(void);
+extern void AreaSelect_DrawGbCheckFrame(void);
+extern void AreaSelect_InitGbCheckIntro(void);
+extern void AreaSelect_UpdateGbCheckIntro(void);
+extern void AreaSelect_PollGbCheckInput(void);
+extern void AreaSelect_StartGbCheckExit(void);
+extern void AreaSelect_UpdateGbCheckExit(void);
+extern void AreaSelect_StartGbCheckCancel(void);
+extern void AreaSelect_StepGbCheckState(void);
+extern void AreaSelect_RunGbCheckLoop(void);
+extern void AreaSelect_InitMessageWindowAnim(void);
+extern void AreaSelect_UpdateMessageWindowAnim(void);
+extern void AreaSelect_SetMessageWindowAnimMode(void);
+extern void AreaSelect_DrawMessageAndSubmenu(void);
+extern void AreaSelect_ResetMobileFlashState(void);
+extern void AreaSelect_UpdateMobileFlash(void);
+extern void AreaSelect_StartMobileFlash(void);
+extern void AreaSelect_CalcStripHeight(void);
+extern void AreaSelect_DivCeil(void);
+extern void AreaSelect_RenderGateTexture(void);
+extern void AreaSelect_DrawGatePortal(void);
+extern void AreaSelect_DrawGateShutter(void);
+extern void AreaSelect_TitleTextNodeCb(void);
+extern void AreaSelect_RoundToggleIconNodeCb(void);
+extern void AreaSelect_RoundToggleTextNodeCb(void);
+extern void AreaSelect_OptionTextColorCb(void);
+extern void AreaSelect_MessageWindowSlideCb(void);
+extern void AreaSelect_MessageWindowPanelCb(void);
+extern void AreaSelect_MessageTextCb(void);
+extern void AreaSelect_OptionPanelColorCb(void);
+extern void AreaSelect_GateNodeCb(void);
+extern void AreaSelect_SubmenuPageNodeCb(void);
+extern void AreaSelect_PlayerModeTextNodeCb(void);
+extern void AreaSelect_DifficultyTextNodeCb(void);
+extern void AreaSelect_PlayerModeIconNodeCb(void);
+extern void AreaSelect_DifficultyIconNodeCb(void);
+extern void AreaSelect_MobileIconNodeCb(void);
+extern void AreaSelect_MobileFlashNodeCb(void);
+extern void AreaSelect_InitSceneState(void);
+extern void AreaSelect_InitFadeState(void);
+extern void AreaSelect_StepBackdropFade(void);
+extern void AreaSelect_DrawBackdropFadeOverlay(void);
+extern void AreaSelect_DrawBackdrop(void);
+extern void AreaSelect_CalcTextureStripHeight(void);
+extern void AreaSelect_DrawStrippedTextureQuad(void);
+extern void AreaSelect_SlowkingPartGeoCb(void);
+extern void AreaSelect_SlowkingPartDrawCb(void);
+extern void AreaSelect_MarillPartGeoCb(void);
+extern void AreaSelect_MarillPartDrawCb(void);
+extern void AreaSelect_SentretPartGeoCb(void);
+extern void AreaSelect_SentretPartDrawCb(void);
+extern void AreaSelect_InitMascotSpriteGroups(void);
+extern void AreaSelect_InitScene(void);
+extern void AreaSelect_DrawPromptTextNode(void);
+extern void AreaSelect_DrawScene(void);
+extern void AreaSelect_UpdateFadeIn(void);
+extern void AreaSelect_UpdateBattleNowSubMenu(void);
+extern void AreaSelect_PollSuspendPromptResult(void);
+extern void AreaSelect_TriggerConfirmBurst(void);
+extern void AreaSelect_UpdateExitDelay(void);
+extern void AreaSelect_StepStateMachine(void);
+extern void AreaSelect_RunMainLoop(void);
+extern void AreaSelect_InitCursorModel(void);
+extern void AreaSelect_MoveCursorSelection(void);
+extern void AreaSelect_CalcComplementScale(void);
+extern void AreaSelect_UpdateCursorDropIn(void);
+extern void AreaSelect_UpdateCursorBounceRecover(void);
+extern void AreaSelect_UpdateCursorIdle(void);
+extern void AreaSelect_UpdateCursorMove(void);
+extern void AreaSelect_UpdateCursorConfirmWindUp(void);
+extern void AreaSelect_UpdateCursorConfirmEnter(void);
+extern void AreaSelect_UpdateCursorHidden(void);
+extern void AreaSelect_StepCursorState(void);
+extern void AreaSelect_UpdateCursorShadowTransform(void);
+extern void AreaSelect_UpdateCursorSpriteTransform(void);
+extern void AreaSelect_CursorGeoCb(void);
+extern void AreaSelect_DrawCursorShadowSprite(void);
+extern void AreaSelect_CursorShadowDrawCb(void);
+extern void AreaSelect_DrawCursorSprite(void);
+extern void AreaSelect_CursorSpriteDrawCb(void);
+extern void AreaSelect_InitCursor(void);
+extern void AreaSelect_StartCursorDropIn(void);
+extern void AreaSelect_StartCursorConfirm(void);
+extern void AreaSelect_ClearCursorResult(void);
+extern void AreaSelect_GetCursorResult(void);
+extern void AreaSelect_GetSelectedArea(void);
+extern void AreaSelect_GetCursorPosition(void);
+extern void AreaSelect_SetAreaCursorPosition(void);
+extern void AreaSelect_GetAreaCursorPosition(void);
+extern void AreaSelect_SetAreaCursorOffset(void);
+extern void AreaSelect_GetAreaGateFlag(void);
+extern void AreaSelect_IsCursorIdle(void);
+extern void AreaSelect_InitConfirmBurstParticles(void);
+extern void AreaSelect_UpdateConfirmBurst(void);
+extern void AreaSelect_DrawConfirmBurst(void);
+extern void AreaSelect_InitConfirmBurst(void);
+extern void AreaSelect_StartConfirmBurst(void);
+extern void AreaSelect_StepLandingEffectSlot(void);
+extern void AreaSelect_InitLandingEffectPool(void);
+extern void AreaSelect_UpdateLandingEffects(void);
+extern void AreaSelect_DrawLandingEffects(void);
+extern void AreaSelect_AllocLandingEffectSlot(void);
+extern void AreaSelect_SpawnLandingEffect(void);
+extern void AreaSelect_InitSuspendPanel(void);
+extern void AreaSelect_OpenSuspendPanel(void);
+extern void AreaSelect_UpdateSuspendPanelSlideIn(void);
+extern void AreaSelect_CloseSuspendPanel(void);
+extern void AreaSelect_UpdateSuspendPanelSlideOut(void);
+extern void AreaSelect_InitSuspendPrompt(void);
+extern void AreaSelect_UpdateSuspendPromptOpen(void);
+extern void AreaSelect_UpdateSuspendPromptMenu(void);
+extern void AreaSelect_UpdateSuspendDeleteConfirm(void);
+extern void AreaSelect_UpdateSuspendPrompt(void);
+extern void AreaSelect_GetSuspendPanelColors(void);
+extern void AreaSelect_DrawSuspendPanelBackground(void);
+extern void AreaSelect_DrawSuspendPanelBorder(void);
+extern void AreaSelect_DrawSuspendInnerFrame(void);
+extern void AreaSelect_DrawSuspendPanelInnerFrames(void);
+extern void AreaSelect_DrawSuspendPromptContents(void);
+extern void AreaSelect_DrawSuspendDeleteConfirmContents(void);
+extern void AreaSelect_DrawSuspendPrompt(void);
+extern void AreaSelect_OpenSuspendPrompt(void);
+extern void AreaSelect_GetSuspendPromptResult(void);
+extern void AreaSelect_IsSuspendPromptActive(void);
+extern void AreaSelect_IsSuspendPromptInteractive(void);
+extern void CupSelect_StartBgWipe(void);
+extern void CupSelect_InitBgWipeState(void);
+extern void CupSelect_IsBgWipeIdle(void);
+extern void CupSelect_IsBgWipeComplete(void);
+extern void CupSelect_StepBgWipeGrid(void);
+extern void CupSelect_UpdateBgWipe(void);
+extern void CupSelect_DrawBgWipeGrid(void);
+extern void CupSelect_DrawBgLayer(void);
+extern void CupSelect_StartCupLabelSlideIn(void);
+extern void CupSelect_StartCupLabelSlideOut(void);
+extern void CupSelect_AreCupLabelsHidden(void);
+extern void CupSelect_AreCupLabelsShown(void);
+extern void CupSelect_UpdateCupLabelSlide(void);
+extern void CupSelect_ResetInfoWindow(void);
+extern void CupSelect_OpenInfoWindow(void);
+extern void CupSelect_CloseInfoWindow(void);
+extern void CupSelect_IsInfoWindowClosed(void);
+extern void CupSelect_UpdateInfoWindow(void);
+extern void CupSelect_ClearTrophyGlints(void);
+extern void CupSelect_AllocTrophyGlint(void);
+extern void CupSelect_SpawnTrophyGlint(void);
+extern void CupSelect_DrawGlintSprite(void);
+extern void CupSelect_UpdateAndDrawTrophyGlints(void);
+extern void CupSelect_GetDivisionCursor(void);
+extern void CupSelect_StadiumDetailNodeCallback(void);
+extern void CupSelect_NodeIndexToCupSlot(void);
+extern void CupSelect_CupLabelBarNodeCallback(void);
+extern void CupSelect_RulesButtonNodeCallback(void);
+extern void CupSelect_CupDescTextNodeCallback(void);
+extern void CupSelect_CupNameTextNodeCallback(void);
+extern void CupSelect_CupLevelTextNodeCallback(void);
+extern void CupSelect_CupPreviewImageNodeCallback(void);
+extern void CupSelect_CursorHandNodeCallback(void);
+extern void CupSelect_ClearedTrophyNodeCallback(void);
+extern void CupSelect_ImageWindowFrameNodeCallback(void);
+extern void CupSelect_WindowColorNodeCallback(void);
+extern void CupSelect_DrawWindowInteriorFill(void);
+extern void CupSelect_DescWindowFrameNodeCallback(void);
+extern void CupSelect_CalcUnlockedDivisions(void);
+extern void CupSelect_LoadClearedCupMasks(void);
+extern void CupSelect_InitScreen(void);
+extern void CupSelect_FlushQueuedText(void);
+extern void CupSelect_DrawCupLabelBarStrip(void);
+extern void CupSelect_DrawNineSliceBorder(void);
+extern void CupSelect_DrawFrame(void);
+extern void CupSelect_IsEntryWipeFinished(void);
+extern void CupSelect_HandleCupInput(void);
+extern void CupSelect_HandleDivisionInput(void);
+extern void CupSelect_WaitRulesExitReady(void);
+extern void CupSelect_UpdateConfirmBgWipe(void);
+extern void CupSelect_StepStateMachine(void);
+extern void CupSelect_RunScreenLoop(void);
+extern void CupSelect_PackSelectionResult(void);
+extern void CupSelect_Main(void);
+extern void CupSelect_AddVec2s(void);
+extern void CupSelect_ComputeHighlightPulse(void);
+extern void CupSelect_UpdateBannerSlide(void);
+extern void CupSelect_BannerPlateNodeCallback(void);
+extern void CupSelect_BannerLabelNodeCallback(void);
+extern void CupSelect_BannerCursorNodeCallback(void);
+extern void CupSelect_DrawBannerSprite(void);
+extern void CupSelect_DrawBannerPlateCallback(void);
+extern void CupSelect_DrawBannerLabelCallback(void);
+extern void CupSelect_DrawCursorGlowSprite(void);
+extern void CupSelect_DrawBannerCursorCallback(void);
+extern void CupSelect_InitBanners(void);
+extern void CupSelect_StepBannersSlideIn(void);
+extern void CupSelect_StepBannersSlideOut(void);
+extern void CupSelect_StepBannersConfirmExit(void);
+extern void CupSelect_UpdateBanners(void);
+extern void CupSelect_ConfigureBanners(void);
+extern void CupSelect_StartBannersSlideIn(void);
+extern void CupSelect_StartBannersSlideOut(void);
+extern void CupSelect_StartBannersConfirmExit(void);
+extern void CupSelect_AreBannersShown(void);
+extern void CupSelect_AreBannersHidden(void);
 extern void func_82400020(void);
 extern void func_82400108(void);
 extern void func_82400154(void);
@@ -52668,113 +52906,113 @@ extern void func_83F0012C(void);
 extern void func_83F001A8(void);
 extern void func_83F00298(void);
 extern void func_83F002F4(void);
-extern void func_84100020(void);
-extern void func_84100030(void);
-extern void func_84100044(void);
-extern void func_84100054(void);
-extern void func_84100074(void);
-extern void func_84100094(void);
-extern void func_8410009C(void);
-extern void func_84100134(void);
-extern void func_84100174(void);
-extern void func_84100260(void);
-extern void func_84100328(void);
-extern void func_84100348(void);
-extern void func_84100350(void);
-extern void func_841003AC(void);
+extern void Particle_SetFlags(void);
+extern void Particle_ClearFlags(void);
+extern void Particle_ToggleFlags(void);
+extern void Particle_HasFlags(void);
+extern void Particle_LacksFlags(void);
+extern void Particle_MarkInactive(void);
+extern void Particle_ShouldDestroy(void);
+extern void Particle_InitPool(void);
+extern void Particle_Reset(void);
+extern void Particle_Alloc(void);
+extern void Particle_New(void);
+extern void Particle_Deactivate(void);
+extern void Particle_Free(void);
+extern void Particle_ClearActiveForMoveEnd(void);
 extern void Particle_CountActive(void);
-extern void func_841005E0(void);
-extern void func_84100688(void);
-extern void func_84100710(void);
-extern void func_84100874(void);
-extern void func_841009D8(void);
-extern void func_84100B3C(void);
-extern void func_84100C68(void);
-extern void func_84100DE4(void);
-extern void func_84101084(void);
-extern void func_8410119C(void);
-extern void func_841013F4(void);
-extern void func_84101888(void);
-extern void func_84101A08(void);
-extern void func_84101AF4(void);
-extern void func_84101C00(void);
-extern void func_84101D54(void);
-extern void func_84102750(void);
-extern void func_841027B4(void);
-extern void func_8410291C(void);
-extern void func_841029DC(void);
-extern void func_84102B3C(void);
-extern void func_84102D38(void);
-extern void func_84102E84(void);
-extern void func_841031F4(void);
-extern void func_841032F0(void);
-extern void func_84103394(void);
-extern void func_84103478(void);
+extern void Particle_LerpKeyframeS16(void);
+extern void Particle_FindKeyframeIndex(void);
+extern void Particle_SampleColorTrack(void);
+extern void Particle_SamplePrimColorTrack(void);
+extern void Particle_SampleEnvColorTrack(void);
+extern void Particle_UpdateColorOverlay(void);
+extern void Particle_UpdateOwnerModelTint(void);
+extern void Particle_UpdateStageLightTints(void);
+extern void Particle_UpdateRadialOffset(void);
+extern void Particle_UpdateSpeed(void);
+extern void Particle_ApplyDirectionalVelocity(void);
+extern void Particle_StepRotationAxis(void);
+extern void Particle_StepTranslationAxis(void);
+extern void Particle_UpdateWorldScale(void);
+extern void Particle_SampleScaleTrack(void);
+extern void Particle_UpdateStandard(void);
+extern void Particle_RecordAnchorPosition(void);
+extern void Particle_UpdateTransformAndModel(void);
+extern void Particle_CheckModelAnimEnd(void);
+extern void Particle_UpdatePool(void);
+extern void Particle_PushDrawMatrix(void);
+extern void Particle_LoadOpponentPortraitTex(void);
+extern void Particle_SetRenderMode(void);
+extern void Particle_DrawModel(void);
+extern void Particle_DrawScreenOverlayQuad(void);
+extern void Particle_RenderWorld(void);
+extern void Particle_RenderOrtho(void);
 extern void BattleAnim_RegisterAssetTable(void);
-extern void func_8410358C(void);
-extern void func_841035DC(void);
-extern void func_84103640(void);
-extern void func_84103694(void);
-extern void func_841036E8(void);
-extern void func_8410373C(void);
-extern void func_841037A0(void);
-extern void func_8410383C(void);
-extern void func_841038F4(void);
-extern void func_841039AC(void);
-extern void func_841039F4(void);
-extern void func_84103A3C(void);
-extern void func_84103BCC(void);
-extern void func_84103D2C(void);
+extern void BattleAnim_ResetAssetTable(void);
+extern void BattleAnim_BuildResourceListForMove(void);
+extern void BattleAnim_RequestMoveResourcesDefault(void);
+extern void BattleAnim_RequestMoveResources(void);
+extern void BattleAnim_RequestMoveResourcesAlt(void);
+extern void BattleAnim_RegisterAllAssetTables(void);
+extern void ParticleGfx_PushMatrix(void);
+extern void ParticleGfx_Build2DTransformMatrix(void);
+extern void ParticleGfx_Build2DTransformMatrixYScaled(void);
+extern void ParticleGfx_Push2DTransform(void);
+extern void ParticleGfx_Push2DTransformYScaled(void);
+extern void ParticleGfx_BuildTransformMatrix(void);
+extern void ParticleGfx_BuildTransformMatrixYScaled(void);
+extern void ParticleGfx_BuildTransformMatrixXYScaled(void);
 extern void ParticleGfx_BuildBillboardMatrix(void);
 extern void ParticleGfx_BuildBillboardMatrixYScaled(void);
 extern void ParticleGfx_BuildBillboardRotatedMatrix(void);
 extern void ParticleGfx_BuildBillboardRotatedMatrixYScaled(void);
-extern void func_84104270(void);
-extern void func_841043AC(void);
-extern void func_84104428(void);
+extern void ParticleGfx_BuildDirectionMatrix(void);
+extern void ParticleGfx_PushTransformMatrix(void);
+extern void ParticleGfx_PushTransformMatrixYScaled(void);
 extern void ParticleGfx_PushTransformMatrixXYScaled(void);
-extern void func_84104528(void);
-extern void func_84104590(void);
-extern void func_84104600(void);
-extern void func_84104668(void);
-extern void func_841046E0(void);
-extern void func_8410474C(void);
-extern void func_841047A4(void);
-extern void func_841047AC(void);
-extern void func_84104818(void);
-extern void func_8410488C(void);
+extern void ParticleGfx_PushBillboardMatrix(void);
+extern void ParticleGfx_PushBillboardRotatedMatrix(void);
+extern void ParticleGfx_PushBillboardMatrixYScaled(void);
+extern void ParticleGfx_PushBillboardRotatedMatrixYScaled(void);
+extern void BattleAnim_AttachEffectDisplayObject(void);
+extern void BattleAnim_InitEffectDisplayPool(void);
+extern void BattleAnim_GetEffectDisplayParticle(void);
+extern void BattleAnim_AllocEffectDisplayObject(void);
+extern void BattleAnim_FreeEffectDisplayObject(void);
+extern void BattleAnim_ReleaseParticleDisplayObject(void);
 extern void BattleAnim_SetModelAnimFrame(void);
-extern void func_841048E0(void);
+extern void BattleAnim_InitModel(void);
 extern void BattleAnim_BindModelAnim(void);
 extern void BattleAnim_BindModelAnimReversed(void);
-extern void func_841049B4(void);
+extern void BattleAnim_SetModelAnimEndFrame(void);
 extern void BattleAnim_IsModelAnimComplete(void);
-extern void func_84104A00(void);
-extern void func_84104D28(void);
-extern void func_84104F54(void);
-extern void func_84104FB0(void);
-extern void func_84104FB8(void);
-extern void func_841050E4(void);
-extern void func_84105120(void);
-extern void func_841051D8(void);
-extern void func_84105250(void);
-extern void func_841052AC(void);
-extern void func_8410545C(void);
-extern void func_841054D4(void);
-extern void func_841055D8(void);
-extern void func_84105630(void);
-extern void func_8410580C(void);
-extern void func_84105880(void);
+extern void BattleAnim_UpdateParticleAnchor(void);
+extern void BattleAnim_CreateParticleModel(void);
+extern void BattleAnim_CreateCameraOverlayModel(void);
+extern void BattleAnim_GetDisplayObjectParticle(void);
+extern void BattleAnim_LoadOwnerPortraitTexture(void);
+extern void BattleAnim_OwnerPortraitGeoCallback(void);
+extern void BattleAnim_Initialize(void);
+extern void BattleAnim_DispatchAnimWord(void);
+extern void BattleAnim_DispatchAnimWordList(void);
+extern void BattleAnim_ProcessPrimaryQueue(void);
+extern void BattleAnim_ProcessSecondaryQueue(void);
+extern void Particle_TickFrameCounters(void);
+extern void BattleAnim_UpdateFrame(void);
+extern void BattleAnim_RenderPass(void);
+extern void BattleAnim_DispatchPresentation(void);
+extern void ParticleMath_NormalizedDirection(void);
 extern void BattleAnim_GetPointAlongCameraRay(void);
-extern void func_84105988(void);
-extern void func_84105A0C(void);
-extern void func_84105A54(void);
-extern void func_84105AD8(void);
-extern void func_84105B20(void);
-extern void func_84105B44(void);
-extern void func_84105B58(void);
-extern void func_84105B7C(void);
-extern void func_84105B90(void);
+extern void BattleAnim_GetCameraEyeAngles(void);
+extern void BattleAnim_GetCameraEyeRotationY(void);
+extern void BattleAnim_GetCameraLookAngles(void);
+extern void BattleAnim_GetCameraLookRotationY(void);
+extern void BattleAnim_GetCachedEyeAngles(void);
+extern void BattleAnim_GetCachedEyeRotationY(void);
+extern void BattleAnim_GetCachedLookAngles(void);
+extern void BattleAnim_GetCachedLookRotationY(void);
+extern void BattleAnim_UpdateCamera(void);
 extern void func_84105CA0(void);
 extern void func_84105CA8(void);
 extern void func_84105CB0(void);
@@ -52787,1386 +53025,1386 @@ extern void func_84105CC8_padding3(void);
 extern void func_84105CE8(void);
 extern void func_84105CF0(void);
 extern void func_84105CF8(void);
-extern void func_84105D00(void);
-extern void func_84105D40(void);
-extern void func_84105DD0(void);
-extern void func_84105E20(void);
-extern void func_84105E3C(void);
-extern void func_84105E9C(void);
-extern void func_84105F10(void);
-extern void func_84105FC8(void);
-extern void func_841063D8(void);
-extern void func_84106540(void);
-extern void func_841065E0(void);
-extern void func_8410668C(void);
-extern void func_8410679C(void);
-extern void func_84106AC4(void);
-extern void func_84106F34(void);
-extern void func_84107170(void);
-extern void func_841072BC(void);
-extern void func_841076B8(void);
-extern void func_841077E8(void);
-extern void func_84107838(void);
-extern void func_841078B8(void);
-extern void func_84107948(void);
-extern void func_84107998(void);
-extern void func_84107B68(void);
-extern void func_84107CE0(void);
-extern void func_84107CEC(void);
-extern void func_84107D0C(void);
-extern void func_84107D24(void);
-extern void func_84107D4C(void);
-extern void func_84107D90(void);
-extern void func_84107E08(void);
-extern void func_84107E20(void);
-extern void func_84107E70(void);
-extern void func_84107F18(void);
-extern void func_84107FC4(void);
-extern void func_84108060(void);
-extern void func_841080F8(void);
-extern void func_84108190(void);
-extern void func_84108228(void);
-extern void func_841082C0(void);
-extern void func_84108358(void);
-extern void func_841083B0(void);
-extern void func_84108630(void);
-extern void func_84108654(void);
-extern void func_841086F0(void);
-extern void func_84108728(void);
-extern void func_8410874C(void);
-extern void func_8410878C(void);
-extern void func_841087B8(void);
-extern void func_841088CC(void);
-extern void func_8410890C(void);
-extern void func_84108940(void);
-extern void func_84108974(void);
-extern void func_841089D8(void);
-extern void func_84108A10(void);
-extern void func_84108AF8(void);
-extern void func_84108CE8(void);
-extern void func_84108E00(void);
-extern void func_84108F88(void);
-extern void func_84109118(void);
-extern void func_841091CC(void);
-extern void func_8410922C(void);
-extern void func_841092B8(void);
-extern void func_8410933C(void);
-extern void func_84109394(void);
-extern void func_841093E8(void);
-extern void func_84109460(void);
-extern void func_841094A4(void);
+extern void ParticleEmitter_InitPool(void);
+extern void ParticleEmitter_AllocSlot(void);
+extern void ParticleEmitter_Create(void);
+extern void ParticleEmitter_Free(void);
+extern void ParticleEmitter_ClearAll(void);
+extern void ParticleEmitter_RandomOffsetS16(void);
+extern void ParticleEmitter_AddOwnerRotatedOffset(void);
+extern void ParticleEmitter_CalcRandomOffsetVec(void);
+extern void ParticleEmitter_ApplyRotationJitter(void);
+extern void ParticleEmitter_ResolveTableIndex(void);
+extern void ParticleEmitter_ApplyAxisSpawnOffset(void);
+extern void ParticleEmitter_InheritTaggedPosition(void);
+extern void ParticleEmitter_ApplyIndexedParams(void);
+extern void ParticleEmitter_ApplyMotionConfig(void);
+extern void ParticleEmitter_ApplyColorConfig(void);
+extern void ParticleEmitter_CopyDescriptorFlags(void);
+extern void ParticleEmitter_SpawnWorldBurst(void);
+extern void ParticleEmitter_SpawnOrthoBurst(void);
+extern void ParticleEmitter_SpawnBackdropBlend(void);
+extern void ParticleEmitter_SpawnCameraOverlay(void);
+extern void ParticleEmitter_SpawnScreenColorQuad(void);
+extern void ParticleEmitter_SpawnTintEffect(void);
+extern void ParticleEmitter_EmitAtOwnerAnchors(void);
+extern void ParticleEmitter_TickAll(void);
+extern void BattleAnimScript_CmdEnd(void);
+extern void BattleAnimScript_CmdClearAnchorMode(void);
+extern void BattleAnimScript_CmdNop(void);
+extern void BattleAnimScript_CmdEndBlock(void);
+extern void BattleAnimScript_CmdCallFunc(void);
+extern void BattleAnimScript_CmdSwitchBranch(void);
+extern void BattleAnimScript_CmdBranchCase(void);
+extern void BattleAnimScript_CmdBreakBranch(void);
+extern void BattleAnimScript_CmdSpawnModel(void);
+extern void BattleAnimScript_CmdSpawnBillboard(void);
+extern void BattleAnimScript_CmdSpawnOrtho(void);
+extern void BattleAnimScript_CmdSpawnBackdropBlend(void);
+extern void BattleAnimScript_CmdSpawnCameraOverlay(void);
+extern void BattleAnimScript_CmdSpawnScreenQuad(void);
+extern void BattleAnimScript_CmdSpawnModelTint(void);
+extern void BattleAnimScript_CmdSpawnStageLightTint(void);
+extern void BattleAnimScript_SelectShinyBranch(void);
+extern void BattleAnimScript_CmdSelectVariant(void);
+extern void BattleAnimScript_CmdSetSingleAnchorMode(void);
+extern void BattleAnimScript_Run(void);
+extern void BattleAnim_QueueMoveBase(void);
+extern void BattleAnim_QueueMoveAttack(void);
+extern void BattleAnim_QueueMoveImpact(void);
+extern void BattleAnim_SetImpactPhaseOnly(void);
+extern void BattleAnim_QueueMoveImpactChecked(void);
+extern void BattleAnim_QueueMoveCharge(void);
+extern void BattleAnim_QueueEventAnim(void);
+extern void BattleAnim_GetSharedAnchorPosition(void);
+extern void BattleAnim_TriggerDigMoundEvent(void);
+extern void BattleAnim_StopAllEffects(void);
+extern void BattleAnim_ReleaseOwnerPersistentEffects(void);
+extern void BattleAnim_PruneOwnerPersistentEffects(void);
+extern void BattleAnim_ReleaseOwnerEffectsExceptDig(void);
+extern void BattleAnim_HideOwnerStatusEffect(void);
+extern void BattleAnim_ShowOwnerStatusEffect(void);
+extern void BattleAnim_StopWeatherEffect(void);
+extern void BattleAnim_InitEffectCallbackSlots(void);
+extern void BattleAnim_StartProceduralEffect(void);
+extern void BattleAnim_UpdateEffectCallbacks(void);
+extern void BattleAnim_DrawEffectCallbacks(void);
+extern void BattleAnim_ClearEffectCallbackSlots(void);
+extern void BattleAnim_ResetAllProceduralEffects(void);
+extern void BattleAnim_CleanupEffectCallbacks(void);
+extern void BattleAnim_GetCameraContext(void);
 extern void BattleAnim_GetSecondaryOwnerSpecies(void);
-extern void func_841094D4(void);
-extern void func_841094E0(void);
-extern void func_841094EC(void);
-extern void func_841094F8(void);
-extern void func_84109544(void);
-extern void func_84109590(void);
-extern void func_841095DC(void);
-extern void func_84109630(void);
-extern void func_8410971C(void);
-extern void func_84109780(void);
-extern void func_841097E4(void);
-extern void func_84109848(void);
-extern void func_84109884(void);
-extern void func_841098C0(void);
-extern void func_841098FC(void);
-extern void func_84109A18(void);
-extern void func_84109B1C(void);
+extern void BattleAnim_SetEffectStateFlag(void);
+extern void BattleAnim_GetEffectStateFlag(void);
+extern void BattleAnim_GetImpactPhaseFlag(void);
+extern void BattleAnim_GetCurrentOwnerScale(void);
+extern void BattleAnim_GetSecondaryOwnerScale(void);
+extern void BattleAnim_GetTertiaryOwnerScale(void);
+extern void BattleAnim_GetCurrentOwnerEventScale(void);
+extern void BattleAnim_AddOwnerMoveAnchorOffset(void);
+extern void BattleAnim_GetCurrentOwnerAnchorPos(void);
+extern void BattleAnim_GetSecondaryOwnerAnchorPos(void);
+extern void BattleAnim_GetTertiaryOwnerHitAnchorPos(void);
+extern void BattleAnim_GetCurrentOwnerCenterPos(void);
+extern void BattleAnim_GetSecondaryOwnerCenterPos(void);
+extern void BattleAnim_GetTertiaryOwnerCenterPos(void);
+extern void BattleAnim_GetTertiaryOwnerTargetPos(void);
+extern void BattleAnim_AddOwnerEventAnchorOffset(void);
+extern void BattleAnim_GetCurrentOwnerEventAnchorPos(void);
 extern void func_84109B88(void);
 extern void func_84109B9C(void);
 extern void func_84109BA4(void);
-extern void func_84109BC0(void);
-extern void func_84109E18(void);
-extern void func_8410A074(void);
-extern void func_8410A274(void);
-extern void func_8410A284(void);
-extern void func_8410A2A8(void);
-extern void func_8410A2C8(void);
-extern void func_8410A444(void);
-extern void func_8410A4EC(void);
-extern void Audio_SetChannelGroupCounts(void);
-extern void func_8410A524(void);
-extern void func_8410A5BC(void);
+extern void BattleStage_PrimaryLightCallback(void);
+extern void BattleStage_SecondaryLightCallback(void);
+extern void BattleStage_AmbientLightCallback(void);
+extern void BattleStage_GeoNoopCallback(void);
+extern void BattleStage_BeginSecondaryPassCallback(void);
+extern void BattleStage_EndSecondaryPassCallback(void);
+extern void BattleStage_BlendBackdropColor16(void);
+extern void BattleStage_DrawBackdrop(void);
+extern void BattleStage_SetStageScale(void);
+extern void BattleStage_SetBackdropBlendColor(void);
+extern void BattleStage_InitMainSceneGraph(void);
+extern void BattleStage_InitSecondarySceneGraph(void);
 extern void func_8410A600(void);
-extern void func_8410A608(void);
-extern void func_8410A6A4(void);
-extern void func_8410A884(void);
-extern void func_8410A9B4(void);
-extern void func_8410A9D4(void);
+extern void BattleScene_UpdateFrame(void);
+extern void BattleScene_UpdateDebugStepFrame(void);
+extern void BattleScene_RenderFrame(void);
+extern void BattleScene_DispatchDebugDraw(void);
+extern void BattleScene_GeoEffectRenderCallback(void);
 extern void func_8410A9D4_tail_void(void);
-extern void func_8410AA18(void);
+extern void BattleScene_Init(void);
 extern void func_8410AE34(void);
-extern void func_8410AE50(void);
-extern void func_8410AE8C(void);
-extern void func_8410AF1C(void);
-extern void func_8410AFD4(void);
-extern void func_8410B08C(void);
-extern void func_8410B104(void);
-extern void func_8410B1CC(void);
-extern void func_8410B224(void);
-extern void func_8410B27C(void);
-extern void func_8410B2DC(void);
-extern void func_8410B330(void);
-extern void func_8410B35C(void);
-extern void func_8410B420(void);
-extern void func_8410B578(void);
-extern void func_8410B594(void);
-extern void func_8410B60C(void);
-extern void func_8410B704(void);
-extern void func_8410B884(void);
-extern void func_8410B8FC(void);
-extern void func_8410B974(void);
-extern void func_8410BDA0(void);
-extern void func_8410C304(void);
-extern void func_8410C400(void);
-extern void func_8410C544(void);
-extern void func_8410C720(void);
-extern void func_8410C840(void);
-extern void func_8410C934(void);
-extern void func_8410CAE4(void);
-extern void func_8410CC90(void);
-extern void func_8410CD3C(void);
+extern void BattleCam_SetViewportRect(void);
+extern void BattleCam_ApplyViewportAndView(void);
+extern void BattleCam_EnableHorizontalSplit(void);
+extern void BattleCam_EnableVerticalSplit(void);
+extern void BattleCam_RefreshSplitViewports(void);
+extern void BattleCam_RestoreFullscreenViewport(void);
+extern void BattleCam_ActivateSecondaryCamera(void);
+extern void BattleCam_ActivatePrimaryCamera(void);
+extern void BattleCam_AllocControllers(void);
+extern void BattleCam_ResetCameraPlanes(void);
+extern void BattleCam_GetController(void);
+extern void BattleCam_LoadActorBaseMetrics(void);
+extern void BattleCam_ApplyRawOffsetPreset(void);
+extern void BattleCam_SetShakeAmplitude(void);
+extern void BattleCam_SetAnchorFromActorBone(void);
+extern void BattleCam_ApproachWideOrbitEye(void);
+extern void BattleCam_ApproachPresetOrbitEye(void);
+extern void BattleCam_LoadOrbitPreset(void);
+extern void BattleCam_RotateVec3fXZ(void);
+extern void BattleCam_ComputeActorTargetPoint(void);
+extern void BattleCam_StepSendOutTrack(void);
+extern void BattleCam_InitSendOutTrack(void);
+extern void BattleCam_StepOrBlendSendOutTrack(void);
+extern void BattleCam_InitSideOriginPreset(void);
+extern void BattleCam_ApproachSwitchInOrbit(void);
+extern void BattleCam_ApproachElevatedOrbit(void);
+extern void BattleCam_ApplyPresetWithFaintHeight(void);
+extern void BattleCam_ApplyPresetDirect(void);
+extern void BattleCam_HoldCurrentEye(void);
+extern void BattleCam_ApplyLiveAnchorPreset(void);
 extern void BattleAnim_UpdateCameraHeightTarget(void);
-extern void BattleAnim_ModelDispatch_024(void);
-extern void func_8410D088(void);
-extern void func_8410D174(void);
+extern void BattleCam_RaiseEyeToTargetHeight(void);
+extern void BattleCam_DampenTargetHeight(void);
+extern void BattleCam_TrackActorWithDeadzone(void);
 extern void BattleAnim_AdjustCameraDistanceMild(void);
 extern void BattleAnim_AdjustCameraDistanceLowerBands(void);
 extern void BattleAnim_AdjustCameraDistanceStrong(void);
 extern void BattleAnim_AdjustCameraDistance(void);
-extern void func_8410DFC4(void);
-extern void func_8410E688(void);
-extern void func_8410E73C(void);
-extern void func_8410E7D0(void);
-extern void func_8410E878(void);
-extern void func_8410E8E4(void);
-extern void func_8410EA58(void);
-extern void func_8410EB50(void);
-extern void BattleAnim_ModelDispatch_072(void);
-extern void func_8410ED98(void);
-extern void func_8410F0D0(void);
-extern void BattleAnim_ModelDispatch_127(void);
-extern void func_8410F3E8(void);
-extern void BattleAnim_ModelDispatch_148(void);
-extern void BattleAnim_ModelDispatch_149(void);
-extern void func_8410F78C(void);
-extern void BattleAnim_ModelDispatch_156(void);
-extern void BattleAnim_ModelDispatch_134(void);
-extern void func_8410F92C(void);
+extern void BattleCam_TrackActorTarget(void);
+extern void BattleCam_UpdateOrbitAroundTarget(void);
+extern void BattleCam_UpdateOrbitAroundAnchor(void);
+extern void BattleCam_UpdateOrbitUnlessCommand17(void);
+extern void BattleCam_UpdateOrbitFromSideFacing(void);
+extern void BattleCam_SetSpeciesCloseUpShot(void);
+extern void BattleCam_InitArenaOverviewPreset(void);
+extern void BattleCam_StepArenaOverviewOrbit(void);
+extern void BattleCam_UpdateArenaOverviewOrbit(void);
+extern void BattleCam_SetupOverShoulderShot(void);
+extern void BattleCam_UpdateOverShoulderPan(void);
+extern void BattleCam_InitTurnStartFocus(void);
+extern void BattleCam_UpdateTurnStartFocus(void);
+extern void BattleCam_CaptureEyeToTargetAngles(void);
+extern void BattleCam_PanTargetToNegativePi(void);
+extern void BattleCam_CaptureAndOffsetRotationY(void);
+extern void BattleCam_PanTargetToQuarterTurn(void);
+extern void BattleCam_InitHorizontalSplitView(void);
+extern void BattleCam_SetSplitSideEyePreset(void);
 extern void BattleAnim_ModelDispatch_162(void);
 extern void BattleAnim_ModelDispatch_163(void);
-extern void func_8410F9FC(void);
-extern void BattleAnim_ModelDispatch_170(void);
-extern void BattleAnim_ModelDispatch_204(void);
-extern void BattleAnim_ModelDispatch_029(void);
-extern void BattleAnim_ModelDispatch_030(void);
-extern void BattleAnim_ModelDispatch_057(void);
-extern void BattleAnim_ModelDispatch_058(void);
-extern void BattleAnim_ModelDispatch_064(void);
-extern void BattleAnim_ModelDispatch_065(void);
-extern void func_84110118(void);
-extern void func_84110264(void);
-extern void BattleAnim_ModelDispatch_190(void);
-extern void BattleAnim_ModelDispatch_001(void);
-extern void BattleAnim_ModelDispatch_078(void);
-extern void BattleAnim_ModelDispatch_099(void);
-extern void BattleAnim_ModelDispatch_085(void);
-extern void BattleAnim_ModelDispatch_106(void);
-extern void BattleAnim_ModelDispatch_036(void);
-extern void BattleAnim_ModelDispatch_043(void);
-extern void BattleAnim_ModelDispatch_218(void);
-extern void func_84110718(void);
-extern void BattleAnim_ModelDispatch_079(void);
-extern void BattleAnim_ModelDispatch_191(void);
-extern void BattleAnim_ModelDispatch_184(void);
-extern void BattleAnim_ModelDispatch_093(void);
-extern void BattleAnim_ModelDispatch_113(void);
-extern void BattleAnim_ModelDispatch_141(void);
+extern void BattleCam_InitBattleEndWideShot(void);
+extern void BattleCam_UpdateBattleEndZoomOut(void);
+extern void BattleCam_SetFixedArenaWideShot(void);
+extern void BattleCam_InitLowArenaOrbit(void);
+extern void BattleCam_UpdateLowArenaOrbit(void);
+extern void BattleCam_InitHighArenaOrbit(void);
+extern void BattleCam_UpdateHighArenaOrbit(void);
+extern void BattleCam_InitEllipticArenaOrbit(void);
+extern void BattleCam_UpdateEllipticArenaOrbit(void);
+extern void BattleCam_SetArenaFixedCamera(void);
+extern void BattleCam_InitHalfDistanceLevelShot(void);
+extern void BattleCam_InitRecallHold(void);
+extern void BattleCam_InitSingleActorPreset(void);
+extern void BattleCam_InitFaintPreset(void);
+extern void BattleCam_InitOverShoulderShot(void);
+extern void BattleCam_InitBothActorsPreset(void);
+extern void BattleCam_InitLiveAnchorPreset(void);
+extern void BattleCam_InitFlyAscentHold(void);
+extern void BattleCam_InitDigEmergeHold(void);
+extern void BattleCam_InitRawOffsetPreset(void);
+extern void BattleCam_UpdateStandardTracking(void);
+extern void BattleCam_UpdateFaintTracking(void);
+extern void BattleCam_UpdateRecallTracking(void);
+extern void BattleCam_UpdateRevealOrbit(void);
+extern void BattleCam_UpdateSurfTracking(void);
+extern void BattleCam_InitVerticalSplitPreset(void);
+extern void BattleCam_InitSplitSidePreset(void);
 extern void BattleAnim_UpdateCameraWave(void);
 extern void BattleAnim_UpdateCameraFromInput(void);
-extern void BattleAnim_ModelDispatch_009(void);
-extern void BattleAnim_ModelDispatch_176(void);
-extern void BattleAnim_ModelDispatch_022(void);
-extern void BattleAnim_ModelDispatch_023(void);
-extern void BattleAnim_ModelDispatch_015(void);
-extern void BattleAnim_ModelDispatch_016(void);
-extern void BattleAnim_ModelDispatch_044(void);
-extern void BattleAnim_ModelDispatch_071(void);
+extern void BattleCam_UpdateHitReaction(void);
+extern void BattleCam_SyncTargetToEffect(void);
+extern void BattleCam_InitResetPositionPreset(void);
+extern void BattleCam_UpdateHeightFollow(void);
+extern void BattleCam_InitDigBurrowPreset(void);
+extern void BattleAnim_UpdateBurrowCamera(void);
+extern void BattleAnim_UpdateDigEmergeCamera(void);
+extern void BattleAnim_InitArenaPresetCamera(void);
 extern void func_8411123C(void);
-extern void func_84111248(void);
-extern void func_841112C8(void);
-extern void func_84111348(void);
-extern void func_841113F8(void);
+extern void BattleAnim_ResetMainCameraStages(void);
+extern void BattleAnim_ResetSubCameraStages(void);
+extern void BattleAnim_SetMainCameraStageSet(void);
+extern void BattleAnim_SetSubCameraStageSet(void);
 extern void BattleAnim_UpdateAudioProjections(void);
 extern void BattleAnim_RunCameraStageCallbacks(void);
-extern void func_84111868(void);
+extern void BattleAnim_DispatchCameraLifecycle(void);
 extern void BattleAnim_AllocateSideObjects(void);
 extern void BattleAnim_SelectCameraPreset(void);
-extern void func_84111BEC(void);
-extern void func_84111C1C(void);
+extern void BattleAnim_FinishActorAction(void);
+extern void BattleAnim_ClearActiveEffects(void);
 extern void func_84111C1C_padding(void);
-extern void func_84111C44(void);
-extern void func_84111C6C(void);
-extern void func_84111C8C(void);
-extern void func_84111CF8(void);
-extern void func_84111D64(void);
-extern void func_84111DB4(void);
-extern void func_84111E50(void);
-extern void func_84111E80(void);
+extern void BattleAnim_ClearEffectsAndFadeSfx(void);
+extern void BattleAnim_ClearTransientEffects(void);
+extern void BattleAnim_UsesFullSleepAnim(void);
+extern void BattleAnim_ShouldSkipEventTrack(void);
+extern void BattleAnim_SetActorAnimation(void);
+extern void BattleAnim_SetActorFrameWithVoice(void);
+extern void BattleAnim_SetActorEventTrack(void);
+extern void BattleAnim_SetActorEventFrame(void);
 extern void BattleAnim_ClearFinishedEventTrack(void);
-extern void func_84111FA4(void);
-extern void func_84111FEC(void);
-extern void func_8411200C(void);
+extern void BattleAnim_IsEventTrackComplete(void);
+extern void BattleAnim_PauseActorEventTrack(void);
+extern void BattleAnim_PlaySleepingHitAnim(void);
 extern void func_841120A4(void);
-extern void func_841120AC(void);
-extern void func_84112158(void);
+extern void BattleAnim_PlayRecordAlignedFrame(void);
+extern void BattleAnim_PlayActorCueRecord(void);
 extern void BattleAnim_SetAnimationAndFrame(void);
-extern void func_84112218(void);
-extern void func_84112290(void);
-extern void func_841122D4(void);
-extern void func_84112324(void);
-extern void func_84112418(void);
-extern void func_84112464(void);
-extern void func_84112564(void);
-extern void func_84112580(void);
+extern void BattleAnim_PlayActorCueAtFrame(void);
+extern void BattleAnim_ResumeActorAnimation(void);
+extern void BattleAnim_StartSleepAnimation(void);
+extern void BattleAnim_ApplySleepPose(void);
+extern void BattleAnim_LoopFullSleepAnim(void);
+extern void BattleAnim_ApplyFreezePose(void);
+extern void BattleAnim_SignalPrimaryEventFlag(void);
+extern void BattleAnim_SignalSecondaryEventFlag(void);
 extern void func_8411259C(void);
-extern void func_841125A4(void);
-extern void func_841125F4(void);
+extern void BattleAnim_ResetActorCallbacks(void);
+extern void BattleAnim_SetActorCallbackSet(void);
 extern void BattleAnim_RunObjectCallbacks(void);
-extern void func_841126C8(void);
-extern void func_84112704(void);
+extern void BattleAnim_ResetOpponentToIdle(void);
+extern void BattleAnim_CopySpeciesMetrics(void);
 extern void BattleAnim_LoadModelResource(void);
-extern void func_8411281C(void);
-extern void func_8411283C(void);
-extern void func_8411293C(void);
-extern void func_841129E8(void);
-extern void func_84112A40(void);
-extern void func_84112B44(void);
+extern void BattleAnim_LoadInitialCueTable(void);
+extern void BattleAnim_InitActorAfterimages(void);
+extern void BattleAnim_AttachActorModel(void);
+extern void BattleAnim_InitActorDisplayModel(void);
+extern void BattleAnim_RefreshActorAfterimages(void);
+extern void BattleAnim_ReloadModelCueTable(void);
 extern void BattleAnim_LoadSpecialModel(void);
 extern void BattleAnim_RefreshSpeciesModel(void);
-extern void func_84112DB8(void);
-extern void func_84112E40(void);
-extern void func_84112EAC(void);
-extern void func_84112EDC(void);
-extern void func_84112FD0(void);
-extern void func_84112FFC(void);
-extern void func_84113004(void);
-extern void func_8411300C(void);
-extern void func_84113014(void);
-extern void func_841133EC(void);
-extern void func_84113400(void);
-extern void func_84113430(void);
-extern void func_8411346C(void);
-extern void func_841134A0(void);
-extern void func_841134D8(void);
-extern void func_84113560(void);
+extern void BattleAnim_SyncBothSubstituteModels(void);
+extern void BattleAnim_SyncActiveSubstituteModel(void);
+extern void BattleAnim_RestoreFromSubstitute(void);
+extern void BattleAnim_RebuildSpeciesModel(void);
+extern void BattleAnim_RequestSpeciesModelLoad(void);
+extern void BattleAnim_SetActorCameraDataPtr(void);
+extern void BattleAnim_SetActorMetricsDataPtr(void);
+extern void BattleAnim_SetActorAuxDataPtr(void);
+extern void BattleAnim_LoadSpeciesTableRecords(void);
+extern void BattleAnim_IsResourceLoadBusy(void);
+extern void BattleAnim_PollResourceListLoad(void);
+extern void BattleAnim_TryCommitLoadedResources(void);
+extern void BattleAnim_RequestBaseResourceList(void);
+extern void BattleAnim_RequestMoveResourceList(void);
+extern void BattleAnim_RequestHitResourceList(void);
+extern void BattleAnim_RequestResourceListById(void);
 extern void BattleAnim_LoadCameraTrackResource(void);
 extern void BattleAnim_LoadSpeciesCameraPreset(void);
-extern void func_841136E8(void);
+extern void BattleAnim_ClearStaleStatusEffects(void);
 extern void func_841137F0(void);
-extern void func_841137F8(void);
-extern void func_8411388C(void);
-extern void func_84113920(void);
-extern void func_841139D0(void);
-extern void BattleAnim_Dispatch_001(void);
-extern void BattleAnim_Dispatch_190(void);
-extern void BattleAnim_Dispatch_002(void);
-extern void func_84113D38(void);
-extern void BattleAnim_Dispatch_218(void);
+extern void BattleAnim_LoopIdleAnimation(void);
+extern void BattleAnim_LoopFlyingIdleAnimation(void);
+extern void BattleAnim_HoldDiglettBurrowPose(void);
+extern void BattleAnim_ApplyStatusOrStatePose(void);
+extern void BattleAnim_EnterIdleState(void);
+extern void BattleAnim_EnterMinimizedIdleState(void);
+extern void BattleAnim_UpdateIdleLoop(void);
+extern void BattleAnim_ResetActorToIdlePose(void);
+extern void BattleAnim_RequestWeatherVfxResources(void);
 extern void BattleAnim_ConfigureGuardedCategoryCamera(void);
-extern void func_84114600(void);
-extern void func_84114678(void);
+extern void BattleAnim_TriggerMoveEffectAndSfx(void);
+extern void BattleAnim_PlayMoveSfxOnly(void);
 extern void BattleAnim_ApplyAnimationRecord(void);
-extern void func_84114804(void);
-extern void BattleAnim_Dispatch_015(void);
-extern void func_84114A04(void);
+extern void BattleAnim_ConfigureMoveTransform(void);
+extern void BattleAnim_StartMoveResourceLoad(void);
+extern void BattleAnim_BeginMoveExecution(void);
 extern void BattleAnim_UpdateMoveTimeline(void);
 extern void BattleAnim_UpdateTimedFinishPhase(void);
-extern void BattleAnim_Dispatch_017(void);
-extern void BattleAnim_Dispatch_043(void);
-extern void func_841155B0(void);
-extern void BattleAnim_Dispatch_044(void);
+extern void BattleAnim_UpdateMoveExecution(void);
+extern void BattleAnim_StartFlyCharge(void);
+extern void BattleAnim_ConfigureFlyAscentRecord(void);
+extern void BattleAnim_BeginFlyAscent(void);
 extern void BattleAnim_UpdateAscentPhase(void);
-extern void func_841157D8(void);
-extern void BattleAnim_Dispatch_045(void);
-extern void BattleAnim_Dispatch_050(void);
-extern void func_84115940(void);
-extern void func_84115988(void);
-extern void func_84115A24(void);
-extern void BattleAnim_Dispatch_051(void);
+extern void BattleAnim_UpdateFlyHoldPhase(void);
+extern void BattleAnim_UpdateFlyCharge(void);
+extern void BattleAnim_StartDigCharge(void);
+extern void BattleAnim_ConfigureDigBurrowRecord(void);
+extern void BattleAnim_UpdateDigSinkDepth(void);
+extern void BattleAnim_UpdateDiglettBurrowFinish(void);
+extern void BattleAnim_BeginDigBurrow(void);
 extern void BattleAnim_UpdateBurrowTransition(void);
-extern void BattleAnim_Dispatch_106(void);
-extern void func_84115D4C(void);
-extern void func_84115D98(void);
-extern void BattleAnim_Dispatch_107(void);
-extern void BattleAnim_Dispatch_108(void);
-extern void BattleAnim_Dispatch_057(void);
-extern void func_84116010(void);
-extern void BattleAnim_Dispatch_058(void);
-extern void func_84116248(void);
-extern void BattleAnim_Dispatch_059(void);
-extern void func_84116410(void);
-extern void func_84116460(void);
-extern void BattleAnim_Dispatch_156(void);
-extern void func_84116604(void);
-extern void func_841166C4(void);
-extern void func_84116808(void);
-extern void func_841168A0(void);
-extern void BattleAnim_Dispatch_113(void);
-extern void BattleAnim_Dispatch_114(void);
-extern void func_84116A3C(void);
-extern void func_84116AC4(void);
-extern void func_84116B40(void);
+extern void BattleAnim_StartDigEmerge(void);
+extern void BattleAnim_ConfigureDigEmergeRecord(void);
+extern void BattleAnim_UpdateDigEmergeFinish(void);
+extern void BattleAnim_BeginDigEmerge(void);
+extern void BattleAnim_UpdateDigEmerge(void);
+extern void BattleAnim_StartChargeMove(void);
+extern void BattleAnim_ConfigureChargeMoveRecord(void);
+extern void BattleAnim_BeginChargeMove(void);
+extern void BattleAnim_UpdateChargeTimeline(void);
+extern void BattleAnim_UpdateChargeMove(void);
+extern void BattleAnim_ConfigureBeatUpRecord(void);
+extern void BattleAnim_StartBeatUpAllyLoad(void);
+extern void BattleAnim_SwapBeatUpAllyModel(void);
+extern void BattleAnim_BeginBeatUpAllyAnim(void);
+extern void BattleAnim_UpdateBeatUpAllyAttack(void);
+extern void BattleAnim_UpdateBeatUpSequence(void);
+extern void BattleAnim_ConfigureConfusionHitRecord(void);
+extern void BattleAnim_StartConfusionSelfHit(void);
+extern void BattleAnim_BeginConfusionSelfHit(void);
+extern void BattleAnim_UpdateConfusionHitFinish(void);
+extern void BattleAnim_UpdateConfusionSelfHit(void);
+extern void BattleAnim_SetHitReactionDuration(void);
 extern void BattleAnim_ConfigureAnimationCamera(void);
-extern void func_84116EB4(void);
+extern void BattleAnim_ComputeHitReactionDuration(void);
 extern void BattleAnim_BeginMoveAnimation(void);
 extern void BattleAnim_InitializeCategoryAction(void);
-extern void func_841175D4(void);
-extern void func_84117648(void);
-extern void func_841176E0(void);
+extern void BattleAnim_ShortenDurationOnKo(void);
+extern void BattleAnim_CheckHitReactionEnd(void);
+extern void BattleAnim_TriggerCriticalHitVfx(void);
 extern void BattleAnim_UpdateMoveFramesAndCamera(void);
-extern void func_84117880(void);
-extern void func_84117948(void);
-extern void func_841179C4(void);
-extern void func_84117A24(void);
+extern void BattleAnim_ApplyHitCameraShake(void);
+extern void BattleAnim_PlayTargetHitCue(void);
+extern void BattleAnim_PlayTargetHitAnimOnly(void);
+extern void BattleAnim_TriggerLockOnHitCamera(void);
 extern void BattleAnim_DispatchActionFeedback(void);
-extern void func_84117C18(void);
-extern void func_84117CAC(void);
-extern void func_84117CEC(void);
-extern void func_84117DC4(void);
+extern void BattleAnim_SignalHitCompletionTiming(void);
+extern void BattleAnim_ShouldTriggerHitEffect(void);
+extern void BattleAnim_UpdateUndergroundHitReaction(void);
+extern void BattleAnim_UpdateFlyingHitReaction(void);
 extern void BattleAnim_UpdateTimedMoveEvents(void);
-extern void func_84118138(void);
-extern void func_841182E0(void);
-extern void func_8411845C(void);
-extern void func_8411854C(void);
-extern void func_8411862C(void);
-extern void func_84118704(void);
-extern void func_84118754(void);
-extern void func_84118794(void);
+extern void BattleAnim_UpdateFreezeHitReaction(void);
+extern void BattleAnim_UpdateFreezeAfterSubBreak(void);
+extern void BattleAnim_UpdateFrozenTargetHit(void);
+extern void BattleAnim_UpdateThawOnHit(void);
+extern void BattleAnim_UpdateSleepInflictHit(void);
+extern void BattleAnim_UpdateMissedMoveTarget(void);
+extern void BattleAnim_UpdateMissedMoveFrozenTarget(void);
+extern void BattleAnim_UpdateMissedMoveSleepingTarget(void);
 extern void BattleAnim_DispatchAnimationStart(void);
-extern void BattleAnim_Dispatch_064(void);
+extern void BattleAnim_InitResidualEffectRow(void);
 extern void BattleAnim_DispatchCategoryRecord(void);
 extern void BattleAnim_RefreshCategoryCamera(void);
 extern void BattleAnim_UpdateCategoryActionTimeline(void);
-extern void BattleAnim_Dispatch_197(void);
+extern void BattleAnim_InitWeatherOrParalysisRow(void);
 extern void BattleAnim_DispatchDelayedCategory(void);
-extern void BattleAnim_Dispatch_199(void);
-extern void func_84119630(void);
-extern void func_84119908(void);
+extern void BattleAnim_WaitWeatherOrParalysisLoad(void);
+extern void BattleAnim_UpdateWeatherOrParalysis(void);
+extern void BattleAnim_InitWakeUpSequence(void);
 extern void BattleAnim_UpdateModelEventSequence(void);
-extern void BattleAnim_Dispatch_120(void);
+extern void BattleAnim_InitStatusCheckRow(void);
 extern void BattleAnim_InitializeCategorySequence(void);
-extern void func_84119F24(void);
-extern void BattleAnim_Dispatch_141(void);
-extern void BattleAnim_Dispatch_142(void);
-extern void BattleAnim_Dispatch_143(void);
-extern void func_8411A310(void);
-extern void func_8411A3D4(void);
-extern void BattleAnim_Dispatch_036(void);
-extern void BattleAnim_Dispatch_037(void);
-extern void func_8411A544(void);
-extern void func_8411A620(void);
-extern void BattleAnim_Dispatch_225(void);
-extern void BattleAnim_Dispatch_226(void);
+extern void BattleAnim_UpdateStatusCheckSequence(void);
+extern void BattleAnim_InitConfusionCheckRow(void);
+extern void BattleAnim_SetupConfusionCheckCamera(void);
+extern void BattleAnim_UpdateConfusionCheck(void);
+extern void BattleAnim_ClampFaintFinalFrame(void);
+extern void BattleAnim_InitFaintTimingAndCamera(void);
+extern void BattleAnim_InitFaintRow(void);
+extern void BattleAnim_LoadFaintEffectResources(void);
+extern void BattleAnim_StartFaintAnimation(void);
+extern void BattleAnim_UpdateFaintSequence(void);
+extern void BattleAnim_InitFaintedRecallRow(void);
+extern void BattleAnim_UpdateFaintedRecall(void);
 extern void BattleAnim_ResetPackedModelState(void);
-extern void BattleAnim_Dispatch_023(void);
-extern void BattleAnim_Dispatch_024(void);
-extern void func_8411A964(void);
-extern void BattleAnim_Dispatch_163(void);
-extern void BattleAnim_Dispatch_164(void);
-extern void BattleAnim_Dispatch_127(void);
-extern void func_8411ABAC(void);
-extern void BattleAnim_Dispatch_129(void);
-extern void BattleAnim_Dispatch_101(void);
-extern void BattleAnim_Dispatch_099(void);
-extern void func_8411AEA8(void);
-extern void func_8411AF6C(void);
-extern void BattleAnim_Dispatch_092(void);
-extern void func_8411B070(void);
-extern void func_8411B160(void);
-extern void func_8411B1F4(void);
-extern void BattleAnim_Dispatch_078(void);
-extern void BattleAnim_Dispatch_079(void);
-extern void BattleAnim_Dispatch_080(void);
-extern void BattleAnim_Dispatch_148(void);
-extern void BattleAnim_Dispatch_149(void);
-extern void func_8411B5A8(void);
-extern void func_8411B710(void);
-extern void func_8411B75C(void);
-extern void BattleAnim_Dispatch_177(void);
-extern void func_8411B898(void);
-extern void func_8411BAB8(void);
+extern void BattleAnim_PollModelReload(void);
+extern void BattleAnim_FinishModelReload(void);
+extern void BattleAnim_InitBeatUpModelRestore(void);
+extern void BattleAnim_PollBeatUpModelRestore(void);
+extern void BattleAnim_FinishBeatUpModelRestore(void);
+extern void BattleAnim_InitSwitchOutRecallRow(void);
+extern void BattleAnim_StartSwitchOutRecall(void);
+extern void BattleAnim_FinishSwitchOutRecall(void);
+extern void BattleAnim_UpdateModelSwapRoar(void);
+extern void BattleAnim_RequestTransformModelLoad(void);
+extern void BattleAnim_PollTransformModelLoad(void);
+extern void BattleAnim_LoadTransformMoveParams(void);
+extern void BattleAnim_InitTransformMoveRow(void);
+extern void BattleAnim_StartTransformMove(void);
+extern void BattleAnim_UpdateTransformCast(void);
+extern void BattleAnim_UpdateTransformSequence(void);
+extern void BattleAnim_InitSubstituteCreateRow(void);
+extern void BattleAnim_StartSubstituteCreate(void);
+extern void BattleAnim_UpdateSubstituteCreate(void);
+extern void BattleAnim_InitSubstituteBreakRow(void);
+extern void BattleAnim_StartSubstituteBreak(void);
+extern void BattleAnim_UpdateSubstituteBreak(void);
+extern void BattleAnim_SyncForcedSwitchSpecies(void);
+extern void BattleAnim_InitForcedSwitchInRow(void);
+extern void BattleAnim_PollForcedSwitchInLoad(void);
+extern void BattleAnim_UpdateForcedSwitchIn(void);
+extern void BattleAnim_SyncSendOutSpecies(void);
 extern void BattleAnim_InitializePackedModelState(void);
-extern void BattleAnim_Dispatch_086(void);
+extern void BattleAnim_PollSendOutModelLoad(void);
 extern void BattleAnim_UpdateCategoryCameraSequence(void);
-extern void func_8411C1D4(void);
-extern void BattleAnim_Dispatch_169(void);
-extern void func_8411C310(void);
+extern void BattleAnim_UpdateIntroRevealCamera(void);
+extern void BattleAnim_InitIntroSendOutRow(void);
+extern void BattleAnim_StartIntroFirstMonReveal(void);
 extern void BattleAnim_UpdateSideTrackViewportTransition(void);
-extern void func_8411C7B8(void);
-extern void func_8411C8A0(void);
-extern void BattleAnim_Dispatch_184(void);
-extern void func_8411C9DC(void);
-extern void BattleAnim_Dispatch_239(void);
-extern void func_8411CC2C(void);
+extern void BattleAnim_UpdateIntroOrbitCamera(void);
+extern void BattleAnim_InitIntroDualBallRow(void);
+extern void BattleAnim_StartIntroDualBallThrow(void);
+extern void BattleAnim_UpdateIntroDualBallThrow(void);
+extern void BattleAnim_InitTrack5SendOutRow(void);
+extern void BattleAnim_StartTrack5FirstMonReveal(void);
 extern void BattleAnim_UpdateSideViewportTransition(void);
-extern void BattleAnim_Dispatch_232(void);
-extern void BattleAnim_Dispatch_233(void);
+extern void BattleAnim_InitTrack5IntroBallRow(void);
+extern void BattleAnim_WaitTrack5IntroBallLoad(void);
 extern void BattleAnim_UpdateTimedEffectSequence(void);
 extern void BattleAnim_Dispatch_204(void);
 extern void BattleAnim_Dispatch_205(void);
 extern void BattleAnim_Dispatch_211(void);
-extern void func_8411D388(void);
-extern void BattleAnim_Dispatch_008(void);
-extern void BattleAnim_Dispatch_009(void);
-extern void BattleAnim_Dispatch_246(void);
-extern void BattleAnim_Dispatch_247(void);
-extern void func_8411D65C(void);
+extern void BattleAnim_UpdateVictoryCamera(void);
+extern void BattleAnim_InitIdleRoarRow(void);
+extern void BattleAnim_UpdateIdleRoar(void);
+extern void BattleAnim_InitDebugAnimPlaybackRow(void);
+extern void BattleAnim_UpdateDebugAnimPlayback(void);
+extern void BattleAnim_SelectIntroCameraTrack(void);
 extern void BattleAnim_InitializeActorFromSide(void);
-extern void func_8411D9B4(void);
-extern void func_8411DA2C(void);
-extern void func_8411DA4C(void);
+extern void BattleAnim_InitializeBattleActors(void);
+extern void BattleAnim_StepActorCallbacks(void);
+extern void BattleAnim_UpdateActorsNormal(void);
 extern void BattleAnim_UpdateBothSideCallbacks(void);
-extern void func_8411DBF4(void);
-extern void func_8411DC80(void);
-extern void func_8411DCCC(void);
-extern void func_8411DD8C(void);
-extern void func_8411E084(void);
-extern void func_8411E0A4(void);
-extern void func_8411E140(void);
-extern void func_8411E164(void);
-extern void func_8411E188(void);
-extern void func_8411E1B4(void);
-extern void func_8411E1BC(void);
-extern void func_8411E1CC(void);
-extern void func_8411E1D4(void);
-extern void func_8411E1F8(void);
-extern void func_8411E21C(void);
-extern void func_8411E224(void);
-extern void func_8411E22C(void);
-extern void func_8411E238(void);
-extern void func_8411E244(void);
-extern void func_8411E358(void);
-extern void func_8411E46C(void);
-extern void func_8411E580(void);
-extern void func_8411ED40(void);
-extern void func_8411EE54(void);
-extern void func_8411EE5C(void);
-extern void func_8411EE64(void);
-extern void func_8411EE6C(void);
-extern void func_8411EE74(void);
-extern void func_8411EF08(void);
-extern void func_8411EF18(void);
-extern void func_8411EF20(void);
-extern void func_8411EF2C(void);
-extern void func_8411EF5C(void);
-extern void func_8411EF64(void);
-extern void func_8411EF90(void);
-extern void func_8411EFE4(void);
-extern void func_8411F1AC(void);
-extern void func_8411F340(void);
-extern void func_8411F400(void);
-extern void func_8411F4F4(void);
-extern void func_8411F558(void);
-extern void func_8411F598(void);
-extern void func_8411F5F4(void);
+extern void BattleAnim_DispatchLifecycle(void);
+extern void BattleScene_U16ArrayContains(void);
+extern void BattleActor_GetDefaultAnchorPosition(void);
+extern void BattleActor_GetSpeciesBoneAnchor(void);
+extern void BattleActor_GetCameraBoneAnchor(void);
+extern void BattleActor_GetOffsetBoneAnchor(void);
+extern void BattleActor_GetDefaultFacingAngle(void);
+extern void BattleActor_GetOpponent(void);
+extern void BattleActor_GetBySideIndex(void);
+extern void BattleActor_GetModelHeight(void);
+extern void BattleActor_GetHeightAboveBase(void);
+extern void BattleActor_GetCameraBaseDistance(void);
+extern void BattleActor_GetSideSign(void);
+extern void BattleActor_GetSideIndex(void);
+extern void BattleActor_GetMoveAnchorBoneId(void);
+extern void BattleActor_GetAltMoveAnchorBoneId(void);
+extern void BattleActor_GetHitAnchorBoneId(void);
+extern void BattleActor_GetAltHitAnchorBoneId(void);
+extern void BattleActor_GetSpecialCueBoneId(void);
+extern void BattleActor_GetSpecialCueScale(void);
+extern void BattleActor_GetSpecialCueOffsetX(void);
+extern void BattleActor_GetSpecialCueOffsetY(void);
+extern void BattleActor_GetSpecialCueOffsetZ(void);
+extern void BattleActor_GetEffectScale(void);
+extern void BattleActor_GetEffectOffsetX(void);
+extern void BattleActor_GetEffectOffsetY(void);
+extern void BattleActor_GetEffectOffsetZ(void);
+extern void BattleActor_HideAndPauseStatusVfx(void);
+extern void BattleActor_ShowModel(void);
+extern void BattleActor_ClearAnimType(void);
+extern void BattleActor_SetSplitAnimType(void);
+extern void BattleActor_ShowSelfHideOpponent(void);
+extern void BattleActor_GetSpecies(void);
+extern void BattleActor_GetThumbnailImage(void);
+extern void BattleActor_GetGroundClearanceY(void);
+extern void BattleActor_ResetStagePosition(void);
+extern void BattleActor_GetDefaultStagePosition(void);
+extern void BattleThumbnail_RenderToBuffer(void);
+extern void BattleThumbnail_InitActorModel(void);
+extern void BattleThumbnail_UpdateCameraAngles(void);
+extern void BattleThumbnail_RefreshActor(void);
+extern void BattleThumbnail_AllocateContexts(void);
+extern void BattleThumbnail_SetupBothSides(void);
 extern void func_8411F688(void);
-extern void func_8411F694(void);
+extern void BattleThumbnail_DispatchLifecycle(void);
 extern void func_8411F710(void);
-extern void n_alResampleParam(void);
-extern void func_8411F750(void);
-extern void func_8411F770(void);
-extern void func_8411F794(void);
-extern void func_8411F7E0(void);
-extern void func_8411F82C(void);
-extern void func_8411F878(void);
-extern void func_8411F8C4(void);
-extern void func_8411F90C(void);
-extern void func_8411F94C(void);
-extern void func_8411F9D8(void);
-extern void func_8411FA50(void);
-extern void func_8411FA7C(void);
-extern void func_8411FAA8(void);
-extern void func_8411FAD4(void);
-extern void func_8411FB00(void);
-extern void func_8411FB2C(void);
+extern void BattleAnim_DispatchDebugDraw(void);
+extern void BattleDispatch_GetActorBySide(void);
+extern void BattleDispatch_GetSideByActor(void);
+extern void BattleDispatch_IsSideFlying(void);
+extern void BattleDispatch_IsSideUnderground(void);
+extern void BattleDispatch_IsSideFrozen(void);
+extern void BattleDispatch_IsSideSleeping(void);
+extern void BattleDispatch_IsSideFainted(void);
+extern void BattleDispatch_StartIdleCameraShot(void);
+extern void BattleDispatch_StartArenaOverview(void);
+extern void BattleDispatch_StartTurnFocus(void);
+extern void BattleDispatch_StartBeatUpMove(void);
+extern void BattleDispatch_StartStandardMove(void);
+extern void BattleDispatch_StartChargeMove(void);
+extern void BattleDispatch_StartFlyAscent(void);
+extern void BattleDispatch_StartDigBurrow(void);
+extern void BattleDispatch_StartDigEmerge(void);
 extern void func_8411FB2C_padding(void);
-extern void func_8411FB60(void);
-extern void func_8411FB8C(void);
-extern void func_8411FBB8(void);
-extern void func_8411FBE4(void);
-extern void func_8411FC10(void);
-extern void func_8411FC3C(void);
-extern void func_8411FC68(void);
-extern void func_8411FC94(void);
-extern void func_8411FCF4(void);
-extern void func_8411FD20(void);
-extern void func_8411FD4C(void);
-extern void func_8411FD78(void);
-extern void func_8411FDA4(void);
-extern void func_8411FDD0(void);
-extern void func_8411FDFC(void);
-extern void func_8411FE28(void);
-extern void func_8411FE54(void);
-extern void func_8411FE80(void);
-extern void func_8411FEAC(void);
-extern void func_8411FEE8(void);
-extern void func_8411FEFC(void);
-extern void func_8411FF1C(void);
-extern void func_841202D0(void);
-extern void func_841202F0(void);
+extern void BattleDispatch_StartConfusionHit(void);
+extern void BattleDispatch_StartStatusFocus(void);
+extern void BattleDispatch_StartHitReaction(void);
+extern void BattleDispatch_StartFaintSequence(void);
+extern void BattleDispatch_StartWakeUpSequence(void);
+extern void BattleDispatch_StartModelRestore(void);
+extern void BattleDispatch_StartModelReload(void);
+extern void BattleDispatch_StartDualSendOut(void);
+extern void BattleDispatch_StartSwitchIn(void);
+extern void BattleDispatch_StartForcedSwitchIn(void);
+extern void BattleDispatch_StartRecallSwitchOut(void);
+extern void BattleDispatch_StartConfusionAnim(void);
+extern void BattleDispatch_StartResidualEffect(void);
+extern void BattleDispatch_StartSubstituteMove(void);
+extern void BattleDispatch_StartTransformMove(void);
+extern void BattleDispatch_StartSubstituteBreak(void);
+extern void BattleDispatch_StartWeatherOrParalysis(void);
+extern void BattleSnapshot_ConsumeTrigger(void);
+extern void BattleSnapshot_SetCommand(void);
+extern void BattleSnapshot_SetDuration(void);
+extern void BattleSnapshot_TickDuration(void);
+extern void BattleDispatch_ProcessSnapshotCommand(void);
+extern void BattleAnim_Vec3fCopy(void);
+extern void BattleAnim_Vec3sCopy(void);
 extern void BattleAnim_StepToS16(void);
-extern void func_841203B4(void);
+extern void BattleAnim_ApproachF(void);
 extern void BattleAnim_Vec3fSetPolarXZ(void);
 extern void BattleAnim_InitSwayOffset(void);
-extern void func_841204BC(void);
-extern void func_8412060C(void);
-extern void func_8412063C(void);
-extern void func_841206D0(void);
+extern void BattleAnim_UpdateSwayPhysics(void);
+extern void BattleAnim_HideActorAfterimages(void);
+extern void BattleAnim_ResetActorAndCameraUp(void);
+extern void BattleAnim_ClearActorTransformState(void);
 extern void BattleAnim_InitActorFromActionFlags(void);
-extern void func_84120960(void);
-extern void func_84120A50(void);
-extern void func_84120AC4(void);
-extern void func_84120BB4(void);
-extern void func_84120C20(void);
-extern void func_84120CA4(void);
-extern void func_84120D34(void);
-extern void func_84120E14(void);
-extern void func_84120E7C(void);
-extern void func_84120F5C(void);
-extern void func_841210CC(void);
-extern void func_84121130(void);
-extern void func_841211CC(void);
-extern void func_84121260(void);
+extern void BattleAnim_PrepareBothActorsForCamera(void);
+extern void BattleAnim_PrepareOpponentForCamera(void);
+extern void BattleAnim_PrepareArenaActorsForCamera(void);
+extern void BattleAnim_PrepareSoloActorForCamera(void);
+extern void BattleAnim_ResetSoloActorForCamera(void);
+extern void BattleAnim_PrepareFlyCameraActors(void);
+extern void BattleAnim_PrepareDigEmergeCameraActors(void);
+extern void BattleAnim_HideActorAndShowOpponent(void);
+extern void BattleAnim_ShowActorAfterimages(void);
+extern void BattleAnim_UpdateAfterimageTrails(void);
+extern void BattleAnim_InitFlyAscentMotion(void);
+extern void BattleAnim_UpdateFlyAscentMotion(void);
+extern void BattleAnim_StepRotationYAndCheckTarget(void);
+extern void BattleAnim_InitSubmissionSpin(void);
 extern void BattleAnim_UpdateStagedTurn(void);
-extern void func_8412142C(void);
-extern void func_841214C0(void);
-extern void func_84121708(void);
-extern void func_84121724(void);
-extern void func_841217C8(void);
-extern void func_841217E4(void);
-extern void func_841218EC(void);
+extern void BattleAnim_InitRapidSpinMotion(void);
+extern void BattleAnim_UpdateRapidSpinMotion(void);
+extern void BattleAnim_InitFaceAwayTurn(void);
+extern void BattleAnim_UpdateFaceAwayTurn(void);
+extern void BattleAnim_InitDigSpinMotion(void);
+extern void BattleAnim_UpdateDigSpinMotion(void);
+extern void BattleAnim_InitAgilityOscillation(void);
 extern void BattleAnim_UpdateWideOscillation(void);
-extern void func_84121AB8(void);
-extern void func_84121B18(void);
-extern void func_84121CAC(void);
-extern void func_84121DE8(void);
-extern void func_8412230C(void);
-extern void func_84122448(void);
+extern void BattleAnim_InitSeismicTossFlip(void);
+extern void BattleAnim_UpdateSeismicTossFlip(void);
+extern void BattleAnim_InitDoubleTeamClones(void);
+extern void BattleAnim_UpdateDoubleTeamClones(void);
+extern void BattleAnim_InitFaintAttackClones(void);
+extern void BattleAnim_UpdateFaintAttackClones(void);
 extern void func_84122990(void);
-extern void func_84122998(void);
-extern void func_84122A04(void);
+extern void BattleAnim_UpdateMinimizeShrink(void);
+extern void BattleAnim_InitSurfTerrainRide(void);
 extern void BattleAnim_UpdateTerrainPose(void);
-extern void func_84122A78(void);
-extern void func_84122AB8(void);
-extern void func_84122C94(void);
-extern void func_84122CCC(void);
-extern void func_84122D74(void);
-extern void func_84122DD8(void);
+extern void BattleAnim_InitMeditateStretch(void);
+extern void BattleAnim_UpdateMeditateStretch(void);
+extern void BattleAnim_InitBellyDrumBounce(void);
+extern void BattleAnim_UpdateBellyDrumBounce(void);
+extern void BattleAnim_InitWaterfallClimb(void);
+extern void BattleAnim_UpdateWaterfallClimb(void);
 extern void GalleryCamera_RotateVecByMatrix(void);
 extern void BattleAnim_InitSignedRotatedMotion(void);
-extern void func_84123034(void);
+extern void BattleAnim_UpdateSignedRotatedMotion(void);
 extern void BattleAnim_InitRotatedMotion(void);
 extern void BattleAnim_UpdateRotatedMotion(void);
 extern void BattleAnim_InitAuxiliaryGravityMotion(void);
 extern void BattleAnim_UpdateAuxiliaryGravityMotion(void);
-extern void func_84123828(void);
-extern void func_84123858(void);
+extern void BattleAnim_InitSquishHitReaction(void);
+extern void BattleAnim_UpdateSquishHitReaction(void);
 extern void func_84123914(void);
-extern void func_8412391C(void);
+extern void BattleAnim_UpdateWithdrawShrink(void);
 extern void func_841239E0(void);
-extern void func_841239E8(void);
-extern void func_84123A90(void);
-extern void func_84123B08(void);
-extern void func_84123CD8(void);
+extern void BattleAnim_UpdateLassoHitSqueeze(void);
+extern void BattleAnim_InitRolloutHitReaction(void);
+extern void BattleAnim_UpdateRolloutHitReaction(void);
+extern void BattleAnim_InitParalysisShiver(void);
 extern void BattleAnim_UpdateTimedOscillation(void);
-extern void func_84123E74(void);
-extern void func_84123EB0(void);
+extern void BattleAnim_InitDestinyBondStretch(void);
+extern void BattleAnim_UpdateDestinyBondStretch(void);
 extern void BattleAnim_InitMovementByType(void);
 extern void BattleAnim_UpdateMovementByType(void);
 extern void func_841242B0(void);
 extern void func_841242C0(void);
 extern void func_841242C8(void);
 extern void func_841242D0(void);
-extern void func_841242D8(void);
-extern void func_84124360(void);
+extern void BattleDebug_DispatchActorMode(void);
+extern void BattleDamage_ApplyWeatherModifier(void);
 extern void Battle_ApplyAccuracyEvasionStages(void);
-extern void Audio_LookupScaledRatio_fragment79(void);
-extern void func_84124594(void);
-extern void func_84124604(void);
-extern void func_841246AC(void);
-extern void func_84124768(void);
-extern void func_84124798(void);
-extern void func_841248DC(void);
-extern void func_84124954(void);
-extern void func_841249D8(void);
-extern void func_84124A14(void);
-extern void func_84124A7C(void);
-extern void func_84124BA0(void);
-extern void func_84124C10(void);
-extern void func_84124CC4(void);
-extern void func_84124DEC(void);
-extern void func_84124E44(void);
-extern void func_84124EFC(void);
+extern void BattleDamage_ComputeFlailReversalPower(void);
+extern void BattleSnapshot_BuildUserActionFailHeader(void);
+extern void BattleSnapshot_BuildTargetHitHeader(void);
+extern void BattleSnapshot_BuildTargetMissHeader(void);
+extern void BattleSnapshot_BuildDestinyBondKoHeader(void);
+extern void BattleSnapshot_AppendCritOrOhkoMessage(void);
+extern void BattleSnapshot_AppendEffectivenessMessage(void);
+extern void BattleSnapshot_AppendEndureOrBandMessage(void);
+extern void BattleSnapshot_AppendSubstituteHitMessage(void);
+extern void BattleSnapshot_QueueSubstituteBreak(void);
+extern void BattleSnapshot_UpdateCurrentHitResult(void);
+extern void BattleSnapshot_BuildTurnStartHeader(void);
+extern void BattleSnapshot_BuildSwitchOutHeader(void);
+extern void BattleSnapshot_BuildSwitchInHeader(void);
+extern void BattleSnapshot_BuildStatChangeHeader(void);
+extern void BattleText_BindActiveMonNames(void);
+extern void BattleUtil_IsByteInTerminatedList(void);
 extern void Battle_SeedRandomByteBuffer(void);
-extern void func_84125080(void);
-extern void func_84125158(void);
-extern void func_84125170(void);
-extern void func_8412517C(void);
-extern void func_841251B0(void);
-extern void func_841251CC(void);
-extern void func_84125200(void);
+extern void BattleRng_NextByte(void);
+extern void BattleRng_GetBufferByte(void);
+extern void BattleRng_GetBufferIndex(void);
+extern void BattleItem_IsConsumableHeldItem(void);
+extern void BattleUtil_SwapByteNibbles(void);
+extern void BattleMove_IsSpecialCategory(void);
+extern void BattleDamage_ShouldUseModifiedStats(void);
 extern void Battle_LoadMoveCommandStream(void);
-extern void func_841253F4(void);
-extern void func_84125424(void);
-extern void func_84125484(void);
-extern void func_841254E0(void);
-extern void func_84125508(void);
-extern void func_841255AC(void);
-extern void func_84125650(void);
-extern void func_841256E0(void);
-extern void func_84125734(void);
-extern void func_84125778(void);
-extern void func_841259D4(void);
-extern void func_84125AB8(void);
-extern void func_84125B88(void);
-extern void func_84125C68(void);
+extern void BattleCommand_RestartForCalledMove(void);
+extern void BattleCommand_SeekForwardToOpcode(void);
+extern void BattleCommand_SeekBackwardToOpcode(void);
+extern void BattleCommand_TerminateStream(void);
+extern void BattleStats_ApplyStageMultiplier(void);
+extern void BattleStats_ApplyInverseStageMultiplier(void);
+extern void BattleStats_RecalculateAllModified(void);
+extern void BattleStats_RecalculateSingleStat(void);
+extern void BattleStats_RecalculateSideStats(void);
+extern void BattleItem_TryCureMajorStatus(void);
+extern void BattleItem_TryCureConfusion(void);
+extern void BattleStats_IsBlockedByMist(void);
+extern void BattleStats_CanModifyStage(void);
+extern void BattleStats_CanApplyTargetStageChange(void);
 extern void BattleStats_ApplyGuardedStageChange(void);
-extern void func_84125EC0(void);
-extern void func_84126064(void);
-extern void func_841260D4(void);
-extern void func_84126200(void);
-extern void func_84126260(void);
-extern void func_841262C4(void);
-extern void func_84126320(void);
-extern void func_84126374(void);
-extern void func_84126390(void);
-extern void func_841263D8(void);
-extern void func_84126440(void);
+extern void BattleStats_ApplyUnguardedStageChange(void);
+extern void BattleParty_CountAliveMons(void);
+extern void BattleParty_CountAliveInRange(void);
+extern void BattleParty_CountActiveTrainerAlive(void);
+extern void BattleParty_CountPartnerTrainerAlive(void);
+extern void BattleParty_HasSwitchableMon(void);
+extern void BattleParty_CountActiveSideAlive(void);
+extern void BattleTurn_IsActingFirst(void);
+extern void BattleMon_HasType(void);
+extern void BattleMon_FindMoveSlotOneBased(void);
+extern void BattleMove_IsMultiTurnOrBideEffect(void);
 extern void BattleMove_IsSleepTalkEffectExcluded(void);
-extern void func_841264F0(void);
-extern void func_84126568(void);
-extern void func_841265D4(void);
-extern void func_841265EC(void);
-extern void func_841266C4(void);
-extern void func_8412676C(void);
-extern void func_841267B4(void);
-extern void func_84126804(void);
-extern void func_84126850(void);
-extern void func_841268A0(void);
-extern void func_8412693C(void);
-extern void func_84126994(void);
-extern void func_84126A64(void);
-extern void func_84126A90(void);
-extern void func_84126B1C(void);
-extern void func_84126BA8(void);
-extern void func_84126BFC(void);
-extern void func_84126C3C(void);
+extern void BattleMove_ClearMultiTurnState(void);
+extern void BattleMove_IsLockedInMultiTurn(void);
+extern void BattleTurn_AbortMoveExecution(void);
+extern void BattleDamage_PrepareConfusionSelfHit(void);
+extern void BattleMove_PrepareActiveMoveStream(void);
+extern void BattleMon_CalcClampedHpFractionLoss(void);
+extern void BattleMon_CalcClampedHpFractionHeal(void);
+extern void BattleMon_DeductHp(void);
+extern void BattleMon_RestoreHp(void);
+extern void BattleTurn_ApplyConfusionSelfDamage(void);
+extern void BattleStats_ResetSideStages(void);
+extern void BattleMon_ClearVolatileState(void);
+extern void BattleMon_ClearBothInfatuation(void);
+extern void BattleSnapshot_QueueMoveNoEffect(void);
+extern void BattleSnapshot_QueueMoveMissed(void);
+extern void BattleSnapshot_QueueTargetMoveFailed(void);
+extern void BattleSnapshot_QueueUserMoveFailed(void);
+extern void BattleSnapshot_QueueMoveFailedOrProtected(void);
 extern void BattleMove_ResolveSelectedMoves(void);
-extern void func_84126E88(void);
-extern void func_84126EDC(void);
-extern void func_84126F2C(void);
-extern void func_84126FA0(void);
-extern void func_841270D8(void);
-extern void func_84127140(void);
+extern void BattleDamage_CalcHiddenPowerPower(void);
+extern void BattleDamage_CalcHiddenPowerType(void);
+extern void BattleParty_HasAliveMonWithStatus(void);
+extern void BattleText_BindStatName(void);
+extern void BattleContext_RecordFaintOrder(void);
+extern void BattleDialogue_CanComSpeak(void);
 extern void BattleTurn_CheckMoveStatus(void);
 extern void BattleMove_AnnounceUse(void);
-extern void func_84127B00(void);
+extern void BattleMove_DeductActiveMovePp(void);
 extern void BattleDamage_RollCriticalHit(void);
 extern void BattleDamage_PrepareAttackDefense(void);
 extern void BattleDamage_ApplyTypeAndWeather(void);
-extern void func_84128204(void);
-extern void func_84128298(void);
-extern void func_841282C0(void);
-extern void func_84128354(void);
-extern void func_841283FC(void);
-extern void func_84128438(void);
-extern void func_841284A4(void);
-extern void BattleCommand_008(void);
-extern void func_841288DC(void);
-extern void func_84128954(void);
-extern void func_84128B04(void);
-extern void func_84128B30(void);
-extern void func_84128B4C(void);
-extern void func_84128CB8(void);
-extern void BattleCommand_014(void);
+extern void BattleDamage_ApplyRandomVariance(void);
+extern void BattleMove_MarkMissed(void);
+extern void BattleMove_ConsumeLockOnGuarantee(void);
+extern void BattleMove_IsBlockedBySemiInvulnerable(void);
+extern void BattleMove_IsThunderInRain(void);
+extern void BattleMove_ApplyAccuracyModifiers(void);
+extern void BattleMove_CheckHitAccuracy(void);
+extern void BattleEffect_HandleMoveFailure(void);
+extern void BattleEffect_AccumulateBideDamage(void);
+extern void BattleDamage_ApplyDamageToTarget(void);
+extern void BattleDamage_ResetCritFlag(void);
+extern void BattleDamage_CacheEffectiveness(void);
+extern void BattleEffect_CheckTargetFaintAndDestinyBond(void);
+extern void BattleEffect_BuildTargetRage(void);
+extern void BattleEffect_ApplySecondaryPoison(void);
 extern void BattleEffect_ApplySleep(void);
-extern void func_84129180(void);
-extern void func_841292C4(void);
-extern void BattleCommand_018(void);
-extern void BattleCommand_019(void);
-extern void BattleCommand_020(void);
-extern void func_84129A80(void);
-extern void func_84129B60(void);
+extern void BattleEffect_ApplyHpDrain(void);
+extern void BattleEffect_ApplyDreamEaterDrain(void);
+extern void BattleEffect_ApplySecondaryBurn(void);
+extern void BattleEffect_ApplySecondaryFreeze(void);
+extern void BattleEffect_ApplySecondaryParalyze(void);
+extern void BattleEffect_ApplyBoomSelfKo(void);
+extern void BattleEffect_ApplyMirrorMove(void);
 extern void func_84129B60_padding1(void);
-extern void func_84129C8C(void);
-extern void func_84129D3C(void);
-extern void BattleAnim_Table_84185F10_000(void);
-extern void func_84129E84(void);
-extern void func_8412A028(void);
-extern void BattleAnim_Table_84185F10_003(void);
-extern void func_8412A200(void);
-extern void func_8412A23C(void);
-extern void BattleAnim_Table_84185F10_004(void);
-extern void func_8412A454(void);
-extern void BattleAnim_Table_84185F10_006(void);
-extern void BattleCommand_031(void);
-extern void BattleAnim_Table_84185F10_008(void);
-extern void BattleAnim_Table_84185F10_009(void);
-extern void BattleAnim_Table_84185F10_010(void);
-extern void BattleCommand_035(void);
+extern void BattleEffect_IsValidConversionMoveSlot(void);
+extern void BattleEffect_HasValidConversionMove(void);
+extern void BattleEffect_ApplyConversion(void);
+extern void BattleEffect_ApplyHaze(void);
+extern void BattleEffect_UpdateOrUnleashBide(void);
+extern void BattleEffect_StartBide(void);
+extern void BattleEffect_CanForceSwitchOut(void);
+extern void BattleEffect_IsInvalidForceSwitchSlot(void);
+extern void BattleEffect_ForceSwitchOut(void);
+extern void BattleEffect_AdvanceMultiHitLoop(void);
+extern void BattleEffect_ApplyFlinch(void);
+extern void BattleEffect_ApplyOneHitKo(void);
+extern void BattleEffect_ApplyRecoilDamage(void);
+extern void BattleEffect_ApplyMist(void);
+extern void BattleEffect_ApplyFocusEnergy(void);
+extern void BattleEffect_ApplyConfusion(void);
 extern void BattleEffect_ApplySecondaryConfusion(void);
-extern void func_8412AFE0(void);
-extern void func_8412B1D4(void);
-extern void BattleAnim_Table_84185F10_015(void);
-extern void BattleCommand_040(void);
-extern void BattleCommand_041(void);
-extern void func_8412BB9C(void);
-extern void BattleAnim_Table_84185F10_019(void);
-extern void func_8412BD3C(void);
-extern void func_8412BDF0(void);
-extern void func_8412BF4C(void);
-extern void BattleAnim_Table_84185F10_021(void);
-extern void func_8412C0AC(void);
-extern void BattleAnim_Table_84185F10_023(void);
-extern void BattleCommand_048(void);
-extern void func_8412C47C(void);
-extern void BattleAnim_Table_84185F10_026(void);
-extern void BattleAnim_Table_84185F10_027(void);
-extern void BattleAnim_Table_84185F10_028(void);
-extern void BattleAnim_Table_84185F10_029(void);
+extern void BattleEffect_ApplyRecoveryOrRest(void);
+extern void BattleEffect_ApplyTransform(void);
+extern void BattleEffect_ApplyScreen(void);
+extern void BattleEffect_ApplyPoisonOrToxic(void);
+extern void BattleEffect_ApplyParalyze(void);
+extern void BattleEffect_ApplySubstitute(void);
+extern void BattleEffect_SetRechargeFlag(void);
+extern void BattleEffect_CanMimicTargetMove(void);
+extern void BattleEffect_ApplyMimic(void);
+extern void BattleEffect_IsMetronomeMoveExcluded(void);
+extern void BattleEffect_ApplyMetronome(void);
+extern void BattleEffect_ApplyLeechSeed(void);
+extern void BattleEffect_ApplySplash(void);
+extern void BattleEffect_ApplyDisable(void);
+extern void BattleEffect_ApplyTwoTurnCharge(void);
+extern void BattleCommand_CheckChargeTurn(void);
+extern void BattleCommand_ApplyTrapTarget(void);
+extern void BattleCommand_StartRampage(void);
+extern void BattleCommand_CheckRampage(void);
 extern void BattleDamage_ApplySpecialFormula(void);
-extern void BattleAnim_Table_84185F10_031(void);
+extern void BattleCommand_Counter(void);
 extern void BattleEffect_ApplyEncore(void);
 extern void BattleEffect_ApplyPainSplit(void);
-extern void BattleAnim_Table_84185F10_034(void);
-extern void func_8412CFE4(void);
-extern void BattleAnim_Table_84185F10_035(void);
-extern void BattleAnim_Table_84185F10_036(void);
-extern void BattleAnim_Table_84185F10_037(void);
-extern void BattleAnim_Table_84185F10_038(void);
+extern void BattleCommand_CheckSnoreSleep(void);
+extern void BattleEffect_IsConversion2TypeValid(void);
+extern void BattleCommand_Conversion2(void);
+extern void BattleCommand_LockOn(void);
+extern void BattleCommand_Sketch(void);
+extern void BattleCommand_DefrostOpponent(void);
 extern void BattleMove_HasSleepTalkChoice(void);
 extern void BattleMove_IsSleepTalkSlotEligible(void);
-extern void func_8412D53C(void);
-extern void BattleAnim_Table_84185F10_040(void);
-extern void func_8412D6C0(void);
-extern void BattleAnim_Table_84185F10_042(void);
+extern void BattleCommand_SleepTalk(void);
+extern void BattleCommand_DestinyBond(void);
+extern void BattleCommand_Spite(void);
+extern void BattleCommand_FalseSwipe(void);
 extern void BattleEffect_ClearPartyStatus(void);
-extern void BattleAnim_Table_84185F10_044(void);
-extern void BattleAnim_Table_84185F10_045(void);
-extern void BattleAnim_Table_84185F10_046(void);
-extern void func_8412DC20(void);
-extern void BattleAnim_Table_84185F10_048(void);
-extern void BattleCommand_073(void);
+extern void BattleCommand_ApplyHeldFlinch(void);
+extern void BattleCommand_ScaleTripleKickDamage(void);
+extern void BattleCommand_IncrementKickCounter(void);
+extern void BattleCommand_Thief(void);
+extern void BattleCommand_ApplyMeanLook(void);
+extern void BattleCommand_Nightmare(void);
 extern void BattleCommand_NoOp074(void);
-extern void BattleCommand_075(void);
-extern void func_8412E220(void);
-extern void BattleAnim_Table_84185FDC_001(void);
-extern void BattleAnim_Table_84185FDC_002(void);
-extern void func_8412E420(void);
-extern void BattleCommand_079(void);
-extern void BattleCommand_080(void);
-extern void BattleAnim_Table_84185FDC_006(void);
-extern void BattleAnim_Table_84185FDC_007(void);
-extern void BattleCommand_083(void);
+extern void BattleCommand_Curse(void);
+extern void BattleEffect_RollProtectChance(void);
+extern void BattleCommand_Protect(void);
+extern void BattleCommand_Spikes(void);
+extern void BattleCommand_Foresight(void);
+extern void BattleCommand_PerishSong(void);
+extern void BattleCommand_StartSandstorm(void);
+extern void BattleCommand_Endure(void);
+extern void BattleCommand_CheckRollout(void);
+extern void BattleCommand_RolloutPower(void);
 extern void BattleCommand_NoOp084(void);
 extern void BattleAnim_Table_84186004_000(void);
-extern void func_8412EA28(void);
-extern void func_8412EB10(void);
-extern void BattleAnim_Table_84186004_002(void);
+extern void BattleEffect_CanApplyAttract(void);
+extern void BattleCommand_Attract(void);
+extern void BattleCommand_ReturnPower(void);
 extern void BattleEffect_ApplyPresent(void);
 extern void BattleDamage_AccumulateBaseDamage(void);
-extern void BattleAnim_Table_84186004_005(void);
-extern void BattleAnim_Table_84186004_006(void);
-extern void BattleAnim_Table_84186004_007(void);
-extern void func_8412F170(void);
-extern void BattleAnim_Table_84186004_009(void);
-extern void BattleAnim_Table_84186004_010(void);
-extern void func_8412F39C(void);
+extern void BattleCommand_FrustrationPower(void);
+extern void BattleCommand_Safeguard(void);
+extern void BattleCommand_CheckSafeguard(void);
+extern void BattleCommand_MagnitudePower(void);
+extern void BattleCommand_BatonPass(void);
+extern void BattleCommand_PursuitDouble(void);
+extern void BattleCommand_ClearHazards(void);
 extern void BattleEffect_HealByWeather(void);
-extern void BattleAnim_Table_84186004_012(void);
-extern void BattleAnim_Table_84186004_013(void);
-extern void BattleAnim_Table_84186004_014(void);
-extern void BattleAnim_Table_84186004_015(void);
-extern void BattleAnim_Table_84186004_016(void);
-extern void BattleAnim_Table_84186004_017(void);
-extern void BattleAnim_Table_84186004_018(void);
-extern void BattleAnim_Table_84186004_019(void);
-extern void BattleAnim_Table_84186004_020(void);
-extern void BattleAnim_Table_84186004_021(void);
-extern void BattleAnim_Table_84186004_022(void);
-extern void BattleAnim_Table_84186004_023(void);
-extern void BattleAnim_Table_84186004_024(void);
-extern void BattleAnim_Table_84186004_025(void);
-extern void BattleAnim_Table_84186004_026(void);
-extern void BattleAnim_Table_84186004_027(void);
-extern void BattleAnim_Table_84186004_028(void);
-extern void BattleAnim_Table_84186004_029(void);
-extern void BattleAnim_Table_84186004_030(void);
-extern void BattleAnim_Table_84186004_031(void);
-extern void BattleAnim_Table_84186004_032(void);
-extern void BattleAnim_Table_84186004_033(void);
-extern void BattleAnim_Table_84186004_034(void);
-extern void BattleAnim_Table_84186004_035(void);
-extern void BattleAnim_Table_84186004_036(void);
-extern void BattleAnim_Table_84186004_037(void);
-extern void BattleAnim_Table_84186004_038(void);
-extern void BattleAnim_Table_84186004_039(void);
-extern void BattleAnim_Table_84186004_040(void);
-extern void BattleAnim_Table_84186004_041(void);
-extern void BattleAnim_Table_84186004_042(void);
-extern void BattleAnim_Table_84186004_043(void);
-extern void BattleAnim_Table_84186004_044(void);
-extern void BattleAnim_Table_84186004_045(void);
-extern void BattleAnim_Table_84186004_046(void);
-extern void func_8412FD24(void);
-extern void BattleAnim_Table_84186004_048(void);
-extern void func_8412FF80(void);
-extern void BattleAnim_Table_84186004_050(void);
-extern void func_841300D0(void);
-extern void BattleAnim_Table_84186004_052(void);
-extern void BattleAnim_Table_84186004_053(void);
-extern void func_84130380(void);
-extern void BattleAnim_Table_84186004_055(void);
-extern void BattleAnim_Table_84186004_056(void);
-extern void BattleAnim_Table_84186004_057(void);
-extern void BattleAnim_Table_84186004_058(void);
-extern void BattleAnim_Table_84186004_059(void);
-extern void func_841306AC(void);
-extern void BattleAnim_Table_84186004_061(void);
-extern void BattleAnim_Table_84186004_062(void);
-extern void BattleAnim_Table_84186004_063(void);
-extern void BattleAnim_Table_84186004_064(void);
-extern void BattleCommand_150(void);
-extern void func_84130A74(void);
-extern void BattleAnim_Table_84186004_067(void);
-extern void BattleAnim_Table_84186004_068(void);
-extern void BattleAnim_Table_84186004_069(void);
-extern void BattleAnim_Table_84186004_070(void);
-extern void BattleAnim_Table_84186004_071(void);
-extern void BattleAnim_Table_84186004_072(void);
-extern void BattleAnim_Table_84186004_073(void);
-extern void BattleAnim_Table_84186004_074(void);
-extern void BattleAnim_Table_84186004_075(void);
-extern void BattleAnim_Table_84186004_076(void);
-extern void func_84130EA8(void);
-extern void BattleAnim_Table_84186004_078(void);
-extern void func_84131174(void);
-extern void BattleAnim_Table_84186004_080(void);
-extern void BattleAnim_Table_84186004_081(void);
-extern void BattleAnim_Table_84186004_082(void);
+extern void BattleCommand_MorningSun(void);
+extern void BattleCommand_Synthesis(void);
+extern void BattleCommand_Moonlight(void);
+extern void BattleCommand_HiddenPower(void);
+extern void BattleCommand_StartRain(void);
+extern void BattleCommand_StartSun(void);
+extern void BattleCommand_RaiseUserAttack(void);
+extern void BattleCommand_RaiseUserDefense(void);
+extern void BattleCommand_RaiseUserSpeed(void);
+extern void BattleCommand_RaiseUserSpAtk(void);
+extern void BattleCommand_RaiseUserSpDef(void);
+extern void BattleCommand_RaiseUserAccuracy(void);
+extern void BattleCommand_RaiseUserEvasion(void);
+extern void BattleCommand_RaiseUserAttack2(void);
+extern void BattleCommand_RaiseUserDefense2(void);
+extern void BattleCommand_RaiseUserSpeed2(void);
+extern void BattleCommand_RaiseUserSpAtk2(void);
+extern void BattleCommand_RaiseUserSpDef2(void);
+extern void BattleCommand_RaiseUserAccuracy2(void);
+extern void BattleCommand_RaiseUserEvasion2(void);
+extern void BattleCommand_LowerTargetAttack(void);
+extern void BattleCommand_LowerTargetDefense(void);
+extern void BattleCommand_LowerTargetSpeed(void);
+extern void BattleCommand_LowerTargetSpAtk(void);
+extern void BattleCommand_LowerTargetSpDef(void);
+extern void BattleCommand_LowerTargetAccuracy(void);
+extern void BattleCommand_LowerTargetEvasion(void);
+extern void BattleCommand_LowerTargetAttack2(void);
+extern void BattleCommand_LowerTargetDefense2(void);
+extern void BattleCommand_LowerTargetSpeed2(void);
+extern void BattleCommand_LowerTargetSpAtk2(void);
+extern void BattleCommand_LowerTargetSpDef2(void);
+extern void BattleCommand_LowerTargetAccuracy2(void);
+extern void BattleCommand_LowerTargetEvasion2(void);
+extern void BattleCommand_EmitStatUpMessage(void);
+extern void BattleCommand_EmitStatDownMessage(void);
+extern void BattleCommand_ReportStatUpFailure(void);
+extern void BattleCommand_ReportStatDownFailure(void);
+extern void BattleCommand_RollEffectChance(void);
+extern void BattleCommand_SwapAttackerDefender(void);
+extern void BattleCommand_ApplyGuaranteedFlinch(void);
+extern void BattleCommand_BellyDrum(void);
+extern void BattleCommand_PsychUp(void);
+extern void BattleCommand_SetRageFlag(void);
+extern void BattleCommand_DoubleFlyingDamage(void);
+extern void BattleCommand_DoubleUndergroundDamage(void);
+extern void BattleCommand_MirrorCoat(void);
+extern void BattleCommand_CheckFutureSight(void);
+extern void BattleCommand_FutureSight(void);
+extern void BattleCommand_DoubleMinimizeDamage(void);
+extern void BattleCommand_SkipSunCharge(void);
+extern void BattleCommand_ThunderAccuracy(void);
+extern void BattleCommand_Teleport(void);
+extern void BattleCommand_BeatUp(void);
+extern void BattleCommand_ScaleRageDamage(void);
+extern void BattleCommand_CheckFixedDmgImmunity(void);
+extern void BattleCommand_AllStatsUp(void);
+extern void BattleCommand_EmitBideImpact(void);
+extern void BattleCommand_BeatUpFailText(void);
+extern void BattleCommand_ZeroDamageOnMiss(void);
+extern void BattleCommand_ApplyTriAttackStatus(void);
+extern void BattleCommand_SyncFirstHitEff(void);
+extern void BattleCommand_ResetLoopCounter(void);
+extern void BattleCommand_SetDefenseCurlFlag(void);
+extern void BattleCommand_EmitMoveUseAnim(void);
+extern void BattleCommand_EmitStandardImpact(void);
+extern void BattleCommand_EmitTripleKickAnim(void);
+extern void BattleCommand_EmitMultiHitImpact(void);
+extern void BattleCommand_EmitTrappingImpact(void);
+extern void BattleCommand_EmitSelfStatUpAnim(void);
+extern void BattleCommand_EmitSecondaryStatDown(void);
 extern void BattleCommand_RunSequence(void);
 extern void Battle_RunSideCommandSequence(void);
-extern void func_84131760(void);
+extern void Battle_ProcessBerserkGene(void);
 extern void Battle_InitializeActivePokemon(void);
-extern void func_84131AB8(void);
+extern void Battle_SwitchToSelectedPokemon(void);
 extern void Battle_ApplyResidualStatusDamage(void);
-extern void func_84131EAC(void);
+extern void Battle_ApplySpikesDamage(void);
 extern void BattleMove_GetCurrentPriority(void);
-extern void func_8413202C(void);
-extern void func_8413207C(void);
+extern void Battle_CompareMovePriority(void);
+extern void Battle_CompareSpeedOrder(void);
 extern void Battle_SelectTurnOrder(void);
-extern void func_84132300(void);
+extern void Battle_CheckActiveFaints(void);
 extern void Battle_ResolveFutureSight(void);
-extern void func_841324EC(void);
+extern void Battle_StepWeatherEffects(void);
 extern void Battle_ApplyTrappingDamage(void);
-extern void func_8413293C(void);
-extern void func_84132A94(void);
+extern void Battle_StepPerishSongCounters(void);
+extern void Battle_ProcessLeftoversHealing(void);
 extern void Battle_ProcessPpRestoringHeldItems(void);
-extern void func_84132D44(void);
-extern void func_84132E40(void);
-extern void func_84132F34(void);
+extern void Battle_RollFreezeThaw(void);
+extern void Battle_StepSafeguardTimers(void);
+extern void Battle_StepScreenTimers(void);
 extern void func_841330B4(void);
 extern void Battle_ProcessLowHpHeldItems(void);
-extern void func_841331F8(void);
-extern void func_84133304(void);
-extern void func_84133440(void);
+extern void Battle_StepEncoreTimers(void);
+extern void Battle_TriggerPursuitOnSwitch(void);
+extern void Battle_ProcessEndOfTurnEffects(void);
 extern void Battle_QueueHpLossFeedback(void);
 extern void Battle_QueueSwitchInHpMessage(void);
-extern void func_84133924(void);
-extern void func_84133984(void);
+extern void Battle_ClearForcedSwitchMoveState(void);
+extern void Battle_ApplyForcedSwitchIn(void);
 extern void Battle_RefreshSideAfterSwitch(void);
-extern void func_84133ACC(void);
+extern void Battle_ExecuteManualSwitch(void);
 extern void Battle_ApplySwitchInState(void);
 extern void Battle_ResolveOpponentFaint(void);
 extern void Battle_ResolveSideAfterCommands(void);
-extern void func_84134018(void);
-extern void func_84134098(void);
-extern void func_84134170(void);
-extern void func_841341D8(void);
-extern void func_8413425C(void);
-extern void func_841343FC(void);
-extern void func_841347A0(void);
-extern void func_841348C0(void);
-extern void func_84134920(void);
-extern void func_84134944(void);
-extern void func_84134968(void);
-extern void Display_QueueFramebufferRequest_fragment79(void);
-extern void func_841349C0(void);
-extern void func_84134A10(void);
-extern void BattleSnapshot_InitializeHeader(void);
-extern void func_84134CBC(void);
-extern void func_84134D04(void);
-extern void func_84134D28(void);
-extern void func_84134D80(void);
-extern void func_84134DD8(void);
-extern void func_84134E00(void);
-extern void func_84134E30(void);
-extern void func_84134E7C(void);
-extern void func_84134EC8(void);
-extern void func_84134F0C(void);
-extern void func_84134F50(void);
-extern void func_84134F78(void);
-extern void func_84134FC0(void);
-extern void func_84134FEC(void);
-extern void func_84135034(void);
-extern void func_84135068(void);
-extern void func_841350AC(void);
+extern void Battle_CanSelectTurnAction(void);
+extern void Battle_GetTurnChoicePromptMode(void);
+extern void Battle_ResetTeamTurnState(void);
+extern void Battle_InitPartnerSplitFlags(void);
+extern void Battle_InitializeBattleState(void);
+extern void Battle_ExecuteTurnActions(void);
+extern void BattleThread_MainLoop(void);
+extern void BattleThread_Create(void);
+extern void BattleThread_Start(void);
+extern void BattleThread_Destroy(void);
+extern void BattleThread_WaitSyncMessage(void);
+extern void BattleThread_SendSyncMessage(void);
+extern void Battle_RoundFloatHalfUp(void);
+extern void BattleSnapshot_StepDelayTimer(void);
+extern void BattleSnapshot_BuildHeader(void);
+extern void BattleSnapshot_BuildCurrentHeader(void);
+extern void BattleSnapshot_GetCurrentCommand(void);
+extern void BattleSnapshot_BuildPrevHeader(void);
+extern void BattleSnapshot_BuildBookmarkedHeader(void);
+extern void BattleSnapshot_SetCurrentMoveId(void);
+extern void BattleSnapshot_OrCurrentAnimFlags(void);
+extern void BattleSnapshot_SetCurrentHitResult(void);
+extern void BattleSnapshot_SetBookmarkedHitResult(void);
+extern void BattleSnapshot_OrPrevAnimFlags(void);
+extern void BattleSnapshot_OrBookmarkedAnimFlags(void);
+extern void BattleSnapshot_SetSideFlags(void);
+extern void BattleSnapshot_SetCurrentSideFlags(void);
+extern void BattleSnapshot_ClearSideFlags(void);
+extern void BattleSnapshot_ClearCurrentSideFlags(void);
+extern void BattleSnapshot_SetCurrentAnimParams(void);
+extern void BattleSnapshot_SetPrevAnimParams(void);
+extern void BattleSnapshot_SetBookmarkedAnimParams(void);
 extern void BattleSnapshot_SetPartyMember(void);
-extern void func_841351EC(void);
-extern void func_8413523C(void);
-extern void func_84135284(void);
-extern void func_841352DC(void);
+extern void BattleSnapshot_SetSideAppearance(void);
+extern void BattleSnapshot_SetCurrentPartyMember(void);
+extern void BattleSnapshot_SetPrevPartyMember(void);
+extern void BattleSnapshot_SetPrevSideAppearance(void);
 extern void func_841352DC_padding1(void);
 extern void func_841352DC_padding2(void);
-extern void func_84135338(void);
-extern void func_8413543C(void);
-extern void func_84135700(void);
-extern void func_8413573C(void);
-extern void func_84135778(void);
-extern void func_84135808(void);
-extern void func_8413584C(void);
-extern void func_841358B0(void);
-extern void func_84135998(void);
-extern void func_841359D0(void);
+extern void BattleHud_SlideOutSidePanels(void);
+extern void BattleSnapshot_QueueIdleCamera(void);
+extern void BattleSnapshot_AreSideChangesDone(void);
+extern void BattleSnapshot_IsDialogueWaitDone(void);
+extern void BattleSnapshot_IsReadyToDequeue(void);
+extern void BattleSnapshot_CheckSwitchInReset(void);
+extern void Battle_StartExitFadeOut(void);
+extern void BattleSnapshot_DequeueNext(void);
+extern void BattleSnapshot_TryDequeueNext(void);
+extern void BattleSnapshot_UpdatePump(void);
 extern void BattleSnapshot_AppendText(void);
-extern void func_84135B00(void);
-extern void func_84135B40(void);
-extern void func_84135B8C(void);
-extern void func_84135BDC(void);
-extern void func_84135C78(void);
-extern void func_84135CD4(void);
-extern void func_84135D3C(void);
-extern void func_84135DD8(void);
-extern void func_84135E4C(void);
-extern void func_84135F94(void);
-extern void func_84136014(void);
-extern void func_841360C0(void);
-extern void func_84136124(void);
-extern void func_84136194(void);
-extern void func_84136218(void);
-extern void func_84136294(void);
-extern void func_841362C8(void);
-extern void func_841362E4(void);
-extern void func_84136354(void);
-extern void BattleText_CollectEntriesForSide(void);
-extern void func_84136564(void);
-extern void func_841365F4(void);
-extern void func_84136678(void);
-extern void func_841366C4(void);
-extern void func_84136720(void);
+extern void BattleSnapshot_AppendCurrentText(void);
+extern void BattleSnapshot_AppendPrevText(void);
+extern void BattleSnapshot_AppendBookmarkedText(void);
+extern void BattleSnapshot_SetTrainerDialogue(void);
+extern void BattleSnapshot_SetCurrentDialogue(void);
+extern void BattleSnapshot_SetPrevDialogue(void);
+extern void BattleDialogue_CompareEntries(void);
+extern void BattleDialogue_MatchSubParam(void);
+extern void BattleDialogue_SelectEntry(void);
+extern void BattleDialogue_RollFrequency(void);
+extern void BattleSnapshot_TryQueueDialogue(void);
+extern void BattleSnapshot_TryQueueCurrentDialogue(void);
+extern void BattleSnapshot_TryQueuePrevDialogue(void);
+extern void BattleSnapshot_TryQueueBookmarkedDialogue(void);
+extern void BattleDialogue_ArmEvent(void);
+extern void BattleDialogue_HasEventRule(void);
+extern void BattleDialogue_ClearArmedEvents(void);
+extern void BattleDialogue_AddEntry(void);
+extern void BattleDialogue_RegisterDefaultEntries(void);
+extern void BattleDialogue_CollectEntriesForSide(void);
+extern void BattleDialogue_InitAllSides(void);
+extern void BattleSnapshot_SetTextMetadata(void);
+extern void BattleSnapshot_SetCurrentTextMeta(void);
+extern void BattleSnapshot_SetPrevTextMeta(void);
+extern void BattleSnapshot_SetBookmarkedTextMeta(void);
 extern void BattleSnapshot_SetSideChange(void);
-extern void func_84136A9C(void);
-extern void func_84136AF8(void);
-extern void func_84136B60(void);
-extern void func_84136B9C(void);
-extern void func_84136BEC(void);
-extern void func_84136C48(void);
-extern void BattleRecord_AdvanceWriteSlot(void);
-extern void func_84136D00(void);
-extern void func_84136D20(void);
-extern void func_84136D40(void);
-extern void func_84136D84(void);
+extern void BattleSnapshot_SetCurrentSideChange(void);
+extern void BattleSnapshot_SetPrevSideChange(void);
+extern void BattleSnapshot_SetSideStatus(void);
+extern void BattleSnapshot_SetCurrentSideStatus(void);
+extern void BattleSnapshot_SetPrevSideStatus(void);
+extern void BattleSnapshot_SetBookmarkedSideStatus(void);
+extern void BattleSnapshot_AdvanceWriteSlot(void);
+extern void BattleSnapshot_GetReadSlot(void);
+extern void BattleSnapshot_GetWriteSlot(void);
+extern void BattleSnapshot_BookmarkWriteSlot(void);
+extern void BattleSnapshot_ClearBookmarks(void);
 extern void BattleSnapshot_AdvanceSideChanges(void);
-extern void func_84137404(void);
-extern void func_841374D0(void);
-extern void func_8413753C(void);
-extern void func_84137648(void);
-extern void func_841376B0(void);
-extern void func_8413771C(void);
+extern void BattleAnnouncer_DispatchTextId(void);
+extern void BattleAnnouncer_FlushTextBlock(void);
+extern void BattleHud_ShowTrainerDialogue(void);
+extern void BattleHud_HideTrainerDialogue(void);
+extern void BattleHud_ShowBattleText(void);
+extern void BattleHud_HideBattleText(void);
 extern void BattleSnapshot_UpdateDisplay(void);
 extern void BattleSnapshot_ApplySideChanges(void);
-extern void func_84137BD4(void);
-extern void func_84137CA4(void);
-extern void func_84137D04(void);
-extern void func_84137DB8(void);
-extern void func_84137ED4(void);
-extern void func_84138364(void);
-extern void func_841383B4(void);
-extern void func_84138530(void);
-extern void func_841385A8(void);
-extern void func_8413860C(void);
-extern void func_84138658(void);
-extern void func_8413882C(void);
-extern void func_8413888C(void);
-extern void func_84138960(void);
+extern void BattleSnapshot_FlushAllImmediate(void);
+extern void BattleSnapshot_ClearFrameFlags(void);
+extern void BattleHud_RestoreBattleHpBox(void);
+extern void BattleSnapshot_FlushAndWait(void);
+extern void BattleHud_ShowSelectionMenu(void);
+extern void BattleHud_SlideOutBattleHpBox(void);
+extern void BattleThread_RequestTurnChoices(void);
+extern void BattleHud_InitSideDisplayState(void);
+extern void BattleReplay_RecordChoice(void);
+extern void BattleReplay_ReadChoice(void);
+extern void Battle_ScanIllegalPartyMoves(void);
+extern void BattleSelection_IsAllowedPartnerSlot(void);
+extern void Battle_HasMoveWithPp(void);
+extern void Battle_HasUsableMove(void);
 extern void BattleSelection_ShowChoiceError(void);
-extern void func_84138D74(void);
+extern void BattleSelection_DismissChoiceError(void);
 extern void BattleSelection_ConfirmChoice(void);
-extern void func_84139244(void);
-extern void func_841392E0(void);
-extern void func_84139364(void);
-extern void func_84139528(void);
+extern void BattleSelection_ConfirmStruggle(void);
+extern void BattleSelection_ConfirmFirstUsableMove(void);
+extern void BattleSelection_CancelConfirmedChoice(void);
+extern void BattleSelection_HandleMoveChoice(void);
 extern void BattleSelection_HandlePartyChoice(void);
-extern void func_84139770(void);
-extern void func_841397FC(void);
-extern void func_84139958(void);
-extern void func_84139C54(void);
-extern void func_84139D94(void);
-extern void func_84139EB0(void);
-extern void func_84139F44(void);
-extern void func_8413A12C(void);
-extern void func_8413A340(void);
-extern void func_8413A53C(void);
-extern void BattleSelection_EnterRosterSelection(void);
-extern void func_8413A8C4(void);
-extern void func_8413AB2C(void);
-extern void func_8413AD98(void);
-extern void func_8413B08C(void);
-extern void func_8413B254(void);
+extern void BattleSelection_ConfirmFirstHealthyMon(void);
+extern void BattleSelection_EnterSubMenu(void);
+extern void BattleSelection_ReturnToMainMenu(void);
+extern void BattleSelection_OpenQuitDialog(void);
+extern void BattleSelection_CloseQuitDialog(void);
+extern void BattleSelection_HandleMainMenuInput(void);
+extern void BattleSelection_ShowMoveOverlay(void);
+extern void BattleSelection_ShowMoveDetail(void);
+extern void BattleSelection_CloseMoveInspect(void);
+extern void BattleSelection_HandleMoveInput(void);
+extern void BattleSelection_ShowRosterOverlay(void);
+extern void BattleSelection_ShowDualRosterOverlay(void);
+extern void BattleSelection_ShowPartyMonDetail(void);
+extern void BattleSelection_ShowCoopMonDetail(void);
+extern void BattleSelection_CloseRosterInspect(void);
+extern void BattleSelection_CloseDualRosterInspect(void);
 extern void BattleSelection_HandleSmallRosterInput(void);
 extern void BattleSelection_HandleLargeRosterInput(void);
-extern void BattleSelection_ProcessControllerPartitions(void);
-extern void func_8413BBEC(void);
-extern void Battle_HandleConfirmChoiceInput(void);
-extern void func_8413BD94(void);
-extern void func_8413BE1C(void);
-extern void func_8413BE84(void);
-extern void func_8413BF58(void);
-extern void func_8413C0A4(void);
-extern void func_8413C18C(void);
-extern void func_8413C2C0(void);
-extern void func_8413C3A8(void);
-extern void func_8413C500(void);
-extern void func_8413C6AC(void);
-extern void func_8413C7C0(void);
+extern void BattleSelection_HandleCoopRosterInput(void);
+extern void BattleSelection_HandleRosterInput(void);
+extern void BattleSelection_HandleQuitDialogInput(void);
+extern void BattleSelection_HandleConfirmedInput(void);
+extern void BattleSelection_HandleErrorInput(void);
+extern void BattleSelection_UpdateHumanInput(void);
+extern void BattleSelection_UpdateComDriver(void);
+extern void BattleSelection_AutoResolveTimeout(void);
+extern void BattleSelection_UpdateReplayDriver(void);
+extern void BattleSelection_UpdateDemoDriver(void);
+extern void BattleSelection_UpdateAllSides(void);
+extern void Battle_JudgeTimeUpWinner(void);
+extern void Battle_StartEndSequence(void);
+extern void Battle_RenderBlankFallback(void);
 extern void Battle_UpdatePhase(void);
-extern void func_8413CE84(void);
-extern void func_8413D254(void);
-extern void func_8413D260(void);
-extern void func_8413D26C(void);
-extern void func_8413D29C(void);
-extern void func_8413D2C0(void);
-extern void func_8413D2E4(void);
-extern void func_8413D358(void);
-extern void func_8413D37C(void);
-extern void func_8413D6D4(void);
+extern void Battle_UpdateTimers(void);
+extern void BattleSnapshot_GetActiveTextBlock(void);
+extern void BattleSnapshot_GetActiveDialogue(void);
+extern void BattleHud_GetSideControllerPort(void);
+extern void BattleHud_GetSideDisplayState(void);
+extern void BattleSelection_SetSideUiReady(void);
+extern void Battle_SignalBattleEnd(void);
+extern void BattleHud_GetDisplayedHp(void);
+extern void Battle_MainLoop(void);
+extern void Battle_InitActiveMonFromParty(void);
 extern void BattleParty_InitializeFallbackTeam(void);
 extern void Battle_LoadPlayerDeck(void);
-extern void Battle_InitializeSideDisplayStates(void);
+extern void BattleSelection_InitSideStates(void);
 extern void BattleSnapshot_InitializeBuffer(void);
 extern void Battle_InitState(void);
-extern void func_8413E2EC(void);
-extern void func_8413E410(void);
-extern void func_8413E490(void);
-extern void func_8413E514(void);
-extern void ParticleGfx_SetPrimColor_fragment79(void);
-extern void func_8413E63C(void);
-extern void func_8413E6B8(void);
-extern void func_8413E728(void);
-extern void func_8413E7A8(void);
-extern void func_8413E840(void);
-extern void func_8413E890(void);
+extern void Battle_Entry(void);
+extern void BattleUi_CacheMoveDescription(void);
+extern void BattleUi_GetCachedMoveDescription(void);
+extern void BattleUi_PreloadTeamMoveDescriptions(void);
+extern void BattleUi_SetPrimColor(void);
+extern void BattleUi_SetFillColor(void);
+extern void BattleUi_SetEnvColor(void);
+extern void BattleUi_LoadHudTextures(void);
+extern void BattleUi_LoadHudTextBanks(void);
+extern void BattleUi_RoundFloatToInt(void);
+extern void BattleUi_FloatToTexStep(void);
 extern void func_8413E8DC(void);
-extern void func_8413E8E4(void);
-extern void func_8413EC88(void);
-extern void func_8413ED28(void);
-extern void func_8413EDCC(void);
+extern void BattleUi_DrawScaledTextureStrips(void);
+extern void BattleUi_DrawScaledTexture(void);
+extern void BattleUi_DrawTrainerPortrait(void);
+extern void BattleUi_LoadBorderTexture(void);
 extern void BattleUi_DrawTexturedBorder(void);
-extern void func_8413F034(void);
-extern void func_8413F060(void);
-extern void func_8413F12C(void);
-extern void func_8413F1F8(void);
-extern void func_8413F224(void);
-extern void func_8413F27C(void);
-extern void func_8413F2A8(void);
-extern void func_8413F300(void);
-extern void func_8413F32C(void);
-extern void func_8413F390(void);
-extern void func_8413F498(void);
-extern void func_8413F5A8(void);
-extern void func_8413F5F4(void);
-extern void func_8413F640(void);
-extern void func_8413F6C0(void);
-extern void func_8413F700(void);
-extern void func_8413F73C(void);
-extern void func_8413F778(void);
-extern void func_8413F7B4(void);
-extern void func_8413F7F0(void);
-extern void func_8413F82C(void);
-extern void func_8413F858(void);
-extern void func_8413F988(void);
-extern void func_8413FA34(void);
-extern void func_8413FA60(void);
-extern void func_8413FAB8(void);
-extern void func_8413FAE4(void);
-extern void func_8413FB3C(void);
-extern void func_8413FB80(void);
-extern void func_8413FBC4(void);
-extern void func_8413FC34(void);
-extern void func_8413FD04(void);
-extern void func_8413FDB0(void);
-extern void func_84140270(void);
-extern void func_841402FC(void);
-extern void func_84140474(void);
-extern void func_84140690(void);
-extern void func_84140718(void);
-extern void func_84140B64(void);
-extern void func_84140C8C(void);
-extern void func_84140CFC(void);
-extern void func_84140D68(void);
-extern void func_84140F1C(void);
-extern void func_84140F98(void);
-extern void func_84141020(void);
-extern void func_841410A0(void);
-extern void func_8414111C(void);
-extern void func_84141278(void);
-extern void func_84141538(void);
-extern void func_84141768(void);
-extern void func_84141BE0(void);
-extern void func_84141D1C(void);
-extern void func_84141F20(void);
-extern void func_841420A4(void);
-extern void func_8414216C(void);
-extern void func_841427DC(void);
-extern void func_84142B78(void);
-extern void func_84142DCC(void);
-extern void func_84142E44(void);
-extern void func_84142EB0(void);
-extern void func_84142F0C(void);
-extern void func_841430D0(void);
-extern void func_8414327C(void);
+extern void BattleUi_LoadPanelBgTexture(void);
+extern void BattleUi_DrawPanelBackground(void);
+extern void BattleUi_DrawStaticNoiseFill(void);
+extern void BattleUi_LoadCommandButtonTexture(void);
+extern void BattleUi_DrawCommandButton(void);
+extern void BattleUi_LoadMoveButtonTexture(void);
+extern void BattleUi_DrawMoveButton(void);
+extern void BattleUi_LoadDigitSheetTexture(void);
+extern void BattleUi_DrawDigitGlyph(void);
+extern void BattleUi_DrawNumberLeftAligned(void);
+extern void BattleUi_DrawNumberRightAligned(void);
+extern void BattleUi_DrawArchiveTexture(void);
+extern void BattleUi_DrawStatusBadge(void);
+extern void BattleUi_DrawTypeBadge(void);
+extern void BattleUi_DrawControllerButtonIcon(void);
+extern void BattleUi_DrawHoldRHintIcon(void);
+extern void BattleUi_DrawMoveHintIcon(void);
+extern void BattleUi_DrawRosterHintIcon(void);
+extern void BattleUi_DrawTimerLabelIcon(void);
+extern void BattleUi_DrawTimerColonIcon(void);
+extern void BattleUi_LoadHpBarTexture(void);
+extern void BattleUi_DrawHpBarMeter(void);
+extern void BattleUi_SetHpBarPrimColor(void);
+extern void BattleUi_LoadHpLabelTexture(void);
+extern void BattleUi_DrawHpLabel(void);
+extern void BattleUi_LoadHandCursorTexture(void);
+extern void BattleUi_DrawHandCursor(void);
+extern void BattleUi_DrawHealthyPokeBallIcon(void);
+extern void BattleUi_DrawFaintedPokeBallIcon(void);
+extern void BattleUi_DrawMonPortraitThumb(void);
+extern void BattleUi_ComputeQuitOptionLayout(void);
+extern void BattleUi_ResolvePartySlotIndex(void);
+extern void BattleUi_DrawWipeMaskBorder(void);
+extern void BattleUi_DrawIrisWipe(void);
+extern void BattleUi_DrawHorizontalCurtainWipe(void);
+extern void BattleUi_DrawVerticalCurtainWipe(void);
+extern void BattleUi_DrawScreenWipeWidget(void);
+extern void BattleUi_DrawEndBannerReveal(void);
+extern void BattleUi_DrawEndBannerLoop(void);
+extern void BattleUi_DrawEndBannerWidget(void);
+extern void BattleUi_DrawPortraitWidget(void);
+extern void BattleUi_DrawPokeBallRowWidget(void);
+extern void BattleUi_DrawFaintedStaticWidget(void);
+extern void BattleUi_DrawPanelBgWidget(void);
+extern void BattleUi_DrawBorderWidget(void);
+extern void BattleUi_DrawCommandButtonWidget(void);
+extern void BattleUi_DrawSmallRosterButtons(void);
+extern void BattleUi_DrawFullRosterButtons(void);
+extern void BattleUi_DrawMonDetailButtonIcon(void);
+extern void BattleUi_DrawButtonIconsWidget(void);
+extern void BattleUi_DrawMoveButtonsWidget(void);
+extern void BattleUi_DrawMonDetailTypeBadges(void);
+extern void BattleUi_DrawTypeBadgesWidget(void);
+extern void BattleUi_DrawHpLabelWidget(void);
+extern void BattleUi_DrawHpBarWidget(void);
+extern void BattleUi_DrawStatusBadgeWidget(void);
+extern void BattleUi_DrawAuxIconsWidget(void);
+extern void BattleUi_DrawQuitCursorWidget(void);
+extern void BattleUi_DrawReplayBadgeWidget(void);
+extern void BattleUi_DrawDemoLogoWidget(void);
+extern void BattleUi_DrawActiveHpBoxNumbers(void);
+extern void BattleUi_DrawMoveMenuPpNumbers(void);
+extern void BattleUi_DrawMoveDetailNumbers(void);
 extern void BattlePanel_DrawPartyLevelHpColumns(void);
 extern void BattlePanel_DrawPartyLevelHpGrid(void);
 extern void BattlePanel_DrawSelectedLevelHpAndPp(void);
-extern void func_84143BF4(void);
-extern void func_84143CF0(void);
-extern void func_84143D8C(void);
-extern void func_84143E64(void);
+extern void BattleUi_DrawMatchTimerNumbers(void);
+extern void BattleUi_DrawTurnTimerNumbers(void);
+extern void BattleUi_DrawNumbersWidget(void);
+extern void BattleUi_DrawNicknameWithGender(void);
 extern void BattleUi_DrawNameLabel(void);
-extern void func_84143FF4(void);
-extern void func_841440B4(void);
-extern void func_84144118(void);
-extern void func_841442BC(void);
+extern void BattleUi_DrawTrainerNameText(void);
+extern void BattleUi_DrawActiveMonNameText(void);
+extern void BattleUi_DrawMoveMenuNamesText(void);
+extern void BattleUi_DrawMoveDetailText(void);
 extern void BattleUi_DrawNameRow(void);
-extern void func_84144514(void);
-extern void func_84144634(void);
-extern void func_8414491C(void);
-extern void func_84144A00(void);
-extern void func_84144A90(void);
-extern void func_84144B98(void);
-extern void func_84144BF4(void);
-extern void func_84144C88(void);
+extern void BattleUi_DrawFullRosterNamesText(void);
+extern void BattleUi_DrawMonDetailText(void);
+extern void BattleUi_DrawQuitDialogText(void);
+extern void BattleUi_DrawChoiceErrorText(void);
+extern void BattleUi_DrawBattleText(void);
+extern void BattleUi_DrawTrainerDialogueText(void);
+extern void BattleUi_DrawDemoNoControllerMarquee(void);
+extern void BattleUi_DrawTextWidget(void);
 extern void BattlePanel_DrawVerticalBorders(void);
 extern void BattlePanel_DrawColumnAndRowBorders(void);
 extern void BattlePanel_DrawGridBorders(void);
-extern void func_84145744(void);
-extern void func_841457C4(void);
-extern void func_84145830(void);
-extern void func_841459E8(void);
-extern void func_84145AB4(void);
+extern void BattleUi_DrawPanelDividersWidget(void);
+extern void BattleUi_DrawTrainerPortraitWidget(void);
+extern void BattleUi_DrawWindowFrameClearRects(void);
+extern void BattleUi_DrawButtonEdgeClearRects(void);
+extern void BattleUi_DrawMoveMenuClearRect(void);
 extern void func_84145B24(void);
-extern void func_84145B2C(void);
-extern void func_84145BA0(void);
-extern void func_8414605C(void);
-extern void func_841460C0(void);
-extern void func_8414640C(void);
-extern void func_84146450(void);
-extern void func_84146494(void);
-extern void func_841464D8(void);
-extern void func_84146504(void);
-extern void func_84146540(void);
-extern void func_841465CC(void);
-extern void func_84146610(void);
-extern void func_841466B0(void);
-extern void func_84146704(void);
-extern void func_84146748(void);
-extern void func_841467D4(void);
-extern void func_84146808(void);
-extern void func_84146884(void);
-extern void func_841469BC(void);
-extern void func_84146A00(void);
-extern void func_84146A34(void);
-extern void func_84146A74(void);
-extern void func_84146AB8(void);
-extern void func_84146AD4(void);
-extern void func_84146AF0(void);
-extern void func_84146B0C(void);
-extern void func_84146CF8(void);
-extern void func_84146D38(void);
-extern void func_84146D98(void);
+extern void BattleUi_DrawWidgetClearRects(void);
+extern void BattleHud_Render(void);
+extern void BattleHud_RenderEndOverlay(void);
+extern void BattleUi_GetWidget(void);
+extern void BattleUi_InitNameplateLayout(void);
+extern void BattleUi_InitHpBoxLayout(void);
+extern void BattleUi_InitPortraitLayout(void);
+extern void BattleUi_InitPokeBallRowLayout(void);
+extern void BattleUi_InitCommandButtonLayout(void);
+extern void BattleUi_InitMoveMenuLayout(void);
+extern void BattleUi_InitMoveDetailLayout(void);
+extern void BattleUi_InitSmallRosterLayout(void);
+extern void BattleUi_InitFullRosterLayout(void);
+extern void BattleUi_InitMonDetailLayout(void);
+extern void BattleUi_InitDialogLayout(void);
+extern void BattleUi_InitMessageBoxLayout(void);
+extern void BattleUi_InitMoveHintLayout(void);
+extern void BattleUi_InitRosterHintLayout(void);
+extern void BattleUi_InitTurnTimerLayout(void);
+extern void BattleUi_InitMatchTimerLayout(void);
+extern void BattleUi_InitTrainerPortraitLayout(void);
+extern void BattleUi_InitAuxBackdropLayout(void);
+extern void BattleUi_InitReplayBadgeLayout(void);
+extern void BattleUi_InitDemoLogoLayout(void);
+extern void BattleUi_InitDemoMarqueeLayout(void);
+extern void BattleUi_InitWidgetLayout(void);
+extern void BattleUi_InitBattleHpBoxLayout(void);
+extern void BattleUi_InitBattlePhaseLayout(void);
+extern void BattleUi_SetWidgetColor(void);
 extern void BattleUi_UpdateElementColor(void);
-extern void func_84146F24(void);
-extern void func_84147008(void);
-extern void func_841470C4(void);
-extern void func_84147228(void);
-extern void func_84147270(void);
-extern void func_8414735C(void);
-extern void func_841474B4(void);
-extern void func_8414760C(void);
-extern void func_841476E0(void);
-extern void func_8414782C(void);
-extern void func_84147968(void);
-extern void func_84147A04(void);
-extern void func_84147A9C(void);
-extern void func_84147B20(void);
-extern void func_84147BA4(void);
-extern void func_84147C9C(void);
-extern void func_84147E50(void);
-extern void func_84147FF4(void);
-extern void func_84148054(void);
-extern void func_841480C0(void);
-extern void func_84148128(void);
-extern void func_841481BC(void);
-extern void func_841482BC(void);
-extern void func_8414831C(void);
-extern void func_84148410(void);
-extern void func_84148470(void);
-extern void func_84148494(void);
-extern void func_841484CC(void);
+extern void BattleUi_StartWidgetAnim(void);
+extern void BattleUi_OffsetWidgetOffscreen(void);
+extern void BattleUi_ApplyWidgetCommand(void);
+extern void BattleHud_SendWidgetCommand(void);
+extern void BattleUi_StepWidgetAlpha(void);
+extern void BattleUi_StepHorizontalSlide(void);
+extern void BattleUi_StepVerticalSlide(void);
+extern void BattleUi_StepMoveMenuSpread(void);
+extern void BattleUi_StepPanelZoom(void);
+extern void BattleUi_StepIrisWipe(void);
+extern void BattleUi_StepHorizontalWipe(void);
+extern void BattleUi_StepVerticalWipe(void);
+extern void BattleUi_StepWipeClose(void);
+extern void BattleUi_StepWipeOpen(void);
+extern void BattleUi_StepEndBannerReveal(void);
+extern void BattleUi_StepShowAnimation(void);
+extern void BattleUi_StepHideAnimation(void);
+extern void BattleUi_StepSubMenuOutAnimation(void);
+extern void BattleUi_StepSubMenuInAnimation(void);
+extern void BattleUi_StepHpBoxShake(void);
+extern void BattleUi_StepHpBoxFlash(void);
+extern void BattleUi_UpdateWidget(void);
+extern void BattleHud_UpdateAllWidgets(void);
+extern void BattleHud_Init(void);
+extern void BattleHud_SwapToEndBannerTextures(void);
+extern void BattleHud_GetDetailPartnerSlot(void);
+extern void BattleHud_GetWidgetValue(void);
+extern void BattleHud_TestWidgetFlags(void);
 extern void func_84148510(void);
-extern void func_84148520(void);
-extern void func_84148560(void);
-extern void func_841485A4(void);
-extern void func_84148610(void);
-extern void func_84148650(void);
-extern void func_84148680(void);
-extern void func_841486B0(void);
-extern void func_841487A8(void);
-extern void func_84148A4C(void);
-extern void func_84148AC8(void);
-extern void func_84148B40(void);
-extern void func_84148BB4(void);
-extern void func_84148C74(void);
-extern void func_84148D54(void);
-extern void func_84149294(void);
-extern void func_841493DC(void);
-extern void func_841493E8(void);
-extern void func_841493F4(void);
-extern void func_84149400(void);
-extern void func_84149424(void);
-extern void func_84149430(void);
+extern void BattleCom_CalcClampedHpFraction(void);
+extern void BattleCom_CalcClampedHealAmount(void);
+extern void BattleCom_CalcScaledRatioByte(void);
+extern void BattleCom_ExecuteTurnPipeline(void);
+extern void BattleCom_DecideSideTurn(void);
+extern void BattleCom_InitBattleState(void);
+extern void BattleCom_ShouldAvoidCounterMove(void);
+extern void BattleCom_EvalThreatMoveCandidate(void);
+extern void BattleCom_ScanLegalThreatMoves(void);
+extern void BattleCom_ScanActiveThreatMoves(void);
+extern void BattleCom_ScanKnownThreatMoves(void);
+extern void BattleCom_GetForcedLockedMove(void);
+extern void BattleCom_PredictBestAttackMove(void);
+extern void BattleCom_EvalOpponentSwitchTarget(void);
+extern void BattleCom_PredictOpponentSwitch(void);
+extern void BattleCom_GetPredictedSwitchPair(void);
+extern void BattleCom_GetPredictedSwitchSlot(void);
+extern void BattleCom_GetPredictedSwitchScore(void);
+extern void BattleCom_RollTurnRandomByte(void);
+extern void BattleCom_GetTurnRandomByte(void);
+extern void BattleCom_LoadDamageCalcStats(void);
 extern void MoveDamage_ComputeBase_fragment79(void);
-extern void func_841496C0(void);
-extern void func_8414978C(void);
-extern void func_841497E8(void);
-extern void func_84149928(void);
-extern void func_84149A50(void);
-extern void func_84149AC8(void);
-extern void func_84149C70(void);
-extern void func_84149D0C(void);
-extern void func_84149D54(void);
-extern void func_84149E58(void);
-extern void func_84149EC8(void);
+extern void BattleCom_ApplyStabWeatherAndType(void);
+extern void BattleCom_ApplyFixedMoveImmunity(void);
+extern void BattleCom_ResolveDynamicMovePower(void);
+extern void BattleCom_ComputeEffectDamage(void);
+extern void BattleCom_ApplyDamageTypeModifiers(void);
+extern void BattleCom_ApplyPostDamageEffects(void);
+extern void BattleCom_ApplyAverageDamageRoll(void);
+extern void BattleCom_EstimateMoveDamage(void);
+extern void BattleCom_InitDamageContext(void);
+extern void BattleCom_CheckAutoMissCondition(void);
+extern void BattleCom_CheckLockOnAutoHit(void);
 extern void func_84149EC8_padding(void);
-extern void func_84149F30(void);
-extern void func_84149F74(void);
-extern void func_84149FB8(void);
-extern void func_8414A0C8(void);
-extern void func_8414A144(void);
-extern void func_8414A180(void);
-extern void func_8414A240(void);
-extern void func_8414A24C(void);
-extern void func_8414A258(void);
-extern void func_8414A264(void);
-extern void func_8414A270(void);
-extern void func_8414A288(void);
+extern void BattleCom_ApplyThunderWeatherAcc(void);
+extern void BattleCom_ApplyAccuracyStages(void);
+extern void BattleCom_ComputeEffectiveAccuracy(void);
+extern void BattleCom_CalcOhkoMoveAccuracy(void);
+extern void BattleCom_EvaluateMoveAccuracy(void);
+extern void BattleCom_InitAccuracyContext(void);
+extern void BattleCom_GetOffenseScoreWeight(void);
+extern void BattleCom_GetDefenseScoreWeight(void);
+extern void BattleCom_GetSwitchBaseWeight(void);
+extern void BattleCom_GetMajorStatusWeight(void);
+extern void BattleCom_GetStatStageWeight(void);
+extern void BattleCom_GetFlinchScoreWeight(void);
 extern void func_8414A294(void);
-extern void func_8414A2A0(void);
-extern void func_8414A2AC(void);
-extern void func_8414A2B8(void);
-extern void func_8414A2C4(void);
-extern void func_8414A2D0(void);
-extern void func_8414A2DC(void);
-extern void func_8414A2F0(void);
-extern void func_8414A3A0(void);
-extern void func_8414A3C0(void);
-extern void func_8414A3E8(void);
-extern void func_8414A440(void);
-extern void func_8414A4E4(void);
-extern void func_8414A59C(void);
-extern void func_8414B574(void);
-extern void func_8414B73C(void);
-extern void func_8414B7BC(void);
-extern void func_8414B878(void);
-extern void func_8414B958(void);
-extern void func_8414B9D0(void);
-extern void func_8414BDA0(void);
-extern void func_8414BEB0(void);
-extern void func_8414BEE8(void);
-extern void func_8414BF10(void);
-extern void func_8414BF94(void);
-extern void func_8414C048(void);
-extern void func_8414C18C(void);
-extern void func_8414C3BC(void);
-extern void func_8414C4AC(void);
-extern void func_8414C7D4(void);
-extern void func_8414C858(void);
-extern void func_8414C924(void);
-extern void func_8414C960(void);
-extern void func_8414C98C(void);
-extern void func_8414C9AC(void);
-extern void func_8414CA00(void);
+extern void BattleCom_GetVolatileStatusWeight(void);
+extern void BattleCom_GetUtilityEffectWeight(void);
+extern void BattleCom_GetWeatherScoreWeight(void);
+extern void BattleCom_GetMoveComboWeight(void);
+extern void BattleCom_GetDelayedMoveWeight(void);
+extern void BattleCom_GetRecoveryBonusWeight(void);
+extern void BattleCom_LoadTrainerProfile(void);
+extern void BattleCom_GetTrainerProfile(void);
+extern void BattleCom_HasTrainerProfileFlag(void);
+extern void BattleCom_LoadBothTrainerProfiles(void);
+extern void BattleCom_ResetStayPlanRecord(void);
+extern void BattleCom_ResetSwitchPlanRecord(void);
+extern void BattleCom_AggregatePlanBranches(void);
+extern void BattleCom_SimulateAllCandidates(void);
+extern void BattleCom_ApplyAllEffectAdjustments(void);
+extern void BattleCom_CalcStatusStayBias(void);
+extern void BattleCom_CalcPerishSongStayBias(void);
+extern void BattleCom_CalcEvasionStayBonus(void);
+extern void BattleCom_ScoreSwitchAndStayBiases(void);
+extern void BattleCom_FinalizeCandidateScores(void);
+extern void BattleCom_EvaluateAllCandidates(void);
+extern void BattleCom_ClearCandidatePlans(void);
+extern void BattleCom_IsMoveAllowedOnLastMon(void);
+extern void BattleCom_IsActiveMoveSelectable(void);
+extern void BattleCom_IsSwitchCandidateSelectable(void);
+extern void BattleCom_MarkValidCandidates(void);
+extern void BattleCom_PickRandomActiveMove(void);
+extern void BattleCom_CommitBestCommand(void);
+extern void BattleCom_GetMovePriorityTier(void);
+extern void BattleCom_DoesComActFirst(void);
+extern void BattleCom_HasCandidateFlag(void);
+extern void BattleCom_GetCandidatePlan(void);
+extern void BattleCom_AllocPlanBranch(void);
+extern void BattleCom_InitPlanBranchHeader(void);
+extern void BattleCom_PlanStandardDamage(void);
 extern void BattleEffects_PlanCalculatedRecovery(void);
-extern void func_8414CB10(void);
-extern void func_8414CB74(void);
-extern void func_8414CD18(void);
-extern void func_8414CDB8(void);
+extern void BattleCom_PlanBoomSelfKo(void);
+extern void BattleCom_PlanMultiHitDamage(void);
+extern void BattleCom_PlanTripleKickDamage(void);
+extern void BattleCom_PlanFractionRecovery(void);
 extern void BattleEffects_PlanSharedHP(void);
-extern void func_8414CEE0(void);
-extern void func_8414CF74(void);
-extern void func_8414D008(void);
-extern void func_8414D198(void);
+extern void BattleCom_PlanCrashRecoilDamage(void);
+extern void BattleCom_PlanRecoilMoveDamage(void);
+extern void BattleCom_PlanBeatUpDamage(void);
+extern void BattleCom_PlanMoveDamageAndHeal(void);
 extern void BattleEffects_PlanResidualDamage(void);
-extern void func_8414D51C(void);
-extern void func_8414D610(void);
-extern void func_8414D680(void);
-extern void func_8414D720(void);
+extern void BattleCom_ToggleChargeTurnFlags(void);
+extern void BattleCom_ApplyResidualDamageToHp(void);
+extern void BattleCom_IsChargingIntoDestinyBond(void);
+extern void BattleCom_ApplyTurnOrderKoEffects(void);
 extern void BattleEffects_CopyOpposingMove(void);
-extern void func_8414D9B8(void);
-extern void func_8414DA70(void);
+extern void BattleCom_PenalizeTwoTurnCharge(void);
+extern void BattleCom_PenalizeHyperBeamRecharge(void);
 extern void BattleEffects_AddMoveTypeResponse(void);
-extern void func_8414DC58(void);
-extern void func_8414DD94(void);
+extern void BattleCom_EvalCounterMirrorCoat(void);
+extern void BattleCom_AdjustFlyDigTurnDamage(void);
 extern void BattleEffects_SetOpposingAmountFromHP(void);
-extern void func_8414E2A8(void);
+extern void BattleCom_PredictCounterRetaliation(void);
 extern void BattleEffects_ClearInsufficientAmount(void);
 extern void BattleEffects_DoubleConditionalScale(void);
-extern void func_8414E658(void);
-extern void func_8414E760(void);
+extern void BattleCom_TripleRolloutValue(void);
+extern void BattleCom_ZeroAccAgainstProtect(void);
 extern void BattleEffects_DoubleScaleForIncomingAmount(void);
-extern void func_8414E880(void);
-extern void func_8414EA4C(void);
+extern void BattleCom_ApplyComTurnInteractions(void);
+extern void BattleCom_ApplyOppFlyDigImmunity(void);
 extern void BattleEffects_ApplyOpposingByteWeight(void);
-extern void func_8414EC18(void);
+extern void BattleCom_ApplyOppTurnInteractions(void);
 extern void BattleEffects_HalveAmountsForStatus(void);
-extern void func_8414ED5C(void);
-extern void func_8414EDB4(void);
-extern void func_8414EE20(void);
-extern void func_8414EE88(void);
-extern void func_8414EFD0(void);
-extern void func_8414EFF0(void);
+extern void BattleCom_ResolveStayTurnEffects(void);
+extern void BattleCom_ResolveSwitchTurnEffects(void);
+extern void BattleCom_EvalSideTurnStep(void);
+extern void BattleCom_SimulateStayBranches(void);
+extern void BattleCom_SimulateStayCandidate(void);
+extern void BattleCom_SimulateSwitchCandidate(void);
 extern void func_8414F260(void);
-extern void func_8414F268(void);
-extern void func_8414F2F4(void);
-extern void func_8414F3FC(void);
-extern void func_8414F444(void);
-extern void func_8414F4A0(void);
-extern void func_8414F5F0(void);
-extern void func_8414F618(void);
-extern void func_8414F668(void);
-extern void func_8414F6D0(void);
-extern void func_8414F748(void);
-extern void func_8414F894(void);
-extern void func_8414F8B4(void);
-extern void func_8414F93C(void);
-extern void func_8414FA3C(void);
-extern void func_8414FB24(void);
-extern void func_8414FC30(void);
+extern void BattleCom_PenalizeEffectIfOppKos(void);
+extern void BattleCom_PenalizeEffectIfComKos(void);
+extern void BattleCom_DeprioritizeNonKoMove(void);
+extern void BattleCom_CancelBonusIfOppHasEffect(void);
+extern void BattleCom_CancelBonusIfCanDealDmg(void);
+extern void BattleCom_PenalizeEffectOnEitherKo(void);
+extern void BattleCom_AdjustBurnMoveVsFrozen(void);
+extern void BattleCom_AdjustEvasionBoostPlan(void);
+extern void BattleCom_AdjustAccuracyDropPlan(void);
+extern void BattleCom_ScoreSleepTalkAverage(void);
+extern void BattleCom_AdjustPerishSongPlan(void);
+extern void BattleCom_AdjustEndurePlan(void);
+extern void BattleCom_AdjustAttractPlan(void);
+extern void BattleCom_AdjustHazePlan(void);
+extern void BattleCom_AdjustCandidateByEffect(void);
+extern void BattleCom_CalcMoveExecutionChance(void);
 extern void BattlePlan_UpdateMoveAccuracy(void);
 extern void BattlePlan_ApplyPursuitMultiplier(void);
-extern void func_84150330(void);
+extern void BattleCom_ApplySpikesSwitchDamage(void);
 extern void BattlePlan_ScoreSleep(void);
 extern void BattlePlan_ScorePoison(void);
 extern void BattlePlan_ScoreBurn(void);
@@ -54176,145 +54414,145 @@ extern void BattlePlan_ScoreStatIncrease(void);
 extern void BattlePlan_ScoreStatReduction(void);
 extern void BattlePlan_ScoreHaze(void);
 extern void BattlePlan_AddRampageBonus(void);
-extern void func_8415132C(void);
-extern void func_84151420(void);
-extern void func_84151498(void);
+extern void BattleCom_ScorePhazeMove(void);
+extern void BattleCom_IsValidConversionSlot(void);
+extern void BattleCom_HasValidConversionMove(void);
 extern void BattlePlan_CountResistingMoveSlots(void);
 extern void BattlePlan_AddConversionBonus(void);
 extern void BattlePlan_AddFlinchBonus(void);
-extern void func_8415178C(void);
-extern void func_84151838(void);
-extern void func_841518D0(void);
-extern void func_84151940(void);
-extern void func_84151A5C(void);
-extern void func_84151AF4(void);
-extern void func_84151B8C(void);
-extern void func_84151CD8(void);
-extern void func_84151D3C(void);
-extern void func_84151DD4(void);
+extern void BattleCom_ScoreRecoveryBonus(void);
+extern void BattleCom_ScoreLightScreen(void);
+extern void BattleCom_ScoreTriAttack(void);
+extern void BattleCom_ScorePartialTrap(void);
+extern void BattleCom_ScoreMist(void);
+extern void BattleCom_ScoreFocusEnergy(void);
+extern void BattleCom_ScoreConfusion(void);
+extern void BattleCom_ScoreTransform(void);
+extern void BattleCom_ScoreReflect(void);
+extern void BattleCom_ScoreSubstitute(void);
 extern void BattlePlan_AddMimicBonus(void);
-extern void func_84151F20(void);
+extern void BattleCom_ScoreMetronome(void);
 extern void BattlePlan_AddLeechSeedBonus(void);
-extern void func_84152088(void);
-extern void func_84152140(void);
-extern void func_8415220C(void);
-extern void func_84152308(void);
-extern void func_841523BC(void);
-extern void func_84152408(void);
-extern void func_841524B4(void);
+extern void BattleCom_ScoreDisable(void);
+extern void BattleCom_ScoreEncore(void);
+extern void BattleCom_ScoreConversion2(void);
+extern void BattleCom_ScoreLockOn(void);
+extern void BattleCom_ScoreDestinyBond(void);
+extern void BattleCom_ScoreSpite(void);
+extern void BattleCom_CountStatusedAliveMons(void);
 extern void BattlePlan_AddHealBellBonus(void);
 extern void BattlePlan_AddStealableItemBonus(void);
-extern void func_841526CC(void);
-extern void func_84152764(void);
-extern void func_841528C4(void);
+extern void BattleCom_ScoreSleepTalk(void);
+extern void BattleCom_ScoreMeanLook(void);
+extern void BattleCom_ScoreNightmare(void);
 extern void BattlePlan_ScoreCurse(void);
-extern void func_84152AC0(void);
-extern void func_84152C34(void);
+extern void BattleCom_ScoreProtect(void);
+extern void BattleCom_ScoreSpikes(void);
 extern void BattlePlan_HasOnlyNormalOrFightingMoves(void);
 extern void BattlePlan_CountHitObstacles(void);
 extern void BattlePlan_AddHitObstacleBonus(void);
 extern void BattlePlan_AddPerishSongBonus(void);
 extern void BattlePlan_AddSandstormBonus(void);
 extern void BattlePlan_ScoreEndure(void);
-extern void func_84153304(void);
-extern void func_8415335C(void);
-extern void func_84153454(void);
+extern void BattleCom_ScoreSwagger(void);
+extern void BattleCom_ScoreAttract(void);
+extern void BattleCom_ScoreSafeguard(void);
 extern void BattlePlan_AddBatonPassBonus(void);
-extern void func_84153718(void);
+extern void BattleCom_CountRapidSpinHazards(void);
 extern void BattlePlan_AddConditionCountBonus(void);
 extern void BattlePlan_AddRainDanceBonus(void);
 extern void BattlePlan_AddSunnyDayBonus(void);
-extern void func_84153A64(void);
+extern void BattleCom_ScoreBellyDrum(void);
 extern void BattlePlan_HasUnfavorableStages(void);
 extern void BattlePlan_AddPsychUpBonus(void);
-extern void func_84153D94(void);
-extern void func_84153E28(void);
-extern void func_84154820(void);
-extern void func_841548CC(void);
-extern void func_84154948(void);
-extern void func_84154AD4(void);
-extern void func_84154B0C(void);
-extern void func_84154B18(void);
-extern void func_84154B24(void);
-extern void func_84154B30(void);
-extern void func_84154B64(void);
-extern void func_84154B9C(void);
-extern void func_84154C10(void);
-extern void func_84154DF8(void);
-extern void func_84154FC4(void);
-extern void func_841551D4(void);
-extern void func_8415541C(void);
-extern void func_841554B4(void);
-extern void func_84155544(void);
-extern void func_84155574(void);
+extern void BattleCom_ScoreFutureSight(void);
+extern void BattleCom_ScoreMoveSecondaryEffect(void);
+extern void BattleCom_SimSwitchSideActiveMon(void);
+extern void BattleCom_CopySimSideHeader(void);
+extern void BattleCom_InitSimStateForSide(void);
+extern void BattleCom_ClearSimStateAndStack(void);
+extern void BattleCom_GetSimBattleState(void);
+extern void BattleCom_GetSimWeather(void);
+extern void BattleCom_GetDecidingSide(void);
+extern void BattleCom_GetSimSideState(void);
+extern void BattleCom_GetSimActiveMon(void);
+extern void BattleCom_TeamHasAliveStatusMask(void);
+extern void BattleCom_LoadSimOwnActiveMon(void);
+extern void BattleCom_LoadSimPartyMonDirect(void);
+extern void BattleCom_LoadSimSwitchInMon(void);
+extern void BattleCom_LoadSimOppActiveMon(void);
+extern void BattleCom_CacheOwnPartySlot(void);
+extern void BattleCom_CacheOppPartySlot(void);
+extern void BattleCom_SimMonHasType(void);
+extern void BattleCom_GetSimTypeEffectiveness(void);
 extern void BattleRecord_HasPoweredMoveOfType(void);
 extern void BattleRecord_HasMove(void);
-extern void func_841556C4(void);
+extern void BattleCom_SimMonHasMoveEffect(void);
 extern void BattleState_PushSnapshot(void);
-extern void func_841557B0(void);
+extern void BattleCom_PopSimSnapshot(void);
 extern void BattleMoveState_RefreshSelectedStats(void);
-extern void func_84155A1C(void);
+extern void BattleCom_RefreshAllTrackedStats(void);
 extern void BattleMoveState_CopySelectedMoves(void);
 extern void BattleMoveState_RecordMoveAgainstSlot(void);
 extern void BattleMoveState_ApplySelectedMoveEffects(void);
 extern void BattleMoveState_UpdateMoveSlot(void);
-extern void func_84155D5C(void);
+extern void BattleCom_GetRecordedMatchupMove(void);
 extern void BattleMoveState_FindStrongestMove(void);
-extern void func_84155F28(void);
+extern void BattleCom_InitTrackedMonRecord(void);
 extern void BattleMoveState_RefreshSelectedMoves(void);
 extern void BattleMoveState_CopyPartyStatToRecord(void);
-extern void func_84156464(void);
-extern void func_84156510(void);
-extern void func_84156550(void);
-extern void func_8415655C(void);
-extern void func_84156590(void);
-extern void func_841565E0(void);
-extern void func_84156618(void);
-extern void func_84156674(void);
-extern void func_841566D0(void);
-extern void func_84156730(void);
-extern void func_84156774(void);
-extern void func_841567B8(void);
-extern void func_84156800(void);
+extern void BattleCom_InitSideTrackedMemory(void);
+extern void BattleCom_InitAllTrackedMemory(void);
+extern void BattleCom_GetTrackedMemoryArray(void);
+extern void BattleCom_GetSideTrackedMemory(void);
+extern void BattleCom_GetMonTrackedRecord(void);
+extern void BattleCom_GetActiveTrackedMoves(void);
+extern void BattleCom_HasMonTrackedFlag(void);
+extern void BattleCom_SetMonTrackedFlag(void);
+extern void BattleCom_ClearMonTrackedFlag(void);
+extern void BattleCom_SetSideTrackedFlag(void);
+extern void BattleCom_HasSideTrackedFlag(void);
+extern void BattleCom_ClearSideTrackedFlag(void);
+extern void BattleCom_PassDebugNameStub(void);
 extern void func_8415680C(void);
 extern void func_84156814(void);
-extern void func_84156820(void);
+extern void BattleAnim_ResetAuxAndTrailEffects(void);
 extern void func_84156820_padding(void);
 extern void func_84156820_padding2(void);
-extern void func_84156860(void);
-extern void func_84156868(void);
+extern void BattleAnim_DefaultStartEffect_CompleteImmediately(void);
+extern void BattleAnim_DefaultEndEffect_CompleteImmediately(void);
 extern void func_84156870(void);
 extern void func_84156870_padding(void);
-extern void func_84156880(void);
+extern void BattleAnim_EffectTertiaryOwnerBonePosUnused(void);
 extern void BattleAnim_EffectSecondaryOwnerAnchorPosition(void);
 extern void BattleAnim_EffectTertiaryOwnerBonePosition(void);
 extern void BattleAnim_EffectSecondaryOwnerBonePosition(void);
 extern void BattleAnim_EffectTertiaryOwnerModelScale(void);
 extern void BattleAnim_EffectSecondaryOwnerModelScale(void);
-extern void func_84156940(void);
-extern void func_84156960(void);
-extern void func_84156980(void);
-extern void func_841569A0(void);
-extern void func_841569C0(void);
+extern void BattleAnim_EffectPrimaryOwnerModelScale(void);
+extern void BattleAnim_EffectPrimaryOwnerAnchorPosition(void);
+extern void BattleAnim_EffectPrimaryOwnerBonePosition(void);
+extern void BattleAnim_EffectPrimaryOwnerAnimScale(void);
+extern void BattleAnim_EffectPrimaryOwnerAnimAnchorPos(void);
 extern void BattleAnim_CalcVectorAtToDm(void);
 extern void BattleAnim_CalcVectorAtToDm2(void);
 extern void BattleAnim_ResetSharedEffectMatrix(void);
 extern void BattleAnim_StartEffect34TerrainGrid_Init(void);
-extern void func_84156C40(void);
-extern void func_84156C60(void);
+extern void BattleAnim_StartEffect34TerrainGrid_Update(void);
+extern void BattleAnim_StartEffect34TerrainGrid_Draw(void);
 extern void func_84156CB4(void);
-extern void func_84156CBC(void);
+extern void BattleAnim_SurfCompleteImmediately(void);
 extern void func_84156CC4(void);
 extern void BattleAnim_StartEffect19Radial20_EmitVariantD(void);
-extern void func_84156E58(void);
-extern void func_84156E8C(void);
-extern void func_84156EFC(void);
-extern void func_84156F50(void);
-extern void func_84156FC8(void);
-extern void func_84156FE8(void);
-extern void func_8415703C(void);
-extern void func_841570B4(void);
-extern void func_841570D4(void);
+extern void BattleAnim_StartEffect19Radial20_Init(void);
+extern void BattleAnim_StartEffect19Radial20_Update(void);
+extern void BattleAnim_StartEffect19Radial20_Draw(void);
+extern void BattleAnim_EndEffectLassoStrip400_Init(void);
+extern void BattleAnim_EndEffectLassoStrip400_Update(void);
+extern void BattleAnim_EndEffectLassoStrip400_Draw(void);
+extern void BattleAnim_TrapResidualStrip400_Init(void);
+extern void BattleAnim_TrapResidualStrip400_Update(void);
+extern void BattleAnim_TrapResidualStrip400_Draw(void);
 extern void BattleAnim_StartEffect7TexturedRibbonSheet_Emit(void);
 extern void BattleAnim_StartEffect7TexturedRibbonSheet_Init(void);
 extern void BattleAnim_StartEffect7TexturedRibbonSheet_Update(void);
@@ -54324,10 +54562,10 @@ extern void BattleAnim_StartEffect33Radial20_Init(void);
 extern void BattleAnim_StartEffect33Radial20_Update(void);
 extern void BattleAnim_StartEffect33Radial20_Draw(void);
 extern void BattleAnim_EndEffect32Radial20_Init(void);
-extern void func_841576CC(void);
+extern void BattleAnim_EndEffect32Radial20_Update(void);
 extern void BattleAnim_EndEffect32Radial20_Draw(void);
 extern void BattleAnim_EndEffect33Radial20_Init(void);
-extern void func_841577B8(void);
+extern void BattleAnim_EndEffect33Radial20_Update(void);
 extern void BattleAnim_EndEffect33Radial20_Draw(void);
 extern void BattleAnim_StartEffect98Radial20_EmitVariantD(void);
 extern void BattleAnim_StartEffect98Radial20_Init(void);
@@ -54335,10 +54573,10 @@ extern void BattleAnim_StartEffect98Radial20_Update(void);
 extern void BattleAnim_StartEffect98Radial20_Draw(void);
 extern void BattleAnim_StartEffect11Trail50Alt_Init(void);
 extern void BattleAnim_StartEffect11Trail50Alt_Update(void);
-extern void func_84157C58(void);
+extern void BattleAnim_StartEffect11Trail50Alt_Draw(void);
 extern void BattleAnim_StartEffect57Trail50_Init(void);
 extern void BattleAnim_StartEffect57Trail50_Update(void);
-extern void func_84157E58(void);
+extern void BattleAnim_StartEffect57Trail50_Draw(void);
 extern void BattleAnim_StartEffect42Trail40_Init(void);
 extern void BattleAnim_StartEffect42Trail40_Update(void);
 extern void BattleAnim_StartEffect42Trail40_Draw(void);
@@ -54349,14 +54587,14 @@ extern void BattleAnim_StartEffect44Trail40GridAlt_Init(void);
 extern void BattleAnim_StartEffect44Trail40GridAlt_Update(void);
 extern void BattleAnim_StartEffect44Trail40GridAlt_Draw(void);
 extern void BattleAnim_StartEffect45FourStreamTrail_Init(void);
-extern void func_841580C8(void);
+extern void BattleAnim_StartEffect45FourStreamTrail_Update(void);
 extern void BattleAnim_StartEffect45FourStreamTrail_Draw(void);
 extern void BattleAnim_StartEffect62OwnerLinkedFourStream_Init(void);
-extern void BattleAnim_StartEffect62OwnerLinkedFourStream_Update(void);
+extern void BattleAnim_StartEffect62OwnerLinkedFourStream_Upda(void);
 extern void BattleAnim_StartEffect62OwnerLinkedFourStream_Draw(void);
-extern void BattleAnim_StartEffect67OwnerAnchoredFourStream_Init(void);
-extern void BattleAnim_StartEffect67OwnerAnchoredFourStream_Update(void);
-extern void BattleAnim_StartEffect67OwnerAnchoredFourStream_Draw(void);
+extern void BattleAnim_StartEffect67OwnerAnchoredFourStream_In(void);
+extern void BattleAnim_StartEffect67OwnerAnchoredFourStream_Up(void);
+extern void BattleAnim_StartEffect67OwnerAnchoredFourStream_Dr(void);
 extern void BattleAnim_StartEffect78Radial20_EmitVariantA(void);
 extern void BattleAnim_StartEffect78Radial20_Init(void);
 extern void BattleAnim_StartEffect78Radial20_Update(void);
@@ -54381,30 +54619,30 @@ extern void BattleAnim_StartEffect70DoubleTextureTrail_Emit(void);
 extern void BattleAnim_StartEffect70DoubleTextureTrail_Init(void);
 extern void BattleAnim_StartEffect70DoubleTextureTrail_Update(void);
 extern void BattleAnim_StartEffect70DoubleTextureTrail_Draw(void);
-extern void BattleAnim_StartEffect39CombinedTrail_EmitDoubleTexture(void);
+extern void BattleAnim_StartEffect39CombinedTrail_EmitDoubleTe(void);
 extern void BattleAnim_StartEffect39CombinedTrail_EmitSixSlot(void);
 extern void BattleAnim_StartEffect39CombinedTrail_Init(void);
 extern void BattleAnim_StartEffect39CombinedTrail_Update(void);
 extern void BattleAnim_StartEffect39CombinedTrail_Draw(void);
 extern void BattleAnim_BuildTerrainCameraBounds(void);
 extern void BattleAnim_SampleTerrainHeightAndSlope(void);
-extern void func_8415A364(void);
+extern void BattleAnim_UpdateTerrainGridWaves(void);
 extern void BattleAnim_InitializeTerrainGrid(void);
 extern void BattleAnim_SetTerrainGridPointValue(void);
 extern void BattleAnim_UpdateTerrainGrid(void);
-extern void func_8415ADE0(void);
+extern void BattleAnim_DrawTerrainGrid(void);
 extern void Strip400_Initialize(void);
-extern void func_8415BCD8(void);
+extern void Strip400_GetTailFadeRatio(void);
 extern void Strip400_Update(void);
 extern void Strip400_Draw(void);
-extern void func_8415C530(void);
+extern void Radial20_ResetPool(void);
 extern void Radial20_StartStraight(void);
 extern void Radial20_StartYVelocityWave(void);
 extern void Radial20_StartZVelocityWave(void);
 extern void Radial20_StartPositionWaves(void);
 extern void Radial20_RotateVertexOffset(void);
 extern void Radial20_UpdateNodes(void);
-extern void func_8415DAE4(void);
+extern void Radial20_IsComplete(void);
 extern void Radial20_Draw(void);
 extern void RippleGrid16_Initialize(void);
 extern void RippleGrid16_RecomputeNormal(void);
@@ -54431,7 +54669,7 @@ extern void TexturedRibbonSheet_Update(void);
 extern void TexturedRibbonSheet_UpdateRecord(void);
 extern void TexturedRibbonSheet_IsComplete(void);
 extern void TexturedRibbonSheet_Draw(void);
-extern void func_84163380(void);
+extern void Gfx_DrawThickLine(void);
 extern void FourStreamTrail_Init(void);
 extern void FourStreamTrail_Start(void);
 extern void FourStreamTrail_Update(void);
@@ -54443,19 +54681,19 @@ extern void OwnerLinkedFourStream_Start(void);
 extern void OwnerLinkedFourStream_Update(void);
 extern void OwnerLinkedFourStream_UpdateNodeChain(void);
 extern void OwnerLinkedFourStream_IsComplete(void);
-extern void func_841650A8(void);
+extern void OwnerLinkedFourStream_Draw(void);
 extern void OwnerAnchoredFourStream_Init(void);
 extern void OwnerAnchoredFourStream_Start(void);
 extern void OwnerAnchoredFourStream_Update(void);
 extern void OwnerAnchoredFourStream_UpdateNodeChain(void);
-extern void func_84165C2C(void);
-extern void func_84165CC0(void);
+extern void OwnerAnchoredFourStream_IsComplete(void);
+extern void OwnerAnchoredFourStream_Draw(void);
 extern void TrailEffectPool_Init(void);
 extern void TrailEffectPool_Start(void);
-extern void func_8416654C(void);
-extern void func_841665D4(void);
+extern void TrailEffectPool_RotateVertexOffset(void);
+extern void TrailEffectPool_AdvanceNodes(void);
 extern void TrailEffectPool_IsComplete(void);
-extern void func_84166A64(void);
+extern void TrailEffectPool_Draw(void);
 extern void DoubleTextureTrail_InitPool(void);
 extern void DoubleTextureTrail_Spawn(void);
 extern void DoubleTextureTrail_RotateVertexOffset(void);
@@ -54466,14 +54704,14 @@ extern void DoubleTextureTrail_LoadTextures(void);
 extern void DoubleTextureTrail_DrawAll(void);
 extern void BattleAnim_SixSlotTrail_ResetPool(void);
 extern void BattleAnim_SixSlotTrail_Spawn(void);
-extern void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffset(void);
+extern void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffse(void);
 extern void BattleAnim_SixSlotTrail_ComputeRotatedOffset(void);
 extern void BattleAnim_SixSlotTrail_UpdateSlot(void);
 extern void BattleAnim_SixSlotTrail_UpdateAll(void);
 extern void BattleAnim_SixSlotTrail_DrawSegments(void);
 extern void BattleAnim_SixSlotTrail_LoadTextures(void);
-extern void func_84169618(void);
-extern void func_84169B80(void);
+extern void BattleAnim_SixSlotTrail_DrawAll(void);
+extern void AuxiliaryEffect_Init(void);
 extern void AuxiliaryEffect_Alloc(void);
 extern void AuxiliaryEffect_Spawn(void);
 extern void AuxiliaryEffect_Update(void);
@@ -58536,16 +58774,16 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80001460, (void*)Idle_ThreadEntry },
     { 0x80001530, (void*)Main },
     { 0x800015C0, (void*)DisplayTask_Initialize },
-    { 0x80001684, (void*)func_80001684 },
+    { 0x80001684, (void*)DisplayTask_Submit },
     { 0x800016B4, (void*)Vi_SelectMode },
-    { 0x8000177C, (void*)func_8000177C },
-    { 0x800017F8, (void*)func_800017F8 },
+    { 0x8000177C, (void*)DisplayWorker_SetBufferConfig },
+    { 0x800017F8, (void*)DisplayWorker_ProcessFrame },
     { 0x80001AC8, (void*)DisplayWorker_DrainEvents },
-    { 0x80001B20, (void*)func_80001B20 },
+    { 0x80001B20, (void*)DisplayWorker_ThreadMain },
     { 0x80001CA8, (void*)func_80001CA8 },
     { 0x80001CB0, (void*)func_80001CB0 },
     { 0x80001CD4, (void*)func_80001CD4 },
-    { 0x80001CDC, (void*)func_80001CDC },
+    { 0x80001CDC, (void*)Display_IsTvTypeSupported },
     { 0x80001CFC, (void*)Thread5_CreateThread },
     { 0x80001E18, (void*)Display_ClearFramebufferLine },
     { 0x80001E70, (void*)func_80001E70 },
@@ -58554,15 +58792,15 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80001F08, (void*)Display_WaitForCompletion },
     { 0x80001F34, (void*)Display_QueueFramebufferRequest },
     { 0x80001F60, (void*)Display_WaitForFrames },
-    { 0x80001FA8, (void*)func_80001FA8 },
+    { 0x80001FA8, (void*)Display_SetBufferConfig },
     { 0x80001FE4, (void*)func_80001FE4 },
-    { 0x80001FF0, (void*)func_80001FF0 },
+    { 0x80001FF0, (void*)Display_GetRefreshRate },
     { 0x80002014, (void*)func_80002014 },
     { 0x80002020, (void*)Display_ApplyPendingVideoMode },
-    { 0x8000204C, (void*)func_8000204C },
+    { 0x8000204C, (void*)Display_IsFrameReady },
     { 0x80002074, (void*)Display_EnableBlackout },
-    { 0x80002084, (void*)func_80002084 },
-    { 0x80002090, (void*)func_80002090 },
+    { 0x80002084, (void*)Display_DisableBlackout },
+    { 0x80002090, (void*)Display_GetViYScale },
     { 0x800020A0, (void*)Memmap_SetSegmentMap },
     { 0x800020BC, (void*)Memmap_GetSegmentBaseVaddr },
     { 0x800020D0, (void*)Memmap_GetSegmentVaddr },
@@ -58578,7 +58816,7 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80002568, (void*)Memmap_GetLoadedFragmentVaddr },
     { 0x80002680, (void*)main_pool_init },
     { 0x80002740, (void*)main_pool_alloc_from_pool },
-    { 0x800027F0, (void*)func_800027F0 },
+    { 0x800027F0, (void*)main_pool_free },
     { 0x8000290C, (void*)main_pool_alloc_with_func },
     { 0x80002984, (void*)main_pool_alloc },
     { 0x800029E0, (void*)main_pool_try_free },
@@ -58600,7 +58838,7 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8000318C, (void*)MainPool_AllocAligned },
     { 0x800031FC, (void*)MainPool_ResetStateToOffset },
     { 0x80003224, (void*)MainPool_ResetState },
-    { 0x80003240, (void*)func_80003240 },
+    { 0x80003240, (void*)Util_ConvertAddrToVirtAddr },
     { 0x80003308, (void*)Util_Memcpy },
     { 0x80003338, (void*)Util_InitMainPools },
     { 0x8000339C, (void*)func_8000339C },
@@ -58608,49 +58846,49 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800033B4, (void*)Util_Malloc },
     { 0x800033DC, (void*)Util_Free },
     { 0x80003404, (void*)Util_DrawRect },
-    { 0x800034E4, (void*)func_800034E4 },
+    { 0x800034E4, (void*)MainPool_DrawUsageBar },
     { 0x8000377C, (void*)Util_Memclear },
     { 0x800037B8, (void*)Util_CheckStubMemArea },
     { 0x80003820, (void*)Jpeg_ReadBigEndianU16 },
-    { 0x80003838, (void*)func_80003838 },
-    { 0x800039C8, (void*)func_800039C8 },
-    { 0x80003A78, (void*)func_80003A78 },
+    { 0x80003838, (void*)Jpeg_ParseStreamMarkers },
+    { 0x800039C8, (void*)Jpeg_InitializeDspTask },
+    { 0x80003A78, (void*)Jpeg_BuildDspInput },
     { 0x80003AB8, (void*)Jpeg_BuildDspOutput },
     { 0x80003AF0, (void*)Jpeg_DecodeImage },
     { 0x80003CD0, (void*)Dma_InitializeCompletionQueue },
     { 0x80003D00, (void*)Yay0_DecompressAndRelocate },
     { 0x80003DD4, (void*)Dma_ReadChunks },
-    { 0x80003E84, (void*)func_80003E84 },
-    { 0x80003F54, (void*)func_80003F54 },
-    { 0x80003F74, (void*)func_80003F74 },
+    { 0x80003E84, (void*)Flash_TransferPages },
+    { 0x80003F54, (void*)Flash_EraseSector },
+    { 0x80003F74, (void*)Dma_ReadRomChunks },
     { 0x80004024, (void*)Dma_CopyChunks },
     { 0x800040C4, (void*)func_800040C4 },
-    { 0x800040D0, (void*)func_800040D0 },
-    { 0x800041E4, (void*)func_800041E4 },
-    { 0x80004254, (void*)func_80004254 },
-    { 0x800042C0, (void*)func_800042C0 },
-    { 0x80004458, (void*)func_80004458 },
-    { 0x800045E0, (void*)func_800045E0 },
+    { 0x800040D0, (void*)Jpeg_LoadDecodedImage },
+    { 0x800041E4, (void*)Yay0_LoadDecompressedAsset },
+    { 0x80004254, (void*)Asset_CopyUncompressed },
+    { 0x800042C0, (void*)Asset_LoadCompressed },
+    { 0x80004458, (void*)Asset_LoadCompressedToPool },
+    { 0x800045E0, (void*)Memmap_ClearSegmentOnBlockFree },
     { 0x80004638, (void*)Asset_LoadToSegment },
-    { 0x800046C0, (void*)func_800046C0 },
-    { 0x80004718, (void*)func_80004718 },
-    { 0x800047B0, (void*)func_800047B0 },
+    { 0x800046C0, (void*)Fragment_FreeCallback },
+    { 0x80004718, (void*)Fragment_Register },
+    { 0x800047B0, (void*)Fragment_RelocateAndCommit },
     { 0x800047F8, (void*)Fragment_Load },
     { 0x8000484C, (void*)BinArchive_Open },
-    { 0x800049B8, (void*)func_800049B8 },
-    { 0x800049D8, (void*)func_800049D8 },
+    { 0x800049B8, (void*)BinArchive_Free },
+    { 0x800049D8, (void*)BinArchive_LoadFileFromRom },
     { 0x80004A40, (void*)func_80004A40 },
-    { 0x80004B4C, (void*)func_80004B4C },
+    { 0x80004B4C, (void*)BinArchive_GetFile },
     { 0x80004B78, (void*)func_80004B78 },
     { 0x80004B98, (void*)BinArchive_GetCachedFile },
     { 0x80004BC0, (void*)Sched_ResetTaskState },
-    { 0x80004BEC, (void*)func_80004BEC },
-    { 0x80004C14, (void*)func_80004C14 },
+    { 0x80004BEC, (void*)Sched_WaitForTaskMessage },
+    { 0x80004C14, (void*)Sched_StartTask },
     { 0x80004CF4, (void*)Sched_RequestTaskYield },
     { 0x80004D4C, (void*)Sched_HandleRspCompletion },
     { 0x80004EA8, (void*)Sched_HandleRdpCompletion },
     { 0x80004F00, (void*)Sched_InitClientQueue },
-    { 0x80004F34, (void*)func_80004F34 },
+    { 0x80004F34, (void*)Sched_WaitClientQueue },
     { 0x80004F60, (void*)Sched_TryReceiveClientQueue },
     { 0x80004FA4, (void*)Sched_PromotePendingTasks },
     { 0x80004FFC, (void*)Sched_NotifyClients },
@@ -58658,46 +58896,46 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800050D4, (void*)Sched_StartPendingTask },
     { 0x80005110, (void*)Sched_TryYieldActiveTask },
     { 0x80005148, (void*)Sched_HandlePreNMI },
-    { 0x800051B0, (void*)func_800051B0 },
+    { 0x800051B0, (void*)Sched_HandleRetrace },
     { 0x800052C4, (void*)Sched_HandleRspEvent },
     { 0x80005388, (void*)Sched_HandleRdpEvent },
-    { 0x800053D4, (void*)func_800053D4 },
+    { 0x800053D4, (void*)Sched_ThreadEntry },
     { 0x800054F4, (void*)Thread3_CreateThread },
-    { 0x80005568, (void*)func_80005568 },
-    { 0x800055B0, (void*)func_800055B0 },
+    { 0x80005568, (void*)Sched_AddClient },
+    { 0x800055B0, (void*)Sched_RemoveClient },
     { 0x800055F4, (void*)Sched_SubmitTask },
     { 0x800056E0, (void*)SoftReset_ClearLines320 },
     { 0x8000575C, (void*)SoftReset_ClearLines640 },
-    { 0x800057DC, (void*)func_800057DC },
-    { 0x800058B4, (void*)func_800058B4 },
+    { 0x800057DC, (void*)SoftReset_FadeFramebuffer },
+    { 0x800058B4, (void*)SoftReset_ThreadMain },
     { 0x80005A00, (void*)SoftReset_CreateThread },
-    { 0x80005A70, (void*)func_80005A70 },
-    { 0x80005B88, (void*)func_80005B88 },
-    { 0x80005CA4, (void*)func_80005CA4 },
+    { 0x80005A70, (void*)Cont_InitControllers },
+    { 0x80005B88, (void*)Cont_AdjustAnalogStick },
+    { 0x80005CA4, (void*)Cont_UpdateButtonRepeat },
     { 0x80005EE0, (void*)Cont_StartReadInputs },
-    { 0x80005F0C, (void*)func_80005F0C },
+    { 0x80005F0C, (void*)Cont_ReadInputs },
     { 0x800060E8, (void*)func_800060E8 },
-    { 0x800060F4, (void*)func_800060F4 },
+    { 0x800060F4, (void*)Cont_SetRepeatDelays },
     { 0x8000612C, (void*)func_8000612C },
-    { 0x80006148, (void*)func_80006148 },
-    { 0x80006158, (void*)func_80006158 },
+    { 0x80006148, (void*)Cont_EnableStickAsDpad },
+    { 0x80006158, (void*)Cont_ResetInputModes },
     { 0x800061C4, (void*)func_800061C4 },
     { 0x800061EC, (void*)func_800061EC },
     { 0x80006230, (void*)func_80006230 },
-    { 0x80006240, (void*)func_80006240 },
-    { 0x800062F8, (void*)func_800062F8 },
+    { 0x80006240, (void*)Cont_AttemptReadEeprom },
+    { 0x800062F8, (void*)Cont_AttemptWriteEeprom },
     { 0x800063B0, (void*)Cont_BlockEepromQueue },
     { 0x800063DC, (void*)Cont_NoBlockEepromQueue },
     { 0x80006408, (void*)Cont_InitEepromQueue },
-    { 0x8000644C, (void*)func_8000644C },
-    { 0x80006540, (void*)func_80006540 },
+    { 0x8000644C, (void*)Cont_SetupControllers },
+    { 0x80006540, (void*)Storage_GetSramHandle },
     { 0x800065DC, (void*)Storage_ReadSram },
-    { 0x80006664, (void*)func_80006664 },
-    { 0x800066EC, (void*)func_800066EC },
-    { 0x80006778, (void*)func_80006778 },
+    { 0x80006664, (void*)Storage_WriteSram },
+    { 0x800066EC, (void*)Storage_ReadRom },
+    { 0x80006778, (void*)Storage_WriteRom },
     { 0x80006800, (void*)Storage_ReadFlashArray },
     { 0x80006870, (void*)Storage_StartFlashWriteBuffer },
-    { 0x800068C4, (void*)func_800068C4 },
+    { 0x800068C4, (void*)Storage_ThreadEntry },
     { 0x800069D8, (void*)rsp_init },
     { 0x80006A78, (void*)Dma_QueueRequestMessage },
     { 0x80006ACC, (void*)Dma_QueueRomRead },
@@ -58715,10 +58953,10 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80006F70, (void*)Gfx_SetScissorRect },
     { 0x80007090, (void*)Gfx_ApplyScissorRect },
     { 0x80007174, (void*)GfxImage_Initialize },
-    { 0x800071A4, (void*)func_800071A4 },
+    { 0x800071A4, (void*)GfxImage_Allocate },
     { 0x800072A4, (void*)GfxImage_AttachDepthBuffer },
     { 0x800072E0, (void*)GfxImage_ResetCurrent },
-    { 0x8000731C, (void*)func_8000731C },
+    { 0x8000731C, (void*)GfxImage_GetCurrent },
     { 0x80007328, (void*)GfxImage_SetRenderTarget },
     { 0x80007444, (void*)GfxImage_FillRectangle },
     { 0x8000766C, (void*)GfxImage_ClearDepthRectangle },
@@ -58731,21 +58969,21 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80007BA8, (void*)Profiler_SetDisplayModes },
     { 0x80007BD0, (void*)Gfx_SetDefaultRenderState },
     { 0x80007DB4, (void*)Gfx_SetDefaultGeometryState },
-    { 0x80007E18, (void*)func_80007E18 },
+    { 0x80007E18, (void*)StageLoader_ResetGraphicsState },
     { 0x80007E6C, (void*)StageLoader_SetupFrame },
     { 0x800080B8, (void*)StageLoader_SwapDisplayListAndReset },
     { 0x800080E0, (void*)StageLoader_BeginFrame },
-    { 0x80008188, (void*)func_80008188 },
+    { 0x80008188, (void*)StageLoader_FillFrame },
     { 0x800082E0, (void*)StageContext_Allocate },
-    { 0x80008494, (void*)func_80008494 },
+    { 0x80008494, (void*)StageContext_GetCurrent },
     { 0x800084A0, (void*)StageContext_GetFadeMode },
     { 0x800084B0, (void*)StageContext_SaveAndSwitch },
-    { 0x80008514, (void*)func_80008514 },
-    { 0x80008574, (void*)func_80008574 },
+    { 0x80008514, (void*)StageContext_Activate },
+    { 0x80008574, (void*)StageContext_Deactivate },
     { 0x800085EC, (void*)StageLoader_WaitForRetrace },
-    { 0x80008624, (void*)func_80008624 },
-    { 0x80008648, (void*)func_80008648 },
-    { 0x800086A4, (void*)func_800086A4 },
+    { 0x80008624, (void*)StageLoader_EmitSegments },
+    { 0x80008648, (void*)BgStage_AdvanceFrame },
+    { 0x800086A4, (void*)StageLoader_RunFrames },
     { 0x80008734, (void*)BgStage_RunUntilCondition },
     { 0x800087E8, (void*)BgStage_WaitForCondition },
     { 0x800088A4, (void*)StageContext_SetClearColor },
@@ -58774,7 +59012,7 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80009940, (void*)crash_screen_draw },
     { 0x80009D98, (void*)crash_screen_get_faulted_thread },
     { 0x80009E04, (void*)crash_screen_thread_entry },
-    { 0x80009EB4, (void*)func_80009EB4 },
+    { 0x80009EB4, (void*)crash_screen_set_framebuffer },
     { 0x80009EDC, (void*)crash_screen_init },
     { 0x80009F80, (void*)crash_screen_printf_with_bg },
     { 0x8000A080, (void*)profiler_log_worker_time },
@@ -58785,53 +59023,53 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8000A3EC, (void*)draw_profiler_bar_cpu },
     { 0x8000A590, (void*)draw_profiler_bar_cpu_keep_max },
     { 0x8000A6C8, (void*)draw_reference_profiler_bars },
-    { 0x8000A730, (void*)func_8000A730 },
-    { 0x8000AA2C, (void*)func_8000AA2C },
+    { 0x8000A730, (void*)draw_profiler_mode_1 },
+    { 0x8000AA2C, (void*)draw_profiler_mode_0 },
     { 0x8000AF80, (void*)draw_profiler },
-    { 0x8000B0F0, (void*)func_8000B0F0 },
+    { 0x8000B0F0, (void*)print_profiler_metrics },
     { 0x8000B254, (void*)clear_profiler_data },
     { 0x8000B28C, (void*)func_8000B28C },
-    { 0x8000B2A4, (void*)func_8000B2A4 },
+    { 0x8000B2A4, (void*)set_get_time_diff },
     { 0x8000B350, (void*)MathUtil_Atan2Lookup },
     { 0x8000B3B0, (void*)MathUtil_Atan2s },
     { 0x8000B524, (void*)MathUtil_Random16 },
     { 0x8000B548, (void*)MathUtil_Random_ZeroOne },
     { 0x8000B580, (void*)HAL_Strcpy },
-    { 0x8000B5B0, (void*)func_8000B5B0 },
+    { 0x8000B5B0, (void*)String_Append },
     { 0x8000B60C, (void*)HAL_Strcmp },
     { 0x8000B650, (void*)HAL_Memset },
     { 0x8000B690, (void*)func_8000B690 },
     { 0x8000B6C0, (void*)func_8000B6C0 },
-    { 0x8000B780, (void*)func_8000B780 },
-    { 0x8000B7E8, (void*)func_8000B7E8 },
-    { 0x8000B86C, (void*)func_8000B86C },
-    { 0x8000B8D8, (void*)func_8000B8D8 },
-    { 0x8000B980, (void*)func_8000B980 },
-    { 0x8000BA3C, (void*)func_8000BA3C },
-    { 0x8000BB14, (void*)func_8000BB14 },
-    { 0x8000BBBC, (void*)func_8000BBBC },
+    { 0x8000B780, (void*)JpegUtils_ProcessQuantizationTable },
+    { 0x8000B7E8, (void*)JpegUtils_ParseHuffmanCodesLengths },
+    { 0x8000B86C, (void*)JpegUtils_GetHuffmanCodes },
+    { 0x8000B8D8, (void*)JpegUtils_SetHuffmanTable },
+    { 0x8000B980, (void*)JpegUtils_ProcessHuffmanTableImpl },
+    { 0x8000BA3C, (void*)JpegUtils_ProcessHuffmanTable },
+    { 0x8000BB14, (void*)JpegUtils_SetHuffmanTableOld },
+    { 0x8000BBBC, (void*)JpegUtils_ProcessHuffmanTableImplOld },
     { 0x8000BC90, (void*)Jpeg_DecodeMcus },
     { 0x8000BEB8, (void*)Jpeg_DecodeBlock },
     { 0x8000C054, (void*)Jpeg_DecodeHuffmanSymbol },
     { 0x8000C190, (void*)Jpeg_ReadBits },
-    { 0x8000C280, (void*)func_8000C280 },
+    { 0x8000C280, (void*)AudioSynth_AddReverbBufferEntry },
     { 0x8000C614, (void*)func_8000C614 },
     { 0x8000C6D8, (void*)func_8000C6D8 },
     { 0x8000C800, (void*)func_8000C800 },
     { 0x8000C85C, (void*)func_8000C85C },
-    { 0x8000CCF0, (void*)func_8000CCF0 },
-    { 0x8000CDB8, (void*)func_8000CDB8 },
-    { 0x8000CFB4, (void*)func_8000CFB4 },
-    { 0x8000D024, (void*)func_8000D024 },
-    { 0x8000D0CC, (void*)func_8000D0CC },
-    { 0x8000D174, (void*)func_8000D174 },
-    { 0x8000D1D8, (void*)func_8000D1D8 },
-    { 0x8000D374, (void*)func_8000D374 },
-    { 0x8000D56C, (void*)func_8000D56C },
-    { 0x8000D710, (void*)func_8000D710 },
-    { 0x8000D7B8, (void*)func_8000D7B8 },
+    { 0x8000CCF0, (void*)AudioSynth_SyncSampleStates },
+    { 0x8000CDB8, (void*)AudioSynth_Update },
+    { 0x8000CFB4, (void*)AudioSynth_DisableSampleStates },
+    { 0x8000D024, (void*)AudioSynth_LoadMixedReverbSamples },
+    { 0x8000D0CC, (void*)AudioSynth_SaveMixedReverbSamples },
+    { 0x8000D174, (void*)AudioSynth_LeakReverb },
+    { 0x8000D1D8, (void*)AudioSynth_LoadDownsampledReverbSamples },
+    { 0x8000D374, (void*)AudioSynth_SaveResampledReverbSamples },
+    { 0x8000D56C, (void*)AudioSynth_LoadResampledReverbSamples },
+    { 0x8000D710, (void*)AudioSynth_FilterReverb },
+    { 0x8000D7B8, (void*)AudioSynth_MixOtherReverbIndex },
     { 0x8000D878, (void*)func_8000D7B8_padding },
-    { 0x8000D880, (void*)func_8000D880 },
+    { 0x8000D880, (void*)AudioSynth_ClearBuffer },
     { 0x8000D8A0, (void*)func_8000D8A0 },
     { 0x8000D8A8, (void*)func_8000D8A0_padding },
     { 0x8000D8B0, (void*)func_8000D8A0_padding2 },
@@ -58839,27 +59077,27 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8000D8C0, (void*)func_8000D8A0_padding4 },
     { 0x8000D8C8, (void*)func_8000D8A0_padding5 },
     { 0x8000D8D0, (void*)func_8000D8A0_padding6 },
-    { 0x8000D8D8, (void*)func_8000D8D8 },
+    { 0x8000D8D8, (void*)AudioSynth_SetBuffer },
     { 0x8000D90C, (void*)func_8000D90C },
     { 0x8000D914, (void*)func_8000D90C_padding },
-    { 0x8000D91C, (void*)func_8000D91C },
+    { 0x8000D91C, (void*)AudioSynth_DMemMove },
     { 0x8000D948, (void*)func_8000D948 },
     { 0x8000D950, (void*)func_8000D948_padding },
     { 0x8000D958, (void*)func_8000D948_padding2 },
     { 0x8000D960, (void*)func_8000D948_padding3 },
-    { 0x8000D968, (void*)func_8000D968 },
-    { 0x8000D98C, (void*)func_8000D98C },
+    { 0x8000D968, (void*)AudioSynth_InterL },
+    { 0x8000D98C, (void*)AudioSynth_EnvSetup1 },
     { 0x8000D9C0, (void*)func_8000D9C0 },
-    { 0x8000D9C8, (void*)func_8000D9C8 },
+    { 0x8000D9C8, (void*)AudioSynth_LoadBuffer },
     { 0x8000D9F0, (void*)func_8000D9F0 },
-    { 0x8000D9F8, (void*)func_8000D9F8 },
+    { 0x8000D9F8, (void*)AudioSynth_EnvSetup2 },
     { 0x8000DA14, (void*)func_8000DA14 },
     { 0x8000DA1C, (void*)func_8000DA14_padding },
     { 0x8000DA24, (void*)func_8000DA14_padding2 },
-    { 0x8000DA2C, (void*)func_8000DA2C },
-    { 0x8000DA48, (void*)func_8000DA48 },
-    { 0x8000DA7C, (void*)func_8000DA7C },
-    { 0x8000DAA8, (void*)ParticleGfx_NoopStub2 },
+    { 0x8000DA2C, (void*)AudioSynth_S8Dec },
+    { 0x8000DA48, (void*)AudioSynth_HiLoGain },
+    { 0x8000DA7C, (void*)AudioSynth_UnkCmd19 },
+    { 0x8000DAA8, (void*)AudioSynth_Noop18 },
     { 0x8000DAB0, (void*)func_8000DAA8_padding },
     { 0x8000DAB8, (void*)func_8000DAA8_padding2 },
     { 0x8000DAC0, (void*)func_8000DAA8_padding3 },
@@ -58867,474 +59105,474 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8000DAD0, (void*)func_8000DAA8_padding5 },
     { 0x8000DAD8, (void*)func_8000DAA8_padding6 },
     { 0x8000DAE0, (void*)func_8000DAA8_padding7 },
-    { 0x8000DAE8, (void*)func_8000DAE8 },
-    { 0x8000DB0C, (void*)func_8000DB0C },
-    { 0x8000DB24, (void*)func_8000DB24 },
-    { 0x8000DBD0, (void*)func_8000DBD0 },
-    { 0x8000DC7C, (void*)func_8000DC7C },
-    { 0x8000DDC8, (void*)func_8000DDC8 },
-    { 0x8000DE34, (void*)func_8000DE34 },
+    { 0x8000DAE8, (void*)AudioSynth_LoadFilterBuffer },
+    { 0x8000DB0C, (void*)AudioSynth_LoadFilterSize },
+    { 0x8000DB24, (void*)AudioSynth_LoadDefaultReverbSamples },
+    { 0x8000DBD0, (void*)AudioSynth_LoadSubReverbSamples },
+    { 0x8000DC7C, (void*)AudioSynth_SaveResampledReverbSamplesImpl },
+    { 0x8000DDC8, (void*)AudioSynth_LoadReverbSamplesImpl },
+    { 0x8000DE34, (void*)AudioSynth_SaveReverbSamplesImpl },
     { 0x8000DEA0, (void*)func_8000DEA0 },
-    { 0x8000DEA8, (void*)func_8000DEA8 },
-    { 0x8000DEE8, (void*)func_8000DEE8 },
-    { 0x8000DF5C, (void*)func_8000DF5C },
-    { 0x8000E13C, (void*)func_8000E13C },
-    { 0x8000E1E4, (void*)func_8000E1E4 },
-    { 0x8000E750, (void*)func_8000E750 },
-    { 0x8000F4E0, (void*)func_8000F4E0 },
-    { 0x8000F794, (void*)func_8000F794 },
-    { 0x8000F834, (void*)func_8000F834 },
-    { 0x8000FCF0, (void*)func_8000FCF0 },
-    { 0x8000FFB0, (void*)func_8000FFB0 },
-    { 0x8000FFCC, (void*)func_8000FFCC },
-    { 0x80010110, (void*)func_80010110 },
-    { 0x800101D8, (void*)func_800101D8 },
-    { 0x800102BC, (void*)func_800102BC },
-    { 0x80010334, (void*)func_80010334 },
-    { 0x800103C8, (void*)func_800103C8 },
-    { 0x800103F0, (void*)func_800103F0 },
-    { 0x80010448, (void*)func_80010448 },
-    { 0x800104A0, (void*)func_800104A0 },
-    { 0x800104D8, (void*)func_800104D8 },
-    { 0x80010510, (void*)func_80010510 },
-    { 0x8001056C, (void*)func_8001056C },
-    { 0x800105B8, (void*)GbApu_Alloc },
-    { 0x80010610, (void*)GbApu_InitAllocator },
-    { 0x80010638, (void*)func_80010638 },
-    { 0x8001064C, (void*)func_8001064C },
-    { 0x8001067C, (void*)func_8001067C },
-    { 0x8001068C, (void*)func_8001068C },
-    { 0x800107CC, (void*)func_800107CC },
-    { 0x8001082C, (void*)func_8001082C },
-    { 0x800108B0, (void*)func_800108B0 },
-    { 0x80010934, (void*)func_80010934 },
-    { 0x800109F8, (void*)func_800109F8 },
-    { 0x80010ABC, (void*)func_80010ABC },
-    { 0x80011250, (void*)func_80011250 },
-    { 0x800112A8, (void*)func_800112A8 },
-    { 0x800113B4, (void*)func_800113B4 },
-    { 0x80011788, (void*)func_80011788 },
-    { 0x800117B8, (void*)func_800117B8 },
-    { 0x8001180C, (void*)func_8001180C },
-    { 0x80011864, (void*)func_80011864 },
-    { 0x80011A40, (void*)func_80011A40 },
-    { 0x80011A48, (void*)func_80011A48 },
-    { 0x80011B0C, (void*)func_80011B0C },
-    { 0x80011B78, (void*)func_80011B78 },
-    { 0x80011E7C, (void*)func_80011E7C },
-    { 0x8001244C, (void*)func_8001244C },
-    { 0x800124A4, (void*)func_800124A4 },
-    { 0x80012528, (void*)func_80012528 },
-    { 0x80012598, (void*)func_80012598 },
-    { 0x80012630, (void*)func_80012630 },
-    { 0x8001291C, (void*)func_8001291C },
-    { 0x80012A90, (void*)func_80012A90 },
-    { 0x80012B80, (void*)func_80012B80 },
-    { 0x80012BC4, (void*)func_80012BC4 },
-    { 0x80012C64, (void*)func_80012C64 },
-    { 0x80012CA0, (void*)func_80012CA0 },
-    { 0x80012DF0, (void*)func_80012DF0 },
-    { 0x80012EAC, (void*)func_80012EAC },
-    { 0x80012ED8, (void*)func_80012ED8 },
-    { 0x80012F08, (void*)func_80012F08 },
-    { 0x80013174, (void*)func_80013174 },
-    { 0x80013210, (void*)func_80013210 },
-    { 0x800137AC, (void*)func_800137AC },
+    { 0x8000DEA8, (void*)AudioSynth_LoadSubReverbSamplesWithoutDownsample },
+    { 0x8000DEE8, (void*)AudioSynth_LoadReverbSamples },
+    { 0x8000DF5C, (void*)AudioSynth_SaveReverbSamples },
+    { 0x8000E13C, (void*)AudioSynth_SaveSubReverbSamples },
+    { 0x8000E1E4, (void*)AudioSynth_ProcessSamples },
+    { 0x8000E750, (void*)AudioSynth_ProcessSample },
+    { 0x8000F4E0, (void*)AudioSynth_ApplySurroundEffect },
+    { 0x8000F794, (void*)AudioSynth_FinalResample },
+    { 0x8000F834, (void*)AudioSynth_ProcessEnvelope },
+    { 0x8000FCF0, (void*)AudioSynth_ApplyHaasEffect },
+    { 0x8000FFB0, (void*)AudioHeap_CalculateAdsrDecay },
+    { 0x8000FFCC, (void*)AudioHeap_InitAdsrDecayTable },
+    { 0x80010110, (void*)AudioHeap_ResetLoadStatus },
+    { 0x800101D8, (void*)AudioHeap_DiscardFont },
+    { 0x800102BC, (void*)AudioHeap_ReleaseNotesForFont },
+    { 0x80010334, (void*)AudioHeap_DiscardSequence },
+    { 0x800103C8, (void*)AudioHeap_WritebackAndUncache },
+    { 0x800103F0, (void*)AudioHeap_AllocZeroedAttemptExternal },
+    { 0x80010448, (void*)AudioHeap_AllocAttemptExternal },
+    { 0x800104A0, (void*)AudioHeap_AllocDmaMemory },
+    { 0x800104D8, (void*)AudioHeap_AllocDmaMemoryZeroed },
+    { 0x80010510, (void*)AudioHeap_AllocZeroed },
+    { 0x8001056C, (void*)AudioHeap_TestAlloc },
+    { 0x800105B8, (void*)AudioHeap_Alloc },
+    { 0x80010610, (void*)AudioHeap_InitPool },
+    { 0x80010638, (void*)AudioHeap_InitPersistentCache },
+    { 0x8001064C, (void*)AudioHeap_InitTemporaryCache },
+    { 0x8001067C, (void*)AudioHeap_ResetPool },
+    { 0x8001068C, (void*)AudioHeap_PopPersistentCache },
+    { 0x800107CC, (void*)AudioHeap_InitMainPool },
+    { 0x8001082C, (void*)AudioHeap_InitSessionPool },
+    { 0x800108B0, (void*)AudioHeap_InitCachePool },
+    { 0x80010934, (void*)AudioHeap_InitPersistentPoolsAndCaches },
+    { 0x800109F8, (void*)AudioHeap_InitTemporaryPoolsAndCaches },
+    { 0x80010ABC, (void*)AudioHeap_AllocCached },
+    { 0x80011250, (void*)AudioHeap_SearchCaches },
+    { 0x800112A8, (void*)AudioHeap_SearchRegularCaches },
+    { 0x800113B4, (void*)AudioHeap_CalcTwoPoleFilter },
+    { 0x80011788, (void*)AudioHeap_ClearFilter },
+    { 0x800117B8, (void*)AudioHeap_LoadLowPassFilter },
+    { 0x8001180C, (void*)AudioHeap_LoadHighPassFilter },
+    { 0x80011864, (void*)AudioHeap_LoadFilter },
+    { 0x80011A40, (void*)AudioHeap_UpdateReverb },
+    { 0x80011A48, (void*)AudioHeap_UpdateReverbs },
+    { 0x80011B0C, (void*)AudioHeap_ClearAiBuffers },
+    { 0x80011B78, (void*)AudioHeap_ResetStep },
+    { 0x80011E7C, (void*)AudioHeap_ResetLoad },
+    { 0x8001244C, (void*)AudioHeap_SearchPermanentCache },
+    { 0x800124A4, (void*)AudioHeap_AllocPermanent },
+    { 0x80012528, (void*)AudioHeap_AllocSampleCache },
+    { 0x80012598, (void*)AudioHeap_InitSampleCaches },
+    { 0x80012630, (void*)AudioHeap_AllocTemporarySampleCacheEntry },
+    { 0x8001291C, (void*)AudioHeap_UnapplySampleCacheForFont },
+    { 0x80012A90, (void*)AudioHeap_DiscardSampleCacheEntry },
+    { 0x80012B80, (void*)AudioHeap_UnapplySampleCache },
+    { 0x80012BC4, (void*)AudioHeap_AllocPersistentSampleCacheEntry },
+    { 0x80012C64, (void*)AudioHeap_DiscardSampleCacheForFont },
+    { 0x80012CA0, (void*)AudioHeap_DiscardSampleCaches },
+    { 0x80012DF0, (void*)AudioHeap_ChangeStorage },
+    { 0x80012EAC, (void*)AudioHeap_UnapplySampleBankCache },
+    { 0x80012ED8, (void*)AudioHeap_ApplySampleBankCache },
+    { 0x80012F08, (void*)AudioHeap_ApplySampleBankCacheInternal },
+    { 0x80013174, (void*)AudioHeap_DiscardSampleBanks },
+    { 0x80013210, (void*)AudioHeap_SetReverbData },
+    { 0x800137AC, (void*)AudioHeap_InitReverb },
     { 0x80013A40, (void*)func_80013A40 },
     { 0x80013A8C, (void*)func_80013A8C },
-    { 0x80013B54, (void*)func_80013B54 },
-    { 0x80013C40, (void*)func_80013C40 },
-    { 0x80013EF8, (void*)func_80013EF8 },
-    { 0x80014190, (void*)func_80014190 },
-    { 0x80014208, (void*)func_80014208 },
-    { 0x80014280, (void*)func_80014280 },
-    { 0x800142F8, (void*)func_800142F8 },
-    { 0x80014328, (void*)func_80014328 },
-    { 0x80014358, (void*)func_80014358 },
-    { 0x800143B8, (void*)func_800143B8 },
-    { 0x800143E8, (void*)func_800143E8 },
-    { 0x80014448, (void*)func_80014448 },
-    { 0x800144E4, (void*)func_800144E4 },
-    { 0x8001454C, (void*)func_8001454C },
-    { 0x80014638, (void*)func_80014638 },
-    { 0x80014708, (void*)func_80014708 },
-    { 0x80014740, (void*)func_80014740 },
-    { 0x80014784, (void*)func_80014784 },
-    { 0x800147C8, (void*)func_800147C8 },
-    { 0x8001480C, (void*)func_8001480C },
-    { 0x80014850, (void*)func_80014850 },
-    { 0x80014900, (void*)func_80014900 },
+    { 0x80013B54, (void*)AudioLoad_DecreaseSampleDmaTtls },
+    { 0x80013C40, (void*)AudioLoad_DmaSampleData },
+    { 0x80013EF8, (void*)AudioLoad_InitSampleDmaBuffers },
+    { 0x80014190, (void*)AudioLoad_IsFontLoadComplete },
+    { 0x80014208, (void*)AudioLoad_IsSeqLoadComplete },
+    { 0x80014280, (void*)AudioLoad_IsSampleLoadComplete },
+    { 0x800142F8, (void*)AudioLoad_SetFontLoadStatus },
+    { 0x80014328, (void*)AudioLoad_SetSeqLoadStatus },
+    { 0x80014358, (void*)AudioLoad_SetSampleFontLoadStatusAndApplyCaches },
+    { 0x800143B8, (void*)AudioLoad_SetSampleFontLoadStatus },
+    { 0x800143E8, (void*)AudioLoad_InitTable },
+    { 0x80014448, (void*)AudioLoad_SyncLoadSeqFonts },
+    { 0x800144E4, (void*)AudioLoad_SyncLoadSeqParts },
+    { 0x8001454C, (void*)AudioLoad_SyncLoadSample },
+    { 0x80014638, (void*)AudioLoad_SyncLoadInstrument },
+    { 0x80014708, (void*)AudioLoad_AsyncLoad },
+    { 0x80014740, (void*)AudioLoad_AsyncLoadSeq },
+    { 0x80014784, (void*)AudioLoad_AsyncLoadSampleBank },
+    { 0x800147C8, (void*)AudioLoad_AsyncLoadFont },
+    { 0x8001480C, (void*)AudioLoad_GetFontsForSequence },
+    { 0x80014850, (void*)AudioLoad_DiscardSeqFonts },
+    { 0x80014900, (void*)AudioLoad_DiscardFont },
     { 0x800149A8, (void*)func_800149A8 },
-    { 0x80014A18, (void*)func_80014A18 },
-    { 0x80014A5C, (void*)func_80014A5C },
-    { 0x80014AA8, (void*)func_80014AA8 },
-    { 0x80014BD4, (void*)func_80014BD4 },
-    { 0x80014C28, (void*)func_80014C28 },
-    { 0x80014C48, (void*)func_80014C48 },
-    { 0x80014D64, (void*)func_80014D64 },
-    { 0x80014E68, (void*)func_80014E68 },
-    { 0x8001510C, (void*)func_8001510C },
-    { 0x80015148, (void*)func_80015148 },
-    { 0x8001519C, (void*)func_8001519C },
-    { 0x800151E0, (void*)func_800151E0 },
-    { 0x8001544C, (void*)func_8001544C },
-    { 0x80015570, (void*)func_80015570 },
-    { 0x80015584, (void*)func_80015584 },
-    { 0x8001565C, (void*)func_8001565C },
-    { 0x80015664, (void*)func_80015664 },
-    { 0x80015684, (void*)func_80015684 },
-    { 0x80015A10, (void*)func_80015A10 },
-    { 0x80015A40, (void*)func_80015A40 },
-    { 0x80015A4C, (void*)func_80015A4C },
-    { 0x80015A58, (void*)func_80015A58 },
-    { 0x80015AB8, (void*)func_80015AB8 },
-    { 0x80015E58, (void*)func_80015E58 },
-    { 0x80015E6C, (void*)func_80015E6C },
-    { 0x8001603C, (void*)func_8001603C },
+    { 0x80014A18, (void*)AudioLoad_SyncInitSeqPlayer },
+    { 0x80014A5C, (void*)AudioLoad_SyncInitSeqPlayerSkipTicks },
+    { 0x80014AA8, (void*)AudioLoad_SyncInitSeqPlayerInternal },
+    { 0x80014BD4, (void*)AudioLoad_SyncLoadSeq },
+    { 0x80014C28, (void*)AudioLoad_GetSampleBank },
+    { 0x80014C48, (void*)AudioLoad_TrySyncLoadSampleBank },
+    { 0x80014D64, (void*)AudioLoad_SyncLoadFont },
+    { 0x80014E68, (void*)AudioLoad_SyncLoad },
+    { 0x8001510C, (void*)AudioLoad_GetRealTableIndex },
+    { 0x80015148, (void*)AudioLoad_SearchCaches },
+    { 0x8001519C, (void*)AudioLoad_GetLoadTable },
+    { 0x800151E0, (void*)AudioLoad_RelocateFont },
+    { 0x8001544C, (void*)AudioLoad_SyncDma },
+    { 0x80015570, (void*)AudioLoad_SyncDmaUnkMedium },
+    { 0x80015584, (void*)AudioLoad_Dma },
+    { 0x8001565C, (void*)AudioLoad_Unused1 },
+    { 0x80015664, (void*)AudioLoad_SyncLoadSimple },
+    { 0x80015684, (void*)AudioLoad_AsyncLoadInner },
+    { 0x80015A10, (void*)AudioLoad_ProcessLoads },
+    { 0x80015A40, (void*)AudioLoad_SetDmaHandler },
+    { 0x80015A4C, (void*)AudioLoad_SetUnusedHandler },
+    { 0x80015A58, (void*)AudioLoad_InitSoundFont },
+    { 0x80015AB8, (void*)AudioLoad_Init },
+    { 0x80015E58, (void*)AudioLoad_InitSlowLoads },
+    { 0x80015E6C, (void*)AudioLoad_SlowLoadSample },
+    { 0x8001603C, (void*)AudioLoad_GetFontSample },
     { 0x800160CC, (void*)func_8001603C_padding },
-    { 0x800160D4, (void*)func_800160D4 },
-    { 0x80016148, (void*)func_80016148 },
-    { 0x800162D0, (void*)GbApu_InitSlowCopySlot },
-    { 0x80016354, (void*)func_80016354 },
-    { 0x80016368, (void*)func_80016368 },
-    { 0x8001644C, (void*)GbApu_ResetSlotFlags },
-    { 0x8001647C, (void*)func_8001647C },
-    { 0x80016500, (void*)func_80016500 },
-    { 0x80016624, (void*)func_80016624 },
-    { 0x80016748, (void*)func_80016748 },
-    { 0x80016754, (void*)func_80016754 },
-    { 0x80016890, (void*)BackgroundCopy_ServiceRequest },
-    { 0x80016A24, (void*)func_80016A24 },
-    { 0x80016AB4, (void*)func_80016AB4 },
-    { 0x80016B24, (void*)func_80016B24 },
-    { 0x80016B38, (void*)func_80016B38 },
-    { 0x80016C78, (void*)func_80016C78 },
-    { 0x80017070, (void*)func_80017070 },
-    { 0x80017224, (void*)func_80017224 },
-    { 0x8001726C, (void*)func_8001726C },
-    { 0x800173A0, (void*)func_800173A0 },
-    { 0x800173F8, (void*)func_800173F8 },
-    { 0x80017874, (void*)func_80017874 },
-    { 0x800179B4, (void*)func_800179B4 },
+    { 0x800160D4, (void*)AudioLoad_FinishSlowLoad },
+    { 0x80016148, (void*)AudioLoad_ProcessSlowLoads },
+    { 0x800162D0, (void*)AudioLoad_DmaSlowCopy },
+    { 0x80016354, (void*)AudioLoad_DmaSlowCopyUnkMedium },
+    { 0x80016368, (void*)AudioLoad_SlowLoadSeq },
+    { 0x8001644C, (void*)AudioLoad_InitAsyncLoads },
+    { 0x8001647C, (void*)AudioLoad_StartAsyncLoadUnkMedium },
+    { 0x80016500, (void*)AudioLoad_StartAsyncLoad },
+    { 0x80016624, (void*)AudioLoad_ProcessAsyncLoads },
+    { 0x80016748, (void*)AudioLoad_ProcessAsyncLoadUnkMedium },
+    { 0x80016754, (void*)AudioLoad_FinishAsyncLoad },
+    { 0x80016890, (void*)AudioLoad_ProcessAsyncLoad },
+    { 0x80016A24, (void*)AudioLoad_AsyncDma },
+    { 0x80016AB4, (void*)AudioLoad_AsyncDmaRamUnloaded },
+    { 0x80016B24, (void*)AudioLoad_AsyncDmaUnkMedium },
+    { 0x80016B38, (void*)AudioLoad_RelocateSample },
+    { 0x80016C78, (void*)AudioLoad_RelocateFontAndPreloadSamples },
+    { 0x80017070, (void*)AudioLoad_ProcessSamplePreloads },
+    { 0x80017224, (void*)AudioLoad_AddToSampleSet },
+    { 0x8001726C, (void*)AudioLoad_GetSamplesForFont },
+    { 0x800173A0, (void*)AudioLoad_AddUsedSample },
+    { 0x800173F8, (void*)AudioLoad_PreloadSamplesForFont },
+    { 0x80017874, (void*)AudioLoad_LoadPermanentSamples },
+    { 0x800179B4, (void*)AudioLoad_Unused3 },
     { 0x800179BC, (void*)func_800179B4_padding },
     { 0x800179C4, (void*)func_800179B4_padding2 },
-    { 0x800179CC, (void*)func_800179CC },
-    { 0x80017A38, (void*)func_80017A38 },
-    { 0x80017A90, (void*)func_80017A90 },
-    { 0x80017AC0, (void*)func_80017AC0 },
-    { 0x80017B00, (void*)func_80017B00 },
-    { 0x80018078, (void*)func_80018078 },
-    { 0x800185A8, (void*)func_800185A8 },
-    { 0x800185E8, (void*)func_800185E8 },
-    { 0x80018620, (void*)func_80018620 },
-    { 0x800186B8, (void*)func_800186B8 },
-    { 0x80018704, (void*)func_80018704 },
-    { 0x80018728, (void*)func_80018728 },
-    { 0x8001874C, (void*)func_8001874C },
-    { 0x8001877C, (void*)func_8001877C },
-    { 0x800187AC, (void*)func_800187AC },
-    { 0x80018810, (void*)func_80018810 },
-    { 0x80018828, (void*)func_80018828 },
-    { 0x8001895C, (void*)func_8001895C },
-    { 0x80018A10, (void*)func_80018A10 },
-    { 0x80018A74, (void*)func_80018A74 },
-    { 0x80018A94, (void*)func_80018A94 },
+    { 0x800179CC, (void*)AudioLoad_ScriptLoad },
+    { 0x80017A38, (void*)AudioLoad_ProcessScriptLoads },
+    { 0x80017A90, (void*)AudioLoad_InitScriptLoads },
+    { 0x80017AC0, (void*)AudioThread_Update },
+    { 0x80017B00, (void*)AudioThread_UpdateImpl },
+    { 0x80018078, (void*)AudioThread_ProcessGlobalCmd },
+    { 0x800185A8, (void*)AudioThread_SetFadeOutTimer },
+    { 0x800185E8, (void*)AudioThread_SetFadeInTimer },
+    { 0x80018620, (void*)AudioThread_InitMesgQueuesInternal },
+    { 0x800186B8, (void*)AudioThread_QueueCmd },
+    { 0x80018704, (void*)AudioThread_QueueCmdF32 },
+    { 0x80018728, (void*)AudioThread_QueueCmdS32 },
+    { 0x8001874C, (void*)AudioThread_QueueCmdS8 },
+    { 0x8001877C, (void*)AudioThread_QueueCmdU16 },
+    { 0x800187AC, (void*)AudioThread_ScheduleProcessCmds },
+    { 0x80018810, (void*)AudioThread_ResetCmdQueue },
+    { 0x80018828, (void*)AudioThread_ProcessCmd },
+    { 0x8001895C, (void*)AudioThread_ProcessCmds },
+    { 0x80018A10, (void*)AudioThread_GetExternalLoadQueueMsg },
+    { 0x80018A74, (void*)AudioThread_GetFontsForSequence },
+    { 0x80018A94, (void*)AudioThread_GetSampleBankIdsOfFont },
     { 0x80018ACC, (void*)func_80018ACC },
-    { 0x80018B24, (void*)func_80018B24 },
-    { 0x80018B78, (void*)func_80018B78 },
-    { 0x80018C14, (void*)func_80018C14 },
-    { 0x80018C60, (void*)func_80018C60 },
-    { 0x80018CA4, (void*)func_80018CA4 },
-    { 0x80018CC0, (void*)func_80018CC0 },
-    { 0x80018CF0, (void*)func_80018CF0 },
-    { 0x80018CFC, (void*)func_80018CFC },
-    { 0x80018ED4, (void*)func_80018ED4 },
-    { 0x8001911C, (void*)func_8001911C },
-    { 0x80019164, (void*)func_80019164 },
-    { 0x80019188, (void*)func_80019188 },
-    { 0x800191BC, (void*)func_800191BC },
-    { 0x800191FC, (void*)func_800191FC },
-    { 0x80019230, (void*)func_80019230 },
-    { 0x8001926C, (void*)func_8001926C },
-    { 0x80019378, (void*)func_80019378 },
-    { 0x80019398, (void*)func_80019398 },
-    { 0x800193B8, (void*)func_800193B8 },
-    { 0x800194A0, (void*)func_800194A0 },
-    { 0x8001951C, (void*)func_8001951C },
-    { 0x80019540, (void*)func_80019540 },
-    { 0x80019580, (void*)func_80019580 },
-    { 0x800195C0, (void*)func_800195C0 },
-    { 0x80019634, (void*)func_80019634 },
-    { 0x80019670, (void*)func_80019670 },
-    { 0x800196E0, (void*)func_800196E0 },
-    { 0x80019760, (void*)AudioNote_UpdateSynthesisParameters },
-    { 0x80019C08, (void*)AudioNote_SetResamplingRate },
-    { 0x80019CC0, (void*)func_80019CC0 },
-    { 0x80019D80, (void*)func_80019D80 },
-    { 0x80019DE4, (void*)func_80019DE4 },
-    { 0x8001A2CC, (void*)func_8001A2CC },
-    { 0x8001A308, (void*)func_8001A308 },
-    { 0x8001A3DC, (void*)func_8001A3DC },
-    { 0x8001A4C0, (void*)func_8001A4C0 },
-    { 0x8001A5B4, (void*)ResourceCatalog_SetEntry },
-    { 0x8001A6F8, (void*)AudioLayer_DecayRelease },
-    { 0x8001A994, (void*)func_8001A994 },
-    { 0x8001A9B4, (void*)func_8001A9B4 },
-    { 0x8001A9D4, (void*)func_8001A9D4 },
-    { 0x8001A9E4, (void*)func_8001A9E4 },
-    { 0x8001AA34, (void*)ResourcePool_InitLists },
-    { 0x8001AAD8, (void*)AudioNotePool_Clear },
-    { 0x8001AC38, (void*)ResourcePool_AcquireEntries },
-    { 0x8001AD74, (void*)func_8001AD74 },
-    { 0x8001ADB4, (void*)func_8001ADB4 },
-    { 0x8001ADE0, (void*)func_8001ADE0 },
-    { 0x8001AE60, (void*)func_8001AE60 },
+    { 0x80018B24, (void*)AudioThread_WaitForAudioResetQueueP },
+    { 0x80018B78, (void*)AudioThread_ResetAudioHeap },
+    { 0x80018C14, (void*)AudioThread_PreNMIInternal },
+    { 0x80018C60, (void*)AudioThread_GetChannelIO },
+    { 0x80018CA4, (void*)AudioThread_GetSeqPlayerIO },
+    { 0x80018CC0, (void*)AudioThread_InitExternalPool },
+    { 0x80018CF0, (void*)AudioThread_ResetExternalPool },
+    { 0x80018CFC, (void*)AudioThread_ProcessSeqPlayerCmd },
+    { 0x80018ED4, (void*)AudioThread_ProcessChannelCmd },
+    { 0x8001911C, (void*)AudioThread_Noop1Cmd },
+    { 0x80019164, (void*)AudioThread_Noop1CmdZeroed },
+    { 0x80019188, (void*)AudioThread_Noop2Cmd },
+    { 0x800191BC, (void*)AudioThread_WaitForAudioTask },
+    { 0x800191FC, (void*)AudioThread_GetSamplePosFromStart },
+    { 0x80019230, (void*)AudioThread_GetSamplePosUntilEnd },
+    { 0x8001926C, (void*)AudioThread_GetSamplePos },
+    { 0x80019378, (void*)AudioThread_GetEnabledNotesCount },
+    { 0x80019398, (void*)AudioThread_GetEnabledSampledNotesCount },
+    { 0x800193B8, (void*)AudioThread_CountAndReleaseNotes },
+    { 0x800194A0, (void*)AudioThread_NextRandom },
+    { 0x8001951C, (void*)AudioThread_InitMesgQueues },
+    { 0x80019540, (void*)Audio_InvalDCache },
+    { 0x80019580, (void*)Audio_WritebackDCache },
+    { 0x800195C0, (void*)Audio_AiSetNextBuffer },
+    { 0x80019634, (void*)AudioDisk_SelectDiskType },
+    { 0x80019670, (void*)AudioDisk_GetLbaByteSize },
+    { 0x800196E0, (void*)AudioDisk_AdvanceLbaByBytes },
+    { 0x80019760, (void*)AudioPlayback_InitSampleState },
+    { 0x80019C08, (void*)AudioPlayback_NoteSetResamplingRate },
+    { 0x80019CC0, (void*)AudioPlayback_NoteInit },
+    { 0x80019D80, (void*)AudioPlayback_NoteDisable },
+    { 0x80019DE4, (void*)AudioPlayback_ProcessNotes },
+    { 0x8001A2CC, (void*)AudioPlayback_GetInstrumentTunedSample },
+    { 0x8001A308, (void*)AudioPlayback_GetInstrumentInner },
+    { 0x8001A3DC, (void*)AudioPlayback_GetDrum },
+    { 0x8001A4C0, (void*)AudioPlayback_GetSoundEffect },
+    { 0x8001A5B4, (void*)AudioPlayback_SetFontInstrument },
+    { 0x8001A6F8, (void*)AudioPlayback_SeqLayerDecayRelease },
+    { 0x8001A994, (void*)AudioPlayback_SeqLayerNoteDecay },
+    { 0x8001A9B4, (void*)AudioPlayback_SeqLayerNoteRelease },
+    { 0x8001A9D4, (void*)AudioList_InitNoteList },
+    { 0x8001A9E4, (void*)AudioList_InitNoteLists },
+    { 0x8001AA34, (void*)AudioList_InitNoteFreeList },
+    { 0x8001AAD8, (void*)AudioList_ClearNotePool },
+    { 0x8001AC38, (void*)AudioList_FillNotePool },
+    { 0x8001AD74, (void*)AudioList_PushFront },
+    { 0x8001ADB4, (void*)AudioList_Remove },
+    { 0x8001ADE0, (void*)AudioList_FindNodeWithPrioLessThan },
+    { 0x8001AE60, (void*)AudioPlayback_NoteInitForLayer },
     { 0x8001AFAC, (void*)func_8001AFAC },
-    { 0x8001AFE0, (void*)AudioVoice_SetPendingRequest },
-    { 0x8001B00C, (void*)func_8001B00C },
-    { 0x8001B058, (void*)func_8001B058 },
-    { 0x8001B0B0, (void*)func_8001B0B0 },
+    { 0x8001AFE0, (void*)AudioPlayback_NoteReleaseAndTakeOwnership },
+    { 0x8001B00C, (void*)AudioPlayback_AllocNoteFromDisabled },
+    { 0x8001B058, (void*)AudioPlayback_AllocNoteFromDecaying },
+    { 0x8001B0B0, (void*)AudioPlayback_AllocNoteFromActive },
     { 0x8001B1A8, (void*)func_8001B1A8 },
-    { 0x8001B218, (void*)AudioVoice_AcquireForRequest },
-    { 0x8001B59C, (void*)AudioVoicePool_Init },
-    { 0x8001B6D0, (void*)AudioChannel_Update },
-    { 0x8001B8D0, (void*)AudioSequence_Update },
-    { 0x8001BA28, (void*)func_8001BA28 },
-    { 0x8001BA84, (void*)func_8001BA84 },
-    { 0x8001BABC, (void*)AudioVibrato_Update },
-    { 0x8001BCA4, (void*)func_8001BCA4 },
-    { 0x8001BD00, (void*)AudioVibrato_Init },
-    { 0x8001BDF0, (void*)func_8001BDF0 },
-    { 0x8001BE1C, (void*)func_8001BE1C },
-    { 0x8001BE44, (void*)AudioAdsr_Update },
-    { 0x8001C1C0, (void*)func_8001C1C0 },
-    { 0x8001C228, (void*)func_8001C228 },
-    { 0x8001C404, (void*)func_8001C404 },
-    { 0x8001C570, (void*)AudioChannel_AllocateLayer },
-    { 0x8001C6C8, (void*)AudioLayer_Disable },
-    { 0x8001C744, (void*)func_8001C744 },
-    { 0x8001C794, (void*)func_8001C794 },
-    { 0x8001C804, (void*)func_8001C804 },
-    { 0x8001C8FC, (void*)func_8001C8FC },
-    { 0x8001C97C, (void*)AudioChannel_StartScript },
-    { 0x8001CA14, (void*)func_8001CA14 },
-    { 0x8001CA3C, (void*)AudioSequence_Disable },
-    { 0x8001CB1C, (void*)func_8001CB1C },
-    { 0x8001CB5C, (void*)func_8001CB5C },
-    { 0x8001CB9C, (void*)AudioLayerPool_Init },
-    { 0x8001CC3C, (void*)func_8001CC3C },
-    { 0x8001CC50, (void*)func_8001CC50 },
-    { 0x8001CC88, (void*)func_8001CC88 },
-    { 0x8001CCC8, (void*)AudioLayer_UpdateScript },
-    { 0x8001CDE4, (void*)AudioLayer_PrepareNote },
-    { 0x8001CE70, (void*)func_8001CE70 },
-    { 0x8001CF5C, (void*)func_8001CF5C },
-    { 0x8001D340, (void*)func_8001D340 },
-    { 0x8001DA54, (void*)func_8001DA54 },
-    { 0x8001DE58, (void*)func_8001DE58 },
-    { 0x8001DEB0, (void*)AudioChannel_ResolveInstrument },
-    { 0x8001DF24, (void*)AudioChannel_SetProgram },
-    { 0x8001DFD0, (void*)func_8001DFD0 },
-    { 0x8001DFF4, (void*)func_8001DFF4 },
-    { 0x8001ED64, (void*)func_8001ED64 },
-    { 0x8001F6D4, (void*)Audio_UpdateSequencesAndNotes },
-    { 0x8001F7A0, (void*)func_8001F7A0 },
-    { 0x8001F7F0, (void*)func_8001F7F0 },
-    { 0x8001F8C0, (void*)AudioSequence_AllocateChannels },
-    { 0x8001F9B0, (void*)func_8001F9B0 },
-    { 0x8001FA80, (void*)func_8001FA80 },
+    { 0x8001B218, (void*)AudioPlayback_AllocNote },
+    { 0x8001B59C, (void*)AudioPlayback_NoteInitAll },
+    { 0x8001B6D0, (void*)AudioScript_SequenceChannelProcessSound },
+    { 0x8001B8D0, (void*)AudioScript_SequencePlayerProcessSound },
+    { 0x8001BA28, (void*)AudioEffects_UpdatePortamento },
+    { 0x8001BA84, (void*)AudioEffects_GetVibratoPitchChange },
+    { 0x8001BABC, (void*)AudioEffects_UpdateVibrato },
+    { 0x8001BCA4, (void*)AudioEffects_UpdatePortamentoAndVibrato },
+    { 0x8001BD00, (void*)AudioEffects_InitVibrato },
+    { 0x8001BDF0, (void*)AudioEffects_InitPortamento },
+    { 0x8001BE1C, (void*)AudioEffects_InitAdsr },
+    { 0x8001BE44, (void*)AudioEffects_UpdateAdsr },
+    { 0x8001C1C0, (void*)AudioScript_GetScriptControlFlowArgument },
+    { 0x8001C228, (void*)AudioScript_HandleScriptFlowControl },
+    { 0x8001C404, (void*)AudioScript_InitSequenceChannel },
+    { 0x8001C570, (void*)AudioScript_SeqChannelSetLayer },
+    { 0x8001C6C8, (void*)AudioScript_SeqLayerDisable },
+    { 0x8001C744, (void*)AudioScript_SeqLayerFree },
+    { 0x8001C794, (void*)AudioScript_SequenceChannelDisable },
+    { 0x8001C804, (void*)AudioScript_SequencePlayerSetupChannels },
+    { 0x8001C8FC, (void*)AudioScript_SequencePlayerDisableChannels },
+    { 0x8001C97C, (void*)AudioScript_SequenceChannelEnable },
+    { 0x8001CA14, (void*)AudioScript_SequencePlayerDisableAsFinished },
+    { 0x8001CA3C, (void*)AudioScript_SequencePlayerDisable },
+    { 0x8001CB1C, (void*)AudioList_PushBack },
+    { 0x8001CB5C, (void*)AudioList_PopBack },
+    { 0x8001CB9C, (void*)AudioScript_InitLayerFreelist },
+    { 0x8001CC3C, (void*)AudioScript_ScriptReadU8 },
+    { 0x8001CC50, (void*)AudioScript_ScriptReadS16 },
+    { 0x8001CC88, (void*)AudioScript_ScriptReadCompressedU16 },
+    { 0x8001CCC8, (void*)AudioScript_SeqLayerProcessScript },
+    { 0x8001CDE4, (void*)AudioScript_SeqLayerProcessScriptStep1 },
+    { 0x8001CE70, (void*)AudioScript_SeqLayerProcessScriptStep5 },
+    { 0x8001CF5C, (void*)AudioScript_SeqLayerProcessScriptStep2 },
+    { 0x8001D340, (void*)AudioScript_SeqLayerProcessScriptStep4 },
+    { 0x8001DA54, (void*)AudioScript_SeqLayerProcessScriptStep3 },
+    { 0x8001DE58, (void*)AudioScript_SetChannelPriorities },
+    { 0x8001DEB0, (void*)AudioScript_GetInstrument },
+    { 0x8001DF24, (void*)AudioScript_SetInstrument },
+    { 0x8001DFD0, (void*)AudioScript_SequenceChannelSetVolume },
+    { 0x8001DFF4, (void*)AudioScript_SequenceChannelProcessScript },
+    { 0x8001ED64, (void*)AudioScript_SequencePlayerProcessSequence },
+    { 0x8001F6D4, (void*)AudioScript_ProcessSequences },
+    { 0x8001F7A0, (void*)AudioScript_SkipForwardSequence },
+    { 0x8001F7F0, (void*)AudioScript_ResetSequencePlayer },
+    { 0x8001F8C0, (void*)AudioScript_InitSequencePlayerChannels },
+    { 0x8001F9B0, (void*)AudioScript_InitSequencePlayer },
+    { 0x8001FA80, (void*)AudioScript_InitSequencePlayers },
     { 0x8001FC60, (void*)func_8001FC60 },
     { 0x8001FCA0, (void*)AudioStream_OpenChannel },
-    { 0x8001FD50, (void*)func_8001FD50 },
-    { 0x8001FFB0, (void*)func_8001FFB0 },
-    { 0x80020018, (void*)func_80020018 },
-    { 0x80020038, (void*)func_80020038 },
-    { 0x80020050, (void*)Anim_UpdateDoubleBufferedTransform },
-    { 0x80020248, (void*)Anim_BuildTransformCurves },
-    { 0x80020330, (void*)func_80020330 },
-    { 0x800205C0, (void*)func_800205C0 },
-    { 0x800214C0, (void*)func_800214C0 },
-    { 0x800215B4, (void*)func_800215B4 },
-    { 0x80021834, (void*)func_80021834 },
-    { 0x80021AC0, (void*)func_80021AC0 },
+    { 0x8001FD50, (void*)AudioStream_RefillAndDecode },
+    { 0x8001FFB0, (void*)AudioStream_ConsumeSamples },
+    { 0x80020018, (void*)AudioStream_MarkLoaded },
+    { 0x80020038, (void*)AudioStream_Abort },
+    { 0x80020050, (void*)Decoding_of_the_coded_Log_Area_Ratios },
+    { 0x80020248, (void*)Gsm_Decoder },
+    { 0x80020330, (void*)Gsm_Decode },
+    { 0x800205C0, (void*)Gsm_Decode_Stream },
+    { 0x800214C0, (void*)Gsm_RPE_Decoding },
+    { 0x800215B4, (void*)Gsm_Long_term_synthesis_filtering },
+    { 0x80021834, (void*)Gsm_Short_Term_Synthesis_Filter },
+    { 0x80021AC0, (void*)Audio_InitPlayers },
     { 0x80021B00, (void*)Audio_InitializeTaskState },
-    { 0x80021B50, (void*)func_80021B50 },
+    { 0x80021B50, (void*)Audio_PlaySeq0OnPlayer1 },
     { 0x80021B74, (void*)Audio_BuildSchedulerTask },
-    { 0x80021BBC, (void*)func_80021BBC },
-    { 0x80021DE0, (void*)func_80021DE0 },
-    { 0x80021ED8, (void*)func_80021ED8 },
-    { 0x800225C4, (void*)func_800225C4 },
-    { 0x8002260C, (void*)func_8002260C },
+    { 0x80021BBC, (void*)Audio_Update },
+    { 0x80021DE0, (void*)Audio_GetBgmVolume },
+    { 0x80021ED8, (void*)Audio_PlayMusic },
+    { 0x800225C4, (void*)Audio_FadeOutMusic },
+    { 0x8002260C, (void*)Audio_PlaySeq1OnBgmPlayer },
     { 0x8002263C, (void*)func_8002263C },
-    { 0x80022644, (void*)func_80022644 },
-    { 0x800226C0, (void*)func_800226C0 },
+    { 0x80022644, (void*)Audio_PlayMusicImmediate },
+    { 0x800226C0, (void*)Audio_PlayCue },
     { 0x80023110, (void*)func_80023110 },
-    { 0x800231A0, (void*)func_800231A0 },
-    { 0x800238C4, (void*)func_800238C4 },
-    { 0x8002390C, (void*)func_8002390C },
-    { 0x80023954, (void*)func_80023954 },
+    { 0x800231A0, (void*)Audio_PlayMoveSound },
+    { 0x800238C4, (void*)Audio_FadeOutPlayer1Slow },
+    { 0x8002390C, (void*)Audio_FadeOutPlayer1 },
+    { 0x80023954, (void*)Audio_SetMoveSfxChannel0Port5 },
     { 0x8002397C, (void*)Audio_GetSpeciesMaskBit },
-    { 0x800239B4, (void*)func_800239B4 },
-    { 0x800239C8, (void*)func_800239C8 },
+    { 0x800239B4, (void*)Audio_ScheduleMoveSfxFadeOut },
+    { 0x800239C8, (void*)Audio_UpdateMoveSfxFadeOutTimer },
     { 0x80023A10, (void*)func_80023A10 },
-    { 0x80023A3C, (void*)func_80023A3C },
-    { 0x80024180, (void*)func_80024180 },
-    { 0x8002421C, (void*)func_8002421C },
-    { 0x80024480, (void*)func_80024480 },
-    { 0x80024864, (void*)func_80024864 },
-    { 0x800248A0, (void*)func_800248A0 },
+    { 0x80023A3C, (void*)Audio_PlayBattleSfx },
+    { 0x80024180, (void*)Audio_StopBattleSfx },
+    { 0x8002421C, (void*)Audio_SetSoundPosition },
+    { 0x80024480, (void*)Audio_PlayCry },
+    { 0x80024864, (void*)Audio_IsCryPlaying },
+    { 0x800248A0, (void*)Audio_LoadVoiceCueTable },
     { 0x800248EC, (void*)func_800248EC },
-    { 0x80024974, (void*)func_80024974 },
-    { 0x80024D10, (void*)func_80024D10 },
-    { 0x80024D44, (void*)func_80024D44 },
+    { 0x80024974, (void*)Audio_PlayVoiceCue },
+    { 0x80024D10, (void*)Audio_FadeOutVoiceCue },
+    { 0x80024D44, (void*)Audio_ResetVoiceCues },
     { 0x80024D6C, (void*)Audio_GetOrCacheResourceId },
     { 0x80024E28, (void*)func_80024D6C_padding },
-    { 0x80024E30, (void*)func_80024E30 },
-    { 0x80024E8C, (void*)func_80024E8C },
+    { 0x80024E30, (void*)Audio_FindCachedVoiceCueSlot },
+    { 0x80024E8C, (void*)Audio_PlayYellowPikachuCry },
     { 0x80024F20, (void*)func_80024F20 },
     { 0x800251F8, (void*)func_800251F8 },
     { 0x80025294, (void*)func_80025294 },
-    { 0x80025848, (void*)func_80025848 },
+    { 0x80025848, (void*)Audio_StopSfxChannelForCue },
     { 0x800258F4, (void*)func_800258F4 },
     { 0x8002596C, (void*)Audio_ApplyCommandPreset },
-    { 0x80025ACC, (void*)func_80025ACC },
+    { 0x80025ACC, (void*)Audio_StopCommandPreset },
     { 0x80025B54, (void*)Audio_SetPreset },
-    { 0x80025C50, (void*)func_80025C50 },
-    { 0x80025C9C, (void*)func_80025C9C },
-    { 0x80025CBC, (void*)func_80025CBC },
-    { 0x80025D44, (void*)func_80025D44 },
-    { 0x80025D64, (void*)func_80025D64 },
-    { 0x80025DB0, (void*)func_80025DB0 },
+    { 0x80025C50, (void*)Audio_SetSoundMode },
+    { 0x80025C9C, (void*)Audio_PreNMI },
+    { 0x80025CBC, (void*)Audio_FadeOutAll },
+    { 0x80025D44, (void*)Audio_GetPlayingNoteCount },
+    { 0x80025D64, (void*)Audio_SetAllSeqPlayersMuted },
+    { 0x80025DB0, (void*)Audio_BuildGbStreamInstrument },
     { 0x80025E7C, (void*)func_80025E7C },
     { 0x80025EB0, (void*)Audio_RenderNextBuffer },
     { 0x80025F84, (void*)Audio_InitializeBufferMemory },
     { 0x8002602C, (void*)func_8002602C },
-    { 0x80026068, (void*)func_80026068 },
+    { 0x80026068, (void*)Audio_PlayGbCry },
     { 0x80026098, (void*)func_80026098 },
-    { 0x800260C0, (void*)func_800260C0 },
-    { 0x80026298, (void*)func_80026298 },
+    { 0x800260C0, (void*)Audio_StartModeChange },
+    { 0x80026298, (void*)Audio_IsModeChangeDone },
     { 0x800262F0, (void*)Audio_ResetCategoryState },
     { 0x800265B0, (void*)func_800265B0 },
     { 0x800266F8, (void*)Audio_GetEventConfigIndex },
-    { 0x80026938, (void*)func_80026938 },
-    { 0x80026990, (void*)func_80026990 },
+    { 0x80026938, (void*)Audio_SelectStageAudioConfig },
+    { 0x80026990, (void*)Audio_GetRandomScale },
     { 0x80026BB4, (void*)Audio_DebugSampleHistogram },
     { 0x80026C80, (void*)Audio_ProcessChannelEvent },
     { 0x80026E08, (void*)Audio_ConfigureEventChannel },
-    { 0x80026ED8, (void*)func_80026ED8 },
+    { 0x80026ED8, (void*)Audio_ReleaseEventSlot },
     { 0x80026F44, (void*)Audio_SetupEventVoice },
     { 0x8002702C, (void*)Audio_UpdateEventVoiceParameters },
     { 0x800271DC, (void*)Audio_SelectEventChannel },
     { 0x8002730C, (void*)Audio_FindEnabledChannel },
-    { 0x8002738C, (void*)func_8002738C },
+    { 0x8002738C, (void*)Audio_NextChannelIndex },
     { 0x800273B4, (void*)Audio_FindLowestPriorityChannel },
-    { 0x80027490, (void*)func_80027490 },
+    { 0x80027490, (void*)Audio_UpdateSoundEvents },
     { 0x800275E8, (void*)func_800275E8 },
-    { 0x80027634, (void*)func_80027634 },
-    { 0x80027774, (void*)func_80027774 },
+    { 0x80027634, (void*)Audio_UpdateRampRequest },
+    { 0x80027774, (void*)Audio_PlaySoundWithDuration },
     { 0x800277C4, (void*)func_800277C4 },
-    { 0x800277F0, (void*)func_800277F0 },
-    { 0x8002781C, (void*)func_8002781C },
+    { 0x800277F0, (void*)Audio_PlaySoundWithPan },
+    { 0x8002781C, (void*)Audio_PlaySoundForPlayer },
     { 0x800278C0, (void*)func_800278C0 },
     { 0x800279C4, (void*)Audio_PlayDefaultSound },
-    { 0x80027A28, (void*)func_80027A28 },
+    { 0x80027A28, (void*)Audio_PlayObjectSound },
     { 0x80027BD4, (void*)Audio_BuildAndDispatchSoundEvent },
-    { 0x80027E30, (void*)func_80027E30 },
-    { 0x80027EE0, (void*)func_80027EE0 },
-    { 0x80027F4C, (void*)func_80027F4C },
-    { 0x80027F7C, (void*)func_80027F7C },
-    { 0x80028014, (void*)func_80028014 },
-    { 0x8002806C, (void*)func_8002806C },
-    { 0x8002809C, (void*)func_8002809C },
-    { 0x800280C0, (void*)func_800280C0 },
-    { 0x800280EC, (void*)func_800280EC },
-    { 0x80028118, (void*)func_80028118 },
+    { 0x80027E30, (void*)Audio_StartSoundEngine },
+    { 0x80027EE0, (void*)Audio_HandleEngineCommand },
+    { 0x80027F4C, (void*)Audio_StopSoundEngine },
+    { 0x80027F7C, (void*)Audio_ResetSoundSlots },
+    { 0x80028014, (void*)Audio_PauseSfxAndMuteMusic },
+    { 0x8002806C, (void*)Audio_GetCurrentBgmId },
+    { 0x8002809C, (void*)Audio_UnmuteMusic },
+    { 0x800280C0, (void*)Audio_SuspendSfxAndMusic },
+    { 0x800280EC, (void*)Audio_ResumeSfxAndMusic },
+    { 0x80028118, (void*)Audio_RequestTempoRamp },
     { 0x80028140, (void*)func_80028140 },
     { 0x8002818C, (void*)Audio_QueueDeferredSound },
-    { 0x80028300, (void*)func_80028300 },
+    { 0x80028300, (void*)Audio_CancelDeferredSounds },
     { 0x80028340, (void*)Audio_UpdateDeferredSounds },
     { 0x800284C0, (void*)Audio_LookupScaledRatio },
-    { 0x80028540, (void*)func_80028540 },
+    { 0x80028540, (void*)Announcer_EstimateMoveDamage },
     { 0x8002890C, (void*)Audio_SwapSoundCandidates },
     { 0x8002892C, (void*)Audio_FilterRecentSoundId },
-    { 0x800289B0, (void*)func_800289B0 },
+    { 0x800289B0, (void*)Announcer_RecordRecentLine },
     { 0x80028A28, (void*)Audio_RemoveRecentSoundAt },
-    { 0x80028ADC, (void*)func_80028ADC },
-    { 0x80028CA8, (void*)func_80028CA8 },
+    { 0x80028ADC, (void*)Announcer_SelectLineAvoidingRecent },
+    { 0x80028CA8, (void*)Announcer_QueueLineAvoidingRecent },
     { 0x80028CD8, (void*)func_80028CA8_padding },
     { 0x80028CE0, (void*)func_80028CA8_padding2 },
-    { 0x80028CE8, (void*)func_80028CE8 },
-    { 0x80028D9C, (void*)func_80028D9C },
-    { 0x80028E60, (void*)func_80028E60 },
+    { 0x80028CE8, (void*)Audio_GetListNode },
+    { 0x80028D9C, (void*)Audio_QueueSoundFromTieredPool },
+    { 0x80028E60, (void*)Audio_TestAndSetMoveUsed },
     { 0x80028EA8, (void*)func_80028EA8 },
-    { 0x80028ECC, (void*)func_80028ECC },
+    { 0x80028ECC, (void*)Announcer_CommentOnSituation },
     { 0x8002A1FC, (void*)Audio_ResetQueueAndBitmap },
-    { 0x8002A25C, (void*)func_8002A25C },
-    { 0x8002A7A8, (void*)func_8002A7A8 },
-    { 0x8002A7E8, (void*)func_8002A7E8 },
-    { 0x8002A80C, (void*)func_8002A80C },
-    { 0x8002A830, (void*)func_8002A830 },
+    { 0x8002A25C, (void*)Announcer_Reset },
+    { 0x8002A7A8, (void*)Announcer_SetBattleCategory },
+    { 0x8002A7E8, (void*)Announcer_SetEnabled },
+    { 0x8002A80C, (void*)Announcer_SetActive },
+    { 0x8002A830, (void*)Announcer_AttachBattleState },
     { 0x8002A9C0, (void*)func_8002A9C0 },
     { 0x8002A9CC, (void*)func_8002A9CC },
-    { 0x8002A9D8, (void*)func_8002A9D8 },
+    { 0x8002A9D8, (void*)Announcer_DebugPrintParties },
     { 0x8002AAD0, (void*)func_8002AAD0 },
-    { 0x8002AAFC, (void*)func_8002AAFC },
+    { 0x8002AAFC, (void*)Announcer_UpdateBattleState },
     { 0x8002B1A0, (void*)func_8002B1A0 },
-    { 0x8002B1CC, (void*)func_8002B1CC },
-    { 0x8002B2FC, (void*)func_8002B2FC },
-    { 0x8002B43C, (void*)func_8002B43C },
-    { 0x8002B47C, (void*)func_8002B47C },
+    { 0x8002B1CC, (void*)Announcer_PlayBattleOpening },
+    { 0x8002B2FC, (void*)Announcer_CommentOnBattleEnd },
+    { 0x8002B43C, (void*)Announcer_CommentOnTimeUp },
+    { 0x8002B47C, (void*)Announcer_SetBattleTimerProgress },
     { 0x8002B490, (void*)Audio_RequestSlot },
-    { 0x8002B5B0, (void*)func_8002B5B0 },
-    { 0x8002BE44, (void*)func_8002BE44 },
-    { 0x8002C2A0, (void*)func_8002C2A0 },
-    { 0x8002C2E0, (void*)func_8002C2E0 },
-    { 0x80030420, (void*)func_80030420 },
-    { 0x80030AD4, (void*)func_80030AD4 },
-    { 0x8003121C, (void*)func_8003121C },
-    { 0x800314D4, (void*)func_800314D4 },
-    { 0x80031530, (void*)func_80031530 },
+    { 0x8002B5B0, (void*)Announcer_CommentOnSendOut },
+    { 0x8002BE44, (void*)Announcer_CommentOnFaint },
+    { 0x8002C2A0, (void*)Announcer_QueueTurnEvent },
+    { 0x8002C2E0, (void*)Announcer_CommentOnTurnResult },
+    { 0x80030420, (void*)Announcer_HandleMoveEvent },
+    { 0x80030AD4, (void*)Announcer_ClassifyMove },
+    { 0x8003121C, (void*)Announcer_CommentOnMove },
+    { 0x800314D4, (void*)Audio_QueueCommand },
+    { 0x80031530, (void*)Audio_QueueDelay },
     { 0x8003155C, (void*)func_80031530_padding },
     { 0x80031564, (void*)Audio_ClearCommandQueue },
     { 0x800315E8, (void*)Audio_DisableCommandQueue },
     { 0x80031638, (void*)Audio_UpdateCommandQueue },
-    { 0x80031844, (void*)func_80031844 },
-    { 0x80031880, (void*)func_80031880 },
-    { 0x800318C8, (void*)func_800318C8 },
+    { 0x80031844, (void*)Announcer_SetSelectedMove },
+    { 0x80031880, (void*)Announcer_QueueLineWithBank },
+    { 0x800318C8, (void*)Announcer_IsSpeaking },
     { 0x800318FC, (void*)Party_CountLivingGroupMembers },
     { 0x800319D0, (void*)GbAudio_QueueRegisterWrite },
     { 0x80031A54, (void*)GbAudio_GetRegisterValue },
-    { 0x80031A6C, (void*)func_80031A6C },
-    { 0x80031C84, (void*)func_80031C84 },
-    { 0x80031E6C, (void*)func_80031E6C },
-    { 0x80031F00, (void*)func_80031F00 },
+    { 0x80031A6C, (void*)GbAudio_InitSynth },
+    { 0x80031C84, (void*)GbAudio_RenderBuffer },
+    { 0x80031E6C, (void*)GbAudio_ApplyQueuedWrites },
+    { 0x80031F00, (void*)GbAudio_RenderPulse1 },
     { 0x80032600, (void*)GbAudio_RenderPulse2 },
-    { 0x80032A28, (void*)func_80032A28 },
-    { 0x80032E40, (void*)func_80032E40 },
+    { 0x80032A28, (void*)GbAudio_RenderNoise },
+    { 0x80032E40, (void*)GbAudio_ClearChannel },
     { 0x80032F0C, (void*)GbAudio_ResetState },
-    { 0x80033188, (void*)func_80033188 },
+    { 0x80033188, (void*)GbAudio_MusicFadeRestart },
     { 0x800331B8, (void*)func_800331B8 },
     { 0x800331C8, (void*)func_800331C8 },
-    { 0x800331D4, (void*)func_800331D4 },
-    { 0x800333CC, (void*)func_800333CC },
+    { 0x800331D4, (void*)GbAudio_UpdateChannels },
+    { 0x800333CC, (void*)GbAudio_WriteChannelRegisters },
     { 0x80033488, (void*)GbAudio_UpdateChannelIfEnabled },
     { 0x800334C0, (void*)GbAudio_UpdateSquare1Registers },
-    { 0x8003364C, (void*)func_8003364C },
+    { 0x8003364C, (void*)GbAudio_UpdateChannel2 },
     { 0x80033670, (void*)GbAudio_UpdateSquare2Registers },
     { 0x800337D8, (void*)func_800337D8 },
     { 0x800337FC, (void*)func_800337FC },
     { 0x80033864, (void*)func_80033864 },
-    { 0x8003386C, (void*)func_8003386C },
+    { 0x8003386C, (void*)GbAudio_UpdateChannel4 },
     { 0x80033890, (void*)GbAudio_UpdateNoiseRegisters },
-    { 0x80033950, (void*)func_80033950 },
+    { 0x80033950, (void*)GbAudio_IsSfxChannelOn },
     { 0x800339CC, (void*)func_800339CC },
     { 0x800339D4, (void*)func_800339D4 },
     { 0x800339DC, (void*)func_800339DC },
     { 0x800339E4, (void*)func_800339E4 },
-    { 0x800339EC, (void*)func_800339EC },
-    { 0x80033A78, (void*)func_80033A78 },
-    { 0x80033ACC, (void*)func_80033ACC },
-    { 0x80033B04, (void*)func_80033B04 },
+    { 0x800339EC, (void*)GbAudio_UpdateChannelEffects },
+    { 0x80033A78, (void*)GbAudio_RotateDutyPattern },
+    { 0x80033ACC, (void*)GbAudio_ApplyPitchOffset },
+    { 0x80033B04, (void*)GbAudio_ApplyVibrato },
     { 0x80033BF4, (void*)func_80033BF4 },
     { 0x80033C40, (void*)func_80033C40 },
     { 0x80033C48, (void*)func_80033C48 },
@@ -59343,12 +59581,12 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80033CA0, (void*)GbAudio_ProcessChannelStream },
     { 0x80033E34, (void*)GbAudio_ReadChannelParameters },
     { 0x80033ED0, (void*)func_80033ED0 },
-    { 0x80033ED8, (void*)func_80033ED8 },
+    { 0x80033ED8, (void*)GbAudio_DispatchCommand },
     { 0x80033F14, (void*)func_80033F14 },
-    { 0x80033F20, (void*)func_80033F20 },
+    { 0x80033F20, (void*)GbAudio_CmdReturn },
     { 0x80033F5C, (void*)func_80033F5C },
     { 0x80033F68, (void*)func_80033F68 },
-    { 0x80033F74, (void*)func_80033F74 },
+    { 0x80033F74, (void*)GbAudio_CmdLoop },
     { 0x80034058, (void*)func_80034058 },
     { 0x80034098, (void*)func_80034098 },
     { 0x800340A4, (void*)func_800340A4 },
@@ -59358,75 +59596,75 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800341BC, (void*)func_800341BC },
     { 0x800341C8, (void*)AudioSeq_ReadWordParameter },
     { 0x80034238, (void*)func_80034238 },
-    { 0x8003428C, (void*)func_8003428C },
+    { 0x8003428C, (void*)GbAudio_CmdDutyCyclePattern },
     { 0x800342F4, (void*)func_800342F4 },
-    { 0x80034348, (void*)func_80034348 },
-    { 0x80034394, (void*)func_80034394 },
-    { 0x800343FC, (void*)func_800343FC },
-    { 0x80034464, (void*)func_80034464 },
-    { 0x800344C4, (void*)func_800344C4 },
-    { 0x80034518, (void*)func_80034518 },
-    { 0x8003455C, (void*)func_8003455C },
-    { 0x8003459C, (void*)func_8003459C },
-    { 0x800345E8, (void*)func_800345E8 },
-    { 0x80034614, (void*)func_80034614 },
-    { 0x80034654, (void*)func_80034654 },
-    { 0x800346A4, (void*)func_800346A4 },
-    { 0x800346F8, (void*)func_800346F8 },
-    { 0x80034738, (void*)func_80034738 },
-    { 0x800347A4, (void*)func_800347A4 },
-    { 0x800347BC, (void*)func_800347BC },
+    { 0x80034348, (void*)GbAudio_CmdToggleSfx },
+    { 0x80034394, (void*)GbAudio_CmdConsumeDrumSet },
+    { 0x800343FC, (void*)GbAudio_CmdSfxConsumeDrumSet },
+    { 0x80034464, (void*)GbAudio_CmdNoteType },
+    { 0x800344C4, (void*)GbAudio_CmdPitchSweep },
+    { 0x80034518, (void*)GbAudio_CmdDutyCycle },
+    { 0x8003455C, (void*)GbAudio_CmdVolumeEnvelope },
+    { 0x8003459C, (void*)GbAudio_CmdTempo },
+    { 0x800345E8, (void*)GbAudio_CmdOctave },
+    { 0x80034614, (void*)GbAudio_CmdTranspose },
+    { 0x80034654, (void*)GbAudio_CmdStereoPanning },
+    { 0x800346A4, (void*)GbAudio_CmdForceStereoPanning },
+    { 0x800346F8, (void*)GbAudio_CmdVolume },
+    { 0x80034738, (void*)GbAudio_CmdTempoRelative },
+    { 0x800347A4, (void*)GbAudio_CmdSfxPriorityOn },
+    { 0x800347BC, (void*)GbAudio_CmdSfxPriorityOff },
     { 0x800347D0, (void*)func_800347D0 },
     { 0x800347DC, (void*)func_800347DC },
-    { 0x800347E8, (void*)func_800347E8 },
-    { 0x80034838, (void*)func_80034838 },
-    { 0x800348C4, (void*)func_800348C4 },
-    { 0x8003492C, (void*)func_8003492C },
-    { 0x80034A08, (void*)func_80034A08 },
-    { 0x80034A50, (void*)func_80034A50 },
-    { 0x80034A94, (void*)func_80034A94 },
+    { 0x800347E8, (void*)GbAudio_ReadStreamByte },
+    { 0x80034838, (void*)GbAudio_GetNoteFrequency },
+    { 0x800348C4, (void*)GbAudio_SetNoteDuration },
+    { 0x8003492C, (void*)GbAudio_SetGroupTempo },
+    { 0x80034A08, (void*)GbAudio_StartChannel },
+    { 0x80034A50, (void*)GbAudio_SetLRTracks },
+    { 0x80034A94, (void*)GbAudio_SetMusicIdAndPause },
     { 0x80034ABC, (void*)GbAudio_StartSequence },
     { 0x80034C48, (void*)func_80034C48 },
     { 0x80034C50, (void*)func_80034C50 },
     { 0x80034C58, (void*)GbAudio_StartSequenceChannel },
-    { 0x80034CF8, (void*)func_80034CF8 },
+    { 0x80034CF8, (void*)GbAudio_ReadByte },
     { 0x80034D00, (void*)GbAudio_QueueChannelReset },
-    { 0x80034D98, (void*)func_80034D98 },
+    { 0x80034D98, (void*)GbAudio_LoadStreamByte },
     { 0x80034DA0, (void*)func_80034DA0 },
     { 0x80034DD0, (void*)func_80034DD0 },
     { 0x80034DF0, (void*)func_80034DF0 },
     { 0x80034E10, (void*)func_80034E10 },
-    { 0x80034E1C, (void*)func_80034E1C },
-    { 0x80034E5C, (void*)func_80034E5C },
-    { 0x80034EA4, (void*)func_80034EA4 },
+    { 0x80034E1C, (void*)GbAudio_SetMusicIdOrReset },
+    { 0x80034E5C, (void*)GbAudio_PlayPokemonCry },
+    { 0x80034EA4, (void*)GbAudio_SetMasterVolumeMax },
     { 0x80034EB4, (void*)func_80034EB4 },
     { 0x80034EC4, (void*)func_80034EC4 },
     { 0x80034ED0, (void*)func_80034ED0 },
     { 0x80034EE0, (void*)func_80034EE0 },
-    { 0x80034EF0, (void*)func_80034EF0 },
+    { 0x80034EF0, (void*)GbAudio_RunTicks },
     { 0x80034F30, (void*)GbAudio_GetActiveChannelMask },
-    { 0x80034FE0, (void*)func_80034FE0 },
-    { 0x80035020, (void*)func_80035020 },
+    { 0x80034FE0, (void*)GbAudio_Tick },
+    { 0x80035020, (void*)Rom_InitDevice },
     { 0x80035068, (void*)Audio_ReadRomBlocking },
     { 0x80035140, (void*)func_80035140 },
-    { 0x8003514C, (void*)func_8003514C },
+    { 0x8003514C, (void*)Game_GetLanguageMode },
     { 0x80035160, (void*)func_80035160 },
     { 0x80035174, (void*)Audio_ThreadMain },
     { 0x80035348, (void*)Thread4_CreateThread },
-    { 0x8003539C, (void*)func_8003539C },
+    { 0x8003539C, (void*)Audio_UpdateFrame },
     { 0x800353BC, (void*)Audio_StopProcessing },
     { 0x800353E4, (void*)Audio_WaitForPendingTasks },
-    { 0x80035424, (void*)func_80035424 },
+    { 0x80035424, (void*)Audio_FadeOutAllForStage },
     { 0x80035470, (void*)Audio_SetProcessingEnabled },
     { 0x80035494, (void*)Audio_ResetModeSelector },
     { 0x800354A4, (void*)Audio_EnableModeFlag },
     { 0x800354B4, (void*)Audio_SetModeBlocking },
     { 0x800355D4, (void*)Audio_ResetRequestId },
     { 0x800355E4, (void*)Audio_RequestIfChanged },
-    { 0x80035620, (void*)func_80035620 },
-    { 0x800356CC, (void*)func_800356CC },
-    { 0x80035700, (void*)func_80035700 },
-    { 0x8003570C, (void*)func_8003570C },
+    { 0x80035620, (void*)RomTable_Load },
+    { 0x800356CC, (void*)RomTable_GetArchiveAddress },
+    { 0x80035700, (void*)Math_SeedLcg },
+    { 0x8003570C, (void*)Math_NextLcg },
     { 0x8003573C, (void*)Color_SetRGB },
     { 0x8003575C, (void*)Color_SetRGBA },
     { 0x80035784, (void*)Vec3f_SetComponents },
@@ -59438,7 +59676,7 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800358AC, (void*)Vec3f_FromVec3s },
     { 0x800358F0, (void*)Vec3f_CrossProductFromPoints },
     { 0x800359A0, (void*)Vec3f_CrossProduct },
-    { 0x80035A10, (void*)func_80035A10 },
+    { 0x80035A10, (void*)Vec3f_Normalize },
     { 0x80035A68, (void*)Vec3s_SetComponents },
     { 0x80035AA0, (void*)Vec3s_AddInPlace },
     { 0x80035AD8, (void*)Vec3s_Add },
@@ -59454,20 +59692,20 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80036284, (void*)MtxF_SetRotationAndTransformTranslation },
     { 0x80036430, (void*)MtxF_SetRotationScaleTranslation },
     { 0x800365B8, (void*)MtxF_SetRotationAndScaledTranslation },
-    { 0x80036714, (void*)func_80036714 },
+    { 0x80036714, (void*)MtxF_BuildBillboard },
     { 0x8003691C, (void*)MtxF_SetOrthonormalBasis },
     { 0x80036A38, (void*)MtxF_Multiply },
     { 0x80036C6C, (void*)MtxF_ScaleRows },
-    { 0x80036D8C, (void*)func_80036D8C },
+    { 0x80036D8C, (void*)MtxF_GetAxisScales },
     { 0x80036E34, (void*)MtxF_TransformVec3s },
     { 0x80036F0C, (void*)MtxF_ToFixed },
     { 0x800370A4, (void*)MtxF_BuildTransform },
-    { 0x80037120, (void*)func_80037120 },
+    { 0x80037120, (void*)Vec3f_CalculateDistanceAngles },
     { 0x800371B4, (void*)Camera_ComputeEyeFromAngles },
     { 0x80037250, (void*)Math_StepToS },
     { 0x800372CC, (void*)Math_StepToS32 },
     { 0x8003730C, (void*)Math_StepToF },
-    { 0x80037360, (void*)func_80037360 },
+    { 0x80037360, (void*)PackedBits_ReadSigned },
     { 0x800373D0, (void*)Color_RGBToHSV },
     { 0x80037580, (void*)Color_RGBA8ToHSV },
     { 0x800375E0, (void*)Color_RGB5551ToHSV },
@@ -59478,64 +59716,64 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80037B08, (void*)Color_AdjustRGB5551 },
     { 0x80037C80, (void*)Color_AdjustRGBA8 },
     { 0x80037E00, (void*)GeoNode_Init },
-    { 0x80037E3C, (void*)func_80037E3C },
+    { 0x80037E3C, (void*)GeoNode_SetCallback },
     { 0x80037E9C, (void*)GeoNode_CreateContainer },
     { 0x80037EE8, (void*)GeoNode_CreateWithReference },
     { 0x80037F40, (void*)GeoNode_CreateCamera },
     { 0x80038004, (void*)GeoNode_CreateType3 },
     { 0x8003805C, (void*)GeoNode_CreateType4 },
-    { 0x800380B8, (void*)func_800380B8 },
-    { 0x8003811C, (void*)func_8003811C },
+    { 0x800380B8, (void*)GeoNode_CreateOrtho },
+    { 0x8003811C, (void*)GeoNode_CreatePerspective },
     { 0x80038180, (void*)GeoNode_CreateBackground },
-    { 0x8003820C, (void*)func_8003820C },
+    { 0x8003820C, (void*)GeoNode_CreateClearDepth },
     { 0x80038258, (void*)GeoNode_CreateFog },
     { 0x800382E4, (void*)GeoNode_CreateLight },
-    { 0x80038390, (void*)func_80038390 },
-    { 0x800383DC, (void*)func_800383DC },
+    { 0x80038390, (void*)GeoLight_SetPointLight },
+    { 0x800383DC, (void*)GeoLight_SetDirection },
     { 0x8003840C, (void*)GeoNode_CreateAmbientLight },
-    { 0x80038474, (void*)func_80038474 },
-    { 0x800384C0, (void*)func_800384C0 },
+    { 0x80038474, (void*)GeoNode_CreateUpdateLights },
+    { 0x800384C0, (void*)GeoNode_CreateModelContext },
     { 0x8003854C, (void*)GeoNode_CreateShadow },
     { 0x800385BC, (void*)GeoNode_CreateCullDistance },
     { 0x8003861C, (void*)GeoNode_CreateSwitchCase },
     { 0x8003867C, (void*)GeoNode_CreateTranslateRotate },
-    { 0x80038704, (void*)GeoNode_CreateTranslate },
+    { 0x80038704, (void*)GeoNode_CreateScale },
     { 0x80038770, (void*)GeoNode_CreateAnimatedPart },
     { 0x8003882C, (void*)GeoNode_CreateDisplayListPart },
     { 0x80038894, (void*)GeoNode_CreateModelPart },
-    { 0x8003899C, (void*)func_8003899C },
+    { 0x8003899C, (void*)GeoNode_CreateDisplayListMatrix },
     { 0x80038A1C, (void*)GeoNode_CreateDisplayListMatrixFromTransform },
-    { 0x80038A70, (void*)GeoNode_CreateScale },
+    { 0x80038A70, (void*)GeoNode_CreateBillboard },
     { 0x80038AF4, (void*)GeoNode_CreateDisplayList },
     { 0x80038B54, (void*)GeoNode_CreateShadowTexture },
     { 0x80038BF8, (void*)GeoNode_CreateAnchor },
     { 0x80038C50, (void*)GeoNode_CreateGroup },
     { 0x80038D0C, (void*)GeoCamera_SetViewport },
     { 0x80038DC8, (void*)GeoCamera_SetPerspective },
-    { 0x80038E14, (void*)func_80038E14 },
+    { 0x80038E14, (void*)GeoCamera_SetEyeAtUp },
     { 0x80038F10, (void*)GeoCamera_SetBackground },
-    { 0x80038F8C, (void*)func_80038F8C },
+    { 0x80038F8C, (void*)GraphNode_AppendChild },
     { 0x80038FD4, (void*)GraphNode_RemoveChild },
-    { 0x80039018, (void*)func_80039018 },
-    { 0x80039070, (void*)func_80039070 },
+    { 0x80039018, (void*)GraphNode_GetChildAtIndex },
+    { 0x80039070, (void*)GeoRender_InitMatrixStack },
     { 0x800390D8, (void*)GeoRender_CommitMatrix },
     { 0x80039158, (void*)GeoRender_SetMatrix },
     { 0x80039204, (void*)GeoRender_PushMultipliedMatrix },
     { 0x800392B8, (void*)GeoRender_PushScaledMatrix },
-    { 0x8003936C, (void*)func_8003936C },
+    { 0x8003936C, (void*)GeoRender_GetRelativeMatrix },
     { 0x80039398, (void*)GeoRender_GetMatrix },
     { 0x800393C0, (void*)GeoRender_ResetTransformStack },
-    { 0x800393F0, (void*)func_800393F0 },
+    { 0x800393F0, (void*)GeoRender_PushScale },
     { 0x8003946C, (void*)GeoOverlay_BuildFadeQuad },
     { 0x80039700, (void*)GeoOverlay_DrawFadeQuad },
-    { 0x80039808, (void*)func_80039808 },
-    { 0x800398F8, (void*)func_800398F8 },
+    { 0x80039808, (void*)GeoOverlay_SetRotatedVertex },
+    { 0x800398F8, (void*)GeoOverlay_BuildRotatingQuad },
     { 0x80039D20, (void*)GeoOverlay_DrawRotatingQuad },
     { 0x8003A14C, (void*)GeoOverlay_Draw },
     { 0x8003A2C8, (void*)Geo_ProcessNodeChildren },
-    { 0x8003A370, (void*)Geo_PrepareShadowChildren },
+    { 0x8003A370, (void*)Geo_PrepareChildren },
     { 0x8003A440, (void*)Geo_NodeReference },
-    { 0x8003A4CC, (void*)func_8003A4CC },
+    { 0x8003A4CC, (void*)Geo_NodeCamera },
     { 0x8003A7CC, (void*)Geo_NodeType3Pass },
     { 0x8003A7F4, (void*)Geo_NodeModelRoot },
     { 0x8003A960, (void*)Geo_NodeModelPartRoot },
@@ -59549,21 +59787,21 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8003B03C, (void*)func_8003B03C },
     { 0x8003B044, (void*)Geo_NodeAmbientLight },
     { 0x8003B218, (void*)Geo_NodeUpdateLights },
-    { 0x8003B350, (void*)func_8003B350 },
+    { 0x8003B350, (void*)Geo_NodeModelContext },
     { 0x8003B48C, (void*)Geo_NodeCullDistance },
     { 0x8003B534, (void*)Geo_NodeSwitchCase },
-    { 0x8003B5AC, (void*)func_8003B5AC },
-    { 0x8003B600, (void*)func_8003B600 },
-    { 0x8003B690, (void*)func_8003B690 },
+    { 0x8003B5AC, (void*)Geo_NodeTranslateRotate },
+    { 0x8003B600, (void*)Geo_NodeScale },
+    { 0x8003B690, (void*)Geo_PrepareScale },
     { 0x8003B6D8, (void*)Geo_NodeAnimatedPart },
     { 0x8003B9F0, (void*)Geo_PrepareAnimatedPart },
-    { 0x8003BC48, (void*)func_8003BC48 },
+    { 0x8003BC48, (void*)Geo_NodeDisplayListPart },
     { 0x8003BCB4, (void*)Geo_NodeModelPart },
-    { 0x8003BEF0, (void*)func_8003BEF0 },
-    { 0x8003BF9C, (void*)func_8003BF9C },
+    { 0x8003BEF0, (void*)Geo_NodeDisplayListMatrix },
+    { 0x8003BF9C, (void*)Geo_NodeBillboard },
     { 0x8003C080, (void*)Geo_NodeDisplayList },
     { 0x8003C10C, (void*)Geo_NodeShadowTexture },
-    { 0x8003C2D8, (void*)func_8003C2D8 },
+    { 0x8003C2D8, (void*)GeoRender_RecordAnchorPosition },
     { 0x8003C344, (void*)Geo_NodeAnchor },
     { 0x8003C370, (void*)Geo_NodeGroup },
     { 0x8003C390, (void*)Geo_NodeShadow },
@@ -59573,24 +59811,24 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8003C970, (void*)GeoRender_AdvanceFrameCounter },
     { 0x8003C988, (void*)GeoRender_IsModelFrameCurrent },
     { 0x8003C9B8, (void*)GeoRender_FindAnchorPosition },
-    { 0x8003CA30, (void*)func_8003CA30 },
-    { 0x8003CB3C, (void*)func_8003CB3C },
-    { 0x8003CBD4, (void*)func_8003CBD4 },
+    { 0x8003CA30, (void*)GeoRender_SetCombineMode },
+    { 0x8003CB3C, (void*)GeoRender_SetCombineModeFromTable },
+    { 0x8003CBD4, (void*)GeoRender_SyncMaterialState },
     { 0x8003CC14, (void*)GeoRender_SetRenderMode },
-    { 0x8003CD58, (void*)func_8003CD58 },
+    { 0x8003CD58, (void*)GeoRender_IsUntexturedMode },
     { 0x8003CD84, (void*)GeoRender_ApplyMaterialState },
     { 0x8003CFB8, (void*)GeoRender_SetFogColor },
     { 0x8003D08C, (void*)GeoRender_RestoreRenderMode },
     { 0x8003D0C8, (void*)GeoRender_SetPrimitiveColor },
-    { 0x8003D188, (void*)func_8003D188 },
-    { 0x8003D1F8, (void*)func_8003D1F8 },
+    { 0x8003D188, (void*)GeoRender_SetCombineTableEntry },
+    { 0x8003D1F8, (void*)GeoRender_DisableTexture },
     { 0x8003D270, (void*)GeoRender_BindTexture },
     { 0x8003D55C, (void*)GeoRender_EnableTextureGeneration },
     { 0x8003D70C, (void*)GeoRender_SelectMaterialSlot },
-    { 0x8003D7B8, (void*)func_8003D7B8 },
-    { 0x8003D808, (void*)func_8003D808 },
+    { 0x8003D7B8, (void*)GeoRender_SelectEnvMapVariant },
+    { 0x8003D808, (void*)GeoRender_ResolveRenderLayer },
     { 0x8003D888, (void*)GeoRender_SubmitMaterial },
-    { 0x8003DA20, (void*)func_8003DA20 },
+    { 0x8003DA20, (void*)GeoRender_SubmitDisplayList },
     { 0x8003DAF0, (void*)GeoRender_SetMaterialParams },
     { 0x8003DB10, (void*)GeoRender_SetMaterialTexture },
     { 0x8003DB38, (void*)GeoRender_InitMaterialState },
@@ -59605,9 +59843,9 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8003E640, (void*)ModelAnim_EvaluateScaleCurve },
     { 0x8003E6DC, (void*)ModelAnim_AdvanceCurveFrame },
     { 0x8003E7A0, (void*)ModelAnim_ResetCurveContext },
-    { 0x8003E7B0, (void*)func_8003E7B0 },
+    { 0x8003E7B0, (void*)ModelAnim_BeginCurveContext },
     { 0x8003E8A8, (void*)ModelAnim_EndCurveContext },
-    { 0x8003E8C8, (void*)func_8003E8C8 },
+    { 0x8003E8C8, (void*)ModelAnim_EvaluateJointTransform },
     { 0x8003EAEC, (void*)ModelAnim_ClearTransformChannel },
     { 0x8003EAFC, (void*)ModelAnim_BindTransformCurve },
     { 0x8003EB74, (void*)ModelAnim_SetSpeed },
@@ -59615,61 +59853,61 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8003EBA4, (void*)ModelAnim_HasCrossedFrame },
     { 0x8003EC04, (void*)ModelAnim_IsAnimationDone },
     { 0x8003EC34, (void*)ModelAnim_IsFinished },
-    { 0x8003EC54, (void*)func_8003EC54 },
+    { 0x8003EC54, (void*)ModelAnim_GetFrame },
     { 0x8003EC70, (void*)ModelAnim_ResolveEventIndex },
     { 0x8003ECA8, (void*)ModelAnim_AdvanceEventFrame },
     { 0x8003ED08, (void*)ModelAnim_ResetEventContext },
     { 0x8003ED18, (void*)ModelAnim_BeginEventContext },
     { 0x8003EE00, (void*)ModelAnim_EndEventContext },
-    { 0x8003EE20, (void*)func_8003EE20 },
+    { 0x8003EE20, (void*)ModelAnim_GetEventAtFrame },
     { 0x8003EECC, (void*)ModelAnim_ClearEventTrack },
     { 0x8003EEDC, (void*)ModelAnim_BindEventTrack },
     { 0x8003EF48, (void*)ModelAnim_SetEventFrame },
     { 0x8003EF60, (void*)func_8003EF60 },
-    { 0x8003EF70, (void*)func_8003EF70 },
+    { 0x8003EF70, (void*)ModelAnim_ResumeEventTrack },
     { 0x8003EF80, (void*)ModelAnim_IsEventFrame },
     { 0x8003EFA0, (void*)ModelAnim_IsEventTrackNearEnd },
     { 0x8003EFBC, (void*)ModelAnim_IsEventTrackDone },
     { 0x8003EFE0, (void*)ModelRenderer_InitDisplayRoots },
-    { 0x8003F018, (void*)func_8003F018 },
-    { 0x8003F03C, (void*)func_8003F03C },
+    { 0x8003F018, (void*)ModelRenderer_AttachDisplayObject },
+    { 0x8003F03C, (void*)ModelRenderer_AttachDisplayObjectTo },
     { 0x8003F0A8, (void*)ModelRenderer_AttachSecondaryDisplayObject },
-    { 0x8003F114, (void*)func_8003F114 },
-    { 0x8003F1DC, (void*)func_8003F1DC },
+    { 0x8003F114, (void*)Model_InitDisplayObject },
+    { 0x8003F1DC, (void*)ModelRenderer_ClearDisplayObject },
     { 0x8003F210, (void*)ModelAnim_SetAnimation },
     { 0x8003F2C4, (void*)ModelAnim_SetResourceAnimation },
     { 0x8003F3BC, (void*)ModelAnim_SetEventTrack },
-    { 0x8003F454, (void*)func_8003F454 },
-    { 0x8003F498, (void*)func_8003F498 },
-    { 0x8003F4DC, (void*)func_8003F4DC },
-    { 0x8003F4E8, (void*)func_8003F4E8 },
-    { 0x8003F4F4, (void*)func_8003F4F4 },
-    { 0x8003F54C, (void*)func_8003F54C },
-    { 0x8003F5AC, (void*)func_8003F5AC },
-    { 0x8003F6E0, (void*)func_8003F6E0 },
-    { 0x8003F818, (void*)func_8003F818 },
+    { 0x8003F454, (void*)Model_SetFogBlendColor },
+    { 0x8003F498, (void*)Model_SetFogBlendColorAlt },
+    { 0x8003F4DC, (void*)SceneObject_SetMaterialAlpha },
+    { 0x8003F4E8, (void*)Model_SetEnvMapMode },
+    { 0x8003F4F4, (void*)ModelAnim_GetAnimationRecord },
+    { 0x8003F54C, (void*)ModelAnim_GetAnimatedModelState },
+    { 0x8003F5AC, (void*)Model_ComputeNicknameColorVariant },
+    { 0x8003F6E0, (void*)Model_ComputeNicknameColorForSpecies },
+    { 0x8003F818, (void*)SceneLoader_InitResourceListRequest },
     { 0x8003F84C, (void*)func_8003F84C },
     { 0x8003F864, (void*)func_8003F864 },
     { 0x8003F874, (void*)PokeIcon_RequestBackgroundForObject },
-    { 0x8003F904, (void*)func_8003F904 },
+    { 0x8003F904, (void*)SceneLoader_PollResourceListRequest },
     { 0x8003F954, (void*)func_8003F954 },
-    { 0x8003F970, (void*)func_8003F970 },
+    { 0x8003F970, (void*)Pokemon_GetSmeargleVariant },
     { 0x8003F9AC, (void*)SceneObject_SetModelVariant },
     { 0x8003FA00, (void*)geo_layout_cmd_branch_and_link },
     { 0x8003FA94, (void*)geo_layout_cmd_2A },
-    { 0x8003FB2C, (void*)func_8003FB2C },
+    { 0x8003FB2C, (void*)geo_layout_cmd_end },
     { 0x8003FBB4, (void*)geo_layout_cmd_jump },
-    { 0x8003FBE0, (void*)func_8003FBE0 },
+    { 0x8003FBE0, (void*)geo_layout_cmd_branch },
     { 0x8003FC34, (void*)geo_layout_cmd_27 },
     { 0x8003FC8C, (void*)geo_layout_cmd_return },
     { 0x8003FCC4, (void*)geo_layout_cmd_open_node },
     { 0x8003FD08, (void*)geo_layout_cmd_close_node },
-    { 0x8003FD34, (void*)func_8003FD34 },
+    { 0x8003FD34, (void*)register_graph_node },
     { 0x8003FD98, (void*)geo_layout_cmd_attach_node },
-    { 0x8003FDD0, (void*)func_8003FDD0 },
-    { 0x8003FE2C, (void*)func_8003FE2C },
+    { 0x8003FDD0, (void*)geo_layout_cmd_set_callback },
+    { 0x8003FE2C, (void*)geo_layout_cmd_create_container },
     { 0x8003FE6C, (void*)geo_layout_cmd_create_reference },
-    { 0x8003FEB8, (void*)func_8003FEB8 },
+    { 0x8003FEB8, (void*)geo_layout_cmd_create_camera },
     { 0x80040004, (void*)geo_layout_cmd_create_type3 },
     { 0x80040050, (void*)geo_layout_cmd_create_type4 },
     { 0x8004009C, (void*)geo_layout_cmd_create_ortho },
@@ -59688,12 +59926,12 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8004050C, (void*)geo_layout_cmd_create_cull_distance },
     { 0x8004055C, (void*)geo_layout_cmd_create_switch_case },
     { 0x800405AC, (void*)geo_layout_cmd_create_translate_rotate },
-    { 0x800406D4, (void*)geo_layout_cmd_create_translate },
+    { 0x800406D4, (void*)geo_layout_cmd_create_scale },
     { 0x800407A0, (void*)geo_layout_cmd_create_animated_part },
     { 0x800408B8, (void*)geo_layout_cmd_create_display_list_part },
     { 0x80040910, (void*)geo_layout_cmd_create_model_part },
     { 0x80040A9C, (void*)geo_layout_cmd_create_display_list_matrix },
-    { 0x80040BD8, (void*)geo_layout_cmd_create_scale },
+    { 0x80040BD8, (void*)geo_layout_cmd_create_billboard },
     { 0x80040C78, (void*)geo_layout_cmd_create_display_list },
     { 0x80040CC8, (void*)geo_layout_cmd_create_shadow_texture },
     { 0x80040D50, (void*)geo_layout_cmd_create_anchor },
@@ -59701,90 +59939,90 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80040DE0, (void*)geo_layout_cmd_create_group },
     { 0x80040E80, (void*)process_geo_layout },
     { 0x80040F60, (void*)Model_AdjustTextureColors },
-    { 0x80041130, (void*)func_80041130 },
-    { 0x800411F0, (void*)func_800411F0 },
-    { 0x8004124C, (void*)func_8004124C },
+    { 0x80041130, (void*)Jpeg_AllocAndDecodeImage },
+    { 0x800411F0, (void*)Yay0_AllocAndDecompressFragment },
+    { 0x8004124C, (void*)Asset_AllocAndCopyFragment },
     { 0x800412B0, (void*)Fragment_LoadResourceFromRomRange },
-    { 0x800413A0, (void*)func_800413A0 },
-    { 0x800413E8, (void*)func_800413E8 },
-    { 0x80041430, (void*)func_80041430 },
+    { 0x800413A0, (void*)Fragment_RelocateAndCommitResource },
+    { 0x800413E8, (void*)BinArchive_LoadEntryFromRom },
+    { 0x80041430, (void*)BinArchive_LoadFileToPool },
     { 0x80041548, (void*)Fragment_ProcessGeoLayout },
     { 0x80041664, (void*)Fragment_ProcessGeoLayoutList },
-    { 0x800416C8, (void*)func_800416C8 },
+    { 0x800416C8, (void*)SceneLoader_LoadModel },
     { 0x80041780, (void*)PokeIcon_LoadResourceList },
-    { 0x8004186C, (void*)func_8004186C },
-    { 0x80041A18, (void*)func_80041A18 },
-    { 0x80041A78, (void*)func_80041A78 },
-    { 0x80041B84, (void*)func_80041B84 },
+    { 0x8004186C, (void*)SceneLoader_LoadAnimation },
+    { 0x80041A18, (void*)SceneLoader_LoadImage },
+    { 0x80041A78, (void*)SceneLoader_ThreadMain },
+    { 0x80041B84, (void*)SceneLoader_StartThread },
     { 0x80041BF0, (void*)PokeIcon_InitLoadContext },
     { 0x80041C98, (void*)PokeIcon_AllocLoadContext },
     { 0x80041D84, (void*)PokeIcon_AllocSpecialModelContext },
     { 0x80041E2C, (void*)PokeIcon_InitResourceArchives },
-    { 0x80041F14, (void*)func_80041F14 },
-    { 0x80041F60, (void*)func_80041F60 },
+    { 0x80041F14, (void*)SceneLoader_OpenImageArchive },
+    { 0x80041F60, (void*)SceneLoader_IsEffectSpecies },
     { 0x80041FA0, (void*)func_80041FA0 },
-    { 0x80041FD0, (void*)func_80041FD0 },
-    { 0x800421E0, (void*)func_800421E0 },
-    { 0x800422B4, (void*)func_800422B4 },
-    { 0x8004239C, (void*)func_8004239C },
+    { 0x80041FD0, (void*)SceneLoader_RequestModelLoad },
+    { 0x800421E0, (void*)SceneLoader_RequestResourceListLoad },
+    { 0x800422B4, (void*)SceneLoader_RequestAnimationLoad },
+    { 0x8004239C, (void*)SceneLoader_RequestImageLoad },
     { 0x80042484, (void*)Model_FindLowestTextureAddress },
     { 0x800425C0, (void*)PokeIcon_ApplyResourceLoadResult },
-    { 0x800427B8, (void*)func_800427B8 },
-    { 0x80042808, (void*)func_80042808 },
-    { 0x80042858, (void*)func_80042858 },
-    { 0x800428A8, (void*)func_800428A8 },
-    { 0x800428F8, (void*)func_800428F8 },
+    { 0x800427B8, (void*)SceneLoader_PollModelLoad },
+    { 0x80042808, (void*)SceneLoader_PollResourceListLoad },
+    { 0x80042858, (void*)SceneLoader_PollAnimationLoad },
+    { 0x800428A8, (void*)SceneLoader_PollImageLoad },
+    { 0x800428F8, (void*)SceneLoader_WaitModelLoad },
     { 0x80042930, (void*)PokeIcon_WaitBackgroundLoad },
-    { 0x80042968, (void*)func_80042968 },
-    { 0x800429A0, (void*)func_800429A0 },
+    { 0x80042968, (void*)SceneLoader_WaitAnimationLoad },
+    { 0x800429A0, (void*)SceneLoader_WaitImageLoad },
     { 0x800429D8, (void*)func_800429D8 },
     { 0x80042A64, (void*)func_80042A64 },
     { 0x80042A70, (void*)BattleAnim_LoadResourceTable },
-    { 0x80042ADC, (void*)func_80042ADC },
-    { 0x80042B00, (void*)func_80042B00 },
-    { 0x80042B14, (void*)func_80042B14 },
-    { 0x80042B20, (void*)func_80042B20 },
-    { 0x80042BB0, (void*)func_80042BB0 },
-    { 0x80042BC0, (void*)func_80042BC0 },
+    { 0x80042ADC, (void*)SceneLoader_GetModelBufferIndex },
+    { 0x80042B00, (void*)ModelPreview_CaptureGeoNode },
+    { 0x80042B14, (void*)ModelPreview_ClearSelection },
+    { 0x80042B20, (void*)ModelPreview_StoreSelection },
+    { 0x80042BB0, (void*)ModelPreview_ClearSelectionPending },
+    { 0x80042BC0, (void*)ModelPreview_BuildScene },
     { 0x80042C68, (void*)ModelPreview_Create },
-    { 0x80042D54, (void*)func_80042D54 },
-    { 0x80042D74, (void*)func_80042D74 },
+    { 0x80042D54, (void*)ModelPreview_SetClearColor },
+    { 0x80042D74, (void*)ModelPreview_SetBackgroundCallback },
     { 0x80042D8C, (void*)ModelPreview_RefreshSelection },
     { 0x80042EB8, (void*)ModelPreview_SetSelection },
-    { 0x80042F94, (void*)func_80042F94 },
-    { 0x80042FBC, (void*)func_80042FBC },
-    { 0x80042FE4, (void*)func_80042FE4 },
+    { 0x80042F94, (void*)ModelPreview_SetPokemon },
+    { 0x80042FBC, (void*)ModelPreview_SetSpecies },
+    { 0x80042FE4, (void*)ModelPreview_SelectSpeciesNoLoad },
     { 0x8004300C, (void*)ModelPreview_TryCopySelection },
-    { 0x80043064, (void*)func_80043064 },
+    { 0x80043064, (void*)ModelPreview_PollModelLoad },
     { 0x800430B4, (void*)ModelPreview_ApplyEditControls },
     { 0x8004335C, (void*)func_8004335C },
     { 0x80043444, (void*)func_80043444 },
     { 0x80043450, (void*)ModelPreview_UpdateAutoRotation },
-    { 0x80043500, (void*)func_80043500 },
-    { 0x800435D4, (void*)func_800435D4 },
-    { 0x80043678, (void*)func_80043678 },
+    { 0x80043500, (void*)ModelPreview_Update },
+    { 0x800435D4, (void*)ModelPreview_ClearImage },
+    { 0x80043678, (void*)ModelPreview_Render },
     { 0x800436CC, (void*)func_800436CC },
     { 0x800436E8, (void*)func_800436E8 },
     { 0x80043700, (void*)func_80043700 },
-    { 0x80043714, (void*)func_80043714 },
-    { 0x800437B4, (void*)func_800437B4 },
-    { 0x80043950, (void*)func_80043950 },
-    { 0x80043A0C, (void*)func_80043A0C },
-    { 0x80043A30, (void*)func_80043A30 },
-    { 0x80043A54, (void*)func_80043A54 },
-    { 0x80043AA0, (void*)func_80043AA0 },
-    { 0x80043AEC, (void*)func_80043AEC },
-    { 0x80043B48, (void*)func_80043B48 },
-    { 0x80043B8C, (void*)func_80043B8C },
-    { 0x80043BD4, (void*)func_80043BD4 },
-    { 0x80043C14, (void*)func_80043C14 },
-    { 0x80043E70, (void*)func_80043E70 },
-    { 0x8004410C, (void*)func_8004410C },
-    { 0x80044144, (void*)func_80044144 },
-    { 0x8004418C, (void*)func_8004418C },
+    { 0x80043714, (void*)PokeIcon_InitRenderScene },
+    { 0x800437B4, (void*)PokeIcon_CreateRenderList },
+    { 0x80043950, (void*)PokeIcon_SetSlotSubject },
+    { 0x80043A0C, (void*)PokeIcon_SetSlotSpecies },
+    { 0x80043A30, (void*)PokeIcon_SetSlotPokemon },
+    { 0x80043A54, (void*)PokeIcon_SetSlotRotationY },
+    { 0x80043AA0, (void*)PokeIcon_SetSlotAnimFrame },
+    { 0x80043AEC, (void*)PokeIcon_SetSlotPosition },
+    { 0x80043B48, (void*)PokeIcon_SetSlotScale },
+    { 0x80043B8C, (void*)PokeIcon_SetSlotFillColor },
+    { 0x80043BD4, (void*)PokeIcon_SetSlotBackdropCallback },
+    { 0x80043C14, (void*)PokeIcon_RenderSlot },
+    { 0x80043E70, (void*)PokeIcon_UpdateListLoads },
+    { 0x8004410C, (void*)PokeIcon_GetImage },
+    { 0x80044144, (void*)PokeIcon_IsListIdle },
+    { 0x8004418C, (void*)PokeIcon_SetSlotPose },
     { 0x80044250, (void*)func_80044250 },
     { 0x80044270, (void*)GfxRect_DrawTextured },
-    { 0x80044424, (void*)func_80044424 },
+    { 0x80044424, (void*)GfxRect_DrawTexturedTile },
     { 0x800445E8, (void*)Gfx_FillRectRgb },
     { 0x8004468C, (void*)Gfx_FillRectRgba },
     { 0x80044734, (void*)Gfx_DrawTextureRgba16 },
@@ -59795,97 +60033,97 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800451B4, (void*)Gfx_DrawTextureI8 },
     { 0x800453D0, (void*)Gfx_DrawTextureI16 },
     { 0x800455E8, (void*)Gfx_DrawTextureRgba16Ia8 },
-    { 0x800459AC, (void*)func_800459AC },
-    { 0x80045DB4, (void*)func_80045DB4 },
-    { 0x80046204, (void*)func_80046204 },
-    { 0x800464F8, (void*)func_800464F8 },
+    { 0x800459AC, (void*)Gfx_LoadTextureBlock },
+    { 0x80045DB4, (void*)Gfx_LoadMultiBlock },
+    { 0x80046204, (void*)Gfx_LoadTextureTile },
+    { 0x800464F8, (void*)Math_CeilDivide },
     { 0x80046540, (void*)func_80046540 },
-    { 0x8004657C, (void*)func_8004657C },
-    { 0x80046634, (void*)func_80046634 },
-    { 0x800468A0, (void*)func_800468A0 },
+    { 0x8004657C, (void*)Gfx_ResetScreenScissor },
+    { 0x80046634, (void*)Gfx_DrawTiledBackground },
+    { 0x800468A0, (void*)Gfx_DrawScreenBackground },
     { 0x800468C8, (void*)Gfx_SetVertexAttributes },
     { 0x80046930, (void*)Gfx_SetViewportDimensions },
-    { 0x80046980, (void*)func_80046980 },
-    { 0x80046AC0, (void*)func_80046AC0 },
-    { 0x80046B14, (void*)func_80046B14 },
-    { 0x80046B2C, (void*)func_80046B2C },
-    { 0x80046BB4, (void*)func_80046BB4 },
-    { 0x80046C18, (void*)func_80046C18 },
-    { 0x80046CA8, (void*)func_80046CA8 },
-    { 0x80046D70, (void*)func_80046D70 },
-    { 0x80046DD4, (void*)func_80046DD4 },
-    { 0x80046E64, (void*)func_80046E64 },
-    { 0x80046F2C, (void*)func_80046F2C },
-    { 0x80046F34, (void*)func_80046F34 },
-    { 0x80047058, (void*)func_80047058 },
-    { 0x800470B8, (void*)func_800470B8 },
-    { 0x80047104, (void*)func_80047104 },
-    { 0x80047158, (void*)func_80047158 },
+    { 0x80046980, (void*)Font_LoadAnkTables },
+    { 0x80046AC0, (void*)Font_StackSetFont },
+    { 0x80046B14, (void*)Font_StackPopFont },
+    { 0x80046B2C, (void*)Font_SelectLoadedFont },
+    { 0x80046BB4, (void*)Font_StackSetEnvColor },
+    { 0x80046C18, (void*)Font_PopEnvColor },
+    { 0x80046CA8, (void*)Font_StateSetEnvColor },
+    { 0x80046D70, (void*)Font_StackSetPrimColor },
+    { 0x80046DD4, (void*)Font_PopPrimColor },
+    { 0x80046E64, (void*)Font_StateSetPrimColor },
+    { 0x80046F2C, (void*)Font_StateSetLineHeight },
+    { 0x80046F34, (void*)Font_GetJisGlyphIndex },
+    { 0x80047058, (void*)Font_GetAnkGlyphIndex },
+    { 0x800470B8, (void*)Font_GetGlyphIndex },
+    { 0x80047104, (void*)Font_IdToSlot },
+    { 0x80047158, (void*)Font_SizeToId },
     { 0x800471B4, (void*)func_800471B4 },
-    { 0x800471D8, (void*)func_800471D8 },
-    { 0x80047244, (void*)func_80047244 },
-    { 0x800472B8, (void*)func_800472B8 },
-    { 0x800472E0, (void*)func_800472E0 },
+    { 0x800471D8, (void*)Font_GetGlyphAdvance },
+    { 0x80047244, (void*)Font_GetFontHeight },
+    { 0x800472B8, (void*)Font_GetHeight },
+    { 0x800472E0, (void*)Text_CountLines },
     { 0x80047318, (void*)func_80047318 },
-    { 0x80047348, (void*)func_80047348 },
+    { 0x80047348, (void*)Font_OnStateFreed },
     { 0x8004735C, (void*)Font_FreeSetAsset },
-    { 0x80047398, (void*)func_80047398 },
-    { 0x80047444, (void*)func_80047444 },
-    { 0x80047524, (void*)func_80047524 },
-    { 0x80047558, (void*)func_80047558 },
-    { 0x80047588, (void*)func_80047588 },
+    { 0x80047398, (void*)Font_LoadSet },
+    { 0x80047444, (void*)Font_LoadSizes },
+    { 0x80047524, (void*)Font_OpenArchive },
+    { 0x80047558, (void*)Font_GetFontAsset },
+    { 0x80047588, (void*)Font_Init },
     { 0x80047610, (void*)func_80047610 },
-    { 0x80047634, (void*)func_80047634 },
+    { 0x80047634, (void*)Font_SetFlags },
     { 0x80047650, (void*)func_80047650 },
-    { 0x80047670, (void*)func_80047670 },
-    { 0x80047688, (void*)Font_EnableLineBreak },
-    { 0x800476A0, (void*)func_800476A0 },
-    { 0x800476FC, (void*)func_800476FC },
-    { 0x80047738, (void*)func_80047738 },
-    { 0x80047790, (void*)func_80047790 },
-    { 0x800477C4, (void*)func_800477C4 },
-    { 0x80047864, (void*)func_80047864 },
-    { 0x80047B4C, (void*)func_80047B4C },
-    { 0x80047BD4, (void*)func_80047BD4 },
-    { 0x80047D24, (void*)func_80047D24 },
-    { 0x80047DC4, (void*)func_80047DC4 },
-    { 0x80047EC4, (void*)func_80047EC4 },
-    { 0x8004803C, (void*)func_8004803C },
-    { 0x80048188, (void*)func_80048188 },
-    { 0x800481C0, (void*)func_800481C0 },
-    { 0x800481FC, (void*)func_800481FC },
-    { 0x80048234, (void*)func_80048234 },
-    { 0x800482C0, (void*)func_800482C0 },
-    { 0x80048344, (void*)func_80048344 },
-    { 0x80048390, (void*)func_80048390 },
-    { 0x80048830, (void*)func_80048830 },
-    { 0x80048E30, (void*)func_80048E30 },
-    { 0x80049064, (void*)func_80049064 },
-    { 0x80049148, (void*)func_80049148 },
-    { 0x80049290, (void*)func_80049290 },
-    { 0x800493B0, (void*)func_800493B0 },
-    { 0x800495BC, (void*)func_800495BC },
-    { 0x800495F8, (void*)func_800495F8 },
-    { 0x80049628, (void*)func_80049628 },
-    { 0x80049668, (void*)func_80049668 },
-    { 0x800496A4, (void*)func_800496A4 },
-    { 0x800496D8, (void*)func_800496D8 },
+    { 0x80047670, (void*)Font_EnableGlyphClipping },
+    { 0x80047688, (void*)Font_DisableGlyphClipping },
+    { 0x800476A0, (void*)Font_ClearItemGroups },
+    { 0x800476FC, (void*)Font_SetItemGroups },
+    { 0x80047738, (void*)Font_SetItemGroupAsset },
+    { 0x80047790, (void*)Font_IsTagSeparator },
+    { 0x800477C4, (void*)Font_NextTagToken },
+    { 0x80047864, (void*)Text_LookupMarkupTag },
+    { 0x80047B4C, (void*)Text_LookupMarkupOperation },
+    { 0x80047BD4, (void*)Font_ParseTagInt },
+    { 0x80047D24, (void*)Font_TagFont },
+    { 0x80047DC4, (void*)Font_TagEnvColor },
+    { 0x80047EC4, (void*)Text_ApplyCol2Tag },
+    { 0x8004803C, (void*)Text_ApplyTexTag },
+    { 0x80048188, (void*)Font_TagLineHeight },
+    { 0x800481C0, (void*)Font_StateSetLetterSpacing },
+    { 0x800481FC, (void*)Font_TagLetterSpacing },
+    { 0x80048234, (void*)Text_ParseFaceTagArgs },
+    { 0x800482C0, (void*)Text_ParseBattleTriggerTagArgs },
+    { 0x80048344, (void*)Text_ParseStatusTriggerTagArg },
+    { 0x80048390, (void*)Text_ProcessMarkupTag },
+    { 0x80048830, (void*)Font_DrawGlyph },
+    { 0x80048E30, (void*)Font_DrawString },
+    { 0x80049064, (void*)Font_DrawAlignedText },
+    { 0x80049148, (void*)Font_MeasureTextExtent },
+    { 0x80049290, (void*)Font_MeasureString },
+    { 0x800493B0, (void*)Font_DrawFormattedV },
+    { 0x800495BC, (void*)Font_Printf },
+    { 0x800495F8, (void*)Font_PrintfAligned },
+    { 0x80049628, (void*)Font_DrawChar },
+    { 0x80049668, (void*)Font_SetLetterSpacing },
+    { 0x800496A4, (void*)Font_SetActive },
+    { 0x800496D8, (void*)Font_SelectFont },
     { 0x80049708, (void*)func_80049708 },
-    { 0x8004972C, (void*)func_8004972C },
-    { 0x80049770, (void*)func_80049770 },
+    { 0x8004972C, (void*)Font_SetEnvColor },
+    { 0x80049770, (void*)Font_SetEnvColorMode },
     { 0x800497C0, (void*)func_800497C0 },
-    { 0x800497E4, (void*)func_800497E4 },
-    { 0x80049828, (void*)func_80049828 },
+    { 0x800497E4, (void*)Font_SetPrimColor },
+    { 0x80049828, (void*)Font_SetPrimColorMode },
     { 0x80049878, (void*)func_80049878 },
-    { 0x8004989C, (void*)func_8004989C },
-    { 0x800498C4, (void*)func_800498C4 },
-    { 0x800499EC, (void*)func_800499EC },
+    { 0x8004989C, (void*)Font_SetLineHeight },
+    { 0x800498C4, (void*)Font_ResetDrawState },
+    { 0x800499EC, (void*)Font_EndDraw },
     { 0x80049B48, (void*)Font_EnableTwoCycleTexturing },
     { 0x80049B9C, (void*)Font_DisableTwoCycleTexturing },
-    { 0x80049BDC, (void*)func_80049BDC },
+    { 0x80049BDC, (void*)Font_ResetPrimColorStack },
     { 0x80049C44, (void*)Font_EndTexturedTextRendering },
-    { 0x80049C70, (void*)func_80049C70 },
-    { 0x80049D9C, (void*)func_80049D9C },
+    { 0x80049C70, (void*)Text_GetFaceTagArgs },
+    { 0x80049D9C, (void*)Text_GetBattleTriggerTagArgs },
     { 0x80049ED0, (void*)func_80049ED0 },
     { 0x80049ED8, (void*)Input_SetRepeatController },
     { 0x80049EF0, (void*)Input_GetRepeatedDPad },
@@ -59898,180 +60136,180 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8004A858, (void*)Ui_DrawGradientQuad },
     { 0x8004AC24, (void*)Ui_DrawBorderedPanel },
     { 0x8004AD00, (void*)Ui_DrawGradientPanel },
-    { 0x8004AE3C, (void*)func_8004AE3C },
-    { 0x8004AF18, (void*)func_8004AF18 },
+    { 0x8004AE3C, (void*)Ui_DrawBorderedPanelStyleB },
+    { 0x8004AF18, (void*)Ui_DrawTextureMarker },
     { 0x8004B010, (void*)Ui_DrawAnimatedTextureMarker },
-    { 0x8004B09C, (void*)func_8004B09C },
-    { 0x8004B2CC, (void*)func_8004B2CC },
-    { 0x8004B314, (void*)func_8004B314 },
-    { 0x8004B35C, (void*)func_8004B35C },
-    { 0x8004B6E0, (void*)func_8004B6E0 },
-    { 0x8004B754, (void*)func_8004B754 },
-    { 0x8004B7A4, (void*)func_8004B7A4 },
-    { 0x8004B7E0, (void*)func_8004B7E0 },
-    { 0x8004B888, (void*)func_8004B888 },
+    { 0x8004B09C, (void*)Ui_DrawPulsingCorners },
+    { 0x8004B2CC, (void*)Ui_DrawSelectionCorners },
+    { 0x8004B314, (void*)Ui_DrawGoldCorners },
+    { 0x8004B35C, (void*)Ui_DrawMirroredTextureFrame },
+    { 0x8004B6E0, (void*)SpeciesModel_LoadTable },
+    { 0x8004B754, (void*)SpeciesTable_GetIndex },
+    { 0x8004B7A4, (void*)Species_GetName },
+    { 0x8004B7E0, (void*)SpeciesModel_GetPosition },
+    { 0x8004B888, (void*)SpeciesModel_GetScale },
     { 0x8004B8E4, (void*)func_8004B8E4 },
-    { 0x8004B920, (void*)func_8004B920 },
-    { 0x8004B98C, (void*)func_8004B98C },
-    { 0x8004B9E0, (void*)func_8004B9E0 },
-    { 0x8004BA34, (void*)func_8004BA34 },
-    { 0x8004BA70, (void*)func_8004BA70 },
-    { 0x8004BAE8, (void*)func_8004BAE8 },
-    { 0x8004BB58, (void*)func_8004BB58 },
-    { 0x8004BBA8, (void*)func_8004BBA8 },
-    { 0x8004BC6C, (void*)func_8004BC6C },
-    { 0x8004BCBC, (void*)func_8004BCBC },
-    { 0x8004BD28, (void*)func_8004BD28 },
-    { 0x8004BD78, (void*)func_8004BD78 },
-    { 0x8004BDB0, (void*)func_8004BDB0 },
-    { 0x8004BE18, (void*)func_8004BE18 },
-    { 0x8004BE50, (void*)func_8004BE50 },
-    { 0x8004BE84, (void*)func_8004BE84 },
-    { 0x8004BEEC, (void*)func_8004BEEC },
-    { 0x8004BF3C, (void*)func_8004BF3C },
-    { 0x8004BFC4, (void*)func_8004BFC4 },
-    { 0x8004C020, (void*)func_8004C020 },
+    { 0x8004B920, (void*)SpeciesTable_GetNicknameHueLimit },
+    { 0x8004B98C, (void*)SpeciesTable_GetShinyModelVariant },
+    { 0x8004B9E0, (void*)SpeciesTable_GetShinyColorAdjustment },
+    { 0x8004BA34, (void*)SpeciesModel_GetFrame },
+    { 0x8004BA70, (void*)PokeIcon_LoadPoseTable },
+    { 0x8004BAE8, (void*)IconPose_GetScale },
+    { 0x8004BB58, (void*)IconPose_GetRotationY },
+    { 0x8004BBA8, (void*)IconPose_GetPosition },
+    { 0x8004BC6C, (void*)IconPose_GetFrame },
+    { 0x8004BCBC, (void*)SpeciesModel_SetPosition },
+    { 0x8004BD28, (void*)SpeciesModel_SetScale },
+    { 0x8004BD78, (void*)SpeciesModel_SetFrame },
+    { 0x8004BDB0, (void*)SpeciesTable_SetNicknameHueLimit },
+    { 0x8004BE18, (void*)SpeciesTable_SetShinyColorAdjustment },
+    { 0x8004BE50, (void*)SpeciesModel_WriteTableToRom },
+    { 0x8004BE84, (void*)IconPose_SetScale },
+    { 0x8004BEEC, (void*)IconPose_SetRotationY },
+    { 0x8004BF3C, (void*)IconPose_SetPosition },
+    { 0x8004BFC4, (void*)IconPose_SetFrame },
+    { 0x8004C020, (void*)ResourceManager_LoadBootText },
     { 0x8004C088, (void*)func_8004C088 },
-    { 0x8004C09C, (void*)func_8004C09C },
+    { 0x8004C09C, (void*)ResourceManager_Init },
     { 0x8004C398, (void*)func_8004C398 },
     { 0x8004C3A4, (void*)func_8004C3A4 },
-    { 0x8004C3B0, (void*)func_8004C3B0 },
-    { 0x8004C3EC, (void*)func_8004C3EC },
-    { 0x8004C468, (void*)func_8004C468 },
+    { 0x8004C3B0, (void*)BinArchive_GetLoadedFile },
+    { 0x8004C3EC, (void*)ResourceManager_LoadFile },
+    { 0x8004C468, (void*)ResourceManager_FreeFile },
     { 0x8004C4A4, (void*)func_8004C4A4 },
     { 0x8004C4B0, (void*)func_8004C4B0 },
     { 0x8004C504, (void*)func_8004C504 },
     { 0x8004C54C, (void*)func_8004C54C },
     { 0x8004C594, (void*)func_8004C594 },
-    { 0x8004C5E0, (void*)func_8004C5E0 },
-    { 0x8004C7A0, (void*)func_8004C7A0 },
-    { 0x8004C874, (void*)func_8004C874 },
-    { 0x8004C8A0, (void*)func_8004C8A0 },
-    { 0x8004C8C0, (void*)func_8004C8C0 },
+    { 0x8004C5E0, (void*)Text_ExpandVariables },
+    { 0x8004C7A0, (void*)Text_LookupString },
+    { 0x8004C874, (void*)Text_GetString },
+    { 0x8004C8A0, (void*)Text_FormatString },
+    { 0x8004C8C0, (void*)ResourceManager_LoadTextureFile },
     { 0x8004C948, (void*)func_8004C948 },
-    { 0x8004C990, (void*)func_8004C990 },
-    { 0x8004CA10, (void*)func_8004CA10 },
-    { 0x8004CA24, (void*)func_8004CA24 },
-    { 0x8004CA38, (void*)func_8004CA38 },
-    { 0x8004CA4C, (void*)func_8004CA4C },
-    { 0x8004CA60, (void*)func_8004CA60 },
-    { 0x8004CA74, (void*)func_8004CA74 },
-    { 0x8004CB28, (void*)func_8004CB28 },
-    { 0x8004CB7C, (void*)func_8004CB7C },
-    { 0x8004D150, (void*)func_8004D150 },
-    { 0x8004D19C, (void*)func_8004D19C },
+    { 0x8004C990, (void*)ResourceManager_GetTexture },
+    { 0x8004CA10, (void*)Texture_GetWidth },
+    { 0x8004CA24, (void*)Texture_GetHeight },
+    { 0x8004CA38, (void*)Texture_GetFormat },
+    { 0x8004CA4C, (void*)Texture_GetSize },
+    { 0x8004CA60, (void*)Texture_GetData },
+    { 0x8004CA74, (void*)Texture_GetPixelDataSize },
+    { 0x8004CB28, (void*)Texture_GetPalette },
+    { 0x8004CB7C, (void*)Texture_DrawChunked },
+    { 0x8004D150, (void*)Texture_DrawFlipped },
+    { 0x8004D19C, (void*)Texture_Draw },
     { 0x8004D1C4, (void*)func_8004D1C4 },
-    { 0x8004D1FC, (void*)func_8004D1FC },
-    { 0x8004D27C, (void*)func_8004D27C },
+    { 0x8004D1FC, (void*)Texture_LoadBlock },
+    { 0x8004D27C, (void*)Texture_LoadMultiBlock },
     { 0x8004D314, (void*)func_8004D314 },
-    { 0x8004D334, (void*)func_8004D334 },
-    { 0x8004D40C, (void*)func_8004D40C },
+    { 0x8004D334, (void*)TextureFont_Begin },
+    { 0x8004D40C, (void*)TextureFont_SetSpacing },
     { 0x8004D418, (void*)func_8004D418 },
     { 0x8004D43C, (void*)func_8004D43C },
-    { 0x8004D488, (void*)func_8004D488 },
+    { 0x8004D488, (void*)TextureFont_DrawString },
     { 0x8004D570, (void*)func_8004D570 },
-    { 0x8004D5B8, (void*)func_8004D5B8 },
-    { 0x8004D690, (void*)func_8004D690 },
-    { 0x8004D6D8, (void*)func_8004D6D8 },
-    { 0x8004D720, (void*)func_8004D720 },
+    { 0x8004D5B8, (void*)TextureFont_Printf },
+    { 0x8004D690, (void*)ResourceManager_LoadImage },
+    { 0x8004D6D8, (void*)ResourceManager_FreeImage },
+    { 0x8004D720, (void*)Icon_LoadImage },
     { 0x8004D7F8, (void*)PokeIcon_AdjustImageColors },
-    { 0x8004D878, (void*)func_8004D878 },
-    { 0x8004D998, (void*)func_8004D998 },
+    { 0x8004D878, (void*)Icon_LoadForPokemon },
+    { 0x8004D998, (void*)Icon_Draw },
     { 0x8004DA18, (void*)func_8004DA18 },
     { 0x8004DA8C, (void*)func_8004DA8C },
     { 0x8004DAF0, (void*)func_8004DAF0 },
     { 0x8004DB5C, (void*)func_8004DB5C },
-    { 0x8004DC6C, (void*)func_8004DC6C },
+    { 0x8004DC6C, (void*)UiScript_Load },
     { 0x8004DCB4, (void*)func_8004DCB4 },
-    { 0x8004DCFC, (void*)func_8004DCFC },
+    { 0x8004DCFC, (void*)UiScript_LoadResources },
     { 0x8004DD1C, (void*)func_8004DD1C },
     { 0x8004DD64, (void*)func_8004DD64 },
-    { 0x8004DDAC, (void*)func_8004DDAC },
-    { 0x8004DDF4, (void*)func_8004DDF4 },
+    { 0x8004DDAC, (void*)ResourceManager_GetCachedTiledImage },
+    { 0x8004DDF4, (void*)ModelLibrary_Load },
     { 0x8004DE3C, (void*)func_8004DE3C },
     { 0x8004DE84, (void*)func_8004DE84 },
-    { 0x8004DEF8, (void*)func_8004DEF8 },
-    { 0x8004DF18, (void*)WidgetTree_RunMessagePanelSilent },
-    { 0x8004DF38, (void*)func_8004DF38 },
-    { 0x8004DFEC, (void*)func_8004DFEC },
-    { 0x8004E018, (void*)func_8004E018 },
-    { 0x8004E0F0, (void*)func_8004E0F0 },
-    { 0x8004E250, (void*)func_8004E250 },
-    { 0x8004E298, (void*)func_8004E298 },
-    { 0x8004E308, (void*)func_8004E308 },
-    { 0x8004E368, (void*)func_8004E368 },
+    { 0x8004DEF8, (void*)ModelLibrary_GetFirstLayout },
+    { 0x8004DF18, (void*)ModelLibrary_BuildFirstModel },
+    { 0x8004DF38, (void*)ModelLibrary_BuildModel },
+    { 0x8004DFEC, (void*)ModelLibrary_BuildFirstTintedModel },
+    { 0x8004E018, (void*)ModelLibrary_BuildTintedModel },
+    { 0x8004E0F0, (void*)ResourceManager_LoadTrainerImage },
+    { 0x8004E250, (void*)UiTree_AppendChild },
+    { 0x8004E298, (void*)UiTree_InitNode },
+    { 0x8004E308, (void*)UiNode_SetCallback },
+    { 0x8004E368, (void*)UiTree_MakeRootNode },
     { 0x8004E3C8, (void*)func_8004E3C8 },
     { 0x8004E438, (void*)func_8004E438 },
     { 0x8004E52C, (void*)func_8004E52C },
     { 0x8004E610, (void*)func_8004E610 },
-    { 0x8004E748, (void*)func_8004E748 },
+    { 0x8004E748, (void*)UiScript_AttachNode },
     { 0x8004E7AC, (void*)func_8004E7AC },
-    { 0x8004E7B8, (void*)func_8004E7B8 },
-    { 0x8004E7FC, (void*)func_8004E7FC },
-    { 0x8004E828, (void*)func_8004E828 },
-    { 0x8004E868, (void*)func_8004E868 },
-    { 0x8004E8D0, (void*)func_8004E8D0 },
-    { 0x8004E9C8, (void*)func_8004E9C8 },
-    { 0x8004EA60, (void*)func_8004EA60 },
+    { 0x8004E7B8, (void*)UiScript_CmdOpenChildren },
+    { 0x8004E7FC, (void*)UiScript_CmdCloseChildren },
+    { 0x8004E828, (void*)UiScript_CmdRoot },
+    { 0x8004E868, (void*)UiScript_CmdGroup },
+    { 0x8004E8D0, (void*)UiScript_CmdPanel },
+    { 0x8004E9C8, (void*)UiScript_CmdImage },
+    { 0x8004EA60, (void*)UiScript_CmdText },
     { 0x8004EB1C, (void*)func_8004EB1C },
     { 0x8004EB38, (void*)func_8004EB38 },
     { 0x8004EB40, (void*)func_8004EB40 },
-    { 0x8004EB58, (void*)func_8004EB58 },
-    { 0x8004EC00, (void*)func_8004EC00 },
+    { 0x8004EB58, (void*)UiScript_Build },
+    { 0x8004EC00, (void*)UiNode_PushDrawOrigin },
     { 0x8004EC5C, (void*)func_8004EC5C },
-    { 0x8004EC7C, (void*)func_8004EC7C },
-    { 0x8004ECD4, (void*)func_8004ECD4 },
+    { 0x8004EC7C, (void*)Ui_IsOnScreen },
+    { 0x8004ECD4, (void*)UiNode_DrawChildren },
     { 0x8004EE04, (void*)func_8004EE04 },
-    { 0x8004EE30, (void*)func_8004EE30 },
-    { 0x8004EE4C, (void*)func_8004EE4C },
+    { 0x8004EE30, (void*)Color_CopyRGB },
+    { 0x8004EE4C, (void*)Color_PackRGBA5551 },
     { 0x8004EE94, (void*)func_8004EE94 },
-    { 0x8004EE9C, (void*)func_8004EE9C },
+    { 0x8004EE9C, (void*)Ui_DrawCornerTextureBorder },
     { 0x8004F2D0, (void*)Ui_DrawMirroredTextureBorder },
     { 0x8004F64C, (void*)UiPanelNode_Draw },
     { 0x8004FA6C, (void*)UiImageNode_SetRenderState },
     { 0x8004FC58, (void*)UiImageNode_DrawUnscaled },
     { 0x8004FE00, (void*)UiImageNode_DrawTiled },
-    { 0x800501A0, (void*)func_800501A0 },
+    { 0x800501A0, (void*)UiImageNode_Draw },
     { 0x80050218, (void*)UiTextNode_Draw },
-    { 0x800503A4, (void*)func_800503A4 },
+    { 0x800503A4, (void*)UiTree_Draw },
     { 0x80050428, (void*)func_80050428 },
-    { 0x8005049C, (void*)func_8005049C },
-    { 0x800504BC, (void*)func_800504BC },
-    { 0x80050518, (void*)func_80050518 },
+    { 0x8005049C, (void*)UiTree_FindNode },
+    { 0x800504BC, (void*)UiTree_GetDrawOrigin },
+    { 0x80050518, (void*)UiText_GetAlignment },
     { 0x80050528, (void*)func_80050528 },
-    { 0x8005053C, (void*)func_8005053C },
-    { 0x80050578, (void*)func_80050578 },
+    { 0x8005053C, (void*)UiImageNode_SetAnimationCursor },
+    { 0x80050578, (void*)UiImageNode_PlayAnimation },
     { 0x800505A4, (void*)UiAnimationCursor_NextFrame },
     { 0x80050640, (void*)UiAnimationCursor_Step },
-    { 0x800506A4, (void*)func_800506A4 },
+    { 0x800506A4, (void*)UiImageNode_IsAnimationOnLastFrame },
     { 0x80050700, (void*)GbTower_AudioThread },
     { 0x800507B8, (void*)GbTower_EmuThread },
     { 0x80050878, (void*)GbTower_LoadPartyIcons },
-    { 0x80050994, (void*)func_80050994 },
+    { 0x80050994, (void*)GbTower_Start },
     { 0x80050B0C, (void*)GbTower_RecvExitMesg },
-    { 0x80050B40, (void*)func_80050B40 },
-    { 0x80050BE0, (void*)func_80050BE0 },
-    { 0x80050CAC, (void*)func_80050CAC },
+    { 0x80050B40, (void*)GbTower_Stop },
+    { 0x80050BE0, (void*)Save_InitAtBoot },
+    { 0x80050CAC, (void*)Save_GetBankBuffer },
     { 0x80050CF8, (void*)func_80050CF8 },
-    { 0x80050D20, (void*)func_80050D20 },
-    { 0x80050DE4, (void*)func_80050DE4 },
-    { 0x80050E88, (void*)func_80050E88 },
+    { 0x80050D20, (void*)Save_GetRecordBank },
+    { 0x80050DE4, (void*)Save_GetRecordSize },
+    { 0x80050E88, (void*)Save_GetTeamRecord },
     { 0x80050F60, (void*)func_80050F60 },
-    { 0x80051028, (void*)func_80051028 },
-    { 0x800510CC, (void*)func_800510CC },
-    { 0x80051138, (void*)func_80051138 },
-    { 0x800511A4, (void*)func_800511A4 },
-    { 0x80051208, (void*)func_80051208 },
-    { 0x80051274, (void*)func_80051274 },
-    { 0x800512E0, (void*)func_800512E0 },
-    { 0x8005134C, (void*)func_8005134C },
-    { 0x800513B8, (void*)func_800513B8 },
-    { 0x80051424, (void*)func_80051424 },
-    { 0x80051490, (void*)func_80051490 },
-    { 0x800514FC, (void*)func_800514FC },
-    { 0x80051568, (void*)func_80051568 },
+    { 0x80051028, (void*)Save_GetItemStorageRecord },
+    { 0x800510CC, (void*)Save_GetAcademyRecord },
+    { 0x80051138, (void*)Save_GetProgressRecord },
+    { 0x800511A4, (void*)Save_GetSuspendRecord },
+    { 0x80051208, (void*)Save_GetMailListRecord },
+    { 0x80051274, (void*)Save_GetMailSlotsRecord },
+    { 0x800512E0, (void*)Save_GetCustomRulesRecord },
+    { 0x8005134C, (void*)Save_GetRecordType19 },
+    { 0x800513B8, (void*)Save_GetRecordType1A },
+    { 0x80051424, (void*)Save_GetRecordType1B },
+    { 0x80051490, (void*)Save_GetGiftRecipientRecord },
+    { 0x800514FC, (void*)Save_GetGiftHistoryRecord },
+    { 0x80051568, (void*)Save_GetGiftGivenFlagsRecord },
     { 0x800515D4, (void*)Save_Checksum },
-    { 0x80051610, (void*)func_80051610 },
+    { 0x80051610, (void*)Save_WriteFooter },
     { 0x80051680, (void*)Save_WriteRecord },
     { 0x800516C4, (void*)Save_CommitRecord },
     { 0x80051724, (void*)Save_InvalidateRecord },
@@ -60081,94 +60319,94 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80051864, (void*)func_80051864 },
     { 0x80051890, (void*)func_80051890 },
     { 0x800519AC, (void*)func_800519AC },
-    { 0x80051A8C, (void*)func_80051A8C },
-    { 0x80051BF0, (void*)func_80051BF0 },
+    { 0x80051A8C, (void*)Save_IsTypedRecordFlagSet },
+    { 0x80051BF0, (void*)Save_SetTypedRecordFlags },
     { 0x80051D5C, (void*)func_80051D5C },
-    { 0x80051D64, (void*)func_80051D64 },
-    { 0x80052150, (void*)func_80052150 },
-    { 0x8005253C, (void*)func_8005253C },
-    { 0x80052928, (void*)func_80052928 },
-    { 0x80052ECC, (void*)func_80052ECC },
+    { 0x80051D64, (void*)Save_CommitTypedRecord },
+    { 0x80052150, (void*)Save_InvalidateTypedRecord },
+    { 0x8005253C, (void*)Save_RestoreTypedRecord },
+    { 0x80052928, (void*)Save_ResetTypedRecord },
+    { 0x80052ECC, (void*)Save_CommitBankRecords },
     { 0x800530DC, (void*)func_800530DC },
     { 0x8005311C, (void*)Save_ResetAndCommitTypedRecord },
-    { 0x8005314C, (void*)func_8005314C },
-    { 0x80053230, (void*)func_80053230 },
-    { 0x800532C4, (void*)func_800532C4 },
-    { 0x800532F0, (void*)func_800532F0 },
+    { 0x8005314C, (void*)Save_ResetLoadedBanks },
+    { 0x80053230, (void*)Save_GetRecordCapacity },
+    { 0x800532C4, (void*)Save_GetRecordListCount },
+    { 0x800532F0, (void*)Save_GetRecordEntrySize },
     { 0x80053384, (void*)Deck_IsSaveEntryPresent },
-    { 0x800533A4, (void*)func_800533A4 },
-    { 0x80053440, (void*)func_80053440 },
+    { 0x800533A4, (void*)Save_GetEntryTrainerId },
+    { 0x80053440, (void*)Save_GetEntryTrainerName },
     { 0x800534FC, (void*)func_800534FC },
-    { 0x80053524, (void*)func_80053524 },
-    { 0x80053584, (void*)func_80053584 },
-    { 0x800535D4, (void*)func_800535D4 },
-    { 0x8005370C, (void*)func_8005370C },
-    { 0x80053808, (void*)func_80053808 },
-    { 0x80053908, (void*)func_80053908 },
+    { 0x80053524, (void*)Save_GetBoxName },
+    { 0x80053584, (void*)Save_SetBoxName },
+    { 0x800535D4, (void*)Save_SetEntryTrainerInfo },
+    { 0x8005370C, (void*)Save_GetRecordEntryCount },
+    { 0x80053808, (void*)Save_SetRecordEntryCount },
+    { 0x80053908, (void*)Save_IncrementRecordEntryCount },
     { 0x80053A30, (void*)func_80053A30 },
     { 0x80053A50, (void*)func_80053A50 },
     { 0x80053AC8, (void*)func_80053AC8 },
     { 0x80053B04, (void*)func_80053B04 },
-    { 0x80053B38, (void*)func_80053B38 },
+    { 0x80053B38, (void*)Deck_ReadSaveEntry },
     { 0x80053DDC, (void*)func_80053DDC },
     { 0x80053E08, (void*)func_80053E08 },
     { 0x80053E8C, (void*)func_80053E8C },
     { 0x80053ECC, (void*)func_80053ECC },
-    { 0x80053F04, (void*)func_80053F04 },
-    { 0x80054210, (void*)func_80054210 },
-    { 0x80054248, (void*)func_80054248 },
-    { 0x800542B0, (void*)func_800542B0 },
+    { 0x80053F04, (void*)Save_WriteRecordEntry },
+    { 0x80054210, (void*)Save_GetGbTowerSettings },
+    { 0x80054248, (void*)Save_SetGbTowerSettings },
+    { 0x800542B0, (void*)Save_GetAcademyEntry },
     { 0x800542E4, (void*)func_800542E4 },
-    { 0x8005431C, (void*)func_8005431C },
-    { 0x8005437C, (void*)func_8005437C },
+    { 0x8005431C, (void*)Save_GetAcademyItemFlags },
+    { 0x8005437C, (void*)Save_SetAcademyItemFlags },
     { 0x80054410, (void*)func_80054410 },
     { 0x80054488, (void*)func_80054488 },
-    { 0x8005453C, (void*)func_8005453C },
-    { 0x800545B4, (void*)func_800545B4 },
-    { 0x80054668, (void*)func_80054668 },
-    { 0x800546E0, (void*)func_800546E0 },
+    { 0x8005453C, (void*)Save_GetAcademySectionClearFlag },
+    { 0x800545B4, (void*)Save_SetAcademySectionClearFlag },
+    { 0x80054668, (void*)Save_GetQuizBestScore },
+    { 0x800546E0, (void*)Save_SetQuizBestScore },
     { 0x80054794, (void*)func_80054794 },
     { 0x800547F4, (void*)func_800547F4 },
-    { 0x8005487C, (void*)func_8005487C },
-    { 0x800548C4, (void*)func_800548C4 },
+    { 0x8005487C, (void*)Save_GetOptions },
+    { 0x800548C4, (void*)Save_SetOptions },
     { 0x8005493C, (void*)func_8005493C },
     { 0x80054974, (void*)func_80054974 },
-    { 0x800549DC, (void*)func_800549DC },
-    { 0x80054A24, (void*)func_80054A24 },
-    { 0x80054AA0, (void*)func_80054AA0 },
-    { 0x80054AF4, (void*)func_80054AF4 },
-    { 0x80054B7C, (void*)func_80054B7C },
-    { 0x80054CC4, (void*)func_80054CC4 },
-    { 0x80054E10, (void*)func_80054E10 },
-    { 0x80054E48, (void*)func_80054E48 },
-    { 0x80055028, (void*)func_80055028 },
+    { 0x800549DC, (void*)Save_GetPrizePokemonFlag },
+    { 0x80054A24, (void*)Save_SetPrizePokemonFlag },
+    { 0x80054AA0, (void*)Save_IsStageUnlocked },
+    { 0x80054AF4, (void*)Save_UnlockStage },
+    { 0x80054B7C, (void*)Save_WriteSuspendData },
+    { 0x80054CC4, (void*)Save_LoadSuspendRecord },
+    { 0x80054E10, (void*)Save_SuspendHeaderIsValid },
+    { 0x80054E48, (void*)Save_FlushBank },
+    { 0x80055028, (void*)Save_FlushDirtyBanks },
     { 0x80055088, (void*)Save_ResetBank },
-    { 0x800550E8, (void*)func_800550E8 },
-    { 0x800551EC, (void*)func_800551EC },
-    { 0x80055260, (void*)func_80055260 },
+    { 0x800550E8, (void*)Save_AllocateBank },
+    { 0x800551EC, (void*)Save_IsRecordFooterValid },
+    { 0x80055260, (void*)Save_LoadWithRepair },
     { 0x800555B4, (void*)func_800555B4 },
     { 0x8005565C, (void*)func_8005565C },
     { 0x8005577C, (void*)func_8005577C },
     { 0x800557E4, (void*)func_800557E4 },
-    { 0x80055948, (void*)func_80055948 },
-    { 0x80055A34, (void*)func_80055A34 },
-    { 0x80055A74, (void*)func_80055A74 },
-    { 0x80055A9C, (void*)func_80055A9C },
-    { 0x80055B14, (void*)func_80055B14 },
+    { 0x80055948, (void*)Save_EnsureBankLoaded },
+    { 0x80055A34, (void*)Save_LoadAllBanks },
+    { 0x80055A74, (void*)Save_SelectTeamGroup },
+    { 0x80055A9C, (void*)Save_ReadTeam },
+    { 0x80055B14, (void*)Save_WriteTeam },
     { 0x80055BA8, (void*)Deck_FindFirstFreeTeamSlot },
-    { 0x80055BF8, (void*)func_80055BF8 },
+    { 0x80055BF8, (void*)Deck_CompactRegisteredTeams },
     { 0x80055CCC, (void*)func_80055CCC },
     { 0x80055D44, (void*)func_80055D44 },
     { 0x80055DC4, (void*)func_80055DC4 },
     { 0x80055E54, (void*)func_80055E54 },
-    { 0x80055EF0, (void*)func_80055EF0 },
-    { 0x80055F6C, (void*)func_80055F6C },
-    { 0x80056024, (void*)func_80056024 },
-    { 0x800560F0, (void*)func_800560F0 },
-    { 0x80056184, (void*)func_80056184 },
-    { 0x800561E4, (void*)func_800561E4 },
-    { 0x800562B8, (void*)func_800562B8 },
-    { 0x8005633C, (void*)func_8005633C },
+    { 0x80055EF0, (void*)Save_GetRoundProgress },
+    { 0x80055F6C, (void*)Save_SetRoundProgress },
+    { 0x80056024, (void*)Save_GetCastleRoomClearBit },
+    { 0x800560F0, (void*)Save_IsRivalUnlocked },
+    { 0x80056184, (void*)Save_AreAllCupsCleared },
+    { 0x800561E4, (void*)Save_GetGbTowerUnlockTier },
+    { 0x800562B8, (void*)Save_IsRivalBeaten },
+    { 0x8005633C, (void*)Save_GetRivalRoundsBeaten },
     { 0x80056390, (void*)GbPak_EnableRamAccess },
     { 0x800564BC, (void*)GbPak_SelectRamBank },
     { 0x8005655C, (void*)GbPak_ReadWriteRam },
@@ -60178,7 +60416,7 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80056960, (void*)GbPak_ValidateAndRefresh },
     { 0x80056A5C, (void*)GbTower_CheckPakRemoved },
     { 0x80056AF8, (void*)GbTower_PowerOffAllPaks },
-    { 0x80056BA4, (void*)func_80056BA4 },
+    { 0x80056BA4, (void*)GbPak_IsPokemonCartridge },
     { 0x80056C98, (void*)GbPak_InitializePorts },
     { 0x80056E90, (void*)GbPak_IsCartOff },
     { 0x80056F08, (void*)GbPak_IsCartOn },
@@ -60186,183 +60424,183 @@ const LiftFunc gLiftFuncs[] = {
     { 0x80057038, (void*)GbTower_VerifyPakStillInserted },
     { 0x800570CC, (void*)GbPak_ReadCommand },
     { 0x8005712C, (void*)GbPak_WriteCommand },
-    { 0x8005718C, (void*)func_8005718C },
-    { 0x80057210, (void*)func_80057210 },
-    { 0x80057294, (void*)func_80057294 },
-    { 0x800572D8, (void*)func_800572D8 },
-    { 0x80057318, (void*)func_80057318 },
-    { 0x800573C4, (void*)func_800573C4 },
-    { 0x80057450, (void*)func_80057450 },
+    { 0x8005718C, (void*)GbPak_RawRead },
+    { 0x80057210, (void*)GbPak_RawWrite },
+    { 0x80057294, (void*)GbPak_ReadId },
+    { 0x800572D8, (void*)GbPak_EnableCartRam },
+    { 0x80057318, (void*)GbPak_LatchClock },
+    { 0x800573C4, (void*)GbPak_ReadClockRegister },
+    { 0x80057450, (void*)GbPak_WriteClockRegister },
     { 0x800574E0, (void*)GbPak_ReadClock },
     { 0x80057640, (void*)GbPak_WriteClock },
     { 0x80057764, (void*)GbTower_SetPollMask },
     { 0x8005777C, (void*)GbPak_PollConnection },
-    { 0x80057908, (void*)func_80057908 },
-    { 0x80057944, (void*)func_80057944 },
-    { 0x80057970, (void*)func_80057970 },
-    { 0x800579D0, (void*)func_800579D0 },
-    { 0x800579E8, (void*)func_800579E8 },
+    { 0x80057908, (void*)GbPak_EnablePullShutdown },
+    { 0x80057944, (void*)GbPak_DisablePullShutdown },
+    { 0x80057970, (void*)GbPak_ClearPortState },
+    { 0x800579D0, (void*)GbSave_ReadU16LE },
+    { 0x800579E8, (void*)GbSave_WriteU16LittleEndian },
     { 0x800579FC, (void*)func_800579FC },
     { 0x80057A04, (void*)func_800579FC_padding },
     { 0x80057A0C, (void*)func_800579FC_padding2 },
     { 0x80057A14, (void*)func_800579FC_padding3 },
-    { 0x80057A1C, (void*)func_80057A1C },
+    { 0x80057A1C, (void*)GbSave_IsGoldSilver },
     { 0x80057A5C, (void*)func_80057A5C },
-    { 0x80057A80, (void*)func_80057A80 },
-    { 0x80057ACC, (void*)func_80057ACC },
-    { 0x80057BCC, (void*)func_80057BCC },
-    { 0x80057C74, (void*)func_80057C74 },
-    { 0x80057D74, (void*)func_80057D74 },
-    { 0x80057E08, (void*)func_80057E08 },
-    { 0x80057EB0, (void*)func_80057EB0 },
-    { 0x80057F58, (void*)func_80057F58 },
+    { 0x80057A80, (void*)GbSave_IsGen1Cartridge },
+    { 0x80057ACC, (void*)GbPak_VerifyWrite },
+    { 0x80057BCC, (void*)GbPak_WriteVerified },
+    { 0x80057C74, (void*)GbSave_IsNameTerminated },
+    { 0x80057D74, (void*)GbSave_IsGen1ChecksumValid },
+    { 0x80057E08, (void*)GbSave_IsGsChecksumValid },
+    { 0x80057EB0, (void*)GbSave_IsCrystalChecksumValid },
+    { 0x80057F58, (void*)GbSave_VerifyMainSaveChecksum },
     { 0x80057FE8, (void*)GbSave_ComputeChecksum },
     { 0x80058018, (void*)GbSave_ComputeChecksumRange },
     { 0x8005805C, (void*)GbSave_IdentifyFormat },
-    { 0x8005818C, (void*)func_8005818C },
+    { 0x8005818C, (void*)GbSave_ReadGen1MainSave },
     { 0x80058288, (void*)GbSave_ReadGoldSilverMainSave },
     { 0x80058614, (void*)GbSave_ReadCrystalMainSave },
-    { 0x800587BC, (void*)func_800587BC },
-    { 0x80058850, (void*)func_80058850 },
+    { 0x800587BC, (void*)GbSave_ReadMainSave },
+    { 0x80058850, (void*)GbSave_GetDecorationEventFlag },
     { 0x80058880, (void*)GbSave_ReadGiftDataAndSyncFlags },
     { 0x8005892C, (void*)GbSave_WriteGen1SaveBlock },
     { 0x800589A4, (void*)GbSave_WriteGoldSilverMainSave },
-    { 0x80058C6C, (void*)func_80058C6C },
-    { 0x80058D18, (void*)func_80058D18 },
-    { 0x80058D98, (void*)func_80058D98 },
+    { 0x80058C6C, (void*)GbSave_WriteCrystalMainSave },
+    { 0x80058D18, (void*)GbSave_WriteMainSave },
+    { 0x80058D98, (void*)GbSave_WriteMailAndGiftBlock },
     { 0x80058DD4, (void*)func_80058D98_padding },
     { 0x80058DDC, (void*)func_80058D98_padding2 },
-    { 0x80058DE4, (void*)func_80058DE4 },
-    { 0x80058E60, (void*)func_80058E60 },
-    { 0x80058F18, (void*)func_80058F18 },
-    { 0x80058FD0, (void*)func_80058FD0 },
-    { 0x80059050, (void*)func_80059050 },
-    { 0x800590CC, (void*)func_800590CC },
-    { 0x8005910C, (void*)func_8005910C },
-    { 0x8005914C, (void*)func_8005914C },
-    { 0x800591BC, (void*)func_800591BC },
-    { 0x80059234, (void*)func_80059234 },
-    { 0x80059274, (void*)func_80059274 },
-    { 0x800592B0, (void*)func_800592B0 },
+    { 0x80058DE4, (void*)GbSave_InvalidateGen1Checksum },
+    { 0x80058E60, (void*)GbSave_InvalidateGoldSilverChecksum },
+    { 0x80058F18, (void*)GbSave_InvalidateCrystalChecksum },
+    { 0x80058FD0, (void*)GbSave_InvalidateMainSaveChecksum },
+    { 0x80059050, (void*)GbSave_ReadGen1BoxBank },
+    { 0x800590CC, (void*)GbSave_ReadGen1BoxBanks },
+    { 0x8005910C, (void*)GbSave_ReadGen2BoxBanks },
+    { 0x8005914C, (void*)GbSave_ReadBoxBanks },
+    { 0x800591BC, (void*)GbSave_WriteGen1BoxBank },
+    { 0x80059234, (void*)GbSave_WriteGen1BoxBanks },
+    { 0x80059274, (void*)GbSave_WriteGen2BoxBanks },
+    { 0x800592B0, (void*)GbSave_WriteBoxBanks },
     { 0x80059320, (void*)GbSave_WriteRequestedBuffers },
-    { 0x80059468, (void*)func_80059468 },
-    { 0x80059488, (void*)func_80059488 },
-    { 0x80059578, (void*)func_80059578 },
-    { 0x80059670, (void*)func_80059670 },
-    { 0x800596D0, (void*)func_800596D0 },
-    { 0x8005989C, (void*)func_8005989C },
+    { 0x80059468, (void*)GbSave_CommitBoxes },
+    { 0x80059488, (void*)GbSave_ClearGen1Boxes },
+    { 0x80059578, (void*)GbSave_ClearGen2Boxes },
+    { 0x80059670, (void*)GbSave_ClearBoxBuffers },
+    { 0x800596D0, (void*)GbSave_OnBufferFreed },
+    { 0x8005989C, (void*)GbSave_ClassifySaveLocation },
     { 0x80059AE0, (void*)func_80059AE0 },
     { 0x80059B08, (void*)GbSave_LoadMainSave },
-    { 0x80059D00, (void*)func_80059D00 },
+    { 0x80059D00, (void*)GbSave_LoadMailAndGiftData },
     { 0x80059DC0, (void*)func_80059D00_padding },
     { 0x80059DC8, (void*)func_80059D00_padding2 },
-    { 0x80059DD0, (void*)func_80059DD0 },
+    { 0x80059DD0, (void*)GbSave_LoadBoxData },
     { 0x80059EF8, (void*)GbSave_LoadRequestedBuffers },
-    { 0x8005A014, (void*)func_8005A014 },
-    { 0x8005A034, (void*)func_8005A034 },
-    { 0x8005A054, (void*)func_8005A054 },
-    { 0x8005A074, (void*)func_8005A074 },
-    { 0x8005A094, (void*)func_8005A094 },
-    { 0x8005A0B4, (void*)func_8005A0B4 },
-    { 0x8005A0F4, (void*)func_8005A0F4 },
-    { 0x8005A134, (void*)func_8005A134 },
+    { 0x8005A014, (void*)GbSave_LoadMainSaveBuffer },
+    { 0x8005A034, (void*)GbSave_LoadMailAndGiftBlock },
+    { 0x8005A054, (void*)GbSave_LoadMainSaveAndBoxes },
+    { 0x8005A074, (void*)GbSave_LoadRequestedBuffersFlag08 },
+    { 0x8005A094, (void*)GbSave_LoadRequestedBuffersFlag10 },
+    { 0x8005A0B4, (void*)GbSave_LoadMainSaveAndBoxSpecies },
+    { 0x8005A0F4, (void*)GbSave_LoadAllAndBoxSpecies },
+    { 0x8005A134, (void*)GbSave_LoadAllBuffers },
     { 0x8005A174, (void*)GbSave_ResetPortCache },
     { 0x8005A228, (void*)GbTower_PollPortState },
     { 0x8005A364, (void*)GbTower_ValidatePortCartridge },
-    { 0x8005A468, (void*)func_8005A468 },
+    { 0x8005A468, (void*)GbSave_CollectGen1FeatureFlags },
     { 0x8005A5BC, (void*)func_8005A468_padding },
-    { 0x8005A5C4, (void*)func_8005A5C4 },
+    { 0x8005A5C4, (void*)GbSave_FlagEventMailItem },
     { 0x8005A60C, (void*)GbSave_CollectGsFeatureFlags },
     { 0x8005A8E4, (void*)func_8005A8E4 },
-    { 0x8005A8EC, (void*)func_8005A8EC },
+    { 0x8005A8EC, (void*)GbSave_AddCrystalKeyItemFlag },
     { 0x8005A92C, (void*)GbSave_ReadAuxiliaryStatus },
     { 0x8005A98C, (void*)GbSave_CollectCrystalFeatureFlags },
-    { 0x8005ACE8, (void*)func_8005ACE8 },
-    { 0x8005AD58, (void*)func_8005AD58 },
+    { 0x8005ACE8, (void*)GbSave_CollectFeatureFlags },
+    { 0x8005AD58, (void*)GbSave_LoadPortSave },
     { 0x8005ADD8, (void*)GbTower_StartPortSession },
-    { 0x8005AEA0, (void*)func_8005AEA0 },
-    { 0x8005AFF4, (void*)func_8005AFF4 },
-    { 0x8005B058, (void*)func_8005B058 },
-    { 0x8005B078, (void*)func_8005B078 },
-    { 0x8005B0B0, (void*)func_8005B0B0 },
-    { 0x8005B0E8, (void*)func_8005B0E8 },
-    { 0x8005B120, (void*)func_8005B120 },
-    { 0x8005B140, (void*)func_8005B140 },
+    { 0x8005AEA0, (void*)GbSave_ScanAllPorts },
+    { 0x8005AFF4, (void*)GbSave_SetGen1HasChangedBoxes },
+    { 0x8005B058, (void*)GbSave_CommitMainSave },
+    { 0x8005B078, (void*)GbSave_CommitMailAndGiftBlock },
+    { 0x8005B0B0, (void*)GbSave_CommitBufferFlag8 },
+    { 0x8005B0E8, (void*)GbSave_CommitBufferFlag16 },
+    { 0x8005B120, (void*)GbSave_CommitAll },
+    { 0x8005B140, (void*)GbSave_RequirePakValid },
     { 0x8005B190, (void*)GbSave_RequirePakPresent },
-    { 0x8005B1C4, (void*)func_8005B1C4 },
+    { 0x8005B1C4, (void*)GbSave_GetGen1BoxBuffer },
     { 0x8005B280, (void*)GbSave_GetGen2BoxBuffer },
-    { 0x8005B314, (void*)func_8005B314 },
+    { 0x8005B314, (void*)GbSave_ImportName },
     { 0x8005B378, (void*)GbSave_ReadGen1PartyPokemon },
     { 0x8005B4B8, (void*)GbSave_ReadGsPartyPokemon },
     { 0x8005B5D4, (void*)GbSave_ReadCrystalPartyPokemon },
-    { 0x8005B6F0, (void*)func_8005B6F0 },
+    { 0x8005B6F0, (void*)GbSave_ReadPartyPokemon },
     { 0x8005B778, (void*)GbSave_WriteGen1PartyPokemon },
-    { 0x8005B848, (void*)func_8005B848 },
-    { 0x8005B924, (void*)func_8005B924 },
-    { 0x8005BA00, (void*)func_8005BA00 },
+    { 0x8005B848, (void*)GbSave_WriteGsPartyPokemon },
+    { 0x8005B924, (void*)GbSave_WriteCrystalPartyPokemon },
+    { 0x8005BA00, (void*)GbSave_WritePartyPokemon },
     { 0x8005BA88, (void*)GbSave_ReadGen1BoxPokemon },
     { 0x8005BBD4, (void*)GbSave_ReadGen2BoxPokemon },
-    { 0x8005BCF0, (void*)func_8005BCF0 },
+    { 0x8005BCF0, (void*)GbSave_ReadBoxPokemon },
     { 0x8005BD4C, (void*)GbSave_WriteGen1BoxPokemon },
     { 0x8005BE08, (void*)GbSave_WriteGen2BoxPokemon },
-    { 0x8005BECC, (void*)func_8005BECC },
+    { 0x8005BECC, (void*)GbSave_WriteBoxPokemon },
     { 0x8005BF28, (void*)GbSave_GetGen1BoxCount },
-    { 0x8005BF78, (void*)func_8005BF78 },
+    { 0x8005BF78, (void*)GbSave_GetGen2BoxCount },
     { 0x8005BFA8, (void*)GbSave_GetBoxCount },
-    { 0x8005BFF0, (void*)func_8005BFF0 },
-    { 0x8005C028, (void*)func_8005C028 },
-    { 0x8005C060, (void*)func_8005C060 },
-    { 0x8005C0B0, (void*)func_8005C0B0 },
-    { 0x8005C12C, (void*)func_8005C12C },
-    { 0x8005C1AC, (void*)func_8005C1AC },
-    { 0x8005C22C, (void*)func_8005C22C },
+    { 0x8005BFF0, (void*)GbSave_SetGen1BoxCount },
+    { 0x8005C028, (void*)GbSave_SetGen2BoxCount },
+    { 0x8005C060, (void*)GbSave_SetBoxCount },
+    { 0x8005C0B0, (void*)GbSave_GetGen1ItemPair },
+    { 0x8005C12C, (void*)GbSave_GetGsItemPair },
+    { 0x8005C1AC, (void*)GbSave_GetCrystalItemPair },
+    { 0x8005C22C, (void*)GbSave_ReadPcItemEntry },
     { 0x8005C2B4, (void*)GbSave_SetGen1ItemPair },
-    { 0x8005C2FC, (void*)func_8005C2FC },
-    { 0x8005C348, (void*)func_8005C348 },
-    { 0x8005C394, (void*)func_8005C394 },
+    { 0x8005C2FC, (void*)GbSave_SetGsItemPair },
+    { 0x8005C348, (void*)GbSave_SetCrystalItemPair },
+    { 0x8005C394, (void*)GbSave_SetItemPair },
     { 0x8005C41C, (void*)GbSave_ClampInventoryPacket },
-    { 0x8005C52C, (void*)func_8005C52C },
-    { 0x8005C584, (void*)func_8005C584 },
-    { 0x8005C5CC, (void*)func_8005C5CC },
-    { 0x8005C614, (void*)func_8005C614 },
-    { 0x8005C694, (void*)func_8005C694 },
-    { 0x8005C6D8, (void*)func_8005C6D8 },
-    { 0x8005C714, (void*)func_8005C714 },
-    { 0x8005C750, (void*)func_8005C750 },
-    { 0x8005C7D0, (void*)func_8005C7D0 },
-    { 0x8005C880, (void*)func_8005C880 },
-    { 0x8005C8D8, (void*)func_8005C8D8 },
-    { 0x8005C988, (void*)func_8005C988 },
+    { 0x8005C52C, (void*)GbSave_ReadGen1Inventory },
+    { 0x8005C584, (void*)GbSave_ReadGsInventory },
+    { 0x8005C5CC, (void*)GbSave_ReadCrystalInventory },
+    { 0x8005C614, (void*)GbSave_ReadInventoryPacket },
+    { 0x8005C694, (void*)GbSave_WriteGen1Inventory },
+    { 0x8005C6D8, (void*)GbSave_WriteGsInventory },
+    { 0x8005C714, (void*)GbSave_WriteCrystalInventory },
+    { 0x8005C750, (void*)GbSave_WriteInventoryPacket },
+    { 0x8005C7D0, (void*)GbSave_ReadMailboxMail },
+    { 0x8005C880, (void*)GbSave_WriteMailboxMail },
+    { 0x8005C8D8, (void*)GbSave_ReadPartyMail },
+    { 0x8005C988, (void*)GbSave_WritePartyMail },
     { 0x8005C9E0, (void*)GbSave_IsRecordTypeAvailable },
     { 0x8005CAA4, (void*)GbSave_GetRecordCapacity },
-    { 0x8005CB38, (void*)func_8005CB38 },
+    { 0x8005CB38, (void*)GbSave_GetRecordListCount },
     { 0x8005CBA0, (void*)GbSave_GetRecordSize },
-    { 0x8005CC14, (void*)func_8005CC14 },
+    { 0x8005CC14, (void*)GbSave_GetGen1RecordCount },
     { 0x8005CCD8, (void*)GbSave_GetGsRecordCount },
     { 0x8005CDDC, (void*)GbSave_GetCrystalRecordCount },
-    { 0x8005CF20, (void*)func_8005CF20 },
-    { 0x8005CFE8, (void*)func_8005CFE8 },
-    { 0x8005D0B0, (void*)func_8005D0B0 },
+    { 0x8005CF20, (void*)GbSave_GetRecordCount },
+    { 0x8005CFE8, (void*)GbSave_TruncateGen1RecordCount },
+    { 0x8005D0B0, (void*)GbSave_TruncateGsRecordCount },
     { 0x8005D194, (void*)GbSave_TruncateCrystalRecordCount },
-    { 0x8005D2BC, (void*)func_8005D2BC },
-    { 0x8005D348, (void*)func_8005D348 },
-    { 0x8005D418, (void*)func_8005D418 },
+    { 0x8005D2BC, (void*)GbSave_TruncateRecordCount },
+    { 0x8005D348, (void*)GbSave_IncrementGen1RecordCount },
+    { 0x8005D418, (void*)GbSave_IncrementGsRecordCount },
     { 0x8005D4FC, (void*)GbSave_IncrementCrystalRecordCount },
-    { 0x8005D610, (void*)func_8005D610 },
+    { 0x8005D610, (void*)GbSave_IncrementRecordCount },
     { 0x8005D698, (void*)GbSave_ReadRecord },
     { 0x8005D778, (void*)GbSave_WriteRecord },
-    { 0x8005D8C0, (void*)func_8005D8C0 },
+    { 0x8005D8C0, (void*)GbSave_GetPresentPortMask },
     { 0x8005D8CC, (void*)func_8005D8CC },
     { 0x8005D8E8, (void*)GbSave_GetPortAvailability },
     { 0x8005D92C, (void*)func_8005D92C },
     { 0x8005D948, (void*)func_8005D948 },
-    { 0x8005D964, (void*)func_8005D964 },
-    { 0x8005D9E0, (void*)func_8005D9E0 },
-    { 0x8005DA1C, (void*)func_8005DA1C },
-    { 0x8005DAC8, (void*)func_8005DAC8 },
-    { 0x8005DB84, (void*)func_8005DB84 },
-    { 0x8005DC48, (void*)func_8005DC48 },
-    { 0x8005DD14, (void*)func_8005DD14 },
+    { 0x8005D964, (void*)GbSave_CacheTrainerInfo },
+    { 0x8005D9E0, (void*)GbSave_GetTrainerIdAndName },
+    { 0x8005DA1C, (void*)GbSave_GetTrainerId },
+    { 0x8005DAC8, (void*)GbSave_SetTrainerId },
+    { 0x8005DB84, (void*)GbSave_GetCurrentBoxNumber },
+    { 0x8005DC48, (void*)GbSave_GetPlayerName },
+    { 0x8005DD14, (void*)GbSave_SetPlayerName },
     { 0x8005DDD4, (void*)func_8005DDD4 },
     { 0x8005DDF8, (void*)func_8005DDF8 },
     { 0x8005DE1C, (void*)func_8005DE1C },
@@ -60375,148 +60613,148 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8005DF20, (void*)func_8005DF20 },
     { 0x8005DF48, (void*)func_8005DF48 },
     { 0x8005DF70, (void*)func_8005DF70 },
-    { 0x8005DF98, (void*)func_8005DF98 },
-    { 0x8005DFD4, (void*)func_8005DFD4 },
-    { 0x8005E03C, (void*)func_8005E03C },
-    { 0x8005E07C, (void*)func_8005E07C },
-    { 0x8005E0BC, (void*)func_8005E0BC },
+    { 0x8005DF98, (void*)GbSave_GetMysteryGiftItem },
+    { 0x8005DFD4, (void*)GbSave_SetMysteryGiftItem },
+    { 0x8005E03C, (void*)GbSave_GetMysteryGiftPartnerCount },
+    { 0x8005E07C, (void*)GbSave_SetMysteryGiftPartnerCount },
+    { 0x8005E0BC, (void*)GbSave_SetMysteryGiftPartnerId },
     { 0x8005E12C, (void*)GbSave_IsGiftTrainerUnrecorded },
-    { 0x8005E1F0, (void*)func_8005E1F0 },
-    { 0x8005E278, (void*)func_8005E278 },
-    { 0x8005E2BC, (void*)func_8005E2BC },
+    { 0x8005E1F0, (void*)GbSave_SetTrainerHouseEntry },
+    { 0x8005E278, (void*)GbSave_GetMysteryGiftTimer },
+    { 0x8005E2BC, (void*)GbSave_SetMysteryGiftTimer },
     { 0x8005E304, (void*)func_8005E304 },
-    { 0x8005E350, (void*)func_8005E350 },
+    { 0x8005E350, (void*)GbSave_MarkSpeciesInBitmap },
     { 0x8005E420, (void*)GbSave_BuildGen1SpeciesBitmap },
-    { 0x8005E524, (void*)func_8005E524 },
-    { 0x8005E5D8, (void*)func_8005E5D8 },
-    { 0x8005E648, (void*)func_8005E648 },
-    { 0x8005E6B8, (void*)func_8005E6B8 },
-    { 0x8005E728, (void*)func_8005E728 },
+    { 0x8005E524, (void*)GbSave_AddGen2BoxSpeciesToBitmap },
+    { 0x8005E5D8, (void*)GbSave_BuildGsSpeciesBitmap },
+    { 0x8005E648, (void*)GbSave_BuildCrystalSpeciesBitmap },
+    { 0x8005E6B8, (void*)GbSave_BuildSpeciesBitmap },
+    { 0x8005E728, (void*)GbSave_GetSpeciesProgressLevel },
     { 0x8005E8A0, (void*)GbSave_SetSeenOwnedBits },
     { 0x8005EB3C, (void*)GbSave_CountBitmapBits },
-    { 0x8005ECA4, (void*)func_8005ECA4 },
-    { 0x8005ED78, (void*)func_8005ED78 },
-    { 0x8005EE4C, (void*)func_8005EE4C },
-    { 0x8005EE88, (void*)func_8005EE88 },
+    { 0x8005ECA4, (void*)GbSave_CountSeenSpecies },
+    { 0x8005ED78, (void*)GbSave_CountOwnedSpecies },
+    { 0x8005EE4C, (void*)GbSave_CountSpeciesInPartyAndBoxes },
+    { 0x8005EE88, (void*)GbSave_GetBoxName },
     { 0x8005EF78, (void*)GbSave_WriteGen2BoxName },
-    { 0x8005F04C, (void*)func_8005F04C },
-    { 0x8005F0B8, (void*)func_8005F0B8 },
+    { 0x8005F04C, (void*)GbSave_ClearPortPakState },
+    { 0x8005F0B8, (void*)GbSave_ClearPortCartridgeState },
     { 0x8005F110, (void*)GbSave_ResetPortState },
     { 0x8005F190, (void*)GbSave_ReadRtcTime },
     { 0x8005F37C, (void*)GbSave_ReadRtcTimeWithSavedOffset },
-    { 0x8005F3B0, (void*)func_8005F3B0 },
+    { 0x8005F3B0, (void*)GbSave_ReadClock },
     { 0x8005F3E0, (void*)GbSave_WriteRtcTime },
     { 0x8005F5D4, (void*)GbSave_SetRelativeRtcTime },
-    { 0x8005F620, (void*)func_8005F620 },
-    { 0x8005F668, (void*)func_8005F668 },
-    { 0x8005F790, (void*)func_8005F790 },
-    { 0x8005F7B8, (void*)func_8005F7B8 },
-    { 0x8005F7E0, (void*)func_8005F7E0 },
+    { 0x8005F620, (void*)GbSave_WriteClock },
+    { 0x8005F668, (void*)GbSave_AccessGiftDecorationFlag },
+    { 0x8005F790, (void*)GbSave_TestGiftDecorationFlag },
+    { 0x8005F7B8, (void*)GbSave_MarkGiftDecorationReceived },
+    { 0x8005F7E0, (void*)GbSave_ClearGiftDecorationFlag },
     { 0x8005F808, (void*)GbSave_AccessEventFlag },
-    { 0x8005F9A4, (void*)func_8005F9A4 },
-    { 0x8005F9CC, (void*)func_8005F9CC },
-    { 0x8005F9F4, (void*)func_8005F9F4 },
+    { 0x8005F9A4, (void*)GbSave_TestEventFlag },
+    { 0x8005F9CC, (void*)GbSave_SetEventFlag },
+    { 0x8005F9F4, (void*)GbSave_ClearEventFlag },
     { 0x8005FA1C, (void*)GbSave_GetRoomDecorations },
     { 0x8005FAB4, (void*)GbSave_GetSavedMapX },
     { 0x8005FB40, (void*)GbSave_GetSavedMapY },
-    { 0x8005FBCC, (void*)func_8005FBCC },
+    { 0x8005FBCC, (void*)GbSave_SetPlayerPosition },
     { 0x8005FC7C, (void*)GbSave_SetRoomMapBlock },
     { 0x8005FD24, (void*)GbSave_GetRoomSpriteIds },
     { 0x8005FDB0, (void*)GbSave_SetMapObjectState },
     { 0x8005FE58, (void*)GbSave_GetMapActor },
     { 0x8005FF0C, (void*)GbSave_GetMapObject },
     { 0x8005FFB4, (void*)GbSave_GetRoomDecoration },
-    { 0x80060110, (void*)func_80060110 },
+    { 0x80060110, (void*)GbSave_GetFirstUnownSeen },
     { 0x800601A4, (void*)GbSave_GetUnownDexEntry },
-    { 0x80060250, (void*)func_80060250 },
+    { 0x80060250, (void*)GbSave_FormatCarrierCartridge },
     { 0x80060348, (void*)func_80060348 },
     { 0x80060358, (void*)func_80060358 },
-    { 0x80060368, (void*)func_80060368 },
-    { 0x80060538, (void*)func_80060538 },
-    { 0x800606D8, (void*)func_800606D8 },
+    { 0x80060368, (void*)GbSave_GetCoins },
+    { 0x80060538, (void*)GbSave_SetCoins },
+    { 0x800606D8, (void*)GbSave_GetEmptyText },
     { 0x800606E8, (void*)func_800606E8 },
     { 0x800606F4, (void*)func_800606F4 },
     { 0x8006072C, (void*)GbSave_RepairCrystalEggTrainerNames },
     { 0x8006092C, (void*)GbSave_GetGen2HeaderFlag80 },
-    { 0x800609D0, (void*)func_800609D0 },
-    { 0x80060A4C, (void*)func_80060A4C },
+    { 0x800609D0, (void*)GbText_SelectDefaultCharTable },
+    { 0x80060A4C, (void*)GbData_ReadU16BE },
     { 0x80060A64, (void*)GbData_ReadU24BE },
-    { 0x80060A84, (void*)func_80060A84 },
+    { 0x80060A84, (void*)GbData_WriteU16BE },
     { 0x80060A94, (void*)GbData_WriteU24BE },
-    { 0x80060AAC, (void*)func_80060AAC },
+    { 0x80060AAC, (void*)GbText_DecodeChar },
     { 0x80060AC8, (void*)GbText_DecodeCharForMode },
-    { 0x80060B28, (void*)func_80060B28 },
+    { 0x80060B28, (void*)GbText_EncodeChar },
     { 0x80060B74, (void*)GbText_EncodeCharForMode },
-    { 0x80060C08, (void*)func_80060C08 },
+    { 0x80060C08, (void*)GbText_DecodeString },
     { 0x80060C50, (void*)func_80060C50 },
-    { 0x80060C98, (void*)func_80060C98 },
-    { 0x80060D1C, (void*)func_80060D1C },
-    { 0x80060D70, (void*)func_80060D70 },
-    { 0x80060DDC, (void*)func_80060DDC },
-    { 0x80060E48, (void*)func_80060E48 },
-    { 0x80060E88, (void*)func_80060E88 },
-    { 0x80060EC8, (void*)func_80060EC8 },
-    { 0x80060EF8, (void*)func_80060EF8 },
-    { 0x80060F38, (void*)func_80060F38 },
+    { 0x80060C98, (void*)GbText_Decode },
+    { 0x80060D1C, (void*)GbText_DecodeTrainerName },
+    { 0x80060D70, (void*)GbText_EncodeString },
+    { 0x80060DDC, (void*)GbText_EncodeTrainerName },
+    { 0x80060E48, (void*)GbText_DecodeName },
+    { 0x80060E88, (void*)GbText_DecodeTrainerName10 },
+    { 0x80060EC8, (void*)GbText_EncodeName },
+    { 0x80060EF8, (void*)GbText_DecodeName8 },
+    { 0x80060F38, (void*)GbText_EncodeBoxName },
     { 0x80060F68, (void*)func_80060F68 },
-    { 0x80060F88, (void*)func_80060F88 },
-    { 0x80060F90, (void*)func_80060F90 },
-    { 0x80060F98, (void*)func_80060F98 },
-    { 0x80060FF8, (void*)func_80060FF8 },
-    { 0x80061124, (void*)func_80061124 },
-    { 0x80061248, (void*)func_80061248 },
-    { 0x800612B8, (void*)func_800612B8 },
-    { 0x8006136C, (void*)func_8006136C },
-    { 0x800613F8, (void*)func_800613F8 },
-    { 0x800614EC, (void*)func_800614EC },
-    { 0x800615D0, (void*)func_800615D0 },
-    { 0x8006162C, (void*)func_8006162C },
-    { 0x800616BC, (void*)func_800616BC },
+    { 0x80060F88, (void*)GbData_GetDefaultFriendship },
+    { 0x80060F90, (void*)GbData_GetDefaultPokerus },
+    { 0x80060F98, (void*)GbData_ConvertCatchRateToItem },
+    { 0x80060FF8, (void*)GbMon_UnpackGen1Box },
+    { 0x80061124, (void*)GbMon_UnpackGen2Box },
+    { 0x80061248, (void*)Pokemon_UnpackSaveRecord },
+    { 0x800612B8, (void*)GbMon_UnpackGen1Party },
+    { 0x8006136C, (void*)GbMon_UnpackGen2Party },
+    { 0x800613F8, (void*)GbMon_PackGen1Box },
+    { 0x800614EC, (void*)GbMon_PackGen2Box },
+    { 0x800615D0, (void*)Pokemon_PackSaveRecord },
+    { 0x8006162C, (void*)GbMon_PackGen1Party },
+    { 0x800616BC, (void*)GbData_WriteGen2PartyMon },
     { 0x8006175C, (void*)StatExpSqrt },
     { 0x8006179C, (void*)Pokemon_GetDVForStat },
     { 0x8006183C, (void*)Pokemon_CalculateStat },
     { 0x80061940, (void*)Pokemon_ClampCurrentStat },
-    { 0x800619E8, (void*)func_800619E8 },
+    { 0x800619E8, (void*)Pokemon_RecalcStats },
     { 0x80061ADC, (void*)Pokemon_StatExpForTarget },
-    { 0x80061B88, (void*)func_80061B88 },
+    { 0x80061B88, (void*)Pokemon_ExpForLevel },
     { 0x80061D8C, (void*)Pokemon_LevelFromExpWithHint },
     { 0x80061ED0, (void*)Pokemon_LevelFromExp },
-    { 0x80061F44, (void*)func_80061F44 },
+    { 0x80061F44, (void*)Pokemon_HealFully },
     { 0x80061FAC, (void*)GbSave_PlayerIdentityMatches },
     { 0x80061FD0, (void*)func_80061FD0 },
     { 0x80061FE0, (void*)Species_ToInternalIndex },
-    { 0x80062008, (void*)func_80062008 },
-    { 0x80062030, (void*)func_80062030 },
-    { 0x80062054, (void*)func_80062054 },
-    { 0x800620E8, (void*)func_800620E8 },
-    { 0x8006218C, (void*)func_8006218C },
+    { 0x80062008, (void*)Species_FromInternalIndex },
+    { 0x80062030, (void*)GbData_ValidateSpeciesId },
+    { 0x80062054, (void*)Deck_InitializeSaveBackend },
+    { 0x800620E8, (void*)Deck_InitializeBoxBackend },
+    { 0x8006218C, (void*)Deck_Open },
     { 0x80062238, (void*)Deck_OpenAndSetName },
-    { 0x8006229C, (void*)func_8006229C },
-    { 0x80062304, (void*)func_80062304 },
-    { 0x8006236C, (void*)func_8006236C },
+    { 0x8006229C, (void*)Deck_CloseAndInvalidate },
+    { 0x80062304, (void*)Deck_Close },
+    { 0x8006236C, (void*)Deck_SetCursor },
     { 0x80062390, (void*)Deck_ReadEntries },
     { 0x8006249C, (void*)Deck_WriteEntries },
-    { 0x800625E0, (void*)func_800625E0 },
+    { 0x800625E0, (void*)Text_CopySpeciesName },
     { 0x80062614, (void*)GbMail_ImportRecord },
-    { 0x8006276C, (void*)func_8006276C },
+    { 0x8006276C, (void*)GbMail_ExportRecord },
     { 0x800627F0, (void*)func_800627F0 },
     { 0x800627FC, (void*)func_800627FC },
     { 0x80062808, (void*)Pokemon_ValidateSpeciesForGbPort },
     { 0x80062884, (void*)Pokemon_ValidateMovesForGbPort },
-    { 0x80062978, (void*)func_80062978 },
-    { 0x80062BD4, (void*)func_80062BD4 },
+    { 0x80062978, (void*)Pokemon_FixLevelAndStats },
+    { 0x80062BD4, (void*)Pokemon_SanitizeImported },
     { 0x80062C18, (void*)func_80062C18 },
-    { 0x80062C24, (void*)func_80062C24 },
-    { 0x80062C30, (void*)func_80062C30 },
-    { 0x80062CE0, (void*)func_80062CE0 },
-    { 0x80062D20, (void*)func_80062D20 },
-    { 0x80062D5C, (void*)func_80062D5C },
-    { 0x80062D98, (void*)func_80062D98 },
-    { 0x80062DD4, (void*)func_80062DD4 },
-    { 0x80062E10, (void*)func_80062E10 },
+    { 0x80062C24, (void*)GbText_IsValid },
+    { 0x80062C30, (void*)GbMail_SetNationalityForLanguage },
+    { 0x80062CE0, (void*)Move_GetName },
+    { 0x80062D20, (void*)Move_GetEffect },
+    { 0x80062D5C, (void*)Move_GetPower },
+    { 0x80062D98, (void*)Move_GetType },
+    { 0x80062DD4, (void*)Move_GetAccuracy },
+    { 0x80062E10, (void*)Move_GetBasePp },
     { 0x80062E4C, (void*)func_80062E4C },
-    { 0x80062EB0, (void*)func_80062EB0 },
-    { 0x80062F2C, (void*)func_80062F2C },
+    { 0x80062EB0, (void*)Move_GetMaxPp },
+    { 0x80062F2C, (void*)Move_GetEffectChance },
     { 0x80062F68, (void*)func_80062F68 },
     { 0x80062F98, (void*)func_80062F98 },
     { 0x80063014, (void*)func_80063014 },
@@ -60524,213 +60762,213 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800630C0, (void*)func_800630C0 },
     { 0x800630F0, (void*)Type_IdToChartIndex },
     { 0x800631B4, (void*)Type_ChartIndexToId },
-    { 0x80063270, (void*)func_80063270 },
-    { 0x800632CC, (void*)func_800632CC },
-    { 0x80063454, (void*)func_80063454 },
+    { 0x80063270, (void*)Type_GetName },
+    { 0x800632CC, (void*)Type_ApplyEffectiveness },
+    { 0x80063454, (void*)Type_GetEffectiveness },
     { 0x80063550, (void*)func_80063550 },
-    { 0x800635E0, (void*)func_800635E0 },
-    { 0x80063620, (void*)func_80063620 },
-    { 0x80063660, (void*)func_80063660 },
-    { 0x80063690, (void*)func_80063690 },
-    { 0x800636C0, (void*)func_800636C0 },
-    { 0x80063754, (void*)func_80063754 },
+    { 0x800635E0, (void*)Item_GetName },
+    { 0x80063620, (void*)Item_GetGen1Name },
+    { 0x80063660, (void*)Item_GetEffect },
+    { 0x80063690, (void*)Item_GetEffectParam },
+    { 0x800636C0, (void*)Item_BoostsType },
+    { 0x80063754, (void*)Item_IsMail },
     { 0x8006378C, (void*)func_8006378C },
-    { 0x800637C0, (void*)func_800637C0 },
-    { 0x80063804, (void*)func_80063804 },
+    { 0x800637C0, (void*)Pokemon_GetJohtoDexNumber },
+    { 0x80063804, (void*)Pokemon_GetSpeciesByJohtoDexNumber },
     { 0x80063838, (void*)Pokemon_GetBaseStat },
-    { 0x8006397C, (void*)func_8006397C },
-    { 0x800639C0, (void*)func_800639C0 },
-    { 0x80063A04, (void*)func_80063A04 },
-    { 0x80063A48, (void*)func_80063A48 },
+    { 0x8006397C, (void*)Pokemon_GetType1 },
+    { 0x800639C0, (void*)Pokemon_GetType2 },
+    { 0x80063A04, (void*)Pokemon_GetGrowthRate },
+    { 0x80063A48, (void*)Pokemon_GetEggGroups },
     { 0x80063A8C, (void*)Pokemon_FindEvolutionMethod },
-    { 0x80063B7C, (void*)func_80063B7C },
-    { 0x80063BB8, (void*)func_80063BB8 },
-    { 0x80063BF4, (void*)func_80063BF4 },
-    { 0x80063C90, (void*)func_80063C90 },
-    { 0x80063CC4, (void*)func_80063CC4 },
+    { 0x80063B7C, (void*)Pokemon_GetPreEvolution },
+    { 0x80063BB8, (void*)Pokemon_GetEvolutions },
+    { 0x80063BF4, (void*)Pokemon_CanLearnGen2Machine },
+    { 0x80063C90, (void*)Pokemon_CanLearnGen2MachineMove },
+    { 0x80063CC4, (void*)Pokemon_CheckGen1MachineTable },
     { 0x80063D54, (void*)Pokemon_CanLearnGen1Machine },
     { 0x80063EE4, (void*)func_80063EE4 },
-    { 0x80063F18, (void*)func_80063F18 },
-    { 0x80063F4C, (void*)func_80063F4C },
-    { 0x80064070, (void*)func_80064070 },
-    { 0x800640B4, (void*)func_800640B4 },
+    { 0x80063F18, (void*)Pokemon_CanLearnMoveByGen1Machine },
+    { 0x80063F4C, (void*)Pokemon_FindLevelUpMoveLevel },
+    { 0x80064070, (void*)Pokemon_CanLearnByLevelAnyVersion },
+    { 0x800640B4, (void*)Pokemon_CanLearnByLevelGoldSilver },
     { 0x800640F8, (void*)Pokemon_GetMoveLearnLevelForVersion },
     { 0x800641CC, (void*)Pokemon_IsSmeargleMoveAllowed },
     { 0x80064248, (void*)func_80064248 },
-    { 0x800643CC, (void*)func_800643CC },
-    { 0x80064404, (void*)func_80064404 },
-    { 0x8006443C, (void*)func_8006443C },
+    { 0x800643CC, (void*)Pokemon_IsMoveLegal },
+    { 0x80064404, (void*)Pokemon_IsMoveLegalGoldSilver },
+    { 0x8006443C, (void*)Pokemon_IsMoveLegalAnyVersion },
     { 0x80064474, (void*)func_80064474 },
-    { 0x80064520, (void*)func_80064520 },
-    { 0x8006456C, (void*)func_8006456C },
-    { 0x80064590, (void*)func_80064590 },
-    { 0x8006461C, (void*)func_8006461C },
+    { 0x80064520, (void*)Unown_GetLetter },
+    { 0x8006456C, (void*)Pokemon_IsShinyDvs },
+    { 0x80064590, (void*)HpBar_GetColorClass },
+    { 0x8006461C, (void*)Pokemon_GetPokerusState },
     { 0x80064650, (void*)func_80064650 },
-    { 0x800646C8, (void*)func_800646C8 },
-    { 0x80064700, (void*)func_80064700 },
+    { 0x800646C8, (void*)Pokemon_GetStatusText },
+    { 0x80064700, (void*)Unown_GetDisplaySpecies },
     { 0x80064728, (void*)Pokemon_GetDisplaySpecies },
-    { 0x800647C8, (void*)func_800647C8 },
-    { 0x80064800, (void*)func_80064800 },
-    { 0x8006483C, (void*)func_8006483C },
+    { 0x800647C8, (void*)Pokemon_GetSpeciesName },
+    { 0x80064800, (void*)Pokemon_GetLearnset },
+    { 0x8006483C, (void*)Pokemon_GetEggHatchCategory },
     { 0x800648A0, (void*)func_800648A0 },
     { 0x800648B8, (void*)func_800648B8 },
     { 0x80064940, (void*)func_80064940 },
     { 0x80064980, (void*)func_80064980 },
-    { 0x800649E0, (void*)func_800649E0 },
-    { 0x80064A10, (void*)func_80064A10 },
-    { 0x80064A7C, (void*)func_80064A7C },
-    { 0x80064AC8, (void*)func_80064AC8 },
-    { 0x80064B84, (void*)func_80064B84 },
-    { 0x80064C20, (void*)func_80064C20 },
-    { 0x80064C88, (void*)func_80064C88 },
-    { 0x80064C94, (void*)func_80064C94 },
+    { 0x800649E0, (void*)RoomDecor_ClearSpriteList },
+    { 0x80064A10, (void*)RoomDecor_AddSprite },
+    { 0x80064A7C, (void*)RoomDecor_GetSpriteTileOffset },
+    { 0x80064AC8, (void*)RoomDecor_SortSpritesByClass },
+    { 0x80064B84, (void*)RoomDecor_AssignSpriteTileOffsets },
+    { 0x80064C20, (void*)Game_CheckRomSignature },
+    { 0x80064C88, (void*)GbSave_GetActivePort },
+    { 0x80064C94, (void*)GbSave_SetActivePort },
     { 0x80064CB8, (void*)func_80064CB8 },
     { 0x80064CC4, (void*)func_80064CC4 },
     { 0x80064CD0, (void*)func_80064CD0 },
     { 0x80064CDC, (void*)func_80064CDC },
     { 0x80064CE8, (void*)Fragment_LoadAndCall },
-    { 0x80064D28, (void*)func_80064D28 },
+    { 0x80064D28, (void*)Game_ReadInputs },
     { 0x80064D58, (void*)Game_ShutdownAndLoadFragment },
     { 0x80064DF4, (void*)func_80064DF4 },
     { 0x80064DFC, (void*)Game_SetState },
     { 0x80064E2C, (void*)Game_GetState },
-    { 0x80064E38, (void*)func_80064E38 },
+    { 0x80064E38, (void*)Game_GetPreviousState },
     { 0x80064E44, (void*)Game_State11_Options },
     { 0x80064ED0, (void*)Game_ThreadInit },
-    { 0x80064F54, (void*)func_80064F54 },
+    { 0x80064F54, (void*)Game_InitSavesOnce },
     { 0x80064FB0, (void*)Game_Thread },
     { 0x80065210, (void*)func_80065210 },
-    { 0x80065220, (void*)func_80065220 },
-    { 0x800657B0, (void*)func_800657B0 },
-    { 0x80065814, (void*)func_80065814 },
-    { 0x80065974, (void*)func_80065974 },
-    { 0x80065A18, (void*)func_80065A18 },
+    { 0x80065220, (void*)Title_RunSceneCommand },
+    { 0x800657B0, (void*)Game_RunTitleScreen },
+    { 0x80065814, (void*)Title_RunDemoBattle },
+    { 0x80065974, (void*)Title_RunAttractDemo },
+    { 0x80065A18, (void*)Game_State01_TitleLoop },
     { 0x80065B20, (void*)Game_State17_Boot },
     { 0x80065BB0, (void*)Game_State02_Run },
-    { 0x80065D90, (void*)func_80065D90 },
-    { 0x80065D9C, (void*)func_80065D9C },
-    { 0x80065F50, (void*)func_80065F50 },
-    { 0x800661F0, (void*)func_800661F0 },
-    { 0x800666F0, (void*)func_800666F0 },
+    { 0x80065D90, (void*)StadiumSelect_SetLastDestination },
+    { 0x80065D9C, (void*)Game_State03_StadiumSelect },
+    { 0x80065F50, (void*)Game_State04_GbTower },
+    { 0x800661F0, (void*)Game_State06_Academy },
+    { 0x800666F0, (void*)Game_State07_MyRoom },
     { 0x800668C0, (void*)Game_State12_Nop },
     { 0x800668D0, (void*)func_800668D0 },
     { 0x80066924, (void*)func_80066924 },
     { 0x8006694C, (void*)func_8006694C },
-    { 0x800669C4, (void*)func_800669C4 },
-    { 0x80066D24, (void*)func_80066D24 },
-    { 0x80067300, (void*)func_80067300 },
-    { 0x80067454, (void*)func_80067454 },
-    { 0x800675A0, (void*)func_800675A0 },
-    { 0x800675F8, (void*)func_800675F8 },
+    { 0x800669C4, (void*)Stadium_RunCupSelect },
+    { 0x80066D24, (void*)Game_State08_Stadium },
+    { 0x80067300, (void*)GymLeaderCastle_RunClearScene },
+    { 0x80067454, (void*)MoveRelearner_InitPartySelection },
+    { 0x800675A0, (void*)MoveRelearner_BuildSceneArgs },
+    { 0x800675F8, (void*)GymLeaderCastle_RunMoveRelearner },
     { 0x80067800, (void*)func_80067800 },
     { 0x800678CC, (void*)func_800678CC },
     { 0x80067930, (void*)func_80067930 },
     { 0x80067AE0, (void*)func_80067AE0 },
     { 0x80067B48, (void*)func_80067B48 },
-    { 0x80067B8C, (void*)func_80067B8C },
+    { 0x80067B8C, (void*)Game_State09_GymLeaderCastle },
     { 0x80068390, (void*)func_80068390 },
     { 0x80068464, (void*)func_80068464 },
-    { 0x800684F0, (void*)func_800684F0 },
+    { 0x800684F0, (void*)Game_State13_EventBattle },
     { 0x80068A50, (void*)func_80068A50 },
     { 0x80068AB0, (void*)func_80068AB0 },
     { 0x80068B78, (void*)func_80068B78 },
-    { 0x80068CBC, (void*)func_80068CBC },
-    { 0x80068E14, (void*)func_80068E14 },
-    { 0x80069370, (void*)func_80069370 },
-    { 0x80069750, (void*)func_80069750 },
-    { 0x800697B8, (void*)func_800697B8 },
-    { 0x80069868, (void*)func_80069868 },
-    { 0x80069900, (void*)func_80069900 },
+    { 0x80068CBC, (void*)FreeBattle_RunRules },
+    { 0x80068E14, (void*)Game_State16_FreeBattle },
+    { 0x80069370, (void*)Game_State14_BattleNow },
+    { 0x80069750, (void*)Game_CheckBootCodeForState },
+    { 0x800697B8, (void*)Game_RunEnding },
+    { 0x80069868, (void*)Game_RunPrizeAward },
+    { 0x80069900, (void*)Game_State15_Run },
     { 0x80069E10, (void*)func_80069E10 },
     { 0x80069E18, (void*)func_80069E10_padding },
     { 0x80069E20, (void*)func_80069E10_padding2 },
     { 0x80069E28, (void*)func_80069E10_padding3 },
     { 0x80069E30, (void*)func_80069E10_padding4 },
     { 0x80069E38, (void*)Game_State18_Run },
-    { 0x80069E80, (void*)func_80069E80 },
+    { 0x80069E80, (void*)MysteryGift_Run },
     { 0x80069F20, (void*)func_80069F20 },
     { 0x8006A13C, (void*)BattleScene_ResetParticipantModelFlags },
     { 0x8006A160, (void*)func_8006A160 },
-    { 0x8006A180, (void*)func_8006A180 },
+    { 0x8006A180, (void*)BattleSetup_ResetTeamEntry },
     { 0x8006A1FC, (void*)func_8006A1FC },
-    { 0x8006A278, (void*)func_8006A278 },
+    { 0x8006A278, (void*)BattleSetup_CreateEventBattleBlock },
     { 0x8006A2EC, (void*)func_8006A2EC },
     { 0x8006A2F8, (void*)func_8006A2F8 },
     { 0x8006A328, (void*)func_8006A328 },
-    { 0x8006A35C, (void*)func_8006A35C },
-    { 0x8006A388, (void*)func_8006A388 },
-    { 0x8006A3B8, (void*)func_8006A3B8 },
-    { 0x8006A3E0, (void*)func_8006A3E0 },
-    { 0x8006A400, (void*)func_8006A400 },
-    { 0x8006A424, (void*)func_8006A424 },
-    { 0x8006A444, (void*)func_8006A444 },
-    { 0x8006A48C, (void*)func_8006A48C },
-    { 0x8006A4AC, (void*)func_8006A4AC },
+    { 0x8006A35C, (void*)BattleSetup_TestFlags },
+    { 0x8006A388, (void*)BattleSetup_IsRound2 },
+    { 0x8006A3B8, (void*)BattleSetup_SetModeCode },
+    { 0x8006A3E0, (void*)BattleSetup_GetModeCode },
+    { 0x8006A400, (void*)BattleSetup_SetRoom },
+    { 0x8006A424, (void*)BattleSetup_GetRoom },
+    { 0x8006A444, (void*)BattleSetup_SetRules },
+    { 0x8006A48C, (void*)BattleSetup_GetRules },
+    { 0x8006A4AC, (void*)BattleSetup_SetCustomRules },
     { 0x8006A51C, (void*)func_8006A51C },
     { 0x8006A5AC, (void*)func_8006A5AC },
-    { 0x8006A600, (void*)func_8006A600 },
-    { 0x8006A73C, (void*)func_8006A73C },
+    { 0x8006A600, (void*)BattleSetup_GetRulesForRoom },
+    { 0x8006A73C, (void*)BattleSetup_GetTrainerSetForRoom },
     { 0x8006AB68, (void*)func_8006AB68 },
-    { 0x8006AB8C, (void*)func_8006AB8C },
+    { 0x8006AB8C, (void*)BattleSetup_SetTrainerSet },
     { 0x8006ABD8, (void*)func_8006ABD8 },
     { 0x8006AC28, (void*)func_8006AC28 },
-    { 0x8006AC4C, (void*)func_8006AC4C },
-    { 0x8006AC70, (void*)func_8006AC70 },
-    { 0x8006AC90, (void*)func_8006AC90 },
-    { 0x8006ACCC, (void*)func_8006ACCC },
-    { 0x8006ACF0, (void*)func_8006ACF0 },
-    { 0x8006AD10, (void*)func_8006AD10 },
-    { 0x8006AE90, (void*)func_8006AE90 },
-    { 0x8006AEB4, (void*)func_8006AEB4 },
-    { 0x8006AED4, (void*)func_8006AED4 },
+    { 0x8006AC4C, (void*)BattleSetup_SetBattleIndex },
+    { 0x8006AC70, (void*)BattleSetup_GetBattleIndex },
+    { 0x8006AC90, (void*)BattleSetup_IsFinalBattle },
+    { 0x8006ACCC, (void*)BattleSetup_SetBattleCount },
+    { 0x8006ACF0, (void*)BattleSetup_GetBattleCount },
+    { 0x8006AD10, (void*)BattleSetup_GetStageForRoom },
+    { 0x8006AE90, (void*)BattleSetup_SetStage },
+    { 0x8006AEB4, (void*)BattleSetup_GetStage },
+    { 0x8006AED4, (void*)BattleSetup_SetSideComHeader },
     { 0x8006AF28, (void*)func_8006AF28 },
     { 0x8006AF84, (void*)func_8006AF84 },
-    { 0x8006AF94, (void*)func_8006AF94 },
-    { 0x8006AFB4, (void*)func_8006AFB4 },
+    { 0x8006AF94, (void*)BattleSetup_GetTrainerSet },
+    { 0x8006AFB4, (void*)BattleSetup_IsAcademyTrainerSet },
     { 0x8006AFE4, (void*)func_8006AFE4 },
     { 0x8006B07C, (void*)func_8006B07C },
-    { 0x8006B0B8, (void*)func_8006B0B8 },
-    { 0x8006B428, (void*)func_8006B428 },
+    { 0x8006B0B8, (void*)BattleSetup_ApplyPrepTeams },
+    { 0x8006B428, (void*)BattleSetup_LoadTeamEntrySides },
     { 0x8006B790, (void*)func_8006B790 },
     { 0x8006B7B4, (void*)func_8006B7B4 },
     { 0x8006B7D8, (void*)func_8006B7D8 },
-    { 0x8006B7FC, (void*)func_8006B7FC },
-    { 0x8006B854, (void*)func_8006B854 },
-    { 0x8006B928, (void*)func_8006B928 },
+    { 0x8006B7FC, (void*)BattleSetup_GetModeForTeamGroup },
+    { 0x8006B854, (void*)BattleSetup_GetTeamGroupForMode },
+    { 0x8006B928, (void*)BattleSetup_BuildTeamEntryArgs },
     { 0x8006BA74, (void*)func_8006BA74 },
-    { 0x8006BAC4, (void*)func_8006BAC4 },
-    { 0x8006BF78, (void*)func_8006BF78 },
+    { 0x8006BAC4, (void*)BattleSetup_BuildOrderSelectArgs },
+    { 0x8006BF78, (void*)BattleSetup_BuildPrepArgs },
     { 0x8006C58C, (void*)func_8006C58C },
     { 0x8006C5AC, (void*)func_8006C5AC },
     { 0x8006C644, (void*)func_8006C644 },
-    { 0x8006C664, (void*)func_8006C664 },
-    { 0x8006C714, (void*)func_8006C714 },
-    { 0x8006C9C0, (void*)func_8006C9C0 },
-    { 0x8006C9F4, (void*)func_8006C9F4 },
+    { 0x8006C664, (void*)BattleSetup_BuildBattleArgs },
+    { 0x8006C714, (void*)BattleSetup_CreateDemoSceneArgs },
+    { 0x8006C9C0, (void*)BattleSetup_FreeDemoSceneArgs },
+    { 0x8006C9F4, (void*)BattleSetup_AllocEventBattleSides },
     { 0x8006CA34, (void*)func_8006CA34 },
-    { 0x8006CA54, (void*)func_8006CA54 },
+    { 0x8006CA54, (void*)BattleSetup_CreateCupSelectArgs },
     { 0x8006CAC0, (void*)func_8006CAC0 },
-    { 0x8006CAE0, (void*)func_8006CAE0 },
+    { 0x8006CAE0, (void*)BattleSetup_CreateGymLeaderCastleArgs },
     { 0x8006CB80, (void*)func_8006CB80 },
-    { 0x8006CBA0, (void*)func_8006CBA0 },
-    { 0x8006CBB8, (void*)func_8006CBB8 },
+    { 0x8006CBA0, (void*)BattleSetup_IsLastBattleIndex },
+    { 0x8006CBB8, (void*)BattleSetup_GetCastleRegion },
     { 0x8006CBFC, (void*)func_8006CBFC },
     { 0x8006CC0C, (void*)func_8006CC0C },
-    { 0x8006CC18, (void*)func_8006CC18 },
-    { 0x8006CDA0, (void*)func_8006CDA0 },
-    { 0x8006CEE8, (void*)func_8006CEE8 },
-    { 0x8006CF70, (void*)func_8006CF70 },
-    { 0x8006D068, (void*)func_8006D068 },
-    { 0x8006D1A0, (void*)func_8006D1A0 },
+    { 0x8006CC18, (void*)BattleSetup_SaveSuspendData },
+    { 0x8006CDA0, (void*)BattleSetup_RestoreSuspendData },
+    { 0x8006CEE8, (void*)BattleSetup_GetModeNameTextId },
+    { 0x8006CF70, (void*)BattleSetup_GetRoomNameTextId },
+    { 0x8006D068, (void*)BattleSetup_FormatSuspendLabel },
+    { 0x8006D1A0, (void*)FlagGroup_GetHalfwordPtr },
     { 0x8006D240, (void*)func_8006D240 },
     { 0x8006D268, (void*)func_8006D268 },
-    { 0x8006D2C0, (void*)func_8006D2C0 },
+    { 0x8006D2C0, (void*)FrameCounter_Update },
     { 0x8006D424, (void*)func_8006D424 },
     { 0x8006D430, (void*)func_8006D430 },
     { 0x8006D438, (void*)func_8006D438 },
-    { 0x8006D440, (void*)func_8006D440 },
+    { 0x8006D440, (void*)Game_State05_Run },
     { 0x8006DACC, (void*)Game_State19_Run },
-    { 0x8006DC50, (void*)func_8006DC50 },
+    { 0x8006DC50, (void*)Model_GetAnimVertexOffset },
     { 0x8006DC78, (void*)func_8006DC78 },
     { 0x8006DC94, (void*)Math_FAbs },
     { 0x8006DCB8, (void*)func_8006DCB8 },
@@ -60739,117 +60977,117 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8006DCD0, (void*)Model_GetVertexClass },
     { 0x8006DDB0, (void*)Model_GetVertexThreshold },
     { 0x8006DDE8, (void*)func_8006DDE8 },
-    { 0x8006DE08, (void*)func_8006DE08 },
+    { 0x8006DE08, (void*)Model_GetVertexBlendWeightIndex },
     { 0x8006DE34, (void*)func_8006DE34 },
     { 0x8006DE54, (void*)func_8006DE54 },
-    { 0x8006DE74, (void*)func_8006DE74 },
+    { 0x8006DE74, (void*)Model_GetVertexMatrixIndex },
     { 0x8006DE94, (void*)func_8006DE94 },
-    { 0x8006DE9C, (void*)func_8006DE9C },
-    { 0x8006DEBC, (void*)func_8006DEBC },
-    { 0x8006E1C8, (void*)func_8006E1C8 },
-    { 0x8006E2D0, (void*)func_8006E2D0 },
-    { 0x8006E2F8, (void*)func_8006E2F8 },
-    { 0x8006E7DC, (void*)func_8006E7DC },
-    { 0x8006E858, (void*)func_8006E858 },
-    { 0x8006E944, (void*)func_8006E944 },
-    { 0x8006EA18, (void*)func_8006EA18 },
+    { 0x8006DE9C, (void*)Model_GetVertexHeightMode },
+    { 0x8006DEBC, (void*)Model_BuildVertexRuntimeData },
+    { 0x8006E1C8, (void*)Model_Initialize },
+    { 0x8006E2D0, (void*)Model_RebuildVertexData },
+    { 0x8006E2F8, (void*)Model_ComputeVertexNormals },
+    { 0x8006E7DC, (void*)Model_TransformVertexPosition },
+    { 0x8006E858, (void*)Model_BlendVertexPosition },
+    { 0x8006E944, (void*)Model_AccumulateVertexOffset },
+    { 0x8006EA18, (void*)Model_InitializeVertexPositions },
     { 0x8006EB14, (void*)Model_CopyPositionBuffer },
     { 0x8006EB4C, (void*)func_8006EB14_padding },
-    { 0x8006EB54, (void*)func_8006EB54 },
-    { 0x8006ED10, (void*)func_8006ED10 },
-    { 0x8006EF04, (void*)func_8006EF04 },
-    { 0x8006EFF0, (void*)func_8006EFF0 },
-    { 0x8006F0A8, (void*)func_8006F0A8 },
-    { 0x8006F23C, (void*)func_8006F23C },
-    { 0x8006F438, (void*)func_8006F438 },
-    { 0x8006F548, (void*)func_8006F548 },
-    { 0x8006F658, (void*)func_8006F658 },
+    { 0x8006EB54, (void*)Model_UpdateAnchoredVertexPositions },
+    { 0x8006ED10, (void*)Model_UpdateAnchoredVertexPositionsWeighted },
+    { 0x8006EF04, (void*)Model_GetVertexBaseDistance },
+    { 0x8006EFF0, (void*)Model_ApplyLinkSpring },
+    { 0x8006F0A8, (void*)Model_ApplyLinkSpringWithOffset },
+    { 0x8006F23C, (void*)Model_BuildTransformCommands },
+    { 0x8006F438, (void*)Model_ApplyVertexLinks },
+    { 0x8006F548, (void*)Model_ApplyVertexLinksWithOffset },
+    { 0x8006F658, (void*)Model_OffsetVertexHeights },
     { 0x8006F720, (void*)Model_OffsetVertexHeightsByClass },
-    { 0x8006F83C, (void*)func_8006F83C },
-    { 0x8006F9B0, (void*)func_8006F9B0 },
-    { 0x8006FBC4, (void*)func_8006FBC4 },
-    { 0x8006FF80, (void*)func_8006FF80 },
+    { 0x8006F83C, (void*)Model_OffsetVertexHeightsByClassXYZ },
+    { 0x8006F9B0, (void*)Model_ApplyVertexOffsets },
+    { 0x8006FBC4, (void*)Model_UpdateVertexPositions },
+    { 0x8006FF80, (void*)Model_WriteVtxBuffer },
     { 0x8007065C, (void*)Model_Draw },
     { 0x80070720, (void*)ModelRenderer_GetObjectType },
-    { 0x8007074C, (void*)func_8007074C },
-    { 0x800707D0, (void*)func_800707D0 },
+    { 0x8007074C, (void*)ModelRenderer_ResetModelState },
+    { 0x800707D0, (void*)ModelRenderer_AdvanceFrame },
     { 0x80070860, (void*)func_80070860 },
-    { 0x8007087C, (void*)func_8007087C },
-    { 0x80070974, (void*)func_80070974 },
-    { 0x80070A4C, (void*)func_80070A4C },
+    { 0x8007087C, (void*)ModelRenderer_UpdateModel },
+    { 0x80070974, (void*)ModelRenderer_Draw },
+    { 0x80070A4C, (void*)ModelRenderer_SetupSlotColors },
     { 0x80070B7C, (void*)Math_AbsF32 },
     { 0x80070BA4, (void*)Vec3f_CrossProductComponents },
-    { 0x80070C14, (void*)func_80070C14 },
-    { 0x80070C68, (void*)func_80070C68 },
-    { 0x80070DEC, (void*)func_80070DEC },
-    { 0x80070F30, (void*)func_80070F30 },
-    { 0x80070FDC, (void*)func_80070FDC },
-    { 0x80071068, (void*)func_80071068 },
+    { 0x80070C14, (void*)Math_NormalizeXYZ },
+    { 0x80070C68, (void*)Mtx_BuildTranslatedDirectionRotation },
+    { 0x80070DEC, (void*)MtxF_TransposeRotation },
+    { 0x80070F30, (void*)MtxF_GetScale },
+    { 0x80070FDC, (void*)Model_StripMatrixRotation },
+    { 0x80071068, (void*)Model_ApplyCameraBillboard },
     { 0x800710A8, (void*)Gfx_SetCombineMode },
     { 0x800711A8, (void*)func_800711A8 },
     { 0x800711B0, (void*)func_800711B0 },
     { 0x800711B8, (void*)func_800711B8 },
     { 0x800711EC, (void*)func_800711EC },
-    { 0x80071210, (void*)func_80071210 },
-    { 0x80071230, (void*)func_80071230 },
-    { 0x80071250, (void*)func_80071250 },
+    { 0x80071210, (void*)Rules_AllowsDuplicateSpecies },
+    { 0x80071230, (void*)Rules_AllowsDuplicateItems },
+    { 0x80071250, (void*)Rules_IsChallengeCup },
     { 0x8007126C, (void*)func_8007126C },
     { 0x800712DC, (void*)func_800712DC },
     { 0x8007131C, (void*)func_8007131C },
     { 0x800714E8, (void*)func_800714E8 },
-    { 0x80071890, (void*)func_80071890 },
-    { 0x800718B8, (void*)func_800718B8 },
+    { 0x80071890, (void*)Rules_IsLevelSumWithinLimit },
+    { 0x800718B8, (void*)BattleRules_GetPreset },
     { 0x800718E4, (void*)func_800718E4 },
     { 0x80071914, (void*)func_80071914 },
-    { 0x80071940, (void*)func_80071940 },
+    { 0x80071940, (void*)ModelLibrary_InitLoadTable },
     { 0x80071984, (void*)func_80071984 },
     { 0x80071A40, (void*)func_80071A40 },
     { 0x80071AA0, (void*)func_80071AA0 },
     { 0x80071ADC, (void*)func_80071ADC },
     { 0x80071B20, (void*)func_80071B20 },
     { 0x80071B58, (void*)func_80071B58 },
-    { 0x80071BB8, (void*)func_80071BB8 },
-    { 0x80071CA0, (void*)func_80071CA0 },
-    { 0x80071CD0, (void*)func_80071CD0 },
+    { 0x80071BB8, (void*)Party_FromPresetRoster },
+    { 0x80071CA0, (void*)Math_Modf },
+    { 0x80071CD0, (void*)BitArray_Test },
     { 0x80071D14, (void*)func_80071D14 },
     { 0x80071D98, (void*)func_80071D98 },
     { 0x80071DD8, (void*)func_80071DD8 },
-    { 0x80071E48, (void*)func_80071E48 },
+    { 0x80071E48, (void*)Pokemon_FromPresetRecord },
     { 0x80072030, (void*)Minigame_ProcessPlayerEvents },
     { 0x80072070, (void*)Minigame_UpdateControllerState },
-    { 0x800720A8, (void*)func_800720A8 },
+    { 0x800720A8, (void*)Minigame_ResetRecord },
     { 0x8007214C, (void*)Minigame_SetPlayerMask },
     { 0x8007216C, (void*)Minigame_ResetPlayerSubstate },
-    { 0x80072184, (void*)func_80072184 },
+    { 0x80072184, (void*)Minigame_InitSessionState },
     { 0x800721D8, (void*)Minigame_SetModeDefaults },
     { 0x800721EC, (void*)Minigame_MapControllerButtons },
-    { 0x80072264, (void*)func_80072264 },
+    { 0x80072264, (void*)Minigame_SetupTiebreakerQuizConfig },
     { 0x800723C4, (void*)Minigame_UpdatePlayerCounters },
     { 0x800723FC, (void*)func_800723FC },
-    { 0x80072650, (void*)func_80072650 },
+    { 0x80072650, (void*)Minigame_SetupQuizConfig },
     { 0x80072738, (void*)func_80072738_padding },
     { 0x80072740, (void*)Minigame_ProcessInput },
     { 0x80072774, (void*)Minigame_ResetControllerPoll },
     { 0x800727A4, (void*)Minigame_ResetRoundPlayers },
-    { 0x800727D4, (void*)func_800727D4 },
+    { 0x800727D4, (void*)Game_State10_MiniGames },
     { 0x80073080, (void*)func_80073080 },
     { 0x800730BC, (void*)func_800730BC },
     { 0x80073208, (void*)func_80073208 },
     { 0x80073394, (void*)func_80073394 },
-    { 0x80073420, (void*)func_80073420 },
-    { 0x80073450, (void*)func_80073450 },
-    { 0x80073480, (void*)func_80073480 },
+    { 0x80073420, (void*)Species_GetByNameRank },
+    { 0x80073450, (void*)Species_GetNameRank },
+    { 0x80073480, (void*)NameOrder_SpeciesAtRankWithoutEgg },
     { 0x800734CC, (void*)func_800734CC },
-    { 0x80073510, (void*)func_80073510 },
-    { 0x80073540, (void*)func_80073540 },
-    { 0x80073570, (void*)func_80073570 },
-    { 0x800735A0, (void*)func_800735A0 },
-    { 0x800735D0, (void*)func_800735D0 },
-    { 0x80073600, (void*)func_80073600 },
+    { 0x80073510, (void*)Move_GetByNameRank },
+    { 0x80073540, (void*)Move_GetNameRank },
+    { 0x80073570, (void*)Item_GetByNameRank },
+    { 0x800735A0, (void*)Item_GetNameRank },
+    { 0x800735D0, (void*)Item_GetByAlternateRank },
+    { 0x80073600, (void*)Item_GetAlternateRank },
     { 0x80073630, (void*)func_80073600_padding },
-    { 0x80073638, (void*)func_80073638 },
-    { 0x80073828, (void*)func_80073828 },
-    { 0x800739EC, (void*)func_800739EC },
+    { 0x80073638, (void*)Text_BuildSortKey },
+    { 0x80073828, (void*)Text_CompareNamesForSort },
+    { 0x800739EC, (void*)Text_EucToShiftJis },
     { 0x80073EC0, (void*)guScale },
     { 0x800755E0, (void*)guScaleF },
     { 0x80076010, (void*)osFlashSectorErase },
@@ -61908,258 +62146,258 @@ const LiftFunc gLiftFuncs[] = {
     { 0x82102D10, (void*)func_82102D10 },
     { 0x82102D34, (void*)func_82102D34 },
     { 0x82102DB8, (void*)func_82102DB8 },
-    { 0x82200020, (void*)func_82200020 },
-    { 0x822000F0, (void*)func_822000F0 },
-    { 0x82200184, (void*)func_82200184 },
-    { 0x82200374, (void*)func_82200374 },
-    { 0x822003EC, (void*)func_822003EC },
-    { 0x82200600, (void*)func_82200600 },
-    { 0x82200694, (void*)func_82200694 },
-    { 0x822006CC, (void*)func_822006CC },
-    { 0x822007D8, (void*)func_822007D8 },
-    { 0x82200918, (void*)func_82200918 },
-    { 0x82200C3C, (void*)func_82200C3C },
-    { 0x82200C60, (void*)func_82200C60 },
-    { 0x82200CB4, (void*)func_82200CB4 },
-    { 0x82200CEC, (void*)func_82200CEC },
-    { 0x82200D28, (void*)func_82200D28 },
-    { 0x82200D8C, (void*)func_82200D8C },
-    { 0x82200E04, (void*)func_82200E04 },
-    { 0x822011AC, (void*)func_822011AC },
-    { 0x82201460, (void*)func_82201460 },
-    { 0x822014D8, (void*)func_822014D8 },
-    { 0x822014FC, (void*)func_822014FC },
-    { 0x82201518, (void*)func_82201518 },
-    { 0x8220158C, (void*)func_8220158C },
-    { 0x822015B4, (void*)func_822015B4 },
-    { 0x822016C8, (void*)Fragment17_ResetAnimationEntries },
-    { 0x822017B0, (void*)func_822017B0 },
-    { 0x82201834, (void*)func_82201834 },
-    { 0x82201960, (void*)func_82201960 },
-    { 0x82201AE0, (void*)func_82201AE0 },
-    { 0x82201B70, (void*)func_82201B70 },
-    { 0x82201C14, (void*)func_82201C14 },
-    { 0x82201C70, (void*)func_82201C70 },
-    { 0x82201D08, (void*)func_82201D08 },
-    { 0x82201D30, (void*)func_82201D30 },
-    { 0x82201EB4, (void*)func_82201EB4 },
-    { 0x82201FBC, (void*)func_82201FBC },
-    { 0x822023D8, (void*)func_822023D8 },
-    { 0x82202534, (void*)func_82202534 },
-    { 0x82202628, (void*)func_82202628 },
-    { 0x8220268C, (void*)func_8220268C },
-    { 0x82202718, (void*)func_82202718 },
-    { 0x82202A84, (void*)func_82202A84 },
-    { 0x82202B80, (void*)func_82202B80 },
-    { 0x82202BE4, (void*)func_82202BE4 },
-    { 0x82202E0C, (void*)func_82202E0C },
-    { 0x82202FC8, (void*)func_82202FC8 },
-    { 0x822030BC, (void*)func_822030BC },
-    { 0x822031D0, (void*)func_822031D0 },
-    { 0x82203210, (void*)func_82203210 },
-    { 0x8220336C, (void*)func_8220336C },
-    { 0x822033BC, (void*)func_822033BC },
-    { 0x822037E4, (void*)func_822037E4 },
-    { 0x822039C8, (void*)func_822039C8 },
-    { 0x82203A84, (void*)func_82203A84 },
-    { 0x82203A98, (void*)func_82203A98 },
-    { 0x82203B3C, (void*)func_82203B3C },
-    { 0x82203B98, (void*)func_82203B98 },
-    { 0x82203BD8, (void*)func_82203BD8 },
-    { 0x82203E40, (void*)func_82203E40 },
-    { 0x82203E70, (void*)func_82203E70 },
-    { 0x8220402C, (void*)func_8220402C },
-    { 0x822040A0, (void*)func_822040A0 },
-    { 0x82204148, (void*)func_82204148 },
-    { 0x82204430, (void*)func_82204430 },
-    { 0x82204444, (void*)func_82204444 },
-    { 0x82204488, (void*)func_82204488 },
-    { 0x82204494, (void*)func_82204494 },
-    { 0x82204744, (void*)func_82204744 },
-    { 0x82204780, (void*)func_82204780 },
-    { 0x822047BC, (void*)func_822047BC },
-    { 0x82204804, (void*)func_82204804 },
-    { 0x8220510C, (void*)func_8220510C },
-    { 0x822056C0, (void*)func_822056C0 },
-    { 0x82205A14, (void*)func_82205A14 },
-    { 0x82205A48, (void*)func_82205A48 },
-    { 0x82205A8C, (void*)func_82205A8C },
-    { 0x82205B00, (void*)Fragment17_OptionColorCallback },
-    { 0x82205C14, (void*)func_82205C14 },
-    { 0x82205CE8, (void*)func_82205CE8 },
-    { 0x82205D78, (void*)func_82205D78 },
-    { 0x82205E04, (void*)func_82205E04 },
-    { 0x82205F2C, (void*)func_82205F2C },
-    { 0x82206124, (void*)func_82206124 },
-    { 0x822061A8, (void*)func_822061A8 },
-    { 0x82206304, (void*)func_82206304 },
-    { 0x82206400, (void*)func_82206400 },
-    { 0x822064DC, (void*)func_822064DC },
-    { 0x822067C4, (void*)func_822067C4 },
-    { 0x82206804, (void*)func_82206804 },
-    { 0x82206854, (void*)func_82206854 },
-    { 0x822068E0, (void*)Fragment17_InitFadeState },
-    { 0x82206950, (void*)func_82206950 },
-    { 0x822069A4, (void*)func_822069A4 },
-    { 0x82206A2C, (void*)func_82206A2C },
-    { 0x82206B64, (void*)func_82206B64 },
-    { 0x82206BA4, (void*)func_82206BA4 },
-    { 0x82206EB8, (void*)func_82206EB8 },
-    { 0x82206FBC, (void*)func_82206FBC },
-    { 0x822071E8, (void*)func_822071E8 },
-    { 0x822072D0, (void*)func_822072D0 },
-    { 0x82207414, (void*)func_82207414 },
-    { 0x822075D0, (void*)func_822075D0 },
-    { 0x82207714, (void*)func_82207714 },
-    { 0x8220792C, (void*)func_8220792C },
-    { 0x822083C4, (void*)func_822083C4 },
-    { 0x82208518, (void*)func_82208518 },
-    { 0x822085EC, (void*)func_822085EC },
-    { 0x82208678, (void*)func_82208678 },
-    { 0x822088FC, (void*)func_822088FC },
-    { 0x82208954, (void*)func_82208954 },
-    { 0x822089C0, (void*)func_822089C0 },
-    { 0x82208A1C, (void*)func_82208A1C },
-    { 0x82208DCC, (void*)func_82208DCC },
-    { 0x82208EB0, (void*)func_82208EB0 },
-    { 0x82209000, (void*)func_82209000 },
-    { 0x822091E0, (void*)func_822091E0 },
-    { 0x822091F0, (void*)func_822091F0 },
-    { 0x82209360, (void*)func_82209360 },
-    { 0x822094C4, (void*)func_822094C4 },
-    { 0x8220980C, (void*)func_8220980C },
-    { 0x82209974, (void*)func_82209974 },
-    { 0x82209BA4, (void*)func_82209BA4 },
-    { 0x82209E90, (void*)func_82209E90 },
-    { 0x82209EA8, (void*)func_82209EA8 },
-    { 0x82209F50, (void*)func_82209F50 },
-    { 0x8220A098, (void*)func_8220A098 },
-    { 0x8220A154, (void*)func_8220A154 },
-    { 0x8220A1C4, (void*)func_8220A1C4 },
-    { 0x8220A5BC, (void*)func_8220A5BC },
-    { 0x8220A608, (void*)func_8220A608 },
-    { 0x8220AA08, (void*)func_8220AA08 },
-    { 0x8220AA54, (void*)func_8220AA54 },
-    { 0x8220AC38, (void*)func_8220AC38 },
-    { 0x8220AC64, (void*)func_8220AC64 },
-    { 0x8220ACF4, (void*)func_8220ACF4 },
-    { 0x8220AD04, (void*)func_8220AD04 },
-    { 0x8220AD10, (void*)func_8220AD10 },
-    { 0x8220AD1C, (void*)func_8220AD1C },
-    { 0x8220AD38, (void*)func_8220AD38 },
-    { 0x8220AD70, (void*)func_8220AD70 },
-    { 0x8220ADA8, (void*)func_8220ADA8 },
-    { 0x8220ADE0, (void*)func_8220ADE0 },
-    { 0x8220AE10, (void*)func_8220AE10 },
-    { 0x8220AE30, (void*)func_8220AE30 },
-    { 0x8220B248, (void*)func_8220B248 },
-    { 0x8220B478, (void*)func_8220B478 },
-    { 0x8220B770, (void*)func_8220B770 },
-    { 0x8220B7A0, (void*)func_8220B7A0 },
-    { 0x8220B850, (void*)func_8220B850 },
-    { 0x8220B900, (void*)func_8220B900 },
-    { 0x8220B930, (void*)func_8220B930 },
-    { 0x8220B984, (void*)func_8220B984 },
-    { 0x8220BC40, (void*)func_8220BC40 },
-    { 0x8220BC7C, (void*)func_8220BC7C },
-    { 0x8220BD00, (void*)func_8220BD00 },
-    { 0x8220BD90, (void*)func_8220BD90 },
-    { 0x8220BDAC, (void*)func_8220BDAC },
-    { 0x8220BE84, (void*)func_8220BE84 },
-    { 0x8220BE94, (void*)func_8220BE94 },
-    { 0x8220BF68, (void*)func_8220BF68 },
-    { 0x8220C030, (void*)func_8220C030 },
-    { 0x8220C08C, (void*)func_8220C08C },
-    { 0x8220C1C4, (void*)func_8220C1C4 },
-    { 0x8220C340, (void*)func_8220C340 },
-    { 0x8220C42C, (void*)func_8220C42C },
-    { 0x8220C470, (void*)func_8220C470 },
-    { 0x8220C6C4, (void*)func_8220C6C4 },
-    { 0x8220CB34, (void*)func_8220CB34 },
-    { 0x8220CE10, (void*)func_8220CE10 },
-    { 0x8220CF9C, (void*)func_8220CF9C },
-    { 0x8220D3C4, (void*)func_8220D3C4 },
-    { 0x8220D560, (void*)func_8220D560 },
-    { 0x8220D630, (void*)func_8220D630 },
-    { 0x8220D670, (void*)func_8220D670 },
-    { 0x8220D67C, (void*)func_8220D67C },
-    { 0x8220D6AC, (void*)func_8220D6AC },
-    { 0x82300020, (void*)func_82300020 },
-    { 0x8230009C, (void*)func_8230009C },
-    { 0x823000E8, (void*)func_823000E8 },
-    { 0x823000F8, (void*)func_823000F8 },
-    { 0x8230010C, (void*)func_8230010C },
-    { 0x82300368, (void*)func_82300368 },
-    { 0x823003B4, (void*)func_823003B4 },
-    { 0x823008CC, (void*)func_823008CC },
-    { 0x8230099C, (void*)func_8230099C },
-    { 0x82300A78, (void*)func_82300A78 },
-    { 0x82300AB4, (void*)func_82300AB4 },
-    { 0x82300AD4, (void*)func_82300AD4 },
-    { 0x82300AF8, (void*)func_82300AF8 },
-    { 0x82300F00, (void*)func_82300F00 },
-    { 0x82300F1C, (void*)func_82300F1C },
-    { 0x82300F34, (void*)func_82300F34 },
-    { 0x82300F4C, (void*)func_82300F4C },
-    { 0x82300F6C, (void*)func_82300F6C },
-    { 0x82301088, (void*)func_82301088 },
-    { 0x823010B0, (void*)func_823010B0 },
-    { 0x823010EC, (void*)func_823010EC },
-    { 0x82301140, (void*)func_82301140 },
-    { 0x8230125C, (void*)func_8230125C },
-    { 0x82301428, (void*)func_82301428 },
-    { 0x82301434, (void*)func_82301434 },
-    { 0x82301494, (void*)func_82301494 },
-    { 0x823014EC, (void*)func_823014EC },
-    { 0x823015B0, (void*)func_823015B0 },
-    { 0x82301638, (void*)func_82301638 },
-    { 0x823016B4, (void*)func_823016B4 },
-    { 0x82301814, (void*)func_82301814 },
-    { 0x82301964, (void*)func_82301964 },
-    { 0x823019F4, (void*)func_823019F4 },
-    { 0x82301B2C, (void*)func_82301B2C },
-    { 0x82301C80, (void*)func_82301C80 },
-    { 0x82301D78, (void*)func_82301D78 },
-    { 0x82301DA0, (void*)func_82301DA0 },
-    { 0x82301EF0, (void*)func_82301EF0 },
-    { 0x823020EC, (void*)func_823020EC },
-    { 0x82302258, (void*)func_82302258 },
-    { 0x82302320, (void*)func_82302320 },
-    { 0x82302B44, (void*)func_82302B44 },
-    { 0x82302B8C, (void*)func_82302B8C },
-    { 0x82302D2C, (void*)func_82302D2C },
-    { 0x82303038, (void*)func_82303038 },
-    { 0x823030A4, (void*)func_823030A4 },
-    { 0x823030C4, (void*)func_823030C4 },
-    { 0x82303308, (void*)func_82303308 },
-    { 0x82303488, (void*)func_82303488 },
-    { 0x82303508, (void*)func_82303508 },
-    { 0x8230362C, (void*)func_8230362C },
-    { 0x82303A04, (void*)func_82303A04 },
-    { 0x82303B5C, (void*)func_82303B5C },
-    { 0x82303B94, (void*)func_82303B94 },
-    { 0x82303D60, (void*)func_82303D60 },
-    { 0x82303D84, (void*)func_82303D84 },
-    { 0x82303E14, (void*)func_82303E14 },
-    { 0x82304260, (void*)func_82304260 },
-    { 0x823043D8, (void*)func_823043D8 },
-    { 0x82304520, (void*)func_82304520 },
-    { 0x82304608, (void*)func_82304608 },
-    { 0x823049A8, (void*)func_823049A8 },
-    { 0x82304C88, (void*)func_82304C88 },
-    { 0x82304F5C, (void*)func_82304F5C },
-    { 0x823052FC, (void*)func_823052FC },
-    { 0x823053A8, (void*)func_823053A8 },
-    { 0x823055DC, (void*)func_823055DC },
-    { 0x8230570C, (void*)func_8230570C },
-    { 0x8230583C, (void*)func_8230583C },
-    { 0x82305914, (void*)func_82305914 },
-    { 0x82305988, (void*)func_82305988 },
-    { 0x823059D4, (void*)func_823059D4 },
-    { 0x823059F0, (void*)func_823059F0 },
-    { 0x82305A0C, (void*)func_82305A0C },
-    { 0x82305A28, (void*)func_82305A28 },
-    { 0x82305A4C, (void*)func_82305A4C },
+    { 0x82200020, (void*)AreaSelect_MaikoSlideNodeCb },
+    { 0x822000F0, (void*)AreaSelect_MaikoFaceAnimNodeCb },
+    { 0x82200184, (void*)AreaSelect_InitContext },
+    { 0x82200374, (void*)AreaSelect_GetExitCode },
+    { 0x822003EC, (void*)AreaSelect_Main },
+    { 0x82200600, (void*)AreaSelect_GetGen1GlowColor },
+    { 0x82200694, (void*)AreaSelect_FindFreeGbParticleSlot },
+    { 0x822006CC, (void*)AreaSelect_InitGbParticle },
+    { 0x822007D8, (void*)AreaSelect_UpdateGbParticles },
+    { 0x82200918, (void*)AreaSelect_DrawGbParticles },
+    { 0x82200C3C, (void*)AreaSelect_ClearGbParticles },
+    { 0x82200C60, (void*)AreaSelect_AreGbParticlesFinished },
+    { 0x82200CB4, (void*)AreaSelect_InitGbGlowSystem },
+    { 0x82200CEC, (void*)AreaSelect_IsGen1GameId },
+    { 0x82200D28, (void*)AreaSelect_StartGbIdleGlow },
+    { 0x82200D8C, (void*)AreaSelect_StartGbBurstGlow },
+    { 0x82200E04, (void*)AreaSelect_UpdateGbGlow },
+    { 0x822011AC, (void*)AreaSelect_DrawGbGlowHalo },
+    { 0x82201460, (void*)AreaSelect_DrawGbGlowEffect },
+    { 0x822014D8, (void*)AreaSelect_ResetBgClipRect },
+    { 0x822014FC, (void*)AreaSelect_SetBgClipRect },
+    { 0x82201518, (void*)AreaSelect_GetGbPortStatus },
+    { 0x8220158C, (void*)AreaSelect_IsGbPortVisible },
+    { 0x822015B4, (void*)AreaSelect_ScanGbPorts },
+    { 0x822016C8, (void*)AreaSelect_ResetPortAnims },
+    { 0x822017B0, (void*)AreaSelect_UpdatePortAnimIdle },
+    { 0x82201834, (void*)AreaSelect_StartCartArcAnim },
+    { 0x82201960, (void*)AreaSelect_UpdateCartArcAnim },
+    { 0x82201AE0, (void*)AreaSelect_UpdatePortAnimBob },
+    { 0x82201B70, (void*)AreaSelect_UpdateAllPortAnims },
+    { 0x82201C14, (void*)AreaSelect_AreAllPortAnimsDone },
+    { 0x82201C70, (void*)AreaSelect_InitWindowMorph },
+    { 0x82201D08, (void*)AreaSelect_StartWindowMorph },
+    { 0x82201D30, (void*)AreaSelect_UpdateWindowMorph },
+    { 0x82201EB4, (void*)AreaSelect_N64ConsoleNodeCb },
+    { 0x82201FBC, (void*)AreaSelect_DrawControllerCord },
+    { 0x822023D8, (void*)AreaSelect_ControllerNodeCb },
+    { 0x82202534, (void*)AreaSelect_ControllerShadowNodeCb },
+    { 0x82202628, (void*)AreaSelect_GetLeftCartSpriteIdx },
+    { 0x8220268C, (void*)AreaSelect_GetCartSpriteIdx },
+    { 0x82202718, (void*)AreaSelect_GbCartridgeNodeCb },
+    { 0x82202A84, (void*)AreaSelect_ControllerPlugNodeCb },
+    { 0x82202B80, (void*)AreaSelect_AButtonPromptNodeCb },
+    { 0x82202BE4, (void*)AreaSelect_MessageWindowNodeCb },
+    { 0x82202E0C, (void*)AreaSelect_MessageTextNodeCb },
+    { 0x82202FC8, (void*)AreaSelect_TrainerNameNodeCb },
+    { 0x822030BC, (void*)AreaSelect_TrainerIdNodeCb },
+    { 0x822031D0, (void*)AreaSelect_PortErrorNodeCb },
+    { 0x82203210, (void*)AreaSelect_Gen1WarpLabelNodeCb },
+    { 0x8220336C, (void*)AreaSelect_SetFontGroupYellowEnv },
+    { 0x822033BC, (void*)AreaSelect_InitGbCheckScreen },
+    { 0x822037E4, (void*)AreaSelect_DrawPortErrorTexts },
+    { 0x822039C8, (void*)AreaSelect_DrawGbCheckFrame },
+    { 0x82203A84, (void*)AreaSelect_InitGbCheckIntro },
+    { 0x82203A98, (void*)AreaSelect_UpdateGbCheckIntro },
+    { 0x82203B3C, (void*)AreaSelect_PollGbCheckInput },
+    { 0x82203B98, (void*)AreaSelect_StartGbCheckExit },
+    { 0x82203BD8, (void*)AreaSelect_UpdateGbCheckExit },
+    { 0x82203E40, (void*)AreaSelect_StartGbCheckCancel },
+    { 0x82203E70, (void*)AreaSelect_StepGbCheckState },
+    { 0x8220402C, (void*)AreaSelect_RunGbCheckLoop },
+    { 0x822040A0, (void*)AreaSelect_InitMessageWindowAnim },
+    { 0x82204148, (void*)AreaSelect_UpdateMessageWindowAnim },
+    { 0x82204430, (void*)AreaSelect_SetMessageWindowAnimMode },
+    { 0x82204444, (void*)AreaSelect_DrawMessageAndSubmenu },
+    { 0x82204488, (void*)AreaSelect_ResetMobileFlashState },
+    { 0x82204494, (void*)AreaSelect_UpdateMobileFlash },
+    { 0x82204744, (void*)AreaSelect_StartMobileFlash },
+    { 0x82204780, (void*)AreaSelect_CalcStripHeight },
+    { 0x822047BC, (void*)AreaSelect_DivCeil },
+    { 0x82204804, (void*)AreaSelect_RenderGateTexture },
+    { 0x8220510C, (void*)AreaSelect_DrawGatePortal },
+    { 0x822056C0, (void*)AreaSelect_DrawGateShutter },
+    { 0x82205A14, (void*)AreaSelect_TitleTextNodeCb },
+    { 0x82205A48, (void*)AreaSelect_RoundToggleIconNodeCb },
+    { 0x82205A8C, (void*)AreaSelect_RoundToggleTextNodeCb },
+    { 0x82205B00, (void*)AreaSelect_OptionTextColorCb },
+    { 0x82205C14, (void*)AreaSelect_MessageWindowSlideCb },
+    { 0x82205CE8, (void*)AreaSelect_MessageWindowPanelCb },
+    { 0x82205D78, (void*)AreaSelect_MessageTextCb },
+    { 0x82205E04, (void*)AreaSelect_OptionPanelColorCb },
+    { 0x82205F2C, (void*)AreaSelect_GateNodeCb },
+    { 0x82206124, (void*)AreaSelect_SubmenuPageNodeCb },
+    { 0x822061A8, (void*)AreaSelect_PlayerModeTextNodeCb },
+    { 0x82206304, (void*)AreaSelect_DifficultyTextNodeCb },
+    { 0x82206400, (void*)AreaSelect_PlayerModeIconNodeCb },
+    { 0x822064DC, (void*)AreaSelect_DifficultyIconNodeCb },
+    { 0x822067C4, (void*)AreaSelect_MobileIconNodeCb },
+    { 0x82206804, (void*)AreaSelect_MobileFlashNodeCb },
+    { 0x82206854, (void*)AreaSelect_InitSceneState },
+    { 0x822068E0, (void*)AreaSelect_InitFadeState },
+    { 0x82206950, (void*)AreaSelect_StepBackdropFade },
+    { 0x822069A4, (void*)AreaSelect_DrawBackdropFadeOverlay },
+    { 0x82206A2C, (void*)AreaSelect_DrawBackdrop },
+    { 0x82206B64, (void*)AreaSelect_CalcTextureStripHeight },
+    { 0x82206BA4, (void*)AreaSelect_DrawStrippedTextureQuad },
+    { 0x82206EB8, (void*)AreaSelect_SlowkingPartGeoCb },
+    { 0x82206FBC, (void*)AreaSelect_SlowkingPartDrawCb },
+    { 0x822071E8, (void*)AreaSelect_MarillPartGeoCb },
+    { 0x822072D0, (void*)AreaSelect_MarillPartDrawCb },
+    { 0x82207414, (void*)AreaSelect_SentretPartGeoCb },
+    { 0x822075D0, (void*)AreaSelect_SentretPartDrawCb },
+    { 0x82207714, (void*)AreaSelect_InitMascotSpriteGroups },
+    { 0x8220792C, (void*)AreaSelect_InitScene },
+    { 0x822083C4, (void*)AreaSelect_DrawPromptTextNode },
+    { 0x82208518, (void*)AreaSelect_DrawScene },
+    { 0x822085EC, (void*)AreaSelect_UpdateFadeIn },
+    { 0x82208678, (void*)AreaSelect_UpdateBattleNowSubMenu },
+    { 0x822088FC, (void*)AreaSelect_PollSuspendPromptResult },
+    { 0x82208954, (void*)AreaSelect_TriggerConfirmBurst },
+    { 0x822089C0, (void*)AreaSelect_UpdateExitDelay },
+    { 0x82208A1C, (void*)AreaSelect_StepStateMachine },
+    { 0x82208DCC, (void*)AreaSelect_RunMainLoop },
+    { 0x82208EB0, (void*)AreaSelect_InitCursorModel },
+    { 0x82209000, (void*)AreaSelect_MoveCursorSelection },
+    { 0x822091E0, (void*)AreaSelect_CalcComplementScale },
+    { 0x822091F0, (void*)AreaSelect_UpdateCursorDropIn },
+    { 0x82209360, (void*)AreaSelect_UpdateCursorBounceRecover },
+    { 0x822094C4, (void*)AreaSelect_UpdateCursorIdle },
+    { 0x8220980C, (void*)AreaSelect_UpdateCursorMove },
+    { 0x82209974, (void*)AreaSelect_UpdateCursorConfirmWindUp },
+    { 0x82209BA4, (void*)AreaSelect_UpdateCursorConfirmEnter },
+    { 0x82209E90, (void*)AreaSelect_UpdateCursorHidden },
+    { 0x82209EA8, (void*)AreaSelect_StepCursorState },
+    { 0x82209F50, (void*)AreaSelect_UpdateCursorShadowTransform },
+    { 0x8220A098, (void*)AreaSelect_UpdateCursorSpriteTransform },
+    { 0x8220A154, (void*)AreaSelect_CursorGeoCb },
+    { 0x8220A1C4, (void*)AreaSelect_DrawCursorShadowSprite },
+    { 0x8220A5BC, (void*)AreaSelect_CursorShadowDrawCb },
+    { 0x8220A608, (void*)AreaSelect_DrawCursorSprite },
+    { 0x8220AA08, (void*)AreaSelect_CursorSpriteDrawCb },
+    { 0x8220AA54, (void*)AreaSelect_InitCursor },
+    { 0x8220AC38, (void*)AreaSelect_StartCursorDropIn },
+    { 0x8220AC64, (void*)AreaSelect_StartCursorConfirm },
+    { 0x8220ACF4, (void*)AreaSelect_ClearCursorResult },
+    { 0x8220AD04, (void*)AreaSelect_GetCursorResult },
+    { 0x8220AD10, (void*)AreaSelect_GetSelectedArea },
+    { 0x8220AD1C, (void*)AreaSelect_GetCursorPosition },
+    { 0x8220AD38, (void*)AreaSelect_SetAreaCursorPosition },
+    { 0x8220AD70, (void*)AreaSelect_GetAreaCursorPosition },
+    { 0x8220ADA8, (void*)AreaSelect_SetAreaCursorOffset },
+    { 0x8220ADE0, (void*)AreaSelect_GetAreaGateFlag },
+    { 0x8220AE10, (void*)AreaSelect_IsCursorIdle },
+    { 0x8220AE30, (void*)AreaSelect_InitConfirmBurstParticles },
+    { 0x8220B248, (void*)AreaSelect_UpdateConfirmBurst },
+    { 0x8220B478, (void*)AreaSelect_DrawConfirmBurst },
+    { 0x8220B770, (void*)AreaSelect_InitConfirmBurst },
+    { 0x8220B7A0, (void*)AreaSelect_StartConfirmBurst },
+    { 0x8220B850, (void*)AreaSelect_StepLandingEffectSlot },
+    { 0x8220B900, (void*)AreaSelect_InitLandingEffectPool },
+    { 0x8220B930, (void*)AreaSelect_UpdateLandingEffects },
+    { 0x8220B984, (void*)AreaSelect_DrawLandingEffects },
+    { 0x8220BC40, (void*)AreaSelect_AllocLandingEffectSlot },
+    { 0x8220BC7C, (void*)AreaSelect_SpawnLandingEffect },
+    { 0x8220BD00, (void*)AreaSelect_InitSuspendPanel },
+    { 0x8220BD90, (void*)AreaSelect_OpenSuspendPanel },
+    { 0x8220BDAC, (void*)AreaSelect_UpdateSuspendPanelSlideIn },
+    { 0x8220BE84, (void*)AreaSelect_CloseSuspendPanel },
+    { 0x8220BE94, (void*)AreaSelect_UpdateSuspendPanelSlideOut },
+    { 0x8220BF68, (void*)AreaSelect_InitSuspendPrompt },
+    { 0x8220C030, (void*)AreaSelect_UpdateSuspendPromptOpen },
+    { 0x8220C08C, (void*)AreaSelect_UpdateSuspendPromptMenu },
+    { 0x8220C1C4, (void*)AreaSelect_UpdateSuspendDeleteConfirm },
+    { 0x8220C340, (void*)AreaSelect_UpdateSuspendPrompt },
+    { 0x8220C42C, (void*)AreaSelect_GetSuspendPanelColors },
+    { 0x8220C470, (void*)AreaSelect_DrawSuspendPanelBackground },
+    { 0x8220C6C4, (void*)AreaSelect_DrawSuspendPanelBorder },
+    { 0x8220CB34, (void*)AreaSelect_DrawSuspendInnerFrame },
+    { 0x8220CE10, (void*)AreaSelect_DrawSuspendPanelInnerFrames },
+    { 0x8220CF9C, (void*)AreaSelect_DrawSuspendPromptContents },
+    { 0x8220D3C4, (void*)AreaSelect_DrawSuspendDeleteConfirmContents },
+    { 0x8220D560, (void*)AreaSelect_DrawSuspendPrompt },
+    { 0x8220D630, (void*)AreaSelect_OpenSuspendPrompt },
+    { 0x8220D670, (void*)AreaSelect_GetSuspendPromptResult },
+    { 0x8220D67C, (void*)AreaSelect_IsSuspendPromptActive },
+    { 0x8220D6AC, (void*)AreaSelect_IsSuspendPromptInteractive },
+    { 0x82300020, (void*)CupSelect_StartBgWipe },
+    { 0x8230009C, (void*)CupSelect_InitBgWipeState },
+    { 0x823000E8, (void*)CupSelect_IsBgWipeIdle },
+    { 0x823000F8, (void*)CupSelect_IsBgWipeComplete },
+    { 0x8230010C, (void*)CupSelect_StepBgWipeGrid },
+    { 0x82300368, (void*)CupSelect_UpdateBgWipe },
+    { 0x823003B4, (void*)CupSelect_DrawBgWipeGrid },
+    { 0x823008CC, (void*)CupSelect_DrawBgLayer },
+    { 0x8230099C, (void*)CupSelect_StartCupLabelSlideIn },
+    { 0x82300A78, (void*)CupSelect_StartCupLabelSlideOut },
+    { 0x82300AB4, (void*)CupSelect_AreCupLabelsHidden },
+    { 0x82300AD4, (void*)CupSelect_AreCupLabelsShown },
+    { 0x82300AF8, (void*)CupSelect_UpdateCupLabelSlide },
+    { 0x82300F00, (void*)CupSelect_ResetInfoWindow },
+    { 0x82300F1C, (void*)CupSelect_OpenInfoWindow },
+    { 0x82300F34, (void*)CupSelect_CloseInfoWindow },
+    { 0x82300F4C, (void*)CupSelect_IsInfoWindowClosed },
+    { 0x82300F6C, (void*)CupSelect_UpdateInfoWindow },
+    { 0x82301088, (void*)CupSelect_ClearTrophyGlints },
+    { 0x823010B0, (void*)CupSelect_AllocTrophyGlint },
+    { 0x823010EC, (void*)CupSelect_SpawnTrophyGlint },
+    { 0x82301140, (void*)CupSelect_DrawGlintSprite },
+    { 0x8230125C, (void*)CupSelect_UpdateAndDrawTrophyGlints },
+    { 0x82301428, (void*)CupSelect_GetDivisionCursor },
+    { 0x82301434, (void*)CupSelect_StadiumDetailNodeCallback },
+    { 0x82301494, (void*)CupSelect_NodeIndexToCupSlot },
+    { 0x823014EC, (void*)CupSelect_CupLabelBarNodeCallback },
+    { 0x823015B0, (void*)CupSelect_RulesButtonNodeCallback },
+    { 0x82301638, (void*)CupSelect_CupDescTextNodeCallback },
+    { 0x823016B4, (void*)CupSelect_CupNameTextNodeCallback },
+    { 0x82301814, (void*)CupSelect_CupLevelTextNodeCallback },
+    { 0x82301964, (void*)CupSelect_CupPreviewImageNodeCallback },
+    { 0x823019F4, (void*)CupSelect_CursorHandNodeCallback },
+    { 0x82301B2C, (void*)CupSelect_ClearedTrophyNodeCallback },
+    { 0x82301C80, (void*)CupSelect_ImageWindowFrameNodeCallback },
+    { 0x82301D78, (void*)CupSelect_WindowColorNodeCallback },
+    { 0x82301DA0, (void*)CupSelect_DrawWindowInteriorFill },
+    { 0x82301EF0, (void*)CupSelect_DescWindowFrameNodeCallback },
+    { 0x823020EC, (void*)CupSelect_CalcUnlockedDivisions },
+    { 0x82302258, (void*)CupSelect_LoadClearedCupMasks },
+    { 0x82302320, (void*)CupSelect_InitScreen },
+    { 0x82302B44, (void*)CupSelect_FlushQueuedText },
+    { 0x82302B8C, (void*)CupSelect_DrawCupLabelBarStrip },
+    { 0x82302D2C, (void*)CupSelect_DrawNineSliceBorder },
+    { 0x82303038, (void*)CupSelect_DrawFrame },
+    { 0x823030A4, (void*)CupSelect_IsEntryWipeFinished },
+    { 0x823030C4, (void*)CupSelect_HandleCupInput },
+    { 0x82303308, (void*)CupSelect_HandleDivisionInput },
+    { 0x82303488, (void*)CupSelect_WaitRulesExitReady },
+    { 0x82303508, (void*)CupSelect_UpdateConfirmBgWipe },
+    { 0x8230362C, (void*)CupSelect_StepStateMachine },
+    { 0x82303A04, (void*)CupSelect_RunScreenLoop },
+    { 0x82303B5C, (void*)CupSelect_PackSelectionResult },
+    { 0x82303B94, (void*)CupSelect_Main },
+    { 0x82303D60, (void*)CupSelect_AddVec2s },
+    { 0x82303D84, (void*)CupSelect_ComputeHighlightPulse },
+    { 0x82303E14, (void*)CupSelect_UpdateBannerSlide },
+    { 0x82304260, (void*)CupSelect_BannerPlateNodeCallback },
+    { 0x823043D8, (void*)CupSelect_BannerLabelNodeCallback },
+    { 0x82304520, (void*)CupSelect_BannerCursorNodeCallback },
+    { 0x82304608, (void*)CupSelect_DrawBannerSprite },
+    { 0x823049A8, (void*)CupSelect_DrawBannerPlateCallback },
+    { 0x82304C88, (void*)CupSelect_DrawBannerLabelCallback },
+    { 0x82304F5C, (void*)CupSelect_DrawCursorGlowSprite },
+    { 0x823052FC, (void*)CupSelect_DrawBannerCursorCallback },
+    { 0x823053A8, (void*)CupSelect_InitBanners },
+    { 0x823055DC, (void*)CupSelect_StepBannersSlideIn },
+    { 0x8230570C, (void*)CupSelect_StepBannersSlideOut },
+    { 0x8230583C, (void*)CupSelect_StepBannersConfirmExit },
+    { 0x82305914, (void*)CupSelect_UpdateBanners },
+    { 0x82305988, (void*)CupSelect_ConfigureBanners },
+    { 0x823059D4, (void*)CupSelect_StartBannersSlideIn },
+    { 0x823059F0, (void*)CupSelect_StartBannersSlideOut },
+    { 0x82305A0C, (void*)CupSelect_StartBannersConfirmExit },
+    { 0x82305A28, (void*)CupSelect_AreBannersShown },
+    { 0x82305A4C, (void*)CupSelect_AreBannersHidden },
     { 0x82400020, (void*)func_82400020 },
     { 0x82400108, (void*)func_82400108 },
     { 0x82400154, (void*)func_82400154 },
@@ -63534,113 +63772,113 @@ const LiftFunc gLiftFuncs[] = {
     { 0x83F001A8, (void*)func_83F001A8 },
     { 0x83F00298, (void*)func_83F00298 },
     { 0x83F002F4, (void*)func_83F002F4 },
-    { 0x84100020, (void*)func_84100020 },
-    { 0x84100030, (void*)func_84100030 },
-    { 0x84100044, (void*)func_84100044 },
-    { 0x84100054, (void*)func_84100054 },
-    { 0x84100074, (void*)func_84100074 },
-    { 0x84100094, (void*)func_84100094 },
-    { 0x8410009C, (void*)func_8410009C },
-    { 0x84100134, (void*)func_84100134 },
-    { 0x84100174, (void*)func_84100174 },
-    { 0x84100260, (void*)func_84100260 },
-    { 0x84100328, (void*)func_84100328 },
-    { 0x84100348, (void*)func_84100348 },
-    { 0x84100350, (void*)func_84100350 },
-    { 0x841003AC, (void*)func_841003AC },
+    { 0x84100020, (void*)Particle_SetFlags },
+    { 0x84100030, (void*)Particle_ClearFlags },
+    { 0x84100044, (void*)Particle_ToggleFlags },
+    { 0x84100054, (void*)Particle_HasFlags },
+    { 0x84100074, (void*)Particle_LacksFlags },
+    { 0x84100094, (void*)Particle_MarkInactive },
+    { 0x8410009C, (void*)Particle_ShouldDestroy },
+    { 0x84100134, (void*)Particle_InitPool },
+    { 0x84100174, (void*)Particle_Reset },
+    { 0x84100260, (void*)Particle_Alloc },
+    { 0x84100328, (void*)Particle_New },
+    { 0x84100348, (void*)Particle_Deactivate },
+    { 0x84100350, (void*)Particle_Free },
+    { 0x841003AC, (void*)Particle_ClearActiveForMoveEnd },
     { 0x8410056C, (void*)Particle_CountActive },
-    { 0x841005E0, (void*)func_841005E0 },
-    { 0x84100688, (void*)func_84100688 },
-    { 0x84100710, (void*)func_84100710 },
-    { 0x84100874, (void*)func_84100874 },
-    { 0x841009D8, (void*)func_841009D8 },
-    { 0x84100B3C, (void*)func_84100B3C },
-    { 0x84100C68, (void*)func_84100C68 },
-    { 0x84100DE4, (void*)func_84100DE4 },
-    { 0x84101084, (void*)func_84101084 },
-    { 0x8410119C, (void*)func_8410119C },
-    { 0x841013F4, (void*)func_841013F4 },
-    { 0x84101888, (void*)func_84101888 },
-    { 0x84101A08, (void*)func_84101A08 },
-    { 0x84101AF4, (void*)func_84101AF4 },
-    { 0x84101C00, (void*)func_84101C00 },
-    { 0x84101D54, (void*)func_84101D54 },
-    { 0x84102750, (void*)func_84102750 },
-    { 0x841027B4, (void*)func_841027B4 },
-    { 0x8410291C, (void*)func_8410291C },
-    { 0x841029DC, (void*)func_841029DC },
-    { 0x84102B3C, (void*)func_84102B3C },
-    { 0x84102D38, (void*)func_84102D38 },
-    { 0x84102E84, (void*)func_84102E84 },
-    { 0x841031F4, (void*)func_841031F4 },
-    { 0x841032F0, (void*)func_841032F0 },
-    { 0x84103394, (void*)func_84103394 },
-    { 0x84103478, (void*)func_84103478 },
+    { 0x841005E0, (void*)Particle_LerpKeyframeS16 },
+    { 0x84100688, (void*)Particle_FindKeyframeIndex },
+    { 0x84100710, (void*)Particle_SampleColorTrack },
+    { 0x84100874, (void*)Particle_SamplePrimColorTrack },
+    { 0x841009D8, (void*)Particle_SampleEnvColorTrack },
+    { 0x84100B3C, (void*)Particle_UpdateColorOverlay },
+    { 0x84100C68, (void*)Particle_UpdateOwnerModelTint },
+    { 0x84100DE4, (void*)Particle_UpdateStageLightTints },
+    { 0x84101084, (void*)Particle_UpdateRadialOffset },
+    { 0x8410119C, (void*)Particle_UpdateSpeed },
+    { 0x841013F4, (void*)Particle_ApplyDirectionalVelocity },
+    { 0x84101888, (void*)Particle_StepRotationAxis },
+    { 0x84101A08, (void*)Particle_StepTranslationAxis },
+    { 0x84101AF4, (void*)Particle_UpdateWorldScale },
+    { 0x84101C00, (void*)Particle_SampleScaleTrack },
+    { 0x84101D54, (void*)Particle_UpdateStandard },
+    { 0x84102750, (void*)Particle_RecordAnchorPosition },
+    { 0x841027B4, (void*)Particle_UpdateTransformAndModel },
+    { 0x8410291C, (void*)Particle_CheckModelAnimEnd },
+    { 0x841029DC, (void*)Particle_UpdatePool },
+    { 0x84102B3C, (void*)Particle_PushDrawMatrix },
+    { 0x84102D38, (void*)Particle_LoadOpponentPortraitTex },
+    { 0x84102E84, (void*)Particle_SetRenderMode },
+    { 0x841031F4, (void*)Particle_DrawModel },
+    { 0x841032F0, (void*)Particle_DrawScreenOverlayQuad },
+    { 0x84103394, (void*)Particle_RenderWorld },
+    { 0x84103478, (void*)Particle_RenderOrtho },
     { 0x84103550, (void*)BattleAnim_RegisterAssetTable },
-    { 0x8410358C, (void*)func_8410358C },
-    { 0x841035DC, (void*)func_841035DC },
-    { 0x84103640, (void*)func_84103640 },
-    { 0x84103694, (void*)func_84103694 },
-    { 0x841036E8, (void*)func_841036E8 },
-    { 0x8410373C, (void*)func_8410373C },
-    { 0x841037A0, (void*)func_841037A0 },
-    { 0x8410383C, (void*)func_8410383C },
-    { 0x841038F4, (void*)func_841038F4 },
-    { 0x841039AC, (void*)func_841039AC },
-    { 0x841039F4, (void*)func_841039F4 },
-    { 0x84103A3C, (void*)func_84103A3C },
-    { 0x84103BCC, (void*)func_84103BCC },
-    { 0x84103D2C, (void*)func_84103D2C },
+    { 0x8410358C, (void*)BattleAnim_ResetAssetTable },
+    { 0x841035DC, (void*)BattleAnim_BuildResourceListForMove },
+    { 0x84103640, (void*)BattleAnim_RequestMoveResourcesDefault },
+    { 0x84103694, (void*)BattleAnim_RequestMoveResources },
+    { 0x841036E8, (void*)BattleAnim_RequestMoveResourcesAlt },
+    { 0x8410373C, (void*)BattleAnim_RegisterAllAssetTables },
+    { 0x841037A0, (void*)ParticleGfx_PushMatrix },
+    { 0x8410383C, (void*)ParticleGfx_Build2DTransformMatrix },
+    { 0x841038F4, (void*)ParticleGfx_Build2DTransformMatrixYScaled },
+    { 0x841039AC, (void*)ParticleGfx_Push2DTransform },
+    { 0x841039F4, (void*)ParticleGfx_Push2DTransformYScaled },
+    { 0x84103A3C, (void*)ParticleGfx_BuildTransformMatrix },
+    { 0x84103BCC, (void*)ParticleGfx_BuildTransformMatrixYScaled },
+    { 0x84103D2C, (void*)ParticleGfx_BuildTransformMatrixXYScaled },
     { 0x84103EA8, (void*)ParticleGfx_BuildBillboardMatrix },
     { 0x84103F58, (void*)ParticleGfx_BuildBillboardMatrixYScaled },
     { 0x84103FF0, (void*)ParticleGfx_BuildBillboardRotatedMatrix },
     { 0x8410413C, (void*)ParticleGfx_BuildBillboardRotatedMatrixYScaled },
-    { 0x84104270, (void*)func_84104270 },
-    { 0x841043AC, (void*)func_841043AC },
-    { 0x84104428, (void*)func_84104428 },
+    { 0x84104270, (void*)ParticleGfx_BuildDirectionMatrix },
+    { 0x841043AC, (void*)ParticleGfx_PushTransformMatrix },
+    { 0x84104428, (void*)ParticleGfx_PushTransformMatrixYScaled },
     { 0x841044A4, (void*)ParticleGfx_PushTransformMatrixXYScaled },
-    { 0x84104528, (void*)func_84104528 },
-    { 0x84104590, (void*)func_84104590 },
-    { 0x84104600, (void*)func_84104600 },
-    { 0x84104668, (void*)func_84104668 },
-    { 0x841046E0, (void*)func_841046E0 },
-    { 0x8410474C, (void*)func_8410474C },
-    { 0x841047A4, (void*)func_841047A4 },
-    { 0x841047AC, (void*)func_841047AC },
-    { 0x84104818, (void*)func_84104818 },
-    { 0x8410488C, (void*)func_8410488C },
+    { 0x84104528, (void*)ParticleGfx_PushBillboardMatrix },
+    { 0x84104590, (void*)ParticleGfx_PushBillboardRotatedMatrix },
+    { 0x84104600, (void*)ParticleGfx_PushBillboardMatrixYScaled },
+    { 0x84104668, (void*)ParticleGfx_PushBillboardRotatedMatrixYScaled },
+    { 0x841046E0, (void*)BattleAnim_AttachEffectDisplayObject },
+    { 0x8410474C, (void*)BattleAnim_InitEffectDisplayPool },
+    { 0x841047A4, (void*)BattleAnim_GetEffectDisplayParticle },
+    { 0x841047AC, (void*)BattleAnim_AllocEffectDisplayObject },
+    { 0x84104818, (void*)BattleAnim_FreeEffectDisplayObject },
+    { 0x8410488C, (void*)BattleAnim_ReleaseParticleDisplayObject },
     { 0x841048B8, (void*)BattleAnim_SetModelAnimFrame },
-    { 0x841048E0, (void*)func_841048E0 },
+    { 0x841048E0, (void*)BattleAnim_InitModel },
     { 0x8410491C, (void*)BattleAnim_BindModelAnim },
     { 0x84104958, (void*)BattleAnim_BindModelAnimReversed },
-    { 0x841049B4, (void*)func_841049B4 },
+    { 0x841049B4, (void*)BattleAnim_SetModelAnimEndFrame },
     { 0x841049E4, (void*)BattleAnim_IsModelAnimComplete },
-    { 0x84104A00, (void*)func_84104A00 },
-    { 0x84104D28, (void*)func_84104D28 },
-    { 0x84104F54, (void*)func_84104F54 },
-    { 0x84104FB0, (void*)func_84104FB0 },
-    { 0x84104FB8, (void*)func_84104FB8 },
-    { 0x841050E4, (void*)func_841050E4 },
-    { 0x84105120, (void*)func_84105120 },
-    { 0x841051D8, (void*)func_841051D8 },
-    { 0x84105250, (void*)func_84105250 },
-    { 0x841052AC, (void*)func_841052AC },
-    { 0x8410545C, (void*)func_8410545C },
-    { 0x841054D4, (void*)func_841054D4 },
-    { 0x841055D8, (void*)func_841055D8 },
-    { 0x84105630, (void*)func_84105630 },
-    { 0x8410580C, (void*)func_8410580C },
-    { 0x84105880, (void*)func_84105880 },
+    { 0x84104A00, (void*)BattleAnim_UpdateParticleAnchor },
+    { 0x84104D28, (void*)BattleAnim_CreateParticleModel },
+    { 0x84104F54, (void*)BattleAnim_CreateCameraOverlayModel },
+    { 0x84104FB0, (void*)BattleAnim_GetDisplayObjectParticle },
+    { 0x84104FB8, (void*)BattleAnim_LoadOwnerPortraitTexture },
+    { 0x841050E4, (void*)BattleAnim_OwnerPortraitGeoCallback },
+    { 0x84105120, (void*)BattleAnim_Initialize },
+    { 0x841051D8, (void*)BattleAnim_DispatchAnimWord },
+    { 0x84105250, (void*)BattleAnim_DispatchAnimWordList },
+    { 0x841052AC, (void*)BattleAnim_ProcessPrimaryQueue },
+    { 0x8410545C, (void*)BattleAnim_ProcessSecondaryQueue },
+    { 0x841054D4, (void*)Particle_TickFrameCounters },
+    { 0x841055D8, (void*)BattleAnim_UpdateFrame },
+    { 0x84105630, (void*)BattleAnim_RenderPass },
+    { 0x8410580C, (void*)BattleAnim_DispatchPresentation },
+    { 0x84105880, (void*)ParticleMath_NormalizedDirection },
     { 0x84105930, (void*)BattleAnim_GetPointAlongCameraRay },
-    { 0x84105988, (void*)func_84105988 },
-    { 0x84105A0C, (void*)func_84105A0C },
-    { 0x84105A54, (void*)func_84105A54 },
-    { 0x84105AD8, (void*)func_84105AD8 },
-    { 0x84105B20, (void*)func_84105B20 },
-    { 0x84105B44, (void*)func_84105B44 },
-    { 0x84105B58, (void*)func_84105B58 },
-    { 0x84105B7C, (void*)func_84105B7C },
-    { 0x84105B90, (void*)func_84105B90 },
+    { 0x84105988, (void*)BattleAnim_GetCameraEyeAngles },
+    { 0x84105A0C, (void*)BattleAnim_GetCameraEyeRotationY },
+    { 0x84105A54, (void*)BattleAnim_GetCameraLookAngles },
+    { 0x84105AD8, (void*)BattleAnim_GetCameraLookRotationY },
+    { 0x84105B20, (void*)BattleAnim_GetCachedEyeAngles },
+    { 0x84105B44, (void*)BattleAnim_GetCachedEyeRotationY },
+    { 0x84105B58, (void*)BattleAnim_GetCachedLookAngles },
+    { 0x84105B7C, (void*)BattleAnim_GetCachedLookRotationY },
+    { 0x84105B90, (void*)BattleAnim_UpdateCamera },
     { 0x84105CA0, (void*)func_84105CA0 },
     { 0x84105CA8, (void*)func_84105CA8 },
     { 0x84105CB0, (void*)func_84105CB0 },
@@ -63653,1386 +63891,1386 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84105CE8, (void*)func_84105CE8 },
     { 0x84105CF0, (void*)func_84105CF0 },
     { 0x84105CF8, (void*)func_84105CF8 },
-    { 0x84105D00, (void*)func_84105D00 },
-    { 0x84105D40, (void*)func_84105D40 },
-    { 0x84105DD0, (void*)func_84105DD0 },
-    { 0x84105E20, (void*)func_84105E20 },
-    { 0x84105E3C, (void*)func_84105E3C },
-    { 0x84105E9C, (void*)func_84105E9C },
-    { 0x84105F10, (void*)func_84105F10 },
-    { 0x84105FC8, (void*)func_84105FC8 },
-    { 0x841063D8, (void*)func_841063D8 },
-    { 0x84106540, (void*)func_84106540 },
-    { 0x841065E0, (void*)func_841065E0 },
-    { 0x8410668C, (void*)func_8410668C },
-    { 0x8410679C, (void*)func_8410679C },
-    { 0x84106AC4, (void*)func_84106AC4 },
-    { 0x84106F34, (void*)func_84106F34 },
-    { 0x84107170, (void*)func_84107170 },
-    { 0x841072BC, (void*)func_841072BC },
-    { 0x841076B8, (void*)func_841076B8 },
-    { 0x841077E8, (void*)func_841077E8 },
-    { 0x84107838, (void*)func_84107838 },
-    { 0x841078B8, (void*)func_841078B8 },
-    { 0x84107948, (void*)func_84107948 },
-    { 0x84107998, (void*)func_84107998 },
-    { 0x84107B68, (void*)func_84107B68 },
-    { 0x84107CE0, (void*)func_84107CE0 },
-    { 0x84107CEC, (void*)func_84107CEC },
-    { 0x84107D0C, (void*)func_84107D0C },
-    { 0x84107D24, (void*)func_84107D24 },
-    { 0x84107D4C, (void*)func_84107D4C },
-    { 0x84107D90, (void*)func_84107D90 },
-    { 0x84107E08, (void*)func_84107E08 },
-    { 0x84107E20, (void*)func_84107E20 },
-    { 0x84107E70, (void*)func_84107E70 },
-    { 0x84107F18, (void*)func_84107F18 },
-    { 0x84107FC4, (void*)func_84107FC4 },
-    { 0x84108060, (void*)func_84108060 },
-    { 0x841080F8, (void*)func_841080F8 },
-    { 0x84108190, (void*)func_84108190 },
-    { 0x84108228, (void*)func_84108228 },
-    { 0x841082C0, (void*)func_841082C0 },
-    { 0x84108358, (void*)func_84108358 },
-    { 0x841083B0, (void*)func_841083B0 },
-    { 0x84108630, (void*)func_84108630 },
-    { 0x84108654, (void*)func_84108654 },
-    { 0x841086F0, (void*)func_841086F0 },
-    { 0x84108728, (void*)func_84108728 },
-    { 0x8410874C, (void*)func_8410874C },
-    { 0x8410878C, (void*)func_8410878C },
-    { 0x841087B8, (void*)func_841087B8 },
-    { 0x841088CC, (void*)func_841088CC },
-    { 0x8410890C, (void*)func_8410890C },
-    { 0x84108940, (void*)func_84108940 },
-    { 0x84108974, (void*)func_84108974 },
-    { 0x841089D8, (void*)func_841089D8 },
-    { 0x84108A10, (void*)func_84108A10 },
-    { 0x84108AF8, (void*)func_84108AF8 },
-    { 0x84108CE8, (void*)func_84108CE8 },
-    { 0x84108E00, (void*)func_84108E00 },
-    { 0x84108F88, (void*)func_84108F88 },
-    { 0x84109118, (void*)func_84109118 },
-    { 0x841091CC, (void*)func_841091CC },
-    { 0x8410922C, (void*)func_8410922C },
-    { 0x841092B8, (void*)func_841092B8 },
-    { 0x8410933C, (void*)func_8410933C },
-    { 0x84109394, (void*)func_84109394 },
-    { 0x841093E8, (void*)func_841093E8 },
-    { 0x84109460, (void*)func_84109460 },
-    { 0x841094A4, (void*)func_841094A4 },
+    { 0x84105D00, (void*)ParticleEmitter_InitPool },
+    { 0x84105D40, (void*)ParticleEmitter_AllocSlot },
+    { 0x84105DD0, (void*)ParticleEmitter_Create },
+    { 0x84105E20, (void*)ParticleEmitter_Free },
+    { 0x84105E3C, (void*)ParticleEmitter_ClearAll },
+    { 0x84105E9C, (void*)ParticleEmitter_RandomOffsetS16 },
+    { 0x84105F10, (void*)ParticleEmitter_AddOwnerRotatedOffset },
+    { 0x84105FC8, (void*)ParticleEmitter_CalcRandomOffsetVec },
+    { 0x841063D8, (void*)ParticleEmitter_ApplyRotationJitter },
+    { 0x84106540, (void*)ParticleEmitter_ResolveTableIndex },
+    { 0x841065E0, (void*)ParticleEmitter_ApplyAxisSpawnOffset },
+    { 0x8410668C, (void*)ParticleEmitter_InheritTaggedPosition },
+    { 0x8410679C, (void*)ParticleEmitter_ApplyIndexedParams },
+    { 0x84106AC4, (void*)ParticleEmitter_ApplyMotionConfig },
+    { 0x84106F34, (void*)ParticleEmitter_ApplyColorConfig },
+    { 0x84107170, (void*)ParticleEmitter_CopyDescriptorFlags },
+    { 0x841072BC, (void*)ParticleEmitter_SpawnWorldBurst },
+    { 0x841076B8, (void*)ParticleEmitter_SpawnOrthoBurst },
+    { 0x841077E8, (void*)ParticleEmitter_SpawnBackdropBlend },
+    { 0x84107838, (void*)ParticleEmitter_SpawnCameraOverlay },
+    { 0x841078B8, (void*)ParticleEmitter_SpawnScreenColorQuad },
+    { 0x84107948, (void*)ParticleEmitter_SpawnTintEffect },
+    { 0x84107998, (void*)ParticleEmitter_EmitAtOwnerAnchors },
+    { 0x84107B68, (void*)ParticleEmitter_TickAll },
+    { 0x84107CE0, (void*)BattleAnimScript_CmdEnd },
+    { 0x84107CEC, (void*)BattleAnimScript_CmdClearAnchorMode },
+    { 0x84107D0C, (void*)BattleAnimScript_CmdNop },
+    { 0x84107D24, (void*)BattleAnimScript_CmdEndBlock },
+    { 0x84107D4C, (void*)BattleAnimScript_CmdCallFunc },
+    { 0x84107D90, (void*)BattleAnimScript_CmdSwitchBranch },
+    { 0x84107E08, (void*)BattleAnimScript_CmdBranchCase },
+    { 0x84107E20, (void*)BattleAnimScript_CmdBreakBranch },
+    { 0x84107E70, (void*)BattleAnimScript_CmdSpawnModel },
+    { 0x84107F18, (void*)BattleAnimScript_CmdSpawnBillboard },
+    { 0x84107FC4, (void*)BattleAnimScript_CmdSpawnOrtho },
+    { 0x84108060, (void*)BattleAnimScript_CmdSpawnBackdropBlend },
+    { 0x841080F8, (void*)BattleAnimScript_CmdSpawnCameraOverlay },
+    { 0x84108190, (void*)BattleAnimScript_CmdSpawnScreenQuad },
+    { 0x84108228, (void*)BattleAnimScript_CmdSpawnModelTint },
+    { 0x841082C0, (void*)BattleAnimScript_CmdSpawnStageLightTint },
+    { 0x84108358, (void*)BattleAnimScript_SelectShinyBranch },
+    { 0x841083B0, (void*)BattleAnimScript_CmdSelectVariant },
+    { 0x84108630, (void*)BattleAnimScript_CmdSetSingleAnchorMode },
+    { 0x84108654, (void*)BattleAnimScript_Run },
+    { 0x841086F0, (void*)BattleAnim_QueueMoveBase },
+    { 0x84108728, (void*)BattleAnim_QueueMoveAttack },
+    { 0x8410874C, (void*)BattleAnim_QueueMoveImpact },
+    { 0x8410878C, (void*)BattleAnim_SetImpactPhaseOnly },
+    { 0x841087B8, (void*)BattleAnim_QueueMoveImpactChecked },
+    { 0x841088CC, (void*)BattleAnim_QueueMoveCharge },
+    { 0x8410890C, (void*)BattleAnim_QueueEventAnim },
+    { 0x84108940, (void*)BattleAnim_GetSharedAnchorPosition },
+    { 0x84108974, (void*)BattleAnim_TriggerDigMoundEvent },
+    { 0x841089D8, (void*)BattleAnim_StopAllEffects },
+    { 0x84108A10, (void*)BattleAnim_ReleaseOwnerPersistentEffects },
+    { 0x84108AF8, (void*)BattleAnim_PruneOwnerPersistentEffects },
+    { 0x84108CE8, (void*)BattleAnim_ReleaseOwnerEffectsExceptDig },
+    { 0x84108E00, (void*)BattleAnim_HideOwnerStatusEffect },
+    { 0x84108F88, (void*)BattleAnim_ShowOwnerStatusEffect },
+    { 0x84109118, (void*)BattleAnim_StopWeatherEffect },
+    { 0x841091CC, (void*)BattleAnim_InitEffectCallbackSlots },
+    { 0x8410922C, (void*)BattleAnim_StartProceduralEffect },
+    { 0x841092B8, (void*)BattleAnim_UpdateEffectCallbacks },
+    { 0x8410933C, (void*)BattleAnim_DrawEffectCallbacks },
+    { 0x84109394, (void*)BattleAnim_ClearEffectCallbackSlots },
+    { 0x841093E8, (void*)BattleAnim_ResetAllProceduralEffects },
+    { 0x84109460, (void*)BattleAnim_CleanupEffectCallbacks },
+    { 0x841094A4, (void*)BattleAnim_GetCameraContext },
     { 0x841094B0, (void*)BattleAnim_GetSecondaryOwnerSpecies },
-    { 0x841094D4, (void*)func_841094D4 },
-    { 0x841094E0, (void*)func_841094E0 },
-    { 0x841094EC, (void*)func_841094EC },
-    { 0x841094F8, (void*)func_841094F8 },
-    { 0x84109544, (void*)func_84109544 },
-    { 0x84109590, (void*)func_84109590 },
-    { 0x841095DC, (void*)func_841095DC },
-    { 0x84109630, (void*)func_84109630 },
-    { 0x8410971C, (void*)func_8410971C },
-    { 0x84109780, (void*)func_84109780 },
-    { 0x841097E4, (void*)func_841097E4 },
-    { 0x84109848, (void*)func_84109848 },
-    { 0x84109884, (void*)func_84109884 },
-    { 0x841098C0, (void*)func_841098C0 },
-    { 0x841098FC, (void*)func_841098FC },
-    { 0x84109A18, (void*)func_84109A18 },
-    { 0x84109B1C, (void*)func_84109B1C },
+    { 0x841094D4, (void*)BattleAnim_SetEffectStateFlag },
+    { 0x841094E0, (void*)BattleAnim_GetEffectStateFlag },
+    { 0x841094EC, (void*)BattleAnim_GetImpactPhaseFlag },
+    { 0x841094F8, (void*)BattleAnim_GetCurrentOwnerScale },
+    { 0x84109544, (void*)BattleAnim_GetSecondaryOwnerScale },
+    { 0x84109590, (void*)BattleAnim_GetTertiaryOwnerScale },
+    { 0x841095DC, (void*)BattleAnim_GetCurrentOwnerEventScale },
+    { 0x84109630, (void*)BattleAnim_AddOwnerMoveAnchorOffset },
+    { 0x8410971C, (void*)BattleAnim_GetCurrentOwnerAnchorPos },
+    { 0x84109780, (void*)BattleAnim_GetSecondaryOwnerAnchorPos },
+    { 0x841097E4, (void*)BattleAnim_GetTertiaryOwnerHitAnchorPos },
+    { 0x84109848, (void*)BattleAnim_GetCurrentOwnerCenterPos },
+    { 0x84109884, (void*)BattleAnim_GetSecondaryOwnerCenterPos },
+    { 0x841098C0, (void*)BattleAnim_GetTertiaryOwnerCenterPos },
+    { 0x841098FC, (void*)BattleAnim_GetTertiaryOwnerTargetPos },
+    { 0x84109A18, (void*)BattleAnim_AddOwnerEventAnchorOffset },
+    { 0x84109B1C, (void*)BattleAnim_GetCurrentOwnerEventAnchorPos },
     { 0x84109B88, (void*)func_84109B88 },
     { 0x84109B9C, (void*)func_84109B9C },
     { 0x84109BA4, (void*)func_84109BA4 },
-    { 0x84109BC0, (void*)func_84109BC0 },
-    { 0x84109E18, (void*)func_84109E18 },
-    { 0x8410A074, (void*)func_8410A074 },
-    { 0x8410A274, (void*)func_8410A274 },
-    { 0x8410A284, (void*)func_8410A284 },
-    { 0x8410A2A8, (void*)func_8410A2A8 },
-    { 0x8410A2C8, (void*)func_8410A2C8 },
-    { 0x8410A444, (void*)func_8410A444 },
-    { 0x8410A4EC, (void*)func_8410A4EC },
-    { 0x8410A4F8, (void*)Audio_SetChannelGroupCounts },
-    { 0x8410A524, (void*)func_8410A524 },
-    { 0x8410A5BC, (void*)func_8410A5BC },
+    { 0x84109BC0, (void*)BattleStage_PrimaryLightCallback },
+    { 0x84109E18, (void*)BattleStage_SecondaryLightCallback },
+    { 0x8410A074, (void*)BattleStage_AmbientLightCallback },
+    { 0x8410A274, (void*)BattleStage_GeoNoopCallback },
+    { 0x8410A284, (void*)BattleStage_BeginSecondaryPassCallback },
+    { 0x8410A2A8, (void*)BattleStage_EndSecondaryPassCallback },
+    { 0x8410A2C8, (void*)BattleStage_BlendBackdropColor16 },
+    { 0x8410A444, (void*)BattleStage_DrawBackdrop },
+    { 0x8410A4EC, (void*)BattleStage_SetStageScale },
+    { 0x8410A4F8, (void*)BattleStage_SetBackdropBlendColor },
+    { 0x8410A524, (void*)BattleStage_InitMainSceneGraph },
+    { 0x8410A5BC, (void*)BattleStage_InitSecondarySceneGraph },
     { 0x8410A600, (void*)func_8410A600 },
-    { 0x8410A608, (void*)func_8410A608 },
-    { 0x8410A6A4, (void*)func_8410A6A4 },
-    { 0x8410A884, (void*)func_8410A884 },
-    { 0x8410A9B4, (void*)func_8410A9B4 },
-    { 0x8410A9D4, (void*)func_8410A9D4 },
+    { 0x8410A608, (void*)BattleScene_UpdateFrame },
+    { 0x8410A6A4, (void*)BattleScene_UpdateDebugStepFrame },
+    { 0x8410A884, (void*)BattleScene_RenderFrame },
+    { 0x8410A9B4, (void*)BattleScene_DispatchDebugDraw },
+    { 0x8410A9D4, (void*)BattleScene_GeoEffectRenderCallback },
     { 0x8410AA10, (void*)func_8410A9D4_tail_void },
-    { 0x8410AA18, (void*)func_8410AA18 },
+    { 0x8410AA18, (void*)BattleScene_Init },
     { 0x8410AE34, (void*)func_8410AE34 },
-    { 0x8410AE50, (void*)func_8410AE50 },
-    { 0x8410AE8C, (void*)func_8410AE8C },
-    { 0x8410AF1C, (void*)func_8410AF1C },
-    { 0x8410AFD4, (void*)func_8410AFD4 },
-    { 0x8410B08C, (void*)func_8410B08C },
-    { 0x8410B104, (void*)func_8410B104 },
-    { 0x8410B1CC, (void*)func_8410B1CC },
-    { 0x8410B224, (void*)func_8410B224 },
-    { 0x8410B27C, (void*)func_8410B27C },
-    { 0x8410B2DC, (void*)func_8410B2DC },
-    { 0x8410B330, (void*)func_8410B330 },
-    { 0x8410B35C, (void*)func_8410B35C },
-    { 0x8410B420, (void*)func_8410B420 },
-    { 0x8410B578, (void*)func_8410B578 },
-    { 0x8410B594, (void*)func_8410B594 },
-    { 0x8410B60C, (void*)func_8410B60C },
-    { 0x8410B704, (void*)func_8410B704 },
-    { 0x8410B884, (void*)func_8410B884 },
-    { 0x8410B8FC, (void*)func_8410B8FC },
-    { 0x8410B974, (void*)func_8410B974 },
-    { 0x8410BDA0, (void*)func_8410BDA0 },
-    { 0x8410C304, (void*)func_8410C304 },
-    { 0x8410C400, (void*)func_8410C400 },
-    { 0x8410C544, (void*)func_8410C544 },
-    { 0x8410C720, (void*)func_8410C720 },
-    { 0x8410C840, (void*)func_8410C840 },
-    { 0x8410C934, (void*)func_8410C934 },
-    { 0x8410CAE4, (void*)func_8410CAE4 },
-    { 0x8410CC90, (void*)func_8410CC90 },
-    { 0x8410CD3C, (void*)func_8410CD3C },
+    { 0x8410AE50, (void*)BattleCam_SetViewportRect },
+    { 0x8410AE8C, (void*)BattleCam_ApplyViewportAndView },
+    { 0x8410AF1C, (void*)BattleCam_EnableHorizontalSplit },
+    { 0x8410AFD4, (void*)BattleCam_EnableVerticalSplit },
+    { 0x8410B08C, (void*)BattleCam_RefreshSplitViewports },
+    { 0x8410B104, (void*)BattleCam_RestoreFullscreenViewport },
+    { 0x8410B1CC, (void*)BattleCam_ActivateSecondaryCamera },
+    { 0x8410B224, (void*)BattleCam_ActivatePrimaryCamera },
+    { 0x8410B27C, (void*)BattleCam_AllocControllers },
+    { 0x8410B2DC, (void*)BattleCam_ResetCameraPlanes },
+    { 0x8410B330, (void*)BattleCam_GetController },
+    { 0x8410B35C, (void*)BattleCam_LoadActorBaseMetrics },
+    { 0x8410B420, (void*)BattleCam_ApplyRawOffsetPreset },
+    { 0x8410B578, (void*)BattleCam_SetShakeAmplitude },
+    { 0x8410B594, (void*)BattleCam_SetAnchorFromActorBone },
+    { 0x8410B60C, (void*)BattleCam_ApproachWideOrbitEye },
+    { 0x8410B704, (void*)BattleCam_ApproachPresetOrbitEye },
+    { 0x8410B884, (void*)BattleCam_LoadOrbitPreset },
+    { 0x8410B8FC, (void*)BattleCam_RotateVec3fXZ },
+    { 0x8410B974, (void*)BattleCam_ComputeActorTargetPoint },
+    { 0x8410BDA0, (void*)BattleCam_StepSendOutTrack },
+    { 0x8410C304, (void*)BattleCam_InitSendOutTrack },
+    { 0x8410C400, (void*)BattleCam_StepOrBlendSendOutTrack },
+    { 0x8410C544, (void*)BattleCam_InitSideOriginPreset },
+    { 0x8410C720, (void*)BattleCam_ApproachSwitchInOrbit },
+    { 0x8410C840, (void*)BattleCam_ApproachElevatedOrbit },
+    { 0x8410C934, (void*)BattleCam_ApplyPresetWithFaintHeight },
+    { 0x8410CAE4, (void*)BattleCam_ApplyPresetDirect },
+    { 0x8410CC90, (void*)BattleCam_HoldCurrentEye },
+    { 0x8410CD3C, (void*)BattleCam_ApplyLiveAnchorPreset },
     { 0x8410CF80, (void*)BattleAnim_UpdateCameraHeightTarget },
-    { 0x8410D040, (void*)BattleAnim_ModelDispatch_024 },
-    { 0x8410D088, (void*)func_8410D088 },
-    { 0x8410D174, (void*)func_8410D174 },
+    { 0x8410D040, (void*)BattleCam_RaiseEyeToTargetHeight },
+    { 0x8410D088, (void*)BattleCam_DampenTargetHeight },
+    { 0x8410D174, (void*)BattleCam_TrackActorWithDeadzone },
     { 0x8410D5CC, (void*)BattleAnim_AdjustCameraDistanceMild },
     { 0x8410D9B8, (void*)BattleAnim_AdjustCameraDistanceLowerBands },
     { 0x8410DAC8, (void*)BattleAnim_AdjustCameraDistanceStrong },
     { 0x8410DEB4, (void*)BattleAnim_AdjustCameraDistance },
-    { 0x8410DFC4, (void*)func_8410DFC4 },
-    { 0x8410E688, (void*)func_8410E688 },
-    { 0x8410E73C, (void*)func_8410E73C },
-    { 0x8410E7D0, (void*)func_8410E7D0 },
-    { 0x8410E878, (void*)func_8410E878 },
-    { 0x8410E8E4, (void*)func_8410E8E4 },
-    { 0x8410EA58, (void*)func_8410EA58 },
-    { 0x8410EB50, (void*)func_8410EB50 },
-    { 0x8410ED30, (void*)BattleAnim_ModelDispatch_072 },
-    { 0x8410ED98, (void*)func_8410ED98 },
-    { 0x8410F0D0, (void*)func_8410F0D0 },
-    { 0x8410F1A8, (void*)BattleAnim_ModelDispatch_127 },
-    { 0x8410F3E8, (void*)func_8410F3E8 },
-    { 0x8410F6AC, (void*)BattleAnim_ModelDispatch_148 },
-    { 0x8410F724, (void*)BattleAnim_ModelDispatch_149 },
-    { 0x8410F78C, (void*)func_8410F78C },
-    { 0x8410F844, (void*)BattleAnim_ModelDispatch_156 },
-    { 0x8410F8AC, (void*)BattleAnim_ModelDispatch_134 },
-    { 0x8410F92C, (void*)func_8410F92C },
+    { 0x8410DFC4, (void*)BattleCam_TrackActorTarget },
+    { 0x8410E688, (void*)BattleCam_UpdateOrbitAroundTarget },
+    { 0x8410E73C, (void*)BattleCam_UpdateOrbitAroundAnchor },
+    { 0x8410E7D0, (void*)BattleCam_UpdateOrbitUnlessCommand17 },
+    { 0x8410E878, (void*)BattleCam_UpdateOrbitFromSideFacing },
+    { 0x8410E8E4, (void*)BattleCam_SetSpeciesCloseUpShot },
+    { 0x8410EA58, (void*)BattleCam_InitArenaOverviewPreset },
+    { 0x8410EB50, (void*)BattleCam_StepArenaOverviewOrbit },
+    { 0x8410ED30, (void*)BattleCam_UpdateArenaOverviewOrbit },
+    { 0x8410ED98, (void*)BattleCam_SetupOverShoulderShot },
+    { 0x8410F0D0, (void*)BattleCam_UpdateOverShoulderPan },
+    { 0x8410F1A8, (void*)BattleCam_InitTurnStartFocus },
+    { 0x8410F3E8, (void*)BattleCam_UpdateTurnStartFocus },
+    { 0x8410F6AC, (void*)BattleCam_CaptureEyeToTargetAngles },
+    { 0x8410F724, (void*)BattleCam_PanTargetToNegativePi },
+    { 0x8410F78C, (void*)BattleCam_CaptureAndOffsetRotationY },
+    { 0x8410F844, (void*)BattleCam_PanTargetToQuarterTurn },
+    { 0x8410F8AC, (void*)BattleCam_InitHorizontalSplitView },
+    { 0x8410F92C, (void*)BattleCam_SetSplitSideEyePreset },
     { 0x8410F9E4, (void*)BattleAnim_ModelDispatch_162 },
     { 0x8410F9F0, (void*)BattleAnim_ModelDispatch_163 },
-    { 0x8410F9FC, (void*)func_8410F9FC },
-    { 0x8410FABC, (void*)BattleAnim_ModelDispatch_170 },
-    { 0x8410FB0C, (void*)BattleAnim_ModelDispatch_204 },
-    { 0x8410FC28, (void*)BattleAnim_ModelDispatch_029 },
-    { 0x8410FD54, (void*)BattleAnim_ModelDispatch_030 },
-    { 0x8410FDEC, (void*)BattleAnim_ModelDispatch_057 },
-    { 0x8410FF0C, (void*)BattleAnim_ModelDispatch_058 },
-    { 0x8410FF6C, (void*)BattleAnim_ModelDispatch_064 },
-    { 0x84110098, (void*)BattleAnim_ModelDispatch_065 },
-    { 0x84110118, (void*)func_84110118 },
-    { 0x84110264, (void*)func_84110264 },
-    { 0x84110320, (void*)BattleAnim_ModelDispatch_190 },
-    { 0x84110394, (void*)BattleAnim_ModelDispatch_001 },
-    { 0x84110408, (void*)BattleAnim_ModelDispatch_078 },
-    { 0x8411047C, (void*)BattleAnim_ModelDispatch_099 },
-    { 0x841104E4, (void*)BattleAnim_ModelDispatch_085 },
-    { 0x84110558, (void*)BattleAnim_ModelDispatch_106 },
-    { 0x841105CC, (void*)BattleAnim_ModelDispatch_036 },
-    { 0x84110640, (void*)BattleAnim_ModelDispatch_043 },
-    { 0x841106B4, (void*)BattleAnim_ModelDispatch_218 },
-    { 0x84110718, (void*)func_84110718 },
-    { 0x841107D8, (void*)BattleAnim_ModelDispatch_079 },
-    { 0x84110860, (void*)BattleAnim_ModelDispatch_191 },
-    { 0x84110910, (void*)BattleAnim_ModelDispatch_184 },
-    { 0x84110980, (void*)BattleAnim_ModelDispatch_093 },
-    { 0x841109FC, (void*)BattleAnim_ModelDispatch_113 },
-    { 0x84110A98, (void*)BattleAnim_ModelDispatch_141 },
+    { 0x8410F9FC, (void*)BattleCam_InitBattleEndWideShot },
+    { 0x8410FABC, (void*)BattleCam_UpdateBattleEndZoomOut },
+    { 0x8410FB0C, (void*)BattleCam_SetFixedArenaWideShot },
+    { 0x8410FC28, (void*)BattleCam_InitLowArenaOrbit },
+    { 0x8410FD54, (void*)BattleCam_UpdateLowArenaOrbit },
+    { 0x8410FDEC, (void*)BattleCam_InitHighArenaOrbit },
+    { 0x8410FF0C, (void*)BattleCam_UpdateHighArenaOrbit },
+    { 0x8410FF6C, (void*)BattleCam_InitEllipticArenaOrbit },
+    { 0x84110098, (void*)BattleCam_UpdateEllipticArenaOrbit },
+    { 0x84110118, (void*)BattleCam_SetArenaFixedCamera },
+    { 0x84110264, (void*)BattleCam_InitHalfDistanceLevelShot },
+    { 0x84110320, (void*)BattleCam_InitRecallHold },
+    { 0x84110394, (void*)BattleCam_InitSingleActorPreset },
+    { 0x84110408, (void*)BattleCam_InitFaintPreset },
+    { 0x8411047C, (void*)BattleCam_InitOverShoulderShot },
+    { 0x841104E4, (void*)BattleCam_InitBothActorsPreset },
+    { 0x84110558, (void*)BattleCam_InitLiveAnchorPreset },
+    { 0x841105CC, (void*)BattleCam_InitFlyAscentHold },
+    { 0x84110640, (void*)BattleCam_InitDigEmergeHold },
+    { 0x841106B4, (void*)BattleCam_InitRawOffsetPreset },
+    { 0x84110718, (void*)BattleCam_UpdateStandardTracking },
+    { 0x841107D8, (void*)BattleCam_UpdateFaintTracking },
+    { 0x84110860, (void*)BattleCam_UpdateRecallTracking },
+    { 0x84110910, (void*)BattleCam_UpdateRevealOrbit },
+    { 0x84110980, (void*)BattleCam_UpdateSurfTracking },
+    { 0x841109FC, (void*)BattleCam_InitVerticalSplitPreset },
+    { 0x84110A98, (void*)BattleCam_InitSplitSidePreset },
     { 0x84110B2C, (void*)BattleAnim_UpdateCameraWave },
     { 0x84110C6C, (void*)BattleAnim_UpdateCameraFromInput },
-    { 0x84110F64, (void*)BattleAnim_ModelDispatch_009 },
-    { 0x8411100C, (void*)BattleAnim_ModelDispatch_176 },
-    { 0x84111048, (void*)BattleAnim_ModelDispatch_022 },
-    { 0x841110C4, (void*)BattleAnim_ModelDispatch_023 },
-    { 0x841110EC, (void*)BattleAnim_ModelDispatch_015 },
-    { 0x84111170, (void*)BattleAnim_ModelDispatch_016 },
-    { 0x841111B0, (void*)BattleAnim_ModelDispatch_044 },
-    { 0x841111D8, (void*)BattleAnim_ModelDispatch_071 },
+    { 0x84110F64, (void*)BattleCam_UpdateHitReaction },
+    { 0x8411100C, (void*)BattleCam_SyncTargetToEffect },
+    { 0x84111048, (void*)BattleCam_InitResetPositionPreset },
+    { 0x841110C4, (void*)BattleCam_UpdateHeightFollow },
+    { 0x841110EC, (void*)BattleCam_InitDigBurrowPreset },
+    { 0x84111170, (void*)BattleAnim_UpdateBurrowCamera },
+    { 0x841111B0, (void*)BattleAnim_UpdateDigEmergeCamera },
+    { 0x841111D8, (void*)BattleAnim_InitArenaPresetCamera },
     { 0x8411123C, (void*)func_8411123C },
-    { 0x84111248, (void*)func_84111248 },
-    { 0x841112C8, (void*)func_841112C8 },
-    { 0x84111348, (void*)func_84111348 },
-    { 0x841113F8, (void*)func_841113F8 },
+    { 0x84111248, (void*)BattleAnim_ResetMainCameraStages },
+    { 0x841112C8, (void*)BattleAnim_ResetSubCameraStages },
+    { 0x84111348, (void*)BattleAnim_SetMainCameraStageSet },
+    { 0x841113F8, (void*)BattleAnim_SetSubCameraStageSet },
     { 0x841114A8, (void*)BattleAnim_UpdateAudioProjections },
     { 0x84111774, (void*)BattleAnim_RunCameraStageCallbacks },
-    { 0x84111868, (void*)func_84111868 },
+    { 0x84111868, (void*)BattleAnim_DispatchCameraLifecycle },
     { 0x841118E0, (void*)BattleAnim_AllocateSideObjects },
     { 0x841119CC, (void*)BattleAnim_SelectCameraPreset },
-    { 0x84111BEC, (void*)func_84111BEC },
-    { 0x84111C1C, (void*)func_84111C1C },
+    { 0x84111BEC, (void*)BattleAnim_FinishActorAction },
+    { 0x84111C1C, (void*)BattleAnim_ClearActiveEffects },
     { 0x84111C3C, (void*)func_84111C1C_padding },
-    { 0x84111C44, (void*)func_84111C44 },
-    { 0x84111C6C, (void*)func_84111C6C },
-    { 0x84111C8C, (void*)func_84111C8C },
-    { 0x84111CF8, (void*)func_84111CF8 },
-    { 0x84111D64, (void*)func_84111D64 },
-    { 0x84111DB4, (void*)func_84111DB4 },
-    { 0x84111E50, (void*)func_84111E50 },
-    { 0x84111E80, (void*)func_84111E80 },
+    { 0x84111C44, (void*)BattleAnim_ClearEffectsAndFadeSfx },
+    { 0x84111C6C, (void*)BattleAnim_ClearTransientEffects },
+    { 0x84111C8C, (void*)BattleAnim_UsesFullSleepAnim },
+    { 0x84111CF8, (void*)BattleAnim_ShouldSkipEventTrack },
+    { 0x84111D64, (void*)BattleAnim_SetActorAnimation },
+    { 0x84111DB4, (void*)BattleAnim_SetActorFrameWithVoice },
+    { 0x84111E50, (void*)BattleAnim_SetActorEventTrack },
+    { 0x84111E80, (void*)BattleAnim_SetActorEventFrame },
     { 0x84111EC4, (void*)BattleAnim_ClearFinishedEventTrack },
-    { 0x84111FA4, (void*)func_84111FA4 },
-    { 0x84111FEC, (void*)func_84111FEC },
-    { 0x8411200C, (void*)func_8411200C },
+    { 0x84111FA4, (void*)BattleAnim_IsEventTrackComplete },
+    { 0x84111FEC, (void*)BattleAnim_PauseActorEventTrack },
+    { 0x8411200C, (void*)BattleAnim_PlaySleepingHitAnim },
     { 0x841120A4, (void*)func_841120A4 },
-    { 0x841120AC, (void*)func_841120AC },
-    { 0x84112158, (void*)func_84112158 },
+    { 0x841120AC, (void*)BattleAnim_PlayRecordAlignedFrame },
+    { 0x84112158, (void*)BattleAnim_PlayActorCueRecord },
     { 0x841121CC, (void*)BattleAnim_SetAnimationAndFrame },
-    { 0x84112218, (void*)func_84112218 },
-    { 0x84112290, (void*)func_84112290 },
-    { 0x841122D4, (void*)func_841122D4 },
-    { 0x84112324, (void*)func_84112324 },
-    { 0x84112418, (void*)func_84112418 },
-    { 0x84112464, (void*)func_84112464 },
-    { 0x84112564, (void*)func_84112564 },
-    { 0x84112580, (void*)func_84112580 },
+    { 0x84112218, (void*)BattleAnim_PlayActorCueAtFrame },
+    { 0x84112290, (void*)BattleAnim_ResumeActorAnimation },
+    { 0x841122D4, (void*)BattleAnim_StartSleepAnimation },
+    { 0x84112324, (void*)BattleAnim_ApplySleepPose },
+    { 0x84112418, (void*)BattleAnim_LoopFullSleepAnim },
+    { 0x84112464, (void*)BattleAnim_ApplyFreezePose },
+    { 0x84112564, (void*)BattleAnim_SignalPrimaryEventFlag },
+    { 0x84112580, (void*)BattleAnim_SignalSecondaryEventFlag },
     { 0x8411259C, (void*)func_8411259C },
-    { 0x841125A4, (void*)func_841125A4 },
-    { 0x841125F4, (void*)func_841125F4 },
+    { 0x841125A4, (void*)BattleAnim_ResetActorCallbacks },
+    { 0x841125F4, (void*)BattleAnim_SetActorCallbackSet },
     { 0x84112648, (void*)BattleAnim_RunObjectCallbacks },
-    { 0x841126C8, (void*)func_841126C8 },
-    { 0x84112704, (void*)func_84112704 },
+    { 0x841126C8, (void*)BattleAnim_ResetOpponentToIdle },
+    { 0x84112704, (void*)BattleAnim_CopySpeciesMetrics },
     { 0x8411275C, (void*)BattleAnim_LoadModelResource },
-    { 0x8411281C, (void*)func_8411281C },
-    { 0x8411283C, (void*)func_8411283C },
-    { 0x8411293C, (void*)func_8411293C },
-    { 0x841129E8, (void*)func_841129E8 },
-    { 0x84112A40, (void*)func_84112A40 },
-    { 0x84112B44, (void*)func_84112B44 },
+    { 0x8411281C, (void*)BattleAnim_LoadInitialCueTable },
+    { 0x8411283C, (void*)BattleAnim_InitActorAfterimages },
+    { 0x8411293C, (void*)BattleAnim_AttachActorModel },
+    { 0x841129E8, (void*)BattleAnim_InitActorDisplayModel },
+    { 0x84112A40, (void*)BattleAnim_RefreshActorAfterimages },
+    { 0x84112B44, (void*)BattleAnim_ReloadModelCueTable },
     { 0x84112B64, (void*)BattleAnim_LoadSpecialModel },
     { 0x84112C98, (void*)BattleAnim_RefreshSpeciesModel },
-    { 0x84112DB8, (void*)func_84112DB8 },
-    { 0x84112E40, (void*)func_84112E40 },
-    { 0x84112EAC, (void*)func_84112EAC },
-    { 0x84112EDC, (void*)func_84112EDC },
-    { 0x84112FD0, (void*)func_84112FD0 },
-    { 0x84112FFC, (void*)func_84112FFC },
-    { 0x84113004, (void*)func_84113004 },
-    { 0x8411300C, (void*)func_8411300C },
-    { 0x84113014, (void*)func_84113014 },
-    { 0x841133EC, (void*)func_841133EC },
-    { 0x84113400, (void*)func_84113400 },
-    { 0x84113430, (void*)func_84113430 },
-    { 0x8411346C, (void*)func_8411346C },
-    { 0x841134A0, (void*)func_841134A0 },
-    { 0x841134D8, (void*)func_841134D8 },
-    { 0x84113560, (void*)func_84113560 },
+    { 0x84112DB8, (void*)BattleAnim_SyncBothSubstituteModels },
+    { 0x84112E40, (void*)BattleAnim_SyncActiveSubstituteModel },
+    { 0x84112EAC, (void*)BattleAnim_RestoreFromSubstitute },
+    { 0x84112EDC, (void*)BattleAnim_RebuildSpeciesModel },
+    { 0x84112FD0, (void*)BattleAnim_RequestSpeciesModelLoad },
+    { 0x84112FFC, (void*)BattleAnim_SetActorCameraDataPtr },
+    { 0x84113004, (void*)BattleAnim_SetActorMetricsDataPtr },
+    { 0x8411300C, (void*)BattleAnim_SetActorAuxDataPtr },
+    { 0x84113014, (void*)BattleAnim_LoadSpeciesTableRecords },
+    { 0x841133EC, (void*)BattleAnim_IsResourceLoadBusy },
+    { 0x84113400, (void*)BattleAnim_PollResourceListLoad },
+    { 0x84113430, (void*)BattleAnim_TryCommitLoadedResources },
+    { 0x8411346C, (void*)BattleAnim_RequestBaseResourceList },
+    { 0x841134A0, (void*)BattleAnim_RequestMoveResourceList },
+    { 0x841134D8, (void*)BattleAnim_RequestHitResourceList },
+    { 0x84113560, (void*)BattleAnim_RequestResourceListById },
     { 0x84113590, (void*)BattleAnim_LoadCameraTrackResource },
     { 0x84113658, (void*)BattleAnim_LoadSpeciesCameraPreset },
-    { 0x841136E8, (void*)func_841136E8 },
+    { 0x841136E8, (void*)BattleAnim_ClearStaleStatusEffects },
     { 0x841137F0, (void*)func_841137F0 },
-    { 0x841137F8, (void*)func_841137F8 },
-    { 0x8411388C, (void*)func_8411388C },
-    { 0x84113920, (void*)func_84113920 },
-    { 0x841139D0, (void*)func_841139D0 },
-    { 0x84113BE8, (void*)BattleAnim_Dispatch_001 },
-    { 0x84113C54, (void*)BattleAnim_Dispatch_190 },
-    { 0x84113D08, (void*)BattleAnim_Dispatch_002 },
-    { 0x84113D38, (void*)func_84113D38 },
-    { 0x84113D7C, (void*)BattleAnim_Dispatch_218 },
+    { 0x841137F8, (void*)BattleAnim_LoopIdleAnimation },
+    { 0x8411388C, (void*)BattleAnim_LoopFlyingIdleAnimation },
+    { 0x84113920, (void*)BattleAnim_HoldDiglettBurrowPose },
+    { 0x841139D0, (void*)BattleAnim_ApplyStatusOrStatePose },
+    { 0x84113BE8, (void*)BattleAnim_EnterIdleState },
+    { 0x84113C54, (void*)BattleAnim_EnterMinimizedIdleState },
+    { 0x84113D08, (void*)BattleAnim_UpdateIdleLoop },
+    { 0x84113D38, (void*)BattleAnim_ResetActorToIdlePose },
+    { 0x84113D7C, (void*)BattleAnim_RequestWeatherVfxResources },
     { 0x84113E7C, (void*)BattleAnim_ConfigureGuardedCategoryCamera },
-    { 0x84114600, (void*)func_84114600 },
-    { 0x84114678, (void*)func_84114678 },
+    { 0x84114600, (void*)BattleAnim_TriggerMoveEffectAndSfx },
+    { 0x84114678, (void*)BattleAnim_PlayMoveSfxOnly },
     { 0x841146D4, (void*)BattleAnim_ApplyAnimationRecord },
-    { 0x84114804, (void*)func_84114804 },
-    { 0x841149A0, (void*)BattleAnim_Dispatch_015 },
-    { 0x84114A04, (void*)func_84114A04 },
+    { 0x84114804, (void*)BattleAnim_ConfigureMoveTransform },
+    { 0x841149A0, (void*)BattleAnim_StartMoveResourceLoad },
+    { 0x84114A04, (void*)BattleAnim_BeginMoveExecution },
     { 0x84114BF4, (void*)BattleAnim_UpdateMoveTimeline },
     { 0x841153DC, (void*)BattleAnim_UpdateTimedFinishPhase },
-    { 0x841154F8, (void*)BattleAnim_Dispatch_017 },
-    { 0x84115554, (void*)BattleAnim_Dispatch_043 },
-    { 0x841155B0, (void*)func_841155B0 },
-    { 0x841155E8, (void*)BattleAnim_Dispatch_044 },
+    { 0x841154F8, (void*)BattleAnim_UpdateMoveExecution },
+    { 0x84115554, (void*)BattleAnim_StartFlyCharge },
+    { 0x841155B0, (void*)BattleAnim_ConfigureFlyAscentRecord },
+    { 0x841155E8, (void*)BattleAnim_BeginFlyAscent },
     { 0x841156D0, (void*)BattleAnim_UpdateAscentPhase },
-    { 0x841157D8, (void*)func_841157D8 },
-    { 0x84115850, (void*)BattleAnim_Dispatch_045 },
-    { 0x841158D8, (void*)BattleAnim_Dispatch_050 },
-    { 0x84115940, (void*)func_84115940 },
-    { 0x84115988, (void*)func_84115988 },
-    { 0x84115A24, (void*)func_84115A24 },
-    { 0x84115A64, (void*)BattleAnim_Dispatch_051 },
+    { 0x841157D8, (void*)BattleAnim_UpdateFlyHoldPhase },
+    { 0x84115850, (void*)BattleAnim_UpdateFlyCharge },
+    { 0x841158D8, (void*)BattleAnim_StartDigCharge },
+    { 0x84115940, (void*)BattleAnim_ConfigureDigBurrowRecord },
+    { 0x84115988, (void*)BattleAnim_UpdateDigSinkDepth },
+    { 0x84115A24, (void*)BattleAnim_UpdateDiglettBurrowFinish },
+    { 0x84115A64, (void*)BattleAnim_BeginDigBurrow },
     { 0x84115B34, (void*)BattleAnim_UpdateBurrowTransition },
-    { 0x84115CF0, (void*)BattleAnim_Dispatch_106 },
-    { 0x84115D4C, (void*)func_84115D4C },
-    { 0x84115D98, (void*)func_84115D98 },
-    { 0x84115E28, (void*)BattleAnim_Dispatch_107 },
-    { 0x84115F04, (void*)BattleAnim_Dispatch_108 },
-    { 0x84115FAC, (void*)BattleAnim_Dispatch_057 },
-    { 0x84116010, (void*)func_84116010 },
-    { 0x84116138, (void*)BattleAnim_Dispatch_058 },
-    { 0x84116248, (void*)func_84116248 },
-    { 0x841163A0, (void*)BattleAnim_Dispatch_059 },
-    { 0x84116410, (void*)func_84116410 },
-    { 0x84116460, (void*)func_84116460 },
-    { 0x84116548, (void*)BattleAnim_Dispatch_156 },
-    { 0x84116604, (void*)func_84116604 },
-    { 0x841166C4, (void*)func_841166C4 },
-    { 0x84116808, (void*)func_84116808 },
-    { 0x841168A0, (void*)func_841168A0 },
-    { 0x84116918, (void*)BattleAnim_Dispatch_113 },
-    { 0x84116980, (void*)BattleAnim_Dispatch_114 },
-    { 0x84116A3C, (void*)func_84116A3C },
-    { 0x84116AC4, (void*)func_84116AC4 },
-    { 0x84116B40, (void*)func_84116B40 },
+    { 0x84115CF0, (void*)BattleAnim_StartDigEmerge },
+    { 0x84115D4C, (void*)BattleAnim_ConfigureDigEmergeRecord },
+    { 0x84115D98, (void*)BattleAnim_UpdateDigEmergeFinish },
+    { 0x84115E28, (void*)BattleAnim_BeginDigEmerge },
+    { 0x84115F04, (void*)BattleAnim_UpdateDigEmerge },
+    { 0x84115FAC, (void*)BattleAnim_StartChargeMove },
+    { 0x84116010, (void*)BattleAnim_ConfigureChargeMoveRecord },
+    { 0x84116138, (void*)BattleAnim_BeginChargeMove },
+    { 0x84116248, (void*)BattleAnim_UpdateChargeTimeline },
+    { 0x841163A0, (void*)BattleAnim_UpdateChargeMove },
+    { 0x84116410, (void*)BattleAnim_ConfigureBeatUpRecord },
+    { 0x84116460, (void*)BattleAnim_StartBeatUpAllyLoad },
+    { 0x84116548, (void*)BattleAnim_SwapBeatUpAllyModel },
+    { 0x84116604, (void*)BattleAnim_BeginBeatUpAllyAnim },
+    { 0x841166C4, (void*)BattleAnim_UpdateBeatUpAllyAttack },
+    { 0x84116808, (void*)BattleAnim_UpdateBeatUpSequence },
+    { 0x841168A0, (void*)BattleAnim_ConfigureConfusionHitRecord },
+    { 0x84116918, (void*)BattleAnim_StartConfusionSelfHit },
+    { 0x84116980, (void*)BattleAnim_BeginConfusionSelfHit },
+    { 0x84116A3C, (void*)BattleAnim_UpdateConfusionHitFinish },
+    { 0x84116AC4, (void*)BattleAnim_UpdateConfusionSelfHit },
+    { 0x84116B40, (void*)BattleAnim_SetHitReactionDuration },
     { 0x84116BC0, (void*)BattleAnim_ConfigureAnimationCamera },
-    { 0x84116EB4, (void*)func_84116EB4 },
+    { 0x84116EB4, (void*)BattleAnim_ComputeHitReactionDuration },
     { 0x84116F7C, (void*)BattleAnim_BeginMoveAnimation },
     { 0x841170A0, (void*)BattleAnim_InitializeCategoryAction },
-    { 0x841175D4, (void*)func_841175D4 },
-    { 0x84117648, (void*)func_84117648 },
-    { 0x841176E0, (void*)func_841176E0 },
+    { 0x841175D4, (void*)BattleAnim_ShortenDurationOnKo },
+    { 0x84117648, (void*)BattleAnim_CheckHitReactionEnd },
+    { 0x841176E0, (void*)BattleAnim_TriggerCriticalHitVfx },
     { 0x84117744, (void*)BattleAnim_UpdateMoveFramesAndCamera },
-    { 0x84117880, (void*)func_84117880 },
-    { 0x84117948, (void*)func_84117948 },
-    { 0x841179C4, (void*)func_841179C4 },
-    { 0x84117A24, (void*)func_84117A24 },
+    { 0x84117880, (void*)BattleAnim_ApplyHitCameraShake },
+    { 0x84117948, (void*)BattleAnim_PlayTargetHitCue },
+    { 0x841179C4, (void*)BattleAnim_PlayTargetHitAnimOnly },
+    { 0x84117A24, (void*)BattleAnim_TriggerLockOnHitCamera },
     { 0x84117AA0, (void*)BattleAnim_DispatchActionFeedback },
-    { 0x84117C18, (void*)func_84117C18 },
-    { 0x84117CAC, (void*)func_84117CAC },
-    { 0x84117CEC, (void*)func_84117CEC },
-    { 0x84117DC4, (void*)func_84117DC4 },
+    { 0x84117C18, (void*)BattleAnim_SignalHitCompletionTiming },
+    { 0x84117CAC, (void*)BattleAnim_ShouldTriggerHitEffect },
+    { 0x84117CEC, (void*)BattleAnim_UpdateUndergroundHitReaction },
+    { 0x84117DC4, (void*)BattleAnim_UpdateFlyingHitReaction },
     { 0x84117E94, (void*)BattleAnim_UpdateTimedMoveEvents },
-    { 0x84118138, (void*)func_84118138 },
-    { 0x841182E0, (void*)func_841182E0 },
-    { 0x8411845C, (void*)func_8411845C },
-    { 0x8411854C, (void*)func_8411854C },
-    { 0x8411862C, (void*)func_8411862C },
-    { 0x84118704, (void*)func_84118704 },
-    { 0x84118754, (void*)func_84118754 },
-    { 0x84118794, (void*)func_84118794 },
+    { 0x84118138, (void*)BattleAnim_UpdateFreezeHitReaction },
+    { 0x841182E0, (void*)BattleAnim_UpdateFreezeAfterSubBreak },
+    { 0x8411845C, (void*)BattleAnim_UpdateFrozenTargetHit },
+    { 0x8411854C, (void*)BattleAnim_UpdateThawOnHit },
+    { 0x8411862C, (void*)BattleAnim_UpdateSleepInflictHit },
+    { 0x84118704, (void*)BattleAnim_UpdateMissedMoveTarget },
+    { 0x84118754, (void*)BattleAnim_UpdateMissedMoveFrozenTarget },
+    { 0x84118794, (void*)BattleAnim_UpdateMissedMoveSleepingTarget },
     { 0x841187E4, (void*)BattleAnim_DispatchAnimationStart },
-    { 0x84118990, (void*)BattleAnim_Dispatch_064 },
+    { 0x84118990, (void*)BattleAnim_InitResidualEffectRow },
     { 0x841189EC, (void*)BattleAnim_DispatchCategoryRecord },
     { 0x84118C08, (void*)BattleAnim_RefreshCategoryCamera },
     { 0x84118DD4, (void*)BattleAnim_UpdateCategoryActionTimeline },
-    { 0x8411938C, (void*)BattleAnim_Dispatch_197 },
+    { 0x8411938C, (void*)BattleAnim_InitWeatherOrParalysisRow },
     { 0x841193E0, (void*)BattleAnim_DispatchDelayedCategory },
-    { 0x8411957C, (void*)BattleAnim_Dispatch_199 },
-    { 0x84119630, (void*)func_84119630 },
-    { 0x84119908, (void*)func_84119908 },
+    { 0x8411957C, (void*)BattleAnim_WaitWeatherOrParalysisLoad },
+    { 0x84119630, (void*)BattleAnim_UpdateWeatherOrParalysis },
+    { 0x84119908, (void*)BattleAnim_InitWakeUpSequence },
     { 0x84119AB4, (void*)BattleAnim_UpdateModelEventSequence },
-    { 0x84119C9C, (void*)BattleAnim_Dispatch_120 },
+    { 0x84119C9C, (void*)BattleAnim_InitStatusCheckRow },
     { 0x84119CF0, (void*)BattleAnim_InitializeCategorySequence },
-    { 0x84119F24, (void*)func_84119F24 },
-    { 0x8411A150, (void*)BattleAnim_Dispatch_141 },
-    { 0x8411A19C, (void*)BattleAnim_Dispatch_142 },
-    { 0x8411A258, (void*)BattleAnim_Dispatch_143 },
-    { 0x8411A310, (void*)func_8411A310 },
-    { 0x8411A3D4, (void*)func_8411A3D4 },
-    { 0x8411A44C, (void*)BattleAnim_Dispatch_036 },
-    { 0x8411A4AC, (void*)BattleAnim_Dispatch_037 },
-    { 0x8411A544, (void*)func_8411A544 },
-    { 0x8411A620, (void*)func_8411A620 },
-    { 0x8411A728, (void*)BattleAnim_Dispatch_225 },
-    { 0x8411A76C, (void*)BattleAnim_Dispatch_226 },
+    { 0x84119F24, (void*)BattleAnim_UpdateStatusCheckSequence },
+    { 0x8411A150, (void*)BattleAnim_InitConfusionCheckRow },
+    { 0x8411A19C, (void*)BattleAnim_SetupConfusionCheckCamera },
+    { 0x8411A258, (void*)BattleAnim_UpdateConfusionCheck },
+    { 0x8411A310, (void*)BattleAnim_ClampFaintFinalFrame },
+    { 0x8411A3D4, (void*)BattleAnim_InitFaintTimingAndCamera },
+    { 0x8411A44C, (void*)BattleAnim_InitFaintRow },
+    { 0x8411A4AC, (void*)BattleAnim_LoadFaintEffectResources },
+    { 0x8411A544, (void*)BattleAnim_StartFaintAnimation },
+    { 0x8411A620, (void*)BattleAnim_UpdateFaintSequence },
+    { 0x8411A728, (void*)BattleAnim_InitFaintedRecallRow },
+    { 0x8411A76C, (void*)BattleAnim_UpdateFaintedRecall },
     { 0x8411A7D8, (void*)BattleAnim_ResetPackedModelState },
-    { 0x8411A880, (void*)BattleAnim_Dispatch_023 },
-    { 0x8411A8FC, (void*)BattleAnim_Dispatch_024 },
-    { 0x8411A964, (void*)func_8411A964 },
-    { 0x8411AA3C, (void*)BattleAnim_Dispatch_163 },
-    { 0x8411AAE0, (void*)BattleAnim_Dispatch_164 },
-    { 0x8411AB5C, (void*)BattleAnim_Dispatch_127 },
-    { 0x8411ABAC, (void*)func_8411ABAC },
-    { 0x8411ACE8, (void*)BattleAnim_Dispatch_129 },
-    { 0x8411AD6C, (void*)BattleAnim_Dispatch_101 },
-    { 0x8411AE08, (void*)BattleAnim_Dispatch_099 },
-    { 0x8411AEA8, (void*)func_8411AEA8 },
-    { 0x8411AF6C, (void*)func_8411AF6C },
-    { 0x8411B014, (void*)BattleAnim_Dispatch_092 },
-    { 0x8411B070, (void*)func_8411B070 },
-    { 0x8411B160, (void*)func_8411B160 },
-    { 0x8411B1F4, (void*)func_8411B1F4 },
-    { 0x8411B2A0, (void*)BattleAnim_Dispatch_078 },
-    { 0x8411B304, (void*)BattleAnim_Dispatch_079 },
-    { 0x8411B3B8, (void*)BattleAnim_Dispatch_080 },
-    { 0x8411B4A4, (void*)BattleAnim_Dispatch_148 },
-    { 0x8411B518, (void*)BattleAnim_Dispatch_149 },
-    { 0x8411B5A8, (void*)func_8411B5A8 },
-    { 0x8411B710, (void*)func_8411B710 },
-    { 0x8411B75C, (void*)func_8411B75C },
-    { 0x8411B808, (void*)BattleAnim_Dispatch_177 },
-    { 0x8411B898, (void*)func_8411B898 },
-    { 0x8411BAB8, (void*)func_8411BAB8 },
+    { 0x8411A880, (void*)BattleAnim_PollModelReload },
+    { 0x8411A8FC, (void*)BattleAnim_FinishModelReload },
+    { 0x8411A964, (void*)BattleAnim_InitBeatUpModelRestore },
+    { 0x8411AA3C, (void*)BattleAnim_PollBeatUpModelRestore },
+    { 0x8411AAE0, (void*)BattleAnim_FinishBeatUpModelRestore },
+    { 0x8411AB5C, (void*)BattleAnim_InitSwitchOutRecallRow },
+    { 0x8411ABAC, (void*)BattleAnim_StartSwitchOutRecall },
+    { 0x8411ACE8, (void*)BattleAnim_FinishSwitchOutRecall },
+    { 0x8411AD6C, (void*)BattleAnim_UpdateModelSwapRoar },
+    { 0x8411AE08, (void*)BattleAnim_RequestTransformModelLoad },
+    { 0x8411AEA8, (void*)BattleAnim_PollTransformModelLoad },
+    { 0x8411AF6C, (void*)BattleAnim_LoadTransformMoveParams },
+    { 0x8411B014, (void*)BattleAnim_InitTransformMoveRow },
+    { 0x8411B070, (void*)BattleAnim_StartTransformMove },
+    { 0x8411B160, (void*)BattleAnim_UpdateTransformCast },
+    { 0x8411B1F4, (void*)BattleAnim_UpdateTransformSequence },
+    { 0x8411B2A0, (void*)BattleAnim_InitSubstituteCreateRow },
+    { 0x8411B304, (void*)BattleAnim_StartSubstituteCreate },
+    { 0x8411B3B8, (void*)BattleAnim_UpdateSubstituteCreate },
+    { 0x8411B4A4, (void*)BattleAnim_InitSubstituteBreakRow },
+    { 0x8411B518, (void*)BattleAnim_StartSubstituteBreak },
+    { 0x8411B5A8, (void*)BattleAnim_UpdateSubstituteBreak },
+    { 0x8411B710, (void*)BattleAnim_SyncForcedSwitchSpecies },
+    { 0x8411B75C, (void*)BattleAnim_InitForcedSwitchInRow },
+    { 0x8411B808, (void*)BattleAnim_PollForcedSwitchInLoad },
+    { 0x8411B898, (void*)BattleAnim_UpdateForcedSwitchIn },
+    { 0x8411BAB8, (void*)BattleAnim_SyncSendOutSpecies },
     { 0x8411BB04, (void*)BattleAnim_InitializePackedModelState },
-    { 0x8411BC28, (void*)BattleAnim_Dispatch_086 },
+    { 0x8411BC28, (void*)BattleAnim_PollSendOutModelLoad },
     { 0x8411BCC8, (void*)BattleAnim_UpdateCategoryCameraSequence },
-    { 0x8411C1D4, (void*)func_8411C1D4 },
-    { 0x8411C2B4, (void*)BattleAnim_Dispatch_169 },
-    { 0x8411C310, (void*)func_8411C310 },
+    { 0x8411C1D4, (void*)BattleAnim_UpdateIntroRevealCamera },
+    { 0x8411C2B4, (void*)BattleAnim_InitIntroSendOutRow },
+    { 0x8411C310, (void*)BattleAnim_StartIntroFirstMonReveal },
     { 0x8411C418, (void*)BattleAnim_UpdateSideTrackViewportTransition },
-    { 0x8411C7B8, (void*)func_8411C7B8 },
-    { 0x8411C8A0, (void*)func_8411C8A0 },
-    { 0x8411C97C, (void*)BattleAnim_Dispatch_184 },
-    { 0x8411C9DC, (void*)func_8411C9DC },
-    { 0x8411CBD0, (void*)BattleAnim_Dispatch_239 },
-    { 0x8411CC2C, (void*)func_8411CC2C },
+    { 0x8411C7B8, (void*)BattleAnim_UpdateIntroOrbitCamera },
+    { 0x8411C8A0, (void*)BattleAnim_InitIntroDualBallRow },
+    { 0x8411C97C, (void*)BattleAnim_StartIntroDualBallThrow },
+    { 0x8411C9DC, (void*)BattleAnim_UpdateIntroDualBallThrow },
+    { 0x8411CBD0, (void*)BattleAnim_InitTrack5SendOutRow },
+    { 0x8411CC2C, (void*)BattleAnim_StartTrack5FirstMonReveal },
     { 0x8411CD38, (void*)BattleAnim_UpdateSideViewportTransition },
-    { 0x8411D0A0, (void*)BattleAnim_Dispatch_232 },
-    { 0x8411D158, (void*)BattleAnim_Dispatch_233 },
+    { 0x8411D0A0, (void*)BattleAnim_InitTrack5IntroBallRow },
+    { 0x8411D158, (void*)BattleAnim_WaitTrack5IntroBallLoad },
     { 0x8411D1A8, (void*)BattleAnim_UpdateTimedEffectSequence },
     { 0x8411D2D4, (void*)BattleAnim_Dispatch_204 },
     { 0x8411D2DC, (void*)BattleAnim_Dispatch_205 },
     { 0x8411D2E4, (void*)BattleAnim_Dispatch_211 },
-    { 0x8411D388, (void*)func_8411D388 },
-    { 0x8411D474, (void*)BattleAnim_Dispatch_008 },
-    { 0x8411D4E0, (void*)BattleAnim_Dispatch_009 },
-    { 0x8411D594, (void*)BattleAnim_Dispatch_246 },
-    { 0x8411D60C, (void*)BattleAnim_Dispatch_247 },
-    { 0x8411D65C, (void*)func_8411D65C },
+    { 0x8411D388, (void*)BattleAnim_UpdateVictoryCamera },
+    { 0x8411D474, (void*)BattleAnim_InitIdleRoarRow },
+    { 0x8411D4E0, (void*)BattleAnim_UpdateIdleRoar },
+    { 0x8411D594, (void*)BattleAnim_InitDebugAnimPlaybackRow },
+    { 0x8411D60C, (void*)BattleAnim_UpdateDebugAnimPlayback },
+    { 0x8411D65C, (void*)BattleAnim_SelectIntroCameraTrack },
     { 0x8411D7F8, (void*)BattleAnim_InitializeActorFromSide },
-    { 0x8411D9B4, (void*)func_8411D9B4 },
-    { 0x8411DA2C, (void*)func_8411DA2C },
-    { 0x8411DA4C, (void*)func_8411DA4C },
+    { 0x8411D9B4, (void*)BattleAnim_InitializeBattleActors },
+    { 0x8411DA2C, (void*)BattleAnim_StepActorCallbacks },
+    { 0x8411DA4C, (void*)BattleAnim_UpdateActorsNormal },
     { 0x8411DAE0, (void*)BattleAnim_UpdateBothSideCallbacks },
-    { 0x8411DBF4, (void*)func_8411DBF4 },
-    { 0x8411DC80, (void*)func_8411DC80 },
-    { 0x8411DCCC, (void*)func_8411DCCC },
-    { 0x8411DD8C, (void*)func_8411DD8C },
-    { 0x8411E084, (void*)func_8411E084 },
-    { 0x8411E0A4, (void*)func_8411E0A4 },
-    { 0x8411E140, (void*)func_8411E140 },
-    { 0x8411E164, (void*)func_8411E164 },
-    { 0x8411E188, (void*)func_8411E188 },
-    { 0x8411E1B4, (void*)func_8411E1B4 },
-    { 0x8411E1BC, (void*)func_8411E1BC },
-    { 0x8411E1CC, (void*)func_8411E1CC },
-    { 0x8411E1D4, (void*)func_8411E1D4 },
-    { 0x8411E1F8, (void*)func_8411E1F8 },
-    { 0x8411E21C, (void*)func_8411E21C },
-    { 0x8411E224, (void*)func_8411E224 },
-    { 0x8411E22C, (void*)func_8411E22C },
-    { 0x8411E238, (void*)func_8411E238 },
-    { 0x8411E244, (void*)func_8411E244 },
-    { 0x8411E358, (void*)func_8411E358 },
-    { 0x8411E46C, (void*)func_8411E46C },
-    { 0x8411E580, (void*)func_8411E580 },
-    { 0x8411ED40, (void*)func_8411ED40 },
-    { 0x8411EE54, (void*)func_8411EE54 },
-    { 0x8411EE5C, (void*)func_8411EE5C },
-    { 0x8411EE64, (void*)func_8411EE64 },
-    { 0x8411EE6C, (void*)func_8411EE6C },
-    { 0x8411EE74, (void*)func_8411EE74 },
-    { 0x8411EF08, (void*)func_8411EF08 },
-    { 0x8411EF18, (void*)func_8411EF18 },
-    { 0x8411EF20, (void*)func_8411EF20 },
-    { 0x8411EF2C, (void*)func_8411EF2C },
-    { 0x8411EF5C, (void*)func_8411EF5C },
-    { 0x8411EF64, (void*)func_8411EF64 },
-    { 0x8411EF90, (void*)func_8411EF90 },
-    { 0x8411EFE4, (void*)func_8411EFE4 },
-    { 0x8411F1AC, (void*)func_8411F1AC },
-    { 0x8411F340, (void*)func_8411F340 },
-    { 0x8411F400, (void*)func_8411F400 },
-    { 0x8411F4F4, (void*)func_8411F4F4 },
-    { 0x8411F558, (void*)func_8411F558 },
-    { 0x8411F598, (void*)func_8411F598 },
-    { 0x8411F5F4, (void*)func_8411F5F4 },
+    { 0x8411DBF4, (void*)BattleAnim_DispatchLifecycle },
+    { 0x8411DC80, (void*)BattleScene_U16ArrayContains },
+    { 0x8411DCCC, (void*)BattleActor_GetDefaultAnchorPosition },
+    { 0x8411DD8C, (void*)BattleActor_GetSpeciesBoneAnchor },
+    { 0x8411E084, (void*)BattleActor_GetCameraBoneAnchor },
+    { 0x8411E0A4, (void*)BattleActor_GetOffsetBoneAnchor },
+    { 0x8411E140, (void*)BattleActor_GetDefaultFacingAngle },
+    { 0x8411E164, (void*)BattleActor_GetOpponent },
+    { 0x8411E188, (void*)BattleActor_GetBySideIndex },
+    { 0x8411E1B4, (void*)BattleActor_GetModelHeight },
+    { 0x8411E1BC, (void*)BattleActor_GetHeightAboveBase },
+    { 0x8411E1CC, (void*)BattleActor_GetCameraBaseDistance },
+    { 0x8411E1D4, (void*)BattleActor_GetSideSign },
+    { 0x8411E1F8, (void*)BattleActor_GetSideIndex },
+    { 0x8411E21C, (void*)BattleActor_GetMoveAnchorBoneId },
+    { 0x8411E224, (void*)BattleActor_GetAltMoveAnchorBoneId },
+    { 0x8411E22C, (void*)BattleActor_GetHitAnchorBoneId },
+    { 0x8411E238, (void*)BattleActor_GetAltHitAnchorBoneId },
+    { 0x8411E244, (void*)BattleActor_GetSpecialCueBoneId },
+    { 0x8411E358, (void*)BattleActor_GetSpecialCueScale },
+    { 0x8411E46C, (void*)BattleActor_GetSpecialCueOffsetX },
+    { 0x8411E580, (void*)BattleActor_GetSpecialCueOffsetY },
+    { 0x8411ED40, (void*)BattleActor_GetSpecialCueOffsetZ },
+    { 0x8411EE54, (void*)BattleActor_GetEffectScale },
+    { 0x8411EE5C, (void*)BattleActor_GetEffectOffsetX },
+    { 0x8411EE64, (void*)BattleActor_GetEffectOffsetY },
+    { 0x8411EE6C, (void*)BattleActor_GetEffectOffsetZ },
+    { 0x8411EE74, (void*)BattleActor_HideAndPauseStatusVfx },
+    { 0x8411EF08, (void*)BattleActor_ShowModel },
+    { 0x8411EF18, (void*)BattleActor_ClearAnimType },
+    { 0x8411EF20, (void*)BattleActor_SetSplitAnimType },
+    { 0x8411EF2C, (void*)BattleActor_ShowSelfHideOpponent },
+    { 0x8411EF5C, (void*)BattleActor_GetSpecies },
+    { 0x8411EF64, (void*)BattleActor_GetThumbnailImage },
+    { 0x8411EF90, (void*)BattleActor_GetGroundClearanceY },
+    { 0x8411EFE4, (void*)BattleActor_ResetStagePosition },
+    { 0x8411F1AC, (void*)BattleActor_GetDefaultStagePosition },
+    { 0x8411F340, (void*)BattleThumbnail_RenderToBuffer },
+    { 0x8411F400, (void*)BattleThumbnail_InitActorModel },
+    { 0x8411F4F4, (void*)BattleThumbnail_UpdateCameraAngles },
+    { 0x8411F558, (void*)BattleThumbnail_RefreshActor },
+    { 0x8411F598, (void*)BattleThumbnail_AllocateContexts },
+    { 0x8411F5F4, (void*)BattleThumbnail_SetupBothSides },
     { 0x8411F688, (void*)func_8411F688 },
-    { 0x8411F694, (void*)func_8411F694 },
+    { 0x8411F694, (void*)BattleThumbnail_DispatchLifecycle },
     { 0x8411F710, (void*)func_8411F710 },
-    { 0x8411F720, (void*)n_alResampleParam },
-    { 0x8411F750, (void*)func_8411F750 },
-    { 0x8411F770, (void*)func_8411F770 },
-    { 0x8411F794, (void*)func_8411F794 },
-    { 0x8411F7E0, (void*)func_8411F7E0 },
-    { 0x8411F82C, (void*)func_8411F82C },
-    { 0x8411F878, (void*)func_8411F878 },
-    { 0x8411F8C4, (void*)func_8411F8C4 },
-    { 0x8411F90C, (void*)func_8411F90C },
-    { 0x8411F94C, (void*)func_8411F94C },
-    { 0x8411F9D8, (void*)func_8411F9D8 },
-    { 0x8411FA50, (void*)func_8411FA50 },
-    { 0x8411FA7C, (void*)func_8411FA7C },
-    { 0x8411FAA8, (void*)func_8411FAA8 },
-    { 0x8411FAD4, (void*)func_8411FAD4 },
-    { 0x8411FB00, (void*)func_8411FB00 },
-    { 0x8411FB2C, (void*)func_8411FB2C },
+    { 0x8411F720, (void*)BattleAnim_DispatchDebugDraw },
+    { 0x8411F750, (void*)BattleDispatch_GetActorBySide },
+    { 0x8411F770, (void*)BattleDispatch_GetSideByActor },
+    { 0x8411F794, (void*)BattleDispatch_IsSideFlying },
+    { 0x8411F7E0, (void*)BattleDispatch_IsSideUnderground },
+    { 0x8411F82C, (void*)BattleDispatch_IsSideFrozen },
+    { 0x8411F878, (void*)BattleDispatch_IsSideSleeping },
+    { 0x8411F8C4, (void*)BattleDispatch_IsSideFainted },
+    { 0x8411F90C, (void*)BattleDispatch_StartIdleCameraShot },
+    { 0x8411F94C, (void*)BattleDispatch_StartArenaOverview },
+    { 0x8411F9D8, (void*)BattleDispatch_StartTurnFocus },
+    { 0x8411FA50, (void*)BattleDispatch_StartBeatUpMove },
+    { 0x8411FA7C, (void*)BattleDispatch_StartStandardMove },
+    { 0x8411FAA8, (void*)BattleDispatch_StartChargeMove },
+    { 0x8411FAD4, (void*)BattleDispatch_StartFlyAscent },
+    { 0x8411FB00, (void*)BattleDispatch_StartDigBurrow },
+    { 0x8411FB2C, (void*)BattleDispatch_StartDigEmerge },
     { 0x8411FB58, (void*)func_8411FB2C_padding },
-    { 0x8411FB60, (void*)func_8411FB60 },
-    { 0x8411FB8C, (void*)func_8411FB8C },
-    { 0x8411FBB8, (void*)func_8411FBB8 },
-    { 0x8411FBE4, (void*)func_8411FBE4 },
-    { 0x8411FC10, (void*)func_8411FC10 },
-    { 0x8411FC3C, (void*)func_8411FC3C },
-    { 0x8411FC68, (void*)func_8411FC68 },
-    { 0x8411FC94, (void*)func_8411FC94 },
-    { 0x8411FCF4, (void*)func_8411FCF4 },
-    { 0x8411FD20, (void*)func_8411FD20 },
-    { 0x8411FD4C, (void*)func_8411FD4C },
-    { 0x8411FD78, (void*)func_8411FD78 },
-    { 0x8411FDA4, (void*)func_8411FDA4 },
-    { 0x8411FDD0, (void*)func_8411FDD0 },
-    { 0x8411FDFC, (void*)func_8411FDFC },
-    { 0x8411FE28, (void*)func_8411FE28 },
-    { 0x8411FE54, (void*)func_8411FE54 },
-    { 0x8411FE80, (void*)func_8411FE80 },
-    { 0x8411FEAC, (void*)func_8411FEAC },
-    { 0x8411FEE8, (void*)func_8411FEE8 },
-    { 0x8411FEFC, (void*)func_8411FEFC },
-    { 0x8411FF1C, (void*)func_8411FF1C },
-    { 0x841202D0, (void*)func_841202D0 },
-    { 0x841202F0, (void*)func_841202F0 },
+    { 0x8411FB60, (void*)BattleDispatch_StartConfusionHit },
+    { 0x8411FB8C, (void*)BattleDispatch_StartStatusFocus },
+    { 0x8411FBB8, (void*)BattleDispatch_StartHitReaction },
+    { 0x8411FBE4, (void*)BattleDispatch_StartFaintSequence },
+    { 0x8411FC10, (void*)BattleDispatch_StartWakeUpSequence },
+    { 0x8411FC3C, (void*)BattleDispatch_StartModelRestore },
+    { 0x8411FC68, (void*)BattleDispatch_StartModelReload },
+    { 0x8411FC94, (void*)BattleDispatch_StartDualSendOut },
+    { 0x8411FCF4, (void*)BattleDispatch_StartSwitchIn },
+    { 0x8411FD20, (void*)BattleDispatch_StartForcedSwitchIn },
+    { 0x8411FD4C, (void*)BattleDispatch_StartRecallSwitchOut },
+    { 0x8411FD78, (void*)BattleDispatch_StartConfusionAnim },
+    { 0x8411FDA4, (void*)BattleDispatch_StartResidualEffect },
+    { 0x8411FDD0, (void*)BattleDispatch_StartSubstituteMove },
+    { 0x8411FDFC, (void*)BattleDispatch_StartTransformMove },
+    { 0x8411FE28, (void*)BattleDispatch_StartSubstituteBreak },
+    { 0x8411FE54, (void*)BattleDispatch_StartWeatherOrParalysis },
+    { 0x8411FE80, (void*)BattleSnapshot_ConsumeTrigger },
+    { 0x8411FEAC, (void*)BattleSnapshot_SetCommand },
+    { 0x8411FEE8, (void*)BattleSnapshot_SetDuration },
+    { 0x8411FEFC, (void*)BattleSnapshot_TickDuration },
+    { 0x8411FF1C, (void*)BattleDispatch_ProcessSnapshotCommand },
+    { 0x841202D0, (void*)BattleAnim_Vec3fCopy },
+    { 0x841202F0, (void*)BattleAnim_Vec3sCopy },
     { 0x84120310, (void*)BattleAnim_StepToS16 },
-    { 0x841203B4, (void*)func_841203B4 },
+    { 0x841203B4, (void*)BattleAnim_ApproachF },
     { 0x8412041C, (void*)BattleAnim_Vec3fSetPolarXZ },
     { 0x84120464, (void*)BattleAnim_InitSwayOffset },
-    { 0x841204BC, (void*)func_841204BC },
-    { 0x8412060C, (void*)func_8412060C },
-    { 0x8412063C, (void*)func_8412063C },
-    { 0x841206D0, (void*)func_841206D0 },
+    { 0x841204BC, (void*)BattleAnim_UpdateSwayPhysics },
+    { 0x8412060C, (void*)BattleAnim_HideActorAfterimages },
+    { 0x8412063C, (void*)BattleAnim_ResetActorAndCameraUp },
+    { 0x841206D0, (void*)BattleAnim_ClearActorTransformState },
     { 0x84120700, (void*)BattleAnim_InitActorFromActionFlags },
-    { 0x84120960, (void*)func_84120960 },
-    { 0x84120A50, (void*)func_84120A50 },
-    { 0x84120AC4, (void*)func_84120AC4 },
-    { 0x84120BB4, (void*)func_84120BB4 },
-    { 0x84120C20, (void*)func_84120C20 },
-    { 0x84120CA4, (void*)func_84120CA4 },
-    { 0x84120D34, (void*)func_84120D34 },
-    { 0x84120E14, (void*)func_84120E14 },
-    { 0x84120E7C, (void*)func_84120E7C },
-    { 0x84120F5C, (void*)func_84120F5C },
-    { 0x841210CC, (void*)func_841210CC },
-    { 0x84121130, (void*)func_84121130 },
-    { 0x841211CC, (void*)func_841211CC },
-    { 0x84121260, (void*)func_84121260 },
+    { 0x84120960, (void*)BattleAnim_PrepareBothActorsForCamera },
+    { 0x84120A50, (void*)BattleAnim_PrepareOpponentForCamera },
+    { 0x84120AC4, (void*)BattleAnim_PrepareArenaActorsForCamera },
+    { 0x84120BB4, (void*)BattleAnim_PrepareSoloActorForCamera },
+    { 0x84120C20, (void*)BattleAnim_ResetSoloActorForCamera },
+    { 0x84120CA4, (void*)BattleAnim_PrepareFlyCameraActors },
+    { 0x84120D34, (void*)BattleAnim_PrepareDigEmergeCameraActors },
+    { 0x84120E14, (void*)BattleAnim_HideActorAndShowOpponent },
+    { 0x84120E7C, (void*)BattleAnim_ShowActorAfterimages },
+    { 0x84120F5C, (void*)BattleAnim_UpdateAfterimageTrails },
+    { 0x841210CC, (void*)BattleAnim_InitFlyAscentMotion },
+    { 0x84121130, (void*)BattleAnim_UpdateFlyAscentMotion },
+    { 0x841211CC, (void*)BattleAnim_StepRotationYAndCheckTarget },
+    { 0x84121260, (void*)BattleAnim_InitSubmissionSpin },
     { 0x841212A0, (void*)BattleAnim_UpdateStagedTurn },
-    { 0x8412142C, (void*)func_8412142C },
-    { 0x841214C0, (void*)func_841214C0 },
-    { 0x84121708, (void*)func_84121708 },
-    { 0x84121724, (void*)func_84121724 },
-    { 0x841217C8, (void*)func_841217C8 },
-    { 0x841217E4, (void*)func_841217E4 },
-    { 0x841218EC, (void*)func_841218EC },
+    { 0x8412142C, (void*)BattleAnim_InitRapidSpinMotion },
+    { 0x841214C0, (void*)BattleAnim_UpdateRapidSpinMotion },
+    { 0x84121708, (void*)BattleAnim_InitFaceAwayTurn },
+    { 0x84121724, (void*)BattleAnim_UpdateFaceAwayTurn },
+    { 0x841217C8, (void*)BattleAnim_InitDigSpinMotion },
+    { 0x841217E4, (void*)BattleAnim_UpdateDigSpinMotion },
+    { 0x841218EC, (void*)BattleAnim_InitAgilityOscillation },
     { 0x84121920, (void*)BattleAnim_UpdateWideOscillation },
-    { 0x84121AB8, (void*)func_84121AB8 },
-    { 0x84121B18, (void*)func_84121B18 },
-    { 0x84121CAC, (void*)func_84121CAC },
-    { 0x84121DE8, (void*)func_84121DE8 },
-    { 0x8412230C, (void*)func_8412230C },
-    { 0x84122448, (void*)func_84122448 },
+    { 0x84121AB8, (void*)BattleAnim_InitSeismicTossFlip },
+    { 0x84121B18, (void*)BattleAnim_UpdateSeismicTossFlip },
+    { 0x84121CAC, (void*)BattleAnim_InitDoubleTeamClones },
+    { 0x84121DE8, (void*)BattleAnim_UpdateDoubleTeamClones },
+    { 0x8412230C, (void*)BattleAnim_InitFaintAttackClones },
+    { 0x84122448, (void*)BattleAnim_UpdateFaintAttackClones },
     { 0x84122990, (void*)func_84122990 },
-    { 0x84122998, (void*)func_84122998 },
-    { 0x84122A04, (void*)func_84122A04 },
+    { 0x84122998, (void*)BattleAnim_UpdateMinimizeShrink },
+    { 0x84122A04, (void*)BattleAnim_InitSurfTerrainRide },
     { 0x84122A0C, (void*)BattleAnim_UpdateTerrainPose },
-    { 0x84122A78, (void*)func_84122A78 },
-    { 0x84122AB8, (void*)func_84122AB8 },
-    { 0x84122C94, (void*)func_84122C94 },
-    { 0x84122CCC, (void*)func_84122CCC },
-    { 0x84122D74, (void*)func_84122D74 },
-    { 0x84122DD8, (void*)func_84122DD8 },
+    { 0x84122A78, (void*)BattleAnim_InitMeditateStretch },
+    { 0x84122AB8, (void*)BattleAnim_UpdateMeditateStretch },
+    { 0x84122C94, (void*)BattleAnim_InitBellyDrumBounce },
+    { 0x84122CCC, (void*)BattleAnim_UpdateBellyDrumBounce },
+    { 0x84122D74, (void*)BattleAnim_InitWaterfallClimb },
+    { 0x84122DD8, (void*)BattleAnim_UpdateWaterfallClimb },
     { 0x84122E70, (void*)GalleryCamera_RotateVecByMatrix },
     { 0x84122EEC, (void*)BattleAnim_InitSignedRotatedMotion },
-    { 0x84123034, (void*)func_84123034 },
+    { 0x84123034, (void*)BattleAnim_UpdateSignedRotatedMotion },
     { 0x84123150, (void*)BattleAnim_InitRotatedMotion },
     { 0x8412328C, (void*)BattleAnim_UpdateRotatedMotion },
     { 0x84123468, (void*)BattleAnim_InitAuxiliaryGravityMotion },
     { 0x84123664, (void*)BattleAnim_UpdateAuxiliaryGravityMotion },
-    { 0x84123828, (void*)func_84123828 },
-    { 0x84123858, (void*)func_84123858 },
+    { 0x84123828, (void*)BattleAnim_InitSquishHitReaction },
+    { 0x84123858, (void*)BattleAnim_UpdateSquishHitReaction },
     { 0x84123914, (void*)func_84123914 },
-    { 0x8412391C, (void*)func_8412391C },
+    { 0x8412391C, (void*)BattleAnim_UpdateWithdrawShrink },
     { 0x841239E0, (void*)func_841239E0 },
-    { 0x841239E8, (void*)func_841239E8 },
-    { 0x84123A90, (void*)func_84123A90 },
-    { 0x84123B08, (void*)func_84123B08 },
-    { 0x84123CD8, (void*)func_84123CD8 },
+    { 0x841239E8, (void*)BattleAnim_UpdateLassoHitSqueeze },
+    { 0x84123A90, (void*)BattleAnim_InitRolloutHitReaction },
+    { 0x84123B08, (void*)BattleAnim_UpdateRolloutHitReaction },
+    { 0x84123CD8, (void*)BattleAnim_InitParalysisShiver },
     { 0x84123CF4, (void*)BattleAnim_UpdateTimedOscillation },
-    { 0x84123E74, (void*)func_84123E74 },
-    { 0x84123EB0, (void*)func_84123EB0 },
+    { 0x84123E74, (void*)BattleAnim_InitDestinyBondStretch },
+    { 0x84123EB0, (void*)BattleAnim_UpdateDestinyBondStretch },
     { 0x84123F60, (void*)BattleAnim_InitMovementByType },
     { 0x84124104, (void*)BattleAnim_UpdateMovementByType },
     { 0x841242B0, (void*)func_841242B0 },
     { 0x841242C0, (void*)func_841242C0 },
     { 0x841242C8, (void*)func_841242C8 },
     { 0x841242D0, (void*)func_841242D0 },
-    { 0x841242D8, (void*)func_841242D8 },
-    { 0x84124360, (void*)func_84124360 },
+    { 0x841242D8, (void*)BattleDebug_DispatchActorMode },
+    { 0x84124360, (void*)BattleDamage_ApplyWeatherModifier },
     { 0x84124410, (void*)Battle_ApplyAccuracyEvasionStages },
-    { 0x84124514, (void*)Audio_LookupScaledRatio_fragment79 },
-    { 0x84124594, (void*)func_84124594 },
-    { 0x84124604, (void*)func_84124604 },
-    { 0x841246AC, (void*)func_841246AC },
-    { 0x84124768, (void*)func_84124768 },
-    { 0x84124798, (void*)func_84124798 },
-    { 0x841248DC, (void*)func_841248DC },
-    { 0x84124954, (void*)func_84124954 },
-    { 0x841249D8, (void*)func_841249D8 },
-    { 0x84124A14, (void*)func_84124A14 },
-    { 0x84124A7C, (void*)func_84124A7C },
-    { 0x84124BA0, (void*)func_84124BA0 },
-    { 0x84124C10, (void*)func_84124C10 },
-    { 0x84124CC4, (void*)func_84124CC4 },
-    { 0x84124DEC, (void*)func_84124DEC },
-    { 0x84124E44, (void*)func_84124E44 },
-    { 0x84124EFC, (void*)func_84124EFC },
+    { 0x84124514, (void*)BattleDamage_ComputeFlailReversalPower },
+    { 0x84124594, (void*)BattleSnapshot_BuildUserActionFailHeader },
+    { 0x84124604, (void*)BattleSnapshot_BuildTargetHitHeader },
+    { 0x841246AC, (void*)BattleSnapshot_BuildTargetMissHeader },
+    { 0x84124768, (void*)BattleSnapshot_BuildDestinyBondKoHeader },
+    { 0x84124798, (void*)BattleSnapshot_AppendCritOrOhkoMessage },
+    { 0x841248DC, (void*)BattleSnapshot_AppendEffectivenessMessage },
+    { 0x84124954, (void*)BattleSnapshot_AppendEndureOrBandMessage },
+    { 0x841249D8, (void*)BattleSnapshot_AppendSubstituteHitMessage },
+    { 0x84124A14, (void*)BattleSnapshot_QueueSubstituteBreak },
+    { 0x84124A7C, (void*)BattleSnapshot_UpdateCurrentHitResult },
+    { 0x84124BA0, (void*)BattleSnapshot_BuildTurnStartHeader },
+    { 0x84124C10, (void*)BattleSnapshot_BuildSwitchOutHeader },
+    { 0x84124CC4, (void*)BattleSnapshot_BuildSwitchInHeader },
+    { 0x84124DEC, (void*)BattleSnapshot_BuildStatChangeHeader },
+    { 0x84124E44, (void*)BattleText_BindActiveMonNames },
+    { 0x84124EFC, (void*)BattleUtil_IsByteInTerminatedList },
     { 0x84124F40, (void*)Battle_SeedRandomByteBuffer },
-    { 0x84125080, (void*)func_84125080 },
-    { 0x84125158, (void*)func_84125158 },
-    { 0x84125170, (void*)func_84125170 },
-    { 0x8412517C, (void*)func_8412517C },
-    { 0x841251B0, (void*)func_841251B0 },
-    { 0x841251CC, (void*)func_841251CC },
-    { 0x84125200, (void*)func_84125200 },
+    { 0x84125080, (void*)BattleRng_NextByte },
+    { 0x84125158, (void*)BattleRng_GetBufferByte },
+    { 0x84125170, (void*)BattleRng_GetBufferIndex },
+    { 0x8412517C, (void*)BattleItem_IsConsumableHeldItem },
+    { 0x841251B0, (void*)BattleUtil_SwapByteNibbles },
+    { 0x841251CC, (void*)BattleMove_IsSpecialCategory },
+    { 0x84125200, (void*)BattleDamage_ShouldUseModifiedStats },
     { 0x841252D0, (void*)Battle_LoadMoveCommandStream },
-    { 0x841253F4, (void*)func_841253F4 },
-    { 0x84125424, (void*)func_84125424 },
-    { 0x84125484, (void*)func_84125484 },
-    { 0x841254E0, (void*)func_841254E0 },
-    { 0x84125508, (void*)func_84125508 },
-    { 0x841255AC, (void*)func_841255AC },
-    { 0x84125650, (void*)func_84125650 },
-    { 0x841256E0, (void*)func_841256E0 },
-    { 0x84125734, (void*)func_84125734 },
-    { 0x84125778, (void*)func_84125778 },
-    { 0x841259D4, (void*)func_841259D4 },
-    { 0x84125AB8, (void*)func_84125AB8 },
-    { 0x84125B88, (void*)func_84125B88 },
-    { 0x84125C68, (void*)func_84125C68 },
+    { 0x841253F4, (void*)BattleCommand_RestartForCalledMove },
+    { 0x84125424, (void*)BattleCommand_SeekForwardToOpcode },
+    { 0x84125484, (void*)BattleCommand_SeekBackwardToOpcode },
+    { 0x841254E0, (void*)BattleCommand_TerminateStream },
+    { 0x84125508, (void*)BattleStats_ApplyStageMultiplier },
+    { 0x841255AC, (void*)BattleStats_ApplyInverseStageMultiplier },
+    { 0x84125650, (void*)BattleStats_RecalculateAllModified },
+    { 0x841256E0, (void*)BattleStats_RecalculateSingleStat },
+    { 0x84125734, (void*)BattleStats_RecalculateSideStats },
+    { 0x84125778, (void*)BattleItem_TryCureMajorStatus },
+    { 0x841259D4, (void*)BattleItem_TryCureConfusion },
+    { 0x84125AB8, (void*)BattleStats_IsBlockedByMist },
+    { 0x84125B88, (void*)BattleStats_CanModifyStage },
+    { 0x84125C68, (void*)BattleStats_CanApplyTargetStageChange },
     { 0x84125CF8, (void*)BattleStats_ApplyGuardedStageChange },
-    { 0x84125EC0, (void*)func_84125EC0 },
-    { 0x84126064, (void*)func_84126064 },
-    { 0x841260D4, (void*)func_841260D4 },
-    { 0x84126200, (void*)func_84126200 },
-    { 0x84126260, (void*)func_84126260 },
-    { 0x841262C4, (void*)func_841262C4 },
-    { 0x84126320, (void*)func_84126320 },
-    { 0x84126374, (void*)func_84126374 },
-    { 0x84126390, (void*)func_84126390 },
-    { 0x841263D8, (void*)func_841263D8 },
-    { 0x84126440, (void*)func_84126440 },
+    { 0x84125EC0, (void*)BattleStats_ApplyUnguardedStageChange },
+    { 0x84126064, (void*)BattleParty_CountAliveMons },
+    { 0x841260D4, (void*)BattleParty_CountAliveInRange },
+    { 0x84126200, (void*)BattleParty_CountActiveTrainerAlive },
+    { 0x84126260, (void*)BattleParty_CountPartnerTrainerAlive },
+    { 0x841262C4, (void*)BattleParty_HasSwitchableMon },
+    { 0x84126320, (void*)BattleParty_CountActiveSideAlive },
+    { 0x84126374, (void*)BattleTurn_IsActingFirst },
+    { 0x84126390, (void*)BattleMon_HasType },
+    { 0x841263D8, (void*)BattleMon_FindMoveSlotOneBased },
+    { 0x84126440, (void*)BattleMove_IsMultiTurnOrBideEffect },
     { 0x841264CC, (void*)BattleMove_IsSleepTalkEffectExcluded },
-    { 0x841264F0, (void*)func_841264F0 },
-    { 0x84126568, (void*)func_84126568 },
-    { 0x841265D4, (void*)func_841265D4 },
-    { 0x841265EC, (void*)func_841265EC },
-    { 0x841266C4, (void*)func_841266C4 },
-    { 0x8412676C, (void*)func_8412676C },
-    { 0x841267B4, (void*)func_841267B4 },
-    { 0x84126804, (void*)func_84126804 },
-    { 0x84126850, (void*)func_84126850 },
-    { 0x841268A0, (void*)func_841268A0 },
-    { 0x8412693C, (void*)func_8412693C },
-    { 0x84126994, (void*)func_84126994 },
-    { 0x84126A64, (void*)func_84126A64 },
-    { 0x84126A90, (void*)func_84126A90 },
-    { 0x84126B1C, (void*)func_84126B1C },
-    { 0x84126BA8, (void*)func_84126BA8 },
-    { 0x84126BFC, (void*)func_84126BFC },
-    { 0x84126C3C, (void*)func_84126C3C },
+    { 0x841264F0, (void*)BattleMove_ClearMultiTurnState },
+    { 0x84126568, (void*)BattleMove_IsLockedInMultiTurn },
+    { 0x841265D4, (void*)BattleTurn_AbortMoveExecution },
+    { 0x841265EC, (void*)BattleDamage_PrepareConfusionSelfHit },
+    { 0x841266C4, (void*)BattleMove_PrepareActiveMoveStream },
+    { 0x8412676C, (void*)BattleMon_CalcClampedHpFractionLoss },
+    { 0x841267B4, (void*)BattleMon_CalcClampedHpFractionHeal },
+    { 0x84126804, (void*)BattleMon_DeductHp },
+    { 0x84126850, (void*)BattleMon_RestoreHp },
+    { 0x841268A0, (void*)BattleTurn_ApplyConfusionSelfDamage },
+    { 0x8412693C, (void*)BattleStats_ResetSideStages },
+    { 0x84126994, (void*)BattleMon_ClearVolatileState },
+    { 0x84126A64, (void*)BattleMon_ClearBothInfatuation },
+    { 0x84126A90, (void*)BattleSnapshot_QueueMoveNoEffect },
+    { 0x84126B1C, (void*)BattleSnapshot_QueueMoveMissed },
+    { 0x84126BA8, (void*)BattleSnapshot_QueueTargetMoveFailed },
+    { 0x84126BFC, (void*)BattleSnapshot_QueueUserMoveFailed },
+    { 0x84126C3C, (void*)BattleSnapshot_QueueMoveFailedOrProtected },
     { 0x84126CD0, (void*)BattleMove_ResolveSelectedMoves },
-    { 0x84126E88, (void*)func_84126E88 },
-    { 0x84126EDC, (void*)func_84126EDC },
-    { 0x84126F2C, (void*)func_84126F2C },
-    { 0x84126FA0, (void*)func_84126FA0 },
-    { 0x841270D8, (void*)func_841270D8 },
-    { 0x84127140, (void*)func_84127140 },
+    { 0x84126E88, (void*)BattleDamage_CalcHiddenPowerPower },
+    { 0x84126EDC, (void*)BattleDamage_CalcHiddenPowerType },
+    { 0x84126F2C, (void*)BattleParty_HasAliveMonWithStatus },
+    { 0x84126FA0, (void*)BattleText_BindStatName },
+    { 0x841270D8, (void*)BattleContext_RecordFaintOrder },
+    { 0x84127140, (void*)BattleDialogue_CanComSpeak },
     { 0x84127194, (void*)BattleTurn_CheckMoveStatus },
     { 0x841278E4, (void*)BattleMove_AnnounceUse },
-    { 0x84127B00, (void*)func_84127B00 },
+    { 0x84127B00, (void*)BattleMove_DeductActiveMovePp },
     { 0x84127C88, (void*)BattleDamage_RollCriticalHit },
     { 0x84127DB8, (void*)BattleDamage_PrepareAttackDefense },
     { 0x841280D8, (void*)BattleDamage_ApplyTypeAndWeather },
-    { 0x84128204, (void*)func_84128204 },
-    { 0x84128298, (void*)func_84128298 },
-    { 0x841282C0, (void*)func_841282C0 },
-    { 0x84128354, (void*)func_84128354 },
-    { 0x841283FC, (void*)func_841283FC },
-    { 0x84128438, (void*)func_84128438 },
-    { 0x841284A4, (void*)func_841284A4 },
-    { 0x84128664, (void*)BattleCommand_008 },
-    { 0x841288DC, (void*)func_841288DC },
-    { 0x84128954, (void*)func_84128954 },
-    { 0x84128B04, (void*)func_84128B04 },
-    { 0x84128B30, (void*)func_84128B30 },
-    { 0x84128B4C, (void*)func_84128B4C },
-    { 0x84128CB8, (void*)func_84128CB8 },
-    { 0x84128D48, (void*)BattleCommand_014 },
+    { 0x84128204, (void*)BattleDamage_ApplyRandomVariance },
+    { 0x84128298, (void*)BattleMove_MarkMissed },
+    { 0x841282C0, (void*)BattleMove_ConsumeLockOnGuarantee },
+    { 0x84128354, (void*)BattleMove_IsBlockedBySemiInvulnerable },
+    { 0x841283FC, (void*)BattleMove_IsThunderInRain },
+    { 0x84128438, (void*)BattleMove_ApplyAccuracyModifiers },
+    { 0x841284A4, (void*)BattleMove_CheckHitAccuracy },
+    { 0x84128664, (void*)BattleEffect_HandleMoveFailure },
+    { 0x841288DC, (void*)BattleEffect_AccumulateBideDamage },
+    { 0x84128954, (void*)BattleDamage_ApplyDamageToTarget },
+    { 0x84128B04, (void*)BattleDamage_ResetCritFlag },
+    { 0x84128B30, (void*)BattleDamage_CacheEffectiveness },
+    { 0x84128B4C, (void*)BattleEffect_CheckTargetFaintAndDestinyBond },
+    { 0x84128CB8, (void*)BattleEffect_BuildTargetRage },
+    { 0x84128D48, (void*)BattleEffect_ApplySecondaryPoison },
     { 0x84128EC0, (void*)BattleEffect_ApplySleep },
-    { 0x84129180, (void*)func_84129180 },
-    { 0x841292C4, (void*)func_841292C4 },
-    { 0x84129374, (void*)BattleCommand_018 },
-    { 0x8412955C, (void*)BattleCommand_019 },
-    { 0x84129900, (void*)BattleCommand_020 },
-    { 0x84129A80, (void*)func_84129A80 },
-    { 0x84129B60, (void*)func_84129B60 },
+    { 0x84129180, (void*)BattleEffect_ApplyHpDrain },
+    { 0x841292C4, (void*)BattleEffect_ApplyDreamEaterDrain },
+    { 0x84129374, (void*)BattleEffect_ApplySecondaryBurn },
+    { 0x8412955C, (void*)BattleEffect_ApplySecondaryFreeze },
+    { 0x84129900, (void*)BattleEffect_ApplySecondaryParalyze },
+    { 0x84129A80, (void*)BattleEffect_ApplyBoomSelfKo },
+    { 0x84129B60, (void*)BattleEffect_ApplyMirrorMove },
     { 0x84129C84, (void*)func_84129B60_padding1 },
-    { 0x84129C8C, (void*)func_84129C8C },
-    { 0x84129D3C, (void*)func_84129D3C },
-    { 0x84129D8C, (void*)BattleAnim_Table_84185F10_000 },
-    { 0x84129E84, (void*)func_84129E84 },
-    { 0x8412A028, (void*)func_8412A028 },
-    { 0x8412A17C, (void*)BattleAnim_Table_84185F10_003 },
-    { 0x8412A200, (void*)func_8412A200 },
-    { 0x8412A23C, (void*)func_8412A23C },
-    { 0x8412A300, (void*)BattleAnim_Table_84185F10_004 },
-    { 0x8412A454, (void*)func_8412A454 },
-    { 0x8412A73C, (void*)BattleAnim_Table_84185F10_006 },
-    { 0x8412A804, (void*)BattleCommand_031 },
-    { 0x8412A934, (void*)BattleAnim_Table_84185F10_008 },
-    { 0x8412A9F4, (void*)BattleAnim_Table_84185F10_009 },
-    { 0x8412AA68, (void*)BattleAnim_Table_84185F10_010 },
-    { 0x8412AAE8, (void*)BattleCommand_035 },
+    { 0x84129C8C, (void*)BattleEffect_IsValidConversionMoveSlot },
+    { 0x84129D3C, (void*)BattleEffect_HasValidConversionMove },
+    { 0x84129D8C, (void*)BattleEffect_ApplyConversion },
+    { 0x84129E84, (void*)BattleEffect_ApplyHaze },
+    { 0x8412A028, (void*)BattleEffect_UpdateOrUnleashBide },
+    { 0x8412A17C, (void*)BattleEffect_StartBide },
+    { 0x8412A200, (void*)BattleEffect_CanForceSwitchOut },
+    { 0x8412A23C, (void*)BattleEffect_IsInvalidForceSwitchSlot },
+    { 0x8412A300, (void*)BattleEffect_ForceSwitchOut },
+    { 0x8412A454, (void*)BattleEffect_AdvanceMultiHitLoop },
+    { 0x8412A73C, (void*)BattleEffect_ApplyFlinch },
+    { 0x8412A804, (void*)BattleEffect_ApplyOneHitKo },
+    { 0x8412A934, (void*)BattleEffect_ApplyRecoilDamage },
+    { 0x8412A9F4, (void*)BattleEffect_ApplyMist },
+    { 0x8412AA68, (void*)BattleEffect_ApplyFocusEnergy },
+    { 0x8412AAE8, (void*)BattleEffect_ApplyConfusion },
     { 0x8412ADF8, (void*)BattleEffect_ApplySecondaryConfusion },
-    { 0x8412AFE0, (void*)func_8412AFE0 },
-    { 0x8412B1D4, (void*)func_8412B1D4 },
-    { 0x8412B51C, (void*)BattleAnim_Table_84185F10_015 },
-    { 0x8412B65C, (void*)BattleCommand_040 },
-    { 0x8412B958, (void*)BattleCommand_041 },
-    { 0x8412BB9C, (void*)func_8412BB9C },
-    { 0x8412BD14, (void*)BattleAnim_Table_84185F10_019 },
-    { 0x8412BD3C, (void*)func_8412BD3C },
-    { 0x8412BDF0, (void*)func_8412BDF0 },
-    { 0x8412BF4C, (void*)func_8412BF4C },
-    { 0x8412BFEC, (void*)BattleAnim_Table_84185F10_021 },
-    { 0x8412C0AC, (void*)func_8412C0AC },
-    { 0x8412C240, (void*)BattleAnim_Table_84185F10_023 },
-    { 0x8412C294, (void*)BattleCommand_048 },
-    { 0x8412C47C, (void*)func_8412C47C },
-    { 0x8412C700, (void*)BattleAnim_Table_84185F10_026 },
-    { 0x8412C74C, (void*)BattleAnim_Table_84185F10_027 },
-    { 0x8412C7F0, (void*)BattleAnim_Table_84185F10_028 },
-    { 0x8412C870, (void*)BattleAnim_Table_84185F10_029 },
+    { 0x8412AFE0, (void*)BattleEffect_ApplyRecoveryOrRest },
+    { 0x8412B1D4, (void*)BattleEffect_ApplyTransform },
+    { 0x8412B51C, (void*)BattleEffect_ApplyScreen },
+    { 0x8412B65C, (void*)BattleEffect_ApplyPoisonOrToxic },
+    { 0x8412B958, (void*)BattleEffect_ApplyParalyze },
+    { 0x8412BB9C, (void*)BattleEffect_ApplySubstitute },
+    { 0x8412BD14, (void*)BattleEffect_SetRechargeFlag },
+    { 0x8412BD3C, (void*)BattleEffect_CanMimicTargetMove },
+    { 0x8412BDF0, (void*)BattleEffect_ApplyMimic },
+    { 0x8412BF4C, (void*)BattleEffect_IsMetronomeMoveExcluded },
+    { 0x8412BFEC, (void*)BattleEffect_ApplyMetronome },
+    { 0x8412C0AC, (void*)BattleEffect_ApplyLeechSeed },
+    { 0x8412C240, (void*)BattleEffect_ApplySplash },
+    { 0x8412C294, (void*)BattleEffect_ApplyDisable },
+    { 0x8412C47C, (void*)BattleEffect_ApplyTwoTurnCharge },
+    { 0x8412C700, (void*)BattleCommand_CheckChargeTurn },
+    { 0x8412C74C, (void*)BattleCommand_ApplyTrapTarget },
+    { 0x8412C7F0, (void*)BattleCommand_StartRampage },
+    { 0x8412C870, (void*)BattleCommand_CheckRampage },
     { 0x8412C95C, (void*)BattleDamage_ApplySpecialFormula },
-    { 0x8412CB00, (void*)BattleAnim_Table_84185F10_031 },
+    { 0x8412CB00, (void*)BattleCommand_Counter },
     { 0x8412CBE8, (void*)BattleEffect_ApplyEncore },
     { 0x8412CDA4, (void*)BattleEffect_ApplyPainSplit },
-    { 0x8412CF84, (void*)BattleAnim_Table_84185F10_034 },
-    { 0x8412CFE4, (void*)func_8412CFE4 },
-    { 0x8412D06C, (void*)BattleAnim_Table_84185F10_035 },
-    { 0x8412D20C, (void*)BattleAnim_Table_84185F10_036 },
-    { 0x8412D2D4, (void*)BattleAnim_Table_84185F10_037 },
-    { 0x8412D35C, (void*)BattleAnim_Table_84185F10_038 },
+    { 0x8412CF84, (void*)BattleCommand_CheckSnoreSleep },
+    { 0x8412CFE4, (void*)BattleEffect_IsConversion2TypeValid },
+    { 0x8412D06C, (void*)BattleCommand_Conversion2 },
+    { 0x8412D20C, (void*)BattleCommand_LockOn },
+    { 0x8412D2D4, (void*)BattleCommand_Sketch },
+    { 0x8412D35C, (void*)BattleCommand_DefrostOpponent },
     { 0x8412D390, (void*)BattleMove_HasSleepTalkChoice },
     { 0x8412D4A8, (void*)BattleMove_IsSleepTalkSlotEligible },
-    { 0x8412D53C, (void*)func_8412D53C },
-    { 0x8412D644, (void*)BattleAnim_Table_84185F10_040 },
-    { 0x8412D6C0, (void*)func_8412D6C0 },
-    { 0x8412D8C8, (void*)BattleAnim_Table_84185F10_042 },
+    { 0x8412D53C, (void*)BattleCommand_SleepTalk },
+    { 0x8412D644, (void*)BattleCommand_DestinyBond },
+    { 0x8412D6C0, (void*)BattleCommand_Spite },
+    { 0x8412D8C8, (void*)BattleCommand_FalseSwipe },
     { 0x8412D950, (void*)BattleEffect_ClearPartyStatus },
-    { 0x8412DAF4, (void*)BattleAnim_Table_84185F10_044 },
-    { 0x8412DBC0, (void*)BattleAnim_Table_84185F10_045 },
-    { 0x8412DC08, (void*)BattleAnim_Table_84185F10_046 },
-    { 0x8412DC20, (void*)func_8412DC20 },
-    { 0x8412DD0C, (void*)BattleAnim_Table_84185F10_048 },
-    { 0x8412DDC0, (void*)BattleCommand_073 },
+    { 0x8412DAF4, (void*)BattleCommand_ApplyHeldFlinch },
+    { 0x8412DBC0, (void*)BattleCommand_ScaleTripleKickDamage },
+    { 0x8412DC08, (void*)BattleCommand_IncrementKickCounter },
+    { 0x8412DC20, (void*)BattleCommand_Thief },
+    { 0x8412DD0C, (void*)BattleCommand_ApplyMeanLook },
+    { 0x8412DDC0, (void*)BattleCommand_Nightmare },
     { 0x8412DE90, (void*)BattleCommand_NoOp074 },
-    { 0x8412DE98, (void*)BattleCommand_075 },
-    { 0x8412E220, (void*)func_8412E220 },
-    { 0x8412E308, (void*)BattleAnim_Table_84185FDC_001 },
-    { 0x8412E38C, (void*)BattleAnim_Table_84185FDC_002 },
-    { 0x8412E420, (void*)func_8412E420 },
-    { 0x8412E510, (void*)BattleCommand_079 },
-    { 0x8412E680, (void*)BattleCommand_080 },
-    { 0x8412E754, (void*)BattleAnim_Table_84185FDC_006 },
-    { 0x8412E7D8, (void*)BattleAnim_Table_84185FDC_007 },
-    { 0x8412E82C, (void*)BattleCommand_083 },
+    { 0x8412DE98, (void*)BattleCommand_Curse },
+    { 0x8412E220, (void*)BattleEffect_RollProtectChance },
+    { 0x8412E308, (void*)BattleCommand_Protect },
+    { 0x8412E38C, (void*)BattleCommand_Spikes },
+    { 0x8412E420, (void*)BattleCommand_Foresight },
+    { 0x8412E510, (void*)BattleCommand_PerishSong },
+    { 0x8412E680, (void*)BattleCommand_StartSandstorm },
+    { 0x8412E754, (void*)BattleCommand_Endure },
+    { 0x8412E7D8, (void*)BattleCommand_CheckRollout },
+    { 0x8412E82C, (void*)BattleCommand_RolloutPower },
     { 0x8412E944, (void*)BattleCommand_NoOp084 },
     { 0x8412E94C, (void*)BattleAnim_Table_84186004_000 },
-    { 0x8412EA28, (void*)func_8412EA28 },
-    { 0x8412EB10, (void*)func_8412EB10 },
-    { 0x8412EC30, (void*)BattleAnim_Table_84186004_002 },
+    { 0x8412EA28, (void*)BattleEffect_CanApplyAttract },
+    { 0x8412EB10, (void*)BattleCommand_Attract },
+    { 0x8412EC30, (void*)BattleCommand_ReturnPower },
     { 0x8412EC70, (void*)BattleEffect_ApplyPresent },
     { 0x8412EE5C, (void*)BattleDamage_AccumulateBaseDamage },
-    { 0x8412EFFC, (void*)BattleAnim_Table_84186004_005 },
-    { 0x8412F044, (void*)BattleAnim_Table_84186004_006 },
-    { 0x8412F0F0, (void*)BattleAnim_Table_84186004_007 },
-    { 0x8412F170, (void*)func_8412F170 },
-    { 0x8412F208, (void*)BattleAnim_Table_84186004_009 },
-    { 0x8412F348, (void*)BattleAnim_Table_84186004_010 },
-    { 0x8412F39C, (void*)func_8412F39C },
+    { 0x8412EFFC, (void*)BattleCommand_FrustrationPower },
+    { 0x8412F044, (void*)BattleCommand_Safeguard },
+    { 0x8412F0F0, (void*)BattleCommand_CheckSafeguard },
+    { 0x8412F170, (void*)BattleCommand_MagnitudePower },
+    { 0x8412F208, (void*)BattleCommand_BatonPass },
+    { 0x8412F348, (void*)BattleCommand_PursuitDouble },
+    { 0x8412F39C, (void*)BattleCommand_ClearHazards },
     { 0x8412F49C, (void*)BattleEffect_HealByWeather },
-    { 0x8412F5A4, (void*)BattleAnim_Table_84186004_012 },
-    { 0x8412F5C4, (void*)BattleAnim_Table_84186004_013 },
-    { 0x8412F5E4, (void*)BattleAnim_Table_84186004_014 },
-    { 0x8412F604, (void*)BattleAnim_Table_84186004_015 },
-    { 0x8412F65C, (void*)BattleAnim_Table_84186004_016 },
-    { 0x8412F6DC, (void*)BattleAnim_Table_84186004_017 },
-    { 0x8412F75C, (void*)BattleAnim_Table_84186004_018 },
-    { 0x8412F78C, (void*)BattleAnim_Table_84186004_019 },
-    { 0x8412F7BC, (void*)BattleAnim_Table_84186004_020 },
-    { 0x8412F7EC, (void*)BattleAnim_Table_84186004_021 },
-    { 0x8412F81C, (void*)BattleAnim_Table_84186004_022 },
-    { 0x8412F84C, (void*)BattleAnim_Table_84186004_023 },
-    { 0x8412F87C, (void*)BattleAnim_Table_84186004_024 },
-    { 0x8412F8AC, (void*)BattleAnim_Table_84186004_025 },
-    { 0x8412F8DC, (void*)BattleAnim_Table_84186004_026 },
-    { 0x8412F90C, (void*)BattleAnim_Table_84186004_027 },
-    { 0x8412F93C, (void*)BattleAnim_Table_84186004_028 },
-    { 0x8412F96C, (void*)BattleAnim_Table_84186004_029 },
-    { 0x8412F99C, (void*)BattleAnim_Table_84186004_030 },
-    { 0x8412F9CC, (void*)BattleAnim_Table_84186004_031 },
-    { 0x8412F9FC, (void*)BattleAnim_Table_84186004_032 },
-    { 0x8412FA2C, (void*)BattleAnim_Table_84186004_033 },
-    { 0x8412FA5C, (void*)BattleAnim_Table_84186004_034 },
-    { 0x8412FA8C, (void*)BattleAnim_Table_84186004_035 },
-    { 0x8412FABC, (void*)BattleAnim_Table_84186004_036 },
-    { 0x8412FAEC, (void*)BattleAnim_Table_84186004_037 },
-    { 0x8412FB1C, (void*)BattleAnim_Table_84186004_038 },
-    { 0x8412FB4C, (void*)BattleAnim_Table_84186004_039 },
-    { 0x8412FB7C, (void*)BattleAnim_Table_84186004_040 },
-    { 0x8412FBAC, (void*)BattleAnim_Table_84186004_041 },
-    { 0x8412FBDC, (void*)BattleAnim_Table_84186004_042 },
-    { 0x8412FC0C, (void*)BattleAnim_Table_84186004_043 },
-    { 0x8412FC3C, (void*)BattleAnim_Table_84186004_044 },
-    { 0x8412FC6C, (void*)BattleAnim_Table_84186004_045 },
-    { 0x8412FC9C, (void*)BattleAnim_Table_84186004_046 },
-    { 0x8412FD24, (void*)func_8412FD24 },
-    { 0x8412FF04, (void*)BattleAnim_Table_84186004_048 },
-    { 0x8412FF80, (void*)func_8412FF80 },
-    { 0x8413005C, (void*)BattleAnim_Table_84186004_050 },
-    { 0x841300D0, (void*)func_841300D0 },
-    { 0x841301B0, (void*)BattleAnim_Table_84186004_052 },
-    { 0x84130284, (void*)BattleAnim_Table_84186004_053 },
-    { 0x84130380, (void*)func_84130380 },
-    { 0x84130480, (void*)BattleAnim_Table_84186004_055 },
-    { 0x841304A8, (void*)BattleAnim_Table_84186004_056 },
-    { 0x84130500, (void*)BattleAnim_Table_84186004_057 },
-    { 0x84130558, (void*)BattleAnim_Table_84186004_058 },
-    { 0x8413063C, (void*)BattleAnim_Table_84186004_059 },
-    { 0x841306AC, (void*)func_841306AC },
-    { 0x84130798, (void*)BattleAnim_Table_84186004_061 },
-    { 0x841307EC, (void*)BattleAnim_Table_84186004_062 },
-    { 0x84130824, (void*)BattleAnim_Table_84186004_063 },
-    { 0x84130864, (void*)BattleAnim_Table_84186004_064 },
-    { 0x841308A8, (void*)BattleCommand_150 },
-    { 0x84130A74, (void*)func_84130A74 },
-    { 0x84130AC8, (void*)BattleAnim_Table_84186004_067 },
-    { 0x84130B40, (void*)BattleAnim_Table_84186004_068 },
-    { 0x84130C08, (void*)BattleAnim_Table_84186004_069 },
-    { 0x84130C98, (void*)BattleAnim_Table_84186004_070 },
-    { 0x84130CC8, (void*)BattleAnim_Table_84186004_071 },
-    { 0x84130CE8, (void*)BattleAnim_Table_84186004_072 },
-    { 0x84130D74, (void*)BattleAnim_Table_84186004_073 },
-    { 0x84130DBC, (void*)BattleAnim_Table_84186004_074 },
-    { 0x84130DDC, (void*)BattleAnim_Table_84186004_075 },
-    { 0x84130E04, (void*)BattleAnim_Table_84186004_076 },
-    { 0x84130EA8, (void*)func_84130EA8 },
-    { 0x841310E4, (void*)BattleAnim_Table_84186004_078 },
-    { 0x84131174, (void*)func_84131174 },
-    { 0x841312E8, (void*)BattleAnim_Table_84186004_080 },
-    { 0x8413146C, (void*)BattleAnim_Table_84186004_081 },
-    { 0x84131538, (void*)BattleAnim_Table_84186004_082 },
+    { 0x8412F5A4, (void*)BattleCommand_MorningSun },
+    { 0x8412F5C4, (void*)BattleCommand_Synthesis },
+    { 0x8412F5E4, (void*)BattleCommand_Moonlight },
+    { 0x8412F604, (void*)BattleCommand_HiddenPower },
+    { 0x8412F65C, (void*)BattleCommand_StartRain },
+    { 0x8412F6DC, (void*)BattleCommand_StartSun },
+    { 0x8412F75C, (void*)BattleCommand_RaiseUserAttack },
+    { 0x8412F78C, (void*)BattleCommand_RaiseUserDefense },
+    { 0x8412F7BC, (void*)BattleCommand_RaiseUserSpeed },
+    { 0x8412F7EC, (void*)BattleCommand_RaiseUserSpAtk },
+    { 0x8412F81C, (void*)BattleCommand_RaiseUserSpDef },
+    { 0x8412F84C, (void*)BattleCommand_RaiseUserAccuracy },
+    { 0x8412F87C, (void*)BattleCommand_RaiseUserEvasion },
+    { 0x8412F8AC, (void*)BattleCommand_RaiseUserAttack2 },
+    { 0x8412F8DC, (void*)BattleCommand_RaiseUserDefense2 },
+    { 0x8412F90C, (void*)BattleCommand_RaiseUserSpeed2 },
+    { 0x8412F93C, (void*)BattleCommand_RaiseUserSpAtk2 },
+    { 0x8412F96C, (void*)BattleCommand_RaiseUserSpDef2 },
+    { 0x8412F99C, (void*)BattleCommand_RaiseUserAccuracy2 },
+    { 0x8412F9CC, (void*)BattleCommand_RaiseUserEvasion2 },
+    { 0x8412F9FC, (void*)BattleCommand_LowerTargetAttack },
+    { 0x8412FA2C, (void*)BattleCommand_LowerTargetDefense },
+    { 0x8412FA5C, (void*)BattleCommand_LowerTargetSpeed },
+    { 0x8412FA8C, (void*)BattleCommand_LowerTargetSpAtk },
+    { 0x8412FABC, (void*)BattleCommand_LowerTargetSpDef },
+    { 0x8412FAEC, (void*)BattleCommand_LowerTargetAccuracy },
+    { 0x8412FB1C, (void*)BattleCommand_LowerTargetEvasion },
+    { 0x8412FB4C, (void*)BattleCommand_LowerTargetAttack2 },
+    { 0x8412FB7C, (void*)BattleCommand_LowerTargetDefense2 },
+    { 0x8412FBAC, (void*)BattleCommand_LowerTargetSpeed2 },
+    { 0x8412FBDC, (void*)BattleCommand_LowerTargetSpAtk2 },
+    { 0x8412FC0C, (void*)BattleCommand_LowerTargetSpDef2 },
+    { 0x8412FC3C, (void*)BattleCommand_LowerTargetAccuracy2 },
+    { 0x8412FC6C, (void*)BattleCommand_LowerTargetEvasion2 },
+    { 0x8412FC9C, (void*)BattleCommand_EmitStatUpMessage },
+    { 0x8412FD24, (void*)BattleCommand_EmitStatDownMessage },
+    { 0x8412FF04, (void*)BattleCommand_ReportStatUpFailure },
+    { 0x8412FF80, (void*)BattleCommand_ReportStatDownFailure },
+    { 0x8413005C, (void*)BattleCommand_RollEffectChance },
+    { 0x841300D0, (void*)BattleCommand_SwapAttackerDefender },
+    { 0x841301B0, (void*)BattleCommand_ApplyGuaranteedFlinch },
+    { 0x84130284, (void*)BattleCommand_BellyDrum },
+    { 0x84130380, (void*)BattleCommand_PsychUp },
+    { 0x84130480, (void*)BattleCommand_SetRageFlag },
+    { 0x841304A8, (void*)BattleCommand_DoubleFlyingDamage },
+    { 0x84130500, (void*)BattleCommand_DoubleUndergroundDamage },
+    { 0x84130558, (void*)BattleCommand_MirrorCoat },
+    { 0x8413063C, (void*)BattleCommand_CheckFutureSight },
+    { 0x841306AC, (void*)BattleCommand_FutureSight },
+    { 0x84130798, (void*)BattleCommand_DoubleMinimizeDamage },
+    { 0x841307EC, (void*)BattleCommand_SkipSunCharge },
+    { 0x84130824, (void*)BattleCommand_ThunderAccuracy },
+    { 0x84130864, (void*)BattleCommand_Teleport },
+    { 0x841308A8, (void*)BattleCommand_BeatUp },
+    { 0x84130A74, (void*)BattleCommand_ScaleRageDamage },
+    { 0x84130AC8, (void*)BattleCommand_CheckFixedDmgImmunity },
+    { 0x84130B40, (void*)BattleCommand_AllStatsUp },
+    { 0x84130C08, (void*)BattleCommand_EmitBideImpact },
+    { 0x84130C98, (void*)BattleCommand_BeatUpFailText },
+    { 0x84130CC8, (void*)BattleCommand_ZeroDamageOnMiss },
+    { 0x84130CE8, (void*)BattleCommand_ApplyTriAttackStatus },
+    { 0x84130D74, (void*)BattleCommand_SyncFirstHitEff },
+    { 0x84130DBC, (void*)BattleCommand_ResetLoopCounter },
+    { 0x84130DDC, (void*)BattleCommand_SetDefenseCurlFlag },
+    { 0x84130E04, (void*)BattleCommand_EmitMoveUseAnim },
+    { 0x84130EA8, (void*)BattleCommand_EmitStandardImpact },
+    { 0x841310E4, (void*)BattleCommand_EmitTripleKickAnim },
+    { 0x84131174, (void*)BattleCommand_EmitMultiHitImpact },
+    { 0x841312E8, (void*)BattleCommand_EmitTrappingImpact },
+    { 0x8413146C, (void*)BattleCommand_EmitSelfStatUpAnim },
+    { 0x84131538, (void*)BattleCommand_EmitSecondaryStatDown },
     { 0x841315C4, (void*)BattleCommand_RunSequence },
     { 0x84131664, (void*)Battle_RunSideCommandSequence },
-    { 0x84131760, (void*)func_84131760 },
+    { 0x84131760, (void*)Battle_ProcessBerserkGene },
     { 0x841318C0, (void*)Battle_InitializeActivePokemon },
-    { 0x84131AB8, (void*)func_84131AB8 },
+    { 0x84131AB8, (void*)Battle_SwitchToSelectedPokemon },
     { 0x84131AF8, (void*)Battle_ApplyResidualStatusDamage },
-    { 0x84131EAC, (void*)func_84131EAC },
+    { 0x84131EAC, (void*)Battle_ApplySpikesDamage },
     { 0x84131F80, (void*)BattleMove_GetCurrentPriority },
-    { 0x8413202C, (void*)func_8413202C },
-    { 0x8413207C, (void*)func_8413207C },
+    { 0x8413202C, (void*)Battle_CompareMovePriority },
+    { 0x8413207C, (void*)Battle_CompareSpeedOrder },
     { 0x841320E8, (void*)Battle_SelectTurnOrder },
-    { 0x84132300, (void*)func_84132300 },
+    { 0x84132300, (void*)Battle_CheckActiveFaints },
     { 0x84132350, (void*)Battle_ResolveFutureSight },
-    { 0x841324EC, (void*)func_841324EC },
+    { 0x841324EC, (void*)Battle_StepWeatherEffects },
     { 0x84132778, (void*)Battle_ApplyTrappingDamage },
-    { 0x8413293C, (void*)func_8413293C },
-    { 0x84132A94, (void*)func_84132A94 },
+    { 0x8413293C, (void*)Battle_StepPerishSongCounters },
+    { 0x84132A94, (void*)Battle_ProcessLeftoversHealing },
     { 0x84132B9C, (void*)Battle_ProcessPpRestoringHeldItems },
-    { 0x84132D44, (void*)func_84132D44 },
-    { 0x84132E40, (void*)func_84132E40 },
-    { 0x84132F34, (void*)func_84132F34 },
+    { 0x84132D44, (void*)Battle_RollFreezeThaw },
+    { 0x84132E40, (void*)Battle_StepSafeguardTimers },
+    { 0x84132F34, (void*)Battle_StepScreenTimers },
     { 0x841330B4, (void*)func_841330B4 },
     { 0x841330BC, (void*)Battle_ProcessLowHpHeldItems },
-    { 0x841331F8, (void*)func_841331F8 },
-    { 0x84133304, (void*)func_84133304 },
-    { 0x84133440, (void*)func_84133440 },
+    { 0x841331F8, (void*)Battle_StepEncoreTimers },
+    { 0x84133304, (void*)Battle_TriggerPursuitOnSwitch },
+    { 0x84133440, (void*)Battle_ProcessEndOfTurnEffects },
     { 0x841334D8, (void*)Battle_QueueHpLossFeedback },
     { 0x84133714, (void*)Battle_QueueSwitchInHpMessage },
-    { 0x84133924, (void*)func_84133924 },
-    { 0x84133984, (void*)func_84133984 },
+    { 0x84133924, (void*)Battle_ClearForcedSwitchMoveState },
+    { 0x84133984, (void*)Battle_ApplyForcedSwitchIn },
     { 0x841339D0, (void*)Battle_RefreshSideAfterSwitch },
-    { 0x84133ACC, (void*)func_84133ACC },
+    { 0x84133ACC, (void*)Battle_ExecuteManualSwitch },
     { 0x84133B14, (void*)Battle_ApplySwitchInState },
     { 0x84133C10, (void*)Battle_ResolveOpponentFaint },
     { 0x84133F10, (void*)Battle_ResolveSideAfterCommands },
-    { 0x84134018, (void*)func_84134018 },
-    { 0x84134098, (void*)func_84134098 },
-    { 0x84134170, (void*)func_84134170 },
-    { 0x841341D8, (void*)func_841341D8 },
-    { 0x8413425C, (void*)func_8413425C },
-    { 0x841343FC, (void*)func_841343FC },
-    { 0x841347A0, (void*)func_841347A0 },
-    { 0x841348C0, (void*)func_841348C0 },
-    { 0x84134920, (void*)func_84134920 },
-    { 0x84134944, (void*)func_84134944 },
-    { 0x84134968, (void*)func_84134968 },
-    { 0x84134994, (void*)Display_QueueFramebufferRequest_fragment79 },
-    { 0x841349C0, (void*)func_841349C0 },
-    { 0x84134A10, (void*)func_84134A10 },
-    { 0x84134A6C, (void*)BattleSnapshot_InitializeHeader },
-    { 0x84134CBC, (void*)func_84134CBC },
-    { 0x84134D04, (void*)func_84134D04 },
-    { 0x84134D28, (void*)func_84134D28 },
-    { 0x84134D80, (void*)func_84134D80 },
-    { 0x84134DD8, (void*)func_84134DD8 },
-    { 0x84134E00, (void*)func_84134E00 },
-    { 0x84134E30, (void*)func_84134E30 },
-    { 0x84134E7C, (void*)func_84134E7C },
-    { 0x84134EC8, (void*)func_84134EC8 },
-    { 0x84134F0C, (void*)func_84134F0C },
-    { 0x84134F50, (void*)func_84134F50 },
-    { 0x84134F78, (void*)func_84134F78 },
-    { 0x84134FC0, (void*)func_84134FC0 },
-    { 0x84134FEC, (void*)func_84134FEC },
-    { 0x84135034, (void*)func_84135034 },
-    { 0x84135068, (void*)func_84135068 },
-    { 0x841350AC, (void*)func_841350AC },
+    { 0x84134018, (void*)Battle_CanSelectTurnAction },
+    { 0x84134098, (void*)Battle_GetTurnChoicePromptMode },
+    { 0x84134170, (void*)Battle_ResetTeamTurnState },
+    { 0x841341D8, (void*)Battle_InitPartnerSplitFlags },
+    { 0x8413425C, (void*)Battle_InitializeBattleState },
+    { 0x841343FC, (void*)Battle_ExecuteTurnActions },
+    { 0x841347A0, (void*)BattleThread_MainLoop },
+    { 0x841348C0, (void*)BattleThread_Create },
+    { 0x84134920, (void*)BattleThread_Start },
+    { 0x84134944, (void*)BattleThread_Destroy },
+    { 0x84134968, (void*)BattleThread_WaitSyncMessage },
+    { 0x84134994, (void*)BattleThread_SendSyncMessage },
+    { 0x841349C0, (void*)Battle_RoundFloatHalfUp },
+    { 0x84134A10, (void*)BattleSnapshot_StepDelayTimer },
+    { 0x84134A6C, (void*)BattleSnapshot_BuildHeader },
+    { 0x84134CBC, (void*)BattleSnapshot_BuildCurrentHeader },
+    { 0x84134D04, (void*)BattleSnapshot_GetCurrentCommand },
+    { 0x84134D28, (void*)BattleSnapshot_BuildPrevHeader },
+    { 0x84134D80, (void*)BattleSnapshot_BuildBookmarkedHeader },
+    { 0x84134DD8, (void*)BattleSnapshot_SetCurrentMoveId },
+    { 0x84134E00, (void*)BattleSnapshot_OrCurrentAnimFlags },
+    { 0x84134E30, (void*)BattleSnapshot_SetCurrentHitResult },
+    { 0x84134E7C, (void*)BattleSnapshot_SetBookmarkedHitResult },
+    { 0x84134EC8, (void*)BattleSnapshot_OrPrevAnimFlags },
+    { 0x84134F0C, (void*)BattleSnapshot_OrBookmarkedAnimFlags },
+    { 0x84134F50, (void*)BattleSnapshot_SetSideFlags },
+    { 0x84134F78, (void*)BattleSnapshot_SetCurrentSideFlags },
+    { 0x84134FC0, (void*)BattleSnapshot_ClearSideFlags },
+    { 0x84134FEC, (void*)BattleSnapshot_ClearCurrentSideFlags },
+    { 0x84135034, (void*)BattleSnapshot_SetCurrentAnimParams },
+    { 0x84135068, (void*)BattleSnapshot_SetPrevAnimParams },
+    { 0x841350AC, (void*)BattleSnapshot_SetBookmarkedAnimParams },
     { 0x841350F4, (void*)BattleSnapshot_SetPartyMember },
-    { 0x841351EC, (void*)func_841351EC },
-    { 0x8413523C, (void*)func_8413523C },
-    { 0x84135284, (void*)func_84135284 },
-    { 0x841352DC, (void*)func_841352DC },
+    { 0x841351EC, (void*)BattleSnapshot_SetSideAppearance },
+    { 0x8413523C, (void*)BattleSnapshot_SetCurrentPartyMember },
+    { 0x84135284, (void*)BattleSnapshot_SetPrevPartyMember },
+    { 0x841352DC, (void*)BattleSnapshot_SetPrevSideAppearance },
     { 0x84135328, (void*)func_841352DC_padding1 },
     { 0x84135330, (void*)func_841352DC_padding2 },
-    { 0x84135338, (void*)func_84135338 },
-    { 0x8413543C, (void*)func_8413543C },
-    { 0x84135700, (void*)func_84135700 },
-    { 0x8413573C, (void*)func_8413573C },
-    { 0x84135778, (void*)func_84135778 },
-    { 0x84135808, (void*)func_84135808 },
-    { 0x8413584C, (void*)func_8413584C },
-    { 0x841358B0, (void*)func_841358B0 },
-    { 0x84135998, (void*)func_84135998 },
-    { 0x841359D0, (void*)func_841359D0 },
+    { 0x84135338, (void*)BattleHud_SlideOutSidePanels },
+    { 0x8413543C, (void*)BattleSnapshot_QueueIdleCamera },
+    { 0x84135700, (void*)BattleSnapshot_AreSideChangesDone },
+    { 0x8413573C, (void*)BattleSnapshot_IsDialogueWaitDone },
+    { 0x84135778, (void*)BattleSnapshot_IsReadyToDequeue },
+    { 0x84135808, (void*)BattleSnapshot_CheckSwitchInReset },
+    { 0x8413584C, (void*)Battle_StartExitFadeOut },
+    { 0x841358B0, (void*)BattleSnapshot_DequeueNext },
+    { 0x84135998, (void*)BattleSnapshot_TryDequeueNext },
+    { 0x841359D0, (void*)BattleSnapshot_UpdatePump },
     { 0x84135A2C, (void*)BattleSnapshot_AppendText },
-    { 0x84135B00, (void*)func_84135B00 },
-    { 0x84135B40, (void*)func_84135B40 },
-    { 0x84135B8C, (void*)func_84135B8C },
-    { 0x84135BDC, (void*)func_84135BDC },
-    { 0x84135C78, (void*)func_84135C78 },
-    { 0x84135CD4, (void*)func_84135CD4 },
-    { 0x84135D3C, (void*)func_84135D3C },
-    { 0x84135DD8, (void*)func_84135DD8 },
-    { 0x84135E4C, (void*)func_84135E4C },
-    { 0x84135F94, (void*)func_84135F94 },
-    { 0x84136014, (void*)func_84136014 },
-    { 0x841360C0, (void*)func_841360C0 },
-    { 0x84136124, (void*)func_84136124 },
-    { 0x84136194, (void*)func_84136194 },
-    { 0x84136218, (void*)func_84136218 },
-    { 0x84136294, (void*)func_84136294 },
-    { 0x841362C8, (void*)func_841362C8 },
-    { 0x841362E4, (void*)func_841362E4 },
-    { 0x84136354, (void*)func_84136354 },
-    { 0x84136440, (void*)BattleText_CollectEntriesForSide },
-    { 0x84136564, (void*)func_84136564 },
-    { 0x841365F4, (void*)func_841365F4 },
-    { 0x84136678, (void*)func_84136678 },
-    { 0x841366C4, (void*)func_841366C4 },
-    { 0x84136720, (void*)func_84136720 },
+    { 0x84135B00, (void*)BattleSnapshot_AppendCurrentText },
+    { 0x84135B40, (void*)BattleSnapshot_AppendPrevText },
+    { 0x84135B8C, (void*)BattleSnapshot_AppendBookmarkedText },
+    { 0x84135BDC, (void*)BattleSnapshot_SetTrainerDialogue },
+    { 0x84135C78, (void*)BattleSnapshot_SetCurrentDialogue },
+    { 0x84135CD4, (void*)BattleSnapshot_SetPrevDialogue },
+    { 0x84135D3C, (void*)BattleDialogue_CompareEntries },
+    { 0x84135DD8, (void*)BattleDialogue_MatchSubParam },
+    { 0x84135E4C, (void*)BattleDialogue_SelectEntry },
+    { 0x84135F94, (void*)BattleDialogue_RollFrequency },
+    { 0x84136014, (void*)BattleSnapshot_TryQueueDialogue },
+    { 0x841360C0, (void*)BattleSnapshot_TryQueueCurrentDialogue },
+    { 0x84136124, (void*)BattleSnapshot_TryQueuePrevDialogue },
+    { 0x84136194, (void*)BattleSnapshot_TryQueueBookmarkedDialogue },
+    { 0x84136218, (void*)BattleDialogue_ArmEvent },
+    { 0x84136294, (void*)BattleDialogue_HasEventRule },
+    { 0x841362C8, (void*)BattleDialogue_ClearArmedEvents },
+    { 0x841362E4, (void*)BattleDialogue_AddEntry },
+    { 0x84136354, (void*)BattleDialogue_RegisterDefaultEntries },
+    { 0x84136440, (void*)BattleDialogue_CollectEntriesForSide },
+    { 0x84136564, (void*)BattleDialogue_InitAllSides },
+    { 0x841365F4, (void*)BattleSnapshot_SetTextMetadata },
+    { 0x84136678, (void*)BattleSnapshot_SetCurrentTextMeta },
+    { 0x841366C4, (void*)BattleSnapshot_SetPrevTextMeta },
+    { 0x84136720, (void*)BattleSnapshot_SetBookmarkedTextMeta },
     { 0x8413677C, (void*)BattleSnapshot_SetSideChange },
-    { 0x84136A9C, (void*)func_84136A9C },
-    { 0x84136AF8, (void*)func_84136AF8 },
-    { 0x84136B60, (void*)func_84136B60 },
-    { 0x84136B9C, (void*)func_84136B9C },
-    { 0x84136BEC, (void*)func_84136BEC },
-    { 0x84136C48, (void*)func_84136C48 },
-    { 0x84136CA8, (void*)BattleRecord_AdvanceWriteSlot },
-    { 0x84136D00, (void*)func_84136D00 },
-    { 0x84136D20, (void*)func_84136D20 },
-    { 0x84136D40, (void*)func_84136D40 },
-    { 0x84136D84, (void*)func_84136D84 },
+    { 0x84136A9C, (void*)BattleSnapshot_SetCurrentSideChange },
+    { 0x84136AF8, (void*)BattleSnapshot_SetPrevSideChange },
+    { 0x84136B60, (void*)BattleSnapshot_SetSideStatus },
+    { 0x84136B9C, (void*)BattleSnapshot_SetCurrentSideStatus },
+    { 0x84136BEC, (void*)BattleSnapshot_SetPrevSideStatus },
+    { 0x84136C48, (void*)BattleSnapshot_SetBookmarkedSideStatus },
+    { 0x84136CA8, (void*)BattleSnapshot_AdvanceWriteSlot },
+    { 0x84136D00, (void*)BattleSnapshot_GetReadSlot },
+    { 0x84136D20, (void*)BattleSnapshot_GetWriteSlot },
+    { 0x84136D40, (void*)BattleSnapshot_BookmarkWriteSlot },
+    { 0x84136D84, (void*)BattleSnapshot_ClearBookmarks },
     { 0x84136D9C, (void*)BattleSnapshot_AdvanceSideChanges },
-    { 0x84137404, (void*)func_84137404 },
-    { 0x841374D0, (void*)func_841374D0 },
-    { 0x8413753C, (void*)func_8413753C },
-    { 0x84137648, (void*)func_84137648 },
-    { 0x841376B0, (void*)func_841376B0 },
-    { 0x8413771C, (void*)func_8413771C },
+    { 0x84137404, (void*)BattleAnnouncer_DispatchTextId },
+    { 0x841374D0, (void*)BattleAnnouncer_FlushTextBlock },
+    { 0x8413753C, (void*)BattleHud_ShowTrainerDialogue },
+    { 0x84137648, (void*)BattleHud_HideTrainerDialogue },
+    { 0x841376B0, (void*)BattleHud_ShowBattleText },
+    { 0x8413771C, (void*)BattleHud_HideBattleText },
     { 0x84137778, (void*)BattleSnapshot_UpdateDisplay },
     { 0x8413794C, (void*)BattleSnapshot_ApplySideChanges },
-    { 0x84137BD4, (void*)func_84137BD4 },
-    { 0x84137CA4, (void*)func_84137CA4 },
-    { 0x84137D04, (void*)func_84137D04 },
-    { 0x84137DB8, (void*)func_84137DB8 },
-    { 0x84137ED4, (void*)func_84137ED4 },
-    { 0x84138364, (void*)func_84138364 },
-    { 0x841383B4, (void*)func_841383B4 },
-    { 0x84138530, (void*)func_84138530 },
-    { 0x841385A8, (void*)func_841385A8 },
-    { 0x8413860C, (void*)func_8413860C },
-    { 0x84138658, (void*)func_84138658 },
-    { 0x8413882C, (void*)func_8413882C },
-    { 0x8413888C, (void*)func_8413888C },
-    { 0x84138960, (void*)func_84138960 },
+    { 0x84137BD4, (void*)BattleSnapshot_FlushAllImmediate },
+    { 0x84137CA4, (void*)BattleSnapshot_ClearFrameFlags },
+    { 0x84137D04, (void*)BattleHud_RestoreBattleHpBox },
+    { 0x84137DB8, (void*)BattleSnapshot_FlushAndWait },
+    { 0x84137ED4, (void*)BattleHud_ShowSelectionMenu },
+    { 0x84138364, (void*)BattleHud_SlideOutBattleHpBox },
+    { 0x841383B4, (void*)BattleThread_RequestTurnChoices },
+    { 0x84138530, (void*)BattleHud_InitSideDisplayState },
+    { 0x841385A8, (void*)BattleReplay_RecordChoice },
+    { 0x8413860C, (void*)BattleReplay_ReadChoice },
+    { 0x84138658, (void*)Battle_ScanIllegalPartyMoves },
+    { 0x8413882C, (void*)BattleSelection_IsAllowedPartnerSlot },
+    { 0x8413888C, (void*)Battle_HasMoveWithPp },
+    { 0x84138960, (void*)Battle_HasUsableMove },
     { 0x84138A0C, (void*)BattleSelection_ShowChoiceError },
-    { 0x84138D74, (void*)func_84138D74 },
+    { 0x84138D74, (void*)BattleSelection_DismissChoiceError },
     { 0x84138EA4, (void*)BattleSelection_ConfirmChoice },
-    { 0x84139244, (void*)func_84139244 },
-    { 0x841392E0, (void*)func_841392E0 },
-    { 0x84139364, (void*)func_84139364 },
-    { 0x84139528, (void*)func_84139528 },
+    { 0x84139244, (void*)BattleSelection_ConfirmStruggle },
+    { 0x841392E0, (void*)BattleSelection_ConfirmFirstUsableMove },
+    { 0x84139364, (void*)BattleSelection_CancelConfirmedChoice },
+    { 0x84139528, (void*)BattleSelection_HandleMoveChoice },
     { 0x84139618, (void*)BattleSelection_HandlePartyChoice },
-    { 0x84139770, (void*)func_84139770 },
-    { 0x841397FC, (void*)func_841397FC },
-    { 0x84139958, (void*)func_84139958 },
-    { 0x84139C54, (void*)func_84139C54 },
-    { 0x84139D94, (void*)func_84139D94 },
-    { 0x84139EB0, (void*)func_84139EB0 },
-    { 0x84139F44, (void*)func_84139F44 },
-    { 0x8413A12C, (void*)func_8413A12C },
-    { 0x8413A340, (void*)func_8413A340 },
-    { 0x8413A53C, (void*)func_8413A53C },
-    { 0x8413A6CC, (void*)BattleSelection_EnterRosterSelection },
-    { 0x8413A8C4, (void*)func_8413A8C4 },
-    { 0x8413AB2C, (void*)func_8413AB2C },
-    { 0x8413AD98, (void*)func_8413AD98 },
-    { 0x8413B08C, (void*)func_8413B08C },
-    { 0x8413B254, (void*)func_8413B254 },
+    { 0x84139770, (void*)BattleSelection_ConfirmFirstHealthyMon },
+    { 0x841397FC, (void*)BattleSelection_EnterSubMenu },
+    { 0x84139958, (void*)BattleSelection_ReturnToMainMenu },
+    { 0x84139C54, (void*)BattleSelection_OpenQuitDialog },
+    { 0x84139D94, (void*)BattleSelection_CloseQuitDialog },
+    { 0x84139EB0, (void*)BattleSelection_HandleMainMenuInput },
+    { 0x84139F44, (void*)BattleSelection_ShowMoveOverlay },
+    { 0x8413A12C, (void*)BattleSelection_ShowMoveDetail },
+    { 0x8413A340, (void*)BattleSelection_CloseMoveInspect },
+    { 0x8413A53C, (void*)BattleSelection_HandleMoveInput },
+    { 0x8413A6CC, (void*)BattleSelection_ShowRosterOverlay },
+    { 0x8413A8C4, (void*)BattleSelection_ShowDualRosterOverlay },
+    { 0x8413AB2C, (void*)BattleSelection_ShowPartyMonDetail },
+    { 0x8413AD98, (void*)BattleSelection_ShowCoopMonDetail },
+    { 0x8413B08C, (void*)BattleSelection_CloseRosterInspect },
+    { 0x8413B254, (void*)BattleSelection_CloseDualRosterInspect },
     { 0x8413B468, (void*)BattleSelection_HandleSmallRosterInput },
     { 0x8413B5D4, (void*)BattleSelection_HandleLargeRosterInput },
-    { 0x8413B870, (void*)BattleSelection_ProcessControllerPartitions },
-    { 0x8413BBEC, (void*)func_8413BBEC },
-    { 0x8413BC64, (void*)Battle_HandleConfirmChoiceInput },
-    { 0x8413BD94, (void*)func_8413BD94 },
-    { 0x8413BE1C, (void*)func_8413BE1C },
-    { 0x8413BE84, (void*)func_8413BE84 },
-    { 0x8413BF58, (void*)func_8413BF58 },
-    { 0x8413C0A4, (void*)func_8413C0A4 },
-    { 0x8413C18C, (void*)func_8413C18C },
-    { 0x8413C2C0, (void*)func_8413C2C0 },
-    { 0x8413C3A8, (void*)func_8413C3A8 },
-    { 0x8413C500, (void*)func_8413C500 },
-    { 0x8413C6AC, (void*)func_8413C6AC },
-    { 0x8413C7C0, (void*)func_8413C7C0 },
+    { 0x8413B870, (void*)BattleSelection_HandleCoopRosterInput },
+    { 0x8413BBEC, (void*)BattleSelection_HandleRosterInput },
+    { 0x8413BC64, (void*)BattleSelection_HandleQuitDialogInput },
+    { 0x8413BD94, (void*)BattleSelection_HandleConfirmedInput },
+    { 0x8413BE1C, (void*)BattleSelection_HandleErrorInput },
+    { 0x8413BE84, (void*)BattleSelection_UpdateHumanInput },
+    { 0x8413BF58, (void*)BattleSelection_UpdateComDriver },
+    { 0x8413C0A4, (void*)BattleSelection_AutoResolveTimeout },
+    { 0x8413C18C, (void*)BattleSelection_UpdateReplayDriver },
+    { 0x8413C2C0, (void*)BattleSelection_UpdateDemoDriver },
+    { 0x8413C3A8, (void*)BattleSelection_UpdateAllSides },
+    { 0x8413C500, (void*)Battle_JudgeTimeUpWinner },
+    { 0x8413C6AC, (void*)Battle_StartEndSequence },
+    { 0x8413C7C0, (void*)Battle_RenderBlankFallback },
     { 0x8413C820, (void*)Battle_UpdatePhase },
-    { 0x8413CE84, (void*)func_8413CE84 },
-    { 0x8413D254, (void*)func_8413D254 },
-    { 0x8413D260, (void*)func_8413D260 },
-    { 0x8413D26C, (void*)func_8413D26C },
-    { 0x8413D29C, (void*)func_8413D29C },
-    { 0x8413D2C0, (void*)func_8413D2C0 },
-    { 0x8413D2E4, (void*)func_8413D2E4 },
-    { 0x8413D358, (void*)func_8413D358 },
-    { 0x8413D37C, (void*)func_8413D37C },
-    { 0x8413D6D4, (void*)func_8413D6D4 },
+    { 0x8413CE84, (void*)Battle_UpdateTimers },
+    { 0x8413D254, (void*)BattleSnapshot_GetActiveTextBlock },
+    { 0x8413D260, (void*)BattleSnapshot_GetActiveDialogue },
+    { 0x8413D26C, (void*)BattleHud_GetSideControllerPort },
+    { 0x8413D29C, (void*)BattleHud_GetSideDisplayState },
+    { 0x8413D2C0, (void*)BattleSelection_SetSideUiReady },
+    { 0x8413D2E4, (void*)Battle_SignalBattleEnd },
+    { 0x8413D358, (void*)BattleHud_GetDisplayedHp },
+    { 0x8413D37C, (void*)Battle_MainLoop },
+    { 0x8413D6D4, (void*)Battle_InitActiveMonFromParty },
     { 0x8413D7AC, (void*)BattleParty_InitializeFallbackTeam },
     { 0x8413DA18, (void*)Battle_LoadPlayerDeck },
-    { 0x8413DB28, (void*)Battle_InitializeSideDisplayStates },
+    { 0x8413DB28, (void*)BattleSelection_InitSideStates },
     { 0x8413DD94, (void*)BattleSnapshot_InitializeBuffer },
     { 0x8413DE28, (void*)Battle_InitState },
-    { 0x8413E2EC, (void*)func_8413E2EC },
-    { 0x8413E410, (void*)func_8413E410 },
-    { 0x8413E490, (void*)func_8413E490 },
-    { 0x8413E514, (void*)func_8413E514 },
-    { 0x8413E5E4, (void*)ParticleGfx_SetPrimColor_fragment79 },
-    { 0x8413E63C, (void*)func_8413E63C },
-    { 0x8413E6B8, (void*)func_8413E6B8 },
-    { 0x8413E728, (void*)func_8413E728 },
-    { 0x8413E7A8, (void*)func_8413E7A8 },
-    { 0x8413E840, (void*)func_8413E840 },
-    { 0x8413E890, (void*)func_8413E890 },
+    { 0x8413E2EC, (void*)Battle_Entry },
+    { 0x8413E410, (void*)BattleUi_CacheMoveDescription },
+    { 0x8413E490, (void*)BattleUi_GetCachedMoveDescription },
+    { 0x8413E514, (void*)BattleUi_PreloadTeamMoveDescriptions },
+    { 0x8413E5E4, (void*)BattleUi_SetPrimColor },
+    { 0x8413E63C, (void*)BattleUi_SetFillColor },
+    { 0x8413E6B8, (void*)BattleUi_SetEnvColor },
+    { 0x8413E728, (void*)BattleUi_LoadHudTextures },
+    { 0x8413E7A8, (void*)BattleUi_LoadHudTextBanks },
+    { 0x8413E840, (void*)BattleUi_RoundFloatToInt },
+    { 0x8413E890, (void*)BattleUi_FloatToTexStep },
     { 0x8413E8DC, (void*)func_8413E8DC },
-    { 0x8413E8E4, (void*)func_8413E8E4 },
-    { 0x8413EC88, (void*)func_8413EC88 },
-    { 0x8413ED28, (void*)func_8413ED28 },
-    { 0x8413EDCC, (void*)func_8413EDCC },
+    { 0x8413E8E4, (void*)BattleUi_DrawScaledTextureStrips },
+    { 0x8413EC88, (void*)BattleUi_DrawScaledTexture },
+    { 0x8413ED28, (void*)BattleUi_DrawTrainerPortrait },
+    { 0x8413EDCC, (void*)BattleUi_LoadBorderTexture },
     { 0x8413EDF8, (void*)BattleUi_DrawTexturedBorder },
-    { 0x8413F034, (void*)func_8413F034 },
-    { 0x8413F060, (void*)func_8413F060 },
-    { 0x8413F12C, (void*)func_8413F12C },
-    { 0x8413F1F8, (void*)func_8413F1F8 },
-    { 0x8413F224, (void*)func_8413F224 },
-    { 0x8413F27C, (void*)func_8413F27C },
-    { 0x8413F2A8, (void*)func_8413F2A8 },
-    { 0x8413F300, (void*)func_8413F300 },
-    { 0x8413F32C, (void*)func_8413F32C },
-    { 0x8413F390, (void*)func_8413F390 },
-    { 0x8413F498, (void*)func_8413F498 },
-    { 0x8413F5A8, (void*)func_8413F5A8 },
-    { 0x8413F5F4, (void*)func_8413F5F4 },
-    { 0x8413F640, (void*)func_8413F640 },
-    { 0x8413F6C0, (void*)func_8413F6C0 },
-    { 0x8413F700, (void*)func_8413F700 },
-    { 0x8413F73C, (void*)func_8413F73C },
-    { 0x8413F778, (void*)func_8413F778 },
-    { 0x8413F7B4, (void*)func_8413F7B4 },
-    { 0x8413F7F0, (void*)func_8413F7F0 },
-    { 0x8413F82C, (void*)func_8413F82C },
-    { 0x8413F858, (void*)func_8413F858 },
-    { 0x8413F988, (void*)func_8413F988 },
-    { 0x8413FA34, (void*)func_8413FA34 },
-    { 0x8413FA60, (void*)func_8413FA60 },
-    { 0x8413FAB8, (void*)func_8413FAB8 },
-    { 0x8413FAE4, (void*)func_8413FAE4 },
-    { 0x8413FB3C, (void*)func_8413FB3C },
-    { 0x8413FB80, (void*)func_8413FB80 },
-    { 0x8413FBC4, (void*)func_8413FBC4 },
-    { 0x8413FC34, (void*)func_8413FC34 },
-    { 0x8413FD04, (void*)func_8413FD04 },
-    { 0x8413FDB0, (void*)func_8413FDB0 },
-    { 0x84140270, (void*)func_84140270 },
-    { 0x841402FC, (void*)func_841402FC },
-    { 0x84140474, (void*)func_84140474 },
-    { 0x84140690, (void*)func_84140690 },
-    { 0x84140718, (void*)func_84140718 },
-    { 0x84140B64, (void*)func_84140B64 },
-    { 0x84140C8C, (void*)func_84140C8C },
-    { 0x84140CFC, (void*)func_84140CFC },
-    { 0x84140D68, (void*)func_84140D68 },
-    { 0x84140F1C, (void*)func_84140F1C },
-    { 0x84140F98, (void*)func_84140F98 },
-    { 0x84141020, (void*)func_84141020 },
-    { 0x841410A0, (void*)func_841410A0 },
-    { 0x8414111C, (void*)func_8414111C },
-    { 0x84141278, (void*)func_84141278 },
-    { 0x84141538, (void*)func_84141538 },
-    { 0x84141768, (void*)func_84141768 },
-    { 0x84141BE0, (void*)func_84141BE0 },
-    { 0x84141D1C, (void*)func_84141D1C },
-    { 0x84141F20, (void*)func_84141F20 },
-    { 0x841420A4, (void*)func_841420A4 },
-    { 0x8414216C, (void*)func_8414216C },
-    { 0x841427DC, (void*)func_841427DC },
-    { 0x84142B78, (void*)func_84142B78 },
-    { 0x84142DCC, (void*)func_84142DCC },
-    { 0x84142E44, (void*)func_84142E44 },
-    { 0x84142EB0, (void*)func_84142EB0 },
-    { 0x84142F0C, (void*)func_84142F0C },
-    { 0x841430D0, (void*)func_841430D0 },
-    { 0x8414327C, (void*)func_8414327C },
+    { 0x8413F034, (void*)BattleUi_LoadPanelBgTexture },
+    { 0x8413F060, (void*)BattleUi_DrawPanelBackground },
+    { 0x8413F12C, (void*)BattleUi_DrawStaticNoiseFill },
+    { 0x8413F1F8, (void*)BattleUi_LoadCommandButtonTexture },
+    { 0x8413F224, (void*)BattleUi_DrawCommandButton },
+    { 0x8413F27C, (void*)BattleUi_LoadMoveButtonTexture },
+    { 0x8413F2A8, (void*)BattleUi_DrawMoveButton },
+    { 0x8413F300, (void*)BattleUi_LoadDigitSheetTexture },
+    { 0x8413F32C, (void*)BattleUi_DrawDigitGlyph },
+    { 0x8413F390, (void*)BattleUi_DrawNumberLeftAligned },
+    { 0x8413F498, (void*)BattleUi_DrawNumberRightAligned },
+    { 0x8413F5A8, (void*)BattleUi_DrawArchiveTexture },
+    { 0x8413F5F4, (void*)BattleUi_DrawStatusBadge },
+    { 0x8413F640, (void*)BattleUi_DrawTypeBadge },
+    { 0x8413F6C0, (void*)BattleUi_DrawControllerButtonIcon },
+    { 0x8413F700, (void*)BattleUi_DrawHoldRHintIcon },
+    { 0x8413F73C, (void*)BattleUi_DrawMoveHintIcon },
+    { 0x8413F778, (void*)BattleUi_DrawRosterHintIcon },
+    { 0x8413F7B4, (void*)BattleUi_DrawTimerLabelIcon },
+    { 0x8413F7F0, (void*)BattleUi_DrawTimerColonIcon },
+    { 0x8413F82C, (void*)BattleUi_LoadHpBarTexture },
+    { 0x8413F858, (void*)BattleUi_DrawHpBarMeter },
+    { 0x8413F988, (void*)BattleUi_SetHpBarPrimColor },
+    { 0x8413FA34, (void*)BattleUi_LoadHpLabelTexture },
+    { 0x8413FA60, (void*)BattleUi_DrawHpLabel },
+    { 0x8413FAB8, (void*)BattleUi_LoadHandCursorTexture },
+    { 0x8413FAE4, (void*)BattleUi_DrawHandCursor },
+    { 0x8413FB3C, (void*)BattleUi_DrawHealthyPokeBallIcon },
+    { 0x8413FB80, (void*)BattleUi_DrawFaintedPokeBallIcon },
+    { 0x8413FBC4, (void*)BattleUi_DrawMonPortraitThumb },
+    { 0x8413FC34, (void*)BattleUi_ComputeQuitOptionLayout },
+    { 0x8413FD04, (void*)BattleUi_ResolvePartySlotIndex },
+    { 0x8413FDB0, (void*)BattleUi_DrawWipeMaskBorder },
+    { 0x84140270, (void*)BattleUi_DrawIrisWipe },
+    { 0x841402FC, (void*)BattleUi_DrawHorizontalCurtainWipe },
+    { 0x84140474, (void*)BattleUi_DrawVerticalCurtainWipe },
+    { 0x84140690, (void*)BattleUi_DrawScreenWipeWidget },
+    { 0x84140718, (void*)BattleUi_DrawEndBannerReveal },
+    { 0x84140B64, (void*)BattleUi_DrawEndBannerLoop },
+    { 0x84140C8C, (void*)BattleUi_DrawEndBannerWidget },
+    { 0x84140CFC, (void*)BattleUi_DrawPortraitWidget },
+    { 0x84140D68, (void*)BattleUi_DrawPokeBallRowWidget },
+    { 0x84140F1C, (void*)BattleUi_DrawFaintedStaticWidget },
+    { 0x84140F98, (void*)BattleUi_DrawPanelBgWidget },
+    { 0x84141020, (void*)BattleUi_DrawBorderWidget },
+    { 0x841410A0, (void*)BattleUi_DrawCommandButtonWidget },
+    { 0x8414111C, (void*)BattleUi_DrawSmallRosterButtons },
+    { 0x84141278, (void*)BattleUi_DrawFullRosterButtons },
+    { 0x84141538, (void*)BattleUi_DrawMonDetailButtonIcon },
+    { 0x84141768, (void*)BattleUi_DrawButtonIconsWidget },
+    { 0x84141BE0, (void*)BattleUi_DrawMoveButtonsWidget },
+    { 0x84141D1C, (void*)BattleUi_DrawMonDetailTypeBadges },
+    { 0x84141F20, (void*)BattleUi_DrawTypeBadgesWidget },
+    { 0x841420A4, (void*)BattleUi_DrawHpLabelWidget },
+    { 0x8414216C, (void*)BattleUi_DrawHpBarWidget },
+    { 0x841427DC, (void*)BattleUi_DrawStatusBadgeWidget },
+    { 0x84142B78, (void*)BattleUi_DrawAuxIconsWidget },
+    { 0x84142DCC, (void*)BattleUi_DrawQuitCursorWidget },
+    { 0x84142E44, (void*)BattleUi_DrawReplayBadgeWidget },
+    { 0x84142EB0, (void*)BattleUi_DrawDemoLogoWidget },
+    { 0x84142F0C, (void*)BattleUi_DrawActiveHpBoxNumbers },
+    { 0x841430D0, (void*)BattleUi_DrawMoveMenuPpNumbers },
+    { 0x8414327C, (void*)BattleUi_DrawMoveDetailNumbers },
     { 0x84143508, (void*)BattlePanel_DrawPartyLevelHpColumns },
     { 0x841436EC, (void*)BattlePanel_DrawPartyLevelHpGrid },
     { 0x841438EC, (void*)BattlePanel_DrawSelectedLevelHpAndPp },
-    { 0x84143BF4, (void*)func_84143BF4 },
-    { 0x84143CF0, (void*)func_84143CF0 },
-    { 0x84143D8C, (void*)func_84143D8C },
-    { 0x84143E64, (void*)func_84143E64 },
+    { 0x84143BF4, (void*)BattleUi_DrawMatchTimerNumbers },
+    { 0x84143CF0, (void*)BattleUi_DrawTurnTimerNumbers },
+    { 0x84143D8C, (void*)BattleUi_DrawNumbersWidget },
+    { 0x84143E64, (void*)BattleUi_DrawNicknameWithGender },
     { 0x84143F18, (void*)BattleUi_DrawNameLabel },
-    { 0x84143FF4, (void*)func_84143FF4 },
-    { 0x841440B4, (void*)func_841440B4 },
-    { 0x84144118, (void*)func_84144118 },
-    { 0x841442BC, (void*)func_841442BC },
+    { 0x84143FF4, (void*)BattleUi_DrawTrainerNameText },
+    { 0x841440B4, (void*)BattleUi_DrawActiveMonNameText },
+    { 0x84144118, (void*)BattleUi_DrawMoveMenuNamesText },
+    { 0x841442BC, (void*)BattleUi_DrawMoveDetailText },
     { 0x84144410, (void*)BattleUi_DrawNameRow },
-    { 0x84144514, (void*)func_84144514 },
-    { 0x84144634, (void*)func_84144634 },
-    { 0x8414491C, (void*)func_8414491C },
-    { 0x84144A00, (void*)func_84144A00 },
-    { 0x84144A90, (void*)func_84144A90 },
-    { 0x84144B98, (void*)func_84144B98 },
-    { 0x84144BF4, (void*)func_84144BF4 },
-    { 0x84144C88, (void*)func_84144C88 },
+    { 0x84144514, (void*)BattleUi_DrawFullRosterNamesText },
+    { 0x84144634, (void*)BattleUi_DrawMonDetailText },
+    { 0x8414491C, (void*)BattleUi_DrawQuitDialogText },
+    { 0x84144A00, (void*)BattleUi_DrawChoiceErrorText },
+    { 0x84144A90, (void*)BattleUi_DrawBattleText },
+    { 0x84144B98, (void*)BattleUi_DrawTrainerDialogueText },
+    { 0x84144BF4, (void*)BattleUi_DrawDemoNoControllerMarquee },
+    { 0x84144C88, (void*)BattleUi_DrawTextWidget },
     { 0x84144EF4, (void*)BattlePanel_DrawVerticalBorders },
     { 0x841450B4, (void*)BattlePanel_DrawColumnAndRowBorders },
     { 0x84145340, (void*)BattlePanel_DrawGridBorders },
-    { 0x84145744, (void*)func_84145744 },
-    { 0x841457C4, (void*)func_841457C4 },
-    { 0x84145830, (void*)func_84145830 },
-    { 0x841459E8, (void*)func_841459E8 },
-    { 0x84145AB4, (void*)func_84145AB4 },
+    { 0x84145744, (void*)BattleUi_DrawPanelDividersWidget },
+    { 0x841457C4, (void*)BattleUi_DrawTrainerPortraitWidget },
+    { 0x84145830, (void*)BattleUi_DrawWindowFrameClearRects },
+    { 0x841459E8, (void*)BattleUi_DrawButtonEdgeClearRects },
+    { 0x84145AB4, (void*)BattleUi_DrawMoveMenuClearRect },
     { 0x84145B24, (void*)func_84145B24 },
-    { 0x84145B2C, (void*)func_84145B2C },
-    { 0x84145BA0, (void*)func_84145BA0 },
-    { 0x8414605C, (void*)func_8414605C },
-    { 0x841460C0, (void*)func_841460C0 },
-    { 0x8414640C, (void*)func_8414640C },
-    { 0x84146450, (void*)func_84146450 },
-    { 0x84146494, (void*)func_84146494 },
-    { 0x841464D8, (void*)func_841464D8 },
-    { 0x84146504, (void*)func_84146504 },
-    { 0x84146540, (void*)func_84146540 },
-    { 0x841465CC, (void*)func_841465CC },
-    { 0x84146610, (void*)func_84146610 },
-    { 0x841466B0, (void*)func_841466B0 },
-    { 0x84146704, (void*)func_84146704 },
-    { 0x84146748, (void*)func_84146748 },
-    { 0x841467D4, (void*)func_841467D4 },
-    { 0x84146808, (void*)func_84146808 },
-    { 0x84146884, (void*)func_84146884 },
-    { 0x841469BC, (void*)func_841469BC },
-    { 0x84146A00, (void*)func_84146A00 },
-    { 0x84146A34, (void*)func_84146A34 },
-    { 0x84146A74, (void*)func_84146A74 },
-    { 0x84146AB8, (void*)func_84146AB8 },
-    { 0x84146AD4, (void*)func_84146AD4 },
-    { 0x84146AF0, (void*)func_84146AF0 },
-    { 0x84146B0C, (void*)func_84146B0C },
-    { 0x84146CF8, (void*)func_84146CF8 },
-    { 0x84146D38, (void*)func_84146D38 },
-    { 0x84146D98, (void*)func_84146D98 },
+    { 0x84145B2C, (void*)BattleUi_DrawWidgetClearRects },
+    { 0x84145BA0, (void*)BattleHud_Render },
+    { 0x8414605C, (void*)BattleHud_RenderEndOverlay },
+    { 0x841460C0, (void*)BattleUi_GetWidget },
+    { 0x8414640C, (void*)BattleUi_InitNameplateLayout },
+    { 0x84146450, (void*)BattleUi_InitHpBoxLayout },
+    { 0x84146494, (void*)BattleUi_InitPortraitLayout },
+    { 0x841464D8, (void*)BattleUi_InitPokeBallRowLayout },
+    { 0x84146504, (void*)BattleUi_InitCommandButtonLayout },
+    { 0x84146540, (void*)BattleUi_InitMoveMenuLayout },
+    { 0x841465CC, (void*)BattleUi_InitMoveDetailLayout },
+    { 0x84146610, (void*)BattleUi_InitSmallRosterLayout },
+    { 0x841466B0, (void*)BattleUi_InitFullRosterLayout },
+    { 0x84146704, (void*)BattleUi_InitMonDetailLayout },
+    { 0x84146748, (void*)BattleUi_InitDialogLayout },
+    { 0x841467D4, (void*)BattleUi_InitMessageBoxLayout },
+    { 0x84146808, (void*)BattleUi_InitMoveHintLayout },
+    { 0x84146884, (void*)BattleUi_InitRosterHintLayout },
+    { 0x841469BC, (void*)BattleUi_InitTurnTimerLayout },
+    { 0x84146A00, (void*)BattleUi_InitMatchTimerLayout },
+    { 0x84146A34, (void*)BattleUi_InitTrainerPortraitLayout },
+    { 0x84146A74, (void*)BattleUi_InitAuxBackdropLayout },
+    { 0x84146AB8, (void*)BattleUi_InitReplayBadgeLayout },
+    { 0x84146AD4, (void*)BattleUi_InitDemoLogoLayout },
+    { 0x84146AF0, (void*)BattleUi_InitDemoMarqueeLayout },
+    { 0x84146B0C, (void*)BattleUi_InitWidgetLayout },
+    { 0x84146CF8, (void*)BattleUi_InitBattleHpBoxLayout },
+    { 0x84146D38, (void*)BattleUi_InitBattlePhaseLayout },
+    { 0x84146D98, (void*)BattleUi_SetWidgetColor },
     { 0x84146DBC, (void*)BattleUi_UpdateElementColor },
-    { 0x84146F24, (void*)func_84146F24 },
-    { 0x84147008, (void*)func_84147008 },
-    { 0x841470C4, (void*)func_841470C4 },
-    { 0x84147228, (void*)func_84147228 },
-    { 0x84147270, (void*)func_84147270 },
-    { 0x8414735C, (void*)func_8414735C },
-    { 0x841474B4, (void*)func_841474B4 },
-    { 0x8414760C, (void*)func_8414760C },
-    { 0x841476E0, (void*)func_841476E0 },
-    { 0x8414782C, (void*)func_8414782C },
-    { 0x84147968, (void*)func_84147968 },
-    { 0x84147A04, (void*)func_84147A04 },
-    { 0x84147A9C, (void*)func_84147A9C },
-    { 0x84147B20, (void*)func_84147B20 },
-    { 0x84147BA4, (void*)func_84147BA4 },
-    { 0x84147C9C, (void*)func_84147C9C },
-    { 0x84147E50, (void*)func_84147E50 },
-    { 0x84147FF4, (void*)func_84147FF4 },
-    { 0x84148054, (void*)func_84148054 },
-    { 0x841480C0, (void*)func_841480C0 },
-    { 0x84148128, (void*)func_84148128 },
-    { 0x841481BC, (void*)func_841481BC },
-    { 0x841482BC, (void*)func_841482BC },
-    { 0x8414831C, (void*)func_8414831C },
-    { 0x84148410, (void*)func_84148410 },
-    { 0x84148470, (void*)func_84148470 },
-    { 0x84148494, (void*)func_84148494 },
-    { 0x841484CC, (void*)func_841484CC },
+    { 0x84146F24, (void*)BattleUi_StartWidgetAnim },
+    { 0x84147008, (void*)BattleUi_OffsetWidgetOffscreen },
+    { 0x841470C4, (void*)BattleUi_ApplyWidgetCommand },
+    { 0x84147228, (void*)BattleHud_SendWidgetCommand },
+    { 0x84147270, (void*)BattleUi_StepWidgetAlpha },
+    { 0x8414735C, (void*)BattleUi_StepHorizontalSlide },
+    { 0x841474B4, (void*)BattleUi_StepVerticalSlide },
+    { 0x8414760C, (void*)BattleUi_StepMoveMenuSpread },
+    { 0x841476E0, (void*)BattleUi_StepPanelZoom },
+    { 0x8414782C, (void*)BattleUi_StepIrisWipe },
+    { 0x84147968, (void*)BattleUi_StepHorizontalWipe },
+    { 0x84147A04, (void*)BattleUi_StepVerticalWipe },
+    { 0x84147A9C, (void*)BattleUi_StepWipeClose },
+    { 0x84147B20, (void*)BattleUi_StepWipeOpen },
+    { 0x84147BA4, (void*)BattleUi_StepEndBannerReveal },
+    { 0x84147C9C, (void*)BattleUi_StepShowAnimation },
+    { 0x84147E50, (void*)BattleUi_StepHideAnimation },
+    { 0x84147FF4, (void*)BattleUi_StepSubMenuOutAnimation },
+    { 0x84148054, (void*)BattleUi_StepSubMenuInAnimation },
+    { 0x841480C0, (void*)BattleUi_StepHpBoxShake },
+    { 0x84148128, (void*)BattleUi_StepHpBoxFlash },
+    { 0x841481BC, (void*)BattleUi_UpdateWidget },
+    { 0x841482BC, (void*)BattleHud_UpdateAllWidgets },
+    { 0x8414831C, (void*)BattleHud_Init },
+    { 0x84148410, (void*)BattleHud_SwapToEndBannerTextures },
+    { 0x84148470, (void*)BattleHud_GetDetailPartnerSlot },
+    { 0x84148494, (void*)BattleHud_GetWidgetValue },
+    { 0x841484CC, (void*)BattleHud_TestWidgetFlags },
     { 0x84148510, (void*)func_84148510 },
-    { 0x84148520, (void*)func_84148520 },
-    { 0x84148560, (void*)func_84148560 },
-    { 0x841485A4, (void*)func_841485A4 },
-    { 0x84148610, (void*)func_84148610 },
-    { 0x84148650, (void*)func_84148650 },
-    { 0x84148680, (void*)func_84148680 },
-    { 0x841486B0, (void*)func_841486B0 },
-    { 0x841487A8, (void*)func_841487A8 },
-    { 0x84148A4C, (void*)func_84148A4C },
-    { 0x84148AC8, (void*)func_84148AC8 },
-    { 0x84148B40, (void*)func_84148B40 },
-    { 0x84148BB4, (void*)func_84148BB4 },
-    { 0x84148C74, (void*)func_84148C74 },
-    { 0x84148D54, (void*)func_84148D54 },
-    { 0x84149294, (void*)func_84149294 },
-    { 0x841493DC, (void*)func_841493DC },
-    { 0x841493E8, (void*)func_841493E8 },
-    { 0x841493F4, (void*)func_841493F4 },
-    { 0x84149400, (void*)func_84149400 },
-    { 0x84149424, (void*)func_84149424 },
-    { 0x84149430, (void*)func_84149430 },
+    { 0x84148520, (void*)BattleCom_CalcClampedHpFraction },
+    { 0x84148560, (void*)BattleCom_CalcClampedHealAmount },
+    { 0x841485A4, (void*)BattleCom_CalcScaledRatioByte },
+    { 0x84148610, (void*)BattleCom_ExecuteTurnPipeline },
+    { 0x84148650, (void*)BattleCom_DecideSideTurn },
+    { 0x84148680, (void*)BattleCom_InitBattleState },
+    { 0x841486B0, (void*)BattleCom_ShouldAvoidCounterMove },
+    { 0x841487A8, (void*)BattleCom_EvalThreatMoveCandidate },
+    { 0x84148A4C, (void*)BattleCom_ScanLegalThreatMoves },
+    { 0x84148AC8, (void*)BattleCom_ScanActiveThreatMoves },
+    { 0x84148B40, (void*)BattleCom_ScanKnownThreatMoves },
+    { 0x84148BB4, (void*)BattleCom_GetForcedLockedMove },
+    { 0x84148C74, (void*)BattleCom_PredictBestAttackMove },
+    { 0x84148D54, (void*)BattleCom_EvalOpponentSwitchTarget },
+    { 0x84149294, (void*)BattleCom_PredictOpponentSwitch },
+    { 0x841493DC, (void*)BattleCom_GetPredictedSwitchPair },
+    { 0x841493E8, (void*)BattleCom_GetPredictedSwitchSlot },
+    { 0x841493F4, (void*)BattleCom_GetPredictedSwitchScore },
+    { 0x84149400, (void*)BattleCom_RollTurnRandomByte },
+    { 0x84149424, (void*)BattleCom_GetTurnRandomByte },
+    { 0x84149430, (void*)BattleCom_LoadDamageCalcStats },
     { 0x84149568, (void*)MoveDamage_ComputeBase_fragment79 },
-    { 0x841496C0, (void*)func_841496C0 },
-    { 0x8414978C, (void*)func_8414978C },
-    { 0x841497E8, (void*)func_841497E8 },
-    { 0x84149928, (void*)func_84149928 },
-    { 0x84149A50, (void*)func_84149A50 },
-    { 0x84149AC8, (void*)func_84149AC8 },
-    { 0x84149C70, (void*)func_84149C70 },
-    { 0x84149D0C, (void*)func_84149D0C },
-    { 0x84149D54, (void*)func_84149D54 },
-    { 0x84149E58, (void*)func_84149E58 },
-    { 0x84149EC8, (void*)func_84149EC8 },
+    { 0x841496C0, (void*)BattleCom_ApplyStabWeatherAndType },
+    { 0x8414978C, (void*)BattleCom_ApplyFixedMoveImmunity },
+    { 0x841497E8, (void*)BattleCom_ResolveDynamicMovePower },
+    { 0x84149928, (void*)BattleCom_ComputeEffectDamage },
+    { 0x84149A50, (void*)BattleCom_ApplyDamageTypeModifiers },
+    { 0x84149AC8, (void*)BattleCom_ApplyPostDamageEffects },
+    { 0x84149C70, (void*)BattleCom_ApplyAverageDamageRoll },
+    { 0x84149D0C, (void*)BattleCom_EstimateMoveDamage },
+    { 0x84149D54, (void*)BattleCom_InitDamageContext },
+    { 0x84149E58, (void*)BattleCom_CheckAutoMissCondition },
+    { 0x84149EC8, (void*)BattleCom_CheckLockOnAutoHit },
     { 0x84149F28, (void*)func_84149EC8_padding },
-    { 0x84149F30, (void*)func_84149F30 },
-    { 0x84149F74, (void*)func_84149F74 },
-    { 0x84149FB8, (void*)func_84149FB8 },
-    { 0x8414A0C8, (void*)func_8414A0C8 },
-    { 0x8414A144, (void*)func_8414A144 },
-    { 0x8414A180, (void*)func_8414A180 },
-    { 0x8414A240, (void*)func_8414A240 },
-    { 0x8414A24C, (void*)func_8414A24C },
-    { 0x8414A258, (void*)func_8414A258 },
-    { 0x8414A264, (void*)func_8414A264 },
-    { 0x8414A270, (void*)func_8414A270 },
-    { 0x8414A288, (void*)func_8414A288 },
+    { 0x84149F30, (void*)BattleCom_ApplyThunderWeatherAcc },
+    { 0x84149F74, (void*)BattleCom_ApplyAccuracyStages },
+    { 0x84149FB8, (void*)BattleCom_ComputeEffectiveAccuracy },
+    { 0x8414A0C8, (void*)BattleCom_CalcOhkoMoveAccuracy },
+    { 0x8414A144, (void*)BattleCom_EvaluateMoveAccuracy },
+    { 0x8414A180, (void*)BattleCom_InitAccuracyContext },
+    { 0x8414A240, (void*)BattleCom_GetOffenseScoreWeight },
+    { 0x8414A24C, (void*)BattleCom_GetDefenseScoreWeight },
+    { 0x8414A258, (void*)BattleCom_GetSwitchBaseWeight },
+    { 0x8414A264, (void*)BattleCom_GetMajorStatusWeight },
+    { 0x8414A270, (void*)BattleCom_GetStatStageWeight },
+    { 0x8414A288, (void*)BattleCom_GetFlinchScoreWeight },
     { 0x8414A294, (void*)func_8414A294 },
-    { 0x8414A2A0, (void*)func_8414A2A0 },
-    { 0x8414A2AC, (void*)func_8414A2AC },
-    { 0x8414A2B8, (void*)func_8414A2B8 },
-    { 0x8414A2C4, (void*)func_8414A2C4 },
-    { 0x8414A2D0, (void*)func_8414A2D0 },
-    { 0x8414A2DC, (void*)func_8414A2DC },
-    { 0x8414A2F0, (void*)func_8414A2F0 },
-    { 0x8414A3A0, (void*)func_8414A3A0 },
-    { 0x8414A3C0, (void*)func_8414A3C0 },
-    { 0x8414A3E8, (void*)func_8414A3E8 },
-    { 0x8414A440, (void*)func_8414A440 },
-    { 0x8414A4E4, (void*)func_8414A4E4 },
-    { 0x8414A59C, (void*)func_8414A59C },
-    { 0x8414B574, (void*)func_8414B574 },
-    { 0x8414B73C, (void*)func_8414B73C },
-    { 0x8414B7BC, (void*)func_8414B7BC },
-    { 0x8414B878, (void*)func_8414B878 },
-    { 0x8414B958, (void*)func_8414B958 },
-    { 0x8414B9D0, (void*)func_8414B9D0 },
-    { 0x8414BDA0, (void*)func_8414BDA0 },
-    { 0x8414BEB0, (void*)func_8414BEB0 },
-    { 0x8414BEE8, (void*)func_8414BEE8 },
-    { 0x8414BF10, (void*)func_8414BF10 },
-    { 0x8414BF94, (void*)func_8414BF94 },
-    { 0x8414C048, (void*)func_8414C048 },
-    { 0x8414C18C, (void*)func_8414C18C },
-    { 0x8414C3BC, (void*)func_8414C3BC },
-    { 0x8414C4AC, (void*)func_8414C4AC },
-    { 0x8414C7D4, (void*)func_8414C7D4 },
-    { 0x8414C858, (void*)func_8414C858 },
-    { 0x8414C924, (void*)func_8414C924 },
-    { 0x8414C960, (void*)func_8414C960 },
-    { 0x8414C98C, (void*)func_8414C98C },
-    { 0x8414C9AC, (void*)func_8414C9AC },
-    { 0x8414CA00, (void*)func_8414CA00 },
+    { 0x8414A2A0, (void*)BattleCom_GetVolatileStatusWeight },
+    { 0x8414A2AC, (void*)BattleCom_GetUtilityEffectWeight },
+    { 0x8414A2B8, (void*)BattleCom_GetWeatherScoreWeight },
+    { 0x8414A2C4, (void*)BattleCom_GetMoveComboWeight },
+    { 0x8414A2D0, (void*)BattleCom_GetDelayedMoveWeight },
+    { 0x8414A2DC, (void*)BattleCom_GetRecoveryBonusWeight },
+    { 0x8414A2F0, (void*)BattleCom_LoadTrainerProfile },
+    { 0x8414A3A0, (void*)BattleCom_GetTrainerProfile },
+    { 0x8414A3C0, (void*)BattleCom_HasTrainerProfileFlag },
+    { 0x8414A3E8, (void*)BattleCom_LoadBothTrainerProfiles },
+    { 0x8414A440, (void*)BattleCom_ResetStayPlanRecord },
+    { 0x8414A4E4, (void*)BattleCom_ResetSwitchPlanRecord },
+    { 0x8414A59C, (void*)BattleCom_AggregatePlanBranches },
+    { 0x8414B574, (void*)BattleCom_SimulateAllCandidates },
+    { 0x8414B73C, (void*)BattleCom_ApplyAllEffectAdjustments },
+    { 0x8414B7BC, (void*)BattleCom_CalcStatusStayBias },
+    { 0x8414B878, (void*)BattleCom_CalcPerishSongStayBias },
+    { 0x8414B958, (void*)BattleCom_CalcEvasionStayBonus },
+    { 0x8414B9D0, (void*)BattleCom_ScoreSwitchAndStayBiases },
+    { 0x8414BDA0, (void*)BattleCom_FinalizeCandidateScores },
+    { 0x8414BEB0, (void*)BattleCom_EvaluateAllCandidates },
+    { 0x8414BEE8, (void*)BattleCom_ClearCandidatePlans },
+    { 0x8414BF10, (void*)BattleCom_IsMoveAllowedOnLastMon },
+    { 0x8414BF94, (void*)BattleCom_IsActiveMoveSelectable },
+    { 0x8414C048, (void*)BattleCom_IsSwitchCandidateSelectable },
+    { 0x8414C18C, (void*)BattleCom_MarkValidCandidates },
+    { 0x8414C3BC, (void*)BattleCom_PickRandomActiveMove },
+    { 0x8414C4AC, (void*)BattleCom_CommitBestCommand },
+    { 0x8414C7D4, (void*)BattleCom_GetMovePriorityTier },
+    { 0x8414C858, (void*)BattleCom_DoesComActFirst },
+    { 0x8414C924, (void*)BattleCom_HasCandidateFlag },
+    { 0x8414C960, (void*)BattleCom_GetCandidatePlan },
+    { 0x8414C98C, (void*)BattleCom_AllocPlanBranch },
+    { 0x8414C9AC, (void*)BattleCom_InitPlanBranchHeader },
+    { 0x8414CA00, (void*)BattleCom_PlanStandardDamage },
     { 0x8414CA80, (void*)BattleEffects_PlanCalculatedRecovery },
-    { 0x8414CB10, (void*)func_8414CB10 },
-    { 0x8414CB74, (void*)func_8414CB74 },
-    { 0x8414CD18, (void*)func_8414CD18 },
-    { 0x8414CDB8, (void*)func_8414CDB8 },
+    { 0x8414CB10, (void*)BattleCom_PlanBoomSelfKo },
+    { 0x8414CB74, (void*)BattleCom_PlanMultiHitDamage },
+    { 0x8414CD18, (void*)BattleCom_PlanTripleKickDamage },
+    { 0x8414CDB8, (void*)BattleCom_PlanFractionRecovery },
     { 0x8414CE08, (void*)BattleEffects_PlanSharedHP },
-    { 0x8414CEE0, (void*)func_8414CEE0 },
-    { 0x8414CF74, (void*)func_8414CF74 },
-    { 0x8414D008, (void*)func_8414D008 },
-    { 0x8414D198, (void*)func_8414D198 },
+    { 0x8414CEE0, (void*)BattleCom_PlanCrashRecoilDamage },
+    { 0x8414CF74, (void*)BattleCom_PlanRecoilMoveDamage },
+    { 0x8414D008, (void*)BattleCom_PlanBeatUpDamage },
+    { 0x8414D198, (void*)BattleCom_PlanMoveDamageAndHeal },
     { 0x8414D348, (void*)BattleEffects_PlanResidualDamage },
-    { 0x8414D51C, (void*)func_8414D51C },
-    { 0x8414D610, (void*)func_8414D610 },
-    { 0x8414D680, (void*)func_8414D680 },
-    { 0x8414D720, (void*)func_8414D720 },
+    { 0x8414D51C, (void*)BattleCom_ToggleChargeTurnFlags },
+    { 0x8414D610, (void*)BattleCom_ApplyResidualDamageToHp },
+    { 0x8414D680, (void*)BattleCom_IsChargingIntoDestinyBond },
+    { 0x8414D720, (void*)BattleCom_ApplyTurnOrderKoEffects },
     { 0x8414D910, (void*)BattleEffects_CopyOpposingMove },
-    { 0x8414D9B8, (void*)func_8414D9B8 },
-    { 0x8414DA70, (void*)func_8414DA70 },
+    { 0x8414D9B8, (void*)BattleCom_PenalizeTwoTurnCharge },
+    { 0x8414DA70, (void*)BattleCom_PenalizeHyperBeamRecharge },
     { 0x8414DB14, (void*)BattleEffects_AddMoveTypeResponse },
-    { 0x8414DC58, (void*)func_8414DC58 },
-    { 0x8414DD94, (void*)func_8414DD94 },
+    { 0x8414DC58, (void*)BattleCom_EvalCounterMirrorCoat },
+    { 0x8414DD94, (void*)BattleCom_AdjustFlyDigTurnDamage },
     { 0x8414E224, (void*)BattleEffects_SetOpposingAmountFromHP },
-    { 0x8414E2A8, (void*)func_8414E2A8 },
+    { 0x8414E2A8, (void*)BattleCom_PredictCounterRetaliation },
     { 0x8414E508, (void*)BattleEffects_ClearInsufficientAmount },
     { 0x8414E5B0, (void*)BattleEffects_DoubleConditionalScale },
-    { 0x8414E658, (void*)func_8414E658 },
-    { 0x8414E760, (void*)func_8414E760 },
+    { 0x8414E658, (void*)BattleCom_TripleRolloutValue },
+    { 0x8414E760, (void*)BattleCom_ZeroAccAgainstProtect },
     { 0x8414E7D8, (void*)BattleEffects_DoubleScaleForIncomingAmount },
-    { 0x8414E880, (void*)func_8414E880 },
-    { 0x8414EA4C, (void*)func_8414EA4C },
+    { 0x8414E880, (void*)BattleCom_ApplyComTurnInteractions },
+    { 0x8414EA4C, (void*)BattleCom_ApplyOppFlyDigImmunity },
     { 0x8414EB90, (void*)BattleEffects_ApplyOpposingByteWeight },
-    { 0x8414EC18, (void*)func_8414EC18 },
+    { 0x8414EC18, (void*)BattleCom_ApplyOppTurnInteractions },
     { 0x8414ECE0, (void*)BattleEffects_HalveAmountsForStatus },
-    { 0x8414ED5C, (void*)func_8414ED5C },
-    { 0x8414EDB4, (void*)func_8414EDB4 },
-    { 0x8414EE20, (void*)func_8414EE20 },
-    { 0x8414EE88, (void*)func_8414EE88 },
-    { 0x8414EFD0, (void*)func_8414EFD0 },
-    { 0x8414EFF0, (void*)func_8414EFF0 },
+    { 0x8414ED5C, (void*)BattleCom_ResolveStayTurnEffects },
+    { 0x8414EDB4, (void*)BattleCom_ResolveSwitchTurnEffects },
+    { 0x8414EE20, (void*)BattleCom_EvalSideTurnStep },
+    { 0x8414EE88, (void*)BattleCom_SimulateStayBranches },
+    { 0x8414EFD0, (void*)BattleCom_SimulateStayCandidate },
+    { 0x8414EFF0, (void*)BattleCom_SimulateSwitchCandidate },
     { 0x8414F260, (void*)func_8414F260 },
-    { 0x8414F268, (void*)func_8414F268 },
-    { 0x8414F2F4, (void*)func_8414F2F4 },
-    { 0x8414F3FC, (void*)func_8414F3FC },
-    { 0x8414F444, (void*)func_8414F444 },
-    { 0x8414F4A0, (void*)func_8414F4A0 },
-    { 0x8414F5F0, (void*)func_8414F5F0 },
-    { 0x8414F618, (void*)func_8414F618 },
-    { 0x8414F668, (void*)func_8414F668 },
-    { 0x8414F6D0, (void*)func_8414F6D0 },
-    { 0x8414F748, (void*)func_8414F748 },
-    { 0x8414F894, (void*)func_8414F894 },
-    { 0x8414F8B4, (void*)func_8414F8B4 },
-    { 0x8414F93C, (void*)func_8414F93C },
-    { 0x8414FA3C, (void*)func_8414FA3C },
-    { 0x8414FB24, (void*)func_8414FB24 },
-    { 0x8414FC30, (void*)func_8414FC30 },
+    { 0x8414F268, (void*)BattleCom_PenalizeEffectIfOppKos },
+    { 0x8414F2F4, (void*)BattleCom_PenalizeEffectIfComKos },
+    { 0x8414F3FC, (void*)BattleCom_DeprioritizeNonKoMove },
+    { 0x8414F444, (void*)BattleCom_CancelBonusIfOppHasEffect },
+    { 0x8414F4A0, (void*)BattleCom_CancelBonusIfCanDealDmg },
+    { 0x8414F5F0, (void*)BattleCom_PenalizeEffectOnEitherKo },
+    { 0x8414F618, (void*)BattleCom_AdjustBurnMoveVsFrozen },
+    { 0x8414F668, (void*)BattleCom_AdjustEvasionBoostPlan },
+    { 0x8414F6D0, (void*)BattleCom_AdjustAccuracyDropPlan },
+    { 0x8414F748, (void*)BattleCom_ScoreSleepTalkAverage },
+    { 0x8414F894, (void*)BattleCom_AdjustPerishSongPlan },
+    { 0x8414F8B4, (void*)BattleCom_AdjustEndurePlan },
+    { 0x8414F93C, (void*)BattleCom_AdjustAttractPlan },
+    { 0x8414FA3C, (void*)BattleCom_AdjustHazePlan },
+    { 0x8414FB24, (void*)BattleCom_AdjustCandidateByEffect },
+    { 0x8414FC30, (void*)BattleCom_CalcMoveExecutionChance },
     { 0x84150268, (void*)BattlePlan_UpdateMoveAccuracy },
     { 0x841502D0, (void*)BattlePlan_ApplyPursuitMultiplier },
-    { 0x84150330, (void*)func_84150330 },
+    { 0x84150330, (void*)BattleCom_ApplySpikesSwitchDamage },
     { 0x841503B0, (void*)BattlePlan_ScoreSleep },
     { 0x84150538, (void*)BattlePlan_ScorePoison },
     { 0x841506D0, (void*)BattlePlan_ScoreBurn },
@@ -65042,145 +65280,145 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84150EA4, (void*)BattlePlan_ScoreStatReduction },
     { 0x84151128, (void*)BattlePlan_ScoreHaze },
     { 0x84151270, (void*)BattlePlan_AddRampageBonus },
-    { 0x8415132C, (void*)func_8415132C },
-    { 0x84151420, (void*)func_84151420 },
-    { 0x84151498, (void*)func_84151498 },
+    { 0x8415132C, (void*)BattleCom_ScorePhazeMove },
+    { 0x84151420, (void*)BattleCom_IsValidConversionSlot },
+    { 0x84151498, (void*)BattleCom_HasValidConversionMove },
     { 0x841514F8, (void*)BattlePlan_CountResistingMoveSlots },
     { 0x841515AC, (void*)BattlePlan_AddConversionBonus },
     { 0x8415169C, (void*)BattlePlan_AddFlinchBonus },
-    { 0x8415178C, (void*)func_8415178C },
-    { 0x84151838, (void*)func_84151838 },
-    { 0x841518D0, (void*)func_841518D0 },
-    { 0x84151940, (void*)func_84151940 },
-    { 0x84151A5C, (void*)func_84151A5C },
-    { 0x84151AF4, (void*)func_84151AF4 },
-    { 0x84151B8C, (void*)func_84151B8C },
-    { 0x84151CD8, (void*)func_84151CD8 },
-    { 0x84151D3C, (void*)func_84151D3C },
-    { 0x84151DD4, (void*)func_84151DD4 },
+    { 0x8415178C, (void*)BattleCom_ScoreRecoveryBonus },
+    { 0x84151838, (void*)BattleCom_ScoreLightScreen },
+    { 0x841518D0, (void*)BattleCom_ScoreTriAttack },
+    { 0x84151940, (void*)BattleCom_ScorePartialTrap },
+    { 0x84151A5C, (void*)BattleCom_ScoreMist },
+    { 0x84151AF4, (void*)BattleCom_ScoreFocusEnergy },
+    { 0x84151B8C, (void*)BattleCom_ScoreConfusion },
+    { 0x84151CD8, (void*)BattleCom_ScoreTransform },
+    { 0x84151D3C, (void*)BattleCom_ScoreReflect },
+    { 0x84151DD4, (void*)BattleCom_ScoreSubstitute },
     { 0x84151E44, (void*)BattlePlan_AddMimicBonus },
-    { 0x84151F20, (void*)func_84151F20 },
+    { 0x84151F20, (void*)BattleCom_ScoreMetronome },
     { 0x84151F9C, (void*)BattlePlan_AddLeechSeedBonus },
-    { 0x84152088, (void*)func_84152088 },
-    { 0x84152140, (void*)func_84152140 },
-    { 0x8415220C, (void*)func_8415220C },
-    { 0x84152308, (void*)func_84152308 },
-    { 0x841523BC, (void*)func_841523BC },
-    { 0x84152408, (void*)func_84152408 },
-    { 0x841524B4, (void*)func_841524B4 },
+    { 0x84152088, (void*)BattleCom_ScoreDisable },
+    { 0x84152140, (void*)BattleCom_ScoreEncore },
+    { 0x8415220C, (void*)BattleCom_ScoreConversion2 },
+    { 0x84152308, (void*)BattleCom_ScoreLockOn },
+    { 0x841523BC, (void*)BattleCom_ScoreDestinyBond },
+    { 0x84152408, (void*)BattleCom_ScoreSpite },
+    { 0x841524B4, (void*)BattleCom_CountStatusedAliveMons },
     { 0x8415252C, (void*)BattlePlan_AddHealBellBonus },
     { 0x84152600, (void*)BattlePlan_AddStealableItemBonus },
-    { 0x841526CC, (void*)func_841526CC },
-    { 0x84152764, (void*)func_84152764 },
-    { 0x841528C4, (void*)func_841528C4 },
+    { 0x841526CC, (void*)BattleCom_ScoreSleepTalk },
+    { 0x84152764, (void*)BattleCom_ScoreMeanLook },
+    { 0x841528C4, (void*)BattleCom_ScoreNightmare },
     { 0x84152980, (void*)BattlePlan_ScoreCurse },
-    { 0x84152AC0, (void*)func_84152AC0 },
-    { 0x84152C34, (void*)func_84152C34 },
+    { 0x84152AC0, (void*)BattleCom_ScoreProtect },
+    { 0x84152C34, (void*)BattleCom_ScoreSpikes },
     { 0x84152CD8, (void*)BattlePlan_HasOnlyNormalOrFightingMoves },
     { 0x84152D6C, (void*)BattlePlan_CountHitObstacles },
     { 0x84152E10, (void*)BattlePlan_AddHitObstacleBonus },
     { 0x84152EE8, (void*)BattlePlan_AddPerishSongBonus },
     { 0x84153028, (void*)BattlePlan_AddSandstormBonus },
     { 0x841531D4, (void*)BattlePlan_ScoreEndure },
-    { 0x84153304, (void*)func_84153304 },
-    { 0x8415335C, (void*)func_8415335C },
-    { 0x84153454, (void*)func_84153454 },
+    { 0x84153304, (void*)BattleCom_ScoreSwagger },
+    { 0x8415335C, (void*)BattleCom_ScoreAttract },
+    { 0x84153454, (void*)BattleCom_ScoreSafeguard },
     { 0x84153554, (void*)BattlePlan_AddBatonPassBonus },
-    { 0x84153718, (void*)func_84153718 },
+    { 0x84153718, (void*)BattleCom_CountRapidSpinHazards },
     { 0x84153780, (void*)BattlePlan_AddConditionCountBonus },
     { 0x841537FC, (void*)BattlePlan_AddRainDanceBonus },
     { 0x84153930, (void*)BattlePlan_AddSunnyDayBonus },
-    { 0x84153A64, (void*)func_84153A64 },
+    { 0x84153A64, (void*)BattleCom_ScoreBellyDrum },
     { 0x84153B10, (void*)BattlePlan_HasUnfavorableStages },
     { 0x84153CB8, (void*)BattlePlan_AddPsychUpBonus },
-    { 0x84153D94, (void*)func_84153D94 },
-    { 0x84153E28, (void*)func_84153E28 },
-    { 0x84154820, (void*)func_84154820 },
-    { 0x841548CC, (void*)func_841548CC },
-    { 0x84154948, (void*)func_84154948 },
-    { 0x84154AD4, (void*)func_84154AD4 },
-    { 0x84154B0C, (void*)func_84154B0C },
-    { 0x84154B18, (void*)func_84154B18 },
-    { 0x84154B24, (void*)func_84154B24 },
-    { 0x84154B30, (void*)func_84154B30 },
-    { 0x84154B64, (void*)func_84154B64 },
-    { 0x84154B9C, (void*)func_84154B9C },
-    { 0x84154C10, (void*)func_84154C10 },
-    { 0x84154DF8, (void*)func_84154DF8 },
-    { 0x84154FC4, (void*)func_84154FC4 },
-    { 0x841551D4, (void*)func_841551D4 },
-    { 0x8415541C, (void*)func_8415541C },
-    { 0x841554B4, (void*)func_841554B4 },
-    { 0x84155544, (void*)func_84155544 },
-    { 0x84155574, (void*)func_84155574 },
+    { 0x84153D94, (void*)BattleCom_ScoreFutureSight },
+    { 0x84153E28, (void*)BattleCom_ScoreMoveSecondaryEffect },
+    { 0x84154820, (void*)BattleCom_SimSwitchSideActiveMon },
+    { 0x841548CC, (void*)BattleCom_CopySimSideHeader },
+    { 0x84154948, (void*)BattleCom_InitSimStateForSide },
+    { 0x84154AD4, (void*)BattleCom_ClearSimStateAndStack },
+    { 0x84154B0C, (void*)BattleCom_GetSimBattleState },
+    { 0x84154B18, (void*)BattleCom_GetSimWeather },
+    { 0x84154B24, (void*)BattleCom_GetDecidingSide },
+    { 0x84154B30, (void*)BattleCom_GetSimSideState },
+    { 0x84154B64, (void*)BattleCom_GetSimActiveMon },
+    { 0x84154B9C, (void*)BattleCom_TeamHasAliveStatusMask },
+    { 0x84154C10, (void*)BattleCom_LoadSimOwnActiveMon },
+    { 0x84154DF8, (void*)BattleCom_LoadSimPartyMonDirect },
+    { 0x84154FC4, (void*)BattleCom_LoadSimSwitchInMon },
+    { 0x841551D4, (void*)BattleCom_LoadSimOppActiveMon },
+    { 0x8415541C, (void*)BattleCom_CacheOwnPartySlot },
+    { 0x841554B4, (void*)BattleCom_CacheOppPartySlot },
+    { 0x84155544, (void*)BattleCom_SimMonHasType },
+    { 0x84155574, (void*)BattleCom_GetSimTypeEffectiveness },
     { 0x841555B4, (void*)BattleRecord_HasPoweredMoveOfType },
     { 0x8415565C, (void*)BattleRecord_HasMove },
-    { 0x841556C4, (void*)func_841556C4 },
+    { 0x841556C4, (void*)BattleCom_SimMonHasMoveEffect },
     { 0x84155750, (void*)BattleState_PushSnapshot },
-    { 0x841557B0, (void*)func_841557B0 },
+    { 0x841557B0, (void*)BattleCom_PopSimSnapshot },
     { 0x84155820, (void*)BattleMoveState_RefreshSelectedStats },
-    { 0x84155A1C, (void*)func_84155A1C },
+    { 0x84155A1C, (void*)BattleCom_RefreshAllTrackedStats },
     { 0x84155A44, (void*)BattleMoveState_CopySelectedMoves },
     { 0x84155AC4, (void*)BattleMoveState_RecordMoveAgainstSlot },
     { 0x84155BD4, (void*)BattleMoveState_ApplySelectedMoveEffects },
     { 0x84155CB8, (void*)BattleMoveState_UpdateMoveSlot },
-    { 0x84155D5C, (void*)func_84155D5C },
+    { 0x84155D5C, (void*)BattleCom_GetRecordedMatchupMove },
     { 0x84155DB4, (void*)BattleMoveState_FindStrongestMove },
-    { 0x84155F28, (void*)func_84155F28 },
+    { 0x84155F28, (void*)BattleCom_InitTrackedMonRecord },
     { 0x8415623C, (void*)BattleMoveState_RefreshSelectedMoves },
     { 0x841562BC, (void*)BattleMoveState_CopyPartyStatToRecord },
-    { 0x84156464, (void*)func_84156464 },
-    { 0x84156510, (void*)func_84156510 },
-    { 0x84156550, (void*)func_84156550 },
-    { 0x8415655C, (void*)func_8415655C },
-    { 0x84156590, (void*)func_84156590 },
-    { 0x841565E0, (void*)func_841565E0 },
-    { 0x84156618, (void*)func_84156618 },
-    { 0x84156674, (void*)func_84156674 },
-    { 0x841566D0, (void*)func_841566D0 },
-    { 0x84156730, (void*)func_84156730 },
-    { 0x84156774, (void*)func_84156774 },
-    { 0x841567B8, (void*)func_841567B8 },
-    { 0x84156800, (void*)func_84156800 },
+    { 0x84156464, (void*)BattleCom_InitSideTrackedMemory },
+    { 0x84156510, (void*)BattleCom_InitAllTrackedMemory },
+    { 0x84156550, (void*)BattleCom_GetTrackedMemoryArray },
+    { 0x8415655C, (void*)BattleCom_GetSideTrackedMemory },
+    { 0x84156590, (void*)BattleCom_GetMonTrackedRecord },
+    { 0x841565E0, (void*)BattleCom_GetActiveTrackedMoves },
+    { 0x84156618, (void*)BattleCom_HasMonTrackedFlag },
+    { 0x84156674, (void*)BattleCom_SetMonTrackedFlag },
+    { 0x841566D0, (void*)BattleCom_ClearMonTrackedFlag },
+    { 0x84156730, (void*)BattleCom_SetSideTrackedFlag },
+    { 0x84156774, (void*)BattleCom_HasSideTrackedFlag },
+    { 0x841567B8, (void*)BattleCom_ClearSideTrackedFlag },
+    { 0x84156800, (void*)BattleCom_PassDebugNameStub },
     { 0x8415680C, (void*)func_8415680C },
     { 0x84156814, (void*)func_84156814 },
-    { 0x84156820, (void*)func_84156820 },
+    { 0x84156820, (void*)BattleAnim_ResetAuxAndTrailEffects },
     { 0x84156850, (void*)func_84156820_padding },
     { 0x84156858, (void*)func_84156820_padding2 },
-    { 0x84156860, (void*)func_84156860 },
-    { 0x84156868, (void*)func_84156868 },
+    { 0x84156860, (void*)BattleAnim_DefaultStartEffect_CompleteImmediately },
+    { 0x84156868, (void*)BattleAnim_DefaultEndEffect_CompleteImmediately },
     { 0x84156870, (void*)func_84156870 },
     { 0x84156878, (void*)func_84156870_padding },
-    { 0x84156880, (void*)func_84156880 },
+    { 0x84156880, (void*)BattleAnim_EffectTertiaryOwnerBonePosUnused },
     { 0x841568A0, (void*)BattleAnim_EffectSecondaryOwnerAnchorPosition },
     { 0x841568C0, (void*)BattleAnim_EffectTertiaryOwnerBonePosition },
     { 0x841568E0, (void*)BattleAnim_EffectSecondaryOwnerBonePosition },
     { 0x84156900, (void*)BattleAnim_EffectTertiaryOwnerModelScale },
     { 0x84156920, (void*)BattleAnim_EffectSecondaryOwnerModelScale },
-    { 0x84156940, (void*)func_84156940 },
-    { 0x84156960, (void*)func_84156960 },
-    { 0x84156980, (void*)func_84156980 },
-    { 0x841569A0, (void*)func_841569A0 },
-    { 0x841569C0, (void*)func_841569C0 },
+    { 0x84156940, (void*)BattleAnim_EffectPrimaryOwnerModelScale },
+    { 0x84156960, (void*)BattleAnim_EffectPrimaryOwnerAnchorPosition },
+    { 0x84156980, (void*)BattleAnim_EffectPrimaryOwnerBonePosition },
+    { 0x841569A0, (void*)BattleAnim_EffectPrimaryOwnerAnimScale },
+    { 0x841569C0, (void*)BattleAnim_EffectPrimaryOwnerAnimAnchorPos },
     { 0x841569E0, (void*)BattleAnim_CalcVectorAtToDm },
     { 0x84156AB4, (void*)BattleAnim_CalcVectorAtToDm2 },
     { 0x84156BA0, (void*)BattleAnim_ResetSharedEffectMatrix },
     { 0x84156BD4, (void*)BattleAnim_StartEffect34TerrainGrid_Init },
-    { 0x84156C40, (void*)func_84156C40 },
-    { 0x84156C60, (void*)func_84156C60 },
+    { 0x84156C40, (void*)BattleAnim_StartEffect34TerrainGrid_Update },
+    { 0x84156C60, (void*)BattleAnim_StartEffect34TerrainGrid_Draw },
     { 0x84156CB4, (void*)func_84156CB4 },
-    { 0x84156CBC, (void*)func_84156CBC },
+    { 0x84156CBC, (void*)BattleAnim_SurfCompleteImmediately },
     { 0x84156CC4, (void*)func_84156CC4 },
     { 0x84156CCC, (void*)BattleAnim_StartEffect19Radial20_EmitVariantD },
-    { 0x84156E58, (void*)func_84156E58 },
-    { 0x84156E8C, (void*)func_84156E8C },
-    { 0x84156EFC, (void*)func_84156EFC },
-    { 0x84156F50, (void*)func_84156F50 },
-    { 0x84156FC8, (void*)func_84156FC8 },
-    { 0x84156FE8, (void*)func_84156FE8 },
-    { 0x8415703C, (void*)func_8415703C },
-    { 0x841570B4, (void*)func_841570B4 },
-    { 0x841570D4, (void*)func_841570D4 },
+    { 0x84156E58, (void*)BattleAnim_StartEffect19Radial20_Init },
+    { 0x84156E8C, (void*)BattleAnim_StartEffect19Radial20_Update },
+    { 0x84156EFC, (void*)BattleAnim_StartEffect19Radial20_Draw },
+    { 0x84156F50, (void*)BattleAnim_EndEffectLassoStrip400_Init },
+    { 0x84156FC8, (void*)BattleAnim_EndEffectLassoStrip400_Update },
+    { 0x84156FE8, (void*)BattleAnim_EndEffectLassoStrip400_Draw },
+    { 0x8415703C, (void*)BattleAnim_TrapResidualStrip400_Init },
+    { 0x841570B4, (void*)BattleAnim_TrapResidualStrip400_Update },
+    { 0x841570D4, (void*)BattleAnim_TrapResidualStrip400_Draw },
     { 0x84157128, (void*)BattleAnim_StartEffect7TexturedRibbonSheet_Emit },
     { 0x841572A0, (void*)BattleAnim_StartEffect7TexturedRibbonSheet_Init },
     { 0x841572D4, (void*)BattleAnim_StartEffect7TexturedRibbonSheet_Update },
@@ -65190,10 +65428,10 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8415758C, (void*)BattleAnim_StartEffect33Radial20_Update },
     { 0x841575FC, (void*)BattleAnim_StartEffect33Radial20_Draw },
     { 0x84157650, (void*)BattleAnim_EndEffect32Radial20_Init },
-    { 0x841576CC, (void*)func_841576CC },
+    { 0x841576CC, (void*)BattleAnim_EndEffect32Radial20_Update },
     { 0x841576EC, (void*)BattleAnim_EndEffect32Radial20_Draw },
     { 0x84157740, (void*)BattleAnim_EndEffect33Radial20_Init },
-    { 0x841577B8, (void*)func_841577B8 },
+    { 0x841577B8, (void*)BattleAnim_EndEffect33Radial20_Update },
     { 0x841577D8, (void*)BattleAnim_EndEffect33Radial20_Draw },
     { 0x8415782C, (void*)BattleAnim_StartEffect98Radial20_EmitVariantD },
     { 0x841579B8, (void*)BattleAnim_StartEffect98Radial20_Init },
@@ -65201,10 +65439,10 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84157A5C, (void*)BattleAnim_StartEffect98Radial20_Draw },
     { 0x84157AB0, (void*)BattleAnim_StartEffect11Trail50Alt_Init },
     { 0x84157ADC, (void*)BattleAnim_StartEffect11Trail50Alt_Update },
-    { 0x84157C58, (void*)func_84157C58 },
+    { 0x84157C58, (void*)BattleAnim_StartEffect11Trail50Alt_Draw },
     { 0x84157CB0, (void*)BattleAnim_StartEffect57Trail50_Init },
     { 0x84157CDC, (void*)BattleAnim_StartEffect57Trail50_Update },
-    { 0x84157E58, (void*)func_84157E58 },
+    { 0x84157E58, (void*)BattleAnim_StartEffect57Trail50_Draw },
     { 0x84157EB0, (void*)BattleAnim_StartEffect42Trail40_Init },
     { 0x84157EE0, (void*)BattleAnim_StartEffect42Trail40_Update },
     { 0x84157F00, (void*)BattleAnim_StartEffect42Trail40_Draw },
@@ -65215,14 +65453,14 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84158028, (void*)BattleAnim_StartEffect44Trail40GridAlt_Update },
     { 0x84158048, (void*)BattleAnim_StartEffect44Trail40GridAlt_Draw },
     { 0x8415809C, (void*)BattleAnim_StartEffect45FourStreamTrail_Init },
-    { 0x841580C8, (void*)func_841580C8 },
+    { 0x841580C8, (void*)BattleAnim_StartEffect45FourStreamTrail_Update },
     { 0x84158308, (void*)BattleAnim_StartEffect45FourStreamTrail_Draw },
     { 0x84158370, (void*)BattleAnim_StartEffect62OwnerLinkedFourStream_Init },
-    { 0x8415839C, (void*)BattleAnim_StartEffect62OwnerLinkedFourStream_Update },
+    { 0x8415839C, (void*)BattleAnim_StartEffect62OwnerLinkedFourStream_Upda },
     { 0x84158520, (void*)BattleAnim_StartEffect62OwnerLinkedFourStream_Draw },
-    { 0x84158588, (void*)BattleAnim_StartEffect67OwnerAnchoredFourStream_Init },
-    { 0x841586C8, (void*)BattleAnim_StartEffect67OwnerAnchoredFourStream_Update },
-    { 0x84158714, (void*)BattleAnim_StartEffect67OwnerAnchoredFourStream_Draw },
+    { 0x84158588, (void*)BattleAnim_StartEffect67OwnerAnchoredFourStream_In },
+    { 0x841586C8, (void*)BattleAnim_StartEffect67OwnerAnchoredFourStream_Up },
+    { 0x84158714, (void*)BattleAnim_StartEffect67OwnerAnchoredFourStream_Dr },
     { 0x84158768, (void*)BattleAnim_StartEffect78Radial20_EmitVariantA },
     { 0x84158840, (void*)BattleAnim_StartEffect78Radial20_Init },
     { 0x84158874, (void*)BattleAnim_StartEffect78Radial20_Update },
@@ -65247,30 +65485,30 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84159708, (void*)BattleAnim_StartEffect70DoubleTextureTrail_Init },
     { 0x84159738, (void*)BattleAnim_StartEffect70DoubleTextureTrail_Update },
     { 0x84159758, (void*)BattleAnim_StartEffect70DoubleTextureTrail_Draw },
-    { 0x841597AC, (void*)BattleAnim_StartEffect39CombinedTrail_EmitDoubleTexture },
+    { 0x841597AC, (void*)BattleAnim_StartEffect39CombinedTrail_EmitDoubleTe },
     { 0x84159A50, (void*)BattleAnim_StartEffect39CombinedTrail_EmitSixSlot },
     { 0x84159C2C, (void*)BattleAnim_StartEffect39CombinedTrail_Init },
     { 0x84159C6C, (void*)BattleAnim_StartEffect39CombinedTrail_Update },
     { 0x84159CC8, (void*)BattleAnim_StartEffect39CombinedTrail_Draw },
     { 0x84159D30, (void*)BattleAnim_BuildTerrainCameraBounds },
     { 0x84159FA8, (void*)BattleAnim_SampleTerrainHeightAndSlope },
-    { 0x8415A364, (void*)func_8415A364 },
+    { 0x8415A364, (void*)BattleAnim_UpdateTerrainGridWaves },
     { 0x8415A9E4, (void*)BattleAnim_InitializeTerrainGrid },
     { 0x8415AC64, (void*)BattleAnim_SetTerrainGridPointValue },
     { 0x8415AD58, (void*)BattleAnim_UpdateTerrainGrid },
-    { 0x8415ADE0, (void*)func_8415ADE0 },
+    { 0x8415ADE0, (void*)BattleAnim_DrawTerrainGrid },
     { 0x8415BBA0, (void*)Strip400_Initialize },
-    { 0x8415BCD8, (void*)func_8415BCD8 },
+    { 0x8415BCD8, (void*)Strip400_GetTailFadeRatio },
     { 0x8415BD48, (void*)Strip400_Update },
     { 0x8415C2E0, (void*)Strip400_Draw },
-    { 0x8415C530, (void*)func_8415C530 },
+    { 0x8415C530, (void*)Radial20_ResetPool },
     { 0x8415C644, (void*)Radial20_StartStraight },
     { 0x8415C884, (void*)Radial20_StartYVelocityWave },
     { 0x8415CC74, (void*)Radial20_StartZVelocityWave },
     { 0x8415D074, (void*)Radial20_StartPositionWaves },
     { 0x8415D430, (void*)Radial20_RotateVertexOffset },
     { 0x8415D4C4, (void*)Radial20_UpdateNodes },
-    { 0x8415DAE4, (void*)func_8415DAE4 },
+    { 0x8415DAE4, (void*)Radial20_IsComplete },
     { 0x8415DBBC, (void*)Radial20_Draw },
     { 0x8415F0D0, (void*)RippleGrid16_Initialize },
     { 0x8415F264, (void*)RippleGrid16_RecomputeNormal },
@@ -65297,7 +65535,7 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84162AC8, (void*)TexturedRibbonSheet_UpdateRecord },
     { 0x84162C88, (void*)TexturedRibbonSheet_IsComplete },
     { 0x84162DE8, (void*)TexturedRibbonSheet_Draw },
-    { 0x84163380, (void*)func_84163380 },
+    { 0x84163380, (void*)Gfx_DrawThickLine },
     { 0x841639D0, (void*)FourStreamTrail_Init },
     { 0x84163B4C, (void*)FourStreamTrail_Start },
     { 0x84163DA0, (void*)FourStreamTrail_Update },
@@ -65309,19 +65547,19 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84164B98, (void*)OwnerLinkedFourStream_Update },
     { 0x84164C28, (void*)OwnerLinkedFourStream_UpdateNodeChain },
     { 0x84165008, (void*)OwnerLinkedFourStream_IsComplete },
-    { 0x841650A8, (void*)func_841650A8 },
+    { 0x841650A8, (void*)OwnerLinkedFourStream_Draw },
     { 0x84165510, (void*)OwnerAnchoredFourStream_Init },
     { 0x84165670, (void*)OwnerAnchoredFourStream_Start },
     { 0x84165910, (void*)OwnerAnchoredFourStream_Update },
     { 0x841659A0, (void*)OwnerAnchoredFourStream_UpdateNodeChain },
-    { 0x84165C2C, (void*)func_84165C2C },
-    { 0x84165CC0, (void*)func_84165CC0 },
+    { 0x84165C2C, (void*)OwnerAnchoredFourStream_IsComplete },
+    { 0x84165CC0, (void*)OwnerAnchoredFourStream_Draw },
     { 0x84166130, (void*)TrailEffectPool_Init },
     { 0x84166270, (void*)TrailEffectPool_Start },
-    { 0x8416654C, (void*)func_8416654C },
-    { 0x841665D4, (void*)func_841665D4 },
+    { 0x8416654C, (void*)TrailEffectPool_RotateVertexOffset },
+    { 0x841665D4, (void*)TrailEffectPool_AdvanceNodes },
     { 0x8416691C, (void*)TrailEffectPool_IsComplete },
-    { 0x84166A64, (void*)func_84166A64 },
+    { 0x84166A64, (void*)TrailEffectPool_Draw },
     { 0x84166F60, (void*)DoubleTextureTrail_InitPool },
     { 0x841670A8, (void*)DoubleTextureTrail_Spawn },
     { 0x84167438, (void*)DoubleTextureTrail_RotateVertexOffset },
@@ -65332,14 +65570,14 @@ const LiftFunc gLiftFuncs[] = {
     { 0x84168000, (void*)DoubleTextureTrail_DrawAll },
     { 0x84168540, (void*)BattleAnim_SixSlotTrail_ResetPool },
     { 0x84168680, (void*)BattleAnim_SixSlotTrail_Spawn },
-    { 0x84168B00, (void*)BattleAnim_SixSlotTrail_ComputeCameraRelativeOffset },
+    { 0x84168B00, (void*)BattleAnim_SixSlotTrail_ComputeCameraRelativeOffse },
     { 0x84168C18, (void*)BattleAnim_SixSlotTrail_ComputeRotatedOffset },
     { 0x84168CA4, (void*)BattleAnim_SixSlotTrail_UpdateSlot },
     { 0x84169040, (void*)BattleAnim_SixSlotTrail_UpdateAll },
     { 0x84169214, (void*)BattleAnim_SixSlotTrail_DrawSegments },
     { 0x84169344, (void*)BattleAnim_SixSlotTrail_LoadTextures },
-    { 0x84169618, (void*)func_84169618 },
-    { 0x84169B80, (void*)func_84169B80 },
+    { 0x84169618, (void*)BattleAnim_SixSlotTrail_DrawAll },
+    { 0x84169B80, (void*)AuxiliaryEffect_Init },
     { 0x84169BA8, (void*)AuxiliaryEffect_Alloc },
     { 0x84169C74, (void*)AuxiliaryEffect_Spawn },
     { 0x84169DBC, (void*)AuxiliaryEffect_Update },
@@ -69436,6 +69674,8 @@ extern unsigned char main_unk_bss1[];
 extern unsigned char pThreads[];
 extern unsigned char main_unk_bss2[];
 extern unsigned char leoDiskID[];
+extern unsigned char gSegments[];
+extern unsigned char gFragments[];
 extern unsigned char D_800CE060[];
 extern unsigned char D_800D0554[];
 extern unsigned char gAudioCommandQueue[];
@@ -69463,6 +69703,9 @@ extern unsigned char D_8012809C[];
 extern unsigned char D_801280A0[];
 extern unsigned char D_80128120[];
 extern unsigned char D_80128128[];
+extern unsigned char gGbEmuClient[];
+extern unsigned char gGbAudioClient[];
+extern unsigned char gGbSaveDldBuffers[];
 extern unsigned char D_801291E0[];
 extern unsigned char __osFlashID[];
 extern unsigned char __osFlashMsg[];
@@ -69659,25 +69902,24 @@ extern unsigned char D_82103DC8[];
 extern unsigned char D_82103DD4[];
 extern unsigned char D_82104110[];
 extern unsigned char D_82104170[];
-extern unsigned char D_8220D6F0[];
-extern unsigned char D_8220D700[];
-extern unsigned char D_8220D708[];
-extern unsigned char D_8220D720[];
-extern unsigned char D_8220D728[];
-extern unsigned char D_8220D738[];
-extern unsigned char D_8220D740[];
-extern unsigned char D_8220D750[];
-extern unsigned char D_8220D758[];
-extern unsigned char D_8220DA14[];
-extern unsigned char D_8220DA18[];
-extern unsigned char D_8220DA1C[];
-extern unsigned char D_8220E010[];
-extern unsigned char D_8220E310[];
+extern unsigned char sMaikoBlinkKeys0[];
+extern unsigned char sMaikoBlinkAnim0[];
+extern unsigned char sMaikoBlinkKeys1[];
+extern unsigned char sMaikoBlinkAnim1[];
+extern unsigned char sMaikoBlinkKeys2[];
+extern unsigned char sMaikoBlinkAnim2[];
+extern unsigned char sMaikoBlinkKeys3[];
+extern unsigned char sMaikoBlinkAnim3[];
+extern unsigned char sMaikoBlinkAnimTable[];
+extern unsigned char sAreaSelectMainUiTree[];
+extern unsigned char sMessageWindowUiTree[];
+extern unsigned char sSubMenuUiTree[];
+extern unsigned char sConfirmBurstSetupDL[];
+extern unsigned char sGbPortEntries[];
 extern unsigned char D_8220EB94[];
-extern unsigned char D_82210578[];
-extern unsigned char D_822106D8[];
-extern unsigned char D_822109D4[];
-extern unsigned char D_82210C40[];
+extern unsigned char sSceneRootGeoNode[];
+extern unsigned char sCursorModels[];
+extern unsigned char sSuspendBattleData[];
 extern unsigned char D_82407830[];
 extern unsigned char D_82407834[];
 extern unsigned char D_82407838[];
@@ -69739,9 +69981,9 @@ extern unsigned char D_83403F20[];
 extern unsigned char D_83403F24[];
 extern unsigned char D_83403F2C[];
 extern unsigned char D_83F00400[];
-extern unsigned char D_8416A210[];
-extern unsigned char D_8416A214[];
-extern unsigned char D_8416A218[];
+extern unsigned char sBattleAnimScriptBranchIndex[];
+extern unsigned char sBattleAnimScriptMoveId[];
+extern unsigned char sBattleAnimScriptCmdTable[];
 extern unsigned char D_8418AD80[];
 extern unsigned char D_8418B780[];
 extern unsigned char D_8418B794[];
@@ -70040,6 +70282,7 @@ extern unsigned char D_8852304C[];
 extern unsigned char D_88523050[];
 extern unsigned char D_88523100[];
 extern unsigned char D_88523148[];
+extern unsigned char sPokedexResultCount[];
 extern unsigned char D_886018A8[];
 extern unsigned char D_886018B0[];
 extern unsigned char D_88601930[];
@@ -70282,6 +70525,8 @@ const LiftFunc gLiftHostData[] = {
     { 0x800A8830, (void*)pThreads },
     { 0x800A89E0, (void*)main_unk_bss2 },
     { 0x800AA9E0, (void*)leoDiskID },
+    { 0x800CC5B0, (void*)gSegments },
+    { 0x800CC630, (void*)gFragments },
     { 0x800CE060, (void*)D_800CE060 },
     { 0x800D0554, (void*)D_800D0554 },
     { 0x800D1A90, (void*)gAudioCommandQueue },
@@ -70309,6 +70554,9 @@ const LiftFunc gLiftHostData[] = {
     { 0x801280A0, (void*)D_801280A0 },
     { 0x80128120, (void*)D_80128120 },
     { 0x80128128, (void*)D_80128128 },
+    { 0x801281B0, (void*)gGbEmuClient },
+    { 0x801281B4, (void*)gGbAudioClient },
+    { 0x80128730, (void*)gGbSaveDldBuffers },
     { 0x801291E0, (void*)D_801291E0 },
     { 0x8012C4C0, (void*)__osFlashID },
     { 0x8012C4D0, (void*)__osFlashMsg },
@@ -70505,25 +70753,24 @@ const LiftFunc gLiftHostData[] = {
     { 0x82103DD4, (void*)D_82103DD4 },
     { 0x82104110, (void*)D_82104110 },
     { 0x82104170, (void*)D_82104170 },
-    { 0x8220D6F0, (void*)D_8220D6F0 },
-    { 0x8220D700, (void*)D_8220D700 },
-    { 0x8220D708, (void*)D_8220D708 },
-    { 0x8220D720, (void*)D_8220D720 },
-    { 0x8220D728, (void*)D_8220D728 },
-    { 0x8220D738, (void*)D_8220D738 },
-    { 0x8220D740, (void*)D_8220D740 },
-    { 0x8220D750, (void*)D_8220D750 },
-    { 0x8220D758, (void*)D_8220D758 },
-    { 0x8220DA14, (void*)D_8220DA14 },
-    { 0x8220DA18, (void*)D_8220DA18 },
-    { 0x8220DA1C, (void*)D_8220DA1C },
-    { 0x8220E010, (void*)D_8220E010 },
-    { 0x8220E310, (void*)D_8220E310 },
+    { 0x8220D6F0, (void*)sMaikoBlinkKeys0 },
+    { 0x8220D700, (void*)sMaikoBlinkAnim0 },
+    { 0x8220D708, (void*)sMaikoBlinkKeys1 },
+    { 0x8220D720, (void*)sMaikoBlinkAnim1 },
+    { 0x8220D728, (void*)sMaikoBlinkKeys2 },
+    { 0x8220D738, (void*)sMaikoBlinkAnim2 },
+    { 0x8220D740, (void*)sMaikoBlinkKeys3 },
+    { 0x8220D750, (void*)sMaikoBlinkAnim3 },
+    { 0x8220D758, (void*)sMaikoBlinkAnimTable },
+    { 0x8220DA14, (void*)sAreaSelectMainUiTree },
+    { 0x8220DA18, (void*)sMessageWindowUiTree },
+    { 0x8220DA1C, (void*)sSubMenuUiTree },
+    { 0x8220E010, (void*)sConfirmBurstSetupDL },
+    { 0x8220E310, (void*)sGbPortEntries },
     { 0x8220EB94, (void*)D_8220EB94 },
-    { 0x82210578, (void*)D_82210578 },
-    { 0x822106D8, (void*)D_822106D8 },
-    { 0x822109D4, (void*)D_822109D4 },
-    { 0x82210C40, (void*)D_82210C40 },
+    { 0x82210578, (void*)sSceneRootGeoNode },
+    { 0x822106D8, (void*)sCursorModels },
+    { 0x82210C40, (void*)sSuspendBattleData },
     { 0x82407830, (void*)D_82407830 },
     { 0x82407834, (void*)D_82407834 },
     { 0x82407838, (void*)D_82407838 },
@@ -70585,9 +70832,9 @@ const LiftFunc gLiftHostData[] = {
     { 0x83403F24, (void*)D_83403F24 },
     { 0x83403F2C, (void*)D_83403F2C },
     { 0x83F00400, (void*)D_83F00400 },
-    { 0x8416A210, (void*)D_8416A210 },
-    { 0x8416A214, (void*)D_8416A214 },
-    { 0x8416A218, (void*)D_8416A218 },
+    { 0x8416A210, (void*)sBattleAnimScriptBranchIndex },
+    { 0x8416A214, (void*)sBattleAnimScriptMoveId },
+    { 0x8416A218, (void*)sBattleAnimScriptCmdTable },
     { 0x8418AD80, (void*)D_8418AD80 },
     { 0x8418B780, (void*)D_8418B780 },
     { 0x8418B794, (void*)D_8418B794 },
@@ -70886,6 +71133,7 @@ const LiftFunc gLiftHostData[] = {
     { 0x88523050, (void*)D_88523050 },
     { 0x88523100, (void*)D_88523100 },
     { 0x88523148, (void*)D_88523148 },
+    { 0x88601896, (void*)sPokedexResultCount },
     { 0x886018A8, (void*)D_886018A8 },
     { 0x886018B0, (void*)D_886018B0 },
     { 0x88601930, (void*)D_88601930 },
@@ -71090,7 +71338,7 @@ const LiftFunc gLiftHostData[] = {
     { 0x8FC0C768, (void*)D_8FC0C768 },
     { 0x8FE00118, (void*)D_8FE00118 },
 };
-const uint32_t gLiftHostDataCount = 844;
+const uint32_t gLiftHostDataCount = 849;
 
 const LiftPart gLiftParts[] = {
     { 0x80000400, 0xA7A80, 0x1000, 0 },

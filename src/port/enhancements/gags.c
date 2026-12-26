@@ -23,10 +23,10 @@ int32_t Port_Gags_HidesFlame(int32_t model_id) {
 // ---- Metronome Mode ----
 
 int32_t Port_Gags_MetronomeMode(void) {
-    if (!Port_Enh_MetronomeModeEnabled() || D_841951F0 == NULL) {
+    if (!Port_Enh_MetronomeModeEnabled() || sBattleContext == NULL) {
         return 0;
     }
-    return D_8419A0A0[0] == 0 && D_841951F0[0x9C2] != 2 && !Port_MoveDebug_Active();
+    return sBattleDemoMode[0] == 0 && ((u8*)sBattleContext)[0x9C2] != 2 && !Port_MoveDebug_Active();
 }
 
 // ---- Missingno Rental ----
@@ -86,19 +86,19 @@ uint8_t* Port_Gags_RentalTable(uint8_t* table) {
     return extended;
 }
 
-extern u8 func_80073450(u8 species);  // game/src/74020.c
-extern void* func_8004B7A4(s32 species); // game/src/4C2E0.c: a species' name
+extern u8 Species_GetNameRank(u8 species);  // game/src/74020.c
+extern void* Species_GetName(s32 species); // game/src/4C2E0.c: a species' name
 
 uint8_t Port_Gags_NameRank(uint8_t species) {
     s32 i, rank = 0;
 
     if (!Port_Gags_IsMissingno(species)) {
-        return func_80073450(species);
+        return Species_GetNameRank(species);
     }
     for (i = 1; i < MISSINGNO_SPECIES; i++) {
-        const char* name = func_8004B7A4(i);
-        if (name != NULL && strcmp(name, Port_Gags_MissingnoName) < 0 && func_80073450(i) > rank) {
-            rank = func_80073450(i);
+        const char* name = Species_GetName(i);
+        if (name != NULL && strcmp(name, Port_Gags_MissingnoName) < 0 && Species_GetNameRank(i) > rank) {
+            rank = Species_GetNameRank(i);
         }
     }
     return rank;

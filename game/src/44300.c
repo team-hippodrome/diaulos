@@ -6,7 +6,7 @@
 #include "port_endian.h" // PORT: Port_Swap16
 #include "229E0.h" // S1_GraphNode, the camera and model nodes, SceneLoadContext
 extern void GfxImage_AttachDepthBuffer(u8 *, u8 *); // PORT: declaration kept from the port branch (merge)
-extern s32 func_8006456C(s32); // PORT: declaration kept from the port branch (merge)
+extern s32 Pokemon_IsShinyDvs(s32); // PORT: declaration kept from the port branch (merge)
 
 
 // Geo callback in the icon scene's layout (D_80094CF8): remembers the model node.
@@ -16,9 +16,14 @@ s32 func_80043700(s32 arg0, void *arg1) { if (!arg0) { D_80094CF0 = arg1; } retu
 
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
-extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
+extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);
+
+/* Builds an icon render list's scene from geo layout D_80094CF8 in its own pool
+ * and sets the camera viewport for icons of `arg1` x `arg2` pixels. Same role
+ * as Stadium 1's PokeIcon_InitRenderScene. */
+// PORT: as defined in game/src/40600.c
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-void func_80043714(PokeIconList44300 *arg0, s32 arg1, s32 arg2) {
+void PokeIcon_InitRenderScene(PokeIconList44300 *arg0, s32 arg1, s32 arg2) {
     void *camera;
     void *state;
     state = MainPool_AllocState(main_pool_get_available(), 0);
@@ -30,20 +35,20 @@ void func_80043714(PokeIconList44300 *arg0, s32 arg1, s32 arg2) {
     GeoCamera_SetPerspective(camera, 30.0f, 100.0f, 12800.0f);
 }
 
-// Render slot of a func_800437B4 list (PokeIconSlot44300); func_80043BD4 sets its callback.
+// Render slot of a PokeIcon_CreateRenderList list (PokeIconSlot44300); PokeIcon_SetSlotBackdropCallback sets its callback.
 
-// Render list made by func_800437B4; func_80043714 sets the geo layout at 0x14 and
+// Render list made by PokeIcon_CreateRenderList; PokeIcon_InitRenderScene sets the geo layout at 0x14 and
 // D_80094CF0 at 0x18.
 
 // PORT: main_pool_alloc is declared in main_pool.h
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 
 // Same code as Pokemon Stadium's PokeIcon_CreateRenderList (src/poke_icon.c): allocates
 // arg1 slots, each with an arg2 x arg3 16-bit color image cleared to 0 and sharing the
-// depth image, then sets up the scene with func_80043714. GS clears the fields that
+// depth image, then sets up the scene with PokeIcon_InitRenderScene. GS clears the fields that
 // Pokemon Stadium fills with -1 and gSpeciesDisplayTable, and also clears slot words
 // 0x1C and 0x20.
-PokeIconList44300 *func_800437B4(struct SceneLoadContext *arg0, s32 arg1, s32 arg2, s32 arg3) {
+PokeIconList44300 *PokeIcon_CreateRenderList(struct SceneLoadContext *arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 i;
     PokeIconList44300 *list = main_pool_alloc(sizeof(PokeIconList44300), 0);
 
@@ -59,14 +64,14 @@ PokeIconList44300 *func_800437B4(struct SceneLoadContext *arg0, s32 arg1, s32 ar
         list->model = NULL;
 
         if (arg0 != NULL) {
-            list->depth = func_800071A4(0, 2, arg2, arg3, 1);
+            list->depth = GfxImage_Allocate(0, 2, arg2, arg3, 1);
         }
 
         for (i = 0; i < arg1; i++) {
             list->slots[i].flags = 0;
             list->slots[i].fillColor = 0;
             list->slots[i].unk_1C = 0;
-            list->slots[i].image = func_800071A4(0, 2, arg2, arg3, 0);
+            list->slots[i].image = GfxImage_Allocate(0, 2, arg2, arg3, 0);
             list->slots[i].callback = NULL;
             _bzero(list->slots[i].image->img_p, arg2 * arg3 * 2);
             if (list->depth != NULL) {
@@ -74,7 +79,7 @@ PokeIconList44300 *func_800437B4(struct SceneLoadContext *arg0, s32 arg1, s32 ar
             }
         }
 
-        func_80043714(list, arg2, arg3);
+        PokeIcon_InitRenderScene(list, arg2, arg3);
     }
     return list;
 }
@@ -82,7 +87,14 @@ extern u16 Pokemon_GetDisplaySpecies();
 
 // Points slot arg1 at a species (arg2 == 0) or a party record (arg2 != 0, arg3 is
 // the record) and marks it for rendering.
-s32 func_80043950(PokeIconList44300 *arg0, s32 arg1, s32 arg2, intptr_t arg3) {
+/**
+ * Points icon slot arg1 of a PokeIconList44300 (made by PokeIcon_CreateRenderList; slots are 0x24 bytes, rendered by PokeIcon_RenderSlot) at a species (arg2 == 0, arg3 is the species id) or at a Pokemon record (arg2 != 0, arg3 is the record pointer; the species comes from func_80064728) and flags it for rendering (slot flag 1, plus 2 for a record). Also reads the model's default offset and scale for the species via SpeciesModel_GetPosition/SpeciesModel_GetScale.
+ * Called by PokeIcon_SetSlotSpecies (//@src/44300.c), PokeIcon_SetSlotPokemon (//@src/44300.c).
+ * Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows its rendered portrait):
+ * PokeIcon_SetSlotPokemon calls it for slots 0-11 with each team member's record. Its pending bit (slot flag 1) is
+ * what PokeIcon_UpdateListLoads scans to load the model and call PokeIcon_RenderSlot.
+ */
+s32 PokeIcon_SetSlotSubject(PokeIconList44300 *arg0, s32 arg1, s32 arg2, intptr_t arg3) {
     s32 species;
     PokeIconSlot44300 *slot;
     s32 var_v1 = 0;
@@ -98,9 +110,9 @@ s32 func_80043950(PokeIconList44300 *arg0, s32 arg1, s32 arg2, intptr_t arg3) {
             }
             slot->unk_02 = 0;
             slot->flags |= 1;
-            slot->frame = func_8004BA34(species);
-            func_8004B7E0(species, &slot->rotation);
-            slot->scale = func_8004B888(species);
+            slot->frame = SpeciesModel_GetFrame(species);
+            SpeciesModel_GetPosition(species, &slot->rotation);
+            slot->scale = SpeciesModel_GetScale(species);
             var_v1 = 1;
             slot->unk_1C = arg3;
         }
@@ -108,15 +120,38 @@ s32 func_80043950(PokeIconList44300 *arg0, s32 arg1, s32 arg2, intptr_t arg3) {
     return var_v1;
 }
 
-void func_80043A0C(PokeIconList44300 *arg0, s32 arg1, s32 arg2) {
-    func_80043950(arg0, arg1, 0, arg2);
+/**
+ * Points icon slot arg1 at species arg2 (PokeIcon_SetSlotSubject with arg2 == 0).
+ * Called by func_8690580C (//@src/fragments/cleffa_game/fragment59_code.c), func_8AF0F2EC
+ * (//@src/fragments/earls_pokemon_academy/fragment44_1FD260.c), func_8F400C58
+ * (//@src/fragments/debug_creating_icon/fragment72_code.c).
+ * PokeIcon_RenderSlot uses the stored value directly as the species when slot flag 2 is clear.
+ */
+void PokeIcon_SetSlotSpecies(PokeIconList44300 *arg0, s32 arg1, s32 arg2) {
+    PokeIcon_SetSlotSubject(arg0, arg1, 0, arg2);
 }
 
-void func_80043A30(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
-    func_80043950(arg0, arg1, 1, (intptr_t)arg2);
+/**
+ * Points icon slot arg1 at the Pokemon record arg2 (PokeIcon_SetSlotSubject with arg2 != 0).
+ * Called by func_8260F7FC (//@src/fragments/battle_prep/fragment20_12C460.c), func_826101B4
+ * (//@src/fragments/battle_prep/fragment20_12C460.c).
+ * Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows its rendered portrait):
+ * battle_prep's func_8260F7FC calls it for slots 0-11 with the team records. PokeIcon_RenderSlot gets the species with
+ * Pokemon_GetDisplaySpecies and the variant from the record's DVs.
+ */
+void PokeIcon_SetSlotPokemon(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
+    PokeIcon_SetSlotSubject(arg0, arg1, 1, (intptr_t)arg2);
 }
 
-s32 func_80043A54(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
+/**
+ * Stores the Y rotation of icon slot arg1 (slot +0x02, copied by PokeIcon_RenderSlot into the model's rotation field
+ * at +0x20). PokeIcon_SetSlotPose fills it from the pose table.
+ * Called by PokeIcon_SetSlotPose (//@src/44300.c).
+ * PokeIcon_RenderSlot copies it into the display object (geo.h S1_unk_D_86002F58_004_000) at +0x20, the Y component of
+ * its rotation Vec3s at 0x1E. Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows
+ * its rendered portrait): PokeIcon_SetSlotPose sets values such as 0 and 0x680 here.
+ */
+s32 PokeIcon_SetSlotRotationY(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
     s32 var_v1 = 0;
     if ((arg0 != NULL) && (arg1 < arg0->count) && (arg0->slots != NULL)) {
         arg0->slots[arg1].unk_02 = arg2;
@@ -125,7 +160,14 @@ s32 func_80043A54(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
     return var_v1;
 }
 
-s32 func_80043AA0(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
+/**
+ * Stores the animation frame of icon slot arg1 (slot +0x06, passed to ModelAnim_SetFrame by PokeIcon_RenderSlot).
+ * PokeIcon_SetSlotPose fills it from the pose table.
+ * Called by PokeIcon_SetSlotPose (//@src/44300.c).
+ * PokeIcon_RenderSlot passes it to ModelAnim_SetFrame. Runtime (pj64-pokestadium-debug US, Battle Now team select,
+ * where each Pokemon box shows its rendered portrait): set by PokeIcon_SetSlotPose.
+ */
+s32 PokeIcon_SetSlotAnimFrame(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
     s32 var_v1 = 0;
     if ((arg0 != NULL) && (arg1 < arg0->count) && (arg0->slots != NULL)) {
         arg0->slots[arg1].frame = arg2;
@@ -134,7 +176,15 @@ s32 func_80043AA0(PokeIconList44300 *arg0, s32 arg1, s16 arg2) {
     return var_v1;
 }
 
-s32 func_80043AEC(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
+/**
+ * Copies a 12-byte vector into icon slot arg1's position (slot +0x08, which PokeIcon_RenderSlot copies to the model's
+ * global position at +0x24). PokeIcon_SetSlotPose fills it from the pose table.
+ * Called by PokeIcon_SetSlotPose (//@src/44300.c).
+ * PokeIcon_RenderSlot copies it into the display object (geo.h S1_unk_D_86002F58_004_000) at +0x24, its position
+ * Vec3f. Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows its rendered
+ * portrait): set by PokeIcon_SetSlotPose.
+ */
+s32 PokeIcon_SetSlotPosition(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
     s32 result = 0;
 
     if (arg0 != NULL && arg1 < arg0->count) {
@@ -146,7 +196,15 @@ s32 func_80043AEC(PokeIconList44300 *arg0, s32 arg1, void *arg2) {
     return result;
 }
 
-s32 func_80043B48(PokeIconList44300 *arg0, s32 arg1, f32 arg2) {
+/**
+ * Stores the scale factor of icon slot arg1 (slot +0x14; PokeIcon_RenderSlot writes it to all three model scale
+ * components). PokeIcon_SetSlotPose fills it from the pose table.
+ * Called by PokeIcon_SetSlotPose (//@src/44300.c).
+ * PokeIcon_RenderSlot copies it into the display object (geo.h S1_unk_D_86002F58_004_000) as all three components of
+ * its scale Vec3f at +0x30. Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows
+ * its rendered portrait): PokeIcon_SetSlotPose passes values such as 9.25 and 14.0.
+ */
+s32 PokeIcon_SetSlotScale(PokeIconList44300 *arg0, s32 arg1, f32 arg2) {
     s32 var_v1 = 0;
     if ((arg0 != NULL) && (arg1 < arg0->count) && (arg0->slots != NULL)) {
         arg0->slots[arg1].scale = arg2;
@@ -155,7 +213,13 @@ s32 func_80043B48(PokeIconList44300 *arg0, s32 arg1, f32 arg2) {
     return var_v1;
 }
 
-s32 func_80043B8C(PokeIconList44300 *arg0, s32 arg1, u16 arg2) {
+/**
+ * Sets the background fill color of icon slot arg1 (slot +0x04, an RGBA5551 value such as 0x7BDE; PokeIcon_RenderSlot
+ * passes it to GfxImage_FillCurrent when the slot has no backdrop callback).
+ * Called by func_8F4009A4 (//@src/fragments/debug_creating_icon/fragment72_code.c).
+ * PokeIcon_RenderSlot passes it to GfxImage_FillCurrent to clear the slot image when no backdrop callback is set.
+ */
+s32 PokeIcon_SetSlotFillColor(PokeIconList44300 *arg0, s32 arg1, u16 arg2) {
     s32 var_v1 = 0;
     if ((arg0 != NULL) && (arg1 < arg0->count) && (arg0->slots != NULL)) {
         arg0->slots[arg1].fillColor = arg2;
@@ -164,7 +228,17 @@ s32 func_80043B8C(PokeIconList44300 *arg0, s32 arg1, u16 arg2) {
     return var_v1;
 }
 
-s32 func_80043BD4(PokeIconList44300 *arg0, s32 arg1, PokeIconSlotCallback44300 arg2) {
+/**
+ * Sets the backdrop callback of icon slot arg1 (slot +0x20). When set, PokeIcon_RenderSlot calls it with the slot
+ * instead of filling the image with the fill color, then clears the depth rectangle.
+ * Called by func_8260F7FC (//@src/fragments/battle_prep/fragment20_12C460.c), func_826101B4
+ * (//@src/fragments/battle_prep/fragment20_12C460.c), func_8AF0F2EC
+ * (//@src/fragments/earls_pokemon_academy/fragment44_1FD260.c). Address taken by PokeIcon_InitRenderScene
+ * (//@src/44300.c:31), func_8260F49C (//@src/fragments/battle_prep/fragment20_12C460.c:4151).
+ * Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows its rendered portrait):
+ * func_8260F7FC sets the same callback (0x80157124) for every slot.
+ */
+s32 PokeIcon_SetSlotBackdropCallback(PokeIconList44300 *arg0, s32 arg1, PokeIconSlotCallback44300 arg2) {
     s32 var_v1 = 0;
     if ((arg0 != NULL) && (arg1 < arg0->count)) {
         if (arg0->slots != NULL) {
@@ -175,15 +249,15 @@ s32 func_80043BD4(PokeIconList44300 *arg0, s32 arg1, PokeIconSlotCallback44300 a
     return var_v1;
 }
 
-/* mkdraft:func_80043C14 begin */
+/* mkdraft:PokeIcon_RenderSlot begin */
 extern s8 D_80094CF4;
 extern Gfx *D_800D0510;
 extern u16 Pokemon_GetDisplaySpecies();
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern void GfxImage_SetRenderTarget(Gfx **displayList, GfxImage *image);// PORT: as defined in game/src/7A50.c
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
 extern void GeoRender_AdvanceFrameCounter(void);
 extern void func_8003C964(s32);
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
@@ -199,7 +273,10 @@ extern void ModelAnim_SetFrame(u8 *arg0, s16 value); // PORT: as defined in src/
 // render paths per slot.
 
 
-void func_80043C14(PokeIconList44300 *arg0, s32 arg1) {
+/* Renders slot `arg1`'s Pokemon model (species or party record) into the slot's
+ * image over its clear color or background callback. Same as Stadium 1's
+ * PokeIcon_RenderSlot. */
+void PokeIcon_RenderSlot(PokeIconList44300 *arg0, s32 arg1) {
     S1_unk_D_86002F34_00C *camera;
     S1_unk_D_86002F58_004_000 *model;
     PokeIconSlot44300 *slot;
@@ -223,10 +300,10 @@ void func_80043C14(PokeIconList44300 *arg0, s32 arg1) {
     *(Vec3f *)&model->unk_024 = slot->rotation;
     Vec3f_SetComponentsDuplicate(&model->unk_030, slot->scale, slot->scale, slot->scale);
     model->unk_01E.y = slot->unk_02;
-    func_8003F1DC((void *)arg0->model);
+    ModelRenderer_ClearDisplayObject((void *)arg0->model);
     // The high halfword of species is the second s16 the model setup reads; the
     // byte-cast form keeps the load as the retail lh rather than a shift.
-    func_8003F114(arg0->model, 0, (s16)species, model0);
+    Model_InitDisplayObject(arg0->model, 0, (s16)species, model0);
     SceneObject_SetModelVariant(arg0->model, species, variant);
     if (D_80094CF4 != -1) {
         model->poolIndex = D_80094CF4;
@@ -258,17 +335,22 @@ void func_80043C14(PokeIconList44300 *arg0, s32 arg1) {
     func_8003C964(1);
     Geo_RenderRootNode(arg0->geoRoot);
 }
-/* mkdraft:func_80043C14 end */
+/* mkdraft:PokeIcon_RenderSlot end */
 
 
 extern u16 Color_AdjustRGB5551(u16, ColorAdjustment); // PORT: as in 229E0.h; the packed adjustment word is passed as a ColorAdjustment
 // PORT: Pokemon_GetDisplaySpecies is declared in 641E0.h
-// PORT: func_800427B8 is declared in port_types.h
-// PORT: func_800428F8 is declared in port_types.h
-// PORT: func_80041FD0 is declared in port_types.h
+// PORT: SceneLoader_PollModelLoad is declared in port_types.h
+// PORT: SceneLoader_WaitModelLoad is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
 
 
-s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
+/* Per-frame step of Pokemon icon list arg0, whose slots are rendered from 3D models into small images. If no load is
+ * running, requests the model of the first slot with a pending load (SceneLoader_RequestModelLoad: species from the slot's Pokemon or
+ * species id, shiny variant from its DVs). While a load runs, waits for it (arg1 nonzero) or polls it, then renders the
+ * slot (PokeIcon_RenderSlot); D_80094D80 frames later it clears the slot's pending bit, recolors its pixels when the list
+ * asks for it and returns the slot index. Returns -1 otherwise. Battle prep runs it (hits.tsv). */
+s32 PokeIcon_UpdateListLoads(PokeIconList44300 *arg0, s32 arg1) {
     s32 result = -1;
 
     if (arg0->delay > 0) {
@@ -285,7 +367,7 @@ s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
             }
             if (arg0->flags & 2) {
                 if (slot->flags & 2) {
-                    adjustment.word = func_8003F5AC((unk_func_8003F5AC_arg1 *)slot->unk_1C).raw;
+                    adjustment.word = Model_ComputeNicknameColorVariant((unk_func_8003F5AC_arg1 *)slot->unk_1C).raw;
                 } else {
                     adjustment.word = 0;
                 }
@@ -307,10 +389,10 @@ s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
             }
         }
     } else if (arg0->flags & 1) {
-        if ((arg1 != 0) ? func_800428F8(arg0->loadContext)
-                        : func_800427B8(arg0->loadContext)) {
+        if ((arg1 != 0) ? SceneLoader_WaitModelLoad(arg0->loadContext)
+                        : SceneLoader_PollModelLoad(arg0->loadContext)) {
             arg0->flags &= ~1;
-            func_80043C14(arg0, arg0->current);
+            PokeIcon_RenderSlot(arg0, arg0->current);
             arg0->delay = D_80094D80;
         }
     } else {
@@ -335,10 +417,10 @@ s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
                     } else if (arg0->flags & 4) {
                         adjustment2.word = 0;
                     } else {
-                        adjustment2.word = func_8003F5AC((unk_func_8003F5AC_arg1 *)mon).raw;
+                        adjustment2.word = Model_ComputeNicknameColorVariant((unk_func_8003F5AC_arg1 *)mon).raw;
                     }
                     monId = *(u16 *)(mon + 0x16);
-                    variant = Port_ShinyOf(mon, func_8006456C(monId)); // PORT: LZ's shiny choice
+                    variant = Port_ShinyOf(mon, Pokemon_IsShinyDvs(monId)); // PORT: LZ's shiny choice
                 } else {
                     species = slot->unk_1C;
                     adjustment2.word = 0;
@@ -346,7 +428,7 @@ s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
                 if (arg0->flags & 0x100) {
                     variant = 1;
                 }
-                func_80041FD0(arg0->loadContext, (u16)species, adjustment2, variant);
+                SceneLoader_RequestModelLoad(arg0->loadContext, (u16)species, adjustment2, variant);
                 arg0->current = i;
                 break;
             }
@@ -356,7 +438,16 @@ s32 func_80043E70(PokeIconList44300 *arg0, s32 arg1) {
 }
 
 // The pixels of icon arg1's image.
-u8 *func_8004410C(PokeIconList44300 *arg0, s32 arg1) {
+/**
+ * Returns the pixel pointer (img_p) of the color image of icon slot arg1. Same role as PokeIcon_GetImage in the
+ * Stadium 1 decomp.
+ * Called by 5 functions: func_82609A88, func_82609D84 in //@src/fragments/battle_prep/; func_8690C7F0 in
+ * //@src/fragments/cleffa_game/; func_8AF1043C in //@src/fragments/earls_pokemon_academy/; func_8F400C58 in
+ * //@src/fragments/debug_creating_icon/.
+ * Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows its rendered portrait):
+ * called by battle_prep's func_82609A88 while it draws the portraits.
+ */
+u8 *PokeIcon_GetImage(PokeIconList44300 *arg0, s32 arg1) {
     u8 *result = NULL;
     if (arg1 < arg0->count) {
         result = arg0->slots[arg1].image->img_p;
@@ -364,7 +455,9 @@ u8 *func_8004410C(PokeIconList44300 *arg0, s32 arg1) {
     return result;
 }
 
-s32 func_80044144(PokeIconList44300 *arg0) {
+/* Returns 1 when no slot of icon list arg0 has its pending-load bit (bit 0, cleared by PokeIcon_UpdateListLoads) set,
+ * else 0. Operation fully determined by the body. Battle prep polls it (hits.tsv). */
+s32 PokeIcon_IsListIdle(PokeIconList44300 *arg0) {
     s32 var_v1 = 1;
     s32 var_v0;
 
@@ -377,17 +470,25 @@ s32 func_80044144(PokeIconList44300 *arg0) {
     return var_v1;
 }
 
-// Poses icon arg1 from row arg3 of the pose table arg2 (func_8004BA70).
-s32 func_8004418C(PokeIconList44300 *arg0, s32 arg1, u8 *arg2, s32 arg3) {
+// Poses icon arg1 from row arg3 of the pose table arg2 (PokeIcon_LoadPoseTable).
+/**
+ * Poses icon slot arg1 from row arg3 of the pose table arg2 (ROM data loaded by PokeIcon_LoadPoseTable): sets rotation
+ * Y, animation frame, scale and position from the row.
+ * Called by func_8260F7FC (//@src/fragments/battle_prep/fragment20_12C460.c), func_826101B4
+ * (//@src/fragments/battle_prep/fragment20_12C460.c), func_8690580C (//@src/fragments/cleffa_game/fragment59_code.c).
+ * Runtime (pj64-pokestadium-debug US, Battle Now team select, where each Pokemon box shows its rendered portrait):
+ * called by func_8260F7FC for each slot right after PokeIcon_SetSlotPokemon.
+ */
+s32 PokeIcon_SetSlotPose(PokeIconList44300 *arg0, s32 arg1, u8 *arg2, s32 arg3) {
     s32 var_v1;
     Vec3f sp28;
     var_v1 = 0;
     if ((arg0 != NULL) && (arg2 != NULL)) {
-        func_80043A54(arg0, arg1, func_8004BB58(arg2, arg3));
-        func_80043AA0(arg0, arg1, (s16)func_8004BC6C(arg2, arg3));
-        func_80043B48(arg0, arg1, func_8004BAE8(arg2, arg3));
-        func_8004BBA8(arg2, arg3, &sp28);
-        func_80043AEC(arg0, arg1, &sp28);
+        PokeIcon_SetSlotRotationY(arg0, arg1, IconPose_GetRotationY(arg2, arg3));
+        PokeIcon_SetSlotAnimFrame(arg0, arg1, (s16)IconPose_GetFrame(arg2, arg3));
+        PokeIcon_SetSlotScale(arg0, arg1, IconPose_GetScale(arg2, arg3));
+        IconPose_GetPosition(arg2, arg3, &sp28);
+        PokeIcon_SetSlotPosition(arg0, arg1, &sp28);
         var_v1 = 1;
     }
     return var_v1;

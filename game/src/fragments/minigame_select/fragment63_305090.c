@@ -12,12 +12,12 @@
 #include "geo.h"
 
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void *func_87E01720(s32 arg0, s32 arg1, s32 arg2, s32 arg3, void *arg4) {
     u32 index;
 
     index = ((u32)arg0 % ((u32)arg1 * (u32)arg2)) / (u32)arg1;
-    return func_8004C990(arg3, ((u8 *)arg4)[index]);
+    return ResourceManager_GetTexture(arg3, ((u8 *)arg4)[index]);
 }
 
 void *func_87E01798(s32 arg0) {
@@ -105,7 +105,7 @@ void func_87E01A5C(s32 arg0, s32 arg1) {
 
 // PORT: func_87F02684 is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern s32 func_87F0AFD0(u8 *, f32 *, f32 *, s16 *);
 extern void func_87F0B1A4(u8 *, f32 *, f32, f32, f32, s32, s32);
 extern void func_87F0B24C(u8 *, f32 *, f32, f32, f32, s32, s32);
@@ -127,8 +127,8 @@ void func_87E01B50(MinigameSelectCardMenu *arg0) // PORT: typed (was void *, N64
     {
       base = node->data;
       ptr = (u8 *)&node->model;
-      func_8003F1DC(ptr);
-      func_8003F114(ptr, 0, -1, arg0->modelData);
+      ModelRenderer_ClearDisplayObject(ptr);
+      Model_InitDisplayObject(ptr, 0, -1, arg0->modelData);
       node->model.unk_000.unk_14 = (intptr_t)node;
       *(unk_D_87E1973C *)&node->model.unk_024 = *((unk_D_87E1973C *) (&D_87E1973C[(i * 3) + 0]));
       node->model.unk_030.x = 2.0f;
@@ -228,7 +228,7 @@ extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
 // and the third float plus 200.0f, priority 10), the angles stay fixed;
 // otherwise the same call runs with the raw floats (second shifted by
 // -360.0f, priority 15) and func_87F0B2F4 randomizes the rotation from
-// three LCG draws at func_8003570C, each scaled from [0,1) over
+// three LCG draws at Math_NextLcg, each scaled from [0,1) over
 // 4294967296.0f to -45..45, -45..45 and -180..180 degrees.
 void func_87E01F44(MinigameSelectCardMenu *arg0) { // PORT: typed (was void *, N64 offsets)
     f32 var_ft1;
@@ -251,9 +251,9 @@ void func_87E01F44(MinigameSelectCardMenu *arg0) { // PORT: typed (was void *, N
             } else {
                 func_87F0B1A4(temp_s1, &var_s0->model.unk_024.x, var_s0->model.unk_024.x,
                     var_s0->model.unk_024.y + -360.0f, var_s0->model.unk_024.z, 0xF, 0x2000);
-                temp_s2 = func_8003570C();
-                temp_s3 = func_8003570C();
-                temp_v0_2 = func_8003570C();
+                temp_s2 = Math_NextLcg();
+                temp_s3 = Math_NextLcg();
+                temp_v0_2 = Math_NextLcg();
                 var_ft2 = (f32)(u32)temp_s3;
                 var_ft1 = (f32)(u32)temp_v0_2;
                 func_87F0B2F4(temp_s1, (u8 *)&var_s0->model.unk_01E, ((Port_IdoU32ToF32(temp_s2) / 4294967296.0f) * 90.0f) - 45.0f,
@@ -332,7 +332,7 @@ s32 func_87E021CC(MinigameSelectCardMenu *arg0) { // PORT: typed (was u8 *, N64 
         }
         if ((temp_a1 & 0x4000) && (func_87E13688() != 0)) {
             sp34 = 4;
-            func_800226C0(3);
+            Audio_PlayCue(3);
         }
         break;
     case 2:
@@ -367,10 +367,10 @@ s32 func_87E021CC(MinigameSelectCardMenu *arg0) { // PORT: typed (was u8 *, N64 
 /* mkdraft:func_87E021CC end */
 
 void func_87E02438(void) {
-    func_8004C8C0(0x1A4);
-    func_8004C8C0(0x1A5);
-    func_8004C8C0(0x1A6);
-    func_8004C8C0(0x1A7);
+    ResourceManager_LoadTextureFile(0x1A4);
+    ResourceManager_LoadTextureFile(0x1A5);
+    ResourceManager_LoadTextureFile(0x1A6);
+    ResourceManager_LoadTextureFile(0x1A7);
 }
 
 // PORT: main_pool_get_available is declared in main_pool.h
@@ -378,7 +378,7 @@ void func_87E02438(void) {
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
 extern Gfx *func_87F08E7C(u16, u16, u8, u8, s32);
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 
 void func_87E02470(MinigameSelectCardMenu *arg0) { // PORT: typed (was u8 *, N64 offsets)
     void *state;
@@ -395,12 +395,12 @@ void func_87E02470(MinigameSelectCardMenu *arg0) { // PORT: typed (was u8 *, N64
         record->frame = 0;
         record->kind = i;
         record->displayList = unk;
-        record->image = func_800071A4(0, 2, 124, 51, 0);
+        record->image = GfxImage_Allocate(0, 2, 124, 51, 0);
     }
 }
 
 extern void GfxImage_FillRectangle(Gfx **, s32, s32, s32, s32, u16);
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 void func_87E02538(MinigameSelectCardMenu *arg0) { // PORT: typed (was u8 *, N64 offsets)
     s32 width = 124;
@@ -423,24 +423,24 @@ void func_87E02538(MinigameSelectCardMenu *arg0) { // PORT: typed (was u8 *, N64
             //!bug: a kind outside 0..3 can leave the image words uninitialized.
             switch (state->kind) {
             case 0:
-                texture = func_8004C990(424, 5);
+                texture = ResourceManager_GetTexture(424, 5);
                 frame = func_87E01798(state->frame);
                 break;
             case 1:
-                texture = func_8004C990(424, 6);
+                texture = ResourceManager_GetTexture(424, 6);
                 frame = func_87E017CC(state->frame);
                 break;
             case 2:
-                texture = func_8004C990(424, 0);
+                texture = ResourceManager_GetTexture(424, 0);
                 frame = func_87E01800(state->frame);
                 break;
             case 3:
-                texture = func_8004C990(424, 4);
+                texture = ResourceManager_GetTexture(424, 4);
                 frame = func_87E01834(state->frame);
                 break;
             }
-            func_8004D19C(0, 0, texture, 0, 0);
-            func_8004D19C(77, 3, frame, 0, 0);
+            Texture_Draw(0, 0, texture, 0, 0);
+            Texture_Draw(77, 3, frame, 0, 0);
             gSPDisplayList(D_800D0510++, D_80094F50);
             node = node->next;
         } while (node != NULL);

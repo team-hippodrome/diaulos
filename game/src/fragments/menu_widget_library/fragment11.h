@@ -31,7 +31,7 @@ typedef struct WidgetTree {
     /* 0x2C */ WidgetTreeList *previous; // the previous frame's
 } WidgetTree; // size = 0x30 on the N64
 
-typedef struct { u8 unk_00[0x01]; u8 unk_01; u8 unk_02[0x5E]; } GbBoxEntry;
+typedef struct { u8 unk_00[0x01]; u8 unk_01; u8 unk_02[US_JP(0x5E, 0x5A)]; } GbBoxEntry;
 
 typedef struct { u8 data[0x90]; } GbPartyRecord;
 
@@ -49,7 +49,7 @@ typedef struct unk_func_81609A90 {
 } unk_func_81609A90;
 
 // One Pokemon on a party panel (fragment14's rental and box screens): the 0x58-byte party record, its id word and
-// the 40x40 RGBA16 icon func_8004D878 draws. No pointers, so the host layout is the N64's (0xCE8 bytes).
+// the 40x40 RGBA16 icon Icon_LoadForPokemon draws. No pointers, so the host layout is the N64's (0xCE8 bytes).
 typedef struct PartyPanelEntry {
     /* 0x000 */ u8 species;
     /* 0x001 */ u8 item;        // also the battle order the order picker writes (fragment14 func_813038D0)

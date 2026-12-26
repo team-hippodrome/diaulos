@@ -32,7 +32,7 @@ void WidgetResources_Release(Fragment4ResourceView *arg0) {
     }
 }
 
-extern void func_8004C8C0(s32 arg0);
+extern void ResourceManager_LoadTextureFile(s32 arg0);
 void func_818047E0(Fragment4DefinitionView *arg0) {
     WidgetVariant *variant;
 
@@ -43,8 +43,8 @@ void func_818047E0(Fragment4DefinitionView *arg0) {
             WidgetResources_Release(variant->resource);
             variant++;
         }
-        func_8004C8C0(0x1B);
-        func_8004C8C0(0x79);
+        ResourceManager_LoadTextureFile(0x1B);
+        ResourceManager_LoadTextureFile(0x79);
     }
 }
 
@@ -149,7 +149,7 @@ s32 WidgetResources_UseTransitionWeight(void *arg0, void *arg1) {
     return 1;
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 extern Fragment4TransitionFlags D_81805C50;
 void WidgetState_RefreshTransitionStatus(void *arg0) {
     s16 screen[4];
@@ -219,28 +219,28 @@ void WidgetState_RefreshTransitionStatus(void *arg0) {
         list++;
     }
     if (flags.enter_left != 0) {
-        func_800226C0(165);
+        Audio_PlayCue(165);
     }
     if (flags.enter_right != 0) {
-        func_800226C0(166);
+        Audio_PlayCue(166);
     }
     if (flags.enter_other != 0) {
-        func_800226C0(169);
+        Audio_PlayCue(169);
     }
     if (flags.leave_left != 0) {
-        func_800226C0(167);
+        Audio_PlayCue(167);
     }
     if (flags.leave_right != 0) {
-        func_800226C0(168);
+        Audio_PlayCue(168);
     }
     if (flags.leave_other != 0) {
-        func_800226C0(170);
+        Audio_PlayCue(170);
     }
     if (flags.grow != 0) {
-        func_800226C0(172);
+        Audio_PlayCue(172);
     }
     if (flags.shrink != 0) {
-        func_800226C0(171);
+        Audio_PlayCue(171);
     }
     state->unk_2C = saved_weight;
     state->unk_34 = weighted;
@@ -497,9 +497,9 @@ void WidgetResources_DrawSelection(void *arg0, void *arg1, void *arg2) {
 }
 
 // PORT: WidgetFrame_DrawNineSlice is declared in fragment4.h
-extern void func_800498C4(void);
-extern void func_800499EC(void);
-extern void func_8004972C(s32, s32, s32, s32);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
+extern void Font_SetEnvColor(s32, s32, s32, s32);
 // PORT: WidgetText_DrawRecord is declared in fragment4.h
 void WidgetResources_DrawRecords(void *arg0, void *arg1, void *arg2) {
     Fragment4ResourceView *resource;
@@ -516,13 +516,13 @@ void WidgetResources_DrawRecords(void *arg0, void *arg1, void *arg2) {
         func_81801E3C((u8 *)arg2, (u8 *)&resource->unk_1C->clip);
     }
     if (first != NULL) {
-        func_800498C4();
-        func_8004972C(255, 255, 255, (s32)(255.0f * weight));
+        Font_ResetDrawState();
+        Font_SetEnvColor(255, 255, 255, (s32)(255.0f * weight));
         while (first->archive >= 0) {
             WidgetText_DrawRecord(first, (u8 *)arg2, weight, 0);
             first++;
         }
-        func_800499EC();
+        Font_EndDraw();
     }
     if (second != NULL) {
         while (second->archive >= 0) {

@@ -8,7 +8,7 @@ extern s32 D_826153D4, D_826153D8, D_826153DC;
 extern s16 D_8261575C, D_82615760, D_82615764;
 extern s32 D_826153C8, D_826153CC;
 extern s32 D_826155F4, D_826155F8, D_826155FC;
-extern s32 func_8006CBA0(s32, s32);
+extern s32 BattleSetup_IsLastBattleIndex(s32, s32);
 extern f32 D_80087E50[], D_80088E50[];
 
 extern u32 osSetIntMask(u32 arg0);
@@ -208,7 +208,7 @@ void func_82604628(s16 *arg0, s32 arg1, s32 arg2) {
 }
 
 extern void func_826043F8(s16 *, s16 *, s32, s32);
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 s32 func_826046D0(s32 arg0, s32 arg1) {
     s16 value;
     s32 result;
@@ -216,12 +216,12 @@ s32 func_826046D0(s32 arg0, s32 arg1) {
     result = 0;
     func_826043F8(&value, 0, arg0, arg1);
     if (value >= 0) {
-        result = func_8004C8C0(value);
+        result = ResourceManager_LoadTextureFile(value);
     }
     return result;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void func_826043F8(s16 *, s16 *, s32, s32);
 s32 func_82604720(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 result;
@@ -233,12 +233,12 @@ s32 func_82604720(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     if (value2 >= 0) {
         if (value1 >= 0) {
             if (arg3 != 0) {
-                arg0[0] = func_8004C990(0x71, 0);
+                arg0[0] = ResourceManager_GetTexture(0x71, 0);
                 result = 1;
             }
             // PORT: in the castle's Cup format, the cup's name instead of the gym's
             void *cupName = Port_GlcCup_NamePicture((u16)arg1, arg2);
-            arg0[result] = cupName != NULL ? cupName : func_8004C990((s32)value2, (s32)value1);
+            arg0[result] = cupName != NULL ? cupName : ResourceManager_GetTexture((s32)value2, (s32)value1);
             result += 1;
         }
     }
@@ -246,16 +246,16 @@ s32 func_82604720(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 extern void func_82604628(s16 *, s32, s32);
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 s32 func_826047C4(s32 arg0, s32 arg1) {
     s16 value;
     s32 result;
 
     func_82604628(&value, arg0, arg1);
     if (value >= 0) {
-        result = func_8004C8C0(value);
+        result = ResourceManager_LoadTextureFile(value);
         // PORT: the castle's Cup format also shows the Stadium cups' SEMIFINAL and FINAL BATTLE (func_82604A78)
-        if (Port_GlcCup_InCup((u16)arg0, arg1) && !func_8004C8C0(0x6E)) {
+        if (Port_GlcCup_InCup((u16)arg0, arg1) && !ResourceManager_LoadTextureFile(0x6E)) {
             result = 0;
         }
     } else {
@@ -264,48 +264,48 @@ s32 func_826047C4(s32 arg0, s32 arg1) {
     return result;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 s32 func_82604814(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 result;
 
     result = 0;
     switch (arg1) {
     case 1:
-        arg0[0] = func_8004C990(0x57, 1);
+        arg0[0] = ResourceManager_GetTexture(0x57, 1);
         result = 1;
         break;
     case 2:
-        arg0[0] = func_8004C990(0x57, 3);
+        arg0[0] = ResourceManager_GetTexture(0x57, 3);
         result = 1;
         break;
     case 3:
-        arg0[0] = func_8004C990(0x57, 0);
+        arg0[0] = ResourceManager_GetTexture(0x57, 0);
         result = 1;
         break;
     case 4:
-        arg0[0] = func_8004C990(0x57, 2);
+        arg0[0] = ResourceManager_GetTexture(0x57, 2);
         result = 1;
         break;
     }
 
     arg1 = arg2 + 1;
     if (arg3 != arg1) goto block_1;
-    arg0[result] = func_8004C990(0x6E, 3);
+    arg0[result] = ResourceManager_GetTexture(0x6E, 3);
     result = result + 1;
     goto end;
 
 block_1:
     arg1 = arg2 + 2;
     if (arg3 != arg1) goto block_2;
-    arg0[result] = func_8004C990(0x6E, 5);
+    arg0[result] = ResourceManager_GetTexture(0x6E, 5);
     result = result + 1;
     goto end;
 
 block_2:
     if (arg2 < 6) {
-        arg0[result] = func_8004C990(0x6E, 0);
+        arg0[result] = ResourceManager_GetTexture(0x6E, 0);
         result = result + 1;
-        arg0[result] = func_8004C990(0x65, D_82615532[arg2]);
+        arg0[result] = ResourceManager_GetTexture(0x65, D_82615532[arg2]);
         result = result + 1;
     }
 
@@ -313,7 +313,7 @@ end:
     return result;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 s32 func_826049A0(void **arg0, s32 arg1) {
     s32 result;
@@ -321,34 +321,34 @@ s32 func_826049A0(void **arg0, s32 arg1) {
     result = 0;
     switch (arg1 & 0xFF) {
     case 0:
-        *arg0 = func_8004C990(0x6E, 1);
+        *arg0 = ResourceManager_GetTexture(0x6E, 1);
         result = 1;
         break;
     case 1:
-        *arg0 = func_8004C990(0x6E, 4);
+        *arg0 = ResourceManager_GetTexture(0x6E, 4);
         result = 1;
         break;
     case 2:
-        *arg0 = func_8004C990(0x6E, 2);
+        *arg0 = ResourceManager_GetTexture(0x6E, 2);
         result = 1;
         break;
     case 3:
-        *arg0 = func_8004C990(0x6E, 6);
+        *arg0 = ResourceManager_GetTexture(0x6E, 6);
         result = 1;
         break;
     case 16:
-        *arg0 = func_8004C990(0x5B, 0);
+        *arg0 = ResourceManager_GetTexture(0x5B, 0);
         result = 1;
         break;
     case 32:
-        *arg0 = func_8004C990(0x64, 0);
+        *arg0 = ResourceManager_GetTexture(0x64, 0);
         result = 1;
         break;
     }
     return result;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 s32 func_82604A78(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     s32 result;
     s32 next;
@@ -356,43 +356,43 @@ s32 func_82604A78(void **arg0, s32 arg1, s32 arg2, s32 arg3) {
     // PORT: the castle's Cup format has the Stadium cups' last two rounds (func_82604814's pictures). The castle's own
     // lines below only count to 6, and called the last fight of the 3rd cup BATTLE 1, the 5th's ELITE FOUR 1.
     if (Port_GlcCup_InCup(0x300, arg1) && arg2 + 2 >= arg3) {
-        arg0[0] = func_8004C990(0x6E, arg2 + 1 == arg3 ? 3 : 5);
+        arg0[0] = ResourceManager_GetTexture(0x6E, arg2 + 1 == arg3 ? 3 : 5);
         return 1;
     }
 
     result = 0;
     switch (arg1) {
     case 15:
-        arg0[0] = func_8004C990(0x72, 1);
+        arg0[0] = ResourceManager_GetTexture(0x72, 1);
         result = 1;
         break;
     case 11:
-        arg0[0] = func_8004C990(0x6B, 0);
+        arg0[0] = ResourceManager_GetTexture(0x6B, 0);
         result = result + 1;
-        arg0[result] = func_8004C990(0x65, D_82615542[arg2]);
+        arg0[result] = ResourceManager_GetTexture(0x65, D_82615542[arg2]);
         result = result + 1;
         break;
     case 14:
-        arg0[0] = func_8004C990(0x6F, 1);
+        arg0[0] = ResourceManager_GetTexture(0x6F, 1);
         result = result + 1;
-        arg0[result] = func_8004C990(0x65, D_82615542[arg2]);
+        arg0[result] = ResourceManager_GetTexture(0x65, D_82615542[arg2]);
         result = result + 1;
         break;
     case 24:
-        arg0[0] = func_8004C990(0x6A, 1);
+        arg0[0] = ResourceManager_GetTexture(0x6A, 1);
         result = 1;
         break;
     default:
         next = arg2 + 1;
         if (arg3 != next) goto indexed_default;
-        arg0[0] = func_8004C990(0x6F, 0);
+        arg0[0] = ResourceManager_GetTexture(0x6F, 0);
         result = 1;
         break;
 indexed_default:
         if (arg2 >= 6) goto done_default;
-        arg0[0] = func_8004C990(0x6F, 2);
+        arg0[0] = ResourceManager_GetTexture(0x6F, 2);
         result = result + 1;
-        arg0[result] = func_8004C990(0x65, D_82615542[arg2]);
+        arg0[result] = ResourceManager_GetTexture(0x65, D_82615542[arg2]);
         result = result + 1;
 done_default:
         break;
@@ -583,7 +583,7 @@ void func_82604D40(BattlePrepUi *arg0, BattlePrepPanel *arg1)
     range->labelCounts[i] = (s16)D_826153E0[column].count;
     for (j = 0; j < 2; j++)
     {
-      range->labels[i][j] = func_8004C990(0x66, D_826153E0[column].labels[j]);
+      range->labels[i][j] = ResourceManager_GetTexture(0x66, D_826153E0[column].labels[j]);
     }
 
     if (is_first)
@@ -669,7 +669,7 @@ void func_82605218(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
     desc->unk_18 = desc->offset;
     out = &arg1->u.d2;
     if (is_first) {
-        out->glyphs[out->count] = func_8004C990(89, 0);
+        out->glyphs[out->count] = ResourceManager_GetTexture(89, 0);
         out->count++;
     } else {
         switch (*(u16 *)(state + 8) & 0xFF00) {
@@ -689,7 +689,7 @@ void func_82605218(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
 }
 
 /* mkdraft:func_826053A4 begin */
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 void func_826053A4(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
     BattlePrepPanelData4 *entry;
@@ -748,11 +748,11 @@ void func_826053A4(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
     if (*(s8 *)data == 0) {
         if (!(arg0->flags & 0x400)) {
             if (*(s8 *)(state + desc->index) >= 0) {
-                entry->name = func_8004C874(72, 41);
+                entry->name = Text_GetString(72, 41);
             } else if (sub != 0) {
-                entry->name = func_8004C874(72, *(u8 *)sub - 1);
+                entry->name = Text_GetString(72, *(u8 *)sub - 1);
             } else {
-                entry->name = func_8004C874(72, 41);
+                entry->name = Text_GetString(72, 41);
             }
         } else {
             entry->name = NULL;
@@ -789,9 +789,9 @@ void func_826053A4(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
 /* mkdraft:func_826053A4 end */
 
 /* mkdraft:func_826057A8 begin */
-// PORT: func_8004C874 is declared in port_types.h
-extern s32 func_80049148(s32 font, s32 flags, const char *format, ...); // PORT: as defined in src/47580.c
-extern s32 func_800472E0(u8 *);
+// PORT: Text_GetString is declared in port_types.h
+extern s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...); // PORT: as defined in src/47580.c
+extern s32 Text_CountLines(u8 *);
 
 void func_826057A8(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
     BattlePrepPanelHeader *desc = &arg1->h;
@@ -812,14 +812,14 @@ void func_826057A8(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
     desc->flags &= ~1;
     out->x = 0x10;
     out->y = 0x18;
-    out->text = (u8 *)func_8004C874(0x4C + entry[3], var);
+    out->text = (u8 *)Text_GetString(0x4C + entry[3], var);
     desc->offset.unk_00 = 0;
     desc->offset.unk_02 = 0;
     desc->unk_18 = desc->offset;
     desc->pos.unk_00 = 0;
     desc->pos.unk_02 = 0;
-    desc->width = func_80049148(8, 0, (const char *)out->text) + out->x * 2;
-    desc->height = func_800472E0(out->text) * 0x14 + out->y * 2;
+    desc->width = Font_MeasureTextExtent(8, 0, (const char *)out->text) + out->x * 2;
+    desc->height = Text_CountLines(out->text) * 0x14 + out->y * 2;
     desc->unk_28 = 0x80;
     desc->unk_2C = 0x10;
     desc->unk_2A = desc->width;
@@ -848,7 +848,7 @@ s32 func_826058CC(s32 arg0) {
 }
 
 /* mkdraft:func_82605908 begin */
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 extern s32 func_826058CC(s32);
 
 // Builds the selection descriptor at arg1 (0x00..0x26) and the 0x1E0-byte block
@@ -935,11 +935,11 @@ void func_82605908(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
     if (*(s8 *)queue == 0) {
         if ((arg0->flags & 0x400) == 0) {
             if (*(s8 *)(state + desc->index) >= 0) {
-                d->name = func_8004C874(72, 41);
+                d->name = Text_GetString(72, 41);
             } else if (value != 0) {
-                d->name = func_8004C874(72, *(u8 *)value - 1);
+                d->name = Text_GetString(72, *(u8 *)value - 1);
             } else {
-                d->name = func_8004C874(72, 41);
+                d->name = Text_GetString(72, 41);
             }
         } else {
             d->name = NULL;
@@ -1045,7 +1045,7 @@ void func_82605EF4(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
         }
     }
     for (i = 0; i < 2; i++) {
-        d[6 + i] = *(s16 *)(pool + 0x900 + i * 2);
+        d[6 + i] = *(s16 *)(pool + US_JP(0x900, 0x8A0) + i * 2);
     }
 }
 /* mkdraft:func_82605EF4 end */
@@ -1225,9 +1225,9 @@ void func_82605FE4(BattlePrepUi *arg0, BattlePrepPanel *arg1)
 }
 /* mkdraft:func_82605FE4 end */
 
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_80049148(s32 font, s32 flags, const char *format, ...); // PORT: as defined in src/47580.c
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...); // PORT: as defined in src/47580.c
+// PORT: Text_GetString is declared in port_types.h
 extern void func_82614F40(u16 *, u16 *, u16, s32);
 extern void func_826150A4(s8 *, s32, u16, s32, s32, int);
 
@@ -1246,7 +1246,7 @@ void func_826063AC(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
 
     maxWidth = 0;
     state = arg0->context->state;
-    asset = (u8 *)func_8004C990(0x11C, 0);
+    asset = (u8 *)ResourceManager_GetTexture(0x11C, 0);
 
     *(u16 *)((u8 *)arg1 + 4) &= ~1;
     *(s16 *)((u8 *)arg1 + 0x10) = 0;
@@ -1259,10 +1259,10 @@ void func_826063AC(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
 
     text = (char *)Port_GlcCup_NameText(*(u16 *)(state + 8), *(s16 *)(state + 0xA)); // PORT: the cup's name
     if (text == NULL) {
-        text = (char *)func_8004C874(x, y);
+        text = (char *)Text_GetString(x, y);
     }
     if (text != NULL) {
-        maxWidth = func_80049148(8, 0, text);
+        maxWidth = Font_MeasureTextExtent(8, 0, text);
         if (*(s8 *)(state + 0xF) != 0) {
             maxWidth += *(u16 *)asset + 4;
         }
@@ -1274,7 +1274,7 @@ void func_826063AC(BattlePrepUi *arg0, BattlePrepPanel *arg1) {
                   *(s16 *)(state + 0x88),
                   arg0->context->rowCount);
 
-    width2 = func_80049148(8, 0, (const char *)buffer);
+    width2 = Font_MeasureTextExtent(8, 0, (const char *)buffer);
     if (maxWidth < width2) {
         maxWidth = width2;
     }
@@ -1344,8 +1344,8 @@ void func_8260675C(u8 *arg0) {
     }
 }
 
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
-void func_82606784(u8*a0,s32 a1,s32 a2,s32 a3){if(*(s16*)(a0+6)==0){*(s16*)(a0+6)=1;*(s16*)(a0+8)=0;*(s16*)(a0+0x1C)=a1;*(s16*)(a0+0x1E)=a3;*(s16*)(a0+0x20)=a2;*(s16*)(a0+0x22)=a3;func_800226C0(0x6D);}}
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+void func_82606784(u8*a0,s32 a1,s32 a2,s32 a3){if(*(s16*)(a0+6)==0){*(s16*)(a0+6)=1;*(s16*)(a0+8)=0;*(s16*)(a0+0x1C)=a1;*(s16*)(a0+0x1E)=a3;*(s16*)(a0+0x20)=a2;*(s16*)(a0+0x22)=a3;Audio_PlayCue(0x6D);}}
 
 void func_826067D4(arg0)
     s16 *arg0;
@@ -1426,7 +1426,7 @@ void func_826067D4(arg0)
                 case 4:
                 case 6:
                 case 7:
-                    func_800226C0(0x66);
+                    Audio_PlayCue(0x66);
                     break;
             }
         }
@@ -1460,9 +1460,9 @@ void func_82606B28(Self_82606B28 *arg0) {
                 list->vals[i] = 0xFF - (v * 0xFF) / D_826155C0;
                 if (cur == 0xFF && list->vals[i] < 0xFF) {
                     if (i != list->sel) {
-                        func_800226C0(0x67);
+                        Audio_PlayCue(0x67);
                     } else {
-                        func_800226C0(0x68);
+                        Audio_PlayCue(0x68);
                     }
                 }
             } else {
@@ -1508,9 +1508,9 @@ void func_82606CE8(BattlePrepPanel *arg0) {
         sub->alpha[sub->order[i]] = 255 - t * 255 / duration;
         if (arg0->h.index == 0 && prev == 255 && sub->alpha[sub->order[i]] < 255) {
             if (i != sub->count) {
-                func_800226C0(103);
+                Audio_PlayCue(103);
             } else {
-                func_800226C0(104);
+                Audio_PlayCue(104);
             }
         }
     }
@@ -1584,9 +1584,9 @@ void func_82606EC8(BattlePrepPanel *arg0) {
                 sub->alpha[sub->order[i]] = 0xFF - prod / duration;
                 if (prev == 0xFF && sub->alpha[sub->order[i]] < prev) {
                     if (i != sub->count) {
-                        func_800226C0(0x67);
+                        Audio_PlayCue(0x67);
                     } else {
-                        func_800226C0(0x68);
+                        Audio_PlayCue(0x68);
                     }
                 }
                 if (prod < duration * 0xFF) {
@@ -1663,7 +1663,7 @@ void func_82606EC8(BattlePrepPanel *arg0) {
             sub->unk_1A = 0;
             sub->unk_1C = 0;
             sub->unk_1E = 0xFF;
-            func_800226C0(0xE);
+            Audio_PlayCue(0xE);
         }
         break;
     case 2:
@@ -1764,7 +1764,7 @@ void func_82607790(unk_func_82607790 *arg0) {
         arg0->unk_14 = arg0->unk_20;
         arg0->unk_08 = 0;
         if (arg0->unk_00 == 1 && arg0->unk_32 != -1) {
-            func_800226C0(108);
+            Audio_PlayCue(108);
         }
     }
 }
@@ -1987,10 +1987,10 @@ void func_826082C0(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
 }
 
 /* mkdraft:func_8260850C begin */
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 void func_8260850C(u8 *arg0, s32 arg1) {
     s16 origin_x, origin_y;
@@ -2000,14 +2000,14 @@ void func_8260850C(u8 *arg0, s32 arg1) {
     struct Color { u8 r, g, b, a; } prim;
     struct Color2 { u8 r, g, b, a; } env;
 
-    texture = (u8 *)func_8004C990(0x51, 1);
+    texture = (u8 *)ResourceManager_GetTexture(0x51, 1);
     strip_width = (s32)(*(u16 *)texture) / 4;
     texture_height = *(u16 *)(texture + 2);
     if (texture != NULL) {
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
-            func_8004D1FC(texture);
+            Texture_LoadBlock(texture);
         }
         origin_x = *(s16 *)(arg0 + 0x14) + *(s16 *)(arg0 + 0x10);
         origin_y = *(s16 *)(arg0 + 0x16) + *(s16 *)(arg0 + 0x12);
@@ -2037,10 +2037,10 @@ void func_8260850C(u8 *arg0, s32 arg1) {
 }
 /* mkdraft:func_8260850C end */
 
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_8260899C(u8 *arg0, s32 arg1) {
     u8 *tex;
     s32 unused[2];
@@ -2054,7 +2054,7 @@ void func_8260899C(u8 *arg0, s32 arg1) {
     s32 h;
     f32 scale;
 
-    tex = (u8 *)func_8004C990(0x52, 1);
+    tex = (u8 *)ResourceManager_GetTexture(0x52, 1);
     if (tex == NULL) {
         return;
     }
@@ -2066,7 +2066,7 @@ void func_8260899C(u8 *arg0, s32 arg1) {
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            func_8004D1FC(tex);
+            Texture_LoadBlock(tex);
         }
 
         func_82607BF4(*(s16 *)arg0, (u8 *)&prim, (u8 *)&env, *(s16 *)(arg0 + 0xC), (*(u16 *)(arg0 + 4) & 8) != 0);
@@ -2101,14 +2101,14 @@ void func_82608C1C(u8 *arg0, s32 arg1) {
     s32 i;
     f32 scale;
     f32 tex_scale;
-    image = (u8 *)func_8004C990(0x52, 1);
+    image = (u8 *)ResourceManager_GetTexture(0x52, 1);
     if (image != NULL) {
         scale = 120.0f / (f32)(*(u16 *)image);
         if (scale > 0.0f) {
             if (arg1 != 0) {
                 gSPDisplayList(D_800D0510++, D_80094E78);
                 gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-                func_8004D1FC(image);
+                Texture_LoadBlock(image);
             }
             if (arg0) {} // FAKE: empty test before the coordinate loads. The branch
                          // on arg0 leaves the pointer with a 0xC8(sp) home that the
@@ -2132,7 +2132,7 @@ void func_82608C1C(u8 *arg0, s32 arg1) {
 /* mkdraft:func_82608C1C end */
 
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 void func_82608EC4(u8 *arg0, s32 arg1) {
     struct {
@@ -2171,7 +2171,7 @@ void func_82608EC4(u8 *arg0, s32 arg1) {
     for (i = 0; i < text->count; i++) {
         glyph = text->glyphs[i];
         if (glyph != NULL) {
-            func_8004D19C(cur_x, y + 9, glyph, 0, 0);
+            Texture_Draw(cur_x, y + 9, glyph, 0, 0);
             cur_x += *glyph;
         }
     }
@@ -2187,13 +2187,13 @@ void func_826090F4(u8 *arg0, s32 arg1) {
     s16 y;
     u16 width;
 
-    tex = (u8 *)func_8004C990(84, 0);
+    tex = (u8 *)ResourceManager_GetTexture(84, 0);
     pos.x = *(s16 *)(arg0 + 0x14) + *(s16 *)(arg0 + 0x10);
     pos.y = *(s16 *)(arg0 + 0x16) + *(s16 *)(arg0 + 0x12);
     if (arg1 != 0) {
         gSPDisplayList(D_800D0510++, D_80094E78);
         gDPSetRenderMode(D_800D0510++, 0x0F0A7008, 0);
-        func_8004D1FC(tex);
+        Texture_LoadBlock(tex);
     }
     func_82607BF4(*(s16 *)arg0, (u8 *)&prim, (u8 *)&env, *(s16 *)(arg0 + 0xC), (*(u16 *)(arg0 + 4) & 8) != 0);
     gDPPipeSync(D_800D0510++);
@@ -2210,8 +2210,8 @@ void func_826090F4(u8 *arg0, s32 arg1) {
 /* mkdraft:func_8260933C begin */
 extern Gfx *D_800D0510;
 // PORT: D_80094E38 is declared in a header
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 void func_8260933C(u8 *arg0, s32 arg1) {
     s32 i;
@@ -2231,7 +2231,7 @@ void func_8260933C(u8 *arg0, s32 arg1) {
     }
     for (i = 0; i < *(s16 *)border; i++) {
         k = *(s16 *)(arg0 + 2) * 4 + i;
-        tex = func_8004C990(0x56, D_826156A8[k]);
+        tex = ResourceManager_GetTexture(0x56, D_826156A8[k]);
         gDPPipeSync(D_800D0510++);
         switch (D_8261A490.unk_35BC.state) {
         case 6:
@@ -2258,16 +2258,16 @@ void func_8260933C(u8 *arg0, s32 arg1) {
             }
             break;
         }
-        func_8004D19C(x, y, tex, 0, 0);
+        Texture_Draw(x, y, tex, 0, 0);
     }
 }
 /* mkdraft:func_8260933C end */
 
 extern Color_RGB8 D_826156B8;
 extern Color_RGB8 D_826156BC;
-extern void func_800459AC();
+extern void Gfx_LoadTextureBlock();
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
-extern u8 *func_8004CA60(u8 *);
+extern u8 *Texture_GetData(u8 *);
 // Draws a trainer card image (a texture file entry, header swapped at load) as two 64-row strips.
 void func_82609584(s32 arg0, s32 arg1, TextureRenderHeader *arg2, s32 arg3) {
     u8 *texture;
@@ -2277,7 +2277,7 @@ void func_82609584(s32 arg0, s32 arg1, TextureRenderHeader *arg2, s32 arg3) {
     s32 i;
 
     if (arg2 != NULL) {
-        texture = func_8004CA60((u8 *)arg2);
+        texture = Texture_GetData((u8 *)arg2);
         on = D_826156B8;
         off = D_826156BC;
         if (arg3 != 0) {
@@ -2288,7 +2288,7 @@ void func_82609584(s32 arg0, s32 arg1, TextureRenderHeader *arg2, s32 arg3) {
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, color->r, color->g, color->b, 255);
         for (i = 0; i < 2; i++) {
-            func_800459AC(texture + i * 0x1000, arg2->format, arg2->size, arg2->width, 32, 1, 0, 2, 2, 0, 0, 0, 0);
+            Gfx_LoadTextureBlock(texture + i * 0x1000, arg2->format, arg2->size, arg2->width, 32, 1, 0, 2, 2, 0, 0, 0, 0);
             GfxRect_DrawTextured(arg0, arg1 + i * 64, arg2->width * 2, 64, 0, 0, 512, 512, 0);
         }
     }
@@ -2334,7 +2334,7 @@ void func_82609868(BattlePrepPanel *arg0, s32 arg1, u8 *arg2) {
 }
 
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
-extern void func_80046204(u8 *, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadTextureTile(u8 *, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
 void func_82609938(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4, s32 arg5) {
     s32 temp_v0;
     s32 var_s0;
@@ -2346,7 +2346,7 @@ void func_82609938(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4, s32 arg5) {
             temp_v0 = arg4 - var_s1;
             if (temp_v0 < arg5) var_s0 = temp_v0;
             else var_s0 = arg5;
-            func_80046204((arg3 * var_s1 * 2) + arg2, 0, 2, arg3, var_s0, 0, 0, arg3, var_s0 - 1, 0, 2, 2, 0, 0, 0, 0);
+            Gfx_LoadTextureTile((arg3 * var_s1 * 2) + arg2, 0, 2, arg3, var_s0, 0, 0, arg3, var_s0 - 1, 0, 2, 2, 0, 0, 0, 0);
             GfxRect_DrawTextured((s16)arg0, (s16)(arg1 + var_s1), (s16)arg3, (s16)var_s0, 0, 0, 0x400, 0x400, 0);
             var_s1 += arg5;
         } while (var_s1 < arg4);
@@ -2421,7 +2421,7 @@ void func_82609A88(BattlePrepPanel *arg0, s32 arg1)
         {
             idx = D_8261A490.iconSlots[d->base + index];
             func_82609938(coordinates[0] + ptr[arg0->h.index] + (width * s1), coordinates[1] + spacing + (height * s2),
-                          func_8004410C(entries, idx), offset_x, offset_y, selected_row);
+                          PokeIcon_GetImage(entries, idx), offset_x, offset_y, selected_row);
         }
     }
 }
@@ -2465,15 +2465,15 @@ void func_82609D84(BattlePrepPanel *arg0, s32 arg1) {
         if (d->alpha[index] < 0xFF) {
             func_82609938(tbl[arg0->h.index] + offset_x + tilew * (index % cols),
                           offset_y + mode + rowoff * (index / rows),
-                          func_8004410C(image, D_8261A490.iconSlots[d->base + index]),
+                          PokeIcon_GetImage(image, D_8261A490.iconSlots[d->base + index]),
                           0x76, d->wide != 0 ? 0x4E : 0x90, 0x10);
         }
     }
 }
 /* mkdraft:func_82609D84 end */
 
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_8004D1FC(u8 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Texture_LoadBlock(u8 *);
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
 
@@ -2500,7 +2500,7 @@ void func_8260A0B8(BattlePrepPanel *arg0, s32 arg1) {
     s32 i;
 
     rows = &arg0->u.d4;
-    texture = (u16 *)func_8004C990(0x51, 0);
+    texture = (u16 *)ResourceManager_GetTexture(0x51, 0);
     stripWidth = ((s32) texture[0]) / 4;
     textureHeight = texture[1];
     if (texture != 0) {
@@ -2526,7 +2526,7 @@ void func_8260A0B8(BattlePrepPanel *arg0, s32 arg1) {
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            func_8004D1FC((u8 *) texture);
+            Texture_LoadBlock((u8 *) texture);
         }
         func_82607BF4(*((s16 *) arg0), (u8 *) (&prim), (u8 *) (&env), *((s16 *) (((u8 *) arg0) + 0xC)), ((*((u16 *) (((u8 *) arg0) + 4))) & 8) != 0);
         gDPPipeSync(D_800D0510++);
@@ -2572,7 +2572,7 @@ void func_8260A6B4(BattlePrepPanel *arg0, s32 arg1) {
     s32 pad; // FAKE: unused; keeps retail frame size 0x118
 
     rows = &arg0->u.d6;
-    texture = (u16 *)func_8004C990(0x51, 0);
+    texture = (u16 *)ResourceManager_GetTexture(0x51, 0);
     stripWidth = ((s32) texture[0]) / 4;
     textureHeight = texture[1];
     if (texture != 0) {
@@ -2602,7 +2602,7 @@ void func_8260A6B4(BattlePrepPanel *arg0, s32 arg1) {
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            func_8004D1FC((u8 *) texture);
+            Texture_LoadBlock((u8 *) texture);
         }
         func_82607BF4(*((s16 *) arg0), (u8 *) (&prim), (u8 *) (&env), *((s16 *) (((u8 *) arg0) + 0xC)), ((*((u16 *) (((u8 *) arg0) + 4))) & 8) != 0);
         gDPPipeSync(D_800D0510++);
@@ -2660,7 +2660,7 @@ void func_8260AF30(void *arg0, s32 arg1) {
     s32 y;
     s32 i;
 
-    texture = (u16 *)func_8004C990(81, 0);
+    texture = (u16 *)ResourceManager_GetTexture(81, 0);
     strip_width = (s32)texture[0] / 4;
     texture_height = texture[1];
     if (texture != NULL) {
@@ -2676,7 +2676,7 @@ void func_8260AF30(void *arg0, s32 arg1) {
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            func_8004D1FC((u8 *)texture);
+            Texture_LoadBlock((u8 *)texture);
         }
         func_82607BF4(*(s16 *)arg0, (u8 *)&prim, (u8 *)&env, *(s16 *)((u8 *)arg0 + 12), (*(u16 *)((u8 *)arg0 + 4) & 8) != 0);
         gDPPipeSync(D_800D0510++);
@@ -2715,7 +2715,7 @@ void func_8260B424(void *arg0, s32 arg1) {
     s32 y;
     s32 i;
 
-    texture = (u16 *)func_8004C990(81, 0);
+    texture = (u16 *)ResourceManager_GetTexture(81, 0);
     strip_width = (s32)texture[0] / 4;
     texture_height = texture[1];
     if (texture != NULL) {
@@ -2729,7 +2729,7 @@ void func_8260B424(void *arg0, s32 arg1) {
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            func_8004D1FC((u8 *)texture);
+            Texture_LoadBlock((u8 *)texture);
         }
         func_82607BF4(*(s16 *)arg0, (u8 *)&prim, (u8 *)&env, *(s16 *)((u8 *)arg0 + 12), (*(u16 *)((u8 *)arg0 + 4) & 8) != 0);
         gDPPipeSync(D_800D0510++);
@@ -2751,7 +2751,7 @@ void func_8260B424(void *arg0, s32 arg1) {
 }
 
 /* mkdraft:func_8260B8CC begin */
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
 
 void func_8260B8CC(s32 x, s32 y, s32 width, s32 height) {
@@ -2759,7 +2759,7 @@ void func_8260B8CC(s32 x, s32 y, s32 width, s32 height) {
     s32 tile_width;
     s32 tile_height;
 
-    resource = func_8004C990(81, 0);
+    resource = ResourceManager_GetTexture(81, 0);
     tile_width = ((u16 *)resource)[0];
     tile_height = ((u16 *)resource)[1];
     tile_width /= 4;
@@ -2783,10 +2783,10 @@ void func_8260B8CC(s32 x, s32 y, s32 width, s32 height) {
 }
 /* mkdraft:func_8260B8CC end */
 
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 extern void func_8260B8CC(s32, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_8260BBA8(void *arg0, s32 arg1) {
     void *temp_v0; // PORT: a pointer (was 32-bit)
     s16 sp4A;
@@ -2794,14 +2794,14 @@ void func_8260BBA8(void *arg0, s32 arg1) {
     struct Color { u8 r; u8 g; u8 b; u8 a; } sp44;
     struct Color2 { u8 r; u8 g; u8 b; u8 a; } sp40;
 
-    temp_v0 = func_8004C990(0x51, 0);
+    temp_v0 = ResourceManager_GetTexture(0x51, 0);
     if (temp_v0 != 0) {
         sp48 = *(s16 *)((u8 *)arg0 + 0x14) + *(s16 *)((u8 *)arg0 + 0x10);
         sp4A = *(s16 *)((u8 *)arg0 + 0x16) + *(s16 *)((u8 *)arg0 + 0x12);
         if (arg1 != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-            func_8004D1FC((u8 *)temp_v0);
+            Texture_LoadBlock((u8 *)temp_v0);
         }
         func_82607BF4(*(s16 *)arg0, (u8 *)&sp44, (u8 *)&sp40,
                       *(s16 *)((u8 *)arg0 + 0xC),
@@ -2845,7 +2845,7 @@ void func_8260BE24(u8 *arg0, s32 arg1) {
 }
 
 /* mkdraft:func_8260BEF4 begin */
-s32 func_80064590(s32, s32);                        /* extern */
+s32 HpBar_GetColorClass(s32, s32);                        /* extern */
 extern Color_RGBA8 D_826156F0;
 extern Color_RGBA8 D_826156F4;
 extern Color_RGBA8 D_826156F8;
@@ -2863,7 +2863,7 @@ void func_8260BEF4(BattlePrepPanel *arg0, s32 arg1) {
     s32 i;
     BattlePrepPanelData6 *d = &arg0->u.d6;
 
-    bar = func_8004C990(0x52, 0);
+    bar = ResourceManager_GetTexture(0x52, 0);
     if (d->wide != 0) {
         offsets = D_826156EC;
         yBase = 0x4F;
@@ -2878,7 +2878,7 @@ void func_8260BEF4(BattlePrepPanel *arg0, s32 arg1) {
     if (arg1 != 0) {
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-        func_800459AC(func_8004CA60((u8 *)bar), bar->format, bar->size, bar->width, (s32)bar->height, 1, 0, 0, 0, 3, 3, 0, 0);
+        Gfx_LoadTextureBlock(Texture_GetData((u8 *)bar), bar->format, bar->size, bar->width, (s32)bar->height, 1, 0, 0, 0, 3, 3, 0, 0);
     }
     for (i = 0; i < d->count; i++) {
         color = NULL;
@@ -2891,7 +2891,7 @@ void func_8260BEF4(BattlePrepPanel *arg0, s32 arg1) {
             if (d->shownHp[i] == d->maxHp[i] || d->shownHp[i] == d->targetHp[i]) {
                 width = (width / 4) * 4;
             }
-            switch (func_80064590(d->shownHp[i] & 0xFFFF, d->maxHp[i] & 0xFFFF)) {
+            switch (HpBar_GetColorClass(d->shownHp[i] & 0xFFFF, d->maxHp[i] & 0xFFFF)) {
             case 0:
                 color = &D_826156F0;
                 break;
@@ -2914,7 +2914,7 @@ void func_8260BEF4(BattlePrepPanel *arg0, s32 arg1) {
 }
 /* mkdraft:func_8260BEF4 end */
 
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
 #define FRAME9(X, Y, W, H) \
@@ -2954,14 +2954,14 @@ void func_8260C2B0(u8 *arg0, s32 arg1) {
     sub = ((u8 *) arg0) + 0x30;
     width = 0x88;
     height = 0x88;
-    texture = (u16 *)func_8004C990(0x53, 1);
+    texture = (u16 *)ResourceManager_GetTexture(0x53, 1);
     stripWidth = ((s32) texture[0]) / 4;
     textureHeight = texture[1];
     if (arg1 != 0) {
         phase = D_826156FC % (u32) (D_82615700 + D_82615704);
         gfx = D_800D0510++;
         gfx->words.w0 = 0xDE000000; gfx->words.w1 = (uintptr_t)((u8 *)D_80094E38);
-        func_8004D1FC((u8 *) texture);
+        Texture_LoadBlock((u8 *) texture);
         if (phase < D_82615700) {
             alpha = (phase * 0xFF) / D_82615700;
         } else {
@@ -2983,36 +2983,36 @@ void func_8260C2B0(u8 *arg0, s32 arg1) {
     }
 }
 
-// PORT: func_8004D150 is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: Texture_DrawFlipped is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // PORT: D_80094E78 is declared in a header
 extern Gfx * D_800D0510;
 void func_8260C7D4(BattlePrepPanel *arg0, s32 arg1) {
     s16 y; s16 x; void *result; BattlePrepPanelData1 *d = &arg0->u.d1; s32 index; s32 stride;
-    stride = 0x86; result = func_8004C990(0x58, 1);
+    stride = 0x86; result = ResourceManager_GetTexture(0x58, 1);
     x = arg0->h.pos.unk_00 + arg0->h.offset.unk_00;
     y = arg0->h.pos.unk_02 + arg0->h.offset.unk_02;
     if (arg1 != 0) { gSPDisplayList(D_800D0510++, D_80094E78); gDPSetRenderMode(D_800D0510++, 0x0F0A7008, 0); }
     gDPPipeSync(D_800D0510++); gDPSetEnvColor(D_800D0510++, 255,255,255,255); gDPSetPrimColor(D_800D0510++,0,0,0x32,0,0,255);
     for (index = 0; index < d->count; index++) {
-        if (d->unk_54[index] != 0 && d->alpha[index] < 0xFF) func_8004D150(x + stride * index + 0x1B, y + 0x1B, result, 0, 0x100, 0);
+        if (d->unk_54[index] != 0 && d->alpha[index] < 0xFF) Texture_DrawFlipped(x + stride * index + 0x1B, y + 0x1B, result, 0, 0x100, 0);
     }
 }
 
 /* mkdraft:func_8260C988 begin */
-// PORT: func_8004D150 is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: Texture_DrawFlipped is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 void func_8260C988(BattlePrepPanel *arg0, s32 arg1) {
     s32 px; s32 yoff; s16 y; s16 x; void *result;
     BattlePrepPanelData6 *d = &arg0->u.d6; s32 index; s16 *table; s32 row; s32 cols; s32 step = 0x87;
     if (d->wide != 0) {
-        result = func_8004C990(0x58, 0);
+        result = ResourceManager_GetTexture(0x58, 0);
         table = D_8261570C;
         yoff = 0x12;
         row = 0x5B;
     } else {
-        result = func_8004C990(0x58, 1);
+        result = ResourceManager_GetTexture(0x58, 1);
         table = D_82615708;
         yoff = 0x2C;
         row = 0;
@@ -3025,16 +3025,16 @@ void func_8260C988(BattlePrepPanel *arg0, s32 arg1) {
     for (index = 0; index < d->count; index++) {
         px = x + table[arg0->h.index] + step * (index % cols);
         if (d->unk_25C[index] != 0 && d->alpha[index] < 0xFF) {
-            func_8004D150(px, y + yoff + row * (index / cols), result, 0, 0x100, 0);
+            Texture_DrawFlipped(px, y + yoff + row * (index / cols), result, 0, 0x100, 0);
         }
     }
 }
 /* mkdraft:func_8260C988 end */
 
-extern u8 *func_8004CA60(u8 *);
-extern void func_800459AC();
+extern u8 *Texture_GetData(u8 *);
+extern void Gfx_LoadTextureBlock();
 extern void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle); // PORT: as defined in src/44E70.c
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 void func_8260CC24(u8 *arg0, s32 arg1, s32 arg2) {
     u8 *base;
@@ -3049,15 +3049,15 @@ void func_8260CC24(u8 *arg0, s32 arg1, s32 arg2) {
     s16 y;
     s32 unused[2];
     base = arg0 + 0x30;
-    tex = (u8 *)func_8004C990(0x51, 2);
+    tex = (u8 *)ResourceManager_GetTexture(0x51, 2);
     if (tex == NULL) return;
     if (arg1 == 0 && arg2 != 0) {
         gSPDisplayList(D_800D0510++, D_80094E78);
         gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
     }
     if (arg2 != 0) {
-        u8 *pixels = func_8004CA60(tex);
-        func_800459AC(pixels + ((*(u16 *)tex * 0x3E * arg1) / 2), tex[4], tex[5], *(u16 *)tex, 62U, 1, 0, 2, 2, 0, 0, 0, 0);
+        u8 *pixels = Texture_GetData(tex);
+        Gfx_LoadTextureBlock(pixels + ((*(u16 *)tex * 0x3E * arg1) / 2), tex[4], tex[5], *(u16 *)tex, 62U, 1, 0, 2, 2, 0, 0, 0, 0);
     }
     if (arg1 == 0) {
         func_82607BF4(*(s16 *)arg0, (u8 *)&prim, (u8 *)&env, *(s16 *)(arg0 + 0xC), (*(u16 *)(arg0 + 4) & 8) != 0);
@@ -3078,7 +3078,7 @@ void func_8260CC24(u8 *arg0, s32 arg1, s32 arg2) {
 }
 
 extern void Gfx_SetScissorRect(Gfx **, s16, s16, s16, s32);
-// PORT: func_80008494 is declared in port_types.h
+// PORT: StageContext_GetCurrent is declared in port_types.h
 // PORT: func_8004D1C4 is declared in port_types.h
 
 // Draws a type 4 panel's Poké Ball covers, raised as each icon fades in.
@@ -3087,7 +3087,7 @@ void func_8260CF84(u8 *arg0, s32 arg1)
   BattlePrepPanelData4 *base;
   s32 i;
   s32 col;
-  s16 *ctx; // func_80008494: screen width, height
+  s16 *ctx; // StageContext_GetCurrent: screen width, height
   s32 flag;
   s16 y;
   s16 x;
@@ -3118,11 +3118,11 @@ void func_8260CF84(u8 *arg0, s32 arg1)
   s32 xpos;
   s32 dy;
   base = &((BattlePrepPanel *)arg0)->u.d4;
-  ctx = func_80008494();
+  ctx = StageContext_GetCurrent();
   flag = 0;
   if (base->wide != 0)
   {
-    tex = (u8 *) func_8004C990(0x6D, 2);
+    tex = (u8 *) ResourceManager_GetTexture(0x6D, 2);
     tbl = D_82615714;
     yoff = 0xD;
     cols = 4;
@@ -3131,14 +3131,14 @@ void func_8260CF84(u8 *arg0, s32 arg1)
   }
   else
   {
-    tex = (u8 *) func_8004C990(0x6D, 1);
+    tex = (u8 *) ResourceManager_GetTexture(0x6D, 1);
     tbl = D_82615710;
     yoff = 0x10;
     cols = 3;
     xstride = 0x87;
     ystride = 0x5B;
   }
-  func_8004CA60(tex);
+  Texture_GetData(tex);
   x = (*((s16 *) (arg0 + 0x14))) + (*((s16 *) (arg0 + 0x10)));
   y = (*((s16 *) (arg0 + 0x16))) + (*((s16 *) (arg0 + 0x12)));
   if (arg1 != 0)
@@ -3194,15 +3194,15 @@ void func_8260CF84(u8 *arg0, s32 arg1)
   }
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 void *func_8260D3F4(s32 arg0, s32 arg1, s32 arg2) {
     void *var_v0; // PORT: a pointer (was 32-bit)
 
     if (arg0 != 0) {
-        var_v0 = func_8004C990(0x6D, 1);
+        var_v0 = ResourceManager_GetTexture(0x6D, 1);
     } else {
-        var_v0 = func_8004C990(0x6D, 0);
+        var_v0 = ResourceManager_GetTexture(0x6D, 0);
     }
     return var_v0;
 }
@@ -3210,7 +3210,7 @@ void *func_8260D3F4(s32 arg0, s32 arg1, s32 arg2) {
 /* mkdraft:func_8260D440 begin */
 extern void Gfx_SetScissorRect(Gfx **, s16, s16, s16, s32);
 // PORT: func_8004D1C4 is declared in port_types.h
-// PORT: func_80008494 is declared in port_types.h
+// PORT: StageContext_GetCurrent is declared in port_types.h
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 // PORT: D_80094E78 is declared in a header
 extern Gfx * D_800D0510;
@@ -3236,7 +3236,7 @@ void func_8260D440(void *arg0, s32 arg1) {
     BattlePrepPanelData6 *state;
 
     state = &((BattlePrepPanel *)arg0)->u.d6;
-    img = func_80008494();
+    img = StageContext_GetCurrent();
     flag = 0;
     if (state->wide != 0) {
         tbl = D_8261571C;
@@ -3286,18 +3286,18 @@ void func_8260D440(void *arg0, s32 arg1) {
 /* mkdraft:func_8260D440 end */
 
 /* mkdraft:func_8260D820 begin */
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void func_82607BF4(s32, u8 *, u8 *, s32, s32);
 extern void Gfx_SetScissorRect(Gfx **, s16, s16, s16, s32);
-// PORT: func_8004D19C is declared in port_types.h
-// PORT: func_80008494 is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
+// PORT: StageContext_GetCurrent is declared in port_types.h
 
 void func_8260D820(u8 *arg0, s32 arg1) {
     BattlePrepPanelData1 *base;
     u8 *tex;
     s32 sum;
     s32 xpos;
-    s16 *screen; // func_80008494: screen width, height
+    s16 *screen; // StageContext_GetCurrent: screen width, height
     s32 flag;
     s16 y;
     s16 x;
@@ -3309,8 +3309,8 @@ void func_8260D820(u8 *arg0, s32 arg1) {
     s32 j;
     TextureRenderHeader *elem;
     base = &((BattlePrepPanel *)arg0)->u.d1;
-    tex = (u8 *)func_8004C990(0x51, 2);
-    screen = func_80008494();
+    tex = (u8 *)ResourceManager_GetTexture(0x51, 2);
+    screen = StageContext_GetCurrent();
     flag = 0;
     x = *(s16 *)(arg0 + 0x14) + *(s16 *)(arg0 + 0x10);
     y = *(s16 *)(arg0 + 0x16) + *(s16 *)(arg0 + 0x12);
@@ -3343,7 +3343,7 @@ void func_8260D820(u8 *arg0, s32 arg1) {
             {
                 for (j = 0; j < base->labelCounts[i]; j++) {
                     elem = base->labels[i][j];
-                    func_8004D19C(xpos, y - clipped + 0x67, elem, 0, 0);
+                    Texture_Draw(xpos, y - clipped + 0x67, elem, 0, 0);
                     xpos += elem->width;
                 }
             }
@@ -3355,8 +3355,8 @@ void func_8260D820(u8 *arg0, s32 arg1) {
 /* mkdraft:func_8260D820 end */
 
 /* mkdraft:func_8260DB98 begin */
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 
 
@@ -3376,11 +3376,11 @@ void func_8260DB98(u8 *arg0, s32 arg1) {
     sub = &((BattlePrepPanel *)arg0)->u.d6;
     if (sub->unk_0C != -1) {
         if (*(s16 *)(arg0 + 2) == sub->unk_0C) {
-            tex = func_8004C990(0x61, 0);
+            tex = ResourceManager_GetTexture(0x61, 0);
             env = (Color_RGBA8 *)&D_82615720;
             prim = (Color_RGBA8 *)&D_82615724;
         } else {
-            tex = func_8004C990(0x61, 1);
+            tex = ResourceManager_GetTexture(0x61, 1);
             env = (Color_RGBA8 *)&D_82615728;
             prim = (Color_RGBA8 *)&D_8261572C;
         }
@@ -3403,15 +3403,15 @@ void func_8260DB98(u8 *arg0, s32 arg1) {
             tbl = D_82615730;
             yoff = 0x11;
         }
-        func_8004D19C(tbl[*(s16 *)(arg0 + 2)] + x, y + yoff, tex, 0, 0);
+        Texture_Draw(tbl[*(s16 *)(arg0 + 2)] + x, y + yoff, tex, 0, 0);
     }
 }
 /* mkdraft:func_8260DB98 end */
 
 
 
-// PORT: func_8004D19C is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_8260DD84(u8 *arg0, s32 arg1) {
     u8 *tex;
     s32 i;
@@ -3423,7 +3423,7 @@ void func_8260DD84(u8 *arg0, s32 arg1) {
     BattlePrepPanelData6 *sub;
     s32 flag;
 
-    tex = (u8 *)func_8004C990(103, 0);
+    tex = (u8 *)ResourceManager_GetTexture(103, 0);
     flag = 0;
     x = *(s16 *)(arg0 + 0x14) + *(s16 *)(arg0 + 0x10);
     y = *(s16 *)(arg0 + 0x16) + *(s16 *)(arg0 + 0x12);
@@ -3444,13 +3444,13 @@ void func_8260DD84(u8 *arg0, s32 arg1) {
             gDPPipeSync(D_800D0510++);
             gDPSetEnvColor(D_800D0510++, prim.r, prim.g, prim.b, entry->unk_04);
             gDPSetPrimColor(D_800D0510++, 0, 0, env.r, env.g, env.b, 255);
-            func_8004D19C(x + entry->unk_08, y + entry->unk_0A, tex, 1, 0);
+            Texture_Draw(x + entry->unk_08, y + entry->unk_0A, tex, 1, 0);
         }
     }
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, prim.r, prim.g, prim.b, sub->unk_1E);
     gDPSetPrimColor(D_800D0510++, 0, 0, env.r, env.g, env.b, 255);
-    func_8004D19C(x + 74, y + 144, tex, 1, 0);
+    Texture_Draw(x + 74, y + 144, tex, 1, 0);
 }
 
 /* mkdraft:func_8260E03C begin */
@@ -3501,12 +3501,12 @@ void func_8260E140(u8 *arg0, s32 arg1) {
     Ui_DrawAnimatedTextureMarker((s16)(x + 0x3C), (s16)(y + D_8261A490.unk_1E * 0x1F + 0xBC));
 }
 
-extern void func_800498C4(void);
-extern void func_800499EC(void);
-void func_8004972C(s32 a0, s32 a1, s32 a2, s32 a3);
-void func_800496A4(s32 a0, s32 a1);
-void func_8004989C(s32 arg0);
-extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: as defined in src/47580.c
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
+void Font_SetEnvColor(s32 a0, s32 a1, s32 a2, s32 a3);
+void Font_SetActive(s32 a0, s32 a1);
+void Font_SetLineHeight(s32 arg0);
+extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: as defined in src/47580.c
 void func_8260E1B4(void *arg0, s32 arg1, s32 *arg2, s32 *arg3, s32 arg4) {
     s16 sp26;
     s16 sp24;
@@ -3515,28 +3515,28 @@ void func_8260E1B4(void *arg0, s32 arg1, s32 *arg2, s32 *arg3, s32 arg4) {
 
     sp24 = *(s16 *)((u8 *)arg0 + 0x14) + *(s16 *)((u8 *)arg0 + 0x10);
     sp26 = *(s16 *)((u8 *)arg0 + 0x16) + *(s16 *)((u8 *)arg0 + 0x12);
-    func_800498C4();
-    func_8004972C(0xFF, 0xFF, 0xFF, arg4);
-    func_800496A4(4, 0);
-    func_8004989C(0x10);
+    Font_ResetDrawState();
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, arg4);
+    Font_SetActive(4, 0);
+    Font_SetLineHeight(0x10);
     if (arg2 != NULL) {
         idx = *(s16 *)((u8 *)arg0 + 2) * 2;
-        func_800495BC(D_82615738[idx / 2] + sp24, D_8261573C[idx / 2] + sp26, arg2);
+        Font_Printf(D_82615738[idx / 2] + sp24, D_8261573C[idx / 2] + sp26, arg2);
     }
-    func_800496A4(8, 0);
+    Font_SetActive(8, 0);
     if (arg3 != NULL) {
         idx2 = *(s16 *)((u8 *)arg0 + 2) * 2;
-        func_800495BC(D_82615738[idx2 / 2] + sp24, D_82615740[idx2 / 2] + sp26, arg3);
+        Font_Printf(D_82615738[idx2 / 2] + sp24, D_82615740[idx2 / 2] + sp26, arg3);
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
-extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: as defined in src/47580.c
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_8004972C(s32 a0, s32 a1, s32 a2, s32 a3);
-extern void func_8004989C(s32 arg0);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: as defined in src/47580.c
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_SetEnvColor(s32 a0, s32 a1, s32 a2, s32 a3);
+extern void Font_SetLineHeight(s32 arg0);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 void func_8260E2C4(void *arg0, s32 arg1) {
     s16 pad2;
     s16 pad1;
@@ -3549,24 +3549,24 @@ void func_8260E2C4(void *arg0, s32 arg1) {
     if (*(s16 *)((u8 *)arg0 + 0x2A) == *(s16 *)((u8 *)arg0 + 0x24)) {
         base = &((BattlePrepPanel *)arg0)->u.d5;
         if (*(s16 *)((u8 *)arg0 + 0x2E) == *(s16 *)((u8 *)arg0 + 0x26) && base->alpha > 0) {
-            func_800498C4();
-            func_8004972C(0xFF, 0xFF, 0xFF, base->alpha);
-            func_800496A4(8, 0);
-            func_8004989C(0x14);
+            Font_ResetDrawState();
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, base->alpha);
+            Font_SetActive(8, 0);
+            Font_SetLineHeight(0x14);
             if ((s32 *)base->text != NULL) {
-                func_800495BC(sp20 + base->x, sp22 + base->y, (s32 *)base->text);
+                Font_Printf(sp20 + base->x, sp22 + base->y, (s32 *)base->text);
             }
-            func_800499EC();
+            Font_EndDraw();
         }
     }
 }
 
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_8004972C(s32 a0, s32 a1, s32 a2, s32 a3);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_SetEnvColor(s32 a0, s32 a1, s32 a2, s32 a3);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 void func_8260E398(void *arg0, s32 arg1) {
     s16 y;
     s16 x;
@@ -3576,13 +3576,13 @@ void func_8260E398(void *arg0, s32 arg1) {
     u8 *entry;
     x = (*((s16 *) (((u8 *) arg0) + 0x14))) + (*((s16 *) (((u8 *) arg0) + 0x10)));
     y = (*((s16 *) (((u8 *) arg0) + 0x16))) + (*((s16 *) (((u8 *) arg0) + 0x12)));
-    func_800498C4();
-    do { func_800496A4(8, 0); index = 0; offset = x + 0x4B; do { table_index = ((*((s16 *) (((u8 *) arg0) + 2))) * 4) + index; entry = D_82615744 + (table_index * 3); func_8004972C(entry[0], entry[1], entry[2], 0xFF); func_800495F8(offset, y + 0x9E, 1, func_8004C874(0x12, table_index)); index++; offset += 0x87; } while (index != 4); } while (0);
-    func_800499EC();
+    Font_ResetDrawState();
+    do { Font_SetActive(8, 0); index = 0; offset = x + 0x4B; do { table_index = ((*((s16 *) (((u8 *) arg0) + 2))) * 4) + index; entry = D_82615744 + (table_index * 3); Font_SetEnvColor(entry[0], entry[1], entry[2], 0xFF); Font_PrintfAligned(offset, y + 0x9E, 1, Text_GetString(0x12, table_index)); index++; offset += 0x87; } while (index != 4); } while (0);
+    Font_EndDraw();
 }
 
 extern void func_8004C594(s32, s32);
-extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
+extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
 void func_8260E4A8(void *arg0, s32 arg1) {
     s16 x;
     s16 y;
@@ -3593,27 +3593,27 @@ void func_8260E4A8(void *arg0, s32 arg1) {
 
     x = *(s16 *)((u8 *)arg0 + 0x14) + *(s16 *)((u8 *)arg0 + 0x10);
     y = *(s16 *)((u8 *)arg0 + 0x16) + *(s16 *)((u8 *)arg0 + 0x12);
-    func_800498C4();
-    func_800496A4(8, 0);
-    func_8004972C(255, 255, 255, 255);
-    func_800495F8(x + 150, y + 13, 1, func_8004C874(18, 8));
+    Font_ResetDrawState();
+    Font_SetActive(8, 0);
+    Font_SetEnvColor(255, 255, 255, 255);
+    Font_PrintfAligned(x + 150, y + 13, 1, Text_GetString(18, 8));
     sub = (s16 *)((u8 *)arg0 + 0x30);
     for (i = 0; i < 2; i++) {
         if (sub[i * 2 + 2] == -1) {
-            text = func_8004C874(18, 11);
+            text = Text_GetString(18, 11);
         } else if (sub[i] == 1) {
             func_8004C594(1, sub[i * 2 + 2] + 1);
-            text = func_8004C8A0(buf, 0x80, 18, 9);
+            text = Text_FormatString(buf, 0x80, 18, 9);
         } else {
             func_8004C594(1, sub[i * 2 + 2] + 1);
             func_8004C594(2, sub[i * 2 + 3] + 1);
-            text = func_8004C8A0(buf, 0x80, 18, 10);
+            text = Text_FormatString(buf, 0x80, 18, 10);
         }
-        func_800495F8(x + 53, y + 63 + i * 71, 0, text);
+        Font_PrintfAligned(x + 53, y + 63 + i * 71, 0, text);
         func_8004C594(2, sub[i + 6]);
-        func_800495F8(x + 252, y + 63 + i * 71, 2, func_8004C8A0(buf, 0x80, 18, 12));
+        Font_PrintfAligned(x + 252, y + 63 + i * 71, 2, Text_FormatString(buf, 0x80, 18, 12));
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
 void func_8260E684(void *arg0, s32 arg1) {
@@ -3665,14 +3665,14 @@ void func_8260E684(void *arg0, s32 arg1) {
         info_y=100;
         break;
     case 1:
-        heading = func_8004C874(18,16);
+        heading = Text_GetString(18,16);
         offset_x = 100;
         offset_y = 50;
         info_x=291;
         info_y=100;
         break;
     case 4:
-        heading = func_8004C874(18,16);
+        heading = Text_GetString(18,16);
         offset_x = 100;
         offset_y = 50;
         break;
@@ -3689,13 +3689,13 @@ void func_8260E684(void *arg0, s32 arg1) {
         offset_y = 9;
         break;
     }
-    func_800498C4();
-    func_800496A4(8,0);
+    Font_ResetDrawState();
+    Font_SetActive(8,0);
     if (heading != 0) {
-        func_8004972C(128,128,128,128);
-        func_800495F8(*(s16 *)((u8 *)arg0+36)/2 + coords[0] + 2,coords[1]+14,1,heading);
-        func_8004972C(255,255,255,255);
-        func_800495F8(*(s16 *)((u8 *)arg0+36)/2 + coords[0],coords[1]+12,1,heading);
+        Font_SetEnvColor(128,128,128,128);
+        Font_PrintfAligned(*(s16 *)((u8 *)arg0+36)/2 + coords[0] + 2,coords[1]+14,1,heading);
+        Font_SetEnvColor(255,255,255,255);
+        Font_PrintfAligned(*(s16 *)((u8 *)arg0+36)/2 + coords[0],coords[1]+12,1,heading);
     }
     i=0;
     if (config[2] > 0) {
@@ -3705,16 +3705,16 @@ void func_8260E684(void *arg0, s32 arg1) {
         shadow_y=draw_y+2;
         entry=entries;
         do {
-        func_8004972C(128,128,128,128);
-        text = func_8004C874(18,*(s16 *)(entry+4));
+        Font_SetEnvColor(128,128,128,128);
+        text = Text_GetString(18,*(s16 *)(entry+4));
         label_x = shadow_x;
         label_y = shadow_y;
-        func_800495F8(label_x,label_y,0,text);
-        if (i==config[1]) func_8004972C(255,255,0,255);
-        else if (*(s16 *)entry != 0) func_8004972C(255,255,255,255);
-        else func_8004972C(128,128,128,255);
-        text = func_8004C874(18,*(s16 *)(entry+4));
-        func_800495F8(draw_x,draw_y,0,text);
+        Font_PrintfAligned(label_x,label_y,0,text);
+        if (i==config[1]) Font_SetEnvColor(255,255,0,255);
+        else if (*(s16 *)entry != 0) Font_SetEnvColor(255,255,255,255);
+        else Font_SetEnvColor(128,128,128,255);
+        text = Text_GetString(18,*(s16 *)(entry+4));
+        Font_PrintfAligned(draw_x,draw_y,0,text);
             entry += 12;
             draw_y += 25;
             shadow_y += 25;
@@ -3724,17 +3724,17 @@ void func_8260E684(void *arg0, s32 arg1) {
     if (config[3] != 0) {
         info = D_8261A490.context->state;
         func_8004C594(2,*(s16 *)(info+140));
-        info_text=func_8004C8A0(buffer,128,18,19);
+        info_text=Text_FormatString(buffer,128,18,19);
         if (info_text != 0) {
-            func_8004972C(128,128,128,128);
+            Font_SetEnvColor(128,128,128,128);
             info_draw_x=coords[0]+info_x;
             info_draw_y=coords[1]+info_y;
-            func_800495F8(info_draw_x+2,info_draw_y+2,2,info_text);
-            func_8004972C(255,255,255,255);
-            func_800495F8(info_draw_x,info_draw_y,2,info_text);
+            Font_PrintfAligned(info_draw_x+2,info_draw_y+2,2,info_text);
+            Font_SetEnvColor(255,255,255,255);
+            Font_PrintfAligned(info_draw_x,info_draw_y,2,info_text);
         }
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 void func_8260EA60(void *arg0, s32 arg1) {
     s32 frame_pad[3]; // FAKE: keeps half_width in the retail frame slot.
@@ -3752,7 +3752,7 @@ void func_8260EA60(void *arg0, s32 arg1) {
     state = D_8261A490.context->state;
     half_width = *(s16 *)((u8 *)arg0 + 0x24) / 2;
     offset = 0;
-    asset = (u16 *)func_8004C990(284, 0);
+    asset = (u16 *)ResourceManager_GetTexture(284, 0);
     coords[2] = *(s16 *)((u8 *)arg0 + 0x14) + *(s16 *)((u8 *)arg0 + 0x10);
     coords[3] = *(s16 *)((u8 *)arg0 + 0x16) + *(s16 *)((u8 *)arg0 + 0x12);
     if (*(s8 *)(state + 15)) {
@@ -3761,10 +3761,10 @@ void func_8260EA60(void *arg0, s32 arg1) {
     func_82614F40((u16 *)&coords[1], (u16 *)&coords[0], *(u16 *)(state + 8), *(s16 *)(state + 10));
     text = (char *)Port_GlcCup_NameText(*(u16 *)(state + 8), *(s16 *)(state + 10)); // PORT: the cup's name
     if (text == NULL) {
-        text = (char *)func_8004C874(coords[1], coords[0]);
+        text = (char *)Text_GetString(coords[1], coords[0]);
     }
     if (text && *(s8 *)(state + 15)) {
-        width = func_80049148(8, 0, text);
+        width = Font_MeasureTextExtent(8, 0, text);
         // FAKE: post-increment the local packet pointer to retain the retail register allocation and frame size.
         packet = D_800D0510;
         D_800D0510 = packet + 1;
@@ -3772,7 +3772,7 @@ void func_8260EA60(void *arg0, s32 arg1) {
         packet = D_800D0510;
         D_800D0510 = packet + 1;
         gDPSetRenderMode(packet++, 0x0F0A7008, 0);
-        func_8004D19C(coords[2] + half_width + offset - width / 2 - asset[0] - 4,
+        Texture_Draw(coords[2] + half_width + offset - width / 2 - asset[0] - 4,
                       coords[3] + 18, asset, 0, 0);
     }
     {
@@ -3782,38 +3782,38 @@ void func_8260EA60(void *arg0, s32 arg1) {
         register s32 shadow_coord;
 
         center = coords[2] + half_width;
-        func_800498C4();
-        func_800496A4(8, 0);
+        Font_ResetDrawState();
+        Font_SetActive(8, 0);
         if (text) {
             // FAKE: keeping the assignments together preserves the retail delay-slot store.
             text_coord = center + offset; shadow_coord = coords[3] + 20;
-            func_8004972C(128, 128, 128, 128);
-            func_800495F8(center + offset + 2, shadow_coord + 2, 1, text);
-            func_8004972C(255, 255, 255, 255);
-            func_800495F8(text_coord, shadow_coord, 1, text);
+            Font_SetEnvColor(128, 128, 128, 128);
+            Font_PrintfAligned(center + offset + 2, shadow_coord + 2, 1, text);
+            Font_SetEnvColor(255, 255, 255, 255);
+            Font_PrintfAligned(text_coord, shadow_coord, 1, text);
         }
         shadow_coord = center + 2;
         _bzero(buffer, 128);
         func_826150A4((s8 *)buffer, 128, *(u16 *)(state + 8), *(s16 *)(state + 10),
                       *(s16 *)(state + 136), D_8261A490.context->rowCount);
         arg0 = buffer; // FAKE: reuses a variable for the buffer pointer to preserve the frame size.
-        func_8004972C(128, 128, 128, 128);
+        Font_SetEnvColor(128, 128, 128, 128);
         text_coord = coords[3] + 48;
-        func_800495F8(shadow_coord, text_coord + 2, 1, arg0);
-        func_8004972C(255, 255, 255, 255);
-        func_800495F8(center, text_coord, 1, arg0);
-        func_800499EC();
+        Font_PrintfAligned(shadow_coord, text_coord + 2, 1, arg0);
+        Font_SetEnvColor(255, 255, 255, 255);
+        Font_PrintfAligned(center, text_coord, 1, arg0);
+        Font_EndDraw();
     }
 }
 /* mkdraft:func_8260ED40 begin */
-extern s32 func_8006CEE8(u16);
-extern s32 func_8006CF70(s16);
-void func_8006D068(void *, s32, u16, s32, s32, s32);
+extern s32 BattleSetup_GetModeNameTextId(u16);
+extern s32 BattleSetup_GetRoomNameTextId(s16);
+void BattleSetup_FormatSuspendLabel(void *, s32, u16, s32, s32, s32);
 
 // Draw the panel anchored at (arg0->0x14 + arg0->0x10, arg0->0x16 + arg0->0x12) from the
 // sub-block at D_8261A490.context + 0x900: three fixed labels (string ids 0x33/0x34/0x37 of group
 // 0x12), a two-row list (0x35/0x36 via D_8261552C, highlighted row D_8261A490.unk_1E), the block's
-// two status strings, and the 0x80-byte text built by func_8006D068.
+// two status strings, and the 0x80-byte text built by BattleSetup_FormatSuspendLabel.
 
 void func_8260ED40(void *arg0, s32 arg1) {
     // FAKE: arg0's block holds s16 coordinate pairs. Reading the pair at 0x24 through this
@@ -3838,43 +3838,43 @@ void func_8260ED40(void *arg0, s32 arg1) {
     spD2 = *(s16 *)((u8 *)arg0 + 0x16) + *(s16 *)((u8 *)arg0 + 0x12);
     if (*((u8 *)spD4 + 4) != 0) {
         gSPDisplayList(D_800D0510++, D_80094E38);
-        func_8004D19C(spD0 + 0x43, spD2 + 0x28, func_8004C990(0x11D, 0), 0, 0);
+        Texture_Draw(spD0 + 0x43, spD2 + 0x28, ResourceManager_GetTexture(0x11D, 0), 0, 0);
     }
-    func_800498C4();
-    func_800496A4(8, 0);
-    func_800496A4(8, 0);
-    func_8004989C(0x18);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800495F8(spD0 + 0x36, spD2 + 0xA, 0, func_8004C874(0x12, 0x33));
-    func_800495F8(spD0 + 0x36, spD2 + 0x92, 0, func_8004C874(0x12, 0x34));
-    func_800495F8(spD0 + ((struct UnkArg0 *)arg0)->unk_24.x / 2, spD2 + 0x105, 1,
-                  func_8004C874(0x12, 0x37));
+    Font_ResetDrawState();
+    Font_SetActive(8, 0);
+    Font_SetActive(8, 0);
+    Font_SetLineHeight(0x18);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_PrintfAligned(spD0 + 0x36, spD2 + 0xA, 0, Text_GetString(0x12, 0x33));
+    Font_PrintfAligned(spD0 + 0x36, spD2 + 0x92, 0, Text_GetString(0x12, 0x34));
+    Font_PrintfAligned(spD0 + ((struct UnkArg0 *)arg0)->unk_24.x / 2, spD2 + 0x105, 1,
+                  Text_GetString(0x12, 0x37));
     sp38 = spD0 + 0x66;
     for (arg1 = 0; arg1 != 2; arg1++) {
         if (arg1 == D_8261A490.unk_1E) {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        func_800495F8(sp38, spD2 + 0xBC + arg1 * 0x1F, 0,
-                      func_8004C874(0x12, *(&D_8261552C + arg1)));
+        Font_PrintfAligned(sp38, spD2 + 0xBC + arg1 * 0x1F, 0,
+                      Text_GetString(0x12, *(&D_8261552C + arg1)));
     }
-    func_8004972C(0xD2, 0, 0, 0xFF);
-    func_800495F8(spD0 + 0x5C, spD2 + 0x2A, 0,
-                  func_8004C874(0x12, func_8006CEE8(*(u16 *)((u8 *)spD4 + 0))));
-    func_800495F8(spD0 + 0x5C, spD2 + 0x40, 0,
-                  func_8004C874(0x12, func_8006CF70(*(s16 *)((u8 *)spD4 + 2))));
+    Font_SetEnvColor(0xD2, 0, 0, 0xFF);
+    Font_PrintfAligned(spD0 + 0x5C, spD2 + 0x2A, 0,
+                  Text_GetString(0x12, BattleSetup_GetModeNameTextId(*(u16 *)((u8 *)spD4 + 0))));
+    Font_PrintfAligned(spD0 + 0x5C, spD2 + 0x40, 0,
+                  Text_GetString(0x12, BattleSetup_GetRoomNameTextId(*(s16 *)((u8 *)spD4 + 2))));
     bufp = buf;
-    func_8006D068(bufp, 0x80, *(u16 *)((u8 *)spD4 + 0), *(s16 *)((u8 *)spD4 + 2),
+    BattleSetup_FormatSuspendLabel(bufp, 0x80, *(u16 *)((u8 *)spD4 + 0), *(s16 *)((u8 *)spD4 + 2),
                   *(u8 *)((u8 *)spD4 + 5), *(u8 *)((u8 *)spD4 + 7));
-    func_800495F8(spD0 + 0x5C, spD2 + 0x56, 0, (const char *)bufp);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_PrintfAligned(spD0 + 0x5C, spD2 + 0x56, 0, (const char *)bufp);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     if (!(*(u16 *)((u8 *)spD4 + 0) & 0xFF00)) {
         func_8004C594(1, *(u8 *)((u8 *)spD4 + 6));
-        func_8004C8A0(bufp, 0x80, 0x12, 0x32);
-        func_800495F8(spD0 + 0x139, spD2 + 0x6C, 2, (const char *)bufp);
+        Text_FormatString(bufp, 0x80, 0x12, 0x32);
+        Font_PrintfAligned(spD0 + 0x139, spD2 + 0x6C, 2, (const char *)bufp);
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 /* mkdraft:func_8260ED40 end */
 
@@ -3909,7 +3909,7 @@ void func_8260F084(void *arg0, s32 arg1) {
 void func_8260F0DC(u8 *arg0) {
     *(s16 *)(arg0 + 0) = 1;
     *(s16 *)(arg0 + 4) = 0;
-    func_800226C0(0x78);
+    Audio_PlayCue(0x78);
 }
 
 void func_8260F108(unk_func_8260F108 *state) {
@@ -3972,7 +3972,7 @@ void func_8260F108(unk_func_8260F108 *state) {
                     state->timer = 0;
                     state->speed = 0;
                     state->stopped = 1;
-                    func_800226C0(121);
+                    Audio_PlayCue(121);
                 }
             }
             break;
@@ -3991,11 +3991,11 @@ void func_8260F108(unk_func_8260F108 *state) {
         state->phase += state->speed;
         if (state->phase >= 655360) {
             state->phase -= 655360;
-            if (state->stopped == 0) func_800226C0(120);
+            if (state->stopped == 0) Audio_PlayCue(120);
         }
     }
 }
-extern u8* func_8004E0F0(u8* destination, s32 id, s32 index);// PORT: as defined in game/src/4CC20.c
+extern u8* ResourceManager_LoadTrainerImage(u8* destination, s32 id, s32 index);// PORT: as defined in game/src/4CC20.c
 // Loads row arg1's trainer image; in this mode the context's 0x58 pairs hold
 // (image id, index) per row.
 u8 *func_8260F49C(BattlePrepContext *arg0, s32 arg1) {
@@ -4005,12 +4005,12 @@ u8 *func_8260F49C(BattlePrepContext *arg0, s32 arg1) {
     value = arg0->textSizes[arg1].width;
     result = NULL;
     if (value != -1) {
-        result = func_8004E0F0(NULL, value, arg0->textSizes[arg1].height);
+        result = ResourceManager_LoadTrainerImage(NULL, value, arg0->textSizes[arg1].height);
     }
     return result;
 }
 
-// Icon-slot callback (func_80043BD4): draws the backdrop texture over the slot's image.
+// Icon-slot callback (PokeIcon_SetSlotBackdropCallback): draws the backdrop texture over the slot's image.
 void func_8260F4E4(PokeIconSlot44300 *arg0) {
     s32 width;
     s32 height;
@@ -4020,7 +4020,7 @@ void func_8260F4E4(PokeIconSlot44300 *arg0) {
 
     width = arg0->image->width;
     height = arg0->image->height;
-    tex = (u8 *)func_8004C990(104, 0);
+    tex = (u8 *)ResourceManager_GetTexture(104, 0);
     if (tex != NULL) {
         scale = (f32)height / (f32)(u32)*(u16 *)tex;
         if (scale > 0.0f) {
@@ -4028,15 +4028,15 @@ void func_8260F4E4(PokeIconSlot44300 *arg0) {
             gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
             gDPSetEnvColor(D_800D0510++, 155, 155, 255, 255);
             gDPSetPrimColor(D_800D0510++, 0, 0, 0, 0, 0, 255);
-            func_8004D1FC(tex);
+            Texture_LoadBlock(tex);
             gSPTextureRectangleFlip(D_800D0510++, 0, 0, (width - 1) << 2, (height - 1) << 2, 0, 0, 0, (s32)(((step = 1024.0f / scale) > 0.0f ? 0.5f : -0.5f) + step), 1024);
         }
     }
 }
 
-extern s32 func_8006456C(s32);
+extern s32 Pokemon_IsShinyDvs(s32);
 extern u16 Pokemon_GetDisplaySpecies(void *);
-extern s32 func_8003F970(s32, u16);
+extern s32 Pokemon_GetSmeargleVariant(s32, u16);
 s32 func_8260F6C8(void *arg0, u8 **arg1, s32 arg2) {
     struct ResultSlot {
         s32 value;
@@ -4053,17 +4053,17 @@ s32 func_8260F6C8(void *arg0, u8 **arg1, s32 arg2) {
     void *entry;
 
     result.value = -1;
-    temp_s5 = func_8006456C(*(u16 *)((u8 *)arg0 + 0x16));
+    temp_s5 = Pokemon_IsShinyDvs(*(u16 *)((u8 *)arg0 + 0x16));
     temp_s6 = Pokemon_GetDisplaySpecies(arg0);
-    temp_s7 = func_8003F970(*(u8 *)arg0, *(u16 *)((u8 *)arg0 + 0x16));
+    temp_s7 = Pokemon_GetSmeargleVariant(*(u8 *)arg0, *(u16 *)((u8 *)arg0 + 0x16));
     i = 0;
     if (arg2 > 0) {
         ptr = arg1;
 loop_2:
         entry = *ptr;
-        temp_s2 = func_8006456C(*(u16 *)((u8 *)entry + 0x16));
+        temp_s2 = Pokemon_IsShinyDvs(*(u16 *)((u8 *)entry + 0x16));
         temp_s3 = Pokemon_GetDisplaySpecies(entry);
-        temp_v0 = func_8003F970(*(u8 *)entry, *(u16 *)((u8 *)entry + 0x16));
+        temp_v0 = Pokemon_GetSmeargleVariant(*(u8 *)entry, *(u16 *)((u8 *)entry + 0x16));
         if ((temp_s6 == temp_s3) && (temp_s5 == temp_s2) && (temp_s7 == temp_v0)) {
             result.value = i;
         } else {
@@ -4114,37 +4114,37 @@ s32 func_8260F7FC(BattlePrepContext *arg0) {
     B = arg0->state;
     ok = 1;
     flags = 0;
-    if (func_8004C8C0(0x51)) {
+    if (ResourceManager_LoadTextureFile(0x51)) {
         flags = 1;
     }
-    if (func_8004C8C0(0x52)) {
+    if (ResourceManager_LoadTextureFile(0x52)) {
         flags |= 2;
     }
-    if (func_8004C8C0(0x53)) {
+    if (ResourceManager_LoadTextureFile(0x53)) {
         flags |= 4;
     }
     if (func_826047C4(*(u16 *)(B + 8), *(s16 *)(B + 0xA))) {
         flags |= 8;
     }
-    if (func_8004C8C0(0x65)) {
+    if (ResourceManager_LoadTextureFile(0x65)) {
         flags |= 0x10;
     }
-    if (func_8004C8C0(0x66)) {
+    if (ResourceManager_LoadTextureFile(0x66)) {
         flags |= 0x20;
     }
     if (func_826046D0(*(u16 *)(B + 8), *(s16 *)(B + 0xA))) {
         flags |= 0x40;
     }
-    if (func_8004C8C0(0x6D)) {
+    if (ResourceManager_LoadTextureFile(0x6D)) {
         flags |= 0x80;
     }
     flags++; // FAKE
     flags--; // FAKE
-    if (func_8004C8C0(0x68)) {
+    if (ResourceManager_LoadTextureFile(0x68)) {
         // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
     }
     if (flags == 0) {} // FAKE
-    func_8004C8C0(0x71);
+    ResourceManager_LoadTextureFile(0x71);
     for (i = 0; i != 2; i++) {
         s8 a1 = *(s8 *)(B + i + 0x74);
         s8 a2 = *(s8 *)(B + i + 0x78);
@@ -4152,16 +4152,16 @@ s32 func_8260F7FC(BattlePrepContext *arg0) {
             RecordSelectionPartyDescriptor *rec = &arg0->descs[i];
 
             if (rec->count >= 2) {
-                if ((st->trainerImages[i] = func_8004E0F0(0, 0x41, 0)) == 0) {
+                if ((st->trainerImages[i] = ResourceManager_LoadTrainerImage(0, 0x41, 0)) == 0) {
                     ok = 0;
                 }
             } else {
-                if ((st->trainerImages[i] = func_8004E0F0(0, 0x40, rec->unk_06[0] != 0 ? 0 : 1)) == 0) {
+                if ((st->trainerImages[i] = ResourceManager_LoadTrainerImage(0, 0x40, rec->unk_06[0] != 0 ? 0 : 1)) == 0) {
                     ok = 0;
                 }
             }
         } else {
-            if ((st->trainerImages[i] = func_8004E0F0(0, a1, a2)) == 0) {
+            if ((st->trainerImages[i] = ResourceManager_LoadTrainerImage(0, a1, a2)) == 0) {
                 ok = 0;
             }
         }
@@ -4180,9 +4180,9 @@ s32 func_8260F7FC(BattlePrepContext *arg0) {
             if (v != -1) {
                 st->iconSlots[i] = v;
             } else {
-                func_80043A30(D_8261A490.context->iconList, i, p);
-                func_8004418C(D_8261A490.context->iconList, i, arg0->unk_08, *p);
-                func_80043BD4(D_8261A490.context->iconList, i, func_8260F4E4);
+                PokeIcon_SetSlotPokemon(D_8261A490.context->iconList, i, p);
+                PokeIcon_SetSlotPose(D_8261A490.context->iconList, i, arg0->unk_08, *p);
+                PokeIcon_SetSlotBackdropCallback(D_8261A490.context->iconList, i, func_8260F4E4);
             }
         }
     }
@@ -4341,61 +4341,61 @@ s32 func_826101B4(BattlePrepContext *arg0) {
     st = &D_8261A490;
     B = arg0->state;
     flags = 0;
-    if (func_8004C8C0(0x51)) {
+    if (ResourceManager_LoadTextureFile(0x51)) {
         flags = 1;
     }
-    if (func_8004C8C0(0x52)) {
+    if (ResourceManager_LoadTextureFile(0x52)) {
         flags |= 0x2;
     }
-    if (func_8004C8C0(0x53)) {
+    if (ResourceManager_LoadTextureFile(0x53)) {
         flags |= 0x4;
     }
-    if (func_8004C8C0(0x6D)) {
+    if (ResourceManager_LoadTextureFile(0x6D)) {
         flags |= 0x8;
     }
-    if (func_8004C8C0(0x61)) {
+    if (ResourceManager_LoadTextureFile(0x61)) {
         flags |= 0x10;
     }
-    if (func_8004C8C0(0x5F)) {
+    if (ResourceManager_LoadTextureFile(0x5F)) {
         flags |= 0x20;
     }
-    if (func_8004C8C0(0x67)) {
+    if (ResourceManager_LoadTextureFile(0x67)) {
         flags |= 0x40;
     }
-    if (func_8004C8C0(0x55)) {
+    if (ResourceManager_LoadTextureFile(0x55)) {
         flags |= 0x80;
     }
-    if (func_8004C8C0(0x54)) {
+    if (ResourceManager_LoadTextureFile(0x54)) {
         flags |= 0x100;
     }
-    if (func_8004C8C0(0x56)) {
+    if (ResourceManager_LoadTextureFile(0x56)) {
         flags |= 0x200;
     }
-    if (func_8004C8C0(0x58)) {
+    if (ResourceManager_LoadTextureFile(0x58)) {
         flags |= 0x400;
     }
-    if (func_8004C8C0(0x79)) {
+    if (ResourceManager_LoadTextureFile(0x79)) {
         flags |= 0x800;
     }
-    if (func_8004C8C0(0x68)) {
+    if (ResourceManager_LoadTextureFile(0x68)) {
         flags |= 0x1000;
     }
-    if (func_8004C8C0(0x11C)) {
+    if (ResourceManager_LoadTextureFile(0x11C)) {
         flags |= 0x2000;
     }
-    if (func_8004C8C0(0x66)) {
+    if (ResourceManager_LoadTextureFile(0x66)) {
         flags |= 0x4000;
     }
     if (func_826046D0(*(u16 *)(B + 8), *(s16 *)(B + 0xA))) {
         flags |= 0x8000;
     }
-    if (func_8004C8C0(0x59)) {
+    if (ResourceManager_LoadTextureFile(0x59)) {
         flags |= 0x10000;
     }
-    if (func_8004C8C0(0x71)) {
+    if (ResourceManager_LoadTextureFile(0x71)) {
         flags |= 0x20000;
     }
-    if (func_8004C8C0(0x11D)) {
+    if (ResourceManager_LoadTextureFile(0x11D)) {
         flags |= 0x40000;
     }
 
@@ -4407,17 +4407,17 @@ s32 func_826101B4(BattlePrepContext *arg0) {
             RecordSelectionPartyDescriptor *rec = &arg0->descs[i];
 
             if (rec->count >= 2) {
-                if ((st->trainerImages[i] = func_8004E0F0(0, 0x41, 0)) == 0) {
+                if ((st->trainerImages[i] = ResourceManager_LoadTrainerImage(0, 0x41, 0)) == 0) {
                     ok = 0;
                 }
             } else {
                 a2 = rec->unk_06[0] ? 0 : 1;
-                if ((st->trainerImages[i] = func_8004E0F0(0, 0x40, a2)) == 0) {
+                if ((st->trainerImages[i] = ResourceManager_LoadTrainerImage(0, 0x40, a2)) == 0) {
                     ok = 0;
                 }
             }
         } else {
-            if ((st->trainerImages[i] = func_8004E0F0(0, a1, a2)) == 0) {
+            if ((st->trainerImages[i] = ResourceManager_LoadTrainerImage(0, a1, a2)) == 0) {
                 ok = 0;
             }
         }
@@ -4437,9 +4437,9 @@ s32 func_826101B4(BattlePrepContext *arg0) {
             if (v != -1) {
                 st->iconSlots[i] = v;
             } else {
-                func_80043A30(D_8261A490.context->iconList, i, p);
-                func_8004418C(D_8261A490.context->iconList, i, arg0->unk_08, *p);
-                func_80043BD4(D_8261A490.context->iconList, i, func_8260F4E4);
+                PokeIcon_SetSlotPokemon(D_8261A490.context->iconList, i, p);
+                PokeIcon_SetSlotPose(D_8261A490.context->iconList, i, arg0->unk_08, *p);
+                PokeIcon_SetSlotBackdropCallback(D_8261A490.context->iconList, i, func_8260F4E4);
             }
         }
     }
@@ -4462,7 +4462,7 @@ s32 func_826101B4(BattlePrepContext *arg0) {
             *fp &= 0xFFDF;
             *fp |= 0x40;
             *fp &= ~0x100;
-            if (func_826058CC(B[7]) == 0 && func_8006CBA0(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) != 0) {
+            if (func_826058CC(B[7]) == 0 && BattleSetup_IsLastBattleIndex(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) != 0) {
                 *fp &= 0xFFEF;
             } else {
                 *fp |= 0x10;
@@ -4501,7 +4501,7 @@ s32 func_826101B4(BattlePrepContext *arg0) {
                 }
             }
             if (Port_GlcCup_Active() && func_826058CC(B[7]) == 0 &&
-                func_8006CBA0(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) == 0) {
+                BattleSetup_IsLastBattleIndex(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) == 0) {
                 // PORT: the castle's Cup format (glc_cups.c): a win before the cup's last shows the Stadium cups'
                 // board of the cup's eight trainers (state 12), as the cups' flags above; the castle's own trainer
                 // row (state 13) only holds one row of four. The last win keeps the castle's clear banner.
@@ -4516,7 +4516,7 @@ s32 func_826101B4(BattlePrepContext *arg0) {
             *fp |= 0x40;
             if (func_826058CC(B[7]) == 0) {
                 *fp |= 0x100;
-                if (func_8006CBA0(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) != 0) {
+                if (BattleSetup_IsLastBattleIndex(*(s16 *)(B + 0x88), *(s16 *)(B + 0x8A)) != 0) {
                     *fp |= 0x200;
                 }
             }
@@ -4711,15 +4711,15 @@ s32 func_82610E34(BattlePrepUi *arg0)
 
   return found;
 }
-extern s32 func_80001FF0(void);
+extern s32 Display_GetRefreshRate(void);
 // arg0->mode selects the check, timer counts frames, and phase receives the
 // next state (2 or 7) when the check passes.
 void func_82610EE8(BattlePrepUi *arg0) {
     s32 frames;
 
-    // Rounds func_80001FF0() * 0.75 to the nearest integer; the sign test
-    // calls func_80001FF0 a second time.
-    frames = (func_80001FF0() * 0.5f * 1.5f) + ((func_80001FF0() * 0.5f * 1.5f > 0.0f) ? 0.5f : -0.5f);
+    // Rounds Display_GetRefreshRate() * 0.75 to the nearest integer; the sign test
+    // calls Display_GetRefreshRate a second time.
+    frames = (Display_GetRefreshRate() * 0.5f * 1.5f) + ((Display_GetRefreshRate() * 0.5f * 1.5f > 0.0f) ? 0.5f : -0.5f);
     switch (arg0->mode) {
         case 0:
             arg0->timer++;
@@ -4771,7 +4771,7 @@ void func_82610FF8(BattlePrepUi *arg0) {
         for (i = 0; i < arg0->activeCount; i++) {
             func_826078B4(arg0->activePanels[i]);
         }
-        func_800226C0(105);
+        Audio_PlayCue(105);
     }
 }
 
@@ -4815,7 +4815,7 @@ void func_82611184(BattlePrepUi *arg0)
 
 extern s32 D_826153C4;
 extern void func_826078B4(void *);
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 extern void func_82606784(u8*a0,s32 a1,s32 a2,s32 a3);
 // Points the speech line's arrow at the picked card, then waits for A or a timeout.
 void func_826112CC(BattlePrepUi *arg0) {
@@ -4857,7 +4857,7 @@ void func_826112CC(BattlePrepUi *arg0) {
             for (i = 0; i < arg0->activeCount; i++) {
                 func_826078B4(arg0->activePanels[i]);
             }
-            func_800226C0(0x69);
+            Audio_PlayCue(0x69);
         }
         break;
     }
@@ -4869,7 +4869,7 @@ extern s32 D_82615770;
 extern s32 D_82615774;
 extern s32 D_82615778;
 extern void func_826078B4(void *arg0);
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 extern void func_8260675C(u8 *arg0);
 
 // Drives the fade/spawn timer of one arena entry. arg0+0xA is the current alpha,
@@ -4924,7 +4924,7 @@ void func_826114DC(BattlePrepUi *arg0) {
         arg0->unk_0C = 0xFF;
         if (old_alpha == 0xFF) {
             if (arg0->unk_0A < old_alpha) {
-                func_800226C0(0x70);
+                Audio_PlayCue(0x70);
             }
         }
     } else {
@@ -4972,7 +4972,7 @@ void func_826114DC(BattlePrepUi *arg0) {
             entry = arg0->activePanels[i];
             if (entry->h.animState == 2) {
                 func_826078B4(entry);
-                func_800226C0(0x69);
+                Audio_PlayCue(0x69);
             }
         }
     }
@@ -5049,7 +5049,7 @@ void func_826119DC(BattlePrepUi *arg0) {
                         t = d->targetHp[i];
                         o = d->maxHp[i];
                         if (t < o && d->unk_22C[i] == 1) {
-                            func_800226C0(0x71);
+                            Audio_PlayCue(0x71);
                         }
                         d->shownHp[i] = o + (t - o) * sc / D_826153D8;
                     } else {
@@ -5058,7 +5058,7 @@ void func_826119DC(BattlePrepUi *arg0) {
                     }
                     if (d->maxHp[i] != 0 && d->shownHp[i] == 0 && d->unk_25C[i] == 0) {
                         d->unk_25C[i] = 1;
-                        func_800226C0(0x77);
+                        Audio_PlayCue(0x77);
                     }
                 }
             }
@@ -5120,7 +5120,7 @@ void func_82611D44(BattlePrepUi *ui) {
             case 0:
                 q->unk_18 = 1;
                 q->unk_1A = 0;
-                func_800226C0(0x11F);
+                Audio_PlayCue(0x11F);
                 break;
             case 3:
                 go = 1;
@@ -5139,7 +5139,7 @@ void func_82611D44(BattlePrepUi *ui) {
                 p->unk_10 = 1;
                 p->unk_12 = 0;
                 p->unk_14 = 0;
-                func_800226C0(0x74);
+                Audio_PlayCue(0x74);
                 s3 = D_8261578C;
                 break;
             case 1:
@@ -5241,7 +5241,7 @@ void func_82611D44(BattlePrepUi *ui) {
                     func_826078B4(D_8261A490.activePanels[i]);
                 }
             }
-            func_800226C0(0x69);
+            Audio_PlayCue(0x69);
         }
     }
     if (*(s16 *)(a + 2) != 8) {
@@ -5320,7 +5320,7 @@ void func_826123B0(void *arg0) {
         }
         *(s16 *)((u8 *)arg0 + 0x10) = 0xFF;
         if (prev == 0xFF && *(s16 *)((u8 *)arg0 + 0xE) < prev) {
-            func_800226C0(0x76);
+            Audio_PlayCue(0x76);
         }
     } else {
         if (diff == mid) {
@@ -5375,7 +5375,7 @@ void func_826123B0(void *arg0) {
                 } while (i < *(s16 *)((u8 *)arg0 + 0x18));
             }
         }
-        func_800226C0(0x69);
+        Audio_PlayCue(0x69);
     }
     if (*(s16 *)((u8 *)arg0 + 2) != 0xA) {
         func_82602708(D_8261A490.context);
@@ -5384,7 +5384,7 @@ void func_826123B0(void *arg0) {
 /* mkdraft:func_826123B0 end */
 
 extern s32 D_826153C4;
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 extern void func_82606784(u8*a0,s32 a1,s32 a2,s32 a3);
 extern void func_826078B4(void *arg0);
 void func_826127A4(void *arg0) {
@@ -5433,12 +5433,12 @@ void func_826127A4(void *arg0) {
                 for (i = 0; i < *(s16 *)((u8 *)arg0 + 0x18); i++) {
                     func_826078B4(D_8261A490.activePanels[i]);
                 }
-                func_800226C0(105);
+                Audio_PlayCue(105);
             }
             break;
     }
 }
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 extern s32 D_826153D0;
 void func_826129AC(void *arg0) {
     s32 ready;
@@ -5463,7 +5463,7 @@ void func_826129AC(void *arg0) {
                     func_8260675C((u8 *)func_82604C40(7, i, D_8261A490.panels, 0x14));
                 }
                 if (*(s16 *)(state + 0x88) == 7) {
-                    func_80021ED8(96);
+                    Audio_PlayMusic(96);
                 }
                 break;
             case 2:
@@ -5492,7 +5492,7 @@ void func_826129AC(void *arg0) {
                             for (i = 0; i < *(s16 *)((u8 *)arg0 + 0x18); i++) {
                                 func_826078B4(D_8261A490.activePanels[i]);
                             }
-                            func_800226C0(105);
+                            Audio_PlayCue(105);
                         }
                         break;
                 }
@@ -5521,7 +5521,7 @@ void func_82612BD0(void *arg0) {
                 break;
             case 2:
                 if (*(s16 *)((u8 *)arg0 + 6) == 0) {
-                    func_800226C0(108);
+                    Audio_PlayCue(108);
                 }
                 (*(s16 *)((u8 *)arg0 + 6))++;
                 if (*(s16 *)((u8 *)arg0 + 6) >= total) {
@@ -5540,7 +5540,7 @@ void func_82612BD0(void *arg0) {
                     for (i = 0; i < *(s16 *)((u8 *)arg0 + 0x18); i++) {
                         func_826078B4(D_8261A490.activePanels[i]);
                     }
-                    func_800226C0(106);
+                    Audio_PlayCue(106);
                 } else if (D_826157A8 == *(s16 *)((u8 *)arg0 + 6)) {
                     for (i = 0; i < *(s16 *)((u8 *)arg0 + 0x12); i++) {
                         entry = (void *)func_82604C40(1, i, D_8261A490.panels, 0x14);
@@ -5548,7 +5548,7 @@ void func_82612BD0(void *arg0) {
                         if (((BattlePrepPanel *)entry)->u.d1.sel != -1) {
                             ((BattlePrepPanel *)entry)->u.d1.unk_12[((BattlePrepPanel *)entry)->u.d1.sel] = 0;
                             ((BattlePrepPanel *)entry)->u.d1.unk_54[((BattlePrepPanel *)entry)->u.d1.sel] = 1;
-                            func_800226C0(119);
+                            Audio_PlayCue(119);
                         }
                     }
                 }
@@ -5561,11 +5561,11 @@ void func_82612BD0(void *arg0) {
 #include "C180.h"
 
 
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 extern s32 func_82604390(s32);
 extern s32 func_82610D14(void);
-extern s32 func_80054E10(void *);
-extern void func_8006CC18(s32, s32);
+extern s32 Save_SuspendHeaderIsValid(void *);
+extern void BattleSetup_SaveSuspendData(s32, s32);
 
 void func_82612E1C(u8 *arg0) {
     u8 *first;
@@ -5618,14 +5618,14 @@ void func_82612E1C(u8 *arg0) {
                 elem = &menu->unk_08[menu->unk_02];
             }
             if (prev != *(s16 *)(sub + 2)) {
-                func_800226C0(1);
+                Audio_PlayCue(1);
             }
             if (D_80087200->buttonsPressed & 0x8000) {
                 flag = 1;
                 *(s16 *)(arg0 + 6) = 0;
                 D_8261A490.context->result = func_82604390(elem->unk_06);
                 if (D_8261A490.context->result == 7) {
-                    if (func_80054E10(D_8261A490.context->unk_900) == 0) {
+                    if (Save_SuspendHeaderIsValid(D_8261A490.context->unk_900) == 0) {
                         if (elem->unk_02 != 0) {
                             if (*(s16 *)(player + 0x8C) > 0) {
                                 (*(s16 *)(player + 0x8C))--;
@@ -5636,7 +5636,7 @@ void func_82612E1C(u8 *arg0) {
                         } else {
                             ready = 0;
                         }
-                        func_8006CC18(ready, *(s16 *)(player + 0x8C));
+                        BattleSetup_SaveSuspendData(ready, *(s16 *)(player + 0x8C));
                     }
                 } else {
                     if (elem->unk_02 != 0) {
@@ -5645,7 +5645,7 @@ void func_82612E1C(u8 *arg0) {
                         }
                     }
                 }
-                func_800226C0(elem->sound);
+                Audio_PlayCue(elem->sound);
             }
             break;
         }
@@ -5685,7 +5685,7 @@ void func_826131A4(u8 *arg0) {
     }
     if ((*(s16 *)(arg0 + 6) >= D_826157B0) && (done != 0)) {
         if (D_8261A490.context->result == 7) {
-            if (func_80054E10(D_8261A490.context->unk_900) != 0) {
+            if (Save_SuspendHeaderIsValid(D_8261A490.context->unk_900) != 0) {
                 ready = 1;
             } else {
                 ready = 0;
@@ -5703,7 +5703,7 @@ void func_826131A4(u8 *arg0) {
         for (i = 0; i < *(s16 *)(arg0 + 0x18); i++) {
             func_826078B4(D_8261A490.activePanels[i]);
         }
-        func_800226C0(0x69);
+        Audio_PlayCue(0x69);
     }
 }
 
@@ -5720,9 +5720,9 @@ void func_826132D8(void *arg0) {
     second = (void *)func_82604C40(3, 0, D_8261A490.panels, 0x14);
     state = D_8261A490.context->state;
     if ((*(u16 *)(state + 8) & 0xFF00) == 0x600) {
-        limit = func_80001FF0() * 130 / 60;
+        limit = Display_GetRefreshRate() * 130 / 60;
     } else {
-        limit = func_80001FF0() * 90 / 60;
+        limit = Display_GetRefreshRate() * 90 / 60;
     }
     if (func_82610D14() != 0) {
         switch (*(s16 *)(first + 6)) {
@@ -5747,7 +5747,7 @@ void func_826132D8(void *arg0) {
                     for (i = 0; i < *(s16 *)((u8 *)arg0 + 0x18); i++) {
                         func_826078B4(D_8261A490.activePanels[i]);
                     }
-                    func_800226C0(105);
+                    Audio_PlayCue(105);
                     D_8261A490.context->result = 2;
                 }
                 break;
@@ -5755,7 +5755,7 @@ void func_826132D8(void *arg0) {
     }
 }
 
-extern void func_8006CC18(s32, s32);
+extern void BattleSetup_SaveSuspendData(s32, s32);
 // The "Suspended battle data exists. / Suspend battle?" dialog (texts 0x12/0x33..0x37, drawn by func_8260ED40): row 0
 // Suspend overwrites the old suspend, row 1 Continue w/o suspending.
 void func_826134DC(void *arg0) {
@@ -5780,7 +5780,7 @@ void func_826134DC(void *arg0) {
         switch (*(s16 *)(first + 6)) {
             case 0:
                 func_8260675C(first);
-                func_800226C0(169);
+                Audio_PlayCue(169);
                 break;
             case 2:
                 if (D_80087200->buttonsRepeat & 0x800) {
@@ -5796,7 +5796,7 @@ void func_826134DC(void *arg0) {
                     }
                 }
                 if (prev != *(s16 *)((u8 *)arg0 + 0x1E)) {
-                    func_800226C0(1);
+                    Audio_PlayCue(1);
                 }
                 if (D_80087200->buttonsPressed & 0x8000) {
                     done = 1;
@@ -5811,8 +5811,8 @@ void func_826134DC(void *arg0) {
                                 (*(s16 *)(state + 0x8C))--;
                             }
                         }
-                        func_8006CC18(flag, *(s16 *)(state + 0x8C));
-                        func_800226C0(131);
+                        BattleSetup_SaveSuspendData(flag, *(s16 *)(state + 0x8C));
+                        Audio_PlayCue(131);
                     } else {
                         // PORT: "Continue w/o suspending" (text 0x12/0x36) leaves with the menu's first entry's
                         // result (its Continue) but never charged that entry's continue: the infinite continues glitch.
@@ -5825,7 +5825,7 @@ void func_826134DC(void *arg0) {
                             }
                         }
                         D_8261A490.context->result = ((BattlePrepPanel *)second)->u.d9.unk_08->unk_06;
-                        func_800226C0(147);
+                        Audio_PlayCue(147);
                     }
                 }
                 break;
@@ -5843,7 +5843,7 @@ void func_826134DC(void *arg0) {
             for (i = 0; i < *(s16 *)((u8 *)arg0 + 0x18); i++) {
                 func_826078B4(D_8261A490.activePanels[i]);
             }
-            func_800226C0(167);
+            Audio_PlayCue(167);
         }
     }
 }
@@ -6327,7 +6327,7 @@ void func_82614570(BattlePrepUi *arg0) {
 extern Gfx *D_800D0510;
 // PORT: D_80094E78 is declared in a header
 extern s16 D_826157B8[];
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void func_826082C0(u8 *, u8 *, s32, s32);
 
 void func_82614630(void *arg0) {
@@ -6342,8 +6342,8 @@ void func_82614630(void *arg0) {
         // Upper halfword of the word at +0xC: indexes D_826157B8 and selects the
         // 3-byte color row that func_826082C0 interpolates into color2.
         color_index = *(u32 *)((u8 *)arg0 + 0xC) >> 16;
-        result = func_8004C990(0x55, D_826157B8[color_index]);
-        // Flip flags for func_8004D150: 2 sets the T-flip bit that func_8004CB7C
+        result = ResourceManager_GetTexture(0x55, D_826157B8[color_index]);
+        // Flip flags for Texture_DrawFlipped: 2 sets the T-flip bit that Texture_DrawChunked
         // applies to the texture rectangle.
         flip = color_index >= 6 ? 2 : 0;
         gSPDisplayList(D_800D0510++, D_80094E78);
@@ -6351,11 +6351,11 @@ void func_82614630(void *arg0) {
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, color1.r, color1.g, color1.b, ((struct State *)arg0)->alpha);
         gDPSetPrimColor(D_800D0510++, 0, 0, color2.r, color2.g, color2.b, 0xFF);
-        func_8004D150(*(s16 *)((u8 *)arg0 + 0x14), *(s16 *)((u8 *)arg0 + 0x16), result, 0, flip, 0);
+        Texture_DrawFlipped(*(s16 *)((u8 *)arg0 + 0x14), *(s16 *)((u8 *)arg0 + 0x16), result, 0, flip, 0);
     }
 }
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 extern void func_82607E40(u8 *, u8 *, u8 *, u8 *, s32);
 extern u8 D_8261551C[];
 extern u8 D_82615520[];
@@ -6365,13 +6365,13 @@ void func_8261479C(void *arg0) {
     struct Color { u8 r; u8 g; u8 b; } color1;
     Color_RGBA8 color2;
 
-    result = func_8004C990(0x53, 3);
+    result = ResourceManager_GetTexture(0x53, 3);
     gSPDisplayList(D_800D0510++, D_80094E78);
     func_82607E40(&color1.r, &color2.r, D_8261551C, D_82615520, ((struct State *)arg0)->index);
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, color1.r, color1.g, color1.b, ((struct State *)arg0)->alpha);
     gDPSetPrimColor(D_800D0510++, 0, 0, color2.r, color2.g, color2.b, 0xFF);
-    func_8004D19C(0x141, 0xD0, result, 1, 0);
+    Texture_Draw(0x141, 0xD0, result, 1, 0);
 }
 
 extern u8 D_82615524;
@@ -6382,13 +6382,13 @@ void func_826148D4(void *arg0) {
     Color_RGBA8 color1;
     Color_RGBA8 color2;
 
-    result = func_8004C990(0x5F, 0);
+    result = ResourceManager_GetTexture(0x5F, 0);
     gSPDisplayList(D_800D0510++, D_80094E78);
     func_82607E40(&color1.r, &color2.r, &D_82615524, &D_82615528, ((struct State *)arg0)->index);
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, color1.r, color1.g, color1.b, ((struct State *)arg0)->alpha);
     gDPSetPrimColor(D_800D0510++, 0, 0, color2.r, color2.g, color2.b, 0xFF);
-    func_8004D19C(0x141, 0xD4, result, 1, 0);
+    Texture_Draw(0x141, 0xD4, result, 1, 0);
 }
 
 extern void func_8260E4A8(void *, s32);
@@ -6624,19 +6624,19 @@ void func_826150A4(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, int arg5) {
             index = 0x5D;
             break;
         }
-        text = (s8 *)func_8004C874(0x12, index);
+        text = (s8 *)Text_GetString(0x12, index);
         if (arg5 == arg4 + 1) {
-            sub = (s8 *)func_8004C874(0x12, 0x57);
+            sub = (s8 *)Text_GetString(0x12, 0x57);
         } else if (arg5 == arg4 + 2) {
-            sub = (s8 *)func_8004C874(0x12, 0x58);
+            sub = (s8 *)Text_GetString(0x12, 0x58);
         } else {
             func_8004C594(1, arg4 + 1);
-            sub = (s8 *)func_8004C8A0(buf, 0x80, 0x12, 0x4B);
+            sub = (s8 *)Text_FormatString(buf, 0x80, 0x12, 0x4B);
         }
         if ((text != 0) && (sub != 0)) {
             func_8004C54C(0xA, text);
             func_8004C54C(0xB, sub);
-            func_8004C8A0(arg0, arg1, 0x12, 0x38);
+            Text_FormatString(arg0, arg1, 0x12, 0x38);
         } else if (text != 0) {
             HAL_Strcpy(arg0, text);
         } else if (sub != 0) {
@@ -6646,7 +6646,7 @@ void func_826150A4(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, int arg5) {
     case 0x300:
         // PORT: the castle's Cup format: Semifinal and Final Battle, as the Stadium cups above
         if (Port_GlcCup_InCup(arg2, arg3) && arg4 + 2 >= arg5) {
-            text = (s8 *)func_8004C874(0x12, arg4 + 1 == arg5 ? 0x57 : 0x58);
+            text = (s8 *)Text_GetString(0x12, arg4 + 1 == arg5 ? 0x57 : 0x58);
             if (text != 0) {
                 HAL_Strcpy(arg0, text);
             }
@@ -6654,25 +6654,25 @@ void func_826150A4(s8 *arg0, s32 arg1, u16 arg2, s32 arg3, s32 arg4, int arg5) {
         }
         switch (arg3) {
         case 15:
-            text = (s8 *)func_8004C874(0x12, 0x50);
+            text = (s8 *)Text_GetString(0x12, 0x50);
             break;
         case 11:
             func_8004C594(1, arg4 + 1);
-            text = (s8 *)func_8004C8A0(buf, 0x80, 0x12, 0x4B);
+            text = (s8 *)Text_FormatString(buf, 0x80, 0x12, 0x4B);
             break;
         case 14:
             func_8004C594(1, arg4 + 1);
-            text = (s8 *)func_8004C8A0(buf, 0x80, 0x12, 0x4E);
+            text = (s8 *)Text_FormatString(buf, 0x80, 0x12, 0x4E);
             break;
         case 24:
-            text = (s8 *)func_8004C874(0x12, 0x51);
+            text = (s8 *)Text_GetString(0x12, 0x51);
             break;
         default:
             if (arg5 == arg4 + 1) {
-                text = (s8 *)func_8004C874(0x12, 0x4D);
+                text = (s8 *)Text_GetString(0x12, 0x4D);
             } else {
                 func_8004C594(1, arg4 + 1);
-                text = (s8 *)func_8004C8A0(buf, 0x80, 0x12, 0x4C);
+                text = (s8 *)Text_FormatString(buf, 0x80, 0x12, 0x4C);
             }
             break;
         }

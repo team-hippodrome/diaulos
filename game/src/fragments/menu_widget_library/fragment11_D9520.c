@@ -41,18 +41,20 @@ void func_81601B00(s32 *arg0, s32 arg1, s32 arg2) {
     s32 index;
     GbPartyRecord party;
     GbPairRecord pair;
+#ifndef VERSION_JP
     u8 *mon;
+#endif
 
     if (arg1 < 0 || arg1 >= 4 || GbSave_GetPortAvailability(arg1)) {
         return;
     }
     port = 0;
-    if (func_8005CB38(arg1, 0x21) >= 0) {
+    if (GbSave_GetRecordListCount(arg1, 0x21) >= 0) {
         do {
             deck = (port == 0) ? 0x20 : 0x21;
             slot = (port > 0) ? port - 1 : 0;
             if (arg1 >= 0 && arg1 < 4) {
-                handle = func_8006218C(deck, arg1, slot, 0);
+                handle = Deck_Open(deck, arg1, slot, 0);
                 if (handle != 0) {
                     if (Deck_ReadEntries((u8 *)&box, 1, handle) != 0) {
                         do {
@@ -61,35 +63,41 @@ void func_81601B00(s32 *arg0, s32 arg1, s32 arg2) {
                             }
                         } while (Deck_ReadEntries((u8 *)&box, 1, handle) != 0);
                     }
-                    func_80062304(handle);
+                    Deck_Close(handle);
                 }
             }
             port++;
-        } while (func_8005CB38(arg1, 0x21) >= port);
+        } while (GbSave_GetRecordListCount(arg1, 0x21) >= port);
     }
     if (arg1 >= 0 && arg1 < 4) {
-        handle2 = func_8006218C(0x23, arg1, 0, 0);
+        handle2 = Deck_Open(0x23, arg1, 0, 0);
         if (handle2 != 0) {
             if (Deck_ReadEntries((u8 *)&party, 1, handle2) != 0) {
                 for (index = 0; index < party.data[0x39]; index++) {
+#ifdef VERSION_JP
+                    handle = party.data + 0x3A + index * 2;
+                    if (handle[0] > 0 && handle[1] > 0) {
+                        func_816019C0(arg0, handle[0], arg2);
+#else
                     mon = party.data + 0x3A + index * 2;
                     if (mon[0] > 0 && mon[1] > 0) {
                         func_816019C0(arg0, mon[0], arg2);
+#endif
                     }
                 }
-                func_80062304(handle2);
+                Deck_Close(handle2);
             }
         }
     }
     if (arg1 >= 0 && arg1 < 4) {
-        handle = func_8006218C(0x22, arg1, 0, 0);
+        handle = Deck_Open(0x22, arg1, 0, 0);
         if (handle != 0) {
             if (Deck_ReadEntries((u8 *)&pair, 1, handle) != 0) {
                 if (pair.data[0] > 0 && pair.data[1] > 0) {
                     func_816019C0(arg0, pair.data[0], arg2);
                 }
             }
-            func_80062304(handle);
+            Deck_Close(handle);
         }
     }
 }
@@ -123,7 +131,7 @@ s32 func_81601EAC(u8 arg0, u8 arg1)
     return 0;
 }
 
-extern u8 func_80063660(u8);
+extern u8 Item_GetEffect(u8);
 s32 func_81601FA0(u8 arg0) {
     s32 type;
 
@@ -149,7 +157,7 @@ s32 func_81601FA0(u8 arg0) {
         case 106:
             return 0;
     }
-    type = func_80063660(arg0);
+    type = Item_GetEffect(arg0);
     if (type == 0) {
         return 0;
     }
@@ -162,14 +170,14 @@ s32 func_81601FA0(u8 arg0) {
     return 3;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 s32 *func_816020BC(u8 arg0) {
     s32 *result;
     s32 *temp_v0;
 
     result = (s32 *)"";
     if (arg0 > 0) {
-        temp_v0 = (s32 *)func_8004C874(9, arg0 - 1);
+        temp_v0 = (s32 *)Text_GetString(9, arg0 - 1);
         if (temp_v0 != NULL) {
             result = temp_v0;
         }

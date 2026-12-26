@@ -1,6 +1,6 @@
 // Stadium 2's progress record in the cartridge save (the launcher's save editor, Debug > Save editor): the fields the
 // debug ROM's Back Up Editor (fragment71) edits, as tools/save_editor.py has them. The record is save record type 20
-// (func_80051138): flash bank 3 + 0x1A0, 0x60 bytes, with a backup copy 0x10000 bytes later, sealed with the magic
+// (Save_GetProgressRecord): flash bank 3 + 0x1A0, 0x60 bytes, with a backup copy 0x10000 bytes later, sealed with the magic
 // "P3" "v0" and a sum of its bytes (Save_Checksum). The port's flash file (diaulos.flash) holds it in host order.
 #pragma once
 #include <cstddef>
@@ -39,7 +39,7 @@ struct Progress {
     uint32_t stages = 0;   // the Free Battle stage list's unlock bits (+0x0C, one per stage id 0x00-0x1D)
 };
 
-// The Back Up Editor's "everything" values (fragment71 func_8F3003A0), with Kanto bit 8 (func_800560F0 wants it)
+// The Back Up Editor's "everything" values (fragment71 func_8F3003A0), with Kanto bit 8 (Save_IsRivalUnlocked wants it)
 Round ClearedRound();
 constexpr uint32_t kAllStages = 0x3FFFFFFF;
 

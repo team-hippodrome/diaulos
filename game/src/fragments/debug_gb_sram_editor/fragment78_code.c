@@ -51,18 +51,18 @@ void func_8F9000D0(void) {
     F78EditorState *state = &D_8F911650;
 
     GfxImage_FillRectangle(&D_800D0510, state->numeric.geometry[0], state->numeric.geometry[1], 0x20, 0x16, 1);
-    func_800498C4();
-    func_800496A4(4, 0);
+    Font_ResetDrawState();
+    Font_SetActive(4, 0);
     for (index = state->numeric.last; index >= 0; index--) {
         if (state->numeric.digits[index] < 10) {
-            func_80049628(state->numeric.geometry[0] + (state->numeric.last - index) * 16,
+            Font_DrawChar(state->numeric.geometry[0] + (state->numeric.last - index) * 16,
                           state->numeric.geometry[1], state->numeric.digits[index] + 0x30);
         } else {
-            func_80049628(state->numeric.geometry[0] + (state->numeric.last - index) * 16,
+            Font_DrawChar(state->numeric.geometry[0] + (state->numeric.last - index) * 16,
                           state->numeric.geometry[1], state->numeric.digits[index] + 0x37);
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     func_8F900020(state->numeric.geometry[0] + (state->numeric.last - state->numeric.selected) * 16,
                   state->numeric.geometry[1] + 18, 16);
 }
@@ -71,13 +71,13 @@ void func_8F900200(u8 *arg0, s32 arg1) {
     s32 temp_v0;
 
     if (arg1 != 0) {
-        func_8004972C(0xFF, 0xFF, 0, 0xFF);
+        Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
     } else {
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     }
     temp_v0 = *(u16 *)(arg0 + 0);
     if ((temp_v0 == 0) || (temp_v0 == 2) || (temp_v0 == 3)) {
-        func_800495BC(*(u16 *)(arg0 + 2), *(u16 *)(arg0 + 4), (s32 *)(arg0 + 0x10));
+        Font_Printf(*(u16 *)(arg0 + 2), *(u16 *)(arg0 + 4), (s32 *)(arg0 + 0x10));
     }
 }
 
@@ -90,7 +90,7 @@ extern void BgStage_DrawFrame(void);
 
 void func_8F900284(void)
 {
-  static const char D_8F9015B0[12] = "SRAM Editor";
+  static const char D_8F9015B0[12] = US_JP("SRAM Editor", "SRAM\xA4\xA4\xA4\xB8\xA4\xEA");
   static const char D_8F9015BC[8] = "0x%04X";
   static const char D_8F9015C4[4] = "+%d";
   static const char D_8F9015C8[8] = "0x%04X";
@@ -106,13 +106,13 @@ void func_8F900284(void)
   u8 *cell;
   s32 *fmt;
   BgStage_DrawFrame();
- GfxImage_FillCurrent(&D_800D0510, 1U); func_800498C4(); func_800496A4(0x10, 0); func_800495F8(0x140, 0x1E, 1, &D_8F9015B0); func_800496A4(4, 0); walk = D_8F901534; var_s0 = 0; do { func_8F900200((u8 *) walk, var_s0 == D_8F911644); var_s0 += 1; walk += 1; } while (var_s0 != 3); func_8004972C(0xFF, 0xFF, 0xFF, 0xFF); func_800495BC(0x46, 0x4B, &D_8F9015BC, D_8F91163C); fmt = &D_8F9015C4; n = 0; col = 0; do { func_800495BC((col * 0x22) + 0xB4, 0x4B, fmt, col); n++; col = n; } while (n < 8); var_fp = 0; var_v0 = 0; do { temp_s0 = (var_v0 * 8) + D_8F911638;
-    temp_s3 = (var_v0 * 0x16) + 0x69; func_800495BC(0x46, temp_s3, &D_8F9015C8, temp_s0); cell = &D_8F901630 + temp_s0; n = 0; col = 0; do { func_800495BC((col * 0x22) + 0xB4, temp_s3, &D_8F9015D0, (s32) cell[col]); if (D_8F901530 != 0) { func_80049628((col * 0x10) + 0x1CC, temp_s3, func_80060AAC(cell[col])); } else { func_80049628((col * 0x10) + 0x1CC, temp_s3, (s32) cell[col]); } n++; col = n; } while (n < 8); if (col) { } //karodo
+ GfxImage_FillCurrent(&D_800D0510, 1U); Font_ResetDrawState(); Font_SetActive(0x10, 0); Font_PrintfAligned(0x140, 0x1E, 1, &D_8F9015B0); Font_SetActive(4, 0); walk = D_8F901534; var_s0 = 0; do { func_8F900200((u8 *) walk, var_s0 == D_8F911644); var_s0 += 1; walk += 1; } while (var_s0 != 3); Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF); Font_Printf(0x46, 0x4B, &D_8F9015BC, D_8F91163C); fmt = &D_8F9015C4; n = 0; col = 0; do { Font_Printf((col * 0x22) + 0xB4, 0x4B, fmt, col); n++; col = n; } while (n < 8); var_fp = 0; var_v0 = 0; do { temp_s0 = (var_v0 * 8) + D_8F911638;
+    temp_s3 = (var_v0 * 0x16) + 0x69; Font_Printf(0x46, temp_s3, &D_8F9015C8, temp_s0); cell = &D_8F901630 + temp_s0; n = 0; col = 0; do { Font_Printf((col * 0x22) + 0xB4, temp_s3, &D_8F9015D0, (s32) cell[col]); if (D_8F901530 != 0) { Font_DrawChar((col * 0x10) + 0x1CC, temp_s3, GbText_DecodeChar(cell[col])); } else { Font_DrawChar((col * 0x10) + 0x1CC, temp_s3, (s32) cell[col]); } n++; col = n; } while (n < 8); if (col) { } //karodo
     var_fp++;
     var_v0 = var_fp;
   }
   while (var_fp < 0x10);
-  func_800499EC();
+  Font_EndDraw();
   if (D_8F911648 != 0)
   {
     if (D_8F911648 == 1)
@@ -241,7 +241,7 @@ extern u8 func_8005D92C(s32);
 s32 func_8F9008D0(s32 arg0) {
     s32 result;
 
-    func_8005B140(arg0);
+    GbSave_RequirePakValid(arg0);
     if (func_8005D92C(arg0) == 7) {
         result = GbPak_ReadCommand(arg0, &D_8F901630, 0, 0x10000);
         D_8F911640 = 0xFF80;
@@ -256,7 +256,7 @@ s32 func_8F9008D0(s32 arg0) {
 s32 func_8F900968(s32 arg0) {
     s32 result;
 
-    func_8005B140(arg0);
+    GbSave_RequirePakValid(arg0);
     if (func_8005D92C(arg0) == 7) {
         result = GbPak_WriteCommand(arg0, &D_8F901630, 0, 0x10000);
     } else {
@@ -572,7 +572,7 @@ void func_8F90132C(void) {
 
     var_s0 = 0;
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_8F900284();
         switch (D_8F911648) {
         case 0:
@@ -589,7 +589,7 @@ void func_8F90132C(void) {
     block_8:
         var_s0 = var_v0;
     block_9:
-        func_80008648();
+        BgStage_AdvanceFrame();
     } while (var_s0 != 0);
 }
 
@@ -609,7 +609,7 @@ void func_8F9013E4(s32 arg0) {
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_80008514 is declared in port_types.h
+// PORT: StageContext_Activate is declared in port_types.h
 extern void func_80047610(void);
 extern s32 D_1000000;
 extern u8 D_446E30[];
@@ -620,14 +620,14 @@ s32 fragment78_main(s32 arg0, s32 arg1) {
     main_pool_push_state(0x53524544);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     var_v0 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_80047588(0x1C, 0);
+    Font_Init(0x1C, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_8F9013E4(0);
-    func_80008514(var_v0);
-    func_800086A4(2);
+    StageContext_Activate(var_v0);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(0x10);
     func_8F90132C();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x53524544);

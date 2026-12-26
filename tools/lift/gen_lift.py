@@ -38,7 +38,7 @@ DECLARED_ONLY = {
 # declaration covers only 0x1B00 bytes; grid effects and the reset routine use
 # the full 0x5C90-byte region. Reserve room for host pointer/alignment expansion
 # without changing the symbol's N64 extent or aliases into neighbouring data.
-STORAGE_CAPACITY = {'D_8419F070': 0x5C90 * 2}
+STORAGE_CAPACITY = {'sBattleVfxSharedArena': 0x5C90 * 2}
 
 
 def storage_capacity(symbol, host_size):
@@ -386,10 +386,12 @@ def main():
             if provided.setdefault(name, a) != a: report['conflicting address ' + name] += 1
     # Names the port gives to data inside an asm blob symbol (D_<address>, not in the decomp's maps): their address is in
     # the name. They split the blob at that address so each piece gets its own C type (e.g. the skinned templates).
+    # keep_labels.py lists the decomp's own names for such addresses under "split".
+    split = {n: a for v in images.values() for n, a in v.get('split', {}).items()}
     for name in sorted(undef):
         m = re.match(r'^D_([0-9A-F]{8})$', name)
-        if not m or name in provided: continue
-        a = int(m.group(1), 16)
+        if name in provided or not (m or name in split): continue
+        a = int(m.group(1), 16) if m else split[name]
         im = owner(a)
         if im is None or loaded_part(im, a) is None: continue
         provided[name] = a

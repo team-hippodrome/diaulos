@@ -1,14 +1,17 @@
 #include "global.h"
 #include "fragment79.h"
 #include "6E850.h"
+
 extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32 *, f32 *, f32 *); // PORT: declaration kept from the port branch (merge)
 
-
 #define SQ(x) ((x) * (x))
+
 // Returns a graphics-buffer address, or zero when space is exhausted.
 //@src/78D0.c
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
-Gfx* func_84163380(Gfx* arg0, Vec3f* arg1, Vec3f* arg2, Vec3f* arg3, f32 arg4, u8 arg5, u8 arg6, u8 arg7, u8 arg8) {
+
+/* Draws a 10-vertex camera-facing translucent thick beam line quad strip between two 3D points with RGBA color. */
+Gfx* Gfx_DrawThickLine(Gfx* arg0, Vec3f* arg1, Vec3f* arg2, Vec3f* arg3, f32 arg4, u8 arg5, u8 arg6, u8 arg7, u8 arg8) {
     s32 i;
     Vtx* sp1E8;
     s32 pad[2];
@@ -43,7 +46,7 @@ Gfx* func_84163380(Gfx* arg0, Vec3f* arg1, Vec3f* arg2, Vec3f* arg3, f32 arg4, u
     sp1E8 = (Vtx *)Gfx_AllocDisplayList(sizeof(Vtx) * 10);
 
     temp_v1 = sp1E8;
-    var_a1 = &D_841879D0[0];
+    var_a1 = &sThickLineTemplateVtx[0];
     for (i = 0; i < 10; i++) {
         *temp_v1 = *var_a1++;
         if ((i == 4) || (i == 5)) {
@@ -68,10 +71,10 @@ Gfx* func_84163380(Gfx* arg0, Vec3f* arg1, Vec3f* arg2, Vec3f* arg3, f32 arg4, u
     Vec3f_CrossProductComponents(a2_x - a1_x, a2_y - a1_y, a2_z - a1_z, a1_x - a3_x, a1_y - a3_y, a1_z - a3_z, &sp130,
                                  &sp12C, &sp128);
     if ((SQ(sp130) + SQ(sp12C) + SQ(sp128)) > 0.0f) {
-        func_80070C14(&sp130, &sp12C, &sp128);
+        Math_NormalizeXYZ(&sp130, &sp12C, &sp128);
     }
 
-    gSPDisplayList(arg0++, D_84187940);
+    gSPDisplayList(arg0++, sThickLineSetupDL);
     gDPPipeSync(arg0++);
     gDPSetEnvColor(arg0++, arg5, arg6, arg7, arg8);
 

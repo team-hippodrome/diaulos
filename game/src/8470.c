@@ -113,9 +113,12 @@ void Gfx_SetDefaultGeometryState(void) {
 }
 
 extern s32 func_8000339C(void);
+/* Resets the current image, segment 0 and the segment table, then emits the
+ * default render and geometry state. Same as Stadium 1's
+ * StageLoader_ResetGraphicsState. */
 // PORT: Memmap_SetSegmentMap is declared in memmap.h
 // PORT: Memmap_SetSegments is declared in memmap.h
-void func_80007E18(void) {
+void StageLoader_ResetGraphicsState(void) {
     GfxImage_ResetCurrent();
     Memmap_SetSegmentMap(0, 0x80000000, func_8000339C());
     Memmap_SetSegments(&D_800D0510);
@@ -142,17 +145,17 @@ void StageLoader_SetupFrame(void) {
     }
     Gfx_SetScissorRect(&D_800D0510, 0, 0, *(s16 *)((u8 *)D_800D0554), *(s16 *)((u8 *)D_800D0554 + 2));
     StageFade_Update();
-    if (D_80087230 != 0) { func_8000B0F0(); }
+    if (D_80087230 != 0) { print_profiler_metrics(); }
     TextRenderer_FlushQueuedStrings(&D_800D0510, StageContext_IsHighResolution());
     Port_Subtitles_Draw(&D_800D0510, StageContext_IsHighResolution()); // PORT: the announcer's subtitles, on top
     if (D_80087230 != 0) { draw_profiler(D_80087230 - 1); }
-    if (D_80087230 != 0) { if (D_80087234 != 0) { func_800034E4(&D_800D0510); } }
+    if (D_80087230 != 0) { if (D_80087234 != 0) { MainPool_DrawUsageBar(&D_800D0510); } }
     gDPFullSync(D_800D0510++);
     gSPEndDisplayList(D_800D0510++);
     Gfx_AllocDisplayList(0);
 }
 
-void StageLoader_SwapDisplayListAndReset(void) { Gfx_SwapDisplayListBuffer(); func_80007E18(); }
+void StageLoader_SwapDisplayListAndReset(void) { Gfx_SwapDisplayListBuffer(); StageLoader_ResetGraphicsState(); }
 
 // PORT: the frame request (D_800D0540, with D_800D0544/D_800D0548 inside it) is a host record
 static DisplayFrameRequest sStageFrameRequest;
@@ -176,7 +179,9 @@ void StageLoader_BeginFrame(void) {
     }
 }
 
-void func_80008188(void) {
+/* Draws the background stage, then fills the stage's rectangle with its clear
+ * color. Same as Stadium 1's StageLoader_FillFrame. */
+void StageLoader_FillFrame(void) {
     typedef struct { s16 width, height; s16 left, right, top, bottom; } ClearFrameRect;
     BgStage_DrawFrame();
     gDPPipeSync(D_800D0510++);
@@ -191,7 +196,7 @@ void func_80008188(void) {
 
 // PORT: StageContextRecord is in port_types.h
 // PORT: main_pool_alloc is declared in main_pool.h
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount, s8 depthFlag, s8 type, s32 allocate) {
     StageContextRecord *context;
     s32 index;
@@ -219,11 +224,11 @@ StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount,
         if (allocate != 0) {
             index = 0;
             while (index < context->imageCount) {
-                context->images[index] = func_800071A4(0, 2, context->width, context->height, 1);
+                context->images[index] = GfxImage_Allocate(0, 2, context->width, context->height, 1);
                 index++;
             }
             if (context->depthFlag == 1) {
-                depth = func_800071A4(0, 2, context->width, context->height, 0);
+                depth = GfxImage_Allocate(0, 2, context->width, context->height, 0);
                 index = 0;
                 while (index < context->imageCount) {
                     GfxImage_AttachDepthBuffer(context->images[index], depth);
@@ -236,7 +241,9 @@ StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount,
 }
 
 
-void *func_80008494(void) {
+/* Returns the current stage context D_800D0554 (set by StageContext_Activate), 0 when none is active. Operation fully
+ * determined by the body. UiPanelNode_Draw and Audio_FadeOutAllForStage read its fields. */
+void *StageContext_GetCurrent(void) {
     return D_800D0554;
 }
 
@@ -263,9 +270,12 @@ void StageContext_SaveAndSwitch(void *arg0) {
 
 // PORT: Display_QueueFramebufferRequest is declared in port_types.h
 extern void Display_ClearFramebufferLine(u16);
-void func_80008514(void *arg0) { // PORT: the stage context (was s32)
+/* Makes `arg0` the current stage context, waits for the display, clears the
+ * framebuffer to its clear color and starts a new display list. Same as
+ * Stadium 1's StageContext_Activate. */
+void StageContext_Activate(void *arg0) { // PORT: the stage context (was s32)
     D_800D0554 = arg0;
-    func_8003539C();
+    Audio_UpdateFrame();
     Display_QueueFramebufferRequest(0);
     Display_WaitForCompletion();
     *(u8 *)((u8 *)D_800D0554 + 0x17) = func_80002014();
@@ -273,11 +283,13 @@ void func_80008514(void *arg0) { // PORT: the stage context (was s32)
     StageLoader_SwapDisplayListAndReset();
 }
 
-void func_80008574(void) {
+/* Draws one last cleared frame of the current stage context, waits two frames
+ * and clears the current context. Same as Stadium 1's StageContext_Deactivate. */
+void StageContext_Deactivate(void) {
     if (D_800D0554 != 0) {
-        func_80008188();
+        StageLoader_FillFrame();
         StageLoader_BeginFrame();
-        func_8003539C();
+        Audio_UpdateFrame();
         Display_QueueFramebufferRequest(&D_800D0540);
         Display_WaitForCompletion();
         *(u8 *)((u8 *)D_800D0554 + 0x17) = func_80002014();
@@ -286,21 +298,25 @@ void func_80008574(void) {
     }
 }
 
-s32 func_8000204C();
+s32 Display_IsFrameReady();
 
 void StageLoader_WaitForRetrace(void) {
-    if (func_8000204C() == 0) {
+    if (Display_IsFrameReady() == 0) {
         do {
 
-        } while (func_8000204C() == 0);
+        } while (Display_IsFrameReady() == 0);
     }
 }
 
-void func_80008624(void) { Memmap_SetSegments(&D_800D0510); } // PORT: Memmap_SetSegments (was func_80002178)
+/* Emits the segment table into the current display list, like Stadium 1's
+ * StageLoader_UpdateSegments (that name is taken by a minigame fragment's copy). */
+void StageLoader_EmitSegments(void) { Memmap_SetSegments(&D_800D0510); } // PORT: Memmap_SetSegments (was func_80002178)
 
-s32 func_80008648(void) {
+/* Sends the frame's display list, waits for it and starts the next one.
+ * Returns the stage's display status. Same as Stadium 1's BgStage_AdvanceFrame. */
+s32 BgStage_AdvanceFrame(void) {
     StageLoader_BeginFrame();
-    func_8003539C();
+    Audio_UpdateFrame();
     Display_QueueFramebufferRequest(&D_800D0540);
     Display_WaitForCompletion();
     *(u8 *)((u8 *)D_800D0554 + 0x17) = func_80002014();
@@ -308,13 +324,15 @@ s32 func_80008648(void) {
     return *(s8 *)((u8 *)D_800D0554 + 0x17);
 }
 
-void func_800086A4(s32 frames) {
+/* Draws `frames` cleared frames of the current stage. Same as Stadium 1's
+ * StageLoader_RunFrames. */
+void StageLoader_RunFrames(s32 frames) {
     void *request;
     while (frames-- > 0) {
         request = &D_800D0540;
-        func_80008188();
+        StageLoader_FillFrame();
         StageLoader_BeginFrame();
-        func_8003539C();
+        Audio_UpdateFrame();
         Display_QueueFramebufferRequest(request);
         Display_WaitForCompletion();
         ((u8 *)D_800D0554)[0x17] = func_80002014();
@@ -327,12 +345,12 @@ s32 BgStage_RunUntilCondition(u32 frames, s32 (*callback)(s32)) {
     if (frames == 0) {
         do {
             result = callback(((u8 *)D_800D0554)[0x11]);
-            func_80008648();
+            BgStage_AdvanceFrame();
         } while (result == 0);
     } else {
         while (frames-- > 0) {
             result = callback(((u8 *)D_800D0554)[0x11]);
-            func_80008648();
+            BgStage_AdvanceFrame();
             if (result != 0) break;
         }
     }
@@ -354,7 +372,7 @@ s32 BgStage_WaitForCondition(s32 (*callback)(s32), s32 opaqueFrames, s32 transpa
         } else {
             if (((u8 *)D_800D0554)[0x11] == 1) active = 0;
         }
-        func_80008648();
+        BgStage_AdvanceFrame();
     }
     return result;
 }
@@ -382,6 +400,16 @@ void *StageContext_GetCurrentImage(void) { // PORT: the image is a pointer (was 
     return result;
 }
 
+/*
+ * Returns the status field of the StageContextRecord at D_800D0554, or 0 when the pointer is NULL.
+ * PC port note (xcheck.c) says the game scales animations and timers by the retrace count through this function;
+ * the body here reads the StageContextRecord status field.
+ * Called by func_816092FC (//@src/fragments/menu_widget_library/fragment11_D9DE0.c), func_818006B4
+ * (//@src/fragments/menu_ui_support/fragment4_AE600.c), func_82403F10 (//@src/fragments/my_room/fragment13_EEC50.c),
+ * func_86006D64 (//@src/fragments/hitmontop_game/fragment47_24AE60.c), func_8600B100 and
+ * func_8600B328 (//@src/fragments/hitmontop_game/fragment47_2507E0.c), func_87C018C8
+ * (//@src/fragments/minigame_actor_framework/fragment48_257730.c) and func_87C03574 (//@src/fragments/minigame_actor_framework/fragment48_258D80.c).
+ */
 s32 func_80008970(void) { s32 value = 0; if (D_800D0554 != 0) { value = *(s8 *)((u8 *)D_800D0554 + 0x17); } return value; }
 
 s32 StageContext_IsHighResolution(void) { s32 value = 0; if (D_800D0554 != 0) { value = ((s8 *)((u8 *)D_800D0554))[0xC] == 1; } return value; }

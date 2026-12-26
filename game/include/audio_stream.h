@@ -1,7 +1,7 @@
 #ifndef AUDIO_STREAM_H
 #define AUDIO_STREAM_H
-// A compressed audio stream channel (208A0.c, decoded by func_800205C0 in 20C50.c), played through samples with
-// codec 5 by the synthesis (CE80.c func_8000C85C). Shared so the synthesis allocates the host size.
+// A compressed audio stream channel (208A0.c, decoded by Gsm_Decode_Stream in libgsm/decode.c), played through samples with
+// codec 5 by the synthesis (libaudio/synthesis.c func_8000C85C). Shared so the synthesis allocates the host size.
 #include "global.h"
 
 typedef struct S1_unk_D_800FCED8_0000 S1_unk_D_800FCED8_0000;
@@ -12,8 +12,8 @@ struct S1_unk_D_800FCED8_0000 {
     /* 0x000 */ char unk000[0x166];
     /* 0x166 */ s16 unk_166;
     /* 0x168 */ char unk168[0x22];
-    /* 0x18A */ s16 unk_18A;
-    /* 0x18C */ s16 unk_18C;
+    /* 0x18A */ s16 speech_frames_remaining; // GsmStreamInner (libgsm/decode.h)
+    /* 0x18C */ s16 silence_frames_remaining;
     /* 0x18E */ s16 unk18E;
 };
 struct S1_unk_D_800FCED8_01598 {

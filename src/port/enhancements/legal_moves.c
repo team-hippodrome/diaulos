@@ -1,14 +1,14 @@
 // The illegal-move check behind a pink trainer name, with two corrections to the game's tables.
 //
 // The battle engine marks a trainer's name pink when any of their Pokémon knows a move it cannot learn (fragment79
-// func_84138658, which asked func_800643CC). That check misses two kinds of legal moves:
+// Battle_ScanIllegalPartyMoves, which asked Pokemon_IsMoveLegal). That check misses two kinds of legal moves:
 // - Gen II PCNY event moves. The game's tables (learnsets with the R/B/Y, Yellow, G/S, Crystal and egg-move flags, the
 //   TM/HM bits, Smeargle's Sketch list) predate the Pokémon Center New York distributions (2001-2003), so a Growth
 //   Vaporeon (Growth Eevee) or a Lovely Kiss Snorlax is legal on the cartridge but turns the name pink. A move is
 //   accepted if the Pokémon or anything it evolves from was distributed with it.
 // - Smeargle's Baton Pass. Pokemon_IsSmeargleMoveAllowed lists it as un-Sketchable, but Sketch copies a Baton Pass
 //   that fails because its user has nothing to switch to.
-// Only the pink-name check uses this: random teams, demo battles and the move previews still ask func_800643CC, so
+// Only the pink-name check uses this: random teams, demo battles and the move previews still ask Pokemon_IsMoveLegal, so
 // their move picks (and the RNG draws behind them) stay the game's.
 //
 // PCNY source: Bulbapedia, "List of PCNY event Pokémon distributions in Generation II" (one row per special move;
@@ -16,8 +16,8 @@
 #include "global.h"
 #include "enhancements/gags.h"
 
-extern u8 func_80063B7C(u8 species); // pre-evolution (0: none)
-extern s32 func_800643CC(s32 species, s32 move, s32 level);
+extern u8 Pokemon_GetPreEvolution(u8 species); // pre-evolution (0: none)
+extern s32 Pokemon_IsMoveLegal(s32 species, s32 move, s32 level);
 
 #define SPECIES_SMEARGLE 235
 #define MOVE_BATON_PASS 226
@@ -157,7 +157,7 @@ static s32 PcnyEventMove(u8 species, u8 move) {
                 return 1;
             }
         }
-        species = func_80063B7C(species);
+        species = Pokemon_GetPreEvolution(species);
     }
     return 0;
 }
@@ -168,7 +168,7 @@ s32 Port_MoveIsLegal(s32 species, s32 move, s32 level) {
     if (Port_Gags_IsMissingno(species)) { // the Missingno Rental
         return Port_Gags_MissingnoKnows(move);
     }
-    if (func_800643CC(species, move, level) != 0) {
+    if (Pokemon_IsMoveLegal(species, move, level) != 0) {
         return 1;
     }
     if (species == SPECIES_SMEARGLE && move == MOVE_BATON_PASS) {

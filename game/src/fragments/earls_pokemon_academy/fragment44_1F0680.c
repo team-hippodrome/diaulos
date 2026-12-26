@@ -12,10 +12,10 @@
 
 
 
-extern u8 *func_8004D878(u8 *, s32, u8 *);
+extern u8 *Icon_LoadForPokemon(u8 *, s32, u8 *);
 extern s32 Ui_DrawGradientQuad(s32, s32, s32, s32, void *, void *);
-extern void func_8004D998(s32, s32, u8 *, s32, s32);
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void Icon_Draw(s32, s32, u8 *, s32, s32);
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 void Fragment44_RenderScrollRecord(u8 *buffer, F44GridCell *record, s16 code, s16 index, s16 x, s16 y) {
     Gfx *cursor;
     GfxImage *image;
@@ -26,18 +26,18 @@ void Fragment44_RenderScrollRecord(u8 *buffer, F44GridCell *record, s16 code, s1
     record->y = y;
     record->code = (s16)code;
     image = record->texture;
-    func_8004D878(buffer, (s16)code, NULL);
+    Icon_LoadForPokemon(buffer, (s16)code, NULL);
     GfxImage_SetRenderTarget(&D_800D0510, image);
     Ui_DrawGradientQuad(0, 0, image->width, image->height, &D_8AF26450, &D_8AF26454);
     cursor = D_800D0510++;
     gSPDisplayList(cursor, D_80094E38);
-    func_8004D998((s32)image->width / 2, 4, buffer, 1, 0);
-    func_800498C4();
-    func_800496A4(4, 0);
-    func_8004972C(255, 255, 255, 200);
-    font_height = func_800472B8(4);
-    func_800495F8((s32)image->width / 2, image->height - font_height, 1, D_8AF28940, (char *)func_8004B7A4((s16)code));
-    func_800499EC();
+    Icon_Draw((s32)image->width / 2, 4, buffer, 1, 0);
+    Font_ResetDrawState();
+    Font_SetActive(4, 0);
+    Font_SetEnvColor(255, 255, 255, 200);
+    font_height = Font_GetHeight(4);
+    Font_PrintfAligned((s32)image->width / 2, image->height - font_height, 1, D_8AF28940, (char *)Species_GetName((s16)code));
+    Font_EndDraw();
 }
 
 s32 func_8AF02584(u8 *arg0, F44ListObject *arg1, s16 arg2, s16 arg3, s16 arg4) {
@@ -268,7 +268,7 @@ void Fragment44_ShiftActiveScrollRecords(F44ListObject *arg0, s16 delta) {
     } while (i < 36);
 }
 
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 void Fragment44_InitializeScrollList(F44ListObject *arg0, s16 *arg1, struct Fragment44RowJob *job, s32 tag) {
     F44Grid *config;
     F44GridCell *record;
@@ -310,7 +310,7 @@ void Fragment44_InitializeScrollList(F44ListObject *arg0, s16 *arg1, struct Frag
                 record->x = 0;
                 record->y = 0;
                 record->code = 0;
-                record->texture = func_800071A4(0, 2, 0x50, 0x3C, 0);
+                record->texture = GfxImage_Allocate(0, 2, 0x50, 0x3C, 0);
                 record++;
                 i++;
             } while (i < config->cellCount);

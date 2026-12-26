@@ -26,7 +26,10 @@ void GfxRect_DrawTextured(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16
     }
 }
 
-void func_80044424(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle, s32 tile) {
+/* Like GfxRect_DrawTextured with a chosen tile: draws a texture rectangle
+ * clipped to the scissor box, advancing s/t by the clipped amount. Same as
+ * Stadium 1's UI_DrawClippedTextureRect. */
+void GfxRect_DrawTexturedTile(s16 x, s16 y, s16 width, s16 height, s16 s, s16 t, s16 dsdx, s16 dtdy, s32 cycle, s32 tile) {
     S1_unk_D_800A7440 rect;
 
     GfxRect_SetBounds(&rect, x, y, x + width - 1, y + height - 1);
@@ -120,9 +123,11 @@ void Gfx_DrawTextureRgba16Ia8(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8* arg4, 
     GfxRect_DrawTextured(arg0, arg1, arg2, arg3, 0, 0, 0x400, 0x400, arg7);
 }
 
+/* Emits the commands of gDPLoadTextureBlock for an image of any format and
+ * size, loading it into TMEM 0 on the render tile. */
 // PORT: image is a host pointer (was s32) in these texture loaders
-// PORT: v0 unused: fragment79's func_84140474 only tests it in an empty `if` (a matching fake).
-void func_800459AC(u8 *image, s32 format, s32 size, u32 width, u32 height, s32 swapped, s32 palette,
+// PORT: v0 unused: fragment79's BattleUi_DrawVerticalCurtainWipe only tests it in an empty `if` (a matching fake).
+void Gfx_LoadTextureBlock(u8 *image, s32 format, s32 size, u32 width, u32 height, s32 swapped, s32 palette,
                    s32 cms, s32 cmt, s32 masks, s32 maskt, s32 shifts, s32 shiftt) {
     u32 loadSize;
     u32 increment;
@@ -181,7 +186,9 @@ void func_800459AC(u8 *image, s32 format, s32 size, u32 width, u32 height, s32 s
     gDPSetTileSize(D_800D0510++, renderTile, 0, 0, (width - 1) << 2, (height - 1) << 2);
 }
 
-void func_80045DB4(u8 *image, s32 tmem, s32 tile, s32 format, s32 size, u32 width, u32 height,
+/* Like Gfx_LoadTextureBlock with a chosen TMEM address and render tile
+ * (gDPLoadMultiBlock), so several textures can be loaded at once. */
+void Gfx_LoadMultiBlock(u8 *image, s32 tmem, s32 tile, s32 format, s32 size, u32 width, u32 height,
                    s32 swapped, s32 palette, s32 cms, s32 cmt, s32 masks, s32 maskt, s32 shifts, s32 shiftt) {
     u32 loadSize;
     u32 increment;
@@ -240,7 +247,9 @@ void func_80045DB4(u8 *image, s32 tmem, s32 tile, s32 format, s32 size, u32 widt
     gDPSetTileSize(D_800D0510++, renderTile, 0, 0, (width - 1) << 2, (height - 1) << 2);
 }
 
-void func_80046204(u8 *image, s32 format, s32 size, u32 width, u32 height, u32 uls, u32 ult, u32 lrs,
+/* Emits the commands of gDPLoadTextureTile: loads the (uls, ult)..(lrs, lrt)
+ * sub-rectangle of a larger image. */
+void Gfx_LoadTextureTile(u8 *image, s32 format, s32 size, u32 width, u32 height, u32 uls, u32 ult, u32 lrs,
                    u32 lrt, s32 palette, s32 cms, s32 cmt, s32 masks, s32 maskt, s32 shifts, s32 shiftt) {
     Gfx *loadCommand;
     u32 renderLine;
@@ -278,7 +287,9 @@ void func_80046204(u8 *image, s32 format, s32 size, u32 width, u32 height, u32 u
     gDPSetTileSize(D_800D0510++, renderTile, uls << 2, ult << 2, lrs << 2, lrt << 2);
 }
 
-s32 func_800464F8(s32 arg0, s32 arg1) {
+/* Returns arg0 / arg1 rounded up: the truncated quotient plus one when the remainder is positive (code-evident).
+ * Called by CupSelect_DrawBannerSprite and CupSelect_DrawCursorGlowSprite (//@src/fragments/cup_select/fragment19_124E40.c). */
+s32 Math_CeilDivide(s32 arg0, s32 arg1) {
     s32 temp_lo;
     s32 var_v1;
 
@@ -290,11 +301,17 @@ s32 func_800464F8(s32 arg0, s32 arg1) {
     return var_v1;
 }
 
+/*
+ * Returns arg1 / arg0 with the low bit cleared, i.e. the quotient rounded down to an even value.
+ * Called by CupSelect_DrawBannerSprite and CupSelect_DrawCursorGlowSprite (//@src/fragments/cup_select/fragment19_124E40.c).
+ */
 s32 func_80046540(s32 arg0, s32 arg1) {
     return (arg1 / arg0) & ~1;
 }
 
-void func_8004657C(void) {
+/* Emits the default 2D render state (D_80094F70) and sets the scissor to the
+ * whole screen (640x480 in high resolution, else 320x240). */
+void Gfx_ResetScreenScissor(void) {
     s32 width;
     s32 height;
 
@@ -309,7 +326,9 @@ void func_8004657C(void) {
     gDPSetScissor(D_800D0510++, G_SC_NON_INTERLACE, 0, 0, width, height);
 }
 
-void func_80046634(u8 *image) {
+/* Draws a full-screen background stored as consecutive 16x16 RGBA16 tiles in
+ * row order, scaled 2x in high resolution. */
+void Gfx_DrawTiledBackground(u8 *image) {
     s32 y;
     s32 x;
     s32 width;
@@ -339,8 +358,9 @@ void func_80046634(u8 *image) {
     }
 }
 
-// PORT: func_80046634 is declared in 44E70.h
-void func_800468A0(u8 *arg0) { func_8004657C(); func_80046634(arg0); }
+/* Resets the scissor to the whole screen and draws the tiled background `arg0`. */
+// PORT: Gfx_DrawTiledBackground is declared in 44E70.h
+void Gfx_DrawScreenBackground(u8 *arg0) { Gfx_ResetScreenScissor(); Gfx_DrawTiledBackground(arg0); }
 
 void Gfx_SetVertexAttributes(Vtx* arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9) {
     arg0->v.ob[0] = arg1;

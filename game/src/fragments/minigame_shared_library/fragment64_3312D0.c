@@ -28,7 +28,7 @@ s32 func_87F0E6B8(u8 *arg0, s8 arg1, u8 *arg2, s32 arg3, u8 arg4) {
     s32 found = 0;
     s32 i;
 
-    for (i = 0; i < arg3; i++, arg2 += 0x58) {
+    for (i = 0; i < arg3; i++, arg2 += US_JP(0x58, 0x54)) {
         s32 ok = 0;
 
         if (arg2[0x1E] & 1) {
@@ -47,7 +47,7 @@ s32 func_87F0E6B8(u8 *arg0, s8 arg1, u8 *arg2, s32 arg3, u8 arg4) {
             if (ok) {
                 arg0[0] = i + 1;
                 arg0[1] = arg1;
-                _bcopy(arg2, arg0 + 4, 0x58);
+                _bcopy(arg2, arg0 + 4, US_JP(0x58, 0x54));
                 found = 1;
             }
             break;
@@ -59,9 +59,9 @@ s32 func_87F0E6B8(u8 *arg0, s8 arg1, u8 *arg2, s32 arg3, u8 arg4) {
 extern s32 GbSave_GetRecordCapacity(s32);
 // PORT: main_pool_alloc is declared in main_pool.h
 // PORT: main_pool_try_free is declared in main_pool.h
-extern u8 *func_8006218C(s32, s32, s32, s32);
+extern u8 *Deck_Open(s32, s32, s32, s32);
 extern s8 Deck_ReadEntries(void *, s32, u8 *);
-extern s32 func_80062304(u8 *);
+extern s32 Deck_Close(u8 *);
 extern s32 func_87F0E6B8(u8 *, s8, u8 *, s32, u8);
 s32 func_87F0E790(void *arg0, void *arg1, u8 arg2) {
     void *block;
@@ -72,13 +72,13 @@ s32 func_87F0E790(void *arg0, void *arg1, u8 arg2) {
     result = 0;
     count = GbSave_GetRecordCapacity(0x20);
     block = (void *)main_pool_alloc(count * 0x58, 0);
-    handle = func_8006218C(0x20, (s32)arg0, 0, 0);
+    handle = Deck_Open(0x20, (s32)arg0, 0, 0);
     if (handle != NULL) {
         if (func_87F0E6B8(arg1, -1, block,
                           Deck_ReadEntries(block, count, handle), arg2) != 0) {
             result = 1;
         }
-        func_80062304(handle);
+        Deck_Close(handle);
     }
     main_pool_try_free(block); // PORT: was (s32)block, which cut the host pointer to 32 bits
     return result;
@@ -87,7 +87,7 @@ s32 func_87F0E790(void *arg0, void *arg1, u8 arg2) {
 /* mkdraft:func_87F0E84C begin */
 extern s8 Deck_ReadEntries(void *, s32, u8 *);
 extern s32 GbSave_GetRecordCapacity(s32 selector);
-extern s32 func_8005CB38(s32 arg0, s32 arg1);
+extern s32 GbSave_GetRecordListCount(s32 arg0, s32 arg1);
 
 
 s32 func_87F0E84C(void *arg0, void *arg1, u8 arg2) {
@@ -100,12 +100,12 @@ s32 func_87F0E84C(void *arg0, void *arg1, u8 arg2) {
     u8 *handle;
 
     res = 0;
-    count = func_8005CB38((s32) arg0, 0x21);
+    count = GbSave_GetRecordListCount((s32) arg0, 0x21);
     for (i = 0; i < count; i++) {
         if (res == 0) {
             cap = GbSave_GetRecordCapacity(0x21);
-            block = main_pool_alloc(cap * 0x58, 0);
-            handle = func_8006218C(0x21, (s32) arg0, i, 0);
+            block = main_pool_alloc(cap * US_JP(0x58, 0x54), 0);
+            handle = Deck_Open(0x21, (s32) arg0, i, 0);
             if (handle != 0) {
                 read = Deck_ReadEntries((u8 *) block, cap, handle);
                 if (func_87F0E6B8((u8 *) arg1, (s8) i, (u8 *) block, read, arg2) != 0) {
@@ -120,7 +120,7 @@ s32 func_87F0E84C(void *arg0, void *arg1, u8 arg2) {
                         res = 1;
                     } while (0);
                 }
-                func_80062304(handle);
+                Deck_Close(handle);
             }
             main_pool_try_free(block);
         }
@@ -130,11 +130,11 @@ s32 func_87F0E84C(void *arg0, void *arg1, u8 arg2) {
 /* mkdraft:func_87F0E84C end */
 
 extern u8 D_87F113D0[];
-extern char *func_800625E0(char *, s32);
+extern char *Text_CopySpeciesName(char *, s32);
 void func_87F0E978(u8 *arg0, s32 arg1) {
     arg0[0] = 0;
     arg0[4] = D_87F113D0[arg1];
-    func_800625E0((char *)(arg0 + 0x38), arg0[4]);
+    Text_CopySpeciesName((char *)(arg0 + 0x38), arg0[4]);
     if (arg0[4] == 0x19) {
         arg0[0x22] |= 2;
     }
@@ -233,7 +233,7 @@ void func_87F0EA40(MinigameSession *arg0, u8 arg1)
 
         if (found)
         {
-          selected = (((Port_IdoU32ToF32(func_8003570C())) / 4294967296.0f) < 0.5f) ? (0) : (1);
+          selected = (((Port_IdoU32ToF32(Math_NextLcg())) / 4294967296.0f) < 0.5f) ? (0) : (1);
         }
         else
         {
@@ -287,23 +287,23 @@ void func_87F0EDDC(void *arg0, u8 arg1) {
     func_87F0E660(arg0);
 }
 
-extern s32 func_8005D8C0(void);
-extern void func_8005D9E0(s32, void *);
+extern s32 GbSave_GetPresentPortMask(void);
+extern void GbSave_GetTrainerIdAndName(s32, void *);
 void func_87F0EE0C(unk_func_87F0EE0C *arg0) {
     s32 mask;
     s32 i;
     u8 *entry;
 
-    mask = func_8005D8C0();
+    mask = GbSave_GetPresentPortMask();
     for (i = 0; i < 4; i++) {
         arg0[i].unk_6B8_7 = ((1 << i) & mask) > 0;
         arg0[i].unk_6B8_6 = 0;
-        func_8005D9E0(i, arg0[i].unk_6A8);
+        GbSave_GetTrainerIdAndName(i, arg0[i].unk_6A8);
     }
     entry = (u8 *)(arg0 + 4); // port_lint: ok n64_offset (4 whole ports of 0x6C0 bytes: the array end; host size == N64 size)
     for (i = 0; i < 18; i++) {
         func_87F0E978(entry, i);
-        entry += 92;
+        entry += US_JP(92, 88);
     }
 }
 
@@ -318,17 +318,17 @@ void func_87F0EEFC(void *arg0, s32 arg1) {
     base = (u8 *)arg0 + arg1 * 0x6C0;
     ((unk_func_87F0EFA0 *)((u8 *)arg0 + (u32)arg1 * 0x6C0))->unk_6B8_7 = 0; // PORT: the bit by field (N64: byte mask 0xFF7F; bitfields run the other way on the host)
     index = arg1 & -1 & -1 & -1; // FAKE: arithmetic no-op that keeps arg1 in another register
-    i = 0x6A8; // FAKE: the offset goes through the loop counter
-    func_8005D9E0(arg1, base + i);
-    base = (u8 *)arg0 + index * 0x6C0;
+    i = US_JP(0x6A8, 0x660); // FAKE: the offset goes through the loop counter
+    GbSave_GetTrainerIdAndName(arg1, base + i);
+    base = (u8 *)arg0 + index * US_JP(0x6C0, 0x678);
     ptr = base + 0x30;
     for (i = 0; i < 18; i++) {
         func_87F0E978(ptr, i);
-        ptr += 0x5C;
+        ptr += US_JP(0x5C, 0x58);
     }
 }
 
-extern s32 func_8005A0B4(s32);
+extern s32 GbSave_LoadMainSaveAndBoxSpecies(s32);
 extern s32 func_8005DED8(s32);
 extern void func_87F0E9D8(void *, void *, s32);
 extern void func_87F0EEFC(void *, s32);
@@ -343,14 +343,14 @@ void func_87F0EFA0(unk_func_87F0EFA0 *arg0, u8 arg1, s32 arg2) {
 
     osGetTime();
     main_pool_push_state(0x6D47426D);
-    for (i = 0, port = (u8 *)arg0; i < 4; i++, port += 0x6C0) {
+    for (i = 0, port = (u8 *)arg0; i < 4; i++, port += US_JP(0x6C0, 0x678)) {
         if (((unk_func_87F0EFA0 *)port)->unk_6B8_6) {
             continue;
         }
         if (arg2 == 0) {
             // FAKE: empty then-branch. Without it IDO colors arg2/arg0/arg1
             // as s7/s5/s6 and puts the 0x6B8 loads in t5/t7 instead of t8.
-        } else if (((arg1 & (1 << i)) != 0) && func_8005A0B4(i)) {
+        } else if (((arg1 & (1 << i)) != 0) && GbSave_LoadMainSaveAndBoxSpecies(i)) {
             ((unk_func_87F0EFA0 *)port)->unk_6B8_7 = 1;
             ((unk_func_87F0EFA0 *)port)->unk_6B8_6 = 1;
             func_8005DED8(i);
@@ -359,7 +359,7 @@ void func_87F0EFA0(unk_func_87F0EFA0 *arg0, u8 arg1, s32 arg2) {
             s32 j;
             u8 *entry;
 
-            for (j = 0, entry = (u8 *)arg0 + i * 0x6C0 + 0x30; j < 18; j++, entry += 0x5C) {
+            for (j = 0, entry = (u8 *)arg0 + i * US_JP(0x6C0, 0x678) + 0x30; j < 18; j++, entry += US_JP(0x5C, 0x58)) {
                 func_87F0E9D8(entry, (void *)i, j);
             }
         } else {
@@ -391,18 +391,18 @@ void func_87F0F158(void *arg0, s32 arg1) {
     }
 }
 
-extern s32 func_8005A0B4(s32);
+extern s32 GbSave_LoadMainSaveAndBoxSpecies(s32);
 extern void func_87F0EEFC(void *, s32);
 void func_87F0F1C0(void *arg0, s32 arg1) {
     func_87F0F3E4(arg0);
     if ((((unk_func_87F0EFA0 *)((u8 *)arg0 + arg1 * 0x6C0))->unk_6B8_7 != 0) /* PORT: by field */ &&
-        (func_8005A0B4(arg1) == 0)) {
+        (GbSave_LoadMainSaveAndBoxSpecies(arg1) == 0)) {
         func_87F0EEFC(arg0, arg1);
     }
     func_87F0F390(arg0);
 }
 
-extern s32 func_8006236C(u8 *, s32);
+extern s32 Deck_SetCursor(u8 *, s32);
 extern void Deck_WriteEntries(void *, s32, u8 *);
 void func_87F0F234(s32 arg0, s8 *arg1) {
     struct { u8 *handle; u32 unused[2]; } scratch;
@@ -416,11 +416,11 @@ void func_87F0F234(s32 arg0, s8 *arg1) {
         type = 0x21;
         slot = arg1[1];
     }
-    scratch.handle = func_8006218C(type, arg0, slot, 2);
+    scratch.handle = Deck_Open(type, arg0, slot, 2);
     if (scratch.handle != NULL) {
-        func_8006236C(scratch.handle, arg1[0] - 1);
+        Deck_SetCursor(scratch.handle, arg1[0] - 1);
         Deck_WriteEntries(arg1 + 4, 1, scratch.handle);
-        func_80062304(scratch.handle);
+        Deck_Close(scratch.handle);
     }
 }
 
@@ -447,22 +447,22 @@ s32 func_87F0F2B8(unk_func_87F0F2B8 *ports, s32 port) {
 }
 
 s8 GbTower_SetPollMask(s32);
-extern void func_80057944(s32);
+extern void GbPak_DisablePullShutdown(s32);
 void func_87F0F390(void *arg0) {
     s32 var_s0;
 
     var_s0 = 0;
     do {
-        func_80057944(var_s0 & 0xFF);
+        GbPak_DisablePullShutdown(var_s0 & 0xFF);
         var_s0 += 1;
     } while (var_s0 != 4);
-    (*(s8 *)((u8 *)(arg0) + (0x2178))) = GbTower_SetPollMask(0);
+    (*(s8 *)((u8 *)(arg0) + (US_JP(0x2178, 0x2010)))) = GbTower_SetPollMask(0);
 }
 
 extern void func_87F0F158(void *, s32);
 void func_87F0F3E4(void *arg0) {
     s32 i;
-    GbTower_SetPollMask(*(u8 *)((u8 *)arg0 + 0x2178));
+    GbTower_SetPollMask(*(u8 *)((u8 *)arg0 + US_JP(0x2178, 0x2010)));
     func_87F0F118();
     i = 0;
     do {

@@ -49,7 +49,7 @@ typedef struct Fragment14Detail {
     /* 0x39 */ u8 item;
     /* 0x3C */ unk_D_8130EB04 unk_3C;
     /* 0x5C */ struct Fragment14Grid *grid; // the state's grid, or NULL
-    /* 0x60 */ u8 *image;                  // func_80043678
+    /* 0x60 */ u8 *image;                  // ModelPreview_Render
     /* 0x64 */ void *resource;             // PokeIcon_AllocLoadContext
     /* 0x68 */ ModelPreviewState *model;
     /* 0x6C */ PartyPanelEntry *data;
@@ -119,7 +119,7 @@ typedef struct Fragment14RentalList {
     s16 portScrollRows; // PORT: how many rows state 8 slides by (1, or a page: better rental navigation)
 } Fragment14RentalList;
 
-// The box view (fragment14_1025F0.c): three party panels in a ring. N64 state + 0xD18, over the grid and the list.
+// The box view (fragment14_102A70.c): three party panels in a ring. N64 state + 0xD18, over the grid and the list.
 typedef struct Fragment14BoxView {
     /* 0x0000 */ s16 color[4];
     /* 0x0008 */ PartyPanel panels[3];
@@ -154,7 +154,7 @@ typedef struct Fragment14ConfirmPanel {
 } Fragment14ConfirmPanel;
 
 typedef struct {
-    // Second argument to the string lookups func_8004C874/func_8004C8A0.
+    // Second argument to the string lookups Text_GetString/Text_FormatString.
     /* 0x0 */ u16 unk_00;
     /* 0x2 */ u16 sfx;
     /* 0x4 */ s16 value;
@@ -254,7 +254,7 @@ typedef struct Fragment14PartyPanel {
 typedef struct Fragment14State {
     /* 0x00000 */ Fragment14Detail detail;
     /* 0x00074 */ Frag14State menu;
-    /* 0x00098 */ u8 emptyIcon[0xC80];          // func_8004D878's empty-slot icon
+    /* 0x00098 */ u8 emptyIcon[0xC80];          // Icon_LoadForPokemon's empty-slot icon
     /* 0x00D18 */ Fragment14Grid grid;
     /* 0x00DA8 */ Fragment14RentalList list;
     /* 0x15370 */ Fragment14PartyPanel party;

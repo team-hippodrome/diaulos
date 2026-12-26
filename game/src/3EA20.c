@@ -31,7 +31,7 @@ static u32 Anim_HeaderU32(const void *d, s32 off) {
 
 static s16 Anim_PackedBitsReadSigned(s16 *packed, s32 offset, s32 length) {
     if (!sRaw) {
-        return func_80037360(packed, offset, length);
+        return PackedBits_ReadSigned(packed, offset, length);
     } else {
         // the same bit stream read from big-endian 16-bit words
         const u8 *w = (const u8 *)&packed[(offset * length) / 16];
@@ -284,7 +284,9 @@ s32 ModelAnim_AdvanceCurveFrame(S1_unk_D_86002F58_004_000_040_raw* arg0, u16 arg
 
  void ModelAnim_ResetCurveContext(void) { D_801263E0 = -1; }
 
-void func_8003E7B0(S1_unk_D_86002F58_004_000_040_raw *arg0, u16 arg1, s32 arg2) {
+/* Pushes an animation curve context for a model part, advancing its frame when
+ * `arg2` is set. Same as Stadium 1's ModelAnim_BeginCurveContext. */
+void ModelAnim_BeginCurveContext(S1_unk_D_86002F58_004_000_040_raw *arg0, u16 arg1, s32 arg2) {
     extern S1_unk_D_800ABCC0 D_801263B0[2];
     S1_unk_D_800ABCC0 *ctx;
     S1_unk_D_86002F58_004_000_040_004 *data;
@@ -301,10 +303,10 @@ void func_8003E7B0(S1_unk_D_86002F58_004_000_040_raw *arg0, u16 arg1, s32 arg2) 
             ctx->flags = HDR_FLAGS(arg0->unk_04); // PORT: header fields through HDR_* / Anim_HeaderU32
             ctx->currentFrame = arg0->unk_08.raw >> 16;
             ctx->curveData = data;
-            ctx->channels = (void *)func_80003240(Anim_HeaderU32(data, 0x0C));
-            ctx->translationValues = (void *)func_80003240(Anim_HeaderU32(data, 0x10));
-            ctx->rotationValues = (void *)func_80003240(Anim_HeaderU32(data, 0x14));
-            ctx->scaleValues = (void *)func_80003240(Anim_HeaderU32(data, 0x18));
+            ctx->channels = (void *)Util_ConvertAddrToVirtAddr(Anim_HeaderU32(data, 0x0C));
+            ctx->translationValues = (void *)Util_ConvertAddrToVirtAddr(Anim_HeaderU32(data, 0x10));
+            ctx->rotationValues = (void *)Util_ConvertAddrToVirtAddr(Anim_HeaderU32(data, 0x14));
+            ctx->scaleValues = (void *)Util_ConvertAddrToVirtAddr(Anim_HeaderU32(data, 0x18));
             if (ctx->currentFrame < 0) {
                 ctx->currentFrame = 0;
             }
@@ -316,7 +318,9 @@ void func_8003E7B0(S1_unk_D_86002F58_004_000_040_raw *arg0, u16 arg1, s32 arg2) 
 
  void ModelAnim_EndCurveContext(void) { if (D_801263E0 >= 0) { D_801263E0--; } }
 
-void func_8003E8C8(S1_Vec3f *arg0, S1_Vec3s *arg1, S1_Vec3f *arg2, s32 arg3) {
+/* Evaluates the scale, rotation and translation of joint `arg3` from the
+ * current curve context. Same as Stadium 1's ModelAnim_EvaluateJointTransform. */
+void ModelAnim_EvaluateJointTransform(S1_Vec3f *arg0, S1_Vec3s *arg1, S1_Vec3f *arg2, s32 arg3) {
     if (D_801263E0 >= 0 && D_801263E0 < 2) {
         S1_unk_D_800ABCC0 *ctx = &D_801263B0[D_801263E0];
         if (ctx->isActive == 1 && arg3 >= 0 && arg3 + 2 < HDR_COUNT(ctx->curveData)) {
@@ -349,7 +353,7 @@ void func_8003E8C8(S1_Vec3f *arg0, S1_Vec3s *arg1, S1_Vec3f *arg2, s32 arg3) {
 void ModelAnim_ClearTransformChannel(u8 *arg0) { ((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_00 = -1; ((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_04 = NULL; }
 
 // PORT: a bound curve's last frame (header +0xA, big-endian while the curve is still raw ROM data), for callers that
-// read it at N64 offsets (fragment79's BattleAnim_BindModelAnimReversed / func_841049B4)
+// read it at N64 offsets (fragment79's BattleAnim_BindModelAnimReversed / BattleAnim_SetModelAnimEndFrame)
 u16 Port_ModelAnimEndFrame(const void *curve) {
     return HDR_END(curve);
 }
@@ -360,7 +364,7 @@ s16 Port_ModelAnimFlags(const void *curve) {
 }
 
 s32 ModelAnim_BindTransformCurve(S1_unk_D_86002F58_004_000* arg0, s16 arg1, void* arg2, s32 arg3) {
-    S1_unk_D_86002F58_004_000_040_004* temp_v0 = (void *)func_80003240((uintptr_t)arg2);
+    S1_unk_D_86002F58_004_000_040_004* temp_v0 = (void *)Util_ConvertAddrToVirtAddr((uintptr_t)arg2);
     S1_unk_D_86002F58_004_000_040* ptr = &arg0->unk_040;
 
     if ((temp_v0 != ptr->unk_04) || (arg1 != ptr->unk_00)) {
@@ -399,7 +403,10 @@ s32 ModelAnim_IsAnimationDone(void *arg0) { return ModelAnim_HasCrossedFrame(arg
 
 s32 ModelAnim_IsFinished(void *arg0) { return ((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_08 >= ((HDR_END(((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_04) - 1) << 16); }
 
-s32 func_8003EC54(void *arg0) { s32 value = ((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_08 + (s32)((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_0C; return (s16)(value >> 16); }
+/* Returns the integer animation frame (position + speed) >> 16 of model arg0's transform animation, the frame the
+ * next step reaches; the inverse of ModelAnim_SetFrame. Operation fully determined by the body. SceneModel_UpdateAnimationState
+ * and the minigames (Furret, Delibird) compare it with frame numbers. */
+s32 ModelAnim_GetFrame(void *arg0) { s32 value = ((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_08 + (s32)((S1_unk_D_86002F58_004_000 *)arg0)->unk_040.unk_0C; return (s16)(value >> 16); }
 
 s32 ModelAnim_ResolveEventIndex(s32 arg0, EventIndex* arg1, s32 arg2) { EventIndex* temp_v0 = &arg1[arg2]; s32 ret; if (arg0 < temp_v0->keyCount) { ret = arg0 + temp_v0->baseIndex; } else { ret = (temp_v0->baseIndex + temp_v0->keyCount) - 1; } return ret; }
 
@@ -440,8 +447,8 @@ void ModelAnim_BeginEventContext(S1_unk_D_86002F58_004_000_054 *state, u16 rende
             context->active = 1;
             context->frame = state->unk_08;
             context->data = data;
-            context->indices = (void *)func_80003240(Anim_HeaderU32(data, 0x0C)); // PORT: big-endian in ROM data
-            context->values = (void *)func_80003240(Anim_HeaderU32(data, 0x10));
+            context->indices = (void *)Util_ConvertAddrToVirtAddr(Anim_HeaderU32(data, 0x0C)); // PORT: big-endian in ROM data
+            context->values = (void *)Util_ConvertAddrToVirtAddr(Anim_HeaderU32(data, 0x10));
             if (context->frame < 0) {
                 context->frame = 0;
             }
@@ -453,10 +460,13 @@ void ModelAnim_BeginEventContext(S1_unk_D_86002F58_004_000_054 *state, u16 rende
 
  void ModelAnim_EndEventContext(void) { if (D_80126410 >= 0) { D_80126410--; } }
 
+/* Writes the address of the current event track entry for track `arg2`: entry
+ * index * 12 added to table `arg1`. Same as Stadium 1's
+ * ModelAnim_GetEventAtFrame. */
 // PORT: typed through SceneEventContext (was raw offsets from D_801263F0 with 32-bit pointers); the event data is
 // read big-endian when it is ROM data
 // PORT: arg0 receives a texture descriptor of the table arg1 (were s32), through Port_DescAt as in Stadion
-void func_8003EE20(void **arg0, void *arg1, s32 arg2) {
+void ModelAnim_GetEventAtFrame(void **arg0, void *arg1, s32 arg2) {
     SceneEventContext *record;
     EventIndex index;
     const EventIndex *indices;
@@ -478,7 +488,7 @@ void func_8003EE20(void **arg0, void *arg1, s32 arg2) {
 void ModelAnim_ClearEventTrack(u8 *arg0) { ((S1_unk_D_86002F58_004_000 *)arg0)->unk_054.unk_00 = -1; ((S1_unk_D_86002F58_004_000 *)arg0)->unk_054.unk_04 = NULL; } // PORT: typed
 
 s16 ModelAnim_BindEventTrack(S1_unk_D_86002F58_004_000* arg0, s16 arg1, uintptr_t arg2) { // PORT: arg2 is an address (was s32)
-    S1_unk_D_86002F58_004_000_054_004* temp_v0 = (S1_unk_D_86002F58_004_000_054_004 *)func_80003240(arg2);
+    S1_unk_D_86002F58_004_000_054_004* temp_v0 = (S1_unk_D_86002F58_004_000_054_004 *)Util_ConvertAddrToVirtAddr(arg2);
     S1_unk_D_86002F58_004_000_054* ptr = &arg0->unk_054;
 
     if ((temp_v0 != ptr->unk_04) || (arg1 != ptr->unk_00)) {
@@ -494,9 +504,16 @@ s16 ModelAnim_BindEventTrack(S1_unk_D_86002F58_004_000* arg0, s16 arg1, uintptr_
 #define EVENT_FLAGS(arg0) (*(u16 *)((u8 *)&((S1_unk_D_86002F58_004_000 *)(arg0))->unk_054 + 2))
 void ModelAnim_SetEventFrame(u8 *arg0, s16 value) { ((S1_unk_D_86002F58_004_000 *)arg0)->unk_054.unk_08 = value - 1; }
 
+/*
+ * Sets bit 0 of the byte at unk_054.unk_02 in a scene object (S1_unk_D_86002F58_004_000).
+ * Called by battle_engine fragment79_381170.c (BattleAnim_PauseActorEventTrack) and by minigame fragments:
+ * pichu_game, togepi_game, cleffa_game (several), and eevee_game (func_86B03628).
+ */
 void func_8003EF60(u8 *arg0) { EVENT_FLAGS(arg0) |= 1; }
 
-void func_8003EF70(u8 *arg0) { EVENT_FLAGS(arg0) &= (u16)~1; }
+/* Clears event track flag 1 (set by func_8003EF60), so
+ * ModelAnim_BeginEventContext advances the track again. */
+void ModelAnim_ResumeEventTrack(u8 *arg0) { EVENT_FLAGS(arg0) &= (u16)~1; }
 
 s32 ModelAnim_IsEventFrame(u8 *arg0, s16 value) { return value == ((S1_unk_D_86002F58_004_000 *)arg0)->unk_054.unk_08 + 1; }
 

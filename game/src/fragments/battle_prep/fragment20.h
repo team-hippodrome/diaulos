@@ -18,7 +18,7 @@ typedef struct {
     s8 owners[2];
     u8 unk_04[2];
     u8 flag;
-    u8 unk_07[0x421];
+    u8 unk_07[US_JP(0x421, 0x3F1)];
 } Func826002BCDescriptor;
 
 
@@ -38,7 +38,7 @@ typedef struct {
     u8 unk_1E[8];
     u16 current_hp;
     u16 maximum_hp;
-    u8 unk_2A[46];
+    u8 unk_2A[US_JP(46, 42)];
 } RecordSelectionWorkingEntry;
 
 typedef struct {
@@ -115,7 +115,7 @@ typedef struct BattlePrepCutout {
 typedef struct BattlePrepContext {
     /* 0x000 */ u8 *state;
     /* 0x004 */ struct PokeIconList44300 *iconList;
-    /* 0x008 */ u8 *unk_08;                   // func_8004BA70(0)
+    /* 0x008 */ u8 *unk_08;                   // PokeIcon_LoadPoseTable(0)
     /* 0x00C */ u8 *table;                    // archive 0xB entry: u8 count, pad[3], RecordPartyPackedRow rows[]
     /* 0x010 */ s16 unk_10;
     /* 0x012 */ s16 wideLayout;               // a side has 2 trainers: 24 icons instead of 12
@@ -124,12 +124,12 @@ typedef struct BattlePrepContext {
     /* 0x018 */ s16 rowIndices[16];
     /* 0x038 */ s16 textIds[16];
     /* 0x058 */ RecordSelectionTextSize textSizes[16];
-    /* 0x098 */ s32 seed;                     // nonzero: seeded random (func_80035700)
+    /* 0x098 */ s32 seed;                     // nonzero: seeded random (Math_SeedLcg)
     /* 0x09C */ s32 result;
     /* 0x0A0 */ BattlePrepCutout cutout;
     /* 0x0AC */ u8 *altTable;                 // archive 0xB entry 5 (mode 0x700, rule 3)
     /* 0x0B0 */ RecordSelectionPartyDescriptor descs[2];
-    /* 0x900 */ u8 unk_900[0x20];             // func_80054CC4 save header
+    /* 0x900 */ u8 unk_900[0x20];             // Save_LoadSuspendRecord save header
 } BattlePrepContext;
 
 typedef char BattlePrepContextSize[sizeof(BattlePrepContext) == 0x920 ? 1 : PORT_N64_LAYOUT_CHECK];
@@ -141,7 +141,7 @@ extern BattlePrepContext D_82615A80;
 typedef struct {
     u8 unk_00[52];
     s8 text[12];
-    u8 unk_40[24];
+    u8 unk_40[US_JP(24, 20)];
 } RecordTextEntry88;
 
 typedef struct {
@@ -166,7 +166,7 @@ typedef struct {
 typedef struct Mon_82602FE8 {
     /* 0x00 */ u8 unk_00[0x2E];
     /* 0x2E */ u16 hp;
-    /* 0x30 */ u8 unk_30[0x28];
+    /* 0x30 */ u8 unk_30[US_JP(0x28, 0x24)];
 } Mon_82602FE8; // size = 0x58
 
 typedef struct Hdr_82602FE8 {
@@ -281,7 +281,7 @@ typedef struct {
 
 typedef struct { u8 pad[0x1C]; u8 q[4][0x16]; } QT;    /* state + 0x1C, 4 x 0x16 */
 
-typedef struct { u8 pad[0xB0]; u8 r[4][0x428]; } RT;   /* root + 0xB0, 4 x 0x428 */
+typedef struct { u8 pad[0xB0]; u8 r[4][US_JP(0x428, 0x3F8)]; } RT;   /* root + 0xB0, 4 x 0x428, JP 0x3F8 */
 
 typedef struct { u8 pad[4]; u8 e[8][0x98]; } VT;       /* tbl + 4, 8 x 0x98 */
 
@@ -291,7 +291,7 @@ typedef struct { u8 pad[0x74]; s8 f[4]; } ST;          /* state + 0x74, 4 x s8 *
 
 typedef struct { s8 f[4]; } ZT;                        /* state + 0, 4 x s8 */
 
-typedef struct { u8 pad[0x8D0]; u8 m[4][12]; } MT;     /* state + 0x8D0, 4 x 12 */
+typedef struct { u8 pad[US_JP(0x8D0, 0x870)]; u8 m[4][12]; } MT;     /* state + 0x8D0, 4 x 12 */
 
 typedef struct {
   s16 unk_00;
@@ -436,7 +436,7 @@ typedef struct BattlePrepPanelData1 {
     /* 0x12 */ s16 unk_12[4];
     /* 0x1A */ s16 labelCounts[4];
     /* 0x24 */ u8 *images[4];
-    /* 0x34 */ TextureRenderHeader *labels[4][2]; // text glyph textures (func_8004C990)
+    /* 0x34 */ TextureRenderHeader *labels[4][2]; // text glyph textures (ResourceManager_GetTexture)
     /* 0x54 */ s16 unk_54[4];
 } BattlePrepPanelData1;
 
@@ -555,7 +555,7 @@ typedef struct Sub826 {
     /* 0x06 */ u8 unk6;
     /* 0x07 */ u8 pad7;
     /* 0x08 */ u8 unk8;
-    /* 0x09 */ u8 pad9[0x58 - 0x9];
+    /* 0x09 */ u8 pad9[US_JP(0x58, 0x54) - 0x9];
 } Sub826; // size = 0x58
 
 typedef struct Rec826 {

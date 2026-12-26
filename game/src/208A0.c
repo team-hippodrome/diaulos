@@ -1,9 +1,11 @@
 #include "global.h"
 #include "208A0.h"
-#include "20C50.h"
+#include "libgsm/decode.h"
 #include "audio_stream.h"
 
 
+/* Resets a GSM audio stream channel and starts loading if dma_base_addr and dma_read_func
+ * are both non-zero. Matches pokestadium AudioStream_OpenChannel (src/audio_stream_channel.c). */
 void AudioStream_OpenChannel(S1_unk_D_800FCED8* arg0, s32 arg1, S1_unk_D_800FCED8_190 arg2) {
     _bzero(&arg0->unk_0000, sizeof(S1_unk_D_800FCED8_0000));
 
@@ -29,7 +31,10 @@ void AudioStream_OpenChannel(S1_unk_D_800FCED8* arg0, s32 arg1, S1_unk_D_800FCED
     arg0->decodeBudget = 2;
 }
 
-void func_8001FD50(S1_unk_D_800FCED8* channel) {
+/* Completes in-flight compressed-stream DMAs, queues the next 0x400-byte refill when space
+ * permits, and decodes up to decodeBudget 160-sample GSM frames into pcmBuffer.
+ * Matches pokestadium AudioStream_RefillAndDecode (src/audio_stream_channel.c). */
+void AudioStream_RefillAndDecode(S1_unk_D_800FCED8* channel) {
     s32 request_bytes;
     s32 budget;
     u32 buffered;
@@ -64,15 +69,15 @@ void func_8001FD50(S1_unk_D_800FCED8* channel) {
             if (request_bytes > 0) {
                 channel->dmaPending = 1;
                 channel->dmaReadFunc(channel->dmaBaseAddr + channel->dmaBytesRequested,
-                    &channel->unk_1598[(channel->dmaBytesRequested & 0xFFF) >> 3],
-                    request_bytes, &channel->dmaMsgQueue);
+                                     &channel->unk_1598[(channel->dmaBytesRequested & 0xFFF) >> 3], request_bytes,
+                                     &channel->dmaMsgQueue);
             }
         }
     }
     buffered = channel->samplesDecoded - channel->samplesConsumed;
     while (buffered < 2400 && (channel->state == 1 || channel->chunksRemaining > 0) &&
            channel->dmaBytesRequested - channel->dmaBytesConsumed >= 37 && budget > 0) {
-        func_800205C0(channel, channel->pcmBuffer.unk_0000 + (((channel->samplesDecoded % 2560) >> 2) * 8));
+        Gsm_Decode_Stream(channel, channel->pcmBuffer.unk_0000 + (((channel->samplesDecoded % 2560) >> 2) * 8));
         channel->dmaBytesConsumed = (channel->lastChunkOffset >> 3) & ~3;
         channel->samplesDecoded += 160;
         channel->chunksRemaining--;
@@ -84,8 +89,10 @@ void func_8001FD50(S1_unk_D_800FCED8* channel) {
     }
 }
 
-// AudioStream_ConsumeSamples: takes up to count decoded samples, returns how many
-u32 func_8001FFB0(AudioStream *stream, u32 count) {
+/* Advances the channel's playback cursor by up to count decoded samples when playing
+ * (state 3), transitioning to done (state 4) once chunksRemaining hits 0, and returns
+ * the sample count consumed. Matches pokestadium AudioStream_ConsumeSamples (src/audio_stream_channel.c). */
+u32 AudioStream_ConsumeSamples(AudioStream *stream, u32 count) {
     u32 available;
     u32 taken;
     if (stream->state == 3) {
@@ -101,10 +108,14 @@ u32 func_8001FFB0(AudioStream *stream, u32 count) {
     return 0;
 }
 
+/* Transitions a primed GSM stream channel from ready (state 2) to playing (state 3).
+ * Matches pokestadium AudioStream_MarkLoaded (src/audio_stream_channel.c). */
 // AudioStream_MarkLoaded
-void func_80020018(AudioStream *stream) { if (stream->state == 2) { stream->state = 3; } }
+void AudioStream_MarkLoaded(AudioStream *stream) { if (stream->state == 2) { stream->state = 3; } }
 
+/* Immediately stops a GSM stream channel by forcing its state to aborted/done (state 4).
+ * Matches pokestadium AudioStream_Abort (src/audio_stream_channel.c). */
 // AudioStream_Abort
-void func_80020038(AudioStream *stream) {
+void AudioStream_Abort(AudioStream *stream) {
     stream->state = 4;
 }

@@ -5,9 +5,8 @@
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void* Vec3s_SetComponents(void*, s16, s16, s16);
 
-
-
-s32 func_8411DC80(u16 arg0, s32 *arg1, s32 arg2) {
+/* Searches a u16 array of byte-length arg2 for value arg0, returning 1 if found and 0 otherwise. */
+s32 BattleScene_U16ArrayContains(u16 arg0, u16 *arg1, s32 arg2) {
     // These halfword lists have mixed decomp declarations (bytes or s32 words).
     // Read lifted constant tables from their original byte order, including an
     // odd final halfword; native s32 storage reverses each pair on little-endian hosts.
@@ -31,18 +30,17 @@ s32 func_8411DC80(u16 arg0, s32 *arg1, s32 arg2) {
     return 0;
 }
 
-extern u8 *D_84193DD0;
-extern s32 func_8411E1F8(ActivePokemon *);
-void func_8411DCCC(ActivePokemon *arg0, f32 *arg1) {
+/* Computes an actor's fallback anchor position from its world XZ and base height unk_634.y, adding +200.0 when flying or forcing 0.0 when underground. */
+void BattleActor_GetDefaultAnchorPosition(ActivePokemon *arg0, f32 *arg1)  {
     s32 index;
     arg1[0] = arg0->displayObject.unk_024.x;
     arg1[2] = arg0->displayObject.unk_024.z;
-    index = func_8411E1F8(arg0);
-    if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x12) & 2) != 0) {
+    index = BattleActor_GetSideIndex(arg0);
+    if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 2) != 0) {
         arg1[1] = arg0->unk_638 + 200.0f;
     } else {
-        index = func_8411E1F8(arg0);
-        if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x12) & 4) != 0) {
+        index = BattleActor_GetSideIndex(arg0);
+        if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 4) != 0) {
             arg1[1] = 0.0f;
         } else {
             arg1[1] = arg0->unk_638;
@@ -53,612 +51,640 @@ void func_8411DCCC(ActivePokemon *arg0, f32 *arg1) {
 extern s32 GeoRender_FindAnchorPosition();
 extern void Vec3f_SetComponentsDuplicate(void *, f32, f32, f32);
 
-// Old-style (K&R) definition: in the retail build func_8411E084 calls
-// func_8411DD8C() with no arguments (the retail object does not set a0/a1
+// Old-style (K&R) definition: in the retail build BattleActor_GetCameraBoneAnchor calls
+// BattleActor_GetSpeciesBoneAnchor() with no arguments (the retail object does not set a0/a1
 // there; //!bug), so the declaration below and this definition cannot be
 // prototypes with parameters.
 
-
-void func_8411DD8C(arg0, arg1)
+/* Resolves a Pokémon's primary tracking bone world position using species-specific bone ID overrides, falling back from bone 100 to bone 9 (or sMainCamController->unk_50 for Onix 0x5F). */
+void BattleActor_GetSpeciesBoneAnchor(arg0, arg1)
 ActivePokemon *arg0; // PORT: typed (was void *)
 void *arg1;
 {
     s32 sp24;
 
-    sp24 = D_84183AB0;
+    sp24 = sBone9TrackingSpecies;
     if (arg0->displayObject.modelId == 0x5F) {
-        Vec3f_SetComponentsDuplicate(arg1, D_841911E0->unk_50, D_841911E0->unk_54, D_841911E0->unk_58);
+        Vec3f_SetComponentsDuplicate(arg1, sMainCamController->unk_50, sMainCamController->unk_54, sMainCamController->unk_58);
         return;
     }
-    if (arg0->displayObject.modelId == 0x33) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if ((arg0->displayObject.modelId) == 0x33) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0x49) {
-        GeoRender_FindAnchorPosition(arg0, 7, arg1);
+    if ((arg0->displayObject.modelId) == 0x49) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 7, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0x57) {
-        GeoRender_FindAnchorPosition(arg0, 7, arg1);
+    if ((arg0->displayObject.modelId) == 0x57) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 7, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0x91) {
-        GeoRender_FindAnchorPosition(arg0, 7, arg1);
+    if ((arg0->displayObject.modelId) == 0x91) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 7, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xB8) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if ((arg0->displayObject.modelId) == 0xB8) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xD9) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if ((arg0->displayObject.modelId) == 0xD9) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xDA) {
-        GeoRender_FindAnchorPosition(arg0, 2, arg1);
+    if ((arg0->displayObject.modelId) == 0xDA) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 2, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xE8) {
-        GeoRender_FindAnchorPosition(arg0, 8, arg1);
+    if ((arg0->displayObject.modelId) == 0xE8) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 8, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xE9) {
-        GeoRender_FindAnchorPosition(arg0, 4, arg1);
+    if ((arg0->displayObject.modelId) == 0xE9) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 4, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xE2) {
-        GeoRender_FindAnchorPosition(arg0, 1, arg1);
+    if ((arg0->displayObject.modelId) == 0xE2) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 1, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xF5) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if ((arg0->displayObject.modelId) == 0xF5) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xB2) {
-        GeoRender_FindAnchorPosition(arg0, 0xA, arg1);
+    if ((arg0->displayObject.modelId) == 0xB2) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 0xA, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xE9) {
-        GeoRender_FindAnchorPosition(arg0, 4, arg1);
+    if ((arg0->displayObject.modelId) == 0xE9) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 4, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xF7) {
-        GeoRender_FindAnchorPosition(arg0, 3, arg1);
+    if ((arg0->displayObject.modelId) == 0xF7) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 3, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xF9) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if ((arg0->displayObject.modelId) == 0xF9) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xFA) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if ((arg0->displayObject.modelId) == 0xFA) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (arg0->displayObject.modelId == 0xD0) {
-        GeoRender_FindAnchorPosition(arg0, 3, arg1);
+    if ((arg0->displayObject.modelId) == 0xD0) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 3, arg1);
         return;
     }
-    if (func_8411DC80(arg0->displayObject.modelId, &sp24, 4) != 0) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if (BattleScene_U16ArrayContains((arg0->displayObject.modelId), &sp24, 4) != 0) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    if (GeoRender_FindAnchorPosition(arg0, 0x64, arg1) == 0) {
-        GeoRender_FindAnchorPosition(arg0, 9, arg1);
+    if (GeoRender_FindAnchorPosition(&arg0->displayObject, 0x64, arg1) == 0) {
+        GeoRender_FindAnchorPosition(&arg0->displayObject, 9, arg1);
         return;
     }
-    GeoRender_FindAnchorPosition(arg0, 0x64, arg1);
+    GeoRender_FindAnchorPosition(&arg0->displayObject, 0x64, arg1);
 }
 
 #ifdef CC_CHECK
-extern void func_8411DD8C(void *, void *);
+extern void BattleActor_GetSpeciesBoneAnchor(void *, void *);
 #else
-extern void func_8411DD8C();
+extern void BattleActor_GetSpeciesBoneAnchor();
 #endif
 #ifdef CC_CHECK
-void func_8411E084(void *arg0, void *arg1) {
-    func_8411DD8C(arg0, arg1);
+
+/* Wrapper around BattleActor_GetSpeciesBoneAnchor that resolves an actor's camera tracking bone world position. */
+void BattleActor_GetCameraBoneAnchor(ActivePokemon *arg0, Vec3f *arg1) {
+    BattleActor_GetSpeciesBoneAnchor(arg0, arg1);
 }
+
 #else
-// PORT: retail falls through to func_8411DD8C with its own a0 / a1 untouched, so it takes and forwards them
-void func_8411E084(ActivePokemon *arg0, f32 *arg1) {
-    func_8411DD8C(arg0, arg1);
+// PORT: retail falls through to BattleActor_GetSpeciesBoneAnchor with its own a0 / a1 untouched, so it takes and forwards them
+void BattleActor_GetCameraBoneAnchor(ActivePokemon *arg0, f32 *arg1) {
+    BattleActor_GetSpeciesBoneAnchor(arg0, arg1);
 }
 #endif
 
 extern f32 D_80087E50[];
 extern f32 D_80088E50[];
-void func_8411E0A4(ActivePokemon *arg0, void *arg1, BattleCameraController *arg2) { // PORT: typed context (was void *)
+
+/* Resolves an actor's tracking bone world position and applies the camera controller's vertical offset (unk_7C) and forward-facing offset (unk_78). */
+void BattleActor_GetOffsetBoneAnchor(ActivePokemon *arg0, Vec3f *arg1, BattleCameraController *arg2) { // PORT: typed context (was void *)
 #ifndef CC_CHECK
-    extern void func_8411DD8C();
+    extern void BattleActor_GetSpeciesBoneAnchor();
 #endif
-    func_8411DD8C(arg0, arg1);
-    *(f32 *)((u8 *)arg1 + 4) += arg2->unk_7C;
-    *(f32 *)((u8 *)arg1 + 0) += arg2->unk_78 * D_80087E50[(u16)arg0->displayObject.unk_01E.y >> 4];
-    *(f32 *)((u8 *)arg1 + 8) += arg2->unk_78 * D_80088E50[(u16)arg0->displayObject.unk_01E.y >> 4];
+    BattleActor_GetSpeciesBoneAnchor(arg0, arg1);
+    arg1->y += arg2->unk_7C;
+    arg1->x += arg2->unk_78 * D_80087E50[(u16) arg0->displayObject.unk_01E.y >> 4];
+    arg1->z += arg2->unk_78 * D_80088E50[(u16) arg0->displayObject.unk_01E.y >> 4];
 }
 
-s32 func_8411E140(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return 0x4000;
+/* Returns the default arena facing rotationY for an actor: 0x4000 for side 0 (sSide0BattleActor) and -0x4000 for side 1 (sSide1BattleActor). */
+s32 BattleActor_GetDefaultFacingAngle(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return 0x4000;
     return -0x4000;
 }
 
-ActivePokemon *func_8411E164(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return D_8419120C;
-    return D_84191208;
+/* Returns the opposing side's ActivePokemon pointer (sSide1BattleActor for side 0, sSide0BattleActor for side 1). */
+ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return sSide1BattleActor;
+    return sSide0BattleActor;
 }
 
-ActivePokemon *func_8411E188(s8 arg0) {
-    if (arg0 == 0) return D_84191208;
-    return D_8419120C;
+/* Returns the ActivePokemon pointer for a signed side index (0 -> sSide0BattleActor, nonzero -> sSide1BattleActor). */
+ActivePokemon *BattleActor_GetBySideIndex(s8 arg0) {
+    if (arg0 == 0) return sSide0BattleActor;
+    return sSide1BattleActor;
 }
 
-f32 func_8411E1B4(ActivePokemon *arg0) {
+/* Returns the actor's model height metric stored at ActivePokemon.unk_648. */
+f32 BattleActor_GetModelHeight(ActivePokemon *arg0) {
     return arg0->unk_648;
 }
 
-f32 func_8411E1BC(ActivePokemon *arg0) {
+/* Returns the actor's height relative to its resting ground height (unk_648 - unk_650). */
+f32 BattleActor_GetHeightAboveBase(ActivePokemon *arg0) {
     return arg0->unk_648 - arg0->unk_650;
 }
 
-f32 func_8411E1CC(ActivePokemon *arg0) {
+/* Returns the actor's base camera framing distance stored at ActivePokemon.unk_64C. */
+f32 BattleActor_GetCameraBaseDistance(ActivePokemon *arg0) {
     return arg0->unk_64C;
 }
 
-s32 func_8411E1D4(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return 1;
+/* Returns the horizontal arena sign for an actor: +1 for side 0 (sSide0BattleActor) and -1 for side 1 (sSide1BattleActor). */
+s32 BattleActor_GetSideSign(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return 1;
     return -1;
 }
 
-s32 func_8411E1F8(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return 0;
+/* Returns the 0-based battle side index for an actor (0 for sSide0BattleActor, 1 for sSide1BattleActor). */
+s32 BattleActor_GetSideIndex(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return 0;
     return 1;
 }
 
-s32 func_8411E21C(ActivePokemon *arg0) {
+/* Returns the active move's primary effect anchor bone ID stored at ActivePokemon.unk_61C. */
+s32 BattleActor_GetMoveAnchorBoneId(ActivePokemon *arg0) {
     return arg0->unk_61C;
 }
 
-s32 func_8411E224(ActivePokemon *arg0) {
+/* Returns the active move's alternate effect anchor bone ID stored at ActivePokemon.unk_61D. */
+s32 BattleActor_GetAltMoveAnchorBoneId(ActivePokemon *arg0) {
     return arg0->unk_61D;
 }
 
-s32 func_8411E22C(ActivePokemon *arg0) {
-    return *(u8 *)(arg0->animationRecords + 0x13DA);
+/* Returns the actor's default hit-reaction anchor bone ID from cue entry unk_2D4[254].unk_02. */
+s32 BattleActor_GetHitAnchorBoneId(ActivePokemon *arg0) {
+    return (arg0->animationRecords)[254].unk_02;
 }
 
-s32 func_8411E238(ActivePokemon *arg0) {
-    return *(u8 *)(arg0->animationRecords + 0x13DB);
+/* Returns the actor's alternate hit-reaction anchor bone ID from cue entry unk_2D4[254].unk_03. */
+s32 BattleActor_GetAltHitAnchorBoneId(ActivePokemon *arg0) {
+    return arg0->animationRecords[254].unk_03;
 }
 
-u8 func_8411E244(ActivePokemon *arg0, s32 arg1) {
+/* Maps a battle effect/status cue ID (252..299) to the actor's anchor bone ID from unk_67C[0..15].unk_04 or unk_2D4[253..254]. */
+u8 BattleActor_GetSpecialCueBoneId(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
     case 278:
     case 279:
-        return (arg0->unk_67C)[0x45];
+        return arg0->unk_67C[13].unk_04;
     case 280:
-        return (arg0->unk_67C)[0x40];
+        return arg0->unk_67C[12].unk_04;
     case 274:
     case 290:
     case 292:
     case 298:
     case 299:
-        return (arg0->unk_67C)[0x4A];
+        return arg0->unk_67C[14].unk_04;
     case 252:
     case 253:
     case 272:
     case 273:
-        return (arg0->unk_67C)[4];
+        return arg0->unk_67C->unk_04;
     case 254:
-        return (arg0->unk_67C)[9];
+        return arg0->unk_67C[1].unk_04;
     case 271:
     case 296:
-        return (arg0->unk_67C)[0xE];
+        return arg0->unk_67C[2].unk_04;
     case 255:
-        return (arg0->animationRecords)[0x13DA];
+        return arg0->animationRecords[254].unk_02;
     case 281:
-        return (arg0->animationRecords)[0x13C7];
+        return arg0->animationRecords[253].unk_03;
     case 282:
     case 283:
     case 294:
-        return (arg0->animationRecords)[0x13C6];
+        return arg0->animationRecords[253].unk_02;
     case 256:
-        return (arg0->unk_67C)[0x13];
+        return arg0->unk_67C[3].unk_04;
     case 257:
     case 258:
     case 259:
-        return (arg0->unk_67C)[0x18];
+        return arg0->unk_67C[4].unk_04;
     case 260:
-        return (arg0->unk_67C)[0x1D];
+        return arg0->unk_67C[5].unk_04;
     case 261:
-        return (arg0->unk_67C)[0x22];
+        return arg0->unk_67C[6].unk_04;
     case 264:
-        return (arg0->unk_67C)[0x27];
+        return arg0->unk_67C[7].unk_04;
     case 265:
     case 266:
-        return (arg0->unk_67C)[0x2C];
+        return arg0->unk_67C[8].unk_04;
     case 267:
-        return (arg0->unk_67C)[0x31];
+        return arg0->unk_67C[9].unk_04;
     case 268:
-        return (arg0->unk_67C)[0x36];
+        return arg0->unk_67C[10].unk_04;
     case 269:
     case 270:
     case 295:
-        return (arg0->unk_67C)[0x3B];
+        return arg0->unk_67C[11].unk_04;
     case 291:
-        return (arg0->unk_67C)[0x4F];
+        return arg0->unk_67C[15].unk_04;
     default:
         return 0;
     }
 }
 
-u8 func_8411E358(ActivePokemon *arg0, s32 arg1) {
+/* Maps a battle effect/status cue ID (252..299) to the actor's effect scale percentage byte from unk_67C[0..15].unk_03 or unk_2D4. */
+u8 BattleActor_GetSpecialCueScale(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
     case 278:
     case 279:
-        return (arg0->unk_67C)[0x44];
+        return arg0->unk_67C[13].unk_03;
     case 280:
-        return (arg0->unk_67C)[0x3F];
+        return arg0->unk_67C[12].unk_03;
     case 274:
     case 290:
     case 292:
     case 298:
     case 299:
-        return (arg0->unk_67C)[0x49];
+        return arg0->unk_67C[14].unk_03;
     case 252:
     case 253:
     case 272:
     case 273:
-        return (arg0->unk_67C)[3];
+        return arg0->unk_67C->unk_03;
     case 254:
-        return (arg0->unk_67C)[8];
+        return arg0->unk_67C[1].unk_03;
     case 271:
     case 296:
-        return (arg0->unk_67C)[0xD];
+        return arg0->unk_67C[2].unk_03;
     case 255:
-        return (arg0->animationRecords)[0x67B];
+        return arg0->animationRecords[82].unk_13;
     case 281:
-        return (arg0->animationRecords)[0x13D7];
+        return arg0->animationRecords[253].unk_13;
     case 282:
     case 283:
     case 294:
-        return (arg0->animationRecords)[0x13D3];
+        return arg0->animationRecords[253].unk_0F;
     case 256:
-        return (arg0->unk_67C)[0x12];
+        return arg0->unk_67C[3].unk_03;
     case 257:
     case 258:
     case 259:
-        return (arg0->unk_67C)[0x17];
+        return arg0->unk_67C[4].unk_03;
     case 260:
-        return (arg0->unk_67C)[0x1C];
+        return arg0->unk_67C[5].unk_03;
     case 261:
-        return (arg0->unk_67C)[0x21];
+        return arg0->unk_67C[6].unk_03;
     case 264:
-        return (arg0->unk_67C)[0x26];
+        return arg0->unk_67C[7].unk_03;
     case 265:
     case 266:
-        return (arg0->unk_67C)[0x2B];
+        return arg0->unk_67C[8].unk_03;
     case 267:
-        return (arg0->unk_67C)[0x30];
+        return arg0->unk_67C[9].unk_03;
     case 268:
-        return (arg0->unk_67C)[0x35];
+        return arg0->unk_67C[10].unk_03;
     case 269:
     case 270:
     case 295:
-        return (arg0->unk_67C)[0x3A];
+        return arg0->unk_67C[11].unk_03;
     case 291:
-        return (arg0->unk_67C)[0x4E];
+        return arg0->unk_67C[15].unk_03;
     default:
         return 0;
     }
 }
 
-u8 func_8411E46C(ActivePokemon *arg0, s32 arg1) {
+/* Maps a battle effect/status cue ID (252..299) to the actor's local X anchor offset byte from unk_67C[0..15].unk_00 or unk_2D4. */
+u8 BattleActor_GetSpecialCueOffsetX(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
     case 278:
     case 279:
-        return (arg0->unk_67C)[0x41];
+        return arg0->unk_67C[13].unk_00;
     case 280:
-        return (arg0->unk_67C)[0x3C];
+        return arg0->unk_67C[12].unk_00;
     case 274:
     case 290:
     case 292:
     case 298:
     case 299:
-        return (arg0->unk_67C)[0x46];
+        return arg0->unk_67C[14].unk_00;
     case 252:
     case 253:
     case 272:
     case 273:
-        return (arg0->unk_67C)[0];
+        return arg0->unk_67C->unk_00;
     case 254:
-        return (arg0->unk_67C)[5];
+        return arg0->unk_67C[1].unk_00;
     case 271:
     case 296:
-        return (arg0->unk_67C)[0xA];
+        return arg0->unk_67C[2].unk_00;
     case 255:
-        return (arg0->animationRecords)[0x678];
+        return arg0->animationRecords[82].unk_10;
     case 281:
-        return (arg0->animationRecords)[0x13D4];
+        return arg0->animationRecords[253].unk_10;
     case 282:
     case 283:
     case 294:
-        return (arg0->animationRecords)[0x13D0];
+        return arg0->animationRecords[253].unk_0B[1];
     case 256:
-        return (arg0->unk_67C)[0xF];
+        return arg0->unk_67C[3].unk_00;
     case 257:
     case 258:
     case 259:
-        return (arg0->unk_67C)[0x14];
+        return arg0->unk_67C[4].unk_00;
     case 260:
-        return (arg0->unk_67C)[0x19];
+        return arg0->unk_67C[5].unk_00;
     case 261:
-        return (arg0->unk_67C)[0x1E];
+        return arg0->unk_67C[6].unk_00;
     case 264:
-        return (arg0->unk_67C)[0x23];
+        return arg0->unk_67C[7].unk_00;
     case 265:
     case 266:
-        return (arg0->unk_67C)[0x28];
+        return arg0->unk_67C[8].unk_00;
     case 267:
-        return (arg0->unk_67C)[0x2D];
+        return arg0->unk_67C[9].unk_00;
     case 268:
-        return (arg0->unk_67C)[0x32];
+        return arg0->unk_67C[10].unk_00;
     case 269:
     case 270:
     case 295:
-        return (arg0->unk_67C)[0x37];
+        return arg0->unk_67C[11].unk_00;
     case 291:
-        return (arg0->unk_67C)[0x4B];
+        return arg0->unk_67C[15].unk_00;
     default:
         return 0;
     }
 }
 
-// 0x10-byte records at D_84193DD0. Record 0 is read directly at offsets 4 and 6 in
-// fragment79_37A6E0.c; record (side + 1), where func_8411E1F8 returns side 0 or 1, holds
+// 0x10-byte records at sActiveSnapshotPtr. Record 0 is read directly at offsets 4 and 6 in
+// fragment79_37A6E0.c; record (side + 1), where BattleActor_GetSideIndex returns side 0 or 1, holds
 // per-side halfwords that other functions read at index * 16 + 0x10, 0x12 and 0x14.
 //@src/fragments/79/fragment79_37A6E0.c
-typedef struct unk_D_84193DD0 {
-    /* 0x00 */ u8 unk_00[2];
-    /* 0x02 */ u16 unk_02; // flags; mask 2 enables the arg0 + 0x1A comparisons in func_8411E580
-    /* 0x04 */ u8 unk_04[12];
-} unk_D_84193DD0; // size = 0x10
 
-u8 func_8411E580(ActivePokemon *arg0, s32 arg1) {
+/* Maps a battle effect/status cue ID (252..299) to the actor's local Y anchor offset byte from unk_67C[0..15].unk_01 or unk_2D4, adding Fly height bonuses for Hoothoot (163), Doduo (84), and Dodrio (85). */
+u8 BattleActor_GetSpecialCueOffsetY(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
     case 278:
     case 279:
-        return (arg0->unk_67C)[0x42];
+        return arg0->unk_67C[13].unk_01;
     case 280:
-        return (arg0->unk_67C)[0x3D];
+        return arg0->unk_67C[12].unk_01;
     case 274:
     case 290:
     case 292:
     case 298:
     case 299:
-        return (arg0->unk_67C)[0x47];
+        return arg0->unk_67C[14].unk_01;
     case 252:
     case 253:
     case 272:
     case 273:
-        return (arg0->unk_67C)[1];
+        return arg0->unk_67C->unk_01;
     case 254:
-        return (arg0->unk_67C)[6];
+        return arg0->unk_67C[1].unk_01;
     case 271:
     case 296:
-        if (((unk_D_84193DD0 *)D_84193DD0)[func_8411E1F8(arg0) + 1].unk_02 & 2) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & BATTLE_SNAPSHOT_SIDE_FLAG_FLYING) {
             if (arg0->displayObject.modelId == 163) {
-                return (u32)(arg0->unk_67C)[0xB] + 35.0f;
+                return (u32)arg0->unk_67C[2].unk_01 + 35.0f;
             } else if (arg0->displayObject.modelId == 84) {
-                return (u32)(arg0->unk_67C)[0xB] + 45.0f;
+                return (u32)arg0->unk_67C[2].unk_01 + 45.0f;
             } else if (arg0->displayObject.modelId == 85) {
-                return (u32)(arg0->unk_67C)[0xB] + 40.0f;
+                return (u32)arg0->unk_67C[2].unk_01 + 40.0f;
             } else {
-                return (arg0->unk_67C)[0xB];
+                return arg0->unk_67C[2].unk_01;
             }
         }
-        return (arg0->unk_67C)[0xB];
+        return arg0->unk_67C[2].unk_01;
     case 255:
-        return (arg0->animationRecords)[0x679];
+        return arg0->animationRecords[82].unk_11;
     case 281:
-        return (arg0->animationRecords)[0x13D5];
+        return arg0->animationRecords[253].unk_11;
     case 282:
     case 283:
     case 294:
-        return (arg0->animationRecords)[0x13D1];
+        return arg0->animationRecords[253].unk_0B[2];
     case 256:
-        return (arg0->unk_67C)[0x10];
+        return arg0->unk_67C[3].unk_01;
     case 257:
     case 258:
     case 259:
-        return (arg0->unk_67C)[0x15];
+        return arg0->unk_67C[4].unk_01;
     case 260:
-        if (((unk_D_84193DD0 *)D_84193DD0)[func_8411E1F8(arg0) + 1].unk_02 & 2) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & BATTLE_SNAPSHOT_SIDE_FLAG_FLYING) {
             if (arg0->displayObject.modelId == 163) {
-                return (u32)(arg0->unk_67C)[0x1A] + 30.0f;
+                return (u32)arg0->unk_67C[5].unk_01 + 30.0f;
             } else if (arg0->displayObject.modelId == 84) {
-                return (u32)(arg0->unk_67C)[0x1A] + 45.0f;
+                return (u32)arg0->unk_67C[5].unk_01 + 45.0f;
             } else if (arg0->displayObject.modelId == 85) {
-                return (u32)(arg0->unk_67C)[0x1A] + 40.0f;
+                return (u32)arg0->unk_67C[5].unk_01 + 40.0f;
             } else {
-                return (arg0->unk_67C)[0x1A];
+                return arg0->unk_67C[5].unk_01;
             }
         }
-        return (arg0->unk_67C)[0x1A];
+        return arg0->unk_67C[5].unk_01;
     case 261:
-        return (arg0->unk_67C)[0x1F];
+        return arg0->unk_67C[6].unk_01;
     case 264:
-        return (arg0->unk_67C)[0x24];
+        return arg0->unk_67C[7].unk_01;
     case 265:
     case 266:
-        return (arg0->unk_67C)[0x29];
+        return arg0->unk_67C[8].unk_01;
     case 267:
-        return (arg0->unk_67C)[0x2E];
+        return arg0->unk_67C[9].unk_01;
     case 268:
-        return (arg0->unk_67C)[0x33];
+        return arg0->unk_67C[10].unk_01;
     case 269:
     case 270:
     case 295:
-        if (((unk_D_84193DD0 *)D_84193DD0)[func_8411E1F8(arg0) + 1].unk_02 & 2) {
+        if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(arg0)].flags & BATTLE_SNAPSHOT_SIDE_FLAG_FLYING) {
             if (arg0->displayObject.modelId == 163) {
-                return (u32)(arg0->unk_67C)[0x38] + 35.0f;
+                return (u32)arg0->unk_67C[11].unk_01 + 35.0f;
             } else {
-                return (arg0->unk_67C)[0xB];
+                return arg0->unk_67C[2].unk_01;
             }
         }
-        return (arg0->unk_67C)[0x38];
+        return arg0->unk_67C[11].unk_01;
     case 291:
-        return (arg0->unk_67C)[0x4C];
+        return arg0->unk_67C[15].unk_01;
     default:
         return 0;
     }
 }
 
-
-u8 func_8411ED40(ActivePokemon *arg0, s32 arg1) {
+/* Maps a battle effect/status cue ID (252..299) to the actor's local Z anchor offset byte from unk_67C[0..15].unk_02 or unk_2D4. */
+u8 BattleActor_GetSpecialCueOffsetZ(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
     case 278:
     case 279:
-        return (arg0->unk_67C)[0x43];
+        return arg0->unk_67C[13].unk_02;
     case 280:
-        return (arg0->unk_67C)[0x3E];
+        return arg0->unk_67C[12].unk_02;
     case 274:
     case 290:
     case 292:
     case 298:
     case 299:
-        return (arg0->unk_67C)[0x48];
+        return arg0->unk_67C[14].unk_02;
     case 252:
     case 253:
     case 272:
     case 273:
-        return (arg0->unk_67C)[2];
+        return arg0->unk_67C->unk_02;
     case 271:
     case 296:
-        return (arg0->unk_67C)[0xC];
+        return arg0->unk_67C[2].unk_02;
     case 254:
-        return (arg0->unk_67C)[7];
+        return arg0->unk_67C[1].unk_02;
     case 255:
-        return (arg0->animationRecords)[0x67A];
+        return arg0->animationRecords[82].unk_12;
     case 281:
-        return (arg0->animationRecords)[0x13D6];
+        return arg0->animationRecords[253].unk_12;
     case 282:
     case 283:
     case 294:
-        return (arg0->animationRecords)[0x13D2];
+        return arg0->animationRecords[253].unk_0B[3];
     case 256:
-        return (arg0->unk_67C)[0x11];
+        return arg0->unk_67C[3].unk_02;
     case 257:
     case 258:
     case 259:
-        return (arg0->unk_67C)[0x16];
+        return arg0->unk_67C[4].unk_02;
     case 260:
-        return (arg0->unk_67C)[0x1B];
+        return arg0->unk_67C[5].unk_02;
     case 261:
-        return (arg0->unk_67C)[0x20];
+        return arg0->unk_67C[6].unk_02;
     case 264:
-        return (arg0->unk_67C)[0x25];
+        return arg0->unk_67C[7].unk_02;
     case 265:
     case 266:
-        return (arg0->unk_67C)[0x2A];
+        return arg0->unk_67C[8].unk_02;
     case 267:
-        return (arg0->unk_67C)[0x2F];
+        return arg0->unk_67C[9].unk_02;
     case 268:
-        return (arg0->unk_67C)[0x34];
+        return arg0->unk_67C[10].unk_02;
     case 269:
     case 270:
     case 295:
-        return (arg0->unk_67C)[0x39];
+        return arg0->unk_67C[11].unk_02;
     case 291:
-        return (arg0->unk_67C)[0x4D];
+        return arg0->unk_67C[15].unk_02;
     default:
         return 0;
     }
 }
 
-s32 func_8411EE54(ActivePokemon *arg0) {
+/* Returns the actor's default effect scale percentage stored at ActivePokemon.unk_661. */
+s32 BattleActor_GetEffectScale(ActivePokemon *arg0)  {
     return arg0->unk_661;
 }
 
-s32 func_8411EE5C(ActivePokemon *arg0) {
+/* Returns the actor's default local effect offset X byte from ActivePokemon.unk_628. */
+s32 BattleActor_GetEffectOffsetX(ActivePokemon *arg0) {
     return (u8)arg0->unk_628; // PORT: the low byte of the halfword (was the byte at 0x629)
 }
 
-s32 func_8411EE64(ActivePokemon *arg0) {
+/* Returns the actor's default local effect offset Y byte from ActivePokemon.unk_62A. */
+s32 BattleActor_GetEffectOffsetY(ActivePokemon *arg0) {
     return (u8)arg0->unk_62A; // PORT: the low byte of the halfword (was the byte at 0x62B)
 }
 
-s32 func_8411EE6C(ActivePokemon *arg0) {
+/* Returns the actor's default local effect offset Z byte from ActivePokemon.unk_62C. */
+s32 BattleActor_GetEffectOffsetZ(ActivePokemon *arg0) {
     return (u8)arg0->unk_62C; // PORT: the low byte of the halfword (was the byte at 0x62D)
 }
 
-extern void func_84108E00(ActivePokemon *, s32);
-void func_8411EE74(ActivePokemon *arg0) {
+/* Hides an actor's display object (clears flag bit 0) and pauses active sleep (type 2) or freeze (type 1) status VFX attached to that actor. */
+void BattleActor_HideAndPauseStatusVfx(ActivePokemon *arg0) {
     s32 index;
     arg0->displayObject.unk_000.unk_01 &= 0xFFFE;
-    index = func_8411E1F8(arg0);
-    if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x10) & 7) != 0) {
-        func_84108E00(arg0, 2);
+    index = BattleActor_GetSideIndex(arg0);
+    if ((sActiveSnapshotPtr->sides[index].status & 7) != 0) {
+        BattleAnim_HideOwnerStatusEffect(arg0, 2);
     }
-    index = func_8411E1F8(arg0);
-    if (*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x10) == 0x20) {
-        func_84108E00(arg0, 1);
+    index = BattleActor_GetSideIndex(arg0);
+    if (sActiveSnapshotPtr->sides[index].status == 0x20) {
+        BattleAnim_HideOwnerStatusEffect(arg0, 1);
     }
 }
 
-void func_8411EF08(ActivePokemon *arg0) {
+/* Makes an actor's 3D display object visible by setting flag bit 0 on displayObject.unk_000.unk_01. */
+void BattleActor_ShowModel(ActivePokemon *arg0) {
     arg0->displayObject.unk_000.unk_01 |= 1;
 }
 
-void func_8411EF18(ActivePokemon *arg0) {
+/* Resets an actor display object's animType field to 0 (normal single-camera rendering). */
+void BattleActor_ClearAnimType(ActivePokemon *arg0) {
     arg0->displayObject.animType = 0;
 }
 
-void func_8411EF20(ActivePokemon *arg0) {
+/* Sets an actor display object's animType field to 3 for secondary split-screen camera rendering. */
+void BattleActor_SetSplitAnimType(ActivePokemon *arg0) {
     arg0->displayObject.animType = 3;
 }
 
-// PORT: func_8411EF08 is declared by the port (merge)
-extern ActivePokemon *func_8411E164(ActivePokemon *);
-extern void func_8411EE74(ActivePokemon *);
-void func_8411EF2C(ActivePokemon *arg0) {
-    func_8411EF08((u8 *)arg0);
-    func_8411EE74((u8 *)func_8411E164(arg0));
+// PORT: BattleActor_ShowModel is declared by the port (merge)
+
+/* Shows the given actor's model and hides the opposing side's model along with its sleep/freeze status VFX. */
+void BattleActor_ShowSelfHideOpponent(ActivePokemon *arg0) {
+    BattleActor_ShowModel(arg0);
+    BattleActor_HideAndPauseStatusVfx(BattleActor_GetOpponent(arg0));
 }
 
-s32 func_8411EF5C(ActivePokemon *arg0) {
+/* Returns the actor's current display species/model ID (u16 displayObject.modelId). */
+s32 BattleActor_GetSpecies(ActivePokemon *arg0) {
     return arg0->displayObject.modelId;
 }
 
-GfxImage *func_8411EF64(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return D_84190414;
-    return D_84190418;
+/* Returns the off-screen 32x32 thumbnail GfxImage buffer for an actor (sSide0ThumbnailImage for side 0, sSide1ThumbnailImage for side 1). */
+GfxImage *BattleActor_GetThumbnailImage(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return sSide0ThumbnailImage;
+    return sSide1ThumbnailImage;
 }
 
 #ifdef CC_CHECK
-extern void func_8411E084(void *, void *);
+extern void BattleActor_GetCameraBoneAnchor(void *, void *);
 #else
-extern void func_8411E084(ActivePokemon *, f32 *);
+extern void BattleActor_GetCameraBoneAnchor(ActivePokemon *, f32 *);
 #endif
-// PORT: func_8411E1CC is declared by the port (merge)
-f32 func_8411EF90(u8 *arg0) {
+
+// PORT: BattleActor_GetCameraBaseDistance is declared by the port (merge)
+
+/* Computes the vertical clearance beneath an actor's tracking bone (boneY - 0.5 * baseDistance), clamped to at least 0.0. */
+f32 BattleActor_GetGroundClearanceY(u8 *arg0) {
     f32 position[3]; // PORT: retail passed values - 1, so values[0] was the position's y
     f32 values[2];
     f32 temp_fv1;
     f32 var_fa0;
-    func_8411E084((ActivePokemon *)arg0, position);
+    BattleActor_GetCameraBoneAnchor((ActivePokemon *)arg0, position);
     values[0] = position[1];
     values[1] = position[2];
-    temp_fv1 = func_8411E1CC(arg0) * 0.5f;
+    temp_fv1 = BattleActor_GetCameraBaseDistance(arg0) * 0.5f;
     var_fa0 = values[0] - temp_fv1;
     if (values[0] < temp_fv1) {
         var_fa0 = 0.0f;
@@ -666,9 +692,10 @@ f32 func_8411EF90(u8 *arg0) {
     return var_fa0;
 }
 
-void func_8411EFE4(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) {
-        Vec3s_SetComponents((s16 *)&arg0->displayObject.unk_01E.x, 0, 0x4000, 0);
+/* Resets an actor's facing rotationY (0x4000 or -0x4000), resting height Y (unk_650), Z=0, and species-adjusted X stage position. */
+void BattleActor_ResetStagePosition(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) {
+        Vec3s_SetComponents(&arg0->displayObject.unk_01E.x, 0, 0x4000, 0);
         arg0->displayObject.unk_024.y = arg0->unk_650;
         if (arg0->displayObject.modelId == 0xD0) {
             arg0->displayObject.unk_024.x = -325.0f;
@@ -687,7 +714,7 @@ void func_8411EFE4(ActivePokemon *arg0) {
         }
         arg0->displayObject.unk_024.z = 0.0f;
     } else {
-        Vec3s_SetComponents((s16 *)&arg0->displayObject.unk_01E.x, 0, -0x4000, 0);
+        Vec3s_SetComponents(&arg0->displayObject.unk_01E.x, 0, -0x4000, 0);
         arg0->displayObject.unk_024.y = arg0->unk_650;
         if (arg0->displayObject.modelId == 0xD0) {
             arg0->displayObject.unk_024.x = 325.0f;
@@ -708,17 +735,17 @@ void func_8411EFE4(ActivePokemon *arg0) {
     }
 }
 
-/* mkdraft:func_8411F1AC begin */
+/* mkdraft:BattleActor_GetDefaultStagePosition begin */
 
-// Writes an x offset to arg1[0] (negated when arg0 is D_84191208) chosen by the
+// Writes an x offset to arg1[0] (negated when arg0 is sSide0BattleActor) chosen by the
 // s16 at arg0+0x1A. Read as National Dex numbers, the special-cased values are
 // 208 Steelix, 95 Onix, 130 Gyarados, 249 Lugia, 250 Ho-Oh and 3 Venusaur
 // (inferred from the numbering; the field has no confirmed name).
-void func_8411F1AC(ActivePokemon *arg0, f32 *arg1)
+void BattleActor_GetDefaultStagePosition(ActivePokemon *arg0, f32 *arg1)
 {
     s16 val;
 
-    if (arg0 == (u8 *)D_84191208) {
+    if (arg0 == sSide0BattleActor) {
         arg1[1] = arg0->unk_650;
         val = arg0->displayObject.modelId;
 
@@ -760,4 +787,5 @@ void func_8411F1AC(ActivePokemon *arg0, f32 *arg1)
         arg1[2] = 0.0f;
     }
 }
-/* mkdraft:func_8411F1AC end */
+
+/* mkdraft:BattleActor_GetDefaultStagePosition end */

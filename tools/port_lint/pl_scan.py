@@ -21,7 +21,7 @@ ALLOCATORS = {'Util_Malloc': 0, 'main_pool_alloc': 0, 'main_pool_alloc_from_pool
 
 # functions that treat an address argument as a buffer (memory the callee reads or writes past the first byte)
 BUFFER_FUNCS = re.compile(r'^(memcpy|memmove|memset|bcopy|_bzero|bzero|bcmp|memcmp|strcpy|strncpy|Dma_\w+|Storage_\w+|'
-                          r'osPi\w*|osEPi\w*|func_80003F74|func_80003\w+|Util_Copy\w*|BinArchive_\w+|Lift_\w+|'
+                          r'osPi\w*|osEPi\w*|Dma_ReadRomChunks|func_80003\w+|Util_Copy\w*|BinArchive_\w+|Lift_\w+|'
                           r'Decompress\w*|Inflate\w*|Yaz\w*|Unpack\w*)$')
 
 # callees whose results are N64 / lifted pseudo-addresses on purpose

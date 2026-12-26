@@ -520,7 +520,7 @@ extern "C" void Port_ProcessControllerInitRequests(void) {
         // that while it shows, but a game started with a ROM argument (a front end such as RecompLauncher) never
         // shows it, so assign them here too, after osContInit has opened the gamepads.
         Port::RefreshPads();
-        // libultraship sets only the port bits. Stadium 2 also checks each port's status type (func_8000644C keeps a
+        // libultraship sets only the port bits. Stadium 2 also checks each port's status type (Cont_SetupControllers keeps a
         // port only when it reports a standard controller), so report one on every connected port, and no response
         // on the others as the PIF does (the Free Battle player choices are offered by each port's err_no).
         // PORT_PADS=<n> (tools/screen_diff routes that press on controllers 2-4): controllers 1 to n are plugged in,

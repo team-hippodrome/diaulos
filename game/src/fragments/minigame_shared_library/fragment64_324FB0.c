@@ -80,7 +80,7 @@ void func_87F024F4(F2684State *arg0, MinigameModelSlot *arg1, s32 arg2) {
     func_87F0252C(D_80126420, arg0, arg1, arg2);
 }
 
-// PORT: func_8003F03C is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObjectTo is declared in port_types.h
 // PORT: arg2 is an array of arg3 host slots (sizeof(MinigameModelSlot) each; 0x18C on the N64)
 void func_87F0252C(void *arg0, F2684State *arg1, MinigameModelSlot *arg2, s32 arg3) {
     s32 i;
@@ -94,7 +94,7 @@ void func_87F0252C(void *arg0, F2684State *arg1, MinigameModelSlot *arg2, s32 ar
         arg2->flags = 0;
         arg2->prev = NULL;
         arg2->next = NULL;
-        func_8003F03C(&arg2->model, arg0);
+        ModelRenderer_AttachDisplayObjectTo(&arg2->model, arg0);
         arg2++;
     }
 }
@@ -152,13 +152,13 @@ void func_87F02684(F2684State *arg0) {
     }
 }
 
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // Releases an active 0x18C-byte item: clears its active flag (+0xC) and unlinks
 // it from the state's active list (head +0xC, tail +0x10, count +4), the inverse
 // of the append in func_87F025B8. Items link through prev (+0) and next (+4).
 void func_87F026E8(F2684State *state, MinigameModelSlot *item) { // PORT: typed
     if (item->flags & 1) {
-        func_8003F1DC(&item->model);
+        ModelRenderer_ClearDisplayObject(&item->model);
         item->flags = 0;
         if (item->prev != NULL) {
             item->prev->next = item->next;
@@ -207,14 +207,13 @@ s32 func_87F02800(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
 }
 
 /* mkdraft:func_87F02878 begin */
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *arg0);// PORT: as defined in game/src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *arg0);// PORT: as defined in game/src/4CC20.c
 extern void GeoRender_ApplyMaterialState(void);
 extern s32 D_87F0F640[];
 extern s32 D_87F0F650[];
 extern Gfx D_87F0F6C0[];
-// PORT: func_8004C990 is declared in port_types.h
-extern void func_8003CD84(void);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 
 s32 func_87F02878(s32 arg0, s32 arg1) {
@@ -234,7 +233,7 @@ s32 func_87F02878(s32 arg0, s32 arg1) {
                 palette = D_87F0F640[badge->player];
             }
             gDPPipeSync(D_800D0510++);
-            gSPSegment(D_800D0510++, 0xF, func_8004CA60(func_8004C990(0x1B2, palette)));
+            gSPSegment(D_800D0510++, 0xF, Texture_GetData(ResourceManager_GetTexture(0x1B2, palette)));
             gDPSetEnvColor(D_800D0510++, badge->color[0], badge->color[1], badge->color[2], badge->color[3]);
             gSPDisplayList(D_800D0510++, D_87F0F6C0);
             GeoRender_ApplyMaterialState();
@@ -253,8 +252,8 @@ void func_87F029B8(MinigamePlayerBadgePool *arg0, u8 arg1) {
 // PORT: MainPool_AllocAligned is declared in main_pool.h
 extern void *process_geo_layout(void *, void *);
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-extern void func_80037E3C(void *, s32 (*)(s32, u8 *), void *);
-extern void func_8003F114(u8 *, s16, s16, void *);
+extern void GeoNode_SetCallback(void *, s32 (*)(s32, u8 *), void *);
+extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 extern void *Vec3f_SetComponentsDuplicate(void *, f32, f32, f32);
 
 void func_87F029EC(void *arg0, MinigamePlayerBadgePool *arg1, u8 arg2) {
@@ -267,15 +266,15 @@ void func_87F029EC(void *arg0, MinigamePlayerBadgePool *arg1, u8 arg2) {
     arg1->badges = MainPool_AllocAligned(pool, 4 * sizeof(MinigamePlayerBadge), 4);
     arg1->geo = process_geo_layout(pool, D_87F0F728);
     MainPool_FinalizeAllocation(pool);
-    func_8004C8C0(434);
+    ResourceManager_LoadTextureFile(434);
     func_87F0252C(arg0, &arg1->pool, arg1->slots, 4);
     for (i = 0; i != 4; i++) {
         object = func_87F025B8(&arg1->pool, NULL);
         if (object != NULL) {
-            func_80037E3C(&object->model, func_87F02800, object);
+            GeoNode_SetCallback(&object->model, func_87F02800, object);
             object->data = &arg1->badges[i];
-            func_8003F1DC(&object->model);
-            func_8003F114((u8 *)&object->model, 0, -1, arg1->geo);
+            ModelRenderer_ClearDisplayObject(&object->model);
+            Model_InitDisplayObject((u8 *)&object->model, 0, -1, arg1->geo);
             object->model.unk_000.unk_02 |= 8;
         }
     }

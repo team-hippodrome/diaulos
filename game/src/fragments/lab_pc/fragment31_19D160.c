@@ -46,7 +46,7 @@ s32 func_88229FB0(void) {
 
     state = &menu->body.text;
     if (D_80087200->buttonsPressed & 0x4000) {
-        func_800226C0(0x48);
+        Audio_PlayCue(0x48);
         if (menu->inList != 0) {
             menu->inList = 0;
             state->active = 1;
@@ -58,19 +58,19 @@ s32 func_88229FB0(void) {
             if (CACHE->count == 0 ||
                 (CACHE->count == 1 && (*(u16 *)D_88234758 & 0x20) &&
                  *(s32 *)(FLAGS + 0x18) == 3)) {
-                func_800226C0(0x49);
+                Audio_PlayCue(0x49);
             } else {
-                func_800226C0(0x47);
+                Audio_PlayCue(0x47);
                 menu->inList = 1;
                 state->active = 2;
             }
         } else {
             func_8821C2F4();
             if (state->selected == 4) {
-                func_800226C0(0x137);
+                Audio_PlayCue(0x137);
                 func_8821B980(0x20, 0);
             } else {
-                func_800226C0(0x5C);
+                Audio_PlayCue(0x5C);
                 if (state->selected == 3) {
                     *(s32 *)(FLAGS + 0x18) = menu->listSelected + 3;
                     *(u8 *)(FLAGS + 0x1C) = CACHE->custom[menu->listSelected].minLevel;
@@ -105,8 +105,8 @@ s32 func_88229FB0(void) {
 }
 
 /* mkdraft:func_8822A2B4 begin */
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw); // PORT: as defined in src/47580.c
-// PORT: func_8004C874 is declared in port_types.h
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw); // PORT: as defined in src/47580.c
+// PORT: Text_GetString is declared in port_types.h
 extern void func_88002820(s16 x, s16 y, s8 style, u8 **text, u16 count, s16 spacing, F29TextMask *mask); // PORT: as defined in src/fragments/pokemon_lab_support/fragment29_168330.c
 extern void func_8821D930(u8 *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_190BB0.c
 extern void func_88002820(s16 x, s16 y, s8 style, u8 **text, u16 count, s16 spacing, F29TextMask *mask); // PORT: as defined in src/fragments/pokemon_lab_support/fragment29_168330.c
@@ -125,40 +125,40 @@ void func_8822A2B4(void) {
     s16 y;
     LabPcCupGroupMenu *menu = D_882348D0;
 
-    func_800498C4();
-    func_800496A4(4, 1);
+    Font_ResetDrawState();
+    Font_SetActive(4, 1);
     // Choice 3 (custom rules) shows the custom-set list in the side window.
     if (menu->body.text.selected == 3) {
         x = menu->listWindow->window.targetX + 0x13;
         if (D_882347C4->count == 0) {
-            func_8004989C(0x14);
-            func_80048E30(D_8800687C, x, 0x90, func_8004C874(0x25, 0x57), 1);
+            Font_SetLineHeight(0x14);
+            Font_DrawString(D_8800687C, x, US_JP(0x90, 0x88), Text_GetString(0x25, 0x57), 1);
         } else {
             func_88002820(x, 0x90, 0, menu->names, D_882347C4->count, 4, &menu->listMask);
         }
     }
-    func_80048E30(D_8800687C, 0xB2, 0x142, func_8004C874(0x25, 0x56), 1);
-    func_800496A4(8, 1);
+    Font_DrawString(D_8800687C, US_JP(0xB2, 0xAA), 0x142, Text_GetString(0x25, 0x56), 1);
+    Font_SetActive(8, 1);
     // Rows 1 and 2 tint the label text; row 0 keeps the color left by the previous screen.
     for (row = 0, y = 0x15A; row < 3U; row++, y += 0x1A) {
         switch (row) {
         case 1:
-            func_8004972C(D_8823370C[0], D_8823370C[1], D_8823370C[2], 0xFF);
+            Font_SetEnvColor(D_8823370C[0], D_8823370C[1], D_8823370C[2], 0xFF);
             break;
         case 2:
-            func_8004972C(D_8823370C[3], D_8823370C[4], D_8823370C[5], 0xFF);
+            Font_SetEnvColor(D_8823370C[3], D_8823370C[4], D_8823370C[5], 0xFF);
             break;
         }
-        func_80048E30(D_8800687C, 0xB6, y, func_8004C874(0x25, row + 0x50), 1);
+        Font_DrawString(D_8800687C, US_JP(0xB6, 0xAE), y, Text_GetString(0x25, row + 0x50), 1);
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     for (row = 0, y = 0x15A; row != 3; y += 0x1A, row++) {
-        func_80048E30(D_8800687C, 0x100, y, func_8004C874(0x25, row + 0x53), 1);
+        Font_DrawString(D_8800687C, US_JP(0x100, 0xF8), y, Text_GetString(0x25, row + 0x53), 1);
     }
     func_8821D930((u8 *)&menu->body);
     if (menu->inList != 0) {
         // x is only set above when choice 3 is selected, which inList implies
-        func_8004B314(x - 6, menu->listSelected * 0x14 + 0x8A, menu->listWindow->window.targetWidth - 0x1D, 0x1C);
+        Ui_DrawGoldCorners(x - 6, menu->listSelected * 0x14 + 0x8A, menu->listWindow->window.targetWidth - 0x1D, 0x1C);
     }
 }
 /* mkdraft:func_8822A2B4 end */
@@ -166,7 +166,7 @@ void func_8822A2B4(void) {
 
 extern u8 D_88234758[];
 // PORT: Util_Malloc is declared in port_types.h
-extern s32 func_80049290(s32 font, s32 flags, const char *text);// PORT: as defined in game/src/47580.c
+extern s32 Font_MeasureString(s32 font, s32 flags, const char *text);// PORT: as defined in game/src/47580.c
 extern s32 func_88002958(u8 **strings, u16 count, s32 font, s16 style); // PORT: as defined in fragment29_168330.c
 // PORT: func_88002AA8 is declared in fragment30_globals.h
 
@@ -179,7 +179,7 @@ void func_8822A534(void) {
 
     D_882348D0 = menu = Util_Malloc(sizeof(*D_882348D0)); // PORT: was 0xB0
     for (i = 0; i < 5; i++) {
-        menu->labels[i] = func_8004C874(0x25, i + 0x4B);
+        menu->labels[i] = Text_GetString(0x25, i + 0x4B);
     }
     for (i = 0; i < D_882347C4->count; i++) {
         menu->names[i] = (u8 *)D_882347C4->custom[i].name;
@@ -216,7 +216,7 @@ void func_8822A534(void) {
     }
 
     func_88002AA8(&menu->body.text, 0, menu->labels, 5, 8, 1, 6, 0, 0, 0, 0, 0, 0, &state);
-    menu->body.heading[0] = func_8004C874(0x25, 0x4A);
+    menu->body.heading[0] = Text_GetString(0x25, 0x4A);
     menu->body.align = 0;
     menu->body.font = 4;
     menu->body.spacingX = 1;
@@ -231,7 +231,7 @@ void func_8822A534(void) {
     menu->listWindow->window.targetHeight = menu->window->window.targetHeight;
 
     if (D_882347C4->count == 0) {
-        width = func_80049290(4, 1, func_8004C874(0x25, 0x57));
+        width = Font_MeasureString(4, 1, Text_GetString(0x25, 0x57));
     } else {
         width = func_88002958(menu->names, D_882347C4->count, 4, 1);
     }

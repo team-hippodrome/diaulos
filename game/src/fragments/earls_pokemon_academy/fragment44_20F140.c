@@ -4,7 +4,7 @@
 #include "4F800.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_8004B314(s32, s32, s32, s32);
+void Ui_DrawGoldCorners(s32, s32, s32, s32);
 // PORT: func_8AC05F00 is declared in fragment43.h
 // PORT: func_8AC06800 is declared in fragment43.h
 // PORT: func_8AC06834 is declared in fragment43.h
@@ -14,15 +14,15 @@ void func_8004B314(s32, s32, s32, s32);
 // PORT: func_8AF003A8 is declared in fragment44.h
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC02C80 is declared in fragment43.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 extern s16 D_8AF39A00[0x100], D_8AF39C00[0x100]; // item lists (0x200 bytes each). PORT: sized: unsized the lifter stretched the first over the bss up to 0x8AF3A6F8, making the later globals aliases at N64 offsets
 // PORT: declared in fragment44.h with host types
 // PORT: declared in fragment44.h with host types
 
 extern s16 D_8AF3A080, D_8AF3A082;
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // Not referenced by code or data (debug format strings); they open this file's .rodata.
 const char D_8AF2A0F0[] = "ogSetPage_EGG_NAME_S1() target = [%s]\n";
@@ -49,7 +49,7 @@ s32 func_8AF20ED0(s32 arg0, UiNode *arg1) {
 
     ptr = arg1->userData;
     if ((arg0 != 0) && (arg0 == 1)) {
-        func_800504BC(scratch.angles);
+        UiTree_GetDrawOrigin(scratch.angles);
         x = arg1->x + scratch.angles[0];
         y = arg1->y + scratch.angles[1];
         z = arg1->width;
@@ -149,13 +149,13 @@ void func_8AF2123C(void) {
     // PORT: func_8AF003A8 is declared in fragment44.h
     // PORT: func_8AC06E98 is declared in fragment43.h
     /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
-    // PORT: func_8004E308 is declared in 4EE50.h
+    // PORT: UiNode_SetCallback is declared in 4EE50.h
     /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
     // PORT: func_8AC02C80 is declared in fragment43.h
     extern void func_8AF1E32C(void *, u8);
-    extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+    extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
     // PORT: func_8004C54C is declared in port_types.h
-    // PORT: func_8004C874 is declared in port_types.h
+    // PORT: Text_GetString is declared in port_types.h
     UiNode *archive;
     UiNode *n;
     void *r; // PORT: a pointer (was 32-bit)
@@ -176,9 +176,9 @@ void func_8AF2123C(void) {
     D_8AF3A04C = archive;
     func_8AC06E98(archive);
     D_8AF3A000 = func_8AC06D8C(D_8AF3A04C, 0x77695F31);
-    func_8004E308(D_8AF3A000, func_8AF20ED0, D_8AF279B0);
+    UiNode_SetCallback(D_8AF3A000, func_8AF20ED0, D_8AF279B0);
     D_8AF3A004 = func_8AC06D8C(D_8AF3A04C, 0x77695F32);
-    func_8004E308(D_8AF3A004, func_8AF20ED0, &D_8AF279B0[1]);
+    UiNode_SetCallback(D_8AF3A004, func_8AF20ED0, &D_8AF279B0[1]);
     D_8AF3A03C = func_8AC06D8C(D_8AF3A04C, 0x79613175);
     D_8AF3A040 = func_8AC06D8C(D_8AF3A04C, 0x79613173);
     D_8AF3A044 = func_8AC06D8C(D_8AF3A04C, 0x79613275);
@@ -197,16 +197,16 @@ void func_8AF2123C(void) {
     ones = packed & 0xF;
     func_8AF1E32C(D_8AF39A00, tens);
     func_8AF1E32C(D_8AF39C00, ones);
-    r = func_8004B7A4(D_8AF37798);
+    r = Species_GetName(D_8AF37798);
     func_8004C54C(0x19, r);
     n = func_8AC06D8C(D_8AF3A04C, 0x736C6966);
     UI_TEXT(n)->archive = 0x3B;
     UI_TEXT(n)->entry = 0x104;
     n->status &= 0xFFFD;
     tensChar = tens + 0xEB;
-    tensText = func_8004C874(0x3B, tensChar);
+    tensText = Text_GetString(0x3B, tensChar);
     onesChar = ones + 0xEB;
-    r = func_8004C874(0x3B, onesChar);
+    r = Text_GetString(0x3B, onesChar);
     sprintf((char *)&D_8AF279B0[2], "%s/%s", tensText, r);
     func_8004C54C(0x44, &D_8AF279B0[2]);
     a = func_8AC06D8C(D_8AF3A04C, 0x67755F31);
@@ -316,7 +316,7 @@ void func_8AF21864(void) {
         func_8AC05F00(&D_8AF39E78);
     }
     if (D_8AF3A008 == 0) {
-        func_8004B314(base->x, base->y, 255, 195);
+        Ui_DrawGoldCorners(base->x, base->y, 255, 195);
     }
     base = &D_8AF279B0[1];
     if (func_8AC06800(&D_8AF39FF0, base->body.grid.row) != 0) {
@@ -326,7 +326,7 @@ void func_8AF21864(void) {
         func_8AC05F00(&D_8AF39F68);
     }
     if (D_8AF3A008 == 1) {
-        func_8004B314(base->x, base->y, 255, 195);
+        Ui_DrawGoldCorners(base->x, base->y, 255, 195);
     }
 }
 
@@ -370,7 +370,7 @@ s32 func_8AF219B4(s32 arg0, UiNode *arg1) {
         memcpy(UI_IMAGE(record->nodes[4])->primColor, UI_PANEL(D_8AF3A124)->fillColor, 4);
         break;
     case 1:
-        func_800504BC(&pos.x);
+        UiTree_GetDrawOrigin(&pos.x);
         x = pos.x;
         x += arg1->x;
         y = pos.y;
@@ -379,7 +379,7 @@ s32 func_8AF219B4(s32 arg0, UiNode *arg1) {
         gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
         texture = record->picture[0];
         if (index == D_8AF3A082 && record->status == 1) texture = record->picture[1];
-        func_8004D19C(x, y, record->textures[texture], 0, 0);
+        Texture_Draw(x, y, record->textures[texture], 0, 0);
         switch (*(u16 *)&D_8AF3A080) {
         case 9:
             node = record->nodes[4];
@@ -389,7 +389,7 @@ s32 func_8AF219B4(s32 arg0, UiNode *arg1) {
             if (index == D_8AF3A082) {
                 node = record->nodes[4];
                 node->status |= 1;
-                func_8004B2CC(x, y, 64, 64, 255, 255, 0, 1);
+                Ui_DrawSelectionCorners(x, y, 64, 64, 255, 255, 0, 1);
             } else {
                 node = record->nodes[4];
                 node->status &= ~1;
@@ -525,7 +525,7 @@ void func_8AF21EE0(void) {
     }
 }
 
-extern u8 func_8005453C(s32);
+extern u8 Save_GetAcademySectionClearFlag(s32);
 void func_8AF21FBC(s16 arg0) {
     s32 i;
     s16 flags[6];
@@ -534,7 +534,7 @@ void func_8AF21FBC(s16 arg0) {
     i = 0;
     flag = flags;
     do {
-        *flag = func_8005453C(i);
+        *flag = Save_GetAcademySectionClearFlag(i);
         i++;
         flag++;
     } while (i != 6);
@@ -619,8 +619,8 @@ s32 func_8AF2228C(void) {
     c = entry->species[2];
     party = (u8 *)D_8AF2BDD8->next;
     x = party[0x18];
-    y = party[0x70];
-    party += 0xC8; // FAKE
+    y = party[US_JP(0x70, 0x6C)];
+    party += US_JP(0xC8, 0xC0); // FAKE
     z = *party;
     if (x == a && y == b && z == c) {
         result = 1;
@@ -646,9 +646,9 @@ s32 func_8AF2228C(void) {
 s32 func_8AF22384(void) {
     u8 *entry = (u8 *)D_8AF2BDD8->next;
     s32 first = *(u16 *)(entry + 0x3E);
-    s32 second = *(u16 *)(entry + 0x96);
+    s32 second = *(u16 *)(entry + US_JP(0x96, 0x92));
     s32 third;
-    entry += 0xC8;
+    entry += US_JP(0xC8, 0xC0);
     third = *(u16 *)(entry + 0x26);
     if ((first > 0) && (second > 0) && (third > 0)) {
         return 1;
@@ -710,23 +710,23 @@ s32 func_8AF223C8(void) {
 }
 /* mkdraft:func_8AF223C8 end */
 
-extern void func_80051D64(s32, s32);
-extern void func_800545B4(s32, s32);
-extern void func_80054E48(s32);
+extern void Save_CommitTypedRecord(s32, s32);
+extern void Save_SetAcademySectionClearFlag(s32, s32);
+extern void Save_FlushBank(s32);
 
 void func_8AF22594(void) {
     if (func_8AF223C8() >= D_8AF3A19C) {
-        D_8AF3A144 = func_8005453C(D_8AF2BDD8->unk_00);
-        func_800545B4(D_8AF2BDD8->unk_00, 1);
-        func_80051D64(0x13, 0);
-        func_80054E48(3);
+        D_8AF3A144 = Save_GetAcademySectionClearFlag(D_8AF2BDD8->unk_00);
+        Save_SetAcademySectionClearFlag(D_8AF2BDD8->unk_00, 1);
+        Save_CommitTypedRecord(0x13, 0);
+        Save_FlushBank(3);
     }
 }
 
 // PORT: func_8AC07AF4 is declared in fragment43.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 extern void func_8AF00130(s32);
 void func_8AF22608(s16 arg0) {
     s32 pad[1]; // FAKE
@@ -811,7 +811,7 @@ void func_8AF22608(s16 arg0) {
                 if (func_8AC07AF4(0x140, 0xC8, D_8AF279C4, D_8AF279C8) != 0) {
                     func_8AF00130(0xCE);
                 }
-                func_80021ED8(0x49);
+                Audio_PlayMusic(0x49);
                 D_8AF3A194 = 1;
             }
             break;
@@ -923,23 +923,23 @@ void func_8AF22608(s16 arg0) {
             D_8AF3A0AC->status |= 2;
             func_8AF21EE0();
             D_8AF3A140 = 0;
-            func_8004C54C(0xC, func_8004C874(0x38, func_8AF21C04() + 0xBA));
+            func_8004C54C(0xC, Text_GetString(0x38, func_8AF21C04() + 0xBA));
             break;
     }
 }
 
-extern void func_8004C8C0(s32);
-// PORT: func_8004C990 is declared in port_types.h
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void ResourceManager_LoadTextureFile(s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
 // PORT: func_8AC07A8C is declared in fragment43.h
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 /* PORT: func_8AC05E40 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC06400 is declared in fragment43.h
 // PORT: func_8AC02C80 is declared in fragment43.h
-// PORT: func_8004E308 is declared in 4EE50.h
-extern u8* func_8004E0F0(u8* destination, s32 id, s32 index);// PORT: as defined in game/src/4CC20.c
+// PORT: UiNode_SetCallback is declared in 4EE50.h
+extern u8* ResourceManager_LoadTrainerImage(u8* destination, s32 id, s32 index);// PORT: as defined in game/src/4CC20.c
 // PORT: func_8AC0080C is declared in fragment43.h
 // PORT: func_8AC006F4 is declared in fragment43.h
 extern void func_80054488(s32, u8);
@@ -949,7 +949,7 @@ extern void func_80054488(s32, u8);
 // func_8AF220E8 by four-character tag. For each of the D_8AF3A19C 0x44-byte records
 // at D_8AF3A198, it resolves the three tags stored at +4/+8/+0xC and the per-index
 // 'ff_N'/'fb_N' assets, registers func_8AF219B4 on the third asset, and caches
-// three func_8004E0F0 lookups for the record's halfword id. The starting record
+// three ResourceManager_LoadTrainerImage lookups for the record's halfword id. The starting record
 // D_8AF3A082 comes from the caller's object (kind 1), D_8AF3A084 (when D_8AF26564
 // is set) or 0.
 //@src/fragments/44/fragment44_1EE290.c
@@ -962,15 +962,15 @@ void func_8AF233B4(void) {
     s16 result;
 
     D_8AF3A148 = 0;
-    func_8004C8C0(147);
+    ResourceManager_LoadTextureFile(147);
     func_8AC07A8C();
-    func_8004C8C0(187);
-    func_8004C8C0(50);
-    func_800476A0(D_8AF3A050, 3);
-    func_800476FC(D_8AF3A050, 3);
-    func_80047738(0, func_8004C990(187, 0), 0, 0);
-    func_80047738(1, func_8004C990(187, 1), 0, 0);
-    func_80047738(2, func_8004C990(50, 1), 0, 0);
+    ResourceManager_LoadTextureFile(187);
+    ResourceManager_LoadTextureFile(50);
+    Font_ClearItemGroups(D_8AF3A050, 3);
+    Font_SetItemGroups(D_8AF3A050, 3);
+    Font_SetItemGroupAsset(0, ResourceManager_GetTexture(187, 0), 0, 0);
+    Font_SetItemGroupAsset(1, ResourceManager_GetTexture(187, 1), 0, 0);
+    Font_SetItemGroupAsset(2, ResourceManager_GetTexture(50, 1), 0, 0);
     archive = func_8AF220E8();
     D_8AF3A08C = func_8AC06D8C(archive, 'msg1');
     UI_TEXT(D_8AF3A08C)->archive = 56;
@@ -1014,18 +1014,18 @@ void func_8AF233B4(void) {
         entry->nodes[2] = func_8AC06D8C(archive, entry->unk_0C);
         entry->nodes[3] = func_8AC06D8C(archive, i + 'ff_1');
         entry->nodes[4] = func_8AC06D8C(archive, i + 'fb_1');
-        func_8004E308(entry->nodes[2], callback, (void *)(intptr_t)i);
-        entry->textures[0] = func_8004E0F0(0, entry->id, 0);
-        entry->textures[1] = func_8004E0F0(0, entry->id, 1);
-        entry->textures[2] = func_8004E0F0(0, entry->id, 2);
+        UiNode_SetCallback(entry->nodes[2], callback, (void *)(intptr_t)i);
+        entry->textures[0] = ResourceManager_LoadTrainerImage(0, entry->id, 0);
+        entry->textures[1] = ResourceManager_LoadTrainerImage(0, entry->id, 1);
+        entry->textures[2] = ResourceManager_LoadTrainerImage(0, entry->id, 2);
         entry++;
     }
     D_8AF3A160 = func_8AC06D8C(archive, 'yub1');
     D_8AF3A164 = func_8AC06D8C(archive, 'yub2');
     D_8AF3A168 = func_8AC06D8C(archive, 'yub3');
-    func_8004E308(D_8AF3A160, func_8AF013D8, 0);
-    func_8004E308(D_8AF3A164, func_8AF013D8, 0);
-    func_8004E308(D_8AF3A168, func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF3A160, func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF3A164, func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF3A168, func_8AF013D8, 0);
     if (D_8AF2BA6E == 1) {
         D_8AF3A082 = D_8AF2BDD8->unk_01;
         func_8AF22608(0);
@@ -1080,8 +1080,8 @@ void func_8AF233B4(void) {
             // PORT: the N64 code passed byte 1 of the s16 result (its low byte, big-endian); the host's byte 1 is
             // the high byte (0), which saved every Skill Test win as unplayed: no cleared mark and never a star
             func_80054488(slot, (u8)D_8AF3A174);
-            func_80051D64(19, 0);
-            func_80054E48(3);
+            Save_CommitTypedRecord(19, 0);
+            Save_FlushBank(3);
         }
     } else if (D_8AF2BA6E == 1) {
         // Unreachable: the preceding test already took every D_8AF2BA6E == 1 path.
@@ -1101,7 +1101,7 @@ void func_8AF23B38(void) {
 
 #include "global.h"
 #include "26850.h"
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 extern void func_8AF00130(s32);
 // PORT: func_8AC07AF4 is declared in fragment43.h
 
@@ -1213,9 +1213,9 @@ label_1:
     case 4:
       if (D_8AF3A194 != 0)
       {
-        if (func_80025D44() == 0)
+        if (Audio_GetPlayingNoteCount() == 0)
         {
-          func_80021ED8(7);
+          Audio_PlayMusic(7);
           D_8AF3A194 = 0;
           if (D_8AF3A148 != 0)
           {
@@ -1242,8 +1242,8 @@ label_1:
       if ((*((u16 *) (((u8 *) D_8AF263C0) + 8))) & 0x8000)
       {
         func_8AF00130(0xC2);
-        func_8005453C(D_8AF2BDD8->unk_00);
-        if (((*(u8 *) (&D_8AF3A144)) == 0) && (func_8005453C(D_8AF2BDD8->unk_00) == 1) && (D_8AF3A174 == 1))
+        Save_GetAcademySectionClearFlag(D_8AF2BDD8->unk_00);
+        if (((*(u8 *) (&D_8AF3A144)) == 0) && (Save_GetAcademySectionClearFlag(D_8AF2BDD8->unk_00) == 1) && (D_8AF3A174 == 1))
         {
           func_8AF22608(8);
           func_8AC0080C(4);
@@ -1264,7 +1264,7 @@ label_1:
       if ((*((u16 *) (((u8 *) D_8AF263C0) + 8))) & 0x8000)
       {
         func_8AF22608(9);
-        func_80021ED8(0x4A);
+        Audio_PlayMusic(0x4A);
       }
       break;
 
@@ -1283,7 +1283,7 @@ label_1:
           }
         }
       }
-      if (((u32) func_80025D44() < 2) && (D_8AF3A142 >= 0xB5))
+      if (((u32) Audio_GetPlayingNoteCount() < 2) && (D_8AF3A142 >= 0xB5))
       {
         func_8AF22608(0xA);
         func_8AC0080C(4);
@@ -1296,9 +1296,9 @@ label_1:
       break;
 
     case 10:
-      if ((D_8AF3A194 != 0) && (func_80025D44() == 0))
+      if ((D_8AF3A194 != 0) && (Audio_GetPlayingNoteCount() == 0))
       {
-        func_80021ED8(7);
+        Audio_PlayMusic(7);
         D_8AF3A194 = 0;
       }
       func_8AF21960(D_8AF3A310, &D_8AF3A394);
@@ -1418,8 +1418,8 @@ label_1:
   return var_v0;
 }
 
-extern void func_800498C4();
-extern void func_800499EC();
+extern void Font_ResetDrawState();
+extern void Font_EndDraw();
 // PORT: func_8AC005D8 is declared in fragment43.h
 // PORT: func_8AC075A8 is declared in fragment43.h
 void func_8AF2447C(void) {
@@ -1428,6 +1428,6 @@ void func_8AF2447C(void) {
         func_8AC005D8();
         func_8AC075A8();
     }
-    func_800498C4();
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_EndDraw();
 }

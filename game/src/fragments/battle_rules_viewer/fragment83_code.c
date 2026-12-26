@@ -5,7 +5,7 @@
 void *D_82C04C50; // PORT: C-owned: the rules record shown (fragment83_main's arg1)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_80064D28(void);
+void Game_ReadInputs(void);
 
 
 // Shuffle-order state at 0x82C05E80 (file-scope bss, pinned by
@@ -116,17 +116,17 @@ void func_82C002EC(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
 void func_82C003B4(void) {
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-extern void func_8004D1FC(void *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern void Texture_LoadBlock(void *);
 void func_82C003BC(u16 arg0, u16 arg1) {
-    void *value = func_8004C990(arg0, arg1);
-    func_8004D1FC(value);
+    void *value = ResourceManager_GetTexture(arg0, arg1);
+    Texture_LoadBlock(value);
 }
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void func_82C003F8(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
-    void *value = func_8004C990(arg2, arg3);
-    func_8004D19C(arg0, arg1, value, 0, 0);
+    void *value = ResourceManager_GetTexture(arg2, arg3);
+    Texture_Draw(arg0, arg1, value, 0, 0);
 }
 
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s32, s32, s32, s32, s32);
@@ -243,13 +243,13 @@ void func_82C00C78(void) {
     }
 }
 
-extern u8* func_8004D878(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
-extern void func_8004D998(s32, s32, void *, s32, s32);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
-extern void func_800496A4(s32, s32);
-extern char *func_800647C8(u8);
-extern void func_80049064(s32 arg0, s32 arg1, s32 arg2, s8 *text);
+extern u8* Icon_LoadForPokemon(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
+extern void Icon_Draw(s32, s32, void *, s32, s32);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
+extern void Font_SetActive(s32, s32);
+extern char *Pokemon_GetSpeciesName(u8);
+extern void Font_DrawAlignedText(s32 arg0, s32 arg1, s32 arg2, s8 *text);
 
 // One page of the 6x6 grid drawn by func_82C00F20. Pages follow D_82C05E80 in .bss
 // (0x148 + page * 0x4B28); func_82C00F20 draws six consecutive pages, wrapping after 6.
@@ -329,10 +329,10 @@ void func_82C00F20(void) {
                     id = grid_page->ids[col];
                     if (id != 0) {
                         if (id != grid_page->loaded[col]) {
-                            func_8004D878(grid_page->tex[col], id, 0);
+                            Icon_LoadForPokemon(grid_page->tex[col], id, 0);
                             grid_page->loaded[col] = grid_page->ids[col];
                         }
-                        func_8004D998(*panel_x + col * 0x53 + 0x2F, *panel_y + row * 0x3D + D_82C05E80.unk_004 + 0x2B, grid_page->tex[col], 0, 0);
+                        Icon_Draw(*panel_x + col * 0x53 + 0x2F, *panel_y + row * 0x3D + D_82C05E80.unk_004 + 0x2B, grid_page->tex[col], 0, 0);
                     }
                 }
             }
@@ -341,8 +341,8 @@ void func_82C00F20(void) {
                 page = 0;
             }
         }
-        func_800498C4();
-        func_800496A4(4, 0);
+        Font_ResetDrawState();
+        Font_SetActive(4, 0);
         page = D_82C05E80.unk_002;
         for (row = 0; row < 6; row++) {
             grid_page = FRAGMENT83_GRID_PAGE(page);
@@ -350,7 +350,7 @@ void func_82C00F20(void) {
                 if (grid_page->used != 0) {
                     left = *panel_x + col * 0x53 + 0x43;
                     top = *panel_y + row * 0x3D + D_82C05E80.unk_004 + 0x53;
-                    func_80049064(left, top, 1, (s8 *)func_800647C8(grid_page->slot[col]));
+                    Font_DrawAlignedText(left, top, 1, (s8 *)Pokemon_GetSpeciesName(grid_page->slot[col]));
                 }
             }
             page++;
@@ -358,7 +358,7 @@ void func_82C00F20(void) {
                 page = 0;
             }
         }
-        func_800499EC();
+        Font_EndDraw();
     }
     if (D_82C04C39 == 5 || D_82C04C39 == 6 || D_82C04C39 == 7) {
         gSPDisplayList(D_800D0510++, D_82C049A0);
@@ -430,12 +430,17 @@ void func_82C01C38(void) {
     func_82C002B8((u8 *)sScissorRect);
     switch (((unk_D_82C04C38 *)&D_82C04C38)->mode) {
         case 1:
+#ifndef VERSION_JP
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 break;
             }
             // fallthrough
+#endif
         case 0:
         case 5:
+#ifdef VERSION_JP
+        case 6:
+#endif
         case 7:
             gSPDisplayList(D_800D0510++, D_82C04968);
             ParticleGfx_SetPrimColor_fragment83(255, 255, 255, 255);
@@ -500,13 +505,13 @@ void func_82C01FE4(void) {
 }
 
 /* mkdraft:func_82C02078 begin */
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_80049064(s32 arg0, s32 arg1, s32 arg2, s8 *text);
-extern void func_800496A4(s32 arg0, s32 arg1);
-extern void func_8004972C(s32 r, s32 g, s32 b, s32 a);
-extern void func_8004989C(s32 arg0);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_DrawAlignedText(s32 arg0, s32 arg1, s32 arg2, s8 *text);
+extern void Font_SetActive(s32 arg0, s32 arg1);
+extern void Font_SetEnvColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_SetLineHeight(s32 arg0);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 
 // Draws the current page of the menu at D_82C04C38: the panel at
 // D_82C04C44/D_82C04C46 plus one text row per entry. Modes 1, 2 and 4 print the
@@ -530,58 +535,83 @@ void func_82C02078(void) {
 
     // FAKE: the menu record is re-cast at every use; caching it in one local
     // moves the base from s5 to a temp register and costs a diff score of 1414.
+#ifdef VERSION_JP
+    Font_ResetDrawState();
+#endif
     switch (((unk_D_82C04C38 *)&D_82C04C38)->mode) {
     case 1:
     case 2:
     case 4:
-        func_800498C4();
-        func_800496A4(8, 1);
-        func_8004989C(0x1A);
-        func_80049064(((unk_D_82C04C38 *)&D_82C04C38)->panelRect.x + 0x14, ((unk_D_82C04C38 *)&D_82C04C38)->panelRect.y + 0xE, 0, (s8 *)&D_82C04C54);
-        func_80049064(*panel_x + 0x30, *panel_y + 0x13F, 0, func_8004C874(0x15, 0));
+#ifndef VERSION_JP
+        Font_ResetDrawState();
+#endif
+        Font_SetActive(8, 1);
+        Font_SetLineHeight(0x1A);
+        Font_DrawAlignedText(((unk_D_82C04C38 *)&D_82C04C38)->panelRect.x + 0x14, ((unk_D_82C04C38 *)&D_82C04C38)->panelRect.y + 0xE, 0, (s8 *)&D_82C04C54);
+        Font_DrawAlignedText(*panel_x + 0x30, *panel_y + 0x13F, 0, Text_GetString(0x15, 0));
         i = 0;
         if (((unk_D_82C04C38 *)&D_82C04C38)->unk_003[0] > 0) {
             do {
                 if (i == ((unk_D_82C04C38 *)&D_82C04C38)->row) {
-                    func_8004972C(D_82C04928[0], D_82C04928[1], D_82C04928[2], ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[1]);
+                    Font_SetEnvColor(D_82C04928[0], D_82C04928[1], D_82C04928[2], ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[1]);
                 } else {
-                    func_8004972C(D_82C04924[0], D_82C04924[1], D_82C04924[2], ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[1]);
+                    Font_SetEnvColor(D_82C04924[0], D_82C04924[1], D_82C04924[2], ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[1]);
                 }
-                func_80049064(*panel_x + 0x4E, *panel_y + i * 0x1A + 0x31, 0, (s8 *)FRAGMENT83_RECORD(i) + 4);
+                Font_DrawAlignedText(*panel_x + 0x4E, *panel_y + i * 0x1A + 0x31, 0, (s8 *)FRAGMENT83_RECORD(i) + 4);
                 i++;
             } while (i < ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[0]);
         }
-        func_800499EC();
+#ifdef VERSION_JP
+        break;
+#else
+        Font_EndDraw();
         return;
+#endif
     case 3:
         // The selected row's record (see FRAGMENT83_RECORD): text at +4 and +0x54, rectangle at +0x1C4.
         record = FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row);
         rect = (unk_D_82C04C38_rect *)(record + 0x1C4);
         text = record;
-        func_800498C4();
-        func_800496A4(4, 1);
-        func_80049064(rect->x + 0x14, rect->y + 0xE, 0, (s8 *)(text + 4));
-        func_800496A4(8, 0);
-        func_8004989C(0x1A);
-        func_80049064(rect->x + 0x14, rect->y + 0x2D, 0, (s8 *)(text + 0x54));
-        func_800499EC();
+#ifndef VERSION_JP
+        Font_ResetDrawState();
+#endif
+        Font_SetActive(4, 1);
+        Font_DrawAlignedText(rect->x + 0x14, rect->y + 0xE, 0, (s8 *)(text + 4));
+        Font_SetActive(8, 0);
+        Font_SetLineHeight(0x1A);
+        Font_DrawAlignedText(rect->x + 0x14, rect->y + 0x2D, 0, (s8 *)(text + 0x54));
+#ifdef VERSION_JP
+        break;
+#else
+        Font_EndDraw();
         return;
+#endif
     case 5:
         if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) < 3) {
-            func_800498C4();
-            func_800496A4(8, 1);
-            func_80049064(*panel_x + 0x14, *panel_y + 0xE, 0, func_8004C874(0x15, 3));
-            func_80049064(*panel_x + 0x1FE, *panel_y + 0xE, 2, (s8 *)&D_82C05E90);
-            func_800499EC();
+#ifndef VERSION_JP
+            Font_ResetDrawState();
+#endif
+            Font_SetActive(8, 1);
+            Font_DrawAlignedText(*panel_x + 0x14, *panel_y + 0xE, 0, Text_GetString(0x15, 3));
+            Font_DrawAlignedText(*panel_x + 0x1FE, *panel_y + 0xE, 2, (s8 *)&D_82C05E90);
+#ifndef VERSION_JP
+            Font_EndDraw();
+#endif
         }
         /* fallthrough */
     default:
+#ifdef VERSION_JP
+        break;
+    }
+    Font_EndDraw();
+#else
         return;
     }
+#endif
 }
 /* mkdraft:func_82C02078 end */
 
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 extern void BgStage_DrawFrame();
 extern void func_82C00C78();
 extern void func_82C00F20();
@@ -601,7 +631,7 @@ void func_82C02328(void) {
     func_82C01FE4();
     func_82C02078();
     func_82C01C38();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 void func_82C02390(void *arg0, void *arg1, s8 arg2) {
@@ -628,13 +658,17 @@ void func_82C02440(void) {
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 *(u8 *)((u8 *)&D_82C04C38 + 1) = 1;
+#ifndef VERSION_JP
                 *(s8 *)((u8 *)&D_82C04C38 + 0xA) = 2;
+#endif
             }
             break;
         case 1:
+#ifndef VERSION_JP
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) > 0) {
                 *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             }
+#endif
             break;
         case 2:
             entry = FRAGMENT83_RECORD(*(s8 *)((u8 *)&D_82C04C38 + 2));
@@ -650,7 +684,9 @@ void func_82C02440(void) {
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 *(u8 *)((u8 *)&D_82C04C38 + 1) = 1;
+#ifndef VERSION_JP
                 *(s8 *)((u8 *)&D_82C04C38 + 0xA) = 2;
+#endif
             }
             break;
         case 5:
@@ -743,11 +779,11 @@ void func_82C0273C(void) {
 }
 /* mkdraft:func_82C0273C end */
 
-extern u8 func_80063804(u8);
-extern u8 func_80073480(u8);
+extern u8 Pokemon_GetSpeciesByJohtoDexNumber(u8);
+extern u8 NameOrder_SpeciesAtRankWithoutEgg(u8);
 
 // Fills D_82C05E80.order with slot ids 1..251 (mode 0), or with
-// func_80063804/func_80073480 of each id (modes 1 and 2), calls func_82C0273C,
+// Pokemon_GetSpeciesByJohtoDexNumber/NameOrder_SpeciesAtRankWithoutEgg of each id (modes 1 and 2), calls func_82C0273C,
 // then clears unk_006 and sets unk_000.
 // The old-style definition keeps the u8 parameter's home store and mask in the
 // callee while the callers (declared with an empty parameter list) pass an int,
@@ -769,14 +805,14 @@ void func_82C02834(mode)
         case 1:
             i = 1;
             do {
-                D_82C05E80.order[i - 1] = func_80063804(i);
+                D_82C05E80.order[i - 1] = Pokemon_GetSpeciesByJohtoDexNumber(i);
                 i++;
             } while (i < 0xFC);
             break;
         case 2:
             i = 1;
             do {
-                D_82C05E80.order[i - 1] = func_80073480(i);
+                D_82C05E80.order[i - 1] = NameOrder_SpeciesAtRankWithoutEgg(i);
                 i++;
             } while (i < 0xFC);
             break;
@@ -799,7 +835,7 @@ void func_82C02950(void) {
     func_82C02834(1);
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_82C0298C(void) {
     s32 value;
 
@@ -808,32 +844,32 @@ void func_82C0298C(void) {
     case 0:
         *(s8 *)((u8 *)&D_82C04C38 + 1) = 2;
         *(u8 *)((u8 *)&D_82C04C38 + 0xA) = D_82C04A14;
-        func_800226C0(2);
-        func_800226C0(4);
+        Audio_PlayCue(2);
+        Audio_PlayCue(4);
         break;
     case 1:
         func_82C02950();
         *(s8 *)((u8 *)&D_82C04C38 + 1) = 5;
         *(u8 *)((u8 *)&D_82C04C38 + 0xA) = D_82C04A18;
-        func_800226C0(2);
+        Audio_PlayCue(2);
         break;
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_82C02A44(void) {
     if (D_82C04C34 & 0x800) {
         *(s8 *)((u8 *)&D_82C04C38 + 2) = *(s8 *)((u8 *)&D_82C04C38 + 2) - 1;
         if (*(s8 *)((u8 *)&D_82C04C38 + 2) < 0) {
             *(s8 *)((u8 *)&D_82C04C38 + 2) = *(u8 *)((u8 *)&D_82C04C38 + 3) - 1;
         }
-        func_800226C0(1);
+        Audio_PlayCue(1);
     } else if (D_82C04C34 & 0x400) {
         *(s8 *)((u8 *)&D_82C04C38 + 2) = *(s8 *)((u8 *)&D_82C04C38 + 2) + 1;
         if (*(s8 *)((u8 *)&D_82C04C38 + 2) > *(u8 *)((u8 *)&D_82C04C38 + 3) - 1) {
             *(s8 *)((u8 *)&D_82C04C38 + 2) = 0;
         }
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
     if (D_82C04C32 & 0x8000) {
         func_82C0298C();
@@ -841,16 +877,16 @@ void func_82C02A44(void) {
     }
     if (D_82C04C32 & 0x4000) {
         *(u8 *)((u8 *)&D_82C04C38 + 1) = 9;
-        func_800226C0(3);
+        Audio_PlayCue(3);
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_82C02B30(void) {
     if (!(D_82C04C32 & 0x8000) && (D_82C04C32 & 0x4000)) {
         (*(s8 *)((u8 *)(&D_82C04C38) + (1))) = 4;
         (*(u8 *)((u8 *)(&D_82C04C38) + (0xA))) = (u8) D_82C04A14;
-        func_800226C0(3);
+        Audio_PlayCue(3);
     }
 }
 
@@ -1004,7 +1040,7 @@ u16 func_82C03134(void) {
 #include "global.h"
 #include "C180.h"
 #include "3280.h"
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 extern void func_82C02834();
 
 
@@ -1023,7 +1059,7 @@ void func_82C0329C(void) {
                 *(s16 *)((u8 *)&D_82C05E84 + 2) = 0;
             }
             *(u8 *)((u8 *)&D_82C05E84 - 4) = 4;
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     } else if (mode & 0x400) {
         if ((value = *(s16 *)((u8 *)&D_82C05E82 + 4)) != 0x8D1u) {
@@ -1036,7 +1072,7 @@ void func_82C0329C(void) {
                 *(s16 *)((u8 *)&D_82C05E86 + 0) = value;
             }
             *(u8 *)((u8 *)&D_82C05E84 - 4) = 4;
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     }
     if (D_82C04C32 & 1) {
@@ -1046,11 +1082,11 @@ void func_82C0329C(void) {
         }
         *(u8 *)((u8 *)&D_82C05E83 - 2) = slot;
         func_82C02834(slot);
-        func_800226C0(0x12);
+        Audio_PlayCue(0x12);
     } else if (D_82C04C32 & 0x4000) {
         *(s8 *)((u8 *)&D_82C04C38 + 1) = 7;
         *(u8 *)((u8 *)&D_82C04C38 + 0xA) = D_82C04A18;
-        func_800226C0(3);
+        Audio_PlayCue(3);
     }
     func_82C02B84();
 }
@@ -1073,7 +1109,7 @@ void func_82C033E4(void) {
 }
 
 void func_82C03450(void) {
-    func_80064D28();
+    Game_ReadInputs();
     if (D_82C04A10 != 0) {
         D_82C04C30 = (D_80087200->buttonsHeld);
         D_82C04C32 = (D_80087200->buttonsPressed);
@@ -1097,15 +1133,15 @@ void func_82C034C8(void) {
     } while ((*(u8 *)((u8 *)(&D_82C04C38) + (1))) != 9);
 }
 
-extern void func_8004C8C0(s32);
-void func_82C03524(void) { func_8004C8C0(0x101); func_8004C8C0(0x102); func_8004C8C0(0x33); func_8004C8C0(0x79); func_8004C8C0(0x1B); func_8004C8C0(0x1C); func_8004C8C0(0x123); }
+extern void ResourceManager_LoadTextureFile(s32);
+void func_82C03524(void) { ResourceManager_LoadTextureFile(0x101); ResourceManager_LoadTextureFile(0x102); ResourceManager_LoadTextureFile(0x33); ResourceManager_LoadTextureFile(0x79); ResourceManager_LoadTextureFile(0x1B); ResourceManager_LoadTextureFile(0x1C); ResourceManager_LoadTextureFile(0x123); }
 
 extern void func_8004C4B0();
 void func_82C03574(void) { func_8004C4B0(21); func_8004C4B0(19); }
 
 extern s32 func_8004C594(s32, s32);
-// PORT: func_8004C874 is declared in port_types.h
-extern void *func_8004C8A0(void *, s32, s32, s32);
+// PORT: Text_GetString is declared in port_types.h
+extern void *Text_FormatString(void *, s32, s32, s32);
 extern s32 func_82C026D4(u8 *arg0);
 s32 func_82C0359C(s32 *arg0, s32 arg1, u8 *arg2) {
     s32 result = 0;
@@ -1116,24 +1152,24 @@ s32 func_82C0359C(s32 *arg0, s32 arg1, u8 *arg2) {
         if (value < 0xFB) {
             arg0[0] = 1;
             func_8004C594(3, masked);
-            func_8004C8A0((s32 *)((u8 *)arg0 + 4), 0x50, 0x15, 0x11);
+            Text_FormatString((s32 *)((u8 *)arg0 + 4), 0x50, 0x15, 0x11);
         } else {
-            HAL_Strcpy((s8 *)arg0 + 4, func_8004C874(0x15, 0x12));
-            HAL_Strcpy((s8 *)arg0 + 0x54, func_8004C874(0x15, 0x2C));
+            HAL_Strcpy((s8 *)arg0 + 4, Text_GetString(0x15, 0x12));
+            HAL_Strcpy((s8 *)arg0 + 0x54, Text_GetString(0x15, 0x2C));
         }
         result = 1;
     }
     return result;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 s32 func_82C03674(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
     s32 var_v1;
 
     var_v1 = 0;
     if ((*(s16 *)((u8 *)(arg2) + (0x34))) == 0) {
-        HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 6));
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x1E));
+        HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 6));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x1E));
         var_v1 = 1;
     }
     return var_v1;
@@ -1142,26 +1178,26 @@ s32 func_82C03674(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
 s32 func_82C036E4(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
     switch (*(s16 *)((u8 *)arg2 + 0x34)) {
         case 11:
-            HAL_Strcpy(arg0 + 4, func_8004C874(21, 10));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 36));
+            HAL_Strcpy(arg0 + 4, Text_GetString(21, 10));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 36));
             break;
         case 5:
-            HAL_Strcpy(arg0 + 4, func_8004C874(21, 10));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 37));
+            HAL_Strcpy(arg0 + 4, Text_GetString(21, 10));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 37));
             break;
         case 1:
         case 2:
         case 3:
         case 4:
-            HAL_Strcpy(arg0 + 4, func_8004C874(21, 9));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 35));
+            HAL_Strcpy(arg0 + 4, Text_GetString(21, 9));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 35));
             break;
         default:
-            HAL_Strcpy(arg0 + 4, func_8004C874(21, 8));
+            HAL_Strcpy(arg0 + 4, Text_GetString(21, 8));
             if ((arg1 & 0xFF00) == 0x100) {
-                HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 34));
+                HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 34));
             } else {
-                HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 33));
+                HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 33));
             }
             break;
     }
@@ -1181,16 +1217,16 @@ s32 func_82C0383C(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
         case 12:
         case 13:
         case 14:
-            HAL_Strcpy(arg0 + 4, func_8004C874(21, 26));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 55));
+            HAL_Strcpy(arg0 + 4, Text_GetString(21, 26));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 55));
             result = 1;
             break;
         case 1:
         case 2:
         case 3:
         case 4:
-            HAL_Strcpy(arg0 + 4, func_8004C874(21, 26));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 56));
+            HAL_Strcpy(arg0 + 4, Text_GetString(21, 26));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 56));
             result = 1;
             break;
     }
@@ -1202,8 +1238,8 @@ s32 func_82C03904(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
 
     var_v1 = 0;
     if ((*(s16 *)((u8 *)(arg2) + (0x34))) == 5) {
-        HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0x19));
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x36));
+        HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0x19));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x36));
         var_v1 = 1;
     }
     return var_v1;
@@ -1232,28 +1268,28 @@ s32 func_82C03974(u8 *arg0, s32 arg1, u8 *arg2) // PORT: pointers (were s32)
     case 3:
 
     case 4:
-      HAL_Strcpy(arg0 + 4, func_8004C874(21, 22));
-      HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 51));
+      HAL_Strcpy(arg0 + 4, Text_GetString(21, 22));
+      HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 51));
       break;
 
 
     case 12:
 
     case 13:
-      HAL_Strcpy(arg0 + 4, func_8004C874(21, 21));
+      HAL_Strcpy(arg0 + 4, Text_GetString(21, 21));
       if (!(arg1 & 0xFF00))
     {
-      HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 50));
+      HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 50));
     }
     else
     {
-      HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 49));
+      HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 49));
     }
       break;
 
     case 6:
-      HAL_Strcpy(arg0 + 4, func_8004C874(21, 21));
-      HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 49));
+      HAL_Strcpy(arg0 + 4, Text_GetString(21, 21));
+      HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 49));
       break;
 
     case 14:
@@ -1262,22 +1298,22 @@ s32 func_82C03974(u8 *arg0, s32 arg1, u8 *arg2) // PORT: pointers (were s32)
       if (temp_a1 == temp_a2)
     {
       func_8004C594(3, (s32) temp_a1);
-      func_8004C8A0(arg0 + 4, 80, 21, 19);
-      func_8004C8A0(arg0 + 0x54, 360, 21, 45);
+      Text_FormatString(arg0 + 4, 80, 21, 19);
+      Text_FormatString(arg0 + 0x54, 360, 21, 45);
     }
     else
     {
       if ((((s32) temp_a2) < 2) && (temp_a1 == 100))
       {
-        HAL_Strcpy(arg0 + 4, func_8004C874(21, 21));
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 49));
+        HAL_Strcpy(arg0 + 4, Text_GetString(21, 21));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 49));
       }
       else
       {
         func_8004C594(2, (s32) temp_a2);
         func_8004C594(3, (s32) (*((u8 *) (((u8 *) arg2) + 0x37))));
-        func_8004C8A0(arg0 + 4, 80, 21, 20);
-        func_8004C8A0(arg0 + 0x54, 360, 21, 47);
+        Text_FormatString(arg0 + 4, 80, 21, 20);
+        Text_FormatString(arg0 + 0x54, 360, 21, 47);
       }
     }
       break;
@@ -1303,14 +1339,14 @@ s32 func_82C03974(u8 *arg0, s32 arg1, u8 *arg2) // PORT: pointers (were s32)
       }
       sp25 = var_v1;
       func_8004C594(3, (s32) temp_a1_2);
-      func_8004C8A0(arg0 + 4, 80, 21, 19);
-      func_8004C8A0(arg0 + 0x54, 360, 21, (s32) sp25);
+      Text_FormatString(arg0 + 4, 80, 21, 19);
+      Text_FormatString(arg0 + 0x54, 360, 21, (s32) sp25);
     }
     else
       if ((((s32) temp_a2_2) < 2) && (temp_a1_2 == 100))
     {
-      HAL_Strcpy(arg0 + 4, func_8004C874(21, 21));
-      HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 49));
+      HAL_Strcpy(arg0 + 4, Text_GetString(21, 21));
+      HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 49));
     }
     else
     {
@@ -1325,9 +1361,9 @@ s32 func_82C03974(u8 *arg0, s32 arg1, u8 *arg2) // PORT: pointers (were s32)
       }
       func_8004C594(2, (s32) temp_a2_2);
       func_8004C594(3, (s32) (*((u8 *) (((u8 *) arg2) + 0x37))));
-      func_8004C8A0(arg0 + 4, 80, 21, 20);
+      Text_FormatString(arg0 + 4, 80, 21, 20);
       sp25 = var_v1;
-      func_8004C8A0(arg0 + 0x54, 360, 21, (s32) sp25);
+      Text_FormatString(arg0 + 0x54, 360, 21, (s32) sp25);
     }
       break;
 
@@ -1337,7 +1373,7 @@ s32 func_82C03974(u8 *arg0, s32 arg1, u8 *arg2) // PORT: pointers (were s32)
 }
 
 extern s32 func_8004C594(s32, s32);
-extern void *func_8004C8A0(void *, s32, s32, s32);
+extern void *Text_FormatString(void *, s32, s32, s32);
 s32 func_82C03CA8(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
     s32 var_v1;
 
@@ -1351,8 +1387,8 @@ s32 func_82C03CA8(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
         arg1 = *(u16 *)((u8 *)(arg2) + 0x38);
         if (arg1 < (*((u8 *)(arg2) + 0x37) * 3)) {
             func_8004C594(3, arg1);
-            func_8004C8A0(arg0 + 4, 0x50, 0x15, 0x17);
-            func_8004C8A0(arg0 + 0x54, 0x168, 0x15, 0x34);
+            Text_FormatString(arg0 + 4, 0x50, 0x15, 0x17);
+            Text_FormatString(arg0 + 0x54, 0x168, 0x15, 0x34);
             var_v1 = 1;
         }
         break;
@@ -1369,14 +1405,14 @@ s32 func_82C03D50(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
 
     var_v1 = 0;
     if ((arg1 & 0xFF00) == 0x300) {
-        HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0xC));
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x27));
+        HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0xC));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x27));
         var_v1 = 1;
     }
     return var_v1;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 s32 func_82C03DC0(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
     s32 var_v1;
 
@@ -1390,17 +1426,17 @@ s32 func_82C03DC0(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
     default:
         if (((*(u32 *)((u8 *)arg2 + 0x40) << 5) >> 31) != 0) {
             if (((*(u32 *)((u8 *)arg2 + 0x40) << 2) >> 31) != 0) {
-            HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0xE));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x29));
+            HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0xE));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x29));
             var_v1 = 1;
             } else {
-            HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0xD));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x28));
+            HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0xD));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x28));
             var_v1 = 1;
             }
         } else {
-            HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0xF));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x2A));
+            HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0xF));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x2A));
             var_v1 = 1;
         }
         break;
@@ -1409,31 +1445,31 @@ s32 func_82C03DC0(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
 }
 
 s32 func_82C03EE0(s8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg2 is the rules (was s32)
-    HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 7));
-    HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x20));
+    HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 7));
+    HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x20));
     return 1;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 s32 func_82C03F40(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
     s32 var_v1;
 
     var_v1 = 0;
     if (((*(u32 *)((u8 *)arg2 + 0x40) << 4) >> 31) == 0) {
-        HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 5));
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x1F));
+        HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 5));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x1F));
         var_v1 = 1;
     }
     return var_v1;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 s32 func_82C03FB4(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
-    HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0x10));
+    HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0x10));
     if ((arg1 & 0xFF00) != 0x200 || (*(s16 *)((u8 *)arg2 + 0x34)) == 5) {
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x2B));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x2B));
     } else {
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x3C));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x3C));
     }
     return 1;
 }
@@ -1444,8 +1480,8 @@ s32 func_82C0405C(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
     if ((arg1 & 0xFF00) == 0x200) {
         switch (*(u16 *)((u8 *)arg2 + 0x34)) {
             case 5:
-                HAL_Strcpy(arg0 + 4, func_8004C874(21, 28));
-                HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 58));
+                HAL_Strcpy(arg0 + 4, Text_GetString(21, 28));
+                HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 58));
                 result = 1;
                 break;
             case 0:
@@ -1460,8 +1496,8 @@ s32 func_82C0405C(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
             case 12:
             case 13:
             case 14:
-                HAL_Strcpy(arg0 + 4, func_8004C874(21, 29));
-                HAL_Strcpy(arg0 + 0x54, func_8004C874(21, 59));
+                HAL_Strcpy(arg0 + 4, Text_GetString(21, 29));
+                HAL_Strcpy(arg0 + 0x54, Text_GetString(21, 59));
                 result = 1;
                 break;
         }
@@ -1469,7 +1505,7 @@ s32 func_82C0405C(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
     return result;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 s32 func_82C0412C(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text record, arg2 the rules (were s32)
     s32 var_v1;
 
@@ -1487,8 +1523,8 @@ s32 func_82C0412C(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
     case 12:
     case 13:
         if (((arg1 & 0xFF00) != 0x100) && ((arg1 & 0xFF00) != 0x200) && ((arg1 & 0xFF00) != 0x700)) {
-            HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0x18));
-            HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x35));
+            HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0x18));
+            HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x35));
             var_v1 = 1;
         }
         break;
@@ -1501,14 +1537,14 @@ s32 func_82C041CC(u8 *arg0, s32 arg1, u8 *arg2) { // PORT: arg0 is the text reco
 
     var_v1 = 0;
     if ((arg1 & 0xFF00) == 0x100) {
-        HAL_Strcpy(arg0 + 4, func_8004C874(0x15, 0x1B));
-        HAL_Strcpy(arg0 + 0x54, func_8004C874(0x15, 0x39));
+        HAL_Strcpy(arg0 + 4, Text_GetString(0x15, 0x1B));
+        HAL_Strcpy(arg0 + 0x54, Text_GetString(0x15, 0x39));
         var_v1 = 1;
     }
     return var_v1;
 }
 
-extern s32 func_800472E0(void *);
+extern s32 Text_CountLines(void *);
 void func_82C0423C(void) {
     s32 i;
 
@@ -1520,7 +1556,7 @@ void func_82C0423C(void) {
 
             rect[0] = 0x3D;
             rect[2] = 0x207;
-            rect[3] = (s16)(func_800472E0(record + 0x54) * 0x1A + 0x3A);
+            rect[3] = (s16)(Text_CountLines(record + 0x54) * 0x1A + 0x3A);
             rect[1] = (s16)(0x106 - rect[3] / 2);
         }
         memcpy(record + 0x1C4, record + 0x1BC, 8);
@@ -1592,50 +1628,50 @@ void func_82C04350(void) {
 // D_82C04C50; the mode is the u16 at offset 0x34 of that context. Every
 // handled mode stores a value under settings index 0x26 (func_8004C54C writes
 // the word at block + 0x26*4 + 0x2C of the block at D_80097120) and then
-// func_8004C8A0 opens the window at D_82C04C54 with args 0x32, 0x15, 1.
-// Modes 0..13 store the string returned by func_8004C874(0x13, n) with n
+// Text_FormatString opens the window at D_82C04C54 with args 0x32, 0x15, 1.
+// Modes 0..13 store the string returned by Text_GetString(0x13, n) with n
 // chosen per mode; mode 14 stores the context pointer itself. Modes 15 and
 // above do nothing.
 void func_82C0458C(void) {
     switch (*(u16 *)((u8 *)D_82C04C50 + 0x34)) {
     case 0:
-        func_8004C54C(0x26, func_8004C874(0x13, 3));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 3));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 1:
     case 2:
     case 3:
     case 4:
-        func_8004C54C(0x26, func_8004C874(0x13, 2));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 2));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 5:
-        func_8004C54C(0x26, func_8004C874(0x13, 0));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 0));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 6:
-        func_8004C54C(0x26, func_8004C874(0x13, 9));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 9));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 11:
-        func_8004C54C(0x26, func_8004C874(0x13, 0xA));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 0xA));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 7:
     case 8:
     case 9:
     case 10:
-        func_8004C54C(0x26, func_8004C874(0x13, 1));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 1));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 12:
     case 13:
-        func_8004C54C(0x26, func_8004C874(0x13, 6));
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        func_8004C54C(0x26, Text_GetString(0x13, 6));
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         return;
     case 14:
         func_8004C54C(0x26, (s8 *)D_82C04C50);
-        func_8004C8A0(&D_82C04C54, 0x32, 0x15, 1);
+        Text_FormatString(&D_82C04C54, 0x32, 0x15, 1);
         /* fallthrough */
     default:
         return;
@@ -1643,19 +1679,19 @@ void func_82C0458C(void) {
 }
 
 extern s32 func_8004C594(s32, s32);
-extern void *func_8004C8A0(void *, s32, s32, s32);
+extern void *Text_FormatString(void *, s32, s32, s32);
 s32 func_82C026D4(u8 *);
 void func_82C04778(void) {
     func_8004C594(3, func_82C026D4((u8 *)D_82C04C50 + 0x14));
-    func_8004C8A0(&D_82C05E90, 0x3C, 0x15, 4);
+    Text_FormatString(&D_82C05E90, 0x3C, 0x15, 4);
 }
 
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 s32 func_82C047C4(s32 arg0, uintptr_t arg1) { // PORT: arg1 is the rules record
     typedef struct { u8 bytes[8]; } Blob;
     typedef struct { u8 a, b, c, d, e, pad; s16 f, g; u8 h; u8 pad2[9]; s32 i, j; } State;
     State *state;
-    func_8004C09C(0xB);
+    ResourceManager_Init(0xB);
     func_82C03524();
     func_82C03574();
     state = (State *)&D_82C04C38;
@@ -1679,17 +1715,17 @@ s32 func_82C047C4(s32 arg0, uintptr_t arg1) { // PORT: arg1 is the rules record
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 extern s32 func_82C047C4(s32, uintptr_t);
-extern void func_80008624(void);
+extern void StageLoader_EmitSegments(void);
 extern void StageLoader_WaitForRetrace(void);
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 s32 fragment83_main(uintptr_t arg0, uintptr_t arg1) { // PORT: fragment entry (pointer-wide args)
     if (arg1 == 0) {
         return 0;
     }
     main_pool_push_state(0x524C5649);
     func_82C047C4((s32)arg0, arg1); // arg0 is a mode number (0x100, 0x200, ...)
-    func_80008624();
-    func_800226C0(4);
+    StageLoader_EmitSegments();
+    Audio_PlayCue(4);
     func_82C034C8();
     StageLoader_WaitForRetrace();
     main_pool_pop_state(0x524C5649);

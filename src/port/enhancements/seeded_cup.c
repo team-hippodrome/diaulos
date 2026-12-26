@@ -2,12 +2,12 @@
 // code. Off by default (gEnhancements.SeededChallengeCup).
 //
 // The game rolls every Challenge Cup team (yours and each trainer's) in fragment81's func_84302148, which restarts
-// the random numbers (the LCG func_8003570C) from the CPU counter, osGetCount, at each roll. With the option on, a
+// the random numbers (the LCG Math_NextLcg) from the CPU counter, osGetCount, at each roll. With the option on, a
 // division is played from one seed: each roll's counter value is mixed from the seed and the roll's round and kind, so
 // the same seed gives the same teams. Every 32-bit value is a counter value the game could have read, so each team is
 // one the stock game can roll.
 //
-// Z on the division screen (fragment19's func_82303308) opens a window to type the seed (8 hexadecimal digits; it
+// Z on the division screen (fragment19's CupSelect_HandleDivisionInput) opens a window to type the seed (8 hexadecimal digits; it
 // starts on the last division's). A division started without one gets a random seed, shown in that window the next
 // time, so a good team can be shared.
 #include <stdio.h>
@@ -31,10 +31,10 @@ static struct {
 } sS;
 
 static u32 Lcg(u32 x) {
-    return x * 0x0019660D + 0x3C6EF35F; // func_8003570C
+    return x * 0x0019660D + 0x3C6EF35F; // Math_NextLcg
 }
 
-// fragment19 func_82303308, each frame of the division screen: `challenge` when the cup picked is the Challenge Cup.
+// fragment19 CupSelect_HandleDivisionInput, each frame of the division screen: `challenge` when the cup picked is the Challenge Cup.
 // Returns 1 when the window took the frame's buttons (the screen then ignores them).
 s32 Port_Enh_SeedCupDivisionInput(s32 challenge, u16 pressed, u16 repeat) {
     s32 shift;
@@ -92,7 +92,7 @@ s32 Port_Enh_SeedCupDivisionInput(s32 challenge, u16 pressed, u16 repeat) {
     return 1;
 }
 
-// fragment19 func_82303308, when a division is picked with A.
+// fragment19 CupSelect_HandleDivisionInput, when a division is picked with A.
 void Port_Enh_SeedCupDivisionChosen(s32 challenge) {
     sS.open = 0;
     sS.active = 0;
@@ -109,7 +109,7 @@ void Port_Enh_SeedCupDivisionChosen(s32 challenge) {
     }
 }
 
-// fragment19's entry (func_82303B94): a seeded division ends when the cup list comes up again.
+// fragment19's entry (CupSelect_Main): a seeded division ends when the cup list comes up again.
 void Port_Enh_SeedCupLeft(void) {
     sS.active = 0;
 }

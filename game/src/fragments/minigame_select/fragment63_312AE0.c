@@ -16,9 +16,9 @@
 #include "geo.h"
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void* GeoNode_CreateContainer(void*, void*);
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
 
 
 
@@ -190,7 +190,7 @@ void func_87E0F33C(void) {
 }
 /* mkdraft:func_87E0F33C end */
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_87E0F664(s32 arg0, s32 arg1) {
     void *temp_v0;
     S1_unk_D_86002F58_004_000 *context;
@@ -201,7 +201,7 @@ void func_87E0F664(s32 arg0, s32 arg1) {
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFCFFFFFF, 0xFFFCF238);
         gSPSegment(D_800D0510++, 0xF,
-                   func_8004CA60((u8 *)func_8004C990(0x170, 0)));
+                   Texture_GetData((u8 *)ResourceManager_GetTexture(0x170, 0)));
         gSPDisplayList(D_800D0510++, *(void **)((u8 *)temp_v0 + 0x648));
         GeoRender_ApplyMaterialState();
     }
@@ -213,8 +213,8 @@ void func_87E0F740(u8 *arg0, s32 arg1) {
     *(s32 *)arg0 = 0;
 }
 
-extern void func_800504BC(s16 *);
-// PORT: func_8004C990 is declared in port_types.h
+extern void UiTree_GetDrawOrigin(s16 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 
 void func_87E0F74C(s32 arg0, void *arg1)
@@ -283,7 +283,7 @@ void func_87E0F74C(s32 arg0, void *arg1)
           sp58 = D_87E1A74C[((*((u32 *) p)) & 0xF) >> 1];
           if ((((*((u32 *) p)) & 0xF) >> 1) == 5)
         {
-          if ((func_8003570C() % 101) < 20)
+          if ((Math_NextLcg() % 101) < 20)
           {
             func_87E0F740(p, 2);
           }
@@ -316,10 +316,10 @@ void func_87E0F74C(s32 arg0, void *arg1)
 
       }
 
-      func_800504BC(coords);
+      UiTree_GetDrawOrigin(coords);
       gSPDisplayList(D_800D0510++, D_80094E38);
-      temp_v0 = func_8004C990(((UiImageNode *)arg1)->archive, sp58);
-      func_8004D1FC((u8 *) temp_v0);
+      temp_v0 = ResourceManager_GetTexture(((UiImageNode *)arg1)->archive, sp58);
+      Texture_LoadBlock((u8 *) temp_v0);
       GfxRect_DrawTextured((s16) (((UiNode *)arg1)->x + coords[0]), (s16) (((UiNode *)arg1)->y + coords[1]), ((s16 *) temp_v0)[0], ((s16 *) temp_v0)[1], 0, 0, 0x400, 0x400, 0);
       {
         gSPDisplayList(D_800D0510++, D_80094F50); // PORT: was a 32-bit copy of the display-list pointer
@@ -340,7 +340,7 @@ void func_87E0FBB4(s32 arg0, u8 *arg1, u32 arg2, u32 arg3) {
     } else {
         *(u32 *)(arg1 + 8) = 0;
         *(u32 *)(arg1 + 0x14) &= ~1;
-        if (func_8003570C() % 61 == 0) {
+        if (Math_NextLcg() % 61 == 0) {
             *(u32 *)(arg1 + 4) = 0;
             *(u32 *)(arg1 + 0x14) |= 1;
         }
@@ -360,10 +360,10 @@ void func_87E0FC90(s32 arg0, u8 *arg1, MinigameSelectSequence *arg2, u32 arg3, u
         }
     } else {
         *(s32 *)(arg1 + 0x10) = -1;
-        if (func_8003570C() % 21 == 0) {
+        if (Math_NextLcg() % 21 == 0) {
             *(u32 *)arg1 = 0;
             *(u32 *)(arg1 + 0x14) |= 2;
-            *(u32 *)(arg1 + 0xC) = func_8003570C() % arg3;
+            *(u32 *)(arg1 + 0xC) = Math_NextLcg() % arg3;
         }
     }
 
@@ -424,18 +424,18 @@ void func_87E0FDB4(s32 arg0, u32 *arg1, MinigameSelectSequence *arg2, s32 arg3, 
     }
 }
 
-extern void func_800504BC(s16 *);
-// PORT: func_8004C990 is declared in port_types.h
+extern void UiTree_GetDrawOrigin(s16 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // PORT: GfxRect_DrawTextured is declared in 44E70.h
 void func_87E0FFA0(void *arg0, s32 arg1) {
     void *temp_v0; // PORT: a pointer (was 32-bit)
     s16 coords[2];
 
     if (arg1 != -1) {
-        func_800504BC(coords);
+        UiTree_GetDrawOrigin(coords);
         gSPDisplayList(D_800D0510++, D_80094E38);
-        temp_v0 = func_8004C990(((UiImageNode *)arg0)->archive, arg1);
-        func_8004D1FC((u8 *)temp_v0);
+        temp_v0 = ResourceManager_GetTexture(((UiImageNode *)arg0)->archive, arg1);
+        Texture_LoadBlock((u8 *)temp_v0);
         GfxRect_DrawTextured((s16)(((UiNode *)arg0)->x + coords[0]),
                       (s16)(((UiNode *)arg0)->y + coords[1]),
                       ((s16 *)temp_v0)[0],
@@ -533,10 +533,10 @@ s32 func_87E102D4(s32 arg0, u8 *arg1) {
     case 1:
         if (((1 << (s32)(intptr_t)((UiNode *)arg1)->userData) & D_87E1EBB8->session[0x2182]) != 0) {
             sp50 = (s32)(intptr_t)((UiNode *)arg1)->userData + ((((1 << (s32)(intptr_t)((UiNode *)arg1)->userData) & D_87E1EBB8->session[0x2182]) != 0) ? 6 : 2);
-            func_800504BC(sp58);
+            UiTree_GetDrawOrigin(sp58);
             gSPDisplayList(D_800D0510++, D_80094E38);
-            obj = (u16 *)func_8004C990(((UiImageNode *)arg1)->archive, sp50);
-            func_8004D1FC((u8 *)obj);
+            obj = (u16 *)ResourceManager_GetTexture(((UiImageNode *)arg1)->archive, sp50);
+            Texture_LoadBlock((u8 *)obj);
             GfxRect_DrawTextured((s16) (((UiNode *)arg1)->x + sp58[0]), (s16) (((UiNode *)arg1)->y + sp58[1]),
                                  (s16) (((f32) (u32)obj[0] * 0.6f >= 0.0f) ? (s32) ((f32) (u32)obj[0] * 0.6f + 0.5f) : (s32) ((f32) (u32)obj[0] * 0.6f - 0.5f)),
                                  (s16) (((f32) (u32)obj[1] * 0.6f >= 0.0f) ? (s32) ((f32) (u32)obj[1] * 0.6f + 0.5f) : (s32) ((f32) (u32)obj[1] * 0.6f - 0.5f)),
@@ -591,16 +591,16 @@ s32 func_87E10598(s32 arg0, void *arg1) {
 
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_87E105FC(void *arg0, u8 arg1) {
     func_87E10524(arg0, func_87E10598, arg1);
 }
 
-void func_87E10628(void) { func_8004C8C0(0x164); func_8004C8C0(0x165); func_8004C8C0(0x171); func_8004C8C0(0x170); func_8004C8C0(0x1B5); func_8004C8C0(0x1B8); }
+void func_87E10628(void) { ResourceManager_LoadTextureFile(0x164); ResourceManager_LoadTextureFile(0x165); ResourceManager_LoadTextureFile(0x171); ResourceManager_LoadTextureFile(0x170); ResourceManager_LoadTextureFile(0x1B5); ResourceManager_LoadTextureFile(0x1B8); }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 
 void func_87E10670(void) {
     MinigameModelSlot *entry;
@@ -611,8 +611,8 @@ void func_87E10670(void) {
         entry = func_87F025B8(&D_87E1EBB8->pool, func_87E0F33C);
         if (entry != NULL) {
             node = (u8 *)&entry->model;
-            func_8003F1DC(node);
-            func_8003F114(node, 0, -1, D_87E1EBB8->modelData);
+            ModelRenderer_ClearDisplayObject(node);
+            Model_InitDisplayObject(node, 0, -1, D_87E1EBB8->modelData);
             entry->model.unk_024.x = i * 44.0f + 96.0f + -160.0f; // PORT: fields (were N64 offsets 0x48-0x5C)
             entry->model.unk_024.y = -38.0f;
             entry->model.unk_024.z = 0.0f;
@@ -632,13 +632,13 @@ void func_87E1078C(void) {
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern s32 D_87E1AA4C;
 extern s32 main_pool_get_available(void);
 extern void *MainPool_AllocState(s32 arg0, s32 arg1); // PORT: as defined in src/3A00.c
 extern void MainPool_FinalizeAllocation(void *arg0); // PORT: as defined in src/3A00.c
 extern void *process_geo_layout(S1_MemoryBlock *, void *);
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern Gfx *func_87F08DF8(void *, f32, f32, s32);
 // PORT: func_87F0252C is declared in port_types.h
 void func_87E107B4(MinigameSelectView *arg0) { // PORT: typed (was void *, read at N64 offsets)
@@ -648,7 +648,7 @@ void func_87E107B4(MinigameSelectView *arg0) { // PORT: typed (was void *, read 
     sp28 = MainPool_AllocState(main_pool_get_available(), 0);
     arg0->modelData = process_geo_layout((S1_MemoryBlock *)sp28, &D_87E1AA4C);
     MainPool_FinalizeAllocation((S1_MemoryBlock *)sp28);
-    arg0->unk_910 = func_87F08DF8((void *)func_8004C990(0x170, 0), 0.0f, 25.0f, 0x0f000000);
+    arg0->unk_910 = func_87F08DF8((void *)ResourceManager_GetTexture(0x170, 0), 0.0f, 25.0f, 0x0f000000);
     sp20 = &arg0->pool;
     func_87F0252C(&D_87E1EBA0, sp20, arg0->slots, 4);
     arg0->sticks[3].state = 0;
@@ -717,13 +717,13 @@ void func_87E109FC(MinigameSelectTree *arg0, s32 arg1) { // PORT: typed (was s32
 }
 
 /* mkdraft:func_87E10B30 begin */
-extern void *func_8004DC6C(s32);
+extern void *UiScript_Load(s32);
 // PORT: main_pool_get_available is declared in main_pool.h
-// PORT: func_8004EB58 is declared in 4EE50.h
-extern s32 func_8004DCFC(u8 *, s32 *);
+// PORT: UiScript_Build is declared in 4EE50.h
+extern s32 UiScript_LoadResources(u8 *, s32 *);
 extern void func_87F0A6C8(TreeNode_80050428 *arg0, s32 arg1, u32 *arg2, u32 *arg3);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32D260.c
 
-// FAKE: func_8004DCFC returns void; the s32 declaration leaves v0 reserved so uopt
+// FAKE: UiScript_LoadResources returns void; the s32 declaration leaves v0 reserved so uopt
 // colors the D_87E1EBB8 load temp v1. Measured diff score without it: 60.
 
 void func_87E10B30(void) {
@@ -738,12 +738,12 @@ void func_87E10B30(void) {
     slot = D_87E1EBB8->unk_1C;
     ids = D_87E1A4DC;
     for (i = 0; i < 2; i++) {
-        resource = func_8004DC6C(*ids);
+        resource = UiScript_Load(*ids);
         if (resource != NULL) {
             pool = MainPool_AllocState(main_pool_get_available(), 0);
-            slot->tree = func_8004EB58(pool, resource);
+            slot->tree = UiScript_Build(pool, resource);
             MainPool_FinalizeAllocation((S1_MemoryBlock *)pool);
-            func_8004DCFC((u8 *)resource, &errors);
+            UiScript_LoadResources((u8 *)resource, &errors);
             D_87E1EBB8->errors |= errors;
             slot->alpha = 0;
             func_87E105FC(slot->tree, slot->alpha);
@@ -755,12 +755,12 @@ void func_87E10B30(void) {
     slot = D_87E1EBB8->unk_2C;
     ids = D_87E1A4E4;
     for (i = 0; i < 0x32; i++) {
-        resource = func_8004DC6C(*ids);
+        resource = UiScript_Load(*ids);
         if (resource != NULL) {
             pool = MainPool_AllocState(main_pool_get_available(), 0);
-            slot->tree = func_8004EB58(pool, resource);
+            slot->tree = UiScript_Build(pool, resource);
             MainPool_FinalizeAllocation((S1_MemoryBlock *)pool);
-            func_8004DCFC((u8 *)resource, &errors);
+            UiScript_LoadResources((u8 *)resource, &errors);
             D_87E1EBB8->errors |= errors;
             slot->alpha = 0;
             func_87E105FC(slot->tree, slot->alpha);
@@ -772,12 +772,12 @@ void func_87E10B30(void) {
     slot = D_87E1EBB8->unk_1BC;
     ids = D_87E1A5AC;
     for (i = 0; i < 4; i++) {
-        resource = func_8004DC6C(*ids);
+        resource = UiScript_Load(*ids);
         if (resource != NULL) {
             pool = MainPool_AllocState(main_pool_get_available(), 0);
-            slot->tree = func_8004EB58(pool, resource);
+            slot->tree = UiScript_Build(pool, resource);
             MainPool_FinalizeAllocation((S1_MemoryBlock *)pool);
-            func_8004DCFC((u8 *)resource, &errors);
+            UiScript_LoadResources((u8 *)resource, &errors);
             D_87E1EBB8->errors |= errors;
             if (i < 3) {
                 func_87F0A6C8((TreeNode_80050428 *)slot->tree, 0x444D5F43, &D_87E1A5C0, &D_87E1A5C4);
@@ -793,12 +793,12 @@ void func_87E10B30(void) {
     slot = D_87E1EBB8->unk_1DC;
     ids = D_87E1A5BC;
     for (i = 0; i != 1; i++) {
-        resource = func_8004DC6C(*ids);
+        resource = UiScript_Load(*ids);
         if (resource != NULL) {
             pool = MainPool_AllocState(main_pool_get_available(), 0);
-            slot->tree = func_8004EB58(pool, resource);
+            slot->tree = UiScript_Build(pool, resource);
             MainPool_FinalizeAllocation((S1_MemoryBlock *)pool);
-            func_8004DCFC((u8 *)resource, &errors);
+            UiScript_LoadResources((u8 *)resource, &errors);
             D_87E1EBB8->errors |= errors;
             slot->alpha = 0;
             func_87E105FC(slot->tree, slot->alpha);
@@ -836,32 +836,32 @@ void func_87E10F50(s32 arg0) {
 
 void func_87E10F74(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was void *)
     u32 index = ((u32)D_87E1EBB8->frame % 26U) >> 1;
-    arg0->asset = func_8004C990(0x164, D_87E1A5EC[index]);
+    arg0->asset = ResourceManager_GetTexture(0x164, D_87E1A5EC[index]);
 }
 
 void func_87E10FD0(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was void *)
     u32 index = ((u32)D_87E1EBB8->frame % 50U) >> 1;
-    arg0->asset = func_8004C990(0x164, D_87E1A620[index]);
+    arg0->asset = ResourceManager_GetTexture(0x164, D_87E1A620[index]);
 }
 
 void func_87E1102C(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was void *)
     u32 index = ((u32)D_87E1EBB8->frame % 50U) >> 1;
-    arg0->asset = func_8004C990(0x165, D_87E1A684[index]);
+    arg0->asset = ResourceManager_GetTexture(0x165, D_87E1A684[index]);
 }
 
 void func_87E11088(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was void *)
     u32 index = ((u32)D_87E1EBB8->frame % 50U) >> 1;
-    arg0->asset = func_8004C990(0x165, D_87E1A6E8[index]);
+    arg0->asset = ResourceManager_GetTexture(0x165, D_87E1A6E8[index]);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_87E110E4(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was void *, written at N64 offset 4)
     s32 index = D_87E1EBB8->cursor;
     s32 result = ((D_87E1EBB8->session[0x2182] & (1 << index)) != 0) ? 4 : 0;
-    arg0->asset = func_8004C990(0x1B5, result + index);
+    arg0->asset = ResourceManager_GetTexture(0x1B5, result + index);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_87E11148(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was void *)
     u8 digit;
     u16 value;
@@ -879,21 +879,21 @@ void func_87E11148(struct FontItemGroup *arg0, s32 arg1) { // PORT: typed (was v
         break;
     }
 
-    arg0->asset = func_8004C990(0x1B8, D_87E1AA40[(u8)digit]);
+    arg0->asset = ResourceManager_GetTexture(0x1B8, D_87E1AA40[(u8)digit]);
 }
 
 void func_87E11248(MinigameSelectView *arg0) { // PORT: typed (was u8 *)
-    func_800476A0(arg0->fontGroups, 9);
-    func_800476FC(arg0->fontGroups, 9);
-    func_80047738(0, func_8004C990(356, D_87E1A5EC[0]), func_87E10F74, 0);
-    func_80047738(1, func_8004C990(357, D_87E1A684[0]), func_87E1102C, 0);
-    func_80047738(2, func_8004C990(357, D_87E1A6E8[0]), func_87E11088, 0);
-    func_80047738(3, func_8004C990(356, D_87E1A620[0]), func_87E10FD0, 0);
-    func_80047738(4, func_8004C990(369, 0), NULL, 0);
-    func_80047738(5, func_8004C990(437, 0), func_87E110E4, 0);
-    func_80047738(6, func_8004C990(440, 0), func_87E11148, 0);
-    func_80047738(7, func_8004C990(440, 1), func_87E11148, 1);
-    func_80047738(8, func_8004C990(440, 2), func_87E11148, 2);
+    Font_ClearItemGroups(arg0->fontGroups, 9);
+    Font_SetItemGroups(arg0->fontGroups, 9);
+    Font_SetItemGroupAsset(0, ResourceManager_GetTexture(356, D_87E1A5EC[0]), func_87E10F74, 0);
+    Font_SetItemGroupAsset(1, ResourceManager_GetTexture(357, D_87E1A684[0]), func_87E1102C, 0);
+    Font_SetItemGroupAsset(2, ResourceManager_GetTexture(357, D_87E1A6E8[0]), func_87E11088, 0);
+    Font_SetItemGroupAsset(3, ResourceManager_GetTexture(356, D_87E1A620[0]), func_87E10FD0, 0);
+    Font_SetItemGroupAsset(4, ResourceManager_GetTexture(369, 0), NULL, 0);
+    Font_SetItemGroupAsset(5, ResourceManager_GetTexture(437, 0), func_87E110E4, 0);
+    Font_SetItemGroupAsset(6, ResourceManager_GetTexture(440, 0), func_87E11148, 0);
+    Font_SetItemGroupAsset(7, ResourceManager_GetTexture(440, 1), func_87E11148, 1);
+    Font_SetItemGroupAsset(8, ResourceManager_GetTexture(440, 2), func_87E11148, 2);
 }
 
 void func_87E113C8(void) {
@@ -1035,7 +1035,7 @@ void func_87E1162C(s32 *arg0, s32 *arg1, s32 *arg2) {
 }
 /* mkdraft:func_87E1162C end */
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 void func_87E11850(s32 arg0) {
     MinigameSelectTree *entry; // PORT: typed (was u8 * through a volatile u32 *)
     s32 i;
@@ -1049,9 +1049,9 @@ void func_87E11850(s32 arg0) {
     flag = 0xFF;
     for (i = 0; i != 0x32; i++) {
         if ((i == arg0) && (entry->alpha == flag)) {
-            value = (UiTextNode *)func_8005049C(entry->tree, marker);
+            value = (UiTextNode *)UiTree_FindNode(entry->tree, marker);
             if (value != NULL) {
-                func_87E0F188(func_8004C874(value->archive, value->entry)); // PORT: fields (were N64 offsets 0x30/0x32)
+                func_87E0F188(Text_GetString(value->archive, value->entry)); // PORT: fields (were N64 offsets 0x30/0x32)
             }
         }
         entry++;
@@ -1094,7 +1094,7 @@ void func_87E11A5C(s32 arg0, MinigameSelectTree *arg1) { // PORT: typed (was u8 
     s32 i = 0;
     while (i < arg0) {
         if (arg1->alpha > 0) {
-            func_800503A4(arg1->tree);
+            UiTree_Draw(arg1->tree);
         }
         i++;
         arg1++;
@@ -1126,7 +1126,7 @@ void func_87E11B30(s32 arg0) {
     func_8004C54C(0x15, var_a1);
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 void func_87E11BA4(s32 arg0) {
     s32 sp1C;
@@ -1146,13 +1146,13 @@ void func_87E11BA4(s32 arg0) {
         break;
     }
 
-    func_8004C54C(0x53, func_8004C874(0x32, sp1C));
-    D_87E1EBB8->unk_93A = func_80054668(sp18);
+    func_8004C54C(0x53, Text_GetString(0x32, sp1C));
+    D_87E1EBB8->unk_93A = Save_GetQuizBestScore(sp18);
 }
 
 extern s32 func_8004C594(s32, s32);
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 void func_87E11C38(s32 arg0) {
     u8 *entry;
     if ((arg0 < 5) || (arg0 >= 10)) {
@@ -1164,91 +1164,5 @@ void func_87E11C38(s32 arg0) {
     entry += (arg0 - 5) * 8;
     func_8004C594(2, entry[0]);
     // PORT: D_87E1A4B4 lifts as bytes (big-endian): read the word at +4 as the N64 does
-    func_8004C54C(0x54, func_8004C874(0x32, (s32)(((u32)entry[4] << 24) | (entry[5] << 16) | (entry[6] << 8) | entry[7])));
-}
-
-// The effect's update: counts its frames and runs its own update (record 0x94).
-void func_87E11CC0(void) {
-    MinigameEffectRecord *record = (MinigameEffectRecord *)((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_14;
-    void (*update)(void) = record->update;
-
-    record->frame++;
-    if (update != NULL) {
-        update();
-    }
-}
-
-void func_87E11D00(s32 arg0, s32 arg1) {
-    S1_unk_D_86002F58_004_000 *context;
-    MinigameEffectRecord *record;
-    s32 index;
-
-    if (arg0 != 5) {
-        return;
-    }
-    context = D_8009491C;
-    record = (MinigameEffectRecord *)context->unk_000.unk_14; // PORT: typed
-    gDPPipeSync(D_800D0510++);
-    gDPSetCombine(D_800D0510++, 0xFCFFD3FF, 0xFFFCFE38);
-    gDPSetEnvColor(D_800D0510++, 0, 0, 0, context->materialAlpha);
-    index = (u32)record->frame % 7;
-    gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)func_8004C990(352, D_87E1AB14[index])));
-    gSPDisplayList(D_800D0510++, record->owner->displayList);
-    GeoRender_ApplyMaterialState();
-}
-
-void func_87E11E18(MinigameEffectPool *arg0, s32 arg1) {
-    func_87E11E48(&D_80126420, arg0, arg1);
-}
-
-// PORT: MainPool_AllocAligned is declared in main_pool.h
-extern Gfx *func_87F08E3C(void *, s32);
-
-// Sets up a pool of count effect models (D_87E1AAE0) sharing one quad list; each slot gets a record.
-void func_87E11E48(void *arg0, MinigameEffectPool *arg1, s32 arg2) {
-    MinigameModelSlot *items;
-    MinigameEffectRecord *records;
-    void *pool;
-    s32 i;
-
-    func_8004C8C0(352);
-    pool = MainPool_AllocState(main_pool_get_available(), 0);
-    items = MainPool_AllocAligned((MainPoolState *)pool, arg2 * sizeof(MinigameModelSlot), 4);
-    records = MainPool_AllocAligned((MainPoolState *)pool, arg2 * sizeof(MinigameEffectRecord), 4);
-    arg1->geo = process_geo_layout((S1_MemoryBlock *)pool, D_87E1AAE0);
-    MainPool_FinalizeAllocation((S1_MemoryBlock *)pool);
-    arg1->displayList = func_87F08E3C((void *)func_8004C990(352, D_87E1AB14[0]), 0x0F000000);
-    func_87F0252C(arg0, &arg1->pool, items, arg2);
-    for (i = 0; i < arg2; i++) {
-        items[i].model.unk_000.unk_14 = (intptr_t)&records[i];
-        records[i].frame = 0;
-        records[i].owner = arg1;
-        records[i].update = NULL;
-        records[i].player = 0;
-    }
-}
-
-// PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// Takes an effect from the pool: its model, its update and its player.
-MinigameModelSlot *func_87E12070(MinigameEffectPool *arg0, void (*update)(void), s32 player) {
-    MinigameModelSlot *slot;
-    MinigameEffectRecord *record;
-
-    slot = func_87F025B8(&arg0->pool, func_87E11CC0);
-    if (slot != NULL) {
-        func_8003F1DC(&slot->model);
-        func_8003F114(&slot->model, 0, -1, arg0->geo);
-        slot->model.unk_000.unk_02 |= 8; // (N64 slot 0x26)
-        record = (MinigameEffectRecord *)slot->model.unk_000.unk_14;
-        record->update = update;
-        record->player = player;
-    }
-    return slot;
-}
-
-// PORT: func_87F0277C is declared in port_types.h
-void func_87E120F8(MinigameEffectPool *arg0) { // PORT: arg0 passes through in $a0 (the decomp dropped it)
-    func_87F0277C(&arg0->pool);
+    func_8004C54C(0x54, Text_GetString(0x32, (s32)(((u32)entry[4] << 24) | (entry[5] << 16) | (entry[6] << 8) | entry[7])));
 }

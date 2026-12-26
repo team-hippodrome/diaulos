@@ -102,7 +102,7 @@ static void ApplyRow(u8* row, const hu_se_bounds* bounds, hu_se_side who, s32 si
 
     old_max = U16_AT(row, ROW_MAX_HP);
     new_max = (u16)Pokemon_CalculateStat(0, row[ROW_SPECIES], se[0], row[ROW_LEVEL], U16_AT(row, ROW_DVS));
-    // Attack, Defense, Speed from their own words; Sp. Atk and Sp. Def both from Special (as func_80071E48 does)
+    // Attack, Defense, Speed from their own words; Sp. Atk and Sp. Def both from Special (as Pokemon_FromPresetRecord does)
     for (i = 0; i < 5; i++) {
         U16_AT(row, ROW_STATS + i * 2) = (u16)Pokemon_CalculateStat(
             i + 1, row[ROW_SPECIES], se[i < 3 ? i + 1 : 4], row[ROW_LEVEL], U16_AT(row, ROW_DVS));
@@ -123,14 +123,14 @@ static void ApplyRow(u8* row, const hu_se_bounds* bounds, hu_se_side who, s32 si
     }
 }
 
-// Battle_InitState: both teams' party rows are in the battle block (D_841951F8[side]).
+// Battle_InitState: both teams' party rows are in the battle block (sBattleTeams[side]).
 void Port_Enh_StatExpBattleStart(u8* const teams[2]) {
     hu_se_bounds bounds[2]; // [hu_se_side]
     s32 challenge;
     s32 s, r;
 
     ResetRanges();
-    if (D_841951F0 == NULL || D_841951F0[0x9C2] == 2) return; // the title's demo battle
+    if (sBattleContext == NULL || ((u8*)sBattleContext)[0x9C2] == 2) return; // the title's demo battle
     if (IsFreeBattle()) return;
     Port_Enh_StatExpBounds(HU_SE_OPPONENT, &bounds[HU_SE_OPPONENT]);
     Port_Enh_StatExpBounds(HU_SE_RENTAL, &bounds[HU_SE_RENTAL]);

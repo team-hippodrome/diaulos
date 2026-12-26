@@ -33,7 +33,7 @@ typedef struct Pool3280 {
 
 void main_pool_init(void *start, void *end);
 void *main_pool_alloc_from_pool(u32 size, s32 side);
-s32 func_800027F0(void *addr, s32 runBlockFunc);
+s32 main_pool_free(void *addr, s32 runBlockFunc);
 void *main_pool_alloc_with_func(u32 size, s32 side, intptr_t arg, void *func);
 void *main_pool_alloc(u32 size, s32 side);
 s32 main_pool_try_free(void *addr);
@@ -49,16 +49,17 @@ size_t Port_PoolBlockSize(void *data);
 void Port_GfxForgetRenderTargets(const void *addr, size_t size);
 
 /* game/src/3A00.c: first-fit pools and bump states carved from the main pool */
-typedef struct MemPoolBlock3A00 {
-    struct MemPoolBlock3A00 *next;
+/* Intrusive header prepended to every block managed by mem_pool_alloc / mem_pool_free. */
+typedef struct MemoryBlock {
+    struct MemoryBlock *next;
     u32 size;
-} MemPoolBlock3A00;
+} MemoryBlock;
 typedef struct MemPool3A00 {
     OSMesg msgs[1];
     OSMesgQueue queue;
     u32 available;
-    MemPoolBlock3A00 *firstBlock;
-    MemPoolBlock3A00 freeList;
+    MemoryBlock *firstBlock;
+    MemoryBlock freeList;
 } MemPool3A00;
 /* Laid out as Stadium 1's MainPoolState on the host (freeSpace, listHeadL, listHeadR, prev) */
 typedef struct BumpState3A00 {
@@ -68,14 +69,14 @@ typedef struct BumpState3A00 {
     u8 *bump;
 } BumpState3A00;
 void *mem_pool_try_init(u32 size, s32 side);
-void *mem_pool_init(void *pool, s32 size);
+void *mem_pool_init(void *pool_addr, s32 total_size);
 void *mem_pool_alloc(void *pool, s32 size);
 void mem_pool_free(void *pool, void *addr);
-void *MainPool_AllocState(s32 arg0, s32 arg1); // PORT: as defined in src/3A00.c
+void *MainPool_AllocState(s32 size, s32 side); // PORT: as defined in src/3A00.c
 void MainPool_FinalizeAllocation(void *arg0); // PORT: as defined in src/3A00.c
-void *MainPool_InitState(void *block, s32 size);
-void *MainPool_AllocAligned(void *state, s32 size, s32 align);
-void MainPool_ResetStateToOffset(void *state, s32 size);
+void *MainPool_InitState(void *buf, s32 total_size);
+void *MainPool_AllocAligned(void *state, s32 size, s32 alignment);
+void MainPool_ResetStateToOffset(void *state, s32 offset);
 void MainPool_ResetState(void *state);
 
 #endif // MAIN_POOL_H

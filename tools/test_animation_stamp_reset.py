@@ -22,7 +22,7 @@ def function(path, signature):
 
 class AnimationStampReset(unittest.TestCase):
     def test_native_and_reference_preserve_frames(self):
-        native = function('game/src/fragments/battle_engine/fragment79_380A00.c',
+        native = function('game/src/fragments/battle_engine/fragment79_381170.c',
                           'void Port_XcheckInvalidateActorAnimationStamps(')
         reference = function('tools/ares_ref/ares_ref.cpp',
                              'void invalidateActorAnimationStamps(')
@@ -35,7 +35,7 @@ struct Curve { int frame; u16 unk_12; };
 struct Events { int frame; u16 unk_0A; };
 struct Model { Curve unk_040; Events unk_054; };
 struct ActivePokemon { Model displayObject; };
-ActivePokemon *D_84191208, *D_8419120C;
+ActivePokemon *sSide0BattleActor, *sSide1BattleActor;
 uint8_t memory[1024];
 constexpr u32 kSide1Actor = 0x10;
 u32 rt(u32 address) { return address; }
@@ -46,7 +46,7 @@ int main() {
     for (unsigned clock : {0u, 1u, 1000u, 65535u}) {
         ActivePokemon one = {{{12345, 1}, {23456, 2}}};
         ActivePokemon two = {{{34567, 3}, {45678, 4}}};
-        D_84191208 = &one; D_8419120C = &two;
+        sSide0BattleActor = &one; sSide1BattleActor = &two;
         Port_XcheckInvalidateActorAnimationStamps(clock);
         assert(one.displayObject.unk_040.frame == 12345);
         assert(one.displayObject.unk_054.frame == 23456);
@@ -73,7 +73,7 @@ int main() {
             assert(curve == one.displayObject.unk_040.unk_12);
             assert(event == one.displayObject.unk_054.unk_0A);
         }
-        D_84191208 = D_8419120C = nullptr;
+        sSide0BattleActor = sSide1BattleActor = nullptr;
         Port_XcheckInvalidateActorAnimationStamps(clock);
         u32 zero = 0; std::memcpy(memory + 0x10, &zero, 4); std::memcpy(memory + 0x14, &zero, 4);
         std::memcpy(before, memory, sizeof memory);

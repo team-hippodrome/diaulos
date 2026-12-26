@@ -17,15 +17,15 @@ void func_882052F8(void);
 
 
 
-extern s32 func_80055948(s32);
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
-// PORT: func_8004C990 is declared in port_types.h
+extern s32 Save_EnsureBankLoaded(s32);
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern s32 func_8004C4B0(s32);
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 arg0, void *arg1, void *arg2, s32 arg3); // PORT: as defined in src/47580.c
-extern void func_8005487C(Quad8821CE40 *);
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 arg0, void *arg1, void *arg2, s32 arg3); // PORT: as defined in src/47580.c
+extern void Save_GetOptions(Quad8821CE40 *);
 extern SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags); // PORT: as defined in src/41B60.c
 extern void func_88200020(s32);
 // PORT: main_pool_push_state is declared in main_pool.h
@@ -47,59 +47,65 @@ extern u8 *D_8800ECF0; // PORT: a pointer (fragment29_port_globals.c)
 
 void func_8821CE40(s32 arg0) {
     u32 i;
+#ifndef VERSION_JP
     Quad8821CE40 sp3C;
+#endif
     S1_unk_D_86002F34_00C *camera;
 
     if (arg0 == 6) {
         D_88234560 = 5;
         i = 0;
         do {
-            func_80055948(i + 1);
+            Save_EnsureBankLoaded(i + 1);
             i = i + 1;
         } while (i < 3U);
 
-        func_8004C8C0(0xEF);
-        func_8004C8C0(0x1B);
-        func_8004C8C0(0x10);
-        D_8800ECC0 = func_8004C990(0x10, 1);
-        D_8800ECC8 = func_8004C990(0x10, 0);
-        func_8004C8C0(0x11);
-        D_8800ECC4 = func_8004C990(0x11, 0);
-        func_8004C8C0(0x32);
-        D_8800ECCC = func_8004C990(0x32, 0);
-        D_8800ECD0 = func_8004C990(0x32, 1);
-        func_8004C8C0(0x33);
-        D_8800ECD4 = func_8004C990(0x33, 0);
-        D_8800ECD8 = func_8004C990(0x33, 1);
-        D_8800ECDC = func_8004C990(0x33, 2);
-        D_8800ECE0 = func_8004C990(0x33, 6);
-        D_8800ECE4 = func_8004C990(0x33, 3);
-        D_8800ECE8 = func_8004C990(0x33, 4);
-        D_8800ECEC = func_8004C990(0x33, 5);
-        D_8800ECF0 = func_8004C990(0x33, 7);
-        func_8004C8C0(0xBF);
-        D_8800ECF4 = func_8004C990(0xBF, 5);
-        D_8800ECF8 = (u8 *)func_8004C990(0xBF, 4);
-        func_8004C8C0(0x125);
-        D_8800ECFC = func_8004C990(0x125, 0);
-        D_8800ED00 = func_8004C990(0x125, 2);
-        D_8800ED04 = func_8004C990(0x125, 1);
-        func_8004C8C0(0x38);
-        D_882345C8 = func_8004C990(0x38, 0);
-        func_8004C8C0(0x151);
-        D_8823457C = func_8004C990(0x151, 1);
-        D_88234580 = func_8004C990(0x151, 0);
-        func_8004C8C0(0x37);
-        func_800476A0((s32 *)&D_8800ED08, 2);
-        func_800476FC((s32 *)&D_8800ED08, 2);
-        func_8005487C(&sp3C);
+        ResourceManager_LoadTextureFile(0xEF);
+        ResourceManager_LoadTextureFile(0x1B);
+        ResourceManager_LoadTextureFile(0x10);
+        D_8800ECC0 = ResourceManager_GetTexture(0x10, 1);
+        D_8800ECC8 = ResourceManager_GetTexture(0x10, 0);
+        ResourceManager_LoadTextureFile(0x11);
+        D_8800ECC4 = ResourceManager_GetTexture(0x11, 0);
+        ResourceManager_LoadTextureFile(0x32);
+        D_8800ECCC = ResourceManager_GetTexture(0x32, 0);
+        D_8800ECD0 = ResourceManager_GetTexture(0x32, 1);
+        ResourceManager_LoadTextureFile(0x33);
+        D_8800ECD4 = ResourceManager_GetTexture(0x33, 0);
+        D_8800ECD8 = ResourceManager_GetTexture(0x33, 1);
+        D_8800ECDC = ResourceManager_GetTexture(0x33, 2);
+        D_8800ECE0 = ResourceManager_GetTexture(0x33, 6);
+        D_8800ECE4 = ResourceManager_GetTexture(0x33, 3);
+        D_8800ECE8 = ResourceManager_GetTexture(0x33, 4);
+        D_8800ECEC = ResourceManager_GetTexture(0x33, 5);
+        D_8800ECF0 = ResourceManager_GetTexture(0x33, 7);
+        ResourceManager_LoadTextureFile(0xBF);
+        D_8800ECF4 = ResourceManager_GetTexture(0xBF, 5);
+        D_8800ECF8 = (u8 *)ResourceManager_GetTexture(0xBF, 4);
+        ResourceManager_LoadTextureFile(0x125);
+        D_8800ECFC = ResourceManager_GetTexture(0x125, 0);
+        D_8800ED00 = ResourceManager_GetTexture(0x125, 2);
+        D_8800ED04 = ResourceManager_GetTexture(0x125, 1);
+        ResourceManager_LoadTextureFile(0x38);
+        D_882345C8 = ResourceManager_GetTexture(0x38, 0);
+        ResourceManager_LoadTextureFile(0x151);
+        D_8823457C = ResourceManager_GetTexture(0x151, 1);
+        D_88234580 = ResourceManager_GetTexture(0x151, 0);
+        ResourceManager_LoadTextureFile(0x37);
+        Font_ClearItemGroups((s32 *)&D_8800ED08, 2);
+        Font_SetItemGroups((s32 *)&D_8800ED08, 2);
+#ifdef VERSION_JP
+        Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x37, 1), 0, 0);
+#else
+        Save_GetOptions(&sp3C);
         if (!(sp3C.flags & 0x100)) {
-            func_8004C8C0(0x143);
-            func_80047738(0, func_8004C990(0x143, 0), 0, 0);
+            ResourceManager_LoadTextureFile(0x143);
+            Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x143, 0), 0, 0);
         } else {
-            func_80047738(0, func_8004C990(0x37, 1), 0, 0);
+            Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x37, 1), 0, 0);
         }
-        func_80047738(1, func_8004C990(0x37, 0), 0, 0);
+#endif
+        Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x37, 0), 0, 0);
         func_8004C4B0(0xD);
         func_8004C4B0(0x1F);
         func_8004C4B0(6);
@@ -108,7 +114,7 @@ void func_8821CE40(s32 arg0) {
         func_8004C4B0(8);
         func_8004C4B0(0xA);
         for (i = 0; i != 5; i++) {
-            D_88234568[i] = (u8 *)func_8004C874(0x1F, i + 1);
+            D_88234568[i] = (u8 *)Text_GetString(0x1F, i + 1);
         }
 
         D_80128C64 = (void *)PokeIcon_AllocLoadContext(1);
@@ -119,18 +125,18 @@ void func_8821CE40(s32 arg0) {
     func_88004014();
     func_88200020(1);
     main_pool_push_state(0x50435345);
-    func_8004C8C0(0xFB);
-    D_88234588[0] = func_8004C990(0xFB, 0);
-    D_88234588[1] = func_8004C990(0xFB, 1);
-    D_88234588[2] = func_8004C990(0xFB, 2);
-    D_88234588[3] = func_8004C990(0xFB, 3);
-    if ((func_8800005C() != 0) || (func_8005ED78(D_88006868) >= 0x96)) {
+    ResourceManager_LoadTextureFile(0xFB);
+    D_88234588[0] = ResourceManager_GetTexture(0xFB, 0);
+    D_88234588[1] = ResourceManager_GetTexture(0xFB, 1);
+    D_88234588[2] = ResourceManager_GetTexture(0xFB, 2);
+    D_88234588[3] = ResourceManager_GetTexture(0xFB, 3);
+    if ((func_8800005C() != 0) || (GbSave_CountOwnedSpecies(D_88006868) >= 0x96)) {
         D_882345D4 = 1;
         D_882347E0 = ModelPreview_Create(D_80128C64, 0x64, 0x3C);
         D_882347E0->flags &= 0xFFFB;
         D_882347E0->flags &= 0xFFFD;
-        func_80042D54((u8 *)D_882347E0, 0);
-        func_80042FBC(D_882347E0, 0xAC);
+        ModelPreview_SetClearColor((u8 *)D_882347E0, 0);
+        ModelPreview_SetSpecies(D_882347E0, 0xAC);
         camera = ((S1_GraphNode *)D_882347E0->layout)->unk_0C;
         Camera_ComputeEyeFromAngles(&camera->unk_60.at, &camera->unk_60.eye, 1250.0f, 0x71C, 0);
         ModelAnim_SetResourceAnimation(D_80128C64, D_882347E0->model, 7);
@@ -156,7 +162,7 @@ void func_8821D308(void) {
 }
 
 extern void BgStage_DrawFrame(void);
-extern s32 func_80008648(void); // PORT: as defined in src/8470.c
+extern s32 BgStage_AdvanceFrame(void); // PORT: as defined in src/8470.c
 void func_8821D3FC(void) {
     u8 *anim;
 
@@ -165,8 +171,8 @@ void func_8821D3FC(void) {
         if (ModelAnim_IsFinished(anim) != 0) {
             ModelAnim_SetFrame(anim, 0);
         }
-        D_882347E0->scale = func_8004B888(0xAC) * (f32)D_88234564[0].timer / (f32)D_8800EF18;
-        D_882347E4 = func_80043678((u8 *)D_882347E0);
+        D_882347E0->scale = SpeciesModel_GetScale(0xAC) * (f32)D_88234564[0].timer / (f32)D_8800EF18;
+        D_882347E4 = ModelPreview_Render((u8 *)D_882347E0);
     }
     BgStage_DrawFrame();
     switch (D_88234560) {
@@ -191,7 +197,7 @@ void func_8821D3FC(void) {
         break;
     }
     func_88004180();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 /* mkdraft:func_8821D550 begin */
@@ -200,12 +206,12 @@ extern void StageFade_StartFromOpaque(s32);
 void func_8821D550(void) {
     u32 count;
     s32 i;
-    count = (u16)((f32)func_80001FF0() * 0.3f / 2);
+    count = (u16)((f32)Display_GetRefreshRate() * 0.3f / 2);
     StageFade_StartFromOpaque(count);
     if (count != 0) {
         i = 0;
         do {
-            func_80064D28();
+            Game_ReadInputs();
             func_8821D3FC();
             i++;
         } while (i != count);
@@ -216,7 +222,7 @@ void func_8821D550(void) {
 void func_8821D64C(void) {
     while (D_88234560 != 6) {
         if (D_8800EF40 == -1) {
-            func_80064D28();
+            Game_ReadInputs();
         }
         switch (D_88234560) {
         case 5:
@@ -249,12 +255,12 @@ extern s32 StageFade_StartFromTransparent(s32 duration); // PORT: as defined in 
 void func_8821D74C(void) {
     u32 count;
     s32 i;
-    count = (u16)((f32)func_80001FF0() * 0.3f / 2);
+    count = (u16)((f32)Display_GetRefreshRate() * 0.3f / 2);
     StageFade_StartFromTransparent(count);
     if (count != 0) {
         i = 0;
         do {
-            func_80064D28();
+            Game_ReadInputs();
             func_8821D3FC();
             i++;
         } while (i != count);
@@ -278,15 +284,15 @@ void func_8821D74C(void) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-M2C_UNK Font_EnableLineBreak();                     /* extern */
+M2C_UNK Font_DisableGlyphClipping();                     /* extern */
 void Gfx_FreeDisplayListBuffers(void); // PORT: as defined in src/78D0.c
 void Gfx_InitDisplayListBuffers(s32 arg0, s32 arg1); // PORT: as defined in src/78D0.c
 /* PORT: StageContext_Allocate is declared in port_types.h */ /* extern */
-/* PORT: func_80008514 is declared in port_types.h */                         /* extern */
-M2C_UNK func_80008574();                            /* extern */
-u8 *func_80047588(s32 flags, s32 side);                /* extern */ // PORT: as defined in game/src/47580.c
+/* PORT: StageContext_Activate is declared in port_types.h */                         /* extern */
+M2C_UNK StageContext_Deactivate();                            /* extern */
+u8 *Font_Init(s32 flags, s32 side);                /* extern */ // PORT: as defined in game/src/47580.c
 M2C_UNK func_80047610();                            /* extern */
-/* PORT: func_8004C09C is declared in port_types.h */                     /* extern */
+/* PORT: ResourceManager_Init is declared in port_types.h */                     /* extern */
 M2C_UNK func_8004C398();                            /* extern */
 void func_8821CE40(s32 arg0);                     /* extern */
 /* PORT: main_pool_pop_state is declared in main_pool.h */               /* extern */
@@ -299,15 +305,15 @@ s32 func_8821D848(s32 arg0, M2C_UNK arg1) {
     main_pool_push_state(0x50435445);
     Gfx_InitDisplayListBuffers(0x1A000, 0);
     sp24 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_8004C09C(0xB);
-    D_8800687C = func_80047588(0x1C, 0);
-    Font_EnableLineBreak();
+    ResourceManager_Init(0xB);
+    D_8800687C = Font_Init(0x1C, 0);
+    Font_DisableGlyphClipping();
     func_8821CE40(6);
-    func_80008514(sp24);
+    StageContext_Activate(sp24);
     func_8821D550();
     func_8821D64C();
     func_8821D74C();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
