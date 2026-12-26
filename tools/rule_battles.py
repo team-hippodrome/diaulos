@@ -27,9 +27,9 @@ PINK_BOW = 104
 CUT, STRENGTH, SHARPEN = 15, 70, 159
 STUN_SPORE, HARDEN, BARRIER, SELFDESTRUCT, EXTREMESPEED, SPIKES = 78, 106, 112, 120, 245, 191
 ICE_PUNCH, RAPID_SPIN, SING, SUBSTITUTE = 8, 229, 47, 164
-COUNTER, ROCK_SMASH, HI_JUMP_KICK = 68, 249, 136
+COUNTER, ROCK_SMASH, HI_JUMP_KICK, LOW_KICK = 68, 249, 136, 67
 CLEFAIRY, EEVEE, MARILL, ACID = 35, 133, 183, 51
-CATERPIE = 10
+CATERPIE, VENUSAUR = 10, 3
 PIKACHU, GASTLY, UMBREON, SCIZOR, STEELIX, ONIX, TANGELA = 25, 92, 197, 212, 208, 95, 114
 FREEZE, BURN, PARALYSIS = 0x20, 0x10, 0x40
 NO_CRITICAL = dict(critical_roll=255)
@@ -135,6 +135,11 @@ def damage(p, turn=1, side=2):
 def lost_hp(p, side=1):
     """what a side's Pokémon has lost since the first order when the battle ends"""
     return hp(p.orders()[0], side) - hp(p.states[-1], side)
+
+
+def hit(p, side=1):
+    """the turns that cost a side's Pokémon HP, but for the last"""
+    return [turn for turn in range(1, len(p.orders()) - 1) if damage(p, turn, side) > 0]
 
 
 def full(p, side, state=0):
@@ -296,23 +301,29 @@ CASES = {
                                 and 2 not in b.sides()[b.sides().index(1):] for b in p[:4])}),
     # Sing meets a Substitute. Rock Smash next to Hi Jump Kick: 20 and 85, 40 and 100, 40 and 130
     # (a Bug type resists them: nothing faints).
+    # Low Kick next to Rock Smash: 50 and 20, or 20 on a Caterpie and 80 or 100 on a Venusaur, whose 100 kg are on the edge.
     "moves.numbers": ([Battle([RAPID_SPIN], [SPLASH], [FIRST], **NO_CRITICAL),
                        Battle([SPLASH, SING], [SUBSTITUTE, SPLASH], [FIRST, SECOND])]
-                      + [Battle([m], [SPLASH], [FIRST], species2=CATERPIE, **NO_CRITICAL) for m in (ROCK_SMASH, HI_JUMP_KICK)], {
-        "final": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
-        and 0 < damage(c) < damage(d) * .27,
-        "remakes": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
-        and damage(c) > damage(d) * .36 > 0,
-        "latest": lambda a, b, c, d: stage(a.orders()[1], 1, SPEED) == 1 and status(b.orders()[2], 2) != 0
-        and damage(d) * .27 < damage(c) < damage(d) * .35}),
+                      + [Battle([m], [SPLASH], [FIRST], species2=CATERPIE, **NO_CRITICAL) for m in (ROCK_SMASH, HI_JUMP_KICK, LOW_KICK)]
+                      + [Battle([m], [SPLASH], [FIRST], species2=VENUSAUR, **NO_CRITICAL) for m in (ROCK_SMASH, LOW_KICK)], {
+        "final": lambda a, b, c, d, e, f, g: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
+        and 0 < damage(c) < damage(d) * .27 and damage(e) > damage(c) * 2,
+        "remakes": lambda a, b, c, d, e, f, g: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0
+        and damage(c) > damage(d) * .36 > 0 and 0 < damage(e) < damage(c) * .7 and 1.7 < damage(g) / damage(f) < 2.25,
+        "latest": lambda a, b, c, d, e, f, g: stage(a.orders()[1], 1, SPEED) == 1 and status(b.orders()[2], 2) != 0
+        and damage(d) * .27 < damage(c) < damage(d) * .35 and 0 < damage(e) < damage(c) * .7
+        and damage(g) / damage(f) > 2.25}),
     # the first Tackle comes before Reflect
     "moves.screens": ([Battle([REFLECT, SPLASH], [TACKLE, 1], [FIRST] + [SECOND] * 5 + [FIRST], **NO_CRITICAL)], {
         "five_turns": lambda p: damage(p, 2, 1) < damage(p, 1, 1) * .7 < damage(p, 7, 1),
         "until_leaving": lambda p: damage(p, 7, 1) < damage(p, 1, 1) * .7}),
-    "moves.protect": ([Battle([PROTECT], [TACKLE], [FIRST] * 5)], {
-        "halves": lambda p: lost_hp(p) > 0,
-        "thirds": lambda p: lost_hp(p) > 0,
-        "always": lambda p: lost_hp(p) == 0}),
+    # The second to fifth Protect have 127, 63, 31 and 15 chances of 255, or a third each time: a roll of 25 is among the
+    # first three halves only, and one of 200 always fails.
+    "moves.protect": ([Battle([PROTECT, SPLASH], [TACKLE], [FIRST] * 5 + [SECOND], protect_roll=r) for r in (25, 200)], {
+        "halves": lambda a, b: hit(a) == [5] and hit(b)[0] == 2,
+        "halves_to_eighth": lambda a, b: hit(a) == [] and hit(b)[0] == 2,
+        "thirds": lambda a, b: hit(a) == [4] and hit(b)[0] == 2,
+        "always": lambda a, b: hit(a) == hit(b) == []}),
     "moves.haze": ([Battle([CONFUSE_RAY, HAZE], [SPLASH], [FIRST, SECOND], status2=BURN)], {
         "stages": lambda p: status(p.orders()[2], 2) == BURN and flags(p.orders()[2], 2, 0xF) & 0x80,
         "everything": lambda p: flags(p.orders()[1], 2, 0xF) & 0x80 and status(p.orders()[2], 2) == 0

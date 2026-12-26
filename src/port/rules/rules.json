@@ -342,9 +342,9 @@
         { "id": "final", "label": "The released games'", "sets": ["stadium2", "crystal", "space_world_97"],
           "detail": "Gold, Silver and Crystal's." },
         { "id": "remakes", "label": "HeartGold and SoulSilver's", "sets": ["heartgold"],
-          "detail": "Among others, Dig has 80 power, Outrage 120 and Rock Smash 40, and Waterfall can make the target flinch." },
+          "detail": "Among others, Dig has 80 power and Outrage 120, Low Kick goes by the target's weight, and Waterfall can make it flinch." },
         { "id": "latest", "label": "Scarlet and Violet's", "sets": ["modern"],
-          "detail": "Also: Growth raises Attack too, Rapid Spin raises Speed, and sounds pass through Substitute." }
+          "detail": "Also: Growth raises Attack too, Rapid Spin raises Speed, Low Kick goes by weight, and sounds pass through Substitute." }
       ]
     },
     {
@@ -393,7 +393,9 @@
       "title": "Protect twice in a row",
       "question": "Do Protect, Detect and Endure still work when used again and again?",
       "options": [
-        { "id": "halves", "label": "The chance halves each time", "sets": ["stadium2", "crystal", "heartgold"],
+        { "id": "halves", "label": "The chance halves each time", "sets": ["stadium2", "crystal"],
+          "detail": "It is back to normal after another move." },
+        { "id": "halves_to_eighth", "label": "It halves, down to 1 in 8", "sets": ["heartgold"],
           "detail": "It is back to normal after another move." },
         { "id": "always", "label": "They always work", "sets": ["space_world_97"],
           "detail": "As many times in a row as you like." },

@@ -38,7 +38,7 @@ static const MoveNumbers kMoves[] = {
     { ICE_BEAM, 5, 90, 100, 10, 10 },
     { BLIZZARD, 5, 110, 70, 5, 10 },
     { SUBMISSION, 48, 80, 80, 20, 0 },          // Sword and Shield
-    { LOW_KICK, 0, 60, 100, 20, 0 },
+    { LOW_KICK, 0, 1, 100, 20, 0 },
     { ABSORB, 3, 20, 100, 25, 0 },
     { MEGA_DRAIN, 3, 40, 100, 15, 0 },
     { GROWTH, 13, 0, 100, 20, 0 },
@@ -88,7 +88,7 @@ static const MoveNumbers kMoves[] = {
     { WHIRLPOOL, 42, 35, 85, 15, 0 },
 };
 
-// HeartGold and SoulSilver's. Low Kick's power goes by weight there; it is 60 here, as above.
+// HeartGold and SoulSilver's.
 static const MoveNumbers kRemakesMoves[] = {
     { RAZOR_WIND, 39, 80, 100, 10, 0 },
     { FLY, 155, 90, 95, 15, 0 },
@@ -96,7 +96,7 @@ static const MoveNumbers kRemakesMoves[] = {
     { JUMP_KICK, 45, 85, 95, 25, 0 },
     { DISABLE, 86, 0, 80, 20, 0 },
     { ACID, 72, 40, 100, 30, 10 },
-    { LOW_KICK, 0, 60, 100, 20, 0 },
+    { LOW_KICK, 0, 1, 100, 20, 0 },
     { ABSORB, 3, 20, 100, 25, 0 },
     { MEGA_DRAIN, 3, 40, 100, 15, 0 },
     { PETAL_DANCE, 27, 90, 100, 20, 0 },
@@ -111,6 +111,23 @@ static const MoveNumbers kRemakesMoves[] = {
     { GIGA_DRAIN, 3, 60, 100, 10, 0 },
     { CRUNCH, 69, 80, 100, 15, 20 },
     { ROCK_SMASH, 69, 40, 100, 15, 50 },
+};
+
+// Each species' weight in tenths of a kilogram, the same in HeartGold and SoulSilver as in Scarlet and Violet. This game's
+// Pokédex has them too, but in pounds without decimals, which moves the six that are on an edge. The last is Missingno's (gags.c).
+static const u16 kWeights[] = {
+    69, 130, 1000, 85, 190, 905, 90, 225, 855, 29, 99, 320, 32, 100, 295, 18, 300, 395, 35, 185, 20, 380, 69, 650,
+    60, 300, 120, 295, 70, 200, 600, 90, 195, 620, 75, 400, 99, 199, 55, 120, 75, 550, 54, 86, 186, 54, 295, 300,
+    125, 8, 333, 42, 320, 196, 766, 280, 320, 190, 1550, 124, 200, 540, 195, 565, 480, 195, 705, 1300, 40, 64, 155,
+    455, 550, 200, 1050, 3000, 300, 950, 360, 785, 60, 600, 150, 392, 852, 900, 1200, 300, 300, 40, 1325, 1, 1, 405,
+    2100, 324, 756, 65, 600, 104, 666, 25, 1200, 65, 450, 498, 502, 655, 10, 95, 1150, 1200, 346, 350, 800, 80, 250,
+    150, 390, 345, 800, 545, 560, 406, 300, 445, 550, 884, 100, 2350, 2200, 40, 65, 290, 245, 250, 365, 75, 350,
+    115, 405, 590, 4600, 554, 526, 600, 33, 165, 2100, 1220, 40, 64, 158, 1005, 79, 190, 795, 95, 250, 888, 60, 325,
+    212, 408, 108, 356, 85, 335, 750, 120, 225, 20, 30, 10, 15, 32, 20, 150, 78, 133, 615, 58, 85, 285, 380, 339, 5,
+    10, 30, 115, 18, 85, 380, 85, 750, 265, 270, 21, 795, 10, 50, 285, 415, 72, 1258, 140, 648, 4000, 78, 487, 39,
+    1180, 205, 540, 280, 88, 1258, 350, 550, 65, 558, 50, 120, 285, 160, 2200, 505, 108, 350, 1520, 335, 1200, 325,
+    712, 580, 210, 480, 60, 235, 214, 755, 468, 1780, 1980, 1870, 720, 1520, 2020, 2160, 1990, 50,
+    15908,
 };
 
 static const u8 kSpecialMoves[] = {
@@ -187,6 +204,22 @@ u8 PortRule_MoveNumber(u8 own, u8 move, s32 field) {
         }
     }
     return own;
+}
+
+// Low Kick goes by the target's weight. A power of 1 stands for one that varies, as with this game's own such moves:
+// menus show dashes. target: its species, or 0 when there is none yet, for a middling 60.
+u8 PortRule_PowerAgainst(u8 own, u8 move, u8 target) {
+    static const struct {
+        u16 above;
+        u8 power;
+    } kSteps[] = { { 2000, 120 }, { 1000, 100 }, { 500, 80 }, { 250, 60 }, { 100, 40 }, { 0, 20 } };
+    const s32 remakes = Remakes(); // a weight on the edge counts as the lighter class there
+    u32 i;
+
+    if (move != LOW_KICK || !(remakes || Latest())) return own;
+    if (target == 0 || target > COUNT(kWeights)) return 60;
+    for (i = 0; kWeights[target - 1] < kSteps[i].above + remakes; i++) {}
+    return kSteps[i].power;
 }
 
 static void MaxPp(BattleMon* pokemon) {

@@ -53,6 +53,7 @@ u8 PortRule_Priority(u8 own, u8 move) {
 }
 
 u8 PortRule_ProtectChance(u8 used_in_a_row) {
+    if (RULE_IS(MOVES_PROTECT, HALVES_TO_EIGHTH) && used_in_a_row > 3) used_in_a_row = 3;
     if (RULE_IS(MOVES_PROTECT, THIRDS)) {
         s32 chance = 0xFF;
         while (used_in_a_row-- > 0) chance /= 3;
