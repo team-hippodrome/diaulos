@@ -31,24 +31,24 @@ u8 *fragment38_main(void) {
 extern s32 func_8004C4B0(s32);
 extern void func_88004FF0(s32);
 extern ModelPreviewState *ModelPreview_Create(void *,s32,s32);
-extern s32 func_80042D74(u8 *, void *);
+extern s32 ModelPreview_SetBackgroundCallback(u8 *, void *);
 extern void func_88005714(void *);
 
 void LabPC_InitEvolutionView(void) {
     main_pool_push_state(0x45564F56);
     D_88904190 = Util_Malloc(sizeof(*D_88904190)); // PORT: host layout (348 bytes on the N64)
     func_8004C4B0(69);
-    func_8004C8C0(53);
+    ResourceManager_LoadTextureFile(53);
     func_88004FF0(58);
-    D_88904190->unk_150 = (s16)(u32)(((f32)func_80001FF0() * 20.0f) / 2);
-    D_88904190->unk_152 = (s16)(u32)(((f32)func_80001FF0() * 2.0f) / 2);
-    D_88904190->unk_154 = (s16)(u32)(((f32)func_80001FF0() * 10.0f) / 2);
-    D_88904190->unk_156 = (s16)(u32)(((f32)func_80001FF0() * 2.0f) / 2);
-    D_88904190->unk_158 = (s16)(u32)(((f32)func_80001FF0() * 2.0f) / 2);
-    D_88904190->unk_15A = (s32)((245760.0f / (f32)func_80001FF0()) + (0.0f < 245760.0f / (f32)func_80001FF0() ? 0.5f : -0.5f));
+    D_88904190->unk_150 = (s16)(u32)(((f32)Display_GetRefreshRate() * 20.0f) / 2);
+    D_88904190->unk_152 = (s16)(u32)(((f32)Display_GetRefreshRate() * 2.0f) / 2);
+    D_88904190->unk_154 = (s16)(u32)(((f32)Display_GetRefreshRate() * 10.0f) / 2);
+    D_88904190->unk_156 = (s16)(u32)(((f32)Display_GetRefreshRate() * 2.0f) / 2);
+    D_88904190->unk_158 = (s16)(u32)(((f32)Display_GetRefreshRate() * 2.0f) / 2);
+    D_88904190->unk_15A = (s32)((245760.0f / (f32)Display_GetRefreshRate()) + (0.0f < 245760.0f / (f32)Display_GetRefreshRate() ? 0.5f : -0.5f));
     D_88904190->unk_60 = ModelPreview_Create(D_80128C64, 208, 141);
     D_88904190->unk_60->flags &= 0xFFFD;
-    func_80042D74(((u8 *)D_88904190->unk_60), (void *)func_88005714);
+    ModelPreview_SetBackgroundCallback(((u8 *)D_88904190->unk_60), (void *)func_88005714);
 }
 
 // PORT: Util_Free is declared in port_types.h
@@ -98,7 +98,7 @@ s32 func_88900528(s32 arg0) {
 void func_8890055C(void) {
     D_88904190->unk_120 = 0;
     D_88904190->unk_124 = 1;
-    D_88904190->unk_13E = (s16)(u32)((f32)func_80001FF0() / 2);
+    D_88904190->unk_13E = (s16)(u32)((f32)Display_GetRefreshRate() / 2);
 }
 
 void func_88900638(void) {
@@ -110,7 +110,7 @@ void func_88900638(void) {
         D_88904190->unk_124 = 7;
     }
     D_88904190->unk_13E =
-        (s16)(u32)((f32)func_80001FF0() / 2);
+        (s16)(u32)((f32)Display_GetRefreshRate() / 2);
 }
 
 void func_88900754(void) {
@@ -168,12 +168,12 @@ void LabPC_HandleChoiceInput(void) {
         D_88904190->unk_120 = 0;
         D_88904190->unk_13E = D_8800EF18;
         if (special_sound != 0) {
-            func_800226C0(334);
+            Audio_PlayCue(334);
         } else {
-            func_800226C0(D_88904190->unk_148);
+            Audio_PlayCue(D_88904190->unk_148);
         }
     } else if ((D_80087200->buttonsPressed) & 0xC000) {
-        func_800226C0(D_88904190->unk_14C);
+        Audio_PlayCue(D_88904190->unk_14C);
         switch (D_88904190->unk_120) {
         case 9:
             D_88904190->unk_124 = 11;
@@ -254,7 +254,7 @@ void LabPC_HandleMovePaneInput(void) {
     u32 pressed = D_80087200->buttonsPressed;
 
     if (pressed & 0x8000) {
-        func_800226C0(D_88904190->unk_148);
+        Audio_PlayCue(D_88904190->unk_148);
         *(s32 *)(pane->window + 44) = 0;
         D_889041A0 = pane->selected;
         D_88904190->unk_120 = 0;
@@ -262,7 +262,7 @@ void LabPC_HandleMovePaneInput(void) {
         D_88904190->unk_13E = D_8800EF18;
         LabPC_OpenChoiceWindow(1);
     } else if (pressed & 0x4000) {
-        func_800226C0(D_88904190->unk_14C);
+        Audio_PlayCue(D_88904190->unk_14C);
         func_88004990(pane->window[0], 0);
         D_88904190->unk_120 = 0;
         D_88904190->unk_124 = 11;
@@ -304,7 +304,7 @@ void func_88900DB4(void) {
 extern void func_8002602C(void);
 
 void func_88900EE4(void) {
-    func_800226C0(D_88904190->unk_148);
+    Audio_PlayCue(D_88904190->unk_148);
     func_8002602C();
     func_88004990(*(u8 *)(D_88904190->unk_00), 0);
     *(s32 *)(D_88904190->unk_00 + 0x34) = 1;
@@ -315,9 +315,9 @@ extern void func_80060F68(s8 *, s8 *);
 
 extern u8 func_880032C4(void);
 
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 
 extern void func_88902BE0(u8 *, u8);
 
@@ -325,7 +325,7 @@ extern void func_88902BE0(u8 *, u8);
 
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
 
-extern void func_80042F94(void *, void *);
+extern void ModelPreview_SetPokemon(void *, void *);
 
 void func_88900F54(void) {
     enum { ready_status = 1 };
@@ -346,16 +346,16 @@ void func_88900F54(void) {
             case 1:
                 D_88904190->unk_13E = D_88904190->unk_150;
                 D_88904190->unk_140 = 1;
-                func_80021ED8(48);
-                func_800226C0(325);
+                Audio_PlayMusic(48);
+                Audio_PlayCue(325);
                 break;
             case 6:
                 func_88902BE0(D_88904190->unk_68, D_88904190->unk_13C);
-                func_80021ED8(50);
+                Audio_PlayMusic(50);
                 break;
             case 5:
-                D_88904190->unk_13E = (u32)(((f32)func_80001FF0() * 0.4f) / 2);
-                func_800226C0(148);
+                D_88904190->unk_13E = (u32)(((f32)Display_GetRefreshRate() * 0.4f) / 2);
+                Audio_PlayCue(148);
                 break;
             }
         }
@@ -371,13 +371,13 @@ void func_88900F54(void) {
         } else if (D_88904190->unk_13E <= 0) {
 
             old_hp = *(u16 *)((D_88904190->unk_68) + 40);
-            func_80060F68(name, func_8004B7A4((D_88904190->unk_68)[0]));
+            func_80060F68(name, Species_GetName((D_88904190->unk_68)[0]));
             if (HAL_Strcmp((s8 *)(D_88904190->unk_68 + 52), name) == 0) {
-                func_80060F68(name, func_8004B7A4(D_88904190->unk_134));
+                func_80060F68(name, Species_GetName(D_88904190->unk_134));
                 HAL_Strcpy((s8 *)(D_88904190->unk_68 + 52), name);
             }
             (D_88904190->unk_68)[0] = D_88904190->unk_134;
-            func_800619E8(D_88904190->unk_68);
+            Pokemon_RecalcStats(D_88904190->unk_68);
 
             *(u16 *)((D_88904190->unk_68) + 38) = *(u16 *)((D_88904190->unk_68) + 40) + *(u16 *)((D_88904190->unk_68) + 38) - old_hp;
             D_88904190->unk_134 = 0;
@@ -391,8 +391,8 @@ void func_88900F54(void) {
                     break;
                 }
             }
-            while (func_8000204C() == 0) {}
-            func_80042F94(D_88904190->unk_60, D_88904190->unk_68);
+            while (Display_IsFrameReady() == 0) {}
+            ModelPreview_SetPokemon(D_88904190->unk_60, D_88904190->unk_68);
 
             ModelAnim_SetResourceAnimation(D_88904190->unk_60->resource, D_88904190->unk_60->model, D_88904190->unk_135);
             ((S1_unk_D_86002F58_004_000 *)D_88904190->unk_60->model)->unk_040.unk_0C = 0;
@@ -417,8 +417,8 @@ void func_88900F54(void) {
             D_88904190->unk_13E = D_88904190->unk_150 - D_88904190->unk_152;
             D_88904190->unk_140 = -1;
             D_88904190->unk_128 |= 2;
-            func_800226C0(335);
-            func_800225C4(30);
+            Audio_PlayCue(335);
+            Audio_FadeOutMusic(30);
         } else {
             D_88904190->unk_13E -= D_88904190->unk_140;
             if (D_88904190->unk_13E <= 0 || (D_80087200->buttonsPressed & 0x8000)) {
@@ -433,8 +433,8 @@ void func_88900F54(void) {
         D_88904190->unk_142 = 240 * D_88904190->unk_13E / D_88904190->unk_156;
         D_88904190->unk_146 = 1280 - (D_88904190->unk_13E * -2816) / D_88904190->unk_156;
         D_88904190->unk_144 += D_88904190->unk_15A;
-        if (D_88904190->unk_13E == 25) func_800225C4(30);
-        else if (D_88904190->unk_13E == 15) func_80026068((D_88904190->unk_68)[0]);
+        if (D_88904190->unk_13E == 25) Audio_FadeOutMusic(30);
+        else if (D_88904190->unk_13E == 15) Audio_PlayGbCry((D_88904190->unk_68)[0]);
         else if (D_88904190->unk_13E <= 0) {
             D_88904190->unk_120 = 4;
             D_88904190->unk_13E = D_88904190->unk_158;
@@ -443,7 +443,7 @@ void func_88900F54(void) {
             D_88904190->unk_144 = 0;
             D_88904190->unk_146 = 0;
             ((S1_unk_D_86002F58_004_000 *)D_88904190->unk_60->model)->unk_040.unk_0C = 65536;
-            func_80021ED8(49);
+            Audio_PlayMusic(49);
         }
         break;
     case 4:
@@ -465,13 +465,13 @@ void func_88900F54(void) {
             if (ready) {
                 if ((D_88904190->unk_128 & 4) && D_88904190->unk_13C) {
                     if (D_80087200->buttonsPressed & 0x8000) {
-                        func_800226C0(D_88904190->unk_148);
+                        Audio_PlayCue(D_88904190->unk_148);
                         func_88900638();
-                        func_80021ED8(8);
+                        Audio_PlayMusic(8);
                     }
                 } else if (D_80087200->buttonsPressed & 0xC000) {
                     func_88900EE4();
-                    func_80021ED8(8);
+                    Audio_PlayMusic(8);
                 }
             }
         }
@@ -482,7 +482,7 @@ void func_88900F54(void) {
         break;
     case 6: case 10:
         if (D_80087200->buttonsPressed & 0x8000) {
-            if (D_88904190->unk_120 == 6) func_80021ED8(8);
+            if (D_88904190->unk_120 == 6) Audio_PlayMusic(8);
             D_88904190->unk_13C = func_88902CF0(&D_88904190->unk_138, D_88904190->unk_68, D_88904190->unk_11A);
             if (D_88904190->unk_13C != 0) {
                 LabPC_FormatColoredMoveName(D_88904190->unk_9A, D_88904190->unk_13C);
@@ -490,16 +490,16 @@ void func_88900F54(void) {
                 if (func_88902B70(D_88904190->unk_68) != 4 && func_889004C4() == 0) D_88904190->unk_124 = 6;
                 else D_88904190->unk_124 = 7;
                 D_88904190->unk_13E = D_8800EF18;
-                func_800226C0(D_88904190->unk_148);
+                Audio_PlayCue(D_88904190->unk_148);
             } else if (D_88904190->unk_134 != 0) {
-                func_800226C0(D_88904190->unk_148);
+                Audio_PlayCue(D_88904190->unk_148);
                 func_8890055C();
             } else func_88900EE4();
         }
         break;
     case 7:
         if (D_80087200->buttonsPressed & 0x8000) {
-            func_800226C0(D_88904190->unk_148);
+            Audio_PlayCue(D_88904190->unk_148);
             D_88904190->unk_120 = 0;
             if (func_88902B70(D_88904190->unk_68) == 4) D_88904190->unk_124 = 8;
             else {
@@ -511,7 +511,7 @@ void func_88900F54(void) {
         break;
     case 8:
         if (D_80087200->buttonsPressed & 0x8000) {
-            func_800226C0(D_88904190->unk_148);
+            Audio_PlayCue(D_88904190->unk_148);
             D_88904190->unk_120 = 0;
             D_88904190->unk_124 = 9;
             D_88904190->unk_13E = D_8800EF18;
@@ -526,17 +526,17 @@ void func_88900F54(void) {
 
 
 
-extern u8 *func_80043678(u8 *);
+extern u8 *ModelPreview_Render(u8 *);
 extern void BgStage_DrawFrame(void);
 extern void func_88002C2C(s32, s32, s32);
-extern s32 func_8004CA10(u8 *);
+extern s32 Texture_GetWidth(u8 *);
 extern void func_88002CB8(s16, s16, s32, s32);
 extern void func_88002EC0(s16, s16, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 
-extern void func_80048E30(u8 *, s32, s32, void *, s32);
+extern void Font_DrawString(u8 *, s32, s32, void *, s32);
 extern void Gfx_SetScissorRect(Gfx **, s16, s16, s32, s32);
 extern void func_880015F4(s16 arg0, s16 arg1, u16 arg2, u16 arg3, s16 *arg4, s32 arg5, s32 arg6, s32 arg7);// PORT: as defined in game/src/fragments/pokemon_lab_support/fragment29_166060.c
 
@@ -558,20 +558,20 @@ void func_88901A24(void) {
             flag = 1;
         }
     }
-    D_88904190->unk_64 = func_80043678(((u8 *)D_88904190->unk_60));
+    D_88904190->unk_64 = ModelPreview_Render(((u8 *)D_88904190->unk_60));
     BgStage_DrawFrame();
     gSPDisplayList(D_800D0510++, D_80094E38);
-    func_8004D1FC(D_8800ECC4);
-    func_8004D27C(D_8800ECC0, 0x80, 1);
+    Texture_LoadBlock(D_8800ECC4);
+    Texture_LoadMultiBlock(D_8800ECC0, 0x80, 1);
     func_88002C2C(D_88904190->unk_129, D_88904190->unk_12A, D_88904190->unk_12B);
     if (flag != 0) {
-        GfxRect_DrawTextured(PX(0xA4), PY(0x97), 0x16B, 0xA7, 0, 0, (s32)((1024.0f * (f32)func_8004CA10(D_8800ECC4)) / 363.0f + (0.0f < (((f32)func_8004CA10(D_8800ECC4) * 1024.0f) / 363.0f) ? 0.5f : -0.5f)), 0, 0);
+        GfxRect_DrawTextured(PX(0xA4), PY(0x97), 0x16B, 0xA7, 0, 0, (s32)((1024.0f * (f32)Texture_GetWidth(D_8800ECC4)) / 363.0f + (0.0f < (((f32)Texture_GetWidth(D_8800ECC4) * 1024.0f) / 363.0f) ? 0.5f : -0.5f)), 0, 0);
     }
     if (D_88904190->unk_120 == 12) {
         GW(0xE7000000, 0);
         GW(0xFB000000, 0xFFAA8CFF);
     }
-    GfxRect_DrawTextured(PX(0xA4), PY(0x147), 0x16B, 0x72, 0, 0, (s32)((1024.0f * (f32)func_8004CA10(D_8800ECC4)) / 363.0f + (0.0f < (((f32)func_8004CA10(D_8800ECC4) * 1024.0f) / 363.0f) ? 0.5f : -0.5f)), 0, 0);
+    GfxRect_DrawTextured(PX(0xA4), PY(0x147), 0x16B, 0x72, 0, 0, (s32)((1024.0f * (f32)Texture_GetWidth(D_8800ECC4)) / 363.0f + (0.0f < (((f32)Texture_GetWidth(D_8800ECC4) * 1024.0f) / 363.0f) ? 0.5f : -0.5f)), 0, 0);
     GW(0xE7000000, 0);
     GW(0xE200001C, 0x0F0A7008);
     if (flag != 0) {
@@ -586,7 +586,7 @@ void func_88901A24(void) {
     }
     func_88002CB8(PX(0x9F), PY(0x142), 0x178, 0x7F);
     if (flag != 0) {
-        func_8004D27C(D_8800ECC8, 0x100, 2);
+        Texture_LoadMultiBlock(D_8800ECC8, 0x100, 2);
         GW(0xE7000000, 0);
         GW(0xFB000000, -1);
         func_88002EC0(PX(0xEE), PY(0xA1), 0xD6, 0x93, 3);
@@ -597,7 +597,7 @@ void func_88901A24(void) {
         case 8:
         case 10:
             gSPDisplayList(D_800D0510++, D_80094E00);
-            func_8004D19C(D_88904190->unk_12D + 0x1E9, D_88904190->unk_12E + 0x195, func_8004C990(0x35, D_88903E48[D_88904190->unk_13D]), 0, 0x200000);
+            Texture_Draw(D_88904190->unk_12D + 0x1E9, D_88904190->unk_12E + 0x195, ResourceManager_GetTexture(0x35, D_88903E48[D_88904190->unk_13D]), 0, 0x200000);
             D_88904190->unk_13D++;
             if (D_88904190->unk_13D >= 0xCU) {
                 D_88904190->unk_13D = 0;
@@ -608,9 +608,9 @@ void func_88901A24(void) {
     if (D_88904190->unk_120 != 0) {
         char buf[0x100];
 
-        func_800498C4();
-        func_800496A4(8, 1);
-        func_8004989C(0x1A);
+        Font_ResetDrawState();
+        Font_SetActive(8, 1);
+        Font_SetLineHeight(0x1A);
         if (func_88900528(D_88904190->unk_120) != 0) {
             func_8004C54C(0x1A, D_88904190->unk_68 + 0x34);
             switch (D_88904190->unk_120) {
@@ -635,7 +635,7 @@ void func_88901A24(void) {
                 if (D_88904190->unk_128 & 2) {
                     strId = 7;
                 } else {
-                    func_8004C54C(0x22, func_8004B7A4(*D_88904190->unk_68));
+                    func_8004C54C(0x22, Species_GetName(*D_88904190->unk_68));
                     strId = 8;
                 }
                 break;
@@ -643,7 +643,7 @@ void func_88901A24(void) {
                 if ((D_88904190->unk_68)[0x1E] & 1) {
                     func_8004C54C(0x20, (D_88904190->unk_68) + 0x34);
                 } else {
-                    func_8004C54C(0x20, func_8004B7A4((D_88904190->unk_68)[0]));
+                    func_8004C54C(0x20, Species_GetName((D_88904190->unk_68)[0]));
                 }
                 func_8004C54C(0x15, (u8 *)D_88904190->unk_8C);
                 strId = 9;
@@ -658,9 +658,9 @@ void func_88901A24(void) {
             case 13: strId = 17; break;
             case 14: strId = 18; break;
         }
-        func_80048E30(D_8800687C, D_88904190->unk_12D + 0xAE, D_88904190->unk_12E + 0x14F,
-                      func_8004C8A0(buf, 0x100, 0x45, strId), 1);
-        func_800499EC();
+        Font_DrawString(D_8800687C, D_88904190->unk_12D + 0xAE, D_88904190->unk_12E + 0x14F,
+                      Text_FormatString(buf, 0x100, 0x45, strId), 1);
+        Font_EndDraw();
     }
     switch (D_88904190->unk_120) {
         case 1:
@@ -714,7 +714,7 @@ void func_88901A24(void) {
 #undef PY
 
 // PORT: BinArchive_Open is declared in port_types.h
-// PORT: func_80004B4C is declared in port_types.h
+// PORT: BinArchive_GetFile is declared in port_types.h
 
 // Evolution dispatcher for the lab PC's evolution view (LabPC_OpenEvolutionView
 // passes its kind/mode through). Mode 0 evolves by level through
@@ -722,8 +722,8 @@ void func_88901A24(void) {
 // 2/4/7 through the table lookups func_8890311C and func_889031EC, and
 // 3/5/6 through the fire/water/leaf stone checks. The resulting species is
 // stored at D_88904190->unk_134; when it is nonzero the function pushes the
-// 'EXCL' main-pool state, opens the archive func_800356CC(0) returns, and
-// copies byte 0x13B0 of the entry func_80004B4C selects with species - 1
+// 'EXCL' main-pool state, opens the archive RomTable_GetArchiveAddress(0) returns, and
+// copies byte 0x13B0 of the entry BinArchive_GetFile selects with species - 1
 // into (*(u8 *)&D_88904190->unk_135) before popping the state again.
 void func_88902624(s32 mode, u8 *pokemon, s8 level) {
     typedef struct { u8 bytes[0x136]; } ResourceRecord;
@@ -757,14 +757,14 @@ void func_88902624(s32 mode, u8 *pokemon, s8 level) {
     }
     if (D_88904190->unk_134 != 0) {
         main_pool_push_state(0x4558434C);
-        record = (ResourceRecord *)func_800356CC(0);
+        record = (ResourceRecord *)RomTable_GetArchiveAddress(0);
         record = (ResourceRecord *)BinArchive_Open(record, 0, 1, 1);
-        (*(u8 *)&D_88904190->unk_135) = ((u8 *)func_80004B4C(record, D_88904190->unk_134 - 1))[0x13B0];
+        (*(u8 *)&D_88904190->unk_135) = ((u8 *)BinArchive_GetFile(record, D_88904190->unk_134 - 1))[0x13B0];
         main_pool_pop_state(0x4558434C);
     }
 }
 
-extern void func_80042F94(void *, void *);
+extern void ModelPreview_SetPokemon(void *, void *);
 extern void func_88005048(void);
 
 // PORT: the N64 sound buffer sits at 0x880068C0 inside fragment 30's bss (0x8380 bytes, up to 0x8800EC40). Here D_880068C0
@@ -775,7 +775,7 @@ static u8 sEvolutionAudioBuffer[0x8400] __attribute__((aligned(16)));
 
 u8 LabPC_OpenEvolutionView(s32 kind, u8 *pokemon, s8 slot, s32 context,
                          s32 *cb2, s32 *cb3, void (*done)(void), u8 delay) {
-    func_80042F94(D_88904190->unk_60, pokemon);
+    ModelPreview_SetPokemon(D_88904190->unk_60, pokemon);
     Audio_InitializeBufferMemory(sEvolutionAudioBuffer);
     if (kind == 0) {
         D_88904190->unk_12D = -26;
@@ -803,7 +803,7 @@ u8 LabPC_OpenEvolutionView(s32 kind, u8 *pokemon, s8 slot, s32 context,
     D_88904190->unk_11C = context;
     D_88904190->unk_130 = done;
     HAL_Strcpy((s8 *)((u8 *)&D_88904190->unk_6C), (s8 *)(pokemon + 52));
-    func_8005DC48(slot, (void *)D_88904190->unk_8C);
+    GbSave_GetPlayerName(slot, (void *)D_88904190->unk_8C);
     func_88902624(kind, pokemon, slot);
     D_88904190->unk_12C = 3;
     D_88904190->unk_128 = 0;
@@ -817,7 +817,7 @@ u8 LabPC_OpenEvolutionView(s32 kind, u8 *pokemon, s8 slot, s32 context,
     } else if (kind == 0 && D_88904190->unk_134 == 0) {
         D_88904190->unk_120 = 0;
         D_88904190->unk_124 = 5;
-        D_88904190->unk_13E = (s16)(u32)((f32)func_80001FF0() / 2);
+        D_88904190->unk_13E = (s16)(u32)((f32)Display_GetRefreshRate() / 2);
     } else {
         func_8890055C();
     }

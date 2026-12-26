@@ -30,7 +30,7 @@ void func_87F02CE0(void *arg0, MinigameTwinklePool *arg1, s32 arg2) {
     arg1->records = MainPool_AllocAligned(pool, arg2 * sizeof(MinigameTwinkle), 4);
     arg1->geo = process_geo_layout(pool, D_87F0F808);
     MainPool_FinalizeAllocation(pool);
-    func_8004C8C0(147);
+    ResourceManager_LoadTextureFile(147);
     func_87F0252C(arg0, &arg1->pool, arg1->slots, arg2);
     for (i = 0; i < arg2; i++) {
         arg1->records[i].owner = arg1;
@@ -120,8 +120,8 @@ void func_87F03204(MinigameModelSlot *arg0, MinigameTwinkle *arg1) {
     }
 }
 
-extern void func_8003F114(u8 *, s16, s16, void *);
-extern void func_80037E3C(S1_GraphNode *, s32 (*)(s32, S1_GraphNode *), void *);
+extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
+extern void GeoNode_SetCallback(S1_GraphNode *, s32 (*)(s32, S1_GraphNode *), void *);
 
 // Starts a twinkle of mode arg1 at (x, y, z) living arg6 frames.
 MinigameModelSlot *func_87F0328C(MinigameTwinklePool *arg0, s32 arg1, f32 x, f32 y, f32 z, f32 scale, s32 arg6) {
@@ -130,9 +130,9 @@ MinigameModelSlot *func_87F0328C(MinigameTwinklePool *arg0, s32 arg1, f32 x, f32
 
     object = func_87F025B8(&arg0->pool, NULL);
     if (object != NULL) {
-        func_80037E3C((S1_GraphNode *)&object->model, func_87F02F00, object);
-        func_8003F1DC(&object->model);
-        func_8003F114((u8 *)&object->model, 0, -1, arg0->geo);
+        GeoNode_SetCallback((S1_GraphNode *)&object->model, func_87F02F00, object);
+        ModelRenderer_ClearDisplayObject(&object->model);
+        Model_InitDisplayObject((u8 *)&object->model, 0, -1, arg0->geo);
         object->model.unk_000.unk_02 |= 0x10;
         state = object->data;
         object->model.unk_024.x = x;
@@ -172,7 +172,7 @@ void func_87F0339C(s32 arg0, void *arg1) {
         context = D_8009491C;
         node = (MinigameModelSlot *)context->unk_000.unk_14;
         state = node->data;
-        pixels = func_8004CA60((u8 *)func_8004C990(147, 0));
+        pixels = Texture_GetData((u8 *)ResourceManager_GetTexture(147, 0));
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, state->environment[0], state->environment[1], state->environment[2],
                        state->environment[3]);

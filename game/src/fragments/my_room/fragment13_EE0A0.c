@@ -4,7 +4,7 @@
 #include "3FBE0.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 
 
 
@@ -28,21 +28,21 @@ void func_82400020(Fragment13RoomParts *arg0) { // PORT: typed (were N64 byte of
     arg0->unk_CA8 = NULL;
 }
 
-// PORT: func_8003F018 is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
 void func_82400108(Fragment13RoomParts *arg0) { // PORT: typed (was an s32 walked by 0x168)
     s32 i;
 
     for (i = 0; i < 8; i++) {
-        func_8003F018(&arg0->parts[i]);
+        ModelRenderer_AttachDisplayObject(&arg0->parts[i]);
     }
 }
 
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 // PORT: arg0 is a model part; the N64 offsets 0x24 / 0x30 are its position and scale (host offsets differ).
 void func_82400154(u8 *arg0, void *arg1, void *arg2, f32 arg3, s32 arg4, s16 arg5) {
     Vec3f *src = (Vec3f *)arg2;
     S1_unk_D_86002F58_004_000 *dst = (S1_unk_D_86002F58_004_000 *)arg0;
-    func_8003F114(arg0, arg5, -1, arg1);
+    Model_InitDisplayObject(arg0, arg5, -1, arg1);
     dst->unk_024.x = src->x;
     dst->unk_024.y = src->y;
     dst->unk_024.z = src->z;
@@ -70,11 +70,11 @@ void func_824001C0(Fragment13RoomParts *arg0, u8 *arg1, s32 arg2, s32 arg3, s32 
     local = *(Unk12 *)D_82408BC0;
 
     for (i = 0; i < 8; i++) {
-        func_8003F1DC(&arg0->parts[i]);
+        ModelRenderer_ClearDisplayObject(&arg0->parts[i]);
     }
     ca8 = arg0->unk_CA8;
     if (ca8 != NULL) {
-        func_8003F1DC(ca8);
+        ModelRenderer_ClearDisplayObject(ca8);
     }
 
     scale = 1.0f;

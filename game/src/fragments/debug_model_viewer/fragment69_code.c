@@ -57,14 +57,14 @@ static u8 sMonImages[280 * 0xC80];
 u8* Asset_LoadToSegment(s32, u8*, u8*, s32);
 void Gfx_FreeDisplayListBuffers(void);
 void Gfx_InitDisplayListBuffers(s32, s32);
-// PORT: func_80008514 is declared in port_types.h
-void func_80008574(void);
-u8* func_80047588(s32, s32);
+// PORT: StageContext_Activate is declared in port_types.h
+void StageContext_Deactivate(void);
+u8* Font_Init(s32, s32);
 void func_80047610(void);
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
-// PORT: func_8004C8C0 is declared in 4CC20.h
-u8* func_8004D878(u8*, s32, u8*);
+// PORT: ResourceManager_LoadTextureFile is declared in 4CC20.h
+u8* Icon_LoadForPokemon(u8*, s32, u8*);
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: StageContext_Allocate is declared in port_types.h
@@ -131,7 +131,7 @@ s32 func_8F100020(s32 arg0, u8 *arg1) {
 }
 
 
-extern void func_80037120(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
+extern void Vec3f_CalculateDistanceAngles(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
 s32 func_8F10008C(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad;
     s32 sp28;
@@ -139,7 +139,7 @@ s32 func_8F10008C(s32 arg0, SceneDirectionalLight *arg1) {
     s16 sp24;
 
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
         arg1->pitch = (s16)(sp26 + DEG_TO_BINANG(45));
         arg1->yaw = (s16)(sp24 - DEG_TO_BINANG(45));
     }
@@ -153,7 +153,7 @@ s32 func_8F1000F4(s32 arg0, SceneDirectionalLight *arg1) {
     s16 sp24;
 
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
         arg1->pitch = (s16)(-DEG_TO_BINANG(45) - sp26);
         arg1->yaw = (s16)(sp24 + DEG_TO_BINANG(135));
     }
@@ -332,35 +332,35 @@ void func_8F100594(Fragment69MenuState *arg0) {
     s32 yOffset;
     s16 *position;
 
-    func_800498C4();
-    func_800496A4(0x20, 0);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_ResetDrawState();
+    Font_SetActive(0x20, 0);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     Font_EnableTwoCycleTexturing();
-    func_800497E4(0, 0xFF, 0, 0xFF);
-    if (func_8003514C() == 0) {
+    Font_SetPrimColor(0, 0xFF, 0, 0xFF);
+    if (Game_GetLanguageMode() == 0) {
         text = D_8F1039E8;
     } else {
         text = D_8F103A04;
     }
     position = D_8F1039C8[((u8 *)arg0 - D_8F1DF270) / 6];
-    func_800495BC(position[0] + 0xA, position[1] + 4, text);
+    Font_Printf(position[0] + 0xA, position[1] + 4, text);
     Font_DisableTwoCycleTexturing();
     item = 0; yOffset = 0; do {
         if (item == arg0->selected) {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        if (func_8003514C() == 0) {
+        if (Game_GetLanguageMode() == 0) {
             itemText = D_8F103A20[item];
         } else {
             itemText = D_8F103A28[item];
         }
-        func_800495BC(position[0] + 0xA, position[1] + yOffset + 0x28, itemText);
+        Font_Printf(position[0] + 0xA, position[1] + yOffset + 0x28, itemText);
         item++;
         yOffset += 0xE;
     } while (item != 2);
-    func_800499EC();
+    Font_EndDraw();
 }
 
 extern u8 D_8F103A30[];
@@ -372,39 +372,39 @@ void func_8F100740(Fragment69MenuState *arg0) {
     s32 yOffset;
     s16 *position;
 
-    func_800498C4();
-    func_800496A4(0x20, 0);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_ResetDrawState();
+    Font_SetActive(0x20, 0);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     Font_EnableTwoCycleTexturing();
-    func_800497E4(0xFF, 0, 0, 0xFF);
-    if (func_8003514C() == 0) {
+    Font_SetPrimColor(0xFF, 0, 0, 0xFF);
+    if (Game_GetLanguageMode() == 0) {
         text = D_8F103A30;
     } else {
         text = D_8F103A48;
     }
     position = D_8F1039C8[((u8 *)arg0 - D_8F1DF270) / 6];
-    func_800495BC(position[0] + 0xA, position[1] + 4, text);
+    Font_Printf(position[0] + 0xA, position[1] + 4, text);
     Font_DisableTwoCycleTexturing();
     item = 0; yOffset = 0; do {
         if (item == arg0->selected) {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        if (func_8003514C() == 0) {
+        if (Game_GetLanguageMode() == 0) {
             itemText = D_8F103A20[item];
         } else {
             itemText = D_8F103A28[item];
         }
-        func_800495BC(position[0] + 0xA, position[1] + yOffset + 0x14, itemText);
+        Font_Printf(position[0] + 0xA, position[1] + yOffset + 0x14, itemText);
         item++;
         yOffset += 0xC;
     } while (item != 2);
-    func_800499EC();
+    Font_EndDraw();
 }
 
-extern u8 func_80073420(s32);
-extern void *func_8004B7A4(s32);
+extern u8 Species_GetByNameRank(s32);
+extern void *Species_GetName(s32);
 void func_8F1008EC(Fragment69MenuState *arg0) {
     void *title;
     s16 *position;
@@ -414,44 +414,44 @@ void func_8F1008EC(Fragment69MenuState *arg0) {
     s32 species;
     void *name;
 
-    func_800498C4();
-    func_800496A4(0x20, 0);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_ResetDrawState();
+    Font_SetActive(0x20, 0);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     Font_EnableTwoCycleTexturing();
-    func_800497E4(0, 0xFF, 0, 0xFF);
+    Font_SetPrimColor(0, 0xFF, 0, 0xFF);
     position = D_8F1039C8[((u8 *)arg0 - D_8F1DF270) / 6];
-    if (func_8003514C() == 0) {
+    if (Game_GetLanguageMode() == 0) {
         title = D_8F103A5C[D_8F1DEE18];
     } else {
         title = D_8F103A64[D_8F1DEE18];
     }
-    func_800495BC(position[0] + 0xA, position[1] + 4, title);
+    Font_Printf(position[0] + 0xA, position[1] + 4, title);
     Font_DisableTwoCycleTexturing();
     for (i = 0, yOffset = 0; i < 10; i++, yOffset += 14) {
         index = D_8F1DEE1C + i;
         if (i == D_8F1DEE20) {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
         if (D_8F1DEE18 == 0) {
             species = index;
         } else {
-            species = func_80073420(index & 0xFF);
+            species = Species_GetByNameRank(index & 0xFF);
         }
-        name = func_8004B7A4(species);
+        name = Species_GetName(species);
         if (name == NULL) {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 name = D_8F10398C;
             } else {
                 name = D_8F103998;
             }
         }
-        func_800495BC(position[0] + 0xA, position[1] + yOffset + 0x10, D_8F103B2C, species, name);
+        Font_Printf(position[0] + 0xA, position[1] + yOffset + 0x10, D_8F103B2C, species, name);
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800495BC(position[0] + 0xA, position[1] + 0xA0, (func_8003514C() == 0) ? D_8F103B38 : D_8F103B50);
-    func_800499EC();
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_Printf(position[0] + 0xA, position[1] + 0xA0, (Game_GetLanguageMode() == 0) ? D_8F103B38 : D_8F103B50);
+    Font_EndDraw();
 }
 
 /* mkdraft:func_8F100B54 begin */
@@ -479,7 +479,7 @@ void func_8F100B54(void) {
 
 extern void Vec3f_SetComponentsDuplicate(f32 *, f32, f32, f32);
 extern void Camera_ComputeEyeFromAngles(f32 *, s32 *, f32, s16, s32);
-extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
+extern void GeoCamera_SetEyeAtUp(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
 extern void GeoCamera_SetPerspective(void *, f32, f32, f32);
 void func_8F100C64(f32 arg0, void *arg1) {
     f32 position[3];
@@ -488,17 +488,17 @@ void func_8F100C64(f32 arg0, void *arg1) {
 
     Vec3f_SetComponentsDuplicate(position, 0.0f, 250.0f / arg0, 0.0f);
     Camera_ComputeEyeFromAngles((S1_Vec3f *)position, (S1_Vec3f *)output, 1.65e+03f / arg0, ((Vec3s *)arg1)->x, ((Vec3s *)arg1)->y);
-    func_80038E14(((S1_GraphNode *)sGeoRoot)->unk_0C, output[0], output[1], output[2], position[0], position[1], position[2], 0);
+    GeoCamera_SetEyeAtUp(((S1_GraphNode *)sGeoRoot)->unk_0C, output[0], output[1], output[2], position[0], position[1], position[2], 0);
     GeoCamera_SetPerspective(((S1_GraphNode *)sGeoRoot)->unk_0C, 30.0f, 100.0f / arg0, 12800.0f / arg0);
 }
 
-extern s32 func_8004B7E0(s32, void *);
+extern s32 SpeciesModel_GetPosition(s32, void *);
 extern s32 func_8004B8E4(s32);
 
 void func_8F100D58(s32 arg0, void *arg1) {
     Vec3f sp1C;
 
-    func_8004B7E0(arg0, &sp1C);
+    SpeciesModel_GetPosition(arg0, &sp1C);
     if (sp1C.y > -150.0f) {
         *(f32 *)((u8 *)arg1 + 4) = (f32)(func_8004B8E4(arg0) * 4);
         return;
@@ -515,32 +515,32 @@ void func_8F100DCC(void *arg0, void *arg1) {
 
     item->y = (s16)(item->y + 6);
     item->flags = (u16)(item->flags & 0xFFFD);
-    func_8004D1FC((u8 *)asset);
+    Texture_LoadBlock((u8 *)asset);
     GfxRect_DrawTextured(item->x, item->y, (s16)(asset[0] / 2), (s16)(asset[1] / 2), 0, 0, 0x800, 0x800, 0);
 }
 
-// Four signed bytes passed to func_80041FD0 as one word.
+// Four signed bytes passed to SceneLoader_RequestModelLoad as one word.
 
 
 extern Vec3s D_800948DC;
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_8003F018 is declared in port_types.h
-extern void func_80037E3C(void *, void *, void *);
-// PORT: func_80041FD0 is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
+extern void GeoNode_SetCallback(void *, void *, void *);
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
-extern f32 func_8004B888(s32);
+extern f32 SpeciesModel_GetScale(s32);
 extern void *PokeIcon_AllocLoadContext(s32); // PORT: void * where the definition takes a pointer
 extern void PokeIcon_InitResourceArchives(void);
-// PORT: func_800428F8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: SceneLoader_WaitModelLoad is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
 // PORT: ModelAnim_SetEventTrack is declared in port_types.h
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
 
 void func_8F100E78(void) {
     void *cb;
@@ -557,28 +557,28 @@ void func_8F100E78(void) {
     D_8F1DEE24 = D_8F1DEE1C + D_8F1DEE20;
     D_8F1DEE44 = 0;
     *(s32 *)D_8F1DEE48 = 0;
-    D_8F1DEE4C = func_8004B888(D_8F1DEE24);
+    D_8F1DEE4C = SpeciesModel_GetScale(D_8F1DEE24);
     D_8F1DEE50 = D_800948DC;
     D_8F1DEE60 = 0;
     D_8F1DEE5C = 0;
     func_8F100C64(D_8F1DEE4C, &D_8F1DEE50);
     ModelRenderer_InitDisplayRoots();
-    func_8003F018(&D_8F1DECA8);
+    ModelRenderer_AttachDisplayObject(&D_8F1DECA8);
     func_8F100D58(D_8F1DEE24, &D_8F1DECCC);
-    func_80037E3C(&D_8F1DECA8, func_8F100020, NULL);
+    GeoNode_SetCallback(&D_8F1DECA8, func_8F100020, NULL);
     D_8F1DECA0 = PokeIcon_AllocLoadContext(5);
     PokeIcon_InitResourceArchives();
     D_8F1DEE34 = 0;
-    func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
-    func_800428F8(D_8F1DECA0);
+    SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
+    SceneLoader_WaitModelLoad(D_8F1DECA0);
     D_8F1DEE2C = D_8F1DEE28 = 0;
     D_8F1DEE3C = D_8F1DEE38 = 0;
-    func_8003F1DC(&D_8F1DECA8);
-    func_8003F114(&D_8F1DECA8, 0, (u16)D_8F1DEE24, PokeIcon_GetLoadedGeometry((struct SceneLoadContext *)D_8F1DECA0));
+    ModelRenderer_ClearDisplayObject(&D_8F1DECA8);
+    Model_InitDisplayObject(&D_8F1DECA8, 0, (u16)D_8F1DEE24, PokeIcon_GetLoadedGeometry((struct SceneLoadContext *)D_8F1DECA0));
     ModelAnim_SetResourceAnimation(D_8F1DECA0, &D_8F1DECA8, D_8F1DEE28);
     ModelAnim_SetEventTrack(&D_8F1DECA8, D_8F1DEE38);
     if (D_8F1DEE24 != 0) {
-        D_8F1DEE4C = func_8004B888(D_8F1DEE24);
+        D_8F1DEE4C = SpeciesModel_GetScale(D_8F1DEE24);
     } else {
         D_8F1DEE4C = 10.0f;
     }
@@ -589,17 +589,17 @@ void func_8F100E78(void) {
         D_8F1DEE68[i].unk6 = -1;
     }
     cb = func_8F100DCC;
-    func_800476A0(D_8F1DF288, 0x10);
-    func_800476FC(D_8F1DF288, 0x10);
-    func_80047738(0, func_8004C990(0x33, 0), cb, 0);
-    func_80047738(1, func_8004C990(0x33, 1), cb, 0);
-    func_80047738(2, func_8004C990(0x33, 7), cb, 0);
-    func_80047738(3, func_8004C990(0x33, 4), cb, 0);
-    func_80047738(4, func_8004C990(0x33, 3), cb, 0);
-    func_80047738(5, func_8004C990(0x33, 5), cb, 0);
-    func_80047738(6, func_8004C990(0x33, 6), cb, 0);
-    func_80047738(7, func_8004C990(0x32, 1), cb, 0);
-    func_80047738(8, func_8004C990(0x32, 0), cb, 0);
+    Font_ClearItemGroups(D_8F1DF288, 0x10);
+    Font_SetItemGroups(D_8F1DF288, 0x10);
+    Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x33, 0), cb, 0);
+    Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x33, 1), cb, 0);
+    Font_SetItemGroupAsset(2, ResourceManager_GetTexture(0x33, 7), cb, 0);
+    Font_SetItemGroupAsset(3, ResourceManager_GetTexture(0x33, 4), cb, 0);
+    Font_SetItemGroupAsset(4, ResourceManager_GetTexture(0x33, 3), cb, 0);
+    Font_SetItemGroupAsset(5, ResourceManager_GetTexture(0x33, 5), cb, 0);
+    Font_SetItemGroupAsset(6, ResourceManager_GetTexture(0x33, 6), cb, 0);
+    Font_SetItemGroupAsset(7, ResourceManager_GetTexture(0x32, 1), cb, 0);
+    Font_SetItemGroupAsset(8, ResourceManager_GetTexture(0x32, 0), cb, 0);
     func_8F100160();
 }
 
@@ -620,9 +620,9 @@ extern void *D_80094BB0;
 
 extern s32 ModelAnim_AdvanceCurveFrame(void *, u16);
 extern s16 ModelAnim_AdvanceEventFrame(void *, u16);
-extern void *func_8004B7A4(s32);
-extern s16 func_8004B920(s32, s32);
-extern Unk8F101318_Mode func_8004B9E0(s32);
+extern void *Species_GetName(s32);
+extern s16 SpeciesTable_GetNicknameHueLimit(s32, s32);
+extern Unk8F101318_Mode SpeciesTable_GetShinyColorAdjustment(s32);
 
 
 void func_8F101318(void) {
@@ -635,220 +635,220 @@ void func_8F101318(void) {
     void *icon;
     Unk8F101318_Mode mode;
 
-    hpCur = func_8004B920(D_8F1DEE24, 0);
-    hpMax = func_8004B920(D_8F1DEE24, 1);
+    hpCur = SpeciesTable_GetNicknameHueLimit(D_8F1DEE24, 0);
+    hpMax = SpeciesTable_GetNicknameHueLimit(D_8F1DEE24, 1);
     object = D_8F1DECB4;
     icon = Port_ModelAnimationBank(object, 0);
-    mode = func_8004B9E0(D_8F1DEE24);
-    func_800498C4();
-    func_8004989C(0xE);
-    func_800496A4(0x20, 0);
+    mode = SpeciesTable_GetShinyColorAdjustment(D_8F1DEE24);
+    Font_ResetDrawState();
+    Font_SetLineHeight(0xE);
+    Font_SetActive(0x20, 0);
     Font_EnableTwoCycleTexturing();
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800497E4(0, 0, 0xFF, 0xFF);
-    if (func_8003514C() == 0) {
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetPrimColor(0, 0, 0xFF, 0xFF);
+    if (Game_GetLanguageMode() == 0) {
         text = D_8F103A6C[D_8F1DEE58];
     } else {
         text = D_8F103A9C[D_8F1DEE58];
     }
-    func_800495BC(0x1E, 0x1E, text);
+    Font_Printf(0x1E, 0x1E, text);
     Font_DisableTwoCycleTexturing();
     switch (D_8F1DEE58) {
     case 0:
-        text = func_8004B7A4(D_8F1DEE24);
+        text = Species_GetName(D_8F1DEE24);
         if (text == NULL) {
             text = D_8F10398C;
         }
-        func_800495BC(0x1E, 0x32, D_8F103CB0, D_8F1DEE24, text);
+        Font_Printf(0x1E, 0x32, D_8F103CB0, D_8F1DEE24, text);
         break;
     case 1:
         if (D_8F1DEE28 != -1) {
-            func_800495BC(0x14, 0x32, D_8F103CBC, D_8F1DEE2C,
+            Font_Printf(0x14, 0x32, D_8F103CBC, D_8F1DEE2C,
                           ModelAnim_AdvanceCurveFrame(D_8F1DECE8, D_80094904) >> 0x10);
             if ((D_8F1DECEC != NULL) && (*D_8F1DECEC & 8)) {
                 Font_EnableTwoCycleTexturing();
-                func_800497E4(0, 0xFF, 0xFF, 0xFF);
-                if (func_8003514C() == 0) {
+                Font_SetPrimColor(0, 0xFF, 0xFF, 0xFF);
+                if (Game_GetLanguageMode() == 0) {
                     text = D_8F103CC8;
                 } else {
                     text = D_8F103CD8;
                 }
-                func_800495BC(0x14, 0x40, text);
+                Font_Printf(0x14, 0x40, text);
                 Font_DisableTwoCycleTexturing();
             }
         } else {
-            func_800495BC(0x14, 0x32, D_8F103CE4, D_8F1DEE2C);
+            Font_Printf(0x14, 0x32, D_8F103CE4, D_8F1DEE2C);
         }
         if (D_8F103988 == -1) {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F103CF0;
             } else {
                 text = D_8F103D04;
             }
-            func_800495BC(0x14, 0x4E, text);
-            if (func_8003514C() == 0) {
+            Font_Printf(0x14, 0x4E, text);
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F103D14;
             } else {
                 text = D_8F103D28;
             }
-            func_800495BC(0x14, 0x5C, text);
-            if (func_8003514C() == 0) {
+            Font_Printf(0x14, 0x5C, text);
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F103D38;
             } else {
                 text = D_8F103D48;
             }
-            func_800495BC(0x14, 0x6A, text);
-            if (func_8003514C() == 0) {
+            Font_Printf(0x14, 0x6A, text);
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F103D5C;
             } else {
                 text = "<TEX,8> With";
             }
-            func_800495BC(0x14, 0x78, text);
+            Font_Printf(0x14, 0x78, text);
         } else {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 text = "<TEX,0> こまおくり";
             } else {
                 text = "<TEX,0> Slow-Motion";
             }
-            func_800495BC(0x14, 0x4E, text);
+            Font_Printf(0x14, 0x4E, text);
         }
         break;
     case 2:
         if ((D_8F1DEE38 != -1) && (((u8 *)icon)[5] > 0)) {
-            func_800495BC(0x14, 0x32, "%2d : %3d", D_8F1DEE3C,
+            Font_Printf(0x14, 0x32, "%2d : %3d", D_8F1DEE3C,
                           ModelAnim_AdvanceEventFrame(D_8F1DECFC, D_80094904));
         } else {
-            func_800495BC(0x14, 0x32, "%2d : ---", D_8F1DEE3C);
+            Font_Printf(0x14, 0x32, "%2d : ---", D_8F1DEE3C);
         }
         break;
     case 3:
-        text = func_8004B7A4(D_8F1039A4);
+        text = Species_GetName(D_8F1039A4);
         if (text == NULL) {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F10398C;
             } else {
                 text = D_8F103998;
             }
         }
-        func_800495BC(0x14, 0x32, "Sum %d : %s : %dK", D_8F1039A4, text, (u32)(D_8F1039B0 + 0x3FF) >> 0xA);
-        text = func_8004B7A4(D_8F1039B4);
+        Font_Printf(0x14, 0x32, "Sum %d : %s : %dK", D_8F1039A4, text, (u32)(D_8F1039B0 + 0x3FF) >> 0xA);
+        text = Species_GetName(D_8F1039B4);
         if (text == NULL) {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F10398C;
             } else {
                 text = D_8F103998;
             }
         }
-        func_800495BC(0x14, 0x46, "Model %d : %s : %dK", D_8F1039B4, text, (u32)(D_8F1039BC + 0x3FF) >> 0xA);
-        text = func_8004B7A4(D_8F1039B8);
+        Font_Printf(0x14, 0x46, "Model %d : %s : %dK", D_8F1039B4, text, (u32)(D_8F1039BC + 0x3FF) >> 0xA);
+        text = Species_GetName(D_8F1039B8);
         if (text == NULL) {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 text = D_8F10398C;
             } else {
                 text = D_8F103998;
             }
         }
-        func_800495BC(0x14, 0x5A, "Anime %d : %s : %dK", D_8F1039B8, text, (u32)(D_8F1039C0 + 0x3FF) >> 0xA);
+        Font_Printf(0x14, 0x5A, "Anime %d : %s : %dK", D_8F1039B8, text, (u32)(D_8F1039C0 + 0x3FF) >> 0xA);
         break;
     case 4:
-        func_800495BC(0x14, 0x32, "%3d", *(s16 *)D_8F1DEE48 >> 6);
-        func_800495BC(0x14, 0x40, "MIN %3d", hpCur);
-        func_800495BC(0x14, 0x4E, "MAX %3d", hpMax);
-        if (func_8003514C() == 0) {
+        Font_Printf(0x14, 0x32, "%3d", *(s16 *)D_8F1DEE48 >> 6);
+        Font_Printf(0x14, 0x40, "MIN %3d", hpCur);
+        Font_Printf(0x14, 0x4E, "MAX %3d", hpMax);
+        if (Game_GetLanguageMode() == 0) {
             text = "<TEX,3>さいしょうちのセット";
         } else {
             text = "<TEX,3>Set MIN";
         }
-        func_800495BC(0x14, 0x5C, text);
-        if (func_8003514C() == 0) {
+        Font_Printf(0x14, 0x5C, text);
+        if (Game_GetLanguageMode() == 0) {
             text = "<TEX,5>さいだいちのセット";
         } else {
             text = "<TEX,5>Set MAX";
         }
-        func_800495BC(0x14, 0x6A, text);
-        if (func_8003514C() == 0) {
+        Font_Printf(0x14, 0x6A, text);
+        if (Game_GetLanguageMode() == 0) {
             text = "<TEX,0>レアポケモンのいろをセット";
         } else {
             text = "<TEX,0>Set Rare Pokemon Color";
         }
-        func_800495BC(0x14, 0x78, text);
+        Font_Printf(0x14, 0x78, text);
         break;
     case 5:
-        func_800495BC(0x14, 0x32, "%3d", D_8F1DEE4B);
+        Font_Printf(0x14, 0x32, "%3d", D_8F1DEE4B);
         break;
     case 6:
-        func_800495BC(0x14, 0x32, "%3d", D_8F1DEE4A);
+        Font_Printf(0x14, 0x32, "%3d", D_8F1DEE4A);
         break;
     case 7:
         i = 0;
         if (D_80094BB0 != NULL) {
             do {
                 if (i == D_8F1DEE60) {
-                    func_8004972C(0xFF, 0xFF, 0, 0xFF);
+                    Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
                 } else {
-                    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+                    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
                 }
                 if (i == 0) {
-                    func_800495BC(0x1E, i * 7 * 2 + 0x32, "X %4d", SHADOW_NODE()->unk_1A);
+                    Font_Printf(0x1E, i * 7 * 2 + 0x32, "X %4d", SHADOW_NODE()->unk_1A);
                 } else {
-                    func_800495BC(0x1E, 0x40, "Z %4d", SHADOW_NODE()->unk_1C);
+                    Font_Printf(0x1E, 0x40, "Z %4d", SHADOW_NODE()->unk_1C);
                 }
                 i++;
             } while (i != 2);
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-            if (func_8003514C() == 0) {
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+            if (Game_GetLanguageMode() == 0) {
                 text = "<TEX,3>X-Zのきりかえ";
             } else {
                 text = "<TEX,3>Change X-Z";
             }
-            func_800495BC(0x1E, 0x4E, text);
-            if (func_8003514C() == 0) {
+            Font_Printf(0x1E, 0x4E, text);
+            if (Game_GetLanguageMode() == 0) {
                 text = "<TEX,0>ぜんデータをロムにかきこむ";
             } else {
                 text = "<TEX,0>Write All Data to ROM";
             }
-            func_800495BC(0x1E, 0x5C, text);
+            Font_Printf(0x1E, 0x5C, text);
         } else {
-            if (func_8003514C() == 0) {
+            if (Game_GetLanguageMode() == 0) {
                 text = "ちょうせいできません";
             } else {
                 text = "Can not Control";
             }
-            func_800495BC(0x1E, 0x32, text);
+            Font_Printf(0x1E, 0x32, text);
         }
         break;
     case 8:
-        func_800495BC(0x14, 0x32, "%3d", D_8F1DECC5);
+        Font_Printf(0x14, 0x32, "%3d", D_8F1DECC5);
         break;
     case 9:
-        func_800495BC(0x14, 0x32, "%d", D_8F1DECC4);
+        Font_Printf(0x14, 0x32, "%d", D_8F1DECC4);
         break;
     case 10:
-        func_800495BC(0x14, 0x32, "%d", D_8F1DEE5C);
-        func_800495BC(0x14, 0x40, "H %3d", mode.unk00 >> 6);
-        func_800495BC(0x14, 0x4E, "L %3d", mode.unk03);
-        func_800495BC(0x14, 0x5C, "S %3d", mode.unk02);
+        Font_Printf(0x14, 0x32, "%d", D_8F1DEE5C);
+        Font_Printf(0x14, 0x40, "H %3d", mode.unk00 >> 6);
+        Font_Printf(0x14, 0x4E, "L %3d", mode.unk03);
+        Font_Printf(0x14, 0x5C, "S %3d", mode.unk02);
         break;
     case 11:
-        func_800495BC(0x14, 0x32, "%d", D_8F1DED4E);
+        Font_Printf(0x14, 0x32, "%d", D_8F1DED4E);
         break;
     }
     total = D_8F1DECA0->modelSize + D_8F1DECA0->curveSize;
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800495BC(0x1E, 0xB4, "MODEL %3dK", (u32)(D_8F1DECA0->modelSize + 0x3FF) >> 0xA);
-    func_800495BC(0x1E, 0xC0, "ANIME %3dK", (u32)(D_8F1DECA0->curveSize + 0x3FF) >> 0xA);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_Printf(0x1E, 0xB4, "MODEL %3dK", (u32)(D_8F1DECA0->modelSize + 0x3FF) >> 0xA);
+    Font_Printf(0x1E, 0xC0, "ANIME %3dK", (u32)(D_8F1DECA0->curveSize + 0x3FF) >> 0xA);
     if (total >= 0x26001) {
-        func_800495BC(0x1E, 0xCC, "<COL1,PUSH,255,0,0,255>Sum %3dK/%3dK<COL1,POP>", (u32)(total + 0x3FF) >> 0xA, 0x98);
+        Font_Printf(0x1E, 0xCC, "<COL1,PUSH,255,0,0,255>Sum %3dK/%3dK<COL1,POP>", (u32)(total + 0x3FF) >> 0xA, 0x98);
     } else {
-        func_800495BC(0x1E, 0xCC, "Sum %3dK/%3dK", (u32)(total + 0x3FF) >> 0xA, (u32)D_8F1DECA0->modelBufferSize >> 0xA);
+        Font_Printf(0x1E, 0xCC, "Sum %3dK/%3dK", (u32)(total + 0x3FF) >> 0xA, (u32)D_8F1DECA0->modelBufferSize >> 0xA);
     }
-    if (func_8003514C() == 0) {
+    if (Game_GetLanguageMode() == 0) {
         text = "<TEX,7>メッセージのオンオフ";
     } else {
         text = "<TEX,7>Message ON/OFF";
     }
-    func_800495BC(0x1E, 0xD8, text);
-    func_800499EC();
+    Font_Printf(0x1E, 0xD8, text);
+    Font_EndDraw();
 }
 
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
@@ -872,7 +872,7 @@ void func_8F101CDC(void) {
         func_8F101318();
     }
     func_8F100B54();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 /* mkdraft:func_8F101DA0 begin */
@@ -928,7 +928,7 @@ void func_8F101DA0(void) {
 }
 /* mkdraft:func_8F101DA0 end */
 
-// PORT: func_80041FD0 is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
 void func_8F101FF4(void) {
     s32 old = D_8F1DEE24;
 
@@ -947,16 +947,16 @@ void func_8F101FF4(void) {
     if (old != D_8F1DEE24) {
         D_8F1DEE44 = 0;
         D_8F1DEE5C = 0;
-        func_80041FD0(D_8F1DECA0, D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
+        SceneLoader_RequestModelLoad(D_8F1DECA0, D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
     }
 }
 
 // PORT: ModelAnim_SetResourceAnimation is declared in port_types.h
-extern void func_80024974();
+extern void Audio_PlayVoiceCue();
 // Debug animation selector for D_8F1DECA8. D-pad left/right steps D_8F1DEE2C through the
 // animation count at byte 4 of the record returned by the callback at D_8F1DECB4 + 0x2C,
 // wrapping at both ends. A plays the selected animation once (mode 0) and calls
-// func_80024974 with D_8F1DEE24 when that is 1-251; C-left replays it each time
+// Audio_PlayVoiceCue with D_8F1DEE24 when that is 1-251; C-left replays it each time
 // ModelAnim_IsFinished reports the end (mode 1); C-right alternates it with animation 0
 // (mode 2). Input is read only while D_8F103988 is -1.
 void func_8F1020A4(void) {
@@ -985,7 +985,7 @@ void func_8F1020A4(void) {
                 ModelAnim_SetResourceAnimation(D_8F1DECA0, &D_8F1DECA8, D_8F1DEE28);
                 if (D_8F1DEE24 > 0 && D_8F1DEE24 < 252) {
                     // FAKE: `^ 0` on D_8F1DEE24; diff score 135 without it.
-                    func_80024974(0, D_8F1DEE24 ^ 0, D_8F1DEE28, 0, 0);
+                    Audio_PlayVoiceCue(0, D_8F1DEE24 ^ 0, D_8F1DEE28, 0, 0);
                 }
             } else if (D_80087200->buttonsPressed & L_CBUTTONS) {
                 D_8F1DEE34 = 1;
@@ -1052,11 +1052,11 @@ void func_8F102394(void) {
 // Func80041FA0State (union of the four state bytes) is declared above
 // func_8F101FF4 in src/fragments/69/fragment69_code.c.
 
-// PORT: func_80041FD0 is declared in port_types.h
-extern void func_8004BDB0(s32 arg0, s32 arg1, s16 arg2);
-// The packed state reaches func_8004BE18 as a 4-byte value; the union parameter
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
+extern void SpeciesTable_SetNicknameHueLimit(s32 arg0, s32 arg1, s16 arg2);
+// The packed state reaches SpeciesTable_SetShinyColorAdjustment as a 4-byte value; the union parameter
 // makes IDO copy it to the outgoing argument slot as the ROM does.
-extern void func_8004BE18(s32 a, Func80041FA0State b);
+extern void SpeciesTable_SetShinyColorAdjustment(s32 a, Func80041FA0State b);
 
 
 void func_8F102488(void) {
@@ -1074,18 +1074,18 @@ void func_8F102488(void) {
     }
     if (D_8F1DEE24 >= 0x98) {
         if (D_80087200->buttonsPressed & 2) {
-            func_8004BDB0(D_8F1DEE24, 0, *(s16 *)(D_8F1DEE48 + 0) >> 6);
+            SpeciesTable_SetNicknameHueLimit(D_8F1DEE24, 0, *(s16 *)(D_8F1DEE48 + 0) >> 6);
         }
         if (D_80087200->buttonsPressed & 1) {
-            func_8004BDB0(D_8F1DEE24, 1, *(s16 *)(D_8F1DEE48 + 0) >> 6);
+            SpeciesTable_SetNicknameHueLimit(D_8F1DEE24, 1, *(s16 *)(D_8F1DEE48 + 0) >> 6);
         }
     }
     if (D_80087200->buttonsPressed & 0x8000) {
-        func_8004BE18(D_8F1DEE24, *(Func80041FA0State *)D_8F1DEE48);
+        SpeciesTable_SetShinyColorAdjustment(D_8F1DEE24, *(Func80041FA0State *)D_8F1DEE48);
     }
     if (D_8F1DEE44 != ((Func80041FA0State *)D_8F1DEE48)->word) {
         D_8F1DEE5C = 0;
-        if (func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24,
+        if (SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24,
                           *(Func80041FA0State *)D_8F1DEE48, 0) != 0) {
             D_8F1DEE44 = ((Func80041FA0State *)D_8F1DEE48)->word;
             D_8F1DEE30 = D_8F1DECF0;
@@ -1094,7 +1094,7 @@ void func_8F102488(void) {
 }
 /* mkdraft:func_8F102488 end */
 
-// PORT: func_80041FD0 is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
 void func_8F102618(void) {
     if (D_80087200->buttonsRepeat & 0x200) {
         D_8F1DEE48[3]--;
@@ -1110,7 +1110,7 @@ void func_8F102618(void) {
     }
     if (D_8F1DEE44 != ((Func80041FA0State *)D_8F1DEE48)->word) {
         D_8F1DEE5C = 0;
-        if (func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)D_8F1DEE48, 0) != 0) {
+        if (SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)D_8F1DEE48, 0) != 0) {
             D_8F1DEE44 = ((Func80041FA0State *)D_8F1DEE48)->word;
             D_8F1DEE30 = D_8F1DECF0;
         }
@@ -1132,7 +1132,7 @@ void func_8F102708(void) {
     }
     if (D_8F1DEE44 != ((Func80041FA0State *)D_8F1DEE48)->word) {
         D_8F1DEE5C = 0;
-        if (func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)D_8F1DEE48, 0) != 0) {
+        if (SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)D_8F1DEE48, 0) != 0) {
             D_8F1DEE44 = ((Func80041FA0State *)D_8F1DEE48)->word;
             D_8F1DEE30 = D_8F1DECF0;
         }
@@ -1144,7 +1144,7 @@ extern void Dma_CopyChunks(u8 *arg0, u8 *arg1, u8 *arg2);// PORT: as defined in 
 void func_8F1027F8(void) {
     s32 temp_v0;
 
-    temp_v0 = func_800356CC(9);
+    temp_v0 = RomTable_GetArchiveAddress(9);
     Dma_CopyChunks((s32 *)D_8F1DEE68, temp_v0, temp_v0 + 0x408);
 }
 
@@ -1233,7 +1233,7 @@ void func_8F102A20(void) {
     }
 }
 
-// PORT: func_80041FD0 is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
 void func_8F102A98(void) {
     s32 previous;
     s32 var_a3;
@@ -1257,7 +1257,7 @@ void func_8F102A98(void) {
         } else {
             var_a3 = 0;
         }
-        func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, var_a3);
+        SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, var_a3);
     }
 }
 
@@ -1317,7 +1317,7 @@ s32 func_8F102BC8(void) {
     return result;
 }
 
-extern u8 func_80073420(s32);
+extern u8 Species_GetByNameRank(s32);
 s32 func_8F102D98(void) {
     s32 old_state;
     s32 state;
@@ -1355,12 +1355,12 @@ s32 func_8F102D98(void) {
         if (D_8F1DEE18 == 0) {
             D_8F1DEE24 = D_8F1DEE1C + D_8F1DEE20;
         } else {
-            D_8F1DEE24 = func_80073420((D_8F1DEE1C + D_8F1DEE20) & 0xFF);
+            D_8F1DEE24 = Species_GetByNameRank((D_8F1DEE1C + D_8F1DEE20) & 0xFF);
         }
         if (D_8F1DEE24 != old_state) {
             D_8F1DEE44 = 0;
             D_8F1DEE5C = 0;
-            func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
+            SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
         }
     }
     return state;
@@ -1368,13 +1368,13 @@ s32 func_8F102D98(void) {
 
 
 extern s32 func_8F100220(s32);
-extern void func_8004BE50(void);
+extern void SpeciesModel_WriteTableToRom(void);
 s32 func_8F102F58(void) {
     s32 var_v1;
 
     var_v1 = func_8F100220(1);
     if (var_v1 == 1) {
-        func_8004BE50();
+        SpeciesModel_WriteTableToRom();
     }
     return var_v1;
 }
@@ -1389,10 +1389,10 @@ s32 func_8F102F94(void) {
 
 extern void *D_80094BB0;
 
-// PORT: func_8003F1DC is declared in port_types.h
-extern f32 func_8004B888(s32);
-// PORT: func_800428F8 is declared in port_types.h
-// PORT: func_800427B8 is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern f32 SpeciesModel_GetScale(s32);
+// PORT: SceneLoader_WaitModelLoad is declared in port_types.h
+// PORT: SceneLoader_PollModelLoad is declared in port_types.h
 extern void func_8F100D58(s32, void *);
 
 
@@ -1402,13 +1402,13 @@ void func_8F102FB4(s32 arg0, s32 arg1) {
     s16 *values;
 
     if (arg0 != 0) {
-        var_v0 = func_800428F8(D_8F1DECA0);
+        var_v0 = SceneLoader_WaitModelLoad(D_8F1DECA0);
     } else {
-        var_v0 = func_800427B8(D_8F1DECA0);
+        var_v0 = SceneLoader_PollModelLoad(D_8F1DECA0);
     }
     if (var_v0 != 0) {
-        func_8003F1DC(&D_8F1DECA8);
-        func_8003F114(&D_8F1DECA8, 0, (u16)D_8F1DEE24, PokeIcon_GetLoadedGeometry((struct SceneLoadContext *)D_8F1DECA0));
+        ModelRenderer_ClearDisplayObject(&D_8F1DECA8);
+        Model_InitDisplayObject(&D_8F1DECA8, 0, (u16)D_8F1DEE24, PokeIcon_GetLoadedGeometry((struct SceneLoadContext *)D_8F1DECA0));
         if (arg1 != 0) {
             *(s32 *)D_8F1DEE48 = 0;
             D_8F1DEE34 = 0;
@@ -1425,7 +1425,7 @@ void func_8F102FB4(s32 arg0, s32 arg1) {
             ModelAnim_SetResourceAnimation(D_8F1DECA0, &D_8F1DECA8, z);
             ModelAnim_SetEventTrack(&D_8F1DECA8, D_8F1DEE38);
             if (D_8F1DEE24 != 0) {
-                D_8F1DEE4C = func_8004B888(D_8F1DEE24);
+                D_8F1DEE4C = SpeciesModel_GetScale(D_8F1DEE24);
             } else {
                 D_8F1DEE4C = 10.0f;
             }
@@ -1466,7 +1466,7 @@ s32 func_8F103194(void)
   {
     D_8F1DEE44 = 0;
     D_8F1DEE5C = D_8F1DEE24 * 0; // FAKE: a plain D_8F1DEE24 use for path 1's address register
-    func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *((Func80041FA0State *) (&D_8F1DEE44)), 0);
+    SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *((Func80041FA0State *) (&D_8F1DEE44)), 0);
     func_8F102FB4(1, 1);
     obj = D_8F1DECB4;
     res = Port_ModelAnimationBank(obj, 0);
@@ -1559,7 +1559,7 @@ extern s32 func_8F10018C(s32);
 extern void func_8F100274(s32);
 extern s32 func_8F1001D0(s32);
 extern s32 func_8F103194(void);
-// PORT: func_80041FD0 is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
 extern s32 D_8F1039A4;
 extern u32 D_8F1039A8;
 extern u32 D_8F1039AC;
@@ -1648,7 +1648,7 @@ s32 func_8F103478(s32 arg0) {
                 // reached off the D_8F1DEE24 base so the address folds into the
                 // base register the 0x97 store already loaded; naming D_8F1DEE26
                 // scores 1130.
-                func_80041FD0(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
+                SceneLoader_RequestModelLoad(D_8F1DECA0, (u16)D_8F1DEE24, *(Func80041FA0State *)&D_8F1DEE44, 0);
             }
             break;
         case 7:
@@ -1687,10 +1687,10 @@ void func_8F1036F4(void) {
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         if ((4 != D_8F1DEE58) && (5 != D_8F1DEE58) && (6 != D_8F1DEE58)) {
             var_a1 = 1;
         } else {
@@ -1716,22 +1716,22 @@ s32 func_8F1037C4(s32 arg0, s32 arg1) {
     main_pool_push_state(0x4D444C56); // 'MDLV'
     Gfx_InitDisplayListBuffers(0x10000, 0);
     sp34 = StageContext_Allocate(0, 1, 3, 1, 2, 1);
-    func_8004C09C(11);
-    func_8004C8C0(51);
-    func_8004C8C0(50);
+    ResourceManager_Init(11);
+    ResourceManager_LoadTextureFile(51);
+    ResourceManager_LoadTextureFile(50);
     var_s1 = D_8F104D20;
     var_s0 = 1;
     do {
-        func_8004D878(var_s1, var_s0, 0);
+        Icon_LoadForPokemon(var_s1, var_s0, 0);
         var_s0++;
         var_s1 += 0xC80;
     } while (var_s0 != 280);
-    func_80047588(63, 0);
+    Font_Init(63, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8F100E78();
-    func_80008514(sp34);
+    StageContext_Activate(sp34);
     func_8F1036F4();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

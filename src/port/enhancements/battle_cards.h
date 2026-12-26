@@ -7,33 +7,33 @@
 
 #include <hippodrome/trainer_memory.h>
 
-// The battle's UI loop starts (func_8413D37C) / runs a frame (after Battle_UpdatePhase) / has ended.
+// The battle's UI loop starts (Battle_MainLoop) / runs a frame (after Battle_UpdatePhase) / has ended.
 void Port_EnhBattleBegin(void);
 void Port_EnhBattleFrame(void);
 void Port_EnhBattleEnd(void);
-// The frame's display list is about to be sent (before func_80008648): the cards' 3D models are drawn.
+// The frame's display list is about to be sent (before BgStage_AdvanceFrame): the cards' 3D models are drawn.
 void Port_EnhBattleDraw(void);
 // enhancements.h: the battle's display list room for the cards' models.
 int Port_Enh_BattleDisplayListRoom(void);
-// The engine compares the two sides' Speed to order the turn (func_8413207C: same priority, no Quick Claw).
+// The engine compares the two sides' Speed to order the turn (Battle_CompareSpeedOrder: same priority, no Quick Claw).
 void Port_EnhSpeedCompared(void);
 // The engine has ordered the turn (Battle_SelectTurnOrder's result: 1 side 0 first, 2 side 1 first, 3-5 switches).
 void Port_EnhTurnOrder(int order);
-// The engine writes "<user> used <move>!" about `side`'s Pokémon into battle record `record` (index in D_84195280;
+// The engine writes "<user> used <move>!" about `side`'s Pokémon into battle record `record` (index in sBattleSnapshotQueue;
 // BattleMove_AnnounceUse), or starts record `record` afresh (move 0).
 void Port_EnhMoveAnnounced(int record, int side, int move);
-// The presentation copies battle record `record` to D_84199D80 (func_841358B0): its message comes up on screen.
+// The presentation copies battle record `record` to sActiveSnapshot (BattleSnapshot_DequeueNext): its message comes up on screen.
 void Port_EnhRecordPresented(int record);
-// "<user> used <move>!" starts on screen (func_841125F4 set 2).
+// "<user> used <move>!" starts on screen (BattleAnim_SetActorCallbackSet set 2).
 void Port_EnhMovePresented(int side, int move);
 // The engine's accuracy roll: `attacker`'s move of 100% accuracy, sure to hit after both sides' accuracy and evasion
-// stages, missed `target`, whose held `item` (Bright Powder, the only cut left) did it (func_841284A4).
+// stages, missed `target`, whose held `item` (Bright Powder, the only cut left) did it (BattleMove_CheckHitAccuracy).
 void Port_EnhSureHitMissed(int attacker, int target, int item);
 // The engine's King's Rock roll (command 0x44) made `target` flinch from `attacker`'s move, its held `item` being King's
 // Rock; `ownFlinchChance` when the move can also flinch on its own (then nothing can be worked out).
 void Port_EnhKingsRockFlinch(int attacker, int target, int item, int ownFlinchChance);
 // A battle message (text file 16 entry `textId`, formatted as `line`) about `side`'s Pokémon comes up on screen
-// (func_841374D0): the ones naming a held item reveal it.
+// (BattleAnnouncer_FlushTextBlock): the ones naming a held item reveal it.
 void Port_EnhBattleText(int side, int textId, const char* line);
 // The HUD shows `side`'s party row `row` sent out (a BattleSnapshot side change of kind 4).
 void Port_EnhSentOut(int side, int row);
@@ -44,7 +44,7 @@ int32_t Port_EnhShownRow(int32_t side);
 // Nonzero, with its HP and GB status bits, while that holds; 0 when the party row itself is what the screen shows.
 int32_t Port_EnhHeldPartyRow(int32_t side, int32_t row, uint16_t* hp, uint8_t* status);
 
-// The battle order screen (fragment12) draws a frame (before func_80008648) / has ended.
+// The battle order screen (fragment12) draws a frame (before BgStage_AdvanceFrame) / has ended.
 void Port_EnhOrderSelectFrame(void);
 void Port_EnhOrderSelectEnd(void);
 

@@ -49,7 +49,7 @@ typedef struct unk_func_81609A90 {
 } unk_func_81609A90;
 
 // One Pokemon on a party panel (fragment14's rental and box screens): the 0x58-byte party record, its id word and
-// the 40x40 RGBA16 icon func_8004D878 draws. No pointers, so the host layout is the N64's (0xCE8 bytes).
+// the 40x40 RGBA16 icon Icon_LoadForPokemon draws. No pointers, so the host layout is the N64's (0xCE8 bytes).
 typedef struct PartyPanelEntry {
     /* 0x000 */ u8 species;
     /* 0x001 */ u8 item;        // also the battle order the order picker writes (fragment14 func_813038D0)

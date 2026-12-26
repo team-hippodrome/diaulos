@@ -4,8 +4,8 @@
 #include "geo.h"
 
 extern f32 __sinf(f32);
-void func_84169B80(void) {
-    u8 *ptr = *(u8 **)&D_84187E40;
+void AuxiliaryEffect_Init(void) {
+    u8 *ptr = *(u8 **)&sAuxSparklePoolPtr;
     s32 i = 0;
     while (i != 2) {
         i += 1;
@@ -21,7 +21,7 @@ s16 AuxiliaryEffect_Alloc(void) {
     s32 j;
 
     for (i = 0; i < 2; i++) {
-        var_a0 = &((AuxiliaryEffect *)D_84187E40)[i];
+        var_a0 = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[i];
         if (var_a0->unk_000 == 0) {
             var_v1 = &var_a0->unk_004[0];
             for (j = 0; j < 20; j++, var_v1++) {
@@ -41,7 +41,7 @@ s16 AuxiliaryEffect_Alloc(void) {
 
 void AuxiliaryEffect_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, s16 arg4, f32 arg5) {
     s32 i;
-    AuxiliaryEffect* temp_v0 = &((AuxiliaryEffect *)D_84187E40)[arg0];
+    AuxiliaryEffect* temp_v0 = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[arg0];
     AuxiliaryEffectNode* var_v1;
 
     if (temp_v0->unk_000 != 0) {
@@ -62,7 +62,7 @@ void AuxiliaryEffect_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, s16 arg4, f32
 }
 
 void AuxiliaryEffect_Update(s16 arg0) {
-    AuxiliaryEffect* temp_v0 = &((AuxiliaryEffect *)D_84187E40)[arg0];
+    AuxiliaryEffect* temp_v0 = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[arg0];
     AuxiliaryEffectNode* var_v1;
     s32 i;
 
@@ -82,7 +82,7 @@ void AuxiliaryEffect_Update(s16 arg0) {
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 /* PORT: Gfx_AllocDisplayList is declared in port_types.h */ // PORT: as defined in src/78D0.c
-extern Gfx D_84188690[];
+extern Gfx sAuxSparkleBillboardDL[];
 Gfx* AuxiliaryEffect_DrawOne(Gfx* gfx, AuxiliaryEffectNode* node, Mtx* billboard_matrix) {
     f32 x;
     f32 y;
@@ -106,14 +106,14 @@ Gfx* AuxiliaryEffect_DrawOne(Gfx* gfx, AuxiliaryEffectNode* node, Mtx* billboard
 
     gSPMatrix(gfx++, model_matrix, G_MTX_PUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     gDPSetPrimColor(gfx++, 0, 0, 255, 255, 255, 200);
-    gSPDisplayList(gfx++, D_84188690);
+    gSPDisplayList(gfx++, sAuxSparkleBillboardDL);
     gSPPopMatrix(gfx++, G_MTX_MODELVIEW);
 
     return gfx;
 }
 
 Gfx* AuxiliaryEffect_Draw(s16 slot, Gfx* gfx) {
-    AuxiliaryEffect* effect = &((AuxiliaryEffect *)D_84187E40)[slot];
+    AuxiliaryEffect* effect = &((AuxiliaryEffect *)sAuxSparklePoolPtr)[slot];
     AuxiliaryEffectNode* node;
     s32 i;
     Mtx *billboard_matrix;
@@ -125,7 +125,7 @@ Gfx* AuxiliaryEffect_Draw(s16 slot, Gfx* gfx) {
     }
 
     billboard_matrix = &fixed_matrix;
-    func_80070DEC(float_matrix, D_80094908->unk_60.mtxf.mf);
+    MtxF_TransposeRotation(float_matrix, D_80094908->unk_60.mtxf.mf);
     guMtxF2L(float_matrix, &fixed_matrix);
 
     node = &effect->unk_004[0];

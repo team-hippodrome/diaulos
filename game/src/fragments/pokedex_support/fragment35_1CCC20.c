@@ -54,8 +54,8 @@ s32 func_886000F0(u16 species) {
     return result;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void func_88600170(s32 x, s32 y, s8 type) {
     s32 texture_index;
 
@@ -115,5 +115,5 @@ void func_88600170(s32 x, s32 y, s8 type) {
         texture_index = 3;
         break;
     }
-    func_8004D19C(x, y, func_8004C990(332, texture_index), 0, 0);
+    Texture_Draw(x, y, ResourceManager_GetTexture(332, texture_index), 0, 0);
 }

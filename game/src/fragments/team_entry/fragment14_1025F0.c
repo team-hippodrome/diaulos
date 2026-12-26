@@ -110,12 +110,12 @@ u8 func_8130A880(u8 arg0) {
     return arg0;
 }
 
-extern u8 func_800637C0(u8);
-extern u8 func_80073450(u8);
+extern u8 Pokemon_GetJohtoDexNumber(u8);
+extern u8 Species_GetNameRank(u8);
 void func_8130A88C(Fragment14RentalRow *arg0) {
     func_8130A778(arg0, 2, func_8130A880);
-    func_8130A778(arg0, 3, func_800637C0);
-    func_8130A778(arg0, 4, Port_Gags_NameRank); // PORT: was func_80073450 (the Missingno Rental)
+    func_8130A778(arg0, 3, Pokemon_GetJohtoDexNumber);
+    func_8130A778(arg0, 4, Port_Gags_NameRank); // PORT: was Species_GetNameRank (the Missingno Rental)
 }
 
 // The box view: three party panels in a ring (func_8130AF94), the current one and its index; func_8130B06C and
@@ -465,14 +465,14 @@ s32 func_8130B88C(Fragment14BoxView *arg0) {
     return 1;
 }
 
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 void func_8130B91C(Fragment14BoxView *arg0) {
     u8 value = arg0->unk_E915;
 
     if ((s32)value > 0) {
         arg0->unk_E915 = value - 1;
         arg0->state = 5;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
 }
 
@@ -482,7 +482,7 @@ void func_8130B95C(Fragment14BoxView *arg0) {
     if ((s32)value < 8) {
         arg0->unk_E915 = value + 1;
         arg0->state = 5;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
 }
 
@@ -492,7 +492,7 @@ void func_8130B9A0(Fragment14BoxView *arg0) {
     if ((s32)value > 0) {
         arg0->unk_E914 = value - 1;
         arg0->state = 3;
-        func_800226C0(1);
+        Audio_PlayCue(1);
         return;
     }
     func_8130B91C(arg0);
@@ -504,7 +504,7 @@ void func_8130B9F4(Fragment14BoxView *arg0) {
     if ((s32)value <= 0) {
         arg0->unk_E914 = value + 1;
         arg0->state = 3;
-        func_800226C0(1);
+        Audio_PlayCue(1);
         return;
     }
     func_8130B95C(arg0);
@@ -515,10 +515,10 @@ void func_8130BA48(Fragment14BoxView *arg0) {
     PartyPanel *panel = func_8130B1F4(arg0);
 
     if (panel->entries[0].species == 0) {
-        func_800226C0(5);
+        Audio_PlayCue(5);
         return;
     }
-    func_800226C0(0x90);
+    Audio_PlayCue(0x90);
     switch (arg0->unk_E913) {
     case 0:
     case 1:
@@ -551,7 +551,7 @@ s32 func_8130BADC(Fragment14BoxView *arg0) {
     } else if (flags & 4) {
         func_8130B95C(arg0);
     } else if (flags & 0x4000) {
-        func_800226C0(3);
+        Audio_PlayCue(3);
         arg0->unk_E90C = 1;
         arg0->state = 12;
     }
@@ -568,7 +568,7 @@ s32 func_8130BC44(Fragment14BoxView *arg0) {
     arg0->unk_E8FC = 16.0f;
     if (func_8160B6E4(panel) == 0 && (controller->buttonsRepeat & 0x8000) == 0 &&
         (controller->buttonsRepeat & 0x4000) != 0 && arg0->owner->detail.state < 5) {
-        func_800226C0(3);
+        Audio_PlayCue(3);
         arg0->state = 8;
         return 1;
     }
@@ -609,7 +609,7 @@ s32 func_8130BDB8(Fragment14BoxView *arg0) {
         if (done) {
             arg0->unk_E904 = 0.0f;
             arg0->state = 9;
-            func_800226C0(0xA8);
+            Audio_PlayCue(0xA8);
             func_8160A780(arg0->owner->data->unk_944, arg0->first + arg0->unk_E914);
         }
     } else {
@@ -631,7 +631,7 @@ s32 func_8130BF1C(Fragment14BoxView *arg0) {
         func_8130AF94(arg0);
         if (func_81302290(arg0->owner) > 0) {
             arg0->state = 11;
-            func_800226C0(0x11);
+            Audio_PlayCue(0x11);
         } else {
             arg0->state = 2;
         }
@@ -796,8 +796,8 @@ void func_8130C334(Fragment14BoxView *arg0, void *arg1) {
 
 extern f32 __sinf(f32);
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
-extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);
+// PORT: Text_GetString is declared in port_types.h
+extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern void func_81607408(void);
 
 // Draws the box view's frame, title and scroll bar. arg0 is the frame rectangle (x, y, width, height).
@@ -841,21 +841,21 @@ void func_8130C570(s16 *arg0, f32 arg1, f32 arg2, f32 arg3, s32 arg4, BattleRule
     func_816073A0(arg0);
     func_816054FC(arg0[0] + 7, arg0[1] + 7, arg0[2] - 0x11, (s32)var_fs0);
     if (var_fs0 > 3.0f) {
-        func_8004C54C(0x14, func_8004C874(0xF, arg5->unk_3E));
-        func_800498C4();
-        func_800496A4(4, 1);
-        func_800495F8((arg0[2] + arg0[0]) - 0x18, (s32)(((f32)(arg0[1] + 0xE) - 30.0f) + var_fs0), 2,
-                      func_8004C8A0(buf, 0x80, 0xF, 0x4D));
-        func_8004972C(color[0], color[1], color[2], (s32)(255.0f * arg1));
-        func_800495BC(arg0[0] + 0x14, (s32)(((f32)(arg0[1] + 0xE) - 30.0f) + var_fs0), func_8004C874(0xF, unk56));
-        func_800499EC();
+        func_8004C54C(0x14, Text_GetString(0xF, arg5->unk_3E));
+        Font_ResetDrawState();
+        Font_SetActive(4, 1);
+        Font_PrintfAligned((arg0[2] + arg0[0]) - 0x18, (s32)(((f32)(arg0[1] + 0xE) - 30.0f) + var_fs0), 2,
+                      Text_FormatString(buf, 0x80, 0xF, 0x4D));
+        Font_SetEnvColor(color[0], color[1], color[2], (s32)(255.0f * arg1));
+        Font_Printf(arg0[0] + 0x14, (s32)(((f32)(arg0[1] + 0xE) - 30.0f) + var_fs0), Text_GetString(0xF, unk56));
+        Font_EndDraw();
     }
     func_81607408();
 }
 
 extern void func_81608044(s32 arg0, s32 arg1, s32 arg2, s32 arg3, f32 arg4, s32 *arg5); // PORT: as defined in src/fragments/menu_widget_library/fragment11_D9DE0.c
-extern void func_8004B314(s32, s32, s32, s32);
-extern void func_8004B2CC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u8 arg5, u8 arg6, s32 arg7); // PORT: as defined in src/4AC10.c
+extern void Ui_DrawGoldCorners(s32, s32, s32, s32);
+extern void Ui_DrawSelectionCorners(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u8 arg5, u8 arg6, s32 arg7); // PORT: as defined in src/4AC10.c
 void func_8130CB5C(Fragment14BoxView *arg0, void *arg1) {
     PartyPanel *selected;
     PartyPanel *panel;
@@ -893,9 +893,9 @@ void func_8130CB5C(Fragment14BoxView *arg0, void *arg1) {
             func_8130B4E8(arg0, rect3);
             func_81607360(rect3);
             if (func_8130AA18(arg0) != 0) {
-                func_8004B314(0x5F, y, 0x1D6, 0x92);
+                Ui_DrawGoldCorners(0x5F, y, 0x1D6, 0x92);
             } else {
-                func_8004B2CC(0x5F, y, 0x1D6, 0x92, 0x96, 0x96, 0x5A, 0);
+                Ui_DrawSelectionCorners(0x5F, y, 0x1D6, 0x92, 0x96, 0x96, 0x5A, 0);
             }
             func_81607408();
         }

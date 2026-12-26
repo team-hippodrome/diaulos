@@ -7,8 +7,8 @@
 // 4 and 5, one or two controllers: team byte 2), and only to human trainers: the COM (AI level, team byte 0x49A, not
 // 0) never gets a player's cheats, nor does a replay or the title's demo battle.
 //
-// Everything here changes the running battle only: the active party row (D_84195200[side]: HP, status) and the battle
-// state (D_84195208[side]: stats, confusion, toxic). The battle's party rows are a copy made for the battle, never the
+// Everything here changes the running battle only: the active party row (sBattleActivePartyMons[side]: HP, status) and the battle
+// state (sBattleActiveMons[side]: stats, confusion, toxic). The battle's party rows are a copy made for the battle, never the
 // N64 save or a Game Boy cartridge.
 #include <stdio.h>
 
@@ -21,22 +21,22 @@
 #include "enhancements/cheats_battle.h"
 
 extern u32 Pokemon_CalculateStat(s32 stat, s32 species, u16 stat_exp, u16 level, u16 dvs); // game/src/615D0.c
-extern u8 D_84195280[]; // the battle's records (30 of 0x280 bytes; byte 0x4D81: the record being written)
+extern u8 sBattleSnapshotQueue[]; // the battle's records (30 of 0x280 bytes; byte 0x4D81: the record being written)
 
 // one line on stderr each time a cheat changes what happens (test runs check them; a battle prints a handful)
 #define CHEAT_LOG(...) fprintf(stderr, "[cheats] " __VA_ARGS__)
 
-// Team block (D_841951F8[side]) bytes
+// Team block (sBattleTeams[side]) bytes
 #define TEAM_CONTROLLERS 2   // 1 or 2 controllers drive the side
 #define TEAM_INPUT0 4        // their controller ports
 #define TEAM_INPUT1 5
 #define TEAM_COM_LEVEL 0x49A // the COM's AI parameters; 0 for a human trainer
-// Party row (D_84195200[side], 0x58 bytes, native order)
+// Party row (sBattleActivePartyMons[side], 0x58 bytes, native order)
 #define ROW_SPECIES 0x00
 #define ROW_LEVEL 0x1D
 #define ROW_STATUS 0x24 // Game Boy status bits: 0-2 sleep turns, 3 poison, 4 burn, 5 freeze, 6 paralysis
 #define ROW_STATS 0x2A  // u16 Attack, Defense, Speed, Sp. Atk, Sp. Def
-// Battle state (D_84195208[side]) bytes
+// Battle state (sBattleActiveMons[side]) bytes
 #define ST_SUBSTATUS3 0x0F // 0x80 confused
 #define ST_SUBSTATUS5 0x11 // 0x01 badly poisoned (toxic)
 #define ST_CONFUSE_COUNT 0x13
@@ -47,7 +47,7 @@ extern u8 D_84195280[]; // the battle's records (30 of 0x280 bytes; byte 0x4D81:
 
 #define RECORD_READ 0x4D80  // the next record the presentation copies
 #define RECORD_WRITE 0x4D81 // the record the engine writes
-#define PHASE_COMMAND 1     // D_84195278: the sides pick their actions (every record of the turn has been shown)
+#define PHASE_COMMAND 1     // sBattlePhase: the sides pick their actions (every record of the turn has been shown)
 #define STATUS_BURN 0x10
 #define STATUS_PARALYSIS 0x40
 
@@ -56,10 +56,10 @@ static s32 Cheat_SidePlayers(s32 side) {
     u8* team;
     s32 players;
 
-    if (side < 0 || side > 1 || D_841951F0 == NULL || (team = D_841951F8[side]) == NULL) {
+    if (side < 0 || side > 1 || sBattleContext == NULL || (team = sBattleTeams[side]) == NULL) {
         return 0;
     }
-    if (team[TEAM_COM_LEVEL] != 0 || D_8419A0A0[0] != 0 || D_841951F0[0x9C2] == 2) {
+    if (team[TEAM_COM_LEVEL] != 0 || sBattleDemoMode[0] != 0 || sBattleContext[0x9C2] == 2) {
         return 0; // the COM; a replay; the title's demo battle
     }
     players = 1 << (team[TEAM_INPUT0] & 3);
@@ -82,18 +82,18 @@ static s32 Cheat_OnFor(s32 cheat, s32 side) {
     return players != 0 && (Cheat_SidePlayers(side) & players) != 0;
 }
 
-// Infinite HP: the damage this side's Pokémon would take (a move's damage, func_84128954; recoil, poison, burn,
-// weather, traps, Leech Seed and the rest, func_84126804) is not taken. A substitute still takes its own damage.
+// Infinite HP: the damage this side's Pokémon would take (a move's damage, BattleDamage_ApplyDamageToTarget; recoil, poison, burn,
+// weather, traps, Leech Seed and the rest, BattleMon_DeductHp) is not taken. A substitute still takes its own damage.
 int32_t PortCheat_ShieldDamage(int32_t side, uint16_t damage) {
     if (damage == 0 || !Cheat_OnFor(PORT_CHEAT_INFINITE_HP, side)) {
         return 0;
     }
-    CHEAT_LOG("Infinite HP: side %d took no damage (%d, HP %d/%d)\n", side, damage, *(u16*)(D_84195200[side] + 0x26),
-              *(u16*)(D_84195200[side] + 0x28));
+    CHEAT_LOG("Infinite HP: side %d took no damage (%d, HP %d/%d)\n", side, damage, *(u16*)(sBattleActivePartyMons[side] + 0x26),
+              *(u16*)(sBattleActivePartyMons[side] + 0x28));
     return 1;
 }
 
-// Infinite PP: the move's PP is not spent (func_84127B00)
+// Infinite PP: the move's PP is not spent (BattleMove_DeductActiveMovePp)
 int32_t PortCheat_KeepPp(int32_t side) {
     if (!Cheat_OnFor(PORT_CHEAT_INFINITE_PP, side)) {
         return 0;
@@ -102,7 +102,7 @@ int32_t PortCheat_KeepPp(int32_t side) {
     return 1;
 }
 
-// Opponent never hits: the hit check (func_841284A4) fails a move the other side aims at this side
+// Opponent never hits: the hit check (BattleMove_CheckHitAccuracy) fails a move the other side aims at this side
 int32_t PortCheat_ForceMiss(int32_t user, int32_t target) {
     if (user == target || !Cheat_OnFor(PORT_CHEAT_FOE_NEVER_HITS, target)) {
         return 0;
@@ -142,19 +142,19 @@ int32_t PortCheat_MoveOrder(int32_t order) {
     return result;
 }
 
-// The record (D_84195280 index) at whose presentation the HUD drops a side's cured status; -1 none. The engine runs
+// The record (sBattleSnapshotQueue index) at whose presentation the HUD drops a side's cured status; -1 none. The engine runs
 // ahead of the presentation, so the HUD keeps the status until the records before the cure have been shown.
 static volatile s32 sCureRecord[2] = { -1, -1 };
 
 // Status always good: called before the side's turn (BattleTurn_CheckMoveStatus), before poison and burn hurt it
-// (Battle_ApplyResidualStatusDamage) and when the engine asks for the side's action (func_84134098). No message is added: the HUD's status mark goes when the next record shows.
-// (The game's own status records, func_84136B9C, only take effect through a cure's animation, such as waking up.)
+// (Battle_ApplyResidualStatusDamage) and when the engine asks for the side's action (Battle_GetTurnChoicePromptMode). No message is added: the HUD's status mark goes when the next record shows.
+// (The game's own status records, BattleSnapshot_SetCurrentSideStatus, only take effect through a cure's animation, such as waking up.)
 void PortCheat_CureStatus(int32_t side) {
     u8* row;
     u8* st;
     u8 status;
 
-    if (!Cheat_OnFor(PORT_CHEAT_NO_STATUS, side) || (row = D_84195200[side]) == NULL || (st = D_84195208[side]) == NULL) {
+    if (!Cheat_OnFor(PORT_CHEAT_NO_STATUS, side) || (row = sBattleActivePartyMons[side]) == NULL || (st = sBattleActiveMons[side]) == NULL) {
         return;
     }
     status = row[ROW_STATUS];
@@ -179,18 +179,18 @@ void PortCheat_CureStatus(int32_t side) {
     st[ST_SUBSTATUS5] &= ~0x01;
     st[ST_TOXIC_COUNT] = 0;
     if (status != 0) {
-        sCureRecord[side] = D_84195280[RECORD_WRITE];
+        sCureRecord[side] = sBattleSnapshotQueue[RECORD_WRITE];
     }
 }
 
-// The presentation copies record `index` (func_841358B0): a cure's record clears the HUD's status mark.
+// The presentation copies record `index` (BattleSnapshot_DequeueNext): a cure's record clears the HUD's status mark.
 void PortCheat_RecordPresented(int32_t index) {
     s32 side;
 
     for (side = 0; side < 2; side++) {
         if (sCureRecord[side] == index) {
             sCureRecord[side] = -1;
-            ((struct BattleSnapshotDisplayState*)D_84195218)[side].status = 0;
+            ((struct BattleSnapshotDisplayState*)sSideDisplayStates)[side].status = 0;
         }
     }
 }
@@ -200,13 +200,13 @@ void PortCheat_RecordPresented(int32_t index) {
 void PortCheat_BattleFrame(void) {
     s32 side;
 
-    if (D_84195278 != PHASE_COMMAND || D_84195280[RECORD_READ] != D_84195280[RECORD_WRITE]) {
+    if (sBattlePhase != PHASE_COMMAND || sBattleSnapshotQueue[RECORD_READ] != sBattleSnapshotQueue[RECORD_WRITE]) {
         return;
     }
     for (side = 0; side < 2; side++) {
         if (sCureRecord[side] >= 0) {
             sCureRecord[side] = -1;
-            ((struct BattleSnapshotDisplayState*)D_84195218)[side].status = 0;
+            ((struct BattleSnapshotDisplayState*)sSideDisplayStates)[side].status = 0;
         }
     }
 }
@@ -220,8 +220,8 @@ void PortCheat_BattleStart(void) {
 // stats the game's own formula (Pokemon_CalculateStat) gives for DVs 15 and stat exp 65535, or DVs 0 and stat exp 0.
 // HP stays as it is. Called before the game applies paralysis and burn to the battle stats.
 void PortCheat_InitStats(int32_t side) {
-    u8* row = D_84195200[side];
-    u8* st = D_84195208[side];
+    u8* row = sBattleActivePartyMons[side];
+    u8* st = sBattleActiveMons[side];
     s32 perfect;
     s32 minimum;
     s32 i;

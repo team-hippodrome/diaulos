@@ -7,7 +7,7 @@ extern void _bzero(void *, s32);
 
 
 
-OSPiHandle *func_80006540(void) {
+OSPiHandle *Storage_GetSramHandle(void) {
     static OSPiHandle sramHandle;
 
     void *baseAddr = OS_PHYSICAL_TO_K1(0x08000000);
@@ -30,7 +30,7 @@ s32 Storage_ReadSram(void *arg0) {
     OSIoMesg msg;
     OSPiHandle *handle;
     StorageRequest *p = arg0;
-    handle = func_80006540();
+    handle = Storage_GetSramHandle();
     msg.hdr.pri = 0;
     msg.hdr.retQueue = &D_800D0474;
     msg.dramAddr = p->dramAddr;
@@ -42,11 +42,11 @@ s32 Storage_ReadSram(void *arg0) {
     return 0;
 }
 
-s32 func_80006664(void *arg0) {
+s32 Storage_WriteSram(void *arg0) {
     OSIoMesg msg;
     OSPiHandle *handle;
     StorageRequest *p = arg0;
-    handle = func_80006540();
+    handle = Storage_GetSramHandle();
     msg.hdr.pri = 0;
     msg.hdr.retQueue = &D_800D0474;
     msg.dramAddr = p->dramAddr;
@@ -58,7 +58,7 @@ s32 func_80006664(void *arg0) {
     return 0;
 }
 
-s32 func_800066EC(void *arg0, s32 arg1) {
+s32 Storage_ReadRom(void *arg0, s32 arg1) {
     OSIoMesg msg;
     OSPiHandle *handle;
     StorageRequest *p = arg0;
@@ -74,7 +74,7 @@ s32 func_800066EC(void *arg0, s32 arg1) {
     return 0;
 }
 
-s32 func_80006778(void *arg0) {
+s32 Storage_WriteRom(void *arg0) {
     OSIoMesg msg;
     OSPiHandle *handle;
     StorageRequest *p = arg0;
@@ -106,7 +106,7 @@ s32 Storage_StartFlashWriteBuffer(void *arg0) {
     return 0;
 }
 
-void func_800068C4(void *arg0) {
+void Storage_ThreadEntry(void *arg0) {
     StorageRequest *req;
     OSMesg result;
 
@@ -117,16 +117,16 @@ void func_800068C4(void *arg0) {
 
         switch (req->command) {
             case 0xF0:
-                result = (OSMesg)func_800066EC(req, 0);
+                result = (OSMesg)Storage_ReadRom(req, 0);
                 break;
             case 0xF2:
                 result = (OSMesg)Storage_ReadSram(req);
                 break;
             case 0xF3:
-                result = (OSMesg)func_80006664(req);
+                result = (OSMesg)Storage_WriteSram(req);
                 break;
             case 0xF4:
-                result = (OSMesg)func_80006778(req);
+                result = (OSMesg)Storage_WriteRom(req);
                 break;
             case 0xF5:
                 result = (OSMesg)Storage_ReadFlashArray((u8 *)req);
@@ -147,7 +147,7 @@ void rsp_init(void) {
     osCreateMesgQueue(&D_800D0474, &D_800D043C, 1);
     osCreateMesgQueue(&D_800D045C, &D_800D03FC, 0x10);
     osCreatePiManager(0x96, &D_800D0444, &D_800D033C, 0x20);
-    osCreateThread(&D_800CE170, 0x14, func_800068C4, NULL, &D_800D0320, 0x5A);
+    osCreateThread(&D_800CE170, 0x14, Storage_ThreadEntry, NULL, &D_800D0320, 0x5A);
     osStartThread(&D_800CE170);
 }
 

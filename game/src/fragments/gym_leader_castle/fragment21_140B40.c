@@ -1,7 +1,7 @@
 #include "global.h"
 #include "enhancements/enhancements.h" // PORT: extra Gym Leader Castle trainers, the castle's Cup format
 #include "fragment21.h"
-#include "4F800.h" // PORT: UiTextNode_Draw / func_800501A0 for the Cup format's labels
+#include "4F800.h" // PORT: UiTextNode_Draw / UiImageNode_Draw for the Cup format's labels
 #include <string.h>
 
 // PORT: the fragment's .bss state, C-owned and host-typed (see fragment21.h).
@@ -11,10 +11,10 @@ CastleState gCastle;                    // D_82508F68
 InitCAE0 *D_82508680;
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-// PORT: func_80004B4C is declared in port_types.h
-void func_80051D64(s32, s32);
-s32 func_80054E48(s32);
-void func_80055F6C(void*, s32);
+// PORT: BinArchive_GetFile is declared in port_types.h
+void Save_CommitTypedRecord(s32, s32);
+s32 Save_FlushBank(s32);
+void Save_SetRoundProgress(void*, s32);
 s32 func_82507BBC(void);
 void func_82507BD0(void);
 
@@ -23,10 +23,10 @@ void func_82507BD0(void);
  * continued before func_82500780 was given its own file. */
 extern f32 D_80088E50[];
 extern Gfx *D_800D0510;
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 // PORT: D_80094E78 is declared in a header
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 #ifndef ROUND_MAX
 #define ROUND_MAX(x) ((x) + ((x) > 0.0f ? 0.5f : -0.5f))
@@ -91,8 +91,8 @@ s32 func_82500D24(s32 arg0, UiNode *arg1) { s32 index = (s32)(intptr_t)arg1->use
 
 extern Gfx *D_800D0510;
 // PORT: D_80094E38 is declared in a header
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_8004D1FC(u8 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Texture_LoadBlock(u8 *);
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 // 'clmp': stretches its image left and right of the 'r_rg' frame.
 s32 func_82500D68(s32 arg0, UiNode *arg1) {
@@ -111,7 +111,7 @@ s32 func_82500D68(s32 arg0, UiNode *arg1) {
             arg1->status &= 0xFFFD;
             break;
         case 1:
-            tex = (u8 *)func_8004C990(UI_IMAGE(arg1)->archive, UI_IMAGE(arg1)->entry);
+            tex = (u8 *)ResourceManager_GetTexture(UI_IMAGE(arg1)->archive, UI_IMAGE(arg1)->entry);
             if (tex == NULL) {
                 break;
             }
@@ -119,10 +119,10 @@ s32 func_82500D68(s32 arg0, UiNode *arg1) {
             if (rec == NULL) {
                 break;
             }
-            bar = (u16 *)func_8004C990(rec->archive, rec->entry); // texture header: width, height
+            bar = (u16 *)ResourceManager_GetTexture(rec->archive, rec->entry); // texture header: width, height
             gSPDisplayList(D_800D0510++, D_80094E38);
             gDPSetEnvColor(D_800D0510++, 255, 255, 255, gCastle.fade.alpha);
-            func_8004D1FC(tex);
+            Texture_LoadBlock(tex);
             y = rec->node.y;
             h = bar[1];
             w = rec->node.x;
@@ -137,7 +137,7 @@ s32 func_82500D68(s32 arg0, UiNode *arg1) {
 extern Gfx *D_800D0510;
 // PORT: D_80094E78 is declared in a header
 // PORT: D_80094F50 is declared in a header
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 void func_82500EF4(s32 x, s32 y, void *tex, u8 *env, u8 *prim) {
     gSPDisplayList(D_800D0510++, D_80094E78);
@@ -145,11 +145,11 @@ void func_82500EF4(s32 x, s32 y, void *tex, u8 *env, u8 *prim) {
     gDPSetAlphaCompare(D_800D0510++, G_AC_DITHER);
     gDPSetEnvColor(D_800D0510++, ((Color_RGBA8 *)env)->r, ((Color_RGBA8 *)env)->g, ((Color_RGBA8 *)env)->b, ((Color_RGBA8 *)env)->a);
     gDPSetPrimColor(D_800D0510++, 0, 0, ((Color_RGBA8 *)prim)->r, ((Color_RGBA8 *)prim)->g, ((Color_RGBA8 *)prim)->b, ((Color_RGBA8 *)prim)->a);
-    func_8004D19C(x, y, tex, 0, 0);
+    Texture_Draw(x, y, tex, 0, 0);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 // 'r_li': drawn in the 'r_cl' colours.
 s32 func_82501034(s32 arg0, UiNode *arg1) {
@@ -170,7 +170,7 @@ s32 func_82501034(s32 arg0, UiNode *arg1) {
                 memcpy(image->envColor, UI_TEXT(colors)->color2, 4);
             }
             image->primColor[3] = gCastle.fade.unk_0A;
-            func_82500EF4(arg1->x, arg1->y, func_8004C990(image->archive, image->entry), image->primColor, image->envColor);
+            func_82500EF4(arg1->x, arg1->y, ResourceManager_GetTexture(image->archive, image->entry), image->primColor, image->envColor);
             break;
     }
     return 0;
@@ -220,8 +220,8 @@ s32 func_825010F8(s32 arg0, UiNode *arg1) {
 // 'slif': shown once the window has its full size.
 s32 func_82501244(s32 arg0, UiNode *arg1) { s32 index; Fragment21Fade *fade = &gCastle.fade; index = (s32)(intptr_t)arg1->userData; if ((arg0 != 0) && (arg0 == 1)) { if ((fade->windWidth[index] == fade->width) && (fade->windHeight[index] == fade->height)) { arg1->status |= 2; } else { arg1->status &= 0xFFFD; } } return 0; }
 
-extern void *func_8004DC6C(s32);
-extern void func_8004DCFC(u8 *, s32 *);
+extern void *UiScript_Load(s32);
+extern void UiScript_LoadResources(u8 *, s32 *);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
@@ -235,11 +235,11 @@ void func_825012B4(void) {
     cfg = gCastle.config;
     for (i = 0; i < 2; i++) {
         if (cfg->uiScripts[i] >= 0) {
-            resource = func_8004DC6C(cfg->uiScripts[i]);
+            resource = UiScript_Load(cfg->uiScripts[i]);
             if (resource != NULL) {
-                func_8004DCFC((u8 *)resource, NULL);
+                UiScript_LoadResources((u8 *)resource, NULL);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
-                gCastle.fade.trees[i] = func_8004EB58(pool, resource);
+                gCastle.fade.trees[i] = UiScript_Build(pool, resource);
                 MainPool_FinalizeAllocation(pool);
             } else {
                 gCastle.fade.trees[i] = NULL;
@@ -247,12 +247,12 @@ void func_825012B4(void) {
             gCastle.fade.clNodes[i] = NULL;
             tree = gCastle.fade.trees[i];
             if (tree != NULL) {
-                func_8004E308(func_8005049C(tree, 0x725F636C /* 'r_cl' */), func_82500CF0, (void *)(intptr_t)i);
-                func_8004E308(func_8005049C(tree, 0x725F7267 /* 'r_rg' */), func_82500D24, (void *)(intptr_t)i);
-                func_8004E308(func_8005049C(tree, 0x636C6D70 /* 'clmp' */), func_82500D68, (void *)(intptr_t)i);
-                func_8004E308(func_8005049C(tree, 0x725F6C69 /* 'r_li' */), func_82501034, (void *)(intptr_t)i);
-                func_8004E308(func_8005049C(tree, 0x77696E64 /* 'wind' */), func_825010F8, (void *)(intptr_t)i);
-                func_8004E308(func_8005049C(tree, 0x736C6966 /* 'slif' */), func_82501244, (void *)(intptr_t)i);
+                UiNode_SetCallback(UiTree_FindNode(tree, 0x725F636C /* 'r_cl' */), func_82500CF0, (void *)(intptr_t)i);
+                UiNode_SetCallback(UiTree_FindNode(tree, 0x725F7267 /* 'r_rg' */), func_82500D24, (void *)(intptr_t)i);
+                UiNode_SetCallback(UiTree_FindNode(tree, 0x636C6D70 /* 'clmp' */), func_82500D68, (void *)(intptr_t)i);
+                UiNode_SetCallback(UiTree_FindNode(tree, 0x725F6C69 /* 'r_li' */), func_82501034, (void *)(intptr_t)i);
+                UiNode_SetCallback(UiTree_FindNode(tree, 0x77696E64 /* 'wind' */), func_825010F8, (void *)(intptr_t)i);
+                UiNode_SetCallback(UiTree_FindNode(tree, 0x736C6966 /* 'slif' */), func_82501244, (void *)(intptr_t)i);
             }
         }
     }
@@ -440,13 +440,13 @@ void func_82501754(Fragment21Fade *fade) {
             Port_GlcCup_SetDemo(enabled, CASTLE_SAVE_FLAGS(&gCastle));
             return;
         }
-        func_80055F6C(&gCastle.save, enabled);
-        func_80051D64(20, 0);
-        func_80054E48(3);
+        Save_SetRoundProgress(&gCastle.save, enabled);
+        Save_CommitTypedRecord(20, 0);
+        Save_FlushBank(3);
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_82501814(Fragment21Fade *fade) {
     static s16 D_825087C0 = 0x1E;
     static s16 D_825087C4 = 0xA;
@@ -478,7 +478,7 @@ void func_82501814(Fragment21Fade *fade) {
             slot = &gCastleSlots[*cnt];
             fade->timer = 0;
             fade->state = 1;
-            func_800226C0(0x119);
+            Audio_PlayCue(0x119);
             func_82501754(fade);
             func_82502528();
             if (fade->flags & 2) {
@@ -509,7 +509,7 @@ void func_82501814(Fragment21Fade *fade) {
                 fade->alpha = (s32)(x + ((x > 0.0f) ? 0.5f : -0.5f));
                 fade->unk_0A = 0xFF - fade->alpha;
                 if (d == D_825087C8 / 2) {
-                    func_800226C0(0x118);
+                    Audio_PlayCue(0x118);
                 }
             } else {
                 fade->timer = 0;
@@ -524,7 +524,7 @@ void func_82501814(Fragment21Fade *fade) {
         fade->timer += 1;
         if (fade->timer < D_825087CC) {
             if (fade->timer == 1) {
-                func_800226C0(0x11A);
+                Audio_PlayCue(0x11A);
             }
             x = ((f32)fade->timer * (f32)(fade->windWidth[idx] - 0x30)) / (f32)D_825087CC;
             fade->width = (s32)(x + ((x > 0.0f) ? 0.5f : -0.5f)) + 0x30;
@@ -560,9 +560,9 @@ void func_82501CDC(Fragment21Fade *fade) {
 }
 
 
-extern void func_800226C0(s32);
-extern void func_800225C4(s32);
-extern s32 func_80001FF0(void);
+extern void Audio_PlayCue(s32);
+extern void Audio_FadeOutMusic(s32);
+extern s32 Display_GetRefreshRate(void);
 
 void func_82501D18(Fragment21Fade *fade) {
     /* Timing statics; like func_82501814's, IDO only keeps them in
@@ -583,7 +583,7 @@ void func_82501D18(Fragment21Fade *fade) {
         if (fade->timer < D_825087DC) {
             t = (f32)fade->timer / (f32)D_825087DC;
             if (fade->timer == 1) {
-                func_800226C0(0x11C);
+                Audio_PlayCue(0x11C);
             }
             x = (f32)(0x30 - fade->windHeight[idx]) * t;
             fade->height = (s32)(x + ((x > 0.0f) ? 0.5f : -0.5f)) + fade->windHeight[idx];
@@ -598,7 +598,7 @@ void func_82501D18(Fragment21Fade *fade) {
             fade->flags &= ~1;
             fade->width = 0x30;
             fade->height = 0x30;
-            func_800226C0(gCastle.config->sfx);
+            Audio_PlayCue(gCastle.config->sfx);
         }
         break;
     case 1:
@@ -612,7 +612,7 @@ void func_82501D18(Fragment21Fade *fade) {
             fade->alpha = 0;
             func_82508620();
             if (fade->flags & 8) {
-                func_800225C4(func_80001FF0() * 2);
+                Audio_FadeOutMusic(Display_GetRefreshRate() * 2);
             }
         }
         break;
@@ -654,7 +654,7 @@ void func_8250202C(void) {
 }
 
 extern void CellularTransition_Draw(void);
-void func_825020A8(void) { u32 index; if (gCastle.fade.mode != 0) { CellularTransition_Draw(); if (func_8250865C() != 0) { index = gCastle.fade.id & 0xFF; func_800503A4(gCastle.fade.trees[index]); } } }
+void func_825020A8(void) { u32 index; if (gCastle.fade.mode != 0) { CellularTransition_Draw(); if (func_8250865C() != 0) { index = gCastle.fade.id & 0xFF; UiTree_Draw(gCastle.fade.trees[index]); } } }
 
 
 s32 func_82502104(void) {
@@ -789,9 +789,9 @@ void func_82502528(void) {
 
 extern s32 func_8006AB68(s32, s32, s32);
 extern void func_8004C4B0();
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_80049C70(s32 *, s32 *, void *);
-extern u8* func_8004E0F0(u8* destination, s32 id, s32 index);// PORT: as defined in game/src/4CC20.c
+// PORT: Text_GetString is declared in port_types.h
+extern void Text_GetFaceTagArgs(s32 *, s32 *, void *);
+extern u8* ResourceManager_LoadTrainerImage(u8* destination, s32 id, s32 index);// PORT: as defined in game/src/4CC20.c
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 
@@ -813,11 +813,11 @@ void func_82502634(s32 arg0, u16 arg1, u8 arg2, UiNode *arg3, CastleMenuEntry *a
         p0 = &gCastleSlots[i];
         rp = &arg4[i];
         func_82502404(&p0->visible, &p0->enabled, arg0, arg1, arg2, i, rp->trainerId);
-        p0->lcNode = func_8005049C(arg3, rp->nodeLC);
-        p0->wiNode = func_8005049C(arg3, rp->nodeWI);
+        p0->lcNode = UiTree_FindNode(arg3, rp->nodeLC);
+        p0->wiNode = UiTree_FindNode(arg3, rp->nodeWI);
         {
             s32 tableId = func_8006AB68(0x300, rp->trainerId, D_82508680->flag);
-            // PORT: Port_GlcCup_LoadTable gives the castle's Cup format its cup tables (glc_cups.c), else func_80004B4C
+            // PORT: Port_GlcCup_LoadTable gives the castle's Cup format its cup tables (glc_cups.c), else BinArchive_GetFile
             p0->trainerData = Port_GlcCup_LoadTable(gCastleScreen.archive, tableId);
             Port_GlcExtra_TestPatchTable(p0->trainerData, tableId); // PORT: extra Gym Leader Castle trainers
         }
@@ -832,13 +832,13 @@ void func_82502634(s32 arg0, u16 arg1, u8 arg2, UiNode *arg3, CastleMenuEntry *a
                     b = -1;
                     main_pool_push_state(0x746D7367); // 'tmsg'
                     func_8004C4B0(sub->id + 0x4C);
-                    ret = func_8004C874(sub->id + 0x4C, 0);
+                    ret = Text_GetString(sub->id + 0x4C, 0);
                     if (ret != NULL) {
-                        func_80049C70(&a, &b, ret);
+                        Text_GetFaceTagArgs(&a, &b, ret);
                     }
                     main_pool_pop_state(0x746D7367); // 'tmsg'
                     if (a != -1 && b != -1) {
-                        p0->images[j] = func_8004E0F0(0, a, b);
+                        p0->images[j] = ResourceManager_LoadTrainerImage(0, a, b);
                     }
                 }
             }
@@ -847,17 +847,17 @@ void func_82502634(s32 arg0, u16 arg1, u8 arg2, UiNode *arg3, CastleMenuEntry *a
 }
 
 // PORT: BinArchive_Open is declared in port_types.h
-extern s32 func_800356CC(s32);
-extern void func_80055EF0(void *, s32);
+extern s32 RomTable_GetArchiveAddress(s32);
+extern void Save_GetRoundProgress(void *, s32);
 void func_82502854(s32 arg0) {
     s32 enabled;
-    gCastleScreen.archive = BinArchive_Open((void *)(uintptr_t)func_800356CC(0xB), 0, 1, 1);
+    gCastleScreen.archive = BinArchive_Open((void *)(uintptr_t)RomTable_GetArchiveAddress(0xB), 0, 1, 1);
     gCastleScreen.cursor_index = 0;
     gCastleScreen.result_index = -1;
     memset(&gCastle, 0, sizeof(gCastle));
     gCastle.nextMenu = -1;
     enabled = (D_82508680->flag != 0) ? 1 : 0;
-    func_80055EF0(&gCastle.save, enabled);
+    Save_GetRoundProgress(&gCastle.save, enabled);
     if (Port_GlcCup_Active()) {
         // PORT: the castle's Cup format (glc_cups.c): the map shows the cup progress, not the castle's own
         u16 menu2;
@@ -891,7 +891,7 @@ s16 func_82502924(u8 *arg0) {
 
 // Window records of the selected entry: positions and sizes from the menu tree's nodes.
 static UiNode *Castle_FindNode(s32 id) {
-    return func_8005049C(gCastleScreen.uiTree, id);
+    return UiTree_FindNode(gCastleScreen.uiTree, id);
 }
 
 void func_82502960(void) {
@@ -1046,14 +1046,14 @@ s32 func_82502E60(s32 arg0, s32 arg1, s32 arg2, CastleSlot *arg3, u16 arg4) {
 }
 
 
-// PORT: func_8004D690 is declared in port_types.h
-extern void func_800226C0(s32);
+// PORT: ResourceManager_LoadImage is declared in port_types.h
+extern void Audio_PlayCue(s32);
 extern void Audio_RequestIfChanged(s32);
 extern void func_817000A4(void);
 extern s32 func_81700974(s32, s32, s32, s32, const char *, u8 *, u8 *, s32); // PORT: as defined in fragment18 (arg4 is the text)
 extern void func_81700C70(s32);
-extern void func_8004DCFC(u8 *, s32 *);
-// PORT: func_8004C874 is declared in port_types.h
+extern void UiScript_LoadResources(u8 *, s32 *);
+// PORT: Text_GetString is declared in port_types.h
 void func_82502EBC(s32 arg0, s32 arg1) {
     void *res;
     s32 a0v;
@@ -1075,8 +1075,8 @@ void func_82502EBC(s32 arg0, s32 arg1) {
     gCastle.unk_16 = 0;
     switch (arg0) {
     case 2:
-        gCastleScreen.image = func_8004D690(0x1B);
-        res = func_8004DC6C(0xD1);
+        gCastleScreen.image = ResourceManager_LoadImage(0x1B);
+        res = UiScript_Load(0xD1);
         cfg = &D_825086CC;
         list = cfg->entries;
         count = cfg->count;
@@ -1088,8 +1088,8 @@ void func_82502EBC(s32 arg0, s32 arg1) {
         gCastle.unk_04 = 0;
         break;
     case 3:
-        gCastleScreen.image = func_8004D690(0xD);
-        res = func_8004DC6C(0xD4);
+        gCastleScreen.image = ResourceManager_LoadImage(0xD);
+        res = UiScript_Load(0xD4);
         cfg = &D_82508714;
         list = cfg->entries;
         count = cfg->count;
@@ -1101,8 +1101,8 @@ void func_82502EBC(s32 arg0, s32 arg1) {
         gCastle.unk_04 = 1;
         break;
     default:
-        gCastleScreen.image = func_8004D690(0x1A);
-        res = func_8004DC6C(0xCB);
+        gCastleScreen.image = ResourceManager_LoadImage(0x1A);
+        res = UiScript_Load(0xCB);
         cfg = &D_82508684;
         list = cfg->entries;
         count = cfg->count;
@@ -1120,13 +1120,13 @@ void func_82502EBC(s32 arg0, s32 arg1) {
         gCastle.unk_04 = (CASTLE_SAVE_MENU2_FLAGS(&gCastle) & 2) != 0;
         break;
     }
-    func_800226C0(a0v);
+    Audio_PlayCue(a0v);
     if (res != NULL) {
-        func_8004DCFC((u8 *)res, 0);
+        UiScript_LoadResources((u8 *)res, 0);
     }
     if (res != NULL) {
         pool = MainPool_AllocState(main_pool_get_available(), 0);
-        gCastleScreen.uiTree = func_8004EB58(pool, res);
+        gCastleScreen.uiTree = UiScript_Build(pool, res);
         MainPool_FinalizeAllocation(pool);
     }
     func_82502634(arg0, flags, CASTLE_SAVE_FLAGS(&gCastle), gCastleScreen.uiTree, list, count);
@@ -1211,7 +1211,7 @@ void func_82502EBC(s32 arg0, s32 arg1) {
         gCastle.entryCount = cfg->count;
         gCastle.unk_0E = cfg->unk_20;
         gCastle.config = cfg;
-        func_8004C8C0(cfg->unk_22);
+        ResourceManager_LoadTextureFile(cfg->unk_22);
     }
     if (flag3C != 0) {
         if (func_82501490(arg0, gCastle.cursor, &list[gCastle.cursor], CASTLE_SAVE_FLAGS(&gCastle), 1) != 0) {
@@ -1221,31 +1221,31 @@ void func_82502EBC(s32 arg0, s32 arg1) {
     if (arg1 == 0 && v4C != -1) {
         Audio_RequestIfChanged(v4C);
     }
-    func_8004E308(Castle_FindNode(0x725F6274 /* 'r_bt' */), func_82500020, (void *)0);
-    func_8004E308(Castle_FindNode(0x72756C65 /* 'rule' */), func_82500020, (void *)0);
-    func_8004E308(Castle_FindNode(0x62675F63 /* 'bg_c' */), func_82500064, (void *)0);
-    func_8004E308(Castle_FindNode(0x79616A69 /* 'yaji' */), func_8250008C, (void *)0);
-    func_8004E308(Castle_FindNode(0x6D646F6C /* 'mdol' */), func_82500120, (void *)0);
-    func_8004E308(Castle_FindNode(0x635F6274 /* 'c_bt' */), func_825001B4, (void *)0);
-    func_8004E308(Castle_FindNode(0x6B616E74 /* 'kant' */), func_825001B4, (void *)1);
+    UiNode_SetCallback(Castle_FindNode(0x725F6274 /* 'r_bt' */), func_82500020, (void *)0);
+    UiNode_SetCallback(Castle_FindNode(0x72756C65 /* 'rule' */), func_82500020, (void *)0);
+    UiNode_SetCallback(Castle_FindNode(0x62675F63 /* 'bg_c' */), func_82500064, (void *)0);
+    UiNode_SetCallback(Castle_FindNode(0x79616A69 /* 'yaji' */), func_8250008C, (void *)0);
+    UiNode_SetCallback(Castle_FindNode(0x6D646F6C /* 'mdol' */), func_82500120, (void *)0);
+    UiNode_SetCallback(Castle_FindNode(0x635F6274 /* 'c_bt' */), func_825001B4, (void *)0);
+    UiNode_SetCallback(Castle_FindNode(0x6B616E74 /* 'kant' */), func_825001B4, (void *)1);
     if (list != NULL) {
         for (i = 0; i < count; i++) {
             if (list[i].nodeJ != 0) {
-                func_8004E308(Castle_FindNode(list[i].nodeJ), func_825001F8, (void *)(intptr_t)i);
+                UiNode_SetCallback(Castle_FindNode(list[i].nodeJ), func_825001F8, (void *)(intptr_t)i);
             }
             if (list[i].nodeL != 0) {
-                func_8004E308(Castle_FindNode(list[i].nodeL), func_82500780, (void *)(intptr_t)i);
+                UiNode_SetCallback(Castle_FindNode(list[i].nodeL), func_82500780, (void *)(intptr_t)i);
             }
             if (list[i].nodeL2 != 0) {
-                func_8004E308(Castle_FindNode(list[i].nodeL2), func_82500780, (void *)(intptr_t)(i | 0x100));
+                UiNode_SetCallback(Castle_FindNode(list[i].nodeL2), func_82500780, (void *)(intptr_t)(i | 0x100));
             }
             if (list[i].nodeY != 0) {
-                func_8004E308(Castle_FindNode(list[i].nodeY), func_82500BC0, (void *)(intptr_t)i);
+                UiNode_SetCallback(Castle_FindNode(list[i].nodeY), func_82500BC0, (void *)(intptr_t)i);
             }
         }
     }
     func_817000A4();
-    func_81700974(0, 0, 0x30, 0x10, func_8004C874(0x31, v44), D_825087E0, D_825087E4, args->flag);
+    func_81700974(0, 0, 0x30, 0x10, Text_GetString(0x31, v44), D_825087E0, D_825087E4, args->flag);
     if (arg1 != 0) {
         func_81700C70(0);
     }
@@ -1257,7 +1257,7 @@ void func_82503748(void) {
 }
 
 extern Gfx *D_800D0510;
-extern void func_80046634();
+extern void Gfx_DrawTiledBackground();
 void func_82503750(void) {
     Color_RGBA8 prim;
     Color_RGBA8 env;
@@ -1266,10 +1266,10 @@ void func_82503750(void) {
     gSPDisplayList(D_800D0510++, D_82508760);
     gDPSetPrimColor(D_800D0510++, 0, 0xFF, prim.r, prim.g, prim.b, 0xFF);
     gDPSetEnvColor(D_800D0510++, env.r, env.g, env.b, 0xFF);
-    func_80046634(gCastleScreen.image);
+    Gfx_DrawTiledBackground(gCastleScreen.image);
 }
 
-extern void func_80008648();
+extern void BgStage_AdvanceFrame();
 extern void BgStage_DrawFrame();
 extern void func_81700908();
 extern void func_8250771C();
@@ -1293,7 +1293,7 @@ static void Castle_DrawCupLabel(s32 x, s32 y, s32 icon, s32 text) {
     image.renderMode = 1;
     memset(image.primColor, 0xFF, 4);
     memset(image.envColor, 0xFF, 4);
-    func_800501A0(&image.node, x, y);
+    UiImageNode_Draw(&image.node, x, y);
     memset(&label, 0, sizeof(label));
     label.node.type = UI_NODE_TEXT;
     label.node.status = UI_NODE_STATUS_ACTIVE | UI_NODE_STATUS_VISIBLE;
@@ -1328,8 +1328,8 @@ static void Castle_DrawCupLabels(void) {
     if (!Port_GlcCup_Active() || !Port_GlcCup_EliteFourOpen(D_82508680->flag != 0)) {
         return;
     }
-    if (func_8004C990(CUP_LABEL_ICON_ARCHIVE, 0) == NULL) {
-        func_8004C8C0(CUP_LABEL_ICON_ARCHIVE); // the Elite Four's UI script loads no icon file of its own
+    if (ResourceManager_GetTexture(CUP_LABEL_ICON_ARCHIVE, 0) == NULL) {
+        ResourceManager_LoadTextureFile(CUP_LABEL_ICON_ARCHIVE); // the Elite Four's UI script loads no icon file of its own
     }
     if (gCastle.menuKind == 2) {
         Castle_DrawCupLabel(CUP_LABEL_X, CUP_E4_LABEL_Y - CUP_LABEL_ROW, CUP_ICON_C_LEFT, CUP_TEXT_JOHTO);
@@ -1343,13 +1343,13 @@ void func_82503840(void) {
     BgStage_DrawFrame();
     if (func_8250865C() == 0) {
         func_82503750();
-        func_800503A4(gCastleScreen.uiTree);
+        UiTree_Draw(gCastleScreen.uiTree);
         Castle_DrawCupLabels(); // PORT: the castle's Cup format
         func_8250771C();
         func_81700908();
     }
     func_825020A8();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 void func_825038A4(CastleSlot *arg0) {
@@ -1377,8 +1377,8 @@ s32 func_82503954(s32 arg0) {
     return result;
 }
 
-extern s32 func_80001FF0(void);
-extern void func_800225C4(s32);
+extern s32 Display_GetRefreshRate(void);
+extern void Audio_FadeOutMusic(s32);
 s32 func_82503988(void) {
     s32 ret;
     CastleMenuConfig *menu;
@@ -1471,7 +1471,7 @@ s32 func_82503988(void) {
             Fragment21_RequestClose();
         }
         Port_GlcCupCards_CursorMoved(); // PORT: the castle's Cup format
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
     if (res != 0) {
         ret = -4;
@@ -1481,7 +1481,7 @@ s32 func_82503988(void) {
         gCastle.nextMenu = rec->nextMenu;
         func_82507BFC();
         D_82508680->value4 = -1;
-        func_800226C0(0x10E);
+        Audio_PlayCue(0x10E);
     } else {
         s32 jump = -1;
         b = D_80087200->buttonsPressed;
@@ -1500,7 +1500,7 @@ s32 func_82503988(void) {
             ret = -3;
             gCastle.nextMenu = jump;
             func_82507BFC();
-            func_800226C0(0x10E);
+            Audio_PlayCue(0x10E);
         } else if (b & 0x8000) {
             ret = gCastle.cursor + 1;
         } else if (rec->unk_2E != 0 && (b & 0x4000)) {
@@ -1508,25 +1508,25 @@ s32 func_82503988(void) {
                 ret = -3;
                 gCastle.nextMenu = menu->unk_26;
                 func_82507BFC();
-                func_800226C0(0x10E);
+                Audio_PlayCue(0x10E);
             } else {
                 ret = -1;
-                func_800226C0(3);
+                Audio_PlayCue(3);
             }
         } else if ((gCastle.unk_04 != 0 && (menu->buttons & b)) || flag) {
             ret = -3;
             gCastle.nextMenu = menu->unk_26;
             func_82507BFC();
-            func_800226C0(0x10E);
+            Audio_PlayCue(0x10E);
             if (!flag) {
-                func_800226C0(0x12);
-                func_800225C4(func_80001FF0());
+                Audio_PlayCue(0x12);
+                Audio_FadeOutMusic(Display_GetRefreshRate());
             }
         } else if (menu->unk_0C != 0 && (b & 0x10)) {
             func_82507C48();
             ret = -2;
             gCastle.nextMenu = 4;
-            func_800226C0(0xD2);
+            Audio_PlayCue(0xD2);
         }
     }
     return ret;
@@ -1548,7 +1548,7 @@ s32 func_82503DDC(void)
   {
     func_82507BD0();
     sp1C = -1;
-    func_800226C0(3);
+    Audio_PlayCue(3);
   }
   return sp1C;
 }

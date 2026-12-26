@@ -8,9 +8,9 @@
 
 #define COUNT(a) (sizeof(a) / sizeof((a)[0]))
 
-extern u8 D_841951BC, D_841951BD, D_841951BF; // the user, the target, the move
+extern u8 sBattleAttackerSide, sBattleDefenderSide, sBattleCurrentMoveId; // the user, the target, the move
 
-// The effect is one of the engine's (its scripts, D_84185C3C). It changes where the side effect does: Acid lowers Special
+// The effect is one of the engine's (its scripts, sMoveEffectCommandStreams). It changes where the side effect does: Acid lowers Special
 // Defense, Crunch Defense, Waterfall makes flinch and Low Kick does not.
 static const struct {
     u8 move, effect, power, accuracy, pp, chance; // accuracy and chance in percent
@@ -192,7 +192,7 @@ u8 PortRule_Hits(u8 own) {
 
     if (!Latest()) return own;
     do {
-        roll = func_84125080();
+        roll = BattleRng_NextByte();
     } while (roll >= 240);
     return roll < 84 ? 0 : roll < 168 ? 1 : roll < 204 ? 2 : 3;
 }
@@ -208,7 +208,7 @@ s32 PortRule_FuryCutterMost(s32 own) {
 
 s32 PortRule_Recoil(s32 own, s32 damage, s32 full_hp) {
     if (!Latest()) return own;
-    return D_841951BF == DOUBLE_EDGE ? damage / 3 : D_841951BF == STRUGGLE ? full_hp / 4 : own;
+    return sBattleCurrentMoveId == DOUBLE_EDGE ? damage / 3 : sBattleCurrentMoveId == STRUGGLE ? full_hp / 4 : own;
 }
 
 // Sounds pass through a Substitute: while such a move runs, the engine does not see it.
@@ -221,13 +221,13 @@ s32 PortRule_SubstituteSteps(s32 aside) {
     u32 i;
 
     if (!aside) { // the move is over
-        D_84195208[sSide][FLAGS_10] |= SUBSTITUTE;
+        sBattleActiveMons[sSide][FLAGS_10] |= SUBSTITUTE;
         return 0;
     }
-    if (!Latest() || !(D_84195208[D_841951BD][FLAGS_10] & SUBSTITUTE)) return 0;
-    for (i = 0; i < COUNT(kSounds) && kSounds[i] != D_841951BF; i++) {}
+    if (!Latest() || !(sBattleActiveMons[sBattleDefenderSide][FLAGS_10] & SUBSTITUTE)) return 0;
+    for (i = 0; i < COUNT(kSounds) && kSounds[i] != sBattleCurrentMoveId; i++) {}
     if (i == COUNT(kSounds)) return 0;
-    sSide = D_841951BD;
-    D_84195208[sSide][FLAGS_10] &= ~SUBSTITUTE;
+    sSide = sBattleDefenderSide;
+    sBattleActiveMons[sSide][FLAGS_10] &= ~SUBSTITUTE;
     return 1;
 }

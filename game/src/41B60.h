@@ -57,13 +57,13 @@ typedef struct unk_func_8004186C {
 
 void PokeIcon_InitResourceArchives(void);
 // PORT: func_80041FA0 is declared in port_types.h
-// PORT: func_80041FD0 is declared in port_types.h
-// PORT: func_800427B8 is declared in port_types.h
-// PORT: func_800428F8 is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
+// PORT: SceneLoader_PollModelLoad is declared in port_types.h
+// PORT: SceneLoader_WaitModelLoad is declared in port_types.h
 // PORT: func_80041FA0 is declared in port_types.h
-// PORT: func_80041FD0 is declared in port_types.h
-// PORT: func_800427B8 is declared in port_types.h
-// PORT: func_800428F8 is declared in port_types.h
+// PORT: SceneLoader_RequestModelLoad is declared in port_types.h
+// PORT: SceneLoader_PollModelLoad is declared in port_types.h
+// PORT: SceneLoader_WaitModelLoad is declared in port_types.h
 S1_arg1_func_80019420 * BattleAnim_LoadResourceTable(s32 arg0);
 
 #endif // _41B60_H_

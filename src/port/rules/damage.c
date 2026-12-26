@@ -12,7 +12,7 @@
 #define STATUS_BURN 0x10
 #define SANDSTORM_BLOWS 3
 
-extern u8 D_841951BC, D_841951BD, D_841951D1; // the user, the target, whether the hit is critical
+extern u8 sBattleAttackerSide, sBattleDefenderSide, sBattleCritFlag; // the user, the target, whether the hit is critical
 
 // Whether an item that boosts `type` in this game does so.
 s32 PortRule_ItemBoosts(s32 item, s32 type) {
@@ -62,18 +62,18 @@ s32 PortRule_CriticalIgnoresAll(void) {
 
 // Each stat on its own: the stages that would make the hit weaker are left out, and the screens with them.
 void PortRule_CriticalStats(s32 stat, u16* attack, u16* defense) {
-    unk_D_84195208* user = (unk_D_84195208*)D_84195208[D_841951BC];
-    unk_D_84195208* target = (unk_D_84195208*)D_84195208[D_841951BD];
+    unk_D_84195208* user = (unk_D_84195208*)sBattleActiveMons[sBattleAttackerSide];
+    unk_D_84195208* target = (unk_D_84195208*)sBattleActiveMons[sBattleDefenderSide];
     const u16* own = &user->unk_32;
     const u16* others = &target->unk_32;
 
-    if (D_841951D1 != 1 || !RULE_IS(DAMAGE_CRITICAL_STAGES, HARMFUL)) return;
+    if (sBattleCritFlag != 1 || !RULE_IS(DAMAGE_CRITICAL_STAGES, HARMFUL)) return;
     *attack = own[stat + 5];
-    if (D_84195208[D_841951BC][STAGES + stat] < 7) {
+    if (sBattleActiveMons[sBattleAttackerSide][STAGES + stat] < 7) {
         *attack = own[stat];
-        if (stat == 0 && (D_84195200[D_841951BC][STATUS] & STATUS_BURN)) *attack >>= 1;
+        if (stat == 0 && (sBattleActivePartyMons[sBattleAttackerSide][STATUS] & STATUS_BURN)) *attack >>= 1;
     }
-    *defense = others[stat + 1 + (D_84195208[D_841951BD][STAGES + stat + 1] > 7 ? 0 : 5)];
+    *defense = others[stat + 1 + (sBattleActiveMons[sBattleDefenderSide][STAGES + stat + 1] > 7 ? 0 : 5)];
 }
 
 s32 PortRule_ExplosionHalvesDefense(void) {

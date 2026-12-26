@@ -7,7 +7,7 @@
 #include "enhancements/easy_rentals.h" // PORT
 u8 StageContext_GetFadeMode(void); // PORT: declaration kept from the port branch (merge)
 s32 StageFade_StartFromTransparent(s32 duration); // PORT: declaration kept from the port branch (merge)
-void func_80008574(void); // PORT: declaration kept from the port branch (merge)
+void StageContext_Deactivate(void); // PORT: declaration kept from the port branch (merge)
 
 // PORT: D_446E30 is declared in a header
 // PORT: D_447D00 is declared in a header
@@ -61,7 +61,7 @@ void func_8130251C(void) {
     for (i = 0; i < 4; i++) {
         memcpy(&D_8133197C->unk_904[i], D_813122A0, 1);
     }
-    D_81331980 = BinArchive_Open((void *)(uintptr_t)func_800356CC(0xB), 0, 1, 0);
+    D_81331980 = BinArchive_Open((void *)(uintptr_t)RomTable_GetArchiveAddress(0xB), 0, 1, 0);
     D_81331978 = func_80071B20(D_81331980, func_80071914(D_8133197C->unk_940));
     D_81331978 = Port_UberRentals_Table(D_81331978, D_8133197C->unk_940, D_8133197C->unk_950); // PORT: uber rentals
     D_81331978 = Port_EasyRentals_Table(D_81331978); // PORT: easy rentals, the ubers too
@@ -74,25 +74,25 @@ void func_8130251C(void) {
 }
 
 extern void BgStage_DrawFrame(void);
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 void func_81302634(void) {
     BgStage_DrawFrame();
     func_81302438(D_81331974);
     Fragment14_DrawSelectionState(&D_81317800, D_81331974);
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
-extern s32 func_8006CBB8(s32);
+extern s32 BattleSetup_GetCastleRegion(s32);
 extern void StageContext_SetClearColor(s32);
 void func_8130267C(unk_D_8009DF70_24 *arg0) {
     if (arg0->unk_940->unk_34 == 6) {
-        s32 result = func_8006CBB8((u16)arg0->unk_952);
+        s32 result = BattleSetup_GetCastleRegion((u16)arg0->unk_952);
         if (result == 0 || result == 1 || result == 2)
             StageContext_SetClearColor(1);
     }
 }
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern void func_81700D44(s32);
 
 
@@ -111,7 +111,7 @@ s32 func_813026D0(s32 arg0) {
     case 1:
         switch (Fragment14_GetSelectionExitStatus(&D_81317800)) {
         case -1:
-            func_800225C4(10);
+            Audio_FadeOutMusic(10);
             D_81331984 = 1;
             func_81700D44(0);
             func_81700D44(1);
@@ -124,7 +124,7 @@ s32 func_813026D0(s32 arg0) {
         case 1:
             func_8130267C(D_8133197C);
             StageFade_StartFromTransparent(5);
-            func_800225C4(10);
+            Audio_FadeOutMusic(10);
             func_81700D44(0);
             func_81700D44(1);
             D_81331984 = 0;
@@ -152,19 +152,19 @@ s32 func_813026D0(s32 arg0) {
 }
 
 extern u8 StageContext_GetFadeMode(void); // PORT: as defined in src/8470.c
-extern void func_800086A4(s32);
+extern void StageLoader_RunFrames(s32);
 extern s32 StageFade_StartFromOpaque(s32 duration); // PORT: as defined in src/8470.c
-extern void func_80064D28(void);
+extern void Game_ReadInputs(void);
 extern void func_8170024C(void);
 void func_81302854(void) {
     s32 state = 0;
 
     if (StageContext_GetFadeMode() != 0) {
-        func_800086A4(2);
+        StageLoader_RunFrames(2);
         StageFade_StartFromOpaque(1);
     }
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_816018CC(1);
         func_81600954(D_81331974);
         func_81302390(D_81331974);
@@ -176,8 +176,8 @@ void func_81302854(void) {
     } while (state != 4);
 }
 
-// PORT: func_8004D690 is declared in port_types.h
-// Loads the background image for the rules. PORT: returns it; retail falls off the end with func_8004D690's result
+// PORT: ResourceManager_LoadImage is declared in port_types.h
+// Loads the background image for the rules. PORT: returns it; retail falls off the end with ResourceManager_LoadImage's result
 // still in v0, and func_813029F0 stores that as D_81331970.
 void *Fragment14_PreloadSelectionResource(unk_D_8009DF70_24 *arg0) {
     u16 message;
@@ -185,7 +185,7 @@ void *Fragment14_PreloadSelectionResource(unk_D_8009DF70_24 *arg0) {
     message = metadata->unk_3A;
     switch (metadata->unk_34) {
     case 6:
-        switch (func_8006CBB8((u16)arg0->unk_952)) {
+        switch (BattleSetup_GetCastleRegion((u16)arg0->unk_952)) {
         case 0:
             message = 0x1A;
             break;
@@ -209,7 +209,7 @@ void *Fragment14_PreloadSelectionResource(unk_D_8009DF70_24 *arg0) {
         message = 0x2E;
         break;
     }
-    return func_8004D690(message);
+    return ResourceManager_LoadImage(message);
 }
 
 /* mkdraft:func_813029F0 begin */
@@ -217,16 +217,16 @@ s32 Gfx_FreeDisplayListBuffers();
 s32 Gfx_InitDisplayListBuffers(s32, s32);
 s32 StageLoader_WaitForRetrace();
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_80008494 is declared in port_types.h
-// PORT: func_80008514 is declared in port_types.h
-s32 func_80008624();
-u8 *func_80047588(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: StageContext_GetCurrent is declared in port_types.h
+// PORT: StageContext_Activate is declared in port_types.h
+s32 StageLoader_EmitSegments();
+u8 *Font_Init(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
+// PORT: ResourceManager_Init is declared in port_types.h
 s32 func_8004C398();
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
 
-s32 func_813029F0(uintptr_t arg0, uintptr_t arg1) { // PORT: arg1 is the setup record (func_8006B928)
+s32 func_813029F0(uintptr_t arg0, uintptr_t arg1) { // PORT: arg1 is the setup record (BattleSetup_BuildTeamEntryArgs)
     void *sp24; // PORT: a pointer (was 32-bit)
     void *temp_v0;
 
@@ -238,27 +238,27 @@ s32 func_813029F0(uintptr_t arg0, uintptr_t arg1) { // PORT: arg1 is the setup r
     D_81331984 = 0;
     D_8133197C = (unk_D_8009DF70_24 *)arg1;
     main_pool_push_state(0x50504B50);
-    temp_v0 = func_80008494();
+    temp_v0 = StageContext_GetCurrent();
     D_81311D50 = temp_v0 == NULL;
     sp24 = temp_v0;
     if (D_81311D50 != 0) {
         Gfx_InitDisplayListBuffers(0x1D800, 0);
         sp24 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
     }
-    func_8004C09C(0xF);
+    ResourceManager_Init(0xF);
     D_81331970 = Fragment14_PreloadSelectionResource(D_8133197C);
-    func_80047588(0x1C, 0);
+    Font_Init(0x1C, 0);
     func_816031F4();
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8130251C();
     if (D_81311D50 != 0) {
-        func_80008514(sp24);
+        StageContext_Activate(sp24);
     } else {
-        func_80008624();
+        StageLoader_EmitSegments();
     }
     func_81302854();
     if (D_81311D50 != 0) {
-        func_80008574();
+        StageContext_Deactivate();
     } else {
         StageLoader_WaitForRetrace();
     }

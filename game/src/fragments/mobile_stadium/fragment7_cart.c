@@ -14,8 +14,8 @@
 //                             builds the controller's team for a Battle Data fight;
 //   Ptp profile (Friend's Data): the party in reverse order, the trainer's name and ID.
 // Nothing is written to the cart.
-extern s32 func_8005DA1C(s32);
-extern s8 *func_8005DC48(s32, void *);
+extern s32 GbSave_GetTrainerId(s32);
+extern s8 *GbSave_GetPlayerName(s32, void *);
 extern u8 func_8005D8CC(s32);
 extern s32 GbSave_MobileNeedsSeed(s32 port);
 extern void func_80051864(void *, void *);
@@ -34,9 +34,9 @@ static void Mobile_BuildPart(Fragment7ExportTeam *part, s32 port, Fragment7DeckE
     s8 name[11];
     s32 i;
 
-    part->trainer_id = func_8005DA1C(port);
-    func_8005DC48(port, name);
-    func_80060D70(part->name, name);
+    part->trainer_id = GbSave_GetTrainerId(port);
+    GbSave_GetPlayerName(port, name);
+    GbText_EncodeString(part->name, name);
     for (i = 0; i < count; i++) {
         func_80051864((void *)&party[i], (void *)&part->entries[i]);
     }
@@ -60,17 +60,17 @@ static s32 Mobile_ReadParty(s32 port, Fragment7DeckEntry *out) {
     if (func_8005D8CC(port) != 0) {
         return 0;
     }
-    handle = func_8006218C(0x20, port, 0, 0);
+    handle = Deck_Open(0x20, port, 0, 0);
     if (handle == NULL) {
         return 0;
     }
     while (count < 6 && Deck_ReadEntries((u8 *)&entry, 1, handle) != 0) {
-        func_80061F44((u8 *)&entry);
+        Pokemon_HealFully((u8 *)&entry);
         if ((entry.flags & 1) == 0 && entry.species > 0 && entry.species < 252) {
             out[count++] = entry;
         }
     }
-    func_80062304(handle);
+    Deck_Close(handle);
     return count;
 }
 
@@ -93,19 +93,19 @@ void Fragment7_SeedMobileFromCart(s32 port) {
     memset(team, 0, sizeof(team));
     Mobile_BuildPart((Fragment7ExportTeam *)team, port, party, count);
     Mobile_BuildPart((Fragment7ExportTeam *)(team + MOBILE_TEAM_PART_SIZE), port, party, count);
-    rule = func_800718B8(MOBILE_SEED_RULE);
+    rule = BattleRules_GetPreset(MOBILE_SEED_RULE);
     if (rule != NULL) {
         memcpy(team + MOBILE_TEAM_RULE, rule, sizeof(*rule));
     }
-    *(u16 *)(team + MOBILE_TEAM_MODE) = 0x20; // Fragment7's rule code for rule 5 (func_8006A600)
+    *(u16 *)(team + MOBILE_TEAM_MODE) = 0x20; // Fragment7's rule code for rule 5 (BattleSetup_GetRulesForRoom)
     *(u16 *)(team + MOBILE_TEAM_VARIANT) = 0;
     GbSave_WriteRecord(39, port, 0, 0, team);
 
     memset(&profile, 0, sizeof(profile));
-    func_8005DC48(port, name);
+    GbSave_GetPlayerName(port, name);
     // a profile's name is the text itself, as func_83008290 writes the controller's
     HAL_Strcpy((s8 *)profile.name, name);
-    profile.trainer_id = (u16)func_8005DA1C(port);
+    profile.trainer_id = (u16)GbSave_GetTrainerId(port);
     for (i = 0; i < count; i++) {
         memcpy(&profile.pokemon[i], &party[count - 1 - i], sizeof(profile.pokemon[i]));
     }

@@ -7,8 +7,8 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 StageFade_StartFromOpaque(s32);
-void func_800086A4(s32);
-void func_80064D28(void);
+void StageLoader_RunFrames(s32);
+void Game_ReadInputs(void);
 s32 func_82604170(void);
 
 
@@ -18,7 +18,7 @@ void func_826005F0(BattlePrepContext *arg0) {
     D_82615330 = arg0;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // IDO copies the two initialized colors from anonymous .data templates (D_82615334, D_82615338).
 void func_826005FC(void) {
     s32 i;
@@ -28,9 +28,9 @@ void func_826005FC(void) {
     s32 highlighted;
 
     Ui_DrawGradientPanel(100, 120, 320, 280, (u8 *)&top, (u8 *)&bottom);
-    func_800498C4();
-    func_800496A4(8, 0);
-    func_8004972C(255, 255, 255, 255);
+    Font_ResetDrawState();
+    Font_SetActive(8, 0);
+    Font_SetEnvColor(255, 255, 255, 255);
     if (*(u16 *)(D_82615330->state + 8) != 0x500) {
         for (i = 0; i < D_82615330->rowCount; i++) {
             entry = D_82615330->rowIndices[i] * 0x98 + D_82615330->table + 4;
@@ -39,19 +39,19 @@ void func_826005FC(void) {
                 highlighted = 1;
             }
             if (!highlighted) {
-                func_8004972C(255, 255, 255, 255);
+                Font_SetEnvColor(255, 255, 255, 255);
             } else {
-                func_8004972C(255, 255, 0, 255);
+                Font_SetEnvColor(255, 255, 0, 255);
             }
-            func_800495BC(120, i * 20 + 220, D_826157D0, func_8004C874(0x29, entry[0] - 1), func_8004C874(0x2A, entry[1] - 1));
+            Font_Printf(120, i * 20 + 220, D_826157D0, Text_GetString(0x29, entry[0] - 1), Text_GetString(0x2A, entry[1] - 1));
         }
     } else {
-        func_800495BC(120, 220, D_826157D8, D_82615330->seed);
+        Font_Printf(120, 220, D_826157D8, D_82615330->seed);
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
-extern s32 func_80008648(void); // PORT: as defined in src/8470.c
+extern s32 BgStage_AdvanceFrame(void); // PORT: as defined in src/8470.c
 extern void BgStage_DrawFrame();
 extern void func_826005FC();
 // PORT: TrailEffect_DrawAll is declared in fragment20.h
@@ -63,7 +63,7 @@ void func_826007E4(void) {
     if (D_8261533C != 0) {
         func_826005FC();
     }
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 
@@ -123,10 +123,10 @@ void func_826009A0(void) {
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_82604170();
         func_826007E4();
         temp_v0 = func_82600838(var_s0);

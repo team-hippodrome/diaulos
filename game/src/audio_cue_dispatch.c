@@ -5,7 +5,7 @@
 #include "audio_lib.h" // PORT: Audio_PlayEnhancementMenuSound
 
 
-void func_800226C0(u32 arg0) {
+void Audio_PlayCue(u32 arg0) {
     s32 cue;
     union { u8 *bank; s32 stop_id; } scratch;
     for (;;) {
@@ -27,7 +27,7 @@ case 78: cue = 15; break;
 case 79: cue = 16; break;
 case 80: cue = 17; break;
 case 100: cue = 18; break;
-case 101: func_80025848(18); return;
+case 101: Audio_StopSfxChannelForCue(18); return;
 case 102: cue = 19; break;
 case 103: cue = 24; break;
 case 104: cue = 25; break;
@@ -57,7 +57,7 @@ case 194: cue = 38; break;
 case 195: cue = 39; break;
 case 196: cue = 40; break;
 case 120: cue = 43; break;
-case 121: cue = 44; func_80025848(42);
+case 121: cue = 44; Audio_StopSfxChannelForCue(42);
 reset_121:
 D_800901B0 = 0; break;
 case 123: cue = 31; break;
@@ -93,7 +93,7 @@ case 92: cue = 71; break;
 case 93: case 95: cue = 71; break;
 case 99: cue = 72; break;
 case 94: case 96: cue = 73; break;
-case 97: func_80025848(92); cue = 74; break;
+case 97: Audio_StopSfxChannelForCue(92); cue = 74; break;
 case 63: cue = 75; break;
 case 64: cue = 76; break;
 case 98: cue = 77; break;
@@ -112,7 +112,7 @@ case 310: cue = 89; break;
 case 311: cue = 90; break;
 case 335: cue = 91; break;
 case 200:
-switch (func_800194A0() % 3) {
+switch (AudioThread_NextRandom() % 3) {
 case 0: cue = 65537; break;
 case 1: cue = 65538; break;
 case 2: cue = 65539; break;
@@ -120,7 +120,7 @@ default: cue = 65539; break;
 }
 break;
 case 201:
-switch (func_800194A0() % 3) {
+switch (AudioThread_NextRandom() % 3) {
 case 0: cue = 65540; break;
 case 1: cue = 65541; break;
 case 2: cue = 65542; break;
@@ -128,7 +128,7 @@ default: cue = 65542; break;
 }
 break;
 case 202:
-switch (func_800194A0() % 3) {
+switch (AudioThread_NextRandom() % 3) {
 case 0: cue = 65543; break;
 case 1: cue = 65544; break;
 case 2: cue = 65545; break;
@@ -136,7 +136,7 @@ default: cue = 65545; break;
 }
 break;
 case 203:
-switch (func_800194A0() % 3) {
+switch (AudioThread_NextRandom() % 3) {
 case 0: cue = 65546; break;
 case 1: cue = 65547; break;
 case 2: cue = 65548; break;
@@ -175,7 +175,7 @@ case 280: cue = 117; break;
 case 281: cue = 118; break;
 case 282: cue = 119; break;
 case 284: cue = 122; break;
-case 290: func_80025848(113); return;
+case 290: Audio_StopSfxChannelForCue(113); return;
 case 295: cue = 121; break;
 case 62: cue = 96; break;
 case 235: cue = 97; break;
@@ -231,12 +231,12 @@ return;
 legacy:
 scratch.bank = &D_800901B4;
 if (D_80090B80 != 1) {
-func_80018728(0x82010000, 0);
-func_80018704(0x41010000, 0.63f);
-func_800187AC();
-func_80018728(0xF8000000, 0);
-func_80018728(0xF8000000, 0);
-func_80018728(0xF8000000, 0);
+AudioThread_QueueCmdS32(0x82010000, 0);
+AudioThread_QueueCmdF32(0x41010000, 0.63f);
+AudioThread_ScheduleProcessCmds();
+AudioThread_QueueCmdS32(0xF8000000, 0);
+AudioThread_QueueCmdS32(0xF8000000, 0);
+AudioThread_QueueCmdS32(0xF8000000, 0);
 D_80090B80 = 1;
 }
 if (arg0 == D_800901B8) {
@@ -246,22 +246,22 @@ if (arg0 == D_800901B8) {
 if (arg0 == 1) D_80090BAC = 2;
 switch (arg0) {
 case 1: case 2: case 3: case 8: case 9: case 10: case 11: case 14: case 15: case 16: case 18: case 19: case 20: case 21:
-func_8001874C(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), (s8)arg0);
+AudioThread_QueueCmdS8(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), (s8)arg0);
 break;
 case 5: case 17:
-func_80025848(92);
-func_8001874C(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), (s8)arg0);
+Audio_StopSfxChannelForCue(92);
+AudioThread_QueueCmdS8(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), (s8)arg0);
 break;
 case 51:
 func_80025294(1, 0, 0);
-func_8001874C(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), 11);
+AudioThread_QueueCmdS8(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), 11);
 break;
 case 55: case 56: case 57:
 func_80025294(4, 0, 0);
-func_8001874C(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), 12);
+AudioThread_QueueCmdS8(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), 12);
 break;
 case 61:
-func_8001874C(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), 13);
+AudioThread_QueueCmdS8(0x06010000 | (((s32)(*scratch.bank) & 0xFF) << 8), 13);
 func_80025294(6, 0, 0);
 break;
 default: return;
@@ -281,18 +281,18 @@ void Audio_PlayEnhancementMenuSound(s32 id) {
     SequencePlayer *player;
 
     if (gAudioContext.audioBufferParameters.numSequencePlayers <= AUDIO_SEQ_PLAYER_ENHANCEMENTS) {
-        func_800226C0(id); // (no player of its own in this audio spec)
+        Audio_PlayCue(id); // (no player of its own in this audio spec)
         return;
     }
     player = AUDIO_SEQ_PLAYER(AUDIO_SEQ_PLAYER_ENHANCEMENTS);
     if (!player->enabled || player->seqId != 0) {
-        func_80018728(0x82000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16), 0);
-        func_80018704(0x41000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16), 0.63f);
-        func_800187AC();
+        AudioThread_QueueCmdS32(0x82000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16), 0);
+        AudioThread_QueueCmdF32(0x41000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16), 0.63f);
+        AudioThread_ScheduleProcessCmds();
     }
     if (id != sLastId) {
         sChannel ^= 1;
     }
     sLastId = id;
-    func_8001874C(0x06000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16) | (sChannel << 8), (s8)id);
+    AudioThread_QueueCmdS8(0x06000000 | (AUDIO_SEQ_PLAYER_ENHANCEMENTS << 16) | (sChannel << 8), (s8)id);
 }

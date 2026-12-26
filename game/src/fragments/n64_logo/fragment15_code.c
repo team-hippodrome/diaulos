@@ -5,8 +5,8 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 StageFade_StartFromOpaque(s32);
-void func_800086A4(s32);
-void func_80064D28(void);
+void StageLoader_RunFrames(s32);
+void Game_ReadInputs(void);
 
 
 
@@ -15,11 +15,11 @@ void func_83F00020(void) {
 }
 
 extern void BgStage_DrawFrame(void);
-extern void func_80008648(void);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+extern void BgStage_AdvanceFrame(void);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void func_83F0002C(void) {
-    u16 *image = (u16 *)func_8004C990(0xED, 0);
+    u16 *image = (u16 *)ResourceManager_GetTexture(0xED, 0);
 
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&D_800D0510, 1);
@@ -29,10 +29,10 @@ void func_83F0002C(void) {
 
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetRenderMode(D_800D0510++, 0x0F0A4000, 0);
-        func_8004D19C(x, y, image, 0, 0);
+        Texture_Draw(x, y, image, 0, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
     }
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 // The loader clears the relocation-table prefix for this runtime timestamp.
@@ -66,7 +66,7 @@ s32 func_83F001A8(s32 arg0) {
             if ((u32)++D_83F003F0 >= 2) {
                 state = 2;
                 D_83F00400 = osGetTime();
-                func_80064F54();
+                Game_InitSavesOnce();
             }
             break;
         case 2:
@@ -91,10 +91,10 @@ void func_83F00298(void) {
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(0xA);
+    StageLoader_RunFrames(0xA);
     StageFade_StartFromOpaque(1);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_83F0002C();
         temp_v0 = func_83F001A8(var_s0);
         var_s0 = temp_v0;
@@ -121,13 +121,13 @@ u8 *Asset_LoadToSegment(s32 id, u8 *rom_start, u8 *rom_end, s32 arg3); /* extern
 M2C_UNK Gfx_FreeDisplayListBuffers();               /* extern */
 M2C_UNK Gfx_InitDisplayListBuffers(M2C_UNK, M2C_UNK); /* extern */
 /* PORT: StageContext_Allocate is declared in port_types.h */ /* extern */
-/* PORT: func_80008514 is declared in port_types.h */                         /* extern */
-M2C_UNK func_80008574();                            /* extern */
-u8 *func_80047588(s32 flags, s32 side);            /* extern */ // PORT: as defined in game/src/47580.c
+/* PORT: StageContext_Activate is declared in port_types.h */                         /* extern */
+M2C_UNK StageContext_Deactivate();                            /* extern */
+u8 *Font_Init(s32 flags, s32 side);            /* extern */ // PORT: as defined in game/src/47580.c
 M2C_UNK func_80047610();                            /* extern */
-/* PORT: func_8004C09C is declared in port_types.h */                     /* extern */
+/* PORT: ResourceManager_Init is declared in port_types.h */                     /* extern */
 M2C_UNK func_8004C398();                            /* extern */
-M2C_UNK func_8004C8C0(M2C_UNK);                     /* extern */
+M2C_UNK ResourceManager_LoadTextureFile(M2C_UNK);                     /* extern */
 /* PORT: main_pool_pop_state is declared in main_pool.h */               /* extern */
 /* PORT: main_pool_push_state is declared in main_pool.h */              /* extern */
 extern M2C_UNK D_1000000;
@@ -140,14 +140,14 @@ s32 func_83F002F4(s32 arg0, M2C_UNK arg1) {
     main_pool_push_state(0x4C475657);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     sp24 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_8004C09C(3);
-    func_8004C8C0(0xED);
-    func_80047588(0x18, 0);
+    ResourceManager_Init(3);
+    ResourceManager_LoadTextureFile(0xED);
+    Font_Init(0x18, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_83F00020();
-    func_80008514(sp24);
+    StageContext_Activate(sp24);
     func_83F00298();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

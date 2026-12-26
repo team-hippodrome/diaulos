@@ -167,14 +167,14 @@ const char D_81312540[] = "Loading %d\n";
 const char D_8131254C[] = "Loaded.\n";
 
 extern s32 Deck_ReadEntries(u8 *buffer, s32 remaining, u8 *handle);
-extern s32 func_8005CB38(s32 arg0, s32 arg1);
-extern u8 *func_8006218C(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
-extern s32 func_80062304(u8 *arg0);
-extern s32 func_8006236C(u8 *, s32);
-extern void func_800619E8(u8 *);
-extern void func_80061F44(u8 *);
-extern void func_80071E48(u8 *, u8 *);
-extern void func_8004D878(u8 *, s32, u8 *);
+extern s32 GbSave_GetRecordListCount(s32 arg0, s32 arg1);
+extern u8 *Deck_Open(s32 arg0, s32 arg1, s32 arg2, s32 arg3);
+extern s32 Deck_Close(u8 *arg0);
+extern s32 Deck_SetCursor(u8 *, s32);
+extern void Pokemon_RecalcStats(u8 *);
+extern void Pokemon_HealFully(u8 *);
+extern void Pokemon_FromPresetRecord(u8 *, u8 *);
+extern void Icon_LoadForPokemon(u8 *, s32, u8 *);
 
 // Fills row arg1 with the rentable Pokemon of deck arg1 (or of the rental table for the last row) and sorts it.
 s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
@@ -195,8 +195,8 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
     if (arg1 < total) {
         mode = (arg1 == 0) ? 0x20 : 0x21;
         handle = (arg1 > 0) ? arg1 - 1 : 0;
-        if (arg0->slot < 4 && arg0->slot >= 0 && func_8005CB38(arg0->slot, 0x21) >= arg1) {
-            deck = func_8006218C(mode, arg0->slot, handle, 0);
+        if (arg0->slot < 4 && arg0->slot >= 0 && GbSave_GetRecordListCount(arg0->slot, 0x21) >= arg1) {
+            deck = Deck_Open(mode, arg0->slot, handle, 0);
             if (deck != NULL) {
                 while (Deck_ReadEntries(buffer, 1, deck) != 0) {
                     if (!(buffer[0x1E] & 1) &&
@@ -209,7 +209,7 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
                     }
                     i++;
                 }
-                func_80062304(deck);
+                Deck_Close(deck);
             }
         }
     } else if (arg1 == total && arg0->table != NULL) {
@@ -245,11 +245,11 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
     }
     if (arg0->deck < arg0->deckCount) {
         record = &arg0->rows[arg0->deck];
-        if (arg0->slot < 4 && arg0->slot >= 0 && func_8005CB38(arg0->slot, 0x21) >= arg0->deck) {
+        if (arg0->slot < 4 && arg0->slot >= 0 && GbSave_GetRecordListCount(arg0->slot, 0x21) >= arg0->deck) {
             if (arg0->deck == 0) {
-                deck = func_8006218C(0x20, arg0->slot, 0, 0);
+                deck = Deck_Open(0x20, arg0->slot, 0, 0);
             } else {
-                deck = func_8006218C(0x21, arg0->slot, arg0->deck - 1, 0);
+                deck = Deck_Open(0x21, arg0->slot, arg0->deck - 1, 0);
             }
             if (deck != NULL) {
                 i = arg2 * 4;
@@ -257,17 +257,17 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
                     if (i < record->count) {
                         idx = func_81306EE0(arg0, arg0->deck);
                         buf[count] = record->items[idx][i];
-                        if (func_8006236C(deck, buf[count]) != 0) {
+                        if (Deck_SetCursor(deck, buf[count]) != 0) {
                             count += Deck_ReadEntries((u8 *)&arg1->entries[k], 1, deck);
                             if (arg0->deck == 0) {
-                                func_800619E8((u8 *)&arg1->entries[k]);
+                                Pokemon_RecalcStats((u8 *)&arg1->entries[k]);
                             }
-                            func_80061F44((u8 *)&arg1->entries[k]);
+                            Pokemon_HealFully((u8 *)&arg1->entries[k]);
                         }
                         i++;
                     }
                 }
-                func_80062304(deck);
+                Deck_Close(deck);
             }
         }
     } else if (arg0->table != NULL) {
@@ -277,7 +277,7 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
             if (i < arg0->table[0]) {
                 idx = func_81306EE0(arg0, arg0->deck);
                 buf[count] = rec2->items[idx][i];
-                func_80071E48((u8 *)&arg1->entries[count], arg0->table + buf[count] * 0x18 + 4);
+                Pokemon_FromPresetRecord((u8 *)&arg1->entries[count], arg0->table + buf[count] * 0x18 + 4);
                 i++;
                 arg1->entries[count].flags |= 4;
                 count++;
@@ -287,7 +287,7 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
     for (i = 0; i < count; i++) {
         PartyPanelEntry *entry = &arg1->entries[i];
 
-        func_8004D878(entry->icon, 0, (u8 *)entry);
+        Icon_LoadForPokemon(entry->icon, 0, (u8 *)entry);
         if (arg0->deck >= arg0->deckCount) {
             entry->id[0] = 5;
         } else {
@@ -397,8 +397,8 @@ f32 D_81311F8C = 0.43f;
 
 extern Gfx *D_800D0510;
 extern void func_816059CC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 *color);
-extern void func_8004D998(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4);
-// PORT: func_8004C874 is declared in port_types.h
+extern void Icon_Draw(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4);
+// PORT: Text_GetString is declared in port_types.h
 extern s32 func_81601EAC(u8, u8);
 extern void func_81608550(s32, s32, s32, s32, f32);
 extern Gfx D_80094E38[];
@@ -439,28 +439,28 @@ void func_81308078(Fragment14RentalList *arg0, s16 x0, s16 y, s16 x1, s16 y1, Fr
     for (i = 0; i < 4; i++) {
         sx = x0 + i * 0x80;
         if (sx <= x1 + 0x224 && sx + 0x80 >= x1 && entries[i].species != 0) {
-            func_8004D998(sx + 2, y + 2, entries[i].icon, 0, 1);
+            Icon_Draw(sx + 2, y + 2, entries[i].icon, 0, 1);
         }
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
-    func_800498C4();
-    func_800496A4(4, 1);
+    Font_ResetDrawState();
+    Font_SetActive(4, 1);
     for (i = 0; i < 4; i++) {
         sx = x0 + i * 0x80;
         if (sx <= x1 + 0x224 && sx + 0x80 >= x1 && entries[i].species != 0 && !func_81304678(party, &entries[i])) {
             if (func_8130456C(party, &entries[i])) {
-                func_8004972C(0xFF, 0xFF, 0xFF, (s32)(arg0->scale * 255.0f / 16));
+                Font_SetEnvColor(0xFF, 0xFF, 0xFF, (s32)(arg0->scale * 255.0f / 16));
             } else {
-                func_8004972C(0x96, 0x96, 0x96, (s32)(arg0->scale * 255.0f / 16));
+                Font_SetEnvColor(0x96, 0x96, 0x96, (s32)(arg0->scale * 255.0f / 16));
             }
-            func_800496A4(4, 1);
-            func_800495BC(sx + 0x29, y + 2, entries[i].name);
-            func_800496A4(4, -1);
-            sprintf(buf, "%s %d", func_8004C874(0xD, 0x15), entries[i].level);
-            func_800495BC(sx + 0x29, y + 0x16, buf);
+            Font_SetActive(4, 1);
+            Font_Printf(sx + 0x29, y + 2, entries[i].name);
+            Font_SetActive(4, -1);
+            sprintf(buf, "%s %d", Text_GetString(0xD, 0x15), entries[i].level);
+            Font_Printf(sx + 0x29, y + 0x16, buf);
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, arg0->scale * 255.0f / 16);
     func_8160852C();
@@ -484,7 +484,7 @@ void func_81308078(Fragment14RentalList *arg0, s16 x0, s16 y, s16 x1, s16 y1, Fr
 
 extern void Gfx_SetScissorRect(Gfx **, s16, s16, s16, s16);
 extern void Gfx_FillRectRgb(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4, u8 arg5, u8 arg6); // PORT: as defined in src/44E70.c
-extern void func_8004B314(s32, s32, s32, s32);
+extern void Ui_DrawGoldCorners(s32, s32, s32, s32);
 extern f32 (*D_8160BD00)(f32);
 extern void func_81607408(void);
 extern Gfx D_80094D90[];
@@ -589,7 +589,7 @@ void func_8130881C(Fragment14RentalList *arg0, void *arg1) {
     case 8:
     case 9:
     case 10:
-        func_8004B314((s32)fx, (s32)fy, 0x75, 0x28);
+        Ui_DrawGoldCorners((s32)fx, (s32)fy, 0x75, 0x28);
         break;
     default:
         break;
@@ -597,7 +597,7 @@ void func_8130881C(Fragment14RentalList *arg0, void *arg1) {
     func_81307570(arg0, arg1, pos[0], pos[1]);
 }
 
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 
 // State 11: the detail window is open on the selected Pokemon; 1 rents it, 2 backs out.
 void func_81308E3C(Fragment14RentalList *arg0) {
@@ -644,10 +644,10 @@ void func_81308F54(Fragment14RentalList *arg0) {
         mode = func_81302BB0(party) ? 0x98 : 0x92;
         func_8130EB04(&arg0->owner->detail, arg0->controller, entry, 0, (unk_D_8130EB04 *)flags,
                       (unk_func_8130D45C *)rect, (unk_func_8130D45C *)position, mode);
-        func_800226C0(144);
+        Audio_PlayCue(144);
         arg0->state = 11;
     } else {
-        func_800226C0(5);
+        Audio_PlayCue(5);
     }
 }
 
@@ -660,11 +660,11 @@ void func_8130911C(Fragment14RentalList *arg0) {
         arg0->dirty = 1;
         arg0->scale = 16.0f;
         arg0->state = 6;
-        func_800226C0(3);
+        Audio_PlayCue(3);
     } else if (result == 1) {
         arg0->dirty = 1;
         arg0->state = 4;
-        func_800226C0(3);
+        Audio_PlayCue(3);
     }
 }
 
@@ -674,9 +674,9 @@ void func_813091E0(Fragment14RentalList *arg0) {
     if (func_813042E4(&arg0->owner->party) != 0) {
         arg0->dirty = 1;
         arg0->state = 4;
-        func_800226C0(2);
+        Audio_PlayCue(2);
     } else if (Port_Enh_RentalNavigationEnabled()) {
-        func_800226C0(5); // PORT: not enough Pokemon yet
+        Audio_PlayCue(5); // PORT: not enough Pokemon yet
     }
 }
 
@@ -696,7 +696,7 @@ void func_8130924C(Fragment14RentalList *arg0) {
         arg0->page = func_81307204(arg0->page, 3);
         arg0->rows[start].unk_01 = arg0->scroll;
         arg0->scroll = arg0->rows[index].unk_01;
-        func_800226C0(10);
+        Audio_PlayCue(10);
         func_81307C94(arg0);
         arg0->timer = 0;
         arg0->delay = 0x12;
@@ -718,7 +718,7 @@ void func_81309394(Fragment14RentalList *arg0) {
 
     if (next != start) {
         arg0->deck = next;
-        func_800226C0(10);
+        Audio_PlayCue(10);
         arg0->page = func_81307204(arg0->page, 3);
         arg0->rows[start].unk_01 = arg0->scroll;
         arg0->scroll = arg0->rows[next].unk_01;
@@ -737,7 +737,7 @@ void func_813094E0(Fragment14RentalList *arg0) {
         arg0->timer = -1;
         arg0->delay = -7;
         arg0->state = 9;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
 }
 
@@ -748,7 +748,7 @@ void func_81309550(Fragment14RentalList *arg0) {
         arg0->timer = 1;
         arg0->delay = 7;
         arg0->state = 9;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
 }
 
@@ -756,7 +756,7 @@ void func_81309550(Fragment14RentalList *arg0) {
 void func_813095C4(Fragment14RentalList *arg0, u16 arg1, s32 arg2) {
     if (arg0->scroll > 0) {
         if (func_8130785C(arg0, arg0->page->prev, arg0->scroll - 1)) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
             arg0->scroll--;
             arg0->page = arg0->page->prev;
             if (arg2 != 0) {
@@ -778,7 +778,7 @@ void func_813096B4(Fragment14RentalList *arg0) {
         arg0->timer = -1;
         arg0->delay = -2;
         arg0->state = 10;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     } else {
         func_813095C4(arg0, 8, 0);
     }
@@ -787,7 +787,7 @@ void func_813096B4(Fragment14RentalList *arg0) {
 // Scrolls the pages down one.
 void func_81309740(Fragment14RentalList *arg0, s32 arg1, s32 arg2) {
     if (func_8130785C(arg0, func_81307204(arg0->page, 3), arg0->scroll + 3) != 0) {
-        func_800226C0(1);
+        Audio_PlayCue(1);
         arg0->scroll++;
         arg0->page = arg0->page->next;
         arg0->timer = (arg2 != 0) ? (arg0->timer - (u16)arg1) : 0;
@@ -811,7 +811,7 @@ static void Fragment14_PortScrollPage(Fragment14RentalList *arg0, s32 down) {
     if (to.cursor == from.cursor && to.first_row == from.first_row) {
         return;
     }
-    func_800226C0(1);
+    Audio_PlayCue(1);
     arg0->row = to.cursor / 4 - to.first_row;
     arg0->column = to.cursor % 4;
     rows = down ? to.first_row - from.first_row : from.first_row - to.first_row;
@@ -840,7 +840,7 @@ void func_81309820(Fragment14RentalList *arg0) {
         arg0->timer = 1;
         arg0->delay = 2;
         arg0->state = 10;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     } else {
         func_81309740(arg0, 8, 0);
     }
@@ -856,7 +856,7 @@ void func_813098B0(Fragment14RentalList *arg0) {
         D_8009F860 = 1;
     }
     func_81307C94(arg0);
-    func_800226C0(0x12);
+    Audio_PlayCue(0x12);
 }
 
 // State 3: input.
@@ -871,17 +871,17 @@ void func_81309928(Fragment14RentalList *arg0) {
     if (Port_Enh_RentalNavigationEnabled()) { // PORT: better rental navigation
         if (Port_LZPressed(arg0->controller)) {
             if (Fragment14_PortEditItem(&arg0->owner->party) != 0) {
-                func_800226C0(2);
+                Audio_PlayCue(2);
                 arg0->state = 4;
             } else {
-                func_800226C0(5);
+                Audio_PlayCue(5);
             }
             arg0->dirty = 1;
             return;
         }
         if (v1 & 0x2000) {
             if (Fragment14_PortHoverNext(&arg0->owner->party) != 0) {
-                func_800226C0(1);
+                Audio_PlayCue(1);
             }
             arg0->dirty = 1;
             return;

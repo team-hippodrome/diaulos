@@ -30,7 +30,7 @@ void func_8600CE2C(s32 arg0) {
     BgStage_DrawFrame();
     GfxImage_ClearDepthRectangle(&D_800D0510, 0, 0, 0x140, 0xF0);
     func_86006F20(D_8600E110);
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 extern void func_86006D64(void *, s32);
@@ -74,10 +74,10 @@ void func_8600CF80(void) {
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(0xA);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_8600CE2C(var_s0);
         temp_v0 = func_8600CE80(var_s0);
         var_s0 = temp_v0;
@@ -88,11 +88,11 @@ void func_8600CF80(void) {
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_8004C09C is declared in port_types.h
-// PORT: func_80008514 is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
+// PORT: StageContext_Activate is declared in port_types.h
 extern void func_8004C398(void);
 extern void func_80047610(void);
-extern void func_80027EE0(s32);
+extern void Audio_HandleEngineCommand(s32);
 extern void func_87F0F480(void *);
 extern u8 D_1000000[], D_446E30[], D_447D00[];
 
@@ -105,27 +105,27 @@ s32 func_8600CFDC(u8 *arg0, void *arg1) {
     void *sp20; // PORT: a pointer (was 32-bit)
 
     if ((*(u8 *)((u8 *)arg1 + 0x2180)) == 4) {
-        func_80027EE0(0xFFF);
+        Audio_HandleEngineCommand(0xFFF);
     }
     main_pool_push_state(0x4D474B50);
     Gfx_InitDisplayListBuffers(0x30000, 0);
     sp20 = StageContext_Allocate(0, 1, 3, 1, 2, 1);
-    func_8004C09C(0x123);
-    func_8004C8C0(0x97);
+    ResourceManager_Init(0x123);
+    ResourceManager_LoadTextureFile(0x97);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     func_8600CDD0(arg1);
     // PORT: D_8601569C is the instructions screen's status word (blob 0x7584 + 8: the fonts its UI tree needs, set by
-    // func_8004DCFC); the screen lives in gF47.instructions, so the blob word stayed 0 and those fonts never loaded
-    func_80047588(gF47.instructions.status | 0xC, 0);
-    func_80008514(sp20);
+    // UiScript_LoadResources); the screen lives in gF47.instructions, so the blob word stayed 0 and those fonts never loaded
+    Font_Init(gF47.instructions.status | 0xC, 0);
+    StageContext_Activate(sp20);
     func_8600CF80();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4D474B50);
     func_87F0F480(arg1);
-    func_80027EE0(0xFFE);
+    Audio_HandleEngineCommand(0xFFE);
     // FAKE (karodo): empty if, emits no instructions. Its branch node rotates uopt's
     // register pool; without it the stage read and the 0x75C0 load swap registers
     // (diff score 35, 7 lines).

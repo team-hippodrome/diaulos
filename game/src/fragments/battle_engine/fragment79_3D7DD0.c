@@ -62,19 +62,19 @@ struct S1_unk_D_843C3508 {
     /* 0x08C */ char unk08C[0x18];
     /* 0x0A4 */ S1_unk_D_843C3508_0A4 unk_0A4[20];
 };
-extern S1_unk_D_84389CE0 D_84187DC4;
-extern s16 D_841A4DC2, D_841A4DC4;
+extern S1_unk_D_84389CE0 sSixSlotTrailDefaultColor;
+extern s16 sSixSlotTrailFrameCount, sSixSlotTrailEndingFlag;
 void BattleAnim_SixSlotTrail_ResetPool(void) {
     s32 i;
     s32 j;
     S1_unk_D_843C3508* var_v0;
     S1_unk_D_843C3508_0A4* var_a0;
-    S1_unk_D_84389CE0 sp0 = D_84187DC4;
+    S1_unk_D_84389CE0 sp0 = sSixSlotTrailDefaultColor;
 
-    D_841A4DC4 = 0;
-    D_841A4DC2 = 0;
+    sSixSlotTrailEndingFlag = 0;
+    sSixSlotTrailFrameCount = 0;
 
-    var_v0 = (S1_unk_D_843C3508 *)(D_84187DC0 + 2304);
+    var_v0 = (S1_unk_D_843C3508 *)(sSixSlotTrailArenaBasePtr + 2304);
     for (i = 0; i < 6; i++, var_v0++) {
         var_v0->unk_000 = 0;
         var_v0->unk_004 = 0;
@@ -114,7 +114,7 @@ void BattleAnim_SixSlotTrail_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, f32 a
     sp0.x = arg4;
     sp0.y = arg5;
     sp0.z = arg6;
-    var_v0 = (S1_unk_D_843C3508 *)(D_84187DC0 + 2304);
+    var_v0 = (S1_unk_D_843C3508 *)(sSixSlotTrailArenaBasePtr + 2304);
 
     for (i = 0; i < 6; i++, var_v0++) {
         if (var_v0->unk_000 == 0) {
@@ -167,10 +167,10 @@ void BattleAnim_SixSlotTrail_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, f32 a
 }
 
 
-void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffset(s32 arg0, f32* arg1, f32* arg2, f32* arg3, f32 arg4, UNUSED f32 arg5, UNUSED f32 arg6,
+void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffse(s32 arg0, f32* arg1, f32* arg2, f32* arg3, f32 arg4, UNUSED f32 arg5, UNUSED f32 arg6,
                    UNUSED f32 arg7) {
     UNUSED s32 pad[36];
-    S1_unk_D_86002F34_00C *temp_v0 = func_841094A4();
+    S1_unk_D_86002F34_00C *temp_v0 = BattleAnim_GetCameraContext();
     f32 sp6C;
     f32 sp68;
     f32 sp64;
@@ -191,7 +191,7 @@ void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffset(s32 arg0, f32* arg1, f3
 
     Vec3f_CrossProductComponents(sp6C, sp68, sp64, sp60, sp5C, sp58, &sp54, &sp50, &sp4C);
 
-    func_80070C14(&sp54, &sp50, &sp4C);
+    Math_NormalizeXYZ(&sp54, &sp50, &sp4C);
 
     switch (arg0) {
         case 0:
@@ -254,7 +254,7 @@ void BattleAnim_SixSlotTrail_UpdateSlot(S1_unk_D_843C3508* trail) {
             if (path) trace = fopen(path, "w");
         }
         if (trace) {
-            unsigned slot = (unsigned)(trail - (S1_unk_D_843C3508 *)(D_84187DC0 + 2304));
+            unsigned slot = (unsigned)(trail - (S1_unk_D_843C3508 *)(sSixSlotTrailArenaBasePtr + 2304));
             fprintf(trace, "PRED frame=%llu slot=%u tick=%d phase=%08x origin=%08x\n",
                     (unsigned long long)Port_RouteTick(), slot, trail->unk_004,
                     sRetailTrailPhaseWord, sRetailTrailPhaseOrigin);
@@ -275,7 +275,7 @@ void BattleAnim_SixSlotTrail_UpdateSlot(S1_unk_D_843C3508* trail) {
             vertical_offset =
                 __sinf((((phase + depth_shift) % (depth_period + 20)) * 6.2831854820251465) / (depth_period + 20)) * (10.0 * vertical_modulation);
             depth_offset = __sinf((((phase + depth_shift) % depth_period) * 6.2831854820251465) / depth_period) * 10.0;
-            func_84109780(anchor_pointer);
+            BattleAnim_GetSecondaryOwnerAnchorPos(anchor_pointer);
             node->unk_0C.x = anchor.x;
             node->unk_0C.y = anchor.y + vertical_offset;
             node->unk_0C.z = anchor.z + depth_offset;
@@ -300,12 +300,12 @@ s32 BattleAnim_SixSlotTrail_UpdateAll(void) {
     S1_unk_D_843C3508 *trail;
     s32 state_flag;
 
-    trail = (S1_unk_D_843C3508 *)(D_84187DC0 + 2304);
-    D_841A4DC2++;
-    state_flag = func_841094EC();
-    if (state_flag == 1 && D_841A4DC4 == 0) {
-        D_841A4DC4 = 1;
-        D_841A4DC0 = D_841A4DC2 + 50;
+    trail = (S1_unk_D_843C3508 *)(sSixSlotTrailArenaBasePtr + 2304);
+    sSixSlotTrailFrameCount++;
+    state_flag = BattleAnim_GetImpactPhaseFlag();
+    if (state_flag == 1 && sSixSlotTrailEndingFlag == 0) {
+        sSixSlotTrailEndingFlag = 1;
+        sSixSlotTrailEndFrame = sSixSlotTrailFrameCount + 50;
     }
     active_count = 0;
     for (i = 0; i < 6; i++, trail++) {
@@ -317,12 +317,12 @@ s32 BattleAnim_SixSlotTrail_UpdateAll(void) {
                 BattleAnim_SixSlotTrail_UpdateSlot(trail);
                 active_count++;
             }
-            if (D_841A4DC4 == 1) {
-                if (D_841A4DC0 < D_841A4DC2) {
+            if (sSixSlotTrailEndingFlag == 1) {
+                if (sSixSlotTrailEndFrame < sSixSlotTrailFrameCount) {
                     return -1;
                 }
-                if (D_841A4DC0 - 20 < D_841A4DC2) {
-                    s16 fade_tick = D_841A4DC2 - D_841A4DC0 + 20;
+                if (sSixSlotTrailEndFrame - 20 < sSixSlotTrailFrameCount) {
+                    s16 fade_tick = sSixSlotTrailFrameCount - sSixSlotTrailEndFrame + 20;
                     fade_fraction = fade_tick * 0.05f;
                     trail->unk_014 = 1.0f - fade_fraction;
                     trail->unk_018 = 1.0f - fade_fraction;
@@ -358,12 +358,12 @@ Gfx* BattleAnim_SixSlotTrail_LoadTextures(Gfx* arg0, S1_unk_D_843C3508* arg1) {
     UNUSED s32 pad[2];
 
     ptr = &arg1->unk_068;
-    gDPLoadTextureTile_4b(arg0++, D_8418CA20[arg1->unk_020], G_IM_FMT_I, 32, 0, 0, 0, 31, 31, 0,
+    gDPLoadTextureTile_4b(arg0++, sBattleAnimAssetPointers[arg1->unk_020], G_IM_FMT_I, 32, 0, 0, 0, 31, 31, 0,
                           G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 5, 5, ptr->unk_08, ptr->unk_0A);
     gDPSetTileSize(arg0++, G_TX_RENDERTILE, ptr->unk_00, ptr->unk_02, (ptr->unk_00 + 31) << 2, (ptr->unk_02 + 31) << 2);
 
     ptr = &arg1->unk_074;
-    gDPLoadMultiTile_4b(arg0++, D_8418CA20[arg1->unk_024], 0x0100, 1, G_IM_FMT_I, 32, 0, 0, 0, 31, 31, 0,
+    gDPLoadMultiTile_4b(arg0++, sBattleAnimAssetPointers[arg1->unk_024], 0x0100, 1, G_IM_FMT_I, 32, 0, 0, 0, 31, 31, 0,
                         G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP, 5, 5, ptr->unk_08, ptr->unk_0A);
     gDPSetTileSize(arg0++, 1, ptr->unk_00, ptr->unk_02, (ptr->unk_00 + 31) << 2, (ptr->unk_02 + 31) << 2);
 
@@ -373,10 +373,10 @@ Gfx* BattleAnim_SixSlotTrail_LoadTextures(Gfx* arg0, S1_unk_D_843C3508* arg1) {
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 // Builds and draws each active six-slot trail: 40 vertices from the 20 points (offsets from
 // BattleAnim_SixSlotTrail_ComputeRotatedOffset in mode 0, the camera-relative variant in mode
-// 1), then the D_84187DD0 render state, combiner, prim/env colors, textures and segments.
+// 1), then the sSixSlotTrailSetupDL render state, combiner, prim/env colors, textures and segments.
 // Same body as Pokemon Stadium 1 BattleAnim_SixSlotTrail_DrawAll
 // (src/fragments/battle_engine/battle_engine_357C30.c there).
-Gfx *func_84169618(Gfx *arg0) {
+Gfx *BattleAnim_SixSlotTrail_DrawAll(Gfx *arg0) {
     s32 i;
     S1_unk_D_843C3508 *var_s6;
     S1_unk_D_843C3508_0A4 *var_s0;
@@ -386,9 +386,9 @@ Gfx *func_84169618(Gfx *arg0) {
     Vtx *var_s1;
     s32 pad[12]; // FAKE: unused stack space (also in Stadium 1); sets the frame layout.
 
-    func_841094A4();
+    BattleAnim_GetCameraContext();
 
-    var_s6 = (S1_unk_D_843C3508 *)(D_84187DC0 + 2304);
+    var_s6 = (S1_unk_D_843C3508 *)(sSixSlotTrailArenaBasePtr + 2304);
     for (i = 0; i < 6; i++, var_s6++) {
         if (var_s6->unk_000 == 1) {
             var_s0 = &var_s6->unk_0A4[0];
@@ -408,7 +408,7 @@ Gfx *func_84169618(Gfx *arg0) {
 
                         case 1:
                             if (var_s0->unk_00 <= 0.0) {
-                                BattleAnim_SixSlotTrail_ComputeCameraRelativeOffset(k % 2, &var_s0->unk_18.x, &var_s0->unk_0C.x, &spF0.x, var_s0->unk_04, 1.0f,
+                                BattleAnim_SixSlotTrail_ComputeCameraRelativeOffse(k % 2, &var_s0->unk_18.x, &var_s0->unk_0C.x, &spF0.x, var_s0->unk_04, 1.0f,
                                               0.0f, 0.0f);
                             }
                             break;
@@ -429,7 +429,7 @@ Gfx *func_84169618(Gfx *arg0) {
                 }
             }
 
-            gSPDisplayList(arg0++, D_84187DD0);
+            gSPDisplayList(arg0++, sSixSlotTrailSetupDL);
 
             Gfx_SetCombineMode(
                 arg0++, var_s6->unk_028.unk_00, var_s6->unk_028.unk_04, var_s6->unk_028.unk_08, var_s6->unk_028.unk_0C,

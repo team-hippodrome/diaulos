@@ -67,10 +67,10 @@ typedef struct CastleSlot {
     /* 0x02 */ s16 enabled;
     /* 0x04 */ UiNode *lcNode;   // entry nodeLC
     /* 0x08 */ UiNode *wiNode;   // entry nodeWI
-    /* 0x0C */ u8 *trainerData;  // func_80004B4C file: count byte, then 0x98-byte records from offset 4
+    /* 0x0C */ u8 *trainerData;  // BinArchive_GetFile file: count byte, then 0x98-byte records from offset 4
     /* 0x10 */ Vec2s yPos;       // func_82500BC0 node (nodeY) position
     /* 0x14 */ Vec2s nodePos[2]; // func_82500780 positions (nodeL, nodeL2)
-    /* 0x1C */ void *images[8];  // func_8004E0F0 image of each record
+    /* 0x1C */ void *images[8];  // ResourceManager_LoadTrainerImage image of each record
 } CastleSlot;
 
 // Image of the last trainerData record (N64: ((s32 *)(slot + 0x18))[count]). PORT: with no records the N64 read
@@ -82,9 +82,9 @@ static inline void *CastleSlot_LastImage(CastleSlot *slot) {
 
 // D_82508D00..D_82508D0F. func_82504BA0's selection screen uses the same record through D_825087F0.
 typedef struct Fragment21SelectionState {
-    /* 0x00 */ void *image;     // func_8004D690 background
-    /* 0x04 */ UiNode *uiTree;  // func_8004EB58 tree
-    /* 0x08 */ void *archive;   // BinArchive_Open(func_800356CC(0xB))
+    /* 0x00 */ void *image;     // ResourceManager_LoadImage background
+    /* 0x04 */ UiNode *uiTree;  // UiScript_Build tree
+    /* 0x08 */ void *archive;   // BinArchive_Open(RomTable_GetArchiveAddress(0xB))
     /* 0x0C */ s16 cursor_index;
     /* 0x0E */ s16 result_index; // D_82508D0E: -1 back, -2 exit, else the chosen entry id - 1
 } Fragment21SelectionState;
@@ -100,7 +100,7 @@ typedef struct Fragment21Fade {
     /* 0x0C */ s16 alpha;     // D_82508F94
     /* 0x0E */ s16 width;     // D_82508F96
     /* 0x10 */ s16 height;    // D_82508F98
-    /* 0x14 */ UiNode *trees[2];   // D_82508F9C: func_8004EB58 of config->uiScripts[i]
+    /* 0x14 */ UiNode *trees[2];   // D_82508F9C: UiScript_Build of config->uiScripts[i]
     /* 0x1C */ UiNode *clNodes[2]; // D_82508FA4: 'r_cl'
     /* 0x24 */ UiNode *rgNodes[2]; // D_82508FAC: 'r_rg'
     /* 0x2C */ Vec2s windPos[2];   // D_82508FB4: 'wind' panel
@@ -139,7 +139,7 @@ typedef struct CastleState {
 extern Fragment21SelectionState gCastleScreen; // D_82508D00
 extern CastleSlot gCastleSlots[10];            // D_82508D10
 extern CastleState gCastle;                    // D_82508F68
-extern InitCAE0 *D_82508680;                   // the fragment's argument (func_8006CAE0)
+extern InitCAE0 *D_82508680;                   // the fragment's argument (BattleSetup_CreateGymLeaderCastleArgs)
 extern Fragment21SelectionState *D_825087F0;
 extern CastleMenuConfig D_82508684;
 extern CastleMenuConfig D_825086CC;

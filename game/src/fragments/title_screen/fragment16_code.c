@@ -4,7 +4,7 @@
 #include "4EE50.h"
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 u32 func_800033A8(void);
-s32 func_8003514C(void);
+s32 Game_GetLanguageMode(void);
 #include "44E70.h"
 #include "517E0.h"
 #include "6670.h"
@@ -22,7 +22,7 @@ extern void _bzero(void *, s32);
 // lifted storage, so every access goes through it (fragment16.h).
 F16State1D58 sState1D58;
 
-// PORT: func_8004D690 is declared in port_types.h
+// PORT: ResourceManager_LoadImage is declared in port_types.h
 void Fragment16_InitGridState(void) {
     F16State1D58 *state = &sState1D58;
 
@@ -30,10 +30,10 @@ void Fragment16_InitGridState(void) {
     state->controls[0] = 0;
     state->controls[1] = 0;
     state->controls[2] = D_82001ED6;
-    state->controls[3] = func_8005633C();
-    state->resources[0] = func_8004D690(0);
-    state->resources[1] = func_8004D690(1);
-    state->resources[2] = func_8004D690(28);
+    state->controls[3] = Save_GetRivalRoundsBeaten();
+    state->resources[0] = ResourceManager_LoadImage(0);
+    state->resources[1] = ResourceManager_LoadImage(1);
+    state->resources[2] = ResourceManager_LoadImage(28);
 }
 
 s32 func_82000098(void) {
@@ -44,7 +44,7 @@ s32 func_82000098(void) {
         state->controls[1] = 0;
         state->fill_counter = -1; // PORT: was D_82001D6C
         ret = 1;
-        func_800226C0(350);
+        Audio_PlayCue(350);
     }
     return ret;
 }
@@ -96,7 +96,7 @@ void Fragment16_UpdateGridFill(void) {
             selection = controls[3];
             D_82001ED6 = selection;
             controls[2] = selection; // PORT: was D_82001D5C
-            func_800548C4((Quad800548C4 *)D_82001ED0);
+            Save_SetOptions((Quad800548C4 *)D_82001ED0);
         }
     }
 }
@@ -114,7 +114,7 @@ void func_820001F0(F16State1D58 *arg0) { // PORT: typed (was s16 *)
     s32 alpha;
     s32 step;
 
-    func_8004657C();
+    Gfx_ResetScreenScissor();
     width = 640;
     height = 480;
     step = 32;
@@ -153,10 +153,10 @@ void func_820001F0(F16State1D58 *arg0) { // PORT: typed (was s16 *)
 }
 /* mkdraft:func_820001F0 end */
 
-extern void func_800468A0(u8 *);
+extern void Gfx_DrawScreenBackground(u8 *);
 void func_820006B8(void) {
     F16State1D58 *base = &sState1D58; // PORT: typed (was D_82001D58 and raw offsets)
-    func_800468A0(base->resources[base->controls[2]]);
+    Gfx_DrawScreenBackground(base->resources[base->controls[2]]);
     if (base->controls[0] == 1) {
         func_820001F0(base);
     }
@@ -176,7 +176,7 @@ s32 func_8200070C(void) {
     fade->counter = 0;
     fade->alpha = 0;
     fade->x = 0x140; // PORT: was D_82001EA8
-    if (func_8003514C() == 0) {
+    if (Game_GetLanguageMode() == 0) {
         fade->y = 0x178; // PORT: was D_82001EAA
     } else {
         fade->y = 0x141;
@@ -209,7 +209,7 @@ void func_82000794(void) {
     switch (fade->mode) {
         case 1:
             fade->counter++;
-            if (fade->counter < func_80001FF0() * 2 / 5) {
+            if (fade->counter < Display_GetRefreshRate() * 2 / 5) {
                 fade->mode = 2;
                 fade->alpha = 255;
                 fade->flags |= 2;
@@ -232,7 +232,7 @@ void func_82000794(void) {
         case 3:
             fade->counter++;
             if (D_82001D50 != 0) {
-                limit = func_80001FF0() * 3 / 5;
+                limit = Display_GetRefreshRate() * 3 / 5;
             } else {
                 limit = 10;
             }
@@ -254,7 +254,7 @@ void func_82000794(void) {
             }
             break;
         case 4:
-            limit = func_80001FF0() * 2 / 5;
+            limit = Display_GetRefreshRate() * 2 / 5;
             fade->counter++;
             fade->alpha = 255 - fade->counter * 255 / limit;
             if (fade->counter < limit) {
@@ -266,15 +266,15 @@ void func_82000794(void) {
     }
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void Fragment16_DrawFadingOverlay(void) {
     void *texture; // PORT: a pointer (was 32-bit)
     if (sFadeState.mode != 0 && sFadeState.alpha > 0) { // PORT: was D_82001EA0, D_82001EA4.alpha
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetEnvColor(D_800D0510++, 255, 255, 255, sFadeState.alpha);
-        texture = func_8004C990(0x13D, 0);
-        func_8004D19C(sFadeState.x, sFadeState.y, texture, 1, 0);
+        texture = ResourceManager_GetTexture(0x13D, 0);
+        Texture_Draw(sFadeState.x, sFadeState.y, texture, 1, 0);
     }
 }
 

@@ -1,7 +1,7 @@
 // Steering for a Showdown battle replayed by Mobile Stadium's Watch Battle (src/port/showdown_replay.cpp converts it).
 //
 // The record a replay is built into is the game's own battle record: the teams, the seed of the battle's random numbers
-// and every command phase's choices, which fragment 79 plays back (D_841951F0[0x9C2] == 2). That replays a battle
+// and every command phase's choices, which fragment 79 plays back (sBattleContext[0x9C2] == 2). That replays a battle
 // fought in Stadium 2 exactly, but a Showdown battle's rolls (hits, critical hits, damage, sleep turns...) came from
 // Showdown's random numbers. The converter also writes steering, the outcome of each roll as the log shows it (for a
 // replay dropped onto the window, kept by showdown_replay_game.cpp; else <save>.mobile.steer); while the record with
@@ -22,7 +22,7 @@
 //      band=0|1      the target's Focus Band holds   sub=0|1      the hit breaks the target's Substitute
 //      hits=2..5     a 2-5 hit move's hits           ramp=1|2     extra turns of Outrage / Thrash / Petal Dance
 //      tri=1|2|3     Tri Attack paralyses / freezes / burns
-// The phase is the record's command index, D_8419527C - 1 once a phase's commands are in. Everything else is the
+// The phase is the record's command index, sBattleSelectionCount - 1 once a phase's commands are in. Everything else is the
 // game's own code: damage keeps the game's formula and only the 217-255 roll is chosen, unless no roll reaches the
 // logged percentage (then the damage is set and the line says "nudged").
 #include <stdio.h>
@@ -31,9 +31,9 @@
 #include "replay_steer.h"
 #include "showdown_replay.h"
 
-extern int D_8419527C;
-extern unsigned char D_841951BC, D_841951BD;
-extern unsigned char *D_84195200[2], *D_84195208[2];
+extern int sBattleSelectionCount;
+extern unsigned char sBattleAttackerSide, sBattleDefenderSide;
+extern unsigned char *sBattleActivePartyMons[2], *sBattleActiveMons[2];
 extern int Port_GbMobilePath(int channel, const char *suffix, char *out, size_t size);
 
 #define MAX_ACTIONS 1024
@@ -74,7 +74,7 @@ static struct {
 } s;
 
 static int Phase(void) {
-    return D_8419527C - 1;
+    return sBattleSelectionCount - 1;
 }
 
 static const char *Side(int side) {
@@ -269,7 +269,7 @@ unsigned char Port_ReplaySteer_SleepStatus(unsigned char side, unsigned char sta
 unsigned char Port_ReplaySteer_ConfusionCounter(unsigned char counter) {
     SteerAction *x;
 
-    if (!s.active || (x = Find(D_841951BC)) == NULL) {
+    if (!s.active || (x = Find(sBattleAttackerSide)) == NULL) {
         return counter;
     }
     if (x->v[F_CONF] == 's' && counter < 2) {
@@ -297,7 +297,7 @@ unsigned char Port_ReplaySteer_RollSide(int kind, int side, unsigned char roll, 
     }
     want = x->v[kRollField[kind]] != 0;
     if (kind == REPLAY_STEER_PROTECT) {
-        // func_8412E220: works when roll - 1 < threshold (a roll of 0 is drawn again)
+        // BattleEffect_RollProtectChance: works when roll - 1 < threshold (a roll of 0 is drawn again)
         natural = roll != 0 && roll - 1 < threshold;
     } else if (kind == REPLAY_STEER_LOVE) {
         natural = roll >= threshold; // immobilised at or above it
@@ -322,19 +322,19 @@ unsigned char Port_ReplaySteer_RollSide(int kind, int side, unsigned char roll, 
 }
 
 unsigned char Port_ReplaySteer_Roll(int kind, unsigned char roll, int threshold) {
-    return Port_ReplaySteer_RollSide(kind, D_841951BC, roll, threshold);
+    return Port_ReplaySteer_RollSide(kind, sBattleAttackerSide, roll, threshold);
 }
 
 int Port_ReplaySteer_Pick(int kind, int natural) {
     SteerAction *x;
 
-    if (!s.active || (x = Find(D_841951BC)) == NULL) {
+    if (!s.active || (x = Find(sBattleAttackerSide)) == NULL) {
         return natural;
     }
     if (kind == REPLAY_STEER_SLEEP_TALK && x->v[F_CALL] > 0 && !x->used[F_CALL]) {
         x->used[F_CALL] = 1;
         for (int i = 0; i < 4; i++) {
-            if (D_84195208[D_841951BC][5 + i] == x->v[F_CALL]) {
+            if (sBattleActiveMons[sBattleAttackerSide][5 + i] == x->v[F_CALL]) {
                 Note(x, "Sleep Talk slot", natural, i);
                 return i;
             }
@@ -374,15 +374,15 @@ int Port_ReplaySteer_Damage(int base, int roll) {
     const char *goal;
     char goalText[64];
 
-    if (!s.active || (x = Find(D_841951BC)) == NULL || x->used[F_HP]) {
+    if (!s.active || (x = Find(sBattleAttackerSide)) == NULL || x->used[F_HP]) {
         return natural;
     }
-    target = D_84195200[D_841951BD];
+    target = sBattleActivePartyMons[sBattleDefenderSide];
     hp = *(unsigned short *)(target + 0x26);
     max = *(unsigned short *)(target + 0x28);
-    if ((D_84195208[D_841951BD][0x10] & 0x10) && x->v[F_SUB] >= 0) {
-        // the hit lands on the Substitute (func_84128954): it breaks when the damage reaches the Substitute's HP
-        int subHp = *(unsigned short *)(D_84195208[D_841951BD] + 0x46);
+    if ((sBattleActiveMons[sBattleDefenderSide][0x10] & 0x10) && x->v[F_SUB] >= 0) {
+        // the hit lands on the Substitute (BattleDamage_ApplyDamageToTarget): it breaks when the damage reaches the Substitute's HP
+        int subHp = *(unsigned short *)(sBattleActiveMons[sBattleDefenderSide] + 0x46);
         dlo = x->v[F_SUB] ? subHp : 0;
         dhi = x->v[F_SUB] ? 0x7FFFFFFF : subHp - 1;
         snprintf(goalText, sizeof goalText, "%s the Substitute (%d HP)", x->v[F_SUB] ? "breaks" : "keeps", subHp);

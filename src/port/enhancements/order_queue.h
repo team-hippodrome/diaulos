@@ -5,18 +5,18 @@
 
 #include <ultra64.h>
 
-// A battle's UI loop starts (func_8413D37C): nothing queued, the window shut.
+// A battle's UI loop starts (Battle_MainLoop): nothing queued, the window shut.
 void Port_OrderQueueBattleBegin(void);
 // Once per battle UI frame, after Battle_UpdatePhase: reads the queue's buttons while the turn plays out, drops orders
 // that became illegal, starts entering a queued order when the side's command menu comes up.
 void Port_OrderQueueFrame(void);
-// The battle asks `side` for its action this frame (func_8413C3A8, before the side's own menu input
-// func_8413BE84): enters the queued order through the game's own menu functions.
+// The battle asks `side` for its action this frame (BattleSelection_UpdateAllSides, before the side's own menu input
+// BattleSelection_UpdateHumanInput): enters the queued order through the game's own menu functions.
 void Port_OrderQueueCommandFrame(u8 side);
 // The queue window's HUD panels (BattlePanel records, 0x28 bytes each) for this frame; the battle HUD
-// (func_84145BA0) draws them after its own panels in each of its passes.
+// (BattleHud_Render) draws them after its own panels in each of its passes.
 u8* Port_OrderQueuePanels(s32* count);
-// Extra contents of a queue panel, drawn after the battle HUD's icon pass (func_84141768) and text pass (func_84144C88)
+// Extra contents of a queue panel, drawn after the battle HUD's icon pass (BattleUi_DrawButtonIconsWidget) and text pass (BattleUi_DrawTextWidget)
 // have drawn it.
 void Port_OrderQueueDrawIcon(u8* panel);
 void Port_OrderQueueDrawText(u8* panel);
