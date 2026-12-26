@@ -19,6 +19,7 @@ namespace {
 
 constexpr int kOwnRuleSet = 0;
 constexpr const char* kSetting = "gRules.Choice";
+constexpr const char* kCustomSetting = "gRules.Custom";
 
 using Answers = std::array<uint8_t, RULE_COUNT>; // by rule, the option's index
 
@@ -29,6 +30,7 @@ Answers AnswersOf(int ruleSet) {
 }
 
 struct Choice {
+    bool custom = false;
     int base = kOwnRuleSet; // what it is written down as a change of
     Answers answers = AnswersOf(kOwnRuleSet);
 };
@@ -39,6 +41,8 @@ bool Parse(const std::string& text, Choice& out) {
     std::string word;
     out.base = -1;
     words >> word;
+    const bool custom = word == "custom";
+    if (custom) words >> word;
     for (int s = 0; s < (int)std::size(kRuleSets); s++) {
         if (word == kRuleSets[s].id) out.base = s;
     }
@@ -52,6 +56,7 @@ bool Parse(const std::string& text, Choice& out) {
             }
         }
     }
+    out.custom = custom || out.answers != AnswersOf(out.base);
     return true;
 }
 
@@ -91,24 +96,49 @@ int RuleOptionOf(int rule, int ruleSet) {
     return 0; // (gen_rules.py makes sure that there is one)
 }
 
-void ChooseRuleSet(int ruleSet) {
-    Current() = { ruleSet, AnswersOf(ruleSet) };
+static void Save() {
     if (getenv("PORT_RULES") != nullptr) return;
-    CVarSetString(kSetting, RulesText().c_str());
+    const std::string text = RulesText();
+    CVarSetString(kSetting, text.c_str());
+    if (Current().custom) CVarSetString(kCustomSetting, text.c_str());
     CVarSave();
 }
 
+void ChooseRuleSet(int ruleSet) {
+    Current() = { false, ruleSet, AnswersOf(ruleSet) };
+    Save();
+}
+
 int ChosenRuleSet() {
-    for (int s = 0; s < (int)std::size(kRuleSets); s++) {
-        if (Current().answers == AnswersOf(s)) return s;
-    }
-    return -1;
+    return Current().custom ? -1 : Current().base;
+}
+
+void ChooseCustomRules() {
+    Choice& c = Current();
+    if (c.custom) return;
+    if (Choice kept; Parse(CVarGetString(kCustomSetting, ""), kept)) c = kept;
+    c.custom = true;
+    Save();
+}
+
+int ChosenOption(int rule) {
+    return Current().answers[rule];
+}
+
+void ChooseOption(int rule, int option) {
+    Current().answers[rule] = (uint8_t)option;
+    Save();
+}
+
+void SetAllRules(int ruleSet) {
+    Current() = { true, ruleSet, AnswersOf(ruleSet) };
+    Save();
 }
 
 std::string RulesText() {
     const Choice& c = Current();
     const Answers base = AnswersOf(c.base);
-    std::string text = kRuleSets[c.base].id;
+    std::string text = std::string(c.custom ? "custom " : "") + kRuleSets[c.base].id;
     for (int r = 0; r < RULE_COUNT; r++) {
         if (c.answers[r] != base[r]) text += std::string(" ") + kRules[r].id + "=" + RuleOptions(r)[c.answers[r]].id;
     }

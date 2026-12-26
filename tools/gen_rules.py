@@ -12,8 +12,7 @@ Usage: python3 tools/gen_rules.py            write them
 rules.json is made to be edited by hand (Stadion's design). "rule_sets" are the templates the launcher offers, in its
 order; the first is this game itself. "rules" is every rule they disagree on, in the launcher's order, each with
   "id"        its name in the settings and in PORT_RULES: don't change it once it is released
-  "category", "question"  for whoever reads the file; the launcher does not show them yet
-  "title"     what the launcher calls it
+  "category", "title", "question"  what the launcher shows: its group, its name and, below the name, what it decides
   "options"   the answers. "sets" lists the rule sets that have it: each rule set has exactly one option of every rule.
               To give a rule set another answer, move its id to that option's "sets" and run this tool.
 A new option needs code too: a function in src/port/rules acts on it (port_rules.h says how; tools/check_rules.py finds
@@ -89,10 +88,10 @@ def table(data):
         for o in rule["options"]:
             bits = sum(1 << sets.index(s) for s in o["sets"])
             out.append(f"    {{ {string(o['id'])}, 0x{bits:X}, {string(o['label'])}, {string(o['detail'])} }},")
-    out += ["};", "const Rule kRules[] = { // id, title, options (first, count)"]
+    out += ["};", "const Rule kRules[] = { // id, category, title, question, options (first, count)"]
     first = 0
     for rule in data["rules"]:
-        out.append(f"    {{ {string(rule['id'])}, {string(rule['title'])}, {first}, {len(rule['options'])} }},")
+        out.append(f"    {{ {string(rule['id'])}, {string(rule['category'])}, {string(rule['title'])}, {string(rule['question'])}, {first}, {len(rule['options'])} }},")
         first += len(rule["options"])
     return "\n".join(out + ["};", ""])
 
@@ -104,11 +103,12 @@ def texts(data):
         where.setdefault(s["name"], "A rule set (a button)")
         where.setdefault(s["about"], "What that rule set is")
     for rule in data["rules"]:
+        where.setdefault(rule["category"], "A group of rules")
         where.setdefault(rule["title"], f"Title of {rule['id']}")
+        where.setdefault(rule["question"], "Below that title: what the answers are to")
         for option in rule["options"]:
-            if OWN not in option["sets"]:  # (the page lists what a rule set changes)
-                where.setdefault(option["label"], f"Answer to: {rule['question']}")
-                where.setdefault(option["detail"], "What that answer means")
+            where.setdefault(option["label"], f"Answer to: {rule['question']}")
+            where.setdefault(option["detail"], "What that answer means")
     known = {}
     if TEXTS.exists():
         with open(TEXTS, encoding="utf-8", newline="") as f:

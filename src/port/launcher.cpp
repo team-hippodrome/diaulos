@@ -2792,7 +2792,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return c;
         };
         int c;
-        if (mEnhancementsPage == 5) return BattleRuleRows(lx, ry, cx, tx, right);
+        if (mEnhancementsPage == 5) return BattleRuleRows(lx, ry, cx, right);
         if (mEnhancementsPage == 4) { // Gags (GAGS.md's text): all off by default
             ry += Hint(lx, ry + 1, right - lx, 40, Tr("Joke \"enhancements\" that lighten up the mood."), Theme::text, gFonts.body) + 18;
             c = row(Tr("Baldtres"), "baldtres", Tr("Gives Moltres a clean shave. \"Oh god, why am I so bald\""),
@@ -3002,9 +3002,63 @@ class LauncherWindow : public Ship::GuiWindow {
         return ry;
     }
 
+    static constexpr float kRuleNameWidth = 236; // the first column, with its gap
+
+    // a battle rule's name and, below it, the question it answers; returns their height
+    float RuleName(const Port::Rule& info, float x, float y, float w) {
+        const float nameH = Hint(x, y + 4, w, 44, TrC("rule", info.title), Theme::text, gFonts.body);
+        return 4 + nameH + 2 + Hint(x, y + nameH + 6, w, 58, TrC("rule", info.question));
+    }
+
+    // Battle rules > Custom, laid out as Stadion's: every rule with its answers one below the other, the rule sets that
+    // have each beside it, and at the bottom what the chosen one means.
+    float CustomRuleRows(float lx, float ry, float cx, float right) {
+        auto rule = [](const char* text) { return TrC("rule", text); };
+        std::vector<std::string> sets;
+        for (const Port::RuleSet& set : Port::RuleSets()) sets.push_back(rule(set.name));
+        Fit(lx, ry + 5, cx - lx - 8, Tr("Set all rules to"), gFonts.body);
+        if (const int c = Choice("rule-all", sets, -1, cx, ry, 120); c >= 0) Port::SetAllRules(c);
+        ry += 42;
+        const float ox = lx + kRuleNameWidth, sx = right - 212;
+        std::string category;
+        for (int r = 0; r < (int)Port::Rules().size(); r++) {
+            const Port::Rule& info = Port::Rules()[r];
+            if (category != info.category) {
+                category = info.category;
+                ImGui::GetWindowDrawList()->AddRectFilled(P(lx, ry), P(right, ry + 1), Hex(Theme::cardBorder));
+                Text(lx, ry + 9, rule(info.category), gFonts.body, Theme::dim);
+                ry += 36;
+            }
+            const float nameH = RuleName(info, lx, ry, kRuleNameWidth - 16);
+            const int chosen = Port::ChosenOption(r);
+            const auto options = Port::RuleOptions(r);
+            float oy = ry;
+            ImGui::PushID(info.id);
+            for (int o = 0; o < (int)options.size(); o++) {
+                ImGui::PushID(o);
+                if (ColorButton(rule(options[o].label), ox, oy, sx - 10 - ox, 26, o == chosen ? 0x23406B : Theme::button,
+                                o == chosen ? 0x23406B : Theme::buttonHover)) {
+                    Port::ChooseOption(r, o);
+                }
+                ImGui::PopID();
+                std::string from;
+                for (int s = 0; s < (int)sets.size(); s++) {
+                    if (options[o].In(s)) from += (from.empty() ? "" : ", ") + sets[s];
+                }
+                const std::string lines = Wrap(gFonts.small, right - sx, from);
+                Hint(sx, oy + (lines.find('\n') == std::string::npos ? 7 : 1), right - sx, 26, from);
+                oy += 30;
+            }
+            ImGui::PopID();
+            oy += 1 + Hint(ox, oy + 1, right - ox, 44, rule(options[chosen].detail));
+            ry = std::max(ry + nameH, oy) + 18;
+        }
+        return ry;
+    }
+
     // Enhancements > Battle rules (rules/rules.h): the rule sets, and what the chosen one changes. Its texts are
     // rules.json's, translated in translation/rules.csv.
-    float BattleRuleRows(float lx, float ry, float cx, float tx, float right) {
+    float BattleRuleRows(float lx, float ry, float cx, float right) {
         auto rule = [](const char* text) { return TrC("rule", text); };
         const int chosen = Port::ChosenRuleSet();
         ry += Hint(lx, ry + 1, right - lx, 60,
@@ -3014,9 +3068,15 @@ class LauncherWindow : public Ship::GuiWindow {
         Fit(lx, ry + 5, cx - lx - 8, Tr("Rules of"), gFonts.body);
         std::vector<std::string> names;
         for (const Port::RuleSet& set : Port::RuleSets()) names.push_back(rule(set.name));
-        if (const int c = Choice("rule-set", names, chosen, cx, ry, 130); c >= 0) Port::ChooseRuleSet(c);
+        const int sets = (int)names.size();
+        names.push_back(Tr("Custom"));
+        if (const int c = Choice("rule-set", names, chosen >= 0 ? chosen : sets, cx, ry, 120); c >= 0) {
+            if (c < sets) Port::ChooseRuleSet(c);
+            else Port::ChooseCustomRules();
+        }
         ry += 36;
-        ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Port::RulesText()) + 16;
+        ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Tr("Your own mix. Pick an answer for every rule below.")) + 16;
+        if (chosen < 0) return CustomRuleRows(lx, ry, cx, right);
         bool headed = false;
         for (int r = 0; r < (int)Port::Rules().size(); r++) {
             const int option = chosen >= 0 ? Port::RuleOptionOf(r, chosen) : 0;
@@ -3028,9 +3088,10 @@ class LauncherWindow : public Ship::GuiWindow {
                 headed = true;
             }
             const Port::RuleOption& o = Port::RuleOptions(r)[option];
-            const float nameH = Hint(lx, ry, cx - lx - 8, 40, rule(Port::Rules()[r].title), Theme::text, gFonts.body);
-            const float labelH = Hint(cx, ry + 2, tx - cx - 12, 40, rule(o.label), Theme::text);
-            const float detailH = Hint(tx, ry + 2, right - tx, 60, rule(o.detail));
+            const float ox = lx + kRuleNameWidth, dx = ox + 180;
+            const float nameH = RuleName(Port::Rules()[r], lx, ry - 4, kRuleNameWidth - 16);
+            const float labelH = Hint(ox, ry + 2, dx - ox - 12, 40, rule(o.label), Theme::text);
+            const float detailH = Hint(dx, ry + 2, right - dx, 60, rule(o.detail));
             ry += std::max({ nameH, labelH, detailH }) + 14;
         }
         return ry;

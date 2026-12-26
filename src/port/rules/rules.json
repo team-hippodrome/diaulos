@@ -107,11 +107,11 @@
       "id": "damage.critical_damage",
       "category": "Damage",
       "title": "Critical-hit damage",
-      "question": "What does a critical hit double?",
+      "question": "How much harder does a critical hit land?",
       "options": [
-        { "id": "damage", "label": "The damage", "sets": ["stadium2", "crystal"],
+        { "id": "damage", "label": "Twice the damage", "sets": ["stadium2", "crystal"],
           "detail": "It does twice the damage." },
-        { "id": "level", "label": "The level", "sets": ["space_world_97"],
+        { "id": "level", "label": "Twice the level", "sets": ["space_world_97"],
           "detail": "Its damage is worked out with twice the user's level: a little less than double." }
       ]
     },
@@ -134,9 +134,9 @@
       "question": "Which held item makes Dragon-type moves stronger?",
       "options": [
         { "id": "both", "label": "Dragon Fang and Dragon Scale", "sets": ["stadium2"],
-          "detail": "Either one adds 10%." },
+          "detail": "Either one makes them stronger." },
         { "id": "dragon_scale", "label": "Dragon Scale", "sets": ["crystal"],
-          "detail": "Only the Dragon Scale adds 10%. The Dragon Fang does nothing." },
+          "detail": "Only the Dragon Scale makes them stronger. The Dragon Fang does nothing." },
         { "id": "dragon_fang", "label": "Dragon Fang", "sets": ["space_world_97"],
           "detail": "Only the Dragon Fang makes them stronger. The Dragon Scale does nothing." }
       ]
@@ -171,9 +171,9 @@
       "title": "Moves with 100% accuracy",
       "question": "Can a move with 100% accuracy miss?",
       "options": [
-        { "id": "never_miss", "label": "Never", "sets": ["stadium2", "crystal"],
+        { "id": "never_miss", "label": "Never miss", "sets": ["stadium2", "crystal"],
           "detail": "Unless Accuracy or Evasion changed." },
-        { "id": "miss_1_in_256", "label": "1 time in 256", "sets": ["space_world_97"],
+        { "id": "miss_1_in_256", "label": "Miss 1 time in 256", "sets": ["space_world_97"],
           "detail": "Any move that checks its accuracy can miss." }
       ]
     },
