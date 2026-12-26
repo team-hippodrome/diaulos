@@ -3019,7 +3019,7 @@ class LauncherWindow : public Ship::GuiWindow {
         Fit(lx, ry + 5, cx - lx - 8, Tr("Set all rules to"), gFonts.body);
         if (const int c = Choice("rule-all", sets, -1, cx, ry, 120); c >= 0) Port::SetAllRules(c);
         ry += 42;
-        const float ox = lx + kRuleNameWidth, sx = right - 196;
+        const float ox = lx + kRuleNameWidth, sx = right - 212;
         std::string category;
         for (int r = 0; r < (int)Port::Rules().size(); r++) {
             const Port::Rule& info = Port::Rules()[r];
