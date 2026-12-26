@@ -10,7 +10,7 @@ typedef struct unk_func_80067300 {
     s16 unk_04;
 } unk_func_80067300;
 
-typedef struct { s32 words[24]; } Func80067454Copy;
+typedef struct { s32 words[US_JP(24, 23)]; } Func80067454Copy;
 
 typedef struct Func800675A0Source {
     Func80067454Copy records[6];

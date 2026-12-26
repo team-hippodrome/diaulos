@@ -4,41 +4,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
-extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32*, f32*, f32*); // PORT: declaration kept from the port branch (merge)
 
-typedef struct S1_unk_D_843C2C00_064 S1_unk_D_843C2C00_064;
+extern void Vec3f_CrossProductComponents(f32, f32, f32, f32, f32, f32, f32*, f32*, f32*); // PORT: declaration kept from the port branch (merge)
 typedef struct S1_unk_D_843C3508 S1_unk_D_843C3508;
-typedef struct S1_unk_D_843C2C00_024 S1_unk_D_843C2C00_024;
-typedef struct S1_unk_D_84389CE0 S1_unk_D_84389CE0;
 typedef struct S1_unk_D_843C3508_0A4 S1_unk_D_843C3508_0A4;
-struct S1_unk_D_843C2C00_064 {
-    /* 0x00 */ s16 unk_00;
-    /* 0x02 */ s16 unk_02;
-    /* 0x04 */ s16 unk_04;
-    /* 0x06 */ s16 unk_06;
-    /* 0x08 */ s16 unk_08;
-    /* 0x0A */ s16 unk_0A;
-};
-struct S1_unk_D_843C2C00_024 {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ s32 unk_04;
-    /* 0x08 */ s32 unk_08;
-    /* 0x0C */ s32 unk_0C;
-    /* 0x10 */ s32 unk_10;
-    /* 0x14 */ s32 unk_14;
-    /* 0x18 */ s32 unk_18;
-    /* 0x1C */ s32 unk_1C;
-};
 struct S1_unk_D_843C3508_0A4 {
     /* 0x00 */ f32 unk_00;
     /* 0x04 */ f32 unk_04;
     /* 0x08 */ f32 unk_08;
     /* 0x0C */ S1_Vec3f unk_0C;
     /* 0x18 */ S1_Vec3f unk_18;
-};
-struct S1_unk_D_84389CE0 {
-    /* 0x00 */ Color_RGBA8 unk_00;
-    /* 0x04 */ u8 unk_04;
 };
 struct S1_unk_D_843C3508 {
     /* 0x000 */ s16 unk_000;
@@ -64,6 +39,8 @@ struct S1_unk_D_843C3508 {
 };
 extern S1_unk_D_84389CE0 sSixSlotTrailDefaultColor;
 extern s16 sSixSlotTrailFrameCount, sSixSlotTrailEndingFlag;
+
+/* Resets all 6 SixSlotTrail ribbon slots (Ice Beam, Hyper Beam) and clears global wind-down counters. */
 void BattleAnim_SixSlotTrail_ResetPool(void) {
     s32 i;
     s32 j;
@@ -97,6 +74,7 @@ void BattleAnim_SixSlotTrail_ResetPool(void) {
     }
 }
 
+/* Activates one free SixSlotTrail ribbon slot with dual textures, combiner modes, colors, spread, and 20 delayed nodes. */
 void BattleAnim_SixSlotTrail_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u8 arg7, u8 arg8, u8 arg9,
                    u8 argA, u8 argB, u8 argC, u8 argD, u8 argE, u8 argF, f32 arg10, f32 arg11, f32 arg12, s16 arg13,
                    s32 arg14, s32 arg15, s16 arg16, s16 arg17, s16 arg18, s16 arg19, s16 arg1A, s16 arg1B, s16 arg1C,
@@ -166,7 +144,7 @@ void BattleAnim_SixSlotTrail_Spawn(s16 arg0, f32 arg1, f32 arg2, f32 arg3, f32 a
     }
 }
 
-
+/* Computes a signed camera-facing perpendicular ribbon edge offset using the cross product of trail velocity and view vector. */
 void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffse(s32 arg0, f32* arg1, f32* arg2, f32* arg3, f32 arg4, UNUSED f32 arg5, UNUSED f32 arg6,
                    UNUSED f32 arg7) {
     UNUSED s32 pad[36];
@@ -207,6 +185,8 @@ void BattleAnim_SixSlotTrail_ComputeCameraRelativeOffse(s32 arg0, f32* arg1, f32
             break;
     }
 }
+
+/* Computes an X-axis-rotated ribbon edge offset vector from spin angle arg0 and radius arg3. */
 void BattleAnim_SixSlotTrail_ComputeRotatedOffset(f32 arg0, f32* arg1, f32* arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6) {
     UNUSED Mtx sp70;
     Mtx sp30;
@@ -225,11 +205,13 @@ extern f32 __sinf(f32);
 // second Ice Beam seed; this is ordinary retail state, not a fixture override.
 static uint32_t sRetailTrailPhaseWord;
 static uint32_t sRetailTrailPhaseOrigin;
+
 void BattleAnim_RecordRetailTrailPhase(uint32_t word, uint32_t origin) {
     sRetailTrailPhaseWord = word;
     sRetailTrailPhaseOrigin = origin;
 }
 
+/* Advances one SixSlotTrail slot, jittering unreleased nodes at the attacker anchor and moving released nodes along their velocity. */
 void BattleAnim_SixSlotTrail_UpdateSlot(S1_unk_D_843C3508* trail) {
     S1_unk_D_843C3508_0A4* node;
     s32 phase = (s32)sRetailTrailPhaseWord;
@@ -293,6 +275,7 @@ void BattleAnim_SixSlotTrail_UpdateSlot(S1_unk_D_843C3508* trail) {
     }
 }
 
+/* Ticks all 6 SixSlotTrail slots, handles end-signal alpha fade over 20 frames, and returns -1 when complete. */
 s32 BattleAnim_SixSlotTrail_UpdateAll(void) {
     f32 fade_fraction;
     s32 i;
@@ -342,6 +325,7 @@ s32 BattleAnim_SixSlotTrail_UpdateAll(void) {
     return -1;
 }
 
+/* Emits 19 two-triangle quad segments from the 40-vertex strip buffer of one SixSlotTrail slot. */
 Gfx *BattleAnim_SixSlotTrail_DrawSegments(Gfx *arg0, Func84169214State *arg1) {
     s32 i;
     Vtx *temp_v0 = arg1->vertices;
@@ -353,6 +337,7 @@ Gfx *BattleAnim_SixSlotTrail_DrawSegments(Gfx *arg0, Func84169214State *arg1) {
     return arg0;
 }
 
+/* Loads both 4-bit I scrolling textures and tile sizes for one SixSlotTrail ribbon. */
 Gfx* BattleAnim_SixSlotTrail_LoadTextures(Gfx* arg0, S1_unk_D_843C3508* arg1) {
     S1_unk_D_843C2C00_064* ptr;
     UNUSED s32 pad[2];
@@ -452,4 +437,3 @@ Gfx *BattleAnim_SixSlotTrail_DrawAll(Gfx *arg0) {
 
     return arg0;
 }
-

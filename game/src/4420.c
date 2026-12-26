@@ -26,6 +26,8 @@ u16 Jpeg_ReadBigEndianU16(const u8 *arg0) {
     return (u16)((arg0[0] << 8) | arg0[1]);
 }
 
+/* Scans a JPEG stream for its DQT, DHT, SOF0 and SOS segments and stores pointers to them in arg0,
+ * noting restart markers (0xD0-0xD7). Then reads the image size and chroma subsampling mode from SOF0. */
 void Jpeg_ParseStreamMarkers(S1_JpegMarkerState4420 *arg0, u8 *arg1) {
     s32 temp_v0_2;
     s32 var_s2;
@@ -82,6 +84,8 @@ void Jpeg_ParseStreamMarkers(S1_JpegMarkerState4420 *arg0, u8 *arg1) {
 }
 
 
+/* Fills the RSP task for the JPEG decoding microcode with arg1 as its 0x20-byte data block
+ * and creates the task's completion message queue. */
 void Jpeg_InitializeDspTask(S1_UnkStruct80001380 *arg0, void *arg1) {
     arg0->task.t.type = 4;
     arg0->task.t.flags = 0;
@@ -162,6 +166,8 @@ struct S1_JpegHuffmanTable {
       u8* symbols;
 };
 
+/* Fills the JPEG decoder input `arg0` from parsed markers `arg2` (scan data start, chroma subsampling mode, restart-marker flag) and the four Huffman
+ * tables `arg1` (DC/AC luma at 0/2, DC/AC chroma at 1/3). Called by Jpeg_DecodeImage. Stadium 1 twin: Jpeg_BuildDspInput. */
 // PORT: typed (were N64 offsets and 32-bit pointers), as Stadion's Jpeg_BuildDspInput: the four tables are elements
 // 0, 2, 1 and 3 (the N64's +0, +0xA8, +0x54, +0xFC)
 void Jpeg_BuildDspInput(u8 *arg0v, u8 *arg1v, u8 *arg2v) {
@@ -278,6 +284,9 @@ void Dma_ReadChunks(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     }
 }
 
+/* Transfers `arg2` 0x80-byte flash pages between RAM `arg0` and flash page `arg1`, one Storage_QueueFlashTransfer request per page.
+ * `arg3` 0 reads (osFlashReadArray); 1 fills the flash buffer and programs each page with osFlashWriteArray, returning -1 when programming fails.
+ * Returns 0 on success. Used by the save bank load and flush in //@src/517E0.c. Stadium 1 twin: Flash_ProgramPages. */
 // PORT: Storage_QueueFlashTransfer is declared in port_types.h
 s32 Flash_TransferPages(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) { // PORT: arg0 is the buffer (was s32)
     OSMesg message;
@@ -294,8 +303,13 @@ s32 Flash_TransferPages(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) { // PORT: arg0 
     return 0;
 }
 
+/* Erases 16 KiB flash sector arg0: osFlashSectorErase takes a page number and a sector is 128 pages of 128 bytes,
+ * so arg0 << 7 is the sector's first page. Returns the libultra result (-1 on failure).
+ * Called by Save_FlushBank (//@src/517E0.c, two loops that retry while the result is -1). */
 s32 Flash_EraseSector(s32 arg0) { return osFlashSectorErase(arg0 << 7); }
 
+/* Copies the ROM range [arg1, arg2) to RAM at arg0 in 0x1000-byte Dma_QueueRomRead requests on device
+ * arg3, waiting for each one to complete. */
 // PORT: Dma_QueueRomRead is declared in port_types.h
 void Dma_ReadRomChunks(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3) {
     s32 remaining = arg2 - arg1;
@@ -324,6 +338,10 @@ void Dma_CopyChunks(u8 *arg0, u8 *arg1, u8 *arg2) {
     }
 }
 
+/*
+ * Returns the outputSize field of the PRESJPEG header at arg0 plus 0x100.
+ * Called by Jpeg_LoadDecodedImage (same file).
+ */
 s32 func_800040C4(u8 *arg0) {
     return ((PresJpegHeader *)arg0)->outputSize + 0x100;
 }
@@ -372,6 +390,8 @@ u8 *Jpeg_LoadDecodedImage(void *pool, void *src, PresJpegHeader *file, s32 side)
     return buffer;
 }
 
+/* Decompresses the PERS-SZP (Yay0) file at arg2 into a new buffer from main_pool_alloc on side arg3,
+ * or from sub-pool arg0 when it is nonzero, then frees the compressed copy arg1. Returns the buffer. */
 u8 *Yay0_LoadDecompressedAsset(void *arg0, u8 *arg1, u8 *arg2, s32 arg3) { // PORT: arg0 is a sub-pool state (was s32)
     u8 *result;
     if (arg0 == NULL) {
@@ -386,6 +406,8 @@ u8 *Yay0_LoadDecompressedAsset(void *arg0, u8 *arg1, u8 *arg2, s32 arg3) { // PO
     return result;
 }
 
+/* Allocates arg4 bytes (main pool side arg5, or sub-pool arg0 when nonzero) and DMAs the ROM range
+ * [arg1, arg2) into it. Returns the buffer, or NULL if the allocation failed. */
 u8 *Asset_CopyUncompressed(void *arg0, u8 *arg1, u8 *arg2, s32 arg3, s32 arg4, s32 arg5) { // PORT: arg0 was s32
     u8 *result;
     if (arg0 == NULL) {
@@ -399,6 +421,8 @@ u8 *Asset_CopyUncompressed(void *arg0, u8 *arg1, u8 *arg2, s32 arg3, s32 arg4, s
     return result;
 }
 
+/* Loads the ROM range [arg0, arg1) into main pool memory. Reads its 0x18-byte header first, then
+ * decompresses a PERS-SZP file, decodes a PRESJPEG file, or copies anything else unchanged. */
 u8 *Asset_LoadCompressed(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     u8 *header;
     u8 *data;
@@ -434,6 +458,9 @@ u8 *Asset_LoadCompressed(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     return result;
 }
 
+/* Sub-pool version of Asset_LoadCompressed: loads the ROM range [arg1, arg2) into sub-pool arg0,
+ * decompressing PERS-SZP files and decoding PRESJPEG files.
+ * Unreachable in US: only reachable when func_80004A40 receives a non-NULL sub-pool via func_80004B78 -> func_8004DE3C -> unreferenced func_87C03370. */
 u8 *Asset_LoadCompressedToPool(void *arg0, u8 *arg1, u8 *arg2) { // PORT: arg0 is a sub-pool state (was s32)
     u8 *header;
     u8 *data;
@@ -464,6 +491,8 @@ u8 *Asset_LoadCompressedToPool(void *arg0, u8 *arg1, u8 *arg2) { // PORT: arg0 i
     return result;
 }
 
+/* Main pool free callback for blocks tagged 0x82000000 | segment id: clears that segment's
+ * memory map entry if it still points at the freed block. */
 // PORT: Memmap_GetSegmentBaseVaddr is declared in memmap.h
 // PORT: Memmap_ClearSegmentMemmap is declared in memmap.h
 void Memmap_ClearSegmentOnBlockFree(void *base_addr, intptr_t addr) { // PORT: the pool block's arg (was u32)
@@ -488,6 +517,8 @@ u8 *Asset_LoadToSegment(s32 id, u8 *rom_start, u8 *rom_end, s32 arg3) {
     return vaddr;
 }
 
+/* Main pool free callback for blocks tagged 0x81000000 | fragment id: clears that fragment's
+ * memory map entry if it still points at the freed block. */
 void Fragment_FreeCallback(void *base_addr, intptr_t addr) { // PORT: base_addr is a host pointer (was u32)
     u32 sp1C;
 
@@ -515,6 +546,8 @@ static void Port_RegisterArchiveBlob(void *image) {
     }
 }
 
+/* Tags the loaded fragment arg1 with fragment id arg0 (and Fragment_FreeCallback), grows or shrinks
+ * its main pool block to the fragment's sizeInRam, and relocates it. */
 void Fragment_Register(s32 arg0, u8 *arg1) {
     UNUSED s32 pad;
     s32 allocationSize;
@@ -534,6 +567,10 @@ void Fragment_Register(s32 arg0, u8 *arg1) {
     Port_RegisterArchiveBlob(arg1); // PORT
     main_pool_realloc(arg1, ((struct Fragment *)arg1)->sizeInRam);
 }
+
+/* Relocates fragment arg2 with id arg1 inside sub-pool arg0, then sets the pool's used size to
+ * end just past the fragment's sizeInRam.
+ * Unreachable in US: only reachable when func_80004A40 receives a non-NULL sub-pool via func_80004B78 -> func_8004DE3C -> unreferenced func_87C03370. */
 void Fragment_RelocateAndCommit(S1_MainPoolState* arg0, u32 arg1, S1_Fragment* arg2) {
     Memmap_NormalizeFragmentHeader((struct Fragment *)arg2); // PORT: the header words are big-endian
     arg1 = Port_FragmentSlotOf(arg2, arg1); // PORT
@@ -684,6 +721,8 @@ void *BinArchive_Open(void *romStartArg, void *romEndArg, s32 arg2, s32 arg3) { 
     return ret;
 }
 
+/* Frees BinArchive `arg0` from the main pool with main_pool_try_free (the argument register is passed through unchanged; the C prototype omits it).
+ * ResourceManager_LoadBootText frees the text archive with it after caching two files. Stadium 1 twin: BinArchive_Free. */
 // PORT: the decomp writes these wrappers without parameters; they pass a0..a2 through
 void BinArchive_Free(void *archive) {
     main_pool_try_free(archive);
@@ -691,6 +730,8 @@ void BinArchive_Free(void *archive) {
 
 struct S1_BinArchive;
 struct S1_BinArchiveFile4420;
+/* Loads and decompresses file `arg2` of archive `arg1` from ROM (archive romStart + file offset, file size) into the main pool (`arg0` NULL,
+ * Asset_LoadCompressed) or sub-pool `arg0` (Asset_LoadCompressedToPool). Returns the loaded data. Stadium 1 twin: BinArchive_LoadFileFromRom. */
 // PORT: Asset_LoadCompressedToPool is declared in 4420.h
 u8 *BinArchive_LoadFileFromRom(S1_MainPoolState *arg0, struct S1_BinArchive *arg1, struct S1_BinArchiveFile4420 *arg2) {
     UNUSED s32 pad;
@@ -742,10 +783,17 @@ s32 file_number;
     return result;
 }
 
+/* Returns file arg1 of BinArchive arg0, loading it into the main pool if it is not cached
+ * (func_80004A40 with no sub-pool). */
 void *BinArchive_GetFile(void *arg0, s32 arg1) { // PORT: arg0 is the archive (was s32)
     return func_80004A40(NULL, (S1_BinArchive *)arg0, arg1);
 }
 
+/*
+ * Calls func_80004A40 with no arguments (the callee takes two; the mismatch is in the original code).
+ * Called by ResourceManager_LoadTextureFile (//@src/4CC20.c).
+ * Unreachable in US: only called by func_8004DE3C (//@src/4CC20.c), whose only caller func_87C03370 has no callers.
+ */
 void *func_80004B78(void *poolState, void *archive, s32 file_number) {
     return func_80004A40(poolState, archive, file_number);
 }

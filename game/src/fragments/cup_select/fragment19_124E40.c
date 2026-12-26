@@ -11,8 +11,10 @@
 #include "geo.h"
 
 
+/* Adds two Vec2s screen-space vectors component-wise (arg0 = arg1 + arg2). */
 void CupSelect_AddVec2s(Vec2s *arg0, Vec2s *arg1, Vec2s *arg2) { arg0->x = arg1->x + arg2->x; arg0->y = arg1->y + arg2->y; }
 
+/* Computes a 45-frame periodic 0..255 trapezoidal highlight intensity waveform from frame counter arg0. */
 s32 CupSelect_ComputeHighlightPulse(u32 arg0) {
     s32 value = arg0 % 45;
     s32 result;
@@ -31,6 +33,7 @@ s32 CupSelect_ComputeHighlightPulse(u32 arg0) {
 
 extern f32 (*D_8160BD18)(f32);
 extern f32 (*D_8160BD1C)(f32);
+/* Advances one division banner's cosine-eased slide animation (state 1: slide-in, 3: cancel slide-out, 4: confirm split-exit). */
 void CupSelect_UpdateBannerSlide(CupSelectBanner *arg0) {
     s32 pad; // FAKE
     f32 ratio;
@@ -99,6 +102,7 @@ void CupSelect_UpdateBannerSlide(CupSelectBanner *arg0) {
 extern Vec3f *Vec3f_SetComponentsDuplicate(Vec3f *arg0, f32 x, f32 y, f32 z); // PORT: as defined in src/36300.c
 
 
+/* Geo node callback for each division banner's circular plate model; updates slide, locked/unlocked alpha, transform, and scale. */
 s32 CupSelect_BannerPlateNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     u8 padding[0xC]; /* FAKE: only claims stack so the frame is 0x50; without it the frame is 0x48 and the score is 27 */
     s32 index;
@@ -117,14 +121,15 @@ s32 CupSelect_BannerPlateNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1)
         CupSelect_UpdateBannerSlide(record);
         if (record->state != 0) {
             /* Index-dependent alpha written to arg1->materialAlpha (+0x1D). */
-            if (index < gCupSelectBanners.count) {
+            if (index < gCupSelectBanners.unlockedCount) {
                 arg1->materialAlpha = 0xFF;
             } else {
                 arg1->materialAlpha = 0x80;
             }
             /* CupSelect_AddVec2s sums two Vec2s near the end of the record. */
-            CupSelect_AddVec2s(&result, &record->offset, &record->pos);
+            CupSelect_AddVec2s(&result, &record->offset, &record->basePos);
             /* Screen position: 320/240 is the screen centre, -579 the fixed depth. */
+            /* Screen position: (320, 240) is screen center; z = -579 maps 1 unit to 1 px at 45 deg FOV. */
             Vec3f_SetComponentsDuplicate( (void *)&arg1->unk_024,
                                          (f32)result.x - 320.0f,
                                          240.0f - (f32)result.y,
@@ -143,7 +148,6 @@ s32 CupSelect_BannerPlateNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1)
     }
     return 0;
 }
-/* mkdraft:CupSelect_BannerPlateNodeCallback end */
 
 /* mkdraft:CupSelect_BannerLabelNodeCallback begin */
 extern Vec3f *Vec3f_SetComponentsDuplicate(Vec3f *arg0, f32 x, f32 y, f32 z); // PORT: as defined in src/36300.c
@@ -151,6 +155,7 @@ extern Vec3f *Vec3f_SetComponentsDuplicate(Vec3f *arg0, f32 x, f32 y, f32 z); //
 // fragment19_124E40.c:30; Vec3f_SetComponentsDuplicate returns its first argument.
 
 
+/* Geo node callback for each division banner's text label model; increments pulse timer on index 0 and mirrors plate transform/alpha. */
 s32 CupSelect_BannerLabelNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     s32 selected_index = (s32)(intptr_t)arg1->unk_000.unk_14;
     s32 current_index;
@@ -165,12 +170,12 @@ s32 CupSelect_BannerLabelNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1)
             (*counter) += 1;
         }
         if (entry->state != 0) {
-            if (selected_index < gCupSelectBanners.count) {
+            if (selected_index < gCupSelectBanners.unlockedCount) {
                 arg1->materialAlpha = 0xFF;
             } else {
                 arg1->materialAlpha = 0x80;
             }
-            CupSelect_AddVec2s(&position, &entry->offset, &entry->pos);
+            CupSelect_AddVec2s(&position, &entry->offset, &entry->basePos);
             Vec3f_SetComponentsDuplicate((void *)&arg1->unk_024, (f32)position.x - 320.0f, 240.0f - (f32)position.y, -579.0f);
             arg1->unk_01E.z = entry->rotZ;
             current_index = CupSelect_GetDivisionCursor();
@@ -184,14 +189,14 @@ s32 CupSelect_BannerLabelNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1)
     }
     return 0;
 }
-/* mkdraft:CupSelect_BannerLabelNodeCallback end */
 
 extern Vec3f *Vec3f_SetComponentsDuplicate(Vec3f *arg0, f32 x, f32 y, f32 z); // PORT: as defined in src/36300.c
 extern Vec2s sBannerCursorOffset;
 extern Vec2s sSelectedBannerPos;
 extern void CupSelect_AddVec2s(Vec2s *arg0, Vec2s *arg1, Vec2s *arg2);
+/* Geo node callback for the active division's pulsing glow halo; tracks sSelectedBannerPos at 1.1x scale. */
 s32 CupSelect_BannerCursorNodeCallback(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
-    u8 padding[0x14];
+    u8 padding[0x14]; // FAKE: reserves stack frame size
     Vec2s sp20;
     s32 temp_v0;
 
@@ -213,6 +218,7 @@ extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s
 #define gDPEnv2(pkt, r, g, b, a) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = _SHIFTL(G_SETENVCOLOR, 24, 8); _g->words.w1 = (unsigned int)(_SHIFTL(g, 16, 8) | _SHIFTL(b, 8, 8) | _SHIFTL(r, 24, 8) | _SHIFTL(a, 0, 8)); }
 
 
+/* Draws a TextureRenderHeader banner plate or label sprite as horizontal TMEM-sized vertex strips using sBannerSpriteSetupDlist. */
 void CupSelect_DrawBannerSprite(s32 x, s32 y, void *texture, u8 *colorTop, u8 *colorBottom, s32 alpha) {
     s32 width;
     Vtx *vertices;
@@ -260,7 +266,6 @@ void CupSelect_DrawBannerSprite(s32 x, s32 y, void *texture, u8 *colorTop, u8 *c
     }
 }
 
-/* mkdraft:CupSelect_DrawBannerPlateCallback begin */
 extern u8 sPokeCupBannerPlateColors[];
 extern u8 sPokeCupHighlightColors[];
 extern u8 sChallengeCupBannerPlateColors[];
@@ -270,12 +275,12 @@ extern u16 sBannerPulseFrame;
 extern s32 CupSelect_GetDivisionCursor(void);
 extern s32 CupSelect_ComputeHighlightPulse(u32);
 extern void CupSelect_DrawBannerSprite(s32, s32, void *, u8 *, u8 *, s32);
-extern void func_8003CD84(void);
 
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GeoRender_ApplyMaterialState(void);
 
 
+/* Geo display-list callback drawing a division banner's circular plate (0x49, 2) with cup-themed palette and highlight pulse. */
 s32 CupSelect_DrawBannerPlateCallback(s32 arg0, s32 arg1) {
     s32 palette_index;
     s32 blend;
@@ -315,9 +320,7 @@ s32 CupSelect_DrawBannerPlateCallback(s32 arg0, s32 arg1) {
     }
     return 0;
 }
-/* mkdraft:CupSelect_DrawBannerPlateCallback end */
 
-/* mkdraft:CupSelect_DrawBannerLabelCallback begin */
 extern u8 sPokeCupBannerLabelColor[];
 extern u8 sChallengeCupBannerLabelColor[];
 extern u8 sPokeCupHighlightColors[];
@@ -327,6 +330,7 @@ extern s32 CupSelect_GetDivisionCursor(void);
 extern s32 CupSelect_ComputeHighlightPulse(u32);
 extern void CupSelect_DrawBannerSprite(s32, s32, void *, u8 *, u8 *, s32);
 
+/* Geo display-list callback drawing a division banner's ball-class label texture 7px below plate center. */
 s32 CupSelect_DrawBannerLabelCallback(s32 arg0, s32 arg1) {
     s32 sp4C;
     // FAKE: never read or written; occupies the two 4-byte slots that move sp4C from 0x44 to 0x4C and grow the frame to 0x50. Score without both: 42.
@@ -355,7 +359,7 @@ s32 CupSelect_DrawBannerLabelCallback(s32 arg0, s32 arg1) {
             env = sChallengeCupHighlightColors;
         }
         max = 255;
-        coords = gCupSelectBanners.banners[sp4C].texture;
+        coords = gCupSelectBanners.banners[sp4C].labelTexture;
         sp2C[0] = prim[0] + (env[0] - prim[0]) * weight / max;
         sp2C[1] = prim[1] + (env[1] - prim[1]) * weight / max;
         sp2C[2] = prim[2] + (env[2] - prim[2]) * weight / max;
@@ -368,7 +372,6 @@ s32 CupSelect_DrawBannerLabelCallback(s32 arg0, s32 arg1) {
     }
     return 0;
 }
-/* mkdraft:CupSelect_DrawBannerLabelCallback end */
 
 /* mkdraft:CupSelect_DrawCursorGlowSprite begin */
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
@@ -378,8 +381,8 @@ extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s
 //@src/4CC20.c
 
 
-// The retail words carry alpha in the low byte and pack the colour bytes as g, b, r;
-// PR/gbi.h's gDPSetPrimColor and gDPSetEnvColor use r, g, b, a instead.
+// Packs standard RGBA8888 (R<<24 | G<<16 | B<<8 | A) while evaluating g, b, r, a
+// in the exact order that matches IDO instruction scheduling.
 #define gDPSetPrimColor2(pkt, m, l, r, g, b, a) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = (_SHIFTL(G_SETPRIMCOLOR, 24, 8) | _SHIFTL(m, 8, 8) | _SHIFTL(l, 0, 8)); _g->words.w1 = (_SHIFTL(g, 16, 8) | _SHIFTL(b, 8, 8) | _SHIFTL(r, 24, 8) | _SHIFTL(a, 0, 8)); }
 #define gDPSetEnvColor2(pkt, r, g, b, a) { Gfx *_g = (Gfx *)(pkt); _g->words.w0 = _SHIFTL(G_SETENVCOLOR, 24, 8); _g->words.w1 = (unsigned int)(_SHIFTL(g, 16, 8) | _SHIFTL(b, 8, 8) | _SHIFTL(r, 24, 8) | _SHIFTL(a, 0, 8)); }
 
@@ -392,6 +395,7 @@ extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s
 // CupSelect_DrawCursorGlowSprite; the texture header is reached through casts rather than through a
 // typed local copy, because an extra local shifts the frame from 0xC8 to 0xCC bytes.
 
+/* Draws the cursor highlight glow texture as horizontal TMEM-sized vertex strips using sCursorGlowSetupDlist. */
 void CupSelect_DrawCursorGlowSprite(s32 x, s32 y, void *texture, void *colorTop, void *colorBottom, s32 alpha) {
     s32 width;
     Vtx *vertices;
@@ -440,8 +444,8 @@ void CupSelect_DrawCursorGlowSprite(s32 x, s32 y, void *texture, void *colorTop,
         }
     }
 }
-/* mkdraft:CupSelect_DrawCursorGlowSprite end */
 
+/* Geo display-list callback drawing the pulsing cursor glow halo (0x49, 0) around the active division banner. */
 s32 CupSelect_DrawBannerCursorCallback(s32 arg0, s32 arg1) {
     u8 *var_a3;
     s32 temp_v1;
@@ -483,6 +487,7 @@ F19BannerState gCupSelectBanners;
 // The cursor ball model (geo layout sBannerCursorGeoLayout, callback CupSelect_BannerCursorNodeCallback).
 static S1_unk_D_86002F58_004_000 sCursorBall;
 
+/* Initializes the four 3D ball-class division banners and shared cursor glow model on Cup Select entry. */
 void CupSelect_InitBanners(void) {
     u8 *pool;
     void *sp4C;
@@ -507,20 +512,20 @@ void CupSelect_InitBanners(void) {
         f1 = CupSelect_BannerPlateNodeCallback;
         f2 = CupSelect_BannerLabelNodeCallback;
         rec = &gCupSelectBanners.banners[i];
-        ModelRenderer_AttachDisplayObject(&rec->obj);
-        GeoNode_SetCallback((S1_GraphNode *)&rec->obj, f1, (void *)(intptr_t)i);
-        Model_InitDisplayObject((u8 *)&rec->obj, 0, -1, sp4C);
-        ModelRenderer_AttachDisplayObject(&rec->obj2);
-        GeoNode_SetCallback((S1_GraphNode *)&rec->obj2, f2, (void *)(intptr_t)i);
-        Model_InitDisplayObject((u8 *)&rec->obj2, 0, -1, sp48);
-        rec->texture = ResourceManager_GetTexture(bb[0], bb[1]);
+        ModelRenderer_AttachDisplayObject(&rec->plateObj);
+        GeoNode_SetCallback((S1_GraphNode *)&rec->plateObj, f1, (void *)(intptr_t)i);
+        Model_InitDisplayObject((u8 *)&rec->plateObj, 0, -1, sp4C);
+        ModelRenderer_AttachDisplayObject(&rec->labelObj);
+        GeoNode_SetCallback((S1_GraphNode *)&rec->labelObj, f2, (void *)(intptr_t)i);
+        Model_InitDisplayObject((u8 *)&rec->labelObj, 0, -1, sp48);
+        rec->labelTexture = ResourceManager_GetTexture(bb[0], bb[1]);
         rec->state = 0;
         rec->unk_2D8 = 0;
         rec->index = i;
         rec->offset.x = 0x280;
         rec->offset.y = -0x1E0;
-        rec->pos.x = sBannerBasePositions[i][0];
-        rec->pos.y = sBannerBasePositions[i][1];
+        rec->basePos.x = sBannerBasePositions[i][0];
+        rec->basePos.y = sBannerBasePositions[i][1];
         rec->slideFrom.x = 0x280;
         rec->slideFrom.y = -0x1E0;
         rec->slideTo.x = -0x280;
@@ -538,7 +543,10 @@ void CupSelect_InitBanners(void) {
     sBannerCursorTexture = ResourceManager_GetTexture(0x49, 0);
 }
 
+
+
 // Starts the banners' slide-in one after another (every sBannerSlideInStaggerFrames frames); state 2 once all are shown.
+/* Steps controller state 1: launches banner slide-ins every 4 frames (SFX 0xAF) until all four settle in state 2. */
 void CupSelect_StepBannersSlideIn(F19BannerState *arg0) {
     s32 shown;
     s32 i;
@@ -563,6 +571,7 @@ void CupSelect_StepBannersSlideIn(F19BannerState *arg0) {
     }
 }
 
+/* Steps controller state 3: launches reverse-order banner slide-outs every 4 frames (SFX 0xB1) until all hide. */
 // Starts the banners' slide-out from the last one back (every sBannerSlideOutStaggerFrames frames); state 0 once all are gone.
 void CupSelect_StepBannersSlideOut(F19BannerState *arg0) {
     s32 first;
@@ -589,6 +598,7 @@ void CupSelect_StepBannersSlideOut(F19BannerState *arg0) {
 }
 
 // Moves every shown banner to its place (state 4); the sound plays for banner 0.
+/* Steps controller state 4: triggers simultaneous alternating diagonal split-exit on all four banners (SFX 0xB2). */
 void CupSelect_StepBannersConfirmExit(F19BannerState *arg0) {
     s32 i;
     s32 done = 1;
@@ -613,6 +623,7 @@ void CupSelect_StepBannersConfirmExit(F19BannerState *arg0) {
     }
 }
 
+/* Per-frame dispatcher for the division banner controller state machine. */
 void CupSelect_UpdateBanners(void) {
     switch (gCupSelectBanners.state) {
     case 1:
@@ -629,6 +640,7 @@ void CupSelect_UpdateBanners(void) {
     }
 }
 
+/* Configures the division banner color style (1 = Poke Cup, 2 = Challenge Cup) and unlocked full-alpha count. */
 void CupSelect_ConfigureBanners(u16 arg0, s32 arg1) {
     s16 *flag;
     s16 *state;
@@ -642,33 +654,40 @@ void CupSelect_ConfigureBanners(u16 arg0, s32 arg1) {
         *state = 2;
         break;
     default:
+        // !bug: clears sBannerAnimState (*flag) instead of sBannerStyle (*state),
+        // leaving the previous cup palette active.
         *flag = 0;
         break;
     }
-    gCupSelectBanners.count = arg1;
+    gCupSelectBanners.unlockedCount = arg1;
 }
 
+/* Starts the staggered slide-in of all four ball-class division banners. */
 void CupSelect_StartBannersSlideIn(void) {
     gCupSelectBanners.state = 1;
     gCupSelectBanners.timer = -1;
 }
 
+/* Starts the reverse-order cancel slide-out of all four ball-class division banners. */
 void CupSelect_StartBannersSlideOut(void) {
     gCupSelectBanners.state = 3;
     gCupSelectBanners.timer = -1;
 }
 
+/* Starts the simultaneous diagonal split-exit of all four ball-class division banners upon confirmation. */
 void CupSelect_StartBannersConfirmExit(void) {
     gCupSelectBanners.state = 4;
     gCupSelectBanners.timer = -1;
 }
 
+/* Returns 1 if all four division banners are fully shown on screen (state 2). */
 s32 CupSelect_AreBannersShown(void) {
     s32 result = 0;
     if (gCupSelectBanners.state == 2) result = 1;
     return result;
 }
 
+/* Returns 1 if all four division banners are hidden/idle (state 0). */
 s32 CupSelect_AreBannersHidden(void) {
     s32 result = 0;
     if (gCupSelectBanners.state == 0) result = 1;

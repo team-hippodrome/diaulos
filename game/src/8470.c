@@ -113,6 +113,9 @@ void Gfx_SetDefaultGeometryState(void) {
 }
 
 extern s32 func_8000339C(void);
+/* Resets the current image, segment 0 and the segment table, then emits the
+ * default render and geometry state. Same as Stadium 1's
+ * StageLoader_ResetGraphicsState. */
 // PORT: Memmap_SetSegmentMap is declared in memmap.h
 // PORT: Memmap_SetSegments is declared in memmap.h
 void StageLoader_ResetGraphicsState(void) {
@@ -176,6 +179,8 @@ void StageLoader_BeginFrame(void) {
     }
 }
 
+/* Draws the background stage, then fills the stage's rectangle with its clear
+ * color. Same as Stadium 1's StageLoader_FillFrame. */
 void StageLoader_FillFrame(void) {
     typedef struct { s16 width, height; s16 left, right, top, bottom; } ClearFrameRect;
     BgStage_DrawFrame();
@@ -236,6 +241,8 @@ StageContextRecord *StageContext_Allocate(s8 resolution, s8 mode, s8 imageCount,
 }
 
 
+/* Returns the current stage context D_800D0554 (set by StageContext_Activate), 0 when none is active. Operation fully
+ * determined by the body. UiPanelNode_Draw and Audio_FadeOutAllForStage read its fields. */
 void *StageContext_GetCurrent(void) {
     return D_800D0554;
 }
@@ -263,6 +270,9 @@ void StageContext_SaveAndSwitch(void *arg0) {
 
 // PORT: Display_QueueFramebufferRequest is declared in port_types.h
 extern void Display_ClearFramebufferLine(u16);
+/* Makes `arg0` the current stage context, waits for the display, clears the
+ * framebuffer to its clear color and starts a new display list. Same as
+ * Stadium 1's StageContext_Activate. */
 void StageContext_Activate(void *arg0) { // PORT: the stage context (was s32)
     D_800D0554 = arg0;
     Audio_UpdateFrame();
@@ -273,6 +283,8 @@ void StageContext_Activate(void *arg0) { // PORT: the stage context (was s32)
     StageLoader_SwapDisplayListAndReset();
 }
 
+/* Draws one last cleared frame of the current stage context, waits two frames
+ * and clears the current context. Same as Stadium 1's StageContext_Deactivate. */
 void StageContext_Deactivate(void) {
     if (D_800D0554 != 0) {
         StageLoader_FillFrame();
@@ -296,8 +308,12 @@ void StageLoader_WaitForRetrace(void) {
     }
 }
 
+/* Emits the segment table into the current display list, like Stadium 1's
+ * StageLoader_UpdateSegments (that name is taken by a minigame fragment's copy). */
 void StageLoader_EmitSegments(void) { Memmap_SetSegments(&D_800D0510); } // PORT: Memmap_SetSegments (was func_80002178)
 
+/* Sends the frame's display list, waits for it and starts the next one.
+ * Returns the stage's display status. Same as Stadium 1's BgStage_AdvanceFrame. */
 s32 BgStage_AdvanceFrame(void) {
     StageLoader_BeginFrame();
     Audio_UpdateFrame();
@@ -308,6 +324,8 @@ s32 BgStage_AdvanceFrame(void) {
     return *(s8 *)((u8 *)D_800D0554 + 0x17);
 }
 
+/* Draws `frames` cleared frames of the current stage. Same as Stadium 1's
+ * StageLoader_RunFrames. */
 void StageLoader_RunFrames(s32 frames) {
     void *request;
     while (frames-- > 0) {
@@ -382,6 +400,16 @@ void *StageContext_GetCurrentImage(void) { // PORT: the image is a pointer (was 
     return result;
 }
 
+/*
+ * Returns the status field of the StageContextRecord at D_800D0554, or 0 when the pointer is NULL.
+ * PC port note (xcheck.c) says the game scales animations and timers by the retrace count through this function;
+ * the body here reads the StageContextRecord status field.
+ * Called by func_816092FC (//@src/fragments/menu_widget_library/fragment11_D9DE0.c), func_818006B4
+ * (//@src/fragments/menu_ui_support/fragment4_AE600.c), func_82403F10 (//@src/fragments/my_room/fragment13_EEC50.c),
+ * func_86006D64 (//@src/fragments/hitmontop_game/fragment47_24AE60.c), func_8600B100 and
+ * func_8600B328 (//@src/fragments/hitmontop_game/fragment47_2507E0.c), func_87C018C8
+ * (//@src/fragments/minigame_actor_framework/fragment48_257730.c) and func_87C03574 (//@src/fragments/minigame_actor_framework/fragment48_258D80.c).
+ */
 s32 func_80008970(void) { s32 value = 0; if (D_800D0554 != 0) { value = *(s8 *)((u8 *)D_800D0554 + 0x17); } return value; }
 
 s32 StageContext_IsHighResolution(void) { s32 value = 0; if (D_800D0554 != 0) { value = ((s8 *)((u8 *)D_800D0554))[0xC] == 1; } return value; }

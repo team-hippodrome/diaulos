@@ -52,5 +52,10 @@ void func_88701240(void);
 
 
 extern Fragment36NameEntry *D_88701E00;
+#ifdef VERSION_JP
+extern u16 D_jp_88701A70[][15]; /* Kana keyboard, 9 rows of 15 cells, EUC-JP codes. */
+extern u16 D_jp_88701B80[]; /* The 40 kana that can take a voiced sound mark. */
+extern u16 D_jp_88701BD0[]; /* The 10 kana that can take a semi-voiced sound mark. */
+#endif
 
 #endif // _FRAGMENT36_H_

@@ -3,6 +3,9 @@
 #include "290C0.h"
 
 
+/* Plays the sound of move `arg0` (1..251) used by species `arg1` with sound
+ * kind `arg2`, after letting the announcer comment on the move. Unown forms
+ * map to Unown. */
 void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
     u8 flag;
     u8 v;
@@ -70,7 +73,7 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
     D_80090A54 = 0;
     if (key != D_8009022C || D_80090B80 != 2) {
         AudioThread_QueueCmdS32(0x82010000 | ((key & 0xFF) << 8), 0);
-        AudioThread_QueueCmdF32(0x41010000, 0.585f);
+        AudioThread_QueueCmdF32(0x41010000, US_JP(0.585f, 0.65f));
         AudioThread_ScheduleProcessCmds();
         AudioThread_QueueCmdS32(0xF8000000, 0);
         AudioThread_QueueCmdS32(0xF8000000, 0);
@@ -245,7 +248,7 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
             sel = 0;
             break;
         case 5:
-            AudioThread_QueueCmdF32(0x41010000, 0.413595f);
+            AudioThread_QueueCmdF32(0x41010000, US_JP(0.413595f, 0.45955f));
             return;
         case 10:
             if ((arg0 - 1) != 0xB8) {
@@ -268,6 +271,8 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
     AudioThread_QueueCmdS8(((sel & 0xFF) << 8) | 0x06010000, (s8)v);
 }
 
+/* In audio mode 2, fades out sequence player 1 over 180 frames and forgets its
+ * sequence. */
 void Audio_FadeOutPlayer1Slow(void) {
     if (D_80090B80 == 2) {
         D_80090220 = 0;
@@ -276,6 +281,8 @@ void Audio_FadeOutPlayer1Slow(void) {
     }
 }
 
+/* In audio mode 2, fades out sequence player 1 over `arg0` frames and forgets
+ * its sequence. */
 void Audio_FadeOutPlayer1(s32 arg0) {
     if (D_80090B80 == 2) {
         D_80090220 = 0;
@@ -284,6 +291,9 @@ void Audio_FadeOutPlayer1(s32 arg0) {
     }
 }
 
+/* Writes 1 to IO port 5 of channel 0 on sequence player 1 (command 0x06010005). Its only caller, Audio_PlayMoveSound,
+ * sends it for the user-side sounds (arg2 1) of moves without their own case, after it has started that move's sound
+ * sequence (10 + (move - 1) / 10, sound font 1) on player 1. Seen at runtime during a Free Battle turn (hits.tsv). */
 void Audio_SetMoveSfxChannel0Port5(void) {
     AudioThread_QueueCmdS8(0x06010005, 1);
 }
@@ -299,11 +309,17 @@ u8 Audio_GetSpeciesMaskBit(u32 species) {
     return value;
 }
 
+/* Arms the move-sound fade timer: after arg0 audio updates, Audio_UpdateMoveSfxFadeOutTimer fades sequence player 1
+ * (where Audio_PlayMoveSound starts the move sound sequences) out over arg1 frames. D_80090224 = delay, D_80090228 = fade.
+ * Only Audio_PlayMoveSound calls it, with delays 0x14-0x5A and fade 0xB4 for moves whose user-side sound lingers. */
 void Audio_ScheduleMoveSfxFadeOut(s32 arg0, s32 arg1) {
     D_80090224 = arg0;
     D_80090228 = arg1;
 }
 
+/* Per-update countdown of the timer armed by Audio_ScheduleMoveSfxFadeOut: when D_80090224 drops below 0 it fades
+ * sequence player 1 out over D_80090228 frames (Audio_FadeOutPlayer1, command 0x83010000) and clears D_80090228. Called on
+ * every audio update by Audio_Update (src/226C0.c), which Audio_UpdateFrame runs each frame. */
 void Audio_UpdateMoveSfxFadeOutTimer(void) {
     if (D_80090224 >= 0) {
         D_80090224--;

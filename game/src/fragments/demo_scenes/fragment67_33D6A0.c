@@ -354,6 +354,7 @@ void func_82901A6C(void) {
     }
 }
 
+#ifndef VERSION_JP
 /* mkdraft:func_82901AE0 begin */
 // PORT: Text_GetString is declared in port_types.h
 extern s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...);
@@ -389,6 +390,7 @@ void func_82901AE0(void) {
     }
 }
 /* mkdraft:func_82901AE0 end */
+#endif
 
 extern void BgStage_DrawFrame(void);
 // PORT: GfxImage_FillRectangle is declared in 229E0.h
@@ -400,13 +402,17 @@ void func_82901BA8(void) {
     } else {
         GfxImage_FillRectangle(&D_800D0510, D_829188B0[3], D_829188B0[4], D_829188B0[1], D_829188B0[2], 1);
     }
+#ifndef VERSION_JP
     if ((func_800061EC() & 1) == 0) {
         GfxImage_FillRectangle(&D_800D0510, 0, 0x190, 0x280, 0x1C, 1);
     }
+#endif
     GeoRender_AdvanceFrameCounter();
     func_82901A6C();
     func_829016B0();
+#ifndef VERSION_JP
     func_82901AE0();
+#endif
     BgStage_AdvanceFrame();
 }
 
@@ -801,7 +807,9 @@ s32 func_82902808(s32 arg0, M2C_UNK arg1) {
     func_8004C4B0(0x16);
     ResourceManager_LoadTextureFile(0x158);
     func_82902920();
+#ifndef VERSION_JP
     Font_Init(0x10, 0);
+#endif
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
     func_8290277C();
     StageContext_Activate(sp24);

@@ -15,6 +15,8 @@ extern void GfxImage_SetRenderTarget(); // PORT: declaration kept from the port 
 // reports
 void *D_80126F40;
 
+/* Geo layout callback in the model preview layout D_80094C64: on call 0 (`arg0` == 0) stores node `arg1` in D_80126F40, which ModelPreview_BuildScene
+ * takes as the preview's model node right after process_geo_layout. Returns 0. Stadium 1 twin: PokeIcon_CapturePreviewGeoNode. */
 s32 ModelPreview_CaptureGeoNode(s32 arg0, void *arg1) { // PORT: arg1 is the node (was s32)
     if (!arg0) {
         D_80126F40 = arg1;
@@ -22,11 +24,15 @@ s32 ModelPreview_CaptureGeoNode(s32 arg0, void *arg1) { // PORT: arg1 is the nod
     return 0;
 }
 
+/* Clears selection record `arg0` (flags and value). Called by ModelPreview_Create. */
 void ModelPreview_ClearSelection(PreviewSelectionRecord *arg0) {
     arg0->flags = 0;
     arg0->value = 0;
 }
 
+/* Stores selection `arg2` in record `arg0` and marks it pending (flag 2). With `arg1` set, `arg2` is a Pokemon record: the species comes from
+ * func_80064728, flag 1 is set and Model_ComputeNicknameColorVariant writes its nickname hue to `arg4`. Otherwise `arg2` is a species id and `arg4` is 0.
+ * The species is written to `arg3`. Called by ModelPreview_SetSelection. */
 // arg2 is a party record when arg1 is set, else a species. PORT: intptr_t (was s32, which truncated the record).
 void ModelPreview_StoreSelection(PreviewSelectionRecord *arg0, s32 arg1, intptr_t arg2, s32 *arg3, s32 *arg4) {
     if (arg1 != 0) {
@@ -42,13 +48,18 @@ void ModelPreview_StoreSelection(PreviewSelectionRecord *arg0, s32 arg1, intptr_
     arg0->value = arg2;
 }
 
+/* Clears the pending flag (2) of selection record `arg0` once ModelPreview_RefreshSelection has applied the selection to the preview model. */
 void ModelPreview_ClearSelectionPending(PreviewSelectionRecord *arg0) {
     arg0->flags &= (u16)~2;
 }
 
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
-extern void *process_geo_layout(); // PORT: returns the root node
+extern void *process_geo_layout();
+
+/* Builds the preview's scene from geo layout D_80094C64 in its own pool and
+ * sets the camera viewport and a 30 degree perspective. */
+// PORT: returns the root node
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 // PORT: GeoCamera_SetViewport is declared in 229E0.h
 // PORT: GeoCamera_SetPerspective is declared in 229E0.h
@@ -90,8 +101,12 @@ ModelPreviewState *ModelPreview_Create(void *resource, s32 width, s32 height) {
     return state;
 }
 
+/* Sets preview `arg0`'s clearColor, the RGBA16 fill that ModelPreview_ClearImage writes with GfxImage_FillCurrent when no background callback is set.
+ * Returns 0 if `arg0` is NULL, otherwise 1. */
 s32 ModelPreview_SetClearColor(u8 *arg0, u16 arg1) { s32 result = 0; if (arg0 != NULL) { *(u16 *)(arg0 + 2) = arg1; result = 1; } return result; }
 
+/* Sets preview `arg0`'s background callback, which ModelPreview_ClearImage calls (then clearing only the depth buffer) instead of filling the image
+ * with clearColor. Returns 0 if `arg0` is NULL, otherwise 1. */
 s32 ModelPreview_SetBackgroundCallback(u8 *arg0, void *arg1) { s32 result = 0; if (arg0 != NULL) { ((ModelPreviewState *)arg0)->callback = arg1; result = 1; } return result; } // PORT: typed (was an s32 at +8)
 
 extern Vec3s D_800948DC;
@@ -157,6 +172,8 @@ s32 ModelPreview_SetSelection(u8 *root, s32 from_record, intptr_t value, s32 loa
     return result;
 }
 
+/* Shows the Pokemon in party record `arg1` (species, form and shiny DVs),
+ * loading its model. */
 void ModelPreview_SetPokemon(void* arg0, void* arg1) {
     ModelPreview_SetSelection(arg0, 1, (intptr_t)arg1, 1);
 }
@@ -167,6 +184,8 @@ s32 ModelPreview_SetSpecies(void *state, s32 species) {
     return ModelPreview_SetSelection(state, 0, species, 1);
 }
 
+/* Selects species `arg1` for preview `arg0` without requesting a model load (ModelPreview_SetSelection with from_record 0 and load 0);
+ * the Pokedex uses it when the species' model is already loaded in the preview's resource. */
 void ModelPreview_SelectSpeciesNoLoad(void* arg0, void* arg1) {
     ModelPreview_SetSelection(arg0, 0, (intptr_t)arg1, 0);
 }
@@ -183,6 +202,9 @@ s32 ModelPreview_TryCopySelection(ModelPreviewState *dest, ModelPreviewState *so
     return result;
 }
 
+/* Polls the preview's pending 3D model load (SceneLoader_PollModelLoad on its load context). Once the load has finished it applies the selection with
+ * ModelPreview_RefreshSelection and returns the first word of the loaded model; otherwise returns 0.
+ * The Pokedex and the debug model/icon screens poll it each frame. */
 // PORT: SceneLoader_PollModelLoad is declared in port_types.h
 s32 ModelPreview_PollModelLoad(u8 *arg0) {
     s32 result = 0;
@@ -256,6 +278,12 @@ void ModelPreview_ApplyEditControls(ModelPreviewState *state) {
     }
 }
 
+/*
+ * Reads buttonsHeld from D_80087200 and nudges arg1 (Vec3s) by 0x400 per held direction. arg0 == 0
+ * selects buttons 0x800 (+x), 0x400 (-x), 0x200 (+y) and 0x100 (-y); any other arg0 selects 8, 4, 2
+ * and 1 for the same four directions. Returns 1 if any of the four buttons was held, otherwise 0.
+ * Called by ModelPreview_Update (same file).
+ * pj64 (Dec 20 hunt on a382167): hit in scene "pokedex entry", called from ModelPreview_Update+0x44. */
 s32 func_8004335C(s32 arg0, u8 *arg1) {
     s32 var_a0;
     s32 var_a1;
@@ -294,6 +322,9 @@ s32 func_8004335C(s32 arg0, u8 *arg1) {
     return result;
 }
 
+/*
+ * Stub that ignores arg0 and returns 0. Called by ModelPreview_Update (same file).
+ * pj64 (Dec 20 hunt on a382167): hit in scene "pokedex entry", called from ModelPreview_Update+0x58. */
 s32 func_80043444(u8 *arg0) { return 0; }
 
 // Advance rotationY while damping rotationX back to zero.
@@ -318,6 +349,9 @@ void ModelPreview_UpdateAutoRotation(u8 *state) {
 }
 
 extern s32 func_8004335C();
+/* Per-frame update: applies the edit controls when enabled, handles stick
+ * rotation (flag 2) and resumes auto rotation (flag 4) 120 frames after the
+ * last input, then applies the preview scale to the model. */
 // PORT: Vec3f_SetComponentsDuplicate is declared in 229E0.h
 void ModelPreview_Update(u8 *arg0) { // PORT: arg0 is a ModelPreviewState (fields typed)
     s32 result;
@@ -352,6 +386,8 @@ void ModelPreview_Update(u8 *arg0) { // PORT: arg0 is a ModelPreviewState (field
 }
 
 extern void GfxImage_ClearDepthRectangle();
+/* Clears the preview image to its clear color, or draws the preview's
+ * background callback and clears only the depth buffer. */
 void ModelPreview_ClearImage(u8 *arg0) {
     void (*callback)();
     callback = ((ModelPreviewState *)arg0)->callback; // PORT: typed (was +8)
@@ -369,6 +405,8 @@ extern void ModelPreview_Update();
 extern void ModelPreview_ClearImage();
 extern void GeoRender_AdvanceFrameCounter();
 extern void Geo_RenderRootNode();
+/* Updates the preview, renders its scene into the preview image and returns
+ * the image's pixels. */
 u8 *ModelPreview_Render(u8 *arg0) { // PORT: returns the image's pixels (was s32); fields typed
     ModelPreview_Update(arg0);
     GfxImage_SetRenderTarget(&D_800D0510, ((ModelPreviewState *)arg0)->image);
@@ -378,9 +416,15 @@ u8 *ModelPreview_Render(u8 *arg0) { // PORT: returns the image's pixels (was s32
     return ((GfxImage *)((ModelPreviewState *)arg0)->image)->img_p;
 }
 
+/*
+ * Stores value in D_80094C60 when 0 <= value < 7; other values are ignored. No caller found in code or data statically.
+ */
 void func_800436CC(s32 value) { if (value >= 0 && value < 7) D_80094C60 = value; }
 
 
+/*
+ * Returns D_80094C60. No caller found in code or data statically.
+ */
 s32 func_800436E8(void) {
     return D_80094C60;
 }

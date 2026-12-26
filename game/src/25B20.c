@@ -77,7 +77,7 @@ void func_800251F8(s32 arg0) {
     switch (arg0) {
     case 0:
         AudioThread_QueueCmdS32(0x82040700U, 0);
-        AudioThread_QueueCmdF32(0x41040000, 0.63f);
+        AudioThread_QueueCmdF32(0x41040000, US_JP(0.63f, 0.7f));
         return;
     case 1:
         AudioThread_QueueCmdS32(0x83040000U, 0);
@@ -85,7 +85,7 @@ void func_800251F8(s32 arg0) {
     case 2:
         AudioThread_QueueCmdS32(0x83040000U, 0);
         AudioThread_QueueCmdS32(0x82040700U, 0);
-        AudioThread_QueueCmdF32(0x41040000, 0.63f);
+        AudioThread_QueueCmdF32(0x41040000, US_JP(0.63f, 0.7f));
         return;
     default:
         return;
@@ -339,6 +339,10 @@ void func_80025294(u32 arg0, s32 arg1, s32 arg2) {
     if (pan != -1) AudioThread_QueueCmdS8(0x03020000U | ((audio_state->unk_10 & 0xFF) << 8), (s8)pan);
     if (volume != -1) AudioThread_QueueCmdF32(0x02020000U | ((audio_state->unk_10 & 0xFF) << 8), volume / 127.0f);
 }
+/* Writes 1 to IO port 5 of the sequence player 2 channel that sound cue arg0 plays on (42 -> channel 0, 18/113-115
+ * -> 2, 62 -> 3, 65 -> 4, 78/92 -> 5), which stops that cue. The cue dispatchers pair it with the start of the same cue:
+ * audio_cue_dispatch.c starts cue 18 for event 100 and stops it with this for event 101; func_80025294 stops the
+ * looping cue 62 for cue 61 and stops channel 5 before restarting it (cues 78, 79, 92). Seen in Battle Now (hits.tsv). */
 void Audio_StopSfxChannelForCue(s32 arg0) {
     switch (arg0) {
     case 42:
@@ -445,6 +449,9 @@ void Audio_ApplyCommandPreset(s32 preset) {
     AudioThread_QueueCmdS8(0x06020300, (s8)fourth);
 }
 
+/* Stops the sounds that Audio_ApplyCommandPreset started for presets 1-8 on sequence player 2: writes 2 to channel 0
+ * port 0 and 1 to IO port 5 (the port that stops a channel's cue) of channels 1-3, and of channel 4 for preset 7. Other
+ * values do nothing. The demo scenes (fragment 67) call it with a scene record's preset; seen at boot (hits.tsv). */
 void Audio_StopCommandPreset(s32 arg0) {
     switch (arg0) {
     case 7:

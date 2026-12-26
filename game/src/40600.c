@@ -93,6 +93,9 @@ void geo_layout_cmd_2A(void) {
 }
 
 // 0x01: end of a layout: return from the last branch and link
+/* Geo layout command 0x01 (entry 1 of the command table D_80094BB4): ends a layout by unwinding to the frame of the
+ * last branch and link, restoring the saved node index (D_80126518), frame base (D_8012651E) and return address. At the end
+ * of the top-level layout the restored address is 0, which stops process_geo_layout. */
 void geo_layout_cmd_end(void) {
     sGeoStackIndex = sGeoReturnIndex;
     sGeoStackIndex--;
@@ -108,6 +111,9 @@ void geo_layout_cmd_jump(void) {
 }
 
 // 0x03: branch
+/* Geo layout command 0x03 (entry 3 of the command table D_80094BB4): pushes the address of the next command
+ * (current + 8) and jumps to the segmented address in the command's second word; geo_layout_cmd_return (0x04) pops it.
+ * Operation fully determined by the body. */
 void geo_layout_cmd_branch(void) {
     sGeoStack[sGeoStackIndex++] = (uintptr_t)(sGeoCmd + 8);
     GeoSetCmd(GL_DATA(4));
@@ -136,6 +142,9 @@ void geo_layout_cmd_close_node(void) {
     sGeoCmd += 4;
 }
 
+/* Adds a node created by a geo layout command to the current parent (or makes
+ * it the root) and records it in the node list. Same as Stadium 1's
+ * register_graph_node. */
 void register_graph_node(void *arg0) {
     if (arg0 != NULL) {
         sGeoNodeList[sGeoNodeIndex] = arg0;
@@ -154,7 +163,9 @@ void geo_layout_cmd_attach_node(void) {
     sGeoCmd += 8;
 }
 
-// 0x08: set the current node's callback. The function's N64 address is resolved by GeoNode_SetCallback.
+/* Geo layout command 0x08 (entry 8 of the command table D_80094BB4): sets the callback and callback data of the
+ * current node (D_80126498[D_80126518]) with GeoNode_SetCallback, then advances 12 bytes. Operation fully determined by
+ * the body. */
 void geo_layout_cmd_set_callback(void) {
     S1_GraphNode *node = sGeoNodeList[sGeoNodeIndex];
     if (node != NULL) {
@@ -166,6 +177,8 @@ void geo_layout_cmd_set_callback(void) {
     sGeoCmd += 0xC;
 }
 
+/* Geo layout command: creates a container node. Same as Stadium 1's
+ * geo_layout_cmd_create_container. */
 void geo_layout_cmd_create_container(void) {
     register_graph_node(GeoNode_CreateContainer(sGeoPool, NULL));
     sGeoCmd += 4;
@@ -176,6 +189,9 @@ void geo_layout_cmd_create_reference(void) {
     sGeoCmd += 8;
 }
 
+/* Geo layout command: creates a camera node from the command's viewport, field
+ * of view, look-at point, distance and angles. Same as Stadium 1's
+ * geo_layout_cmd_create_camera. */
 void geo_layout_cmd_create_camera(void) {
     S1_unk_D_86002F34_00C *node =
         GeoNode_CreateCamera(sGeoPool, NULL, (u16)GL_S16(4), (u16)GL_S16(6), GL_S16(8), GL_S16(0xA));
@@ -255,7 +271,7 @@ void geo_layout_cmd_create_ambient_light(void) {
     sGeoCmd += 4;
 }
 
-// 0x17: shadow context: three counts and the tables they size.
+// 0x17: model context: three counts and the tables they size.
 void geo_layout_cmd_17(void) {
     register_graph_node(GeoNode_CreateModelContext(sGeoPool, NULL, GL_S16(2), GL_DATA(8), GL_S16(4), GL_DATA(0xC), GL_S16(6),
                                 GL_DATA(0x10), GL_U8(1) & 1));

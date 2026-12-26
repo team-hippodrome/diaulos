@@ -101,7 +101,7 @@ s32 func_87E0023C(u8 *arg0) { // PORT: the session pointer (was s32)
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        if (((u8 *)arg0)[0x2182] & (1 << i)) {
+        if (((u8 *)arg0)[US_JP(0x2182, 0x201A)] & (1 << i)) {
             result = i;
             break;
         }
@@ -413,9 +413,9 @@ void func_87E00D54(void) {
     base = state;
     result = 0;
     for (i = 0; i < 4; i++) {
-        record = (unk_func_87E00D54_Record *)(base + i * 0x6C0);
+        record = (unk_func_87E00D54_Record *)(base + i * US_JP(0x6C0, 0x678));
         if (!record->unk_6B8_30 &&
-            (state[0x2182] & (1 << i)) != 0 &&
+            (state[US_JP(0x2182, 0x201A)] & (1 << i)) != 0 &&
             (buttons & (1 << i)) != 0) {
             result = 1;
         }
@@ -739,19 +739,19 @@ s32 func_87E016D8(void *arg0)
   u8 temp_v0;
   ;
   var_v1 = 0;
-  if ((*((u8 *) (((u8 *) arg0) + 0x2182))) & 1)
+  if ((*((u8 *) (((u8 *) arg0) + US_JP(0x2182, 0x201A)))) & 1)
   {
     var_v1 = 1;
   }
-  if ((*((u8 *) (((u8 *) arg0) + 0x2182))) & 2)
+  if ((*((u8 *) (((u8 *) arg0) + US_JP(0x2182, 0x201A)))) & 2)
   {
     var_v1 += 1;
   }
-  if ((*((u8 *) (((u8 *) arg0) + 0x2182))) & 4)
+  if ((*((u8 *) (((u8 *) arg0) + US_JP(0x2182, 0x201A)))) & 4)
   {
     var_v1 += 1;
   }
-  if ((*((u8 *) (((u8 *) arg0) + 0x2182))) & 8)
+  if ((*((u8 *) (((u8 *) arg0) + US_JP(0x2182, 0x201A)))) & 8)
   {
     var_v1 += 1;
   }

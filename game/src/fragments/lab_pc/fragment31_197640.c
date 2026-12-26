@@ -286,7 +286,7 @@ void func_8822497C(void) {
     u8 rows;
 
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_880008B0(0xB2, 0x9D, 0x156);
+    func_880008B0(US_JP(0xB2, 0xAA), 0x9D, 0x156);
     rows = MENU->scroll == 0 ? 10 : 11;
 
     // Four slot boxes on the left.
@@ -297,7 +297,7 @@ void func_8822497C(void) {
         } else {
             gDPSetFillColor(D_800D0510++, 0x39CF39CF);
         }
-        gDPFillRectangle(D_800D0510++, 185, y, 334, y + 0x19);
+        gDPFillRectangle(D_800D0510++, US_JP(185, 177), y, US_JP(334, 326), y + 0x19);
     }
 
     // List rows on the right, clipped to the list window.
@@ -327,7 +327,7 @@ void func_8822497C(void) {
                 gDPSetFillColor(D_800D0510++, 0x09A909A9);
             }
         }
-        gDPFillRectangle(D_800D0510++, 351, rowTop, 512, rowBottom);
+        gDPFillRectangle(D_800D0510++, US_JP(351, 343), rowTop, US_JP(512, 504), rowBottom);
         rowBottom++;
         if (rowBottom < 0x1A0) {
             gDPPipeSync(D_800D0510++);
@@ -336,7 +336,7 @@ void func_8822497C(void) {
             } else {
                 gDPSetFillColor(D_800D0510++, 0x7D3F7D3F);
             }
-            gDPFillRectangle(D_800D0510++, 351, rowBottom, 512, rowBottom);
+            gDPFillRectangle(D_800D0510++, US_JP(351, 343), rowBottom, US_JP(512, 504), rowBottom);
         }
     }
 
@@ -345,18 +345,18 @@ void func_8822497C(void) {
     Texture_LoadBlock(D_8800ECFC);
     Texture_LoadMultiBlock(D_8800ED04, 0x20, 1);
     Texture_LoadMultiBlock(D_8800ECC8, 0x100, 2);
-    func_88002EC0(0x15C, 0xA7, 0xA8, 0x10D, 3);
+    func_88002EC0(US_JP(0x15C, 0x154), 0xA7, 0xA8, 0x10D, 3);
     for (i = 0, y = 0xA7; i < 4; i++, y += 0x26) {
-        func_88002EC0(0xB6, y, 0x9C, 0x20, 3);
+        func_88002EC0(US_JP(0xB6, 0xAE), y, 0x9C, 0x20, 3);
     }
     for (i = 0, y = 0x141; i < 2; i++, y += 0x24) {
-        func_88002EC0(0xD8, y, 0x57, 0x1E, 2);
+        func_88002EC0(US_JP(0xD8, 0xD0), y, 0x57, 0x1E, 2);
     }
-    func_88002EC0(0x15F, 0xAA, 0xA2, 0x11, 2);
-    func_88002EC0(0x15F, 0x1A0, 0xA2, 0x11, 2);
+    func_88002EC0(US_JP(0x15F, 0x157), 0xAA, 0xA2, 0x11, 2);
+    func_88002EC0(US_JP(0x15F, 0x157), 0x1A0, 0xA2, 0x11, 2);
     // Scroll arrows: up unless at the top, down unless at the end.
-    func_88000C2C((MENU->top == 0 && MENU->scroll == 0) ? 0 : 1, 0x196, 0xAE, 0x1A8, 0xAE,
-                  (MENU->top == MENU->count - MENU->visible) ? 0 : 1, 0x1A8, 0x1A4, 0x1BC, 0x1A4);
+    func_88000C2C((MENU->top == 0 && MENU->scroll == 0) ? 0 : 1, US_JP(0x196, 0x18E), 0xAE, US_JP(0x1A8, 0x1A0), 0xAE,
+                  (MENU->top == MENU->count - MENU->visible) ? 0 : 1, US_JP(0x1A8, 0x1A0), 0x1A4, US_JP(0x1BC, 0x1B4), 0x1A4);
 
     Gfx_SetScissorRect(&D_800D0510, 0x15F, 0xBB, 0xA2, 0xE5);
     gDPPipeSync(D_800D0510++);
@@ -364,7 +364,7 @@ void func_8822497C(void) {
     TextureFont_Begin(0xEF, 0);
     TextureFont_SetSpacing(1);
     for (i = 0, y = 0xBF - MENU->scroll; i < rows; i++, y += 0x17) {
-        TextureFont_Printf(0x17E, y, 2, "%d", i + MENU->top + 1);
+        TextureFont_Printf(US_JP(0x17E, 0x176), y, 2, "%d", i + MENU->top + 1);
     }
     Font_ResetDrawState();
     func_880006BC(&D_88005FA0);
@@ -387,7 +387,7 @@ void func_8822497C(void) {
         } else {
             SET_COMBINE_DEFAULT();
         }
-        Font_DrawString(D_8800687C, 0x187, y, Move_GetName(entry), 1);
+        Font_DrawString(D_8800687C, US_JP(0x187, 0x17F), y, Move_GetName(entry), 1);
     }
     Gfx_SetScissorRect(&D_800D0510, 0, 0, 0x280, 0x1E0);
 
@@ -395,14 +395,14 @@ void func_8822497C(void) {
     gDPPipeSync(D_800D0510++);
     func_880006E0(&D_88005FA0);
     SET_COMBINE_DEFAULT();
-    Font_DrawString(D_8800687C, 0xB2, 0x87, Text_GetString(0x25, 0x35), 1);
+    Font_DrawString(D_8800687C, US_JP(0xB2, 0xAA), 0x87, Text_GetString(0x25, 0x35), 1);
     Font_SetActive(8, 1);
     for (i = 0, y = 0xAD; i < 4; i++, y += 0x26) {
         gDPPipeSync(D_800D0510++);
         if (*((u8 *)D_88234860 + i + 0x36) == 0) {
             func_880006E0(&D_88005FA0);
             SET_COMBINE_DEFAULT();
-            Font_DrawAlignedText(0x104, y, 1, Text_GetString(0x25, 0x38));
+            Font_DrawAlignedText(US_JP(0x104, 0xFC), y, 1, Text_GetString(0x25, 0x38));
         } else {
             entry = *((u8 *)D_88234860 + i + 0x36);
             func_880006E0(func_88000510(color, Move_GetType(entry)));
@@ -411,14 +411,14 @@ void func_8822497C(void) {
             } else {
                 SET_COMBINE_DEFAULT();
             }
-            Font_DrawAlignedText(0x104, y, 1, Move_GetName(entry));
+            Font_DrawAlignedText(US_JP(0x104, 0xFC), y, 1, Move_GetName(entry));
         }
     }
     gDPPipeSync(D_800D0510++);
     func_880006E0(&D_88005FA0);
     SET_COMBINE_DEFAULT();
     for (i = 0, y = 0x146; i < 2; i++, y += 0x24) {
-        Font_DrawAlignedText(0x103, y, 1, Text_GetString(0x25, i + 0x32));
+        Font_DrawAlignedText(US_JP(0x103, 0xFB), y, 1, Text_GetString(0x25, i + 0x32));
         if (func_8821B79C() == 0) {
             Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0x64);
         }
@@ -430,13 +430,13 @@ void func_8822497C(void) {
         s16 cursor = MENU->cursor;
 
         if (cursor >= 4) {
-            Ui_DrawGoldCorners(0xD3, cursor * 0x24 + 0xAC, 0x61, 0x28);
+            Ui_DrawGoldCorners(US_JP(0xD3, 0xCB), cursor * 0x24 + 0xAC, 0x61, 0x28);
         } else {
-            Ui_DrawGoldCorners(0xB1, cursor * 0x26 + 0xA2, 0xA6, 0x2A);
+            Ui_DrawGoldCorners(US_JP(0xB1, 0xA9), cursor * 0x26 + 0xA2, 0xA6, 0x2A);
         }
     } else {
-        Ui_DrawGoldCorners(0x15C, MENU->cursorY - 3, 0xA8, 0x1C);
-        Ui_DrawSelectionCorners(0xB1, MENU->cursor * 0x26 + 0xA2, 0xA6, 0x2A, 0x96, 0x96, 0x5A, 0);
+        Ui_DrawGoldCorners(US_JP(0x15C, 0x154), MENU->cursorY - 3, 0xA8, 0x1C);
+        Ui_DrawSelectionCorners(US_JP(0xB1, 0xA9), MENU->cursor * 0x26 + 0xA2, 0xA6, 0x2A, 0x96, 0x96, 0x5A, 0);
     }
 }
 
@@ -972,12 +972,12 @@ void func_88226918(s32 arg0) {
     }
 
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_880008B0(0xB2, 0xB3, 0xB1);
+    func_880008B0(US_JP(0xB2, 0xA4), 0xB3, 0xB1);
     gSPDisplayList(D_800D0510++, D_80094E38);
     func_88002BA0(0xFF, 0xFF, 0xFF);
     TextureFont_Begin(0xEF, 0);
     Texture_LoadMultiBlock(D_8800ECC8, 0x100, 2);
-    func_88002EC0(0xE7, 0x10B, 0x44, 0x1E, 2);
+    func_88002EC0(US_JP(0xE7, 0xD9), 0x10B, 0x44, 0x1E, 2);
     TextureFont_SetSpacing(2);
     TextureFont_Printf(Font_MeasureString(8, 1, Text_GetString(0x25, 0x2C)) + 0xD6, 0xC3, 0, "%d/%d",
                   D_88A01C34[0].count, D_88A01C34[0].capacity);
@@ -1013,7 +1013,7 @@ void func_88226918(s32 arg0) {
         if (Game_GetLanguageMode() == 0) {
             x++;
         }
-        GfxRect_DrawTextured(0x17D, (s16)(x * 0x14 + 0x89), 0xA, *(s16 *)(D_882345CC + 2), 0x120, 0,
+        GfxRect_DrawTextured(US_JP(0x17D, 0x16F), (s16)(x * 0x14 + 0x89), 0xA, *(s16 *)(D_882345CC + 2), 0x120, 0,
                              -0x400, 0x400, 0);
         break;
     }
@@ -1067,7 +1067,7 @@ void func_88226918(s32 arg0) {
     Font_SetActive(8, 1);
     x = 0xBD;
     for (i = 0; i != 3; i++) {
-        Font_DrawString(D_8800687C, 0xD0, x, Text_GetString(0x25, i + 0x2C), 1);
+        Font_DrawString(D_8800687C, US_JP(0xD0, 0xC2), x, Text_GetString(0x25, i + 0x2C), 1);
         x += 0x1A;
     }
     if (D_88234870->menuFlags[3] != 0) {
@@ -1422,7 +1422,7 @@ void func_88227EE8(s32 arg0) {
         break;
     }
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_880008B0(178,199,151);
+    func_880008B0(US_JP(178, 170),199,151);
     gSPDisplayList(D_800D0510++, D_80094E38);
     {
     u8 text[64];
@@ -1444,7 +1444,7 @@ void func_88227EE8(s32 arg0) {
     Font_SetActive(4,1);
     func_8004C54C(37,MOVE_DLG->labels[((BoxEntry58 *)D_882345F4)->box->group->index]);
     Font_SetLineHeight(20);
-    Font_DrawString(D_8800687C,178,157,Text_FormatString(text,64,37,43),1);
+    Font_DrawString(D_8800687C,US_JP(178, 170),157,Text_FormatString(text,64,37,43),1);
     }
     if ((arg0 = MOVE_DLG->mode) == 1 || arg0 == 2) {
         func_88002820(*(s16 *)(MOVE_DLG->window2 + 12) + 24,
@@ -1542,11 +1542,11 @@ void func_88228390(void) {
     }
     if (MOVE_DLG->mode == 3) {
         func_882277F8();
-        LabPC_OpenMessageDialog(Text_GetString(0x25, (void *)0x37), 0x17C, 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 0, &D_880068B4,
+        LabPC_OpenMessageDialog(Text_GetString(0x25, (void *)0x37), US_JP(0x17C, 0x178), 0x11F, 4, 0xFF, 0xAA, 0x8C, 2, 0, &D_880068B4,
                                 &D_880068B8, func_88903B00, D_88000E4C);
         return;
     }
-    idx = func_88004804(0, 3, 0xA7, 0x92, 0, 1, 0xDC, 0xDC, 0xB4, func_88227A60, func_88227EE8, func_882277D0,
+    idx = func_88004804(0, 3, US_JP(0xA7, 0x9F), 0x92, 0, 1, 0xDC, 0xDC, 0xB4, func_88227A60, func_88227EE8, func_882277D0,
                         func_882278EC, 2, 0);
     MOVE_DLG->window = (u8 *)&D_8800ED50[idx];
     *(s16 *)(MOVE_DLG->window + 0x10) = 0xB0;

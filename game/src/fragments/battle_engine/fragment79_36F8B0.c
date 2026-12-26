@@ -2,27 +2,38 @@
 #include "interp_hooks.h"
 #include "fragment79.h"
 #include "DiaulosPort.h"
-s16 Port_ModelAnimFlags(const void *curve); // PORT: game/src/3EA20.c
 #include "229E0.h" // PORT: ModelFrame
+#include "port_endian.h"
+#include "fragments/model_callback_library/fragment26.h"
+#include "3EA20.h"
+#include "3E40.h"
+#include "3280.h"
+#include "geo.h"
+
+extern void BattleAnim_RecordRetailTrailPhase(u32, u32);
+
+s16 Port_ModelAnimFlags(const void *curve); // PORT: game/src/3EA20.c
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: Model_SetFogBlendColor is declared in port_types.h
 void SceneObject_SetMaterialAlpha(u8*, u8);
 
-
-
+/* Sets the specified bit flags in a particle record's unk_14 flag word. */
 void Particle_SetFlags(BattleParticle *arg0, s32 arg1) {
     arg0->flags |= arg1;
 }
 
+/* Clears the specified bit flags in a particle record's unk_14 flag word. */
 void Particle_ClearFlags(BattleParticle *arg0, u32 arg1) {
     arg0->flags &= ~arg1;
 }
 
+/* Toggles the specified bit flags in a particle record's unk_14 flag word. */
 void Particle_ToggleFlags(BattleParticle *arg0, s32 arg1) {
     arg0->flags ^= arg1;
 }
 
+/* Returns 1 if any bit in arg1 is set in a particle record's unk_14 flag word, or 0 otherwise. */
 s32 Particle_HasFlags(BattleParticle *arg0, s32 arg1) {
     s32 result = 0;
     if (arg0->flags & arg1) {
@@ -31,6 +42,7 @@ s32 Particle_HasFlags(BattleParticle *arg0, s32 arg1) {
     return result;
 }
 
+/* Returns 1 if none of the bits in arg1 are set in a particle record's unk_14 flag word, or 0 otherwise. */
 s32 Particle_LacksFlags(BattleParticle *arg0, s32 arg1) {
     s32 result = 0;
     if ((arg0->flags & arg1) == 0) {
@@ -39,10 +51,12 @@ s32 Particle_LacksFlags(BattleParticle *arg0, s32 arg1) {
     return result;
 }
 
+/* Marks a particle record inactive by clearing its unk_92 active byte so the update loop destroys it. */
 void Particle_MarkInactive(BattleParticle *arg0) {
     arg0->alive = 0;
 }
 
+/* Returns 1 if a particle should be freed: inactive (unk_92 == 0), expired at frame 255 without persist bit 1, or below y == 0 with ground-kill bit 0x20000. */
 s32 Particle_ShouldDestroy(BattleParticle *arg0) {
     s32 result;
 
@@ -62,6 +76,8 @@ s32 Particle_ShouldDestroy(BattleParticle *arg0) {
 }
 
 // PORT: main_pool_alloc is declared in main_pool.h
+
+/* Allocates and zeroes the 300-entry battle particle pool sParticlePool and resets the round-robin allocation cursor sParticlePoolCursor. */
 void Particle_InitPool(void) {
     sParticlePool = main_pool_alloc(300 * sizeof(BattleParticle), 0); // PORT: typed records (was 0xB6D0 bytes)
     _bzero(sParticlePool, 300 * sizeof(BattleParticle));
@@ -131,6 +147,7 @@ void Particle_Reset(BattleParticle *arg0) {
     arg0->size = 1.0f;
 }
 
+/* Claims the next unused slot from the 300-entry particle pool sParticlePool round-robin, marks it inUse, and resets its fields. */
 BattleParticle *Particle_Alloc(void) {
     s32 var_v1;
     s32 var_v0;
@@ -138,7 +155,7 @@ BattleParticle *Particle_Alloc(void) {
 
     var_v0 = sParticlePoolCursor;
     var_v1 = 0;
-    var_a0_2 = &sParticlePool[var_v0];
+    var_a0_2 = var_v0 + sParticlePool;
 loop_1:
     if (var_a0_2->active != 0) {
         var_v0 += 1;
@@ -165,14 +182,18 @@ loop_1:
     }
     return var_a0_2;
 }
+
+/* Wrapper that allocates and resets a particle record from the battle particle pool. */
 BattleParticle *Particle_New(void) {
     return Particle_Alloc();
 }
 
+/* Clears a particle record's unk_92 active flag so it stops ticking and is reclaimed on the next pool pass. */
 void Particle_Deactivate(BattleParticle *arg0) {
     arg0->alive = 0;
 }
 
+/* Clears a particle's flags, deactivates it, unlinks its prev/next chain pointers, and releases its pool slot. */
 void Particle_Free(BattleParticle *arg0) {
     BattleParticle *next;
     BattleParticle *prev;
@@ -192,16 +213,10 @@ void Particle_Free(BattleParticle *arg0) {
 }
 
 /* mkdraft:Particle_ClearActiveForMoveEnd begin */
-extern void BattleStage_SetBackdropBlendColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3);
-extern ActivePokemon *BattleActor_GetBySideIndex(s8 arg0);
+
 // PORT: sBattleStageLightTints is declared in a header
-extern u8 *sActiveSnapshotPtr;
 
-// Per-frame particle-system update: picks the audio channel group when the sound state byte at
-// sActiveSnapshotPtr+8 is one of 0x27/0x2B/0x86/0xB8, silences the 9 channel bytes of sBattleStageLightTints, and then
-// walks the 300 0x9C-byte records Particle_Alloc claims from sParticlePool, freeing (BattleAnim_FreeEffectDisplayObject) the
-// object at 0xC and ticking (Particle_Free) each active record that is not muted by its flags.
-
+/* Resets stage light tints sBattleStageLightTints to white, optionally resets backdrop blend and both Pokemon fog/alpha (forced for Tail Whip, Leer, Kinesis, and Scary Face), and frees non-persistent particles. */
 void Particle_ClearActiveForMoveEnd(s32 arg0) {
     s32 flag;
     s32 i;
@@ -210,7 +225,7 @@ void Particle_ClearActiveForMoveEnd(s32 arg0) {
     ActivePokemon *handle2;
 
     record = sParticlePool;
-    switch (((u8 *)sActiveSnapshotPtr)[8]) {
+    switch (sActiveSnapshotPtr->moveId) {
         case 0x27:
             arg0 = 1;
             break;
@@ -225,15 +240,15 @@ void Particle_ClearActiveForMoveEnd(s32 arg0) {
             break;
     }
 
-    ((u8 *) &sBattleStageLightTints)[0] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[1] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[2] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[4] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[5] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[6] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[8] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[9] = 0xFF;
-    ((u8 *) &sBattleStageLightTints)[10] = 0xFF;
+    sBattleStageLightTints.tints[0].r = 0xFF;
+    sBattleStageLightTints.tints[0].g = 0xFF;
+    sBattleStageLightTints.tints[0].b = 0xFF;
+    sBattleStageLightTints.tints[1].r = 0xFF;
+    sBattleStageLightTints.tints[1].g = 0xFF;
+    sBattleStageLightTints.tints[1].b = 0xFF;
+    sBattleStageLightTints.r = 0xFF;
+    sBattleStageLightTints.g = 0xFF;
+    sBattleStageLightTints.b = 0xFF;
 
     if (arg0 == 1) {
         handle1 = BattleActor_GetBySideIndex(0);
@@ -241,8 +256,8 @@ void Particle_ClearActiveForMoveEnd(s32 arg0) {
         BattleStage_SetBackdropBlendColor(0xFF, 0xFF, 0xFF, 0);
         Model_SetFogBlendColor(handle1, 0xFF, 0xFF, 0xFF, 0);
         Model_SetFogBlendColor(handle2, 0xFF, 0xFF, 0xFF, 0);
-        SceneObject_SetMaterialAlpha((u8 *)handle1, 0xFF);
-        SceneObject_SetMaterialAlpha((u8 *)handle2, 0xFF);
+        SceneObject_SetMaterialAlpha(handle1, 0xFF);
+        SceneObject_SetMaterialAlpha(handle2, 0xFF);
     }
 
     for (i = 0; i < 300; i++, record++) {
@@ -256,15 +271,15 @@ void Particle_ClearActiveForMoveEnd(s32 arg0) {
             }
             if (flag != 0) {
                 if (record->model != NULL) {
-                    BattleAnim_FreeEffectDisplayObject((u8 *)record->model);
+                    BattleAnim_FreeEffectDisplayObject(record->model);
                 }
                 Particle_Free(record);
             }
         }
     }
 }
-/* mkdraft:Particle_ClearActiveForMoveEnd end */
 
+/* Counts and returns the number of currently in-use BattleParticle records in the 300-entry pool sParticlePool. */
 s32 Particle_CountActive(void) {
     s32 i;
     s32 var_v1 = 0;
@@ -277,6 +292,7 @@ s32 Particle_CountActive(void) {
     return var_v1;
 }
 
+/* Linearly interpolates an s16 value between keyframe endpoints (x0, y0) and (x1, y1) at sample time x. */
 s16 Particle_LerpKeyframeS16(s16 x0, s16 x1, s16 y0, s16 y1, s16 x) {
     f32 fy0 = y0;
     f32 fx0 = x0;
@@ -288,6 +304,7 @@ s16 Particle_LerpKeyframeS16(s16 x0, s16 x1, s16 y0, s16 y1, s16 x) {
     return (y1 - fy0) / (x1 - fx0) * (fx - fx0) + fy0;
 }
 
+/* Finds the active keyframe interval index in a Func84100688Table for frame time arg1, wrapping modulo divisor when mode is 0. */
 s16 Particle_FindKeyframeIndex(Func84100688Table *arg0, u32 arg1) {
     s32 i;
 
@@ -302,9 +319,8 @@ s16 Particle_FindKeyframeIndex(Func84100688Table *arg0, u32 arg1) {
     return arg0->count - 1;
 }
 
-extern s16 Particle_LerpKeyframeS16(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
-u8 *Particle_SampleColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time) {
-    extern void BattleAnim_RecordRetailTrailPhase(u32, u32);
+/* Samples an RGBA8 color keyframe track at frame time, linearly interpolating all four channels between adjacent keyframes. */
+u8 *Particle_SampleColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time)  {
     s16 index;
     Func84100688Table *table;
     s16 *frames;
@@ -328,9 +344,8 @@ u8 *Particle_SampleColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time) {
     return out;
 }
 
-extern s16 Particle_LerpKeyframeS16(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
-u8 *Particle_SamplePrimColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time) {
-    extern void BattleAnim_RecordRetailTrailPhase(u32, u32);
+/* Samples an RGBA8 primary/fog color keyframe track from anim->unk_04 at frame time using linear interpolation. */
+u8 *Particle_SamplePrimColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time)  {
     s16 index;
     Func84100688Table *table;
     s16 *frames;
@@ -355,7 +370,7 @@ u8 *Particle_SamplePrimColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 tim
     return out;
 }
 
-extern s16 Particle_LerpKeyframeS16(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
+/* Samples an RGBA8 environment color keyframe track from anim->unk_08 at frame time using linear interpolation. */
 u8 *Particle_SampleEnvColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time) {
     s16 index;
     Func84100688Table *table;
@@ -378,8 +393,7 @@ u8 *Particle_SampleEnvColorTrack(u8 *out, BattleEffectColorTrack *anim, s32 time
     return out;
 }
 
-extern void BattleStage_SetBackdropBlendColor(u8, u8, u8, u8);
-
+/* Advances a color-overlay particle (modes 2, 4, 8), writing sampled RGBA either to the stage backdrop blend color D_80128C5C (mode 2) or particle env color unk_8B-8E. */
 void Particle_UpdateColorOverlay(BattleParticle *arg0) {
     u32 mode;
     u8 *result;
@@ -423,6 +437,7 @@ void Particle_UpdateColorOverlay(BattleParticle *arg0) {
     }
 }
 
+/* Advances a mode-5 tint particle by applying its primary color track to sBattleAnimCurrentOwner's fog blend color and its env alpha track to material alpha. */
 void Particle_UpdateOwnerModelTint(BattleParticle *arg0) {
     u32 frame;
     BattleEffectTint *state;
@@ -475,12 +490,7 @@ void Particle_UpdateOwnerModelTint(BattleParticle *arg0) {
 /* mkdraft:Particle_UpdateStageLightTints begin */
 // PORT: sBattleStageLightTints is declared in a header
 
-// Copies the first three bytes of each active layer's colour entry into
-// sBattleStageLightTints: layer 0 into bytes 0-2, layer 1 into bytes 4-6, layer 2 into
-// bytes 8-10. The entry is looked up by the frame time against the layer's
-// count and mode byte, and a layer whose count is already exhausted uses its
-// last entry and leaves `ended` set.
-
+/* Advances a mode-6 stage lighting particle by sampling up to three RGB color tracks into sBattleStageLightTints for directional lights 0/1 and ambient light. */
 void Particle_UpdateStageLightTints(BattleParticle *arg0) {
     u16 end_time;
     // Declared second so the retail stack slots line up: end_time 0x5C,
@@ -525,9 +535,9 @@ void Particle_UpdateStageLightTints(BattleParticle *arg0) {
             } else if (layer0->table->pad_00[0] == 1) {
                 color0 = Particle_SampleColorTrack(buf0, (BattleEffectColorTrack *)layer0, index);
             }
-            ((u8 *) &sBattleStageLightTints)[0] = color0[0];
-            ((u8 *) &sBattleStageLightTints)[1] = color0[1];
-            ((u8 *) &sBattleStageLightTints)[2] = color0[2];
+            sBattleStageLightTints.tints[0].r = color0[0];
+            sBattleStageLightTints.tints[0].g = color0[1];
+            sBattleStageLightTints.tints[0].b = color0[2];
         }
     }
     if (layer1 != NULL) {
@@ -544,9 +554,9 @@ void Particle_UpdateStageLightTints(BattleParticle *arg0) {
             } else if (layer1->table->pad_00[0] == 1) {
                 color1 = Particle_SampleColorTrack(buf1, (BattleEffectColorTrack *)layer1, index);
             }
-            ((u8 *) &sBattleStageLightTints)[4] = color1[0];
-            ((u8 *) &sBattleStageLightTints)[5] = color1[1];
-            ((u8 *) &sBattleStageLightTints)[6] = color1[2];
+            sBattleStageLightTints.tints[1].r = color1[0];
+            sBattleStageLightTints.tints[1].g = color1[1];
+            sBattleStageLightTints.tints[1].b = color1[2];
         }
     }
     if (layer2 != NULL) {
@@ -563,18 +573,19 @@ void Particle_UpdateStageLightTints(BattleParticle *arg0) {
             } else if (layer2->table->pad_00[0] == 1) {
                 color2 = Particle_SampleColorTrack(buf2, (BattleEffectColorTrack *)layer2, index);
             }
-            ((u8 *) &sBattleStageLightTints)[8] = color2[0];
-            ((u8 *) &sBattleStageLightTints)[9] = color2[1];
-            ((u8 *) &sBattleStageLightTints)[10] = color2[2];
+            sBattleStageLightTints.r = color2[0];
+            sBattleStageLightTints.g = color2[1];
+            sBattleStageLightTints.b = color2[2];
         }
     }
     if (ended != 0) {
         Particle_MarkInactive(arg0);
     }
 }
+
 /* mkdraft:Particle_UpdateStageLightTints end */
 
-extern s16 Particle_LerpKeyframeS16(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);
+/* Samples a scalar keyframe track into particle->unk_66 for computing radial offset vector unk_50. */
 void Particle_UpdateRadialOffset(BattleEffectTrack *arg0, BattleParticle *arg1) {
     Func84100688Table *table;
     s16 index;
@@ -601,14 +612,7 @@ void Particle_UpdateRadialOffset(BattleEffectTrack *arg0, BattleParticle *arg1) 
 
 extern s32 ParticleMath_RandomRange(s32 arg0);
 
-// Advances the scalar at arg0 + 0x5C from one of two descriptors hanging off arg1.
-// arg1 + 4: six s16 fields; +0x00 selects the block (0), +0x02 is the frame at which
-// it starts (arg0[0x7F]), +0x04 sets the base value, +0x0A jitters it, and +0x06/+0x08
-// are the target and step of the move toward the target. arg1 + 8: a
-// { Func84100688Table *, s16 * } pair whose index comes from arg0[0x7F]; the value is
-// either the table entry itself or a Particle_LerpKeyframeS16 interpolation of the s16 pair, then
-// scaled by arg0[0x64]. All 0.01f factors convert hundredths to a fraction.
-
+/* Updates a particle's forward speed scalar unk_5C from either a timed ramp/jitter descriptor or a scaled keyframe curve. */
 void Particle_UpdateSpeed(BattleParticle *arg0, BattleEffectSpeed *arg1) {
     s16 index;
     Func84100688Table *table;
@@ -662,9 +666,8 @@ void Particle_UpdateSpeed(BattleParticle *arg0, BattleEffectSpeed *arg1) {
 extern Vec3f *ParticleMath_RotateVec3fY(Vec3f *, Vec3f, Vec3s);
 extern f32 D_80087E50[];
 extern f32 D_80088E50[];
-extern u8 BattleActor_GetSpecialCueScale(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u32 BattleActor_GetEffectScale(ActivePokemon *arg0);
 
+/* Projects particle speed unk_5C into a 3D velocity vector according to direction mode 0-8, applies optional owner scale, and adds or assigns it to unk_44. */
 void Particle_ApplyDirectionalVelocity(BattleParticle *arg0, s16 arg1) {
     Vec3f velocity;
     Vec3f rotated;
@@ -748,12 +751,7 @@ extern s32 ParticleMath_RandomSignedOffsetBySign(u32, s32);
 extern s32 func_81100120(u32, s32);
 extern s32 func_81100144(u32, s32);
 
-// The callees take two arguments and are defined with s32 formals in fragment27_code.c; their
-// first formal is spelled u32 here because retail loads state->step into v0 and copies it with
-// `or a0,v0,zero` at each call. With an s32 first formal IDO loads step straight into a0 instead
-// (diff score 695).
-//@src/fragments/27/fragment27_code.c
-
+/* Advances one s16 particle rotation axis by initializing its angular step at start frame (with optional random sign/range) and either approaching target or accumulating. */
 void Particle_StepRotationAxis(s16 *arg0, void *arg1, u8 arg2, s16 *arg3) {
     typedef struct {
         u16 flags;
@@ -797,8 +795,8 @@ void Particle_StepRotationAxis(s16 *arg0, void *arg1, u8 arg2, s16 *arg3) {
         }
     }
 }
-/* mkdraft:Particle_StepRotationAxis end */
 
+/* Moves one f32 particle position component toward a target coordinate by a fixed step during the descriptor's active frame window. */
 void Particle_StepTranslationAxis(f32 *arg0, BattleEffectDrift *arg1, u8 arg2) {
     f32 value;
     if (arg1->unk_04 != 0 && arg2 >= arg1->unk_04) {
@@ -824,9 +822,9 @@ void Particle_StepTranslationAxis(f32 *arg0, BattleEffectDrift *arg1, u8 arg2) {
     }
 }
 
-extern u8 BattleActor_GetSpecialCueScale(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u32 BattleActor_GetEffectScale(ActivePokemon *arg0);
 extern s32 ParticleMath_LacksBits(void *arg0, s32 arg1);
+
+/* Computes a particle's world scale unk_18 by multiplying its base size unk_1C by its owning Pokemon's move or species scale factor. */
 void Particle_UpdateWorldScale(BattleParticle *arg0, BattleEffectEmitter *arg1) {
     f32 scale;
 
@@ -844,18 +842,7 @@ void Particle_UpdateWorldScale(BattleParticle *arg0, BattleEffectEmitter *arg1) 
 
 /* mkdraft:Particle_SampleScaleTrack begin */
 
-// Samples the animation table pair at *arg1 and writes the record's size at 0x1C, which
-// Particle_Reset initializes to 1.0f and Particle_UpdateWorldScale multiplies into the scale at 0x18.
-// A NULL arg1 leaves 0x1C untouched. Particle_FindKeyframeIndex maps the phase byte 0x7F to a keyframe
-// interval of the table; on the last interval (index + 1 == count) the value is the anim
-// sample anim[1][index], otherwise Particle_LerpKeyframeS16 interpolates between the table's keyframe
-// times (the s16 * values at offset 4) and the anim samples, sampling at the phase. The
-// phase is 0x7F, or 0x7F % table->divisor while table->mode is 0 - the same modulo
-// Particle_FindKeyframeIndex applies internally; it is only passed to Particle_LerpKeyframeS16 and is not written
-// back to 0x7F. The sampled value is then scaled by the record's u16 at 0x62 and by the
-// 0.001f factor twice (retail folds both uses into one load of .late_rodata float
-// D_84188B94). Particle_UpdateRadialOffset performs the same sampling into s16 0x66 with no scaling.
-
+/* Samples a particle's scale keyframe curve into unk_1C, multiplies by random scale factor unk_62, and updates world scale unk_18. */
 void Particle_SampleScaleTrack(BattleParticle *arg0, BattleEffectTrack *arg1, BattleEffectEmitter *arg2) {
     Func84100688Table *table;
     s16 index;
@@ -880,14 +867,14 @@ void Particle_SampleScaleTrack(BattleParticle *arg0, BattleEffectTrack *arg1, Ba
         Particle_UpdateWorldScale(arg0, arg2);
     }
 }
+
 /* mkdraft:Particle_SampleScaleTrack end */
 
 extern void fragment27_main(u32 *,u32);
 
 extern s32 ParticleMath_HasBits(void *arg0, s32 arg1);
 
-extern void BattleAnim_GetPointAlongCameraRay(u8 *, f32);
-
+/* Runs per-frame simulation for a standard particle (modes 0, 1, 7): anchor/camera-ray tracking, size ramp, rotation/translation/radial/velocity/gravity motion, color tracks, and alpha fades. */
 void Particle_UpdateStandard(BattleParticle *arg0) {
     f32 scale;
     BattleEffectEmitter *state;
@@ -1044,8 +1031,11 @@ void Particle_UpdateStandard(BattleParticle *arg0) {
         }
     }
 }
+
 // PORT: sParticleSharedAnchors is declared in a header
 // PORT: GeoRender_FindAnchorPosition is declared in 229E0.h
+
+/* Writes anchor 1's world position from a particle's display object into the shared anchor array sParticleSharedAnchors when configured by its descriptor. */
 void Particle_RecordAnchorPosition(S1_unk_D_86002F58_004_000 *arg0, BattleEffectEmitter *arg1) {
     BattleEffectSpawnSet *temp_v1;
     BattleEffectAnchor *temp_v0;
@@ -1093,6 +1083,7 @@ static s32 Port_IsSkyBackdropModel(const BattleEffectLook *look) {
     return 0;
 }
 
+/* mkdraft:Particle_UpdateTransformAndModel begin */
 void Particle_UpdateTransformAndModel(BattleParticle *arg0) {
     BattleEffectEmitter *sp24;
     u8 temp_v0;
@@ -1150,11 +1141,14 @@ void Particle_UpdateTransformAndModel(BattleParticle *arg0) {
         arg0->model->materialAlpha = (u8) arg0->primA;
     }
 }
+
 /* mkdraft:Particle_UpdateTransformAndModel end */
 
 extern s32 ParticleMath_LacksBits(void *arg0, s32 arg1);
 extern s32 ParticleMath_HasBits(void *arg0, s32 arg1);
 extern s32 ModelAnim_IsFinished(void *arg0);
+
+/* Marks a mode-0 model particle inactive once its non-looping display-object transform animation finishes forward or in reverse. */
 void Particle_CheckModelAnimEnd(BattleParticle *arg0) {
     BattleEffectEmitter *state = arg0->descriptor;
     if (arg0->model == NULL) return;
@@ -1168,7 +1162,7 @@ void Particle_CheckModelAnimEnd(BattleParticle *arg0) {
 }
 
 // Updates each active record (nonzero byte 0x98) of the 300 156-byte records at
-// sParticlePool according to its mode byte at offset 0x7C.
+// sParticlePool according to its mode byte unk_7C.
 void Particle_UpdatePool(void) {
     s32 i;
     BattleParticle *record = sParticlePool;
@@ -1218,18 +1212,10 @@ void Particle_UpdatePool(void) {
     }
 }
 
-extern void ParticleGfx_Push2DTransform(s16, s16, s16, f32);
-extern void ParticleGfx_Push2DTransformYScaled(s16, s16, s16, f32);
-extern void ParticleGfx_PushTransformMatrix(S1_Vec3f, S1_Vec3s, f32);
-extern void ParticleGfx_PushTransformMatrixYScaled(S1_Vec3f, S1_Vec3s, f32);
-extern void ParticleGfx_PushBillboardMatrix(void *, S1_Vec3f, f32);
-extern void ParticleGfx_PushBillboardRotatedMatrix(void *, S1_Vec3f, f32, s16);
-extern void ParticleGfx_PushBillboardRotatedMatrixYScaled(void *, S1_Vec3f, f32, s16);
-
 // Passes the record's position (0x20), rotation (0x6A) and scale (0x18) to the
 // handler for type, all defined in fragment79_372DE0.
 //@src/fragments/79/fragment79_372DE0.c
-void Particle_PushDrawMatrix(BattleParticle *record, void *matrix, s32 type) {
+void Particle_PushDrawMatrix(BattleParticle *record, S1_unk_D_86002F34_00C *matrix, s32 type) {
     // PORT: Smooth motion: every particle's matrix comes from the same call site, so name the particle (its slot,
     // what spawned it, the move) or the in-between pictures cannot pair a pool that grows or shrinks (the Poke Ball
     // send-out sparkles turned whole frames into scene cuts)
@@ -1260,8 +1246,6 @@ void Particle_PushDrawMatrix(BattleParticle *record, void *matrix, s32 type) {
     Port_InterpSubject(NULL, NULL, 0);
 }
 
-extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *);
-extern GfxImage *BattleActor_GetThumbnailImage(ActivePokemon *arg0); // PORT: as defined in src/fragments/battle_engine/fragment79_38D510.c
 extern Gfx *D_800D0510;
 
 // Load the other player's color buffer as an RGBA16 texture.
@@ -1272,7 +1256,7 @@ Gfx *Particle_LoadOpponentPortraitTex(Gfx *arg0, BattleParticle *arg1) {
     u32 width;
     u32 height;
 
-    image = (GfxImage *)BattleActor_GetThumbnailImage(BattleActor_GetOpponent(arg1->owner)); // PORT: typed (was the third word of the record)
+    image = BattleActor_GetThumbnailImage(BattleActor_GetOpponent(arg1->owner)); // PORT: typed (was the third word of the record)
     width = image->width;
     height = image->height;
     gDPSetCombineMode(arg0++, G_CC_MODULATEI_PRIM, G_CC_PASS2);
@@ -1287,6 +1271,7 @@ Gfx *Particle_LoadOpponentPortraitTex(Gfx *arg0, BattleParticle *arg1) {
 /* mkdraft:Particle_SetRenderMode begin */
 extern Gfx *D_800D0510;
 
+/* mkdraft:Particle_SetRenderMode begin */
 void Particle_SetRenderMode(u16 arg0, BattleParticle *arg1) {
     u16 flags = arg0;
 
@@ -1345,23 +1330,26 @@ void Particle_SetRenderMode(u16 arg0, BattleParticle *arg1) {
     }
     gDPSetRenderMode(D_800D0510++, 0x0C184240, 0);
 }
+
 /* mkdraft:Particle_SetRenderMode end */
 
 // PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 extern void func_8100348C(u8 *arg0, void *arg1);
-#include "port_endian.h"
+
 // PORT: an effect model list in a loaded resource blob, kept big-endian with N64 links: {u16 type, u16 count, link
 // to count 0x10-byte parts {link to the part's material layers, u16 at 6 the render mode, link to its display list}}.
 static void *Port_EffectLink(const u8 *p) {
     u32 link = Port_ReadBE32(p);
     return link != 0 ? (void *)Util_ConvertAddrToVirtAddr(link) : NULL;
 }
+
 static void Port_DrawEffectPart(BattleParticle *record, u8 *part) {
     func_8100348C((u8 *)record, Port_EffectLink(part));
     Particle_SetRenderMode(Port_ReadBE16(part + 6), record);
     gSPDisplayList(D_800D0510++, Port_EffectLink(part + 8));
 }
 
+/* Pushes a particle's transform matrix and renders each display-list sub-part of its sBattleAnimAssetPointers asset with material callback func_8100348C and render mode. */
 void Particle_DrawModel(BattleParticle *record, BattleEffectEmitter *arg1, void *matrix) { // PORT: matrix is the camera node (was s32)
     s16 *id;
     u8 *entry;
@@ -1383,6 +1371,7 @@ void Particle_DrawModel(BattleParticle *record, BattleEffectEmitter *arg1, void 
     }
 }
 
+/* Pushes a particle's 2D transform matrix and draws the fixed full-screen overlay quad asset sBattleAnimScreenQuadAsset. */
 void Particle_DrawScreenOverlayQuad(BattleParticle *record, void *matrix) { // PORT: matrix is the camera node (was s32)
     u8 *entry;
     u8 *model;
@@ -1396,7 +1385,9 @@ void Particle_DrawScreenOverlayQuad(BattleParticle *record, void *matrix) { // P
 }
 
 // PORT: D_80094910 is declared in 229E0.h (a ModelFrame *)
-void Particle_RenderWorld(void *arg0) { // PORT: the camera node (was s32)
+
+/* Renders all visible 3D world particles whose render-layer assignment matches the active viewport layer D_80094910->unk_18. */
+void Particle_RenderWorld(S1_unk_D_86002F34_00C *arg0) { // PORT: the camera node (was s32)
     s32 i;
     s32 result;
     BattleParticle *record;
@@ -1421,7 +1412,8 @@ void Particle_RenderWorld(void *arg0) { // PORT: the camera node (was s32)
     }
 }
 
-void Particle_RenderOrtho(void *arg0) { // PORT: the camera node (was s32)
+/* Renders all visible 2D orthographic particles, drawing normal assets via Particle_DrawModel or the full-screen quad via Particle_DrawScreenOverlayQuad when flag 0x4000 is set. */
+void Particle_RenderOrtho(S1_unk_D_86002F34_00C *arg0) { // PORT: the camera node (was s32)
     s32 mask = 0x100800;
     s32 i;
     BattleParticle *record;

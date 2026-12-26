@@ -7,6 +7,8 @@ extern void _bzero(void *, s32);
 
 
 
+/* Returns the PI handle for cartridge SRAM at 0x08000000, setting it up on
+ * first use. Same as Stadium 1's Storage_GetSramHandle. */
 OSPiHandle *Storage_GetSramHandle(void) {
     static OSPiHandle sramHandle;
 
@@ -42,6 +44,9 @@ s32 Storage_ReadSram(void *arg0) {
     return 0;
 }
 
+/* Writes a request's buffer (vaddr, size) to SRAM address unk1C through the SRAM PI handle (Storage_GetSramHandle,
+ * osEPiStartDma with OS_WRITE) and waits for the DMA. Storage request 0xF3 of Storage_ThreadEntry. Direction fixed by
+ * OS_WRITE. */
 s32 Storage_WriteSram(void *arg0) {
     OSIoMesg msg;
     OSPiHandle *handle;
@@ -58,6 +63,9 @@ s32 Storage_WriteSram(void *arg0) {
     return 0;
 }
 
+/* Reads a request's cartridge ROM range (unk1C, size) into its buffer through the ROM PI handle (osCartRomInit,
+ * osEPiStartDma with OS_READ) and waits for the DMA. Storage request 0xF0 of Storage_ThreadEntry. Direction fixed by
+ * OS_READ. */
 s32 Storage_ReadRom(void *arg0, s32 arg1) {
     OSIoMesg msg;
     OSPiHandle *handle;
@@ -74,6 +82,9 @@ s32 Storage_ReadRom(void *arg0, s32 arg1) {
     return 0;
 }
 
+/* Writes a request's buffer to cartridge domain address unk1C through the ROM PI handle (osCartRomInit,
+ * osEPiStartDma with OS_WRITE) and waits for the DMA. Storage request 0xF4 of Storage_ThreadEntry. Direction fixed by
+ * OS_WRITE. */
 s32 Storage_WriteRom(void *arg0) {
     OSIoMesg msg;
     OSPiHandle *handle;
@@ -106,6 +117,8 @@ s32 Storage_StartFlashWriteBuffer(void *arg0) {
     return 0;
 }
 
+/* Storage thread: initializes flash, then serves queued save requests forever.
+ * Same as Stadium 1's Storage_ThreadEntry. */
 void Storage_ThreadEntry(void *arg0) {
     StorageRequest *req;
     OSMesg result;

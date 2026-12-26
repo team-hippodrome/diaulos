@@ -1,14 +1,16 @@
 #include "global.h"
 #include "fragment79.h"
 #include "638E0.h"
+#include "moves.h"
 
-
-extern u8 *BattleCom_GetMonTrackedRecord(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c (was declared with one argument)
+extern MoveStatRecord *BattleCom_GetMonTrackedRecord(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c (was declared with one argument)
 extern s32 BattleCom_HasMonTrackedFlag(u8, u8, s32);
+
+/* Computes a side's probability (0..255) of executing its move under Freeze, Sleep, Confusion, Attract, Paralysis, and recharge. */
 void BattleCom_CalcMoveExecutionChance(u8 *plan, u8 side) {
     u8 *slot;
-    u8 *own;
-    u8 *other;
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
     u8 move;
     u8 a1;
     u8 a3;
@@ -21,30 +23,30 @@ void BattleCom_CalcMoveExecutionChance(u8 *plan, u8 side) {
     slot += side;
     slot += 4;
     move = slot[2];
-    if (*(u16 *)(own + 0x28) == 0) {
+    if (own->hp == 0) {
         slot[4] = 1;
         return;
     }
-    if (*(u16 *)(other + 0x28) == 0) {
+    if (other->hp == 0) {
         return;
     }
-    if (own[0x18] & 0x20) {
+    if (own->subStatus4 & SUBSTATUS4_RECHARGE) {
         return;
     }
-    if (own[0x17] & 8) {
+    if (own->subStatus3 & SUBSTATUS3_FLINCHED) {
         return;
     }
     slot[4] = 0xFF;
-    a1 = *(u16 *)(own + 0x26);
-    if (a1 & 0x20) {
-        if (move != 0xAC && move != 0xDD) {
+    a1 = own->statusCondition;
+    if (a1 & STATUS_FREEZE) {
+        if (move != FLAME_WHEEL && move != SACRED_FIRE) {
             slot[4] = 0x19;
         }
-    } else if (*(u16 *)(own + 0x26) & 7) {
-        a1 = BattleCom_GetSimSideState(side)[1];
-        a3 = BattleCom_GetMonTrackedRecord(side, a1)[0xD]; // PORT: retail passes a1 (lbu a1, 1(v0)); it was dropped
+    } else if (own->statusCondition & STATUS_SLEEP_MASK) {
+        a1 = BattleCom_GetSimSideState(side)->unk_01;
+        a3 = BattleCom_GetMonTrackedRecord(side, a1)->unk_0C[1]; // PORT: retail passes a1 (lbu a1, 1(v0)); it was dropped
         if (BattleCom_HasMonTrackedFlag(side, a1, 0x20) != 0) {
-            if (a3 < 2 && move != 0xD6 && move != 0xAD) {
+            if (a3 < 2 && move != SLEEP_TALK && move != SNORE) {
                 slot[4] = 1;
             } else {
                 slot[4] = 0xFF;
@@ -57,20 +59,20 @@ void BattleCom_CalcMoveExecutionChance(u8 *plan, u8 side) {
             } else {
                 x = 0xFF;
             }
-            if (move != 0xD6 && move != 0xAD) {
+            if (move != SLEEP_TALK && move != SNORE) {
                 slot[4] = x;
             } else {
                 slot[4] = 0xFF - x;
             }
         }
     }
-    if (own[0x17] & 0x80) {
+    if (own->subStatus3 & SUBSTATUS3_CONFUSED) {
         slot[4] = slot[4] * 0.7;
     }
-    if (own[0x15] & 0x80) {
+    if (own->subStatus1 & SUBSTATUS1_IN_LOVE) {
         slot[4] = slot[4] * 0.7;
     }
-    if (*(u16 *)(own + 0x26) & 0x40) {
+    if (own->statusCondition & STATUS_PARALYSIS) {
         slot[4] = slot[4] * 0.8;
     }
     switch (Move_GetEffect(move)) {
@@ -92,7 +94,9 @@ void BattleCom_CalcMoveExecutionChance(u8 *plan, u8 side) {
     }
 }
 
-extern void BattleCom_InitAccuracyContext(u8 *, u8, u8);
+extern void BattleCom_InitAccuracyContext(Fragment79AccuracyContext *, u8, u8);
+
+/* Computes and stores a side's effective move accuracy in eval.unk06[side]. */
 void BattlePlan_UpdateMoveAccuracy(u8 *plan, u8 side) {
     u8 move;
     u8 *entry;
@@ -108,6 +112,8 @@ void BattlePlan_UpdateMoveAccuracy(u8 *plan, u8 side) {
 }
 
 extern void BattleCom_PlanMoveDamageAndHeal(void *, u8);
+
+/* Evaluates and doubles Pursuit (228) damage when simulating an opposing switch-out. */
 void BattlePlan_ApplyPursuitMultiplier(u8 *state, u8 side) {
     u8 *entry;
     if (*(u8 *)((uintptr_t)state + (u32)side + 6) == 228) {
@@ -118,15 +124,16 @@ void BattlePlan_ApplyPursuitMultiplier(u8 *state, u8 side) {
     }
 }
 
+/* Adds Spikes entry-hazard damage (1/8 max HP) to eval.unk22[side] when switching into Spikes. */
 void BattleCom_ApplySpikesSwitchDamage(void *plan, u8 side) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    u8 *mon;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_D_8419E780 *mon;
     s16 amount;
 
     mon = BattleCom_GetSimSideState(side);
-    if ((mon[3] & 1) == 0) return;
-    if (BattleCom_SimMonHasType(mon + 8, 2) != 0) return;
+    if ((mon->unk_03 & 1) == 0) return;
+    if (BattleCom_SimMonHasType((u8 *) mon + 8, 2) != 0) return;
     base = (uintptr_t)plan + 4;
-    amount = BattleCom_CalcClampedHpFraction(*(u16 *)(mon + 0x30), *(u16 *)(mon + 0x32), 3);
-    ((u16 *)(uintptr_t)base)[(u32)side + 0x11] += amount;
+    amount = BattleCom_CalcClampedHpFraction(mon->mon.hp, mon->mon.maxHp, 3);
+    base->unk22[(u32)side] += amount;
 }

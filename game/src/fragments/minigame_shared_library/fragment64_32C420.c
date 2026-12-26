@@ -170,7 +170,7 @@ extern void Audio_PlayMusic(s32);
 void Fragment64_StartPlayerPanel(Fragment64PanelState *state, u8 *root, s32 arg2, s32 arg3, s32 arg4, s32 arg5, s32 arg6) {
     s32 count;
     u8 enabled;
-    enabled = root[0x2182];
+    enabled = root[US_JP(0x2182, 0x201A)];
     if (!(state->flags & 1)) {
         s32 active[4];
         s32 ids[4];
@@ -241,7 +241,7 @@ void Fragment64_StartPlayerPanel(Fragment64PanelState *state, u8 *root, s32 arg2
             Audio_PlayMusic(56);
             Audio_PlaySoundWithDuration(0x1E09, 40);
         }
-        if ((root[0x2180] == 1) && (count != 1)) {
+        if ((root[US_JP(0x2180, 0x2018)] == 1) && (count != 1)) {
             state->flags |= 4;
             func_87F09870((s32 *)&state->panel);
         }
