@@ -65,6 +65,21 @@ uint8_t* PortRule_TypeChart(uint8_t* own); // attacker, defender, times ten; end
 uint8_t PortRule_SpeciesType(uint8_t own, uint8_t species, int32_t second);
 uint8_t PortRule_MoveType(uint8_t own, uint8_t move);
 
+// latest.c
+enum { MOVE_EFFECT, MOVE_POWER, MOVE_ACCURACY, MOVE_PP, MOVE_CHANCE };
+uint8_t PortRule_MoveNumber(uint8_t own, uint8_t move, int32_t field);
+int32_t PortRule_MoveIsPhysical(int32_t own, uint8_t move);
+uint8_t PortRule_BaseStat(uint8_t own, uint8_t species, uint8_t stat); // stat: HP, Attack, Defense, Speed, the Specials
+int32_t PortRule_HiddenPowerPower(int32_t own);
+uint8_t PortRule_StagesOf(uint8_t own, uint8_t move, uint8_t stat); // how many the move changes; stat 6 is Evasion
+int32_t PortRule_GrowthRaisesAttack(uint8_t move);
+int32_t PortRule_SpinRaisesSpeed(void);
+uint8_t PortRule_Hits(uint8_t own); // two fewer than the hits
+int32_t PortRule_TripleKickHits(int32_t own);
+int32_t PortRule_FuryCutterMost(int32_t own); // uses in a row that still double its damage
+int32_t PortRule_Recoil(int32_t own, int32_t damage, int32_t full_hp);
+int32_t PortRule_SubstituteSteps(int32_t aside); // 1 before a move, 0 after one for which it returned 1
+
 // moves.c
 int32_t PortRule_BellyDrumLowHpStages(void); // how many stages Attack still rises
 uint8_t PortRule_Priority(uint8_t own, uint8_t move); // the higher one goes first

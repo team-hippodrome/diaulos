@@ -365,7 +365,7 @@ u8 func_841251B0(u8 arg0) {
 
 extern u8 func_80062D98(u8);
 s32 func_841251CC(u8 arg0) {
-    if (func_80062D98(arg0) < 0x14) return 0;
+    if (PortRule_MoveIsPhysical(func_80062D98(arg0) < 0x14, arg0)) return 0; // PORT: rule: physical or special
     return 1;
 }
 
@@ -662,6 +662,7 @@ s32 func_84125C68(u8 arg0, u8 arg1) {
 extern s32 func_84125B88(u8 arg0, u8 arg1, u8 arg2);
 extern u8 D_841951D2;
 void BattleStats_ApplyGuardedStageChange(u8 side, u8 stat, u8 amount, u8 lower) {
+    amount = PortRule_StagesOf(amount, D_841951BF, stat); // PORT: rule: moves' numbers
     D_841951D9 = stat | ((amount - 1) << 4);
     if (func_84125C68(side, lower) == 0) {
         D_841951D8 = 1;
@@ -1089,7 +1090,7 @@ s32 func_84126E88(u16 dvs) {
     power += dvs & 3;
     power >>= 1;
     power += 31;
-    return power;
+    return PortRule_HiddenPowerPower(power); // PORT: rule: moves' numbers
 }
 
 s32 func_84126EDC(u16 arg0) {
@@ -1525,7 +1526,7 @@ extern s8 D_841951C2;
 void BattleDamage_PrepareAttackDefense(void) {
     D_841951C8 = 0;
     if ((u8)D_841951C2 == 0) return;
-    if ((u8)D_841951C1 < 20) {
+    if (PortRule_MoveIsPhysical((u8)D_841951C1 < 20, D_841951BF)) { // PORT: rule: physical or special
         if (func_84125200(0)) {
             D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_3C;
             D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_3E;
@@ -2414,7 +2415,7 @@ void func_8412A454(void) {
         break;
     case 0x68:
         do { choice = func_84125080() & 3; } while (choice == 0);
-        choice = (u8)(choice - 1);
+        choice = (u8)(PortRule_TripleKickHits(choice) - 1); // PORT: rule: moves' numbers
         if (choice > 0) {
             D_84195208[D_841951BC][0x12] = choice;
             choice = (u8)(choice + 1);
@@ -2440,6 +2441,7 @@ void func_8412A454(void) {
     default:
         choice = func_84125080() & 3;
         if (choice >= 2) choice = func_84125080() & 3;
+        choice = PortRule_Hits(choice); // PORT: rule: moves' numbers
         choice = Port_ReplaySteer_Pick(REPLAY_STEER_HITS, choice); // PORT: replay steering
         choice += 1;
         D_84195208[D_841951BC][0x12] = choice;
@@ -2495,7 +2497,7 @@ void BattleAnim_Table_84185F10_008(void) {
     s32 amount;
     s32 value;
     if (PortRule_RecoilTaken(func_84126320(D_841951BD))) { // PORT: rule: recoil on the winning hit, was > 0
-        amount = D_841951C8 >> 2;
+        amount = PortRule_Recoil(D_841951C8 >> 2, D_841951C8, ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_28); // PORT: rule: moves' numbers
         if (amount == 0) amount++;
         value = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
         if (value < amount) amount = value;
@@ -3906,6 +3908,7 @@ void BattleAnim_Table_84186004_000(void) {
     if (D_84195208[D_841951BC][0x18] >= 6) {
         D_84195208[D_841951BC][0x18] = 5;
     }
+    if (D_84195208[D_841951BC][0x18] > PortRule_FuryCutterMost(5)) D_84195208[D_841951BC][0x18] = PortRule_FuryCutterMost(5); // PORT: rule: moves' numbers
     D_841951C8 <<= D_84195208[D_841951BC][0x18] + 0x1F;
     if (D_841951C8 >= 0x10000) D_841951C8 = 0xFFFF;
 }
@@ -4175,6 +4178,16 @@ void func_8412F39C(void) {
         func_84136720(0, D_841951BC, -1);
         func_84135B8C(0, 0xAB);
     }
+    if (PortRule_SpinRaisesSpeed()) { // PORT: rule: moves' numbers, as AncientPower's stats
+        func_84125EC0(D_841951BC, 2, 1, 0);
+        if (D_841951D8 == 0) {
+            func_84136678(D_841951BC, -1);
+            func_84126FA0(2);
+            func_84135B00(0x8F);
+            func_84134CBC(D_841951BC, 0x4E);
+            BattleRecord_AdvanceWriteSlot();
+        }
+    }
 }
 
 extern void func_841366C4(u8, s16);
@@ -4271,7 +4284,7 @@ extern u8 D_841951BC; void BattleAnim_Table_84186004_019(void) { BattleStats_App
 
 extern u8 D_841951BC; void BattleAnim_Table_84186004_020(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 2, 1, 0); }
 
-extern u8 D_841951BC; void BattleAnim_Table_84186004_021(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 3, 1, 0); }
+extern u8 D_841951BC; void BattleAnim_Table_84186004_021(void) { if (PortRule_GrowthRaisesAttack(D_841951BF)) func_84125EC0(D_841951BC, 0, 1, 0); /* PORT: rule: moves' numbers */ BattleStats_ApplyGuardedStageChange(D_841951BC, 3, 1, 0); }
 
 extern u8 D_841951BC; void BattleAnim_Table_84186004_022(void) { BattleStats_ApplyGuardedStageChange(D_841951BC, 4, 1, 0); }
 
@@ -5046,8 +5059,11 @@ void Battle_RunSideCommandSequence(u8 arg0) {
         func_84136D84();
         BattleTurn_CheckMoveStatus();
         if (D_841951D6 == 0) {
+            s32 aside; // PORT
             func_841266C4();
+            aside = PortRule_SubstituteSteps(1); // PORT: rule: moves' numbers
             BattleCommand_RunSequence();
+            if (aside) PortRule_SubstituteSteps(0); // PORT: rule: moves' numbers
         }
     }
 }

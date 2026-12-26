@@ -29,7 +29,7 @@ typedef char Fragment80DamageContextSizeCheck[sizeof(Fragment80DamageContextFlat
 void MoveDamage_LoadStats_fragment80(void *arg0) {
     Fragment80DamageContextFlat *ctx = arg0;
     if (ctx->power != 0) {
-        if (ctx->type < 20) {
+        if (PortRule_MoveIsPhysical(ctx->type < 20, ctx->move)) { // PORT: rule: physical or special
             ctx->attack = *(u16 *)(ctx->attacker + 0x2A);
             ctx->defense = *(u16 *)(ctx->defender + 0x2C);
             if (ctx->attacker[1] == 118 && (ctx->attacker[0] == 104 || ctx->attacker[0] == 105)) {
@@ -49,7 +49,7 @@ void MoveDamage_LoadStats_fragment80(void *arg0) {
 void MoveDamage_ComputeBase_fragment80(void *arg0) {
     Fragment80DamageContextFlat *ctx = arg0;
     if (ctx->power != 0) {
-        if (ctx->effect == 7) {
+        if (ctx->effect == 7 && PortRule_ExplosionHalvesDefense()) { // PORT: rule: Explosion and Defense
             ctx->defense >>= 1;
         }
         if (ctx->defense == 0) {

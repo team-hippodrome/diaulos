@@ -258,6 +258,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      # the battle rules' functions (src/port/rules/port_rules.h)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/battle.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/damage.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/latest.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/moves.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/status.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/types.c)

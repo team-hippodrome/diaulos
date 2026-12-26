@@ -73,17 +73,17 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     if (species > 0 && species < 252) {
         switch (stat) {
         case 0:
-            return D_8009830B[index * 22];
+            return PortRule_BaseStat(D_8009830B[index * 22], species, stat); // PORT: rule: base stats
         case 1:
-            return D_8009830C[index * 22];
+            return PortRule_BaseStat(D_8009830C[index * 22], species, stat); // PORT: rule: base stats
         case 2:
-            return D_8009830D[index * 22];
+            return PortRule_BaseStat(D_8009830D[index * 22], species, stat); // PORT: rule: base stats
         case 3:
-            return D_8009830E[index * 22];
+            return PortRule_BaseStat(D_8009830E[index * 22], species, stat); // PORT: rule: base stats
         case 4:
-            return D_8009830F[index * 22];
+            return PortRule_BaseStat(D_8009830F[index * 22], species, stat); // PORT: rule: base stats
         case 5:
-            return D_80098310[index * 22];
+            return PortRule_BaseStat(D_80098310[index * 22], species, stat); // PORT: rule: base stats
         case 6:
             if (index < 152) {
                 return D_800998AB[index * 9];

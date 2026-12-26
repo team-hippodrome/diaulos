@@ -26,6 +26,7 @@ WRAP, REFLECT, HAZE, CONFUSE_RAY, SANDSTORM, CURSE, RAGE = 35, 115, 114, 109, 20
 PINK_BOW = 104
 CUT, STRENGTH, SHARPEN = 15, 70, 159
 STUN_SPORE, HARDEN, BARRIER, SELFDESTRUCT, EXTREMESPEED, SPIKES = 78, 106, 112, 120, 245, 191
+ICE_PUNCH, RAPID_SPIN, SING, SUBSTITUTE = 8, 229, 47, 164
 EEVEE = 133
 PIKACHU, GASTLY, UMBREON, SCIZOR, STEELIX, ONIX, TANGELA = 25, 92, 197, 212, 208, 95, 114
 FREEZE, BURN, PARALYSIS = 0x20, 0x10, 0x40
@@ -220,6 +221,10 @@ CASES = {
         "final": lambda a, b, c, d, e: damage(a) == 0 and damage(b) == damage(c) and damage(d) < damage(e) * .3,
         "beta": lambda a, b, c, d, e: damage(a) > 0 and damage(b) > damage(c) * 1.8 and damage(d) > damage(e) * .4,
         "latest": lambda a, b, c, d, e: damage(a) == 0 and damage(b) == damage(c) and damage(d) > damage(e) * .4}),
+    # against raised Defense
+    "moves.category": ([Battle([SPLASH, ICE_PUNCH], [k], [FIRST, SECOND], **NO_CRITICAL) for k in (SPLASH, BARRIER)], {
+        "by_type": lambda a, b: damage(b, 2) == damage(a, 2) > 0,
+        "by_move": lambda a, b: damage(b, 2) < damage(a, 2) * .6}),
     # a roll that only the one or the other chance is above; the last battle: no critical hit
     "damage.critical_chance": ([Battle([TACKLE], [SPLASH], [FIRST], critical_roll=12),
                                 Battle([FOCUS_ENERGY, TACKLE], [SPLASH], [FIRST, SECOND], critical_roll=60),
@@ -275,6 +280,11 @@ CASES = {
         # (from the first Wrap on; the target may have been faster)
         "holds": lambda *p: all(2 <= len(b.executed(1)) <= 5 and set(b.executed(1)) == {WRAP}
                                 and 2 not in b.sides()[b.sides().index(1):] for b in p[:4])}),
+    # Sing meets a Substitute
+    "moves.numbers": ([Battle([RAPID_SPIN], [SPLASH], [FIRST], **NO_CRITICAL),
+                       Battle([SPLASH, SING], [SUBSTITUTE, SPLASH], [FIRST, SECOND])], {
+        "final": lambda a, b: stage(a.orders()[1], 1, SPEED) == 0 and status(b.orders()[2], 2) == 0,
+        "latest": lambda a, b: stage(a.orders()[1], 1, SPEED) == 1 and status(b.orders()[2], 2) != 0}),
     # the first Tackle comes before Reflect
     "moves.screens": ([Battle([REFLECT, SPLASH], [TACKLE, 1], [FIRST] + [SECOND] * 5 + [FIRST], **NO_CRITICAL)], {
         "five_turns": lambda p: damage(p, 2, 1) < damage(p, 1, 1) * .7 < damage(p, 7, 1),
@@ -308,6 +318,10 @@ CASES = {
     "pokemon.types": ([Battle([SPLASH], [SPLASH], [FIRST], species1=SCIZOR)], {
         "final": lambda p: types(p.orders()[0], 1) == (7, 9),
         "beta": lambda p: types(p.orders()[0], 1) == (7, 2)}),
+    # 1P's Arbok gained 10 base Attack
+    "pokemon.base_stats": ([Battle([SPLASH], [SPLASH], [FIRST])], {
+        "final": lambda p: raw(p.orders()[0], 1, ATTACK) == 234,
+        "latest": lambda p: raw(p.orders()[0], 1, ATTACK) > 234}),
 }
 
 

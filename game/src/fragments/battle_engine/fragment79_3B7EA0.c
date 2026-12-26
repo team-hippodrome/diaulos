@@ -438,7 +438,7 @@ u8 func_84149424(void) { return D_8419D7B2; }
 // with Metal Powder (35), which raises defense by half.
 void func_84149430(Fragment79DamageContext *arg0) {
     if (arg0->power != 0) {
-        if (arg0->type < 20) {
+        if (PortRule_MoveIsPhysical(arg0->type < 20, arg0->unk_01)) { // PORT: rule: physical or special
             arg0->attack = *(u16 *)(arg0->attacker + 0x36);
             arg0->defense = *(u16 *)(arg0->defender + 0x38);
             if (arg0->unk_1C[3] & 0x10) {
