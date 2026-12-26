@@ -222,10 +222,10 @@ extern u16 D_80087E00[];
 extern f32 D_80088014;
 extern f32 D_80089014;
 extern s16 D_8008CE50[0x401];
-extern u8 sLowPassFilterData[];
-extern u8 sHighPassFilterData[];
-extern s16 sBandStopFilterData[];
-extern s16 sBandPassFilterData[];
+extern u8 sLowPassFilterData[]; // 16 x 8-tap FIR low-pass kernels (entry 0 is identity); //@src/libaudio/heap.c
+extern u8 sHighPassFilterData[]; // 15 x 8-tap FIR high-pass kernels; //@src/libaudio/heap.c
+extern s16 sBandStopFilterData[]; // 105 x 8-tap FIR band-stop kernels; //@src/libaudio/heap.c
+extern s16 sBandPassFilterData[]; // 105 x 8-tap FIR band-pass kernels; //@src/libaudio/heap.c
 extern s16* D_8008E778;
 extern f32 D_8008E794[];
 extern f32 D_8008E994[];
@@ -248,12 +248,12 @@ extern u32 D_8008FA50;
 extern u32 D_8008FA54;
 extern u32 D_8008FA58;
 extern u8 D_8008FAA0;
-extern s16 D_8008FAA4[];
-extern u8 D_8008FAB8;
-extern u8 D_8008FB28;
+extern s16 sAudioDiskZoneBlockSizes[]; /* D_8008FAA4: 64DD bytes/LBA per density zone (LEOBYTE_TBL2) */
+extern u8 sAudioDiskZoneSizeIndexTable; /* D_8008FAB8: 64DD s8[7][16] vzone -> density index */
+extern u8 sAudioDiskZoneLbaTable; /* D_8008FB28: 64DD s16[7][17] user-area vzone LBA boundaries */
 extern u8 D_8008FB90[];
-extern void* D_8008FC18;
-extern void* D_8008FC1C;
+extern void* sAudioDiskZoneLbaStarts; /* D_8008FC18: active disk type row in sAudioDiskZoneLbaTable */
+extern void* sAudioDiskZoneSizeIndices; /* D_8008FC1C: active disk type row in sAudioDiskZoneSizeIndexTable */
 extern u8 D_8008FC20[];
 extern u8 D_8008FC90[];
 extern struct AudioTask *D_80090090; // the task Audio_BuildSchedulerTask got from the sound driver
@@ -441,7 +441,7 @@ extern f32 D_800A1CF8;
 extern f32 D_800A1CFC;
 extern f32 D_800A2660;
 extern f32 D_800A2664;
-extern s16 sAudioTicksPerBeat;
+extern s16 sAudioTicksPerBeat; // 48 ticks per quarter note; //@src/libaudio/heap.c
 extern char D_800A4520[];
 extern s8 D_800A49B0[];
 extern s8 D_800A49BC[];
@@ -531,7 +531,7 @@ extern u8 D_8011C990[];
 /* Audio note pool (PoolNode in //@src/libaudio/playback.c), passed decayed to func_8001Bxxx and by
    address to AudioList_PushBack in //@src/libaudio/heap.c. */
 extern u8 D_80121F04[];
-/* Sound-font table (struct SoundFont in //@src/libaudio/load.h) indexed in //@src/libaudio/load.c and cast
+/* Sound-font table (struct SoundFont in //@src/14640.h) indexed in //@src/libaudio/load.c and cast
    to ResourceCatalog * in //@src/libaudio/playback.c. */
 extern struct SoundFont *D_8011EA68;
 extern OSMesgQueue D_8011DE50;
@@ -637,7 +637,7 @@ extern u8 D_80128560[];
 extern u8 D_801285D0[];
 extern u8 D_801285D4[];
 extern u8 D_801285D8[];
-extern s32 D_80128730[];
+extern u8 *gGbSaveDldBuffers[]; // PORT: void * upstream
 extern u8 D_80128740[];
 extern u8 D_80128744[];
 extern s32 D_80128748;
@@ -934,7 +934,7 @@ extern s32 sBgClipMarginBottom;
 extern u8 sGateTextureRenderGfx[];
 extern u8 sAreaConfigs[];
 extern u8 sAreaConfigMsgIds[];
-extern s32 D_8220DA10;
+extern s32 sRound2Unlocked;
 extern struct UiNode *sAreaSelectMainUiTree; // PORT: UI trees (UiScript_Build), defined in fragment17_1162A0.c
 extern struct UiNode *sMessageWindowUiTree; // PORT: see sAreaSelectMainUiTree
 extern struct UiNode *sSubMenuUiTree; // PORT: see sAreaSelectMainUiTree
@@ -1020,7 +1020,7 @@ extern s16 sSceneHeaderAlias[];
 extern u16 sSceneFlags;
 extern s16 sSceneExitTimer;
 extern void* sPromptTextNode;
-extern s32 D_8220EB90;
+extern s32 sMobileStadiumVisible;
 extern s32 D_8220EB94; // PORT: C-owned in fragment17_port_globals.c (+0x14 of the sSceneHeaderAlias record)
 extern s16 sGatePanelStates;
 extern u8 sGatePanelStatesEnd[];
@@ -1062,7 +1062,7 @@ extern f32 sCursorStateAlias[];
 extern s16 sCursorFsmState;
 extern u16 sCursorFlags;
 extern s16 sCursorSelectedArea;
-extern s16 D_822106BA;
+extern s16 sCursorResult;
 extern f32 sCursorScaleX;
 extern f32 sCursorScaleY;
 extern s16 sCursorSwayX;
@@ -1521,7 +1521,7 @@ extern s16 D_8291BE7A;
 extern s16 D_8291BE8C;
 extern u8 D_8291BEB0[];
 extern u8 D_82A00000;
-extern s32 D_82A01898[];
+// PORT: sEyeAnimations (D_82A01898) is a typed static in fragment23_code.c
 extern s16 D_82A018A8;
 extern s16 D_82A018AC;
 extern u32 D_82A018B0;
@@ -1537,7 +1537,7 @@ extern s16 D_82A0199A;
 extern u8* D_82A019B8;
 extern u8* D_82A019BC;
 extern u8* D_82A019C0;
-extern u8 D_82A019C8[];
+// PORT: sControllerNodes (D_82A019C8) is a typed static in fragment23_code.c
 extern s8 D_82A01A08;
 extern u8 D_82A01A09;
 extern u8 D_82A01A0A[];
@@ -1900,20 +1900,20 @@ extern u8 sSplitDividerTopColor[];
 extern u8 sSplitDividerBottomColor[];
 extern u8 sSide0ThumbnailGeoLayout[];
 extern u8 sSide1ThumbnailGeoLayout[];
-extern u8 sCamTargetOrbitPresets[];
-extern u8 sCamHitTargetOrbitPresets[];
-extern u8 sCamForwardLeadPresets;
-extern u8 sCamDeadzoneSkipSpecies;
-extern s32 sActorRenderFlag2Moves[];
-extern s32 sWithdrawBuiltInShellSpecies[];
-extern s32 sLickBuiltInTongueSpecies[];
-extern s32 sRolloutBuiltInBallSpecies[];
-extern s32 sLassoSqueezeHitMoves[];
-extern s32 sDelayedEventSignalMoves[];
-extern u8 sFullSleepAnimSpecies[];
-extern u8 sSkipEventTrackSpecies[];
-extern s32 sFreezeFrameZeroSpecies[];
-extern s32 sFaintFloatingSpecies;
+extern u16 sCamTargetOrbitPresets[];
+extern u16 sCamHitTargetOrbitPresets[];
+extern u16 sCamForwardLeadPresets[];
+extern u16 sCamDeadzoneSkipSpecies[];
+extern u16 sActorRenderFlag2Moves[];
+extern u16 sWithdrawBuiltInShellSpecies[];
+extern u16 sLickBuiltInTongueSpecies[];
+extern u16 sRolloutBuiltInBallSpecies[];
+extern u16 sLassoSqueezeHitMoves[];
+extern u16 sDelayedEventSignalMoves[];
+extern u16 sFullSleepAnimSpecies[];
+extern u16 sSkipEventTrackSpecies[];
+extern u16 sFreezeFrameZeroSpecies[];
+extern u16 sFaintFloatingSpecies[];
 extern u32 sSendOutCamTrackRomOffsets[];
 extern s32 sBone9TrackingSpecies;
 extern u16 sCamPresetPoolAngled[];
@@ -1932,16 +1932,10 @@ extern u16 sArenaOverviewPresetPool[];
 extern u16 sForesightCamPresetSeq[];
 extern u16 sRecallSwitchOutCamPresetPool[];
 extern f32 sSwayLaunchSpeedDefault;
-extern f32 sDoubleTeamOffsetInit[];
+extern Vec3f sDoubleTeamOffsetInit;
 extern f32 sDoubleTeamCloneSigns[];
-extern f32 sFaintAttackOffsetInit[];
+extern Vec3f sFaintAttackOffsetInit;
 extern f32 sFaintAttackCloneSigns[];
-extern u8 sEmptyCameraStage;
-extern u8 sArenaOverviewCamPresets[];
-extern u8 sBattleCameraPresetWide37;
-extern u8 sBattleCameraPresetWide38;
-extern u8 D_841849B6[];
-extern u8 D_841849BA[];
 extern u16 sRazorWindChargeCamPreset;
 extern u16 sSolarBeamChargeCamPreset;
 extern u16 sSkullBashChargeCamPreset;
@@ -1949,8 +1943,6 @@ extern u16 sSkyAttackChargeCamPreset;
 // PORT: six camera tracks of 13 halfwords (the last one is the track's data size). Sized so the lifter lifts all six;
 // sSendOutCamTrackByteSizes (the map's label at [0][12]) is not a table of its own and is read as sSendOutCamTrackDescs[n][12].
 extern s16 sSendOutCamTrackDescs[6][13];
-extern u8 sArenaFixedCameras;
-extern u8 D_84185264;
 extern u8 sWeatherTypeDamageModifiers[];
 extern u8 sStatStageMultipliers[];
 extern u8 sFlailReversalPowerTable[];
@@ -1968,20 +1960,10 @@ extern u8* sMoveEffectCommandStreams[];
 extern u8 D_84186180;
 extern u8 D_84186184;
 // PORT: sBattleHudWidgets is declared in fragment79.h (BattlePanel)
-extern u8 sSide0PortraitWidget[];
-extern u8 sSide1PortraitWidget[];
-extern u8 sSide0PokeBallRowWidget[];
-extern u8 sSide1PokeBallRowWidget[];
 extern u8 sMonDetailPartnerSlots[];
 extern u8 sBattleTextBoxWidget[];
 extern u8 D_84186700[];
-extern u8 sTrainerPortraitWidget[];
 extern u8 D_841867F0[];
-extern u8 sScreenWipeWidget[];
-extern u8 sEndBannerWidget[];
-extern u8 sReplayBadgeWidget[];
-extern u8 sDemoLogoWidget[];
-extern u8 sDemoMarqueeWidget[];
 extern u8 D_84186930[];
 extern u8 sBattleHudOpaDecalDL[];
 extern u8 sBattleHudXluModulateDL[];
@@ -2012,7 +1994,7 @@ extern u16 sHpBarMaxWidth;
 extern u16 sPokeBallRowBaseX[];
 extern u16 D_84186BF8[];
 extern u16 sPokeBallIconSpacingX;
-extern u16 sCommandButtonBaseX[];
+extern u16 sCommandButtonBaseX[][2];
 extern u16 sCommandButtonBaseY[];
 extern s16 D_84186C10;
 extern s16 D_84186C14;
@@ -2288,9 +2270,6 @@ extern f32 D_84189D30;
 extern f32 D_84189D34;
 extern f32 D_84189D38;
 extern f32 D_84189D3C;
-extern u8 D_8418AF68[];
-extern u8 D_8418AF70[];
-extern u8 D_8418AF78[];
 extern u8 D_8418B1C0;
 extern char D_8418B1C4[];
 extern f32 D_8418B1CC;
@@ -2308,11 +2287,7 @@ extern void* sBattleAnimFlatGridTexture;
 extern void* sBattleAnimFourStreamTexture;
 extern void* sBattleAnimRippleGridTexture;
 extern void* sBattleAnimRibbonSheetTexture;
-extern u8* sBattleAnimScreenQuadAsset;
 extern s32 sParticleMatrixPoolIndex;
-extern s32 sBattleAnimDefaultScale;
-extern u8 sBattleAnimCameraSnapshot[];
-extern u8* sBattleAnimCameraSnapshotPtr;
 extern s32 sParticleEmitterPoolCursor;
 extern s16 sParticleBurstRotationJitter[3];
 extern s32 sBattleAnimSingleAnchorMode;
@@ -2323,7 +2298,6 @@ extern s32 sSecondaryAnimPending;
 extern s32 sForcedSwitchFadeTrigger;
 extern s32 sProceduralEffectPersist;
 extern u32 sProceduralEffectStateFlag;
-extern u8 sEffectCallbackSlotCursor;
 extern u32 sBattleAnimImpactPhaseFlag;
 extern void *sBattleStageGeoLayoutPtr; // PORT: the stage geo layout the stage file returns (geo command 0x27 branches through it; was s32)
 extern s32 sBattleStageBackdrop;
@@ -2334,16 +2308,10 @@ extern s32 sBattleArenaId;
 extern s32 sActiveActorCallbackSlot;
 extern u8 sSendOutCamTrackId;
 extern u8 sSpeciesCueTableBuffer[];
-extern u8 sSpeciesCloseUpCamData[];
-extern u8 sSpeciesMetricsData[];
-extern u8 sSpeciesThumbnailFraming[];
-extern u8 D_84193EAA[];
-extern u8 sSpeciesSpecialCueAnchors[];
 extern f32 sMotionPreVelDamping;
 extern f32 sMotionLaunchImpulse;
 extern f32 sMotionPostVelDrag;
 extern f32 sMotionTimeScaleFactor;
-extern u8* sBattleSceneDebugState;
 extern s32 sDebugStepInputReady;
 extern OSThread sBattleThread;
 extern OSMesg sBattleThreadSyncMesg;
@@ -2387,14 +2355,11 @@ extern u8 sSide0RootMenuKind[];
 extern u8 sSide1MenuPhase;
 extern u8 sBattlePhase;
 extern u8 D_84195279;
-extern s32 sBattleSelectionCount;
-extern u8 sActiveSnapshot[];
-extern u8 sActiveSnapshotSide0Color[];
+extern s32 sBattleSelectionCount; // Completed selection phases: turn choices plus faint and Baton Pass replacements
 extern u8 D_84199DB8[];
 extern u8 sActiveSnapshotTextBlock[];
 extern u8 sActiveTextLineCount;
 extern s16 sActiveTextStartDelay;
-extern u8 D_84199F74[];
 extern s16 sActiveDialogueStartDelay;
 extern u16 sActiveDialogueDuration;
 extern u8 sWaitTrainerDialogueAfterText;
@@ -2403,10 +2368,8 @@ extern u32 sBattleTurnTimeLimit;
 extern u32 sBattleElapsedFrames;
 extern s16 sBattleElapsedSeconds;
 extern u8 sBattleTimerFlags;
-extern u32 sBattleTrainerDialogue[];
-extern u8 D_8419A024[];
 extern u8 sBattleDemoMode[];
-extern u8 sBattleCompletedSelections;
+extern u8 sBattleCompletedSelections; // Selection phases handed to the battle thread: turn choices plus faint and Baton Pass replacements
 extern u8 sBattleReplayAborted;
 extern u8 sBattleInputLockoutFrames;
 extern void* sBattleHudFontHandle;
@@ -2417,30 +2380,24 @@ extern s16 sQuitYesOptionOffsetX;
 extern u8 sComPredictedSwitchPair[];
 extern u8 sComPredictedSwitchScore;
 extern u8 sComTurnRandomByte;
-extern u8 sComCandidatePlans[];
 extern u8 sComSimBattleState[];
 extern u8 sComSimSide1State[];
 extern u8 sComSimWeather;
 extern u8 sComSimDecidingSide;
 extern u8 sComSimSnapshotStack[];
-extern u8 sComTrackedMoveMemory[0x264]; // PORT: sized (two 0x132-byte COM memory sides); unsized it was lifted only up to D_8419EE20
-extern u8 D_8419EE01[];
-extern u8 D_8419EE03[];
-extern u8 D_8419EE12[];
-extern u8 D_8419EE17[];
-extern u16 sSonicBoomFrameTimer;
-extern u16 sSpikeCannonFrameTimer;
-extern u16 sStingerStreamFrameTimer;
-extern u16 sTriAttackFrameTimer;
 extern Mtx sSharedEffectModelMtx[1]; // Host-written effect matrix; never reinterpret as raw N64 bytes.
-extern u16 sIceBeamEmitTimer;
-extern u16 sTrapLassoEmitTimer;
-extern u16 sSwiftEmitTimer;
-extern u16 sStringShotEmitTimer;
-extern u16 sHyperBeamEmitTimer;
-extern u16 sDisableBeamEmitTimer;
-extern u16 sRazorLeafEmitTimer;
-extern u16 sPetalDanceEmitTimer;
+extern s16 sSonicBoomFrameTimer;
+extern s16 sSpikeCannonFrameTimer;
+extern s16 sStingerStreamFrameTimer;
+extern s16 sTriAttackFrameTimer;
+extern s16 sIceBeamEmitTimer;
+extern s16 sTrapLassoEmitTimer;
+extern s16 sSwiftEmitTimer;
+extern s16 sStringShotEmitTimer;
+extern s16 sHyperBeamEmitTimer;
+extern s16 sDisableBeamEmitTimer;
+extern s16 sRazorLeafEmitTimer;
+extern s16 sPetalDanceEmitTimer;
 extern s16 sSurfGridEndTriggered;
 extern s16 sSurfWaterTile0Scroll;
 extern s16 sSurfWaterTile1Scroll;
@@ -3890,6 +3847,8 @@ extern u8 D_88601510[];
 extern s32 D_886017AC;
 extern Gfx D_886017B0[];
 extern s8 D_88601895;
+// Entry count of the Pokedex list D_8860189C that func_88001C6C draws: 0xFB for the full list (D_88006880),
+// otherwise the length of the filtered pointer array D_88601898 (func_883067C4).
 extern u8 sPokedexResultCount;
 extern u8* D_8860189C;
 // PORT: D_886018A8/AC, D_886018B0/B4 and D_88601930/34 are Fragment35TexturePair (fragment35.h), C-owned

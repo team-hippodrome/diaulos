@@ -133,7 +133,7 @@ extern u8 func_88903B00[];
 void func_8822B930(s32 arg0) {
     u8 buffer[128];
     LabPC_OpenMessageDialog(Text_FormatString(buffer, 128, 37, arg0),
-        380, 287, 4, 219, 220, 180, 2, 0, &D_880068B4, &D_880068B8,
+        US_JP(380, 376), 287, 4, 219, 220, 180, 2, 0, &D_880068B4, &D_880068B8,
         func_88903B00, func_8822B8FC);
 }
 

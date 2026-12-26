@@ -4,7 +4,7 @@
 #include "global.h"
 
 
-typedef struct {u8 pad[0x1D];u8 value;u8 rest[0x3A];} R;
+typedef struct {u8 pad[0x1D];u8 value;u8 rest[US_JP(0x3A, 0x36)];} R;
 
 // PORT: a battle's rules (0x44 bytes, no pointers). The 14 built-in sets are D_8009F470..D_8009F7E4, reached through
 // the pointer table D_8009F828 (BattleRules_GetPreset); a custom set is copied into the battle-setup context

@@ -201,8 +201,8 @@ s32 func_8160A844(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) { // PORT: arg1 (the n
     while (dst != arg0) {
         func_80051830(src, dst);
         dst += 0x3C;
-        src += 0x60;
-        zero_dst += 0x60;
+        src += US_JP(0x60, 0x5C);
+        zero_dst += US_JP(0x60, 0x5C);
         *(s32 *)(zero_dst - 8) = 0;
     }
     return buffer[0x178];

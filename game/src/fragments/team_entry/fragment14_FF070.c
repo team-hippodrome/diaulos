@@ -1,6 +1,7 @@
 #include "global.h"
 #include "controller.h"
 #include "fragment14.h"
+#include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
 #include "44E70.h"
 #include "47580.h"
 #include "4AC10.h"
@@ -15,6 +16,8 @@
 #include "enhancements/battle_cards.h" // PORT: the trainer memory screen
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
+#include "641E0.h"
+#include "74020.h"
 
 // The rental list: the deck pages (fragment14_FF070.c) the rental screen scrolls through, four Pokemon per page.
 
@@ -163,8 +166,10 @@ void func_81307570(Fragment14RentalList *arg0, void *arg1, s32 arg2, s32 arg3) {
 }
 
 // Deck loading debug strings. No retail code references them.
+#ifndef VERSION_JP
 const char D_81312540[] = "Loading %d\n";
 const char D_8131254C[] = "Loaded.\n";
+#endif
 
 extern s32 Deck_ReadEntries(u8 *buffer, s32 remaining, u8 *handle);
 extern s32 GbSave_GetRecordListCount(s32 arg0, s32 arg1);
@@ -1103,4 +1108,112 @@ void func_8130A044(Fragment14RentalList *arg0, void *arg1) {
                   arg0->unk_137E8);
     func_81600A34(arg1, (void *)0x494E4449, 0, rect[0], rect[1], rect[2], rect[3]);
     func_81600A34(arg1, arg0, dirty, x, y, 0x224, 0x9F);
+}
+
+// Opens the rental list from the rectangle arg3.
+s32 func_8130A460(Fragment14RentalList *arg0, s32 arg1, s32 arg2, s16 *arg3) {
+    arg0->state = 5;
+    arg0->scale = 0.0f;
+    arg0->unk_137B8 = 0.0f;
+    arg0->unk_137BC = (f32)(u32)arg0->deck;
+    arg0->x = 0.0f;
+    arg0->y = 0.0f;
+    arg0->unk_137C4 = 0.0f;
+    arg0->unk_137CC = 0.0f;
+    arg0->unk_137DC = 0;
+    arg0->unk_137E0 = 0;
+    memcpy(arg0->color, arg3, sizeof(arg0->color));
+    arg0->unk_137EC = arg1;
+    arg0->unk_137F0 = arg2;
+    func_81307C94(arg0);
+    func_8130707C(arg0, 1);
+    return 1;
+}
+
+// Closes the rental list (from state 4).
+s32 func_8130A570(Fragment14RentalList *arg0, s32 arg1) {
+    if (arg0->state != 4) {
+        return 0;
+    }
+    arg0->unk_137F0 = arg1;
+    arg0->nextState = 6;
+    func_8130707C(arg0, 0);
+    return 1;
+}
+
+void func_8130A5D0(Fragment14RentalList *arg0) {
+    arg0->dirty = 1;
+}
+
+// Moves the cursor forward to the first Pokemon that can still be rented (at most 12 steps).
+void func_8130A5E4(Fragment14RentalList *arg0) {
+    s32 count;
+
+    for (count = 0; count != 12; count++) {
+        Fragment14RentalPage *page = func_81307204(arg0->page, arg0->row);
+
+        if (func_8130456C(&arg0->owner->party, &page->entries[arg0->column]) != 0) {
+            break;
+        }
+        arg0->column += 1;
+        if (arg0->column == 4) {
+            arg0->column = 0;
+            arg0->row = (arg0->row + 1) % 3;
+        }
+    }
+}
+
+// Back to input after a pick (from state 4).
+s32 func_8130A708(Fragment14RentalList *arg0) {
+    if (arg0->state == 4) {
+        // PORT: the retail call passes no argument; arg0 is still in a0 there.
+        // PORT: with the panel's cursor on a picked Pokemon, or after LZ's item edit, the list's cursor stays where it was
+        if (Fragment14_PortHoveredEntry(&arg0->owner->party) < 0 && !arg0->owner->party.portItemEdit) {
+            func_8130A5E4(arg0);
+        }
+        arg0->nextState = 3;
+        return 1;
+    }
+    return 0;
+}
+
+s32 func_8130A760(Fragment14RentalList *arg0) {
+    return arg0->state == 2;
+}
+
+// Sorts sort order arg1 of a row by callback(species): a bubble sort that permutes items[arg1].
+void func_8130A778(Fragment14RentalRow *arg0, s32 arg1, u8 (*callback)(u8)) {
+    u8 buffer[0x100];
+    s32 i;
+    s32 j;
+    u8 value;
+    u8 tmp;
+
+    for (i = 0; i < arg0->count; i++) {
+        buffer[i] = callback(arg0->items[0][i]);
+    }
+    for (i = 0; i < arg0->count; i++) {
+        for (j = arg0->count - 1; j > 0; j--) {
+            if (buffer[j] < buffer[j - 1]) {
+                tmp = buffer[j];
+                value = arg0->items[arg1][j];
+                buffer[j] = buffer[j - 1];
+                arg0->items[arg1][j] = arg0->items[arg1][j - 1];
+                buffer[j - 1] = tmp;
+                arg0->items[arg1][j - 1] = value;
+            }
+        }
+    }
+}
+
+u8 func_8130A880(u8 arg0) {
+    return arg0;
+}
+
+extern u8 Pokemon_GetJohtoDexNumber(u8);
+extern u8 Species_GetNameRank(u8);
+void func_8130A88C(Fragment14RentalRow *arg0) {
+    func_8130A778(arg0, 2, func_8130A880);
+    func_8130A778(arg0, 3, Pokemon_GetJohtoDexNumber);
+    func_8130A778(arg0, 4, Port_Gags_NameRank); // PORT: was Species_GetNameRank (the Missingno Rental)
 }

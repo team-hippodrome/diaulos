@@ -1562,7 +1562,9 @@ extern s32 Fragment13_HasSelectionChanges(struct Fragment13GroupSelection *arg0)
 
 
 void func_82406060(void *arg0) {
+#ifndef VERSION_JP
     s32 result;
+#endif
     f32 time_scale;
     f32 x_step;
     f32 z_step;
@@ -1571,40 +1573,60 @@ void func_82406060(void *arg0) {
     Vec3f target_velocity;
     // FAKE: declared, never referenced. Retail reserves 0x3C bytes of locals,
     // and without this word the 0x20 spill slot moves to 0x1C (score 28).
+#ifndef VERSION_JP
     f32 pad_a;
+#endif
     // FAKE: one base register for the four button tests, as retail's repeated
     // `lhu 6(v1)` does; testing D_800CE060+6 inline at each site scores 38.
     u16 *btns;
 
+#ifndef VERSION_JP
     result = 0;
     x_step = 0.0f;
     z_step = 0.0f;
+#endif
     btns = &D_800CE060[0].buttonsHeld; // PORT: typed (was D_800CE060 + 6)
 
     if (D_800CE060[0].buttonsRepeat & 0x4000) { // PORT: typed (was D_800CE060 + 0xC)
         // 0x82404AE8 loads the record through its argument (`move $a1,$a0;
         // lw $t6,0x194($a1)`), so the pointer has to be passed.
+#ifdef VERSION_JP
+        if (func_82404AE8(arg0) != 0) {
+#else
         result = Fragment13_HasSelectionChanges(arg0);
         if (result != 0) {
+#endif
             *((s32 *)((u8 *)arg0 + 0x1E4)) = 3;
         } else {
             *((s32 *)((u8 *)arg0 + 0x1E4)) = 4;
         }
         Audio_PlayCue(3);
+#ifndef VERSION_JP
         result = 1;
+#endif
     } else if (D_800CE060[0].buttonsRepeat & 0x8000) { // PORT: was D_800CE050 + 0x1C (a separate symbol on the host)
         position = *((Vec3f *)((u8 *)arg0 + 0x180));
+#ifdef VERSION_JP
+        *((s32 *)((u8 *)arg0 + 0x1DC)) = *((s32 *)((u8 *)arg0 + 0x1E0)) = func_82407170(&position);
+#else
         result = Fragment13_FindNearestGroup(&position);
         *((s32 *)((u8 *)arg0 + 0x1E0)) = result;
         *((s32 *)((u8 *)arg0 + 0x1DC)) = result;
+#endif
         *((s32 *)((u8 *)arg0 + 0x20C)) = 0;
         *((s32 *)((u8 *)arg0 + 0x1E4)) = 1;
         Cont_EnableStickAsDpad(D_80087200);
         Audio_PlayCue(2);
+#ifdef VERSION_JP
+    }
+
+    {
+#else
         result = 1;
     }
 
     if (result == 0) {
+#endif
         Port_StickClaim(PORT_STICK_XY); // PORT: the stick moves the cursor here (analog to digital leaves it alone)
         // FAKE: D_800CE070+8 and D_800CE050+0x2C (same block, 0x10 apart) are
         // the analog X/Y inputs; the two bases keep the loads distinct.
@@ -1678,16 +1700,22 @@ void func_82406060(void *arg0) {
 void func_8240641C(void *arg0) {
     struct Fragment13GroupState *state = arg0;
     u16 *buttons = &D_800CE060[0].buttonsRepeat;
+#ifndef VERSION_JP
     s32 updated;
+#endif
     s32 group;
 
+#ifndef VERSION_JP
     updated = 0;
+#endif
     if (*buttons & 0x4000) {
         state->state = 0;
         Cont_ResetInputModes();
         Fragment13_ResetGroupCamera(arg0);
         Audio_PlayCue(3);
+#ifndef VERSION_JP
         updated = 1;
+#endif
     } else if (*buttons & 0x8000) {
         group = state->group;
         if (state->list.counts[group] > 0) {
@@ -1695,15 +1723,23 @@ void func_8240641C(void *arg0) {
             state->end = state->start = state->current[group];
             state->selected = state->current[group];
             Audio_PlayCue(2);
+#ifndef VERSION_JP
             updated = 1;
+#endif
         } else {
             Audio_PlayCue(5);
+#ifndef VERSION_JP
             updated = 1;
+#endif
         }
     }
     if (state->previousGroup == state->group) {
         state->timer = 0.0f;
+#ifdef VERSION_JP
+        {
+#else
         if (updated == 0) {
+#endif
             if (*buttons & 0x100) {
                 group = state->group;
                 if (group < 7) {
@@ -1734,7 +1770,9 @@ void func_82406560(void *arg0)
   s32 page;
   s32 current;
   s32 value;
+#ifndef VERSION_JP
   s32 changed = 0;
+#endif
   ControllerState *controller = &D_800CE060[0]; // PORT: typed (was a byte pointer)
   if ((*((s32 *) (state + 0x1D4))) < 0)
   {
@@ -1765,11 +1803,13 @@ void func_82406560(void *arg0)
     if (((*((s32 *) (state + 0x1D4))) > 0) && (controller->buttonsRepeat & 0x200))
     {
       current--;
+#ifndef VERSION_JP
       // FAKE: empty statement present only for register allocation; without it the
       // candidate scores 210.
       if (!state)
       {
       }
+#endif
       if (current > ((*((s16 *) (((u8 (*)[2]) ((u8 *) state))[*((s32 *) (state + 0x1DC))] + 0x154))) - 1))
       {
         current = (*((s16 *) (((u8 (*)[2]) ((u8 *) state))[*((s32 *) (state + 0x1DC))] + 0x154))) - 1;
@@ -1784,20 +1824,26 @@ void func_82406560(void *arg0)
       {
         current = *((s16 *) (((u8 (*)[2]) ((u8 *) state))[*((s32 *) (state + 0x1DC))] + 0x154));
       }
+#ifndef VERSION_JP
       changed = 1;
+#endif
     }
     else
       if ((page > 0) && (controller->buttonsRepeat & 0x800))
     {
       current = *((s32 *) (state + 0x1D4));
       current = current - 5;
+#ifndef VERSION_JP
       changed = 1;
+#endif
     }
     else
       if ((page < (value - 1)) && (controller->buttonsRepeat & 0x400))
     {
       current += 5;
+#ifndef VERSION_JP
       changed = 1;
+#endif
     }
     if (current > (*((s16 *) (((u8 (*)[2]) ((u8 *) state))[*((s32 *) (state + 0x1DC))] + 0x154))))
     {

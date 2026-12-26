@@ -4,70 +4,74 @@
 #include "63CF0.h"
 #include "641E0.h"
 #include "enhancements/enhancements.h" // PORT: Sleep Clause ignores Rest (sleep_clause.c)
+#include "moves.h"
 
-
-extern u8 *BattleCom_GetMonTrackedRecord(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c
+extern MoveStatRecord *BattleCom_GetMonTrackedRecord(u8 arg0, u8 arg1); // PORT: as defined in fragment79_3C50B0.c
 extern s32 BattleCom_HasMonTrackedFlag(u8, u8, s32);
-extern void BattleCom_InitAccuracyContext(u8 *, u8, u8);
+extern void BattleCom_InitAccuracyContext(Fragment79AccuracyContext *, u8, u8);
 extern void BattleCom_PlanMoveDamageAndHeal(void *, u8);
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattlePlan_ScoreSleep(void *plan, u8 side, u8 chance) {
-    u8 *other;
-    u8 *own;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+
+/* Scores sleep-inflicting moves (effect 1), respecting Sleep Clause, Mint Berry, Safeguard, and Nightmare/Dream Eater synergy. */
+void BattlePlan_ScoreSleep(Frag79Entry *plan, u8 side, u8 chance) {
+    unk_D_8419E780 *other;
+    unk_func_84154C10 *own;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     s32 amount;
-    u8 *table;
-    base = (uintptr_t)plan + 4;
+    unk_BattleTeam_49C *table;
+    base = &plan->eval;
     other = BattleCom_GetSimSideState(1 - side);
     own = BattleCom_GetSimActiveMon(side);
-    if (*(u16 *)(other + 46) != 0) return;
-    if ((other[3] & 4) != 0) return;
-    if ((other[32] & 0x10) != 0) return;
-    if (Item_GetEffect(other[9]) == 23) return;
+    if (other->mon.statusCondition != 0) return;
+    if ((other->unk_03 & 4) != 0) return;
+    if ((other->mon.subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
+    if (Item_GetEffect(other->mon.heldItem) == 23) return;
     if (Port_SleepClause_Blocks(1 - side) != 0) return; // PORT: Sleep Clause, was BattleCom_TeamHasAliveStatusMask(1 - side, 7) (sleep_clause.c)
-    *(u8 *)base |= 2;
+    base->flags |= 2;
     table = BattleCom_GetTrainerProfile(side);
-    amount = table[12] * BattleCom_GetMajorStatusWeight() * chance / 255;
-    ((u32 *)base)[(u32)side + 13] += amount;
+    amount = table->unk_0C * BattleCom_GetMajorStatusWeight() * chance / 255;
+    base->unk34[side] += amount;
     if (BattleRecord_HasMove(own, 171) != 0) {
-        ((u32 *)base)[(u32)side + 13] += amount;
+        base->unk34[side] += amount;
     }
     if (BattleRecord_HasMove(own, 138) != 0) {
-        ((u32 *)base)[(u32)side + 13] += amount;
+        base->unk34[side] += amount;
     }
-    *(u8 *)((uintptr_t)base + (u32)side + 8) = chance;
+    base->unk08[(u32)side] = chance;
 }
 
 extern s32 BattleCom_GetSimTypeEffectiveness(u8 *, u8);
-void BattlePlan_ScorePoison(u8 *plan, u8 side, u8 move, u8 chance) {
-    u8 *own;
-    u8 *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+
+/* Scores Poison and Toxic moves (effects 2, 33, 66, 77), checking Poison immunity, Safeguard, and Protect synergy. */
+void BattlePlan_ScorePoison(u8 *plan, u8 side, u8 move, u8 chance)  {
+    unk_func_84154C10 *own;
+    unk_D_8419E780 *other;
+    Frag79Eval *base;
     u8 move_type;
     s32 amount;
     u8 *cursor;
-    base = (uintptr_t)plan + 4;
+    base = &((Frag79Entry *)plan)->eval; // PORT: no u32 round trip
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimSideState((1 - (u32)side) & 0xFF);
     move_type = Move_GetType(move);
-    if (*(u16 *)(other + 46) != 0) return;
-    if ((other[3] & 4) != 0) return;
-    if ((other[32] & 0x10) != 0) return;
-    if (Item_GetEffect(other[9]) == 20) return;
-    cursor = other + 8;
+    if (other->mon.statusCondition != 0) return;
+    if ((other->unk_03 & 4) != 0) return;
+    if ((other->mon.subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
+    if (Item_GetEffect(other->mon.heldItem) == 20) return;
+    cursor = &other->mon;
     if (BattleCom_SimMonHasType(cursor, 3) != 0) return;
     if (BattleCom_GetSimTypeEffectiveness(cursor, move_type) == 0) return;
-    *(u8 *)((uintptr_t)base + (u32)side + 8) = chance;
+    base->unk08[side] = chance;
     cursor = BattleCom_GetTrainerProfile(side);
     amount = cursor[13] * BattleCom_GetMajorStatusWeight() * chance / 255;
-    ((u32 *)base)[(u32)side + 13] += amount;
-    if (move == 92) { ((u32 *)base)[(u32)side + 13] += amount >> 1; }
+    base->unk34[side] += amount;
+    if (move == TOXIC) { base->unk34[side] += amount >> 1; }
     if (BattleCom_SimMonHasMoveEffect(own, 111) != 0) {
-        ((u32 *)base)[(u32)side + 13] += amount;
+        base->unk34[side] += amount;
     }
-    *(u8 *)base |= 2;
+    base->flags |= 2;
 }
 
+/* Scores Burn-chance moves (effects 4, 108, 125), penalizing thawing a frozen foe and rewarding Protect synergy. */
 void BattlePlan_ScoreBurn(void *plan, u8 side, u8 move, u8 chance) {
     u8 *other;
     u8 *own;
@@ -101,56 +105,57 @@ void BattlePlan_ScoreBurn(void *plan, u8 side, u8 move, u8 chance) {
     }
 }
 
-void BattlePlan_ScoreFreeze(void *plan, u8 side, u8 move, u8 chance) {
-    u8 *other;
+/* Scores Freeze-chance moves (effect 5), respecting Freeze Clause, Sun weather, Ice Berry, and Ice immunity. */
+void BattlePlan_ScoreFreeze(Frag79Entry *plan, u8 side, u8 move, u8 chance) {
+    unk_D_8419E780 *other;
     u8 *cursor;
     u8 move_type;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    Frag79Eval *base;
     u8 amount;
     u8 other_side;
-    base = (uintptr_t)plan + 4;
+    base = &plan->eval;
     other_side = (1 - (u32)side) & 0xFF;
     other = BattleCom_GetSimSideState(other_side);
     move_type = Move_GetType(move);
-    if (*(u16 *)(other + 46) != 0) return;
-    if ((other[3] & 4) != 0) return;
-    if ((other[32] & 0x10) != 0) return;
-    if (Item_GetEffect(other[9]) == 22) return;
-    if (BattleCom_GetSimBattleState()[408] == 2) return;
-    cursor = other + 8;
+    if (other->mon.statusCondition != 0) return;
+    if ((other->unk_03 & 4) != 0) return;
+    if ((other->mon.subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
+    if (Item_GetEffect(other->mon.heldItem) == 22) return;
+    if (BattleCom_GetSimBattleState()->unk_198 == 2) return;
+    cursor = &other->mon;
     if (BattleCom_SimMonHasType(cursor, move_type) != 0) return;
     if (BattleCom_GetSimTypeEffectiveness(cursor, move_type) == 0) return;
     if (BattleCom_TeamHasAliveStatusMask(other_side, 0x20) != 0) return;
-    *(u8 *)((uintptr_t)base + (u32)side + 8) = chance;
+    base->unk08[(u32)side] = chance;
     amount = BattleCom_GetMajorStatusWeight();
     cursor = BattleCom_GetTrainerProfile(side);
     ((u32 *)base)[(u32)side + 13] += cursor[15] * amount * chance / 255;
 }
 
-void BattlePlan_ScoreParalysis(void *plan, u8 side, u8 move, u8 chance) {
-    u8 *other;
-    u8 *table;
+/* Scores Paralysis moves (effects 6, 67, 152), checking PRZCureBerry, Safeguard, Substitute, and type immunity. */
+void BattlePlan_ScoreParalysis(void *plan, u8 side, u8 move, u8 chance)  {
+    unk_D_8419E780 *other;
+    unk_BattleTeam_49C *table;
     u8 move_type;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    Frag79Eval *base;
     u8 amount;
     base = (uintptr_t)plan + 4;
     other = BattleCom_GetSimSideState((1 - (u32)side) & 0xFF);
     move_type = Move_GetType(move);
-    if (*(u16 *)(other + 46) != 0) return;
-    if ((other[3] & 4) != 0) return;
-    if ((other[32] & 0x10) != 0) return;
-    if (Item_GetEffect(other[9]) == 24) return;
-    if (BattleCom_GetSimTypeEffectiveness(other + 8, move_type) == 0) return;
-    *(u8 *)base |= 2;
-    *(u8 *)((uintptr_t)base + (u32)side + 8) = chance;
+    if (other->mon.statusCondition != 0) return;
+    if ((other->unk_03 & 4) != 0) return;
+    if ((other->mon.subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
+    if (Item_GetEffect(other->mon.heldItem) == 24) return;
+    if (BattleCom_GetSimTypeEffectiveness(&other->mon, move_type) == 0) return;
+    base->flags |= 2;
+    base->unk08[(u32)side] = chance;
     amount = BattleCom_GetMajorStatusWeight();
     table = BattleCom_GetTrainerProfile(side);
-    ((u32 *)base)[(u32)side + 13] += table[16] * amount * chance / 255;
+    base->unk34[side] += table->unk_10 * amount * chance / 255;
 }
 
-extern u8 BattleMoveState_FindStrongestMove(u8, u8);
-extern u8 BattleCom_GetStatStageWeight(u8);
-void BattlePlan_ScoreStatIncrease(u8 *plan, u8 side, u8 move, u8 chance, u8 stage, u8 gain) {
+/* Scores self stat-boosting moves, including Defense Curl+Rollout combo, physical/special move synergy, and Baton Pass. */
+void BattlePlan_ScoreStatIncrease(Frag79Entry *plan, u8 side, u8 move, u8 chance, u8 stage, u8 gain) {
     u8 factor;
     u8 *own;
     u8 *other;
@@ -197,32 +202,33 @@ void BattlePlan_ScoreStatIncrease(u8 *plan, u8 side, u8 move, u8 chance, u8 stag
     *(u8 *)base |= 2;
 }
 
+/* Scores opponent stat-lowering moves, checking Substitute, Mist, stage floor, and relevant attack/defense synergy. */
 void BattlePlan_ScoreStatReduction(u8 *plan, u8 side, u8 move, u8 chance, u8 stage, u8 drop) {
     u8 factor;
-    u8 *own;
-    u8 *other;
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
     u8 move_type;
     s32 amount;
-    BattlePlanScoreHeader *header;
-    u8 *table;
+    Frag79Eval *header;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon(1 - side);
-    header = (BattlePlanScoreHeader *)(plan + 4);
-    if ((other[24] & 0x10) != 0) return;
-    if ((other[24] & 2) != 0) return;
-    if (((BattlePlanStageRecord *)other)->stages[stage] < 2) return;
-    if (stage < 5 && ((u16 *)(other + 54))[stage] < 2) return;
+    header = (Frag79Eval *)(plan + 4);
+    if ((other->subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0) return;
+    if ((other->subStatus4 & SUBSTATUS4_MIST) != 0) return;
+    if (other->statStages[stage] < 2) return;
+    if (stage < 5 && (&other->modifiedAttack)[stage] < 2) return;
     if (Move_GetPower(move) > 0) {
         move_type = Move_GetType(move);
         if (BattleCom_GetSimTypeEffectiveness(other, move_type) == 0) return;
     }
-    header->selected[side] = chance;
-    if (((BattlePlanStageRecord *)other)->stages[stage] - drop <= 0) {
-        drop = ((BattlePlanStageRecord *)other)->stages[stage] - 1;
+    header->unk08[side] = chance;
+    if (other->statStages[stage] - drop <= 0) {
+        drop = other->statStages[stage] - 1;
     }
-    factor = (((BattlePlanStageRecord *)other)->stages[stage] - 1) * drop;
+    factor = (other->statStages[stage] - 1) * drop;
     table = BattleCom_GetTrainerProfile(side);
-    amount = (table + 30)[stage] * BattleCom_GetStatStageWeight(stage) * factor * chance / 255;
+    amount = (&table->unk_1E)[stage] * BattleCom_GetStatStageWeight(stage) * factor * chance / 255;
     switch (stage) {
     case 0:
         if (BattleMoveState_FindStrongestMove(1 - side, 0) != 0) amount += amount >> 1;
@@ -231,7 +237,7 @@ void BattlePlan_ScoreStatReduction(u8 *plan, u8 side, u8 move, u8 chance, u8 sta
         if (BattleMoveState_FindStrongestMove(side, 0) != 0) amount += amount >> 1;
         break;
     case 2:
-        if (*(u16 *)(other + 58) < *(u16 *)(own + 58)) amount = 0;
+        if (other->modifiedSpeed < own->modifiedSpeed) amount = 0;
         break;
     case 3:
         if (BattleMoveState_FindStrongestMove(1 - side, 1) != 0) amount += amount >> 1;
@@ -240,11 +246,12 @@ void BattlePlan_ScoreStatReduction(u8 *plan, u8 side, u8 move, u8 chance, u8 sta
         if (BattleMoveState_FindStrongestMove(side, 1) != 0) amount += amount >> 1;
         break;
     }
-    header->score[side] += amount;
+    header->unk34[side] += amount;
     header->flags |= 2;
 }
 
-void BattlePlan_ScoreHaze(u8 *plan, u8 side) {
+/* Scores Haze (effect 25) by evaluating every non-neutral stat stage change on both Pokemon. */
+void BattlePlan_ScoreHaze(Frag79Entry *plan, u8 side) {
     s32 first_stage;
     s32 second_stage;
     BattlePlanStageRecord *records[2];
@@ -271,61 +278,62 @@ void BattlePlan_ScoreHaze(u8 *plan, u8 side) {
     *(u8 *)base |= 2;
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattlePlan_AddRampageBonus(u8 *plan, u8 side) {
-    u8 *state;
+/* Scores rampage moves' self-confusion effect (effect 27: Thrash, Petal Dance, Outrage). */
+void BattlePlan_AddRampageBonus(Frag79Entry *plan, u8 side) {
+    unk_D_8419E780 *state;
     u8 *sub;
     u8 value;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    u8 *table;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_BattleTeam_49C *table;
     u8 amount;
-    base = (uintptr_t)plan + 4;
+    base = &plan->eval;
     state = BattleCom_GetSimSideState(side);
-    sub = state + 8;
-    if ((state[3] & 4) == 0) {
+    sub = (u8 *) state + 8;
+    if ((state->unk_03 & 4) == 0) {
         //!bug: Later comparisons test the stored Boolean, not the getter result.
         value = Item_GetEffect(sub[1]) != 25;
         if (value != 0 && value != 16 && value != 15) {
-            *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+            base->unk08[(u32)side] = 0xFF;
             amount = BattleCom_GetVolatileStatusWeight();
             table = BattleCom_GetTrainerProfile(side);
-            ((u32 *)base)[(u32)side + 13] += table[18] * amount;
+            base->unk34[side] += table->unk_12 * amount;
         }
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScorePhazeMove(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+/* Scores Roar and Whirlwind (effect 28) based on opponent's Attack and Special Attack stat boosts. */
+void BattleCom_ScorePhazeMove(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     u8 *sub;
-    u8 *state;
+    unk_D_8419E780 *state;
     s32 mult;
     u8 var;
-    void *table;
+    unk_BattleTeam_49C *table;
 
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     state = BattleCom_GetSimSideState((1 - (u32)arg1) & 0xFF);
-    sub = state + 8;
-    if (state[2] >= 2) {
+    sub = (u8 *) state + 8;
+    if (state->unk_02 >= 2) {
         var = 0;
         table = BattleCom_GetTrainerProfile(arg1);
-        mult = *(u8 *)((u8 *)table + 0x3F) * BattleCom_GetUtilityEffectWeight();
+        mult = table->unk_3F * BattleCom_GetUtilityEffectWeight();
         if (sub[0xD] >= 9) {
             var = (sub[0xD] - 7) >> 1;
         }
         if (sub[0x10] >= 9) {
             var += (sub[0x10] - 7) >> 1;
         }
-        *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += var * mult;
-        *(u8 *)base |= 2;
+        base->unk08[(u32)arg1] = 0xFF;
+        base->unk34[arg1] += var * mult;
+        base->flags |= 2;
     }
 }
 
-s32 BattleCom_IsValidConversionSlot(u8 *arg0, u8 arg1) {
+/* Checks whether move slot arg1 is a valid Conversion target type (non-empty, non-Curse ???, not already user's type). */
+s32 BattleCom_IsValidConversionSlot(unk_func_84154C10 *arg0, u8 arg1) {
     u8 value;
     u8 result;
-    value = *(u8 *)((uintptr_t)arg0 + arg1 + 4);
+    value = arg0->moves[arg1];
     if (value == 0) return 0;
     result = Move_GetType(value);
     if (result == 0x13) return 0;
@@ -333,8 +341,8 @@ s32 BattleCom_IsValidConversionSlot(u8 *arg0, u8 arg1) {
     return 1;
 }
 
-
-s32 BattleCom_HasValidConversionMove(u8 *arg0) {
+/* Returns 1 if the Pokemon has at least one valid move slot for Conversion. */
+s32 BattleCom_HasValidConversionMove(unk_func_84154C10 *arg0) {
     s32 i;
 
     for (i = 0; i < 4; i++) {
@@ -345,16 +353,17 @@ s32 BattleCom_HasValidConversionMove(u8 *arg0) {
     return 0;
 }
 
+/* Counts valid Conversion move slots whose type resists or is immune to the incoming attack type. */
 u8 BattlePlan_CountResistingMoveSlots(u8 side, u8 target_type) {
     u8 count;
-    u8 *record;
+    unk_func_84154C10 *record;
     s32 i;
     u8 move_type;
     count = 0;
     record = BattleCom_GetSimActiveMon(side);
     for (i = 0; i < 4; i++) {
         if (BattleCom_IsValidConversionSlot(record, i) != 0) {
-            move_type = Move_GetType(*(u8 *)((uintptr_t)record + (u32)i + 4));
+            move_type = Move_GetType(record->moves[(u32)i]);
             if (Type_GetEffectiveness(target_type, move_type, move_type, 0) < 10) {
                 count++;
             }
@@ -364,7 +373,9 @@ u8 BattlePlan_CountResistingMoveSlots(u8 side, u8 target_type) {
 }
 
 extern u8 BattleCom_PredictBestAttackMove(u8);
-void BattlePlan_AddConversionBonus(u8 *plan, u8 side) {
+
+/* Scores Conversion (effect 30) proportional to how many move slots resist the opponent's expected attack type. */
+void BattlePlan_AddConversionBonus(Frag79Entry *plan, u8 side) {
     u8 other_side;
     u8 move;
     uintptr_t base; /* PORT: holds a pointer (was s32) */
@@ -372,7 +383,7 @@ void BattlePlan_AddConversionBonus(u8 *plan, u8 side) {
     u8 incoming_type;
     u8 count;
     u8 amount;
-    base = (uintptr_t)plan + 4;
+    base = &plan->eval;
     other_side = 1 - side;
     move = *(u8 *)((uintptr_t)plan + (u32)other_side + 6);
     if (move == 0) {
@@ -389,29 +400,31 @@ void BattlePlan_AddConversionBonus(u8 *plan, u8 side) {
     }
 }
 
+/* Scores flinch-chance moves (effects 31, 141, 146) when COM moves first against an active non-Substitute foe. */
 void BattlePlan_AddFlinchBonus(u8 *plan, u8 side, u8 chance) {
-    u8 *other;
-    BattlePlanScoreHeader *base;
-    u8 *table;
+    unk_func_84154C10 *other;
+    Frag79Eval *base;
+    unk_BattleTeam_49C *table;
     u8 amount;
     base = (void *)(plan + 4);
     other = BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
-    if (((other[24] & 0x10) == 0) && ((*(u16 *)(other + 38) & 0x27) == 0)) {
+    if (((other->subStatus4 & SUBSTATUS4_SUBSTITUTE) == 0) && ((other->statusCondition & (STATUS_SLEEP_MASK | STATUS_FREEZE)) == 0)) {
         if (BattleCom_DoesComActFirst(plan) != 0) {
-            base->selected[side] = chance;
+            base->unk08[side] = chance;
             amount = BattleCom_GetFlinchScoreWeight();
             table = BattleCom_GetTrainerProfile(side);
-            base->score[side] += table[17] * amount * chance / 255;
+            base->unk34[side] += table->unk_11 * amount * chance / 255;
             base->flags |= 2;
         }
     }
 }
 
 extern u8 BattleCom_GetRecoveryBonusWeight(void);
-extern void * BattleCom_GetTrainerProfile(u8);
+
+/* Adds base utility bonus for HP-recovery moves (Recover, Softboiled, Rest, Milk Drink, Morning Sun, Synthesis, Moonlight). */
 void BattleCom_ScoreRecoveryBonus(void *arg0, u8 arg1, u8 arg2) {
-    void *state;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    unk_func_84154C10 *state;
+    Frag79Eval *base;
     u8 pad;
     void *table;
     s32 amount;
@@ -420,18 +433,21 @@ void BattleCom_ScoreRecoveryBonus(void *arg0, u8 arg1, u8 arg2) {
         base=(uintptr_t)arg0+4;
         table=BattleCom_GetTrainerProfile(arg1);
         amount=*(u8 *)((u8 *)table+0x3D) * BattleCom_GetRecoveryBonusWeight();
-        *(u8 *)((u8 *)base+(u32)arg1+8)=0xFF;
+        base->unk08[(u32)arg1]=0xFF;
         if (*(u8 *)((u8 *)arg0+1)&2) amount>>=2;
-        *(s32 *)((u8 *)base+((u32)arg1<<2)+0x34)+=amount;
-        *(u8 *)base|=2;
+        base->unk34[(u32)arg1]+=amount;
+        base->flags|=2;
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-extern u8 * BattleCom_GetSimSideState(u8);
-void BattleCom_ScoreLightScreen(void *arg0, u8 arg1) { uintptr_t base; /* PORT: holds a pointer (was s32) */ void *table; u32 *entry; u8 amount; base = (uintptr_t)arg0 + 4; if ((BattleCom_GetSimSideState(arg1)[3] & 8) == 0) { *(u8 *)((u8 *)base + arg1 + 8) = 0xFF; amount = BattleCom_GetUtilityEffectWeight(); table = BattleCom_GetTrainerProfile(arg1); entry = (u32 *)((u8 *)base + (arg1 << 2) + 0x34); *entry += *(u8 *)((u8 *)table + 0x25) * amount; *(u8 *)base |= 2; } }
+/* Scores Light Screen (effect 35) when not already active on the user's side. */
+void BattleCom_ScoreLightScreen(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base;
+    unk_BattleTeam_49C *table; u32 *entry; u8 amount; base = &arg0->eval; if ((BattleCom_GetSimSideState(arg1)->unk_03 & 8) == 0) {
+        base->unk08[arg1] = 0xFF; amount = BattleCom_GetUtilityEffectWeight(); table = BattleCom_GetTrainerProfile(arg1); entry = (u32 *)((u8 *)base + (arg1 << 2) + 0x34); *entry += table->unk_25 * amount;
+        base->flags |= 2; } }
 
-
+/* Scores Tri Attack (effect 36) by dividing its effect chance equally across Burn, Freeze, and Paralysis. */
 void BattleCom_ScoreTriAttack(void *arg0, u8 arg1, u8 arg2) {
     u8 local = arg2 / 3;
 
@@ -441,72 +457,72 @@ void BattleCom_ScoreTriAttack(void *arg0, u8 arg1, u8 arg2) {
 }
 
 extern u8 BattleCom_GetPredictedSwitchScore(void);
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScorePartialTrap(void *arg0, u8 arg1) {
-    u8 *state;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+
+/* Scores partial-trapping moves (Bind, Wrap, Fire Spin, Clamp, Whirlpool; effect 42) scaled by switch prediction and Perish Song. */
+void BattleCom_ScorePartialTrap(Frag79Entry *arg0, u8 arg1) {
+    unk_func_84154C10 *state;
+    Frag79Eval *base;
     s32 amount;
-    void *table;
+    unk_BattleTeam_49C *table;
     state = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF);
-    if (state[0x23] > 0) return;
-    if (state[0x18] & 0x10) return;
+    if (state->unk_23 > 0) return;
+    if (state->subStatus4 & SUBSTATUS4_SUBSTITUTE) return;
     table = BattleCom_GetTrainerProfile(arg1);
-    base = (uintptr_t)arg0 + 4;
-    amount = *(u8 *)((u8 *)table + 0x2D) * BattleCom_GetUtilityEffectWeight();
-    *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += amount;
-    *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += (amount * BattleCom_GetPredictedSwitchScore()) / 128;
-    if ((state[0x15] & 0x10) && state[0x1F] >= 2) *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += amount;
-    *(u8 *)((u8 *)base + arg1 + 8) = 0xFF;
-    *(u8 *)base |= 2;
+    base = &arg0->eval;
+    amount = table->unk_2D * BattleCom_GetUtilityEffectWeight();
+    base->unk34[arg1] += amount;
+    base->unk34[arg1] += (amount * BattleCom_GetPredictedSwitchScore()) / 128;
+    if ((state->subStatus1 & SUBSTATUS1_PERISH_SONG) && state->unk_1F >= 2) base->unk34[arg1] += amount;
+    base->unk08[arg1] = 0xFF;
+    base->flags |= 2;
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreMist(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    void *state;
-    void *table;
+/* Scores Mist (effect 46) when Mist is not already active on the user. */
+void BattleCom_ScoreMist(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_func_84154C10 *state;
+    unk_BattleTeam_49C *table;
     u8 amount;
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     state = BattleCom_GetSimActiveMon(arg1);
-    if (0 == (*(u8 *)((u8 *)state + 0x18) & 2)) {
-        *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
+    if (0 == (state->subStatus4 & SUBSTATUS4_MIST)) {
+        base->unk08[(u32)arg1] = 0xFF;
         amount = BattleCom_GetUtilityEffectWeight();
         table = BattleCom_GetTrainerProfile(arg1);
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += *(u8 *)((u8 *)table + 0x26) * amount;
-        *(u8 *)base |= 2;
+        base->unk34[arg1] += table->unk_26 * amount;
+        base->flags |= 2;
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreFocusEnergy(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    void *state;
-    void *table;
+/* Scores Focus Energy (effect 47) when Focus Energy is not already active on the user. */
+void BattleCom_ScoreFocusEnergy(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_func_84154C10 *state;
+    unk_BattleTeam_49C *table;
     u8 amount;
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     state = BattleCom_GetSimActiveMon(arg1);
-    if (0 == (*(u8 *)((u8 *)state + 0x18) & 4)) {
-        *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
+    if (0 == (state->subStatus4 & SUBSTATUS4_FOCUS_ENERGY)) {
+        base->unk08[(u32)arg1] = 0xFF;
         amount = BattleCom_GetUtilityEffectWeight();
         table = BattleCom_GetTrainerProfile(arg1);
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += *(u8 *)((u8 *)table + 0x27) * amount;
-        *(u8 *)base |= 2;
+        base->unk34[arg1] += table->unk_27 * amount;
+        base->flags |= 2;
     }
 }
 
-extern u8 *BattleCom_GetSimActiveMon(u8);
-extern s32 BattleCom_SimMonHasMoveEffect(u8 *, u8);
+/* Scores confusion moves (effects 49, 76, and Swagger helper), checking Bitter Berry, Safeguard, Substitute, and Protect synergy. */
 void BattleCom_ScoreConfusion(void *arg0, u8 arg1, u8 arg2) { // PORT: arg0 is the plan (was s32)
     u8 *state;
     u8 *sub;
     u8 *other;
     uintptr_t base; /* PORT: holds a pointer (was s32) */
     s32 amount;
-    void *table;
+    unk_BattleTeam_49C *table;
     s32 unused;
 
     state = BattleCom_GetSimSideState((1 - (u32)arg1) & 0xFF);
-    sub = state + 8;
+    sub = (u8 *) state + 8;
     other = BattleCom_GetSimActiveMon(arg1);
     if (Item_GetEffect(sub[1]) == 0x19) return;
     if (sub[0x17] & 0x80) return;
@@ -523,19 +539,32 @@ void BattleCom_ScoreConfusion(void *arg0, u8 arg1, u8 arg2) { // PORT: arg0 is t
     *(u8 *)base |= 2;
 }
 
-extern u8 *BattleCom_GetSimActiveMon(u8);
-void BattleCom_ScoreTransform(void *arg0, u8 arg1) { uintptr_t base; /* PORT: holds a pointer (was s32) */ base = (uintptr_t)arg0 + 4; if ((*(u8 *)((u8 *)BattleCom_GetSimActiveMon((1 - arg1) & 0xFF) + 0x19) & 8) == 0) { *(u8 *)((u8 *)base + arg1 + 8) = 0xFF; *(u8 *)((u8 *)base) |= 2; } }
+/* Marks Transform (effect 57) as an effective plan when the opponent is not already Transformed. */
+void BattleCom_ScoreTransform(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */ base = &arg0->eval; if ((BattleCom_GetSimActiveMon((1 - arg1) & 0xFF)->subStatus5 & SUBSTATUS5_TRANSFORMED) == 0) {
+        base->unk08[arg1] = 0xFF;
+        base->flags |= 2; } }
 
-extern void *BattleCom_GetTrainerProfile(u8);
-extern u8 * BattleCom_GetSimSideState(u8);
-void BattleCom_ScoreReflect(void *arg0, u8 arg1) { void *state; void *table; uintptr_t base; /* PORT: holds a pointer (was s32) */ u8 value; state = BattleCom_GetSimSideState(arg1); base = (uintptr_t)arg0 + 4; if ((*(u8 *)((u8 *)state + 3) & 0x10) == 0) { *(u8 *)((u8 *)base + arg1 + 8) = 0xFF; value = BattleCom_GetUtilityEffectWeight(); table = BattleCom_GetTrainerProfile(arg1); *(u32 *)((u8 *)base + (arg1 << 2) + 0x34) += (*(u8 *)((u8 *)table + 0x28)) * value; *(u8 *)((u8 *)base) |= 2; } }
+/* Scores Reflect (effect 65) when Reflect is not already active on the user's side. */
+void BattleCom_ScoreReflect(Frag79Entry *arg0, u8 arg1) {
+    unk_D_8419E780 *state;
+    unk_BattleTeam_49C *table;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */ u8 value; state = BattleCom_GetSimSideState(arg1); base = &arg0->eval; if ((state->unk_03 & 0x10) == 0) {
+        base->unk08[arg1] = 0xFF; value = BattleCom_GetUtilityEffectWeight(); table = BattleCom_GetTrainerProfile(arg1);
+        base->unk34[arg1] += (table->unk_28) * value;
+        base->flags |= 2; } }
 
-extern u8 *BattleCom_GetSimActiveMon(u8);
-void BattleCom_ScoreSubstitute(void *arg0, u8 arg1) { void *state; uintptr_t base; /* PORT: holds a pointer (was s32) */ state = BattleCom_GetSimActiveMon(arg1); base = (uintptr_t)arg0 + 4; if (((*(u8 *)((u8 *)state + 0x18) & 0x10) == 0) && (((s32)*(u16 *)((u8 *)state + 0x2A) >> 2) < (s32)*(u16 *)((u8 *)state + 0x28))) { *(u8 *)((u8 *)base + arg1 + 8) = 0xFF; *(u8 *)((u8 *)base) |= 2; } }
+/* Marks Substitute (effect 79) as an effective plan when user has no Substitute and HP exceeds 1/4 max HP. */
+void BattleCom_ScoreSubstitute(Frag79Entry *arg0, u8 arg1) {
+    unk_func_84154C10 *state;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */ state = BattleCom_GetSimActiveMon(arg1); base = &arg0->eval; if (((state->subStatus4 & SUBSTATUS4_SUBSTITUTE) == 0) && (((s32) state->maxHp >> 2) < (s32) state->hp)) {
+        base->unk08[arg1] = 0xFF;
+        base->flags |= 2; } }
 
-void BattlePlan_AddMimicBonus(u8 *plan, u8 side) {
-    u8 *own;
-    u8 *other;
+/* Scores Mimic (effect 82) when the opponent's last move is non-empty, not Struggle, and not already known. */
+void BattlePlan_AddMimicBonus(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
     u8 move;
     s32 i;
     u8 *table;
@@ -544,10 +573,10 @@ void BattlePlan_AddMimicBonus(u8 *plan, u8 side) {
     base = (uintptr_t)plan + 4;
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
-    move = other[36];
-    if ((move != 0) && (move != 165)) {
+    move = other->unk_24;
+    if ((move != 0) && (move != STRUGGLE)) {
         for (i = 0; i < 4; i++) {
-            if (own[i + 4] == move) {
+            if (own->moves[i] == move) {
                 return;
             }
         }
@@ -559,58 +588,59 @@ void BattlePlan_AddMimicBonus(u8 *plan, u8 side) {
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreMetronome(void *arg0, u8 arg1) {
-    void *table;
+/* Adds base utility bonus for Metronome (effect 83). */
+void BattleCom_ScoreMetronome(Frag79Entry *arg0, u8 arg1) {
+    unk_BattleTeam_49C *table;
     u32 *entry;
     u8 amount;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    base = (uintptr_t)arg0 + 4;
-    *(u8 *)((u8 *)base + arg1 + 8) = 0xFF;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    base = &arg0->eval;
+    base->unk08[arg1] = 0xFF;
     amount = BattleCom_GetUtilityEffectWeight();
     table = BattleCom_GetTrainerProfile(arg1);
     entry = (u32 *)((u8 *)base + (arg1 << 2) + 0x34);
-    *entry += *(u8 *)((u8 *)table + 0x2F) * amount;
-    *(u8 *)base |= 2;
+    *entry += table->unk_2F * amount;
+    base->flags |= 2;
 }
 
-void BattlePlan_AddLeechSeedBonus(u8 *plan, u8 side) {
-    u8 *own;
-    u8 *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+/* Scores Leech Seed (effect 84) against non-Grass, unseeded, non-Substitute targets with Protect synergy. */
+void BattlePlan_AddLeechSeedBonus(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
+    Frag79Eval *base;
     u32 amount;
-    u8 *table;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
-    base = (uintptr_t)plan + 4;
-    if ((other[24] & 0x90) == 0 && BattleCom_SimMonHasType(other, 22) == 0) {
-        *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+    base = &plan->eval;
+    if ((other->subStatus4 & (SUBSTATUS4_SUBSTITUTE | SUBSTATUS4_LEECH_SEED)) == 0 && BattleCom_SimMonHasType(other, 22) == 0) {
+        base->unk08[(u32)side] = 0xFF;
         table = BattleCom_GetTrainerProfile(side);
-        amount = table[19] * BattleCom_GetVolatileStatusWeight();
-        ((u32 *)base)[(u32)side + 13] += amount;
+        amount = table->unk_13 * BattleCom_GetVolatileStatusWeight();
+        base->unk34[side] += amount;
         if (BattleCom_SimMonHasMoveEffect(own, 111) != 0) {
-            ((u32 *)base)[(u32)side + 13] += amount;
+            base->unk34[side] += amount;
         }
-        *(u8 *)base |= 2;
+        base->flags |= 2;
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreDisable(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    u8 *state;
+/* Scores Disable (effect 86) when opponent has a valid last move and no move is currently disabled. */
+void BattleCom_ScoreDisable(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base;
+    unk_func_84154C10 *state;
     u8 flag;
 
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     state = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF);
-    flag = state[0x24];
+    flag = state->unk_24;
     if (flag == 0) {
         return;
     }
     if (flag == 0xA5) {
         return;
     }
-    if (state[0x1D] > 0) {
+    if (state->unk_1D > 0) {
         return;
     }
     *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
@@ -618,44 +648,44 @@ void BattleCom_ScoreDisable(void *arg0, u8 arg1) {
     *(u8 *)base |= 2;
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreEncore(void *arg0, u8 arg1) {
+/* Scores Encore (effect 90) when opponent has an encorable last move and is not already Encored. */
+void BattleCom_ScoreEncore(Frag79Entry *arg0, u8 arg1) {
     uintptr_t sp18; /* PORT: holds a pointer (was s32) */
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     u8 value;
-    void *table;
+    unk_func_84154C10 *table;
     u8 sp1F;
 
     table = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF);
-    value = *(u8 *)((u8 *)table + 0x25);
+    value = table->unk_25;
     if ((value != 0) && (value != 0xA5) && (value != 0xE3) && (value != 0x77)) {
-        base = (uintptr_t)arg0 + 4;
-        if (!(*(u8 *)((u8 *)table + 0x19) & 0x10)) {
-            *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
+        base = &arg0->eval;
+        if (!(table->subStatus5 & SUBSTATUS5_ENCORED)) {
+            base->unk08[(u32)arg1] = 0xFF;
             sp18 = base;
             sp1F = BattleCom_GetVolatileStatusWeight();
             table = BattleCom_GetTrainerProfile(arg1);
-            *(u32 *)((u8 *)sp18 + ((u32)arg1 << 2) + 0x34) += *(u8 *)((u8 *)table + 0x14) * sp1F;
+            *(u32 *)((u8 *)sp18 + ((u32)arg1 << 2) + 0x34) += table->friendship * sp1F;
             *(u8 *)sp18 |= 2;
         }
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreConversion2(void *arg0, u8 arg1) {
-    void *ptr1;
+/* Scores Conversion2 (effect 93) when opponent's last move type is super-effective and differs from user's types. */
+void BattleCom_ScoreConversion2(Frag79Entry *arg0, u8 arg1) {
+    unk_func_84154C10 *ptr1;
     s32 index;
     uintptr_t base; /* PORT: holds a pointer (was s32) */
     u8 val1;
     u8 val2;
     s32 mult;
-    void *ptr2;
+    unk_func_84154C10 *ptr2;
 
     base = (uintptr_t)arg0 + 4;
     index = arg1;
     ptr1 = BattleCom_GetSimActiveMon(index);
     ptr2 = BattleCom_GetSimActiveMon((1 - index) & 0xFF);
-    val1 = *(u8 *)((u8 *)ptr2 + 0x24);
+    val1 = ptr2->unk_24;
     if (val1 != 0) {
         val2 = Move_GetType(val1);
         if ((val2 != 0x13) && (BattleCom_SimMonHasType(ptr1, val2) == 0)) {
@@ -670,55 +700,55 @@ void BattleCom_ScoreConversion2(void *arg0, u8 arg1) {
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreLockOn(void *arg0, u8 arg1) {
-    void *state;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+/* Scores Lock-On and Mind Reader (effect 94) when opponent has no Substitute and is not already locked on. */
+void BattleCom_ScoreLockOn(Frag79Entry *arg0, u8 arg1) {
+    unk_func_84154C10 *state;
+    Frag79Eval *base;
     s32 amount;
-    void *table;
-    
+    unk_BattleTeam_49C *table;
+
     state = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF);
-    if (*(u8 *)((u8 *)state + 0x18) & 0x10) return;
-    base = (uintptr_t)arg0 + 4;
-    if (*(u8 *)((u8 *)state + 0x19) & 0x20) return;
-    
-    *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
+    if (state->subStatus4 & SUBSTATUS4_SUBSTITUTE) return;
+    base = &arg0->eval;
+    if (state->subStatus5 & SUBSTATUS5_LOCK_ON) return;
+
+    base->unk08[(u32)arg1] = 0xFF;
     table = BattleCom_GetTrainerProfile(arg1);
     amount = BattleCom_GetUtilityEffectWeight();
     amount *= *(u8 *)((u8 *)table + 0x32);
     *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += amount;
     *(u8 *)base |= 2;
-    
+
 }
 
-void BattleCom_ScoreDestinyBond(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    base = (uintptr_t)arg0 + 4;
-    if (((u8 *)sBattleTeams[arg1])[9] >= 2) {
-        *(u8 *)((u8 *)base + arg1 + 8) = 0xFF;
-        *(u8 *)base |= 2;
+/* Marks Destiny Bond (effect 98) as an effective plan when user's team has at least two remaining Pokemon. */
+void BattleCom_ScoreDestinyBond(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    base = &arg0->eval;
+    if (sBattleTeams[arg1]->unk_009 >= 2) {
+        base->unk08[arg1] = 0xFF;
+        base->flags |= 2;
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
+/* Scores Spite (effect 100) when the opponent has a valid non-Struggle last move. */
 void BattleCom_ScoreSpite(void *arg0, u8 arg1) {
     u8 scratch[8];
-    void *table;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    unk_BattleTeam_49C *table;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     u8 mult;
     u8 value;
 
-    value = *((u8 *)BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF) + 0x24);
+    value = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF)->unk_24;
     if ((value != 0) && (value != 0xA5)) {
         base = ((uintptr_t)arg0 + 4) ^ 0;
-        *((u8 *)base + (u32)arg1 + 8) = 0xFF;
+        base->unk08[(u32)arg1] = 0xFF;
         mult = BattleCom_GetDelayedMoveWeight();
         table = BattleCom_GetTrainerProfile(arg1);
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += *((u8 *)table + 0x33) * mult;
-        *(u8 *)base |= 2;
+        base->unk34[arg1] += table->unk_33 * mult;
+        base->flags |= 2;
     }
 }
-
 
 // Counts the side's entries that are active and have hp left.
 // K&R definition: `side` is a FAKE second parameter, written before it is
@@ -726,34 +756,35 @@ void BattleCom_ScoreSpite(void *arg0, u8 arg1) {
 u8 BattleCom_CountStatusedAliveMons(u8 arg0) {
     u8 count = 0;
     s32 i;
-    B0Ent841524B4 *e;
+    BattleMon *e;
 
-    for (i = 0; i < ((B0Side841524B4 **)sBattleTeams)[arg0]->count; i++) {
-        e = &((B0Side841524B4 **)sBattleTeams)[arg0]->ents[i];
-        if (e->hp > 0 && e->active) {
+    for (i = 0; i < ((BattleTeam **)sBattleTeams)[arg0]->pickedCount; i++) {
+        e = &((BattleTeam **)sBattleTeams)[arg0]->party[i];
+        if (e->hp > 0 && e->statusCondition) {
             count++;
         }
     }
     return count;
 }
 
-void BattlePlan_AddHealBellBonus(u8 *plan, u8 side) {
-    u8 *own;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+/* Scores Heal Bell (effect 102) proportional to the number of alive statused teammates. */
+void BattlePlan_AddHealBellBonus(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     u32 amount;
-    u8 *table;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(side);
-    base = (uintptr_t)plan + 4;
-    if (BattleCom_TeamHasAliveStatusMask(side, 0xFF) != 0 || (own[23] & 0x80) != 0) {
-        *(u8 *)base |= 2;
-        *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+    base = &plan->eval;
+    if (BattleCom_TeamHasAliveStatusMask(side, 0xFF) != 0 || (own->subStatus3 & SUBSTATUS3_CONFUSED) != 0) {
+        base->flags |= 2;
+        base->unk08[(u32)side] = 0xFF;
         table = BattleCom_GetTrainerProfile(side);
-        amount = table[52] * BattleCom_GetUtilityEffectWeight();
-        // BattleCom_CountStatusedAliveMons has a K&R definition, so narrow the argument here.
-        ((u32 *)base)[(u32)side + 13] += amount * BattleCom_CountStatusedAliveMons(side & 0xFF);
+        amount = table->unk_34 * BattleCom_GetUtilityEffectWeight();
+        base->unk34[side] += amount * BattleCom_CountStatusedAliveMons(side & 0xFF);
     }
 }
 
+/* Scores Thief (effect 105) when user holds no item and opponent holds a non-Mail item. */
 void BattlePlan_AddStealableItemBonus(u8 *plan, u8 side) {
     u8 *own;
     u8 *other;
@@ -772,63 +803,64 @@ void BattlePlan_AddStealableItemBonus(u8 *plan, u8 side) {
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreSleepTalk(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    void *state;
-    void *table;
+/* Scores Sleep Talk (effect 97) when the user is currently asleep. */
+void BattleCom_ScoreSleepTalk(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_func_84154C10 *state;
+    unk_BattleTeam_49C *table;
     u8 amount;
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     state = BattleCom_GetSimActiveMon(arg1);
-    if (((*(u16 *)((u8 *)state + 0x26) & 7) != 0)) {
-        *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
+    if (((state->statusCondition & STATUS_SLEEP_MASK) != 0)) {
+        base->unk08[(u32)arg1] = 0xFF;
         amount = BattleCom_GetUtilityEffectWeight();
         table = BattleCom_GetTrainerProfile(arg1);
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += *(u8 *)((u8 *)table + 0x36) * amount;
-        *(u8 *)base |= 2;
+        base->unk34[arg1] += table->unk_36 * amount;
+        base->flags |= 2;
     }
 }
 
 extern u8 BattleCom_GetPredictedSwitchScore(void);
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreMeanLook(void *arg0, u8 arg1)
-{
-    u8 *state;
-    u8 *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    s32 amount;
-    void *table;
 
-    base = (uintptr_t)arg0 + 4;
+/* Scores Mean Look and Spider Web (effect 106) when opponent can switch, lacks Baton Pass, and is not already trapped. */
+void BattleCom_ScoreMeanLook(Frag79Entry *arg0, u8 arg1)
+{
+    unk_func_84154C10 *state;
+    unk_func_84154C10 *other;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    s32 amount;
+    u8 *table;
+
+    base = &arg0->eval;
     state = BattleCom_GetSimActiveMon(arg1);
     table = (void *)(u32)arg1;
     other = BattleCom_GetSimActiveMon((u8)(1 - (uintptr_t)table));
-    if (!(state[0x19] & 0x80) && (*(u8 *)((u8 *)(sBattleTeams[1 - ((uintptr_t)table)]) + 9) >= 2) && (BattleCom_SimMonHasMoveEffect(other, 0x7F) == 0)) {
+    if (!(state->subStatus5 & SUBSTATUS5_CANT_ESCAPE) && (sBattleTeams[1 - (uintptr_t)table]->unk_009 >= 2) && (BattleCom_SimMonHasMoveEffect(other, 0x7F) == 0)) {
         table = BattleCom_GetTrainerProfile(arg1);
         amount = BattleCom_GetUtilityEffectWeight();
-        amount *= *(u8 *)((u8 *)table + 0x2D);
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += amount;
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += (amount * BattleCom_GetPredictedSwitchScore()) / 128;
-        if ((other[0x15] & 0x10) && (other[0x1F] >= 2)) {
-            *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += amount;
+        amount *= table[0x2D];
+        base->unk34[arg1] += amount;
+        base->unk34[arg1] += (amount * BattleCom_GetPredictedSwitchScore()) / 128;
+        if ((other->subStatus1 & SUBSTATUS1_PERISH_SONG) && (other->unk_1F >= 2)) {
+            base->unk34[arg1] += amount;
         }
-        *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
-        *(u8 *)base |= 2;
+        base->unk08[(u32)arg1] = 0xFF;
+        base->flags |= 2;
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreNightmare(void *arg0, u8 arg1) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    u8 *state;
-    void *table;
+/* Scores Nightmare (effect 107) against a sleeping, non-Substitute opponent not already afflicted by Nightmare. */
+void BattleCom_ScoreNightmare(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base;
+    unk_func_84154C10 *state;
+    unk_BattleTeam_49C *table;
 
     state = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF);
-    if (!(state[0x18] & 0x10)) {
-        if (*(u16 *)(state + 0x26) & 7) {
-            base = (uintptr_t)arg0 + 4;
-            if (!(state[0x15] & 1)) {
-                *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
+    if (!(state->subStatus4 & SUBSTATUS4_SUBSTITUTE)) {
+        if (state->statusCondition & STATUS_SLEEP_MASK) {
+            base = &arg0->eval;
+            if (!(state->subStatus1 & SUBSTATUS1_NIGHTMARE)) {
+                base->unk08[(u32)arg1] = 0xFF;
                 table = BattleCom_GetTrainerProfile(arg1);
                 *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) = *(u8 *)((u8 *)table + 0x16) * BattleCom_GetUtilityEffectWeight();
                 *(u8 *)base |= 2;
@@ -837,22 +869,23 @@ void BattleCom_ScoreNightmare(void *arg0, u8 arg1) {
     }
 }
 
-void BattlePlan_ScoreCurse(u8 *plan, u8 side) {
-    u8 *own;
-    u8 *other;
+/* Scores Curse (effect 109): Ghost-type curse against uncursed non-Sub foe, or +Atk/+Def/-Spd stat stages for non-Ghosts. */
+void BattlePlan_ScoreCurse(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
     u8 other_side;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    u8 *table;
-    base = (uintptr_t)plan + 4;
+    Frag79Eval *base;
+    unk_BattleTeam_49C *table;
+    base = &plan->eval;
     own = BattleCom_GetSimActiveMon(side);
     other_side = 1 - side;
     other = BattleCom_GetSimActiveMon(other_side);
     if (BattleCom_SimMonHasType(own, 8) != 0) {
-        if (((other[21] & 2) == 0) && ((other[24] & 0x10) == 0)) {
-            *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+        if (((other->subStatus1 & SUBSTATUS1_CURSE) == 0) && ((other->subStatus4 & SUBSTATUS4_SUBSTITUTE) == 0)) {
+            base->unk08[(u32)side] = 0xFF;
             table = BattleCom_GetTrainerProfile(side);
-            ((u32 *)base)[(u32)side + 13] = table[22] * BattleCom_GetUtilityEffectWeight();
-            *(u8 *)base |= 2;
+            base->unk34[side] = table->unk_16 * BattleCom_GetUtilityEffectWeight();
+            base->flags |= 2;
         }
     } else {
         BattlePlan_ScoreStatIncrease(plan, side, 174, 0xFF, 0, 1);
@@ -861,49 +894,51 @@ void BattlePlan_ScoreCurse(u8 *plan, u8 side) {
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-
-
-void BattleCom_ScoreProtect(void *arg0, u8 arg1) {
+/* Scores Protect and Detect (effect 111) scaled by consecutive-use odds when stalling charging, Poison, Burn, Nightmare, Curse, or Perish Song. */
+void BattleCom_ScoreProtect(Frag79Entry *arg0, u8 arg1) {
     u8 chance;
-    u8 *own;
-    u8 *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     s32 amount;
-    void *table;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(arg1);
     other = BattleCom_GetSimActiveMon((1 - (u32)arg1) & 0xFF);
-    base = (uintptr_t)arg0 + 4;
-    chance = 0xFF >> own[0x21];
-    *(u8 *)((u8 *)base + (u32)arg1 + 8) = chance;
+    base = &arg0->eval;
+    chance = 0xFF >> own->unk_21;
+    base->unk08[(u32)arg1] = chance;
     table = BattleCom_GetTrainerProfile(arg1);
-    amount = *(u8 *)((u8 *)table + 0x37) * BattleCom_GetUtilityEffectWeight() * chance / 255;
-    if (*(u8 *)(other + 0x17) & 0x10) ((u32 *)base)[(u32)arg1 + 13] += amount;
-    if (*(u16 *)(other + 0x26) & 0x18) {
+    amount = table->unk_37 * BattleCom_GetUtilityEffectWeight() * chance / 255;
+    if (other->subStatus3 & SUBSTATUS3_CHARGED) ((u32 *)base)[(u32)arg1 + 13] += amount;
+    if (other->statusCondition & (STATUS_POISON | STATUS_BURN)) {
         ((u32 *)base)[(u32)arg1 + 13] += amount >> 1;
-        if (*(u8 *)(other + 0x19) & 1) ((u32 *)base)[(u32)arg1 + 13] += amount;
+        if (other->subStatus5 & SUBSTATUS5_TOXIC) ((u32 *)base)[(u32)arg1 + 13] += amount;
     }
-    if (*(u8 *)(other + 0x15) & 3) ((u32 *)base)[(u32)arg1 + 13] += amount;
-    if (*(u8 *)(other + 0x15) & 0x10) {
+    if (other->subStatus1 & (SUBSTATUS1_NIGHTMARE | SUBSTATUS1_CURSE)) ((u32 *)base)[(u32)arg1 + 13] += amount;
+    if (other->subStatus1 & SUBSTATUS1_PERISH_SONG) {
         // FAKE: the constant branch changes the a1/a2 register assignment of the
         // bump; without it the differ scores 65.
         if (1) { ((u32 *)base)[(u32)arg1 + 13] += amount; }
     }
-    *(u8 *)base |= 2;
+    base->flags |= 2;
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-extern u8 * BattleCom_GetSimSideState(u8);
-void BattleCom_ScoreSpikes(void *arg0, u8 arg1) { uintptr_t base; /* PORT: holds a pointer (was s32) */ void *table; u32 *entry; u8 amount; base = (uintptr_t)arg0 + 4; if ((BattleCom_GetSimSideState((0x1 - (u32)arg1) & 0xFF)[3] & 1) == 0) { *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF; amount = BattleCom_GetUtilityEffectWeight(); table = BattleCom_GetTrainerProfile(arg1); entry = (u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34); *entry += *(u8 *)((u8 *)table + 0x38) * amount; *(u8 *)base |= 2; } }
+/* Scores Spikes (effect 112) when Spikes are not already set on the opponent's side. */
+void BattleCom_ScoreSpikes(Frag79Entry *arg0, u8 arg1) {
+    Frag79Eval *base;
+    unk_BattleTeam_49C *table; u32 *entry; u8 amount; base = &arg0->eval; if ((BattleCom_GetSimSideState((0x1 - (u32)arg1) & 0xFF)->unk_03 & 1) == 0) {
+        base->unk08[(u32)arg1] = 0xFF; amount = BattleCom_GetUtilityEffectWeight(); table = BattleCom_GetTrainerProfile(arg1); entry = (u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34); *entry += table->unk_38 * amount;
+        base->flags |= 2; } }
 
-s32 BattlePlan_HasOnlyNormalOrFightingMoves(u8 *state) {
+/* Checks if a Pokemon only knows Normal or Fighting moves (used to score Foresight against Ghost types). */
+s32 BattlePlan_HasOnlyNormalOrFightingMoves(unk_func_84154C10 *state) {
     s32 i;
     u16 type;
     for (i = 0; i < 4; i++) {
-        if (state[i + 4] == 0) {
+        if (state->moves[i] == 0) {
             break;
         }
-        type = Move_GetType(state[i + 4]);
+        type = Move_GetType(state->moves[i]);
         //!bug The retail code tests the power getter address instead of calling it.
         if (type != 0 && type != 1 && Move_GetPower != NULL) {
             return 0;
@@ -912,17 +947,18 @@ s32 BattlePlan_HasOnlyNormalOrFightingMoves(u8 *state) {
     return 1;
 }
 
+/* Counts accuracy/evasion/Ghost-immunity obstacles that Foresight (effect 113) would overcome. */
 u8 BattlePlan_CountHitObstacles(u8 side) {
     u8 result;
-    u8 *own;
-    u8 *other;
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
     result = 0;
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon((1 - side) & 0xFF);
-    if (own[18] < 7) {
+    if (own->statStages[5] < 7) {
         result = 1;
     }
-    if (other[19] >= 8) {
+    if (other->statStages[6] >= 8) {
         result++;
     }
     if (BattleCom_SimMonHasType(other, 8) != 0 && BattlePlan_HasOnlyNormalOrFightingMoves(own) != 0) {
@@ -931,126 +967,130 @@ u8 BattlePlan_CountHitObstacles(u8 side) {
     return result;
 }
 
-void BattlePlan_AddHitObstacleBonus(u8 *plan, u8 side) {
+/* Scores Foresight (effect 113) proportional to active hit obstacles when target is not already Foresighted. */
+void BattlePlan_AddHitObstacleBonus(Frag79Entry *plan, u8 side) {
     u8 count;
-    u8 *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    u8 *table;
+    unk_func_84154C10 *other;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_BattleTeam_49C *table;
     u32 *score;
     u8 amount;
     BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
-    base = (uintptr_t)plan + 4;
-    if ((other[21] & 8) == 0) {
-        *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+    base = &plan->eval;
+    if ((other->subStatus1 & SUBSTATUS1_IDENTIFIED) == 0) {
+        base->unk08[(u32)side] = 0xFF;
         count = BattlePlan_CountHitObstacles(side);
         if (count > 0) {
             amount = BattleCom_GetUtilityEffectWeight();
             table = BattleCom_GetTrainerProfile(side);
             score = (u32 *)((uintptr_t)base + ((u32)side << 2));
-            score[13] += count * table[57] * amount;
-            *(u8 *)base |= 2;
+            score[13] += count * table->unk_39 * amount;
+            base->flags |= 2;
         }
     }
 }
 
-void BattlePlan_AddPerishSongBonus(u8 *plan, u8 side) {
-    u8 *own;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+/* Scores Perish Song (effect 114) when user has >=2 alive mons, heavily boosted vs opponent's last Pokemon or with Protect. */
+void BattlePlan_AddPerishSongBonus(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     s32 index;
     u32 amount;
-    u8 *table;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(side);
     index = side;
-    base = (uintptr_t)plan + 4;
-    if ((BattleCom_GetSimActiveMon((1 - index) & 0xFF)[21] & 0x10) == 0 && ((u8 *)sBattleTeams[side])[9] >= 2) {
-        *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+    base = &plan->eval;
+    if ((BattleCom_GetSimActiveMon((1 - index) & 0xFF)->subStatus1 & SUBSTATUS1_PERISH_SONG) == 0 && sBattleTeams[side]->unk_009 >= 2) {
+        base->unk08[(u32)side] = 0xFF;
         table = BattleCom_GetTrainerProfile(side);
-        amount = table[58] * BattleCom_GetUtilityEffectWeight();
-        ((u32 *)base)[(u32)side + 13] += amount;
-        if (sBattleTeams[1 - index][9] /* PORT: the other side (was a 4-byte stride back from D_841951FC) */ == 1) {
-            ((u32 *)base)[(u32)side + 13] += amount * 3;
+        amount = table->unk_3A * BattleCom_GetUtilityEffectWeight();
+        base->unk34[side] += amount;
+        if (sBattleTeams[1 - index]->unk_009 /* PORT: the other side (was a 4-byte stride back from D_841951FC) */ == 1) {
+            base->unk34[side] += amount * 3;
         }
         if (BattleCom_SimMonHasMoveEffect(own, 111) != 0) {
-            ((u32 *)base)[(u32)side + 13] += amount;
+            base->unk34[side] += amount;
         }
-        *(u8 *)base |= 2;
+        base->flags |= 2;
     }
 }
 
-void BattlePlan_AddSandstormBonus(u8 *plan, u8 side) {
-    u8 *own;
-    u8 *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+/* Scores Sandstorm (effect 115) when weather is not Sandstorm, favoring Rock/Ground/Steel immunity and Protect synergy. */
+void BattlePlan_AddSandstormBonus(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
+    Frag79Eval *base;
     s32 amount;
-    u8 *table;
-    base = (uintptr_t)plan + 4;
+    unk_BattleTeam_49C *table;
+    base = &plan->eval;
     own = BattleCom_GetSimActiveMon(side);
     other = BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
-    if (BattleCom_GetSimBattleState()[408] == 3) return;
-    *(u8 *)((uintptr_t)base + (u32)side + 8) = 0xFF;
+    if (BattleCom_GetSimBattleState()->unk_198 == 3) return;
+    base->unk08[(u32)side] = 0xFF;
     table = BattleCom_GetTrainerProfile(side);
-    amount = table[44] * BattleCom_GetWeatherScoreWeight();
+    amount = table->unk_2C * BattleCom_GetWeatherScoreWeight();
     if (BattleCom_SimMonHasType(own, 5) != 0 || BattleCom_SimMonHasType(own, 4) != 0 || BattleCom_SimMonHasType(own, 9) != 0) {
-        ((u32 *)base)[(u32)side + 13] += amount;
+        base->unk34[side] += amount;
     }
     if (BattleCom_SimMonHasType(other, 5) != 0 || BattleCom_SimMonHasType(other, 4) != 0 || BattleCom_SimMonHasType(other, 9) != 0) {
-        ((u32 *)base)[(u32)side + 13] -= amount;
+        base->unk34[side] -= amount;
     }
     if (BattleCom_SimMonHasMoveEffect(own, 111) != 0) {
-        ((u32 *)base)[(u32)side + 13] += amount;
+        base->unk34[side] += amount;
     }
-    ((u32 *)base)[(u32)side + 13] += amount / 2;
-    *(u8 *)base |= 2;
+    base->unk34[side] += amount / 2;
+    base->flags |= 2;
 }
 
-void BattlePlan_ScoreEndure(u8 *plan, u8 side) {
+/* Scores Endure (effect 116) scaled by consecutive-use odds when user knows Flail/Reversal and is not yet at minimum HP tier. */
+void BattlePlan_ScoreEndure(Frag79Entry *plan, u8 side) {
     u8 chance;
-    u8 *own;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    unk_func_84154C10 *own;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
     s32 amount;
-    u8 *table;
-    base = (uintptr_t)plan + 4;
+    unk_BattleTeam_49C *table;
+    base = &plan->eval;
     own = BattleCom_GetSimActiveMon(side);
-    chance = 0xFF >> own[33];
-    plan[(u32)side + 12] = chance;
+    chance = 0xFF >> own->unk_21;
+    plan->eval.unk08[(u32)side] = chance;
     table = BattleCom_GetTrainerProfile(side);
-    amount = table[55] * BattleCom_GetUtilityEffectWeight() * chance / 255;
+    amount = table->unk_37 * BattleCom_GetUtilityEffectWeight() * chance / 255;
     if (BattleCom_SimMonHasMoveEffect(own, 99) != 0) {
-        if (*(u16 *)(own + 40) * 48 / *(u16 *)(own + 42) >= 6) {
-            ((u32 *)base)[(u32)side + 13] += amount;
+        if (own->hp * 48 / own->maxHp >= 6) {
+            base->unk34[side] += amount;
         }
     }
-    *(u8 *)base |= 2;
+    base->flags |= 2;
 }
 
-extern void BattleCom_ScoreConfusion(void *arg0, u8 arg1, u8 arg2);
-extern u8 *BattleCom_GetSimActiveMon(u8);
+/* Scores Swagger (effect 118) confusion effect only when the opponent's Attack stage is below maximum (+6). */
 void BattleCom_ScoreSwagger(void *arg0, u8 arg1, u8 arg2) { // PORT: arg0 is the plan (was s32)
-    if ((s32) (*(u8 *)((u8 *)(BattleCom_GetSimActiveMon((1 - arg1) & 0xFF)) + (0xD))) < 0xD) {
+    if ((s32) (BattleCom_GetSimActiveMon((1 - arg1) & 0xFF)->statStages[0]) < 0xD) {
         BattleCom_ScoreConfusion(arg0, arg1, arg2);
     }
 }
 
 extern s32 func_80064474(u8, u16);
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreAttract(void *arg0, u8 arg1) {
+
+/* Scores Attract (effect 120) when opponent is not infatuated and the two Pokemon have opposite non-neutral genders. */
+void BattleCom_ScoreAttract(Frag79Entry *arg0, u8 arg1) {
     u8 val1;
-    void *ptr1, *ptr2;
+    unk_func_84154C10 *ptr1, *ptr2;
     s32 index;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    Frag79Eval *base;
     u8 amount;
     u8 val2;
 
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     index = arg1;
     ptr1 = BattleCom_GetSimActiveMon(index);
     ptr2 = BattleCom_GetSimActiveMon((1 - index) & 0xFF);
-    if (!(*(u8 *)((u8 *)ptr2 + 0x15) & 0x80)) {
-        val1 = func_80064474(*(u8 *)ptr1, *(u16 *)((u8 *)ptr1 + 0x40));
-        val2 = func_80064474(*(u8 *)ptr2, *(u16 *)((u8 *)ptr2 + 0x40));
+    if (!(ptr2->subStatus1 & SUBSTATUS1_IN_LOVE)) {
+        val1 = func_80064474(ptr1->species, ptr1->dvs);
+        val2 = func_80064474(ptr2->species, ptr2->dvs);
         if ((val1 != 0) && (val2 != 0) && (val1 != val2)) {
-            *(u8 *)((u8 *)base + index + 8) = 0xFF;
+            base->unk08[index] = 0xFF;
             amount = BattleCom_GetVolatileStatusWeight();
             ptr1 = BattleCom_GetTrainerProfile(index);
             *(u32 *)((u8 *)base + (index << 2) + 0x34) += *(u8 *)((u8 *)ptr1 + 0x15) * amount;
@@ -1059,176 +1099,198 @@ void BattleCom_ScoreAttract(void *arg0, u8 arg1) {
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
-void BattleCom_ScoreSafeguard(void *arg0, u8 arg1) {
-    u8 *state;
+/* Scores Safeguard (effect 124) when not active on user's side, with a combo bonus if user has a rampage move. */
+void BattleCom_ScoreSafeguard(Frag79Entry *arg0, u8 arg1) {
+    unk_D_8419E780 *state;
     u8 *sub;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    void *table;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    unk_BattleTeam_49C *table;
     s32 unused;
-    base = (uintptr_t)arg0 + 4;
+    base = &arg0->eval;
     state = BattleCom_GetSimSideState(arg1);
-    sub = state + 8;
+    sub = (u8 *) state + 8;
     table = BattleCom_GetTrainerProfile(arg1);
-    if (!(state[3] & 4)) {
+    if (!(state->unk_03 & 4)) {
         if (BattleCom_SimMonHasMoveEffect(sub, 0x1B) != 0) {
-            *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += *(u8 *)((u8 *)table + 0xB) * BattleCom_GetMoveComboWeight();
+            base->unk34[arg1] += table->unk_0B * BattleCom_GetMoveComboWeight();
         }
-        *(u8 *)((u8 *)base + (u32)arg1 + 8) = 0xFF;
-        *(u32 *)((u8 *)base + ((u32)arg1 << 2) + 0x34) += *(u8 *)((u8 *)table + 0x3B) * BattleCom_GetUtilityEffectWeight();
-        *(u8 *)base |= 2;
+        base->unk08[(u32)arg1] = 0xFF;
+        base->unk34[arg1] += table->unk_3B * BattleCom_GetUtilityEffectWeight();
+        base->flags |= 2;
     }
 }
 
-void BattlePlan_AddBatonPassBonus(u8 *plan, u8 side) {
-    u8 *record;
+/* Scores Baton Pass (effect 127) proportional to the number of positively boosted stat stages on the active Pokemon. */
+void BattlePlan_AddBatonPassBonus(Frag79Entry *plan, u8 side) {
+    unk_D_8419E780 *record;
     u8 *sub;
     s32 amount;
-    u8 *table;
+    unk_BattleTeam_49C *table;
     s32 i;
     s32 stage_index;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    base = (uintptr_t)plan + 4;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    base = &plan->eval;
     record = BattleCom_GetSimSideState(side);
-    sub = record + 8;
+    sub = (u8 *) record + 8;
     table = BattleCom_GetTrainerProfile(side);
-    if (record[2] < 2) return;
-    amount = table[46] * BattleCom_GetUtilityEffectWeight();
-    if (record[1] != ((u8 *)sBattleTeams[side])[10]) {
+    if (record->unk_02 < 2) return;
+    amount = table->unk_2E * BattleCom_GetUtilityEffectWeight();
+    if (record->unk_01 != sBattleTeams[side]->activePartyIndex) {
         goto mark_plan;
     }
     i = 0;
     do {
         stage_index = i + 13;
         if (sub[stage_index] >= 8) {
-            ((u32 *)base)[(u32)side + 13] += amount >> 2;
+            base->unk34[side] += amount >> 2;
         }
         i++;
     } while (i < 7);
 mark_plan:
-    *(u8 *)base |= 2;
+    base->flags |= 2;
 }
 
-u8 *BattleCom_GetSimSideState(u8);
-u8 BattleCom_CountRapidSpinHazards(u8 arg0) { u8 *state; u8 result; state = BattleCom_GetSimSideState(arg0); result = 0; if ((state[0x20] & 0x80) != 0) result = 1; if ((state[3] & 1) != 0) { result++; result &= 0xFF; } if (state[0x2B] > 0) result++; return result; }
+/* Counts active removable hazards/traps on side arg0: Leech Seed, Spikes, and partial trapping. */
+u8 BattleCom_CountRapidSpinHazards(u8 arg0) {
+    unk_D_8419E780 *state;
+    u8 result;
+    state = BattleCom_GetSimSideState(arg0);
+    result = 0;
+    if ((state->mon.subStatus4 & SUBSTATUS4_LEECH_SEED) != 0)
+        result = 1;
+    if ((state->unk_03 & 1) != 0) {
+        result++;
+        result &= 0xFF;
+    }
+    if (state->mon.unk_23 > 0)
+        result++;
+    return result;
+}
 
+/* Scores Rapid Spin (effect 129) proportional to the number of removable hazards/traps on the user's side. */
 void BattlePlan_AddConditionCountBonus(u8 *state, u8 side) {
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
+    Frag79Eval *base;
     u32 *entry;
     u8 count;
     u8 amount;
-    base = (uintptr_t)state + 4;
+    base = (Frag79Eval *) ((u8 *) state + 4);
     state[(u32)side + 12] = 0xFF;
     amount = BattleCom_GetUtilityEffectWeight();
     count = BattleCom_CountRapidSpinHazards(side);
-    entry = (u32 *)(base + ((u32)side << 2));
+    entry = (u32 *)((u8 *)base + ((u32)side << 2)); // PORT: host pointer (was s32 arithmetic)
     entry[13] += ((u32)count << 7) * amount;
-    *(u8 *)base |= 2;
+    base->flags |= 2;
 }
 
 extern u8 BattleCom_PredictBestAttackMove(u8);
+
+/* Scores Rain Dance (effect 136) when not raining, rewarding Water moves, opposing Fire moves, and Thunder. */
 void BattlePlan_AddRainDanceBonus(u8 *plan, u8 side) {
-    u8 *own;
-    BattlePlanScoreHeader *base;
+    unk_func_84154C10 *own;
+    Frag79Eval *base;
     s32 amount;
-    u8 *table;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(side);
     base = (void *)(plan + 4);
-    if (BattleCom_GetSimBattleState()[408] != 1) {
-        base->selected[side] = 0xFF;
+    if (BattleCom_GetSimBattleState()->unk_198 != 1) {
+        base->unk08[side] = 0xFF;
         table = BattleCom_GetTrainerProfile(side);
-        amount = table[43] * BattleCom_GetWeatherScoreWeight();
+        amount = table->unk_2B * BattleCom_GetWeatherScoreWeight();
         if (BattleRecord_HasPoweredMoveOfType(own, 21) != 0) {
-            base->score[side] += amount;
+            base->unk34[side] += amount;
         }
         if (Move_GetType(BattleCom_PredictBestAttackMove((1 - (u32)side) & 0xFF)) == 20) {
-            base->score[side] += amount;
+            base->unk34[side] += amount;
         }
         if (BattleRecord_HasMove(own, 87) != 0) {
-            base->score[side] += amount;
+            base->unk34[side] += amount;
         }
-        base->score[side] += amount / 2;
+        base->unk34[side] += amount / 2;
         base->flags |= 2;
     }
 }
 
+/* Scores Sunny Day (effect 137) when not sunny, rewarding Fire moves, opposing Water moves, and SolarBeam. */
 void BattlePlan_AddSunnyDayBonus(u8 *plan, u8 side) {
-    u8 *own;
-    BattlePlanScoreHeader *base;
+    unk_func_84154C10 *own;
+    Frag79Eval *base;
     s32 amount;
-    u8 *table;
+    unk_BattleTeam_49C *table;
     own = BattleCom_GetSimActiveMon(side);
     base = (void *)(plan + 4);
-    if (BattleCom_GetSimBattleState()[408] != 2) {
-        base->selected[side] = 0xFF;
+    if (BattleCom_GetSimBattleState()->unk_198 != 2) {
+        base->unk08[side] = 0xFF;
         table = BattleCom_GetTrainerProfile(side);
-        amount = table[42] * BattleCom_GetWeatherScoreWeight();
+        amount = table->unk_2A * BattleCom_GetWeatherScoreWeight();
         if (BattleRecord_HasPoweredMoveOfType(own, 20) != 0) {
-            base->score[side] += amount;
+            base->unk34[side] += amount;
         }
         if (Move_GetType(BattleCom_PredictBestAttackMove((1 - (u32)side) & 0xFF)) == 21) {
-            base->score[side] += amount;
+            base->unk34[side] += amount;
         }
         if (BattleRecord_HasMove(own, 76) != 0) {
-            base->score[side] += amount;
+            base->unk34[side] += amount;
         }
-        base->score[side] += amount / 2;
+        base->unk34[side] += amount / 2;
         base->flags |= 2;
     }
 }
 
+/* Scores Belly Drum (effect 142) when user has at least half HP and Attack is below maximum. */
 void BattleCom_ScoreBellyDrum(void *arg0, u8 arg1)
 {
-  u8 *state;
+  unk_func_84154C10 *state;
   int new_var;
   state = BattleCom_GetSimActiveMon(arg1);
   new_var = 4;
   BattleCom_GetSimActiveMon((1 - ((u32) arg1)) & 0xFF);
-  if ((((*((u16 *) (state + 0x28))) >= ((*((u16 *) (state + 0x2A))) >> 1)) && (state[0xD] < 0xD)) && ((*((u16 *) (state + 0x36))) < 0x3E7))
+  if ((((state->hp) >= ((state->maxHp) >> 1)) && (state->statStages[0] < 0xD)) && ((state->modifiedAttack) < 0x3E7))
   {
     BattlePlan_ScoreStatIncrease(arg0, arg1, 0xBB, 0xFF, 0, 0xD);
     *(((u8 *) arg0) + new_var) |= 2;
   }
 }
 
+/* Checks if own Pokemon has any lowered stat stage (<7) or opponent has any raised stat stage (>7). */
 s32 BattlePlan_HasUnfavorableStages(u8 *plan, u8 side) {
     s32 i;
-    BattlePlanStageRecord *own;
-    BattlePlanStageRecord *other;
+    unk_func_84154C10 *own;
+    unk_func_84154C10 *other;
     own = (void *)BattleCom_GetSimActiveMon(side);
     other = (void *)BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
     for (i = 0; i < 7; i++) {
-        if (own->stages[i] < 7) {
+        if (own->statStages[i] < 7) {
             return 1;
         }
-        if (other->stages[i] > 7) {
+        if (other->statStages[i] > 7) {
             return 1;
         }
     }
     return 0;
 }
 
-void BattlePlan_AddPsychUpBonus(u8 *plan, u8 side) {
-    BattlePlanStageRecord *own;
+/* Scores Psych Up (effect 143) by valuing every stat stage where the opponent is higher than the user. */
+void BattlePlan_AddPsychUpBonus(Frag79Entry *plan, u8 side) {
+    unk_func_84154C10 *own;
     s32 i;
     s32 difference;
-    BattlePlanStageRecord *other;
-    uintptr_t base; /* PORT: holds a pointer (was s32) */
-    base = (uintptr_t)plan + 4;
+    unk_func_84154C10 *other;
+    Frag79Eval *base; /* PORT: holds a pointer (was s32) */
+    base = &plan->eval;
     own = (void *)BattleCom_GetSimActiveMon(side);
     other = (void *)BattleCom_GetSimActiveMon((1 - (u32)side) & 0xFF);
     if (BattlePlan_HasUnfavorableStages(plan, side) != 0) {
         for (i = 0; i < 7; i++) {
-            difference = other->stages[i] - own->stages[i];
+            difference = other->statStages[i] - own->statStages[i];
             if (difference > 0) {
                 BattlePlan_ScoreStatIncrease(plan, side, 244, 0xFF, i, difference);
             }
         }
-        *(u8 *)base |= 2;
+        base->flags |= 2;
     }
 }
 
-extern void * BattleCom_GetTrainerProfile(u8);
+/* Scores Future Sight (effect 148) when no Future Sight attack is already pending for this side. */
 void BattleCom_ScoreFutureSight(void *arg0, u8 arg1)
 {
   uintptr_t base; /* PORT: holds a pointer (was s32) */
@@ -1247,8 +1309,7 @@ void BattleCom_ScoreFutureSight(void *arg0, u8 arg1)
   }
 }
 
-
-
+/* Main move-effect secondary bonus dispatcher for COM turn simulation. */
 void BattleCom_ScoreMoveSecondaryEffect(void *arg0, u8 arg1) {
     s32 unused; // FAKE: unused; without it the byte locals move to 0x2e/0x2f.
     u8 selected_move;

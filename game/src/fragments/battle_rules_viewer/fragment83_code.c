@@ -430,12 +430,17 @@ void func_82C01C38(void) {
     func_82C002B8((u8 *)sScissorRect);
     switch (((unk_D_82C04C38 *)&D_82C04C38)->mode) {
         case 1:
+#ifndef VERSION_JP
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 break;
             }
             // fallthrough
+#endif
         case 0:
         case 5:
+#ifdef VERSION_JP
+        case 6:
+#endif
         case 7:
             gSPDisplayList(D_800D0510++, D_82C04968);
             ParticleGfx_SetPrimColor_fragment83(255, 255, 255, 255);
@@ -530,11 +535,16 @@ void func_82C02078(void) {
 
     // FAKE: the menu record is re-cast at every use; caching it in one local
     // moves the base from s5 to a temp register and costs a diff score of 1414.
+#ifdef VERSION_JP
+    Font_ResetDrawState();
+#endif
     switch (((unk_D_82C04C38 *)&D_82C04C38)->mode) {
     case 1:
     case 2:
     case 4:
+#ifndef VERSION_JP
         Font_ResetDrawState();
+#endif
         Font_SetActive(8, 1);
         Font_SetLineHeight(0x1A);
         Font_DrawAlignedText(((unk_D_82C04C38 *)&D_82C04C38)->panelRect.x + 0x14, ((unk_D_82C04C38 *)&D_82C04C38)->panelRect.y + 0xE, 0, (s8 *)&D_82C04C54);
@@ -551,33 +561,53 @@ void func_82C02078(void) {
                 i++;
             } while (i < ((unk_D_82C04C38 *)&D_82C04C38)->unk_003[0]);
         }
+#ifdef VERSION_JP
+        break;
+#else
         Font_EndDraw();
         return;
+#endif
     case 3:
         // The selected row's record (see FRAGMENT83_RECORD): text at +4 and +0x54, rectangle at +0x1C4.
         record = FRAGMENT83_RECORD(((unk_D_82C04C38 *)&D_82C04C38)->row);
         rect = (unk_D_82C04C38_rect *)(record + 0x1C4);
         text = record;
+#ifndef VERSION_JP
         Font_ResetDrawState();
+#endif
         Font_SetActive(4, 1);
         Font_DrawAlignedText(rect->x + 0x14, rect->y + 0xE, 0, (s8 *)(text + 4));
         Font_SetActive(8, 0);
         Font_SetLineHeight(0x1A);
         Font_DrawAlignedText(rect->x + 0x14, rect->y + 0x2D, 0, (s8 *)(text + 0x54));
+#ifdef VERSION_JP
+        break;
+#else
         Font_EndDraw();
         return;
+#endif
     case 5:
         if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) < 3) {
+#ifndef VERSION_JP
             Font_ResetDrawState();
+#endif
             Font_SetActive(8, 1);
             Font_DrawAlignedText(*panel_x + 0x14, *panel_y + 0xE, 0, Text_GetString(0x15, 3));
             Font_DrawAlignedText(*panel_x + 0x1FE, *panel_y + 0xE, 2, (s8 *)&D_82C05E90);
+#ifndef VERSION_JP
             Font_EndDraw();
+#endif
         }
         /* fallthrough */
     default:
+#ifdef VERSION_JP
+        break;
+    }
+    Font_EndDraw();
+#else
         return;
     }
+#endif
 }
 /* mkdraft:func_82C02078 end */
 
@@ -628,13 +658,17 @@ void func_82C02440(void) {
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 *(u8 *)((u8 *)&D_82C04C38 + 1) = 1;
+#ifndef VERSION_JP
                 *(s8 *)((u8 *)&D_82C04C38 + 0xA) = 2;
+#endif
             }
             break;
         case 1:
+#ifndef VERSION_JP
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) > 0) {
                 *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             }
+#endif
             break;
         case 2:
             entry = FRAGMENT83_RECORD(*(s8 *)((u8 *)&D_82C04C38 + 2));
@@ -650,7 +684,9 @@ void func_82C02440(void) {
             *(s8 *)((u8 *)&D_82C04C38 + 0xA) = *(s8 *)((u8 *)&D_82C04C38 + 0xA) - 1;
             if (*(s8 *)((u8 *)&D_82C04C38 + 0xA) == 0) {
                 *(u8 *)((u8 *)&D_82C04C38 + 1) = 1;
+#ifndef VERSION_JP
                 *(s8 *)((u8 *)&D_82C04C38 + 0xA) = 2;
+#endif
             }
             break;
         case 5:

@@ -2,7 +2,7 @@
 #include "fragment79.h"
 #include "BF50.h"
 
-
+/* Initializes the 4-slot OwnerLinkedFourStream pool (Spike Cannon) and its 15 samples per slot. */
 void OwnerLinkedFourStream_Init(void) {
     OwnerLinkedFourStream *stream;
     FourStreamTrailNode *sample;
@@ -32,6 +32,7 @@ void OwnerLinkedFourStream_Init(void) {
     }
 }
 
+/* Activates one free Spike Cannon OwnerLinkedFourStream slot and attaches a linked particle handle via func_84109B88. */
 void OwnerLinkedFourStream_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9,
                    f32 arg10, f32 arg11, f32 arg12, s16 arg13) {
     s32 i;
@@ -82,6 +83,7 @@ void OwnerLinkedFourStream_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg
     }
 }
 
+/* Computes an X-axis-rotated cross-section offset vector for an OwnerLinkedFourStream ribbon vertex. */
 void OwnerLinkedFourStream_Update(f32 arg0, f32 *arg1, f32 arg2) {
     UNUSED f32 pad[16]; // FAKE: inherited unused matrix-sized storage.
     f32 sp30[4][4];
@@ -91,6 +93,7 @@ void OwnerLinkedFourStream_Update(f32 arg0, f32 *arg1, f32 arg2) {
     guMtxXFMF(sp30, 0.0f, 0.0f, arg2, &arg1[0], &arg1[1], &arg1[2]);
 }
 
+/* Advances the Spike Cannon head along its parabolic arc, computes marker rotationZ, and shifts samples 1..14 behind it. */
 void OwnerLinkedFourStream_UpdateNodeChain(OwnerLinkedFourStream *arg0) {
     FourStreamTrailNode* var_s0 = &arg0->samples[0];
     s32 i;
@@ -158,6 +161,7 @@ void OwnerLinkedFourStream_UpdateNodeChain(OwnerLinkedFourStream *arg0) {
     }
 }
 
+/* Ticks all 4 OwnerLinkedFourStream slots, releasing linked particles on expiry and advancing active chains. */
 s32 OwnerLinkedFourStream_IsComplete(void) {
     OwnerLinkedFourStream *ptr = (OwnerLinkedFourStream *)sSpikeCannonPoolPtr;
     s32 i = 0;
@@ -179,6 +183,7 @@ s32 OwnerLinkedFourStream_IsComplete(void) {
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void func_8007D454(void *, f32, f32, f32);
+
 // Draws each active owner-linked stream: a 0.09-scale marker (sSpikeStingerHeadMeshDL) at the head sample,
 // then a 30-vertex strip from the 15 samples. Same body as Pokemon Stadium 1
 // OwnerLinkedFourStream_Draw (src/fragments/battle_engine/battle_engine_353370.c there).

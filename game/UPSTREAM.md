@@ -4,7 +4,7 @@ This directory is the `src/`, `include/` and `lib/ultralib/` of the Pokémon Sta
 [team-hippodrome/pokestadiumgs](https://github.com/team-hippodrome/pokestadiumgs), with the port's changes edited in
 place (marked `PORT` where they are port-only).
 
-Last synced with: `e1ab762` (`master`, decomp PR #2826)
+Last synced with: `5815e53` (`master`, decomp PR #2851)
 
 The decomp's GB Tower fragment (`src/fragments/gb_tower_emulator/`, decomp PR #2798) keeps its Game Boy CPU, LCD and
 SGB core as hand-written asm; the port replaces it with a native core,
@@ -45,3 +45,9 @@ SceneBackgroundRequest, SceneLoadQueue, SceneLoadContext, SceneLoadResult, and G
 S1_unk_D_86002F34_000_014 and SceneAnimationBank, which are read from N64-layout data. Display objects that live in
 storage the lifter sizes for the N64 (`unsigned char[N64 size]` in lift_data.c, e.g. fragment 53's D_86510010) are
 not host objects: code that indexes them stays in the port's form until the lift gives them host-sized storage.
+
+A sync that spans many decomp PRs goes faster names first (2026-12-25: `e1ab762..5815e53`, 307 commits): match the
+renamed symbols by address between the ELFs of the two decomp commits, apply the old-to-new names to this directory and
+to the merge base alike, check that the objects did not change, then merge. Only real differences are left as conflicts.
+
+The decomp ends `fragment79_37A6E0.c` with `#include "fragment79_380210.c"`; the port compiles the two files separately.

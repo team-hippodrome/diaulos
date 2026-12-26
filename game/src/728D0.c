@@ -9,10 +9,16 @@ extern void _bzero(void *, s32);
 extern void _bzero(void *, s32);
 
 
+/* Returns bit arg1 of the byte array at arg0, MSB-first within each byte (nonzero when set). Operation fully
+ * determined by the body. func_80071D14 writes the same bits; the rules' allowed-species bitmap at +0x14 is read with it. */
 s32 BitArray_Test(u8 *arg0, s32 arg1) { // PORT: arg0 is the bit array
     return *(arg0 + (arg1 / 8)) & (1 << (7 - (arg1 % 8)));
 }
 
+/*
+ * Sets (arg2 != 0) or clears (arg2 == 0) bit arg1 of the bit array at arg0. Bit 0 is the MSB of byte 0, so the bit lives at
+ * byte arg1 / 8 and mask 1 << (7 - arg1 % 8). No caller found in code or data statically.
+ */
 // Sets or clears one bit of a byte-backed bit array: bit arg1 of the array
 // based at arg0, MSB-first within each byte. arg2 != 0 sets the bit, arg2 == 0
 // clears it. The read-only twin of this operation is BitArray_Test directly
@@ -42,6 +48,9 @@ void func_80071D14(u8 *arg0, s32 arg1, s32 arg2) // PORT: arg0 is the bit array
   var_v0 = 1 << (7 - (arg1 % 8));
   *((u8 *)arg0 + (arg1 / 8)) = (*((u8 *)arg0 + (arg1 / 8)) & ~var_v0) | ((arg2 != 0) ? var_v0 : 0);
 }
+/*
+ * Fills the 32 bytes at arg0 with 0xFF when arg1 is nonzero, otherwise with 0. No caller found in code or data statically.
+ */
 void func_80071D98(u8 *arg0, s32 arg1) {
     s32 index;
     s32 value;
@@ -59,6 +68,10 @@ void func_80071D98(u8 *arg0, s32 arg1) {
 /* mkdraft:func_80071DD8 begin */
 extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 
+/*
+ * Loops over indices 0-0xFF, calling Species_GetName(i + 1) and BitArray_Test(arg0, i). The loop body keeps only these calls
+ * and empty if statements marked FAKE. No caller found in code or data statically.
+ */
 void func_80071DD8(u8 *arg0) { // PORT: arg0 is the bit array
     s32 i;
     s32 name;
@@ -78,7 +91,9 @@ void func_80071DD8(u8 *arg0) { // PORT: arg0 is the bit array
 }
 /* mkdraft:func_80071DD8 end */
 
-
+/* Converts one compact ROM Pokemon record (species, level, moves, item, stat experience, DVs, nickname)
+ * into a 0x58-byte Pokemon, deriving its experience from its level. Used for COM trainers, Battle Now
+ * teams and rentals; the caller sets the rental flag itself. */
 void Pokemon_FromPresetRecord(u8 *dst, u8 *src) {
     char *name;
     s32 shift;

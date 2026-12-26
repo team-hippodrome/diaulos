@@ -16,6 +16,7 @@
 #undef GbAudio_UpdateChannel4
 
 
+/* Clears every field of Game Boy music channel record `arg0`. */
 void GbAudio_ClearChannel(u8 arg0) {
     u8 *p = &D_800D2B78 + (arg0 * 3 * 4 * 5);
     *(u16 *)(p + 0) = 0; p[2] = 0; p[3] = 0; p[4] = 0; p[5] = 0;
@@ -90,6 +91,9 @@ void GbAudio_ResetState(void) {
     osSetIntMask(saved_mask);
 }
 
+/* Runs GbAudio_ResetState (pokecrystal's _InitSound) but keeps the u16 D_800D2B5C, the music id to fade in to
+ * (pokecrystal wMusicFadeID). Port of pokecrystal's MusicFadeRestart (audio/engine.asm). The variable layout follows
+ * pokecrystal's audio wram: GbAudio_ResetState sets D_800D2B49 (wVolume) to 0x77 like _InitSound. No static caller. */
 void GbAudio_MusicFadeRestart(void) {
     u16 sp1E;
 
@@ -109,6 +113,10 @@ void GbAudio_MusicFadeRestart(void) {
 #define REC(i) (((GbAudioStreamRecord *)&D_800D2B78)[i])
 
 
+/* Per-tick update of the eight Game Boy music channels (four music, four sound
+ * effect): advances each active channel's stream, applies its effects, writes
+ * its sound registers when no sound effect overrides it, then writes NR50 and
+ * NR51 (0xFF24, 0xFF25). */
 void GbAudio_UpdateChannels(void) {
     u32 i;
     u8 channel;
@@ -169,6 +177,8 @@ extern void GbAudio_UpdateChannel4(s32 arg0);
 // what the top of this file does. No other function in this file calls them.
 
 
+/* Writes the sound registers of channel `arg0` through the handler for its
+ * hardware channel (`arg0` & 7). */
 void GbAudio_WriteChannelRegisters(u8 arg0) {
     u8 v;
     v = arg0 & 7;

@@ -1,6 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
-
+#include "geo.h"
 
 /* mkdraft:BattleAnim_Initialize begin */
 extern s32 sPrimaryAnimPhaseMode;
@@ -18,6 +18,7 @@ extern s32 sDigMoundEventPending;
 //@{matching_notes/IDO_TRICKS.md}
 #line 21
 
+/* Resets battle animation queue, scale, and stage-tint globals and initializes the asset table, effect display pool, emitter pool, particle pool, and effect callbacks. */
 void BattleAnim_Initialize(void) {
     u8 *c = (u8 *)(&sBattleStageLightTints);
 
@@ -25,9 +26,9 @@ void BattleAnim_Initialize(void) {
     sPrimaryAnimPending = 0;
     sSecondaryAnimPending = 0;
     sPrimaryAnimPhaseMode = 0;
-    *(f32 *)((u8 *)(&sBattleAnimDefaultScale) + 0x0) = 1.0f;
-    *(f32 *)((u8 *)(&sBattleAnimDefaultScale) + 0x4) = 1.0f;
-    *(f32 *)((u8 *)(&sBattleAnimDefaultScale) + 0x8) = 1.0f;
+    sBattleAnimDefaultScale.x = 1.0f;
+    sBattleAnimDefaultScale.y = 1.0f;
+    sBattleAnimDefaultScale.z = 1.0f;
     sDigMoundEventPending = 0;
 #line 26
     c[0] = 0xFF;
@@ -46,10 +47,13 @@ void BattleAnim_Initialize(void) {
     BattleAnim_InitEffectCallbackSlots();
     func_84105CA8();
 }
+
 /* mkdraft:BattleAnim_Initialize end */
 
 extern s32 BattleAnimScript_Run(u16, u16);
 extern s32 BattleAnim_StartProceduralEffect(s32, u16);
+
+/* Dispatches a decoded 16-bit move animation word either to the bytecode script runner (below 0x2000) or to a procedural effect (0x2000+), setting persistence from bit 0x1000. */
 s32 BattleAnim_DispatchAnimWord(u16 arg0, u16 arg1) {
     if (arg0 < MOVE_ANIM_WORD_EFFECT) {
         return BattleAnimScript_Run(arg0, arg1);
@@ -62,7 +66,7 @@ s32 BattleAnim_DispatchAnimWord(u16 arg0, u16 arg1) {
     return BattleAnim_StartProceduralEffect(arg0 - MOVE_ANIM_WORD_EFFECT, arg1);
 }
 
-extern s32 BattleAnim_DispatchAnimWord(u16, u16);
+/* Dispatches every 16-bit word in a zero-terminated move animation word list via BattleAnim_DispatchAnimWord. */
 void BattleAnim_DispatchAnimWordList(u16 *arg0, u16 arg1) {
     u16 value;
     value = *arg0;
@@ -75,8 +79,6 @@ void BattleAnim_DispatchAnimWordList(u16 *arg0, u16 arg1) {
 
 /* mkdraft:BattleAnim_ProcessPrimaryQueue begin */
 extern s32 sPrimaryAnimPhaseMode;
-extern s32 BattleAnim_DispatchAnimWord(u16, u16);
-void BattleAnim_DispatchAnimWordList(u16 *, u16);
 
 // Dispatches on sPrimaryAnimPhaseMode for index sPrimaryAnimQueuedId: reads a 16-bit table word and
 // either plays the list at D_84162A30[word] (0x8000 set) or forwards the word to
@@ -87,16 +89,17 @@ void BattleAnim_DispatchAnimWordList(u16 *, u16);
 // as a one-use expression temporary in a `t` register (t5 in the retail body);
 // naming it in a local puts it in a global web register instead (score 130).
 
-
 // PORT: an effect word's pair (0x4000 set: sMoveAnimIndirectWords, else D_84172A18) and list (0x8000 set: sMoveAnimWordLists); the
 // decomp indexed D_84172A18 / D_84162A30 with the flag bit in the index.
 static u16 *Port_EffectPair(s32 word) {
     return (word & 0x4000) ? sMoveAnimIndirectWords[word - 0x4000] : D_84172A18[word];
 }
+
 static u16 *Port_EffectList(s32 word) {
     return sMoveAnimWordLists[word - 0x8000];
 }
 
+/* Processes the pending primary move animation request sPrimaryAnimQueuedId according to phase mode sPrimaryAnimPhaseMode (0 attack, 1 charge, 2 impact), resolving list and indirect words. */
 void BattleAnim_ProcessPrimaryQueue(void) {
     s32 index;
     s32 flag;
@@ -106,7 +109,7 @@ void BattleAnim_ProcessPrimaryQueue(void) {
     switch (sPrimaryAnimPhaseMode) {
     case 0:
         index = sPrimaryAnimQueuedId;
-        flag = sMoveAnimRecords[index].effects[0];
+        flag = sMoveAnimRecords[index].animWord;
         if (flag & 0x8000) {
             BattleAnim_DispatchAnimWordList(Port_EffectList(flag), index);
         } else if (flag & 0x4000) {
@@ -117,12 +120,12 @@ void BattleAnim_ProcessPrimaryQueue(void) {
                 BattleAnim_DispatchAnimWord(value, index);
             }
         } else {
-            BattleAnim_DispatchAnimWord(sMoveAnimRecords[index].effects[0], index);
+            BattleAnim_DispatchAnimWord(sMoveAnimRecords[index].animWord, index);
         }
         break;
     case 1:
         index = sPrimaryAnimQueuedId;
-        value = Port_EffectPair(sMoveAnimRecords[index].effects[0])[1];
+        value = Port_EffectPair(sMoveAnimRecords[index].animWord)[1];
         if (value & 0x8000) {
             BattleAnim_DispatchAnimWordList(Port_EffectList(value), index);
         } else {
@@ -131,7 +134,7 @@ void BattleAnim_ProcessPrimaryQueue(void) {
         break;
     case 2:
         index = sPrimaryAnimQueuedId;
-        value = sMoveAnimRecords[index].effects[1];
+        value = sMoveAnimRecords[index].mode2Word;
         if (value & 0x8000) {
             BattleAnim_DispatchAnimWordList(Port_EffectList(value), index);
         } else {
@@ -141,17 +144,17 @@ void BattleAnim_ProcessPrimaryQueue(void) {
     }
     sPrimaryAnimPending = 0;
 }
+
 /* mkdraft:BattleAnim_ProcessPrimaryQueue end */
 
 /* mkdraft:BattleAnim_ProcessSecondaryQueue begin */
-
 void BattleAnim_ProcessSecondaryQueue(void) {
     s32 idx;
     s32 value;
 
     if (sSecondaryAnimPending != 0) {
         idx = sSecondaryAnimQueuedId;
-        value = sMoveAnimRecords[idx].effects[0]; // PORT: typed (were N64 strides)
+        value = sMoveAnimRecords[idx].animWord; // PORT: typed (were N64 strides)
         if (value & 0x8000) {
             BattleAnim_DispatchAnimWordList(Port_EffectList(value), idx);
         } else {
@@ -160,8 +163,10 @@ void BattleAnim_ProcessSecondaryQueue(void) {
         sSecondaryAnimPending = 0;
     }
 }
+
 /* mkdraft:BattleAnim_ProcessSecondaryQueue end */
 
+/* Advances per-frame delay timers for waiting particles (unhiding models when ready) and increments frame age unk_7F for active unpaused particles. */
 void Particle_TickFrameCounters(void) {
     BattleParticle *actor = sParticlePool;
     s32 i;
@@ -204,7 +209,7 @@ void Particle_TickFrameCounters(void) {
     }
 }
 
-extern void BattleAnim_UpdateEffectCallbacks(void *);
+/* Executes one full battle animation simulation frame: particle timers, camera snapshot, primary/secondary queues, emitters, particles, and procedural effects. */
 void BattleAnim_UpdateFrame(S1_unk_D_86002F34_00C *arg0) { // PORT: a camera node (was u8 *)
     Particle_TickFrameCounters();
     BattleAnim_UpdateCamera(arg0);
@@ -241,13 +246,11 @@ void BattleAnim_UpdateFrame(S1_unk_D_86002F34_00C *arg0) { // PORT: a camera nod
 }
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
-extern void Particle_RenderWorld(void *);
-extern void Particle_RenderOrtho(void *);
-extern void BattleAnim_DrawEffectCallbacks(void *);
+
 extern Gfx *D_800D0510;
 extern unk_D_84190074 *sParticleMatrixPool; // PORT: a pointer (was s32)
 
-
+/* Handles battle animation render sub-passes: allocates the 0x5BE0-byte matrix pool on pass 0, renders procedural effects plus 3D and 2D ortho particles on pass 3, and calls post-pass stub on pass 4. */
 void BattleAnim_RenderPass(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a camera node (was u8 *)
     // Active scene transform state. Geo_NodePerspective reads the same
     // projection (0x24, 0x28) and camera (0x60) fields.
@@ -284,7 +287,7 @@ void BattleAnim_RenderPass(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a c
     }
 }
 
-extern void BattleAnim_RenderPass(S1_unk_D_86002F34_00C *, s32);
+/* Top-level battle animation presentation event dispatcher routing init (0), per-frame update (2), and render passes (5). */
 s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1, s32 arg2) { // PORT: arg1 is a camera node (was u8 *)
     switch (arg0) {
     case 0:

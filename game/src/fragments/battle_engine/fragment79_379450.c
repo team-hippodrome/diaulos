@@ -3,9 +3,7 @@
 #include "40600.h"
 #include "geo.h"
 
-
 extern unk_D_841833E0 sBattleStageBaseLights[];
-extern unk_D_84190218 sBattleStageLightTints;
 // PORT: D_80094908 is declared in a header
 
 // Same code as func_82905830 in fragment67_3422F0.c, on this file's tables: copies the
@@ -20,20 +18,20 @@ s32 BattleStage_PrimaryLightCallback(s32 arg0, SceneDirectionalLight *arg1) {
     s16 sp2C;
 
     if (arg0 == 0) {
-        ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[0];
-        ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[1];
-        ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[2];
+        ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[0].r;
+        ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[0].g;
+        ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[0].b;
     }
     if (arg0 == 2) {
         // FAKE: the white test reads the tint through pointer arithmetic on tints; diff score 20 without it.
         if ((sBattleStageLightTints.tints->r & sBattleStageLightTints.tints->g & sBattleStageLightTints.tints->b) == 0xFF) {
-            ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[0];
-            ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[1];
-            ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[2];
+            ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[0].r;
+            ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[0].g;
+            ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[0].b;
         } else {
-            ((SceneDirectionalLight *)arg1)->color.r = (sBattleStageLightTints.tints[0].r * sBattleStageBaseLights[sBattleStageIndex].unk_00[0]) / 255;
-            ((SceneDirectionalLight *)arg1)->color.g = (sBattleStageLightTints.tints[0].g * sBattleStageBaseLights[sBattleStageIndex].unk_00[1]) / 255;
-            ((SceneDirectionalLight *)arg1)->color.b = (sBattleStageLightTints.tints[0].b * sBattleStageBaseLights[sBattleStageIndex].unk_00[2]) / 255;
+            ((SceneDirectionalLight *)arg1)->color.r = (sBattleStageLightTints.tints[0].r * sBattleStageBaseLights[sBattleStageIndex].unk_00[0].r) / 255;
+            ((SceneDirectionalLight *)arg1)->color.g = (sBattleStageLightTints.tints[0].g * sBattleStageBaseLights[sBattleStageIndex].unk_00[0].g) / 255;
+            ((SceneDirectionalLight *)arg1)->color.b = (sBattleStageLightTints.tints[0].b * sBattleStageBaseLights[sBattleStageIndex].unk_00[0].b) / 255;
         }
         Vec3f_CalculateDistanceAngles(&((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.at, &((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.eye, /* PORT: typed (N64 +0xB4 / +0xA8) */ &sp30, &sp2E, &sp2C);
         ((SceneDirectionalLight *)arg1)->pitch = sp2E + 0x2000;
@@ -51,20 +49,20 @@ s32 BattleStage_SecondaryLightCallback(s32 arg0, SceneDirectionalLight *arg1) {
     s16 sp2C;
 
     if (arg0 == 0) {
-        ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[4];
-        ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[5];
-        ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[6];
+        ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[1].r;
+        ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[1].g;
+        ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[1].b;
     }
     if (arg0 == 2) {
         // FAKE: the white test reads the tint through pointer arithmetic on tints; diff score 20 without it.
         if (((sBattleStageLightTints.tints + 1)->r & (sBattleStageLightTints.tints + 1)->g & (sBattleStageLightTints.tints + 1)->b) == 0xFF) {
-            ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[4];
-            ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[5];
-            ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[6];
+            ((SceneDirectionalLight *)arg1)->color.r = sBattleStageBaseLights[sBattleStageIndex].unk_00[1].r;
+            ((SceneDirectionalLight *)arg1)->color.g = sBattleStageBaseLights[sBattleStageIndex].unk_00[1].g;
+            ((SceneDirectionalLight *)arg1)->color.b = sBattleStageBaseLights[sBattleStageIndex].unk_00[1].b;
         } else {
-            ((SceneDirectionalLight *)arg1)->color.r = (sBattleStageLightTints.tints[1].r * sBattleStageBaseLights[sBattleStageIndex].unk_00[4]) / 255;
-            ((SceneDirectionalLight *)arg1)->color.g = (sBattleStageLightTints.tints[1].g * sBattleStageBaseLights[sBattleStageIndex].unk_00[5]) / 255;
-            ((SceneDirectionalLight *)arg1)->color.b = (sBattleStageLightTints.tints[1].b * sBattleStageBaseLights[sBattleStageIndex].unk_00[6]) / 255;
+            ((SceneDirectionalLight *)arg1)->color.r = (sBattleStageLightTints.tints[1].r * sBattleStageBaseLights[sBattleStageIndex].unk_00[1].r) / 255;
+            ((SceneDirectionalLight *)arg1)->color.g = (sBattleStageLightTints.tints[1].g * sBattleStageBaseLights[sBattleStageIndex].unk_00[1].g) / 255;
+            ((SceneDirectionalLight *)arg1)->color.b = (sBattleStageLightTints.tints[1].b * sBattleStageBaseLights[sBattleStageIndex].unk_00[1].b) / 255;
         }
         Vec3f_CalculateDistanceAngles(&((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.at, &((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.eye, /* PORT: typed (N64 +0xB4 / +0xA8) */ &sp30, &sp2E, &sp2C);
         ((SceneDirectionalLight *)arg1)->pitch = -0x2000 - sp2E;
@@ -80,32 +78,34 @@ s32 BattleStage_SecondaryLightCallback(s32 arg0, SceneDirectionalLight *arg1) {
 // SceneDirectionalLight, whose Color_RGBA8_u32 names its bytes in reverse on a little-endian host: red landed past
 // the color and green/blue swapped, so the ambient kept the geo layout's red. Ecruteak Gym's 0x37 grey ambient became
 // 0x64/0x37/0x37 and tinted every Pokemon pink).
-s32 BattleStage_AmbientLightCallback(s32 arg0, u8 *node) {
+s32 BattleStage_AmbientLightCallback(s32 arg0, unk_func_8410A074 *node) {
     S1_unk_D_86002F34_alt19 *ambient = (S1_unk_D_86002F34_alt19 *)node;
 
     if (arg0 == 0) {
-        ambient->r = sBattleStageBaseLights[sBattleStageIndex].r;
-        ambient->g = sBattleStageBaseLights[sBattleStageIndex].g;
-        ambient->b = sBattleStageBaseLights[sBattleStageIndex].b;
+        node->color.r = sBattleStageBaseLights[sBattleStageIndex].r;
+        node->color.g = sBattleStageBaseLights[sBattleStageIndex].g;
+        node->color.b = sBattleStageBaseLights[sBattleStageIndex].b;
     }
     if (arg0 == 2) {
         if ((sBattleStageLightTints.r & sBattleStageLightTints.g & sBattleStageLightTints.b) == 0xFF) {
-            ambient->r = sBattleStageBaseLights[sBattleStageIndex].r;
-            ambient->g = sBattleStageBaseLights[sBattleStageIndex].g;
-            ambient->b = sBattleStageBaseLights[sBattleStageIndex].b;
+            node->color.r = sBattleStageBaseLights[sBattleStageIndex].r;
+            node->color.g = sBattleStageBaseLights[sBattleStageIndex].g;
+            node->color.b = sBattleStageBaseLights[sBattleStageIndex].b;
         } else {
-            ambient->r = (sBattleStageBaseLights[sBattleStageIndex].r * sBattleStageLightTints.r) / 255;
-            ambient->g = (sBattleStageBaseLights[sBattleStageIndex].g * sBattleStageLightTints.g) / 255;
-            ambient->b = (sBattleStageBaseLights[sBattleStageIndex].b * sBattleStageLightTints.b) / 255;
+            node->color.r = (sBattleStageBaseLights[sBattleStageIndex].r * sBattleStageLightTints.r) / 255;
+            node->color.g = (sBattleStageBaseLights[sBattleStageIndex].g * sBattleStageLightTints.g) / 255;
+            node->color.b = (sBattleStageBaseLights[sBattleStageIndex].b * sBattleStageLightTints.b) / 255;
         }
     }
     return 0;
 }
 
+/* No-op geo layout callback returning 0 before stage geometry traversal. */
 s32 BattleStage_GeoNoopCallback(u8 *arg0, s32 arg1) {
     return 0;
 }
 
+/* Geo layout callback for the secondary split-screen camera that sets the active render layer D_80094910->unk_18 to 3 on event 2. */
 s32 BattleStage_BeginSecondaryPassCallback(s32 arg0, s32 arg1) {
     ModelFrame *ptr = D_80094910; // PORT: typed (was u8 *)
     if (arg0 == 2) {
@@ -114,6 +114,7 @@ s32 BattleStage_BeginSecondaryPassCallback(s32 arg0, s32 arg1) {
     return 0;
 }
 
+/* Geo layout callback for the secondary split-screen camera that restores the active render layer D_80094910->unk_18 to 0 on event 2. */
 s32 BattleStage_EndSecondaryPassCallback(s32 arg0, s32 arg1) {
     ModelFrame *ptr = D_80094910; // PORT: typed (was u8 *)
     if (arg0 == 2) {
@@ -122,9 +123,7 @@ s32 BattleStage_EndSecondaryPassCallback(s32 arg0, s32 arg1) {
     return 0;
 }
 
-
-
-
+/* Alpha-blends an RGBA5551 backdrop fill color toward D_80128C5C by D_80128C5C.a and repacks it with alpha bit 1. */
 s32 BattleStage_BlendBackdropColor16(u16 arg0) {
     u8 alpha;
     s32 r;
@@ -144,7 +143,8 @@ s32 BattleStage_BlendBackdropColor16(u16 arg0) {
 
 extern void GfxImage_ClearDepthRectangle(u8 *, s32, s32, s32, s32);
 extern void GfxImage_FillCurrent(u8 *, s32);
-extern s32 BattleStage_BlendBackdropColor16(u16);
+
+/* Clears the battle viewport according to stage backdrop descriptor sBattleStageBackdrop: clears depth (0), fills black (-1 or >= 0x10000), or fills blended RGBA5551 color. */
 void BattleStage_DrawBackdrop(void) {
     s32 value = sBattleStageBackdrop;
     if (value == 0) {
@@ -159,16 +159,19 @@ void BattleStage_DrawBackdrop(void) {
     }
 }
 
+/* Sets the uniform stage geometry scale D_80128C54[1] (D_80128C58) applied by stage model callback func_81003768. */
 void BattleStage_SetStageScale(f32 arg0) {
     D_80128C54[1] = arg0;
 }
 
+/* Sets the RGBA stage fog/backdrop blend color D_80128C5C (at D_80128C54 + 8) used for backdrop tinting and stage model fog blending. */
 void BattleStage_SetBackdropBlendColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) { volatile u8 *state; state = (volatile u8 *)D_80128C54; state += 8; state[0] = arg0; state[1] = arg1; state[2] = arg2; state[3] = arg3; }
-extern void BattleStage_SetBackdropBlendColor(u8, u8, u8, u8);
-extern void BattleStage_SetStageScale(f32);
+
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
+
 // PORT: arg2 is the stage file loaded from archive 0x10, whose entry is MIPS code (called as arg2(n, 0) on the N64):
 // Port_CallBlobEntry interprets it. arg1 is the pool state (were s32).
+/* Stores the stage index, resets backdrop blend color and stage scale, queries stage geometry and backdrop from callback arg2, and builds the primary scene graph sBattleMainSceneGraphRoot. */
 void BattleStage_InitMainSceneGraph(s32 arg0, S1_MemoryBlock *arg1, void *arg2) {
     sBattleStageIndex = arg0;
     BattleStage_SetBackdropBlendColor(0xFF, 0xFF, 0xFF, 0);
@@ -178,6 +181,7 @@ void BattleStage_InitMainSceneGraph(s32 arg0, S1_MemoryBlock *arg1, void *arg2) 
     sBattleStageBackdrop = (s32)Port_CallBlobEntry(arg2, 1, 0);
 }
 
+/* Builds the secondary split-screen battle scene graph sBattleSplitSceneGraphRoot from geo layout sBattleSplitGeoLayout. */
 void BattleStage_InitSecondarySceneGraph(s32 arg0, S1_MemoryBlock *arg1, void *arg2) { // PORT: arg1 is the pool state, arg2 the stage file (were s32)
     sBattleSplitSceneGraphRoot = process_geo_layout(arg1, sBattleSplitGeoLayout);
 }

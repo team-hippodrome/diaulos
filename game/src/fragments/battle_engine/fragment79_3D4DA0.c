@@ -1,73 +1,12 @@
 #include "global.h"
 #include "fragment79.h"
 
-typedef struct S1_unk_D_843C2C00_064 S1_unk_D_843C2C00_064;
-typedef struct DoubleTextureTrail DoubleTextureTrail;
-typedef struct S1_unk_D_843C2C00_024 S1_unk_D_843C2C00_024;
-typedef struct S1_unk_D_84389CE0 S1_unk_D_84389CE0;
-typedef struct DoubleTextureTrailNode DoubleTextureTrailNode;
-struct S1_unk_D_843C2C00_064 {
-    /* 0x00 */ s16 unk_00;
-    /* 0x02 */ s16 unk_02;
-    /* 0x04 */ s16 unk_04;
-    /* 0x06 */ s16 unk_06;
-    /* 0x08 */ s16 unk_08;
-    /* 0x0A */ s16 unk_0A;
-};
-struct S1_unk_D_843C2C00_024 {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ s32 unk_04;
-    /* 0x08 */ s32 unk_08;
-    /* 0x0C */ s32 unk_0C;
-    /* 0x10 */ s32 unk_10;
-    /* 0x14 */ s32 unk_14;
-    /* 0x18 */ s32 unk_18;
-    /* 0x1C */ s32 unk_1C;
-};
-struct S1_unk_D_84389CE0 {
-    /* 0x00 */ Color_RGBA8 unk_00;
-    /* 0x04 */ u8 unk_04;
-};
-struct DoubleTextureTrailNode {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ u8 unk_04;
-    /* 0x08 */ f32 unk_08;
-    /* 0x0C */ f32 unk_0C;
-    /* 0x10 */ S1_Vec3f unk_10;
-    /* 0x1C */ f32 unk_1C;
-    /* 0x20 */ f32 unk_20;
-    /* 0x24 */ f32 unk_24;
-};
-struct DoubleTextureTrail {
-    /* 0x000 */ s16 unk_000;
-    /* 0x002 */ s16 unk_002;
-    /* 0x004 */ s16 unk_004;
-    /* 0x006 */ s16 unk_006;
-    /* 0x008 */ f32 unk_008;
-    /* 0x00C */ f32 unk_00C;
-    /* 0x010 */ f32 unk_010;
-    /* 0x014 */ f32 unk_014;
-    /* 0x018 */ Vtx* unk_018;
-    /* 0x01C */ s32 unk_01C;
-    /* 0x020 */ s32 unk_020;
-    /* 0x024 */ S1_unk_D_843C2C00_024 unk_024;
-    /* 0x044 */ S1_unk_D_843C2C00_024 unk_044;
-    /* 0x064 */ S1_unk_D_843C2C00_064 unk_064;
-    /* 0x070 */ S1_unk_D_843C2C00_064 unk_070;
-    /* 0x07C */ S1_unk_D_84389CE0 unk_07C;
-    /* 0x081 */ S1_unk_D_84389CE0 unk_081;
-    /* 0x086 */ Color_RGBA8 unk_086;
-    /* 0x08C */ f32 unk_08C;
-    /* 0x090 */ f32 unk_090;
-    /* 0x094 */ s16 unk_094;
-    /* 0x096 */ char unk096[0x1A];
-    /* 0x0B0 */ DoubleTextureTrailNode unk_0B0[10];
-};
 // Four 0x41C-byte streams, each retaining fifteen current/previous samples.
 // GS adds a live scalar at 0x0C before the pool node's position.
 //@src/fragments/79/fragment79_3C60B0.c
 extern s16 sLeafTrailPoolPhase, sLeafTrailPoolFrameCount;
 
+/* Initializes the 4-slot OwnerAnchoredFourStream pool (Poison Sting, Twineedle, Pin Missile) with default 0.16 marker scale. */
 void OwnerAnchoredFourStream_Init(void) {
     s32 i;
     s32 j;
@@ -95,6 +34,7 @@ void OwnerAnchoredFourStream_Init(void) {
     }
 }
 
+/* Activates one free stinger stream slot, halving scale when the user is Weedle (species 13). */
 void OwnerAnchoredFourStream_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9,
                    f32 argA, f32 argB, f32 argC, s16 argD) {
     s32 i;
@@ -150,6 +90,7 @@ void OwnerAnchoredFourStream_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 a
     }
 }
 
+/* Computes an X-axis-rotated cross-section offset vector for an OwnerAnchoredFourStream ribbon vertex. */
 void OwnerAnchoredFourStream_Update(f32 arg0, f32 *arg1, f32 arg2) {
     UNUSED f32 pad[16]; // FAKE: inherited unused matrix-sized storage.
     f32 sp30[4][4];
@@ -159,6 +100,7 @@ void OwnerAnchoredFourStream_Update(f32 arg0, f32 *arg1, f32 arg2) {
     guMtxXFMF(sp30, 0.0f, 0.0f, arg2, &arg1[0], &arg1[1], &arg1[2]);
 }
 
+/* Advances the stinger head with horizontal acceleration and shifts samples 1..14 along the trail chain. */
 void OwnerAnchoredFourStream_UpdateNodeChain(u8 *data) {
     OwnerAnchoredFourStream *arg0 = (OwnerAnchoredFourStream *)data;
     s32 i;
@@ -210,6 +152,7 @@ void OwnerAnchoredFourStream_UpdateNodeChain(u8 *data) {
     }
 }
 
+/* Ticks all 4 OwnerAnchoredFourStream slots, deactivating expired streams and updating active node chains. */
 s32 OwnerAnchoredFourStream_IsComplete(void) {
     u8 *ptr = sStingerStreamPoolPtr;
     s32 i = 0;
@@ -230,6 +173,7 @@ s32 OwnerAnchoredFourStream_IsComplete(void) {
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void func_8007D454(void *, f32, f32, f32);
+
 // Draws each active owner-anchored stream: a marker_scale-scaled marker at the head sample,
 // then a 30-vertex strip from the 15 samples. Same body as Pokemon Stadium 1
 // OwnerAnchoredFourStream_Draw (src/fragments/battle_engine/battle_engine_3540B0.c there).
@@ -318,4 +262,3 @@ Gfx *OwnerAnchoredFourStream_Draw(Gfx *arg0) {
 
     return arg0;
 }
-

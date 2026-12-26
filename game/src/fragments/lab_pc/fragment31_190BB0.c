@@ -257,7 +257,7 @@ void func_8821E21C(u8 arg0, s32 arg1) {
         return;
     case 1:
         func_8004C54C(0x1D, D_882345F4 + 0x3C);
-        LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x62), 0x17C, 0x11F, 4, 0xDBU, 0xDCU, 0xB4U, 2U, 0U, &D_880068B4,&D_880068B8, (s32 *) func_88903B00, D_88000E4C);
+        LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x62), US_JP(0x17C, 0x178), 0x11F, 4, 0xDBU, 0xDCU, 0xB4U, 2U, 0U, &D_880068B4,&D_880068B8, (s32 *) func_88903B00, D_88000E4C);
         return;
     case 2:
         LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x64), 0x1F6, 0xA1, 2, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);

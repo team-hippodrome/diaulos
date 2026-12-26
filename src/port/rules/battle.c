@@ -10,7 +10,7 @@
 // The Academy teaches this game's own rules, and a battle that Mobile Stadium records is played back with them.
 void PortRule_BattleBegins(void) {
     s32 family = D_8009DF70 != NULL ? D_8009DF70->unk_00 & 0xFF00 : 0;
-    s32 played_back = sBattleContext[0x9C2] == 2 || sBattleDemoMode[0] != 0; // a record, the title's demo
+    s32 played_back = ((u8*)sBattleContext)[0x9C2] == 2 || sBattleDemoMode[0] != 0; // a record, the title's demo
 
     Port_Rules_KeepOwn(played_back || family == MODE_FAMILY_ACADEMY || family == MODE_FAMILY_MOBILE);
     Port_Rules_Log();

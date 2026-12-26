@@ -7,6 +7,8 @@ void AudioThread_ResetCmdQueue(void);
 
 
 
+/* Switches the audio mode to `kind`: resets the announcer and sequence players
+ * and requests the mode's sequences and banks. */
 void Audio_StartModeChange(s32 kind, s32 category, s32 request) {
     s32 group;
     s32 index;
@@ -87,6 +89,7 @@ void Audio_StartModeChange(s32 kind, s32 category, s32 request) {
     }
 }
 
+/* Returns 1 once the pending audio mode change has finished loading. */
 s32 Audio_IsModeChangeDone(void) {
     AudioThread_ResetCmdQueue();
     if (D_80090B64 != 0) {
@@ -105,7 +108,7 @@ void Audio_ResetCategoryState(void) {
     D_80090B6C = -1;
     D_80090B70 = -1;
     AudioThread_QueueCmdS32(0x82010000U, 0);
-    AudioThread_QueueCmdF32(0x41010000, 0.63f);
+    AudioThread_QueueCmdF32(0x41010000, US_JP(0.63f, 0.7f));
     D_80090B80 = 1;
     switch (D_80090B60) {
     case 2:
@@ -115,27 +118,27 @@ void Audio_ResetCategoryState(void) {
     case 9:
     case 10:
         AudioThread_QueueCmdS32(0x82040500U, 0);
-        AudioThread_QueueCmdF32(0x41040000, 0.63f);
+        AudioThread_QueueCmdF32(0x41040000, US_JP(0.63f, 0.7f));
     case 1:
     case 4:
         if (D_80090B9C == 0) {
             AudioThread_QueueCmdS32(0x82020400U, 0);
-            AudioThread_QueueCmdF32(0x41020000, 0.63f);
+            AudioThread_QueueCmdF32(0x41020000, US_JP(0.63f, 0.7f));
             D_80090B9C = 1;
         }
         break;
     case 12:
         AudioThread_QueueCmdS32(0x82030800U, 0);
-        AudioThread_QueueCmdF32(0x41030000, 0.72f);
+        AudioThread_QueueCmdF32(0x41030000, US_JP(0.72f, 0.8f));
         break;
     case 0:
         AudioThread_QueueCmdS32(0x82020600U, 0);
-        AudioThread_QueueCmdF32(0x41020000, 0.648f);
+        AudioThread_QueueCmdF32(0x41020000, US_JP(0.648f, 0.72f));
         break;
     }
     if (D_80090B60 == 3 || D_80090B60 == 4 || D_80090B60 == 6) {
         AudioThread_QueueCmdS32(0x82030300U, 0);
-        AudioThread_QueueCmdF32(0x41030000, 0.765f);
+        AudioThread_QueueCmdF32(0x41030000, US_JP(0.765f, 0.85f));
         AudioThread_ScheduleProcessCmds();
         func_80025E7C();
     }
@@ -153,10 +156,10 @@ void Audio_ResetCategoryState(void) {
             AudioThread_QueueCmdS32(0x82040200U, 0);
             AudioThread_QueueCmdF32(0x41020000, 1.0f);
             AudioThread_QueueCmdS32(0x82020100U, 0);
-            AudioThread_QueueCmdF32(0x41020000, 0.63f);
+            AudioThread_QueueCmdF32(0x41020000, US_JP(0.63f, 0.7f));
             AudioThread_QueueCmdS32(0x82010A00U, 0);
             AudioThread_QueueCmdS32(0x82010000U, 0);
-            AudioThread_QueueCmdF32(0x41010000, 0.63f);
+            AudioThread_QueueCmdF32(0x41010000, US_JP(0.63f, 0.7f));
             D_80090B80 = 1;
             Audio_ResetVoiceCues();
             AudioThread_QueueCmdS32(0x82032300U, 0);
@@ -205,6 +208,15 @@ void Audio_ResetCategoryState(void) {
 // point at 0x80026658, 0x80026660 and 0x80026650, so the case labels appear in that order.
 
 
+/*
+ * Maps category arg0 and level/blend arg1 to a sound-table index. The first switch on arg0 yields
+ * a base value (0, 9, 18, ... 113 for cases 0-11) or a fixed return for cases 12, 14, 15, 18 and the
+ * default; cases 16 and 17 yield -1 and -2. The second switch on arg1 adds arg1 to the result for
+ * arg1 10 (when arg0 is 10-15) and for the default; arg1 11 returns -2 when arg0 is outside 10-15,
+ * and arg1 40 returns -3.
+ * Called by Audio_PlayMusic (//@src/229E0.c) and Announcer_PlayBattleOpening (//@src/290C0.c). A negative result
+ * means no sound; both callers clamp it to 0.
+ * pj64 (Dec 20 hunt on a382167): hit in scene "academy vs battle fight", called from Audio_PlayMusic+0x240. */
 s32 func_800265B0(u32 arg0, s32 arg1) {
     s32 result;
 
@@ -303,6 +315,10 @@ s32 Audio_GetEventConfigIndex(s32 category, u32 request) {
     return -1;
 }
 
+/* Looks up stage arg0 (values >= 0x1E use 0xE) in D_80090B3C and stores that D_80090AD0 entry's audio heap group in
+ * D_80090B70 and its second byte in D_80090B6C. Audio_StartModeChange (mode 8, battle) uses them instead of the rules-based
+ * entry: the group for AudioThread_ResetAudioHeap and the byte as D_80090BA0, which Audio_PlayBattleSfx uses to pick sound
+ * variants. The battle drivers and Title_RunDemoBattle call it with the battle stage before Audio_SetModeBlocking(8, ...). */
 void Audio_SelectStageAudioConfig(u16 arg0) {
     s32 index;
     Color_80026938 *entry;

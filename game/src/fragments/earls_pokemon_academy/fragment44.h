@@ -298,7 +298,12 @@ typedef struct {
 } unk_func_8AF25A84;
 
 /* Function prototypes */
+#ifdef VERSION_JP
+// The languages other than Japanese can lock part of the content. JP has no such check.
+#define func_8AF00020() 1
+#else
 s32 func_8AF00020(void);
+#endif
 void func_8AF00620(void);
 void func_8AF00690(void);
 void func_8AF00760(void);

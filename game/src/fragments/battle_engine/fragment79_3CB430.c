@@ -1,8 +1,9 @@
 #include "global.h"
 #include "fragment79.h"
 
-
 extern Strip400State_79 *sStrip400StatePtr;
+
+/* Initializes the 400-node helical Strip400 coil state, colors, radii, and starting coordinates. */
 void Strip400_Initialize(f32 x, f32 y, f32 z, f32 scale, u8 r, u8 g, u8 b, u8 er, u8 eg, u8 eb) {
     Strip400State_79 *state;
     Strip400Node_79 *node;
@@ -39,6 +40,7 @@ void Strip400_Initialize(f32 x, f32 y, f32 z, f32 scale, u8 r, u8 g, u8 b, u8 er
     }
 }
 
+/* Returns the current Strip400 coil constriction ratio used to squash and stretch the bound Pokemon model. */
 f32 Strip400_GetTailFadeRatio(void) {
     Strip400State_79 *ptr;
     f32 tmp;
@@ -58,7 +60,8 @@ f32 Strip400_GetTailFadeRatio(void) {
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
 extern void BattleAnim_GetCurrentOwnerAnchorPos(Vec3f *);
-extern void BattleAnim_GetCurrentOwnerEventAnchorPos(Vec3f *arg0);
+
+/* Advances the helical Strip400 coil around the primary owner anchor, oscillating radius and cycling 21 tighten loops. */
 s32 Strip400_Update(s32 alternate_anchor) {
     s32 section;
     f32 vertex_x;
@@ -168,6 +171,8 @@ s32 Strip400_Update(s32 alternate_anchor) {
 }
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Builds ribbon vertices clamped above ground and renders the active Strip400 coil quads. */
 Gfx *Strip400_Draw(Gfx *display_list) {
     s32 i;
     Vtx *vertex;
@@ -218,11 +223,12 @@ Gfx *Strip400_Draw(Gfx *display_list) {
     return display_list;
 }
 
-extern s16 AuxiliaryEffect_Alloc(void);
 // The N64 pointer at sRadial20PoolBasePtr names a much larger bss pool than its next
 // symbol boundary. Host storage must cover all ten states, including widened
 // vertex pointers, and every reader must use the same layout.
 static Fragment79RadialState sRadialStates[10];
+
+/* Allocates an auxiliary sparkle slot and clears all 10 Radial20 ribbon/beam records and their 20 nodes. */
 void Radial20_ResetPool(void) {
     s16 resource = AuxiliaryEffect_Alloc();
     for (s32 i = 0; i < 10; i++) {
@@ -242,9 +248,10 @@ void Radial20_ResetPool(void) {
     }
 }
 
+/* Starts a straight-trajectory Radial20 beam slot (used by Tri Attack type 5) with linear alpha falloff. */
 void Radial20_StartStraight(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s16 type, u8 r, u8 g, u8 b, u8 alpha, f32 field_18, f32 scale, f32 field_14, s16 duration) {
-    Fragment79RadialState *state;
-    Fragment79RadialNode *node;
+    Radial20 *state;
+    Radial20Node *node;
     s32 i;
     s32 j;
     Vec3f position;
@@ -263,10 +270,10 @@ void Radial20_StartStraight(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s16 typ
             state->age = 0;
             state->duration = duration;
             state->type = type;
-            state->r = r;
-            state->g = g;
-            state->b = b;
-            state->a = alpha;
+            state->color.r = r;
+            state->color.g = g;
+            state->color.b = b;
+            state->color.a = alpha;
             state->field_14 = field_14;
             state->field_18 = field_18;
             for (j = 0; j < 3; j++) state->field_38[j] = 0;
@@ -289,10 +296,11 @@ void Radial20_StartStraight(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s16 typ
     }
 }
 
+/* Starts a Radial20 ribbon slot with sinusoidal Y-dominant velocity wave perturbation (String Shot, Spider Web). */
 void Radial20_StartYVelocityWave(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s16 type, u8 r, u8 g, u8 b, u8 alpha,
                                  u8 er, u8 eg, u8 eb, f32 field_18, f32 scale, f32 field_14, s16 duration) {
-    Fragment79RadialState *state;
-    Fragment79RadialNode *node;
+    Radial20 *state;
+    Radial20Node *node;
     s32 i;
     s32 j;
     Vec3f position;
@@ -318,13 +326,13 @@ void Radial20_StartYVelocityWave(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s1
             state->age = 0;
             state->duration = duration;
             state->type = type;
-            state->r = r;
-            state->g = g;
-            state->b = b;
-            state->a = alpha;
-            state->er = er;
-            state->eg = eg;
-            state->eb = eb;
+            state->color.r = r;
+            state->color.g = g;
+            state->color.b = b;
+            state->color.a = alpha;
+            state->environment_color.r = er;
+            state->environment_color.g = eg;
+            state->environment_color.b = eb;
             state->field_14 = field_14;
             state->field_18 = field_18;
             node = state->nodes;
@@ -350,10 +358,11 @@ void Radial20_StartYVelocityWave(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s1
     }
 }
 
+/* Starts a Radial20 ribbon slot with sinusoidal Z-dominant velocity wave perturbation (Bind, Wrap, Constrict, Disable). */
 void Radial20_StartZVelocityWave(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s16 type, u8 r, u8 g, u8 b, u8 alpha,
                                  u8 er, u8 eg, u8 eb, f32 field_18, f32 scale, f32 field_14, s16 duration) {
-    Fragment79RadialState *state;
-    Fragment79RadialNode *node;
+    Radial20 *state;
+    Radial20Node *node;
     s32 i;
     s32 j;
     Vec3f position;
@@ -379,13 +388,13 @@ void Radial20_StartZVelocityWave(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s1
             state->age = 0;
             state->duration = duration;
             state->type = type;
-            state->r = r;
-            state->g = g;
-            state->b = b;
-            state->a = alpha;
-            state->er = er;
-            state->eg = eg;
-            state->eb = eb;
+            state->color.r = r;
+            state->color.g = g;
+            state->color.b = b;
+            state->color.a = alpha;
+            state->environment_color.r = er;
+            state->environment_color.g = eg;
+            state->environment_color.b = eb;
             state->field_14 = field_14;
             state->field_18 = field_18;
             node = state->nodes;
@@ -411,10 +420,11 @@ void Radial20_StartZVelocityWave(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s1
     }
 }
 
+/* Starts a Radial20 ribbon slot with sinusoidal Y and Z position offsets along the 20 nodes. */
 void Radial20_StartPositionWaves(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s16 type, u8 r, u8 g, u8 b, u8 alpha,
                                  f32 field_18, f32 scale, f32 field_14, s16 duration) {
-    Fragment79RadialState *state;
-    Fragment79RadialNode *node;
+    Radial20 *state;
+    Radial20Node *node;
     s32 i;
     s32 j;
     Vec3f position;
@@ -438,9 +448,9 @@ void Radial20_StartPositionWaves(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s1
             state->age = 0;
             state->duration = duration;
             state->type = type;
-            state->r = r;
-            state->g = g;
-            state->b = b;
+            state->color.r = r;
+            state->color.g = g;
+            state->color.b = b;
             state->field_14 = field_14;
             state->field_18 = field_18;
             seed1 = (guRandom() % 20) + 2;
@@ -466,6 +476,7 @@ void Radial20_StartPositionWaves(f32 x, f32 y, f32 z, f32 vx, f32 vy, f32 vz, s1
     }
 }
 
+/* Rotates a radial offset vector of length arg3 around the X axis by angle arg0 radians. */
 void Radial20_RotateVertexOffset(f32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6) {
     UNUSED f32 pad[16];
     f32 sp30[4][4];
@@ -474,9 +485,10 @@ void Radial20_RotateVertexOffset(f32 arg0, f32 *arg1, f32 *arg2, f32 arg3, f32 a
     guMtxXFMF(sp30, 0.0f, 0.0f, arg3, &arg2[0], &arg2[1], &arg2[2]);
 }
 
-void Radial20_UpdateNodes(Fragment79RadialState *state) {
+/* Advances the 20 nodes of one Radial20 record according to its motion type (straight, arcing gravity, or anchor-locked). */
+void Radial20_UpdateNodes(Radial20 *state) {
     Vec3f *anchor_position;
-    Fragment79RadialNode *node;
+    Radial20Node *node;
     s32 i;
     Vec3f anchor;
 
@@ -568,11 +580,11 @@ void Radial20_UpdateNodes(Fragment79RadialState *state) {
     }
 }
 
-extern void AuxiliaryEffect_Update(s16);
+/* Ticks all 10 Radial20 slots and their auxiliary sparkles, returning 0 while any slot remains active or -1 when finished. */
 s32 Radial20_IsComplete(void) {
     s32 i;
     s32 var_s2 = 0;
-    Fragment79RadialState *var_s0 = sRadialStates;
+    Radial20 *var_s0 = sRadialStates;
     for (i = 0; i < 10; i++, var_s0++) {
         if (var_s0->active == 1) {
             var_s0->age++;
@@ -593,14 +605,17 @@ s32 Radial20_IsComplete(void) {
 
 extern Gfx sRadial20FlatRibbonSetupDL[], sRadial20PrismBeamSetupDL[];
 extern u8 sTriAttackRibbonRedLut[], sTriAttackRibbonGreenLut[], sTriAttackRibbonBlueLut[];
+
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
+
+/* Builds cross-section vertices for each active Radial20 type (ribbon, triangular prism, hexagonal tube, or triple-prism Tri Attack) and renders front/back passes. */
 Gfx *Radial20_Draw(Gfx *display_list) {
     s32 slot_index;
     s32 x;
     s32 j;
     s32 y;
-    Fragment79RadialRenderState *state;
-    Fragment79RadialNode *node;
+    Radial20 *state;
+    Radial20Node *node;
     Vtx* vertex;
     Vec3f offset;
 

@@ -3,27 +3,22 @@
 #include "fragment79.h"
 #include "geo.h"
 #include "DiaulosPort.h"
-// ControllerState (//@include/controller.h) read as halfwords: [3] buttonsHeld, [4] buttonsPressed.
 
+// ControllerState (//@include/controller.h) read as halfwords: [3] buttonsHeld, [4] buttonsPressed.
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void GeoRender_AdvanceFrameCounter(void);
 void Ui_DrawGradientQuad(s32, s32, s32, s32, u8*, u8*);
-void BattleStage_DrawBackdrop(void);
 void func_841242B0(u8*, s32, s32);
 void Geo_RenderRootNode(u8*);
 
-
-
+/* Empty retail stub with no body or callers in the battle scene module. */
 void func_8410A600(void) {
 }
 
-extern u8 sBattleDebugPaused;
-extern u8 sBattleDebugStepFrame;
-extern void BattleAnim_DispatchLifecycle(s32);
-extern void BattleAnim_DispatchCameraLifecycle(s32, S1_unk_D_86002F34_00C *, S1_unk_D_86002F34_00C *);
-extern void BattleThumbnail_DispatchLifecycle(s32, S1_unk_D_86002F34_00C *, S1_unk_D_86002F34_00C *);
 extern void BattleThumbnail_RenderToBuffer(u8 *arg0, void *arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38EBD0.c
+
+/* Clears debug pause flags and updates battle actors, cameras, off-screen thumbnails, and battle effects for one normal frame. */
 void BattleScene_UpdateFrame(void) {
 extern s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1, s32 arg2); // PORT: as defined in src/fragments/battle_engine/fragment79_3749B0.c
     sBattleDebugPaused = 0;
@@ -35,16 +30,18 @@ extern s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1
     BattleThumbnail_RenderToBuffer(sSide1ThumbnailRoot, sSide1ThumbnailImage);
     BattleAnim_DispatchPresentation(2, &sMainBattleCamera, 0);
 }
+
+/* Runs the debug pause and single-step frame update path using Start (0x1000) to toggle pause and B (0x4000) to advance one step. */
 void BattleScene_UpdateDebugStepFrame(void) {
 extern s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1, s32 arg2); // PORT: as defined in src/fragments/battle_engine/fragment79_3749B0.c
 
-    func_841242B0(D_80087200, sBattleSceneDebugState + 0x86, sBattleSceneDebugState + 0x88);
+    func_841242B0(D_80087200, (u8 *) &sBattleSceneDebugState->unk_86, (u8 *) &sBattleSceneDebugState->unk_88);
     sDebugStepInputReady = 0; // PORT: the N64 stored the v0 the empty function above left
-    if (((u16 *)D_80087200)[4] & 0x1000) {
+    if (D_80087200->buttonsPressed & 0x1000) {
         sBattleDebugPaused = ~sBattleDebugPaused + 2;
     }
     if (sBattleDebugPaused != 0) {
-        if ((((u16 *)D_80087200)[3] & 0x4000) && sDebugStepInputReady != 0) {
+        if ((D_80087200->buttonsHeld & 0x4000) && sDebugStepInputReady != 0) {
             sBattleDebugStepFrame = 1;
         } else {
             sBattleDebugStepFrame = 0;
@@ -77,7 +74,7 @@ extern s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1
     }
 }
 
-extern s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1, s32 arg2); // PORT: as defined in src/fragments/battle_engine/fragment79_3749B0.c
+/* Draws the arena backdrop, advances the geo frame counter, renders primary and split-screen battle scene graphs, and draws the split-screen divider bar. */
 void BattleScene_RenderFrame(void) {
     BattleStage_DrawBackdrop();
     if (sBattleDebugPaused == 0) {
@@ -106,12 +103,12 @@ void BattleScene_RenderFrame(void) {
     }
 }
 
-extern void BattleAnim_DispatchLifecycle(s32 arg0);
+/* Dispatches operation 5 to the battle actor subsystem during debug phase 8 rendering. */
 void BattleScene_DispatchDebugDraw(void) {
     BattleAnim_DispatchLifecycle(5);
 }
 
-extern s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1, s32 arg2); // PORT: as defined in src/fragments/battle_engine/fragment79_3749B0.c
+/* Geo layout render callback that draws the battle effect layer identified by node parameter unk_14 when invoked with event 2. */
 s32 BattleScene_GeoEffectRenderCallback(s32 arg0, u8 *arg1) {
     if (arg0 == 2) {
         // PORT: the node's callback data (was the word at N64 offset 0x14, inside the host node's links): the geo
@@ -120,6 +117,8 @@ s32 BattleScene_GeoEffectRenderCallback(s32 arg0, u8 *arg1) {
     }
     return 0;
 }
+
+/* Empty retail padding stub immediately following BattleScene_GeoEffectRenderCallback. */
 void func_8410A9D4_tail_void(void) {
 }
 
@@ -142,17 +141,11 @@ void *PokeIcon_AllocSpecialModelContext(s32); // PORT: void * where the definiti
 void PokeIcon_InitResourceArchives(void);
 // PORT: func_80041FA0 is declared in port_types.h
 // PORT: SceneLoader_WaitModelLoad is declared in port_types.h
-void BattleStage_InitMainSceneGraph(s32 arg0, S1_MemoryBlock *arg1, void *arg2);// PORT: as defined in game/src/fragments/battle_engine/fragment79_379450.c
-void BattleStage_InitSecondarySceneGraph(s32, S1_MemoryBlock *, void *);
-s32 BattleAnim_DispatchPresentation(s32 arg0, S1_unk_D_86002F34_00C *arg1, s32 arg2); // PORT: as defined in src/fragments/battle_engine/fragment79_3749B0.c
-void BattleAnim_DispatchCameraLifecycle(s32, S1_unk_D_86002F34_00C *, S1_unk_D_86002F34_00C *);
-void BattleAnim_DispatchLifecycle(s32);
-void BattleThumbnail_DispatchLifecycle(s32, S1_unk_D_86002F34_00C *, S1_unk_D_86002F34_00C *);
+
 // PORT: main_pool_alloc is declared in main_pool.h
 // PORT: main_pool_get_available is declared in main_pool.h
-extern u8 *sActiveSnapshotPtr;
 
-
+/* Initializes the battle 3D scene: allocates 32x32 thumbnail buffers, configures main/split/thumbnail cameras, loads the arena archive, builds geo roots, preloads model 0xFC, and initializes all battle subsystems. */
 void BattleScene_Init(void *arg0, s32 arg1, u8 *arg2) { // PORT: arg2 is the battle state (sActiveSnapshotPtr; was s32)
     GfxImage *temp_v0; // PORT: the pointers here were s32
     GfxImage *sp30;
@@ -201,7 +194,7 @@ void BattleScene_Init(void *arg0, s32 arg1, u8 *arg2) { // PORT: arg2 is the bat
     sMoveVfxLoadContext = PokeIcon_AllocLoadContext(2);
     sSubstituteModelContext = PokeIcon_AllocSpecialModelContext(0xFC);
     sSide0BattleActor->unk_5BC.word = 0;
-    func_80041FA0(sSubstituteModelContext, 0xFC, *(Func80041FA0State *)&sSide0BattleActor->unk_5BC.bytes);
+    func_80041FA0(sSubstituteModelContext, 0xFC, sSide0BattleActor->unk_5BC);
     SceneLoader_WaitModelLoad(sSubstituteModelContext);
     sSpeciesCueArchive = BinArchive_Open(RomTable_GetArchiveAddress(0), 0, 1, 1);
     sActiveSnapshotPtr = arg2;
@@ -209,11 +202,11 @@ void BattleScene_Init(void *arg0, s32 arg1, u8 *arg2) { // PORT: arg2 is the bat
     BattleAnim_DispatchCameraLifecycle(3, &sMainBattleCamera, &sSubBattleCamera);
     BattleThumbnail_DispatchLifecycle(3, &sSide0ThumbnailCamera, &sSide1ThumbnailCamera);
     BattleAnim_DispatchPresentation(3, &sMainBattleCamera, 0);
-    *(s16 *)(sBattleSceneDebugState + 0x82) = 0;
-    *(s16 *)(sBattleSceneDebugState + 0x80) = 0;
+    sBattleSceneDebugState->unk_82 = 0;
+    sBattleSceneDebugState->unk_80 = 0;
 }
-/* mkdraft:BattleScene_Init end */
 
+/* Unreferenced stub returning 0. */
 s32 func_8410AE34(s32 arg0, s32 arg1) {
     return 0;
 }
