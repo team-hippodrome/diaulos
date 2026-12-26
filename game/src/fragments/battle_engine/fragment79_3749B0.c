@@ -97,9 +97,14 @@ static u16 *Port_EffectList(s32 word) {
     return D_84182A30[word - 0x8000];
 }
 
-int Port_MoveShow_Scripts(int move, int impact, unsigned short *out) {
-    s32 v = D_84182A5C[move].effects[impact], n = 0;
-    if (!impact && (v & 0x4000)) v = Port_EffectPair(v)[0];
+void Port_MoveShow_Owner(f32 *place, int *yaw) {
+    place[0] = D_84190194->displayObject.unk_024.x; place[1] = 0.0f; place[2] = D_84190194->displayObject.unk_024.z;
+    *yaw = D_84190194->displayObject.unk_01E.y;
+}
+int Port_MoveShow_Scripts(int move, int phase, unsigned short *out) {
+    s32 v = D_84182A5C[move].effects[phase == 1], n = 0;
+    if (phase == 2 && !(v & 0x4000)) return 0;
+    if (phase != 1 && (v & 0x4000)) v = Port_EffectPair(v)[phase == 2];
     if (v & 0x8000) { u16 *l = Port_EffectList(v); while (*l != 0) { out[n++] = *l; l++; } }
     else out[n++] = v;
     return n;
@@ -112,7 +117,7 @@ void func_841052AC(void) {
     if (D_84190184 == 0) return;
     {
         extern int Port_MoveShow_Plays(int, int); extern void Port_MoveShow_Play(int);
-        if (Port_MoveShow_Plays(D_84190180, D_84190188 == 2)) { Port_MoveShow_Play(D_84190188 == 2); D_84190184 = 0; return; }
+        if (Port_MoveShow_Plays(D_84190180, 0)) { Port_MoveShow_Play(D_84190188 == 2 ? 1 : D_84190188 == 1 ? 2 : 0); D_84190184 = 0; return; }
     }
     switch (D_84190188) {
     case 0:
@@ -304,6 +309,14 @@ void func_84105630(S1_unk_D_86002F34_00C *arg0, s32 arg1) { // PORT: a camera no
         gSPMatrix(D_800D0510++, PORT_PHYS(scene->unk_60.p_mtxf), G_MTX_NOPUSH | G_MTX_MUL | G_MTX_PROJECTION);
         gSPDisplayList(D_800D0510++, D_8416A1C0);
         func_84103394(scene);
+        {
+            extern Gfx *Port_MoveShow_Models(f32 *); static Mtx sScale; f32 scale; Gfx *list = Port_MoveShow_Models(&scale);
+            if (list != NULL) {
+                guScale(&sScale, scale, scale, scale);
+                gSPMatrix(D_800D0510++, PORT_PHYS(&sScale), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
+                gSPDisplayList(D_800D0510++, list);
+            }
+        }
         gSPDisplayList(D_800D0510++, D_8416A170);
         // Projection matrix occupies the last 0x60 bytes of the 0x5BE0-byte buffer.
         guOrtho((Mtx *)((u8 *)D_84190074 + 0x5B80), 0.0f, 320.0f, 0.0f, 240.0f, -2.0f, 2.0f, 1.0f);

@@ -1,0 +1,15 @@
+{
+  "name": "Draco Meteor (example)",
+  "moves": {
+    "dracometeor": {
+      "name": "Draco Meteor",
+      "type": "Dragon",
+      "base": "outrage",
+      "animation": {
+        "from": "ancientpower",
+        "startup": { "effects": [{ "from": "ancientpower", "color": "#9A6BFF" }], "camera": "ancientpower" },
+        "impact": { "effects": [{ "model": "draco-meteor.glb" }], "sound": "rockslide", "camera": "earthquake" }
+      }
+    }
+  }
+}

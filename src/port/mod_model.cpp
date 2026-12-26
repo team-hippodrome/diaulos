@@ -184,6 +184,93 @@ void PoseBetween(const void* object, const Model& model, Moment from, Moment to,
     gObject = object;
 }
 
+void* DrawEffect(const void* object, const Model& model, int frame, const float place[3], float yaw, float scale, void* before, float* unit) {
+    std::vector<Affine> worlds;
+    if (model.clips.empty()) {
+        std::vector<Transform> rest;
+        for (const Node& node : model.nodes) rest.push_back(node.rest);
+        worlds = Worlds(model, rest.data());
+    } else {
+        worlds = Worlds(model, Sample(model, 0, frame));
+    }
+    size_t commands = 16;
+    for (const Mesh& mesh : model.meshes) commands += 24 + mesh.batches.size() * 2;
+    Gfx* const list = (Gfx*)Allocate(commands * sizeof(Gfx));
+    if (list == nullptr) return nullptr;
+    Gfx* g = list;
+    if (before != nullptr) gSPDisplayList(g++, (Gfx*)before);
+    gDPPipeSync(g++);
+    gDPSetCycleType(g++, G_CYC_2CYCLE);
+    gDPSetTextureLUT(g++, G_TT_NONE);
+    gDPSetTextureFilter(g++, G_TF_BILERP);
+    gSPClearGeometryMode(g++, G_LIGHTING | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR | G_CULL_BOTH);
+    gSPSetGeometryMode(g++, G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH);
+    static std::vector<std::array<float, 6>> skin; // (the game's thread only)
+    const float c = std::cos(yaw), s = std::sin(yaw);
+    for (int through = 0; through < 2; through++) { // what one sees through comes last
+        for (size_t m = 0; m < model.meshes.size(); m++) {
+            const Mesh& mesh = model.meshes[m];
+            if ((mesh.seeThrough && !mesh.cutOut) != (through == 1)) continue;
+            const Affine& w = worlds[mesh.node];
+            if (!mesh.skinned && w[0] * w[0] + w[4] * w[4] + w[8] * w[8] < 1e-4f) continue; // (shrunk away: how a clip hides a part)
+            Vtx* const vertices = (Vtx*)Allocate(mesh.drawn.size() * sizeof(Vtx));
+            if (vertices == nullptr) continue;
+            Skin(model, mesh, worlds, skin);
+            const Mods::Image* image = mesh.image >= 0 ? &model.images[mesh.image] : nullptr;
+            const int shiftS = image != nullptr && image->width > 512 ? 15 : 0, shiftT = image != nullptr && image->height > 512 ? 15 : 0;
+            const float perS = image != nullptr ? image->width * (shiftS ? 16.0f : 32.0f) : 0, perT = image != nullptr ? image->height * (shiftT ? 16.0f : 32.0f) : 0;
+            for (size_t i = 0; i < mesh.drawn.size(); i++) {
+                const auto& v = skin[mesh.drawn[i]];
+                const Vertex& own = mesh.vertices[mesh.drawn[i]];
+                const float at[3] = { place[0] + (v[0] * c + v[2] * s) * scale, place[1] + v[1] * scale, place[2] + (v[2] * c - v[0] * s) * scale };
+                const float light = mesh.unlit ? 1.0f : std::min(1.0f, 0.5f + 0.6f * std::max(0.0f, 0.36f * v[3] + 0.8f * v[4] + 0.48f * v[5]));
+                Vtx& to = vertices[i];
+                for (int k = 0; k < 3; k++) to.v.ob[k] = (short)std::lround(std::clamp(at[k] * kFine, -32767.0f, 32767.0f));
+                to.v.flag = 0;
+                to.v.tc[0] = (short)std::clamp(own.uv[0] * perS, -32767.0f, 32767.0f);
+                to.v.tc[1] = (short)std::clamp(own.uv[1] * perT, -32767.0f, 32767.0f);
+                for (int k = 0; k < 4; k++) to.v.cn[k] = (unsigned char)std::lround(std::clamp(own.colour[k] * (k < 3 ? light : 1.0f), 0.0f, 1.0f) * 255);
+            }
+            Port_InterpMorph(object, (unsigned)m, vertices, (int)mesh.drawn.size());
+            gDPPipeSync(g++);
+            if (mesh.doubleSided) {
+                gSPClearGeometryMode(g++, G_CULL_BOTH);
+            } else {
+                gSPSetGeometryMode(g++, G_CULL_BACK);
+            }
+            if (through) {
+                gDPSetRenderMode(g++, G_RM_PASS, G_RM_AA_ZB_XLU_SURF2);
+            } else if (mesh.cutOut) {
+                gDPSetRenderMode(g++, G_RM_PASS, G_RM_AA_ZB_TEX_EDGE2);
+            } else {
+                gDPSetRenderMode(g++, G_RM_PASS, G_RM_AA_ZB_OPA_SURF2);
+            }
+            if (image == nullptr) {
+                gDPSetCombineMode(g++, G_CC_SHADE, G_CC_PASS2);
+            } else {
+                gSPTexture(g++, 0xFFFF, 0xFFFF, 0, G_TX_RENDERTILE, G_ON);
+                gDPSetTextureImage(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, image->width, Mods::TextureOf(*image));
+                const int line = (image->width * 2 + 7) >> 3;
+                gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_LOADTILE, 0, G_TX_WRAP, 0, 0, G_TX_WRAP, 0, 0);
+                gDPLoadSync(g++);
+                gDPLoadTile(g++, G_TX_LOADTILE, 0, 0, (image->width - 1) << 2, (image->height - 1) << 2);
+                gDPPipeSync(g++);
+                gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, Log2(image->height), shiftT, G_TX_WRAP, Log2(image->width), shiftS);
+                gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (image->width - 1) << 2, (image->height - 1) << 2);
+                gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, TEXEL0, 0, SHADE, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
+            }
+            for (const Mesh::Batch& batch : mesh.batches) {
+                __gSPVertex(g++, vertices + batch.first, batch.count, 0);
+                __gSPDisplayList(g++, (Gfx*)&mesh.lists[batch.commands]);
+            }
+        }
+    }
+    gDPPipeSync(g++);
+    gSPEndDisplayList(g++);
+    *unit = 1.0f / kFine;
+    return list;
+}
+
 } // namespace Mods
 
 using namespace Mods;

@@ -1,0 +1,14 @@
+{
+  "name": "Charge turn (test)",
+  "moves": {
+    "charged": {
+      "name": "Charged",
+      "base": "solarbeam",
+      "animation": {
+        "from": "solarbeam",
+        "charge": { "effects": [{ "from": "solarbeam", "phase": "charge", "color": "#FF50C8" }], "sound": "recover" },
+        "startup": { "effects": [{ "from": "ancientpower" }] }
+      }
+    }
+  }
+}

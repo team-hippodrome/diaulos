@@ -185,6 +185,7 @@ std::array<float, 4> ReadMaterial(const File& file, const json& primitive, const
     base = pbr.value("baseColorFactor", base);
     mesh.unlit = material.value("extensions", json::object()).contains("KHR_materials_unlit");
     mesh.seeThrough = material.value("alphaMode", "OPAQUE") != "OPAQUE";
+    mesh.cutOut = material.value("alphaMode", "OPAQUE") == "MASK";
     mesh.doubleSided = material.value("doubleSided", false);
     const json colour = pbr.value("baseColorTexture", json());
     if (!colour.is_object()) return base;

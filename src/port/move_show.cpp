@@ -9,25 +9,31 @@
 #include <deque>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 #include <ultra64.h>
 #include <port_compat.h>
+#include "mod_model.h"
 #include "showdown_replay.h"
 using nlohmann::json;
 extern "C" {
 extern Gfx* D_800D0510;
 unsigned long long Port_AudioTick(void);
 void func_84108654(unsigned short script, unsigned short move);
-int Port_MoveShow_Scripts(int move, int impact, unsigned short* out); // fragment79_3749B0.c
+// phases: 0 startup, 1 impact, 2 the charge turn of Solar Beam, Dig, Fly, Razor Wind and Sky Attack
+int Port_MoveShow_Scripts(int move, int phase, unsigned short* out); // fragment79_3749B0.c
+void Port_MoveShow_Owner(float* place, int* yaw);
 int Port_MoveShow_Resources(int move, short* out, int n);            // fragment79_372DE0.c
 int func_841051D8(unsigned short word, unsigned short move);          // plays a script or a code effect
 void BattleAnim_StartEffect4DoubleTextureTrail_Emit(void);
 }
 namespace {
 struct Show;
-struct Layer { const Show* show = nullptr; int from = 0, impact = 0, delay = 0; unsigned mask = ~0u; unsigned tint = 0; std::string id, atEffect; int atPart = -1; std::map<int, int> rotate; mutable std::map<int, std::array<float, 3>> places; };
-struct Show { bool on = false; int host = 0, camera[2] = {}, sound[2] = {}, motion = 0; bool own[2] = {}; std::vector<Layer> layers[2]; };
+struct Layer { const Show* show = nullptr; std::shared_ptr<Mods::Model> model; float scale = 1; int from = 0, phase = 0, delay = 0; unsigned mask = ~0u; unsigned tint = 0; std::string id, atEffect; int atPart = -1; std::map<int, int> rotate; mutable std::map<int, std::array<float, 3>> places; };
+struct Show { bool on = false; int host = 0, camera[3] = {}, sound[3] = {}, motion = 0; std::vector<Layer> layers[3]; };
+// a mod's own model, playing
+struct Playing { const Layer* layer; int age; float place[3]; int yaw; }; std::vector<Playing> gPlaying;
 std::map<int, Show> gShows; const Show* gShow = nullptr; bool gRead = false; std::vector<const Layer*> gLayers; const Layer* gLayer = nullptr; int gOrdinal = 0;
 int Move(const json& v) { const int n = ShowdownReplay::FindMove(v.get<std::string>()); if (!n) { fprintf(stderr, "[move-show] no move %s\n", v.dump().c_str()); exit(1); } return n; }
 void Read(const std::string& s) {
@@ -37,15 +43,25 @@ void Read(const std::string& s) {
     Show& show = gShows[atoi(s.c_str() + b + 1)]; show.host = atoi(s.c_str() + b + 1); show.on = true;
     const int from = Move(an.at("from"));
     show.motion = an.contains("motion") ? Move(an["motion"]) : from;
-    const char* phases[2] = { "startup", "impact" };
-    for (int p = 0; p < 2; p++) {
+    const char* phases[3] = { "startup", "impact", "charge" }; unsigned short scripts[16];
+    for (int p = 0; p < 3; p++) {
         const json ph = an.value(phases[p], json::object());
         show.camera[p] = ph.contains("camera") ? Move(ph["camera"]) : from;
         show.sound[p] = ph.contains("sound") ? Move(ph["sound"]) : from;
+        const bool lacks = p == 2 && !Port_MoveShow_Scripts(from, 2, scripts); // then the base move's own charge turn
+        if (lacks && !ph.contains("sound")) show.sound[p] = show.host;
+        if (lacks && !ph.contains("effects")) { Layer l; l.from = show.host; l.phase = 2; show.layers[p].push_back(l); continue; }
         json effects = ph.value("effects", json::array({ { { "from", an["from"] } } }));
         for (const json& e : effects) {
-            Layer l; l.from = Move(e.at("from")); l.impact = e.contains("phase") ? e["phase"] == "impact" : p;
-            l.delay = e.value("delay", 0);
+            Layer l; l.phase = p; l.delay = e.value("delay", 0); l.scale = e.value("scale", 1.0f);
+            if (e.contains("phase")) l.phase = (int)(std::find(phases, phases + 3, e["phase"].get<std::string>()) - phases);
+            if (l.phase > 2) { fprintf(stderr, "[move-show] no phase %s\n", e["phase"].dump().c_str()); exit(1); }
+            if (e.contains("model")) {
+                std::string error; const std::string path = s.substr(0, s.rfind('/', a) + 1) + e["model"].get<std::string>(); l.model = Mods::LoadGlb(path, error);
+                if (!l.model) { fprintf(stderr, "[move-show] %s %s\n", path.c_str(), error.c_str()); exit(1); }
+                show.layers[p].push_back(l); continue;
+            }
+            l.from = Move(e.at("from"));
             if (e.contains("layers")) { l.mask = 0; for (int i : e["layers"]) l.mask |= 1u << (i - 1); }
             if (e.contains("color")) l.tint = 0x1000000u | (unsigned)strtoul(e["color"].get<std::string>().c_str() + 1, nullptr, 16);
             l.id = e.value("id", "");
@@ -125,6 +141,8 @@ int Port_MoveShow_TrailFrom(int slot, float* at) {
     return 0;
 }
 void Port_MoveShow_Tick(void) {
+    for (Playing& p : gPlaying) p.age++;
+    gPlaying.erase(std::remove_if(gPlaying.begin(), gPlaying.end(), [](const Playing& p) { return p.age >= (p.layer->model->clips.empty() ? 30 : p.layer->model->clips[0].frames); }), gPlaying.end());
     for (size_t i = 0; i < gCode.size();) {
         if (gCode[i].wait-- > 0) { i++; continue; }
         gLayer = gCode[i].layer;
@@ -132,13 +150,20 @@ void Port_MoveShow_Tick(void) {
         gLayer = nullptr; gCode.erase(gCode.begin() + i);
     }
 }
-int Port_MoveShow_Plays(int move, int impact) { const Show* s = Of(move); if (s) gShow = s; return s != nullptr; }
-void Port_MoveShow_Play(int impact) {
-    if (getenv("PORT_MOVE_SHOW_LOG")) fprintf(stderr, "[move-show] phase %d at %llu\n", impact, Port_AudioTick());
-    for (const Layer& l : gShow->layers[impact]) {
-        unsigned short scripts[16]; const int n = Port_MoveShow_Scripts(l.from, l.impact, scripts);
+// Draws the mods' own models; null: none now
+Gfx* Port_MoveShow_Models(float* scale) {
+    Gfx* list = nullptr;
+    for (const Playing& p : gPlaying) if (p.age >= 0) if (Gfx* own = (Gfx*)Mods::DrawEffect(p.layer, *p.layer->model, p.age, p.place, p.yaw * 6.2831853f / 65536, p.layer->scale, list, scale)) list = own;
+    return list;
+}
+int Port_MoveShow_Plays(int move, int) { gPlaying.clear(); const Show* s = Of(move); if (s) gShow = s; return s != nullptr; }
+void Port_MoveShow_Play(int phase) {
+    if (getenv("PORT_MOVE_SHOW_LOG")) fprintf(stderr, "[move-show] phase %d at %llu\n", phase, Port_AudioTick());
+    for (const Layer& l : gShow->layers[phase]) {
+        if (l.model) { Playing p{ &l, -l.delay, {}, 0 }; Port_MoveShow_Owner(p.place, &p.yaw); gPlaying.push_back(p); continue; }
+        unsigned short scripts[16]; const int n = Port_MoveShow_Scripts(l.from, l.phase, scripts);
         gLayer = &l; gOrdinal = 0;
-        if (!impact && &l == &gShow->layers[0].front()) gBeams = 0;
+        if (!phase && &l == &gShow->layers[0].front()) gBeams = 0;
         for (int i = 0; i < n; i++) {
             if (scripts[i] < 0x2000) func_84108654(scripts[i], (unsigned short)l.from);
             else if (l.mask >> gOrdinal++ & 1) gCode.push_back({ scripts[i], l.delay, &l });
@@ -153,10 +178,10 @@ int Port_MoveShow_Delay(void) { return gLayer ? gLayer->delay : 0; }
 unsigned Port_MoveShow_Tint(void) { return HandleOf(gLayer); }
 int Port_MoveShow_Camera(int move, int impact) { const Show* s = Of(move); return s ? s->camera[impact] : move; }
 int Port_MoveShow_Motion(int move) { const Show* s = Of(move); return s ? s->motion : move; }
-int Port_MoveShow_Sound(int move, int cue) { const Show* s = Of(move); const int to = s ? s->sound[cue == 1 || cue == 5 || cue == 11] : move; if (getenv("PORT_MOVE_SHOW_LOG")) fprintf(stderr, "[move-show] sound cue %d of move %d (asked %d) at %llu\n", cue, to, move, Port_AudioTick()); return to; }
+int Port_MoveShow_Sound(int move, int cue) { const Show* s = Of(move); const int to = s ? s->sound[cue == 4 ? 2 : cue == 1 || cue == 5 || cue == 11] : move; if (getenv("PORT_MOVE_SHOW_LOG")) fprintf(stderr, "[move-show] sound cue %d of move %d (asked %d) at %llu\n", cue, to, move, Port_AudioTick()); return to; }
 int Port_MoveShow_Load(int move, short* out) {
     const Show* s = Of(move); if (!s) return 0;
-    int n = 0; for (auto& p : s->layers) for (const Layer& l : p) n = Port_MoveShow_Resources(l.from, out, n);
+    int n = 0; for (auto& p : s->layers) for (const Layer& l : p) if (!l.model) n = Port_MoveShow_Resources(l.from, out, n);
     out[n] = -1; fprintf(stderr, "[move-show] resources"); for (int i = 0; i < n; i++) fprintf(stderr, " %d", out[i]); fprintf(stderr, "\n"); return 1;
 }
 static bool gSprite = false;
