@@ -104,6 +104,12 @@ blend into each other over 6 frames.
 them. A low poly look suits the game, and it costs less on slower computers. Put fine detail
 such as fur, scales and scutes in the texture. Triangles count all meshes in the .glb, hidden ones too.
 
+## Looking at the game's move effects
+
+`tools/effect_models` saves the models and particles of a move's effect from your own ROM as `.glb` files for Blender, to
+learn from their size and timing. They are the game's: keep mods made from them to yourself. A mod's own effect models are not
+played yet.
+
 ## Not there yet
 
 - Of the effects on a model, only showing and hiding a mesh is drawn; particles, scrolling and flipbook textures are not.
