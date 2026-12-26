@@ -12,6 +12,7 @@
 #include "728D0.h"
 #include "audio_cue_dispatch.h"
 #include "controller.h"
+#include "cheats.h" // PORT
 #include "DiaulosPort.h" // PORT: LZ
 #include "enhancements/battle_cards.h" // PORT: the trainer memory screen
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
@@ -192,6 +193,8 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
     s32 i;
     s32 k;
     Fragment14RentalRow *row;
+    // PORT: the "Any Pokémon in the party" cheat: no rules, so the list holds every Pokemon of the cartridge (no eggs)
+    BattleRules *rules = Port_CheatOnForPort(PORT_CHEAT_ANY_PARTY, arg0->controller) ? NULL : arg0->owner->data->unk_940;
 
     i = 0;
     row = &arg0->rows[arg1];
@@ -205,7 +208,7 @@ s32 func_81307600(Fragment14RentalList *arg0, s32 arg1) {
             if (deck != NULL) {
                 while (Deck_ReadEntries(buffer, 1, deck) != 0) {
                     if (!(buffer[0x1E] & 1) &&
-                        func_8007126C(arg0->owner->data->unk_940, buffer[0] - 1, buffer[0x1D]) != 0) {
+                        func_8007126C(rules, buffer[0] - 1, buffer[0x1D]) != 0) { // PORT: rules
                         row->items[0][row->count] = buffer[0];
                         for (k = 1; k < 5; k++) {
                             row->items[k][row->count] = i;

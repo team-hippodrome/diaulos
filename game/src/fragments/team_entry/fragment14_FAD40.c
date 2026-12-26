@@ -5,6 +5,7 @@
 #include "controller.h"
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
+#include "cheats.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void Audio_PlayCue(u32);
@@ -85,6 +86,11 @@ s32 func_81302BB0(Fragment14PartyPanel *arg0) {
 // PORT: better rental navigation (gEnhancements.RentalNavigation, hippodrome-utils BETTER_RENTAL_NAVIGATION.md). While
 // the rental list takes input (states 12 and 13) the panel's cursor can also be on a picked Pokemon (Z moves it): A in
 // the list replaces it, B takes it out and LZ edits its held item. Retail keeps the cursor on the next empty slot.
+
+// The "Any Pokémon in the party" cheat (cheats.h) is on for the player choosing this party.
+s32 Fragment14_PortAnyParty(Fragment14PartyPanel *arg0) {
+    return Port_CheatOnForPort(PORT_CHEAT_ANY_PARTY, arg0->base.controller);
+}
 
 // The slot under the cursor when it holds a Pokemon the list would replace, else -1.
 s32 Fragment14_PortHoveredEntry(Fragment14PartyPanel *arg0) {
@@ -612,7 +618,7 @@ s32 func_81303A38(Fragment14PartyPanel *arg0) {
     void *entry;
 
     entry = arg0->owner->data->unk_940;
-    if (entry == NULL) {
+    if (entry == NULL || Fragment14_PortAnyParty(arg0)) { // PORT: the cheat: no level-sum limit
         return 0;
     }
     return arg0->owner->data->unk_940->levelSumLimit < func_8160A9F0(&arg0->base); // PORT: the draft dropped the argument
@@ -957,6 +963,9 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     if (arg1->species == 0) {
         return 0;
     }
+    if (Fragment14_PortAnyParty(arg0)) { // PORT: the cheat: any species and level, and the same Pokemon again
+        return func_8007126C(NULL, arg1->species - 1, arg1->level);
+    }
     if (func_8007126C(arg0->owner->data->unk_940, arg1->species - 1, arg1->level) == 0) {
         return 0;
     }
@@ -979,7 +988,7 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
 s32 func_81304678(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     s32 i;
 
-    if (arg1->species == 0) {
+    if (arg1->species == 0 || Fragment14_PortAnyParty(arg0)) { // PORT: the cheat: a picked Pokemon stays in the list
         return 0;
     }
     for (i = 0; i < 6; i++) {
