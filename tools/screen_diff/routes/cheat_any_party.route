@@ -1,0 +1,30 @@
+# The "Any Pokémon in the party" cheat (launcher Debug > Cheats; src/port/cheats.h): Poke Cup (levels 50-55, no Mewtwo),
+# the party from a Gold cartridge: its level 100 Mewtwo five times and its level 70 one once, then three level 100s
+# (the cup's sum limit is 155) for the first battle. Port only:
+#   gb_save_gen2.py mewtwo.sav --player GOLD --party MEWTWO:100:LEFTOVERS,MEWTWO:70,PIKACHU:5,SNORLAX:50
+#   GB_ROM_GOLD = the USA Gold ROM, GB_SAV_GOLD_MEWTWO = that save, --port-only --port-env PORT_CHEATS=AnyParty=1
+# Without the cheat the list holds only Snorlax, and it goes in once. The held items stay one of each: a second Leftovers opens the item list.
+@save round1.pokecup=7
+@rng 1234
+@gb gold mewtwo
+2050
+50 START
+350
+50 A
+300
+A 700
+A 600
+600
+A 700
+A 700
+UP 60 LEFT 60 LEFT 60 shot:entry
+A 700 shot:list
+A 200 A 200 shot:pick1
+A 200 A 200 A 200 A 200 A 200 A 200 shot:pick4
+RIGHT 60 A 200 A 200 shot:pick5
+LEFT 60 A 200 A 300 A 700 A 700 A 700 shot:item
+A 700 shot:team
+A 500 A 900
+B 60 CL 60 CU 200 shot:order
+A 900
+sync:cmd 120 shot:battle

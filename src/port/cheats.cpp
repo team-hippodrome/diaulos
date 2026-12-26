@@ -44,6 +44,10 @@ const Port::CheatInfo kCheats[PORT_CHEAT_COUNT] = {
     { "FoeMinStats", PORT_TR_NOOP("Opponent minimum stats"),
       PORT_TR_NOOP("Your opponents' Pokémon battle with zero DVs and stat experience: the "
                    "lowest Attack, Defense, Speed, Sp. Atk and Sp. Def for their level") },
+    { "AnyParty", PORT_TR_NOOP("Any Pokémon in the party"),
+      PORT_TR_NOOP("When you choose your party for a cup, the castle or another battle, the rules' banned "
+                   "Pokémon, level limits and one-of-each rule are ignored, and you can pick the same "
+                   "Pokémon more than once") },
 };
 
 std::string Key(int cheat) {
@@ -139,6 +143,10 @@ extern "C" int Port_CheatPlayers(int cheat) {
     if (cheat < 0 || cheat >= PORT_CHEAT_COUNT) return 0;
     if (const char* v = EnvValue("PORT_CHEATS", kCheats[cheat].key)) return (int)strtol(v, nullptr, 0) & 0xF;
     return CVarGetInteger(Key(cheat).c_str(), 0) & 0xF;
+}
+
+extern "C" int Port_CheatOnForPort(int cheat, int port) {
+    return port >= 0 && port < 4 && ((Port_CheatPlayers(cheat) >> port) & 1);
 }
 
 extern "C" void Port_GbCheatsApply(void (*write)(uint16_t address, uint8_t value), int port) {

@@ -4,6 +4,7 @@
 extern void Gfx_FillRectRgb(s16, s16, s16, s16, u32, u32, u32); // PORT: declaration kept from the port branch (merge)
 extern void Font_EndDraw(void); // PORT: declaration kept from the port branch (merge)
 #include "controller.h" // PORT: D_800CE060 is the host ControllerState[4] (was a local u8)
+#include "cheats.h" // PORT
 extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: declaration kept from the port branch (merge)
 extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: declaration kept from the port branch (merge)
 extern void Font_SetActive(s32 a0, s32 a1); // PORT: declaration kept from the port branch (merge)
@@ -1131,7 +1132,9 @@ s32 Fragment12_HandleSelectionInput(Fragment12Selection *state) {
     }
     if (func_81404D00(state) >= state->count) {
         state->state = 3;
-        if ((controller != NULL) && (state->timer < func_81404D44(state))) {
+        if ((controller != NULL) && (state->timer < func_81404D44(state)) &&
+            !((BattleSetup_GetModeCode() & 0xFF00) != 0x100 && // PORT: the cheat: no level-sum limit but in Event Battle
+              Port_CheatOnForPort(PORT_CHEAT_ANY_PARTY, state->controller))) {
             state->state = 4;
         }
         changed = 1;

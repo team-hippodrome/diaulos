@@ -3528,7 +3528,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
                 if (ImGui::IsItemHovered()) Tip(TrF("{0} for player {1}", Tr(info.label), p + 1));
             }
-            ry += 30;
+            ry += 28;
         }
         Fit(lx, ry + 6, 480, Tr("Players by controller port. The COM never gets them."), gFonts.small, Theme::dim);
 

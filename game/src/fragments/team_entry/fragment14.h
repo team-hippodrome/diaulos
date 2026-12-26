@@ -478,6 +478,7 @@ void func_81303648(Fragment14PartyPanel *arg0, void *arg1);
 void func_813037F0(Fragment14PartyPanel *arg0);
 void func_813038D0(Fragment14PartyPanel *arg0);
 s32 func_81303A38(Fragment14PartyPanel *arg0);
+s32 Fragment14_PortAnyParty(Fragment14PartyPanel *arg0); // PORT: the "Any Pokémon in the party" cheat
 void func_81303A88(Fragment14PartyPanel *arg0);
 void func_81303BF4(Fragment14PartyPanel *arg0);
 void func_81303CA0(Fragment14PartyPanel *arg0);
