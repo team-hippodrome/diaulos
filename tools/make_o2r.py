@@ -23,6 +23,7 @@ DATA_FILES = {
     "translation/kanji.csv": "translation/kanji.csv",
     # the launcher's text (src/port/launcher_text.cpp)
     "translation/launcher.csv": "translation/launcher.csv",
+    "translation/rules.csv": "translation/rules.csv",
     # the AI translations of the US ROM's text (src/port/language_rom.cpp LoadTextTranslation)
     "translation/en.csv": "translation/en.csv",
     # the summary bars' ♂ / ♀ (merged into the launcher's game-size font, src/port/launcher.cpp)

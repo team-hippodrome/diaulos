@@ -42,16 +42,19 @@ void BattleEffects_PlanCalculatedRecovery(void *state, u8 side, u8 move) {
 /* Applies Selfdestruct/Explosion self-KO cost and zeroes damage when down to the last Pokemon. */
 void BattleCom_PlanBoomSelfKo(void *arg0, u8 arg1, u8 arg2) {
     unk_func_8414CB10 info; //!bug: never filled in before info.mon is read
+    Fragment79DamageContext rec; // PORT: the user, below
     unk_func_84154C10 *mon;
     Frag79Eval *selected;
 
+    BattleCom_InitDamageContext(&rec, arg1, arg2);
+    info.mon = rec.attacker; // PORT: the N64 read what the damage estimate before this call had left on the stack
     if (sBattleTeams[arg1]->unk_009 == 1) {
         ((Frag79Eval *)arg0)->unk0E[arg1] = 0;
     }
     mon = info.mon;
     selected = ((u8 *)arg0 + arg1 * 2 + 4);
-    selected->unk1A[0] = *(u16 *)(mon + 0x28);
-    selected->unk1E[0] = *(u16 *)(mon + 0x28);
+    selected->unk1A[0] = mon->hp;
+    selected->unk1E[0] = mon->hp;
 }
 
 /* Simulates multi-hit moves (3 hits for 2-5 hit effect 0x1D, 2 hits for Double Kick/Bonemerang/Twineedle) through Substitute. */

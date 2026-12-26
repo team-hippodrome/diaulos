@@ -255,6 +255,7 @@ void Port_MustDrawThisFrame(void);
 // (src/port/xcheck.c; the same rules as tools/ares_ref's xcheck section)
 int Port_XcheckForcingRandom(void);
 void Port_XcheckBattleStart(void);                                  // Battle_InitState's entry
+void Port_XcheckBattleEnd(unsigned winner);                         // Battle_MainLoop: 0 1P, 1 2P, 2 a draw
 unsigned int Port_XcheckOsGetCount(int fn, const char* name, unsigned int count); // a seeded osGetCount() caller
 void Port_XcheckFragmentMapped(unsigned int id);                    // Memmap_SetFragmentMap: mini-game fragments
 void Port_XcheckApplyMoves(uint8_t* const teams[2]);               // before Battle_InitState copies the active rows

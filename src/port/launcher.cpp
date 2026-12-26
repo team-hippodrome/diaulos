@@ -39,6 +39,7 @@
 #include "enhancements/gags.h"
 #include "enhancements/uber_rentals.h"
 #include "enhancements/easy_rentals.h"
+#include "rules/rules.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
 #include "save_editor/save_editor_ui.h"
@@ -2768,10 +2769,10 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE") != nullptr && !mEnhancementsPageTestSet) { // test hook
             mEnhancementsPageTestSet = true;
-            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 4);
+            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 5);
         }
         {
-            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics"), Tr("Gags") }, mEnhancementsPage, lx, y + 56, 110);
+            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics"), Tr("Gags"), Tr("Battle rules") }, mEnhancementsPage, lx, y + 56, 110);
             if (p >= 0) mEnhancementsPage = p;
         }
         // the page's rows scroll under the page tabs once they outgrow the panel
@@ -2791,6 +2792,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return c;
         };
         int c;
+        if (mEnhancementsPage == 5) return BattleRuleRows(lx, ry, cx, tx, right);
         if (mEnhancementsPage == 4) { // Gags (GAGS.md's text): all off by default
             ry += Hint(lx, ry + 1, right - lx, 40, Tr("Joke \"enhancements\" that lighten up the mood."), Theme::text, gFonts.body) + 18;
             c = row(Tr("Baldtres"), "baldtres", Tr("Gives Moltres a clean shave. \"Oh god, why am I so bald\""),
@@ -2997,6 +2999,40 @@ class LauncherWindow : public Ship::GuiWindow {
                 "itself (mini-games, My Room's cursor) and on the hue choice card."),
                 Port_Enh_AnalogToDigitalEnabled() != 0);
         if (c >= 0) Port_Enh_SetAnalogToDigitalEnabled(c == 0);
+        return ry;
+    }
+
+    // Enhancements > Battle rules (rules/rules.h): the rule sets, and what the chosen one changes. Its texts are
+    // rules.json's, translated in translation/rules.csv.
+    float BattleRuleRows(float lx, float ry, float cx, float tx, float right) {
+        auto rule = [](const char* text) { return TrC("rule", text); };
+        const int chosen = Port::ChosenRuleSet();
+        ry += Hint(lx, ry + 1, right - lx, 60,
+                   Tr("The games disagree on many small battle rules: pick whose rules your battles follow. The computer "
+                      "keeps its usual strategies. The Pokémon Academy, Mobile Stadium and replays always keep "
+                      "Stadium 2's.")) + 14;
+        Fit(lx, ry + 5, cx - lx - 8, Tr("Rules of"), gFonts.body);
+        std::vector<std::string> names;
+        for (const Port::RuleSet& set : Port::RuleSets()) names.push_back(rule(set.name));
+        if (const int c = Choice("rule-set", names, chosen, cx, ry, 130); c >= 0) Port::ChooseRuleSet(c);
+        ry += 36;
+        ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Port::RulesText()) + 16;
+        bool headed = false;
+        for (int r = 0; r < (int)Port::Rules().size(); r++) {
+            const int option = chosen >= 0 ? Port::RuleOptionOf(r, chosen) : 0;
+            if (option == Port::RuleOptionOf(r, 0)) continue; // (as in Stadium 2)
+            if (!headed) {
+                ImGui::GetWindowDrawList()->AddRectFilled(P(lx, ry), P(right, ry + 1), Hex(Theme::cardBorder));
+                Text(lx, ry + 10, Tr("What changes from Stadium 2"), gFonts.body, Theme::text);
+                ry += 40;
+                headed = true;
+            }
+            const Port::RuleOption& o = Port::RuleOptions(r)[option];
+            const float nameH = Hint(lx, ry, cx - lx - 8, 40, rule(Port::Rules()[r].title), Theme::text, gFonts.body);
+            const float labelH = Hint(cx, ry + 2, tx - cx - 12, 40, rule(o.label), Theme::text);
+            const float detailH = Hint(tx, ry + 2, right - tx, 60, rule(o.detail));
+            ry += std::max({ nameH, labelH, detailH }) + 14;
+        }
         return ry;
     }
 

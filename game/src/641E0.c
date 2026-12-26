@@ -4,6 +4,7 @@
 #include "638E0.h"
 #include "4CC20.h"
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 #include "moves.h"
@@ -60,7 +61,7 @@ s32 Item_BoostsType(u8 arg0, u8 arg1) {
     u8 *p = D_800982F0;
     while (*p != 0xFF) {
         if (p[0] == Item_GetEffect(arg0) && arg1 == p[1]) {
-            return 1;
+            return PortRule_ItemBoosts(arg0, arg1); // PORT: rule: item for Dragon moves, was 1
         }
         p += 2;
     }

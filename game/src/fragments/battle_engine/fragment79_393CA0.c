@@ -6,6 +6,7 @@
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block sBattleContext points to
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
 #include "enhancements/gags.h" // PORT: the gags (joke enhancements, off by default)
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "color_adjustment.h"
 #include "moves.h" // PORT: WING_ATTACK/HORN_ATTACK for BattleMove_AnnounceUse
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
@@ -515,6 +516,7 @@ void BattleStats_RecalculateSingleStat(u8 arg0, u8 arg1) {
 
     base = sBattleActiveMons[arg0];
     BattleStats_ApplyStageMultiplier(&((BattleMonRuntimeStats *)base)->modified[arg1], ((BattleMonRuntimeStats *)base)->unmodified[arg1], base->statStages[arg1]);
+    PortRule_StatWorkedOut(&((BattleMonRuntimeStats *)base)->modified[arg1], arg1, sBattleActivePartyMons[arg0]->statusCondition); // PORT: rule: burn and paralysis cuts
 }
 
 /* Recomputes all five modified stats for the given battle side using its active party Pokemon's current statusCondition. */
@@ -1925,7 +1927,7 @@ void BattleEffect_ApplySleep(void) {
         }
         if (next > 0 && next < 4) break;
     }
-    sBattleActivePartyMons[sBattleDefenderSide]->statusCondition = next + 1;
+    sBattleActivePartyMons[sBattleDefenderSide]->statusCondition = PortRule_SleepCounter(next + 1); // PORT: rule: length of sleep
     Port_SleepClause_MoveSleep(sBattleDefenderSide); // PORT: this sleep counts for the Sleep Clause (sleep_clause.c)
     BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
     BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
@@ -2418,7 +2420,7 @@ void BattleEffect_ApplyOneHitKo(void) {
 void BattleEffect_ApplyRecoilDamage(void) {
     s32 amount;
     s32 value;
-    if (BattleParty_CountActiveSideAlive(sBattleDefenderSide) > 0) {
+    if (PortRule_RecoilTaken(BattleParty_CountActiveSideAlive(sBattleDefenderSide))) { // PORT: rule: recoil on the winning hit, was > 0
         amount = sBattleCurrentDamage >> 2;
         if (amount == 0) amount++;
         value = sBattleActivePartyMons[sBattleAttackerSide]->hp;
@@ -4269,6 +4271,8 @@ void BattleCommand_ApplyGuaranteedFlinch(void) {
 /* Sacrifices half max HP to maximize Attack stage to +6 (13) for Belly Drum, failing if Attack is maxed or HP <= maxHp / 2. */
 void BattleCommand_BellyDrum(void) {
     if (BattleStats_CanModifyStage(sBattleAttackerSide, 0, 0) == 0 || (sBattleActivePartyMons[sBattleAttackerSide]->maxHp >> 1) >= sBattleActivePartyMons[sBattleAttackerSide]->hp) {
+        const s32 stages = PortRule_BellyDrumLowHpStages(); // PORT: rule: Belly Drum at half HP or less
+        if (stages > 0) BattleStats_ApplyUnguardedStageChange(sBattleAttackerSide, 0, stages, 0); // PORT: (does nothing at the highest stage)
         BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
         return;
     }
@@ -5694,7 +5698,7 @@ void Battle_ResolveOpponentFaint(u8 side) {
         BattleSnapshot_FlushAndWait();
         remaining[side] = BattleParty_CountActiveSideAlive(side) > 0;
         if (remaining[0] == 0 && remaining[1] == 0) {
-            if (sBattleCurrentMoveEffect == 7) {
+            if (PortRule_ExploderLoses(sBattleCurrentMoveEffect)) { // PORT: rule: both last Pokémon faint, was == 7
                 if ((u32)side != 0) Battle_SignalBattleEnd(0);
                 else Battle_SignalBattleEnd(1);
             } else Battle_SignalBattleEnd(2);

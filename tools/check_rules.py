@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Keeps the battle rules (src/port/rules) in order (Stadion's check):
+- the generated tables are what rules.json gives;
+- a rule function asks for the answer to its question and never which game's rules are on, and reads no setting;
+- the game's code only calls PortRule_* functions, each call marked "PORT:", and never looks at answers itself;
+- every hook is declared, written and called, and every option is acted on somewhere."""
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+RULES = ROOT / "src/port/rules"
+sys.path.insert(0, str(ROOT / "tools"))
+from gen_rules import OWN, constant  # noqa: E402
+
+GAMES = re.compile(r"stadium_?2|crystal|space_?world|\bsw97|modern|\bgen_?[0-9]|RuleSet", re.I)
+
+
+def code(path):
+    """a C file's lines without comments and strings"""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    text = re.sub(r"/\*.*?\*/|//[^\n]*|\"(?:[^\"\\\n]|\\.)*\"", lambda m: "\n" * m.group().count("\n"), text, flags=re.S)
+    return text.split("\n")
+
+
+def main():
+    errors = []
+    if subprocess.run([sys.executable, ROOT / "tools/gen_rules.py", "--check"], stdout=subprocess.DEVNULL).returncode:
+        errors.append("the generated tables are out of date (above)")
+
+    rule_code, asked = "", set()
+    for path in sorted(RULES.glob("*.c")):
+        for number, line in enumerate(code(path), 1):
+            where = f"{path.relative_to(ROOT)}:{number}"
+            if GAMES.search(line):
+                errors.append(f"{where}: names a game; ask for the option instead (RULE_IS): {line.strip()}")
+            if re.search(r"CVar|getenv|Port_RuleAnswer", line):
+                errors.append(f"{where}: reads a setting; ask with RULE_IS: {line.strip()}")
+            asked |= {f"{r}__{o}" for r, o in re.findall(r"RULE_IS\(\s*(\w+),\s*(\w+)\s*\)", line)}
+            rule_code += line + "\n"
+    defined = set(re.findall(r"^(?!static)[\w \*]*?\b(PortRule_\w+)\([^;]*\{$", rule_code, re.M))
+    declared = set(re.findall(r"\b(PortRule_\w+)\(", "\n".join(code(RULES / "port_rules.h"))))
+
+    called = set()
+    callers = sorted((ROOT / "game").rglob("*.[ch]")) + sorted((ROOT / "src/port/enhancements").glob("*.c"))
+    for path in callers:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if not re.search(r"PortRule_|RULE_IS|Port_RuleAnswer|rule_ids", text):
+            continue
+        lines = text.split("\n")
+        for number, line in enumerate(lines, 1):
+            where = f"{path.relative_to(ROOT)}:{number}"
+            if re.search(r"RULE_IS|Port_RuleAnswer|rule_ids|rule_answers", line):
+                errors.append(f"{where}: looks at the rules itself; call a PortRule_ function: {line.strip()}")
+            hooks = re.findall(r"\bPortRule_\w+", line)
+            called |= set(hooks)
+            if hooks and ROOT / "game" in path.parents and not any("PORT:" in l for l in lines[max(0, number - 2):number]):
+                errors.append(f"{where}: a hook without its PORT: mark: {line.strip()}")
+    for name in sorted(declared ^ defined):
+        errors.append(f"{name}: " + ("declared, not written" if name in declared else "written, not in port_rules.h"))
+    for name in sorted(defined - called):
+        errors.append(f"{name}: never called")
+
+    for rule in json.loads((RULES / "rules.json").read_text(encoding="utf-8"))["rules"]:
+        for option in rule["options"]:
+            # (this game's own option is what a function falls back to, so it may go unnamed)
+            if OWN not in option["sets"] and f"{constant(rule['id'])}__{constant(option['id'])}" not in asked:
+                errors.append(f"rules.json: {rule['id']}={option['id']}: no rule function asks for it")
+
+    print("\n".join(errors) or "OK: the battle rules are in order")
+    sys.exit(1 if errors else 0)
+
+
+if __name__ == "__main__":
+    main()
