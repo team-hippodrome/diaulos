@@ -13,6 +13,9 @@ Mtx *D_80124D68[128];
 // lifter's N64 layout), so the pointer is kept here
 static Mtx *sPortShadowScaledMatrix;
 
+/* Resets the transform stack to one identity matrix and sets its fixed-point
+ * copy, allocating one from the display list when `fixed` is NULL. Stadium 1
+ * geo_render.c has the same function. */
 void GeoRender_InitMatrixStack(Mtx *arg0) {
     D_80124F68.top = 0;
     D_80124F68.flags[0] = 0;
@@ -72,6 +75,8 @@ Mtx *GeoRender_PushScaledMatrix(S1_Vec3f *scale, Mtx *fixed) {
     return D_80124F68.stack[D_80124F68.top];
 }
 
+/* Returns the matrix `offset` entries below the top of the transform stack, or
+ * NULL for a positive offset. Stadium 1 geo_render.c has the same function. */
 void *GeoRender_GetRelativeMatrix(s32 arg0) {
     void *var_v1;
 
@@ -108,6 +113,8 @@ void GeoRender_ResetTransformStack(void) {
     ((struct State *)&D_80126010)->value = *(struct Vec3Words *)&D_800948E4;
 }
 
+/* Pushes the top of the scale stack multiplied by `scale` component-wise.
+ * Stadium 1 geo_render.c has the same function. */
 void GeoRender_PushScale(S1_Vec3f *arg0) {
     S1_Vec3f *vec = (S1_Vec3f *)&D_80126010;
     s32 *counter = (s32 *)((u8 *)&D_80126010 + 0x180);
@@ -166,6 +173,9 @@ void GeoOverlay_DrawFadeQuad(S1_unk_D_86002F34_00C_0CC* arg0, S1_unk_D_86002F34_
 }
 
 
+/* Writes one overlay vertex: rotates (x, y) by the overlay's angle, offsets it by
+ * the center, and sets the texture coordinates and alpha. Stadium 1 has the same
+ * helper (func_80012870) for its camera overlay. */
 void GeoOverlay_SetRotatedVertex(Vtx* arg0, S1_unk_D_86002F34_00C_0CC* arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7) {
     f32 temp_fa0;
     f32 temp_fv1;
@@ -198,6 +208,10 @@ void GeoOverlay_SetRotatedVertex(Vtx* arg0, S1_unk_D_86002F34_00C_0CC* arg1, s16
     Gfx_SetVertexAttributes(arg0, x, y, -1, arg6 * 32, arg7 * 32, arg1->color.r, arg1->color.g, arg1->color.b, 0xFF);
 }
 
+/* Allocates and fills the eight vertices of a rotating overlay: the textured
+ * quad, sized by interpolating between the start and end extents, then a large
+ * backing quad. Advances the overlay's angle by its speed. Same as Stadium 1's
+ * GeoOverlay_BuildRotatingQuad. */
 Vtx *GeoOverlay_BuildRotatingQuad(S1_unk_D_86002F34_00C_0CC *arg0) {
     Vtx *out = (Vtx *)Gfx_AllocDisplayList(0x80); Vtx *p; s16 x,y,z,nz;
     if (out) {
@@ -296,6 +310,9 @@ void Geo_ProcessNodeChildren(void *root) {
     }
 }
 
+/* Prepare pass over the children of `root` (run when the active model context has flag 1): calls each
+ * enabled child's callback with 6, then Geo_PrepareScale for scale nodes (0x13), Geo_PrepareAnimatedPart
+ * for animated parts (0x14) and recurses for every other node type. */
 void Geo_PrepareChildren(void *root) { // PORT: a node pointer (was s32)
     S1_GraphNode *first = (S1_GraphNode *)((S1_GraphNode *)root)->unk_0C;
     S1_GraphNode *node = first;
@@ -336,6 +353,9 @@ void Geo_NodeReference(void *arg0) {
     Geo_ProcessNodeChildren(arg0);
 }
 
+/* Camera node: sets the viewport and scissor, then builds the ortho,
+ * perspective and look-at matrices from the node's settings. Same as Stadium 1's
+ * Geo_NodeCamera. */
 void Geo_NodeCamera(S1_GraphNode *arg0) {
     UNUSED MtxF pad_mtx;
     S1_unk_D_86002F34_00C *arg = (S1_unk_D_86002F34_00C *)arg0;
@@ -468,6 +488,9 @@ void Geo_NodeClearDepth(s32 arg0) {
     gDPSetCycleType(D_800D0510++, G_CYC_2CYCLE);
 }
 
+/*
+ * Empty function. No caller found in code or data statically.
+ */
 void func_8003AC84(s32 arg0) {}
 
 void Geo_NodeFog(S1_GraphNode *root) {
@@ -524,6 +547,9 @@ void Geo_NodeLight(S1_GraphNode *root) {
     }
 }
 
+/*
+ * Empty function. No caller found in code or data statically.
+ */
 void func_8003B03C(s32 arg0) {}
 
 void Geo_NodeAmbientLight(void *root) {
@@ -572,6 +598,10 @@ extern void GeoRender_SubmitMaterial(s16, Mtx *);
 extern void Geo_PrepareChildren(void *);
 
 
+/* Model context node (type 0xE). When the current model has flag 2 it first draws the drop shadow
+ * display list D_1000D90 at the model's ground position. Then it makes this node the active context
+ * (D_80094920), whose texture and material tables Geo_NodeShadowTexture reads, clears the 128-entry
+ * material cache D_80124D68 and prepares (flag 1) or processes the children. */
 void Geo_NodeModelContext(u8 *arg0) {
     s32 pad[2];
     MtxF *matrix;
@@ -630,6 +660,8 @@ void Geo_NodeSwitchCase(S1_GraphNode *root) {
     }
 }
 
+/* Pushes a rotation and translation matrix, processes the children, then pops
+ * it. Same as Stadium 1's Geo_NodeTranslateRotate. */
 void Geo_NodeTranslateRotate(u8 *arg0) {
     struct {
         u8 unused[8];
@@ -644,6 +676,10 @@ void Geo_NodeTranslateRotate(u8 *arg0) {
     D_80124F68.top -= 1; // PORT: typed (was N64 offset 0x10A0)
 }
 
+/* Scale node (type 0x13): pushes GeoRender_PushScaledMatrix(&arg0->unk_18), which multiplies matrix rows
+ * 0-2 by the scale vector and leaves the translation row as it is, then processes the children. While a
+ * model context with flag 1 is active (D_80094920) it reuses the matrix Geo_PrepareScale cached.
+ * Its geo layout command reads three 16.16 fixed-point factors (geo_layout_cmd_create_scale). */
 void Geo_NodeScale(u8 *arg0) {
     s32 status = 0;
     if (D_80094920 != NULL && (((GeoShadowContextNode *)D_80094920)->flag & 1) /* PORT: typed */ != 0) {
@@ -659,6 +695,8 @@ void Geo_NodeScale(u8 *arg0) {
     D_80124F68.top--; // PORT: typed (was N64 offset 0x10A0)
 }
 
+/* Prepare pass of Geo_NodeScale (node type 0x13): pushes the scaled matrix, caches it in D_8009499C for
+ * the draw pass and prepares the children. */
 void Geo_PrepareScale(void *arg0) { // PORT: a node pointer (was s32)
     // PORT: typed through S1_unk_D_86002F34_alt22 (was N64 offset 0x18); the pointer was D_8009499C
     sPortShadowScaledMatrix = GeoRender_PushScaledMatrix(&((S1_unk_D_86002F34_alt22 *)arg0)->unk_18, NULL);
@@ -767,6 +805,8 @@ void Geo_PrepareAnimatedPart(void *root) { // PORT: a node pointer (was s32)
     }
 }
 
+/* Draws the node's display list with the material of its parent model part,
+ * then processes the children. Same as Stadium 1's Geo_NodeDisplayListPart. */
 // PORT: typed through S1_unk_D_86002F34_alt7 (were N64 offsets), as Stadion's Geo_NodeDisplayListPart
 void Geo_NodeDisplayListPart(void *arg0) {
     S1_unk_D_86002F34_alt7 *node = arg0;
@@ -821,6 +861,9 @@ void Geo_NodeModelPart(void *root) {
     }
 }
 
+/* Pushes the node's matrix, draws its display list (after the node callback with
+ * event 5), processes the children and pops the matrix. Same as Stadium 1's
+ * Geo_NodeDisplayListMatrix. */
 // PORT: typed through S1_unk_D_86002F34_alt8 (were N64 offsets), as Stadion's Geo_NodeDisplayListMatrix
 void Geo_NodeDisplayListMatrix(void *arg0) {
     S1_unk_D_86002F34_alt8 *node = arg0;
@@ -836,6 +879,9 @@ void Geo_NodeDisplayListMatrix(void *arg0) {
     D_80124F68.top--; // PORT: was D_80126008
 }
 
+/* Billboard node (type 0x18): MtxF_BuildBillboard builds a matrix whose 3x3 part comes from the
+ * camera view matrix (D_80094908->unk_60), so the model always faces the camera, scaled by arg0->unk_28.
+ * Draws the node's display list and processes the children. Built by GeoNode_CreateBillboard. */
 // PORT: typed through S1_unk_D_86002F34_alt9 (were N64 offsets), as Stadion's Geo_NodeScale
 void Geo_NodeBillboard(void *arg0) {
     MtxF sp30;
@@ -900,6 +946,9 @@ void Geo_NodeShadowTexture(void *root) {
     Geo_ProcessNodeChildren(root);
 }
 
+/* Records the translation of the current matrix as anchor `id` of the model
+ * being drawn, up to 12 anchors. Same as Stadium 1's
+ * GeoRender_RecordAnchorPosition. */
 void GeoRender_RecordAnchorPosition(s32 id) {
     MtxF *matrix;
     SceneAnchorPosition *anchor;
@@ -1033,6 +1082,10 @@ void Geo_ProcessCallbacks(S1_GraphNode *root, s32 event) {
     } while (node != root);
 }
 
+/*
+ * Stores value in the global D_80094900.
+ * Called by PokeIcon_RenderSlot (//@src/44300.c).
+ */
 void func_8003C964(s32 value) { D_80094900 = value; }
 
 void GeoRender_AdvanceFrameCounter(void) { D_80094904++; }

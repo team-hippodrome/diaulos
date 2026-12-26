@@ -116,7 +116,7 @@ typedef struct F67ChampionOrbit {
 
 typedef struct {
     u8 unk_00[8];
-    u8 unk_08[0x50];
+    u8 unk_08[US_JP(0x50, 0x4C)];
 } unk_D_82919C14_000;
 
 typedef struct unk_D_82919A88 {

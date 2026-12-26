@@ -43,6 +43,7 @@ u8 UiText_GetAlignment(u8);
 extern s32 sGbBurstTriggered; // PORT: declaration kept from the port branch (merge)
 extern void* sGbCheckContext; // PORT: declaration kept from the port branch (merge)
 
+/* Copies the 3-byte RGB glow color for Gen 1 game IDs 1..4 (Red #FF0000, Green #00FF00, Blue #0000FF, Yellow #FFFF00) into arg0; returns 1 on match, 0 otherwise. */
 s32 AreaSelect_GetGen1GlowColor(u8 *arg0, u16 arg1) {
     typedef struct { u8 a, b, c; } Color;
     u8 *src = NULL;
@@ -61,6 +62,7 @@ s32 AreaSelect_GetGen1GlowColor(u8 *arg0, u16 arg1) {
 }
 
 /* mkdraft:AreaSelect_FindFreeGbParticleSlot begin */
+/* Scans the 30 12-byte sparkle particle slots starting at arg0 + 0x24 and returns the first inactive index, or -1 if full. */
 s32 AreaSelect_FindFreeGbParticleSlot(void *arg0) {
     s32 i;
     s32 ret;
@@ -76,6 +78,7 @@ s32 AreaSelect_FindFreeGbParticleSlot(void *arg0) {
 }
 /* mkdraft:AreaSelect_FindFreeGbParticleSlot end */
 
+/* Initializes one Gen 1 sparkle particle at a random polar offset within radius 32 of the cartridge center using SINS/COSS tables, with random scale in [0.2, 0.5] and age 0. */
 void AreaSelect_InitGbParticle(AreaSelectGbParticle *arg0, s32 arg1, s32 arg2) {
     u16 angle;
     f32 radius;
@@ -93,6 +96,7 @@ void AreaSelect_InitGbParticle(AreaSelectGbParticle *arg0, s32 arg1, s32 arg2) {
 
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 extern s32 Texture_LoadBlock(u8 *);
+/* Increments the age of every active Gen 1 sparkle particle in a port's 30-slot pool and deactivates particles once age reaches 10 frames. */
 void AreaSelect_UpdateGbParticles(u8 *arg0) {
     s32 i;
     AreaSelectGbParticle *particle;
@@ -108,6 +112,7 @@ void AreaSelect_UpdateGbParticles(u8 *arg0) {
     }
 }
 
+/* Renders all active sparkle particles for a Gen 1 cartridge using texture archive 0x93 entry 0, setup DL sGbParticleSetupDL, and the Gen 1 RGB tint with alpha fading linearly from 255 to 0 over 10 frames. */
 void AreaSelect_DrawGbParticles(void *arg0, u16 arg1) {
     u8 *cursor;
     f32 bias;
@@ -152,12 +157,16 @@ void AreaSelect_DrawGbParticles(void *arg0, u16 arg1) {
     }
 }
 
+/* Zeroes all 30 sparkle particle slots (360 bytes at arg0 + 36) for a single Gen 1 glow record. */
 void AreaSelect_ClearGbParticles(u8* arg0) {
     _bzero(arg0 + 36, 360);
 }
 
 /* mkdraft:AreaSelect_AreGbParticlesFinished begin */
 
+// Returns 1 when no slot of the four 0x18C-byte records at sGbGlowEffects is in use
+// (each record holds 30 12-byte slots from +0x24, with an s16 at slot offset 0).
+/* Returns 1 when every sparkle particle across all 4 controller-port glow records (120 slots total) is inactive; used to delay finishing the Game Pak Check exit. */
 s32 AreaSelect_AreGbParticlesFinished(void) {
     s32 i;
     s32 j;
@@ -176,15 +185,18 @@ s32 AreaSelect_AreGbParticlesFinished(void) {
 }
 /* mkdraft:AreaSelect_AreGbParticlesFinished end */
 
-extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); /* Zeroes the 4-port Gen 1 glow/particle array (0x630 bytes at sGbGlowEffects) and preloads texture archives 0x95 (149, glow halo) and 0x93 (147, sparkle). */
+// PORT: as defined in src/4CC20.c
 void AreaSelect_InitGbGlowSystem(void) {
     _bzero(&sGbGlowEffects, 0x630);
     ResourceManager_LoadTextureFile(0x95);
     ResourceManager_LoadTextureFile(0x93);
 }
 
+/* Returns 1 if the low byte game ID is 1, 2, 3, or 4 (Pokemon Red, Green, Blue, or Yellow), else 0. */
 s32 AreaSelect_IsGen1GameId(s32 a0){s32 v1=0;s32 *p=&a0;a0&=0xFF;if(a0==1||a0==2||a0==3||a0==4)v1=1;return v1;}
 
+/* Starts the idle pulsing glow (state 1, scale 1.5, alpha 128, randomized timer in 0..23) when the port holds a Gen 1 cartridge. */
 void AreaSelect_StartGbIdleGlow(void *arg0, s32 arg1)
 {
   if (AreaSelect_IsGen1GameId(arg1 & 0xFF) != 0)
@@ -199,11 +211,13 @@ void AreaSelect_StartGbIdleGlow(void *arg0, s32 arg1)
   }
 }
 
+/* Transitions an idle Gen 1 glow record (state 1) into its confirm burst (state 2), snapshotting current alpha, white-blend, and scale and clearing old particles. */
 void AreaSelect_StartGbBurstGlow(u8 *arg0, u8 arg1) { s32 result = AreaSelect_IsGen1GameId(arg1); *(u16 *)(arg0 + 4) = arg1; if (result != 0 && *(s16 *)arg0 == 1) { *(s16 *)arg0 = 2; *(s16 *)(arg0 + 2) = 0; *(s16 *)(arg0 + 8) = *(s16 *)(arg0 + 6); *(s16 *)(arg0 + 12) = *(s16 *)(arg0 + 10); *(f32 *)(arg0 + 20) = *(f32 *)(arg0 + 16); _bzero(arg0 + 36, 0x168); } }
 
 #define ROUND_F(x) ((s32)((x) + ((0.0f < (x)) ? 0.5f : -0.5f)))
 
 struct AreaSelectGbGlowRecord;
+/* Advances a port's Gen 1 glow effect and returns its 0..255 white-flash blend factor. State 1 sine-pulses alpha 128..255 over 24 frames; state 2 ramps scale to 2.0 and blend to 255 over 4 frames while spawning 2 sparkles/frame. */
 s32 AreaSelect_UpdateGbGlow(struct AreaSelectGbGlowRecord *arg0, s32 x, s32 y, u8 kind, void *arg4) { // PORT: arg4 is the texture (was s32)
     s32 value;
     u32 frame;
@@ -274,6 +288,7 @@ extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s
 
 /* Image header returned by ResourceManager_GetTexture for the 0x95 archive entry. */
 
+/* Draws the soft radial glow halo texture (archive 0x95 entry 1) centered behind a Gen 1 cartridge using the Gen 1 RGB tint and current alpha. */
 void AreaSelect_DrawGbGlowHalo(s32 arg0, s32 arg1, f32 arg2, s32 arg3, s32 arg4) {
     AreaSelectTextureHeaderShort *sprite;
     s32 width;
@@ -300,6 +315,7 @@ void AreaSelect_DrawGbGlowHalo(s32 arg0, s32 arg1, f32 arg2, s32 arg3, s32 arg4)
 }
 
 extern void AreaSelect_DrawGbParticles(void *, u16);
+/* Draws both the radial halo and active sparkle particles for an active Gen 1 glow record at (x + dx, y + dy). */
 void AreaSelect_DrawGbGlowEffect(AreaSelectGbGlowRecord *arg0) {
     s16 x;
     s16 y;
@@ -311,6 +327,7 @@ void AreaSelect_DrawGbGlowEffect(AreaSelectGbGlowRecord *arg0) {
     }
 }
 
+/* Resets the Game Pak Check background redraw rectangle (sGbCheckBgClipRect) to full-screen (0, 0, 640, 480). */
 void AreaSelect_ResetBgClipRect(void) {
     *(u16 *)(sGbBgClipRect + 0) = 0;
     *(u16 *)(sGbBgClipRect + 2) = 0;
@@ -318,6 +335,7 @@ void AreaSelect_ResetBgClipRect(void) {
     *(u16 *)(sGbBgClipRect + 6) = 0x1E0;
 }
 
+/* Sets the Game Pak Check background redraw rectangle to (x, y, width, height) for partial per-frame backdrop redraw via func_81600F0C. */
 void AreaSelect_SetBgClipRect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     *(u16 *)(sGbBgClipRect + 0) = arg0;
     *(u16 *)(sGbBgClipRect + 2) = arg1;
@@ -325,8 +343,10 @@ void AreaSelect_SetBgClipRect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     *(u16 *)(sGbBgClipRect + 6) = arg3;
 }
 
+/* Classifies a scanned controller port into status 0..5: 0=valid & saved at Pokemon Center, 1=controller only, 2=no controller, 3=not saved at Pokemon Center, 4=no/bad save file, 5=unsupported pak. */
 s32 AreaSelect_GetGbPortStatus(u8 *arg0) { s32 result; if (arg0[1] != 0) { if (arg0[0] == 0) { if (arg0[3] != 0) result = 0; else result = 3; } else result = 4; } else if (arg0[0] == 2) result = 5; else if (arg0[4] != 0) result = 1; else result = 2; return result; }
 
+/* Returns 0 when a port's status is 1 (no Transfer Pak) or 2 (no controller), and 1 whenever a cartridge or error state should be drawn. */
 s32 AreaSelect_IsGbPortVisible(void *arg0) {
     s32 var_v1;
     u8 temp_v0;
@@ -351,6 +371,7 @@ extern s32 func_8005DDD4(s32);
 // (src/fragments/transfer_pak_select/transfer_pak_select.c), refreshing the four
 // entries at sGbPortEntries from GbSave_GetTrainerIdAndName's buffer and the per-port getters; GS also
 // stores AreaSelect_GetGbPortStatus's status and returns how many entries AreaSelect_IsGbPortVisible accepts.
+/* Polls all 4 controller ports via func_800060E8 and Transfer Pak getters into sGbPortEntries[4], copies trainer ID and name, classifies status, and returns the count of visible cartridge ports. */
 s32 AreaSelect_ScanGbPorts(void) {
     s32 i;
     s32 count;
@@ -367,12 +388,12 @@ s32 AreaSelect_ScanGbPorts(void) {
     for (i = 0; i < 4; i++) {
         entry = (AreaSelectGbPortEntry *)(sGbPortEntries + i * 0x14);
         GbSave_GetTrainerIdAndName(i, &buffer);
-        entry->unk_00 = func_8005D8CC(i);
-        entry->unk_01 = func_8005D92C(i);
-        entry->unk_02 = func_8005D948(i);
-        entry->unk_03 = func_8005DDD4(i);
+        entry->saveState = func_8005D8CC(i);
+        entry->gameId = func_8005D92C(i);
+        entry->partyCount = func_8005D948(i);
+        entry->savedAtPokemonCenter = func_8005DDD4(i);
         entry->connected = (controller_bits & (1 << i)) != 0;
-        entry->unk_06 = buffer.id;
+        entry->trainerId = buffer.id;
         HAL_Strcpy(entry->name, buffer.name);
         entry->status = AreaSelect_GetGbPortStatus((u8 *)entry);
         if (AreaSelect_IsGbPortVisible(entry)) {
@@ -381,6 +402,7 @@ s32 AreaSelect_ScanGbPorts(void) {
     }
     return count;
 }
+/* Initializes the 4 controller/cartridge animation records in sGbPortAnims[4] with staggered bob phases (i * 0x4000). Starts in state 0 (pre-hop) when any cart is present, else state 2 (bobbing). */
 void AreaSelect_ResetPortAnims(s32 inactive) {
     u8 *p;
     s32 i;
@@ -400,6 +422,7 @@ void AreaSelect_ResetPortAnims(s32 inactive) {
     }
 }
 
+/* Port animation state 0: holds the controller at its initial bobbed Y offset (sin * 10) and parks the GB cartridge at the pre-insert 'GBD' anchor behind it. */
 void AreaSelect_UpdatePortAnimIdle(u8* arg0) {
     s16 var_v0;
     s16 var_v1;
@@ -415,6 +438,7 @@ void AreaSelect_UpdatePortAnimIdle(u8* arg0) {
 
 /* mkdraft:AreaSelect_StartCartArcAnim begin */
 
+/* Transitions a port animation from state 0 to state 1 and computes parabolic arc acceleration from 'GBD' to 'GBU' over 15 frames with initial velocity (+-8, -8) px/frame. */
 s32 AreaSelect_StartCartArcAnim(s16 *arg0) {
     u8 *p = (u8 *)arg0;
     f32 scale;
@@ -458,6 +482,7 @@ s32 AreaSelect_StartCartArcAnim(s16 *arg0) {
 // 1; AreaSelect_UpdateAllPortAnims dispatches on that word. The state 0 handler AreaSelect_UpdatePortAnimIdle and the
 // state 2 handler AreaSelect_UpdatePortAnimBob write the same coordinate halfwords at 0x20/0x22.
 
+/* Port animation state 1: advances the 15-frame parabolic cartridge insertion arc, flips showFront = 1 at frame 7 (moving from 'GBD' behind to 'GBU' in front), and settles into state 2 at frame 15. */
 void AreaSelect_UpdateCartArcAnim(u8 *arg0) {
     f32 elapsed;
     f32 offset;
@@ -500,6 +525,7 @@ void AreaSelect_UpdateCartArcAnim(u8 *arg0) {
     }
 }
 
+/* Port animation state 2: advances bobPhase by 0x400 per frame (64-frame period), bobs the controller vertically by sin * 10 px, and keeps the cartridge locked to its 'GBU' offset. */
 void AreaSelect_UpdatePortAnimBob(u8 *arg0) {
     s16 deltaX;
     s16 deltaY;
@@ -514,6 +540,7 @@ void AreaSelect_UpdatePortAnimBob(u8 *arg0) {
     *(s16 *)(arg0 + 0x22) = *(s16 *)(arg0 + 0x1E) + deltaY;
 }
 
+/* Iterates across all 4 entries in sGbPortAnims and dispatches state 0, 1, or 2 updaters. */
 void AreaSelect_UpdateAllPortAnims(void) {
     u8 *p = (u8 *)&sGbPortAnims; do {
         switch (*(s16 *)p) {
@@ -525,6 +552,7 @@ void AreaSelect_UpdateAllPortAnims(void) {
     } while (p != sWindowMorphWin0);
 }
 
+/* Returns 1 when all 4 port animation records have reached state 2 (idle bobbing), allowing Game Pak Check to enable A/B input. */
 s32 AreaSelect_AreAllPortAnimsDone(void) {
     s32 var_v1;
 
@@ -544,6 +572,7 @@ s32 AreaSelect_AreAllPortAnimsDone(void) {
     return var_v1;
 }
 
+/* Snapshots a UI panel node's initial rect and fill inset, sets mode = 1, and stores the target Mode Select message-bar rect (59, 363, 500, 85). */
 void AreaSelect_InitWindowMorph(F82201C70_State *arg0, F82201C70_Input *arg1) {
     arg0->mode = 1;
     arg0->flags = 0;
@@ -566,6 +595,7 @@ void AreaSelect_InitWindowMorph(F82201C70_State *arg0, F82201C70_Input *arg1) {
     arg0->z1 = 0;
 }
 
+/* Starts the 8-frame window resize transition (mode 1 -> 2, step = 0) and returns 1 if started. */
 s32 AreaSelect_StartWindowMorph(void *arg0) {
     s32 var_v1;
 
@@ -585,6 +615,7 @@ s32 AreaSelect_StartWindowMorph(void *arg0) {
 // had from the saved width/height (current.w - (saved.w - savedPair.x));
 // negative results clamp to zero. One step past seven the current fields snap
 // to the k constants and mode becomes 3. Always returns 1.
+/* Linearly interpolates the window morph's current rect toward (59, 363, 500, 85) over 8 steps, preserving non-negative fill margins, then snaps to mode 3. */
 s32 AreaSelect_UpdateWindowMorph(u8 *arg0) {
     s32 saved_h_minus_pair_y;
     s32 saved_w_minus_pair_x;
@@ -637,6 +668,7 @@ s32 AreaSelect_UpdateWindowMorph(u8 *arg0) {
     return 1;
 }
 
+/* UI callback for 'N64L' (0) and 'N64R' (1) console sprites. Init saves base positions and hides 'N64R'; update applies the exit Y offset and hides when <= -480. */
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 s32 AreaSelect_N64ConsoleNodeCb(s32 arg0, u8 *arg1) {
     s32 sp18;
@@ -685,6 +717,7 @@ extern s32 Texture_LoadBlock(u8 *);
 // and vertex order follow func_88100C80's gradient quad.
 //@src/fragments/30/fragment30_16D4F0.c
 
+/* Draws a 7-pixel-wide white textured ortho quad between controller (x0, y0) and N64 plug (x1, y1) using texture archive 14 entry 1. */
 void AreaSelect_DrawControllerCord(s32 x0, s32 y0, s32 x1, s32 y1) {
     // GfxImage_GetCurrent returns the screen dimensions; only the width at +4 and height at +6
     // are read here, as s16.
@@ -726,6 +759,7 @@ void AreaSelect_DrawControllerCord(s32 x0, s32 y0, s32 x1, s32 y1) {
 }
 
 extern void AreaSelect_DrawControllerCord(s32, s32, s32, s32);
+/* UI callback for 'CNT1'..'CNT4' N64 controller nodes. Hides disconnected ports (status 2) or off-screen exit (<= -480); updates bobbed position and draws the cord to its plug. */
 s32 AreaSelect_ControllerNodeCb(s32 arg0, u8 *arg1)
 {
   typedef struct
@@ -789,6 +823,7 @@ s32 AreaSelect_ControllerNodeCb(s32 arg0, u8 *arg1)
   return 0;
 }
 
+/* UI callback for 'SDW1'..'SDW4' drop-shadow nodes beneath each controller. Follows the upward exit offset without vertical bobbing; hidden when status == 2. */
 s32 AreaSelect_ControllerShadowNodeCb(s32 arg0, u8 *arg1) {
     s32 index = ((UiNode *)arg1)->userData;
     u8 *p = (u8 *)&sGbPortAnims + index * 0x3C;
@@ -817,36 +852,39 @@ s32 AreaSelect_ControllerShadowNodeCb(s32 arg0, u8 *arg1) {
     return 0;
 }
 
+/* Maps GB game ID 1..7 to the odd left-facing cartridge sprite entry (1->11, 2->7, 3->1, 4->15, 5->9, 6->13, 7->3, default 5) for ports 0 and 1. */
 s32 AreaSelect_GetLeftCartSpriteIdx(s32 arg0) {
     s32 var_v1;
 
-    var_v1 = 5;
+    var_v1 = US_JP(5, 2);
     switch (arg0) {
         case 1:
-            var_v1 = 11;
+            var_v1 = US_JP(11, 5);
             break;
         case 2:
-            var_v1 = 7;
+            var_v1 = US_JP(7, 3);
             break;
         case 3:
-            var_v1 = 1;
+            var_v1 = US_JP(1, 0);
             break;
         case 4:
-            var_v1 = 15;
+            var_v1 = US_JP(15, 7);
             break;
         case 5:
-            var_v1 = 9;
+            var_v1 = US_JP(9, 4);
             break;
         case 6:
-            var_v1 = 13;
+            var_v1 = US_JP(13, 6);
             break;
         case 7:
-            var_v1 = 3;
+            var_v1 = US_JP(3, 1);
             break;
     }
 
     return var_v1;
 }
+/* Maps GB game ID 1..7 and side flag (isLeft) to the cartridge sprite entry (even entries 10,6,0,14,8,12,2 for right-facing ports 2-3; delegates to AreaSelect_GetLeftCartSpriteIdx for ports 0-1). */
+#ifndef VERSION_JP
 s32 AreaSelect_GetCartSpriteIdx(s32 arg0, s32 arg1) {
     s32 sp1C = 4;
 
@@ -880,10 +918,12 @@ s32 AreaSelect_GetCartSpriteIdx(s32 arg0, s32 arg1) {
 
     return sp1C;
 }
+#endif
 
 // PORT: Texture_DrawFlipped is declared in port_types.h
 extern s32 AreaSelect_UpdateGbGlow(struct AreaSelectGbGlowRecord *arg0, s32 x, s32 y, u8 kind, void *arg4); // PORT: as defined in src/fragments/area_select/fragment17_10FFC0.c
 
+/* UI callback for 'GBU1..4' (front, i) and 'GBD1..4' (back, i+0x80) cartridge layers. Selects active layer via showFront, updates/draws Gen 1 glow, and draws the cart with white-flash DL sGbCartFlashSetupDL. */
 s32 AreaSelect_GbCartridgeNodeCb(s32 arg0, u8 *arg1)
 {
   typedef struct
@@ -897,15 +937,21 @@ s32 AreaSelect_GbCartridgeNodeCb(s32 arg0, u8 *arg1)
   u8 *p;
   u8 *entry;
   s32 var_a2;
+#ifndef VERSION_JP
   s32 var_t0;
+#endif
   AreaSelectGbGlowRecord *rec;
   void *result; // PORT: a pointer (was 32-bit)
   s32 ret;
 
+#ifdef VERSION_JP
+  index = *((s32 *) (arg1 + 0x20)) & 0xF;
+#endif
   var_a2 = 0;
   if ((*((s32 *) &((UiNode *)arg1)->userData)) & 0x80)
   {
     var_a2 = 1;
+#ifndef VERSION_JP
   }
   index = *((s32 *) &((UiNode *)arg1)->userData) & 0xF;
   if (index < 2)
@@ -915,6 +961,7 @@ s32 AreaSelect_GbCartridgeNodeCb(s32 arg0, u8 *arg1)
   else
   {
     var_a1 = 0;
+#endif
   }
   switch (arg0)
   {
@@ -986,12 +1033,22 @@ s32 AreaSelect_GbCartridgeNodeCb(s32 arg0, u8 *arg1)
             *((u16 *) &((UiNode *)arg1)->status) &= 0xFFFD;
             gSPDisplayList(D_800D0510++, sGbCartFlashSetupDL);
             gDPSetPrimColor(D_800D0510++, 0, ret, 0, 0, 0, 0xFF);
+#ifdef VERSION_JP
+            var_a1 = 0;
+#else
             var_t0 = 0;
+#endif
             if (rec >= (AreaSelectGbGlowRecord *) sGbGlowEffectPort2)
             {
+#ifdef VERSION_JP
+              var_a1 = 1;
+            }
+            Texture_DrawFlipped(*((s16 *) (arg1 + 8)), *((s16 *) (arg1 + 0xA)), result, 0, var_a1, 0);
+#else
               var_t0 = 1;
             }
             Texture_DrawFlipped(*((s16 *) &((UiNode *)arg1)->x), *((s16 *) &((UiNode *)arg1)->y), result, 0, var_t0, 0);
+#endif
           }
         }
       }
@@ -1007,6 +1064,7 @@ s32 AreaSelect_GbCartridgeNodeCb(s32 arg0, u8 *arg1)
   return 0;
 }
 
+/* UI callback for 'PLG1'..'PLG4' front-panel N64 plug icons. Records the plug's screen coordinates (+9, +14) so AreaSelect_ControllerNodeCb can anchor the white cord to it. */
 s32 AreaSelect_ControllerPlugNodeCb(s32 arg0, u8 *arg1) {
     void *sp1C; s32 temp_v1; void *temp_v0; s32 sp30; s32 pad0; s32 pad1;
     temp_v1 = ((UiNode *)arg1)->userData;
@@ -1032,6 +1090,7 @@ s32 AreaSelect_ControllerPlugNodeCb(s32 arg0, u8 *arg1) {
     return 0;
 }
 
+/* UI callback for the animated blue '(A)' button prompt ('ABTN'). Hidden during intro and exit; visible only while bit 2 (0x4) of sGbCheckUiFlags is set. */
 s32 AreaSelect_AButtonPromptNodeCb(s32 arg0, u8 *arg1) {
     switch (arg0) {
     case 0:
@@ -1068,6 +1127,7 @@ s32 AreaSelect_AButtonPromptNodeCb(s32 arg0, u8 *arg1) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
+/* UI callback for 'WIN1' (index 1; index 0 color-pulse branch is unbound). Initializes and steps the 8-frame window morph and writes the interpolated rect back into the panel node. */
 s32 AreaSelect_MessageWindowNodeCb(s32 arg0, F82201C70_Input *arg1) {
     u8 *var_t0;
     u8 *var_t1;
@@ -1128,6 +1188,7 @@ s32 AreaSelect_MessageWindowNodeCb(s32 arg0, F82201C70_Input *arg1) {
 }
 /* mkdraft:AreaSelect_MessageWindowNodeCb end */
 
+/* UI callback for 'MSG0' (top 'Game Pak Check' header, bit 0x1, pulses #D791FF <-> #FFFF00 over 45 frames) and 'MSG1' (bottom warning text, bit 0x2). */
 s32 AreaSelect_MessageTextNodeCb(s32 arg0, u8 *arg1) {
     u8 *var_t0;
     u8 *var_t1;
@@ -1178,6 +1239,7 @@ s32 AreaSelect_MessageTextNodeCb(s32 arg0, u8 *arg1) {
     return 0;
 }
 
+/* UI callback for 'NAM0'..'NAM3' trainer name labels. Binds dynamic text slot 0x15 to the port's trainer name (status 0/3) or '???' (status 4/5); visible while sGbCheckUiFlags & 0x8. */
 // PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 s32 AreaSelect_TrainerNameNodeCb(s32 arg0, u8 *arg1) {
@@ -1217,6 +1279,7 @@ s32 AreaSelect_TrainerNameNodeCb(s32 arg0, u8 *arg1) {
     return 0;
 }
 
+/* UI callback for 'ID00'..'ID03' trainer ID labels. Formats the 16-bit ID with '%05d' into sTrainerIdBuf (status 0/3) or binds '*****' (status 4/5) to dynamic slot 0x16. */
 // PORT: func_8004C54C is declared in port_types.h
 // PORT: Text_GetString is declared in port_types.h
 s32 AreaSelect_TrainerIdNodeCb(s32 arg0, u8 *arg1) {
@@ -1257,6 +1320,7 @@ s32 AreaSelect_TrainerIdNodeCb(s32 arg0, u8 *arg1) {
     return 0;
 }
 
+/* Init-only UI callback for 'ERR0'..'ERR3'. Hides the template node and saves its pointer in sPortErrorNodes[i] for manual rendering by AreaSelect_DrawPortErrorTexts. */
 s32 AreaSelect_PortErrorNodeCb(s32 arg0, u8 *arg1) {
     s32 temp_v0 = ((UiNode *)arg1)->userData;
     switch (arg0) {
@@ -1272,6 +1336,7 @@ s32 AreaSelect_PortErrorNodeCb(s32 arg0, u8 *arg1) {
 
 /* mkdraft:AreaSelect_Gen1WarpLabelNodeCb begin */
 
+/* UI callback for 'WAP0'..'WAP3' ('Warp to the present time.') labels. Shown only above Gen 1 cartridges (gameId 1..4) and tracks the controller's bobbing and exit offset. */
 s32 AreaSelect_Gen1WarpLabelNodeCb(s32 arg0, u8 *arg1) {
     s32 index = ((UiNode *)arg1)->userData;
     u8 *p = (u8 *)&sGbPortAnims + index * 0x3C;
@@ -1309,7 +1374,10 @@ s32 AreaSelect_Gen1WarpLabelNodeCb(s32 arg0, u8 *arg1) {
 }
 /* mkdraft:AreaSelect_Gen1WarpLabelNodeCb end */
 
+/* Font item group 0 callback that emits gDPPipeSync and gDPSetEnvColor(0xFF, 0xFF, 0x00, 0xFF) for inline yellow glyphs from archive 0x142. */
+#ifndef VERSION_JP
 s32 AreaSelect_SetFontGroupYellowEnv(s32 arg0, s32 arg1) { gDPPipeSync(D_800D0510++); gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0, 0xFF); return 0; }
+#endif
 
 extern void AreaSelect_StartGbIdleGlow(void *, s32);
 extern void AreaSelect_ResetBgClipRect(void);
@@ -1333,6 +1401,7 @@ extern s32 AreaSelect_PortErrorNodeCb(s32, u8 *);
 extern s32 AreaSelect_Gen1WarpLabelNodeCb(s32, u8 *);
 extern s32 AreaSelect_SetFontGroupYellowEnv(s32, s32);
 
+/* Initializes phase 0 (Game Pak Check): scans all 4 ports, sets up Gen 1 glow pools, builds UI tree from context->unk_0C, binds all 4CC callbacks and the 'ABTN' keyframe animation, resets the bg clip rect, and configures font item groups. */
 void AreaSelect_InitGbCheckScreen(void *arg0)
 {
   u8 *state; // FAKE: unused pad local, reserves a stack word; diff score 28 without it.
@@ -1349,9 +1418,9 @@ void AreaSelect_InitGbCheckScreen(void *arg0)
     AreaSelect_StartGbIdleGlow((u8 *) (&sGbGlowEffects) + index * 0x18C, sGbPortEntries[index * 0x14 + 1]);
   }
   pool = (struct S1_MemoryBlock *) MainPool_AllocState(main_pool_get_available(), 0);
-  sGbCheckUiTree = UiScript_Build(pool, ((AreaSelectContext *)sGbCheckContext)->unk_0C); // PORT: typed (was s32 at +0xC)
+  sGbCheckUiTree = UiScript_Build(pool, ((AreaSelectContext *)sGbCheckContext)->gbCheckLayout); // PORT: typed (was s32 at +0xC)
   MainPool_FinalizeAllocation(pool);
-  ((AreaSelectContext *)sGbCheckContext)->unk_00 = -1; // PORT: typed
+  ((AreaSelectContext *)sGbCheckContext)->selectedArea = -1; // PORT: typed
   _bzero(sWindowMorphWin0, 0x28);
   _bzero(sWindowMorphWin1, 0x28);
   AreaSelect_ResetPortAnims(count);
@@ -1370,6 +1439,7 @@ void AreaSelect_InitGbCheckScreen(void *arg0)
 
 /* mkdraft:AreaSelect_DrawPortErrorTexts begin */
 
+/* Draws per-port orange/red error messages at the saved 'ERR0'..'ERR3' anchors while sGbCheckUiFlags & 0x8: status 4 -> (23,25) 'Saved file not found.', status 3 -> (23,26) 'Please save at a POKeMON CENTER.', status 5 -> (23,27). */
 void AreaSelect_DrawPortErrorTexts(void) {
     // PORT: reads each slot's text node by UiTextNode fields (was N64 offsets +0x8..+0x2C) and walks the four slots
     // by index (was a pointer compare against the next lifted symbol, sGbGlowEffects).
@@ -1427,17 +1497,18 @@ void AreaSelect_DrawPortErrorTexts(void) {
 /* mkdraft:AreaSelect_DrawPortErrorTexts end */
 
 // PORT: StageContext_GetCurrentImage is declared in port_types.h
-extern void func_81600F0C(u8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);// PORT: as defined in game/src/fragments/menu_widget_library/fragment11_D7BC0.c
+extern void func_81600F0C(u8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);/* Renders one frame of Game Pak Check: stage frame, clipped backdrop, GB Check UI tree, persistent Maiko UI tree, and port error texts, then submits the frame and increments sGbCheckFrameCount. */
+// PORT: as defined in game/src/fragments/menu_widget_library/fragment11_D7BC0.c
 void AreaSelect_DrawGbCheckFrame(void) {
     s32 pad;
     u8 *image;
 
     image = StageContext_GetCurrentImage();
     BgStage_DrawFrame();
-    func_81600F0C(((AreaSelectContext *)sGbCheckContext)->unk_04, /* PORT: typed */ *(s16 *)sGbBgClipRect, sGbBgClipRectY, sGbBgClipRectW, sGbBgClipRectH);
+    func_81600F0C(((AreaSelectContext *)sGbCheckContext)->backdrop, /* PORT: typed */ *(s16 *)sGbBgClipRect, sGbBgClipRectY, sGbBgClipRectW, sGbBgClipRectH);
     Gfx_SetScissorRect(&D_800D0510, 0, 0, *(s16 *)(image + 4), *(u16 *)(image + 6));
     UiTree_Draw(sGbCheckUiTree);
-    UiTree_Draw(((AreaSelectContext *)sGbCheckContext)->unk_1C); // PORT: typed (N64 +0x1C)
+    UiTree_Draw(((AreaSelectContext *)sGbCheckContext)->maikoUiTree); // PORT: typed (N64 +0x1C)
     AreaSelect_DrawPortErrorTexts();
     BgStage_AdvanceFrame();
     sGbCheckFrameCount += 1;
@@ -1445,11 +1516,13 @@ void AreaSelect_DrawGbCheckFrame(void) {
 
 extern s32 sGbIntroTimer, sGbBurstTriggered;
 
+/* Resets the intro delay counter (sGbIntroTimer = 0) and clears sGbBurstTriggered before starting the cartridge hop-in sequence. */
 void AreaSelect_InitGbCheckIntro(void) {
     sGbIntroTimer = 0;
     sGbBurstTriggered = 0;
 }
 
+/* Waits 5 frames (sCartArcStartDelay), launches the parabolic cartridge insertion arc on all 4 ports, then returns AreaSelect_AreAllPortAnimsDone(). */
 s32 AreaSelect_UpdateGbCheckIntro(void) {
     s16 *p;
     s32 result = 0;
@@ -1471,9 +1544,11 @@ s32 AreaSelect_UpdateGbCheckIntro(void) {
     return result;
 }
 
-extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+extern void Audio_PlayCue(u32 arg0); /* Checks P1 newly pressed buttons: A (0x8000) plays confirm SFX 0x33 and returns 1; B (0x4000) plays cancel SFX 3 and returns -1; otherwise returns 0. */
+// PORT: as defined in src/audio_cue_dispatch.c
 s32 AreaSelect_PollGbCheckInput(void) { s32 result = 0; if ((*(u16 *)((u8 *)D_80087200 + 8) & 0x8000) != 0) { Audio_PlayCue(0x33); result = 1; } else if ((*(u16 *)((u8 *)D_80087200 + 8) & 0x4000) != 0) { Audio_PlayCue(3); result = -1; } return result; }
 
+/* Resets sGbExitTimer = 0, starts the 'WIN0'/'WIN1' morphs, and sets sGbBurstTriggered = 1 so Gen 1 cartridges burst with sparkles on confirm. */
 void AreaSelect_StartGbCheckExit(void) {
     sGbExitTimer = 0;
     AreaSelect_StartWindowMorph(sWindowMorphWin0);
@@ -1486,6 +1561,7 @@ void AreaSelect_StartGbCheckExit(void) {
 #define TBL_A ((E368 *)sN64ConsolePos)
 #define TBL_B ((E378 *)&sGbPortAnims)
 
+/* Accelerates the N64 console upward immediately (y = t*(t*-14 - 4)) and controllers/carts 4 frames later, clamped to -480. Returns 1 when all are off-screen, WIN1 morph finished, and Gen 1 sparkles ended. */
 s32 AreaSelect_UpdateGbCheckExit(void)
 {
   s32 result;
@@ -1544,8 +1620,10 @@ s32 AreaSelect_UpdateGbCheckExit(void)
 }
 
 extern void AreaSelect_ResetBgClipRect();
+/* Resets the backdrop clip rect to full screen, starts a 5-frame fade-out to opaque, and fades BGM over 15 frames when returning to the title screen. */
 void AreaSelect_StartGbCheckCancel(void) { AreaSelect_ResetBgClipRect(); StageFade_StartFromTransparent(5); Audio_FadeOutAllForStage(15); }
 
+/* Runs the 6-state Game Pak Check FSM: 0 wait fade-in + 2f, 1 intro hop-in, 2 poll A/B (A->state 3, B->state 4), 3 exit slide-up -> 5, 4 wait cancel fade-out -> 5. */
 s32 AreaSelect_StepGbCheckState(s32 arg0) {
     s32 result;
     s32 state = arg0;
@@ -1579,7 +1657,7 @@ s32 AreaSelect_StepGbCheckState(s32 arg0) {
                 AreaSelect_StartGbCheckCancel();
             } else if (result == 1) {
                 state = 3;
-                ((AreaSelectContext *)sGbCheckContext)->unk_00 = 0; // PORT: typed
+                ((AreaSelectContext *)sGbCheckContext)->selectedArea = 0; // PORT: typed
                 AreaSelect_ResetBgClipRect();
                 AreaSelect_StartGbCheckExit();
                 sGbCheckUiFlags &= ~1;
@@ -1610,6 +1688,7 @@ extern void AreaSelect_UpdateAllPortAnims();
 extern void AreaSelect_DrawGbCheckFrame();
 s32 AreaSelect_StepGbCheckState(s32);
 
+/* Waits 2 blank frames, fades in over 5 frames, and runs the Game Pak Check main loop (poll, scan ports, update anims, draw frame, step FSM) until state 5. */
 void AreaSelect_RunGbCheckLoop(void) {
     s32 temp_v0;
     s32 var_s0;

@@ -80,8 +80,6 @@ typedef struct ShownMon {
 #define MOVE_BATON_PASS 226
 #define SPECIES_MAX 251
 
-extern u8 sSideDisplayStates[];
-extern u8* sActiveSnapshotPtr;
 
 static void EnhLog(const char* fmt, ...) {
     va_list ap;
@@ -94,7 +92,7 @@ static void EnhLog(const char* fmt, ...) {
 }
 
 static u8* Team(s32 s) {
-    return sBattleTeams[s];
+    return (u8*)sBattleTeams[s];
 }
 
 // On the battle order screen the cards read its own party records (sOrderRows, the same 0x58-byte rows); in battle,
@@ -114,7 +112,7 @@ static u16 Half(const u8* p) {
 }
 
 static const ShownMon* Shown(s32 s) {
-    return (const ShownMon*)(sSideDisplayStates + s * sizeof(ShownMon));
+    return (const ShownMon*)((u8*)sSideDisplayStates + s * sizeof(ShownMon));
 }
 
 static u8 BaseSpeed(u8 species) {
@@ -472,7 +470,7 @@ static const hu_speed_rules* SpeedRules(void) {
 // engine's own numbers. Not from the status: a paralysed Pokémon can have no cut left (see sShownCuts), and TRANSFORM
 // copies the target's Speed with its cut.
 static hu_speed_mods ModsOf(s32 s) {
-    const u8* st = sBattleActiveMons[s];
+    const u8* st = (u8*)sBattleActiveMons[s];
     hu_speed_mods m = hu_speed_mods_none();
     u16 v;
     m.stage = (s8)(st[STATE_SPEED_STAGE] - 7);
@@ -505,7 +503,7 @@ static s32 HoldsItem(s32 s, s32 row, u16 item, u8 effect, const char* why) {
 #define ITEM_EFFECT_QUICK_CLAW 74 // Item_GetEffect: QUICK CLAW (item 73)
 static void QuickClawTurn(s32 h, s32 card, int order) {
     const u8* row = Row(h, Team(h)[TEAM_ACTIVE]);
-    const u16 mySpeed = Half(sBattleActiveMons[sViewer] + STATE_SPEED);
+    const u16 mySpeed = Half(((u8*)sBattleActiveMons[sViewer]) + STATE_SPEED);
     hu_speed_range shown;
     u8 item;
     if (order - 1 != h || Battle_CompareMovePriority() != 0) return; // the viewer moved first, or priority decided
@@ -550,11 +548,11 @@ void Port_EnhTurnOrder(int order) {
     if (!sReady) return;
     // the turn's orders are in and no move has run: the engine's stages are what the screen has shown
     for (h = 0; h < 2; h++) {
-        if (sShownStage[h] != (s8)(sBattleActiveMons[h][STATE_SPEED_STAGE] - 7)) {
+        if (sShownStage[h] != (s8)(((u8*)sBattleActiveMons[h])[STATE_SPEED_STAGE] - 7)) {
             EnhLog("speed stage: side %d shown %d, engine %d at the turn's start", h, sShownStage[h],
-                   sBattleActiveMons[h][STATE_SPEED_STAGE] - 7);
+                   ((u8*)sBattleActiveMons[h])[STATE_SPEED_STAGE] - 7);
         }
-        sShownStage[h] = (s8)(sBattleActiveMons[h][STATE_SPEED_STAGE] - 7);
+        sShownStage[h] = (s8)(((u8*)sBattleActiveMons[h])[STATE_SPEED_STAGE] - 7);
         if (sShownCuts[h] != ModsOf(h).paralysis_cuts) {
             EnhLog("speed cuts: side %d shown %d, engine %d at the turn's start", h, sShownCuts[h],
                    ModsOf(h).paralysis_cuts);
@@ -570,8 +568,8 @@ void Port_EnhTurnOrder(int order) {
     }
     if (sViewer < 0 || (order != 1 && order != 2)) return;
     h = !sViewer;
-    mine = sBattleActiveMons[sViewer];
-    theirs = sBattleActiveMons[h];
+    mine = (u8*)sBattleActiveMons[sViewer];
+    theirs = (u8*)sBattleActiveMons[h];
     card = CardOfRow(h, Team(h)[TEAM_ACTIVE]);
     if (card < 0 || (mine[STATE_SUBSTATUS5] & 8) || (theirs[STATE_SUBSTATUS5] & 8)) return;
     if (!compared) {
@@ -680,16 +678,16 @@ void Port_EnhMovePresented(int side, int move) {
     if (!(card->flags & HU_CARD_F_TRANSFORMED)) {
         RevealMove(side, c, move, "used");
     }
-    if (move == MOVE_TRANSFORM && (sBattleActiveMons[side][STATE_SUBSTATUS5] & 8) && !(card->flags & HU_CARD_F_TRANSFORMED)) {
+    if (move == MOVE_TRANSFORM && (((u8*)sBattleActiveMons[side])[STATE_SUBSTATUS5] & 8) && !(card->flags & HU_CARD_F_TRANSFORMED)) {
         // the copied Speed: the viewer knows its own exactly; the other side's is its estimate
         s32 o = !side;
         s32 oc = CardOfRow(o, sShownRow[o]);
         hu_speed_range copied = (oc >= 0) ? hu_card_shown_speed(&sSides[o].cards[oc]) : card->speed;
-        hu_side_transform(&sSides[side], c, sBattleActiveMons[side][0], copied);
+        hu_side_transform(&sSides[side], c, ((u8*)sBattleActiveMons[side])[0], copied);
         if (c < 6) sTransformedInto[side][c] = Row(o, sShownRow[o]);
         sShownStage[side] = sShownStage[o]; // (its stages and its Speed as it is are copied too: BattleEffect_ApplyTransform)
         sShownCuts[side] = sShownCuts[o];
-        EnhLog("transform: side %d card %d into species %u", side, (int)c, sBattleActiveMons[side][0]);
+        EnhLog("transform: side %d card %d into species %u", side, (int)c, ((u8*)sBattleActiveMons[side])[0]);
     }
 }
 
@@ -978,10 +976,10 @@ static void Publish(void) {
                 m.stage = sShownStage[s];
                 if (s == sViewer && !(c->flags & HU_CARD_F_TRANSFORMED)) {
                     if (!ahead) {
-                        sr = hu_speed_exact(Half(sBattleActiveMons[s] + STATE_SPEED));
+                        sr = hu_speed_exact(Half(((u8*)sBattleActiveMons[s]) + STATE_SPEED));
                     } else {
                         sr = hu_speed_exact(
-                            hu_effective_speed(SpeedRules(), Half(sBattleActiveMons[s] + STATE_SPEED_RAW), m));
+                            hu_effective_speed(SpeedRules(), Half(((u8*)sBattleActiveMons[s]) + STATE_SPEED_RAW), m));
                     }
                 } else {
                     sr = hu_speed_shown(sr, SpeedRules(), m);
@@ -1035,8 +1033,8 @@ void Port_EnhBattleFrame(void) {
             if (row == sShownRow[s]) {
                 const ShownMon* m = Shown(s);
                 hp = (m->hp > 1.0f) ? (u16)m->hp : (m->hp > 0.0f) ? 1 : 0; // (as the HUD shows it)
-                status = StatusOf((u8)m->status, (sBattleActiveMons[s][STATE_SUBSTATUS5] & 1) != 0);
-                hu_side_set_substitute(side, i, (sBattleActiveMons[s][STATE_SUBSTATUS4] & 0x10) != 0);
+                status = StatusOf((u8)m->status, (((u8*)sBattleActiveMons[s])[STATE_SUBSTATUS5] & 1) != 0);
+                hu_side_set_substitute(side, i, (((u8*)sBattleActiveMons[s])[STATE_SUBSTATUS4] & 0x10) != 0);
                 if (((sPresentedStatus[s][row] ^ (u8)m->status) & 0x40) != 0) {
                     sShownCuts[s] = (m->status & 0x40) != 0; // (paralysed: Speed is cut; cured: worked out again)
                     EnhLog("speed cuts: side %d now %d (paralysis shown)", (int)s, sShownCuts[s]);
@@ -1083,7 +1081,7 @@ static void BattleCues(s32 s, PortEnhCardCues* cues) {
     memset(cues, 0, sizeof(*cues));
     cues->card = -1;
     if (a == NULL || a->animationRecords == NULL || sShownRow[s] < 0) return;
-    r = a->animationRecords;
+    r = (const u8*)a->animationRecords;
     cues->card = (s16)CardOfRow(s, sShownRow[s]);
     cues->species = a->displayObject.modelId;
     cues->battleAnim = a->displayObject.unk_040.unk_00;

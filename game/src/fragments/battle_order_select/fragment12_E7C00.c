@@ -1939,7 +1939,7 @@ void func_81407310(Fragment12State *arg0) {
             }
         }
         for (j = o[7]; j < 12; j++) {
-            out[i * 0x4E0 + j * 0x58 + 0x18] = 0;
+            out[i * US_JP(0x4E0, 0x4B0) + j * US_JP(0x58, 0x54) + 0x18] = 0;
         }
         if (setup->unk_890 == 0) {
             func_84203360(i);

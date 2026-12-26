@@ -42,6 +42,9 @@ static u8 *sFontTables[3];
 #define D_80126F60 sFontTables[1]
 #define D_80126F64 sFontTables[2]
 
+/* Loads the character mapping tables (ROM D_437670-D_437750, a header plus a variable-sized byte
+ * array) into the resident buffers at D_80126F58, inside a main pool state pushed with tag 'ANKP'.
+ * Returns the table header. */
 u8 *Font_LoadAnkTables(void) {
     u8 *blob;
     s32 count;
@@ -78,6 +81,14 @@ u8 *Font_LoadAnkTables(void) {
     return D_80126F58;
 }
 
+/**
+ * Font state stack: mode 0 overwrites the top font id (fontStack, depth at state+0x7B), mode 1 pushes a new one (max
+ * depth 3); any other mode fails and returns 0.
+ * Called by 4 functions: Font_SelectLoadedFont, Font_MeasureTextExtent, Font_MeasureString (+1 more) in
+ * //@src/47580.c.
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called from Font_ResetDrawState,
+ * Font_MeasureTextExtent and Font_SelectLoadedFont while the hub description text draws.
+ */
 s32 Font_StackSetFont(u8 *arg0, s32 arg1, s32 arg2) {
     s32 result;
     u8 value;
@@ -100,12 +111,25 @@ s32 Font_StackSetFont(u8 *arg0, s32 arg1, s32 arg2) {
     return result;
 }
 
+/**
+ * Pops the font id stack (depth at state+0x7B) if it is not empty.
+ * Called by Font_TagFont (//@src/47580.c), Font_SelectFont (//@src/47580.c).
+ * Evidence: Font_TagFont calls it for "<FONT POP>" (Text_LookupMarkupOperation("POP") = 10).
+ */
 void Font_StackPopFont(u8 *arg0) {
     if (arg0[0x7B] > 0) {
         arg0[0x7B]--;
     }
 }
 
+/**
+ * Selects a font id on the font stack (mode 0 replace, 1 push) only if that font's asset is loaded, and clears the
+ * glyph-block-loaded flag (state+0x7A bit 0x02).
+ * Used by the FONT tag handler Font_TagFont and by the public wrapper Font_SelectFont.
+ * Called by Font_TagFont (//@src/47580.c), Font_SelectFont (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): reached through Font_SetActive -> Font_SelectFont
+ * each frame the description box draws.
+ */
 s32 Font_SelectLoadedFont(u8 *state, s32 mode, s32 font) {
     s32 result;
     s32 index;
@@ -148,6 +172,13 @@ void Port_TextSetOpacity(u8 opacity) {
     gDPSetPrimColor(D_800D0510++, 0, 0, color[0], color[1], color[2], Port_TextAlpha(color[3]));
 }
 
+/**
+ * Environment-color stack: mode 0 overwrites the top RGBA word (unk_54, depth at state+0x7C), mode 1 pushes (max depth 3). Does not emit a display list command.
+ * Used by Font_StateSetEnvColor (which also emits gDPSetEnvColor) and Font_ResetDrawState (text state reset).
+ * Called by Font_StateSetEnvColor (//@src/47580.c), Font_ResetDrawState (//@src/47580.c).
+ * Evidence: Font_StateSetEnvColor emits gDPSetEnvColor with the value this stores; runtime hit from Font_ResetDrawState on
+ * the hub.
+ */
 s32 Font_StackSetEnvColor(u8 *arg0, s32 arg1, u8 *arg2) {
     s32 result;
     u8 value;
@@ -170,6 +201,7 @@ s32 Font_StackSetEnvColor(u8 *arg0, s32 arg1, u8 *arg2) {
     return result;
 }
 
+/* Pops the text env color stack (depth at state+0x7C) and emits gDPSetEnvColor for the new top. */
 void Font_PopEnvColor(u8 *arg0) {
     struct { u8 r, g, b, a; } color;
     if (arg0[0x7C] > 0) {
@@ -180,6 +212,8 @@ void Font_PopEnvColor(u8 *arg0) {
     }
 }
 
+/* Sets env color (r, g, b, a) on the text color stack of font state `state` (mode 0 replaces the top,
+ * mode 1 pushes) and emits gDPSetEnvColor if it differs from the current top. Returns 1 if applied. */
 s32 Font_StateSetEnvColor(u8 *state, s32 mode, s32 r, s32 g, s32 b, s32 a) {
     s32 result;
     struct { u8 r, g, b, a; } color;
@@ -200,6 +234,11 @@ s32 Font_StateSetEnvColor(u8 *state, s32 mode, s32 r, s32 g, s32 b, s32 a) {
     return result;
 }
 
+/**
+ * Primitive-color stack: mode 0 overwrites the top RGBA word (unk_64, depth at state+0x7D), mode 1 pushes (max depth 3). Does not emit a display list command.
+ * Used by Font_StateSetPrimColor (which also emits gDPSetPrimColor), Font_ResetDrawState and Font_ResetPrimColorStack.
+ * Called by Font_StateSetPrimColor (//@src/47580.c), Font_ResetDrawState (//@src/47580.c), Font_ResetPrimColorStack (//@src/47580.c).
+ */
 s32 Font_StackSetPrimColor(u8 *arg0, s32 arg1, u8 *arg2) {
     s32 result;
     u8 value;
@@ -222,6 +261,7 @@ s32 Font_StackSetPrimColor(u8 *arg0, s32 arg1, u8 *arg2) {
     return result;
 }
 
+/* Pops the text prim color stack (depth at state+0x7D) and emits gDPSetPrimColor for the new top. */
 void Font_PopPrimColor(u8 *arg0) {
     struct { u8 r, g, b, a; } color;
     if (arg0[0x7D] > 0) {
@@ -232,6 +272,8 @@ void Font_PopPrimColor(u8 *arg0) {
     }
 }
 
+/* Sets prim color (r, g, b, a) on the text color stack of font state `state` (mode 0 replaces the top,
+ * mode 1 pushes) and emits gDPSetPrimColor if it differs from the current top. Returns 1 if applied. */
 s32 Font_StateSetPrimColor(u8 *state, s32 mode, s32 r, s32 g, s32 b, s32 a) {
     s32 result;
     struct { u8 r, g, b, a; } color;
@@ -252,10 +294,22 @@ s32 Font_StateSetPrimColor(u8 *state, s32 mode, s32 r, s32 g, s32 b, s32 a) {
     return result;
 }
 
+/**
+ * Sets the line advance in pixels (state+0x79) that Font_DrawString adds to y at each newline and Font_DrawFormattedV
+ * adds between wrapped lines; reset value is 0x28 in Font_ResetDrawState.
+ * Called by Font_TagLineHeight (//@src/47580.c), Font_SetLineHeight (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): the hub description strings start
+ * "<LINE,23><DIST,1>"; Font_TagLineHeight passes 23 here, and rewriting the tags in RAM to "<LINE,40>" moved the
+ * second text line further down.
+ */
 void Font_StateSetLineHeight(u8 *arg0, s32 arg1) {
     arg0[0x79] = (u8)arg1;
 }
 
+/* Maps a two-byte EUC-JP character code to a glyph index (the 0x7F7F mask turns it into JIS X 0208): ASCII and JIS symbols through D_80126F5C/D_80126F60,
+ * full-width digits and Latin letters by offset, hiragana/katakana through D_80126F64; 0x2574 gives 0xFF.
+ * Font_GetGlyphIndex uses it when the font table mode byte is 0 (Japanese fonts). Stadium 1 twin: Font_MapGlyphCode (pokestadium src/graphics_textures.c).
+ * US retail uses ASCII font mode; only reached when D_80126F58[0] == 0 (Japanese JIS font mode). */
 s32 Font_GetJisGlyphIndex(u16 arg0) {
     s32 result;
     s32 index;
@@ -287,6 +341,8 @@ s32 Font_GetJisGlyphIndex(u16 arg0) {
     return result;
 }
 
+/* Maps a single-byte character code to a glyph index for font mode 1 (the single-byte fonts of the US and European builds): 0x20-0x7F through D_80126F5C,
+ * 0x90-0xFF through D_80126F60, anything else 0. Called by Font_GetGlyphIndex. */
 s32 Font_GetAnkGlyphIndex(u16 arg0) {
     s32 result;
     s32 code;
@@ -297,13 +353,21 @@ s32 Font_GetAnkGlyphIndex(u16 arg0) {
         result = (D_80126F5C - 0x20)[arg0];
         goto done;
     }
-    if (code >= 0x90 && code < 0x100) {
-        result = (D_80126F60 - 0x90)[code];
+    if (code >= US_JP(0x90, 0xA0) && code < 0x100) {
+        result = (D_80126F60 - US_JP(0x90, 0xA0))[code];
     }
 done:
     return result;
 }
 
+/**
+ * Maps a character code to its glyph index: two-byte codes through Font_GetJisGlyphIndex when the font table mode byte
+ * (D_80126F58[0]) is 0, single-byte codes through Font_GetAnkGlyphIndex otherwise.
+ * Called by Font_GetGlyphAdvance (//@src/47580.c), Font_DrawGlyph (//@src/47580.c), func_81501DCC
+ * (//@src/fragments/gb_tower_emulator/gb_tower_emulator_15877C0.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called by Font_GetGlyphAdvance from Font_DrawGlyph
+ * for each character drawn.
+ */
 s32 Font_GetGlyphIndex(u16 arg0) {
     s32 result;
     if (D_80126F58[0] == 0) {
@@ -314,6 +378,13 @@ s32 Font_GetGlyphIndex(u16 arg0) {
     return result;
 }
 
+/**
+ * Converts a font id (single-bit values 1, 2, 4, 8, 16, 32) to its slot 0-5 in the font record array; any other value
+ * gives slot 0.
+ * Called by 8 functions: Font_SelectLoadedFont, Font_GetFontHeight, Font_LoadSet (+5 more) in //@src/47580.c.
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called from Font_GetFontHeight, Font_DrawString and
+ * Font_DrawGlyph.
+ */
 s32 Font_IdToSlot(s32 arg0) {
     s32 result = 0;
 
@@ -339,6 +410,12 @@ s32 Font_IdToSlot(s32 arg0) {
     return result;
 }
 /* mkdraft:Font_SizeToId begin */
+/**
+ * Converts a font pixel size (10, 12, 16, 20, 24, 32) to a font id bit (1, 2, 4, 8, 16, 32); any other value gives 0.
+ * The FONT tag handler Font_TagFont uses it to turn the numeric size in a tag into a font id.
+ * Called by Font_TagFont (//@src/47580.c). Address taken by Font_IdToSlot (//@src/47580.c:268).
+ * Evidence: Font_TagFont applies it to the numeric argument of "<FONT LOAD n>" / "<FONT PUSH n>".
+ */
 s32 Font_SizeToId(s32 arg0) {
     s32 result = 0;
 
@@ -368,6 +445,13 @@ s32 Font_SizeToId(s32 arg0) {
 
 void *func_800471B4(void *dest, const void *src, s32 size) { return (u8 *)memcpy(dest, src, size) + size; }
 
+/**
+ * Returns the advance width of a glyph: byte from the font record's width table, or the font height when
+ * Game_GetLanguageMode() is 0 and bit 0 of D_80094FB4 (set by Font_SetFlags) is on.
+ * Called by Font_DrawGlyph (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called by Font_DrawGlyph for every character of the
+ * description text.
+ */
 s32 Font_GetGlyphAdvance(u8 *font, s32 unused, u16 glyph) {
     s32 index;
     s32 width;
@@ -375,12 +459,23 @@ s32 Font_GetGlyphAdvance(u8 *font, s32 unused, u16 glyph) {
     index = Font_GetGlyphIndex(glyph);
     /* The font record stores its byte-width table pointer at +4. */
     width = ((struct FontHeightRecord *)font)->data[index]; // PORT: the record's data pointer (was the word at +4)
+    #ifdef VERSION_JP
+    if (D_80094FB4 & 1) {
+#else
     if (Game_GetLanguageMode() == 0 && (D_80094FB4 & 1)) {
+#endif
         width = *(s16 *)(font + 2);
     }
     return width;
 }
 
+/**
+ * Returns the pixel height of a font (font id 0 means the font on top of the stack) or 0 if that font's asset is not
+ * loaded. Font_GetHeight calls it with the active font state.
+ * Called by Font_GetHeight (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called from Font_GetHeight while the description
+ * box draws.
+ */
 s32 Font_GetFontHeight(u8 *state, s32 font) {
     s32 index;
     struct FontHeightRecord *record;
@@ -398,10 +493,12 @@ s32 Font_GetFontHeight(u8 *state, s32 font) {
     return result;
 }
 
+/* Returns the cell height of font arg0 (0 = the current font), or 0 if it is not loaded. */
 s32 Font_GetHeight(s32 arg0) {
     return Font_GetFontHeight(D_80126F50, arg0);
 }
 
+/* Returns the number of lines in a zero-terminated string: one plus its '\n' count. */
 s32 Text_CountLines(u8 *arg0) {
     s32 count;
     s32 value;
@@ -423,6 +520,10 @@ s32 Text_CountLines(u8 *arg0) {
     return count;
 }
 
+/**
+ * Returns the length of a NUL-terminated string plus 1 (size including the terminator).
+ * No caller in code or data found statically.
+ */
 s32 func_80047318(u8 *arg0)
 {
   s32 var_v1;
@@ -445,6 +546,13 @@ s32 func_80047318(u8 *arg0)
   return var_v1;
 }
 
+/**
+ * Pool free callback registered with main_pool_alloc_with_func by Font_Init; clears the active font state pointer
+ * D_80126F50.
+ * Address taken by Font_Init (//@src/47580.c:441).
+ * pj64 (Dec 20, US): hit from main_pool_free, the main pool's free-callback path, when the 'PRNT'
+ * (0x50524E54) block was freed.
+ */
 void Font_OnStateFreed(u8 *arg0, intptr_t arg1) { // PORT: a pool function
     D_80126F50 = 0;
 }
@@ -460,6 +568,8 @@ void Font_FreeSetAsset(u8 *arg0, intptr_t arg1) // PORT: a pool function
   }
 }
 
+/* Loads the glyph file of font mask arg0 from the font archive with arg1 x arg2 cells,
+ * unless it is already loaded, and makes it the default font. */
 // PORT: Font_GetFontAsset is declared in 47580.h
 // PORT: main_pool_set_func is declared in main_pool.h
 void Font_LoadSet(s32 font, s32 width, s32 height) {
@@ -480,6 +590,8 @@ void Font_LoadSet(s32 font, s32 width, s32 height) {
     }
 }
 
+/* Loads every font set whose bit is in mask arg0: 0x20 16x16, 0x10 24x24, 8 24x20, 4 16x16,
+ * 2 16x12, 1 16x10. */
 void Font_LoadSizes(s32 arg0) {
     if (D_80126F50 != NULL) {
         if (arg0 & 0x20) {
@@ -504,6 +616,7 @@ void Font_LoadSizes(s32 arg0) {
 }
 
 extern u32 D_446E30;
+/* Opens the font glyph archive (ROM D_437750-D_446E30). */
 // PORT: BinArchive_Open is declared in port_types.h
 void *Font_OpenArchive(void) {
     return BinArchive_Open((void *)(uintptr_t)Port_LangRomFont(1, (u32)(uintptr_t)&D_437750),
@@ -513,10 +626,19 @@ void *Font_OpenArchive(void) {
 // PORT: BinArchive_GetFile is declared in port_types.h
 s32 Font_IdToSlot(s32);
 
+/**
+ * Fetches the font bitmap asset for a font id from the font archive (BinArchive_GetFile with the slot from
+ * Font_IdToSlot).
+ * Called by Font_LoadSet (//@src/47580.c), GbTower_Start (//@src/4F800.c).
+ * Evidence: Font_LoadSet stores the result as the font record's data pointer, which Font_SelectLoadedFont and
+ * Font_GetFontHeight test for "loaded".
+ */
 u8 *Font_GetFontAsset(void *arg0, s32 arg1) { // PORT: arg0 is the archive
     return BinArchive_GetFile(arg0, Font_IdToSlot(arg1));
 }
 
+/* Allocates the 0x80-byte text state (main pool tag 'PRNT') on side arg1, opens the font archive
+ * and loads the font sizes in mask arg0. Returns the state, or NULL. */
 // PORT: main_pool_alloc_with_func is declared in main_pool.h
 u8 *Font_Init(s32 flags, s32 side) {
     D_80126F50 = (u8 *)main_pool_alloc_with_func(0x80, side, 0x50524E54, (void *)Font_OnStateFreed);
@@ -534,17 +656,28 @@ u8 *Font_Init(s32 flags, s32 side) {
 
 extern u8 *D_80126F50; void func_80047610(void) { main_pool_try_free(D_80126F50); }
 
+/**
+ * ORs flags into D_80094FB4. Bit 0 makes Font_GetGlyphAdvance report the font height as every glyph's advance width
+ * (func_80047650 clears the same bits). Scene code sets it around single text draws.
+ * Called by 5 functions: func_882129DC, func_882158E4, func_88215D4C (+2 more) in //@src/fragments/lab_pc/.
+ * The name restates the code; no meaning is claimed for bits other than bit 0.
+ */
 void Font_SetFlags(u16 arg0) { D_80094FB4 |= arg0; }
 
 extern u16 D_80094FB4; void func_80047650(u16 arg0) { D_80094FB4 &= ~arg0; }
 
-
+/* Sets bit 0x04 of the font state's flags (+0x7A). With it set, Font_DrawGlyph draws glyphs with
+ * GfxRect_DrawTextured, which clips them to the scissor box, instead of gSPTextureRectangle. Font_Init
+ * sets it by default. Line breaks are not affected: Font_DrawString handles '\n' without this bit. */
 void Font_EnableGlyphClipping(void) {
     D_80126F50[0x7A] |= 4;
 }
 
+/* Clears bit 0x04 of the font state's flags, so Font_DrawGlyph draws glyphs with gSPTextureRectangle
+ * without scissor clipping. Counterpart of Font_EnableGlyphClipping. */
 void Font_DisableGlyphClipping(void) { D_80126F50[0x7A] = (u8)(D_80126F50[0x7A] & ~4); }
 
+/* Zeroes arg1 16-byte text item groups at arg0. */
 void Font_ClearItemGroups(void *arg0, s32 arg1) { // PORT: arg0 is a struct FontItemGroup array (0x10-byte records on the N64)
     s32 index;
 
@@ -553,8 +686,11 @@ void Font_ClearItemGroups(void *arg0, s32 arg1) { // PORT: arg0 is a struct Font
     }
 }
 
+/* Registers arg1 (1-255) text item groups at arg0 with the text state. Returns 1 on success. */
 s32 Font_SetItemGroups(void *arg0, s32 arg1) { s32 result = 0; if (arg1 > 0 && arg1 < 0x100 && D_80126F50 != NULL) { sFontItemGroups = (struct FontItemGroup *)arg0; /* PORT: was 0x50 of the state */ D_80126F50[0x7F] = arg1; result = 1; } return result; }
 
+/* Sets the asset arg1, draw callback arg2 and parameter arg3 of registered text item group arg0.
+ * Returns 1 on success. */
 // PORT: the decomp's current form (pokestadiumgs src/47580.c): typed groups, pointer arguments
 s32 Font_SetItemGroupAsset(s32 arg0, void *arg1, void *arg2, s32 arg3) {
     struct FontItemGroup *groups;
@@ -575,6 +711,12 @@ s32 Font_SetItemGroupAsset(s32 arg0, void *arg1, void *arg2, s32 arg3) {
     return var_v1;
 }
 
+/**
+ * Returns 1 if the character is a tag-argument separator: tab (9), space (0x20), comma (0x2C) or '>' (0x3E).
+ * Called by Font_NextTagToken (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called by Font_NextTagToken while splitting
+ * "LINE,23" and "DIST,1" at the comma.
+ */
 s32 Font_IsTagSeparator(s32 arg0) {
     s32 var_v1;
 
@@ -585,6 +727,13 @@ s32 Font_IsTagSeparator(s32 arg0) {
     return var_v1;
 }
 
+/**
+ * Tag tokenizer: skips leading separators, copies the next token (up to the next separator) into dest, and returns the
+ * pointer after it. Used on the inside of '<...>' text tags by Text_ProcessMarkupTag and the tag handlers.
+ * Called by 10 functions: Font_TagFont, Font_TagEnvColor, Text_ApplyCol2Tag (+7 more) in //@src/47580.c.
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): Text_ProcessMarkupTag calls it on "LINE,23" and
+ * gets "LINE"; Font_TagLineHeight then calls it on "23".
+ */
 u8 *Font_NextTagToken(u8 *dest, u8 *input) {
     s32 character;
     u8 *output;
@@ -614,6 +763,10 @@ u8 *Font_NextTagToken(u8 *dest, u8 *input) {
     return cursor;
 }
 
+/* Maps a text markup tag name to its id: FONT 0, COL1 1, COL2 2, TEX 3, LINE 4, FACE 5, DIST 6,
+ * WAZA (move) 7, KOKA (move effect) 8, status tags NEMURI-MEROMERO 9-18, NOROI 19, AKUMU 20, YADORIGI 21,
+ * weather HARE 22, AME 23, SUNA 24. Unknown tags return 25. Tags 7-24 are battle trigger rules in COM
+ * trainer lines (Text_GetBattleTriggerTagArgs) and draw nothing. */
 s32 Text_LookupMarkupTag(const s8 * arg0) {
     s32 result = 25;
     if (HAL_Strcmp(arg0, "FONT") == 0) {
@@ -696,6 +849,7 @@ s32 Text_LookupMarkupTag(const s8 * arg0) {
 
 
 
+/* Maps a markup operation name to its id: LOAD 0, PUSH 1, POP 10, otherwise -1. */
 s32 Text_LookupMarkupOperation(const s8 *arg0) {
     s32 result = -1;
     if (HAL_Strcmp(arg0, "LOAD") == 0) {
@@ -708,6 +862,12 @@ s32 Text_LookupMarkupOperation(const s8 *arg0) {
     return result;
 }
 
+/**
+ * Parses a decimal integer from a string, with an optional leading '-'. Used for tag arguments.
+ * Called by 9 functions: Font_TagFont, Font_TagEnvColor, Text_ApplyCol2Tag (+6 more) in //@src/47580.c.
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called with "23" by Font_TagLineHeight and "1" by
+ * Font_TagLetterSpacing.
+ */
 s32 Font_ParseTagInt(u8 *arg0) {
     u8 *p;
     u8 *start;
@@ -735,6 +895,14 @@ s32 Font_ParseTagInt(u8 *arg0) {
     return total;
 }
 
+/**
+ * FONT text tag handler: <FONT LOAD size> / <FONT PUSH size> selects a font (size converted by Font_SizeToId), <FONT
+ * POP> pops the font stack.
+ * Dispatched as tag 0 by Text_ProcessMarkupTag.
+ * Called by Text_ProcessMarkupTag (//@src/47580.c).
+ * Evidence: Text_LookupMarkupTag returns tag id 0 for the string "FONT", and Text_ProcessMarkupTag dispatches id 0
+ * here.
+ */
 void Font_TagFont(u8 *arg0, u8 *arg1) {
     u8 buffer[32];
     s32 mode;
@@ -760,6 +928,12 @@ void Font_TagFont(u8 *arg0, u8 *arg1) {
 }
 
 
+/**
+ * COL1 text tag handler: <COL1 LOAD|PUSH r g b a> sets the environment color (Font_StateSetEnvColor path), <COL1 POP> restores the previous one (Font_PopEnvColor).
+ * Dispatched as tag 1 by Text_ProcessMarkupTag.
+ * Called by Text_ProcessMarkupTag (//@src/47580.c).
+ * Evidence: Text_LookupMarkupTag returns tag id 1 for "COL1", dispatched here; Font_StateSetEnvColor emits gDPSetEnvColor.
+ */
 void Font_TagEnvColor(u8 *arg0, u8 *arg1) {
     u8 buffer[0x20];
     s32 type;
@@ -792,6 +966,9 @@ void Font_TagEnvColor(u8 *arg0, u8 *arg1) {
     }
 }
 
+/* Handles a <COL2 ...> markup tag: LOAD or PUSH r g b a sets the font primitive color with Font_StateSetPrimColor (LOAD replaces the top, PUSH pushes),
+ * enabling two-cycle texturing when the color differs from the state's base color and disabling it when it matches again; POP pops the color.
+ * Dispatched as tag 2 by Text_ProcessMarkupTag in the draw pass. */
 void Text_ApplyCol2Tag(u8 *arg0, u8 *arg1) {
     u8 buffer[0x20];
     s32 type;
@@ -839,6 +1016,9 @@ void Text_ApplyCol2Tag(u8 *arg0, u8 *arg1) {
 // PORT: Util_Malloc is declared in port_types.h
 extern s32 Texture_GetWidth(u16 *);
 extern s32 Texture_GetHeight(u16 *);
+/* Handles a <TEX n> markup tag: looks up item group n of font state `state`; when the group has a texture it advances *`x` by the texture width plus
+ * the letter spacing and, with `append` set (draw pass), queues the texture at (*`x`, `y` - height / 2) on the group's list for drawing.
+ * Dispatched as tag 3 by Text_ProcessMarkupTag in both passes. */
 void Text_ApplyTexTag(u8 *state, u8 *input, s32 *x, s32 y, s32 append) {
     u8 buffer[32];
     s32 index;
@@ -871,12 +1051,49 @@ void Text_ApplyTexTag(u8 *state, u8 *input, s32 *x, s32 y, s32 append) {
     }
 }
 
+/**
+ * LINE text tag handler: reads one integer and stores it as the line height via Font_StateSetLineHeight. Dispatched as
+ * tag 4 by Text_ProcessMarkupTag.
+ * Called by Text_ProcessMarkupTag (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called with "23" for the "<LINE,23>" prefix of the
+ * hub descriptions; rewriting that to "<LINE,40>" in RAM widened the line gap.
+ */
 void Font_TagLineHeight(u8 *arg0, u8 *arg1) { u8 temp[0x20]; Font_NextTagToken(temp, arg1); Font_StateSetLineHeight(arg0, Font_ParseTagInt(temp)); }
 
-s32 Font_StateSetLetterSpacing(u8 *arg0, s32 value) { if (Game_GetLanguageMode() != 0) value = 0; arg0[0x78] = value; return 1; }
+/**
+ * Stores the extra pixels added after each glyph (state+0x78, added to x in Font_DrawGlyph) and returns 1; forced to 0
+ * when Game_GetLanguageMode() is nonzero.
+ * Called by Font_TagLetterSpacing (//@src/47580.c), Font_SetLetterSpacing (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): Font_TagLetterSpacing passes 1 from "<DIST,1>", but
+ * Game_GetLanguageMode() is nonzero in the US game, so 0 is stored; rewriting the tag to "<DIST,9>" changed nothing on
+ * screen.
+ */
+#ifdef VERSION_JP
+s32 Font_StateSetLetterSpacing(u8 *arg0, s32 value) {
+    s32 result = 0;
 
+    if (Game_GetLanguageMode() == 0) {
+        arg0[0x78] = value;
+        result = 1;
+    }
+    return result;
+}
+#else
+s32 Font_StateSetLetterSpacing(u8 *arg0, s32 value) { if (Game_GetLanguageMode() != 0) value = 0; arg0[0x78] = value; return 1; }
+#endif
+
+/**
+ * DIST text tag handler: reads one integer and applies it as the letter spacing via Font_StateSetLetterSpacing.
+ * Dispatched as tag 6 by Text_ProcessMarkupTag.
+ * Called by Text_ProcessMarkupTag (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called with "1" for the "<DIST,1>" prefix of the
+ * hub descriptions.
+ */
 s32 Font_TagLetterSpacing(u8 *arg0, u8 *arg1) { u8 temp[0x20]; Font_NextTagToken(temp, arg1); return Font_StateSetLetterSpacing(arg0, Font_ParseTagInt(temp)); }
 
+/* Parses the two numeric arguments of a <FACE a b> markup tag into D_80094FA0 and D_80094FA4 (-1 when absent); Text_GetFaceTagArgs returns them.
+ * Trainer dialogue strings begin with such a tag (e.g. "<FACE,23,0>" in text table 0x65, Will's lines).
+ * Dispatched as tag 5 by Text_ProcessMarkupTag in the scan pass. */
 void Text_ParseFaceTagArgs(u8 *text) {
     u8 buffer[0x20];
 
@@ -894,6 +1111,9 @@ void Text_ParseFaceTagArgs(u8 *text) {
     }
 }
 
+/* Parses the two numeric arguments of a WAZA (move) or KOKA (move effect) tag into D_80094FB0 (id) and
+ * D_80094FAC (how often the line may trigger, 1-4); 0 when absent. These tags are battle-text trigger
+ * rules in COM trainer lines, read only by Text_GetBattleTriggerTagArgs (e.g. "<WAZA,213,4>" = Attract). */
 void Text_ParseBattleTriggerTagArgs(u8 *text) {
     u8 buffer[0x40];
 
@@ -911,6 +1131,9 @@ void Text_ParseBattleTriggerTagArgs(u8 *text) {
     }
 }
 
+/* Parses the one argument of a status or weather trigger tag (DOKU, YAKEDO, ... HARE, AME, SUNA) into
+ * D_80094FAC (how often the line may trigger, 1-4). Text_ProcessMarkupTag sets D_80094FA8 = 6 and the
+ * tag's index in D_80094FB0 first. Only runs in the measuring pass, never while drawing. */
 void Text_ParseStatusTriggerTagArg(u8 *arg0) {
     u8 buffer[0x40];
 
@@ -922,6 +1145,10 @@ void Text_ParseStatusTriggerTagArg(u8 *arg0) {
     }
 }
 
+/* Reads one markup tag body (up to '>') from `input` and dispatches it by Text_LookupMarkupTag. With `draw` set it applies FONT, COL1, COL2, TEX, LINE
+ * and DIST to font state `state`. Without it (measure and scan passes) it applies FONT, TEX and DIST, which change widths, and records the arguments of
+ * FACE and of the battle-trigger tags: WAZA (D_80094FA8 = 8) and KOKA (12) through Text_ParseBattleTriggerTagArgs, the status/weather tags NEMURI..SUNA
+ * (D_80094FA8 = 6, D_80094FB0 = 1-16) through Text_ParseStatusTriggerTagArg. Returns the input pointer past the tag. */
 u8 *Text_ProcessMarkupTag(u8 *state, u8 *input, s32 *x, s32 y, s32 draw) {
     u8 token[32];
     u8 buffer[128];
@@ -1079,6 +1306,8 @@ u8 *Text_ProcessMarkupTag(u8 *state, u8 *input, s32 *x, s32 y, s32 draw) {
     return input;
 }
 
+/* Draws character arg3 of the current font at (arg1, arg2) when arg4 is set and the position is
+ * on screen. Returns the glyph's advance width. */
 s32 Font_DrawGlyph(u8 *state, s32 x, s32 y, s32 character, s32 draw) {
     s32 index;
     struct FontHeightRecord *record;
@@ -1244,6 +1473,8 @@ static s32 Port_TextDrawGlyph(u8 *state, s32 x, s32 y, u32 cp, s32 character, s3
     return x + advance + (s8)state[0x78] + ((index > 0) ? 2 : 1);
 }
 
+/* Draws a string at (x, y) with the text state arg0, handling newlines and markup tags.
+ * With draw = 0 it only measures. Returns the widest line's width. */
 s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw) {
     s32 maximum;
     s32 character;
@@ -1289,6 +1520,13 @@ s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw) {
             if (draw == 0 && *cursor == 0) {
                 x -= (s8)state[0x78];
             }
+#ifdef VERSION_JP
+            if (Font_IdToSlot(((struct FontHeightState *)state)->fontStack[state[0x7B]]) >= 2) {
+                x -= 2;
+            } else {
+                x--;
+            }
+#else
             if (D_80126F58[0] == 0) {
                 if (Font_IdToSlot(((struct FontHeightState *)state)->fontStack[state[0x7B]]) >= 2) {
                     x -= 2;
@@ -1302,6 +1540,7 @@ s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw) {
                     x--;
                 }
             }
+#endif
             break;
         }
         if (maximum < x - metrics.start) {
@@ -1313,6 +1552,17 @@ s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw) {
 
 extern s32 Font_MeasureString(s32, s32, const char *);
 extern s32 Font_DrawString(u8 *, s32, s32, const char *, s32);
+/**
+ * Draws a text string at (x, y). Mode 0 left-aligns at x; modes 1 and 3 center on x and modes 2 and 4 right-align at x
+ * (width measured with Font_MeasureString); then draws via Font_DrawString.
+ * Called by 49 functions across //@src/fragments/minigame_shared_math/, //@src/fragments/battle_rules_viewer/,
+ * //@src/fragments/custom_rules_editor/, //@src/fragments/pokemon_lab_support/, //@src/fragments/pokemon_lab/,
+ * //@src/fragments/lab_pc/, //@src/fragments/pokedex/, //@src/fragments/pokedex_model_viewer/,
+ * //@src/fragments/trade_machine/, //@src/fragments/lab_pc_support/, //@src/fragments/lab_ui_support/,
+ * //@src/fragments/lab_widget_tree/, //@src/fragments/debug_menu/, //@src/fragments/debug_making_vs/,
+ * //@src/fragments/debug_message_debug/.
+ * The alignment follows from the code: modes 1 and 3 subtract half the measured width, modes 2 and 4 all of it.
+ */
 void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char *text) {
     u8 *state;
     text = Port_DebugTextTranslate(text); // PORT: the debug tools' Japanese strings, translated (language_rom.h)
@@ -1334,6 +1584,8 @@ void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char *text) {
 // PORT: Util_Malloc is declared in port_types.h
 // PORT: Util_Free is declared in port_types.h
 extern s32 Font_DrawString(u8 *, s32, s32, const char *, s32);
+/* Formats the printf-style text and returns its width in font arg0 with letter spacing arg1,
+ * measured on a copy of the text state. */
 s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...) {
     const s32 renderFlag = 0;
     struct {
@@ -1348,9 +1600,11 @@ s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...) {
     va_list args;
 
     work.width = 0;
+#ifndef VERSION_JP
     if (D_80126F58[0] != 0) {
         flags = 0;
     }
+#endif
     state = Util_Malloc(0x80);
     if (state == NULL) {
         return 0;
@@ -1381,14 +1635,17 @@ s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...) {
 // PORT: Util_Malloc is declared in port_types.h
 // PORT: Util_Free is declared in port_types.h
 extern s32 Font_DrawString(u8 *, s32, s32, const char *, s32);
+/* Returns the width of an unformatted string in font arg0 (0 = current) with letter spacing arg1. */
 s32 Font_MeasureString(s32 font, s32 flags, const char *text) {
     u8 *state;
     s32 result;
 
     result = 0;
+#ifndef VERSION_JP
     if (D_80126F58[0] != 0) {
         flags = 0;
     }
+#endif
     state = Util_Malloc(0x80);
     if (state == 0) {
         return 0;
@@ -1503,6 +1760,13 @@ const char *Port_TextWrap(const char *text, char *buffer, s32 capacity, s32 limi
     return text;
 }
 
+/**
+ * printf-style text drawer taking a va_list: formats with _Printf, then draws line by line starting at (x, y). Modes 3
+ * and 4 split on wrapped lines advancing y by the line height (state+0x79).
+ * Used by Font_Printf and Font_PrintfAligned.
+ * Called by Font_Printf (//@src/47580.c), Font_PrintfAligned (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called from Font_Printf.
+ */
 void Font_DrawFormattedV(s32 x, s32 y, s32 mode, const char *format, va_list args) {
     s8 formatted[512];
     char line[512];
@@ -1572,6 +1836,7 @@ void Font_DrawFormattedV(s32 x, s32 y, s32 mode, const char *format, va_list arg
     }
 }
 
+/* Draws printf-style text left-aligned at (arg0, arg1). */
 void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...) {
     va_list args; // PORT: va_start (the decomp took the address after arg2, the N64 stack layout)
     if (arg2 != 0) {
@@ -1582,6 +1847,8 @@ void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...) {
     }
 }
 
+/* Draws printf-style text at (x, y) with alignment mode: 1/3 centered, 2/4 right-aligned;
+ * 3 and 4 also split it into lines. */
 void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...) {
     va_list args;
     if (format != 0) {
@@ -1593,24 +1860,35 @@ void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...) {
 }
 
 
+/* Draws character `arg2` at (`arg0`, `arg1`) with the current font state D_80126F50 (Font_DrawGlyph with draw set). */
 void Font_DrawChar(s32 arg0, s32 arg1, s32 arg2) {
     Font_DrawGlyph(D_80126F50, arg0, arg1, arg2, 1);
 }
 
+/* Sets the letter spacing of the text state (forced to 0 when Game_GetLanguageMode returns nonzero). */
 s32 Font_SetLetterSpacing(s32 value) { s32 result=0; if (D_80126F50 != NULL) result=Font_StateSetLetterSpacing(D_80126F50,value); return result; }
 
 extern s32 Font_SetLetterSpacing(s32);
+/* Replaces the current font with font mask a0 and sets letter spacing a1. */
 void Font_SetActive(s32 a0, s32 a1) { Font_SelectFont(0, a0); Font_SetLetterSpacing(a1); }
 
 
+/**
+ * Public wrapper: selects a font on the active font state via Font_SelectLoadedFont (mode 0 replace, 1 push).
+ * Called by Font_SetActive (//@src/47580.c).
+ * Runtime (pj64-pokestadium-debug US, hub screen description box): called from Font_SetActive.
+ */
 void Font_SelectFont(s32 arg0, s32 arg1) {
     Font_SelectLoadedFont(D_80126F50, arg0, arg1);
 }
 
 extern u8 *D_80126F50; void func_80049708(void) { Font_StackPopFont(D_80126F50); }
 
+/* Sets the environment color (r, g, b, a) of the active font state, replacing the top of its color
+ * stack (Font_SetEnvColorMode with mode 0). */
 extern void Font_SetEnvColorMode(s32,s32,s32,s32,s32); void Font_SetEnvColor(s32 a0,s32 a1,s32 a2,s32 a3){Font_SetEnvColorMode(0,a0,a1,a2,a3);}
 
+/* Sets the environment color of the active font state with Font_StateSetEnvColor(mode arg0, r, g, b, a). */
 void Font_SetEnvColorMode(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     Font_StateSetEnvColor(D_80126F50, arg0, arg1, arg2, arg3, arg4);
 }
@@ -1618,20 +1896,28 @@ void Font_SetEnvColorMode(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
 extern u8 *D_80126F50; void func_800497C0(void) { Font_PopEnvColor(D_80126F50); }
 
 extern void Font_SetPrimColorMode(s32, s32, s32, s32, s32);
+/* Replaces the top of the text prim color stack with (arg0, arg1, arg2, arg3). */
 void Font_SetPrimColor(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     Font_SetPrimColorMode(0, arg0, arg1, arg2, arg3);
 }
 
+/**
+ * Public wrapper: sets the primitive color on the active font state via Font_StateSetPrimColor (mode, r, g, b, a). Font_SetPrimColor passes mode 0.
+ * Called by 4 functions: Font_SetPrimColor in //@src/47580.c; func_81802690, func_81802754 in //@src/fragments/menu_ui_support/; func_82E00E5C in //@src/fragments/credits/.
+ */
 void Font_SetPrimColorMode(s32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4) {
     Font_StateSetPrimColor(D_80126F50, arg0, arg1, arg2, arg3, arg4);
 }
 
 extern u8 *D_80126F50; void func_80049878(void) { Font_PopPrimColor(D_80126F50); }
 
+/* Sets the line advance used after a newline. */
 void Font_SetLineHeight(s32 arg0) {
     Font_StateSetLineHeight(D_80126F50, arg0);
 }
 
+/* Resets the text state for a new frame: line height 0x28, default font, white env and prim colors,
+ * empty item group queues. Emits the text setup display list. */
 void Font_ResetDrawState(void) {
     s32 color;
     s32 i;
@@ -1665,6 +1951,9 @@ void Font_ResetDrawState(void) {
 // PORT: Texture_Draw is declared in port_types.h
 extern Gfx * D_800D0510;
 extern u8 * D_80126F50;
+/* Ends a text draw: if item groups are registered, draws and frees their queued items (running each
+ * group's callback and drawing its asset for items with flag 2), then always emits the closing display
+ * list D_80095000. Callers pair it with Font_ResetDrawState. */
 void Font_EndDraw(void) { // PORT: typed groups and queued items (were N64 offsets)
     s32 i;
     struct FontItemGroup *group;
@@ -1703,6 +1992,8 @@ void Font_EnableTwoCycleTexturing(void) {
 
 extern u8 D_80095040[]; void Font_DisableTwoCycleTexturing(void) { D_80126F50[0x7A] &= 0xFFFC; gSPDisplayList(D_800D0510++, D_80095040); }
 
+/* Resets the text prim color stack to white and emits D_80095068.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 void Font_ResetPrimColorStack(void) {
     s32 color;
 
@@ -1714,6 +2005,7 @@ void Font_ResetPrimColorStack(void) {
 
 void Font_EndTexturedTextRendering(void) { gSPDisplayList(D_800D0510++, D_80095098); /* PORT: was a hand-built G_DL storing a (u32) host pointer */ }
 
+/* Scans text for markup tags and returns the two arguments of its last FACE tag in first and second. */
 void Text_GetFaceTagArgs(s32 *first, s32 *second, u8 *text) {
     u8 *cursor;
     s32 character;
@@ -1750,6 +2042,10 @@ void Text_GetFaceTagArgs(s32 *first, s32 *second, u8 *text) {
     }
 }
 
+/* Scans `text` for markup tags and returns the trigger rule of its last WAZA, KOKA or status tag:
+ * `first` = rule kind (D_80094FA8: 6 status/weather, 8 move, 12 move effect), `second` = frequency
+ * (1-4), `third` = move, effect or status id. BattleDialogue_CollectEntriesForSide in the battle engine calls
+ * it on each COM trainer line to decide when that line is spoken. */
 void Text_GetBattleTriggerTagArgs(u8 *first, u8 *second, u8 *third, u8 *text) {
     u8 *cursor;
     s32 character;

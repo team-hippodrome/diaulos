@@ -20,10 +20,15 @@ void Sched_ResetTaskState(u8 *arg0) {
     ((S1_UnkStruct80001380 *)arg0)->notifyFlag = 0; // PORT: was the u16 at 0x1E
 }
 
+/* Blocks until a message arrives on the completion queue of scheduler task arg0 and returns osRecvMesg's result.
+ * Operation fully determined by the body. The display worker and the JPEG decoder wait for their RSP tasks with it. */
 s32 Sched_WaitForTaskMessage(u8 *arg0) {
     OSMesg msg;
 }
 
+/* Starts an RSP task: resumes a yielded task, or loads and starts a new one
+ * according to its type. Returns 1 when a task was started. Same as Stadium 1's
+ * Sched_StartTask. */
 s32 Sched_StartTask(S1_UnkStruct80001380 *arg0) {
     s32 var_v1 = 0;
 
@@ -208,6 +213,8 @@ void Sched_InitClientQueue(S1_UnkStruct80083CA0_2* arg0, s32 arg1, s32 arg2) {
     osCreateMesgQueue(&arg0->unk_1C0, arg0->unk_1B0, arg2);
 }
 
+/* Blocks until a scheduler client receives a message and returns it. Same as
+ * Stadium 1's Sched_WaitClientQueue. */
 OSMesg Sched_WaitClientQueue(u8 *arg0) {
     OSMesg msg;
     osRecvMesg(&((S1_UnkStruct80083CA0_2 *)arg0)->unk_1C0, &msg, 1); // PORT: was the queue at 0x1C0
@@ -240,6 +247,9 @@ void Sched_PromotePendingTasks(void) {
     }
 }
 
+/*
+ * Empty function. Called by Sched_HandleRetrace (same file).
+ */
 void func_80004FF4(void) {
 }
 
@@ -313,6 +323,9 @@ void Sched_HandlePreNMI(void) {
 // The SP_STATUS_REG store assembles to the same lui/ori pair as the target, whose relocation
 // names the linker symbol SP_STATUS_REG (linker_scripts/us/hardware_regs.ld) instead.
 extern s32 osAfterPreNMI(void);
+/* Vertical retrace handler: counts the frame, finishes the pre-NMI shutdown
+ * after 26 retraces, starts or yields pending tasks and notifies the clients
+ * with 'VTRE'. Same as Stadium 1's Sched_HandleRetrace. */
 void Sched_HandleRetrace(void) {
     gSched.lastRetrace = osGetTime();
     gSched.retraceCount++;
@@ -383,6 +396,8 @@ void Sched_HandleRdpEvent(void) {
     }
 }
 
+/* Scheduler thread: sets up the retrace, SP, DP and pre-NMI events and
+ * dispatches them forever. Same as Stadium 1's Sched_ThreadEntry. */
 // PORT: D_800CD020 is declared in a header
 void Sched_ThreadEntry(void *arg0) {
     s32 sp24;
@@ -437,6 +452,8 @@ void Thread3_CreateThread(void) {
     osStartThread((OSThread *)D_800CD020);
 }
 
+/* Appends a client to the scheduler's client list. Same as Stadium 1's
+ * Sched_AddClient. */
 void Sched_AddClient(S1_unk_D_800AA660 *arg0) {
     S1_unk_D_800AA660 *var_v1;
     S1_unk_D_800AA660 *var_a1;
@@ -454,6 +471,9 @@ void Sched_AddClient(S1_unk_D_800AA660 *arg0) {
     arg0->nextClient = NULL;
 }
 
+/* Unlinks scheduler client arg0 from the client list (D_800CD020's clientList, head D_800CDA30); Sched_AddClient adds
+ * clients. Operation fully determined by the body.
+ * pj64 (Dec 20 hunt on a382167): hit exiting GB Tower back to White City, called from GbTower_Stop+0x50. */
 void Sched_RemoveClient(S1_unk_D_800AA660 *arg0) {
     S1_unk_D_800AA660 **var_v0 = &gSched.clients;
     S1_unk_D_800AA660 *var_v1 = gSched.clients;

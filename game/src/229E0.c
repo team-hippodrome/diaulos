@@ -4,6 +4,9 @@
 #include "enhancements/enhancements.h" // PORT: Port_RocketExecutive_Song
 
 
+/* Returns the volume (0.0-1.0) of music id arg0: byte D_80090137[arg0] / 127, where a byte >= 0x80 redirects to
+ * D_800917F8[byte & 0x7F]. Audio_PlayMusic and Audio_PlayMusicImmediate start music id arg0 as sequence arg0 + 0x27 on
+ * sequence player 0 (command 0x82000000) and set that player's volume (command 0x41000000) from this value. */
 f32 Audio_GetBgmVolume(s32 arg0) {
     u8 value = D_80090137[arg0];
     if (value >= 0x80) {
@@ -16,6 +19,8 @@ f32 Audio_GetBgmVolume(s32 arg0) {
 /* mkdraft:Audio_PlayMusic begin */
 
 
+/* Starts song `arg0` on the music player (0x12C does nothing), resetting the
+ * announcer and choosing the song's volume and crossfade. */
 void Audio_PlayMusic(s32 arg0) {
     s32 blend;
     s32 index;
@@ -201,6 +206,8 @@ void Audio_PlayMusic(s32 arg0) {
 }
 /* mkdraft:Audio_PlayMusic end */
 
+/* Fades out the music player over `arg0` * 3 frames and clears the music
+ * request state. */
 void Audio_FadeOutMusic(s32 arg0) {
     AudioThread_QueueCmdS32(0x83000000U, arg0 * 3); // PORT: the decomp passed arg0 as an extra, ignored argument
     AudioThread_ScheduleProcessCmds();
@@ -209,14 +216,23 @@ void Audio_FadeOutMusic(s32 arg0) {
     D_800901A4 = 0;
 }
 
+/* Starts sequence 1 on sequence player 0, the music player, with no fade-in (command 0x82000100). Both arguments are
+ * ignored. Operation fully determined by the body. Sequence 1 is the only sequence using sound font 2 (sequence font table
+ * at 0x80086CC0); Audio_ResetCategoryState starts it on sequence player 2 for battles (0x82020100). No static caller. */
 void Audio_PlaySeq1OnBgmPlayer(s32 arg0, s32 arg1) {
     AudioThread_QueueCmdS32(0x82000100, 0);
   }
 
+/*
+ * Returns the constant 0x61 with no side effects. Called by func_8F500020
+ * (//@src/fragments/debug_music_room/fragment73_code.c), which stores the value in D_8F5009A0.unk_0E.
+ * pj64 (Dec 20 hunt on a382167, debug menu patch): hit in scene "music room", called from func_8F500020+0x38. */
 s32 func_8002263C(void) {
     return 0x61;
 }
 
+/* Starts song `arg0` (1..0x61) on the music player at once with its table
+ * volume, bypassing the request state. */
 void Audio_PlayMusicImmediate(u32 arg0) {
     f32 volume;
 

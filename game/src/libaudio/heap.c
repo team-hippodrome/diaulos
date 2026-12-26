@@ -15,7 +15,9 @@ f32 AudioHeap_CalculateAdsrDecay(f32 scaleInv) {
     return 256.0f * gAudioContext.audioBufferParameters.updatesPerFrameInvScaled / scaleInv;
 }
 
-// Same code as Majora's Mask AudioHeap_InitAdsrDecayTable.
+// Fills the 256-entry f32 ADSR decay table whose pointer is at D_8011BE90 + 0x345C.
+/* Populates the 256-entry f32 ADSR decay curve at gAudioContext.adsrDecayTable.
+ * Matches Majora's Mask AudioHeap_InitAdsrDecayTable. Index 0 is 0.0f; 251..255 use fractional divisors. */
 void AudioHeap_InitAdsrDecayTable(void) {
     s32 i;
 
@@ -40,6 +42,11 @@ void AudioHeap_InitAdsrDecayTable(void) {
     gAudioContext.adsrDecayTable[0] = 0.0f;
 }
 
+// Same code as Star Fox 64 AudioHeap_ResetLoadStatus (src/audio/audio_heap.c).
+// Load-status arrays: fonts at +0x3364 (100), sample banks at +0x3300 (100),
+// sequences at +0x33C8 (140); status 5 is permanent and is kept.
+/* Clears non-permanent (status != 5) entries in fontLoadStatus[100], sampleBankLoadStatus[100],
+ * and seqLoadStatus[140]. Matches Star Fox 64 AudioHeap_ResetLoadStatus. */
 // Same code as Majora's Mask AudioHeap_ResetLoadStatus (status 5 is permanent and is kept).
 void AudioHeap_ResetLoadStatus(void) {
     s32 i;
@@ -63,7 +70,8 @@ void AudioHeap_ResetLoadStatus(void) {
     }
 }
 
-// Same code as Majora's Mask AudioHeap_DiscardFont.
+/* Stops and frees every active note owned by font_id, marking its sequence layer disabled and finished.
+ * Matches Majora's Mask AudioHeap_DiscardFont. */
 void AudioHeap_DiscardFont(s32 fontId) {
     s32 i;
 
@@ -82,25 +90,27 @@ void AudioHeap_DiscardFont(s32 fontId) {
     }
 }
 
-// Same code as Majora's Mask AudioHeap_ReleaseNotesForFont.
+/* Triggers an ADSR release on every active note owned by font_id using updatesPerFrameInv.
+ * Matches Majora's Mask AudioHeap_ReleaseNotesForFont. */
 void AudioHeap_ReleaseNotesForFont(s32 fontId) {
     s32 i;
 
     for (i = 0; i < gAudioContext.numNotes; i++) {
         Note *note = &gAudioContext.notes[i];
-        NotePlaybackState *playbackState = &note->playbackState;
+        NotePlaybackState *playback_state = &note->playbackState;
 
-        if (playbackState->fontId == fontId) {
-            if (playbackState->priority != 0) {
-                playbackState->priority = 1;
-                playbackState->adsr.fadeOutVel = gAudioContext.audioBufferParameters.updatesPerFrameInv;
-                playbackState->adsr.action.s.release = TRUE;
+        if (playback_state->fontId == fontId) {
+            if (playback_state->priority != 0) {
+                playback_state->priority = 1;
+                playback_state->adsr.fadeOutVel = gAudioContext.audioBufferParameters.updatesPerFrameInv;
+                playback_state->adsr.action.s.release = TRUE;
             }
         }
     }
 }
 
-// Same code as Majora's Mask AudioHeap_DiscardSequence.
+/* Disables every active sequence player currently playing seq_id via func_8001CA3C.
+ * Matches Majora's Mask AudioHeap_DiscardSequence. */
 void AudioHeap_DiscardSequence(s32 seqId) {
     s32 i;
 
@@ -118,7 +128,8 @@ void *AudioHeap_WritebackAndUncache(void *addr, s32 size) {
     return addr;
 }
 
-// Same code as Majora's Mask AudioHeap_AllocZeroedAttemptExternal.
+/* Allocates zero-initialized bytes from gAudioContext's external pool (0x8011EBD0) when configured,
+ * falling back to the given pool. Matches Majora's Mask AudioHeap_AllocZeroedAttemptExternal. */
 void *AudioHeap_AllocZeroedAttemptExternal(AudioAllocPool *pool, s32 size) {
     void *addr = NULL;
 
@@ -131,7 +142,8 @@ void *AudioHeap_AllocZeroedAttemptExternal(AudioAllocPool *pool, s32 size) {
     return addr;
 }
 
-// Same code as Majora's Mask AudioHeap_AllocAttemptExternal.
+/* Allocates uninitialized bytes from the external pool (0x8011EBD0) when configured,
+ * falling back to the given pool. Matches Majora's Mask AudioHeap_AllocAttemptExternal. */
 void *AudioHeap_AllocAttemptExternal(AudioAllocPool *pool, s32 size) {
     void *addr = NULL;
 
@@ -144,7 +156,8 @@ void *AudioHeap_AllocAttemptExternal(AudioAllocPool *pool, s32 size) {
     return addr;
 }
 
-// Same code as Majora's Mask AudioHeap_AllocDmaMemory.
+/* Allocates from pool and returns the writeback-flushed KSEG1 uncached address (or 0 on failure).
+ * Matches Majora's Mask AudioHeap_AllocDmaMemory. */
 void *AudioHeap_AllocDmaMemory(AudioAllocPool *pool, s32 size) {
     void *addr = AudioHeap_Alloc(pool, size);
 
@@ -154,7 +167,8 @@ void *AudioHeap_AllocDmaMemory(AudioAllocPool *pool, s32 size) {
     return addr;
 }
 
-// Same code as Majora's Mask AudioHeap_AllocDmaMemoryZeroed.
+/* Allocates zeroed memory from pool and returns the writeback-flushed KSEG1 uncached address.
+ * Matches Majora's Mask AudioHeap_AllocDmaMemoryZeroed. */
 void *AudioHeap_AllocDmaMemoryZeroed(AudioAllocPool *pool, s32 size) {
     void *addr = AudioHeap_AllocZeroed(pool, size);
 
@@ -164,7 +178,8 @@ void *AudioHeap_AllocDmaMemoryZeroed(AudioAllocPool *pool, s32 size) {
     return addr;
 }
 
-// Same code as Majora's Mask AudioHeap_AllocZeroed.
+/* Allocates 16-byte-aligned memory from pool and clears every byte up to the new cursor to zero.
+ * Matches Majora's Mask AudioHeap_AllocZeroed. */
 void *AudioHeap_AllocZeroed(AudioAllocPool *pool, s32 size) {
     u8 *addr = AudioHeap_Alloc(pool, size);
     u8 *ptr;
@@ -178,6 +193,8 @@ void *AudioHeap_AllocZeroed(AudioAllocPool *pool, s32 size) {
 }
 
 // Same code as Majora's Mask AudioHeap_TestAlloc: allocates, then gives the space back.
+/* Probes whether pool can satisfy size bytes, rolling curAddr and numEntries back on success.
+ * Unused in the US ROM. Matches Majora's Mask AudioHeap_TestAlloc. */
 void *AudioHeap_TestAlloc(AudioAllocPool *pool, s32 size) {
     u8 *oldAddr = pool->curAddr;
     void *addr = AudioHeap_Alloc(pool, size);
@@ -190,6 +207,8 @@ void *AudioHeap_TestAlloc(AudioAllocPool *pool, s32 size) {
 }
 
 // Same code as Majora's Mask AudioHeap_Alloc (16-byte aligned bump allocation).
+/* Performs a 16-byte-aligned bump allocation from an AudioAllocPool, returning 0 if full.
+ * Shared by the entire N64 audio driver (notes, fonts, sequences, reverb, and GB APU). */
 void *AudioHeap_Alloc(AudioAllocPool *pool, s32 size) {
     u32 aligned = ALIGN16(size);
     u8 *addr = pool->curAddr;
@@ -203,21 +222,24 @@ void *AudioHeap_Alloc(AudioAllocPool *pool, s32 size) {
     return addr;
 }
 
-// Same code as Majora's Mask AudioHeap_InitPool.
+/* Initializes an AudioAllocPool header aligned up to 16 bytes with size reduced by the alignment.
+ * Matches Majora's Mask AudioHeap_InitPool. */
 void AudioHeap_InitPool(AudioAllocPool *pool, void *addr, s32 size) {
     pool->curAddr = pool->startAddr = (u8 *)ALIGN16((uintptr_t)addr);
     pool->size = size - ((uintptr_t)addr & 0xF);
     pool->count = 0;
 }
 
-// Same code as Majora's Mask AudioHeap_InitPersistentCache.
+/* Resets a persistent audio cache's entry count and underlying pool cursor.
+ * Matches Majora's Mask AudioHeap_InitPersistentCache. */
 void AudioHeap_InitPersistentCache(AudioPersistentCache *persistent) {
     persistent->pool.count = 0;
     persistent->numEntries = 0;
     persistent->pool.curAddr = persistent->pool.startAddr;
 }
 
-// Same code as Majora's Mask AudioHeap_InitTemporaryCache.
+/* Resets a two-sided temporary audio cache (slot 0 grows up from start, slot 1 down from end).
+ * Matches Majora's Mask AudioHeap_InitTemporaryCache. */
 void AudioHeap_InitTemporaryCache(AudioTemporaryCache *temporary) {
     temporary->pool.count = 0;
     temporary->nextSide = 0;
@@ -228,13 +250,16 @@ void AudioHeap_InitTemporaryCache(AudioTemporaryCache *temporary) {
     temporary->entries[1].id = -1;
 }
 
-// Same code as Majora's Mask AudioHeap_ResetPool.
+/* Resets an AudioAllocPool's entry count and cursor back to startAddr.
+ * Unused in the US ROM. Matches Majora's Mask AudioHeap_ResetPool. */
 void AudioHeap_ResetPool(AudioAllocPool *pool) {
     pool->count = 0;
     pool->curAddr = pool->startAddr;
 }
 
 // Same code as Majora's Mask AudioHeap_PopPersistentCache.
+/* Removes the most recently appended entry from the persistent cache (0 = seq, 1 = font, 2 = bank),
+ * discarding its font notes or sample-bank cache mapping and clearing its load status. */
 void AudioHeap_PopPersistentCache(s32 tableType) {
     AudioCache *loaded_cache;
     AudioAllocPool *persistentPool;
@@ -282,6 +307,8 @@ void AudioHeap_PopPersistentCache(s32 tableType) {
 }
 
 // Same code as Majora's Mask AudioHeap_InitMainPool.
+/* Splits the raw audio heap into initPool (0x8011EBE0) and sessionPool (0x8011EBC0) and clears
+ * externalPool.startAddr. Called once during audio driver startup. //@src/libaudio/load.c */
 void AudioHeap_InitMainPool(s32 initPoolSize) {
     AudioHeap_InitPool(&gAudioContext.initPool, gAudioContext.audioHeap, initPoolSize);
     AudioHeap_InitPool(&gAudioContext.sessionPool, gAudioContext.audioHeap + initPoolSize,
@@ -289,7 +316,8 @@ void AudioHeap_InitMainPool(s32 initPoolSize) {
     gAudioContext.externalPool.startAddr = NULL;
 }
 
-// Same code as Majora's Mask AudioHeap_InitSessionPool.
+/* Carves miscPool (0x8011EBF0) and cachePool (0x8011EC20) out of sessionPool.
+ * Matches Majora's Mask AudioHeap_InitSessionPool. */
 void AudioHeap_InitSessionPool(AudioSessionPoolSplit *split) {
     gAudioContext.sessionPool.curAddr = gAudioContext.sessionPool.startAddr;
     AudioHeap_InitPool(&gAudioContext.miscPool, AudioHeap_Alloc(&gAudioContext.sessionPool, split->miscPoolSize),
@@ -298,7 +326,8 @@ void AudioHeap_InitSessionPool(AudioSessionPoolSplit *split) {
                         split->cachePoolSize);
 }
 
-// Same code as Majora's Mask AudioHeap_InitCachePool.
+/* Carves persistentCommonPool (0x8011EC30) and temporaryCommonPool (0x8011EC40) out of cachePool.
+ * Matches Majora's Mask AudioHeap_InitCachePool. */
 void AudioHeap_InitCachePool(AudioCachePoolSplit *split) {
     gAudioContext.cachePool.curAddr = gAudioContext.cachePool.startAddr;
     AudioHeap_InitPool(&gAudioContext.persistentCommonPool,
@@ -309,7 +338,8 @@ void AudioHeap_InitCachePool(AudioCachePoolSplit *split) {
                         split->temporaryCommonPoolSize);
 }
 
-// Same code as Majora's Mask AudioHeap_InitPersistentPoolsAndCaches.
+/* Allocates and initializes the persistent sequence, font, and sample-bank cache pools.
+ * Matches Majora's Mask AudioHeap_InitPersistentPoolsAndCaches. */
 void AudioHeap_InitPersistentPoolsAndCaches(AudioCommonPoolSplit *split) {
     gAudioContext.persistentCommonPool.curAddr = gAudioContext.persistentCommonPool.startAddr;
     AudioHeap_InitPool(&gAudioContext.seqCache.persistent.pool,
@@ -325,7 +355,8 @@ void AudioHeap_InitPersistentPoolsAndCaches(AudioCommonPoolSplit *split) {
     AudioHeap_InitPersistentCache(&gAudioContext.sampleBankCache.persistent);
 }
 
-// Same code as Majora's Mask AudioHeap_InitTemporaryPoolsAndCaches.
+/* Allocates and initializes the temporary sequence, font, and sample-bank cache pools.
+ * Matches Majora's Mask AudioHeap_InitTemporaryPoolsAndCaches. */
 void AudioHeap_InitTemporaryPoolsAndCaches(AudioCommonPoolSplit *split) {
     gAudioContext.temporaryCommonPool.curAddr = gAudioContext.temporaryCommonPool.startAddr;
     AudioHeap_InitPool(&gAudioContext.seqCache.temporary.pool,
@@ -354,10 +385,18 @@ static s32 AudioHeap_FontInUse(s32 fontId) {
     return FALSE;
 }
 
+// table_type: 0 = sequence, 1 = font, 2 = sample bank. cache: 0 = temporary,
+// 1 = persistent, 2 = either. Load status values: 0 = not loaded, 1 = in progress,
+// 2 = complete, 3 = discardable, 4 = maybe discardable.
+// D_8011EAB8 is the note count (D_8011BE90 + 0x2C28), D_8011F2F8 the note array
+// (D_8011BE90 + 0x3468), and D_8011EA80 the sequence player count.
+/* Allocates space for a sequence (0), sound font (1), or sample bank (2) in temporary (0),
+ * persistent (1), or either (2) cache, evicting inactive or opposite-side temporary entries as needed.
+ * Matches Majora's Mask AudioHeap_AllocCached. */
 // Same code as Majora's Mask AudioHeap_AllocCached. tableType: 0 sequence, 1 font, 2 sample bank. cache: 0
 // temporary, 1 persistent, 2 either. Load status: 0 not loaded, 1 in progress, 2 complete, 3 discardable, 4 maybe
 // discardable.
-void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
+void *AudioHeap_AllocCached(s32 table_type, s32 size, s32 cache, s32 id) {
     AudioCache *loaded_cache;
     AudioTemporaryCache *temporary_cache;
     AudioAllocPool *temporary_pool;
@@ -366,23 +405,23 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
     u8 load_status_entry0;
     u8 load_status_entry1;
     s32 i;
-    u8 *loadStatus;
+    u8 *load_status;
     s32 side;
 
-    switch (tableType) {
+    switch (table_type) {
         case 0:
             loaded_cache = &gAudioContext.seqCache;
-            loadStatus = gAudioContext.seqLoadStatus;
+            load_status = gAudioContext.seqLoadStatus;
             break;
 
         case 1:
             loaded_cache = &gAudioContext.fontCache;
-            loadStatus = gAudioContext.fontLoadStatus;
+            load_status = gAudioContext.fontLoadStatus;
             break;
 
         case 2:
             loaded_cache = &gAudioContext.sampleBankCache;
-            loadStatus = gAudioContext.sampleFontLoadStatus;
+            load_status = gAudioContext.sampleFontLoadStatus;
             break;
     }
 
@@ -394,10 +433,10 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
             return NULL;
         }
 
-        load_status_entry0 = (temporary_cache->entries[0].id == -1) ? 0 : loadStatus[temporary_cache->entries[0].id];
-        load_status_entry1 = (temporary_cache->entries[1].id == -1) ? 0 : loadStatus[temporary_cache->entries[1].id];
+        load_status_entry0 = (temporary_cache->entries[0].id == -1) ? 0 : load_status[temporary_cache->entries[0].id];
+        load_status_entry1 = (temporary_cache->entries[1].id == -1) ? 0 : load_status[temporary_cache->entries[1].id];
 
-        if (tableType == 1) {
+        if (table_type == 1) {
             if (load_status_entry0 == 4) {
                 if (!AudioHeap_FontInUse(temporary_cache->entries[0].id)) {
                     AudioLoad_SetFontLoadStatus(temporary_cache->entries[0].id, 3);
@@ -425,7 +464,7 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
             temporary_cache->nextSide = 1;
         } else {
             // Check if there is a side which isn't in active use, if so, evict that one.
-            if (tableType == 0) {
+            if (table_type == 0) {
                 if (load_status_entry0 == 2) {
                     for (i = 0; i < gAudioContext.audioBufferParameters.numSequencePlayers; i++) {
                         if (AUDIO_SEQ_PLAYER(i)->enabled &&
@@ -453,7 +492,7 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
                         goto done;
                     }
                 }
-            } else if (tableType == 1) {
+            } else if (table_type == 1) {
                 if (load_status_entry0 == 2) {
                     if (!AudioHeap_FontInUse(temporary_cache->entries[0].id)) {
                         temporary_cache->nextSide = 0;
@@ -491,13 +530,13 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
         side = temporary_cache->nextSide;
 
         if (temporary_cache->entries[side].id != -1) {
-            if (tableType == 2) {
+            if (table_type == 2) {
                 AudioHeap_UnapplySampleBankCache(temporary_cache->entries[side].id);
             }
 
-            loadStatus[temporary_cache->entries[side].id] = 0;
+            load_status[temporary_cache->entries[side].id] = 0;
 
-            if (tableType == 1) {
+            if (table_type == 1) {
                 AudioHeap_DiscardFont(temporary_cache->entries[side].id);
             }
         }
@@ -511,13 +550,13 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
 
                 if ((temporary_cache->entries[1].id != -1) &&
                     (temporary_cache->entries[1].addr < temporary_pool->curAddr)) {
-                    if (tableType == 2) {
+                    if (table_type == 2) {
                         AudioHeap_UnapplySampleBankCache(temporary_cache->entries[1].id);
                     }
 
-                    loadStatus[temporary_cache->entries[1].id] = 0;
+                    load_status[temporary_cache->entries[1].id] = 0;
 
-                    switch (tableType) {
+                    switch (table_type) {
                         case 0:
                             AudioHeap_DiscardSequence(temporary_cache->entries[1].id);
                             break;
@@ -541,13 +580,13 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
                 temporary_cache->entries[1].size = size;
                 if ((temporary_cache->entries[0].id != -1) &&
                     (temporary_cache->entries[1].addr < temporary_pool->curAddr)) {
-                    if (tableType == 2) {
+                    if (table_type == 2) {
                         AudioHeap_UnapplySampleBankCache(temporary_cache->entries[0].id);
                     }
 
-                    loadStatus[temporary_cache->entries[0].id] = 0;
+                    load_status[temporary_cache->entries[0].id] = 0;
 
-                    switch (tableType) {
+                    switch (table_type) {
                         case 0:
                             AudioHeap_DiscardSequence(temporary_cache->entries[0].id);
                             break;
@@ -578,7 +617,7 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
     if (persistent_addr == NULL) {
         switch (cache) {
             case 2:
-                return AudioHeap_AllocCached(tableType, size, 0, id);
+                return AudioHeap_AllocCached(table_type, size, 0, id);
 
             case 0:
             case 1:
@@ -593,6 +632,8 @@ void *AudioHeap_AllocCached(s32 tableType, s32 size, s32 cache, s32 id) {
 }
 
 // Same code as Majora's Mask AudioHeap_SearchCaches (cache 3: the permanent cache only).
+/* Looks up an asset in the permanent cache first, then (unless cache == 3) in regular caches.
+ * Matches Majora's Mask AudioHeap_SearchCaches. */
 void *AudioHeap_SearchCaches(s32 tableType, s32 cache, s32 id) {
     void *addr = AudioHeap_SearchPermanentCache(tableType, id);
 
@@ -605,7 +646,8 @@ void *AudioHeap_SearchCaches(s32 tableType, s32 cache, s32 id) {
     return AudioHeap_SearchRegularCaches(tableType, cache, id);
 }
 
-// Same code as Majora's Mask AudioHeap_SearchRegularCaches.
+/* Searches the temporary (0), persistent (1), or both (2) caches for (table_type, id).
+ * Matches Majora's Mask AudioHeap_SearchRegularCaches. */
 void *AudioHeap_SearchRegularCaches(s32 tableType, s32 cache, s32 id) {
     u32 i;
     AudioCache *loaded_cache;
@@ -652,6 +694,11 @@ void *AudioHeap_SearchRegularCaches(s32 tableType, s32 cache, s32 id) {
     return NULL;
 }
 
+// Same code as Star Fox 64 func_8000CAF4 (src/audio/audio_heap.c).
+// Unused here as well. The loop stores into out instead of tmp, so later
+// iterations read uninitialized tmp entries.
+/* Unused two-pole filter coefficient helper matching Star Fox 64 func_8000CAF4.
+ * Contains an original store-target bug writing to out instead of tmp inside the recurrence loop. */
 // Same code as Star Fox 64 func_8000CAF4 (unused). The loop stores into out instead of tmp, so later iterations
 // read uninitialized tmp entries; the host zeroes tmp.
 void AudioHeap_CalcTwoPoleFilter(f32 p, f32 q, u16 *out) {
@@ -673,7 +720,10 @@ void AudioHeap_CalcTwoPoleFilter(f32 p, f32 q, u16 *out) {
     }
 }
 
-// Same code as Majora's Mask AudioHeap_ClearFilter.
+// clang-format off
+/* Zeroes an 8-tap (16-byte) s16 FIR filter buffer in two 4-tap stores.
+ * Unused in the US ROM. Matches Majora's Mask AudioHeap_ClearFilter.
+ * Kept on one line because IDO's scheduler swaps li a0,8 / move v0,zero when split across lines. */
 void AudioHeap_ClearFilter(s16 *filter) {
     s32 i;
 
@@ -682,6 +732,8 @@ void AudioHeap_ClearFilter(s16 *filter) {
     }
 }
 
+/* Copies an 8-tap s16 low-pass FIR kernel (index 0 is identity) from sLowPassFilterData.
+ * Matches Majora's Mask AudioHeap_LoadLowPassFilter. */
 // Same code as Majora's Mask AudioHeap_LoadLowPassFilter. PORT: sLowPassFilterData is lifted as the ROM's bytes
 // (big-endian s16 coefficients).
 void AudioHeap_LoadLowPassFilter(s16 *filter, s32 cutoff) {
@@ -693,6 +745,8 @@ void AudioHeap_LoadLowPassFilter(s16 *filter, s32 cutoff) {
 }
 
 // Same code as Majora's Mask AudioHeap_LoadHighPassFilter (sHighPassFilterData, big-endian like sLowPassFilterData).
+/* Copies an 8-tap s16 high-pass FIR kernel (1-indexed) from sHighPassFilterData.
+ * Matches Majora's Mask AudioHeap_LoadHighPassFilter. */
 void AudioHeap_LoadHighPassFilter(s16 *filter, s32 cutoff) {
     s32 i;
 
@@ -701,46 +755,52 @@ void AudioHeap_LoadHighPassFilter(s16 *filter, s32 cutoff) {
     }
 }
 
+// Same code as Majora's Mask AudioHeap_LoadFilter (src/audio/lib/heap.c).
+// sBandStopFilterData holds band-stop and sBandPassFilterData band-pass filter coefficients.
+/* Loads an 8-tap FIR filter kernel (identity, low-pass, high-pass, band-stop, or band-pass).
+ * Leaves filter untouched when both cutoffs are equal and nonzero. Matches MM AudioHeap_LoadFilter. */
 // Same code as Majora's Mask AudioHeap_LoadFilter. sBandStopFilterData holds band-stop and sBandPassFilterData band-pass filter
 // coefficients. The filter is left unset when both cutoffs are equal and nonzero.
-void AudioHeap_LoadFilter(s16 *filter, s32 lowPassCutoff, s32 highPassCutoff) {
+void AudioHeap_LoadFilter(s16 *filter, s32 low_pass_cutoff, s32 high_pass_cutoff) {
     s32 i;
     s32 j;
     s32 k;
     s32 cut_off;
 
-    if ((lowPassCutoff == 0) && (highPassCutoff == 0)) {
+    if ((low_pass_cutoff == 0) && (high_pass_cutoff == 0)) {
         // Identity filter.
         AudioHeap_LoadLowPassFilter(filter, 0);
-    } else if (highPassCutoff == 0) {
-        AudioHeap_LoadLowPassFilter(filter, lowPassCutoff);
-    } else if (lowPassCutoff == 0) {
-        AudioHeap_LoadHighPassFilter(filter, highPassCutoff);
+    } else if (high_pass_cutoff == 0) {
+        AudioHeap_LoadLowPassFilter(filter, low_pass_cutoff);
+    } else if (low_pass_cutoff == 0) {
+        AudioHeap_LoadHighPassFilter(filter, high_pass_cutoff);
     } else {
         k = 0;
         j = 14;
 
-        cut_off = lowPassCutoff;
-        if (lowPassCutoff < highPassCutoff) {
+        cut_off = low_pass_cutoff;
+        if (low_pass_cutoff < high_pass_cutoff) {
             for (i = 1; i < cut_off; i++) {
                 k += j;
                 j--;
             }
 
-            k += highPassCutoff - lowPassCutoff - 1;
+            k += high_pass_cutoff - low_pass_cutoff - 1;
             for (i = 0; i < 8; i++) {
                 // Reads coefficients at k + i rather than 8 * k + i.
+                //!bug: reads sBandStopFilterData[k + i] instead of sBandStopFilterData[8 * k + i].
                 filter[i] = sBandStopFilterData[k + i];
             }
-        } else if (highPassCutoff < lowPassCutoff) {
-            cut_off = highPassCutoff;
+        } else if (high_pass_cutoff < low_pass_cutoff) {
+            cut_off = high_pass_cutoff;
             for (i = 1; i < cut_off; i++) {
                 k += j;
                 j--;
             }
 
-            k += lowPassCutoff - highPassCutoff - 1;
+            k += low_pass_cutoff - high_pass_cutoff - 1;
             for (i = 0; i < 8; i++) {
+                //!bug: reads sBandPassFilterData[k + i] instead of sBandPassFilterData[8 * k + i].
                 filter[i] = sBandPassFilterData[k + i];
             }
         }
@@ -748,10 +808,12 @@ void AudioHeap_LoadFilter(s16 *filter, s32 lowPassCutoff, s32 highPassCutoff) {
 }
 
 // Same code as Majora's Mask AudioHeap_UpdateReverb (empty).
+/* Empty per-reverb update stub matching Majora's Mask AudioHeap_UpdateReverb. */
 void AudioHeap_UpdateReverb(SynthesisReverb *reverb) {
 }
 
-// Same code as Majora's Mask AudioHeap_UpdateReverbs.
+/* Calls AudioHeap_UpdateReverb on each active SynthesisReverb (twice per frame when specUnk4 == 2).
+ * Matches Majora's Mask AudioHeap_UpdateReverbs. */
 void AudioHeap_UpdateReverbs(void) {
     s32 count;
     s32 i;
@@ -771,6 +833,8 @@ void AudioHeap_UpdateReverbs(void) {
 }
 
 // Same code as Majora's Mask AudioHeap_ClearAiBuffers (0x540 samples per buffer).
+/* Zeroes all 1344 s16 samples of the current AI output buffer and resets its length to minAiBufferLength.
+ * Matches Majora's Mask AudioHeap_ClearAiBuffers. */
 void AudioHeap_ClearAiBuffers(void) {
     s32 curAiBufferIndex = gAudioContext.curAiBufferIndex;
     s32 i;
@@ -782,6 +846,16 @@ void AudioHeap_ClearAiBuffers(void) {
     }
 }
 
+// Close to Majora's Mask AudioHeap_ResetStep (src/audio/lib/heap.c); GS keeps
+// sequence player pointers at D_8011BE90 + 0x604C instead of an inline array.
+// Offsets from D_8011BE90: 0x2BDC specUnk4, 0x2BE4 numSamplesPerFrameMax,
+// 0x2BF0 sequence player count, 0x2BF8 updatesPerFrameInv, 0x2C28 note count,
+// 0x2CF8 AI buffer pointers, 0x2D04 samples per AI buffer, 0x3454 reset status
+// (volatile, as in Majora's Mask AudioContext), 0x3458 fade-out frames left,
+// 0x3468 note array.
+/* Advances the 5-stage audio engine reset state machine (resetStatus 5 -> 0): disables sequence players,
+ * releases active notes, waits out fade-out frames, clears AI buffers, discards caches, and calls
+ * AudioHeap_ResetLoad. Returns TRUE while resetStatus >= 3 (still synthesizing fade-out). */
 // Close to Majora's Mask AudioHeap_ResetStep; Stadium 2 reaches the sequence players through seqPlayerPtrs.
 s32 AudioHeap_ResetStep(void) {
     s32 i;
@@ -861,6 +935,9 @@ s32 AudioHeap_ResetStep(void) {
     return TRUE;
 }
 
+/* Reconfigures the audio engine for gAudioSpecs[gAudioContext.specId]: sets AI sample rate, frame
+ * timing, heap pool splits, note and ABI command buffers, ADSR decay table, reverbs, and sequence
+ * players, then writes back the entire data cache. Matches Majora's Mask AudioHeap_ResetLoad. */
 // Same code as Majora's Mask AudioHeap_Init.
 // PORT: the notes, channels and sample states are host-sized (sizeof); the N64 allocates 0x100, 0x100 and 0x20 bytes.
 // The pools hold the same byte counts as on the N64 plus the room the host's wider structures take (see
@@ -1017,7 +1094,8 @@ void AudioHeap_ResetLoad(void) {
     osSetIntMask(int_mask);
 }
 
-// Same code as Majora's Mask AudioHeap_SearchPermanentCache.
+/* Linearly searches gAudioContext.permanentEntries for (table_type, id), returning its address or 0.
+ * Matches Majora's Mask AudioHeap_SearchPermanentCache. */
 void *AudioHeap_SearchPermanentCache(s32 tableType, s32 id) {
     s32 i;
 
@@ -1030,7 +1108,8 @@ void *AudioHeap_SearchPermanentCache(s32 tableType, s32 id) {
     return NULL;
 }
 
-// Same code as Majora's Mask AudioHeap_AllocPermanent.
+/* Allocates size bytes from permanentPool (0x8011EF80) and records metadata in permanentEntries.
+ * Matches Majora's Mask AudioHeap_AllocPermanent. */
 void *AudioHeap_AllocPermanent(s32 tableType, s32 id, s32 size) {
     void *addr;
     s32 index = gAudioContext.permanentPool.count;
@@ -1047,6 +1126,8 @@ void *AudioHeap_AllocPermanent(s32 tableType, s32 id, s32 size) {
 }
 
 // Same code as Majora's Mask AudioHeap_AllocSampleCache.
+/* Allocates a temporary (cache == 0) or persistent (cache != 0) sample-cache entry and fills its
+ * bank ID, original sample address, and original medium. Matches MM AudioHeap_AllocSampleCache. */
 void *AudioHeap_AllocSampleCache(s32 size, s32 sampleBankId, void *sampleAddr, s8 medium, s32 cache) {
     SampleCacheEntry *entry;
 
@@ -1064,6 +1145,11 @@ void *AudioHeap_AllocSampleCache(s32 size, s32 sampleBankId, void *sampleAddr, s
     return NULL;
 }
 
+// Same code as Majora's Mask AudioHeap_InitSampleCaches (src/audio/lib/heap.c).
+// Persistent sample cache: pool D_8011F110 (size at +0x3288), entry count at +0x32A4.
+// Temporary sample cache: pool D_8011F138 (size at +0x32B0), entry count at +0x32CC.
+/* Allocates and initializes the persistent and temporary sample caches from miscPool.
+ * All 9 retail AudioSpec presets pass 0 for both sizes. Matches MM AudioHeap_InitSampleCaches. */
 // Same code as Majora's Mask AudioHeap_InitSampleCaches.
 void AudioHeap_InitSampleCaches(s32 persistent_size, s32 temporary_size) {
     void *addr;
@@ -1086,6 +1172,10 @@ void AudioHeap_InitSampleCaches(s32 persistent_size, s32 temporary_size) {
     gAudioContext.temporarySampleCache.numEntries = 0;
 }
 
+// Close to Majora's Mask AudioHeap_AllocTemporarySampleCacheEntry (src/audio/lib/heap.c);
+// GS's temporary sample cache (D_8011F138) holds one entry instead of 128.
+/* Allocates an entry in the 1-slot temporary sample cache, wrapping the pool and evicting overlapping
+ * preload requests and cache entries as needed. Matches MM AudioHeap_AllocTemporarySampleCacheEntry. */
 // Close to Majora's Mask AudioHeap_AllocTemporarySampleCacheEntry; Stadium 2's temporary sample cache holds one
 // entry instead of 128.
 SampleCacheEntry *AudioHeap_AllocTemporarySampleCacheEntry(s32 size) {
@@ -1185,17 +1275,20 @@ SampleCacheEntry *AudioHeap_AllocTemporarySampleCacheEntry(s32 size) {
     return entry;
 }
 
-// Same code as Majora's Mask AudioHeap_UnapplySampleCacheForFont.
-void AudioHeap_UnapplySampleCacheForFont(SampleCacheEntry *entry, s32 fontId) {
+// Instruments: range low/high at +1/+2, sample pointers at +8 (low), +0x10 (normal),
+// +0x18 (high). Drums keep their sample at +4, sound effects at +0.
+/* Reverts every instrument, drum, and sound effect sample in font_id that points at entry.
+ * Matches Majora's Mask AudioHeap_UnapplySampleCacheForFont. */
+void AudioHeap_UnapplySampleCacheForFont(SampleCacheEntry *entry, s32 font_id) {
     Drum *drum;
     Instrument *inst;
-    SoundEffect *soundEffect;
-    s32 instId;
-    s32 drumId;
-    s32 sfxId;
+    SoundEffect *sound_effect;
+    s32 inst_id;
+    s32 drum_id;
+    s32 sfx_id;
 
-    for (instId = 0; instId < gAudioContext.soundFontList[fontId].numInstruments; instId++) {
-        inst = AudioPlayback_GetInstrumentInner(fontId, instId);
+    for (inst_id = 0; inst_id < gAudioContext.soundFontList[font_id].numInstruments; inst_id++) {
+        inst = AudioPlayback_GetInstrumentInner(font_id, inst_id);
         if (inst != NULL) {
             if (inst->normalRangeLo != 0) {
                 AudioHeap_UnapplySampleCache(entry, inst->lowPitchTunedSample.sample);
@@ -1207,46 +1300,50 @@ void AudioHeap_UnapplySampleCacheForFont(SampleCacheEntry *entry, s32 fontId) {
         }
     }
 
-    for (drumId = 0; drumId < gAudioContext.soundFontList[fontId].numDrums; drumId++) {
-        drum = AudioPlayback_GetDrum(fontId, drumId);
+    for (drum_id = 0; drum_id < gAudioContext.soundFontList[font_id].numDrums; drum_id++) {
+        drum = AudioPlayback_GetDrum(font_id, drum_id);
         if (drum != NULL) {
             AudioHeap_UnapplySampleCache(entry, drum->tunedSample.sample);
         }
     }
 
-    for (sfxId = 0; sfxId < gAudioContext.soundFontList[fontId].numSfx; sfxId++) {
-        soundEffect = AudioPlayback_GetSoundEffect(fontId, sfxId);
-        if (soundEffect != NULL) {
-            AudioHeap_UnapplySampleCache(entry, soundEffect->tunedSample.sample);
+    for (sfx_id = 0; sfx_id < gAudioContext.soundFontList[font_id].numSfx; sfx_id++) {
+        sound_effect = AudioPlayback_GetSoundEffect(font_id, sfx_id);
+        if (sound_effect != NULL) {
+            AudioHeap_UnapplySampleCache(entry, sound_effect->tunedSample.sample);
         }
     }
 }
 
+// entry + 2 holds the sample bank id; the font table pointer is at D_8011BE90 + 0x2BC4.
+/* Scans all loaded fonts matching entry's sample bank ID and reverts cached sample pointers.
+ * Matches Majora's Mask AudioHeap_DiscardSampleCacheEntry. */
 // Same code as Majora's Mask AudioHeap_DiscardSampleCacheEntry (sample bank 0 and 0xFE match every font).
 void AudioHeap_DiscardSampleCacheEntry(SampleCacheEntry *entry) {
-    s32 numFonts;
+    s32 num_fonts;
     s32 sampleBankId1;
     s32 sampleBankId2;
-    s32 fontId;
+    s32 font_id;
 
-    numFonts = gAudioContext.soundFontTable->numEntries;
-    for (fontId = 0; fontId < numFonts; fontId++) {
-        sampleBankId1 = gAudioContext.soundFontList[fontId].sampleBankId1;
-        sampleBankId2 = gAudioContext.soundFontList[fontId].sampleBankId2;
+    num_fonts = gAudioContext.soundFontTable->numEntries;
+    for (font_id = 0; font_id < num_fonts; font_id++) {
+        sampleBankId1 = gAudioContext.soundFontList[font_id].sampleBankId1;
+        sampleBankId2 = gAudioContext.soundFontList[font_id].sampleBankId2;
         if (((sampleBankId1 != 0xFF) && (entry->sampleBankId == sampleBankId1)) ||
             ((sampleBankId2 != 0xFF) && (entry->sampleBankId == sampleBankId2)) || (entry->sampleBankId == 0) ||
             (entry->sampleBankId == 0xFE)) {
-            if (AudioHeap_SearchCaches(1, 2, fontId) == NULL) {
+            if (AudioHeap_SearchCaches(1, 2, font_id) == NULL) {
                 continue;
             }
-            if (AudioLoad_IsFontLoadComplete(fontId)) {
-                AudioHeap_UnapplySampleCacheForFont(entry, fontId);
+            if (AudioLoad_IsFontLoadComplete(font_id)) {
+                AudioHeap_UnapplySampleCacheForFont(entry, font_id);
             }
         }
     }
 }
 
-// Same code as Majora's Mask AudioHeap_UnapplySampleCache.
+/* Restores a single sample's sampleAddr and medium bits if it matches entry->allocatedAddr.
+ * Matches Majora's Mask AudioHeap_UnapplySampleCache. */
 void AudioHeap_UnapplySampleCache(SampleCacheEntry *entry, Sample *sample) {
     if (sample != NULL) {
         if (sample->sampleAddr == entry->allocatedAddr) {
@@ -1257,6 +1354,8 @@ void AudioHeap_UnapplySampleCache(SampleCacheEntry *entry, Sample *sample) {
 }
 
 // Same code as Majora's Mask AudioHeap_AllocPersistentSampleCacheEntry (one entry).
+/* Allocates an entry in the 1-slot persistent sample cache (D_8011F110).
+ * Matches Majora's Mask AudioHeap_AllocPersistentSampleCacheEntry. */
 SampleCacheEntry *AudioHeap_AllocPersistentSampleCacheEntry(s32 size) {
     AudioSampleCache *cache = &gAudioContext.persistentSampleCache;
     SampleCacheEntry *entry;
@@ -1266,7 +1365,7 @@ SampleCacheEntry *AudioHeap_AllocPersistentSampleCacheEntry(s32 size) {
     if (addr == NULL) {
         return NULL;
     }
-    if (cache->numEntries == 1) {
+    if (cache->numEntries == 1) { //!bug: pool allocation above is not rolled back when the single entry slot is full.
         return NULL;
     }
     entry = &cache->entries[cache->numEntries];
@@ -1277,7 +1376,8 @@ SampleCacheEntry *AudioHeap_AllocPersistentSampleCacheEntry(s32 size) {
     return entry;
 }
 
-// Same code as Majora's Mask AudioHeap_DiscardSampleCacheForFont.
+/* Calls AudioHeap_UnapplySampleCacheForFont when entry's bank ID matches either font bank or 0.
+ * Matches Majora's Mask AudioHeap_DiscardSampleCacheForFont. */
 void AudioHeap_DiscardSampleCacheForFont(SampleCacheEntry *entry, s32 sampleBankId1, s32 sampleBankId2, s32 fontId) {
     if ((entry->sampleBankId == sampleBankId1) || (entry->sampleBankId == sampleBankId2) ||
         (entry->sampleBankId == 0)) {
@@ -1285,30 +1385,33 @@ void AudioHeap_DiscardSampleCacheForFont(SampleCacheEntry *entry, s32 sampleBank
     }
 }
 
-// Same code as Majora's Mask AudioHeap_DiscardSampleCaches.
+// Sample cache entries are 0x14 bytes: persistent entries start at +0x3290
+// (count at +0x32A4), temporary entries at +0x32B8 (count at +0x32CC).
+/* Reverts all persistent and temporary sample-cache entries across every permanently loaded font.
+ * Called during AudioHeap_ResetStep stage 2. Matches Majora's Mask AudioHeap_DiscardSampleCaches. */
 void AudioHeap_DiscardSampleCaches(void) {
-    s32 numFonts;
+    s32 num_fonts;
     s32 sampleBankId1;
     s32 sampleBankId2;
-    s32 fontId;
+    s32 font_id;
     s32 j;
 
-    numFonts = gAudioContext.soundFontTable->numEntries;
-    for (fontId = 0; fontId < numFonts; fontId++) {
-        sampleBankId1 = gAudioContext.soundFontList[fontId].sampleBankId1;
-        sampleBankId2 = gAudioContext.soundFontList[fontId].sampleBankId2;
+    num_fonts = gAudioContext.soundFontTable->numEntries;
+    for (font_id = 0; font_id < num_fonts; font_id++) {
+        sampleBankId1 = gAudioContext.soundFontList[font_id].sampleBankId1;
+        sampleBankId2 = gAudioContext.soundFontList[font_id].sampleBankId2;
         if ((sampleBankId1 == 0xFF) && (sampleBankId2 == 0xFF)) {
             continue;
         }
-        if ((AudioHeap_SearchCaches(1, 3, fontId) == NULL) || !AudioLoad_IsFontLoadComplete(fontId)) {
+        if ((AudioHeap_SearchCaches(1, 3, font_id) == NULL) || !AudioLoad_IsFontLoadComplete(font_id)) {
             continue;
         }
 
         for (j = 0; j < gAudioContext.persistentSampleCache.numEntries; j++) {
-            AudioHeap_DiscardSampleCacheForFont(&gAudioContext.persistentSampleCache.entries[j], sampleBankId1, sampleBankId2, fontId);
+            AudioHeap_DiscardSampleCacheForFont(&gAudioContext.persistentSampleCache.entries[j], sampleBankId1, sampleBankId2, font_id);
         }
         for (j = 0; j < gAudioContext.temporarySampleCache.numEntries; j++) {
-            AudioHeap_DiscardSampleCacheForFont(&gAudioContext.temporarySampleCache.entries[j], sampleBankId1, sampleBankId2, fontId);
+            AudioHeap_DiscardSampleCacheForFont(&gAudioContext.temporarySampleCache.entries[j], sampleBankId1, sampleBankId2, font_id);
         }
     }
 }
@@ -1322,15 +1425,20 @@ typedef struct AudioStorageChange {
     u8 newMedium;
 } AudioStorageChange;
 
+// Same code as Majora's Mask AudioHeap_ChangeStorage (src/audio/lib/heap.c).
+// sSampleBankCacheApply selects the direction (set by AudioHeap_UnapplySampleBankCache and
+// AudioHeap_ApplySampleBankCache).
+/* Relocates a sample's sampleAddr and medium field between ROM and RAM according to
+ * sSampleBankCacheApply (0 = revert to original medium, 1 = point into RAM cache). */
 // Same code as Majora's Mask AudioHeap_ChangeStorage. sSampleBankCacheApply selects the direction.
 void AudioHeap_ChangeStorage(AudioStorageChange *change, Sample *sample) {
     if ((sample != NULL) && ((sample->medium == change->newMedium) || (sSampleBankCacheApply != 1)) &&
         ((sample->medium == 0) || (sSampleBankCacheApply != 0))) {
-        uintptr_t startAddr = change->oldAddr;
-        uintptr_t endAddr = change->oldAddr + change->size;
+        uintptr_t start_addr = change->oldAddr;
+        uintptr_t end_addr = change->oldAddr + change->size;
 
-        if (((uintptr_t)sample->sampleAddr >= startAddr) && ((uintptr_t)sample->sampleAddr < endAddr)) {
-            sample->sampleAddr = (u8 *)((uintptr_t)sample->sampleAddr - startAddr + change->newAddr);
+        if (((uintptr_t)sample->sampleAddr >= start_addr) && ((uintptr_t)sample->sampleAddr < end_addr)) {
+            sample->sampleAddr = (u8 *)((uintptr_t)sample->sampleAddr - start_addr + change->newAddr);
             if (sSampleBankCacheApply == 0) {
                 sample->medium = change->newMedium;
             } else {
@@ -1346,38 +1454,44 @@ void AudioHeap_UnapplySampleBankCache(s32 sampleBankId) {
     AudioHeap_ApplySampleBankCacheInternal(0, sampleBankId);
 }
 
-// Same code as Majora's Mask AudioHeap_ApplySampleBankCache.
+/* Redirects all loaded fonts referencing sample_bank_id to use its cached RAM copy.
+ * Matches Majora's Mask AudioHeap_ApplySampleBankCache. */
 void AudioHeap_ApplySampleBankCache(s32 sampleBankId) {
     sSampleBankCacheApply = 1;
     AudioHeap_ApplySampleBankCacheInternal(1, sampleBankId);
 }
 
+// The sample bank table pointer is at D_8011BE90 + 0x2BC8. For every loaded font that
+// uses the bank, moves its sample addresses between the bank's ROM range and the
+// cached copy (direction chosen by apply).
+/* Walks every loaded font using sample_bank_id and shifts its sample pointers between ROM and cache.
+ * Matches Majora's Mask AudioHeap_ApplySampleBankCacheInternal. */
 // Same code as Majora's Mask AudioHeap_ApplySampleBankCacheInternal: for every loaded font that uses the bank, moves
 // its sample addresses between the bank's ROM range and the cached copy (direction chosen by apply).
-void AudioHeap_ApplySampleBankCacheInternal(s32 apply, s32 sampleBankId) {
+void AudioHeap_ApplySampleBankCacheInternal(s32 apply, s32 sample_bank_id) {
     AudioTable *sampleBankTable;
     AudioTableEntry *entry;
-    s32 numFonts;
-    s32 instId;
-    s32 drumId;
-    s32 sfxId;
+    s32 num_fonts;
+    s32 inst_id;
+    s32 drum_id;
+    s32 sfx_id;
     AudioStorageChange change;
     s32 sampleBankId1;
     s32 sampleBankId2;
-    s32 fontId;
+    s32 font_id;
     Drum *drum;
     Instrument *inst;
-    SoundEffect *soundEffect;
+    SoundEffect *sound_effect;
     uintptr_t oldAddr;
 
     sampleBankTable = gAudioContext.sampleBankTable;
-    numFonts = gAudioContext.soundFontTable->numEntries;
-    change.oldAddr = (uintptr_t)AudioHeap_SearchCaches(2, 2, sampleBankId);
+    num_fonts = gAudioContext.soundFontTable->numEntries;
+    change.oldAddr = (uintptr_t)AudioHeap_SearchCaches(2, 2, sample_bank_id);
     if (change.oldAddr == 0) {
         return;
     }
 
-    entry = &sampleBankTable->entries[sampleBankId];
+    entry = &sampleBankTable->entries[sample_bank_id];
     change.size = entry->size;
     change.newMedium = entry->medium;
     change.newAddr = entry->romAddr;
@@ -1388,20 +1502,20 @@ void AudioHeap_ApplySampleBankCacheInternal(s32 apply, s32 sampleBankId) {
         change.oldAddr = oldAddr;
     }
 
-    for (fontId = 0; fontId < numFonts; fontId++) {
-        sampleBankId1 = gAudioContext.soundFontList[fontId].sampleBankId1;
-        sampleBankId2 = gAudioContext.soundFontList[fontId].sampleBankId2;
+    for (font_id = 0; font_id < num_fonts; font_id++) {
+        sampleBankId1 = gAudioContext.soundFontList[font_id].sampleBankId1;
+        sampleBankId2 = gAudioContext.soundFontList[font_id].sampleBankId2;
         if ((sampleBankId1 != 0xFF) || (sampleBankId2 != 0xFF)) {
-            if (!AudioLoad_IsFontLoadComplete(fontId) || (AudioHeap_SearchCaches(1, 2, fontId) == NULL)) {
+            if (!AudioLoad_IsFontLoadComplete(font_id) || (AudioHeap_SearchCaches(1, 2, font_id) == NULL)) {
                 continue;
             }
 
-            if ((sampleBankId1 != sampleBankId) && (sampleBankId2 != sampleBankId)) {
+            if ((sampleBankId1 != sample_bank_id) && (sampleBankId2 != sample_bank_id)) {
                 continue;
             }
 
-            for (instId = 0; instId < gAudioContext.soundFontList[fontId].numInstruments; instId++) {
-                inst = AudioPlayback_GetInstrumentInner(fontId, instId);
+            for (inst_id = 0; inst_id < gAudioContext.soundFontList[font_id].numInstruments; inst_id++) {
+                inst = AudioPlayback_GetInstrumentInner(font_id, inst_id);
                 if (inst != NULL) {
                     if (inst->normalRangeLo != 0) {
                         AudioHeap_ChangeStorage(&change, inst->lowPitchTunedSample.sample);
@@ -1413,24 +1527,28 @@ void AudioHeap_ApplySampleBankCacheInternal(s32 apply, s32 sampleBankId) {
                 }
             }
 
-            for (drumId = 0; drumId < gAudioContext.soundFontList[fontId].numDrums; drumId++) {
-                drum = AudioPlayback_GetDrum(fontId, drumId);
+            for (drum_id = 0; drum_id < gAudioContext.soundFontList[font_id].numDrums; drum_id++) {
+                drum = AudioPlayback_GetDrum(font_id, drum_id);
                 if (drum != NULL) {
                     AudioHeap_ChangeStorage(&change, drum->tunedSample.sample);
                 }
             }
 
-            for (sfxId = 0; sfxId < gAudioContext.soundFontList[fontId].numSfx; sfxId++) {
-                soundEffect = AudioPlayback_GetSoundEffect(fontId, sfxId);
-                if (soundEffect != NULL) {
-                    AudioHeap_ChangeStorage(&change, soundEffect->tunedSample.sample);
+            for (sfx_id = 0; sfx_id < gAudioContext.soundFontList[font_id].numSfx; sfx_id++) {
+                sound_effect = AudioPlayback_GetSoundEffect(font_id, sfx_id);
+                if (sound_effect != NULL) {
+                    AudioHeap_ChangeStorage(&change, sound_effect->tunedSample.sample);
                 }
             }
         }
     }
 }
 
-// Same code as Majora's Mask AudioHeap_DiscardSampleBanks.
+// The sample-bank cache is at D_8011BE90 + 0x2FE0 (D_8011EE70): persistent entry
+// count at +0 with 12-byte entries (s16 id at +0x1E); the temporary cache at +0xD4
+// has entry ids at +0x1E and +0x2A.
+/* Unapplies all temporary and persistent cached sample banks during AudioHeap_ResetStep stage 2.
+ * Matches Majora's Mask AudioHeap_DiscardSampleBanks. */
 void AudioHeap_DiscardSampleBanks(void) {
     AudioCache *cache = &gAudioContext.sampleBankCache;
     AudioPersistentCache *persistent = &cache->persistent;
@@ -1450,6 +1568,14 @@ void AudioHeap_DiscardSampleBanks(void) {
     }
 }
 
+// Close to Majora's Mask AudioHeap_SetReverbData (src/audio/lib/heap.c); GS
+// clamps and divides the delay in reverb->delayNumSamples itself and resets the
+// buffer positions only when they lie past the new delay. Data types: 0 settings
+// record, 1 delay, 2 decay ratio, 3 sub volume, 4 volume, 5 leak right to left,
+// 6 leak left to right, 7/8 left/right low-pass filter cutoff, 9 resample
+// effect extra samples.
+/* Updates a single SynthesisReverb parameter (0=settings, 1=delay, 2=decay, 3=subVol, 4=vol,
+ * 5=leakRtl, 6=leakLtr, 7=leftLPF, 8=rightLPF, 9=resampleExtra). Matches MM AudioHeap_SetReverbData. */
 // Close to Majora's Mask AudioHeap_SetReverbData; Stadium 2 clamps and divides the delay in reverb->delayNumSamples
 // itself and resets the buffer positions only when they lie past the new delay. Data types: 0 settings record (a
 // pointer, hence intptr_t), 1 delay, 2 decay ratio, 3 sub volume, 4 volume, 5 leak right to left, 6 leak left to right,
@@ -1571,6 +1697,10 @@ void AudioHeap_SetReverbData(s32 reverbIndex, u32 dataType, intptr_t data, s32 i
     }
 }
 
+// Same code as Majora's Mask AudioHeap_InitReverb (src/audio/lib/heap.c).
+// D_8011EBF0 is the misc allocation pool (D_8011BE90 + 0x2D60).
+/* Initializes or reconfigures gAudioContext.synthesisReverbs[reverb_index] from settings,
+ * allocating stereo delay buffers and low-pass filters on first init. Matches MM AudioHeap_InitReverb. */
 // Same code as Majora's Mask AudioHeap_InitReverb.
 void AudioHeap_InitReverb(s32 reverbIndex, ReverbSettings *settings, s32 isFirstInit) {
     SynthesisReverb *reverb = &gAudioContext.synthesisReverbs[reverbIndex];

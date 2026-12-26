@@ -2,6 +2,10 @@
 #include "69650.h"
 
 
+/*
+ * If arg0 is not NULL, zeroes 0x5C bytes at arg0, sets unk_00 to 0 and copies a Copy9Layout from arg1 into unk_04.
+ * Called by FreeBattle_RunRules (same file).
+ */
 void func_80068A50(void *arg0, void *arg1) {
     FreeBattleSetup *setup = arg0; // PORT: typed
 
@@ -12,6 +16,10 @@ void func_80068A50(void *arg0, void *arg1) {
     }
 }
 
+/*
+ * Selects a (id, level) pair from a switch on arg0 (case 0 gives id 0x200; cases 1-3 give id 0x202 with level 1-3).
+ * Default id 0xFFFF and level 4. Called by func_80068B78 (same file) with the unk_44 field of its argument.
+ */
 void func_80068AB0(u32 arg0) {
     u16 id = 0xFFFF;
     s16 level = 4;
@@ -70,6 +78,11 @@ void func_80068AB0(u32 arg0) {
 extern void func_80064CB8(s32);
 extern void func_80064CD0(u32);
 
+/*
+ * Builds a scene configuration from the default block D_8009DF30 and the fields of arg0, calling func_80068AB0 with arg0->unk_44
+ * and then BattleSetup_SetRules or BattleSetup_SetCustomRules.
+ * Called by FreeBattle_RunRules (same file).
+ */
 void func_80068B78(Unk68B78 *arg0) {
     SceneConfig69650 sp38;
     s32 var_a1;
@@ -114,6 +127,8 @@ extern u8 fragment11_ROM_START[];
 extern u8 fragment12_ROM_START[];
 // PORT: main_pool_alloc is declared in main_pool.h
 extern void Fragment_Load(s32, void *, void *);
+/* Runs the Free Battle rules screen (fragment 6) on a 0x5C-byte copy of the
+ * battle setup and returns its result. */
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 s32 FreeBattle_RunRules(void *arg0) {
     s32 var_v1;
@@ -156,6 +171,8 @@ extern s32 func_8006A2F8(u16);
 extern void func_8006A2EC(void);
 extern void Game_SetState(s32);
 
+/* Game state 16: Free Battle. Runs the rules screen, team entry, battle prep,
+ * battle order select and the battle engine in a loop. */
 void Game_State16_FreeBattle(void) {
     s32 state;
     void *sp90;
@@ -253,11 +270,11 @@ void Game_State16_FreeBattle(void) {
             sp88 = func_8006C644();
             if (sp88 != NULL) {
                 for (i = 0; i < 2; i++) {
-                    ((s16 *)(sp88 + 0x900))[i] = sp5C[i];
+                    ((s16 *)(sp88 + US_JP(0x900, 0x8A0)))[i] = sp5C[i];
                 }
                 temp_s0 = Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START, fragment21_ROM_START, 2U, context->unk_2C);
                 for (i = 0; i < 2; i++) {
-                    sp5C[i] = ((s16 *)(sp88 + 0x900))[i];
+                    sp5C[i] = ((s16 *)(sp88 + US_JP(0x900, 0x8A0)))[i];
                 }
                 func_8006A328(2);
                 switch (temp_s0) {

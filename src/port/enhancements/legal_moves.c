@@ -1,7 +1,7 @@
 // The illegal-move check behind a pink trainer name, with two corrections to the game's tables.
 //
 // The battle engine marks a trainer's name pink when any of their Pokémon knows a move it cannot learn (fragment79
-// func_84138658, which asked Pokemon_IsMoveLegal). That check misses two kinds of legal moves:
+// Battle_ScanIllegalPartyMoves, which asked Pokemon_IsMoveLegal). That check misses two kinds of legal moves:
 // - Gen II PCNY event moves. The game's tables (learnsets with the R/B/Y, Yellow, G/S, Crystal and egg-move flags, the
 //   TM/HM bits, Smeargle's Sketch list) predate the Pokémon Center New York distributions (2001-2003), so a Growth
 //   Vaporeon (Growth Eevee) or a Lovely Kiss Snorlax is legal on the cartridge but turns the name pink. A move is

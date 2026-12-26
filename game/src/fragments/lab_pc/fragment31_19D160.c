@@ -132,12 +132,12 @@ void func_8822A2B4(void) {
         x = menu->listWindow->window.targetX + 0x13;
         if (D_882347C4->count == 0) {
             Font_SetLineHeight(0x14);
-            Font_DrawString(D_8800687C, x, 0x90, Text_GetString(0x25, 0x57), 1);
+            Font_DrawString(D_8800687C, x, US_JP(0x90, 0x88), Text_GetString(0x25, 0x57), 1);
         } else {
             func_88002820(x, 0x90, 0, menu->names, D_882347C4->count, 4, &menu->listMask);
         }
     }
-    Font_DrawString(D_8800687C, 0xB2, 0x142, Text_GetString(0x25, 0x56), 1);
+    Font_DrawString(D_8800687C, US_JP(0xB2, 0xAA), 0x142, Text_GetString(0x25, 0x56), 1);
     Font_SetActive(8, 1);
     // Rows 1 and 2 tint the label text; row 0 keeps the color left by the previous screen.
     for (row = 0, y = 0x15A; row < 3U; row++, y += 0x1A) {
@@ -149,11 +149,11 @@ void func_8822A2B4(void) {
             Font_SetEnvColor(D_8823370C[3], D_8823370C[4], D_8823370C[5], 0xFF);
             break;
         }
-        Font_DrawString(D_8800687C, 0xB6, y, Text_GetString(0x25, row + 0x50), 1);
+        Font_DrawString(D_8800687C, US_JP(0xB6, 0xAE), y, Text_GetString(0x25, row + 0x50), 1);
     }
     Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     for (row = 0, y = 0x15A; row != 3; y += 0x1A, row++) {
-        Font_DrawString(D_8800687C, 0x100, y, Text_GetString(0x25, row + 0x53), 1);
+        Font_DrawString(D_8800687C, US_JP(0x100, 0xF8), y, Text_GetString(0x25, row + 0x53), 1);
     }
     func_8821D930((u8 *)&menu->body);
     if (menu->inList != 0) {

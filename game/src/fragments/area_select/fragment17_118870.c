@@ -85,6 +85,7 @@ extern void AreaSelect_StartConfirmBurst(s32, s32, u8 *, u8 *);
 extern void AreaSelect_DrawLandingEffects();
 extern void AreaSelect_InitSuspendPrompt(void *arg0); // PORT: as defined in src/fragments/area_select/fragment17_11B210.c
 extern void AreaSelect_DrawSuspendPrompt();
+/* Initializes the Ditto cursor shadow (idx 0, bank 0xC6:0) and sprite (idx 1, bank 0xC5:0) models and sets up sCursorState (starts at y = -32 waiting to drop if fresh entry, else idle at initial area). */
 s32 AreaSelect_InitCursorModel(void *arg0) {
     F17TransitionRecord *rec = &sCursorState;
     s32 idx = ((S1_unk_D_86002F58_004_000 *)arg0)->unk_000.unk_14;
@@ -106,16 +107,16 @@ s32 AreaSelect_InitCursorModel(void *arg0) {
         rec->unk_14 = 0.75f;
         rec->unk_18 = 0.75f;
         e = &sAreaCursorEntries[rec->unk_08];
-        if ((s32)Port_ReadBE32((u8 *)e + 8) /* PORT: unk_04 is big-endian bytes */ != 0) {
+        if ((s32)Port_ReadBE32(&e->flipCursor) /* PORT: big-endian record */ != 0) {
             rec->unk_06 |= 1;
         } else {
             rec->unk_06 &= ~1;
         }
-        (&sCursorState.unk_1C)[0] = (s16)Port_ReadBE16((u8 *)e + 0xC) /* PORT: unk_04 is big-endian bytes */;
+        (&sCursorState.unk_1C)[0] = (s16)Port_ReadBE16(&e->cursorPos.x) /* PORT: big-endian record */;
         if (rec->unk_00 < 0) {
             (&sCursorState.unk_1C)[1] = -0x20;
         } else {
-            (&sCursorState.unk_1C)[1] = (s16)Port_ReadBE16((u8 *)e + 0xE) /* PORT: unk_04 is big-endian bytes */;
+            (&sCursorState.unk_1C)[1] = (s16)Port_ReadBE16(&e->cursorPos.y) /* PORT: big-endian record */;
         }
         rec->unk_20 = 0;
         rec->unk_22 = 0;
@@ -128,6 +129,7 @@ s32 AreaSelect_InitCursorModel(void *arg0) {
 // Moves the menu selection (sCursorState.unk_08) in direction arg0 and starts the
 // transition when it changes. Writing the record through a local pointer gives retail's
 // per-access `lui` (shared for the +2/+4 pair) instead of a hoisted base register.
+/* Moves selection in direction 0..3 (U/D/L/R) using sAreaCursorEntries neighbors, starts the 5-frame lerp (state 4), and plays SFX 0x34 or 1. Contains an original bug: case 3 (Right) checks the left neighbor's enabled flag instead of the right neighbor's. */
 void AreaSelect_MoveCursorSelection(s32 arg0) {
     s16 prev = sCursorState.unk_08;
     AreaSelectChoiceEntry *cur = &sAreaCursorEntries[sCursorState.unk_08];
@@ -137,26 +139,27 @@ void AreaSelect_MoveCursorSelection(s32 arg0) {
 
     switch (arg0) {
     case 0:
-        n = (s16)Port_ReadBE16((u8 *)cur + 0x14) /* PORT: unk_04 is big-endian bytes */;
+        n = (s16)Port_ReadBE16(&cur->upNeighbor) /* PORT: big-endian record */;
         if (n >= 0 && sAreaCursorEntries[n].enabled != 0) {
             rec->unk_08 = n;
         }
         break;
     case 1:
-        n = (s16)Port_ReadBE16((u8 *)cur + 0x16) /* PORT: unk_04 is big-endian bytes */;
+        n = (s16)Port_ReadBE16(&cur->downNeighbor) /* PORT: big-endian record */;
         if (n >= 0 && sAreaCursorEntries[n].enabled != 0) {
             rec->unk_08 = n;
         }
         break;
     case 2:
-        n = (s16)Port_ReadBE16((u8 *)cur + 0x18) /* PORT: unk_04 is big-endian bytes */;
+        n = (s16)Port_ReadBE16(&cur->leftNeighbor) /* PORT: big-endian record */;
         if (n >= 0 && sAreaCursorEntries[n].enabled != 0) {
             rec->unk_08 = n;
         }
         break;
     case 3:
-        n = (s16)Port_ReadBE16((u8 *)cur + 0x1A) /* PORT: unk_04 is big-endian bytes */;
-        if (n >= 0 && sAreaCursorEntries[(s16)Port_ReadBE16((u8 *)cur + 0x18) /* PORT: unk_04 is big-endian bytes */].enabled != 0) {
+        n = (s16)Port_ReadBE16(&cur->rightNeighbor) /* PORT: big-endian record */;
+        //!bug: checks leftNeighbor instead of rightNeighbor `n`.
+        if (n >= 0 && sAreaCursorEntries[(s16)Port_ReadBE16(&cur->leftNeighbor) /* PORT: big-endian record */].enabled != 0) {
             rec->unk_08 = n;
         }
         break;
@@ -165,13 +168,13 @@ void AreaSelect_MoveCursorSelection(s32 arg0) {
         nw = &sAreaCursorEntries[rec->unk_08];
         rec->transition.state = 4;
         rec->transition.unk_02 = 0;
-        if ((s32)Port_ReadBE32((u8 *)nw + 8) /* PORT: unk_04 is big-endian bytes */ == 0) {
+        if ((s32)Port_ReadBE32(&nw->flipCursor) /* PORT: big-endian record */ == 0) {
             rec->unk_06 &= ~1;
         } else {
             rec->unk_06 |= 1;
         }
         *(unk_func_8220AC64_pair *)&sCursorState.unk_24 = *(unk_func_8220AC64_pair *)&sCursorState.unk_1C;
-        if ((s32)Port_ReadBE32((u8 *)cur + 4) /* PORT: unk_04 is big-endian bytes */ != 0 || (s32)Port_ReadBE32((u8 *)nw + 4) /* PORT: unk_04 is big-endian bytes */ != 0) {
+        if ((s32)Port_ReadBE32(&cur->isGate) /* PORT: big-endian record */ != 0 || (s32)Port_ReadBE32(&nw->isGate) /* PORT: big-endian record */ != 0) {
             Audio_PlayCue(0x34);
         } else {
             Audio_PlayCue(1);
@@ -179,11 +182,13 @@ void AreaSelect_MoveCursorSelection(s32 arg0) {
     }
 }
 
+/* Returns 1.5f - scaleY to compute the volume-preserving squash-and-stretch horizontal scale centered around 0.75f. */
 f32 AreaSelect_CalcComplementScale(f32 arg0) {
     return 1.5f - arg0;
 }
 
 extern void AreaSelect_SpawnLandingEffect(s32, s32);
+/* Cursor state 1: drops the Ditto cursor from y = -32 under gravity (frame^2 * 3.0f) down to the floor, squashing it on impact, spawning the landing ring, and playing SFX 0x36. */
 void AreaSelect_UpdateCursorDropIn(void) {
     s32 pad[5]; // FAKE: places the `done` spill at 0x18 in the 0x38 frame
     AreaSelectTransitionState *transition;
@@ -229,6 +234,7 @@ void AreaSelect_UpdateCursorDropIn(void) {
     }
 }
 
+/* Cursor state 2: holds the squashed landing pose for 2 frames, then springs scaleY back from 0.30 to 0.75 over 5 frames before entering idle (state 3). */
 // PORT: extern s16 sCursorTimer, sCursorBobAngle; (now fields of sCursorState, fragment17.h)
 void AreaSelect_UpdateCursorBounceRecover(void) {
     AreaSelectTransitionState *transition;
@@ -274,6 +280,7 @@ void AreaSelect_UpdateCursorBounceRecover(void) {
 // Idle animation and input for the transition menu: bobs the record's scale
 // (state[6]/unk_14), sways the cursor (unk_1C/1E by unk_20/22) and handles A/B
 // and the D-pad.
+/* Cursor state 3: bobs and sways the Ditto cursor (+-10 px) while reading P1 input. A opens Battle Now! submenu (area 0, SFX 0xA3) or starts confirm wind-up (areas 1..5); B returns -2; D-pad calls MoveCursorSelection. */
 void AreaSelect_UpdateCursorIdle(void) {
     s16 *state;
     f32 r;
@@ -299,10 +306,10 @@ void AreaSelect_UpdateCursorIdle(void) {
         r = 0 - r;
     }
     rec->unk_20 = (r > 0.0f ? 0.5f : -0.5f) + r;
-    rec->unk_1C = (s16)Port_ReadBE16((u8 *)entry + 0xC) /* PORT: BE */ + rec->unk_20;
+    rec->unk_1C = (s16)Port_ReadBE16(&entry->cursorPos.x) /* PORT: BE */ + rec->unk_20;
     r2 = D_80087E50[*(u16 *)&rec->unk_0A[6] >> 4] * 10.0f;
     rec->unk_22 = -(s32)(s16)(s32)((r2 > 0.0f ? 0.5f : -0.5f) + r2);
-    rec->unk_1E = (s16)Port_ReadBE16((u8 *)entry + 0xE) /* PORT: BE */ + rec->unk_22;
+    rec->unk_1E = (s16)Port_ReadBE16(&entry->cursorPos.y) /* PORT: BE */ + rec->unk_22;
     if (*(s16 *)&rec->unk_0A[0] == -1) {
         do { btn = *(u16 *)((u8 *)D_80087200 + 8); } while (0); // FAKE
         if (btn & 0x8000) {
@@ -352,6 +359,7 @@ void AreaSelect_UpdateCursorIdle(void) {
 // sCursorLerpStart/D_822106D6 toward the entry's target over five frames. FAKE forms
 // reproduce retail's load order: D_822106D6 is read through the record base
 // (0x822106B0 + 0x26) so it stays after the unk_1C store.
+/* Cursor state 4: linearly interpolates the Ditto cursor from sCursorLerpStart to the newly selected area's anchor over 5 frames, then returns to state 3. */
 void AreaSelect_UpdateCursorMove(void) {
     s16 *state = (s16 *)&sCursorState;
     s16 *entry;
@@ -382,6 +390,7 @@ void AreaSelect_UpdateCursorMove(void) {
 
 // Moves the transition record's position (unk_1C/1E) from sCursorLerpStart/D6 toward the
 // selected entry's corner over five frames, then snaps it and starts state 6.
+/* Cursor state 5: pulls the Ditto cursor back by (+-16, +16) over 5 frames as an anticipation wind-up before diving into the chosen gate or plate. */
 void AreaSelect_UpdateCursorConfirmWindUp(void) {
     s16 *state = (s16 *)&sCursorState;
     F17TransitionRecord *rec = &sCursorState;
@@ -394,23 +403,23 @@ void AreaSelect_UpdateCursorConfirmWindUp(void) {
     entry = &sAreaCursorEntries[state[4]];
     state[2]++;
     if (((u16 *)state)[3] & 1) {
-        tx = (s16)Port_ReadBE16(&entry->unk_04[8]) /* PORT: BE */ - 16;
+        tx = (s16)Port_ReadBE16(&entry->cursorPos.x) /* PORT: BE */ - 16;
     } else {
-        tx = (s16)Port_ReadBE16(&entry->unk_04[8]) /* PORT: BE */ + 16;
+        tx = (s16)Port_ReadBE16(&entry->cursorPos.x) /* PORT: BE */ + 16;
     }
     if (sCursorState.transition.unk_02 < 5) {
         progress = sCursorState.transition.unk_02 / 5.0f;
         x = state[18] + (tx - state[18]) * progress;
         state[14] = (x > 0.0f ? 0.5f : -0.5f) + x;
-        y = state[19] + ((s16)Port_ReadBE16(&entry->unk_04[10]) /* PORT: BE */ + 16 - state[19]) * progress;
+        y = state[19] + ((s16)Port_ReadBE16(&entry->cursorPos.y) /* PORT: BE */ + 16 - state[19]) * progress;
         state[15] = (y > 0.0f ? 0.5f : -0.5f) + y;
         sCursorState.unk_20 = (s32)((x > 0.0f ? 0.5f : -0.5f) + x) - state[18];
-        sCursorState.unk_22 = (s32)((y > 0.0f ? 0.5f : -0.5f) + y) - (s16)Port_ReadBE16(&entry->unk_04[10]) /* PORT: BE */;
+        sCursorState.unk_22 = (s32)((y > 0.0f ? 0.5f : -0.5f) + y) - (s16)Port_ReadBE16(&entry->cursorPos.y) /* PORT: BE */;
     } else {
         rec->transition.state = 6;
         rec->transition.unk_02 = 0;
         rec->unk_1C = tx;
-        rec->unk_1E = (s16)Port_ReadBE16(&entry->unk_04[10]) /* PORT: BE */ + 16;
+        rec->unk_1E = (s16)Port_ReadBE16(&entry->cursorPos.y) /* PORT: BE */ + 16;
         *(unk_func_8220AC64_pair *)&sCursorState.unk_24 = *(unk_func_8220AC64_pair *)&sCursorState.unk_1C;
     }
 }
@@ -420,6 +429,7 @@ void AreaSelect_UpdateCursorConfirmWindUp(void) {
 // zoom scale (C4/C8) from the remaining distance. The `x < 0` int literal makes
 // IDO load a fresh 0.0f as retail does, and the (s32) round casts give retail's
 // t-register rotation.
+/* Cursor state 6: holds 5 frames, then darts into (x + exitOffset) over 5 frames while shrinking to 10% scale; commits confirmed result and transitions to state 7 (hidden). */
 void AreaSelect_UpdateCursorConfirmEnter(void) {
     s16 *state = (s16 *)&sCursorState;
     F17TransitionRecord *rec = &sCursorState;
@@ -471,11 +481,13 @@ void AreaSelect_UpdateCursorConfirmEnter(void) {
     }
 }
 
+/* Cursor state 7: zeroes scaleX and scaleY to keep the Ditto cursor hidden during the confirm burst, suspend prompt, and exit fade. */
 void AreaSelect_UpdateCursorHidden(void) {
     ((f32 *)&sCursorState)[5] = 0.0f;
     ((f32 *)&sCursorState)[6] = 0.0f;
 }
 
+/* Dispatches the Ditto cursor FSM (sCursorState.state, 0..7) to the corresponding state updater each frame. */
 s32 AreaSelect_StepCursorState(void) {
     switch (sCursorState.transition.state) {
         case 0:
@@ -504,6 +516,7 @@ s32 AreaSelect_StepCursorState(void) {
     }
 }
 
+/* Updates the cursor floor shadow's position (x, swayY + 350) and shrinks its scale proportionally to height above y = 320. */
 s32 AreaSelect_UpdateCursorShadowTransform(void *arg0) {
     s32 pad[4]; // FAKE: reserves the 0x38-byte frame, as in sibling AreaSelect_UpdateCursorSpriteTransform.
     f32 fade;
@@ -528,6 +541,7 @@ s32 AreaSelect_UpdateCursorShadowTransform(void *arg0) {
 // Sets the vectors at arg0 + 0x24 to the screen point (sCursorPosX, sCursorPosY) relative to the
 // 640x480 center at depth -579, and at arg0 + 0x30 to (x, sCursorScaleY, 1), where x is
 // sCursorStateAlias[5], negated when bit 0 of the halfword at sCursorStateAlias + 6 is set.
+/* Updates the main Ditto cursor geo node's screen-relative position (x - 320, 240 - y, -579) and horizontal-flip scale (+-scaleX, scaleY, 1). */
 s32 AreaSelect_UpdateCursorSpriteTransform(void *arg0) {
     s32 pad[4]; // FAKE: reserves the 0x30-byte frame; diff score 58 without it.
     f32 x;
@@ -540,8 +554,10 @@ s32 AreaSelect_UpdateCursorSpriteTransform(void *arg0) {
     Vec3f_SetComponentsDuplicate((f32 *)&((S1_unk_D_86002F58_004_000 *)arg0)->unk_030.x, x, sCursorState.unk_18, 1.0f);
 }
 
+/* Geo callback shared by the shadow (0) and cursor sprite (1). Mode 0 calls InitCursorModel; mode 2 steps the FSM (idx 0) and updates the respective transform. */
 s32 AreaSelect_CursorGeoCb(s32 arg0, void *arg1) { s32 flag = (s32)(intptr_t)((S1_GraphNode *)arg1)->unk_14; /* PORT: typed (the geo command's parameter word) */ switch (arg0) { case 0: AreaSelect_InitCursorModel(arg1); break; case 2: if (flag == 0) { AreaSelect_StepCursorState(); AreaSelect_UpdateCursorShadowTransform(arg1); } else { AreaSelect_UpdateCursorSpriteTransform(arg1); } break; } return 0; }
 
+/* Renders the 8-bit cursor shadow texture as a single centered strip with alpha fading out as the cursor rises above y = 320 (over 200 px). */
 void AreaSelect_DrawCursorShadowSprite(void *texture) { // PORT: a pointer (was s32)
     s32 alpha;
     s32 strip_count;
@@ -613,6 +629,7 @@ void AreaSelect_DrawCursorShadowSprite(void *texture) { // PORT: a pointer (was 
 extern void GeoRender_ApplyMaterialState();
 extern void AreaSelect_DrawCursorShadowSprite(void *);
 extern AreaSelectCursorModelRecord sCursorModels[2];
+/* Geo draw callback (mode 5) for the cursor shadow model; invokes AreaSelect_DrawCursorShadowSprite. */
 s32 AreaSelect_CursorShadowDrawCb(s32 arg0, s32 arg1) {
     if ((arg0 != 0) && (arg0 == 5) && (sCursorModels[0].unk_16C != NULL)) { // PORT: sCursorShadowTexture
         AreaSelect_DrawCursorShadowSprite(sCursorModels[0].unk_16C);
@@ -621,6 +638,7 @@ s32 AreaSelect_CursorShadowDrawCb(s32 arg0, s32 arg1) {
     return 0;
 }
 
+/* Renders the 16-bit pink Ditto cursor texture in 3 horizontal strips (max 24 rows each), darkening its env brightness as y moves higher above y = 320 (over 360 px). */
 void AreaSelect_DrawCursorSprite(void *texture) { // PORT: a pointer (was s32)
     s32 intensity;
     Vtx *vertices;
@@ -686,6 +704,7 @@ void AreaSelect_DrawCursorSprite(void *texture) { // PORT: a pointer (was s32)
 }
 
 extern void AreaSelect_DrawCursorSprite(void *);
+/* Geo draw callback (mode 5) for the main Ditto cursor model; invokes AreaSelect_DrawCursorSprite. */
 s32 AreaSelect_CursorSpriteDrawCb(s32 arg0, s32 arg1) {
     if ((arg0 != 0) && (arg0 == 5) && (sCursorModels[1].unk_16C != NULL)) { // PORT: sCursorSpriteTexture
         AreaSelect_DrawCursorSprite(sCursorModels[1].unk_16C);
@@ -696,6 +715,7 @@ s32 AreaSelect_CursorSpriteDrawCb(s32 arg0, s32 arg1) {
 
 // PORT: C-owned: two records (the lifted symbol is one record long; the second was D_82210848..D_822109B8)
 AreaSelectCursorModelRecord sCursorModels[2];
+/* Enables choices 0..4, sets choice 5 (Mobile Stadium) enabled = arg1, clamps initial selection, and builds both cursor geo models. */
 void AreaSelect_InitCursor(s32 arg0, s32 arg1) {
     s32 index;
     struct S1_MemoryBlock *pool;
@@ -739,8 +759,7 @@ void AreaSelect_InitCursor(s32 arg0, s32 arg1) {
 
 /* mkdraft:AreaSelect_StartCursorDropIn begin */
 
-// Starts the cursor's drop from the top of the screen (state 1) once the menu has faded in, unless AreaSelect_InitCursorModel already
-// put the cursor on a painting (state 3: back from a mode, the cursor waits on that mode's painting).
+/* Starts the cursor drop-in (state 0 -> 1, timer = 0) and returns 1 when transitioning from the waiting state. */
 s32 AreaSelect_StartCursorDropIn(void) {
     AreaSelectTransitionState *state = &sCursorState.transition;
     s32 ret = 0;
@@ -757,6 +776,7 @@ s32 AreaSelect_StartCursorDropIn(void) {
 }
 /* mkdraft:AreaSelect_StartCursorDropIn end */
 
+/* Starts the confirm wind-up/dive (state 3 -> 5) from idle, saves start pos, resets scales to 0.75, clears result to -1, and plays SFX 57. */
 // PORT: extern s16 sCursorLerpStart; (now fields of sCursorState, fragment17.h)
 s32 AreaSelect_StartCursorConfirm(void) {
     AreaSelectTransitionState *state = &sCursorState.transition;
@@ -775,23 +795,28 @@ s32 AreaSelect_StartCursorConfirm(void) {
     return result;
 }
 
+/* Resets sCursorState.result (D_822106BA) to -1 so the player can continue browsing after canceling the Battle Now! submenu. */
 void AreaSelect_ClearCursorResult(void) {
     (*(s16 *)&sCursorState.unk_0A[0]) = -1;
 }
 
+/* Returns sCursorState.result (confirmed area 0..5, -1 if browsing, or -2 if canceled with B). */
 s32 AreaSelect_GetCursorResult(void) {
     return (*(s16 *)&sCursorState.unk_0A[0]);
 }
 
+/* Returns the currently highlighted area index (0..5). */
 s32 AreaSelect_GetSelectedArea(void) {
     return sCursorState.unk_08;
 }
 
+/* Copies the Ditto cursor's current (x, y) screen coordinates into out[0..1]. */
 void AreaSelect_GetCursorPosition(s16 *arg0) {
     arg0[0] = sCursorState.unk_1C;
     arg0[1] = sCursorState.unk_1E;
 }
 
+/* Overrides sAreaCursorEntries[area].cursorPos (x, y) for area < 6. */
 // PORT: the choice records live in fragment17's loaded image in N64 byte order (fragment17.h), and every reader uses
 // Port_ReadBE16 on them: these three copy the cursor point (+0xC/+0xE) and the painting offset (+0x10/+0x12) between
 // the records and host-order Vec2s pairs. Native s16 accesses here sent the cursor to byte-swapped coordinates when it
@@ -801,41 +826,45 @@ void AreaSelect_SetAreaCursorPosition(s32 arg0, void *arg1) {
 
     if (arg0 < 6) {
         entry = &sAreaCursorEntries[arg0];
-        Port_WriteBE16((u8 *)entry + 0xC, ((s16 *)arg1)[0]);
-        Port_WriteBE16((u8 *)entry + 0xE, ((s16 *)arg1)[1]);
+        Port_WriteBE16(&entry->cursorPos.x, ((s16 *)arg1)[0]);
+        Port_WriteBE16(&entry->cursorPos.y, ((s16 *)arg1)[1]);
     }
 }
 
+/* Reads sAreaCursorEntries[area].cursorPos (x, y) for area < 6. */
 void AreaSelect_GetAreaCursorPosition(s32 arg0, void *arg1) {
     AreaSelectChoiceEntry *entry;
 
     if (arg0 < 6) {
         entry = &sAreaCursorEntries[arg0];
-        ((s16 *)arg1)[0] = (s16)Port_ReadBE16((u8 *)entry + 0xC);
-        ((s16 *)arg1)[1] = (s16)Port_ReadBE16((u8 *)entry + 0xE);
+        ((s16 *)arg1)[0] = (s16)Port_ReadBE16(&entry->cursorPos.x);
+        ((s16 *)arg1)[1] = (s16)Port_ReadBE16(&entry->cursorPos.y);
     }
 }
 
+/* Overrides sAreaCursorEntries[area].exitOffset (dx, dy) for area < 6. */
 void AreaSelect_SetAreaCursorOffset(s32 arg0, void *arg1) {
     AreaSelectChoiceEntry *entry;
 
     if (arg0 < 6) {
         entry = &sAreaCursorEntries[arg0];
-        Port_WriteBE16((u8 *)entry + 0x10, ((s16 *)arg1)[0]);
-        Port_WriteBE16((u8 *)entry + 0x12, ((s16 *)arg1)[1]);
+        Port_WriteBE16(&entry->exitOffset.x, ((s16 *)arg1)[0]);
+        Port_WriteBE16(&entry->exitOffset.y, ((s16 *)arg1)[1]);
     }
 }
 
+/* Returns 1 if area (0..5) is one of the 3 Pokemon gates (0..2), else 0 (top-row buttons 3..5). */
 s32 AreaSelect_GetAreaGateFlag(s32 arg0) {
     s32 result = 0;
     if ((arg0 >= 0) && (arg0 < 6)) {
         // PORT: was *(s32 *)(sAreaCursorGateFlags + arg0 * 0x1C): the lifted sAreaCursorGateFlags is one record long, so entries 1-5
         // read past it. Read the record's word from the loaded image instead (big-endian there).
-        result = (s32)Port_ReadBE32((u8 *)&sAreaCursorEntries[arg0] + 4);
+        result = (s32)Port_ReadBE32(&sAreaCursorEntries[arg0].isGate);
     }
     return result;
 }
 
+/* Returns 1 when sCursorState.state == 3 (idle/browsing); used to gate the C-Right Round 2 toggle so it only fires when stationary. */
 s32 AreaSelect_IsCursorIdle(void) {
     return sCursorState.transition.state == 3;
 }

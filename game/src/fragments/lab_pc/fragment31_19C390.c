@@ -37,7 +37,6 @@ extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT
 // PORT: Text_GetString is declared in port_types.h
 
 
-extern s32 func_8005A228(s8);
 extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4CC20.c
 extern void *Text_GetString(s32 arg0, s32 arg1); // PORT: as defined in src/4CC20.c
 extern s16 Envelope_Advance(void *);

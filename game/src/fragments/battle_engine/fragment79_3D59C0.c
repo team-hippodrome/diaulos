@@ -2,7 +2,6 @@
 #include "fragment79.h"
 #include "6E850.h"
 
-
 // Translation unit for the 26-record trail pool (Stadium 1 counterpart:
 // src/fragments/battle_engine/battle_engine_354CD0.c). Its .text starts at 0x84166130 and its
 // .rodata at the 16-byte-aligned 0x8418C8E0; the three zero words that end
@@ -43,6 +42,7 @@ void TrailEffectPool_Init(void) {
     }
 }
 
+/* Spawns one Razor Leaf or Petal Dance projectile in the 26-slot pool above the user with downward drift. */
 void TrailEffectPool_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9,
                    f32 argA, f32 argB, f32 argC, s16 argD) {
     Trail50Effect* var_v1;
@@ -108,6 +108,7 @@ void TrailEffectPool_Start(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32
     }
 }
 
+/* Rotates a ribbon cross-section offset vector using (90 deg, angle, angle) Euler angles for leaf/petal trails. */
 void TrailEffectPool_RotateVertexOffset(f32 arg0, f32 *arg1, f32 arg2) {
     f32 sp30[4][4];
     f32 angle = (arg0 * 360.0) / (f64)TWO_PI_F;
@@ -118,6 +119,7 @@ void TrailEffectPool_RotateVertexOffset(f32 arg0, f32 *arg1, f32 arg2) {
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
 
+/* Advances a leaf/petal trail through swirling hover (phase 0), target-aimed launch, and horizontal acceleration (phase 1). */
 void TrailEffectPool_AdvanceNodes(Trail50Effect *arg0) {
     UNUSED f32 pad[5]; // FAKE: unreferenced local slots the frame reserves.
     s32 i;
@@ -193,6 +195,7 @@ void TrailEffectPool_AdvanceNodes(Trail50Effect *arg0) {
     }
 }
 
+/* Advances end-phase shutdown timing and ticks all 26 active leaf/petal trail records. */
 s32 TrailEffectPool_IsComplete(void) {
     s32 i;
     Trail50Effect *stream;
@@ -230,6 +233,7 @@ s32 TrailEffectPool_IsComplete(void) {
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void func_8007D454(void *, f32, f32, f32);
+
 // Draws the 26 pooled trails with texture sBattleAnimAssetPointers[arg1]: an unk014-scaled marker at each
 // active record's head sample, then a 20-vertex strip from its 10 samples. Same body as Pokemon
 // Stadium 1 Trail50Effect_Draw (src/fragments/battle_engine/battle_engine_354CD0.c there),
@@ -325,4 +329,3 @@ Gfx *TrailEffectPool_Draw(Gfx *arg0, s32 arg1) {
 
     return arg0;
 }
-

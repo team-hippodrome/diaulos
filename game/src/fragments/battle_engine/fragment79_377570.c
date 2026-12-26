@@ -8,32 +8,36 @@
 // is a word whose top byte is its number, followed by argument words. These read the words of the command being run.
 void *Lift_Resolve(u32 addr);     // PORT: src/port/data_lift.c
 void *Lift_ResolveCode(u32 addr); // PORT: src/port/data_lift.c
+
 static u32 Port_ScriptWord(s32 offset) {
     const u8 *p = sBattleAnimScriptCursor + offset;
     return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
 }
 
-// One entry per script command: handler and command length in bytes.
-
+/* Script opcode 0 handler: clears the bytecode cursor sBattleAnimScriptCursor to NULL to end script execution. */
 void BattleAnimScript_CmdEnd(void) {
     sBattleAnimScriptCursor = NULL;
 }
 
+/* Script opcode 1 handler: clears single-anchor mode flag sBattleAnimSingleAnchorMode to 0 and advances the script cursor by 4 bytes. */
 void BattleAnimScript_CmdClearAnchorMode(void) {
     sBattleAnimSingleAnchorMode = 0;
     sBattleAnimScriptCursor += 4;
 }
 
+/* Script opcode 2 handler: no-operation command that advances the script cursor by 4 bytes. */
 void BattleAnimScript_CmdNop(void) {
     sBattleAnimScriptCursor += 4;
 }
 
+/* Script opcode 3 handler: clears the active emitter pointer sBattleAnimScriptEmitter and anchor flag sBattleAnimSingleAnchorMode and serves as branch-block terminator. */
 void BattleAnimScript_CmdEndBlock(void) {
     sBattleAnimScriptEmitter = NULL;
     sBattleAnimSingleAnchorMode = 0;
     sBattleAnimScriptCursor += 4;
 }
 
+/* Script opcode 12 handler: invokes the 2-argument callback pointer embedded at offset 4 with arguments at offsets 8 and 12, advancing cursor by 16. */
 void BattleAnimScript_CmdCallFunc(void) {
     // PORT: the function and its arguments are N64 words of the script (was a call through the script's word)
     ((void (*)(s32, s32))Lift_ResolveCode(Port_ScriptWord(4)))(Port_ScriptWord(8), Port_ScriptWord(0xC));
@@ -63,11 +67,12 @@ void BattleAnimScript_CmdSwitchBranch(void) {
     }
 }
 
+/* Script opcode 10 handler: branch-case marker that advances the script cursor by 4 bytes. */
 void BattleAnimScript_CmdBranchCase(void) {
     sBattleAnimScriptCursor += 4;
 }
 
-
+/* Script opcode 11 handler: skips forward past remaining branch commands until opcode 3 (end block) or opcode 0 (end script). */
 void BattleAnimScript_CmdBreakBranch(void) {
     u8 cmd;
 
@@ -83,14 +88,14 @@ void BattleAnimScript_CmdBreakBranch(void) {
         sBattleAnimScriptCursor += sBattleAnimScriptCmdTable[cmd].size; // PORT: typed (was the word at cmd * 8 + 4)
     }
 }
+
 extern s16 sBattleAnimScriptMoveId;
-extern ScriptCommand sBattleAnimScriptCmdTable[];
-extern u8 *sActiveSnapshotPtr;
-extern s32 BattleActor_GetSideIndex(ActivePokemon *);
 extern s32 Pokemon_IsShinyDvs(s32);
 // PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
-extern BattleEffectSpawn *ParticleEmitter_Create(void); // PORT: game/src/fragments/battle_engine/fragment79_375530.c
+
+/* Script opcode 4 handler: creates a mode-0 particle emitter for 3D model particles from the segmented descriptor at offset 4. */
 void BattleAnimScript_CmdSpawnModel(void) {
+    unk_D_84190170 *ptr;
     BattleEffectEmitter *source;
 
     // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
@@ -109,7 +114,9 @@ void BattleAnimScript_CmdSpawnModel(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 8 handler: creates a mode-1 particle emitter for billboard or mesh particles from the segmented descriptor at offset 4. */
 void BattleAnimScript_CmdSpawnBillboard(void) {
+    unk_D_84190170 *ptr;
     BattleEffectEmitter *source;
 
     // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
@@ -128,7 +135,9 @@ void BattleAnimScript_CmdSpawnBillboard(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 14 handler: creates a mode-7 particle emitter for 2D orthographic particles from the segmented descriptor at offset 4. */
 void BattleAnimScript_CmdSpawnOrtho(void) {
+    unk_D_84190170 *ptr;
     BattleEffectEmitter *source;
 
     // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
@@ -146,6 +155,7 @@ void BattleAnimScript_CmdSpawnOrtho(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 5 handler: creates a single-shot mode-2 emitter to animate the stage backdrop RGBA blend color D_80128C5C. */
 void BattleAnimScript_CmdSpawnBackdropBlend(void) {
     BattleEffectColorCue *source;
 
@@ -164,6 +174,7 @@ void BattleAnimScript_CmdSpawnBackdropBlend(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 6 handler: creates a single-shot mode-4 emitter to spawn and tint the camera-ray 3D overlay model. */
 void BattleAnimScript_CmdSpawnCameraOverlay(void) {
     BattleEffectColorCue *source;
 
@@ -182,6 +193,7 @@ void BattleAnimScript_CmdSpawnCameraOverlay(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 15 handler: creates a single-shot mode-8 emitter to draw and tint the 2D full-screen color quad. */
 void BattleAnimScript_CmdSpawnScreenQuad(void) {
     BattleEffectColorCue *source;
 
@@ -200,6 +212,7 @@ void BattleAnimScript_CmdSpawnScreenQuad(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 7 handler: creates a single-shot mode-5 emitter to animate the active owner Pokemon's fog blend color and material alpha. */
 void BattleAnimScript_CmdSpawnModelTint(void) {
     BattleEffectTint *source;
 
@@ -218,6 +231,7 @@ void BattleAnimScript_CmdSpawnModelTint(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Script opcode 13 handler: creates a single-shot mode-6 emitter to animate the 3-layer stage lighting tints in sBattleStageLightTints. */
 void BattleAnimScript_CmdSpawnStageLightTint(void) {
     BattleEffectLayerCue *source;
 
@@ -236,6 +250,7 @@ void BattleAnimScript_CmdSpawnStageLightTint(void) {
     sBattleAnimScriptCursor += 8;
 }
 
+/* Sets branch selector sBattleAnimScriptBranchIndex to 1 if the active owner Pokemon has shiny DVs, or 0 otherwise. */
 void BattleAnimScript_SelectShinyBranch(void) {
     s32 index;
 
@@ -247,6 +262,7 @@ void BattleAnimScript_SelectShinyBranch(void) {
     }
 }
 
+/* Script opcode 16 handler: sets branch selector sBattleAnimScriptBranchIndex for move/species animation variants (slash/claw species list, Present heal, Thief steal, Snore sleep/hit, or shiny sparkle). */
 void BattleAnimScript_CmdSelectVariant(void) {
     s32 index;
 
@@ -284,16 +300,16 @@ void BattleAnimScript_CmdSelectVariant(void) {
             }
             break;
         case 217:
-            if (sActiveSnapshotPtr[9] & 0x40) { sBattleAnimScriptBranchIndex = 1; } else { sBattleAnimScriptBranchIndex = 0; }
+            if (sActiveSnapshotPtr->animFlags & 0x40) { sBattleAnimScriptBranchIndex = 1; } else { sBattleAnimScriptBranchIndex = 0; }
             break;
         case 168:
-            if (sActiveSnapshotPtr[9] & 0x20) { sBattleAnimScriptBranchIndex = 1; } else { sBattleAnimScriptBranchIndex = 0; }
+            if (sActiveSnapshotPtr->animFlags & 0x20) { sBattleAnimScriptBranchIndex = 1; } else { sBattleAnimScriptBranchIndex = 0; }
             break;
         case 173:
             index = BattleActor_GetSideIndex(sBattleAnimSecondaryOwner);
             if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x10) & 7) == 0) {
                 sBattleAnimScriptBranchIndex = 0;
-            } else if ((sActiveSnapshotPtr[9] & 7) == 1) {
+            } else if ((sActiveSnapshotPtr->animFlags & 7) == 1) {
                 sBattleAnimScriptBranchIndex = 1;
             } else {
                 sBattleAnimScriptBranchIndex = 2;
@@ -310,11 +326,13 @@ void BattleAnimScript_CmdSelectVariant(void) {
     sBattleAnimScriptCursor += 4;
 }
 
+/* Script opcode 17 handler: sets single-anchor mode flag sBattleAnimSingleAnchorMode to 1 and advances the script cursor by 4 bytes. */
 void BattleAnimScript_CmdSetSingleAnchorMode(void) {
     sBattleAnimSingleAnchorMode = 1;
     sBattleAnimScriptCursor += 4;
 }
 
+/* Executes bytecode move animation script sBattleAnimScriptTable[arg0] for move/event ID arg1 until a command sets the script cursor to NULL. */
 void BattleAnimScript_Run(u16 arg0, u16 arg1) {
     u8 *script;
 
@@ -329,6 +347,7 @@ void BattleAnimScript_Run(u16 arg0, u16 arg1) {
         } while (script != NULL);
     }
 }
+
 s32 sBattleAnimScriptBranchIndex = 0;
 s16 sBattleAnimScriptMoveId = 0;
 // Defining the table in this file also makes as1 treat BattleAnimScript_CmdSelectVariant's entry as an

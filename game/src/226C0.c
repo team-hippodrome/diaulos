@@ -9,6 +9,8 @@
 #include "23DA0.h"
 
 
+/* Initializes the audio loader and sets the default volumes of sequence
+ * players 0 and 1. */
 // The decomp calls AudioLoad_Init (AudioLoad_Init) without arguments: this function's a0/a1 pass through, so the
 // sound driver gets (heap, heapSize), (NULL, 0) from Audio_InitializeTaskState.
 void Audio_InitPlayers(void *heap, s32 heapSize) {
@@ -26,6 +28,9 @@ void Audio_InitializeTaskState(void) {
     AudioThread_QueueCmdPtr(0xE40000FF, Audio_RenderNextBuffer); // PORT: pointer data
 }
 
+/* Starts sequence 0 (common sound effects) on sequence player 1 with no fade-in (command 0x82010000), as
+ * Audio_Update does when D_80090094 is set. Player 1 also plays the move sound sequences.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 void Audio_PlaySeq0OnPlayer1(void) {
     AudioThread_QueueCmdS32(0x82010000, 0);
 }
@@ -47,35 +52,53 @@ extern u8 D_80090220;
 extern u8 D_80090A54;
 extern s8 D_80090B80;
 extern s32 D_80094570;
+
+/* Per-frame audio tick (wrapped by Audio_UpdateFrame): updates sequence players 1-3, the sound effect
+ * engine, deferred cries and announcer sounds, the announcer queue and the move sound fade-out, then
+ * schedules the audio command queue. */
 void Audio_Update(void) {
     s32 desired;
     s32 first;
     s32 second_value;
+#ifdef VERSION_EU
+    if (osTvType) {} // karodo
+#endif
     if (D_80090094 != 0) {
         AudioThread_QueueCmdS32(0x82010000, 0);
         D_80090B80 = 1;
         AudioThread_QueueCmdS32(0x82020600, 0);
-        AudioThread_QueueCmdF32(0x41020000, 0.648f);
+        AudioThread_QueueCmdF32(0x41020000, US_JP(0.648f, 0.72f));
         D_80090094 = 0;
     }
-    switch ((u32)D_80094570) {
-    default:
-        goto default_value;
-    case 1:
-    case 2:
-        goto one_or_two_steps;
-    case 3:
-        goto three_steps;
+#ifdef VERSION_EU
+    // 5/6 of the 60 Hz values.
+    if (osTvType == 0) {
+        switch ((u32)D_80094570) {
+            case 1:
+            case 2:
+                desired = 187;
+                break;
+            case 3:
+                desired = 125;
+                break;
+            default:
+                desired = 94;
+        }
+    } else
+#endif
+    {
+        switch ((u32)D_80094570) {
+            case 1:
+            case 2:
+                desired = 225;
+                break;
+            case 3:
+                desired = 150;
+                break;
+            default:
+                desired = 113;
+        }
     }
-one_or_two_steps:
-    desired = 225;
-    goto value_selected;
-three_steps:
-    desired = 150;
-    goto value_selected;
-default_value:
-    desired = 113;
-value_selected:
     if (desired != D_80090098) {
         first = D_80090220;
         if (first >= 3 || first == 0) {

@@ -194,11 +194,13 @@ void func_8AF0A900(s16 arg0) {
     byte_offset = arg0 * 2;
     entry = (u16 *)((u8 *)entry + byte_offset - 2);
     flags = *entry;
+#ifndef VERSION_JP
     if (Game_GetLanguageMode() != 0) {
         shifted_flags = (flags & 0x4000) >> 1;
         flags &= 0xDFFF;
         flags |= shifted_flags;
     }
+#endif
     for (i = 0; i < 7; i++) {
         shifted_flags = flags << i;
         if ((shifted_flags & 0x8000) == 0) {
@@ -206,9 +208,11 @@ void func_8AF0A900(s16 arg0) {
         } else {
             D_8AF2D390[i]->status |= 2;
         }
+#ifndef VERSION_JP
     }
     if (Game_GetLanguageMode() != 0) {
         D_8AF2D390[1]->status &= ~2; // PORT: was D_8AF2D394[1] (element 1's status halfword)
+#endif
     }
     if (byte_offset == 502 && (Save_GetAcademyItemFlags() & 0x10)) {
         D_8AF2D390[6]->status |= 2; // PORT: was D_8AF2D3A8[1] (element 6's status halfword)
@@ -362,11 +366,13 @@ void func_8AF0ACDC(void) {
             UI_IMAGE(D_8AF2D390[4 + i])->archive = 0xBE;
             UI_IMAGE(D_8AF2D390[4 + i])->entry = 0;
         }
+#ifndef VERSION_JP
     }
     cwak = (u8 *)func_8AC06D8C(page, 0x6377616B);
     if (func_8AF00020() == 0) {
         D_8AF2D390[6]->status &= 0xFFFE;
         cwak->status &= 0xFFFE;
+#endif
     }
     D_8AF2D3AC = (void *)func_8AC06D8C(page, 0x6D746870);
     D_8AF2D3B0 = (void *)func_8AC06D8C(page, 0x6D746174);
