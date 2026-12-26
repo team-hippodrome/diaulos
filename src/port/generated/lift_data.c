@@ -1850,7 +1850,7 @@ LIFT_STORAGE(sActorCallbackSetTable, 2016);
 LIFT_STORAGE(sEmptyCameraStage, 4);
 LIFT_STORAGE(sCameraStageNoop, 8);
 LIFT_STORAGE(sCameraStageSetTable, 1792);
-LIFT_STORAGE(sArenaOverviewCamPresets, 3476);
+LIFT_STORAGE(sArenaOverviewCamPresets, 3884);
 extern unsigned char sSendOutCamTrackDescs[];
 extern unsigned char sArenaFixedCameras[];
 LIFT_STORAGE(sWeatherTypeDamageModifiers, 272);
@@ -13533,7 +13533,7 @@ const LiftSym gLiftSyms[] = {
     { 0x8418414C, 0x380, 32, LT_5390254700, 79, 0, 0x8414C, sCameraStageSetTable }, // sCameraStageSetTable
     { 0x841844D0, 0xCEC, 3308, LT_1ea86681eb, 79, 0, 0x844D0, sArenaOverviewCamPresets }, // sArenaOverviewCamPresets
     { 0x841851BC, 0x9C, 6, LT_3a2985fe98, 79, 0, 0x851BC, sSendOutCamTrackDescs }, // sSendOutCamTrackDescs
-    { 0x84185258, 0xC, 12, LT_1ea86681eb, 79, 0, 0x85258, sArenaFixedCameras }, // sArenaFixedCameras
+    { 0x84185258, 0x1A4, 420, LT_1ea86681eb, 79, 0, 0x85258, sArenaFixedCameras }, // sArenaFixedCameras
     { 0x84185400, 0x110, 272, LT_1ea86681eb, 79, 0, 0x85400, sWeatherTypeDamageModifiers }, // sWeatherTypeDamageModifiers
     { 0x84185C3C, 0x274, 157, LT_0cae1fa2f7, 79, 0, 0x85C3C, sMoveEffectCommandStreams }, // sMoveEffectCommandStreams
     { 0x84185EB0, 0x2A0, 168, LT_1e3f4fd42c, 79, 0, 0x85EB0, sBattleCommandHandlers }, // sBattleCommandHandlers
@@ -48871,12 +48871,13 @@ extern void GeoNode_CreateShadow(void);
 extern void GeoNode_CreateCullDistance(void);
 extern void GeoNode_CreateSwitchCase(void);
 extern void GeoNode_CreateTranslateRotate(void);
+extern void GeoNode_CreateScale(void);
 extern void GeoNode_CreateAnimatedPart(void);
 extern void GeoNode_CreateDisplayListPart(void);
 extern void GeoNode_CreateModelPart(void);
 extern void GeoNode_CreateDisplayListMatrix(void);
 extern void GeoNode_CreateDisplayListMatrixFromTransform(void);
-extern void GeoNode_CreateScale(void);
+extern void GeoNode_CreateBillboard(void);
 extern void GeoNode_CreateDisplayList(void);
 extern void GeoNode_CreateShadowTexture(void);
 extern void GeoNode_CreateAnchor(void);
@@ -49059,11 +49060,12 @@ extern void geo_layout_cmd_create_shadow(void);
 extern void geo_layout_cmd_create_cull_distance(void);
 extern void geo_layout_cmd_create_switch_case(void);
 extern void geo_layout_cmd_create_translate_rotate(void);
+extern void geo_layout_cmd_create_scale(void);
 extern void geo_layout_cmd_create_animated_part(void);
 extern void geo_layout_cmd_create_display_list_part(void);
 extern void geo_layout_cmd_create_model_part(void);
 extern void geo_layout_cmd_create_display_list_matrix(void);
-extern void geo_layout_cmd_create_scale(void);
+extern void geo_layout_cmd_create_billboard(void);
 extern void geo_layout_cmd_create_display_list(void);
 extern void geo_layout_cmd_create_shadow_texture(void);
 extern void geo_layout_cmd_create_anchor(void);
@@ -59735,12 +59737,13 @@ const LiftFunc gLiftFuncs[] = {
     { 0x800385BC, (void*)GeoNode_CreateCullDistance },
     { 0x8003861C, (void*)GeoNode_CreateSwitchCase },
     { 0x8003867C, (void*)GeoNode_CreateTranslateRotate },
+    { 0x80038704, (void*)GeoNode_CreateScale },
     { 0x80038770, (void*)GeoNode_CreateAnimatedPart },
     { 0x8003882C, (void*)GeoNode_CreateDisplayListPart },
     { 0x80038894, (void*)GeoNode_CreateModelPart },
     { 0x8003899C, (void*)GeoNode_CreateDisplayListMatrix },
     { 0x80038A1C, (void*)GeoNode_CreateDisplayListMatrixFromTransform },
-    { 0x80038A70, (void*)GeoNode_CreateScale },
+    { 0x80038A70, (void*)GeoNode_CreateBillboard },
     { 0x80038AF4, (void*)GeoNode_CreateDisplayList },
     { 0x80038B54, (void*)GeoNode_CreateShadowTexture },
     { 0x80038BF8, (void*)GeoNode_CreateAnchor },
@@ -59923,11 +59926,12 @@ const LiftFunc gLiftFuncs[] = {
     { 0x8004050C, (void*)geo_layout_cmd_create_cull_distance },
     { 0x8004055C, (void*)geo_layout_cmd_create_switch_case },
     { 0x800405AC, (void*)geo_layout_cmd_create_translate_rotate },
+    { 0x800406D4, (void*)geo_layout_cmd_create_scale },
     { 0x800407A0, (void*)geo_layout_cmd_create_animated_part },
     { 0x800408B8, (void*)geo_layout_cmd_create_display_list_part },
     { 0x80040910, (void*)geo_layout_cmd_create_model_part },
     { 0x80040A9C, (void*)geo_layout_cmd_create_display_list_matrix },
-    { 0x80040BD8, (void*)geo_layout_cmd_create_scale },
+    { 0x80040BD8, (void*)geo_layout_cmd_create_billboard },
     { 0x80040C78, (void*)geo_layout_cmd_create_display_list },
     { 0x80040CC8, (void*)geo_layout_cmd_create_shadow_texture },
     { 0x80040D50, (void*)geo_layout_cmd_create_anchor },

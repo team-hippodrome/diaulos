@@ -495,9 +495,9 @@ static inline BattleCameraPreset Port_CameraPreset(s32 index) {
 }
 // The scripted camera shots at sArenaFixedCameras: 0xE-byte records of s16 at.xyz, eye.xyz, fovy (BE ROM data).
 // PORT: read with Port_CameraShot (the decomp read sArenaFixedCameras / D_84185264 at N64 offsets).
+extern u8 sArenaFixedCameras[30 * 0xE]; // one per arena; the size makes the lifter take the whole table
 static inline s16 Port_CameraShot(s32 index, s32 field) {
-    extern u8 sArenaFixedCameras;
-    return (s16)Port_ReadBE16(&sArenaFixedCameras + index * 0xE + field * 2);
+    return (s16)Port_ReadBE16(sArenaFixedCameras + index * 0xE + field * 2);
 }
 extern BattleCameraStep sCameraStageNoop;        // a step that does nothing (a finished step is set to it)
 extern BattleCameraStepSet sCameraStageSetTable[32];
@@ -1378,7 +1378,7 @@ typedef struct unk_D_84185258 {
     /* 0x0C */ s16 fovy;
 } unk_D_84185258; // size = 0xE
 
-extern u8 sArenaFixedCameras; // PORT: the port's declaration (the lifter converts by it)
+extern u8 sArenaFixedCameras[30 * 0xE]; // PORT: the port's declaration (the lifter converts by it)
 
 /* Camera presets (BattleAnim_SelectCameraPreset) of each move, indexed by move ID - 1. */
 typedef struct unk_D_841849BC {

@@ -23,12 +23,23 @@ for img, v in new.items():
     new_at = {}
     for n, a in v["defined"].items():
         new_at.setdefault(a, []).append(n)
-    for n, a in list(od.items()):
-        if n not in v["defined"] and a in new_at:
+    # a name the newer map gives to another address (GeoNode_CreateScale was 0x80038A70, now 0x80038704) follows the
+    # newer map; its old address is cut under the name it has now
+    moved = {n: a for n, a in od.items() if v["defined"].get(n, a) != a}
+    for n in moved:
+        del od[n]
+    vanished = [(n, a) for n, a in od.items() if n not in v["defined"]]
+    for n, a in vanished + list(moved.items()):
+        if a in new_at:
             fresh = [m for m in new_at[a] if m not in od]
             if fresh:
-                del od[n]
+                if n not in moved:
+                    del od[n]
                 od[fresh[0]] = a
+    for n, a in moved.items():
+        if a not in od.values():
+            od["D_%08X" % a] = a  # nothing has this address in the newer map: the cut stays
+        print(f"{n} moved: {a:#x} -> {v['defined'][n]:#x}")
     bounds = set(od.values()) | set(op.values())
     prov = dict(op)
     for n, a in od.items():

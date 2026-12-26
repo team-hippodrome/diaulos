@@ -12,7 +12,6 @@ func_80040E80 = process_geo_layout;
 func_8005F37C = GbSave_ReadRtcTimeWithSavedOffset;
 func_800601A4 = GbSave_GetUnownDexEntry;
 func_8006249C = Deck_WriteEntries;
-func_80062614 = GbMail_ImportRecord;
 func_80064728 = Pokemon_GetDisplaySpecies;
 func_8006E944_weight = Model_AccumulateVertexOffset;
 func_80077DC0 = guPerspective;
