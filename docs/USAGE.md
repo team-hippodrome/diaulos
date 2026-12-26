@@ -39,7 +39,8 @@ announcer:
 
 Put the ROM in the same folder as the ROM the game runs from, then pick it from **Language** in the launcher. The same
 menu offers AI translations of the US text (Spanish, Japanese, Portuguese, German, Korean, French and Italian) when no language
-ROM is chosen. The game's own Options menu can switch the text language and the announcer in game.
+ROM is chosen. **Sound > Announcer language** picks the announcer apart from the text, from any of these ROMs in that folder.
+The game's own Options menu can switch the text language and the announcer in game.
 
 The launcher itself is in your system's language when it is one of the eight (English, Spanish, Japanese, Portuguese,
 German, Korean, French and Italian): it takes the first of your preferred languages that it has, then a close one
@@ -135,6 +136,8 @@ anti-aliasing and Smooth motion off, VSync and Keep full speed on).
 - **Master**, **Music**, **Sound effects**, **Voices** (Pokémon cries and the announcer) and **Game Boy** (the GB
   Tower) volumes.
 - **Sound**: on or off. **In the background**: keep playing or mute while another window is in front.
+- **Announcer language**: the language ROM's announcer (**Automatic**), English, or the announcer of any other language
+  ROM next to the ROM the game runs from.
 - **Sound delay**: long helps when the sound crackles on a slow PC; it applies when the game starts.
 
 Stereo or mono is set in the game's own Options menu.

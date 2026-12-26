@@ -1447,16 +1447,17 @@ template <typename F> void ScanFolder(const std::filesystem::path& dir, F&& cons
     }
 }
 
-void FindAnnouncerRoms(const std::string& usRom) {
+// The announcers provided with the US ROM `usRom` and the language ROM `languageRom` ("" for none), English first
+std::vector<AnnouncerRom> FindAnnouncerRoms(const std::string& usRom, const std::string& languageRom) {
     std::map<std::string, std::string> found;
     auto consider = [&](const std::filesystem::path& p) {
         const std::string code = HeaderLanguage(p);
         if (!code.empty() && found.find(code) == found.end()) found[code] = PathUtf8(p);
     };
     std::vector<std::filesystem::path> dirs;
-    if (const char* lang = getenv("PORT_LANGUAGE_ROM"); lang != nullptr && lang[0] != '\0') {
-        consider(std::filesystem::u8path(lang)); // the launcher's language ROM first
-        dirs.push_back(std::filesystem::u8path(lang).parent_path());
+    if (!languageRom.empty()) {
+        consider(std::filesystem::u8path(languageRom)); // the launcher's language ROM first
+        dirs.push_back(std::filesystem::u8path(languageRom).parent_path());
     }
     if (const char* extra = getenv("PORT_ANNOUNCER_ROMS"); extra != nullptr) {
         std::string list = extra;
@@ -1470,10 +1471,11 @@ void FindAnnouncerRoms(const std::string& usRom) {
     for (const auto& dir : dirs) {
         ScanFolder(dir, consider);
     }
-    gAnnouncerRoms = { { "en", usRom } };
+    std::vector<AnnouncerRom> roms = { { "en", usRom } };
     for (const char* code : kAnnouncerOrder) {
-        if (auto it = found.find(code); it != found.end()) gAnnouncerRoms.push_back({ code, it->second });
+        if (auto it = found.find(code); it != found.end()) roms.push_back({ code, it->second });
     }
+    return roms;
 }
 
 // Copies `code`'s announcer into window `slot`; "" when done, else why not
@@ -1575,6 +1577,12 @@ std::vector<std::pair<std::string, std::string>> Port::FindLanguageRomsBeside(co
         if (auto it = found.find(code); it != found.end()) roms.emplace_back(code, it->second);
     }
     return roms;
+}
+
+std::vector<std::string> Port::AnnouncerLanguages(const std::string& usRom, const std::string& languageRom) {
+    std::vector<std::string> codes;
+    for (const AnnouncerRom& rom : FindAnnouncerRoms(usRom, languageRom)) codes.push_back(rom.code);
+    return codes;
 }
 
 std::string Port::LoadHowToPlayPictures(const std::string& usRom) {
@@ -1722,8 +1730,9 @@ extern "C" int Port_JapaneseDecorationsFromRom(void) {
 }
 
 void Port::LoadAnnouncer(const std::string& usRom) {
-    FindAnnouncerRoms(usRom);
-    // the choice kept from the VOICE row, else the language ROM's announcer, else English
+    const char* languageRom = getenv("PORT_LANGUAGE_ROM");
+    gAnnouncerRoms = FindAnnouncerRoms(usRom, languageRom != nullptr ? languageRom : "");
+    // the choice kept from the VOICE row or the launcher's Sound panel, else the language ROM's announcer, else English
     std::string want = CVarGetString("gPort.Announcer", "");
     if (const char* env = getenv("PORT_ANNOUNCER"); env != nullptr) want = env;
     if (want.empty()) want = gLang != nullptr && AudioInfo(gLang->code) != nullptr ? gLang->code : "en";
