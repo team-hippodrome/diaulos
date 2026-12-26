@@ -235,6 +235,40 @@ void GbTower_PowerOffAllPaks(void) {
     }
 }
 
+/* Returns 1 if the Game Boy cartridge header title is one of the seven Pokemon
+ * games (Red, Green, Blue, Yellow, Gold, Silver, Crystal). */
+#ifdef VERSION_JP
+s32 GbPak_IsPokemonCartridge(u8 *arg0) {
+    s8 *name;
+
+    arg0[0x3D] = 0;
+    name = (s8 *)(arg0 + 0x34);
+    if (arg0[0x4A] == 0) {
+        if (HAL_Strcmp(name, D_800A49B0) == 0) {
+            return 1;
+        }
+        if (HAL_Strcmp(name, D_800A49BC) == 0) {
+            return 1;
+        }
+        if (HAL_Strcmp(name, D_800A49C8) == 0) {
+            return 1;
+        }
+        if (HAL_Strcmp(name, D_800A49D4) == 0) {
+            return 1;
+        }
+        if (HAL_Strcmp(name, D_800A49E0) == 0) {
+            return 1;
+        }
+        if (HAL_Strcmp(name, D_800A49EC) == 0) {
+            return 1;
+        }
+        if (HAL_Strcmp(name, D_800A49F8) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+#else
 s32 GbPak_IsPokemonCartridge(u8 *arg0) {
     s8 *name;
     arg0[0x3D] = 0;
@@ -262,6 +296,7 @@ s32 GbPak_IsPokemonCartridge(u8 *arg0) {
     }
     return 0;
 }
+#endif
 
 s32 GbPak_InitializePorts(void) {
     s32 port;
@@ -383,6 +418,9 @@ s32 GbPak_WriteCommand(s32 arg0, u8 *arg1, s32 arg2, s32 arg3) {
     return result;
 }
 
+/* Reads arg3 bytes at Game Boy cartridge address arg2 of the Transfer Pak in port arg0 into arg1 (osGbpakReadWrite
+ * with OS_READ) when the port's usable bit in D_80128555 is set; returns 1 otherwise. Direction fixed by the OS_READ
+ * flag. */
 s32 GbPak_RawRead(s32 arg0, u8 *arg1, u16 arg2, u16 arg3) {
     s32 result;
     result = 1;
@@ -392,6 +430,9 @@ s32 GbPak_RawRead(s32 arg0, u8 *arg1, u16 arg2, u16 arg3) {
     return result;
 }
 
+/* Writes arg3 bytes from arg1 to Game Boy cartridge address arg2 of the Transfer Pak in port arg0 (osGbpakReadWrite
+ * with OS_WRITE) when the port's usable bit in D_80128555 is set; returns 1 otherwise. The clock helpers use it for the
+ * cartridge's control registers (0x0000 RAM enable, 0x4000 register select). */
 s32 GbPak_RawWrite(s32 arg0, u8 *arg1, u16 arg2, u16 arg3) {
     s32 result;
     result = 1;
@@ -401,10 +442,14 @@ s32 GbPak_RawWrite(s32 arg0, u8 *arg1, u16 arg2, u16 arg3) {
     return result;
 }
 
+/* Reads the cartridge header of the Game Boy cartridge in Transfer Pak port arg0 into arg1 with osGbpakReadId, and its
+ * status byte into arg2. Operation fully determined by the body. Called at boot with a cartridge inserted (hits.tsv). */
 s32 GbPak_ReadId(u8 arg0, OSGbpakId *arg1, u8 *arg2) { // PORT: was void; GbSave_IdentifyFormat reads v0
     return osGbpakReadId(&gGbPakPfs[arg0], arg1, arg2);
 }
 
+/* Writes 0x0A to cartridge address 0x0000, enabling the cartridge RAM and
+ * clock registers. */
 s32 GbPak_EnableCartRam(u8 arg0) {
     u8 data[32];
     s32 result;
@@ -414,6 +459,10 @@ s32 GbPak_EnableCartRam(u8 arg0) {
     return result;
 }
 
+/* Meant to latch the MBC3 clock so its registers can be read: reads the latch state, writes 0 when it is
+ * already 1, then writes 1.
+ * //!bug It uses GB address 0x2000 (the ROM bank register) instead of the MBC3 latch register 0x6000,
+ * so the reads and writes select ROM bank 1 and the clock is never latched. */
 s32 GbPak_LatchClock(u8 arg0) {
     u8 data[0x20];
     s32 result;
@@ -437,6 +486,8 @@ s32 GbPak_LatchClock(u8 arg0) {
     return 0; // PORT: v0 is GbPak_RawWrite's result, 0 here
 }
 
+/* Selects clock register `arg2` (8 seconds .. 12 day high) at 0x4000 and reads
+ * its value from 0xA000 into `arg1`. */
 s32 GbPak_ReadClockRegister(u8 arg0, u8 *arg1, u8 arg2) {
     u8 data[0x20];
     s32 result;
@@ -453,6 +504,8 @@ s32 GbPak_ReadClockRegister(u8 arg0, u8 *arg1, u8 arg2) {
     return result;
 }
 
+/* Selects clock register `arg2` (8 seconds .. 12 day high) at 0x4000 and writes
+ * `arg1` to it at 0xA000. */
 s32 GbPak_WriteClockRegister(u8 arg0, u8 arg1, u8 arg2) {
     u8 data[0x20];
     s32 result;
@@ -506,7 +559,9 @@ s32 GbPak_ReadClock(u8 port, u16 *days, u8 *hours, u8 *minutes, u8 *seconds) {
         return result;
     }
     *days = (high << 8) | low;
+#ifndef VERSION_JP
     *days %= 140;
+#endif
     D_8012855C[port] = 0xFF;
     return result;
 }
@@ -577,14 +632,19 @@ void GbPak_PollConnection(void) {
     s_poll_port = (s_poll_port + 1) & 3;
 }
 
+/* Marks Transfer Pak port `arg0` so that pulling its cartridge shuts the game
+ * down (Game_ShutdownAndLoadFragment), if a cartridge is ready there. */
 void GbPak_EnablePullShutdown(u8 arg0) {
     if (D_80128555 & (1 << arg0)) {
         D_80128558 |= 1 << arg0;
     }
 }
 
+/* Clears the pull-shutdown mark of Transfer Pak port `arg0`. */
 void GbPak_DisablePullShutdown(u8 arg0) { D_80128558 &= ~(1 << arg0); }
 
+/* Clears port `arg0`'s cartridge-ready, polling and pull-shutdown bits.
+ * pj64 (Dec 20 hunt on a382167): hit validating changed/removed Transfer Pak ports on GB Tower exit, called from GbTower_ValidatePortCartridge+0xE0. */
 void GbPak_ClearPortState(u8 arg0) {
     s32 mask;
     mask = ~(1 << arg0);

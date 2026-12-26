@@ -214,7 +214,6 @@ extern s32 D_87F0F640[];
 extern s32 D_87F0F650[];
 extern Gfx D_87F0F6C0[];
 // PORT: ResourceManager_GetTexture is declared in port_types.h
-extern void func_8003CD84(void);
 
 
 s32 func_87F02878(s32 arg0, s32 arg1) {

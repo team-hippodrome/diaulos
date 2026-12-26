@@ -4,6 +4,9 @@
 
 extern u16 D_80091B10;
 
+/* Plays the cry of species `channel` with cry kind `kind`, which sets its volume and delay; kind 3 also
+ * plays battle sound 1 and kinds 1 and 4 can play battle sound 2 (the crowd). Unown forms use Unown's cry;
+ * 300 is a special cry. */
 void Audio_PlayCry(s32 channel, s32 kind) {
     u8 volume;
     s32 flag;
@@ -170,10 +173,15 @@ void Audio_PlayCry(s32 channel, s32 kind) {
         sv = 112;
         break;
     }
-    sv = sv * 0.81f;
+    sv = sv * US_JP(0.81f, 0.9f);
     Audio_QueueDeferredSound(--channel, delay, sv);
 }
 
+/* Returns 1 while layer 0 of channel 0 on sequence player 4 still has samples left to play
+ * (AudioThread_GetSamplePosUntilEnd(4, 0, 0)), else 0. Audio_PlayCry queues Pokemon cries through Audio_QueueDeferredSound,
+ * which plays sound ids below 266 on that channel; ids from 266 (the announcer's lines) go to channel 1, which
+ * Announcer_IsSpeaking checks the same way (diaulos subtitles.c relies on that check). No static caller.
+ * No caller in the US build: no C, asm or ROM-table reference (static scan of a382167). */
 s32 Audio_IsCryPlaying(void) {
     if (AudioThread_GetSamplePosUntilEnd(4, 0, 0) != 0) {
         return 1;

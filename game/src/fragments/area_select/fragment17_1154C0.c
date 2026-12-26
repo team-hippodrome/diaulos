@@ -13,6 +13,7 @@ void AreaSelect_ResetMobileFlashState(s16*);
 
 /* mkdraft:AreaSelect_OptionTextColorCb begin */
 
+/* UI callback for top-row button labels 'fu_m' (Mystery Gift), 'op_m' (Options), and 'co_m' (Mobile Stadium). Highlights the selected label in yellow (#FFFF00) and hides 'co_m' unless sMobileStadiumVisible != 0. */
 s32 AreaSelect_OptionTextColorCb(s32 mode, void *node) { // PORT: node is a UiTextNode (fields typed)
     s32 visible;
     typedef struct { u32 rgba; } Fragment17OptionColorWord;
@@ -29,7 +30,7 @@ s32 AreaSelect_OptionTextColorCb(s32 mode, void *node) { // PORT: node is a UiTe
         visible = 1;
         switch (index) {
         case 5:
-            if (D_8220EB90 != 0) {
+            if (sMobileStadiumVisible != 0) {
                 ((UiNode *)node)->status |= 2;
             } else {
                 ((UiNode *)node)->status &= ~2;
@@ -58,35 +59,38 @@ s32 AreaSelect_OptionTextColorCb(s32 mode, void *node) { // PORT: node is a UiTe
 // Slide-in offset for an option node: case 0 records the node's base position
 // and resets the offset; case 1 slides it down 0x30 per frame (when
 // AreaSelect_IsSuspendPromptActive allows) up to 0x1E0 and applies it to the node.
+/* Root callback for sMessageWindowUiTree. Slides the bottom message bar downward by 48 px/frame up to 480 px while the suspended-battle prompt is active. */
 s32 AreaSelect_MessageWindowSlideCb(s32 arg0, s16 *arg1) {
-    static s16 sX;
-    static s16 sY;
+    static s16 sMsgWinSlideX;
+    static s16 sMsgWinSlideY;
     static struct { s16 x; s16 y; } sBase;
     s16 t;
 
     switch (arg0) {
     case 0:
-        sX = 0;
+        sMsgWinSlideX = 0;
         sBase.x = arg1[4];
         sBase.y = arg1[5];
-        sY = 0;
+        sMsgWinSlideY = 0;
         break;
     case 1:
-        if (AreaSelect_IsSuspendPromptActive() != 0 && sY < 0x1E0) {
-            sY += 0x30;
-            if (sY >= 0x1E0) {
-                sY = 0x1E0;
+        if (AreaSelect_IsSuspendPromptActive() != 0 && sMsgWinSlideY < 0x1E0) {
+            sMsgWinSlideY += 0x30;
+            if (sMsgWinSlideY >= 0x1E0) {
+                sMsgWinSlideY = 0x1E0;
             }
         }
-        arg1[4] = sX + sBase.x;
-        arg1[5] = sY + sBase.y;
+        arg1[4] = sMsgWinSlideX + sBase.x;
+        arg1[5] = sMsgWinSlideY + sBase.y;
         break;
     }
     return 0;
 }
 
+/* UI callback for 'MWIN'. Copies the animated rect and fill size from sMessageWindowAnim into the panel node, hiding it once mode == 2 (fully expanded) so the submenu panel replaces it. */
 s32 AreaSelect_MessageWindowPanelCb(s32 arg0, void *arg1) { if (arg0 != 0 && arg0 == 1) { ((UiPanelNode *)arg1)->node.x = sMessageWindowCurX; ((UiPanelNode *)arg1)->node.y = sMessageWindowCurY; ((UiPanelNode *)arg1)->node.width = sMessageWindowCurW; ((UiPanelNode *)arg1)->node.height = sMessageWindowCurH; ((UiPanelNode *)arg1)->fillWidth = sMessageWindowCurFillW; ((UiPanelNode *)arg1)->fillHeight = sMessageWindowCurFillH; if (sMessageWindowAnimAlias != 2) { ((UiPanelNode *)arg1)->node.status |= 2; } else { ((UiPanelNode *)arg1)->node.status &= 0xFFFD; } } return 0; }
 
+/* UI callback for 'MSG1'. Shown only when sMessageWindowAnim.mode == 1; updates the description text ID from sAreaConfigs[selectedArea].msgId. */
 s32 AreaSelect_MessageTextCb(s32 arg0, void *arg1) {
     s32 temp_v0;
 
@@ -106,6 +110,7 @@ s32 AreaSelect_MessageTextCb(s32 arg0, void *arg1) {
 /* mkdraft:AreaSelect_OptionPanelColorCb begin */
 
 
+/* UI callback for top-row button plates 'fusi' (Mystery Gift), 'optn' (Options), and 'comi' (Mobile Stadium). Highlights selected plate with sky-blue-to-indigo gradient (#009CD8 -> #342B87) and gates 'comi' on sMobileStadiumVisible. */
 s32 AreaSelect_OptionPanelColorCb(s32 mode, void *state) {
     s32 value;
     s32 index;
@@ -126,7 +131,7 @@ s32 AreaSelect_OptionPanelColorCb(s32 mode, void *state) {
         // diff score 94 with `if (index == 5)` instead.
         switch (index) {
         case 5:
-            if (D_8220EB90 != 0) {
+            if (sMobileStadiumVisible != 0) {
                 ((UiPanelNode *)state)->node.status |= 2;
             } else {
                 ((UiPanelNode *)state)->node.status &= ~2;
@@ -161,6 +166,7 @@ extern void AreaSelect_DrawGatePortal(void *, s32, s32, s32);
 extern void AreaSelect_DrawGateShutter(void *, s32, s16, s32, s32);
 
 
+/* UI callback for 'GTE0'..'GTE2' (Battle Now!, White City, Event Battle). Steps each gate's shutter counter in [0, 10] (0=open when selected, 10=closed) and draws its swirling portal and sliding shutter. */
 s32 AreaSelect_GateNodeCb(s32 arg0, u8 *arg1) {
     s32 idx;
     u8 *record;
@@ -203,7 +209,7 @@ s32 AreaSelect_GateNodeCb(s32 arg0, u8 *arg1) {
         if (*counter <= 0) {
             break;
         }
-        flag = *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20) != 0;
+        flag = *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->outputCtx) != 0;
         if (AreaSelect_IsSuspendPromptInteractive() != 0 && idx == 1) {
             break;
         }
@@ -214,12 +220,14 @@ s32 AreaSelect_GateNodeCb(s32 arg0, u8 *arg1) {
 }
 /* mkdraft:AreaSelect_GateNodeCb end */
 
+/* UI callback for Battle Now! submenu pages 'slf0' (1P/2P, shown when sBattleNowMenuState == 1) and 'slf1' (COM difficulty, shown when == 2). */
 s32 AreaSelect_SubmenuPageNodeCb(s32 arg0, void *arg1) { s32 value; s32 result; value = ((UiNode *)arg1)->userData; result = 0; if (arg0 == 0) goto done; if (arg0 != 1) goto done; switch (sBattleNowMenuState) { case 1: if (value == 0) result = 1; break; case 2: if (value == 1) result = 1; break; default: break; } if (result != 0) ((UiNode *)arg1)->status |= 2; else ((UiNode *)arg1)->status &= 0xFFFD; done: return 0; }
 
 /* mkdraft:AreaSelect_PlayerModeTextNodeCb begin */
 u8 func_800060E8(void);
 
 
+/* UI callback for '1p1p' ('1P Battle') and '2p2p' ('2P Battle'). Colors selected text #FFFF00FF when its controller port is connected, or grays it out to #808080FF when unplugged. */
 s32 AreaSelect_PlayerModeTextNodeCb(s32 arg0, void *arg1) {
     u32 flags;
     // Entry index: indexes both color caches and selects a bit of `flags`.
@@ -240,7 +248,7 @@ s32 AreaSelect_PlayerModeTextNodeCb(s32 arg0, void *arg1) {
             bit = ((flags & 0xFF & (1 << index)) != 0);
             if (bit != 0) {
                 // The selected entry (index at +2 of sSceneContext->[0x20]) is yellow.
-                if (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 2)) {
+                if (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->outputCtx + 2)) {
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.r = 0xFF;
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.g = 0xFF;
                     ((unk_func_822061A8_color *)&((UiTextNode *)arg1)->color)->rgba.b = 0;
@@ -272,6 +280,7 @@ s32 AreaSelect_PlayerModeTextNodeCb(s32 arg0, void *arg1) {
 }
 /* mkdraft:AreaSelect_PlayerModeTextNodeCb end */
 
+/* UI callback for 'yowa' (Easy), 'futu' (Normal), and 'tuyo' (Hard) labels. Highlights the active COM difficulty in #FFFF00FF. */
 s32 AreaSelect_DifficultyTextNodeCb(s32 arg0, u8 *arg1) {
     s32 var_v0;
     s32 var_v1;
@@ -286,7 +295,7 @@ s32 AreaSelect_DifficultyTextNodeCb(s32 arg0, u8 *arg1) {
     case 1:
         if (sBattleNowMenuState == 2) {
             var_v1 = 1;
-            if (var_v0 == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 4)) {
+            if (var_v0 == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->outputCtx + 4)) {
                 ((UiTextNode *)arg1)->color[0] = 0xFF; // PORT: typed (a text node)
                 ((UiTextNode *)arg1)->color[1] = 0xFF;
                 ((UiTextNode *)arg1)->color[2] = 0;
@@ -310,6 +319,7 @@ s32 AreaSelect_DifficultyTextNodeCb(s32 arg0, u8 *arg1) {
 /* mkdraft:AreaSelect_PlayerModeIconNodeCb begin */
 u8 func_800060E8(void);
 
+/* UI callback for the tiny animated Marill icon(s) beside 1P/2P ('1p_m', '2p0m', '2p1m'). Shown only for the active selection; pauses animation when that port's controller is disconnected. */
 s32 AreaSelect_PlayerModeIconNodeCb(s32 arg0, void *arg1) {
     u32 mask;
     s32 index = ((UiImageNode *)arg1)->node.userData;
@@ -318,7 +328,7 @@ s32 AreaSelect_PlayerModeIconNodeCb(s32 arg0, void *arg1) {
     mask = func_800060E8();
     if ((arg0 != 0) && (arg0 == 1)) {
         if ((sBattleNowMenuState == 1) &&
-            (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 2))) {
+            (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->outputCtx + 2))) {
             show = 1;
             {
                 s32 bit = ((mask & 0xFF & (1 << index)) != 0);
@@ -345,6 +355,7 @@ s32 AreaSelect_PlayerModeIconNodeCb(s32 arg0, void *arg1) {
 extern s32 UiAnimationCursor_Step(u8 *);
 
 
+/* UI callback for 'ma_0'..'ma_2' (tiny animated Marill icons for Easy/Normal/Hard). Draws the selected icon centered and scaled by sDifficultyIconScales (0.7x, 0.8x, 1.0x). */
 s32 AreaSelect_DifficultyIconNodeCb(s32 arg0, void *arg1) {
     s32 show;
     s32 index;
@@ -366,7 +377,7 @@ s32 AreaSelect_DifficultyIconNodeCb(s32 arg0, void *arg1) {
         break;
     case 1:
         if ((sBattleNowMenuState == 2) &&
-            (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 4))) {
+            (index == *(s16 *)((u8 *)((AreaSelectContext *)sSceneContext)->outputCtx + 4))) {
             show = 1;
         }
         if (show != 0) {
@@ -395,9 +406,10 @@ s32 AreaSelect_DifficultyIconNodeCb(s32 arg0, void *arg1) {
 }
 
 
+/* UI callback for the 'cart' Game Boy Color icon inside the Mobile Stadium button. Visible only when sMobileStadiumVisible (sMobileStadiumVisible) != 0. */
 void AreaSelect_MobileIconNodeCb(s32 arg0, void *arg1) {
     if ((arg0 != 0) && (arg0 == 1)) {
-        if (D_8220EB90 != 0) {
+        if (sMobileStadiumVisible != 0) {
             (((UiNode *)arg1)->status) = (u16) ((((UiNode *)arg1)->status) | 2);
             return;
         }
@@ -405,7 +417,8 @@ void AreaSelect_MobileIconNodeCb(s32 arg0, void *arg1) {
     }
 }
 
-extern void AreaSelect_UpdateMobileFlash(s16 *, UiImageNode *); // PORT: the node rides along in a1 on the N64
+extern void AreaSelect_UpdateMobileFlash(s16 *, UiImageNode *); /* UI callback for 'mo_l' Mobile Stadium unlock flash overlay. Dispatches mode 0 to ResetMobileFlashState and mode 1 to UpdateMobileFlash (forwarding node via $a1). */
+// PORT: the node rides along in a1 on the N64
 void AreaSelect_MobileFlashNodeCb(s32 arg0, void *arg1) { // PORT: takes the node (a UI callback) to pass it on
     switch (arg0) {                                 /* irregular */
     case 0:
@@ -418,7 +431,7 @@ void AreaSelect_MobileFlashNodeCb(s32 arg0, void *arg1) { // PORT: takes the nod
 }
 
 /* The 0x18-byte scene record at 0x8220EB80 that AreaSelect_InitSceneState clears; the other
- * functions reach its fields through sSceneFlags, sPromptTextNode and D_8220EB90.
+ * functions reach its fields through sSceneFlags, sPromptTextNode and sMobileStadiumVisible.
  * linker_scripts/us/datamig_bss.ld pins this object's .data there.
  * IDO's assembler gives two stores one lui only when the symbol is defined in
  * this file, and the original uses three symbols: the stores to +0xC and +0x10
@@ -426,20 +439,21 @@ void AreaSelect_MobileFlashNodeCb(s32 arg0, void *arg1) { // PORT: takes the nod
  * IDO from loading each address into a base register. */
 
 
+/* Clears the 0x18-byte scene header, stores initial area index, Mobile Stadium visibility/flash flags (both 0 in US), and loads the suspended-battle save header via Save_LoadSuspendRecord. */
 // PORT: the record was static copies here (sSceneHeader, sSceneUnk0C, sMobileUnlockFlags) while every reader uses the lifted
-// sSceneHeaderAlias (s16 mode), sSceneFlags (flags), sSceneExitTimer, sPromptTextNode (the title text node) and D_8220EB90: the
+// sSceneHeaderAlias (s16 mode), sSceneFlags (flags), sSceneExitTimer, sPromptTextNode (the title text node) and sMobileStadiumVisible: the
 // clear never reached them. It writes those now (+0x14 is C-owned as D_8220EB94); the word at +0xC has no readers.
 void AreaSelect_InitSceneState(s32 arg0, s32 arg1, s32 arg2) {
     sSceneHeaderAlias[0] = arg0;
     sSceneFlags = 0;
     sSceneExitTimer = 0;
     sPromptTextNode = NULL;
-    D_8220EB90 = arg1;
+    sMobileStadiumVisible = arg1;
     if ((arg1 != 0) && (arg2 != 0)) {
-        D_8220EB90 = 0;
+        sMobileStadiumVisible = 0;
     }
     D_8220EB94 = arg2;
-    Save_LoadSuspendRecord((u8 *)((AreaSelectContext *)sSceneContext)->unk_20 + 8, NULL);
+    Save_LoadSuspendRecord((u8 *)((AreaSelectContext *)sSceneContext)->outputCtx + 8, NULL);
 }
 
 

@@ -71,7 +71,6 @@ void func_881030BC(void) {
 
 /* mkdraft:func_881030F4 begin */
 extern s32 GbTower_PollPortState(s32);
-extern s32 func_8005A228(s8);
 
 
 // Per-frame update of the GB Tower port menu state at D_88104E90. The u8 at +0xD0 counts

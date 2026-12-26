@@ -6,69 +6,11 @@
 // src/fragments/battle_engine/battle_engine_356730.c). Its .text starts at 0x84166F60 and its
 // .rodata at the 16-byte-aligned 0x8418C910; the three zero words after TrailEffectPool_Draw's
 // constants in fragment79_3D59C0.c pad up to that boundary.
-typedef struct S1_unk_D_843C2C00_064 S1_unk_D_843C2C00_064;
-typedef struct DoubleTextureTrail DoubleTextureTrail;
-typedef struct S1_unk_D_843C2C00_024 S1_unk_D_843C2C00_024;
-typedef struct S1_unk_D_84389CE0 S1_unk_D_84389CE0;
-typedef struct DoubleTextureTrailNode DoubleTextureTrailNode;
-struct S1_unk_D_843C2C00_064 {
-    /* 0x00 */ s16 unk_00;
-    /* 0x02 */ s16 unk_02;
-    /* 0x04 */ s16 unk_04;
-    /* 0x06 */ s16 unk_06;
-    /* 0x08 */ s16 unk_08;
-    /* 0x0A */ s16 unk_0A;
-};
-struct S1_unk_D_843C2C00_024 {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ s32 unk_04;
-    /* 0x08 */ s32 unk_08;
-    /* 0x0C */ s32 unk_0C;
-    /* 0x10 */ s32 unk_10;
-    /* 0x14 */ s32 unk_14;
-    /* 0x18 */ s32 unk_18;
-    /* 0x1C */ s32 unk_1C;
-};
-struct S1_unk_D_84389CE0 {
-    /* 0x00 */ Color_RGBA8 unk_00;
-    /* 0x04 */ u8 unk_04;
-};
-struct DoubleTextureTrailNode {
-    /* 0x00 */ s32 unk_00;
-    /* 0x04 */ u8 unk_04;
-    /* 0x08 */ f32 unk_08;
-    /* 0x0C */ f32 unk_0C;
-    /* 0x10 */ S1_Vec3f unk_10;
-    /* 0x1C */ f32 unk_1C;
-    /* 0x20 */ f32 unk_20;
-    /* 0x24 */ f32 unk_24;
-};
-struct DoubleTextureTrail {
-    /* 0x000 */ s16 unk_000;
-    /* 0x002 */ s16 unk_002;
-    /* 0x004 */ s16 unk_004;
-    /* 0x006 */ s16 unk_006;
-    /* 0x008 */ f32 unk_008;
-    /* 0x00C */ f32 unk_00C;
-    /* 0x010 */ f32 unk_010;
-    /* 0x014 */ f32 unk_014;
-    /* 0x018 */ Vtx* unk_018;
-    /* 0x01C */ s32 unk_01C;
-    /* 0x020 */ s32 unk_020;
-    /* 0x024 */ S1_unk_D_843C2C00_024 unk_024;
-    /* 0x044 */ S1_unk_D_843C2C00_024 unk_044;
-    /* 0x064 */ S1_unk_D_843C2C00_064 unk_064;
-    /* 0x070 */ S1_unk_D_843C2C00_064 unk_070;
-    /* 0x07C */ S1_unk_D_84389CE0 unk_07C;
-    /* 0x081 */ S1_unk_D_84389CE0 unk_081;
-    /* 0x086 */ Color_RGBA8 unk_086;
-    /* 0x08C */ f32 unk_08C;
-    /* 0x090 */ f32 unk_090;
-    /* 0x094 */ s16 unk_094;
-    /* 0x096 */ char unk096[0x1A];
-    /* 0x0B0 */ DoubleTextureTrailNode unk_0B0[10];
-};
 
+// Translation unit for the double-texture trails (Stadium 1 counterpart:
+// src/fragments/battle_engine/battle_engine_356730.c). Its .text starts at 0x84166F60 and its
+// .rodata at the 16-byte-aligned 0x8418C910; the three zero words after TrailEffectPool_Draw's
+// constants in fragment79_3D59C0.c pad up to that boundary.
 void DoubleTextureTrail_InitPool(void) {
     s32 i;
     s32 j;
@@ -96,6 +38,7 @@ void DoubleTextureTrail_InitPool(void) {
     }
 }
 
+/* Allocates one DoubleTextureTrail beam tube slot with dual texture scroll rates, combiner modes, and prim/env/core colors. */
 void DoubleTextureTrail_Spawn(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, f32 arg7, f32 arg8, f32 arg9,
                    f32 argA, s16 argB, s32 argC, s32 argD, s16 argE, s16 argF, s16 arg10, s16 arg11, s16 arg12,
                    s16 arg13, s16 arg14, s16 arg15, S1_unk_D_843C2C00_024* arg16, S1_unk_D_843C2C00_024* arg17, u8 arg18,
@@ -185,6 +128,7 @@ void DoubleTextureTrail_Spawn(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, 
     }
 }
 
+/* Rotates a radial ring vertex offset vector of radius arg2 around the X axis by angle arg0 radians. */
 void DoubleTextureTrail_RotateVertexOffset(f32 arg0, f32 *arg1, f32 arg2) {
     UNUSED f32 pad[16]; // FAKE: inherited unused matrix-sized storage.
     f32 sp30[4][4];
@@ -278,6 +222,7 @@ void DoubleTextureTrail_Update(DoubleTextureTrail *arg0) {
     }
 }
 
+/* Ticks all 4 active DoubleTextureTrail beam slots and returns -1 once the fade-out timer completes. */
 s32 DoubleTextureTrail_UpdateAll(void) {
     DoubleTextureTrail *stream = (DoubleTextureTrail *)sDoubleTextureTrailPoolPtr;
     s32 i = 0;
@@ -343,6 +288,7 @@ Gfx* DoubleTextureTrail_DrawStrips(Gfx* arg0, DoubleTextureTrail* arg1, s16 arg2
     return arg0;
 }
 
+/* Loads both 4-bit I scrolling textures and tile sizes for one DoubleTextureTrail beam tube. */
 Gfx* DoubleTextureTrail_LoadTextures(Gfx* arg0, DoubleTextureTrail* arg1) {
     S1_unk_D_843C2C00_064* ptr;
 
@@ -360,8 +306,8 @@ Gfx* DoubleTextureTrail_LoadTextures(Gfx* arg0, DoubleTextureTrail* arg1) {
 }
 
 extern s32 func_800711B0(void);
-extern Gfx *Gfx_DrawThickLine(Gfx *, S1_Vec3f *, S1_Vec3f *, S1_Vec3f *, f32, u8, u8, u8, u8);
 extern void Gfx_SetCombineMode(Gfx *, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32, s32);
+
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 // Builds ten nine-vertex rings, then draws front- and back-culled texture passes.
 Gfx* DoubleTextureTrail_DrawAll(Gfx* gfx) {

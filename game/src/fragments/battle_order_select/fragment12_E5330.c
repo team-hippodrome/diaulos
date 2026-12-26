@@ -365,6 +365,7 @@ extern u8 D_81407874[];
 //@src/fragments/12/fragment12_E7C00.c
 //@src/fragments/11/fragment11_D9DE0.c
 void Fragment12_DrawMessagePanel(s32 x, s32 y, s32 width, s32 height, f32 transition, s32 translucent) {
+#ifndef VERSION_JP
     u8 *message;
     s32 line_offset;
 
@@ -374,6 +375,7 @@ void Fragment12_DrawMessagePanel(s32 x, s32 y, s32 width, s32 height, f32 transi
     } else {
         line_offset = 15;
     }
+#endif
     Fragment11_DrawThickPanelFrame(x, y, width, height);
     if (translucent != 0) {
         func_81607DB0(x + 8, y + 8, width - 19, height - 19,
@@ -387,7 +389,11 @@ void Fragment12_DrawMessagePanel(s32 x, s32 y, s32 width, s32 height, f32 transi
         Font_ResetDrawState();
         Font_SetActive(16, 1);
         Font_SetLineHeight(30);
+#ifdef VERSION_JP
+        Font_PrintfAligned(x + 85, y + 16, 3, (const char *)Text_GetString(17, 8));
+#else
         Font_PrintfAligned(x + 85, y + line_offset + 16, 3, (const char *)message);
+#endif
         Font_EndDraw();
         Gfx_SetScissorRect(&D_800D0510, 0, 0, 640, 480);
     }
@@ -704,8 +710,12 @@ s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...); // POR
 void func_816059CC(s32, s32, s32, s32, u8 *);
 // Original footer format payloads, including the unused measurement debug string.
 const char D_814078D0[4] = "";
+#ifdef VERSION_JP
+const char D_814078D4[8] = "%s%s";
+#else
 const char D_814078D4[20] = "%s%s\0\0\0\0<LENGTH>%d\n";
 const char D_814078E8[8] = "%s%s";
+#endif
 const char D_814078F0[12] = "%s%s%s%s";
 // Scroll table 17 entries 0/1 and optional suffix 9 through the 286-pixel footer clip.
 //@src/fragments/11/fragment11_D9DE0.c
@@ -723,9 +733,11 @@ void Fragment12_DrawScrollingFooter(s32 single_copy, s32 include_suffix) {
     }
     scroll_position += 2;
     cycle_width = Font_MeasureTextExtent(8, 1, D_814078D4, main_text, suffix);
+#ifndef VERSION_JP
     if (single_copy) {
         cycle_width += 286;
     }
+#endif
     if (cycle_width < scroll_position) {
         scroll_position -= cycle_width;
     }
@@ -743,11 +755,20 @@ void Fragment12_DrawScrollingFooter(s32 single_copy, s32 include_suffix) {
     Font_Printf(80, 425, Text_GetString(17, 2));
     Font_Printf(172, 425, Text_GetString(17, 3));
     Gfx_SetScissorRect(&D_800D0510, 261, 425, 286, 20);
+#ifdef VERSION_JP
+    Font_EnableGlyphClipping();
+    do {
+#else
     if (single_copy) {
         Font_Printf(547 - scroll_position, 425, D_814078E8, main_text, suffix);
     } else {
+#endif
         Font_Printf(261 - scroll_position, 425, D_814078F0, main_text, suffix, main_text, suffix);
+#ifdef VERSION_JP
+    } while (0); // FAKE
+#else
     }
+#endif
     Font_EndDraw();
     Gfx_SetScissorRect(&D_800D0510, 0, 0, 640, 480);
 }

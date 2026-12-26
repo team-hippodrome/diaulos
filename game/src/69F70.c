@@ -24,6 +24,10 @@ extern s32 func_8006A2EC(void);
 
 extern u8 fragment27_ROM_START[];
 
+/* Game state 14 (entered from the main menu areas, result 1): battle setup in
+ * mode 0x500, then battle prep, battle order select and the battle engine in a
+ * loop until the setup reports the end.
+ * pj64 (Dec 20 hunt on a382167): hit entering Battle Now from Area Select, called from Game_Thread+0x1E4. */
 void Game_State14_BattleNow(void) {
     u32 state;
     intptr_t temp; // PORT: holds BattleSetup_BuildOrderSelectArgs's pointer, then a result
@@ -109,6 +113,9 @@ void Game_State14_BattleNow(void) {
     Game_SetState(2);
 }
 
+/* Returns state arg0 unchanged unless the PI is idle and the low halfword of cartridge ROM word 0x504 (inside the IPL3
+ * boot code; 0xA460 in the retail ROM, from 0x3C01A460) differs, in which case it returns -32. Game_State15_Run passes its
+ * after-battle state through it; -32 matches none of its cases, so a ROM with altered boot code hangs there. */
 s32 Game_CheckBootCodeForState(s32 arg0) {
     OSIntMask mask = osSetIntMask(OS_IM_NONE);
 
@@ -130,6 +137,8 @@ extern u8 D_82E00000;
 extern u8 fragment67_ROM_START[];
 extern u8 fragment68_ROM_START[];
 
+/* Runs the ending: the demo scenes fragment in mode 2, then the credits
+ * (fragment 66). Returns 1 when the credits finished with a nonzero result. */
 s32 Game_RunEnding(void) {
     // FAKE: a one-element array preserves the retail halfword packet stack slot.
     s32 seg1;
@@ -160,6 +169,9 @@ extern void (*Fragment_Load(s32, u8 *, u8 *))(void);
 // PORT: D_87F00000 is declared in a header
 extern u8 D_83400000;
 
+/* Runs the prize Pokemon award fragment (fragment 58) with the minigame shared
+ * library loaded.
+ * pj64 (Dec 20 hunt on a382167): hit winning Baton Pass Farfetch'd after beating VS Rival with a Gen 2 Crystal cart team, called from Game_State15_Run+0x49C. */
 void Game_RunPrizeAward(void) {
     // FAKE: a one-element array preserves the retail halfword packet stack slot.
     s16 var_v0[1];
@@ -187,6 +199,9 @@ extern u8 fragment68_ROM_START[];
 extern u8 fragment15_ROM_START[];
 extern u8 fragment27_ROM_START[];
 
+/* Game state 15 (Stadium select result 6): battle setup in mode 0x600, opening
+ * demo scene, team entry, battle prep, battle order select and the battle
+ * engine for each round, then the ending or prize award when it is won. */
 void Game_State15_Run(void) {
     s32 state;
     intptr_t temp; // PORT: also holds BattleSetup_BuildTeamEntryArgs's pointer

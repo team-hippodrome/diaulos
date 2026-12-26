@@ -6,7 +6,6 @@
 #define EFFECT_TRAP 42
 
 // A side's active Pokémon (sBattleActiveMons)
-#define FLAGS_D 0xD
 #define FLAGS_F 0xF
 #define FLAGS_10 0x10
 #define FLAGS_11 0x11
@@ -16,11 +15,8 @@
 #define TRAP_TURNS 0x1B
 #define TRAP_MOVE 0x1C
 #define DISABLED_MOVE 0x25
-#define STATUS 0x24 // in the party's row (sBattleActivePartyMons)
 // Its side (sBattleTeams)
 #define SELECTED_MOVE 1
-#define ACTIVE_SLOT 0xA
-#define SIDE_FLAGS 0xB
 #define SCREENS 0x18
 
 #define STATUS_SLEEP 7
@@ -44,7 +40,7 @@ s32 PortRule_ScreensRunOut(void) {
 }
 
 void PortRule_ScreensLeave(s32 side) {
-    if (!PortRule_ScreensRunOut()) sBattleTeams[side][SIDE_FLAGS] &= ~SCREENS;
+    if (!PortRule_ScreensRunOut()) sBattleTeams[side]->sideScreens &= ~SCREENS;
 }
 
 // After the stat stages, which every Haze clears, and before the stats are worked out again.
@@ -53,18 +49,18 @@ void PortRule_HazeClears(s32 user, s32 target) {
     u8 status;
 
     if (!RULE_IS(MOVES_HAZE, EVERYTHING)) return;
-    status = sBattleActivePartyMons[target][STATUS];
+    status = sBattleActivePartyMons[target]->statusCondition;
     if (status != 0) {
-        sBattleActivePartyMons[target][STATUS] = 0;
+        sBattleActivePartyMons[target]->statusCondition = 0;
         BattleSnapshot_SetPrevSideStatus(target, 60, 0); // on screen after 60 frames: Haze's animation has no hit to wait for (0xFFFF)
-        sBattleActiveMons[target][FLAGS_D] &= ~1; // Nightmare
+        sBattleActiveMons[target]->subStatus1 &= ~1; // Nightmare
         if (status & (STATUS_SLEEP | STATUS_FREEZE)) {
-            BattleCom_ClearMonTrackedFlag(target, sBattleTeams[target][ACTIVE_SLOT], 0x20); // what the computer remembers of it
-            sBattleTeams[target][SELECTED_MOVE] = 0; // too late to act this turn
+            BattleCom_ClearMonTrackedFlag(target, sBattleTeams[target]->activePartyIndex, 0x20); // what the computer remembers of it
+            ((u8*)sBattleTeams[target])[SELECTED_MOVE] = 0; // too late to act this turn
         }
     }
     for (side = 0; side < 2; side++) {
-        u8* own = sBattleActiveMons[side];
+        u8* own = (u8*)sBattleActiveMons[side];
         own[FLAGS_F] &= ~0x80; // confusion
         own[CONFUSION_TURNS] = 0;
         own[FLAGS_10] &= ~(1 | 2 | 4 | 0x80); // X Accuracy, Mist, Focus Energy, Leech Seed
@@ -72,7 +68,7 @@ void PortRule_HazeClears(s32 user, s32 target) {
         own[TOXIC_TURNS] = 0;
         own[DISABLE_TURNS] = 0;
         own[DISABLED_MOVE] = 0;
-        sBattleTeams[side][SIDE_FLAGS] &= ~SCREENS;
+        sBattleTeams[side]->sideScreens &= ~SCREENS;
     }
 }
 
@@ -96,10 +92,10 @@ s32 PortRule_RageLocksIn(void) {
 
 // Without PP the user is let go: two Pokémon in a rage that cannot hurt each other would never end the battle.
 static s32 LockedInRage(s32 side) {
-    u8* own = sBattleActiveMons[side];
+    u8* own = (u8*)sBattleActiveMons[side];
     s32 i;
 
-    if (!PortRule_RageLocksIn() || !(own[FLAGS_10] & 0x40) || sBattleTeams[side][SELECTED_MOVE] != RAGE) return 0;
+    if (!PortRule_RageLocksIn() || !(own[FLAGS_10] & 0x40) || ((u8*)sBattleTeams[side])[SELECTED_MOVE] != RAGE) return 0;
     for (i = 0; i < 4; i++) {
         if (own[5 + i] == RAGE) return (own[9 + i] & 0x3F) != 0;
     }
@@ -125,20 +121,20 @@ s32 PortRule_TrapKeepsIn(s32 turns_left) {
 }
 
 s32 PortRule_TrapHolds(s32 side) {
-    return sBattleActiveMons[side][TRAP_TURNS] > 0 && sBattleTeams[side][SELECTED_MOVE] != RAPID_SPIN && !PortRule_TrapHurts();
+    return ((u8*)sBattleActiveMons[side])[TRAP_TURNS] > 0 && ((u8*)sBattleTeams[side])[SELECTED_MOVE] != RAPID_SPIN && !PortRule_TrapHurts();
 }
 
 s32 PortRule_TrapGoesOn(s32 user, s32 effect) {
-    return effect == EFFECT_TRAP && sBattleActiveMons[1 - user][TRAP_TURNS] > 0 && !PortRule_TrapHurts();
+    return effect == EFFECT_TRAP && ((u8*)sBattleActiveMons[1 - user])[TRAP_TURNS] > 0 && !PortRule_TrapHurts();
 }
 
 void PortRule_TrapEnds(s32 user) {
-    if (!PortRule_TrapHurts()) sBattleActiveMons[1 - user][TRAP_TURNS] = 0;
+    if (!PortRule_TrapHurts()) ((u8*)sBattleActiveMons[1 - user])[TRAP_TURNS] = 0;
 }
 
 s32 PortRule_UserLockedIn(s32 side) {
-    if (sBattleActiveMons[1 - side][TRAP_TURNS] > 0 && !PortRule_TrapHurts()) {
-        sBattleTeams[side][SELECTED_MOVE] = sBattleActiveMons[1 - side][TRAP_MOVE]; // Metronome may have called it
+    if (((u8*)sBattleActiveMons[1 - side])[TRAP_TURNS] > 0 && !PortRule_TrapHurts()) {
+        ((u8*)sBattleTeams[side])[SELECTED_MOVE] = ((u8*)sBattleActiveMons[1 - side])[TRAP_MOVE]; // Metronome may have called it
         return 1;
     }
     return LockedInRage(side);

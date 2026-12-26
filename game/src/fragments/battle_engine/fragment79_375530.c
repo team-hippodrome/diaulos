@@ -1,42 +1,59 @@
 #include "global.h"
 #include "fragment79.h"
+#include "3280.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 ParticleMath_HasBits(s32*, s32);
 
-
-
+/* Empty debug-message stub called on HMS effect display allocation or removal failure. */
 void func_84105CA0(u8 *arg0) {}
 
+/* Empty debug or lifecycle hook stub called at the end of BattleAnim_Initialize. */
 void func_84105CA8(void) {
 }
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CB0(u8 *arg0) {}
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CB8(u8 *arg0) {}
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CC0(u8 *arg0) {}
 
+/* Uncalled empty void debug stub. */
 void func_84105CC8(void) {}
+
+/* Empty padding stub following func_84105CC8. */
 void func_84105CC8_padding(void) {}
+
+/* Empty padding stub following func_84105CC8_padding. */
 void func_84105CC8_padding2(void) {}
+
+/* Empty padding stub following func_84105CC8_padding2. */
 void func_84105CC8_padding3(void) {}
 
+/* Empty debug or profiling stub called at the end of BattleAnim_UpdateFrame. */
 void func_84105CE8(void) {
 }
 
+/* Empty debug or profiling stub called on render pass 4 of BattleAnim_RenderPass. */
 void func_84105CF0(void) {
 }
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CF8(u8 *arg0) {}
 
 // PORT: main_pool_alloc is declared in main_pool.h
+
+/* Allocates and zeroes the 64-entry particle emitter pool sParticleEmitterPool and resets the allocation cursor sParticleEmitterPoolCursor. */
 void ParticleEmitter_InitPool(void) {
     sParticleEmitterPool = main_pool_alloc(64 * sizeof(BattleEffectSpawn), 0); // PORT: typed entries (was 0x300 bytes)
     _bzero(sParticleEmitterPool, 64 * sizeof(BattleEffectSpawn));
     sParticleEmitterPoolCursor = 0;
 }
 
+/* Claims the next unused slot from the 64-entry particle emitter pool sParticleEmitterPool round-robin, or returns NULL if full. */
 BattleEffectSpawn *ParticleEmitter_AllocSlot(void) {
     s32 i;
     s32 index;
@@ -49,7 +66,8 @@ BattleEffectSpawn *ParticleEmitter_AllocSlot(void) {
         if (index >= 0x40) {
             index = 0;
             ptr = sParticleEmitterPool;
-        } else ptr++;
+        } else
+            ptr++;
     }
     if (i >= 0x40) ptr = NULL;
     else {
@@ -59,12 +77,12 @@ BattleEffectSpawn *ParticleEmitter_AllocSlot(void) {
     return ptr;
 }
 
+/* Allocates a particle emitter slot, resets its wave timers and descriptor pointer, sets repeat count 1, and marks it active. */
 BattleEffectSpawn *ParticleEmitter_Create(void) {
     BattleEffectSpawn *entry;
 
     entry = ParticleEmitter_AllocSlot();
     if (entry != NULL) {
-        entry->flags = 0;
         entry->delay = 0;
         entry->period = 0;
         entry->done = 0;
@@ -76,15 +94,17 @@ BattleEffectSpawn *ParticleEmitter_Create(void) {
     return entry;
 }
 
+/* Resets an active particle emitter slot's counters and clears its in-use flags so the slot can be reused. */
 void ParticleEmitter_Free(BattleEffectSpawn *arg0)
 {
-  arg0->repeat = 0;
-  arg0->flags = 0;
-  arg0->period = 0;
-  arg0->delay = 0;
-  arg0->done = ((s8) arg0->repeat) & 0xFF;
+    arg0->repeat = 0;
+    arg0->flags = 0;
+    arg0->period = 0;
+    arg0->delay = 0;
+    arg0->done = arg0->repeat & 0xFF;
 }
 
+/* Frees all active particle emitters across the 64-entry pool sParticleEmitterPool. */
 void ParticleEmitter_ClearAll(void) {
     BattleEffectSpawn *ptr = sParticleEmitterPool;
     s32 i = 0;
@@ -99,6 +119,8 @@ void ParticleEmitter_ClearAll(void) {
 
 extern s32 ParticleMath_RandomRange(s32 arg0);
 extern s32 ParticleMath_RandomSigned(s32 arg0);
+
+/* Generates an unsigned (sign == 0) or signed (sign != 0) random s16 offset within range, promoting 0xFFFF to a full 0x10000 turn. */
 s16 ParticleEmitter_RandomOffsetS16(s16 sign, u16 range) {
     s32 limit;
 
@@ -118,15 +140,16 @@ s16 ParticleEmitter_RandomOffsetS16(s16 sign, u16 range) {
 }
 
 extern Vec3f *ParticleMath_RotateVec3fY(Vec3f *, Vec3f, Vec3s);
+
+/* Rotates an offset vector by the current animation owner's rotationY, multiplies by scale, and adds it to pos. */
 void ParticleEmitter_AddOwnerRotatedOffset(Vec3f *pos, Vec3f velocity, f32 scale) {
     Vec3f rotated;
 
-    ParticleMath_RotateVec3fY(&rotated, velocity, *(Vec3s *)&sBattleAnimCurrentOwner->displayObject.unk_01E.x);
+    ParticleMath_RotateVec3fY(&rotated, velocity, sBattleAnimCurrentOwner->displayObject.unk_01E);
     pos->x += rotated.x * scale;
     pos->y += rotated.y * scale;
     pos->z += rotated.z * scale;
 }
-
 
 extern s32 ParticleMath_RandomRange(s32 arg0);
 extern f32 D_80087E50[];
@@ -139,7 +162,7 @@ extern f32 D_80088E50[];
 // three axes (D_80087E50 holds sine, D_80088E50 cosine of angle >> 4), while
 // mode 5 uses the x angle only.
 
-
+/* Generates a 3D random spawn offset vector in Cartesian box (modes 0/1), 3D Euler radial (modes 2/3), or 2D circular (mode 5) coordinates. */
 void ParticleEmitter_CalcRandomOffsetVec(f32 *arg0, s16 arg1, ParticleEulerRange range, BattleParticle *arg4) {
     f32 temp;
 
@@ -183,7 +206,6 @@ void ParticleEmitter_CalcRandomOffsetVec(f32 *arg0, s16 arg1, ParticleEulerRange
     }
 }
 
-
 // Adds ParticleEmitter_RandomOffsetS16 offsets to rect's first three halfwords: mode 0 draws them
 // with sign 0 (ParticleMath_RandomRange), mode 1 with sign 1
 // (ParticleMath_RandomSigned), and mode 4 adds the offsets cached in
@@ -209,6 +231,7 @@ void ParticleEmitter_ApplyRotationJitter(s16 *rect, s16 mode, RectJitterRange ra
     }
 }
 
+/* Computes an element index into a per-particle spawn parameter table from indexing mode arg2 (1-6), emitter wave count, burst size, and particle index. */
 s16 ParticleEmitter_ResolveTableIndex(BattleEffectSpawn *arg0, BattleEffectEmitter *arg1, u16 arg2, unsigned long arg3) {
     s16 result;
 
@@ -238,22 +261,21 @@ s16 ParticleEmitter_ResolveTableIndex(BattleEffectSpawn *arg0, BattleEffectEmitt
     return result;
 }
 
-void ParticleEmitter_ApplyAxisSpawnOffset(f32 *arg0, BattleEffectDrift *arg1, s16 *arg2, s16 arg3, f32 arg4) {
-    BattleEffectDrift *p;
-
-    p = arg1;
-    if (p != NULL) {
-        if (p->unk_00 == 1) {
+/* Adds a base plus random signed offset along one axis scaled by arg4, optionally reusing one sample across all particles in a burst. */
+void ParticleEmitter_ApplyAxisSpawnOffset(f32 *arg0, BattleEffectDrift *arg1, s16 *arg2, s16 arg3, f32 arg4)  {
+    if (arg1 != NULL) {
+        if (arg1->unk_00 == 1) {
             if (arg3 == 0) {
-                *arg2 = ParticleEmitter_RandomOffsetS16(1, p->unk_0C);
+                *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->unk_0C);
             }
         } else {
-            *arg2 = ParticleEmitter_RandomOffsetS16(1, p->unk_0C);
+            *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->unk_0C);
         }
-        *arg0 += (f32)(p->unk_06 + *arg2) * arg4;
+        *arg0 += (f32)(arg1->unk_06 + *arg2) * arg4;
     }
 }
 
+/* Finds an active particle tagged with descriptor bit 0x400000 and matching flag bit 2, and adds its world position unk_20 to arg0->unk_2C. */
 void ParticleEmitter_InheritTaggedPosition(BattleParticle *arg0) {
     BattleParticle *record;
     BattleParticle *found;
@@ -263,7 +285,6 @@ void ParticleEmitter_InheritTaggedPosition(BattleParticle *arg0) {
     found = NULL;
     i = 0;
     do {
-        // FAKE: comma expression around the second 0x10 load; diff score 15 without it.
         if ((record->active != 0) && (record->descriptor != NULL) &&
             (ParticleMath_HasBits(&(0, (BattleEffectEmitter *)record->descriptor)->flags, 0x400000) != 0)) {
             if (Particle_HasFlags(record, 2) != 0) {
@@ -290,7 +311,7 @@ void ParticleEmitter_InheritTaggedPosition(BattleParticle *arg0) {
 s32 ParticleMath_LacksBits();
 extern void fragment27_main(u32 *, u32);
 
-
+/* Applies indexed initial scale/delay, rotation, owner-rotated offset, and alpha tables from descriptor unk_0C to a newly spawned particle. */
 void ParticleEmitter_ApplyIndexedParams(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 arg3)
 {
   BattleEffectEmitter *root;
@@ -375,6 +396,7 @@ void ParticleEmitter_ApplyIndexedParams(BattleParticle *arg0, BattleEffectSpawn 
   }
 }
 
+/* Initializes a spawned particle's start delay, rotation/position jitter, scale/speed random factors, axis offsets, and gravity variance from descriptor unk_10. */
 void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f32 arg3) {
     extern s16 sParticleBurstAxisOffsetXY[2], sParticleBurstAxisOffsetZ;
     Vec3f velocity;
@@ -474,7 +496,7 @@ void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter
 
 extern void fragment27_main(u32 *, u32);
 
-
+/* Initializes a spawned particle's primary RGBA, environment RGBA, and fade-in alpha state from descriptor unk_14 and sets corresponding color flags. */
 void ParticleEmitter_ApplyColorConfig(BattleParticle *arg0, BattleEffectEmitter *arg1) {
     BattleEffectLook *look = arg1->look;
 
@@ -538,7 +560,7 @@ void ParticleEmitter_ApplyColorConfig(BattleParticle *arg0, BattleEffectEmitter 
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-
+/* Binds descriptor, mode, move/event ID, and active owner to a spawned particle and translates descriptor option bits into particle runtime flags. */
 void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, BattleParticle *arg1) {
     BattleEffectEmitter *temp_s1;
 
@@ -582,16 +604,8 @@ void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, BattleParticle
 
 /* mkdraft:ParticleEmitter_SpawnWorldBurst begin */
 extern s32 ParticleMath_LacksBits(void *arg0, s32 arg1);
-extern u8 BattleActor_GetSpecialCueScale(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 BattleActor_GetSpecialCueOffsetX(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 BattleActor_GetSpecialCueOffsetY(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 BattleActor_GetSpecialCueOffsetZ(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u32 BattleActor_GetEffectScale(ActivePokemon *arg0);
-extern s32 BattleActor_GetEffectOffsetX(ActivePokemon *arg0);
-extern s32 BattleActor_GetEffectOffsetY(ActivePokemon *arg0);
-extern s32 BattleActor_GetEffectOffsetZ(ActivePokemon *arg0);
 
-
+/* Spawns a burst of child->unk_03 3D particles at anchor ID mode, applying owner offsets/scale, configs, and creating display models or billboard markers. */
 void ParticleEmitter_SpawnWorldBurst(BattleEffectSpawn *root, s32 mode, s32 updateFlag) {
     BattleEffectEmitter *child;
     BattleParticle *node;
@@ -667,23 +681,23 @@ void ParticleEmitter_SpawnWorldBurst(BattleEffectSpawn *root, s32 mode, s32 upda
         }
     }
 }
-/* mkdraft:ParticleEmitter_SpawnWorldBurst end */
 
-void ParticleEmitter_SpawnOrthoBurst(BattleEffectSpawn *root) {
+/* Spawns a burst of child->unk_03 2D orthographic particles centered at screen coordinates (160, 120) with flags 0x3000. */
+void ParticleEmitter_SpawnOrthoBurst(BattleEffectSpawn *arg0) {
     BattleEffectEmitter *child;
     BattleParticle *node;
     s32 index;
 
-    child = root->source;
+    child = arg0->source;
     if (child != NULL) {
         for (index = 0; index < child->count; index++) {
             node = Particle_New();
             if (node == NULL) {
                 break;
             }
-            ParticleEmitter_CopyDescriptorFlags(root, node);
+            ParticleEmitter_CopyDescriptorFlags(arg0, node);
             Particle_SetFlags(node, 0x3000);
-            ParticleEmitter_ApplyIndexedParams(node, root, index, 1.0f);
+            ParticleEmitter_ApplyIndexedParams(node, arg0, index, 1.0f);
             ParticleEmitter_ApplyMotionConfig(node, child, index, 1.0f);
             node->offset.x = 160.0f;
             node->scale = node->size;
@@ -695,6 +709,7 @@ void ParticleEmitter_SpawnOrthoBurst(BattleEffectSpawn *root) {
     }
 }
 
+/* Spawns a single mode-2 particle record that animates the stage backdrop RGBA blend color D_80128C5C. */
 s32 ParticleEmitter_SpawnBackdropBlend(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
@@ -710,6 +725,8 @@ s32 ParticleEmitter_SpawnBackdropBlend(BattleEffectSpawn *arg0) {
 }
 
 extern void fragment27_main(u32 *, u32);
+
+/* Spawns a single mode-4 particle with env-color flags and attaches the camera-ray overlay display model via BattleAnim_CreateCameraOverlayModel. */
 s32 ParticleEmitter_SpawnCameraOverlay(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
@@ -727,6 +744,7 @@ s32 ParticleEmitter_SpawnCameraOverlay(BattleEffectSpawn *arg0) {
     return 0;
 }
 
+/* Spawns a single mode-8 orthographic particle at screen center (160, 120) with flags 0x7028 to draw the full-screen color quad sBattleAnimScreenQuadAsset. */
 s32 ParticleEmitter_SpawnScreenColorQuad(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
@@ -746,6 +764,7 @@ s32 ParticleEmitter_SpawnScreenColorQuad(BattleEffectSpawn *arg0) {
     return 0;
 }
 
+/* Spawns a single mode-5 or mode-6 particle that animates owner model fog/alpha or 3-layer stage lighting tints. */
 s32 ParticleEmitter_SpawnTintEffect(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
@@ -760,10 +779,6 @@ s32 ParticleEmitter_SpawnTintEffect(BattleEffectSpawn *arg0) {
     return 0;
 }
 
-extern s32 BattleActor_GetMoveAnchorBoneId(ActivePokemon *arg0);
-extern s32 BattleActor_GetAltMoveAnchorBoneId(ActivePokemon *arg0);
-extern u8 BattleActor_GetSpecialCueBoneId(ActivePokemon *arg0, s32 arg1);
-
 // Queries an id for arg0 and dispatches it through ParticleEmitter_SpawnWorldBurst. The record
 // behind arg0 selects the query: bit 0 of record+8 gates the id lookups, bit 3
 // of record+4 selects the second lookup path, and bit 25 of record+4 chooses
@@ -771,13 +786,14 @@ extern u8 BattleActor_GetSpecialCueBoneId(ActivePokemon *arg0, s32 arg1);
 // 0x10-byte elements at sBattleAnimCurrentOwner+0xA8, counted by the byte at
 // sBattleAnimCurrentOwner+0xA7; ids 0xFF and 0x64 are skipped.
 
-
 // Retail returns without a value on this path; clang requires one for an s32 function.
 #ifdef CC_CHECK
 #define RETURN_NO_VALUE return 0
 #else
 #define RETURN_NO_VALUE return
 #endif
+
+/* Resolves the target owner bone/anchor IDs from sBattleAnimCurrentOwner according to descriptor flags and spawns a world particle burst at each valid anchor. */
 s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
     BattleEffectEmitter *record;
     s32 id;
@@ -816,7 +832,7 @@ s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
     } else {
         count = sBattleAnimCurrentOwner->displayObject.anchorCount; // PORT: typed (was N64 offset 0xA7)
         if (count == 0) {
-            RETURN_NO_VALUE;
+            return; //! bug: returns without a value
         }
         i = 0;
         if (count > 0) {
@@ -833,6 +849,7 @@ s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
     return 0;
 }
 
+/* Ticks all 64 active particle emitters in sParticleEmitterPool, firing mode 0-8 spawners when their countdown reaches 0 and freeing completed emitters. */
 void ParticleEmitter_TickAll(void) {
     s32 i;
     BattleEffectSpawn *entry;

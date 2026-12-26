@@ -1,18 +1,17 @@
 #include "global.h"
 #include "fragment79.h"
-
 #include "moves.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-u8 BattleActor_GetSpecialCueBoneId(ActivePokemon *, s32);
 
-
-
-void BattleAnim_QueueMoveBase(arg0, arg1, arg2)
-    s32 arg0;
-    ActivePokemon *arg1;
-    ActivePokemon *arg2;
-{
+// Queues animation ID arg0 (a MoveAnimRecord index) for BattleAnim_ProcessPrimaryQueue and stores the
+// two participants it is played between in sBattleAnimSecondaryOwner and sBattleAnimTertiaryOwner.
+// BattleAnim_QueueMoveCharge (mode 1) is called as (move, attacker, opponent) and BattleAnim_QueueMoveImpactChecked
+// (mode 2) as (move, opponent, attacker), so sBattleAnimSecondaryOwner and sBattleAnimTertiaryOwner swap roles
+// between the modes; sBattleAnimCurrentOwner ends up as the attacker in both, the participant
+// whose byte at 0x618 holds the move ID.
+//@src/fragments/battle_engine/fragment79_381170.c
+void BattleAnim_QueueMoveBase(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2) {
     sPrimaryAnimQueuedId = arg0;
     sPrimaryAnimPending = 1;
     sBattleAnimCurrentOwner = arg1;
@@ -21,23 +20,26 @@ void BattleAnim_QueueMoveBase(arg0, arg1, arg2)
     sBattleAnimImpactPhaseFlag = 0;
 }
 
-extern void BattleAnim_QueueMoveBase();
 extern u32 sPrimaryAnimPhaseMode;
+
 // PORT: retail falls through to BattleAnim_QueueMoveBase with its own a0-a2 untouched; callers pass (move, user, target)
+/* Queues a primary attack-phase move animation (mode 0) for move ID arg0 between attacker arg1 and defender arg2. */
 void BattleAnim_QueueMoveAttack(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2) {
     BattleAnim_QueueMoveBase(arg0, arg1, arg2);
     sPrimaryAnimPhaseMode = 0;
 }
 
-extern void BattleAnim_QueueMoveBase();
 extern u32 sPrimaryAnimPhaseMode;
 
+/* Queues an impact-phase move animation (mode 2) for move ID arg0, setting current owner to arg2 and raising impact flag sBattleAnimImpactPhaseFlag. */
 void BattleAnim_QueueMoveImpact(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2) {
     BattleAnim_QueueMoveBase(arg0, arg1, arg2);
     sBattleAnimCurrentOwner = arg2;
     sPrimaryAnimPhaseMode = 2;
     sBattleAnimImpactPhaseFlag = 1;
 }
+
+/* Switches current owner to arg2, mode to 2, and raises impact flag sBattleAnimImpactPhaseFlag without queuing a new animation word. */
 void BattleAnim_SetImpactPhaseOnly(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2) {
     sBattleAnimCurrentOwner = arg2;
     sPrimaryAnimPhaseMode = 2;
@@ -45,8 +47,10 @@ void BattleAnim_SetImpactPhaseOnly(s32 arg0, ActivePokemon *arg1, ActivePokemon 
 }
 
 void BattleAnim_StopAllEffects(s32 arg0);
+
+/* Queues a move impact animation, filtering missed/blocked hits ((animFlags & 7) == 1) to allow sound moves, finish Surf, or stop other effects. */
 void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2) {
-    if (((*(u8 *)((u8 *)(sActiveSnapshotPtr) + (9))) & 7) == 1) {
+    if ((sActiveSnapshotPtr->animFlags & 7) == 1) {
         switch (arg0) {                             /* irregular */
         case 0x2D:
             BattleAnim_QueueMoveImpact(arg0, arg1, arg2);
@@ -83,16 +87,19 @@ void BattleAnim_QueueMoveImpactChecked(s32 arg0, ActivePokemon *arg1, ActivePoke
 
 extern u32 sPrimaryAnimPhaseMode;
 extern u32 sDigMoundEventPending;
-extern void BattleAnim_QueueMoveBase();
+
 // PORT: as BattleAnim_QueueMoveAttack (retail forwards its a0-a2 untouched)
+/* Queues a charge-phase move animation (mode 1) for move ID arg0 and sets the Dig mound trigger flag sDigMoundEventPending when arg0 is DIG. */
 void BattleAnim_QueueMoveCharge(s32 arg0, ActivePokemon *arg1, ActivePokemon *arg2) {
     BattleAnim_QueueMoveBase(arg0, arg1, arg2);
     sPrimaryAnimPhaseMode = 1;
-    if (arg0 == 0x5B) {
+    if (arg0 == DIG) {
         sDigMoundEventPending = 1;
     }
 }
 
+// Second queue: animation ID arg0 for participant arg1, run by BattleAnim_ProcessSecondaryQueue. Its IDs
+// are the non-move records (252 and up).
 void BattleAnim_QueueEventAnim(s32 arg0, ActivePokemon *arg1) {
     sSecondaryAnimQueuedId = arg0;
     sSecondaryAnimPending = 1;
@@ -102,13 +109,15 @@ void BattleAnim_QueueEventAnim(s32 arg0, ActivePokemon *arg1) {
     }
 }
 
-void BattleAnim_GetSharedAnchorPosition(void *arg0, s32 arg1) {
-    u8 *p = (u8 *)&sParticleSharedAnchors + arg1 * 0xC;
-    *(f32 *)((u8 *)arg0 + 0x0) = *(f32 *)(p + 0x0);
-    *(f32 *)((u8 *)arg0 + 0x4) = *(f32 *)(p + 0x4);
-    *(f32 *)((u8 *)arg0 + 0x8) = *(f32 *)(p + 0x8);
+/* Copies the recorded world position from shared particle anchor slot sParticleSharedAnchors[arg1] into *arg0. */
+void BattleAnim_GetSharedAnchorPosition(Vec3f *arg0, s32 arg1) {
+    Vec3f *p = &sParticleSharedAnchors[arg1];
+    arg0->x = p->x;
+    arg0->y = p->y;
+    arg0->z = p->z;
 }
 
+/* Queues the persistent Dig dirt-mound event (0x12D) when a Dig charge animation ends with full cleanup (arg0 == 1). */
 void BattleAnim_TriggerDigMoundEvent(s32 arg0) {
     s32 one = 1;
     if ((sDigMoundEventPending != 0) && (arg0 == one) && (one == sPrimaryAnimPhaseMode) && (sPrimaryAnimQueuedId == DIG)) {
@@ -117,11 +126,13 @@ void BattleAnim_TriggerDigMoundEvent(s32 arg0) {
     }
 }
 
-extern void Particle_ClearActiveForMoveEnd(); extern void BattleAnim_CleanupEffectCallbacks(); extern void BattleAnim_TriggerDigMoundEvent(); void BattleAnim_StopAllEffects(s32 arg0){ ParticleEmitter_ClearAll(); /* PORT: takes no argument */ Particle_ClearActiveForMoveEnd(arg0); BattleAnim_CleanupEffectCallbacks(arg0); BattleAnim_TriggerDigMoundEvent(arg0); }
+/* Stops active move animations by clearing emitters, active particles, and procedural effect callbacks, and triggering the Dig mound event if pending. */
+void BattleAnim_StopAllEffects(s32 arg0){ ParticleEmitter_ClearAll(); /* PORT: takes no argument */ Particle_ClearActiveForMoveEnd(arg0); BattleAnim_CleanupEffectCallbacks(arg0); BattleAnim_TriggerDigMoundEvent(arg0); }
 
 /* mkdraft:BattleAnim_ReleaseOwnerPersistentEffects begin */
 extern float sqrtf(float value);
 
+/* Releases all persistent particles (flag 0x10000) owned by arg0, clearing their hold bits and hiding/deactivating any marked with flag 0x8000. */
 void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *arg0)
 {
   s32 var_s1;
@@ -140,12 +151,12 @@ void BattleAnim_ReleaseOwnerPersistentEffects(ActivePokemon *arg0)
   }
   while (var_s1 != 0x12C);
 }
+
 /* mkdraft:BattleAnim_ReleaseOwnerPersistentEffects end */
 
 /* mkdraft:BattleAnim_PruneOwnerPersistentEffects begin */
-extern s32 BattleActor_GetSideIndex(ActivePokemon *);
 
-
+/* Releases persistent particles owned by arg0 while retaining active Sleep (asset 18), Freeze (asset 317), and Dig underground (asset 211) visuals that still match battle state. */
 void BattleAnim_PruneOwnerPersistentEffects(ActivePokemon *arg0) {
     s32 index;
     BattleParticle *entry;
@@ -161,23 +172,19 @@ void BattleAnim_PruneOwnerPersistentEffects(ActivePokemon *arg0) {
             // Both locals read the descriptor's look (N64: entry+0x10, then +0x14).
             object = Port_ParticleLook(entry);
             child = Port_ParticleLook(entry);
-            // sActiveSnapshotPtr + 16 is an array of 16-byte species records; element 0 is
-            // the flag word tested here.
-            if (((((u16 (*)[8])((sActiveSnapshotPtr + 16)))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) &&
+            if (((((u16 (*)[8])((((u8 *)sActiveSnapshotPtr) + 16)))[BattleActor_GetSideIndex(arg0)][0] & 7) != 0) &&
                 (child != NULL)) {
-                // Species 18 in the 7-mask case.
                 if (child->modelId == 18) {
                     result = 1;
                 }
             }
-            if (((((u16 (*)[8])((sActiveSnapshotPtr + 16)))[BattleActor_GetSideIndex(arg0)][0] == 0x20) &&
+            if (((((u16 (*)[8])((((u8 *)sActiveSnapshotPtr) + 16)))[BattleActor_GetSideIndex(arg0)][0] == 0x20) &&
                  (object != NULL)) &&
                 (object->modelId == 317)) {
                 result = 1;
             }
-            if (((((u16 (*)[8])((sActiveSnapshotPtr + 18)))[BattleActor_GetSideIndex(arg0)][0] & 4) != 0) &&
+            if (((((u16 (*)[8])((((u8 *)sActiveSnapshotPtr) + 18)))[BattleActor_GetSideIndex(arg0)][0] & BATTLE_SNAPSHOT_SIDE_FLAG_UNDERGROUND) != 0) &&
                 (object != NULL)) {
-                // Species 211 in the 4-mask case.
                 if (object->modelId == 211) {
                     result = 1;
                 }
@@ -195,11 +202,12 @@ void BattleAnim_PruneOwnerPersistentEffects(ActivePokemon *arg0) {
         }
     }
 }
+
 /* mkdraft:BattleAnim_PruneOwnerPersistentEffects end */
 
 /* mkdraft:BattleAnim_ReleaseOwnerEffectsExceptDig begin */
 
-
+/* Releases all persistent particles owned by arg0 except the Dig underground dirt-mound model (asset 0xD3). */
 void BattleAnim_ReleaseOwnerEffectsExceptDig(ActivePokemon *arg0) {
     BattleEffectLook *temp_v1;
     s32 var_s1;
@@ -222,6 +230,7 @@ void BattleAnim_ReleaseOwnerEffectsExceptDig(ActivePokemon *arg0) {
         var_s1 += 1;
     }
 }
+
 /* mkdraft:BattleAnim_ReleaseOwnerEffectsExceptDig end */
 
 #ifndef M2C_FIELD /* sweep: m2c --valid-syntax helpers (mirrors mkdraft.py) */
@@ -240,7 +249,7 @@ void BattleAnim_ReleaseOwnerEffectsExceptDig(ActivePokemon *arg0) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-
+/* Hides a specific persistent status or underground visual owned by arg0: kind 0 = Dig mound (0xD3), 1 = Freeze ice block (0x13D), 2 = Sleep Zzz (0x12). */
 void BattleAnim_HideOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
     BattleEffectLook *look;
     s32 var_s1;
@@ -277,6 +286,8 @@ void BattleAnim_HideOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
         var_s0++;
     } while (var_s1 != 0x12C);
 }
+
+/* Shows a specific persistent status or underground visual owned by arg0: kind 0 = Dig mound (211), 1 = Freeze ice block (317), 2 = Sleep Zzz (18). */
 void BattleAnim_ShowOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
     BattleParticle *record;
     BattleEffectLook *look;
@@ -322,6 +333,7 @@ void BattleAnim_ShowOwnerStatusEffect(ActivePokemon *arg0, s32 arg1) {
     } while (i != 300);
 }
 
+/* Ends active weather visuals: for rain (arg0 == 1) clears emitters and queues rain-end event 287; for sun (0) or sandstorm (2) releases hold bits 0x40080 on weather particles. */
 void BattleAnim_StopWeatherEffect(s32 arg0) {
     BattleParticle *record;
     s32 i;
@@ -344,7 +356,7 @@ void BattleAnim_StopWeatherEffect(s32 arg0) {
     }
 }
 
-
+/* Initializes the 8 procedural effect update/draw callback slots and resets the slot cursor, persist flag, and effect state flag. */
 void BattleAnim_InitEffectCallbackSlots(void) {
     s32 index;
 
@@ -359,25 +371,26 @@ void BattleAnim_InitEffectCallbackSlots(void) {
 
 /* mkdraft:BattleAnim_StartProceduralEffect begin */
 
-
+/* Starts procedural effect arg0 by calling its init callback sProceduralEffectStartTable[arg0] and registering its update/draw callbacks into the 8-slot ring buffer. */
 void BattleAnim_StartProceduralEffect(s32 arg0) {
     sProceduralEffectStartTable[arg0](arg0);
-    if (*(s8 *)((u8 *)&sEffectCallbackSlotCursor + 0) >= 8) {
+    if (sEffectCallbackSlotCursor >= 8) {
         sEffectCallbackSlotCursor = 0;
     }
     // FAKE: dead address comparison forces IDO to materialize the destination base with `la`
     // (lui+addiu+addu) while the source load stays folded (lui %hi + addu + lw %lo); without
     // this line the store folds too and the function is 34 instructions (score 955).
-    if (&sEffectUpdateCallbacks[*(s8 *)((u8 *)&sEffectCallbackSlotCursor + 0)] == NULL) {
+    if (&sEffectUpdateCallbacks[sEffectCallbackSlotCursor] == NULL) {
     }
-    sEffectUpdateCallbacks[*(s8 *)((u8 *)&sEffectCallbackSlotCursor + 0)] = sProceduralEffectUpdateTable[arg0];
-    sEffectDrawCallbacks[*(s8 *)((u8 *)&sEffectCallbackSlotCursor + 0)] = sProceduralEffectDrawTable[arg0];
-    *(s8 *)((u8 *)&sEffectCallbackSlotCursor + 0) += 1;
+    sEffectUpdateCallbacks[sEffectCallbackSlotCursor] = sProceduralEffectUpdateTable[arg0];
+    sEffectDrawCallbacks[sEffectCallbackSlotCursor] = sProceduralEffectDrawTable[arg0];
+    sEffectCallbackSlotCursor += 1;
 }
+
 /* mkdraft:BattleAnim_StartProceduralEffect end */
 
 /* mkdraft:BattleAnim_UpdateEffectCallbacks begin */
-void BattleAnim_UpdateEffectCallbacks(void* arg0) {
+void BattleAnim_UpdateEffectCallbacks(S1_unk_D_86002F34_00C *arg0) {
     s32 i;
 
     for (i = 0; i < 8; i++) {
@@ -387,10 +400,11 @@ void BattleAnim_UpdateEffectCallbacks(void* arg0) {
         }
     }
 }
+
 /* mkdraft:BattleAnim_UpdateEffectCallbacks end */
 
 /* mkdraft:BattleAnim_DrawEffectCallbacks begin */
-void BattleAnim_DrawEffectCallbacks(void* arg0) {
+void BattleAnim_DrawEffectCallbacks(S1_unk_D_86002F34_00C *arg0) {
     s32 i;
 
     for (i = 0; i < 8; i++) {
@@ -399,8 +413,8 @@ void BattleAnim_DrawEffectCallbacks(void* arg0) {
         }
     }
 }
-/* mkdraft:BattleAnim_DrawEffectCallbacks end */
 
+/* Clears all 8 procedural effect update/draw callback slots and resets the slot cursor sEffectCallbackSlotCursor to 0. */
 void BattleAnim_ClearEffectCallbackSlots(void) {
     s32 i;
 
@@ -411,6 +425,7 @@ void BattleAnim_ClearEffectCallbackSlots(void) {
     }
 }
 
+/* Clears all 8 procedural effect slots, resets persist/state flags, and resets shared procedural effect pools via BattleAnim_ResetAuxAndTrailEffects. */
 void BattleAnim_ResetAllProceduralEffects(void) {
     s32 var_v0;
 
@@ -424,6 +439,7 @@ void BattleAnim_ResetAllProceduralEffects(void) {
     BattleAnim_ResetAuxAndTrailEffects();
 }
 
+/* Cleans up procedural effect slots on move end: arg0 == 0 clears slots unless persist flag sProceduralEffectPersist is set; nonzero arg0 performs a full reset. */
 void BattleAnim_CleanupEffectCallbacks(s32 arg0) {
     if (arg0 == 0) {
         if (sProceduralEffectPersist == 0) {
@@ -434,39 +450,43 @@ void BattleAnim_CleanupEffectCallbacks(s32 arg0) {
     }
 }
 
-extern S1_unk_D_86002F34_00C *sBattleAnimCameraContext;
+/* Returns the active battle animation camera context pointer sBattleAnimCameraContext. */
 S1_unk_D_86002F34_00C *BattleAnim_GetCameraContext(void) { // PORT: a pointer (was u32)
     return sBattleAnimCameraContext;
 }
 
-extern s32 BattleActor_GetSpecies(ActivePokemon *arg0);
+/* Returns the species/model ID of the secondary animation owner sBattleAnimSecondaryOwner. */
 s32 BattleAnim_GetSecondaryOwnerSpecies(void) {
     // PORT: the decomp sync's merge lost this body (BattleActor_GetSpecies is declared by the port)
     return BattleActor_GetSpecies(sBattleAnimSecondaryOwner);
 }
 
+/* Sets the shared procedural effect state flag sProceduralEffectStateFlag. */
 void BattleAnim_SetEffectStateFlag(u32 arg0) {
     sProceduralEffectStateFlag = arg0;
 }
 
+/* Returns the shared procedural effect state flag sProceduralEffectStateFlag. */
 u32 BattleAnim_GetEffectStateFlag(void) {
     return sProceduralEffectStateFlag;
 }
 
+/* Returns the impact-phase flag sBattleAnimImpactPhaseFlag (0 during attack/charge, 1 once impact begins). */
 u32 BattleAnim_GetImpactPhaseFlag(void) {
     return sBattleAnimImpactPhaseFlag;
 }
 
-extern u32 BattleActor_GetEffectScale(ActivePokemon *arg0);
+/* Returns the current animation owner sBattleAnimCurrentOwner's species effect scale as a floating-point multiplier. */
 f32 BattleAnim_GetCurrentOwnerScale(void) {
     f32 var_ft1;
     u32 temp_v0;
 
-    temp_v0 = BattleActor_GetEffectScale((u8 *) sBattleAnimCurrentOwner);
-    var_ft1 = (f32) temp_v0;
+    temp_v0 = BattleActor_GetEffectScale(sBattleAnimCurrentOwner);
+    var_ft1 = (f32)temp_v0;
     return var_ft1 * D_84188E20;
 }
 
+/* Returns the secondary animation owner sBattleAnimSecondaryOwner's species effect scale as a floating-point multiplier. */
 f32 BattleAnim_GetSecondaryOwnerScale(void) {
     f32 var_ft1;
     u32 temp_v0;
@@ -476,6 +496,7 @@ f32 BattleAnim_GetSecondaryOwnerScale(void) {
     return var_ft1 * D_84188E24;
 }
 
+/* Returns the tertiary animation owner sBattleAnimTertiaryOwner's species effect scale as a floating-point multiplier. */
 f32 BattleAnim_GetTertiaryOwnerScale(void) {
     f32 var_ft1;
     u32 temp_v0;
@@ -485,7 +506,7 @@ f32 BattleAnim_GetTertiaryOwnerScale(void) {
     return var_ft1 * D_84188E28;
 }
 
-extern u8 BattleActor_GetSpecialCueScale(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
+/* Returns the current owner sBattleAnimCurrentOwner's per-event effect scale multiplier for secondary-queue event ID sSecondaryAnimQueuedId. */
 f32 BattleAnim_GetCurrentOwnerEventScale(void) {
     f32 var_ft1;
     u32 temp_v0;
@@ -496,9 +517,8 @@ f32 BattleAnim_GetCurrentOwnerEventScale(void) {
 }
 
 extern Vec3f *ParticleMath_RotateVec3fY(Vec3f *, Vec3f, Vec3s);
-extern s32 BattleActor_GetEffectOffsetX(ActivePokemon *arg0);
-extern s32 BattleActor_GetEffectOffsetY(ActivePokemon *arg0);
-extern s32 BattleActor_GetEffectOffsetZ(ActivePokemon *arg0);
+
+/* Adds a Pokemon's signed move-anchor local offset (rotated by its rotationY) to world position *pos. */
 void BattleAnim_AddOwnerMoveAnchorOffset(ActivePokemon *arg0, Vec3f *pos) {
     Vec3f offset;
     Vec3f rotated;
@@ -506,47 +526,51 @@ void BattleAnim_AddOwnerMoveAnchorOffset(ActivePokemon *arg0, Vec3f *pos) {
     offset.x = (s8)BattleActor_GetEffectOffsetX(arg0);
     offset.y = (s8)BattleActor_GetEffectOffsetY(arg0);
     offset.z = (s8)BattleActor_GetEffectOffsetZ(arg0);
-    ParticleMath_RotateVec3fY(&rotated, offset, *(Vec3s *)&arg0->displayObject.unk_01E.x);
+    ParticleMath_RotateVec3fY(&rotated, offset, arg0->displayObject.unk_01E);
     pos->x += rotated.x;
     pos->y += rotated.y;
     pos->z += rotated.z;
 }
 
 extern S1_Vec3f *GeoRender_FindAnchorPosition(u8 *, s16, S1_Vec3f *); // PORT: as in 229E0.h
-s32 BattleActor_GetMoveAnchorBoneId(ActivePokemon *arg0);
-extern void BattleActor_GetDefaultAnchorPosition(ActivePokemon *arg0, f32 *arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
+
+/* Computes the current owner sBattleAnimCurrentOwner's primary move anchor world position with its rotated move offset applied. */
 void BattleAnim_GetCurrentOwnerAnchorPos(Vec3f *arg0) /* PORT: a pointer (was s32) */ {
-    if (GeoRender_FindAnchorPosition((u8 *)sBattleAnimCurrentOwner, BattleActor_GetMoveAnchorBoneId(sBattleAnimCurrentOwner), (S1_Vec3f *)arg0) == 0) {
+    if (GeoRender_FindAnchorPosition((u8 *)sBattleAnimCurrentOwner, BattleActor_GetMoveAnchorBoneId(sBattleAnimCurrentOwner), (S1_Vec3f *)arg0) == NULL) {
         BattleActor_GetDefaultAnchorPosition(sBattleAnimCurrentOwner, arg0);
     }
     BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimCurrentOwner, arg0);
 }
 
-void BattleAnim_GetSecondaryOwnerAnchorPos(void *position) {
-    if (GeoRender_FindAnchorPosition((u8 *)sBattleAnimSecondaryOwner, BattleActor_GetMoveAnchorBoneId(sBattleAnimSecondaryOwner), (S1_Vec3f *)position) == 0) {
-        BattleActor_GetDefaultAnchorPosition(sBattleAnimSecondaryOwner, position);
+/* Computes the secondary owner sBattleAnimSecondaryOwner's primary move anchor world position with its rotated move offset applied. */
+void BattleAnim_GetSecondaryOwnerAnchorPos(Vec3f *arg0) {
+    if (GeoRender_FindAnchorPosition(&sBattleAnimSecondaryOwner->displayObject, BattleActor_GetMoveAnchorBoneId(sBattleAnimSecondaryOwner), arg0) == NULL) {
+        BattleActor_GetDefaultAnchorPosition(sBattleAnimSecondaryOwner, arg0);
     }
-    BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimSecondaryOwner, position);
+    BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimSecondaryOwner, arg0);
 }
 
-extern s32 BattleActor_GetHitAnchorBoneId(ActivePokemon *);
+/* Computes the tertiary owner sBattleAnimTertiaryOwner's hit anchor world position with its rotated move offset applied. */
 s32 BattleAnim_GetTertiaryOwnerHitAnchorPos(Vec3f *arg0) /* PORT: a pointer (was s32) */ {
-    if (GeoRender_FindAnchorPosition((u8 *)sBattleAnimTertiaryOwner, BattleActor_GetHitAnchorBoneId(sBattleAnimTertiaryOwner), (S1_Vec3f *)arg0) == 0) {
+    if (GeoRender_FindAnchorPosition(&sBattleAnimTertiaryOwner->displayObject, BattleActor_GetHitAnchorBoneId(sBattleAnimTertiaryOwner), (S1_Vec3f *)arg0) == NULL) {
         BattleActor_GetDefaultAnchorPosition(sBattleAnimTertiaryOwner, arg0);
     }
     BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimTertiaryOwner, arg0);
 }
 
+/* Computes the current owner sBattleAnimCurrentOwner's center world position with its rotated move anchor offset applied. */
 void BattleAnim_GetCurrentOwnerCenterPos(Vec3f *arg0) /* PORT: a pointer (was s32) */ {
     BattleActor_GetDefaultAnchorPosition(sBattleAnimCurrentOwner, arg0);
     BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimCurrentOwner, arg0);
 }
 
+/* Computes the secondary owner sBattleAnimSecondaryOwner's center world position with its rotated move anchor offset applied. */
 void BattleAnim_GetSecondaryOwnerCenterPos(Vec3f *arg0) /* PORT: a pointer (was s32) */ {
     BattleActor_GetDefaultAnchorPosition(sBattleAnimSecondaryOwner, arg0);
     BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimSecondaryOwner, arg0);
 }
 
+/* Computes the tertiary owner sBattleAnimTertiaryOwner's center world position with its rotated move anchor offset applied. */
 void BattleAnim_GetTertiaryOwnerCenterPos(Vec3f *arg0) /* PORT: a pointer (was s32) */ {
     BattleActor_GetDefaultAnchorPosition(sBattleAnimTertiaryOwner, arg0);
     BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimTertiaryOwner, arg0);
@@ -554,18 +578,15 @@ void BattleAnim_GetTertiaryOwnerCenterPos(Vec3f *arg0) /* PORT: a pointer (was s
 
 /* mkdraft:BattleAnim_GetTertiaryOwnerTargetPos begin */
 
-extern f32 BattleActor_GetHeightAboveBase(ActivePokemon *arg0); // PORT: as defined in src/fragments/battle_engine/fragment79_38D510.c
-extern s32 BattleActor_GetSideIndex(ActivePokemon *);
-
-
+/* Computes a clamped target world position for tertiary owner sBattleAnimTertiaryOwner using its hit anchor XZ, mid-height Y, underground clamp (Z=0, Y<=30), and [0, 200] Y bounds. */
 void BattleAnim_GetTertiaryOwnerTargetPos(Vec3f *arg0) {
-    if (GeoRender_FindAnchorPosition((u8 *)sBattleAnimTertiaryOwner, BattleActor_GetHitAnchorBoneId(sBattleAnimTertiaryOwner), (S1_Vec3f *)arg0) == 0) {
+    if (GeoRender_FindAnchorPosition(&sBattleAnimTertiaryOwner->displayObject, BattleActor_GetHitAnchorBoneId(sBattleAnimTertiaryOwner), (S1_Vec3f *)arg0) == 0) {
         arg0->x = sBattleAnimTertiaryOwner->displayObject.unk_024.x;
         arg0->z = sBattleAnimTertiaryOwner->displayObject.unk_024.z;
     }
     arg0->y = sBattleAnimTertiaryOwner->displayObject.unk_024.y + BattleActor_GetHeightAboveBase(sBattleAnimTertiaryOwner);
     BattleAnim_AddOwnerMoveAnchorOffset(sBattleAnimTertiaryOwner, arg0);
-    if (((u16 (*)[8])sActiveSnapshotPtr)[BattleActor_GetSideIndex(sBattleAnimTertiaryOwner)][9] & 4) {
+    if (sActiveSnapshotPtr->sides[BattleActor_GetSideIndex(sBattleAnimTertiaryOwner)].flags & 4) {
         arg0->z = 0.0f;
         if (arg0->y >= 30.0f) {
             arg0->y = 30.0f;
@@ -577,11 +598,10 @@ void BattleAnim_GetTertiaryOwnerTargetPos(Vec3f *arg0) {
         arg0->y = 200.0f;
     }
 }
+
 /* mkdraft:BattleAnim_GetTertiaryOwnerTargetPos end */
 
-extern u8 BattleActor_GetSpecialCueOffsetX(ActivePokemon *, s32);
-extern u8 BattleActor_GetSpecialCueOffsetY(ActivePokemon *, s32);
-extern u8 BattleActor_GetSpecialCueOffsetZ(ActivePokemon *, s32);
+/* Adds a Pokemon's signed per-event local anchor offset for event ID sSecondaryAnimQueuedId (rotated by its rotationY) to world position *pos. */
 void BattleAnim_AddOwnerEventAnchorOffset(ActivePokemon *arg0, Vec3f *pos) {
     Vec3f offset;
     Vec3f rotated;
@@ -595,13 +615,13 @@ void BattleAnim_AddOwnerEventAnchorOffset(ActivePokemon *arg0, Vec3f *pos) {
     pos->z += rotated.z;
 }
 
+/* Computes the current owner sBattleAnimCurrentOwner's per-event anchor world position for event ID sSecondaryAnimQueuedId with its rotated event offset applied. */
 void BattleAnim_GetCurrentOwnerEventAnchorPos(Vec3f *arg0) /* PORT: a pointer (was s32) */ {
-    if (GeoRender_FindAnchorPosition((u8 *)sBattleAnimCurrentOwner, BattleActor_GetSpecialCueBoneId(sBattleAnimCurrentOwner, sSecondaryAnimQueuedId), (S1_Vec3f *)arg0) == 0) {
+    if (GeoRender_FindAnchorPosition(&sBattleAnimCurrentOwner->displayObject, BattleActor_GetSpecialCueBoneId(sBattleAnimCurrentOwner, sSecondaryAnimQueuedId), (S1_Vec3f *)arg0) == NULL) {
         BattleActor_GetDefaultAnchorPosition(sBattleAnimCurrentOwner, arg0);
     }
     BattleAnim_AddOwnerEventAnchorOffset(sBattleAnimCurrentOwner, arg0);
 }
-
 
 // OwnerLinkedFourStream_Start passes position by value and consumes a particle handle.
 //@src/fragments/79/fragment79_3D4060.c
@@ -609,7 +629,9 @@ void BattleAnim_GetCurrentOwnerEventAnchorPos(Vec3f *arg0) /* PORT: a pointer (w
 u8 *func_84109B88(Vec3f position, u8 kind) {
 }
 
+/* Empty stripped stub taking a particle handle pointer. */
 void func_84109B9C(u8 *arg0) {}
 
+/* Empty stripped stub taking a particle handle pointer and world position. */
 void func_84109BA4(u8 *particle, Vec3f position) {
 }

@@ -37,7 +37,11 @@ void func_8F801F44(void);
 s32 func_8F801FC4(void);
 s32 func_8F8021E8(void);
 void func_8F8022B4(void);
+#ifdef VERSION_JP
+void func_8F802324(u16 character);
+#else
 void func_8F802324(u8 character);
+#endif
 s32 func_8F802670(void);
 void func_8F8026DC(void);
 s32 func_8F8027C4(void);

@@ -130,7 +130,7 @@ void Port_Enh_StatExpBattleStart(u8* const teams[2]) {
     s32 s, r;
 
     ResetRanges();
-    if (sBattleContext == NULL || sBattleContext[0x9C2] == 2) return; // the title's demo battle
+    if (sBattleContext == NULL || ((u8*)sBattleContext)[0x9C2] == 2) return; // the title's demo battle
     if (IsFreeBattle()) return;
     Port_Enh_StatExpBounds(HU_SE_OPPONENT, &bounds[HU_SE_OPPONENT]);
     Port_Enh_StatExpBounds(HU_SE_RENTAL, &bounds[HU_SE_RENTAL]);

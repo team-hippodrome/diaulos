@@ -3,7 +3,6 @@
 
 #include "global.h"
 
-
 /* Function prototypes */
 #include "audio_stream.h"
 void AudioStream_OpenChannel(AudioStream *stream, s32 devAddr, S1_unk_D_800FCED8_190 readFunc);

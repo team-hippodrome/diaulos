@@ -35,10 +35,19 @@ void FrameCounter_Update(void) {
     *(u32 *)&D_80128C54 = D_80128C38 & 1;
 }
 
+/*
+ * Returns the s32 global D_80128C00. No caller found in code or data statically.
+ */
 s32 func_8006D424(void) { return D_80128C00; }
 
+/*
+ * Empty function. Called by Model_InitDisplayObject (//@src/3FBE0.c).
+ */
 void func_8006D430(void *arg0) {}
 
+/*
+ * Empty function. Called by ModelRenderer_ClearDisplayObject (//@src/3FBE0.c).
+ */
 void func_8006D438(void *arg0) {}
 
 
@@ -58,6 +67,9 @@ extern void PokeIcon_InitResourceArchives(void);
 extern void *PokeIcon_AllocLoadContext(s32); // PORT: void * where the definition takes a pointer
 extern u8 func_8005D92C(s32);
 
+/* Game state 5: runs the 'CSEL' hub whose screens load the Pokemon Lab,
+ * Pokedex, trade machine, Earl's Pokemon Academy and related fragments, then
+ * returns to state 3. */
 void Game_State05_Run(void) {
     LocalState sp;
     s32 result;

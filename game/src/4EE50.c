@@ -31,6 +31,7 @@ UiScriptOp D_80097150[20] = {
 };
 
 // Appends child to parent's circular child list.
+/* Appends UI node `arg1` to the end of parent `arg0`'s circular child list (first child at +0x18, next/prev at +0x10/+0x14). Does nothing if either is NULL. */
 void UiTree_AppendChild(UiNode *parent, UiNode *child) {
     UiNode *first;
     UiNode *last;
@@ -52,6 +53,8 @@ void UiTree_AppendChild(UiNode *parent, UiNode *child) {
 }
 
 // Initializes the common node header. The node starts active and visible, alone in its sibling list.
+/* Initializes UI node `arg0`: type `arg1`, four-character id `arg2`, rectangle `arg3`-`arg6`, status bits 1 and 2 set, alone in its sibling list, no children or callback.
+ * Called by the node makers for type 0 (group), 1 (root), 2 (panel), 3 (image) and 4 (text). */
 void UiTree_InitNode(UiNode *node, u8 type, s32 id, s16 x, s16 y, s16 width, s16 height) {
     if (node != NULL) {
         node->type = type;
@@ -88,6 +91,8 @@ void UiNode_SetCallback(UiNode *node, UiNodeCallback callback, void *userData) {
 }
 
 // The node makers allocate from pool when it is given, else initialize the node passed in.
+/* Allocates a 0x24-byte UI node from pool `arg0` (or uses `arg1` when `arg0` is 0) and initializes it as the type-1 root with id 'ROOT'. Returns the node.
+ * Called by UiScript_CmdRoot. */
 UiNode *UiTree_MakeRootNode(void *pool, UiNode *node) {
     if (pool != NULL) {
         node = MainPool_AllocAligned(pool, sizeof(UiNode), 4);
@@ -213,6 +218,8 @@ UiTextNode *func_8004E610(void *pool, UiTextNode *text, s32 id, s16 x, s16 y, s1
 }
 
 // Links a new node after the last one at the current depth (or under the parent opened by command 1).
+/* Records node `arg0` at the current UI script depth (D_801280A0[D_8012809C]); at depth 0 it becomes the result root D_80128094 if there is none yet, otherwise it is appended as a child of the node recorded one level up.
+ * Called by every node-making command of UiScript_Build's command table. */
 void UiScript_AttachNode(UiNode *node) {
     s32 index;
     UiNode **entry;
@@ -237,6 +244,8 @@ void func_8004E7AC(void) {
 }
 
 // Command 1: the nodes that follow are children of the last node made.
+/* UI script command 1 (4 bytes): the nodes that follow become children of the last node made (pushes the depth).
+ * Slot 1 of UiScript_Build's command table D_80097150. */
 void UiScript_CmdOpenChildren(void) {
     s32 i = D_8012809C;
     UiNode **table = D_801280A0;
@@ -246,12 +255,16 @@ void UiScript_CmdOpenChildren(void) {
 }
 
 // Command 2: back to the parent's level.
+/* UI script command 2 (4 bytes): returns to the parent's level (pops the depth).
+ * Slot 2 of UiScript_Build's command table D_80097150. */
 void UiScript_CmdCloseChildren(void) {
     D_8012809C -= 1;
     D_80128098 += 4;
 }
 
 // Command 0xF (0x10 bytes): the root node.
+/* UI script command 0xF (0x10 bytes): makes the root node (id 'ROOT') with UiTree_MakeRootNode and attaches it.
+ * Slot 0xF of UiScript_Build's command table D_80097150. */
 void UiScript_CmdRoot(void) {
     UiScript_AttachNode(UiTree_MakeRootNode(D_80128090, NULL));
     D_80128098 += 0x10;
@@ -261,6 +274,8 @@ void UiScript_CmdRoot(void) {
 // PORT: every command field is read big-endian through UI_CMD_* (was a struct read in place).
 
 // Command 0x10 (0x10 bytes): a group node.
+/* UI script command 0x10 (0x10 bytes): makes a type-0 group node (func_8004E3C8) with the command's id and rectangle and attaches it.
+ * Slot 0x10 of UiScript_Build's command table D_80097150. */
 void UiScript_CmdGroup(void) {
     u8 *cmd = D_80128098;
 
@@ -271,6 +286,8 @@ void UiScript_CmdGroup(void) {
 
 // Command 0x11 (0x34 bytes): a panel. 0x10 fill rectangle (4 halfwords), 0x18 four corner images (archive and
 // entry halfwords), 0x28 fill color, 0x2C second fill color, 0x30 border color (RGBA).
+/* UI script command 0x11 (0x34 bytes): makes a panel node (func_8004E438, type 2) from the command's rectangle, four corner images and colors and attaches it. UiPanelNode_Draw (//@src/4F800.c) fills it and draws its border.
+ * Slot 0x11 of UiScript_Build's command table D_80097150. */
 void UiScript_CmdPanel(void) {
     u8 *cmd = D_80128098;
     UiPanelNode *result;
@@ -285,6 +302,8 @@ void UiScript_CmdPanel(void) {
 }
 
 // Command 0x12 (0x18 bytes): an image. 0x10 archive, 0x12 entry, 0x14 flags, 0x15 tiled, 0x16/0x17 tile grid.
+/* UI script command 0x12 (0x18 bytes): makes an image node (func_8004E52C, type 3) from the command's archive, entry, flags and tile grid and attaches it. UiImageNode_Draw (//@src/4F800.c) draws it unscaled or tiled.
+ * Slot 0x12 of UiScript_Build's command table D_80097150. */
 void UiScript_CmdImage(void) {
     u8 *cmd = D_80128098;
     UiImageNode *result;
@@ -298,6 +317,8 @@ void UiScript_CmdImage(void) {
 
 // Command 0x13 (0x24 bytes): a text. 0x10 font size code, 0x14 color, 0x18 second color, 0x1C/0x1D alignment,
 // 0x20 archive, 0x22 entry.
+/* UI script command 0x13 (0x24 bytes): makes a text node (func_8004E610, type 4) with the font size from func_8004EB1C, the command's colors, alignment and text entry, and attaches it. UiTextNode_Draw (//@src/4F800.c) draws it.
+ * Slot 0x13 of UiScript_Build's command table D_80097150. */
 void UiScript_CmdText(void) {
     u8 *cmd = D_80128098;
     s32 font;
@@ -311,6 +332,12 @@ void UiScript_CmdText(void) {
     D_80128098 += 0x24;
 }
 
+/*
+ * Returns value unchanged when value <= 0; otherwise returns 1 << (value + 31). MIPS variable shifts use
+ * only the low 5 bits of the count, so for value 1-32 this is 1 << (value - 1) (inferred from the ISA, not
+ * checked against a trace).
+ * Called by ResourceManager_LoadTextureFile (//@src/4CC20.c) and UiScript_CmdText (same file).
+ */
 // Size code to font: 1 << (value - 1) for value > 0.
 // PORT: the decomp's 1 << (value + 31) relies on the MIPS shift using the count's low five bits
 s32 func_8004EB1C(s32 value) {
@@ -321,17 +348,27 @@ s32 func_8004EB1C(s32 value) {
     return result;
 }
 
+/*
+ * Returns the u16 at arg0.
+ * Called by ResourceManager_LoadTextureFile (//@src/4CC20.c).
+ */
 // The command at arg0 (PORT: read big-endian).
 u16 func_8004EB38(u16 *arg0) {
     return UI_CMD_U16(arg0, 0);
 }
 
-// The size of the command at arg0.
+/*
+ * Returns the size field (unk_00) of the table entry D_80097154[*arg0], which is the size of the command at arg0.
+ * Called by ResourceManager_LoadTextureFile (//@src/4CC20.c).
+ * PC port (glc_cup_cards.c) walks command lists by adding this size.
+ */
 s32 func_8004EB40(u16 *arg0) {
     u16 index = UI_CMD_U16(arg0, 0);
     return D_80097150[index].size;
 }
 
+/* Runs a UI layout command stream and builds its tree of UI nodes, returning
+ * the root. */
 // Runs the layout script, allocating its nodes from pool, and returns the tree.
 // PORT: pool and script are pointers (were s32)
 UiNode *UiScript_Build(void *pool, void *script) {

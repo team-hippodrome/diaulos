@@ -56,7 +56,7 @@ extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw);
 
 void func_8822AB28(void) {
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_880008B0(178, 179, 204);
+    func_880008B0(US_JP(178, 170), 179, 204);
     Font_ResetDrawState();
     Font_SetActive(4, 1);
     Font_DrawString(D_8800687C, 178, 157, Text_GetString(37, 72), 1);
