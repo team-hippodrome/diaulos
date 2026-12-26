@@ -2,18 +2,18 @@
 #include "fragment12.h"
 #include "73C80.h"
 extern void Gfx_FillRectRgb(s16, s16, s16, s16, u32, u32, u32); // PORT: declaration kept from the port branch (merge)
-extern void func_800499EC(void); // PORT: declaration kept from the port branch (merge)
+extern void Font_EndDraw(void); // PORT: declaration kept from the port branch (merge)
 #include "controller.h" // PORT: D_800CE060 is the host ControllerState[4] (was a local u8)
-extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: declaration kept from the port branch (merge)
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: declaration kept from the port branch (merge)
-extern void func_800496A4(s32 a0, s32 a1); // PORT: declaration kept from the port branch (merge)
-extern void func_8004972C(s32 a0, s32 a1, s32 a2, s32 a3); // PORT: declaration kept from the port branch (merge)
-extern void func_800498C4(void); // PORT: declaration kept from the port branch (merge)
+extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: declaration kept from the port branch (merge)
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: declaration kept from the port branch (merge)
+extern void Font_SetActive(s32 a0, s32 a1); // PORT: declaration kept from the port branch (merge)
+extern void Font_SetEnvColor(s32 a0, s32 a1, s32 a2, s32 a3); // PORT: declaration kept from the port branch (merge)
+extern void Font_ResetDrawState(void); // PORT: declaration kept from the port branch (merge)
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s8* HAL_Strcpy(s8*, s8*);
 void func_80023110(s32, s32, s32);
-u8* func_8004D878(u8*, s32, u8*);
+u8* Icon_LoadForPokemon(u8*, s32, u8*);
 
 
 
@@ -28,7 +28,7 @@ const s16 D_81407A1C[4][2] = { 339, 31, 339, 31, 221, 339, 221, 339 };
 const s16 D_81407A2C[4][2] = { 418, 31, 418, 31, 98, 371, 98, 371 };
 const s16 D_81407A3C[2][4][2] = { { { 82, -193 }, { 640, 31 }, { -261, 229 }, { 300, 480 } }, { { 640, 31 }, { 640, 31 }, { -261, 229 }, { -261, 229 } } };
 const s16 D_81407A5C[4][2] = { { 82, 31 }, { 339, 31 }, { 43, 229 }, { 300, 229 } };
-// Label-draw format strings that func_814057CC passes to func_800495BC/func_800495F8. Its
+// Label-draw format strings that func_814057CC passes to Font_Printf/Font_PrintfAligned. Its
 // nonmatchings .s carried these bytes in its .rodata section; the definitions keep the
 // object's .rodata byte-identical now that the function is C.
 const char D_81407A6C[4] = "%d";
@@ -630,14 +630,14 @@ s32 func_81404030(Fragment12ChoicePanel *arg0) {
     return 0;
 }
 
-extern void func_800226C0(s32 arg0);
+extern void Audio_PlayCue(s32 arg0);
 s32 func_81404040(Fragment12ChoicePanel *arg0) {
     arg0->transition += func_816092FC();
     if (16.0f <= arg0->transition) {
         switch (arg0->kind) {
         case 3:
         case 4:
-            func_800226C0(5);
+            Audio_PlayCue(5);
             break;
         case 0:
         case 1:
@@ -655,8 +655,8 @@ s32 func_81404040(Fragment12ChoicePanel *arg0) {
 // When that call returns null, the countdown byte at 0x11 drops by
 // func_816092FC() per frame and, at 0, is refilled by func_814028F0() (a random
 // 6..21) while the flags become 0x8000. Bit 0x800 clears the 0x10 latch and bit
-// 0x400 sets it, each calling func_800226C0(1) only when the latch sits on the
-// other side. 0x8000 and 0x4000 store 3 into the 0xC state, call func_800226C0
+// 0x400 sets it, each calling Audio_PlayCue(1) only when the latch sits on the
+// other side. 0x8000 and 0x4000 store 3 into the 0xC state, call Audio_PlayCue
 // with a sub-state-dependent id (0xA1/0xA2 from the 0x10 latch for cases 0-2,
 // else 2) and re-read the 0xE sub-state, which the return value compares to 2.
 
@@ -683,7 +683,7 @@ s32 func_814040D8(Fragment12ChoicePanel *arg0) {
         var_v0 = var_a2;
         if (var_a2 & 0x800) {
             if (arg0->cursor > 0) {
-                func_800226C0(1);
+                Audio_PlayCue(1);
                 arg0->cursor = 0;
                 // FAKE: u8 lvalue for a signed field. With (s8 *) here the reload
                 // is cloned into the 0x8000 arm too, so the compiler emits a
@@ -694,7 +694,7 @@ s32 func_814040D8(Fragment12ChoicePanel *arg0) {
                 var_v1 = arg0->kind;
             }
         } else if ((var_v0 & 0x400) && arg0->cursor <= 0) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
             arg0->cursor = 1;
             var_v1 = arg0->kind;
         }
@@ -703,11 +703,11 @@ s32 func_814040D8(Fragment12ChoicePanel *arg0) {
             case 0:
             case 1:
             case 2:
-                func_800226C0(arg0->cursor == 0 ? 0xA1 : 0xA2);
+                Audio_PlayCue(arg0->cursor == 0 ? 0xA1 : 0xA2);
                 break;
             case 3:
             case 4:
-                func_800226C0(2);
+                Audio_PlayCue(2);
                 break;
             }
             arg0->state = 3;
@@ -717,15 +717,15 @@ s32 func_814040D8(Fragment12ChoicePanel *arg0) {
             switch (var_v1) {
             case 0:
             case 1:
-                func_800226C0(0xA2);
+                Audio_PlayCue(0xA2);
                 arg0->cursor = 1;
                 break;
             case 2:
-                func_800226C0(0xA2);
+                Audio_PlayCue(0xA2);
                 break;
             case 3:
             case 4:
-                func_800226C0(2);
+                Audio_PlayCue(2);
                 break;
             }
             arg0->state = 3;
@@ -733,7 +733,7 @@ s32 func_814040D8(Fragment12ChoicePanel *arg0) {
             arg0->transition = 16.0f;
         }
     } else if (var_a2 & 0x4000) {
-        func_800226C0(0xA2);
+        Audio_PlayCue(0xA2);
         arg0->cursor = -2;
         arg0->state = 3;
         var_v1 = arg0->kind;
@@ -937,7 +937,7 @@ void func_81404A08(Fragment12Selection *arg0, s32 arg1, s32 arg2, s32 arg3, s32 
     for (i = 0; i != 6; i++) {
         arg0->entries[i] = arg5[i];
         if (*(u8 *)&arg0->entries[i] > 0) {
-            func_8004D878(arg0->icons[i], 0, (u8 *)&arg0->entries[i]);
+            Icon_LoadForPokemon(arg0->icons[i], 0, (u8 *)&arg0->entries[i]);
             count++;
         }
     }
@@ -1096,7 +1096,7 @@ s32 Fragment12_HandleSelectionInput(Fragment12Selection *state) {
             if (held >= 0) {
                 if (*(u8 *)&state->entries[held] == 0) {
                     if (held == pressed) {
-                        func_800226C0(5);
+                        Audio_PlayCue(5);
                     }
                 } else {
                     state->cursor = held;
@@ -1108,9 +1108,9 @@ s32 Fragment12_HandleSelectionInput(Fragment12Selection *state) {
             func_81403938(state->side);
         } else if (pressed >= 0) {
             if ((func_81404DA0(state, pressed) != 0) || (*(u8 *)&state->entries[pressed] == 0)) {
-                func_800226C0(5);
+                Audio_PlayCue(5);
             } else {
-                func_800226C0(160);
+                Audio_PlayCue(160);
                 state->order[count] = pressed;
                 func_81403918(state->side, state->player, pressed);
             }
@@ -1126,7 +1126,7 @@ s32 Fragment12_HandleSelectionInput(Fragment12Selection *state) {
             state->countdown = func_814028F0();
             state->order[destination_slot] = selected_entry;
             func_81403918(state->side, state->player, selected_entry);
-            func_800226C0(2);
+            Audio_PlayCue(2);
         }
     }
     if (func_81404D00(state) >= state->count) {
@@ -1140,7 +1140,7 @@ s32 Fragment12_HandleSelectionInput(Fragment12Selection *state) {
         changed = 1;
     }
     if ((state->cursor >= 0) && (previous_selection != state->cursor)) {
-        func_800226C0(8);
+        Audio_PlayCue(8);
     }
     return changed;
 }
@@ -1360,13 +1360,13 @@ void func_81405514(Fragment12Selection *arg0, void *arg1) {
 /* mkdraft:func_81405514 end */
 
 /* mkdraft:func_814057CC begin */
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_8004D998(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4);
-extern void *func_80062CE0(u8 arg0);
-extern u8 func_80062D98(u8 arg0);
-extern char *func_80063270(u8 arg0);
-extern u8 func_8006397C(u8 arg0);
-extern u8 func_800639C0(u8 arg0);
+// PORT: Text_GetString is declared in port_types.h
+extern void Icon_Draw(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4);
+extern void *Move_GetName(u8 arg0);
+extern u8 Move_GetType(u8 arg0);
+extern char *Type_GetName(u8 arg0);
+extern u8 Pokemon_GetType1(u8 arg0);
+extern u8 Pokemon_GetType2(u8 arg0);
 
 extern const char D_81407A6C[4];
 extern const char D_81407A70[4];
@@ -1385,56 +1385,56 @@ extern const char D_81407A88[8];
 void func_814057CC(s32 arg0, s32 arg1, u8 *arg2, u8 *arg3) {
     s32 i;
 
-    func_800498C4();
-    func_800496A4(8, 1);
-    func_800495F8(arg0 + 0xA, arg1 + 8, 0, (const char *)(arg2 + 0x34));
-    func_800496A4(4, 1);
-    func_800495BC(arg0 + 0x89, arg1 + 8, func_8004C874(0xD, 3));
-    func_800495BC(arg0 + 0x89, arg1 + 0x1B, func_8004C874(0xD, 4));
-    func_800495BC(arg0 + 0x89, arg1 + 0x2E, func_8004C874(0xD, 6));
-    func_800495BC(arg0 + 0x89, arg1 + 0x41, func_8004C874(0xD, 7));
-    func_800495BC(arg0 + 0x89, arg1 + 0x54, func_8004C874(0xD, 5));
-    func_800495F8(arg0 + 0xF7, arg1 + 8, 2, D_81407A6C, *(u16 *)(arg2 + 0x2A));
-    func_800495F8(arg0 + 0xF7, arg1 + 0x1B, 2, D_81407A70, *(u16 *)(arg2 + 0x2C));
-    func_800495F8(arg0 + 0xF7, arg1 + 0x2E, 2, D_81407A74, *(u16 *)(arg2 + 0x30));
-    func_800495F8(arg0 + 0xF7, arg1 + 0x41, 2, D_81407A78, *(u16 *)(arg2 + 0x32));
-    func_800495F8(arg0 + 0xF7, arg1 + 0x54, 2, D_81407A7C, *(u16 *)(arg2 + 0x2E));
+    Font_ResetDrawState();
+    Font_SetActive(8, 1);
+    Font_PrintfAligned(arg0 + 0xA, arg1 + 8, 0, (const char *)(arg2 + 0x34));
+    Font_SetActive(4, 1);
+    Font_Printf(arg0 + 0x89, arg1 + 8, Text_GetString(0xD, 3));
+    Font_Printf(arg0 + 0x89, arg1 + 0x1B, Text_GetString(0xD, 4));
+    Font_Printf(arg0 + 0x89, arg1 + 0x2E, Text_GetString(0xD, 6));
+    Font_Printf(arg0 + 0x89, arg1 + 0x41, Text_GetString(0xD, 7));
+    Font_Printf(arg0 + 0x89, arg1 + 0x54, Text_GetString(0xD, 5));
+    Font_PrintfAligned(arg0 + 0xF7, arg1 + 8, 2, D_81407A6C, *(u16 *)(arg2 + 0x2A));
+    Font_PrintfAligned(arg0 + 0xF7, arg1 + 0x1B, 2, D_81407A70, *(u16 *)(arg2 + 0x2C));
+    Font_PrintfAligned(arg0 + 0xF7, arg1 + 0x2E, 2, D_81407A74, *(u16 *)(arg2 + 0x30));
+    Font_PrintfAligned(arg0 + 0xF7, arg1 + 0x41, 2, D_81407A78, *(u16 *)(arg2 + 0x32));
+    Font_PrintfAligned(arg0 + 0xF7, arg1 + 0x54, 2, D_81407A7C, *(u16 *)(arg2 + 0x2E));
 
     i = 0;
     for (; i < 4; i++) {
         if (arg2[i + 2] <= 0)
             break;
-        func_81602DA4(func_80062D98(arg2[i + 2]));
-        func_800495BC(arg0 + 0x6B, arg1 + 0x6A + i * 0x14, func_80062CE0(arg2[i + 2]));
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-        func_800495F8(arg0 + 0xF7, arg1 + 0x6A + i * 0x14, 2, D_81407A80, arg2[i + 0x18] & 0x3F);
+        func_81602DA4(Move_GetType(arg2[i + 2]));
+        Font_Printf(arg0 + 0x6B, arg1 + 0x6A + i * 0x14, Move_GetName(arg2[i + 2]));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_PrintfAligned(arg0 + 0xF7, arg1 + 0x6A + i * 0x14, 2, D_81407A80, arg2[i + 0x18] & 0x3F);
     }
-    func_800495BC(arg0 + 0xA, arg1 + 0x68, func_8004C874(0xD, 0x12));
-    func_81602DA4(func_8006397C(arg2[0]));
-    func_800495BC(arg0 + 0x14, arg1 + 0x7C, func_80063270(func_8006397C(arg2[0])));
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    if (func_8006397C(arg2[0]) != func_800639C0(arg2[0])) {
-        func_800495BC(arg0 + 0xA, arg1 + 0x90, func_8004C874(0xD, 0x13));
-        func_81602DA4(func_800639C0(arg2[0]));
-        func_800495BC(arg0 + 0x14, arg1 + 0xA4, func_80063270(func_800639C0(arg2[0])));
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_Printf(arg0 + 0xA, arg1 + 0x68, Text_GetString(0xD, 0x12));
+    func_81602DA4(Pokemon_GetType1(arg2[0]));
+    Font_Printf(arg0 + 0x14, arg1 + 0x7C, Type_GetName(Pokemon_GetType1(arg2[0])));
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    if (Pokemon_GetType1(arg2[0]) != Pokemon_GetType2(arg2[0])) {
+        Font_Printf(arg0 + 0xA, arg1 + 0x90, Text_GetString(0xD, 0x13));
+        func_81602DA4(Pokemon_GetType2(arg2[0]));
+        Font_Printf(arg0 + 0x14, arg1 + 0xA4, Type_GetName(Pokemon_GetType2(arg2[0])));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     }
     if (arg2[1] > 0) {
-        func_8004972C(0xFF, 0xBE, 0, 0xFF);
-        func_800495BC(arg0 + 0xA, arg1 + 0x54, func_8004C874(8, arg2[1] - 1));
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_SetEnvColor(0xFF, 0xBE, 0, 0xFF);
+        Font_Printf(arg0 + 0xA, arg1 + 0x54, Text_GetString(8, arg2[1] - 1));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     }
-    func_800495BC(arg0 + 0x34, arg1 + 0x34, func_8004C874(0xD, 2));
-    func_800495BC(arg0 + 0x54, arg1 + 0x34, D_81407A84, *(u16 *)(arg2 + 0x28));
-    func_800495BC(arg0 + 0x34, arg1 + 0x20, D_81407A88, func_8004C874(0xD, 0x15), arg2[0x1D]);
+    Font_Printf(arg0 + 0x34, arg1 + 0x34, Text_GetString(0xD, 2));
+    Font_Printf(arg0 + 0x54, arg1 + 0x34, D_81407A84, *(u16 *)(arg2 + 0x28));
+    Font_Printf(arg0 + 0x34, arg1 + 0x20, D_81407A88, Text_GetString(0xD, 0x15), arg2[0x1D]);
     func_81608890(arg0 + 0x6E, arg1 + 0xC, arg2);
-    func_800499EC();
+    Font_EndDraw();
     gSPDisplayList(D_800D0510++, D_80094E38);
     for (i = 0; i != 4; i++) {
         if (arg2[i + 2] > 0)
-            func_81603C84(arg0 + 0x55, arg1 + 0x68 + i * 0x14, func_80062D98(arg2[i + 2]));
+            func_81603C84(arg0 + 0x55, arg1 + 0x68 + i * 0x14, Move_GetType(arg2[i + 2]));
     }
-    func_8004D998(arg0 + 0xA, arg1 + 0x1E, arg3, 0, 1);
+    Icon_Draw(arg0 + 0xA, arg1 + 0x1E, arg3, 0, 1);
     func_8160877C(arg0 + 0xA, arg1 + 0x43, arg2[1], 1, 1.0f);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
@@ -1477,30 +1477,30 @@ void func_81405CC4(Fragment12Selection *arg0, s32 arg1, s32 arg2) {
         }
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
-    func_800498C4();
-    func_800496A4(4, 1);
+    Font_ResetDrawState();
+    Font_SetActive(4, 1);
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 2; j++) {
             s0 = flagv != 0 && func_81404DA0(arg0, j * 3 + i) != 0;
             if (*(u8 *)&arg0->entries[j * 3 + i] != 0) {
                 r = (u8 *)&arg0->entries[j * 3 + i];
                 if (s0 != 0) {
-                    func_8004972C(0xFF, 0xFF, 0, 0xFF);
+                    Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
                 }
-                func_800495F8(arg1 + 0x2D + i * 0x54, arg2 + 0x34 + j * 0x5C, 3, (const char *)(r + 0x34));
+                Font_PrintfAligned(arg1 + 0x2D + i * 0x54, arg2 + 0x34 + j * 0x5C, 3, (const char *)(r + 0x34));
                 if (s0 != 0) {
-                    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+                    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
                 }
-                func_800495BC(arg1 + 0x19 + i * 0x54, arg2 + 0x48 + j * 0x5C, "%s%d", func_8004C874(0xD, 0x15), r[0x1D]);
+                Font_Printf(arg1 + 0x19 + i * 0x54, arg2 + 0x48 + j * 0x5C, "%s%d", Text_GetString(0xD, 0x15), r[0x1D]);
                 v = func_80064474(r[0], *(u16 *)(r + 0x16));
                 switch (v) {
                 case 0:
                     break;
                 case 1:
-                    func_800495F8(arg1 + 0x43 + i * 0x54, arg2 + 0x22 + j * 0x5C, 0, (const char *)func_8004C874(0xD, 0x1D));
+                    Font_PrintfAligned(arg1 + 0x43 + i * 0x54, arg2 + 0x22 + j * 0x5C, 0, (const char *)Text_GetString(0xD, 0x1D));
                     break;
                 case 2:
-                    func_800495F8(arg1 + 0x43 + i * 0x54, arg2 + 0x22 + j * 0x5C, 0, (const char *)func_8004C874(0xD, 0x1E));
+                    Font_PrintfAligned(arg1 + 0x43 + i * 0x54, arg2 + 0x22 + j * 0x5C, 0, (const char *)Text_GetString(0xD, 0x1E));
                     break;
                 }
             }
@@ -1508,7 +1508,7 @@ void func_81405CC4(Fragment12Selection *arg0, s32 arg1, s32 arg2) {
             } // FAKE
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     gSPDisplayList(D_800D0510++, D_80094D90);
     Gfx_FillRectRgb((s16)(arg1 + 0x56), (s16)(arg2 + 0xA), 1, 0xAA, 0, 0, 0);
     Gfx_FillRectRgb((s16)(arg1 + 0xAA), (s16)(arg2 + 0xA), 1, 0xAA, 0, 0, 0);
@@ -1520,7 +1520,7 @@ void func_81405CC4(Fragment12Selection *arg0, s32 arg1, s32 arg2) {
 
 extern void Fragment11_DrawThickPanelFrame(s32, s32, s32, s32);
 extern void func_81607B1C(s32, s32, s32, s32, f32, u8 *, u8 *);
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 // Draw the animated image and label panels in mode-dependent layer order.
 void Fragment12_DrawImageAndLabelPanels(Fragment12Selection *state, void *manager) {
     if (state->showDetails != 0) {
@@ -1532,7 +1532,7 @@ void Fragment12_DrawImageAndLabelPanels(Fragment12Selection *state, void *manage
             func_81607B1C(image_before_label[0] + 8, image_before_label[1] + 8, image_before_label[2] - 19, image_before_label[3] - 19, 1.0f - (state->transition / 16), D_814078B0, D_814078B0);
             func_816073A0(image_before_label);
             gSPDisplayList(D_800D0510++, ((u8 *)D_80094E38));
-            func_8004D19C(image_before_label[0] + 8, image_before_label[1] + 8, state->trainerImage, 0, 0);
+            Texture_Draw(image_before_label[0] + 8, image_before_label[1] + 8, state->trainerImage, 0, 0);
             gSPDisplayList(D_800D0510++, ((u8 *)D_80094F50));
             func_81607408();
         }
@@ -1544,10 +1544,10 @@ void Fragment12_DrawImageAndLabelPanels(Fragment12Selection *state, void *manage
             Fragment11_DrawThickPanelFrame(label_rect[0], label_rect[1], label_rect[2], label_rect[3]);
             func_81607B1C(label_rect[0] + 8, label_rect[1] + 8, label_rect[2] - 19, label_rect[3] - 19, alpha, D_814078B0, D_814078B0 + 3);
             if (alpha < 0.1f) {
-                func_800498C4();
-                func_800496A4(8, 1);
-                func_800495F8(label_rect[2] / 2 + label_rect[0], label_rect[1] + 14, 3, state->name);
-                func_800499EC();
+                Font_ResetDrawState();
+                Font_SetActive(8, 1);
+                Font_PrintfAligned(label_rect[2] / 2 + label_rect[0], label_rect[1] + 14, 3, state->name);
+                Font_EndDraw();
             }
         }
         if ((state->position >= 2) && (func_81600DA8(manager, (u8 *)state + 1) != 0)) {
@@ -1558,7 +1558,7 @@ void Fragment12_DrawImageAndLabelPanels(Fragment12Selection *state, void *manage
             func_81607B1C(image_after_label[0] + 8, image_after_label[1] + 8, image_after_label[2] - 19, image_after_label[3] - 19, 1.0f - (state->transition / 16), D_814078B0, D_814078B0);
             func_816073A0(image_after_label);
             gSPDisplayList(D_800D0510++, ((u8 *)D_80094E38));
-            func_8004D19C(image_after_label[0] + 8, image_after_label[1] + 8, state->trainerImage, 0, 0);
+            Texture_Draw(image_after_label[0] + 8, image_after_label[1] + 8, state->trainerImage, 0, 0);
             gSPDisplayList(D_800D0510++, ((u8 *)D_80094F50));
             func_81607408();
         }
@@ -1644,7 +1644,7 @@ s32 func_81406A9C(Fragment12Selection *arg0) {
     return arg0->state == 7;
 }
 
-extern u8 *func_8004E0F0(u8 *, s32, s32);
+extern u8 *ResourceManager_LoadTrainerImage(u8 *, s32, s32);
 
 
 // Set up the four side banks of the store at arg0 from the configuration at arg1.
@@ -1713,7 +1713,7 @@ void func_81406AAC(Fragment12State *arg0, unk_D_8009DF70_28 *arg1)
       wide = ((side & 1) == 0) && (arg1->unk_84C[side + 1] < -1);
       if (wide)
       {
-        func_8004E0F0(arg0->trainerImages[side / 2], arg1->unk_880[side / 2][0], arg1->unk_880[side / 2][1]);
+        ResourceManager_LoadTrainerImage(arg0->trainerImages[side / 2], arg1->unk_880[side / 2][0], arg1->unk_880[side / 2][1]);
       }
       if (state >= (-1))
       {
@@ -1737,7 +1737,7 @@ void func_81406AAC(Fragment12State *arg0, unk_D_8009DF70_28 *arg1)
   {
     for (i = 0; i != 2; i++)
     {
-      func_8004E0F0(arg0->trainerImages[i], arg1->unk_880[i][0], arg1->unk_880[i][1]);
+      ResourceManager_LoadTrainerImage(arg0->trainerImages[i], arg1->unk_880[i][0], arg1->unk_880[i][1]);
     }
     func_81404A08(&arg0->selections[0], arg1->unk_84C[0], 0, 0, (arg1->unk_844->unk_40 >> 31) ? (6) : (3), arg1->unk_000[0],
                   &arg0->sides[0], 1, sp94, arg1->unk_844->levelSumLimit, (char *) &arg1->unk_850[0], arg0->trainerImages[0],
@@ -1754,7 +1754,7 @@ void func_81406AAC(Fragment12State *arg0, unk_D_8009DF70_28 *arg1)
   arg0->setup = arg1;
 }
 
-extern void func_800226C0(s32 arg0);
+extern void Audio_PlayCue(s32 arg0);
 void func_81406EA8(Fragment12State *arg0) {
     s32 i;
 
@@ -1762,12 +1762,12 @@ void func_81406EA8(Fragment12State *arg0) {
         if (arg0->active[i] != 0)
             func_81404BEC(&arg0->selections[i]);
     }
-    func_800226C0(0xA5);
+    Audio_PlayCue(0xA5);
     func_81403A18(&arg0->sides[0]);
     func_81403A18(&arg0->sides[1]);
 }
 
-extern void func_800225C4(s32 arg0);
+extern void Audio_FadeOutMusic(s32 arg0);
 void func_81406F44(Fragment12State *arg0, void *arg1) {
     s32 i;
     s32 done = 1;
@@ -1801,7 +1801,7 @@ void func_81406F44(Fragment12State *arg0, void *arg1) {
         }
     }
     if (done != 0 && arg0->finished == 0) {
-        func_800225C4(0x10);
+        Audio_FadeOutMusic(0x10);
         arg0->finished = 1;
     }
     func_81403B7C(&arg0->sides[0], arg1);

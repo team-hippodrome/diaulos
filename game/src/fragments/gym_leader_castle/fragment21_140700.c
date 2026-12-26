@@ -20,7 +20,7 @@ static s32 Castle_IsHovered(s32 idx) {
 #endif
 
 extern s32 D_82508798;
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // 'l_00'-style nodes of each entry; userData is the entry index, plus 0x100 for the entry's second node.
 s32 func_82500780(s32 arg0, UiNode *arg1) {
     s32 idx;
@@ -37,7 +37,7 @@ s32 func_82500780(s32 arg0, UiNode *arg1) {
     state = gCastle.config;
     idx = (s32)(uintptr_t)arg1->userData & 0xFF;
     slot = &gCastleSlots[idx];
-    tex = func_8004C990(image->archive, image->entry);
+    tex = ResourceManager_GetTexture(image->archive, image->entry);
     alpha = 0.0f;
     flag = 0;
     switch (arg0) {
@@ -90,7 +90,7 @@ s32 func_82500780(s32 arg0, UiNode *arg1) {
                                     gCastle.blinkCount++;
                                 }
                                 if (gCastle.blinkCount == 2) {
-                                    func_800226C0(1);
+                                    Audio_PlayCue(1);
                                 }
                             }
                         }
@@ -105,7 +105,7 @@ s32 func_82500780(s32 arg0, UiNode *arg1) {
                 arg1->y = slot->nodePos[sub].y;
                 func_825004A4(arg1->x, arg1->y, (u16 *)tex, 1.0f, image->primColor, image->envColor, state->unk_10);
                 if (flag != 0 && gCastle.waitTimer > 0) {
-                    func_800226C0(0x10F);
+                    Audio_PlayCue(0x10F);
                 }
             }
             if (idx == 0 && gCastle.paused == 0) {

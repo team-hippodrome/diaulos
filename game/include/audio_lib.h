@@ -117,7 +117,7 @@ typedef struct Portamento {
 
 // ---- sound fonts (MM include/audio/soundfont.h) -----------------------------------------------------------------
 // In the ROM these hold offsets (relocated in place on the N64); the host builds them as host structures when a font
-// is loaded (see the font loader in 14640.c). ADPCM books, loop predictor states and sample data stay big-endian: only
+// is loaded (see the font loader in libaudio/load.c). ADPCM books, loop predictor states and sample data stay big-endian: only
 // the microcode replacement (src/port/audio_hle.cpp) reads them.
 
 typedef struct AdpcmLoopHeader {

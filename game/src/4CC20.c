@@ -17,9 +17,9 @@ u16 Color_AdjustRGB5551(); // parameters of a type this file does not declare
 
 
 // PORT: BinArchive_Open is declared in port_types.h
-// PORT: func_800049B8 is declared in port_types.h
-// PORT: func_80004B4C is declared in port_types.h
-s32 func_800356CC(s32);
+// PORT: BinArchive_Free is declared in port_types.h
+// PORT: BinArchive_GetFile is declared in port_types.h
+s32 RomTable_GetArchiveAddress(s32);
 
 // PORT: the resource manager the decomp reaches through raw offsets into the 0x22C-byte block at D_80097120, as a
 // struct with host pointers. On the N64: flags at 0, the archive pointers at 4..0x28 and the values at 0x2C + i * 4
@@ -53,13 +53,13 @@ typedef struct ResourceFile {
 #define RM_FILE(archive, i) ((ResourceFile *)((u8 *)(archive) + 0x10) + (i))
 #define RM_NUM_FILES(archive) (((u32 *)(archive))[3])
 
-void func_8004C020(void) {
+void ResourceManager_LoadBootText(void) {
     void *archive;
 
-    archive = BinArchive_Open((void *)(uintptr_t)func_800356CC(2), 0, 2, 1);
-    sBootText41 = func_80004B4C(archive, 0x41);
-    sBootText0 = func_80004B4C(archive, 0);
-    func_800049B8(archive);
+    archive = BinArchive_Open((void *)(uintptr_t)RomTable_GetArchiveAddress(2), 0, 2, 1);
+    sBootText41 = BinArchive_GetFile(archive, 0x41);
+    sBootText0 = BinArchive_GetFile(archive, 0);
+    BinArchive_Free(archive);
 }
 
 // PORT: the text language changed (the Options' Language row, src/port/language_rom.cpp). The rebuilt text archive
@@ -96,10 +96,10 @@ extern u8 fragment26_ROM_START[];
 extern u8 fragment27_ROM_START[];
 
 static void *ResourceManager_Open(s32 romArchive, s32 noCache) {
-    return BinArchive_Open((void *)(uintptr_t)func_800356CC(romArchive), 0, 1, noCache);
+    return BinArchive_Open((void *)(uintptr_t)RomTable_GetArchiveAddress(romArchive), 0, 1, noCache);
 }
 
-void *func_8004C09C(u16 flags) { // PORT: returns the manager (was s32)
+void *ResourceManager_Init(u16 flags) { // PORT: returns the manager (was s32)
     ResourceManager *state;
     s32 i;
 
@@ -177,7 +177,7 @@ void func_8004C3A4(u8 *unused, intptr_t arg1) {
     *(u32 *)arg1 = 0;
 }
 
-void *func_8004C3B0(void *arg0, s32 arg1) { // PORT: host pointers (was s32)
+void *BinArchive_GetLoadedFile(void *arg0, s32 arg1) { // PORT: host pointers (was s32)
     void *result = NULL;
 
     if (arg0 != NULL && arg1 >= 0) {
@@ -188,12 +188,12 @@ void *func_8004C3B0(void *arg0, s32 arg1) { // PORT: host pointers (was s32)
     return result;
 }
 
-void *func_8004C3EC(void *arg0, s32 arg1, s32 arg2) {
+void *ResourceManager_LoadFile(void *arg0, s32 arg1, s32 arg2) {
     void *result;
 
-    result = func_8004C3B0(arg0, arg1);
+    result = BinArchive_GetLoadedFile(arg0, arg1);
     if (result == NULL || arg2 == 0) {
-        result = func_80004B4C(arg0, arg1);
+        result = BinArchive_GetFile(arg0, arg1);
         if (result != NULL) {
             main_pool_set_func(result, (intptr_t)&RM_FILE(arg0, arg1)->cached, (void *)func_8004C3A4);
         }
@@ -202,11 +202,11 @@ void *func_8004C3EC(void *arg0, s32 arg1, s32 arg2) {
 }
 
 // PORT: main_pool_try_free is declared in main_pool.h
-s32 func_8004C468(void *arg0, s32 arg1) {
+s32 ResourceManager_FreeFile(void *arg0, s32 arg1) {
     s32 result = 0;
     void *value;
 
-    value = func_8004C3B0(arg0, arg1);
+    value = BinArchive_GetLoadedFile(arg0, arg1);
     if (value != NULL) {
         main_pool_try_free(value);
         result = 1;
@@ -222,7 +222,7 @@ s32 func_8004C4B0(s32 value) {
     s32 result = 0;
     ResourceManager *ptr = D_80097120;
 
-    if (ptr != NULL && ptr->archives[RM_TEXT] != NULL && func_8004C3EC(ptr->archives[RM_TEXT], value, 1) != NULL) {
+    if (ptr != NULL && ptr->archives[RM_TEXT] != NULL && ResourceManager_LoadFile(ptr->archives[RM_TEXT], value, 1) != NULL) {
         result = 1;
     }
     if (Port_GlcExtra_TextCount(value) != 0) { // PORT: a text file of the extra castle trainers (glc_extra_trainers.c)
@@ -236,7 +236,7 @@ s32 func_8004C504(s32 value) {
     ResourceManager *ptr = D_80097120;
 
     if (ptr != NULL && ptr->archives[RM_TEXT] != NULL) {
-        result = func_8004C468(ptr->archives[RM_TEXT], value);
+        result = ResourceManager_FreeFile(ptr->archives[RM_TEXT], value);
     }
     if (Port_GlcExtra_TextCount(value) != 0) { // PORT: extra Gym Leader Castle trainers (glc_extra_trainers.c)
         result = Port_GlcExtra_TextCount(value);
@@ -268,7 +268,7 @@ s32 func_8004C594(s32 index, s32 value) {
     return result;
 }
 
-void func_8004C5E0(s8* output, s32 capacity, s8* input) {
+void Text_ExpandVariables(s8* output, s32 capacity, s8* input) {
     s8* number;
     s8* start;
     s8* cursor;
@@ -324,7 +324,7 @@ void func_8004C5E0(s8* output, s32 capacity, s8* input) {
 }
 
 // A text file: a big-endian count, then that many big-endian offsets of the strings from the file start
-void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId) {
+void* Text_LookupString(void* destination, s32 capacity, s32 archiveId, s32 entryId) {
     void* result = NULL;
     u8 *table;
     u8* text;
@@ -333,7 +333,7 @@ void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId)
         if (destination == NULL) {
             return (void*)extra;
         }
-        func_8004C5E0(destination, capacity, (s8*)extra);
+        Text_ExpandVariables(destination, capacity, (s8*)extra);
         return destination;
     }
     if (archiveId >= 0) {
@@ -347,7 +347,7 @@ void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId)
             break;
         default:
             if (D_80097120 != NULL) {
-                table = func_8004C3B0(D_80097120->archives[RM_TEXT], archiveId);
+                table = BinArchive_GetLoadedFile(D_80097120->archives[RM_TEXT], archiveId);
             }
             break;
         }
@@ -357,27 +357,27 @@ void* func_8004C7A0(void* destination, s32 capacity, s32 archiveId, s32 entryId)
                 result = text;
             } else {
                 result = destination;
-                func_8004C5E0(destination, capacity, (s8*)text);
+                Text_ExpandVariables(destination, capacity, (s8*)text);
             }
         }
     }
     return result;
 }
 
-void *func_8004C874(s32 arg0, s32 arg1) {
+void *Text_GetString(s32 arg0, s32 arg1) {
     const char *debugText = Port_DebugMenuTextOverride(arg0, arg1); // PORT: the debug menu's romaji, translated
     if (debugText != NULL) {
         return (void *)debugText;
     }
-    return func_8004C7A0(NULL, 0, arg0, arg1);
+    return Text_LookupString(NULL, 0, arg0, arg1);
 }
 
-void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    return func_8004C7A0(arg0, arg1, arg2, arg3);
+void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3) {
+    return Text_LookupString(arg0, arg1, arg2, arg3);
 }
 
 // Loads texture file arg0 and masks its entry offsets to 20 bits (the top bits hold flags)
-s32 func_8004C8C0(u16 arg0) { // PORT: the decomp's CC_CHECK form (retail's K&R definition reads all of a0)
+s32 ResourceManager_LoadTextureFile(u16 arg0) { // PORT: the decomp's CC_CHECK form (retail's K&R definition reads all of a0)
     s32 result = 0;
     u32 i;
     u32 *value;
@@ -385,9 +385,9 @@ s32 func_8004C8C0(u16 arg0) { // PORT: the decomp's CC_CHECK form (retail's K&R 
     if (D_80097120 != NULL) {
         // PORT: swap only a fresh load. The retail loop is idempotent (it only masks), but the header swap below is
         // not: a second call on a cached file would swap the headers back to big-endian.
-        void *cached = func_8004C3B0(D_80097120->archives[RM_TEXTURES], arg0);
+        void *cached = BinArchive_GetLoadedFile(D_80097120->archives[RM_TEXTURES], arg0);
 
-        value = func_8004C3EC(D_80097120->archives[RM_TEXTURES], arg0, 1);
+        value = ResourceManager_LoadFile(D_80097120->archives[RM_TEXTURES], arg0, 1);
         if (value != NULL) {
             u32 count = (value == cached) ? 0 : PORT_BE32(value[0]); // PORT: the file is big-endian
 
@@ -396,7 +396,7 @@ s32 func_8004C8C0(u16 arg0) { // PORT: the decomp's CC_CHECK form (retail's K&R 
 
                 value[i] = PORT_BE32(PORT_BE32(value[i]) & 0xFFFFF);
                 // PORT: the texture header's u16 width, height and +6 are big-endian; swapped here, once per load
-                // (func_8004C990 returns the file + offset - 8 for entry i - 1)
+                // (ResourceManager_GetTexture returns the file + offset - 8 for entry i - 1)
                 header = (u8 *)value + PORT_BE32(value[i]) - 8;
                 ((u16 *)header)[0] = PORT_BE16(((u16 *)header)[0]);
                 ((u16 *)header)[1] = PORT_BE16(((u16 *)header)[1]);
@@ -416,19 +416,19 @@ s32 func_8004C948(s32 arg0) {
         void *temp_a0 = D_80097120->archives[RM_TEXTURES];
 
         if (temp_a0 != NULL) {
-            var_v1 = func_8004C468(temp_a0, arg0);
+            var_v1 = ResourceManager_FreeFile(temp_a0, arg0);
         }
     }
     return var_v1;
 }
 
 // Texture arg1 of texture file arg0: the entry offsets count from 8 bytes before their own word
-void *func_8004C990(s32 arg0, s32 arg1) { // PORT: returns the texture (was s32)
+void *ResourceManager_GetTexture(s32 arg0, s32 arg1) { // PORT: returns the texture (was s32)
     u8 *var_v1 = NULL;
     u8 *temp_v0;
 
     if (D_80097120 != NULL) {
-        temp_v0 = func_8004C3B0(D_80097120->archives[RM_TEXTURES], arg0);
+        temp_v0 = BinArchive_GetLoadedFile(D_80097120->archives[RM_TEXTURES], arg0);
         if (temp_v0 != NULL && arg1 >= 0 && (u32)arg1 < PORT_BE32(*(u32 *)temp_v0)) {
             var_v1 = temp_v0 + PORT_BE32(*(u32 *)(temp_v0 + arg1 * 4 + 4)) - 8;
         }
@@ -437,7 +437,7 @@ void *func_8004C990(s32 arg0, s32 arg1) { // PORT: returns the texture (was s32)
 }
 
 // PORT: list picture `index` of a Japanese My Room decoration (japanese_decor.c): the Japanese ROM's texture files 0xE7
-// (set 0) and 0xE9 (set 1), loaded with the models. As func_8004C8C0 and func_8004C990; NULL without a Japanese ROM
+// (set 0) and 0xE9 (set 1), loaded with the models. As ResourceManager_LoadTextureFile and ResourceManager_GetTexture; NULL without a Japanese ROM
 void *Port_JapaneseDecor_Picture(s32 set, s32 index) {
     BinArchive *archive = D_80097120 != NULL ? D_80097120->archives[8] : NULL;
     s32 file = PORT_JP_DECOR_PICTURES + set;
@@ -446,11 +446,11 @@ void *Port_JapaneseDecor_Picture(s32 set, s32 index) {
     if (archive == NULL || !Port_JapaneseDecorationsFromRom()) {
         return NULL;
     }
-    value = func_8004C3B0(archive, file);
+    value = BinArchive_GetLoadedFile(archive, file);
     if (value == NULL) {
         u32 i;
 
-        value = func_8004C3EC(archive, file, 1);
+        value = ResourceManager_LoadFile(archive, file, 1);
         if (value == NULL) {
             return NULL;
         }
@@ -470,17 +470,17 @@ void *Port_JapaneseDecor_Picture(s32 set, s32 index) {
     return (u8 *)value + PORT_BE32(value[index + 1]) - 8;
 }
 
-s32 func_8004CA10(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = *arg0; } return value; }
+s32 Texture_GetWidth(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = *arg0; } return value; }
 
-s32 func_8004CA24(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = arg0[1]; } return value; }
+s32 Texture_GetHeight(u16 *arg0) { u16 value = 0; if (arg0 != NULL) { value = arg0[1]; } return value; }
 
-s32 func_8004CA38(u8 *arg0) { s32 value = -1; if (arg0 != NULL) { value = arg0[4]; } return value; }
+s32 Texture_GetFormat(u8 *arg0) { s32 value = -1; if (arg0 != NULL) { value = arg0[4]; } return value; }
 
-s32 func_8004CA4C(u8 *arg0) { s32 value = -1; if (arg0 != NULL) { value = arg0[5]; } return value; }
+s32 Texture_GetSize(u8 *arg0) { s32 value = -1; if (arg0 != NULL) { value = arg0[5]; } return value; }
 
-u8 *func_8004CA60(u8 *arg0) { u8 *value = NULL; if (arg0 != NULL) { value = arg0 + 8; } return value; }
+u8 *Texture_GetData(u8 *arg0) { u8 *value = NULL; if (arg0 != NULL) { value = arg0 + 8; } return value; }
 
-s32 func_8004CA74(u8 *arg0) {
+s32 Texture_GetPixelDataSize(u8 *arg0) {
     s32 result = 0;
     if (arg0 != NULL) {
         switch (arg0[5]) {
@@ -494,26 +494,26 @@ s32 func_8004CA74(u8 *arg0) {
     return result;
   }
 
-extern s32 func_8004CA74(u8 *);
+extern s32 Texture_GetPixelDataSize(u8 *);
 u8 *func_8004CB28(u8 *arg0) {
     u8 *result;
     u8 *base;
     s32 offset;
     result = NULL;
     if (arg0 != NULL && arg0[4] == 2) {
-        base = func_8004CA60(arg0);
-        offset = func_8004CA74(arg0);
+        base = Texture_GetData(arg0);
+        offset = Texture_GetPixelDataSize(arg0);
         result = base + offset + 8;
     }
     return result;
 }
 
 extern Gfx *D_800D0510;
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 // Texture data begins after this eight-byte header; CI palettes follow the pixels.
 
-s32 func_8004CB7C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, TextureRenderHeader *arg4, s32 arg5, s32 arg6, s32 arg7) {
+s32 Texture_DrawChunked(s32 arg0, s32 arg1, s32 arg2, s32 arg3, TextureRenderHeader *arg4, s32 arg5, s32 arg6, s32 arg7) {
     s32 result;
     u8 *data;
     u8 *palette;
@@ -535,7 +535,7 @@ s32 func_8004CB7C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, TextureRenderHeader *a
     u8 *chunk;
     result = 0;
     if (arg4 != NULL) {
-        data = func_8004CA60((u8 *)arg4);
+        data = Texture_GetData((u8 *)arg4);
         palette = func_8004CB28((u8 *)arg4);
         s_start = 0;
         dsdx = dtdy = 1024;
@@ -596,7 +596,7 @@ s32 func_8004CB7C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, TextureRenderHeader *a
                 t_start = (chunk_height - 1) << 5;
                 draw_y = remaining_rows - chunk_height + arg1 - 1;
             }
-            func_800459AC(chunk, arg4->format, arg4->size, arg4->width, chunk_height, 1, 0, 2, 2, 0, 0, 0, 0);
+            Gfx_LoadTextureBlock(chunk, arg4->format, arg4->size, arg4->width, chunk_height, 1, 0, 2, 2, 0, 0, 0, 0);
             GfxRect_DrawTextured((s16)x_origin, (s16)draw_y, (s16)remaining_width, (s16)chunk_height,
                          (s16)s_start, (s16)t_start, (s16)dsdx, (s16)dtdy, arg7);
             if ((u16)arg6 & 0x100) {
@@ -611,37 +611,37 @@ s32 func_8004CB7C(s32 arg0, s32 arg1, s32 arg2, s32 arg3, TextureRenderHeader *a
     return result;
 }
 
-extern s32 func_8004CB7C(s32, s32, s32, s32, TextureRenderHeader *, s32, s32, s32);
-s32 func_8004D150(s32 arg0, s32 arg1, void *arg2, s32 arg3, s32 arg4, s32 arg5) { // PORT: arg2 is the texture
-    return func_8004CB7C(arg0, arg1, 0, 0, arg2, arg3, (s32) (u16) arg4, arg5);
+extern s32 Texture_DrawChunked(s32, s32, s32, s32, TextureRenderHeader *, s32, s32, s32);
+s32 Texture_DrawFlipped(s32 arg0, s32 arg1, void *arg2, s32 arg3, s32 arg4, s32 arg5) { // PORT: arg2 is the texture
+    return Texture_DrawChunked(arg0, arg1, 0, 0, arg2, arg3, (s32) (u16) arg4, arg5);
 }
 
-s32 func_8004D19C(s32 a0, s32 a1, void *a2, s32 a3, s32 a4) { // PORT: a2 is the texture
-    return func_8004D150(a0, a1, a2, a3, 0, a4);
+s32 Texture_Draw(s32 a0, s32 a1, void *a2, s32 a3, s32 a4) { // PORT: a2 is the texture
+    return Texture_DrawFlipped(a0, a1, a2, a3, 0, a4);
 }
 
 void func_8004D1C4(s32 a0, s32 a1, s32 a2, s32 a3, void *a4, s32 a5, s32 a6) { // PORT: a4 is the texture
-    func_8004CB7C(a0, a1, a2, a3, a4, a5, 0, a6);
+    Texture_DrawChunked(a0, a1, a2, a3, a4, a5, 0, a6);
 }
 
-s32 func_8004D1FC(u8 *arg0) {
+s32 Texture_LoadBlock(u8 *arg0) {
     s32 sp4C;
 
     sp4C = 0;
     if (arg0 != NULL) {
         sp4C = 1;
-        func_800459AC(func_8004CA60(arg0), (*(u8 *)((u8 *)(arg0) + (4))), (*(u8 *)((u8 *)(arg0) + (5))), (*(u16 *)((u8 *)(arg0) + (0))), (s32) (*(u16 *)((u8 *)(arg0) + (2))), 1, 0, 2, 2, 0, 0, 0, 0);
+        Gfx_LoadTextureBlock(Texture_GetData(arg0), (*(u8 *)((u8 *)(arg0) + (4))), (*(u8 *)((u8 *)(arg0) + (5))), (*(u16 *)((u8 *)(arg0) + (0))), (s32) (*(u16 *)((u8 *)(arg0) + (2))), 1, 0, 2, 2, 0, 0, 0, 0);
     }
     return sp4C;
 }
 
-extern void func_80045DB4(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
-s32 func_8004D27C(u8 *arg0, s32 arg1, s32 arg2) {
+extern void Gfx_LoadMultiBlock(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+s32 Texture_LoadMultiBlock(u8 *arg0, s32 arg1, s32 arg2) {
     s32 sp54;
     sp54 = 0;
     if (arg0 != NULL) {
         sp54 = 1;
-        func_80045DB4(func_8004CA60(arg0), arg1, arg2,
+        Gfx_LoadMultiBlock(Texture_GetData(arg0), arg1, arg2,
                       *(u8 *)(arg0 + 4), (s32)*(u8 *)(arg0 + 5),
                       (s32)*(u16 *)(arg0 + 0), (s32)*(u16 *)(arg0 + 2),
                       1, 0, 2, 2, 0, 0, 0, 0);
@@ -651,15 +651,15 @@ s32 func_8004D27C(u8 *arg0, s32 arg1, s32 arg2) {
 
 s32 func_8004D314(s32 arg0, s32 arg1) { s32 result = -1; if (arg0 == 0xEF && arg1 == 0) result = 0; return result; }
 
-s32 func_8004D334(s32 archive, s32 entry) {
+s32 TextureFont_Begin(s32 archive, s32 entry) {
     s32 result;
     result = 0;
-    D_80128080.texture = (u8*)func_8004C990(archive, entry);
+    D_80128080.texture = (u8*)ResourceManager_GetTexture(archive, entry);
     if (D_80128080.texture != NULL && D_80097120->archives[RM_TEXTURES] != NULL) {
         D_80128080.index = func_8004D314(archive, entry);
         if (D_80128080.index >= 0) {
             result = 1;
-            func_800459AC(func_8004CA60(D_80128080.texture),
+            Gfx_LoadTextureBlock(Texture_GetData(D_80128080.texture),
                            D_80128080.texture[4], D_80128080.texture[5], *(u16*)D_80128080.texture,
                            (s32)*(u16*)(D_80128080.texture + 2), 1, 0, 2, 2, 0, 0, 0, 0);
         }
@@ -669,7 +669,7 @@ s32 func_8004D334(s32 archive, s32 entry) {
 
 extern s16 D_80128082;
 
-void func_8004D40C(s32 arg0) {
+void TextureFont_SetSpacing(s32 arg0) {
     D_80128082 = (s16)arg0;
 }
 
@@ -697,7 +697,7 @@ s32 func_8004D43C(s32 arg0, s32 arg1)
 }
 
 extern s16 D_8009712C[];
-void func_8004D488(s32 x, s32 y, u8* text) {
+void TextureFont_DrawString(s32 x, s32 y, u8* text) {
     s32 width = D_8009712C[D_80128080.index];
     u32 character = *text;
     u8* cursor = text + 1;
@@ -737,8 +737,8 @@ s32 func_8004D570(s32 arg0, s32 arg1, u8 *arg2) {
     return result;
 }
 
-extern void func_8004D488(s32, s32, u8*);
-void func_8004D5B8(s32 x, s32 y, s32 alignment, const char* format, ...) {
+extern void TextureFont_DrawString(s32, s32, u8*);
+void TextureFont_Printf(s32 x, s32 y, s32 alignment, const char* format, ...) {
     char text[256];
     va_list args;
     s32 length;
@@ -756,19 +756,19 @@ void func_8004D5B8(s32 x, s32 y, s32 alignment, const char* format, ...) {
                 x -= func_8004D570(D_80128080.index, D_80128080.spacing, (u8*)text);
                 break;
             }
-            func_8004D488(x, y, (u8*)text);
+            TextureFont_DrawString(x, y, (u8*)text);
         }
     }
 }
 
-// PORT: func_8004C3EC is declared in port_types.h
-void *func_8004D690(s32 value) { void *result = NULL; ResourceManager *ptr = D_80097120; if (ptr != NULL && ptr->archives[RM_IMAGES] != NULL) result = func_8004C3EC(ptr->archives[RM_IMAGES], value, 1); return result; } // PORT: host pointers
+// PORT: ResourceManager_LoadFile is declared in port_types.h
+void *ResourceManager_LoadImage(s32 value) { void *result = NULL; ResourceManager *ptr = D_80097120; if (ptr != NULL && ptr->archives[RM_IMAGES] != NULL) result = ResourceManager_LoadFile(ptr->archives[RM_IMAGES], value, 1); return result; } // PORT: host pointers
 
-// PORT: func_8004C468 is declared in port_types.h
-s32 func_8004D6D8(s32 value) { s32 result = 0; ResourceManager *ptr = D_80097120; if (ptr != NULL && ptr->archives[RM_IMAGES] != NULL) result = func_8004C468(ptr->archives[RM_IMAGES], value); return result; } // PORT
+// PORT: ResourceManager_FreeFile is declared in port_types.h
+s32 ResourceManager_FreeImage(s32 value) { s32 result = 0; ResourceManager *ptr = D_80097120; if (ptr != NULL && ptr->archives[RM_IMAGES] != NULL) result = ResourceManager_FreeFile(ptr->archives[RM_IMAGES], value); return result; } // PORT
 
-extern void func_80003F74(u8*, u8*, u8*, s32);
-u8* func_8004D720(u8* destination, s32 id, s32 alternate, s32 variant) {
+extern void Dma_ReadRomChunks(u8*, u8*, u8*, s32);
+u8* Icon_LoadImage(u8* destination, s32 id, s32 alternate, s32 variant) {
     u8* result = NULL;
     u8* normalArchive = D_80097120->archives[RM_ICONS]; // PORT: typed (were raw offsets)
     u8* alternateArchive = D_80097120->archives[RM_ICONS_ALT];
@@ -791,7 +791,7 @@ u8* func_8004D720(u8* destination, s32 id, s32 alternate, s32 variant) {
                 start = (u8*)(uintptr_t)(*(u32*)(normalArchive + 4) + *(u32*)entry); // PORT: ROM offsets
                 end = *(u32*)(entry + 4) + start;
             }
-            func_80003F74(destination, start, end, 0);
+            Dma_ReadRomChunks(destination, start, end, 0);
             result = destination;
         }
     }
@@ -825,15 +825,15 @@ typedef union ResourceIconTint {
 } ResourceIconTint;
 extern u16 Pokemon_GetDisplaySpecies(u8*);
 extern s32 func_8003F954(u16);
-extern s32 func_8006456C(s32);
-extern s32 func_8004B98C(s32);
-extern Result_8004B9E0 func_8004B9E0(s32);
+extern s32 Pokemon_IsShinyDvs(s32);
+extern s32 SpeciesTable_GetShinyModelVariant(s32);
+extern Result_8004B9E0 SpeciesTable_GetShinyColorAdjustment(s32);
 typedef struct ResourceIconWork {
     s32 mode;
     ResourceIconTint color;
     s32 variant;
 } ResourceIconWork;
-u8* func_8004D878(u8* destination, s32 id, u8* mon) {
+u8* Icon_LoadForPokemon(u8* destination, s32 id, u8* mon) {
     u8* result = NULL;
     ResourceIconWork* selected;
     ResourceIconWork work;
@@ -841,28 +841,28 @@ u8* func_8004D878(u8* destination, s32 id, u8* mon) {
     work.variant = 0;
     if (D_80097120 != 0) {
         if (mon == NULL) {
-            result = func_8004D720(destination, id, 0, 0);
+            result = Icon_LoadImage(destination, id, 0, 0);
         } else {
-            work.color.tint = func_8003F5AC((unk_func_8003F5AC_arg1 *)mon);
+            work.color.tint = Model_ComputeNicknameColorVariant((unk_func_8003F5AC_arg1 *)mon);
             work.mode = 0;
             id = Pokemon_GetDisplaySpecies(mon);
             if (id == 0xEB) {
                 work.variant = func_8003F954(*(u16*)(mon + 0x16));
             }
-            if (Port_MonShiny(mon) != 0) { // PORT: LZ's shiny choice (was func_8006456C of its DVs)
-                work.mode = func_8004B98C(id);
+            if (Port_MonShiny(mon) != 0) { // PORT: LZ's shiny choice (was Pokemon_IsShinyDvs of its DVs)
+                work.mode = SpeciesTable_GetShinyModelVariant(id);
                 switch (work.mode) {
                 case 1:
                     work.color.tint.raw = 0;
                     break;
                 case 2:
-                    work.color.result = func_8004B9E0(id);
+                    work.color.result = SpeciesTable_GetShinyColorAdjustment(id);
                     break;
                 }
             }
             selected = &work;
             record = mon;
-            result = func_8004D720(destination, Pokemon_GetDisplaySpecies(record), selected->mode == 1, selected->variant);
+            result = Icon_LoadImage(destination, Pokemon_GetDisplaySpecies(record), selected->mode == 1, selected->variant);
             if (result != NULL && selected->color.tint.raw != 0) {
                 if (Port_Gags_IsGlitch(selected->color.tint.raw)) { // PORT: the Missingno Rental (a 40x40 RGBA5551 icon)
                     Port_Gags_GlitchTexture(destination, 0x28, 0x28, 2);
@@ -876,7 +876,7 @@ u8* func_8004D878(u8* destination, s32 id, u8* mon) {
 }
 
 extern void Gfx_DrawTextureRgba16(s16, s16, s16, s16, u8 *, s16, s32);
-void func_8004D998(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4) {
+void Icon_Draw(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4) {
     s32 var_v0;
 
     var_v0 = arg0;
@@ -895,22 +895,22 @@ void func_8004D998(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4) {
 
 #include "4EE50.h"
 // PORT: the validators read the UI script command big-endian (UI_CMD_*)
-extern s32 func_8004C8C0(u16); extern void *func_8004DD1C(s32);
+extern s32 ResourceManager_LoadTextureFile(u16); extern void *func_8004DD1C(s32);
 // Checks that the four border images of a panel command (0x11) are loaded.
 s32 func_8004DA18(void *arg0) {
     s32 var_s0;
 
     var_s0 = 1;
-    if (func_8004C8C0(UI_CMD_U16(arg0, 0x18)) == 0) {
+    if (ResourceManager_LoadTextureFile(UI_CMD_U16(arg0, 0x18)) == 0) {
         var_s0 = 0;
     }
-    if (func_8004C8C0(UI_CMD_U16(arg0, 0x1C)) == 0) {
+    if (ResourceManager_LoadTextureFile(UI_CMD_U16(arg0, 0x1C)) == 0) {
         var_s0 = 0;
     }
-    if (func_8004C8C0(UI_CMD_U16(arg0, 0x20)) == 0) {
+    if (ResourceManager_LoadTextureFile(UI_CMD_U16(arg0, 0x20)) == 0) {
         var_s0 = 0;
     }
-    if (func_8004C8C0(UI_CMD_U16(arg0, 0x24)) == 0) {
+    if (ResourceManager_LoadTextureFile(UI_CMD_U16(arg0, 0x24)) == 0) {
         var_s0 = 0;
     }
     return var_s0;
@@ -920,7 +920,7 @@ s32 func_8004DA18(void *arg0) {
 s32 func_8004DA8C(u8 *arg0) {
     s32 result = 1;
     if (arg0[0x15] == 0) {
-        if (func_8004C8C0(UI_CMD_U16(arg0, 0x10)) == 0) result = 0;
+        if (ResourceManager_LoadTextureFile(UI_CMD_U16(arg0, 0x10)) == 0) result = 0;
     } else if (func_8004DD1C(UI_CMD_U16(arg0, 0x12)) == NULL) {
         result = 0;
     }
@@ -985,10 +985,10 @@ s32 func_8004DB5C(u8* cursor, s32* errors) {
 
 // PORT: the resource manager's archives typed (were raw offsets 0x1C, 0x20 and 0x24, archives 6..8), and the files
 // returned as pointers (were s32)
-void *func_8004DC6C(s32 arg0) {
+void *UiScript_Load(s32 arg0) {
     void *var_v1 = NULL;
     if (D_80097120 != NULL && D_80097120->archives[6] != NULL) {
-        var_v1 = func_8004C3EC(D_80097120->archives[6], arg0, 1);
+        var_v1 = ResourceManager_LoadFile(D_80097120->archives[6], arg0, 1);
     }
     return var_v1;
 }
@@ -1001,19 +1001,19 @@ void *ResourceManager_GetArchive(s32 index) {
 s32 func_8004DCB4(s32 arg0) {
     s32 var_v1 = 0;
     if (D_80097120 != NULL && D_80097120->archives[6] != NULL) {
-        var_v1 = func_8004C468(D_80097120->archives[6], arg0);
+        var_v1 = ResourceManager_FreeFile(D_80097120->archives[6], arg0);
     }
     return var_v1;
 }
 
-void func_8004DCFC(u8* cursor, s32* errors) {
+void UiScript_LoadResources(u8* cursor, s32* errors) {
     func_8004DB5C(cursor, errors);
 }
 
 void *func_8004DD1C(s32 arg0) {
     void *var_v1 = NULL;
     if (D_80097120 != NULL && D_80097120->archives[7] != NULL) {
-        var_v1 = func_8004C3EC(D_80097120->archives[7], arg0, 1);
+        var_v1 = ResourceManager_LoadFile(D_80097120->archives[7], arg0, 1);
         Port_LocalizedTextures_ApplyPhoto(arg0, (u8 *)var_v1); // PORT: How to play's photos the US ROM left blank
     }
     return var_v1;
@@ -1022,23 +1022,23 @@ void *func_8004DD1C(s32 arg0) {
 s32 func_8004DD64(s32 arg0) {
     s32 var_v1 = 0;
     if (D_80097120 != NULL && D_80097120->archives[7] != NULL) {
-        var_v1 = func_8004C468(D_80097120->archives[7], arg0);
+        var_v1 = ResourceManager_FreeFile(D_80097120->archives[7], arg0);
     }
     return var_v1;
 }
 
-void *func_8004DDAC(s32 arg0) {
+void *ResourceManager_GetCachedTiledImage(s32 arg0) {
     void *var_v1 = NULL;
     if (D_80097120 != NULL && D_80097120->archives[7] != NULL) {
-        var_v1 = func_8004C3B0(D_80097120->archives[7], arg0);
+        var_v1 = BinArchive_GetLoadedFile(D_80097120->archives[7], arg0);
     }
     return var_v1;
 }
 
-void *func_8004DDF4(s32 arg0) {
+void *ModelLibrary_Load(s32 arg0) {
     void *var_v1 = NULL;
     if (D_80097120 != NULL && D_80097120->archives[8] != NULL) {
-        var_v1 = func_8004C3EC(D_80097120->archives[8], arg0, 0);
+        var_v1 = ResourceManager_LoadFile(D_80097120->archives[8], arg0, 0);
     }
     return var_v1;
 }
@@ -1066,13 +1066,13 @@ typedef struct ModelLibraryDescriptor {
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
 extern void Port_BuildModelAnimationBank(S1_MemoryBlock *pool, void *blob); // PORT: 41B60.c
 static const ModelLibraryDescriptor *ModelLibrary_Descriptor(void *blob) {
-    return (const ModelLibraryDescriptor *)func_80003240(Port_CallBlobEntry(blob, 0, 0));
+    return (const ModelLibraryDescriptor *)Util_ConvertAddrToVirtAddr(Port_CallBlobEntry(blob, 0, 0));
 }
 
 // the blob of archive-8 file `id`, or NULL
 static void *ModelLibrary_Blob(s32 id) {
     if (D_80097120 != NULL && D_80097120->archives[8] != NULL) {
-        return func_8004C3B0(D_80097120->archives[8], id);
+        return BinArchive_GetLoadedFile(D_80097120->archives[8], id);
     }
     return NULL;
 }
@@ -1089,7 +1089,7 @@ static uintptr_t ModelLibrary_Layout(void *blob, s32 index) {
     if (descriptor == NULL) {
         return 0;
     }
-    table = (const u32 *)func_80003240(PORT_BE32(descriptor->table));
+    table = (const u32 *)Util_ConvertAddrToVirtAddr(PORT_BE32(descriptor->table));
     return table != NULL ? PORT_BE32(table[index]) : 0;
 }
 
@@ -1098,12 +1098,12 @@ uintptr_t func_8004DE84(s32 arg0, s32 arg1) {
     return ModelLibrary_Layout(ModelLibrary_Blob(arg0), arg1);
 }
 
-s32 func_8004DEF8(s32 arg0) { // PORT: was void; callers read v0
+s32 ModelLibrary_GetFirstLayout(s32 arg0) { // PORT: was void; callers read v0
     return (s32)func_8004DE84(arg0, 0);
 }
 
 // Builds model `id`'s layout `index` in `pool`; the node's getAnimationBank slot holds the blob (Port_SceneAnimationBank).
-u8* func_8004DF38(void *pool, s32 id, s32 index) {
+u8* ModelLibrary_BuildModel(void *pool, s32 id, s32 index) {
     u8* result = NULL;
     void *blob = ModelLibrary_Blob(id); // PORT: loaded once, the node and its animation bank must name the same copy
     uintptr_t entry = ModelLibrary_Layout(blob, index);
@@ -1118,19 +1118,19 @@ u8* func_8004DF38(void *pool, s32 id, s32 index) {
     return result;
 }
 
-void *WidgetTree_RunMessagePanelSilent(void *arg0, s32 arg1) { // PORT: pool and result are pointers (were s32)
-    return func_8004DF38(arg0, arg1, 0);
+void *ModelLibrary_BuildFirstModel(void *arg0, s32 arg1) { // PORT: pool and result are pointers (were s32)
+    return ModelLibrary_BuildModel(arg0, arg1, 0);
 }
 
 typedef ColorAdjustment Func8004DFECArg;
-extern void *func_8004E018(void *arg0, s32 arg1, s32 arg2, Func8004DFECArg arg3);
-void *func_8004DFEC(void *arg0, s32 arg1, Func8004DFECArg arg2) {
-    return func_8004E018(arg0, arg1, 0, arg2);
+extern void *ModelLibrary_BuildTintedModel(void *arg0, s32 arg1, s32 arg2, Func8004DFECArg arg3);
+void *ModelLibrary_BuildFirstTintedModel(void *arg0, s32 arg1, Func8004DFECArg arg2) {
+    return ModelLibrary_BuildTintedModel(arg0, arg1, 0, arg2);
 }
 
 extern void Model_AdjustTextureColors(u8*, Func8004DFECArg);
-void* func_8004E018(void *pool, s32 id, s32 index, Func8004DFECArg tint) {
-    u8* result = func_8004DF38(pool, id, index); // PORT: the same build, then the tint
+void* ModelLibrary_BuildTintedModel(void *pool, s32 id, s32 index, Func8004DFECArg tint) {
+    u8* result = ModelLibrary_BuildModel(pool, id, index); // PORT: the same build, then the tint
 
     if (result != NULL && tint.raw != 0) {
         Model_AdjustTextureColors(result, tint);
@@ -1140,10 +1140,10 @@ void* func_8004E018(void *pool, s32 id, s32 index, Func8004DFECArg tint) {
 
 // Loads texture `index` of file `id` of the trainer image archive (archives[9], N64 +0x28) from ROM into
 // destination (0x2008 bytes, allocated when NULL): the file starts with a big-endian count and offsets that,
-// like func_8004C990's, count from 8 bytes before their own word.
+// like ResourceManager_GetTexture's, count from 8 bytes before their own word.
 // PORT: host pointers (the decomp truncated them to u32), and the loaded texture's header is byte-swapped the
-// way func_8004C8C0 swaps the texture archive's.
-u8* func_8004E0F0(u8* destination, s32 id, s32 index) {
+// way ResourceManager_LoadTextureFile swaps the texture archive's.
+u8* ResourceManager_LoadTrainerImage(u8* destination, s32 id, s32 index) {
     s32 allocated = 0;
     s32 loaded = 0;
     BinArchive *archive;
@@ -1167,10 +1167,10 @@ u8* func_8004E0F0(u8* destination, s32 id, s32 index) {
                 chunk = archive->files[id].offset + archive->romStart;
                 header = main_pool_alloc(0x10, 1);
                 if (header != NULL) {
-                    func_80003F74((u8*)header, (u8*)chunk, (u8*)(chunk + 0x10), 0);
+                    Dma_ReadRomChunks((u8*)header, (u8*)chunk, (u8*)(chunk + 0x10), 0);
                     if (index >= 0 && index < (s32)PORT_BE32(header[0])) {
                         uintptr_t start = PORT_BE32(header[index + 1]) + chunk - 8;
-                        func_80003F74(destination, (u8*)start, (u8*)(start + 0x2008), 0);
+                        Dma_ReadRomChunks(destination, (u8*)start, (u8*)(start + 0x2008), 0);
                         ((u16 *)destination)[0] = PORT_BE16(((u16 *)destination)[0]);
                         ((u16 *)destination)[1] = PORT_BE16(((u16 *)destination)[1]);
                         ((u16 *)destination)[3] = PORT_BE16(((u16 *)destination)[3]);

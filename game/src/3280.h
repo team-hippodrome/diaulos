@@ -18,7 +18,7 @@
 
 
 // PORT: main_pool_alloc_from_pool is declared in main_pool.h
-// PORT: func_800027F0 is declared in main_pool.h
+// PORT: main_pool_free is declared in main_pool.h
 // PORT: main_pool_alloc is declared in main_pool.h
 // PORT: main_pool_set_func is declared in main_pool.h
 

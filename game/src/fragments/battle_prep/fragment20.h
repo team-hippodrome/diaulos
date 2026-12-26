@@ -115,7 +115,7 @@ typedef struct BattlePrepCutout {
 typedef struct BattlePrepContext {
     /* 0x000 */ u8 *state;
     /* 0x004 */ struct PokeIconList44300 *iconList;
-    /* 0x008 */ u8 *unk_08;                   // func_8004BA70(0)
+    /* 0x008 */ u8 *unk_08;                   // PokeIcon_LoadPoseTable(0)
     /* 0x00C */ u8 *table;                    // archive 0xB entry: u8 count, pad[3], RecordPartyPackedRow rows[]
     /* 0x010 */ s16 unk_10;
     /* 0x012 */ s16 wideLayout;               // a side has 2 trainers: 24 icons instead of 12
@@ -124,12 +124,12 @@ typedef struct BattlePrepContext {
     /* 0x018 */ s16 rowIndices[16];
     /* 0x038 */ s16 textIds[16];
     /* 0x058 */ RecordSelectionTextSize textSizes[16];
-    /* 0x098 */ s32 seed;                     // nonzero: seeded random (func_80035700)
+    /* 0x098 */ s32 seed;                     // nonzero: seeded random (Math_SeedLcg)
     /* 0x09C */ s32 result;
     /* 0x0A0 */ BattlePrepCutout cutout;
     /* 0x0AC */ u8 *altTable;                 // archive 0xB entry 5 (mode 0x700, rule 3)
     /* 0x0B0 */ RecordSelectionPartyDescriptor descs[2];
-    /* 0x900 */ u8 unk_900[0x20];             // func_80054CC4 save header
+    /* 0x900 */ u8 unk_900[0x20];             // Save_LoadSuspendRecord save header
 } BattlePrepContext;
 
 typedef char BattlePrepContextSize[sizeof(BattlePrepContext) == 0x920 ? 1 : PORT_N64_LAYOUT_CHECK];
@@ -436,7 +436,7 @@ typedef struct BattlePrepPanelData1 {
     /* 0x12 */ s16 unk_12[4];
     /* 0x1A */ s16 labelCounts[4];
     /* 0x24 */ u8 *images[4];
-    /* 0x34 */ TextureRenderHeader *labels[4][2]; // text glyph textures (func_8004C990)
+    /* 0x34 */ TextureRenderHeader *labels[4][2]; // text glyph textures (ResourceManager_GetTexture)
     /* 0x54 */ s16 unk_54[4];
 } BattlePrepPanelData1;
 

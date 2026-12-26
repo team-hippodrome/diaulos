@@ -20,10 +20,10 @@ u8 *func_87F0AB60(void *arg0, s32 arg1, s32 arg2) {
     return result;
 }
 
-extern s16 func_8004B920(s32 arg0, s32 arg1);
-extern ColorAdjustment func_8003F5AC(u8 *arg0);
-extern s32 func_8004B98C(s32 arg0);
-extern ColorAdjustment func_8004B9E0(s32 arg0);
+extern s16 SpeciesTable_GetNicknameHueLimit(s32 arg0, s32 arg1);
+extern ColorAdjustment Model_ComputeNicknameColorVariant(u8 *arg0);
+extern s32 SpeciesTable_GetShinyModelVariant(s32 arg0);
+extern ColorAdjustment SpeciesTable_GetShinyColorAdjustment(s32 arg0);
 
 
 ColorAdjustment func_87F0ABA4(u8 *arg0, s32 mode) {
@@ -49,15 +49,15 @@ ColorAdjustment func_87F0ABA4(u8 *arg0, s32 mode) {
             step = 3;
             break;
         }
-        // The original calls func_8004B920(entry[0], 0) separately for each of its
+        // The original calls SpeciesTable_GetNicknameHueLimit(entry[0], 0) separately for each of its
         // two uses below instead of reusing the first result.
-        result.unk_00 = (((func_8004B920(*(u8 *)entry, 1) - func_8004B920(*(u8 *)entry, 0)) / 3 * step) +
-                         func_8004B920(*(u8 *)entry, 0)) << 6;
+        result.unk_00 = (((SpeciesTable_GetNicknameHueLimit(*(u8 *)entry, 1) - SpeciesTable_GetNicknameHueLimit(*(u8 *)entry, 0)) / 3 * step) +
+                         SpeciesTable_GetNicknameHueLimit(*(u8 *)entry, 0)) << 6;
     } else {
-        result = func_8003F5AC(entry);
+        result = Model_ComputeNicknameColorVariant(entry);
         if (Port_MonShiny((const u8 *)entry) != 0) { // PORT: LZ's shiny choice
-            if (func_8004B98C(*(u8 *)entry) == 2) {
-                result = func_8004B9E0(*(u8 *)entry);
+            if (SpeciesTable_GetShinyModelVariant(*(u8 *)entry) == 2) {
+                result = SpeciesTable_GetShinyColorAdjustment(*(u8 *)entry);
             }
         }
     }
@@ -117,7 +117,7 @@ void func_87F0ADE0(MinigameRenderPool *arg0, u32 count) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 // Takes a slot of the pool and gives it a width x height RGBA16 picture and the quad that shows it.
 MinigameModelSlot *func_87F0AEC0(MinigameRenderPool *arg0, void (*update)(void), s32 segment, s32 width, s32 height,
                                  void (*draw)(MinigameRenderData *), void *data) {
@@ -128,7 +128,7 @@ MinigameModelSlot *func_87F0AEC0(MinigameRenderPool *arg0, void (*update)(void),
     if (entry != NULL) {
         state = (MinigameRenderData *)entry->model.unk_000.unk_14;
         state->displayList = func_87F08E7C(width, height, 0, 2, segment);
-        state->image = func_800071A4(0, 2, width, height, 0);
+        state->image = GfxImage_Allocate(0, 2, width, height, 0);
         state->draw = draw;
         state->data = data;
     }

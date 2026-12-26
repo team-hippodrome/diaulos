@@ -17,9 +17,9 @@ extern void func_82400A9C();
 extern void func_813029F0();
 extern void func_83F002F4();
 extern void fragment16_main();
-extern void func_822003EC();
+extern void AreaSelect_Main();
 extern void fragment18_main();
-extern void func_82303B94();
+extern void CupSelect_Main();
 extern void func_826003BC();
 extern void func_82504628();
 extern void func_82700B84();
@@ -77,7 +77,7 @@ extern void fragment75_main();
 extern void fragment76_main();
 extern void fragment77_main();
 extern void fragment78_main();
-extern void func_8413E2EC();
+extern void Battle_Entry();
 extern void fragment80_main();
 extern void HeldItem_ForSpecies_fragment81();
 extern void fragment82_main();
@@ -107,9 +107,9 @@ const struct PortFragmentEntry gPortFragmentEntries[] = {
     { 0xF8190, 0x81300000, (void*)func_813029F0, "fragment14" },
     { 0x10CF70, 0x83F00000, (void*)func_83F002F4, "fragment15" },
     { 0x10D470, 0x82000000, (void*)fragment16_main, "fragment16" },
-    { 0x10F9C0, 0x82200000, (void*)func_822003EC, "fragment17" },
+    { 0x10F9C0, 0x82200000, (void*)AreaSelect_Main, "fragment17" },
     { 0x120260, 0x81700000, (void*)fragment18_main, "fragment18" },
-    { 0x1210E0, 0x82300000, (void*)func_82303B94, "fragment19" },
+    { 0x1210E0, 0x82300000, (void*)CupSelect_Main, "fragment19" },
     { 0x1280D0, 0x82600000, (void*)func_826003BC, "fragment20" },
     { 0x13FF80, 0x82500000, (void*)func_82504628, "fragment21" },
     { 0x14A2C0, 0x82700000, (void*)func_82700B84, "fragment22" },
@@ -167,7 +167,7 @@ const struct PortFragmentEntry gPortFragmentEntries[] = {
     { 0x3667F0, 0x8F700000, (void*)fragment76_main, "fragment76" },
     { 0x3690C0, 0x8F800000, (void*)fragment77_main, "fragment77" },
     { 0x36DD90, 0x8F900000, (void*)fragment78_main, "fragment78" },
-    { 0x36F890, 0x84100000, (void*)func_8413E2EC, "fragment79" },
+    { 0x36F890, 0x84100000, (void*)Battle_Entry, "fragment79" },
     { 0x419480, 0x84200000, (void*)fragment80_main, "fragment80" },
     { 0x41D750, 0x84300000, (void*)HeldItem_ForSpecies_fragment81, "fragment81" },
     { 0x420E80, 0x82D00000, (void*)fragment82_main, "fragment82" },

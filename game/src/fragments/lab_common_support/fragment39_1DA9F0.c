@@ -69,8 +69,8 @@ u8 *arg0;
     return result;
 }
 
-extern s32 *func_800635E0(u8, u8 *);
-extern s32 *func_80063620(u8, u8 *);
+extern s32 *Item_GetName(u8, u8 *);
+extern s32 *Item_GetGen1Name(u8, u8 *);
 #ifdef CC_CHECK
 s32 func_88A008CC(u8 *);
 #else
@@ -83,9 +83,9 @@ s32 *func_88A00938(u8 *arg0) { // PORT: was void; callers read v0 (text)
 #else
     if (func_88A008CC(PORT_MISSING_ARG) != 0) {
 #endif
-        return func_80063620(*arg0, arg0);
+        return Item_GetGen1Name(*arg0, arg0);
     }
-    return func_800635E0(*arg0, arg0);
+    return Item_GetName(*arg0, arg0);
 }
 
 void func_88A00978(u8 *arg0, u8 *arg1) {
@@ -197,7 +197,7 @@ void func_88A00D0C(void *arg0) { // PORT: arg0 is the memory pool (was s32)
     u8 *temp_v0_4;
 
     temp_s1 = GbSave_GetRecordCapacity(0x22) & 0xFFFF;
-    sp3C[0] = func_80053230(0x12);
+    sp3C[0] = Save_GetRecordCapacity(0x12);
     D_88A01C60 = mem_pool_alloc(arg0, sizeof(ItemDeckSource)); // PORT: was 0xB0
     D_88A01C64 = mem_pool_alloc(arg0, sizeof(ItemStorage)); // PORT: was 0x114
     // PORT: start both from zero. When the cartridge's save is not loaded (a cart never saved to, which the debug
@@ -215,23 +215,23 @@ void func_88A00D0C(void *arg0) { // PORT: arg0 is the memory pool (was s32)
     ITEM_STORAGE->lists[1] = mem_pool_alloc(arg0, temp_a1);
     ITEM_SOURCE->lists[2] = mem_pool_alloc(arg0, temp_s1_2);
     ITEM_STORAGE->lists[2] = mem_pool_alloc(arg0, temp_a1);
-    temp_v0 = func_8006218C(0x23, (s32) D_88006868, 0, 0);
+    temp_v0 = Deck_Open(0x23, (s32) D_88006868, 0, 0);
     Deck_ReadEntries(D_88A01C60, 1, temp_v0);
-    func_8006229C(temp_v0);
+    Deck_CloseAndInvalidate(temp_v0);
     func_88A00978(D_88A01C60, D_88A01C64);
-    temp_v0_2 = func_8006218C(0x22, (s32) D_88006868, 0, 0);
+    temp_v0_2 = Deck_Open(0x22, (s32) D_88006868, 0, 0);
     *(u8 *)((u8 *)D_88A01C60 + 0x98) = Deck_ReadEntries(ITEM_SOURCE->lists[0], sp38_arr[1], temp_v0_2);
-    func_8006229C(temp_v0_2);
+    Deck_CloseAndInvalidate(temp_v0_2);
     _bcopy(ITEM_SOURCE->lists[0], ITEM_STORAGE->lists[0], *(u8 *)((u8 *)D_88A01C60 + 0x98) * 2);
     *(u8 *)((u8 *)D_88A01C64 + 0xEF) = *(u8 *)((u8 *)D_88A01C60 + 0x98);
-    temp_v0_3 = func_8006218C(0x12, 0, 0, 0);
+    temp_v0_3 = Deck_Open(0x12, 0, 0, 0);
     *(u8 *)((u8 *)D_88A01C60 + 0xA0) = Deck_ReadEntries(ITEM_SOURCE->lists[1], sp38_arr[0], temp_v0_3);
-    func_8006229C(temp_v0_3);
+    Deck_CloseAndInvalidate(temp_v0_3);
     _bcopy(ITEM_SOURCE->lists[1], ITEM_STORAGE->lists[1], *(u8 *)((u8 *)D_88A01C60 + 0xA0) * 2);
     *(u8 *)((u8 *)D_88A01C64 + 0xF4) = *(u8 *)((u8 *)D_88A01C60 + 0xA0);
-    temp_v0_4 = func_8006218C(0x12, 0, 1, 0);
+    temp_v0_4 = Deck_Open(0x12, 0, 1, 0);
     *(u8 *)((u8 *)D_88A01C60 + 0xA8) = Deck_ReadEntries(ITEM_SOURCE->lists[2], sp38_arr[0], temp_v0_4);
-    func_8006229C(temp_v0_4);
+    Deck_CloseAndInvalidate(temp_v0_4);
     _bcopy(ITEM_SOURCE->lists[2], ITEM_STORAGE->lists[2], *(u8 *)((u8 *)D_88A01C60 + 0xA8) * 2);
     *(u8 *)((u8 *)D_88A01C64 + 0xFC) = *(u8 *)((u8 *)D_88A01C60 + 0xA8);
     for (var_s1 = 0; var_s1 != 4; var_s1++) {
@@ -335,14 +335,14 @@ s32 func_88A01074(u8 arg0, u8 arg1, s32 arg2) {
             }
             break;
         case 2:
-            limit = func_80053230(0x12) & 0xFFFF;
+            limit = Save_GetRecordCapacity(0x12) & 0xFFFF;
             if (D_88A01C64[0xF4] >= limit) {
                 remaining = 0;
                 table = ITEM_STORAGE->lists[1];
             }
             break;
         case 3:
-            limit = func_80053230(0x12) & 0xFFFF;
+            limit = Save_GetRecordCapacity(0x12) & 0xFFFF;
             if (D_88A01C64[0xFC] >= limit) {
                 remaining = 0;
                 table = ITEM_STORAGE->lists[2];
@@ -528,7 +528,7 @@ void func_88A017B4(u8 arg0, s32 arg1) {
 
 
 // For each of the four pending-write flags at D_88A01C64 + 0x104, opens the
-// matching save handle with func_8006218C, writes that table's entries with
+// matching save handle with Deck_Open, writes that table's entries with
 // Deck_WriteEntries, closes the handle and clears the flag.
 void func_88A01990(void) {
     s32 i;
@@ -541,32 +541,32 @@ void func_88A01990(void) {
         if (*(s32 *)(D_88A01C64 + offset + 0x104)) {
             switch ((u32)i) {
                 case 0:
-                    handle = func_8006218C(35, D_88006868, 0, 1);
+                    handle = Deck_Open(35, D_88006868, 0, 1);
                     if (handle != NULL) {
                         func_88A00B44(D_88A01C64, buffer);
                         Deck_WriteEntries(buffer, 1, handle);
-                        func_8006229C(handle);
+                        Deck_CloseAndInvalidate(handle);
                     }
                     break;
                 case 1:
-                    handle = func_8006218C(34, D_88006868, 0, 1);
+                    handle = Deck_Open(34, D_88006868, 0, 1);
                     if (handle != NULL) {
                         Deck_WriteEntries(ITEM_STORAGE->lists[0], D_88A01C64[0xEF], handle);
-                        func_8006229C(handle);
+                        Deck_CloseAndInvalidate(handle);
                     }
                     break;
                 case 2:
-                    handle = func_8006218C(18, 0, 0, 1);
+                    handle = Deck_Open(18, 0, 0, 1);
                     if (handle != NULL) {
                         Deck_WriteEntries(ITEM_STORAGE->lists[1], D_88A01C64[0xF4], handle);
-                        func_8006229C(handle);
+                        Deck_CloseAndInvalidate(handle);
                     }
                     break;
                 case 3:
-                    handle = func_8006218C(18, 0, 1, 1);
+                    handle = Deck_Open(18, 0, 1, 1);
                     if (handle != NULL) {
                         Deck_WriteEntries(ITEM_STORAGE->lists[2], D_88A01C64[0xFC], handle);
-                        func_8006229C(handle);
+                        Deck_CloseAndInvalidate(handle);
                     }
                     break;
             }

@@ -3,15 +3,15 @@
 #include "4EE50.h" // PORT: UiNode for the typed node accesses
 #include "47580.h" // PORT
 
-// PORT: the font item groups (D_8220EB10 on the N64, 4 x 0x10 bytes): host struct FontItemGroups are larger
+// PORT: the font item groups (sGbCheckFontGroups on the N64, 4 x 0x10 bytes): host struct FontItemGroups are larger
 static struct FontItemGroup sFontGroups[4];
-// PORT: the two RGB triples the pulse blends between are the first six bytes of the 8-byte table D_8220D794 (N64 bytes D7 91 FF
-// and FF FF 00, the symbols D_8220D794 and D_8220D797). The table is two host words (so its bytes are swapped), and
-// lift_aliases.ld gave D_8220D797 the address of D_8220D794, so the pulse blended a colour with itself and read the
+// PORT: the two RGB triples the pulse blends between are the first six bytes of the 8-byte table sGbCheckPulseColorStart (N64 bytes D7 91 FF
+// and FF FF 00, the symbols sGbCheckPulseColorStart and sGbCheckPulseColorEnd). The table is two host words (so its bytes are swapped), and
+// lift_aliases.ld gave sGbCheckPulseColorEnd the address of sGbCheckPulseColorStart, so the pulse blended a colour with itself and read the
 // table's bytes in the wrong order. Read both from the words.
 static void F17_PulseColors(u8 a[3], u8 b[3]) {
-    u32 w0 = ((u32 *)&D_8220D794)[0];
-    u32 w1 = ((u32 *)&D_8220D794)[1];
+    u32 w0 = ((u32 *)&sGbCheckPulseColorStart)[0];
+    u32 w1 = ((u32 *)&sGbCheckPulseColorStart)[1];
 
     a[0] = w0 >> 24; a[1] = w0 >> 16; a[2] = w0 >> 8;
     b[0] = w0;       b[1] = w1 >> 24; b[2] = w1 >> 16;
@@ -21,14 +21,14 @@ u8 StageContext_GetFadeMode(void); // PORT: as in 8470.h
 void Font_DisableTwoCycleTexturing(void);
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: as defined in src/47580.c
-void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: as defined in src/47580.c
-void func_800496A4(s32, s32);
-void func_800497E4(s32, s32, s32, s32);
-void func_8004989C(s32);
-void func_800498C4(void);
-void func_800499EC(void);
-u8 func_80050518(u8);
+void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: as defined in src/47580.c
+void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: as defined in src/47580.c
+void Font_SetActive(s32, s32);
+void Font_SetPrimColor(s32, s32, s32, s32);
+void Font_SetLineHeight(s32);
+void Font_ResetDrawState(void);
+void Font_EndDraw(void);
+u8 UiText_GetAlignment(u8);
 // PORT: main_pool_get_available is declared in main_pool.h
 #include "8470.h"
 #include "4F800.h"
@@ -40,18 +40,18 @@ u8 func_80050518(u8);
 #include "35D60.h"
 #include "65820.h"
 #include "controller.h"
-extern s32 D_8220D784; // PORT: declaration kept from the port branch (merge)
-extern void* D_8220E360; // PORT: declaration kept from the port branch (merge)
+extern s32 sGbBurstTriggered; // PORT: declaration kept from the port branch (merge)
+extern void* sGbCheckContext; // PORT: declaration kept from the port branch (merge)
 
-s32 func_82200600(u8 *arg0, u16 arg1) {
+s32 AreaSelect_GetGen1GlowColor(u8 *arg0, u16 arg1) {
     typedef struct { u8 a, b, c; } Color;
     u8 *src = NULL;
     s32 result = 0;
     switch (arg1) {
-    case 1: src = D_8220D79C; break;
-    case 2: src = D_8220D7A0; break;
-    case 3: src = D_8220D7A4; break;
-    case 4: src = D_8220D7A8; break;
+    case 1: src = sGen1GlowColorRed; break;
+    case 2: src = sGen1GlowColorGreen; break;
+    case 3: src = sGen1GlowColorBlue; break;
+    case 4: src = sGen1GlowColorYellow; break;
     }
     if (src != NULL) {
         *(Color *)arg0 = *(Color *)src;
@@ -60,8 +60,8 @@ s32 func_82200600(u8 *arg0, u16 arg1) {
     return result;
 }
 
-/* mkdraft:func_82200694 begin */
-s32 func_82200694(void *arg0) {
+/* mkdraft:AreaSelect_FindFreeGbParticleSlot begin */
+s32 AreaSelect_FindFreeGbParticleSlot(void *arg0) {
     s32 i;
     s32 ret;
 
@@ -74,9 +74,9 @@ s32 func_82200694(void *arg0) {
     }
     return ret;
 }
-/* mkdraft:func_82200694 end */
+/* mkdraft:AreaSelect_FindFreeGbParticleSlot end */
 
-void func_822006CC(F822006CC_Particle *arg0, s32 arg1, s32 arg2) {
+void AreaSelect_InitGbParticle(AreaSelectGbParticle *arg0, s32 arg1, s32 arg2) {
     u16 angle;
     f32 radius;
     s32 index;
@@ -85,20 +85,20 @@ void func_822006CC(F822006CC_Particle *arg0, s32 arg1, s32 arg2) {
     radius = (s32)guRandom() % 33;
     arg0->unk0 = 1;
     arg0->unk2 = 0;
-    arg0->unk4 = ((f32)((s32)guRandom() % 101) * D_8220E0C8) / 100.0f + D_8220E0CC;
+    arg0->unk4 = ((f32)((s32)guRandom() % 101) * sGbParticleScaleRange) / 100.0f + sGbParticleScaleMin;
     index = (s32)angle >> 4;
     arg0->unk8 = (s16)(s32)(D_80088E50[index] * radius + (f32)arg1);
     arg0->unkA = (s16)(s32)(D_80087E50[index] * radius + (f32)arg2);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_8004D1FC(u8 *);
-void func_822007D8(u8 *arg0) {
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Texture_LoadBlock(u8 *);
+void AreaSelect_UpdateGbParticles(u8 *arg0) {
     s32 i;
-    F822006CC_Particle *particle;
+    AreaSelectGbParticle *particle;
 
     for (i = 0; i < 30; i++) {
-        particle = (F822006CC_Particle *)(arg0 + 36) + i;
+        particle = (AreaSelectGbParticle *)(arg0 + 36) + i;
         if (particle->unk0 != 0) {
             particle->unk2++;
             if (particle->unk2 >= 10) {
@@ -108,7 +108,7 @@ void func_822007D8(u8 *arg0) {
     }
 }
 
-void func_82200918(void *arg0, u16 arg1) {
+void AreaSelect_DrawGbParticles(void *arg0, u16 arg1) {
     u8 *cursor;
     f32 bias;
     u8 color[3];
@@ -119,14 +119,14 @@ void func_82200918(void *arg0, u16 arg1) {
     s32 alpha;
     s32 i;
     u16 *texture;
-    F822006CC_Particle *particle;
-    texture = (u16 *)func_8004C990(147, 0);
-    func_82200600(color, arg1);
-    gSPDisplayList(D_800D0510++, D_8220D7B0);
-    func_8004D1FC((u8 *)texture);
+    AreaSelectGbParticle *particle;
+    texture = (u16 *)ResourceManager_GetTexture(147, 0);
+    AreaSelect_GetGen1GlowColor(color, arg1);
+    gSPDisplayList(D_800D0510++, sGbParticleSetupDL);
+    Texture_LoadBlock((u8 *)texture);
     cursor = arg0;
     for (i = 0; i < 30; i++) {
-        particle = (F822006CC_Particle *)((u8 *)arg0 + 36) + i;
+        particle = (AreaSelectGbParticle *)((u8 *)arg0 + 36) + i;
         if (particle->unk0 != 0) {
             alpha = 255 - particle->unk2 * 255 / 10;
             scale = particle->unk4 * 2.0f;
@@ -152,13 +152,13 @@ void func_82200918(void *arg0, u16 arg1) {
     }
 }
 
-void func_82200C3C(u8* arg0) {
+void AreaSelect_ClearGbParticles(u8* arg0) {
     _bzero(arg0 + 36, 360);
 }
 
-/* mkdraft:func_82200C60 begin */
+/* mkdraft:AreaSelect_AreGbParticlesFinished begin */
 
-s32 func_82200C60(void) {
+s32 AreaSelect_AreGbParticlesFinished(void) {
     s32 i;
     s32 j;
     s32 result;
@@ -166,7 +166,7 @@ s32 func_82200C60(void) {
     result = 1;
     for (i = 0; i < 4; i++) {
         for (j = 0; j < 30; j++) {
-            if (*(s16 *)((u8 *)&D_8220E4E0 + i * 0x18C + 0x24 + j * 12) != 0) {
+            if (*(s16 *)((u8 *)&sGbGlowEffects + i * 0x18C + 0x24 + j * 12) != 0) {
                 result = 0;
                 break;
             }
@@ -174,20 +174,20 @@ s32 func_82200C60(void) {
     }
     return result;
 }
-/* mkdraft:func_82200C60 end */
+/* mkdraft:AreaSelect_AreGbParticlesFinished end */
 
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
-void func_82200CB4(void) {
-    _bzero(&D_8220E4E0, 0x630);
-    func_8004C8C0(0x95);
-    func_8004C8C0(0x93);
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
+void AreaSelect_InitGbGlowSystem(void) {
+    _bzero(&sGbGlowEffects, 0x630);
+    ResourceManager_LoadTextureFile(0x95);
+    ResourceManager_LoadTextureFile(0x93);
 }
 
-s32 func_82200CEC(s32 a0){s32 v1=0;s32 *p=&a0;a0&=0xFF;if(a0==1||a0==2||a0==3||a0==4)v1=1;return v1;}
+s32 AreaSelect_IsGen1GameId(s32 a0){s32 v1=0;s32 *p=&a0;a0&=0xFF;if(a0==1||a0==2||a0==3||a0==4)v1=1;return v1;}
 
-void func_82200D28(void *arg0, s32 arg1)
+void AreaSelect_StartGbIdleGlow(void *arg0, s32 arg1)
 {
-  if (func_82200CEC(arg1 & 0xFF) != 0)
+  if (AreaSelect_IsGen1GameId(arg1 & 0xFF) != 0)
   {
     *((s16 *) (((u8 *) arg0) + 0)) = 1;
     *((s16 *) (((u8 *) arg0) + 2)) = (s16) (guRandom() % 24U);
@@ -199,12 +199,12 @@ void func_82200D28(void *arg0, s32 arg1)
   }
 }
 
-void func_82200D8C(u8 *arg0, u8 arg1) { s32 result = func_82200CEC(arg1); *(u16 *)(arg0 + 4) = arg1; if (result != 0 && *(s16 *)arg0 == 1) { *(s16 *)arg0 = 2; *(s16 *)(arg0 + 2) = 0; *(s16 *)(arg0 + 8) = *(s16 *)(arg0 + 6); *(s16 *)(arg0 + 12) = *(s16 *)(arg0 + 10); *(f32 *)(arg0 + 20) = *(f32 *)(arg0 + 16); _bzero(arg0 + 36, 0x168); } }
+void AreaSelect_StartGbBurstGlow(u8 *arg0, u8 arg1) { s32 result = AreaSelect_IsGen1GameId(arg1); *(u16 *)(arg0 + 4) = arg1; if (result != 0 && *(s16 *)arg0 == 1) { *(s16 *)arg0 = 2; *(s16 *)(arg0 + 2) = 0; *(s16 *)(arg0 + 8) = *(s16 *)(arg0 + 6); *(s16 *)(arg0 + 12) = *(s16 *)(arg0 + 10); *(f32 *)(arg0 + 20) = *(f32 *)(arg0 + 16); _bzero(arg0 + 36, 0x168); } }
 
 #define ROUND_F(x) ((s32)((x) + ((0.0f < (x)) ? 0.5f : -0.5f)))
 
-struct Func82201460Record;
-s32 func_82200E04(struct Func82201460Record *arg0, s32 x, s32 y, u8 kind, void *arg4) { // PORT: arg4 is the texture (was s32)
+struct AreaSelectGbGlowRecord;
+s32 AreaSelect_UpdateGbGlow(struct AreaSelectGbGlowRecord *arg0, s32 x, s32 y, u8 kind, void *arg4) { // PORT: arg4 is the texture (was s32)
     s32 value;
     u32 frame;
     s32 i;
@@ -215,7 +215,7 @@ s32 func_82200E04(struct Func82201460Record *arg0, s32 x, s32 y, u8 kind, void *
 
     value = 0;
     *(u16 *)((u8 *)arg0 + 4) = kind;
-    if (func_82200CEC(kind & 0xFF) == 0 && *(s16 *)arg0 != 0) {
+    if (AreaSelect_IsGen1GameId(kind & 0xFF) == 0 && *(s16 *)arg0 != 0) {
         *(s16 *)arg0 = 0;
     }
     *(s16 *)((u8 *)arg0 + 0x1C) = ((u16 *)arg4)[0] / 2 + x;
@@ -226,7 +226,7 @@ s32 func_82200E04(struct Func82201460Record *arg0, s32 x, s32 y, u8 kind, void *
         case 0:
             break;
         case 1:
-            period = D_8220D7E8;
+            period = sGbGlowPulsePeriod;
             slot = period;
             *(u16 *)((u8 *)arg0 + 2) += 1;
             frame = *(u16 *)((u8 *)arg0 + 2) % slot;
@@ -238,7 +238,7 @@ s32 func_82200E04(struct Func82201460Record *arg0, s32 x, s32 y, u8 kind, void *
             *(s16 *)((u8 *)arg0 + 6) = value = ROUND_F((D_80087E50[idx] + 1.0f) * 0.5f * 128.0f) + slot * 0;
             break;
         case 2:
-            duration = D_8220D7EC;
+            duration = sGbGlowBurstDuration;
             if (*(u16 *)((u8 *)arg0 + 2) < duration) {
                 /* The (u32) cast puts the increment on the unsigned copy of the
                  * counter that both products below share, as in the ROM. */
@@ -250,84 +250,84 @@ s32 func_82200E04(struct Func82201460Record *arg0, s32 x, s32 y, u8 kind, void *
             *(s16 *)((u8 *)arg0 + 6) = value;
             if (y >= -31) {
                 for (i = 0; i < 2; i++) {
-                    slot = func_82200694((u8 *)arg0);
+                    slot = AreaSelect_FindFreeGbParticleSlot((u8 *)arg0);
                     if (slot != -1) {
-                        func_822006CC((F822006CC_Particle *)((u8 *)arg0 + 0x24 + slot * 12), *(s16 *)((u8 *)arg0 + 0x1C), *(s16 *)((u8 *)arg0 + 0x1E));
+                        AreaSelect_InitGbParticle((AreaSelectGbParticle *)((u8 *)arg0 + 0x24 + slot * 12), *(s16 *)((u8 *)arg0 + 0x1C), *(s16 *)((u8 *)arg0 + 0x1E));
                     }
                 }
             }
-            func_822007D8((u8 *)arg0);
+            AreaSelect_UpdateGbParticles((u8 *)arg0);
             break;
     }
     return value;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *);
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *);
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 /* 0x10 and 0x14 are typed f32 because those two words hold float bit
-   patterns: func_82200D28 stores 1.5f at 0x10 through a cast, and func_82200D8C
-   copies 0x14 from 0x10 as an f32. With f32 here, func_82201460 hands the 0x10
-   word to func_822011AC's f32 parameter without an int-to-float conversion, which
+   patterns: AreaSelect_StartGbIdleGlow stores 1.5f at 0x10 through a cast, and AreaSelect_StartGbBurstGlow
+   copies 0x14 from 0x10 as an f32. With f32 here, AreaSelect_DrawGbGlowEffect hands the 0x10
+   word to AreaSelect_DrawGbGlowHalo's f32 parameter without an int-to-float conversion, which
    is the target's plain `lw a2,0x10(s0)`. */
 
-/* Image header returned by func_8004C990 for the 0x95 archive entry. */
+/* Image header returned by ResourceManager_GetTexture for the 0x95 archive entry. */
 
-void func_822011AC(s32 arg0, s32 arg1, f32 arg2, s32 arg3, s32 arg4) {
-    Func822011ACSprite *sprite;
+void AreaSelect_DrawGbGlowHalo(s32 arg0, s32 arg1, f32 arg2, s32 arg3, s32 arg4) {
+    AreaSelectTextureHeaderShort *sprite;
     s32 width;
     s32 height;
     s32 dsdx;
     s32 dtdy;
     u8 color[3];
 
-    sprite = (Func822011ACSprite *)func_8004C990(0x95, 1);
+    sprite = (AreaSelectTextureHeaderShort *)ResourceManager_GetTexture(0x95, 1);
     dsdx = (s32)((1024.0f / arg2 > 0.0f ? 0.5f : -0.5f) + 1024.0f / arg2);
     dtdy = dsdx;
-    if (func_82200600(color, (u16)arg4) != 0) {
+    if (AreaSelect_GetGen1GlowColor(color, (u16)arg4) != 0) {
         width = (s32)(2.0f * sprite->width * arg2 + (2.0f * sprite->width * arg2 > 0.0f ? 0.5f : -0.5f));
         height = (s32)(2.0f * sprite->height * arg2 + (2.0f * sprite->height * arg2 > 0.0f ? 0.5f : -0.5f));
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetColor(D_800D0510++, G_SETENVCOLOR,
                     (_SHIFTL(color[1], 16, 8) | _SHIFTL(color[2], 8, 8) | _SHIFTL(color[0], 24, 8) |
                      _SHIFTL(arg3, 0, 8)));
-        func_800459AC(func_8004CA60((u8 *)sprite), sprite->format, sprite->size, sprite->width,
+        Gfx_LoadTextureBlock(Texture_GetData((u8 *)sprite), sprite->format, sprite->size, sprite->width,
                       sprite->height, 1, 0, 1, 1, 5, 5, 0, 0);
         GfxRect_DrawTextured((s16)(arg0 - width / 2), (s16)(arg1 - height / 2), (s16)width,
                              (s16)height, 0, 0, dsdx, dtdy, 0);
     }
 }
 
-extern void func_82200918(void *, u16);
-void func_82201460(Func82201460Record *arg0) {
+extern void AreaSelect_DrawGbParticles(void *, u16);
+void AreaSelect_DrawGbGlowEffect(AreaSelectGbGlowRecord *arg0) {
     s16 x;
     s16 y;
     if (arg0->active != 0) {
         x = arg0->x + arg0->dx;
         y = arg0->y + arg0->dy;
-        func_822011AC(x, y, arg0->unk10, arg0->unk0A, arg0->flags);
-        func_82200918(arg0, arg0->flags);
+        AreaSelect_DrawGbGlowHalo(x, y, arg0->unk10, arg0->unk0A, arg0->flags);
+        AreaSelect_DrawGbParticles(arg0, arg0->flags);
     }
 }
 
-void func_822014D8(void) {
-    *(u16 *)(D_8220E4C8 + 0) = 0;
-    *(u16 *)(D_8220E4C8 + 2) = 0;
-    *(u16 *)(D_8220E4C8 + 4) = 0x280;
-    *(u16 *)(D_8220E4C8 + 6) = 0x1E0;
+void AreaSelect_ResetBgClipRect(void) {
+    *(u16 *)(sGbBgClipRect + 0) = 0;
+    *(u16 *)(sGbBgClipRect + 2) = 0;
+    *(u16 *)(sGbBgClipRect + 4) = 0x280;
+    *(u16 *)(sGbBgClipRect + 6) = 0x1E0;
 }
 
-void func_822014FC(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
-    *(u16 *)(D_8220E4C8 + 0) = arg0;
-    *(u16 *)(D_8220E4C8 + 2) = arg1;
-    *(u16 *)(D_8220E4C8 + 4) = arg2;
-    *(u16 *)(D_8220E4C8 + 6) = arg3;
+void AreaSelect_SetBgClipRect(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
+    *(u16 *)(sGbBgClipRect + 0) = arg0;
+    *(u16 *)(sGbBgClipRect + 2) = arg1;
+    *(u16 *)(sGbBgClipRect + 4) = arg2;
+    *(u16 *)(sGbBgClipRect + 6) = arg3;
 }
 
-s32 func_82201518(u8 *arg0) { s32 result; if (arg0[1] != 0) { if (arg0[0] == 0) { if (arg0[3] != 0) result = 0; else result = 3; } else result = 4; } else if (arg0[0] == 2) result = 5; else if (arg0[4] != 0) result = 1; else result = 2; return result; }
+s32 AreaSelect_GetGbPortStatus(u8 *arg0) { s32 result; if (arg0[1] != 0) { if (arg0[0] == 0) { if (arg0[3] != 0) result = 0; else result = 3; } else result = 4; } else if (arg0[0] == 2) result = 5; else if (arg0[4] != 0) result = 1; else result = 2; return result; }
 
-s32 func_8220158C(void *arg0) {
+s32 AreaSelect_IsGbPortVisible(void *arg0) {
     s32 var_v1;
     u8 temp_v0;
 
@@ -339,9 +339,9 @@ s32 func_8220158C(void *arg0) {
     return var_v1;
 }
 
-// Game Boy save entry per controller port, 0x14 bytes each; func_822015B4 fills them.
+// Game Boy save entry per controller port, 0x14 bytes each; AreaSelect_ScanGbPorts fills them.
 extern u8 func_800060E8(void);
-extern void func_8005D9E0(s32, void *);
+extern void GbSave_GetTrainerIdAndName(s32, void *);
 extern u8 func_8005D8CC(s32);
 extern u8 func_8005D92C(s32);
 extern u8 func_8005D948(s32);
@@ -349,24 +349,24 @@ extern s32 func_8005DDD4(s32);
 
 // Same code as Pokemon Stadium's TransferPak_ScanAllPorts
 // (src/fragments/transfer_pak_select/transfer_pak_select.c), refreshing the four
-// entries at D_8220E310 from func_8005D9E0's buffer and the per-port getters; GS also
-// stores func_82201518's status and returns how many entries func_8220158C accepts.
-s32 func_822015B4(void) {
+// entries at sGbPortEntries from GbSave_GetTrainerIdAndName's buffer and the per-port getters; GS also
+// stores AreaSelect_GetGbPortStatus's status and returns how many entries AreaSelect_IsGbPortVisible accepts.
+s32 AreaSelect_ScanGbPorts(void) {
     s32 i;
     s32 count;
     struct {
         u16 id;
         s8 name[14];
     } buffer;
-    F822015B4_Entry *entry;
+    AreaSelectGbPortEntry *entry;
     u8 controller_bits;
 
     count = 0;
     controller_bits = func_800060E8();
 
     for (i = 0; i < 4; i++) {
-        entry = (F822015B4_Entry *)(D_8220E310 + i * 0x14);
-        func_8005D9E0(i, &buffer);
+        entry = (AreaSelectGbPortEntry *)(sGbPortEntries + i * 0x14);
+        GbSave_GetTrainerIdAndName(i, &buffer);
         entry->unk_00 = func_8005D8CC(i);
         entry->unk_01 = func_8005D92C(i);
         entry->unk_02 = func_8005D948(i);
@@ -374,19 +374,19 @@ s32 func_822015B4(void) {
         entry->connected = (controller_bits & (1 << i)) != 0;
         entry->unk_06 = buffer.id;
         HAL_Strcpy(entry->name, buffer.name);
-        entry->status = func_82201518((u8 *)entry);
-        if (func_8220158C(entry)) {
+        entry->status = AreaSelect_GetGbPortStatus((u8 *)entry);
+        if (AreaSelect_IsGbPortVisible(entry)) {
             count++;
         }
     }
     return count;
 }
-void Fragment17_ResetAnimationEntries(s32 inactive) {
+void AreaSelect_ResetPortAnims(s32 inactive) {
     u8 *p;
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        p = (u8 *)&D_8220E378 + i * 0x3C;
+        p = (u8 *)&sGbPortAnims + i * 0x3C;
         if (inactive != 0) {
             *(s16 *)(p + 0) = 0;
         } else {
@@ -400,7 +400,7 @@ void Fragment17_ResetAnimationEntries(s32 inactive) {
     }
 }
 
-void func_822017B0(u8* arg0) {
+void AreaSelect_UpdatePortAnimIdle(u8* arg0) {
     s16 var_v0;
     s16 var_v1;
     s16 var_a1;
@@ -413,9 +413,9 @@ void func_822017B0(u8* arg0) {
     *(s16*)(arg0 + 0x22) = *(s16*)(arg0 + 0x1E) + var_v1;
 }
 
-/* mkdraft:func_82201834 begin */
+/* mkdraft:AreaSelect_StartCartArcAnim begin */
 
-s32 func_82201834(s16 *arg0) {
+s32 AreaSelect_StartCartArcAnim(s16 *arg0) {
     u8 *p = (u8 *)arg0;
     f32 scale;
     s32 index;
@@ -432,33 +432,33 @@ s32 func_82201834(s16 *arg0) {
         *(s16 *)(p + 4) = 0;
         *(s16 *)(p + 0x2C) += *(s16 *)(p + 0x1C);
         *(s16 *)(p + 0x2E) += *(s16 *)(p + 0x1E);
-        // D_8220E378 heads the array of 0x3C-byte entries this record belongs
-        // to (Fragment17_ResetAnimationEntries walks it with the same stride).
-        index = (s32)(p - (u8 *)&D_8220E378) / 0x3C;
+        // sGbPortAnims heads the array of 0x3C-byte entries this record belongs
+        // to (AreaSelect_ResetPortAnims walks it with the same stride).
+        index = (s32)(p - (u8 *)&sGbPortAnims) / 0x3C;
         // The first two entries travel in one direction, the rest in the other.
         if (index >= 2) {
-            scale = 0.0f - D_8220D77C;
+            scale = 0.0f - sCartArcInitVelX;
         } else {
-            scale = D_8220D77C;
+            scale = sCartArcInitVelX;
         }
-        // D_8220D778[0] is the count whose square is the denominator below.
+        // sCartArcDuration[0] is the count whose square is the denominator below.
         // The second expression reads it again rather than reusing v: the
         // f32 store between the two expressions makes retail reload it.
-        v = D_8220D778[0];
+        v = sCartArcDuration[0];
         *(f32 *)(p + 8) = ((f32)(*(s16 *)(p + 0x2C) - *(s16 *)(p + 0x28)) - (f32)v * scale) / (f32)(v * v);
-        *(f32 *)(p + 0xC) = ((f32)(*(s16 *)(p + 0x2E) - *(s16 *)(p + 0x2A)) - (f32)D_8220D778[0] * D_8220D780) / (f32)(v * v);
+        *(f32 *)(p + 0xC) = ((f32)(*(s16 *)(p + 0x2E) - *(s16 *)(p + 0x2A)) - (f32)sCartArcDuration[0] * sCartArcInitVelY) / (f32)(v * v);
     }
 }
-/* mkdraft:func_82201834 end */
+/* mkdraft:AreaSelect_StartCartArcAnim end */
 
 // Alignment-1 four-byte blob: the copy from 0x2C to 0x20 is emitted as unaligned
 // lwl/lwr + swl/swr word moves, not a plain lw/sw pair.
 
-// Runs on the four 0x3C-byte entries at D_8220E378 while an entry's state word (+0) is
-// 1; func_82201B70 dispatches on that word. The state 0 handler func_822017B0 and the
-// state 2 handler func_82201AE0 write the same coordinate halfwords at 0x20/0x22.
+// Runs on the four 0x3C-byte entries at sGbPortAnims while an entry's state word (+0) is
+// 1; AreaSelect_UpdateAllPortAnims dispatches on that word. The state 0 handler AreaSelect_UpdatePortAnimIdle and the
+// state 2 handler AreaSelect_UpdatePortAnimBob write the same coordinate halfwords at 0x20/0x22.
 
-void func_82201960(u8 *arg0) {
+void AreaSelect_UpdateCartArcAnim(u8 *arg0) {
     f32 elapsed;
     f32 offset;
     s32 entry_index;
@@ -469,13 +469,13 @@ void func_82201960(u8 *arg0) {
     f32 dead;
 
     *(s16 *)(arg0 + 4) += 1;
-    if (*(s16 *)(arg0 + 4) < D_8220D778[0]) {
+    if (*(s16 *)(arg0 + 4) < sCartArcDuration[0]) {
         // The entry's index within the table picks the offset sign.
-        entry_index = (arg0 - (u8 *)&D_8220E378) / 0x3C;
+        entry_index = (arg0 - (u8 *)&sGbPortAnims) / 0x3C;
         if (entry_index >= 2) {
-            offset = 0.0f - D_8220D77C;
+            offset = 0.0f - sCartArcInitVelX;
         } else {
-            offset = D_8220D77C;
+            offset = sCartArcInitVelX;
         }
         // FAKE: stores x_step into an unused local before x_step is assigned; the dead
         // reference makes the optimizer color x_step ahead of elapsed, and without it
@@ -483,12 +483,12 @@ void func_82201960(u8 *arg0) {
         dead = x_step;
         elapsed = *(s16 *)(arg0 + 4);
         x_step = *(f32 *)(arg0 + 0x8) * elapsed + offset;
-        y_step = *(f32 *)(arg0 + 0xC) * elapsed + D_8220D780;
+        y_step = *(f32 *)(arg0 + 0xC) * elapsed + sCartArcInitVelY;
         x = (f32)*(s16 *)(arg0 + 0x28) + x_step * elapsed;
         y = (f32)*(s16 *)(arg0 + 0x2A) + y_step * elapsed;
         *(s16 *)(arg0 + 0x20) = (s16)(x + (x > 0.0f ? 0.5f : -0.5f));
         *(s16 *)(arg0 + 0x22) = (s16)(y + (y > 0.0f ? 0.5f : -0.5f));
-        if (*(s16 *)(arg0 + 4) >= D_8220D778[0] / 2) {
+        if (*(s16 *)(arg0 + 4) >= sCartArcDuration[0] / 2) {
             *(s16 *)(arg0 + 6) = 1;
         }
     } else {
@@ -500,7 +500,7 @@ void func_82201960(u8 *arg0) {
     }
 }
 
-void func_82201AE0(u8 *arg0) {
+void AreaSelect_UpdatePortAnimBob(u8 *arg0) {
     s16 deltaX;
     s16 deltaY;
     s16 y;
@@ -514,37 +514,37 @@ void func_82201AE0(u8 *arg0) {
     *(s16 *)(arg0 + 0x22) = *(s16 *)(arg0 + 0x1E) + deltaY;
 }
 
-void func_82201B70(void) {
-    u8 *p = (u8 *)&D_8220E378; do {
+void AreaSelect_UpdateAllPortAnims(void) {
+    u8 *p = (u8 *)&sGbPortAnims; do {
         switch (*(s16 *)p) {
-        case 0: func_822017B0(p); break;
-        case 1: func_82201960(p); break;
-        case 2: func_82201AE0(p); break;
+        case 0: AreaSelect_UpdatePortAnimIdle(p); break;
+        case 1: AreaSelect_UpdateCartArcAnim(p); break;
+        case 2: AreaSelect_UpdatePortAnimBob(p); break;
         }
         p += 0x3C;
-    } while (p != D_8220E468);
+    } while (p != sWindowMorphWin0);
 }
 
-s32 func_82201C14(void) {
+s32 AreaSelect_AreAllPortAnimsDone(void) {
     s32 var_v1;
 
     var_v1 = 1;
-    if (D_8220E378 != 2) {
+    if (sGbPortAnims != 2) {
         var_v1 = 0;
     }
-    if (D_8220E3B4 != 2) {
+    if (sGbPort1AnimState != 2) {
         var_v1 = 0;
     }
-    if (D_8220E3F0 != 2) {
+    if (sGbPort2AnimState != 2) {
         var_v1 = 0;
     }
-    if (D_8220E42C != 2) {
+    if (sGbPort3AnimState != 2) {
         var_v1 = 0;
     }
     return var_v1;
 }
 
-void func_82201C70(F82201C70_State *arg0, F82201C70_Input *arg1) {
+void AreaSelect_InitWindowMorph(F82201C70_State *arg0, F82201C70_Input *arg1) {
     arg0->mode = 1;
     arg0->flags = 0;
     arg0->current.x = arg1->node.x;
@@ -566,7 +566,7 @@ void func_82201C70(F82201C70_State *arg0, F82201C70_Input *arg1) {
     arg0->z1 = 0;
 }
 
-s32 func_82201D08(void *arg0) {
+s32 AreaSelect_StartWindowMorph(void *arg0) {
     s32 var_v1;
 
     var_v1 = 0;
@@ -578,14 +578,14 @@ s32 func_82201D08(void *arg0) {
     return var_v1;
 }
 
-// Steps the F82201C70_State animation started by func_82201D08: while mode is
+// Steps the F82201C70_State animation started by AreaSelect_StartWindowMorph: while mode is
 // 2, advances the step counter at offset 2 and lerps the four current fields
 // (current.x/y/w/h) from their saved values toward the k0..k3 constants over
 // eight steps. currentPair.x/y is recomputed to keep the offset savedPair.x/y
 // had from the saved width/height (current.w - (saved.w - savedPair.x));
 // negative results clamp to zero. One step past seven the current fields snap
 // to the k constants and mode becomes 3. Always returns 1.
-s32 func_82201D30(u8 *arg0) {
+s32 AreaSelect_UpdateWindowMorph(u8 *arg0) {
     s32 saved_h_minus_pair_y;
     s32 saved_w_minus_pair_x;
     s32 step;
@@ -637,8 +637,8 @@ s32 func_82201D30(u8 *arg0) {
     return 1;
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-s32 func_82201EB4(s32 arg0, u8 *arg1) {
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+s32 AreaSelect_N64ConsoleNodeCb(s32 arg0, u8 *arg1) {
     s32 sp18;
     s32 temp_v1;
     u8 *temp_v0;
@@ -649,19 +649,19 @@ s32 func_82201EB4(s32 arg0, u8 *arg1) {
         if (temp_v1 == 0) {
             arg1[1] |= 4;
             sp18 = temp_v1;
-            func_8004C990(((UiImageNode *)arg1)->archive, ((UiImageNode *)arg1)->entry); // PORT: the decomp passed a third (unused) argument
+            ResourceManager_GetTexture(((UiImageNode *)arg1)->archive, ((UiImageNode *)arg1)->entry); // PORT: the decomp passed a third (unused) argument
         } else {
             ((UiNode *)arg1)->status &= 0xFFFD;
         }
-        temp_v0 = ((u8 *)&D_8220E368 + /* PORT: no u32 cast; the entries run on into D_8220E378, laid out at the same distance */ temp_v1 * 4);
+        temp_v0 = ((u8 *)&sN64ConsolePos + /* PORT: no u32 cast; the entries run on into sGbPortAnims, laid out at the same distance */ temp_v1 * 4);
         *(s16 *)(temp_v0 + 0) = 0;
         *(s16 *)(temp_v0 + 2) = 0;
         *(s16 *)(temp_v0 + 8) = ((UiNode *)arg1)->x;
         *(s16 *)(temp_v0 + 0xA) = ((UiNode *)arg1)->y;
         break;
     case 1:
-        temp_v0_2 = ((u8 *)&D_8220E368 + /* PORT: no u32 cast */ (2 * temp_v1) * 2);
-        if (D_8220D788 < *(s16 *)(temp_v0_2 + 2)) {
+        temp_v0_2 = ((u8 *)&sN64ConsolePos + /* PORT: no u32 cast */ (2 * temp_v1) * 2);
+        if (sGbExitMinY < *(s16 *)(temp_v0_2 + 2)) {
             ((UiNode *)arg1)->x = *(s16 *)(temp_v0_2 + 0) + *(s16 *)(temp_v0_2 + 8);
             ((UiNode *)arg1)->y = *(s16 *)(temp_v0_2 + 2) + *(s16 *)(temp_v0_2 + 0xA);
             ((UiNode *)arg1)->status |= 2;
@@ -675,25 +675,25 @@ s32 func_82201EB4(s32 arg0, u8 *arg1) {
 
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern Mtx D_80094890;
-extern GfxImage *func_8000731C(void); // PORT: returns the bound GfxImage (was s32)
-extern s32 func_8004D1FC(u8 *);
+extern GfxImage *GfxImage_GetCurrent(void); // PORT: returns the bound GfxImage (was s32)
+extern s32 Texture_LoadBlock(u8 *);
 
 // Draws a textured band from (x0, y0) to (x1, y1) in an orthographic screen projection: a
 // quad whose top edge spans x0 - 3 .. x0 + 4 at row y0 and bottom edge x1 - 3 .. x1 + 4 at
 // row y1 (texture s 0..224, t 2048..0), white vertices, decal RGBA combine and translucent
-// surface mode, textured with the image func_8004C990(14, 1) returns. The projection setup
+// surface mode, textured with the image ResourceManager_GetTexture(14, 1) returns. The projection setup
 // and vertex order follow func_88100C80's gradient quad.
 //@src/fragments/30/fragment30_16D4F0.c
 
-void func_82201FBC(s32 x0, s32 y0, s32 x1, s32 y1) {
-    // func_8000731C returns the screen dimensions; only the width at +4 and height at +6
+void AreaSelect_DrawControllerCord(s32 x0, s32 y0, s32 x1, s32 y1) {
+    // GfxImage_GetCurrent returns the screen dimensions; only the width at +4 and height at +6
     // are read here, as s16.
     void *dims;
     Vtx *vertices;
     Mtx *matrix;
     Vp *viewport;
 
-    dims = func_8000731C();
+    dims = GfxImage_GetCurrent();
     vertices = Gfx_AllocDisplayList(sizeof(Vtx) * 4);
     matrix = Gfx_AllocDisplayList(sizeof(Mtx) * 1);
     viewport = Gfx_AllocDisplayList(sizeof(Vp) * 1);
@@ -720,13 +720,13 @@ void func_82201FBC(s32 x0, s32 y0, s32 x1, s32 y1) {
     gSPMatrix(D_800D0510++, PORT_PHYS(matrix), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     gSPMatrix(D_800D0510++, PORT_PHYS(&D_80094890),
               G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
-    func_8004D1FC((u8 *)func_8004C990(14, 1));
+    Texture_LoadBlock((u8 *)ResourceManager_GetTexture(14, 1));
     gSPVertex(D_800D0510++, PORT_PHYS(vertices), 4, 0);
     gSP2Triangles(D_800D0510++, 0, 2, 3, 0, 0, 3, 1, 0);
 }
 
-extern void func_82201FBC(s32, s32, s32, s32);
-s32 func_822023D8(s32 arg0, u8 *arg1)
+extern void AreaSelect_DrawControllerCord(s32, s32, s32, s32);
+s32 AreaSelect_ControllerNodeCb(s32 arg0, u8 *arg1)
 {
   typedef struct
   {
@@ -741,7 +741,7 @@ s32 func_822023D8(s32 arg0, u8 *arg1)
   {
     case 0:
     {
-      p = ((u8 *) (&D_8220E378)) + (index * 0x3C);
+      p = ((u8 *) (&sGbPortAnims)) + (index * 0x3C);
       *((s16 *) (p + 0x10)) = *((s16 *) &((UiNode *)arg1)->x);
       *((s16 *) (p + 0x12)) = *((s16 *) &((UiNode *)arg1)->y);
       *((s16 *) (p + 0x34)) = 0;
@@ -753,15 +753,15 @@ s32 func_822023D8(s32 arg0, u8 *arg1)
 
     case 1:
     {
-      q = D_8220E310 + (index * 0x14);
+      q = sGbPortEntries + (index * 0x14);
       if (q[5] != 2)
       {
-        p = ((u8 *) (&D_8220E378)) + (index * 0x3C);
-        if (D_8220D788 < (*((s16 *) (p + 0x36))))
+        p = ((u8 *) (&sGbPortAnims)) + (index * 0x3C);
+        if (sGbExitMinY < (*((s16 *) (p + 0x36))))
         {
           *((s16 *) &((UiNode *)arg1)->x) = (*((s16 *) (p + 0x1C))) + (*((s16 *) (p + 0x34)));
           *((s16 *) &((UiNode *)arg1)->y) = (*((s16 *) (p + 0x1E))) + (*((s16 *) (p + 0x36)));
-          if (q >= D_8220E310 + 0x28) // PORT: D_8220E338 on the N64 (entry 2); a separate symbol on the host
+          if (q >= sGbPortEntries + 0x28) // PORT: sGbPort2Entry on the N64 (entry 2); a separate symbol on the host
           {
             offset = 0x24;
           }
@@ -770,7 +770,7 @@ s32 func_822023D8(s32 arg0, u8 *arg1)
             offset = 0x42;
           }
           *((u16 *) &((UiNode *)arg1)->status) |= 2;
-          func_82201FBC((*((s16 *) &((UiNode *)arg1)->x)) + offset, (*((s16 *) &((UiNode *)arg1)->y)) + 8, *((s16 *) (p + 0x30)), *((s16 *) (p + 0x32)));
+          AreaSelect_DrawControllerCord((*((s16 *) &((UiNode *)arg1)->x)) + offset, (*((s16 *) &((UiNode *)arg1)->y)) + 8, *((s16 *) (p + 0x30)), *((s16 *) (p + 0x32)));
         }
         else
         {
@@ -789,9 +789,9 @@ s32 func_822023D8(s32 arg0, u8 *arg1)
   return 0;
 }
 
-s32 func_82202534(s32 arg0, u8 *arg1) {
+s32 AreaSelect_ControllerShadowNodeCb(s32 arg0, u8 *arg1) {
     s32 index = ((UiNode *)arg1)->userData;
-    u8 *p = (u8 *)&D_8220E378 + index * 0x3C;
+    u8 *p = (u8 *)&sGbPortAnims + index * 0x3C;
 
     switch (arg0) {
         case 0:
@@ -800,8 +800,8 @@ s32 func_82202534(s32 arg0, u8 *arg1) {
             break;
 
         case 1:
-            if (D_8220E310[index * 0x14 + 5] != 2) {
-                if (D_8220D788 < *(s16 *)(p + 0x36)) {
+            if (sGbPortEntries[index * 0x14 + 5] != 2) {
+                if (sGbExitMinY < *(s16 *)(p + 0x36)) {
                     ((UiNode *)arg1)->x = *(s16 *)(p + 0x24) + *(s16 *)(p + 0x34);
                     ((UiNode *)arg1)->y = *(s16 *)(p + 0x26) + *(s16 *)(p + 0x36);
                     ((UiNode *)arg1)->status |= 2;
@@ -817,7 +817,7 @@ s32 func_82202534(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-s32 func_82202628(s32 arg0) {
+s32 AreaSelect_GetLeftCartSpriteIdx(s32 arg0) {
     s32 var_v1;
 
     var_v1 = 5;
@@ -847,7 +847,7 @@ s32 func_82202628(s32 arg0) {
 
     return var_v1;
 }
-s32 func_8220268C(s32 arg0, s32 arg1) {
+s32 AreaSelect_GetCartSpriteIdx(s32 arg0, s32 arg1) {
     s32 sp1C = 4;
 
     switch (arg0) {
@@ -875,16 +875,16 @@ s32 func_8220268C(s32 arg0, s32 arg1) {
     }
 
     if (arg1 != 0) {
-        sp1C = func_82202628(arg0);
+        sp1C = AreaSelect_GetLeftCartSpriteIdx(arg0);
     }
 
     return sp1C;
 }
 
-// PORT: func_8004D150 is declared in port_types.h
-extern s32 func_82200E04(struct Func82201460Record *arg0, s32 x, s32 y, u8 kind, void *arg4); // PORT: as defined in src/fragments/area_select/fragment17_10FFC0.c
+// PORT: Texture_DrawFlipped is declared in port_types.h
+extern s32 AreaSelect_UpdateGbGlow(struct AreaSelectGbGlowRecord *arg0, s32 x, s32 y, u8 kind, void *arg4); // PORT: as defined in src/fragments/area_select/fragment17_10FFC0.c
 
-s32 func_82202718(s32 arg0, u8 *arg1)
+s32 AreaSelect_GbCartridgeNodeCb(s32 arg0, u8 *arg1)
 {
   typedef struct
   {
@@ -898,7 +898,7 @@ s32 func_82202718(s32 arg0, u8 *arg1)
   u8 *entry;
   s32 var_a2;
   s32 var_t0;
-  Func82201460Record *rec;
+  AreaSelectGbGlowRecord *rec;
   void *result; // PORT: a pointer (was 32-bit)
   s32 ret;
 
@@ -923,8 +923,8 @@ s32 func_82202718(s32 arg0, u8 *arg1)
       // First source appearance of index * 0x3C; IDO assigns compiler-temp slots in
       // first-appearance order, and this places the `rec` spill at 0x28(sp) as retail has it.
       s32 keep = index * 0x3C;
-      ((UiImageNode *)arg1)->entry = func_8220268C((D_8220E310 + 1)[index * 0x14], var_a1);
-      p = ((u8 *) (&D_8220E378)) + keep;
+      ((UiImageNode *)arg1)->entry = AreaSelect_GetCartSpriteIdx((sGbPortEntries + 1)[index * 0x14], var_a1);
+      p = ((u8 *) (&sGbPortAnims)) + keep;
       if (var_a2 != 0)
       {
         *((s16 *) (p + 0x18)) = *((s16 *) &((UiNode *)arg1)->x);
@@ -943,11 +943,11 @@ s32 func_82202718(s32 arg0, u8 *arg1)
 
     case 1:
     {
-      entry = D_8220E310 + (index * 0x14);
-      if (func_8220158C(entry) != 0)
+      entry = sGbPortEntries + (index * 0x14);
+      if (AreaSelect_IsGbPortVisible(entry) != 0)
       {
-        p = ((u8 *) (&D_8220E378)) + (index * 0x3C);
-        result = func_8004C990(((UiImageNode *)arg1)->archive, ((UiImageNode *)arg1)->entry); // PORT: the decomp passed a third (unused) argument
+        p = ((u8 *) (&sGbPortAnims)) + (index * 0x3C);
+        result = ResourceManager_GetTexture(((UiImageNode *)arg1)->archive, ((UiImageNode *)arg1)->entry); // PORT: the decomp passed a third (unused) argument
         *((s16 *) &((UiNode *)arg1)->x) = (*((s16 *) (p + 0x20))) + (*((s16 *) (p + 0x38)));
         *((s16 *) &((UiNode *)arg1)->y) = (*((s16 *) (p + 0x22))) + (*((s16 *) (p + 0x3A)));
         if (var_a2 != 0)
@@ -972,33 +972,33 @@ s32 func_82202718(s32 arg0, u8 *arg1)
             *((u16 *) &((UiNode *)arg1)->status) |= 2;
           }
         }
-        if (D_8220D784 != 0)
+        if (sGbBurstTriggered != 0)
         {
-          func_82200D8C(((u8 *) (&D_8220E4E0)) + (index * 0x18C), entry[1]);
+          AreaSelect_StartGbBurstGlow(((u8 *) (&sGbGlowEffects)) + (index * 0x18C), entry[1]);
         }
         if ((*((u16 *) &((UiNode *)arg1)->status)) & 2)
         {
-          rec = (Func82201460Record *) (((u8 *) (&D_8220E4E0)) + (index * 0x18C));
-          ret = func_82200E04(rec, *((s16 *) &((UiNode *)arg1)->x), *((s16 *) &((UiNode *)arg1)->y), entry[1], result);
-          func_82201460(rec);
+          rec = (AreaSelectGbGlowRecord *) (((u8 *) (&sGbGlowEffects)) + (index * 0x18C));
+          ret = AreaSelect_UpdateGbGlow(rec, *((s16 *) &((UiNode *)arg1)->x), *((s16 *) &((UiNode *)arg1)->y), entry[1], result);
+          AreaSelect_DrawGbGlowEffect(rec);
           if (ret >= 0)
           {
             *((u16 *) &((UiNode *)arg1)->status) &= 0xFFFD;
-            gSPDisplayList(D_800D0510++, D_8220D808);
+            gSPDisplayList(D_800D0510++, sGbCartFlashSetupDL);
             gDPSetPrimColor(D_800D0510++, 0, ret, 0, 0, 0, 0xFF);
             var_t0 = 0;
-            if (rec >= (Func82201460Record *) D_8220E7F8)
+            if (rec >= (AreaSelectGbGlowRecord *) sGbGlowEffectPort2)
             {
               var_t0 = 1;
             }
-            func_8004D150(*((s16 *) &((UiNode *)arg1)->x), *((s16 *) &((UiNode *)arg1)->y), result, 0, var_t0, 0);
+            Texture_DrawFlipped(*((s16 *) &((UiNode *)arg1)->x), *((s16 *) &((UiNode *)arg1)->y), result, 0, var_t0, 0);
           }
         }
       }
       else
       {
         *((u16 *) &((UiNode *)arg1)->status) &= 0xFFFD;
-        func_82200C3C(((u8 *) (&D_8220E4E0)) + (index * 0x18C));
+        AreaSelect_ClearGbParticles(((u8 *) (&sGbGlowEffects)) + (index * 0x18C));
       }
       break;
     }
@@ -1007,19 +1007,19 @@ s32 func_82202718(s32 arg0, u8 *arg1)
   return 0;
 }
 
-s32 func_82202A84(s32 arg0, u8 *arg1) {
+s32 AreaSelect_ControllerPlugNodeCb(s32 arg0, u8 *arg1) {
     void *sp1C; s32 temp_v1; void *temp_v0; s32 sp30; s32 pad0; s32 pad1;
     temp_v1 = ((UiNode *)arg1)->userData;
     if (arg0 != 0) {
         if (arg0 == 1) {
-            if ((D_8220E310 + 5)[temp_v1 * 0x14] != 2) {
-                temp_v0 = (u8 *)&D_8220E378 + (temp_v1 * 0x3C);
+            if ((sGbPortEntries + 5)[temp_v1 * 0x14] != 2) {
+                temp_v0 = (u8 *)&sGbPortAnims + (temp_v1 * 0x3C);
                 sp1C = temp_v0;
                 sp30 = temp_v1;
-                func_800504BC((s16 *)((u8 *)temp_v0 + 0x30));
+                UiTree_GetDrawOrigin((s16 *)((u8 *)temp_v0 + 0x30));
                 *(s16 *)((u8 *)temp_v0 + 0x30) = ((UiNode *)arg1)->x + *(s16 *)((u8 *)temp_v0 + 0x30) + 9;
                 *(s16 *)((u8 *)temp_v0 + 0x32) = ((UiNode *)arg1)->y + *(s16 *)((u8 *)temp_v0 + 0x32) + 0xE;
-                if (D_8220D788 < *(s16 *)(D_8220E36A + (sp30 * 4))) {
+                if (sGbExitMinY < *(s16 *)(sN64ConsoleOffsetY + (sp30 * 4))) {
                     ((UiNode *)arg1)->status = ((UiNode *)arg1)->status | 2;
                 } else {
                     ((UiNode *)arg1)->status = ((UiNode *)arg1)->status & 0xFFFD;
@@ -1032,13 +1032,13 @@ s32 func_82202A84(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-s32 func_82202B80(s32 arg0, u8 *arg1) {
+s32 AreaSelect_AButtonPromptNodeCb(s32 arg0, u8 *arg1) {
     switch (arg0) {
     case 0:
         *(u16 *)(arg1 + 2) &= 0xFFFD;
         break;
     case 1:
-        if (D_8220E4C0 & 4) {
+        if (sGbCheckUiFlags & 4) {
             *(u16 *)(arg1 + 2) |= 2;
         } else {
             *(u16 *)(arg1 + 2) &= 0xFFFD;
@@ -1050,7 +1050,7 @@ s32 func_82202B80(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-/* mkdraft:func_82202BE4 begin */
+/* mkdraft:AreaSelect_MessageWindowNodeCb begin */
 
 #ifndef M2C_FIELD /* mkdraft: m2c --valid-syntax helpers */
 #define M2C_UNK s32
@@ -1068,7 +1068,7 @@ s32 func_82202B80(s32 arg0, u8 *arg1) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
+s32 AreaSelect_MessageWindowNodeCb(s32 arg0, F82201C70_Input *arg1) {
     u8 *var_t0;
     u8 *var_t1;
     u8 colorA[3], colorB[3];
@@ -1083,19 +1083,19 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
     temp_t2 = (s32)(intptr_t)arg1->node.userData; // PORT: typed
     switch (arg0) {
     case 0:
-        func_82201C70((temp_t2 * 0x28) + D_8220E468, arg1);
+        AreaSelect_InitWindowMorph((temp_t2 * 0x28) + sWindowMorphWin0, arg1);
         break;
     case 1:
         if (temp_t2 == 0) {
             /* Dead read of temp_v1 keeps the counter web out of $v0, so the
                counter gets $v1 and the remainder gets $v0. */
             // PORT: decomp FAKE dropped: it reads an uninitialised local (UB; clang may compile the path into a trap)
-            temp_v1 = *(u32 *) ((u8 *) &D_8220D844 - 4) + 1;
+            temp_v1 = *(u32 *) ((u8 *) &sMsg0PulseTimer - 4) + 1;
             temp_hi = temp_v1 % 45U;
             /* One source line for both statements: ugen emits one .loc per
                line, and as1 schedules the counter store before mfhi only when
                no .loc separates them. */
-            var_a2 = temp_hi - 0x1E; D_8220D840 = temp_v1;
+            var_a2 = temp_hi - 0x1E; sWin0PulseTimer = temp_v1;
             var_a3 = 0xF;
             if ((s32) temp_hi < 0x1E) {
                 var_a2 = temp_hi;
@@ -1110,8 +1110,8 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
             arg1->borderColor[1] = (s8) (M2C_FIELD(var_t0, u8 *, 1) + ((s32) ((M2C_FIELD(var_t1, u8 *, 1) - M2C_FIELD(var_t0, u8 *, 1)) * var_a2) / var_a3));
             arg1->borderColor[2] = (s8) (M2C_FIELD(var_t0, u8 *, 2) + ((s32) ((M2C_FIELD(var_t1, u8 *, 2) - M2C_FIELD(var_t0, u8 *, 2)) * var_a2) / var_a3));
         }
-        temp_a0_2 = (temp_t2 * 0x28) + D_8220E468;
-        if (func_82201D30(temp_a0_2) != 0) {
+        temp_a0_2 = (temp_t2 * 0x28) + sWindowMorphWin0;
+        if (AreaSelect_UpdateWindowMorph(temp_a0_2) != 0) {
             arg1->node.status |= 2;
             arg1->node.x = M2C_FIELD(temp_a0_2, s16 *, 4);
             arg1->node.y = M2C_FIELD(temp_a0_2, s16 *, 6);
@@ -1126,9 +1126,9 @@ s32 func_82202BE4(s32 arg0, F82201C70_Input *arg1) {
     }
     return 0;
 }
-/* mkdraft:func_82202BE4 end */
+/* mkdraft:AreaSelect_MessageWindowNodeCb end */
 
-s32 func_82202E0C(s32 arg0, u8 *arg1) {
+s32 AreaSelect_MessageTextNodeCb(s32 arg0, u8 *arg1) {
     u8 *var_t0;
     u8 *var_t1;
     u8 colorA[3], colorB[3];
@@ -1145,12 +1145,12 @@ s32 func_82202E0C(s32 arg0, u8 *arg1) {
     if (arg0 == 0) {
     } else if (arg0 == 1) {
         if (temp_t2 == 0) {
-            temp_v1 = *(u32 *)((u8 *)&D_8220D840 + 4) + 1;
+            temp_v1 = *(u32 *)((u8 *)&sWin0PulseTimer + 4) + 1;
             temp_hi = temp_v1 % 45U;
             var_a3 = 0xF;
             /* Empty test on the remainder keeps the counter store after the
                divu, as in retail. */
-            if ((s32)temp_hi < 0) {} D_8220D844 = temp_v1;
+            if ((s32)temp_hi < 0) {} sMsg0PulseTimer = temp_v1;
             if ((s32) temp_hi < 0x1E) {
                 var_a2 = temp_hi;
                 var_a3 = 0x1E;
@@ -1169,7 +1169,7 @@ s32 func_82202E0C(s32 arg0, u8 *arg1) {
         } else {
             mask = 2;
         }
-        if (D_8220E4C0 & mask) {
+        if (sGbCheckUiFlags & mask) {
             ((UiNode *)arg1)->status |= 2;
         } else {
             ((UiNode *)arg1)->status &= 0xFFFD;
@@ -1178,9 +1178,9 @@ s32 func_82202E0C(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
-s32 func_82202FC8(s32 arg0, u8 *arg1) {
+s32 AreaSelect_TrainerNameNodeCb(s32 arg0, u8 *arg1) {
     s32 index = ((UiNode *)arg1)->userData;
     u8 *data = NULL;
     u8 *record;
@@ -1190,7 +1190,7 @@ s32 func_82202FC8(s32 arg0, u8 *arg1) {
         case 0:
             break;
         case 1:
-            record = D_8220E310 + index * 0x14;
+            record = sGbPortEntries + index * 0x14;
             type = record[5];
             switch (type) {
                 case 0:
@@ -1199,12 +1199,12 @@ s32 func_82202FC8(s32 arg0, u8 *arg1) {
                     break;
                 case 4:
                 case 5:
-                    data = func_8004C874(0x17, 0x40);
+                    data = Text_GetString(0x17, 0x40);
                     break;
             }
             if (data != NULL) {
                 func_8004C54C(0x15, data);
-                if (D_8220E4C0 & 8) {
+                if (sGbCheckUiFlags & 8) {
                     ((UiNode *)arg1)->status |= 2;
                 } else {
                     ((UiNode *)arg1)->status &= 0xFFFD;
@@ -1218,8 +1218,8 @@ s32 func_82202FC8(s32 arg0, u8 *arg1) {
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
-s32 func_822030BC(s32 arg0, u8 *arg1) {
+// PORT: Text_GetString is declared in port_types.h
+s32 AreaSelect_TrainerIdNodeCb(s32 arg0, u8 *arg1) {
     s32 index = ((UiNode *)arg1)->userData;
     u8 *data = NULL;
     u8 *record;
@@ -1229,22 +1229,22 @@ s32 func_822030BC(s32 arg0, u8 *arg1) {
         case 0:
             break;
         case 1:
-            record = D_8220E310 + index * 0x14;
+            record = sGbPortEntries + index * 0x14;
             type = record[5];
             switch (type) {
                 case 0:
                 case 3:
-                    sprintf(D_8220EB60, D_8220E0C0, *(u16 *)(record + 6));
-                    data = D_8220EB60;
+                    sprintf(sTrainerIdBuf, sTrainerIdFmt, *(u16 *)(record + 6));
+                    data = sTrainerIdBuf;
                     break;
                 case 4:
                 case 5:
-                    data = func_8004C874(0x17, 0x41);
+                    data = Text_GetString(0x17, 0x41);
                     break;
             }
             if (data != NULL) {
                 func_8004C54C(0x16, data);
-                if (D_8220E4C0 & 8) {
+                if (sGbCheckUiFlags & 8) {
                     ((UiNode *)arg1)->status |= 2;
                 } else {
                     ((UiNode *)arg1)->status &= 0xFFFD;
@@ -1257,12 +1257,12 @@ s32 func_822030BC(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-s32 func_822031D0(s32 arg0, u8 *arg1) {
+s32 AreaSelect_PortErrorNodeCb(s32 arg0, u8 *arg1) {
     s32 temp_v0 = ((UiNode *)arg1)->userData;
     switch (arg0) {
     case 0:
         ((UiNode *)arg1)->status &= 0xFFFD;
-        D_8220E4D0[temp_v0] = arg1;
+        sPortErrorNodes[temp_v0] = arg1;
         break;
     case 1:
         break;
@@ -1270,28 +1270,28 @@ s32 func_822031D0(s32 arg0, u8 *arg1) {
     return 0;
 }
 
-/* mkdraft:func_82203210 begin */
+/* mkdraft:AreaSelect_Gen1WarpLabelNodeCb begin */
 
-s32 func_82203210(s32 arg0, u8 *arg1) {
+s32 AreaSelect_Gen1WarpLabelNodeCb(s32 arg0, u8 *arg1) {
     s32 index = ((UiNode *)arg1)->userData;
-    u8 *p = (u8 *)&D_8220E378 + index * 0x3C;
+    u8 *p = (u8 *)&sGbPortAnims + index * 0x3C;
     s32 flag = 0;
 
     switch (arg0) {
         case 0: {
-            s16 *q = (s16 *)((u8 *)D_8220EB70 + index * 4);
+            s16 *q = (s16 *)((u8 *)sGen1WarpLabelOffsets + index * 4);
             q[0] = ((UiNode *)arg1)->x - *(s16 *)(p + 0x10);
             q[1] = ((UiNode *)arg1)->y - *(s16 *)(p + 0x12);
             break;
         }
 
         case 1: {
-            s16 *q = (s16 *)((u8 *)D_8220EB70 + index * 4);
-            switch ((D_8220E310 + 1)[index * 0x14]) {
+            s16 *q = (s16 *)((u8 *)sGen1WarpLabelOffsets + index * 4);
+            switch ((sGbPortEntries + 1)[index * 0x14]) {
             case 1: case 2: case 3: case 4: flag = 1; break;
             }
             if (flag != 0) {
-                if (D_8220D788 < *(s16 *)(p + 0x36)) {
+                if (sGbExitMinY < *(s16 *)(p + 0x36)) {
                     ((UiNode *)arg1)->status |= 2;
                     ((UiNode *)arg1)->x = *(s16 *)(p + 0x34) + *(s16 *)(p + 0x1C) + q[0];
                     ((UiNode *)arg1)->y = *(s16 *)(p + 0x36) + *(s16 *)(p + 0x1E) + q[1];
@@ -1307,33 +1307,33 @@ s32 func_82203210(s32 arg0, u8 *arg1) {
 
     return 0;
 }
-/* mkdraft:func_82203210 end */
+/* mkdraft:AreaSelect_Gen1WarpLabelNodeCb end */
 
-s32 func_8220336C(s32 arg0, s32 arg1) { gDPPipeSync(D_800D0510++); gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0, 0xFF); return 0; }
+s32 AreaSelect_SetFontGroupYellowEnv(s32 arg0, s32 arg1) { gDPPipeSync(D_800D0510++); gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0, 0xFF); return 0; }
 
-extern void func_82200D28(void *, s32);
-extern void func_822014D8(void);
-extern void Fragment17_ResetAnimationEntries(s32);
-extern UiNode *func_8005049C(UiNode *arg0, s32 arg1); // PORT: as defined in src/4F800.c
-extern void func_8005053C(UiImageNode *arg0, u8 *arg1); // PORT: as defined in src/4F800.c
-extern void func_80050578(UiImageNode *arg0, void *arg1); // PORT: as defined in src/4F800.c
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 arg0, void *arg1, void *arg2, s32 arg3); // PORT: as defined in src/47580.c
-extern s32 func_82201EB4(s32, u8 *);
-extern s32 func_82202B80(s32, u8 *);
-extern s32 func_822023D8(s32, u8 *);
-extern s32 func_82202534(s32, u8 *);
-extern s32 func_82202A84(s32, u8 *);
-extern s32 func_82202718(s32, u8 *);
-extern s32 func_82202E0C(s32, u8 *);
-extern s32 func_82202FC8(s32, u8 *);
-extern s32 func_822030BC(s32, u8 *);
-extern s32 func_822031D0(s32, u8 *);
-extern s32 func_82203210(s32, u8 *);
-extern s32 func_8220336C(s32, s32);
+extern void AreaSelect_StartGbIdleGlow(void *, s32);
+extern void AreaSelect_ResetBgClipRect(void);
+extern void AreaSelect_ResetPortAnims(s32);
+extern UiNode *UiTree_FindNode(UiNode *arg0, s32 arg1); // PORT: as defined in src/4F800.c
+extern void UiImageNode_SetAnimationCursor(UiImageNode *arg0, u8 *arg1); // PORT: as defined in src/4F800.c
+extern void UiImageNode_PlayAnimation(UiImageNode *arg0, void *arg1); // PORT: as defined in src/4F800.c
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 arg0, void *arg1, void *arg2, s32 arg3); // PORT: as defined in src/47580.c
+extern s32 AreaSelect_N64ConsoleNodeCb(s32, u8 *);
+extern s32 AreaSelect_AButtonPromptNodeCb(s32, u8 *);
+extern s32 AreaSelect_ControllerNodeCb(s32, u8 *);
+extern s32 AreaSelect_ControllerShadowNodeCb(s32, u8 *);
+extern s32 AreaSelect_ControllerPlugNodeCb(s32, u8 *);
+extern s32 AreaSelect_GbCartridgeNodeCb(s32, u8 *);
+extern s32 AreaSelect_MessageTextNodeCb(s32, u8 *);
+extern s32 AreaSelect_TrainerNameNodeCb(s32, u8 *);
+extern s32 AreaSelect_TrainerIdNodeCb(s32, u8 *);
+extern s32 AreaSelect_PortErrorNodeCb(s32, u8 *);
+extern s32 AreaSelect_Gen1WarpLabelNodeCb(s32, u8 *);
+extern s32 AreaSelect_SetFontGroupYellowEnv(s32, s32);
 
-void func_822033BC(void *arg0)
+void AreaSelect_InitGbCheckScreen(void *arg0)
 {
   u8 *state; // FAKE: unused pad local, reserves a stack word; diff score 28 without it.
   struct S1_MemoryBlock *pool;
@@ -1341,38 +1341,38 @@ void func_822033BC(void *arg0)
   s32 count;
   s32 index;
   u8 *entry; // FAKE: unused pad local, reserves a stack word; diff score 28 without it.
-  D_8220E360 = arg0;
-  count = func_822015B4();
-  func_82200CB4();
+  sGbCheckContext = arg0;
+  count = AreaSelect_ScanGbPorts();
+  AreaSelect_InitGbGlowSystem();
   for (index = 0; index < 4; index++)
   {
-    func_82200D28((u8 *) (&D_8220E4E0) + index * 0x18C, D_8220E310[index * 0x14 + 1]);
+    AreaSelect_StartGbIdleGlow((u8 *) (&sGbGlowEffects) + index * 0x18C, sGbPortEntries[index * 0x14 + 1]);
   }
   pool = (struct S1_MemoryBlock *) MainPool_AllocState(main_pool_get_available(), 0);
-  D_8220E364 = func_8004EB58(pool, ((Fragment17SlideState *)D_8220E360)->unk_0C); // PORT: typed (was s32 at +0xC)
+  sGbCheckUiTree = UiScript_Build(pool, ((AreaSelectContext *)sGbCheckContext)->unk_0C); // PORT: typed (was s32 at +0xC)
   MainPool_FinalizeAllocation(pool);
-  ((Fragment17SlideState *)D_8220E360)->unk_00 = -1; // PORT: typed
-  _bzero(D_8220E468, 0x28);
-  _bzero(D_8220E490, 0x28);
-  Fragment17_ResetAnimationEntries(count);
-  D_8220E4C0 = 0;
-  D_8220E4C0 |= 1;
-  D_8220E4C0 |= 2;
-  D_8220E4C0 |= 8;
-  func_8004E308(func_8005049C(D_8220E364, 0x4E36344C), func_82201EB4, 0);
-  func_8004E308(func_8005049C(D_8220E364, 0x4E363452), func_82201EB4, (s32) 1);
-  node = func_8005049C(D_8220E364, 0x4142544E);
-  func_8004E308(node, func_82202B80, 0);
- func_8005053C(node, &D_8220EB50); func_80050578(node, (&D_8220D800)); index = 0; do { func_8004E308(func_8005049C(D_8220E364, index + 0x504C4731), func_82202A84, index); func_8004E308(func_8005049C(D_8220E364, index + 0x47425531), func_82202718, index); func_8004E308(func_8005049C(D_8220E364, index + 0x47424431), func_82202718, index + 0x80); func_8004E308(func_8005049C(D_8220E364, index + 0x434E5431), func_822023D8, index); func_8004E308(func_8005049C(D_8220E364, index + 0x53445731), func_82202534, index); index++; } while (index < 4); func_8004E308(func_8005049C(D_8220E364, 0x57494E31), func_82202BE4, (s32) 1); func_8004E308(func_8005049C(D_8220E364, 0x4D534730), func_82202E0C, 0); func_8004E308(func_8005049C(D_8220E364, 0x4D534731), func_82202E0C, (s32) 1); index = 0; do { func_8004E308(func_8005049C(D_8220E364, index + 0x4E414D30), func_82202FC8, index); func_8004E308(func_8005049C(D_8220E364, index + 0x49443030), func_822030BC, index); func_8004E308(func_8005049C(D_8220E364, index + 0x45525230), func_822031D0, index); func_8004E308(func_8005049C(D_8220E364, index + 0x57415030), func_82203210, index); index++; } while (index != 4); func_822014D8(); func_8004C8C0(0x142); func_800476A0(sFontGroups, 4);
-  func_800476FC(sFontGroups, 4);
-  func_80047738(0, func_8004C990(0x142, 1), func_8220336C, 0);
+  ((AreaSelectContext *)sGbCheckContext)->unk_00 = -1; // PORT: typed
+  _bzero(sWindowMorphWin0, 0x28);
+  _bzero(sWindowMorphWin1, 0x28);
+  AreaSelect_ResetPortAnims(count);
+  sGbCheckUiFlags = 0;
+  sGbCheckUiFlags |= 1;
+  sGbCheckUiFlags |= 2;
+  sGbCheckUiFlags |= 8;
+  UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, 0x4E36344C), AreaSelect_N64ConsoleNodeCb, 0);
+  UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, 0x4E363452), AreaSelect_N64ConsoleNodeCb, (s32) 1);
+  node = UiTree_FindNode(sGbCheckUiTree, 0x4142544E);
+  UiNode_SetCallback(node, AreaSelect_AButtonPromptNodeCb, 0);
+ UiImageNode_SetAnimationCursor(node, &sAButtonAnimCursor); UiImageNode_PlayAnimation(node, (&sAButtonAnimData)); index = 0; do { UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x504C4731), AreaSelect_ControllerPlugNodeCb, index); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x47425531), AreaSelect_GbCartridgeNodeCb, index); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x47424431), AreaSelect_GbCartridgeNodeCb, index + 0x80); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x434E5431), AreaSelect_ControllerNodeCb, index); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x53445731), AreaSelect_ControllerShadowNodeCb, index); index++; } while (index < 4); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, 0x57494E31), AreaSelect_MessageWindowNodeCb, (s32) 1); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, 0x4D534730), AreaSelect_MessageTextNodeCb, 0); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, 0x4D534731), AreaSelect_MessageTextNodeCb, (s32) 1); index = 0; do { UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x4E414D30), AreaSelect_TrainerNameNodeCb, index); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x49443030), AreaSelect_TrainerIdNodeCb, index); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x45525230), AreaSelect_PortErrorNodeCb, index); UiNode_SetCallback(UiTree_FindNode(sGbCheckUiTree, index + 0x57415030), AreaSelect_Gen1WarpLabelNodeCb, index); index++; } while (index != 4); AreaSelect_ResetBgClipRect(); ResourceManager_LoadTextureFile(0x142); Font_ClearItemGroups(sFontGroups, 4);
+  Font_SetItemGroups(sFontGroups, 4);
+  Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x142, 1), AreaSelect_SetFontGroupYellowEnv, 0);
 }
 
-/* mkdraft:func_822037E4 begin */
+/* mkdraft:AreaSelect_DrawPortErrorTexts begin */
 
-void func_822037E4(void) {
+void AreaSelect_DrawPortErrorTexts(void) {
     // PORT: reads each slot's text node by UiTextNode fields (was N64 offsets +0x8..+0x2C) and walks the four slots
-    // by index (was a pointer compare against the next lifted symbol, D_8220E4E0).
+    // by index (was a pointer compare against the next lifted symbol, sGbGlowEffects).
     u8 *record;
     s32 i;
     s32 result;
@@ -1380,41 +1380,41 @@ void func_822037E4(void) {
     UiTextNode *text;
     void *font_id; // PORT: a pointer (was 32-bit)
 
-    if (((*(u16 *)((u8 *)&D_8220E4C0)) & 8) == 0) {
+    if (((*(u16 *)((u8 *)&sGbCheckUiFlags)) & 8) == 0) {
         return;
     }
-    func_800498C4();
-    record = D_8220E310;
+    Font_ResetDrawState();
+    record = sGbPortEntries;
     for (i = 0; i < 4; i++, record += 0x14) {
-        text = (UiTextNode *)D_8220E4D0[i];
+        text = (UiTextNode *)sPortErrorNodes[i];
         dirty = 0;
         font_id = 0;
         switch (record[5]) {
         case 0: break;
-        case 4: font_id = func_8004C874(23, 25); break;
-        case 3: font_id = func_8004C874(23, 26); break;
-        case 5: font_id = func_8004C874(23, 27); break;
+        case 4: font_id = Text_GetString(23, 25); break;
+        case 3: font_id = Text_GetString(23, 26); break;
+        case 5: font_id = Text_GetString(23, 27); break;
         }
         if (font_id != 0) {
             Font_EnableTwoCycleTexturing();
-            func_800496A4(text->font, 1);
-            func_8004989C(text->spacing);
-            func_8004972C(text->color[0], text->color[1], text->color[2], text->color[3]);
+            Font_SetActive(text->font, 1);
+            Font_SetLineHeight(text->spacing);
+            Font_SetEnvColor(text->color[0], text->color[1], text->color[2], text->color[3]);
             if (UiColor_Get(text->color2) != UiColor_Get(text->color)) {
                 dirty = 1;
                 Font_EnableTwoCycleTexturing();
-                func_800497E4(text->color2[0], text->color2[1], text->color2[2], text->color2[3]);
+                Font_SetPrimColor(text->color2[0], text->color2[1], text->color2[2], text->color2[3]);
             }
-            result = func_80050518(text->align);
+            result = UiText_GetAlignment(text->align);
             switch (result) {
             case 2:
-                func_800495BC(text->node.x, text->node.y, font_id);
+                Font_Printf(text->node.x, text->node.y, font_id);
                 break;
             case 0:
-                func_800495F8(text->node.x, text->node.y, 1, font_id);
+                Font_PrintfAligned(text->node.x, text->node.y, 1, font_id);
                 break;
             case 1:
-                func_800495F8(text->node.x, text->node.y, 2, font_id);
+                Font_PrintfAligned(text->node.x, text->node.y, 2, font_id);
                 break;
             }
             if (dirty != 0) {
@@ -1422,71 +1422,71 @@ void func_822037E4(void) {
             }
         }
     }
-    func_800499EC();
+    Font_EndDraw();
 }
-/* mkdraft:func_822037E4 end */
+/* mkdraft:AreaSelect_DrawPortErrorTexts end */
 
 // PORT: StageContext_GetCurrentImage is declared in port_types.h
 extern void func_81600F0C(u8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);// PORT: as defined in game/src/fragments/menu_widget_library/fragment11_D7BC0.c
-void func_822039C8(void) {
+void AreaSelect_DrawGbCheckFrame(void) {
     s32 pad;
     u8 *image;
 
     image = StageContext_GetCurrentImage();
     BgStage_DrawFrame();
-    func_81600F0C(((Fragment17SlideState *)D_8220E360)->unk_04, /* PORT: typed */ *(s16 *)D_8220E4C8, D_8220E4CA, D_8220E4CC, D_8220E4CE);
+    func_81600F0C(((AreaSelectContext *)sGbCheckContext)->unk_04, /* PORT: typed */ *(s16 *)sGbBgClipRect, sGbBgClipRectY, sGbBgClipRectW, sGbBgClipRectH);
     Gfx_SetScissorRect(&D_800D0510, 0, 0, *(s16 *)(image + 4), *(u16 *)(image + 6));
-    func_800503A4(D_8220E364);
-    func_800503A4(((Fragment17SlideState *)D_8220E360)->unk_1C); // PORT: typed (N64 +0x1C)
-    func_822037E4();
-    func_80008648();
-    D_8220D770 += 1;
+    UiTree_Draw(sGbCheckUiTree);
+    UiTree_Draw(((AreaSelectContext *)sGbCheckContext)->unk_1C); // PORT: typed (N64 +0x1C)
+    AreaSelect_DrawPortErrorTexts();
+    BgStage_AdvanceFrame();
+    sGbCheckFrameCount += 1;
 }
 
-extern s32 D_8220E4B8, D_8220D784;
+extern s32 sGbIntroTimer, sGbBurstTriggered;
 
-void func_82203A84(void) {
-    D_8220E4B8 = 0;
-    D_8220D784 = 0;
+void AreaSelect_InitGbCheckIntro(void) {
+    sGbIntroTimer = 0;
+    sGbBurstTriggered = 0;
 }
 
-s32 func_82203A98(void) {
+s32 AreaSelect_UpdateGbCheckIntro(void) {
     s16 *p;
     s32 result = 0;
 
-    if (D_8220E4B8 < 0x14) {
-        D_8220E4B8++;
+    if (sGbIntroTimer < 0x14) {
+        sGbIntroTimer++;
     }
-    p = &D_8220E378;
-    if (D_8220E4B8 == D_8220D848) {
+    p = &sGbPortAnims;
+    if (sGbIntroTimer == sCartArcStartDelay) {
         do {
-            func_82201834(p);
+            AreaSelect_StartCartArcAnim(p);
             p += 0x1E;
-        } while (p != (s16 *)D_8220E468);
-    } else if (D_8220D848 < D_8220E4B8) {
-        if (func_82201C14() != 0) {
+        } while (p != (s16 *)sWindowMorphWin0);
+    } else if (sCartArcStartDelay < sGbIntroTimer) {
+        if (AreaSelect_AreAllPortAnimsDone() != 0) {
             result = 1;
         }
     }
     return result;
 }
 
-extern void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
-s32 func_82203B3C(void) { s32 result = 0; if ((*(u16 *)((u8 *)D_80087200 + 8) & 0x8000) != 0) { func_800226C0(0x33); result = 1; } else if ((*(u16 *)((u8 *)D_80087200 + 8) & 0x4000) != 0) { func_800226C0(3); result = -1; } return result; }
+extern void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+s32 AreaSelect_PollGbCheckInput(void) { s32 result = 0; if ((*(u16 *)((u8 *)D_80087200 + 8) & 0x8000) != 0) { Audio_PlayCue(0x33); result = 1; } else if ((*(u16 *)((u8 *)D_80087200 + 8) & 0x4000) != 0) { Audio_PlayCue(3); result = -1; } return result; }
 
-void func_82203B98(void) {
-    D_8220E4BC = 0;
-    func_82201D08(D_8220E468);
-    func_82201D08(D_8220E490);
-    D_8220D784 = 1;
+void AreaSelect_StartGbCheckExit(void) {
+    sGbExitTimer = 0;
+    AreaSelect_StartWindowMorph(sWindowMorphWin0);
+    AreaSelect_StartWindowMorph(sWindowMorphWin1);
+    sGbBurstTriggered = 1;
 }
 
 #define F17_EASE(n) (((n) > 0 ? (n) : 0))
 
-#define TBL_A ((E368 *)D_8220E368)
-#define TBL_B ((E378 *)&D_8220E378)
+#define TBL_A ((E368 *)sN64ConsolePos)
+#define TBL_B ((E378 *)&sGbPortAnims)
 
-s32 func_82203BD8(void)
+s32 AreaSelect_UpdateGbCheckExit(void)
 {
   s32 result;
   s32 t;
@@ -1505,16 +1505,16 @@ s32 func_82203BD8(void)
   f32 scale;
   f32 offset;
   u8 *p;
-  t = D_8220E4BC;
+  t = sGbExitTimer;
   if (t < 0x400)
   {
-    D_8220E4BC = t + 1;
-    t = D_8220E4BC;
+    sGbExitTimer = t + 1;
+    t = sGbExitTimer;
   }
-  scale = D_8220D790;
-  offset = D_8220D78C;
-  p = D_8220E368;
- f = t; new_var3 = (f * scale) + offset; if (new_var3 > 0.0f) { } x = f * new_var3; v = ((x > 0.0f) ? (0.5f) : (-0.5f)) + x; lim = D_8220D788; a = v; new_var = lim; if (((s16) v) < new_var) { a = new_var; } do { *((s16 *) (p + 2)) = a; p += 4; } while (p < (D_8220E368 + 8)); result = 0; n = t - 4; if (n < 0) { if (1) /* FAKE */ { n = 0; } } f = n; yy = (f * scale) + offset; if (yy) { } new_var2 = 0x36; x = f * yy; v = ((x > 0.0f) ? (0.5f) : (-0.5f)) + x; b = v; if (0) { } if (((s16) v) < new_var) { b = new_var; } p = (u8 *) (&D_8220E378); if (p != 0) { } do { *((s16 *) (p + new_var2)) = b; p += 0x3C; } while (p < D_8220E468); n = t - 4; t ^= 0; /* FAKE */ if (n < 0) { n = 0; } f = n; yy = (f * scale) + offset; if (yy) { } x = f * yy; v = ((x > 0.0f) ? (0.5f) : (-0.5f)) + x;
+  scale = sGbExitAccelY;
+  offset = sGbExitInitVelY;
+  p = sN64ConsolePos;
+ f = t; new_var3 = (f * scale) + offset; if (new_var3 > 0.0f) { } x = f * new_var3; v = ((x > 0.0f) ? (0.5f) : (-0.5f)) + x; lim = sGbExitMinY; a = v; new_var = lim; if (((s16) v) < new_var) { a = new_var; } do { *((s16 *) (p + 2)) = a; p += 4; } while (p < (sN64ConsolePos + 8)); result = 0; n = t - 4; if (n < 0) { if (1) /* FAKE */ { n = 0; } } f = n; yy = (f * scale) + offset; if (yy) { } new_var2 = 0x36; x = f * yy; v = ((x > 0.0f) ? (0.5f) : (-0.5f)) + x; b = v; if (0) { } if (((s16) v) < new_var) { b = new_var; } p = (u8 *) (&sGbPortAnims); if (p != 0) { } do { *((s16 *) (p + new_var2)) = b; p += 0x3C; } while (p < sWindowMorphWin0); n = t - 4; t ^= 0; /* FAKE */ if (n < 0) { n = 0; } f = n; yy = (f * scale) + offset; if (yy) { } x = f * yy; v = ((x > 0.0f) ? (0.5f) : (-0.5f)) + x;
   c = v;
   {
     if (1)
@@ -1525,17 +1525,17 @@ s32 func_82203BD8(void)
   {
     c = new_var;
   }
-  D_8220E3B2 = c;
-  D_8220E3EE = c;
+  sGbPort0CartExitY = c;
+  sGbPort1CartExitY = c;
   if (!v)
   {
   }
-  D_8220E42A = c;
-  D_8220E466 = c;
-  if ((((a == new_var) && (b == new_var)) && (c == new_var)) && ((*((s16 *) D_8220E490)) == 3))
+  sGbPort2CartExitY = c;
+  sGbPort3CartExitY = c;
+  if ((((a == new_var) && (b == new_var)) && (c == new_var)) && ((*((s16 *) sWindowMorphWin1)) == 3))
   {
-    D_8220E4BC = t - 1;
-    if (func_82200C60() != 0)
+    sGbExitTimer = t - 1;
+    if (AreaSelect_AreGbParticlesFinished() != 0)
     {
       result = 1;
     }
@@ -1543,56 +1543,56 @@ s32 func_82203BD8(void)
   return result;
 }
 
-extern void func_822014D8();
-void func_82203E40(void) { func_822014D8(); StageFade_StartFromTransparent(5); func_80035424(15); }
+extern void AreaSelect_ResetBgClipRect();
+void AreaSelect_StartGbCheckCancel(void) { AreaSelect_ResetBgClipRect(); StageFade_StartFromTransparent(5); Audio_FadeOutAllForStage(15); }
 
-s32 func_82203E70(s32 arg0) {
+s32 AreaSelect_StepGbCheckState(s32 arg0) {
     s32 result;
     s32 state = arg0;
 
     switch (arg0) {
         case 0:
             if (StageContext_GetFadeMode() == 0) {
-                D_8220D84C = D_8220D84C_Read + 1;
+                sGbFadeInWaitTimer = sGbFadeInWaitTimerRead + 1;
             }
-            if (D_8220D84C >= 2) {
+            if (sGbFadeInWaitTimer >= 2) {
                 state = 1;
-                func_82203A84();
-                D_8220D84C = 0;
+                AreaSelect_InitGbCheckIntro();
+                sGbFadeInWaitTimer = 0;
             }
             break;
 
         case 1:
-            func_822014FC(D_8220D850, D_8220D858,
-                          -D_8220D850 - D_8220D854 + 640,
-                          -D_8220D858 - D_8220D85C + 480);
-            if (func_82203A98()) {
+            AreaSelect_SetBgClipRect(sBgClipMarginLeft, sBgClipMarginTop,
+                          -sBgClipMarginLeft - sBgClipMarginRight + 640,
+                          -sBgClipMarginTop - sBgClipMarginBottom + 480);
+            if (AreaSelect_UpdateGbCheckIntro()) {
                 state = 2;
-                D_8220E4C0 |= 4;
+                sGbCheckUiFlags |= 4;
             }
             break;
 
         case 2:
-            result = func_82203B3C();
+            result = AreaSelect_PollGbCheckInput();
             if (result == -1) {
                 state = 4;
-                func_82203E40();
+                AreaSelect_StartGbCheckCancel();
             } else if (result == 1) {
                 state = 3;
-                ((Fragment17SlideState *)D_8220E360)->unk_00 = 0; // PORT: typed
-                func_822014D8();
-                func_82203B98();
-                D_8220E4C0 &= ~1;
-                D_8220E4C0 &= ~2;
-                D_8220E4C0 &= ~8;
+                ((AreaSelectContext *)sGbCheckContext)->unk_00 = 0; // PORT: typed
+                AreaSelect_ResetBgClipRect();
+                AreaSelect_StartGbCheckExit();
+                sGbCheckUiFlags &= ~1;
+                sGbCheckUiFlags &= ~2;
+                sGbCheckUiFlags &= ~8;
             }
             if (result != 0) {
-                D_8220E4C0 &= ~4;
+                sGbCheckUiFlags &= ~4;
             }
             break;
 
         case 3:
-            if (func_82203BD8()) {
+            if (AreaSelect_UpdateGbCheckExit()) {
                 state = 5;
             }
             break;
@@ -1606,23 +1606,23 @@ s32 func_82203E70(s32 arg0) {
     return state;
 }
 
-extern void func_82201B70();
-extern void func_822039C8();
-s32 func_82203E70(s32);
+extern void AreaSelect_UpdateAllPortAnims();
+extern void AreaSelect_DrawGbCheckFrame();
+s32 AreaSelect_StepGbCheckState(s32);
 
-void func_8220402C(void) {
+void AreaSelect_RunGbCheckLoop(void) {
     s32 temp_v0;
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
-        func_822015B4();
-        func_82201B70();
-        func_822039C8();
-        temp_v0 = func_82203E70(var_s0);
+        Game_ReadInputs();
+        AreaSelect_ScanGbPorts();
+        AreaSelect_UpdateAllPortAnims();
+        AreaSelect_DrawGbCheckFrame();
+        temp_v0 = AreaSelect_StepGbCheckState(var_s0);
         var_s0 = temp_v0;
     } while (temp_v0 != 5);
 }

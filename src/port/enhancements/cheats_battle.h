@@ -17,7 +17,7 @@ int32_t PortCheat_SureHit(int32_t user);
 int32_t PortCheat_MoveOrder(int32_t order);
 // Status always good: cures the side's active Pokémon (before its turn and before poison or burn hurt it).
 void PortCheat_CureStatus(int32_t side);
-// The presentation copies a battle record (func_841358B0): the HUD shows a cure made in that record.
+// The presentation copies a battle record (BattleSnapshot_DequeueNext): the HUD shows a cure made in that record.
 void PortCheat_RecordPresented(int32_t index);
 // The battle's UI loop runs a frame.
 void PortCheat_BattleFrame(void);

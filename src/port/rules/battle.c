@@ -20,7 +20,7 @@ s32 Rules_ModeFollowsThem(void) {
 }
 
 void PortRule_BattleBegins(void) {
-    s32 played_back = D_841951F0[0x9C2] == 2 || D_8419A0A0[0] != 0; // a record, the title's demo
+    s32 played_back = sBattleContext[0x9C2] == 2 || sBattleDemoMode[0] != 0; // a record, the title's demo
 
     Port_Rules_KeepOwn(played_back || KeepsOwn());
     Port_Rules_Log();

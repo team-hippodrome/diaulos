@@ -20,11 +20,11 @@ void Sched_ResetTaskState(u8 *arg0) {
     ((S1_UnkStruct80001380 *)arg0)->notifyFlag = 0; // PORT: was the u16 at 0x1E
 }
 
-s32 func_80004BEC(u8 *arg0) {
+s32 Sched_WaitForTaskMessage(u8 *arg0) {
     OSMesg msg;
 }
 
-s32 func_80004C14(S1_UnkStruct80001380 *arg0) {
+s32 Sched_StartTask(S1_UnkStruct80001380 *arg0) {
     s32 var_v1 = 0;
 
     if (arg0->state == 2) {
@@ -208,7 +208,7 @@ void Sched_InitClientQueue(S1_UnkStruct80083CA0_2* arg0, s32 arg1, s32 arg2) {
     osCreateMesgQueue(&arg0->unk_1C0, arg0->unk_1B0, arg2);
 }
 
-OSMesg func_80004F34(u8 *arg0) {
+OSMesg Sched_WaitClientQueue(u8 *arg0) {
     OSMesg msg;
     osRecvMesg(&((S1_UnkStruct80083CA0_2 *)arg0)->unk_1C0, &msg, 1); // PORT: was the queue at 0x1C0
     return msg;
@@ -266,7 +266,7 @@ void Sched_NotifyClients(u32 arg0) {
 }
 
 void *Sched_TryStartTask(void *arg0) {
-    if (arg0 && !func_80004C14(arg0)) {
+    if (arg0 && !Sched_StartTask(arg0)) {
         arg0 = 0;
     }
     return arg0;
@@ -313,7 +313,7 @@ void Sched_HandlePreNMI(void) {
 // The SP_STATUS_REG store assembles to the same lui/ori pair as the target, whose relocation
 // names the linker symbol SP_STATUS_REG (linker_scripts/us/hardware_regs.ld) instead.
 extern s32 osAfterPreNMI(void);
-void func_800051B0(void) {
+void Sched_HandleRetrace(void) {
     gSched.lastRetrace = osGetTime();
     gSched.retraceCount++;
 
@@ -384,7 +384,7 @@ void Sched_HandleRdpEvent(void) {
 }
 
 // PORT: D_800CD020 is declared in a header
-void func_800053D4(void *arg0) {
+void Sched_ThreadEntry(void *arg0) {
     s32 sp24;
 
     __osSetFpcCsr(0x01000C01);
@@ -401,7 +401,7 @@ void func_800053D4(void *arg0) {
 
         switch (sp24) {
             case 0x66:
-                func_800051B0();
+                Sched_HandleRetrace();
                 break;
 
             case 0x64:
@@ -433,11 +433,11 @@ void Thread3_CreateThread(void) {
     gSched.nextGfxTask = 0;
     gSched.unkA28 = 0;
     gSched.unkA2C = 0;
-    osCreateThread((OSThread *)D_800CD020, 3, func_800053D4, NULL, &D_800CD9D0, 0x64);
+    osCreateThread((OSThread *)D_800CD020, 3, Sched_ThreadEntry, NULL, &D_800CD9D0, 0x64);
     osStartThread((OSThread *)D_800CD020);
 }
 
-void func_80005568(S1_unk_D_800AA660 *arg0) {
+void Sched_AddClient(S1_unk_D_800AA660 *arg0) {
     S1_unk_D_800AA660 *var_v1;
     S1_unk_D_800AA660 *var_a1;
     if (gSched.clients == NULL) {
@@ -454,7 +454,7 @@ void func_80005568(S1_unk_D_800AA660 *arg0) {
     arg0->nextClient = NULL;
 }
 
-void func_800055B0(S1_unk_D_800AA660 *arg0) {
+void Sched_RemoveClient(S1_unk_D_800AA660 *arg0) {
     S1_unk_D_800AA660 **var_v0 = &gSched.clients;
     S1_unk_D_800AA660 *var_v1 = gSched.clients;
 

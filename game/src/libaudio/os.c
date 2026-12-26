@@ -1,8 +1,8 @@
 #include "global.h"
-#include "1A140.h"
+#include "libaudio/os.h"
 
 
-void func_80019540(void *arg0, s32 arg1) {
+void Audio_InvalDCache(void *arg0, s32 arg1) {
     u32 sp1C;
 
     sp1C = osSetIntMask(1U);
@@ -10,7 +10,7 @@ void func_80019540(void *arg0, s32 arg1) {
     osSetIntMask(sp1C);
 }
 
-void func_80019580(void *arg0, s32 arg1) {
+void Audio_WritebackDCache(void *arg0, s32 arg1) {
     u32 sp1C;
 
     sp1C = osSetIntMask(1U);
@@ -19,7 +19,7 @@ void func_80019580(void *arg0, s32 arg1) {
 }
 
 
-s32 func_800195C0(void *bufPtr, s32 size) {
+s32 Audio_AiSetNextBuffer(void *bufPtr, s32 size) {
     char *bptr = bufPtr;
     register s32 status;
 
@@ -41,13 +41,13 @@ s32 func_800195C0(void *bufPtr, s32 size) {
 }
 
 
-void func_80019634(s32 arg0) {
+void AudioDisk_SelectDiskType(s32 arg0) {
     D_8008FC18 = (arg0 * 0x22) + &D_8008FB28;
     D_8008FC1C = (arg0 * 0x10) + &D_8008FAB8;
 }
 
 
-s32 func_80019670(s32 arg0) {
+s32 AudioDisk_GetLbaByteSize(s32 arg0) {
     s32 var_v1 = 0;
     s32 var_a1;
 
@@ -64,7 +64,7 @@ s32 func_80019670(s32 arg0) {
     return D_8008FAA4[var_v1];
 }
 
-s32 func_800196E0(s32 *arg0, s32 *arg1) {
+s32 AudioDisk_AdvanceLbaByBytes(s32 *arg0, s32 *arg1) {
     s32 temp_v0;
     s32 var_s0;
     s32 var_s1;
@@ -72,7 +72,7 @@ s32 func_800196E0(s32 *arg0, s32 *arg1) {
     var_s0 = *arg0;
     var_s1 = *arg1;
 loop_1:
-    temp_v0 = func_80019670(var_s0);
+    temp_v0 = AudioDisk_GetLbaByteSize(var_s0);
     if (temp_v0 == 0) {
         return -1;
     }

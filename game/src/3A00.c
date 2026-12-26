@@ -24,7 +24,7 @@ void *mem_pool_try_init(u32 arg0, s32 arg1) {
 
 void *mem_pool_init(void *arg0, s32 arg1) {
     MemPool3A00 *pool = arg0;
-    MemPoolBlock3A00 *first = (MemPoolBlock3A00 *)(pool + 1); // port_lint: ok n64_offset (the block after the header; the size above uses sizeof(MemPool3A00) too)
+    MemoryBlock *first = (MemoryBlock *)(pool + 1); // port_lint: ok n64_offset (the block after the header; the size above uses sizeof(MemPool3A00) too)
     s32 size = (arg1 & ~3) - (s32)sizeof(MemPool3A00);
 
     pool->available = size;
@@ -40,30 +40,30 @@ void *mem_pool_init(void *arg0, s32 arg1) {
 
 void *mem_pool_alloc(void *pool, s32 size) {
     MemPool3A00 *node = pool;
-    MemPoolBlock3A00 *freeBlock;
+    MemoryBlock *free_block;
     void *addr;
 
     osRecvMesg(&node->queue, NULL, 1);
 
     addr = NULL;
-    size = ((size + 3) & ~3) + sizeof(MemPoolBlock3A00);
-    freeBlock = &node->freeList;
+    size = ((size + 3) & ~3) + sizeof(MemoryBlock);
+    free_block = &node->freeList;
 
-    while (freeBlock->next != NULL) {
-        if (freeBlock->next->size >= (u32)size) {
-            addr = (u8 *)freeBlock->next + sizeof(MemPoolBlock3A00);
-            if (freeBlock->next->size - size <= sizeof(MemPoolBlock3A00)) {
-                freeBlock->next = freeBlock->next->next;
+    while (free_block->next != NULL) {
+        if (free_block->next->size >= (u32)size) {
+            addr = (u8 *)free_block->next + sizeof(MemoryBlock);
+            if (free_block->next->size - size <= sizeof(MemoryBlock)) {
+                free_block->next = free_block->next->next;
             } else {
-                MemPoolBlock3A00 *newBlock = (MemPoolBlock3A00 *)((u8 *)freeBlock->next + size);
-                newBlock->size = freeBlock->next->size - size;
-                newBlock->next = freeBlock->next->next;
-                freeBlock->next->size = size;
-                freeBlock->next = newBlock;
+                MemoryBlock *new_block = (MemoryBlock *)((u8 *)free_block->next + size);
+                new_block->size = free_block->next->size - size;
+                new_block->next = free_block->next->next;
+                free_block->next->size = size;
+                free_block->next = new_block;
             }
             break;
         }
-        freeBlock = freeBlock->next;
+        free_block = free_block->next;
     }
     osSendMesg(&node->queue, 0, 0);
     if (addr != NULL) { // PORT: a reused block is no longer a GPU render target (as main_pool_alloc_from_pool)
@@ -75,12 +75,12 @@ void *mem_pool_alloc(void *pool, s32 size) {
 
 void mem_pool_free(void *poolArg, void *addr) {
     MemPool3A00 *pool = poolArg;
-    MemPoolBlock3A00 *block;
-    MemPoolBlock3A00 *freeList;
+    MemoryBlock *block;
+    MemoryBlock *freeList;
 
     if (addr != NULL) {
         osRecvMesg(&pool->queue, NULL, 1);
-        block = (MemPoolBlock3A00 *)((u8 *)addr - sizeof(MemPoolBlock3A00));
+        block = (MemoryBlock *)((u8 *)addr - sizeof(MemoryBlock));
         freeList = pool->freeList.next;
         if (pool->freeList.next == NULL) {
             pool->freeList.next = block;

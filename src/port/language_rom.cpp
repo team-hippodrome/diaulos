@@ -40,10 +40,10 @@ struct LanguageRomInfo {
     uint32_t seqBase;      // US D_14D6660
     uint32_t fontBase;     // US D_4AD450
     uint32_t sampleBase;   // US D_50F7E0
-    // The Game Boy character table used without a Game Boy cartridge (615D0.c D_80097680, set by func_800609D0
-    // from func_8003514C's mode): the US ROM starts at the English one (D_80097380); the European ROMs start at
+    // The Game Boy character table used without a Game Boy cartridge (615D0.c D_80097680, set by GbText_SelectDefaultCharTable
+    // from Game_GetLanguageMode's mode): the US ROM starts at the English one (D_80097380); the European ROMs start at
     // D_80097480 (modes 2, 3: French, German) or D_80097580 (modes 4, 5: Italian, Spanish). With the English table a
-    // name with an accent (the Spanish ROM's trainer "ROLAN" with an acute A) is not found, and func_80060B28 loops
+    // name with an accent (the Spanish ROM's trainer "ROLAN" with an acute A) is not found, and GbText_EncodeChar loops
     // forever when the battle starts.
     uint32_t gbCharTable;
     // the announcer's comment candidate lists (290C0.c D_80091B90) in this ROM: ROM offset of its copy
@@ -57,7 +57,7 @@ struct LanguageRomInfo {
     uint32_t itemOrder[2] = { 0, 0 };
     // the font header and font archive (the US ROM's D_437670, D_437750, D_446E30), when the ROM's fonts replace the
     // US ones (0: the US fonts). The Japanese fonts have the kana; their header's mode 0 makes the US code read text as
-    // EUC-JP (47580.c func_80046F34 and the two-byte branches of the draw loops, left in the US build).
+    // EUC-JP (47580.c Font_GetJisGlyphIndex and the two-byte branches of the draw loops, left in the US build).
     uint32_t fontHeader = 0, fontArchive = 0, fontEnd = 0;
 };
 
@@ -648,7 +648,7 @@ void RemapCommentLists(uint8_t* us, const uint8_t* lang, const char* code) {
         }
         uint8_t* slot = us + u.at;
         if (best < 0) {
-            slot[0] = 0; // keeps its room; func_80028ADC plays nothing for an empty list
+            slot[0] = 0; // keeps its room; Announcer_SelectLineAvoidingRecent plays nothing for an empty list
             slot[1] = 0;
             emptied++;
             continue;
@@ -717,10 +717,10 @@ struct NameOrder {
     int textFile;    // the names' text file (name of id i: entry i - 1), -1 for none known
 };
 constexpr NameOrder kNameOrders[] = {
-    { 0x8009F87F, 0x8009F97F, 253, 0 },  // Pokémon (func_80073420 / func_80073450): 252 "???" last, 253 the Egg
-    { 0x8009FA7F, 0x8009FB7B, 251, 6 },  // moves (func_80073510 / func_80073540)
-    { 0x8009FC77, 0x8009FD73, 250, 8 },  // items (func_80073570 / func_800735A0)
-    { 0x8009FE6F, 0x8009FF6B, 250, -1 }, // another item order, unread by the US code (func_800735D0 / func_80073600)
+    { 0x8009F87F, 0x8009F97F, 253, 0 },  // Pokémon (Species_GetByNameRank / Species_GetNameRank): 252 "???" last, 253 the Egg
+    { 0x8009FA7F, 0x8009FB7B, 251, 6 },  // moves (Move_GetByNameRank / Move_GetNameRank)
+    { 0x8009FC77, 0x8009FD73, 250, 8 },  // items (Item_GetByNameRank / Item_GetNameRank)
+    { 0x8009FE6F, 0x8009FF6B, 250, -1 }, // another item order, unread by the US code (Item_GetByAlternateRank / Item_GetAlternateRank)
 };
 constexpr uint32_t kNameOrderSize = 0x8009FF6B + 0xFC - 0x8009F87F; // the eight tables, one after another
 constexpr int kUnknownSpecies = 252;                                 // "???", the Pokémon order's last whatever the names
@@ -975,11 +975,11 @@ extern "C" uint32_t Port_JapaneseTextCodepoint(int character) {
 }
 
 extern "C" void Yay0_Decompress(void* src, void* dst); // stubs.c
-extern "C" int32_t func_800470B8(uint16_t character);     // 47580.c: a character's cell in the game's font
+extern "C" int32_t Font_GetGlyphIndex(uint16_t character);     // 47580.c: a character's cell in the game's font
 
 extern "C" const uint8_t* Port_LangRomGlyph(uint32_t cp, int height, int* tex_width, int* draw_width, int* advance) {
     if (!Port_JapaneseKana()) return nullptr;
-    // the font archive's files, one per size (47580.c func_80047444): 256 widths, then 256 IA8 cells
+    // the font archive's files, one per size (47580.c Font_LoadSizes): 256 widths, then 256 IA8 cells
     constexpr struct { int height, width; } kSizes[] = { { 10, 16 }, { 12, 16 }, { 16, 16 }, { 20, 24 }, { 24, 24 } };
     static std::map<int, std::vector<uint8_t>> fonts;
     const int code = cp < 0x80 ? (int)cp : EucCode(cp);
@@ -994,9 +994,9 @@ extern "C" const uint8_t* Port_LangRomGlyph(uint32_t cp, int height, int* tex_wi
             font.resize(std::max<size_t>(Be32(packed + 4), bitmaps + 0x100 * cell));
             Yay0_Decompress((void*)packed, font.data());
         }
-        const int glyph = func_800470B8((uint16_t)code);
+        const int glyph = Font_GetGlyphIndex((uint16_t)code);
         *tex_width = *draw_width = kSizes[i].width;
-        *advance = font[glyph] - (i >= 2 ? 2 : 1); // (func_80048E30's overlap)
+        *advance = font[glyph] - (i >= 2 ? 2 : 1); // (Font_DrawString's overlap)
         return font.data() + bitmaps + glyph * cell;
     }
     return nullptr;
@@ -1208,9 +1208,9 @@ extern "C" const char* Port_GameTextString(const char* id) {
 //
 // A few of the debug menu's tools draw Japanese strings kept in their own code: the AI Editor (fragment 76, all its
 // labels) and Ogawanoyu (fragment 75, its two size lines). The US game draws them in the US font, which reads EUC-JP as
-// Latin-1 garbage. The text entry points (func_80049064, func_800495BC, func_800495F8) pass every string here: one of
+// Latin-1 garbage. The text entry points (Font_DrawAlignedText, Font_Printf, Font_PrintfAligned) pass every string here: one of
 // these, byte for byte, becomes its port.csv row (whose jp cell is the same Japanese text). The Model Viewer and
-// Screen Viewer keep an English twin of each string and pick it themselves (func_8003514C), so they need none.
+// Screen Viewer keep an English twin of each string and pick it themselves (Game_GetLanguageMode), so they need none.
 
 namespace {
 
@@ -1369,7 +1369,7 @@ extern "C" const char* CVarGetString(const char* name, const char* defaultValue)
 
 namespace {
 
-constexpr uint32_t kUsFontBase = 0x4AD450;   // D_4AD450 (14640.c)
+constexpr uint32_t kUsFontBase = 0x4AD450;   // D_4AD450 (libaudio/load.c)
 constexpr uint32_t kUsSampleBase = 0x50F7E0; // D_50F7E0
 constexpr int kAnnouncerEntries[3] = { 5, 6, 8 };
 constexpr uint32_t kAnnouncerWindow[2] = { 0x08000000u, 0x0A000000u }; // after the language ROM's (language_rom.h)
@@ -1732,7 +1732,7 @@ void Port::LoadAnnouncer(const std::string& usRom) {
     }
 }
 
-// Before the audio tables are swapped to host order (14640.c): the US entries of the announcer's fonts and banks are
+// Before the audio tables are swapped to host order (libaudio/load.c): the US entries of the announcer's fonts and banks are
 // kept, and point at the chosen announcer's window
 extern "C" void Port_LangRomPatchAudioTables(uint8_t* fontTable, uint8_t* sampleTable) {
     for (int i = 0; i < 3; i++) {
@@ -1764,7 +1764,7 @@ extern "C" void Port_LangRomPatchAudioTables(uint8_t* fontTable, uint8_t* sample
     }
 }
 
-// On the audio thread, once per audio frame (14640.c): when the VOICE row picked another announcer, its fonts' and
+// On the audio thread, once per audio frame (libaudio/load.c): when the VOICE row picked another announcer, its fonts' and
 // banks' cartridge addresses and sizes (fonts and banks 5, 6, 8; the tables are in host order then, addresses
 // absolute), and 1; else 0
 extern "C" int Port_AnnouncerTakeSwitch(uint32_t* font, uint32_t* fontSize, uint32_t* bank, uint32_t* bankSize) {

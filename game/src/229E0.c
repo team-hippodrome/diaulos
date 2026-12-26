@@ -4,7 +4,7 @@
 #include "enhancements/enhancements.h" // PORT: Port_RocketExecutive_Song
 
 
-f32 func_80021DE0(s32 arg0) {
+f32 Audio_GetBgmVolume(s32 arg0) {
     u8 value = D_80090137[arg0];
     if (value >= 0x80) {
         value = D_800917F8[value & 0x7F];
@@ -13,10 +13,10 @@ f32 func_80021DE0(s32 arg0) {
     return (f32)value / 127.0f;
 }
 
-/* mkdraft:func_80021ED8 begin */
+/* mkdraft:Audio_PlayMusic begin */
 
 
-void func_80021ED8(s32 arg0) {
+void Audio_PlayMusic(s32 arg0) {
     s32 blend;
     s32 index;
     s32 alpha;
@@ -28,7 +28,7 @@ void func_80021ED8(s32 arg0) {
     entered_3E = 0;
     entered_7 = 0;
     if (arg0 != 0x12C) {
-        func_8002A25C();
+        Announcer_Reset();
         if (D_80090BA8 != 0) {
             func_80025294(0x10014, 0, 0);
             D_80090BA8 = 0;
@@ -70,13 +70,13 @@ void func_80021ED8(s32 arg0) {
         }
         switch (arg0) {
         case 0x31:
-            func_80025848(0x41);
+            Audio_StopSfxChannelForCue(0x41);
             break;
         case 0x57:
             D_80090BA4 = 0;
             break;
         case 0x5A:
-            func_80023A3C(3, 0, 0);
+            Audio_PlayBattleSfx(3, 0, 0);
             if (D_80090B94 == 0x13) {
                 arg0 = 0x42;
             } else if (D_80090B98 == 0x28) {
@@ -116,11 +116,11 @@ void func_80021ED8(s32 arg0) {
             if ((u32) arg0 >= 0x62) {
                 return;
             }
-            volume = func_80021DE0(arg0);
-            func_80018728(((u8) (arg0 + 0x27) << 8) | 0x82000000, 0);
-            func_80018704(0x41000000, volume * D_800A2660);
+            volume = Audio_GetBgmVolume(arg0);
+            AudioThread_QueueCmdS32(((u8) (arg0 + 0x27) << 8) | 0x82000000, 0);
+            AudioThread_QueueCmdF32(0x41000000, volume * D_800A2660);
             if (alpha != 0) {
-                func_80018728(0x49000000, alpha);
+                AudioThread_QueueCmdS32(0x49000000, alpha);
             }
             if (arg0 == 0x3E) {
                 D_8009019C = 1;
@@ -134,96 +134,96 @@ void func_80021ED8(s32 arg0) {
         }
         if (arg0 == 0x3E) {
             if (entered_3E == 0) {
-                func_8001874C(0x08000000, 0);
-                func_8001874C(0x08000100, 0);
-                func_8001874C(0x08000200, 0);
-                func_8001874C(0x08000300, 0);
-                func_8001874C(0x08000400, 0);
-                func_8001874C(0x08000800, 1);
-                func_8001874C(0x08000900, 0);
-                func_8001874C(0x08000A00, 1);
-                func_8001874C(0x08000B00, 1);
-                func_8001874C(0x08000C00, 1);
-                func_8001874C(0x08000D00, 1);
-                func_8001874C(0x08000E00, 1);
-                func_8001874C(0x08000F00, 1);
+                AudioThread_QueueCmdS8(0x08000000, 0);
+                AudioThread_QueueCmdS8(0x08000100, 0);
+                AudioThread_QueueCmdS8(0x08000200, 0);
+                AudioThread_QueueCmdS8(0x08000300, 0);
+                AudioThread_QueueCmdS8(0x08000400, 0);
+                AudioThread_QueueCmdS8(0x08000800, 1);
+                AudioThread_QueueCmdS8(0x08000900, 0);
+                AudioThread_QueueCmdS8(0x08000A00, 1);
+                AudioThread_QueueCmdS8(0x08000B00, 1);
+                AudioThread_QueueCmdS8(0x08000C00, 1);
+                AudioThread_QueueCmdS8(0x08000D00, 1);
+                AudioThread_QueueCmdS8(0x08000E00, 1);
+                AudioThread_QueueCmdS8(0x08000F00, 1);
             } else {
-                func_8001874C(0x08000000, 1);
-                func_8001874C(0x08000100, 1);
-                func_8001874C(0x08000200, 1);
-                func_8001874C(0x08000300, 1);
-                func_8001874C(0x08000400, 1);
-                func_8001874C(0x08000800, 0);
-                func_8001874C(0x08000900, 1);
-                func_8001874C(0x08000A00, 0);
-                func_8001874C(0x08000B00, 0);
-                func_8001874C(0x08000C00, 0);
-                func_8001874C(0x08000D00, 0);
-                func_8001874C(0x08000E00, 0);
-                func_8001874C(0x08000F00, 0);
+                AudioThread_QueueCmdS8(0x08000000, 1);
+                AudioThread_QueueCmdS8(0x08000100, 1);
+                AudioThread_QueueCmdS8(0x08000200, 1);
+                AudioThread_QueueCmdS8(0x08000300, 1);
+                AudioThread_QueueCmdS8(0x08000400, 1);
+                AudioThread_QueueCmdS8(0x08000800, 0);
+                AudioThread_QueueCmdS8(0x08000900, 1);
+                AudioThread_QueueCmdS8(0x08000A00, 0);
+                AudioThread_QueueCmdS8(0x08000B00, 0);
+                AudioThread_QueueCmdS8(0x08000C00, 0);
+                AudioThread_QueueCmdS8(0x08000D00, 0);
+                AudioThread_QueueCmdS8(0x08000E00, 0);
+                AudioThread_QueueCmdS8(0x08000F00, 0);
             }
         }
         if (arg0 == 7) {
             if (entered_7 == 0) {
-                func_8001874C(0x08000000, 0);
-                func_8001874C(0x08000100, 0);
-                func_8001874C(0x08000200, 0);
-                func_8001874C(0x08000300, 0);
-                func_8001874C(0x08000400, 0);
-                func_8001874C(0x08000500, 0);
-                func_8001874C(0x08000600, 0);
-                func_8001874C(0x08000700, 0);
-                func_8001874C(0x08000800, 0);
-                func_8001874C(0x08000900, 0);
-                func_8001874C(0x08000A00, 0);
-                func_8001874C(0x08000C00, 1);
-                func_8001874C(0x08000D00, 1);
+                AudioThread_QueueCmdS8(0x08000000, 0);
+                AudioThread_QueueCmdS8(0x08000100, 0);
+                AudioThread_QueueCmdS8(0x08000200, 0);
+                AudioThread_QueueCmdS8(0x08000300, 0);
+                AudioThread_QueueCmdS8(0x08000400, 0);
+                AudioThread_QueueCmdS8(0x08000500, 0);
+                AudioThread_QueueCmdS8(0x08000600, 0);
+                AudioThread_QueueCmdS8(0x08000700, 0);
+                AudioThread_QueueCmdS8(0x08000800, 0);
+                AudioThread_QueueCmdS8(0x08000900, 0);
+                AudioThread_QueueCmdS8(0x08000A00, 0);
+                AudioThread_QueueCmdS8(0x08000C00, 1);
+                AudioThread_QueueCmdS8(0x08000D00, 1);
             } else {
-                func_8001874C(0x08000000, 1);
-                func_8001874C(0x08000100, 1);
-                func_8001874C(0x08000200, 1);
-                func_8001874C(0x08000300, 1);
-                func_8001874C(0x08000400, 1);
-                func_8001874C(0x08000500, 1);
-                func_8001874C(0x08000600, 1);
-                func_8001874C(0x08000700, 1);
-                func_8001874C(0x08000800, 1);
-                func_8001874C(0x08000900, 1);
-                func_8001874C(0x08000A00, 1);
-                func_8001874C(0x08000C00, 0);
-                func_8001874C(0x08000D00, 0);
+                AudioThread_QueueCmdS8(0x08000000, 1);
+                AudioThread_QueueCmdS8(0x08000100, 1);
+                AudioThread_QueueCmdS8(0x08000200, 1);
+                AudioThread_QueueCmdS8(0x08000300, 1);
+                AudioThread_QueueCmdS8(0x08000400, 1);
+                AudioThread_QueueCmdS8(0x08000500, 1);
+                AudioThread_QueueCmdS8(0x08000600, 1);
+                AudioThread_QueueCmdS8(0x08000700, 1);
+                AudioThread_QueueCmdS8(0x08000800, 1);
+                AudioThread_QueueCmdS8(0x08000900, 1);
+                AudioThread_QueueCmdS8(0x08000A00, 1);
+                AudioThread_QueueCmdS8(0x08000C00, 0);
+                AudioThread_QueueCmdS8(0x08000D00, 0);
             }
         }
         if (arg0 == 0x4C) {
-            func_80018728(0x49000000, alpha);
+            AudioThread_QueueCmdS32(0x49000000, alpha);
         }
     }
 }
-/* mkdraft:func_80021ED8 end */
+/* mkdraft:Audio_PlayMusic end */
 
-void func_800225C4(s32 arg0) {
-    func_80018728(0x83000000U, arg0 * 3); // PORT: the decomp passed arg0 as an extra, ignored argument
-    func_800187AC();
+void Audio_FadeOutMusic(s32 arg0) {
+    AudioThread_QueueCmdS32(0x83000000U, arg0 * 3); // PORT: the decomp passed arg0 as an extra, ignored argument
+    AudioThread_ScheduleProcessCmds();
     D_8009019C = 0;
     D_800901A0 = 0;
     D_800901A4 = 0;
 }
 
-void func_8002260C(s32 arg0, s32 arg1) {
-    func_80018728(0x82000100, 0);
+void Audio_PlaySeq1OnBgmPlayer(s32 arg0, s32 arg1) {
+    AudioThread_QueueCmdS32(0x82000100, 0);
   }
 
 s32 func_8002263C(void) {
     return 0x61;
 }
 
-void func_80022644(u32 arg0) {
+void Audio_PlayMusicImmediate(u32 arg0) {
     f32 volume;
 
     if (arg0 != 0 && arg0 < 0x62) {
-        volume = func_80021DE0(arg0);
-        func_80018728(((u8)(arg0 + 0x27) << 8) | 0x82000000, 0);
-        func_80018704(0x41000000, volume * D_800A2664);
+        volume = Audio_GetBgmVolume(arg0);
+        AudioThread_QueueCmdS32(((u8)(arg0 + 0x27) << 8) | 0x82000000, 0);
+        AudioThread_QueueCmdF32(0x41000000, volume * D_800A2664);
     }
 }
 

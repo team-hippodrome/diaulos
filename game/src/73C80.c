@@ -11,7 +11,7 @@ void func_80073080(u8 *arg0, u8 arg1, u8 arg2, u8 arg3, u8 arg4) {
     temp_v0[0x1D6] = arg4;
 }
 
-extern u8 *func_80060EC8(void *, void *);
+extern u8 *GbText_EncodeName(void *, void *);
 extern void func_80051864(void *, void *);
 typedef char WholeCopyDestinationSizeCheck[sizeof(WholeCopyDestination1128)==1128? 1 : PORT_N64_LAYOUT_CHECK];
 // Copy the two sides of the team order block (fragment12's D_8009DF70->unk_28) into the context's unk_20 records.
@@ -20,7 +20,7 @@ void func_800730BC(WholeCopyDestination1128 *arg0, unk_D_8009DF70_28 *arg1) {
     s32 side;
     s32 slot;
     for (side = 0; side != 2; side++) {
-        func_80060EC8(&arg0->sides[side], &arg1->unk_850[side]);
+        GbText_EncodeName(&arg0->sides[side], &arg1->unk_850[side]);
         for (slot = 0; slot != 6; slot++) {
             func_80051864(&arg1->unk_000[side][slot], &arg0->sides[side].entries[slot]);
         }
@@ -32,7 +32,7 @@ void func_800730BC(WholeCopyDestination1128 *arg0, unk_D_8009DF70_28 *arg1) {
 }
 
 extern void func_80051830(void *, void *);
-extern s8 *func_80060E48(void *, void *);
+extern s8 *GbText_DecodeName(void *, void *);
 void func_80073208(u8 *arg0, u8 *arg1) {
     s32 side;
     s32 filled;
@@ -70,7 +70,7 @@ void func_80073208(u8 *arg0, u8 *arg1) {
             }
             filled++;
         }
-        func_80060E48(arg0 + side * 1248 + 0x48C, (arg1 + side * 476));
+        GbText_DecodeName(arg0 + side * 1248 + 0x48C, (arg1 + side * 476));
     }
 }
 

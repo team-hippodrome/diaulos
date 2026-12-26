@@ -3,7 +3,7 @@
 #include "language_rom.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-u8* func_800042C0(u8*, u8*, s32, s32);
+u8* Asset_LoadCompressed(u8*, u8*, s32, s32);
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
 
@@ -12,12 +12,12 @@ u8* func_800042C0(u8*, u8*, s32, s32);
 s32 D_80124D00[19];
 
 extern u8 D_437670[];
-void func_80035620(void) {
+void RomTable_Load(void) {
     s32 *src;
     s32 i;
 
     main_pool_push_state('ROMT');
-    src = func_800042C0(D_437620, D_437670, 0, 0);
+    src = Asset_LoadCompressed(D_437620, D_437670, 0, 0);
     for (i = 0; i < 19; i++) {
         D_80124D00[i] = PORT_BE32(src[i]); // PORT: the ROM table is big-endian
     }
@@ -25,5 +25,5 @@ void func_80035620(void) {
     main_pool_pop_state('ROMT');
 }
 
-s32 func_800356CC(s32 arg0) { s32 result = 0; if (arg0 >= 0 && arg0 < 19) result = *((s32 *)((u8 *)D_80124D00 + arg0 * 4)); return result; }
+s32 RomTable_GetArchiveAddress(s32 arg0) { s32 result = 0; if (arg0 >= 0 && arg0 < 19) result = *((s32 *)((u8 *)D_80124D00 + arg0 * 4)); return result; }
 

@@ -6,7 +6,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parent.parent
-CALLERS = ('func_84156F50', 'func_8415703C',
+CALLERS = ('BattleAnim_EndEffectLassoStrip400_Init', 'BattleAnim_TrapResidualStrip400_Init',
            'BattleAnim_EndEffect32Radial20_Init', 'BattleAnim_EndEffect33Radial20_Init')
 
 
@@ -29,11 +29,11 @@ typedef struct { f32 x, y, z; } Vec3f;
 static f32 expected_scale;
 static int calls;
 void BattleAnim_ResetSharedEffectMatrix(void) {}
-void func_84156980(Vec3f *out) { *out = (Vec3f){1.25f, 2.5f, 3.75f}; }
-void func_841569C0(Vec3f *out) { func_84156980(out); }
-void BattleAnim_EffectSecondaryOwnerBonePosition(Vec3f *out) { func_84156980(out); }
-f32 func_84156940(void) { return 1.5f; }
-f32 func_841569A0(void) { return .5f; }
+void BattleAnim_EffectPrimaryOwnerBonePosition(Vec3f *out) { *out = (Vec3f){1.25f, 2.5f, 3.75f}; }
+void BattleAnim_EffectPrimaryOwnerAnimAnchorPos(Vec3f *out) { BattleAnim_EffectPrimaryOwnerBonePosition(out); }
+void BattleAnim_EffectSecondaryOwnerBonePosition(Vec3f *out) { BattleAnim_EffectPrimaryOwnerBonePosition(out); }
+f32 BattleAnim_EffectPrimaryOwnerModelScale(void) { return 1.5f; }
+f32 BattleAnim_EffectPrimaryOwnerAnimScale(void) { return .5f; }
 f32 BattleAnim_EffectTertiaryOwnerModelScale(void) { return .75f; }
 void Strip400_Initialize(f32 x, f32 y, f32 z, f32 scale,
                         u8 r, u8 g, u8 b, u8 er, u8 eg, u8 eb) {
@@ -43,8 +43,8 @@ void Strip400_Initialize(f32 x, f32 y, f32 z, f32 scale,
 }
 FUNCTIONS
 int main(void) {
-    expected_scale = 1.5f; func_84156F50();
-    expected_scale = .5f; func_8415703C();
+    expected_scale = 1.5f; BattleAnim_EndEffectLassoStrip400_Init();
+    expected_scale = .5f; BattleAnim_TrapResidualStrip400_Init();
     expected_scale = .75f; BattleAnim_EndEffect32Radial20_Init();
     BattleAnim_EndEffect33Radial20_Init();
     assert(calls == 4);

@@ -58,7 +58,7 @@ void DisplayTask_Initialize(S1_UnkStruct80001380* arg0) {
 
 
 extern void Sched_SubmitTask(void *, s32);
-void func_80001684(void *arg0, void *arg1, s32 arg2) {
+void DisplayTask_Submit(void *arg0, void *arg1, s32 arg2) {
     // PORT: the task's data_ptr and data_size (task + 0x50 / 0x54 on the N64) from the request's display list
     ((S1_UnkStruct80001380 *)arg0)->task.t.data_ptr = ((DisplayFrameRequest *)arg1)->dl;
     ((S1_UnkStruct80001380 *)arg0)->task.t.data_size = ((DisplayFrameRequest *)arg1)->dlSize;
@@ -86,7 +86,7 @@ void Vi_SelectMode(s8 arg0, s8 arg1) {
 }
 
 
-void func_8000177C(u8 *arg0) {
+void DisplayWorker_SetBufferConfig(u8 *arg0) {
     if (arg0 == NULL) {
         DW.cur.dl = 0;
         DW.cur.dlSize = 0;
@@ -118,8 +118,8 @@ void func_8000177C(u8 *arg0) {
 
 
 extern s32 D_800871D0;
-extern void func_80004BEC(void *);
-extern OSMesg func_80004F34(u8 *arg0);// PORT: as defined in game/src/57C0.c
+extern void Sched_WaitForTaskMessage(void *);
+extern OSMesg Sched_WaitClientQueue(u8 *arg0);// PORT: as defined in game/src/57C0.c
 extern s32 Sched_TryReceiveClientQueue(void *);
 
 /* A local `ctx` variable holding this cast (computed once) makes IDO
@@ -131,7 +131,7 @@ extern s32 Sched_TryReceiveClientQueue(void *);
 
 unsigned char Port_ReplayRetraces(unsigned char retraces); // src/port/xcheck.c
 int Port_ReplayBehind(void);
-s32 func_800017F8(void) {
+s32 DisplayWorker_ProcessFrame(void) {
     s32 index;
     s32 retraceCount;
     s32 pendingStateCopied;
@@ -140,18 +140,18 @@ s32 func_800017F8(void) {
     pendingStateCopied = 0;
 
     if (ctx->pending.dl != NULL) {
-        func_80004BEC(&DW.task);
+        Sched_WaitForTaskMessage(&DW.task);
     }
 
     if ((ctx->cur.dl != 0) &&
         (ctx->applied.c != ctx->cur.c) &&
         (ctx->applied.b[3] != ctx->cur.b[3])) {
-        func_80001684(&DW.task, &DW.cur, 1);
+        DisplayTask_Submit(&DW.task, &DW.cur, 1);
         pendingStateCopied = 1;
     }
 
     for (index = 1; index < (s32)ctx->applied.b[0]; index++) {
-        if (func_80004F34(ctx) == 0x56545245) {
+        if (Sched_WaitClientQueue(ctx) == 0x56545245) {
             retraceCount++;
         }
     }
@@ -181,7 +181,7 @@ s32 func_800017F8(void) {
             osViSetYScale(ctx->yScale);
         }
 
-        func_80009EB4(((FramebufferInfo *)ctx->pending.c)->unk8, ((FramebufferInfo *)ctx->pending.c)->unk4, 0x10);
+        crash_screen_set_framebuffer(((FramebufferInfo *)ctx->pending.c)->unk8, ((FramebufferInfo *)ctx->pending.c)->unk4, 0x10);
     } else {
         if (((Display_GetFramebufferClearColor() | 1) & 0xFFFF) != 1) {
             osViRepeatLine(1);
@@ -199,7 +199,7 @@ s32 func_800017F8(void) {
     }
 
     if ((pendingStateCopied == 0) && (ctx->cur.dl != 0)) {
-        func_80001684(&DW.task, &DW.cur, 0);
+        DisplayTask_Submit(&DW.task, &DW.cur, 0);
     }
 
     DW.applied = DW.pending;
@@ -207,7 +207,7 @@ s32 func_800017F8(void) {
 
     profiler_log_worker_time(3);
 
-    if (func_80004F34(ctx) == 0x56545245) {
+    if (Sched_WaitClientQueue(ctx) == 0x56545245) {
         retraceCount++;
     }
 
@@ -216,7 +216,7 @@ s32 func_800017F8(void) {
     {
         s32 wanted = Port_ReplayRetraces(retraceCount);
         while (retraceCount < wanted || Port_ReplayBehind()) {
-            if (func_80004F34(ctx) == 0x56545245) {
+            if (Sched_WaitClientQueue(ctx) == 0x56545245) {
                 retraceCount++;
             }
         }
@@ -229,31 +229,31 @@ s32 func_800017F8(void) {
 #undef ctx
 
 
-extern OSMesg func_80004F34(u8 *arg0);// PORT: as defined in game/src/57C0.c
+extern OSMesg Sched_WaitClientQueue(u8 *arg0);// PORT: as defined in game/src/57C0.c
 extern s32 Sched_TryReceiveClientQueue(void *);
 
 void DisplayWorker_DrainEvents(void) {
-    func_80004F34(&DW);
+    Sched_WaitClientQueue(&DW);
     if (DW.queue.validCount > 0) {
         do {
             Sched_TryReceiveClientQueue(&DW);
         } while (DW.queue.validCount > 0);
     }
-    func_80004F34(&DW);
+    Sched_WaitClientQueue(&DW);
 }
 
-// PORT: func_80001FA8 is declared in dp_intro.h
+// PORT: Display_SetBufferConfig is declared in dp_intro.h
 extern void Sched_InitClientQueue(void *, s32, s32);
-extern void func_80005568(void *);
+extern void Sched_AddClient(void *);
 
-void func_80001B20(UNUSED void *arg0) {
+void DisplayWorker_ThreadMain(UNUSED void *arg0) {
     OSMesg msg;
 
     __osSetFpcCsr(0x1000C01);
-    func_80001FA8(DW.applied.b, 0, 1, 2, 0xFF, 0, 0, 0);
-    func_80001FA8(DW.pending.b, 0, 1, 2, 0xFF, 0, 0, 0);
+    Display_SetBufferConfig(DW.applied.b, 0, 1, 2, 0xFF, 0, 0, 0);
+    Display_SetBufferConfig(DW.pending.b, 0, 1, 2, 0xFF, 0, 0, 0);
     Sched_InitClientQueue(&DW, 0, 4);
-    func_80005568(&DW);
+    Sched_AddClient(&DW);
     DisplayTask_Initialize(&DW.task);
 
     while (1) {
@@ -266,8 +266,8 @@ void func_80001B20(UNUSED void *arg0) {
             DW.busy = 0;
             profiler_log_worker_time(1);
             profiler_log_worker_time(2);
-            func_8000177C(msg);
-            DW.retraces = func_800017F8();
+            DisplayWorker_SetBufferConfig(msg);
+            DW.retraces = DisplayWorker_ProcessFrame();
             osSendMesg(&DW.doneQueue, (OSMesg)0x444F4E45, 0);
         }
     }
@@ -296,18 +296,18 @@ done:
 void func_80001CD4(void) {
 }
 
-s32 func_80001CDC(s32 arg0) { return func_80001CB0(arg0); }
+s32 Display_IsTvTypeSupported(s32 arg0) { return func_80001CB0(arg0); }
 
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 extern void Display_ClearFramebufferLine(u16);
 void Thread5_CreateThread(void) {
     OSThread *thread = &DW.thread;
-    if (func_80001CDC(osTvType) == 0) {
+    if (Display_IsTvTypeSupported(osTvType) == 0) {
         osViBlack(1);
         osViSetYScale(1.0f);
         while (1) {}
     }
-    osCreateThread(thread, 5, func_80001B20, NULL, (void *)DW.stack + sizeof(DW.stack), 0x28);
+    osCreateThread(thread, 5, DisplayWorker_ThreadMain, NULL, (void *)DW.stack + sizeof(DW.stack), 0x28);
     osStartThread(thread);
     osCreateMesgQueue(&DW.requestQueue, &DW.requestMsg, 1);
     osCreateMesgQueue(&DW.doneQueue, &DW.doneMsg, 1);
@@ -315,9 +315,9 @@ void Thread5_CreateThread(void) {
     DW.busy = 0;
     DW.retraces = 0;
     DW.yScale = 1.0f;
-    DW.fb = func_800071A4(0, 2, 0x280, 1, 1);
+    DW.fb = GfxImage_Allocate(0, 2, 0x280, 1, 1);
     Display_ClearFramebufferLine(1);
-    func_80003F74(D_800AB4A0, (u8 *)0xB0000B70, (u8 *)0xB0000C70, 0);
+    Dma_ReadRomChunks(D_800AB4A0, (u8 *)0xB0000B70, (u8 *)0xB0000C70, 0);
 }
 
 // PORT: the one-line frame buffer shown with osViRepeatLine between scenes is presented by the port as RDRAM, i.e.
@@ -360,7 +360,7 @@ void Display_WaitForFrames(s32 arg0) {
     }
 }
 
-void func_80001FA8(u8 *arg0, u8 arg1, u8 arg2, u8 arg3, u8 arg4, void *arg5, s32 arg6, uintptr_t arg7) {
+void Display_SetBufferConfig(u8 *arg0, u8 arg1, u8 arg2, u8 arg3, u8 arg4, void *arg5, s32 arg6, uintptr_t arg7) {
     DisplayFrameRequest *request = (DisplayFrameRequest *)arg0; // PORT: a host struct (the display list is a pointer)
 
     request->b[1] = arg1;
@@ -376,7 +376,7 @@ s32 func_80001FE4(void) {
     return (s32)DW.applied.c;
 }
 
-s32 func_80001FF0(void) { extern s32 osTvType; return osTvType == 0 ? 0x32 : 0x3C; }
+s32 Display_GetRefreshRate(void) { extern s32 osTvType; return osTvType == 0 ? 0x32 : 0x3C; }
 
 u8 func_80002014(void) {
     return DW.retraces;
@@ -387,7 +387,7 @@ void Display_ApplyPendingVideoMode(void) { Vi_SelectMode((s8)DW.applied.b[1], (s
 // Whether the display has finished the last display list. The game waits for this before it frees or reuses memory
 // that list read (the Academy Library frees its zoomed background picture and loads the list's cells over it; the
 // Pokedex, the Lab and the stage loader do the same).
-s32 func_8000204C(void) {
+s32 Display_IsFrameReady(void) {
     s32 ready = 1;
     if ((DW.pending.dl != NULL) != 0) ready = DW.task.queue.validCount > 0;
     // PORT: with smooth motion, in-between pictures of that list are still drawn later, after the game has changed the
@@ -403,10 +403,10 @@ void Display_EnableBlackout(void) {
     D_800871D0 = 1;
 }
 
-void func_80002084(void) {
+void Display_DisableBlackout(void) {
     D_800871D0 = 0;
 }
 
-f32 func_80002090(void) {
+f32 Display_GetViYScale(void) {
     return D_800AB46C;
 }

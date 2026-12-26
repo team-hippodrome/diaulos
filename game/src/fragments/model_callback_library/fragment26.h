@@ -206,10 +206,10 @@ typedef struct {
 // PORT: the header lives in the loaded model data (raw big-endian); its pool word is an N64 address
 #include "port_endian.h"
 #include "memmap.h"
-// (a null word stays NULL: func_80003240 maps 0 to 0x80000000)
+// (a null word stays NULL: Util_ConvertAddrToVirtAddr maps 0 to 0x80000000)
 static inline void *F26_HeaderPool(const void *header) {
     u32 addr = Port_ReadBE32((const u8 *)header + 8);
-    return addr != 0 ? (void *)func_80003240(addr) : NULL;
+    return addr != 0 ? (void *)Util_ConvertAddrToVirtAddr(addr) : NULL;
 }
 #define F26_HEADER_POOL(header) F26_HeaderPool(header)
 

@@ -3286,7 +3286,7 @@ class LauncherWindow : public Ship::GuiWindow {
         for (int c = 0; c < 4; c++) {
             const float cx = x + (c % 2) * (w / 2), cy = ry + (c / 2) * 30;
             Fit(cx, cy + 5, 78, Tr(cups[c].label), gFonts.small);
-            // Little Cup and Prime Cup have one division: the game checks only bit 0 (func_800560F0)
+            // Little Cup and Prime Cup have one division: the game checks only bit 0 (Save_IsRivalUnlocked)
             const int divisions = (cups[c].value == &r.littleCup || cups[c].value == &r.primeCup) ? 1 : 4;
             for (int b = 0; b < divisions; b++) {
                 bool on = (*cups[c].value >> b) & 1;

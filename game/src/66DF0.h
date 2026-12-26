@@ -20,6 +20,6 @@ typedef unk_D_8009DF70 SceneContext661F0; // PORT: the battle-setup context (was
 
 
 /* Function prototypes */
-void func_800661F0(void);
+void Game_State06_Academy(void);
 
 #endif // _66DF0_H_
