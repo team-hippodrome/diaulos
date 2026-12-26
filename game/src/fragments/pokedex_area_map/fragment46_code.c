@@ -7,16 +7,16 @@ u8* Asset_LoadToSegment(s32, u8*, u8*, s32);
 void* Fragment_Load(s32, u8*, u8*);
 void Gfx_FreeDisplayListBuffers(void);
 void Gfx_InitDisplayListBuffers(s32, s32);
-// PORT: func_80008514 is declared in port_types.h
-void func_80008574(void);
-u8* func_80047588(s32, s32);
+// PORT: StageContext_Activate is declared in port_types.h
+void StageContext_Deactivate(void);
+u8* Font_Init(s32, s32);
 void func_80047610(void);
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
 s32 func_8004C4B0(s32);
-s32 func_8004C8C0(s32);
-s32 func_8005ED78(s32);
-s32 func_80064C88(void);
+s32 ResourceManager_LoadTextureFile(s32);
+s32 GbSave_CountOwnedSpecies(s32);
+s32 GbSave_GetActivePort(void);
 // PORT: func_8AC0695C is declared in fragment43.h
 // PORT: func_8AC069C4 is declared in fragment43.h
 // PORT: main_pool_pop_state is declared in main_pool.h
@@ -33,7 +33,7 @@ extern Vtx D_8AE07490[], D_8AE07510[];
 #include "47580.h"
 extern Gfx *D_800D0510;
 extern u8 D_8AE071E8[], D_8AE07228[];
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 
 // PORT: host structs the N64 code kept at fixed data addresses (and reached by N64 offsets). They hold pointers, so they
 // are laid out by the host compiler and live here: the widgets the Academy library animates (F43Widget, 0x30 bytes
@@ -57,10 +57,10 @@ static unk_func_800505AC_entry sDialEntries[2][6]; // D_8AE07A9C, D_8AE07AB4: ha
 extern u8 D_8AE07A9C[], D_8AE07AB4[];
 static struct FontItemGroup sFontGroups[9]; // D_8AE0A0B8
 
-extern void func_800226C0(s32 sound);
+extern void Audio_PlayCue(s32 sound);
 
 void Fragment46_PlaySound(s32 sound) {
-    func_800226C0(sound);
+    Audio_PlayCue(sound);
 }
 
 extern Triple32 D_8AE078F4;
@@ -100,29 +100,29 @@ void func_8AE0014C(void) {
     D_8AE084E0 = 0;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
-extern s32 func_80049148(s32, s32, const char *, ...);
+// PORT: Text_GetString is declared in port_types.h
+extern s32 Font_MeasureTextExtent(s32, s32, const char *, ...);
 extern void Fragment46_PlaySound(s32 sound);
 void func_8AE001D4(void) {
     D_8AE09B54 = 1;
-    sText9B44 = func_8004C874(0x2B, 6);
-    D_8AE09B48 = func_80049148(1, 0, sText9B44);
+    sText9B44 = Text_GetString(0x2B, 6);
+    D_8AE09B48 = Font_MeasureTextExtent(1, 0, sText9B44);
     Fragment46_PlaySound(0x47);
 }
 
-extern s32 func_80049148(s32, s32, const char *, ...);
-// PORT: func_8004C874 is declared in port_types.h
+extern s32 Font_MeasureTextExtent(s32, s32, const char *, ...);
+// PORT: Text_GetString is declared in port_types.h
 extern void Fragment46_PlaySound(s32 sound);
-void func_8AE00230(s32 arg0) { if (arg0 != 0) { if ((D_8AE084EC != 1) && (D_8AE09B54 == 1)) { Fragment46_PlaySound(0x48); } } D_8AE09B54 = 0; sText9B44 = func_8004C874(0x2B, 5); D_8AE09B48 = func_80049148(1, 0, sText9B44); }
+void func_8AE00230(s32 arg0) { if (arg0 != 0) { if ((D_8AE084EC != 1) && (D_8AE09B54 == 1)) { Fragment46_PlaySound(0x48); } } D_8AE09B54 = 0; sText9B44 = Text_GetString(0x2B, 5); D_8AE09B48 = Font_MeasureTextExtent(1, 0, sText9B44); }
 
-extern void func_80037120(void *, void *, f32 *, s16 *, s16 *);
+extern void Vec3f_CalculateDistanceAngles(void *, void *, f32 *, s16 *, s16 *);
 // PORT: D_80094908 is declared in a header
 s32 func_8AE002AC(s32 arg0, SceneDirectionalLight *arg1) {
     f32 distance;
     s16 pitch;
     s16 yaw;
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &distance, &pitch, &yaw);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &distance, &pitch, &yaw);
         arg1->pitch = pitch + 0x2000;
         arg1->yaw = yaw - 0x2000;
     }
@@ -135,7 +135,7 @@ s32 func_8AE00314(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pitch;
     s16 yaw;
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &distance, &pitch, &yaw);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &distance, &pitch, &yaw);
         arg1->pitch = -0x2000 - pitch;
         arg1->yaw = yaw + 0x6000;
     }
@@ -143,10 +143,10 @@ s32 func_8AE00314(s32 arg0, SceneDirectionalLight *arg1) {
 }
 
 // PORT: D_80094908 is declared in a header
-extern void func_80038E14(S1_unk_D_86002F34_00C *, f32, f32, f32, f32, f32, f32, u16); // PORT: as defined in game/src/38A00.c (all f32)
+extern void GeoCamera_SetEyeAtUp(S1_unk_D_86002F34_00C *, f32, f32, f32, f32, f32, f32, u16); // PORT: as defined in game/src/38A00.c (all f32)
 extern void GeoCamera_SetPerspective(S1_unk_D_86002F34_00C *, f32, f32, f32);
 void func_8AE00380(void) {
-    func_80038E14(D_8AE084BC,
+    GeoCamera_SetEyeAtUp(D_8AE084BC,
         D_8AE084BC->unk_60.eye.x, D_8AE084BC->unk_60.eye.y, D_8AE084BC->unk_60.eye.z,
         D_8AE084BC->unk_60.at.x, D_8AE084BC->unk_60.at.y, D_8AE084BC->unk_60.at.z, 0);
     GeoCamera_SetPerspective(D_8AE084BC, 30.0f, 100.0f, 12800.0f);
@@ -154,10 +154,10 @@ void func_8AE00380(void) {
 }
 
 // PORT: main_pool_alloc is declared in main_pool.h
-extern u8* func_8004D878(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
+extern u8* Icon_LoadForPokemon(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
 void func_8AE003F8(void) {
     sMonTextures = main_pool_alloc(0xC80, 0);
-    func_8004D878(sMonTextures, D_8AE0A15E, 0);
+    Icon_LoadForPokemon(sMonTextures, D_8AE0A15E, 0);
 }
 
 extern Gfx *D_800D0510;
@@ -224,10 +224,10 @@ void func_8AE004C0(Fragment46LookupEntry *arg0, Mtx *arg1, Mtx *arg2, u8 arg3) {
  } else { gDPSetPrimColor(D_800D0510++,255,255,255,100,100,arg3); }
  gSPDisplayList(D_800D0510++,D_8AE07330);
  gSPMatrix(D_800D0510++,arg1,G_MTX_MODELVIEW|G_MTX_LOAD|G_MTX_PUSH);
- func_8004D1FC(sTexture98EC);
+ Texture_LoadBlock(sTexture98EC);
  gSPDisplayList(D_800D0510++,D_8AE07368);
  gDPSetPrimColor(D_800D0510++,255,255,255,255,255,arg3);
- func_8004D1FC(sTexture98F0);
+ Texture_LoadBlock(sTexture98F0);
  gSPDisplayList(D_800D0510++,D_8AE07380);
  gSPPopMatrix(D_800D0510++,G_MTX_MODELVIEW);
  gSPDisplayList(D_800D0510++,D_8AE07398);
@@ -239,7 +239,7 @@ void func_8AE004C0(Fragment46LookupEntry *arg0, Mtx *arg1, Mtx *arg2, u8 arg3) {
 extern Fragment46LookupEntry D_8AE08508[];
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void MtxF_SetLookAt(f32 (*)[4], void *, void *, s16);
-extern void func_80070DEC(f32 (*)[4], f32 (*)[4]);
+extern void MtxF_TransposeRotation(f32 (*)[4], f32 (*)[4]);
 extern void func_8AE004C0(Fragment46LookupEntry *, Mtx *, Mtx *, u8);
 extern s16 func_8AE0566C(s16);
 void Fragment46_BuildLookupMatrices(void) {
@@ -255,7 +255,7 @@ void Fragment46_BuildLookupMatrices(void) {
     output = D_8AE084DC = (Mtx *)Gfx_AllocDisplayList(D_8AE0A158 * sizeof(Mtx));
     matrix = (f32 (*)[4])&camera->unk_60.mtxf;
     MtxF_SetLookAt(matrix, &camera->unk_60.eye, &camera->unk_60.at, 0);
-    func_80070DEC(temporary, matrix);
+    MtxF_TransposeRotation(temporary, matrix);
     guMtxF2L(temporary, &fixed);
     entry = D_8AE08508;
     for (index = 0; index < D_8AE0A158; index++, entry++, output++) {
@@ -266,9 +266,9 @@ void Fragment46_BuildLookupMatrices(void) {
     }
 }
 
-extern void *func_8004DC6C(s32);
-extern void func_8004DCFC(void *, s32 *);
-/* PORT: func_8004EB58 is declared in 4EE50.h */ // PORT: as defined in game/src/4EE50.c (returns a UiNode *)
+extern void *UiScript_Load(s32);
+extern void UiScript_LoadResources(void *, s32 *);
+/* PORT: UiScript_Build is declared in 4EE50.h */ // PORT: as defined in game/src/4EE50.c (returns a UiNode *)
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 // PORT: main_pool_get_available is declared in main_pool.h
@@ -278,10 +278,10 @@ UiNode *func_8AE00C1C(s32 arg0) {
     void *archive;
     UiNode *entry;
 
-    archive = func_8004DC6C(arg0);
-    func_8004DCFC(archive, NULL);
+    archive = UiScript_Load(arg0);
+    UiScript_LoadResources(archive, NULL);
     state = MainPool_AllocState(main_pool_get_available(), 0);
-    entry = func_8004EB58(state, archive);
+    entry = UiScript_Build(state, archive);
     MainPool_FinalizeAllocation(state);
     entry->status |= UI_NODE_STATUS_ACTIVE;
     entry->status |= UI_NODE_STATUS_VISIBLE;
@@ -908,7 +908,7 @@ void Fragment46_InitializeSelection(void) {
 }
 
 /* mkdraft:func_8AE02398 begin */
-extern void func_800504BC(s16 *);
+extern void UiTree_GetDrawOrigin(s16 *);
 extern s16 D_8AE0889C;
 
 s32 func_8AE02398(s32 arg0, UiNode *arg1) {
@@ -918,7 +918,7 @@ s32 func_8AE02398(s32 arg0, UiNode *arg1) {
     s16 t1v;
     s16 va;
 
-    func_800504BC(&D_8AE09B38);
+    UiTree_GetDrawOrigin(&D_8AE09B38);
     switch (arg0) {
     case 0:
         t0 = arg1->y;
@@ -951,7 +951,7 @@ s32 func_8AE02398(s32 arg0, UiNode *arg1) {
 /* mkdraft:func_8AE02398 end */
 
 /* mkdraft:func_8AE02470 begin */
-extern void func_800504BC(s16 *);
+extern void UiTree_GetDrawOrigin(s16 *);
 
 s32 func_8AE02470(s32 arg0, UiNode *arg1) {
     s16 *q = &D_8AE098E4;
@@ -959,7 +959,7 @@ s32 func_8AE02470(s32 arg0, UiNode *arg1) {
     s16 t1v;
     s16 va;
 
-    func_800504BC(&D_8AE09B38);
+    UiTree_GetDrawOrigin(&D_8AE09B38);
     switch (arg0) {
     case 0:
         t0 = arg1->x;
@@ -996,7 +996,7 @@ s32 func_8AE02568(s32 arg0, UiNode *arg1) {
     s16 target;
     s16 v;
 
-    func_800504BC(&D_8AE09B38);
+    UiTree_GetDrawOrigin(&D_8AE09B38);
     switch (arg0) {
     case 0:
         v = arg1->y;
@@ -1040,7 +1040,7 @@ s32 func_8AE02568(s32 arg0, UiNode *arg1) {
 }
 
 /* mkdraft:func_8AE026C8 begin */
-extern void func_800504BC(s16 *);
+extern void UiTree_GetDrawOrigin(s16 *);
 
 s32 func_8AE026C8(s32 arg0, UiNode *arg1) {
     short *p = &D_8AE0991C;
@@ -1048,7 +1048,7 @@ s32 func_8AE026C8(s32 arg0, UiNode *arg1) {
     short t0;
     short t1v;
     short va;
-    func_800504BC(&D_8AE09B38);
+    UiTree_GetDrawOrigin(&D_8AE09B38);
     switch (arg0) {
     case 0:
         t0 = arg1->x;
@@ -1168,17 +1168,17 @@ s32 func_8AE028F8(s32 arg0, UiNode *arg1) {
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern void ModelRenderer_InitDisplayRoots(void);
-// PORT: func_80004B4C is declared in port_types.h
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+// PORT: BinArchive_GetFile is declared in port_types.h
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_8004C8A0(void *, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
-/* PORT: func_8004E308 is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
-extern void func_8005053C(void *, u8 *);
-extern void func_80050578(void *, void *); // PORT: the second argument is a pointer (unk_func_800505AC *)
+extern void Text_FormatString(void *, s32, s32, s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+/* PORT: UiNode_SetCallback is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
+extern void UiImageNode_SetAnimationCursor(void *, u8 *);
+extern void UiImageNode_PlayAnimation(void *, void *); // PORT: the second argument is a pointer (unk_func_800505AC *)
 // PORT: func_8AC027D0 is declared in fragment43.h
 // PORT: func_8AC06D8C is declared in fragment43.h
 extern void Fragment46_InitializeSelection();
@@ -1193,9 +1193,9 @@ void func_8AE029D0(void) {
     ModelRenderer_InitDisplayRoots();
     temp_v0 = BinArchive_Open(D_4494C0, D_47B920, 1, 1);
     sp18 = temp_v0;
-    sBlob84B0 = func_80004B4C(temp_v0, 0);
-    sBlob84B4 = func_80004B4C(sp18, 1);
-    sBlob84B8 = func_80004B4C(sp18, 2);
+    sBlob84B0 = BinArchive_GetFile(temp_v0, 0);
+    sBlob84B4 = BinArchive_GetFile(sp18, 1);
+    sBlob84B8 = BinArchive_GetFile(sp18, 2);
     temp_v0_2 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C = temp_v0_2;
     func_8AE00CC8(temp_v0_2);
@@ -1212,12 +1212,12 @@ void func_8AE029D0(void) {
     sNode9B2C = func_8AC06D8C(sUiRoot, 0x68697275);
     sNode9B30 = func_8AC06D8C(sUiRoot, 0x62616E5F);
     sNode9B34 = func_8AC06D8C(sUiRoot, 0x6469616C);
-    func_8004E308(sNode9B10, func_8AE02398, 0);
-    func_8004E308(sNode9B14, func_8AE026C8, 0);
-    func_8004E308(sNode9B18, func_8AE02470, 0);
-    func_8004E308(sNode9B1C, func_8AE02568, 0);
-    func_8004E308(sNode9B20, func_8AE02868, 0);
-    func_8004E308(sNode9B24, func_8AE028B0, 0);
+    UiNode_SetCallback(sNode9B10, func_8AE02398, 0);
+    UiNode_SetCallback(sNode9B14, func_8AE026C8, 0);
+    UiNode_SetCallback(sNode9B18, func_8AE02470, 0);
+    UiNode_SetCallback(sNode9B1C, func_8AE02568, 0);
+    UiNode_SetCallback(sNode9B20, func_8AE02868, 0);
+    UiNode_SetCallback(sNode9B24, func_8AE028B0, 0);
     func_8AC027D0(sUiRoot, 0x745F6C5F, &sWidget9E78, 0xC8C8FAC8);
     func_8AC027D0(sUiRoot, 0x745F725F, &sWidget9EA8, 0xC8C8FAC8);
     func_8AC027D0(sUiRoot, 0x6A6B5F6C, &sWidget9ED8, 0xC8C8FAC8);
@@ -1230,9 +1230,9 @@ void func_8AE029D0(void) {
     func_8AC027D0(sUiRoot, 0x77696E32, &sWidgetA028, 0xC8C8FAC8);
     func_8AC027D0(sUiRoot, 0x73616E6B, &sWidgetA058, 0xFFFF00FF);
     func_8AC027D0(sUiRoot, 0x6D617275, &sWidgetA088, 0xFFFF00FF);
-    func_8004E308(sNode9B34, func_8AE028F8, sNode9B34);
-    func_8005053C(UI_IMAGE(sNode9B34), (u8 *)&sDialAnimation);
-    func_80050578(UI_IMAGE(sNode9B34), &sDialCursor);
+    UiNode_SetCallback(sNode9B34, func_8AE028F8, sNode9B34);
+    UiImageNode_SetAnimationCursor(UI_IMAGE(sNode9B34), (u8 *)&sDialAnimation);
+    UiImageNode_PlayAnimation(UI_IMAGE(sNode9B34), &sDialCursor);
     func_8AE00380();
     D_8AE0A158 = 0x38;
     D_8AE084EC = 0;
@@ -1247,48 +1247,48 @@ void func_8AE029D0(void) {
     D_8AE084FE = 0x60;
     D_8AE08500 = 0x10E;
     D_8AE08502 = 0x1E;
-    func_8004C54C(0x19, func_8004B7A4(D_8AE0A15C));
-    func_8004C8A0(D_8AE099B8, 0x100, 0x2B, 4);
+    func_8004C54C(0x19, Species_GetName(D_8AE0A15C));
+    Text_FormatString(D_8AE099B8, 0x100, 0x2B, 4);
     sprintf(D_8AE09950, D_8AE099B8);
-    D_8AE09B40 = func_80049148(1, 0, D_8AE09950);
-    sText9AFC = func_8004C874(0x2B, 2);
-    sText9B00 = func_8004C874(0x2B, 3);
-    sText9B08 = func_8004C874(0x2B, 7);
-    D_8AE09B0C = func_80049148(1, 0, sText9B08);
-    sText9B44 = func_8004C874(0x2B, 5);
-    D_8AE09B48 = func_80049148(1, 0, sText9B44);
-    sText9AB8 = func_8004C874(0x2B, 9);
-    D_8AE09ABC = (char *)func_8004C874(0x2B, 0x11);
-    D_8AE09AC4 = (char *)func_8004C874(0x2B, 0x12);
-    D_8AE09ACC = (char *)func_8004C874(0x2B, 0x13);
-    sText9AD0 = func_8004C874(0x2B, 0x14);
-    sText9AE4 = func_8004C874(0x2B, 0xE);
-    sText9AE8 = func_8004C874(0x2B, 0xF);
-    sText9AEC = func_8004C874(0x2B, 0x10);
-    D_8AE09AF0 = (char *)func_8004C874(0x2B, 0xB);
-    D_8AE09AF4 = (char *)func_8004C874(0x2B, 0xC);
-    D_8AE09AF8 = (char *)func_8004C874(0x2B, 0xD);
-    func_800476A0(sFontGroups, 9);
-    func_800476FC(sFontGroups, 9);
+    D_8AE09B40 = Font_MeasureTextExtent(1, 0, D_8AE09950);
+    sText9AFC = Text_GetString(0x2B, 2);
+    sText9B00 = Text_GetString(0x2B, 3);
+    sText9B08 = Text_GetString(0x2B, 7);
+    D_8AE09B0C = Font_MeasureTextExtent(1, 0, sText9B08);
+    sText9B44 = Text_GetString(0x2B, 5);
+    D_8AE09B48 = Font_MeasureTextExtent(1, 0, sText9B44);
+    sText9AB8 = Text_GetString(0x2B, 9);
+    D_8AE09ABC = (char *)Text_GetString(0x2B, 0x11);
+    D_8AE09AC4 = (char *)Text_GetString(0x2B, 0x12);
+    D_8AE09ACC = (char *)Text_GetString(0x2B, 0x13);
+    sText9AD0 = Text_GetString(0x2B, 0x14);
+    sText9AE4 = Text_GetString(0x2B, 0xE);
+    sText9AE8 = Text_GetString(0x2B, 0xF);
+    sText9AEC = Text_GetString(0x2B, 0x10);
+    D_8AE09AF0 = (char *)Text_GetString(0x2B, 0xB);
+    D_8AE09AF4 = (char *)Text_GetString(0x2B, 0xC);
+    D_8AE09AF8 = (char *)Text_GetString(0x2B, 0xD);
+    Font_ClearItemGroups(sFontGroups, 9);
+    Font_SetItemGroups(sFontGroups, 9);
     if ((D_8AE09E68 == 1) || (D_8AE09E68 == 0) || (D_8AE09E68 == 6)) {
-        func_80047738(0, func_8004C990(0x135, 0), 0, 0);
-        func_80047738(1, func_8004C990(0x134, 0), 0, 0);
-        func_80047738(2, func_8004C990(0xE6, 1), 0, 0);
+        Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x135, 0), 0, 0);
+        Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x134, 0), 0, 0);
+        Font_SetItemGroupAsset(2, ResourceManager_GetTexture(0xE6, 1), 0, 0);
     } else {
-        func_80047738(0, 0, 0, 0);
-        func_80047738(1, 0, 0, 0);
-        func_80047738(2, 0, 0, 0);
+        Font_SetItemGroupAsset(0, 0, 0, 0);
+        Font_SetItemGroupAsset(1, 0, 0, 0);
+        Font_SetItemGroupAsset(2, 0, 0, 0);
     }
-    func_80047738(3, func_8004C990(0xE6, 0), 0, 0);
-    func_80047738(4, func_8004C990(0x2D, 5), 0, 0);
-    func_80047738(5, func_8004C990(0x2D, 1), 0, 0);
-    func_80047738(6, func_8004C990(0x2D, 2), 0, 0);
-    func_80047738(7, func_8004C990(0x2D, 3), 0, 0);
-    func_80047738(8, func_8004C990(0x2D, 4), 0, 0);
+    Font_SetItemGroupAsset(3, ResourceManager_GetTexture(0xE6, 0), 0, 0);
+    Font_SetItemGroupAsset(4, ResourceManager_GetTexture(0x2D, 5), 0, 0);
+    Font_SetItemGroupAsset(5, ResourceManager_GetTexture(0x2D, 1), 0, 0);
+    Font_SetItemGroupAsset(6, ResourceManager_GetTexture(0x2D, 2), 0, 0);
+    Font_SetItemGroupAsset(7, ResourceManager_GetTexture(0x2D, 3), 0, 0);
+    Font_SetItemGroupAsset(8, ResourceManager_GetTexture(0x2D, 4), 0, 0);
 }
 /* mkdraft:func_8AE029D0 end */
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 char *func_8AE03214(s16 arg0) {
     s32 value;
     if (arg0 < 2) {
@@ -1308,7 +1308,7 @@ char *func_8AE03214(s16 arg0) {
     } else {
         value = 0x1C;
     }
-    return func_8004C874(0x2B, value);
+    return Text_GetString(0x2B, value);
 }
 
 char *func_8AE032C8(s32 arg0, s32 arg1) { // PORT: returns the string pointer (was s32)
@@ -1319,10 +1319,10 @@ char *func_8AE032C8(s32 arg0, s32 arg1) { // PORT: returns the string pointer (w
     return result;
 }
 
-extern s32 func_80049148(s32, s32, const char *, ...);
-extern void func_800495BC(s32, s32, const char *, ...);
+extern s32 Font_MeasureTextExtent(s32, s32, const char *, ...);
+extern void Font_Printf(s32, s32, const char *, ...);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_8004C8A0(void *, s32, s32, s32);
+extern void Text_FormatString(void *, s32, s32, s32);
 extern char *func_8AE032C8(s32, s32);
 void Fragment46_DrawVariantDetails(s32 arg0, s32 arg1, u8 *arg2, s32 arg3) {
     s32 text_width;
@@ -1350,30 +1350,30 @@ void Fragment46_DrawVariantDetails(s32 arg0, s32 arg1, u8 *arg2, s32 arg3) {
             break;
         }
     } else upper = arg2[3];
-    if (D_8AE09E64 >= 4) func_800495BC(arg0, arg1, label);
-    text_width = func_80049148(0, 0, label);
+    if (D_8AE09E64 >= 4) Font_Printf(arg0, arg1, label);
+    text_width = Font_MeasureTextExtent(0, 0, label);
     width = text_width + 10;
     if (D_8AE09B5C < width) D_8AE09B5C = width;
     if (upper == arg2[2]) {
         func_8004C54C(51, func_8AE032C8(arg2[2], 0));
-        func_8004C8A0(value, 256, 43, 9);
+        Text_FormatString(value, 256, 43, 9);
     } else {
         func_8004C54C(52, func_8AE032C8(arg2[2], 0));
         func_8004C54C(53, func_8AE032C8(upper, 1));
-        func_8004C8A0(value, 256, 43, 10);
+        Text_FormatString(value, 256, 43, 10);
     }
-    if (D_8AE09E64 >= 4) func_800495BC(arg0 + D_8AE09B5C, arg1, value);
-    text_width = func_80049148(0, 0, value);
+    if (D_8AE09E64 >= 4) Font_Printf(arg0 + D_8AE09B5C, arg1, value);
+    text_width = Font_MeasureTextExtent(0, 0, value);
     width = text_width + 10;
     if (D_8AE09E60 < width) D_8AE09E60 = width;
-    if (D_8AE09E64 >= 4) func_800495BC(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[4]));
+    if (D_8AE09E64 >= 4) Font_Printf(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[4]));
 }
 
-extern void func_800495BC(s32, s32, const char *, ...);
+extern void Font_Printf(s32, s32, const char *, ...);
 extern char *func_8AE032C8(s32, s32);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_8004C8A0(void *, s32, s32, s32);
-extern s32 func_80049148(s32, s32, const char *, ...);
+extern void Text_FormatString(void *, s32, s32, s32);
+extern s32 Font_MeasureTextExtent(s32, s32, const char *, ...);
 void func_8AE035BC(s32 arg0, s32 arg1, u8 *arg2) {
     char sp120[0x100];
     char sp20[0x100];
@@ -1417,50 +1417,50 @@ void func_8AE035BC(s32 arg0, s32 arg1, u8 *arg2) {
         }
     }
     if (D_8AE09E64 >= 4) {
-        func_800495BC(arg0, arg1, sp20);
+        Font_Printf(arg0, arg1, sp20);
     }
-    temp = func_80049148(0, 0, sp20) + 0xA;
+    temp = Font_MeasureTextExtent(0, 0, sp20) + 0xA;
     if (D_8AE09B5C < temp) {
         D_8AE09B5C = temp;
     }
     if (arg2[2] == arg2[1]) {
         func_8004C54C(0x33, func_8AE032C8(arg2[1], 0));
-        func_8004C8A0(sp120, 0x100, 0x2B, 9);
+        Text_FormatString(sp120, 0x100, 0x2B, 9);
     } else {
         func_8004C54C(0x34, func_8AE032C8(arg2[1], 0));
         func_8004C54C(0x35, func_8AE032C8(arg2[2], 1));
-        func_8004C8A0(sp120, 0x100, 0x2B, 10);
+        Text_FormatString(sp120, 0x100, 0x2B, 10);
     }
     if (D_8AE09E64 >= 4) {
-        func_800495BC(arg0 + D_8AE09B5C, arg1, sp120);
+        Font_Printf(arg0 + D_8AE09B5C, arg1, sp120);
     }
-    temp = func_80049148(0, 0, sp120) + 0xA;
+    temp = Font_MeasureTextExtent(0, 0, sp120) + 0xA;
     if (D_8AE09E60 < temp) {
         D_8AE09E60 = temp;
     }
     if (D_8AE09E64 >= 4) {
-        func_800495BC(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[5]));
+        Font_Printf(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[5]));
     }
 }
 
 extern char *func_8AE032C8(s32, s32);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_8004C8A0(void *, s32, s32, s32);
-extern void func_800495BC(s32, s32, const char *, ...);
+extern void Text_FormatString(void *, s32, s32, s32);
+extern void Font_Printf(s32, s32, const char *, ...);
 void func_8AE038DC(s32 arg0, s32 arg1, void *arg2) {
     u8 sp28[0x100];
     _bzero(sp28, 0x100);
     func_8004C54C(0x33, func_8AE032C8(*(u8 *)((u8 *)arg2 + 2), 0));
-    func_8004C8A0(sp28, 0x100, 0x2B, 9);
+    Text_FormatString(sp28, 0x100, 0x2B, 9);
     if (D_8AE09E64 >= 4) {
-        func_800495BC(arg0, arg1, "%s %s", sText9AE4, sp28);
+        Font_Printf(arg0, arg1, "%s %s", sText9AE4, sp28);
     }
 }
 
-extern s32 func_80049148(s32, s32, const char *, ...);
-extern void func_800495BC(s32, s32, const char *, ...);
+extern s32 Font_MeasureTextExtent(s32, s32, const char *, ...);
+extern void Font_Printf(s32, s32, const char *, ...);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_8004C8A0(void *, s32, s32, s32);
+extern void Text_FormatString(void *, s32, s32, s32);
 extern char *func_8AE032C8(s32, s32);
 void Fragment46_DrawCategoryDetails(s32 arg0, s32 arg1, u8 *arg2) {
     s32 text_width;
@@ -1481,23 +1481,23 @@ void Fragment46_DrawCategoryDetails(s32 arg0, s32 arg1, u8 *arg2) {
             if ((s8)label[0] == 0) sprintf(label, D_8AE09ACC);
         }
     }
-    if (D_8AE09E64 >= 4) func_800495BC(arg0, arg1, label);
-    text_width = func_80049148(0, 0, label);
+    if (D_8AE09E64 >= 4) Font_Printf(arg0, arg1, label);
+    text_width = Font_MeasureTextExtent(0, 0, label);
     width = text_width + 10;
     if (D_8AE09B5C < width) D_8AE09B5C = width;
     func_8004C54C(51, func_8AE032C8(arg2[2], 0));
-    func_8004C8A0(value, 256, 43, 9);
-    if (D_8AE09E64 >= 4) func_800495BC(arg0 + D_8AE09B5C, arg1, value);
-    text_width = func_80049148(0, 0, value);
+    Text_FormatString(value, 256, 43, 9);
+    if (D_8AE09E64 >= 4) Font_Printf(arg0 + D_8AE09B5C, arg1, value);
+    text_width = Font_MeasureTextExtent(0, 0, value);
     width = text_width + 10;
     if (D_8AE09E60 < width) D_8AE09E60 = width;
-    if (D_8AE09E64 >= 4) func_800495BC(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[3]));
+    if (D_8AE09E64 >= 4) Font_Printf(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[3]));
 }
 
-extern void func_800495BC(s32, s32, const char *, ...);
-extern s32 func_80049148(s32, s32, const char *, ...);
+extern void Font_Printf(s32, s32, const char *, ...);
+extern s32 Font_MeasureTextExtent(s32, s32, const char *, ...);
 // PORT: func_8004C54C is declared in port_types.h
-extern void func_8004C8A0(void *, s32, s32, s32);
+extern void Text_FormatString(void *, s32, s32, s32);
 extern char *func_8AE032C8(s32, s32);
 void Fragment46_DrawRecordRange(s32 arg0, s32 arg1, u8 *arg2) {
     s32 text_width;
@@ -1506,23 +1506,23 @@ void Fragment46_DrawRecordRange(s32 arg0, s32 arg1, u8 *arg2) {
     char scratch[256];
     _bzero(text, 256);
     _bzero(scratch, 256);
-    if (D_8AE09E64 >= 4) func_800495BC(arg0, arg1, sText9AEC);
-    text_width = func_80049148(0, 0, sText9AEC);
+    if (D_8AE09E64 >= 4) Font_Printf(arg0, arg1, sText9AEC);
+    text_width = Font_MeasureTextExtent(0, 0, sText9AEC);
     width = text_width + 10;
     if (D_8AE09B5C < width) D_8AE09B5C = width;
     if (arg2[2] == arg2[1]) {
         func_8004C54C(51, func_8AE032C8(arg2[1], 0));
-        func_8004C8A0(text, 256, 43, 9);
+        Text_FormatString(text, 256, 43, 9);
     } else {
         func_8004C54C(52, func_8AE032C8(arg2[1], 0));
         func_8004C54C(53, func_8AE032C8(arg2[2], 1));
-        func_8004C8A0(text, 256, 43, 10);
+        Text_FormatString(text, 256, 43, 10);
     }
-    if (D_8AE09E64 >= 4) func_800495BC(arg0 + D_8AE09B5C, arg1, text);
-    text_width = func_80049148(0, 0, text);
+    if (D_8AE09E64 >= 4) Font_Printf(arg0 + D_8AE09B5C, arg1, text);
+    text_width = Font_MeasureTextExtent(0, 0, text);
     width = text_width + 10;
     if (D_8AE09E60 < width) D_8AE09E60 = width;
-    if (D_8AE09E64 >= 4) func_800495BC(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[3]));
+    if (D_8AE09E64 >= 4) Font_Printf(arg0 + D_8AE09B5C + D_8AE09E60, arg1, func_8AE03214(arg2[3]));
 }
 
 extern s16 D_8AE084F8;
@@ -1531,12 +1531,12 @@ extern s16 D_8AE084FA;
 // func_8AE03D94.s's .rodata, so replacing the GLOBAL_ASM block requires defining
 // it here to keep the fragment rodata layout (0x8AE0840C..0x8AE08413).
 const u8 D_8AE0840C[8] = "ERR!";
-extern void func_800498C4(void);
-extern void func_80049668(s32);
-extern void func_800496A4(s32, s32);
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_800499EC(void);
+extern void Font_ResetDrawState(void);
+extern void Font_SetLetterSpacing(s32);
+extern void Font_SetActive(s32, s32);
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_EndDraw(void);
 extern void *func_8AE01564(s16, s16);
 extern void func_8AE035BC(s32, s32, u8 *);
 extern void Fragment46_DrawVariantDetails(s32, s32, u8 *, s32);
@@ -1556,10 +1556,10 @@ void func_8AE03D94(void) {
     s8 *var_s0;
     u8 *var_v0;
 
-    func_800498C4();
-    func_80049668(0);
-    func_800496A4(1, 0);
-    func_800495F8((s32) (sWidget9E78.x + sWidget9EA8.x + 0x10) / 2, sWidget9E78.y + 5, 1, (const char *) D_8AE09950);
+    Font_ResetDrawState();
+    Font_SetLetterSpacing(0);
+    Font_SetActive(1, 0);
+    Font_PrintfAligned((s32) (sWidget9E78.x + sWidget9EA8.x + 0x10) / 2, sWidget9E78.y + 5, 1, (const char *) D_8AE09950);
     switch (D_8AE098B0) {
     default:
         var_s0 = (s8 *) &D_8AE0840C;
@@ -1572,31 +1572,31 @@ void func_8AE03D94(void) {
         var_s0 = (s8 *) sText9B00;
         break;
     }
-    D_8AE09B04 = func_80049148(1, 0, (const char *) var_s0);
-    func_800495F8((s32) (sWidget9ED8.x + sWidget9F08.x + 0x10) / 2, sWidget9ED8.y + 5, 1, (const char *) var_s0);
+    D_8AE09B04 = Font_MeasureTextExtent(1, 0, (const char *) var_s0);
+    Font_PrintfAligned((s32) (sWidget9ED8.x + sWidget9F08.x + 0x10) / 2, sWidget9ED8.y + 5, 1, (const char *) var_s0);
     if (D_8AE08504 > 0) {
-        func_800495BC(sWidget9F98.x + 0x1A, sWidget9F98.y + 4, (const char *) sText9B44);
+        Font_Printf(sWidget9F98.x + 0x1A, sWidget9F98.y + 4, (const char *) sText9B44);
         var_v1 = D_8AE098B0;
         switch (var_v1) {
         case 0:
-            sText9B4C = func_8004C874(0x2B, D_8AE084E0 + 0x4C);
+            sText9B4C = Text_GetString(0x2B, D_8AE084E0 + 0x4C);
             var_v1 = D_8AE098B0;
             break;
         case 1:
-            sText9B4C = func_8004C874(0x2B, D_8AE084E0 + 0x1C);
+            sText9B4C = Text_GetString(0x2B, D_8AE084E0 + 0x1C);
             var_v1 = D_8AE098B0;
             break;
         case 2:
-            sText9B4C = func_8004C874(0x2B, D_8AE084E0 + 0x79);
+            sText9B4C = Text_GetString(0x2B, D_8AE084E0 + 0x79);
             var_v1 = D_8AE098B0;
             break;
         }
         if (var_v1 == 2) {
-            func_800495F8(sWidget9F38.x + 0x30, sWidget9F38.y + 7, 0, (const char *) sText9B4C);
+            Font_PrintfAligned(sWidget9F38.x + 0x30, sWidget9F38.y + 7, 0, (const char *) sText9B4C);
         } else {
-            func_800495F8(sWidget9F38.x + 0x38, sWidget9F38.y + 7, 0, (const char *) sText9B4C);
+            Font_PrintfAligned(sWidget9F38.x + 0x38, sWidget9F38.y + 7, 0, (const char *) sText9B4C);
         }
-        D_8AE09B50 = func_80049148(1, 0, (const char *) sText9B4C);
+        D_8AE09B50 = Font_MeasureTextExtent(1, 0, (const char *) sText9B4C);
         if (D_8AE084F8 == 1) {
             sp40 = D_8AE084FC + 0xA;
             var_s0_2 = D_8AE084FE + 8;
@@ -1612,7 +1612,7 @@ void func_8AE03D94(void) {
             }
             if ((sSelectedRecord != NULL) && (func_8AE01564(D_8AE084E0, 1) != NULL)) {
                 if (D_8AE09E64 >= 4) {
-                    func_800495BC(D_8AE084FC + 8, D_8AE084FE + 8, (const char *) func_8004C874(0x2B, sSelectedRecord->tail));
+                    Font_Printf(D_8AE084FC + 8, D_8AE084FE + 8, (const char *) Text_GetString(0x2B, sSelectedRecord->tail));
                 }
                 var_s0_2 += 0xC;
             }
@@ -1718,9 +1718,9 @@ block_77: ;
             D_8AE084FE = 0xBA - D_8AE08502;
         }
     } else if (D_8AE09E6A == 1) {
-        func_800495F8(0xA0, 0x64, 1, (const char *) sText9B08);
+        Font_PrintfAligned(0xA0, 0x64, 1, (const char *) sText9B08);
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
 // The retail func_8AE03D94 symbol runs to 0x8AE04477: 8 bytes past its epilogue
@@ -1750,7 +1750,7 @@ void func_8AE04618(s16 arg0, s16 arg1, s16 w, s16 h) {
         gSPDisplayList(D_800D0510++, D_8AE071E8);
         gDPSetPrimColor(D_800D0510++, 0, 0, 0x32, 0x32, 0xB4, 0x8C);
         gDPSetEnvColor(D_800D0510++, 0, 0, 0x1E, 0xB4);
-        func_8004D1FC(sTexture9918);
+        Texture_LoadBlock(sTexture9918);
         right = (s32)x + w; // the (s32) cast keeps the x + w operand order
         bottom = y + h;
         {
@@ -1761,16 +1761,16 @@ void func_8AE04618(s16 arg0, s16 arg1, s16 w, s16 h) {
         }
         gSPDisplayList(D_800D0510++, D_8AE07228);
         gDPSetPrimColor(D_800D0510++, 0, 0, 0xFF, 0xFF, 0xFF, 0xFF);
-        func_8004D1FC(sTexture9900);
+        Texture_LoadBlock(sTexture9900);
         bottom = y + h;
         gSPTextureRectangle(D_800D0510++, x << 2, y << 2, (x + 8) << 2, (y + 8) << 2, 0, 0, 0, 0x400, 0x400);
         gSPTextureRectangle(D_800D0510++, (x + 8) << 2, y << 2, (right - 1) << 2, (y + 5) << 2, 0, 0xA0, 0, 0, 0x400);
         gSPTextureRectangle(D_800D0510++, x << 2, (y + 8) << 2, (x + 5) << 2, bottom << 2, 0, 0, 0xA0, 0x400, 0);
-        func_8004D1FC(sTexture9908);
+        Texture_LoadBlock(sTexture9908);
         gSPTextureRectangle(D_800D0510++, x << 2, bottom << 2, (x + 8) << 2, (bottom + 8) << 2, 0, 0, 0, 0x400, 0x400);
-        func_8004D1FC(sTexture9910);
+        Texture_LoadBlock(sTexture9910);
         gSPTextureRectangle(D_800D0510++, right << 2, y << 2, (right + 8) << 2, (y + 8) << 2, 0, 0, 0, 0x400, 0x400);
-        func_8004D1FC(sTexture9914);
+        Texture_LoadBlock(sTexture9914);
         gSPTextureRectangle(D_800D0510++, right << 2, bottom << 2, (right + 8) << 2, (bottom + 8) << 2, 0, 8, 8, 0x400, 0x400);
         right = right; bottom = bottom; // FAKE: moves uopt's 20-load block split between the two rects
         gSPTextureRectangle(D_800D0510++, (x + 8) << 2, (bottom + 4) << 2, right << 2, (bottom + 8) << 2, 0, 0x60, 0x80, 0, 0x400);
@@ -1780,7 +1780,7 @@ void func_8AE04618(s16 arg0, s16 arg1, s16 w, s16 h) {
 
 extern Gfx *D_800D0510;
 extern u8 D_8AE07228[];
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 
 void func_8AE04BFC(s32 arg0, s32 arg1, u16 arg2)
 {
@@ -1794,9 +1794,9 @@ void func_8AE04BFC(s32 arg0, s32 arg1, u16 arg2)
     }
     gSPDisplayList(D_800D0510++, D_8AE07228);
     gDPSetPrimColor(D_800D0510++, 0, 0, 255, 255, 0, 255);
-    func_8004D1FC(D_8AE09928);
+    Texture_LoadBlock(D_8AE09928);
     gSPTextureRectangle(D_800D0510++, arg0, arg1, arg0 + size, arg1 + size, 0, 0, 0, 0x400, 0x400);
-    func_8004D1FC(D_8AE09930);
+    Texture_LoadBlock(D_8AE09930);
     switch (arg2)
     {
         case 8:
@@ -1820,16 +1820,16 @@ void func_8AE04BFC(s32 arg0, s32 arg1, u16 arg2)
 }
 
 extern Gfx *D_800D0510;
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 void func_8AE04EB8(s32 arg0, s32 arg1) {
     gSPDisplayList(D_800D0510++, D_8AE07268);
     arg0 *= 4;
     arg1 *= 4;
-    func_8004D1FC(D_8AE0993C);
+    Texture_LoadBlock(D_8AE0993C);
     gSPTextureRectangle(D_800D0510++, arg0, arg1, arg0 + 0x30, arg1 + 0x30, 0, -0x10, -0x10, 0x800, 0x800);
 }
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void func_8AE04FA8(s16 *arg0, s16 arg1, s16 arg2) {
     Fragment46LookupEntry *entry;
     s16 *cursor;
@@ -1850,12 +1850,12 @@ void func_8AE04FA8(s16 *arg0, s16 arg1, s16 arg2) {
             position = (s16 *)((u8 *)arg0 + index * 4);
             x = position[0];
             y = position[1];
-            func_8004D19C(x + arg1, y + arg2, sTexture9940, 0, 0);
+            Texture_Draw(x + arg1, y + arg2, sTexture9940, 0, 0);
         }
     }
 }
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 void func_8AE050AC(s16 *arg0, s16 arg1, s16 arg2) {
     s16 *record;
     s16 x;
@@ -1864,7 +1864,7 @@ void func_8AE050AC(s16 *arg0, s16 arg1, s16 arg2) {
     record = (s16 *)((u8 *)arg0 + D_8AE084E0 * 4 - 4);
     x = record[0];
     y = record[1];
-    func_8004D19C(x + arg1 - 4, y + arg2 - 4, sTexture9944, 0, 0);
+    Texture_Draw(x + arg1 - 4, y + arg2 - 4, sTexture9944, 0, 0);
 }
 
 // PORT: D_80094E38 is declared in a header
@@ -1872,20 +1872,20 @@ extern s16 D_8AE076A0[], D_8AE07758[], D_8AE0781C[];
 extern s16 D_8AE084F8, D_8AE084FA;
 extern void BgStage_DrawFrame(void);
 extern void GfxImage_FillCurrent(void *, u16);
-extern void func_8006D2C0(void);
+extern void FrameCounter_Update(void);
 extern void GeoRender_AdvanceFrameCounter(void);
 extern void Geo_RenderRootNode(u8 *);
-extern void func_800503A4(UiNode *);
+extern void UiTree_Draw(UiNode *);
 extern void func_8AE04618(s16, s16, s16, s16);
 extern void func_8AE04BFC(s32, s32, u16);
-extern s32 func_80008648(void);
-// PORT: func_8004D19C is declared in port_types.h
+extern s32 BgStage_AdvanceFrame(void);
+// PORT: Texture_Draw is declared in port_types.h
 extern Gfx * D_800D0510;
 void Fragment46_DrawSelectionFrame(void) {
 
     BgStage_DrawFrame();
     GfxImage_FillCurrent(&D_800D0510, 0x29);
-    func_8006D2C0();
+    FrameCounter_Update();
     GeoRender_AdvanceFrameCounter();
     switch (D_8AE098B0) {
     case 0:
@@ -1904,21 +1904,21 @@ void Fragment46_DrawSelectionFrame(void) {
         gDPSetEnvColor(D_800D0510++, 255, 255, 255, 200);
         switch (D_8AE098B0) {
         case 0:
-            func_8004D19C(0x46, 0x2D, sTexture98D8, 0, 0);
+            Texture_Draw(0x46, 0x2D, sTexture98D8, 0, 0);
             if (((s32) D_8AE08506 % 30) < 0x10) {
                 func_8AE04FA8(D_8AE076A0, 0x46, 0x2D);
             }
             func_8AE050AC(D_8AE076A0, 0x46, 0x2D);
             break;
         case 1:
-            func_8004D19C(0x46, 0x2D, sTexture98E0, 0, 0);
+            Texture_Draw(0x46, 0x2D, sTexture98E0, 0, 0);
             if (((s32) D_8AE08506 % 30) < 0x10) {
                 func_8AE04FA8(D_8AE07758, 0x46, 0x2D);
             }
             func_8AE050AC(D_8AE07758, 0x46, 0x2D);
             break;
         case 2:
-            func_8004D19C(0x46, 0x2D, sTexture98E8, 0, 0);
+            Texture_Draw(0x46, 0x2D, sTexture98E8, 0, 0);
             if (((s32) D_8AE08506 % 30) < 0x10) {
                 func_8AE04FA8(D_8AE0781C, 0x46, 0x2D);
             }
@@ -1927,7 +1927,7 @@ void Fragment46_DrawSelectionFrame(void) {
         }
     }
     func_8AE04478();
-    func_800503A4(sUiRoot);
+    UiTree_Draw(sUiRoot);
     if ((D_8AE08504 <= 0) && (D_8AE09E6A == 1)) {
         func_8AE04618((s16) (0x91 - ((s16) D_8AE09B0C / 2)), 0x5D, (s16) (D_8AE09B0C + 0x14), 0x14);
     }
@@ -1957,7 +1957,7 @@ void Fragment46_DrawSelectionFrame(void) {
     if ((D_8AE084F8 == 1) && (D_8AE09E64 < 4)) {
         D_8AE09E64 += 1;
     }
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 Fragment46LookupEntry *func_8AE0559C(s16 arg0) {
@@ -2160,7 +2160,7 @@ Fragment46LookupEntry *func_8AE05BF0(void) {
     return temp_v0;
 }
 
-extern void func_80064D28(void);
+extern void Game_ReadInputs(void);
 extern void Fragment46_PlaySound(s32 sound);
 extern void Fragment46_InitializeSelection(void);
 void Fragment46_HandleSelectionInput(void) {
@@ -2230,7 +2230,7 @@ void Fragment46_HandleSelectionInput(void) {
                     D_8AE084EC = 0;
                     func_8AE05910(4);
                     func_8AE00230(0);
-                    func_80064D28();
+                    Game_ReadInputs();
                     Fragment46_PlaySound(0x4E);
                     var_v0 = D_80087200->buttonsPressed;
                 }
@@ -2293,8 +2293,8 @@ s32 func_8AE0605C(s32 arg0) {
 }
 
 extern void StageFade_StartFromOpaque(s32);
-extern void func_800086A4(s32);
-extern void func_80064D28();
+extern void StageLoader_RunFrames(s32);
+extern void Game_ReadInputs();
 extern void func_8AE00380();
 extern void Fragment46_DrawSelectionFrame();
 extern void Fragment46_HandleSelectionInput();
@@ -2305,10 +2305,10 @@ void func_8AE06118(void) {
     s32 var_s0;
 
     var_s0 = 0;
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         if (var_s0 == 1) {
             Fragment46_HandleSelectionInput();
         }
@@ -2319,11 +2319,11 @@ void func_8AE06118(void) {
     } while (temp_v0 != 3);
 }
 
-// PORT: func_80004B4C is declared in port_types.h
+// PORT: BinArchive_GetFile is declared in port_types.h
 // PORT: the archive's records hold 32-bit offsets from its base (the N64 rebased them in place into 32-bit pointers); a host
 // pointer does not fit, so the records are copied into an array of host Fragment46Record with the pointers expanded.
 Fragment46Record *func_8AE06198(void *arg0, s32 arg1, u16 arg2) {
-    u8 *base = func_80004B4C(arg0, arg1);
+    u8 *base = BinArchive_GetFile(arg0, arg1);
     u8 *src = base + (s32)PORT_BE32(*(u32 *)(base + arg2 * 4)); // PORT: the archive data is big-endian
     Fragment46Record *result;
     s32 count = 0;
@@ -2395,7 +2395,7 @@ s32 func_8AE0626C(s32 arg0, s32 arg1) {
     case 6:
     case 7:
         D_8AE07924 = 0;
-        if (func_8005ED78(func_80064C88()) >= 100) {
+        if (GbSave_CountOwnedSpecies(GbSave_GetActivePort()) >= 100) {
             D_8AE07924 = 1;
         }
         break;
@@ -2411,51 +2411,51 @@ s32 func_8AE0626C(s32 arg0, s32 arg1) {
     main_pool_push_state(0x424D4150);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     sp24 = StageContext_Allocate(0, 1, 2, 1, 2, 1);
-    func_8004C09C(0x10B);
-    func_8004C8C0(0x1B);
-    func_8004C8C0(0x2E);
-    func_8004C8C0(0x2A);
-    func_8004C8C0(0x38);
-    func_8004C8C0(0x2B);
-    func_8004C8C0(0x2C);
-    func_8004C8C0(0x2D);
-    sTexture98D8 = func_8004C990(0x2E, 0);
-    sTexture98E0 = func_8004C990(0x2E, 1);
-    sTexture98E8 = func_8004C990(0x2E, 2);
-    sTexture98EC = func_8004C990(0x2A, 0x13);
-    sTexture98F0 = func_8004C990(0x2A, 0x14);
-    sTexture9900 = func_8004C990(0x2A, 0x10);
-    sTexture9908 = func_8004C990(0x2A, 0xF);
-    sTexture9910 = func_8004C990(0x2A, 0x12);
-    sTexture9914 = func_8004C990(0x2A, 0x11);
-    sTexture9920 = func_8004C990(0x2A, 0xA);
-    D_8AE09928 = func_8004C990(0x2A, 1);
-    D_8AE09930 = func_8004C990(0x2A, 0);
-    sTexture9938 = func_8004C990(0x2A, 0xE);
-    sTexture9940 = func_8004C990(0x2A, 0xC);
-    sTexture9944 = func_8004C990(0x2B, 0);
-    sTexture9918 = func_8004C990(0x2C, 0);
+    ResourceManager_Init(0x10B);
+    ResourceManager_LoadTextureFile(0x1B);
+    ResourceManager_LoadTextureFile(0x2E);
+    ResourceManager_LoadTextureFile(0x2A);
+    ResourceManager_LoadTextureFile(0x38);
+    ResourceManager_LoadTextureFile(0x2B);
+    ResourceManager_LoadTextureFile(0x2C);
+    ResourceManager_LoadTextureFile(0x2D);
+    sTexture98D8 = ResourceManager_GetTexture(0x2E, 0);
+    sTexture98E0 = ResourceManager_GetTexture(0x2E, 1);
+    sTexture98E8 = ResourceManager_GetTexture(0x2E, 2);
+    sTexture98EC = ResourceManager_GetTexture(0x2A, 0x13);
+    sTexture98F0 = ResourceManager_GetTexture(0x2A, 0x14);
+    sTexture9900 = ResourceManager_GetTexture(0x2A, 0x10);
+    sTexture9908 = ResourceManager_GetTexture(0x2A, 0xF);
+    sTexture9910 = ResourceManager_GetTexture(0x2A, 0x12);
+    sTexture9914 = ResourceManager_GetTexture(0x2A, 0x11);
+    sTexture9920 = ResourceManager_GetTexture(0x2A, 0xA);
+    D_8AE09928 = ResourceManager_GetTexture(0x2A, 1);
+    D_8AE09930 = ResourceManager_GetTexture(0x2A, 0);
+    sTexture9938 = ResourceManager_GetTexture(0x2A, 0xE);
+    sTexture9940 = ResourceManager_GetTexture(0x2A, 0xC);
+    sTexture9944 = ResourceManager_GetTexture(0x2B, 0);
+    sTexture9918 = ResourceManager_GetTexture(0x2C, 0);
     switch (D_8AE09E68) {
     case 2:
-        D_8AE0993C = func_8004C990(0x38, 5);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 5);
         break;
     case 3:
-        D_8AE0993C = func_8004C990(0x38, 4);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 4);
         break;
     case 4:
-        D_8AE0993C = func_8004C990(0x38, 1);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 1);
         break;
     case 5:
-        D_8AE0993C = func_8004C990(0x38, 7);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 7);
         break;
     case 6:
-        D_8AE0993C = func_8004C990(0x38, 2);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 2);
         break;
     case 0:
-        D_8AE0993C = func_8004C990(0x38, 6);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 6);
         break;
     case 1:
-        D_8AE0993C = func_8004C990(0x38, 3);
+        D_8AE0993C = ResourceManager_GetTexture(0x38, 3);
         break;
     }
     func_8004C4B0(0x2B);
@@ -2478,13 +2478,13 @@ s32 func_8AE0626C(s32 arg0, s32 arg1) {
             break;
         }
     }
-    func_80047588(1, 0);
+    Font_Init(1, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     Fragment_Load(((((u32)D_81000000 & 0x0FF00000) >> 20) - 0x10), fragment26_ROM_START, fragment27_ROM_START);
     func_8AE029D0();
-    func_80008514(sp24);
+    StageContext_Activate(sp24);
     func_8AE06118();
-    func_80008574();
+    StageContext_Deactivate();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();

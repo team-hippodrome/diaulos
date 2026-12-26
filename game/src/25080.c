@@ -4,7 +4,7 @@
 
 extern u16 D_80091B10;
 
-void func_80024480(s32 channel, s32 kind) {
+void Audio_PlayCry(s32 channel, s32 kind) {
     u8 volume;
     s32 flag;
     u8 sv;
@@ -65,7 +65,7 @@ void func_80024480(s32 channel, s32 kind) {
             delay = D_8009065E[channel][0];
         }
         sv = 104;
-        func_80023A3C(1, 0, 0);
+        Audio_PlayBattleSfx(1, 0, 0);
         break;
     case 4:
         if (flag) {
@@ -76,7 +76,7 @@ void func_80024480(s32 channel, s32 kind) {
         }
         sv = 127;
         if (D_80090BA4 == 0) {
-            func_80023A3C(2, 0, 0);
+            Audio_PlayBattleSfx(2, 0, 0);
         }
         break;
     case 5:
@@ -113,7 +113,7 @@ void func_80024480(s32 channel, s32 kind) {
             sv = 112;
             delay = D_8009065F[channel][0];
         }
-        func_80023A3C(2, 0, 0);
+        Audio_PlayBattleSfx(2, 0, 0);
         break;
     case 10:
         sv = 127;
@@ -174,8 +174,8 @@ void func_80024480(s32 channel, s32 kind) {
     Audio_QueueDeferredSound(--channel, delay, sv);
 }
 
-s32 func_80024864(void) {
-    if (func_80019230(4, 0, 0) != 0) {
+s32 Audio_IsCryPlaying(void) {
+    if (AudioThread_GetSamplePosUntilEnd(4, 0, 0) != 0) {
         return 1;
     }
     return 0;

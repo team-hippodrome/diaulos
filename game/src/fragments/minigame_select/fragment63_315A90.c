@@ -16,10 +16,10 @@ extern void func_87F0D1A8(void *, void *, s32, s32, s32);
 extern void GeoRender_ApplyMaterialState(void);
 extern Gfx *func_87F08E3C(void *arg0, s32 arg1); // PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
 extern void func_87F0AFD0(void *, void *, void *, void *);
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in game/src/3FBE0.c
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in game/src/3FBE0.c
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script); // PORT: as defined in game/src/40600.c
 extern void func_87F0B1A4(u8 *, f32 *, f32, f32, f32, s32, s32);
-s32 func_80001FF0(void);
+s32 Display_GetRefreshRate(void);
 
 #define ICON(slot) ((MinigameRuleIcon *)(slot)->model.unk_000.unk_14) // (N64 slot 0x38)
 
@@ -57,7 +57,7 @@ void func_87E121AC(s32 arg0, s32 arg1) {
             gDPSetEnvColor(D_800D0510++, var_v0->unk_03C.r, var_v0->unk_03C.g, var_v0->unk_03C.b, var_v0->unk_03C.a);
             break;
         }
-        gSPSegment(D_800D0510++, 15, func_8004CA60(var_a3->texture));
+        gSPSegment(D_800D0510++, 15, Texture_GetData(var_a3->texture));
         gSPDisplayList(D_800D0510++, var_a3->displayList);
         GeoRender_ApplyMaterialState();
     }
@@ -75,16 +75,16 @@ void func_87E123B8(MinigameRuleIcons *arg0) {
             child->kind = i;
             switch (i) {
             case 0:
-                child->texture = func_8004C990(0x167, 0);
+                child->texture = ResourceManager_GetTexture(0x167, 0);
                 break;
             case 1:
-                child->texture = func_8004C990(0x1BB, 0);
+                child->texture = ResourceManager_GetTexture(0x1BB, 0);
                 break;
             case 2:
-                child->texture = func_8004C990(0x1BB, 1);
+                child->texture = ResourceManager_GetTexture(0x1BB, 1);
                 break;
             case 3:
-                child->texture = func_8004C990(0x1BB, 2);
+                child->texture = ResourceManager_GetTexture(0x1BB, 2);
                 break;
             case 4:
             case 5:
@@ -93,12 +93,12 @@ void func_87E123B8(MinigameRuleIcons *arg0) {
                 node->model.unk_030.x = 0.9f;
                 node->model.unk_030.y = 0.9f;
                 node->model.unk_030.z = 0.9f;
-                child->texture = func_8004C990(0x175, 0);
+                child->texture = ResourceManager_GetTexture(0x175, 0);
                 break;
             }
             child->displayList = func_87F08E3C(child->texture, 0x0F000000);
-            func_8003F1DC(&node->model);
-            func_8003F114(&node->model, 0, -1, arg0->geo);
+            ModelRenderer_ClearDisplayObject(&node->model);
+            Model_InitDisplayObject(&node->model, 0, -1, arg0->geo);
             node->model.unk_024.x = D_87E1AB64[i][0];
             node->model.unk_024.y = D_87E1AB64[i][1];
             node->model.unk_024.z = D_87E1AB64[i][2];
@@ -129,9 +129,9 @@ void func_87E12568(MinigameRuleIcons *arg0) {
 
 void func_87E12674(MinigameRuleIcons *arg0, u8 *session) {
     arg0->session = session;
-    func_8004C8C0(0x167);
-    func_8004C8C0(0x1BB);
-    func_8004C8C0(0x175);
+    ResourceManager_LoadTextureFile(0x167);
+    ResourceManager_LoadTextureFile(0x1BB);
+    ResourceManager_LoadTextureFile(0x175);
     func_87E12568(arg0);
 }
 
@@ -150,7 +150,7 @@ void func_87E126D4(MinigameRuleIcons *arg0, f32 (*positions)[3], s32 kind, s32 d
         if (icon->kind == kind) {
             func_87F0B1A4(icon->motion, &slot->model.unk_024.x, positions[i][0], positions[i][1], positions[i][2], duration, flags);
             if (icon->kind == 0) {
-                icon->texture = func_8004C990(359, *(s32 *)(arg0->session + 0x2188) - 5);
+                icon->texture = ResourceManager_GetTexture(359, *(s32 *)(arg0->session + 0x2188) - 5);
             }
         }
     }
@@ -176,10 +176,10 @@ void func_87E127FC(MinigameRuleIcons *arg0) {
 }
 
 static s32 func_87E12830_Duration(void) {
-    if (((f32) func_80001FF0() * 0.33333334f) >= 0.0f) {
-        return (s32) (((f32) func_80001FF0() * 0.33333334f) + 0.5f);
+    if (((f32) Display_GetRefreshRate() * 0.33333334f) >= 0.0f) {
+        return (s32) (((f32) Display_GetRefreshRate() * 0.33333334f) + 0.5f);
     }
-    return (s32) (((f32) func_80001FF0() * 0.33333334f) - 0.5f);
+    return (s32) (((f32) Display_GetRefreshRate() * 0.33333334f) - 0.5f);
 }
 
 void func_87E12830(MinigameRuleIcons *arg0) {

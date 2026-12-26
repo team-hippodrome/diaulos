@@ -222,7 +222,7 @@ struct S1_unk_D_86002F58_004_000_040 {
 };
 struct S1_unk_D_86002F58_004_000_054 {
     /* 0x00 */ s16 unk_00;
-    /* 0x02 */ u16 unk_02; // bit 0: the event track is held (fragment79's func_84111E50 / func_84111E80 skip it)
+    /* 0x02 */ u16 unk_02; // bit 0: the event track is held (fragment79's BattleAnim_SetActorEventTrack / BattleAnim_SetActorEventFrame skip it)
     /* 0x04 */ S1_unk_D_86002F58_004_000_054_004* unk_04;
     /* 0x08 */ s16 unk_08;
     /* 0x0A */ u16 unk_0A;
@@ -269,13 +269,13 @@ struct S1_unk_D_86002F58_004_000_054_004 {
     /* 0x10 */ void* unk_10;
 };
 
-// PORT: a battle effect particle (fragment79: 300 in D_8418C950, func_84100260; fragment26 draws them, as
+// PORT: a battle effect particle (fragment79: 300 in sParticlePool, Particle_Alloc; fragment26 draws them, as
 // DispatchObject26). Typed so its pointers are host-sized; the N64 offsets are given (see fragment79.h's effect types).
 typedef struct BattleParticle {
     /* 0x00 */ struct BattleParticle *next;
     /* 0x04 */ struct BattleParticle *prev;
     /* 0x08 */ struct ActivePokemon *owner;
-    /* 0x0C */ S1_unk_D_86002F58_004_000 *model; // a D_8418D2A0 shape (func_84104D28); its unk_000.unk_14 links back
+    /* 0x0C */ S1_unk_D_86002F58_004_000 *model; // a sEffectDisplayPool shape (BattleAnim_CreateParticleModel); its unk_000.unk_14 links back
     /* 0x10 */ void *descriptor; // the spawn entry's source
     /* 0x14 */ u32 flags;
     /* 0x18 */ f32 scale; // size x the owner's scale

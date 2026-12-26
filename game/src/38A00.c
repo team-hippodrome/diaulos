@@ -15,7 +15,7 @@ void GeoNode_Init(S1_GraphNode* arg0, u8 arg1) {
     }
 }
 
-void func_80037E3C(S1_GraphNode* arg0, S1_func_D_86002F34_000_010 arg1, void* arg2) {
+void GeoNode_SetCallback(S1_GraphNode* arg0, S1_func_D_86002F34_000_010 arg1, void* arg2) {
     if (arg1 != NULL) {
         arg1 = (S1_func_D_86002F34_000_010)Port_ResolveCode((uintptr_t)arg1); // PORT: the N64 address of a function
     }
@@ -51,7 +51,7 @@ S1_unk_D_86002F34_00C *GeoNode_CreateCamera(S1_MainPoolState *pool, S1_unk_D_860
     if (node != NULL) {
         GeoCamera_SetViewport(node, x, y, width, height);
         GeoCamera_SetPerspective(node, 30.0f, 100.0f, 12800.0f);
-        func_80038E14(node, 0.0f, 512.0f, 4096.0f, 0.0f, 0.0f, 0.0f, 0);
+        GeoCamera_SetEyeAtUp(node, 0.0f, 512.0f, 4096.0f, 0.0f, 0.0f, 0.0f, 0);
         GeoCamera_SetBackground(node, 2, 0, 0, 0, 0);
         GeoNode_Init((void *)node, 2);
     }
@@ -86,7 +86,7 @@ S1_unk_D_86002F34_alt1* GeoNode_CreateType4(S1_MemoryBlock* arg0, S1_unk_D_86002
 }
 
 // PORT: typed node pointers (was s32), and the host size of a graph node (was 0x18)
-void *func_800380B8(S1_MainPoolState *arg0, S1_GraphNode *arg1, s16 arg2) {
+void *GeoNode_CreateOrtho(S1_MainPoolState *arg0, S1_GraphNode *arg1, s16 arg2) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_GraphNode), 4);
     }
@@ -98,7 +98,7 @@ void *func_800380B8(S1_MainPoolState *arg0, S1_GraphNode *arg1, s16 arg2) {
 }
 
 // PORT: typed node pointers (was s32), and the host size of a graph node (was 0x18)
-void *func_8003811C(S1_MainPoolState *arg0, S1_GraphNode *arg1, s16 arg2) {
+void *GeoNode_CreatePerspective(S1_MainPoolState *arg0, S1_GraphNode *arg1, s16 arg2) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_GraphNode), 4);
     }
@@ -125,7 +125,7 @@ S1_unk_D_86002F34_alt16* GeoNode_CreateBackground(S1_MainPoolState* arg0, S1_unk
 }
 
 // PORT: typed pointers (was s32), and the host size of a graph node (was 0x18)
-void *func_8003820C(S1_MainPoolState *arg0, S1_GraphNode *arg1) {
+void *GeoNode_CreateClearDepth(S1_MainPoolState *arg0, S1_GraphNode *arg1) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_GraphNode), 4);
     }
@@ -173,7 +173,7 @@ void *GeoNode_CreateLight(S1_MainPoolState *pool, void *storage, s16 pitch, s16 
     return light;
 }
 
-void func_80038390(SceneDirectionalLight *arg0, S1_Vec3s *arg1, u8 arg2, u8 arg3, u8 arg4) {
+void GeoLight_SetPointLight(SceneDirectionalLight *arg0, S1_Vec3s *arg1, u8 arg2, u8 arg3, u8 arg4) {
     if (arg0 != NULL) {
         arg0->direction = *arg1;
         arg0->red = arg2;
@@ -183,7 +183,7 @@ void func_80038390(SceneDirectionalLight *arg0, S1_Vec3s *arg1, u8 arg2, u8 arg3
     }
 }
 
-void func_800383DC(SceneDirectionalLight *arg0, s16 arg1, s16 arg2) {
+void GeoLight_SetDirection(SceneDirectionalLight *arg0, s16 arg1, s16 arg2) {
     if (arg0 != NULL) {
         arg0->pitch = arg1;
         arg0->yaw = arg2;
@@ -207,7 +207,7 @@ S1_unk_D_86002F34_alt19* GeoNode_CreateAmbientLight(S1_MainPoolState* arg0, S1_u
 }
 
 // PORT: typed pointers (was s32), and the host size of a graph node (was 0x18)
-void *func_80038474(S1_MainPoolState *arg0, S1_GraphNode *arg1) {
+void *GeoNode_CreateUpdateLights(S1_MainPoolState *arg0, S1_GraphNode *arg1) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_GraphNode), 4);
     }
@@ -219,7 +219,7 @@ void *func_80038474(S1_MainPoolState *arg0, S1_GraphNode *arg1) {
 
 // PORT: a typed node (GeoShadowContextNode, port_types.h) for the N64's 0x30 bytes at raw offsets; the three tables
 // are host pointers (were s32)
-S1_GraphNode *func_800384C0(S1_MainPoolState *arg0, GeoShadowContextNode *arg1, s32 arg2, void *arg3, s32 arg4, void *arg5, s32 arg6, void *arg7, u16 arg8) {
+S1_GraphNode *GeoNode_CreateModelContext(S1_MainPoolState *arg0, GeoShadowContextNode *arg1, s32 arg2, void *arg3, s32 arg4, void *arg5, s32 arg6, void *arg7, u16 arg8) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(GeoShadowContextNode), 4);
     }
@@ -296,7 +296,7 @@ S1_unk_D_86002F34_alt5* GeoNode_CreateTranslateRotate(S1_MainPoolState* arg0, S1
     return arg1;
 }
 
-S1_unk_D_86002F34_alt22* GeoNode_CreateTranslate(S1_MainPoolState* arg0, S1_unk_D_86002F34_alt22* arg1, S1_Vec3f* arg2) {
+S1_unk_D_86002F34_alt22* GeoNode_CreateScale(S1_MainPoolState* arg0, S1_unk_D_86002F34_alt22* arg1, S1_Vec3f* arg2) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_unk_D_86002F34_alt22), 4);
     }
@@ -374,7 +374,7 @@ S1_unk_D_86002F58_004_000 *GeoNode_CreateModelPart(S1_MainPoolState *pool, void 
 }
 
 // PORT: typed pointers (were s32)
-void *func_8003899C(S1_MainPoolState *arg0, S1_unk_D_86002F34_alt8 *arg1, s32 arg2, Gfx *arg3, void *arg4) {
+void *GeoNode_CreateDisplayListMatrix(S1_MainPoolState *arg0, S1_unk_D_86002F34_alt8 *arg1, s32 arg2, Gfx *arg3, void *arg4) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_unk_D_86002F34_alt8), 4);
     }
@@ -395,10 +395,10 @@ void *func_8003899C(S1_MainPoolState *arg0, S1_unk_D_86002F34_alt8 *arg1, s32 ar
 void *GeoNode_CreateDisplayListMatrixFromTransform(S1_MainPoolState *arg0, void *arg1, s32 arg2, Gfx *arg3, S1_Vec3f *arg4, S1_Vec3s *arg5) {
     f32 temp[4][4];
     MtxF_SetRotationTranslationF(temp, (Vec3f *)arg4, (Vec3s *)arg5);
-    return func_8003899C(arg0, arg1, arg2, arg3, temp); // PORT: return the node (fell off the end)
+    return GeoNode_CreateDisplayListMatrix(arg0, arg1, arg2, arg3, temp); // PORT: return the node (fell off the end)
 }
 
-S1_unk_D_86002F34_alt9* GeoNode_CreateScale(S1_MainPoolState* arg0, S1_unk_D_86002F34_alt9* arg1, s32 arg2, Gfx* arg3, S1_Vec3f* arg4,
+S1_unk_D_86002F34_alt9* GeoNode_CreateBillboard(S1_MainPoolState* arg0, S1_unk_D_86002F34_alt9* arg1, s32 arg2, Gfx* arg3, S1_Vec3f* arg4,
                                    f32 arg5) {
     if (arg0 != NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(S1_unk_D_86002F34_alt9), 4);
@@ -506,7 +506,7 @@ void GeoCamera_SetPerspective(S1_unk_D_86002F34_00C* arg0, f32 arg1, f32 arg2, f
     arg0->unk_24.scale = 1.0f;
 }
 
-void func_80038E14(S1_unk_D_86002F34_00C *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7) {
+void GeoCamera_SetEyeAtUp(S1_unk_D_86002F34_00C *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7) {
     f32 inv = (f32)(-1.0 / sqrtf((arg4 - arg1) * (arg4 - arg1) + (arg6 - arg3) * (arg6 - arg3)));
     f32 sx = (arg4 - arg1) * inv;
     f32 sz = (arg6 - arg3) * inv;
@@ -537,7 +537,7 @@ void GeoCamera_SetBackground(S1_unk_D_86002F34_00C* arg0, s16 arg1, s16 arg2, u8
     }
 }
 
-void func_80038F8C(S1_GraphNode *arg0, S1_GraphNode *arg1) {
+void GraphNode_AppendChild(S1_GraphNode *arg0, S1_GraphNode *arg1) {
     S1_GraphNode *temp_v0;
     S1_GraphNode *temp_v1;
 
@@ -569,7 +569,7 @@ void GraphNode_RemoveChild(S1_GraphNode *root, S1_GraphNode *node) {
     }
 }
 
-S1_GraphNode *func_80039018(S1_GraphNode *arg0, s32 arg1) {
+S1_GraphNode *GraphNode_GetChildAtIndex(S1_GraphNode *arg0, s32 arg1) {
     S1_GraphNode *var_v1 = arg0->unk_0C;
     s32 var_v0;
 

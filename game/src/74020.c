@@ -9,16 +9,16 @@ extern void _bzero(void *dst, s32 size);
 // is another order of 250 ids that no code reads. Each language's build has its own tables.
 
 // The species at name rank arg0
-u8 func_80073420(u8 arg0) { extern u8 D_8009F87F[]; if (arg0 > 0 && arg0 < 0xFE) return D_8009F87F[arg0]; return 0; }
+u8 Species_GetByNameRank(u8 arg0) { extern u8 D_8009F87F[]; if (arg0 > 0 && arg0 < 0xFE) return D_8009F87F[arg0]; return 0; }
 
 // The name rank of species arg0
-u8 func_80073450(u8 arg0) { extern u8 D_8009F97F[]; if (arg0 > 0 && arg0 < 0xFE) return D_8009F97F[arg0]; return 0; }
+u8 Species_GetNameRank(u8 arg0) { extern u8 D_8009F97F[]; if (arg0 > 0 && arg0 < 0xFE) return D_8009F97F[arg0]; return 0; }
 
 // The species at name rank arg0 in the order without the Egg (the rules panel's and rule editor's species grids).
 // PORT: the Egg's rank is read from the table: the US build has it as the constant 0x32 (the Egg's US rank; each
 // language's build has its own Egg's rank there), so the order stays right when the tables are another language's.
 extern u8 D_8009F87F[]; extern u8 D_8009F880[];
-u8 func_80073480(u8 arg0) {
+u8 NameOrder_SpeciesAtRankWithoutEgg(u8 arg0) {
     s32 index = arg0;
     s32 egg = D_8009F97F[0xFD];
     if (arg0 > 0) {
@@ -41,17 +41,17 @@ u8 func_800734CC(u8 arg0) {
     return result;
 }
 
-u8 func_80073510(u8 arg0) { extern u8 D_8009FA7F[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009FA7F[arg0]; return 0; }
+u8 Move_GetByNameRank(u8 arg0) { extern u8 D_8009FA7F[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009FA7F[arg0]; return 0; }
 
-u8 func_80073540(u8 arg0) { extern u8 D_8009FB7B[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009FB7B[arg0]; return 0; }
+u8 Move_GetNameRank(u8 arg0) { extern u8 D_8009FB7B[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009FB7B[arg0]; return 0; }
 
-u8 func_80073570(u8 arg0) { extern u8 D_8009FC77[]; if (arg0 > 0 && arg0 < 0xFB) return D_8009FC77[arg0]; return 0; }
+u8 Item_GetByNameRank(u8 arg0) { extern u8 D_8009FC77[]; if (arg0 > 0 && arg0 < 0xFB) return D_8009FC77[arg0]; return 0; }
 
-u8 func_800735A0(u8 arg0) { extern u8 D_8009FD73[]; if (arg0 > 0 && arg0 < 0xFB) return D_8009FD73[arg0]; return 0; }
+u8 Item_GetNameRank(u8 arg0) { extern u8 D_8009FD73[]; if (arg0 > 0 && arg0 < 0xFB) return D_8009FD73[arg0]; return 0; }
 
-u8 func_800735D0(u8 arg0) { extern u8 D_8009FE6F[]; if (arg0 > 0 && arg0 < 0xFB) return D_8009FE6F[arg0]; return 0; }
+u8 Item_GetByAlternateRank(u8 arg0) { extern u8 D_8009FE6F[]; if (arg0 > 0 && arg0 < 0xFB) return D_8009FE6F[arg0]; return 0; }
 
-u8 func_80073600(u8 arg0) {
+u8 Item_GetAlternateRank(u8 arg0) {
     if (arg0 > 0 && arg0 < 0xFB) return D_8009FF6B[arg0];
     return 0;
 }
@@ -68,7 +68,7 @@ void func_80073600_padding(void) {}
 // 26, the twelve double-glyph loads 16, the lowercase `& 0xFFu` 56.
 
 
-s32 func_80073638(u8 *arg0, u8 *arg1, s32 arg2)
+s32 Text_BuildSortKey(u8 *arg0, u8 *arg1, s32 arg2)
 {
   s32 i = 0;
   s8 value = arg0[0];
@@ -164,17 +164,17 @@ s32 func_80073638(u8 *arg0, u8 *arg1, s32 arg2)
 
 }
 
-s32 func_80073638(u8 *arg0, u8 *arg1, s32 arg2);
+s32 Text_BuildSortKey(u8 *arg0, u8 *arg1, s32 arg2);
 
-s32 func_80073828(s8 *str1, s8 *str2) {
+s32 Text_CompareNamesForSort(s8 *str1, s8 *str2) {
     s32 i;
     u8 buf1[0x100];
     u8 buf2[0x100];
 
     _bzero(buf1, 0x100);
-    func_80073638(str1, buf1, 0x80);
+    Text_BuildSortKey(str1, buf1, 0x80);
     _bzero(buf2, 0x100);
-    func_80073638(str2, buf2, 0x80);
+    Text_BuildSortKey(str2, buf2, 0x80);
 
     for (i = 0; i < 0x80 && buf1[i * 2] != 0; i++) {
         if (buf2[i * 2] < buf1[i * 2]) {
@@ -210,14 +210,14 @@ s32 func_80073828(s8 *str1, s8 *str2) {
     return 0;
 }
 
-/* mkdraft:func_800739EC begin */
+/* mkdraft:Text_EucToShiftJis begin */
 
 // Converts one EUC/JIS byte pair to Shift-JIS into arg1 (or D_8012B410 when arg1
 // is NULL) and returns arg1. Bytes below 0x80 are copied through; a lead byte
 // >= 0x80 with a zero trail byte ends the output.
 
 
-s8 *func_800739EC(u8 *arg0, s8 *arg1) {
+s8 *Text_EucToShiftJis(u8 *arg0, s8 *arg1) {
     s8 *p;
     u8 c;
     u8 d;
@@ -261,5 +261,5 @@ s8 *func_800739EC(u8 *arg0, s8 *arg1) {
     *p = 0;
     return arg1;
 }
-/* mkdraft:func_800739EC end */
+/* mkdraft:Text_EucToShiftJis end */
 

@@ -33,13 +33,13 @@ void func_88229138(void) {
 
 /* mkdraft:func_882291A4 begin */
 extern s32 GbTower_PollPortState(s32);
-extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
-// PORT: func_8004C874 is declared in port_types.h
+extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
+// PORT: Text_GetString is declared in port_types.h
 
 
 extern s32 func_8005A228(s8);
-extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4CC20.c
-extern void *func_8004C874(s32 arg0, s32 arg1); // PORT: as defined in src/4CC20.c
+extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4CC20.c
+extern void *Text_GetString(s32 arg0, s32 arg1); // PORT: as defined in src/4CC20.c
 extern s16 Envelope_Advance(void *);
 
 
@@ -71,7 +71,7 @@ void func_882291A4(void) {
             if (D_882348B0->unk_1AF == 2) {
                 D_882348B0->unk_1B0 = D_882348B0->unk_1B0 - 1;
                 if (D_882348B0->unk_1B0 == 1) {
-                    func_800226C0(0x12C);
+                    Audio_PlayCue(0x12C);
                 } else if (D_882348B0->unk_1B0 <= 0) {
                     D_882348B0->unk_1AF = 0;
                     D_882348B0->unk_1B0 = 0;
@@ -79,14 +79,14 @@ void func_882291A4(void) {
             }
             if (D_882348B0->unk_1AF == 0) {
                 if (func_88201048() != 0) {
-                    func_800226C0(0x12D);
+                    Audio_PlayCue(0x12D);
                     func_88004990(D_882348B0->window->id, 0);
                     D_880068B8 = 1;
                     D_882348B0->unk_1AC = 1;
                     D_882348B0->unk_1B1 = -1;
                 } else {
                     D_882348B0->unk_1AF = 1;
-                    func_800226C0(0x61);
+                    Audio_PlayCue(0x61);
                     D_882348B0->unk_1B1 = 2;
                     switch (GbTower_PollPortState(D_88006868)) {
                     case 1:
@@ -104,16 +104,16 @@ void func_882291A4(void) {
     } else {
         p = &D_882348B0->body.text;
         sprintf(D_882348B0->format, "<COL1,LOAD,240,120,30,%d>", Envelope_Advance(&D_882348B0->blink));
-        D_882348B0->body.heading[0] = func_8004C8A0(D_882348B0->headingBuffer, 0x100, 0x27, 1);
+        D_882348B0->body.heading[0] = Text_FormatString(D_882348B0->headingBuffer, 0x100, 0x27, 1);
         pressed = D_80087200->buttonsPressed;
         if (pressed & 0x4000) {
-            func_800226C0(0x48);
+            Audio_PlayCue(0x48);
             func_88004990(D_882348B0->window->id, 0);
             D_880068B8 = 1;
             D_882348B0->unk_1AC = 0;
         } else if (pressed & 0x8000) {
             if (p->selected == 0) {
-                func_800226C0(0x12C);
+                Audio_PlayCue(0x12C);
                 D_882348B0->body.font = 0x10;
                 D_882348B0->body.x =
                     (D_882348B0->window->window.targetWidth >> 1) +
@@ -121,9 +121,9 @@ void func_882291A4(void) {
                 D_882348B0->body.y =
                     D_882348B0->body.y +
                     ((D_882348B0->body.ruleY - D_882348B0->body.y - 6) >> 1) -
-                    (func_800472B8(D_882348B0->body.font) >> 1);
+                    (Font_GetHeight(D_882348B0->body.font) >> 1);
                 D_882348B0->body.align = 1;
-                D_882348B0->body.heading[0] = func_8004C874(0x27, 3);
+                D_882348B0->body.heading[0] = Text_GetString(0x27, 3);
                 p->active = 2;
                 D_882348B0->unk_1AE = 1;
             } else {
@@ -131,9 +131,9 @@ void func_882291A4(void) {
                 D_880068B8 = 1;
                 D_882348B0->unk_1AC = 2 - p->selected;
                 if (p->selected == 1) {
-                    func_800226C0(0x12E);
+                    Audio_PlayCue(0x12E);
                 } else {
-                    func_800226C0(0x48);
+                    Audio_PlayCue(0x48);
                 }
             }
         } else {
@@ -154,11 +154,11 @@ void func_882295BC(void) {
 
 // PORT: Util_Malloc is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 
 extern s32 func_8004C54C(s32 index, const void *value); // PORT: as defined in src/4CC20.c
-extern void *func_8004C874(s32 arg0, s32 arg1); // PORT: as defined in src/4CC20.c
+extern void *Text_GetString(s32 arg0, s32 arg1); // PORT: as defined in src/4CC20.c
 extern void func_88000288(void *, s32, s32, s32, s32, s32, s32, s32);
 // PORT: func_88002AA8 is declared in fragment30_globals.h
 
@@ -166,7 +166,7 @@ extern void func_88000288(void *, s32, s32, s32, s32, s32, s32, s32);
 
 // Spawns the "<COL1,LOAD,240,120,30,%d>" load/credits object: allocates 0x1B8 bytes at
 // D_882348B0 and fills a display-list head, four rounded random values, a formatted string at
-// +0x54, a palette/sprite block via func_8004C8A0 at +0x94, and a callback record whose
+// +0x54, a palette/sprite block via Text_FormatString at +0x94, and a callback record whose
 // func_88004804 result indexes the 0x4C-stride table D_8800ED50. Each rounded value is
 // (draw * K / 60) + bias, truncated to s32, where bias is +0.5 or -0.5 by the sign of a
 // second draw, giving round-to-nearest for K = 19, 7, 3, 6 and 30 (the last one at +0x1AD
@@ -212,21 +212,21 @@ void func_882295E4(s16 arg0, s16 arg1, LabWindowCallback arg2)
   D_882348B0 = Util_Malloc(sizeof(*D_882348B0)); // PORT: was 0x1B8
   for (i = 0; i < 3; i++)
   {
-    D_882348B0->choices[i] = func_8004C874(0x27, i + 4);
+    D_882348B0->choices[i] = Text_GetString(0x27, i + 4);
   }
 
   func_88002AA8(&D_882348B0->body.text, 0, D_882348B0->choices, 3, 8, 1, 6, 0, 0, 0, 0, 0, 0, D_88006020);
-  a.raw = func_80001FF0();
-  a.spread = (((((f32) func_80001FF0()) * 19.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
-  b.raw = func_80001FF0();
-  b.spread = (((((f32) func_80001FF0()) * 7.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
+  a.raw = Display_GetRefreshRate();
+  a.spread = (((((f32) Display_GetRefreshRate()) * 19.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
+  b.raw = Display_GetRefreshRate();
+  b.spread = (((((f32) Display_GetRefreshRate()) * 7.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
   new_var = (f32) a.raw;
   e.x = (19.0f * new_var) / 60.0f;
-  c.raw = func_80001FF0();
-  c.spread = (((((f32) func_80001FF0()) * 3.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
-  d.raw = func_80001FF0();
+  c.raw = Display_GetRefreshRate();
+  c.spread = (((((f32) Display_GetRefreshRate()) * 3.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
+  d.raw = Display_GetRefreshRate();
 
-  d.spread = (((((f32) func_80001FF0()) * 6.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
+  d.spread = (((((f32) Display_GetRefreshRate()) * 6.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
 
   new_var = (f32) b.raw;
 
@@ -234,7 +234,7 @@ void func_882295E4(s16 arg0, s16 arg1, LabWindowCallback arg2)
 
   sprintf(D_882348B0->format, "<COL1,LOAD,240,120,30,%d>", D_882348B0->blink.value);
   func_8004C54C(0x47, D_882348B0->format);
-  D_882348B0->body.heading[0] = func_8004C8A0(D_882348B0->headingBuffer, 0x100, 0x27, 1);
+  D_882348B0->body.heading[0] = Text_FormatString(D_882348B0->headingBuffer, 0x100, 0x27, 1);
   D_882348B0->body.align = 0;
   D_882348B0->body.font = 4;
   D_882348B0->body.spacingX = 1;
@@ -244,8 +244,8 @@ void func_882295E4(s16 arg0, s16 arg1, LabWindowCallback arg2)
   D_880068B4 = 0;
   D_882348B0->onConfirm = arg2;
 
-  d.raw = func_80001FF0();
-  d.spread = (((((f32) func_80001FF0()) * 30.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
+  d.raw = Display_GetRefreshRate();
+  d.spread = (((((f32) Display_GetRefreshRate()) * 30.0f) / 60.0f) > 0.0f) ? (0.5f) : (-0.5f);
 
   D_882348B0->unk_1AD = Credits_RandomRange((u32) ((s32) ((d.spread * 1.0f) + ((30.0f * ((f32) d.raw)) / 60.0f))));
 

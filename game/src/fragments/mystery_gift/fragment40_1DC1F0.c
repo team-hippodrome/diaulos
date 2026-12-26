@@ -22,8 +22,8 @@ s32 func_88B046F0(void);
 /* mkdraft:func_88B00020 begin */
 extern s32 func_80023110();
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
-extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);
+// PORT: Text_GetString is declared in port_types.h
+extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 
 void func_88B00020(s16 arg0) {
@@ -80,11 +80,11 @@ void func_88B00020(s16 arg0) {
         break;
     }
     if (arg0 == 0x37) {
-        func_8004C54C(0x4F, func_8004C874(0x3D, (*(u16 *)((u8 *)D_88B05F60 + 0x1C) % 7) + 0xB));
+        func_8004C54C(0x4F, Text_GetString(0x3D, (*(u16 *)((u8 *)D_88B05F60 + 0x1C) % 7) + 0xB));
         ;
     }
     func_88B04170(((u8 *)D_88B05F60 + 0x2C),
-                  func_8004C8A0(((u8 *)D_88B05F60 + 0x24D), 0x200, 0x3D, arg0),
+                  Text_FormatString(((u8 *)D_88B05F60 + 0x24D), 0x200, 0x3D, arg0),
                   (*(s32 *)((u8 *)MG_SLOT_PTR(0x450) + 8) == 2) ? 1 : 0);
     func_80023110(0x154, arg0, 0);
 }
@@ -119,8 +119,8 @@ void func_88B00288(Func88B00288Rect *arg0, Func88B00288Rect *arg1, s32 arg2) {
 }
 
 /* mkdraft:func_88B003B0 begin */
-extern s32 func_80025D44(s32, s32);
-extern void func_80021ED8(s32);
+extern s32 Audio_GetPlayingNoteCount(s32, s32);
+extern void Audio_PlayMusic(s32);
 
 // Clock view of D_88B05F60 + 0x1C used by func_88B003B0. unkC accumulates the frames
 // elapsed since the unk8 timestamp; every whole period of them advances unk5, which
@@ -138,7 +138,7 @@ void func_88B003B0(s32 arg0) {
     state = (Func88B003B0State *)((u8 *)D_88B05F60 + 0x1C);
     // The frame counter at D_800CDA34 + 0x20 has no symbol of its own.
     now = gSched.retraceCount /* PORT: was D_800CDA34 + 0x20 */;
-    ret = func_80025D44(arg0, now);
+    ret = Audio_GetPlayingNoteCount(arg0, now);
 
     // Each arm adds the frames elapsed since the stored unk8 timestamp. now is read
     // as monotonic, so the second arm covers a stored timestamp newer than now.
@@ -155,29 +155,29 @@ void func_88B003B0(s32 arg0) {
     // 0x458 == 0x32 marks a countdown that ticks 0x45C down by one each frame and
     // switches 0x458 to 0x44 when it reaches 0. A countdown that has not started
     // (0x45C == -1) is sized from two thirds of a frame period when 0x454 is
-    // nonzero and func_80025D44 returned 0 this frame.
+    // nonzero and Audio_GetPlayingNoteCount returned 0 this frame.
     if (*(s32 *)((u8 *)D_88B05F60 + 0x458) == 0x32) {
         if (*(s32 *)((u8 *)D_88B05F60 + 0x454) != 0 && ret == 0 &&
             *(s16 *)((u8 *)D_88B05F60 + 0x45C) == -1) {
             *(s16 *)((u8 *)D_88B05F60 + 0x45C) =
-                (s16)(u32)(((f32)func_80001FF0() * 2.0f) / 3.0f);
+                (s16)(u32)(((f32)Display_GetRefreshRate() * 2.0f) / 3.0f);
         } else if (*(s16 *)((u8 *)D_88B05F60 + 0x45C) > 0) {
             if (--*(s16 *)((u8 *)D_88B05F60 + 0x45C) == 0) {
-                func_80021ED8(0x44);
+                Audio_PlayMusic(0x44);
                 *(s32 *)((u8 *)D_88B05F60 + 0x458) = 0x44;
             }
         }
     }
 
-    if (state->unkC >= func_80001FF0()) {
-        // func_800226C0(0x155) fires once per whole second when 0x458 is not the
-        // running-countdown value and arg0 is 1. func_80001FF0 returns the frame
+    if (state->unkC >= Display_GetRefreshRate()) {
+        // Audio_PlayCue(0x155) fires once per whole second when 0x458 is not the
+        // running-countdown value and arg0 is 1. Display_GetRefreshRate returns the frame
         // rate, so a whole period of unkC is one second.
         if ((*(s32 *)((u8 *)D_88B05F60 + 0x458) != 0x32 || ret == 0) && arg0 == 1) {
-            func_800226C0(0x155);
+            Audio_PlayCue(0x155);
         }
-        while (state->unkC >= func_80001FF0()) {
-            state->unkC = state->unkC - func_80001FF0();
+        while (state->unkC >= Display_GetRefreshRate()) {
+            state->unkC = state->unkC - Display_GetRefreshRate();
             state->unk5++;
         }
         if (state->unk5 >= 0x3C) {
@@ -256,11 +256,11 @@ extern void *func_88B04420(u16 arg0); // PORT: void * (was s32)
 
 extern s32 func_8005A228(s8);
 
-extern u8 func_8005E03C(s32);
+extern u8 GbSave_GetMysteryGiftPartnerCount(s32);
 extern s32 func_88B04A08(u16);
 extern s32 func_88B0552C(u16, s32, s32, s32);
 extern s32 func_88B04BB4(void);
-extern s32 func_8005F9A4(s32, u16);
+extern s32 GbSave_TestEventFlag(s32, u16);
 extern s32 func_88B048C4(void);
 
 #define ST(t, o) (*(t *)((u8 *)D_88B05F60 + (o)))
@@ -336,7 +336,7 @@ void func_88B007A0(void) {
                 if (func_88B0552C(ST(u16, 0x1C), ST(s32, 0x460), ST(s32, 0x464), ST(s32, 0x468)) != 0) {
                     ST(s8, 0x46F) = -1;
                     ST(u8, 0x46C) = 0;
-                    func_80021ED8(0x32);
+                    Audio_PlayMusic(0x32);
                     ST(s32, 0x458) = 0x32;
                     if ((u16)D_88B05F6C >= 0x100) { // PORT: retail reused p (an s32) for this value
                         sp3E = 8;
@@ -348,7 +348,7 @@ void func_88B007A0(void) {
                 } else {
                     ST(s32, 0x468) = 0;
                     ST(s8, 0x46D) = 1;
-                    func_800226C0(5);
+                    Audio_PlayCue(5);
                     ST(s8, 0x46F) = 2;
                     r = GbTower_PollPortState(D_88006868);
                     switch (r) {
@@ -372,24 +372,24 @@ void func_88B007A0(void) {
             ST(u8, 2) = 2;
             ST(s32, 4) = 1;
             ST(u8, 0xB) = *(s32 *)((u8 *)MG_SLOT_PTR(0x450) + 0xC);
-            sp28 = func_80001FF0();
-            r = func_80001FF0();
+            sp28 = Display_GetRefreshRate();
+            r = Display_GetRefreshRate();
             ST(u8, 3) = Credits_RandomRange((s32)((0.0f < ((f32)r * 4.0f) / 60.0f ? 0.5f : -0.5f) + (4.0f * (f32)sp28) / 60.0f)) + 1;
         } else {
             if (*(s16 *)MG_SLOT_PTR(0x450) == 6 && (*(u16 *)((u8 *)D_80087200 + 8) & 0x4000)) {
-                func_800226C0(3);
+                Audio_PlayCue(3);
                 func_88B00020(7);
                 ST(s32, 0x464) = 1;
             } else if (*(u16 *)((u8 *)D_80087200 + 8) & 0x8000) {
                 if (*(s16 *)MG_SLOT_PTR(0x450) == 6) {
-                    func_800226C0(0x158);
+                    Audio_PlayCue(0x158);
                 } else {
-                    func_800226C0(2);
+                    Audio_PlayCue(2);
                 }
                 switch (*(s16 *)MG_SLOT_PTR(0x450)) {
                 case 2:
                 case 3:
-                    if (func_8005E03C(D_88006868) >= 5) {
+                    if (GbSave_GetMysteryGiftPartnerCount(D_88006868) >= 5) {
                         sp3E = 4;
                     } else if (func_88B04A08(ST(u16, 0x1C)) != 0) {
                         sp3E = 5;
@@ -414,7 +414,7 @@ void func_88B007A0(void) {
                 case 8:
                 case 9:
                     if (ST(s32, 0x458) != 0x44) {
-                        func_80021ED8(0x44);
+                        Audio_PlayMusic(0x44);
                         ST(s32, 0x458) = 0x44;
                         ST(s16, 0x45C) = 0;
                     }
@@ -482,7 +482,7 @@ void func_88B007A0(void) {
                     sp3E = 0xA;
                     break;
                 case 23:
-                    if (func_8005F9A4(D_88006868, 0x2C8) != 0) {
+                    if (GbSave_TestEventFlag(D_88006868, 0x2C8) != 0) {
                         sp3E = 0x2E;
                     } else if (func_88B048C4() >= 10) {
                         sp3E = 0x18;
@@ -530,10 +530,10 @@ void MathUtil_BuildTransformMtx_fragment40(Mtx* arg0, f32 arg1, f32 arg2, f32 ar
 }
 
 /* mkdraft:func_88B010A0 begin */
-extern GfxImage *func_8000731C(void); // PORT: returns the bound GfxImage (was s32)
+extern GfxImage *GfxImage_GetCurrent(void); // PORT: returns the bound GfxImage (was s32)
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_8004D1FC(u8 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Texture_LoadBlock(u8 *);
 
 
 void func_88B010A0(f32 arg0, s32 arg1) {
@@ -543,7 +543,7 @@ void func_88B010A0(f32 arg0, s32 arg1) {
     Vp *viewport;
     s32 mode;
 
-    dims = (s16 *)func_8000731C();
+    dims = (s16 *)GfxImage_GetCurrent();
     mtx0 = Gfx_AllocDisplayList(0x40);
     mtx1 = Gfx_AllocDisplayList(0x40);
     viewport = Gfx_AllocDisplayList(0x10);
@@ -577,7 +577,7 @@ void func_88B010A0(f32 arg0, s32 arg1) {
         break;
     }
     gSPPerspNormalize(D_800D0510++, 0xFFFF);
-    func_8004D1FC(func_8004C990(0x1C1, mode));
+    Texture_LoadBlock(ResourceManager_GetTexture(0x1C1, mode));
     gSPMatrix(D_800D0510++, PORT_PHYS(mtx0), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_PROJECTION);
     gSPMatrix(D_800D0510++, PORT_PHYS(mtx1), G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
     gSPVertex(D_800D0510++, PORT_PHYS(D_88B05AF0), 4, 0);
@@ -585,7 +585,7 @@ void func_88B010A0(f32 arg0, s32 arg1) {
 }
 /* mkdraft:func_88B010A0 end */
 
-extern GfxImage *func_8000731C(void); // PORT: returns the bound GfxImage (was s32)
+extern GfxImage *GfxImage_GetCurrent(void); // PORT: returns the bound GfxImage (was s32)
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 extern void Gfx_SetVertexAttributes(Vtx *, s16, s16, s16, s16, s16, u8, u8, u8, u8);
 extern Mtx D_80094890;
@@ -605,7 +605,7 @@ void func_88B01438(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 *arg4, u8 *arg5) {
         return;
     }
 
-    dims = (s16 *)func_8000731C();
+    dims = (s16 *)GfxImage_GetCurrent();
     vertices = Gfx_AllocDisplayList(sizeof(Vtx) * 4);
     matrix = Gfx_AllocDisplayList(sizeof(Mtx) * 1);
     viewport = Gfx_AllocDisplayList(sizeof(Vp) * 1);
@@ -634,29 +634,29 @@ void func_88B01438(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 *arg4, u8 *arg5) {
 }
 
 /* mkdraft:func_88B01824 begin */
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_8004D1FC(u8 *);
-extern s32 func_8004D27C(u8 *, s32, s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Texture_LoadBlock(u8 *);
+extern s32 Texture_LoadMultiBlock(u8 *, s32, s32);
 
 // Draws a 24-pixel frame around the rectangle at (x, y) with the given width and height:
 // a 24x24 corner from tile 0, then left, top, right and bottom strips from tiles 1-3.
-// func_8004D27C uploads archive 336's entries 0-3 as those tiles; the left strip's t and
+// Texture_LoadMultiBlock uploads archive 336's entries 0-3 as those tiles; the left strip's t and
 // the top and bottom strips' s start at 1536 minus 32 per pixel of height or width.
 
 
 void func_88B01824(s32 x, s32 y, s32 width, s32 height) {
-    func_8004D1FC(func_8004C990(336, 1));
-    func_8004D27C(func_8004C990(336, 0), 128, 1);
-    func_8004D27C(func_8004C990(336, 3), 256, 2);
-    func_8004D27C(func_8004C990(336, 2), 384, 3);
+    Texture_LoadBlock(ResourceManager_GetTexture(336, 1));
+    Texture_LoadMultiBlock(ResourceManager_GetTexture(336, 0), 128, 1);
+    Texture_LoadMultiBlock(ResourceManager_GetTexture(336, 3), 256, 2);
+    Texture_LoadMultiBlock(ResourceManager_GetTexture(336, 2), 384, 3);
     GfxRect_DrawTextured((s16)x, (s16)y, 24, 24, 0, 0, 0x400, 0x400, 0);
-    func_80044424(x, (s16)(y + 24), 24, (s16)(height - 24), 0,
+    GfxRect_DrawTexturedTile(x, (s16)(y + 24), 24, (s16)(height - 24), 0,
                   (-height << 5) + 1536, 0x400, 0x400, 0, 1);
-    func_80044424((s16)(x + 24), (s16)y, (s16)(width - 24), 24,
+    GfxRect_DrawTexturedTile((s16)(x + 24), (s16)y, (s16)(width - 24), 24,
                   (s16)((-width << 5) + 1536), 0, 0x400, 0x400, 0, 2);
-    func_80044424((s16)(x + width - 24), (s16)(y + 24), 24,
+    GfxRect_DrawTexturedTile((s16)(x + width - 24), (s16)(y + 24), 24,
                   (s16)(height - 48), 0, 0, 0x400, 0, 0, 3);
-    func_80044424((s16)(x + 24), (s16)(y + height - 24),
+    GfxRect_DrawTexturedTile((s16)(x + 24), (s16)(y + height - 24),
                   (s16)(width - 24), 24,
                   (s16)((-width << 5) + 1536), 0, 0x400, 0x400, 0, 3);
 }
@@ -689,8 +689,8 @@ void func_88B01C54(u8 *tex0, u8 *tex1, s32 left, s32 top, s32 width, s32 height)
     gSPDisplayList(D_800D0510++, D_88B05B60);
     gfx = D_800D0510++;
     gDPSetPrimColor(gfx, 0,
-                    (s32)(255.0f * (u32)*(u16 *)((u8 *)D_88B05F60 + 0x28) / func_80001FF0() +
-                          ((255.0f * (u32)*(u16 *)((u8 *)D_88B05F60 + 0x28) / func_80001FF0() > 0.0f) ? 0.5f : -0.5f)),
+                    (s32)(255.0f * (u32)*(u16 *)((u8 *)D_88B05F60 + 0x28) / Display_GetRefreshRate() +
+                          ((255.0f * (u32)*(u16 *)((u8 *)D_88B05F60 + 0x28) / Display_GetRefreshRate() > 0.0f) ? 0.5f : -0.5f)),
                     255, 255, 255, 255);
     for (y = 0; y != 480; y += 32) {
         for (x = 0; x != 640; x += 32, tex0 += 0x200, tex1 += 0x200) {
@@ -714,21 +714,21 @@ extern void func_88B003B0(s32);
 extern void BgStage_DrawFrame(void);
 extern void func_88B010A0(f32, s32);
 extern void func_88B01824(s32, s32, s32, s32);
-// PORT: func_8004D19C is declared in port_types.h
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
-extern void func_800496A4(s32, s32);
-extern void func_8004989C(s32);
-extern void func_800499EC(void);
-extern void func_800498C4(void);
+// PORT: Texture_Draw is declared in port_types.h
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
+extern void Font_SetActive(s32, s32);
+extern void Font_SetLineHeight(s32);
+extern void Font_EndDraw(void);
+extern void Font_ResetDrawState(void);
 extern void func_88005740(void);
-extern s32 func_80008648(void);
+extern s32 BgStage_AdvanceFrame(void);
 extern s32 func_8004C594(s32, s32);
 
 // PORT: the girl's blinking and talking draw from their own seeded stream with @rng (src/port/xcheck.c): how many
 // draws they make follows the frame timing, which would shift the draws for her item and replies.
 #define MG_FACE_RANDOM(n) (Port_XcheckForcingRandom() ? Port_XcheckRandomRange(9, (n)) : Credits_RandomRange(n))
-#define FRAMES(n) ((s32)((f32)(n) * func_80001FF0() / 60.0f + ((func_80001FF0() * (f32)(n) / 60.0f > 0.0f) ? 0.5f : -0.5f)))
+#define FRAMES(n) ((s32)((f32)(n) * Display_GetRefreshRate() / 60.0f + ((Display_GetRefreshRate() * (f32)(n) / 60.0f > 0.0f) ? 0.5f : -0.5f)))
 #define ROUND(x) ((s32)((x) + (((x) > 0.0f) ? 0.5f : -0.5f)))
 #define LERP(a, b, t) ((b) * (t) + (a) * (1.0f - (t)))
 // Writes one G_SETPRIMCOLOR/G_SETENVCOLOR-style command through the Gfx pointer variable gp.
@@ -865,27 +865,27 @@ after_timers:
 
     gSPDisplayList(D_800D0510++, D_80094E38);
     if (clock[3] == 17 && clock[4] == 59 && clock[5] == 59) {
-        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)func_80001FF0();
+        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)Display_GetRefreshRate();
         SET_COLOR_CMD(g, 0xFB000000, ROUND(LERP(255, 240, r)), ROUND(LERP(255, 240, r)), ROUND(LERP(255, 255, r)), 255);
     } else if (clock[3] == 3 && clock[4] == 59 && clock[5] == 59) {
-        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)func_80001FF0();
+        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)Display_GetRefreshRate();
         SET_COLOR_CMD(g, 0xFB000000, ROUND(LERP(240, 255, r)), ROUND(LERP(240, 255, r)), ROUND(LERP(255, 255, r)), 255);
     } else if (clock[3] >= 4 && clock[3] < 18) {
         SET_COLOR_CMD(g, 0xFB000000, 255, 255, 255, 255);
     } else {
         SET_COLOR_CMD(g, 0xFB000000, 240, 240, 255, 255);
     }
-    func_8004D19C(451, 45, func_8004C990(451, 0), 0, 0);
+    Texture_Draw(451, 45, ResourceManager_GetTexture(451, 0), 0, 0);
 
     gDPPipeSync(D_800D0510++);
     gDPSetCombine(D_800D0510++, 0x30FE61, 0x55FEF379);
 
     if (clock[3] == 17 && clock[4] == 59 && clock[5] == 59) {
-        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)func_80001FF0();
+        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)Display_GetRefreshRate();
         SET_COLOR_CMD(g, 0xFA000000, ROUND(LERP(255, 220, r)), ROUND(LERP(255, 240, r)), ROUND(LERP(255, 255, r)), 255);
         SET_COLOR_CMD(g2, 0xFB000000, ROUND(LERP(0, 0, r)), ROUND(LERP(0, 0, r)), ROUND(LERP(0, 20, r)), 255);
     } else if (clock[3] == 3 && clock[4] == 59 && clock[5] == 59) {
-        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)func_80001FF0();
+        r = (f32)(u32) * (u16 *)(clock + 0xC) / (f32)Display_GetRefreshRate();
         SET_COLOR_CMD(g, 0xFA000000, ROUND(LERP(220, 255, r)), ROUND(LERP(240, 255, r)), ROUND(LERP(255, 255, r)), 255);
         SET_COLOR_CMD(g2, 0xFB000000, ROUND(LERP(0, 0, r)), ROUND(LERP(0, 0, r)), ROUND(LERP(20, 0, r)), 255);
     } else if (clock[3] >= 4 && clock[3] < 18) {
@@ -895,23 +895,23 @@ after_timers:
         SET_COLOR_CMD(g, 0xFA000000, 220, 240, 255, 255);
         SET_COLOR_CMD(g, 0xFB000000, 0, 0, 20, 255);
     }
-    func_8004D19C(207, 99, func_8004C990(450, 0), 0, 0);
+    Texture_Draw(207, 99, ResourceManager_GetTexture(450, 0), 0, 0);
 
     if (R2_S[2] != 0) {
         if (*(s32 *)(MG_SLOT_PTR(0x450) + 4) != 2) {
-            func_8004D19C(263, 206, func_8004C990(450, R2_S[2] + 8), 0, 0);
+            Texture_Draw(263, 206, ResourceManager_GetTexture(450, R2_S[2] + 8), 0, 0);
         }
-        func_8004D19C(324, 206, func_8004C990(450, R2_S[2] + 4), 0, 0);
+        Texture_Draw(324, 206, ResourceManager_GetTexture(450, R2_S[2] + 4), 0, 0);
     }
     if (R2_S[9] != 0) {
-        func_8004D19C(292, 263, func_8004C990(450, R2_S[9] + 12), 0, 0);
+        Texture_Draw(292, 263, ResourceManager_GetTexture(450, R2_S[9] + 12), 0, 0);
     }
     if (R2_S[0xB] != 0) {
-        func_8004D19C(256, 194, func_8004C990(450, R2_S[0xB] + 2), 0, 0);
-        func_8004D19C(328, 194, func_8004C990(450, R2_S[0xB]), 0, 0);
+        Texture_Draw(256, 194, ResourceManager_GetTexture(450, R2_S[0xB] + 2), 0, 0);
+        Texture_Draw(328, 194, ResourceManager_GetTexture(450, R2_S[0xB]), 0, 0);
     }
     if (*((s16 *)MG_SLOT_PTR(0x450)) == 58) {
-        func_8004D19C(322, 331, func_8004C990(450, 15), 0, 0);
+        Texture_Draw(322, 331, ResourceManager_GetTexture(450, 15), 0, 0);
     }
     if (arg0 != 0) {
         func_88B01438(*(s16 *)(R2_S + 0xC) + 10, *(s16 *)(R2_S + 0xE) + 10, *(u16 *)(R2_S + 0x10) - 20,
@@ -925,10 +925,10 @@ after_timers:
     func_88B010A0((f32)clock[5] * -360.0f / 60.0f, 2);
 
     gSPDisplayList(D_800D0510++, D_80094E38);
-    func_8004D19C(515, 92, func_8004C990(449, 0), 0, 0);
+    Texture_Draw(515, 92, ResourceManager_GetTexture(449, 0), 0, 0);
     if (arg0 != 0) {
-        func_8004B35C(*(s16 *)(R2_S + 0xC), *(s16 *)(R2_S + 0xE), *(u16 *)(R2_S + 0x10), *(u16 *)(R2_S + 0x12),
-                      func_8004C990(452, 0));
+        Ui_DrawMirroredTextureFrame(*(s16 *)(R2_S + 0xC), *(s16 *)(R2_S + 0xE), *(u16 *)(R2_S + 0x10), *(u16 *)(R2_S + 0x12),
+                      ResourceManager_GetTexture(452, 0));
         func_88B01824(*(s16 *)(R2_S + 0x14), *(s16 *)(R2_S + 0x16), *(u16 *)(R2_S + 0x18), *(u16 *)(R2_S + 0x1A));
     }
 
@@ -936,13 +936,13 @@ after_timers:
     gDPSetCombine(D_800D0510++, 0x30FE61, 0x55FEF379);
     gDPSetPrimColor(D_800D0510++, 0, 0, D_88B05B98[clock[2]][0], D_88B05B98[clock[2]][1], D_88B05B98[clock[2]][2], 255);
     gDPSetEnvColor(D_800D0510++, D_88B05BB0[clock[2]][0], D_88B05BB0[clock[2]][1], D_88B05BB0[clock[2]][2], 255);
-    func_8004D19C(478, 155, func_8004C990(453, D_88B05BC8[clock[2]]), 0, 0);
+    Texture_Draw(478, 155, ResourceManager_GetTexture(453, D_88B05BC8[clock[2]]), 0, 0);
 
     if (R2_S[0] == 0) {
         gSPDisplayList(D_800D0510++, D_80094E00);
         func_88000808(D_8800686C, 60, 49, 0, 0x200000);
         if (*(s32 *)(R2_S + 0x238) != 0 && *((s16 *)MG_SLOT_PTR(0x450)) != 58) {
-            func_8004D19C(499, 400, func_8004C990(53, D_88B05BD8[R2_S[0x24C]]), 0, 0x200000);
+            Texture_Draw(499, 400, ResourceManager_GetTexture(53, D_88B05BD8[R2_S[0x24C]]), 0, 0x200000);
             if (arg0 != 2) {
                 R2_S[0x24C]++;
                 if (R2_S[0x24C] >= 8U) {
@@ -951,27 +951,27 @@ after_timers:
             }
         }
         gSPDisplayList(D_800D0510++, D_80094F50);
-        func_800498C4();
-        func_800496A4(8, 3);
+        Font_ResetDrawState();
+        Font_SetActive(8, 3);
         func_8004C594(1, D_88006868 + 1);
         {
             u8 buf[0x20];
 
-            func_80048E30(D_8800687C, 88, 51, func_8004C8A0(buf, 0x10, 61, 0), 1);
+            Font_DrawString(D_8800687C, 88, 51, Text_FormatString(buf, 0x10, 61, 0), 1);
         }
-        func_80048E30(D_8800687C, 134, 50, D_8800686D, 1);
-        func_800496A4(4, 3);
-        func_80048E30(D_8800687C, 248, 53, func_8004C874(61, 1), 1);
-        func_800495F8(285, 53, 0, "%05d", D_8800686A);
-        func_800496A4(0x10, 1);
-        func_8004989C(0x20);
-        func_80048E30(D_8800687C, 112, 337, (R2_S + 0x30), 1);
-        func_800499EC();
+        Font_DrawString(D_8800687C, 134, 50, D_8800686D, 1);
+        Font_SetActive(4, 3);
+        Font_DrawString(D_8800687C, 248, 53, Text_GetString(61, 1), 1);
+        Font_PrintfAligned(285, 53, 0, "%05d", D_8800686A);
+        Font_SetActive(0x10, 1);
+        Font_SetLineHeight(0x20);
+        Font_DrawString(D_8800687C, 112, 337, (R2_S + 0x30), 1);
+        Font_EndDraw();
     }
     if (D_8800EF40 != -1) {
         func_88005740();
     }
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 extern void StageFade_StartFromOpaque(s32);
@@ -979,13 +979,13 @@ extern void func_88B01FE0(s32);
 void func_88B038E8(void) {
     u16 count;
     s32 i;
-    count = (u16)((f32)func_80001FF0() * 0.3f / 3);
+    count = (u16)((f32)Display_GetRefreshRate() * 0.3f / 3);
     if (count == 0) {} // FAKE: no code; with the 0.3f literal (was extern rodata) keeps count in s1 like retail
     StageFade_StartFromOpaque(count);
     if (count != 0) {
         i = 0;
         do {
-            func_80064D28();
+            Game_ReadInputs();
             func_88B01FE0(0);
             i++;
         } while (i != count);
@@ -994,30 +994,30 @@ void func_88B038E8(void) {
 
 extern void func_88B01FE0(s32);
 void func_88B039E4(void) {
-    func_800226C0(4);
+    Audio_PlayCue(4);
     while (*(s32 *)((u8 *)D_88B05F60 + 0x248) == 0) {
         if (D_8800EF40 == -1) {
-            func_80064D28();
+            Game_ReadInputs();
         }
         func_88B007A0();
         func_88B01FE0(1);
     }
 }
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern void StageFade_StartFromTransparent(s32);
 extern void func_88B01FE0(s32);
 void func_88B03A70(void) {
     u16 count;
     s32 i;
-    count = (u16)((f32)func_80001FF0() * 0.3f / 3);
+    count = (u16)((f32)Display_GetRefreshRate() * 0.3f / 3);
     if (count == 0) {} // FAKE: no code; with the 0.3f literal (was extern rodata) keeps count in s1 like retail
-    func_800225C4(count * 3);
+    Audio_FadeOutMusic(count * 3);
     StageFade_StartFromTransparent(count);
     if (count != 0) {
         i = 0;
         do {
-            func_80064D28();
+            Game_ReadInputs();
             func_88B01FE0(2);
             i++;
         } while (i != count);
@@ -1031,19 +1031,19 @@ void func_88B03A70(void) {
 extern s32 D_88B05F64;
 extern s16 D_88B05F6C;
 extern s16 D_88B05F6E;
-extern void func_8005A014(s32);
-extern void func_8005A034(s32);
-extern void func_80055948(s32);
-extern s32 func_8005DA1C(s32);
+extern void GbSave_LoadMainSaveBuffer(s32);
+extern void GbSave_LoadMailAndGiftBlock(s32);
+extern void Save_EnsureBankLoaded(s32);
+extern s32 GbSave_GetTrainerId(s32);
 extern u8 func_8005D92C(s32);
-extern s8 *func_8005DC48(s32, void *);
+extern s8 *GbSave_GetPlayerName(s32, void *);
 extern s32 GbSave_ReadRtcTimeWithSavedOffset(u8, void *, void *, void *, void *);
 extern void func_8004C4B0(s32);
-extern void func_8004C8C0(s32);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D690 is declared in port_types.h
-extern s32 *func_800635E0(u8 arg0);// PORT: as defined in game/src/641E0.c
-extern s32 func_800562B8(s32);
+extern void ResourceManager_LoadTextureFile(s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: ResourceManager_LoadImage is declared in port_types.h
+extern s32 *Item_GetName(u8 arg0);// PORT: as defined in game/src/641E0.c
+extern s32 Save_IsRivalBeaten(s32);
 extern s32 func_88B04ADC(u16);
 extern s32 func_88B04C38(u16);
 // PORT: Util_Malloc is declared in port_types.h
@@ -1060,33 +1060,33 @@ void func_88B03B78(s32 arg0)
   f32 sp2C;
   f32 var_fv0;
   u8 *temp_s0;
-  func_80057908(arg0 & 0xFF);
-  func_8005A014(arg0);
-  func_8005A034(arg0);
-  func_80055948(3);
+  GbPak_EnablePullShutdown(arg0 & 0xFF);
+  GbSave_LoadMainSaveBuffer(arg0);
+  GbSave_LoadMailAndGiftBlock(arg0);
+  Save_EnsureBankLoaded(3);
   D_88B05F60 = Util_Malloc(0x470);
   D_88006868 = (s8) arg0;
-  *((s16 *) (((u8 *) (&D_88006868)) + 2)) = func_8005DA1C(D_88006868);
+  *((s16 *) (((u8 *) (&D_88006868)) + 2)) = GbSave_GetTrainerId(D_88006868);
   *((u8 *) (((u8 *) (&D_88006868)) + 4)) = func_8005D92C(D_88006868);
-  func_8005DC48(D_88006868, D_8800686D);
-  func_8004C8C0(0x38);
-  func_8004C8C0(0x1C4);
-  func_8004C8C0(0x150);
-  func_8004C8C0(0x1C2);
-  func_8004C8C0(0x1C3);
-  func_8004C8C0(0x1C1);
-  func_8004C8C0(0x1C5);
-  func_8004C8C0(0x35);
-  func_8004C8C0(0x10);
-  D_8800ECC0 = func_8004C990(0x10, 1);
-  func_8004C8C0(0x11);
-  D_8800ECC4 = func_8004C990(0x11, 0);
+  GbSave_GetPlayerName(D_88006868, D_8800686D);
+  ResourceManager_LoadTextureFile(0x38);
+  ResourceManager_LoadTextureFile(0x1C4);
+  ResourceManager_LoadTextureFile(0x150);
+  ResourceManager_LoadTextureFile(0x1C2);
+  ResourceManager_LoadTextureFile(0x1C3);
+  ResourceManager_LoadTextureFile(0x1C1);
+  ResourceManager_LoadTextureFile(0x1C5);
+  ResourceManager_LoadTextureFile(0x35);
+  ResourceManager_LoadTextureFile(0x10);
+  D_8800ECC0 = ResourceManager_GetTexture(0x10, 1);
+  ResourceManager_LoadTextureFile(0x11);
+  D_8800ECC4 = ResourceManager_GetTexture(0x11, 0);
   func_8004C4B0(0x3D);
   func_8004C4B0(8);
   func_8004C4B0(0x3C);
   func_8004C4B0(0x27);
-  MG_SET_SLOT_PTR(0x240, func_8004D690(0x18)); // PORT: handle (was an s32)
-  MG_SET_SLOT_PTR(0x244, func_8004D690(0x2D)); // PORT: handle (was an s32)
+  MG_SET_SLOT_PTR(0x240, ResourceManager_LoadImage(0x18)); // PORT: handle (was an s32)
+  MG_SET_SLOT_PTR(0x244, ResourceManager_LoadImage(0x2D)); // PORT: handle (was an s32)
   temp_s0 = ((u8 *) D_88B05F60) + 0x1C;
   if (GbSave_ReadRtcTimeWithSavedOffset(*((u8 *) (&D_88006868)), temp_s0, temp_s0 + 3, temp_s0 + 4, temp_s0 + 5) != 0)
   {
@@ -1101,7 +1101,7 @@ void func_88B03B78(s32 arg0)
   *((s32 *) (((u8 *) D_88B05F60) + 0x248)) = 0;
   *((s8 *) (((u8 *) D_88B05F60) + 0)) = 3;
   *((s8 *) (((u8 *) D_88B05F60) + 2)) = 0;
-  if (((((f32) func_80001FF0()) * 12.0f) / 60.0f) > 0.0f)
+  if (((((f32) Display_GetRefreshRate()) * 12.0f) / 60.0f) > 0.0f)
   {
     sp2C = 0.5f;
   }
@@ -1109,8 +1109,8 @@ void func_88B03B78(s32 arg0)
   {
     sp2C = -0.5f;
   }
-  sp30 = func_80001FF0();
-  if (((((f32) func_80001FF0()) * 80.0f) / 60.0f) > 0.0f)
+  sp30 = Display_GetRefreshRate();
+  if (((((f32) Display_GetRefreshRate()) * 80.0f) / 60.0f) > 0.0f)
   {
     sp34 = 0.5f;
   }
@@ -1118,9 +1118,9 @@ void func_88B03B78(s32 arg0)
   {
     sp34 = -0.5f;
   }
-  sp38 = func_80001FF0();
-  sp3C = func_80001FF0();
-  if (((((f32) func_80001FF0()) * 12.0f) / 60.0f) > 0.0f)
+  sp38 = Display_GetRefreshRate();
+  sp3C = Display_GetRefreshRate();
+  if (((((f32) Display_GetRefreshRate()) * 12.0f) / 60.0f) > 0.0f)
   {
     var_fv0 = 0.5f;
   }
@@ -1139,7 +1139,7 @@ void func_88B03B78(s32 arg0)
   *((s8 *) (((u8 *) D_88B05F60) + 0xB)) = 0;
   MG_SET_SLOT_PTR(0x450, D_88B05810); // PORT: handle (was an s32)
   func_8004C54C(0x15, D_8800686D);
-  func_8004C54C(0x46, (void *) func_800635E0(0xAD));
+  func_8004C54C(0x46, (void *) Item_GetName(0xAD));
   *((s32 *) (((u8 *) D_88B05F60) + 0x454)) = 1;
   *((s32 *) (((u8 *) D_88B05F60) + 0x458)) = 0x44;
   *((s16 *) (((u8 *) D_88B05F60) + 0x45C)) = -1;
@@ -1152,7 +1152,7 @@ void func_88B03B78(s32 arg0)
   *((s8 *) (((u8 *) D_88B05F60) + 0x46D)) = 0;
   *((s8 *) (((u8 *) D_88B05F60) + 0x46E)) = 0;
   *((s8 *) (((u8 *) D_88B05F60) + 0x46F)) = -1;
-  D_88B05F64 = func_800562B8(0);
+  D_88B05F64 = Save_IsRivalBeaten(0);
   D_88B05F68 = 0;
   D_88B05F6C = 0xAD;
   D_88B05F6E = 0xAD;
@@ -1163,11 +1163,11 @@ void func_88B03B78(s32 arg0)
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_8004C09C is declared in port_types.h
-extern u8 *func_80047588(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
+// PORT: ResourceManager_Init is declared in port_types.h
+extern u8 *Font_Init(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
 extern void func_88B03B78(s32);
-// PORT: func_80008514 is declared in port_types.h
-extern void func_80008574(void);
+// PORT: StageContext_Activate is declared in port_types.h
+extern void StageContext_Deactivate(void);
 extern s32 func_88B0552C(u16, s32, s32, s32);
 extern void GbTower_StartPortSession(s32, s32);
 // PORT: Util_Free is declared in port_types.h
@@ -1183,14 +1183,14 @@ s32 fragment40_main(s32 arg0, s32 arg1) {
     main_pool_push_state(0x47494654);
     Gfx_InitDisplayListBuffers(0x14000, 0);
     temp_s0 = StageContext_Allocate(1, 0, 2, 0, 3, 1);
-    func_8004C09C(7);
-    D_8800687C = func_80047588(0x1C, 0);
+    ResourceManager_Init(7);
+    D_8800687C = Font_Init(0x1C, 0);
     func_88B03B78(arg0);
-    func_80008514(temp_s0);
+    StageContext_Activate(temp_s0);
     func_88B038E8();
     func_88B039E4();
     func_88B03A70();
-    func_80008574();
+    StageContext_Deactivate();
     var_s0 = D_88B05F60;
     temp_a1 = *(s32 *)((u8 *)var_s0 + 0x460);
     if ((temp_a1 != 0) && (*(s32 *)((u8 *)var_s0 + 0x464) != 0)) {
@@ -1204,7 +1204,7 @@ s32 fragment40_main(s32 arg0, s32 arg1) {
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
-    func_80057944((u8)arg0);
+    GbPak_DisablePullShutdown((u8)arg0);
     main_pool_pop_state(0x47494654);
     return 0;
 }
@@ -1240,7 +1240,7 @@ s32 func_88B041C4(u8 *arg0) {
         value = *(u8 *)(*(s16 *)(arg0 + 0x204) + ((u8 *)Port_HandleToPtr(*(u32 *)arg0)));
         *(u8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = value;
         *(s16 *)(arg0 + 0x204) += 1;
-        if (value >= 0x80 && func_8003514C() == 0) {
+        if (value >= 0x80 && Game_GetLanguageMode() == 0) {
             *(s8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = *(s8 *)(*(s16 *)(arg0 + 0x204) + ((u8 *)Port_HandleToPtr(*(u32 *)arg0)));
             *(s16 *)(arg0 + 0x204) += 1;
         } else if (value == 0x3C) {
@@ -1251,7 +1251,7 @@ s32 func_88B041C4(u8 *arg0) {
             } while (value != 0x3E);
         }
         if (value == 0 || *(s16 *)(arg0 + 0x204) >= *(s16 *)(arg0 + 0x206)) {
-            if (*(s32 *)(arg0 + 0x210) == 0) func_800226C0(0x157);
+            if (*(s32 *)(arg0 + 0x210) == 0) Audio_PlayCue(0x157);
             *(s32 *)(arg0 + 0x20C) = 1;
             result = 1;
             break;
@@ -1261,8 +1261,8 @@ s32 func_88B041C4(u8 *arg0) {
         break;
     }
     *(s8 *)(arg0 + *(s16 *)(arg0 + 0x204) + 4) = 0;
-    if (*(s32 *)(arg0 + 0x210) != 0) func_800226C0(0x127);
-    else func_800226C0(0x156);
+    if (*(s32 *)(arg0 + 0x210) != 0) Audio_PlayCue(0x127);
+    else Audio_PlayCue(0x156);
     return result;
 }
 /* mkdraft:func_88B041C4 end */

@@ -23,11 +23,11 @@ s32 func_829057F0(s32 arg0, SceneDirectionalLight *arg1) {
 }
 
 
-// PORT: func_80037120 is declared in 229E0.h
+// PORT: Vec3f_CalculateDistanceAngles is declared in 229E0.h
 extern s32 D_82919D24;
 extern u8 D_82919DD0[];
 extern u8 D_829120C0[];
-extern void func_80037120(S1_Vec3f *arg0, S1_Vec3f *arg1, f32 *arg2, s16 *arg3, s16 *arg4); // PORT: as defined in src/36300.c
+extern void Vec3f_CalculateDistanceAngles(S1_Vec3f *arg0, S1_Vec3f *arg1, f32 *arg2, s16 *arg3, s16 *arg4); // PORT: as defined in src/36300.c
 
 // D_829120C0 holds 12-byte rows of three 4-byte colors, indexed by D_82919D24, and
 // D_82919DD0 holds three 4-byte tints (func_82906170 resets them to white). This writes the
@@ -36,7 +36,7 @@ s32 func_82905830(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad0;
     s16 pad1;
     s16 pad2;
-    f32 sp30; // PORT: the distance func_80037120 stores (was s16, which the f32 store overran)
+    f32 sp30; // PORT: the distance Vec3f_CalculateDistanceAngles stores (was s16, which the f32 store overran)
     s16 sp2E;
     s16 sp2C;
 
@@ -56,7 +56,7 @@ s32 func_82905830(s32 arg0, SceneDirectionalLight *arg1) {
             ((SceneDirectionalLight *)arg1)->color.g = (((Color_RGBA8 *)D_82919DD0)->g * D_829120C0[D_82919D24 * 12 + 1]) / 255;
             ((SceneDirectionalLight *)arg1)->color.b = (((Color_RGBA8 *)D_82919DD0)->b * D_829120C0[D_82919D24 * 12 + 2]) / 255;
         }
-        func_80037120(&((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.at, &((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.eye, /* PORT: typed (N64 +0xB4 / +0xA8) */ &sp30, &sp2E, &sp2C);
+        Vec3f_CalculateDistanceAngles(&((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.at, &((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.eye, /* PORT: typed (N64 +0xB4 / +0xA8) */ &sp30, &sp2E, &sp2C);
         ((SceneDirectionalLight *)arg1)->pitch = sp2E + 0x2000;
         ((SceneDirectionalLight *)arg1)->yaw = sp2C - 0x2000;
     }
@@ -65,11 +65,11 @@ s32 func_82905830(s32 arg0, SceneDirectionalLight *arg1) {
 
 /* mkdraft:func_82905A88 begin */
 
-// PORT: func_80037120 is declared in 229E0.h
+// PORT: Vec3f_CalculateDistanceAngles is declared in 229E0.h
 extern s32 D_82919D24;
 extern u8 D_82919DD0[];
 extern u8 D_829120C0[];
-extern void func_80037120(S1_Vec3f *arg0, S1_Vec3f *arg1, f32 *arg2, s16 *arg3, s16 *arg4); // PORT: as defined in src/36300.c
+extern void Vec3f_CalculateDistanceAngles(S1_Vec3f *arg0, S1_Vec3f *arg1, f32 *arg2, s16 *arg3, s16 *arg4); // PORT: as defined in src/36300.c
 
 // Second color of D_829120C0's 12-byte row for D_82919D24, scaled by the second tint in
 // D_82919DD0 unless that tint is white, then writes the second anchored screen point.
@@ -82,7 +82,7 @@ s32 func_82905A88(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad0;
     s16 pad1;
     s16 pad2;
-    f32 sp30; // PORT: the distance func_80037120 stores (was s16, which the f32 store overran)
+    f32 sp30; // PORT: the distance Vec3f_CalculateDistanceAngles stores (was s16, which the f32 store overran)
     s16 sp2E;
     s16 sp2C;
 
@@ -102,7 +102,7 @@ s32 func_82905A88(s32 arg0, SceneDirectionalLight *arg1) {
             ((SceneDirectionalLight *)arg1)->color.g = (((Color_RGBA8 *)(D_82919DD0 + 4))->g * D_829120C0[D_82919D24 * 12 + 5]) / 255;
             ((SceneDirectionalLight *)arg1)->color.b = (((Color_RGBA8 *)(D_82919DD0 + 4))->b * D_829120C0[D_82919D24 * 12 + 6]) / 255;
         }
-        func_80037120(&((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.at, &((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.eye, /* PORT: typed (N64 +0xB4 / +0xA8) */ &sp30, &sp2E, &sp2C);
+        Vec3f_CalculateDistanceAngles(&((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.at, &((S1_unk_D_86002F34_00C *)((void *)D_80094908))->unk_60.eye, /* PORT: typed (N64 +0xB4 / +0xA8) */ &sp30, &sp2E, &sp2C);
         ((SceneDirectionalLight *)arg1)->pitch = -0x2000 - sp2E;
         ((SceneDirectionalLight *)arg1)->yaw = sp2C + 0x6000;
     }
@@ -112,7 +112,7 @@ s32 func_82905A88(s32 arg0, SceneDirectionalLight *arg1) {
 
 // func_82905830's color step for the row's third color (the ambient) and the third tint.
 // PORT: arg1 is the ambient light node (S1_unk_D_86002F34_alt19, three color bytes; was written through
-// SceneDirectionalLight, whose color bytes are named in reverse on a little-endian host), as func_8410A074.
+// SceneDirectionalLight, whose color bytes are named in reverse on a little-endian host), as BattleStage_AmbientLightCallback.
 s32 func_82905CE4(s32 arg0, u8 *arg1) {
     if (arg0 == 0) {
         ((S1_unk_D_86002F34_alt19 *)arg1)->r = D_829120C0[D_82919D24 * 12 + 8];

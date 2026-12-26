@@ -12,7 +12,7 @@ extern Sample D_800D1930;
 extern AdpcmLoop D_800D1940;
 extern EnvelopePoint D_800D1980[2];
 
-void func_80025DB0(void) {
+void Audio_BuildGbStreamInstrument(void) {
     // PORT: envelopes are read big-endian (ADSR_ENV_DELAY), as in the fonts
     D_800D1980[0].delay = (s16)PORT_BE16(1);
     D_800D1980[0].arg = (s16)PORT_BE16(32000);
@@ -39,7 +39,7 @@ void func_80025DB0(void) {
 }
 
 void func_80025E7C(void) {
-    func_80025DB0();
+    Audio_BuildGbStreamInstrument();
     AudioThread_QueueCmdPtr(0xE2000700U, &D_800D1910); // PORT: pointer data
 }
 
@@ -51,9 +51,9 @@ void *Audio_RenderNextBuffer(Sample *sample, s32 samples, s8 initialize, s32 not
     if ((s8)D_80090B8C == 0) { return NULL; }
     buffer = D_800D1990[D_80090AC0];
     if (initialize == 1) {
-        func_80031A6C(32000, D_800D198C);
+        GbAudio_InitSynth(32000, D_800D198C);
     }
-    result = func_80031C84(buffer, samples);
+    result = GbAudio_RenderBuffer(buffer, samples);
     D_80090AC0++;
     D_80090AC0 %= 3;
     if ((s8)D_80090B8C == 0) { return NULL; }
@@ -65,7 +65,7 @@ void Audio_InitializeBufferMemory(void *buffer) {
     uintptr_t aligned = ((uintptr_t)buffer + 0xF) & ~(uintptr_t)0xF; // PORT: was u32, which cut the host pointer
     u32 mask;
     if (!Port_AudioEnabled()) {
-        // PORT: the sound engine is gated off, so the audio task never opened the cartridge handle (func_80035020)
+        // PORT: the sound engine is gated off, so the audio task never opened the cartridge handle (Rom_InitDevice)
         // that the ROM reads below use; leave D_80090B8C clear and the GB sound player idle (the Quiz calls this).
         return;
     }
@@ -73,26 +73,26 @@ void Audio_InitializeBufferMemory(void *buffer) {
     D_800D1990[0] = (s16 *)((u8 *)D_800D198C + 0x2380);
     D_800D1990[1] = (s16 *)((u8 *)D_800D1990[0] + 0x2000);
     D_800D1990[2] = (s16 *)((u8 *)D_800D1990[1] + 0x2000);
-    func_80031A6C(32000, D_800D198C);
-    func_80018728(0x82030300, 0);
-    func_800187AC();
+    GbAudio_InitSynth(32000, D_800D198C);
+    AudioThread_QueueCmdS32(0x82030300, 0);
+    AudioThread_ScheduleProcessCmds();
     func_80025E7C();
-    func_8001874C(0x06030000, 0);
+    AudioThread_QueueCmdS8(0x06030000, 0);
     func_80034DD0();
     mask = osSetIntMask(1);
     D_80090B8C = 1;
     osSetIntMask(mask);
 }
 
- void func_8002602C(void) { s32 mask; func_80018728(0x83030000, 0); mask = osSetIntMask(1); D_80090B8C = 0; osSetIntMask(mask); }
+ void func_8002602C(void) { s32 mask; AudioThread_QueueCmdS32(0x83030000, 0); mask = osSetIntMask(1); D_80090B8C = 0; osSetIntMask(mask); }
 
-void func_80026068(u32 arg0) {
+void Audio_PlayGbCry(u32 arg0) {
     s32 temp_a1;
 
     if (arg0 != 0) {
         temp_a1 = arg0 - 1;
         if (arg0 < 0xFCU) {
-            func_80034E5C(temp_a1 & 0xFFFF, temp_a1);
+            GbAudio_PlayPokemonCry(temp_a1 & 0xFFFF, temp_a1);
         }
     }
 }

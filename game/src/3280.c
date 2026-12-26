@@ -66,7 +66,7 @@ void *main_pool_alloc_from_pool(u32 arg0, s32 arg1) {
     return result;
 }
 
-s32 func_800027F0(void *arg0, s32 arg1) {
+s32 main_pool_free(void *arg0, s32 arg1) {
     PoolBlock3280 *target;
     PoolBlock3280 *block;
     // Callbacks may change the live heads; retain the requested header endpoint.
@@ -129,7 +129,7 @@ void *main_pool_alloc(u32 arg0, s32 arg1) {
 s32 main_pool_try_free(void *arg0) {
     if (arg0 != NULL) {
         osRecvMesg(&POOL3280.queue, NULL, 1);
-        func_800027F0(arg0, 1);
+        main_pool_free(arg0, 1);
         osSendMesg(&POOL3280.queue, NULL, 0);
     }
 // PORT: main_pool_get_available is declared in main_pool.h
@@ -152,7 +152,7 @@ u8 *main_pool_realloc(void *arg0, u32 arg1) {
         if ((diff >= arg1) || (POOL3280.available >= (arg1 - diff))) {
             intptr_t savedArg = prior->arg; // PORT: was s32
             PoolFunc3280 savedFunc = prior->func;
-            func_800027F0(arg0, 0);
+            main_pool_free(arg0, 0);
             newaddr = main_pool_alloc_from_pool(arg1, 0);
             main_pool_set_func(newaddr, savedArg, (void *)savedFunc);
         }

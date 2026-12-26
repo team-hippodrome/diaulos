@@ -9,13 +9,13 @@ extern SceneLoadContext* PokeIcon_AllocLoadContext(u32 flags);
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void StageContext_SetClearColor(u16);
 s32 StageFade_StartFromTransparent(s32);
-void func_800226C0(u32);
+void Audio_PlayCue(u32);
 s32 func_8006AF28(s32, void*);
 s32 func_82614CE0(void);
 
 
 
-extern u32 func_8003570C(void);
+extern u32 Math_NextLcg(void);
 
 extern void func_82600A40(s32 *, s32, s32);
 
@@ -30,7 +30,7 @@ void func_82600A40(s32 *output, s32 draw_count, s32 pool_count) {
  if (D_82615340->seed == 0) {
  index = guRandom() % (u32)count;
  } else {
- index = func_8003570C() % (u32)count;
+ index = Math_NextLcg() % (u32)count;
  }
  output[i] = permutation[index];
  for (j = index; j < count - 1; j++) {
@@ -63,24 +63,24 @@ void RecordSelection_ChooseSortedIndices(s32 *output, s32 draw_count, s32 pool_c
     }
 }
 
-extern void func_800619E8(void *);
-s32 func_80061B88(s32, u16, void *);
+extern void Pokemon_RecalcStats(void *);
+s32 Pokemon_ExpForLevel(s32, u16, void *);
 
 void func_82600CF4(void *arg0) {
-    (*(s32 *)((u8 *)(arg0) + (8))) = func_80061B88((*(u8 *)((u8 *)(arg0) + (0))), (*(u8 *)((u8 *)(arg0) + (0x1D))), arg0);
-    func_800619E8(arg0);
+    (*(s32 *)((u8 *)(arg0) + (8))) = Pokemon_ExpForLevel((*(u8 *)((u8 *)(arg0) + (0))), (*(u8 *)((u8 *)(arg0) + (0x1D))), arg0);
+    Pokemon_RecalcStats(arg0);
     (*(u16 *)((u8 *)(arg0) + (0x26))) = (u16) (*(u16 *)((u8 *)(arg0) + (0x28)));
 }
 
-// Working Pokemon fields unpacked by func_80071E48 and recalculated by func_800619E8.
+// Working Pokemon fields unpacked by Pokemon_FromPresetRecord and recalculated by Pokemon_RecalcStats.
 //@src/615D0.c
 //@src/728D0.c
 typedef char RecordSelectionWorkingEntrySize[sizeof(RecordSelectionWorkingEntry) == 88 ? 1 : PORT_N64_LAYOUT_CHECK];
 typedef char RecordSelectionWorkingGridSize[sizeof(RecordSelectionWorkingGrid) == 2256 ? 1 : PORT_N64_LAYOUT_CHECK];
-extern void func_80035700(u32);
-extern s32 func_8006AED4(s32, void *);
-extern void func_80071E48(void *, void *);
-// func_80071B58 indexes 152-byte rows; func_80071BB8 reads count and Pokemon.
+extern void Math_SeedLcg(u32);
+extern s32 BattleSetup_SetSideComHeader(s32, void *);
+extern void Pokemon_FromPresetRecord(void *, void *);
+// func_80071B58 indexes 152-byte rows; Party_FromPresetRoster reads count and Pokemon.
 //@src/72720.c
 typedef char RecordPartyPackedRowSize[sizeof(RecordPartyPackedRow) == 152 ? 1 : PORT_N64_LAYOUT_CHECK];
 void RecordSelection_PrepareTwoParties(BattlePrepContext *context, s32 randomize) {
@@ -104,7 +104,7 @@ void RecordSelection_PrepareTwoParties(BattlePrepContext *context, s32 randomize
     profiles[1] = context->table + 460;
     profiles[2] = context->table + 612;
     if (randomize != 0) {
-        if (context->seed != 0) func_80035700(context->seed);
+        if (context->seed != 0) Math_SeedLcg(context->seed);
         RecordSelection_ChooseSortedIndices(selected, 6, row_count);
         for (record = 0; record < 6; record++) {
             func_82600A40(permutation, 3, 3);
@@ -119,7 +119,7 @@ void RecordSelection_PrepareTwoParties(BattlePrepContext *context, s32 randomize
             do {
                 row = (RecordPartyPackedRow *)(selected[record] * 152 + context->table + 4);
                 entry = &((RecordSelectionWorkingGrid *)context->state)->groups[side][record];
-                func_80071E48(entry, &row->pokemon[pair_choices[record][side]]);
+                Pokemon_FromPresetRecord(entry, &row->pokemon[pair_choices[record][side]]);
                 if ((((s8 *)context->state))[side] == -1) {
                     switch ((*(s16 *)(context->state + 12))) {
                     case 0: divisor = 4; break;
@@ -137,16 +137,16 @@ void RecordSelection_PrepareTwoParties(BattlePrepContext *context, s32 randomize
             } while (record != 6);
         }
         if (side == 0) {
-            func_8006AED4(side, direct_first);
+            BattleSetup_SetSideComHeader(side, direct_first);
         } else {
-            if ((*(s16 *)(context->state + 12)) == -1) func_8006AED4(side, direct_second);
-            else func_8006AED4(side, profiles[(*(s16 *)(context->state + 12))]);
+            if ((*(s16 *)(context->state + 12)) == -1) BattleSetup_SetSideComHeader(side, direct_second);
+            else BattleSetup_SetSideComHeader(side, profiles[(*(s16 *)(context->state + 12))]);
         }
         side++;
     } while (side != 2);
 }
 
-extern void func_80071BB8(void *, void *);
+extern void Party_FromPresetRoster(void *, void *);
 void RecordSelection_LoadLevelMatchedParties(BattlePrepContext *context) {
     s32 highest_level;
     s32 side;
@@ -184,14 +184,14 @@ void RecordSelection_LoadLevelMatchedParties(BattlePrepContext *context) {
         }
         if (index >= 0 && index < context->table[0]) {
             row = &((RecordPartyPackedRow *)(context->table + 4))[index];
-            func_80071BB8(&(((RecordSelectionWorkingGrid *)context->state))->groups[side][0], row);
+            Party_FromPresetRoster(&(((RecordSelectionWorkingGrid *)context->state))->groups[side][0], row);
             level = highest_level > 50 ? highest_level : 50;
             for (member = 0; member < 6; member++) {
                 update_entry = &(((RecordSelectionWorkingGrid *)context->state))->groups[side][member];
                 update_entry->level = level;
                 func_82600CF4(update_entry);
             }
-            func_8006AED4(side, row);
+            BattleSetup_SetSideComHeader(side, row);
         }
         side++;
     } while (side != 2);
@@ -199,12 +199,12 @@ void RecordSelection_LoadLevelMatchedParties(BattlePrepContext *context) {
 
 // Each side's 1,064-byte descriptor starts with its member count and owner bytes.
 typedef char RecordSelectionPartyDescriptorSize[sizeof(RecordSelectionPartyDescriptor) == 1064 ? 1 : PORT_N64_LAYOUT_CHECK];
-extern void func_80055F6C(void *, s32);
-extern void func_80051D64(s32, s32);
-extern s32 func_80054E48(s32);
+extern void Save_SetRoundProgress(void *, s32);
+extern void Save_CommitTypedRecord(s32, s32);
+extern s32 Save_FlushBank(s32);
 extern void func_84302148(void *, u8, s32);
 extern s8 *HAL_Strcpy(s8 *, s8 *);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // Refresh names and metadata; unassigned parties also receive scaled stat experience.
 void RecordSelection_InitializePartyRecords(BattlePrepContext *context, s32 enabled, s32 suppress_unassigned_flag, s32 profile, s32 update_history) {
     s32 side;
@@ -244,14 +244,14 @@ void RecordSelection_InitializePartyRecords(BattlePrepContext *context, s32 enab
                     if (history_index >= 0 && history_index < 4) {
                         if (D_826163A0[history_index + 16] < 250) {
                             D_826163A0[history_index + 16]++;
-                            func_80055F6C(D_826163A0, D_82615344);
-                            func_80051D64(20, 0);
-                            func_80054E48(3);
+                            Save_SetRoundProgress(D_826163A0, D_82615344);
+                            Save_CommitTypedRecord(20, 0);
+                            Save_FlushBank(3);
                             state = context->state;
                         }
                     }
                 }
-                // PORT: the COM's round (trainer index, picks its type themes) is the s16 at 0x88 (func_8006BF78 stores
+                // PORT: the COM's round (trainer index, picks its type themes) is the s16 at 0x88 (BattleSetup_BuildPrepArgs stores
                 // D_8009DF70->unk_12 there); retail reads its low byte at 0x89 (big-endian), which on the host is the high
                 // byte, always 0: every Challenge Cup trainer got round 1's rules (the Camper's team)
                 func_84302148(&((RecordSelectionWorkingGrid *)state)->groups[group][0],
@@ -261,7 +261,7 @@ void RecordSelection_InitializePartyRecords(BattlePrepContext *context, s32 enab
                     if (entry->species > 0 && entry->species < 254) {
                         name = (s8 *)entry + 52;
                         _bzero(name, 12);
-                        HAL_Strcpy(name, func_8004C874(text_table, entry->species - 1));
+                        HAL_Strcpy(name, Text_GetString(text_table, entry->species - 1));
                     }
                     if (unassigned != 0) {
                         switch (profile) {
@@ -324,16 +324,16 @@ void RecordSelection_LoadSelectedParties(BattlePrepContext *context, s32 load_re
             if (index >= 0 && index < context->table[0]) {
                 row = &((RecordPartyPackedRow *)(context->table + 4))[index];
                 if (load_records != 0) {
-                    func_80071BB8(&((RecordSelectionWorkingGrid *)state)->groups[side][0], row);
+                    Party_FromPresetRoster(&((RecordSelectionWorkingGrid *)state)->groups[side][0], row);
                     state = ((RecordSelectedPartyHeader *)context->state);
                 }
                 if (state->metadata_layout == 0) {
                     if (side < 2) {
-                        func_8006AED4(side, row);
+                        BattleSetup_SetSideComHeader(side, row);
                     }
                 } else {
                     if (side / 2 < 2) {
-                        func_8006AED4(side / 2, row);
+                        BattleSetup_SetSideComHeader(side / 2, row);
                     }
                 }
             }
@@ -370,7 +370,7 @@ void func_826018BC(BattlePrepContext *arg0) {
     do {
         temp_v0 = arg0->state;
         if (*(s8 *)(temp_v0 + i) == -1) {
-            func_8006AED4(i, values[(*(s16 *)(temp_v0 + 0xC))]);
+            BattleSetup_SetSideComHeader(i, values[(*(s16 *)(temp_v0 + 0xC))]);
         }
         i += 1;
     } while (i != 2);
@@ -398,7 +398,7 @@ void RecordText_CopyUnassignedEntries(BattlePrepContext *context) {
         inner = 0;
         if (*record == -1) {
             do {
-                result = (s8 *)func_8004C874(table[3] + 76, inner + 33);
+                result = (s8 *)Text_GetString(table[3] + 76, inner + 33);
                 if (result != 0 && *result != 0) {
                     _bcopy(result, ((RecordTextGridState *)records)->groups[outer][inner].text, 12);
                 }
@@ -427,12 +427,12 @@ void RecordNames_LoadFourSlots(BattlePrepContext *context, s32 override_names) {
         owner = state;
         do {
             if (*owner >= 0 && override_names) {
-                name = func_8004C874(42, 87);
+                name = Text_GetString(42, 87);
                 if (name != 0) {
                     _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
                 }
             } else if (*owner == -1) {
-                name = func_8004C874(42, entry[1] - 1);
+                name = Text_GetString(42, entry[1] - 1);
                 if (name != 0) {
                     _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
                 }
@@ -444,7 +444,7 @@ void RecordNames_LoadFourSlots(BattlePrepContext *context, s32 override_names) {
 }
 
 extern s32 func_8004C594(s32, s32);
-extern void *func_8004C8A0(void *, s32, s32, s32);
+extern void *Text_FormatString(void *, s32, s32, s32);
 void RecordNames_FormatTwoSlots(BattlePrepContext *context) {
     s32 index;
     s32 selection;
@@ -463,9 +463,9 @@ void RecordNames_FormatTwoSlots(BattlePrepContext *context) {
         if (context->descs[index].count < 2) {
             if (descriptor[2] >= 0) {
                 func_8004C594(1, descriptor[2] + 1);
-                func_8004C8A0((u8 *)state + index * 12 + 2256, 12, 18, 29);
+                Text_FormatString((u8 *)state + index * 12 + 2256, 12, 18, 29);
             } else {
-                name = func_8004C874(42, record[1] - 1);
+                name = Text_GetString(42, record[1] - 1);
                 if (name != 0) {
                     _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
                 }
@@ -473,7 +473,7 @@ void RecordNames_FormatTwoSlots(BattlePrepContext *context) {
         } else {
             func_8004C594(1, descriptor[2] + 1);
             func_8004C594(2, descriptor[3] + 1);
-            func_8004C8A0((u8 *)state + index * 12 + 2256, 12, 18, 28);
+            Text_FormatString((u8 *)state + index * 12 + 2256, 12, 18, 28);
         }
         index++;
         descriptor += 1064;
@@ -512,7 +512,7 @@ void RecordNames_LoadTwoSlots(BattlePrepContext *context) {
             break;
         }
         if (row != 0) {
-            name = func_8004C874(42, row[1] - 1);
+            name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
             _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
@@ -553,7 +553,7 @@ void RecordNames_LoadSelectedOrDefaultSlots(BattlePrepContext *context) {
             break;
         }
         if (row != 0) {
-            name = func_8004C874(42, row[1] - 1);
+            name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
             _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
@@ -563,7 +563,7 @@ void RecordNames_LoadSelectedOrDefaultSlots(BattlePrepContext *context) {
     } while (index != 2);
 }
 
-extern void func_80049C70(s32 *, s32 *, void *);
+extern void Text_GetFaceTagArgs(s32 *, s32 *, void *);
 void RecordText_SelectAndMeasure(BattlePrepContext *context, u8 records[][152]) {
     s32 index;
     s32 width;
@@ -580,10 +580,10 @@ void RecordText_SelectAndMeasure(BattlePrepContext *context, u8 records[][152]) 
         } else {
             text_id = D_82615348[(u32)guRandom() % 3];
         }
-        resource = func_8004C874(record[3] + 76, text_id);
+        resource = Text_GetString(record[3] + 76, text_id);
         if (resource != 0) {
             context->textIds[index] = text_id;
-            func_80049C70(&width, &height, resource);
+            Text_GetFaceTagArgs(&width, &height, resource);
             context->textSizes[index].width = width;
             context->textSizes[index].height = height;
         }
@@ -594,9 +594,9 @@ void RecordText_SelectAndMeasure(BattlePrepContext *context, u8 records[][152]) 
 extern void PokeIcon_InitResourceArchives(void);
 
 extern BattlePrepContext *D_82615340;
-extern u8 *func_8004BA70(s32);
+extern u8 *PokeIcon_LoadPoseTable(s32);
 extern s32 func_8004C4B0(s32);
-extern void func_80055EF0(void *, s32);
+extern void Save_GetRoundProgress(void *, s32);
 
 
 void func_826020C0(BattlePrepContext *context)
@@ -639,7 +639,7 @@ void func_826020C0(BattlePrepContext *context)
   {
     D_82615344 = 0;
   }
-  func_80055EF0(D_826163A0, (0, D_82615344));
+  Save_GetRoundProgress(D_826163A0, (0, D_82615344));
   switch ((*((u16 *) (state + 8))) & 0xFF00)
   {
     case 0x400:
@@ -818,10 +818,10 @@ void func_826020C0(BattlePrepContext *context)
     icon_x = 118;
     icon_height = 78;
   }
-  list = func_800437B4(load_context, icon_count, icon_x, icon_height);
+  list = PokeIcon_CreateRenderList(load_context, icon_count, icon_x, icon_height);
   context->iconList = list;
   *((u16 *) list) |= 0x4;
-  context->unk_08 = func_8004BA70(0);
+  context->unk_08 = PokeIcon_LoadPoseTable(0);
   func_82610C84(context, 0);
 }
 
@@ -882,28 +882,28 @@ extern BattlePrepContext *D_82615340;
 extern void BgStage_DrawFrame(void);
 // PORT: TrailEffect_DrawAll is declared in fragment20.h
 extern void func_82614BD0(void);
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 
 void func_82602888(void) {
-    func_80043E70(D_82615340->iconList, 0);
+    PokeIcon_UpdateListLoads(D_82615340->iconList, 0);
     BgStage_DrawFrame();
     func_82602710(D_82615340);
     TrailEffect_DrawAll();
     func_82614BD0();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 
-extern s32 func_8006AD10(u16, s32, s32);
-extern s32 func_80054AA0(s32);
-extern void func_80054AF4(s32);
+extern s32 BattleSetup_GetStageForRoom(u16, s32, s32);
+extern s32 Save_IsStageUnlocked(s32);
+extern void Save_UnlockStage(s32);
 
 void func_826028E0(Func826028E0StateX *arg0) {
     s32 value;
-    value = func_8006AD10(arg0->unk_08, arg0->unk_0A, arg0->unk_88);
+    value = BattleSetup_GetStageForRoom(arg0->unk_08, arg0->unk_0A, arg0->unk_88);
     if (value != -1) {
-        if (func_80054AA0(value) == 0) {
-            func_80054AF4(value);
+        if (Save_IsStageUnlocked(value) == 0) {
+            Save_UnlockStage(value);
         }
     }
 }
@@ -920,7 +920,7 @@ s32 func_82602930(s32 arg0) {
         if (StageContext_GetFadeMode() == 0) result = 1;
         break;
     case 1:
-        if (func_80044144(D_82615340->iconList) != 0) {
+        if (PokeIcon_IsListIdle(D_82615340->iconList) != 0) {
             result = 2;
             func_82614CE0();
             Audio_RequestIfChanged(0x28);
@@ -931,7 +931,7 @@ s32 func_82602930(s32 arg0) {
             result = 3;
             StageContext_SetClearColor(1);
             StageFade_StartFromTransparent(5);
-            func_800226C0(0x65);
+            Audio_PlayCue(0x65);
         }
         break;
     case 3:
@@ -941,9 +941,9 @@ s32 func_82602930(s32 arg0) {
     return result;
 }
 
-extern void func_800086A4(s32);
+extern void StageLoader_RunFrames(s32);
 extern void StageFade_StartFromOpaque(s32);
-extern void func_80064D28(void);
+extern void Game_ReadInputs(void);
 extern void func_82604170(void);
 extern void func_82613814(void);
 void func_82602A0C(void) {
@@ -956,11 +956,11 @@ void func_82602A0C(void) {
     var_s0 = 0;
     sp22 = sp24->unk_08 & 0xFF00;
     if (StageContext_GetFadeMode() != 0) {
-        func_800086A4(2);
+        StageLoader_RunFrames(2);
         StageFade_StartFromOpaque(5);
     }
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_82604170();
         func_82613814();
         func_82602888();
@@ -988,7 +988,7 @@ void RecordNames_LoadUnassignedFourSlots(BattlePrepContext *context) {
     record = ((u8 (*)[152])base)[context->rowIndices[selection]] + 4;
     do {
         if (*cursor == -1) {
-            name = func_8004C874(42, record[1] - 1);
+            name = Text_GetString(42, record[1] - 1);
             if (name != 0) {
                 _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
             }
@@ -1030,7 +1030,7 @@ void RecordNames_LoadTwoSlotsOptionalDefaults(BattlePrepContext *context, s32 us
             break;
         }
         if (row != 0) {
-            name = func_8004C874(42, row[1] - 1);
+            name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
             _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
@@ -1071,7 +1071,7 @@ void RecordNames_LoadSelectedOrDefaultPair(BattlePrepContext *context) {
             break;
         }
         if (row != 0) {
-            name = func_8004C874(42, row[1] - 1);
+            name = Text_GetString(42, row[1] - 1);
         }
         if (name != 0) {
             _bcopy(name, (u8 *)state + index * 12 + 2256, 12);
@@ -1121,10 +1121,10 @@ void func_82602E14(BattlePrepContext *arg0) {
         } else {
             selection = D_82615378[guRandom() % 3U];
         }
-        resource = func_8004C874(record[3] + 0x4C, selection);
+        resource = Text_GetString(record[3] + 0x4C, selection);
         if (resource != 0) {
             arg0->textIds[i] = selection;
-            func_80049C70(&width, &height, resource);
+            Text_GetFaceTagArgs(&width, &height, resource);
             arg0->textSizes[i].width = width;
             arg0->textSizes[i].height = height;
         }
@@ -1156,9 +1156,9 @@ s32 func_82602FE8(void *arg0) {
 }
 
 #include "229E0.h"
-extern u8 *func_8004BA70(s32);
+extern u8 *PokeIcon_LoadPoseTable(s32);
 extern s32 func_8004C4B0(s32);
-extern void func_80055EF0(void *, s32);
+extern void Save_GetRoundProgress(void *, s32);
 extern s32 func_826058CC(s32);
 extern BattlePrepContext *D_82615370;
 // Initialize row selection, names, compact party descriptors, and icon resources.
@@ -1191,7 +1191,7 @@ void RecordSelection_InitializeDisplayContext(BattlePrepContext *context) {
     D_82615370 = context;
     if (((s8 *)state)[15] != 0) D_82615374 = 1;
     else D_82615374 = 0;
-    func_80055EF0(&D_826163C0, D_82615374);
+    Save_GetRoundProgress(&D_826163C0, D_82615374);
 
     // Select the active row and preserve the entry mode for the final history update.
     switch (mode) {
@@ -1286,10 +1286,10 @@ void RecordSelection_InitializeDisplayContext(BattlePrepContext *context) {
     } while (side != 2);
     if (context->wideLayout != 0) { icon_count = 12; icon_height = 78; }
     else { icon_count = 6; icon_height = 144; }
-    list = func_800437B4(load_context, icon_count, 118, icon_height);
+    list = PokeIcon_CreateRenderList(load_context, icon_count, 118, icon_height);
     context->iconList = list;
     *(u16 *)list |= 0x4;
-    context->unk_08 = func_8004BA70(0);
+    context->unk_08 = PokeIcon_LoadPoseTable(0);
     context->unk_10 = 0;
     // PORT: Continues in the Gym Leader Castle (enhancements.h): the castle (0x300) earns them as the cups (0) do
     if ((mode == 0 || (mode == 0x300 && Port_Enh_GlcContinuesMode() != 0)) && func_826058CC(state[7]) == 0 &&
@@ -1301,17 +1301,17 @@ void RecordSelection_InitializeDisplayContext(BattlePrepContext *context) {
 }
 
 void func_82603684(void) {
-    func_80043E70(D_82615370->iconList, 0);
+    PokeIcon_UpdateListLoads(D_82615370->iconList, 0);
     BgStage_DrawFrame();
     func_82602710(D_82615370);
     TrailEffect_DrawAll();
     func_82614BD0();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
-extern s32 func_8006CBB8(s32);
-extern s32 func_8006CBA0(s32, s32);
-extern u16 func_80056024(s32);
+extern s32 BattleSetup_GetCastleRegion(s32);
+extern s32 BattleSetup_IsLastBattleIndex(s32, s32);
+extern u16 Save_GetCastleRoomClearBit(s32);
 void func_826036DC(void *arg0) {
     s32 temp_a0;
     s32 sp24;
@@ -1320,10 +1320,10 @@ void func_826036DC(void *arg0) {
 
     temp_a0 = *(s16 *)((u8 *)arg0 + 0xA);
     sp24 = temp_a0;
-    func_8006CBB8(temp_a0);
-    if (func_8006CBA0(*(s16 *)((u8 *)arg0 + 0x88), *(s16 *)((u8 *)arg0 + 0x8A)) != 0) {
-        sp1E = func_80056024(sp24);
-        temp_v0 = func_8006CBB8(sp24);
+    BattleSetup_GetCastleRegion(temp_a0);
+    if (BattleSetup_IsLastBattleIndex(*(s16 *)((u8 *)arg0 + 0x88), *(s16 *)((u8 *)arg0 + 0x8A)) != 0) {
+        sp1E = Save_GetCastleRoomClearBit(sp24);
+        temp_v0 = BattleSetup_GetCastleRegion(sp24);
         switch (temp_v0) {
         case 0:
             (*(u16 *)((u8 *)&D_826163C0 + 0x0)) |= sp1E;
@@ -1336,16 +1336,16 @@ void func_826036DC(void *arg0) {
             break;
         }
         if (sp1E != 0) {
-            func_80055F6C((s32 *)&D_826163C0, D_82615374);
+            Save_SetRoundProgress((s32 *)&D_826163C0, D_82615374);
         }
     }
 }
 
 void func_826037BC(void *arg0) {
-    func_8006CBB8(*(s16 *)((u8 *)(arg0) + (0xA)));
-    if (func_8006CBA0(*(s16 *)((u8 *)(arg0) + (0x88)), *(s16 *)((u8 *)(arg0) + (0x8A))) != 0) {
+    BattleSetup_GetCastleRegion(*(s16 *)((u8 *)(arg0) + (0xA)));
+    if (BattleSetup_IsLastBattleIndex(*(s16 *)((u8 *)(arg0) + (0x88)), *(s16 *)((u8 *)(arg0) + (0x8A))) != 0) {
         (*(s8 *)((u8 *)(&D_826163C0) + (0xA))) = 1;
-        func_80055F6C(&D_826163C0, D_82615374);
+        Save_SetRoundProgress(&D_826163C0, D_82615374);
     }
 }
 
@@ -1382,7 +1382,7 @@ s32 func_82603870(s32 arg0) {
         if (StageContext_GetFadeMode() == 0) result = 1;
         break;
     case 1:
-        if (func_80044144(D_82615370->iconList) != 0) {
+        if (PokeIcon_IsListIdle(D_82615370->iconList) != 0) {
             result = 2;
             func_82614CE0();
             if (RecordOwners_AnyUnassigned() != 0 && func_826058CC(state[7]) != 0) {
@@ -1397,8 +1397,8 @@ s32 func_82603870(s32 arg0) {
             result = 3;
             StageContext_SetClearColor(1);
             StageFade_StartFromTransparent(5);
-            func_800226C0(101);
-            func_80035424(10);
+            Audio_PlayCue(101);
+            Audio_FadeOutAllForStage(10);
         }
         break;
     case 3:
@@ -1420,18 +1420,18 @@ void RecordSelection_RunPhaseLoop(void) {
     phase = 0;
     mode_group = *(u16 *)(state + 8) & 0xFF00;
     if (StageContext_GetFadeMode() != 0) {
-        func_800086A4(2);
+        StageLoader_RunFrames(2);
         StageFade_StartFromOpaque(5);
     }
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_82604170();
         func_82613814();
         func_82603684();
         next_phase = func_82603870(phase);
         phase = next_phase;
     } while (next_phase != 4);
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     mode_category = func_826058CC(state[7]);
     if (mode_category == 0) {
         switch (mode_group) {

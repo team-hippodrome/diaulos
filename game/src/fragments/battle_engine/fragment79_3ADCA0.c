@@ -11,33 +11,33 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 func_800061EC(void);
-u8* func_80047588(s32, s32);
+u8* Font_Init(s32, s32);
 
 
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
-// The 48 name slots at D_8419C0C0 (the table ends at D_8419D7A0); func_8413E490 searches them by tag.
+// The 48 name slots at sMoveDescriptionCache (the table ends at sDemoMarqueeWrapWidth); BattleUi_GetCachedMoveDescription searches them by tag.
 
 // Returns if a slot already has tag arg0; otherwise claims the first empty slot (tag 0) and copies
-// the string func_8004C874(7, arg0 - 1) into its name.
-void func_8413E410(u8 arg0) {
+// the string Text_GetString(7, arg0 - 1) into its name.
+void BattleUi_CacheMoveDescription(u8 arg0) {
     s32 i;
 
     for (i = 0; i < 48; i++) {
-        if (arg0 == D_8419C0C0[i].tag) {
+        if (arg0 == sMoveDescriptionCache[i].tag) {
             return;
         }
-        if (D_8419C0C0[i].tag == 0) {
-            D_8419C0C0[i].tag = arg0;
-            sprintf(D_8419C0C0[i].name, (char *)func_8004C874(7, arg0 - 1));
+        if (sMoveDescriptionCache[i].tag == 0) {
+            sMoveDescriptionCache[i].tag = arg0;
+            sprintf(sMoveDescriptionCache[i].name, (char *)Text_GetString(7, arg0 - 1));
             return;
         }
     }
 }
 
 
-u8 *func_8413E490(u8 arg0) // PORT: returns the name pointer (was s32)
+u8 *BattleUi_GetCachedMoveDescription(u8 arg0) // PORT: returns the name pointer (was s32)
 {
   u8 *new_var2;
   u8 *end;
@@ -47,7 +47,7 @@ u8 *func_8413E490(u8 arg0) // PORT: returns the name pointer (was s32)
   // FAKE: the unused `end`, the empty statement, new_var standing in for the
   // constant offset 0x7A, and the one-line loop head are permuter output.
   ;
- key = arg0; new_var = 0x7A; cursor = (u8 *)D_8419C0C0; loop_1: if (key == cursor[0]) { new_var2 = cursor + 1; return new_var2; }
+ key = arg0; new_var = 0x7A; cursor = (u8 *)sMoveDescriptionCache; loop_1: if (key == cursor[0]) { new_var2 = cursor + 1; return new_var2; }
   if (key == cursor[new_var])
   {
     return cursor + 0x7B;
@@ -64,15 +64,15 @@ u8 *func_8413E490(u8 arg0) // PORT: returns the name pointer (was s32)
     return cursor + 0x16F;
   }
   cursor += 0x1E8;
-  if (((u8 *) (&D_8419D7A0)) != cursor)
+  if (((u8 *) (&sDemoMarqueeWrapWidth)) != cursor)
   {
     goto loop_1;
   }
   return (u8 *)&D_8418B1C0;
 }
 
-extern void func_8413E410(u8);
-void func_8413E514(void)
+extern void BattleUi_CacheMoveDescription(u8);
+void BattleUi_PreloadTeamMoveDescriptions(void)
 {
   typedef struct
   {
@@ -82,66 +82,66 @@ void func_8413E514(void)
   } Record;
   s32 j;
   s32 i;
-  do { u8 **p; u8 value; p = D_841951F8; do { for (i = 0; i < (*p)[8]; i++) { for (j = 0; j < 4; j++) { value = ((Record *) (*p))[i].values[j]; if (value == 0) { break; } func_8413E410(value); } } p++; } while (p != D_841951F8 + 2); } while (0); // PORT: the two side pointers (was until the address D_84195200)
+  do { u8 **p; u8 value; p = sBattleTeams; do { for (i = 0; i < (*p)[8]; i++) { for (j = 0; j < 4; j++) { value = ((Record *) (*p))[i].values[j]; if (value == 0) { break; } BattleUi_CacheMoveDescription(value); } } p++; } while (p != sBattleTeams + 2); } while (0); // PORT: the two side pointers (was until the address sBattleActivePartyMons)
 }
 
 // PORT: the opacity the HUD's icons and digits are drawn at while an order queueing window fades (BattleHud_DrawOrderQueue)
 static u8 sPortHudContentOpacity = 255;
 
-void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a) {
+void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a) {
     if (sPortHudContentOpacity != 255) {
         a = (u8)((a * sPortHudContentOpacity) / 255); // PORT
     }
     gDPSetPrimColor(D_800D0510++, 0, 0, r, g, b, a);
 }
 
-void func_8413E63C(u16 arg0, u16 arg1, u16 arg2, u16 arg3) {
+void BattleUi_SetFillColor(u16 arg0, u16 arg1, u16 arg2, u16 arg3) {
     gDPPipeSync(D_800D0510++);
     gDPSetFillColor(D_800D0510++, (((((arg0 << 8) & 0xF800) | ((arg1 << 3) & 0x7C0) | ((arg2 >> 2) & 0x3E) | (arg3 & 1)) << 16) |
         (((arg0 << 8) & 0xF800) | ((arg1 << 3) & 0x7C0) | ((arg2 >> 2) & 0x3E) | (arg3 & 1))));
 }
 
-void func_8413E6B8(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
+void BattleUi_SetEnvColor(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, arg0, arg1, arg2, arg3);
 }
 
-void func_8413E728(u8 arg0) {
-    func_8004C8C0(0x157);
+void BattleUi_LoadHudTextures(u8 arg0) {
+    ResourceManager_LoadTextureFile(0x157);
     if (arg0 != 0) {
-        func_8004C8C0(0x139);
+        ResourceManager_LoadTextureFile(0x139);
     } else {
-        func_8004C8C0(0x24);
-        func_8004C8C0(0x1E);
-        func_8004C8C0(0x23);
-        func_8004C8C0(0x20);
-        func_8004C8C0(0x21);
-        func_8004C8C0(0x1F);
-        func_8004C8C0(0x22);
-        func_8004C8C0(0x7A);
+        ResourceManager_LoadTextureFile(0x24);
+        ResourceManager_LoadTextureFile(0x1E);
+        ResourceManager_LoadTextureFile(0x23);
+        ResourceManager_LoadTextureFile(0x20);
+        ResourceManager_LoadTextureFile(0x21);
+        ResourceManager_LoadTextureFile(0x1F);
+        ResourceManager_LoadTextureFile(0x22);
+        ResourceManager_LoadTextureFile(0x7A);
     }
 }
 
 extern s32 func_8004C4B0(s32);
 extern s32 func_8004C504(s32);
-extern void func_8413E514(void);
-void func_8413E7A8(u8 arg0) {
+extern void BattleUi_PreloadTeamMoveDescriptions(void);
+void BattleUi_LoadHudTextBanks(u8 arg0) {
     func_8004C4B0(7);
-    func_8413E514();
+    BattleUi_PreloadTeamMoveDescriptions();
     func_8004C504(7);
     func_8004C4B0(0xE);
     func_8004C4B0(0x10);
     func_8004C4B0(6);
     func_8004C4B0(8);
     func_8004C4B0(0xC);
-    func_8004C4B0(D_841951F8[0][0x49B] + 0x4C); // PORT: side 0's team byte (was D_841951F8[0x49B], the N64 pointer variable indexed as bytes)
+    func_8004C4B0(sBattleTeams[0][0x49B] + 0x4C); // PORT: side 0's team byte (was sBattleTeams[0x49B], the N64 pointer variable indexed as bytes)
     func_8004C4B0(D_841951FC[0x49B] + 0x4C);
     if (arg0 != 0) {
         func_8004C4B0(0x16);
     }
 }
 
-s32 func_8413E840(f32 arg0) {
+s32 BattleUi_RoundFloatToInt(f32 arg0) {
     s32 temp_v0;
     s32 temp_v1;
     temp_v0 = (s32)arg0;
@@ -153,20 +153,20 @@ s32 func_8413E840(f32 arg0) {
     return temp_v1;
 }
 
-s32 func_8413E890(f32 arg0) { s32 low = ((s32)arg0) & 0x1F; return ((low << 10) + (s32)((arg0 - (f32)low + D_8418B1CC) * 1024.0f)) & 0xFFFF; }
+s32 BattleUi_FloatToTexStep(f32 arg0) { s32 low = ((s32)arg0) & 0x1F; return ((low << 10) + (s32)((arg0 - (f32)low + D_8418B1CC) * 1024.0f)) & 0xFFFF; }
 
 void func_8413E8DC(void) {
 }
 
-extern s32 func_8413E890(f32);
+extern s32 BattleUi_FloatToTexStep(f32);
 // FAKE: the 4th parameter is u16 in retail. Declaring it here as unsigned int keeps this
 // function's call site byte-identical (the u16 argument zero-extends into the register the
 // same way) without introducing a u16 prototype, which would change the later
-// func_800459AC callers in this TU from lw to lhu.
-extern s32 func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32); // PORT: the image is a pointer (was s32)
+// Gfx_LoadTextureBlock callers in this TU from lw to lhu.
+extern s32 Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32); // PORT: the image is a pointer (was s32)
 
 
-void func_8413E8E4(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u8 *arg6, s32 arg7,
+void BattleUi_DrawScaledTextureStrips(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u8 *arg6, s32 arg7,
                    s32 arg8, s32 arg9) {
     s32 y;
     s32 tmem_size;
@@ -189,8 +189,8 @@ void func_8413E8E4(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u
     tmem_size = 0x1000;
     if (arg6 != NULL && arg2 != 0 && arg3 != 0) {
         width = arg2;
-        w = func_8413E890((f32)arg4 / arg2);
-        h = func_8413E890((f32)arg5 / arg3);
+        w = BattleUi_FloatToTexStep((f32)arg4 / arg2);
+        h = BattleUi_FloatToTexStep((f32)arg5 / arg3);
         y = arg1;
         //!bug: no default case; texture_step is left uninitialized when arg8 > 3.
         ratio = (f32)arg3 / arg5;
@@ -232,7 +232,7 @@ void func_8413E8E4(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u
             }
             d0 = arg0;
             if (y + height > 0 && y < 0x140) {
-                func_800459AC(start, arg7, arg8, arg4, count, arg9, 0, 2, 2, 0, 0, 0, 0);
+                Gfx_LoadTextureBlock(start, arg7, arg8, arg4, count, arg9, 0, 2, 2, 0, 0, 0, 0);
                 GfxRect_DrawTextured(d0, y, width, height, -16, -16, w, h, 0);
             }
             y = y + height;
@@ -240,49 +240,49 @@ void func_8413E8E4(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u
     }
 }
 
-extern s32 func_8004CA10(u16 *);
-extern s32 func_8004CA24(u16 *);
-void func_8413E8E4(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u8 *arg6, s32 arg7, s32 arg8, s32 arg9);
-void func_8413EC88(s16 arg0, s16 arg1, u16 arg2, u16 arg3, void *arg4) {
+extern s32 Texture_GetWidth(u16 *);
+extern s32 Texture_GetHeight(u16 *);
+void BattleUi_DrawScaledTextureStrips(s32 arg0, s16 arg1, u16 arg2, u16 arg3, u16 arg4, u16 arg5, u8 *arg6, s32 arg7, s32 arg8, s32 arg9);
+void BattleUi_DrawScaledTexture(s16 arg0, s16 arg1, u16 arg2, u16 arg3, void *arg4) {
     s32 sp44;
     s32 sp40;
     s32 sp3C;
     s32 sp24 = 1;
     u8 *sp34;
 
-    sp44 = func_8004CA10((u16 *)arg4);
-    sp40 = func_8004CA24((u16 *)arg4);
-    sp34 = func_8004CA60((u8 *)arg4);
-    sp3C = func_8004CA38((u8 *)arg4);
-    func_8413E8E4(arg0, arg1, arg2, arg3, sp44, sp40, sp34, sp3C, func_8004CA4C((u8 *)arg4), sp24);
+    sp44 = Texture_GetWidth((u16 *)arg4);
+    sp40 = Texture_GetHeight((u16 *)arg4);
+    sp34 = Texture_GetData((u8 *)arg4);
+    sp3C = Texture_GetFormat((u8 *)arg4);
+    BattleUi_DrawScaledTextureStrips(arg0, arg1, arg2, arg3, sp44, sp40, sp34, sp3C, Texture_GetSize((u8 *)arg4), sp24);
 }
 
-/* mkdraft:func_8413ED28 begin */
-extern u8 *func_8004E0F0(u8 *, s32, s32);
+/* mkdraft:BattleUi_DrawTrainerPortrait begin */
+extern u8 *ResourceManager_LoadTrainerImage(u8 *, s32, s32);
 
-void func_8413ED28(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
+void BattleUi_DrawTrainerPortrait(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     u8 *res;
     u8 unk82;
     u8 unk83;
 
-    res = func_8413D260();
+    res = BattleSnapshot_GetActiveDialogue();
     unk82 = res[0x82];
     unk83 = res[0x83];
     if (unk82 != D_84186180 || unk83 != D_84186184) {
-        if (func_8004E0F0(D_8419A0B8, unk82, unk83) == 0) {
+        if (ResourceManager_LoadTrainerImage(sTrainerPortraitTexBuf, unk82, unk83) == 0) {
             return;
         }
         D_84186180 = unk82;
         D_84186184 = unk83;
     }
-    func_8413EC88(arg0, arg1, arg2, arg3, D_8419A0B8);
+    BattleUi_DrawScaledTexture(arg0, arg1, arg2, arg3, sTrainerPortraitTexBuf);
 }
-/* mkdraft:func_8413ED28 end */
+/* mkdraft:BattleUi_DrawTrainerPortrait end */
 
-// PORT: func_8004C990 is declared in port_types.h
-void func_8413EDCC(void) {
-    void *value = func_8004C990(0x21, 3);
-    func_8004D1FC(value);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+void BattleUi_LoadBorderTexture(void) {
+    void *value = ResourceManager_GetTexture(0x21, 3);
+    Texture_LoadBlock(value);
 }
 
 void BattleUi_DrawTexturedBorder(s16 x, s16 y, u16 width, u16 height) {
@@ -301,13 +301,13 @@ void BattleUi_DrawTexturedBorder(s16 x, s16 y, u16 width, u16 height) {
     GfxRect_DrawTextured((s16)(x + 2), (s16)(y - 2), (s16)(width - 7), 4, 0x80, 0, 0, 0x400, 0);
 }
 
-void func_8413F034(void) {
-    void *value = func_8004C990(0x1F, 0);
-    func_8004D1FC(value);
+void BattleUi_LoadPanelBgTexture(void) {
+    void *value = ResourceManager_GetTexture(0x1F, 0);
+    Texture_LoadBlock(value);
 }
 
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
-void func_8413F060(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
+void BattleUi_DrawPanelBackground(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     s32 temp_v0;
     s32 temp_a2;
     s32 temp_a3;
@@ -320,7 +320,7 @@ void func_8413F060(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
 }
 
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
-void func_8413F12C(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
+void BattleUi_DrawStaticNoiseFill(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     s32 temp_v0;
     s32 temp_a2;
     s32 temp_a3;
@@ -332,37 +332,37 @@ void func_8413F12C(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     }
 }
 
-void func_8413F1F8(void) {
-    void *value = func_8004C990(0x21, 0);
-    func_8004D1FC(value);
+void BattleUi_LoadCommandButtonTexture(void) {
+    void *value = ResourceManager_GetTexture(0x21, 0);
+    Texture_LoadBlock(value);
 }
 
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
-void func_8413F224(s16 arg0, s16 arg1) {
+void BattleUi_DrawCommandButton(s16 arg0, s16 arg1) {
     GfxRect_DrawTextured(arg0, arg1, 0x40, 0xE, 0, 0, 0x400, 0x400, 0);
 }
 
-void func_8413F27C(void) {
-    void *value = func_8004C990(0x21, 1);
-    func_8004D1FC(value);
+void BattleUi_LoadMoveButtonTexture(void) {
+    void *value = ResourceManager_GetTexture(0x21, 1);
+    Texture_LoadBlock(value);
 }
 
-void func_8413F2A8(s16 arg0, s16 arg1) {
+void BattleUi_DrawMoveButton(s16 arg0, s16 arg1) {
     GfxRect_DrawTextured(arg0, arg1, 0x5E, 0x11, 0, 0, 0x400, 0x400, 0);
 }
 
-void func_8413F300(void) {
-    void *value = func_8004C990(0x20, 7);
-    func_8004D1FC(value);
+void BattleUi_LoadDigitSheetTexture(void) {
+    void *value = ResourceManager_GetTexture(0x20, 7);
+    Texture_LoadBlock(value);
 }
 
-void func_8413F32C(s16 arg0, s16 arg1, u8 arg2) {
+void BattleUi_DrawDigitGlyph(s16 arg0, s16 arg1, u8 arg2) {
     s32 temp_t7;
     temp_t7 = (arg2 & 0xFF) << 8;
     GfxRect_DrawTextured((s32)arg0, (s32)arg1, 8, 9, temp_t7, 0, 0x400, 0x400, 0);
 }
 
-void func_8413F390(s16 arg0, s16 arg1, s16 arg2, u16 arg3) {
+void BattleUi_DrawNumberLeftAligned(s16 arg0, s16 arg1, s16 arg2, u16 arg3) {
     s32 i;
     u8 buf[10];
 
@@ -373,146 +373,146 @@ void func_8413F390(s16 arg0, s16 arg1, s16 arg2, u16 arg3) {
         arg2--;
     } while ((arg3 > 0) || (arg2 > 0));
     for (i -= 1; i >= 0; i--, arg0 += 6) {
-        func_8413F32C(arg0, arg1, buf[i]);
+        BattleUi_DrawDigitGlyph(arg0, arg1, buf[i]);
     }
 }
 
-extern void func_8413F32C(s16 arg0, s16 arg1, u8 arg2);
-void func_8413F498(s16 arg0, s16 arg1, s16 arg2, u16 arg3) {
+extern void BattleUi_DrawDigitGlyph(s16 arg0, s16 arg1, u8 arg2);
+void BattleUi_DrawNumberRightAligned(s16 arg0, s16 arg1, s16 arg2, u16 arg3) {
     do {
         arg0 -= 6;
-        func_8413F32C(arg0, arg1, arg3 % 10);
+        BattleUi_DrawDigitGlyph(arg0, arg1, arg3 % 10);
         arg3 /= 10;
         arg2--;
     } while ((arg3 > 0) || (arg2 > 0));
 }
 
-/* mkdraft:func_8413F5A8 begin */
-// PORT: func_8004D19C is declared in port_types.h
+/* mkdraft:BattleUi_DrawArchiveTexture begin */
+// PORT: Texture_Draw is declared in port_types.h
 
-void func_8413F5A8(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
-    void *value = func_8004C990((s32)arg2, (s32)arg3); // PORT: a texture pointer (was s32)
-    func_8004D19C((s32)arg0, (s32)arg1, value, 0, 0);
+void BattleUi_DrawArchiveTexture(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
+    void *value = ResourceManager_GetTexture((s32)arg2, (s32)arg3); // PORT: a texture pointer (was s32)
+    Texture_Draw((s32)arg0, (s32)arg1, value, 0, 0);
 }
-/* mkdraft:func_8413F5A8 end */
+/* mkdraft:BattleUi_DrawArchiveTexture end */
 
-extern void func_8413F5A8(s16,s16,u16,u16);
-void func_8413F5F4(s16 arg0, s16 arg1, s32 arg2) {
-    func_8413F5A8(arg0, arg1, 0x23, D_84186FE0[arg2]);
+extern void BattleUi_DrawArchiveTexture(s16,s16,u16,u16);
+void BattleUi_DrawStatusBadge(s16 arg0, s16 arg1, s32 arg2) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x23, sStatusBadgeTexIndices[arg2]);
 }
 
-extern void func_8413F5A8(s16,s16,u16,u16);
+extern void BattleUi_DrawArchiveTexture(s16,s16,u16,u16);
 extern s32 Type_IdToChartIndex(s32);
-void func_8413F640(s16 arg0, s16 arg1, s32 arg2) {
+void BattleUi_DrawTypeBadge(s16 arg0, s16 arg1, s32 arg2) {
     s32 temp_v0;
     s32 saved_index;
     u8 *temp_v0_2;
     temp_v0 = Type_IdToChartIndex(arg2 & 0xFF);
     if (temp_v0 != 0x12) {
         saved_index = temp_v0;
-        temp_v0_2 = D_84186F98 + saved_index * 3;
-        ParticleGfx_SetPrimColor_fragment79(temp_v0_2[0], temp_v0_2[1], temp_v0_2[2], 0xFF);
-        func_8413F5A8((s32)arg0, (s32)arg1, 0x24, D_84186FE8[saved_index]);
+        temp_v0_2 = sBattleUiTypeRgbTable + saved_index * 3;
+        BattleUi_SetPrimColor(temp_v0_2[0], temp_v0_2[1], temp_v0_2[2], 0xFF);
+        BattleUi_DrawArchiveTexture((s32)arg0, (s32)arg1, 0x24, sTypeBadgeTexIndices[saved_index]);
     }
 }
 
-extern void func_8413F5A8(s16, s16, u16, u16);
-void func_8413F6C0(s16 arg0, s16 arg1, u16 arg3) {
-    func_8413F5A8(arg0, arg1, 0x1E, (u16)(s32)arg3);
+extern void BattleUi_DrawArchiveTexture(s16, s16, u16, u16);
+void BattleUi_DrawControllerButtonIcon(s16 arg0, s16 arg1, u16 arg3) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x1E, (u16)(s32)arg3);
 }
 
-void func_8413F700(s16 arg0, s16 arg1) {
-    func_8413F5A8(arg0, arg1, 0x20, 2);
+void BattleUi_DrawHoldRHintIcon(s16 arg0, s16 arg1) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x20, 2);
 }
 
-void func_8413F73C(s16 arg0, s16 arg1) {
-    func_8413F5A8(arg0, arg1, 0x20, 3);
+void BattleUi_DrawMoveHintIcon(s16 arg0, s16 arg1) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x20, 3);
 }
 
-void func_8413F778(s16 arg0, s16 arg1) {
-    func_8413F5A8(arg0, arg1, 0x20, 4);
+void BattleUi_DrawRosterHintIcon(s16 arg0, s16 arg1) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x20, 4);
 }
 
-void func_8413F7B4(s16 arg0, s16 arg1) {
-    func_8413F5A8(arg0, arg1, 0x20, 9);
+void BattleUi_DrawTimerLabelIcon(s16 arg0, s16 arg1) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x20, 9);
 }
 
-void func_8413F7F0(s16 arg0, s16 arg1) {
-    func_8413F5A8(arg0, arg1, 0x20, 1);
+void BattleUi_DrawTimerColonIcon(s16 arg0, s16 arg1) {
+    BattleUi_DrawArchiveTexture(arg0, arg1, 0x20, 1);
 }
 
-void func_8413F82C(void) {
-    void *value = func_8004C990(0x20, 5);
-    func_8004D1FC(value);
+void BattleUi_LoadHpBarTexture(void) {
+    void *value = ResourceManager_GetTexture(0x20, 5);
+    Texture_LoadBlock(value);
 }
 
-void func_8413F858(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
+void BattleUi_DrawHpBarMeter(s16 arg0, s16 arg1, u16 arg2, u16 arg3) {
     GfxRect_DrawTextured((s32)arg0, (s32)arg1, (s32)(s16)(arg3 + 1), 6, 0, 0, 0x400, 0x400, 0);
-    ParticleGfx_SetPrimColor_fragment79(D_84186F88[0], D_84186F88[1], D_84186F88[2], 0xFF);
+    BattleUi_SetPrimColor(sHpBarEmptyTrackRgb[0], sHpBarEmptyTrackRgb[1], sHpBarEmptyTrackRgb[2], 0xFF);
     if (arg2 != arg3) {
         GfxRect_DrawTextured((s32)(s16)(arg0 + arg3 + 1), (s32)arg1, (s32)(s16)(arg2 - arg3), 6, 0x20, 0, 0, 0x400, 0);
     }
     GfxRect_DrawTextured((s32)(s16)(arg0 + arg2 + 1), (s32)arg1, 1, 6, 0, 0, 0, 0x400, 0);
-    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
+    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
 }
 
-void func_8413F988(u16 arg0, u16 arg1) {
+void BattleUi_SetHpBarPrimColor(u16 arg0, u16 arg1) {
     s32 temp_v0;
 
-    temp_v0 = func_80064590(arg0, arg1);
+    temp_v0 = HpBar_GetColorClass(arg0, arg1);
     switch (temp_v0) {
     case 0:
-        ParticleGfx_SetPrimColor_fragment79(D_84186F7C[0], D_84186F7C[1], D_84186F7C[2], 0xFF);
+        BattleUi_SetPrimColor(sHpBarHighRgb[0], sHpBarHighRgb[1], sHpBarHighRgb[2], 0xFF);
         return;
     case 1:
-        ParticleGfx_SetPrimColor_fragment79(D_84186F80[0], D_84186F80[1], D_84186F80[2], 0xFF);
+        BattleUi_SetPrimColor(D_84186F80[0], D_84186F80[1], D_84186F80[2], 0xFF);
         return;
     case 2:
-        ParticleGfx_SetPrimColor_fragment79(D_84186F84[0], D_84186F84[1], D_84186F84[2], 0xFF);
+        BattleUi_SetPrimColor(D_84186F84[0], D_84186F84[1], D_84186F84[2], 0xFF);
         return;
     }
 }
 
-void func_8413FA34(void) {
-    void *value = func_8004C990(0x20, 6);
-    func_8004D1FC(value);
+void BattleUi_LoadHpLabelTexture(void) {
+    void *value = ResourceManager_GetTexture(0x20, 6);
+    Texture_LoadBlock(value);
 }
 
-void func_8413FA60(s16 arg0, s16 arg1) {
+void BattleUi_DrawHpLabel(s16 arg0, s16 arg1) {
     GfxRect_DrawTextured(arg0, arg1, 0x10, 7, 0, 0, 0x400, 0x400, 0);
 }
 
-void func_8413FAB8(void) {
-    void *value = func_8004C990(0x7A, 0);
-    func_8004D1FC(value);
+void BattleUi_LoadHandCursorTexture(void) {
+    void *value = ResourceManager_GetTexture(0x7A, 0);
+    Texture_LoadBlock(value);
 }
 
-void func_8413FAE4(s16 arg0, s16 arg1) {
+void BattleUi_DrawHandCursor(s16 arg0, s16 arg1) {
     GfxRect_DrawTextured(arg0, arg1, 0x18, 0xE, 0, 0, 0x400, 0x400, 0);
 }
 
-// PORT: func_8004D19C is declared in port_types.h
-void func_8413FB3C(s16 arg0, s16 arg1) {
-    void *value = func_8004C990(0x22, 0);
-    func_8004D19C(arg0, arg1, value, 0, 0);
+// PORT: Texture_Draw is declared in port_types.h
+void BattleUi_DrawHealthyPokeBallIcon(s16 arg0, s16 arg1) {
+    void *value = ResourceManager_GetTexture(0x22, 0);
+    Texture_Draw(arg0, arg1, value, 0, 0);
 }
 
-void func_8413FB80(s16 arg0, s16 arg1) {
-    void *value = func_8004C990(0x22, 1);
-    func_8004D19C(arg0, arg1, value, 0, 0);
+void BattleUi_DrawFaintedPokeBallIcon(s16 arg0, s16 arg1) {
+    void *value = ResourceManager_GetTexture(0x22, 1);
+    Texture_Draw(arg0, arg1, value, 0, 0);
 }
 extern void Gfx_DrawTextureRgba16(s16, s16, s16, s16, u8 *, s16, s32);
 
-void func_8413FBC4(s16 arg0, s16 arg1, u8 arg2) {
+void BattleUi_DrawMonPortraitThumb(s16 arg0, s16 arg1, u8 arg2) {
     void *v0;
 
-    v0 = arg2 ? D_84190418 : D_84190414;
+    v0 = arg2 ? sSide1ThumbnailImage : sSide0ThumbnailImage;
     Gfx_DrawTextureRgba16(arg0, arg1, 0x20, 0x20, *(u8 **)((u8 *)v0 + 8), *(u16 *)((u8 *)v0 + 4), 0);
 }
 
-extern s32 func_80049148(s32 font, s32 flags, const char *format, ...);// PORT: as defined in game/src/47580.c
-// PORT: func_8004C874 is declared in port_types.h
-void func_8413FC34(void)
+extern s32 Font_MeasureTextExtent(s32 font, s32 flags, const char *format, ...);// PORT: as defined in game/src/47580.c
+// PORT: Text_GetString is declared in port_types.h
+void BattleUi_ComputeQuitOptionLayout(void)
 {
     s32 pad;
     s32 total;
@@ -520,26 +520,26 @@ void func_8413FC34(void)
     s32 second;
     s32 x;
 
-    total = D_84186DEC;
-    total += D_84186DE8;
-    first = func_80049148(2, -2, func_8004C874(0x10, 5));
+    total = sQuitCursorWidth;
+    total += sQuitOptionGapX;
+    first = Font_MeasureTextExtent(2, -2, Text_GetString(0x10, 5));
     total += first;
-    second = func_80049148(2, -2, func_8004C874(0x10, 6));
+    second = Font_MeasureTextExtent(2, -2, Text_GetString(0x10, 6));
     total += second;
-    x = D_84186DE0 / 2 - total / 2;
-    D_8419D7A4[0] = x;
-    x = x + first + D_84186DE8;
-    x += D_84186DEC;
-    D_8419D7A4[1] = x;
+    x = sDialogPanelWidth / 2 - total / 2;
+    sQuitOptionOffsetsX[0] = x;
+    x = x + first + sQuitOptionGapX;
+    x += sQuitCursorWidth;
+    sQuitOptionOffsetsX[1] = x;
 }
 
-u8 func_8413FD04(u8 arg0, u8 arg1, u8 arg2) {
+u8 BattleUi_ResolvePartySlotIndex(u8 arg0, u8 arg1, u8 arg2) {
     u8 *entry;
     s32 slot;
     u8 result;
 
     slot = arg2;
-    entry = D_841951F8[arg0];
+    entry = sBattleTeams[arg0];
     if (slot >= entry[8]) {
         return 0xFF;
     }
@@ -578,13 +578,13 @@ static s32 BattleWipe_WideX(s32 x, s32 roundUp) {
     return result;
 }
 
-void func_8413FDB0(void *arg0) {
+void BattleUi_DrawWipeMaskBorder(void *arg0) {
     struct { s16 pad[5]; s16 x; s16 y; s16 dx; s16 dy; } *s = arg0;
     s32 left = s->x;
     s32 right = s->x + s->dx;
     const s32 wide = Port_WideMarginN64Exact() > 0.0f;
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_8413E63C(0, 0, 0, 1);
+    BattleUi_SetFillColor(0, 0, 0, 1);
     if (wide) { // PORT: the box in the stretched picture (see sRingFullWidth)
         gDPPortWideRectsBegin(D_800D0510++);
         if (sRingFullWidth && left <= 0 && right >= 0x140) {
@@ -612,29 +612,29 @@ void func_8413FDB0(void *arg0) {
     }
 }
 
-extern void func_8413EC88(s16, s16, u16, u16, void *);
-void func_84140270(void *arg0) {
-    gSPDisplayList(D_800D0510++, D_841869E0);
-    ParticleGfx_SetPrimColor_fragment79(
+extern void BattleUi_DrawScaledTexture(s16, s16, u16, u16, void *);
+void BattleUi_DrawIrisWipe(void *arg0) {
+    gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
+    BattleUi_SetPrimColor(
         ((unk_3ADCA0 *)arg0)->unk_22,
         ((unk_3ADCA0 *)arg0)->unk_23,
         ((unk_3ADCA0 *)arg0)->unk_24,
         ((unk_3ADCA0 *)arg0)->unk_25);
-    gDPPortNoCut(D_800D0510++); // PORT: the iris runs on past the 4:3 frame's sides (func_8413FDB0)
-    func_8413EC88(
+    gDPPortNoCut(D_800D0510++); // PORT: the iris runs on past the 4:3 frame's sides (BattleUi_DrawWipeMaskBorder)
+    BattleUi_DrawScaledTexture(
         ((unk_3ADCA0 *)arg0)->unk_0A,
         ((unk_3ADCA0 *)arg0)->unk_0C,
         ((unk_3ADCA0 *)arg0)->unk_0E,
         ((unk_3ADCA0 *)arg0)->unk_10,
-        func_8004C990(0x157, 0));
+        ResourceManager_GetTexture(0x157, 0));
     gDPPortAnchorEnd(D_800D0510++);
-    func_8413FDB0(arg0);
+    BattleUi_DrawWipeMaskBorder(arg0);
 }
 
 // Draws texture (0x157, 1) as two 64-pixel-wide rectangles at the left and right
 // edges of the box at arg0 + 0xA (x, y, width, height); the right one starts at
 // s = 0x800.
-void func_841402FC(void *arg0) {
+void BattleUi_DrawHorizontalCurtainWipe(void *arg0) {
     u8 *asset;
     s32 width;
     s32 height;
@@ -642,27 +642,27 @@ void func_841402FC(void *arg0) {
     s32 size;
     u8 *texture;
 
-    asset = func_8004C990(0x157, 1);
-    width = func_8004CA10((u16 *)asset);
-    height = func_8004CA24((u16 *)asset);
-    texture = func_8004CA60(asset);
-    format = func_8004CA38(asset);
-    size = func_8004CA4C(asset);
-    gSPDisplayList(D_800D0510++, D_841869E0);
-    ParticleGfx_SetPrimColor_fragment79(((unk_3ADCA0 *)arg0)->unk_22, ((unk_3ADCA0 *)arg0)->unk_23,
+    asset = ResourceManager_GetTexture(0x157, 1);
+    width = Texture_GetWidth((u16 *)asset);
+    height = Texture_GetHeight((u16 *)asset);
+    texture = Texture_GetData(asset);
+    format = Texture_GetFormat(asset);
+    size = Texture_GetSize(asset);
+    gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
+    BattleUi_SetPrimColor(((unk_3ADCA0 *)arg0)->unk_22, ((unk_3ADCA0 *)arg0)->unk_23,
                                         ((unk_3ADCA0 *)arg0)->unk_24, ((unk_3ADCA0 *)arg0)->unk_25);
-    func_800459AC(texture, format, size, width, height, 1, 0, 1, 1, 6, 6, 0, 0);
-    gDPPortNoCut(D_800D0510++); // PORT: the shutter's soft edges run on past the 4:3 frame's sides (func_8413FDB0)
+    Gfx_LoadTextureBlock(texture, format, size, width, height, 1, 0, 1, 1, 6, 6, 0, 0);
+    gDPPortNoCut(D_800D0510++); // PORT: the shutter's soft edges run on past the 4:3 frame's sides (BattleUi_DrawWipeMaskBorder)
     GfxRect_DrawTextured(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, 64,
                          (s16)((unk_3ADCA0 *)arg0)->unk_10, 0, 0, 0x400, 0, 0);
     GfxRect_DrawTextured((s16)(((unk_3ADCA0 *)arg0)->unk_0A + (s16)((unk_3ADCA0 *)arg0)->unk_0E - 64),
                          ((unk_3ADCA0 *)arg0)->unk_0C, 64, (s16)((unk_3ADCA0 *)arg0)->unk_10, 0x800, 0, 0x400, 0, 0);
     gDPPortAnchorEnd(D_800D0510++);
-    func_8413FDB0(arg0);
+    BattleUi_DrawWipeMaskBorder(arg0);
 }
 
-/* mkdraft:func_84140474 begin */
-// Screen-space box drawn by func_8413FDB0 and its callers: x at 0x0A, y at 0x0C,
+/* mkdraft:BattleUi_DrawVerticalCurtainWipe begin */
+// Screen-space box drawn by BattleUi_DrawWipeMaskBorder and its callers: x at 0x0A, y at 0x0C,
 // width at 0x0E, height at 0x10.
 
 // Emits two texture rectangles of texture (0x157, 1) for the box at arg0 + 0x0A.
@@ -670,7 +670,7 @@ void func_841402FC(void *arg0) {
 // s = 0, the second rows y + height - 0x40 to y + height with s = 0x800. Box
 // coordinates are 10.2 fixed point, hence the << 2 on each one.
 
-void func_84140474(void *arg0) {
+void BattleUi_DrawVerticalCurtainWipe(void *arg0) {
     u8 *asset;
     s32 width;
     s32 height;
@@ -678,17 +678,17 @@ void func_84140474(void *arg0) {
     s32 size;
     u8 *texture;
 
-    asset = func_8004C990(0x157, 1);
-    width = func_8004CA10((u16 *)asset);
-    height = func_8004CA24((u16 *)asset);
-    texture = func_8004CA60(asset);
-    format = func_8004CA38(asset);
-    size = func_8004CA4C(asset);
-    gSPDisplayList(D_800D0510++, D_841869E0);
-    ParticleGfx_SetPrimColor_fragment79(((unk_3ADCA0 *)arg0)->unk_22, ((unk_3ADCA0 *)arg0)->unk_23,
+    asset = ResourceManager_GetTexture(0x157, 1);
+    width = Texture_GetWidth((u16 *)asset);
+    height = Texture_GetHeight((u16 *)asset);
+    texture = Texture_GetData(asset);
+    format = Texture_GetFormat(asset);
+    size = Texture_GetSize(asset);
+    gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
+    BattleUi_SetPrimColor(((unk_3ADCA0 *)arg0)->unk_22, ((unk_3ADCA0 *)arg0)->unk_23,
                                         ((unk_3ADCA0 *)arg0)->unk_24, ((unk_3ADCA0 *)arg0)->unk_25);
-    func_800459AC(texture, format, size, width, height, 1, 0, 1, 1, 6, 6, 0, 0);
-    // PORT: the shutter's soft edges are the same in every column: stretched over a widescreen picture (func_8413FDB0)
+    Gfx_LoadTextureBlock(texture, format, size, width, height, 1, 0, 1, 1, 6, 6, 0, 0);
+    // PORT: the shutter's soft edges are the same in every column: stretched over a widescreen picture (BattleUi_DrawWipeMaskBorder)
     gDPPortWideRectsBegin(D_800D0510++);
     gSPTextureRectangleFlip(D_800D0510++, 0, ((unk_func_84140474 *)arg0)->y << 2,
                             (((unk_func_84140474 *)arg0)->width - 1) << 2,
@@ -700,32 +700,32 @@ void func_84140474(void *arg0) {
                             0x400, 0);
     gDPPortWideRectsEnd(D_800D0510++);
     sRingFullWidth = 1;
-    func_8413FDB0(arg0);
+    BattleUi_DrawWipeMaskBorder(arg0);
     sRingFullWidth = 0;
 }
-/* mkdraft:func_84140474 end */
+/* mkdraft:BattleUi_DrawVerticalCurtainWipe end */
 
-void func_84140690(void *arg0) {
+void BattleUi_DrawScreenWipeWidget(void *arg0) {
     s32 temp_v0;
 
     if (!((*(u8 *)((u8 *)(arg0) + (8))) & 1) && ((*(u8 *)((u8 *)(arg0) + (0))) == 0x17)) {
         temp_v0 = (*(s32 *)((u8 *)(arg0) + (4)));
         switch (temp_v0) {                          /* irregular */
         case 0:
-            func_84140270(arg0);
+            BattleUi_DrawIrisWipe(arg0);
             return;
         case 1:
-            func_841402FC(arg0);
+            BattleUi_DrawHorizontalCurtainWipe(arg0);
             return;
         case 2:
-            func_84140474(arg0);
+            BattleUi_DrawVerticalCurtainWipe(arg0);
             break;
         }
     }
 }
 
-void func_84140718(void *arg0) {
-    extern Gfx D_84186B20[];
+void BattleUi_DrawEndBannerReveal(void *arg0) {
+    extern Gfx sEndBannerSilhouetteDL[];
     s32 stage;
     u8 *asset;
     s32 width;
@@ -733,55 +733,55 @@ void func_84140718(void *arg0) {
     u32 format;
     s32 size;
     u8 *texture;
-    asset = func_8004C990(305,0);
-    width = func_8004CA10((u16 *)asset);
-    height = func_8004CA24((u16 *)asset);
-    texture = func_8004CA60(asset);
-    format = func_8004CA38(asset);
-    size = func_8004CA4C(asset);
-    gSPDisplayList(D_800D0510++,D_841869E0);
+    asset = ResourceManager_GetTexture(305,0);
+    width = Texture_GetWidth((u16 *)asset);
+    height = Texture_GetHeight((u16 *)asset);
+    texture = Texture_GetData(asset);
+    format = Texture_GetFormat(asset);
+    size = Texture_GetSize(asset);
+    gSPDisplayList(D_800D0510++,sBattleHudXluModulateDL);
     stage = ((unk_3ADCA0 *)arg0)->unk_09;
     if (stage >= 8) {
         u8 step;
         u8 rows;
         step = 20 - ((unk_3ADCA0 *)arg0)->unk_09;
         if (((unk_3ADCA0 *)arg0)->unk_09 < 21) {
-            ParticleGfx_SetPrimColor_fragment79(255,245,195,255);
+            BattleUi_SetPrimColor(255,245,195,255);
             rows = step * 2;
-            func_8413E8E4(((unk_3ADCA0 *)arg0)->unk_0A,((unk_3ADCA0 *)arg0)->unk_0C,width,rows,width,rows,texture,format,size,1);
+            BattleUi_DrawScaledTextureStrips(((unk_3ADCA0 *)arg0)->unk_0A,((unk_3ADCA0 *)arg0)->unk_0C,width,rows,width,rows,texture,format,size,1);
             texture += width * rows;
-            gSPDisplayList(D_800D0510++,D_84186B20);
-            ParticleGfx_SetPrimColor_fragment79(255,0,0,200);
-            func_8413E8E4(((unk_3ADCA0 *)arg0)->unk_0A,(s16)(((unk_3ADCA0 *)arg0)->unk_0C+rows-1),width,1,width,3,texture,format,size,1);
-            ParticleGfx_SetPrimColor_fragment79(255,128,128,255);
-            func_8413E8E4(((unk_3ADCA0 *)arg0)->unk_0A,(s16)(((unk_3ADCA0 *)arg0)->unk_0C+rows),width,1,width,1,texture,format,size,1);
+            gSPDisplayList(D_800D0510++,sEndBannerSilhouetteDL);
+            BattleUi_SetPrimColor(255,0,0,200);
+            BattleUi_DrawScaledTextureStrips(((unk_3ADCA0 *)arg0)->unk_0A,(s16)(((unk_3ADCA0 *)arg0)->unk_0C+rows-1),width,1,width,3,texture,format,size,1);
+            BattleUi_SetPrimColor(255,128,128,255);
+            BattleUi_DrawScaledTextureStrips(((unk_3ADCA0 *)arg0)->unk_0A,(s16)(((unk_3ADCA0 *)arg0)->unk_0C+rows),width,1,width,1,texture,format,size,1);
         }
     } else {
-        ParticleGfx_SetPrimColor_fragment79(255,235,195,255);
-        func_8413EC88(((unk_3ADCA0 *)arg0)->unk_0A,((unk_3ADCA0 *)arg0)->unk_0C,width,height,asset);
+        BattleUi_SetPrimColor(255,235,195,255);
+        BattleUi_DrawScaledTexture(((unk_3ADCA0 *)arg0)->unk_0A,((unk_3ADCA0 *)arg0)->unk_0C,width,height,asset);
         if (((unk_3ADCA0 *)arg0)->unk_09 < 8 && ((unk_3ADCA0 *)arg0)->unk_09 >= 3) {
             u8 pulse;
             u8 spread;
             u8 dy;
             pulse = 8 - ((unk_3ADCA0 *)arg0)->unk_09;
-            gSPDisplayList(D_800D0510++,D_84186B20);
-            ParticleGfx_SetPrimColor_fragment79(255,255,255,(u8)(((unk_3ADCA0 *)arg0)->unk_09 * 51 - 102));
+            gSPDisplayList(D_800D0510++,sEndBannerSilhouetteDL);
+            BattleUi_SetPrimColor(255,255,255,(u8)(((unk_3ADCA0 *)arg0)->unk_09 * 51 - 102));
             spread = (pulse * 2) * pulse;
             dy = pulse * 2;
-            func_8413EC88((s16)(((unk_3ADCA0 *)arg0)->unk_0A-spread),(s16)(((unk_3ADCA0 *)arg0)->unk_0C+dy),(u16)(width+spread*2),(u16)(height-dy*2),asset);
-            gSPDisplayList(D_800D0510++,D_841869E0);
+            BattleUi_DrawScaledTexture((s16)(((unk_3ADCA0 *)arg0)->unk_0A-spread),(s16)(((unk_3ADCA0 *)arg0)->unk_0C+dy),(u16)(width+spread*2),(u16)(height-dy*2),asset);
+            gSPDisplayList(D_800D0510++,sBattleHudXluModulateDL);
         }
         if (((unk_3ADCA0 *)arg0)->unk_09 < 6 && ((unk_3ADCA0 *)arg0)->unk_09 > 0) {
             u8 pulse;
             u8 half;
             s16 spread;
             pulse = 6 - ((unk_3ADCA0 *)arg0)->unk_09;
-            ParticleGfx_SetPrimColor_fragment79(255,235,195,(u8)(((unk_3ADCA0 *)arg0)->unk_09*36));
+            BattleUi_SetPrimColor(255,235,195,(u8)(((unk_3ADCA0 *)arg0)->unk_09*36));
             spread = (u8)((pulse * 4) * pulse);
             format = spread;
             size = format;
             half = spread / 2;
-            func_8413EC88((s16)(((unk_3ADCA0 *)arg0)->unk_0A-format),(s16)(((unk_3ADCA0 *)arg0)->unk_0C-half),(u16)(width+size*2),(u16)(height+half*2),asset);
+            BattleUi_DrawScaledTexture((s16)(((unk_3ADCA0 *)arg0)->unk_0A-format),(s16)(((unk_3ADCA0 *)arg0)->unk_0C-half),(u16)(width+size*2),(u16)(height+half*2),asset);
         }
         if (((unk_3ADCA0 *)arg0)->unk_09 == 1) {
             ((unk_3ADCA0 *)arg0)->unk_09 = 61;
@@ -790,8 +790,8 @@ void func_84140718(void *arg0) {
     }
 }
 
-extern void func_8413F5A8(s16,s16,u16,u16);
-void func_84140B64(void *arg0) {
+extern void BattleUi_DrawArchiveTexture(s16,s16,u16,u16);
+void BattleUi_DrawEndBannerLoop(void *arg0) {
     u8 sp27;
     s32 temp_v0;
 
@@ -806,52 +806,52 @@ void func_84140B64(void *arg0) {
             ((unk_3ADCA0 *)arg0)->unk_09 = 0x2E;
         }
     }
-    gSPDisplayList(D_800D0510++, D_841869E0);
-    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xEB, 0xC3, 0xFF);
-    func_8413F5A8(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, 0x131, 0);
-    gSPDisplayList(D_800D0510++, D_84186B60);
-    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, sp27);
-    func_8413E6B8(0xFF, 0xC8, 0, 0xFF);
-    func_8413F5A8(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, 0x131, 1);
+    gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
+    BattleUi_SetPrimColor(0xFF, 0xEB, 0xC3, 0xFF);
+    BattleUi_DrawArchiveTexture(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, 0x131, 0);
+    gSPDisplayList(D_800D0510++, sEndBannerGlowLerpDL);
+    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, sp27);
+    BattleUi_SetEnvColor(0xFF, 0xC8, 0, 0xFF);
+    BattleUi_DrawArchiveTexture(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, 0x131, 1);
 }
 
-extern void func_84140718();
-void func_84140C8C(void *arg0) {
+extern void BattleUi_DrawEndBannerReveal();
+void BattleUi_DrawEndBannerWidget(void *arg0) {
     s32 temp_v0;
 
     if (!((*(u8 *)((u8 *)(arg0) + (8))) & 1) && ((*(u8 *)((u8 *)(arg0) + (0))) == 0x18)) {
         temp_v0 = (*(s32 *)((u8 *)(arg0) + (4)));
         switch (temp_v0) {                          /* irregular */
         case 1:
-            func_84140718(arg0);
+            BattleUi_DrawEndBannerReveal(arg0);
             return;
         case 2:
-            func_84140B64(arg0);
+            BattleUi_DrawEndBannerLoop(arg0);
             break;
         }
     }
 }
 
-extern void func_8413FBC4(s16, s16, u8);
-void func_84140CFC(void *arg0) {
+extern void BattleUi_DrawMonPortraitThumb(s16, s16, u8);
+void BattleUi_DrawPortraitWidget(void *arg0) {
     u8 temp_v0;
     u8 temp_a2;
 
     temp_v0 = ((unk_3ADCA0 *)arg0)->unk_08;
     temp_a2 = ((unk_3ADCA0 *)arg0)->unk_01;
     if (!(temp_v0 & 1) && !(temp_v0 & 0x10) && (((unk_3ADCA0 *)arg0)->unk_00 == 2)) {
-        func_8413FBC4(
+        BattleUi_DrawMonPortraitThumb(
             (s16)(((unk_3ADCA0 *)arg0)->unk_0A + 2),
             (s16)(((unk_3ADCA0 *)arg0)->unk_0C + 2),
             temp_a2);
     }
 }
 
-/* mkdraft:func_84140D68 begin */
-void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a);
+/* mkdraft:BattleUi_DrawPokeBallRowWidget begin */
+void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a);
 
 
-void func_84140D68(u8 *arg0) {
+void BattleUi_DrawPokeBallRowWidget(u8 *arg0) {
     u8 idx;
     u8 count;
     s32 i;
@@ -864,12 +864,12 @@ void func_84140D68(u8 *arg0) {
     idx = arg0[1];
     if (((arg0[8] & 1) == 0) && (arg0[0] == 3)) {
         if (idx != 0) {
-            slot = &D_841951F8[idx];
+            slot = &sBattleTeams[idx];
             party = *slot;
             count = party[8];
-            dx = (6 - count) * D_84186BFC;
+            dx = (6 - count) * sPokeBallIconSpacingX;
         } else {
-            slot = &D_841951F8[idx];
+            slot = &sBattleTeams[idx];
             party = *slot;
             count = party[8];
             dx = 0;
@@ -887,18 +887,18 @@ void func_84140D68(u8 *arg0) {
                 u8 *record = party + offset;
                 record = record + 0x18; // PORT: no (u32) pointer cast
                 if (*(u16 *)(record + 0x26) == 0) {
-                    func_8413FB80((s16)x, *(s16 *)(arg0 + 0xC));
+                    BattleUi_DrawFaintedPokeBallIcon((s16)x, *(s16 *)(arg0 + 0xC));
                 } else if (record[0x24] == 0) {
-                    func_8413FB3C((s16)x, *(s16 *)(arg0 + 0xC));
+                    BattleUi_DrawHealthyPokeBallIcon((s16)x, *(s16 *)(arg0 + 0xC));
                 } else {
-                    ParticleGfx_SetPrimColor_fragment79(D_84186F8C[0], D_84186F8C[1], D_84186F8C[2], 0xFF);
-                    func_8413FB3C((s16)x, *(s16 *)(arg0 + 0xC));
-                    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
+                    BattleUi_SetPrimColor(D_84186F8C[0], D_84186F8C[1], D_84186F8C[2], 0xFF);
+                    BattleUi_DrawHealthyPokeBallIcon((s16)x, *(s16 *)(arg0 + 0xC));
+                    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
                 }
                 party = *slot;
                 i++;
                 offset += 0x58;
-                x = (u16)(x + D_84186BFC) & 0xFFFF;
+                x = (u16)(x + sPokeBallIconSpacingX) & 0xFFFF;
                 /* FAKE: the 16-bit mask leaves the zero-extended party-byte count unchanged.
                  * It is load-bearing for register colors: masked, the late count is its own
                  * web that IDO colors t0 while the preheader count stays in v0, matching the
@@ -908,21 +908,21 @@ void func_84140D68(u8 *arg0) {
         }
     }
 }
-/* mkdraft:func_84140D68 end */
+/* mkdraft:BattleUi_DrawPokeBallRowWidget end */
 
-extern void func_8413F12C(s16, s16, u16, u16);
-void func_84140F1C(void *arg0) {
+extern void BattleUi_DrawStaticNoiseFill(s16, s16, u16, u16);
+void BattleUi_DrawFaintedStaticWidget(void *arg0) {
     u8 temp_v0;
     u8 temp_v0_2;
 
     temp_v0 = (*(u8 *)((u8 *)(arg0) + (8)));
     if (!(temp_v0 & 1) && (temp_v0 & 0x10) && ((temp_v0_2 = (*(u8 *)((u8 *)(arg0) + (0))), (temp_v0_2 == 1)) || (temp_v0_2 == 2))) {
-        ParticleGfx_SetPrimColor_fragment79((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), 0xA8U);
-        func_8413F12C((*(s16 *)((u8 *)(arg0) + (0xA))), (*(s16 *)((u8 *)(arg0) + (0xC))), (*(u16 *)((u8 *)(arg0) + (0xE))), (*(u16 *)((u8 *)(arg0) + (0x10))));
+        BattleUi_SetPrimColor((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), 0xA8U);
+        BattleUi_DrawStaticNoiseFill((*(s16 *)((u8 *)(arg0) + (0xA))), (*(s16 *)((u8 *)(arg0) + (0xC))), (*(u16 *)((u8 *)(arg0) + (0xE))), (*(u16 *)((u8 *)(arg0) + (0x10))));
     }
 }
 
-void func_84140F98(void *arg0) {
+void BattleUi_DrawPanelBgWidget(void *arg0) {
     u8 flags = ((unk_3ADCA0 *)arg0)->unk_08;
     if (!(flags & 1) && !(flags & 0x10)) {
         switch (((unk_3ADCA0 *)arg0)->unk_00) {
@@ -941,8 +941,8 @@ void func_84140F98(void *arg0) {
         case 21:
         case 22:
         case 28:
-            ParticleGfx_SetPrimColor_fragment79(((unk_3ADCA0 *)arg0)->unk_22, ((unk_3ADCA0 *)arg0)->unk_23, ((unk_3ADCA0 *)arg0)->unk_24, ((unk_3ADCA0 *)arg0)->unk_25);
-            func_8413F060(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, ((unk_3ADCA0 *)arg0)->unk_0E, ((unk_3ADCA0 *)arg0)->unk_10);
+            BattleUi_SetPrimColor(((unk_3ADCA0 *)arg0)->unk_22, ((unk_3ADCA0 *)arg0)->unk_23, ((unk_3ADCA0 *)arg0)->unk_24, ((unk_3ADCA0 *)arg0)->unk_25);
+            BattleUi_DrawPanelBackground(((unk_3ADCA0 *)arg0)->unk_0A, ((unk_3ADCA0 *)arg0)->unk_0C, ((unk_3ADCA0 *)arg0)->unk_0E, ((unk_3ADCA0 *)arg0)->unk_10);
             break;
         case 2:
         case 3:
@@ -963,7 +963,7 @@ void func_84140F98(void *arg0) {
     }
 }
 
-void func_84141020(void *arg0) {
+void BattleUi_DrawBorderWidget(void *arg0) {
     u8 *p = (u8 *)arg0;
     if (!(p[8] & 1)) {
         switch (p[0]) {
@@ -983,7 +983,7 @@ void func_84141020(void *arg0) {
         case 21:
         case 22:
         case 28:
-            ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
+            BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
             BattleUi_DrawTexturedBorder(((unk_3ADCA0 *)p)->unk_0A, ((unk_3ADCA0 *)p)->unk_0C, ((unk_3ADCA0 *)p)->unk_0E, ((unk_3ADCA0 *)p)->unk_10);
             break;
         case 3:
@@ -1005,7 +1005,7 @@ void func_84141020(void *arg0) {
     }
 }
 
-void func_841410A0(void *arg0) {
+void BattleUi_DrawCommandButtonWidget(void *arg0) {
     u8 *p = arg0;
     if ((p[8] & 1) == 0) {
         switch (p[0]) {
@@ -1014,47 +1014,47 @@ void func_841410A0(void *arg0) {
         case 6:
         case 7:
         case 8:
-            ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
-            func_8413F224(((unk_3ADCA0 *)p)->unk_0A, ((unk_3ADCA0 *)p)->unk_0C);
+            BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
+            BattleUi_DrawCommandButton(((unk_3ADCA0 *)p)->unk_0A, ((unk_3ADCA0 *)p)->unk_0C);
             break;
         }
     }
 }
 
-/* mkdraft:func_8414111C begin */
+/* mkdraft:BattleUi_DrawSmallRosterButtons begin */
 
 // Sets the shared primary color, then draws the layers at
 // (arg0[0x12] + D_84186D00, arg0[0x14] + D_84186CF4). The first coordinate is
-// stepped by 0x43 for each further layer that func_8413FD04 reports present.
+// stepped by 0x43 for each further layer that BattleUi_ResolvePartySlotIndex reports present.
 
 
-void func_8414111C(u8 *arg0) {
+void BattleUi_DrawSmallRosterButtons(u8 *arg0) {
     u8 index;
     u16 offset = 0;
 
     index = arg0[1];
     if (!(arg0[8] & 2)) {
-        if (func_8413FD04(index, arg0[2], 0) != 0xFF) {
-            ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
-            func_8413F6C0((s16)(((unk_3ADCA0 *)arg0)->unk_12 + D_84186D00), (s16)(((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4), 3);
-            if (func_8413FD04(index, arg0[2], 1) != 0xFF) {
+        if (BattleUi_ResolvePartySlotIndex(index, arg0[2], 0) != 0xFF) {
+            BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
+            BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)arg0)->unk_12 + D_84186D00), (s16)(((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4), 3);
+            if (BattleUi_ResolvePartySlotIndex(index, arg0[2], 1) != 0xFF) {
                 offset += 0x43;
-                func_8413F6C0((s16)(((unk_3ADCA0 *)arg0)->unk_12 + D_84186D00 + offset), (s16)(((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4), 5);
-                if (func_8413FD04(index, arg0[2], 2) != 0xFF) {
+                BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)arg0)->unk_12 + D_84186D00 + offset), (s16)(((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4), 5);
+                if (BattleUi_ResolvePartySlotIndex(index, arg0[2], 2) != 0xFF) {
                     offset += 0x43;
-                    func_8413F6C0((s16)(((unk_3ADCA0 *)arg0)->unk_12 + D_84186D00 + offset), (s16)(((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4), 4);
+                    BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)arg0)->unk_12 + D_84186D00 + offset), (s16)(((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4), 4);
                 }
             }
         }
     }
 }
-/* mkdraft:func_8414111C end */
+/* mkdraft:BattleUi_DrawSmallRosterButtons end */
 
 
-extern void ParticleGfx_SetPrimColor_fragment79(u8,u8,u8,u8);
+extern void BattleUi_SetPrimColor(u8,u8,u8,u8);
 
 
-void func_84141278(void *arg0) {
+void BattleUi_DrawFullRosterButtons(void *arg0) {
     u8 index;
     u16 offset = 0;
 
@@ -1062,46 +1062,46 @@ void func_84141278(void *arg0) {
     if (((u8 *)arg0)[8] & 2) {
         return;
     }
-    if (D_841951F8[index][8] < 1) {
+    if (sBattleTeams[index][8] < 1) {
         return;
     }
-    ParticleGfx_SetPrimColor_fragment79(D_84186F6C[0], D_84186F6C[1], D_84186F6C[2], 0xFF);
-    func_8413F6C0((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4), 1);
-    if (D_841951F8[index][8] < 2) {
-        return;
-    }
-    offset += 0x43;
-    ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
-    func_8413F6C0((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4), 3);
-    if (D_841951F8[index][8] < 3) {
+    BattleUi_SetPrimColor(D_84186F6C[0], D_84186F6C[1], D_84186F6C[2], 0xFF);
+    BattleUi_DrawControllerButtonIcon((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4), 1);
+    if (sBattleTeams[index][8] < 2) {
         return;
     }
     offset += 0x43;
-    func_8413F6C0((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4), 5);
-    if (D_841951F8[index][8] < 4) {
+    BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
+    BattleUi_DrawControllerButtonIcon((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4), 3);
+    if (sBattleTeams[index][8] < 3) {
+        return;
+    }
+    offset += 0x43;
+    BattleUi_DrawControllerButtonIcon((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4), 5);
+    if (sBattleTeams[index][8] < 4) {
         return;
     }
     offset = 0;
-    ParticleGfx_SetPrimColor_fragment79(D_84186F68[0], D_84186F68[1], D_84186F68[2], 0xFF);
-    func_8413F6C0((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4 + 0x2E), 0);
-    if (D_841951F8[index][8] < 5) {
+    BattleUi_SetPrimColor(sAButtonHighlightRgb[0], sAButtonHighlightRgb[1], sAButtonHighlightRgb[2], 0xFF);
+    BattleUi_DrawControllerButtonIcon((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4 + 0x2E), 0);
+    if (sBattleTeams[index][8] < 5) {
         return;
     }
     offset += 0x43;
-    ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
-    func_8413F6C0((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4 + 0x2E), 2);
-    if (D_841951F8[index][8] < 6) {
+    BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
+    BattleUi_DrawControllerButtonIcon((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4 + 0x2E), 2);
+    if (sBattleTeams[index][8] < 6) {
         return;
     }
     offset += 0x43;
-    func_8413F6C0((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4 + 0x2E), 4);
+    BattleUi_DrawControllerButtonIcon((s16)(*(s16 *)((u8 *)arg0 + 0x12) + D_84186D00 + offset), (s16)(*(s16 *)((u8 *)arg0 + 0x14) + D_84186CF4 + 0x2E), 4);
 }
 
-/* mkdraft:func_84141538 begin */
-extern void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a);
+/* mkdraft:BattleUi_DrawMonDetailButtonIcon begin */
+extern void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a);
 
 
-void func_84141538(u8 *arg0) {
+void BattleUi_DrawMonDetailButtonIcon(u8 *arg0) {
     u32 sprite;
     UNUSED u8 pad0; // FAKE: byte stack home only; without pad0+pad1 the color byte spills to 0x23 instead of 0x21 (diff score 20)
     UNUSED u8 pad1; // FAKE: see pad0
@@ -1111,31 +1111,31 @@ void func_84141538(u8 *arg0) {
 
     slot = arg0[1];
     if (!(arg0[8] & 2)) {
-        state = D_841951F8[slot];
+        state = sBattleTeams[slot];
         if ((state[2] == 1) && (state[8] >= 4)) {
             switch (*(u32 *)(arg0 + 4)) {
             case 0:
-                ParticleGfx_SetPrimColor_fragment79(D_84186F6C[0], D_84186F6C[1], D_84186F6C[2], 0xFF);
+                BattleUi_SetPrimColor(D_84186F6C[0], D_84186F6C[1], D_84186F6C[2], 0xFF);
                 color = 1;
                 break;
             case 1:
-                ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
+                BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
                 color = 3;
                 break;
             case 2:
-                ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
+                BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
                 color = 5;
                 break;
             case 3:
-                ParticleGfx_SetPrimColor_fragment79(D_84186F68[0], D_84186F68[1], D_84186F68[2], 0xFF);
+                BattleUi_SetPrimColor(sAButtonHighlightRgb[0], sAButtonHighlightRgb[1], sAButtonHighlightRgb[2], 0xFF);
                 color = 0;
                 break;
             case 4:
-                ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
+                BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
                 color = 2;
                 break;
             case 5:
-                ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
+                BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
                 color = 4;
                 break;
             }
@@ -1145,7 +1145,7 @@ void func_84141538(u8 *arg0) {
             } else {
                 sprite = *(u32 *)(arg0 + 4) - state[3];
             }
-            ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
+            BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
             switch (sprite) {
             case 0:
                 color = 3;
@@ -1158,16 +1158,16 @@ void func_84141538(u8 *arg0) {
                 break;
             }
         }
-        func_8413F6C0((s16) (*(s16 *)(arg0 + 0xA) + D_84186D4C), (s16) (*(s16 *)(arg0 + 0xC) + D_84186D50), color);
+        BattleUi_DrawControllerButtonIcon((s16) (*(s16 *)(arg0 + 0xA) + D_84186D4C), (s16) (*(s16 *)(arg0 + 0xC) + D_84186D50), color);
     }
 }
-/* mkdraft:func_84141538 end */
+/* mkdraft:BattleUi_DrawMonDetailButtonIcon end */
 
 extern s16 D_84186CC4;
-extern void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a);
+extern void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a);
 
 
-void func_84141768(void *arg0) {
+void BattleUi_DrawButtonIconsWidget(void *arg0) {
     u8 *p = arg0;
     u32 flags = p[8];
     if (flags & 1) {
@@ -1175,67 +1175,67 @@ void func_84141768(void *arg0) {
     }
     switch (p[0]) {
     case 4:
-        ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C10), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C14), 0);
+        BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C10), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C14), 0);
         return;
     case 5:
-        ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C10), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C14), 1);
+        BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C10), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C14), 1);
         return;
     case 6:
-        ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C10), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C14), 8);
+        BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C10), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C14), 8);
         return;
     case 7:
-        ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C18), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C1C), 6);
+        BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C18), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C1C), 6);
         return;
     case 8:
-        ParticleGfx_SetPrimColor_fragment79(p[0x22], p[0x23], p[0x24], p[0x25]);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C18), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C1C), 7);
+        BattleUi_SetPrimColor(p[0x22], p[0x23], p[0x24], p[0x25]);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186C18), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186C1C), 7);
         return;
     case 9:
-        ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C54), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C5C), 5);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C56), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C5E), 4);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C58), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C60), 2);
-        func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C5A), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C62), 3);
+        BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C54), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C5C), 5);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C56), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C5E), 4);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C58), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C60), 2);
+        BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + *(s16 *)&D_84186C5A), (s16)(((unk_3ADCA0 *)p)->unk_0C + *(s16 *)&D_84186C62), 3);
         return;
     case 10:
         if (!(flags & 2)) {
-            ParticleGfx_SetPrimColor_fragment79(D_84186F70[0], D_84186F70[1], D_84186F70[2], 0xFF);
+            BattleUi_SetPrimColor(sCButtonIconRgb[0], sCButtonIconRgb[1], sCButtonIconRgb[2], 0xFF);
             switch (((unk_3ADCA0 *)p)->unk_04) {
             case 0:
-                func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 5);
+                BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 5);
                 return;
             case 1:
-                func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 4);
+                BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 4);
                 return;
             case 2:
-                func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 2);
+                BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 2);
                 return;
             case 3:
-                func_8413F6C0((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 3);
+                BattleUi_DrawControllerButtonIcon((s16)(((unk_3ADCA0 *)p)->unk_0A + D_84186CC8), (s16)(((unk_3ADCA0 *)p)->unk_0C + D_84186CC4), 3);
                 return;
             }
         }
         return;
     case 11:
-        func_8414111C(p);
+        BattleUi_DrawSmallRosterButtons(p);
         return;
     case 12:
-        func_84141278(p);
+        BattleUi_DrawFullRosterButtons(p);
         return;
     case 13:
-        func_84141538(p);
+        BattleUi_DrawMonDetailButtonIcon(p);
         return;
     }
 }
 
-extern u8 func_80062D98(u8 arg0); // PORT: as defined in src/638E0.c
-extern void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a);
+extern u8 Move_GetType(u8 arg0); // PORT: as defined in src/638E0.c
+extern void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a);
 extern s32 Type_IdToChartIndex(s32);
-void func_84141BE0(u8 *arg0)
+void BattleUi_DrawMoveButtonsWidget(u8 *arg0)
 {
   s32 color;
   s32 i;
@@ -1250,34 +1250,34 @@ void func_84141BE0(u8 *arg0)
     {
       for (i = 0; i < 4; i++)
       {
-        move = D_84195208[index][i + 5];
+        move = sBattleActiveMons[index][i + 5];
         if ((move != 0) && (color != 0x12))
         {
-          color = Type_IdToChartIndex((u8) func_80062D98((u8) move));
+          color = Type_IdToChartIndex((u8) Move_GetType((u8) move));
         }
         else
         {
           color = 0x12;
         }
-        rgb = &D_84186F98[color * 3];
-        ParticleGfx_SetPrimColor_fragment79(rgb[0], rgb[1], rgb[2], arg0[0x25]);
-        func_8413F2A8((*((s16 *) (arg0 + 0xA))) + (*((s16 *) ((arg0 + (i * 4)) + 0x12))), (*((s16 *) (arg0 + 0xC))) + (*((s16 *) ((arg0 + (i * 4)) + 0x14))));
+        rgb = &sBattleUiTypeRgbTable[color * 3];
+        BattleUi_SetPrimColor(rgb[0], rgb[1], rgb[2], arg0[0x25]);
+        BattleUi_DrawMoveButton((*((s16 *) (arg0 + 0xA))) + (*((s16 *) ((arg0 + (i * 4)) + 0x12))), (*((s16 *) (arg0 + 0xC))) + (*((s16 *) ((arg0 + (i * 4)) + 0x14))));
       }
     }
   }
 }
 
-/* mkdraft:func_84141D1C begin */
+/* mkdraft:BattleUi_DrawMonDetailTypeBadges begin */
 extern s16 D_84186D84;
-extern void func_8413F640(s16, s16, s32);
-extern u8 func_80062D98(u8 arg0); // PORT: as defined in src/638E0.c
+extern void BattleUi_DrawTypeBadge(s16, s16, s32);
+extern u8 Move_GetType(u8 arg0); // PORT: as defined in src/638E0.c
 
 // Layout of the Candidate84141D1CParty/Candidate84141D1CPokemon typedefs declared later in
 // this file for BattlePanel_DrawPartyLevelHpColumns; that block is not in scope
 // here.
 
 
-void func_84141D1C(u8 *state)
+void BattleUi_DrawMonDetailTypeBadges(u8 *state)
 {
     Candidate84141D1CPokemon *pokemon;
     u8 move;
@@ -1288,45 +1288,45 @@ void func_84141D1C(u8 *state)
 
     row_offset = 0;
     side = state[1];
-    pokemon = &((Candidate84141D1CParty *)((u8 **)&D_841951F8)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
-    if (((unk_3ADCA0 *)state)->unk_04 == ((Candidate84141D1CParty *)((u8 **)&D_841951F8)[side])->active_slot)
+    pokemon = &((Candidate84141D1CParty *)((u8 **)&sBattleTeams)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
+    if (((unk_3ADCA0 *)state)->unk_04 == ((Candidate84141D1CParty *)((u8 **)&sBattleTeams)[side])->active_slot)
     {
-        type[0] = D_84195208[side][1];
-        type[1] = D_84195208[side][2];
+        type[0] = sBattleActiveMons[side][1];
+        type[1] = sBattleActiveMons[side][2];
     }
     else
     {
-        type[0] = func_8006397C(pokemon->unk_00[0]);
-        type[1] = func_800639C0(pokemon->unk_00[0]);
+        type[0] = Pokemon_GetType1(pokemon->unk_00[0]);
+        type[1] = Pokemon_GetType2(pokemon->unk_00[0]);
     }
-    func_8413F640(((unk_3ADCA0 *)state)->unk_0A + D_84186D78[0], ((unk_3ADCA0 *)state)->unk_0C + D_84186D7C, type[0]);
+    BattleUi_DrawTypeBadge(((unk_3ADCA0 *)state)->unk_0A + sMonDetailTypeBadgeOffsetX[0], ((unk_3ADCA0 *)state)->unk_0C + D_84186D7C, type[0]);
     if (type[0] != type[1])
     {
-        func_8413F640(((unk_3ADCA0 *)state)->unk_0A + D_84186D78[1], ((unk_3ADCA0 *)state)->unk_0C + D_84186D7C, type[1]);
+        BattleUi_DrawTypeBadge(((unk_3ADCA0 *)state)->unk_0A + sMonDetailTypeBadgeOffsetX[1], ((unk_3ADCA0 *)state)->unk_0C + D_84186D7C, type[1]);
     }
     for (i = 0; i != 4; i++)
     {
-        if (((unk_3ADCA0 *)state)->unk_04 == ((Candidate84141D1CParty *)((u8 **)&D_841951F8)[side])->active_slot)
+        if (((unk_3ADCA0 *)state)->unk_04 == ((Candidate84141D1CParty *)((u8 **)&sBattleTeams)[side])->active_slot)
         {
-            move = D_84195208[side][i + 5];
+            move = sBattleActiveMons[side][i + 5];
         }
         else
         {
             move = pokemon->moves[i];
         }
         if (move == 0) break;
-        func_8413F640(((unk_3ADCA0 *)state)->unk_0A + D_84186D80, ((unk_3ADCA0 *)state)->unk_0C + D_84186D84 + row_offset, func_80062D98(move));
+        BattleUi_DrawTypeBadge(((unk_3ADCA0 *)state)->unk_0A + D_84186D80, ((unk_3ADCA0 *)state)->unk_0C + D_84186D84 + row_offset, Move_GetType(move));
         row_offset = row_offset + 23;
     }
 }
-/* mkdraft:func_84141D1C end */
+/* mkdraft:BattleUi_DrawMonDetailTypeBadges end */
 
-/* mkdraft:func_84141F20 begin */
-extern void func_84141D1C(u8 *);
-extern u8 func_80062D98(u8 arg0); // PORT: as defined in src/638E0.c
+/* mkdraft:BattleUi_DrawTypeBadgesWidget begin */
+extern void BattleUi_DrawMonDetailTypeBadges(u8 *);
+extern u8 Move_GetType(u8 arg0); // PORT: as defined in src/638E0.c
 
 
-void func_84141F20(u8 *arg0)
+void BattleUi_DrawTypeBadgesWidget(u8 *arg0)
 {
     u8 index;
     s32 i;
@@ -1340,34 +1340,34 @@ void func_84141F20(u8 *arg0)
             case 9:
                 for (i = 0; i < 4; i++)
                 {
-                    if (D_84195208[index][i + 5] == 0)
+                    if (sBattleActiveMons[index][i + 5] == 0)
                     {
                         break;
                     }
-                    move = D_84195208[index][i + 5];
-                    func_8413F640(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C44[i],
+                    move = sBattleActiveMons[index][i + 5];
+                    BattleUi_DrawTypeBadge(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C44[i],
                                   ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C4C[i],
-                                  func_80062D98(move));
+                                  Move_GetType(move));
                 }
                 break;
 
             case 10:
-                move = (((unk_3ADCA0 *)arg0)->unk_04 + D_84195208[index])[5];
-                func_8413F640(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C9C,
+                move = (((unk_3ADCA0 *)arg0)->unk_04 + sBattleActiveMons[index])[5];
+                BattleUi_DrawTypeBadge(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C9C,
                               ((unk_3ADCA0 *)arg0)->unk_0C + D_84186CA0,
-                              func_80062D98(move));
+                              Move_GetType(move));
                 break;
 
             case 13:
-                func_84141D1C(arg0);
+                BattleUi_DrawMonDetailTypeBadges(arg0);
                 break;
         }
     }
 }
-/* mkdraft:func_84141F20 end */
+/* mkdraft:BattleUi_DrawTypeBadgesWidget end */
 
 extern s16 D_84186D54;
-void func_841420A4(void *arg0) {
+void BattleUi_DrawHpLabelWidget(void *arg0) {
     u8 temp_v0;
     u8 temp_v0_2;
 
@@ -1376,18 +1376,18 @@ void func_841420A4(void *arg0) {
         temp_v0_2 = (*(u8 *)((u8 *)(arg0) + (0)));
         switch (temp_v0_2) {                        /* irregular */
         case 1:
-            func_8413FA60((s16) ((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186BCC), (s16) ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186BD0));
+            BattleUi_DrawHpLabel((s16) ((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186BCC), (s16) ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186BD0));
             return;
         case 13:
-            func_8413FA60((s16) ((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186D54), (s16) ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186D58));
+            BattleUi_DrawHpLabel((s16) ((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186D54), (s16) ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186D58));
             break;
         }
     }
 }
 
-extern void func_8413F858(s16, s16, u16, u16);
-extern u8 func_8413FD04(u8, u8, u8);
-void func_8414216C(u8 *arg0) {
+extern void BattleUi_DrawHpBarMeter(s16, s16, u16, u16);
+extern u8 BattleUi_ResolvePartySlotIndex(u8, u8, u8);
+void BattleUi_DrawHpBarWidget(u8 *arg0) {
     u8 side;
     u16 xoff = 0;
     u16 s0;
@@ -1402,48 +1402,48 @@ void func_8414216C(u8 *arg0) {
     side = arg0[1];
     switch (arg0[0]) {
     case 1:
-        if (*(u16 *)((D_84195218 + side * 0x18) + 8) > 0) {
-            a0 = (*(f32 *)((D_84195218 + side * 0x18) + 4) > 1.0) ? (s32)(u16)*(f32 *)((D_84195218 + side * 0x18) + 4) : (*(f32 *)((D_84195218 + side * 0x18) + 4) > 0.0) ? 1 : 0;
-            s0 = (u16)((*(f32 *)((D_84195218 + side * 0x18) + 4) * D_84186BF0) / *(u16 *)((D_84195218 + side * 0x18) + 8));
-            if (s0 == 0 && *(f32 *)((D_84195218 + side * 0x18) + 4) != 0.0) {
+        if (*(u16 *)((sSideDisplayStates + side * 0x18) + 8) > 0) {
+            a0 = (*(f32 *)((sSideDisplayStates + side * 0x18) + 4) > 1.0) ? (s32)(u16)*(f32 *)((sSideDisplayStates + side * 0x18) + 4) : (*(f32 *)((sSideDisplayStates + side * 0x18) + 4) > 0.0) ? 1 : 0;
+            s0 = (u16)((*(f32 *)((sSideDisplayStates + side * 0x18) + 4) * sHpBarMaxWidth) / *(u16 *)((sSideDisplayStates + side * 0x18) + 8));
+            if (s0 == 0 && *(f32 *)((sSideDisplayStates + side * 0x18) + 4) != 0.0) {
                 s0++;
             }
-            func_8413F988(a0, *(u16 *)((D_84195218 + side * 0x18) + 8));
-            func_8413F858(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BD4, ((unk_3ADCA0 *)arg0)->unk_0C + D_84186BD0, D_84186BF0, s0);
+            BattleUi_SetHpBarPrimColor(a0, *(u16 *)((sSideDisplayStates + side * 0x18) + 8));
+            BattleUi_DrawHpBarMeter(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BD4, ((unk_3ADCA0 *)arg0)->unk_0C + D_84186BD0, sHpBarMaxWidth, s0);
         }
         break;
     case 0xB:
         yoff = 0x58;
 
         for (i = 0; i < 3; i++) {
-            a0 = func_8413FD04(side, arg0[2], i);
+            a0 = BattleUi_ResolvePartySlotIndex(side, arg0[2], i);
             if (a0 == 0xFF) {
                 return;
             }
-            m = (Sub58 *)(((u8 **)&D_841951F8)[side] + (u32)a0 * yoff + 0x18);
+            m = (Sub58 *)(((u8 **)&sBattleTeams)[side] + (u32)a0 * yoff + 0x18);
             if (m->hp > 0) {
                 u16 cur = Port_OrderQueuePartyHp(arg0, a0, m->cur); // PORT: order queue window shows the HUD's HP
-                s0 = (cur * D_84186BF0) / m->hp;
+                s0 = (cur * sHpBarMaxWidth) / m->hp;
                 if (s0 == 0 && cur != 0) {
                     s0++;
                 }
-                func_8413F988(cur, m->hp);
-                func_8413F858(((unk_3ADCA0 *)arg0)->unk_12 + D_84186CF0 + xoff, ((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4, D_84186BF0, s0);
+                BattleUi_SetHpBarPrimColor(cur, m->hp);
+                BattleUi_DrawHpBarMeter(((unk_3ADCA0 *)arg0)->unk_12 + D_84186CF0 + xoff, ((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4, sHpBarMaxWidth, s0);
             }
             xoff += 0x43;
         }
         break;
     case 0xC:
-        for (i = 0; i < ((u8 **)&D_841951F8)[side][8]; i++) {
-            m = (Sub58 *)((u8 *)(((Mon58 **)&D_841951F8)[side] + i) + 0x18);
+        for (i = 0; i < ((u8 **)&sBattleTeams)[side][8]; i++) {
+            m = (Sub58 *)((u8 *)(((Mon58 **)&sBattleTeams)[side] + i) + 0x18);
             if (m->hp > 0) {
                 u16 cur = Port_OrderQueuePartyHp(arg0, i, m->cur); // PORT: order queue window shows the HUD's HP
-                s0 = (cur * D_84186BF0) / m->hp;
+                s0 = (cur * sHpBarMaxWidth) / m->hp;
                 if (s0 == 0 && cur != 0) {
                     s0++;
                 }
-                func_8413F988(cur, m->hp);
-                func_8413F858(((unk_3ADCA0 *)arg0)->unk_12 + D_84186CF0 + xoff, ((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4 + (yoff << 0), D_84186BF0, s0);
+                BattleUi_SetHpBarPrimColor(cur, m->hp);
+                BattleUi_DrawHpBarMeter(((unk_3ADCA0 *)arg0)->unk_12 + D_84186CF0 + xoff, ((unk_3ADCA0 *)arg0)->unk_14 + D_84186CF4 + (yoff << 0), sHpBarMaxWidth, s0);
             }
             xoff += 0x43;
             if (i == 2) {
@@ -1455,29 +1455,29 @@ void func_8414216C(u8 *arg0) {
     case 0xD:
         yoff = 0x58;
 
-        m = (Sub58 *)(((unk_3ADCA0 *)arg0)->unk_04 * yoff + ((u8 **)&D_841951F8)[side] + 0x18);
+        m = (Sub58 *)(((unk_3ADCA0 *)arg0)->unk_04 * yoff + ((u8 **)&sBattleTeams)[side] + 0x18);
         if (m->hp > 0) {
-            s0 = (m->cur * D_84186BF0) / m->hp;
+            s0 = (m->cur * sHpBarMaxWidth) / m->hp;
             if (s0 == 0 && m->cur != 0) {
                 s0++;
             }
-            func_8413F988(m->cur, m->hp);
-            func_8413F858(((unk_3ADCA0 *)arg0)->unk_0A + D_84186D5C, ((unk_3ADCA0 *)arg0)->unk_0C + D_84186D58, D_84186BF0, s0);
+            BattleUi_SetHpBarPrimColor(m->cur, m->hp);
+            BattleUi_DrawHpBarMeter(((unk_3ADCA0 *)arg0)->unk_0A + D_84186D5C, ((unk_3ADCA0 *)arg0)->unk_0C + D_84186D58, sHpBarMaxWidth, s0);
         }
         break;
     }
 }
 
 
-/* mkdraft:func_841427DC begin */
+/* mkdraft:BattleUi_DrawStatusBadgeWidget begin */
 // The two-entry party pointer table. The fragment-wide declaration above types
 // the symbol as one pointer, so the table entries are read through a cast.
-extern u8 D_84195218[];
+extern u8 sSideDisplayStates[];
 extern s16 D_84186CFC;
 extern s16 D_84186D64;
 extern s32 func_80064650(u16, u8);
-extern u8 func_8413FD04(u8, u8, u8);
-extern void func_8413F5F4(s16, s16, s32);
+extern u8 BattleUi_ResolvePartySlotIndex(u8, u8, u8);
+extern void BattleUi_DrawStatusBadge(s16, s16, s32);
 
 // One 24-byte battle-snapshot display record per side. name (0x0) and value
 // (0x4) agree with struct BattleSnapshotDisplayState in the fragment 79
@@ -1498,7 +1498,7 @@ extern void func_8413F5F4(s16, s16, s32);
 // selects the case and state[1] the side.
 
 
-void func_841427DC(u8 *state) {
+void BattleUi_DrawStatusBadgeWidget(u8 *state) {
     // Declaration order matters for the match: IDO assigns stack slots by live
     // range, so reordering these declarations changes where the case-12 index
     // spills (0x44 in the retail frame, 0x40 for most other orders).
@@ -1515,19 +1515,19 @@ void func_841427DC(u8 *state) {
         side = state[1];
         switch (state[0]) {
         case 1:
-            func_8413F5F4(((unk_3ADCA0 *)state)->unk_0A + D_84186BD8,
+            BattleUi_DrawStatusBadge(((unk_3ADCA0 *)state)->unk_0A + D_84186BD8,
                           ((unk_3ADCA0 *)state)->unk_0C + D_84186BDC,
-                          func_80064650((u16)((BattleSnapshotDisplay *)D_84195218)[side].value,
-                                        (u8)((BattleSnapshotDisplay *)D_84195218)[side].status));
+                          func_80064650((u16)((BattleSnapshotDisplay *)sSideDisplayStates)[side].value,
+                                        (u8)((BattleSnapshotDisplay *)sSideDisplayStates)[side].status));
             break;
         case 11:
             // At most three slots are listed; 0xFF ends the list early.
             for (i = 0; i != 3; i++) {
-                value = func_8413FD04(side, state[2], i);
+                value = BattleUi_ResolvePartySlotIndex(side, state[2], i);
                 if (value == 0xFF) break;
-                pokemon = &((Party *)((u8 **)&D_841951F8)[side])->mons[(s32)value];
+                pokemon = &((Party *)((u8 **)&sBattleTeams)[side])->mons[(s32)value];
                 // PORT: order queue window shows the HUD's HP and status for the Pokémon out
-                func_8413F5F4(((unk_3ADCA0 *)state)->unk_12 + D_84186CF8 + column_offset,
+                BattleUi_DrawStatusBadge(((unk_3ADCA0 *)state)->unk_12 + D_84186CF8 + column_offset,
                               ((unk_3ADCA0 *)state)->unk_14 + D_84186CFC,
                               func_80064650(Port_OrderQueuePartyHp(state, value, pokemon->hp),
                                             Port_OrderQueuePartyStatus(state, value, pokemon->status)));
@@ -1536,10 +1536,10 @@ void func_841427DC(u8 *state) {
             break;
         case 12:
             // Three slots per row; the fourth member wraps to the next row.
-            for (i = 0; i < ((Party *)((u8 **)&D_841951F8)[side])->count; i++) {
-                pokemon = &((Party *)((u8 **)&D_841951F8)[side])->mons[i];
+            for (i = 0; i < ((Party *)((u8 **)&sBattleTeams)[side])->count; i++) {
+                pokemon = &((Party *)((u8 **)&sBattleTeams)[side])->mons[i];
                 // PORT: order queue window shows the HUD's HP and status for the Pokémon out
-                func_8413F5F4(((unk_3ADCA0 *)state)->unk_12 + D_84186CF8 + column_offset,
+                BattleUi_DrawStatusBadge(((unk_3ADCA0 *)state)->unk_12 + D_84186CF8 + column_offset,
                               ((unk_3ADCA0 *)state)->unk_14 + D_84186CFC + row_offset,
                               func_80064650(Port_OrderQueuePartyHp(state, i, pokemon->hp),
                                             Port_OrderQueuePartyStatus(state, i, pokemon->status)));
@@ -1551,8 +1551,8 @@ void func_841427DC(u8 *state) {
             }
             break;
         case 13:
-            pokemon = &((Party *)((u8 **)&D_841951F8)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
-            func_8413F5F4(((unk_3ADCA0 *)state)->unk_0A + D_84186D60,
+            pokemon = &((Party *)((u8 **)&sBattleTeams)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
+            BattleUi_DrawStatusBadge(((unk_3ADCA0 *)state)->unk_0A + D_84186D60,
                           ((unk_3ADCA0 *)state)->unk_0C + D_84186D64,
                           func_80064650(pokemon->hp, pokemon->status));
             break;
@@ -1561,89 +1561,89 @@ void func_841427DC(u8 *state) {
         }
     }
 }
-/* mkdraft:func_841427DC end */
+/* mkdraft:BattleUi_DrawStatusBadgeWidget end */
 
 extern s16 D_84186CC0, D_84186CC4;
 extern s16 D_84186EB4, D_84186EB8, D_84186EBC, D_84186EC0;
-extern void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a);
-extern void func_8413F5A8(s16,s16,u16,u16);
-void func_84142B78(void *arg0)
+extern void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a);
+extern void BattleUi_DrawArchiveTexture(s16,s16,u16,u16);
+void BattleUi_DrawAuxIconsWidget(void *arg0)
 {
     Candidate84142B78Record *p = arg0;
     if (!(p->flags & 1)) {
         switch (p->kind) {
         case 10:
             if (!(p->flags & 2)) {
-                func_8413F5A8((s16)(p->x + D_84186CC0), (s16)(p->y + D_84186CC4), 32, 8);
-                func_8413F5A8((s16)(p->x + D_84186CC0), (s16)(p->y + D_84186CC4 + 11), 32, 0);
+                BattleUi_DrawArchiveTexture((s16)(p->x + D_84186CC0), (s16)(p->y + D_84186CC4), 32, 8);
+                BattleUi_DrawArchiveTexture((s16)(p->x + D_84186CC0), (s16)(p->y + D_84186CC4 + 11), 32, 0);
             }
             break;
         case 19:
-            ParticleGfx_SetPrimColor_fragment79(p->r, p->g, p->b, p->a);
-            func_8413F700(p->x1 + p->x, p->y1 + p->y);
-            func_8413F73C(p->x2 + p->x, p->y2 + p->y);
+            BattleUi_SetPrimColor(p->r, p->g, p->b, p->a);
+            BattleUi_DrawHoldRHintIcon(p->x1 + p->x, p->y1 + p->y);
+            BattleUi_DrawMoveHintIcon(p->x2 + p->x, p->y2 + p->y);
             break;
         case 20:
-            ParticleGfx_SetPrimColor_fragment79(p->r, p->g, p->b, p->a);
-            func_8413F700(p->x1 + p->x, p->y1 + p->y);
-            func_8413F778(p->x2 + p->x, p->y2 + p->y);
+            BattleUi_SetPrimColor(p->r, p->g, p->b, p->a);
+            BattleUi_DrawHoldRHintIcon(p->x1 + p->x, p->y1 + p->y);
+            BattleUi_DrawRosterHintIcon(p->x2 + p->x, p->y2 + p->y);
             break;
         case 21:
-            ParticleGfx_SetPrimColor_fragment79(p->r, p->g, p->b, p->a);
-            func_8413F7B4(p->x + D_84186EB4, p->y + D_84186EB8);
-            func_8413F7F0(p->x + D_84186EBC, p->y + D_84186EC0);
+            BattleUi_SetPrimColor(p->r, p->g, p->b, p->a);
+            BattleUi_DrawTimerLabelIcon(p->x + D_84186EB4, p->y + D_84186EB8);
+            BattleUi_DrawTimerColonIcon(p->x + D_84186EBC, p->y + D_84186EC0);
             break;
         }
     }
 }
 
 // The quit prompt's pointing hand (panel kind 14): drawn beside NO or YES, the choice in the panel's s32 at +4.
-void func_84142DCC(void *arg0) {
+void BattleUi_DrawQuitCursorWidget(void *arg0) {
     u8 *base = (u8 *)arg0;
     u8 index = ((unk_3ADCA0 *)base)->unk_04; // PORT: the N64 read byte 7, the low byte of the big-endian s32 at +4
     u8 *entry = base;
     entry += index << 2;
     if ((base[8] & 1) == 0 && (base[8] & 2) == 0 && base[0] == 14) {
-        func_8413FAE4(*(s16 *)(base + 10) + *(s16 *)(entry + 18), *(s16 *)(base + 12) + *(s16 *)(entry + 20));
+        BattleUi_DrawHandCursor(*(s16 *)(base + 10) + *(s16 *)(entry + 18), *(s16 *)(base + 12) + *(s16 *)(entry + 20));
     }
 }
 
-void func_84142E44(void *arg0) {
+void BattleUi_DrawReplayBadgeWidget(void *arg0) {
     if (!((*(u8 *)((u8 *)(arg0) + (8))) & 1) && ((*(u8 *)((u8 *)(arg0) + (0))) == 0x19)) {
-        ParticleGfx_SetPrimColor_fragment79((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), (*(u8 *)((u8 *)(arg0) + (0x25))));
-        func_8413F5A8((s32) (*(s16 *)((u8 *)(arg0) + (0xA))), (s32) (*(s16 *)((u8 *)(arg0) + (0xC))), 0x21, 2);
+        BattleUi_SetPrimColor((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), (*(u8 *)((u8 *)(arg0) + (0x25))));
+        BattleUi_DrawArchiveTexture((s32) (*(s16 *)((u8 *)(arg0) + (0xA))), (s32) (*(s16 *)((u8 *)(arg0) + (0xC))), 0x21, 2);
     }
 }
 
-void func_84142EB0(void *arg0) {
+void BattleUi_DrawDemoLogoWidget(void *arg0) {
     if ((*(u8 *)((u8 *)(arg0) + (0))) == 0x1A) {
-        ParticleGfx_SetPrimColor_fragment79((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), (*(u8 *)((u8 *)(arg0) + (0x25))));
-        func_8413F5A8((s32) (*(s16 *)((u8 *)(arg0) + (0xA))), (s32) (*(s16 *)((u8 *)(arg0) + (0xC))), 0x139, 0);
+        BattleUi_SetPrimColor((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), (*(u8 *)((u8 *)(arg0) + (0x25))));
+        BattleUi_DrawArchiveTexture((s32) (*(s16 *)((u8 *)(arg0) + (0xA))), (s32) (*(s16 *)((u8 *)(arg0) + (0xC))), 0x139, 0);
     }
 }
 
-extern u8 *func_8413D29C(u8);
-extern void func_8413F390(s16, s16, s16, u16);
-void func_84142F0C(u8 *arg0) {
+extern u8 *BattleHud_GetSideDisplayState(u8);
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+void BattleUi_DrawActiveHpBoxNumbers(u8 *arg0) {
     s32 var_s0;
     u8 *sp20;
 
-    sp20 = func_8413D29C(((unk_3ADCA0 *)arg0)->unk_01);
+    sp20 = BattleHud_GetSideDisplayState(((unk_3ADCA0 *)arg0)->unk_01);
     var_s0 = ((unk_3ADCA0 *)arg0)->unk_0C + D_84186BDC;
-    func_8413F32C(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BCC, var_s0, 11);
-    func_8413F390(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BCC + 6, var_s0, 0, *(u8 *)(sp20 + 0xE));
+    BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BCC, var_s0, 11);
+    BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BCC + 6, var_s0, 0, *(u8 *)(sp20 + 0xE));
     var_s0 = ((unk_3ADCA0 *)arg0)->unk_0C + D_84186BEC;
-    func_8413F498(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BE0, var_s0, 0, *(f32 *)(sp20 + 4));
-    func_8413F32C(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BE4, var_s0, 10);
-    func_8413F390(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BE8, var_s0, 0, *(u16 *)(sp20 + 8));
+    BattleUi_DrawNumberRightAligned(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BE0, var_s0, 0, *(f32 *)(sp20 + 4));
+    BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BE4, var_s0, 10);
+    BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)arg0)->unk_0A + D_84186BE8, var_s0, 0, *(u16 *)(sp20 + 8));
 }
 
-extern u8 func_80062EB0(u8, u8);
-extern void ParticleGfx_SetPrimColor_fragment79(u8 r, u8 g, u8 b, u8 a);
-extern void func_8413F32C(s16 arg0, s16 arg1, u8 arg2);
-extern void func_8413F390(s16, s16, s16, u16);
-extern void func_8413F498(s16 arg0, s16 arg1, s16 arg2, u16 arg3);
-void func_841430D0(u8 *arg0) {
+extern u8 Move_GetMaxPp(u8, u8);
+extern void BattleUi_SetPrimColor(u8 r, u8 g, u8 b, u8 a);
+extern void BattleUi_DrawDigitGlyph(s16 arg0, s16 arg1, u8 arg2);
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+extern void BattleUi_DrawNumberRightAligned(s16 arg0, s16 arg1, s16 arg2, u16 arg3);
+void BattleUi_DrawMoveMenuPpNumbers(u8 *arg0) {
     u8 **table;
     u8 index;
     s32 i;
@@ -1654,7 +1654,7 @@ void func_841430D0(u8 *arg0) {
     s16 *x2;
     s16 *x3;
     index = arg0[1];
-    table = &D_84195208[index];
+    table = &sBattleActiveMons[index];
     i = 0; do {
         color = (*table)[i + 5];
         if (color == 0) break;
@@ -1662,56 +1662,56 @@ void func_841430D0(u8 *arg0) {
         x1 = &D_84186C64[i];
         x2 = &D_84186C6C[i];
         x3 = &D_84186C74[i];
-        ParticleGfx_SetPrimColor_fragment79(D_84186F94[0], D_84186F94[1], D_84186F94[2], 0xFF);
+        BattleUi_SetPrimColor(sMovePpNumberRgb[0], sMovePpNumberRgb[1], sMovePpNumberRgb[2], 0xFF);
         sy = y;
-        func_8413F498((s16)(((unk_3ADCA0 *)arg0)->unk_0A + *x1), sy, 0, (*table)[i + 9] & 0x3F);
-        func_8413F32C((s16)(((unk_3ADCA0 *)arg0)->unk_0A + *x2), sy, 0xA);
-        func_8413F390((s16)(((unk_3ADCA0 *)arg0)->unk_0A + *x3), sy, 0, func_80062EB0(color, (*table)[i + 9]) & 0x3F);
-        ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
+        BattleUi_DrawNumberRightAligned((s16)(((unk_3ADCA0 *)arg0)->unk_0A + *x1), sy, 0, (*table)[i + 9] & 0x3F);
+        BattleUi_DrawDigitGlyph((s16)(((unk_3ADCA0 *)arg0)->unk_0A + *x2), sy, 0xA);
+        BattleUi_DrawNumberLeftAligned((s16)(((unk_3ADCA0 *)arg0)->unk_0A + *x3), sy, 0, Move_GetMaxPp(color, (*table)[i + 9]) & 0x3F);
+        BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
         i++;
     } while (i != 4);
 }
 
-/* mkdraft:func_8414327C begin */
-extern u8 func_80062D5C(u8);
-extern u8 func_80062DD4(u8);
-extern u8 func_80062EB0(u8, u8);
-extern void ParticleGfx_SetPrimColor_fragment79(u8, u8, u8, u8);
-extern void func_8413F32C(s16, s16, u8);
-extern void func_8413F390(s16, s16, s16, u16);
-extern void func_8413F498(s16, s16, s16, u16);
-extern s32 func_8413E840(f32);
+/* mkdraft:BattleUi_DrawMoveDetailNumbers begin */
+extern u8 Move_GetPower(u8);
+extern u8 Move_GetAccuracy(u8);
+extern u8 Move_GetMaxPp(u8, u8);
+extern void BattleUi_SetPrimColor(u8, u8, u8, u8);
+extern void BattleUi_DrawDigitGlyph(s16, s16, u8);
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+extern void BattleUi_DrawNumberRightAligned(s16, s16, s16, u16);
+extern s32 BattleUi_RoundFloatToInt(f32);
 
 
-void func_8414327C(u8 *arg0) {
+void BattleUi_DrawMoveDetailNumbers(u8 *arg0) {
 u8 move; u8 pp; u16 x; u16 y; u16 power; u8 index;
     index = ((Unk8414327C *)arg0)->index;
-    move = D_84195208[index][((Unk8414327C *)arg0)->unk4 + 5];
-    pp = D_84195208[index][((Unk8414327C *)arg0)->unk4 + 9];
+    move = sBattleActiveMons[index][((Unk8414327C *)arg0)->unk4 + 5];
+    pp = sBattleActiveMons[index][((Unk8414327C *)arg0)->unk4 + 9];
 
     y = ((Unk8414327C *)arg0)->unkC + D_84186CA0;
-    ParticleGfx_SetPrimColor_fragment79(D_84186F94[0], D_84186F94[1], D_84186F94[2], 0xFF);
-    func_8413F498(((Unk8414327C *)arg0)->unkA + D_84186CA4, y, 0, pp & 0x3F);
-    func_8413F32C(((Unk8414327C *)arg0)->unkA + D_84186CA8, y, 10);
-    func_8413F390(((Unk8414327C *)arg0)->unkA + D_84186CAC, y, 0, func_80062EB0(move, pp) & 0x3F);
-    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
+    BattleUi_SetPrimColor(sMovePpNumberRgb[0], sMovePpNumberRgb[1], sMovePpNumberRgb[2], 0xFF);
+    BattleUi_DrawNumberRightAligned(((Unk8414327C *)arg0)->unkA + D_84186CA4, y, 0, pp & 0x3F);
+    BattleUi_DrawDigitGlyph(((Unk8414327C *)arg0)->unkA + D_84186CA8, y, 10);
+    BattleUi_DrawNumberLeftAligned(((Unk8414327C *)arg0)->unkA + D_84186CAC, y, 0, Move_GetMaxPp(move, pp) & 0x3F);
+    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
     x = ((Unk8414327C *)arg0)->unkA + D_84186CB0;
-    power = func_80062D5C(move);
+    power = Move_GetPower(move);
     if (power < 2) {
-        func_8413F32C(x - 18, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 12);
-        func_8413F32C(x - 12, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 12);
-        func_8413F32C(x - 6, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 12);
+        BattleUi_DrawDigitGlyph(x - 18, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 12);
+        BattleUi_DrawDigitGlyph(x - 12, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 12);
+        BattleUi_DrawDigitGlyph(x - 6, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 12);
     } else {
-        func_8413F498(x, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 0, power);
+        BattleUi_DrawNumberRightAligned(x, ((Unk8414327C *)arg0)->unkC + D_84186CB4, 0, power);
     }
-    func_8413F498((s16)x, y, 0, func_8413E840((f32)func_80062DD4(move) * 100.0f / 255.0f));
+    BattleUi_DrawNumberRightAligned((s16)x, y, 0, BattleUi_RoundFloatToInt((f32)Move_GetAccuracy(move) * 100.0f / 255.0f));
 }
-/* mkdraft:func_8414327C end */
+/* mkdraft:BattleUi_DrawMoveDetailNumbers end */
 
-extern u8 func_8413FD04(u8,u8,u8);
-extern void func_8413F32C(s16,s16,u8);
-extern void func_8413F390(s16, s16, s16, u16);
-extern void func_8413F498(s16,s16,s16,u16);
+extern u8 BattleUi_ResolvePartySlotIndex(u8,u8,u8);
+extern void BattleUi_DrawDigitGlyph(s16,s16,u8);
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+extern void BattleUi_DrawNumberRightAligned(s16,s16,s16,u16);
 extern s16 D_84186CFC,D_84186D04,D_84186D08,D_84186D0C,D_84186D10,D_84186D14;
 void BattlePanel_DrawPartyLevelHpColumns(u8 *state) {
     s32 column;
@@ -1723,25 +1723,25 @@ void BattlePanel_DrawPartyLevelHpColumns(u8 *state) {
     column_offset = 0;
     side = state[1];
     for (column = 0; column != 3; column++) {
-        slot = func_8413FD04(side, state[2], column);
+        slot = BattleUi_ResolvePartySlotIndex(side, state[2], column);
         if (slot == 255) break;
-        pokemon = (Candidate84141D1CPokemon *)(((u8 **)&D_841951F8)[side] + slot * 88 + 24);
+        pokemon = (Candidate84141D1CPokemon *)(((u8 **)&sBattleTeams)[side] + slot * 88 + 24);
         y = ((unk_3ADCA0 *)state)->unk_14 + D_84186CFC;
-        func_8413F32C(((unk_3ADCA0 *)state)->unk_12 + D_84186D04 + column_offset, y, 11);
-        func_8413F390(((unk_3ADCA0 *)state)->unk_12 + D_84186D04 + column_offset + 6, y, 0, pokemon->level);
+        BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)state)->unk_12 + D_84186D04 + column_offset, y, 11);
+        BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)state)->unk_12 + D_84186D04 + column_offset + 6, y, 0, pokemon->level);
         y = ((unk_3ADCA0 *)state)->unk_14 + D_84186D14;
-        func_8413F498(((unk_3ADCA0 *)state)->unk_12 + D_84186D08 + column_offset, y, 0,
+        BattleUi_DrawNumberRightAligned(((unk_3ADCA0 *)state)->unk_12 + D_84186D08 + column_offset, y, 0,
                       Port_OrderQueuePartyHp(state, slot, pokemon->hp)); // PORT: order queue: the HUD's HP
-        func_8413F32C(((unk_3ADCA0 *)state)->unk_12 + D_84186D0C + column_offset, y, 10);
-        func_8413F390(((unk_3ADCA0 *)state)->unk_12 + D_84186D10 + column_offset, y, 0, pokemon->max_hp);
+        BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)state)->unk_12 + D_84186D0C + column_offset, y, 10);
+        BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)state)->unk_12 + D_84186D10 + column_offset, y, 0, pokemon->max_hp);
         column_offset = column_offset + 67;
     }
 }
 
 extern s16 D_84186CFC,D_84186D04,D_84186D08,D_84186D0C,D_84186D10,D_84186D14;
-extern void func_8413F32C(s16,s16,u8);
-extern void func_8413F390(s16, s16, s16, u16);
-extern void func_8413F498(s16,s16,s16,u16);
+extern void BattleUi_DrawDigitGlyph(s16,s16,u8);
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+extern void BattleUi_DrawNumberRightAligned(s16,s16,s16,u16);
 void BattlePanel_DrawPartyLevelHpGrid(u8 *state)
 {
   u8 side;
@@ -1752,18 +1752,18 @@ void BattlePanel_DrawPartyLevelHpGrid(u8 *state)
   side = state[1];
   x = 0;
   row = 0;
-  for (party_slot = 0; party_slot < ((Candidate84141D1CParty **) D_841951F8)[side]->count; party_slot++)
+  for (party_slot = 0; party_slot < ((Candidate84141D1CParty **) sBattleTeams)[side]->count; party_slot++)
   {
     u16 y;
-    pokemon = &((Candidate84141D1CParty **) D_841951F8)[side]->mons[party_slot];
+    pokemon = &((Candidate84141D1CParty **) sBattleTeams)[side]->mons[party_slot];
     y = ((*((s16 *) (state + 20))) + D_84186CFC) + row;
-    func_8413F32C(((*((s16 *) (state + 18))) + D_84186D04) + x, y, 11);
-    func_8413F390((((*((s16 *) (state + 18))) + D_84186D04) + x) + 6, y, 0, pokemon->level);
+    BattleUi_DrawDigitGlyph(((*((s16 *) (state + 18))) + D_84186D04) + x, y, 11);
+    BattleUi_DrawNumberLeftAligned((((*((s16 *) (state + 18))) + D_84186D04) + x) + 6, y, 0, pokemon->level);
     y = ((*((s16 *) (state + 20))) + D_84186D14) + row;
-    func_8413F498(((*((s16 *) (state + 18))) + D_84186D08) + x, y, 0,
+    BattleUi_DrawNumberRightAligned(((*((s16 *) (state + 18))) + D_84186D08) + x, y, 0,
                   Port_OrderQueuePartyHp(state, party_slot, pokemon->hp)); // PORT: order queue: the HUD's HP
-    func_8413F32C(((*((s16 *) (state + 18))) + D_84186D0C) + x, y, 10);
-    func_8413F390(((*((s16 *) (state + 18))) + D_84186D10) + x, y, 0, pokemon->max_hp);
+    BattleUi_DrawDigitGlyph(((*((s16 *) (state + 18))) + D_84186D0C) + x, y, 10);
+    BattleUi_DrawNumberLeftAligned(((*((s16 *) (state + 18))) + D_84186D10) + x, y, 0, pokemon->max_hp);
     x += 67;
     if (party_slot == 2)
     {
@@ -1775,11 +1775,11 @@ void BattlePanel_DrawPartyLevelHpGrid(u8 *state)
 }
 
 extern s16 D_84186D54,D_84186D64,D_84186D68,D_84186D6C,D_84186D70,D_84186D74,D_84186D84,D_84186D88,D_84186D8C,D_84186D90;
-extern void func_8413F32C(s16,s16,u8);
-extern void func_8413F390(s16, s16, s16, u16);
-extern void func_8413F498(s16,s16,s16,u16);
-extern void ParticleGfx_SetPrimColor_fragment79(u8,u8,u8,u8);
-extern u8 func_80062EB0(u8,u8);
+extern void BattleUi_DrawDigitGlyph(s16,s16,u8);
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+extern void BattleUi_DrawNumberRightAligned(s16,s16,s16,u16);
+extern void BattleUi_SetPrimColor(u8,u8,u8,u8);
+extern u8 Move_GetMaxPp(u8,u8);
 void BattlePanel_DrawSelectedLevelHpAndPp(u8 *state) {
     u8 side;
     u16 y;
@@ -1789,66 +1789,66 @@ void BattlePanel_DrawSelectedLevelHpAndPp(u8 *state) {
     u8 move_pp;
     Candidate84141D1CPokemon *pokemon;
     side = state[1];
-    pokemon = &((Candidate84141D1CParty *)((u8 **)&D_841951F8)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
+    pokemon = &((Candidate84141D1CParty *)((u8 **)&sBattleTeams)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
     y = ((unk_3ADCA0 *)state)->unk_0C + D_84186D64;
     row_offset = 0;
-    func_8413F32C(((unk_3ADCA0 *)state)->unk_0A + D_84186D54, y, 11);
-    func_8413F390(((unk_3ADCA0 *)state)->unk_0A + D_84186D54 + 6, y, 0, pokemon->level);
+    BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)state)->unk_0A + D_84186D54, y, 11);
+    BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186D54 + 6, y, 0, pokemon->level);
     y = ((unk_3ADCA0 *)state)->unk_0C + D_84186D74;
-    func_8413F498(((unk_3ADCA0 *)state)->unk_0A + D_84186D68, y, 0, pokemon->hp);
-    func_8413F32C(((unk_3ADCA0 *)state)->unk_0A + D_84186D6C, y, 10);
-    func_8413F390(((unk_3ADCA0 *)state)->unk_0A + D_84186D70, y, 0, pokemon->max_hp);
-    ParticleGfx_SetPrimColor_fragment79(D_84186F94[0],D_84186F94[1],D_84186F94[2],255);
+    BattleUi_DrawNumberRightAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186D68, y, 0, pokemon->hp);
+    BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)state)->unk_0A + D_84186D6C, y, 10);
+    BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186D70, y, 0, pokemon->max_hp);
+    BattleUi_SetPrimColor(sMovePpNumberRgb[0],sMovePpNumberRgb[1],sMovePpNumberRgb[2],255);
     for (move_slot = 0; move_slot != 4; move_slot++) {
-        if (((unk_3ADCA0 *)state)->unk_04 == (((u8 **)&D_841951F8)[side])[10]) {
-            move_id = D_84195208[side][move_slot + 5];
-            move_pp = D_84195208[side][move_slot + 9];
+        if (((unk_3ADCA0 *)state)->unk_04 == (((u8 **)&sBattleTeams)[side])[10]) {
+            move_id = sBattleActiveMons[side][move_slot + 5];
+            move_pp = sBattleActiveMons[side][move_slot + 9];
         } else {
             move_id = pokemon->moves[move_slot];
             move_pp = pokemon->pps[move_slot];
         }
         if (move_id == 0) break;
         y = ((unk_3ADCA0 *)state)->unk_0C + D_84186D84 + row_offset;
-        func_8413F498(((unk_3ADCA0 *)state)->unk_0A + D_84186D88, y, 0, move_pp & 63);
-        func_8413F32C(((unk_3ADCA0 *)state)->unk_0A + D_84186D8C, y, 10);
-        func_8413F390(((unk_3ADCA0 *)state)->unk_0A + D_84186D90, y, 0, func_80062EB0(move_id,move_pp) & 63);
+        BattleUi_DrawNumberRightAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186D88, y, 0, move_pp & 63);
+        BattleUi_DrawDigitGlyph(((unk_3ADCA0 *)state)->unk_0A + D_84186D8C, y, 10);
+        BattleUi_DrawNumberLeftAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186D90, y, 0, Move_GetMaxPp(move_id,move_pp) & 63);
         row_offset = row_offset + 23;
     }
-    ParticleGfx_SetPrimColor_fragment79(255,255,255,255);
+    BattleUi_SetPrimColor(255,255,255,255);
 }
 
-extern void func_8413F390(s16, s16, s16, u16);
-void func_84143BF4(void *arg0) {
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+void BattleUi_DrawMatchTimerNumbers(void *arg0) {
     u16 sp26;
 
     sp26 = (u16)((u32)*(u32 *)((u8 *)arg0 + 4) / 100U);
-    ParticleGfx_SetPrimColor_fragment79(0xFFU, 0xFFU, 0xFFU, ((unk_3ADCA0 *)arg0)->unk_25);
-    func_8413F390(
+    BattleUi_SetPrimColor(0xFFU, 0xFFU, 0xFFU, ((unk_3ADCA0 *)arg0)->unk_25);
+    BattleUi_DrawNumberLeftAligned(
         (s16)(((unk_3ADCA0 *)arg0)->unk_0A + D_84186EC4),
         (s16)(((unk_3ADCA0 *)arg0)->unk_0C + D_84186ECC),
         2,
         (u16)((s32)sp26 / 60) & 0xFFFF);
-    func_8413F390(
+    BattleUi_DrawNumberLeftAligned(
         (s16)(((unk_3ADCA0 *)arg0)->unk_0A + D_84186EC8),
         (s16)(((unk_3ADCA0 *)arg0)->unk_0C + D_84186ECC),
         2,
         (u16)((s32)sp26 % 60) & 0xFFFF);
-    ParticleGfx_SetPrimColor_fragment79(0xFFU, 0xFFU, 0xFFU, 0xFFU);
+    BattleUi_SetPrimColor(0xFFU, 0xFFU, 0xFFU, 0xFFU);
 }
 
-extern void func_8413F390(s16, s16, s16, u16);
-void func_84143CF0(void *arg0) {
+extern void BattleUi_DrawNumberLeftAligned(s16, s16, s16, u16);
+void BattleUi_DrawTurnTimerNumbers(void *arg0) {
     u16 sp1E;
 
     sp1E = (u16) ((u32) (*(u32 *)((u8 *)(arg0) + (4))) / 100U);
-    ParticleGfx_SetPrimColor_fragment79(0xFFU, 0xFFU, 0xFFU, (*(u8 *)((u8 *)(arg0) + (0x25))));
-    func_8413F390((s16) ((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186E9C), (s16) ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186EA0), 2, sp1E);
-    ParticleGfx_SetPrimColor_fragment79(0xFFU, 0xFFU, 0xFFU, 0xFFU);
+    BattleUi_SetPrimColor(0xFFU, 0xFFU, 0xFFU, (*(u8 *)((u8 *)(arg0) + (0x25))));
+    BattleUi_DrawNumberLeftAligned((s16) ((*(s16 *)((u8 *)(arg0) + (0xA))) + sTurnTimerDigitsOffsetX), (s16) ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186EA0), 2, sp1E);
+    BattleUi_SetPrimColor(0xFFU, 0xFFU, 0xFFU, 0xFFU);
 }
 
 extern void BattlePanel_DrawPartyLevelHpGrid(u8 *);
 
-void func_84143D8C(u8 *arg0) {
+void BattleUi_DrawNumbersWidget(u8 *arg0) {
     if (arg0[8] & 1) {
         return;
     }
@@ -1860,13 +1860,13 @@ void func_84143D8C(u8 *arg0) {
     }
     switch (arg0[0]) {
         case 1:
-            func_84142F0C(arg0);
+            BattleUi_DrawActiveHpBoxNumbers(arg0);
             break;
         case 9:
-            func_841430D0(arg0);
+            BattleUi_DrawMoveMenuPpNumbers(arg0);
             break;
         case 10:
-            func_8414327C(arg0);
+            BattleUi_DrawMoveDetailNumbers(arg0);
             break;
         case 11:
             BattlePanel_DrawPartyLevelHpColumns(arg0);
@@ -1878,19 +1878,19 @@ void func_84143D8C(u8 *arg0) {
             BattlePanel_DrawSelectedLevelHpAndPp(arg0);
             break;
         case 21:
-            func_84143BF4(arg0);
+            BattleUi_DrawMatchTimerNumbers(arg0);
             break;
         case 22:
-            func_84143CF0(arg0);
+            BattleUi_DrawTurnTimerNumbers(arg0);
             break;
     }
 }
 
 extern s32 func_80064474(u8, u16);
 extern s32 Port_LangRomJapaneseFont(void); // PORT: language_rom.cpp
-extern void func_80049628(s32, s32, s32);
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...);
-void func_84143E64(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4) { // PORT: arg4 is the name (was s32)
+extern void Font_DrawChar(s32, s32, s32);
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...);
+void BattleUi_DrawNicknameWithGender(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4) { // PORT: arg4 is the name (was s32)
     u8 color;
     char buf[12];
 
@@ -1900,19 +1900,19 @@ void func_84143E64(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4) { // PORT: 
         // PORT: with the Japanese ROM's text (language_rom.h) the mark follows the name, as in the Japanese game: the
         // US spot is where the Japanese status word (ふつう) is drawn
         if (Port_LangRomJapaneseFont() && color != 0) {
-            func_800495F8(arg0, arg1, 1, "%.12s%s", buf, (color == 1) ? "\xA1\xE9" : "\xA1\xEA");
+            Font_PrintfAligned(arg0, arg1, 1, "%.12s%s", buf, (color == 1) ? "\xA1\xE9" : "\xA1\xEA");
             return;
         }
-        func_800495F8(arg0, arg1, 1, buf);
+        Font_PrintfAligned(arg0, arg1, 1, buf);
         if (color != 0) {
-            func_80049628(arg0 + 21, arg1 + 10, (color == 1) ? 169 : (color == 2) ? 190 : 0);
+            Font_DrawChar(arg0 + 21, arg1 + 10, (color == 1) ? 169 : (color == 2) ? 190 : 0);
         }
     }
 }
 
-extern char *func_800625E0(char *, s32);
+extern char *Text_CopySpeciesName(char *, s32);
 extern s32 HAL_Strcmp(const s8 *, const s8 *);
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: as defined in src/47580.c
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: as defined in src/47580.c
 extern s32 func_80064474(u8, u16);
 void BattleUi_DrawNameLabel(u16 x, u16 y, u8 kind, u16 id, char *name) {
     u8 color;
@@ -1920,50 +1920,50 @@ void BattleUi_DrawNameLabel(u16 x, u16 y, u8 kind, u16 id, char *name) {
     color = func_80064474(kind, id);
     if (name != NULL) {
         if (kind == 29 || kind == 32) {
-            if (HAL_Strcmp((s8 *)name, (s8 *)func_800625E0((char *)buf, kind)) == 0) {
-                func_800495F8(x, y, 1, name);
+            if (HAL_Strcmp((s8 *)name, (s8 *)Text_CopySpeciesName((char *)buf, kind)) == 0) {
+                Font_PrintfAligned(x, y, 1, name);
                 return;
             }
         }
-        func_800495F8(x, y, 1, D_8418B1C4, name, color == 1 ? 169 : color == 2 ? 190 : 0);
+        Font_PrintfAligned(x, y, 1, D_8418B1C4, name, color == 1 ? 169 : color == 2 ? 190 : 0);
     }
 }
 
-extern u8 *func_8413D29C(u8);
-void func_84143FF4(void *arg0) {
+extern u8 *BattleHud_GetSideDisplayState(u8);
+void BattleUi_DrawTrainerNameText(void *arg0) {
     u8 sp1F[4];
     u8 temp_a0;
     u8 *temp_v0;
 
     temp_a0 = ((unk_3ADCA0 *)arg0)->unk_01;
     sp1F[3] = temp_a0;
-    temp_v0 = func_8413D29C(temp_a0);
+    temp_v0 = BattleHud_GetSideDisplayState(temp_a0);
     if (temp_v0[0x10] != 0) {
-        func_8004972C(D_84186F90[0], D_84186F90[1], D_84186F90[2], 0xFF);
+        Font_SetEnvColor(sIllegalMovesetTextRgb[0], sIllegalMovesetTextRgb[1], sIllegalMovesetTextRgb[2], 0xFF);
     } else {
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     }
-    func_800495F8(
+    Font_PrintfAligned(
         ((unk_3ADCA0 *)arg0)->unk_0A + D_84186BBC,
         ((unk_3ADCA0 *)arg0)->unk_0C + D_84186BC0,
         1,
-        ((u8 **)&D_841951F8)[sp1F[3]] + 0x48C);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+        ((u8 **)&sBattleTeams)[sp1F[3]] + 0x48C);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
 }
 
-extern void func_84143E64(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4);
-void func_841440B4(void *arg0) {
+extern void BattleUi_DrawNicknameWithGender(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4);
+void BattleUi_DrawActiveMonNameText(void *arg0) {
     u8 *temp_v0;
 
-    temp_v0 = func_8413D29C((*(u8 *)((u8 *)(arg0) + (1))));
-    func_84143E64(((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186BBC) & 0xFFFF, ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186BC0) & 0xFFFF, (*(u8 *)((u8 *)(temp_v0) + (0xF))), (*(u16 *)((u8 *)(temp_v0) + (0xC))), Port_HandleToPtr(*(u32 *)temp_v0)); // PORT: the name is a handle (BattleSnapshot_SetSideChange stores it)
+    temp_v0 = BattleHud_GetSideDisplayState((*(u8 *)((u8 *)(arg0) + (1))));
+    BattleUi_DrawNicknameWithGender(((*(s16 *)((u8 *)(arg0) + (0xA))) + D_84186BBC) & 0xFFFF, ((*(s16 *)((u8 *)(arg0) + (0xC))) + D_84186BC0) & 0xFFFF, (*(u8 *)((u8 *)(temp_v0) + (0xF))), (*(u16 *)((u8 *)(temp_v0) + (0xC))), Port_HandleToPtr(*(u32 *)temp_v0)); // PORT: the name is a handle (BattleSnapshot_SetSideChange stores it)
 }
 
-extern s32 *func_80062CE0(u8 arg0);// PORT: as defined in game/src/638E0.c
-extern u8 *func_8413D29C(u8);
+extern s32 *Move_GetName(u8 arg0);// PORT: as defined in game/src/638E0.c
+extern u8 *BattleHud_GetSideDisplayState(u8);
 
 
-void func_84144118(u8 *arg0) {
+void BattleUi_DrawMoveMenuNamesText(u8 *arg0) {
     s32 i;
     u8 index;
     u8 move_id;
@@ -1972,53 +1972,53 @@ void func_84144118(u8 *arg0) {
     u8 *slot;
 
     index = ((unk_3ADCA0 *)arg0)->unk_01;
-    slot = func_8413D29C(index);
+    slot = BattleHud_GetSideDisplayState(index);
     for (i = 0; i != 4; i++) {
-        move_id = D_84195208[index][i + 5];
+        move_id = sBattleActiveMons[index][i + 5];
         if (move_id == 0) {
             break;
         }
-        bit_byte = (u8)((s32)(*(u8 *)(((u8 **)&D_841951F8)[index] + 0xA)) / 2);
-        bit_offset = (u8)(((s32)(*(u8 *)(((u8 **)&D_841951F8)[index] + 0xA)) % 2) * 4);
+        bit_byte = (u8)((s32)(*(u8 *)(((u8 **)&sBattleTeams)[index] + 0xA)) / 2);
+        bit_offset = (u8)(((s32)(*(u8 *)(((u8 **)&sBattleTeams)[index] + 0xA)) % 2) * 4);
         if ((*(u8 *)((slot + 0x11) + bit_byte)) & (1 << (bit_offset + i))) {
-            func_8004972C(D_84186F90[0], D_84186F90[1], D_84186F90[2], 0xFF);
+            Font_SetEnvColor(sIllegalMovesetTextRgb[0], sIllegalMovesetTextRgb[1], sIllegalMovesetTextRgb[2], 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        func_800495F8(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C7C[i], ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C84[i], 1, func_80062CE0(move_id));
+        Font_PrintfAligned(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C7C[i], ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C84[i], 1, Move_GetName(move_id));
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
 }
 
-extern s32 *func_80062CE0(u8 arg0);// PORT: as defined in game/src/638E0.c
-extern u8 *func_8413E490(u8 arg0);
-extern void func_800496A4(s32, s32);
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
-extern void func_8004972C(s32, s32, s32, s32);
-extern void func_8004989C(s32);
-void func_841442BC(void *arg0)
+extern s32 *Move_GetName(u8 arg0);// PORT: as defined in game/src/638E0.c
+extern u8 *BattleUi_GetCachedMoveDescription(u8 arg0);
+extern void Font_SetActive(s32, s32);
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+extern void Font_SetLineHeight(s32);
+void BattleUi_DrawMoveDetailText(void *arg0)
 {
     u8 id;
     u8 *text; // PORT: a pointer (was s32)
     u8 index;
 
     index = ((u8 *)arg0)[1];
-    id = (*(s32 *)((u8 *)arg0 + 4) + D_84195208[index])[5];
-    func_80048E30(D_8419A0B0, *(s16 *)((u8 *)arg0 + 0xA) + D_84186CB8, *(s16 *)((u8 *)arg0 + 0xC) + D_84186CBC, func_80062CE0(id), 1);
-    func_800496A4(1, 0);
+    id = (*(s32 *)((u8 *)arg0 + 4) + sBattleActiveMons[index])[5];
+    Font_DrawString(sBattleHudFontHandle, *(s16 *)((u8 *)arg0 + 0xA) + D_84186CB8, *(s16 *)((u8 *)arg0 + 0xC) + D_84186CBC, Move_GetName(id), 1);
+    Font_SetActive(1, 0);
     // PORT: the 2026-12-03 decomp-sync merge (1bbee97) turned this call into a local prototype, so text
     // was never set and the move-info panel drew from a stale register (crash on Windows).
-    text = func_8413E490(id);
-    func_8004989C(D_84186CD0);
-    func_8004972C(20, 20, 20, 255);
-    func_80048E30(D_8419A0B0, *(s16 *)((u8 *)arg0 + 0xA) + D_84186CC8 + 1, *(s16 *)((u8 *)arg0 + 0xC) + D_84186CCC + 1, text, 1);
-    func_8004972C(255, 255, 255, 255);
-    func_80048E30(D_8419A0B0, *(s16 *)((u8 *)arg0 + 0xA) + D_84186CC8, *(s16 *)((u8 *)arg0 + 0xC) + D_84186CCC, text, 1);
-    func_800496A4(2, -1);
+    text = BattleUi_GetCachedMoveDescription(id);
+    Font_SetLineHeight(D_84186CD0);
+    Font_SetEnvColor(20, 20, 20, 255);
+    Font_DrawString(sBattleHudFontHandle, *(s16 *)((u8 *)arg0 + 0xA) + D_84186CC8 + 1, *(s16 *)((u8 *)arg0 + 0xC) + D_84186CCC + 1, text, 1);
+    Font_SetEnvColor(255, 255, 255, 255);
+    Font_DrawString(sBattleHudFontHandle, *(s16 *)((u8 *)arg0 + 0xA) + D_84186CC8, *(s16 *)((u8 *)arg0 + 0xC) + D_84186CCC, text, 1);
+    Font_SetActive(2, -1);
 }
 
-extern u8 func_8413FD04(u8 arg0, u8 arg1, u8 arg2);
-extern void func_84143E64(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4);
+extern u8 BattleUi_ResolvePartySlotIndex(u8 arg0, u8 arg1, u8 arg2);
+extern void BattleUi_DrawNicknameWithGender(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4);
 void BattleUi_DrawNameRow(void *row) {
     s32 i;
     u16 x;
@@ -2028,23 +2028,23 @@ void BattleUi_DrawNameRow(void *row) {
     x = 0;
     kind = ((u8 *)row)[1];
     for (i = 0; i < 3; i++) {
-        slot = func_8413FD04(kind, ((u8 *)row)[2], i);
+        slot = BattleUi_ResolvePartySlotIndex(kind, ((u8 *)row)[2], i);
         if (slot == 0xFF) break;
-        entry = ((u8 **)&D_841951F8)[kind] + slot * 88;
-        func_84143E64(*(s16 *)((u8 *)row + 18) + D_84186D18 + x, *(s16 *)((u8 *)row + 20) + D_84186D1C, entry[24], *(u16 *)(entry + 46), entry + 76);
+        entry = ((u8 **)&sBattleTeams)[kind] + slot * 88;
+        BattleUi_DrawNicknameWithGender(*(s16 *)((u8 *)row + 18) + D_84186D18 + x, *(s16 *)((u8 *)row + 20) + D_84186D1C, entry[24], *(u16 *)(entry + 46), entry + 76);
         x += 67;
     }
 }
 
-/* mkdraft:func_84144514 begin */
-extern void func_84143E64(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4);
+/* mkdraft:BattleUi_DrawFullRosterNamesText begin */
+extern void BattleUi_DrawNicknameWithGender(u16 arg0, u16 arg1, s32 arg2, u16 arg3, u8 *arg4);
 
 #ifndef M2C_FIELD
 #define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
 #endif
 
 
-void func_84144514(void *arg0) {
+void BattleUi_DrawFullRosterNamesText(void *arg0) {
     s32 var_s2;
     u16 var_s3;
     s32 var_s4;
@@ -2059,10 +2059,10 @@ void func_84144514(void *arg0) {
     // rotation). 135 -> 0, no code emitted (condition CSEs into the real load).
     if (M2C_FIELD(arg0, u8 *, 1) == 0) {
     }
-    var_t0 = &D_841951F8[M2C_FIELD(arg0, u8 *, 1)];
+    var_t0 = &sBattleTeams[M2C_FIELD(arg0, u8 *, 1)];
     var_v1 = *var_t0;
     for (var_s2 = 0; var_s2 < (s32) var_v1[8]; var_s2++) {
-        func_84143E64((M2C_FIELD(arg0, s16 *, 0x12) + D_84186D18 + var_s3) & 0xFFFF, (M2C_FIELD(arg0, s16 *, 0x14) + D_84186D1C + var_s4) & 0xFFFF, (s32) M2C_FIELD(var_v1, u8 *, var_s2 * 0x58 + 0x18), M2C_FIELD(var_v1, u16 *, var_s2 * 0x58 + 0x2E), (u8 *)(var_v1 + var_s2 * 0x58 + 0x4C));
+        BattleUi_DrawNicknameWithGender((M2C_FIELD(arg0, s16 *, 0x12) + D_84186D18 + var_s3) & 0xFFFF, (M2C_FIELD(arg0, s16 *, 0x14) + D_84186D1C + var_s4) & 0xFFFF, (s32) M2C_FIELD(var_v1, u8 *, var_s2 * 0x58 + 0x18), M2C_FIELD(var_v1, u16 *, var_s2 * 0x58 + 0x2E), (u8 *)(var_v1 + var_s2 * 0x58 + 0x4C));
         var_s3 = (var_s3 + 0x43) & 0xFFFF;
         if (var_s2 == 2) {
             var_s3 = 0;
@@ -2071,24 +2071,24 @@ void func_84144514(void *arg0) {
         var_v1 = *var_t0;
     }
 }
-/* mkdraft:func_84144514 end */
+/* mkdraft:BattleUi_DrawFullRosterNamesText end */
 
-/* mkdraft:func_84144634 begin */
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: as defined in src/47580.c
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
-extern s32 *func_80062CE0(u8 arg0);// PORT: as defined in game/src/638E0.c
-extern void func_800496A4(s32, s32);
-extern void func_8004972C(s32, s32, s32, s32);
-extern s32 *func_800635E0(u8);
-extern char *func_800647C8(u8);
+/* mkdraft:BattleUi_DrawMonDetailText begin */
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...); // PORT: as defined in src/47580.c
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
+extern s32 *Move_GetName(u8 arg0);// PORT: as defined in game/src/638E0.c
+extern void Font_SetActive(s32, s32);
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+extern s32 *Item_GetName(u8);
+extern char *Pokemon_GetSpeciesName(u8);
 
 // Draws the selected party Pokemon panel: the text blob at pokemon+0x34, one
 // row per move slot, then the name label and image at +1,+1 in dark gray and
-// again at the origin in white. Move ids come from D_84195208 when the selected
+// again at the origin in white. Move ids come from sBattleActiveMons when the selected
 // slot is the active battler, and from the party record otherwise.
 
 
-void func_84144634(u8 *state) {
+void BattleUi_DrawMonDetailText(u8 *state) {
     u8 side;
     u16 row;
     s32 i;
@@ -2098,72 +2098,72 @@ void func_84144634(u8 *state) {
     Candidate84141D1CPokemon *pokemon;
 
     side = state[1];
-    pokemon = &((Candidate84141D1CParty *)((u8 **)&D_841951F8)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
+    pokemon = &((Candidate84141D1CParty *)((u8 **)&sBattleTeams)[side])->mons[((unk_3ADCA0 *)state)->unk_04];
     row = 0;
-    func_800495F8(((unk_3ADCA0 *)state)->unk_0A + D_84186D98, ((unk_3ADCA0 *)state)->unk_0C + D_84186D9C, 1, (void *)((char *)pokemon + 0x34));
+    Font_PrintfAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186D98, ((unk_3ADCA0 *)state)->unk_0C + D_84186D9C, 1, (void *)((char *)pokemon + 0x34));
     for (i = 0; i != 4; i++) {
-        if (((unk_3ADCA0 *)state)->unk_04 == ((u8 **)&D_841951F8)[side][0xA]) {
-            move = D_84195208[side][i + 5];
+        if (((unk_3ADCA0 *)state)->unk_04 == ((u8 **)&sBattleTeams)[side][0xA]) {
+            move = sBattleActiveMons[side][i + 5];
         } else {
             move = pokemon->moves[i];
         }
-        func_80048E30(D_8419A0B0, ((unk_3ADCA0 *)state)->unk_0A + D_84186DA8, ((unk_3ADCA0 *)state)->unk_0C + D_84186DAC + row, func_80062CE0(move), 1);
+        Font_DrawString(sBattleHudFontHandle, ((unk_3ADCA0 *)state)->unk_0A + D_84186DA8, ((unk_3ADCA0 *)state)->unk_0C + D_84186DAC + row, Move_GetName(move), 1);
         row = row + 23;
     }
-    func_800496A4(1, 0);
-    if (((unk_3ADCA0 *)state)->unk_04 == ((u8 **)&D_841951F8)[side][0xA]) {
-        name = D_84195208[side][0];
+    Font_SetActive(1, 0);
+    if (((unk_3ADCA0 *)state)->unk_04 == ((u8 **)&sBattleTeams)[side][0xA]) {
+        name = sBattleActiveMons[side][0];
     } else {
         name = pokemon->unk_00[0];
     }
-    image = func_800635E0(pokemon->unk_00[1]);
-    func_8004972C(20, 20, 20, 255);
+    image = Item_GetName(pokemon->unk_00[1]);
+    Font_SetEnvColor(20, 20, 20, 255);
     BattleUi_DrawNameLabel((((unk_3ADCA0 *)state)->unk_0A + D_84186DA0 + 1) & 0xFFFF,
                            (((unk_3ADCA0 *)state)->unk_0C + D_84186DA4 + 1) & 0xFFFF,
-                           pokemon->unk_00[0], *(u16 *)((u8 *)pokemon + 0x16), (char *)func_800647C8(name));
-    func_800495F8(((unk_3ADCA0 *)state)->unk_0A + D_84186DB0 + 1, ((unk_3ADCA0 *)state)->unk_0C + D_84186DB4 + 1, 1, (void *)image);
-    func_8004972C(255, 255, 255, 255);
+                           pokemon->unk_00[0], *(u16 *)((u8 *)pokemon + 0x16), (char *)Pokemon_GetSpeciesName(name));
+    Font_PrintfAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186DB0 + 1, ((unk_3ADCA0 *)state)->unk_0C + D_84186DB4 + 1, 1, (void *)image);
+    Font_SetEnvColor(255, 255, 255, 255);
     BattleUi_DrawNameLabel((((unk_3ADCA0 *)state)->unk_0A + D_84186DA0) & 0xFFFF,
                            (((unk_3ADCA0 *)state)->unk_0C + D_84186DA4) & 0xFFFF,
-                           pokemon->unk_00[0], *(u16 *)((u8 *)pokemon + 0x16), (char *)func_800647C8(name));
-    func_800495F8(((unk_3ADCA0 *)state)->unk_0A + D_84186DB0, ((unk_3ADCA0 *)state)->unk_0C + D_84186DB4, 1, (void *)image);
-    func_800496A4(2, -1);
+                           pokemon->unk_00[0], *(u16 *)((u8 *)pokemon + 0x16), (char *)Pokemon_GetSpeciesName(name));
+    Font_PrintfAligned(((unk_3ADCA0 *)state)->unk_0A + D_84186DB0, ((unk_3ADCA0 *)state)->unk_0C + D_84186DB4, 1, (void *)image);
+    Font_SetActive(2, -1);
 }
-/* mkdraft:func_84144634 end */
+/* mkdraft:BattleUi_DrawMonDetailText end */
 
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
-// PORT: func_8004C874 is declared in port_types.h
-void func_8414491C(struct R { u8 pad[10]; s16 x; s16 y; } *arg0) {
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw);// PORT: as defined in game/src/47580.c
+// PORT: Text_GetString is declared in port_types.h
+void BattleUi_DrawQuitDialogText(struct R { u8 pad[10]; s16 x; s16 y; } *arg0) {
     void *image; // PORT: a pointer (was 32-bit)
-    image = func_8004C874(0x10, 7);
-    func_800495F8(arg0->x + D_84186DF0, arg0->y + D_84186DF4, 1, (void *)image);
-    image = func_8004C874(0x10, 5);
-    func_80048E30(D_8419A0B0, arg0->x + D_8419D7A4[0], arg0->y + D_84186DF8, image, 1);
-    image = func_8004C874(0x10, 6);
-    func_80048E30(D_8419A0B0, (s32)D_8419D7A6 + arg0->x, arg0->y + D_84186DF8, image, 1);
+    image = Text_GetString(0x10, 7);
+    Font_PrintfAligned(arg0->x + D_84186DF0, arg0->y + D_84186DF4, 1, (void *)image);
+    image = Text_GetString(0x10, 5);
+    Font_DrawString(sBattleHudFontHandle, arg0->x + sQuitOptionOffsetsX[0], arg0->y + D_84186DF8, image, 1);
+    image = Text_GetString(0x10, 6);
+    Font_DrawString(sBattleHudFontHandle, (s32)sQuitYesOptionOffsetX + arg0->x, arg0->y + D_84186DF8, image, 1);
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-extern void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
-void func_84144A00(void *arg0) {
+extern void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
+void BattleUi_DrawChoiceErrorText(void *arg0) {
     u8 index;
     u8 sp20[0x28];
 
     index = ((unk_3ADCA0 *)arg0)->unk_01;
-    func_8004C54C(0x1A, D_84195200[index] + 0x34);
-    func_8004C8A0(
+    func_8004C54C(0x1A, sBattleActivePartyMons[index] + 0x34);
+    Text_FormatString(
         sp20 + 4,
         0x28,
         0x10,
-        D_84186FFC[*(u32 *)((u8 *)arg0 + 4)]);
-    func_800495F8(
+        sChoiceErrorTextIds[*(u32 *)((u8 *)arg0 + 4)]);
+    Font_PrintfAligned(
         ((unk_3ADCA0 *)arg0)->unk_0A + D_84186DF0,
         ((unk_3ADCA0 *)arg0)->unk_0C + D_84186DFC,
         1,
         sp20 + 4);
 }
 
-/* mkdraft:func_84144A90 begin */
+/* mkdraft:BattleUi_DrawBattleText begin */
 extern s16 D_84186E10, D_84186E14;
 
 
@@ -2172,7 +2172,7 @@ extern s16 D_84186E10, D_84186E14;
 #define BATTLE_MESSAGE_WIDTH 248
 #define BATTLE_MESSAGE_LINES 3
 
-void func_84144A90(void *arg0) {
+void BattleUi_DrawBattleText(void *arg0) {
     char wrapped[0x80]; // PORT
     const char *text; // PORT
     s32 spare; // PORT: the box's lines that no message needs yet
@@ -2185,124 +2185,124 @@ void func_84144A90(void *arg0) {
     i = 0;
     acc = 0;
     cnt = 0;
-    pool = func_8413D254();
-    func_8004989C(D_84186E18);
+    pool = BattleSnapshot_GetActiveTextBlock();
+    Font_SetLineHeight(sMessageBoxLineHeight);
     spare = BATTLE_MESSAGE_LINES;
     for (ret = 0; ret < *(u8 *)(pool + 0x182); ret++) {
-        spare -= func_800472E0(((u8 (*)[0x80])pool)[ret]);
+        spare -= Text_CountLines(((u8 (*)[0x80])pool)[ret]);
     }
     for (; i < *(u8 *)(pool + 0x182); acc += ret, i++) {
-        ret = func_800472E0(((u8 (*)[0x80])pool)[i]);
+        ret = Text_CountLines(((u8 (*)[0x80])pool)[i]);
         // PORT: wrapped into the lines the other messages leave
         text = Port_TextWrap((const char *)((u8 (*)[0x80])pool)[i], wrapped, sizeof(wrapped), BATTLE_MESSAGE_WIDTH,
                              ret + spare);
         spare += ret;
-        ret = func_800472E0((u8 *)text);
+        ret = Text_CountLines((u8 *)text);
         spare -= ret;
         cnt += ret;
         if (cnt < 4) {
-            func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186E10,
-                          ((unk_3ADCA0 *)arg0)->unk_0C + D_84186E14 + acc * D_84186E18,
+            Font_Printf(((unk_3ADCA0 *)arg0)->unk_0A + D_84186E10,
+                          ((unk_3ADCA0 *)arg0)->unk_0C + D_84186E14 + acc * sMessageBoxLineHeight,
                           text);
         }
     }
 }
-/* mkdraft:func_84144A90 end */
+/* mkdraft:BattleUi_DrawBattleText end */
 
 extern s16 D_84186E10, D_84186E14;
-void func_84144B98(void *arg0) {
+void BattleUi_DrawTrainerDialogueText(void *arg0) {
     struct S { s32 *resource; s32 pad; } local;
     char wrapped[0x80]; // PORT
 
-    local.resource = func_8413D260();
-    func_8004989C(D_84186E18);
-    func_800495BC(*(s16 *)((u8 *)arg0 + 0xA) + D_84186E10,
+    local.resource = BattleSnapshot_GetActiveDialogue();
+    Font_SetLineHeight(sMessageBoxLineHeight);
+    Font_Printf(*(s16 *)((u8 *)arg0 + 0xA) + D_84186E10,
                   *(s16 *)((u8 *)arg0 + 0xC) + D_84186E14,
                   Port_TextWrap((const char *)local.resource, wrapped, sizeof(wrapped), BATTLE_MESSAGE_WIDTH,
                                 BATTLE_MESSAGE_LINES)); // PORT: was local.resource
 }
 
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...);
-void func_84144BF4(void *arg0) { void *resource = func_8004C874(0x16, 0); /* PORT: a pointer (was s32) */ *(s16 *)((u8 *)arg0 + 0xA) = *(s16 *)((u8 *)arg0 + 0xA) - 1; if (*(s16 *)((u8 *)arg0 + 0xA) < -(s32)D_8419D7A0) { *(s16 *)((u8 *)arg0 + 0xA) = 0; } func_800495BC(*(s16 *)((u8 *)arg0 + 0xA), *(s16 *)((u8 *)arg0 + 0xC), (s32 *)resource); func_800495BC(*(s16 *)((u8 *)arg0 + 0xA) + D_8419D7A0, *(s16 *)((u8 *)arg0 + 0xC), (s32 *)resource); }
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...);
+void BattleUi_DrawDemoNoControllerMarquee(void *arg0) { void *resource = Text_GetString(0x16, 0); /* PORT: a pointer (was s32) */ *(s16 *)((u8 *)arg0 + 0xA) = *(s16 *)((u8 *)arg0 + 0xA) - 1; if (*(s16 *)((u8 *)arg0 + 0xA) < -(s32)sDemoMarqueeWrapWidth) { *(s16 *)((u8 *)arg0 + 0xA) = 0; } Font_Printf(*(s16 *)((u8 *)arg0 + 0xA), *(s16 *)((u8 *)arg0 + 0xC), (s32 *)resource); Font_Printf(*(s16 *)((u8 *)arg0 + 0xA) + sDemoMarqueeWrapWidth, *(s16 *)((u8 *)arg0 + 0xC), (s32 *)resource); }
 
-/* mkdraft:func_84144C88 begin */
-extern void func_84144118();
-extern void func_84144514();
-extern void func_84144634();
+/* mkdraft:BattleUi_DrawTextWidget begin */
+extern void BattleUi_DrawMoveMenuNamesText();
+extern void BattleUi_DrawFullRosterNamesText();
+extern void BattleUi_DrawMonDetailText();
 
 
-void func_84144C88(void *arg0) {
+void BattleUi_DrawTextWidget(void *arg0) {
     u8 flags;
 
     flags = ((unk_3ADCA0 *)arg0)->unk_08;
     if ((flags & 1) == 0 && (flags & 2) == 0 && (flags & 0x10) == 0) {
         switch (((unk_3ADCA0 *)arg0)->unk_00) {
         case 0:
-            func_84143FF4(arg0);
+            BattleUi_DrawTrainerNameText(arg0);
             break;
         case 1:
-            func_841440B4(arg0);
+            BattleUi_DrawActiveMonNameText(arg0);
             break;
         case 4:
-            func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C20,
+            Font_Printf(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C20,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C28,
-                          func_8004C874(0x10, 0));
+                          Text_GetString(0x10, 0));
             break;
         case 5:
-            func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C20,
+            Font_Printf(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C20,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C28,
-                          func_8004C874(0x10, 4));
+                          Text_GetString(0x10, 4));
             break;
         case 6:
-            func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C20,
+            Font_Printf(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C20,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C28,
-                          func_8004C874(0x10, 3));
+                          Text_GetString(0x10, 3));
             break;
         case 7:
-            func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C24,
+            Font_Printf(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C24,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C28,
-                          func_8004C874(0x10, 1));
+                          Text_GetString(0x10, 1));
             break;
         case 8:
-            func_800495BC(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C24,
+            Font_Printf(((unk_3ADCA0 *)arg0)->unk_0A + D_84186C24,
                           ((unk_3ADCA0 *)arg0)->unk_0C + D_84186C28,
-                          func_8004C874(0x10, 2));
+                          Text_GetString(0x10, 2));
             break;
         case 9:
-            func_84144118(arg0);
+            BattleUi_DrawMoveMenuNamesText(arg0);
             break;
         case 10:
-            func_841442BC(arg0);
+            BattleUi_DrawMoveDetailText(arg0);
             break;
         case 11:
             BattleUi_DrawNameRow(arg0);
             break;
         case 12:
-            func_84144514(arg0);
+            BattleUi_DrawFullRosterNamesText(arg0);
             break;
         case 13:
-            func_84144634(arg0);
+            BattleUi_DrawMonDetailText(arg0);
             break;
         case 14:
-            func_8414491C(arg0);
+            BattleUi_DrawQuitDialogText(arg0);
             break;
         case 15:
-            func_84144A00(arg0);
+            BattleUi_DrawChoiceErrorText(arg0);
             break;
         case 16:
-            func_84144A90(arg0);
+            BattleUi_DrawBattleText(arg0);
             break;
         case 17:
-            func_84144B98(arg0);
+            BattleUi_DrawTrainerDialogueText(arg0);
             break;
         case 27:
-            func_84144BF4(arg0);
+            BattleUi_DrawDemoNoControllerMarquee(arg0);
             break;
         }
     }
 }
-/* mkdraft:func_84144C88 end */
+/* mkdraft:BattleUi_DrawTextWidget end */
 
 extern s16 D_84186D20, D_84186D24, D_84186D28;
 void BattlePanel_DrawVerticalBorders(u8 *state) {
@@ -2310,10 +2310,10 @@ void BattlePanel_DrawVerticalBorders(u8 *state) {
     u16 y;
     x = ((unk_3ADCA0 *)state)->unk_12 + D_84186D20;
     y = ((unk_3ADCA0 *)state)->unk_14 + D_84186D24;
-    func_8413E63C(0, 0, 0, 1);
+    BattleUi_SetFillColor(0, 0, 0, 1);
     gDPFillRectangle(D_800D0510++, x, y, x, y + D_84186D28 - 1);
     gDPFillRectangle(D_800D0510++, x + 67, y, x + 67, y + D_84186D28 - 1);
-    func_8413E63C(state[34], state[35], state[36], 1);
+    BattleUi_SetFillColor(state[34], state[35], state[36], 1);
     x++;
     gDPFillRectangle(D_800D0510++, x, y, x, y + D_84186D28 - 1);
     gDPFillRectangle(D_800D0510++, x + 67, y, x + 67, y + D_84186D28 - 1);
@@ -2330,11 +2330,11 @@ void BattlePanel_DrawColumnAndRowBorders(u8 *state) {
     y = ((unk_3ADCA0 *)state)->unk_14 + D_84186D24;
     horizontal_x = ((unk_3ADCA0 *)state)->unk_12 + D_84186D30;
     horizontal_y = ((unk_3ADCA0 *)state)->unk_14 + D_84186D34;
-    func_8413E63C(0, 0, 0, 1);
+    BattleUi_SetFillColor(0, 0, 0, 1);
     gDPFillRectangle(D_800D0510++, x, y, x, y + D_84186D2C - 1);
     gDPFillRectangle(D_800D0510++, x + 67, y, x + 67, y + D_84186D2C - 1);
     gDPFillRectangle(D_800D0510++, horizontal_x, horizontal_y, horizontal_x + D_84186D38 - 1, horizontal_y);
-    func_8413E63C(state[34], state[35], state[36], 1);
+    BattleUi_SetFillColor(state[34], state[35], state[36], 1);
     x++;
     horizontal_y++;
     gDPFillRectangle(D_800D0510++, x, y, x, y + D_84186D2C - 1);
@@ -2352,7 +2352,7 @@ void BattlePanel_DrawGridBorders(u8 *state) {
     coordinates[FIRST_ROW_Y] = ((unk_3ADCA0 *)state)->unk_0C + D_84186DC8;
     coordinates[SECOND_ROW_Y] = ((unk_3ADCA0 *)state)->unk_0C + D_84186DCC;
     coordinates[THIRD_ROW_Y] = ((unk_3ADCA0 *)state)->unk_0C + D_84186DD0;
-    func_8413E63C(0, 0, 0, 1);
+    BattleUi_SetFillColor(0, 0, 0, 1);
     gDPFillRectangle(D_800D0510++, coordinates[VERTICAL_X], coordinates[VERTICAL_Y],
                      coordinates[VERTICAL_X], coordinates[VERTICAL_Y] + D_84186DC0 - 1);
     gDPFillRectangle(D_800D0510++, coordinates[HORIZONTAL_X], coordinates[FIRST_ROW_Y],
@@ -2361,7 +2361,7 @@ void BattlePanel_DrawGridBorders(u8 *state) {
                      coordinates[HORIZONTAL_X] + D_84186DD4 - 1, coordinates[SECOND_ROW_Y]);
     gDPFillRectangle(D_800D0510++, coordinates[HORIZONTAL_X], coordinates[THIRD_ROW_Y],
                      coordinates[HORIZONTAL_X] + D_84186DD4 - 1, coordinates[THIRD_ROW_Y]);
-    func_8413E63C(state[34], state[35], state[36], 1);
+    BattleUi_SetFillColor(state[34], state[35], state[36], 1);
     coordinates[VERTICAL_X]++;
     coordinates[FIRST_ROW_Y]++;
     coordinates[SECOND_ROW_Y]++;
@@ -2376,7 +2376,7 @@ void BattlePanel_DrawGridBorders(u8 *state) {
                      coordinates[HORIZONTAL_X] + D_84186DD4 - 1, coordinates[THIRD_ROW_Y]);
 }
 
-void func_84145744(void *arg0) {
+void BattleUi_DrawPanelDividersWidget(void *arg0) {
     u8 temp_v0;
     u8 temp_v0_2;
 
@@ -2397,20 +2397,20 @@ void func_84145744(void *arg0) {
     }
 }
 
-extern void func_8413ED28(s16, s16, u16, u16);
-void func_841457C4(void *arg0) {
+extern void BattleUi_DrawTrainerPortrait(s16, s16, u16, u16);
+void BattleUi_DrawTrainerPortraitWidget(void *arg0) {
     if (!((*(u8 *)((u8 *)(arg0) + (8))) & 1) && ((*(u8 *)((u8 *)(arg0) + (0))) == 0x12)) {
-        ParticleGfx_SetPrimColor_fragment79((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), (*(u8 *)((u8 *)(arg0) + (0x25))));
-        func_8413ED28((*(s16 *)((u8 *)(arg0) + (0xA))), (*(s16 *)((u8 *)(arg0) + (0xC))), (*(u16 *)((u8 *)(arg0) + (0xE))), (*(u16 *)((u8 *)(arg0) + (0x10))));
+        BattleUi_SetPrimColor((*(u8 *)((u8 *)(arg0) + (0x22))), (*(u8 *)((u8 *)(arg0) + (0x23))), (*(u8 *)((u8 *)(arg0) + (0x24))), (*(u8 *)((u8 *)(arg0) + (0x25))));
+        BattleUi_DrawTrainerPortrait((*(s16 *)((u8 *)(arg0) + (0xA))), (*(s16 *)((u8 *)(arg0) + (0xC))), (*(u16 *)((u8 *)(arg0) + (0xE))), (*(u16 *)((u8 *)(arg0) + (0x10))));
     }
 }
 
 // An outline of four raw fill rectangles around an HP panel (left and top 1-2 pixels, right and bottom 2-4 pixels out),
-// after func_8413E63C(0, 0, 0, 0). The cycle type is still 1-cycle with the TEX0 * PRIM combiner of the HP digits, so the
+// after BattleUi_SetFillColor(0, 0, 0, 0). The cycle type is still 1-cycle with the TEX0 * PRIM combiner of the HP digits, so the
 // RDP does not fill: it samples the loaded texture at s = t = 0, a transparent texel, and the outline shows nothing
 // (checked against ares). Fast3D used to stretch the last texture rectangle's texture over it (chrome bars around the
 // panels); libultraship's GfxDpFillRectangle now samples s = t = 0 as the RDP does.
-void func_84145830(arg0) void *arg0; {
+void BattleUi_DrawWindowFrameClearRects(arg0) void *arg0; {
     Gfx *temp_v1;
     Gfx *temp_v2;
     Gfx *temp_v3;
@@ -2430,14 +2430,14 @@ void func_84145830(arg0) void *arg0; {
     temp_v1->words.w1 = (((state->x + state->w) & 0x3FF) << 14) | (((state->y - 1) & 0x3FF) << 2);
 }
 
-void func_841459E8(arg0) void *arg0; { struct { s16 pad[5]; s16 x; s16 y; } *state=arg0; gDPFillRectangle(D_800D0510++,state->x-1,state->y-1,state->x+0x40,state->y); gDPFillRectangle(D_800D0510++,state->x-1,state->y+0xE,state->x+0x40,state->y+0x10); }
+void BattleUi_DrawButtonEdgeClearRects(arg0) void *arg0; { struct { s16 pad[5]; s16 x; s16 y; } *state=arg0; gDPFillRectangle(D_800D0510++,state->x-1,state->y-1,state->x+0x40,state->y); gDPFillRectangle(D_800D0510++,state->x-1,state->y+0xE,state->x+0x40,state->y+0x10); }
 
-void func_84145AB4(arg0) void *arg0; { Gfx *temp_v1; struct { s16 pad0[5]; s16 x; s16 y; } *state; state = arg0; temp_v1 = D_800D0510++; temp_v1->words.w0 = ((((state->x + 0xDC) & 0x3FF) << 14) | 0xF6000000) | (((state->y + 0x3C) & 0x3FF) << 2); temp_v1->words.w1 = (((state->x - 0x14) & 0x3FF) << 14) | (((state->y - 0xA) & 0x3FF) << 2); }
+void BattleUi_DrawMoveMenuClearRect(arg0) void *arg0; { Gfx *temp_v1; struct { s16 pad0[5]; s16 x; s16 y; } *state; state = arg0; temp_v1 = D_800D0510++; temp_v1->words.w0 = ((((state->x + 0xDC) & 0x3FF) << 14) | 0xF6000000) | (((state->y + 0x3C) & 0x3FF) << 2); temp_v1->words.w1 = (((state->x - 0x14) & 0x3FF) << 14) | (((state->y - 0xA) & 0x3FF) << 2); }
 
 void func_84145B24(void) {
 }
 
-void func_84145B2C(void *arg0) {
+void BattleUi_DrawWidgetClearRects(void *arg0) {
     if (((u8 *)arg0)[8] & 1) return;
     switch (((u8 *)arg0)[0]) {
     case 0:
@@ -2452,17 +2452,17 @@ void func_84145B2C(void *arg0) {
     case 16:
     case 17:
     case 18:
-        func_84145830(arg0); // PORT: pass the panel (retail left it in a0)
+        BattleUi_DrawWindowFrameClearRects(arg0); // PORT: pass the panel (retail left it in a0)
         break;
     case 9:
-        func_84145AB4(arg0); // PORT: pass the panel (retail left it in a0)
+        BattleUi_DrawMoveMenuClearRect(arg0); // PORT: pass the panel (retail left it in a0)
         break;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        func_841459E8(arg0); // PORT: pass the panel (retail left it in a0)
+        BattleUi_DrawButtonEdgeClearRects(arg0); // PORT: pass the panel (retail left it in a0)
         break;
     }
 }
@@ -2504,34 +2504,34 @@ static void BattleHud_AnchorEnd(void) {
     }
 }
 
-/* mkdraft:func_84145BA0 begin */
+/* mkdraft:BattleHud_Render begin */
 
 // PORT: order queueing (src/port/enhancements/order_queue.c) draws its window with copies of the side's own command
-// panels: each pass of func_84145BA0 draws them after the game's 52 panels, with the same anchors.
+// panels: each pass of BattleHud_Render draws them after the game's 52 panels, with the same anchors.
 static void BattleHud_DrawOrderQueue(void (*pass)()) {
     s32 count, i;
     u8 *panels = Port_OrderQueuePanels(&count);
     for (i = 0; i < count; i++) {
         u8 opacity = Port_OrderQueueTextOpacity(panels + i * 0x28);
         BattleHud_AnchorFor(panels + i * 0x28);
-        if (pass == (void (*)())func_84144C88) {
+        if (pass == (void (*)())BattleUi_DrawTextWidget) {
             Port_TextSetOpacity(opacity); // the text fades with its window
-        } else if (panels[i * 0x28] >= 9 && (pass == (void (*)())func_84141768 || pass == (void (*)())func_84141F20 ||
-                                             pass == (void (*)())func_84143D8C || pass == (void (*)())func_841420A4 ||
-                                             pass == (void (*)())func_841427DC || pass == (void (*)())func_84145744)) {
+        } else if (panels[i * 0x28] >= 9 && (pass == (void (*)())BattleUi_DrawButtonIconsWidget || pass == (void (*)())BattleUi_DrawTypeBadgesWidget ||
+                                             pass == (void (*)())BattleUi_DrawNumbersWidget || pass == (void (*)())BattleUi_DrawHpLabelWidget ||
+                                             pass == (void (*)())BattleUi_DrawStatusBadgeWidget || pass == (void (*)())BattleUi_DrawPanelDividersWidget)) {
             // and so do the lists' contents: buttons, types, PP, HP bars, icons (not their frames; the button bar's
             // contents already fade with its panel colour)
             sPortHudContentOpacity = opacity;
-            ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF); // for what draws with the colour it finds
+            BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF); // for what draws with the colour it finds
         }
         pass(panels + i * 0x28);
         if (sPortHudContentOpacity != 255) {
             sPortHudContentOpacity = 255;
-            ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
+            BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        if (pass == (void (*)())func_84141768) {
+        if (pass == (void (*)())BattleUi_DrawButtonIconsWidget) {
             Port_OrderQueueDrawIcon(panels + i * 0x28);
-        } else if (pass == (void (*)())func_84144C88) {
+        } else if (pass == (void (*)())BattleUi_DrawTextWidget) {
             Port_OrderQueueDrawText(panels + i * 0x28);
             Port_TextSetOpacity(255);
         }
@@ -2539,212 +2539,212 @@ static void BattleHud_DrawOrderQueue(void (*pass)()) {
     BattleHud_AnchorEnd();
 }
 
-extern void func_84141F20(u8 *arg0);
-extern void func_84142B78(void *);
+extern void BattleUi_DrawTypeBadgesWidget(u8 *arg0);
+extern void BattleUi_DrawAuxIconsWidget(void *);
 
 
-void func_84145BA0(u8 arg0) {
+void BattleHud_Render(u8 arg0) {
     u8 *p;
 
-    func_84140690(D_84186868);
+    BattleUi_DrawScreenWipeWidget(sScreenWipeWidget);
     if (arg0) {
         gSPDisplayList(D_800D0510++, D_84186A60);
-        func_84142EB0(D_841868E0);
-        func_800498C4();
-        func_800496A4(2, -1);
-        func_84144C88(D_84186908);
-        func_800499EC();
+        BattleUi_DrawDemoLogoWidget(sDemoLogoWidget);
+        Font_ResetDrawState();
+        Font_SetActive(2, -1);
+        BattleUi_DrawTextWidget(sDemoMarqueeWidget);
+        Font_EndDraw();
         return;
     }
-    gSPDisplayList(D_800D0510++, D_841869A8);
-    BattleHud_AnchorFor(D_841861D8); // PORT: the portraits sit with their side's HUD (BattleHud_AnchorFor)
-    func_84140CFC(D_841861D8);
-    BattleHud_AnchorFor(D_84186200);
-    func_84140CFC(D_84186200);
+    gSPDisplayList(D_800D0510++, sBattleHudOpaDecalDL);
+    BattleHud_AnchorFor(sSide0PortraitWidget); // PORT: the portraits sit with their side's HUD (BattleHud_AnchorFor)
+    BattleUi_DrawPortraitWidget(sSide0PortraitWidget);
+    BattleHud_AnchorFor(sSide1PortraitWidget);
+    BattleUi_DrawPortraitWidget(sSide1PortraitWidget);
     BattleHud_AnchorEnd();
-    gSPDisplayList(D_800D0510++, D_84186A20);
+    gSPDisplayList(D_800D0510++, sBattleHudFaintedNoiseDL);
     // Each loop below walks the same 52 entries: the 0x28-byte records from
-    // D_84186188 up to D_841869A8 (0x820 bytes), passing one record at a time to
+    // sBattleHudWidgets up to sBattleHudOpaDecalDL (0x820 bytes), passing one record at a time to
     // the loop's list-writing function.
     //
     // FAKE: the limits are spelled through 15 different symbols that all fold to
-    // 0x841869A8, the address of D_841869A8, rather than naming D_841869A8 directly.
+    // 0x841869A8, the address of sBattleHudOpaDecalDL, rather than naming sBattleHudOpaDecalDL directly.
     // Given one shared spelling, uopt hoists the limit into $s1 once for the whole
     // function and compares against that register; the retail routine instead rebuilds
     // it in a scratch register after every call inside every loop, which this compiler
     // emits only when the 16 limits are 16 distinct adcons. Both spellings link to the
     // same word. Diff score 136 without these spellings.
-    p = (u8 *)D_84186188;
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84140F1C(p);
+        BattleUi_DrawFaintedStaticWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84140F1C); // PORT: order queueing's window panels
-    gSPDisplayList(D_800D0510++, D_841869E0);
-    func_8413F034();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawFaintedStaticWidget); // PORT: order queueing's window panels
+    gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
+    BattleUi_LoadPanelBgTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84140F98(p);
+        BattleUi_DrawPanelBgWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84140F98); // PORT: order queueing's window panels
-    func_8413EDCC();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawPanelBgWidget); // PORT: order queueing's window panels
+    BattleUi_LoadBorderTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84141020(p);
+        BattleUi_DrawBorderWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84141020); // PORT: order queueing's window panels
-    func_8413F1F8();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawBorderWidget); // PORT: order queueing's window panels
+    BattleUi_LoadCommandButtonTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_841410A0(p);
+        BattleUi_DrawCommandButtonWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_841410A0); // PORT: order queueing's window panels
-    func_8413F27C();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawCommandButtonWidget); // PORT: order queueing's window panels
+    BattleUi_LoadMoveButtonTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84141BE0(p);
+        BattleUi_DrawMoveButtonsWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84141BE0); // PORT: order queueing's window panels
-    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawMoveButtonsWidget); // PORT: order queueing's window panels
+    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84141F20(p);
+        BattleUi_DrawTypeBadgesWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84141F20); // PORT: order queueing's window panels
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawTypeBadgesWidget); // PORT: order queueing's window panels
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84141768(p);
+        BattleUi_DrawButtonIconsWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84141768); // PORT: order queueing's window panels
-    func_8413F82C();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawButtonIconsWidget); // PORT: order queueing's window panels
+    BattleUi_LoadHpBarTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_8414216C(p);
+        BattleUi_DrawHpBarWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_8414216C); // PORT: order queueing's window panels
-    func_8413FA34();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawHpBarWidget); // PORT: order queueing's window panels
+    BattleUi_LoadHpLabelTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_841420A4(p);
+        BattleUi_DrawHpLabelWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_841420A4); // PORT: order queueing's window panels
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawHpLabelWidget); // PORT: order queueing's window panels
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_841427DC(p);
+        BattleUi_DrawStatusBadgeWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_841427DC); // PORT: order queueing's window panels
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawStatusBadgeWidget); // PORT: order queueing's window panels
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84142B78(p);
+        BattleUi_DrawAuxIconsWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84142B78); // PORT: order queueing's window panels
-    ParticleGfx_SetPrimColor_fragment79(0xFF, 0xFF, 0xFF, 0xFF);
-    func_8413FAB8();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawAuxIconsWidget); // PORT: order queueing's window panels
+    BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
+    BattleUi_LoadHandCursorTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84142DCC(p);
+        BattleUi_DrawQuitCursorWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84142DCC); // PORT: order queueing's window panels
-    func_84142E44(D_841868B8);
-    func_8413F300();
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawQuitCursorWidget); // PORT: order queueing's window panels
+    BattleUi_DrawReplayBadgeWidget(sReplayBadgeWidget);
+    BattleUi_LoadDigitSheetTexture();
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84143D8C(p);
+        BattleUi_DrawNumbersWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84143D8C); // PORT: order queueing's window panels
-    func_8413E63C(0, 0, 0, 0);
-    p = (u8 *)D_84186188;
+    BattleHud_DrawOrderQueue(BattleUi_DrawNumbersWidget); // PORT: order queueing's window panels
+    BattleUi_SetFillColor(0, 0, 0, 0);
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84145B2C(p);
+        BattleUi_DrawWidgetClearRects(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84145B2C); // PORT: order queueing's window panels
+    BattleHud_DrawOrderQueue(BattleUi_DrawWidgetClearRects); // PORT: order queueing's window panels
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    p = (u8 *)D_84186188;
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84145744(p);
+        BattleUi_DrawPanelDividersWidget(p);
         p += 0x28;
-    } while (p < (u8 *)(D_84186188 + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
+    } while (p < (u8 *)(sBattleHudWidgets + 52)); // PORT: the end of the panel table (the decomp spelled it from neighbouring N64 symbols)
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84145744); // PORT: order queueing's window panels
+    BattleHud_DrawOrderQueue(BattleUi_DrawPanelDividersWidget); // PORT: order queueing's window panels
     gSPDisplayList(D_800D0510++, D_84186A60);
-    BattleHud_AnchorFor(D_84186278); // PORT: the Poke Ball rows sit with their side's HUD (BattleHud_AnchorFor)
-    func_84140D68(D_84186278);
-    BattleHud_AnchorFor(D_841862A0);
-    func_84140D68(D_841862A0);
+    BattleHud_AnchorFor(sSide0PokeBallRowWidget); // PORT: the Poke Ball rows sit with their side's HUD (BattleHud_AnchorFor)
+    BattleUi_DrawPokeBallRowWidget(sSide0PokeBallRowWidget);
+    BattleHud_AnchorFor(sSide1PokeBallRowWidget);
+    BattleUi_DrawPokeBallRowWidget(sSide1PokeBallRowWidget);
     BattleHud_AnchorEnd();
-    func_841457C4(D_84186728);
-    func_800498C4();
-    func_800496A4(2, -1);
-    p = (u8 *)D_84186188;
+    BattleUi_DrawTrainerPortraitWidget(sTrainerPortraitWidget);
+    Font_ResetDrawState();
+    Font_SetActive(2, -1);
+    p = (u8 *)sBattleHudWidgets;
     do {
         BattleHud_AnchorFor(p); // PORT: widescreen edge anchor
-        func_84144C88(p);
+        BattleUi_DrawTextWidget(p);
         p += 0x28;
-    } while (p != D_841869A8);
+    } while (p != sBattleHudOpaDecalDL);
     BattleHud_AnchorEnd();
-    BattleHud_DrawOrderQueue(func_84144C88); // PORT: order queueing's window panels
-    func_800499EC();
+    BattleHud_DrawOrderQueue(BattleUi_DrawTextWidget); // PORT: order queueing's window panels
+    Font_EndDraw();
 }
-/* mkdraft:func_84145BA0 end */
+/* mkdraft:BattleHud_Render end */
 
-void func_8414605C(void) {
-    func_84140690(D_84186868);
-    gSPDisplayList(D_800D0510++, D_841869E0);
-    func_84142E44(D_841868B8);
-    func_84140C8C(D_84186890);
+void BattleHud_RenderEndOverlay(void) {
+    BattleUi_DrawScreenWipeWidget(sScreenWipeWidget);
+    gSPDisplayList(D_800D0510++, sBattleHudXluModulateDL);
+    BattleUi_DrawReplayBadgeWidget(sReplayBadgeWidget);
+    BattleUi_DrawEndBannerWidget(sEndBannerWidget);
 }
 
-/* mkdraft:func_841460C0 begin */
+/* mkdraft:BattleUi_GetWidget begin */
 
 
-u8 *func_841460C0(u8 arg0, u8 arg1, u8 arg2) {
+u8 *BattleUi_GetWidget(u8 arg0, u8 arg1, u8 arg2) {
     u8 *result = NULL;
     // Count of 0x28-byte records within a slot.
     u32 index;
 
-    // Selects a table from the shared blob at D_84186188: area arg0, slot arg1,
+    // Selects a table from the shared blob at sBattleHudWidgets: area arg0, slot arg1,
     // and for case 11 a record selected by arg2. Cases 0 and 1 stride by 0xC8
     // and 0x78 bytes, the other blob cases by 0x28 bytes; cases 16-29 return
     // fixed tables outside the blob. Unlisted areas return NULL.
@@ -2753,90 +2753,90 @@ u8 *func_841460C0(u8 arg0, u8 arg1, u8 arg2) {
         // FAKE: splitting the 0xC8-byte stride into 5 * 0x28 reproduces the
         // retail two-step multiply chain; arg1 * 0xC8 alone scores 1640.
         index = arg1 * 5;
-        result = &((u8 *)D_84186188)[index * 0x28];
+        result = &((u8 *)sBattleHudWidgets)[index * 0x28];
         break;
     case 1:
         // FAKE: as case 0; 0x78 = 3 * 0x28.
         index = arg1 * 3;
-        result = &((u8 *)D_84186188)[(index * 0x28) + 0x28];
+        result = &((u8 *)sBattleHudWidgets)[(index * 0x28) + 0x28];
         break;
-    case 2: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x50]; break;
-    case 3: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0xF0]; break;
-    case 4: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x140]; break;
-    case 5: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x190]; break;
-    case 6: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x1E0]; break;
-    case 7: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x230]; break;
-    case 8: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x280]; break;
-    case 9: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x2D0]; break;
-    case 10: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x320]; break;
+    case 2: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x50]; break;
+    case 3: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0xF0]; break;
+    case 4: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x140]; break;
+    case 5: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x190]; break;
+    case 6: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x1E0]; break;
+    case 7: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x230]; break;
+    case 8: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x280]; break;
+    case 9: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x2D0]; break;
+    case 10: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x320]; break;
     case 11:
         // FAKE: as case 0; arg2's 0x50-byte stride is 2 * 0x28.
         index = arg2 * 2;
-        result = &((u8 *)D_84186188)[(arg1 * 0x28) + (index * 0x28) + 0x370];
+        result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + (index * 0x28) + 0x370];
         break;
-    case 12: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x410]; break;
-    case 13: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x460]; break;
-    case 14: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x4B0]; break;
-    case 15: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x500]; break;
-    case 16: result = D_841866D8; break;
+    case 12: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x410]; break;
+    case 13: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x460]; break;
+    case 14: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x4B0]; break;
+    case 15: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x500]; break;
+    case 16: result = sBattleTextBoxWidget; break;
     case 17: result = D_84186700; break;
-    case 18: result = D_84186728; break;
-    case 19: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x5C8]; break;
-    case 20: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x618]; break;
+    case 18: result = sTrainerPortraitWidget; break;
+    case 19: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x5C8]; break;
+    case 20: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x618]; break;
     case 21: result = D_841867F0; break;
-    case 22: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x690]; break;
-    case 23: result = D_84186868; break;
-    case 24: result = D_84186890; break;
-    case 25: result = D_841868B8; break;
-    case 27: result = D_84186908; break;
+    case 22: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x690]; break;
+    case 23: result = sScreenWipeWidget; break;
+    case 24: result = sEndBannerWidget; break;
+    case 25: result = sReplayBadgeWidget; break;
+    case 27: result = sDemoMarqueeWidget; break;
     case 29: result = D_84186930; break;
-    case 28: result = &((u8 *)D_84186188)[(arg1 * 0x28) + 0x7D0]; break;
+    case 28: result = &((u8 *)sBattleHudWidgets)[(arg1 * 0x28) + 0x7D0]; break;
     }
     return result;
 }
-/* mkdraft:func_841460C0 end */
+/* mkdraft:BattleUi_GetWidget end */
 
-void func_8414640C(u8 *arg0) {
+void BattleUi_InitNameplateLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186BAC[index];
-    *(u16 *)(arg0 + 0xC) = D_84186BB0[index];
+    *(u16 *)(arg0 + 0xA) = sSideBoxBaseX[index];
+    *(u16 *)(arg0 + 0xC) = sNameplateBaseY[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186BB4;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186BB8;
 }
 
-void func_84146450(u8 *arg0) {
+void BattleUi_InitHpBoxLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186BAC[index];
+    *(u16 *)(arg0 + 0xA) = sSideBoxBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186BC4[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186BB4;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186BC8;
 }
 
-void func_84146494(u8 *arg0) {
+void BattleUi_InitPortraitLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186BA0[index];
+    *(u16 *)(arg0 + 0xA) = sPortraitBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186BA4[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186BA8;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186BA8;
 }
 
-void func_841464D8(u8 *arg0) {
+void BattleUi_InitPokeBallRowLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186BF4[index];
+    *(u16 *)(arg0 + 0xA) = sPokeBallRowBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186BF8[index];
 }
 
-void func_84146504(u8 *arg0, u8 arg1) {
+void BattleUi_InitCommandButtonLayout(u8 *arg0, u8 arg1) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = *(u16 *)((u8 *)D_84186C00 + (arg1 << 2) + (index << 1));
-    *(u16 *)(arg0 + 0xC) = *(u16 *)((u8 *)D_84186C0C + (index << 1));
+    *(u16 *)(arg0 + 0xA) = *(u16 *)((u8 *)sCommandButtonBaseX + (arg1 << 2) + (index << 1));
+    *(u16 *)(arg0 + 0xC) = *(u16 *)((u8 *)sCommandButtonBaseY + (index << 1));
 }
 
-void func_84146540(u8 *arg0) {
+void BattleUi_InitMoveMenuLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186C2C[index];
+    *(u16 *)(arg0 + 0xA) = sMoveMenuBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186C30[index];
-    *(u16 *)(arg0 + 0x12) = D_84186C34;
+    *(u16 *)(arg0 + 0x12) = sMoveMenuPillOffsetX;
     *(u16 *)(arg0 + 0x14) = D_84186C3C;
     ((unk_3ADCA0 *)arg0)->unk_16 = D_84186C36;
     ((unk_3ADCA0 *)arg0)->unk_18 = D_84186C3E;
@@ -2846,19 +2846,19 @@ void func_84146540(u8 *arg0) {
     ((unk_3ADCA0 *)arg0)->unk_20 = D_84186C42;
 }
 
-void func_841465CC(u8 *arg0) {
+void BattleUi_InitMoveDetailLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186C8C[index];
+    *(u16 *)(arg0 + 0xA) = sMoveDetailBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186C90[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186C94;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186C98;
 }
 
-void func_84146610(u8 *arg0) {
+void BattleUi_InitSmallRosterLayout(u8 *arg0) {
     u8 index = arg0[1];
     u8 subindex = arg0[2];
-    *(u16 *)(arg0 + 0xA) = D_84186CD4[index];
-    if (index == 1 && subindex == 0 && ((u8 **)&D_841951F8)[index][2] == 1) {
+    *(u16 *)(arg0 + 0xA) = sRosterPanelBaseX[index];
+    if (index == 1 && subindex == 0 && ((u8 **)&sBattleTeams)[index][2] == 1) {
         *(u16 *)(arg0 + 0xC) = D_84186CDE;
     } else {
         *(u16 *)(arg0 + 0xC) = D_84186CD8[index * 2 + subindex];
@@ -2869,13 +2869,13 @@ void func_84146610(u8 *arg0) {
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186CE8;
 }
 
-void func_841466B0(void *arg0) {
+void BattleUi_InitFullRosterLayout(void *arg0) {
     s32 index;
     s32 offset;
 
     index = ((unk_3ADCA0 *)arg0)->unk_01;
     offset = index << 1;
-    *(u16 *)((u8 *)arg0 + 0xA) = *(u16 *)((u8 *)D_84186CD4 + offset);
+    *(u16 *)((u8 *)arg0 + 0xA) = *(u16 *)((u8 *)sRosterPanelBaseX + offset);
     *(u16 *)((u8 *)arg0 + 0xC) = *(u16 *)((u8 *)D_84186CE0 + offset);
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186CE4;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186CEC;
@@ -2883,36 +2883,36 @@ void func_841466B0(void *arg0) {
     ((unk_3ADCA0 *)arg0)->unk_14 = ((unk_3ADCA0 *)arg0)->unk_0C;
 }
 
-void func_84146704(u8 *arg0) {
+void BattleUi_InitMonDetailLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186D3C[index];
+    *(u16 *)(arg0 + 0xA) = sMonDetailBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186D40[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186D44;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186D48;
 }
 
-void func_84146748(u8 *arg0) {
+void BattleUi_InitDialogLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186DD8[index];
+    *(u16 *)(arg0 + 0xA) = sDialogPanelBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186DDC[index];
-    ((unk_3ADCA0 *)arg0)->unk_0E = D_84186DE0;
+    ((unk_3ADCA0 *)arg0)->unk_0E = sDialogPanelWidth;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186DE4;
-    *(u16 *)(arg0 + 0x12) = D_8419D7A4[0] - D_84186DEC;
+    *(u16 *)(arg0 + 0x12) = sQuitOptionOffsetsX[0] - sQuitCursorWidth;
     *(u16 *)(arg0 + 0x14) = D_84186DF8;
-    ((unk_3ADCA0 *)arg0)->unk_16 = D_8419D7A4[1] - D_84186DEC;
+    ((unk_3ADCA0 *)arg0)->unk_16 = sQuitOptionOffsetsX[1] - sQuitCursorWidth;
     ((unk_3ADCA0 *)arg0)->unk_18 = D_84186DF8;
 }
 
-void func_841467D4(u8 *arg0) {
-    *(u16 *)(arg0 + 0xA) = D_84186E00;
+void BattleUi_InitMessageBoxLayout(u8 *arg0) {
+    *(u16 *)(arg0 + 0xA) = sMessageBoxBaseX;
     *(u16 *)(arg0 + 0xC) = D_84186E04;
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186E08;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186E0C;
 }
 
-void func_84146808(u8 *arg0) {
+void BattleUi_InitMoveHintLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186E2C[index];
+    *(u16 *)(arg0 + 0xA) = sMoveHintBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186E30[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186E34;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186E38;
@@ -2922,18 +2922,18 @@ void func_84146808(u8 *arg0) {
     ((unk_3ADCA0 *)arg0)->unk_18 = D_84186E48[index];
 }
 
-void func_84146884(u8 *arg0) {
+void BattleUi_InitRosterHintLayout(u8 *arg0) {
     u8 temp_v0;
     u8 **temp_v1;
     s32 temp_a1;
     s32 temp_a1_2;
 
     temp_v0 = arg0[1];
-    temp_v1 = &((u8 **)&D_841951F8)[temp_v0];
+    temp_v1 = &((u8 **)&sBattleTeams)[temp_v0];
     temp_a1 = temp_v0 * 2;
     if ((*temp_v1)[2] == 1) {
         temp_a1_2 = temp_v0 * 2;
-        *(u16 *)(arg0 + 0xA) = *(u16 *)((u8 *)D_84186E4C + temp_a1_2);
+        *(u16 *)(arg0 + 0xA) = *(u16 *)((u8 *)sRosterHint1v1BaseX + temp_a1_2);
         if ((*temp_v1)[8] < 4) {
             *(u16 *)(arg0 + 0xC) = *(u16 *)((u8 *)D_84186E50 + temp_a1_2);
         } else {
@@ -2947,7 +2947,7 @@ void func_84146884(u8 *arg0) {
         *(s16 *)(arg0 + 0x18) = *(s16 *)((u8 *)D_84186E78 + temp_a1_2);
         return;
     }
-    *(u16 *)(arg0 + 0xA) = *(u16 *)((u8 *)D_84186E58 + temp_a1);
+    *(u16 *)(arg0 + 0xA) = *(u16 *)((u8 *)sRosterHintCoopBaseX + temp_a1);
     *(u16 *)(arg0 + 0xC) = *(u16 *)((u8 *)D_84186E5C + temp_a1);
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186E64;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186E68;
@@ -2957,110 +2957,110 @@ void func_84146884(u8 *arg0) {
     *(s16 *)(arg0 + 0x18) = D_84186E88;
 }
 
-void func_841469BC(u8 *arg0) {
+void BattleUi_InitTurnTimerLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186E8C[index];
+    *(u16 *)(arg0 + 0xA) = sTurnTimerBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186E90[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186E94;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186E98;
 }
 
-void func_84146A00(u8 *arg0) {
-    *(u16 *)(arg0 + 0xA) = D_84186EA4;
+void BattleUi_InitMatchTimerLayout(u8 *arg0) {
+    *(u16 *)(arg0 + 0xA) = sMatchTimerBaseX;
     *(u16 *)(arg0 + 0xC) = D_84186EA8;
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186EAC;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186EB0;
 }
 
-void func_84146A34(u8 *arg0) {
+void BattleUi_InitTrainerPortraitLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186E1C[index];
+    *(u16 *)(arg0 + 0xA) = sTrainerPortraitBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186E20;
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186E24;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186E28;
 }
 
-void func_84146A74(u8 *arg0) {
+void BattleUi_InitAuxBackdropLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186EF0[index];
+    *(u16 *)(arg0 + 0xA) = sAuxBackdropBaseX[index];
     *(u16 *)(arg0 + 0xC) = D_84186EF4[index];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186EF8;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186EFC;
 }
 
-extern u16 D_84186ED8, D_84186EDC;
+extern u16 sReplayBadgeBaseX, D_84186EDC;
 
-void func_84146AB8(u8 *arg0) {
-    *(u16 *)(arg0 + 0xA) = D_84186ED8;
+void BattleUi_InitReplayBadgeLayout(u8 *arg0) {
+    *(u16 *)(arg0 + 0xA) = sReplayBadgeBaseX;
     *(u16 *)(arg0 + 0xC) = D_84186EDC;
 }
 
-extern u16 D_84186EE0, D_84186EE4;
+extern u16 sDemoLogoBaseX, D_84186EE4;
 
-void func_84146AD4(u8 *arg0) {
-    *(u16 *)(arg0 + 0xA) = D_84186EE0;
+void BattleUi_InitDemoLogoLayout(u8 *arg0) {
+    *(u16 *)(arg0 + 0xA) = sDemoLogoBaseX;
     *(u16 *)(arg0 + 0xC) = D_84186EE4;
 }
 
-extern u16 D_84186EE8, D_84186EEC;
+extern u16 sDemoMarqueeBaseX, D_84186EEC;
 
-void func_84146AF0(u8 *arg0) {
-    *(u16 *)(arg0 + 0xA) = D_84186EE8;
+void BattleUi_InitDemoMarqueeLayout(u8 *arg0) {
+    *(u16 *)(arg0 + 0xA) = sDemoMarqueeBaseX;
     *(u16 *)(arg0 + 0xC) = D_84186EEC;
 }
 
-void func_84146B0C(u8 *arg0, s32 arg1) {
+void BattleUi_InitWidgetLayout(u8 *arg0, s32 arg1) {
     switch (arg0[0]) {
-    case 0: func_8414640C(arg0); break;
-    case 1: func_84146450(arg0); break;
-    case 2: func_84146494(arg0); break;
-    case 3: func_841464D8(arg0); break;
-    case 4: func_84146504(arg0, 0); break;
-    case 5: func_84146504(arg0, 1); break;
-    case 6: func_84146504(arg0, 2); break;
-    case 7: func_84146504(arg0, arg0[1]); break;
-    case 8: func_84146504(arg0, arg0[1] ? 2 : (arg1 ? 0 : 1)); break;
-    case 9: func_84146540(arg0); break;
-    case 10: func_841465CC(arg0); break;
-    case 11: func_84146610(arg0); break;
-    case 12: func_841466B0(arg0); break;
-    case 13: func_84146704(arg0); break;
+    case 0: BattleUi_InitNameplateLayout(arg0); break;
+    case 1: BattleUi_InitHpBoxLayout(arg0); break;
+    case 2: BattleUi_InitPortraitLayout(arg0); break;
+    case 3: BattleUi_InitPokeBallRowLayout(arg0); break;
+    case 4: BattleUi_InitCommandButtonLayout(arg0, 0); break;
+    case 5: BattleUi_InitCommandButtonLayout(arg0, 1); break;
+    case 6: BattleUi_InitCommandButtonLayout(arg0, 2); break;
+    case 7: BattleUi_InitCommandButtonLayout(arg0, arg0[1]); break;
+    case 8: BattleUi_InitCommandButtonLayout(arg0, arg0[1] ? 2 : (arg1 ? 0 : 1)); break;
+    case 9: BattleUi_InitMoveMenuLayout(arg0); break;
+    case 10: BattleUi_InitMoveDetailLayout(arg0); break;
+    case 11: BattleUi_InitSmallRosterLayout(arg0); break;
+    case 12: BattleUi_InitFullRosterLayout(arg0); break;
+    case 13: BattleUi_InitMonDetailLayout(arg0); break;
     case 14:
     case 15:
-        func_84146748(arg0);
+        BattleUi_InitDialogLayout(arg0);
         break;
     case 16:
     case 17:
-        func_841467D4(arg0);
+        BattleUi_InitMessageBoxLayout(arg0);
         break;
-    case 19: func_84146808(arg0); break;
-    case 20: func_84146884(arg0); break;
-    case 21: func_84146A00(arg0); break;
-    case 22: func_841469BC(arg0); break;
-    case 18: func_84146A34(arg0); break;
-    case 28: func_84146A74(arg0); break;
-    case 25: func_84146AB8(arg0); break;
-    case 26: func_84146AD4(arg0); break;
-    case 27: func_84146AF0(arg0); break;
+    case 19: BattleUi_InitMoveHintLayout(arg0); break;
+    case 20: BattleUi_InitRosterHintLayout(arg0); break;
+    case 21: BattleUi_InitMatchTimerLayout(arg0); break;
+    case 22: BattleUi_InitTurnTimerLayout(arg0); break;
+    case 18: BattleUi_InitTrainerPortraitLayout(arg0); break;
+    case 28: BattleUi_InitAuxBackdropLayout(arg0); break;
+    case 25: BattleUi_InitReplayBadgeLayout(arg0); break;
+    case 26: BattleUi_InitDemoLogoLayout(arg0); break;
+    case 27: BattleUi_InitDemoMarqueeLayout(arg0); break;
     }
 }
 
-void func_84146CF8(u8 *arg0) {
+void BattleUi_InitBattleHpBoxLayout(u8 *arg0) {
     u8 index = arg0[1];
-    *(u16 *)(arg0 + 0xA) = D_84186BAC[index];
-    *(u16 *)(arg0 + 0xC) = D_84186BB0[0];
+    *(u16 *)(arg0 + 0xA) = sSideBoxBaseX[index];
+    *(u16 *)(arg0 + 0xC) = sNameplateBaseY[0];
     ((unk_3ADCA0 *)arg0)->unk_0E = D_84186BB4;
     ((unk_3ADCA0 *)arg0)->unk_10 = D_84186BC8;
 }
 
-void func_84146D38(u8 *arg0) {
+void BattleUi_InitBattlePhaseLayout(u8 *arg0) {
     switch (arg0[0]) {
         case 1:
-            func_84146CF8(arg0);
+            BattleUi_InitBattleHpBoxLayout(arg0);
             break;
         case 0x10:
         case 0x11:
-            func_841467D4(arg0);
+            BattleUi_InitMessageBoxLayout(arg0);
             break;
         case 0x12:
             return;
@@ -3069,18 +3069,18 @@ void func_84146D38(u8 *arg0) {
     }
 }
 
-void func_84146D98(u8 *arg0, u8 *arg1) {
+void BattleUi_SetWidgetColor(u8 *arg0, u8 *arg1) {
     arg0[0x22] = arg1[0];
     arg0[0x23] = arg1[1];
     arg0[0x24] = arg1[2];
     arg0[0x25] = 0xFF;
 }
 
-extern u8 func_8413D26C(u8, u8);
+extern u8 BattleHud_GetSideControllerPort(u8, u8);
 void BattleUi_UpdateElementColor(u8 *element, s32 palette_index) {
     switch (element[0]) {
     case 0:
-        func_84146D98(element, D_84186F44 + func_8413D26C(element[1], element[2]) * 3);
+        BattleUi_SetWidgetColor(element, sNameplatePortRgbTable + BattleHud_GetSideControllerPort(element[1], element[2]) * 3);
         break;
     case 1:
     case 2:
@@ -3092,24 +3092,24 @@ void BattleUi_UpdateElementColor(u8 *element, s32 palette_index) {
     case 14:
     case 15:
     case 28:
-        func_84146D98(element, D_84186F50 + func_8413D26C(element[1], element[2]) * 3);
+        BattleUi_SetWidgetColor(element, sPanelPortRgbTable + BattleHud_GetSideControllerPort(element[1], element[2]) * 3);
         break;
     case 16:
     case 17:
-        func_84146D98(element, D_84186F50 + element[2] * 3);
+        BattleUi_SetWidgetColor(element, sPanelPortRgbTable + element[2] * 3);
         break;
     case 4:
-        func_84146D98(element, D_84186F68);
+        BattleUi_SetWidgetColor(element, sAButtonHighlightRgb);
         break;
     case 5:
-        func_84146D98(element, D_84186F6C);
+        BattleUi_SetWidgetColor(element, D_84186F6C);
         break;
     case 6:
-        func_84146D98(element, D_84186F78);
+        BattleUi_SetWidgetColor(element, D_84186F78);
         break;
     case 7:
     case 8:
-        func_84146D98(element, D_84186F74);
+        BattleUi_SetWidgetColor(element, D_84186F74);
         break;
     case 18:
     case 19:
@@ -3117,44 +3117,44 @@ void BattleUi_UpdateElementColor(u8 *element, s32 palette_index) {
     case 21:
     case 25:
     case 26:
-        func_84146D98(element, D_84186F3C);
+        BattleUi_SetWidgetColor(element, sBattleUiWhiteRgb);
         break;
     case 22:
-        func_84146D98(element, D_84186FD4 + palette_index * 3);
+        BattleUi_SetWidgetColor(element, sTurnTimerStateRgbTable + palette_index * 3);
         break;
     }
 }
 
-void func_84146F24(u8 *arg0, s32 arg1, u8 arg2) {
+void BattleUi_StartWidgetAnim(u8 *arg0, s32 arg1, u8 arg2) {
     switch (arg0[0]) {
         case 0: case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9: case 18: case 19:
-            arg0[9] = D_84186F00 + arg1 - arg0[9];
+            arg0[9] = sHudSlideFadeAnimFrames + arg1 - arg0[9];
             break;
         case 10: case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 20:
-            arg0[9] = D_84186F08 + arg1 - arg0[9] + 1;
+            arg0[9] = sHudPanelOpenAnimFrames + arg1 - arg0[9] + 1;
             if (arg2 == 10) {
-                if (D_84186F08 < arg0[9]) {
-                    arg0[9] = D_84186F08;
+                if (sHudPanelOpenAnimFrames < arg0[9]) {
+                    arg0[9] = sHudPanelOpenAnimFrames;
                 }
-            } else if (D_84186F04 < arg0[9]) {
-                arg0[9] = D_84186F04;
+            } else if (sHudPanelCloseAnimFrames < arg0[9]) {
+                arg0[9] = sHudPanelCloseAnimFrames;
             }
             break;
         case 23:
-            arg0[9] = D_84186F34 + arg1;
+            arg0[9] = sScreenWipeAnimFrames + arg1;
             break;
         case 24:
             arg0[9] = 32;
             break;
         default:
-            arg0[9] = D_84186F00 + arg1;
+            arg0[9] = sHudSlideFadeAnimFrames + arg1;
             break;
     }
     arg0[3] = arg2;
 }
 
 
-void func_84147008(u8 *arg0, u8 arg1) {
+void BattleUi_OffsetWidgetOffscreen(u8 *arg0, u8 arg1) {
     s32 var0;
     s32 var1;
 
@@ -3168,29 +3168,29 @@ void func_84147008(u8 *arg0, u8 arg1) {
     case 16:
     case 17:
     case 18:
-        ((unk_3ADCA0 *)arg0)->unk_0A += D_84186F0C * var0 * var1;
+        ((unk_3ADCA0 *)arg0)->unk_0A += sHudHorizontalSlideDist * var0 * var1;
         break;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        ((unk_3ADCA0 *)arg0)->unk_0C += D_84186F10 * var0 * var1;
+        ((unk_3ADCA0 *)arg0)->unk_0C += sHudVerticalSlideDist * var0 * var1;
         break;
     }
 }
 
 extern void BattleUi_UpdateElementColor(u8 * , s32);
-extern void func_84146F24(u8 * , s32, u8);
-extern void func_84147008(u8 * , u8);
-void func_841470C4(u8 * arg0, u8 arg1, u32 arg2) {
+extern void BattleUi_StartWidgetAnim(u8 * , s32, u8);
+extern void BattleUi_OffsetWidgetOffscreen(u8 * , u8);
+void BattleUi_ApplyWidgetCommand(u8 * arg0, u8 arg1, u32 arg2) {
   if (arg0 == NULL) return;
   switch (arg1) {
   case 1:
-    func_84146B0C(arg0, arg2);
+    BattleUi_InitWidgetLayout(arg0, arg2);
     break;
   case 2:
-    func_84146D38(arg0);
+    BattleUi_InitBattlePhaseLayout(arg0);
     break;
   case 3:
     BattleUi_UpdateElementColor(arg0, arg2);
@@ -3216,19 +3216,19 @@ void func_841470C4(u8 * arg0, u8 arg1, u32 arg2) {
     break;
   case 10:
   case 13:
-    func_84146F24(arg0, arg2, arg1);
+    BattleUi_StartWidgetAnim(arg0, arg2, arg1);
     arg0[8] &= 0xFFF7;
     break;
   case 11:
   case 12:
-    func_84146F24(arg0, arg2, arg1);
+    BattleUi_StartWidgetAnim(arg0, arg2, arg1);
     arg0[8] |= 8;
     break;
   case 14:
-    func_84147008(arg0, arg1);
+    BattleUi_OffsetWidgetOffscreen(arg0, arg1);
     break;
   case 15:
-    func_84147008(arg0, arg1);
+    BattleUi_OffsetWidgetOffscreen(arg0, arg1);
     break;
   case 16:
     arg0[3] = arg1;
@@ -3237,20 +3237,20 @@ void func_841470C4(u8 * arg0, u8 arg1, u32 arg2) {
     break;
   case 17:
     arg0[3] = arg1;
-    arg0[9] = D_84186F38;
+    arg0[9] = sHpBoxFlashAnimFrames;
     break;
   default:
     break;
   }
 }
 
-extern u8 *func_841460C0(u8, u8, u8);
-extern void func_841470C4(u8 *, u8, u32);
-void func_84147228(u8 arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
-    func_841470C4(func_841460C0(arg0, arg1, arg2), arg3, arg4);
+extern u8 *BattleUi_GetWidget(u8, u8, u8);
+extern void BattleUi_ApplyWidgetCommand(u8 *, u8, u32);
+void BattleHud_SendWidgetCommand(u8 arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
+    BattleUi_ApplyWidgetCommand(BattleUi_GetWidget(arg0, arg1, arg2), arg3, arg4);
 }
 
-void func_84147270(u8 *arg0, u8 arg1, s16 arg2) {
+void BattleUi_StepWidgetAlpha(u8 *arg0, u8 arg1, s16 arg2) {
     if (arg2 > 0) {
         arg0[0x25] = ((arg1 - arg0[9]) * 0xFF + 0xFF) / arg1;
         if (arg2 == arg0[9]) arg0[8] &= ~2;
@@ -3260,8 +3260,8 @@ void func_84147270(u8 *arg0, u8 arg1, s16 arg2) {
     } else arg0[8] &= ~2;
 }
 
-extern void func_84147270(u8 *arg0, u8 arg1, s16 arg2);
-void func_8414735C(u8 *arg0, s16 arg1, s16 arg2, u8 arg3, s16 arg4)
+extern void BattleUi_StepWidgetAlpha(u8 *arg0, u8 arg1, s16 arg2);
+void BattleUi_StepHorizontalSlide(u8 *arg0, s16 arg1, s16 arg2, u8 arg3, s16 arg4)
 {
     s32 direction;
     s32 sign;
@@ -3278,19 +3278,19 @@ void func_8414735C(u8 *arg0, s16 arg1, s16 arg2, u8 arg3, s16 arg4)
     if (value >= arg0[9]) {
         arg0[8] &= ~1;
         if (arg2 < 0) {
-            ((unk_3ADCA0 *)arg0)->unk_0A += sign * direction * D_84186F13[arg0[9]];
+            ((unk_3ADCA0 *)arg0)->unk_0A += sign * direction * sHorizSlideEaseStepsBase1[arg0[9]];
         } else if (arg2 > 0) {
-            ((unk_3ADCA0 *)arg0)->unk_0A += sign * direction * D_84186F14[value + arg0[9] * -1];
+            ((unk_3ADCA0 *)arg0)->unk_0A += sign * direction * sHorizSlideEaseSteps[value + arg0[9] * -1];
         } else {
             ((unk_3ADCA0 *)arg0)->unk_0A += arg1 * direction / value;
         }
-        func_84147270(arg0, arg3, arg4);
+        BattleUi_StepWidgetAlpha(arg0, arg3, arg4);
     }
 }
 
-/* mkdraft:func_841474B4 begin */
+/* mkdraft:BattleUi_StepVerticalSlide begin */
 
-void func_841474B4(u8 *arg0, s16 arg1, s16 arg2, u8 arg3, s16 arg4)
+void BattleUi_StepVerticalSlide(u8 *arg0, s16 arg1, s16 arg2, u8 arg3, s16 arg4)
 {
     s32 direction;
     s32 sign;
@@ -3307,42 +3307,42 @@ void func_841474B4(u8 *arg0, s16 arg1, s16 arg2, u8 arg3, s16 arg4)
     if (value >= arg0[9]) {
         arg0[8] &= ~1;
         if (arg2 < 0) {
-            ((unk_3ADCA0 *)arg0)->unk_0C += sign * direction * D_84186F1B[arg0[9]];
+            ((unk_3ADCA0 *)arg0)->unk_0C += sign * direction * sVertSlideEaseStepsBase1[arg0[9]];
         } else if (arg2 > 0) {
-            ((unk_3ADCA0 *)arg0)->unk_0C += sign * direction * D_84186F1C[value + arg0[9] * -1];
+            ((unk_3ADCA0 *)arg0)->unk_0C += sign * direction * sVertSlideEaseSteps[value + arg0[9] * -1];
         } else {
             ((unk_3ADCA0 *)arg0)->unk_0C += arg1 * direction / value;
         }
-        func_84147270(arg0, arg3, arg4);
+        BattleUi_StepWidgetAlpha(arg0, arg3, arg4);
     }
 }
-/* mkdraft:func_841474B4 end */
+/* mkdraft:BattleUi_StepVerticalSlide end */
 
-void func_8414760C(void *arg0, s16 arg1, u8 arg2, s16 arg3) {
+void BattleUi_StepMoveMenuSpread(void *arg0, s16 arg1, u8 arg2, s16 arg3) {
     u8 index;
     if (arg2 < ((u8 *)arg0)[9]) return;
     index = (arg1 > 0) ? (arg2 - ((u8 *)arg0)[9]) : (((u8 *)arg0)[9] - 1);
-    ((unk_3ADCA0 *)arg0)->unk_12 = D_84186C34 + D_84186F2C[index];
-    *(s16 *)((u8 *)arg0 + 0x18) = ((s16 *)&D_84186C3C)[1] + D_84186F24[index];
-    *(s16 *)((u8 *)arg0 + 0x1A) = ((s16 *)&D_84186C34)[2] - D_84186F2C[index];
-    *(s16 *)((u8 *)arg0 + 0x20) = ((s16 *)&D_84186C3C)[3] - D_84186F24[index];
+    ((unk_3ADCA0 *)arg0)->unk_12 = sMoveMenuPillOffsetX + sMoveMenuSpreadEaseX[index];
+    *(s16 *)((u8 *)arg0 + 0x18) = ((s16 *)&D_84186C3C)[1] + sMoveMenuSpreadEaseY[index];
+    *(s16 *)((u8 *)arg0 + 0x1A) = ((s16 *)&sMoveMenuPillOffsetX)[2] - sMoveMenuSpreadEaseX[index];
+    *(s16 *)((u8 *)arg0 + 0x20) = ((s16 *)&D_84186C3C)[3] - sMoveMenuSpreadEaseY[index];
     ((u8 *)arg0)[8] &= 0xFFFE;
-    func_84147270(arg0, arg2, arg3);
+    BattleUi_StepWidgetAlpha(arg0, arg2, arg3);
 }
 
-/* mkdraft:func_841476E0 begin */
-extern void func_84146B0C(u8 *, s32);
-extern void func_84147270(u8 *, u8, s16);
+/* mkdraft:BattleUi_StepPanelZoom begin */
+extern void BattleUi_InitWidgetLayout(u8 *, s32);
+extern void BattleUi_StepWidgetAlpha(u8 *, u8, s16);
 
 
-void func_841476E0(u8 *arg0, s16 arg1, u8 arg2, u8 arg3, s32 arg4) {
+void BattleUi_StepPanelZoom(u8 *arg0, s16 arg1, u8 arg2, u8 arg3, s32 arg4) {
     if (arg3 >= arg0[9]) {
         s16 divisor = 30;
         s16 x_step;
         s16 y_step;
         u8 step_count;
 
-        func_84146B0C(arg0, 0);
+        BattleUi_InitWidgetLayout(arg0, 0);
         x_step = *(s16 *)(arg0 + 14) / divisor;
         y_step = *(s16 *)(arg0 + 16) / divisor;
         if (arg2 < arg0[9]) {
@@ -3357,19 +3357,19 @@ void func_841476E0(u8 *arg0, s16 arg1, u8 arg2, u8 arg3, s32 arg4) {
             *(s16 *)(arg0 + 16) -= y_step * step_count * 2;
         }
         arg0[8] &= ~1;
-        func_84147270(arg0, arg3, arg4);
+        BattleUi_StepWidgetAlpha(arg0, arg3, arg4);
     }
 }
-/* mkdraft:func_841476E0 end */
+/* mkdraft:BattleUi_StepPanelZoom end */
 
 // Sets the rectangle of the record at arg0 (x, y, width, height as s16 at 0xA, 0xC, 0xE and
-// 0x10) from the width and height that func_8004CA10 and func_8004CA24 read from entry 0 of
-// resource 343 (func_8004C990), shifted by a step taken from byte 9 (counted from 1 when
-// arg1 > 0, back from D_84186F34 otherwise). The shift count is step + 30, which sllv takes
+// 0x10) from the width and height that Texture_GetWidth and Texture_GetHeight read from entry 0 of
+// resource 343 (ResourceManager_GetTexture), shifted by a step taken from byte 9 (counted from 1 when
+// arg1 > 0, back from sScreenWipeAnimFrames otherwise). The shift count is step + 30, which sllv takes
 // modulo 32, so a step of 2 or more scales by 2^(step - 2). The width is multiplied by arg2
-// (func_84147A9C and func_84147B20 pass 1.33f) and the rectangle is centered on the 320x240
+// (BattleUi_StepWipeClose and BattleUi_StepWipeOpen pass 1.33f) and the rectangle is centered on the 320x240
 // screen.
-void func_8414782C(void *arg0, s16 arg1, f32 arg2) {
+void BattleUi_StepIrisWipe(void *arg0, s16 arg1, f32 arg2) {
     u8 step;
     u16 *image;
     u16 width;
@@ -3379,11 +3379,11 @@ void func_8414782C(void *arg0, s16 arg1, f32 arg2) {
     if (arg1 > 0) {
         step = ((u8 *)arg0)[9] - 1;
     } else {
-        step = D_84186F34 - ((u8 *)arg0)[9];
+        step = sScreenWipeAnimFrames - ((u8 *)arg0)[9];
     }
-    image = func_8004C990(343, 0);
-    width = func_8004CA10(image);
-    height = func_8004CA24(image);
+    image = ResourceManager_GetTexture(343, 0);
+    width = Texture_GetWidth(image);
+    height = Texture_GetHeight(image);
     if (step > 0) {
         scaledWidth = width << (step + 30);
     } else {
@@ -3404,11 +3404,11 @@ void func_8414782C(void *arg0, s16 arg1, f32 arg2) {
     ((unk_3ADCA0 *)arg0)->unk_0C = (240 - *(s16 *)((u8 *)arg0 + 0x10)) / 2;
 }
 
-void func_84147968(void *arg0, s16 arg1) {
+void BattleUi_StepHorizontalWipe(void *arg0, s16 arg1) {
     s32 var_v0;
 
     if (arg1 > 0) {
-        var_v0 = D_84186F34 - ((unk_3ADCA0 *)arg0)->unk_09;
+        var_v0 = sScreenWipeAnimFrames - ((unk_3ADCA0 *)arg0)->unk_09;
     } else {
         var_v0 = ((unk_3ADCA0 *)arg0)->unk_09 - 1;
     }
@@ -3423,11 +3423,11 @@ void func_84147968(void *arg0, s16 arg1) {
     ((unk_3ADCA0 *)arg0)->unk_08 = ((unk_3ADCA0 *)arg0)->unk_08 & 0xFFFC;
 }
 
-void func_84147A04(void *arg0, s16 arg1) {
+void BattleUi_StepVerticalWipe(void *arg0, s16 arg1) {
     s32 var_v0;
 
     if (arg1 > 0) {
-        var_v0 = D_84186F34 - ((unk_3ADCA0 *)arg0)->unk_09;
+        var_v0 = sScreenWipeAnimFrames - ((unk_3ADCA0 *)arg0)->unk_09;
     } else {
         var_v0 = ((unk_3ADCA0 *)arg0)->unk_09 - 1;
     }
@@ -3442,57 +3442,57 @@ void func_84147A04(void *arg0, s16 arg1) {
     ((unk_3ADCA0 *)arg0)->unk_08 = ((unk_3ADCA0 *)arg0)->unk_08 & 0xFFFC;
 }
 
-extern void func_8414782C(void *, s16, f32);
-extern void func_84147968(void *, s16);
-extern void func_84147A04(void *, s16);
-void func_84147A9C(void *arg0) {
+extern void BattleUi_StepIrisWipe(void *, s16, f32);
+extern void BattleUi_StepHorizontalWipe(void *, s16);
+extern void BattleUi_StepVerticalWipe(void *, s16);
+void BattleUi_StepWipeClose(void *arg0) {
     s32 temp_v0;
 
-    if (D_84186F34 >= ((unk_3ADCA0 *)arg0)->unk_09) {
+    if (sScreenWipeAnimFrames >= ((unk_3ADCA0 *)arg0)->unk_09) {
         temp_v0 = ((unk_3ADCA0 *)arg0)->unk_04;
         switch (temp_v0) {
         case 0:
-            func_8414782C(arg0, 1, 1.33f);
+            BattleUi_StepIrisWipe(arg0, 1, 1.33f);
             return;
         case 1:
-            func_84147968(arg0, 1);
+            BattleUi_StepHorizontalWipe(arg0, 1);
             return;
         case 2:
-            func_84147A04(arg0, 1);
+            BattleUi_StepVerticalWipe(arg0, 1);
             break;
         }
     }
 }
 
-extern void func_8414782C(void *, s16, f32);
-extern void func_84147968(void *, s16);
-extern void func_84147A04(void *, s16);
-void func_84147B20(void *arg0) {
+extern void BattleUi_StepIrisWipe(void *, s16, f32);
+extern void BattleUi_StepHorizontalWipe(void *, s16);
+extern void BattleUi_StepVerticalWipe(void *, s16);
+void BattleUi_StepWipeOpen(void *arg0) {
     s32 temp_v0;
 
-    if (D_84186F34 >= ((unk_3ADCA0 *)arg0)->unk_09) {
+    if (sScreenWipeAnimFrames >= ((unk_3ADCA0 *)arg0)->unk_09) {
         temp_v0 = ((unk_3ADCA0 *)arg0)->unk_04;
         switch (temp_v0) {
         case 0:
-            func_8414782C(arg0, -1, 1.33f);
+            BattleUi_StepIrisWipe(arg0, -1, 1.33f);
             return;
         case 1:
-            func_84147968(arg0, -1);
+            BattleUi_StepHorizontalWipe(arg0, -1);
             return;
         case 2:
-            func_84147A04(arg0, -1);
+            BattleUi_StepVerticalWipe(arg0, -1);
             break;
         }
     }
 }
 
-/* mkdraft:func_84147BA4 begin */
+/* mkdraft:BattleUi_StepEndBannerReveal begin */
 
-// Sets the element's x and y (0xA and 0xC) from D_84186ED0 and D_84186ED4, fills the four s16
-// values at 0x12, 0x16, 0x1A and 0x1E, then clears bit 0 of the flags byte at 8. func_84147C9C
+// Sets the element's x and y (0xA and 0xC) from sEndBannerBaseX and D_84186ED4, fills the four s16
+// values at 0x12, 0x16, 0x1A and 0x1E, then clears bit 0 of the flags byte at 8. BattleUi_StepShowAnimation
 // calls this for state 24.
 //
-// The four values come from the s16 table at D_84187004, which the function copies onto the
+// The four values come from the s16 table at sEndBannerRevealRamp, which the function copies onto the
 // stack first. The lookup value is the step byte at offset 9 plus 0 (first pass) or 6 (second
 // pass): 22..31 and 19..28 select entry value - 22 and value - 19, values at or above 32 and 29
 // select entry 10, and values below 22 and 19 select entry 0. The copy holds ten entries (entry
@@ -3500,21 +3500,21 @@ void func_84147B20(void *arg0) {
 // 0x1A, 0x16, 0x12: the loop's offset starts at 12 and drops by 8 while the index rises by 6,
 // so the second pass writes the lower pair.
 //!bug: the clamp value 10 is one s16 past the ten copied entries, so those writes read the
-// stack word above the copy instead of entry 10 of D_84187004 (which is 0 in the retail data).
+// stack word above the copy instead of entry 10 of sEndBannerRevealRamp (which is 0 in the retail data).
 
 
-void func_84147BA4(u8 *arg0) {
+void BattleUi_StepEndBannerReveal(u8 *arg0) {
     union SavedTable {
         s32 words[5];
         s16 entries[10];
     };
     s32 offset;
     s32 index;
-    union SavedTable saved_table = *(union SavedTable *)&D_84187004;
+    union SavedTable saved_table = *(union SavedTable *)&sEndBannerRevealRamp;
     s32 value;
     s32 entry;
 
-    *(u16 *)(arg0 + 0xA) = D_84186ED0;
+    *(u16 *)(arg0 + 0xA) = sEndBannerBaseX;
     *(u16 *)(arg0 + 0xC) = D_84186ED4;
     for (offset = 12, index = 0; index != 12; index += 6, offset -= 8) {
         value = arg0[9] + index;
@@ -3539,32 +3539,32 @@ void func_84147BA4(u8 *arg0) {
 
     arg0[8] &= ~1;
 }
-/* mkdraft:func_84147BA4 end */
+/* mkdraft:BattleUi_StepEndBannerReveal end */
 
-/* mkdraft:func_84147C9C begin */
-extern void func_841476E0(u8 *, s16, u8, u8, s32);
+/* mkdraft:BattleUi_StepShowAnimation begin */
+extern void BattleUi_StepPanelZoom(u8 *, s16, u8, u8, s32);
 
 
-void func_84147C9C(u8 *arg0) {
+void BattleUi_StepShowAnimation(u8 *arg0) {
     switch (arg0[0]) {
     case 0:
     case 1:
     case 2:
     case 3:
-        func_8414735C(arg0, D_84186F0C, -1, D_84186F00, 0);
+        BattleUi_StepHorizontalSlide(arg0, sHudHorizontalSlideDist, -1, sHudSlideFadeAnimFrames, 0);
         break;
     case 18:
-        func_8414735C(arg0, D_84186F0C, 0, D_84186F00, 1);
+        BattleUi_StepHorizontalSlide(arg0, sHudHorizontalSlideDist, 0, sHudSlideFadeAnimFrames, 1);
         break;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        func_841474B4(arg0, D_84186F10, 0, D_84186F00, 1);
+        BattleUi_StepVerticalSlide(arg0, sHudVerticalSlideDist, 0, sHudSlideFadeAnimFrames, 1);
         break;
     case 9:
-        func_8414760C(arg0, 1, D_84186F00, (s16)D_84186F00);
+        BattleUi_StepMoveMenuSpread(arg0, 1, sHudSlideFadeAnimFrames, (s16)sHudSlideFadeAnimFrames);
         break;
     case 10:
     case 13:
@@ -3572,57 +3572,57 @@ void func_84147C9C(u8 *arg0) {
     case 15:
     case 16:
     case 17:
-        func_841476E0(arg0, 1, D_84186F08 - D_84186F04, D_84186F08, D_84186F08 - D_84186F04);
+        BattleUi_StepPanelZoom(arg0, 1, sHudPanelOpenAnimFrames - sHudPanelCloseAnimFrames, sHudPanelOpenAnimFrames, sHudPanelOpenAnimFrames - sHudPanelCloseAnimFrames);
         break;
     case 11:
     case 12:
-        func_841476E0(arg0, 1, D_84186F08 - D_84186F04, D_84186F08, D_84186F08);
+        BattleUi_StepPanelZoom(arg0, 1, sHudPanelOpenAnimFrames - sHudPanelCloseAnimFrames, sHudPanelOpenAnimFrames, sHudPanelOpenAnimFrames);
         break;
     case 19:
         arg0[8] &= ~1;
-        func_84147270(arg0, D_84186F00, 1);
+        BattleUi_StepWidgetAlpha(arg0, sHudSlideFadeAnimFrames, 1);
         break;
     case 21:
     case 22:
         arg0[8] &= ~1;
-        func_84147270(arg0, D_84186F00, (s16)D_84186F00);
+        BattleUi_StepWidgetAlpha(arg0, sHudSlideFadeAnimFrames, (s16)sHudSlideFadeAnimFrames);
         break;
     case 20:
         arg0[8] &= ~1;
-        func_84147270(arg0, D_84186F08, 1);
+        BattleUi_StepWidgetAlpha(arg0, sHudPanelOpenAnimFrames, 1);
         break;
     case 23:
-        func_84147A9C(arg0);
+        BattleUi_StepWipeClose(arg0);
         break;
     case 24:
-        func_84147BA4(arg0);
+        BattleUi_StepEndBannerReveal(arg0);
         break;
     }
 }
-/* mkdraft:func_84147C9C end */
+/* mkdraft:BattleUi_StepShowAnimation end */
 
-extern void func_841476E0(u8 *, s16, u8, u8, s32);
+extern void BattleUi_StepPanelZoom(u8 *, s16, u8, u8, s32);
 
-void func_84147E50(u8 *arg0) {
+void BattleUi_StepHideAnimation(u8 *arg0) {
     switch (arg0[0]) {
     case 0:
     case 1:
     case 2:
     case 3:
-        func_8414735C(arg0, -D_84186F0C, 1, D_84186F00, 0);
+        BattleUi_StepHorizontalSlide(arg0, -sHudHorizontalSlideDist, 1, sHudSlideFadeAnimFrames, 0);
         break;
     case 18:
-        func_8414735C(arg0, -D_84186F0C, 0, D_84186F00, -1);
+        BattleUi_StepHorizontalSlide(arg0, -sHudHorizontalSlideDist, 0, sHudSlideFadeAnimFrames, -1);
         break;
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        func_841474B4(arg0, -D_84186F10, 0, D_84186F00, -D_84186F00);
+        BattleUi_StepVerticalSlide(arg0, -sHudVerticalSlideDist, 0, sHudSlideFadeAnimFrames, -sHudSlideFadeAnimFrames);
         break;
     case 9:
-        func_8414760C(arg0, -1, D_84186F00, -D_84186F00);
+        BattleUi_StepMoveMenuSpread(arg0, -1, sHudSlideFadeAnimFrames, -sHudSlideFadeAnimFrames);
         break;
     case 10:
     case 11:
@@ -3632,79 +3632,79 @@ void func_84147E50(u8 *arg0) {
     case 15:
     case 16:
     case 17:
-        func_841476E0(arg0, -1, 0, D_84186F04, -D_84186F04);
+        BattleUi_StepPanelZoom(arg0, -1, 0, sHudPanelCloseAnimFrames, -sHudPanelCloseAnimFrames);
         break;
     case 19:
         arg0[8] &= ~1;
-        func_84147270(arg0, D_84186F00, -D_84186F00);
+        BattleUi_StepWidgetAlpha(arg0, sHudSlideFadeAnimFrames, -sHudSlideFadeAnimFrames);
         break;
     case 21:
     case 22:
         arg0[8] &= ~1;
-        func_84147270(arg0, D_84186F00, -1);
+        BattleUi_StepWidgetAlpha(arg0, sHudSlideFadeAnimFrames, -1);
         break;
     case 20:
         arg0[8] &= ~1;
-        func_84147270(arg0, D_84186F04, -D_84186F04);
+        BattleUi_StepWidgetAlpha(arg0, sHudPanelCloseAnimFrames, -sHudPanelCloseAnimFrames);
         break;
     case 23:
-        func_84147B20(arg0);
+        BattleUi_StepWipeOpen(arg0);
         break;
     }
 }
 
-extern void func_841474B4(u8 *, s16, s16, u8, s16);
+extern void BattleUi_StepVerticalSlide(u8 *, s16, s16, u8, s16);
 
-void func_84147FF4(u8 *arg0) {
+void BattleUi_StepSubMenuOutAnimation(u8 *arg0) {
     switch (arg0[0]) {
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        func_841474B4(arg0, D_84186F10, 0, D_84186F00, -D_84186F00);
+        BattleUi_StepVerticalSlide(arg0, sHudVerticalSlideDist, 0, sHudSlideFadeAnimFrames, -sHudSlideFadeAnimFrames);
         break;
     }
 }
 
-extern void func_841474B4(u8 *, s16, s16, u8, s16);
+extern void BattleUi_StepVerticalSlide(u8 *, s16, s16, u8, s16);
 
-void func_84148054(void *arg0) {
+void BattleUi_StepSubMenuInAnimation(void *arg0) {
     switch (*(u8 *)arg0) {
     case 4:
     case 5:
     case 6:
     case 7:
     case 8:
-        func_841474B4(arg0, -(s16)D_84186F10, 0, D_84186F00, 1);
+        BattleUi_StepVerticalSlide(arg0, -(s16)sHudVerticalSlideDist, 0, sHudSlideFadeAnimFrames, 1);
     }
 }
 
-void func_841480C0(u8 *arg0) {
+void BattleUi_StepHpBoxShake(u8 *arg0) {
     u8 value = arg0[9];
     if (arg0[0] == 1) {
-        func_84146D38(arg0);
+        BattleUi_InitBattlePhaseLayout(arg0);
         if (value >= 2) {
             ((unk_3ADCA0 *)arg0)->unk_0A += value * (((value & 1) << 1) - 1);
         }
     }
 }
 
-void func_84148128(u8 *arg0) {
+void BattleUi_StepHpBoxFlash(u8 *arg0) {
     s32 temp_v1;
 
-    temp_v1 = func_8413D26C((*(u8 *)((u8 *)(arg0) + (1))), (*(u8 *)((u8 *)(arg0) + (2)))) & 0xFF;
+    temp_v1 = BattleHud_GetSideControllerPort((*(u8 *)((u8 *)(arg0) + (1))), (*(u8 *)((u8 *)(arg0) + (2)))) & 0xFF;
     if ((*(u8 *)((u8 *)(arg0) + (0))) == 1) {
         if (((s32) (*(u8 *)((u8 *)(arg0) + (9))) / 4) & 1) {
-            func_84146D98(arg0, D_84186F3C);
+            BattleUi_SetWidgetColor(arg0, sBattleUiWhiteRgb);
             return;
         }
-        func_84146D98(arg0, (temp_v1 * 3) + D_84186F50);
+        BattleUi_SetWidgetColor(arg0, (temp_v1 * 3) + sPanelPortRgbTable);
     }
 }
 
-extern void func_8413D2C0(u8, s32);
-void func_841481BC(void *arg0) {
+extern void BattleSelection_SetSideUiReady(u8, s32);
+void BattleUi_UpdateWidget(void *arg0) {
     u8 *state = arg0;
 
     if (state[9] == 0) {
@@ -3712,26 +3712,26 @@ void func_841481BC(void *arg0) {
     }
     switch (state[3]) {
         case 10:
-            func_84147C9C(state);
+            BattleUi_StepShowAnimation(state);
             break;
         case 11:
-            func_84147E50(state);
+            BattleUi_StepHideAnimation(state);
             break;
         case 12:
-            func_84147FF4(state);
+            BattleUi_StepSubMenuOutAnimation(state);
             break;
         case 13:
-            func_84148054(state);
+            BattleUi_StepSubMenuInAnimation(state);
             break;
         case 16:
-            func_841480C0(state);
+            BattleUi_StepHpBoxShake(state);
             break;
         case 17:
-            func_84148128(state);
+            BattleUi_StepHpBoxFlash(state);
             break;
     }
     if (state[8] & 4) {
-        func_8413D2C0(state[1], 0);
+        BattleSelection_SetSideUiReady(state[1], 0);
     }
     if (--state[9] == 0) {
         state[3] = 0;
@@ -3742,42 +3742,42 @@ void func_841481BC(void *arg0) {
     }
 }
 
-extern void func_8413D2C0(u8 arg0, s32 arg1);
-void func_841482BC(void) {
+extern void BattleSelection_SetSideUiReady(u8 arg0, s32 arg1);
+void BattleHud_UpdateAllWidgets(void) {
     u8 *p;
     u8 *end;
     u8 *next;
-    func_8413D2C0(0, 1);
-    func_8413D2C0(1, 1);
-    p = (u8 *)D_84186188; end = D_841869A8;
-    do { func_841481BC(p); next = p + 0x28; p = next; } while (p != end);
+    BattleSelection_SetSideUiReady(0, 1);
+    BattleSelection_SetSideUiReady(1, 1);
+    p = (u8 *)sBattleHudWidgets; end = sBattleHudOpaDecalDL;
+    do { BattleUi_UpdateWidget(p); next = p + 0x28; p = next; } while (p != end);
 }
 
-void func_8414831C(u8 arg0) {
+void BattleHud_Init(u8 arg0) {
     s32 offset;
 
-    D_8419A0B0 = func_80047588(3, 0);
-    func_8413E7A8(arg0);
-    func_8413E728(arg0);
-    func_8413FC34();
-    // For each of the 52 0x28-byte entries at D_84186188: func_84146B0C,
+    sBattleHudFontHandle = Font_Init(3, 0);
+    BattleUi_LoadHudTextBanks(arg0);
+    BattleUi_LoadHudTextures(arg0);
+    BattleUi_ComputeQuitOptionLayout();
+    // For each of the 52 0x28-byte entries at sBattleHudWidgets: BattleUi_InitWidgetLayout,
     // BattleUi_UpdateElementColor, then set bits 0 and 1 of byte 8.
     offset = 0;
     do {
-        func_84146B0C(&((u8 *)D_84186188)[offset], 0);
-        BattleUi_UpdateElementColor(&((u8 *)D_84186188)[offset], 0);
+        BattleUi_InitWidgetLayout(&((u8 *)sBattleHudWidgets)[offset], 0);
+        BattleUi_UpdateElementColor(&((u8 *)sBattleHudWidgets)[offset], 0);
         offset += 0x28;
-        ((u8 *)D_84186188)[offset - 0x20] |= 1;
-        ((u8 *)D_84186188)[offset - 0x20] |= 2;
-    } while (offset != 52 * 0x28); // D_841869A8 ends the array
+        ((u8 *)sBattleHudWidgets)[offset - 0x20] |= 1;
+        ((u8 *)sBattleHudWidgets)[offset - 0x20] |= 2;
+    } while (offset != 52 * 0x28); // sBattleHudOpaDecalDL ends the array
     if (arg0 != 0 && func_800061EC() == 0) {
-        D_8419D7A0 = func_80049148(2, -1, func_8004C874(22, 0)) + 80;
-        ((u8 *)D_84186188)[0x788] &= ~1;
-        ((u8 *)D_84186188)[0x788] &= ~2;
+        sDemoMarqueeWrapWidth = Font_MeasureTextExtent(2, -1, Text_GetString(22, 0)) + 80;
+        ((u8 *)sBattleHudWidgets)[0x788] &= ~1;
+        ((u8 *)sBattleHudWidgets)[0x788] &= ~2;
     }
 }
 
-void func_84148410(void) {
+void BattleHud_SwapToEndBannerTextures(void) {
     func_8004C948(0x7A);
     func_8004C948(0x22);
     func_8004C948(0x1F);
@@ -3786,21 +3786,21 @@ void func_84148410(void) {
     func_8004C948(0x23);
     func_8004C948(0x1E);
     func_8004C948(0x24);
-    func_8004C8C0(0x131);
+    ResourceManager_LoadTextureFile(0x131);
 }
 
-u8 func_84148470(u8 arg0) {
-    return D_841865EA[arg0 * 40];
+u8 BattleHud_GetDetailPartnerSlot(u8 arg0) {
+    return sMonDetailPartnerSlots[arg0 * 40];
 }
 
-extern u8 *func_841460C0(u8, u8, u8);
-s32 func_84148494(u8 arg0, u8 arg1, u8 arg2) {
-    return *(s32 *)(func_841460C0(arg0, arg1, arg2) + 4);
+extern u8 *BattleUi_GetWidget(u8, u8, u8);
+s32 BattleHud_GetWidgetValue(u8 arg0, u8 arg1, u8 arg2) {
+    return *(s32 *)(BattleUi_GetWidget(arg0, arg1, arg2) + 4);
 }
 
-s32 func_841484CC(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
+s32 BattleHud_TestWidgetFlags(u8 arg0, u8 arg1, u8 arg2, u8 arg3) {
     u8 *value;
-    value = func_841460C0(arg0, arg1, arg2);
+    value = BattleUi_GetWidget(arg0, arg1, arg2);
     return (value[8] & arg3) != 0;
 }
 

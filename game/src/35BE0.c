@@ -2,14 +2,14 @@
 #include "35BE0.h"
 
 
-void func_80034FE0(void) {
+void GbAudio_Tick(void) {
     if ((s8) D_80090B8C != 0) {
         func_80034DF0();
     }
     D_80094570 += 1;
 }
 
-void func_80035020(s32 arg0) {
+void Rom_InitDevice(s32 arg0) {
     if (arg0 != 1) {
         D_800D2D78 = osCartRomInit();
     }

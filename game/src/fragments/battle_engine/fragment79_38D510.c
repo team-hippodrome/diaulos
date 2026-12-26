@@ -7,7 +7,7 @@ void* Vec3s_SetComponents(void*, s16, s16, s16);
 
 
 
-s32 func_8411DC80(u16 arg0, s32 *arg1, s32 arg2) {
+s32 BattleScene_U16ArrayContains(u16 arg0, s32 *arg1, s32 arg2) {
     // These halfword lists have mixed decomp declarations (bytes or s32 words).
     // Read lifted constant tables from their original byte order, including an
     // odd final halfword; native s32 storage reverses each pair on little-endian hosts.
@@ -31,18 +31,18 @@ s32 func_8411DC80(u16 arg0, s32 *arg1, s32 arg2) {
     return 0;
 }
 
-extern u8 *D_84193DD0;
-extern s32 func_8411E1F8(ActivePokemon *);
-void func_8411DCCC(ActivePokemon *arg0, f32 *arg1) {
+extern u8 *sActiveSnapshotPtr;
+extern s32 BattleActor_GetSideIndex(ActivePokemon *);
+void BattleActor_GetDefaultAnchorPosition(ActivePokemon *arg0, f32 *arg1) {
     s32 index;
     arg1[0] = arg0->displayObject.unk_024.x;
     arg1[2] = arg0->displayObject.unk_024.z;
-    index = func_8411E1F8(arg0);
-    if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x12) & 2) != 0) {
+    index = BattleActor_GetSideIndex(arg0);
+    if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 2) != 0) {
         arg1[1] = arg0->unk_638 + 200.0f;
     } else {
-        index = func_8411E1F8(arg0);
-        if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x12) & 4) != 0) {
+        index = BattleActor_GetSideIndex(arg0);
+        if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x12) & 4) != 0) {
             arg1[1] = 0.0f;
         } else {
             arg1[1] = arg0->unk_638;
@@ -53,21 +53,21 @@ void func_8411DCCC(ActivePokemon *arg0, f32 *arg1) {
 extern s32 GeoRender_FindAnchorPosition();
 extern void Vec3f_SetComponentsDuplicate(void *, f32, f32, f32);
 
-// Old-style (K&R) definition: in the retail build func_8411E084 calls
-// func_8411DD8C() with no arguments (the retail object does not set a0/a1
+// Old-style (K&R) definition: in the retail build BattleActor_GetCameraBoneAnchor calls
+// BattleActor_GetSpeciesBoneAnchor() with no arguments (the retail object does not set a0/a1
 // there; //!bug), so the declaration below and this definition cannot be
 // prototypes with parameters.
 
 
-void func_8411DD8C(arg0, arg1)
+void BattleActor_GetSpeciesBoneAnchor(arg0, arg1)
 ActivePokemon *arg0; // PORT: typed (was void *)
 void *arg1;
 {
     s32 sp24;
 
-    sp24 = D_84183AB0;
+    sp24 = sBone9TrackingSpecies;
     if (arg0->displayObject.modelId == 0x5F) {
-        Vec3f_SetComponentsDuplicate(arg1, D_841911E0->unk_50, D_841911E0->unk_54, D_841911E0->unk_58);
+        Vec3f_SetComponentsDuplicate(arg1, sMainCamController->unk_50, sMainCamController->unk_54, sMainCamController->unk_58);
         return;
     }
     if (arg0->displayObject.modelId == 0x33) {
@@ -138,7 +138,7 @@ void *arg1;
         GeoRender_FindAnchorPosition(arg0, 3, arg1);
         return;
     }
-    if (func_8411DC80(arg0->displayObject.modelId, &sp24, 4) != 0) {
+    if (BattleScene_U16ArrayContains(arg0->displayObject.modelId, &sp24, 4) != 0) {
         GeoRender_FindAnchorPosition(arg0, 9, arg1);
         return;
     }
@@ -150,87 +150,87 @@ void *arg1;
 }
 
 #ifdef CC_CHECK
-extern void func_8411DD8C(void *, void *);
+extern void BattleActor_GetSpeciesBoneAnchor(void *, void *);
 #else
-extern void func_8411DD8C();
+extern void BattleActor_GetSpeciesBoneAnchor();
 #endif
 #ifdef CC_CHECK
-void func_8411E084(void *arg0, void *arg1) {
-    func_8411DD8C(arg0, arg1);
+void BattleActor_GetCameraBoneAnchor(void *arg0, void *arg1) {
+    BattleActor_GetSpeciesBoneAnchor(arg0, arg1);
 }
 #else
-// PORT: retail falls through to func_8411DD8C with its own a0 / a1 untouched, so it takes and forwards them
-void func_8411E084(ActivePokemon *arg0, f32 *arg1) {
-    func_8411DD8C(arg0, arg1);
+// PORT: retail falls through to BattleActor_GetSpeciesBoneAnchor with its own a0 / a1 untouched, so it takes and forwards them
+void BattleActor_GetCameraBoneAnchor(ActivePokemon *arg0, f32 *arg1) {
+    BattleActor_GetSpeciesBoneAnchor(arg0, arg1);
 }
 #endif
 
 extern f32 D_80087E50[];
 extern f32 D_80088E50[];
-void func_8411E0A4(ActivePokemon *arg0, void *arg1, BattleCameraController *arg2) { // PORT: typed context (was void *)
+void BattleActor_GetOffsetBoneAnchor(ActivePokemon *arg0, void *arg1, BattleCameraController *arg2) { // PORT: typed context (was void *)
 #ifndef CC_CHECK
-    extern void func_8411DD8C();
+    extern void BattleActor_GetSpeciesBoneAnchor();
 #endif
-    func_8411DD8C(arg0, arg1);
+    BattleActor_GetSpeciesBoneAnchor(arg0, arg1);
     *(f32 *)((u8 *)arg1 + 4) += arg2->unk_7C;
     *(f32 *)((u8 *)arg1 + 0) += arg2->unk_78 * D_80087E50[(u16)arg0->displayObject.unk_01E.y >> 4];
     *(f32 *)((u8 *)arg1 + 8) += arg2->unk_78 * D_80088E50[(u16)arg0->displayObject.unk_01E.y >> 4];
 }
 
-s32 func_8411E140(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return 0x4000;
+s32 BattleActor_GetDefaultFacingAngle(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return 0x4000;
     return -0x4000;
 }
 
-ActivePokemon *func_8411E164(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return D_8419120C;
-    return D_84191208;
+ActivePokemon *BattleActor_GetOpponent(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return sSide1BattleActor;
+    return sSide0BattleActor;
 }
 
-ActivePokemon *func_8411E188(s8 arg0) {
-    if (arg0 == 0) return D_84191208;
-    return D_8419120C;
+ActivePokemon *BattleActor_GetBySideIndex(s8 arg0) {
+    if (arg0 == 0) return sSide0BattleActor;
+    return sSide1BattleActor;
 }
 
-f32 func_8411E1B4(ActivePokemon *arg0) {
+f32 BattleActor_GetModelHeight(ActivePokemon *arg0) {
     return arg0->unk_648;
 }
 
-f32 func_8411E1BC(ActivePokemon *arg0) {
+f32 BattleActor_GetHeightAboveBase(ActivePokemon *arg0) {
     return arg0->unk_648 - arg0->unk_650;
 }
 
-f32 func_8411E1CC(ActivePokemon *arg0) {
+f32 BattleActor_GetCameraBaseDistance(ActivePokemon *arg0) {
     return arg0->unk_64C;
 }
 
-s32 func_8411E1D4(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return 1;
+s32 BattleActor_GetSideSign(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return 1;
     return -1;
 }
 
-s32 func_8411E1F8(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return 0;
+s32 BattleActor_GetSideIndex(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return 0;
     return 1;
 }
 
-s32 func_8411E21C(ActivePokemon *arg0) {
+s32 BattleActor_GetMoveAnchorBoneId(ActivePokemon *arg0) {
     return arg0->unk_61C;
 }
 
-s32 func_8411E224(ActivePokemon *arg0) {
+s32 BattleActor_GetAltMoveAnchorBoneId(ActivePokemon *arg0) {
     return arg0->unk_61D;
 }
 
-s32 func_8411E22C(ActivePokemon *arg0) {
+s32 BattleActor_GetHitAnchorBoneId(ActivePokemon *arg0) {
     return *(u8 *)(arg0->animationRecords + 0x13DA);
 }
 
-s32 func_8411E238(ActivePokemon *arg0) {
+s32 BattleActor_GetAltHitAnchorBoneId(ActivePokemon *arg0) {
     return *(u8 *)(arg0->animationRecords + 0x13DB);
 }
 
-u8 func_8411E244(ActivePokemon *arg0, s32 arg1) {
+u8 BattleActor_GetSpecialCueBoneId(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
@@ -293,7 +293,7 @@ u8 func_8411E244(ActivePokemon *arg0, s32 arg1) {
     }
 }
 
-u8 func_8411E358(ActivePokemon *arg0, s32 arg1) {
+u8 BattleActor_GetSpecialCueScale(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
@@ -356,7 +356,7 @@ u8 func_8411E358(ActivePokemon *arg0, s32 arg1) {
     }
 }
 
-u8 func_8411E46C(ActivePokemon *arg0, s32 arg1) {
+u8 BattleActor_GetSpecialCueOffsetX(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
@@ -419,17 +419,17 @@ u8 func_8411E46C(ActivePokemon *arg0, s32 arg1) {
     }
 }
 
-// 0x10-byte records at D_84193DD0. Record 0 is read directly at offsets 4 and 6 in
-// fragment79_37A6E0.c; record (side + 1), where func_8411E1F8 returns side 0 or 1, holds
+// 0x10-byte records at sActiveSnapshotPtr. Record 0 is read directly at offsets 4 and 6 in
+// fragment79_37A6E0.c; record (side + 1), where BattleActor_GetSideIndex returns side 0 or 1, holds
 // per-side halfwords that other functions read at index * 16 + 0x10, 0x12 and 0x14.
 //@src/fragments/79/fragment79_37A6E0.c
 typedef struct unk_D_84193DD0 {
     /* 0x00 */ u8 unk_00[2];
-    /* 0x02 */ u16 unk_02; // flags; mask 2 enables the arg0 + 0x1A comparisons in func_8411E580
+    /* 0x02 */ u16 unk_02; // flags; mask 2 enables the arg0 + 0x1A comparisons in BattleActor_GetSpecialCueOffsetY
     /* 0x04 */ u8 unk_04[12];
 } unk_D_84193DD0; // size = 0x10
 
-u8 func_8411E580(ActivePokemon *arg0, s32 arg1) {
+u8 BattleActor_GetSpecialCueOffsetY(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
@@ -453,7 +453,7 @@ u8 func_8411E580(ActivePokemon *arg0, s32 arg1) {
         return (arg0->unk_67C)[6];
     case 271:
     case 296:
-        if (((unk_D_84193DD0 *)D_84193DD0)[func_8411E1F8(arg0) + 1].unk_02 & 2) {
+        if (((unk_D_84193DD0 *)sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0) + 1].unk_02 & 2) {
             if (arg0->displayObject.modelId == 163) {
                 return (u32)(arg0->unk_67C)[0xB] + 35.0f;
             } else if (arg0->displayObject.modelId == 84) {
@@ -480,7 +480,7 @@ u8 func_8411E580(ActivePokemon *arg0, s32 arg1) {
     case 259:
         return (arg0->unk_67C)[0x15];
     case 260:
-        if (((unk_D_84193DD0 *)D_84193DD0)[func_8411E1F8(arg0) + 1].unk_02 & 2) {
+        if (((unk_D_84193DD0 *)sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0) + 1].unk_02 & 2) {
             if (arg0->displayObject.modelId == 163) {
                 return (u32)(arg0->unk_67C)[0x1A] + 30.0f;
             } else if (arg0->displayObject.modelId == 84) {
@@ -506,7 +506,7 @@ u8 func_8411E580(ActivePokemon *arg0, s32 arg1) {
     case 269:
     case 270:
     case 295:
-        if (((unk_D_84193DD0 *)D_84193DD0)[func_8411E1F8(arg0) + 1].unk_02 & 2) {
+        if (((unk_D_84193DD0 *)sActiveSnapshotPtr)[BattleActor_GetSideIndex(arg0) + 1].unk_02 & 2) {
             if (arg0->displayObject.modelId == 163) {
                 return (u32)(arg0->unk_67C)[0x38] + 35.0f;
             } else {
@@ -522,7 +522,7 @@ u8 func_8411E580(ActivePokemon *arg0, s32 arg1) {
 }
 
 
-u8 func_8411ED40(ActivePokemon *arg0, s32 arg1) {
+u8 BattleActor_GetSpecialCueOffsetZ(ActivePokemon *arg0, s32 arg1) {
     switch (arg1) {
     case 276:
     case 277:
@@ -585,80 +585,80 @@ u8 func_8411ED40(ActivePokemon *arg0, s32 arg1) {
     }
 }
 
-s32 func_8411EE54(ActivePokemon *arg0) {
+s32 BattleActor_GetEffectScale(ActivePokemon *arg0) {
     return arg0->unk_661;
 }
 
-s32 func_8411EE5C(ActivePokemon *arg0) {
+s32 BattleActor_GetEffectOffsetX(ActivePokemon *arg0) {
     return (u8)arg0->unk_628; // PORT: the low byte of the halfword (was the byte at 0x629)
 }
 
-s32 func_8411EE64(ActivePokemon *arg0) {
+s32 BattleActor_GetEffectOffsetY(ActivePokemon *arg0) {
     return (u8)arg0->unk_62A; // PORT: the low byte of the halfword (was the byte at 0x62B)
 }
 
-s32 func_8411EE6C(ActivePokemon *arg0) {
+s32 BattleActor_GetEffectOffsetZ(ActivePokemon *arg0) {
     return (u8)arg0->unk_62C; // PORT: the low byte of the halfword (was the byte at 0x62D)
 }
 
-extern void func_84108E00(ActivePokemon *, s32);
-void func_8411EE74(ActivePokemon *arg0) {
+extern void BattleAnim_HideOwnerStatusEffect(ActivePokemon *, s32);
+void BattleActor_HideAndPauseStatusVfx(ActivePokemon *arg0) {
     s32 index;
     arg0->displayObject.unk_000.unk_01 &= 0xFFFE;
-    index = func_8411E1F8(arg0);
-    if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x10) & 7) != 0) {
-        func_84108E00(arg0, 2);
+    index = BattleActor_GetSideIndex(arg0);
+    if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x10) & 7) != 0) {
+        BattleAnim_HideOwnerStatusEffect(arg0, 2);
     }
-    index = func_8411E1F8(arg0);
-    if (*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x10) == 0x20) {
-        func_84108E00(arg0, 1);
+    index = BattleActor_GetSideIndex(arg0);
+    if (*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x10) == 0x20) {
+        BattleAnim_HideOwnerStatusEffect(arg0, 1);
     }
 }
 
-void func_8411EF08(ActivePokemon *arg0) {
+void BattleActor_ShowModel(ActivePokemon *arg0) {
     arg0->displayObject.unk_000.unk_01 |= 1;
 }
 
-void func_8411EF18(ActivePokemon *arg0) {
+void BattleActor_ClearAnimType(ActivePokemon *arg0) {
     arg0->displayObject.animType = 0;
 }
 
-void func_8411EF20(ActivePokemon *arg0) {
+void BattleActor_SetSplitAnimType(ActivePokemon *arg0) {
     arg0->displayObject.animType = 3;
 }
 
-// PORT: func_8411EF08 is declared by the port (merge)
-extern ActivePokemon *func_8411E164(ActivePokemon *);
-extern void func_8411EE74(ActivePokemon *);
-void func_8411EF2C(ActivePokemon *arg0) {
-    func_8411EF08((u8 *)arg0);
-    func_8411EE74((u8 *)func_8411E164(arg0));
+// PORT: BattleActor_ShowModel is declared by the port (merge)
+extern ActivePokemon *BattleActor_GetOpponent(ActivePokemon *);
+extern void BattleActor_HideAndPauseStatusVfx(ActivePokemon *);
+void BattleActor_ShowSelfHideOpponent(ActivePokemon *arg0) {
+    BattleActor_ShowModel((u8 *)arg0);
+    BattleActor_HideAndPauseStatusVfx((u8 *)BattleActor_GetOpponent(arg0));
 }
 
-s32 func_8411EF5C(ActivePokemon *arg0) {
+s32 BattleActor_GetSpecies(ActivePokemon *arg0) {
     return arg0->displayObject.modelId;
 }
 
-GfxImage *func_8411EF64(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) return D_84190414;
-    return D_84190418;
+GfxImage *BattleActor_GetThumbnailImage(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) return sSide0ThumbnailImage;
+    return sSide1ThumbnailImage;
 }
 
 #ifdef CC_CHECK
-extern void func_8411E084(void *, void *);
+extern void BattleActor_GetCameraBoneAnchor(void *, void *);
 #else
-extern void func_8411E084(ActivePokemon *, f32 *);
+extern void BattleActor_GetCameraBoneAnchor(ActivePokemon *, f32 *);
 #endif
-// PORT: func_8411E1CC is declared by the port (merge)
-f32 func_8411EF90(u8 *arg0) {
+// PORT: BattleActor_GetCameraBaseDistance is declared by the port (merge)
+f32 BattleActor_GetGroundClearanceY(u8 *arg0) {
     f32 position[3]; // PORT: retail passed values - 1, so values[0] was the position's y
     f32 values[2];
     f32 temp_fv1;
     f32 var_fa0;
-    func_8411E084((ActivePokemon *)arg0, position);
+    BattleActor_GetCameraBoneAnchor((ActivePokemon *)arg0, position);
     values[0] = position[1];
     values[1] = position[2];
-    temp_fv1 = func_8411E1CC(arg0) * 0.5f;
+    temp_fv1 = BattleActor_GetCameraBaseDistance(arg0) * 0.5f;
     var_fa0 = values[0] - temp_fv1;
     if (values[0] < temp_fv1) {
         var_fa0 = 0.0f;
@@ -666,8 +666,8 @@ f32 func_8411EF90(u8 *arg0) {
     return var_fa0;
 }
 
-void func_8411EFE4(ActivePokemon *arg0) {
-    if (arg0 == D_84191208) {
+void BattleActor_ResetStagePosition(ActivePokemon *arg0) {
+    if (arg0 == sSide0BattleActor) {
         Vec3s_SetComponents((s16 *)&arg0->displayObject.unk_01E.x, 0, 0x4000, 0);
         arg0->displayObject.unk_024.y = arg0->unk_650;
         if (arg0->displayObject.modelId == 0xD0) {
@@ -708,17 +708,17 @@ void func_8411EFE4(ActivePokemon *arg0) {
     }
 }
 
-/* mkdraft:func_8411F1AC begin */
+/* mkdraft:BattleActor_GetDefaultStagePosition begin */
 
-// Writes an x offset to arg1[0] (negated when arg0 is D_84191208) chosen by the
+// Writes an x offset to arg1[0] (negated when arg0 is sSide0BattleActor) chosen by the
 // s16 at arg0+0x1A. Read as National Dex numbers, the special-cased values are
 // 208 Steelix, 95 Onix, 130 Gyarados, 249 Lugia, 250 Ho-Oh and 3 Venusaur
 // (inferred from the numbering; the field has no confirmed name).
-void func_8411F1AC(ActivePokemon *arg0, f32 *arg1)
+void BattleActor_GetDefaultStagePosition(ActivePokemon *arg0, f32 *arg1)
 {
     s16 val;
 
-    if (arg0 == (u8 *)D_84191208) {
+    if (arg0 == (u8 *)sSide0BattleActor) {
         arg1[1] = arg0->unk_650;
         val = arg0->displayObject.modelId;
 
@@ -760,4 +760,4 @@ void func_8411F1AC(ActivePokemon *arg0, f32 *arg1)
         arg1[2] = 0.0f;
     }
 }
-/* mkdraft:func_8411F1AC end */
+/* mkdraft:BattleActor_GetDefaultStagePosition end */

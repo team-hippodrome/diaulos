@@ -40,7 +40,7 @@ void GbAudio_UpdateSquare1Registers(u8 channel) {
     }
 }
 
-void func_8003364C(s32 arg0) { s32 *p = &arg0; GbAudio_UpdateSquare2Registers(arg0 & 0xFF); }
+void GbAudio_UpdateChannel2(s32 arg0) { s32 *p = &arg0; GbAudio_UpdateSquare2Registers(arg0 & 0xFF); }
 
 void GbAudio_UpdateSquare2Registers(u8 channel)
 {
@@ -99,7 +99,7 @@ void func_800337FC(void) {
 
 void func_80033864(s32 arg0) {}
 
-void func_8003386C(s32 arg0) { s32 *p = &arg0; GbAudio_UpdateNoiseRegisters(arg0 & 0xFF); }
+void GbAudio_UpdateChannel4(s32 arg0) { s32 *p = &arg0; GbAudio_UpdateNoiseRegisters(arg0 & 0xFF); }
 
 void GbAudio_UpdateNoiseRegisters(u8 channel) {
     s32 flags = ((&D_800D2B78 + 0x14))[channel * 0x3C];
@@ -118,7 +118,7 @@ void GbAudio_UpdateNoiseRegisters(u8 channel) {
 }
 
 extern u8 D_800D2C6B;
-s32 func_80033950(void) {
+s32 GbAudio_IsSfxChannelOn(void) {
     if (D_800D2B78_AT(0xF3) & 1) {
         return 1;
     }
@@ -145,9 +145,9 @@ void func_800339DC(u8 arg0) {}
 void func_800339E4(void) {
 }
 
-void func_800339EC(u8 arg0) { if ((s32)(&D_800D2B78 + arg0 * 0x3C)[4] & 4) { func_80033A78(arg0); } if ((s32)(&D_800D2B78 + arg0 * 0x3C)[4] & 0x10) { func_80033ACC(arg0); } if ((s32)(&D_800D2B78 + arg0 * 0x3C)[4] & 1) { func_80033B04(arg0); } }
+void GbAudio_UpdateChannelEffects(u8 arg0) { if ((s32)(&D_800D2B78 + arg0 * 0x3C)[4] & 4) { GbAudio_RotateDutyPattern(arg0); } if ((s32)(&D_800D2B78 + arg0 * 0x3C)[4] & 0x10) { GbAudio_ApplyPitchOffset(arg0); } if ((s32)(&D_800D2B78 + arg0 * 0x3C)[4] & 1) { GbAudio_ApplyVibrato(arg0); } }
 
-void func_80033A78(u8 arg0) {
+void GbAudio_RotateDutyPattern(u8 arg0) {
     s32 value;
     s32 offset;
     s32 high;
@@ -163,17 +163,17 @@ void func_80033A78(u8 arg0) {
     (&D_800D2B78)[offset + 0x14] |= 1;
 }
 
-void func_80033ACC(u8 arg0) {
+void GbAudio_ApplyPitchOffset(u8 arg0) {
     D_800D2B44 += *(s16 *)((u8 *)(&D_800D2B78 + 0x30) + (arg0 * 0x3C));
 }
 
 
-/* mkdraft:func_80033B04 begin */
+/* mkdraft:GbAudio_ApplyVibrato begin */
 extern u8 D_800D2B78;
 extern u16 D_800D2B44;
 
 
-void func_80033B04(u8 arg0) {
+void GbAudio_ApplyVibrato(u8 arg0) {
     u8 period;
     s32 step;
     u8 sweep;
@@ -217,7 +217,7 @@ void func_80033B04(u8 arg0) {
     D_800D2B44 = limit;
     (&D_800D2B78 + arg0 * 0x3C)[0x14] |= 0x40;
 }
-/* mkdraft:func_80033B04 end */
+/* mkdraft:GbAudio_ApplyVibrato end */
 
 void func_80033BF4(u8 index) {
     if ((&D_800D2B78 + index * 0x3C)[4] & 2) {
@@ -246,7 +246,7 @@ void GbAudio_ProcessChannelStream(u8 channel) {
     u8 command;
     u8 high;
     while (1) {
-        value = (command = func_800347E8(channel));
+        value = (command = GbAudio_ReadStreamByte(channel));
         if (value == 0xFF) {
             if (record->flags_03 & 2) {
                 goto dispatch_command;
@@ -267,7 +267,7 @@ void GbAudio_ProcessChannelStream(u8 channel) {
         }
         if (value >= 208) {
         dispatch_command:
-            func_80033ED8(channel, command);
+            GbAudio_DispatchCommand(channel, command);
             continue;
         }
         if ((record->flags_03 & 8) || (record->flags_03 & 0x20)) {
@@ -275,13 +275,13 @@ void GbAudio_ProcessChannelStream(u8 channel) {
         } else if (record->flags_03 & 0x10) {
             func_80033ED0();
         } else {
-            func_800348C4(channel, command & 0xF);
+            GbAudio_SetNoteDuration(channel, command & 0xF);
             high = (command >> 4) & 0xF;
             if (high == 0) {
                 record->flags_14 |= 0x20;
             } else {
                 record->unk_1A = high;
-                record->unk_18 = func_80034838(channel, high, record->unk_1B);
+                record->unk_18 = GbAudio_GetNoteFrequency(channel, high, record->unk_1B);
                 record->flags_14 |= 0x10;
                 func_800339DC(channel);
             }
@@ -294,11 +294,11 @@ void GbAudio_ReadChannelParameters(u8 channel, u8 value) {
     u8 high;
     u8 *record = &D_800D2B78 + channel * 0x3C;
     record[0x14] |= 0x10;
-    func_800348C4(channel, value);
-    record[0x17] = func_800347E8(channel);
-    *(u16 *)(record + 0x18) = func_800347E8(channel);
+    GbAudio_SetNoteDuration(channel, value);
+    record[0x17] = GbAudio_ReadStreamByte(channel);
+    *(u16 *)(record + 0x18) = GbAudio_ReadStreamByte(channel);
     if (((u32)channel & 3) != 3) {
-        high = func_800347E8(channel);
+        high = GbAudio_ReadStreamByte(channel);
         *(u16 *)(record + 0x18) = *(u16 *)(record + 0x18) + (high << 8);
     }
 }
@@ -320,13 +320,13 @@ static const u32 sGbAudioCommandHandlers[48] = {
     0x80034058, 0x80034098, 0x80033F68, 0x80033F74, 0x80033F5C, 0x80033F20,
 };
 
-void func_80033ED8(u8 a, u8 b) {
+void GbAudio_DispatchCommand(u8 a, u8 b) {
     ((void (*)(u8, u8))Port_ResolveCode(sGbAudioCommandHandlers[b - 0xD0]))(a, b);
 }
 
 void func_80033F14(s32 arg0, s32 arg1) {}
 
-void func_80033F20(u8 arg0, u8 arg1) {
+void GbAudio_CmdReturn(u8 arg0, u8 arg1) {
     u8 *entry;
 
     entry = &D_800D2B78 + (arg0 * 0x3C);
@@ -342,11 +342,11 @@ void func_80033F68(s32 arg0, s32 arg1) {}
 // PORT: the distance is read before the position is loaded, as on the N64 (80033FEC, 80034030). In one expression the
 // host loaded the position first, one byte too early, and the loop started on the byte before it: MAGCARGO's cry never
 // ended, and the Academy lecture page that plays it kept ignoring the buttons.
-void func_80033F74(u8 channel, u8 arg1) {
+void GbAudio_CmdLoop(u8 channel, u8 arg1) {
     u8 *entry;
     s32 back;
 
-    arg1 = func_800347E8(channel);
+    arg1 = GbAudio_ReadStreamByte(channel);
     entry = &D_800D2B78 + (channel * 0x3C);
     if (!(entry[3] & 4)) {
         if (arg1 != 0) {
@@ -354,7 +354,7 @@ void func_80033F74(u8 channel, u8 arg1) {
             entry[3] |= 4;
             entry[0x20] = arg1;
         } else {
-            back = func_800347E8(channel);
+            back = GbAudio_ReadStreamByte(channel);
             *(s32 *)(entry + 8) = *(s32 *)(entry + 8) - back - 1;
             return;
         }
@@ -364,13 +364,13 @@ void func_80033F74(u8 channel, u8 arg1) {
         *(s32 *)(entry + 8) += 1;
     } else {
         entry[0x20]--;
-        back = func_800347E8(channel);
+        back = GbAudio_ReadStreamByte(channel);
         *(s32 *)(entry + 8) = *(s32 *)(entry + 8) - back - 1;
     }
 }
 
 void func_80034058(u8 arg0, s32 arg1) {
-    *((&D_800D2B78 + 0x15) + (arg0 * 0x3C)) = func_800347E8(arg0);
+    *((&D_800D2B78 + 0x15) + (arg0 * 0x3C)) = GbAudio_ReadStreamByte(arg0);
 }
 
 void func_80034098(s32 arg0, s32 arg1) {}
@@ -385,7 +385,7 @@ void func_800340C8(u8 arg0, s32 arg1) {
     s32 result;
     u8 *record;
 
-    result = func_800347E8(arg0);
+    result = GbAudio_ReadStreamByte(arg0);
     record = &D_800D2B78 + arg0 * 0x3C;
     record[0x35] = result;
     record[4] |= 8;
@@ -395,10 +395,10 @@ void GbAudio_ReadPackedChannelParameters(u8 channel, u8 high) {
     u8 value;
     (&D_800D2B78 + channel * 0x3C)[4] |= 1;
     (&D_800D2B78 + channel * 0x3C)[5] &= ~1;
-    value = func_800347E8(channel);
+    value = GbAudio_ReadStreamByte(channel);
     (&D_800D2B78 + channel * 0x3C)[0x27] = value;
     (&D_800D2B78 + channel * 0x3C)[0x26] = value;
-    value = func_800347E8(channel);
+    value = GbAudio_ReadStreamByte(channel);
     high = (u8)((value & 0xF0U) >> 4);
     value &= 0xF;
     {
@@ -420,8 +420,8 @@ void AudioSeq_ReadWordParameter(u8 channel, s32 unused) {
     u8 high;
     u8 low;
     ((ChannelWordRecord *)(&D_800D2B78 + channel * 0x3C))->flags |= 0x10;
-    high = func_800347E8(channel);
-    low = func_800347E8(channel);
+    high = GbAudio_ReadStreamByte(channel);
+    low = GbAudio_ReadStreamByte(channel);
     ((ChannelWordRecord *)(&D_800D2B78 + channel * 0x3C))->value = (high << 8) + low;
 }
 
@@ -429,13 +429,13 @@ void func_80034238(unsigned char arg0, s32 arg1)
 {
   arg0 &= 0xFF;
   ((u8 *)&D_800D2B78 + (arg0 * 0x3C))[4] |= 0x40;
-  ((u8 *)&D_800D2B78 + (arg0 * 0x3C))[0x32] = func_800347E8(arg0);
+  ((u8 *)&D_800D2B78 + (arg0 * 0x3C))[0x32] = GbAudio_ReadStreamByte(arg0);
 }
 
-void func_8003428C(u8 index, s32 unused) {
+void GbAudio_CmdDutyCyclePattern(u8 index, s32 unused) {
     u8 result;
     (&D_800D2B78 + index * 0x3C)[4] |= 4;
-    result = func_800347E8(index);
+    result = GbAudio_ReadStreamByte(index);
     result = (u8)((u32)result >> 2) | (u8)((result << 1) << 5);
     (&D_800D2B78 + index * 0x3C)[0x25] = result;
     (&D_800D2B78 + index * 0x3C)[0x16] = result & 0xC0;
@@ -445,10 +445,10 @@ void func_800342F4(char arg0, s32 arg1)
 {
   arg0 &= 0xFF;
   ((u8 *)&D_800D2B78 + (arg0 * 0x3C))[4] |= 0x20;
-  ((u8 *)&D_800D2B78 + (arg0 * 0x3C))[0x33] = func_800347E8(arg0);
+  ((u8 *)&D_800D2B78 + (arg0 * 0x3C))[0x33] = GbAudio_ReadStreamByte(arg0);
 }
 
-void func_80034348(u8 arg0, s32 arg1) {
+void GbAudio_CmdToggleSfx(u8 arg0, s32 arg1) {
     u8 *ptr;
     s32 value;
 
@@ -461,7 +461,7 @@ void func_80034348(u8 arg0, s32 arg1) {
     ptr[3] = value | 8;
 }
 
-void func_80034394(u8 arg0, s32 arg1) {
+void GbAudio_CmdConsumeDrumSet(u8 arg0, s32 arg1) {
     u8 *entry;
 
     entry = &D_800D2B78 + (arg0 * 0x3C);
@@ -469,11 +469,11 @@ void func_80034394(u8 arg0, s32 arg1) {
         entry[3] = entry[3] & 0xFFEF;
     } else {
         entry[3] = entry[3] & 0xFFEF;
-        D_800D2B56 = func_800347E8(arg0);
+        D_800D2B56 = GbAudio_ReadStreamByte(arg0);
     }
 }
 
-void func_800343FC(u8 arg0, s32 arg1) {
+void GbAudio_CmdSfxConsumeDrumSet(u8 arg0, s32 arg1) {
     u8 *entry;
 
     entry = &D_800D2B78 + (arg0 * 0x3C);
@@ -481,87 +481,87 @@ void func_800343FC(u8 arg0, s32 arg1) {
         entry[3] = entry[3] & 0xFFEF;
     } else {
         entry[3] = entry[3] & 0xFFEF;
-        D_800D2B57 = func_800347E8(arg0);
+        D_800D2B57 = GbAudio_ReadStreamByte(arg0);
     }
 }
 
-void func_80034464(u8 arg0, u8 arg1) {
-    s8 result = func_800347E8(arg0);
+void GbAudio_CmdNoteType(u8 arg0, u8 arg1) {
+    s8 result = GbAudio_ReadStreamByte(arg0);
     (&D_800D2B78 + 0x36)[arg0 * 0x3C] = result;
     if ((arg0 & 3) != 3) {
-        func_8003455C(arg0, arg1);
+        GbAudio_CmdVolumeEnvelope(arg0, arg1);
     }
 }
 
-void func_800344C4(u8 arg0, s32 arg1) {
+void GbAudio_CmdPitchSweep(u8 arg0, s32 arg1) {
     void *temp_v1;
 
-    D_800D2B4B = func_800347E8(arg0);
+    D_800D2B4B = GbAudio_ReadStreamByte(arg0);
     temp_v1 = (arg0 * 0x3C) + &D_800D2B78;
     (*(u8 *)((u8 *)(temp_v1) + (0x14))) = (u8) ((*(u8 *)((u8 *)(temp_v1) + (0x14))) | 8);
 }
 
-void func_80034518(u8 arg0, s32 arg1)
+void GbAudio_CmdDutyCycle(u8 arg0, s32 arg1)
 {
   unsigned char new_var;
-  new_var = (s8)func_800347E8(arg0);
+  new_var = (s8)GbAudio_ReadStreamByte(arg0);
   ((&D_800D2B78 + 0x16))[0x3C * arg0] = (new_var << 1) << 5;
 }
 
-void func_8003455C(u8 arg0, s32 arg1) {
-    *((&D_800D2B78 + 0x17) + (arg0 * 0x3C)) = func_800347E8(arg0);
+void GbAudio_CmdVolumeEnvelope(u8 arg0, s32 arg1) {
+    *((&D_800D2B78 + 0x17) + (arg0 * 0x3C)) = GbAudio_ReadStreamByte(arg0);
 }
 
-void func_8003459C(u8 arg0, s32 arg1) {
+void GbAudio_CmdTempo(u8 arg0, s32 arg1) {
     struct { u8 pad[7]; u8 hi; } temp;
     s32 low;
-    temp.hi = func_800347E8(arg0);
-    low = func_800347E8(arg0);
-    func_8003492C(arg0, (u16)((temp.hi << 8) + low));
+    temp.hi = GbAudio_ReadStreamByte(arg0);
+    low = GbAudio_ReadStreamByte(arg0);
+    GbAudio_SetGroupTempo(arg0, (u16)((temp.hi << 8) + low));
 }
 
-void func_800345E8(s32 arg0, s32 arg1) {
+void GbAudio_CmdOctave(s32 arg0, s32 arg1) {
     s32 *p0 = &arg0;
     s32 *p1 = &arg1;
     arg0 = *p0 & 0xFF;
     *(u8 *)((&D_800D2B78 + 0x1B) + (arg0 * 0x3C)) = *p1 & 7;
 }
 
-void func_80034614(u8 arg0, s32 arg1) {
-    *((&D_800D2B78 + 0x1C) + (arg0 * 0x3C)) = func_800347E8(arg0);
+void GbAudio_CmdTranspose(u8 arg0, s32 arg1) {
+    *((&D_800D2B78 + 0x1C) + (arg0 * 0x3C)) = GbAudio_ReadStreamByte(arg0);
 }
 
-void func_80034654(u8 arg0, u8 arg1) {
+void GbAudio_CmdStereoPanning(u8 arg0, u8 arg1) {
     if (D_80092520 & 0x20) {
-        func_800346A4(arg0, arg1);
+        GbAudio_CmdForceStereoPanning(arg0, arg1);
     } else {
-        func_800347E8(arg0);
+        GbAudio_ReadStreamByte(arg0);
     }
 }
 
-void func_800346A4(u8 arg0, u8 arg1) {
-    func_80034A50(arg0);
-    (&D_800D2B78 + arg0 * 0x3C)[0x24] &= func_800347E8(arg0);
+void GbAudio_CmdForceStereoPanning(u8 arg0, u8 arg1) {
+    GbAudio_SetLRTracks(arg0);
+    (&D_800D2B78 + arg0 * 0x3C)[0x24] &= GbAudio_ReadStreamByte(arg0);
 }
 
-void func_800346F8(u8 arg0, s32 arg1) {
-    s8 result = func_800347E8(arg0);
+void GbAudio_CmdVolume(u8 arg0, s32 arg1) {
+    s8 result = GbAudio_ReadStreamByte(arg0);
     if (D_800D2B59 == 0) D_800D2B49 = result;
 }
 
-void func_80034738(u8 arg0, s32 arg1) {
-    s32 result = func_800347E8(arg0);
+void GbAudio_CmdTempoRelative(u8 arg0, s32 arg1) {
+    s32 result = GbAudio_ReadStreamByte(arg0);
     u16 value = result;
     if (result >= 0x80) value = result + 0xFF00;
     value += *(u16 *)((u8 *)(&D_800D2B78 + 0x22) + arg0 * 0x3C);
-    func_8003492C(arg0, value);
+    GbAudio_SetGroupTempo(arg0, value);
 }
 
-void func_800347A4(s32 arg0, s32 arg1) {
+void GbAudio_CmdSfxPriorityOn(s32 arg0, s32 arg1) {
     D_800D2B6A = 1;
 }
 
-void func_800347BC(s32 arg0, s32 arg1) {
+void GbAudio_CmdSfxPriorityOff(s32 arg0, s32 arg1) {
     D_800D2B6A = 0;
 }
 
@@ -571,17 +571,17 @@ void func_800347DC(s32 arg0, s32 arg1) { }
 
 // PORT: the record keeps the stream position as an N64 address (its slot is 4 bytes); read the byte through the
 // host copy of the data at that address.
-u8 func_800347E8(u8 arg0) {
+u8 GbAudio_ReadStreamByte(u8 arg0) {
     u8 *entry = &D_800D2B78 + arg0 * 0x3C;
-    u8 result = func_80034D98((const u8 *)func_80003240(*(u32 *)(entry + 8)));
+    u8 result = GbAudio_LoadStreamByte((const u8 *)Util_ConvertAddrToVirtAddr(*(u32 *)(entry + 8)));
     *(u32 *)(entry + 8) += 1;
     return result;
 }
 
-/* mkdraft:func_80034838 begin */
+/* mkdraft:GbAudio_GetNoteFrequency begin */
 
 
-s32 func_80034838(u8 arg0, u8 arg1, u8 arg2)
+s32 GbAudio_GetNoteFrequency(u8 arg0, u8 arg1, u8 arg2)
 {
   u8 shift;
   u16 index;
@@ -605,9 +605,9 @@ s32 func_80034838(u8 arg0, u8 arg1, u8 arg2)
   }
   return v0;
 }
-/* mkdraft:func_80034838 end */
+/* mkdraft:GbAudio_GetNoteFrequency end */
 
-void func_800348C4(u8 arg0, u8 arg1)
+void GbAudio_SetNoteDuration(u8 arg0, u8 arg1)
 {
   u8 product;
   u32 value;
@@ -620,7 +620,7 @@ void func_800348C4(u8 arg0, u8 arg1)
   entry[0x1D] = (((unsigned short) value) & 0xFF00) >> 8;
 }
 
-void func_8003492C(u8 arg0, u16 arg1) {
+void GbAudio_SetGroupTempo(u8 arg0, u16 arg1) {
     u32 first;
     u32 last;
     u32 i;
@@ -640,15 +640,15 @@ void func_8003492C(u8 arg0, u16 arg1) {
     }
 }
 
-void func_80034A08(u8 arg0) {
+void GbAudio_StartChannel(u8 arg0) {
     void *temp_v0;
 
-    func_80034A50(arg0);
+    GbAudio_SetLRTracks(arg0);
     temp_v0 = (arg0 * 0x3C) + &D_800D2B78;
     (*(u8 *)((u8 *)(temp_v0) + (3))) = (u8) ((*(u8 *)((u8 *)(temp_v0) + (3))) | 1);
 }
 
-void func_80034A50(u8 arg0) {
+void GbAudio_SetLRTracks(u8 arg0) {
     u8 *table;
     u8 offset;
 
@@ -657,7 +657,7 @@ void func_80034A50(u8 arg0) {
     (&D_800D2B78 + 0x24)[arg0 * 0x3C] = *(offset + table);
 }
 
-void func_80034A94(u16 arg0) {
+void GbAudio_SetMusicIdAndPause(u16 arg0) {
     func_800331C8();
     D_800D2B4C = arg0;
 }
@@ -674,7 +674,7 @@ void GbAudio_StartSequence(u16 sequence, u16 parameter, u16 volume)
   osSetIntMask(saved);
   GbAudio_QueueRegisterWrite(0xFF26, 0x8F, 0);
   header = D_80094454[sequence];
-  count = ((func_80034CF8(header) >> 6) & 3) + 1;
+  count = ((GbAudio_ReadByte(header) >> 6) & 3) + 1;
   i = 0;
   if (count != 0)
   {
@@ -691,7 +691,7 @@ void GbAudio_StartSequence(u16 sequence, u16 parameter, u16 volume)
       {
         *((u16 *) (((&D_800D2B78) + (channel * 0x3C)) + 0x22)) = volume;
       }
-      func_80034A08(channel);
+      GbAudio_StartChannel(channel);
       entry += 8;
       i++;
     }
@@ -716,11 +716,11 @@ u8 GbAudio_StartSequenceChannel(const u8 *command) {
     u8 value;
     u8 channel;
     u8 *record;
-    value = func_80034CF8(command);
+    value = GbAudio_ReadByte(command);
     channel = value & 7;
     record = &D_800D2B78 + channel * 0x3C;
     record[3] &= ~1;
-    func_80032E40(channel);
+    GbAudio_ClearChannel(channel);
     record = &D_800D2B78 + channel * 0x3C;
     *(u16 *)(record + 0x22) = 0x100;
     record[0x36] = 1;
@@ -730,7 +730,7 @@ u8 GbAudio_StartSequenceChannel(const u8 *command) {
     return channel;
 }
 
-u8 func_80034CF8(const u8 *arg0) { return arg0[0]; }
+u8 GbAudio_ReadByte(const u8 *arg0) { return arg0[0]; }
 
 void GbAudio_QueueChannelReset(u16 address) {
     GbAudio_QueueRegisterWrite(address++, 0, 0);
@@ -740,25 +740,25 @@ void GbAudio_QueueChannelReset(u16 address) {
     GbAudio_QueueRegisterWrite(address, 128, 0);
 }
 
-u8 func_80034D98(const u8 *arg0) { return arg0[0]; }
+u8 GbAudio_LoadStreamByte(const u8 *arg0) { return arg0[0]; }
 
  u8 *func_80034DA0(void) { if (D_80092520 & 0x20) return D_800925E8; return D_800925E4; }
 
  void func_80034DD0(void) { GbAudio_ResetState(); }
 
- void func_80034DF0(void) { func_800331D4(); }
+ void func_80034DF0(void) { GbAudio_UpdateChannels(); }
 
 u8 func_80034E10(const u8 *arg0, s32 unused) { return arg0[0]; }
 
-void func_80034E1C(u16 arg0) {
+void GbAudio_SetMusicIdOrReset(u16 arg0) {
     if (arg0 & 0xFF) {
-        func_80034A94(arg0);
+        GbAudio_SetMusicIdAndPause(arg0);
     } else {
         GbAudio_ResetState();
     }
 }
 
-void func_80034E5C(s32 arg0, s32 arg1)
+void GbAudio_PlayPokemonCry(s32 arg0, s32 arg1)
 {
     s32 *input;
     Func80034E5CRecord *record;
@@ -768,7 +768,7 @@ void func_80034E5C(s32 arg0, s32 arg1)
     GbAudio_StartSequence(record->unk0, record->unk2, record->unk4);
 }
 
-void func_80034EA4(void) { D_800D2B49 = 0x77; }
+void GbAudio_SetMasterVolumeMax(void) { D_800D2B49 = 0x77; }
 
 void func_80034EB4(void) { D_800D2B49 = 0x33; }
 
@@ -778,7 +778,7 @@ void func_80034ED0(void) { D_800D2B59 = 4; }
 
 void func_80034EE0(void) { D_800D2B59 = 0x84; }
 
-void func_80034EF0(s32 arg0)
+void GbAudio_RunTicks(s32 arg0)
 {
   s32 var_s0;
   var_s0 = arg0 & 0xFF;
@@ -800,8 +800,8 @@ extern int Port_AudioEnabled(void);
 u8 GbAudio_GetActiveChannelMask(void) {
     u8 mask = 0;
     s32 channel;
-    // PORT: with the sound engine off (Port_AudioEnabled) nothing steps the GB sequencer (func_80034FE0 runs from
-    // Audio_BuildSchedulerTask), so a cry started by func_80026068 would stay "playing" forever and the Pokedex, which
+    // PORT: with the sound engine off (Port_AudioEnabled) nothing steps the GB sequencer (GbAudio_Tick runs from
+    // Audio_BuildSchedulerTask), so a cry started by Audio_PlayGbCry would stay "playing" forever and the Pokedex, which
     // waits for it before taking input, would never respond. No sound plays, so no channel is active.
     if (!Port_AudioEnabled()) {
         return 0;

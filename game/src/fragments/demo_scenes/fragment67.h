@@ -30,7 +30,7 @@ typedef struct unk_D_82911E50_Bytes {
     s8 bytes[4];
 } unk_D_82911E50_Bytes;
 
-// PORT: two image pointers (func_8004C990; were s32)
+// PORT: two image pointers (ResourceManager_GetTexture; were s32)
 typedef struct unk_D_82911E50_Pair {
     void *unk_00;
     void *unk_04;
@@ -71,7 +71,7 @@ typedef struct Rec28_82912DB8 {
 typedef struct F67CupClearRow {
     /* 0x00 */ f32 atYOffset;    // the camera's look-at height above the descending panel model (func_82904794)
     /* 0x04 */ f32 startY;       // that model's starting height (func_829035C4)
-    /* 0x08 */ s32 panelId;      // func_8004DDF4 / WidgetTree_RunMessagePanelSilent (the model of the closing shot)
+    /* 0x08 */ s32 panelId;      // ModelLibrary_Load / ModelLibrary_BuildFirstModel (the model of the closing shot)
     /* 0x0C */ u8 unk_0C;        // or-ed into the middle text block's flags (func_829048A0)
     /* 0x0D */ u8 imageIndex1;   // index into D_82911FA0 (func_82903CDC, drawn at y 0x10)
     /* 0x0E */ u8 imageIndex2;   // index into D_82911FB0 (func_82903E70, y 0x2C)
@@ -162,13 +162,13 @@ typedef struct {
 
 // PORT: this fragment's model objects are the shared S1_unk_D_86002F58_004_000 (229E0.h). The decomp's partial
 // view had pointer fields as padding, which is the wrong size on a 64-bit host. Its notes, by N64 offset:
-// /* 0x001 */ u8 unk_001; // bit 0 set by func_8003F114, cleared by func_8003F03C and func_8003F1DC
-// /* 0x002 */ u8 unk_002; // flag bits written by func_8003F114
-// /* 0x01A */ s16 modelId; // func_8003F114's model argument
-// /* 0x01D */ u8 alpha; // func_8003F4DC stores it; func_8003F114 resets it to 0xFF
-// /* 0x030 */ f32 scale[3]; // func_8290A6F4 sets all three to the func_8004B888 factor for the model
+// /* 0x001 */ u8 unk_001; // bit 0 set by Model_InitDisplayObject, cleared by ModelRenderer_AttachDisplayObjectTo and ModelRenderer_ClearDisplayObject
+// /* 0x002 */ u8 unk_002; // flag bits written by Model_InitDisplayObject
+// /* 0x01A */ s16 modelId; // Model_InitDisplayObject's model argument
+// /* 0x01D */ u8 alpha; // SceneObject_SetMaterialAlpha stores it; Model_InitDisplayObject resets it to 0xFF
+// /* 0x030 */ f32 scale[3]; // func_8290A6F4 sets all three to the SpeciesModel_GetScale factor for the model
 // /* 0x040 */ s16 animation; // index ModelAnim_SetResourceAnimation compares and rebinds
-// /* 0x060 */ f32 mtx[4][4]; // func_8003F114 sets identity; Scene67_UpdateRecordTransform stores the record's transform
+// /* 0x060 */ f32 mtx[4][4]; // Model_InitDisplayObject sets identity; Scene67_UpdateRecordTransform stores the record's transform
 typedef S1_unk_D_86002F58_004_000 unk_D_8291A7C0_000_004;
 
 typedef struct unk_D_8291A7C0_000 {

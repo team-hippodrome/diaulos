@@ -20,7 +20,7 @@ s32 func_8AF0EFF0(void *arg0) {
 }
 
 extern s32 func_8004C594(s32, s32);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 
 s32 func_8AF0F040(s32 mode, UiNode *record) {
@@ -34,16 +34,16 @@ s32 func_8AF0F040(s32 mode, UiNode *record) {
     if (mode != 0 && mode == 1) {
         func_8004C594(3, index);
         lookup = index - 1;
-        func_8004C54C(0x2C, (void *)func_8004C874(2, lookup));
-        func_8004C54C(0x2D, (void *)func_8004C874(3, lookup));
-        func_8004C54C(0x2E, (void *)func_8004C874(1, lookup));
-        first = func_8AF01530(func_8006397C(index));
-        second = func_8AF01530(func_800639C0(index));
+        func_8004C54C(0x2C, (void *)Text_GetString(2, lookup));
+        func_8004C54C(0x2D, (void *)Text_GetString(3, lookup));
+        func_8004C54C(0x2E, (void *)Text_GetString(1, lookup));
+        first = func_8AF01530(Pokemon_GetType1(index));
+        second = func_8AF01530(Pokemon_GetType2(index));
         if (first == second) {
-            func_8004C54C(0x2F, (void *)func_8004C874(0xC, D_8AF263C4[first]));
+            func_8004C54C(0x2F, (void *)Text_GetString(0xC, D_8AF263C4[first]));
         } else {
-            first_name = func_8004C874(0xC, D_8AF263C4[first]);
-            sprintf(D_8AF26A30, "%s/%s", first_name, func_8004C874(0xC, D_8AF263C4[second]));
+            first_name = Text_GetString(0xC, D_8AF263C4[first]);
+            sprintf(D_8AF26A30, "%s/%s", first_name, Text_GetString(0xC, D_8AF263C4[second]));
             func_8004C54C(0x2F, (void *)D_8AF26A30);
         }
     }
@@ -58,7 +58,7 @@ void func_8AF0F1A0(s32 mode, UiNode *record) {
 
     index = ((s16)(intptr_t)record->userData);
     if (mode != 0 && mode == 1) {
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         entry = D_8AF2F9E0[index];
         entry[0] = index + 1;
         entry[1] = record->x + values[0];
@@ -66,8 +66,8 @@ void func_8AF0F1A0(s32 mode, UiNode *record) {
     }
 }
 
-extern u8 *func_80063BB8(u8);
-extern u8 func_80062D98(u8);
+extern u8 *Pokemon_GetEvolutions(u8);
+extern u8 Move_GetType(u8);
 
 void func_8AF0F220(u8 code) {
     struct EvolutionEntry {
@@ -79,7 +79,7 @@ void func_8AF0F220(u8 code) {
     u8 *copy;
     s16 index;
 
-    entry = (u8 *)func_80063BB8(code);
+    entry = (u8 *)Pokemon_GetEvolutions(code);
     if (entry != NULL) {
         for (;;) {
             if (entry[0] == 0) {
@@ -100,16 +100,16 @@ void func_8AF0F220(u8 code) {
 // PORT: func_8AF003A8 is declared in fragment44.h
 // PORT: func_8AC06E98 is declared in fragment43.h
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 
 extern void func_8004C4B0();
-extern s32 func_8004C8C0(s32);
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-// PORT: func_8004C990 is declared in port_types.h
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern s32 ResourceManager_LoadTextureFile(s32);
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8AC00FAC is declared in fragment43.h
 // PORT: func_8AC02770 is declared in fragment43.h
 // PORT: func_8004C54C is declared in port_types.h
@@ -136,11 +136,11 @@ void func_8AF0F2EC(void) {
     func_8004C4B0(2);
     func_8004C4B0(3);
     func_8004C4B0(1);
-    func_8004C8C0(0x138);
-    func_800476A0(D_8AF2FF18, 2);
-    func_800476FC(D_8AF2FF18, 2);
-    func_80047738(0, func_8004C990(0x138, 0), 0, 0);
-    func_80047738(1, func_8004C990(0x138, 1), 0, 0);
+    ResourceManager_LoadTextureFile(0x138);
+    Font_ClearItemGroups(D_8AF2FF18, 2);
+    Font_SetItemGroups(D_8AF2FF18, 2);
+    Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x138, 0), 0, 0);
+    Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x138, 1), 0, 0);
 
     p = D_8AF2BA90[9];
     p += D_8AF2D302;
@@ -162,7 +162,7 @@ void func_8AF0F2EC(void) {
     count = 0;
     for (i = 0; i < 7; i++) {
         if (D_8AF2F9D0[i] > 0) {
-            ("SINKA POKEMON[%d] '%s'\n", i, func_8004B7A4(D_8AF2F9D0[i]));
+            ("SINKA POKEMON[%d] '%s'\n", i, Species_GetName(D_8AF2F9D0[i]));
             count++;
         }
     }
@@ -184,35 +184,35 @@ void func_8AF0F2EC(void) {
     switch (D_8AF2F9CE) {
     case 0:
     case 1:
-        D_8AF26A44 = func_800437B4(D_8AF2BA88, count, 0x80, 0x80);
+        D_8AF26A44 = PokeIcon_CreateRenderList(D_8AF2BA88, count, 0x80, 0x80);
         break;
     case 2:
     case 6:
-        D_8AF26A44 = func_800437B4(D_8AF2BA88, count, 0x54, 0x54);
+        D_8AF26A44 = PokeIcon_CreateRenderList(D_8AF2BA88, count, 0x54, 0x54);
         break;
     case 3:
     case 4:
     case 5:
-        D_8AF26A44 = func_800437B4(D_8AF2BA88, count, 0x40, 0x40);
+        D_8AF26A44 = PokeIcon_CreateRenderList(D_8AF2BA88, count, 0x40, 0x40);
         break;
     default:
-        D_8AF26A44 = func_800437B4(D_8AF2BA88, count, 0x40, 0x20);
+        D_8AF26A44 = PokeIcon_CreateRenderList(D_8AF2BA88, count, 0x40, 0x20);
         break;
     }
 
     for (i = 0; i < count; i++) {
-        func_80043A0C(D_8AF26A44, i, D_8AF2F9D0[i]);
+        PokeIcon_SetSlotSpecies(D_8AF26A44, i, D_8AF2F9D0[i]);
     }
     e = D_8AF2F9E0[0];
     for (i = 0; i < 6; i++, e += 3) {
         *e = 0;
         if (D_8AF2FA08[i] != NULL) {
             ("pane_win[%d] = 0x%08x\n", i, D_8AF2FA08[i]);
-            func_8004E308(D_8AF2FA08[i], func_8AF0F1A0, (void *)i);
-            func_80043BD4(D_8AF26A44, i, func_8AF0EFF0);
+            UiNode_SetCallback(D_8AF2FA08[i], func_8AF0F1A0, (void *)i);
+            PokeIcon_SetSlotBackdropCallback(D_8AF26A44, i, func_8AF0EFF0);
         }
     }
-    func_8004C54C(0x19, func_8004B7A4(D_8AF2D302));
+    func_8004C54C(0x19, Species_GetName(D_8AF2D302));
     D_8AF2FA88 = (UiNode *)func_8AC06D8C(root, 0x736C6966);
     UI_TEXT(D_8AF2FA88)->archive = 0x3B;
     UI_TEXT(D_8AF2FA88)->entry = a5a + 0x56;
@@ -241,7 +241,7 @@ void func_8AF0F2EC(void) {
         if (D_8AF2FA20[i] != NULL && D_8AF2FA38[i] != NULL && D_8AF2F9D0[i] > 0) {
             UI_TEXT(D_8AF2FA20[i])->archive = 0;
             UI_TEXT(D_8AF2FA20[i])->entry = D_8AF2F9D0[i] - 1;
-            func_8004E308(D_8AF2FA38[i], func_8AF0F040, (void *)(s32)D_8AF2F9D0[i]);
+            UiNode_SetCallback(D_8AF2FA38[i], func_8AF0F040, (void *)(s32)D_8AF2F9D0[i]);
         }
     }
 
@@ -410,7 +410,7 @@ s32 func_8AF1000C(void) {
     ("ogDrawPage_PM_SINKA() icon_size = %d  pic_man = 0x%08x\n");
     func_8AC007FC();
     result = 12;
-    if ((*(u16 *)((u8 *)D_8AF263C0 + 8) & 0x4000) && func_80044144(D_8AF26A44)) {
+    if ((*(u16 *)((u8 *)D_8AF263C0 + 8) & 0x4000) && PokeIcon_IsListIdle(D_8AF26A44)) {
         func_8AF00130(3);
         result = 10;
         D_8AF26A44 = 0;
@@ -521,7 +521,7 @@ void func_8AF1043C(void) {
                     continue;
                 }
 
-                func_8AF102AC(D_8AF2F9E0[i][1], D_8AF2F9E0[i][2], (u8 *)func_8004410C((struct B4410State *)D_8AF26A44, i));
+                func_8AF102AC(D_8AF2F9E0[i][1], D_8AF2F9E0[i][2], (u8 *)PokeIcon_GetImage((struct B4410State *)D_8AF26A44, i));
             }
         }
     }
@@ -530,7 +530,7 @@ void func_8AF1043C(void) {
 
 void func_8AF10540(void) {
     if (D_8AF26A44 != 0) {
-        func_80043E70(D_8AF26A44, 0);
+        PokeIcon_UpdateListLoads(D_8AF26A44, 0);
     }
 }
 
@@ -548,7 +548,7 @@ s32 func_8AF10570(s32 mode, UiNode *record) {
         preserved->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = preserved->x + values[0];
         y = preserved->y + values[1];
         func_8AC015B0(x, y, (D_8AF26A58), D_8AF26F1C, D_8AF30FF8);
@@ -569,7 +569,7 @@ s32 func_8AF1060C(s32 mode, UiNode *record) {
         preserved->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = preserved->x + values[0];
         y = preserved->y + values[1];
         func_8AC015B0(x, y, (D_8AF26B98), D_8AF26F24, D_8AF30FFC);
@@ -592,7 +592,7 @@ s32 func_8AF106A8(s32 mode, UiNode *record) {
         preserved->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = preserved->x + values[0];
         y = preserved->y + values[1];
         if (D_8AF31000 == 3) {
@@ -617,7 +617,7 @@ s32 func_8AF10784(s32 mode, UiNode *record) {
         preserved->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = preserved->x + values[0];
         y = preserved->y + values[1];
         func_8AC015B0(x, y, (&D_8AF30158[D_8AF30FFA * 13]), D_8AF26F28, D_8AF30FFE);
@@ -746,9 +746,9 @@ void func_8AF10D08(void) {
     D_8AF300C8 = (void *)func_8AC06D8C(page, 0x74655F31);
     D_8AF300CC = (void *)func_8AC06D8C(page, 0x74655F32);
     D_8AF300D0 = (void *)func_8AC06D8C(page, 0x74655F33);
-    func_8004E308((void *)D_8AF300C8, (void *)func_8AF013D8, NULL);
-    func_8004E308((void *)D_8AF300CC, (void *)func_8AF013D8, NULL);
-    func_8004E308((void *)D_8AF300D0, (void *)func_8AF013D8, NULL);
+    UiNode_SetCallback((void *)D_8AF300C8, (void *)func_8AF013D8, NULL);
+    UiNode_SetCallback((void *)D_8AF300CC, (void *)func_8AF013D8, NULL);
+    UiNode_SetCallback((void *)D_8AF300D0, (void *)func_8AF013D8, NULL);
     D_8AF300D4 = (void *)func_8AC06D8C(page, 0x626F6F6B);
     D_8AF3011C = (void *)func_8AC06D8C(page, 0x6E5F7769);
     D_8AF30120 = (void *)func_8AC06D8C(page, 0x745F7769);
@@ -772,10 +772,10 @@ void func_8AF10D08(void) {
     D_8AF30150 = (void *)func_8AC06D8C(page, 0x6B5F325F);
     D_8AF3014C->status &= 0xFFFE;
     D_8AF3014C->status &= 0xFFFD;
-    func_8004E308((void *)D_8AF30138, (void *)func_8AF10570, NULL);
-    func_8004E308((void *)D_8AF30140, (void *)func_8AF1060C, NULL);
-    func_8004E308((void *)D_8AF30148, (void *)func_8AF106A8, NULL);
-    func_8004E308((void *)D_8AF30150, (void *)func_8AF10784, NULL);
+    UiNode_SetCallback((void *)D_8AF30138, (void *)func_8AF10570, NULL);
+    UiNode_SetCallback((void *)D_8AF30140, (void *)func_8AF1060C, NULL);
+    UiNode_SetCallback((void *)D_8AF30148, (void *)func_8AF106A8, NULL);
+    UiNode_SetCallback((void *)D_8AF30150, (void *)func_8AF10784, NULL);
     page = func_8AF003A8(0x35);
     func_8AC02C80(page, 0x74697431, 0x74697432, D_8AF300E8);
     D_8AF30114 = (void *)func_8AC06D8C(page, 0x7469746C);
@@ -1166,8 +1166,8 @@ s16 func_8AF113D8(void) {
 
 
 void func_8AF12398(void) {
-    func_800498C4();
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_EndDraw();
 }
 
 void func_8AF123C0(void) {
@@ -1220,7 +1220,7 @@ void func_8AF124A8(s16 category) {
     D_8AF31024 = 0;
     *(s16 *)&D_8AF31D42 = -1;
     sprintf(D_8AF315A0, D_8AF296C0);
-    sprintf(D_8AF314A0, D_8AF296C4, func_8004C874(0x3B, category + 0x5D));
+    sprintf(D_8AF314A0, D_8AF296C4, Text_GetString(0x3B, category + 0x5D));
     _bzero((s32 *)D_8AF316C8, 0x3E8);
     entry = D_8AF2BA90[1];
     remaining = (s16)category;
@@ -1240,7 +1240,7 @@ void func_8AF124A8(s16 category) {
         do { } while (0);
         if (id == -1) break;
         destination[0] = id;
-        destination[1] = func_8AF01530(func_80062D98((u8)id));
+        destination[1] = func_8AF01530(Move_GetType((u8)id));
         entry++;
         destination += 4;
         count++;
@@ -1265,7 +1265,7 @@ u8 *func_8AF125D0(s16 category) {
     *(s16 *)&D_8AF31D42 = -1;
     selected = (s16)category;
     sprintf(D_8AF315A0, D_8AF296C8);
-    func_8004C54C(0x2F, (void *)func_8004C874(0xC, D_8AF263C4[selected]));
+    func_8004C54C(0x2F, (void *)Text_GetString(0xC, D_8AF263C4[selected]));
     func_8AF123C0();
     output = (u8 *)D_8AF316C8;
     _bzero((s32 *)output, 1000);
@@ -1273,7 +1273,7 @@ u8 *func_8AF125D0(s16 category) {
     for (index = 0; index != 250; index++) {
         id = D_8AF31C48[index];
         saved = id;
-        mapped = func_8AF01530(func_80062D98(id));
+        mapped = func_8AF01530(Move_GetType(id));
         if (id == 0xA5) {
             continue;
         }
@@ -1302,7 +1302,7 @@ u8 *func_8AF1271C(u8 *output, s16 *table, u16 mask) { \
         id = *entry;
         if (table[id - 1] & mask) {
             destination[0] = id;
-            destination[1] = func_8AF01530(func_80062D98(id));
+            destination[1] = func_8AF01530(Move_GetType(id));
             destination += 4;
             count++;
         }
@@ -1322,9 +1322,9 @@ void func_8AF127E8(s16 group, s16 selected) {
 
     *(s16 *)&D_8AF31D42 = selected;
     D_8AF31024 = 2;
-    heading = func_8004C874(0x3B, group + 0x68);
+    heading = Text_GetString(0x3B, group + 0x68);
     if (selected >= 0) {
-        detail = func_8004C874(0x3B, D_8AF26EF8[group][0] + selected);
+        detail = Text_GetString(0x3B, D_8AF26EF8[group][0] + selected);
     } else {
         detail = D_8AF296F0;
     }
@@ -1389,16 +1389,16 @@ void func_8AF12A4C(u8 *record) {
     UI_TEXT(D_8AF31178)->entry = texture_index;
     UI_TEXT(D_8AF3117C)->archive = 7;
     UI_TEXT(D_8AF3117C)->entry = texture_index;
-    D_8AF316B2[0] = func_80062D5C(id);
-    D_8AF316B2[1] = func_80062E10(id);
-    rate = func_80062DD4(id);
-    D_8AF316B4 = (s32)((((func_80062DD4(id) * 100.0f / 255.0f) > 0.0f) ? 0.5f : -0.5f) +
+    D_8AF316B2[0] = Move_GetPower(id);
+    D_8AF316B2[1] = Move_GetBasePp(id);
+    rate = Move_GetAccuracy(id);
+    D_8AF316B4 = (s32)((((Move_GetAccuracy(id) * 100.0f / 255.0f) > 0.0f) ? 0.5f : -0.5f) +
                       (rate * 100.0f / 255.0f));
     sprintf(D_8AF312A0, D_8AF29740, D_8AF316B2[1]);
     sprintf(D_8AF313A0, D_8AF29744, D_8AF316B4);
     switch (D_8AF31024) {
     case 0:
-        func_8004C54C(0x2F, (void *)func_8004C874(0xC, D_8AF263C4[category]));
+        func_8004C54C(0x2F, (void *)Text_GetString(0xC, D_8AF263C4[category]));
         func_8004C54C(0x3D, (void *)D_8AF314A0);
         func_8004C54C(0x3F, (void *)D_8AF315A0);
         UI_TEXT(D_8AF31188)->archive = 0x3B;
@@ -1410,7 +1410,7 @@ void func_8AF12A4C(u8 *record) {
         UI_TEXT(D_8AF31188)->entry = 0xA0;
         break;
     case 2:
-        func_8004C54C(0x2F, (void *)func_8004C874(0xC, D_8AF263C4[category]));
+        func_8004C54C(0x2F, (void *)Text_GetString(0xC, D_8AF263C4[category]));
         func_8004C54C(0x3E, (void *)D_8AF314A0);
         func_8004C54C(0x3F, (void *)D_8AF315A0);
         UI_TEXT(D_8AF31188)->archive = 0x3B;
@@ -1526,12 +1526,12 @@ void func_8AF12EB8(void) {
     fourth = func_8AC06D8C(page, 0x65727334);
     fifth = func_8AC06D8C(page, 0x65727335);
     sixth = func_8AC06D8C(page, 0x65727336);
-    func_8004E308(first, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
-    func_8004E308(second, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
-    func_8004E308(third, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
-    func_8004E308(fourth, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
-    func_8004E308(fifth, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
-    func_8004E308(sixth, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
+    UiNode_SetCallback(first, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
+    UiNode_SetCallback(second, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
+    UiNode_SetCallback(third, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
+    UiNode_SetCallback(fourth, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
+    UiNode_SetCallback(fifth, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
+    UiNode_SetCallback(sixth, (void *)Fragment43_FillRectangleCallback, (s32 *)0xFFF1);
     D_8AF31188 = (void *)func_8AC06D8C(page, 0x7469746C);
     UI_TEXT(D_8AF31188)->archive = 0x3B;
     UI_TEXT(D_8AF31188)->entry = 0x9F;
@@ -1552,8 +1552,8 @@ void func_8AF12EB8(void) {
     D_8AF316A0 = D_8AF31184->x;
     D_8AF316A2 = D_8AF31184->y;
     visible_rows = D_8AF31184->height / 20 - 1;
-    D_8AF316A8 = func_8004C874(0x3B, 0x3D);
-    D_8AF316AC = func_8004C874(0x3B, 0x46);
+    D_8AF316A8 = Text_GetString(0x3B, 0x3D);
+    D_8AF316AC = Text_GetString(0x3B, 0x46);
     func_8AC05ED4(page, 0x79615F75, D_8AF31088);
     func_8AC05ED4(page, 0x79615F73, D_8AF31100);
     func_8AC02C80(page, 0x725F6C5F, 0x725F725F, D_8AF31028);
@@ -1687,8 +1687,8 @@ void func_8AF13718(void) {
     func_8AC0077C(x, y, x2, y2);
     D_8AF3118C->status &= 0xFFFD;
     D_8AF31190->status &= 0xFFFD;
-    func_800498C4();
-    func_800496A4(4, 0);
+    Font_ResetDrawState();
+    Font_SetActive(4, 0);
     entry = D_8AF316C8;
     for (row = 0; row < rows; row++) {
         for (col = 0; col < 4; col++, entry++) {
@@ -1712,7 +1712,7 @@ void func_8AF13718(void) {
                         alpha = (D_8AF2BDC4 % 20 >= 10) ? 0x80 : 0xFF;
                     }
                     color = &D_8AC081B0[entry->palette];
-                    func_8004972C(color->r, color->g, color->b, alpha);
+                    Font_SetEnvColor(color->r, color->g, color->b, alpha);
                     if (col == D_8AF316A4 && row == D_8AF316A6 && (D_8AF3118C->status & 1)) {
                         p = &tmp;
                         *p = *color;
@@ -1723,12 +1723,12 @@ void func_8AF13718(void) {
                         D_8AF3118C->status |= 2;
                         D_8AF31190->status |= 2;
                     }
-                    func_800495BC(px, py, func_8004C874(6, kind - 1));
+                    Font_Printf(px, py, Text_GetString(6, kind - 1));
                 }
             }
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     func_8AC00738();
     if (func_8AC0665C(&D_8AF316B8, D_8AF316A6)) {
         func_8AC05F00(D_8AF31088);
@@ -1740,6 +1740,6 @@ void func_8AF13718(void) {
         D_8AF31E06 = D_8AF316A0 + D_8AF316A4 * 130 - 4;
         D_8AF31E08 = D_8AF316A2 + D_8AF316A6 * 20 - D_8AF316B8.scroll_y - 6;
     }
-    func_8004B314(D_8AF31E06, D_8AF31E08, 130, 36);
+    Ui_DrawGoldCorners(D_8AF31E06, D_8AF31E08, 130, 36);
 }
 

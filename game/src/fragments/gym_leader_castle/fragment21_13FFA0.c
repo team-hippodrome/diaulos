@@ -89,8 +89,8 @@ s32 func_825001B4(s32 arg0, UiNode *arg1) {
 }
 
 /* mkdraft:func_825001F8 begin */
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 
 // Emits one color pair for the entry selected by *(s32 *)(arg1 + 0x20): a display
@@ -98,7 +98,7 @@ s32 func_825001B4(s32 arg0, UiNode *arg1) {
 // quadruples that func_82502120 writes to prim/env. The two colors are read from the
 // 0x30-byte entry table at *(u8 **)(D_82508F84 + 0x1C) when *(s16 *)(D_82508F84 + 0x12)
 // is set, and from arg1 + 0x24/0x26 otherwise; a negative second component falls back
-// to the 0x20/0x28 pair of the table. func_8004C990 packs the pair, and func_8004D19C
+// to the 0x20/0x28 pair of the table. ResourceManager_GetTexture packs the pair, and Texture_Draw
 // receives the packed color with the halfwords at arg1 + 8/0xA and two zero arguments.
 
 s32 func_825001F8(s32 arg0, UiNode *arg1)
@@ -140,11 +140,11 @@ s32 func_825001F8(s32 arg0, UiNode *arg1)
       var_s0 = (s16)UI_IMAGE(arg1)->entry;
     }
     func_82502120((u8 *)&prim, (u8 *)&env, Port_GlcCup_DimEntry(gCastle.cursor), gCastle.entryCount, config->unk_1A); // PORT: Cup format
-    packed = func_8004C990(color[1], var_s0);
+    packed = ResourceManager_GetTexture(color[1], var_s0);
     gSPDisplayList(D_800D0510++, D_82508760);
     gDPSetPrimColor(D_800D0510++, 0, 0xFF, prim.r, prim.g, prim.b, 0xFF);
     gDPSetEnvColor(D_800D0510++, env.r, env.g, env.b, 0xFF);
-    func_8004D19C(arg1->x, arg1->y, packed, 0, 0);
+    Texture_Draw(arg1->x, arg1->y, packed, 0, 0);
   }
   return 0;
 }
@@ -176,7 +176,7 @@ f32 func_825003DC(u32 arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 *arg5) {
 }
 
 /* mkdraft:func_825004A4 begin */
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // Four-byte colour word read as r, g, b, a by the G_SETENVCOLOR / G_SETPRIMCOLOR
 // packing macros. func_82500EF4, declared further down this file, gives the same
@@ -204,11 +204,11 @@ void func_825004A4(s32 arg0, s32 arg1, u16 *arg2, f32 arg3, u8 *arg4, u8 *arg5, 
         gDPSetEnvColor(D_800D0510++, ((Color_RGBA8 *)arg4)->r, ((Color_RGBA8 *)arg4)->g, ((Color_RGBA8 *)arg4)->b, ((Color_RGBA8 *)arg4)->a);
         gDPSetPrimColor(D_800D0510++, 0, 0, ((Color_RGBA8 *)arg5)->r, ((Color_RGBA8 *)arg5)->g, ((Color_RGBA8 *)arg5)->b, ((Color_RGBA8 *)arg5)->a);
         if (arg6 != 0) {
-            func_8004D1FC((u8 *)arg2);
+            Texture_LoadBlock((u8 *)arg2);
             GfxRect_DrawTextured((s16)(arg0 + x_offset), (s16)(arg1 + y_offset), (s16)draw_width, (s16)draw_height, 0, 0,
                                  (s32)ROUND_MAX(1024.0f / arg3), (s32)ROUND_MAX(1024.0f / arg3), 0);
         } else {
-            func_8004D19C(arg0, arg1, arg2, 0, 0);
+            Texture_Draw(arg0, arg1, arg2, 0, 0);
         }
     }
 }

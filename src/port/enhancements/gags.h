@@ -13,7 +13,7 @@ extern "C" {
 int Port_Enh_BaldtresEnabled(void);
 void Port_Enh_SetBaldtresEnabled(int on);
 // 1: leave out the animated flames of model `model_id`, which model_callback_library draws (func_81005AC0, through
-// func_80070974 in 6E850.c). Moltres has three, all on its head; its wings and tail are ordinary textures.
+// ModelRenderer_Draw in 6E850.c). Moltres has three, all on its head; its wings and tail are ordinary textures.
 int32_t Port_Gags_HidesFlame(int32_t model_id);
 
 // ---- Metronome Mode (gEnhancements.MetronomeMode, PORT_METRONOME_MODE): every move is Metronome, no PP is spent ----
@@ -35,11 +35,11 @@ int32_t Port_Gags_MissingnoKnows(int32_t move);
 extern const char Port_Gags_MissingnoName[];
 // The rental table (func_80071B20) with Missingno. as one more row at the end; `table` itself when the option is off.
 uint8_t* Port_Gags_RentalTable(uint8_t* table);
-// func_80073450 (a species' place in the A to Z order) for the rental list. The game's table has 252 last, where its own
+// Species_GetNameRank (a species' place in the A to Z order) for the rental list. The game's table has 252 last, where its own
 // name "?????" goes; Missingno. shares the place of the name before its own, and the list's sort keeps it after that one.
 uint8_t Port_Gags_NameRank(uint8_t species);
 
-// The glitched textures. Missingno.'s colour adjustment (func_8003F5AC) is a value the game never makes, so every path
+// The glitched textures. Missingno.'s colour adjustment (Model_ComputeNicknameColorVariant) is a value the game never makes, so every path
 // that recolours a model or an icon takes it without further hooks (as gsc_shiny.cpp does). The Substitute move's doll
 // loads without an adjustment and stays clean.
 uint32_t Port_Gags_GlitchAdjustment(void);

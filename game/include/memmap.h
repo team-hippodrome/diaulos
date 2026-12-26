@@ -50,7 +50,7 @@ void Memmap_ClearFragmentMemmap(u32 id);
 uintptr_t Memmap_GetLoadedFragmentVaddr(uintptr_t addr);
 
 /* game/src/3E40.c: an N64 address (physical, segmented, fragment or KSEG0) as a host pointer */
-uintptr_t func_80003240(uintptr_t arg0);
+uintptr_t Util_ConvertAddrToVirtAddr(uintptr_t arg0);
 
 /* Data blobs (models and the like) in a pseudo 32-bit address space (game/src/port_memmap.c, from Stadion) */
 u32 Port_RelocateDataBlob(struct Fragment* f);

@@ -22,7 +22,7 @@ void crash_screen_print_fpcsr(u32 fpcsr);
 void crash_screen_draw(OSThread* faultedThread);
 OSThread* crash_screen_get_faulted_thread(void);
 void crash_screen_thread_entry(void *arg0);
-void func_80009EB4(s32 arg0, s32 arg1, s32 arg2);
+void crash_screen_set_framebuffer(s32 arg0, s32 arg1, s32 arg2);
 void crash_screen_init(void);
 void crash_screen_printf_with_bg(s16 x, s16 y, const char* fmt, ...);
 

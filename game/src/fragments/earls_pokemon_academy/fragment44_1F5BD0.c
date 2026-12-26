@@ -71,7 +71,7 @@ void func_8AF07A90(void) {
 }
 
 /* mkdraft:func_8AF07AAC begin */
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 // Copies the pending table selection into D_8AF26570 and reinitializes the
 // 0xAB resource, then commits the selection to the current object. When
@@ -91,8 +91,8 @@ void func_8AF07AAC(s32 arg0)
   D_8AF2BE84 = arg0;
   func_8AF05C10(D_8AF26560);
   D_8AF26560->kind = 4;
-  func_8004C8C0(0xAB);
-  D_8AF2BDCC = func_8004C990(0xAB, 2);
+  ResourceManager_LoadTextureFile(0xAB);
+  D_8AF2BDCC = ResourceManager_GetTexture(0xAB, 2);
   if (D_8AF26564 != 0)
   {
     object = D_8AF26560;

@@ -391,7 +391,7 @@ void func_87F0CA68(s32 arg0, s32 arg1, s32 arg2);
 /* PORT: the results screen's time record, D_87F15B98 on the N64 (D_87F15B90 points at it); C-owned in 32F5F0.c. */
 typedef struct MinigameResultTime {
     /* 0x00 */ s32 ticks;    // counted by func_87F0C9D0 while running; the time is (ticks * 100 + fraction) / (rate / 2)
-    /* 0x04 */ s32 fraction; // func_8003570C() % 100 at each tick
+    /* 0x04 */ s32 fraction; // Math_NextLcg() % 100 at each tick
     /* 0x08 */ f32 x;        // slide-in offset: 320 at func_87F0CB24, eases to 0
     /* 0x0C */ f32 y;
     /* 0x10 */ s32 running;  // func_87F0CA30 starts, func_87F0CA58 stops
@@ -470,9 +470,9 @@ typedef struct MinigameCore {
     /* 0x00 */ MinigameInput input;         // input.session is the same pointer as session
     /* 0x0C */ u8 *session;                 // the mini-game's session (byte 0x2180: player count mode)
     /* 0x10 */ s32 mode;                    // 0 one player, 1 two-player, 2 sub-menu
-    /* 0x14 */ void *resource[3];           // UI script archive per slot (func_8004DC6C)
-    /* 0x20 */ struct UiNode *node[3];      // its node tree (func_8004EB58)
-    /* 0x2C */ s32 errors;                  // func_8004DCFC status
+    /* 0x14 */ void *resource[3];           // UI script archive per slot (UiScript_Load)
+    /* 0x20 */ struct UiNode *node[3];      // its node tree (UiScript_Build)
+    /* 0x2C */ s32 errors;                  // UiScript_LoadResources status
     /* 0x30 */ s32 selected;                // 2..4
     /* 0x34 */ u16 controllerFlags[4];      // ControllerState.flags saved while the menu is open
     /* 0x3C */ u8 alpha;

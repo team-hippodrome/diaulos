@@ -52,7 +52,7 @@ s32 func_83100020(void) {
     return (((MathUtil_Random16() % 0xC) * (second % 0xC) * (first % 0xC)) + 8) & 0xFFFF;
 }
 
-extern s32 func_80054AA0(s32);
+extern s32 Save_IsStageUnlocked(s32);
 void func_831000FC(void *arg0) {
     Fragment6State *state = arg0; // PORT: typed
     s32 i;
@@ -60,7 +60,7 @@ void func_831000FC(void *arg0) {
 
     count = 0;
     for (i = 0; i != 0x1E; i++) {
-        if ((i < 3) || (func_80054AA0(D_831038E0[i]) != 0)) {
+        if ((i < 3) || (Save_IsStageUnlocked(D_831038E0[i]) != 0)) {
             state->available[count] = i;
             count++;
         }
@@ -195,36 +195,36 @@ void func_831001A8(Fragment6State *arg0) {
 }
 /* mkdraft:func_831001A8 end */
 
-extern u8 *func_8006218C(s32, s32, s32, s32);
+extern u8 *Deck_Open(s32, s32, s32, s32);
 extern s8 Deck_ReadEntries(void *, s32, u8 *);
-extern void func_80062304(u8 *);
-extern void func_800226C0(s32);
+extern void Deck_Close(u8 *);
+extern void Audio_PlayCue(s32);
 void func_83100584(void *arg0) {
     Fragment6State *state = arg0; // PORT: typed
     u8 *sp18;
     u8 *temp_v0;
 
-    temp_v0 = func_8006218C(0x18, 0, 0, 0);
+    temp_v0 = Deck_Open(0x18, 0, 0, 0);
     if (temp_v0 != NULL) {
         sp18 = temp_v0;
         state->savedCount = Deck_ReadEntries(state->saved, 8, temp_v0);
-        func_80062304(sp18);
+        Deck_Close(sp18);
         return;
     }
     state->savedCount = 0;
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_831005F0(Fragment6State *arg0, void *arg1) {
     arg0->rules = *(BattleRules *)arg1; // PORT: typed
     arg0->unk_64 = 1;
-    func_800226C0(0xD2);
+    Audio_PlayCue(0xD2);
 }
 
 /* The two "(0, x)" comma expressions are operand-order controls: without
  * them two addu operands come out swapped. */
 
-// PORT: func_800718B8 is declared in port_types.h
+// PORT: BattleRules_GetPreset is declared in port_types.h
 
 
 // Fills in the setup record from the screen's choices (arg1: cancelled) and closes the screen.
@@ -264,19 +264,19 @@ void func_8310065C(void *arg0, s32 arg1) {
     }
     switch (base->config.mode) {
         case 1:
-            h->rules = *func_800718B8(5);
+            h->rules = *BattleRules_GetPreset(5);
             break;
         case 2:
-            h->rules = *func_800718B8(0xC);
+            h->rules = *BattleRules_GetPreset(0xC);
             break;
         case 3:
-            h->rules = *func_800718B8(7);
+            h->rules = *BattleRules_GetPreset(7);
             break;
         case 4:
-            h->rules = *func_800718B8(0);
+            h->rules = *BattleRules_GetPreset(0);
             break;
         case 5:
-            h->rules = *func_800718B8(base->config.unk_01);
+            h->rules = *BattleRules_GetPreset(base->config.unk_01);
             break;
         case 6:
             h->rules = base->saved[base->config.unk_03 - 1];
@@ -403,13 +403,13 @@ s32 Fragment6_HandleAvailableListScroll(void *definition, Fragment6State *state)
         selection = state->config.unk_04;
         if (selection < 2 && (state->header.unk_16 & 0x800) && (scroll = state->config.unk_07) > 0) {
             state->config.unk_07 = scroll - 1;
-            func_800226C0(1);
+            Audio_PlayCue(1);
             handled = 1;
         } else if (selection >= 10 && (state->header.unk_16 & 0x400)) {
             scroll = state->config.unk_07;
             if (scroll + 10 <= state->availableCount) {
                 state->config.unk_07 = scroll + 1;
-                func_800226C0(1);
+                Audio_PlayCue(1);
                 handled = 1;
             }
         }
@@ -437,7 +437,7 @@ void func_83100E98(Fragment6State *arg0, s32 arg1)
 }
 
 extern s32 MathUtil_Random16(void);
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 s32 func_83100ED4(void *arg0, Fragment6State *arg1) {
     s16 temp_v0;
 
@@ -447,16 +447,16 @@ s32 func_83100ED4(void *arg0, Fragment6State *arg1) {
         temp_v0 = arg1->unk_66;
         if ((temp_v0 >= 0xB) && ((temp_v0 & 1) == 0)) {
             func_83100E98(arg1, (MathUtil_Random16() % (s32)arg1->availableCount) + 1);
-            func_800226C0(1);
+            Audio_PlayCue(1);
         } else if (temp_v0 <= 0) {
             func_8310065C(arg1, 0);
-            func_800226C0(0x8D);
+            Audio_PlayCue(0x8D);
         }
     }
     return 1;
 }
 
-// PORT: func_800718B8 is declared in port_types.h
+// PORT: BattleRules_GetPreset is declared in port_types.h
 s32 func_83100FA4(void *arg0, Fragment6State *arg1) {
     u8 temp_v0;
     s32 result[2];
@@ -465,74 +465,74 @@ s32 func_83100FA4(void *arg0, Fragment6State *arg1) {
     if ((func_81804A20(arg1) != 0) && ((arg1->header.unk_14 & 0x10) != 0) &&
         (temp_v0 = arg1->config.mode, temp_v0 < 6)) {
         result[0] = 1;
-        func_831005F0(arg1, func_800718B8(D_831038E0[0x1F + temp_v0]));
+        func_831005F0(arg1, BattleRules_GetPreset(D_831038E0[0x1F + temp_v0]));
     } else {
         result[0] = func_81805524(arg0, arg1);
     }
     return result[0];
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_8310103C(Fragment6State *arg0, s32 arg1) {
     if (arg1 == -1) {
         arg0->header.unk_1E = 0;
         func_8310065C(arg0, 1);
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 > 0) {
         arg0->header.unk_1E = 2;
-        func_800226C0(2);
+        Audio_PlayCue(2);
     }
 }
 
 void func_83101090(Fragment6State *arg0, s32 arg1) {
     if (arg1 == -1) {
         arg0->header.unk_1E = 1;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 == 1) {
         arg0->header.unk_1E = 3;
-        func_800226C0(2);
+        Audio_PlayCue(2);
         return;
     }
     if (arg1 >= 2) {
         arg0->header.unk_1E = 4;
-        func_800226C0(2);
+        Audio_PlayCue(2);
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_83101104(Fragment6State *arg0, s32 arg1) {
     if (arg1 == -1) {
         arg0->header.unk_1E = 2;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 == 6) {
         arg0->header.unk_1E = 6;
-        func_800226C0(0x8C);
+        Audio_PlayCue(0x8C);
         return;
     }
     if (arg1 == 5) {
         arg0->header.unk_1E = 5;
-        func_800226C0(0x8C);
+        Audio_PlayCue(0x8C);
         return;
     }
     if ((arg1 < 5) && (arg1 > 0)) {
         arg0->header.unk_1E = 7;
-        func_800226C0(0x8C);
+        Audio_PlayCue(0x8C);
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_831011A0(Fragment6State *arg0, s32 arg1) {
     s32 temp_v0;
 
     if (arg1 == -1) {
         arg0->header.unk_1E = 4;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 > 0) {
@@ -541,12 +541,12 @@ void func_831011A0(Fragment6State *arg0, s32 arg1) {
             arg0->header.unk_1E = 8;
             arg0->unk_66 = 0x1E;
             D_8009F864 = temp_v0 - 1;
-            func_800226C0(2);
+            Audio_PlayCue(2);
             return;
         }
         D_8009F864 = temp_v0 - 1;
         func_8310065C(arg0, 0);
-        func_800226C0(0x8D);
+        Audio_PlayCue(0x8D);
     }
 }
 
@@ -587,13 +587,13 @@ void Fragment6_DrawSelectionControls(void *definition, Fragment6State *state, u8
 
 extern Gfx *D_800D0510;
 extern Gfx D_80094DB8[];
-extern void func_800498C4(void);
-extern void func_800499EC(void);
-extern void func_800496A4(s32, s32);
-extern void func_8004972C(s32, s32, s32, s32);
-extern void func_800495BC(s32, s32, const char *, ...);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
+extern void Font_SetActive(s32, s32);
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+extern void Font_Printf(s32, s32, const char *, ...);
 extern void Gfx_FillRectRgba(s16, s16, s16, s16, u8, u8, u8, u8);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 void Fragment6_DrawAvailableEntryList(void *definition, Fragment6State *state, s16 *origin) {
     s32 selected;
     s32 i;
@@ -612,9 +612,9 @@ void Fragment6_DrawAvailableEntryList(void *definition, Fragment6State *state, s
     WidgetResources_DrawRecords(definition, state, origin);
     gSPDisplayList(D_800D0510++, D_80094DB8);
     Gfx_FillRectRgba((s16)(origin[0] + 54), (s16)(origin[1] + 54), 253, 286, 0, 0, 0, (u8)(100.0f * weight));
-    func_800498C4();
-    func_800496A4(8, 1);
-    func_8004972C(255, 255, 255, (s32)(255.0f * weight));
+    Font_ResetDrawState();
+    Font_SetActive(8, 1);
+    Font_SetEnvColor(255, 255, 255, (s32)(255.0f * weight));
     for (i = 0; i < 10; i++) {
         scroll = state->config.unk_07;
         label = 31;
@@ -631,15 +631,15 @@ void Fragment6_DrawAvailableEntryList(void *definition, Fragment6State *state, s
         }
         row_y = i * 26;
         if (i == selected) {
-            func_8004972C(255, 255, 0, (s32)(255.0f * weight));
+            Font_SetEnvColor(255, 255, 0, (s32)(255.0f * weight));
         } else if (label == 62) {
-            func_8004972C(128, 128, 128, (s32)(255.0f * weight));
+            Font_SetEnvColor(128, 128, 128, (s32)(255.0f * weight));
         } else {
-            func_8004972C(255, 255, 255, (s32)(255.0f * weight));
+            Font_SetEnvColor(255, 255, 255, (s32)(255.0f * weight));
         }
-        func_800495BC(origin[0] + 111, origin[1] + row_y + 70, func_8004C874(44, label));
+        Font_Printf(origin[0] + 111, origin[1] + row_y + 70, Text_GetString(44, label));
     }
-    func_800499EC();
+    Font_EndDraw();
     scroll = state->config.unk_07;
     if (scroll > 0) {
         WidgetTexture_DrawRecord(D_83103208, origin, weight, 0);
@@ -651,20 +651,20 @@ void Fragment6_DrawAvailableEntryList(void *definition, Fragment6State *state, s
     WidgetResources_DrawSelection(definition, state, origin);
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_83101714(Fragment6State *arg0, s32 arg1) {
     if (arg1 == -1) {
         arg0->header.unk_1E = 2;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 > 0) {
         arg0->header.unk_1E = 4;
-        func_800226C0(0x90);
+        Audio_PlayCue(0x90);
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 s32 func_83101764(void *arg0, Fragment6State *arg1) {
     u8 temp_v0;
 
@@ -674,7 +674,7 @@ s32 func_83101764(void *arg0, Fragment6State *arg1) {
         if (arg1->savedCount >= temp_v0) {
             func_831005F0(arg1, &arg1->saved[temp_v0 - 1]);
         } else {
-            func_800226C0(5);
+            Audio_PlayCue(5);
         }
     } else {
         func_81805524(arg0, arg1);
@@ -693,19 +693,19 @@ void Fragment6_DrawSavedEntryList(void *definition, u8 *state, s16 *origin) {
     WidgetResources_DrawRecords(definition, state, origin);
     WidgetTexture_DrawRecord(D_831034C4, (u8 *)origin, weight, has_entries ? 0 : 2);
     WidgetText_DrawRecordWithSetup(D_83103504, origin, weight, has_entries ? 0 : 2);
-    func_800498C4();
-    func_800496A4(8, 1);
-    func_8004972C(255, 255, 255, (s32)(255.0f * weight));
+    Font_ResetDrawState();
+    Font_SetActive(8, 1);
+    Font_SetEnvColor(255, 255, 255, (s32)(255.0f * weight));
     for (i = 0; i < list->savedCount; i++) {
         if (i + 1 == list->config.unk_03) {
-            func_8004972C(255, 255, 0, (s32)(255.0f * weight));
+            Font_SetEnvColor(255, 255, 0, (s32)(255.0f * weight));
         }
-        func_800495BC(origin[0] + 59, origin[1] + i * 26 + 39, list->saved[i].name);
+        Font_Printf(origin[0] + 59, origin[1] + i * 26 + 39, list->saved[i].name);
         if (i + 1 == list->config.unk_03) {
-            func_8004972C(255, 255, 255, (s32)(255.0f * weight));
+            Font_SetEnvColor(255, 255, 255, (s32)(255.0f * weight));
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     gSPDisplayList(D_800D0510++, D_80094DB8);
     for (i = 1; i != 8; i++) {
         Gfx_FillRectRgba((s16)(origin[0] + 49), (s16)(origin[1] + i * 26 + 35), 172, 1, 70, 120, 70, (u8)(255.0f * weight));
@@ -726,29 +726,29 @@ void func_83101B04(void *arg0, Fragment6State *arg1, void *arg2) {
 void func_83101B60(Fragment6State *arg0, s32 arg1) {
     if (arg1 == -1) {
         arg0->header.unk_1E = 4;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 > 0) {
         if (arg0->savedCount >= arg1) {
             arg0->header.unk_1E = 7;
-            func_800226C0(0x90);
+            Audio_PlayCue(0x90);
             return;
         }
-        func_800226C0(5);
+        Audio_PlayCue(5);
     }
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_83101BD4(Fragment6State *arg0, s32 arg1) {
     if (arg1 == -1) {
         arg0->header.unk_1E = 4;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         return;
     }
     if (arg1 > 0) {
         arg0->header.unk_1E = 7;
-        func_800226C0(0x8D);
+        Audio_PlayCue(0x8D);
     }
 }
 
@@ -782,9 +782,9 @@ void Fragment6_InitializeSelectionState(void *arg0, void *memory, FreeBattleSetu
 }
 
 // PORT: main_pool_push_state is declared in main_pool.h
-// PORT: func_8004C09C is declared in port_types.h
-// PORT: func_8004D690 is declared in port_types.h
-extern void func_8004C8C0(s32);
+// PORT: ResourceManager_Init is declared in port_types.h
+// PORT: ResourceManager_LoadImage is declared in port_types.h
+extern void ResourceManager_LoadTextureFile(s32);
 extern void func_8004C594(s32, s32);
 extern void func_817000A4(void);
 extern s32 func_81700974(s32, s32, s32, s32, const char *, u8 *, u8 *, s32); // PORT: as defined in fragment18 (arg4 is the text)
@@ -795,18 +795,18 @@ void func_83101D74(Fragment6State *arg0) {
     void *temp_v1; // PORT: a pointer (was 32-bit)
 
     main_pool_push_state(0x46425352);
-    func_8004C09C(7);
-    temp_v0 = func_8004D690(0x16);
+    ResourceManager_Init(7);
+    temp_v0 = ResourceManager_LoadImage(0x16);
     arg0->unk_5C = temp_v0;
-    func_8004C8C0(0x32);
-    func_8004C8C0(0x76);
+    ResourceManager_LoadTextureFile(0x32);
+    ResourceManager_LoadTextureFile(0x76);
     WidgetTree_OpenMessagePanel_fragment4(arg0);
     func_8004C594(1, arg0->config.unk_04 + arg0->config.unk_07 - 1);
     func_8004C594(2, arg0->availableCount);
     func_817000A4();
-    temp_v1 = func_8004C874(0x2C, 0x3F);
+    temp_v1 = Text_GetString(0x2C, 0x3F);
     func_81700974(0, 0, 0x30, 0x10, temp_v1, D_831038C7, D_831038D0, 0);
-    temp_v1 = func_8004C874(0x2C, 0x40);
+    temp_v1 = Text_GetString(0x2C, 0x40);
     func_81700974(1, 0x280, 0x30, 8, temp_v1, D_831038C7, D_831038D0, 0);
     if (arg0->header.unk_1F != 0) {
         func_81700C70(0);
@@ -818,12 +818,12 @@ void func_83101D74(Fragment6State *arg0) {
 }
 
 extern void BgStage_DrawFrame(void);
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 extern void StageLoader_WaitForRetrace(void);
 extern void func_8004C398();
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: Fragment_LoadAndCall is declared in port_types.h
-extern void func_80008624(void);
+extern void StageLoader_EmitSegments(void);
 extern u8 fragment83_ROM_START[];
 extern u8 fragment84_ROM_START[];
 extern u8 D_82C00000[];
@@ -831,23 +831,23 @@ void func_83101EB0(void) {
     BgStage_DrawFrame();
     func_818017A8();
     WidgetDefinitions_Draw(&D_831039B0.header);
-    func_80008648();
+    BgStage_AdvanceFrame();
     StageLoader_WaitForRetrace();
     func_8004C398();
     main_pool_pop_state(0x46425352);
     Fragment_LoadAndCall((((u32)&D_82C00000 & 0x0FF00000) >> 20) - 0x10, fragment83_ROM_START, fragment84_ROM_START, 0x200, (uintptr_t)&D_831039B0.rules);
     func_83101D74(&D_831039B0);
-    func_80008624();
+    StageLoader_EmitSegments();
     D_831039B0.unk_64 = 0;
 }
 
-extern void func_80064D28(void);
+extern void Game_ReadInputs(void);
 s32 func_83101F5C(s32 arg0) {
     s32 var_s1;
     s32 var_v1;
 
     var_s1 = 0;
-    func_80064D28();
+    Game_ReadInputs();
     if ((D_831039B0.header.unk_1C == D_831039B0.header.unk_1D) && (D_831039B0.header.unk_1E == D_831039B0.header.unk_1D)) {
         var_s1 = D_831039B0.unk_2F0;
     }
@@ -868,14 +868,14 @@ s32 func_83101F5C(s32 arg0) {
 
 extern void BgStage_DrawFrame(void);
 extern void func_8004C594(s32, s32);
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 void func_83101FFC(s32 arg0) {
     BgStage_DrawFrame();
     func_818017A8();
     func_8004C594(1, D_831039B0.config.unk_04 + D_831039B0.config.unk_07 - 1);
     func_8004C594(2, D_831039B0.availableCount);
     WidgetDefinitions_Draw(&D_831039B0.header);
-    func_80008648();
+    BgStage_AdvanceFrame();
     if (D_831039B0.unk_64 > 0) {
         func_83101EB0();
     }
@@ -894,15 +894,15 @@ void func_83102080(s32 arg0, s32 arg1) {
 }
 
 extern void Asset_LoadToSegment(s32, u8 *, u8 *, s32);
-extern void func_80055948(s32);
+extern void Save_EnsureBankLoaded(s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 // PORT: StageContext_Allocate is declared in port_types.h
-extern void func_80047588(s32, s32);
-// PORT: func_80008514 is declared in port_types.h
-extern void func_800086A4(s32);
+extern void Font_Init(s32, s32);
+// PORT: StageContext_Activate is declared in port_types.h
+extern void StageLoader_RunFrames(s32);
 extern void StageFade_StartFromOpaque(s32);
 extern void Audio_RequestIfChanged(s32);
 extern u8 D_1000000;
@@ -913,29 +913,29 @@ void func_831020D0(s32 arg0, uintptr_t arg1) { // PORT: arg1 is the setup record
     u8 *sp20;
 
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, D_447D00, 0);
-    func_80055948(3);
+    Save_EnsureBankLoaded(3);
     sp20 = MainPool_AllocState(main_pool_get_available(), 0);
     D_83103CA4 = func_81600E28(sp20, 1, 0xA);
     MainPool_FinalizeAllocation(sp20);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     sp24 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_80047588(0x1C, 0);
+    Font_Init(0x1C, 0);
     Fragment6_InitializeSelectionState(&D_831039B0, D_83103CA4, (FreeBattleSetup *)arg1);
     func_83101D74(&D_831039B0);
-    func_80008514(sp24);
-    func_800086A4(2);
+    StageContext_Activate(sp24);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(5);
     func_81801794();
     Audio_RequestIfChanged(0x40);
 }
 
 extern void Gfx_FreeDisplayListBuffers();
-extern void func_80008574();
+extern void StageContext_Deactivate();
 extern void func_80047610();
 extern void func_8004C398();
 
 void func_831021E8(s32 arg0, s32 arg1) {
-    func_80008574();
+    StageContext_Deactivate();
     func_8004C398();
     func_80047610();
     Gfx_FreeDisplayListBuffers();

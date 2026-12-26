@@ -73,30 +73,30 @@ typedef struct { u32 raw0; u32 romStart; u32 total_size; u32 num_files; BinFile 
 /* Function prototypes */
 void BinArchive_SwapHeaderAndTable(S1_BinArchive *a); // PORT: swaps a big-endian archive header and file table
 u16 Jpeg_ReadBigEndianU16(const u8 *arg0);
-void func_80003838(S1_JpegMarkerState4420 *arg0, u8 *arg1);
-void func_800039C8(S1_UnkStruct80001380 *arg0, void *arg1);
-void func_80003A78(u8 *arg0, u8 *arg1, u8 *arg2);
+void Jpeg_ParseStreamMarkers(S1_JpegMarkerState4420 *arg0, u8 *arg1);
+void Jpeg_InitializeDspTask(S1_UnkStruct80001380 *arg0, void *arg1);
+void Jpeg_BuildDspInput(u8 *arg0, u8 *arg1, u8 *arg2);
 void Dma_InitializeCompletionQueue(void);
 void Dma_ReadChunks(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
-// PORT: func_80003E84 is declared in port_types.h
-s32 func_80003F54(s32 arg0);
+// PORT: Flash_TransferPages is declared in port_types.h
+s32 Flash_EraseSector(s32 arg0);
 void Dma_CopyChunks(u8 *arg0, u8 *arg1, u8 *arg2);
 s32 func_800040C4(u8 *arg0);
-u8 *func_800040D0(void *pool, void *src, PresJpegHeader *file, s32 side); // PORT: host types, as in 4420.c
-u8 *func_800041E4(void *arg0, u8 *arg1, u8 *arg2, s32 arg3); // PORT: host types, as in 4420.c
-u8 *func_80004254(void *arg0, u8 *arg1, u8 *arg2, s32 arg3, s32 arg4, s32 arg5); // PORT: host types, as in 4420.c
-u8 *func_80004458(void *arg0, u8 *arg1, u8 *arg2); // PORT: host types, as in 4420.c
+u8 *Jpeg_LoadDecodedImage(void *pool, void *src, PresJpegHeader *file, s32 side); // PORT: host types, as in 4420.c
+u8 *Yay0_LoadDecompressedAsset(void *arg0, u8 *arg1, u8 *arg2, s32 arg3); // PORT: host types, as in 4420.c
+u8 *Asset_CopyUncompressed(void *arg0, u8 *arg1, u8 *arg2, s32 arg3, s32 arg4, s32 arg5); // PORT: host types, as in 4420.c
+u8 *Asset_LoadCompressedToPool(void *arg0, u8 *arg1, u8 *arg2); // PORT: host types, as in 4420.c
 u8 * Asset_LoadToSegment(s32 id, u8 *rom_start, u8 *rom_end, s32 arg3);
-void func_800046C0(void *base_addr, intptr_t addr); // PORT: host types, as in 4420.c
-void func_80004718(s32 arg0, u8 *arg1);
-// PORT: func_800049B8 is declared in port_types.h
+void Fragment_FreeCallback(void *base_addr, intptr_t addr); // PORT: host types, as in 4420.c
+void Fragment_Register(s32 arg0, u8 *arg1);
+// PORT: BinArchive_Free is declared in port_types.h
 // PORT: func_80004B78 is declared in port_types.h
 // PORT: BinArchive_GetCachedFile is declared in port_types.h
 
 
-void func_80003F74(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3);
-u8 * func_800042C0(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3);
-void func_800045E0(void *base_addr, intptr_t addr); // PORT: the pool block's arg (was u32)
-// PORT: func_80004B4C is declared in port_types.h
+void Dma_ReadRomChunks(u8 *arg0, u8 *arg1, u8 *arg2, s32 arg3);
+u8 * Asset_LoadCompressed(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3);
+void Memmap_ClearSegmentOnBlockFree(void *base_addr, intptr_t addr); // PORT: the pool block's arg (was u32)
+// PORT: BinArchive_GetFile is declared in port_types.h
 
 #endif // _4420_H_

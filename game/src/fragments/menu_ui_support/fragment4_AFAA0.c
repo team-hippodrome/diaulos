@@ -231,9 +231,9 @@ void func_81801F1C(u8 *arg0, u8 *arg1, u8 *arg2) {
     *(s16 *)(arg0 + 6) = *(s16 *)(arg2 + 6) + *(s16 *)(arg1 + 6);
 }
 
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 void func_81801F60(u8 *arg0) {
-    func_8004C8C0(*(s16 *)arg0);
+    ResourceManager_LoadTextureFile(*(s16 *)arg0);
 }
 
 extern void func_8004C4B0(s32);
@@ -241,22 +241,22 @@ void func_81801F80(u8 *arg0) {
     func_8004C4B0(*(s16 *)arg0);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 u8 *WidgetTexture_GetDescriptor(void *arg0) {
     u8 *value;
 
     if (((s16 *)arg0)[0] >= 0 && ((s16 *)arg0)[1] >= 0) {
-        value = (u8 *)func_8004C990(((s16 *)arg0)[0], ((s16 *)arg0)[1]);
+        value = (u8 *)ResourceManager_GetTexture(((s16 *)arg0)[0], ((s16 *)arg0)[1]);
     } else {
         value = NULL;
     }
     return value;
 }
 
-extern s32 func_8004CA10(u16 *);
-extern s32 func_8004CA24(u16 *);
-// PORT: func_8004D19C is declared in port_types.h
+extern s32 Texture_GetWidth(u16 *);
+extern s32 Texture_GetHeight(u16 *);
+// PORT: Texture_Draw is declared in port_types.h
 void WidgetTexture_TileViewport(void *arg0, u8 red, u8 green, u8 blue) {
     u8 *texture;
     s32 x;
@@ -270,10 +270,10 @@ void WidgetTexture_TileViewport(void *arg0, u8 red, u8 green, u8 blue) {
     while (x < D_81805930->w) {
         y = D_81805930->y;
         while (y < D_81805930->h) {
-            func_8004D19C(x, y, texture, 0, 0);
-            y += func_8004CA24((u16 *)texture);
+            Texture_Draw(x, y, texture, 0, 0);
+            y += Texture_GetHeight((u16 *)texture);
         }
-        x += func_8004CA10((u16 *)texture);
+        x += Texture_GetWidth((u16 *)texture);
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
@@ -282,19 +282,19 @@ u8 *WidgetText_GetString(void *arg0) {
     u8 *value;
 
     if (((s16 *)arg0)[0] >= 0 && ((s16 *)arg0)[1] >= 0) {
-        value = func_8004C874(((s16 *)arg0)[0], ((s16 *)arg0)[1]);
+        value = Text_GetString(((s16 *)arg0)[0], ((s16 *)arg0)[1]);
     } else {
         value = D_81805D40;
     }
     return value;
 }
 
-extern void *func_8004C8A0(void *, s32, s32, s32);
+extern void *Text_FormatString(void *, s32, s32, s32);
 u8 *WidgetText_GetBufferedString(void *arg0) {
     u8 *value;
 
     if (((s16 *)arg0)[0] >= 0 && ((s16 *)arg0)[1] >= 0) {
-        value = func_8004C8A0(D_81805FF0, 255, ((s16 *)arg0)[0], ((s16 *)arg0)[1]);
+        value = Text_FormatString(D_81805FF0, 255, ((s16 *)arg0)[0], ((s16 *)arg0)[1]);
     } else {
         value = D_81805D44;
     }
@@ -345,17 +345,17 @@ void WidgetTexture_SetWeightedColors(void *arg0, f32 weight) {
     gDPSetEnvColor(D_800D0510++, style[0], style[1], style[2], (f32)style[3] * weight);
 }
 
-extern void func_80049828(s32, s32, s32, s32, s32);
+extern void Font_SetPrimColorMode(s32, s32, s32, s32, s32);
 void func_81802690(u8 *arg0, f32 arg1) {
     func_81802208(arg0, arg1);
     func_81802308(arg0);
-    func_80049770(0, arg0[0], arg0[1], arg0[2], (s32)((f32)arg0[3] * arg1));
-    func_80049828(0, arg0[4], arg0[5], arg0[6], (s32)((f32)arg0[7] * arg1));
+    Font_SetEnvColorMode(0, arg0[0], arg0[1], arg0[2], (s32)((f32)arg0[3] * arg1));
+    Font_SetPrimColorMode(0, arg0[4], arg0[5], arg0[6], (s32)((f32)arg0[7] * arg1));
 }
 
 /* mkdraft:func_81802754 begin */
-extern void func_80049770(s32, s32, s32, s32, s32);
-extern void func_80049828(s32, s32, s32, s32, s32);
+extern void Font_SetEnvColorMode(s32, s32, s32, s32, s32);
+extern void Font_SetPrimColorMode(s32, s32, s32, s32, s32);
 
 // Blend eight bytes of arg0 and arg1 using the weight from func_818014A8, then
 // pass the result in two runs of four to the color writers, alpha scaled by arg2.
@@ -384,8 +384,8 @@ void func_81802754(void *arg0, void *arg1, f32 arg2) {
         dst[2] = (u8)((f32)src0[2] * scale + (f32)src1[2] * weight);
         dst[3] = (u8)((f32)src0[3] * scale + (f32)src1[3] * weight);
     }
-    func_80049770(0, dest[0], dest[1], dest[2], (s32)((f32)dest[3] * arg2));
-    func_80049828(0, dest[4], dest[5], dest[6], (s32)((f32)dest[7] * arg2));
+    Font_SetEnvColorMode(0, dest[0], dest[1], dest[2], (s32)((f32)dest[3] * arg2));
+    Font_SetPrimColorMode(0, dest[4], dest[5], dest[6], (s32)((f32)dest[7] * arg2));
 }
 /* mkdraft:func_81802754 end */
 
@@ -405,8 +405,8 @@ s32 func_81802BF0(s32 arg0) {
     return count;
 }
 
-extern u8 *func_8004CA60(u8 *);
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern u8 *Texture_GetData(u8 *);
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern s32 func_81802BF0(s32);
 s32 func_81802C14(u8 *arg0) {
     s32 result;
@@ -416,14 +416,14 @@ s32 func_81802C14(u8 *arg0) {
     result = 0;
     if (arg0 != NULL) {
         result = 1;
-        value = func_8004CA60(arg0);
+        value = Texture_GetData(arg0);
         first = func_81802BF0((s32)*(u16 *)(arg0 + 0));
-        func_800459AC(value, *(u8 *)(arg0 + 4), *(u8 *)(arg0 + 5), *(u16 *)(arg0 + 0), (s32)*(u16 *)(arg0 + 2), 1, 0, 0, 0, first, func_81802BF0((s32)*(u16 *)(arg0 + 2)), 0, 0);
+        Gfx_LoadTextureBlock(value, *(u8 *)(arg0 + 4), *(u8 *)(arg0 + 5), *(u16 *)(arg0 + 0), (s32)*(u16 *)(arg0 + 2), 1, 0, 0, 0, first, func_81802BF0((s32)*(u16 *)(arg0 + 2)), 0, 0);
     }
     return result;
 }
 
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 // PORT: D_80094D90 is declared in a header
 // PORT: D_80094DB8 is declared in a header
 u8 *func_81802CA8(void *arg0, s32 arg1) { // PORT: arg0 is a WidgetTextureRef
@@ -435,7 +435,7 @@ u8 *func_81802CA8(void *arg0, s32 arg1) { // PORT: arg0 is a WidgetTextureRef
         if (arg1 != 0) {
             func_81802C14(value);
         } else {
-            func_8004D1FC(value);
+            Texture_LoadBlock(value);
         }
     } else if (ref->style[3] >= 0xFF) {
         gSPDisplayList(D_800D0510++, D_80094D90);
@@ -449,19 +449,19 @@ u8 *func_81802CA8(void *arg0, s32 arg1) { // PORT: arg0 is a WidgetTextureRef
 }
 
 void func_81802D98(void *arg0) {
-    func_8004C8C0(((WidgetFrameNineSlicePrefix *)arg0)->center.archive); // PORT: typed
-    func_8004C8C0(((WidgetFrameNineSlicePrefix *)arg0)->border.archive);
+    ResourceManager_LoadTextureFile(((WidgetFrameNineSlicePrefix *)arg0)->center.archive); // PORT: typed
+    ResourceManager_LoadTextureFile(((WidgetFrameNineSlicePrefix *)arg0)->border.archive);
 }
 
 void func_81802DC8(u8 *arg0) {
-    func_8004C8C0(*(s16 *)arg0);
+    ResourceManager_LoadTextureFile(*(s16 *)arg0);
 }
 
-extern s32 func_8004C8C0(u16 arg0); // PORT: as defined in src/4CC20.c
+extern s32 ResourceManager_LoadTextureFile(u16 arg0); // PORT: as defined in src/4CC20.c
 void func_81802DE8(u8 *arg0) { // PORT: walks WidgetTextureRecord (0x20 on the N64)
     WidgetTextureRecord *record = (WidgetTextureRecord *)arg0;
     while (record->archive >= 0) {
-        func_8004C8C0(record->archive);
+        ResourceManager_LoadTextureFile(record->archive);
         record++;
     }
 }
@@ -541,8 +541,8 @@ void WidgetFrame_DrawNineSlice(WidgetFrameNineSlicePrefix *record, s32 x, s32 y,
 
 void func_8180351C(void *arg0) {
     WidgetTextSettings *settings = arg0; // PORT: typed
-    func_8004989C((s32)settings->unk_06);
-    func_800496A4((s32)settings->unk_04, settings->unk_05 + 2);
+    Font_SetLineHeight((s32)settings->unk_06);
+    Font_SetActive((s32)settings->unk_04, settings->unk_05 + 2);
 }
 
 extern void func_81802754(void *, void *, f32);
@@ -557,7 +557,7 @@ void WidgetText_DrawRecord(void *arg0, void *arg1, f32 weight, s32 variant) {
     }
     func_8180351C(&record->text_settings);
     text = WidgetText_GetBufferedString(record);
-    func_800495F8(((s16 *)arg1)[0] + record->x, ((s16 *)arg1)[1] + record->y,
+    Font_PrintfAligned(((s16 *)arg1)[0] + record->x, ((s16 *)arg1)[1] + record->y,
                  record->text_settings.unk_00, (const char *)text);
 }
 
@@ -570,19 +570,19 @@ void WidgetText_DrawRecordList(u8 *record, void *origin, f32 weight, s32 variant
 }
 
 void WidgetText_DrawRecordWithSetup(void *record, void *origin, f32 weight, s32 variant) {
-    func_800498C4();
+    Font_ResetDrawState();
     WidgetText_DrawRecord(record, origin, weight, variant);
-    func_800499EC();
+    Font_EndDraw();
 }
 
 void WidgetText_DrawRecordListWithSetup(u8 *record, void *origin, f32 weight, s32 variant) {
     Fragment4TextRecordView *text = (Fragment4TextRecordView *)record; // PORT: typed records
-    func_800498C4();
+    Font_ResetDrawState();
     while (text->archive >= 0) {
         WidgetText_DrawRecordWithSetup(text, origin, weight, variant);
         text++;
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
 void func_818037A0(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
@@ -594,9 +594,9 @@ void func_818037A0(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) {
     if (*(s16 *)(arg1 + 6) < 0) *(s16 *)(arg1 + 6) = (s16)arg3;
 }
 
-extern s32 func_8004D1FC(u8 *);
+extern s32 Texture_LoadBlock(u8 *);
 void func_81803868(u8 *arg0, void *arg1, void *arg2) {
-    func_8004D1FC(arg0);
+    Texture_LoadBlock(arg0);
     func_81800020((f32)*(s16 *)((u8 *)arg1 + 0), (f32)*(s16 *)((u8 *)arg1 + 2), (f32)*(s16 *)((u8 *)arg1 + 4), (f32)*(s16 *)((u8 *)arg1 + 6), (s32)*(s16 *)((u8 *)arg2 + 0), (s32)*(s16 *)((u8 *)arg2 + 2), (f32)(*(s16 *)((u8 *)arg2 + 4) / *(s16 *)((u8 *)arg1 + 4)), (f32)(*(s16 *)((u8 *)arg2 + 6) / *(s16 *)((u8 *)arg1 + 6)));
 }
 void func_81803868_padding(void) {}
@@ -614,14 +614,14 @@ void WidgetTexture_DrawRecord(u8 *record, u8 *origin, f32 weight, s32 variant) {
     destination = ((WidgetTextureRecord *)record)->dest; // PORT: typed
     source_rect = ((WidgetTextureRecord *)record)->source;
     func_81801854((u8 *)&destination, (u8 *)&destination, origin);
-    width = func_8004CA10((u16 *)texture);
-    height = func_8004CA24((u16 *)texture);
+    width = Texture_GetWidth((u16 *)texture);
+    height = Texture_GetHeight((u16 *)texture);
     func_818037A0((u8 *)&destination, (u8 *)&source_rect, width, height);
     WidgetTexture_ApplyStyle(((WidgetTextureRecord *)record)->styles[variant], weight);
     if (size <= 4096U) {
         func_81803868(texture, &destination, &source_rect);
     } else {
-        func_8004D19C(destination.x, destination.y, texture, 0, 1);
+        Texture_Draw(destination.x, destination.y, texture, 0, 1);
     }
 }
 
@@ -869,7 +869,7 @@ s32 func_81804088(void *arg0, void *arg1) {
         case 1:
             if (script->callback != NULL) {
                 if (mask & (1 << ((*value + 0x1F) & 0x1F))) {
-                    func_800226C0(5);
+                    Audio_PlayCue(5);
                 } else {
                     script->callback(arg1, *value);
                 }
@@ -894,7 +894,7 @@ s32 func_81804088(void *arg0, void *arg1) {
         if (selection >= 0) {
             result = func_81803D80(arg0, current_value, selection, mask);
             if (result != *value) {
-                func_800226C0(1);
+                Audio_PlayCue(1);
                 *value = result;
             }
         }
@@ -946,8 +946,8 @@ void func_818042E4(void *arg0, u8 *arg1, void *arg2, f32 arg3, s32 arg4) {
     if (selected != NULL && selected->textures != NULL) {
         func_81803A74((u8 *)selected->textures, arg1, arg3, 1);
     }
-    func_800498C4();
-    func_8004972C(0xFF, 0xFF, 0xFF, (s32)(255.0f * arg3));
+    Font_ResetDrawState();
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, (s32)(255.0f * arg3));
     for (i = 1; i <= script->count; i++) {
         WidgetSelectionNode *node = &script->nodes[i - 1];
         if (node != selected && node->texts != NULL) {
@@ -957,14 +957,14 @@ void func_818042E4(void *arg0, u8 *arg1, void *arg2, f32 arg3, s32 arg4) {
     if (selected != NULL && selected->texts != NULL) {
         WidgetText_DrawRecordList((u8 *)selected->texts, arg1, arg3, 1);
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 /* mkdraft:func_818042E4 end */
 
 extern void Ui_DrawAnimatedTextureMarker(s16, s16);
-extern void func_8004AF18(s32, s32);
-extern void func_8004B314(s32 arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4AC10.c
-extern void func_8004B2CC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u8 arg5, u8 arg6, s32 arg7); // PORT: as defined in src/4AC10.c
+extern void Ui_DrawTextureMarker(s32, s32);
+extern void Ui_DrawGoldCorners(s32 arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4AC10.c
+extern void Ui_DrawSelectionCorners(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u8 arg5, u8 arg6, s32 arg7); // PORT: as defined in src/4AC10.c
 void WidgetSelection_DrawMarker(void *arg0, void *origin, s32 selected, f32 weight, s32 active) {
     WidgetSelectionScript *script = arg0; // PORT: typed
     Rect818017A8 rect;
@@ -978,13 +978,13 @@ void WidgetSelection_DrawMarker(void *arg0, void *origin, s32 selected, f32 weig
             if (active) {
                 Ui_DrawAnimatedTextureMarker(rect.x, rect.y);
             } else {
-                func_8004AF18(rect.x, rect.y);
+                Ui_DrawTextureMarker(rect.x, rect.y);
             }
         } else {
             if (active) {
-                func_8004B314(rect.x, rect.y, rect.w, rect.h);
+                Ui_DrawGoldCorners(rect.x, rect.y, rect.w, rect.h);
             } else {
-                func_8004B2CC(rect.x, rect.y, rect.w, rect.h, 150, 150, 90, 0);
+                Ui_DrawSelectionCorners(rect.x, rect.y, rect.w, rect.h, 150, 150, 90, 0);
             }
         }
     }

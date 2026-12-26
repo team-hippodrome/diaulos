@@ -1,6 +1,6 @@
 #include "global.h"
 #include "208A0.h"
-#include "20C50.h"
+#include "libgsm/decode.h"
 #include "audio_stream.h"
 
 
@@ -29,7 +29,7 @@ void AudioStream_OpenChannel(S1_unk_D_800FCED8* arg0, s32 arg1, S1_unk_D_800FCED
     arg0->decodeBudget = 2;
 }
 
-void func_8001FD50(S1_unk_D_800FCED8* channel) {
+void AudioStream_RefillAndDecode(S1_unk_D_800FCED8* channel) {
     s32 request_bytes;
     s32 budget;
     u32 buffered;
@@ -72,7 +72,7 @@ void func_8001FD50(S1_unk_D_800FCED8* channel) {
     buffered = channel->samplesDecoded - channel->samplesConsumed;
     while (buffered < 2400 && (channel->state == 1 || channel->chunksRemaining > 0) &&
            channel->dmaBytesRequested - channel->dmaBytesConsumed >= 37 && budget > 0) {
-        func_800205C0(channel, channel->pcmBuffer.unk_0000 + (((channel->samplesDecoded % 2560) >> 2) * 8));
+        Gsm_Decode_Stream(channel, channel->pcmBuffer.unk_0000 + (((channel->samplesDecoded % 2560) >> 2) * 8));
         channel->dmaBytesConsumed = (channel->lastChunkOffset >> 3) & ~3;
         channel->samplesDecoded += 160;
         channel->chunksRemaining--;
@@ -85,7 +85,7 @@ void func_8001FD50(S1_unk_D_800FCED8* channel) {
 }
 
 // AudioStream_ConsumeSamples: takes up to count decoded samples, returns how many
-u32 func_8001FFB0(AudioStream *stream, u32 count) {
+u32 AudioStream_ConsumeSamples(AudioStream *stream, u32 count) {
     u32 available;
     u32 taken;
     if (stream->state == 3) {
@@ -102,9 +102,9 @@ u32 func_8001FFB0(AudioStream *stream, u32 count) {
 }
 
 // AudioStream_MarkLoaded
-void func_80020018(AudioStream *stream) { if (stream->state == 2) { stream->state = 3; } }
+void AudioStream_MarkLoaded(AudioStream *stream) { if (stream->state == 2) { stream->state = 3; } }
 
 // AudioStream_Abort
-void func_80020038(AudioStream *stream) {
+void AudioStream_Abort(AudioStream *stream) {
     stream->state = 4;
 }

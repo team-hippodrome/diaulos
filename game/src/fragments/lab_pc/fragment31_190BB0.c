@@ -4,7 +4,7 @@
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: Util_Free is declared in port_types.h
 // PORT: Util_Malloc is declared in port_types.h
-void func_80047634(u16);
+void Font_SetFlags(u16);
 void func_80047650(u16);
 s32 func_8004C594(s32, s32);
 void *func_8820137C(void *arg0); // PORT: as defined in src/fragments/lab_pc/fragment31_174460.c
@@ -25,7 +25,7 @@ extern void Gfx_SetScissorRect(Gfx **,s16,s16,s16,s16);
 extern void _bzero(void *, s32);
 extern void func_80006F70(Gfx **,s16,s16,s16,s16);
 extern void *func_88A00938(void *);
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw); // PORT: as defined in src/47580.c
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw); // PORT: as defined in src/47580.c
 extern void func_882027F0(void *,s16,s16,s16,s32,s32,s32);
 extern u8 func_88203FB4(void);
 
@@ -44,14 +44,14 @@ void func_8821D930(u8 *arg0) {
 
     gSPDisplayList(D_800D0510++, D_80094DE0);
     func_880008B0(data->ruleX, data->ruleY, data->ruleWidth);
-    func_800498C4();
-    func_8004989C(0x14);
-    func_800496A4(data->font, data->spacingX);
-    func_800495F8(data->x, data->y, data->align, (const char *)data->heading[0]);
-    func_800496A4(entry->font, entry->spacing_x);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_ResetDrawState();
+    Font_SetLineHeight(0x14);
+    Font_SetActive(data->font, data->spacingX);
+    Font_PrintfAligned(data->x, data->y, data->align, (const char *)data->heading[0]);
+    Font_SetActive(entry->font, entry->spacing_x);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     func_88002820(entry->x, entry->y, (s8)entry->align, entry->strings, entry->count, entry->spacing_y, &entry->mask);
-    func_800499EC();
+    Font_EndDraw();
     func_880009A8(entry->active == 1, entry->x, 26 * entry->selected + entry->y, entry->width, 0x14, 6, 6);
 }
 
@@ -78,14 +78,14 @@ void func_8821DAC0(void *pool, StorageListView *arg1, StorageListView *arg2) { /
     StorageListView *p;
     s32 i;
 
-    count = GbSave_GetRecordCapacity(0x22) + func_80053230(0x12) * 2 + 0x72;
+    count = GbSave_GetRecordCapacity(0x22) + Save_GetRecordCapacity(0x12) * 2 + 0x72;
     arg1->entries = mem_pool_alloc(pool, count * sizeof(u8 *)); // PORT: host pointer slots (were 4 bytes)
     arg2->entries = mem_pool_alloc(pool, count * sizeof(u8 *));
     p = arg1;
     for (i = 0; i < 2; i++) {
         // PORT: the scroll record at N64 +8 (was p + 2 on a u8 **, +16 on the host)
         func_88001C6C(&p->scroll, 1, 7, 0xD2, 23, 12,
-                      (s32)(540.0f / func_80001FF0() + ((540.0f / func_80001FF0() > 0.0f) ? 0.5f : -0.5f)),
+                      (s32)(540.0f / Display_GetRefreshRate() + ((540.0f / Display_GetRefreshRate() > 0.0f) ? 0.5f : -0.5f)),
                       32, 32, 0xF0C, 70);
         p = arg2;
     }
@@ -98,7 +98,7 @@ void func_8821DC48(void *pool, u8 *arg1, u8 *arg2, u8 *arg3) {
     u8 *entries[3];
     s32 i;
 
-    count = GbSave_GetRecordCapacity(0x22) + func_80053230(0x12) * 2 + 0x72;
+    count = GbSave_GetRecordCapacity(0x22) + Save_GetRecordCapacity(0x12) * 2 + 0x72;
     entries[0] = arg1;
     entries[1] = arg2;
     entries[2] = arg3;
@@ -109,7 +109,7 @@ void func_8821DC48(void *pool, u8 *arg1, u8 *arg2, u8 *arg3) {
             *(void **)entries[i] = mem_pool_alloc(pool, D_882345F0 * sizeof(u8 *));
         }
         func_88001C6C(entries[i] + 8, 1, 7, 0xC7, 23, 12,
-                      (s32)(540.0f / func_80001FF0() + ((540.0f / func_80001FF0() > 0.0f) ? 0.5f : -0.5f)),
+                      (s32)(540.0f / Display_GetRefreshRate() + ((540.0f / Display_GetRefreshRate() > 0.0f) ? 0.5f : -0.5f)),
                       32, 32, 0xF0C, 70);
     }
 }
@@ -151,7 +151,7 @@ void func_8821DE04(void) {
 }
 
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 
 // Menu update for the LabPC screen holding the record at D_882345F4. Each test asks
@@ -178,7 +178,7 @@ void func_8821DE58(void) {
     }
     if ((*(u8 *)((u8 *)D_882345F4 + 9) == 0x70) && (func_88202158(D_88234620, 0xFC00) != 0)) {
         LabPC_OpenMessageDialog(
-            func_8004C874(0x25, 0x63), (s16)(USE_ITEM->x + 0xAB),
+            Text_GetString(0x25, 0x63), (s16)(USE_ITEM->x + 0xAB),
             (s16)(USE_ITEM->y + 0xA3), 4, 0xFF, 0xAA, 0x8C, 2, 2,
             &USE_ITEM->window->window.updateEnabled,
             &USE_ITEM->window->window.drawEnabled, (s32 *)D_88000E4C, func_8821DE04);
@@ -187,7 +187,7 @@ void func_8821DE58(void) {
     if (((*(u8 *)((u8 *)D_882345F4 + 0x26) & 2) != 0) && (func_88202158(D_88234620, 0x1000) != 0)) {
         func_8004C54C(0x1A, ((u8 *)D_882345F4 + 0x3C));
         LabPC_OpenMessageDialog(
-            func_8004C8A0(buffer, 0x80, 0x25, 0x65), (s16)(USE_ITEM->x + 0xAB),
+            Text_FormatString(buffer, 0x80, 0x25, 0x65), (s16)(USE_ITEM->x + 0xAB),
             (s16)(USE_ITEM->y + 0xA3), 4, 0xFF, 0xAA, 0x8C, 2, 2,
             &USE_ITEM->window->window.updateEnabled,
             &USE_ITEM->window->window.drawEnabled, (s32 *)D_88000E4C, func_8821DE04);
@@ -253,17 +253,17 @@ void func_8821E21C(u8 arg0, s32 arg1) {
     func_8004C54C(0x1E, LabPC_FormatColoredMoveName(sp150, arg0));
     switch (arg1) {
     case 0:
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x61), 0x24D, 0x118, 2, 0xFFU, 0xAAU, 0x8CU, 2U, 2U, &USE_WINDOW(USE_ITEM->pane.window)->window.updateEnabled, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
+        LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x61), 0x24D, 0x118, 2, 0xFFU, 0xAAU, 0x8CU, 2U, 2U, &USE_WINDOW(USE_ITEM->pane.window)->window.updateEnabled, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
         return;
     case 1:
         func_8004C54C(0x1D, D_882345F4 + 0x3C);
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x62), 0x17C, 0x11F, 4, 0xDBU, 0xDCU, 0xB4U, 2U, 0U, &D_880068B4,&D_880068B8, (s32 *) func_88903B00, D_88000E4C);
+        LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x62), 0x17C, 0x11F, 4, 0xDBU, 0xDCU, 0xB4U, 2U, 0U, &D_880068B4,&D_880068B8, (s32 *) func_88903B00, D_88000E4C);
         return;
     case 2:
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x64), 0x1F6, 0xA1, 2, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
+        LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x64), 0x1F6, 0xA1, 2, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
         return;
     case 3:
-        LabPC_OpenMessageDialog(func_8004C8A0(sp50, 0x100, 0x25, 0x64), 0x1FC, 0x1AC, 8, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
+        LabPC_OpenMessageDialog(Text_FormatString(sp50, 0x100, 0x25, 0x64), 0x1FC, 0x1AC, 8, 0xFFU, 0xAAU, 0x8CU, 0U, 2U, NULL, &USE_ITEM->window->window.drawEnabled, (s32 *) D_88000E4C, D_88000E4C);
         return;
     }
 }
@@ -352,19 +352,19 @@ void func_8821E5F8(void) {
         func_88004990(*USE_ITEM->choice.window, 0);
         temp_v1 = temp_v0->selected;
         if (temp_v1 == 0) {
-            func_800226C0(0x5F);
+            Audio_PlayCue(0x5F);
             func_8821E1E4();
             temp_v0_2 = USE_ITEM->phase;
             if ((temp_v0_2 == 6) || (temp_v0_2 == 7)) {
                 func_88004990(*USE_ITEM->pane.window, 0);
             }
         } else if (temp_v1 == 1) {
-            func_800226C0(0x48);
+            Audio_PlayCue(0x48);
             USE_ITEM->choice.result = 1;
         }
     } else {
         if (temp_a0 & 0x4000) {
-            func_800226C0(0x48);
+            Audio_PlayCue(0x48);
             func_88004990(*USE_ITEM->choice.window, 0);
             USE_ITEM->choice.result = 1;
             return;
@@ -454,23 +454,23 @@ void func_8821E964(void) {
         USE_WINDOW(record->window)->window.updateEnabled = 0;
         D_889041A0 = record->selected;
         if (USE_ITEM->phase == 3) {
-            func_800226C0(71);
+            Audio_PlayCue(71);
             func_8821E73C(6);
         } else if (USE_ITEM->phase == 4) {
             if (((record->selected + pokemon)[0x18] & 0xC0) >> 6 == 3 ||
                 (record->selected + pokemon)[2] == 166) {
-                func_800226C0(73);
+                Audio_PlayCue(73);
                 func_8821E21C((record->selected + pokemon)[2], 0);
             } else if ((record->selected + pokemon)[2] == 252) {
-                func_800226C0(73);
+                Audio_PlayCue(73);
                 USE_WINDOW(record->window)->window.updateEnabled = 1;
             } else {
-                func_800226C0(71);
+                Audio_PlayCue(71);
                 func_8821E73C(7);
             }
         }
     } else if (D_80087200->buttonsPressed & B_BUTTON) {
-        func_800226C0(72);
+        Audio_PlayCue(72);
         func_88004990(*record->window, 0);
         record->state = 1;
     } else {
@@ -532,12 +532,12 @@ void func_8821EC34(void) {
             func_88214330();
         }
     } else if (state == 2 && USE_ITEM->confirmed != 0) {
-        if (func_80063754(*(u8 *)D_88234620) != 0) {
+        if (Item_IsMail(*(u8 *)D_88234620) != 0) {
             func_88220E08(0);
         } else {
             func_88221034(0x17C, 0x11F,
                           ((u8 *)D_882345F4) + 0x3C,
-                          func_800635E0(*(u8 *)D_88234620));
+                          Item_GetName(*(u8 *)D_88234620));
             func_88202FA0((void *)D_882345F4, D_88234620);
         }
     } else {
@@ -588,7 +588,7 @@ void func_8821EE00(void) {
         pressed = 0;
     }
     if (pressed && (D_80087200->buttonsPressed & B_BUTTON)) {
-        func_800226C0(0x48);
+        Audio_PlayCue(0x48);
         func_8821E1E4();
         return;
     }
@@ -600,14 +600,14 @@ void func_8821EE00(void) {
     if (pressed && (D_80087200->buttonsPressed & A_BUTTON)) {
         if (state->count == 0 ||
             state->states[selected->position] == 1) {
-            func_800226C0(0x49);
+            Audio_PlayCue(0x49);
             return;
         }
         if (state->mode == 4 &&
             state->list->entries[selected->position][9] == 0) {
             func_88214394();
         } else {
-            func_800226C0(0x47);
+            Audio_PlayCue(0x47);
         }
         if (state->phase == 1) {
             func_8821E0BC();
@@ -692,44 +692,44 @@ void func_8821F01C(void) {
     }
     gSPDisplayList(D_800D0510++,D_80094E38);
     func_88002BA0(255,255,255);
-    func_8004D1FC(D_8800ECFC);
-    func_8004D27C(D_8800ED04,32,1);
-    func_8004D27C(D_8800ECC8,256,2);
+    Texture_LoadBlock(D_8800ECFC);
+    Texture_LoadMultiBlock(D_8800ED04,32,1);
+    Texture_LoadMultiBlock(D_8800ECC8,256,2);
     func_88002EC0(USE_ITEM->x+15,USE_ITEM->y+66,309,244,3);
     func_88002EC0(USE_ITEM->x+18,USE_ITEM->y+69,303,17,2);
     func_88002EC0(USE_ITEM->x+18,USE_ITEM->y+246,303,17,2);
     upper=(USE_ITEM->scroll->start==0 && USE_ITEM->scroll->residual==0)?0:1;
     highlight=(USE_ITEM->scroll->count-USE_ITEM->scroll->visible==USE_ITEM->scroll->start)?0:1;
     func_88000C2C(upper,USE_ITEM->x+143,USE_ITEM->y+73,USE_ITEM->x+161,USE_ITEM->y+73,highlight,USE_ITEM->x+161,USE_ITEM->y+250,USE_ITEM->x+181,USE_ITEM->y+250);
-    func_800498C4(); func_8004989C(20); func_880006BC(&D_88005FA0);
+    Font_ResetDrawState(); Font_SetLineHeight(20); func_880006BC(&D_88005FA0);
     if(count>=USE_ITEM->count) count=USE_ITEM->count;
-    func_800496A4(8,1);
+    Font_SetActive(8,1);
     x=USE_ITEM->x+15;
     y=USE_ITEM->y+11;
     switch(USE_ITEM->mode) {
     case 0: case 1:
         switch(USE_ITEM->phase) {case 1: text_id=90;break;case 2:text_id=91;break;case 3:text_id=93;break;case 4:text_id=92;break;case 5:case 6:case 7:text_id=94;break;}
-        title=func_8004C874(37,text_id); break;
-    case 2: title=func_8004C874(37,96);break;
-    case 3: title=func_8004C874(35,26);break;
-    case 4: title=func_8004C874(35,30);break;
-    case 5: title=func_8004C874(35,28);break;
+        title=Text_GetString(37,text_id); break;
+    case 2: title=Text_GetString(37,96);break;
+    case 3: title=Text_GetString(35,26);break;
+    case 4: title=Text_GetString(35,30);break;
+    case 5: title=Text_GetString(35,28);break;
     }
-    func_80048E30(D_8800687C,x,y,title,1);
-    func_800496A4(4,1);
+    Font_DrawString(D_8800687C,x,y,title,1);
+    Font_SetActive(4,1);
     x=USE_ITEM->x+168;
     y=USE_ITEM->y+46;
     switch(USE_ITEM->mode) {
-    case 0: title=func_8004C874(37,89);break;
+    case 0: title=Text_GetString(37,89);break;
     case 1:case 2:
         if(USE_ITEM->mode==1)text_id=88;else text_id=95;
         func_8004C54C(25,D_882345F4+60);
-        title=func_8004C8A0(buffer,256,37,text_id);break;
-    case 3:title=func_8004C874(35,27);break;
-    case 4:title=func_8004C874(35,31);break;
-    case 5:title=func_8004C874(35,29);break;
+        title=Text_FormatString(buffer,256,37,text_id);break;
+    case 3:title=Text_GetString(35,27);break;
+    case 4:title=Text_GetString(35,31);break;
+    case 5:title=Text_GetString(35,29);break;
     }
-    func_80049064(x,y,1,title);
+    Font_DrawAlignedText(x,y,1,title);
     x=USE_ITEM->x+26;
     y=USE_ITEM->y+267;
     switch(USE_ITEM->mode) {
@@ -737,11 +737,11 @@ void func_8821F01C(void) {
         if(USE_ITEM->count)func_882027F0(USE_ITEM->list->entries[USE_ITEM->scroll->position],y,USE_ITEM->y+287,x,USE_ITEM->x+146,USE_ITEM->x+221,USE_ITEM->x+161);
         break;
     case 5:
-        if(USE_ITEM->count) {func_80047634(1);title=func_8820137C(USE_ITEM->list->entries[USE_ITEM->scroll->position]);func_80049064(USE_ITEM->x+171,y,1,title);func_80047650(1);}break;
+        if(USE_ITEM->count) {Font_SetFlags(1);title=func_8820137C(USE_ITEM->list->entries[USE_ITEM->scroll->position]);Font_DrawAlignedText(USE_ITEM->x+171,y,1,title);func_80047650(1);}break;
     case 4:
         func_8004C594(4,func_88203FB4());
-        title=func_8004C8A0(buffer,256,35,35);
-        func_80048E30(D_8800687C,x,y,title,1);break;
+        title=Text_FormatString(buffer,256,35,35);
+        Font_DrawString(D_8800687C,x,y,title,1);break;
     }
     Gfx_SetScissorRect(&D_800D0510,left,top,303,height);
     switch(USE_ITEM->mode) {
@@ -755,34 +755,34 @@ void func_8821F01C(void) {
             case 1:func_880006E0(Color_SetRGB(color,150,150,150));break;
             case 2:func_880006E0(Color_SetRGB(color,255,200,50));break;
             }
-            func_800496A4(4,2);
-            text=func_88A00938(*entry);func_80048E30(D_8800687C,USE_ITEM->text_x,y,text,1);
-            func_800496A4(4,1);
+            Font_SetActive(4,2);
+            text=func_88A00938(*entry);Font_DrawString(D_8800687C,USE_ITEM->text_x,y,text,1);
+            Font_SetActive(4,1);
             if((USE_ITEM->mode!=0 && USE_ITEM->mode!=1) || !func_88202158(*entry,1)) {
-                text=func_8004C874(31,21);func_800495F8(USE_ITEM->text_x2,y,0,"%s%02d",text,(*entry)[1]);
+                text=Text_GetString(31,21);Font_PrintfAligned(USE_ITEM->text_x2,y,0,"%s%02d",text,(*entry)[1]);
             }
             switch(func_88A0083C(*entry)) {
             case 0:if(func_8800005C())text_id=22;else text_id=23;break;
             case 1:text_id=24;break;case 2:text_id=25;break;case 3:text_id=26;break;
             }
-            text=func_8004C874(31,text_id);func_80048E30(D_8800687C,USE_ITEM->text_x3,y,text,1);
+            text=Text_GetString(31,text_id);Font_DrawString(D_8800687C,USE_ITEM->text_x3,y,text,1);
         }break;
     case 4:case 5:
         entry=USE_ITEM->scroll->start+USE_ITEM->list->entries;
         y=USE_ITEM->text_y-USE_ITEM->scroll->residual;
         for(i=0;i<count;i++,y+=23,entry++) {
-            func_800496A4(4,2);func_80048E30(D_8800687C,USE_ITEM->text_x,y,*entry+60,1);
-            func_800496A4(4,1);
+            Font_SetActive(4,2);Font_DrawString(D_8800687C,USE_ITEM->text_x,y,*entry+60,1);
+            Font_SetActive(4,1);
             type=((BoxEntry58 *)*entry)->box->group->index; // PORT: named pointers
             func_880006E0(&D_88233700[type]);
-            if(type==0) {text=func_8004C874(35,type+32);func_80048E30(D_8800687C,USE_ITEM->text_x2,y,text,1);}
-            else {text=func_8004C874(35,type+32);func_800495F8(USE_ITEM->text_x2,y,0,"%s %d",text,((BoxEntry58 *)*entry)->box->index+1);}
+            if(type==0) {text=Text_GetString(35,type+32);Font_DrawString(D_8800687C,USE_ITEM->text_x2,y,text,1);}
+            else {text=Text_GetString(35,type+32);Font_PrintfAligned(USE_ITEM->text_x2,y,0,"%s %d",text,((BoxEntry58 *)*entry)->box->index+1);}
             func_880006E0(&D_88005FA0);
-            text=(void *)func_800635E0((*entry)[9]);func_80048E30(D_8800687C,USE_ITEM->text_x3,y,text,1);
+            text=(void *)Item_GetName((*entry)[9]);Font_DrawString(D_8800687C,USE_ITEM->text_x3,y,text,1);
         }break;
     }
     Gfx_SetScissorRect(&D_800D0510,0,0,640,480);
-    func_800499EC();
+    Font_EndDraw();
     func_880009A8(USE_ITEM->window->window.updateEnabled,left,USE_ITEM->scroll->scroll,303,USE_ITEM->row_height,3,3);
     if(USE_ITEM->delay!=0) {
         USE_ITEM->delay = USE_ITEM->delay - 1;
@@ -856,7 +856,7 @@ void func_88220050(s32 arg0, StorageListView *list) {
                     ok = ret & 0xFFFF;
                     break;
                 case 3:
-                    ret = func_80063754((s32) *entry);
+                    ret = Item_IsMail((s32) *entry);
                     ok = ret & 0xFFFF;
                     break;
                 }
@@ -873,9 +873,9 @@ next:
     } while (pass != 4);
     sp42 = ok;
     if ((func_8800005C() != 0) && ((arg0 == 0) || (arg0 == 1))) {
-        USE_ITEM->sortKey = func_80073600;
+        USE_ITEM->sortKey = Item_GetAlternateRank;
     } else {
-        USE_ITEM->sortKey = func_800735A0;
+        USE_ITEM->sortKey = Item_GetNameRank;
     }
     temp_a1 = USE_ITEM->count;
     if (temp_a1 >= 2) {
@@ -893,7 +893,7 @@ s32 func_88220248(u8 *arg0) {
         ((func_8800005C() == 0 &&
           ((BoxEntry58 *)arg0)->box->group->index == 0) || // PORT: named pointers
          (((BoxEntry58 *)arg0)->box->group->index == 2 &&
-          (func_80063754(arg0[9]) != 0 || func_88203FB4() != 0)))) {
+          (Item_IsMail(arg0[9]) != 0 || func_88203FB4() != 0)))) {
         result = 1;
     }
     return result;
@@ -933,7 +933,7 @@ s32 func_882202E8(u8 species, u8 item) {
     case 106:
         break;
     default:
-        if (func_80063660(species) != 0) {
+        if (Item_GetEffect(species) != 0) {
             result = 1;
         }
         break;
@@ -957,7 +957,7 @@ void func_88220400(s32 mode, StorageListView *list) {
                 ok = func_88220248((u8 *)entry);
                 break;
             case 5:
-                ok = func_80063754(((u8 *)entry)[9]);
+                ok = Item_IsMail(((u8 *)entry)[9]);
                 break;
         }
         if (ok) {
@@ -995,7 +995,7 @@ void func_882204F8(s32 mode, StorageListView *list) {
             if (mode == 1) {
                 ok = func_88202FD4((void *)D_882345F4, *entry) == 0;
             } else {
-                ok = func_80063754(**entry) && func_88220248((u8 *)D_882345F4) == 0;
+                ok = Item_IsMail(**entry) && func_88220248((u8 *)D_882345F4) == 0;
             }
             if (ok) {
                 *flags = 1;

@@ -1,5 +1,5 @@
 // GSC shiny colours (test): Stadium 2 colours a shiny Pokémon by turning the hue of its whole model by the amount in
-// the species table (D_801270B0 +4, func_8004B9E0; Scyther -110°: green to red), so most shinies differ from Gold,
+// the species table (D_801270B0 +4, SpeciesTable_GetShinyColorAdjustment; Scyther -110°: green to red), so most shinies differ from Gold,
 // Silver and Crystal, whose shinies have their own two-colour palette. With this on, a shiny is recoloured from the
 // Game Boy palettes instead: each texel near one of the species' two normal GBC colours is moved the way that colour
 // moves to its shiny counterpart (hue turned, saturation scaled, lightness shifted), texels far from both stay.
@@ -10,7 +10,7 @@
 //
 // The species reaches the texel functions inside the colour adjustment itself (Port_GscShinyAdjustment): hue = the
 // species, saturation step -128 (the game never uses it; its steps are small) and brightness step 'G'. So every path
-// that recolours with func_8004B9E0's value (models, icons, mini-games) takes it without further hooks.
+// that recolours with SpeciesTable_GetShinyColorAdjustment's value (models, icons, mini-games) takes it without further hooks.
 // The species whose shiny has its own textures (Clefairy, Gyarados, ...: table value -1) keep them.
 #include "gsc_shiny.h"
 #include "enhancements.h"

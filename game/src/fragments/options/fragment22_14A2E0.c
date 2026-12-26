@@ -18,8 +18,8 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 void GeoRender_ApplyMaterialState(void);
-// PORT: func_8003F018 is declared in port_types.h
-void func_8003F114(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
+void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
 
 
 
@@ -45,15 +45,15 @@ void func_82700020(void *arg0) {
     // register for the struct.
     s32 i = 0;
 
-    func_8003F018(&D_82703360);
+    ModelRenderer_AttachDisplayObject(&D_82703360);
     (&sPreviewState)[i].unk_04 = 0;
     (&sPreviewState)[i].unk_06 = 0;
     (&sPreviewState)[i].data = arg0;
-    (&sPreviewState)[i].unk_08 = (func_80001FF0() * 30) / 2;
+    (&sPreviewState)[i].unk_08 = (Display_GetRefreshRate() * 30) / 2;
     (&sPreviewState)[i].unk_0A = 0;
     (&sPreviewState)[i].unk_0E = 320;
     (&sPreviewState)[i].unk_10 = 240;
-    func_8003F114((u8 *)&D_82703360, 0, -1, (&sPreviewState)[i].data);
+    Model_InitDisplayObject((u8 *)&D_82703360, 0, -1, (&sPreviewState)[i].data);
 }
 
 /* mkdraft:func_827000B8 begin */
@@ -178,7 +178,7 @@ void func_827000B8(void)
 /* mkdraft:func_827000B8 end */
 
 /* mkdraft:func_8270030C begin */
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 
 /* PORT: Gfx_AllocDisplayList is declared in port_types.h */                  /* extern */
 void Gfx_SetVertexAttributes(Vtx* arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, u8 arg6, u8 arg7, u8 arg8, u8 arg9); // PORT: as defined in src/44E70.c
@@ -230,7 +230,7 @@ void func_8270030C(u8 *arg0) // PORT: the preview image (was s32)
         Gfx_SetVertexAttributes((Vtx *) (var_s1 + 0x10), -0x40, temp_s5, 0, 0, temp_s6, 0xFF, 0xFF, 0xFF, 0xFF);
         Gfx_SetVertexAttributes((Vtx *) (var_s1 + 0x20), 0x40, temp_s5, 0, 0x1000, temp_s6, 0xFF, 0xFF, 0xFF, 0xFF);
         Gfx_SetVertexAttributes((Vtx *) (var_s1 + 0x30), 0x40, temp_s3, 0, 0x1000, 0, 0xFF, 0xFF, 0xFF, 0xFF);
-        func_800459AC(sp6C, 0, 2, 0x80, var_s0, 0, 0, 2, 2, 0, 0, 0, 0);
+        Gfx_LoadTextureBlock(sp6C, 0, 2, 0x80, var_s0, 0, 0, 2, 2, 0, 0, 0, 0);
         gSPVertex(D_800D0510++, var_s1, 4, 0);
         gSP2Triangles(D_800D0510++, 0, 1, 2, 0, 0, 2, 3, 0);
         sp6C += 0x1000;
@@ -255,7 +255,7 @@ void func_827005E4(u16 *arg0, u8 *arg1) {
 extern s32 D_827031B4;
 extern void func_827030D0(s32);
 extern u8 D_827031CC[], D_8270321C[], D_82703340[], D_82703350[];
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 extern s32 func_8004C4B0(s32);
 extern void func_827013F0(void *, void *);
 extern void PokeIcon_InitResourceArchives(void);
@@ -273,10 +273,10 @@ void func_82700604(void) {
     void *pool;
     void *model;
 
-    func_8004C09C(3);
+    ResourceManager_Init(3);
     func_8004C4B0(26);
-    func_8004C8C0(339);
-    func_8004C8C0(121);
+    ResourceManager_LoadTextureFile(339);
+    ResourceManager_LoadTextureFile(121);
     func_827013F0(D_82703340, D_82703350);
     if (D_827031B4 == 1) {
         func_827030D0(D_827031B4);
@@ -284,10 +284,10 @@ void func_82700604(void) {
     PokeIcon_InitResourceArchives();
     D_827031C0 = PokeIcon_AllocLoadContext(1);
     D_827031C4 = ModelPreview_Create(D_827031C0, 128, 128);
-    func_80042D54((u8 *)D_827031C4, 0);
+    ModelPreview_SetClearColor((u8 *)D_827031C4, 0);
     D_827031C4->flags &= ~2;
     D_827031C4->flags &= ~4;
-    func_80042FBC(D_827031C4, 178);
+    ModelPreview_SetSpecies(D_827031C4, 178);
     D_827031C4->scale *= D_827032F0;
     camera = (Fragment22Camera *)((Fragment22GraphNode *)D_827031C4->layout)->camera;
 
@@ -300,8 +300,8 @@ void func_82700604(void) {
     func_82700020(model);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 extern void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 void func_82700788(void) {
     TextureRenderHeader *texture;
@@ -310,12 +310,12 @@ void func_82700788(void) {
     s32 offset;
     s32 y;
 
-    texture = (TextureRenderHeader *)func_8004C990(339, 0);
+    texture = (TextureRenderHeader *)ResourceManager_GetTexture(339, 0);
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetRenderMode(D_800D0510++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
     gDPSetEnvColor(D_800D0510++, 255, 255, 230, 255);
     for (slice = 0, row = 0; slice < 2U; slice++, row += 64) {
-        func_800459AC((u8 *)(func_8004CA60((u8 *)texture) + (texture->width * 64 * slice) / 2),
+        Gfx_LoadTextureBlock((u8 *)(Texture_GetData((u8 *)texture) + (texture->width * 64 * slice) / 2),
                       texture->format, texture->size, texture->width,
                       64, 1, 0, 0, 2, 7, 0, 0, 0);
         for (offset = 0, y = row; offset != 512; offset += 128, y += 128) {
@@ -328,14 +328,14 @@ void func_82700788(void) {
 
 extern void BgStage_DrawFrame(void);
 extern void func_82702F70(void);
-extern s32 func_80008648(void); // PORT: as defined in src/8470.c
+extern s32 BgStage_AdvanceFrame(void); // PORT: as defined in src/8470.c
 void func_82700924(void) {
-    D_827031C8 = func_80043678(D_827031C4);
+    D_827031C8 = ModelPreview_Render(D_827031C4);
     BgStage_DrawFrame();
     func_82700788();
     Geo_RenderRootNode(D_82703358);
     func_82702F70();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 s32 func_82700978(void) {
@@ -346,7 +346,7 @@ extern s32 D_827031B0, D_827031B4;
 extern u8 StageContext_GetFadeMode(void); // PORT: as defined in src/8470.c
 extern void func_827030D0(s32);
 extern s32 StageFade_StartFromTransparent(s32 duration); // PORT: as defined in src/8470.c
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern s32 D_827031BC;
 s32 func_82700998(s32 state) {
     s32 next_state;
@@ -374,7 +374,7 @@ s32 func_82700998(s32 state) {
             D_827031B4 = 0;
             next_state = 2;
             StageFade_StartFromTransparent(5);
-            func_800225C4(10);
+            Audio_FadeOutMusic(10);
             break;
         case 100:
             D_827031BC = 1;
@@ -384,7 +384,7 @@ s32 func_82700998(s32 state) {
             D_827031B4 = 0;
             next_state = 2;
             StageFade_StartFromTransparent(5);
-            func_800225C4(10);
+            Audio_FadeOutMusic(10);
             break;
         }
         break;
@@ -397,9 +397,9 @@ s32 func_82700998(s32 state) {
     return next_state;
 }
 
-extern void func_80008624(void);
+extern void StageLoader_EmitSegments(void);
 extern u8 StageContext_GetFadeMode(void); // PORT: as defined in src/8470.c
-extern void func_800086A4(s32);
+extern void StageLoader_RunFrames(s32);
 extern void StageFade_StartFromOpaque(s32);
 extern void func_82702658(void);
 extern void StageLoader_WaitForRetrace(void);
@@ -409,13 +409,13 @@ void func_82700AF4(void) {
 
     var_s0 = 0;
     func_82700604();
-    func_80008624();
+    StageLoader_EmitSegments();
     if (StageContext_GetFadeMode() != 0) {
-        func_800086A4(2);
+        StageLoader_RunFrames(2);
         StageFade_StartFromOpaque(5);
     }
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_82702658();
         func_827000B8();
         func_82700924();
@@ -436,12 +436,12 @@ extern S1_ret_func_80004454 Fragment_Load(s32 arg0, u8* romStart, u8* romEnd); /
 extern void Gfx_FreeDisplayListBuffers(void); // PORT: as defined in src/78D0.c
 extern void Gfx_InitDisplayListBuffers(s32 arg0, s32 arg1); // PORT: as defined in src/78D0.c
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_80008514 is declared in port_types.h
-extern s32 func_80008574();
-extern u8 *func_80047588(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
+// PORT: StageContext_Activate is declared in port_types.h
+extern s32 StageContext_Deactivate();
+extern u8 *Font_Init(s32 flags, s32 side);// PORT: as defined in game/src/47580.c
 extern s32 func_80047610();
 extern s32 func_8004C398();
-extern s32 func_8005487C(u8 *);
+extern s32 Save_GetOptions(u8 *);
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
 
@@ -455,12 +455,12 @@ u32 func_82700B84(s32 arg0, s32 arg1) {
     main_pool_push_state(0x4F50544E);
     Gfx_InitDisplayListBuffers(0x10000, 0);
     temp_s0 = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_80047588(0x1C, 0);
+    Font_Init(0x1C, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, &D_446E30, &D_447D00, 0);
-    func_80055A34();
-    func_8005487C(D_82703340);
+    Save_LoadAllBanks();
+    Save_GetOptions(D_82703340);
     func_827005E4((u16 *) D_82703350, D_82703340);
-    func_80008514(temp_s0);
+    StageContext_Activate(temp_s0);
     D_827031B0 = 0;
     D_827031B4 = 0;
     var_s3 = 1;
@@ -480,9 +480,9 @@ u32 func_82700B84(s32 arg0, s32 arg1) {
         }
         main_pool_pop_state(0x6F70746E);
     } while (D_827031B0 >= 0);
-    func_80008574();
+    StageContext_Deactivate();
     if (D_827031BC != 0) {
-        func_80055028();
+        Save_FlushDirtyBanks();
     }
     func_8004C398();
     func_80047610();
