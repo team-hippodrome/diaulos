@@ -25,15 +25,15 @@ void Gfx_InitDisplayListBuffers(s32, s32);
 s32 ModelAnim_HasCrossedFrame(void*, s16);
 void ModelAnim_SetFrame(u8*, s16);
 s32 ModelAnim_SetSpeed(u8*, s32);
-void func_80006158(void);
-// PORT: func_80008514 is declared in port_types.h
-void func_80008574(void);
-void func_80027EE0(u16);
-u8* func_80047588(s32, s32);
+void Cont_ResetInputModes(void);
+// PORT: StageContext_Activate is declared in port_types.h
+void StageContext_Deactivate(void);
+void Audio_HandleEngineCommand(u16);
+u8* Font_Init(s32, s32);
 void func_80047610(void);
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
-s32 func_8004C8C0(s32);
+s32 ResourceManager_LoadTextureFile(s32);
 void func_864081E8(void);
 void func_87F061D0(void);
 void func_87F0CB24(void);
@@ -139,8 +139,8 @@ extern void *D_87F119DC;
  * selects D_86409990 (35/33, 1.0606060f) over D_86409994 (1.05f);
  * velocity decays, x/z (0x10/0x18) *= D_86409998 (0.8f) and y (0x14) *=
  * D_8640999C (0.95f); s16 0x46 += 0xFF (255); once the walker's counter
- * at 0x1C reaches the rounded 10Hz frame count ((f32)func_80001FF0() /
- * 60.0f * 6.0f; func_80001FF0 returns 50 or 60 from osTvType), hands the
+ * at 0x1C reaches the rounded 10Hz frame count ((f32)Display_GetRefreshRate() /
+ * 60.0f * 6.0f; Display_GetRefreshRate returns 50 or 60 from osTvType), hands the
  * node to func_87F026E8(D_87F119D8, D_87F119DC) - the same dequeue call
  * as func_8630421C in fragment 51. */
 void func_864002CC(void) {
@@ -161,18 +161,18 @@ void func_864002CC(void) {
     ((MinigameModelSlot *)D_87F119DC)->unk_10.y = ((MinigameModelSlot *)D_87F119DC)->unk_10.y * 0.95f;
     ((MinigameModelSlot *)D_87F119DC)->unk_10.z = ((MinigameModelSlot *)D_87F119DC)->unk_10.z * var_fv1;
     ((MinigameModelSlot *)D_87F119DC)->model.unk_01E.z = ((MinigameModelSlot *)D_87F119DC)->model.unk_01E.z + 0xFF;
-    if ((((f32)func_80001FF0() / 60.0f) * 6.0f) >= 0.0f) {
-        var_a0 = (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) + 0.5f);
+    if ((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) >= 0.0f) {
+        var_a0 = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) + 0.5f);
     } else {
-        var_a0 = (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) - 0.5f);
+        var_a0 = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) - 0.5f);
     }
     if (((MinigameModelSlot *)D_87F119DC)->frames >= var_a0) {
         func_87F026E8(D_87F119D8, D_87F119DC);
     }
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-extern void *func_8004CA60(void *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern void *Texture_GetData(void *);
 extern void GeoRender_ApplyMaterialState(void);
 extern Gfx *D_800D0510;
 /* Draws one HUD-style quad: picks a palette entry from D_86409718 and a colour from the
@@ -192,7 +192,7 @@ void func_864004B4(s32 arg0, s32 arg1) {
     }
     obj = (MinigameModelSlot *)D_8009491C->unk_000.unk_14;
     idx = D_86409718[(obj->frames % 16) / 2];
-    alpha = 255.0f; alpha -= (255.0f * (f32)obj->frames) / (f32)((((f32)func_80001FF0() / 60.0f) * 6.0f) >= 0.0f ? (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) + 0.5f) : (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) - 0.5f));
+    alpha = 255.0f; alpha -= (255.0f * (f32)obj->frames) / (f32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) >= 0.0f ? (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) + 0.5f) : (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) - 0.5f));
     if (obj->flags & 0x01000000) {
         r = 0x8C;
         g = 0x8C;
@@ -216,7 +216,7 @@ void func_864004B4(s32 arg0, s32 arg1) {
     }
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, r, g, b, alpha);
-    gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)func_8004C990(0x9F, idx)));
+    gSPSegment(D_800D0510++, 0xF, Texture_GetData((u8 *)ResourceManager_GetTexture(0x9F, idx)));
     gSPDisplayList(D_800D0510++, D_864098C0);
     GeoRender_ApplyMaterialState();
 }
@@ -228,9 +228,9 @@ void func_864007B8(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     }
 }
 
-extern void func_80037E3C(void *, void *, void *);
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+extern void GeoNode_SetCallback(void *, void *, void *);
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 // PORT: D_86416C00 is declared in a header
 void func_86400804(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, s32 arg7) {
@@ -243,15 +243,15 @@ void func_86400804(f32 arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f
 
     object = func_87F025B8((&D_86416C00->pool3), (void *)func_864002CC);
     if (object != NULL) {
-        func_80037E3C(((u8 *)&object->model), (void *)func_864007B8, object);
-        func_8003F1DC(((u8 *)&object->model));
-        func_8003F114(((u8 *)&object->model), 0, -1, D_86416C00->geo7B8);
+        GeoNode_SetCallback(((u8 *)&object->model), (void *)func_864007B8, object);
+        ModelRenderer_ClearDisplayObject(((u8 *)&object->model));
+        Model_InitDisplayObject(((u8 *)&object->model), 0, -1, D_86416C00->geo7B8);
         *(u8 *)&object->model.unk_000.unk_02 |= 0x10;
-        sp2C = func_8003570C();
-        if ((((f32)func_80001FF0() / 60.0f) * 6.0f) >= 0.0f) {
-            var_v1 = (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) + 0.5f);
+        sp2C = Math_NextLcg();
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) >= 0.0f) {
+            var_v1 = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) + 0.5f);
         } else {
-            var_v1 = (s32)((((f32)func_80001FF0() / 60.0f) * 6.0f) - 0.5f);
+            var_v1 = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 6.0f) - 0.5f);
         }
         *(u32 *)&object->frames = sp2C % (u32)((var_v1 >> 2) + 1);
         *(f32 *)&object->model.unk_024.x = arg0;
@@ -289,7 +289,7 @@ extern void *D_87F119DC;
 //   bit30 set: 10 frames, then decrement the s32 at 0x4BC8 of record
 //     (*(u8 *) (node + 0x20) + 4) in the ((u8 *)D_86416C00) + 0x8000 array of 0x5C-byte
 //     records, and hand the node to func_87F026E8(D_87F119D8, D_87F119DC).
-// The frame count is ((f32)func_80001FF0() / 60.0f) * N and func_80001FF0
+// The frame count is ((f32)Display_GetRefreshRate() / 60.0f) * N and Display_GetRefreshRate
 // returns 50 or 60 from osTvType, so N is a 60 Hz frame count scaled to the
 // console's refresh rate; func_864002CC converts the same way.
 
@@ -310,10 +310,10 @@ void func_864009D4(void) {
     ((MinigameModelSlot *)D_87F119DC)->unk_10.z *= 0.95f;
     state = ((MinigameModelSlot *)D_87F119DC)->flags;
     if (state & 0x10000000) {
-        if ((((f32)func_80001FF0() / 60.0f) * 5.0f) >= 0.0f) {
-            threshold = (s32)((((f32)func_80001FF0() / 60.0f) * 5.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 5.0f) >= 0.0f) {
+            threshold = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 5.0f) + 0.5f);
         } else {
-            threshold = (s32)((((f32)func_80001FF0() / 60.0f) * 5.0f) - 0.5f);
+            threshold = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 5.0f) - 0.5f);
         }
         if (((MinigameModelSlot *)D_87F119DC)->frames >= threshold) {
             ((MinigameModelSlot *)D_87F119DC)->flags &= 0xEFFFFFFF;
@@ -321,10 +321,10 @@ void func_864009D4(void) {
             ((MinigameModelSlot *)D_87F119DC)->frames = 0;
         }
     } else if (state & 0x40000000) {
-        if ((((f32)func_80001FF0() / 60.0f) * 10.0f) >= 0.0f) {
-            threshold = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) >= 0.0f) {
+            threshold = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) + 0.5f);
         } else {
-            threshold = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) - 0.5f);
+            threshold = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) - 0.5f);
         }
         if (((MinigameModelSlot *)D_87F119DC)->frames >= threshold) {
             entry = D_86416C00->records[*(u8 *)((u8 *)counter + 4)];
@@ -332,10 +332,10 @@ void func_864009D4(void) {
             func_87F026E8(D_87F119D8, D_87F119DC);
         }
     } else {
-        if ((((f32)func_80001FF0() / 60.0f) * 175.0f) >= 0.0f) {
-            threshold = (s32)((((f32)func_80001FF0() / 60.0f) * 175.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 175.0f) >= 0.0f) {
+            threshold = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 175.0f) + 0.5f);
         } else {
-            threshold = (s32)((((f32)func_80001FF0() / 60.0f) * 175.0f) - 0.5f);
+            threshold = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 175.0f) - 0.5f);
         }
         if (((MinigameModelSlot *)D_87F119DC)->frames >= threshold) {
             ((MinigameModelSlot *)D_87F119DC)->flags &= 0xDFFFFFFF;
@@ -373,7 +373,7 @@ void func_86400DDC(s32 arg0, s32 arg1)
     env_colors = colors + 4;
     if (model->flags & 0x10000000)
     {
-      level = (u8) ((200.0f * ((f32) model->frames)) / ((f32) (((((((f32) func_80001FF0()) / 60.0f) * 5.0f) >= 0.0f) ? (s32) (((((f32) func_80001FF0()) / 60.0f) * 5.0f) + 0.5f) : (s32) (((((f32) func_80001FF0()) / 60.0f) * 5.0f) - 0.5f)))));
+      level = (u8) ((200.0f * ((f32) model->frames)) / ((f32) (((((((f32) Display_GetRefreshRate()) / 60.0f) * 5.0f) >= 0.0f) ? (s32) (((((f32) Display_GetRefreshRate()) / 60.0f) * 5.0f) + 0.5f) : (s32) (((((f32) Display_GetRefreshRate()) / 60.0f) * 5.0f) - 0.5f)))));
       // FAKE: empty loop, nothing reaches the ROM. Deleting it makes the differ
       // score 295 instead of 0 (it only shifts IDO's statement numbering).
       do
@@ -384,7 +384,7 @@ void func_86400DDC(s32 arg0, s32 arg1)
     else
       if (model->flags & 0x40000000)
     {
-      level = (u8) (200.0f - ((200.0f * ((f32) model->frames)) / ((f32) (((((((f32) func_80001FF0()) / 60.0f) * 10.0f) >= 0.0f) ? (s32) (((((f32) func_80001FF0()) / 60.0f) * 10.0f) + 0.5f) : (s32) (((((f32) func_80001FF0()) / 60.0f) * 10.0f) - 0.5f))))));
+      level = (u8) (200.0f - ((200.0f * ((f32) model->frames)) / ((f32) (((((((f32) Display_GetRefreshRate()) / 60.0f) * 10.0f) >= 0.0f) ? (s32) (((((f32) Display_GetRefreshRate()) / 60.0f) * 10.0f) + 0.5f) : (s32) (((((f32) Display_GetRefreshRate()) / 60.0f) * 10.0f) - 0.5f))))));
     }
     else
     {
@@ -413,7 +413,7 @@ void func_86400DDC(s32 arg0, s32 arg1)
       _g->words.w1 = ((((unsigned int) ((((unsigned int) env_colors[1]) & ((0x01 << 8) - 1)) << 16)) | ((unsigned int) ((((unsigned int) env_colors[2]) & ((0x01 << 8) - 1)) << 8))) | ((unsigned int) ((((unsigned int) level) & ((0x01 << 8) - 1)) << 0))) | ((unsigned int) ((((unsigned int) env_colors[0]) & ((0x01 << 8) - 1)) << 24));
     }
     ;
-    gSPSegment(D_800D0510++, 0xF, func_8004CA60(func_8004C990(0x96, alpha) /* PORT: an extra argument dropped */)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
+    gSPSegment(D_800D0510++, 0xF, Texture_GetData(ResourceManager_GetTexture(0x96, alpha) /* PORT: an extra argument dropped */)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
     gSPDisplayList(D_800D0510++, D_86416C00->displayList);
     GeoRender_ApplyMaterialState();
   }
@@ -421,8 +421,8 @@ void func_86400DDC(s32 arg0, s32 arg1)
 
 // PORT: D_86416C00 is declared in a header
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_864012A0(void *arg0, f32 arg1, f32 arg2, f32 arg3) {
     MinigameModelSlot *object;
     u8 *child;
@@ -433,8 +433,8 @@ void func_864012A0(void *arg0, f32 arg1, f32 arg2, f32 arg3) {
         child = *(u8 **)&object->data;
         *(u8 **)&object->model.unk_000.unk_14 = object;
         base = ((u8 *)&object->model);
-        func_8003F1DC(base);
-        func_8003F114(base, 0, -1, D_86416C00->geo7B4);
+        ModelRenderer_ClearDisplayObject(base);
+        Model_InitDisplayObject(base, 0, -1, D_86416C00->geo7B4);
         *(s32 *)&object->flags |= 0x10000000;
         *(s32 *)&object->frames = 0;
         *(f32 *)&object->model.unk_024.x = arg1;
@@ -462,7 +462,7 @@ void func_864012A0_padding(void) {
 // PORT: D_86416C00 is declared in a header
 
 // Frame update for the node in arg0. arg0+0x1C takes the TV refresh rate
-// (func_80001FF0 returns 50 or 60) as ((f32)refresh / 60.0f) * 2.0f, rounded to
+// (Display_GetRefreshRate returns 50 or 60) as ((f32)refresh / 60.0f) * 2.0f, rounded to
 // s32, times 1 - arg1's 0x18 float / the f32 at D_86416C00; 0x10000000 is then
 // ORed into arg0+0xC. When arg2 is non-NULL, bit 18 of the 0x0C word (the sign
 // of the word shifted left 13) selects the -0.1 decay of arg0+0x10 and
@@ -473,10 +473,10 @@ void func_864012A0_padding(void) {
 void func_864013A8(MinigameModelSlot *arg0, unk_func_864013A8 *arg1, const DonphanBounce *arg2) {
     f32 rate = 2.0f;
     s32 value;
-    if ((((f32)func_80001FF0() / 60.0f) * rate) >= 0.0f) {
-        value = (s32)((((f32)func_80001FF0() / 60.0f) * rate) + 0.5f);
+    if ((((f32)Display_GetRefreshRate() / 60.0f) * rate) >= 0.0f) {
+        value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * rate) + 0.5f);
     } else {
-        value = (s32)((((f32)func_80001FF0() / 60.0f) * rate) - 0.5f); } *(s32 *)&arg0->frames = (s32)((f32)value * (1.0f - arg1->unk_18 / D_86416C00->unk_00)); // FAKE: this store shares a line with the else assignment and its closing brace; IDO's local scheduler breaks the load-order tie by source line, and splitting them schedules the arg1 spill reload ahead of the D_86416C00 pointer load. diff score 60 without it.
+        value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * rate) - 0.5f); } *(s32 *)&arg0->frames = (s32)((f32)value * (1.0f - arg1->unk_18 / D_86416C00->unk_00)); // FAKE: this store shares a line with the else assignment and its closing brace; IDO's local scheduler breaks the load-order tie by source line, and splitting them schedules the arg1 spill reload ahead of the D_86416C00 pointer load. diff score 60 without it.
     *(s32 *)&arg0->flags |= 0x10000000;
     if (arg2 != NULL) {
         if ((*(s32 *)&arg0->flags << 13) < 0) {
@@ -563,14 +563,14 @@ void func_86401550(void) {
     }
 }
 
-extern void func_8002781C(s32, u8, void *);
+extern void Audio_PlaySoundForPlayer(s32, u8, void *);
 void func_864018B0(MinigameModelSlot *arg0, u8 *arg1) {
     if (!(*(s32 *)&arg0->flags & 0x20000000)) {
         *(s32 *)(arg1 + 0x38) = 0x14;
         *(f32 *)(arg1 + 0x1C) = 0.0f;
         *(s32 *)&arg0->flags |= 0x20000000;
         *(f32 *)&arg0->unk_10.y = 46.4f;
-        func_8002781C(0x5F03, *(u8 *)(arg1 + 3), arg1 + 0x58);
+        Audio_PlaySoundForPlayer(0x5F03, *(u8 *)(arg1 + 3), arg1 + 0x58);
     }
 }
 
@@ -598,9 +598,9 @@ void func_86401920(MinigameModelSlot *arg0, MinigameModelSlot *arg1) {
             v.y = v.y / dist;
             v.z = v.z / dist;
         } else {
-            v.x = 2.0f * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) - 1.0f;
-            v.y = 2.0f * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) - 1.0f;
-            v.z = 2.0f * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) - 1.0f;
+            v.x = 2.0f * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) - 1.0f;
+            v.y = 2.0f * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) - 1.0f;
+            v.z = 2.0f * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) - 1.0f;
             func_87D005E8(&v.x, &v.y, &v.z);
         }
         *(f32 *)(pa + 0x2C) = *(f32 *)(pa + 0x2C) + (-v.x * diff * 0.5f);
@@ -646,7 +646,7 @@ void func_86401DBC(MinigameModelSlot *arg0, u8 *arg1, f32 arg2) {
     f32 random;
     s32 mask;
     if (*(f32 *)&arg0->model.unk_024.y <= 0.0f) {
-        if (D_86416C00->unk_00 * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) < arg2) {
+        if (D_86416C00->unk_00 * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) < arg2) {
             mask = 0x10000000;
             if (*(u32 *)&arg0->flags & 0x01000000) {
                 flags = 0x01000000 << *(s32 *)((u8 *)arg1 + 0);
@@ -660,7 +660,7 @@ void func_86401DBC(MinigameModelSlot *arg0, u8 *arg1, f32 arg2) {
             } else {
                 scale = 0.75f;
             }
-            random = Port_IdoU32ToF32(func_8003570C());
+            random = Port_IdoU32ToF32(Math_NextLcg());
             scale *= (random / 4294967296.0f) + 0.5f;
             func_86400804(
                 *(f32 *)&arg0->model.unk_024.x,
@@ -782,7 +782,7 @@ void func_86402158(MinigameModelSlot *arg0, u16 arg1) {
 
 /* mkdraft:func_86402304 begin */
 extern float sqrtf(float value);
-extern void func_8002781C(s32, u8, void *);
+extern void Audio_PlaySoundForPlayer(s32, u8, void *);
 // PORT: D_86416C00 is declared in a header
 
 
@@ -815,33 +815,33 @@ void func_86402304(MinigameModelSlot *arg0) {
                         var_v1 = *(s32 *)(temp_s1 + 0x14);
                         switch (var_v1) {
                         case 0:
-                            if ((((f32) func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-                                var_t3 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+                            if ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+                                var_t3 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
                                 *(s32 *)(temp_s1 + 0x38) = var_t3;
                             } else {
-                                *(s32 *)(temp_s1 + 0x38) = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+                                *(s32 *)(temp_s1 + 0x38) = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
                             }
                             break;
                         case 1:
-                            if ((((f32) func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-                                var_v1 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+                            if ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+                                var_v1 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
                             } else {
-                                var_v1 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+                                var_v1 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
                             }
                             *(s32 *)(temp_s1 + 0x38) = (s32) ((f32) var_v1 * 0.7f);
                             break;
                         case 2:
                         case 3:
-                            if ((((f32) func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-                                var_v1_2 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+                            if ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+                                var_v1_2 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
                             } else {
-                                var_v1_2 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+                                var_v1_2 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
                             }
                             *(s32 *)(temp_s1 + 0x38) = (s32) ((f32) var_v1_2 * 0.4f);
                             break;
                         }
                         *(s32 *)&arg0->flags |= 0x80000000;
-                        func_8002781C(0x5F03, *(u8 *)(temp_s1 + 3), temp_s1 + 0x58);
+                        Audio_PlaySoundForPlayer(0x5F03, *(u8 *)(temp_s1 + 3), temp_s1 + 0x58);
                     }
                     *(s32 *)&var_s0->flags |= 0x40000000;
                     *(s32 *)&var_s0->flags &= 0xDFFFFFFF;
@@ -861,20 +861,20 @@ void func_86402688(MinigameModelSlot *arg0, u16 arg1) {
 
     state = *(u8 **)&arg0->data;
     if (*(s32 *)&arg0->flags & 0x02000000) {
-        if ((((f32)func_80001FF0() / 60.0f) * 10.0f) >= 0.0f) {
-            random_value = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) >= 0.0f) {
+            random_value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) + 0.5f);
         } else {
-            random_value = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) - 0.5f);
+            random_value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) - 0.5f);
         }
         if (random_value < *(s32 *)&arg0->frames) {
             *(s32 *)&arg0->flags &= 0xFDFFFFFF;
         } else if (arg1 & 0x8000) {
-            if ((((f32)func_80001FF0() / 60.0f) * 10.0f) >= 0.0f) {
-                next_random = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) + 0.5f);
+            if ((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) >= 0.0f) {
+                next_random = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) + 0.5f);
             } else {
-                next_random = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) - 0.5f);
+                next_random = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) - 0.5f);
             }
-            *(f32 *)(state + 0x18) += (556.80005f / (f32)func_80001FF0()) * 0.8f *
+            *(f32 *)(state + 0x18) += (556.80005f / (f32)Display_GetRefreshRate()) * 0.8f *
                                       (1.0f - ((f32)*(s32 *)&arg0->frames / (f32)next_random));
             *(s32 *)&arg0->flags &= 0xFDFFFFFF;
             *(s32 *)(state + 0x20) = 0x1E;
@@ -883,7 +883,7 @@ void func_86402688(MinigameModelSlot *arg0, u16 arg1) {
 }
 
 /* mkdraft:func_864028B8 begin */
-extern void func_8002781C(s32, u8, void *);
+extern void Audio_PlaySoundForPlayer(s32, u8, void *);
 
 
 s32 func_864028B8(MinigameModelSlot *arg0, u8 *arg1, u16 *arg2) {
@@ -902,7 +902,7 @@ s32 func_864028B8(MinigameModelSlot *arg0, u8 *arg1, u16 *arg2) {
                 *(u32 *)&arg0->model.unk_0A0.rgba = 0xFF000000;
             }
             if (*(s32 *)(arg1 + 0x38) % 5 == 0) {
-                func_8002781C(0x5404, *(u8 *)(arg1 + 3), arg1 + 0x58);
+                Audio_PlaySoundForPlayer(0x5404, *(u8 *)(arg1 + 3), arg1 + 0x58);
             }
             *arg2 &= 0xF0FF;
             state = *(s32 *)(arg1 + 0x14);
@@ -984,10 +984,10 @@ void func_86402B1C(MinigameModelSlot *arg0, u16 arg1) {
     *(f32 *)(state + 0x28) = *(f32 *)&arg0->model.unk_024.z;
     func_86402688(arg0, arg1);
     if (*(s32 *)&arg0->flags & 0x10000000) {
-        if ((((f32)func_80001FF0() / 60.0f) * 2) >= 0.0f) {
-            value = (s32)((((f32)func_80001FF0() / 60.0f) * 2) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 2) >= 0.0f) {
+            value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 2) + 0.5f);
         } else {
-            value = (s32)((((f32)func_80001FF0() / 60.0f) * 2) - 0.5f);
+            value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 2) - 0.5f);
         }
         if (value < *(s32 *)&arg0->frames) {
             *(s32 *)&arg0->flags &= ~0x10000000;
@@ -1002,9 +1002,9 @@ void func_86402B1C(MinigameModelSlot *arg0, u16 arg1) {
         func_86402304(arg0);
     } else {
         func_86402158(arg0, arg1);
-        step = D_86416C00->unk_04 * 0.22f * 60.0f / (f32)func_80001FF0();
+        step = D_86416C00->unk_04 * 0.22f * 60.0f / (f32)Display_GetRefreshRate();
         if (*(s32 *)(state + 0xC) < D_86416C00->unk_08 - 1) {
-            step += 0.0f / (f32)func_80001FF0() * (f32)*(s32 *)(state + 0x14);
+            step += 0.0f / (f32)Display_GetRefreshRate() * (f32)*(s32 *)(state + 0x14);
         }
         if (*(f32 *)&arg0->model.unk_024.y <= 0.0f) {
             value = *(s32 *)(state + 0x14);
@@ -1039,7 +1039,7 @@ void func_86402B1C(MinigameModelSlot *arg0, u16 arg1) {
         if (*(s32 *)&arg0->flags & 0x80000000) {
             if (--*(s32 *)(state + 0x38) > 0) {
                 if (*(s32 *)(state + 0x38) % 5 == 0) {
-                    func_8002781C(0x5404, *(u8 *)(state + 3), pos);
+                    Audio_PlaySoundForPlayer(0x5404, *(u8 *)(state + 3), pos);
                 }
                 arg1 &= 0xF0FF;
                 *(s16 *)&arg0->model.unk_01E.y += 0x1FFF;
@@ -1097,17 +1097,17 @@ void func_86402B1C(MinigameModelSlot *arg0, u16 arg1) {
             *(s32 *)&arg0->flags |= 0x01000000;
             *(s32 *)(state + 0x44) -= 1;
             func_864094BC((&D_86416C00->pool5), arg0, *(s32 *)(state + 0x44));
-            func_8002781C(0x4F06, *(u8 *)(state + 3), pos);
+            Audio_PlaySoundForPlayer(0x4F06, *(u8 *)(state + 3), pos);
         }
     } else {
         *(s32 *)&arg0->flags &= ~0x08000000;
     }
     if (*(s32 *)&arg0->flags & 0x01000000) {
         *(f32 *)(state + 0x18) = *(f32 *)(state + 0x18);
-        if ((((f32)func_80001FF0() / 60.0f) * 8.0f) >= 0.0f) {
-            value = (s32)((((f32)func_80001FF0() / 60.0f) * 8.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 8.0f) >= 0.0f) {
+            value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 8.0f) + 0.5f);
         } else {
-            value = (s32)((((f32)func_80001FF0() / 60.0f) * 8.0f) - 0.5f);
+            value = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 8.0f) - 0.5f);
         }
         if (value < *(s32 *)&arg0->frames) {
             *(s32 *)&arg0->flags &= ~0x01000000;
@@ -1152,7 +1152,7 @@ void func_864033AC(void) {
 /* mkdraft:func_864033AC end */
 
 // Stores at arg0 + 0x50 the frame count of 175 frames at 60 Hz, converted to the rate
-// func_80001FF0 reports, times a random factor whose range depends on the byte at +0x2181:
+// Display_GetRefreshRate reports, times a random factor whose range depends on the byte at +0x2181:
 // [1, 2), [0.3, 0.5), [0.2, 0.5) or 0.
 void func_86403550(u8 *arg0) {
     f32 scale;
@@ -1161,21 +1161,21 @@ void func_86403550(u8 *arg0) {
     value = (s8)D_86416C00->session->unk_2181;
     switch (value) {
         case 0:
-            scale = Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f + 1.0f;
+            scale = Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f + 1.0f;
             break;
         case 1:
-            scale = Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f * 0.2f + 0.3f;
+            scale = Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f * 0.2f + 0.3f;
             break;
         case 2:
-            scale = Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f * 0.3f + 0.2f;
+            scale = Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f * 0.3f + 0.2f;
             break;
         case 3:
             scale = 0.0f;
             break;
     }
 
-    value = (func_80001FF0() / 60.0f * 175.0f >= 0.0f) ? func_80001FF0() / 60.0f * 175.0f + 0.5f
-                                                       : func_80001FF0() / 60.0f * 175.0f - 0.5f;
+    value = (Display_GetRefreshRate() / 60.0f * 175.0f >= 0.0f) ? Display_GetRefreshRate() / 60.0f * 175.0f + 0.5f
+                                                       : Display_GetRefreshRate() / 60.0f * 175.0f - 0.5f;
     *(s32 *)(arg0 + 0x50) = value * scale;
 }
 
@@ -1349,21 +1349,21 @@ s32 func_86403CDC(void *arg0, void *arg1, f32 arg2) {
     switch (mode) {
     case 0:
         if (func_86403CB4() == 0) {
-            if (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)] * 0.2f) {
+            if (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)] * 0.2f) {
                 result = 0x8000;
             }
         }
         break;
     case 1:
         if (func_86403CB4() == 0) {
-            if (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)] * 0.7f) {
+            if (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)] * 0.7f) {
                 result = 0x8000;
             }
         }
         break;
     case 2:
         if (func_86403CB4() == 0) {
-            if (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)]) {
+            if (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)]) {
                 result = 0x8000;
             }
         }
@@ -1371,7 +1371,7 @@ s32 func_86403CDC(void *arg0, void *arg1, f32 arg2) {
     case 3:
         if (*(s32 *)((u8 *)arg1 + 4) == 0 || *(s32 *)((u8 *)arg1 + 4) == 1 || *(s32 *)((u8 *)arg1 + 4) == 3 || *(s32 *)((u8 *)arg1 + 4) == 2) {
             if (func_86403CB4() == 0) {
-                if (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)]) {
+                if (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f < D_86409648[*(s32 *)((u8 *)arg1 + 4)]) {
                     result = 0x8000;
                 }
             }
@@ -1550,20 +1550,20 @@ u16 func_86403F5C(MinigameModelSlot *arg0) {
             sp50 = 0;
             break;
         case 1:
-            sp48 = func_8003570C();
-            if ((((f32)func_80001FF0() / 60.0f) * 10.0f) >= 0.0f) {
-                count = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) + 0.5f);
+            sp48 = Math_NextLcg();
+            if ((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) >= 0.0f) {
+                count = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) + 0.5f);
             } else {
-                count = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) - 0.5f);
+                count = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) - 0.5f);
             }
             sp50 = (sp48 % (u32)(count + 1)) == 0;
             break;
         case 2:
-            sp48 = func_8003570C();
-            if ((((f32)func_80001FF0() / 60.0f) * 10.0f) >= 0.0f) {
-                count = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) + 0.5f);
+            sp48 = Math_NextLcg();
+            if ((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) >= 0.0f) {
+                count = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) + 0.5f);
             } else {
-                count = (s32)((((f32)func_80001FF0() / 60.0f) * 10.0f) - 0.5f);
+                count = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 10.0f) - 0.5f);
             }
             sp50 = (sp48 % (u32)((count >> 2) + 1)) == 0;
             break;
@@ -1589,11 +1589,11 @@ f32 func_86404724(void) {
     kind = (s8)D_86416C00->session->unk_2181;
     switch (kind) {
     case 0:
-        result = Port_IdoU32ToF32(func_8003570C());
+        result = Port_IdoU32ToF32(Math_NextLcg());
         result = (((result / 4294967296.0f) + (result / 4294967296.0f)) - 1.0f) * 23.2f * 6.0f;
         break;
     case 1:
-        result = Port_IdoU32ToF32(func_8003570C());
+        result = Port_IdoU32ToF32(Math_NextLcg());
         result = (((result / 4294967296.0f) + (result / 4294967296.0f)) - 1.0f) * 23.2f * 2.0f;
         break;
     default:
@@ -1655,26 +1655,26 @@ void func_86404A0C(MinigameModelSlot *arg0) {
     case 4:
         if (*(s32 *)&arg0->flags & 0x40000) {
             if ((void *)arg0->model.unk_000.unk_0C != D_86416C00->tintA[*(s32 *)child]) {
-                func_8003F1DC(((u8 *)&arg0->model));
-                func_8003F114(((u8 *)&arg0->model), 0, -1, D_86416C00->tintA[*(s32 *)child]);
+                ModelRenderer_ClearDisplayObject(((u8 *)&arg0->model));
+                Model_InitDisplayObject(((u8 *)&arg0->model), 0, -1, D_86416C00->tintA[*(s32 *)child]);
             }
             ModelAnim_SetAnimation(((u8 *)&arg0->model), 0);
         } else if (*(s32 *)(child + 0x20) > 0) {
             if ((void *)arg0->model.unk_000.unk_0C != D_86416C00->tintB[*(s32 *)child]) {
-                func_8003F1DC(((u8 *)&arg0->model));
-                func_8003F114(((u8 *)&arg0->model), 0, -1, D_86416C00->tintB[*(s32 *)child]);
+                ModelRenderer_ClearDisplayObject(((u8 *)&arg0->model));
+                Model_InitDisplayObject(((u8 *)&arg0->model), 0, -1, D_86416C00->tintB[*(s32 *)child]);
             }
             ModelAnim_SetAnimation(((u8 *)&arg0->model), 4);
-            func_8002781C(0x5001, *(u8 *)(child + 3), child + 0x58);
+            Audio_PlaySoundForPlayer(0x5001, *(u8 *)(child + 3), child + 0x58);
         } else {
             if ((void *)arg0->model.unk_000.unk_0C != D_86416C00->tintA[*(s32 *)child]) {
-                func_8003F1DC(((u8 *)&arg0->model));
-                func_8003F114(((u8 *)&arg0->model), 0, -1, D_86416C00->tintA[*(s32 *)child]);
-                ModelAnim_SetFrame(((u8 *)&arg0->model), (s16)(func_8003570C() % 7));
+                ModelRenderer_ClearDisplayObject(((u8 *)&arg0->model));
+                Model_InitDisplayObject(((u8 *)&arg0->model), 0, -1, D_86416C00->tintA[*(s32 *)child]);
+                ModelAnim_SetFrame(((u8 *)&arg0->model), (s16)(Math_NextLcg() % 7));
             }
             ModelAnim_SetAnimation(((u8 *)&arg0->model), 1);
             if (ModelAnim_HasCrossedFrame(((u8 *)&arg0->model), 1) != 0) {
-                func_8002781C(0x5F00, *(u8 *)(child + 3), child + 0x58);
+                Audio_PlaySoundForPlayer(0x5F00, *(u8 *)(child + 3), child + 0x58);
             }
             if (*(s32 *)&arg0->flags & 0x20000000) {
                 ModelAnim_SetSpeed(((u8 *)&arg0->model), 0x20000);
@@ -1685,15 +1685,15 @@ void func_86404A0C(MinigameModelSlot *arg0) {
         break;
     case 5:
         if ((void *)arg0->model.unk_000.unk_0C != D_86416C00->tintA[*(s32 *)child]) {
-            func_8003F1DC(((u8 *)&arg0->model));
-            func_8003F114(((u8 *)&arg0->model), 0, -1, D_86416C00->tintA[*(s32 *)child]);
+            ModelRenderer_ClearDisplayObject(((u8 *)&arg0->model));
+            Model_InitDisplayObject(((u8 *)&arg0->model), 0, -1, D_86416C00->tintA[*(s32 *)child]);
         }
         if (*(s32 *)&arg0->flags & 0x20000) {
             if (*(s32 *)&arg0->flags & 0x10000) {
                 ModelAnim_SetAnimation(((u8 *)&arg0->model), 2);
                 if (*(u8 *)(child + 0x5A) < 2) {
                     if (ModelAnim_HasCrossedFrame(((u8 *)&arg0->model), 4) != 0) {
-                        func_8002781C(0x5F06, *(u8 *)(child + 3), child + 0x58);
+                        Audio_PlaySoundForPlayer(0x5F06, *(u8 *)(child + 3), child + 0x58);
                         *(u8 *)(child + 0x5A) += 1;
                     }
                 }
@@ -1703,7 +1703,7 @@ void func_86404A0C(MinigameModelSlot *arg0) {
                     arg0->model.unk_040.unk_04->unk_06 = 0x32;
                 }
                 if (ModelAnim_HasCrossedFrame(((u8 *)&arg0->model), 0xF) != 0) {
-                    func_8002781C(0x5F05, *(u8 *)(child + 3), child + 0x58);
+                    Audio_PlaySoundForPlayer(0x5F05, *(u8 *)(child + 3), child + 0x58);
                 }
             }
         } else {
@@ -1964,7 +1964,7 @@ void func_864055CC(void) {
             *(f32 *)(node + 0x18) = 0.0f;
             if (state->model.unk_040.unk_00 == 1) {
                 ModelAnim_SetAnimation(((u8 *)&state->model), 0);
-                ModelAnim_SetFrame(((u8 *)&state->model), (s16)(func_8003570C() & 0xF));
+                ModelAnim_SetFrame(((u8 *)&state->model), (s16)(Math_NextLcg() & 0xF));
             }
         }
     }
@@ -1999,8 +1999,8 @@ void func_86405778(void) {
 
 /* mkdraft:func_864057E0 begin */
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 extern void func_86407D58(void *);
 
 // PORT: D_86416C00 is declared in a header
@@ -2021,9 +2021,9 @@ void func_864057E0(void) {
     for (i = 0; i < 4; i++) {
         indices[i] = i;
     }
-    for (i = 0; i < (func_8003570C() % 101) * 4; i++) {
-        j = func_8003570C() & 3;
-        k = func_8003570C() & 3;
+    for (i = 0; i < (Math_NextLcg() % 101) * 4; i++) {
+        j = Math_NextLcg() & 3;
+        k = Math_NextLcg() & 3;
         temp = indices[j];
         indices[j] = indices[k];
         indices[k] = temp;
@@ -2033,10 +2033,10 @@ void func_864057E0(void) {
         if (object != NULL) {
             unk = *(u8 **)&object->data;
             child = ((u8 *)&object->model);
-            func_8003F1DC(child);
-            func_8003F114(child, 0, -1, D_86416C00->tintA[i]);
+            ModelRenderer_ClearDisplayObject(child);
+            Model_InitDisplayObject(child, 0, -1, D_86416C00->tintA[i]);
             ModelAnim_SetAnimation(child, 1);
-            ModelAnim_SetFrame(child, (s16)(func_8003570C() % 7));
+            ModelAnim_SetFrame(child, (s16)(Math_NextLcg() % 7));
             *(s32 *)(unk + 0x00) = i;
             *(f32 *)(unk + 0x18) = 20.0f;
             *(f32 *)(unk + 0x1C) = 0.0f;
@@ -2092,10 +2092,10 @@ void func_864057E0(void) {
 }
 /* mkdraft:func_864057E0 end */
 
-// PORT: func_8003F03C is declared in port_types.h
-// PORT: func_8003F018 is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObjectTo is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: D_86416C00 is declared in a header
 // The three 0.37f stores are separate literals: the ROM holds three 0.37f words at
 // 0x86409B78-0x86409B80 even though the compiled code loads only one of them.
@@ -2103,16 +2103,16 @@ void func_86405BEC(void) {
     S1_unk_D_86002F58_004_000 *obj;
     f32 value;
     obj = &D_86416C00->objA;
-    func_8003F03C(obj, D_86409C70);
-    func_8003F1DC(obj);
-    func_8003F114((u8 *)obj, 0, -1, D_86416C00->model7A8);
+    ModelRenderer_AttachDisplayObjectTo(obj, D_86409C70);
+    ModelRenderer_ClearDisplayObject(obj);
+    Model_InitDisplayObject((u8 *)obj, 0, -1, D_86416C00->model7A8);
     obj->unk_030.z = 0.37f;
     obj->unk_030.y = 0.37f;
     obj->unk_030.x = 0.37f;
     obj = &D_86416C00->objB;
-    func_8003F018(obj);
-    func_8003F1DC(obj);
-    func_8003F114((u8 *)obj, 0, -1, D_86416C00->model7AC);
+    ModelRenderer_AttachDisplayObject(obj);
+    ModelRenderer_ClearDisplayObject(obj);
+    Model_InitDisplayObject((u8 *)obj, 0, -1, D_86416C00->model7AC);
     value = 0.37f;
     obj->unk_030.z = value;
     obj->unk_030.y = value;
@@ -2141,7 +2141,7 @@ extern void func_87F0CB58(void);
 void func_86405CB4(void) {
     s32 i;
 
-    func_80035700(Port_XcheckOsGetCount(6, "func_86405CB4", (u32)osGetTime())); // PORT: mini-game cross-check (xcheck.c)
+    Math_SeedLcg(Port_XcheckOsGetCount(6, "func_86405CB4", (u32)osGetTime())); // PORT: mini-game cross-check (xcheck.c)
     for (i = 0; i < 4; i++) {
         func_87F026E8(&D_86416C00->pool1, &D_86416C00->slots1[i]);
     }
@@ -2165,7 +2165,7 @@ void func_86405CB4(void) {
 // PORT: D_86416C00 is declared in a header
 // PORT: func_87F0277C is declared in port_types.h
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern void Audio_PlayDefaultSound(s32);
 extern void func_86406660(s32);
 void func_86405E08(void) {
@@ -2178,12 +2178,12 @@ void func_86405E08(void) {
         StageContext_SetClearColor(0xFFFF);
         StageFade_StartFromTransparent(0x14);
         D_86416C00->state = 2;
-        func_800225C4(0x28);
+        Audio_FadeOutMusic(0x28);
         Audio_PlayDefaultSound(0xCF0B);
         break;
     case 2:
         func_86406660(0);
-        func_800226C0(3);
+        Audio_PlayCue(3);
         break;
     }
 }
@@ -2211,15 +2211,15 @@ void func_86405EA4(void) {
 // The tag and members are the header's.
 extern void func_87F0C650(void *);
 extern void func_87F0C694(void *, s32);
-extern void *func_8004DDF4(s32);
+extern void *ModelLibrary_Load(s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
-extern u8 *func_8004DF38(void *, s32, s32);
+extern u8 *ModelLibrary_BuildModel(void *, s32, s32);
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern ColorAdjustment func_87F0AD50(void *, s32, s32);
-extern void *func_8004E018(void *, s32, s32, ColorAdjustment); // PORT: void * where the definition takes a pointer
-// PORT: func_8004C990 is declared in port_types.h
+extern void *ModelLibrary_BuildTintedModel(void *, s32, s32, ColorAdjustment); // PORT: void * where the definition takes a pointer
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern Gfx *func_87F08E3C(void *, s32);
 extern void func_87F024CC(void);
 extern s32 func_86407610(void);
@@ -2258,11 +2258,11 @@ void func_86405F28(void)
   {
     func_87F0C694((&D_86416C00->fade), 0x14);
   }
-  func_8004DDF4(0x71);
+  ModelLibrary_Load(0x71);
   pool = MainPool_AllocState(main_pool_get_available(), 0);
   D_86416C00->geo = process_geo_layout(pool, D_86409734);
-  D_86416C00->model7A8 = func_8004DF38(pool, 0x71, 0);
-  D_86416C00->model7AC = func_8004DF38(pool, 0x71, 1);
+  D_86416C00->model7A8 = ModelLibrary_BuildModel(pool, 0x71, 0);
+  D_86416C00->model7AC = ModelLibrary_BuildModel(pool, 0x71, 1);
   D_86416C00->geo7B4 = process_geo_layout(pool, D_86409928);
   D_86416C00->geo7B8 = process_geo_layout(pool, D_8640995C);
   MainPool_FinalizeAllocation(pool);
@@ -2271,11 +2271,11 @@ void func_86405F28(void)
   // the read as UB and compiles everything after it to a trap (SIGTRAP at scene entry).
   for (i = 0; i < 4; i++)
   {
-    func_8004DDF4(0x6C);
+    ModelLibrary_Load(0x6C);
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     tint = func_87F0AD50(D_86416C00->session, 6, i);
-    D_86416C00->tintA[i] = func_8004E018(pool, 0x6C, 0, tint);
-    D_86416C00->tintB[i] = func_8004E018(pool, 0x6C, 1, tint);
+    D_86416C00->tintA[i] = ModelLibrary_BuildTintedModel(pool, 0x6C, 0, tint);
+    D_86416C00->tintB[i] = ModelLibrary_BuildTintedModel(pool, 0x6C, 1, tint);
     MainPool_FinalizeAllocation(pool);
   }
 
@@ -2283,7 +2283,7 @@ void func_86405F28(void)
   // after the tint loop, which is what makes that loop end `slti at,s2,4; bnez` instead of
   // `li at,4; bne s2,at`. Removing it scores 440 (8 rows).
   i ^= 0;
-  D_86416C00->displayList = func_87F08E3C(func_8004C990(0x96, D_86409720), 0x0F000000);
+  D_86416C00->displayList = func_87F08E3C(ResourceManager_GetTexture(0x96, D_86409720), 0x0F000000);
   ModelRenderer_InitDisplayRoots();
   func_87F024CC();
   func_86407610();
@@ -2337,7 +2337,7 @@ void func_86405F28(void)
 
 /* mkdraft:func_8640633C begin */
 // PORT: D_86416C00 is declared in a header
-extern void func_80027774(s32, s32);
+extern void Audio_PlaySoundWithDuration(s32, s32);
 extern void Audio_PlayDefaultSound(s32);
 extern void func_87F0CA58(void);
 
@@ -2380,7 +2380,7 @@ s32 func_8640633C(void) {
                 *(s32 *)&obj->flags = flags | 0x40000;
                 *(f32 *)(entry + 0x10) = 10000.0f - (f32)*(s32 *)(entry + 0x14);
                 if (*(s32 *)&obj->flags & 0x10000) {
-                    func_80027774(0x1C07, 0x44);
+                    Audio_PlaySoundWithDuration(0x1C07, 0x44);
                     Audio_PlayDefaultSound(0x5F08);
                 } else {
                     Audio_PlayDefaultSound(0x5F08);
@@ -2398,7 +2398,7 @@ s32 func_8640633C(void) {
 }
 /* mkdraft:func_8640633C end */
 
-extern void func_8002781C(s32, u8, void *);
+extern void Audio_PlaySoundForPlayer(s32, u8, void *);
 extern void func_86406660(s32 arg0);
 void func_864064DC(void) {
     s32 v1;
@@ -2446,7 +2446,7 @@ void func_86406544(void) {
         func_87F01D44();
     }
     func_87F0C88C((&D_86416C00->fade));
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 void func_86406660(s32 arg0) {
@@ -2631,12 +2631,12 @@ void func_864069DC(void) {
 void func_86406C6C(void)
 {
 
-  func_800086A4(2);
+  StageLoader_RunFrames(2);
   StageFade_StartFromOpaque(0xA);
   do
   {
     D_86416C00->counter = D_86416C00->counter + 1;
-    func_80064D28();
+    Game_ReadInputs();
     func_864069DC();
     func_86406544();
   }
@@ -2653,7 +2653,7 @@ extern void func_86406C6C(void);
 // Same code as fragment50's func_86205308 on this fragment's state D_86409CB8 (stage
 // context at 0x70); GS loads different resources (291; 150, 159, 434, 385-387),
 // passes 100 to func_87F06EAC, passes the word at 0xB0 with bit 2 set to
-// func_80047588, and returns the word at 0xCEB4.
+// Font_Init, and returns the word at 0xCEB4.
 //@src/fragments/50/fragment50_266A60.c
 s32 func_86406CF8(s32 arg0, MinigameSession *arg1) {
     StageContextRecord *var_v0;
@@ -2664,39 +2664,39 @@ s32 func_86406CF8(s32 arg0, MinigameSession *arg1) {
     D_86416C00 = &D_86409CB8;
     D_86416C00->session = arg1;
     if (D_86416C00->session->unk_2180 == 4) {
-        func_80027EE0(4095);
+        Audio_HandleEngineCommand(4095);
     }
     Gfx_InitDisplayListBuffers(0x20000, 0);
     var_v0 = StageContext_Allocate(0, 0, 2, 1, 2, 1);
-    func_8004C09C(291);
+    ResourceManager_Init(291);
     func_87F09EBC((&D_86416C00->panel), D_86416C00->session);
     func_87F06EAC(100, (&D_86416C00->instructions), D_86416C00->session);
-    func_8004C8C0(150);
-    func_8004C8C0(159);
-    func_8004C8C0(434);
-    func_8004C8C0(385);
-    func_8004C8C0(386);
-    func_8004C8C0(387);
+    ResourceManager_LoadTextureFile(150);
+    ResourceManager_LoadTextureFile(159);
+    ResourceManager_LoadTextureFile(434);
+    ResourceManager_LoadTextureFile(385);
+    ResourceManager_LoadTextureFile(386);
+    ResourceManager_LoadTextureFile(387);
     func_87F061D0();
-    func_80047588(D_86416C00->instructions.status | 2, 0);
+    Font_Init(D_86416C00->instructions.status | 2, 0);
     Asset_LoadToSegment(1, D_446E30, D_447D00, 0); // PORT: segment of D_1000000 (0x01000000)
     // FAKE: both assignments share one source line, as in func_86205308; diff score 30
     // without it.
     ptr = (u8 *)D_800CE060, end = (u8 *)&D_800CE060[4]; // PORT: host ControllerState stride, stop at the array end (D_800CE100 is not adjacent on the host)
     do {
-        func_80006148((ControllerState *)ptr);
+        Cont_EnableStickAsDpad((ControllerState *)ptr);
         ptr += sizeof(ControllerState);
     } while (ptr != end);
     func_86405F28();
-    func_80008514(var_v0);
+    StageContext_Activate(var_v0);
     func_86406C6C();
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4D59524D); // 'MYRM'
     func_87F0F480((State_87F0F480 *)D_86416C00->session);
-    func_80027EE0(4094);
+    Audio_HandleEngineCommand(4094);
     return D_86416C00->result;
 }

@@ -13,7 +13,7 @@ u8 PortRule_SleepCounter(u8 own) {
 
     if (!RULE_IS(SLEEP_LENGTH, ONE_TO_SIX)) return own;
     do {
-        roll = func_84125080() & 7;
+        roll = BattleRng_NextByte() & 7;
     } while (roll == 0 || roll == 7);
     return roll + 1;
 }

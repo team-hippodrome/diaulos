@@ -9,7 +9,7 @@
 // - the name: text file 42 entry name - 1; the class: text file 41 entry class - 1, and text file 72 entry class - 1
 //   for the trainer panels of battle prep (the before/after-match screens; the same list with SWIMMER's gender marks);
 // - the dialogue: text file 0x4C + group (40 lines; line 0's <FACE,file,expr> tag picks the picture);
-// - the picture: trainer picture archive (ROM archive 0xF) file, expression (func_8004E0F0).
+// - the picture: trainer picture archive (ROM archive 0xF) file, expression (ResourceManager_LoadTrainerImage).
 //
 // CAL is the game's own: POKéMON TRAINER CAL with his Free Battle lines (text group 0, file 76, picture 20), as the
 // Free Battle rows of battle-prep tables 5/6 have him. Only his teams are new.
@@ -62,7 +62,7 @@
 #define GROUP_EARL 0xFF          // text file 0x4C + 0xFF = 331 (new)
 #define EARL_PICTURE 67          // trainer picture archive: one past its 67 files (new)
 // Row byte 2 = the trainer's COM AI profile: battle prep copies the row's first 4 bytes to the battle record (+0x498,
-// func_8006AED4) and fragment79 loads profile n's 0x44 bytes from ROM D_15833A0 + (n - 1) * 0x44 (func_8414A2F0):
+// BattleSetup_SetSideComHeader) and fragment79 loads profile n's 0x44 bytes from ROM D_15833A0 + (n - 1) * 0x44 (BattleCom_LoadTrainerProfile):
 // a flags word, then weights the move-choice scoring multiplies in (BattlePlan_* in fragment79_3BFC40.c; 128 =
 // neutral, e.g. +12 sleep, +16 paralysis, +22 Curse, +46 Baton Pass). Ids past the game's own read whatever follows
 // the table. CAL keeps his own Battle Now!/Free Battle profile (2, the one of his rows in tables 5/6 whose weights are
@@ -74,7 +74,7 @@
 #define AI_EARL_R1 175
 #define AI_EARL_R2 175
 
-// Stages (func_8006AD10's numbering, which D_831038E0 maps to the Free Battle stage list): 28 FREE BATTLE, 27 CLASSROOM.
+// Stages (BattleSetup_GetStageForRoom's numbering, which D_831038E0 maps to the Free Battle stage list): 28 FREE BATTLE, 27 CLASSROOM.
 #define STAGE_FREE_BATTLE 28
 #define STAGE_CLASSROOM 27
 
@@ -92,8 +92,8 @@
 #define INSIDE (PICTURE_W - 2 * FRAME_INSET)
 
 extern void* BinArchive_Open(void* romStart, void* romEnd, s32 mode, s32 noCache);
-extern void* func_80004B4C(void* archive, s32 file_number);
-extern u8* func_8004E0F0(u8* destination, s32 id, s32 index);
+extern void* BinArchive_GetFile(void* archive, s32 file_number);
+extern u8* ResourceManager_LoadTrainerImage(u8* destination, s32 id, s32 index);
 
 // ---- the teams ----
 
@@ -231,12 +231,12 @@ s32 Port_GlcExtra_Stage(s32 trainer) {
     return trainer == GLC_EXTRA_CAL ? STAGE_FREE_BATTLE : STAGE_CLASSROOM;
 }
 
-// The announcer's opening lines (func_8002B1CC, 290C0.c) follow the battle's music category (D_80090B94, set by
+// The announcer's opening lines (Announcer_PlayBattleOpening, 290C0.c) follow the battle's music category (D_80090B94, set by
 // Audio_SetModeBlocking(8, category, request)): CAL's FREE BATTLE music (category 17, custom rules) opens with "This
 // free battle is about to get under way" (sound 0x310C) and "...rules that have been created by the competitors"
 // (0x3114), as if the castle's rules could be edited. bike (Dec 12) picked "A battle involving the hopeful gems of
 // tomorrow has just started" (0x3115, the opening of category 16) then the PRIME CUP's rules line (0x3113) for him.
-// Set for each castle / Battle Debug battle; func_8002B1CC takes it once.
+// Set for each castle / Battle Debug battle; Announcer_PlayBattleOpening takes it once.
 static s32 sCalOpening;
 
 void Port_GlcExtra_AnnouncerRules(s32 stage) {
@@ -299,19 +299,19 @@ s32 Port_GlcExtra_TestStage(s32 stage, s32 gym, s32 battle) {
 //   left (>= 70%, >= 40%, >= 10%, less); #26 = the Pokémon;
 // - 8-11 calling a Pokémon back by the share of the foe's HP it took (none, < 30%, < 70%, more), 20 calling back a
 //   fainted one, 19 the foe's last Pokémon fainting (Battle_QueueHpLossFeedback);
-// - 12-18 the engine's default reactions (func_84136354: comment code 1 its Pokémon knocked out from full HP, 2 it
+// - 12-18 the engine's default reactions (BattleDialogue_RegisterDefaultEntries: comment code 1 its Pokémon knocked out from full HP, 2 it
 //   knocked one out, 3 it landed a critical hit (A critical hit! is message 41), 4 it took one, 5 its Pokémon got a
 //   status / 6 it inflicted one (param = the status: 1 sleep, 2-3 poison, 4 burn, 5 freeze, 6 paralysis, 7 flinch,
 //   9 confusion, ...), 7 trapping damage);
 // - 21-24 the trainer's own remarks, each led by a trigger tag (<WAZA,move,mode> = code 8, the move used; <MAHI,mode>
 //   etc. = code 6 with a status; mode 1 always, 2 once, 3 the first time then 1 in 2, 4 1 in 2), collected by
-//   BattleText_CollectEntriesForSide;
+//   BattleDialogue_CollectEntriesForSide;
 // - 25-27 after the match when the trainer won, 28-30 when the player won (one of three at random), 31 a draw, 32 the
 //   player gave up; 33-38 the six Pokémon's nicknames (empty = the species name).
 //
 // EARL's lines are bike's (Dec 12). Some of his moments are not the game's slots: his engine hooks
 // (fragment79, Port_GlcExtra_*Comment*) give them free entries of his own file:
-// - 3: by the save's Academy progress (record 0x13: func_8005453C(class) = the class's medal: 0 TRAINER, 2 ELITE FOUR);
+// - 3: by the save's Academy progress (record 0x13: Save_GetAcademySectionClearFlag(class) = the class's medal: 0 TRAINER, 2 ELITE FOUR);
 // - 4-7: only right after he called a Pokémon back himself (or BATON PASS), not after a faint;
 // - 14 / 15 his critical hits landed / taken (codes 3 / 4); 16 a status from a move of the Pokémon's own type
 //   (code 5, checked in Port_GlcExtra_CommentCondition); 21 EXPLOSION, 22 BATON PASS (code 8);
@@ -323,7 +323,7 @@ s32 Port_GlcExtra_TestStage(s32 stage, s32 gym, s32 battle) {
 #define EARL_LINE_TEMPO_LOST 23
 #define EARL_LINE_IMMUNE 24
 
-extern u8 func_8005453C(s32 academyClass); // 517E0.c: the class's medal (save record 0x13 + 0x3F + class)
+extern u8 Save_GetAcademySectionClearFlag(s32 academyClass); // 517E0.c: the class's medal (save record 0x13 + 0x3F + class)
 
 // The lines are in translation/port.csv (PORT_EARL_*), in every language: Port_GameTextString gives the current text
 // language's. Tags the game reads (<WAZA,...>) stay here, ahead of the line.
@@ -371,10 +371,10 @@ static const char* EarlLineTag(s32 entry) {
 }
 
 static const char* EarlFirstSendOut(void) {
-    if (func_8005453C(2)) {
+    if (Save_GetAcademySectionClearFlag(2)) {
         return "PORT_EARL_FIRST_STAR_STUDENT";
     }
-    if (func_8005453C(0)) {
+    if (Save_GetAcademySectionClearFlag(0)) {
         return "PORT_EARL_FIRST_DROPOUT";
     }
     return "PORT_EARL_FIRST_STREET_SMARTS";
@@ -515,18 +515,18 @@ static s32 BuildPicture(void) {
     u8* inside;
     s32 count, off, w, h, x, y;
 
-    frame = func_8004E0F0(NULL, FRAME_PICTURE, 0);
+    frame = ResourceManager_LoadTrainerImage(NULL, FRAME_PICTURE, 0);
     if (frame == NULL) {
         return 0;
     }
     memcpy(sPicture, frame, PICTURE_BYTES);
     main_pool_try_free(frame);
 
-    archive = BinArchive_Open((void*)(uintptr_t)func_800356CC(1), 0, 1, 0);
+    archive = BinArchive_Open((void*)(uintptr_t)RomTable_GetArchiveAddress(1), 0, 1, 0);
     if (archive == NULL) {
         return 0;
     }
-    file = func_80004B4C(archive, EARL_TEXTURE_FILE);
+    file = BinArchive_GetFile(archive, EARL_TEXTURE_FILE);
     if (file == NULL) {
         main_pool_try_free(archive);
         return 0;
@@ -581,7 +581,7 @@ static s32 BuildPicture(void) {
     return 1;
 }
 
-// func_8004E0F0: picture `id`, expression `index` if it is one of ours (copied to `destination`, or a new pool block
+// ResourceManager_LoadTrainerImage: picture `id`, expression `index` if it is one of ours (copied to `destination`, or a new pool block
 // when NULL; *handled set); untouched otherwise.
 u8* Port_GlcExtra_Picture(u8* destination, s32 id, s32 index, s32* handled) {
     *handled = 0;

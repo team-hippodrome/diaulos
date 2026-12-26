@@ -20,35 +20,35 @@ extern void func_87E10F2C(s32);
 extern void func_87E0168C(s32, s32, s32);
 
 
-extern void func_80051D64(s32, s32);
-extern void func_80054E48(s32);
-extern void func_80055948(s32);
+extern void Save_CommitTypedRecord(s32, s32);
+extern void Save_FlushBank(s32);
+extern void Save_EnsureBankLoaded(s32);
 void func_87E07BD0(void) {
     u16 sp18[4];
 
-    func_80055948(3);
+    Save_EnsureBankLoaded(3);
     func_8005493C(&sp18[0]);
     sp18[0] |= 4;
     func_80054974(&sp18[0]);
-    func_80051D64(0x14, 0);
-    func_80054E48(3);
+    Save_CommitTypedRecord(0x14, 0);
+    Save_FlushBank(3);
 }
 
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
-extern void func_80055948(s32);
-extern void func_80051D64(s32, s32);
-extern void func_80054E48(s32);
+extern void Save_EnsureBankLoaded(s32);
+extern void Save_CommitTypedRecord(s32, s32);
+extern void Save_FlushBank(s32);
 void func_87E07C20(s32 arg0) {
     u16 sp18[4];
 
     main_pool_push_state(0x4D475346);
-    func_80055948(3);
+    Save_EnsureBankLoaded(3);
     func_8005493C(&sp18[0]);
     sp18[0] |= arg0;
     func_80054974(&sp18[0]);
-    func_80051D64(0x14, 0);
-    func_80054E48(3);
+    Save_CommitTypedRecord(0x14, 0);
+    Save_FlushBank(3);
     main_pool_pop_state(0x4D475346);
 }
 
@@ -72,7 +72,7 @@ void func_87E07CD0(void) {
     s32 *q;
     p = &D_87E1A1F8;
     q = &D_87E1A1FC;
-    if (func_8003514C() != 0) {
+    if (Game_GetLanguageMode() != 0) {
         value = *(u16 *)((u8 *)D_80087200 + 8);
         if (value != 0) {
             var_v1 = value;
@@ -115,11 +115,11 @@ extern void func_87F0F1C0(void *arg0, s32 arg1); // PORT: as defined in fragment
 extern void func_87F0F3E4(void *arg0);
 extern void func_87F0F390(void *arg0);
 extern s32 func_8005DED8(s32);
-extern s32 func_80060368(s32);
-extern void func_80060538(s32, s32);
+extern s32 GbSave_GetCoins(s32);
+extern void GbSave_SetCoins(s32, s32);
 extern s32 GbSave_GetPortAvailability(s32);
 extern u8 func_8005D92C(s32);
-extern void func_80027774(u16, u8);
+extern void Audio_PlaySoundWithDuration(u16, u8);
 extern void func_87E10E64(s32);
 extern void func_87E10EA8(s32);
 extern void func_87E10F2C(s32);
@@ -317,13 +317,13 @@ s32 func_87E0835C(MinigameSelectMain *arg0, s32 arg1) {
 
     if (func_8005DED8(arg1) != 0) {
         result = 1;
-        points = func_80060368(arg1);
+        points = GbSave_GetCoins(arg1);
         points += SESSION_S32(arg0->session, 0x2188);
         points &= 0xFFFF;
         if (points >= 10000) {
             points = 9999;
         }
-        func_80060538(arg1, points);
+        GbSave_SetCoins(arg1, points);
     }
     return result;
 }
@@ -553,10 +553,10 @@ void func_87E08BEC(MinigameSelectMain *arg0, u8 *arg1) {
         func_87E015C0(1);
         if (func_87E07E08(arg0->session) != 0) {
             func_87E088E0(arg0);
-            func_80021ED8(77);
+            Audio_PlayMusic(77);
             break;
         }
-        func_80021ED8(77);
+        Audio_PlayMusic(77);
         func_87E08844(arg0, 0);
         func_87E0D41C(&arg0->panels);
         break;
@@ -574,7 +574,7 @@ void func_87E08CD8(MinigameSelectMain *arg0) {
                 func_87E08B14(arg0);
                 func_87E08844(arg0, 1);
                 func_87E015C0(1);
-                func_80021ED8(0x4D);
+                Audio_PlayMusic(0x4D);
             }
         } else {
             func_87E082E4(arg0, 2);
@@ -620,10 +620,10 @@ s32 func_87E08E8C(MinigameSelectMain *state, s32 port, u32 threshold) {
 }
 
 static s32 func_87E08EF0_Round(f32 scale) {
-    if (((f32)func_80001FF0() * scale) >= 0.0f) {
-        return (s32)(((f32)func_80001FF0() * scale) + 0.5f);
+    if (((f32)Display_GetRefreshRate() * scale) >= 0.0f) {
+        return (s32)(((f32)Display_GetRefreshRate() * scale) + 0.5f);
     }
-    return (s32)(((f32)func_80001FF0() * scale) - 0.5f);
+    return (s32)(((f32)Display_GetRefreshRate() * scale) - 0.5f);
 }
 
 // State 1: the round's intro, the die, then the rules.
@@ -903,8 +903,8 @@ void func_87E09C20(MinigameSelectMain *arg0) {
     moving = ListSlots_UpdateState(&arg0->panels);
     if ((cards == 0) && (moving == 0)) {
         if (arg0->frames == 1) {
-            func_80021ED8(0x39);
-            func_80027774(0xCA0F, 0x24);
+            Audio_PlayMusic(0x39);
+            Audio_PlaySoundWithDuration(0xCA0F, 0x24);
         }
         if ((u32)func_87E08EF0_Round(1.4333333f) == arg0->frames) {
             func_87E15478(&arg0->podium);
@@ -945,7 +945,7 @@ void func_87E09C20(MinigameSelectMain *arg0) {
                 break;
             }
             Audio_PlayDefaultSound(0xCF02);
-            func_80021ED8(0x4F);
+            Audio_PlayMusic(0x4F);
         }
     } else {
         arg0->frames = 0;
@@ -958,7 +958,7 @@ void func_87E09F20(MinigameSelectMain *arg0) {
     s32 cards;
 
     if (arg0->frames == 120) {
-        func_80021ED8(80);
+        Audio_PlayMusic(80);
     }
     if (arg0->frames == 20) {
         switch (arg0->outcome) {
@@ -1038,7 +1038,7 @@ void func_87E0A2D4(MinigameSelectMain *arg0) {
     ListSlots_UpdateState(&arg0->panels);
     if (arg0->outcome == 5) {
         if ((u32)func_87E08EF0_Round(2.0f) == arg0->frames) {
-            func_80021ED8(80);
+            Audio_PlayMusic(80);
         }
     }
     if ((u32)func_87E08EF0_Round(0.5f) < arg0->frames) {
@@ -1053,7 +1053,7 @@ void func_87E0A2D4(MinigameSelectMain *arg0) {
         if (result != 0) {
             arg0->state = 8;
             Audio_PlayDefaultSound(0xCF02);
-            func_80021ED8(72);
+            Audio_PlayMusic(72);
             func_87E10F50(-1);
             func_87E10EA8(-1);
             func_87E10F2C(-1);

@@ -6,7 +6,7 @@ extern void _bzero(void *, s32);
 
 
 // PORT: MainPool_AllocAligned is declared in main_pool.h
-void *func_80071940(void *arg0, void *arg1) { // PORT: pointers (were s32); host size of the table
+void *ModelLibrary_InitLoadTable(void *arg0, void *arg1) { // PORT: pointers (were s32); host size of the table
     if (arg1 == NULL) {
         arg1 = MainPool_AllocAligned(arg0, sizeof(unk_func_80071984), 4);
     }
@@ -15,10 +15,10 @@ void *func_80071940(void *arg0, void *arg1) { // PORT: pointers (were s32); host
 }
 
 // PORT: main_pool_get_available is declared in main_pool.h
-extern void *func_8004DDF4(s32);
-extern s32 func_8004DEF8(s32);
+extern void *ModelLibrary_Load(s32);
+extern s32 ModelLibrary_GetFirstLayout(s32);
 // PORT: MainPool_AllocState is declared in main_pool.h
-extern void *WidgetTree_RunMessagePanelSilent(void *, s32);
+extern void *ModelLibrary_BuildFirstModel(void *, s32);
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 void func_80071984(void *arg0, s32 arg1) {
     void *state; // PORT: a pool state pointer (was s32)
@@ -28,11 +28,11 @@ void func_80071984(void *arg0, s32 arg1) {
     unk_func_80071984_entry *entry;
 
     before = main_pool_get_available();
-    func_8004DDF4(arg1);
+    ModelLibrary_Load(arg1);
     entry = &((unk_func_80071984 *)arg0)->unk_000[arg1];
-    entry->unk_04 = func_8004DEF8(arg1);
+    entry->unk_04 = ModelLibrary_GetFirstLayout(arg1);
     state = MainPool_AllocState(main_pool_get_available(), 0);
-    entry->unk_00 = WidgetTree_RunMessagePanelSilent(state, arg1);
+    entry->unk_00 = ModelLibrary_BuildFirstModel(state, arg1);
     entry->unk_08 = before - sp24;
     MainPool_FinalizeAllocation(state);
     delta = before - main_pool_get_available();

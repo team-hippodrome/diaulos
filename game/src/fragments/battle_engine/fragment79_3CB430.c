@@ -2,13 +2,13 @@
 #include "fragment79.h"
 
 
-extern Strip400State_79 *D_84187498;
+extern Strip400State_79 *sStrip400StatePtr;
 void Strip400_Initialize(f32 x, f32 y, f32 z, f32 scale, u8 r, u8 g, u8 b, u8 er, u8 eg, u8 eb) {
     Strip400State_79 *state;
     Strip400Node_79 *node;
     s32 i;
 
-    state = D_84187498;
+    state = sStrip400StatePtr;
     state->unk_00 = 0;
     state->unk_02 = 0;
     state->unk_04 = 0;
@@ -39,11 +39,11 @@ void Strip400_Initialize(f32 x, f32 y, f32 z, f32 scale, u8 r, u8 g, u8 b, u8 er
     }
 }
 
-f32 func_8415BCD8(void) {
+f32 Strip400_GetTailFadeRatio(void) {
     Strip400State_79 *ptr;
     f32 tmp;
     s32 tmp2;
-    ptr = D_84187498;
+    ptr = sStrip400StatePtr;
     tmp2 = ptr->unk_00;
     if (tmp2 < (ptr->unk_06 - 0x34)) {
         return 1.0f;
@@ -57,8 +57,8 @@ f32 func_8415BCD8(void) {
 
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
-extern void func_8410971C(Vec3f *);
-extern void func_84109B1C(Vec3f *arg0);
+extern void BattleAnim_GetCurrentOwnerAnchorPos(Vec3f *);
+extern void BattleAnim_GetCurrentOwnerEventAnchorPos(Vec3f *arg0);
 s32 Strip400_Update(s32 alternate_anchor) {
     s32 section;
     f32 vertex_x;
@@ -68,7 +68,7 @@ s32 Strip400_Update(s32 alternate_anchor) {
     f32 vertex_z;
     f32 y_delta;
     Strip400Node_79 * node;
-    Strip400State_79 *state = D_84187498;
+    Strip400State_79 *state = sStrip400StatePtr;
     f32 anchor_x;
     f32 anchor_y;
     f32 anchor_z;
@@ -95,9 +95,9 @@ s32 Strip400_Update(s32 alternate_anchor) {
     }
 
     if (alternate_anchor == 0) {
-        func_8410971C(&anchor); // PORT: no (s32) cast
+        BattleAnim_GetCurrentOwnerAnchorPos(&anchor); // PORT: no (s32) cast
     } else {
-        func_84109B1C(&anchor); // PORT: no (s32) cast
+        BattleAnim_GetCurrentOwnerEventAnchorPos(&anchor); // PORT: no (s32) cast
     }
     anchor_x = anchor.x;
     anchor_y = anchor.y;
@@ -174,7 +174,7 @@ Gfx *Strip400_Draw(Gfx *display_list) {
     Strip400Node_79 *node;
     Strip400State_79 *state;
 
-    state = D_84187498;
+    state = sStrip400StatePtr;
     if (state->unk_28 < 2) {
         return display_list;
     }
@@ -206,7 +206,7 @@ Gfx *Strip400_Draw(Gfx *display_list) {
         vertex++;
         node++;
     }
-    gSPDisplayList(display_list++, D_841874A0);
+    gSPDisplayList(display_list++, sStrip400RenderSetupDL);
     gDPSetPrimColor(display_list++, 0, 0, state->color.r, state->color.g, state->color.b, 200);
     gDPSetEnvColor(display_list++, state->environment_color.r, state->environment_color.g, state->environment_color.b, 0);
     vertex = state->vertices;
@@ -219,11 +219,11 @@ Gfx *Strip400_Draw(Gfx *display_list) {
 }
 
 extern s16 AuxiliaryEffect_Alloc(void);
-// The N64 pointer at D_84187530 names a much larger bss pool than its next
+// The N64 pointer at sRadial20PoolBasePtr names a much larger bss pool than its next
 // symbol boundary. Host storage must cover all ten states, including widened
 // vertex pointers, and every reader must use the same layout.
 static Fragment79RadialState sRadialStates[10];
-void func_8415C530(void) {
+void Radial20_ResetPool(void) {
     s16 resource = AuxiliaryEffect_Alloc();
     for (s32 i = 0; i < 10; i++) {
         Fragment79RadialState *state = &sRadialStates[i];
@@ -481,7 +481,7 @@ void Radial20_UpdateNodes(Fragment79RadialState *state) {
     Vec3f anchor;
 
     anchor_position = &anchor;
-    func_84109780(anchor_position);
+    BattleAnim_GetSecondaryOwnerAnchorPos(anchor_position);
     switch (state->type) {
     case 0:
         node = state->nodes;
@@ -569,7 +569,7 @@ void Radial20_UpdateNodes(Fragment79RadialState *state) {
 }
 
 extern void AuxiliaryEffect_Update(s16);
-s32 func_8415DAE4(void) {
+s32 Radial20_IsComplete(void) {
     s32 i;
     s32 var_s2 = 0;
     Fragment79RadialState *var_s0 = sRadialStates;
@@ -591,8 +591,8 @@ s32 func_8415DAE4(void) {
     return -1;
 }
 
-extern Gfx D_84187538[], D_841875C0[];
-extern u8 D_84187610[], D_84187614[], D_84187618[];
+extern Gfx sRadial20FlatRibbonSetupDL[], sRadial20PrismBeamSetupDL[];
+extern u8 sTriAttackRibbonRedLut[], sTriAttackRibbonGreenLut[], sTriAttackRibbonBlueLut[];
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 Gfx *Radial20_Draw(Gfx *display_list) {
     s32 slot_index;
@@ -763,7 +763,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                                 f32 vertex_x, vertex_y, vertex_z;
 
                                 Radial20_RotateVertexOffset(node->angle + ((6.2831854820251465f * y) / 12.0f) + ((6.2831854820251465f * x) / 3.0f),
-                                              &node->velocity.x, &offset.x, D_8418761C[y] * node->scale, 1.0f, 0.0f, 0.0f);
+                                              &node->velocity.x, &offset.x, sTriAttackPrismRadiusScale[y] * node->scale, 1.0f, 0.0f, 0.0f);
 
                                 vertex_x = node->position.x + offset.x;
                                 vertex_y = node->position.y + offset.y;
@@ -777,9 +777,9 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                                     AuxiliaryEffect_Spawn(state->resource, vertex_x, vertex_y, vertex_z, 10, 0.75f);
                                 }
 
-                                vertex->v.cn[0] = ((D_84187610[x] * (0xFF - node->alpha)) + (node->alpha * 0xFF)) / 255;
-                                vertex->v.cn[1] = ((D_84187614[x] * (0xFF - node->alpha)) + (node->alpha * 0xFF)) / 255;
-                                vertex->v.cn[2] = ((D_84187618[x] * (0xFF - node->alpha)) + (node->alpha * 0xFF)) / 255;
+                                vertex->v.cn[0] = ((sTriAttackRibbonRedLut[x] * (0xFF - node->alpha)) + (node->alpha * 0xFF)) / 255;
+                                vertex->v.cn[1] = ((sTriAttackRibbonGreenLut[x] * (0xFF - node->alpha)) + (node->alpha * 0xFF)) / 255;
+                                vertex->v.cn[2] = ((sTriAttackRibbonBlueLut[x] * (0xFF - node->alpha)) + (node->alpha * 0xFF)) / 255;
                                 vertex->v.cn[3] = node->alpha;
                                 vertex++;
                             }
@@ -796,7 +796,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                 switch (state->type) {
                     case 0:
                     case 2:
-                        gSPDisplayList(display_list++, D_84187538);
+                        gSPDisplayList(display_list++, sRadial20FlatRibbonSetupDL);
                         gDPSetPrimColor(display_list++, 0, 0, state->color.r, state->color.g, state->color.b,
                                         state->color.a);
                         gDPSetEnvColor(display_list++, state->environment_color.r, state->environment_color.g, state->environment_color.b, 0);
@@ -808,7 +808,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                     case 1:
                     case 3:
                     default:
-                        gSPDisplayList(display_list++, D_841875C0);
+                        gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                         gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                         gSPSetGeometryMode(display_list++, G_CULL_FRONT);
                         gSPVertex(display_list++, vertex, 6, 0);
@@ -819,7 +819,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                         break;
 
                     case 4:
-                        gSPDisplayList(display_list++, D_841875C0);
+                        gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                         gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                         gSPSetGeometryMode(display_list++, G_CULL_FRONT);
                         gSPVertex(display_list++, vertex, 12, 0);
@@ -833,7 +833,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                         break;
 
                     case 5:
-                        gSPDisplayList(display_list++, D_841875C0);
+                        gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                         gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                         gSPSetGeometryMode(display_list++, G_CULL_FRONT);
                         gSPVertex(display_list++, vertex, 18, 0);
@@ -860,7 +860,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                     default:
                     case 1:
                     case 3:
-                        gSPDisplayList(display_list++, D_841875C0);
+                        gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                         gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                         gSPSetGeometryMode(display_list++, G_CULL_BACK);
                         gSPVertex(display_list++, vertex, 6, 0);
@@ -871,7 +871,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                         break;
 
                     case 4:
-                        gSPDisplayList(display_list++, D_841875C0);
+                        gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                         gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                         gSPSetGeometryMode(display_list++, G_CULL_BACK);
                         gSPVertex(display_list++, vertex, 12, 0);
@@ -885,7 +885,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
                         break;
 
                     case 5:
-                        gSPDisplayList(display_list++, D_841875C0);
+                        gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                         gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                         gSPSetGeometryMode(display_list++, G_CULL_BACK);
                         gSPVertex(display_list++, vertex, 18, 0);
@@ -905,7 +905,7 @@ Gfx *Radial20_Draw(Gfx *display_list) {
             vertex = state->vertices;
             switch (state->type) {
                 case 5:
-                    gSPDisplayList(display_list++, D_841875C0);
+                    gSPDisplayList(display_list++, sRadial20PrismBeamSetupDL);
                     gSPClearGeometryMode(display_list++, G_CULL_BOTH);
                     gSPVertex(display_list++, vertex, 9, 0);
                     gSP2Triangles(display_list++, 2, 1, 0, 0, 5, 4, 3, 0);

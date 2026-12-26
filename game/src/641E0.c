@@ -11,16 +11,16 @@
 #include "pokemon.h"
 
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 /* Original read-only fallback records, including their measured zero words. */
 const u32 D_800A5150[] = { 0 };
 const u32 D_800A5154[] = { 0, 0, 0 };
 const u32 D_800A5160[] = { 0 };
-s32 *func_800635E0(u8 arg0) {
+s32 *Item_GetName(u8 arg0) {
     s32 *temp_v0;
     s32 *var_v1;
 
-    temp_v0 = (s32 *)func_8004C874(8, arg0 - 1);
+    temp_v0 = (s32 *)Text_GetString(8, arg0 - 1);
     if (temp_v0 != NULL) {
         var_v1 = temp_v0;
     } else {
@@ -29,11 +29,11 @@ s32 *func_800635E0(u8 arg0) {
     return var_v1;
 }
 
-s32 *func_80063620(u8 arg0) {
+s32 *Item_GetGen1Name(u8 arg0) {
     s32 *temp_v0;
     s32 *var_v1;
 
-    temp_v0 = (s32 *)func_8004C874(0xA, arg0 - 1);
+    temp_v0 = (s32 *)Text_GetString(0xA, arg0 - 1);
     if (temp_v0 != NULL) {
         var_v1 = temp_v0;
     } else {
@@ -42,14 +42,14 @@ s32 *func_80063620(u8 arg0) {
     return var_v1;
 }
 
-u8 func_80063660(u8 arg0) { return arg0 == 0 ? 0 : D_80097FED[arg0 * 3]; }
+u8 Item_GetEffect(u8 arg0) { return arg0 == 0 ? 0 : D_80097FED[arg0 * 3]; }
 
-u8 func_80063690(u8 arg0) { return arg0 == 0 ? 0 : D_80097FEE[arg0 * 3]; }
+u8 Item_GetEffectParam(u8 arg0) { return arg0 == 0 ? 0 : D_80097FEE[arg0 * 3]; }
 
-s32 func_800636C0(u8 arg0, u8 arg1) {
+s32 Item_BoostsType(u8 arg0, u8 arg1) {
     u8 *p = D_800982F0;
     while (*p != 0xFF) {
-        if (p[0] == func_80063660(arg0) && arg1 == p[1]) {
+        if (p[0] == Item_GetEffect(arg0) && arg1 == p[1]) {
             return PortRule_ItemBoosts(arg0, arg1); // PORT: rule: item for Dragon moves, was 1
         }
         p += 2;
@@ -57,13 +57,13 @@ s32 func_800636C0(u8 arg0, u8 arg1) {
     return 0;
 }
 
-s32 func_80063754(s32 arg0) { s32 *value = &arg0; arg0 &= 0xFF; if (arg0 == 0x9E || (arg0 >= 0xB5 && arg0 < 0xBE)) return 1; return 0; }
+s32 Item_IsMail(s32 arg0) { s32 *value = &arg0; arg0 &= 0xFF; if (arg0 == 0x9E || (arg0 >= 0xB5 && arg0 < 0xBE)) return 1; return 0; }
 
 u8 func_8006378C(u8 arg0) { return arg0 == 0 ? 1 : D_80097FEF[arg0 * 3]; }
 
-u8 func_800637C0(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_8009830A[index * 22]; return 0; }
+u8 Pokemon_GetJohtoDexNumber(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_8009830A[index * 22]; return 0; }
 
-u8 func_80063804(u8 arg0) { s32 index = arg0; if ((arg0 > 0) || (arg0 < 0xFC)) return D_80099E03[index]; return 0; }
+u8 Pokemon_GetSpeciesByJohtoDexNumber(u8 arg0) { s32 index = arg0; if ((arg0 > 0) || (arg0 < 0xFC)) return D_80099E03[index]; return 0; }
 
 u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     s32 index = species;
@@ -94,13 +94,13 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
     return 0;
 }
 
-u8 func_8006397C(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098311[index * 22]; return 0; }
+u8 Pokemon_GetType1(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098311[index * 22]; return 0; }
 
-u8 func_800639C0(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098312[index * 22]; return 0; }
+u8 Pokemon_GetType2(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098312[index * 22]; return 0; }
 
-u8 func_80063A04(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098316[index * 22]; return 0; }
+u8 Pokemon_GetGrowthRate(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098316[index * 22]; return 0; }
 
-u8 func_80063A48(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098317[index * 22]; return 0; }
+u8 Pokemon_GetEggGroups(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098317[index * 22]; return 0; }
 
 u8 Pokemon_FindEvolutionMethod(u8 species, u8 target, u8 level) {
     s32 species_index = species;
@@ -136,18 +136,18 @@ u8 Pokemon_FindEvolutionMethod(u8 species, u8 target, u8 level) {
     return 0;
 }
 
-u8 func_80063B7C(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_8009D278[index].preEvolution; return 0; }
+u8 Pokemon_GetPreEvolution(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_8009D278[index].preEvolution; return 0; }
 
-u8 *func_80063BB8(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_8009D278[index].evolutions; return 0; } // PORT: returned the pointer as s32
+u8 *Pokemon_GetEvolutions(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return D_8009D278[index].evolutions; return 0; } // PORT: returned the pointer as s32
 
-s32 func_80063BF4(u8 arg0, u8 arg1) { s32 index = arg0; s32 bit_index; if ((arg0 > 0) && (arg0 < 0xFC) && (arg1 > 0) && (arg1 < 0x3A)) { bit_index = arg1 - 1; return (D_80098318[index * 22 + (bit_index / 8)] & (1 << (bit_index % 8))) != 0; } return 0; }
+s32 Pokemon_CanLearnGen2Machine(u8 arg0, u8 arg1) { s32 index = arg0; s32 bit_index; if ((arg0 > 0) && (arg0 < 0xFC) && (arg1 > 0) && (arg1 < 0x3A)) { bit_index = arg1 - 1; return (D_80098318[index * 22 + (bit_index / 8)] & (1 << (bit_index % 8))) != 0; } return 0; }
 
-s32 func_80063C90(u8 arg0, u8 arg1) {
+s32 Pokemon_CanLearnGen2MachineMove(u8 arg0, u8 arg1) {
     u8 a = arg0;
-    return func_80063BF4(a, func_80062F98(arg1));
+    return Pokemon_CanLearnGen2Machine(a, func_80062F98(arg1));
 }
 
-s32 func_80063CC4(u8 arg0, u8 arg1) { s32 index = arg0; s32 bit_index; if ((arg0 > 0) && (arg0 < 0x98) && (arg1 > 0) && (arg1 < 0x38)) { bit_index = arg1 - 1; return (D_800998AC[index * 9 + (bit_index / 8)] & (1 << (bit_index % 8))) != 0; } return 0; }
+s32 Pokemon_CheckGen1MachineTable(u8 arg0, u8 arg1) { s32 index = arg0; s32 bit_index; if ((arg0 > 0) && (arg0 < 0x98) && (arg1 > 0) && (arg1 < 0x38)) { bit_index = arg1 - 1; return (D_800998AC[index * 9 + (bit_index / 8)] & (1 << (bit_index % 8))) != 0; } return 0; }
 
 s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
 {
@@ -157,7 +157,7 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 52;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
@@ -165,7 +165,7 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 55;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
@@ -173,7 +173,7 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 55;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
@@ -181,7 +181,7 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 55;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
@@ -189,7 +189,7 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 51;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
@@ -197,7 +197,7 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 51;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
@@ -205,12 +205,12 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
             s32 compatible;
             compatible = machine == 51;
             if (compatible == 0) {
-                compatible = func_80063CC4(species, machine) != 0;
+                compatible = Pokemon_CheckGen1MachineTable(species, machine) != 0;
             }
             return compatible;
         }
         default:
-            return func_80063CC4(species, machine);
+            return Pokemon_CheckGen1MachineTable(species, machine);
         }
     }
     return 0;
@@ -218,16 +218,16 @@ s32 Pokemon_CanLearnGen1Machine(u8 species, u8 machine)
 
 s32 func_80063EE4(u8 arg0, u8 arg1) { // PORT: was void; callers read v0
     u8 a = arg0;
-    return func_80063CC4(a, func_80063044(arg1));
+    return Pokemon_CheckGen1MachineTable(a, func_80063044(arg1));
 }
 
-s32 func_80063F18(u8 arg0, u8 arg1) {
+s32 Pokemon_CanLearnMoveByGen1Machine(u8 arg0, u8 arg1) {
     u8 a = arg0;
     return Pokemon_CanLearnGen1Machine(a, func_80063044(arg1));
 }
 
 
-s32 func_80063F4C(u8 species, u8 move, u8 level, u8 mask, u8 flag) {
+s32 Pokemon_FindLevelUpMoveLevel(u8 species, u8 move, u8 level, u8 mask, u8 flag) {
     u8 limit = level;
     LearnEntry *p;
     s32 m;
@@ -263,12 +263,12 @@ s32 func_80063F4C(u8 species, u8 move, u8 level, u8 mask, u8 flag) {
     return 0;
 }
 
-s32 func_80064070(u8 arg0, u8 arg1, u8 arg2) {
-    return func_80063F4C(arg0, arg1, arg2, 0xF, 1) != 0;
+s32 Pokemon_CanLearnByLevelAnyVersion(u8 arg0, u8 arg1, u8 arg2) {
+    return Pokemon_FindLevelUpMoveLevel(arg0, arg1, arg2, 0xF, 1) != 0;
 }
 
-s32 func_800640B4(u8 arg0, u8 arg1, u8 arg2) {
-    return func_80063F4C(arg0, arg1, arg2, 4, 1) != 0;
+s32 Pokemon_CanLearnByLevelGoldSilver(u8 arg0, u8 arg1, u8 arg2) {
+    return Pokemon_FindLevelUpMoveLevel(arg0, arg1, arg2, 4, 1) != 0;
 }
 
 s32 Pokemon_GetMoveLearnLevelForVersion(u8 version, u8 species, u8 move, u8 level) {
@@ -276,14 +276,14 @@ s32 Pokemon_GetMoveLearnLevelForVersion(u8 version, u8 species, u8 move, u8 leve
     case 1:
     case 2:
     case 3:
-        return func_80063F4C(species, move, level, 1, 0);
+        return Pokemon_FindLevelUpMoveLevel(species, move, level, 1, 0);
     case 4:
-        return func_80063F4C(species, move, level, 2, 0);
+        return Pokemon_FindLevelUpMoveLevel(species, move, level, 2, 0);
     case 5:
     case 6:
-        return func_80063F4C(species, move, level, 4, 0);
+        return Pokemon_FindLevelUpMoveLevel(species, move, level, 4, 0);
     case 7:
-        return func_80063F4C(species, move, level, 8, 0);
+        return Pokemon_FindLevelUpMoveLevel(species, move, level, 8, 0);
     default:
         return 0;
     }
@@ -331,18 +331,18 @@ loop_3:
       return 1;
     }
 
-    if (func_80063F4C(arg0, arg1, arg2, arg3, 1) != 0)
+    if (Pokemon_FindLevelUpMoveLevel(arg0, arg1, arg2, arg3, 1) != 0)
     {
       return 1;
     }
     if (0)
     {
     }
-    if (func_80063C90(arg0, arg1) != 0)
+    if (Pokemon_CanLearnGen2MachineMove(arg0, arg1) != 0)
     {
       return 1;
     }
-    if ((arg3 & 2) && (func_80063F18(arg0, arg1) != 0))
+    if ((arg3 & 2) && (Pokemon_CanLearnMoveByGen1Machine(arg0, arg1) != 0))
     {
       return 1;
     }
@@ -370,40 +370,40 @@ loop_3:
   return 0;
 }
 
-s32 func_800643CC(s32 arg0, s32 arg1, s32 arg2) {
+s32 Pokemon_IsMoveLegal(s32 arg0, s32 arg1, s32 arg2) {
     return func_80064248(arg0 & 0xFF, arg1 & 0xFF, arg2 & 0xFF, 0xFF);
 }
 
 
-s32 func_80064404(u8 arg0, u8 arg1, u8 arg2) {
+s32 Pokemon_IsMoveLegalGoldSilver(u8 arg0, u8 arg1, u8 arg2) {
     return func_80064248(arg0, arg1, arg2, 4);
 }
 
 
-s32 func_8006443C(u8 arg0, u8 arg1, u8 arg2) {
+s32 Pokemon_IsMoveLegalAnyVersion(u8 arg0, u8 arg1, u8 arg2) {
     return func_80064248(arg0, arg1, arg2, 0x7F);
 }
 
 s32 func_80064474(arg0, arg1) u8 arg0; u16 arg1; { s32 index = arg0; u8 value; s32 threshold; if ((arg0 > 0) && (arg0 < 0xFC)) { value = D_80098313[index * 22]; if (value == 0xFF) return 0; if (value == 0) return 1; if (value == 0xFE) return 2; threshold = (((arg1 & 0xF000) >> 8) | ((arg1 & 0xF0) >> 4)) & 0xFF; if (value < threshold) return 1; return 2; } return 0; }
 
-u8 func_80064520(u16 arg0) {
+u8 Unown_GetLetter(u16 arg0) {
     u8 value = ((arg0 & 0x6000) >> 7) | ((arg0 & 0x600) >> 5) |
                ((arg0 & 0x60) >> 3) | ((arg0 & 6) >> 1);
     return value / 10 + 1;
 }
 
-s32 func_8006456C(s32 arg0) { s32 *value = &arg0; if (((*value) & 0x2FFF) == 0x2AAA) return 1; return 0; }
+s32 Pokemon_IsShinyDvs(s32 arg0) { s32 *value = &arg0; if (((*value) & 0x2FFF) == 0x2AAA) return 1; return 0; }
 
-s32 func_80064590(u16 arg0, u16 arg1) { s32 value; if (arg0 == 0) return 3; value = ((s32)(arg0 * 0x30) / (s32)arg1) & 0xFFFF; if (value >= 0x18) return 0; if (value >= 0xA) return 1; return 2; }
+s32 HpBar_GetColorClass(u16 arg0, u16 arg1) { s32 value; if (arg0 == 0) return 3; value = ((s32)(arg0 * 0x30) / (s32)arg1) & 0xFFFF; if (value >= 0x18) return 0; if (value >= 0xA) return 1; return 2; }
 
-s32 func_8006461C(s32 arg0) { s32 temp_v0 = arg0 & 0xFF; s32 *value = &arg0; if (temp_v0 & 0xF) return 1; if (temp_v0 & 0xF0) return 2; return 0; }
+s32 Pokemon_GetPokerusState(s32 arg0) { s32 temp_v0 = arg0 & 0xFF; s32 *value = &arg0; if (temp_v0 & 0xF) return 1; if (temp_v0 & 0xF0) return 2; return 0; }
 
 s32 func_80064650(arg0, arg1) u16 arg0; u8 arg1; { s32 value = arg1; if (arg0 == 0) return 1; if (value == 0) return 0; if (value & 7) return 2; if (value & 8) return 3; if (value & 0x10) return 4; if (value & 0x20) return 5; return 6; }
 
 s32 func_80064650();
-const char *func_800646C8(s32 arg0, s32 arg1) { s32 *p0 = &arg0; s32 *p1 = &arg1; return func_8004C874(0xE, func_80064650((*p0) & 0xFFFF, (*p1) & 0xFF)); } // PORT: was void; callers read v0
+const char *Pokemon_GetStatusText(s32 arg0, s32 arg1) { s32 *p0 = &arg0; s32 *p1 = &arg1; return Text_GetString(0xE, func_80064650((*p0) & 0xFFFF, (*p1) & 0xFF)); } // PORT: was void; callers read v0
 
-s32 func_80064700(s32 arg0) {
+s32 Unown_GetDisplaySpecies(s32 arg0) {
     s32 *ptr = &arg0;
     s32 value = *ptr & 0xFF;
     if (value == 1) {
@@ -414,7 +414,7 @@ s32 func_80064700(s32 arg0) {
     return value & 0xFFFF;
 }
 
-// ModelPreview_RefreshSelection and func_8004D878 use this ID for models and icons.
+// ModelPreview_RefreshSelection and Icon_LoadForPokemon use this ID for models and icons.
 //@src/43700.c
 //@src/4CC20.c
 u16 Pokemon_GetDisplaySpecies(u8 *mon) {
@@ -425,7 +425,7 @@ u16 Pokemon_GetDisplaySpecies(u8 *mon) {
     } else {
         switch (((unk_Pokemon_GetDisplaySpecies *)mon)->unk_00) {
         case 201:
-            result = func_80064700(func_80064520(((unk_Pokemon_GetDisplaySpecies *)mon)->unk_16) & 0xFF);
+            result = Unown_GetDisplaySpecies(Unown_GetLetter(((unk_Pokemon_GetDisplaySpecies *)mon)->unk_16) & 0xFF);
             break;
         case 25:
             if (((unk_Pokemon_GetDisplaySpecies *)mon)->unk_1E & 2) {
@@ -444,16 +444,16 @@ u16 Pokemon_GetDisplaySpecies(u8 *mon) {
     return result;
 }
 
-extern void *func_8004B7A4(s32);
-char *func_800647C8(u8 arg0) {
+extern void *Species_GetName(s32);
+char *Pokemon_GetSpeciesName(u8 arg0) {
     void *v;
-    v = func_8004B7A4(arg0);
+    v = Species_GetName(arg0);
     if (v) {
         return (char *)v;
     }
     return (char *)&D_800A5160;
 }
 
-u8 *func_80064800(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return (u8 *)D_8009D278[index].learnset; return 0; } // PORT: returned the pointer as s32
+u8 *Pokemon_GetLearnset(u8 arg0) { s32 index = arg0; if ((arg0 > 0) && (arg0 < 0xFC)) return (u8 *)D_8009D278[index].learnset; return 0; } // PORT: returned the pointer as s32
 
-s32 func_8006483C(u8 *arg0) { s32 value; if (!(arg0[0x1E] & 1)) return 0; value = arg0[0x1C]; if (value < 6) return 1; if (value < 0xB) return 2; if (value < 0x29) return 3; return 4; }
+s32 Pokemon_GetEggHatchCategory(u8 *arg0) { s32 value; if (!(arg0[0x1E] & 1)) return 0; value = arg0[0x1C]; if (value < 6) return 1; if (value < 0xB) return 2; if (value < 0x29) return 3; return 4; }

@@ -5,15 +5,15 @@
 #include "4CC20.h"
 
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_88600270(void) {
-    func_8004C8C0(2);
-    D_886018A8.first = func_8004C990(2, 0);
-    D_886018A8.second = func_8004C990(2, 1);
-    D_886018B0.first = func_8004C990(2, 5);
-    D_886018B0.second = func_8004C990(2, 6);
-    D_886018B8 = ((((((((((s8)((u32)(((f32)func_80001FF0() * 4.0f) / 2))) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF; // FAKE: redundant masks affect the later conversion's temporary-register order.
-    D_886018B9 = (s8)((u32)(((f32)func_80001FF0() * 0.5f) / 2));
+    ResourceManager_LoadTextureFile(2);
+    D_886018A8.first = ResourceManager_GetTexture(2, 0);
+    D_886018A8.second = ResourceManager_GetTexture(2, 1);
+    D_886018B0.first = ResourceManager_GetTexture(2, 5);
+    D_886018B0.second = ResourceManager_GetTexture(2, 6);
+    D_886018B8 = ((((((((((s8)((u32)(((f32)Display_GetRefreshRate() * 4.0f) / 2))) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF) & 0xFF; // FAKE: redundant masks affect the later conversion's temporary-register order.
+    D_886018B9 = (s8)((u32)(((f32)Display_GetRefreshRate() * 0.5f) / 2));
 }
 
 s32 func_8860043C(s32 arg0) { u8 *table = D_88601510; s32 i = 0; do { if (table[i] == arg0) return i; i++; i &= 0xFF; } while (i < 0x12); }
@@ -159,8 +159,8 @@ void func_88600C38(u16 species, s32 mode) {
     if (func_886000F0(species) == 1) {
         func_88600860(19, 19, mode, 0);
     } else {
-        type1 = func_8006397C(species);
-        type2 = func_800639C0(species);
+        type1 = Pokemon_GetType1(species);
+        type2 = Pokemon_GetType2(species);
         func_88600860(type1, type2, mode, 0);
     }
 }
@@ -175,14 +175,14 @@ void func_88600CC8(u16 species) {
     if (func_886000F0(species) == 1) {
         func_88600860(19, 19, D_886018BC, D_886018C0);
     } else {
-        type1 = func_8006397C(species);
-        type2 = func_800639C0(species);
+        type1 = Pokemon_GetType1(species);
+        type2 = Pokemon_GetType2(species);
         func_88600860(type1, type2, D_886018BC, D_886018C0);
     }
 }
 
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
-extern void func_80045DB4(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+extern void Gfx_LoadMultiBlock(u8 *, s32, s32, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
 void func_88600D64(s32 translucent) {
     s32 combine_mode;
     s32 i;
@@ -221,13 +221,13 @@ void func_88600D64(s32 translucent) {
             }
         }
     }
-    func_800459AC((u8 *)func_8004CA60((u8 *)D_88601930.first),
+    Gfx_LoadTextureBlock((u8 *)Texture_GetData((u8 *)D_88601930.first),
                   ((TextureRenderHeader *)D_88601930.first)->format,
                   ((TextureRenderHeader *)D_88601930.first)->size,
                   ((TextureRenderHeader *)D_88601930.first)->width,
                   ((TextureRenderHeader *)D_88601930.first)->height,
                   1, 0, 0, 0, 5, 5, D_88601920, D_88601921);
-    func_80045DB4((u8 *)func_8004CA60((u8 *)D_88601930.second), 256, 1,
+    Gfx_LoadMultiBlock((u8 *)Texture_GetData((u8 *)D_88601930.second), 256, 1,
                   ((TextureRenderHeader *)D_88601930.second)->format,
                   ((TextureRenderHeader *)D_88601930.second)->size,
                   ((TextureRenderHeader *)D_88601930.second)->width,

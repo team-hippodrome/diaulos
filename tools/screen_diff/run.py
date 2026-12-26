@@ -55,7 +55,7 @@ and header lines:
                        until the first input; presses happen on the same frame on both sides, and the game waits for
                        them, which lines the two up again)
   @rng <seed>          seed the battle's (and Pokémon Quiz's and the mini-games') random numbers alike on both sides (PORT_XCHECK_RNG / ARES_REF_XCHECK_RNG:
-                       Battle_InitState's osGetCount seed; guRandom and the LCG func_8003570C restart at each battle
+                       Battle_InitState's osGetCount seed; guRandom and the LCG Math_NextLcg restart at each battle
                        and each move's presentation); without it battles differ, since both games time their random
                        numbers with the CPU counter. The seeds drawn go to <out>/port_rng.txt and <out>/ares_rng.txt
                        (run.py compares them). Mini-games and battles: ares runs first and records the console's
@@ -82,7 +82,7 @@ and header lines:
   @hit                 every move hits: the hit check's accuracy roll counts as 0 on both sides (PORT_XCHECK_HIT /
                        ARES_REF_HIT; the roll is still drawn, so the random numbers after it stay the same)
   @effect              every move's side effect happens (a lowered or raised stat, a burn...): the effect chance roll
-                       (BattleAnim_Table_84186004_050) counts as 0 on both sides (PORT_XCHECK_EFFECT / ARES_REF_EFFECT;
+                       (BattleCommand_RollEffectChance) counts as 0 on both sides (PORT_XCHECK_EFFECT / ARES_REF_EFFECT;
                        still drawn, as @hit's)
 # starts a comment.
 

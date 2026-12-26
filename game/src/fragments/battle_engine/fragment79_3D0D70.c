@@ -8,7 +8,7 @@ extern f32 sqrtf(f32);
 extern f32 __sinf(f32);
 extern const f64 D_8418C780, D_8418C790;
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
-typedef struct S1_TexturedRibbonSheetNode {
+typedef struct TexturedRibbonSheetNode {
     /* 0x00 */ f32 unk_00;
     /* 0x04 */ u8 unk_04;
     /* 0x08 */ f32 unk_08;
@@ -16,8 +16,8 @@ typedef struct S1_TexturedRibbonSheetNode {
     /* 0x18 */ Vec3f unk_18;
     /* 0x24 */ Vec3f unk_24;
     /* 0x30 */ Vtx unk_30[2];
-} S1_TexturedRibbonSheetNode;
-typedef struct S1_TexturedRibbonSheet {
+} TexturedRibbonSheetNode;
+typedef struct TexturedRibbonSheet {
     /* 0x000 */ s16 unk_000;
     /* 0x002 */ s16 unk_002;
     /* 0x004 */ s16 unk_004;
@@ -28,11 +28,11 @@ typedef struct S1_TexturedRibbonSheet {
     /* 0x014 */ f32 unk_014;
     /* 0x018 */ Vtx* unk_018;
     /* 0x01C */ char unk01C[0x1C];
-    /* 0x038 */ S1_TexturedRibbonSheetNode unk_038[10];
-} S1_TexturedRibbonSheet;
-extern Fragment79FlatGridState *D_84187790;
-extern s16 D_841A4DA0, D_841A4DA2, D_841A4DA4;
-extern struct S1_TexturedRibbonSheet *D_84187840;
+    /* 0x038 */ TexturedRibbonSheetNode unk_038[10];
+} TexturedRibbonSheet;
+extern Fragment79FlatGridState *sFlatGrid16Ptr;
+extern s16 sSwiftPoolEndFrame, sSwiftPoolFrameCount, sSwiftPoolPhase;
+extern struct TexturedRibbonSheet *sSwiftRibbonPoolPtr;
 // PORT: Gfx_AllocDisplayList is declared in port_types.h
 void FlatGrid16_Initialize(s16 duration) {
     s32 row;
@@ -40,12 +40,12 @@ void FlatGrid16_Initialize(s16 duration) {
     s16 texture_row;
     Fragment79GridNode *node;
 
-    D_84187790->age = 0;
-    D_84187790->duration = duration;
-    D_84187790->alpha = 0;
-    D_84187790->amplitude = 0.0f;
-    D_841A4D90 = 0;
-    node = &D_84187790->nodes[0][0];
+    sFlatGrid16Ptr->age = 0;
+    sFlatGrid16Ptr->duration = duration;
+    sFlatGrid16Ptr->alpha = 0;
+    sFlatGrid16Ptr->amplitude = 0.0f;
+    sFlatGrid16FadeOutFlag = 0;
+    node = &sFlatGrid16Ptr->nodes[0][0];
     for (row = 0; row < 16; row++) {
         for (column = 0; column < 16; column++) {
             texture_row = row * 0x20;
@@ -78,7 +78,7 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     Fragment79GridNode *node;
     s16 contribution_count;
 
-    node = &D_84187790->nodes[row][column];
+    node = &sFlatGrid16Ptr->nodes[row][column];
     center_x = node->x;
     center_y = node->y;
     center_z = node->z;
@@ -88,18 +88,18 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     contribution_count = 0;
 
     if ((row > 0) && (column >= 1)) {
-        node = &D_84187790->nodes[row - 1][column];
+        node = &sFlatGrid16Ptr->nodes[row - 1][column];
         first_x = node->x - center_x;
         first_y = node->y - center_y;
         first_z = node->z - center_z;
-        func_80070C14(&first_x, &first_y, &first_z);
-        node = &D_84187790->nodes[row][column - 1];
+        Math_NormalizeXYZ(&first_x, &first_y, &first_z);
+        node = &sFlatGrid16Ptr->nodes[row][column - 1];
         second_x = node->x - center_x;
         second_y = node->y - center_y;
         second_z = node->z - center_z;
-        func_80070C14(&second_x, &second_y, &second_z);
+        Math_NormalizeXYZ(&second_x, &second_y, &second_z);
         Vec3f_CrossProductComponents(first_x, first_y, first_z, second_x, second_y, second_z, &cross_x, &cross_y, &cross_z);
-        func_80070C14(&cross_x, &cross_y, &cross_z);
+        Math_NormalizeXYZ(&cross_x, &cross_y, &cross_z);
         sum_x += cross_x;
         sum_y += cross_y;
         sum_z += cross_z;
@@ -107,18 +107,18 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     }
 
     if ((0 < row) && (column < 15)) {
-        node = &D_84187790->nodes[row - 1][column];
+        node = &sFlatGrid16Ptr->nodes[row - 1][column];
         first_x = node->x - center_x;
         first_y = node->y - center_y;
         first_z = node->z - center_z;
-        func_80070C14(&first_x, &first_y, &first_z);
-        node = &D_84187790->nodes[row][column + 1];
+        Math_NormalizeXYZ(&first_x, &first_y, &first_z);
+        node = &sFlatGrid16Ptr->nodes[row][column + 1];
         second_x = node->x - center_x;
         second_y = node->y - center_y;
         second_z = node->z - center_z;
-        func_80070C14(&second_x, &second_y, &second_z);
+        Math_NormalizeXYZ(&second_x, &second_y, &second_z);
         Vec3f_CrossProductComponents(first_x, first_y, first_z, second_x, second_y, second_z, &cross_x, &cross_y, &cross_z);
-        func_80070C14(&cross_x, &cross_y, &cross_z);
+        Math_NormalizeXYZ(&cross_x, &cross_y, &cross_z);
         sum_x += cross_x;
         sum_y += cross_y;
         sum_z += cross_z;
@@ -126,18 +126,18 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     }
 
     if ((row < 15) && (column >= 1)) {
-        node = &D_84187790->nodes[row + 1][column];
+        node = &sFlatGrid16Ptr->nodes[row + 1][column];
         first_x = node->x - center_x;
         first_y = node->y - center_y;
         first_z = node->z - center_z;
-        func_80070C14(&first_x, &first_y, &first_z);
-        node = &D_84187790->nodes[row][column - 1];
+        Math_NormalizeXYZ(&first_x, &first_y, &first_z);
+        node = &sFlatGrid16Ptr->nodes[row][column - 1];
         second_x = node->x - center_x;
         second_y = node->y - center_y;
         second_z = node->z - center_z;
-        func_80070C14(&second_x, &second_y, &second_z);
+        Math_NormalizeXYZ(&second_x, &second_y, &second_z);
         Vec3f_CrossProductComponents(first_x, first_y, first_z, second_x, second_y, second_z, &cross_x, &cross_y, &cross_z);
-        func_80070C14(&cross_x, &cross_y, &cross_z);
+        Math_NormalizeXYZ(&cross_x, &cross_y, &cross_z);
         sum_x += cross_x;
         sum_y += cross_y;
         sum_z += cross_z;
@@ -145,18 +145,18 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
     }
 
     if ((row < 15) && (column < 15)) {
-        node = &D_84187790->nodes[row + 1][column];
+        node = &sFlatGrid16Ptr->nodes[row + 1][column];
         first_x = node->x - center_x;
         first_y = node->y - center_y;
         first_z = node->z - center_z;
-        func_80070C14(&first_x, &first_y, &first_z);
-        node = &D_84187790->nodes[row][column + 1];
+        Math_NormalizeXYZ(&first_x, &first_y, &first_z);
+        node = &sFlatGrid16Ptr->nodes[row][column + 1];
         second_x = node->x - center_x;
         second_y = node->y - center_y;
         second_z = node->z - center_z;
-        func_80070C14(&second_x, &second_y, &second_z);
+        Math_NormalizeXYZ(&second_x, &second_y, &second_z);
         Vec3f_CrossProductComponents(first_x, first_y, first_z, second_x, second_y, second_z, &cross_x, &cross_y, &cross_z);
-        func_80070C14(&cross_x, &cross_y, &cross_z);
+        Math_NormalizeXYZ(&cross_x, &cross_y, &cross_z);
         sum_x -= cross_x;
         sum_y -= cross_y;
         sum_z -= cross_z;
@@ -167,9 +167,9 @@ void FlatGrid16_RecomputeNormal(s32 row, s32 column) {
         if ((sum_x == 0.0) && (sum_y == 0.0) && (sum_z == 0.0)) {
             sum_y = 1.0f;
         } else {
-            func_80070C14(&sum_x, &sum_y, &sum_z);
+            Math_NormalizeXYZ(&sum_x, &sum_y, &sum_z);
         }
-        node = &D_84187790->nodes[row][column];
+        node = &sFlatGrid16Ptr->nodes[row][column];
         node->nx = sum_x;
         node->ny = sum_y;
         node->nz = sum_z;
@@ -195,7 +195,7 @@ void FlatGrid16_FillVertex(Fragment79GridNode* node, Vtx* vertex) {
     vertex->v.cn[0] = (s32)(normal_x * 120.0);
     vertex->v.cn[1] = (s32)(normal_y * 120.0);
     vertex->v.cn[2] = (s32)(normal_z * 120.0);
-    vertex->v.cn[3] = D_84187790->alpha;
+    vertex->v.cn[3] = sFlatGrid16Ptr->alpha;
 }
 
 s32 FlatGrid16_Update(void) {
@@ -208,40 +208,40 @@ s32 FlatGrid16_Update(void) {
     f32 radial_extent;
     f64 cycle_radians;
 
-    D_84187790->age++;
-    status = (s32)func_841094EC();
-    if ((status == 1) && (D_841A4D90 == 0)) {
-        D_84187790->age = 0;
-        D_84187790->duration = 25;
-        D_841A4D90 = 1;
+    sFlatGrid16Ptr->age++;
+    status = (s32)BattleAnim_GetImpactPhaseFlag();
+    if ((status == 1) && (sFlatGrid16FadeOutFlag == 0)) {
+        sFlatGrid16Ptr->age = 0;
+        sFlatGrid16Ptr->duration = 25;
+        sFlatGrid16FadeOutFlag = 1;
     }
-    if (D_84187790->duration < D_84187790->age) {
+    if (sFlatGrid16Ptr->duration < sFlatGrid16Ptr->age) {
         return -1;
     }
-    if (D_841A4D90 == 0) {
-        D_84187790->alpha += 10;
-        if (D_84187790->alpha >= 81) {
-            D_84187790->alpha = 80;
+    if (sFlatGrid16FadeOutFlag == 0) {
+        sFlatGrid16Ptr->alpha += 10;
+        if (sFlatGrid16Ptr->alpha >= 81) {
+            sFlatGrid16Ptr->alpha = 80;
         }
-    } else if (D_84187790->age >= 16) {
-        D_84187790->alpha -= 8;
-        if (D_84187790->alpha < 0) {
-            D_84187790->alpha = 0;
+    } else if (sFlatGrid16Ptr->age >= 16) {
+        sFlatGrid16Ptr->alpha -= 8;
+        if (sFlatGrid16Ptr->alpha < 0) {
+            sFlatGrid16Ptr->alpha = 0;
         }
     }
 
-    if (D_84187790->amplitude < 0.25) {
-        D_84187790->amplitude += D_8418C780;
+    if (sFlatGrid16Ptr->amplitude < 0.25) {
+        sFlatGrid16Ptr->amplitude += D_8418C780;
     }
 
     radial_extent = D_8418C788;
     cycle_radians = D_8418C790;
-    node = &D_84187790->nodes[0][0];
+    node = &sFlatGrid16Ptr->nodes[0][0];
     for (row = 0; row < 16; row++) {
         for (column = 0; column < 16; column++, node++) {
             falloff = 1.0 - (sqrtf(node->x * node->x + node->z * node->z) / radial_extent);
-            height = __sinf((((f32)(D_84187790->age % 20) / 20.0) + (3.0 * falloff)) * cycle_radians) *
-                  ((f64)D_84187790->amplitude * falloff);
+            height = __sinf((((f32)(sFlatGrid16Ptr->age % 20) / 20.0) + (3.0 * falloff)) * cycle_radians) *
+                  ((f64)sFlatGrid16Ptr->amplitude * falloff);
             node->y = height;
         }
     }
@@ -272,8 +272,8 @@ void FlatGrid16_BuildViewMatrix(void) {
     f32 perspective_scale;
     f32 offset_x;
 
-    D_84187790->matrix = Gfx_AllocDisplayList(sizeof(Mtx) * 1);
-    camera = func_841094A4();
+    sFlatGrid16Ptr->matrix = Gfx_AllocDisplayList(sizeof(Mtx) * 1);
+    camera = BattleAnim_GetCameraContext();
 
     at_x = camera->unk_60.at.x;
     at_y = camera->unk_60.at.y;
@@ -288,7 +288,7 @@ void FlatGrid16_BuildViewMatrix(void) {
     direction_y = at_y - eye_y;
     direction_z = at_z - eye_z;
 
-    func_80070C14(&direction_x, &direction_y, &direction_z);
+    Math_NormalizeXYZ(&direction_x, &direction_y, &direction_z);
 
     perspective_scale = fovy / 30.0f;
     offset_x = (105.0f * direction_x) / perspective_scale;
@@ -303,7 +303,7 @@ void FlatGrid16_BuildViewMatrix(void) {
     eye_y += offset_y;
     eye_z += offset_z;
 
-    func_80070C68(D_84187790->matrix, eye_x, eye_y, eye_z, at_x, at_y, at_z);
+    Mtx_BuildTranslatedDirectionRotation(sFlatGrid16Ptr->matrix, eye_x, eye_y, eye_z, at_x, at_y, at_z);
 }
 
 Gfx* FlatGrid16_Draw(Gfx* display_list) {
@@ -315,10 +315,10 @@ Gfx* FlatGrid16_Draw(Gfx* display_list) {
     s32 index;
 
     triangle_parity = 0;
-    D_84187790->vertices = Gfx_AllocDisplayList(sizeof(Vtx) * 16 * 16);
+    sFlatGrid16Ptr->vertices = Gfx_AllocDisplayList(sizeof(Vtx) * 16 * 16);
 
-    vertex = D_84187790->vertices;
-    node = &D_84187790->nodes[0][0];
+    vertex = sFlatGrid16Ptr->vertices;
+    node = &sFlatGrid16Ptr->nodes[0][0];
     for (row = 0; row < 16; row++) {
         for (column = 0; column < 16; column++) {
             FlatGrid16_FillVertex(node, vertex);
@@ -329,13 +329,13 @@ Gfx* FlatGrid16_Draw(Gfx* display_list) {
 
     FlatGrid16_BuildViewMatrix();
 
-    gDPLoadTextureBlock(display_list++, D_8418CAB0, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gDPLoadTextureBlock(display_list++, sBattleAnimFlatGridTexture, G_IM_FMT_RGBA, G_IM_SIZ_16b, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP,
                         G_TX_NOMIRROR | G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
-    gSPDisplayList(display_list++, D_841877C0);
-    gDPSetPrimColor(display_list++, 0, 0, 255, 255, 255, D_84187790->alpha);
-    gSPMatrix(display_list++, D_84187790->matrix, G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
+    gSPDisplayList(display_list++, sFlatGrid16SetupDL);
+    gDPSetPrimColor(display_list++, 0, 0, 255, 255, 255, sFlatGrid16Ptr->alpha);
+    gSPMatrix(display_list++, sFlatGrid16Ptr->matrix, G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
 
-    vertex = D_84187790->vertices;
+    vertex = sFlatGrid16Ptr->vertices;
     for (row = 0; row < 15; row++) {
         for (column = 0; column < 15; column++) {
             index = row * 16 + column;
@@ -360,14 +360,14 @@ Gfx* FlatGrid16_Draw(Gfx* display_list) {
 }
 
 void TexturedRibbonSheet_Init(void) {
-    S1_TexturedRibbonSheet* record;
-    S1_TexturedRibbonSheetNode* node;
+    TexturedRibbonSheet* record;
+    TexturedRibbonSheetNode* node;
     s32 record_index;
     s32 node_index;
 
-    D_841A4DA4 = 0;
-    D_841A4DA2 = 0;
-    record = &D_84187840[0];
+    sSwiftPoolPhase = 0;
+    sSwiftPoolFrameCount = 0;
+    record = &sSwiftRibbonPoolPtr[0];
     for (record_index = 0; record_index < 14; record_index++, record++) {
         record->unk_000 = 0;
         record->unk_004 = 0;
@@ -385,11 +385,11 @@ void TexturedRibbonSheet_Init(void) {
 }
 
 extern void func_8007D454(void *, f32, f32, f32);
-extern Gfx D_841878D8[], D_84187888[];
+extern Gfx sSwiftStarHeadDL[], sSwiftRibbonStripSetupDL[];
 void TexturedRibbonSheet_Start(f32 x, f32 y, f32 z, f32 velocity_x, f32 velocity_y, f32 velocity_z, u8 red, u8 green, u8 blue, u8 alpha,
                    f32 phase_step, s16 duration) {
-    S1_TexturedRibbonSheet* record;
-    S1_TexturedRibbonSheetNode* node;
+    TexturedRibbonSheet* record;
+    TexturedRibbonSheetNode* node;
     s32 record_index;
     s32 node_index;
     Vec3f position;
@@ -397,10 +397,10 @@ void TexturedRibbonSheet_Start(f32 x, f32 y, f32 z, f32 velocity_x, f32 velocity
     Vec3f acceleration;
     f32 model_scale;
 
-    if (D_841A4DA4 == 2) {
+    if (sSwiftPoolPhase == 2) {
         return;
     }
-    model_scale = func_84109544();
+    model_scale = BattleAnim_GetSecondaryOwnerScale();
 
     position.x = x;
     position.y = y + 10.0f + 25.0f;
@@ -414,7 +414,7 @@ void TexturedRibbonSheet_Start(f32 x, f32 y, f32 z, f32 velocity_x, f32 velocity
     acceleration.y = -1.0f;
     acceleration.z = 0.0f;
 
-    record = &D_84187840[0];
+    record = &sSwiftRibbonPoolPtr[0];
 
     for (record_index = 0; record_index < 14; record_index++, record++) {
         if (record->unk_000 == 0) {
@@ -455,13 +455,13 @@ void TexturedRibbonSheet_Update(f32 arg0, f32 *arg1, f32 arg2) {
     guMtxXFMF(sp30, 0.0f, 0.0f, arg2, &arg1[0], &arg1[1], &arg1[2]);
 }
 
-void TexturedRibbonSheet_UpdateRecord(S1_TexturedRibbonSheet* arg0) {
+void TexturedRibbonSheet_UpdateRecord(TexturedRibbonSheet* arg0) {
     s32 i;
     s32 j;
     Vtx* var_a1;
     Vtx* var_a2;
-    S1_TexturedRibbonSheetNode* var_v0;
-    S1_TexturedRibbonSheetNode* var_v1;
+    TexturedRibbonSheetNode* var_v0;
+    TexturedRibbonSheetNode* var_v1;
 
     var_v0 = &arg0->unk_038[9];
     for (i = 0; i < 9; i++, var_v0--) {
@@ -507,24 +507,24 @@ s32 TexturedRibbonSheet_IsComplete(void) {
     s32 index;
     s32 status;
     s32 active_count;
-    S1_TexturedRibbonSheet* record;
+    TexturedRibbonSheet* record;
 
-    D_841A4DA2++;
-    status = (s32)func_841094EC();
-    if ((status == 1) && (D_841A4DA4 == 0)) {
-        D_841A4DA0 = D_841A4DA2 + 70;
-        D_841A4DA4 = 1;
-    } else if (D_841A4DA4 == 1) {
-        if ((D_841A4DA0 - 50) < D_841A4DA2) {
-            D_841A4DA4 = 2;
+    sSwiftPoolFrameCount++;
+    status = (s32)BattleAnim_GetImpactPhaseFlag();
+    if ((status == 1) && (sSwiftPoolPhase == 0)) {
+        sSwiftPoolEndFrame = sSwiftPoolFrameCount + 70;
+        sSwiftPoolPhase = 1;
+    } else if (sSwiftPoolPhase == 1) {
+        if ((sSwiftPoolEndFrame - 50) < sSwiftPoolFrameCount) {
+            sSwiftPoolPhase = 2;
         }
-    } else if (D_841A4DA4 == 2) {
-        if (D_841A4DA0 < D_841A4DA2) {
+    } else if (sSwiftPoolPhase == 2) {
+        if (sSwiftPoolEndFrame < sSwiftPoolFrameCount) {
             return -1;
         }
     }
     active_count = 0;
-    record = &D_84187840[0];
+    record = &sSwiftRibbonPoolPtr[0];
 
     for (index = 0; index < 14; index++, record++) {
         if (record->unk_000 == 1) {
@@ -546,8 +546,8 @@ s32 TexturedRibbonSheet_IsComplete(void) {
 
 Gfx* TexturedRibbonSheet_Draw(Gfx* display_list) {
     s32 record_index;
-    S1_TexturedRibbonSheet* record;
-    S1_TexturedRibbonSheetNode* node;
+    TexturedRibbonSheet* record;
+    TexturedRibbonSheetNode* node;
     s32 edge;
     s32 node_index;
     Mtx* matrix;
@@ -559,10 +559,10 @@ Gfx* TexturedRibbonSheet_Draw(Gfx* display_list) {
     Vtx* cached_vertex;
     f32 model_scale;
 
-    gDPLoadTextureBlock_4b(display_list++, D_8418CABC, G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP,
+    gDPLoadTextureBlock_4b(display_list++, sBattleAnimRibbonSheetTexture, G_IM_FMT_I, 32, 32, 0, G_TX_NOMIRROR | G_TX_WRAP,
                            G_TX_NOMIRROR | G_TX_WRAP, 5, 5, G_TX_NOLOD, G_TX_NOLOD);
 
-    record = &D_84187840[0];
+    record = &sSwiftRibbonPoolPtr[0];
     for (record_index = 0; record_index < 14; record_index++, record++) {
         if (record->unk_000 == 1) {
             node = &record->unk_038[0];
@@ -584,7 +584,7 @@ Gfx* TexturedRibbonSheet_Draw(Gfx* display_list) {
             guMtxCatL(&scale, matrix, matrix);
 
             gSPMatrix(display_list++, matrix, G_MTX_PUSH | G_MTX_MUL | G_MTX_MODELVIEW);
-            gSPDisplayList(display_list++, D_841878D8);
+            gSPDisplayList(display_list++, sSwiftStarHeadDL);
             gSPPopMatrix(display_list++, G_MTX_MODELVIEW);
 
             record->unk_018 = Gfx_AllocDisplayList(sizeof(Vtx) * 20);
@@ -623,7 +623,7 @@ Gfx* TexturedRibbonSheet_Draw(Gfx* display_list) {
                 vertex = record->unk_018;
 
                 for (edge = 0; edge < 9; edge++) {
-                    gSPDisplayList(display_list++, D_84187888);
+                    gSPDisplayList(display_list++, sSwiftRibbonStripSetupDL);
                     gSPVertex(display_list++, vertex, 4, 0);
                     gSP2Triangles(display_list++, 0, 1, 2, 0, 1, 3, 2, 0);
 

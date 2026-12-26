@@ -93,7 +93,7 @@ struct UnkEntry8 {
 };
 
 typedef struct { s32 unk_0; } unk_D_8AF2BFB4;
-extern u8 *D_8AF2BDCC; // a texture (func_8004C990(0xAB, 2))
+extern u8 *D_8AF2BDCC; // a texture (ResourceManager_GetTexture(0xAB, 2))
 
 // PORT: host layouts for the Academy list object (D_8AF2A5B8, reached through D_8AF26460, D_8AF26560, D_8AF26930,
 // D_8AF27130 and the other per-screen pointers). On the N64 an object is 0x52C bytes: a 0x28-byte header and a
@@ -123,7 +123,7 @@ extern struct unk_D_8AF27E30 D_8AF27E30[], D_8AF28274[], D_8AF284E4[];
 // A test of the Academy (D_8AF279F0, D_8AF27BCC, D_8AF27D20: 7, 5 and 4 records; 0x44 bytes on the N64).
 // func_8AF220E8 selects the table into D_8AF3A198; func_8AF2205C fills the host fields.
 struct unk_D_8AF279F0 {
-    /* 0x00 */ s16 id;        // the picture id (func_8004E0F0(0, id, n))
+    /* 0x00 */ s16 id;        // the picture id (ResourceManager_LoadTrainerImage(0, id, n))
     /* 0x02 */ u8 pad02[2];
     /* 0x04 */ s32 unk_04;    // ids of three nodes of the test page
     /* 0x08 */ s32 unk_08;
@@ -144,7 +144,7 @@ extern struct unk_D_8AF279F0 D_8AF279F0[], D_8AF27BCC[], D_8AF27D20[];
 typedef struct F44BookPage {
     /* 0x0 */ UiNode *page;
     /* 0x4 */ UiNode *end;   // the page's 'endl' node
-    /* 0x8 */ void *layout;  // func_8004DC6C
+    /* 0x8 */ void *layout;  // UiScript_Load
 } F44BookPage; // size = 0xC on the N64
 
 typedef struct F44Book {
@@ -181,7 +181,7 @@ typedef struct F44GridCell {
     /* 0x6 */ s16 y;
     /* 0x8 */ s16 code;
     /* 0xA */ s16 unk_A;
-    /* 0xC */ void *texture; // func_800071A4
+    /* 0xC */ void *texture; // GfxImage_Allocate
 } F44GridCell; // size = 0x10 on the N64
 
 typedef struct F44Grid {
@@ -245,7 +245,7 @@ extern F44ListObject *D_8AF26460, *D_8AF26560, *D_8AF26930, *D_8AF26944, *D_8AF2
 // N64: byte 0 the move, 1-4 and 6-9 how each list learns it, 5 its type, 0xA a flag; the name text at 0xC.
 typedef struct F44MoveSlot {
     /* 0x00 */ u8 b[12];
-    /* 0x0C */ u8 *name; // func_8004C874(6, move - 1)
+    /* 0x0C */ u8 *name; // Text_GetString(6, move - 1)
     /* 0x10 */ u8 c[4];  // flags of the other learn methods (func_8AF0BBF0)
 } F44MoveSlot;
 extern F44MoveSlot D_8AF2D5C8[], D_8AF2D758[], D_8AF2D8E8[];
@@ -900,7 +900,7 @@ extern UiNode *D_8AF3A154;
 extern NodeA1FC *D_8AF2BDD8; // PORT: the context block 66DF0.c passes to func_8AF02208
 extern u32 D_8AF2BDC4;
 extern s16 D_8AF2D302; // the selected species (Library, tests); PORT: N64 code reads its low byte as byte 1 or as D_8AF2D303
-extern s16 *D_8AF2BA90[14]; // tables of archive D_47B920 (func_80004B4C), swapped to host order at load; the decomp's D_8AF2BA94..D_8AF2BAC4 are its elements
+extern s16 *D_8AF2BA90[14]; // tables of archive D_47B920 (BinArchive_GetFile), swapped to host order at load; the decomp's D_8AF2BA94..D_8AF2BAC4 are its elements
 // PORT: Academy globals with host types (were declared in variables.h with N64-width types)
 extern UiNode *D_8AF2E8C0, *D_8AF2E8C8; // the frame and the Pokémon picture of the library page
 extern UiNode *D_8AF2BF48;
@@ -1264,7 +1264,7 @@ extern Gfx D_8AF26418[]; // PORT: the display list that ends textured text (was 
 // animations. Declared u8[] they were lifted as one raw byte block (s16 read in N64 byte order).
 extern s16 D_8AF264A0[26], D_8AF264D4[18], D_8AF264F8[18];
 extern unk_func_800505AC_entry D_8AF26478[8], D_8AF2651C[8];
-// PORT: the screens' font queues (func_800476A0 groups, 0x10 bytes each on the N64, 0x20 on the host). Declared
+// PORT: the screens' font queues (Font_ClearItemGroups groups, 0x10 bytes each on the N64, 0x20 on the host). Declared
 // u8 they were sized for the N64 and the host records ran into the next globals.
 extern struct FontItemGroup D_8AF2FF18[2], D_8AF31E10[3], D_8AF37080[7], D_8AF35030[2], D_8AF3A050[3], D_8AF3A3A0[2];
 #endif // _FRAGMENT44_H_

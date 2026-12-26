@@ -9,13 +9,13 @@ extern void _bzero(void *, s32);
 extern void _bzero(void *, s32);
 
 
-s32 func_80071CD0(u8 *arg0, s32 arg1) { // PORT: arg0 is the bit array
+s32 BitArray_Test(u8 *arg0, s32 arg1) { // PORT: arg0 is the bit array
     return *(arg0 + (arg1 / 8)) & (1 << (7 - (arg1 % 8)));
 }
 
 // Sets or clears one bit of a byte-backed bit array: bit arg1 of the array
 // based at arg0, MSB-first within each byte. arg2 != 0 sets the bit, arg2 == 0
-// clears it. The read-only twin of this operation is func_80071CD0 directly
+// clears it. The read-only twin of this operation is BitArray_Test directly
 // above in this file (same (u8 *)arg0 + arg1/8 addressing, same
 // 1 << (7 - arg1 % 8) mask).
 //
@@ -57,7 +57,7 @@ void func_80071D98(u8 *arg0, s32 arg1) {
 }
 
 /* mkdraft:func_80071DD8 begin */
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 
 void func_80071DD8(u8 *arg0) { // PORT: arg0 is the bit array
     s32 i;
@@ -66,10 +66,10 @@ void func_80071DD8(u8 *arg0) { // PORT: arg0 is the bit array
 
     bit = 0;
     for (i = 0; i != 0x100; i++) {
-        name = func_8004B7A4(i + 1);
+        name = Species_GetName(i + 1);
         if (bit == name) {
         }
-        bit = func_80071CD0(arg0, i);
+        bit = BitArray_Test(arg0, i);
         if (arg0) {} // FAKE: the two empty uses of arg0 give it $s2.
         if (name == bit) {
         }
@@ -79,7 +79,7 @@ void func_80071DD8(u8 *arg0) { // PORT: arg0 is the bit array
 /* mkdraft:func_80071DD8 end */
 
 
-void func_80071E48(u8 *dst, u8 *src) {
+void Pokemon_FromPresetRecord(u8 *dst, u8 *src) {
     char *name;
     s32 shift;
     s32 i;
@@ -93,7 +93,7 @@ void func_80071E48(u8 *dst, u8 *src) {
         ((unk_func_80071E48_arg0 *)dst)->unk_02[i] = ((unk_func_80071E48_arg1 *)src)->unk_04[i];
     }
 
-    ((unk_func_80071E48_arg0 *)dst)->unk_08 = func_80061B88(((unk_func_80071E48_arg0 *)dst)->unk_00, ((unk_func_80071E48_arg0 *)dst)->unk_1D);
+    ((unk_func_80071E48_arg0 *)dst)->unk_08 = Pokemon_ExpForLevel(((unk_func_80071E48_arg0 *)dst)->unk_00, ((unk_func_80071E48_arg0 *)dst)->unk_1D);
 
     // PORT: src is a rental record straight from a ROM archive (fragment14/20 tables, 72720.c): its stat exp and DV
     // words are big-endian. Read natively they came out byte-swapped (Arbok's HP 294 instead of 287).
@@ -112,12 +112,12 @@ void func_80071E48(u8 *dst, u8 *src) {
     ((unk_func_80071E48_arg0 *)dst)->unk_30 = Pokemon_CalculateStat(4, ((unk_func_80071E48_arg0 *)dst)->unk_00, ((unk_func_80071E48_arg0 *)dst)->unk_14, ((unk_func_80071E48_arg0 *)dst)->unk_1D, ((unk_func_80071E48_arg0 *)dst)->unk_16);
     ((unk_func_80071E48_arg0 *)dst)->unk_32 = Pokemon_CalculateStat(5, ((unk_func_80071E48_arg0 *)dst)->unk_00, ((unk_func_80071E48_arg0 *)dst)->unk_14, ((unk_func_80071E48_arg0 *)dst)->unk_1D, ((unk_func_80071E48_arg0 *)dst)->unk_16);
 
-    name = (char *)func_8004B7A4(((unk_func_80071E48_arg0 *)dst)->unk_00);
+    name = (char *)Species_GetName(((unk_func_80071E48_arg0 *)dst)->unk_00);
     HAL_Strcpy((s8 *)((unk_func_80071E48_arg0 *)dst)->unk_34, (s8 *)name);
 
     for (i = 0; i < 4; i++) {
         shift = 8 - i * 2;
-        ((unk_func_80071E48_arg0 *)dst)->unk_18[i] = func_80062EB0(((unk_func_80071E48_arg0 *)dst)->unk_02[i], (u8)((((unk_func_80071E48_arg1 *)src)->unk_08 & (3 << shift)) << 6));
+        ((unk_func_80071E48_arg0 *)dst)->unk_18[i] = Move_GetMaxPp(((unk_func_80071E48_arg0 *)dst)->unk_02[i], (u8)((((unk_func_80071E48_arg1 *)src)->unk_08 & (3 << shift)) << 6));
     }
 
     ((unk_func_80071E48_arg0 *)dst)->unk_26 = ((unk_func_80071E48_arg0 *)dst)->unk_28;

@@ -6,7 +6,7 @@
 typedef struct F16State1D58 {
     // State, adjacent control, current selection, target selection.
     s16 controls[4];
-    void *resources[3]; // PORT: images (func_8004D690; was s32)
+    void *resources[3]; // PORT: images (ResourceManager_LoadImage; was s32)
     s16 fill_counter;
     s8 cells[15][20];
 } F16State1D58;

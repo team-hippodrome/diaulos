@@ -16,8 +16,8 @@
 // PORT: typed with host structs (were N64 offsets); the N64 offsets are given in fragment63.h.
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_8003F114(u8*, s16, s16, void*);
-// PORT: func_8003F1DC is declared in port_types.h
+void Model_InitDisplayObject(u8*, s16, s16, void*);
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 s32 func_87F0AFD0(u8*, f32*, f32*, s16*);
 extern void func_87F0B4AC(void *, f32 *, f32 *, s16 *);
 extern void func_87F0B1A4(u8 *, f32 *, f32, f32, f32, s32, s32);
@@ -29,7 +29,7 @@ extern void *process_geo_layout(S1_MemoryBlock *pool, void *script); // PORT: as
 extern void func_87E134C0(void);
 extern void func_87E13490(void);
 extern void func_87F0BD10();
-extern void func_8002781C(s32, u8, void *);
+extern void Audio_PlaySoundForPlayer(s32, u8, void *);
 extern void GfxImage_FillRectangle(Gfx **, s32, s32, s32, s32, u16);
 
 // PORT: the panel a slot shows (slot model.unk_000.unk_14 -> render data -> data; N64 slot 0x38, then 0xC)
@@ -109,11 +109,11 @@ void func_87E0CA2C(MinigameScorePanels *arg0, s32 arg1) {
 }
 
 void func_87E0CB88(void) {
-    func_8004C8C0(0x1B2);
-    func_8004C8C0(0x160);
-    func_8004C8C0(0x1B4);
-    func_8004C8C0(0x161);
-    func_8004C8C0(0x19F);
+    ResourceManager_LoadTextureFile(0x1B2);
+    ResourceManager_LoadTextureFile(0x160);
+    ResourceManager_LoadTextureFile(0x1B4);
+    ResourceManager_LoadTextureFile(0x161);
+    ResourceManager_LoadTextureFile(0x19F);
 }
 
 void func_87E0CBC8(MinigameScorePanels *arg0) {
@@ -133,8 +133,8 @@ void func_87E0CC18(MinigameScorePanels *arg0) {
         func_87E0CA2C(arg0, i);
         node = func_87F0AEC0(&arg0->panel, func_87E0C93C, 0x0F000000, 320, 36, ListSlots_DrawPanel, &arg0->entries[i]);
         if (node != NULL) {
-            func_8003F1DC(&node->model);
-            func_8003F114(&node->model, 0, -1, arg0->geo);
+            ModelRenderer_ClearDisplayObject(&node->model);
+            Model_InitDisplayObject(&node->model, 0, -1, arg0->geo);
             node->model.unk_030.z = scale;
             node->model.unk_030.y = scale;
             node->model.unk_030.x = scale;
@@ -389,7 +389,7 @@ s32 func_87E0D7D8(MinigameScorePanels *arg0) {
     }
     arg0->cycles = 0;
     arg0->timer = 0;
-    arg0->cycleLimit = (func_8003570C() % 9) + 8;
+    arg0->cycleLimit = (Math_NextLcg() % 9) + 8;
     return ret;
 }
 
@@ -428,7 +428,7 @@ void func_87E0D8EC(MinigameScorePanels *arg0) {
         arg0->cycles = 0;
         arg0->timer = 0;
     }
-    arg0->cycleLimit = (func_8003570C() % 9) + 4;
+    arg0->cycleLimit = (Math_NextLcg() % 9) + 4;
 }
 
 void func_87E0DA4C(MinigameScorePanels *arg0) {
@@ -572,10 +572,10 @@ void func_87E0DE34(MinigameScorePanels *arg0) {
         obj->model.unk_030 = t0->model.unk_030;
         motion = EFFECT(obj)->motion;
         func_87F0AFD0(motion, &obj->model.unk_024.x, &obj->model.unk_030.x, &obj->model.unk_01E.x);
-        if ((((f32)func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-            slot = (s32)((((f32)func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+            slot = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
         } else {
-            slot = (s32)((((f32)func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+            slot = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
         }
         func_87F0B1A4(motion, &obj->model.unk_024.x,
                       (((-160.0f + (f32)(entry->score * 0x1B + 0x2B)) + 12.0f) * s2->model.unk_030.x) + s2->model.unk_024.x,
@@ -592,10 +592,10 @@ s32 func_87E0E110(MinigameScorePanels *arg0) {
     if ((*(s8 *)(arg0->session + 0x218D) == arg0->count) && (arg0->effects.pool.used == 0)) {
         sp24 = 1;
     } else {
-        if ((((f32)func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-            temp = (s32)((((f32)func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+        if ((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+            temp = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
         } else {
-            temp = (s32)((((f32)func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+            temp = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
         }
         if (temp + 1 < arg0->timer) {
             if (*sp20 == 0) {
@@ -632,7 +632,7 @@ void func_87E0E32C(void) {
     func_87F0B4AC(record->motion, &slot->model.unk_024.x, &slot->model.unk_030.x, &slot->model.unk_01E.x);
     if (MOTION_MOVING(record->motion) != 0) {
         func_87E015F4(&slot->model.unk_024, (s8 *)buf);
-        func_8002781C(0xCE0E, ((u8 *)record)[3] /* PORT: the low byte of player (N64 byte 3) */, buf);
+        Audio_PlaySoundForPlayer(0xCE0E, ((u8 *)record)[3] /* PORT: the low byte of player (N64 byte 3) */, buf);
     }
     if (MOTION_MOVING(record->motion) == 0) {
         func_87E0E2C8(D_87F119DC);
@@ -662,15 +662,15 @@ void func_87E0E3EC(MinigameScorePanels *arg0) {
                     node->model.unk_024.x += 160.0f;
                     node->model.unk_030 = entry->model.unk_030;
                     func_87F0AFD0(EFFECT(node)->motion, &node->model.unk_024.x, &node->model.unk_030.x, &node->model.unk_01E.x);
-                    if ((((f32)func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-                        frame = (s32)((((f32)func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+                    if ((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+                        frame = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
                     } else {
-                        frame = (s32)((((f32)func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+                        frame = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
                     }
-                    if ((((f32)func_80001FF0() / 60.0f) * (f32)(i * 2)) >= 0.0f) {
-                        offset = (s32)((((f32)func_80001FF0() / 60.0f) * (f32)(i * 2)) + 0.5f);
+                    if ((((f32)Display_GetRefreshRate() / 60.0f) * (f32)(i * 2)) >= 0.0f) {
+                        offset = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * (f32)(i * 2)) + 0.5f);
                     } else {
-                        offset = (s32)((((f32)func_80001FF0() / 60.0f) * (f32)(i * 2)) - 0.5f);
+                        offset = (s32)((((f32)Display_GetRefreshRate() / 60.0f) * (f32)(i * 2)) - 0.5f);
                     }
                     func_87F0B1A4(EFFECT(node)->motion, &node->model.unk_024.x,
                         (((-160.0f + (f32)(record->score * 0x1B + 0x2B)) + 12.0f) * entry->model.unk_030.x) + entry->model.unk_024.x,
@@ -688,10 +688,10 @@ s32 func_87E0E714(MinigameScorePanels *arg0) {
     if ((arg0->count == 0) && (arg0->effects.pool.used == 0)) {
         sp24 = 1;
     } else {
-        if ((((f32) func_80001FF0() / 60.0f) * 20.0f) >= 0.0f) {
-            var_v1 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) + 0.5f);
+        if ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) >= 0.0f) {
+            var_v1 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) + 0.5f);
         } else {
-            var_v1 = (s32) ((((f32) func_80001FF0() / 60.0f) * 20.0f) - 0.5f);
+            var_v1 = (s32) ((((f32) Display_GetRefreshRate() / 60.0f) * 20.0f) - 0.5f);
         }
         if ((var_v1 + 1) < arg0->timer) {
             if (arg0->count > 0) {
@@ -779,19 +779,19 @@ void ListSlots_DrawPanel(MinigameRenderData *context) {
     gDPSetRenderMode(D_800D0510++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gDPSetCombine(D_800D0510++, 0x377E6E, 0x11FCF279);
     gDPSetPrimColor(D_800D0510++, 0, 0, 0, 0, 0, 0);
-    func_8004D19C(5, 5, func_8004C990(434, entry->resource), 0, 0);
+    Texture_Draw(5, 5, ResourceManager_GetTexture(434, entry->resource), 0, 0);
     func_87F0D600(func_87E0167C(), entry->index, 5, 5, 1.0f, 1.0f);
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetTextureFilter(D_800D0510++, G_TF_POINT);
     gDPSetRenderMode(D_800D0510++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     if (entry->record->flags & MG_PLAYER_TESTED) { // PORT: the flag byte (was (word << 17) >> 31)
-        func_8004D19C(13, 0, func_8004C990(436, 0), 0, 0);
+        Texture_Draw(13, 0, ResourceManager_GetTexture(436, 0), 0, 0);
     }
     gDPPipeSync(D_800D0510++);
     slot = entry->marks;
     for (i = 0; i < 9; i++, slot++) {
         if (slot->flags & 8) {
-            func_8004D1FC((u8 *)func_8004C990(352, D_87E1A494[5]));
+            Texture_LoadBlock((u8 *)ResourceManager_GetTexture(352, D_87E1A494[5]));
             gDPSetCombine(D_800D0510++, 0xFFD3FF, 0xFFA6FF7F);
             gDPSetEnvColor(D_800D0510++, 0, 0, 0, 64);
             GfxRect_DrawTextured((s16)(i * 27 + 43), 6, 24, 24, 0, 0, 1024, 1024, 0);
@@ -813,7 +813,7 @@ void ListSlots_DrawPanel(MinigameRenderData *context) {
             } else {
                 slot->color.channels.a = 255;
             }
-            func_8004D1FC((u8 *)func_8004C990(352, D_87E1A494[frame]));
+            Texture_LoadBlock((u8 *)ResourceManager_GetTexture(352, D_87E1A494[frame]));
             gDPSetCombine(D_800D0510++, 0x50D2A1, 0xFFA7FFFF);
             gDPSetEnvColor(D_800D0510++, slot->color.channels.r, slot->color.channels.g, slot->color.channels.b, slot->color.channels.a);
             GfxRect_DrawTextured((s16)(i * 27 + 43), 6, 24, 24, 0, 0, 1024, 1024, 0);
@@ -823,10 +823,10 @@ void ListSlots_DrawPanel(MinigameRenderData *context) {
     gDPSetRenderMode(D_800D0510++, G_RM_CLD_SURF, G_RM_CLD_SURF2);
     gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFEF379);
     gDPSetEnvColor(D_800D0510++, entry->color.channels.r, entry->color.channels.g, entry->color.channels.b, entry->color.channels.a);
-    func_8004D19C(286, 6, func_8004C990(353, 0), 0, 0);
+    Texture_Draw(286, 6, ResourceManager_GetTexture(353, 0), 0, 0);
     gDPPipeSync(D_800D0510++);
     gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF279);
-    func_8004D19C(294, 10, func_8004C990(415, entry->record->score), 0, 0);
+    Texture_Draw(294, 10, ResourceManager_GetTexture(415, entry->record->score), 0, 0);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 

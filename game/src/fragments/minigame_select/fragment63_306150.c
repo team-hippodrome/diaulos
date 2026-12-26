@@ -13,7 +13,7 @@
 // PORT: MainPool_AllocAligned is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 Gfx *func_87F08E7C(u16, u16, u8, u8, s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 void* GeoNode_CreateContainer(void*, void*);
@@ -102,7 +102,7 @@ void func_87E028D8(MinigameSelectPlayerMenu *arg0) {
 }
 /* mkdraft:func_87E028D8 end */
 
-void func_87E02A28(void) { func_8004C8C0(0x1A8); func_8004C8C0(0x1B2); func_8004C8C0(0x1A3); func_8004C8C0(0x1A5); func_8004C8C0(0x1A6); func_8004C8C0(0x1A7); }
+void func_87E02A28(void) { ResourceManager_LoadTextureFile(0x1A8); ResourceManager_LoadTextureFile(0x1B2); ResourceManager_LoadTextureFile(0x1A3); ResourceManager_LoadTextureFile(0x1A5); ResourceManager_LoadTextureFile(0x1A6); ResourceManager_LoadTextureFile(0x1A7); }
 
 void func_87E02A70(MinigameSelectPlayerMenu *arg0) {
     void *state;
@@ -121,10 +121,10 @@ void func_87E02A70(MinigameSelectPlayerMenu *arg0) {
         record->frame = 0;
         record->kind = i;
         record->displayList = unk;
-        record->image = func_800071A4(0, 2, 156, 51, 0);
+        record->image = GfxImage_Allocate(0, 2, 156, 51, 0);
     }
 }
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_87E02B60(void) {
     MinigameModelSlot *slot = D_87F119DC;
     unk_func_87E03470 *obj;
@@ -175,7 +175,7 @@ void func_87E02B60(void) {
     angle = (u16)(u32)(65535.0f * frac) >> 4;
     slot->model.unk_030.x = obj->unk_10 * D_80087E50[angle] * 0.05f + 0.62f;
     slot->model.unk_030.y = obj->unk_10 * D_80088E50[angle] * 0.025f + 0.62f;
-    obj->unk_08 = func_8004CA60((u8 *)func_8004C990(0x1B2, sel[0]));
+    obj->unk_08 = Texture_GetData((u8 *)ResourceManager_GetTexture(0x1B2, sel[0]));
 }
 
 extern void GeoRender_ApplyMaterialState(void);
@@ -199,7 +199,7 @@ void func_87E02F40(s32 arg0, s32 arg1) {
 void D_87E03018(void) {}
 
 extern u8 func_8005D92C(s32 index);
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_87E03020(MinigameSelectPortIcon *arg0) {
     s32 result = -1;
     if (GbSave_GetPortAvailability(arg0->port) != 1) {
@@ -214,7 +214,7 @@ void func_87E03020(MinigameSelectPortIcon *arg0) {
         }
     }
     if (result != -1) {
-        arg0->texture = func_8004CA60((u8 *)func_8004C990(0x1A3, result));
+        arg0->texture = Texture_GetData((u8 *)ResourceManager_GetTexture(0x1A3, result));
     } else {
         arg0->texture = NULL;
     }
@@ -242,10 +242,10 @@ void func_87E030F0(s32 arg0, s32 arg1) {
 /* mkdraft:func_87E031C0 begin */
 extern void GfxImage_SetRenderTarget(Gfx **displayList, GfxImage *image);// PORT: as defined in game/src/7A50.c
 extern void GfxImage_FillRectangle(Gfx **, s32, s32, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
-// The frame helpers forward the texture address returned by func_8004C990.
+// The frame helpers forward the texture address returned by ResourceManager_GetTexture.
 //@src/fragments/63/fragment63_305090.c
 void func_87E031C0(MinigameSelectPlayerMenu *arg0) {
     MinigameModelSlot *node;
@@ -266,25 +266,25 @@ void func_87E031C0(MinigameSelectPlayerMenu *arg0) {
             switch (sub->kind) {
             case 0:
                 if (arg0->session[0x2180] == 3) {
-                    texture = func_8004C990(424, 8);
+                    texture = ResourceManager_GetTexture(424, 8);
                 } else {
-                    texture = func_8004C990(424, 7);
+                    texture = ResourceManager_GetTexture(424, 7);
                 }
-                func_8004D19C(0, 0, texture, 0, 0);
+                Texture_Draw(0, 0, texture, 0, 0);
                 Geo_RenderRootNode(arg0->geoRoot);
                 break;
             case 1:
                 switch (arg0->session[0x2180]) {
                 case 0:
-                    texture = func_8004C990(424, 2);
+                    texture = ResourceManager_GetTexture(424, 2);
                     frame = func_87E01798(sub->frame);
                     break;
                 case 1:
-                    texture = func_8004C990(424, 3);
+                    texture = ResourceManager_GetTexture(424, 3);
                     frame = func_87E017CC(sub->frame);
                     break;
                 case 3:
-                    texture = func_8004C990(424, 1);
+                    texture = ResourceManager_GetTexture(424, 1);
                     frame = func_87E01834(sub->frame);
                     break;
                 default:
@@ -292,8 +292,8 @@ void func_87E031C0(MinigameSelectPlayerMenu *arg0) {
                     frame = NULL;
                     break;
                 }
-                func_8004D19C(0, 0, texture, 0, 0);
-                func_8004D19C(102, 3, frame, 0, 0);
+                Texture_Draw(0, 0, texture, 0, 0);
+                Texture_Draw(102, 3, frame, 0, 0);
                 break;
             }
             gSPDisplayList(D_800D0510++, D_80094F50);
@@ -316,11 +316,11 @@ void func_87E03470(MinigameSelectPlayerMenu *arg0) {
     unk_func_87E03470 *entry;
 
     entry = arg0->icons;
-    resource = func_87F08DF8((void *)func_8004C990(434, 1), 0.0f, 10.0f, 0x0F000000);
+    resource = func_87F08DF8((void *)ResourceManager_GetTexture(434, 1), 0.0f, 10.0f, 0x0F000000);
     for (i = 0; i < 4; i++) {
         entry[i].unk_00 = i;
         entry[i].unk_04 = resource;
-        entry[i].unk_08 = func_8004CA60((u8 *)func_8004C990(434, 1));
+        entry[i].unk_08 = Texture_GetData((u8 *)ResourceManager_GetTexture(434, 1));
         entry[i].unk_0C = 0.0f;
         entry[i].unk_10 = 0.0f;
     }
@@ -332,7 +332,7 @@ void func_87E03518(MinigameSelectPlayerMenu *arg0) {
     Gfx *resource;
     s32 i;
 
-    resource = func_87F08E3C((void *)func_8004C990(0x1A3, 0), 0x0F000000);
+    resource = func_87F08E3C((void *)ResourceManager_GetTexture(0x1A3, 0), 0x0F000000);
     entry = arg0->ports;
     for (i = 0; i < 4; i++) {
         entry->port = i;
@@ -413,8 +413,8 @@ extern void func_87E0168C(s32, u8, s32);
 extern s32 func_87F0AFD0(u8 *arg0, f32 *arg1, f32 *arg2, s16 *rotation);
 extern void func_87F0B1A4(u8 *, u8 *, f32, f32, f32, s32, s32);
 extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 
 void func_87E03850(MinigameSelectPlayerMenu *arg0) {
     s32 i;
@@ -428,8 +428,8 @@ void func_87E03850(MinigameSelectPlayerMenu *arg0) {
         if (entry != NULL) {
             node = (u8 *)&entry->model;
             child = entry->data;
-            func_8003F1DC(node);
-            func_8003F114(node, 0, -1, arg0->cardModel);
+            ModelRenderer_ClearDisplayObject(node);
+            Model_InitDisplayObject(node, 0, -1, arg0->cardModel);
             entry->model.unk_000.unk_14 = (intptr_t)entry;
             entry->model.unk_024.x = D_87E19800[i * 3];
             entry->model.unk_024.y = D_87E19800[i * 3 + 1];
@@ -474,8 +474,8 @@ void func_87E03A08(MinigameSelectPlayerMenu *arg0) {
   entry = func_87F025B8(base, func_87E02B60);
   if (entry != NULL) {
    node = (u8 *)&entry->model;
-   func_8003F1DC(node);
-   func_8003F114(node, 0, -1, arg0->iconModel);
+   ModelRenderer_ClearDisplayObject(node);
+   Model_InitDisplayObject(node, 0, -1, arg0->iconModel);
    entry->model.unk_000.unk_14 = (intptr_t)entry;
    entry->model.unk_024.x = i * spacing + start + offset;
    if (arg0->session[0x2180] == 3) {
@@ -489,7 +489,7 @@ void func_87E03A08(MinigameSelectPlayerMenu *arg0) {
   }
  }
 }
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 
 void func_87E03B70(MinigameSelectPlayerMenu *arg0) {
@@ -509,8 +509,8 @@ void func_87E03B70(MinigameSelectPlayerMenu *arg0) {
             var_v0 = func_87F025B8(base, &D_87E03018);
             if (var_v0 != NULL) {
                 temp_s1 = (u8 *)&var_v0->model;
-                func_8003F1DC(temp_s1);
-                func_8003F114(temp_s1, 0, -1, arg0->portModel);
+                ModelRenderer_ClearDisplayObject(temp_s1);
+                Model_InitDisplayObject(temp_s1, 0, -1, arg0->portModel);
                 var_v0->model.unk_000.unk_14 = (intptr_t)var_v0;
                 var_v0->model.unk_024.y = var_f0;
                 var_v0->model.unk_024.x = var_s2 * 40.0 + 18.0 + var_f4;
@@ -585,7 +585,7 @@ extern void func_87F0B1A4(u8 *, u8 *, f32, f32, f32, s32, s32);
 extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
 
 // Walks the card list. func_87F0B1A4 moves each card down by 360 (priority 15); func_87F0B2F4 then randomizes its
-// rotation from three LCG draws (func_8003570C), scaled to -45..45, -45..45 and -180..180 degrees. func_87E03D80
+// rotation from three LCG draws (Math_NextLcg), scaled to -45..45, -45..45 and -180..180 degrees. func_87E03D80
 // above is the same walk with the fixed angle table instead of the draws.
 
 void func_87E03E48(MinigameSelectPlayerMenu *arg0) {
@@ -603,9 +603,9 @@ void func_87E03E48(MinigameSelectPlayerMenu *arg0) {
             state = object->motion;
             func_87F0B1A4(state, (u8 *)&node->model.unk_024, node->model.unk_024.x,
                 node->model.unk_024.y + -360.0f, node->model.unk_024.z, 0xF, 0x2000);
-            rand_x = func_8003570C();
-            rand_y = func_8003570C();
-            rand_z = func_8003570C();
+            rand_x = Math_NextLcg();
+            rand_y = Math_NextLcg();
+            rand_z = Math_NextLcg();
             func_87F0B2F4(state, (u8 *)&node->model.unk_01E, ((Port_IdoU32ToF32(rand_x) / 4294967296.0f) * 90.0f) - 45.0f,
                 ((Port_IdoU32ToF32(rand_y) / 4294967296.0f) * 90.0f) - 45.0f,
                 ((Port_IdoU32ToF32(rand_z) / 4294967296.0f) * 360.0f) - 180.0f, 0xF, 0);
@@ -741,7 +741,7 @@ s32 func_87E04114(MinigameSelectPlayerMenu *arg0) {
         if ((flags & 0x4000) && (func_87E13688() != 0)) {
             func_87E03E48(arg0);
             arg0->phase = 3;
-            func_800226C0(3);
+            Audio_PlayCue(3);
             func_87E0168C(3, 0x8C, 0xE);
         }
         break;

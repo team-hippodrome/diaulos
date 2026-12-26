@@ -19,7 +19,7 @@ static void Port_AdjustBlobTextureColors(GeoShadowContextNode *node, S1_arg1_fun
     s32 j;
 
     for (i = 0; t != NULL && i < node->count0; i++, t += 0xC) {
-        u8 *tex = (u8 *)func_80003240(Port_ReadBE32(t + 8));
+        u8 *tex = (u8 *)Util_ConvertAddrToVirtAddr(Port_ReadBE32(t + 8));
         s32 n = (s16)Port_ReadBE16(t + 6);
         if (t[0] != 0 || tex == NULL) {
             continue;
@@ -48,7 +48,7 @@ static void Port_AdjustBlobTextureColors(GeoShadowContextNode *node, S1_arg1_fun
         }
     }
     for (i = 0; c != NULL && i < node->count1; i++, c += 0xC) {
-        u8 *tex = (u8 *)func_80003240(Port_ReadBE32(c + 4));
+        u8 *tex = (u8 *)Util_ConvertAddrToVirtAddr(Port_ReadBE32(c + 4));
         s32 n = (s32)Port_ReadBE32(c);
         if (tex == NULL) {
             continue;
@@ -95,7 +95,7 @@ void Model_AdjustTextureColors(SceneTextureModel *model, S1_arg1_func_80010CA8 a
     }
 }
 
-void *func_80041130(void *arg0, void *arg1, s32 arg2, CandidateJpegHeader *arg3) {
+void *Jpeg_AllocAndDecodeImage(void *arg0, void *arg1, s32 arg2, CandidateJpegHeader *arg3) {
     void *sp1C;
     s32 sp18;
     s32 result;
@@ -120,7 +120,7 @@ void *func_80041130(void *arg0, void *arg1, s32 arg2, CandidateJpegHeader *arg3)
     return sp1C;
 }
 
-u8 *func_800411F0(void *arg0, u8 *arg1, s32 arg2, u8 *arg3) {
+u8 *Yay0_AllocAndDecompressFragment(void *arg0, u8 *arg1, s32 arg2, u8 *arg3) {
     u8 *var_a1;
     u8 *sp1C;
 
@@ -136,7 +136,7 @@ u8 *func_800411F0(void *arg0, u8 *arg1, s32 arg2, u8 *arg3) {
     return var_a1;
 }
 
-void *func_8004124C(void *arg0, void *arg1, u8 *arg2, s32 arg3, u32 arg4) { // PORT: arg2 is the buffer (was s32)
+void *Asset_AllocAndCopyFragment(void *arg0, void *arg1, u8 *arg2, s32 arg3, u32 arg4) { // PORT: arg2 is the buffer (was s32)
     void *var_a0;
     void *sp1C;
 
@@ -160,15 +160,15 @@ void *Fragment_LoadResourceFromRomRange(void *pool, void *destination, u32 start
     u32 *header;
     if ((u32)capacity >= size) {
         header = (u32 *)buffer;
-        func_80003F74(buffer, (u8 *)(uintptr_t)start, (u8 *)(uintptr_t)end, 0);
+        Dma_ReadRomChunks(buffer, (u8 *)(uintptr_t)start, (u8 *)(uintptr_t)end, 0);
         if (PORT_BE32(header[0]) == 0x50455253 && PORT_BE32(header[1]) == 0x2D535A50) {
             Port_FixPersHeader(buffer);
-            result = func_800411F0(pool, destination, 0, buffer);
+            result = Yay0_AllocAndDecompressFragment(pool, destination, 0, buffer);
         } else if (PORT_BE32(header[0]) == 0x50524553 && PORT_BE32(header[1]) == 0x4A504547) {
             Port_FixPresJpegHeader(buffer);
-            result = func_80041130(pool, destination, 0, (CandidateJpegHeader *)buffer);
+            result = Jpeg_AllocAndDecodeImage(pool, destination, 0, (CandidateJpegHeader *)buffer);
         } else {
-            result = func_8004124C(pool, destination, buffer, 0, size);
+            result = Asset_AllocAndCopyFragment(pool, destination, buffer, 0, size);
         }
     }
     return result;
@@ -176,7 +176,7 @@ void *Fragment_LoadResourceFromRomRange(void *pool, void *destination, u32 start
 
 // PORT: a model blob's pointer words are rewritten to its pseudo base (Port_RelocateDataBlob) before the relocation
 // table is released by the pool reset, as in Stadion's Fragment_RelocateAndCommit
-void func_800413A0(S1_MainPoolState* arg0, u32 arg1, S1_Fragment* arg2) {
+void Fragment_RelocateAndCommitResource(S1_MainPoolState* arg0, u32 arg1, S1_Fragment* arg2) {
     Memmap_NormalizeFragmentHeader((struct Fragment *)arg2);
     arg1 = Port_FragmentSlotOf(arg2, arg1);
     Memmap_RelocateFragment(arg1, arg2);
@@ -184,7 +184,7 @@ void func_800413A0(S1_MainPoolState* arg0, u32 arg1, S1_Fragment* arg2) {
     MainPool_ResetStateToOffset(arg0, ((uintptr_t)arg2 + arg2->sizeInRam) - (uintptr_t)arg0->listHeadR);
 }
 
-void *func_800413E8(void *arg0, void *arg1, S1_BinArchive *arg2, S1_BinArchiveFile4420 *arg3, u8 *arg4, s32 arg5) {
+void *BinArchive_LoadEntryFromRom(void *arg0, void *arg1, S1_BinArchive *arg2, S1_BinArchiveFile4420 *arg3, u8 *arg4, s32 arg5) {
     u32 sum1 = arg3->offset + arg2->romStart;
     u32 sum2 = sum1 + arg3->size;
     return Fragment_LoadResourceFromRomRange(arg0, arg1, sum1, sum2, arg4, arg5);
@@ -192,7 +192,7 @@ void *func_800413E8(void *arg0, void *arg1, S1_BinArchive *arg2, S1_BinArchiveFi
 
 // PORT: typed through S1_BinArchive and its file table (were raw offsets from s32 addresses). The file's cached copy
 // is a handle (Port_PtrToHandle), as in 4420.c's func_80004A40.
-void *func_80041430(void *arg0, void *arg1, void *arg2, s32 arg3, u8 *arg4, s32 arg5) {
+void *BinArchive_LoadFileToPool(void *arg0, void *arg1, void *arg2, s32 arg3, u8 *arg4, s32 arg5) {
     S1_BinArchive *base = arg2;
     void *result = NULL;
     S1_BinArchiveFile4420 *entry;
@@ -207,10 +207,10 @@ void *func_80041430(void *arg0, void *arg1, void *arg2, s32 arg3, u8 *arg4, s32 
                     goto done;
                 }
             }
-            result = func_800413E8(arg0, arg1, base, entry, arg4, arg5);
+            result = BinArchive_LoadEntryFromRom(arg0, arg1, base, entry, arg4, arg5);
             if (result != NULL && arg1 == NULL) {
                 if (PORT_BE32(((u32 *)result)[2]) == 0x46524147 && PORT_BE32(((u32 *)result)[3]) == 0x4D454E54) {
-                    func_800413A0((S1_MainPoolState *)arg0, base->fragmentModuleId, (S1_Fragment *)result);
+                    Fragment_RelocateAndCommitResource((S1_MainPoolState *)arg0, base->fragmentModuleId, (S1_Fragment *)result);
                 }
                 entry->cachedPtr = Port_PtrToHandle(result);
             }
@@ -258,10 +258,10 @@ static void Port_RememberSceneModel(void *blob, SceneProcessedModel *model) {
     sPortSceneModelNext = (sPortSceneModelNext + 1) % PORT_SCENE_MODELS;
 }
 
-// The address list at `list` (count big-endian words) as host words: addresses stay 32-bit (func_80003240 resolves
+// The address list at `list` (count big-endian words) as host words: addresses stay 32-bit (Util_ConvertAddrToVirtAddr resolves
 // them), and the resource-animation lists hold two u16 per word.
 static void **Port_SceneModelList(S1_MemoryBlock *pool, u32 list, s32 count) {
-    const u8 *src = (const u8 *)func_80003240(list);
+    const u8 *src = (const u8 *)Util_ConvertAddrToVirtAddr(list);
     void **out;
     s32 i;
 
@@ -277,7 +277,7 @@ static void **Port_SceneModelList(S1_MemoryBlock *pool, u32 list, s32 count) {
     return out;
 }
 
-// PORT: the animation bank of an archive-8 model blob (func_8004DF38 builds the model's layouts itself): the blob's
+// PORT: the animation bank of an archive-8 model blob (ModelLibrary_BuildModel builds the model's layouts itself): the blob's
 // descriptor holds the track counts and big-endian address lists, which Port_SceneAnimationBank must hand out as host
 // lists. Remembered for the blob like Fragment_ProcessGeoLayout's models.
 void Port_BuildModelAnimationBank(S1_MemoryBlock *pool, void *blob) {
@@ -304,7 +304,7 @@ void Port_BuildModelAnimationBank(S1_MemoryBlock *pool, void *blob) {
         return;
     }
     pseudo = Port_VAddrOfLink(blob, tableLink);
-    table = (const u8 *)func_80003240(pseudo != 0 ? pseudo : tableLink);
+    table = (const u8 *)Util_ConvertAddrToVirtAddr(pseudo != 0 ? pseudo : tableLink);
     model = table != NULL ? MainPool_AllocAligned(pool, sizeof(SceneProcessedModel), 8) : NULL;
     if (model == NULL) {
         return;
@@ -343,7 +343,7 @@ SceneProcessedModel *Fragment_ProcessGeoLayout(S1_MemoryBlock *pool, void *blob,
         return NULL;
     }
     pseudo = Port_VAddrOfLink(blob, tableLink);
-    table = (const u8 *)func_80003240(pseudo != 0 ? pseudo : tableLink);
+    table = (const u8 *)Util_ConvertAddrToVirtAddr(pseudo != 0 ? pseudo : tableLink);
     if (table == NULL) {
         return NULL;
     }
@@ -422,7 +422,7 @@ void Fragment_ProcessGeoLayoutList(S1_MemoryBlock* arg0, S1_arg1_func_80019420* 
     }
 }
 
-void func_800416C8(SceneWorkerMessageLoad *message) {
+void SceneLoader_LoadModel(SceneWorkerMessageLoad *message) {
     void *fragment; // PORT: a pointer (was s32)
     s32 buffer;
     S1_MemoryBlock *pool;
@@ -430,7 +430,7 @@ void func_800416C8(SceneWorkerMessageLoad *message) {
 
     buffer = message->buffer;
     pool = (S1_MemoryBlock *)MainPool_InitState(message->destination, message->size);
-    fragment = func_80041430(pool, NULL, D_80126F18, message->id,
+    fragment = BinArchive_LoadFileToPool(pool, NULL, D_80126F18, message->id,
                              D_80126F2C, 0xF000);
     if (fragment != NULL) {
         message->data = Fragment_ProcessGeoLayout(pool, fragment, message->adjustment, buffer, message->variant);
@@ -439,7 +439,7 @@ void func_800416C8(SceneWorkerMessageLoad *message) {
     }
     used = pool->size;
     // PORT: 1039 = 0x3FF + the N64's 0x10-byte pool header; the host header (BumpState3A00) is larger. With the N64
-    // size the animation pool that func_8004186C sets up right after the model (animationBuffers) put its header over
+    // size the animation pool that SceneLoader_LoadAnimation sets up right after the model (animationBuffers) put its header over
     // the model's last allocation whenever the size rounded up by less than the host header: Moltres's ground shadow
     // node (its last geo node) read size 0, so Moltres had no shadow.
     message->size = (used + (s32)sizeof(BumpState3A00) + 0x3FF) & ~0x3FF;
@@ -456,7 +456,7 @@ void PokeIcon_LoadResourceList(SceneWorkerMessageLoad *message) {
     pool = (S1_MemoryBlock *)MainPool_InitState(message->destination, message->size);
     ids = (s16 *)message->source;
     while (*ids != -1) {
-        fragment = func_80041430(pool, NULL, D_80126F24, *ids,
+        fragment = BinArchive_LoadFileToPool(pool, NULL, D_80126F24, *ids,
                                  D_80126F2C, 0xF000);
         if (fragment == NULL) {
             break;
@@ -471,7 +471,7 @@ void PokeIcon_LoadResourceList(SceneWorkerMessageLoad *message) {
     message->size = pool->size + sizeof(BumpState3A00); // PORT: the host pool header (was 0x10, the N64's)
 }
 
-/* mkdraft:func_8004186C begin */
+/* mkdraft:SceneLoader_LoadAnimation begin */
 
 // Loads an animation file. D_80126F1C is an archive (header and table only) whose files are archives themselves; the
 // request's id picks the nested archive and its buffer field the file in it. The file starts with the offset of its
@@ -479,8 +479,8 @@ void PokeIcon_LoadResourceList(SceneWorkerMessageLoad *message) {
 // PORT: typed archive accesses (were s32 addresses and raw offsets). The nested archive's header and table are read
 // big-endian from ROM and swapped (BinArchive_SwapHeaderAndTable), as BinArchive_Open does. The file stays
 // big-endian: it is registered as a data blob (Port_VAlloc) so the animation reader (3EA20.c) reads it as ROM data,
-// and the header's offsets are rewritten (big-endian) to the blob's pseudo addresses, which func_80003240 resolves.
-void func_8004186C(void *arg0)
+// and the header's offsets are rewritten (big-endian) to the blob's pseudo addresses, which Util_ConvertAddrToVirtAddr resolves.
+void SceneLoader_LoadAnimation(void *arg0)
 {
     S1_BinArchive *base;
     S1_BinArchiveFile4420 *table;
@@ -494,7 +494,7 @@ void func_8004186C(void *arg0)
     s32 count;
     s32 size;
     s32 used;
-    // func_80041A78 receives an OSMesg and passes it through this void*
+    // SceneLoader_ThreadMain receives an OSMesg and passes it through this void*
     // parameter; name the SceneWorkerMessageLoad layout for the field accesses.
     SceneWorkerMessageLoad *message = (SceneWorkerMessageLoad *)arg0;
 
@@ -506,18 +506,18 @@ void func_8004186C(void *arg0)
     if (temp != NULL) {
         record = table->offset + base->romStart;
         aligned = (u8 *)(((uintptr_t)temp + 0xF) & ~(uintptr_t)0xF);
-        func_80003F74(aligned, (u8 *)(uintptr_t)record, (u8 *)(uintptr_t)record + 0x20, 0);
+        Dma_ReadRomChunks(aligned, (u8 *)(uintptr_t)record, (u8 *)(uintptr_t)record + 0x20, 0);
         count = Port_ReadBE32(aligned + 0xC); // PORT: big-endian num_files
         Util_Free(temp);
         size = count << 4;
         node = MainPool_AllocAligned(pool, size + 0x10, 0x10);
         if (node != NULL) {
-            func_80003F74((u8 *)node, (u8 *)(uintptr_t)record, (u8 *)(uintptr_t)record + size + 0x10, 0);
+            Dma_ReadRomChunks((u8 *)node, (u8 *)(uintptr_t)record, (u8 *)(uintptr_t)record + size + 0x10, 0);
             BinArchive_SwapHeaderAndTable(node); // PORT
             node->romStart = record;
             node->flags |= 2;
             node->flags |= 4;
-            fragment = func_80041430(pool, NULL, node, message->buffer, D_80126F2C, 0xF000);
+            fragment = BinArchive_LoadFileToPool(pool, NULL, node, message->buffer, D_80126F2C, 0xF000);
             if (fragment != NULL) {
                 u32 vbase;
                 u32 i;
@@ -547,14 +547,14 @@ void func_8004186C(void *arg0)
     message->size = (used + (s32)sizeof(BumpState3A00) + 0x40F) & ~0x3FF; // PORT: 1055 = 0x40F + the N64's 0x10-byte header
     MainPool_FinalizeAllocation(pool);
 }
-/* mkdraft:func_8004186C end */
+/* mkdraft:SceneLoader_LoadAnimation end */
 
 // PORT: arg0 is a SceneLoadResult (its id at +2, data at +0xC, destination at +0x14), typed (was raw offsets)
-void func_80041A18(void *arg0) {
+void SceneLoader_LoadImage(void *arg0) {
     SceneLoadResult *message = arg0;
     void *temp_v0;
 
-    temp_v0 = func_80041430(NULL, message->destination, D_80126F28, message->id, D_80126F2C, 0xF000);
+    temp_v0 = BinArchive_LoadFileToPool(NULL, message->destination, D_80126F28, message->id, D_80126F2C, 0xF000);
     if (temp_v0 != NULL) {
         message->data = temp_v0;
         return;
@@ -562,7 +562,7 @@ void func_80041A18(void *arg0) {
     message->data = NULL;
 }
 
-void func_80041A78(void *arg0) {
+void SceneLoader_ThreadMain(void *arg0) {
     OSMesg msg;
     OSMesgQueue *queue;
     queue = &D_80126F00;
@@ -570,10 +570,10 @@ void func_80041A78(void *arg0) {
     for (;;) {
         osRecvMesg(queue, &msg, 1);
         switch (*(s16 *)msg) {
-        case 1: func_800416C8(msg); break;
+        case 1: SceneLoader_LoadModel(msg); break;
         case 2: PokeIcon_LoadResourceList(msg); break;
-        case 4: func_8004186C(msg); break;
-        case 8: func_80041A18(msg); break;
+        case 4: SceneLoader_LoadAnimation(msg); break;
+        case 8: SceneLoader_LoadImage(msg); break;
         }
         if (*(OSMesgQueue **)((u8 *)msg + 8) != NULL) {
             osSendMesg(*(OSMesgQueue **)((u8 *)msg + 8), msg, 1);
@@ -581,9 +581,9 @@ void func_80041A78(void *arg0) {
     }
 }
 
-void func_80041B84(void) {
+void SceneLoader_StartThread(void) {
     osCreateMesgQueue(&D_80126F00, &D_80126EE0, 8);
-    osCreateThread(&D_80126530, 7, func_80041A78, NULL, &D_80126EE0, 0xA);
+    osCreateThread(&D_80126530, 7, SceneLoader_ThreadMain, NULL, &D_80126EE0, 0xA);
     osStartThread(&D_80126530);
 }
 
@@ -620,7 +620,7 @@ SceneLoadContext *PokeIcon_AllocLoadContext(u32 flags) {
     s32 capacity = 0x26000;
 #if defined(PORT_STATIC_FRAGMENTS) && UINTPTR_MAX > UINT32_MAX
     // PORT: a model buffer holds the host model (Fragment_ProcessGeoLayout's pointer-width geometry and tables) and,
-    // after it, the animation curve func_8004186C decompresses into what is left (animationBuffers). The host model
+    // after it, the animation curve SceneLoader_LoadAnimation decompresses into what is left (animationBuffers). The host model
     // is larger than the N64's, so the 0x26000 of the N64 left too little for long curves: Electabuzz's send-out
     // animation (track 1) did not fit in the 0x4C00 bytes left, the load returned nothing and the actor played its
     // idle curve instead (55 frames for 153), so the send-out ended early. Same headroom as
@@ -683,21 +683,21 @@ SceneLoadContext *PokeIcon_AllocSpecialModelContext(u16 modelId) {
 void *D_80126F18;
 void *D_80126F20;
 void PokeIcon_InitResourceArchives(void) {
-    D_80126F18 = BinArchive_Open(func_800356CC(6), 0, 1, 1);
-    D_80126F24 = BinArchive_Open(func_800356CC(5), 0, 1, 1);
-    D_80126F1C = BinArchive_Open(func_800356CC(7), 0, 1, 1);
-    D_80126F20 = BinArchive_Open(func_800356CC(14), 0, 1, 1);
+    D_80126F18 = BinArchive_Open(RomTable_GetArchiveAddress(6), 0, 1, 1);
+    D_80126F24 = BinArchive_Open(RomTable_GetArchiveAddress(5), 0, 1, 1);
+    D_80126F1C = BinArchive_Open(RomTable_GetArchiveAddress(7), 0, 1, 1);
+    D_80126F20 = BinArchive_Open(RomTable_GetArchiveAddress(14), 0, 1, 1);
     D_80126F28 = 0;
     D_80126F2C = main_pool_alloc(0xF000, 1);
     Fragment_Load(((((u32)D_81000000 & 0x0FF00000) >> 20) - 0x10), fragment26_ROM_START, fragment27_ROM_START);
 }
 
-void func_80041F14(void) {
-    D_80126F28 = BinArchive_Open(func_800356CC(8), 0, 1, 1);
+void SceneLoader_OpenImageArchive(void) {
+    D_80126F28 = BinArchive_Open(RomTable_GetArchiveAddress(8), 0, 1, 1);
     D_80126F2C = main_pool_alloc(0xF000, 1);
 }
 
-s32 func_80041F60(s16 *arg0) {
+s32 SceneLoader_IsEffectSpecies(s16 *arg0) {
     s16 *ptr = D_8009F428;
     s32 result = 0;
     while (*ptr != -1) {
@@ -710,13 +710,13 @@ s32 func_80041F60(s16 *arg0) {
 }
 
 void func_80041FA0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2) {
-    func_80041FD0(arg0, arg1, arg2, 0);
+    SceneLoader_RequestModelLoad(arg0, arg1, arg2, 0);
 }
 
-/* mkdraft:func_80041FD0 begin */
+/* mkdraft:SceneLoader_RequestModelLoad begin */
 
 
-s32 func_80041FD0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 arg3) {
+s32 SceneLoader_RequestModelLoad(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 arg3) {
     s32 result = 0;
     SceneLoadResult *msg;
     s32 slot;
@@ -735,7 +735,7 @@ s32 func_80041FD0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 
             msg->id = ((s32)arg1);
             msg->buffer = slot;
             if (arg3 != 0) {
-                msg->variant = func_8004B98C(((s32)arg1));
+                msg->variant = SpeciesTable_GetShinyModelVariant(((s32)arg1));
             } else {
                 msg->variant = 0;
             }
@@ -749,7 +749,7 @@ s32 func_80041FD0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 
                 msg->adjustment.raw = 0;
                 break;
             case 2:
-                *(Result_8004B9E0 *)&msg->adjustment = func_8004B9E0(((s32)arg1));
+                *(Result_8004B9E0 *)&msg->adjustment = SpeciesTable_GetShinyColorAdjustment(((s32)arg1));
                 break;
             default:
                 *(Func80041FA0State *)&msg->adjustment = arg2;
@@ -760,7 +760,7 @@ s32 func_80041FD0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 
                 msg->adjustment.raw == arg0->colorAdjust.raw &&
                 msg->variant == arg0->unk_4C &&
 
-                func_80041F60((s16 *)(u32)((s32)arg1)) == 0) {
+                SceneLoader_IsEffectSpecies((s16 *)(u32)((s32)arg1)) == 0) {
                 osSendMesg(msg->reply, (OSMesg)msg, 1);
             } else {
                 arg0->animationBuffers[slot] = NULL;
@@ -773,10 +773,10 @@ s32 func_80041FD0(SceneLoadContext *arg0, u16 arg1, Func80041FA0State arg2, s32 
     }
     return result;
 }
-/* mkdraft:func_80041FD0 end */
+/* mkdraft:SceneLoader_RequestModelLoad end */
 
 // PORT: typed SceneLoadContext/SceneLoadResult accesses (were raw offsets); arg2 is the request's data pointer
-s32 func_800421E0(SceneLoadContext *arg0, intptr_t arg1, void *arg2) { // PORT: arg1 is the s16 id list (was s32)
+s32 SceneLoader_RequestResourceListLoad(SceneLoadContext *arg0, intptr_t arg1, void *arg2) { // PORT: arg1 is the s16 id list (was s32)
     s32 result = 0;
     SceneLoadResult *msg;
     if ((arg0->flags & 2) != 0) {
@@ -801,7 +801,7 @@ s32 func_800421E0(SceneLoadContext *arg0, intptr_t arg1, void *arg2) { // PORT: 
     return result;
 }
 
-s32 func_800422B4(SceneLoadContext *arg0, s32 arg1, u16 arg2, u16 arg3) {
+s32 SceneLoader_RequestAnimationLoad(SceneLoadContext *arg0, s32 arg1, u16 arg2, u16 arg3) {
     s32 result = 0;
     SceneLoadResult *msg; // PORT: typed accesses (were raw offsets)
     if ((arg0->flags & 1) && !(arg0->pending & 4) && arg1 < 2 && arg0->animationBuffers[arg1] != NULL) {
@@ -824,7 +824,7 @@ s32 func_800422B4(SceneLoadContext *arg0, s32 arg1, u16 arg2, u16 arg3) {
     return result;
 }
 
-s32 func_8004239C(SceneLoadContext *arg0, s32 arg1) {
+s32 SceneLoader_RequestImageLoad(SceneLoadContext *arg0, s32 arg1) {
     s32 result = 0;
     SceneLoadResult *msg; // PORT: typed accesses (were raw offsets)
     s32 index;
@@ -864,7 +864,7 @@ void *Model_FindLowestTextureAddress(SceneTextureModel *model) {
                 lowest = a;
             }
         }
-        return (lowest != 0xFFFFFFFF) ? (void *)func_80003240(lowest) : NULL;
+        return (lowest != 0xFFFFFFFF) ? (void *)Util_ConvertAddrToVirtAddr(lowest) : NULL;
     }
     {
     uintptr_t result = 0;
@@ -910,7 +910,7 @@ s32 PokeIcon_ApplyResourceLoadResult(SceneLoadContext *context, SceneLoadResult 
                 void *address; // PORT: a host pointer (was u32)
                 address = Model_FindLowestTextureAddress(((SceneProcessedModel *)context->loadedModel)->geometry[0]);
                 if (address != NULL) {
-                    func_80041430(NULL, address, D_80126F20, message->id,
+                    BinArchive_LoadFileToPool(NULL, address, D_80126F20, message->id,
                                   D_80126F2C, 0xF000);
                 }
             }
@@ -955,7 +955,7 @@ s32 PokeIcon_ApplyResourceLoadResult(SceneLoadContext *context, SceneLoadResult 
     return result;
 }
 
-s32 func_800427B8(SceneLoadContext *arg0) {
+s32 SceneLoader_PollModelLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
 
@@ -965,7 +965,7 @@ s32 func_800427B8(SceneLoadContext *arg0) {
     return sp18;
 }
 
-s32 func_80042808(SceneLoadContext *arg0) {
+s32 SceneLoader_PollResourceListLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
 
@@ -975,7 +975,7 @@ s32 func_80042808(SceneLoadContext *arg0) {
     return sp18;
 }
 
-s32 func_80042858(SceneLoadContext *arg0) {
+s32 SceneLoader_PollAnimationLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
 
@@ -985,7 +985,7 @@ s32 func_80042858(SceneLoadContext *arg0) {
     return sp18;
 }
 
-s32 func_800428A8(SceneLoadContext *arg0) {
+s32 SceneLoader_PollImageLoad(SceneLoadContext *arg0) {
     void *sp1C;
     s32 sp18 = 0;
 
@@ -996,7 +996,7 @@ s32 func_800428A8(SceneLoadContext *arg0) {
 }
 
 // PORT: returns the load result: callers (44300.c, fragment 69) use the value the N64 left in v0
-s32 func_800428F8(SceneLoadContext *arg0) {
+s32 SceneLoader_WaitModelLoad(SceneLoadContext *arg0) {
     void *sp1C;
 
     osRecvMesg(&arg0->queues[0].queue /* PORT: was arg0 + 0x50 */, &sp1C, 1);
@@ -1010,14 +1010,14 @@ void PokeIcon_WaitBackgroundLoad(SceneLoadContext *arg0) {
     PokeIcon_ApplyResourceLoadResult(arg0, sp1C);
 }
 
-void func_80042968(SceneLoadContext *arg0) {
+void SceneLoader_WaitAnimationLoad(SceneLoadContext *arg0) {
     void *sp1C;
 
     osRecvMesg(&arg0->queues[2].queue /* PORT: was arg0 + 0x90 */, &sp1C, 1);
     PokeIcon_ApplyResourceLoadResult(arg0, sp1C);
 }
 
-void func_800429A0(SceneLoadContext *arg0) {
+void SceneLoader_WaitImageLoad(SceneLoadContext *arg0) {
     void *sp1C;
 
     osRecvMesg(&arg0->queues[3].queue /* PORT: was arg0 + 0xB0 */, &sp1C, 1);
@@ -1025,9 +1025,9 @@ void func_800429A0(SceneLoadContext *arg0) {
 }
 
 // PORT: func_80041FA0 is declared in port_types.h
-// PORT: func_800422B4 is declared in port_types.h
-// PORT: func_800428F8 is declared in port_types.h
-// PORT: func_80042968 is declared in port_types.h
+// PORT: SceneLoader_RequestAnimationLoad is declared in port_types.h
+// PORT: SceneLoader_WaitModelLoad is declared in port_types.h
+// PORT: SceneLoader_WaitAnimationLoad is declared in port_types.h
 u8 *func_800429D8(SceneLoadContext *arg0, s32 arg1) { // PORT: a host context pointer (was s32)
     u8 *bank;
     Func80041FA0State state;
@@ -1040,13 +1040,13 @@ u8 *func_800429D8(SceneLoadContext *arg0, s32 arg1) { // PORT: a host context po
     state.word = 0;
     if (!arg0) {} // FAKE
     func_80041FA0(resource, id, state);
-    func_800428F8(resource);
+    SceneLoader_WaitModelLoad(resource);
     bank = (u8 *)resource->loadedModel;
     if (bank != NULL && bank[4] > 0) {
-        format = func_80042ADC(bank);
+        format = SceneLoader_GetModelBufferIndex(bank);
         if (format >= 0) {
-            func_800422B4(resource, format, id, 0);
-            func_80042968(resource);
+            SceneLoader_RequestAnimationLoad(resource, format, id, 0);
+            SceneLoader_WaitAnimationLoad(resource);
         }
     }
     return bank;
@@ -1081,7 +1081,7 @@ S1_arg1_func_80019420 *BattleAnim_LoadResourceTable(s32 arg0) {
     S1_arg1_func_80019420 *sp20;
     S1_MemoryBlock *sp1C;
     sp20 = NULL;
-    sp24 = func_80004B4C(D_80126F24, arg0);
+    sp24 = BinArchive_GetFile(D_80126F24, arg0);
     if (sp24 != 0) {
         sp1C = MainPool_AllocState(main_pool_get_available(), 0);
         sp20 = Port_ConvertResourceTable(sp1C, (u8 *)sp24 + 0x20); // PORT: a host-layout copy (was sp24 + 0x20)
@@ -1093,5 +1093,5 @@ S1_arg1_func_80019420 *BattleAnim_LoadResourceTable(s32 arg0) {
     return sp20;
 }
 
-s32 func_80042ADC(u8 *arg0) { s32 result = -1; if (arg0 != NULL) result = arg0[2] & 0xF; return result; }
+s32 SceneLoader_GetModelBufferIndex(u8 *arg0) { s32 result = -1; if (arg0 != NULL) result = arg0[2] & 0xF; return result; }
 

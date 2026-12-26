@@ -56,7 +56,7 @@ s32 func_8AB05A6C(s32 arg0, UiNode *arg1) {
         break;
     case 1:
         if (D_8AB16958 == 8) {
-            func_800504BC(offset);
+            UiTree_GetDrawOrigin(offset);
             x = arg1->x + offset[0];
             y = arg1->y + offset[1];
             func_8AB00BC4(x, y, D_8AB1269C / 2 + 1, color[0], color[1], color[2]);
@@ -70,15 +70,15 @@ s32 func_8AB05A6C(s32 arg0, UiNode *arg1) {
 }
 
 
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC05E40 is declared in fragment43.h
 // PORT: func_8AC06D8C is declared in fragment43.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: main_pool_get_available is declared in main_pool.h
-extern void *func_8004DC6C(s32);
-extern void func_8004DCFC(u8* cursor, s32* errors);// PORT: as defined in game/src/4CC20.c
-// PORT: func_8004EB58 is declared in 4EE50.h
+extern void *UiScript_Load(s32);
+extern void UiScript_LoadResources(u8* cursor, s32* errors);// PORT: as defined in game/src/4CC20.c
+// PORT: UiScript_Build is declared in 4EE50.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
 // PORT: func_8AC00270 is declared in fragment43.h
 // PORT: func_8AC03D24 is declared in fragment43.h
@@ -91,10 +91,10 @@ void *func_8AB05B88(void) {
     UiNode **ap = &D_8AB167AC;
 
     _bzero(D_8AB12CB0, sizeof(D_8AB12CB0)); // PORT: N64 0x250
-    temp_v0 = func_8004DC6C(0xE0);
-    func_8004DCFC(temp_v0, 0);
+    temp_v0 = UiScript_Load(0xE0);
+    UiScript_LoadResources(temp_v0, 0);
     var_s0 = (void **)MainPool_AllocState(main_pool_get_available(), 0);
-    D_8AB167A0 = func_8004EB58(var_s0, temp_v0);
+    D_8AB167A0 = UiScript_Build(var_s0, temp_v0);
     D_8AB16A14 = process_geo_layout(var_s0, &D_8AB1124C);
     MainPool_FinalizeAllocation(var_s0);
     func_8AC06E98(D_8AB167A0);
@@ -102,13 +102,13 @@ void *func_8AB05B88(void) {
     D_8AB167A0->status |= 2;
     D_8AB167A4 = func_8AC06D8C(D_8AB167A0, 0x6A6F6231);
     D_8AB167A8 = func_8AC06D8C(D_8AB167A0, 0x6A6F6232);
-    func_8004E308(func_8AC06D8C(D_8AB167A0, 0x6579655F), func_8AC00270, NULL);
+    UiNode_SetCallback(func_8AC06D8C(D_8AB167A0, 0x6579655F), func_8AC00270, NULL);
     D_8AB167AC = func_8AC06D8C(D_8AB167A0, 0x6D6F6E64);
-    func_8004E308(D_8AB167AC, TextLabel_DrawCallback, &D_8AB167B0);
+    UiNode_SetCallback(D_8AB167AC, TextLabel_DrawCallback, &D_8AB167B0);
     func_8AB00B98(D_8AB167AC, -1U);
     D_8AB11D00 = func_8AC06D8C(D_8AB167A0, 0x6D657373);
     D_8AB11D00->status &= 0xFFFE;
-    func_8004E308(D_8AB11D00, TextLabel_DrawCallback, D_8AB126A8);
+    UiNode_SetCallback(D_8AB11D00, TextLabel_DrawCallback, D_8AB126A8);
     func_8AB00B98(D_8AB11D00, -1U);
     D_8AB168B0 = func_8AC06D8C(D_8AB167A0, 0x70696331);
     D_8AB168B4 = func_8AC06D8C(D_8AB167A0, 0x70696332);
@@ -120,7 +120,7 @@ void *func_8AB05B88(void) {
     D_8AB168CC = func_8AC06D8C(D_8AB167A0, 0x70636E34);
     D_8AB16964 = func_8AC06D8C(D_8AB167A0, 0x676F6F6F);
     D_8AB16954 = func_8AC06D8C(D_8AB167A0, 0x63646E62);
-    func_8004E308(D_8AB16954, func_8AB05A6C, NULL);
+    UiNode_SetCallback(D_8AB16954, func_8AB05A6C, NULL);
     D_8AB1695C = func_8AC06D8C(D_8AB167A0, 0x666B6931);
     D_8AB1695C->status &= 0xFFFD;
     D_8AB16960 = func_8AC06D8C(D_8AB167A0, 0x666B6932) /* PORT: extra arguments dropped */;
@@ -135,14 +135,14 @@ void *func_8AB05B88(void) {
     D_8AB16968 = func_8AC06D8C(D_8AB167A0, 0x7175736E) /* PORT: extra arguments dropped */;
     D_8AB16968->status &= 0xFFFD;
     D_8AB169F8 = func_8AC06D8C(D_8AB167A0, 0x73656E31) /* PORT: extra arguments dropped */;
-    func_8004E308(D_8AB169F8, func_8AC0444C, NULL);
+    UiNode_SetCallback(D_8AB169F8, func_8AC0444C, NULL);
     D_8AB169FC = func_8AC06D8C(D_8AB167A0, 0x73656E32);
     D_8AB16A00 = func_8AC06D8C(D_8AB167A0, 0x73656E33);
     D_8AB16A04 = func_8AC06D8C(D_8AB167A0, 0x73656E34);
     // PORT: the N64 stepped a pointer over the consecutive globals D_8AB169FC..D_8AB16A04; they are separate on the host
-    func_8004E308(D_8AB169FC, func_8AC0456C, NULL);
-    func_8004E308(D_8AB16A00, func_8AC0456C, NULL);
-    func_8004E308(D_8AB16A04, func_8AC0456C, NULL);
+    UiNode_SetCallback(D_8AB169FC, func_8AC0456C, NULL);
+    UiNode_SetCallback(D_8AB16A00, func_8AC0456C, NULL);
+    UiNode_SetCallback(D_8AB16A04, func_8AC0456C, NULL);
     D_8AB16970 = func_8AC06D8C(D_8AB167A0, 0x6D6F6A30);
     UiColor_Set(UI_IMAGE(D_8AB16970)->primColor, 0xFF);
     UiColor_Set(UI_IMAGE(D_8AB16970)->envColor, 0xFF);
@@ -165,7 +165,7 @@ void *func_8AB05B88(void) {
     func_8AC06400(D_8AB168D8, D_8AB168D0);
     func_8AC00DF4(D_8AB167A0);
     D_8AB1696C = func_8AC06D8C(D_8AB167A0, 0x70617070);
-    func_8004E308(D_8AB1696C, func_8AC03D24, NULL);
+    UiNode_SetCallback(D_8AB1696C, func_8AC03D24, NULL);
     UiColor_Set(UI_IMAGE(D_8AB1696C)->primColor, -0x2301);
     UiColor_Set(UI_IMAGE(D_8AB1696C)->envColor, 0xFF);
     D_8AB16978 = func_8AC06D8C(D_8AB167A0, 0x73636F72);
@@ -243,7 +243,7 @@ case 18: arg0 = func_8AB07F80(1); break;
 void func_8AB064C4(s32 arg0) {
     D_8AB16958 = arg0;
     func_8AC00F04(D_8AB11D08);
-    func_800503A4(D_8AB167A0);
+    UiTree_Draw(D_8AB167A0);
     switch (arg0) {
     case 2:
         func_8AB06650(2);
@@ -314,7 +314,7 @@ s32 func_8AB06718(s32 arg0) {
 
     switch (arg0) {
     case 0:
-        func_8004C8A0(D_8AB126A8, 256, 57, 361);
+        Text_FormatString(D_8AB126A8, 256, 57, 361);
         D_8AB11D00->status |= 1;
         func_8AC06400(D_8AB168D8, D_8AB168D0);
         func_8AC06400(D_8AB16980, D_8AB16978);
@@ -340,18 +340,18 @@ s32 func_8AB06718(s32 arg0) {
 extern void func_87F005F0(f32, f32);
 extern void func_87F006BC(void);
 extern u32 func_87F006AC(void);
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 s32 func_8AB0683C(s32 arg0) {
     s32 result = 5;
     s16 temp_v0;
     switch (arg0) {
     case 0:
         func_87F005F0((f32)(D_8AB16964->x - 0x140), (f32)(0xF0 - D_8AB16964->y));
-        func_8004C8A0(D_8AB126A8, 0x100, 0x39, 0x166);
+        Text_FormatString(D_8AB126A8, 0x100, 0x39, 0x166);
         D_8AB16950 = 3;
-        func_800225C4(0x5A);
+        Audio_FadeOutMusic(0x5A);
         break;
     case 1:
         func_87F006BC();
@@ -363,7 +363,7 @@ s32 func_8AB0683C(s32 arg0) {
             break;
         case 2:
             func_8AB00BA4(0x64, D_8AB16950, 0);
-            func_80021ED8(0x14);
+            Audio_PlayMusic(0x14);
             D_8AB16950 -= 1;
             break;
         case 3:
@@ -393,9 +393,9 @@ s32 func_8AB0699C(s32 arg0) {
             D_8AB11D00->status |= 1;
             func_8004C594(2, D_8AB12694 + 1);
             if (D_8AB12694 < 9) {
-                func_8004C8A0(D_8AB126A8, 256, 57, func_8AB023EC(9) + 377);
+                Text_FormatString(D_8AB126A8, 256, 57, func_8AB023EC(9) + 377);
             } else {
-                func_8004C8A0(D_8AB126A8, 256, 57, 386);
+                Text_FormatString(D_8AB126A8, 256, 57, 386);
             }
         } else {
             D_8AB11D00->status &= ~1;
@@ -416,8 +416,8 @@ s32 func_8AB0699C(s32 arg0) {
 extern void func_8004C594(s32, s32);
 
 // The walker's register colour depends on this fragment file's
-// `extern void *func_8004C8A0(void *, s32, s32, s32);` declaration at line 86.
-// With a void return type, func_8004C8A0's result temp does not occupy v0 and
+// `extern void *Text_FormatString(void *, s32, s32, s32);` declaration at line 86.
+// With a void return type, Text_FormatString's result temp does not occupy v0 and
 // the case 1 walker's cursor and byte registers swap (13 rows).
 // The return type is int, not s32, to agree with the implicit int prototype the
 // caller func_8AB0699C uses at line 199 of the fragment file.
@@ -458,7 +458,7 @@ int func_8AB06AE8(s32 arg0) {
         func_8004C594(2, D_8AB12694 + 1);
         break;
     case 1:
-        func_8004C8A0(D_8AB167B0, 256, UI_TEXT(D_8AB11D00)->archive, UI_TEXT(D_8AB11D00)->entry);
+        Text_FormatString(D_8AB167B0, 256, UI_TEXT(D_8AB11D00)->archive, UI_TEXT(D_8AB11D00)->entry);
         cursor = D_8AB167B0;
         t = D_8AB16A1E;
         for (i = 0; i < t; i++) {
@@ -577,7 +577,7 @@ s32 func_8AB06D78(s32 arg0) {
         }
         TextHighlight_AnimateScales();
         func_8AB04038();
-        if (((s32) D_8AB16A24 % (s32) (func_80001FF0() / 4)) == 0) {
+        if (((s32) D_8AB16A24 % (s32) (Display_GetRefreshRate() / 4)) == 0) {
             D_8AB1269C -= 1;
             if (D_8AB1269C < 0) {
                 D_8AB1269C = 0;
@@ -598,7 +598,7 @@ s32 func_8AB06D78(s32 arg0) {
                 }
             }
         }
-        if (((s32) D_8AB16A24 % (s32) ((func_80001FF0() / 4) * 2)) == 0) {
+        if (((s32) D_8AB16A24 % (s32) ((Display_GetRefreshRate() / 4) * 2)) == 0) {
             level = D_8AB1269C / 2 + 1;
             if (sp1E_arr[1] == 0) {
                 func_8AB00BA4(0x65, level, 0);
@@ -728,14 +728,14 @@ s32 func_8AB073F4(s32 arg0) {
         *counter = 0;
         D_8AB11D00->status |= 1;
         func_8AB04AE4();
-        func_8004C8A0(D_8AB126A8, 256, 57, 389);
+        Text_FormatString(D_8AB126A8, 256, 57, 389);
         D_8AB167AC->status &= ~1;
         for (i = 0; i < 4; i++) {
             D_8AB12678[i]->status &= ~1;
         }
         D_8AB16968->status &= ~2;
         func_8AB00BA4(65550, 0, 0);
-        func_800225C4(40);
+        Audio_FadeOutMusic(40);
         break;
     case 1:
         *counter += 1;
@@ -765,7 +765,7 @@ s32 func_8AB07538(s32 arg0) {
         D_8AB16A2E = 0;
         D_8AB16A30 = 0;
         func_8AB00BA4(0x1000F, 0, 0);
-        func_8004C8A0(D_8AB126A8, 0x100, 0x39, 0x184);
+        Text_FormatString(D_8AB126A8, 0x100, 0x39, 0x184);
         switch (val) {
         case 0:
             D_8AB16980[0].node.entry = 0;
@@ -828,8 +828,8 @@ s32 func_8AB07538(s32 arg0) {
 
 /* mkdraft:func_8AB07A34 begin */
 extern u16 func_8AB023EC();
-extern void func_80021ED8(s32);
-extern void func_800545B4(s32, s32);
+extern void Audio_PlayMusic(s32);
+extern void Save_SetAcademySectionClearFlag(s32, s32);
 
 s32 func_8AB07A34(s32 arg0) {
     static s16 D_8AB16A32;
@@ -843,17 +843,17 @@ s32 func_8AB07A34(s32 arg0) {
 
     switch (arg0) {
     case 0:
-        func_8004C8A0(D_8AB126A8, (*(volatile s16 *)counter = 0) + 0x100, 0x39, 9); // FAKE: volatile store-in-argument reproduces retail's lui a0 / lui at / sh / addiu a0 order
-        func_80021ED8(0x4A);
+        Text_FormatString(D_8AB126A8, (*(volatile s16 *)counter = 0) + 0x100, 0x39, 9); // FAKE: volatile store-in-argument reproduces retail's lui a0 / lui at / sh / addiu a0 order
+        Audio_PlayMusic(0x4A);
         switch (*(u16 *)D_8AB11D0C) {
         case 1:
-            func_800545B4(3, 1);
+            Save_SetAcademySectionClearFlag(3, 1);
             break;
         case 2:
-            func_800545B4(4, 1);
+            Save_SetAcademySectionClearFlag(4, 1);
             break;
         case 3:
-            func_800545B4(5, 1);
+            Save_SetAcademySectionClearFlag(5, 1);
             break;
         }
         break;
@@ -870,7 +870,7 @@ s32 func_8AB07A34(s32 arg0) {
                 *(Color *)color = *(Color *)(D_8AB1126C + (guRandom() % count) * count);
                 x = func_8AB023EC(0x50) - 0x28;
                 if (func_8AC07AF4(x + 0x122, (s16)(func_8AB023EC(0x3C) - 0x1E) + 0xD2, D_8AB11268, color) != 0) {
-                    func_800226C0(0xCF);
+                    Audio_PlayCue(0xCF);
                 }
             }
         }
@@ -885,10 +885,10 @@ s32 func_8AB07A34(s32 arg0) {
 
 /* mkdraft:func_8AB07C34 begin */
 s32 func_8AB066B4(s32 arg0);
-u8 func_8005453C(s32);
+u8 Save_GetAcademySectionClearFlag(s32);
 
 extern void func_8AB00B78(s32);
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 s32 func_8AB07C34(s32 arg0) {
     static s16 timer;
     s32 result = 0xF;
@@ -899,18 +899,18 @@ s32 func_8AB07C34(s32 arg0) {
     switch (arg0) {
     case 0:
         timer = 0;
-        if (func_8005453C(2) == 1 && func_8005453C(5) == 1) {
+        if (Save_GetAcademySectionClearFlag(2) == 1 && Save_GetAcademySectionClearFlag(5) == 1) {
             message = 0xE;
-        } else if (func_8005453C(5) == 1) {
+        } else if (Save_GetAcademySectionClearFlag(5) == 1) {
             message = 0xD;
-        } else if (func_8005453C(1) == 1 && func_8005453C(4) == 1) {
+        } else if (Save_GetAcademySectionClearFlag(1) == 1 && Save_GetAcademySectionClearFlag(4) == 1) {
             message = 0xC;
         } else {
             message = 0xB;
         }
-        func_8004C8A0(D_8AB126A8, 0x100, 0x39, message);
+        Text_FormatString(D_8AB126A8, 0x100, 0x39, message);
         func_8AC06400(D_8AB168D8, D_8AB168D0);
-        func_80021ED8(7);
+        Audio_PlayMusic(7);
         break;
     case 1:
         timer += 1;
@@ -932,7 +932,7 @@ s32 func_8AB07C34(s32 arg0) {
 }
 /* mkdraft:func_8AB07C34 end */
 
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 s32 func_8AB07DC4(s32 arg0)
 {
     static s16 timer;
@@ -944,12 +944,12 @@ s32 func_8AB07DC4(s32 arg0)
     {
         case 0:
             timer = 0;
-            func_8004C8A0(D_8AB126A8, 0x100, 0x39, 0x183);
-            func_80021ED8(0x4B);
+            Text_FormatString(D_8AB126A8, 0x100, 0x39, 0x183);
+            Audio_PlayMusic(0x4B);
             break;
         case 1:
             timer += new_var;
-            if ((((u32) func_80025D44()) < 2U) && (timer >= 0x3D))
+            if ((((u32) Audio_GetPlayingNoteCount()) < 2U) && (timer >= 0x3D))
             {
                 result = func_8AB07E6C(0);
             }
@@ -961,7 +961,7 @@ s32 func_8AB07DC4(s32 arg0)
 /* mkdraft:func_8AB07E6C begin */
 
 extern void func_8AB00B78(s32);
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 
 s32 func_8AB066B4(s32 arg0);
 s32 func_8AB07E6C(s32 arg0) {
@@ -973,9 +973,9 @@ s32 func_8AB07E6C(s32 arg0) {
     switch (arg0) {
     case 0:
         timer = 0;
-        func_8004C8A0(D_8AB126A8, 0x100, 0x39, 6);
+        Text_FormatString(D_8AB126A8, 0x100, 0x39, 6);
         func_8AC06400(D_8AB168D8, D_8AB168D0);
-        func_80021ED8(7);
+        Audio_PlayMusic(7);
         break;
     case 1:
         timer += 1;
@@ -1010,7 +1010,7 @@ s32 func_8AB07F80(s32 arg0) {
         (*D_8AB16A3A_ptr) = 0;
         func_8AB05A00();
         D_8AB167AC->status &= 0xFFFE;
-        func_8004C8A0(D_8AB126A8, 0x100, 0x3A, 0x24);
+        Text_FormatString(D_8AB126A8, 0x100, 0x3A, 0x24);
         D_8AB11D00->status |= 1;
         func_8AB04AE4();
         D_8AB16960->status |= 2;
@@ -1018,7 +1018,7 @@ s32 func_8AB07F80(s32 arg0) {
         ptr = D_8AB16A10;
         (ptr)->status |= 2;
         func_8AB00BA4(0x66, 0, 0);
-        func_80021ED8(7);
+        Audio_PlayMusic(7);
         break;
     case 1:
         (*D_8AB16A3A_ptr) += 1;

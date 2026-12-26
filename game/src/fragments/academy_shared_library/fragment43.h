@@ -14,7 +14,7 @@ typedef struct F43TextEntry {
     /* 0x02 */ s16 x;
     /* 0x04 */ s16 y;
     /* 0x06 */ s16 unk_06;
-    /* 0x08 */ s32 archive; // the text (func_8004C874), resolved into text by func_8AC01354
+    /* 0x08 */ s32 archive; // the text (Text_GetString), resolved into text by func_8AC01354
     /* 0x0C */ s32 entry;
     /* 0x10 */ const char *text;
     /* 0x14 */ s16 width;

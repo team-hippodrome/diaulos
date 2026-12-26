@@ -5,15 +5,15 @@
 
 
 /* mkdraft:func_88308530 begin */
-// Texture-page descriptor with the header func_8004CA60 expects: the compressed pixel data starts
+// Texture-page descriptor with the header Texture_GetData expects: the compressed pixel data starts
 // at the end of the header. Same layout as TextureRenderHeader in 4F800.c.
 //@src/4F800.c
 
-extern void func_800459AC(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *arg0);// PORT: as defined in game/src/4CC20.c
+extern void Gfx_LoadTextureBlock(u8 *, s32, s32, u32, u32, s32, s32, s32, s32, s32, s32, s32, s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *arg0);// PORT: as defined in game/src/4CC20.c
 
-// Draws one 20x20 glyph at (x, y) out of the four-column glyph atlas that func_8004C990(0x7B, 0)
+// Draws one 20x20 glyph at (x, y) out of the four-column glyph atlas that ResourceManager_GetTexture(0x7B, 0)
 // returns. `code` is a character code whose glyphs start at 0x61 ('a'): the atlas row is
 // (code - 0x61) / 4 and the column is (code - 0x61) % 4, so that row's pixels start
 // width * 20 bytes into the atlas. func_8830865C draws a whole string with this, one glyph per
@@ -27,18 +27,18 @@ void func_88308530(s32 x, s32 y, s32 code) {
                                 // frame, and with the pad removed the score is 82.
     u8 *pixels; // PORT: a pointer (was s32)
     u16 width;
-    s32 glyph;   // glyph index, spilled to 0x44 across the func_800459AC call
-    s32 palette; // copy of `code`, then reused for func_800459AC's palette argument
+    s32 glyph;   // glyph index, spilled to 0x44 across the Gfx_LoadTextureBlock call
+    s32 palette; // copy of `code`, then reused for Gfx_LoadTextureBlock's palette argument
     s32 row_offset;
 
     palette = code;
-    texture = func_8004C990(0x7B, 0);
-    pixels = func_8004CA60(texture);
+    texture = ResourceManager_GetTexture(0x7B, 0);
+    pixels = Texture_GetData(texture);
     width = texture->width;
     glyph = palette - 0x61;
     palette = 0;
     row_offset = (((s32)(width * 0x14 * (glyph / 4)) / 2) * 2);
-    func_800459AC(pixels + row_offset, texture->format, texture->size, width, 0x14, 1, palette, 2, 2, 0, 0, 0, 0);
+    Gfx_LoadTextureBlock(pixels + row_offset, texture->format, texture->size, width, 0x14, 1, palette, 2, 2, 0, 0, 0, 0);
     GfxRect_DrawTextured(x, y, 0x14, 0x14, (((glyph % 4) * 0x14) << 5) - 0x10, -0x10, 0x400, 0x400, 0);
 }
 /* mkdraft:func_88308530 end */

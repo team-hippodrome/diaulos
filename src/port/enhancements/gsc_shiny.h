@@ -12,7 +12,7 @@ extern "C" {
 
 int Port_Enh_GscShinyEnabled(void);
 void Port_Enh_SetGscShinyEnabled(int on);
-// The colour adjustment word for a shiny of this species (func_8004B9E0's), or `original` when off / no palettes.
+// The colour adjustment word for a shiny of this species (SpeciesTable_GetShinyColorAdjustment's), or `original` when off / no palettes.
 uint32_t Port_GscShinyAdjustment(int species, uint32_t original);
 // The species an adjustment word marks for the GSC recolour, else 0.
 int Port_GscShinySpecies(uint32_t adjustment);

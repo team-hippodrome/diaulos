@@ -31,10 +31,10 @@ void Gfx_SetWide2DMargin(s32 margin, s32 screenWidth);
     } while (0)
 void Gfx_SetScissorRect(Gfx **displayList, s16 x, s16 y, s16 width, s16 height);
 void GfxImage_Initialize(GfxImage *arg0, s32 fmt, s32 size, s32 width, s32 height, uintptr_t img_p); // PORT: host types, as in 7A50.c
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 void GfxImage_AttachDepthBuffer(u8 *arg0, u8 *arg1);
 void GfxImage_ResetCurrent(void);
-GfxImage *func_8000731C(void); // PORT: returns the bound GfxImage (was s32)
+GfxImage *GfxImage_GetCurrent(void); // PORT: returns the bound GfxImage (was s32)
 void GfxImage_SetRenderTarget(Gfx **displayList, GfxImage *image);
 void GfxImage_FillCurrent(void *arg0, u16 arg1);
 

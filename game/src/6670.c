@@ -7,7 +7,7 @@
 
 
 // Defined in this file so IDO's assembler can give each port's status and pad
-// stores in func_80005A70 one shared lui; with an extern declaration it
+// stores in Cont_InitControllers one shared lui; with an extern declaration it
 // emits a lui per store.
 ControllerState D_800CE060[4];
 
@@ -21,9 +21,9 @@ ControllerState *D_8008720C = &D_800CE060[3];
 extern u8 D_800CE118;
 
 // Clears the four controller records and, for each port bit set in D_800CE118
-// by func_8000644C, stores the 1-based port number and that port's
+// by Cont_SetupControllers, stores the 1-based port number and that port's
 // OSContStatus/OSContPad slots. IDO unrolls the second loop.
-void func_80005A70(void) {
+void Cont_InitControllers(void) {
     ControllerState *controller;
     s32 i;
 
@@ -39,11 +39,11 @@ void func_80005A70(void) {
     }
 }
 
-void func_80005B88(ControllerState *state) { s16 x; s16 y; f32 x_norm; f32 y_norm; f32 magnitude; f32 old_magnitude; f32 scale; x = state->stickX; state->stickXNorm = 0.0f; state->stickYNorm = 0.0f; if (x < -7) { state->stickXNorm = (f32)(x + 6); } if (x >= 8) { state->stickXNorm = (f32)(x - 6); } y = state->stickY; if (y < -7) { state->stickYNorm = (f32)(y + 6); } if (y >= 8) { state->stickYNorm = (f32)(y - 6); } x_norm = state->stickXNorm; y_norm = state->stickYNorm; magnitude = sqrtf((x_norm * x_norm) + (y_norm * y_norm)); state->stickMagnitude = magnitude; if (magnitude > 64.0f) { scale = 64.0f / state->stickMagnitude; state->stickMagnitude = 64.0f; state->stickXNorm = x_norm * scale; state->stickYNorm = y_norm * scale; } if (state->stickMagnitude > 0.0f) { state->stickAngle = MathUtil_Atan2s(-state->stickYNorm, state->stickXNorm); } }
+void Cont_AdjustAnalogStick(ControllerState *state) { s16 x; s16 y; f32 x_norm; f32 y_norm; f32 magnitude; f32 old_magnitude; f32 scale; x = state->stickX; state->stickXNorm = 0.0f; state->stickYNorm = 0.0f; if (x < -7) { state->stickXNorm = (f32)(x + 6); } if (x >= 8) { state->stickXNorm = (f32)(x - 6); } y = state->stickY; if (y < -7) { state->stickYNorm = (f32)(y + 6); } if (y >= 8) { state->stickYNorm = (f32)(y - 6); } x_norm = state->stickXNorm; y_norm = state->stickYNorm; magnitude = sqrtf((x_norm * x_norm) + (y_norm * y_norm)); state->stickMagnitude = magnitude; if (magnitude > 64.0f) { scale = 64.0f / state->stickMagnitude; state->stickMagnitude = 64.0f; state->stickXNorm = x_norm * scale; state->stickYNorm = y_norm * scale; } if (state->stickMagnitude > 0.0f) { state->stickAngle = MathUtil_Atan2s(-state->stickYNorm, state->stickXNorm); } }
 
 extern s16 D_80087210;
 extern s16 D_80087214;
-void func_80005CA4(ControllerState *arg0) {
+void Cont_UpdateButtonRepeat(ControllerState *arg0) {
     s32 result = 0;
     if (arg0->buttonsPressed & U_JPAD) { result = U_JPAD; arg0->repeatTimer = D_80087210; }
     if (arg0->buttonsPressed & D_JPAD) { result = (result | D_JPAD) & 0xFFFF; arg0->repeatTimer = D_80087210; }
@@ -71,13 +71,13 @@ void func_80005CA4(ControllerState *arg0) {
 extern void Cont_BlockEepromQueue(void);
 void Cont_StartReadInputs(void) { Cont_BlockEepromQueue(); osContStartReadData(&D_800CE100); }
 
-/* mkdraft:func_80005F0C begin */
+/* mkdraft:Cont_ReadInputs begin */
 
 // Reads the four controller slots once per call: latches the raw pad buttons,
-// converts the stick through func_80005B88, folds stick directions into the
+// converts the stick through Cont_AdjustAnalogStick, folds stick directions into the
 // d-pad bits (0x100/0x200/0x400/0x800) when the normalized stick passes +/-32,
 // clears an opposed d-pad axis pair, then derives pressed/released from the
-// previous held state before func_80005CA4 handles repeat.
+// previous held state before Cont_UpdateButtonRepeat handles repeat.
 // FAKE: the first clear block carries a copy pair, `var_v0 = var_s0;` followed by
 // `var_v0 = var_s0 ^ 0;`, and the second clear block repeats `var_v0 = var_s0;`
 // twice. All three are no-ops that uopt drops, but they change which value it
@@ -87,7 +87,7 @@ void Cont_StartReadInputs(void) { Cont_BlockEepromQueue(); osContStartReadData(&
 // 10 (standalone object diff against expected/build/src/6670.o).
 
 
-void func_80005F0C(void) {
+void Cont_ReadInputs(void) {
     ControllerState *var_s1;
     OSContPad *temp_v0;
     f32 temp_fv0;
@@ -112,7 +112,7 @@ void func_80005F0C(void) {
             var_s0 = temp_v0->button;
             var_s1->stickX = (s16) temp_v0->stick_x;
             var_s1->stickY = (s16) temp_v0->stick_y;
-            func_80005B88(var_s1);
+            Cont_AdjustAnalogStick(var_s1);
             // PORT: the game's own stick-as-D-pad (flags bit 0) folds both axes; the analog to digital enhancement
             // folds the axes nothing has claimed this frame (port_axes)
             if ((var_s1->flags & 1) || port_axes != 0) {
@@ -149,7 +149,7 @@ void func_80005F0C(void) {
             temp_a1 = var_v0 ^ temp_v1;
             var_s1->buttonsPressed = var_v0 & temp_a1;
             var_s1->buttonsReleased = temp_v1 & temp_a1;
-            func_80005CA4(var_s1);
+            Cont_UpdateButtonRepeat(var_s1);
         } else {
             var_s1->buttonsPressed = 0;
             var_s1->buttonsReleased = 0;
@@ -160,19 +160,19 @@ void func_80005F0C(void) {
     } while (var_s2 != 4);
     GbPak_PollConnection();
 }
-/* mkdraft:func_80005F0C end */
+/* mkdraft:Cont_ReadInputs end */
 
 extern u8 D_800CE118; u8 func_800060E8(void) { return D_800CE118; }
 
-void func_800060F4(s16 arg0, s16 arg1) { extern s16 D_80087210; extern s16 D_80087214; if (arg0 > 0) D_80087210 = arg0; if (arg1 > 0) D_80087214 = arg1; }
+void Cont_SetRepeatDelays(s16 arg0, s16 arg1) { extern s16 D_80087210; extern s16 D_80087214; if (arg0 > 0) D_80087210 = arg0; if (arg1 > 0) D_80087214 = arg1; }
 
 extern s16 D_80087210; extern s16 D_80087214; void func_8000612C(void) { D_80087210 = 10; D_80087214 = 2; }
 
-void func_80006148(ControllerState *arg0) { arg0->flags |= 1; }
+void Cont_EnableStickAsDpad(ControllerState *arg0) { arg0->flags |= 1; }
 
 
-/* mkdraft:func_80006158 begin */
-void func_80006158(void) {
+/* mkdraft:Cont_ResetInputModes begin */
+void Cont_ResetInputModes(void) {
     s32 i;
 
     func_8000612C();
@@ -180,7 +180,7 @@ void func_80006158(void) {
         D_800CE060[i].flags &= ~1;
     }
 }
-/* mkdraft:func_80006158 end */
+/* mkdraft:Cont_ResetInputModes end */
 
 s32 func_800061C4(ControllerState *arg0) {
     s32 var_v1;
@@ -204,7 +204,7 @@ s32 func_800061EC(void) {
 
 extern u8 D_800CE119; s32 func_80006230(void) { return D_800CE119 != 0; }
 
-s32 func_80006240(u8 *buffer, u32 size, s32 inaddr) {
+s32 Cont_AttemptReadEeprom(u8 *buffer, u32 size, s32 inaddr) {
     s32 result = 1;
     if (D_800CE119) {
         s32 i = 4;
@@ -220,7 +220,7 @@ s32 func_80006240(u8 *buffer, u32 size, s32 inaddr) {
     return result;
 }
 
-s32 func_800062F8(u8 *buffer, u32 size, s32 inaddr) {
+s32 Cont_AttemptWriteEeprom(u8 *buffer, u32 size, s32 inaddr) {
     s32 result = 1;
     if (D_800CE119) {
         s32 i = 4;
@@ -244,7 +244,7 @@ void Cont_InitEepromQueue(void) { extern OSMesgQueue D_800CE150; extern OSMesg D
 
 extern s32 osEepromProbe(OSMesgQueue *);
 
-u8 func_8000644C(void)
+u8 Cont_SetupControllers(void)
 {
   OSContStatus *new_var2;
   OSContStatus *var_a0;
@@ -271,6 +271,6 @@ u8 func_8000644C(void)
   }
   while (var_v1 != (new_var3 = 4));
   D_800CE119 = osEepromProbe(&D_800CE100);
-  func_80005A70();
+  Cont_InitControllers();
   return D_800CE118;
 }

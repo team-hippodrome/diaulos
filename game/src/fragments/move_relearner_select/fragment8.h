@@ -17,7 +17,7 @@ typedef struct { u8 b[0x58]; } MonRec58;
 typedef struct Fragment8State {
     /* 0x000 */ Fragment4StateView header;
     /* 0x038 */ MonRec58 party[6];   // the roster's Pokémon (func_82F01A5C); the selection values are 1-based
-    /* 0x248 */ u8 icon[0xC80];      // the selected Pokémon's icon image (func_8004D878)
+    /* 0x248 */ u8 icon[0xC80];      // the selected Pokémon's icon image (Icon_LoadForPokemon)
     /* 0xEC8 */ s32 version;         // the cartridge's game (func_8005D92C): 0..4 Gold/Silver/Crystal..., 5..7 the others
     /* 0xECC */ u8 unk_ECC;          // selection values (the scripts' valueOffset), 1-based
     /* 0xECD */ u8 unk_ECD;

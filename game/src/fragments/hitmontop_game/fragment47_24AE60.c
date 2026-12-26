@@ -15,7 +15,7 @@
 void GeoRender_AdvanceFrameCounter(void);
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-void func_800225C4(s32);
+void Audio_FadeOutMusic(s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 
 
@@ -39,7 +39,7 @@ s32 func_86004840(u8 *arg0, void *arg1) {
     c = __cosf((f32)((D_8600D850 * D_8600DFE0) / D_8600D858));
     k = *(f64 *)(D_8600DE30 + 0x1C0);
     b = *(f64 *)(D_8600DE30 + 0x1B8);
-    func_80038E14(arg1, 0, (f32)(b + (f64)s * k),
+    GeoCamera_SetEyeAtUp(arg1, 0, (f32)(b + (f64)s * k),
                   (f32)((f64)c * k), 0.0f,
                   (f32)b, 0.0f, 0);
     GeoCamera_SetPerspective(arg1, (f32)D_8600DFD8, 64.0f, 32768.0f);
@@ -196,7 +196,7 @@ void func_86004F2C(void *arg0, void *arg1, Fragment47Vec3d *arg2)
 }
 
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
-extern s32 func_8004C8C0(u16 arg0);
+extern s32 ResourceManager_LoadTextureFile(u16 arg0);
 extern s32 func_8600062C();
 extern void func_87F00030(void);
 extern void func_87F01870(void *arg0);
@@ -267,8 +267,8 @@ void func_86004FDC(void *state, void *resource) {
         func_87F0C694(ptr, 0x14);
     }
     *(s32 *)((u8 *)state + 0x75BC) = 0;
-    func_8004C8C0(0xDF);
-    func_80071940(NULL, &gF47.resources);
+    ResourceManager_LoadTextureFile(0xDF);
+    ModelLibrary_InitLoadTable(NULL, &gF47.resources);
     func_80071A40(&gF47.resources, D_8600D760);
     {
         void *allocation;
@@ -303,8 +303,8 @@ extern void func_87F029B8(void *, u8);
 extern void func_87F02CB0(void *, s32);
 extern void func_86002470(u8 *object, unk_func_80071984 *resource_file, void **models);// PORT: as defined in game/src/fragments/hitmontop_game/fragment47_2471D0.c
 extern void func_86001A60(Fragment47Ambient *arg0, void **arg1);// PORT: as defined in game/src/fragments/hitmontop_game/fragment47_2471D0.c
-// PORT: func_8003F018 is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 extern void func_86007648(u8 *, s32);
 
 // Model grid at +0x81D0: 2 sides x 4 x 4 entries of 0x168 bytes. This function
@@ -325,8 +325,8 @@ extern void func_86007648(u8 *, s32);
 // the animation addiu in the branch delay slot.
 //
 // Loop 2 walks i < 2, j < 4, k < 4 and acts only on j < k. Each selected entry
-// is re-created by func_8003F018, the handle from func_80071ADC (0xC7 on side 0,
-// 0xC8 on side 1) is func_8003F114's fourth argument, and flag bit 0 is cleared.
+// is re-created by ModelRenderer_AttachDisplayObject, the handle from func_80071ADC (0xC7 on side 0,
+// 0xC8 on side 1) is Model_InitDisplayObject's fourth argument, and flag bit 0 is cleared.
 //
 // The entry address is spelled as a cast of arg0 at each use. With a node
 // pointer local the flag load shares the call argument's base (`lbu 1($s0)`);
@@ -360,8 +360,8 @@ void func_8600520C(u8 *arg0) {
         for (j = 0; j < 4; j++) {
             for (k = 0; k < 4; k++) {
                 if (j < k) {
-                    func_8003F018(&gF47.links[i][j][k]);
-                    func_8003F114(&gF47.links[i][j][k], 0, -1,
+                    ModelRenderer_AttachDisplayObject(&gF47.links[i][j][k]);
+                    Model_InitDisplayObject(&gF47.links[i][j][k], 0, -1,
                                   func_80071ADC(resource_file, i > 0 ? 0xC8 : 0xC7));
                     gF47.links[i][j][k].unk_000.unk_01 &= ~1;
                 }
@@ -909,7 +909,7 @@ void func_86006448(u8 *arg0) {
                 break;
             case 2:
                 ((Flags *)(arg0 + 0x75C0))->enabled = 1;
-                func_800226C0(3);
+                Audio_PlayCue(3);
                 break;
         }
     }
@@ -999,7 +999,7 @@ void func_8600666C(u8 *state) {
 
 extern void func_860076EC(u8 *);
 extern s32 func_860065E8(u8 *);
-extern void func_80028118(s32);
+extern void Audio_RequestTempoRamp(s32);
 void func_86006774(u8 *arg0) {
     s32 count;
     s32 i;
@@ -1012,7 +1012,7 @@ void func_86006774(u8 *arg0) {
         }
         func_86005434(arg0);
         if ((f64)*(s32 *)(D_8600DE30 + 0x20C) - *(f64 *)(arg0 + 0x6888) < 30.0) {
-            func_80028118(4);
+            Audio_RequestTempoRamp(4);
             *(u8 *)(arg0 + 0x75C0) = (*(u8 *)(arg0 + 0x75C0) & 0xFF) | 4;
         }
     }
@@ -1143,7 +1143,7 @@ void func_86006D64(u8 *state) {
     s32 offset;
 
     value = func_80008970();
-    refresh_rate = func_80001FF0();
+    refresh_rate = Display_GetRefreshRate();
     *(f64 *)((u8 *)state + 0x6890) = ((f64)value / (f64)refresh_rate) * D_8600DE38;
     (*(s32 *)((u8 *)state + 0x75BC))++;
     if (func_860062E0(*(u8 *)(((u8 *)gF47.session) + 0x2182), 0x20)) {
@@ -1187,8 +1187,8 @@ void func_86006D64(u8 *state) {
     }
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
 extern void func_8600AB6C(s32, s32, void *);
 extern void func_86000C6C(u8 *, s32, void *, f32, f32);
@@ -1217,7 +1217,7 @@ void func_86006F20(u8 *arg0) {
     gSPDisplayList(g, D_80094E38);
     g = D_800D0510++;
     gDPSetRenderMode(g, 0, 0x0F0A7008);
-    func_8004D19C(0, 0, func_8004C990(0xDF, 0), 0, 0);
+    Texture_Draw(0, 0, ResourceManager_GetTexture(0xDF, 0), 0, 0);
     gSPDisplayList(D_800D0510++, D_80094F50); /* PORT: was a hand-built G_DL storing a (u32) host pointer */
     func_860049B8((Func860049B8Context *)arg0, *(f64 *)(arg0 + 0x6890));
     if (*(s32 *)(arg0 + 0x7518) >= 2) {
@@ -1323,7 +1323,7 @@ void func_8600734C(u8 *arg0) {
         func_86001BFC(&gF47.ambient[i]);
     }
     *(s32 *)(selected->body + 0x138) = *(f64 *)(selected->body + 0x120) < *(f64 *)selected->body;
-    func_800225C4(40);
+    Audio_FadeOutMusic(40);
     Audio_PlayDefaultSound(0xCF0B);
 }
 
@@ -1374,9 +1374,9 @@ void func_86007428(u8 *arg0) {
 }
 /* mkdraft:func_86007428 end */
 
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 void func_860075A8(void *arg0) {
-    func_80021ED8(0x21);
+    Audio_PlayMusic(0x21);
     func_86004968(arg0);
     (*(u8 *)((u8 *)(arg0) + (0x75C0))) = (u8) ((*(u8 *)((u8 *)(arg0) + (0x75C0))) & 0xFFFB);
 }
