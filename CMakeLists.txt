@@ -259,7 +259,8 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/battle.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/damage.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/moves.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/status.c)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/status.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/types.c)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ultralib_sources.txt)
 # Game-code diagnostics: -Wall -Wextra without -Werror, minus the warnings decompiled code produces by design.
 set(PORT_GAME_WARNINGS

@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 #include "6AA80.h" // PORT: unk_D_8009DF70_1C, the battle block sBattleContext points to
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "63CF0.h"
 #include "641E0.h"
 #include "36300.h"
@@ -486,7 +487,7 @@ void MoveDamage_ComputeBase_fragment79(void *arg0) {
         }
         ctx->damage = (((ctx->level * 2 / 5 + 2) * ctx->power * ctx->attack) / ctx->defense) / 50;
         if (Item_BoostsType(ctx->attacker->heldItem, ctx->type)) {
-            ctx->damage *= Item_GetEffectParam(ctx->attacker->heldItem) + 100;
+            ctx->damage *= PortRule_ItemBoost(Item_GetEffectParam(ctx->attacker->heldItem)) + 100; // PORT: rule: items that boost a type
             ctx->damage /= 100;
         }
         if (ctx->damage >= 999) {

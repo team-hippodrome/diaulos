@@ -1,6 +1,7 @@
 #include "global.h"
 #include "638E0.h"
 #include "4CC20.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 /* Returns the name of move `arg0` from text bank 6, or a placeholder string when
@@ -27,7 +28,7 @@ u8 Move_GetEffect(u8 arg0) { extern u8 D_8009782A[]; if (arg0 > 0 && arg0 < 0xFC
 u8 Move_GetPower(u8 arg0) { extern u8 D_8009782B[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782B[arg0 * 6]; return 0; }
 
 /* Returns the type of move `arg0`, or 0xFF for an invalid move. */
-u8 Move_GetType(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return D_8009782C[arg0 * 6]; return 0xFF; }
+u8 Move_GetType(u8 arg0) { extern u8 D_8009782C[]; if (arg0 > 0 && arg0 < 0xFC) return PortRule_MoveType(D_8009782C[arg0 * 6], arg0); /* PORT: rule: types of moves */ return 0xFF; }
 
 /* Returns the accuracy of move `arg0` on the 0..255 scale (screens show it as
  * value * 100 / 255), or 0 for an invalid move. */

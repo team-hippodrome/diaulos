@@ -50,13 +50,17 @@ void Battle_ApplyAccuracyEvasionStages(u8 *accuracy, u8 accuracy_stage, u8 evasi
     u16 scaled_accuracy;
 
     scaled_accuracy = *accuracy;
+    u16 before = *accuracy; // PORT
     scaled_accuracy *= sAccuracyStageMultipliers[(u8)(accuracy_stage - 1)].multiplier;
     scaled_accuracy /= sAccuracyStageMultipliers[(u8)(accuracy_stage - 1)].divisor;
+    scaled_accuracy = PortRule_AccuracyAt(scaled_accuracy, before, accuracy_stage - 1); // PORT: rule: accuracy and evasion
     if (scaled_accuracy == 0) {
         scaled_accuracy = 1;
     }
+    before = scaled_accuracy; // PORT
     scaled_accuracy *= sAccuracyStageMultipliers[(u8)(13 - evasion_stage)].multiplier;
     scaled_accuracy /= sAccuracyStageMultipliers[(u8)(13 - evasion_stage)].divisor;
+    scaled_accuracy = PortRule_AccuracyAt(scaled_accuracy, before, 13 - evasion_stage); // PORT: rule: accuracy and evasion
     if (scaled_accuracy == 0) {
         scaled_accuracy = 1;
     }
@@ -382,6 +386,7 @@ extern u8 sBattleCritFlag;
 /* Returns 1 if damage calculation should use stage-modified stats and screens, or 0 when a critical hit ignores unfavorable stat stages. */
 s32 BattleDamage_ShouldUseModifiedStats(u8 arg0) {
     if (sBattleCritFlag == 0) return 1;
+    if (PortRule_CriticalIgnoresAll()) return 0; // PORT: rule: critical hits and stat changes
     if (arg0 == 0) {
         if (sBattleActiveMons[sBattleDefenderSide]->statStages[1] < sBattleActiveMons[sBattleAttackerSide]->statStages[0]) return 1;
         return 0;
@@ -877,6 +882,7 @@ void BattleMove_ClearMultiTurnState(u8 arg0) {
         sBattleActiveMons[arg0]->subStatus3 &= (0xFFFF & ~SUBSTATUS3_SEMI_INVULNERABLE);
     }
     sBattleActiveMons[arg0]->unk_13[5] = 0;
+    PortRule_TrapEnds(arg0); // PORT: rule: Wrap and similar moves
 }
 
 /* Returns 1 if the active Pokemon is locked into recharge (subStatus4 & 0x20), Bide/rampage/charge (subStatus3 & 0x13), or Rollout (subStatus1 & 0x40). */
@@ -1018,6 +1024,7 @@ void BattleMon_ClearVolatileState(u8 arg0) {
     (*other)->unk_1B = 0;
     (*other)->subStatus5 &= (0xFFFF & ~SUBSTATUS5_CANT_ESCAPE);
     sBattleTeams[arg0]->unk_006 = 0;
+    PortRule_ScreensLeave(arg0); // PORT: rule: Reflect and Light Screen
 }
 
 /* Clears the Attract infatuation flag (subStatus1 & 0x80) on both active Pokemon. */
@@ -1299,6 +1306,16 @@ void BattleTurn_CheckMoveStatus(void) {
             sBattleActivePartyMons[sBattleAttackerSide]->statusCondition &= ~STATUS_FREEZE;
         }
     }
+    if (PortRule_TrapHolds(sBattleAttackerSide)) { // PORT: rule: Wrap and similar moves
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
+        BattleSnapshot_AppendCurrentText(183); // "It was trapped!"
+        BattleSnapshot_BuildUserActionFailHeader(sBattleAttackerSide);
+        BattleSnapshot_AdvanceWriteSlot();
+        BattleMove_ClearMultiTurnState(sBattleAttackerSide);
+        BattleTurn_AbortMoveExecution();
+        return;
+    }
     if (sBattleActiveMons[sBattleAttackerSide]->subStatus3 & SUBSTATUS3_FLINCHED) {
         BattleSnapshot_AdvanceWriteSlot();
         BattleSnapshot_SetCurrentTextMeta(sBattleAttackerSide, -1);
@@ -1436,6 +1453,9 @@ void BattleMove_DeductActiveMovePp(void) {
     if (sBattleActiveMons[sBattleAttackerSide]->subStatus3 & SUBSTATUS3_NO_PP_DEDUCT) {
         return;
     }
+    if (PortRule_TrapGoesOn(sBattleAttackerSide, sBattleCurrentMoveEffect)) { // PORT: rule: Wrap and similar moves
+        return;
+    }
     if (Port_Gags_MetronomeMode()) { // PORT: unlimited PP
         return;
     }
@@ -1472,6 +1492,8 @@ extern u8 Item_GetEffect(u8);
 /* Computes the critical-hit stage (Lucky Punch Chansey, Stick Farfetch'd, Focus Energy, high-crit moves sHighCritMoves, Scope Lens) and rolls against sCritStageThresholds. */
 void BattleDamage_RollCriticalHit(void) {
     u8 stage;
+    u8 chance;    // PORT
+    s32 high = 0; // PORT: a Lucky Punch or a Stick
     sBattleCritFlag = 0;
     sBattleDisplayCritResult = 0;
     if ((u8)sBattleCurrentMovePower != 0) {
@@ -1480,11 +1502,13 @@ void BattleDamage_RollCriticalHit(void) {
         case 113:
             if (sBattleAttackerHeldItem == 30) {
                 stage = 2;
+                high = 1; // PORT
             }
             break;
         case 83:
             if (sBattleAttackerHeldItem == 105) {
                 stage = 2;
+                high = 1; // PORT
             }
             break;
         default:
@@ -1499,7 +1523,12 @@ void BattleDamage_RollCriticalHit(void) {
             }
             break;
         }
-        if (Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, BattleRng_NextByte(), sCritStageThresholds[stage]) < sCritStageThresholds[stage]) { // PORT: replay steering
+        // PORT: rule: critical-hit chance
+        chance = PortRule_CriticalChance(sCritStageThresholds[stage], sBattleActiveMons[sBattleAttackerSide]->species, sBattleActiveMons[sBattleAttackerSide]->subStatus4 & 4,
+                                         high || BattleUtil_IsByteInTerminatedList(sBattleCurrentMoveId, sHighCritMoves),
+                                         Item_GetEffect(sBattleAttackerHeldItem) == 73);
+        // PORT: replay steering; the cross-check's roll (src/port/xcheck.c)
+        if (Port_XcheckCriticalRoll(Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, BattleRng_NextByte(), chance)) < chance) {
             sBattleCritFlag = 1;
             sBattleDisplayCritResult = 1;
         }
@@ -1660,6 +1689,7 @@ void BattleMove_CheckHitAccuracy(void) {
     if (BattleMove_ConsumeLockOnGuarantee() != 0) return;
     if (BattleMove_IsBlockedBySemiInvulnerable() != 0) { BattleMove_MarkMissed(); return; }
     if (BattleMove_IsThunderInRain() != 0 || (sBattleActiveMons[sBattleAttackerSide]->subStatus4 & SUBSTATUS4_X_ACCURACY) || sBattleCurrentMoveEffect == 0x11 || sBattleDemoTeamsGenerated != 0) return;
+    if (PortRule_TrapGoesOn(sBattleAttackerSide, sBattleCurrentMoveEffect)) return; // PORT: rule: Wrap and similar moves
     BattleMove_ApplyAccuracyModifiers();
     // PORT: a move of 100% accuracy the stages leave sure to hit (Bright Powder's cut comes next): a miss now tells the
     // viewer the target holds it (Port_EnhSureHitMissed, src/port/enhancements/battle_cards.c)
@@ -1667,9 +1697,10 @@ void BattleMove_CheckHitAccuracy(void) {
     if (Item_GetEffect(sBattleDefenderHeldItem) == 0x4D) { value = Item_GetEffectParam(sBattleDefenderHeldItem); if (sBattleCurrentMoveAccuracy >= value) sBattleCurrentMoveAccuracy -= value; else sBattleCurrentMoveAccuracy = 0; }
     // PORT: the accuracy roll goes through the cross-check hook (PORT_XCHECK_HIT: every move hits; ares_ref's ARES_REF_HIT)
     if (PortCheat_SureHit(sBattleAttackerSide)) return; // PORT: cheat Your moves never miss (cheats_battle.c)
-    if (sBattleCurrentMoveAccuracy != 0xFF && Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, BattleRng_NextByte(), sBattleCurrentMoveAccuracy)) >= sBattleCurrentMoveAccuracy) {
+    if ((sBattleCurrentMoveAccuracy != 0xFF || PortRule_SureMovesMiss()) && // PORT: rule: moves with 100% accuracy
+        Port_XcheckAccuracyRoll(Port_ReplaySteer_Roll(REPLAY_STEER_HIT, BattleRng_NextByte(), sBattleCurrentMoveAccuracy)) >= sBattleCurrentMoveAccuracy) {
         BattleMove_MarkMissed();
-        if (sureHit) Port_EnhSureHitMissed(sBattleAttackerSide, sBattleDefenderSide, sBattleDefenderHeldItem); // PORT: Bright Powder worked it
+        if (sureHit && !PortRule_SureMovesMiss()) Port_EnhSureHitMissed(sBattleAttackerSide, sBattleDefenderSide, sBattleDefenderHeldItem); // PORT: Bright Powder worked it
     }
 }
 
@@ -1842,6 +1873,7 @@ void BattleEffect_BuildTargetRage(void) {
         BattleMonRuntime *ptr = sBattleActiveMons[sBattleDefenderSide];
         if (ptr->subStatus4 & SUBSTATUS4_RAGE) {
             if (ptr->unk_1D < 0xFF) {
+                if (!PortRule_RageRaisesAttack(sBattleDefenderSide)) // PORT: rule: Rage
                 ptr->unk_1D++;
                 BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
                 BattleSnapshot_AppendCurrentText(0x43);
@@ -1860,7 +1892,7 @@ void BattleEffect_ApplySecondaryPoison(void) {
     if (sBattleActivePartyMons[sBattleDefenderSide]->statusCondition != 0) {
         return;
     }
-    if ((sBattleTypeModifier & 0x7F) == 0) {
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
         return;
     }
     if (BattleMon_HasType(sBattleDefenderSide, 3) != 0) {
@@ -2005,7 +2037,7 @@ void BattleEffect_ApplySecondaryBurn(void) {
                 sBattleActivePartyMons[sBattleDefenderSide]->statusCondition = 0;
             }
         } else {
-            if ((sBattleTypeModifier & 0x7F) != 0 &&
+            if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) != 0 && // PORT: rule: types that avoid a status
                 ((u8)sBattleCurrentMoveType == 0 || BattleMon_HasType(sBattleDefenderSide, (u8)sBattleCurrentMoveType) == 0) &&
                 Item_GetEffect(sBattleDefenderHeldItem) != 21 &&
                 sBattleSecondaryEffectBlocked == 0 &&
@@ -2036,7 +2068,7 @@ void BattleEffect_ApplySecondaryFreeze(void) {
     if (sBattleActivePartyMons[sBattleDefenderSide]->statusCondition != 0) {
         return;
     }
-    if ((sBattleTypeModifier & 0x7F) == 0) {
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
         return;
     }
     if (((u8 *)sBattleContext)[0x9C4] == 2) {
@@ -2102,7 +2134,7 @@ void BattleEffect_ApplySecondaryFreeze(void) {
 void BattleEffect_ApplySecondaryParalyze(void) {
     if ((sBattleActiveMons[sBattleDefenderSide]->subStatus4 & SUBSTATUS4_SUBSTITUTE) == 0 &&
         sBattleActivePartyMons[sBattleDefenderSide]->statusCondition == 0 &&
-        (sBattleTypeModifier & 0x7F) != 0 &&
+        PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) != 0 && // PORT: rule: types that avoid a status
         Item_GetEffect(sBattleDefenderHeldItem) != 24 &&
         sBattleSecondaryEffectBlocked == 0 &&
         (sBattleTeams[sBattleDefenderSide]->sideScreens & SIDE_SCREEN_SAFEGUARD) == 0) {
@@ -2222,6 +2254,7 @@ void BattleEffect_ApplyHaze(void) {
         sBattleActiveMons[sBattleAttackerSide]->statStages[i] = 7;
         sBattleActiveMons[sBattleDefenderSide]->statStages[i] = 7;
     }
+    PortRule_HazeClears(sBattleAttackerSide, sBattleDefenderSide); // PORT: rule: Haze
     BattleStats_RecalculateSideStats(sBattleAttackerSide);
     BattleStats_RecalculateSideStats(sBattleDefenderSide);
     BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
@@ -2681,7 +2714,8 @@ void BattleEffect_ApplyScreen(void) {
 
 /* Inflicts primary Poison (0x08) or Toxic bad poison (effect 33, subStatus5 */
 void BattleEffect_ApplyPoisonOrToxic(void) {
-    if ((sBattleTypeModifier & 0x7F) == 0 || BattleMon_HasType(sBattleDefenderSide, 3) != 0) {
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0 || // PORT: rule: types that avoid a status
+        BattleMon_HasType(sBattleDefenderSide, 3) != 0) {
         BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
         BattleSnapshot_AppendCurrentText(102);
         if ((sBattleTypeModifier & 0x7F) == 0) PortGlcExtra_AfterHit(1); // PORT: Earl
@@ -2731,7 +2765,7 @@ void BattleEffect_ApplyPoisonOrToxic(void) {
 
 /* Inflicts primary paralysis (0x40) on the defender, recalculating its speed, checking type immunity, existing status, item 24, Substitute, miss, and berry cure. */
 void BattleEffect_ApplyParalyze(void) {
-    if ((sBattleTypeModifier & 0x7F) == 0) {
+    if (PortRule_StatusMatchup(sBattleTypeModifier & 0x7F) == 0) { // PORT: rule: types that avoid a status
         BattleSnapshot_SetCurrentTextMeta(sBattleDefenderSide, -1);
         BattleSnapshot_AppendCurrentText(102);
         PortGlcExtra_AfterHit(1); // PORT: Earl
@@ -2992,7 +3026,7 @@ void BattleCommand_ApplyTrapTarget(void) {
     temp_v0 = sBattleActiveMons[sBattleDefenderSide];
     if ((temp_v0->unk_1B <= 0) && !(temp_v0->subStatus4 & SUBSTATUS4_SUBSTITUTE)) {
         sBattleActiveMons[sBattleDefenderSide]->unk_1B =
-            (BattleRng_NextByte() & 3) + 3;
+            PortRule_TrapTurns((BattleRng_NextByte() & 3) + 3); // PORT: rule: Wrap and similar moves
         sBattleActiveMons[sBattleDefenderSide]->unk_1C = sBattleCurrentMoveId;
     }
 }
@@ -3489,7 +3523,7 @@ void BattleCommand_Curse(void) {
     u16 amount;
     u32 damage;
     u8 changed;
-    if (BattleMon_HasType(sBattleAttackerSide, 8) != 0) {
+    if (PortRule_CurseCurses(BattleMon_HasType(sBattleAttackerSide, 8) != 0)) { // PORT: rule: Curse
         if ((sBattleActiveMons[sBattleDefenderSide]->subStatus3 & SUBSTATUS3_SEMI_INVULNERABLE) != 0 ||
             (sBattleActiveMons[sBattleDefenderSide]->subStatus4 & SUBSTATUS4_SUBSTITUTE) != 0 ||
             (sBattleActiveMons[sBattleDefenderSide]->subStatus1 & SUBSTATUS1_CURSE) != 0) {
@@ -3497,7 +3531,7 @@ void BattleCommand_Curse(void) {
         } else {
             BattleCommand_EmitMoveUseAnim();
             sBattleActiveMons[sBattleDefenderSide]->subStatus1 |= SUBSTATUS1_CURSE;
-            amount = BattleMon_CalcClampedHpFractionLoss(sBattleAttackerSide, 1);
+            amount = BattleMon_CalcClampedHpFractionLoss(sBattleAttackerSide, PortRule_CurseCostShift()); // PORT: rule: Curse
             damage = BattleMon_DeductHp(sBattleAttackerSide, amount);
             BattleSnapshot_SetPrevSideChange(sBattleAttackerSide, -1, (s16)(-damage), 1);
             BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
@@ -3564,7 +3598,7 @@ s32 BattleEffect_RollProtectChance(void) {
     u8 value;
     if (BattleTurn_IsActingFirst() != 0) {
         if (!(sBattleActiveMons[sBattleAttackerSide]->subStatus4 & SUBSTATUS4_SUBSTITUTE)) {
-            count = (0xFF >> sBattleActiveMons[sBattleAttackerSide]->unk_13[6]) & 0xFF;
+            count = PortRule_ProtectChance(sBattleActiveMons[sBattleAttackerSide]->unk_13[6]); // PORT: rule: Protect twice in a row
             if (count > 0) {
                 do {
                     value = Port_ReplaySteer_Roll(REPLAY_STEER_PROTECT, BattleRng_NextByte(), count); // PORT: replay steering
@@ -3659,11 +3693,13 @@ void BattleCommand_PerishSong(void) {
 
 /* Sets active weather to Sandstorm (3) for 5 turns and queues the weather message and trainer dialogue, failing if Sandstorm is already active. */
 void BattleCommand_StartSandstorm(void) {
-    if (sBattleContext->weather == 3) {
+    s32 blowing = sBattleContext->weather == 3;
+    s32 turns = sBattleContext->weatherTurns;
+    if (blowing && !PortRule_SandstormAgain(turns, sBattleAttackerSide)) { // PORT: rule: Sandstorm
         BattleSnapshot_QueueUserMoveFailed(sBattleAttackerSide);
     } else {
         sBattleContext->weather = 3;
-        sBattleContext->weatherTurns = 5;
+        sBattleContext->weatherTurns = PortRule_SandstormTurns(blowing, turns, sBattleAttackerSide); // PORT: rule: Sandstorm
         BattleDialogue_ArmEvent(sBattleAttackerSide, 6);
         BattleDialogue_ArmEvent(sBattleDefenderSide, 5);
         BattleSnapshot_SetPrevTextMeta(sBattleAttackerSide, -1);
@@ -3851,12 +3887,13 @@ void BattleDamage_AccumulateBaseDamage(void) {
     if (sBattleCurrentMoveEffect == 7) sBattleCalcDefenseStat >>= 1;
     if (sBattleCalcDefenseStat == 0) sBattleCalcDefenseStat++;
     if (((u8)sBattleCurrentMovePower) != 0) {
-        damage = ((sBattleCalcAttackerLevel * 2 / 5 + 2) * ((u8)sBattleCurrentMovePower) * sBattleCalcAttackStat / sBattleCalcDefenseStat) / 50;
+        const s32 level = PortRule_CriticalLevel(sBattleCalcAttackerLevel, sBattleCritFlag == 1); // PORT: rule: critical-hit damage
+        damage = ((level * 2 / 5 + 2) * ((u8)sBattleCurrentMovePower) * sBattleCalcAttackStat / sBattleCalcDefenseStat) / 50;
         if (Item_BoostsType(sBattleAttackerHeldItem, ((u8)sBattleCurrentMoveType)) != 0) {
-            damage *= Item_GetEffectParam(sBattleAttackerHeldItem) + 100;
+            damage *= PortRule_ItemBoost(Item_GetEffectParam(sBattleAttackerHeldItem)) + 100; // PORT: rule: items that boost a type
             damage /= 100;
         }
-        if (sBattleCritFlag == 1) {
+        if (sBattleCritFlag == 1 && PortRule_CriticalDoublesDamage()) { // PORT: rule: critical-hit damage
             damage <<= 1;
             if (damage >= 65536) damage = 65535;
         }
@@ -4909,7 +4946,7 @@ s32 Battle_ApplyResidualStatusDamage(u8 side) {
         BattleSnapshot_AppendCurrentText(44);
         if (sBattleActiveMons[side]->subStatus5 & SUBSTATUS5_TOXIC) {
             sBattleActiveMons[side]->unk_13[1]++;
-            amount = (sBattleActivePartyMons[side]->maxHp >> 4) * sBattleActiveMons[side]->unk_13[1];
+            amount = (sBattleActivePartyMons[side]->maxHp >> PortRule_ToxicShift(4)) * sBattleActiveMons[side]->unk_13[1]; // PORT: rule: damage from Toxic
             BattleSnapshot_BuildCurrentHeader(side, 61);
         } else {
             amount = BattleMon_CalcClampedHpFractionLoss(side, 3);
@@ -4988,12 +5025,13 @@ void Battle_ApplySpikesDamage(u8 arg0) {
 u8 BattleMove_GetCurrentPriority(u8 side) {
     u8 *table = sMoveEffectPriorities;
     s32 effect = Move_GetEffect(sBattleTeams[side]->unk_001);
-    if (sBattleTeams[side]->unk_001 == 233) return 0;
+    const u8 move = sBattleTeams[side]->unk_001; // PORT: rule: moves that go first or last, in the three returns
+    if (move == 233) return PortRule_Priority(0, move); // PORT: rule
     while (table[0] != 255) {
-        if (effect == table[0]) return table[1];
+        if (effect == table[0]) return PortRule_Priority(table[1], move); // PORT: rule
         table += 2;
     }
-    return 1;
+    return PortRule_Priority(1, move); // PORT: rule
 }
 
 /* Compares move priority between side 0 and side 1, returning 0 on a tie, 1 if side 0 has higher priority, or 2 if side 1 does. */
@@ -5151,7 +5189,7 @@ void Battle_ResolveFutureSight(void) {
 void Battle_StepWeatherEffects(void) {
     s32 i;
     if (((u8 *)sBattleContext)[0x9C4]) {
-        ((u8 *)sBattleContext)[0x9C5] = (u8)(((u8 *)sBattleContext)[0x9C5] - 1);
+        ((u8 *)sBattleContext)[0x9C5] = PortRule_WeatherTurnPasses(((u8 *)sBattleContext)[0x9C4], ((u8 *)sBattleContext)[0x9C5]); // PORT: rule: Sandstorm
         if (((u8 *)sBattleContext)[0x9C5] > 0) {
             BattleSnapshot_SetCurrentTextMeta(0, -1);
             switch (((u8 *)sBattleContext)[0x9C4]) {
@@ -5162,7 +5200,9 @@ void Battle_StepWeatherEffects(void) {
             BattleSnapshot_AdvanceWriteSlot();
             if (((u8 *)sBattleContext)[0x9C4] == 3) {
                 for (i = 0; i < 2; ++i) {
-                    if (!(sBattleActiveMons[i]->subStatus3 & SUBSTATUS3_UNDERGROUND) && BattleMon_HasType((u8)i, 5) == 0 && BattleMon_HasType((u8)i, 4) == 0 && BattleMon_HasType((u8)i, 9) == 0) {
+                    if (!(sBattleActiveMons[i]->subStatus3 & SUBSTATUS3_UNDERGROUND) && // PORT: rule: Sandstorm
+                        PortRule_SandstormHurts(BattleMon_HasType((u8)i, 5) == 0 && BattleMon_HasType((u8)i, 4) == 0 && BattleMon_HasType((u8)i, 9) == 0,
+                                                ((u8 *)sBattleContext)[0x9C5], i)) {
                         BattleSnapshot_SetCurrentSideChange((u8)i, -1, (s16)(-BattleMon_DeductHp((u8)i, BattleMon_CalcClampedHpFractionLoss((u8)i, 3))), 1);
                         BattleSnapshot_SetCurrentTextMeta((u8)i, -1);
                         func_8004C54C(0x1A, sBattleActivePartyMons[i]->nickname);
@@ -5196,6 +5236,7 @@ void Battle_ApplyTrappingDamage(void) {
             BattleSnapshot_SetCurrentTextMeta(side, -1);
             func_8004C54C(30, Move_GetName(sBattleActiveMons[i]->unk_1C));
             sBattleActiveMons[i]->unk_1B--;
+            if (sBattleActiveMons[i]->unk_1B > 0 && !PortRule_TrapHurts()) continue; // PORT: rule: Wrap and similar moves
             if (sBattleActiveMons[i]->unk_1B > 0) {
             BattleSnapshot_SetCurrentSideChange(side, -1, (s16)-BattleMon_DeductHp(side, BattleMon_CalcClampedHpFractionLoss(side, 4)), 1);
                 BattleDialogue_ArmEvent(side, 7);
@@ -5323,7 +5364,7 @@ void Battle_RollFreezeThaw(void) {
     for (count = 0; count != 2; count++) {
         if ((sBattleActivePartyMons[count]->statusCondition & STATUS_FREEZE) != 0) {
             if (sBattleActiveMons[count]->unk_26[2] == 0) {
-                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, BattleRng_NextByte(), 0x19) < 0x19) { // PORT: replay steering
+                if (Port_ReplaySteer_RollSide(REPLAY_STEER_THAW, count, BattleRng_NextByte(), PortRule_ThawChance(0x19)) < PortRule_ThawChance(0x19)) { // PORT: replay steering; rule: thawing out
                     BattleSnapshot_SetCurrentTextMeta(count, -1);
                     func_8004C54C(0x1C, sBattleActivePartyMons[count]->nickname);
                     BattleSnapshot_SetCurrentSideStatus(count, -1, 0);
@@ -5364,6 +5405,7 @@ void Battle_StepScreenTimers(void) {
     s32 i;
     BattleTeam **record;
 
+    if (!PortRule_ScreensRunOut()) return; // PORT: rule: Reflect and Light Screen
     for (i = 0; i < 2; i++) {
         record = &sBattleTeams[i];
         if ((*record)->sideScreens & SIDE_SCREEN_LIGHT_SCREEN) {
@@ -5748,12 +5790,13 @@ s32 Battle_CanSelectTurnAction(u8 arg0) {
     sBattleActiveMons[arg0]->subStatus3 &= (0xFFFF & ~SUBSTATUS3_FLINCHED);
     if (sBattleActiveMons[arg0]->subStatus3 & SUBSTATUS3_ACTION_LOCKED) return 0;
     if (sBattleActiveMons[arg0]->subStatus1 & SUBSTATUS1_ROLLOUT) return 0;
+    if (PortRule_UserLockedIn(arg0)) return 0; // PORT: rule: Rage, Wrap and similar moves
     return 1;
 }
 
 // The engine asks for a side's action; for side 0 the turn's presentation is over and the command menu comes up.
 u8 Battle_GetTurnChoicePromptMode(u8 arg0) { u8 result; u16 index; if (arg0 == 0) Port_XcheckCommandStart(); /* PORT: battle cross-check, src/port/xcheck.c */ PortCheat_CureStatus(arg0); /* PORT: cheat Status always good (cheats_battle.c) */ result = 1; index = arg0 * 4;
-    sBattleTeams[arg0]->selectedCommand = 0xFF; if (Battle_CanSelectTurnAction(arg0)) { if (sBattleActiveMons[arg0]->subStatus3 & SUBSTATUS3_BIDE) { sBattleActiveMons[arg0]->unk_13[5] = 0; sBattleActiveMons[arg0]->unk_13[6] = 0; sBattleActiveMons[arg0]->unk_1D = 0; sBattleActiveMons[arg0]->subStatus4 &= (0xFFFF & ~SUBSTATUS4_RAGE); } } else { result = 0xC; sBattleActiveMons[arg0]->unk_13[5] = 0; sBattleActiveMons[arg0]->unk_13[6] = 0; sBattleActiveMons[arg0]->unk_1D = 0; sBattleActiveMons[arg0]->subStatus4 &= (0xFFFF & ~SUBSTATUS4_RAGE); } return result; }
+    sBattleTeams[arg0]->selectedCommand = 0xFF; if (Battle_CanSelectTurnAction(arg0)) { if (sBattleActiveMons[arg0]->subStatus3 & SUBSTATUS3_BIDE) { sBattleActiveMons[arg0]->unk_13[5] = 0; sBattleActiveMons[arg0]->unk_13[6] = 0; sBattleActiveMons[arg0]->unk_1D = 0; sBattleActiveMons[arg0]->subStatus4 &= (0xFFFF & ~SUBSTATUS4_RAGE); } } else { result = 0xC; sBattleActiveMons[arg0]->unk_13[5] = 0; sBattleActiveMons[arg0]->unk_13[6] = 0; sBattleActiveMons[arg0]->unk_1D = 0; if (!PortRule_RageLocksIn()) /* PORT: rule: Rage */ sBattleActiveMons[arg0]->subStatus4 &= (0xFFFF & ~SUBSTATUS4_RAGE); } return result; }
 
 /* Resets a BattleTeam's selectedCommand, selected move, turn count, sideScreens, screen timers, and unk_00F..unk_010 at battle start. */
 void Battle_ResetTeamTurnState(u8 arg0) {

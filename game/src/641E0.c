@@ -132,11 +132,11 @@ u8 Pokemon_GetBaseStat(u8 species, u8 stat) {
 
 /* Returns the first type of species `arg0` from the base stats table, or 0 for
  * an invalid species. */
-u8 Pokemon_GetType1(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098311[index * 22]; return 0; }
+u8 Pokemon_GetType1(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(0); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return PortRule_SpeciesType(D_80098311[index * 22], arg0, 0); /* PORT: rule: types of Pokémon */ return 0; }
 
 /* Returns the second type of species `arg0` from the base stats table, or 0 for
  * an invalid species. */
-u8 Pokemon_GetType2(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return D_80098312[index * 22]; return 0; }
+u8 Pokemon_GetType2(u8 arg0) { s32 index = arg0; if (Port_Gags_IsMissingno(arg0)) return Port_Gags_MissingnoType(1); /* PORT */ if ((arg0 > 0) && (arg0 < 0xFC)) return PortRule_SpeciesType(D_80098312[index * 22], arg0, 1); /* PORT: rule: types of Pokémon */ return 0; }
 
 /**
  * Returns the growth rate id from the species record (byte 12; 0 = medium fast, 3 = medium slow, ...).
