@@ -587,6 +587,7 @@ std::string Port::LoadLanguageRom(const char* path) {
             gLang = &info;
             fprintf(stderr, "[language] %s ROM %s: text from it\n", info.code, path);
             ResetKanji();
+            BuildWideTable(-1); // the Options' VOICE row names the Japanese announcer in kanji beside any ROM's text
             if (JapaneseFont()) {
                 const char* env = getenv("PORT_JAPANESE_TEXT");
                 gKanji = env != nullptr ? strcmp(env, "kanji") == 0 : CVarGetInteger("gPort.JapaneseText", 0) == 1;
