@@ -513,7 +513,7 @@ u8 *Texture_GetData(u8 *arg0) { u8 *value = NULL; if (arg0 != NULL) { value = ar
 
 /* Returns the byte size of the pixel data of texture arg0: width * height at 4, 8, 16 or 32 bits per texel for size
  * field 0-3 (G_IM_SIZ_4b..G_IM_SIZ_32b); 0 for NULL or another size. Only caller: Texture_GetPalette.
- * pj64 (Dec 20 hunt on a382167): hit rendering the Eager Eevee pause overlay, called from func_8004CB28+0x2C. */
+ * pj64 (Dec 20 hunt on a382167): hit rendering the Eager Eevee pause overlay, called from Texture_GetPalette+0x2C. */
 s32 Texture_GetPixelDataSize(u8 *arg0) {
     s32 result = 0;
     if (arg0 != NULL) {

@@ -137,7 +137,7 @@ typedef struct AreaSelectSceneHeader {
 } AreaSelectSceneHeader; // size = 0xC
 
 typedef struct AreaSelectMobileUnlockFlags {
-    /* 0x00 */ s32 unk_00; // D_8220EB90, tested by AreaSelect_MobileIconNodeCb
+    /* 0x00 */ s32 unk_00; // sMobileStadiumVisible, tested by AreaSelect_MobileIconNodeCb
     /* 0x04 */ u8 *unk_04; // PORT: a pointer, ResourceManager_LoadImage(6) (was s32: the main menu backdrop drew from a truncated address)
 } AreaSelectMobileUnlockFlags; // size = 0x8
 

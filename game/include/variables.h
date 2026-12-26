@@ -637,7 +637,7 @@ extern u8 D_80128560[];
 extern u8 D_801285D0[];
 extern u8 D_801285D4[];
 extern u8 D_801285D8[];
-extern void *D_80128730[];
+extern u8 *gGbSaveDldBuffers[]; // PORT: void * upstream
 extern u8 D_80128740[];
 extern u8 D_80128744[];
 extern s32 D_80128748;
@@ -1521,7 +1521,7 @@ extern s16 D_8291BE7A;
 extern s16 D_8291BE8C;
 extern u8 D_8291BEB0[];
 extern u8 D_82A00000;
-extern s32 D_82A01898[];
+// PORT: sEyeAnimations (D_82A01898) is a typed static in fragment23_code.c
 extern s16 D_82A018A8;
 extern s16 D_82A018AC;
 extern u32 D_82A018B0;
@@ -1537,7 +1537,7 @@ extern s16 D_82A0199A;
 extern u8* D_82A019B8;
 extern u8* D_82A019BC;
 extern u8* D_82A019C0;
-extern u8 D_82A019C8[];
+// PORT: sControllerNodes (D_82A019C8) is a typed static in fragment23_code.c
 extern s8 D_82A01A08;
 extern u8 D_82A01A09;
 extern u8 D_82A01A0A[];
@@ -2385,7 +2385,6 @@ extern u8 sComSimSide1State[];
 extern u8 sComSimWeather;
 extern u8 sComSimDecidingSide;
 extern u8 sComSimSnapshotStack[];
-extern u8 sComTrackedMoveMemory[0x264]; // PORT: sized (two 0x132-byte COM memory sides); unsized it was lifted only up to D_8419EE20
 extern Mtx sSharedEffectModelMtx[1]; // Host-written effect matrix; never reinterpret as raw N64 bytes.
 extern s16 sSonicBoomFrameTimer;
 extern s16 sSpikeCannonFrameTimer;

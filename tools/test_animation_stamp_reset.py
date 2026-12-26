@@ -22,7 +22,7 @@ def function(path, signature):
 
 class AnimationStampReset(unittest.TestCase):
     def test_native_and_reference_preserve_frames(self):
-        native = function('game/src/fragments/battle_engine/fragment79_380A00.c',
+        native = function('game/src/fragments/battle_engine/fragment79_381170.c',
                           'void Port_XcheckInvalidateActorAnimationStamps(')
         reference = function('tools/ares_ref/ares_ref.cpp',
                              'void invalidateActorAnimationStamps(')

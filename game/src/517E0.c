@@ -1281,7 +1281,7 @@ void Save_IncrementRecordEntryCount(s32 arg0, s32 arg1) {
     }
 }
 extern void GbMail_ImportRecord(u8 *dest, u8 *src);
-/* Calls func_80062614; Deck_ReadSaveEntry calls it with two arguments it ignores for mail record entries (0x16, 0x17).
+/* Calls GbMail_ImportRecord; Deck_ReadSaveEntry calls it with two arguments it ignores for mail record entries (0x16, 0x17).
  * pj64 (Dec 20 hunt on a382167): hit in scene "lab pc list", called from Deck_ReadSaveEntry+0x154. */
 // PORT: forwards both arguments (the decomp read it as void(void), so the port dropped them and
 // GbMail_ImportRecord ran on garbage registers).

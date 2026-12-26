@@ -254,7 +254,6 @@ extern s16 D_88B05F6C;
 extern s32 GbTower_PollPortState(s32);
 extern void *func_88B04420(u16 arg0); // PORT: void * (was s32)
 
-extern s32 func_8005A228(s8);
 
 extern u8 GbSave_GetMysteryGiftPartnerCount(s32);
 extern s32 func_88B04A08(u16);

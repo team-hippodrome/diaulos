@@ -406,7 +406,7 @@ s32 AreaSelect_DifficultyIconNodeCb(s32 arg0, void *arg1) {
 }
 
 
-/* UI callback for the 'cart' Game Boy Color icon inside the Mobile Stadium button. Visible only when sMobileStadiumVisible (D_8220EB90) != 0. */
+/* UI callback for the 'cart' Game Boy Color icon inside the Mobile Stadium button. Visible only when sMobileStadiumVisible (sMobileStadiumVisible) != 0. */
 void AreaSelect_MobileIconNodeCb(s32 arg0, void *arg1) {
     if ((arg0 != 0) && (arg0 == 1)) {
         if (sMobileStadiumVisible != 0) {

@@ -119,7 +119,7 @@ typedef struct Fragment14RentalList {
     s16 portScrollRows; // PORT: how many rows state 8 slides by (1, or a page: better rental navigation)
 } Fragment14RentalList;
 
-// The box view (fragment14_1025F0.c): three party panels in a ring. N64 state + 0xD18, over the grid and the list.
+// The box view (fragment14_102A70.c): three party panels in a ring. N64 state + 0xD18, over the grid and the list.
 typedef struct Fragment14BoxView {
     /* 0x0000 */ s16 color[4];
     /* 0x0008 */ PartyPanel panels[3];

@@ -419,7 +419,7 @@ s32 AreaSelect_TitleTextNodeCb(s32 arg0, void *arg1) {
     return 0;
 }
 
-/* UI callback for the 'c_r_' yellow C-Right button icon. Visible only when sRound2Unlocked (D_8220DA10) != 0. */
+/* UI callback for the 'c_r_' yellow C-Right button icon. Visible only when sRound2Unlocked (sRound2Unlocked) != 0. */
 s32 AreaSelect_RoundToggleIconNodeCb(s32 arg0, void *arg1) {
     if (arg0 != 0 && arg0 == 1) {
         if (sRound2Unlocked != 0) {

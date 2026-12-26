@@ -504,7 +504,7 @@ void AreaSelect_InitScene(void *arg0, s32 arg1) {
     pad1 = 0;
 #endif
     Save_GetOptions(sOptionsSaveData);
-    // PORT: the second argument is the scene's "show the MOBILE STADIUM plate" flag (D_8220EB90; the US build passes 0 and the plate
+    // PORT: the second argument is the scene's "show the MOBILE STADIUM plate" flag (sMobileStadiumVisible; the US build passes 0 and the plate
     // "comi" with its US text "MOBILE STADIUM" stays hidden, so the entry had a cursor but no visible name)
     AreaSelect_InitSceneState(arg1, Port_Enh_MobileStadiumEnabled(), 0);
     sBattleNowMenuState = 0;

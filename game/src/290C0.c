@@ -324,7 +324,7 @@ void Audio_SwapSoundCandidates(u8 *arg0, u8 *arg1) { if (*arg0 != *arg1) { u8 te
 u16 Audio_FilterRecentSoundId(u16 arg0) {
     s32 i;
     for (i = 0; i < 24; i++) {
-        if (arg0 == D_800D1AD8[i]) return 0;
+        if (arg0 == gAudioRecentSoundHistory[i]) return 0;
     }
     return arg0;
 }
@@ -345,8 +345,8 @@ void Announcer_RecordRecentLine(u16 arg0) {
 
 void Audio_RemoveRecentSoundAt(u16 arg0) {
     u32 i;
-    for (i = arg0; i > 0; i--) D_800D1AD8[i] = D_800D1AD8[i - 1];
-    D_800D1AD8[0] = 0;
+    for (i = arg0; i > 0; i--) gAudioRecentSoundHistory[i] = gAudioRecentSoundHistory[i - 1];
+    gAudioRecentSoundHistory[0] = 0;
 }
 
 extern u8 D_800D1B40[];
@@ -376,7 +376,7 @@ s32 Announcer_SelectLineAvoidingRecent(const void *arg0) {
  for (i = 0; i < 24; i++) {
   for (j = 1; j <= count; j++) {
    sound = SOUND_CANDIDATE(arg0, j);
-   if ((u32)sound == D_800D1AD8[i]) {
+   if ((u32)sound == gAudioRecentSoundHistory[i]) {
     Audio_RemoveRecentSoundAt(i); Announcer_RecordRecentLine(sound); return sound;
    }
   }
@@ -946,7 +946,7 @@ done:
 void Audio_ResetQueueAndBitmap(void) {
     s32 i;
     for (i = 0; i < 10; i++) {
-        D_800D1A90[i] = 0;
+        gAudioCommandQueue[i] = 0;
     }
     D_80091A24 = 0;
     D_80091A28 = 0;
@@ -1418,7 +1418,7 @@ void Announcer_CommentOnTimeUp(void) {
     Audio_QueueCommand(0x2226);
 }
 
-/* Stores the battle timer's elapsed value `arg0` and limit `arg1` (words +0xE and +0x10 of D_8419A008, passed by func_841383B4 in //@src/fragments/battle_engine/fragment79_3A4250.c) in D_80091B08/D_80091B0C.
+/* Stores the battle timer's elapsed value `arg0` and limit `arg1` (words +0xE and +0x10 of sBattleTimerState, passed by BattleThread_RequestTurnChoices in //@src/fragments/battle_engine/fragment79_3A4250.c) in D_80091B08/D_80091B0C.
  * Announcer_CommentOnSituation queues 0x2223 ("There's still plenty of time."), 0x2224 ("We've still got half the time left.") and 0x2225 ("We're almost out of time!") once each when elapsed / limit is in 0.1-0.3, 0.5-0.55 and 0.85-0.98. */
 void Announcer_SetBattleTimerProgress(s32 arg0, s32 arg1) {
     D_80091B08 = arg0;
@@ -1692,7 +1692,7 @@ void Announcer_CommentOnFaint(u8 arg0) {
 }
 
 /* Appends battle event id `arg0` to gAudioQueuedState.event_queue (10 slots; when full the last slot is overwritten).
- * Announcer_CommentOnTurnResult switches on the queued ids to pick commentary. func_84137404 (//@src/fragments/battle_engine/fragment79_3A4250.c) sends the events that have no dedicated announcer call (send-out, removal). */
+ * Announcer_CommentOnTurnResult switches on the queued ids to pick commentary. BattleAnnouncer_DispatchTextId (//@src/fragments/battle_engine/fragment79_3A4250.c) sends the events that have no dedicated announcer call (send-out, removal). */
 void Announcer_QueueTurnEvent(unsigned short arg0)
 {
   gAudioQueuedState.event_queue[D_80091A2C] = arg0;
@@ -3379,7 +3379,7 @@ void Audio_QueueCommand(s32 arg0) {
     if ((u8)D_80091A0C != 0) {
         if ((u8)D_80091A10 != 0) {
             if (arg0 != 0) {
-                D_800D1A90[D_80091A24 % 10] = arg0;
+                gAudioCommandQueue[D_80091A24 % 10] = arg0;
                 D_80091A24++;
             }
         }
@@ -3436,7 +3436,7 @@ void Audio_UpdateCommandQueue(void) {
         if (D_80091A30 != 0) {
             D_80091A30--;
         } else if (AudioThread_GetSamplePosUntilEnd(4, 1, 0) == 0) {
-            command = D_800D1A90[D_80091A28 % 10];
+            command = gAudioCommandQueue[D_80091A28 % 10];
             if (command >= 0x10000) {
                 switch (command & 0xFFFF0000) {
                     case 0x10000000:

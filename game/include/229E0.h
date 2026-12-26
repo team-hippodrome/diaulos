@@ -333,7 +333,7 @@ u8 Audio_LookupScaledRatio(u16 numerator, u16 denominator) ;
 
 void Audio_SwapSoundCandidates(u8 *arg0, u8 *arg1) ;
 
-extern u32 D_800D1AD8[24];
+extern u32 gAudioRecentSoundHistory[24];
 u16 Audio_FilterRecentSoundId(u16 arg0) ;
 
 void Audio_RemoveRecentSoundAt(u16 arg0) ;
@@ -375,7 +375,6 @@ typedef struct {
 extern AudioQueuedState gAudioQueuedState;
 void Audio_ClearCommandQueue(void);
 
-extern s32 D_800D1A90[10];
 extern u8 D_800D2660[32];
 extern u32 D_80091A24;
 extern u32 D_80091A28;
@@ -432,7 +431,6 @@ extern u32 D_80091A2C;
 void Announcer_QueueTurnEvent(unsigned short arg0)
 ;
 
-extern s32 D_800D1A90[];
 void Audio_QueueCommand(s32 arg0) ;
 
 void Audio_QueueDelay(u16 a) ;
@@ -1665,11 +1663,11 @@ s32 Pokemon_GetSmeargleVariant(s32 arg0, u16 arg1) ;
 
 s32 SceneObject_SetModelVariant(u8 *object, s32 kind, u16 value); // PORT: as defined in src/3FBE0.c
 
-extern s16 D_8012651A;
-extern s32 D_80126458[];
-extern s16 D_8012651E;
-extern s16 D_80126518;
-extern s32 D_80126520;
+// PORT: sGeoStackIndex (D_8012651A) is a typed static in 40600.c
+// PORT: sGeoStack (D_80126458) is a typed static in 40600.c
+// PORT: sGeoReturnIndex (D_8012651E) is a typed static in 40600.c
+// PORT: sGeoNodeIndex (D_80126518) is a typed static in 40600.c
+// PORT: sGeoCmd (D_80126520) is a typed static in 40600.c
 // PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 void geo_layout_cmd_branch_and_link(void)
 ;
@@ -1689,7 +1687,7 @@ void geo_layout_cmd_27(void)
 
 void geo_layout_cmd_return(void) ;
 
-extern s32 D_80126498[];
+// PORT: sGeoNodeList (D_80126498) is a typed static in 40600.c
 void geo_layout_cmd_open_node(void) ;
 
 void geo_layout_cmd_close_node(void) ;
@@ -1697,7 +1695,7 @@ void geo_layout_cmd_close_node(void) ;
 extern void *D_80126454;
 void register_graph_node(void *arg0) ;
 
-extern S1_MainPoolState *D_80126450;
+// PORT: sGeoPool (D_80126450) is a typed static in 40600.c
 extern void register_graph_node(void *);
 void geo_layout_cmd_attach_node(void) ;
 
@@ -1736,7 +1734,7 @@ void geo_layout_cmd_28(void) ;
 
 void geo_layout_cmd_29(void) ;
 
-extern s32 D_80126520; void geo_layout_cmd_skip(void) ;
+void geo_layout_cmd_skip(void) ;
 
 typedef struct S1_unk_D_800ABE00_cmd10 S1_unk_D_800ABE00_cmd16;
 void geo_layout_cmd_create_ambient_light(void) ;

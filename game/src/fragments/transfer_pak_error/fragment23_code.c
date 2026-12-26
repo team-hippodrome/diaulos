@@ -175,10 +175,10 @@ void func_82A001DC(x0, y0, x1, y1)
     gSP2Triangles(D_800D0510++, 0, 2, 3, 0, 0, 3, 1, 0);
 }
 
-// One 0x10-byte record per D_82A01990 slot in D_82A019C8.
+// One 0x10-byte record per D_82A01990 slot in sControllerNodes.
 
 // Widget callback for slot arg1+0x20. Mode 0 saves the widget position into the slot's
-// D_82A019C8 record (angle = slot << 14). Mode 1 moves the widget to the record position plus
+// sControllerNodes record (angle = slot << 14). Mode 1 moves the widget to the record position plus
 // its offset when the slot's D_82A01A0A byte is set, draws a band from it to the slot's
 // D_82A01990 point, and for the selected slot (D_82A01990 word 0) centers the 0x74 image on
 // it in D_82A01998/D_82A0199A; otherwise it clears flag 0x2 at arg1+2.

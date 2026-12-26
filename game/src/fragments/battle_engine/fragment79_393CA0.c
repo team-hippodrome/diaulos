@@ -18,7 +18,6 @@
 #include "63CF0.h"
 #include "641E0.h"
 
-extern void func_8412D8C8(void);
 
 // PORT: Earl's remarks after a hit (glc_extra_trainers.c): his EXPLOSION into a ROCK / GHOST / STEEL type, or a move
 // his Pokémon is immune to. Goes into the record of the hit's message, as the game's own reactions do.

@@ -64,7 +64,7 @@ void Port_Enh_SetFocusBandFutureSightFixEnabled(int on);
 // default (PORT_SLEEP_CLAUSE_IGNORES_REST=0/1 overrides it). A Pokémon asleep from its own Rest no longer counts for
 // the Sleep Clause, for the sleep moves and for the COM's move scoring, as in Showdown's Sleep Clause Mod.
 // sleep_clause.c: the game's hooks (BattleEffect_ApplySleep, the Rest effect BattleEffect_ApplyRecoveryOrRest, BattlePlan_ScoreSleep and
-// the battle start in fragment79_3A4030.c).
+// the battle start in fragment79_3A4250.c).
 int Port_Enh_SleepClauseIgnoresRestEnabled(void);
 void Port_Enh_SetSleepClauseIgnoresRestEnabled(int on);
 void Port_SleepClause_BattleStart(void);

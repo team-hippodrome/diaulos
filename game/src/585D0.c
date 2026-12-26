@@ -618,16 +618,16 @@ s32 func_jp_80058810(s32 arg0) {
     s32 changed;
     u16 flags[4];
 
-    if (GbPak_ReadCommand(arg0, (u8 *)D_80128730[arg0], 0xF000, 0x1000) == 0) {
-        if (func_jp_8005785C((u8 *)D_80128730[arg0], 0xFFC, (u8 *)D_80128730[arg0] + 0xFFA) != 0) {
+    if (GbPak_ReadCommand(arg0, (u8 *)gGbSaveDldBuffers[arg0], 0xF000, 0x1000) == 0) {
+        if (func_jp_8005785C((u8 *)gGbSaveDldBuffers[arg0], 0xFFC, (u8 *)gGbSaveDldBuffers[arg0] + 0xFFA) != 0) {
             for (i = 0; i < 3; i++) {
-                if (func_jp_8005785C((u8 *)((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i].unk_000, 0x47E, ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i].unk_47C) != 0) {
-                    ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[count_a++] = ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i];
+                if (func_jp_8005785C((u8 *)((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i].unk_000, 0x47E, ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i].unk_47C) != 0) {
+                    ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[count_a++] = ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i];
                 }
             }
             for (i = 0; i != 5; i++) {
-                if (func_jp_8005785C((u8 *)((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i].unk_00.unk_00, 0x46, ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i].unk_44) != 0) {
-                    ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[count_b++] = ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i];
+                if (func_jp_8005785C((u8 *)((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i].unk_00.unk_00, 0x46, ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i].unk_44) != 0) {
+                    ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[count_b++] = ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i];
                 }
             }
             main_pool_push_state(0x646C636B); // 'dlck'
@@ -635,11 +635,11 @@ s32 func_jp_80058810(s32 arg0) {
             func_8005493C((Pair80054210 *)flags);
             if ((flags[0] ^ 1) | 2) {
                 changed = 0;
-                if (((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_FE1 & 1) {
+                if (((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_FE1 & 1) {
                     flags[0] |= 1;
                     changed = 1;
                 }
-                if (((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_FE1 & 2) {
+                if (((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_FE1 & 2) {
                     flags[0] |= 2;
                     changed = 1;
                 }
@@ -654,8 +654,8 @@ s32 func_jp_80058810(s32 arg0) {
         }
         result = 1;
     }
-    ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_000 = count_a;
-    ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_001 = count_b;
+    ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_000 = count_a;
+    ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_001 = count_b;
     return result;
 }
 #endif
@@ -787,21 +787,21 @@ s32 func_jp_80058D5C(s32 arg0) {
     s32 i;
 
     for (i = 0; i < 3; i++) {
-        if (i < ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_000) {
-            func_jp_80057928((u8 *)((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i].unk_000, 0x47E, ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i].unk_47C);
+        if (i < ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_000) {
+            func_jp_80057928((u8 *)((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i].unk_000, 0x47E, ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i].unk_47C);
         } else {
-            func_jp_80057968((u8 *)((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i].unk_000, 0x47E, ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_004[i].unk_47C);
+            func_jp_80057968((u8 *)((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i].unk_000, 0x47E, ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_004[i].unk_47C);
         }
     }
     for (i = 0; i != 5; i++) {
-        if (i < ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_001) {
-            func_jp_80057928((u8 *)((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i].unk_00.unk_00, 0x46, ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i].unk_44);
+        if (i < ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_001) {
+            func_jp_80057928((u8 *)((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i].unk_00.unk_00, 0x46, ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i].unk_44);
         } else {
-            func_jp_80057968((u8 *)((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i].unk_00.unk_00, 0x46, ((GbSaveDownloadBlock **)D_80128730)[arg0]->unk_D84[i].unk_44);
+            func_jp_80057968((u8 *)((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i].unk_00.unk_00, 0x46, ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg0]->unk_D84[i].unk_44);
         }
     }
-    func_jp_80057928((u8 *)D_80128730[arg0], 0xFFC, (u8 *)D_80128730[arg0] + 0xFFA);
-    return GbPak_WriteVerified(arg0, (s32)D_80128730[arg0], 0xF000, 0x1000);
+    func_jp_80057928((u8 *)gGbSaveDldBuffers[arg0], 0xFFC, (u8 *)gGbSaveDldBuffers[arg0] + 0xFFA);
+    return GbPak_WriteVerified(arg0, (s32)gGbSaveDldBuffers[arg0], 0xF000, 0x1000);
 }
 #else
 /* Empty filler function after GbSave_WriteMailAndGiftBlock; nothing calls or references it. */
@@ -1275,11 +1275,11 @@ s32 func_jp_80059D94(s32 arg0) {
 s32 func_jp_80059E54(s32 arg0) {
     s32 result = 0;
     if ((((GbSavePortView *)D_80128570)[arg0].flags & 0x10) != 0) return 1;
-    D_80128730[arg0] = main_pool_alloc_with_func(0x1000, 0, arg0 + 0x444C4430, (s32)GbSave_OnBufferFreed);
-    if (D_80128730[arg0] != NULL) {
+    gGbSaveDldBuffers[arg0] = main_pool_alloc_with_func(0x1000, 0, arg0 + 0x444C4430, (s32)GbSave_OnBufferFreed);
+    if (gGbSaveDldBuffers[arg0] != NULL) {
         ((GbSavePortView *)D_80128570)[arg0].flags |= 0x10;
         result = func_jp_80058810(arg0);
-        if (result == 0) main_pool_try_free(D_80128730[arg0]);
+        if (result == 0) main_pool_try_free(gGbSaveDldBuffers[arg0]);
     }
     return result;
 }
@@ -2875,22 +2875,22 @@ void GbSave_WritePartyMail(u8 *arg0, s32 arg1, s32 arg2) {
 #ifdef VERSION_JP
 /* Kin Gin only: copies entry arg2 of the port's five 0x44-byte download records to arg0. */
 void func_jp_8005CC74(GbSaveDownloadRecordB *arg0, s32 arg1, s32 arg2) {
-    *arg0 = ((GbSaveDownloadBlock **)D_80128730)[arg1]->unk_D84[arg2].unk_00;
+    *arg0 = ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg1]->unk_D84[arg2].unk_00;
 }
 
 /* Kin Gin only: copies arg0 to entry arg2 of the port's five 0x44-byte download records. */
 void func_jp_8005CCD4(GbSaveDownloadRecordB *arg0, s32 arg1, s32 arg2) {
-    ((GbSaveDownloadBlock **)D_80128730)[arg1]->unk_D84[arg2].unk_00 = *arg0;
+    ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg1]->unk_D84[arg2].unk_00 = *arg0;
 }
 
 /* Kin Gin only: copies entry arg2 of the port's three 0x480-byte download records to arg0. */
 void func_jp_8005CD34(GbSaveDownloadEntryA *arg0, s32 arg1, s32 arg2) {
-    *arg0 = ((GbSaveDownloadBlock **)D_80128730)[arg1]->unk_004[arg2];
+    *arg0 = ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg1]->unk_004[arg2];
 }
 
 /* Kin Gin only: copies arg0 to entry arg2 of the port's three 0x480-byte download records. */
 void func_jp_8005CD88(GbSaveDownloadEntryA *arg0, s32 arg1, s32 arg2) {
-    ((GbSaveDownloadBlock **)D_80128730)[arg1]->unk_004[arg2] = *arg0;
+    ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[arg1]->unk_004[arg2] = *arg0;
 }
 
 /* Kin Gin only: unpacks the team in the port's Pokémon Center block into arg0, checking its Pokémon and replacing names that
@@ -4885,7 +4885,7 @@ u8 *GbSave_GetEmptyText(u8 *arg0) {
     s32 port = (s32)arg0;
 
     if ((((GbSavePortView *)D_80128570)[port].flags & 0x10) && D_80128740[port] != 0) {
-        return ((GbSaveDownloadBlock **)D_80128730)[port]->unk_EEC;
+        return ((GbSaveDownloadBlock **)gGbSaveDldBuffers)[port]->unk_EEC;
     }
     return (u8 *)"";
 }

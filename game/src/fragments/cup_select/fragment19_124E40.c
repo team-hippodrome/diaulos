@@ -275,7 +275,6 @@ extern u16 sBannerPulseFrame;
 extern s32 CupSelect_GetDivisionCursor(void);
 extern s32 CupSelect_ComputeHighlightPulse(u32);
 extern void CupSelect_DrawBannerSprite(s32, s32, void *, u8 *, u8 *, s32);
-extern void func_8003CD84(void);
 
 // PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GeoRender_ApplyMaterialState(void);

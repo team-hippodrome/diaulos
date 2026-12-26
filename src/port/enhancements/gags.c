@@ -26,7 +26,7 @@ int32_t Port_Gags_MetronomeMode(void) {
     if (!Port_Enh_MetronomeModeEnabled() || sBattleContext == NULL) {
         return 0;
     }
-    return sBattleDemoMode[0] == 0 && sBattleContext[0x9C2] != 2 && !Port_MoveDebug_Active();
+    return sBattleDemoMode[0] == 0 && ((u8*)sBattleContext)[0x9C2] != 2 && !Port_MoveDebug_Active();
 }
 
 // ---- Missingno Rental ----
