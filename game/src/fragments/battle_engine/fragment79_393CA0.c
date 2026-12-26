@@ -492,7 +492,7 @@ void func_84125650(u8 *arg0, u8 arg1) {
     if (!arg0) {
     }
     if (flags & 0x40) {
-        *(u16 *)((u8 *)arg0 + 0x40) >>= 2; // PORT: no (u32) math
+        *(u16 *)((u8 *)arg0 + 0x40) >>= PortRule_ParalysisShift(2); // PORT: no (u32) math; rule: Speed under paralysis
     }
     if (flags & 0x10) {
         *(u16 *)((u8 *)arg0 + 0x3C) >>= 1; // PORT: no (u32) math
@@ -929,6 +929,7 @@ u16 func_84126804(u8 arg0, u16 arg1)
   {
     return 0;
   }
+  PortRule_LosesHp(arg0, *((u16 *) (ptr + 0x26)) <= arg1); // PORT: rule: both last Pokémon faint
   arg0 = 0;
   if ((*((u16 *) (ptr + 0x26))) < arg1)
   {
@@ -1251,6 +1252,15 @@ void BattleTurn_CheckMoveStatus(void) {
             func_841566D0(D_841951BC, ((u8 *)D_841951F8[D_841951BC])[10], 0x20);
         }
     }
+    if ((D_84195200[D_841951BC][36] & 0x20) && PortRule_ThawsBeforeMoving()) { // PORT: rule: thawing out, as func_84132D44
+        BattleRecord_AdvanceWriteSlot();
+        func_84136678(D_841951BC, -1);
+        func_8004C54C(0x1C, D_84195200[D_841951BC] + 0x34);
+        func_84136B9C(D_841951BC, -1, 0);
+        func_84135B00(0x77);
+        func_84134CBC(D_841951BC, 0x2C);
+        D_84195200[D_841951BC][36] = 0;
+    }
     if (D_84195200[D_841951BC][36] & 0x20) {
         BattleRecord_AdvanceWriteSlot();
         if (((u8 *)D_841951F8[D_841951BC])[1] != 172 && ((u8 *)D_841951F8[D_841951BC])[1] != 221) {
@@ -1313,7 +1323,8 @@ void BattleTurn_CheckMoveStatus(void) {
             func_84135B00(91);
             BattleRecord_AdvanceWriteSlot();
             func_84134CBC(D_841951BC, 38);
-            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, func_84125080(), 128) < 128) { // PORT: replay steering
+            const s32 chance = PortRule_ConfusionHitChance(128); // PORT: rule: chance to hit itself
+            if (Port_ReplaySteer_Roll(REPLAY_STEER_CONFUSION_HIT, func_84125080(), chance) < chance) { // PORT: replay steering
                 BattleRecord_AdvanceWriteSlot();
                 D_84195208[D_841951BC][15] &= 0x80;
                 func_841268A0();
@@ -1497,7 +1508,7 @@ void BattleDamage_RollCriticalHit(void) {
         }
         // PORT: rule: critical-hit chance
         chance = PortRule_CriticalChance(D_84185484[stage], D_84195208[D_841951BC][0], D_84195208[D_841951BC][16] & 4,
-                                         high || func_84124EFC(D_841951BF, D_8418547C),
+                                         high ? 2 : func_84124EFC(D_841951BF, D_8418547C) != 0,
                                          func_80063660(D_841951C5) == 73);
         // PORT: replay steering; the cross-check's roll (src/port/xcheck.c)
         if (Port_XcheckCriticalRoll(Port_ReplaySteer_Roll(REPLAY_STEER_CRITICAL, func_84125080(), chance)) < chance) {
@@ -1523,6 +1534,7 @@ void BattleDamage_PrepareAttackDefense(void) {
             D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_32;
             D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_34;
         }
+        PortRule_CriticalStats(0, &D_841951CC, &D_841951CE); // PORT: rule: critical hits and stat changes
         if (D_841951C5 == 118 && (D_84195208[D_841951BC][0] == 104 || D_84195208[D_841951BC][0] == 105)) D_841951CC <<= 1;
     } else {
         if (func_84125200(1)) {
@@ -1533,6 +1545,9 @@ void BattleDamage_PrepareAttackDefense(void) {
             D_841951CC = ((unk_D_84195208 *)D_84195208[D_841951BC])->unk_38;
             D_841951CE = ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_3A;
         }
+        PortRule_CriticalStats(3, &D_841951CC, &D_841951CE); // PORT: rule: critical hits and stat changes
+        // PORT: rule: Rock types in a sandstorm
+        D_841951CE = PortRule_SandGuards(D_841951CE, ((u8 *)D_841951F0)[0x9C4], D_84195208[D_841951BD][1], D_84195208[D_841951BD][2]);
         if (D_841951C5 == 163 && D_84195208[D_841951BC][0] == 25) D_841951CC <<= 1;
     }
     if (D_841951CC >= 256 || D_841951CE >= 256) {
@@ -1903,6 +1918,7 @@ void BattleCommand_014(void) {
         return;
     }
     D_84195200[D_841951BD][36] |= 0x8;
+    PortRule_Poisoned(D_841951BD, 0); // PORT: rule: Toxic after switching
     func_84136BEC(D_841951BD, 0xFFFF, 0x8);
     func_84136218(D_841951BC, 6);
     func_84136218(D_841951BD, 5);
@@ -2150,7 +2166,7 @@ void BattleCommand_019(void) {
 void BattleCommand_020(void) {
     if ((D_84195208[D_841951BD][16] & 0x10) == 0 &&
         D_84195200[D_841951BD][36] == 0 &&
-        PortRule_StatusMatchup(D_841951D5 & 0x7F) != 0 && // PORT: rule: types that avoid a status
+        PortRule_ParalysisMatchup(D_841951D5 & 0x7F) != 0 && // PORT: rule: types that avoid a status
         func_80063660(D_841951C6) != 24 &&
         D_841951D3 == 0 &&
         (((u8 *)D_841951F8[D_841951BD])[11] & 0x4) == 0) {
@@ -2163,7 +2179,7 @@ void BattleCommand_020(void) {
         if (func_84136124(D_841951BC, -2, 60, 6, 6) == 0) {
             func_84136124(D_841951BD, -2, 60, 5, 6);
         }
-        ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_40 >>= 2;
+        ((unk_D_84195208 *)D_84195208[D_841951BD])->unk_40 >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
         func_84125778(D_841951BD);
     }
 }
@@ -2483,6 +2499,7 @@ void BattleAnim_Table_84185F10_008(void) {
         if (amount == 0) amount++;
         value = ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26;
         if (value < amount) amount = value;
+        PortRule_LosesHp(D_841951BC, amount >= value); // PORT: rule: both last Pokémon faint
         ((unk_D_84195200 *)D_84195200[D_841951BC])->unk_26 = value - amount;
         func_84136A9C(D_841951BC, -1, (s16)(-amount), 2);
         func_84136678(D_841951BC, -1);
@@ -2780,6 +2797,7 @@ void BattleCommand_040(void) {
             func_84126B1C(D_841951BC, D_841951BD, 1);
         } else {
             D_84195200[D_841951BD][36] = D_84195200[D_841951BD][36] | 0x8;
+            PortRule_Poisoned(D_841951BD, D_841951C3 == 33); // PORT: rule: Toxic after switching
             func_84136B9C(D_841951BD, -1, 0x8);
             func_84136218(D_841951BC, 6);
             func_84136218(D_841951BD, 5);
@@ -2806,7 +2824,7 @@ void BattleCommand_040(void) {
 }
 
 void BattleCommand_041(void) {
-    if (PortRule_StatusMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
+    if (PortRule_ParalysisMatchup(D_841951D5 & 0x7F) == 0) { // PORT: rule: types that avoid a status
         func_84136678(D_841951BD, -1);
         func_84135B00(102);
         PortGlcExtra_AfterHit(1); // PORT: Earl
@@ -3733,7 +3751,7 @@ extern u8 D_841951BC;
 extern u8 D_841951BD;
 void BattleAnim_Table_84185FDC_002(void) {
     u8 *ptr = (u8 *)D_841951F8[D_841951BD];
-    if (ptr[0xB] & 1) {
+    if (!PortRule_SpikesLaid(D_841951BD, ptr[0xB] & 1)) { // PORT: rule: Spikes, was ptr[0xB] & 1
         func_84126C3C(D_841951BC);
         return;
     }
@@ -4014,7 +4032,7 @@ extern s8 D_841951C2;
 extern u8 D_841951C3;
 void BattleDamage_AccumulateBaseDamage(void) {
     u32 damage;
-    if (D_841951C3 == 7) D_841951CE >>= 1;
+    if (D_841951C3 == 7 && PortRule_ExplosionHalvesDefense()) D_841951CE >>= 1; // PORT: rule: Explosion and Defense
     if (D_841951CE == 0) D_841951CE++;
     if (((u8)D_841951C2) != 0) {
         const s32 level = PortRule_CriticalLevel(D_841951D0, D_841951D1 == 1); // PORT: rule: critical-hit damage
@@ -4023,8 +4041,8 @@ void BattleDamage_AccumulateBaseDamage(void) {
             damage *= PortRule_ItemBoost(func_80063690(D_841951C5)) + 100; // PORT: rule: items that boost a type
             damage /= 100;
         }
-        if (D_841951D1 == 1 && PortRule_CriticalDoublesDamage()) { // PORT: rule: critical-hit damage
-            damage <<= 1;
+        if (D_841951D1 == 1) {
+            damage = PortRule_CriticalDamage(damage); // PORT: rule: critical-hit damage, was damage <<= 1
             if (damage >= 65536) damage = 65535;
         }
         D_841951C8 += damage;
@@ -5105,7 +5123,7 @@ void Battle_InitializeActivePokemon(u8 arg0, u8 arg1) {
     *(u16 *)(out + 0x48) = *(u16 *)(rec + 0x26);
     *(ColorAdjustment *)(out + 0x50) = func_8003F5AC(rec);
     PortCheat_InitStats(arg0); // PORT: cheats Perfect stats / Opponent minimum stats (cheats_battle.c)
-    if (rec[0x24] & 0x40) *(u16 *)(out + 0x40) >>= 2;
+    if (rec[0x24] & 0x40) *(u16 *)(out + 0x40) >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
     if (rec[0x24] & 0x10) *(u16 *)(out + 0x3C) >>= 1;
     func_841567B8(arg0, 1);
     BattleMoveState_CopySelectedMoves(arg0);
@@ -5152,7 +5170,7 @@ s32 Battle_ApplyResidualStatusDamage(u8 side) {
     } else if (D_84195200[side][36] & 16) {
         func_84136678(side, -1);
         func_84135B00(189);
-        amount = func_8412676C(side, 3);
+        amount = func_8412676C(side, PortRule_BurnShift(3)); // PORT: rule: damage from a burn
         amount = func_84126804(side, amount);
         func_84136A9C(side, -1, (s16)-amount, 1);
         func_84134CBC(side, 62);
@@ -5206,13 +5224,14 @@ void func_84131EAC(u8 arg0) {
     u16 v0;
     s16 result;
 
+    PortRule_PoisonedComesIn(arg0); // PORT: rule: Toxic after switching
     if (((u8 *) D_841951F8[arg0])[0xB] & 1) {
         if (func_84126390(arg0, 2) == 0) {
             func_8004C54C(0x1A, D_84195200[arg0] + 0x34);
             func_84136678(arg0, -1);
             func_84135B00(0x71);
             func_84134CBC(arg0, 0x46);
-            v0 = func_8412676C(arg0, 3);
+            v0 = PortRule_SpikesDamage(arg0, func_8412676C(arg0, 3)); // PORT: rule: Spikes
             result = -func_84126804(arg0, v0);
             func_84136A9C(arg0, -1, result, 1);
             BattleRecord_AdvanceWriteSlot();
@@ -5406,7 +5425,7 @@ void func_841324EC(void) {
                     if (!(D_84195208[i][0xF] & 0x20) && // PORT: rule: Sandstorm
                         PortRule_SandstormHurts(func_84126390((u8)i, 5) == 0 && func_84126390((u8)i, 4) == 0 && func_84126390((u8)i, 9) == 0,
                                                 ((u8 *)D_841951F0)[0x9C5], i)) {
-                        func_84136A9C((u8)i, -1, (s16)(-func_84126804((u8)i, func_8412676C((u8)i, 3))), 1);
+                        func_84136A9C((u8)i, -1, (s16)(-func_84126804((u8)i, func_8412676C((u8)i, PortRule_SandstormShift(3)))), 1); // PORT: rule
                         func_84136678((u8)i, -1);
                         func_8004C54C(0x1A, D_84195200[i] + 0x34);
                         func_84135B00(0xB3); func_84134CBC((u8)i, 0x48); BattleRecord_AdvanceWriteSlot();
@@ -5448,7 +5467,7 @@ void Battle_ApplyTrappingDamage(void) {
             D_84195208[i][27]--;
             if (D_84195208[i][27] > 0 && !PortRule_TrapHurts()) continue; // PORT: rule: Wrap and similar moves
             if (D_84195208[i][27] > 0) {
-            func_84136A9C(side, -1, (s16)-func_84126804(side, func_8412676C(side, 4)), 1);
+            func_84136A9C(side, -1, (s16)-func_84126804(side, func_8412676C(side, PortRule_TrapDamageShift(4))), 1); // PORT: rule: Wrap and similar moves
                 func_84136218(side, 7);
                 func_841360C0(side, -1, 60, 7, 0);
                 func_84135B00(161);
@@ -5751,11 +5770,18 @@ void func_84133440(void) {
     func_84132300();
     func_841324EC();
     func_84132300();
+    if (PortRule_HurtsAtEndOfTurn()) { // PORT: rule: when status hurts: after Leftovers, the faster Pokémon first
+        s32 first = PortRule_FasterSide();
+        func_84132A94();
+        Battle_ApplyResidualStatusDamage(first);
+        Battle_ApplyResidualStatusDamage(1 - first);
+        func_84132300();
+    }
     Battle_ApplyTrappingDamage();
     func_84132300();
     func_8413293C();
     func_84132300();
-    func_84132A94();
+    if (!PortRule_HurtsAtEndOfTurn()) func_84132A94(); // PORT: rule: when status hurts
     Battle_ProcessPpRestoringHeldItems();
     func_84132D44();
     func_84132E40();
@@ -5986,10 +6012,7 @@ void Battle_ResolveOpponentFaint(u8 side) {
         func_84137DB8();
         remaining[side] = func_84126320(side) > 0;
         if (remaining[0] == 0 && remaining[1] == 0) {
-            if (PortRule_ExploderLoses(D_841951C3)) { // PORT: rule: both last Pokémon faint, was == 7
-                if ((u32)side != 0) func_8413D2E4(0);
-                else func_8413D2E4(1);
-            } else func_8413D2E4(2);
+            func_8413D2E4(PortRule_BothFainted(D_841951C3, side)); // PORT: rule: both last Pokémon faint
         } else if (remaining[0] == 0) {
             func_8413D2E4(1);
         } else if (remaining[1] == 0) {
@@ -5998,6 +6021,7 @@ void Battle_ResolveOpponentFaint(u8 side) {
         func_841383B4(5, 5, 0);
         Battle_RefreshSideAfterSwitch(side);
     } else {
+        PortRule_LosesHp(-1, 1); // PORT: rule: both last Pokémon faint: this was one alone
         func_84137DB8();
         if (remaining[peer] == 0) func_8413D2E4(side);
         if (D_84195200 != &D_84195200[side]) func_841383B4(5, 12, 0);
@@ -6024,7 +6048,7 @@ s32 Battle_ResolveSideAfterCommands(u8 side) {
         Battle_ResolveOpponentFaint(peer);
         return 1;
     }
-    if (Battle_ApplyResidualStatusDamage(side) == 0) {
+    if (!PortRule_HurtsAtEndOfTurn() && Battle_ApplyResidualStatusDamage(side) == 0) { // PORT: rule: when status hurts
         Battle_ResolveOpponentFaint(peer);
         return 1;
     }

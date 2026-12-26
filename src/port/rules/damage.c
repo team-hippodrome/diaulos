@@ -3,9 +3,16 @@
 #include "items.h"
 #include "types.h"
 #include "641E0.h"
+#include "fragments/battle_engine/fragment79.h"
 
 #define BASE_SPEED 3
 #define SCOPE_LENS_CHANCE 30
+#define STAGES 0x1E // in the active Pokémon's block, from Attack on; 7 is unchanged
+#define STATUS 0x24
+#define STATUS_BURN 0x10
+#define SANDSTORM_BLOWS 3
+
+extern u8 D_841951BC, D_841951BD, D_841951D1; // the user, the target, whether the hit is critical
 
 // Whether an item that boosts `type` in this game does so.
 s32 PortRule_ItemBoosts(s32 item, s32 type) {
@@ -23,10 +30,15 @@ s32 PortRule_RecoilTaken(s32 opponents_left) {
     return opponents_left > 0 || RULE_IS(RECOIL_WINNING_HIT, TAKEN);
 }
 
-// high: a move such as Slash, or a Lucky Punch or a Stick. item: Scope Lens.
+// high: 1 for a move such as Slash, 2 for a Lucky Punch or a Stick. item: Scope Lens.
 u8 PortRule_CriticalChance(u8 own, u8 species, s32 focus, s32 high, s32 item) {
+    static const u8 kStages[] = { 11, 32, 128, 255 }; // 1/24, 1/8, 1/2, always (the roll is below 256)
     s32 chance;
 
+    if (RULE_IS(DAMAGE_CRITICAL_CHANCE, LOW)) {
+        s32 stage = (focus ? 2 : 0) + high + (item ? 1 : 0);
+        return kStages[stage > 3 ? 3 : stage];
+    }
     if (!RULE_IS(DAMAGE_CRITICAL_CHANCE, SPEED)) return own;
     chance = Pokemon_GetBaseStat(species, BASE_SPEED) * 4 >> (5 - (focus ? 3 : 0) - (high ? 2 : 0));
     if (chance > 255) chance = 255;
@@ -34,16 +46,43 @@ u8 PortRule_CriticalChance(u8 own, u8 species, s32 focus, s32 high, s32 item) {
     return chance > 255 ? 255 : chance;
 }
 
-s32 PortRule_CriticalDoublesDamage(void) {
-    return !RULE_IS(DAMAGE_CRITICAL_DAMAGE, LEVEL);
+u32 PortRule_CriticalDamage(u32 damage) {
+    if (RULE_IS(DAMAGE_CRITICAL_DAMAGE, LEVEL)) return damage;
+    damage = RULE_IS(DAMAGE_CRITICAL_DAMAGE, HALF_MORE) ? damage * 3 / 2 : damage * 2;
+    return damage >= 65536 ? 65535 : damage;
 }
 
 s32 PortRule_CriticalLevel(s32 level, s32 critical) {
-    return critical && !PortRule_CriticalDoublesDamage() ? level * 2 : level;
+    return critical && RULE_IS(DAMAGE_CRITICAL_DAMAGE, LEVEL) ? level * 2 : level;
 }
 
 s32 PortRule_CriticalIgnoresAll(void) {
     return RULE_IS(DAMAGE_CRITICAL_STAGES, ALL);
+}
+
+// Each stat on its own: the stages that would make the hit weaker are left out, and the screens with them.
+void PortRule_CriticalStats(s32 stat, u16* attack, u16* defense) {
+    unk_D_84195208* user = (unk_D_84195208*)D_84195208[D_841951BC];
+    unk_D_84195208* target = (unk_D_84195208*)D_84195208[D_841951BD];
+    const u16* own = &user->unk_32;
+    const u16* others = &target->unk_32;
+
+    if (D_841951D1 != 1 || !RULE_IS(DAMAGE_CRITICAL_STAGES, HARMFUL)) return;
+    *attack = own[stat + 5];
+    if (D_84195208[D_841951BC][STAGES + stat] < 7) {
+        *attack = own[stat];
+        if (stat == 0 && (D_84195200[D_841951BC][STATUS] & STATUS_BURN)) *attack >>= 1;
+    }
+    *defense = others[stat + 1 + (D_84195208[D_841951BD][STAGES + stat + 1] > 7 ? 0 : 5)];
+}
+
+s32 PortRule_ExplosionHalvesDefense(void) {
+    return !RULE_IS(DAMAGE_EXPLOSION, FULL_DEFENSE);
+}
+
+s32 PortRule_SandGuards(s32 defense, s32 weather, u8 type1, u8 type2) {
+    if (weather != SANDSTORM_BLOWS || (type1 != ROCK && type2 != ROCK)) return defense;
+    return RULE_IS(DAMAGE_SAND_GUARD, ROCK_TYPES) ? defense * 3 / 2 : defense;
 }
 
 s32 PortRule_AccuracyAt(s32 own, s32 accuracy, s32 index) {

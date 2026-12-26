@@ -460,6 +460,14 @@ void Port_EnhSentOut(int side, int row) {
     }
 }
 
+// The Game Boy games' numbers, with the paralysis cut of the battle's rules
+static const hu_speed_rules* SpeedRules(void) {
+    static hu_speed_rules sRules;
+    sRules = hu_gb_speed_rules;
+    sRules.paralysis.den = (u16)(1 << PortRule_ParalysisShift(2));
+    return &sRules;
+}
+
 // The stage and paralysis cuts that take side `s`'s raw Speed to the Speed the turn order compares, read back from the
 // engine's own numbers. Not from the status: a paralysed Pokémon can have no cut left (see sShownCuts), and TRANSFORM
 // copies the target's Speed with its cut.
@@ -468,9 +476,9 @@ static hu_speed_mods ModsOf(s32 s) {
     hu_speed_mods m = hu_speed_mods_none();
     u16 v;
     m.stage = (s8)(st[STATE_SPEED_STAGE] - 7);
-    v = hu_apply_stage(&hu_gb_speed_rules, Half(st + STATE_SPEED_RAW), m.stage);
+    v = hu_apply_stage(SpeedRules(), Half(st + STATE_SPEED_RAW), m.stage);
     while (v > Half(st + STATE_SPEED) && v > 1) {
-        v = v >> 2;
+        v = v >> PortRule_ParalysisShift(2);
         if (v == 0) v = 1;
         m.paralysis_cuts++;
     }
@@ -504,7 +512,7 @@ static void QuickClawTurn(s32 h, s32 card, int order) {
     item = row[ROW_ITEM];
     if (sSides[h].cards[card].item == item) return;
     if (!HoldsItem(h, Team(h)[TEAM_ACTIVE], item, ITEM_EFFECT_QUICK_CLAW, "Quick Claw")) return;
-    shown = hu_speed_shown(hu_card_shown_speed(&sSides[h].cards[card]), &hu_gb_speed_rules, ModsOf(h));
+    shown = hu_speed_shown(hu_card_shown_speed(&sSides[h].cards[card]), SpeedRules(), ModsOf(h));
     if (shown.max >= mySpeed) return; // (a tie is a coin flip)
     sQuickClawSeen.pending = 1;
     sQuickClawSeen.card = card;
@@ -593,7 +601,7 @@ static void ApplySpeedSeen(void) {
     if (!sSpeedSeen.pending) return;
     sSpeedSeen.pending = 0;
     c = &sSides[h].cards[sSpeedSeen.card];
-    if (hu_speed_observe_checked(&c->speed, sSpeedSeen.result, sSpeedSeen.opponentSpeed, &hu_gb_speed_rules,
+    if (hu_speed_observe_checked(&c->speed, sSpeedSeen.result, sSpeedSeen.opponentSpeed, SpeedRules(),
                                  sSpeedSeen.mods, sSpeedSeen.trueSpeed, sSpeedSeen.fallback, &was_reset)) {
         c->transform_speed = c->speed;
         EnhLog("speed estimate: card %d now %u-%u", sSpeedSeen.card, c->speed.min, c->speed.max);
@@ -973,17 +981,17 @@ static void Publish(void) {
                         sr = hu_speed_exact(Half(D_84195208[s] + STATE_SPEED));
                     } else {
                         sr = hu_speed_exact(
-                            hu_effective_speed(&hu_gb_speed_rules, Half(D_84195208[s] + STATE_SPEED_RAW), m));
+                            hu_effective_speed(SpeedRules(), Half(D_84195208[s] + STATE_SPEED_RAW), m));
                     }
                 } else {
-                    sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
+                    sr = hu_speed_shown(sr, SpeedRules(), m);
                 }
             } else if (sOrderSelect ? (r[ROW_STATUS] & 0x40) != 0 : c->status == HU_STATUS_PARALYSIS) {
                 // a paralysed one on the bench: Battle_InitializeActivePokemon quarters its Speed again as it comes
                 // in (stages start neutral), so that is the Speed it will have
                 hu_speed_mods m = hu_speed_mods_none();
                 m.paralysis_cuts = 1;
-                sr = hu_speed_shown(sr, &hu_gb_speed_rules, m);
+                sr = hu_speed_shown(sr, SpeedRules(), m);
             }
             v.speed[s][i] = sr;
             if (c->item != 0) {

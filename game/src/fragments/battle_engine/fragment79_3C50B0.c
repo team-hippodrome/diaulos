@@ -1,5 +1,6 @@
 #include "global.h"
 #include "fragment79.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 #include "638E0.h"
 #include "615D0.h"
 
@@ -18,7 +19,7 @@ void BattleMoveState_RefreshSelectedStats(u8 side) {
     func_84125508((u8 *)&((MoveStatSide *)D_8419EE00 + side)->special_defense, *(u16 *)(stat_base + 40), D_84195208[side][34]);
     stat_base = (u8 *)((MoveStatSide *)D_8419EE00 + side);
     if (D_84195200[side][36] & 0x40) {
-        *(u16 *)(stat_base + 12) >>= 2;
+        *(u16 *)(stat_base + 12) >>= PortRule_ParalysisShift(2); // PORT: rule: Speed under paralysis
     }
     if (D_84195200[side][36] & 0x10) {
         *(u16 *)(stat_base + 8) >>= 1;
