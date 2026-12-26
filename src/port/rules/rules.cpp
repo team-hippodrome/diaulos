@@ -20,6 +20,7 @@ namespace {
 constexpr int kOwnRuleSet = 0;
 constexpr const char* kSetting = "gRules.Choice";
 constexpr const char* kCustomSetting = "gRules.Custom";
+constexpr const char* kFairySetting = "gRules.Fairy"; // an option's name; none: the rule set's own
 
 using Answers = std::array<uint8_t, RULE_COUNT>; // by rule, the option's index
 
@@ -72,6 +73,24 @@ Choice& Current() {
         return c;
     }();
     return choice;
+}
+
+// PORT_RULES says all of it by itself.
+int& Fairy() {
+    static int fairy = [] {
+        const std::string text = getenv("PORT_RULES") == nullptr ? CVarGetString(kFairySetting, "") : "";
+        const auto options = RuleOptions(RULE_POKEMON_FAIRY);
+        for (int o = 0; o < (int)options.size(); o++) {
+            if (text == options[o].id) return o;
+        }
+        return -1;
+    }();
+    return fairy;
+}
+
+int Answer(int rule) {
+    if (rule == RULE_POKEMON_FAIRY && !Current().custom && Fairy() >= 0) return Fairy();
+    return Current().answers[rule];
 }
 
 bool sOwnRules = false; // the running battle keeps this game's own rules
@@ -135,6 +154,25 @@ void SetAllRules(int ruleSet) {
     Save();
 }
 
+int FairyRule() {
+    return RULE_POKEMON_FAIRY;
+}
+
+int FairyChartRule() {
+    return RULE_DAMAGE_FAIRY_CHART;
+}
+
+int ChosenFairy() {
+    return Fairy();
+}
+
+void ChooseFairy(int option) {
+    Fairy() = option;
+    if (getenv("PORT_RULES") != nullptr) return;
+    CVarSetString(kFairySetting, option < 0 ? "" : RuleOptions(RULE_POKEMON_FAIRY)[option].id);
+    CVarSave();
+}
+
 std::string RulesText() {
     const Choice& c = Current();
     const Answers base = AnswersOf(c.base);
@@ -152,11 +190,16 @@ extern "C" void Port_Rules_KeepOwn(int keep) {
 }
 
 extern "C" int Port_RuleAnswer(int rule) {
-    return Port::sOwnRules ? Port::RuleOptionOf(rule, Port::kOwnRuleSet) : Port::Current().answers[rule];
+    return Port::sOwnRules ? Port::RuleOptionOf(rule, Port::kOwnRuleSet) : Port::Answer(rule);
 }
 
 extern "C" void Port_Rules_Log(void) {
-    if (Port::ChosenRuleSet() == Port::kOwnRuleSet) return;
-    fprintf(stderr, "[rules] this battle: %s\n",
-            Port::sOwnRules ? Port::kRuleSets[Port::kOwnRuleSet].id : Port::RulesText().c_str());
+    const bool fairy = Port::ChosenRuleSet() >= 0 && Port::ChosenFairy() >= 0;
+    if (Port::ChosenRuleSet() == Port::kOwnRuleSet && !fairy) return;
+    if (Port::sOwnRules) {
+        fprintf(stderr, "[rules] this battle: %s\n", Port::kRuleSets[Port::kOwnRuleSet].id);
+        return;
+    }
+    fprintf(stderr, "[rules] this battle: %s%s%s\n", Port::RulesText().c_str(), fairy ? ", Fairy types: " : "",
+            fairy ? Port::RuleOptions(RULE_POKEMON_FAIRY)[Port::ChosenFairy()].id : "");
 }

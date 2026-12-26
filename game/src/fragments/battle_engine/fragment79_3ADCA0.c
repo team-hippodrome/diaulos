@@ -1,6 +1,7 @@
 #include "global.h"
 #include "fragment79.h"
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
+#include "fairy_type.h" // PORT: the Fairy type of some battle rules
 #include "DiaulosPort.h"
 #include "47580.h"
 #include "4CC20.h"
@@ -445,6 +446,10 @@ void BattleUi_DrawTypeBadge(s16 arg0, s16 arg1, s32 arg2) {
     s32 temp_v0;
     s32 saved_index;
     u8 *temp_v0_2;
+    if ((arg2 & 0xFF) == TYPE_FAIRY) { // PORT: only under battle rules that have it (src/port/fairy_type.c)
+        Port_Fairy_DrawLabel(arg0, arg1);
+        return;
+    }
     temp_v0 = Type_IdToChartIndex(arg2 & 0xFF);
     if (temp_v0 != 0x12) {
         saved_index = temp_v0;
@@ -1323,6 +1328,11 @@ void BattleUi_DrawMoveButtonsWidget(BattlePanel *arg0)
         }
         rgb = &sBattleUiTypeRgbTable[color * 3];
         BattleUi_SetPrimColor(rgb[0], rgb[1], rgb[2], arg0->a);
+        if (move != 0 && Move_GetType((u8) move) == TYPE_FAIRY) // PORT: as above; it has no colour in the table
+        {
+          Port_Fairy_SetColor(arg0->a);
+          color = 0;
+        }
         BattleUi_DrawMoveButton((arg0->x) + (&arg0->unk_12)[i * 2], (arg0->y) + (&arg0->unk_14)[i * 2]);
       }
     }

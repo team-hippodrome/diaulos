@@ -908,6 +908,7 @@ u8 PortEnh_HuType(u8 t) {
         case 0x07: return HU_TYPE_BUG;
         case 0x08: return HU_TYPE_GHOST;
         case 0x09: return HU_TYPE_STEEL;
+        case TYPE_FAIRY: return HU_TYPE_FAIRY;
         case 0x14: return HU_TYPE_FIRE;
         case 0x15: return HU_TYPE_WATER;
         case 0x16: return HU_TYPE_GRASS;

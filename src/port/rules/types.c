@@ -44,30 +44,69 @@ static const u8 kBetaNormalMoves[] = {
     KARATE_CHOP, BITE, SAND_ATTACK, PURSUIT, MUD_SLAP, SPIKES, DETECT, RAIN_DANCE, SUNNY_DAY,
 };
 
-// The own chart without two lines: Steel no longer resists Ghost and Dark.
-static u8* LatestChart(const u8* own) {
-    static u8 sChart[3 * 128];
-    u8* to = sChart;
+// Fairy's rows. No move of these games that does damage is a Fairy move: the attacking ones are there for completeness.
+static const u8 kFairyBetaChart[] = {
+    TYPE_FAIRY, FIGHTING, 20, TYPE_FAIRY, BUG, 20, TYPE_FAIRY, DRAGON, 20, TYPE_FAIRY, DARK, 20, TYPE_FAIRY, FIRE, 5,
+    TYPE_FAIRY, ICE, 5, TYPE_FAIRY, STEEL, 5, FIRE, TYPE_FAIRY, 20, ICE, TYPE_FAIRY, 20, STEEL, TYPE_FAIRY, 20,
+    FIGHTING, TYPE_FAIRY, 5, BUG, TYPE_FAIRY, 5, DARK, TYPE_FAIRY, 5, DRAGON, TYPE_FAIRY, 0, 0xFF,
+};
+static const u8 kFairyChart[] = {
+    TYPE_FAIRY, FIGHTING, 20, TYPE_FAIRY, DRAGON, 20, TYPE_FAIRY, DARK, 20, TYPE_FAIRY, FIRE, 5, TYPE_FAIRY, POISON, 5,
+    TYPE_FAIRY, STEEL, 5, POISON, TYPE_FAIRY, 20, STEEL, TYPE_FAIRY, 20, FIGHTING, TYPE_FAIRY, 5, BUG, TYPE_FAIRY, 5,
+    DARK, TYPE_FAIRY, 5, DRAGON, TYPE_FAIRY, 0, 0xFF,
+};
 
-    for (; own[0] != 0xFF && to < sChart + sizeof(sChart) - 3; own += 3) {
-        if (own[1] == STEEL && (own[0] == GHOST || own[0] == DARK)) continue;
-        to[0] = own[0];
-        to[1] = own[1];
-        to[2] = own[2];
+// The Pokémon that became Fairy types in X and Y. Those that are Fairy only were Normal before.
+static const struct {
+    u8 species, first, second;
+} kFairies[] = {
+    { CLEFAIRY, TYPE_FAIRY, TYPE_FAIRY }, { CLEFABLE, TYPE_FAIRY, TYPE_FAIRY },  { JIGGLYPUFF, NORMAL, TYPE_FAIRY },
+    { WIGGLYTUFF, NORMAL, TYPE_FAIRY },   { MR_MIME, PSYCHIC, TYPE_FAIRY },      { CLEFFA, TYPE_FAIRY, TYPE_FAIRY },
+    { IGGLYBUFF, NORMAL, TYPE_FAIRY },    { TOGEPI, TYPE_FAIRY, TYPE_FAIRY },    { TOGETIC, TYPE_FAIRY, FLYING },
+    { MARILL, WATER, TYPE_FAIRY },        { AZUMARILL, WATER, TYPE_FAIRY },      { SNUBBULL, TYPE_FAIRY, TYPE_FAIRY },
+    { GRANBULL, TYPE_FAIRY, TYPE_FAIRY },
+};
+
+static s32 ThereAreFairies(void) {
+    return (RULE_IS(POKEMON_FAIRY, AS_LATER) || RULE_IS(POKEMON_FAIRY, KEEP_NORMAL)) && Rules_ModeFollowsThem();
+}
+
+static u8* AddRows(u8* to, const u8* rows, s32 steel_as_latest) {
+    for (; rows[0] != 0xFF; rows += 3) {
+        if (steel_as_latest && rows[1] == STEEL && (rows[0] == GHOST || rows[0] == DARK)) continue; // not resisted
+        to[0] = rows[0];
+        to[1] = rows[1];
+        to[2] = rows[2];
         to += 3;
     }
-    to[0] = 0xFF;
-    return sChart;
+    return to;
 }
 
 u8* PortRule_TypeChart(u8* own) {
-    if (RULE_IS(DAMAGE_TYPE_CHART, LATEST) && Rules_ModeFollowsThem()) return LatestChart(own);
-    return RULE_IS(DAMAGE_TYPE_CHART, BETA) && Rules_ModeFollowsThem() ? sBetaChart : own;
+    static u8 sChart[3 * 160]; // (the longest is the beta's 110 rows and Fairy's 14)
+    u8* to;
+
+    if (!Rules_ModeFollowsThem()) return own;
+    if (RULE_IS(DAMAGE_TYPE_CHART, BETA)) own = sBetaChart;
+    if (!RULE_IS(DAMAGE_TYPE_CHART, LATEST) && !ThereAreFairies()) return own;
+    to = AddRows(sChart, own, RULE_IS(DAMAGE_TYPE_CHART, LATEST));
+    if (ThereAreFairies()) to = AddRows(to, RULE_IS(DAMAGE_FAIRY_CHART, FINAL) ? kFairyChart : kFairyBetaChart, 0);
+    to[0] = 0xFF;
+    return sChart;
 }
 
 u8 PortRule_SpeciesType(u8 own, u8 species, s32 second) {
     u32 i;
 
+    if (ThereAreFairies()) {
+        for (i = 0; i < COUNT(kFairies); i++) {
+            const u8 type = second ? kFairies[i].second : kFairies[i].first;
+
+            if (kFairies[i].species != species) continue;
+            if (RULE_IS(POKEMON_FAIRY, KEEP_NORMAL) && kFairies[i].first == kFairies[i].second && !second) return NORMAL;
+            return type;
+        }
+    }
     if (!RULE_IS(POKEMON_TYPES, BETA) || !Rules_ModeFollowsThem()) return own;
     for (i = 0; i < COUNT(kBetaTypes); i++) {
         if (kBetaTypes[i].species == species) return second ? kBetaTypes[i].second : kBetaTypes[i].first;
@@ -78,6 +117,8 @@ u8 PortRule_SpeciesType(u8 own, u8 species, s32 second) {
 u8 PortRule_MoveType(u8 own, u8 move) {
     u32 i;
 
+    if ((move == MOONLIGHT || move == CHARM || move == SWEET_KISS) && ThereAreFairies()) return TYPE_FAIRY;
+    if (move == CURSE && RULE_IS(MOVES_TYPES, LATEST) && Rules_ModeFollowsThem()) return GHOST;
     if (!RULE_IS(MOVES_TYPES, BETA) || !Rules_ModeFollowsThem()) return own;
     for (i = 0; i < COUNT(kBetaNormalMoves); i++) {
         if (kBetaNormalMoves[i] == move) return NORMAL;

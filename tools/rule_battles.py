@@ -27,7 +27,7 @@ PINK_BOW = 104
 CUT, STRENGTH, SHARPEN = 15, 70, 159
 STUN_SPORE, HARDEN, BARRIER, SELFDESTRUCT, EXTREMESPEED, SPIKES = 78, 106, 112, 120, 245, 191
 ICE_PUNCH, RAPID_SPIN, SING, SUBSTITUTE = 8, 229, 47, 164
-EEVEE = 133
+CLEFAIRY, EEVEE, MARILL, ACID = 35, 133, 183, 51
 PIKACHU, GASTLY, UMBREON, SCIZOR, STEELIX, ONIX, TANGELA = 25, 92, 197, 212, 208, 95, 114
 FREEZE, BURN, PARALYSIS = 0x20, 0x10, 0x40
 NO_CRITICAL = dict(critical_roll=255)
@@ -221,6 +221,12 @@ CASES = {
         "final": lambda a, b, c, d, e: damage(a) == 0 and damage(b) == damage(c) and damage(d) < damage(e) * .3,
         "beta": lambda a, b, c, d, e: damage(a) > 0 and damage(b) > damage(c) * 1.8 and damage(d) > damage(e) * .4,
         "latest": lambda a, b, c, d, e: damage(a) == 0 and damage(b) == damage(c) and damage(d) > damage(e) * .4}),
+    # Fire, Poison and Dragon moves on Clefairy, as a Normal and as a Fairy type
+    "damage.fairy_chart": ([Battle([m], [SPLASH], [FIRST], species2=CLEFAIRY, rules="pokemon.fairy=" + kind, **NO_CRITICAL)
+                            for m in (EMBER, ACID, DRAGONBREATH) for kind in ("none", "as_later")], {
+        "beta": lambda *p: damage(p[1]) > damage(p[0]) * 1.8 and damage(p[3]) == damage(p[2]) and damage(p[5]) == 0 < damage(p[4]),
+        "final": lambda *p: damage(p[1]) == damage(p[0]) and damage(p[3]) > damage(p[2]) * 1.8
+        and damage(p[5]) == 0 < damage(p[4])}),
     # against raised Defense
     "moves.category": ([Battle([SPLASH, ICE_PUNCH], [k], [FIRST, SECOND], **NO_CRITICAL) for k in (SPLASH, BARRIER)], {
         "by_type": lambda a, b: damage(b, 2) == damage(a, 2) > 0,
@@ -267,9 +273,12 @@ CASES = {
         "final": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 2],
         "beta": lambda *p: [b.sides()[0] for b in p] == [2, 2, 1, 2],
         "latest": lambda *p: [b.sides()[0] for b in p] == [1, 1, 1, 1]}),
-    "moves.types": ([Battle([BITE], [SPLASH], [FIRST], species2=GASTLY)], {
-        "final": lambda p: damage(p) > 0,
-        "beta": lambda p: damage(p) == 0}),
+    # Curse still works on a Normal type as a Ghost move
+    "moves.types": ([Battle([BITE], [SPLASH], [FIRST], species2=GASTLY),
+                     Battle([CURSE], [SPLASH], [FIRST], species1=GASTLY, species2=EEVEE)], {
+        "final": lambda a, b: damage(a) > 0 and flags(b.orders()[1], 2, 0xD) & 2,
+        "beta": lambda a, b: damage(a) == 0 and flags(b.orders()[1], 2, 0xD) & 2,
+        "latest": lambda a, b: damage(a) > 0 and flags(b.orders()[1], 2, 0xD) & 2}),
     # one order is enough: the user goes on by itself
     "moves.trapping": ([Battle([WRAP], [TACKLE], [FIRST], seed=s, after=3000) for s in range(1, 5)]
                        + [Battle([WRAP, SPLASH], [SPLASH, HARDEN], [FIRST] + [SECOND] * 5)], {
@@ -318,6 +327,10 @@ CASES = {
     "pokemon.types": ([Battle([SPLASH], [SPLASH], [FIRST], species1=SCIZOR)], {
         "final": lambda p: types(p.orders()[0], 1) == (7, 9),
         "beta": lambda p: types(p.orders()[0], 1) == (7, 2)}),
+    "pokemon.fairy": ([Battle([SPLASH], [SPLASH], [FIRST], species1=CLEFAIRY, species2=MARILL)], {
+        "none": lambda p: (types(p.orders()[0], 1), types(p.orders()[0], 2)) == ((0, 0), (21, 21)),
+        "as_later": lambda p: (types(p.orders()[0], 1), types(p.orders()[0], 2)) == ((10, 10), (21, 10)),
+        "keep_normal": lambda p: (types(p.orders()[0], 1), types(p.orders()[0], 2)) == ((0, 10), (21, 10))}),
     # 1P's Arbok gained 10 base Attack
     "pokemon.base_stats": ([Battle([SPLASH], [SPLASH], [FIRST])], {
         "final": lambda p: raw(p.orders()[0], 1, ATTACK) == 234,
