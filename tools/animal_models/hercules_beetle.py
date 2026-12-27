@@ -39,8 +39,8 @@ def black(c, shine=1.0):
     pits = smooth(0.30, 0.10, d)
     cloud = fbm(c.p, 14, 4, 7)
     glow = smooth(0.35, 1.0, c.n[:, 1]) # sky light on the upper side, as a polished shell shows it
-    colour = mix(v3(0.022, 0.018, 0.018), v3(0.085, 0.060, 0.050), cloud) + np.outer(glow * 0.055 * shine, v3(0.9, 1.0, 1.15))
-    return colour * (1 - 0.35 * pits)[:, None], -0.0012 * pits
+    color = mix(v3(0.022, 0.018, 0.018), v3(0.085, 0.060, 0.050), cloud) + np.outer(glow * 0.055 * shine, v3(0.9, 1.0, 1.15))
+    return color * (1 - 0.35 * pits)[:, None], -0.0012 * pits
 
 
 def cover_paint(c):

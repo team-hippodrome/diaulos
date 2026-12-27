@@ -1,4 +1,4 @@
-// Reads a mod's .glb file (glTF 2.0, binary) into a Mods::Model: nodes, one skin, triangles, base colour textures and
+// Reads a mod's .glb file (glTF 2.0, binary) into a Mods::Model: nodes, one skin, triangles, base color textures and
 // animation clips. Mod files come from anywhere, so every offset, count and index is checked before it is used.
 #include "app_file.h"
 #include "mod_model.h"
@@ -176,7 +176,7 @@ void ReadImages(const File& file, Model& model) {
     }
 }
 
-// Fills in the mesh's material; returns its base colour
+// Fills in the mesh's material; returns its base color
 std::array<float, 4> ReadMaterial(const File& file, const json& primitive, const Model& model, Mesh& mesh) {
     std::array<float, 4> base = { 1, 1, 1, 1 };
     if (!primitive.contains("material")) return base;
@@ -186,9 +186,9 @@ std::array<float, 4> ReadMaterial(const File& file, const json& primitive, const
     mesh.unlit = material.value("extensions", json::object()).contains("KHR_materials_unlit");
     mesh.seeThrough = material.value("alphaMode", "OPAQUE") != "OPAQUE";
     mesh.doubleSided = material.value("doubleSided", false);
-    const json colour = pbr.value("baseColorTexture", json());
-    if (!colour.is_object()) return base;
-    const json& texture = file.Item("textures", colour.at("index"));
+    const json color = pbr.value("baseColorTexture", json());
+    if (!color.is_object()) return base;
+    const json& texture = file.Item("textures", color.at("index"));
     const int source = texture.value("source", -1);
     if (source < 0 || source >= (int)model.images.size()) Fail("a texture without a picture");
     mesh.image = source;
@@ -219,15 +219,15 @@ void ReadMeshes(const File& file, Model& model, const std::vector<int>& ours) {
             const std::vector<float> pos = file.Floats(at.at("POSITION"), 3), normal = file.Floats(at.at("NORMAL"), 3);
             const size_t count = pos.size() / 3;
             if (normal.size() != pos.size() || (total += count) > kMaxVertices) Fail("a mesh with too many vertices or too few normals");
-            std::vector<float> uv, colour, joints, weights;
+            std::vector<float> uv, color, joints, weights;
             size_t channels = 4;
             if (at.contains("TEXCOORD_0")) uv = file.Floats(at["TEXCOORD_0"], 2);
             if (at.contains("COLOR_0")) {
                 channels = file.Item("accessors", at["COLOR_0"]).at("type") == "VEC3" ? 3 : 4;
-                colour = file.Floats(at["COLOR_0"], channels);
+                color = file.Floats(at["COLOR_0"], channels);
             }
             if (skinned) joints = file.Floats(at.at("JOINTS_0"), 4), weights = file.Floats(at.at("WEIGHTS_0"), 4);
-            if ((!uv.empty() && uv.size() != count * 2) || (!colour.empty() && colour.size() != count * channels) || (skinned && (joints.size() != count * 4 || weights.size() != count * 4)))
+            if ((!uv.empty() && uv.size() != count * 2) || (!color.empty() && color.size() != count * channels) || (skinned && (joints.size() != count * 4 || weights.size() != count * 4)))
                 Fail("a mesh whose attributes differ in number");
             out.vertices.resize(count);
             const size_t jointCount = skinned ? file.Item("skins", skin).at("joints").size() : 0;
@@ -236,7 +236,7 @@ void ReadMeshes(const File& file, Model& model, const std::vector<int>& ours) {
                 float sum = 0;
                 for (int k = 0; k < 3; k++) v.pos[k] = pos[i * 3 + k], v.normal[k] = normal[i * 3 + k];
                 for (int k = 0; k < 2; k++) v.uv[k] = uv.empty() ? 0 : uv[i * 2 + k];
-                for (size_t k = 0; k < 4; k++) v.colour[k] = base[k] * (colour.empty() || k >= channels ? 1 : colour[i * channels + k]);
+                for (size_t k = 0; k < 4; k++) v.color[k] = base[k] * (color.empty() || k >= channels ? 1 : color[i * channels + k]);
                 for (int k = 0; k < 4; k++) {
                     const float joint = skinned ? joints[i * 4 + k] : 0;
                     if (skinned && (joint < 0 || joint >= (float)jointCount)) Fail("a vertex on a joint that is not there");
@@ -343,7 +343,7 @@ void ReadClips(const File& file, Model& model, const std::vector<int>& ours) {
     model.loops.assign(model.clips.size(), false);
 }
 
-// Triangles in loads of at most 64 vertices, each load a patch of neighbours, so that few vertices are loaded twice
+// Triangles in loads of at most 64 vertices, each load a patch of neighbors, so that few vertices are loaded twice
 void MakeBatches(Mesh& mesh) {
     const size_t triangles = mesh.triangles.size() / 3;
     std::vector<std::vector<uint32_t>> around(mesh.vertices.size());

@@ -1,7 +1,7 @@
 // The end of a turn of a battle Showdown's simulator decides (showdown_battle.cpp), shown from its events.
 //
 // The game's own end of turn (Battle_ProcessEndOfTurnEffects) stops at the first faint for a replacement and goes on with the new
-// Pokémon; the simulator runs all of it and asks afterwards. So its events are played here in their order instead,
+// Pokémon; the simulator runs all of it and asks afterward. So its events are played here in their order instead,
 // with the texts, animations and HP bar changes the game's functions use for each (fragment79_393CA0.c, named below).
 #include "global.h"
 #include "fragments/battle_engine/fragment79.h"

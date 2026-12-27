@@ -166,7 +166,7 @@ def make():
         m = v3(x, 1, 1)
         for i, (name, bone, at, deg, length, width) in enumerate(FEATHERS):
             d, base = pointing(deg, x), at * m
-            up = 0.0016 * (i % 2) # neighbours overlap instead of cutting through each other
+            up = 0.0016 * (i % 2) # neighbors overlap instead of cutting through each other
             feather(name + s, name + s, base, d, length, width, feather_paint("flight", 1 if name[0] == "p" else None, i), up)
             if name[0] == "p":
                 feather("c" + name + s, name + s, base, d, length * 0.42, width * 0.98, feather_paint("cover", k=None, seed=i + 20), 0.007 + up, nu=2, nv=1)

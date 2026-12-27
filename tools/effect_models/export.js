@@ -1,6 +1,6 @@
 // Writes an effect's model or particle as a .glb file, which Blender opens with File > Import > glTF 2.0.
 // Sizes are the game's own units (a Pokémon is 40 to 100 tall), Y is up, and time runs at the game's 30 frames a second.
-// Each moving part becomes an object with its own keyframes. Colours are worked into the textures the way the game mixes them.
+// Each moving part becomes an object with its own keyframes. Colors are worked into the textures the way the game mixes them.
 
 const sideOf = (i, mode, mask, last) => {
   if (mode & 2 || !mask) i = Math.max(0, Math.min(last, i));
@@ -12,7 +12,7 @@ function texelOf(t, x, y) {
   const u = Math.min(i.w - 1, sideOf(x, t.cms, t.masks, (t.lrs - t.uls) / 4 & 0x3FF)), v = Math.min(i.h - 1, sideOf(y, t.cmt, t.maskt, (t.lrt - t.ult) / 4 & 0x3FF)), o = 4 * (v * i.w + u);
   return [i.data[o] / 255, i.data[o + 1] / 255, i.data[o + 2] / 255, i.data[o + 3] / 255];
 }
-// The colour combiner for one texel, with the shade given
+// The color combiner for one texel, with the shade given
 function combined(d, t0, t1, shade) {
   const c = d.combine, prim = d.prim.map(v => v / 255), env = d.env.map(v => v / 255), lod = d.lod / 255; let before = [0, 0, 0, 0]; t0 = t0 || [1, 1, 1, 1]; t1 = t1 || t0;
   const rgb = (i, slot, k) => {
@@ -26,7 +26,7 @@ function combined(d, t0, t1, shade) {
 }
 function bake(d) {
   const t = d.t0 && d.t0.image ? d.t0 : d.t1 && d.t1.image ? d.t1 : null, usesShade = [0, 1].some(k => { const x = combined(d, [0.7, 0.6, 0.5, 0.8], [0.4, 0.5, 0.6, 0.7], [1, 1, 1, 1]), y = combined(d, [0.7, 0.6, 0.5, 0.8], [0.4, 0.5, 0.6, 0.7], [k * 0.5, k * 0.5, k * 0.5, k * 0.5]); return x.some((v, i) => Math.abs(v - y[i]) > 0.01); });
-  if (!t) return { image: null, colour: combined(d, null, null, [1, 1, 1, 1]), usesShade };
+  if (!t) return { image: null, color: combined(d, null, null, [1, 1, 1, 1]), usesShade };
   const w = Math.min(t.image.w, t.masks ? 1 << t.masks : ((t.lrs - t.uls) / 4 & 0x3FF) + 1), h = Math.min(t.image.h, t.maskt ? 1 << t.maskt : ((t.lrt - t.ult) / 4 & 0x3FF) + 1), out = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const s = (x + t.uls / 4) / shiftOf(t.shifts), v = (y + t.ult / 4) / shiftOf(t.shiftt), at = q => q && q.image ? texelOf(q, Math.floor(s * shiftOf(q.shifts) - q.uls / 4 + 1e-6), Math.floor(v * shiftOf(q.shiftt) - q.ult / 4 + 1e-6)) : null;
@@ -53,7 +53,7 @@ function quaternion(m) {
   const l = Math.hypot(...q); return q.map(x => x / l);
 }
 
-// The particle of a layer at its most visible moment: its colours are the ones the file gets
+// The particle of a layer at its most visible moment: its colors are the ones the file gets
 function brightest(library, move, part, layer) {
   const p = new Player(library, [{ phase: 0, move, part, layers: [layer], color: null, delay: 0, scale: 1, rotate: {}, id: '', at: null }], { distance: 300, userSize: 1, targetSize: 1, impactAt: 999, aspect: 1.78, seed: 7 }), camera = { eye: [0, 40, 0], at: [-150, 35, 0] }; let best = null, most = -1;
   for (let i = 0; i < 150; i++) { p.step(camera); for (const q of p.particles) { const a = q.prim[3] & 255; if (q.source.look && q.source.look.model && a > most) { most = a; best = { ...q, prim: q.prim.slice(), env: q.env.slice() }; } } if (i > 5 && p.idle) break; }
@@ -68,14 +68,14 @@ async function exportLayer(library, move, part, layer, name) {
   const node = (name, parent, extra) => { json.nodes.push({ name, ...extra }); const i = json.nodes.length - 1; if (parent !== null) (json.nodes[parent].children = json.nodes[parent].children || []).push(i); return i; };
   const materials = new Map();
   const materialOf = async (d, lit) => {
-    const b = bake(d), key = b.image ? b.image.data.join() + [b.tile.cms, b.tile.cmt, d.cull, d.blend, d.cutout, lit] : b.colour + [d.cull, d.blend, lit].join();
+    const b = bake(d), key = b.image ? b.image.data.join() + [b.tile.cms, b.tile.cmt, d.cull, d.blend, d.cutout, lit] : b.color + [d.cull, d.blend, lit].join();
     if (!materials.has(key)) {
       const m = { name: `${name} ${json.materials.length + 1}`, doubleSided: !d.cull, alphaMode: d.blend ? 'BLEND' : d.cutout ? 'MASK' : 'OPAQUE', pbrMetallicRoughness: { metallicFactor: 0, roughnessFactor: 1 } }; if (!lit) m.extensions = { KHR_materials_unlit: {} };
       if (b.image) {
         const wrap = (mode, mask) => mode & 2 || !mask ? 33071 : mode & 1 ? 33648 : 10497;
         json.images.push({ name: m.name, mimeType: 'image/png', bufferView: view(await png(b.image)) }); json.samplers.push({ magFilter: 9729, minFilter: 9729, wrapS: wrap(b.tile.cms, b.tile.masks), wrapT: wrap(b.tile.cmt, b.tile.maskt) });
         json.textures.push({ source: json.images.length - 1, sampler: json.samplers.length - 1 }); m.pbrMetallicRoughness.baseColorTexture = { index: json.textures.length - 1 };
-      } else m.pbrMetallicRoughness.baseColorFactor = b.colour;
+      } else m.pbrMetallicRoughness.baseColorFactor = b.color;
       json.materials.push(m); materials.set(key, [json.materials.length - 1, b]);
     }
     return materials.get(key);
@@ -83,10 +83,10 @@ async function exportLayer(library, move, part, layer, name) {
   const meshFrom = async (draws, parent, label, lit) => {
     const primitives = [];
     for (const d of draws) {
-      if (!d.data.length) continue; const [material, b] = await materialOf(d, lit), pos = [], uv = [], colour = [];
-      // vertex colours are linear in glTF; the game's are as shown on the screen
-      for (let i = 0; i < d.data.length; i += 9) { const v = d.data.slice(i, i + 9); if (lit) v[5] = v[6] = v[7] = 255; pos.push(...v.slice(0, 3)); if (b.image) uv.push((v[3] * shiftOf(b.tile.shifts) - b.tile.uls / 4 + 0.5) / b.w, (v[4] * shiftOf(b.tile.shiftt) - b.tile.ult / 4 + 0.5) / b.h); colour.push(...v.slice(5, 8).map(c => (c / 255) ** 2.2), v[8] / 255); }
-      const attributes = { POSITION: accessor(pos, 'VEC3', true, 34962) }; if (b.image) attributes.TEXCOORD_0 = accessor(uv, 'VEC2', false, 34962); if (b.usesShade && colour.some(c => c < 0.99)) attributes.COLOR_0 = accessor(colour, 'VEC4', false, 34962);
+      if (!d.data.length) continue; const [material, b] = await materialOf(d, lit), pos = [], uv = [], color = [];
+      // vertex colors are linear in glTF; the game's are as shown on the screen
+      for (let i = 0; i < d.data.length; i += 9) { const v = d.data.slice(i, i + 9); if (lit) v[5] = v[6] = v[7] = 255; pos.push(...v.slice(0, 3)); if (b.image) uv.push((v[3] * shiftOf(b.tile.shifts) - b.tile.uls / 4 + 0.5) / b.w, (v[4] * shiftOf(b.tile.shiftt) - b.tile.ult / 4 + 0.5) / b.h); color.push(...v.slice(5, 8).map(c => (c / 255) ** 2.2), v[8] / 255); }
+      const attributes = { POSITION: accessor(pos, 'VEC3', true, 34962) }; if (b.image) attributes.TEXCOORD_0 = accessor(uv, 'VEC2', false, 34962); if (b.usesShade && color.some(c => c < 0.99)) attributes.COLOR_0 = accessor(color, 'VEC4', false, 34962);
       primitives.push({ attributes, material });
     }
     if (primitives.length) { json.meshes.push({ name: label, primitives }); json.nodes[parent].mesh = json.meshes.length - 1; }
@@ -97,13 +97,13 @@ async function exportLayer(library, move, part, layer, name) {
     for (let i = 0; i < m.u16(a + 2); i++) { const at = m.u32(a + 4) + 16 * i; applyLayers(painter, m, m.u32(at), particle, null, 0); painter.modeL = 0x0C184A50; painter.batch = null; painter.run(m, m.u32(at + 8)); }
     painter.draws.forEach(d => { d.blend = true; d.cull = 0; }); await meshFrom(painter.draws, root, name, false);
   } else {
-    const m = asset.memory, curve = particle.curve, end = curve ? Math.max(1, Math.min(300, curve.end)) : 0, moving = [], level = 255, colours = [];
+    const m = asset.memory, curve = particle.curve, end = curve ? Math.max(1, Math.min(300, curve.end)) : 0, moving = [], level = 255, colors = [];
     const item = async (n, context, material, parent) => {
       const slot = n.format & 15, one = { memory: m, matrix: identity(), list: n.list, callback: n.callback, restore: n.restore, vertices: context.vertices, material: { ...material, textures: context.textures, palettes: context.palettes }, level, tint: null, particle, curveFrame: Math.round(end * 0.35), clock: Math.round(end * 0.35) };
-      if (!n.list) { if (n.callback) colours[slot] = one; return; } // sets the colours of the meshes after it
+      if (!n.list) { if (n.callback) colors[slot] = one; return; } // sets the colors of the meshes after it
       const pass = new ModelPass(library, painter); painter.begin(identity()); painter.lights = { ambient: [255, 255, 255], sun: [0, 0, 0], direction: [0, 1, 0] };
-      if (colours[slot]) pass.submit(slot, colours[slot]); pass.submit(slot, one); pass.flush();
-      if (n.restore) colours[slot] = null;
+      if (colors[slot]) pass.submit(slot, colors[slot]); pass.submit(slot, one); pass.flush();
+      if (n.restore) colors[slot] = null;
       const holder = json.nodes[parent].mesh === undefined ? parent : node(json.nodes[parent].name + ' piece', parent, {}); await meshFrom(painter.draws, holder, json.nodes[holder].name, !!(painter.geometry & 0x20000));
     };
     // `chain`: the animated parts above whose size the game hands to places and meshes but not to turns

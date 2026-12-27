@@ -29,7 +29,7 @@ def picture(obj):
     return next(n.image for n in obj.data.materials[0].node_tree.nodes if n.type == "TEX_IMAGE")
 
 
-def centred(mesh):
+def centered(mesh):
     """A copy with its middle at 0 and a radius of 1."""
     mesh = mesh.copy()
     points = [v.co for v in mesh.vertices]
@@ -89,8 +89,8 @@ def lathe(name, rings, sides, material):
 trail = glowing("trail", picture(light), [(0, 0), (0.12, .35), (0.4, .8), (1, 0)])
 burst = glowing("burst", picture(light), [(0, .95), (0.45, .8), (1, 0)])
 wave = glowing("wave", None, [(0, 0), (0.6, .95), (1, 0)], (1, .72, .35))
-big, pieces = centred(rocks[-1].data), [centred(o.data) for o in rocks[:-1]]
-# around a rock of radius 1 that falls towards -Z
+big, pieces = centered(rocks[-1].data), [centered(o.data) for o in rocks[:-1]]
+# around a rock of radius 1 that falls toward -Z
 flame = lathe("flame", [(-0.7, 1.0), (0.1, 1.3), (1.4, 1.25), (3.5, 0.8), (7.5, 0.1)], 10, trail)
 core = lathe("core", [(0.35, 1.0), (1.0, 0.95), (2.0, 0.65), (4.8, 0.08)], 8, trail)
 ring = lathe("ring", [(0, 0.62), (0.1, 0.85), (0, 1)], 20, wave)

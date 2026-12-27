@@ -46,7 +46,7 @@ float Number(const json& value, const char* what, float low, float high) {
     return v;
 }
 
-Rgb Colour(const json& value, const char* what) {
+Rgb Color(const json& value, const char* what) {
     if (!value.is_array() || value.size() != 3) throw std::runtime_error(std::string(what) + " is not three numbers");
     Rgb out;
     for (int k = 0; k < 3; k++) out[k] = (unsigned char)Number(value[k], what, 0, 255);
@@ -86,14 +86,14 @@ void Read(const fs::path& folder, const json& file, Arena& arena, Settings& sett
         arena.water.height = Number(water.value("height", json(0)), "the water's height", -1000, 1000);
         arena.water.reflection = Number(water.value("reflection", json(0.5)), "the water's reflection", 0, 1);
         arena.water.ripples = Number(water.value("ripples", json(0.2)), "the water's ripples", 0, 1);
-        if (water.contains("color")) arena.water.colour = Colour(water["color"], "the water's color");
+        if (water.contains("color")) arena.water.color = Color(water["color"], "the water's color");
     }
     if (const json lights = file.value("lights", json()); lights.is_object()) {
         const char* const names[3] = { "key", "fill", "ambient" };
         for (int i = 0; i < 3; i++)
-            if (lights.contains(names[i])) settings.lights[i] = Colour(lights[names[i]], names[i]);
+            if (lights.contains(names[i])) settings.lights[i] = Color(lights[names[i]], names[i]);
     }
-    if (file.contains("backdrop")) settings.backdrop = Colour(file["backdrop"], "the backdrop");
+    if (file.contains("backdrop")) settings.backdrop = Color(file["backdrop"], "the backdrop");
     if (const json positions = file.value("positions", json()); positions.is_object() && positions.contains("singles")) {
         settings.stand[0] = Position(positions["singles"].at("near").at(0), "a position");
         settings.stand[1] = Position(positions["singles"].at("far").at(0), "a position");

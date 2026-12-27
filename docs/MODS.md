@@ -96,7 +96,7 @@ A move's line is said in place of the comments on ordinary damage; critical hits
 ## The model
 
 A binary glTF (.glb), Y up, looking along +Z, standing on Y = 0. Read are: triangle meshes, one skin (four weights a
-vertex), clips that move and turn bones, one base colour texture for each material. Normal and roughness maps are ignored.
+vertex), clips that move and turn bones, one base color texture for each material. Normal and roughness maps are ignored.
 Textures have sides that are powers of two; larger ones are halved to 1024. Clips
 blend into each other over 6 frames.
 
@@ -117,8 +117,8 @@ played yet.
 
 ## The test animals
 
-`mods/realistic-*` were modelled by the scripts in `tools/animal_models`, with nothing taken from other models, photos or
-the game. They are under the repository's licence.
+`mods/realistic-*` were modeled by the scripts in `tools/animal_models`, with nothing taken from other models, photos or
+the game. They are under the repository's license.
 
 | Animal | Triangles | What it tests |
 |---|---|---|

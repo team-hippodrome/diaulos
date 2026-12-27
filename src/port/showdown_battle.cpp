@@ -566,7 +566,7 @@ json TeamOf(int side) {
         if (row != lead) s.rows[side].push_back(row);
     for (int rowIndex : s.rows[side]) {
         const uint8_t* row = RowOf(side, rowIndex);
-        // Stat Exp and DVs: hp atk def spe spc, and the DVs of attack, defence, speed and special (4 bits each)
+        // Stat Exp and DVs: hp atk def spe spc, and the DVs of attack, defense, speed and special (4 bits each)
         const int dvs = U16(row, 0x16);
         const int atk = dvs >> 12, def = dvs >> 8 & 15, spe = dvs >> 4 & 15, spc = dvs & 15;
         const int hp = (atk & 1) << 3 | (def & 1) << 2 | (spe & 1) << 1 | (spc & 1);

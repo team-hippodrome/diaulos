@@ -83,7 +83,7 @@ std::vector<std::array<float, 3>> Place(const Model& model, const Mesh& mesh) {
     return out;
 }
 
-// Arena meshes are drawn in their own colours: a mod bakes its light into the texture or the vertex colours
+// Arena meshes are drawn in their own colors: a mod bakes its light into the texture or the vertex colors
 const Vtx* AddMesh(Built& built, std::vector<Gfx>& out, const Mesh& mesh, bool sky) {
     const Model& model = *built.arena->model;
     const auto next = [&] { return &out.emplace_back(); };
@@ -108,7 +108,7 @@ const Vtx* AddMesh(Built& built, std::vector<Gfx>& out, const Mesh& mesh, bool s
             to.v.flag = 0;
             to.v.tc[0] = (short)std::clamp((v.uv[0] - shift[0]) * perS, -32767.0f, 32767.0f);
             to.v.tc[1] = (short)std::clamp((v.uv[1] - shift[1]) * perT, -32767.0f, 32767.0f);
-            for (int k = 0; k < 4; k++) to.v.cn[k] = (unsigned char)std::lround(std::clamp(v.colour[k], 0.0f, 1.0f) * 255);
+            for (int k = 0; k < 4; k++) to.v.cn[k] = (unsigned char)std::lround(std::clamp(v.color[k], 0.0f, 1.0f) * 255);
         }
     }
     gDPPipeSync(next());
@@ -378,10 +378,10 @@ extern "C" void* Port_ArenaWaterList(const float eye[3], unsigned int frame) {
     Begin(out);
     gSPClearGeometryMode(next(), G_CULL_BOTH);
     gSPSetGeometryMode(next(), G_ZBUFFER);
-    // the water's own colour, over the mirror image. The last draw writes depth, so what is below the surface stays
+    // the water's own color, over the mirror image. The last draw writes depth, so what is below the surface stays
     // below; not an earlier one, since a see-through draw needs to be nearer than the depth that is there
     gSPTexture(next(), 0, 0, 0, G_TX_RENDERTILE, G_OFF);
-    gDPSetPrimColor(next(), 0, 0, water.colour[0], water.colour[1], water.colour[2], 255);
+    gDPSetPrimColor(next(), 0, 0, water.color[0], water.color[1], water.color[2], 255);
     gDPSetCombineLERP(next(), 0, 0, 0, PRIMITIVE, 0, 0, 0, SHADE, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
     gDPSetRenderMode(next(), G_RM_PASS, water.ripples > 0 ? kSmoothBlend : kSmoothBlend | Z_UPD);
     draw(surface->tint);
@@ -402,7 +402,7 @@ extern "C" void* Port_ArenaWaterList(const float eye[3], unsigned int frame) {
             if (pass == 0) {
                 gDPSetPrimColor(next(), 0, 0, 255, 255, 255, 255);
             } else {
-                gDPSetPrimColor(next(), 0, 0, water.colour[0] / 2, water.colour[1] / 2, water.colour[2] / 2, 255);
+                gDPSetPrimColor(next(), 0, 0, water.color[0] / 2, water.color[1] / 2, water.color[2] / 2, 255);
             }
             draw(surface->ripple);
         }

@@ -60,7 +60,7 @@ struct Mat {
 };
 
 // The vertices of a mesh the game's side poses itself every frame (a mod's model, mod_model.cpp): 16-bit positions, and
-// normals in the colour's place
+// normals in the color's place
 struct RawVertex {
     int16_t pos[3], flag, tc[2];
     int8_t normal[4];

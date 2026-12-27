@@ -38,7 +38,7 @@ struct Image {
 const char* TextureOf(const Image& image); // mod_texture.cpp
 
 struct Vertex {
-    float pos[3], normal[3], uv[2], colour[4], weight[4];
+    float pos[3], normal[3], uv[2], color[4], weight[4];
     uint16_t joint[4];
 };
 
@@ -46,7 +46,7 @@ struct Mesh {
     std::string name; // its node's; a mesh of several materials gives one of these for each
     int node = 0;
     bool skinned = false;
-    // its material: the vertices' colours have the base colour in them already
+    // its material: the vertices' colors have the base color in them already
     int image = -1;
     bool unlit = false, seeThrough = false, doubleSided = false; // KHR_materials_unlit; alphaMode BLEND or MASK
     std::vector<Vertex> vertices;
