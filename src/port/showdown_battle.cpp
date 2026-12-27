@@ -41,6 +41,7 @@
 #include <vector>
 
 #include "replay_steer.h"
+#include "simulator_setup.h"
 #include "showdown_player.h"
 #include "showdown_replay.h"
 #include "mod_cups.h"
@@ -131,8 +132,8 @@ class Simulator {
     bool Start(std::string& error) {
         const fs::path dir = FindFolder();
         if (dir.empty()) {
-            error = "the simulator is not there or not built: run npm ci and node build in the pokemon-showdown-stateful "
-                    "submodule (docs/SHOWDOWN_BATTLES.md), or name its folder in PORT_SHOWDOWN_DIR";
+            error = "the simulator is not there or not built. The game offers to download it in Custom Cups and Battle Debug; "
+                    "docs/SHOWDOWN_BATTLES.md has the other ways";
             return false;
         }
         const std::string node = NodeProgram(), script = Utf8(dir / "pokemon-showdown");
@@ -208,7 +209,27 @@ class Simulator {
 
     static std::string NodeProgram() {
         const char* node = getenv("PORT_SHOWDOWN_NODE");
-        return node != nullptr && *node ? node : "node";
+        if (node != nullptr && *node) return node;
+        const std::string downloaded = SimulatorSetup::Node();
+        return downloaded.empty() ? "node" : downloaded;
+    }
+
+    // Its major version; 0: there is no Node
+    static int NodeVersion() {
+        const std::string node = NodeProgram();
+        const char* const args[] = { node.c_str(), "--version", nullptr };
+        SDL_PropertiesID props = SDL_CreateProperties();
+        SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void*)args);
+        SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+        SDL_SetBooleanProperty(props, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true); // (no console window on Windows)
+        SDL_Process* process = SDL_CreateProcessWithProperties(props);
+        SDL_DestroyProperties(props);
+        if (process == nullptr) return 0;
+        char* said = (char*)SDL_ReadProcess(process, nullptr, nullptr); // "v24.24.0"
+        const int version = said != nullptr && said[0] == 'v' ? atoi(said + 1) : 0;
+        SDL_free(said);
+        SDL_DestroyProcess(process);
+        return version;
     }
 
     static fs::path FindFolder() {
@@ -225,6 +246,7 @@ class Simulator {
                 places.push_back(fs::u8path(base) / ".." / "pokemon-showdown-stateful");
             }
         }
+        if (const fs::path downloaded = SimulatorSetup::Simulator(); !downloaded.empty()) places.push_back(downloaded);
         std::error_code error;
         for (const auto& p : places) {
             if (fs::exists(p / "pokemon-showdown", error) && fs::exists(p / "dist" / "sim", error)) return p;
@@ -1759,15 +1781,14 @@ std::string Missing() {
 #ifdef __ANDROID__
     return "Custom cups need Pokemon Showdown's simulator, which does not run on Android yet";
 #else
-    static const std::string missing = []() -> std::string {
+    static std::string missing;
+    static bool checked = false;
+    if (checked && (missing.empty() || SimulatorSetup::Simulator().empty())) return missing; // (or it was downloaded since)
+    checked = true;
+    missing = [] {
         if (Simulator::FindFolder().empty()) return "Pokemon Showdown's simulator is not there or not built (docs/SHOWDOWN_BATTLES.md)";
-        const std::string node = Simulator::NodeProgram();
-        const char* const args[] = { node.c_str(), "--version", nullptr };
-        SDL_Process* process = SDL_CreateProcess(args, true);
-        if (process == nullptr) return "Node could not be started: install Node 22 or newer";
-        SDL_WaitProcess(process, true, nullptr);
-        SDL_DestroyProcess(process);
-        return "";
+        const int version = Simulator::NodeVersion();
+        return version == 0 ? "Node could not be started: install Node 22 or newer" : version < 22 ? "Node is too old: install Node 22 or newer" : "";
     }();
     return missing;
 #endif

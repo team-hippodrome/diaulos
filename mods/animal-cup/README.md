@@ -18,8 +18,9 @@ You pick six of ten rental Pokémon, six of which are real animals, and meet two
 ## Playing it
 
 1. Copy `animal-cup`, `reflective-water` and the six `realistic-*` folders into the `mods` folder of Diaulos's data folder.
-2. Set up Showdown's simulator, which decides the battles: [docs/SHOWDOWN_BATTLES.md](../../docs/SHOWDOWN_BATTLES.md).
-3. On the main menu, press C-Left for Custom Cups.
+2. On the main menu, press C-Left for Custom Cups.
+3. Say yes when the game offers to download Showdown's simulator, which decides the battles
+   ([docs/SHOWDOWN_BATTLES.md](../../docs/SHOWDOWN_BATTLES.md)).
 
 ## Making your own
 

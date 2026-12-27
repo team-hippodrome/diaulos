@@ -22,6 +22,7 @@
 #include "language_rom.h"
 #include "mod_cups.h"
 #include "showdown_battle.h"
+#include "simulator_setup.h"
 
 #define VISIBLE_ROWS 8
 #define RENTALS_ONLY 6      // team entry's answer to "Choose from which entry?"
@@ -75,6 +76,7 @@ extern void Audio_ResetModeSelector(void);
 
 static s32 sRequested;
 static s32 sCursor, sTop, sSuspended;
+static s32 sOffered; // the simulator's download, once by itself
 
 void Port_ModCups_Request(void) {
     sRequested = 1;
@@ -160,6 +162,15 @@ static void Draw(void) {
 enum { FADING_IN, PICKING, FADING_OUT, DONE };
 enum { PICKED_BACK, PICKED_CUP, PICKED_RESUME };
 
+static s32 OfferSimulator(void) {
+    s32 ready = Port_SimulatorSetup_Ask();
+    sOffered = 1;
+    if (ready) {
+        sSuspended = Port_ModCups_Suspended(); // (the cups are read again)
+    }
+    return ready;
+}
+
 static s32 Update(s32 state, s32* picked) {
     ControllerState* pad = D_80087200;
     const s32 count = Port_ModCups_Count(), previous = sCursor;
@@ -169,6 +180,9 @@ static s32 Update(s32 state, s32* picked) {
     case FADING_IN:
         if (StageContext_GetFadeMode() == 0) {
             state = PICKING;
+            if (!sOffered && count > 0 && Port_SimulatorSetup_Needed()) {
+                OfferSimulator();
+            }
         }
         break;
     case PICKING:
@@ -193,7 +207,10 @@ static s32 Update(s32 state, s32* picked) {
             func_800226C0(2);
         } else if ((pad->buttonsPressed & A_BUTTON) && count > 0) {
             Port_ModCups_Info(sCursor, &info);
-            if (info.problem[0] == '\0') {
+            if (info.problem[0] != '\0' && Port_SimulatorSetup_Needed()) {
+                func_800226C0(2);
+                OfferSimulator();
+            } else if (info.problem[0] == '\0') {
                 *picked = PICKED_CUP;
                 state = FADING_OUT;
                 func_800226C0(2);

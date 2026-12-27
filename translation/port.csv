@@ -7188,3 +7188,79 @@ PORT_CUPS_CLEARED,CLEARED,GANADA,クリア,VENCIDA,GEWONNEN,클리어,GAGNÉE,VI
 PORT_CUPS_NONE,There are no cups in the mods folder.,No hay copas en la carpeta mods.,modsフォルダに カップが ありません,Não há copas na pasta mods.,Im Ordner mods sind keine Cups.,mods 폴더에 컵이 없습니다.,Il n'y a pas de coupe dans le dossier mods.,Non ci sono coppe nella cartella mods.,mods is the name of a folder
 PORT_CUPS_KEYS,A: Play    B: Back,A: Jugar    B: Volver,A: あそぶ    B: もどる,A: Jogar    B: Voltar,A: Spielen    B: Zurück,A: 시작    B: 돌아가기,A : Jouer    B : Retour,A: Gioca    B: Indietro,
 PORT_CUPS_KEYS_RESUME,A: Play    B: Back    START: Resume the last battle,A: Jugar    B: Volver    START: Seguir el último combate,A: あそぶ    B: もどる    START: さいごの たいせんの つづき,A: Jogar    B: Voltar    START: Retomar a última batalha,A: Spielen    B: Zurück    START: Letzten Kampf fortsetzen,A: 시작    B: 돌아가기    START: 마지막 배틀 이어하기,A : Jouer    B : Retour    START : Reprendre le combat,A: Gioca    B: Indietro    START: Riprendi la lotta,After a battle that had to stop
+PORT_SIMULATOR_TITLE,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,The offer to download the battle simulator (docs/SHOWDOWN_BATTLES.md). Lines of 48 letters at most
+PORT_SIMULATOR_ASK,"These battles are decided by Pokémon Showdown,
+a battle simulator that is not set up here yet.
+
+Do you want to download it?
+
+It comes from github.com/bike-noonwood, and the
+program that runs it, Node.js, from nodejs.org.
+Download: about %d MB    On disk: about %d MB","Estos combates los decide Pokémon Showdown, un
+simulador de combates que aún no está instalado.
+
+¿Quieres descargarlo?
+
+Viene de github.com/bike-noonwood, y Node.js, el
+programa que lo ejecuta, de nodejs.org.
+Descarga: unos %d MB    En disco: unos %d MB","この たいせんは Pokémon Showdownという
+シミュレーターが しんこうしますが
+まだ ここには ありません
+
+ダウンロードしますか?
+github.com/bike-noonwoodと nodejs.org
+(うごかすための Node.js)から とどきます
+ダウンロード: やく%d MB    ディスク: やく%d MB","Estas batalhas são decididas pelo Pokémon
+Showdown, um simulador que ainda não está aqui.
+
+Quer baixá-lo?
+
+Ele vem de github.com/bike-noonwood, e o
+Node.js, que o executa, de nodejs.org.
+Download: cerca de %d MB    Em disco: %d MB","Diese Kämpfe entscheidet Pokémon Showdown, ein
+Kampfsimulator, der hier noch fehlt.
+
+Möchtest du ihn herunterladen?
+
+Er kommt von github.com/bike-noonwood, und
+Node.js, das ihn ausführt, von nodejs.org.
+Download: etwa %d MB    Auf Disk: etwa %d MB","이 배틀은 Pokémon Showdown이라는
+배틀 시뮬레이터가 진행하는데
+아직 설치되어 있지 않습니다.
+
+다운로드할까요?
+github.com/bike-noonwood와 nodejs.org
+(실행에 필요한 Node.js)에서 받습니다.
+다운로드: 약 %d MB    디스크: 약 %d MB","Ces combats sont décidés par Pokémon Showdown,
+un simulateur qui n'est pas encore installé ici.
+
+Voulez-vous le télécharger ?
+
+Il vient de github.com/bike-noonwood, et Node.js,
+qui le fait tourner, de nodejs.org.
+À télécharger : %d Mo    Sur disque : %d Mo","Queste lotte sono decise da Pokémon Showdown, un
+simulatore di lotte che qui non c'è ancora.
+
+Vuoi scaricarlo?
+
+Viene da github.com/bike-noonwood, e Node.js, il
+programma che lo esegue, da nodejs.org.
+Download: circa %d MB    Su disco: circa %d MB","The numbers are filled in, in this order. Eight lines at most"
+PORT_SIMULATOR_NODE,Downloading Node.js,Descargando Node.js,Node.jsを ダウンロード,Baixando o Node.js,Node.js herunterladen,Node.js 다운로드,Téléchargement de Node.js,Scaricamento di Node.js,"The four steps, one under the other"
+PORT_SIMULATOR_SOURCE,Downloading the simulator,Descargando el simulador,シミュレーターを ダウンロード,Baixando o simulador,Simulator herunterladen,시뮬레이터 다운로드,Téléchargement du simulateur,Scaricamento del simulatore,
+PORT_SIMULATOR_PACKAGES,Downloading the parts it needs,Descargando lo que necesita,ひつような ぶひんを ダウンロード,Baixando o que ele precisa,Benötigte Teile herunterladen,필요한 부품 다운로드,Téléchargement de ses modules,Scaricamento dei suoi moduli,
+PORT_SIMULATOR_BUILD,Building the simulator,Preparando el simulador,シミュレーターを くみたて,Montando o simulador,Simulator fertigstellen,시뮬레이터 빌드,Assemblage du simulateur,Preparazione del simulatore,
+PORT_SIMULATOR_DONE,The simulator is ready.,El simulador está listo.,シミュレーターの じゅんびが できました,O simulador está pronto.,Der Simulator ist bereit.,시뮬레이터가 준비되었습니다.,Le simulateur est prêt.,Il simulatore è pronto.,
+PORT_SIMULATOR_FAILED,"The simulator could not be set up.
+Details are in showdown-setup.log.","No se pudo instalar el simulador.
+Hay más detalles en showdown-setup.log.","シミュレーターを じゅんびできませんでした
+くわしくは showdown-setup.log","Não foi possível instalar o simulador.
+Os detalhes estão em showdown-setup.log.","Der Simulator konnte nicht eingerichtet werden.
+Einzelheiten stehen in showdown-setup.log.","시뮬레이터를 설치하지 못했습니다.
+자세한 내용은 showdown-setup.log에 있습니다.","Le simulateur n'a pas pu être installé.
+Les détails sont dans showdown-setup.log.","Non è stato possibile installare il simulatore.
+I dettagli sono in showdown-setup.log.",What went wrong follows in English
+PORT_SIMULATOR_KEYS_ASK,A: Download    B: Not now,A: Descargar    B: Ahora no,A: ダウンロード    B: あとで,A: Baixar    B: Agora não,A: Herunterladen    B: Nicht jetzt,A: 다운로드    B: 나중에,A : Télécharger    B : Plus tard,A: Scarica    B: Non ora,
+PORT_SIMULATOR_KEYS_RUNNING,B: Cancel,B: Cancelar,B: やめる,B: Cancelar,B: Abbrechen,B: 취소,B : Annuler,B: Annulla,
+PORT_SIMULATOR_KEYS_DONE,A: OK,A: Aceptar,A: OK,A: OK,A: OK,A: 확인,A : OK,A: OK,
+PORT_SIMULATOR_KEYS_FAILED,A: Try again    B: Back,A: Reintentar    B: Volver,A: もういちど    B: もどる,A: Tentar de novo    B: Voltar,A: Erneut versuchen    B: Zurück,A: 다시 시도    B: 돌아가기,A : Réessayer    B : Retour,A: Riprova    B: Indietro,

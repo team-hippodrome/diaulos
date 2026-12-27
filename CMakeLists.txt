@@ -75,6 +75,7 @@ set(PORT_MAIN_SOURCES
   src/port/showdown_replay_game.cpp
   # battles Showdown's simulator decides (docs/SHOWDOWN_BATTLES.md)
   src/port/showdown_battle.cpp
+  src/port/simulator_setup.cpp
   src/port/showdown_rules.cpp
   src/port/showdown_player.cpp
   # Pokémon and moves from outside the game (docs/MODS.md)
@@ -241,6 +242,7 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_menu_extras.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_battle.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_cup_game.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/simulator_setup_game.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/mod_rentals.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_move.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
@@ -344,6 +346,16 @@ else()
 endif()
 set(PORT_BUILD_DESCRIPTION "${PORT_VERSION} (${CMAKE_SYSTEM_NAME}/${CMAKE_SYSTEM_PROCESSOR}, ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION})")
 target_compile_definitions(diaulos PRIVATE PORT_BUILD_VERSION="${PORT_BUILD_DESCRIPTION}")
+# The simulator the game offers to download (src/port/simulator_setup.cpp) is the submodule's commit, checked out or not
+execute_process(COMMAND git ls-files --stage -- pokemon-showdown-stateful WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+  OUTPUT_VARIABLE PORT_SIMULATOR_COMMIT ERROR_QUIET)
+if(PORT_SIMULATOR_COMMIT MATCHES "^160000 ([0-9a-f]+) ")
+  set(PORT_SIMULATOR_COMMIT "${CMAKE_MATCH_1}")
+else() # not a git checkout: the newest
+  message(WARNING "No commit known for pokemon-showdown-stateful: the game will offer to download its master branch")
+  set(PORT_SIMULATOR_COMMIT "master")
+endif()
+set_source_files_properties(src/port/simulator_setup.cpp PROPERTIES COMPILE_DEFINITIONS "PORT_SIMULATOR_COMMIT=\"${PORT_SIMULATOR_COMMIT}\"")
 target_compile_definitions(port_os PRIVATE LANGUAGE_C _LANGUAGE_C F3DEX_GBI_2 NDEBUG _FINALROM N_MICRO VERSION_US=1 BUILD_VERSION=VERSION_I_P)
 target_compile_options(port_os PRIVATE ${PORT_DEBUG_INFO} ${PORT_FORCE_INCLUDE}${CMAKE_CURRENT_SOURCE_DIR}/src/port/sdk/port_compat.h
   ${PORT_ALL_WARNINGS} -Wno-error)
