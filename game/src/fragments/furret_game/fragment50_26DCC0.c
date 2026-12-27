@@ -8,14 +8,14 @@
 #include "3A00.h"
 
 
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 #include "fragment64_shared.h"
-extern void func_8003F1DC(void *);
-extern void func_8003F114(u8 *, s16, s16, void *);
+extern void ModelRenderer_ClearDisplayObject(void *);
+extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 extern s32 ModelAnim_SetAnimation(void *, s32);
 // PORT: func_87F025B8 is declared in port_types.h
 // PORT: func_87F02684 is declared in port_types.h
-// PORT: func_8004DDF4 is declared in 4CC20.h
+// PORT: ModelLibrary_Load is declared in 4CC20.h
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
@@ -27,9 +27,9 @@ void SceneModels_SelectAlternateAnimation(void) {
     case 1: break;
     case 2:
         if (((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_00 == 0) {
-            func_8003F1DC((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
-            func_8003F114(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((MinigameModelSlot *)D_87F119DC)->dataIndex][1]);
-            if (func_8003570C() % 5 == 0) {
+            ModelRenderer_ClearDisplayObject((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
+            Model_InitDisplayObject(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((MinigameModelSlot *)D_87F119DC)->dataIndex][1]);
+            if (Math_NextLcg() % 5 == 0) {
                 ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 4);
                 ModelAnim_SetFrame(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 7);
             } else {
@@ -55,10 +55,10 @@ void SceneModels_CreatePairs(void) {
     for (index = 0; index < 4; index++) {
         item = func_87F025B8(&FURRET_HOST->pool3, SceneModels_SelectAlternateAnimation);
         if (item != 0) {
-            func_8003F1DC((u8 *)&item->model);
-            func_8003F114((u8 *)&item->model, 0, -1, FURRET_HOST->playerResources[index][0]);
+            ModelRenderer_ClearDisplayObject((u8 *)&item->model);
+            Model_InitDisplayObject((u8 *)&item->model, 0, -1, FURRET_HOST->playerResources[index][0]);
             ModelAnim_SetAnimation((u8 *)&item->model, 0);
-            ModelAnim_SetFrame((u8 *)&item->model, func_8003570C() % (item->model.unk_040.unk_04->unk_0A + 1));
+            ModelAnim_SetFrame((u8 *)&item->model, Math_NextLcg() % (item->model.unk_040.unk_04->unk_0A + 1));
             func_87F06430((f32 *)&item->model.unk_024, index); // PORT: was (item + 72), the N64 byte offset of the model position
             item->model.unk_030.z = 0.08f;
             item->model.unk_030.y = 0.08f;
@@ -68,8 +68,8 @@ void SceneModels_CreatePairs(void) {
         }
         item = func_87F025B8(&FURRET_HOST->pool3, 0);
         if (item != 0) {
-            func_8003F1DC((u8 *)&item->model);
-            func_8003F114((u8 *)&item->model, 0, -1, FURRET_HOST->messagePanel);
+            ModelRenderer_ClearDisplayObject((u8 *)&item->model);
+            Model_InitDisplayObject((u8 *)&item->model, 0, -1, FURRET_HOST->messagePanel);
             func_87F06430((f32 *)&item->model.unk_024, index); // PORT: was (item + 72), the N64 byte offset of the model position
             item->model.unk_030.z = 0.125f;
             item->model.unk_030.y = 0.125f;
@@ -82,9 +82,9 @@ void SceneModels_CreatePairs(void) {
 
 void func_862075BC(void) {
     void *handle;
-    func_8004DDF4(0xB7);
+    ModelLibrary_Load(0xB7);
     handle = MainPool_AllocState(main_pool_get_available(), 0);
-    FURRET_HOST->messagePanel = func_8004DF38(handle, 0xB7, 0);
+    FURRET_HOST->messagePanel = ModelLibrary_BuildModel(handle, 0xB7, 0);
     MainPool_FinalizeAllocation(handle);
     func_87F0252C(D_87F15B70, &FURRET_HOST->pool3, FURRET_HOST->pool3Slots, 8);
 }

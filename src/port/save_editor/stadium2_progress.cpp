@@ -14,8 +14,8 @@ namespace Port {
 namespace Stadium2Save {
 namespace {
 
-constexpr size_t kRecord = 3 * 0x4000 + 0x1A0; // bank 3 (func_80050D20(0x14)), record at +0x1A0 (func_80051138)
-constexpr size_t kBackup = 0x10000;            // func_80054E48 writes the backup copy 0x200 pages later
+constexpr size_t kRecord = 3 * 0x4000 + 0x1A0; // bank 3 (Save_GetRecordBank(0x14)), record at +0x1A0 (Save_GetProgressRecord)
+constexpr size_t kBackup = 0x10000;            // Save_FlushBank writes the backup copy 0x200 pages later
 constexpr size_t kSize = 0x60;
 constexpr size_t kRoundBase[2] = { 0x1C, 0x34 };
 
@@ -35,18 +35,18 @@ bool Valid(const uint8_t* rec) {
     return Get16(rec + kSize - 6) == 0x5033 && Get16(rec + kSize - 4) == 0x7630 && Get16(rec + kSize - 2) == Checksum(rec);
 }
 
-// the game's reset of the record (func_80052928 case 20): the six stages a new save has
+// the game's reset of the record (Save_ResetTypedRecord case 20): the six stages a new save has
 void Reset(uint8_t* rec) {
     std::memset(rec, 0, kSize);
     rec[5] |= 1;
     uint32_t flags = 0;
-    for (int bit : { 0x1C, 0x19, 0x18, 0x17, 0x1A, 0x1B }) flags |= 1u << bit; // func_80054AF4
+    for (int bit : { 0x1C, 0x19, 0x18, 0x17, 0x1A, 0x1B }) flags |= 1u << bit; // Save_UnlockStage
     Put32(rec + 0x0C, flags);
     rec[0] |= 1;
 }
 
 void Seal(uint8_t* rec) {
-    Put16(rec + kSize - 6, 0x5033); // func_80051610: "P3" "v0"
+    Put16(rec + kSize - 6, 0x5033); // Save_WriteFooter: "P3" "v0"
     Put16(rec + kSize - 4, 0x7630);
     Put16(rec + kSize - 2, Checksum(rec));
 }

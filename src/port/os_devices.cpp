@@ -35,6 +35,9 @@
 #include <unistd.h>
 #include "DiaulosPort.h"
 #include "pad_assign.h"
+#include "enhancements/enhancements.h" // Port_Enh_ComboMode
+
+#include <hippodrome/combo_button.h>
 
 extern "C" void port_PostEvent(OSEvent event);
 extern "C" void port_PostMesgFromIrq(OSMesgQueue* mq, OSMesg msg);
@@ -520,7 +523,7 @@ extern "C" void Port_ProcessControllerInitRequests(void) {
         // that while it shows, but a game started with a ROM argument (a front end such as RecompLauncher) never
         // shows it, so assign them here too, after osContInit has opened the gamepads.
         Port::RefreshPads();
-        // libultraship sets only the port bits. Stadium 2 also checks each port's status type (func_8000644C keeps a
+        // libultraship sets only the port bits. Stadium 2 also checks each port's status type (Cont_SetupControllers keeps a
         // port only when it reports a standard controller), so report one on every connected port, and no response
         // on the others as the PIF does (the Free Battle player choices are offered by each port's err_no).
         // PORT_PADS=<n> (tools/screen_diff routes that press on controllers 2-4): controllers 1 to n are plugged in,
@@ -880,7 +883,7 @@ extern "C" int Port_ControllerBits(void) {
 static void Port_PlannerSyncEvent(const char* name); // (the battle planner, below)
 static bool Port_PlannerActive();
 static void Port_PlannerRetrace(uint64_t routeTick);
-static void Port_BotApply(uint64_t tick, OSContPad* pads); // (the player bot, below)
+static void Port_BotApply(uint64_t tick, OSContPad* pads, uint8_t* face); // (the player bot, below)
 
 // ---- Controller input: live, recorded, replayed -----------------------------------------------------
 // The window thread publishes the live pad state (PublishPads). In lockstep mode the clock latches one state per
@@ -891,18 +894,25 @@ namespace {
 std::mutex gPadLock;
 OSContPad gPadSnapshot[MAXCONTROLLERS];
 OSContPad gPadLatched[MAXCONTROLLERS];
+// The face buttons by position (hippodrome-utils HU_FACE_*), for the combo button: the N64's pads have no bits for
+// north and west, so they travel beside the pads (recorded as four more numbers on a line, when any is held).
+uint8_t gFaceSnapshot[MAXCONTROLLERS];
+uint8_t gFaceLatched[MAXCONTROLLERS];
 
 struct PadFrame {
     uint64_t tick;
     OSContPad pads[MAXCONTROLLERS];
+    uint8_t face[MAXCONTROLLERS]; // (0 on lines without them)
 };
 std::vector<PadFrame> gReplay;
 std::mutex gReplayLock; // (the battle planner adds presses from the game thread)
 size_t gReplayIdx = 0;
 uint64_t gReplayEnd = 0;
 OSContPad gReplayCur[MAXCONTROLLERS];
+uint8_t gReplayFaceCur[MAXCONTROLLERS];
 FILE* gRecord = nullptr;
 OSContPad gRecordLast[MAXCONTROLLERS];
+uint8_t gRecordFaceLast[MAXCONTROLLERS];
 bool gRecordAny = false;
 
 void InputInit() {
@@ -924,9 +934,11 @@ void InputInit() {
                 }
                 PadFrame pf = {};
                 unsigned long long t;
-                int b[4], x[4], y[4];
-                if (sscanf(line, "%llu %d %d %d %d %d %d %d %d %d %d %d %d", &t, &b[0], &x[0], &y[0], &b[1], &x[1],
-                           &y[1], &b[2], &x[2], &y[2], &b[3], &x[3], &y[3]) != 13) {
+                int b[4], x[4], y[4], f[4] = { 0, 0, 0, 0 };
+                const int n = sscanf(line, "%llu %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d %d", &t, &b[0], &x[0],
+                                     &y[0], &b[1], &x[1], &y[1], &b[2], &x[2], &y[2], &b[3], &x[3], &y[3], &f[0],
+                                     &f[1], &f[2], &f[3]);
+                if (n != 13 && n != 17) {
                     continue;
                 }
                 pf.tick = t;
@@ -934,6 +946,7 @@ void InputInit() {
                     pf.pads[i].button = (u16)b[i];
                     pf.pads[i].stick_x = (s8)x[i];
                     pf.pads[i].stick_y = (s8)y[i];
+                    pf.face[i] = (uint8_t)f[i];
                 }
                 gReplay.push_back(pf);
             }
@@ -1033,9 +1046,11 @@ extern "C" void Port_InputFinish() {
 namespace {
 void LatchPads(uint64_t tick) {
     OSContPad p[MAXCONTROLLERS];
+    uint8_t face[MAXCONTROLLERS];
     {
         std::lock_guard<std::mutex> g(gPadLock);
         memcpy(p, gPadSnapshot, sizeof p);
+        memcpy(face, gFaceSnapshot, sizeof face);
     }
     // Debug aid: PORT_AUTOSTART=<period in ms> taps Start (A as well with PORT_AUTOA) every period after 8 s.
     static const char* autoStart = getenv("PORT_AUTOSTART");
@@ -1049,36 +1064,46 @@ void LatchPads(uint64_t tick) {
         std::lock_guard<std::mutex> rg(gReplayLock);
         while (gReplayIdx < gReplay.size() && gReplay[gReplayIdx].tick <= tick) {
             memcpy(gReplayCur, gReplay[gReplayIdx].pads, sizeof gReplayCur);
+            memcpy(gReplayFaceCur, gReplay[gReplayIdx].face, sizeof gReplayFaceCur);
             gReplayIdx++;
         }
         memcpy(p, gReplayCur, sizeof p);
+        memcpy(face, gReplayFaceCur, sizeof face);
         if (tick == gReplayEnd) fprintf(stderr, "[input] replay finished at frame %llu, live input from here\n", (unsigned long long)tick);
     }
-    Port_BotApply(tick, p); // (PORT_BOT_*: an outside script decides the pads from this frame on)
+    Port_BotApply(tick, p, face); // (PORT_BOT_*: an outside script decides the pads from this frame on)
     if (gRecord != nullptr) {
         bool changed = !gRecordAny;
+        bool anyFace = false;
         for (int i = 0; i < MAXCONTROLLERS; i++) {
             changed |= p[i].button != gRecordLast[i].button || p[i].stick_x != gRecordLast[i].stick_x ||
-                       p[i].stick_y != gRecordLast[i].stick_y;
+                       p[i].stick_y != gRecordLast[i].stick_y || face[i] != gRecordFaceLast[i];
+            anyFace |= face[i] != 0;
         }
         if (changed) {
             fprintf(gRecord, "%llu", (unsigned long long)tick);
             for (int i = 0; i < 4; i++) fprintf(gRecord, " %d %d %d", p[i].button, p[i].stick_x, p[i].stick_y);
+            if (anyFace) { // (only then: every other line stays as it was)
+                for (int i = 0; i < 4; i++) fprintf(gRecord, " %d", face[i]);
+            }
             fputc('\n', gRecord);
             fflush(gRecord);
             memcpy(gRecordLast, p, sizeof p);
+            memcpy(gRecordFaceLast, face, sizeof face);
             gRecordAny = true;
         }
         if (tick % 600 == 0) Port_InputFinish();
     }
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(gPadLatched, p, sizeof p);
+    memcpy(gFaceLatched, face, sizeof face);
 }
 } // namespace
 
-void Port::PublishPads(const void* pads) {
+void Port::PublishPads(const void* pads, const uint8_t* face) {
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(gPadSnapshot, pads, sizeof(gPadSnapshot));
+    memcpy(gFaceSnapshot, face, sizeof(gFaceSnapshot));
 }
 
 // LZ (Port_LZPressed): held at the game's last pad read, and went down at it. Only the game's thread reads the pads.
@@ -1086,6 +1111,8 @@ void Port::PublishPads(const void* pads) {
 // (enhancements.cpp, hippodrome/analog_dpad.h); otherwise LZ is a second Z.
 static bool gLZHeld[MAXCONTROLLERS];
 static bool gLZPressed[MAXCONTROLLERS];
+// The combo button (DiaulosPort.h Port_ComboContext): only the game's thread uses it, like LZ above.
+static hu_combo gCombo[MAXCONTROLLERS];
 
 // A real N64 controller that has L, R and START down together recalibrates its stick (the "reset" combination) and
 // reports it, instead of those inputs: START reads released, the RST bit (0x0080, n64brew's Joybus protocol page) is
@@ -1103,18 +1130,39 @@ static void Port_ApplyControllerReset(OSContPad* pad) {
 
 extern "C" void port_osContGetReadData(OSContPad* pad) {
     const bool lz_claimed = Port_InputClaimsRead() != 0; // once per read: counts the claims down
+    const hu_combo_mode combo = (hu_combo_mode)Port_Enh_ComboMode();
+    static const bool comboLog = getenv("PORT_COMBO_LOG") != nullptr; // test aid: what the combo changed, per read
     std::lock_guard<std::mutex> g(gPadLock);
     memcpy(pad, Port_Lockstep() ? gPadLatched : gPadSnapshot, sizeof(gPadSnapshot));
+    const uint8_t* face = Port_Lockstep() ? gFaceLatched : gFaceSnapshot;
     for (int i = 0; i < MAXCONTROLLERS; i++) {
         const bool held = (pad[i].button & PORT_BTN_LZ) != 0;
         gLZPressed[i] = held && !gLZHeld[i];
         gLZHeld[i] = held;
         pad[i].button &= ~PORT_BTN_LZ; // not an N64 button: the game never sees it as such
         Port_ApplyControllerReset(&pad[i]);
-        if (held && !lz_claimed) {
+        bool combo_held = held; // LZ, as steady as R and Z: some controllers' drop out while held
+        pad[i].button = hu_combo_steady(&gCombo[i], combo, pad[i].button, &combo_held);
+        const bool combo_lz = hu_combo_lz_claimed(&gCombo[i], combo, combo_held);
+        if (held && !lz_claimed && !combo_lz) {
             pad[i].button |= CONT_G; // Z (bike: LZ is Z wherever nothing claims it)
         }
+        const u16 before = pad[i].button;
+        const int context = (int)hu_combo_context_now(&gCombo[i]);
+        pad[i].button = hu_combo_update(&gCombo[i], combo, before, face[i], combo_held);
+        if (comboLog && combo != HU_COMBO_OFF && (before != 0 || face[i] != 0 || combo_held)) {
+            fprintf(stderr, "[combo] frame %llu pad %d context %d lz %d face %x: 0x%04x -> 0x%04x\n",
+                    (unsigned long long)Port_RouteTick(), i + 1, context, combo_held ? 1 : 0, face[i], before, pad[i].button);
+        }
     }
+}
+
+extern "C" void Port_ComboContext(int pad, int context) {
+    if (pad >= 0 && pad < MAXCONTROLLERS) hu_combo_set_context(&gCombo[pad], (hu_combo_context)context);
+}
+
+extern "C" int Port_ComboActive(int pad) {
+    return pad >= 0 && pad < MAXCONTROLLERS && hu_combo_active(&gCombo[pad]);
 }
 
 extern "C" int Port_LZPressed(int pad) {
@@ -1631,17 +1679,17 @@ void osSpTaskStartGo(OSTask* t) {
         return;
     }
 #endif
+    if ((t ? t : gLoaded)->t.type == M_GFXTASK && gMustDrawPending.exchange(0) != 0) {
+        gMustDrawTasks.push_back(t ? t : gLoaded);
+    }
 #if defined(__EMSCRIPTEN__)
     if ((t ? t : gLoaded)->t.type != M_GFXTASK) {
         static std::once_flag started;
         std::call_once(started, [] { std::thread(Port_CpuTaskThread).detach(); });
         gCpuTasks.push_back(t ? t : gLoaded);
         gCpuTaskCv.notify_one();
-    } else
+    } else // (guards the gTasks.push_back below: a task goes into one queue only)
 #endif
-    if ((t ? t : gLoaded)->t.type == M_GFXTASK && gMustDrawPending.exchange(0) != 0) {
-        gMustDrawTasks.push_back(t ? t : gLoaded);
-    }
     gTasks.push_back(t ? t : gLoaded);
     uint64_t mine = ++gTasksSubmitted;
     gTaskQueuedCv.notify_one();
@@ -1823,7 +1871,7 @@ bool BotOpen() {
 }
 } // namespace
 
-static void Port_BotApply(uint64_t tick, OSContPad* pads) {
+static void Port_BotApply(uint64_t tick, OSContPad* pads, uint8_t* face) {
     if (!BotOpen() || tick < gBotFrom || gBotOut == nullptr) return;
     static char buf[8192];
     int n = Port_BotState(buf, sizeof buf);
@@ -1832,6 +1880,7 @@ static void Port_BotApply(uint64_t tick, OSContPad* pads) {
     fputs("}}\n", gBotOut);
     fflush(gBotOut);
     for (int i = 0; i < MAXCONTROLLERS; i++) pads[i] = OSContPad{};
+    memset(face, 0, MAXCONTROLLERS);
     char line[256];
     while (fgets(line, sizeof line, gBotIn)) {
         int port, b, x, y;

@@ -10,12 +10,12 @@
 /* Function prototypes */
 void Util_InitMainPools(void);
 void Util_DrawRect(Gfx** dlist, s32 ulx, s32 lrx, u16 color);
-void func_800034E4(Gfx **dlist);
+void MainPool_DrawUsageBar(Gfx **dlist);
 void Util_Memclear(u64 *dest, u32 size);
 s32 Util_CheckStubMemArea(u64 *ptr);
 
 
-// PORT: func_80003240 is declared in memmap.h
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 // PORT: Util_Malloc is declared in port_types.h
 // PORT: Util_Free is declared in port_types.h
 

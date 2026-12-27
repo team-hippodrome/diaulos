@@ -28,7 +28,7 @@ void func_86305C48(MinigameModelSlot *arg0, void *arg1, f32 arg2) {
 
 // Bounces the 2D vector at +0x10/+0x14 off a surface facing along arg1:
 // v -= 2 * (v . dir) * dir. Each arg1 component is jittered before use by a
-// uniform value in [-0.0025, 0.0025) (func_8003570C returns the next LCG word,
+// uniform value in [-0.0025, 0.0025) (Math_NextLcg returns the next LCG word,
 // divided by 2^32, times 0.005, minus 0.0025). The caller then rescales the
 // resulting vector with func_86305D88.
 
@@ -40,8 +40,8 @@ void func_86305C78(MinigameModelSlot* arg0, f32* arg1) {
     f32 dir_x;
     f32 dir_y;
 
-    dir_x = (arg1[0] + (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) * D_86307580) - D_86307584;
-    dir_y = (arg1[1] + (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) * D_86307588) - D_8630758C;
+    dir_x = (arg1[0] + (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) * D_86307580) - D_86307584;
+    dir_y = (arg1[1] + (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) * D_86307588) - D_8630758C;
     dot_scale = (arg0->unk_10.y * arg1[1] + arg1[0] * arg0->unk_10.x) * -2.0f;
     arg0->unk_10.x += dir_x * dot_scale;
     arg0->unk_10.y += dir_y * dot_scale;
@@ -69,13 +69,13 @@ void func_86305D88(MinigameModelSlot *arg0) {
     }
 }
 
-extern void func_800277F0(u16, void *);
+extern void Audio_PlaySoundWithPan(u16, void *);
 void func_86305E20(MinigameModelSlot *arg0) {
     s8 position[2];
 
     if (*(s32 *)D_863075D8 == 4) {
         func_87C03B60(MM_ADDR(0x8F5C), &arg0->model.unk_024, position);
-        func_800277F0(0x6F04, position);
+        Audio_PlaySoundWithPan(0x6F04, position);
     }
 }
 
@@ -197,7 +197,7 @@ extern f32 D_86307598;
 extern f32 D_8630759C;
 extern f32 D_863075A0;
 
-extern void func_800277F0(u16, void *);
+extern void Audio_PlaySoundWithPan(u16, void *);
 
 // Per-frame update of the overlay state at D_87F119DC, gated on the mode word
 // *D_863075D8; only mode 4 runs either body.
@@ -233,7 +233,7 @@ void func_863060FC(void **arg0) {
             (((MinigameModelSlot *)D_87F119DC)->unk_10.y) *= ratio;
             (((MinigameModelSlot *)D_87F119DC)->flags) &= ~0x10000000;
             func_87C03B60((u8 *)(D_863075D8) + 0x8F5C, ((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_024.x), position);
-            func_800277F0(0x6F06, position);
+            Audio_PlaySoundWithPan(0x6F06, position);
             return;
         }
         (((MinigameModelSlot *)D_87F119DC)->unk_10.z) = 0.0f;
@@ -428,8 +428,8 @@ void func_86306710(void **arg0) {
         *(f32 *)((u8 *)arg0 + 0x10) = 0.0f;
         *(f32 *)((u8 *)arg0 + 0x14) = 0.0f;
         func_87C03B60(MM_ADDR(0x8F5C), ((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_024.x), position);
-        func_800277F0(0x6F05, position);
-        func_800277F0(0x6F0B, position);
+        Audio_PlaySoundWithPan(0x6F05, position);
+        Audio_PlaySoundWithPan(0x6F0B, position);
     }
     func_863063C0(arg0);
     if (*(s32 *)D_863075D8 == 5) {
@@ -508,8 +508,8 @@ void func_86306CC4(void) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 extern void func_86304544(void *);
 
 void func_86306D3C(void) {
@@ -520,8 +520,8 @@ void func_86306D3C(void) {
     obj = func_87F025B8(&MM_HOST->poolDB4, (void *)func_86306CC4);
     if (obj != NULL) {
         data = obj->data;
-        func_8003F1DC(&obj->model);
-        func_8003F114((u8 *)&obj->model, 0, -1, MM_HOST->models100[0]);
+        ModelRenderer_ClearDisplayObject(&obj->model);
+        Model_InitDisplayObject((u8 *)&obj->model, 0, -1, MM_HOST->models100[0]);
         obj->model.unk_000.unk_14 = (intptr_t)obj;
         obj->flags |= 0x10000000;
         obj->model.unk_01E.z = -0x2000;
@@ -539,9 +539,9 @@ void func_86306D3C(void) {
         *(f32 *)(data + 0x10) = 0.0f;
         *(f32 *)(data + 0x14) = 0.0f;
         *(f32 *)(data + 0x18) = 0.0f;
-        obj->frames = (s32)(((Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) + 2.0f) * -48.0f);
+        obj->frames = (s32)(((Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) + 2.0f) * -48.0f);
         func_86304544(obj);
         func_87C03B60(MM_ADDR(0x8F5C), &obj->model.unk_024, position);
-        func_800277F0(0x6F02, position);
+        Audio_PlaySoundWithPan(0x6F02, position);
     }
 }

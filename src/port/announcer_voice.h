@@ -18,14 +18,14 @@ extern "C" {
 // The game starts line `sound` at `volume` (0-127). 1: it is spoken here, and the recording must not play.
 int Port_AnnouncerVoice_Play(int32_t sound, int32_t volume);
 void Port_AnnouncerVoice_Stop(void);
-// Samples left of the line being spoken, 0 for none: the game holds its next line until then (func_80019230).
+// Samples left of the line being spoken, 0 for none: the game holds its next line until then (AudioThread_GetSamplePosUntilEnd).
 int32_t Port_AnnouncerVoice_SamplesLeft(void);
 // Whether a mod gives the line its own words, in place of what the game has under that id.
 int Port_AnnouncerVoice_IsModLine(uint32_t id);
 // Adds the line being spoken to a stereo buffer of the game's sound output.
 int Port_AnnouncerVoice_Active(void);
 void Port_AnnouncerVoice_Mix(int16_t* samples, uint32_t frames, int32_t rate);
-// The announcer's sound channel's own fade (186C0.c), 0 to 1.
+// The announcer's sound channel's own fade (libaudio/thread.c), 0 to 1.
 float Port_AnnouncerFade(void);
 
 #ifdef __cplusplus

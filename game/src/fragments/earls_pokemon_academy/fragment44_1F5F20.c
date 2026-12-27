@@ -80,7 +80,7 @@ void func_8AF07FF0(void) {
 /* PORT: func_8AF00504 is declared in fragment44.h */// PORT: as defined in game/src/fragments/earls_pokemon_academy/fragment44_1EE290.c
 // PORT: func_8AF003A8 is declared in fragment44.h
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
-/* PORT: func_8004E308 is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
+/* PORT: UiNode_SetCallback is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
 // PORT: func_8AC04744 is declared in fragment43.h
 /* PORT: func_8AC05E40 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC02C80 is declared in fragment43.h
@@ -96,7 +96,7 @@ void func_8AF08000(void) {
     UI_TEXT(D_8AF2C9C8)->archive = 0x3B;
     UI_TEXT(D_8AF2C9C8)->entry = 7;
     func_8AC04744(&D_8AF2C9D0, page, 0x73686133, 0x736C6966);
-    func_8004E308(func_8AC06D8C(page, 0x6579655F), &func_8AC00270, 0);
+    UiNode_SetCallback(func_8AC06D8C(page, 0x6579655F), &func_8AC00270, 0);
     page = func_8AF003A8(0x20);
     D_8AF2C964 = func_8AC06D8C(page, 0x74655F31);
     D_8AF2C968 = func_8AC06D8C(page, 0x74655F32);
@@ -104,12 +104,12 @@ void func_8AF08000(void) {
     D_8AF2C970 = func_8AC06D8C(page, 0x74655F34);
     D_8AF2C974 = func_8AC06D8C(page, 0x74655F35);
     D_8AF2C978 = func_8AC06D8C(page, 0x74655F36);
-    func_8004E308(D_8AF2C964, (s32 *)&func_8AF013D8, NULL);
-    func_8004E308(D_8AF2C968, (s32 *)&func_8AF013D8, NULL);
-    func_8004E308(D_8AF2C96C, (s32 *)&func_8AF013D8, NULL);
-    func_8004E308(D_8AF2C970, (s32 *)&func_8AF013D8, NULL);
-    func_8004E308(D_8AF2C974, (s32 *)&func_8AF013D8, NULL);
-    func_8004E308(D_8AF2C978, (s32 *)&func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF2C964, (s32 *)&func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF2C968, (s32 *)&func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF2C96C, (s32 *)&func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF2C970, (s32 *)&func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF2C974, (s32 *)&func_8AF013D8, NULL);
+    UiNode_SetCallback(D_8AF2C978, (s32 *)&func_8AF013D8, NULL);
     D_8AF2C980 = func_8AC06D8C(page, 0x706F5F66);
     D_8AF2C984 = func_8AC06D8C(page, 0x69745F66);
     D_8AF2C988 = func_8AC06D8C(page, 0x77615F66);
@@ -391,6 +391,6 @@ s16 func_8AF087D4(void) {
 /* mkdraft:func_8AF087D4 end */
 
 void func_8AF0894C(void) {
-    func_800498C4();
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_EndDraw();
 }

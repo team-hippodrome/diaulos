@@ -14,7 +14,7 @@ typedef struct Fragment35MembershipState {
     u8 unk_389[11];
 } Fragment35MembershipState;
 
-// PORT: two texture records (func_8004C990 results); the N64 kept them as 4-byte words. The type previews point at the
+// PORT: two texture records (ResourceManager_GetTexture results); the N64 kept them as 4-byte words. The type previews point at the
 // pairs D_886018A8 (file 2 entries 0/1) and D_886018B0 (entries 5/6); D_88601930 holds the pair in use.
 typedef struct Fragment35TexturePair {
     u8 *first;

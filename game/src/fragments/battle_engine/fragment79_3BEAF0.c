@@ -1,20 +1,19 @@
 #include "global.h"
 #include "fragment79.h"
 #include "638E0.h"
-
-
 #include "moves.h"
 
-
+/* Empty stub at the start of fragment79_3BEAF0.c. */
 void func_8414F260(void) {
 }
 
-void func_8414F268(void *arg0) {
+/* Penalizes a move's secondary-effect score in unk_18 when the opponent can KO COM this turn. */
+void BattleCom_PenalizeEffectIfOppKos(unk_D_8419D7C0 *arg0) {
     s32 value;
     s32 amount;
 
-    value = ((u16 *)((u8 *)arg0 + 2))[(u8)(1 - func_84154B24())];
-    amount = *(s32 *)((u8 *)arg0 + 0x14);
+    value = arg0->unk_02[(u8)(1 - BattleCom_GetDecidingSide())];
+    amount = arg0->unk_14;
     if (value != 0) {
         if (amount < 0) {
             amount = -amount;
@@ -23,25 +22,23 @@ void func_8414F268(void *arg0) {
         // karodo: empty check on the magnitude; the original keeps its branch.
         if (!amount) {
         }
-            *(s32 *)((u8 *)arg0 + 0x18) = (value + 10) * -amount / 255;
+            arg0->unk_18 = (value + 10) * -amount / 255;
         } else {
-            *(s32 *)((u8 *)arg0 + 0x18) = -amount;
+            arg0->unk_18 = -amount;
         }
     }
 }
 
-/* mkdraft:func_8414F2F4 begin */
-extern u8 func_84154B24(void);
-extern u8 *func_8414C960(u8);
+/* mkdraft:BattleCom_PenalizeEffectIfComKos begin */
 
 // Stores the magnitude at +0x14 of arg0, negated, at +0x18: scaled by (level + 10) / 255
 // when the level is below 0x80, stored unscaled otherwise. The level is the largest of the
-// four low bytes of the u16 selected by the side (at +2) in the D_8419D7C0 record that
-// func_8414C960 returns; the record is selected by byte 0xA of the side record times 4 plus i.
-// func_8414F268 applies the same scaling to a single level read from a u16 table.
+// four low bytes of the u16 selected by the side (at +2) in the sComCandidatePlans record that
+// BattleCom_GetCandidatePlan returns; the record is selected by byte 0xA of the side record times 4 plus i.
+// BattleCom_PenalizeEffectIfOppKos applies the same scaling to a single level read from a u16 table.
 
-
-void func_8414F2F4(void *arg0) {
+/* Penalizes a move's secondary-effect score in unk_18 when any of COM's active moves can already KO the opponent. */
+void BattleCom_PenalizeEffectIfComKos(unk_D_8419D7C0 *arg0) {
     u8 side;
     s32 amount;
     s32 i;
@@ -50,16 +47,16 @@ void func_8414F2F4(void *arg0) {
     u8 **entry;
     u8 level;
 
-    // FAKE: func_84154B24 returns u8, so the mask is a no-op; without it IDO drops the
+    // FAKE: BattleCom_GetDecidingSide returns u8, so the mask is a no-op; without it IDO drops the
     // andi (diff score 110).
-    side = func_84154B24() & 0xFF;
-    amount = *(s32 *)((u8 *)arg0 + 0x14);
-    entry = &D_841951F8[side];
+    side = BattleCom_GetDecidingSide() & 0xFF;
+    amount = arg0->unk_14;
+    entry = &sBattleTeams[side];
     side_offset = side * 2;
     max = 0;
     for (i = 0; i != 4; i++) {
         // PORT: the u16 at +2 + side * 2 (A59CRec u2/u4) is native; retail reads its low byte, +3 on the N64
-        level = *(u16 *)((u8 *)func_8414C960((((*entry)[0xA] * 4) + i)) + side_offset + 2) & 0xFF;
+        level = *(u16 *)((u8 *)BattleCom_GetCandidatePlan((((*entry)[0xA] * 4) + i)) + side_offset + 2) & 0xFF;
         if (max < level) {
             max = level;
         }
@@ -69,33 +66,35 @@ void func_8414F2F4(void *arg0) {
             amount = -amount;
         }
         if (max < 0x80) {
-            *(s32 *)((u8 *)arg0 + 0x18) = -amount * (max + 10) / 255;
+            arg0->unk_18 = -amount * (max + 10) / 255;
             return;
         }
-        *(s32 *)((u8 *)arg0 + 0x18) = -amount;
-    }
-}
-/* mkdraft:func_8414F2F4 end */
-
-void func_8414F3FC(void *arg0) {
-    u8 value = func_84154B24();
-    if (*(u16 *)((u8 *)arg0 + value * 2 + 2) < 0xB2) {
-        *(u8 *)arg0 |= 0x10;
+        arg0->unk_18 = -amount;
     }
 }
 
-void func_8414F444(u8 *arg0, u8 arg1) {
-    u8 value = func_84154B24();
-    if (func_841556C4(func_84154B64(1 - value), arg1) != 0) {
-        *(s32 *)(arg0 + 0x18) = *(s32 *)(arg0 + 0x18) - *(s32 *)(arg0 + 0x14);
+/* Sets deprioritized flag 0x10 on a candidate if COM's KO chance is below 0xB2 (~70%). */
+void BattleCom_DeprioritizeNonKoMove(unk_D_8419D7C0 *arg0) {
+    u8 value = BattleCom_GetDecidingSide();
+    if (arg0->unk_02[value] < 0xB2) {
+        arg0->unk_00 |= 0x10;
     }
 }
 
-/* mkdraft:func_8414F4A0 begin */
+/* Subtracts a candidate's effect bonus unk_14 from unk_18 if the opponent has a move with counter-effect arg1. */
+void BattleCom_CancelBonusIfOppHasEffect(unk_D_8419D7C0 *arg0, u8 arg1) {
+    u8 value = BattleCom_GetDecidingSide();
+    if (BattleCom_SimMonHasMoveEffect(BattleCom_GetSimActiveMon(1 - value), arg1) != 0) {
+        arg0->unk_18 = arg0->unk_18 - arg0->unk_14;
+    }
+}
 
+/* mkdraft:BattleCom_CancelBonusIfCanDealDmg begin */
 
-void func_8414F4A0(u8 *arg0, s32 arg1) { // PORT: arg0 is a pointer (was s32)
-    s32 pad[2]; // FAKE: stack-frame padding only; without it the diff score rises to 50
+/* Cancels a move's effect bonus if any active move can deal more than threshold arg1/255 of the opponent's max HP. */
+void BattleCom_CancelBonusIfCanDealDmg(unk_D_8419D7C0 *arg0, s32 arg1) {
+    s32 scale;
+    s32 moves_per_slot;
     s32 sp34;
     s32 temp_s4;
     s32 temp_v1_2;
@@ -103,108 +102,109 @@ void func_8414F4A0(u8 *arg0, s32 arg1) { // PORT: arg0 is a pointer (was s32)
     u16 var_s2;
     u16 temp_v1;
     s32 var_v0;
-    u8 *temp_s1;
+    unk_func_84154C10 *temp_s1;
     u8 temp_a0;
     u8 temp_v0;
 
-    temp_v0 = func_84154B24();
+    scale = 0xFF;
+    moves_per_slot = 4;
+    temp_v0 = BattleCom_GetDecidingSide();
     temp_s4 = temp_v0 & 0xFF;
     temp_a0 = (1 - temp_v0) & 0xFF;
-    sp34 = *(s32 *)(arg0 + 0x14);
-    temp_s1 = func_84154B64(temp_a0);
+    sp34 = arg0->unk_14;
+    temp_s1 = BattleCom_GetSimActiveMon(temp_a0);
     var_s2 = 0;
     for (var_s0 = 0; var_s0 != 4;) {
-        temp_v1 = *(u16 *)(func_8414C960(((*(u8 *)((u8 *)D_841951F8[temp_s4] + 0xA) * 4) + var_s0) & 0xFF) + 6);
+        temp_v1 = BattleCom_GetCandidatePlan(((sBattleTeams[temp_s4]->activePartyIndex * moves_per_slot) + var_s0) & 0xFF)->unk_06;
         var_s0 += 1;
-        if ((s32)temp_v1 < (s32)*(u16 *)((u8 *)temp_s1 + 0x28)) {
+        if ((s32)temp_v1 < (s32)temp_s1->hp) {
             var_v0 = temp_v1;
         } else {
-            var_v0 = *(u16 *)((u8 *)temp_s1 + 0x28);
+            var_v0 = temp_s1->hp;
         }
-        temp_v1_2 = ((s32)(var_v0 * 0xFF) / (s32)*(u16 *)((u8 *)temp_s1 + 0x2A)) & 0xFF;
+        temp_v1_2 = ((s32)(var_v0 * scale) / (s32)temp_s1->maxHp) & 0xFF;
         if (var_s2 < temp_v1_2) {
             var_s2 = temp_v1_2 & 0xFF;
         }
     }
     if ((s32)(u8)arg1 < var_s2) {
-        *(s32 *)(arg0 + 0x18) = *(s32 *)(arg0 + 0x18) - sp34;
+        arg0->unk_18 = arg0->unk_18 - sp34;
     }
 }
-/* mkdraft:func_8414F4A0 end */
 
-void func_8414F5F0(void *arg0) {
-    func_8414F268(arg0);
-    func_8414F2F4(arg0);
+/* Penalizes a move's effect score whenever either the opponent or COM threatens a KO this turn. */
+void BattleCom_PenalizeEffectOnEitherKo(unk_D_8419D7C0 *arg0) {
+    BattleCom_PenalizeEffectIfOppKos(arg0);
+    BattleCom_PenalizeEffectIfComKos(arg0);
 }
 
-void func_8414F618(void *arg0) {
+/* Applies KO penalties to Fire burn-chance moves and deprioritizes non-KO hits against a frozen opponent. */
+void BattleCom_AdjustBurnMoveVsFrozen(unk_D_8419D7C0 *arg0) {
     u8 value;
-    u8 *ptr;
-    func_8414F5F0(arg0);
-    value = func_84154B24();
-    ptr = func_84154B64(1 - value);
-    if (*(u16 *)(ptr + 0x26) & 0x20) {
-        func_8414F3FC(arg0);
+    unk_func_84154C10 *ptr;
+    BattleCom_PenalizeEffectOnEitherKo(arg0);
+    value = BattleCom_GetDecidingSide();
+    ptr = BattleCom_GetSimActiveMon(1 - value);
+    if (ptr->statusCondition & STATUS_FREEZE) {
+        BattleCom_DeprioritizeNonKoMove(arg0);
     }
 }
 
-extern u8 *func_8414A3A0(u8);
-void func_8414F668(u8 *arg0) {
-    u8 value = func_84154B24();
-    u8 *ptr = func_8414A3A0(value);
+/* Cancels Double Team/Minimize setup bonus if opponent has Swift/Lock-On/Haze/Foresight (unless profile ignores counters). */
+void BattleCom_AdjustEvasionBoostPlan(unk_D_8419D7C0 *arg0) {
+    u8 value = BattleCom_GetDecidingSide();
+    unk_BattleTeam_49C *ptr = BattleCom_GetTrainerProfile(value);
     if ((*(s32 *)ptr << 15) >= 0) {
-        func_8414F444(arg0, 0x11);
-        func_8414F444(arg0, 0x5E);
-        func_8414F444(arg0, 0x19);
-        func_8414F444(arg0, 0x71);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x11);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x5E);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x19);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x71);
     }
 }
 
-void func_8414F6D0(void *arg0) {
+/* Penalizes accuracy-lowering moves if COM can KO or if opponent has Swift/Lock-On/Haze/Foresight. */
+void BattleCom_AdjustAccuracyDropPlan(unk_D_8419D7C0 *arg0) {
     u8 value;
-    u8 *ptr;
-    func_8414F2F4(arg0);
-    value = func_84154B24();
-    ptr = func_8414A3A0(value);
+    unk_BattleTeam_49C *ptr;
+    BattleCom_PenalizeEffectIfComKos(arg0);
+    value = BattleCom_GetDecidingSide();
+    ptr = BattleCom_GetTrainerProfile(value);
     if ((*(s32 *)ptr << 15) >= 0) {
-        func_8414F444(arg0, 0x11);
-        func_8414F444(arg0, 0x5E);
-        func_8414F444(arg0, 0x19);
-        func_8414F444(arg0, 0x71);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x11);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x5E);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x19);
+        BattleCom_CancelBonusIfOppHasEffect(arg0, 0x71);
     }
 }
 
-/* mkdraft:func_8414F748 begin */
-extern u8 func_84154B24(void);
-extern s32 func_84126440(u8 arg0);
-extern u8 *func_8414C960(u8 arg0);
+/* mkdraft:BattleCom_ScoreSleepTalkAverage begin */
 
-// Averages the s32 fields at +0x1C and +0x20 of each qualifying move's D_8419D7C0
-// record (func_8414C960) over the party record at D_84195208[side], then adds that
+// Averages the s32 fields at +0x1C and +0x20 of each qualifying move's sComCandidatePlans
+// record (BattleCom_GetCandidatePlan) over the party record at sBattleActiveMons[side], then adds that
 // average to the s32 accumulator at +0x18 of arg0. Move slots run from +5 to +8;
 // a zero slot ends the scan, and slot +0x25 holds a move that is skipped.
 
-
-void func_8414F748(void *arg0) {
+/* Adds the average unweighted score (unk_1C + unk_20) of all valid Sleep Talk target moves to arg0->unk_18. */
+void BattleCom_ScoreSleepTalkAverage(unk_D_8419D7C0 *arg0) {
     u8 move;
     u8 side;
     s32 record_base;
     s32 total;
     s32 i;
-    u8 *record;
+    unk_D_8419D7C0 *record;
 
-    side = func_84154B24();
+    side = BattleCom_GetDecidingSide();
     total = 0;
-    record_base = D_841951F8[side][0xA] * 4;
+    record_base = sBattleTeams[side]->activePartyIndex * 4;
     for (i = 0; i != 4; i++) {
-        move = D_84195208[side][i + 5];
+        move = sBattleActiveMons[side]->moves[i];
         if (move == 0) {
             break;
         }
-        if (func_84126440(move) == 0 && move != SLEEP_TALK && move != D_84195208[side][0x25]) {
-            record = func_8414C960(record_base + i);
-            total += *(s32 *)(record + 0x1C);
-            total += *(s32 *)(record + 0x20);
+        if (BattleMove_IsMultiTurnOrBideEffect(move) == 0 && move != SLEEP_TALK && move != sBattleActiveMons[side]->disabledMove) {
+            record = BattleCom_GetCandidatePlan(record_base + i);
+            total += record->unk_1C;
+            total += record->unk_20;
         }
     }
     if (i >= 2) {
@@ -213,52 +213,54 @@ void func_8414F748(void *arg0) {
     if (total < 0) {
         total = 1;
     }
-    *(s32 *)((u8 *)arg0 + 0x18) += total;
-}
-/* mkdraft:func_8414F748 end */
-
-extern void func_8414F4A0(u8 *arg0, s32 arg1);
-void func_8414F894(u8 *arg0) {
-    func_8414F4A0(arg0, 83);
+    arg0->unk_18 += total;
 }
 
-void func_8414F8B4(u8 *arg0) {
+/* mkdraft:BattleCom_ScoreSleepTalkAverage end */
+
+/* Cancels Perish Song bonus when COM already has a move dealing over 83/255 (~32.5%) of opponent's max HP. */
+void BattleCom_AdjustPerishSongPlan(u8 *arg0)  {
+    BattleCom_CancelBonusIfCanDealDmg(arg0, 83);
+}
+
+/* Cancels Endure bonus if opponent cannot KO, or scales it up by opponent's KO probability. */
+void BattleCom_AdjustEndurePlan(unk_D_8419D7C0 *arg0) {
     u8 temp_v0;
     u8 temp_t7;
 
-    temp_v0 = func_84154B24();
+    temp_v0 = BattleCom_GetDecidingSide();
     temp_t7 = 1 - temp_v0;
-    func_8414F2F4((void *)arg0);
-    if (*(u16 *)((u8 *)arg0 + temp_t7 * 2 + 2) == 0) {
-        *(s32 *)((u8 *)arg0 + 0x18) = -*(s32 *)((u8 *)arg0 + 0x14);
+    BattleCom_PenalizeEffectIfComKos(arg0);
+    if (arg0->unk_02[temp_t7] == 0) {
+        arg0->unk_18 = -arg0->unk_14;
     } else {
-        *(s32 *)((u8 *)arg0 + 0x18) += *(s32 *)((u8 *)arg0 + 0x14) * *(u16 *)((u8 *)arg0 + temp_t7 * 2 + 2) / 128;
+        arg0->unk_18 += arg0->unk_14 * arg0->unk_02[temp_t7] / 128;
     }
 }
 
-/* mkdraft:func_8414F93C begin */
+/* mkdraft:BattleCom_AdjustAttractPlan begin */
 
-
-void func_8414F93C(void *arg0) {
+/* Applies KO penalties to Attract and cancels its bonus if switching out scores higher than staying in. */
+void BattleCom_AdjustAttractPlan(unk_D_8419D7C0 *arg0) {
     u8 temp_s0;
     s32 temp_s1;
     s32 var_s2;
     s32 var_s3;
     s32 var_s4;
-    u8 *temp_v0;
+    unk_D_8419D7C0 *temp_v0;
 
     var_s3 = 0x80000000;
     var_s4 = 0x80000000;
-    func_8414F268(arg0);
-    func_8414F2F4(arg0);
+    BattleCom_PenalizeEffectIfOppKos(arg0);
+    BattleCom_PenalizeEffectIfComKos(arg0);
     var_s2 = 0;
     do {
         temp_s0 = var_s2;
-        if (func_8414C924(temp_s0, 1U) != 0) {
-            temp_v0 = func_8414C960(temp_s0);
+        if (BattleCom_HasCandidateFlag(temp_s0, 1U) != 0) {
+            temp_v0 = BattleCom_GetCandidatePlan(temp_s0);
             if (temp_v0 != arg0) {
-                temp_s1 = *(s32 *)(temp_v0 + 0x14) + *(s32 *)(temp_v0 + 0xC) + *(s32 *)(temp_v0 + 0x10);
-                if (func_8414C924(temp_s0, 2U) != 0) {
+                temp_s1 = temp_v0->unk_10 + temp_v0->unk_14 + temp_v0->unk_0C;
+                if (BattleCom_HasCandidateFlag(temp_s0, 2U) != 0) {
                     if (var_s4 < temp_s1) {
                         var_s4 = temp_s1;
                     }
@@ -270,45 +272,45 @@ void func_8414F93C(void *arg0) {
         var_s2 += 1;
     } while (var_s2 != 0x18);
     if (var_s3 < var_s4) {
-        *(s32 *)((u8 *)arg0 + 0x18) = *(s32 *)((u8 *)arg0 + 0x18) - *(s32 *)((u8 *)arg0 + 0x14);
+        arg0->unk_18 = arg0->unk_18 - arg0->unk_14;
     }
 }
-/* mkdraft:func_8414F93C end */
 
-void func_8414FA3C(void *arg0) {
-    u8 side = func_84154B24();
+/* Penalizes Haze when opponent threatens a KO unless the opponent has +3 or higher key stat boosts. */
+void BattleCom_AdjustHazePlan(unk_D_8419D7C0 *arg0) {
+    u8 side = BattleCom_GetDecidingSide();
     u8 other = 1 - side;
     u8 ok = 1;
-    u8 *self;
-    u8 *mon;
+    unk_func_84154C10 *self;
+    unk_func_84154C10 *mon;
 
-    self = func_84154B64(side);
-    mon = func_84154B64(other);
-    if (mon[0xD] >= 10) {
+    self = BattleCom_GetSimActiveMon(side);
+    mon = BattleCom_GetSimActiveMon(other);
+    if (mon->statStages[0] >= 10) {
         ok = 0;
     }
-    if (mon[0x10] >= 10) {
+    if (mon->statStages[3] >= 10) {
         ok = 0;
     }
-    if (func_84154B30(side)[2] >= 2) {
-        if (mon[0x13] >= 10) {
+    if (BattleCom_GetSimSideState(side)->unk_02 >= 2) {
+        if (mon->statStages[6] >= 10) {
             ok = 0;
         }
-        if (mon[0xE] >= 10) {
+        if (mon->statStages[1] >= 10) {
             ok = 0;
         }
-        if (mon[0x11] >= 10) {
+        if (mon->statStages[4] >= 10) {
             ok = 0;
         }
     }
     if (ok) {
-        func_8414F268(arg0);
+        BattleCom_PenalizeEffectIfOppKos(arg0);
     }
 }
 
-
-void func_8414FB24(u8 *arg0) {
-    switch (func_80062D20(((unk_func_8414FB24 *)arg0)->unk_2E[func_84154B24()])) {
+/* Dispatches post-simulation bonus/penalty adjustments based on a candidate's move effect ID. */
+void BattleCom_AdjustCandidateByEffect(unk_D_8419D7C0 *arg0) {
+    switch (Move_GetEffect(arg0->unk_28[0].eval.moves[BattleCom_GetDecidingSide()])) {
         case 5:
         case 6:
         case 31:
@@ -317,7 +319,7 @@ void func_8414FB24(u8 *arg0) {
         case 76:
         case 111:
         case 113:
-            func_8414F2F4(arg0);
+            BattleCom_PenalizeEffectIfComKos(arg0);
             break;
         case 10:
         case 11:
@@ -345,7 +347,7 @@ void func_8414FB24(u8 *arg0) {
         case 140:
         case 142:
         case 145:
-            func_8414F268(arg0);
+            BattleCom_PenalizeEffectIfOppKos(arg0);
             break;
         case 2:
         case 18:
@@ -380,34 +382,34 @@ void func_8414FB24(u8 *arg0) {
         case 136:
         case 137:
         case 156:
-            func_8414F5F0(arg0);
+            BattleCom_PenalizeEffectOnEitherKo(arg0);
             break;
         case 4:
-            func_8414F618(arg0);
+            BattleCom_AdjustBurnMoveVsFrozen(arg0);
             break;
         case 16:
         case 56:
-            func_8414F668(arg0);
+            BattleCom_AdjustEvasionBoostPlan(arg0);
             break;
         case 23:
         case 63:
         case 73:
-            func_8414F6D0(arg0);
+            BattleCom_AdjustAccuracyDropPlan(arg0);
             break;
         case 97:
-            func_8414F748(arg0);
+            BattleCom_ScoreSleepTalkAverage(arg0);
             break;
         case 25:
-            func_8414FA3C(arg0);
+            BattleCom_AdjustHazePlan(arg0);
             break;
         case 114:
-            func_8414F894((u8 *)arg0);
+            BattleCom_AdjustPerishSongPlan((u8 *)arg0);
             break;
         case 116:
-            func_8414F8B4((u8 *)arg0);
+            BattleCom_AdjustEndurePlan((u8 *)arg0);
             break;
         case 120:
-            func_8414F93C(arg0);
+            BattleCom_AdjustAttractPlan(arg0);
             break;
     }
 }

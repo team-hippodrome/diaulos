@@ -13,7 +13,7 @@
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_800071A4 is declared in port_types.h
+// PORT: GfxImage_Allocate is declared in port_types.h
 Gfx *func_87F08E7C(u16, u16, u8, u8, s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 void* process_geo_layout(void*, void*);
@@ -117,7 +117,7 @@ void func_87E0469C(s32 arg0, s32 arg1) {
 
 // PORT: func_87F025B8 is declared in port_types.h
 /* PORT: func_87F02684 is declared in port_types.h */ // PORT: void * where the definition takes a pointer
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern void func_87F0AFD0(u8 *, f32 *, f32 *, s16 *);
 extern void func_87F0B1A4(u8 *, f32 *, f32, f32, f32, s32, s32);
 extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
@@ -155,8 +155,8 @@ void func_87E04790(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N6
         LevelCard_ReadPosition(D_87E199A4, i, vec);
         var = i * 5 + 5;
         card = node->data;
-        func_8003F1DC(&node->model);
-        func_8003F114(&node->model, 0, -1, arg0->modelData);
+        ModelRenderer_ClearDisplayObject(&node->model);
+        Model_InitDisplayObject(&node->model, 0, -1, arg0->modelData);
         node->model.unk_000.unk_14 = (intptr_t)node;
         node->model.unk_024.x = vec[0];
         node->model.unk_024.y = vec[1];
@@ -247,7 +247,7 @@ extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
 // three axes from the node's floats at +0x54. Otherwise the position floats
 // are used raw with the second shifted by -360 degrees (priority 15), and
 // func_87F0B2F4 sets the rotation from the halfword pair at +0x42 plus three
-// LCG draws at func_8003570C, each scaled from [0,1) over 4294967296.0f to
+// LCG draws at Math_NextLcg, each scaled from [0,1) over 4294967296.0f to
 // -45..45, -45..45 and -180..180 degrees.
 // The same call pair over the same list shape is in func_87E01F44 and
 // func_87E04D2C.
@@ -278,9 +278,9 @@ void func_87E04AFC(MinigameSelectLevelMenu *arg0) { // PORT: typed (was void *, 
                 func_87F0B1A4(state, &node->model.unk_024.x, *&node->model.unk_024.x,
                     node->model.unk_024.y + -360.0f, node->model.unk_024.z, 0xF,
                     0x2000);
-                first_draw = func_8003570C();
-                second_draw = func_8003570C();
-                third_draw = func_8003570C();
+                first_draw = Math_NextLcg();
+                second_draw = Math_NextLcg();
+                third_draw = Math_NextLcg();
                 second_angle = (f32)(u32)second_draw;
                 third_angle = (f32)(u32)third_draw;
                 func_87F0B2F4(state, (u8 *)&node->model.unk_01E,
@@ -302,7 +302,7 @@ extern void func_87F0B2F4(u8 *, u8 *, f32, f32, f32, s32, s32);
 // node + 0x20, plus 0xC) goes to func_87F0B1A4 with the node's position floats
 // at 0x48..0x50, the second shifted by -360 degrees, priority 15.
 // func_87F0B2F4 then receives the same state pointer with the node's halfword
-// pair at 0x42 and three angles built from func_8003570C draws, each scaled
+// pair at 0x42 and three angles built from Math_NextLcg draws, each scaled
 // from [0,1) over 4294967296.0f to -45..45 for the first two and -180..180 for
 // the third.
 // The same pair of calls runs over another node list in func_87E0AF44.
@@ -326,9 +326,9 @@ void func_87E04D2C(MinigameSelectLevelMenu *arg0) { // PORT: typed (was void *, 
             state = object->motion;
             func_87F0B1A4(state, &node->model.unk_024.x, *&node->model.unk_024.x,
                 node->model.unk_024.y + -360.0f, node->model.unk_024.z, 0xF, 0x2000);
-            first_draw = func_8003570C();
-            second_draw = func_8003570C();
-            third_draw = func_8003570C();
+            first_draw = Math_NextLcg();
+            second_draw = Math_NextLcg();
+            third_draw = Math_NextLcg();
             second_angle = (f32)(u32)second_draw;
             third_angle = (f32)(u32)third_draw;
             func_87F0B2F4(state, (u8 *)&node->model.unk_01E,
@@ -394,7 +394,7 @@ s32 func_87E04ED4(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N64
         if ((var_a0 != 0) && (func_87E13688() != 0)) {
             func_87E04D2C(arg0);
             arg0->phase = 3;
-            func_800226C0(3);
+            Audio_PlayCue(3);
             func_87E0168C(3, 0x8CU, 0xE);
         }
         break;
@@ -433,7 +433,7 @@ s32 func_87E04ED4(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N64
 /* mkdraft:func_87E04ED4 end */
 
 void func_87E05128(void) {
-    func_8004C8C0(426);
+    ResourceManager_LoadTextureFile(426);
 }
 
 void func_87E05148(MinigameSelectLevelMenu *arg0) { // PORT: typed (was void *, N64 offsets; the pointers were stored as s32)
@@ -448,7 +448,7 @@ void func_87E05148(MinigameSelectLevelMenu *arg0) { // PORT: typed (was void *, 
     for (i = 0; i != 4; i++) {
         arg0->cards[i].index = i;
         arg0->cards[i].displayList = displayList;
-        arg0->cards[i].image = func_800071A4(0, 2, 100, 26, 0);
+        arg0->cards[i].image = GfxImage_Allocate(0, 2, 100, 26, 0);
     }
 }
 
@@ -463,12 +463,12 @@ void func_87E0520C(MinigameSelectLevelMenu *arg0, u8 *arg1) { // PORT: the sessi
 
 extern void GfxImage_SetRenderTarget(Gfx **displayList, GfxImage *image);// PORT: as defined in game/src/7A50.c
 extern void GfxImage_FillRectangle(Gfx **, s32, s32, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // Draws one framed 100x26 panel per entry of the list at arg0 + 0x14, walking the
 // entries through their 0x04 link and taking the panel's resource from the entry
-// at +0x20. func_8004C990's second argument is selected from the four-element
+// at +0x20. ResourceManager_GetTexture's second argument is selected from the four-element
 // D_87E19A34 table (4, 5, 3, 6) by the resource index at entry + 0x00.
 void func_87E05258(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N64 offsets)
     MinigameModelSlot *node;
@@ -484,8 +484,8 @@ void func_87E05258(MinigameSelectLevelMenu *arg0) { // PORT: typed (was u8 *, N6
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetRenderMode(D_800D0510++, G_RM_TEX_EDGE, G_RM_TEX_EDGE2);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF279);
-        handle = func_8004C990(426, D_87E19A34[child->index]);
-        func_8004D19C(0, 0, handle, 0, 0);
+        handle = ResourceManager_GetTexture(426, D_87E19A34[child->index]);
+        Texture_Draw(0, 0, handle, 0, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
         node = node->next;
     }

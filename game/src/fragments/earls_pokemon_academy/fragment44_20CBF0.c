@@ -52,7 +52,7 @@ extern void func_8AF00130(s32);
 
 // PORT: func_8AC03C28 is declared in fragment43.h
 
-/* PORT: func_8004E308 is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
+/* PORT: UiNode_SetCallback is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
 
 
 
@@ -64,7 +64,7 @@ extern void func_8AF00130(s32);
 
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 // PORT: func_8004C54C is declared in port_types.h
 
@@ -102,7 +102,7 @@ void func_8AF1EAF4(void) {
     pic0 = func_8AC06D8C(page, 0x70696330);
     pic1 = func_8AC06D8C(page, 0x70696363);
     pic0->status |= 1;
-    func_8004E308(pic0, func_8AC03C28, (void *)pic1);
+    UiNode_SetCallback(pic0, func_8AC03C28, (void *)pic1);
     D_8AF39110 = (void *)func_8AC06D8C(page, 0x6162746E);
     func_8AC05E40(page, 0x6162746E, D_8AF39118);
     func_8AC06400(D_8AF39118, D_8AF39110);
@@ -130,7 +130,7 @@ void func_8AF1EAF4(void) {
     payload.grid.cellTop = 65;
     func_8AF1EA34(D_8AF27960, 10, visible, height, 8, 0, 0, 0, 100, 100, 100, 4, 11, &payload);
     if (D_8AF27964 == 1) func_8AF1E980();
-    func_8004C54C(61, func_8004C874(59, D_8AF3779A + 18));
+    func_8004C54C(61, Text_GetString(59, D_8AF3779A + 18));
     UI_TEXT(title)->entry = 196;
     sel = func_8AF01718(D_8AF2BA90[0], D_8AF3779A);
     flags = D_8AF2BA90[8];
@@ -216,7 +216,7 @@ void func_8AF1F038(void) {
     y = snapshot->body.grid.cursorRow * snapshot->body.grid.rowStep + snapshot->body.grid.top + snapshot->y - 2;
     func_8AC007B8(snapshot->x, snapshot->y, snapshot->body.grid.width, 260);
     func_8AF02F18(snapshot);
-    func_8004B314(x, y, 88, 68);
+    Ui_DrawGoldCorners(x, y, 88, 68);
     func_8AC00738();
     if (func_8AC0665C((s16 *)&D_8AF39190, snapshot->body.grid.row) != 0) {
         func_8AC05F00(D_8AF38DF0);

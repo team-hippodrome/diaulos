@@ -69,7 +69,7 @@ static hu_hue_id SaveId(int slot) {
     u16 trainer;
     u8 head[5];
 
-    func_8005D9E0(slot, metadata);
+    GbSave_GetTrainerIdAndName(slot, metadata);
     trainer = *(u16*)metadata;
     head[0] = HU_GAME_STADIUM_2;
     head[1] = 'R';

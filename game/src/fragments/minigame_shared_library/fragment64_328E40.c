@@ -5,7 +5,7 @@
 
 
 void func_87F061D0(void) {
-    func_8004C8C0(429);
+    ResourceManager_LoadTextureFile(429);
 }
 
 void func_87F061F0(void) {
@@ -16,7 +16,7 @@ void func_87F061F0(void) {
 
 
 /* mkdraft:func_87F06240 begin */
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 
 void func_87F06240(s16 x, s16 y, f32 scaleX, f32 scaleY, s32 digit) {
@@ -33,9 +33,9 @@ void func_87F06240(s16 x, s16 y, f32 scaleX, f32 scaleY, s32 digit) {
     f32 stepYBias;
     void *resourceAddress; // PORT: a pointer (was 32-bit)
     digit %= 10;
-    resourceAddress = func_8004C990(0x1AD, D_87F10CD0[digit]);
+    resourceAddress = ResourceManager_GetTexture(0x1AD, D_87F10CD0[digit]);
     texture = (F64TextureExtent *)resourceAddress;
-    func_8004D1FC((u8 *) resourceAddress);
+    Texture_LoadBlock((u8 *) resourceAddress);
     scaledWidth = ((f32) (u32) texture->width) * scaleX;
     if (scaledWidth > 0.0f) {
         widthBias = 0.5f;

@@ -90,8 +90,8 @@ static u32 Port_EventU32(const void *base, s32 offset) {
 
 extern s32 ModelAnim_ResolveEventIndex(s32 frame, EventIndex *indices, s32 track);
 void func_81003D50(S1_unk_D_86002F34_alt10 *node, s32 frame, void *track) {
-    const u8 *records = (const u8 *)func_80003240(Port_EventU32(track, 0x0C));
-    const u8 *values = (const u8 *)func_80003240(Port_EventU32(track, 0x10));
+    const u8 *records = (const u8 *)Util_ConvertAddrToVirtAddr(Port_EventU32(track, 0x0C));
+    const u8 *values = (const u8 *)Util_ConvertAddrToVirtAddr(Port_EventU32(track, 0x10));
     s32 slot = (s32)(intptr_t)node->unk_00.unk_14;
     EventIndex index;
 
@@ -115,7 +115,7 @@ void func_81003DAC(s32 arg0, S1_unk_D_86002F34_alt10 *node) {
                 frame = (s8)((S1_unk_D_86002F58_004_000 *)D_8009491C)->poolIndex; // PORT: typed (was byte 0xA6)
                 // PORT: the type 0xE node's getAnimationBank (was a call through N64 +0x2C); its first event track
                 // is an N64 address in the model data
-                track = (void *)func_80003240(
+                track = (void *)Util_ConvertAddrToVirtAddr(
                     (uintptr_t)((void **)((SceneProcessedModel *)Port_ModelAnimationBank(D_80094920, 0))->eventTracks)[0]);
                 if (frame < 0 || frame >= Port_EventU16(track, 0x0A)) {
                     frame = 0;

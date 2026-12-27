@@ -8,13 +8,13 @@
 extern "C" {
 #endif
 
-// After the game has loaded texture archive file `file` (4CC20.c func_8004C8C0, every call: the file may already have
+// After the game has loaded texture archive file `file` (4CC20.c ResourceManager_LoadTextureFile, every call: the file may already have
 // been loaded, and the language may have changed since): its pictures that have a translation get the one for the
 // current text language (Port_TextLanguageCode); Japanese gets the ROM's own back. `data` is the file as the game
 // keeps it: a big-endian count and offsets, each picture's 8-byte header (host-order width and height, format, size)
 // and its N64 texels.
 void Port_LocalizedTextures_Apply(int file, uint8_t* data);
-// Texture `entry` of texture archive file `file`, about to be handed to the game (4CC20.c func_8004C990): the chrome
+// Texture `entry` of texture archive file `file`, about to be handed to the game (4CC20.c ResourceManager_GetTexture): the chrome
 // battle titles (VIOLET GYM BATTLE, POKé CUP...) of the port's Portuguese, Korean and (where they have kanji) Japanese
 // translations in place of `texture`, else `texture` itself. The picture may be wider or narrower than the ROM's.
 void* Port_LocalizedTextures_Title(int file, int entry, void* texture);

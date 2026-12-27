@@ -22,17 +22,17 @@
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-void *WidgetTree_RunMessagePanelSilent(void *, s32);
-// PORT: func_8004C8C0 is declared in 4CC20.h
-// PORT: func_8004DDF4 is declared in 4CC20.h
+void *ModelLibrary_BuildFirstModel(void *, s32);
+// PORT: ResourceManager_LoadTextureFile is declared in 4CC20.h
+// PORT: ModelLibrary_Load is declared in 4CC20.h
 // PORT: main_pool_get_available is declared in main_pool.h
 void* GeoNode_CreateContainer(void*, void*);
 
 
 
-extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+extern void GeoCamera_SetEyeAtUp(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 // PORT: func_87F025B8 is declared in port_types.h
 extern void func_87F0455C(void);
 // PORT: func_87F04314 is declared in fragment64_shared.h
@@ -57,9 +57,9 @@ void func_87E15874(f32 *arg0, f32 *arg1, f32 *arg2) {
     arg0[2] = arg1[0] * arg2[2] + arg1[1] * arg2[6] + arg1[2] * arg2[10] + arg2[14];
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *);
 extern void GeoRender_ApplyMaterialState(void);
 void func_87E15920(s32 arg0, s32 arg1) {
     S1_unk_D_86002F58_004_000 *context;
@@ -70,7 +70,7 @@ void func_87E15920(s32 arg0, s32 arg1) {
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCFC38);
         gSPSegment(D_800D0510++, 0xF,
-                   func_8004CA60((u8 *)func_8004C990(
+                   Texture_GetData((u8 *)ResourceManager_GetTexture(
                        0x1B2, ((s32)context->unk_03C.rgba) + 2)));
         gSPDisplayList(D_800D0510++, ((MinigameDiePhysics *)temp_v0)->displayList); // PORT: typed (was N64 +0x108)
         GeoRender_ApplyMaterialState();
@@ -79,7 +79,7 @@ void func_87E15920(s32 arg0, s32 arg1) {
 void func_87E15920_padding(void) {}
 
 void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 Gfx *func_87F08E3C(void *arg0, s32 arg1);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
 void func_87E15A08(MinigameDiePhysics *arg0) {
     void *pool;
@@ -87,7 +87,7 @@ void func_87E15A08(MinigameDiePhysics *arg0) {
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     arg0->geo = process_geo_layout(pool, D_87E1B310);
     MainPool_FinalizeAllocation(pool);
-    arg0->displayList = func_87F08E3C(func_8004C990(0x1B2, 6), 0x0F000000);
+    arg0->displayList = func_87F08E3C(ResourceManager_GetTexture(0x1B2, 6), 0x0F000000);
 }
 
 void func_87E15A78(void *arg0) {
@@ -96,7 +96,7 @@ void func_87E15A78(void *arg0) {
     }
 }
 
-extern void func_80035A10(f32 *);
+extern void Vec3f_Normalize(f32 *);
 extern void Vec3f_CrossProduct(f32 *, f32 *, f32 *);
 extern Vec3f *Vec3f_SetComponentsDuplicate(Vec3f *arg0, f32 x, f32 y, f32 z); // PORT: as defined in src/36300.c
 extern f32 D_87E1B344[][3];
@@ -115,25 +115,25 @@ void func_87E15AD0(f32 *arg0) {
     s32 i;
     f32 x;
 
-    a = func_8003570C();
-    b = func_8003570C();
-    c = func_8003570C();
+    a = Math_NextLcg();
+    b = Math_NextLcg();
+    c = Math_NextLcg();
     Vec3f_SetComponentsDuplicate(v80, Port_IdoU32ToF32(a) / 4294967296.0f * 2.0f - 1.0f, Port_IdoU32ToF32(b) / 4294967296.0f * 2.0f - 1.0f,
                                  Port_IdoU32ToF32(c) / 4294967296.0f * 2.0f - 1.0f);
     func_87E15A78(v80);
-    func_80035A10(v80);
-    a = func_8003570C();
-    b = func_8003570C();
-    c = func_8003570C();
+    Vec3f_Normalize(v80);
+    a = Math_NextLcg();
+    b = Math_NextLcg();
+    c = Math_NextLcg();
     // FAKE: the 1.00f spelling stops IDO from sharing the 1.0f register with the first vector
     Vec3f_SetComponentsDuplicate(v68, Port_IdoU32ToF32(a) / 4294967296.0f * 2.0f - 1.00f, Port_IdoU32ToF32(b) / 4294967296.0f * 2.0f - 1.00f,
                                  Port_IdoU32ToF32(c) / 4294967296.0f * 2.0f - 1.00f);
     func_87E15A78(v68);
-    func_80035A10(v68);
+    Vec3f_Normalize(v68);
     Vec3f_CrossProduct(v74, v68, v80);
-    func_80035A10(v74);
+    Vec3f_Normalize(v74);
     Vec3f_CrossProduct(v68, v80, v74);
-    func_80035A10(v68);
+    Vec3f_Normalize(v68);
     arg0[0] = v80[0];
     arg0[1] = v80[1];
     arg0[2] = v80[2];
@@ -183,7 +183,7 @@ void func_87E15E18(f32 *arg0, f32 *arg1, s32 *arg2, s32 arg3) {
 }
 
 extern void func_87E15E18(f32 *, f32 *, s32 *, s32);
-extern void func_80035A10(f32 *);
+extern void Vec3f_Normalize(f32 *);
 void func_87E1614C(f32 *arg0, f32 *arg1, s32 *arg2, s32 arg3, s32 *arg4, s32 arg5) {
     s32 pad;
     f32 first[3];
@@ -195,12 +195,12 @@ void func_87E1614C(f32 *arg0, f32 *arg1, s32 *arg2, s32 arg3, s32 *arg4, s32 arg
     arg0[1] = second[1] - first[1];
     arg0[2] = second[2] - first[2];
     if ((arg0[0] != 0.0f) || (arg0[1] != 0.0f) || (arg0[2] != 0.0f)) {
-        func_80035A10(arg0);
+        Vec3f_Normalize(arg0);
     }
 }
 
 extern void Vec3f_CrossProduct(f32 *, f32 *, f32 *);
-extern void func_80035A10(f32 *);
+extern void Vec3f_Normalize(f32 *);
 void func_87E16200(f32 *arg0, f32 *arg1, f32 *arg2) {
     f32 v64[3];
     f32 v58[3];
@@ -209,26 +209,26 @@ void func_87E16200(f32 *arg0, f32 *arg1, f32 *arg2) {
     f32 v34[3];
     f32 v28[3];
     Vec3f_CrossProduct(v40, arg2, arg0);
-    func_80035A10(v40);
+    Vec3f_Normalize(v40);
     Vec3f_CrossProduct(v28, arg0, arg1);
-    func_80035A10(v28);
+    Vec3f_Normalize(v28);
     Vec3f_CrossProduct(v58, arg1, arg2);
-    func_80035A10(v58);
+    Vec3f_Normalize(v58);
     Vec3f_CrossProduct(v34, arg0, arg1);
-    func_80035A10(v34);
+    Vec3f_Normalize(v34);
     Vec3f_CrossProduct(v64, arg1, arg2);
-    func_80035A10(v64);
+    Vec3f_Normalize(v64);
     Vec3f_CrossProduct(v4C, arg2, arg0);
-    func_80035A10(v4C);
+    Vec3f_Normalize(v4C);
     arg0[0] += v58[0] + v64[0]; arg0[1] += v58[1] + v64[1]; arg0[2] += v58[2] + v64[2];
     arg0[0] /= 3.0f; arg0[1] /= 3.0f; arg0[2] /= 3.0f;
-    func_80035A10(arg0);
+    Vec3f_Normalize(arg0);
     arg1[0] += v40[0] + v4C[0]; arg1[1] += v40[1] + v4C[1]; arg1[2] += v40[2] + v4C[2];
     arg1[0] /= 3.0f; arg1[1] /= 3.0f; arg1[2] /= 3.0f;
-    func_80035A10(arg1);
+    Vec3f_Normalize(arg1);
     arg2[0] += v28[0] + v34[0]; arg2[1] += v28[1] + v34[1]; arg2[2] += v28[2] + v34[2];
     arg2[0] /= 3.0f; arg2[1] /= 3.0f; arg2[2] /= 3.0f;
-    func_80035A10(arg2);
+    Vec3f_Normalize(arg2);
 }
 
 void func_87E1643C(void *arg0, void *arg1, void *arg2, void *arg3) {
@@ -304,7 +304,7 @@ void func_87E16738(void *arg0) {
 }
 
 extern void func_87C037C0(void *, void *);
-extern void func_8002781C(u16, u8, void *);
+extern void Audio_PlaySoundForPlayer(u16, u8, void *);
 
 // Bounces the 8 records at arg0+0x40 (6 floats each: position, then velocity) off y = 0, playing
 // sound 0x8F01 when the rebound exceeds 5, and clamps x to -500..2700 and z to -1600..500 while
@@ -324,7 +324,7 @@ void func_87E16894(void *arg0) {
             if (p[4] > 5.0f) {
                 func_87C037C0(D_87E1EC88->projection, DICE_CAMERA(D_87E1EC88));
                 func_87C03B60(D_87E1EC88->projection, (Vec3f *)p, pos);
-                func_8002781C(0x8F01, D_87E1EC88->port, pos);
+                Audio_PlaySoundForPlayer(0x8F01, D_87E1EC88->port, pos);
             }
         }
         if (D_87E1EC88->frames < 60) {
@@ -349,7 +349,7 @@ void func_87E16894(void *arg0) {
 }
 
 extern Vec3f *Vec3f_SetComponentsDuplicate(Vec3f *arg0, f32 x, f32 y, f32 z); // PORT: as defined in src/36300.c
-extern void func_80035A10(f32 *);
+extern void Vec3f_Normalize(f32 *);
 extern void Vec3f_CrossProduct(f32 *, f32 *, f32 *);
 void func_87E16AA4(void *arg0) {
     f32 v0[3];
@@ -359,11 +359,11 @@ void func_87E16AA4(void *arg0) {
     Vec3f_SetComponentsDuplicate(v0, *(f32 *)((u8 *)arg0 + 0), *(f32 *)((u8 *)arg0 + 4), *(f32 *)((u8 *)arg0 + 8));
     Vec3f_SetComponentsDuplicate(v1, *(f32 *)((u8 *)arg0 + 0x10), *(f32 *)((u8 *)arg0 + 0x14), *(f32 *)((u8 *)arg0 + 0x18));
     Vec3f_SetComponentsDuplicate(v2, *(f32 *)((u8 *)arg0 + 0x20), *(f32 *)((u8 *)arg0 + 0x24), *(f32 *)((u8 *)arg0 + 0x28));
-    func_80035A10(v0);
+    Vec3f_Normalize(v0);
     Vec3f_CrossProduct(v1, v2, v0);
-    func_80035A10(v1);
+    Vec3f_Normalize(v1);
     Vec3f_CrossProduct(v2, v0, v1);
-    func_80035A10(v2);
+    Vec3f_Normalize(v2);
     func_87E1643C(arg0, v0, v1, v2);
 }
 
@@ -473,7 +473,7 @@ void func_87E16FC4(void *arg0) {
 
     switch (D_87E1EC88->phase) {
     case 1:
-        for (i = 0; i < ((((60.0f / func_80001FF0() * 8.0f)) >= 0.0f) ? (s32)((60.0f / func_80001FF0() * 8.0f) + 0.5f) : (s32)((60.0f / func_80001FF0() * 8.0f) - 0.5f)); i++) {
+        for (i = 0; i < ((((60.0f / Display_GetRefreshRate() * 8.0f)) >= 0.0f) ? (s32)((60.0f / Display_GetRefreshRate() * 8.0f) + 0.5f) : (s32)((60.0f / Display_GetRefreshRate() * 8.0f) - 0.5f)); i++) {
             func_87E16B50(arg0);
         }
         break;
@@ -482,7 +482,7 @@ void func_87E16FC4(void *arg0) {
         func_87E16DC0(arg0);
         break;
     case 3:
-        for (i = 0; i < ((((60.0f / func_80001FF0() * 20.0f)) >= 0.0f) ? (s32)((60.0f / func_80001FF0() * 20.0f) + 0.5f) : (s32)((60.0f / func_80001FF0() * 20.0f) - 0.5f)); i++) {
+        for (i = 0; i < ((((60.0f / Display_GetRefreshRate() * 20.0f)) >= 0.0f) ? (s32)((60.0f / Display_GetRefreshRate() * 20.0f) + 0.5f) : (s32)((60.0f / Display_GetRefreshRate() * 20.0f) - 0.5f)); i++) {
             func_87E16738(arg0);
             func_87E16894(arg0);
             func_87E16488(arg0);
@@ -574,7 +574,7 @@ s32 func_87E17484(void *arg0) {
 s32 func_87E176A0(s32 arg0, void *arg1) { // PORT: arg1 is the camera node (a pointer; was s32, which truncated it)
     f32 *camera = D_87E1EC88->camera;
 
-    func_80038E14(arg1, camera[0], camera[1], camera[2], camera[3], camera[4], camera[5], 0);
+    GeoCamera_SetEyeAtUp(arg1, camera[0], camera[1], camera[2], camera[3], camera[4], camera[5], 0);
     return 1;
 }
 
@@ -588,7 +588,7 @@ void func_87E176FC(s32 arg0, s32 arg1) {
         dice = (MinigameDice *)context->unk_000.unk_14;
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCFC38);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)func_8004C990(0x1B2, 6)));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData((u8 *)ResourceManager_GetTexture(0x1B2, 6)));
         gSPDisplayList(D_800D0510++, dice->displayList);
         GeoRender_ApplyMaterialState();
     }
@@ -608,11 +608,11 @@ void func_87E177E0(void) {
     case 4:
         break;
     case 1:
-        func_8002781C(0xC009, D_87E1EC88->port, screen);
+        Audio_PlaySoundForPlayer(0xC009, D_87E1EC88->port, screen);
         break;
     case 3:
         if (slot->flags & 0x20000000) {
-            func_8002781C(0xCF0D, D_87E1EC88->port, screen);
+            Audio_PlaySoundForPlayer(0xCF0D, D_87E1EC88->port, screen);
             slot->flags &= ~0x20000000;
         }
         break;
@@ -631,8 +631,8 @@ void func_87E17928(MinigameDice *arg0) {
 
     entry = func_87F025B8(&arg0->pool, func_87E177E0);
     if (entry != NULL) {
-        func_8003F1DC(&entry->model);
-        func_8003F114((u8 *)&entry->model, 0, -1, arg0->model);
+        ModelRenderer_ClearDisplayObject(&entry->model);
+        Model_InitDisplayObject((u8 *)&entry->model, 0, -1, arg0->model);
         scale = 1.2f;
         entry->model.unk_000.unk_01 &= ~1;
         entry->model.unk_000.unk_02 |= 0x10;
@@ -661,14 +661,14 @@ void func_87E179F4(MinigameDice *arg0, u8 *session) {
     arg0->phase = 0;
     func_87E156A0(arg0);
     func_87F0C094(arg0->camera, 1274.0f, 945.0f, -1018.0f, 7139.0f, -0x238E, 0);
-    func_8004C8C0(0x1B2);
-    func_8004DDF4(0x98);
+    ResourceManager_LoadTextureFile(0x1B2);
+    ModelLibrary_Load(0x98);
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     arg0->geo = process_geo_layout(pool, D_87E1B270);
-    arg0->model = WidgetTree_RunMessagePanelSilent(pool, 0x98); // PORT: pool and result are pointers
+    arg0->model = ModelLibrary_BuildFirstModel(pool, 0x98); // PORT: pool and result are pointers
     arg0->shadowGeo = process_geo_layout(pool, D_87E1B2DC);
     MainPool_FinalizeAllocation(pool);
-    arg0->displayList = func_87F08E3C(func_8004C990(0x1B2, 6), 0x0F000000);
+    arg0->displayList = func_87F08E3C(ResourceManager_GetTexture(0x1B2, 6), 0x0F000000);
     GeoNode_CreateContainer(0, &D_87E1EC70);
     func_87F0252C(&D_87E1EC70, &arg0->pool, arg0->slots, 2);
     func_87F0252C(&D_87E1EC70, &arg0->physics.pool, arg0->physics.slots, 8);
@@ -694,7 +694,7 @@ s32 func_87E17B34(MinigameDice *arg0) {
             if (D_800CE060[arg0->port].buttonsPressed & 0x8000) { // PORT: indexed (was port * 40 + 8)
                 arg0->phase = 2;
             }
-        } else if ((u32)arg0->frames > ((func_8003570C() % 31u) + 15u)) {
+        } else if ((u32)arg0->frames > ((Math_NextLcg() % 31u) + 15u)) {
             arg0->phase = 2;
         }
         if (arg0->phase == 2) {
@@ -717,7 +717,7 @@ s32 func_87E17B34(MinigameDice *arg0) {
         }
         break;
     case 4:
-        if (arg0->frames >= func_80001FF0() / 3) {
+        if (arg0->frames >= Display_GetRefreshRate() / 3) {
             arg0->phase = 5;
         }
         break;

@@ -25,17 +25,17 @@
 u8* Asset_LoadToSegment(s32, u8*, u8*, s32);
 void Gfx_FreeDisplayListBuffers(void);
 void Gfx_InitDisplayListBuffers(s32, s32);
-void func_80006158(void);
-// PORT: func_80008514 is declared in port_types.h
-void func_80008574(void);
-void func_80021ED8(s32);
-void func_80027EE0(u16);
-// PORT: func_8003F03C is declared in port_types.h
-u8* func_80047588(s32, s32);
+void Cont_ResetInputModes(void);
+// PORT: StageContext_Activate is declared in port_types.h
+void StageContext_Deactivate(void);
+void Audio_PlayMusic(s32);
+void Audio_HandleEngineCommand(u16);
+// PORT: ModelRenderer_AttachDisplayObjectTo is declared in port_types.h
+u8* Font_Init(s32, s32);
 void func_80047610(void);
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
-// PORT: func_8004DDF4 is declared in 4CC20.h
+// PORT: ModelLibrary_Load is declared in 4CC20.h
 u32 func_87F006AC(void);
 s32 func_87F006BC(void);
 s32 func_87F01A40(void);
@@ -67,11 +67,11 @@ s32 func_86A00020(s32 arg0, void *camera) {
     u16 roll = 0;
 
     GeoCamera_SetPerspective(camera, D_86A0D4E8, 100.0f, 12800.0f);
-    func_80038E14(camera, 0, (__sinf(D_86A0D4DC) * D_86A0D4D8) + 400.0f + D_86A0D4E0, (__cosf(D_86A0D4DC) * D_86A0D4D8) + D_86A0D4E4, 0.0f, D_86A0D4E0, D_86A0D4E4, roll);
+    GeoCamera_SetEyeAtUp(camera, 0, (__sinf(D_86A0D4DC) * D_86A0D4D8) + 400.0f + D_86A0D4E0, (__cosf(D_86A0D4DC) * D_86A0D4D8) + D_86A0D4E4, 0.0f, D_86A0D4E0, D_86A0D4E4, roll);
     return 1;
 }
 
-extern void func_80037120(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
+extern void Vec3f_CalculateDistanceAngles(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
 s32 func_86A000DC(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad;
     s32 sp28;
@@ -79,7 +79,7 @@ s32 func_86A000DC(s32 arg0, SceneDirectionalLight *arg1) {
     s16 sp24;
 
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
         arg1->pitch = (s16)(sp26 + DEG_TO_BINANG(45));
         arg1->yaw = (s16)(sp24 - DEG_TO_BINANG(45));
     }
@@ -93,7 +93,7 @@ s32 func_86A00144(s32 arg0, SceneDirectionalLight *arg1) {
     s16 sp24;
 
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
         arg1->pitch = (s16)(-DEG_TO_BINANG(45) - sp26);
         arg1->yaw = (s16)(sp24 + DEG_TO_BINANG(135));
     }
@@ -153,9 +153,9 @@ void StageState_ResetPoolsAndDefaults(void) {
     func_87F02328();
 }
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern void Audio_PlayDefaultSound(u16);
-extern s32 func_8003EC54(u8 *);
+extern s32 ModelAnim_GetFrame(u8 *);
 extern s32 ModelAnim_SetAnimation(u8 *, s32);
 void func_86A003A8(void) {
     u8 *model;
@@ -163,7 +163,7 @@ void func_86A003A8(void) {
     // FAKE: same-line statement and loop head order the address setup; diff score 215 without it.
     model = (u8 *)&D_86A42D70[12]; do {
         ModelAnim_SetAnimation(model, 11);
-        if (func_8003EC54(model) > 0) {
+        if (ModelAnim_GetFrame(model) > 0) {
             ModelAnim_SetFrame(model, 0);
             ModelAnim_SetSpeed(model, 98304); // 1.5 times the 0x10000 speed passed elsewhere
         }
@@ -175,13 +175,13 @@ void func_86A003A8(void) {
             StageContext_SetClearColor(0xFFFF);
             StageFade_StartFromTransparent(20);
             D_86A46548->state = 2;
-            func_800225C4(40);
+            Audio_FadeOutMusic(40);
             Audio_PlayDefaultSound(53003);
             D_86A0D4D0 = 0;
             break;
         case 2:
             func_86A01480(0);
-            func_800226C0(3);
+            Audio_PlayCue(3);
             D_86A0D4D0 = 1;
             break;
     }
@@ -190,18 +190,18 @@ void func_86A003A8(void) {
 void func_86A004AC(void) {
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern u8 *D_86A464E0[10]; extern void *D_86A46510[4]; extern u8 *D_86A46520[10];
 extern u8 *D_86A464D8; extern void *D_86A464DC; extern u8 *D_86A46508;
 extern void func_87F00688();
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 extern Color_RGBA8_u32 D_86A464C0[6];
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-extern void func_80055948(s32);
+extern void Save_EnsureBankLoaded(s32);
 extern void func_8005493C(u16 *);
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
 extern void func_87F024CC(void);
@@ -210,9 +210,9 @@ extern void func_87F00030(void);
 // PORT: func_87F024F4 is declared in port_types.h
 extern Gfx *func_87F08E3C(void *arg0, s32 arg1);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
 extern ColorAdjustment func_87F0AD50(void *, s32, s32); // PORT: returns the struct (was its hidden result pointer)
-extern void *func_8004E018(void *, s32, s32, ColorAdjustment);
-// PORT: func_8003F018 is declared in port_types.h
-extern void func_80037E3C(u8 *, void *, void *); // PORT: void * where the definition takes a pointer
+extern void *ModelLibrary_BuildTintedModel(void *, s32, s32, ColorAdjustment);
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
+extern void GeoNode_SetCallback(u8 *, void *, void *); // PORT: void * where the definition takes a pointer
 extern Gfx *func_87F08DF8(void *arg0, f32 arg1, f32 arg2, s32 arg3);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
 s32 func_86A01EF0(s32, S1_unk_D_86002F58_004_000 *);
 extern u8 D_86A0F184[], D_86A0D4F8[], D_86A0D52C[];
@@ -269,7 +269,7 @@ static void Delibird_SetUpItems(void) {
         return;
     }
     for (i = 0; i < 5; i++) {
-        func_8004DDF4(sMoreItemModelIds[i]); // loads the model's file
+        ModelLibrary_Load(sMoreItemModelIds[i]); // loads the model's file
     }
     for (i = 0; i < MORE_ITEM_COUNT; i++) {
         const DelibirdMoreItem *more = &sMoreItemTable[i];
@@ -320,7 +320,7 @@ void func_86A004B4(void) {
     f32 scale;
     MinigameModelSlot *obj;
 
-    if (func_80001FF0() == 60) {
+    if (Display_GetRefreshRate() == 60) {
         D_86A0F8E0 = 1;
         D_86A0F8E4 = 30;
         D_86A45AC8 = 19.349998f;
@@ -331,7 +331,7 @@ void func_86A004B4(void) {
         D_86A45AC8 = 20.099998f;
         D_86A45ACC = 11.099999f;
     }
-    func_80055948(3);
+    Save_EnsureBankLoaded(3);
     func_8005493C(sp68);
     // PORT: the Game Boy Advance (kind 7) falls in place of the Game Boy (kind 4), and the GameCube (kind 8) in place of
     // the Nintendo 64 (kind 3). Only data downloaded in the Japanese Mobile Stadium set these save bits
@@ -352,28 +352,28 @@ void func_86A004B4(void) {
     }
     state = MainPool_AllocState(main_pool_get_available(), 0);
     D_86A46548->geo = process_geo_layout(state, D_86A0F184);
-    D_86A0FD00 = WidgetTree_RunMessagePanelSilent(state, 0x67);
-    D_86A0FD04 = WidgetTree_RunMessagePanelSilent(state, 0x52);
+    D_86A0FD00 = ModelLibrary_BuildFirstModel(state, 0x67);
+    D_86A0FD04 = ModelLibrary_BuildFirstModel(state, 0x52);
     D_86A104E8 = process_geo_layout(state, D_86A0D4F8);
     D_86A11180 = process_geo_layout(state, D_86A0D52C);
-    D_86A0FD08 = WidgetTree_RunMessagePanelSilent(state, 0x5C);
-    D_86A0FD0C = WidgetTree_RunMessagePanelSilent(state, 0x60);
-    D_86A0FD10 = WidgetTree_RunMessagePanelSilent(state, 0xAF);
-    D_86A0FD14 = WidgetTree_RunMessagePanelSilent(state, 0xB0);
-    D_86A0FD18 = WidgetTree_RunMessagePanelSilent(state, 0xB5);
-    D_86A0FD1C = WidgetTree_RunMessagePanelSilent(state, 0xA9);
-    D_86A0FD20 = WidgetTree_RunMessagePanelSilent(state, 0xB4);
-    D_86A0FD24 = WidgetTree_RunMessagePanelSilent(state, 0xAE);
-    D_86A0FD28 = WidgetTree_RunMessagePanelSilent(state, 0xB8);
-    D_86A0FD2C = WidgetTree_RunMessagePanelSilent(state, 0xB1);
-    D_86A0FD30 = WidgetTree_RunMessagePanelSilent(state, 0xAA);
+    D_86A0FD08 = ModelLibrary_BuildFirstModel(state, 0x5C);
+    D_86A0FD0C = ModelLibrary_BuildFirstModel(state, 0x60);
+    D_86A0FD10 = ModelLibrary_BuildFirstModel(state, 0xAF);
+    D_86A0FD14 = ModelLibrary_BuildFirstModel(state, 0xB0);
+    D_86A0FD18 = ModelLibrary_BuildFirstModel(state, 0xB5);
+    D_86A0FD1C = ModelLibrary_BuildFirstModel(state, 0xA9);
+    D_86A0FD20 = ModelLibrary_BuildFirstModel(state, 0xB4);
+    D_86A0FD24 = ModelLibrary_BuildFirstModel(state, 0xAE);
+    D_86A0FD28 = ModelLibrary_BuildFirstModel(state, 0xB8);
+    D_86A0FD2C = ModelLibrary_BuildFirstModel(state, 0xB1);
+    D_86A0FD30 = ModelLibrary_BuildFirstModel(state, 0xAA);
     if (sMoreItems) { // PORT: more Delibird presents
         for (i = 0; i < 5; i++) {
-            sMoreItemModels[i] = WidgetTree_RunMessagePanelSilent(state, sMoreItemModelIds[i]);
+            sMoreItemModels[i] = ModelLibrary_BuildFirstModel(state, sMoreItemModelIds[i]);
         }
     }
-    D_86A0FB54[0] = WidgetTree_RunMessagePanelSilent(state, 0x94);
-    D_86A0FCFC = WidgetTree_RunMessagePanelSilent(state, 0x93);
+    D_86A0FB54[0] = ModelLibrary_BuildFirstModel(state, 0x94);
+    D_86A0FCFC = ModelLibrary_BuildFirstModel(state, 0x93);
     MainPool_FinalizeAllocation(state);
     ModelRenderer_InitDisplayRoots();
     func_87F024CC();
@@ -393,8 +393,8 @@ func_87F01F34(D_86A46548->session);
     obj->model.unk_024.z = 0.0f;
     obj->model.unk_024.y = 0.0f;
     obj->model.unk_024.x = 0.0f;
-    func_8003F1DC(&obj->model);
-    func_8003F114((u8 *)&D_86A465BC->model, 0, -1, D_86A0FB54[0]);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject((u8 *)&D_86A465BC->model, 0, -1, D_86A0FB54[0]);
     D_86A0FD38 = D_86A465BC->model;
     D_86A465BC = obj = func_87F025B8(&D_86A0FB58, 0);
     obj->model.unk_030.x = scale;
@@ -403,8 +403,8 @@ func_87F01F34(D_86A46548->session);
     obj->model.unk_024.z = 0.0f;
     obj->model.unk_024.y = 0.0f;
     obj->model.unk_024.x = 0.0f;
-    func_8003F1DC(&obj->model);
-    func_8003F114((u8 *)&D_86A465BC->model, 0, -1, D_86A0FCFC);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject((u8 *)&D_86A465BC->model, 0, -1, D_86A0FCFC);
     func_87F024F4(&D_86A11190, D_86A111A8, 0x63);
     func_87F024F4(&D_86A1AAD0, D_86A1AAE8, 0xC6);
     func_87F024F4(&D_86A2DD40, D_86A2DD58, 0xC6);
@@ -412,63 +412,63 @@ func_87F01F34(D_86A46548->session);
     GeoNode_CreateContainer(0, D_86A0F8C8);
     func_87F0252C(D_86A0F8C8, &D_86A10B38, D_86A10B50, 4);
     func_87F03BB0(&D_86A41460, 0x63);
-    func_8004C8C0(0x17D);
-    func_8004C8C0(0x17C);
-    func_8004C8C0(0x1B2);
-    func_8004C8C0(0x1AD);
-    func_8004C8C0(0x1AE);
-    func_8004C8C0(0x178);
-    func_8004C8C0(0x18E);
-    func_8004C8C0(0x179);
-    func_8004C8C0(0x194);
-    D_86A46470[0] = (u8 *)func_8004C990(0x1B2, 6);
-    D_86A46470[1] = (u8 *)func_8004C990(0x1B2, 7);
-    D_86A46470[2] = (u8 *)func_8004C990(0x1B2, 8);
-    D_86A46470[3] = (u8 *)func_8004C990(0x1B2, 9);
-    D_86A46480[0] = (u8 *)func_8004C990(0x1B2, 2);
-    D_86A46480[1] = (u8 *)func_8004C990(0x1B2, 3);
-    D_86A46480[2] = (u8 *)func_8004C990(0x1B2, 4);
-    D_86A46480[3] = (u8 *)func_8004C990(0x1B2, 5);
-    D_86A46490[0] = (u8 *)func_8004C990(0x1AD, 0);
-    D_86A46490[1] = (u8 *)func_8004C990(0x1AD, 1);
-    D_86A46490[2] = (u8 *)func_8004C990(0x1AD, 2);
-    D_86A46490[3] = (u8 *)func_8004C990(0x1AD, 3);
-    D_86A46490[4] = (u8 *)func_8004C990(0x1AD, 4);
-    D_86A46490[5] = (u8 *)func_8004C990(0x1AD, 5);
-    D_86A46490[6] = (u8 *)func_8004C990(0x1AD, 6);
-    D_86A46490[7] = (u8 *)func_8004C990(0x1AD, 7);
-    D_86A46490[8] = (u8 *)func_8004C990(0x1AD, 8);
-    D_86A46490[9] = (u8 *)func_8004C990(0x1AD, 9);
-    D_86A464B8 = (u8 *)func_8004C990(0x1AE, 1);
-    D_86A464D8 = (u8 *)func_8004C990(0x178, 0);
-    D_86A464DC = func_8004C990(0x17D, 0);
-    D_86A464E0[0] = (u8 *)func_8004C990(0x17C, 0);
-    D_86A464E0[1] = (u8 *)func_8004C990(0x17C, 1);
-    D_86A464E0[2] = (u8 *)func_8004C990(0x17C, 2);
-    D_86A464E0[3] = (u8 *)func_8004C990(0x17C, 3);
-    D_86A464E0[4] = (u8 *)func_8004C990(0x17C, 4);
-    D_86A464E0[5] = (u8 *)func_8004C990(0x17C, 5);
-    D_86A464E0[6] = (u8 *)func_8004C990(0x17C, 6);
-    D_86A464E0[7] = (u8 *)func_8004C990(0x17C, 7);
-    D_86A464E0[8] = (u8 *)func_8004C990(0x17C, 8);
-    D_86A464E0[9] = (u8 *)func_8004C990(0x17C, 9);
-    D_86A46508 = (u8 *)func_8004C990(0x18E, 0);
-    D_86A46510[0] = func_8004C990(0x179, 0);
-    D_86A46510[1] = func_8004C990(0x179, 1);
-    D_86A46510[2] = func_8004C990(0x179, 2);
-    D_86A46510[3] = func_8004C990(0x179, 3);
-    D_86A46520[0] = (u8 *)func_8004C990(0x194, 0);
-    D_86A46520[1] = (u8 *)func_8004C990(0x194, 1);
-    D_86A46520[2] = (u8 *)func_8004C990(0x194, 2);
-    D_86A46520[3] = (u8 *)func_8004C990(0x194, 3);
-    D_86A46520[4] = (u8 *)func_8004C990(0x194, 4);
-    D_86A46520[5] = (u8 *)func_8004C990(0x194, 5);
-    D_86A46520[6] = (u8 *)func_8004C990(0x194, 6);
-    D_86A46520[7] = (u8 *)func_8004C990(0x194, 7);
-    D_86A46520[8] = (u8 *)func_8004C990(0x194, 8);
-    D_86A46520[9] = (u8 *)func_8004C990(0x194, 9);
-    func_8004C8C0(0x17B);
-    D_86A11188 = (u8 *)func_8004C990(0x17B, 0);
+    ResourceManager_LoadTextureFile(0x17D);
+    ResourceManager_LoadTextureFile(0x17C);
+    ResourceManager_LoadTextureFile(0x1B2);
+    ResourceManager_LoadTextureFile(0x1AD);
+    ResourceManager_LoadTextureFile(0x1AE);
+    ResourceManager_LoadTextureFile(0x178);
+    ResourceManager_LoadTextureFile(0x18E);
+    ResourceManager_LoadTextureFile(0x179);
+    ResourceManager_LoadTextureFile(0x194);
+    D_86A46470[0] = (u8 *)ResourceManager_GetTexture(0x1B2, 6);
+    D_86A46470[1] = (u8 *)ResourceManager_GetTexture(0x1B2, 7);
+    D_86A46470[2] = (u8 *)ResourceManager_GetTexture(0x1B2, 8);
+    D_86A46470[3] = (u8 *)ResourceManager_GetTexture(0x1B2, 9);
+    D_86A46480[0] = (u8 *)ResourceManager_GetTexture(0x1B2, 2);
+    D_86A46480[1] = (u8 *)ResourceManager_GetTexture(0x1B2, 3);
+    D_86A46480[2] = (u8 *)ResourceManager_GetTexture(0x1B2, 4);
+    D_86A46480[3] = (u8 *)ResourceManager_GetTexture(0x1B2, 5);
+    D_86A46490[0] = (u8 *)ResourceManager_GetTexture(0x1AD, 0);
+    D_86A46490[1] = (u8 *)ResourceManager_GetTexture(0x1AD, 1);
+    D_86A46490[2] = (u8 *)ResourceManager_GetTexture(0x1AD, 2);
+    D_86A46490[3] = (u8 *)ResourceManager_GetTexture(0x1AD, 3);
+    D_86A46490[4] = (u8 *)ResourceManager_GetTexture(0x1AD, 4);
+    D_86A46490[5] = (u8 *)ResourceManager_GetTexture(0x1AD, 5);
+    D_86A46490[6] = (u8 *)ResourceManager_GetTexture(0x1AD, 6);
+    D_86A46490[7] = (u8 *)ResourceManager_GetTexture(0x1AD, 7);
+    D_86A46490[8] = (u8 *)ResourceManager_GetTexture(0x1AD, 8);
+    D_86A46490[9] = (u8 *)ResourceManager_GetTexture(0x1AD, 9);
+    D_86A464B8 = (u8 *)ResourceManager_GetTexture(0x1AE, 1);
+    D_86A464D8 = (u8 *)ResourceManager_GetTexture(0x178, 0);
+    D_86A464DC = ResourceManager_GetTexture(0x17D, 0);
+    D_86A464E0[0] = (u8 *)ResourceManager_GetTexture(0x17C, 0);
+    D_86A464E0[1] = (u8 *)ResourceManager_GetTexture(0x17C, 1);
+    D_86A464E0[2] = (u8 *)ResourceManager_GetTexture(0x17C, 2);
+    D_86A464E0[3] = (u8 *)ResourceManager_GetTexture(0x17C, 3);
+    D_86A464E0[4] = (u8 *)ResourceManager_GetTexture(0x17C, 4);
+    D_86A464E0[5] = (u8 *)ResourceManager_GetTexture(0x17C, 5);
+    D_86A464E0[6] = (u8 *)ResourceManager_GetTexture(0x17C, 6);
+    D_86A464E0[7] = (u8 *)ResourceManager_GetTexture(0x17C, 7);
+    D_86A464E0[8] = (u8 *)ResourceManager_GetTexture(0x17C, 8);
+    D_86A464E0[9] = (u8 *)ResourceManager_GetTexture(0x17C, 9);
+    D_86A46508 = (u8 *)ResourceManager_GetTexture(0x18E, 0);
+    D_86A46510[0] = ResourceManager_GetTexture(0x179, 0);
+    D_86A46510[1] = ResourceManager_GetTexture(0x179, 1);
+    D_86A46510[2] = ResourceManager_GetTexture(0x179, 2);
+    D_86A46510[3] = ResourceManager_GetTexture(0x179, 3);
+    D_86A46520[0] = (u8 *)ResourceManager_GetTexture(0x194, 0);
+    D_86A46520[1] = (u8 *)ResourceManager_GetTexture(0x194, 1);
+    D_86A46520[2] = (u8 *)ResourceManager_GetTexture(0x194, 2);
+    D_86A46520[3] = (u8 *)ResourceManager_GetTexture(0x194, 3);
+    D_86A46520[4] = (u8 *)ResourceManager_GetTexture(0x194, 4);
+    D_86A46520[5] = (u8 *)ResourceManager_GetTexture(0x194, 5);
+    D_86A46520[6] = (u8 *)ResourceManager_GetTexture(0x194, 6);
+    D_86A46520[7] = (u8 *)ResourceManager_GetTexture(0x194, 7);
+    D_86A46520[8] = (u8 *)ResourceManager_GetTexture(0x194, 8);
+    D_86A46520[9] = (u8 *)ResourceManager_GetTexture(0x194, 9);
+    ResourceManager_LoadTextureFile(0x17B);
+    D_86A11188 = (u8 *)ResourceManager_GetTexture(0x17B, 0);
     D_86A11184 = func_87F08E3C(D_86A11188, 0x0F000000);
     D_86A464C0[0].rgba = 0xB43C3CFF;
     D_86A464C0[1].rgba = 0xB48C28FF;
@@ -477,36 +477,36 @@ func_87F01F34(D_86A46548->session);
     D_86A464C0[4].rgba = 0x5050C8FF;
     D_86A464C0[5].rgba = 0x963C96FF;
     for (i = 0; i < 4; i++) {
-        func_8004DDF4(0x7F);
+        ModelLibrary_Load(0x7F);
         state = MainPool_AllocState(main_pool_get_available(), 0);
         sp64 = func_87F0AD50(D_86A46548->session, 9, i);
-        D_86A42D50[i] = func_8004E018(state, 0x7F, 0, sp64);
-        D_86A42D60[i] = func_8004E018(state, 0x7F, 1, sp64);
+        D_86A42D50[i] = ModelLibrary_BuildTintedModel(state, 0x7F, 0, sp64);
+        D_86A42D60[i] = ModelLibrary_BuildTintedModel(state, 0x7F, 1, sp64);
         MainPool_FinalizeAllocation(state);
     }
     scale = 0.06666667f;
     for (i = 0; i < 4; i++) {
         S1_unk_D_86002F58_004_000 *m = &MDL[i];
-        func_8003F03C(m, D_87F15B70);
+        ModelRenderer_AttachDisplayObjectTo(m, D_87F15B70);
         func_87F06430(&m->unk_024.x, i);
         m->unk_030.z = scale;
         m->unk_030.y = scale;
         m->unk_030.x = scale;
         m->unk_024.y = 50.0f;
-        func_8003F114((u8 *)m, 0, -1, D_86A42D50[i]);
+        Model_InitDisplayObject((u8 *)m, 0, -1, D_86A42D50[i]);
         ModelAnim_SetAnimation((u8 *)m, 0);
         ModelAnim_SetFrame((u8 *)m, guRandom() % 24);
         ModelAnim_SetSpeed((u8 *)m, 0x18000);
     }
     for (i = 4; i < 8; i++) {
         S1_unk_D_86002F58_004_000 *m = &MDL[i];
-        func_8003F03C(m, D_87F15B70);
+        ModelRenderer_AttachDisplayObjectTo(m, D_87F15B70);
         func_87F06430(&m->unk_024.x, i % 4);
         m->unk_030.z = scale;
         m->unk_030.y = scale;
         m->unk_030.x = scale;
         m->unk_024.y = 50.0f;
-        func_8003F114((u8 *)m, 0, -1, D_86A42D60[i % 4]);
+        Model_InitDisplayObject((u8 *)m, 0, -1, D_86A42D60[i % 4]);
         ModelAnim_SetAnimation((u8 *)m, 0xB);
         ModelAnim_SetFrame((u8 *)m, 0);
         ModelAnim_SetSpeed((u8 *)m, 0x18000);
@@ -514,14 +514,14 @@ func_87F01F34(D_86A46548->session);
     scale = 0.079238094f;
     for (i = 0; i < 8; i++) {
         S1_unk_D_86002F58_004_000 *m = &MDL2[i];
-        func_8003F018(m);
-        func_80037E3C((u8 *)m, func_86A01EF0, (void *)(intptr_t)i);
+        ModelRenderer_AttachDisplayObject(m);
+        GeoNode_SetCallback((u8 *)m, func_86A01EF0, (void *)(intptr_t)i);
         m->unk_030.z = scale;
         m->unk_030.y = scale;
         m->unk_030.x = scale;
     }
-    func_8004C8C0(0x133);
-    D_86A104EC = func_87F08DF8(func_8004C990(0x133, 0), 0.0f, 0.0f, 0x0F000000);
+    ResourceManager_LoadTextureFile(0x133);
+    D_86A104EC = func_87F08DF8(ResourceManager_GetTexture(0x133, 0), 0.0f, 0.0f, 0x0F000000);
     func_87F024F4(&D_86A104F0, D_86A10508, 4);
     GeoNode_CreateContainer(0, D_86A0F8B0);
     func_87F0252C(D_86A0F8B0, &D_86A0FEA0, D_86A0FEB8, 4);
@@ -543,10 +543,10 @@ func_87F01F34(D_86A46548->session);
     StageState_ResetPoolsAndDefaults();
     if ((D_86A46548->session->unk_2180) == 4) {
         for (i = 0; i < 8; i++) {
-            func_8003F1DC((u8 *)&D_86A42D70[8 + i]);
+            ModelRenderer_ClearDisplayObject((u8 *)&D_86A42D70[8 + i]);
         }
         for (i = 0; i < 4; i++) {
-            func_8003F114((u8 *)&MDL2[i], 0, -1, D_86A42D50[i]);
+            Model_InitDisplayObject((u8 *)&MDL2[i], 0, -1, D_86A42D50[i]);
             D_86A46578.badges[i].color[0] = 0xFF;
             D_86A46578.badges[i].color[1] = 0xFF;
             D_86A46578.badges[i].color[2] = 0xFF;
@@ -554,7 +554,7 @@ func_87F01F34(D_86A46548->session);
         }
         model = (u8 *)&D_86A42D70[4];
         for (i = 4; i < 8; i++) {
-            func_8003F114(model, 0, -1, D_86A42D60[i % 4]);
+            Model_InitDisplayObject(model, 0, -1, D_86A42D60[i % 4]);
             model += sizeof(S1_unk_D_86002F58_004_000);
         }
         for (i = 0; i < 4; i++) {
@@ -566,7 +566,7 @@ func_87F01F34(D_86A46548->session);
         D_86A45240 = 0;
         D_86A46548->state = 3;
         func_87F00688();
-        func_800225C4(0x28);
+        Audio_FadeOutMusic(0x28);
     }
 }
 
@@ -624,7 +624,7 @@ void func_86A012D4(void) {
         func_87F01D44();
     }
     func_87F0C88C(&D_86A46548->fade);
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 void func_86A01480(s32 arg0) {
@@ -635,12 +635,12 @@ void func_86A01480(s32 arg0) {
     StageFade_StartFromTransparent(0xA);
 }
 
-extern void func_80028118(u8);
+extern void Audio_RequestTempoRamp(u8);
 
 // Advance the countdown and wait for the terminal player states before leaving the stage.
 void StageCountdown_UpdateAndCheckExit(void) {
     if (D_86A443F0.unk_0000 <= D_86A0F8E4 * 30) {
-        func_80028118(8);
+        Audio_RequestTempoRamp(8);
     }
     if (D_86A443F0.unk_0000 == D_86A0F8E4 * 3) {
         Audio_PlayDefaultSound(0xCF00);
@@ -686,7 +686,7 @@ void func_86A0167C(void) {
     switch (D_86A46548->state) {
     case 0:
         for (i = 0; i < 4; i++) {
-            func_8003F1DC((u8 *)&D_86A42D70[i]);
+            ModelRenderer_ClearDisplayObject((u8 *)&D_86A42D70[i]);
             ent = D_86A46578.badges[i].color;
             ent[0] = 0xFF;
             ent[1] = 0xFF;
@@ -698,11 +698,11 @@ void func_86A0167C(void) {
             ent[3] = 0;
         }
         for (i = 0; i < 4; i++) {
-            func_8003F1DC((u8 *)&D_86A42D70[4 + i]);
+            ModelRenderer_ClearDisplayObject((u8 *)&D_86A42D70[4 + i]);
         }
         for (i = 0; i < 4; i++) {
             ModelAnim_SetAnimation((u8 *)&D_86A42D70[12 + i], 0xB);
-            if (func_8003EC54((u8 *)&D_86A42D70[12 + i]) > 0) {
+            if (ModelAnim_GetFrame((u8 *)&D_86A42D70[12 + i]) > 0) {
                 ModelAnim_SetFrame((u8 *)&D_86A42D70[12 + i], 0);
                 ModelAnim_SetSpeed((u8 *)&D_86A42D70[12 + i], 0x18000);
             }
@@ -727,7 +727,7 @@ void func_86A0167C(void) {
             if (func_87F006AC() == 2) {
                 func_87F0277C(&D_86A0F9B0);
                 Audio_PlayDefaultSound(0x2F01);
-                func_80021ED8(0x34);
+                Audio_PlayMusic(0x34);
                 D_86A46548->state = 4;
             }
             break;
@@ -785,25 +785,25 @@ void func_86A0167C(void) {
             D_86A46548->nextState = 0;
             StageFade_StartFromTransparent(0xA);
             for (i = 0; i < 4; i++) {
-                func_8003F03C(&D_86A42D70[8 + i], D_87F15B70);
+                ModelRenderer_AttachDisplayObjectTo(&D_86A42D70[8 + i], D_87F15B70);
                 func_87F06430(&D_86A42D70[8 + i].unk_024.x, i);
                 D_86A42D70[8 + i].unk_030.z = 0.06666667f;
                 D_86A42D70[8 + i].unk_030.y = 0.06666667f;
                 D_86A42D70[8 + i].unk_030.x = 0.06666667f;
                 D_86A42D70[8 + i].unk_024.y = 50.0f;
-                func_8003F114(M(i), 0, -1, D_86A42D50[i]);
+                Model_InitDisplayObject(M(i), 0, -1, D_86A42D50[i]);
                 ModelAnim_SetAnimation(M(i), 0);
                 ModelAnim_SetFrame(M(i), (s16)(guRandom() % 24));
                 ModelAnim_SetSpeed(M(i), 0x18000);
             }
             for (i = 4; i < 8; i++) {
-                func_8003F03C(&D_86A42D70[8 + i], D_87F15B70);
+                ModelRenderer_AttachDisplayObjectTo(&D_86A42D70[8 + i], D_87F15B70);
                 func_87F06430(&D_86A42D70[8 + i].unk_024.x, i % 4);
                 D_86A42D70[8 + i].unk_030.z = 0.06666667f;
                 D_86A42D70[8 + i].unk_030.y = 0.06666667f;
                 D_86A42D70[8 + i].unk_030.x = 0.06666667f;
                 D_86A42D70[8 + i].unk_024.y = 50.0f;
-                func_8003F114(M(i), 0, -1, D_86A42D60[i % 4]);
+                Model_InitDisplayObject(M(i), 0, -1, D_86A42D60[i % 4]);
                 ModelAnim_SetAnimation(M(i), 0xB);
                 ModelAnim_SetFrame(M(i), (s16)(guRandom() % 24));
                 ModelAnim_SetSpeed(M(i), 0x18000);
@@ -836,10 +836,10 @@ void func_86A0167C(void) {
 }
 
 void func_86A01C5C(void) {
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(0xA);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_86A0167C();
         func_86A012D4();
     } while (D_86A46548->state != 9);
@@ -859,50 +859,50 @@ s32 func_86A01CC4(s32 arg0, MinigameSession *arg1) {
     D_86A46548->session = arg1;
     D_86A46548->session = arg1;
     if ((D_86A46548->session->unk_2180) == 4) {
-        func_80027EE0(0xFFF);
+        Audio_HandleEngineCommand(0xFFF);
     }
     Gfx_InitDisplayListBuffers(0x20000, 0);
     stage = StageContext_Allocate(0, 0, 2, 1, 2, 1);
-    func_8004C09C(303);
+    ResourceManager_Init(303);
     func_87F06EAC(111, &D_86A0F8E8, D_86A46548->session);
     func_87F09EBC(&D_86A0F920, D_86A46548->session);
     func_87F0D48C(&D_86A0F988, D_86A46548->session, 0);
-    func_8004DDF4(103);
-    func_8004DDF4(82);
-    func_8004DDF4(92);
-    func_8004DDF4(96);
-    func_8004DDF4(175);
-    func_8004DDF4(176);
-    func_8004DDF4(181);
-    func_8004DDF4(169);
-    func_8004DDF4(180);
-    func_8004DDF4(174);
-    func_8004DDF4(184);
-    func_8004DDF4(177);
-    func_8004DDF4(170);
-    func_8004DDF4(148);
-    func_8004DDF4(147);
+    ModelLibrary_Load(103);
+    ModelLibrary_Load(82);
+    ModelLibrary_Load(92);
+    ModelLibrary_Load(96);
+    ModelLibrary_Load(175);
+    ModelLibrary_Load(176);
+    ModelLibrary_Load(181);
+    ModelLibrary_Load(169);
+    ModelLibrary_Load(180);
+    ModelLibrary_Load(174);
+    ModelLibrary_Load(184);
+    ModelLibrary_Load(177);
+    ModelLibrary_Load(170);
+    ModelLibrary_Load(148);
+    ModelLibrary_Load(147);
     Delibird_SetUpItems(); // PORT: more Delibird presents
     //!bug: flags is never assigned; this ORs whatever the stack slot holds.
-    func_80047588(D_86A0F8E8.status | 0x2D | D_86A0F920.status | flags, 0);
+    Font_Init(D_86A0F8E8.status | 0x2D | D_86A0F920.status | flags, 0);
     Asset_LoadToSegment(1, D_446E30, D_447D00, 0); // PORT: segment of D_1000000 (0x01000000)
     func_86A004B4();
-    func_80008514(stage);
+    StageContext_Activate(stage);
     func_86A01C5C();
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4B414D45);
     func_87F0F480(D_86A46548->session);
-    func_80027EE0(0xFFE);
+    Audio_HandleEngineCommand(0xFFE);
     return D_86A46548->result;
 }
 
 
 extern u16 D_80094904;
-extern void func_8002781C(s32, s32, void *);
+extern void Audio_PlaySoundForPlayer(s32, s32, void *);
 
 s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     u8 *model;
@@ -913,7 +913,7 @@ s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
     s32 pad; // FAKE
     s32 frame;
 
-    player = (s32)arg1->unk_000.unk_14; // the player index handed to func_80037E3C
+    player = (s32)arg1->unk_000.unk_14; // the player index handed to GeoNode_SetCallback
     if (D_86A2DD30[player] != D_80094904) {
         switch (arg0) {
             case 0:
@@ -931,45 +931,45 @@ s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
                         case 1:
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 1);
-                            if (func_8003EC54(model) == 3 || func_8003EC54(model) == 7) {
+                            if (ModelAnim_GetFrame(model) == 3 || ModelAnim_GetFrame(model) == 7) {
                                 if (D_86A443F0.unk_00E8[player] < 4) {
-                                    func_8002781C(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
+                                    Audio_PlaySoundForPlayer(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
                                 }
                             }
                             break;
                         case 2:
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 2);
-                            if (func_8003EC54(model) == 5 || func_8003EC54(model) == 10) {
+                            if (ModelAnim_GetFrame(model) == 5 || ModelAnim_GetFrame(model) == 10) {
                                 if (D_86A443F0.unk_00E8[player] < 4) {
-                                    func_8002781C(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
+                                    Audio_PlaySoundForPlayer(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
                                 }
                             }
                             break;
                         case 3:
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 3);
-                            if (func_8003EC54(model) == 5 || func_8003EC54(model) == 14) {
+                            if (ModelAnim_GetFrame(model) == 5 || ModelAnim_GetFrame(model) == 14) {
                                 if (D_86A443F0.unk_00E8[player] < 4) {
-                                    func_8002781C(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
+                                    Audio_PlaySoundForPlayer(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
                                 }
                             }
                             break;
                         case 4:
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 4);
-                            if (func_8003EC54(model) == 10 || func_8003EC54(model) == 23) {
+                            if (ModelAnim_GetFrame(model) == 10 || ModelAnim_GetFrame(model) == 23) {
                                 if (D_86A443F0.unk_00E8[player] < 4) {
-                                    func_8002781C(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
+                                    Audio_PlaySoundForPlayer(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
                                 }
                             }
                             break;
                         case 5:
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 5);
-                            if (func_8003EC54(model) == 15 || func_8003EC54(model) == 35) {
+                            if (ModelAnim_GetFrame(model) == 15 || ModelAnim_GetFrame(model) == 35) {
                                 if (D_86A443F0.unk_00E8[player] < 4) {
-                                    func_8002781C(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
+                                    Audio_PlaySoundForPlayer(0x8F0C, (u8)player, D_86A443F0.unk_0E48[player]);
                                 }
                             }
                             break;
@@ -1017,12 +1017,12 @@ s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
                         case 6:
                         {
                             MinigamePlayerBadge *a;
-                            a = &D_86A46578.badges[player], a->offset.x = D_86A443F0.position[player][0], a->offset.y = D_86A0D7B8[func_8003EC54((u8 *)&D_86A42D70[player])] * 0.0792380952380952464 * 100.0 - 16.1542269999999988;
+                            a = &D_86A46578.badges[player], a->offset.x = D_86A443F0.position[player][0], a->offset.y = D_86A0D7B8[ModelAnim_GetFrame((u8 *)&D_86A42D70[player])] * 0.0792380952380952464 * 100.0 - 16.1542269999999988;
                             a->offset.z = D_86A443F0.position[player][1];
                             break;
                         }
                         case 10:
-                            D_86A46578.badges[player].offset.x = D_86A443F0.position[player][0], D_86A46578.badges[player].offset.y = D_86A0D890[func_8003EC54((u8 *)&D_86A42D70[player])] * 0.0792380952380952464 * 100.0 - 16.1542269999999988;
+                            D_86A46578.badges[player].offset.x = D_86A443F0.position[player][0], D_86A46578.badges[player].offset.y = D_86A0D890[ModelAnim_GetFrame((u8 *)&D_86A42D70[player])] * 0.0792380952380952464 * 100.0 - 16.1542269999999988;
                             D_86A46578.badges[player].offset.z = D_86A443F0.position[player][1];
                             break;
                     }
@@ -1039,7 +1039,7 @@ s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
                             }
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 11);
-                            if (frame < func_8003EC54(model)) {
+                            if (frame < ModelAnim_GetFrame(model)) {
                                 ModelAnim_SetFrame(model, frame - 1);
                             }
                             break;
@@ -1056,16 +1056,16 @@ s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
                                 case 3: frame = 34; break;
                                 case 4:
                                     frame = 45;
-                                    func_8002781C(0x8F10, idx & 0xFF, D_86A443F0.unk_0E48[idx]);
+                                    Audio_PlaySoundForPlayer(0x8F10, idx & 0xFF, D_86A443F0.unk_0E48[idx]);
                                     break;
                                 case 5:
                                     frame = 56;
-                                    func_8002781C(0x8F11, idx & 0xFF, D_86A443F0.unk_0E48[idx]);
+                                    Audio_PlaySoundForPlayer(0x8F11, idx & 0xFF, D_86A443F0.unk_0E48[idx]);
                                     break;
                             }
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 11);
-                            if (frame < func_8003EC54(model)) {
+                            if (frame < ModelAnim_GetFrame(model)) {
                                 ModelAnim_SetFrame(model, frame - 1);
                             }
                             break;
@@ -1081,7 +1081,7 @@ s32 func_86A01EF0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
                             model = (u8 *)&D_86A42D70[player];
                             ModelAnim_SetAnimation(model, 11);
                             ModelAnim_SetSpeed(model, -0x19249);
-                            if (func_8003EC54(model) < frame - 11) {
+                            if (ModelAnim_GetFrame(model) < frame - 11) {
                                 ModelAnim_SetFrame(model, frame - 1);
                             }
                             break;
@@ -1112,7 +1112,7 @@ void func_86A02A94(void) {
 
 extern void *D_87F119DC;
 /* PORT: func_87F026E8 is declared in port_types.h */ // PORT: void * where the definition takes a pointer
-extern void func_8002781C(s32, s32, void *);
+extern void Audio_PlaySoundForPlayer(s32, s32, void *);
 
 
 void func_86A02A9C(void) {
@@ -1243,19 +1243,19 @@ void func_86A02A9C(void) {
         *(s32 *)(D_86A443F0.unk_0198 + 0x10) -= 1;
         switch (D_86A443F0.unk_00E8[player]) {
         case 1:
-            func_8002781C(0x8F05, player & 0xFF, D_86A443F0.unk_0E48[player]);
+            Audio_PlaySoundForPlayer(0x8F05, player & 0xFF, D_86A443F0.unk_0E48[player]);
             return;
         case 2:
-            func_8002781C(0x8F06, player & 0xFF, D_86A443F0.unk_0E48[player]);
+            Audio_PlaySoundForPlayer(0x8F06, player & 0xFF, D_86A443F0.unk_0E48[player]);
             return;
         case 3:
-            func_8002781C(0x8F07, player & 0xFF, D_86A443F0.unk_0E48[player]);
+            Audio_PlaySoundForPlayer(0x8F07, player & 0xFF, D_86A443F0.unk_0E48[player]);
             return;
         case 4:
-            func_8002781C(0x8F08, player & 0xFF, D_86A443F0.unk_0E48[player]);
+            Audio_PlaySoundForPlayer(0x8F08, player & 0xFF, D_86A443F0.unk_0E48[player]);
             return;
         case 5:
-            func_8002781C(0x8F09, player & 0xFF, D_86A443F0.unk_0E48[player]);
+            Audio_PlaySoundForPlayer(0x8F09, player & 0xFF, D_86A443F0.unk_0E48[player]);
             return;
         }
     } else {
@@ -1269,8 +1269,8 @@ void func_86A02A9C(void) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 // PORT: ModelAnim_SetEventTrack is declared in port_types.h
 extern void Audio_PlayDefaultSound(u16);
 extern void *D_86A0FD10;
@@ -1377,46 +1377,46 @@ void func_86A03234(void) {
         y = *(f32 *)&obj->model.unk_030.z;
         *(f32 *)&obj->model.unk_030.y = *(f32 *)&obj->model.unk_030.z;
         *(f32 *)&obj->model.unk_030.x = *(f32 *)&obj->model.unk_030.z;
-        func_8003F1DC(anim);
+        ModelRenderer_ClearDisplayObject(anim);
         switch (kind) {
         case 0:
-            func_8003F114(anim, 0, -1, D_86A0FD10);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD10);
             ModelAnim_SetEventTrack(anim, 0);
             Audio_PlayDefaultSound(0x8F14);
             break;
         case 1:
-            func_8003F114(anim, 0, -1, D_86A0FD14);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD14);
             Audio_PlayDefaultSound(0x8F15);
             break;
         case 2:
-            func_8003F114(anim, 0, -1, D_86A0FD18);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD18);
             break;
         case 3:
-            func_8003F114(anim, 0, -1, D_86A0FD1C);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD1C);
             break;
         case 4:
-            func_8003F114(anim, 0, -1, D_86A0FD20);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD20);
             break;
         case 5:
-            func_8003F114(anim, 0, -1, D_86A0FD24);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD24);
             break;
         case 6:
-            func_8003F114(anim, 0, -1, D_86A0FD28);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD28);
             break;
         case 7:
-            func_8003F114(anim, 0, -1, D_86A0FD2C);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD2C);
             break;
         case 8:
-            func_8003F114(anim, 0, -1, D_86A0FD30);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD30);
             break;
         default: // PORT: more Delibird presents
-            func_8003F114(anim, 0, -1, sMoreItemModels[kind - 9]);
+            Model_InitDisplayObject(anim, 0, -1, sMoreItemModels[kind - 9]);
             break;
         }
     }
 }
 
-extern void func_80027A28(s32, s32);
+extern void Audio_PlayObjectSound(s32, s32);
 void func_86A036F4(void) {
     u8 *use;
     f32 tx;
@@ -1484,16 +1484,16 @@ void func_86A036F4(void) {
             }
             switch (D_86A443F0.unk_0E28[player]) {
             case 1:
-                func_8002781C(0x8F16, player & 0xFF, D_86A443F0.unk_0E48[player]);
+                Audio_PlaySoundForPlayer(0x8F16, player & 0xFF, D_86A443F0.unk_0E48[player]);
                 break;
             case 2:
-                func_8002781C(0x8F17, player & 0xFF, D_86A443F0.unk_0E48[player]);
+                Audio_PlaySoundForPlayer(0x8F17, player & 0xFF, D_86A443F0.unk_0E48[player]);
                 break;
             case 3:
-                func_8002781C(0x8F18, player & 0xFF, D_86A443F0.unk_0E48[player]);
+                Audio_PlaySoundForPlayer(0x8F18, player & 0xFF, D_86A443F0.unk_0E48[player]);
                 break;
             case 4:
-                func_8002781C(0x8F19, player & 0xFF, D_86A443F0.unk_0E48[player]);
+                Audio_PlaySoundForPlayer(0x8F19, player & 0xFF, D_86A443F0.unk_0E48[player]);
                 break;
             }
             D_86A443F0.unk_0E38[player] = 30;
@@ -1506,11 +1506,11 @@ void func_86A036F4(void) {
             D_86A443F0.unk_0E28[player] = 0;
             switch (Delibird_BoxKind(kind)) { // PORT: more Delibird presents
             case 0:
-                func_80027A28(0x8F00, player & 0xFF);
+                Audio_PlayObjectSound(0x8F00, player & 0xFF);
                 break;
             case 1:
             case 2:
-                func_80027A28(0x8F04, player & 0xFF);
+                Audio_PlayObjectSound(0x8F04, player & 0xFF);
                 break;
             case 3:
             case 4:
@@ -1518,7 +1518,7 @@ void func_86A036F4(void) {
             case 6:
             case 7:
             case 8:
-                func_80027A28(0x8F00, player & 0xFF);
+                Audio_PlayObjectSound(0x8F00, player & 0xFF);
                 break;
             }
         }
@@ -1572,14 +1572,14 @@ loop:
     *(f32 *)&obj->model.unk_030.x = 0.11111111f;
     *(f32 *)&obj->model.unk_030.y = 0.11111111f;
     *(f32 *)&obj->model.unk_030.z = 0.11111111f;
-    func_8003F1DC(((u8 *)&obj->model));
+    ModelRenderer_ClearDisplayObject(((u8 *)&obj->model));
     switch (Delibird_BoxKind(arg1)) { // PORT: more Delibird presents
     case 0:
-        func_8003F114(((u8 *)&obj->model), 0, -1, D_86A0FD08);
+        Model_InitDisplayObject(((u8 *)&obj->model), 0, -1, D_86A0FD08);
         break;
     case 1:
     case 2:
-        func_8003F114(((u8 *)&obj->model), 0, -1, D_86A0FD0C);
+        Model_InitDisplayObject(((u8 *)&obj->model), 0, -1, D_86A0FD0C);
         break;
     case 3:
     case 4:
@@ -1587,7 +1587,7 @@ loop:
     case 6:
     case 7:
     case 8:
-        func_8003F114(((u8 *)&obj->model), 0, -1, D_86A0FD08);
+        Model_InitDisplayObject(((u8 *)&obj->model), 0, -1, D_86A0FD08);
         break;
     }
 }
@@ -1612,8 +1612,8 @@ void func_86A03D0C(void) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 extern void *D_86A0FD0C;
 extern f32 D_80087E50[];
 extern f32 D_80088E50[];
@@ -1637,14 +1637,14 @@ void func_86A03DDC(f32 x, f32 z, f32 px, f32 pz, s32 kind) {
         *(f32 *)&node->model.unk_030.y = 0.11111111f;
         *(f32 *)&node->model.unk_030.z = 0.11111111f;
         anim = ((u8 *)&node->model);
-        func_8003F1DC(anim);
+        ModelRenderer_ClearDisplayObject(anim);
         switch (Delibird_BoxKind(kind)) { // PORT: more Delibird presents
         case 0:
-            func_8003F114(anim, 0, -1, D_86A0FD08);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD08);
             break;
         case 1:
         case 2:
-            func_8003F114(anim, 0, -1, D_86A0FD0C);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD0C);
             break;
         case 3:
         case 4:
@@ -1652,7 +1652,7 @@ void func_86A03DDC(f32 x, f32 z, f32 px, f32 pz, s32 kind) {
         case 6:
         case 7:
         case 8:
-            func_8003F114(anim, 0, -1, D_86A0FD08);
+            Model_InitDisplayObject(anim, 0, -1, D_86A0FD08);
             break;
         }
     }
@@ -1790,8 +1790,8 @@ void func_86A041D8(void) {
                 func_86A03DDC(D_86A443F0.position[i][0], D_86A443F0.position[i][1], D_86A443F0.unk_0044[i][0], D_86A443F0.unk_0044[i][1], item);
                 count++;
             }
-            if (count) func_8002781C(0x8F03, (u8)i, D_86A443F0.unk_0E48[i]);
-            else func_8002781C(0x8F02, (u8)i, D_86A443F0.unk_0E48[i]);
+            if (count) Audio_PlaySoundForPlayer(0x8F03, (u8)i, D_86A443F0.unk_0E48[i]);
+            else Audio_PlaySoundForPlayer(0x8F02, (u8)i, D_86A443F0.unk_0E48[i]);
             D_86A443F0.unk_0188[i] = 37;
             ((s32 *)D_86A443F0.unk_0198)[i] = 10;
         }
@@ -1799,7 +1799,7 @@ void func_86A041D8(void) {
     for (i = 0; i < 4; i++) {
         if (D_86A443F0.unk_0024[i] != 10 && D_86A443F0.unk_0024[i] != 8 && D_86A443F0.unk_0024[i] != 9 &&
             ItemBounds_ContainsRotatedOffset(i, x, z) && D_86A443F0.unk_0188[i] == 0) {
-            func_8002781C(0x8F01, (u8)i, D_86A443F0.unk_0E48[i]);
+            Audio_PlaySoundForPlayer(0x8F01, (u8)i, D_86A443F0.unk_0E48[i]);
             D_86A443F0.unk_0188[i] = (s32)((MinigameModelSlot *)D_87F119DC)->unk_10.x;
             if (D_86A443F0.unk_0188[i] < 0) D_86A443F0.unk_0188[i] = -D_86A443F0.unk_0188[i];
             D_86A443F0.unk_0044[i][0] = 0.0f;
@@ -1830,8 +1830,8 @@ void func_86A041D8(void) {
 
 extern unk_D_86A443F0 D_86A443F0;
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 
 
 void func_86A046A4(void) {
@@ -1944,12 +1944,12 @@ void func_86A046A4(void) {
     func_86A0B6F8(*(f32 *)&sp28->model.unk_024.x, *(f32 *)&sp28->model.unk_024.z, *(f32 *)&sp28->unk_10.x);
     sp1C = ((u8 *)&sp28->model);
     *(f32 *)&sp28->model.unk_024.z = (f32)((f64)*(f32 *)&sp28->model.unk_024.z + 5.0);
-    func_8003F1DC(sp1C);
+    ModelRenderer_ClearDisplayObject(sp1C);
     if (sp2C != 0) {
-        func_8003F114(sp1C, 0, -1, D_86A0FD00);
+        Model_InitDisplayObject(sp1C, 0, -1, D_86A0FD00);
         ModelAnim_SetAnimation(sp1C, 0);
     } else {
-        func_8003F114(sp1C, 0, -1, D_86A0FD04);
+        Model_InitDisplayObject(sp1C, 0, -1, D_86A0FD04);
         ModelAnim_SetAnimation(sp1C, 0);
     }
     *(u8 *)&sp28->model.unk_000.unk_02 |= 8;
@@ -2832,7 +2832,7 @@ void func_86A06E14(void) {
         // post-call recomputation; with the plain (u8 *)&D_86A443F0 bound the diff
         // score is 400.
         model = (u8 *)&D_86A42D70[8]; do {
-            func_8003F1DC(model);
+            ModelRenderer_ClearDisplayObject(model);
             model += sizeof(S1_unk_D_86002F58_004_000);
         } while (model < (u8 *)&D_86A42D70[16]);
 
@@ -2840,7 +2840,7 @@ void func_86A06E14(void) {
         // addiu s0,s0,0x168 before addiu s2,s2,0x4; with the increment on its own line the
         // two increments swap (score 30).
         // D_86A42D50 is declared u8[] for func_86A03234, but the entries here are words.
-        model = (u8 *)&D_86A42D70[0]; for (i = 0; i < 4; i++) { func_8003F114(model, 0, -1, D_86A42D50[i]); model += sizeof(S1_unk_D_86002F58_004_000);
+        model = (u8 *)&D_86A42D70[0]; for (i = 0; i < 4; i++) { Model_InitDisplayObject(model, 0, -1, D_86A42D50[i]); model += sizeof(S1_unk_D_86002F58_004_000);
             D_86A46578.badges[i].color[0] = 0xFF;
             D_86A46578.badges[i].color[1] = 0xFF;
             D_86A46578.badges[i].color[2] = 0xFF;
@@ -2849,7 +2849,7 @@ void func_86A06E14(void) {
 
         model = (u8 *)&D_86A42D70[4];
         for (i = 4; i < 8; i++) {
-            func_8003F114((u8 *)&D_86A42D70[i], 0, -1, D_86A42D60[i % 4]);
+            Model_InitDisplayObject((u8 *)&D_86A42D70[i], 0, -1, D_86A42D60[i % 4]);
         }
 
         for (i = 0; i < 4; i++) {
@@ -2874,7 +2874,7 @@ void func_86A06E14(void) {
         for (i = 4; i < 8; i++) {
             S1_unk_D_86002F58_004_000 *m = &D_86A42D70[8 + i];
             ModelAnim_SetAnimation((u8 *)m, 0xB);
-            if (func_8003EC54((u8 *)m) > 0) {
+            if (ModelAnim_GetFrame((u8 *)m) > 0) {
                 ModelAnim_SetFrame((u8 *)m, 0);
             }
             m->unk_024.x = m->unk_024.x + (2.5 + 0.3 * (1 - i));
@@ -2956,7 +2956,7 @@ extern Gfx D_80094F50[];
 extern Color_RGBA8_u32 D_86A464C0[6];
 
 // Texture width (u16 at 0) or height (u16 at 2) times scale, rounded half away from zero; the
-// textures are the ones func_8004D1FC loads before each GfxRect_DrawTextured call.
+// textures are the ones Texture_LoadBlock loads before each GfxRect_DrawTextured call.
 #define TEX_SCALED_WIDTH(tex, scale) \
     ((f32)(u32)((u16 *)(tex))[0] * (scale) + (((f32)(u32)((u16 *)(tex))[0] * (scale) > 0.0f) ? 0.5f : -0.5f))
 #define TEX_SCALED_HEIGHT(tex, scale) \
@@ -2980,38 +2980,38 @@ void func_86A07334(void) {
     gSPDisplayList(D_800D0510++, D_80094E38);
 
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 1)) {
-        func_8004D1FC(D_86A46470[0]);
+        Texture_LoadBlock(D_86A46470[0]);
         GfxRect_DrawTextured(98, 114, TEX_SCALED_WIDTH(D_86A46470[0], 0.8f), TEX_SCALED_HEIGHT(D_86A46470[0], 0.8f),
                              0, 0, 1280, 1280, 0);
     } else {
-        func_8004D1FC(D_86A46480[0]);
+        Texture_LoadBlock(D_86A46480[0]);
         GfxRect_DrawTextured(98, 114, TEX_SCALED_WIDTH(D_86A46480[0], 0.8f), TEX_SCALED_HEIGHT(D_86A46480[0], 0.8f),
                              0, 0, 1280, 1280, 0);
     }
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 2)) {
-        func_8004D1FC(D_86A46470[1]);
+        Texture_LoadBlock(D_86A46470[1]);
         GfxRect_DrawTextured(98, 137, TEX_SCALED_WIDTH(D_86A46470[1], 0.8f), TEX_SCALED_HEIGHT(D_86A46470[1], 0.8f),
                              0, 0, 1280, 1280, 0);
     } else {
-        func_8004D1FC(D_86A46480[1]);
+        Texture_LoadBlock(D_86A46480[1]);
         GfxRect_DrawTextured(98, 137, TEX_SCALED_WIDTH(D_86A46480[1], 0.8f), TEX_SCALED_HEIGHT(D_86A46480[1], 0.8f),
                              0, 0, 1280, 1280, 0);
     }
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 4)) {
-        func_8004D1FC(D_86A46470[2]);
+        Texture_LoadBlock(D_86A46470[2]);
         GfxRect_DrawTextured(98, 160, TEX_SCALED_WIDTH(D_86A46470[2], 0.8f), TEX_SCALED_HEIGHT(D_86A46470[2], 0.8f),
                              0, 0, 1280, 1280, 0);
     } else {
-        func_8004D1FC(D_86A46480[2]);
+        Texture_LoadBlock(D_86A46480[2]);
         GfxRect_DrawTextured(98, 160, TEX_SCALED_WIDTH(D_86A46480[2], 0.8f), TEX_SCALED_HEIGHT(D_86A46480[2], 0.8f),
                              0, 0, 1280, 1280, 0);
     }
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 8)) {
-        func_8004D1FC(D_86A46470[3]);
+        Texture_LoadBlock(D_86A46470[3]);
         GfxRect_DrawTextured(98, 183, TEX_SCALED_WIDTH(D_86A46470[3], 0.8f), TEX_SCALED_HEIGHT(D_86A46470[3], 0.8f),
                              0, 0, 1280, 1280, 0);
     } else {
-        func_8004D1FC(D_86A46480[3]);
+        Texture_LoadBlock(D_86A46480[3]);
         GfxRect_DrawTextured(98, 183, TEX_SCALED_WIDTH(D_86A46480[3], 0.8f), TEX_SCALED_HEIGHT(D_86A46480[3], 0.8f),
                              0, 0, 1280, 1280, 0);
     }
@@ -3069,13 +3069,13 @@ void func_86A07334(void) {
     digit_index = 0;
     value = D_86A443F0.unk_00C4[0];
     do {
-        func_8004D1FC(D_86A46490[value % 10]);
+        Texture_LoadBlock(D_86A46490[value % 10]);
         GfxRect_DrawTextured(182 - digit_index * 13, 116, TEX_SCALED_WIDTH(D_86A46490[value % 10], digit_scale),
                              TEX_SCALED_HEIGHT(D_86A46490[value % 10], digit_scale), 0, 0, 1796, 1796, 0);
         digit_index++;
         value /= 10;
     } while (value != 0);
-    func_8004D1FC(D_86A464B8);
+    Texture_LoadBlock(D_86A464B8);
     GfxRect_DrawTextured(198, 120, TEX_SCALED_WIDTH(D_86A464B8, 0.8f), TEX_SCALED_HEIGHT(D_86A464B8, 0.8f), 0, 0,
                          1280, 1280, 0);
 
@@ -3096,13 +3096,13 @@ void func_86A07334(void) {
     digit_index = 0;
     value = D_86A443F0.unk_00C4[1];
     do {
-        func_8004D1FC(D_86A46490[value % 10]);
+        Texture_LoadBlock(D_86A46490[value % 10]);
         GfxRect_DrawTextured(182 - digit_index * 13, 139, TEX_SCALED_WIDTH(D_86A46490[value % 10], digit_scale),
                              TEX_SCALED_HEIGHT(D_86A46490[value % 10], digit_scale), 0, 0, 1796, 1796, 0);
         digit_index++;
         value /= 10;
     } while (value != 0);
-    func_8004D1FC(D_86A464B8);
+    Texture_LoadBlock(D_86A464B8);
     GfxRect_DrawTextured(198, 143, TEX_SCALED_WIDTH(D_86A464B8, 0.8f), TEX_SCALED_HEIGHT(D_86A464B8, 0.8f), 0, 0,
                          1280, 1280, 0);
 
@@ -3123,13 +3123,13 @@ void func_86A07334(void) {
     digit_index = 0;
     value = D_86A443F0.unk_00C4[2];
     do {
-        func_8004D1FC(D_86A46490[value % 10]);
+        Texture_LoadBlock(D_86A46490[value % 10]);
         GfxRect_DrawTextured(182 - digit_index * 13, 162, TEX_SCALED_WIDTH(D_86A46490[value % 10], digit_scale),
                              TEX_SCALED_HEIGHT(D_86A46490[value % 10], digit_scale), 0, 0, 1796, 1796, 0);
         digit_index++;
         value /= 10;
     } while (value != 0);
-    func_8004D1FC(D_86A464B8);
+    Texture_LoadBlock(D_86A464B8);
     GfxRect_DrawTextured(198, 166, TEX_SCALED_WIDTH(D_86A464B8, 0.8f), TEX_SCALED_HEIGHT(D_86A464B8, 0.8f), 0, 0,
                          1280, 1280, 0);
 
@@ -3150,13 +3150,13 @@ void func_86A07334(void) {
     digit_index = 0;
     value = D_86A443F0.unk_00C4[3];
     do {
-        func_8004D1FC(D_86A46490[value % 10]);
+        Texture_LoadBlock(D_86A46490[value % 10]);
         GfxRect_DrawTextured(182 - digit_index * 13, 185, TEX_SCALED_WIDTH(D_86A46490[value % 10], digit_scale),
                              TEX_SCALED_HEIGHT(D_86A46490[value % 10], digit_scale), 0, 0, 1796, 1796, 0);
         digit_index++;
         value /= 10;
     } while (value != 0);
-    func_8004D1FC(D_86A464B8);
+    Texture_LoadBlock(D_86A464B8);
     GfxRect_DrawTextured(198, 189, TEX_SCALED_WIDTH(D_86A464B8, 0.8f), TEX_SCALED_HEIGHT(D_86A464B8, 0.8f), 0, 0,
                          1280, 1280, 0);
 
@@ -3169,7 +3169,7 @@ extern void *D_86A464DC;
 extern u8 *D_86A464E0[10];
 extern u8 *D_86A46508;
 extern u8 *D_86A46520[10];
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // Texture width (u16 at 0) or height (u16 at 2), unscaled.
 #define TEX_WIDTH(tex) ((f32)(u32)((u16 *)(tex))[0])
@@ -3191,7 +3191,7 @@ void func_86A095A0(void) {
     s32 remaining;
 
     gSPDisplayList(D_800D0510++, D_80094E78);
-    func_8004D1FC(D_86A464D8);
+    Texture_LoadBlock(D_86A464D8);
     gDPSetCombine(D_800D0510++, 0x30B261, 0x5566FF7F);
     gDPSetPrimColor(D_800D0510++, 0, 0, 255, 255, 255, 255);
     gDPSetEnvColor(D_800D0510++, 0x00, 0x08, 0x58, 0xFF);
@@ -3214,38 +3214,38 @@ void func_86A095A0(void) {
     gSPDisplayList(D_800D0510++, D_80094E38);
 
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 1)) {
-        func_8004D1FC(D_86A46470[0]);
+        Texture_LoadBlock(D_86A46470[0]);
         GfxRect_DrawTextured(D_86A0F304[0], D_86A0F304[1], TEX_SCALED_WIDTH(D_86A46470[0], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46470[0], 0.7f), 0, 0, 1463, 1463, 0);
     } else {
-        func_8004D1FC(D_86A46480[0]);
+        Texture_LoadBlock(D_86A46480[0]);
         GfxRect_DrawTextured(D_86A0F304[0], D_86A0F304[1], TEX_SCALED_WIDTH(D_86A46480[0], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46480[0], 0.7f), 0, 0, 1463, 1463, 0);
     }
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 2)) {
-        func_8004D1FC(D_86A46470[1]);
+        Texture_LoadBlock(D_86A46470[1]);
         GfxRect_DrawTextured(D_86A0F304[2], D_86A0F304[3], TEX_SCALED_WIDTH(D_86A46470[1], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46470[1], 0.7f), 0, 0, 1463, 1463, 0);
     } else {
-        func_8004D1FC(D_86A46480[1]);
+        Texture_LoadBlock(D_86A46480[1]);
         GfxRect_DrawTextured(D_86A0F304[2], D_86A0F304[3], TEX_SCALED_WIDTH(D_86A46480[1], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46480[1], 0.7f), 0, 0, 1463, 1463, 0);
     }
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 4)) {
-        func_8004D1FC(D_86A46470[2]);
+        Texture_LoadBlock(D_86A46470[2]);
         GfxRect_DrawTextured(D_86A0F304[4], D_86A0F304[5], TEX_SCALED_WIDTH(D_86A46470[2], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46470[2], 0.7f), 0, 0, 1463, 1463, 0);
     } else {
-        func_8004D1FC(D_86A46480[2]);
+        Texture_LoadBlock(D_86A46480[2]);
         GfxRect_DrawTextured(D_86A0F304[4], D_86A0F304[5], TEX_SCALED_WIDTH(D_86A46480[2], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46480[2], 0.7f), 0, 0, 1463, 1463, 0);
     }
     if ((D_86A46548->session->unk_2180) == 4 || ((D_86A46548->session->unk_2182) & 8)) {
-        func_8004D1FC(D_86A46470[3]);
+        Texture_LoadBlock(D_86A46470[3]);
         GfxRect_DrawTextured(D_86A0F304[6], D_86A0F304[7], TEX_SCALED_WIDTH(D_86A46470[3], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46470[3], 0.7f), 0, 0, 1463, 1463, 0);
     } else {
-        func_8004D1FC(D_86A46480[3]);
+        Texture_LoadBlock(D_86A46480[3]);
         GfxRect_DrawTextured(D_86A0F304[6], D_86A0F304[7], TEX_SCALED_WIDTH(D_86A46480[3], 0.7f),
                              TEX_SCALED_HEIGHT(D_86A46480[3], 0.7f), 0, 0, 1463, 1463, 0);
     }
@@ -3256,10 +3256,10 @@ void func_86A095A0(void) {
     func_87F0D600(&D_86A0F988, 2, D_86A0F304[4], D_86A0F304[5], 0.7f, 0.7f);
     func_87F0D600(&D_86A0F988, 3, D_86A0F304[6], D_86A0F304[7], 0.7f, 0.7f);
     gSPDisplayList(D_800D0510++, D_80094E38);
-    func_8004D19C(D_86A0F304[0] + 32, D_86A0F304[1], D_86A464DC, 0, 0);
-    func_8004D19C(D_86A0F304[2] + 32, D_86A0F304[3], D_86A464DC, 0, 0);
-    func_8004D19C(D_86A0F304[4] + 32, D_86A0F304[5], D_86A464DC, 0, 0);
-    func_8004D19C(D_86A0F304[6] + 32, D_86A0F304[7], D_86A464DC, 0, 0);
+    Texture_Draw(D_86A0F304[0] + 32, D_86A0F304[1], D_86A464DC, 0, 0);
+    Texture_Draw(D_86A0F304[2] + 32, D_86A0F304[3], D_86A464DC, 0, 0);
+    Texture_Draw(D_86A0F304[4] + 32, D_86A0F304[5], D_86A464DC, 0, 0);
+    Texture_Draw(D_86A0F304[6] + 32, D_86A0F304[7], D_86A464DC, 0, 0);
 
     gSPDisplayList(D_800D0510++, D_80094F50);
     gSPDisplayList(D_800D0510++, D_80094E78);
@@ -3271,16 +3271,16 @@ void func_86A095A0(void) {
     for (i = 0; i < 4; i++) {
         value = D_86A443F0.unk_0E18[i];
         if (value >= 10) {
-            func_8004D1FC(D_86A464E0[value / 10]);
+            Texture_LoadBlock(D_86A464E0[value / 10]);
             GfxRect_DrawTextured(D_86A0F304[i * 2] + 29, D_86A0F304[i * 2 + 1] + 10,
                                  ROUND_HALF_AWAY(TEX_WIDTH(D_86A464E0[value / 10])),
                                  ROUND_HALF_AWAY(TEX_HEIGHT(D_86A464E0[value / 10])), 0, 0, 1024, 1024, 0);
-            func_8004D1FC(D_86A464E0[value % 10]);
+            Texture_LoadBlock(D_86A464E0[value % 10]);
             GfxRect_DrawTextured(D_86A0F304[i * 2] + 36, D_86A0F304[i * 2 + 1] + 10,
                                  ROUND_HALF_AWAY(TEX_WIDTH(D_86A464E0[value % 10])),
                                  ROUND_HALF_AWAY(TEX_HEIGHT(D_86A464E0[value % 10])), 0, 0, 1024, 1024, 0);
         } else {
-            func_8004D1FC(D_86A464E0[value % 10]);
+            Texture_LoadBlock(D_86A464E0[value % 10]);
             GfxRect_DrawTextured(D_86A0F304[i * 2] + 32, D_86A0F304[i * 2 + 1] + 10,
                                  TEX_SCALED_WIDTH(D_86A464E0[value % 10], 1.2f),
                                  ROUND_HALF_AWAY(TEX_HEIGHT(D_86A464E0[value % 10])), 0, 0, 853, 1024, 0);
@@ -3322,7 +3322,7 @@ void func_86A095A0(void) {
                 } else {
                     idx = (idx - 2) % 9;
                 }
-                func_8004D1FC(D_86A46508);
+                Texture_LoadBlock(D_86A46508);
                 GfxRect_DrawTextured(
                     ROUND_HALF_AWAY(D_86A0F324[i] + (0.72f - D_86A0F344[idx]) * 56.0f / 2.0f),
                     ROUND_HALF_AWAY(D_86A0F334[i] + (0.72f - D_86A0F344[idx]) * 42.0f / 2.0f),
@@ -3360,7 +3360,7 @@ void func_86A095A0(void) {
                 if (idx >= 6) {
                     idx = 6;
                 }
-                func_8004D1FC(D_86A4650C[D_86A443F0.unk_0E28[i]]);
+                Texture_LoadBlock(D_86A4650C[D_86A443F0.unk_0E28[i]]);
                 GfxRect_DrawTextured(ROUND_HALF_AWAY_F64(D_86A0F370[i] + (0.85 - D_86A0F390[idx]) * 24.0 / 2),
                                      ROUND_HALF_AWAY_F64(D_86A0F380[i] + (0.85 - D_86A0F390[idx]) * 16.0 / 2),
                                      TEX_SCALED_WIDTH(D_86A4650C[D_86A443F0.unk_0E28[i]], D_86A0F390[idx]),
@@ -3388,14 +3388,14 @@ void func_86A095A0(void) {
             remaining = 0;
         }
         if (remaining >= 10) {
-            func_8004D1FC(D_86A46520[remaining / 10]);
+            Texture_LoadBlock(D_86A46520[remaining / 10]);
             GfxRect_DrawTextured(145, 55, ROUND_HALF_AWAY(TEX_WIDTH(D_86A46520[remaining / 10])),
                                  ROUND_HALF_AWAY(TEX_HEIGHT(D_86A46520[remaining / 10])), 0, 0, 1024, 1024, 0);
-            func_8004D1FC(D_86A46520[remaining % 10]);
+            Texture_LoadBlock(D_86A46520[remaining % 10]);
             GfxRect_DrawTextured(159, 55, ROUND_HALF_AWAY(TEX_WIDTH(D_86A46520[remaining % 10])),
                                  ROUND_HALF_AWAY(TEX_HEIGHT(D_86A46520[remaining % 10])), 0, 0, 1024, 1024, 0);
         } else {
-            func_8004D1FC(D_86A46520[remaining % 10]);
+            Texture_LoadBlock(D_86A46520[remaining % 10]);
             GfxRect_DrawTextured(152, 55, TEX_SCALED_WIDTH(D_86A46520[remaining % 10], 1.2f),
                                  ROUND_HALF_AWAY(TEX_HEIGHT(D_86A46520[remaining % 10])), 0, 0, 853, 1024, 0);
         }
@@ -3439,14 +3439,14 @@ void func_86A0B49C(void) {
 }
 /* mkdraft:func_86A0B49C end */
 
-extern void func_8002781C(s32, s32, void *);
+extern void Audio_PlaySoundForPlayer(s32, s32, void *);
 void func_86A0B5CC(s32 arg0) {
     if (D_86A443F0.unk_0188[arg0] == 8 || D_86A443F0.unk_0188[arg0] == 15 || D_86A443F0.unk_0188[arg0] == 22 || D_86A443F0.unk_0188[arg0] == 29 || D_86A443F0.unk_0188[arg0] == 36) {
         s32 result;
         result = func_86A0405C(arg0);
         if (result != -1) {
             func_86A03B10(arg0, result);
-            func_8002781C(0x8F0B, arg0 & 0xFF, D_86A443F0.unk_0E48[arg0]);
+            Audio_PlaySoundForPlayer(0x8F0B, arg0 & 0xFF, D_86A443F0.unk_0E48[arg0]);
         }
     }
 }
@@ -3468,8 +3468,8 @@ void func_86A0B66C(void) {
     }
 }
 
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 void func_86A0B6F8(f32 arg0, f32 arg1, f32 arg2) {
     MinigameModelSlot *temp_v0;
@@ -3484,8 +3484,8 @@ void func_86A0B6F8(f32 arg0, f32 arg1, f32 arg2) {
         *(f32 *)&temp_v0->model.unk_030.x = 2.5f;
         *(f32 *)&temp_v0->model.unk_030.z = 2.5f;
         *(f32 *)&temp_v0->model.unk_030.y = 1.5f;
-        func_8003F1DC(((u8 *)&temp_v0->model));
-        func_8003F114(((u8 *)&temp_v0->model), 0, -1, D_86A104E8);
+        ModelRenderer_ClearDisplayObject(((u8 *)&temp_v0->model));
+        Model_InitDisplayObject(((u8 *)&temp_v0->model), 0, -1, D_86A104E8);
     }
 }
 
@@ -3501,8 +3501,8 @@ void func_86A0B7A0(void)
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_86A0B7F0(s32 arg0) {
     MinigameModelSlot *temp_v0;
 
@@ -3517,23 +3517,23 @@ void func_86A0B7F0(s32 arg0) {
         *(f32 *)&temp_v0->model.unk_030.x = 2.5f;
         *(f32 *)&temp_v0->model.unk_030.y = 2.5f;
         *(f32 *)&temp_v0->model.unk_030.z = 2.5f;
-        func_8003F1DC(((u8 *)&temp_v0->model));
-        func_8003F114(((u8 *)&temp_v0->model), 0, -1, D_86A104E8);
+        ModelRenderer_ClearDisplayObject(((u8 *)&temp_v0->model));
+        Model_InitDisplayObject(((u8 *)&temp_v0->model), 0, -1, D_86A104E8);
     }
 }
 
 extern Gfx *D_800D0510;
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_86A0B8A4(s32 arg0, s32 arg1) {
     s32 pad[2];
     void *temp_v0; // PORT: a pointer (was 32-bit)
 
     if (arg0 == 5) {
-        temp_v0 = func_8004C990(0x133, 0);
+        temp_v0 = ResourceManager_GetTexture(0x133, 0);
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, 0, 0, 0, 0x80);
         gDPSetCombine(D_800D0510++, 0xFCFFD3FF, 0xFFFEFE38);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)temp_v0));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData((u8 *)temp_v0));
         gSPDisplayList(D_800D0510++, D_86A104EC);
         GeoRender_ApplyMaterialState();
     }
@@ -3570,8 +3570,8 @@ void func_86A0B98C(void) {
     }
 }
 
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 void func_86A0BA80(s32 arg0) {
     MinigameModelSlot *obj;
@@ -3589,8 +3589,8 @@ void func_86A0BA80(s32 arg0) {
         *(f32 *)&obj->model.unk_030.x = 0.0f;
         *(f32 *)&obj->model.unk_030.y = 0.0f;
         *(f32 *)&obj->model.unk_030.z = 0.0f;
-        func_8003F1DC(((u8 *)&obj->model));
-        func_8003F114(((u8 *)&obj->model), 0, -1, D_86A11180);
+        ModelRenderer_ClearDisplayObject(((u8 *)&obj->model));
+        Model_InitDisplayObject(((u8 *)&obj->model), 0, -1, D_86A11180);
         obj->model.unk_000.unk_02 |= 8;
     }
 }
@@ -3621,7 +3621,7 @@ void func_86A0BB40(s32 arg0, s32 arg1) {
             break;
         }
         gDPSetCombine(D_800D0510++, 0x30B3FF, 0x5FFEFE38);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(D_86A11188));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(D_86A11188));
         gSPDisplayList(D_800D0510++, D_86A11184);
         GeoRender_ApplyMaterialState();
     }

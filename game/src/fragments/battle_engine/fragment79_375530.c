@@ -1,70 +1,88 @@
 #include "global.h"
 #include "fragment79.h"
+#include "3280.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 ParticleMath_HasBits(s32*, s32);
 
-
-
+/* Empty debug-message stub called on HMS effect display allocation or removal failure. */
 void func_84105CA0(u8 *arg0) {}
 
+/* Empty debug or lifecycle hook stub called at the end of BattleAnim_Initialize. */
 void func_84105CA8(void) {
 }
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CB0(u8 *arg0) {}
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CB8(u8 *arg0) {}
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CC0(u8 *arg0) {}
 
+/* Uncalled empty void debug stub. */
 void func_84105CC8(void) {}
+
+/* Empty padding stub following func_84105CC8. */
 void func_84105CC8_padding(void) {}
+
+/* Empty padding stub following func_84105CC8_padding. */
 void func_84105CC8_padding2(void) {}
+
+/* Empty padding stub following func_84105CC8_padding2. */
 void func_84105CC8_padding3(void) {}
 
+/* Empty debug or profiling stub called at the end of BattleAnim_UpdateFrame. */
 void func_84105CE8(void) {
 }
 
+/* Empty debug or profiling stub called on render pass 4 of BattleAnim_RenderPass. */
 void func_84105CF0(void) {
 }
 
+/* Uncalled empty debug stub taking a pointer argument. */
 void func_84105CF8(u8 *arg0) {}
 
 // PORT: main_pool_alloc is declared in main_pool.h
-void func_84105D00(void) {
-    D_84190150 = main_pool_alloc(64 * sizeof(BattleEffectSpawn), 0); // PORT: typed entries (was 0x300 bytes)
-    _bzero(D_84190150, 64 * sizeof(BattleEffectSpawn));
-    D_84190154 = 0;
+
+/* Allocates and zeroes the 64-entry particle emitter pool sParticleEmitterPool and resets the allocation cursor sParticleEmitterPoolCursor. */
+void ParticleEmitter_InitPool(void) {
+    sParticleEmitterPool = main_pool_alloc(64 * sizeof(BattleEffectSpawn), 0); // PORT: typed entries (was 0x300 bytes)
+    _bzero(sParticleEmitterPool, 64 * sizeof(BattleEffectSpawn));
+    sParticleEmitterPoolCursor = 0;
 }
 
-BattleEffectSpawn *func_84105D40(void) {
+/* Claims the next unused slot from the 64-entry particle emitter pool sParticleEmitterPool round-robin, or returns NULL if full. */
+BattleEffectSpawn *ParticleEmitter_AllocSlot(void) {
     s32 i;
     s32 index;
     BattleEffectSpawn *ptr;
-    index = D_84190154;
-    ptr = &D_84190150[index]; // PORT: typed (was index * 0xC)
+    index = sParticleEmitterPoolCursor;
+    ptr = &sParticleEmitterPool[index]; // PORT: typed (was index * 0xC)
     for (i = 0; i < 0x40; i++) {
         if ((ptr->flags & 1) == 0) break;
         index++;
         if (index >= 0x40) {
             index = 0;
-            ptr = D_84190150;
-        } else ptr++;
+            ptr = sParticleEmitterPool;
+        } else
+            ptr++;
     }
     if (i >= 0x40) ptr = NULL;
     else {
-        D_84190154 = index + 1;
-        if (D_84190154 >= 0x40) D_84190154 = 0;
+        sParticleEmitterPoolCursor = index + 1;
+        if (sParticleEmitterPoolCursor >= 0x40) sParticleEmitterPoolCursor = 0;
     }
     return ptr;
 }
 
-BattleEffectSpawn *func_84105DD0(void) {
+/* Allocates a particle emitter slot, resets its wave timers and descriptor pointer, sets repeat count 1, and marks it active. */
+BattleEffectSpawn *ParticleEmitter_Create(void) {
     BattleEffectSpawn *entry;
 
-    entry = func_84105D40();
+    entry = ParticleEmitter_AllocSlot();
     if (entry != NULL) {
-        entry->flags = 0;
         entry->delay = 0;
         entry->period = 0;
         entry->done = 0;
@@ -76,21 +94,23 @@ BattleEffectSpawn *func_84105DD0(void) {
     return entry;
 }
 
-void func_84105E20(BattleEffectSpawn *arg0)
+/* Resets an active particle emitter slot's counters and clears its in-use flags so the slot can be reused. */
+void ParticleEmitter_Free(BattleEffectSpawn *arg0)
 {
-  arg0->repeat = 0;
-  arg0->flags = 0;
-  arg0->period = 0;
-  arg0->delay = 0;
-  arg0->done = ((s8) arg0->repeat) & 0xFF;
+    arg0->repeat = 0;
+    arg0->flags = 0;
+    arg0->period = 0;
+    arg0->delay = 0;
+    arg0->done = arg0->repeat & 0xFF;
 }
 
-void func_84105E3C(void) {
-    BattleEffectSpawn *ptr = D_84190150;
+/* Frees all active particle emitters across the 64-entry pool sParticleEmitterPool. */
+void ParticleEmitter_ClearAll(void) {
+    BattleEffectSpawn *ptr = sParticleEmitterPool;
     s32 i = 0;
     while (i != 0x40) {
         if (ptr->flags & 1) {
-            func_84105E20(ptr);
+            ParticleEmitter_Free(ptr);
         }
         i++;
         ptr++;
@@ -99,7 +119,9 @@ void func_84105E3C(void) {
 
 extern s32 ParticleMath_RandomRange(s32 arg0);
 extern s32 ParticleMath_RandomSigned(s32 arg0);
-s16 func_84105E9C(s16 sign, u16 range) {
+
+/* Generates an unsigned (sign == 0) or signed (sign != 0) random s16 offset within range, promoting 0xFFFF to a full 0x10000 turn. */
+s16 ParticleEmitter_RandomOffsetS16(s16 sign, u16 range) {
     s32 limit;
 
     if (!range) {
@@ -118,41 +140,42 @@ s16 func_84105E9C(s16 sign, u16 range) {
 }
 
 extern Vec3f *ParticleMath_RotateVec3fY(Vec3f *, Vec3f, Vec3s);
-void func_84105F10(Vec3f *pos, Vec3f velocity, f32 scale) {
+
+/* Rotates an offset vector by the current animation owner's rotationY, multiplies by scale, and adds it to pos. */
+void ParticleEmitter_AddOwnerRotatedOffset(Vec3f *pos, Vec3f velocity, f32 scale) {
     Vec3f rotated;
 
-    ParticleMath_RotateVec3fY(&rotated, velocity, *(Vec3s *)&D_84190194->displayObject.unk_01E.x);
+    ParticleMath_RotateVec3fY(&rotated, velocity, sBattleAnimCurrentOwner->displayObject.unk_01E);
     pos->x += rotated.x * scale;
     pos->y += rotated.y * scale;
     pos->z += rotated.z * scale;
 }
-
 
 extern s32 ParticleMath_RandomRange(s32 arg0);
 extern f32 D_80087E50[];
 extern f32 D_80088E50[];
 
 // Writes a three-component velocity to arg0. Modes 0 and 1 store
-// func_84105E9C offsets drawn from range.x, range.y and range.z. Modes 2, 3 and
+// ParticleEmitter_RandomOffsetS16 offsets drawn from range.x, range.y and range.z. Modes 2, 3 and
 // 5 scale the unit direction of the Euler angles at arg4 + 0x6A/0x6C/0x6E by
 // ParticleMath_RandomRange(range.x) + range.y; modes 2 and 3 rotate about all
 // three axes (D_80087E50 holds sine, D_80088E50 cosine of angle >> 4), while
 // mode 5 uses the x angle only.
 
-
-void func_84105FC8(f32 *arg0, s16 arg1, ParticleEulerRange range, BattleParticle *arg4) {
+/* Generates a 3D random spawn offset vector in Cartesian box (modes 0/1), 3D Euler radial (modes 2/3), or 2D circular (mode 5) coordinates. */
+void ParticleEmitter_CalcRandomOffsetVec(f32 *arg0, s16 arg1, ParticleEulerRange range, BattleParticle *arg4) {
     f32 temp;
 
     if (arg1 == 0) {
-        arg0[0] = func_84105E9C(0, range.x);
-        arg0[1] = func_84105E9C(0, range.y);
-        arg0[2] = func_84105E9C(0, range.z);
+        arg0[0] = ParticleEmitter_RandomOffsetS16(0, range.x);
+        arg0[1] = ParticleEmitter_RandomOffsetS16(0, range.y);
+        arg0[2] = ParticleEmitter_RandomOffsetS16(0, range.z);
         return;
     }
     if (arg1 == 1) {
-        arg0[0] = func_84105E9C(1, range.x);
-        arg0[1] = func_84105E9C(1, range.y);
-        arg0[2] = func_84105E9C(1, range.z);
+        arg0[0] = ParticleEmitter_RandomOffsetS16(1, range.x);
+        arg0[1] = ParticleEmitter_RandomOffsetS16(1, range.y);
+        arg0[2] = ParticleEmitter_RandomOffsetS16(1, range.z);
         return;
     }
     if (arg1 == 2) {
@@ -183,33 +206,33 @@ void func_84105FC8(f32 *arg0, s16 arg1, ParticleEulerRange range, BattleParticle
     }
 }
 
-
-// Adds func_84105E9C offsets to rect's first three halfwords: mode 0 draws them
+// Adds ParticleEmitter_RandomOffsetS16 offsets to rect's first three halfwords: mode 0 draws them
 // with sign 0 (ParticleMath_RandomRange), mode 1 with sign 1
 // (ParticleMath_RandomSigned), and mode 4 adds the offsets cached in
-// D_84190158, redrawing them with sign 0 first when keep is 0.
-void func_841063D8(s16 *rect, s16 mode, RectJitterRange range, s16 keep) {
+// sParticleBurstRotationJitter, redrawing them with sign 0 first when keep is 0.
+void ParticleEmitter_ApplyRotationJitter(s16 *rect, s16 mode, RectJitterRange range, s16 keep) {
     if (mode == 0) {
-        rect[0] += func_84105E9C(0, range.x);
-        rect[1] += func_84105E9C(0, range.y);
-        rect[2] += func_84105E9C(0, range.width);
+        rect[0] += ParticleEmitter_RandomOffsetS16(0, range.x);
+        rect[1] += ParticleEmitter_RandomOffsetS16(0, range.y);
+        rect[2] += ParticleEmitter_RandomOffsetS16(0, range.width);
     } else if (mode == 1) {
-        rect[0] += func_84105E9C(1, range.x);
-        rect[1] += func_84105E9C(1, range.y);
-        rect[2] += func_84105E9C(1, range.width);
+        rect[0] += ParticleEmitter_RandomOffsetS16(1, range.x);
+        rect[1] += ParticleEmitter_RandomOffsetS16(1, range.y);
+        rect[2] += ParticleEmitter_RandomOffsetS16(1, range.width);
     } else if (mode == 4) {
         if (keep == 0) {
-            D_84190158[0] = func_84105E9C(0, range.x);
-            D_84190158[1] = func_84105E9C(0, range.y);
-            D_84190158[2] = func_84105E9C(0, range.width);
+            sParticleBurstRotationJitter[0] = ParticleEmitter_RandomOffsetS16(0, range.x);
+            sParticleBurstRotationJitter[1] = ParticleEmitter_RandomOffsetS16(0, range.y);
+            sParticleBurstRotationJitter[2] = ParticleEmitter_RandomOffsetS16(0, range.width);
         }
-        rect[0] += D_84190158[0];
-        rect[1] += D_84190158[1];
-        rect[2] += D_84190158[2];
+        rect[0] += sParticleBurstRotationJitter[0];
+        rect[1] += sParticleBurstRotationJitter[1];
+        rect[2] += sParticleBurstRotationJitter[2];
     }
 }
 
-s16 func_84106540(BattleEffectSpawn *arg0, BattleEffectEmitter *arg1, u16 arg2, unsigned long arg3) {
+/* Computes an element index into a per-particle spawn parameter table from indexing mode arg2 (1-6), emitter wave count, burst size, and particle index. */
+s16 ParticleEmitter_ResolveTableIndex(BattleEffectSpawn *arg0, BattleEffectEmitter *arg1, u16 arg2, unsigned long arg3) {
     s16 result;
 
     switch (arg2) {
@@ -238,40 +261,38 @@ s16 func_84106540(BattleEffectSpawn *arg0, BattleEffectEmitter *arg1, u16 arg2, 
     return result;
 }
 
-void func_841065E0(f32 *arg0, BattleEffectDrift *arg1, s16 *arg2, s16 arg3, f32 arg4) {
-    BattleEffectDrift *p;
-
-    p = arg1;
-    if (p != NULL) {
-        if (p->unk_00 == 1) {
+/* Adds a base plus random signed offset along one axis scaled by arg4, optionally reusing one sample across all particles in a burst. */
+void ParticleEmitter_ApplyAxisSpawnOffset(f32 *arg0, BattleEffectDrift *arg1, s16 *arg2, s16 arg3, f32 arg4)  {
+    if (arg1 != NULL) {
+        if (arg1->unk_00 == 1) {
             if (arg3 == 0) {
-                *arg2 = func_84105E9C(1, p->unk_0C);
+                *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->unk_0C);
             }
         } else {
-            *arg2 = func_84105E9C(1, p->unk_0C);
+            *arg2 = ParticleEmitter_RandomOffsetS16(1, arg1->unk_0C);
         }
-        *arg0 += (f32)(p->unk_06 + *arg2) * arg4;
+        *arg0 += (f32)(arg1->unk_06 + *arg2) * arg4;
     }
 }
 
-void func_8410668C(BattleParticle *arg0) {
+/* Finds an active particle tagged with descriptor bit 0x400000 and matching flag bit 2, and adds its world position unk_20 to arg0->unk_2C. */
+void ParticleEmitter_InheritTaggedPosition(BattleParticle *arg0) {
     BattleParticle *record;
     BattleParticle *found;
     s32 i;
 
-    record = D_8418C950;
+    record = sParticlePool;
     found = NULL;
     i = 0;
     do {
-        // FAKE: comma expression around the second 0x10 load; diff score 15 without it.
         if ((record->active != 0) && (record->descriptor != NULL) &&
             (ParticleMath_HasBits(&(0, (BattleEffectEmitter *)record->descriptor)->flags, 0x400000) != 0)) {
-            if (func_84100054(record, 2) != 0) {
-                if (func_84100054(arg0, 2) != 0) {
+            if (Particle_HasFlags(record, 2) != 0) {
+                if (Particle_HasFlags(arg0, 2) != 0) {
                     found = record;
                     break;
                 }
-            } else if (func_84100074(arg0, 2) != 0) {
+            } else if (Particle_LacksFlags(arg0, 2) != 0) {
                 found = record;
                 break;
             }
@@ -290,8 +311,8 @@ void func_8410668C(BattleParticle *arg0) {
 s32 ParticleMath_LacksBits();
 extern void fragment27_main(u32 *, u32);
 
-
-void func_8410679C(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 arg3)
+/* Applies indexed initial scale/delay, rotation, owner-rotated offset, and alpha tables from descriptor unk_0C to a newly spawned particle. */
+void ParticleEmitter_ApplyIndexedParams(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 arg3)
 {
   BattleEffectEmitter *root;
   BattleEffectShapeSet *shape;
@@ -314,7 +335,7 @@ void func_8410679C(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 
   if (shape->scales != NULL)
   {
     index = shape->selectors & 0xF;
-    scale = func_84106540(arg1, root, index, arg2);
+    scale = ParticleEmitter_ResolveTableIndex(arg1, root, index, arg2);
     arg0->shapeIndex = scale;
  do { } while (0);
     c0 += ((u8) scale) * 4;
@@ -326,7 +347,7 @@ void func_8410679C(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 
   if (shape->rotations != NULL)
   {
     index = (shape->selectors >> 4) & 0xF;
-    scale = func_84106540(arg1, root, index, arg2);
+    scale = ParticleEmitter_ResolveTableIndex(arg1, root, index, arg2);
     if ((index == 4) || (index == 5))
     {
       arg0->rotation.x += c1->x * scale;
@@ -347,13 +368,13 @@ void func_8410679C(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 
     if ((root->flags & 1) == 0)
     {
       index = (shape->selectors >> 8) & 0xF;
-      c2 += func_84106540(arg1, root, index, arg2);
-      if (func_84100074(arg0, 0x2000))
+      c2 += ParticleEmitter_ResolveTableIndex(arg1, root, index, arg2);
+      if (Particle_LacksFlags(arg0, 0x2000))
       {
         vel.x = c2->x;
         vel.y = c2->y;
         vel.z = c2->z;
-        func_84105F10(&arg0->origin, vel, arg3);
+        ParticleEmitter_AddOwnerRotatedOffset(&arg0->origin, vel, arg3);
       }
       else
       {
@@ -366,7 +387,7 @@ void func_8410679C(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 
   if (shape->alphas != NULL)
   {
     index = (shape->selectors >> 12) & 0xF;
-    c3 += func_84106540(arg1, root, index, arg2);
+    c3 += ParticleEmitter_ResolveTableIndex(arg1, root, index, arg2);
     arg0->primA = *c3;
     if (ParticleMath_LacksBits(&root->flags, 0x200) || ParticleMath_HasBits(&root->flags, 0x800))
     {
@@ -375,8 +396,9 @@ void func_8410679C(BattleParticle *arg0, BattleEffectSpawn *arg1, u32 arg2, f32 
   }
 }
 
-void func_84106AC4(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f32 arg3) {
-    extern s16 D_84190160[2], D_84190164;
+/* Initializes a spawned particle's start delay, rotation/position jitter, scale/speed random factors, axis offsets, and gravity variance from descriptor unk_10. */
+void ParticleEmitter_ApplyMotionConfig(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f32 arg3) {
+    extern s16 sParticleBurstAxisOffsetXY[2], sParticleBurstAxisOffsetZ;
     Vec3f velocity;
     BattleEffectSpawnSet *spawn;
     s32 tmp;
@@ -385,7 +407,7 @@ void func_84106AC4(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f3
     if (spawn == NULL) return;
     if (spawn->count != NULL) {
         BattleEffectCount *range = spawn->count;
-        func_84100020(arg0, 0x800);
+        Particle_SetFlags(arg0, 0x800);
         if (range->mode == 1) arg0->unk_81 = range->value * arg2 + 1;
         else if (range->mode == 2) arg0->unk_81 = arg2 % range->value + 1;
         else if (range->mode == 3) arg0->unk_81 = ParticleMath_RandomRange(range->value);
@@ -396,13 +418,13 @@ void func_84106AC4(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f3
         if (motion_cfg != NULL) {
             BattleEffectJitter *jitter = motion_cfg->jitter;
             if (jitter != NULL) {
-                func_841063D8(&arg0->rotation.x, jitter->mode, jitter->range, arg2);
+                ParticleEmitter_ApplyRotationJitter(&arg0->rotation.x, jitter->mode, jitter->range, arg2);
             }
             {
                 BattleEffectEuler *euler = spawn->placement->euler;
                 if (euler != NULL) {
-                    func_84105FC8(&velocity.x, euler->mode, euler->range, arg0);
-                    func_84105F10(&arg0->origin, velocity, arg3);
+                    ParticleEmitter_CalcRandomOffsetVec(&velocity.x, euler->mode, euler->range, arg0);
+                    ParticleEmitter_AddOwnerRotatedOffset(&arg0->origin, velocity, arg3);
                 }
             }
         }
@@ -455,9 +477,9 @@ void func_84106AC4(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f3
         BattleEffectDrift *(*axes)[3];
         if (spawn->motion->drift != NULL) {
             axes = spawn->motion->drift;
-            func_841065E0(&arg0->offset.x, (*axes)[0], &D_84190160[0], arg2, arg3);
-            func_841065E0(&arg0->offset.y, (*axes)[1], &D_84190160[1], arg2, arg3);
-            func_841065E0(&arg0->offset.z, (*axes)[2], &D_84190164, arg2, arg3);
+            ParticleEmitter_ApplyAxisSpawnOffset(&arg0->offset.x, (*axes)[0], &sParticleBurstAxisOffsetXY[0], arg2, arg3);
+            ParticleEmitter_ApplyAxisSpawnOffset(&arg0->offset.y, (*axes)[1], &sParticleBurstAxisOffsetXY[1], arg2, arg3);
+            ParticleEmitter_ApplyAxisSpawnOffset(&arg0->offset.z, (*axes)[2], &sParticleBurstAxisOffsetZ, arg2, arg3);
         }
     }
     if (spawn->motion->dynamics != NULL) {
@@ -474,8 +496,8 @@ void func_84106AC4(BattleParticle *arg0, BattleEffectEmitter *arg1, s32 arg2, f3
 
 extern void fragment27_main(u32 *, u32);
 
-
-void func_84106F34(BattleParticle *arg0, BattleEffectEmitter *arg1) {
+/* Initializes a spawned particle's primary RGBA, environment RGBA, and fade-in alpha state from descriptor unk_14 and sets corresponding color flags. */
+void ParticleEmitter_ApplyColorConfig(BattleParticle *arg0, BattleEffectEmitter *arg1) {
     BattleEffectLook *look = arg1->look;
 
     if (look != NULL) {
@@ -538,61 +560,53 @@ void func_84106F34(BattleParticle *arg0, BattleEffectEmitter *arg1) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-
-void func_84107170(BattleEffectSpawn *arg0, BattleParticle *arg1) {
+/* Binds descriptor, mode, move/event ID, and active owner to a spawned particle and translates descriptor option bits into particle runtime flags. */
+void ParticleEmitter_CopyDescriptorFlags(BattleEffectSpawn *arg0, BattleParticle *arg1) {
     BattleEffectEmitter *temp_s1;
 
     temp_s1 = arg0->source;
     arg1->descriptor = temp_s1;
     arg1->mode = arg0->kind;
     arg1->moveId = arg0->moveId;
-    arg1->owner = D_84190194; // PORT: a host pointer (was stored as 32 bits)
+    arg1->owner = sBattleAnimCurrentOwner; // PORT: a host pointer (was stored as 32 bits)
     if (temp_s1->flags & 0x10) {
-        func_84100020(arg1, 1);
+        Particle_SetFlags(arg1, 1);
     }
     if (temp_s1->flags & 0x400) {
-        func_84100020(arg1, 0x40);
+        Particle_SetFlags(arg1, 0x40);
     }
     if (temp_s1->flags & 8) {
-        func_84100020(arg1, 0x200);
+        Particle_SetFlags(arg1, 0x200);
     }
     if (temp_s1->flags & 0x20000000) {
-        func_84100020(arg1, 0x10000);
+        Particle_SetFlags(arg1, 0x10000);
     }
     if (temp_s1->flags & 4) {
-        func_84100020(arg1, 0x100);
+        Particle_SetFlags(arg1, 0x100);
     }
     if (temp_s1->flags & 0x100) {
-        func_84100020(arg1, 0x400);
+        Particle_SetFlags(arg1, 0x400);
     }
     if (temp_s1->flags & 0x10000000) {
-        func_84100020(arg1, 0x20000);
+        Particle_SetFlags(arg1, 0x20000);
     }
     if (temp_s1->flags & 0x08000000) {
-        func_84100020(arg1, 0x8000);
+        Particle_SetFlags(arg1, 0x8000);
     }
     if (temp_s1->flags & 0x80000000) {
-        func_84100020(arg1, 0x40000);
+        Particle_SetFlags(arg1, 0x40000);
     }
     if (temp_s1->flags2 & 4) {
-        func_84100020(arg1, 0x80000);
-        D_841901A4 = 0;
+        Particle_SetFlags(arg1, 0x80000);
+        sForcedSwitchFadeTrigger = 0;
     }
 }
 
-/* mkdraft:func_841072BC begin */
+/* mkdraft:ParticleEmitter_SpawnWorldBurst begin */
 extern s32 ParticleMath_LacksBits(void *arg0, s32 arg1);
-extern u8 func_8411E358(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 func_8411E46C(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 func_8411E580(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u8 func_8411ED40(ActivePokemon *arg0, s32 arg1);// PORT: as defined in game/src/fragments/battle_engine/fragment79_38D510.c
-extern u32 func_8411EE54(ActivePokemon *arg0);
-extern s32 func_8411EE5C(ActivePokemon *arg0);
-extern s32 func_8411EE64(ActivePokemon *arg0);
-extern s32 func_8411EE6C(ActivePokemon *arg0);
 
-
-void func_841072BC(BattleEffectSpawn *root, s32 mode, s32 updateFlag) {
+/* Spawns a burst of child->unk_03 3D particles at anchor ID mode, applying owner offsets/scale, configs, and creating display models or billboard markers. */
+void ParticleEmitter_SpawnWorldBurst(BattleEffectSpawn *root, s32 mode, s32 updateFlag) {
     BattleEffectEmitter *child;
     BattleParticle *node;
     Vec3f offset;
@@ -603,52 +617,52 @@ void func_841072BC(BattleEffectSpawn *root, s32 mode, s32 updateFlag) {
     child = root->source;
     if (child != NULL) {
         for (index = 0; index < child->count; index++) {
-            node = func_84100328();
+            node = Particle_New();
             if (node == NULL) {
                 break;
             }
-            func_84107170(root, node);
+            ParticleEmitter_CopyDescriptorFlags(root, node);
             node->side = mode;
             if (updateFlag) {
-                func_84100020(node, 2);
+                Particle_SetFlags(node, 2);
             }
-            node->rotation.y = D_84190194->displayObject.unk_01E.y;
+            node->rotation.y = sBattleAnimCurrentOwner->displayObject.unk_01E.y;
             if (child->flags & 0x80) {
                 scale = 1.0f;
             } else if (child->flags & 8) {
-                scale = (f32)func_8411E358(D_84190194, (u16)root->moveId) * 0.01f;
+                scale = (f32)BattleActor_GetSpecialCueScale(sBattleAnimCurrentOwner, (u16)root->moveId) * 0.01f;
             } else {
-                scale = (f32)func_8411EE54(D_84190194) * 0.01f;
+                scale = (f32)BattleActor_GetEffectScale(sBattleAnimCurrentOwner) * 0.01f;
             }
             if (ParticleMath_LacksBits(&child->flags, 0x800020)) {
                 if (ParticleMath_LacksBits(&child->flags, 8)) {
-                    offset.x = (f32)(s8)func_8411EE5C(D_84190194);
-                    offset.y = (f32)(s8)func_8411EE64(D_84190194);
-                    offset.z = (f32)(s8)func_8411EE6C(D_84190194);
+                    offset.x = (f32)(s8)BattleActor_GetEffectOffsetX(sBattleAnimCurrentOwner);
+                    offset.y = (f32)(s8)BattleActor_GetEffectOffsetY(sBattleAnimCurrentOwner);
+                    offset.z = (f32)(s8)BattleActor_GetEffectOffsetZ(sBattleAnimCurrentOwner);
                 } else {
-                    offset.x = (f32)(s8)func_8411E46C(D_84190194, (u16)root->moveId);
-                    offset.y = (f32)(s8)func_8411E580(D_84190194, (u16)root->moveId);
-                    offset.z = (f32)(s8)func_8411ED40(D_84190194, (u16)root->moveId);
+                    offset.x = (f32)(s8)BattleActor_GetSpecialCueOffsetX(sBattleAnimCurrentOwner, (u16)root->moveId);
+                    offset.y = (f32)(s8)BattleActor_GetSpecialCueOffsetY(sBattleAnimCurrentOwner, (u16)root->moveId);
+                    offset.z = (f32)(s8)BattleActor_GetSpecialCueOffsetZ(sBattleAnimCurrentOwner, (u16)root->moveId);
                 }
                 ParticleMath_RotateVec3fY(&rotated, offset,
-                    *(Vec3s *)&D_84190194->displayObject.unk_01E.x);
+                    *(Vec3s *)&sBattleAnimCurrentOwner->displayObject.unk_01E.x);
                 node->origin.x += rotated.x;
                 node->origin.y += rotated.y;
                 node->origin.z += rotated.z;
             }
-            func_8410679C(node, root, index, scale);
-            func_84106AC4(node, child, index, scale);
+            ParticleEmitter_ApplyIndexedParams(node, root, index, scale);
+            ParticleEmitter_ApplyMotionConfig(node, child, index, scale);
             node->scale = node->size * scale;
-            func_84106F34(node, child);
+            ParticleEmitter_ApplyColorConfig(node, child);
             if (child->look != NULL) {
                 if (root->kind == 0) {
                     if (child->look->modelId != 0) {
                         if (ParticleMath_HasBits(&child->flags, 1)) {
-                            func_84104D28(root, node, 0xFF);
-                        } else if (!func_84104D28(root, node, mode)) {
-                            func_84100350(node);
+                            BattleAnim_CreateParticleModel(root, node, 0xFF);
+                        } else if (!BattleAnim_CreateParticleModel(root, node, mode)) {
+                            Particle_Free(node);
                         }
-                        if (func_84100054(node, 0x800)) {
+                        if (Particle_HasFlags(node, 0x800)) {
                             node->model->unk_000.unk_01 &= ~1;
                             if (child->look->animId != 0) {
                                 node->model->unk_000.unk_02 &= ~0x20;
@@ -656,50 +670,51 @@ void func_841072BC(BattleEffectSpawn *root, s32 mode, s32 updateFlag) {
                         }
                     }
                 } else {
-                    func_84100020(node, 0x1000);
+                    Particle_SetFlags(node, 0x1000);
                     if (ParticleMath_LacksBits(&child->flags, 0x800000)) {
-                        func_84104A00(node);
+                        BattleAnim_UpdateParticleAnchor(node);
                     } else {
-                        func_8410668C(node);
+                        ParticleEmitter_InheritTaggedPosition(node);
                     }
                 }
             }
         }
     }
 }
-/* mkdraft:func_841072BC end */
 
-void func_841076B8(BattleEffectSpawn *root) {
+/* Spawns a burst of child->unk_03 2D orthographic particles centered at screen coordinates (160, 120) with flags 0x3000. */
+void ParticleEmitter_SpawnOrthoBurst(BattleEffectSpawn *arg0) {
     BattleEffectEmitter *child;
     BattleParticle *node;
     s32 index;
 
-    child = root->source;
+    child = arg0->source;
     if (child != NULL) {
         for (index = 0; index < child->count; index++) {
-            node = func_84100328();
+            node = Particle_New();
             if (node == NULL) {
                 break;
             }
-            func_84107170(root, node);
-            func_84100020(node, 0x3000);
-            func_8410679C(node, root, index, 1.0f);
-            func_84106AC4(node, child, index, 1.0f);
+            ParticleEmitter_CopyDescriptorFlags(arg0, node);
+            Particle_SetFlags(node, 0x3000);
+            ParticleEmitter_ApplyIndexedParams(node, arg0, index, 1.0f);
+            ParticleEmitter_ApplyMotionConfig(node, child, index, 1.0f);
             node->offset.x = 160.0f;
             node->scale = node->size;
             node->offset.y = 120.0f;
             node->position.x += node->origin.x + 160.0f;
             node->position.y += node->origin.y + 120.0f;
-            func_84106F34(node, child);
+            ParticleEmitter_ApplyColorConfig(node, child);
         }
     }
 }
 
-s32 func_841077E8(BattleEffectSpawn *arg0) {
+/* Spawns a single mode-2 particle record that animates the stage backdrop RGBA blend color D_80128C5C. */
+s32 ParticleEmitter_SpawnBackdropBlend(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
     if (arg0->source != NULL) {
-        obj = func_84100328();
+        obj = Particle_New();
         if (obj == NULL) {
             return 0;
         }
@@ -710,11 +725,13 @@ s32 func_841077E8(BattleEffectSpawn *arg0) {
 }
 
 extern void fragment27_main(u32 *, u32);
-s32 func_84107838(BattleEffectSpawn *arg0) {
+
+/* Spawns a single mode-4 particle with env-color flags and attaches the camera-ray overlay display model via BattleAnim_CreateCameraOverlayModel. */
+s32 ParticleEmitter_SpawnCameraOverlay(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
     if (arg0->source != NULL) {
-        obj = func_84100328();
+        obj = Particle_New();
         if (obj == NULL) {
             return -1;
         }
@@ -722,16 +739,17 @@ s32 func_84107838(BattleEffectSpawn *arg0) {
         fragment27_main(&obj->flags, 0x20);
         obj->descriptor = arg0->source;
         obj->mode = arg0->kind;
-        func_84104F54(obj);
+        BattleAnim_CreateCameraOverlayModel(obj);
     }
     return 0;
 }
 
-s32 func_841078B8(BattleEffectSpawn *arg0) {
+/* Spawns a single mode-8 orthographic particle at screen center (160, 120) with flags 0x7028 to draw the full-screen color quad sBattleAnimScreenQuadAsset. */
+s32 ParticleEmitter_SpawnScreenColorQuad(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
     if (arg0->source != NULL) {
-        obj = func_84100328();
+        obj = Particle_New();
         if (obj == NULL) {
             return -1;
         }
@@ -746,11 +764,12 @@ s32 func_841078B8(BattleEffectSpawn *arg0) {
     return 0;
 }
 
-s32 func_84107948(BattleEffectSpawn *arg0) {
+/* Spawns a single mode-5 or mode-6 particle that animates owner model fog/alpha or 3-layer stage lighting tints. */
+s32 ParticleEmitter_SpawnTintEffect(BattleEffectSpawn *arg0) {
     BattleParticle *obj;
 
     if (arg0->source != NULL) {
-        obj = func_84100328();
+        obj = Particle_New();
         if (obj == NULL) {
             return 0;
         }
@@ -760,17 +779,12 @@ s32 func_84107948(BattleEffectSpawn *arg0) {
     return 0;
 }
 
-extern s32 func_8411E21C(ActivePokemon *arg0);
-extern s32 func_8411E224(ActivePokemon *arg0);
-extern u8 func_8411E244(ActivePokemon *arg0, s32 arg1);
-
-// Queries an id for arg0 and dispatches it through func_841072BC. The record
+// Queries an id for arg0 and dispatches it through ParticleEmitter_SpawnWorldBurst. The record
 // behind arg0 selects the query: bit 0 of record+8 gates the id lookups, bit 3
 // of record+4 selects the second lookup path, and bit 25 of record+4 chooses
 // between the two single-lookup paths. When bit 0 is clear, the ids live in the
-// 0x10-byte elements at D_84190194+0xA8, counted by the byte at
-// D_84190194+0xA7; ids 0xFF and 0x64 are skipped.
-
+// 0x10-byte elements at sBattleAnimCurrentOwner+0xA8, counted by the byte at
+// sBattleAnimCurrentOwner+0xA7; ids 0xFF and 0x64 are skipped.
 
 // Retail returns without a value on this path; clang requires one for an s32 function.
 #ifdef CC_CHECK
@@ -778,7 +792,9 @@ extern u8 func_8411E244(ActivePokemon *arg0, s32 arg1);
 #else
 #define RETURN_NO_VALUE return
 #endif
-s32 func_84107998(BattleEffectSpawn *arg0) {
+
+/* Resolves the target owner bone/anchor IDs from sBattleAnimCurrentOwner according to descriptor flags and spawns a world particle burst at each valid anchor. */
+s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
     BattleEffectEmitter *record;
     s32 id;
     s32 i;
@@ -787,44 +803,44 @@ s32 func_84107998(BattleEffectSpawn *arg0) {
     record = arg0->source;
     if (ParticleMath_LacksBits(&record->flags2, 1)) {
         if (ParticleMath_LacksBits(&record->flags, 8)) {
-            if (D_84190178 == 0) {
-                id = func_8411E21C(D_84190194);
+            if (sBattleAnimSingleAnchorMode == 0) {
+                id = BattleActor_GetMoveAnchorBoneId(sBattleAnimCurrentOwner);
                 if ((id ^ 0) != 0xFF) {
-                    func_841072BC(arg0, id, 0);
+                    ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
                 }
-                id = func_8411E224(D_84190194);
+                id = BattleActor_GetAltMoveAnchorBoneId(sBattleAnimCurrentOwner);
                 if ((id ^ 0) != 0xFF) {
-                    func_841072BC(arg0, id, 1);
+                    ParticleEmitter_SpawnWorldBurst(arg0, id, 1);
                 }
             } else if (ParticleMath_LacksBits(&record->flags, 0x2000000)) {
-                id = func_8411E21C(D_84190194);
+                id = BattleActor_GetMoveAnchorBoneId(sBattleAnimCurrentOwner);
                 if ((id ^ 0) != 0xFF) {
-                    func_841072BC(arg0, id, 0);
+                    ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
                 }
             } else {
-                id = func_8411E224(D_84190194);
+                id = BattleActor_GetAltMoveAnchorBoneId(sBattleAnimCurrentOwner);
                 if ((id ^ 0) != 0xFF) {
-                    func_841072BC(arg0, id, 1);
+                    ParticleEmitter_SpawnWorldBurst(arg0, id, 1);
                 }
             }
         } else {
-            id = func_8411E244(D_84190194, (u16)arg0->moveId);
+            id = BattleActor_GetSpecialCueBoneId(sBattleAnimCurrentOwner, (u16)arg0->moveId);
             if ((id ^ 0) != 0xFF) {
-                func_841072BC(arg0, id, 0);
+                ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
             }
         }
     } else {
-        count = D_84190194->displayObject.anchorCount; // PORT: typed (was N64 offset 0xA7)
+        count = sBattleAnimCurrentOwner->displayObject.anchorCount; // PORT: typed (was N64 offset 0xA7)
         if (count == 0) {
-            RETURN_NO_VALUE;
+            return; //! bug: returns without a value
         }
         i = 0;
         if (count > 0) {
             do {
                 // PORT: typed (was 0xA8 + i * 0x10); anchors is declared [1], the entries after it lie in unk0B8 on both
-                id = D_84190194->displayObject.anchors[i].unk_00;
+                id = sBattleAnimCurrentOwner->displayObject.anchors[i].unk_00;
                 if ((id != 0xFF) && (id != 0x64)) {
-                    func_841072BC(arg0, id, 0);
+                    ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
                 }
                 i++;
             } while ((s32) i != (s32) count);
@@ -833,11 +849,12 @@ s32 func_84107998(BattleEffectSpawn *arg0) {
     return 0;
 }
 
-void func_84107B68(void) {
+/* Ticks all 64 active particle emitters in sParticleEmitterPool, firing mode 0-8 spawners when their countdown reaches 0 and freeing completed emitters. */
+void ParticleEmitter_TickAll(void) {
     s32 i;
     BattleEffectSpawn *entry;
 
-    entry = D_84190150;
+    entry = sParticleEmitterPool;
     i = 0;
 loop:
     if ((entry->flags & 1) != 0) {
@@ -846,14 +863,14 @@ loop:
         }
         if (entry->delay == 0) {
             switch (entry->kind) {
-            case 0: func_84107998(entry); break;
-            case 1: func_84107998(entry); break;
-            case 7: func_841076B8(entry); break;
-            case 2: func_841077E8(entry); break;
-            case 4: func_84107838(entry); break;
-            case 5: func_84107948(entry); break;
-            case 6: func_84107948(entry); break;
-            case 8: func_841078B8(entry); break;
+            case 0: ParticleEmitter_EmitAtOwnerAnchors(entry); break;
+            case 1: ParticleEmitter_EmitAtOwnerAnchors(entry); break;
+            case 7: ParticleEmitter_SpawnOrthoBurst(entry); break;
+            case 2: ParticleEmitter_SpawnBackdropBlend(entry); break;
+            case 4: ParticleEmitter_SpawnCameraOverlay(entry); break;
+            case 5: ParticleEmitter_SpawnTintEffect(entry); break;
+            case 6: ParticleEmitter_SpawnTintEffect(entry); break;
+            case 8: ParticleEmitter_SpawnScreenColorQuad(entry); break;
             }
             if (entry->repeat > 0) {
                 //!bug: byte 7 is read as s8, so it never equals 255 and this branch never runs
@@ -862,7 +879,7 @@ loop:
                 } else {
                     entry->done += 1;
                     if (entry->repeat == entry->done) {
-                        func_84105E20(entry);
+                        ParticleEmitter_Free(entry);
                     } else {
                         entry->delay = entry->period;
                     }

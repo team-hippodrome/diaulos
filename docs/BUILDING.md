@@ -65,6 +65,6 @@ llvm-mingw's `bin` first on `PATH` (the script does this itself).
 ### Notes
 
 - `u8path is deprecated` warnings in launcher.cpp are harmless (a C++20 deprecation).
-- UCRT has no `aligned_alloc`; Windows code paths use `_aligned_malloc` (see `game/src/14640.c`).
+- UCRT has no `aligned_alloc`; Windows code paths use `_aligned_malloc` (see `game/src/libaudio/load.c`).
 - The game's `game/include/math.h` would shadow the C library's `<math.h>` for the C++ port sources, so
   `port_os` gets `game/include` through `-iquote` only.

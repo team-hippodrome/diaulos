@@ -113,14 +113,14 @@ typedef struct MinigameInput {
 } MinigameInput;
 
 typedef struct {
-    void *archives[4];                                // func_8004DC6C(0x5D + i): the UI scripts
+    void *archives[4];                                // UiScript_Load(0x5D + i): the UI scripts
     union {
-        Fragment64ModelPosition *trees[4];             // func_8004EB58 of each script
+        Fragment64ModelPosition *trees[4];             // UiScript_Build of each script
         struct {
             Fragment64ModelPosition *model_one, *model_two, *model_three, *default_model;
         };
     };
-    s32 status;                                       // func_8004DCFC of each script, ORed
+    s32 status;                                       // UiScript_LoadResources of each script, ORed
     Fragment64ModelPosition * model;
     f32 y, velocity;
     s32 wait_frames, elapsed_frames, flags;
@@ -228,7 +228,7 @@ void func_87F0BD48(SlotPanelBackground *arg0);
  * maps the picture onto the slot's quad (segment 0xF = image->img_p, the list = displayList). */
 typedef struct MinigameRenderData {
     /* 0x0 */ Gfx *displayList;                          // the textured quad (func_87F08E7C)
-    /* 0x4 */ GfxImage *image;                           // the picture (func_800071A4)
+    /* 0x4 */ GfxImage *image;                           // the picture (GfxImage_Allocate)
     /* 0x8 */ void (*draw)(struct MinigameRenderData *); // draws into image
     /* 0xC */ void *data;                                // the caller's object
 } MinigameRenderData;
@@ -320,7 +320,7 @@ extern void *D_87F119DC; // PORT: untyped (was unk_func_87F0277C *): the fragmen
 extern void *D_87F119D8;
 
 
-/* Byte buffer in fragment 64's overlay that fragments 47-61 pass to func_8003F03C/func_87F0252C
+/* Byte buffer in fragment 64's overlay that fragments 47-61 pass to ModelRenderer_AttachDisplayObjectTo/func_87F0252C
  * (every use is address-only). */
 extern S1_GraphNode D_87F15B70[1]; // PORT: a graph container node (GeoNode_CreateContainer), host-sized
 
@@ -335,9 +335,9 @@ extern S1_GraphNode D_87F119C0[1]; // PORT: a graph container node (GeoNode_Crea
  * and ares); mini-games call it when START is pressed mid-game). PORT: as a host struct, N64 offsets given
  * (the decomp's unk_D_87F11980, completed); its storage is D_87F11988. Name its options once their text is checked. */
 typedef struct unk_D_87F11980 {
-    /* 0x00 */ void *archive;           // func_8004DC6C(0x75)
-    /* 0x04 */ struct UiNode *tree;     // func_8004EB58
-    /* 0x08 */ s32 status;              // func_8004DCFC
+    /* 0x00 */ void *archive;           // UiScript_Load(0x75)
+    /* 0x04 */ struct UiNode *tree;     // UiScript_Build
+    /* 0x08 */ s32 status;              // UiScript_LoadResources
     /* 0x0C */ s32 selected;            // 1..3
     /* 0x10 */ u32 flags;               // 0x10000000: reset on the next update (save the controllers' flags)
     /* 0x14 */ MinigameInput input;     // input.session (N64 0x18) is the session
@@ -350,9 +350,9 @@ extern unk_D_87F11980 D_87F11988;  // PORT: host-sized storage (was u8 in variab
  * player rows with their 1P-4P / COM badge, name and colour, the rules text and the controls), as a host struct. The
  * mini-games embed it in their state. 0x38 bytes on the N64. */
 typedef struct MinigameInstructions {
-    /* 0x00 */ void *archive;            // func_8004DC6C(game): the screen's UI script
-    /* 0x04 */ struct UiNode *tree;      // func_8004EB58: its node tree (nodes looked up by id, e.g. 'PM1C')
-    /* 0x08 */ u32 status;               // func_8004DCFC; bits 0-1 set once built
+    /* 0x00 */ void *archive;            // UiScript_Load(game): the screen's UI script
+    /* 0x04 */ struct UiNode *tree;      // UiScript_Build: its node tree (nodes looked up by id, e.g. 'PM1C')
+    /* 0x08 */ u32 status;               // UiScript_LoadResources; bits 0-1 set once built
     /* 0x0C */ void *geo;                // D_87F10D00: the 3D scene behind the panel
     /* 0x10 */ u8 humanPorts;            // session byte 0x2182: bit i draws badge 1P+i, else COM (texture 0x1AB)
     /* 0x14 */ const char *names[4];     // each row's mon name: its Game Boy nickname (record + 0x38), or a name from

@@ -33,6 +33,9 @@ std::vector<PadInfo> ConnectedPads();
 int PadPortBits();
 // puts controller `id` on player `port` (the controller that was there takes this one's old player); remembered
 void SetPadPort(int32_t id, int port);
+// the face buttons the player's controller holds, by position (hippodrome-utils HU_FACE_*), 0 without a controller;
+// window thread
+uint8_t PadFaceButtons(int port);
 // true while any button of the player's controller is held or a stick is pushed (the Controls panel's light)
 bool PadActive(int port);
 // libultraship's Xbox names for a gamepad input ("A", "LB", "View", "LT"...) as the player's controller labels them

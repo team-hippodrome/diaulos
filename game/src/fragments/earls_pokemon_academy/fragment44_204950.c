@@ -7,12 +7,12 @@ extern void _bzero(s32 *, s32);
 extern void _bzero(s32 *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_800495BC(s32, s32, const char*, ...);
-void func_800496A4(s32, s32);
-void func_8004972C(s32, s32, s32, s32);
-void func_800498C4(void);
-void func_800499EC(void);
-void* func_8004B7A4(s32);
+void Font_Printf(s32, s32, const char*, ...);
+void Font_SetActive(s32, s32);
+void Font_SetEnvColor(s32, s32, s32, s32);
+void Font_ResetDrawState(void);
+void Font_EndDraw(void);
+void* Species_GetName(s32);
 s32 func_8004C4B0(s32);
 // PORT: func_8AC00738 is declared in fragment43.h
 // PORT: func_8AC007B8 is declared in fragment43.h
@@ -41,9 +41,9 @@ void func_8AF166E0(F44ListObject *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4,
     arg0->body = *arg13;
 }
 
-// Lists in D_8AF33DC0, terminated by -1, every species from func_80063804(1)
-// through func_80063804(251) whose first or second type (func_8006397C,
-// func_800639C0) maps through func_8AF01530 to arg0; D_8AF340BC counts them.
+// Lists in D_8AF33DC0, terminated by -1, every species from Pokemon_GetSpeciesByJohtoDexNumber(1)
+// through Pokemon_GetSpeciesByJohtoDexNumber(251) whose first or second type (Pokemon_GetType1,
+// Pokemon_GetType2) maps through func_8AF01530 to arg0; D_8AF340BC counts them.
 //@src/641E0.c
 void func_8AF16774(u8 arg0) {
     s16 *entry = D_8AF33DC0;
@@ -54,11 +54,11 @@ void func_8AF16774(u8 arg0) {
 
     D_8AF340BC = 0;
     for (i = 1; i < 252; i++) {
-        species = func_80063804(i);
-        type1 = func_8AF01530(func_8006397C(species));
-        type2 = func_8AF01530(func_800639C0(species));
+        species = Pokemon_GetSpeciesByJohtoDexNumber(i);
+        type1 = func_8AF01530(Pokemon_GetType1(species));
+        type2 = func_8AF01530(Pokemon_GetType2(species));
         if (type1 == arg0 || type2 == arg0) {
-            func_8004B7A4(species);
+            Species_GetName(species);
             *entry = species;
             entry++;
             D_8AF340BC++;
@@ -78,12 +78,12 @@ void func_8AF16878(u8 arg0, u8 arg1) {
 
     D_8AF340BC = 0;
     for (i = 1; i < 252; i++) {
-        species = func_80063804(i);
-        type1 = func_8AF01530(func_8006397C(species));
-        type2 = func_8AF01530(func_800639C0(species));
+        species = Pokemon_GetSpeciesByJohtoDexNumber(i);
+        type1 = func_8AF01530(Pokemon_GetType1(species));
+        type2 = func_8AF01530(Pokemon_GetType2(species));
         if (((type1 == arg0) && (type2 == arg1)) ||
             ((type1 == arg1) && (type2 == arg0))) {
-            func_8004B7A4(species);
+            Species_GetName(species);
             *entry = species;
             entry++;
             D_8AF340BC++;
@@ -101,7 +101,7 @@ void func_8AF16878(u8 arg0, u8 arg1) {
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC02C80 is declared in fragment43.h
 // PORT: func_8AC0651C is declared in fragment43.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 extern void func_8004C594(s32, s32);
 
@@ -129,12 +129,12 @@ void func_8AF169A4(void) {
     UI_TEXT(D_8AF340B4)->archive = 0x3B;
     UI_TEXT(D_8AF340B4)->entry = 0xC3;
     if (D_8AF341BE != D_8AF341BF) {
-        name = func_8004C874(0xC, D_8AF263C4[D_8AF341BE]);
+        name = Text_GetString(0xC, D_8AF263C4[D_8AF341BE]);
         sprintf((char *)&D_8AF27150[1] /* PORT: the next list object is scratch text */, D_8AF298E0, name,
-                func_8004C874(0xC, D_8AF263C4[D_8AF341BF]));
+                Text_GetString(0xC, D_8AF263C4[D_8AF341BF]));
     } else {
         sprintf((char *)&D_8AF27150[1] /* PORT: the next list object is scratch text */, D_8AF298E8,
-                func_8004C874(0xC, D_8AF263C4[D_8AF341BE]));
+                Text_GetString(0xC, D_8AF263C4[D_8AF341BE]));
     }
     func_8004C54C(0x3D, &D_8AF27150[1]);
     D_8AF340B8 = (void *)func_8AC06D8C(page, 0x736C6966);
@@ -253,7 +253,7 @@ s32 func_8AF16EB0(u8 arg0) {
 }
 
 /* mkdraft:func_8AF16EF0 begin */
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 
 
@@ -267,14 +267,14 @@ void func_8AF16EF0(s16 arg0) {
     s16 pad;
 
     category = (s16)arg0;
-    sprintf(D_8AF345F0, D_8AF29910, func_8004C874(0xC, D_8AF263C4[category]));
+    sprintf(D_8AF345F0, D_8AF29910, Text_GetString(0xC, D_8AF263C4[category]));
     func_8AF16E60();
     _bzero((s32 *)D_8AF34818, 0x2EE);
     count = 0;
     destination = (u8 *)D_8AF34818;
     for (index = 0; index < 250; index++) {
         id = D_8AF34C38[index];
-        mapped = func_8AF01530(func_80062D98(id));
+        mapped = func_8AF01530(Move_GetType(id));
         if (id == 0xA5) {
             continue;
         }
@@ -316,7 +316,7 @@ void func_8AF16EF0(s16 arg0) {
     D_8AF34D66 = 0;
     for (index = 0; index != 250; index++) {
         id = D_8AF34C38[index];
-        mapped = func_8AF01530(func_80062D98(id));
+        mapped = func_8AF01530(Move_GetType(id));
         if (id == 0xA5) {
             continue;
         }
@@ -335,7 +335,7 @@ void func_8AF16EF0(s16 arg0) {
         destination += 3;
         D_8AF34D66++;
     }
-    func_8004C54C(0x3E, func_8004C874(0xC, D_8AF263C4[category]));
+    func_8004C54C(0x3E, Text_GetString(0xC, D_8AF263C4[category]));
     D_8AF34D64 = category;
 }
 /* mkdraft:func_8AF16EF0 end */
@@ -410,8 +410,8 @@ loop_1:
     D_8AF347F0 = D_8AF342E8->x;
     D_8AF347F2 = D_8AF342E8->y;
     sp2A = (s16) ((s16) (D_8AF342E8->height) / 20);
-    D_8AF347F8 = func_8004C874(0x3B, 0x3D);
-    D_8AF347FC = func_8004C874(0x3B, 0x46);
+    D_8AF347F8 = Text_GetString(0x3B, 0x3D);
+    D_8AF347FC = Text_GetString(0x3B, 0x46);
     func_8AC02C80(temp_v0, 0x725F6C5F, 0x725F725F, &D_8AF34D38);
     func_8AC05ED4(temp_v0, 0x79615F75, &D_8AF341F0);
     func_8AC05ED4(temp_v0, 0x79615F73, &D_8AF34268);
@@ -504,8 +504,8 @@ void func_8AF176C4(void) {
     bottom = *(s16 *)(((u8 *)D_8AF342E8) + 0xE) + *(s16 *)(((u8 *)D_8AF342E8) + 0xA);
     func_8AC04418(*(s16 *)(((u8 *)D_8AF342E8) + 0x8), y, right, bottom);
     func_8AC0077C(x, y, right, bottom);
-    func_800498C4();
-    func_800496A4(4, 0);
+    Font_ResetDrawState();
+    Font_SetActive(4, 0);
     entry = D_8AF34818[0];
     for (i = 0; i < rows + 1; i++) {
         for (j = 0; j < 4; j++, entry += 3) {
@@ -518,18 +518,18 @@ void func_8AF176C4(void) {
             py = *(s16 *)(((u8 *)D_8AF342E8) + 0xA) + i * 20 - *(s16 *)&D_8AF34808 + 4;
             if (py > y - 20 && py < bottom + 20) {
                 if (D_8AF34D66 > 0 && id == 0xFE) {
-                    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-                    func_800495BC(px, py, func_8004C874(0x3B, 0xC6));
+                    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+                    Font_Printf(px, py, Text_GetString(0x3B, 0xC6));
                 } else if (id != 0xFF) {
                     alpha = (entry[2] == 0) ? 0xFF : 0xA0;
                     color = &D_8AC081B0[entry[1]];
-                    func_8004972C(color[0], color[1], color[2], alpha);
-                    func_800495BC(px, py, func_8004C874(6, id - 1));
+                    Font_SetEnvColor(color[0], color[1], color[2], alpha);
+                    Font_Printf(px, py, Text_GetString(6, id - 1));
                 }
             }
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     func_8AC00738();
     if (func_8AC0665C(&D_8AF34808, D_8AF347F6) != 0) {
         func_8AC05F00(&D_8AF341F0);

@@ -8,7 +8,7 @@
 extern void _bzero(void *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_8004B314(s32, s32, s32, s32);
+void Ui_DrawGoldCorners(s32, s32, s32, s32);
 // PORT: func_8AC00738 is declared in fragment43.h
 // PORT: func_8AC007B8 is declared in fragment43.h
 // PORT: func_8AC05F00 is declared in fragment43.h
@@ -22,7 +22,7 @@ void func_8004B314(s32, s32, s32, s32);
 #define M2C_FIELD(expr, type, offset) (*(type)((u8*)(expr) + (offset)))
 // PORT: func_8004C54C is declared in port_types.h
 extern s32 func_8004C594(s32 index,s32 value);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 
 void func_8AF13B30(void *arg0) {
@@ -111,33 +111,33 @@ void func_8AF13B30(void *arg0) {
     if (var_a3 == 0) {
         sprintf(D_8AF33218, D_8AF3361C);
     } else if ((s32) var_a3 < 0x33) {
-        func_8004C8A0(D_8AF33218, 0x100, 0x3B, 0x39);
+        Text_FormatString(D_8AF33218, 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0(D_8AF33218, 0x100, 0x3B, 0x3A);
+        Text_FormatString(D_8AF33218, 0x100, 0x3B, 0x3A);
     }
     temp_a2_8 = M2C_FIELD(arg0, u8 *, 5);
     if (temp_a2_8 == 0) {
         sprintf(D_8AF33318, D_8AF3361C, temp_a2_8);
     } else if ((s32) temp_a2_8 < 0x33) {
-        func_8004C8A0(D_8AF33318, 0x100, 0x3B, 0x39);
+        Text_FormatString(D_8AF33318, 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0(D_8AF33318, 0x100, 0x3B, 0x3A);
+        Text_FormatString(D_8AF33318, 0x100, 0x3B, 0x3A);
     }
     temp_a2_9 = M2C_FIELD(arg0, u8 *, 6);
     if (temp_a2_9 == 0) {
         sprintf(D_8AF33418, D_8AF3361C, temp_a2_9);
     } else if ((s32) temp_a2_9 < 0x33) {
-        func_8004C8A0(D_8AF33418, 0x100, 0x3B, 0x39);
+        Text_FormatString(D_8AF33418, 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0(D_8AF33418, 0x100, 0x3B, 0x3A);
+        Text_FormatString(D_8AF33418, 0x100, 0x3B, 0x3A);
     }
     temp_a2_10 = M2C_FIELD(arg0, u8 *, 7);
     if (temp_a2_10 == 0) {
         sprintf(D_8AF33518, D_8AF3361C, temp_a2_10);
     } else if ((s32) temp_a2_10 < 0x33) {
-        func_8004C8A0(D_8AF33518, 0x100, 0x3B, 0x39);
+        Text_FormatString(D_8AF33518, 0x100, 0x3B, 0x39);
     } else {
-        func_8004C8A0(D_8AF33518, 0x100, 0x3B, 0x3A);
+        Text_FormatString(D_8AF33518, 0x100, 0x3B, 0x3A);
     }
     if ((M2C_FIELD(arg0, s16 *, 8) > 0) || (M2C_FIELD(arg0, s16 *, 0xA) > 0)) {
         D_8AF32E10->status = (u16) (D_8AF32E10->status | 2);
@@ -179,24 +179,24 @@ void func_8AF13B30(void *arg0) {
         func_8004C54C(0x3A, &D_8AF297C4);
     }
     func_8004C594(3, (s32) D_8AF33624);
-    func_8004C54C(0x1D, func_8004C874(6, D_8AF31E40 - 1));
+    func_8004C54C(0x1D, Text_GetString(6, D_8AF31E40 - 1));
     if ((s32) D_8AF31E41 <= 0) {
         func_8004C54C(0x19, D_8AF3361C);
         return;
     }
-    func_8004C54C(0x19, func_8004B7A4((s32) D_8AF31E41));
+    func_8004C54C(0x19, Species_GetName((s32) D_8AF31E41));
 }
 /* mkdraft:func_8AF13B30 end */
 
-extern u8 *func_80064800(u8 arg0);
+extern u8 *Pokemon_GetLearnset(u8 arg0);
 extern u8 func_80062F68(u8 arg0);
 extern u8 func_80063014(u8 arg0);
-extern s32 func_80063BF4(u8 arg0, u8 arg1);
-extern s32 func_80063CC4(u8 arg0, u8 arg1);
+extern s32 Pokemon_CanLearnGen2Machine(u8 arg0, u8 arg1);
+extern s32 Pokemon_CheckGen1MachineTable(u8 arg0, u8 arg1);
 extern s32 Pokemon_CanLearnGen1Machine(u8 arg0, u8 arg1);
 
 // arg0 selects one 14-byte record in D_8AF31E48; arg1 is an s16 key whose low byte
-// func_80064800 uses as a lookup index. The record is cleared, then filled from the
+// Pokemon_GetLearnset uses as a lookup index. The record is cleared, then filled from the
 // keyed entry list, then from three 58-value scans, and finally validated.
 
 
@@ -215,7 +215,7 @@ s32 func_8AF141E8(s16 arg0, s16 arg1) {
     one = 1;
     table = D_8AF31E48 + arg0 * 14;
     _bzero(table, 14);
-    entry = (u8 *)func_80064800((u8)arg1);
+    entry = (u8 *)Pokemon_GetLearnset((u8)arg1);
     D_8AF32E10->status &= 0xFFFD;
 
     // The entry list is tested at the top of the loop; with the test folded into
@@ -241,17 +241,27 @@ s32 func_8AF141E8(s16 arg0, s16 arg1) {
                     table[2] = entry0;
                     result = one;
                 }
+#ifndef VERSION_JP
                 if (entry2 & 0x40) {
                     if (entry0 >= 2) {
                         *(u16 *)(table + 8) = one;
                         result = one;
                     }
                 }
+#endif
                 // Slots 3, 5 and 6 are filled only while func_8AF00020() is true.
                 if (func_8AF00020() != 0) {
                     if (entry2 & 0x8) {
                         table[3] = entry0;
                         result = one;
+#ifdef VERSION_JP
+                    }
+                    if (entry2 & 0x40) {
+                        if (entry0 >= 2) {
+                            *(u16 *)(table + 8) = one;
+                            result = one;
+                        }
+#endif
                     }
                     if (entry2 & 0x20) {
                         if (entry0 >= 2) {
@@ -274,7 +284,7 @@ s32 func_8AF141E8(s16 arg0, s16 arg1) {
     // Each scan takes the first value in 1..57 that two predicates accept and whose
     // type (func_80063014) is D_8AF31E40; the value is stored in slot 4.
     for (value = one; value < 58; value++) {
-        if (func_80063CC4((u8)arg1, (u8)value) != 0 &&
+        if (Pokemon_CheckGen1MachineTable((u8)arg1, (u8)value) != 0 &&
             D_8AF31E40 == func_80063014((u8)value)) {
             table[4] = value;
             result = one;
@@ -292,7 +302,7 @@ s32 func_8AF141E8(s16 arg0, s16 arg1) {
     }
 
     for (value = one; value < 58; value++) {
-        if (func_80063BF4((u8)arg1, (u8)value) != 0 &&
+        if (Pokemon_CanLearnGen2Machine((u8)arg1, (u8)value) != 0 &&
             D_8AF31E40 == func_80062F68((u8)value)) {
             table[6] = value;
             table[7] = value;
@@ -359,12 +369,12 @@ void func_8AF145B4(F44ListObject *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4,
     arg0->unk_1C = arg12;
     arg0->body = *arg13;
 }
-extern void func_800476A0(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_800476FC(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
-extern s32 func_80047738(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
+extern void Font_ClearItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroups(void *groups, s32 count); // PORT: groups is a struct FontItemGroup array (47580.h)
+extern s32 Font_SetItemGroupAsset(s32 index, void *asset, void *callback, s32 arg3); // PORT: pointers (47580.h)
 extern s32 func_8004C4B0(s32 value);
-// PORT: func_8004C874 is declared in port_types.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 // PORT: func_8AC0651C is declared in fragment43.h
@@ -390,19 +400,21 @@ void func_8AF14648(void) {
     _bzero(D_8AF27130, sizeof(F44ListObject));
     func_8004C4B0(6);
     func_8004C4B0(0x3B);
-    func_8004C8C0(0xBEU);
-    func_8004C8C0(0x37U);
-    func_8004C8C0(0x38U);
-    func_8004C8C0(0x143U);
-    func_800476A0(D_8AF31E10, 3);
-    func_800476FC(D_8AF31E10, 3);
-    func_80047738(0, func_8004C990(0x37, 0), 0, 0);
+    ResourceManager_LoadTextureFile(0xBEU);
+    ResourceManager_LoadTextureFile(0x37U);
+    ResourceManager_LoadTextureFile(0x38U);
+#ifndef VERSION_JP
+    ResourceManager_LoadTextureFile(0x143U);
+#endif
+    Font_ClearItemGroups(D_8AF31E10, 3);
+    Font_SetItemGroups(D_8AF31E10, 3);
+    Font_SetItemGroupAsset(0, ResourceManager_GetTexture(0x37, 0), 0, 0);
     if (func_8AF00020() != 0) {
-        func_80047738(1, func_8004C990(0x37, 1), 0, 0);
+        Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x37, 1), 0, 0);
     } else {
-        func_80047738(1, func_8004C990(0x143, 0), 0, 0);
+        Font_SetItemGroupAsset(1, ResourceManager_GetTexture(0x143, 0), 0, 0);
     }
-    func_80047738(2, func_8004C990(0x38, 2), 0, 0);
+    Font_SetItemGroupAsset(2, ResourceManager_GetTexture(0x38, 2), 0, 0);
     func_8AF00504(0x62);
     temp_v0 = (func_8AF003A8(0x62));
     func_8AC06E98(((void *)temp_v0));
@@ -417,9 +429,9 @@ void func_8AF14648(void) {
     UI_TEXT(D_8AF32E14)->archive = 0x3B;
     UI_TEXT(D_8AF32E14)->entry = 0x110;
     D_8AF32E14->status &= ~1;
-    D_8AF33618 = func_8004C874(0x3B, 0x3D);
-    D_8AF3361C = func_8004C874(0x3B, 0x46);
-    D_8AF33620 = func_8004C874(0x3B, 0x10C);
+    D_8AF33618 = Text_GetString(0x3B, 0x3D);
+    D_8AF3361C = Text_GetString(0x3B, 0x46);
+    D_8AF33620 = Text_GetString(0x3B, 0x10C);
     func_8AC05ED4(((void *)temp_v0), 0x79615F75, D_8AF33628);
     func_8AC05ED4(((void *)temp_v0), 0x79615F73, D_8AF336A0);
     func_8AC02C80(((void *)temp_v0), 0x725F6C5F, 0x725F725F, D_8AF33728);
@@ -448,8 +460,8 @@ void func_8AF14648(void) {
         D_8AF33624 += 1;
     } else {
         for (temp_v0_2 = 0; temp_v0_2 != 0xFB; temp_v0_2++) {
-            temp_v0_5 = func_80063804(temp_v0_2 + 1);
-            if ((temp_v0_5 != 0xEB) && (func_800643CC(temp_v0_5 & 0xFF, (s32) D_8AF31E40, 0x64) != 0) && (func_8AF141E8(D_8AF33624, temp_v0_5) != 0)) {
+            temp_v0_5 = Pokemon_GetSpeciesByJohtoDexNumber(temp_v0_2 + 1);
+            if ((temp_v0_5 != 0xEB) && (Pokemon_IsMoveLegal(temp_v0_5 & 0xFF, (s32) D_8AF31E40, 0x64) != 0) && (func_8AF141E8(D_8AF33624, temp_v0_5) != 0)) {
                 *var_s2 = temp_v0_5;
                 var_s2++;
                 D_8AF33624 += 1;
@@ -546,7 +558,7 @@ void func_8AF14D3C(void) {
     func_8AC007B8(state->x, state->y + 5, state->body.grid.width, state->body.grid.height - 50);
     func_8AF02F18(state);
     func_8AC00738();
-    func_8004B314(x, y, 88, 68);
+    Ui_DrawGoldCorners(x, y, 88, 68);
     if (func_8AC0665C(D_8AF33718, state->body.grid.row) != 0) {
         func_8AC05F00(D_8AF33628);
     }

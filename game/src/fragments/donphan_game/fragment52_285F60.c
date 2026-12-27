@@ -13,7 +13,7 @@ extern u8 D_86409800[];
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern Gfx *func_87F08E3C(void*, s32);
 // PORT: func_87F0252C is declared in port_types.h
 // PORT: func_87F026E8 is declared in port_types.h
@@ -22,9 +22,9 @@ void func_86407AA0(void) {
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     D_86416C00->graph = process_geo_layout(pool, D_86409800);
     MainPool_FinalizeAllocation(pool);
-    func_8004C8C0(0x157);
-    func_8004C8C0(0x133);
-    D_86416C00->shadowDisplayList = func_87F08E3C(func_8004C990(0x133, 0), 0x0F000000);
+    ResourceManager_LoadTextureFile(0x157);
+    ResourceManager_LoadTextureFile(0x133);
+    D_86416C00->shadowDisplayList = func_87F08E3C(ResourceManager_GetTexture(0x133, 0), 0x0F000000);
     func_87F0252C(D_86409C70, &D_86416C00->pool4, D_86416C00->items, 4);
 }
 
@@ -45,7 +45,7 @@ void func_86407BF0(s32 kind, s32 unused) {
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, 0, 0, 0, 0x80);
         gDPSetCombineLERP(D_800D0510++, 0, 0, 0, ENVIRONMENT, ENVIRONMENT, 0, TEXEL0, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(func_8004C990(0x133, 0))); /* PORT: was a hand-built segment word storing a (u32) host pointer */
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(ResourceManager_GetTexture(0x133, 0))); /* PORT: was a hand-built segment word storing a (u32) host pointer */
         gSPDisplayList(D_800D0510++, D_86416C00->shadowDisplayList);
         GeoRender_ApplyMaterialState();
     }
@@ -80,14 +80,14 @@ void func_86407CE0(s32 kind, S1_unk_D_86002F58_004_000* node) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 
-extern void func_80037E3C(void*, void (*)(s32, S1_unk_D_86002F58_004_000*), void*); // PORT: called undeclared by the decomp (IDO declares it implicitly)
+extern void GeoNode_SetCallback(void*, void (*)(s32, S1_unk_D_86002F58_004_000*), void*); // PORT: called undeclared by the decomp (IDO declares it implicitly)
 void func_86407D58(void* argument) {
     MinigameModelSlot* item;
     /* Keep these statements grouped: their line relationship affects IDO scheduling. */
-    item = func_87F025B8(&D_86416C00->pool4, 0); if (item != 0) { func_80037E3C(&item->model, func_86407CE0, argument); func_8003F1DC(&item->model);
-        func_8003F114((u8*)&item->model, 0, -1, D_86416C00->graph);
+    item = func_87F025B8(&D_86416C00->pool4, 0); if (item != 0) { GeoNode_SetCallback(&item->model, func_86407CE0, argument); ModelRenderer_ClearDisplayObject(&item->model);
+        Model_InitDisplayObject((u8*)&item->model, 0, -1, D_86416C00->graph);
         item->model.unk_030.x = 2.534400225f;
         item->model.unk_030.y = item->model.unk_030.z = 5.28f;
         item->model.unk_01E.x = -0x4000;

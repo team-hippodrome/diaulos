@@ -40,7 +40,7 @@ typedef struct {
 } WidgetFrameNineSlicePrefix;
 
 typedef struct {
-    /* 0x00 */ s32 unk_00; // passed to func_800495F8
+    /* 0x00 */ s32 unk_00; // passed to Font_PrintfAligned
     /* 0x04 */ s8 unk_04;  // func_8180351C
     /* 0x05 */ s8 unk_05;
     /* 0x06 */ s8 unk_06;

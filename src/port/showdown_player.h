@@ -2,7 +2,7 @@
 #define SHOWDOWN_PLAYER_H
 // Shows a Log of Showdown's simulator from its events alone (docs/SHOWDOWN_BATTLES.md, "Other rules"). The battles with
 // Stadium 2's own rules let the game's engine play the turn; here none of the engine's rules run. Each event is written
-// into the records the battle screen plays (D_84195280), with the texts and animations the engine's own functions use,
+// into the records the battle screen plays (sBattleSnapshotQueue), with the texts and animations the engine's own functions use,
 // and into the engine's state, so that both sides of the comparison that follows were made separately.
 #include <array>
 #include <functional>

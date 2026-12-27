@@ -11,7 +11,7 @@
 // - Both rounds, all eight: Stat Exp. and DVs at Elite Four level, Lance's values (battle-prep tables 23 / 50):
 //   round 1 30720 (33280 for the first Pokémon), DVs Def 5 Spe 4 Spc 5; round 2 46080, DVs Def 10 Spe 9 Spc 10.
 //   The Attack DV stays each Pokémon's own (it sets gender and Hidden Power).
-// Red (the 5th Cup) is untouched. Every newcomer's moveset passes the game's legality check (func_800643CC, checked
+// Red (the 5th Cup) is untouched. Every newcomer's moveset passes the game's legality check (Pokemon_IsMoveLegal, checked
 // with the Python copy of it), so no leader's name turns pink.
 #include <stdio.h>
 #include <string.h>
@@ -23,12 +23,12 @@
 #define ROW_SIZE 0x98
 #define ROW_HEADER 8
 #define MON_SIZE 24
-#define CASTLE_TABLE_R1(node) (12 + (node)) // func_8006A73C: gym 5 (node 1) -> 13 ... gym 24 (node 20) -> 32
+#define CASTLE_TABLE_R1(node) (12 + (node)) // BattleSetup_GetTrainerSetForRoom: gym 5 (node 1) -> 13 ... gym 24 (node 20) -> 32
 #define NODE_SURGE 12
 #define LEADER_BLUE 7
 #define LEADER_COUNT 8
 
-extern void* func_80004B4C(void* archive, s32 file_number);
+extern void* BinArchive_GetFile(void* archive, s32 file_number);
 
 enum {
     // Gold/Silver ids (text archive file 0 for species, file 6 for moves, file 8 for items: id = index + 1)
@@ -141,7 +141,7 @@ void Port_GlcKanto_BalanceRow(void* archive, s32 node, s32 round2, u8* row) {
     } else {
         if (round2) {
             // the round 1 team under the round 2 header
-            const u8* r1 = func_80004B4C(archive, CASTLE_TABLE_R1(node)); // (the archive keeps it: not ours to free)
+            const u8* r1 = BinArchive_GetFile(archive, CASTLE_TABLE_R1(node)); // (the archive keeps it: not ours to free)
             if (r1 != NULL && r1[0] > 0) {
                 memcpy(row + ROW_HEADER, r1 + 4 + ROW_HEADER, ROW_SIZE - ROW_HEADER);
                 row[4] = r1[4 + 4];

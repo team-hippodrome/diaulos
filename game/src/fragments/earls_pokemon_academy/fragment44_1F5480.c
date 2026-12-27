@@ -67,8 +67,8 @@ void func_8AF07300(void) {
         }
     }
 }
-// PORT: func_8004C990 is declared in port_types.h
-/* PORT: func_8004E308 is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+/* PORT: UiNode_SetCallback is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
 // PORT: func_8AC00270 is declared in fragment43.h
 // PORT: func_8AC02770 is declared in fragment43.h
 // PORT: func_8AC027D0 is declared in fragment43.h
@@ -98,8 +98,8 @@ void func_8AF073B4(void) {
     page = func_8AF003A8(0xD2);
     D_8AF2C638 = (u8 *)func_8AC06D8C(page, 0x63737230);
     D_8AF2C63C = (u8 *)func_8AC06D8C(page, 0x63737231);
-    func_8004E308(D_8AF2C638, (s32 *)func_8AF013D8, 0);
-    func_8004E308(D_8AF2C63C, (s32 *)func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF2C638, (s32 *)func_8AF013D8, 0);
+    UiNode_SetCallback(D_8AF2C63C, (s32 *)func_8AF013D8, 0);
     D_8AF2C638->status &= ~1;
     D_8AF2C63C->status &= ~1;
     D_8AF2C640 = (u8 *)func_8AC06D8C(page, 0x74787430);
@@ -107,7 +107,7 @@ void func_8AF073B4(void) {
     D_8AF2C648 = (u8 *)func_8AC06D8C(page, 0x6D73675F);
     D_8AF2C650 = (u8 *)func_8AC06D8C(page, 0x6261636B);
     func_8AC04744((s32 *)D_8AF2C670, page, 0x776E6430, 0x6D73675F);
-    func_8004E308(func_8AC06D8C(page, 0x6579655F), (s32 *)func_8AC00270, 0);
+    UiNode_SetCallback(func_8AC06D8C(page, 0x6579655F), (s32 *)func_8AC00270, 0);
     if (D_8AF2C65C != 0) {
         D_8AF2C66A = -0x1E0;
     } else {
@@ -120,7 +120,7 @@ void func_8AF073B4(void) {
     func_8AC027D0(page, 0x74697431, D_8AF2C5A0, -1);
     func_8AC027D0(page, 0x74697432, D_8AF2C5D0, -1);
     func_8AC02770(page, 0x7469746C, D_8AF2C600, 9);
-    D_8AF2C634 = func_8004C990(0x11E, 3);
+    D_8AF2C634 = ResourceManager_GetTexture(0x11E, 3);
     D_8AF2C64C = (u8 *)func_8AC06D8C(page, 0x7469746C);
     UI_TEXT(D_8AF2C64C)->archive = 0x36;
     UI_TEXT(D_8AF2C64C)->entry = 0xF;

@@ -10,6 +10,7 @@
 #include <ship/controller/physicaldevice/ConnectedPhysicalDeviceManager.h>
 #include <ship/core/Context.h>
 #include <SDL3/SDL.h>
+#include <hippodrome/combo_button.h>
 
 #include <algorithm>
 #include <array>
@@ -166,6 +167,15 @@ void SetPadPort(int32_t id, int port) {
     CVarSave();
     gGeneration++;
     UpdatePadAssignment();
+}
+
+uint8_t PadFaceButtons(int port) {
+    SDL_Gamepad* g = PadOnPort(port);
+    if (g == nullptr) return 0;
+    return (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_NORTH) ? HU_FACE_NORTH : 0) |
+           (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_EAST) ? HU_FACE_EAST : 0) |
+           (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_SOUTH) ? HU_FACE_SOUTH : 0) |
+           (SDL_GetGamepadButton(g, SDL_GAMEPAD_BUTTON_WEST) ? HU_FACE_WEST : 0);
 }
 
 bool PadActive(int port) {

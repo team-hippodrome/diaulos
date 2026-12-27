@@ -1,7 +1,7 @@
 # Showdown trainer sprites -> Stadium 2 trainer portraits (src/port/showdown_replay.cpp)
 # avatar KEY SPRITE: Showdown's numbered and short avatar names (pokemon-showdown-client
 #   play.pokemonshowdown.com/src/battle-dex-data.ts BattleAvatarNumbers, MIT licence)
-# portrait SPRITE FILE EXPRESSION WHO: a picture of ROM archive 0xF (func_8004E0F0): the trainer's own one, or
+# portrait SPRITE FILE EXPRESSION WHO: a picture of ROM archive 0xF (ResourceManager_LoadTrainerImage): the trainer's own one, or
 #   the closest Stadium 2 has. SPRITE is a sprite name without its -genN... suffix; the expression is the trainer's
 #   neutral face: the one their text's <FACE> tags use most (line 39's is often the bad-event face),
 #   except BLACKBELT 28 2: his most used face is the shout of a one-hit KO move.

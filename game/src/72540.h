@@ -5,7 +5,7 @@
 
 typedef struct unk_func_80071984_entry {
     /* 0x00 */ void *unk_00; // PORT: the loaded model (was s32)
-    /* 0x04 */ s32 unk_04;   // N64 address of its geo layout (func_8004DEF8)
+    /* 0x04 */ s32 unk_04;   // N64 address of its geo layout (ModelLibrary_GetFirstLayout)
     /* 0x08 */ s32 unk_08;   // main-pool bytes it took
 } unk_func_80071984_entry;
 
@@ -17,7 +17,7 @@ typedef struct unk_func_80071984 {
 
 /* Function prototypes */
 // PORT: the table is passed as a pointer (was s32); 0xAA8 bytes on the N64, sizeof on the host
-void *func_80071940(void *arg0, void *arg1);
+void *ModelLibrary_InitLoadTable(void *arg0, void *arg1);
 void func_80071A40(void *arg0, s16 *arg1);
 void *func_80071ADC(void *arg0, s32 arg1);
 

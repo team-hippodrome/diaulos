@@ -33,7 +33,7 @@
 
 extern Gfx *D_800D0510; // the frame's display list
 extern u8 D_80094C64;   // the model preview scene's geo layout
-extern void *D_80126F40; // its model node, reported while it is built (func_80042B00)
+extern void *D_80126F40; // its model node, reported while it is built (ModelPreview_CaptureGeoNode)
 extern void Gfx_ApplyScissorRect(void **);
 extern s32 Gfx_GetDisplayListRemaining(void);
 extern void Geo_RenderRootNode(u8 *node);
@@ -42,10 +42,10 @@ extern void ModelAnim_SetFrame(u8 *object, s16 frame);
 extern s32 ModelAnim_IsFinished(void *object);
 extern void ModelAnim_SetEventFrame(u8 *object, s16 frame);
 extern void func_8003EF60(u8 *object); // the event track (the eyes' texture changes) held where it is
-extern void func_8003EF70(u8 *object); // ... and stepped again
+extern void ModelAnim_ResumeEventTrack(u8 *object); // ... and stepped again
 extern u16 Port_ModelAnimEndFrame(const void *curve);
-extern void func_8003F454(void *object, s32 r, s32 g, s32 b, u8 amount); // the model's material colour and amount
-extern void func_80043500(u8 *state); // ModelPreview: rotation controls (off here) and the species' scale
+extern void Model_SetFogBlendColor(void *object, s32 r, s32 g, s32 b, u8 amount); // the model's material colour and amount
+extern void ModelPreview_Update(u8 *state); // ModelPreview: rotation controls (off here) and the species' scale
 extern u16 D_80094904; // the model frame counter (GeoRender_AdvanceFrameCounter): animations step once per new value
 extern s16 D_80129078; // the species effects' clock (func_80070860, once per model drawn)
 extern void Port_GuRandomSeed(unsigned int seed); // ultralib gu/random.c
@@ -78,7 +78,7 @@ static void FreeCard(s32 s, s32 i) {
     CardModel *c = sCards[s][i];
     if (c == NULL) return;
     if (c->requested && !c->loaded) {
-        func_800428F8(&c->load); // (wait for the worker: it writes into the buffer)
+        SceneLoader_WaitModelLoad(&c->load); // (wait for the worker: it writes into the buffer)
     }
     // Smooth motion's in-between pictures draw the last frames again, cards included: none may read this memory once
     // it is freed (an in-between picture being drawn finishes first)
@@ -121,7 +121,7 @@ void PortEnh_CardModelsLoad(s32 side, s32 card, const u8 *record) {
         FreeCard(side, card);
         return;
     }
-    // the preview scene (func_80042BC0, in a pool of the card's own)
+    // the preview scene (ModelPreview_BuildScene, in a pool of the card's own)
     pool = MainPool_InitState(c->layoutMemory, CARD_LAYOUT_POOL);
     D_80126F40 = NULL;
     c->layout = process_geo_layout((S1_MemoryBlock *)pool, &D_80094C64);
@@ -136,7 +136,7 @@ void PortEnh_CardModelsLoad(s32 side, s32 card, const u8 *record) {
     c->preview.scale = 1.0f;
     c->preview.resource = &c->load;
     c->preview.layout = c->layout;
-    func_80042B14(&c->preview.selection);
+    ModelPreview_ClearSelection(&c->preview.selection);
     c->requested = (u8)ModelPreview_SetSelection((u8 *)&c->preview, 1, (intptr_t)record, 1);
     c->speed = 0x10000;
     c->random = 174823885u + (u32)(side * HU_SIDE_MAX + card) * 2654435761u;
@@ -170,7 +170,7 @@ static void Play(CardModel *c, s32 anim, s32 speed) {
 #define EYES_LAST 0x7FFF
 
 // The eyes: event track `track` held on `frame` (EYES_LAST: its last frame), or none (-1). Battle_* set the frame and then
-// hold the track (func_84112464) or set it every frame; held here, the shown frame is the one set minus one
+// hold the track (BattleAnim_ApplyFreezePose) or set it every frame; held here, the shown frame is the one set minus one
 // (ModelAnim_SetEventFrame), so `frame` + 1 is set.
 static void Eyes(CardModel *c, s32 track, s32 frame) {
     u8 *model = c->preview.model;
@@ -178,7 +178,7 @@ static void Eyes(CardModel *c, s32 track, s32 frame) {
     if (track < 0) {
         if (c->eyes >= 0) {
             ModelAnim_SetEventTrack(model, -1);
-            func_8003EF70(model);
+            ModelAnim_ResumeEventTrack(model);
             c->eyes = -1;
         }
         return;
@@ -254,7 +254,7 @@ static void SetLook(CardModel *c, const hu_card *card, const PortEnhCardCues *ba
         if (cues != NULL && cues->sleepAnim >= 0) {
             Play(c, cues->sleepAnim, 0x10000);
             if (cues->noEyeTrack && ModelAnim_IsFinished(c->preview.model)) ModelAnim_SetFrame(c->preview.model, 0);
-            if (!cues->noEyeTrack || c->species == 0x6E) eyes = cues->sleepEvents; // (0x6E: Weezing; func_84112324)
+            if (!cues->noEyeTrack || c->species == 0x6E) eyes = cues->sleepEvents; // (0x6E: Weezing; BattleAnim_ApplySleepPose)
         } else {
             Play(c, IDLE_ANIM, (s32)(look.anim_speed * 0x10000));
             if (cues != NULL) eyes = cues->sleepEvents;
@@ -265,7 +265,7 @@ static void SetLook(CardModel *c, const hu_card *card, const PortEnhCardCues *ba
             Play(c, cues->freezeAnim, 0);
             ModelAnim_SetFrame(c->preview.model, cues->freezeFrame);
             eyes = cues->freezeEvents;
-            eyesFrame = cues->freezeFrame - 1; // (func_84112464 sets the frame, then holds the track)
+            eyesFrame = cues->freezeFrame - 1; // (BattleAnim_ApplyFreezePose sets the frame, then holds the track)
         } else {
             if (c->anim < 0) Play(c, IDLE_ANIM, 0);
             SetSpeed(c, 0); // the pose it has, held
@@ -284,7 +284,7 @@ static void SetLook(CardModel *c, const hu_card *card, const PortEnhCardCues *ba
         tint.r = tint.g = tint.b = 0x80;
         amount = c->faintHeld ? 0.7f : 0.0f;
     }
-    func_8003F454(c->preview.model, tint.r, tint.g, tint.b,
+    Model_SetFogBlendColor(c->preview.model, tint.r, tint.g, tint.b,
                   (u8)(amount <= 0.0f ? 0 : amount >= 1.0f ? 0xFF : (s32)(amount * 0xFF)));
 }
 
@@ -311,7 +311,7 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
         // finished loads: the model and its idle animation set (ModelPreview_RefreshSelection; waits for the animation)
         for (i = 0; i < sides[s].count && i < HU_SIDE_MAX; i++) {
             CardModel *c = sCards[s][i];
-            if (c != NULL && c->requested && !c->loaded && func_800427B8(&c->load)) {
+            if (c != NULL && c->requested && !c->loaded && SceneLoader_PollModelLoad(&c->load)) {
                 if (c->load.loadedModel != NULL) {
                     ModelPreview_RefreshSelection(&c->preview);
                     c->loaded = 1;
@@ -348,17 +348,17 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
             gDPFillRectangle(D_800D0510++, left, 0, left + PORT_ENH_CARD_CELL - 1, PORT_ENH_CARD_CELL - 1);
             gDPPipeSync(D_800D0510++);
             gDPSetCycleType(D_800D0510++, G_CYC_1CYCLE);
-            func_80043500((u8 *)&c->preview); // (the species' scale)
+            ModelPreview_Update((u8 *)&c->preview); // (the species' scale)
             // The battle's own models must look and move as without the cards: the cards run on their own frame
             // counter and effect clock (the battle's texture animations, the wing flames, are timed by both), and the
             // model callback library's species effects draw from a guRandom state of their own (the battle's
             // effects and the random team rolls draw from the game's). Drawing a card also copies its frame counter
-            // into the particles' frame words (func_8006D2C0: D_80128C00 and the masks, shifts and divisions of it up to
+            // into the particles' frame words (FrameCounter_Update: D_80128C00 and the masks, shifts and divisions of it up to
             // D_80128C54; ParticleMath_RandomRange adds D_80128C00 to its draws), so those are put back too: left at the last card's
             // counter, the battle's own particles drew other random numbers than the original's (Cotton Spore's
             // puffs spread to other places).
             // A held model (not picked, frozen, fainted: speed 0) keeps its frame counter, so its species effects
-            // hold too: the library steps and spawns its particles only on a new frame (func_800707D0 sets the pool
+            // hold too: the library steps and spawns its particles only on a new frame (ModelRenderer_AdvanceFrame sets the pool
             // header's flag from D_80094904) and picks its texture frames from the counter (Moltres's flames). A model
             // held from its first frame runs CARD_EFFECT_WARMUP frames first, so it holds effects to show (Gastly's
             // gas, Weezing's smoke: their particles live up to 16 frames); its pose does not move meanwhile.
@@ -378,7 +378,7 @@ void PortEnh_CardModelsDraw(const hu_side sides[2], const PortEnhCardCues cues[2
                 // (the 21 words after D_80128C00 all follow from it: the game's function sets them again. Copying them as
                 // one block from &D_80128C00, a single u32, is what macOS's checked memcpy aborts on.)
                 D_80094904 = particleFrame;
-                func_8006D2C0();
+                FrameCounter_Update();
                 D_80094904 = frame;
                 Port_GuRandomSeed(random);
             }

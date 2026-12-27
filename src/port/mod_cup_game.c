@@ -1,5 +1,5 @@
 // Custom cups in the game (mod_cups.h): the Custom Cups menu, which the main menu opens (fragment17), and the driver that
-// plays a cup from its rental screen to its last battle. The driver is the Stadium cups' (func_80066D24, 674D0.c): team
+// plays a cup from its rental screen to its last battle. The driver is the Stadium cups' (Game_State08_Stadium, 674D0.c): team
 // entry, battle prep, order select, battle, after the battle, parade. The cup's rentals, trainers and texts come in where
 // the game asks for its own (mod_cups.cpp), so it has these differences:
 // - only the cup's rentals can be entered: no team of the player's has a place in its rules (func_81301648, fragment14);
@@ -38,39 +38,39 @@ extern u8 D_8009DEF8[]; // the cups' scene config (674D0.c)
 
 extern SceneContext67B8C* func_8006A160(s32 arg0, void* arg1, void* arg2);
 extern s32 func_8006A328(u16 value);
-extern s32 func_8006A400(s32 value);
-extern s32 func_8006AEB4(void);
+extern s32 BattleSetup_SetRoom(s32 value);
+extern s32 BattleSetup_GetStage(void);
 extern void func_8006A2EC(void);
 extern unk_D_8009DF70_2C* func_8006C58C(void);
 extern unk_D_8009DF70_2C* func_8006C644(void);
-extern unk_8006C714_result* func_8006C714(void);
-extern void func_8006C9C0(void* arg0);
+extern unk_8006C714_result* BattleSetup_CreateDemoSceneArgs(void);
+extern void BattleSetup_FreeDemoSceneArgs(void* arg0);
 extern unk_D_8009DF70* D_8009DF70;
 
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 extern void Gfx_FreeDisplayListBuffers(void);
-extern u8* func_80047588(s32 flags, s32 side);
+extern u8* Font_Init(s32 flags, s32 side);
 extern void func_80047610(void);
 extern void func_8004C398(void);
-extern void func_80008574(void);
-extern void func_80008648(void);
-extern void func_800086A4(s32 frames);
+extern void StageContext_Deactivate(void);
+extern void BgStage_AdvanceFrame(void);
+extern void StageLoader_RunFrames(s32 frames);
 extern void BgStage_DrawFrame(void);
 extern void StageFade_StartFromOpaque(s32);
 extern void StageFade_StartFromTransparent(s32);
 extern u8 StageContext_GetFadeMode(void);
 extern void StageContext_SetClearColor(s32);
-extern void func_80064D28(void);
-extern void func_800226C0(u32 sound);
-extern void func_80035424(s32 frames);
+extern void Game_ReadInputs(void);
+extern void Audio_PlayCue(u32 sound);
+extern void Audio_FadeOutAllForStage(s32 frames);
 extern void Font_EnableTwoCycleTexturing(void);
 extern void Font_DisableTwoCycleTexturing(void);
-extern void func_80049064(s32 x, s32 y, s32 mode, const char* text);
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_8004972C(s32 r, s32 g, s32 b, s32 a);
-extern void func_800497E4(s32 r, s32 g, s32 b, s32 a);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char* text);
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_SetEnvColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_SetPrimColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 extern void Audio_ResetModeSelector(void);
 
 static s32 sRequested;
@@ -112,49 +112,49 @@ static void Draw(void) {
         FillRect(24, 89 + (sCursor - sTop) * 27, 592, 26, RGBA5551(48, 72, 144));
     }
 
-    func_800498C4();
-    func_800496A4(16, 0);
+    Font_ResetDrawState();
+    Font_SetActive(16, 0);
     Font_EnableTwoCycleTexturing();
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800497E4(0, 0, 0xFF, 0xFF);
-    func_80049064(320, 34, 1, Port_GameTextString("PORT_CUPS_TITLE"));
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetPrimColor(0, 0, 0xFF, 0xFF);
+    Font_DrawAlignedText(320, 34, 1, Port_GameTextString("PORT_CUPS_TITLE"));
     Font_DisableTwoCycleTexturing();
 
     if (count == 0) {
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-        func_80049064(320, 180, 1, Port_GameTextString("PORT_CUPS_NONE"));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_DrawAlignedText(320, 180, 1, Port_GameTextString("PORT_CUPS_NONE"));
     }
     for (i = sTop; i < count && i < sTop + VISIBLE_ROWS; i++) {
         const s32 y = 90 + (i - sTop) * 27;
         Port_ModCups_Info(i, &info);
         if (info.problem[0] != '\0') {
-            func_8004972C(0x90, 0x90, 0x90, 0xFF);
+            Font_SetEnvColor(0x90, 0x90, 0x90, 0xFF);
         } else if (i == sCursor) {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        func_80049064(40, y, 0, info.name);
+        Font_DrawAlignedText(40, y, 0, info.name);
         if (info.cleared) {
-            func_80049064(600, y, 2, Port_GameTextString("PORT_CUPS_CLEARED"));
+            Font_DrawAlignedText(600, y, 2, Port_GameTextString("PORT_CUPS_CLEARED"));
         }
     }
     if (count > 0) {
         Port_ModCups_Info(sCursor, &info);
         if (info.problem[0] != '\0') {
-            func_8004972C(0xFF, 0x90, 0x90, 0xFF);
-            func_80049064(40, 322, 0, info.problem);
+            Font_SetEnvColor(0xFF, 0x90, 0x90, 0xFF);
+            Font_DrawAlignedText(40, 322, 0, info.problem);
         } else {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
             snprintf(text, sizeof text, Port_GameTextString("PORT_CUPS_INFO"), info.level, info.trainers, info.rentals);
-            func_80049064(40, 322, 0, text);
-            func_80049064(40, 350, 0, info.description);
+            Font_DrawAlignedText(40, 322, 0, text);
+            Font_DrawAlignedText(40, 350, 0, info.description);
         }
     }
-    func_8004972C(0xC0, 0xC0, 0xC0, 0xFF);
-    func_80049064(320, 442, 1, Port_GameTextString(sSuspended >= 0 ? "PORT_CUPS_KEYS_RESUME" : "PORT_CUPS_KEYS"));
-    func_800499EC();
-    func_80008648();
+    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
+    Font_DrawAlignedText(320, 442, 1, Port_GameTextString(sSuspended >= 0 ? "PORT_CUPS_KEYS_RESUME" : "PORT_CUPS_KEYS"));
+    Font_EndDraw();
+    BgStage_AdvanceFrame();
 }
 
 enum { FADING_IN, PICKING, FADING_OUT, DONE };
@@ -181,28 +181,28 @@ static s32 Update(s32 state, s32* picked) {
             }
         }
         if (previous != sCursor) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
         if (pad->buttonsPressed & B_BUTTON) {
             *picked = PICKED_BACK;
             state = FADING_OUT;
-            func_800226C0(3);
+            Audio_PlayCue(3);
         } else if ((pad->buttonsPressed & START_BUTTON) && sSuspended >= 0) {
             *picked = PICKED_RESUME;
             state = FADING_OUT;
-            func_800226C0(2);
+            Audio_PlayCue(2);
         } else if ((pad->buttonsPressed & A_BUTTON) && count > 0) {
             Port_ModCups_Info(sCursor, &info);
             if (info.problem[0] == '\0') {
                 *picked = PICKED_CUP;
                 state = FADING_OUT;
-                func_800226C0(2);
+                Audio_PlayCue(2);
             } else {
-                func_800226C0(4);
+                Audio_PlayCue(4);
             }
         }
         if (state == FADING_OUT) {
-            func_80035424(15); // (team entry's Audio_SetModeBlocking waits for the music's end)
+            Audio_FadeOutAllForStage(15); // (team entry's Audio_SetModeBlocking waits for the music's end)
             StageFade_StartFromTransparent(5);
         }
         break;
@@ -227,22 +227,22 @@ static s32 Pick(void) {
     main_pool_push_state(0x63757073); // 'cups'
     Gfx_InitDisplayListBuffers(0x10000, 0);
     config = StageContext_Allocate(1, 0, 2, 0, 2, 1);
-    func_8004C09C(3);
-    func_80047588(0x1B, 0);
-    func_80006148(D_80087200);
-    func_80008514(config);
+    ResourceManager_Init(3);
+    Font_Init(0x1B, 0);
+    Cont_EnableStickAsDpad(D_80087200);
+    StageContext_Activate(config);
     sSuspended = Port_ModCups_Suspended();
     Audio_SetModeBlocking(2, 0, 0); // the main menu's music
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageContext_SetClearColor(1); // black: the parade leaves the fades white
     StageFade_StartFromOpaque(5);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         Draw();
         state = Update(state, &picked);
     } while (state != DONE);
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
@@ -274,7 +274,7 @@ static void Note(void) {
 
 static void Restore(void) {
     unk_D_8009DF70* setup = D_8009DF70;
-    func_8006AC4C(sStanding.battle);
+    BattleSetup_SetBattleIndex(sStanding.battle);
     func_8006B7D8(sStanding.continues);
     memcpy(setup->unk_24, sStanding.entry, sizeof sStanding.entry);
     setup->unk_24->unk_955 = sStanding.slots;
@@ -282,7 +282,7 @@ static void Restore(void) {
 }
 
 static void SetRules(void) {
-    BattleRules rules = *func_800718B8(PRIME_CUP_RULES);
+    BattleRules rules = *BattleRules_GetPreset(PRIME_CUP_RULES);
     memset(rules.name, 0, sizeof rules.name);
     strncpy(rules.name, Port_ModCup_Name(), sizeof rules.name - 1);
     memset(rules.allowed, 0xFF, sizeof rules.allowed);
@@ -291,8 +291,8 @@ static void SetRules(void) {
     rules.minLevel = 1;
     rules.maxLevel = 100;
     rules.levelSumLimit = 600;
-    func_8006A444(14);
-    func_8006A4AC(&rules);
+    BattleSetup_SetRules(14);
+    BattleSetup_SetCustomRules(&rules);
 }
 
 static void Play(s32 resume) {
@@ -305,14 +305,14 @@ static void Play(s32 resume) {
     context = func_8006A160(0, NULL, NULL); // (without the game's suspended cup)
     func_8006AC28(0);
     func_8006ABD8(&config);
-    func_8006A3B8(MOD_CUP_MODE);
+    BattleSetup_SetModeCode(MOD_CUP_MODE);
     func_8006B7D8(0);
     func_8006A328(1);
-    func_8006A400(0);
+    BattleSetup_SetRoom(0);
     SetRules();
-    func_8006AB8C(MOD_CUP_MODE, 0, 0);
-    func_8006AC4C(0);
-    func_8006AE90(CUP_STAGE);
+    BattleSetup_SetTrainerSet(MOD_CUP_MODE, 0, 0);
+    BattleSetup_SetBattleIndex(0);
+    BattleSetup_SetStage(CUP_STAGE);
     if (resume) {
         Restore();
     }
@@ -321,12 +321,12 @@ static void Play(s32 resume) {
         main_pool_push_state(0x62746C70);
         switch (state) {
         case 3: // team entry
-            func_8006A180();
-            func_8006AC4C(0);
+            BattleSetup_ResetTeamEntry();
+            BattleSetup_SetBattleIndex(0);
             func_8006B7D8(0);
             Audio_SetModeBlocking(7, 0, 0);
             state = 0;
-            arg = func_8006B928();
+            arg = BattleSetup_BuildTeamEntryArgs();
             if (arg != NULL) {
                 ((unk_D_8009DF70_24*)arg)->unk_93C[0] = RENTALS_ONLY;
                 Fragment_Load((((u32)D_81700000 & 0x0FF00000) >> 20) - 0x10, fragment18_ROM_START, fragment19_ROM_START);
@@ -338,19 +338,19 @@ static void Play(s32 resume) {
             }
             break;
         case 4: // battle prep
-            Port_ModCup_SetBattle(func_8006AC70());
+            Port_ModCup_SetBattle(BattleSetup_GetBattleIndex());
             Fragment_Load((((u32)D_84300000 & 0x0FF00000) >> 20) - 0x10, fragment81_ROM_START, fragment82_ROM_START);
             Audio_SetModeBlocking(9, 0, 0);
             state = 5;
             if (func_8006C58C() != NULL) {
                 Fragment_LoadAndCall((((u32)D_82600000 & 0x0FF00000) >> 20) - 0x10, fragment20_ROM_START,
                                      fragment21_ROM_START, 1, (uintptr_t)context->unk_2C);
-                func_8006AC4C(*(s16*)((u8*)context->unk_2C + 0x88));
-                func_8006ACCC(*(s16*)((u8*)context->unk_2C + 0x8A));
+                BattleSetup_SetBattleIndex(*(s16*)((u8*)context->unk_2C + 0x88));
+                BattleSetup_SetBattleCount(*(s16*)((u8*)context->unk_2C + 0x8A));
             }
             break;
         case 5: // order select
-            arg = func_8006BAC4();
+            arg = BattleSetup_BuildOrderSelectArgs();
             state = 0;
             if (arg != NULL) {
                 Fragment_Load((((u32)D_84200000 & 0x0FF00000) >> 20) - 0x10, fragment80_ROM_START, fragment81_ROM_START);
@@ -361,13 +361,13 @@ static void Play(s32 resume) {
             }
             break;
         case 6: { // the battle
-            unk_D_8009DF70_1C* block = func_8006C664();
-            ShowdownBattleSetup setup = { MOD_CUP_MODE, 0, func_8006AC70(), -1, 0, CUP_STAGE };
-            func_80026938(CUP_STAGE);
+            unk_D_8009DF70_1C* block = BattleSetup_BuildBattleArgs();
+            ShowdownBattleSetup setup = { MOD_CUP_MODE, 0, BattleSetup_GetBattleIndex(), -1, 0, CUP_STAGE };
+            Audio_SelectStageAudioConfig(CUP_STAGE);
             state = 8;
-            Port_ModCup_SetBattle(func_8006AC70());
-            func_8006ACCC(Port_ModCup_Trainers());
-            Audio_SetModeBlocking(8, CUP_MUSIC, func_8006AC70() + 1);
+            Port_ModCup_SetBattle(BattleSetup_GetBattleIndex());
+            BattleSetup_SetBattleCount(Port_ModCup_Trainers());
+            Audio_SetModeBlocking(8, CUP_MUSIC, BattleSetup_GetBattleIndex() + 1);
             Audio_RequestIfChanged(0x5A);
             Fragment_Load((((u32)D_81100000 & 0x0FF00000) >> 20) - 0x10, fragment27_ROM_START, fragment28_ROM_START);
             if (resume) {
@@ -397,11 +397,11 @@ static void Play(s32 resume) {
                     state = 4;
                     break;
                 case 2: // a win
-                    if (func_8006AC90() != 0) {
+                    if (BattleSetup_IsFinalBattle() != 0) {
                         state = 9;
                     } else {
                         state = 4;
-                        func_8006AC4C(func_8006AC70() + 1);
+                        BattleSetup_SetBattleIndex(BattleSetup_GetBattleIndex() + 1);
                     }
                     break;
                 case 3: // enter again
@@ -417,11 +417,11 @@ static void Play(s32 resume) {
             Audio_ResetModeSelector();
             Audio_SetModeBlocking(0xA, 0, 0);
             state = 0;
-            arg = func_8006C714();
+            arg = BattleSetup_CreateDemoSceneArgs();
             if (arg != NULL) {
                 Fragment_LoadAndCall((((u32)D_82900000 & 0x0FF00000) >> 20) - 0x10, fragment67_ROM_START,
                                      fragment68_ROM_START, 1, (uintptr_t)arg);
-                func_8006C9C0(arg);
+                BattleSetup_FreeDemoSceneArgs(arg);
             }
             break;
         }

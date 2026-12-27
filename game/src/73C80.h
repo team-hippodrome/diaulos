@@ -9,12 +9,14 @@ typedef struct RosterCopy730BC { s32 words[17]; } RosterCopy730BC;
 typedef struct { u32 words[15]; } WholeCopyDestination60;
 
 typedef struct {
-    u8 unk_00[11];
+    u8 unk_00[US_JP(11, 6)];
     u8 unk_0B;
     u8 unk_0C;
-    u8 unk_0D[23];
+    u8 unk_0D[US_JP(23, 22)];
     u16 unk_24;
+#ifndef VERSION_JP
     u8 unk_26[2];
+#endif
     WholeCopyDestination60 entries[6];
     u8 unk_190[76];
 } WholeCopyDestination476;

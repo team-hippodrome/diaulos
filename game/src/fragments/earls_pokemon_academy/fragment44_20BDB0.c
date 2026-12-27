@@ -3,7 +3,7 @@
 #include "4CC20.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_8004B314(s32, s32, s32, s32);
+void Ui_DrawGoldCorners(s32, s32, s32, s32);
 // PORT: func_8AC007B8 is declared in fragment43.h
 // PORT: func_8AC05F00 is declared in fragment43.h
 extern F44ListObject D_8AF37868;
@@ -48,7 +48,7 @@ extern MenuScrollState D_8AF37F38; extern s32 D_8AF27938; void func_8AF1DCA8(voi
 // PORT: func_8AF00504 is declared in fragment44.h
 // PORT: func_8AF003A8 is declared in fragment44.h
 // PORT: func_8AC06D8C is declared in fragment43.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC03C28 is declared in fragment43.h
 // PORT: func_8AC05E40 is declared in fragment43.h
 // PORT: func_8AC05ED4 is declared in fragment43.h
@@ -56,7 +56,7 @@ extern MenuScrollState D_8AF37F38; extern s32 D_8AF27938; void func_8AF1DCA8(voi
 // PORT: func_8AC06400 is declared in fragment43.h
 // PORT: func_8AC0651C is declared in fragment43.h
 extern MenuScrollState D_8AF37F48;
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 extern s32 func_8004C594(s32, s32);
 void func_8AF1DCD4(void) {
@@ -77,7 +77,7 @@ void func_8AF1DCD4(void) {
     n0 = func_8AC06D8C(root, 0x70696330);
     n1 = func_8AC06D8C(root, 0x70696363);
     n0->status |= 1;
-    func_8004E308(n0, func_8AC03C28, n1);
+    UiNode_SetCallback(n0, func_8AC03C28, n1);
     n1 = func_8AC06D8C(root, 0x77695F31);
     n2 = func_8AC06D8C(root, 0x7469746C);
     UI_TEXT(n2)->archive = 0x3B;
@@ -114,7 +114,7 @@ void func_8AF1DCD4(void) {
     if (D_8AF27934 == 1) {
         func_8AF1DB40();
     }
-    res = func_8004C874(0x3B, D_8AF37798 + 0x12);
+    res = Text_GetString(0x3B, D_8AF37798 + 0x12);
     func_8004C54C(0x3D, res);
     UI_TEXT(n2)->entry = 0xC4;
     res = func_8AF01718(D_8AF2BA90[0], D_8AF37798);
@@ -207,7 +207,7 @@ void func_8AF1E1F4(void) {
     y = snapshot->body.grid.cursorRow * snapshot->body.grid.rowStep + snapshot->body.grid.top + snapshot->y - 2;
     func_8AC007B8(snapshot->x, snapshot->y, snapshot->body.grid.width, 260);
     func_8AF02F18(snapshot);
-    func_8004B314(x, y, 88, 68);
+    Ui_DrawGoldCorners(x, y, 88, 68);
     func_8AC00738();
     if (func_8AC0665C((s16 *)&D_8AF37F38, snapshot->body.grid.row) != 0) {
         func_8AC05F00(D_8AF37D98);

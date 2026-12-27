@@ -1,6 +1,6 @@
 // Hue choice (hippodrome-utils docs/specs/HUE_CHANGE.md): every Pokémon gets a colour the player can pick, kept in
 // <flash save>.hue beside the save (hippodrome/hue_choice.h). Stadium 2 turns a nicknamed Pokémon's colour by a hue
-// worked out from its nickname, OT ID and OT name (func_8003F5AC, and func_8003F6E0 for Transform); a stored choice
+// worked out from its nickname, OT ID and OT name (Model_ComputeNicknameColorVariant, and Model_ComputeNicknameColorForSpecies for Transform); a stored choice
 // replaces that hue wherever the game asks those two for it (the team entry card and lists, the order screen, battle,
 // the lab, the mini-games). The picker is on the Pokémon card of the team entry screen (fragment14: a rental, a Game
 // Boy Pokémon or a registered team's Pokémon before a cup, a castle or Free Battle): L / R step the hue round the
@@ -8,7 +8,7 @@
 // (the port's extra button, DiaulosPort.h PORT_BTN_LZ) also turns the Pokémon shiny, or back (Port_MonShiny).
 //
 // Restricted (the default, as the spec asks for Stadium 1 and 2) keeps the picker inside the species' own nickname
-// hue range, the two s16 in degrees of the species table D_801270B0 that func_8004B920 returns; Unrestricted allows
+// hue range, the two s16 in degrees of the species table D_801270B0 that SpeciesTable_GetNicknameHueLimit returns; Unrestricted allows
 // the whole wheel; Off leaves the game's hues alone (CVar gEnhancements.HueChoice: 0 off, 1 unrestricted,
 // 2 restricted). Ported from Stadion's src/port/enhancements/hue_picker.c.
 #include <stdio.h>
@@ -22,7 +22,7 @@
 #include "4C2E0.h"
 #include "47580.h"
 #include "audio_cue_dispatch.h"
-#include "641E0.h" // func_8006456C
+#include "641E0.h" // Pokemon_IsShinyDvs
 
 #include "DiaulosPort.h"
 #include "enhancements/hue_choice.h"
@@ -32,14 +32,14 @@
 
 extern int32_t CVarGetInteger(const char* name, int32_t defaultValue); // libultraship's console variables
 
-// The party record's bytes (the layout func_8003F5AC reads, unk_func_8003F5AC_arg1)
+// The party record's bytes (the layout Model_ComputeNicknameColorVariant reads, unk_func_8003F5AC_arg1)
 #define MON_SPECIES(mon) ((mon)[0])
 #define MON_OT_ID(mon) (*(const u16*)((mon) + 0x06))
-#define MON_DVS(mon) (*(const u16*)((mon) + 0x16)) // as func_8006456C's shiny check reads them
+#define MON_DVS(mon) (*(const u16*)((mon) + 0x16)) // as Pokemon_IsShinyDvs's shiny check reads them
 
 #define SPECIES_LAST 251
 
-// Menu sounds (func_800226C0 cues as the card's own menu uses them)
+// Menu sounds (Audio_PlayCue cues as the card's own menu uses them)
 #define SFX_SCROLL 1 // the cursor moves
 #define SFX_BACK 3   // back / cancel
 #define SFX_BUZZ 5   // not possible (a move slot with no move)
@@ -130,8 +130,8 @@ static s32 HueRange(s32 species, s16* lo, s16* hi) {
     if (HueMode() != HUE_RESTRICTED || !ValidSpecies(species)) {
         return 0;
     }
-    *lo = func_8004B920(species, 0);
-    *hi = func_8004B920(species, 1);
+    *lo = SpeciesTable_GetNicknameHueLimit(species, 0);
+    *hi = SpeciesTable_GetNicknameHueLimit(species, 1);
     return 1;
 }
 
@@ -182,8 +182,8 @@ static s32 ReplayHue(const u8* mon, s32 species, s16* out) {
     if (HueMode() == HUE_UNRESTRICTED) {
         *out = (s16)(h % HU_HUE_FULL_TURN);
     } else {
-        lo = func_8004B920(species, 0);
-        hi = func_8004B920(species, 1);
+        lo = SpeciesTable_GetNicknameHueLimit(species, 0);
+        hi = SpeciesTable_GetNicknameHueLimit(species, 1);
         span = (hi - lo) * HU_HUE_UNITS_PER_DEGREE;
         *out = (s16)(lo * HU_HUE_UNITS_PER_DEGREE + (span > 0 ? (s32)(h % (u64)(span + 1)) : 0));
     }
@@ -221,21 +221,21 @@ s16 Port_HueShift(const u8* mon, s32 species, s16 game_shift) {
     return v;
 }
 
-// The hue the game itself gives `mon` (func_8003F5AC without the player's choice).
+// The hue the game itself gives `mon` (Model_ComputeNicknameColorVariant without the player's choice).
 static s16 GameShift(const u8* mon) {
     ColorAdjustment v;
     sBypass = 1;
-    v = func_8003F5AC((unk_func_8003F5AC_arg1*)mon);
+    v = Model_ComputeNicknameColorVariant((unk_func_8003F5AC_arg1*)mon);
     sBypass = 0;
     return v.unk_00;
 }
 
 // ---- shiny (LZ) ----
 
-// What the game itself says (func_8006456C, the Game Boy rule: Defense, Speed and Special DVs 10, Attack 2, 3, 6, 7,
+// What the game itself says (Pokemon_IsShinyDvs, the Game Boy rule: Defense, Speed and Special DVs 10, Attack 2, 3, 6, 7,
 // 10, 11, 14 or 15).
 static s32 GameShiny(const u8* mon) {
-    return func_8006456C(MON_DVS(mon)) != 0;
+    return Pokemon_IsShinyDvs(MON_DVS(mon)) != 0;
 }
 
 s32 Port_ShinyOf(const u8* mon, s32 game_shiny) {
@@ -261,7 +261,7 @@ static s32 ShinyToggle(const u8* mon) {
     } else {
         hu_hue_set(store, id, (s16)next);
     }
-    func_800226C0(next ? SFX_SCROLL : SFX_BACK);
+    Audio_PlayCue(next ? SFX_SCROLL : SFX_BACK);
     SaveFile(&sShinies);
     if (HueLog()) {
         fprintf(stderr, "[hue] species %d id %016llx shiny %d (game %d)\n", MON_SPECIES(mon), (unsigned long long)id,
@@ -270,10 +270,10 @@ static s32 ShinyToggle(const u8* mon) {
     return 1;
 }
 
-// The battle's presentation records (fragment79, D_84195280: 30 records the engine writes ahead of what the screen
-// shows, copied one at a time to D_84199D80) carry each side's DVs, not the whole Pokémon, so what LZ chose rides
+// The battle's presentation records (fragment79, sBattleSnapshotQueue: 30 records the engine writes ahead of what the screen
+// shows, copied one at a time to sActiveSnapshot) carry each side's DVs, not the whole Pokémon, so what LZ chose rides
 // beside them: set where a record takes a side's DVs from its party row, copied with the record, and read where the
-// battle asks func_8006456C. 0: the game's own, else 1 + what to show (0 / 1).
+// battle asks Pokemon_IsShinyDvs. 0: the game's own, else 1 + what to show (0 / 1).
 #define BATTLE_RECORDS 30
 static s8 sRecordShiny[BATTLE_RECORDS][2];
 static s8 sShownShiny[2];
@@ -333,16 +333,16 @@ static s32 HueButtons(const u8* mon, u16 pressed) {
             return 0; // already the game's own
         }
         hu_hue_unset(store, id);
-        func_800226C0(SFX_BACK);
+        Audio_PlayCue(SFX_BACK);
     } else {
         s32 dir = (pressed & R_TRIG) ? 1 : -1;
         next = HueRange(species, &lo, &hi) ? hu_hue_step_in_range(now, dir, lo, hi) : hu_hue_step(now, dir);
         if (hu_hue_signed(next) == hu_hue_signed(now)) {
-            func_800226C0(SFX_BUZZ); // at an end of the species' range
+            Audio_PlayCue(SFX_BUZZ); // at an end of the species' range
             return 0;
         }
         hu_hue_set(store, id, next);
-        func_800226C0(SFX_SCROLL);
+        Audio_PlayCue(SFX_SCROLL);
     }
     Save();
     return 1;
@@ -368,12 +368,12 @@ static s32 HueNudge(const u8* mon, s32 units, s32 buzz) {
     next = HueRange(species, &lo, &hi) ? hu_hue_turn_in_range(now, units, lo, hi) : hu_hue_turn(now, units);
     if (hu_hue_signed(next) == hu_hue_signed(now)) {
         if (buzz) {
-            func_800226C0(SFX_BUZZ); // at an end of the species' range
+            Audio_PlayCue(SFX_BUZZ); // at an end of the species' range
         }
         return 0;
     }
     if (hu_hue_crosses_step(now, next)) {
-        func_800226C0(SFX_SCROLL); // a tick each time it crosses one of L / R's steps
+        Audio_PlayCue(SFX_SCROLL); // a tick each time it crosses one of L / R's steps
     }
     hu_hue_set(Store(), id, next);
     sNudgeDirty = 1;
@@ -431,7 +431,7 @@ static void FillRect(s32 x, s32 y, s32 w, s32 h, u8 r, u8 g, u8 b, u8 a) {
     gDPPipeSync(D_800D0510++);
 }
 
-// The game font (func_800496A4's font 4, as the card's own labels) and the bar's layout
+// The game font (Font_SetActive's font 4, as the card's own labels) and the bar's layout
 #define BAR_FONT 4
 #define BAR_H 15
 #define KEY_W 10
@@ -481,27 +481,27 @@ void Port_HuePickerDraw(s32 x, s32 y, s32 w, s32 h, const u8* mon) {
     }
     if (shiny_set) {
         // an LZ key in the top left corner while LZ has made it shiny (or not shiny): LZ turns it back
-        lzw = func_80049148(BAR_FONT, 1, "LZ") + 4;
+        lzw = Font_MeasureTextExtent(BAR_FONT, 1, "LZ") + 4;
         FillRect(x, y, lzw + 2, BAR_H, 0x00, 0x00, 0x00, 0xA0);
         FillRect(x + 1, y + 1, lzw, BAR_H - 2, 0xFF, 0xFF, 0xFF, 0x48);
     }
     gSPDisplayList(D_800D0510++, D_80094E38); // the game's 2D state again
 
-    func_800498C4();
-    func_800496A4(BAR_FONT, 1);
-    func_8004972C(0xFF, 0xFF, 0xFF, dim_l ? 0x60 : 0xFF);
-    func_800495BC(x + 1 + (KEY_W - func_80049148(BAR_FONT, 1, "L")) / 2, by + 1, "L");
-    func_8004972C(0xFF, 0xFF, 0xFF, dim_r ? 0x60 : 0xFF);
-    func_800495BC(x + w - KEY_W - 1 + (KEY_W - func_80049148(BAR_FONT, 1, "R")) / 2, by + 1, "R");
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    tw = func_80049148(BAR_FONT, 1, "%s", buf);
-    func_800495BC(x + KEY_W + 1 + (w - 2 * (KEY_W + 1) - tw) / 2, by + 1, "%s", buf); // between the keys
+    Font_ResetDrawState();
+    Font_SetActive(BAR_FONT, 1);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, dim_l ? 0x60 : 0xFF);
+    Font_Printf(x + 1 + (KEY_W - Font_MeasureTextExtent(BAR_FONT, 1, "L")) / 2, by + 1, "L");
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, dim_r ? 0x60 : 0xFF);
+    Font_Printf(x + w - KEY_W - 1 + (KEY_W - Font_MeasureTextExtent(BAR_FONT, 1, "R")) / 2, by + 1, "R");
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    tw = Font_MeasureTextExtent(BAR_FONT, 1, "%s", buf);
+    Font_Printf(x + KEY_W + 1 + (w - 2 * (KEY_W + 1) - tw) / 2, by + 1, "%s", buf); // between the keys
     if (chosen) {
-        func_800495BC(x + w - KEY_W - 1 + (KEY_W - func_80049148(BAR_FONT, 1, "Z")) / 2, y + 1, "Z");
+        Font_Printf(x + w - KEY_W - 1 + (KEY_W - Font_MeasureTextExtent(BAR_FONT, 1, "Z")) / 2, y + 1, "Z");
     }
     if (shiny_set) {
-        func_800495BC(x + 3, y + 1, "LZ");
+        Font_Printf(x + 3, y + 1, "LZ");
     }
-    func_800499EC();
+    Font_EndDraw();
     gSPDisplayList(D_800D0510++, D_80094F50);
 }

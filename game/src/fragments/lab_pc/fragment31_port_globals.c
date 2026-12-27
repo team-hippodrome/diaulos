@@ -2,15 +2,15 @@
 #include "fragment31.h"
 #include "fragments/pokemon_lab_support/fragment29.h"
 
-// PORT: Lab PC asset pointers (func_8004C990 results) that the N64 keeps in 4-byte slots of fragment 31's bss; the
+// PORT: Lab PC asset pointers (ResourceManager_GetTexture results) that the N64 keeps in 4-byte slots of fragment 31's bss; the
 // lifter gave several of them one shared block (D_88234580 + 8 / + 72), so host pointers overlapped. C-owned here.
 u8 *D_8823457C;
 u8 *D_88234580;
 void *D_88234588[4]; // the four 0xFB images (the decomp declared it a Quad800548C4 of s32)
 u8 *D_882345C8;
 struct ModelPreviewState *D_882347E0; // the Lab PC's Pokémon preview (ModelPreview_Create)
-u8 *D_882347E4;                       // its rendered image (func_80043678)
-// the Lab PC frame images (func_8004C990(0xF, n), fragment31_179030.c) and one more (0x1C, 1); 4-byte slots on the N64
+u8 *D_882347E4;                       // its rendered image (ModelPreview_Render)
+// the Lab PC frame images (ResourceManager_GetTexture(0xF, n), fragment31_179030.c) and one more (0x1C, 1); 4-byte slots on the N64
 u8 *D_88234598;
 u8 *D_8823459C;
 u8 *D_882345A0;

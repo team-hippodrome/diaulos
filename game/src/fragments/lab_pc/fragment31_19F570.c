@@ -15,7 +15,7 @@ extern void _bzero(void *, s32);
 extern void _bzero(void *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_800226C0(u32);
+void Audio_PlayCue(u32);
 void func_8820C114(u8, s32);
 
 
@@ -53,11 +53,11 @@ void func_8822C374(s32 arg0) {
     LabPC_InitEvolutionView();
     LabPC_OpenEvolutionView(arg0, D_882345F4 + 8, D_88006868, ((BoxEntry58 *)D_882345F4)->box->group->index == 2,
                             func_8822C2F0, func_8822C30C, func_8822C2FC,
-                            (u16)(u32)((f32)func_80001FF0() * 0.5f / 2));
+                            (u16)(u32)((f32)Display_GetRefreshRate() * 0.5f / 2));
     D_880068B4 = 0;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 // PORT: host layout of the block behind D_88234920 (0x50 bytes on the N64: window pointer at 0, the slot at 4, four string
 // pointers at 8, the text menu at 0x18, the cursor at 0x40 inside it, the per-entry reject flags at 0x4C). Its pointers
@@ -96,7 +96,7 @@ void func_8822C4A0(void) {
         var_a1 = sp1C;
         break;
     }
-    func_80049064(0x140, 0x183, 1, func_8004C874(0x21, var_a1));
+    Font_DrawAlignedText(0x140, 0x183, 1, Text_GetString(0x21, var_a1));
 }
 extern void Input_SetRepeatController(void *);
 
@@ -129,14 +129,14 @@ void func_8822C5EC(void) {
     pressed = *(u16 *)((u8 *)D_80087200 + 8);
     if (pressed & A_BUTTON) {
         if (ITEM_MENU->flags[ITEM_MENU->list.selected] != 0) {
-            func_800226C0(73);
+            Audio_PlayCue(73);
         } else {
-            func_800226C0(71);
+            Audio_PlayCue(71);
             func_8820C114(ITEM_MENU->slot, ITEM_MENU->list.selected);
             func_8822C5AC();
         }
     } else if (pressed & B_BUTTON) {
-        func_800226C0(72);
+        Audio_PlayCue(72);
         func_8822C5AC();
     } else {
         func_88002720(&ITEM_MENU->list.selected, ITEM_MENU->list.count, D_88006020);
@@ -168,10 +168,10 @@ void func_8822C6D8(u8 arg0, s32 *arg1, u8 *arg2) {
     } else {
         text_id = 18;
     }
-    ITEM_MENU->strings[0] = func_8004C874(33, text_id);
+    ITEM_MENU->strings[0] = Text_GetString(33, text_id);
     ITEM_MENU->strings[1] = arg2;
-    ITEM_MENU->strings[2] = func_8004C874(33, 20);
-    ITEM_MENU->strings[3] = func_8004C874(33, 21);
+    ITEM_MENU->strings[2] = Text_GetString(33, 20);
+    ITEM_MENU->strings[3] = Text_GetString(33, 21);
     mask.enabled = 1;
     mask.flags = ITEM_MENU->flags;
     for (i = 0; i < 2; i++, arg1++) {
@@ -238,7 +238,7 @@ void func_8822C93C(void)
     switch (D_88234718)
     {
       case 1:
-        func_800226C0(0x48);
+        Audio_PlayCue(0x48);
         func_88004990(D_88234930->window->id, 0);
         D_88234718 = 0;
         return;
@@ -255,14 +255,14 @@ void func_8822C93C(void)
   {
     if (((D_88234930->digitSelected) == 1) && ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x200))
     {
-      func_800226C0(0x46);
+      Audio_PlayCue(0x46);
       D_88234930->digitSelected = 0;
       Input_SetRepeatController(D_80087200);
       return;
     }
     if (((D_88234930->digitSelected) == 0) && ((*((u16 *) (((u8 *) D_80087200) + 8))) & 0x100))
     {
-      func_800226C0(0x46);
+      Audio_PlayCue(0x46);
       D_88234930->digitSelected = 1;
       Input_SetRepeatController(D_80087200);
       return;
@@ -320,7 +320,7 @@ void func_8822C93C(void)
         }
         if (temp_t1 != (D_88234930->count))
         {
-          func_800226C0(0x46);
+          Audio_PlayCue(0x46);
         }
       }
     }
@@ -329,8 +329,8 @@ void func_8822C93C(void)
 /* mkdraft:func_8822C93C end */
 
 
-// PORT: func_8004C874 is declared in port_types.h
-extern s32 func_80048E30(u8 *, s32, s32, const char *, s32);
+// PORT: Text_GetString is declared in port_types.h
+extern s32 Font_DrawString(u8 *, s32, s32, const char *, s32);
 
 void func_8822CC50(void) {
     s32 x;
@@ -343,25 +343,25 @@ void func_8822CC50(void) {
 
     shade = (s8)(D_80087E50[(u16)D_88234930->phase >> 4] * 2);
     y = D_88234930->window->window.targetY;
-    func_800498C4();
-    func_800496A4(8, 1);
-    func_80048E30(D_8800687C, D_88234930->labelX, y + 19,
-                  func_8004C874(33, 30), 1);
+    Font_ResetDrawState();
+    Font_SetActive(8, 1);
+    Font_DrawString(D_8800687C, D_88234930->labelX, y + 19,
+                  Text_GetString(33, 30), 1);
     func_88000EC0(digits, D_88234930->count, 1);
     i = 2;
     digit = &digits[1];
     do {
-        func_80049628(D_88234930->digitX[i / 2], y + 19, *digit + 48);
+        Font_DrawChar(D_88234930->digitX[i / 2], y + 19, *digit + 48);
         digit -= 1;
         i -= 2;
     } while ((u32)digit >= (u32)digits);
-    func_800499EC();
+    Font_EndDraw();
     { Gfx *_g = (Gfx *)(D_800D0510++); _g->words.w0 = 0xDE000000; _g->words.w1 = (u32)D_80094E38; }
     switch (D_88234718) {
     case 1:
         func_88002BA0(0xFF, 0xFF, 0);
     default:
-        func_8004D1FC((u8 *)D_882345D0);
+        Texture_LoadBlock((u8 *)D_882345D0);
         x = D_88234930->digitX[1 - D_88234930->digitSelected] + 1;
         GfxRect_DrawTextured(x, (y + 9) + shade, D_882345D0->unk_00,
                              *(s16 *)((u8 *)D_882345D0 + 2), 0, 0, 0x400, 0x400, 0);
@@ -375,7 +375,7 @@ void func_8822CC50(void) {
     }
 }
 
-extern s32 func_80049290(s32, s32, const char *);
+extern s32 Font_MeasureString(s32, s32, const char *);
 
 u8 *func_8822CED0(u8 arg0, s16 arg1, u8 arg2, void (*arg3)(void)) {
     s32 i;
@@ -388,8 +388,8 @@ u8 *func_8822CED0(u8 arg0, s16 arg1, u8 arg2, void (*arg3)(void)) {
     u8 label_width;
     u8 slot;
 
-    digit_width = func_80049290(8, 1, "9");
-    label_width = func_80049290(8, 1, func_8004C874(33, 30));
+    digit_width = Font_MeasureString(8, 1, "9");
+    label_width = Font_MeasureString(8, 1, Text_GetString(33, 30));
     D_88234930 = Util_Malloc(sizeof(LabPCCountDialog));
     text_width = label_width;
     text_width += digit_width * 2;

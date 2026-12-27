@@ -228,12 +228,12 @@ int ShowdownRules::TypeId(const std::string&) {
 }
 
 extern "C" {
-unsigned char func_80062D20(unsigned char) { return 0; }
-unsigned char func_80062D5C(unsigned char) { return 0; }
-unsigned char func_80062D98(unsigned char) { return 0; }
-unsigned char func_80062DD4(unsigned char) { return 0; }
-unsigned char func_80062E10(unsigned char) { return 0; }
-unsigned char func_80062F2C(unsigned char) { return 0; }
+unsigned char Move_GetEffect(unsigned char) { return 0; }
+unsigned char Move_GetPower(unsigned char) { return 0; }
+unsigned char Move_GetType(unsigned char) { return 0; }
+unsigned char Move_GetAccuracy(unsigned char) { return 0; }
+unsigned char Move_GetBasePp(unsigned char) { return 0; }
+unsigned char Move_GetEffectChance(unsigned char) { return 0; }
 
 const char* Port_ModCup_Arena(void) { // (the demo has no cups, and names its arena itself)
     return nullptr;

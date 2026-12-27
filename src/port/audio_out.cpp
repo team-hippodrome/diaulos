@@ -315,7 +315,7 @@ int32_t port_osAiSetNextBuffer(void* buf, uint32_t size) {
         gNext = size;
     }
     // The announcer's line, if a speech engine says it. On a copy: the driver reads its buffers back for its random
-    // numbers (func_800194A0), which must not depend on the voice.
+    // numbers (AudioThread_NextRandom), which must not depend on the voice.
     if (Port_AnnouncerVoice_Active()) {
         static std::vector<int16_t> mixed;
         mixed.assign((const int16_t*)buf, (const int16_t*)buf + size / 2);

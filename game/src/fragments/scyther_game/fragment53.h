@@ -43,7 +43,7 @@ typedef struct {
 
 
 
-/* PORT: the index func_80037E3C stored in a node (the callbacks read it at N64 +0x14; a pointer slot on the host) */
+/* PORT: the index GeoNode_SetCallback stored in a node (the callbacks read it at N64 +0x14; a pointer slot on the host) */
 #define F53_NODE_INDEX(node) ((s32)(intptr_t)((S1_GraphNode *)(node))->unk_14)
 
 /* Function prototypes */

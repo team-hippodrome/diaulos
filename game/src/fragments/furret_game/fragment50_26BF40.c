@@ -11,15 +11,15 @@
 extern void ModelAnim_SetAnimation(u8 *, s32);
 extern void ModelAnim_SetFrame(u8 *, s16);
 extern void func_862055F0(MinigameModelSlot *, s32, s32);
-extern s32 func_8002781C(s32, u8, u8 *);
+extern s32 Audio_PlaySoundForPlayer(s32, u8, u8 *);
 extern s32 ModelAnim_IsFinished(u8 *);
-extern s32 func_8003EC54(u8 *);
+extern s32 ModelAnim_GetFrame(u8 *);
 /* PORT: func_87F02684 is declared in port_types.h */ // PORT: void * where the definition takes a pointer
 extern s32 func_8620581C(s32, MinigameModelSlot *, MinigameModelSlot *);
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *, s16, s16, void *);
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 extern s32 ModelAnim_HasCrossedFrame(u8 *, s16);
-extern void func_800277F0(u16, void *);
+extern void Audio_PlaySoundWithPan(u16, void *);
 // PORT: func_87F025B8 is declared in port_types.h
 
 void SceneModel_InitPlayerAttachment(MinigameModelSlot *source, s32 player_index) {
@@ -156,7 +156,7 @@ s32 func_8620581C(s32 arg0, MinigameModelSlot *arg1, MinigameModelSlot *arg2) {
             normal = &D_86208F28[*(s32 *)(model + 4)].directions[hit - 1][0];
             func_8620573C((f32 *)(metadata + 0x24), normal);
             SceneMotion_RemoveInwardVelocity(arg2, normal);
-            func_8002781C(0xBF01, (u8)arg0, metadata + 0x38);
+            Audio_PlaySoundForPlayer(0xBF01, (u8)arg0, metadata + 0x38);
         } else {
             dot = arg2->unk_10.z * delta[2] + (arg2->unk_10.y * delta[1] + delta[0] * arg2->unk_10.x);
             *(f32 *)(metadata + 0x24) += -delta[0] * dot;
@@ -214,7 +214,7 @@ void SceneModel_StartPlayerAction(s32 player_index) {
                 if (*(s32 *)(metadata + 8) != *(s32 *)(metadata + 4)) {
                     func_862055F0(model, player_index, *(s32 *)(metadata + 4));
                 }
-                func_8002781C(48896, (u8)player_index, metadata + 24);
+                Audio_PlaySoundForPlayer(48896, (u8)player_index, metadata + 24);
             }
         }
     }
@@ -261,7 +261,7 @@ void SceneModel_UpdateAnimationState(u8 *metadata) {
         }
         break;
     case 2:
-        if (func_8003EC54((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00) == 4) {
+        if (ModelAnim_GetFrame((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00) == 4) {
             ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 1);
         }
         if (ModelAnim_IsFinished((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00)) {
@@ -292,8 +292,8 @@ void SceneModel_UpdateAlternateAnimation(u8 *metadata) {
 
     if (*(u32 *)((u8 *)D_8620E198 + ((ScenePlayerSelectionPrefix *)metadata)->player_index * 24 + 474044) & 0x80000000) {
         if (((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_00 != 3) {
-            func_8003F1DC((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
-            func_8003F114(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((ScenePlayerSelectionPrefix *)metadata)->player_index][1]);
+            ModelRenderer_ClearDisplayObject((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
+            Model_InitDisplayObject(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((ScenePlayerSelectionPrefix *)metadata)->player_index][1]);
             ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 3);
             ((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_04->unk_06 = 66;
             return;
@@ -303,7 +303,7 @@ void SceneModel_UpdateAlternateAnimation(u8 *metadata) {
             ticks = *(s32 *)((u8 *)D_8620E198 + 60);
             if ((s32)counter < ticks * 2) {
                 if ((s32)counter % ticks == 0) {
-                    func_800277F0(48901, metadata + 24);
+                    Audio_PlaySoundWithPan(48901, metadata + 24);
                 }
                 metadata[26]++;
             }
@@ -320,8 +320,8 @@ void SceneModel_UpdateAlternateAnimation(u8 *metadata) {
             return;
         }
         if (((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_00 != 4) {
-            func_8003F1DC((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
-            func_8003F114(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((ScenePlayerSelectionPrefix *)metadata)->player_index][1]);
+            ModelRenderer_ClearDisplayObject((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
+            Model_InitDisplayObject(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1, FURRET_HOST->playerResources[((ScenePlayerSelectionPrefix *)metadata)->player_index][1]);
             ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 4);
             ((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_04->unk_06 = 116;
         }
@@ -375,8 +375,8 @@ void SceneModel_InitPlayers(void) {
         model = func_87F025B8(&FURRET_HOST->playerPool, callback);
         if (model != NULL) {
             work = (u8 *)&model->model;
-            func_8003F1DC(work);
-            func_8003F114(work, 0, -1, FURRET_HOST->playerResources[player_index][0]);
+            ModelRenderer_ClearDisplayObject(work);
+            Model_InitDisplayObject(work, 0, -1, FURRET_HOST->playerResources[player_index][0]);
             ModelAnim_SetAnimation(work, 0);
             work = model->data;
             scale = *(f32 *)((u8 *)D_8620E198 + 216) * 0.31f;
@@ -422,8 +422,8 @@ void SceneModel_InitPlayers(void) {
 #include "3280.h"
 #include "4CC20.h"
 extern ColorAdjustment func_87F0AD50(void *, s32, s32);
-extern void *func_8004E018(void *, s32, s32, ColorAdjustment);
-extern void *func_8004DFEC(void *, s32, ColorAdjustment);
+extern void *ModelLibrary_BuildTintedModel(void *, s32, s32, ColorAdjustment);
+extern void *ModelLibrary_BuildFirstTintedModel(void *, s32, ColorAdjustment);
 // PORT: func_87F024F4 is declared in port_types.h
 
 #define SCENE ((u8 *)D_8620E198)
@@ -437,17 +437,17 @@ void func_86206508(void) {
     for (i = 0; i < 4; i++) {
         switch ((MG_SESSION_MON(FURRET_HOST->session, i, 3))[4]) {
             case 0xA2:
-                func_8004DDF4(0x8E);
+                ModelLibrary_Load(0x8E);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
                 for (j = 0; j < 2; j++) {
-                    FURRET_HOST->playerResources[i][j] = func_8004E018(pool, 0x8E, j, func_87F0AD50(FURRET_HOST->session, 3, i));
+                    FURRET_HOST->playerResources[i][j] = ModelLibrary_BuildTintedModel(pool, 0x8E, j, func_87F0AD50(FURRET_HOST->session, 3, i));
                 }
                 MainPool_FinalizeAllocation(pool);
                 break;
             case 0xCB:
-                func_8004DDF4(0xDF);
+                ModelLibrary_Load(0xDF);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
-                FURRET_HOST->playerResources[i][0] = func_8004DFEC(pool, 0xDF, func_87F0AD50(FURRET_HOST->session, 3, i));
+                FURRET_HOST->playerResources[i][0] = ModelLibrary_BuildFirstTintedModel(pool, 0xDF, func_87F0AD50(FURRET_HOST->session, 3, i));
                 FURRET_HOST->playerResources[i][1] = FURRET_HOST->playerResources[i][0];
                 MainPool_FinalizeAllocation(pool);
                 break;

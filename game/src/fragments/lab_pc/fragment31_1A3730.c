@@ -5,7 +5,7 @@
 extern void _bzero(void *, s32);
 
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 extern s32 func_882025B4(s32, u8);
 extern void LabPC_OpenMessageDialog(s8 *title, s16 x, s16 y, s32 style, u8 red, u8 green, u8 blue, u8 delay,
@@ -13,9 +13,9 @@ extern void LabPC_OpenMessageDialog(s8 *title, s16 x, s16 y, s32 style, u8 red, 
 
 extern s32 func_88903B00[];
 // PORT: func_88002AA8 is declared in fragment30_globals.h
-extern s32 *func_800635E0(u8 arg0);// PORT: as defined in game/src/641E0.c
+extern s32 *Item_GetName(u8 arg0);// PORT: as defined in game/src/641E0.c
 // PORT: func_8004C54C is declared in port_types.h
-extern s32 func_80063754(s32);
+extern s32 Item_IsMail(s32);
 s32 func_882304B0(LabPCItemActionMenu *menu, u8 index) {
     u32 i;
     s16 selection;
@@ -28,7 +28,7 @@ s32 func_882304B0(LabPCItemActionMenu *menu, u8 index) {
     mask.flags = menu->flags;
     _bzero(mask.flags, 3);
     for (i = 0; i < 3; i++) {
-        menu->labels[i] = func_8004C874(0x23, i + 0x12);
+        menu->labels[i] = Text_GetString(0x23, i + 0x12);
         ok = func_882025B4(i + 2, index);
         if (ok != 0) {
             mask.enabled = 1;
@@ -39,13 +39,13 @@ s32 func_882304B0(LabPCItemActionMenu *menu, u8 index) {
         }
     }
     if (selection == 3) {
-        LabPC_OpenMessageDialog(func_8004C874(0x23, 0x10), 320, 240, 4, 255, 170, 140, 2, 0, &D_880068B4,
+        LabPC_OpenMessageDialog(Text_GetString(0x23, 0x10), 320, 240, 4, 255, 170, 140, 2, 0, &D_880068B4,
                                 &D_880068B8, func_88903B00, D_88000E4C);
         return 0;
     }
     func_88002AA8(&menu->content.text, 0, menu->labels, 3, 8, 1, 6, 0, 0, 0, 0, 0, selection, &mask);
-    func_8004C54C(0x19, func_800635E0(index));
-    menu->content.heading[0] = func_8004C8A0(menu->heading, 0x80, 0x23, func_80063754(index) ? 0x15 : 0x16);
+    func_8004C54C(0x19, Item_GetName(index));
+    menu->content.heading[0] = Text_FormatString(menu->heading, 0x80, 0x23, Item_IsMail(index) ? 0x15 : 0x16);
     menu->content.align = 0;
     menu->content.font = 4;
     menu->content.spacingX = 1;

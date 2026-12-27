@@ -26,8 +26,8 @@ typedef struct unk_func_80071E48_arg0 {
     /* 0x2E */ u16 unk_2E;
     /* 0x30 */ u16 unk_30;
     /* 0x32 */ u16 unk_32;
-    /* 0x34 */ char unk_34[0x24];
-} unk_func_80071E48_arg0; /* size = 0x58 */
+    /* 0x34 */ char unk_34[US_JP(0x24, 0x20)];
+} unk_func_80071E48_arg0; /* size = 0x58 (US), 0x54 (JP) */
 
 typedef struct unk_func_80071E48_arg1 {
     /* 0x00 */ u8 unk_00;
@@ -46,9 +46,9 @@ typedef struct unk_func_80071E48_arg1 {
 } unk_func_80071E48_arg1;
 
 /* Function prototypes */
-s32 func_80071CD0(u8 *arg0, s32 arg1);
+s32 BitArray_Test(u8 *arg0, s32 arg1);
 void func_80071D98(u8 *arg0, s32 arg1);
 void func_80071DD8(u8 *arg0);
-void func_80071E48(u8 *dst, u8 *src);
+void Pokemon_FromPresetRecord(u8 *dst, u8 *src);
 
 #endif // _728D0_H_

@@ -25,7 +25,7 @@ menu's Battle Debug screen.
 
 ## How it works
 
-The engine asks both sides for commands in one place (`func_841383B4`), and the simulator stops for commands at the same
+The engine asks both sides for commands in one place (`BattleThread_RequestTurnChoices`), and the simulator stops for commands at the same
 moments. Each stop gives one Log: the state before, the events, and the state after (`sim/STATEFUL-LOG.md` there).
 
 | Moment | What happens | Where |
@@ -72,6 +72,8 @@ The data folder's `showdown/` holds:
   "Sleep Clause ignores Rest" enhancement is off in these battles.
 - Of the gags, Metronome Mode is off in these battles, and a team with the rental Missingno. stops the battle when it
   starts: the simulator does not have it.
+- The launcher's Battle rules do not count in these battles, nor in a custom cup: the simulator has its own. With a mod's
+  Pokémon as a rental they count until a battle that has one on a team begins.
 - The cheats that change stats or status are not known to the simulator and end in a gap.
 
 ## Other rules
@@ -98,7 +100,7 @@ when every roll is given to it: of 20 random battles steered that way, all 20 ha
 `src/port/showdown_player.cpp` shows each event of the Log with the game's own animations, texts and HP bars.
 The comparison above still runs after every step. The type chart, the types of moves and Pokémon, the most PP a move can
 have, and the stats that the menus and the COM read all come from the rules. The Fairy label and its colour are the port's
-(`src/port/showdown_fairy.c`).
+(`src/port/fairy_type.c`).
 
 ### Pokémon and moves that Stadium 2 does not have
 

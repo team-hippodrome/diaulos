@@ -209,11 +209,11 @@ typedef struct FurretHost {
     u8 *session;                            // N64 0xF4: the mini-game session (the fragment's second argument)
     void *stageGeo;                         // N64 0xF0: process_geo_layout(D_86208038)
     MinigamePlayerGlow glow;                // N64 0xF8: the players' highlight (func_87F0D48C)
-    void *ballModels[4];                    // N64 0x12C: func_8004DF38(pool, 153, 0..3), one per ball size
+    void *ballModels[4];                    // N64 0x12C: ModelLibrary_BuildModel(pool, 153, 0..3), one per ball size
     void *shadowGeo;                        // N64 0x13C: process_geo_layout(D_862093B8)
-    void *models155[3];                     // N64 0x140: func_8004DF38(pool, 155, 0..2)
+    void *models155[3];                     // N64 0x140: ModelLibrary_BuildModel(pool, 155, 0..2)
     SceneModelResources playerResources;    // N64 0x14C: per player, two model resources
-    void *messagePanel;                     // N64 0x16C: WidgetTree_RunMessagePanelSilent(handle, 0xB7)
+    void *messagePanel;                     // N64 0x16C: ModelLibrary_BuildFirstModel(handle, 0xB7)
     F2684State ballPool;                    // N64 0x174: the balls (func_87F0252C)
     MinigameModelSlot ballSlots[128];       // N64 0x188
     F2684State pool1;                       // N64 0xED88: one-frame models placed by func_8620157C

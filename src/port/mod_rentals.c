@@ -16,8 +16,8 @@
 #define RENTAL_ROW 0x18
 #define FREE_BATTLE 0x200
 
-extern s32 func_8006A388(void);
-extern s32 func_800356CC(s32 archive);
+extern s32 BattleSetup_IsRound2(void);
+extern s32 RomTable_GetArchiveAddress(s32 archive);
 
 static void UseRow(ModRentalsUse* use, const u8* row) {
     s32 i;
@@ -29,7 +29,7 @@ static void UseRow(ModRentalsUse* use, const u8* row) {
 
 // The teams of the mode's trainers
 static void UseTrainers(ModRentalsUse* use) {
-    const s32 file = func_8006A73C(D_8009DF70->unk_00, D_8009DF70->unk_02, func_8006A388());
+    const s32 file = BattleSetup_GetTrainerSetForRoom(D_8009DF70->unk_00, D_8009DF70->unk_02, BattleSetup_IsRound2());
     void* archive;
     u8* table;
     s32 i, m;
@@ -38,10 +38,10 @@ static void UseTrainers(ModRentalsUse* use) {
         return;
     }
     main_pool_push_state(0x4D52454E); // 'MREN'
-    archive = BinArchive_Open((void*)(uintptr_t)(u32)func_800356CC(TRAINER_TABLES), 0, 1, 0);
+    archive = BinArchive_Open((void*)(uintptr_t)(u32)RomTable_GetArchiveAddress(TRAINER_TABLES), 0, 1, 0);
     table = archive != NULL ? Port_BattleDebug_LoadTable(archive, file) : NULL;
     if (table != NULL) {
-        Port_Enh_HarderRivalPatchTable(table, D_8009DF70->unk_00, func_8006A388());
+        Port_Enh_HarderRivalPatchTable(table, D_8009DF70->unk_00, BattleSetup_IsRound2());
         Port_GlcExtra_TestPatchTable(table, file);
         for (i = 0; i < table[0]; i++) {
             const u8* row = table + 4 + i * TRAINER_ROW;

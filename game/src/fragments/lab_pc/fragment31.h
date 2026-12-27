@@ -451,7 +451,7 @@ typedef struct LabPcBoxGrid {
     LabWindowNode *node;
     Box *box;
     u8 *iconBuffer;               // capacity * 0xC80 bytes, one icon per record
-    s16 *images[3];               // func_8004C990(0x9A / 0xF1 / 0xF3, 0)
+    s16 *images[3];               // ResourceManager_GetTexture(0x9A / 0xF1 / 0xF3, 0)
 } LabPcBoxGrid;
 
 typedef struct {
@@ -1237,7 +1237,7 @@ typedef struct LabPcStorageUi {
     /* 0x000 */ void *active;            // nonzero while the screen takes input (func_88216EFC)
     /* 0x004 */ s8 row;
     /* 0x005 */ u8 widths[4][7];         // column widths of each of the four list layouts
-    /* 0x024 */ u8 *labels[4][7];        // column headings (func_8004C874 strings)
+    /* 0x024 */ u8 *labels[4][7];        // column headings (Text_GetString strings)
     /* 0x094 */ u8 digitWidths[3];       // widths of "9", "99", "999"
     /* 0x098 */ s16 unk_98;
     /* 0x09C */ u8 *frame;               // image 0xBF/1
@@ -1267,7 +1267,7 @@ typedef struct unk_D_88234820 {
 extern unk_D_88234820 *D_88234820;
 
 /* The battle rule sets the Lab PC list can be filtered by (D_882347C4, built by StorageList_Initialize): three built-in
- * sets (func_800718B8 0, 7 and 12) and up to eight custom sets read from the save. N64: three 4-byte pointers, the
+ * sets (BattleRules_GetPreset 0, 7 and 12) and up to eight custom sets read from the save. N64: three 4-byte pointers, the
  * count at 0xC, the sets at 0x10. PORT: host layout. */
 typedef struct LabRulesCache {
     struct BattleRules *builtin[3];

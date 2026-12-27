@@ -1,0 +1,41 @@
+# Combo button, Map (port only: ares has no LZ): Free Battle with six Pokémon -> first command menu -> B, LZ + Z (R) shows
+# the party with the shoulder and face glyphs, LZ + START (L) goes back; A, the same in the move menu, where START is
+# nothing and L goes back; then B, LZ + R (A) sends in the fourth Pokémon. PORT_COMBO_LOG=1 lists what the combo changed at each read.
+#   PORT_COMBO_MODE=1 tools/screen_diff/run.py tools/screen_diff/routes/combo_button.route <out> --port-only
+@rng 1234
+2050
+50 START
+350
+50 A
+300
+A 400
+LEFT 60 UP 60 RIGHT 60 RIGHT 60
+A 400
+A 200 A 200 A 200 A 200 A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 400
+RIGHT 30 RIGHT 30
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 300 A 300 400
+A 60 CL 60 CU 60 CD 60 CR 60 B 200
+A 600
+sync:cmd 160 shot:command
+B 40 press:LZ:100 10 press:Z:60 50 shot:party 40
+press:LZ:40 20 START 60 shot:start_is_l
+A 40 press:LZ:100 10 press:Z:60 50 shot:moves 40
+press:LZ:40 20 START 60 shot:start_is_nothing
+L 60
+B 40 press:LZ:60 20 R 60 shot:picked 300 shot:after

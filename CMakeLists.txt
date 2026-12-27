@@ -111,6 +111,8 @@ set(PORT_MAIN_SOURCES
   src/port/enhancements/memory_screen.cpp
   src/port/enhancements/seed_entry.cpp
   src/port/enhancements/game_glyphs.cpp
+  # the battle rules (src/port/rules/rules.json, tools/gen_rules.py)
+  src/port/rules/rules.cpp
   # the port's own strings (translation/port.csv, port_kana.csv)
   src/port/port_text.cpp
   # the Unicode glyphs (Unifont, Pop) the Portuguese, Japanese and Korean translations are drawn with
@@ -246,11 +248,12 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_credits.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/debug_options.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/showdown_residual.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/showdown_fairy.c
-     # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
+      # enhancements that read and draw the battle's own state (hippodrome-utils docs/specs)
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/order_queue.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/combo_button.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/subtitles.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/battle_cards.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/fairy_type.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/card_models.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/memory_screen.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/glc_extra_trainers.c
@@ -260,13 +263,22 @@ list(APPEND PORT_GAME_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/port/generated/por
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/hue_choice.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/harder_rival.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/gags.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/rocket_executive_music.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/uber_rentals.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/easy_rentals.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/japanese_decor.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/sleep_clause.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/statexp_difficulty.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/seeded_cup.c
      ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/legal_moves.c
-     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/cheats_battle.c)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/enhancements/cheats_battle.c
+     # the battle rules' functions (src/port/rules/port_rules.h)
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/battle.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/damage.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/latest.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/moves.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/status.c
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/port/rules/types.c)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/cmake/ultralib_sources.txt)
 # Game-code diagnostics: -Wall -Wextra without -Werror, minus the warnings decompiled code produces by design.
 set(PORT_GAME_WARNINGS
@@ -354,6 +366,7 @@ else()
   set_source_files_properties(src/port/audio_out.cpp src/port/gb_audio_out.cpp src/port/announcer_voice.cpp
     src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp PROPERTIES INCLUDE_DIRECTORIES "${PORT_SDL3_INCLUDE}")
 endif()
+target_link_libraries(port_os PRIVATE hippodrome_utils) # os_devices.cpp: the combo button
 target_link_libraries(diaulos PRIVATE port_os diaulos_game port_os)
 if(WIN32)
   target_link_libraries(diaulos PRIVATE winmm ole32 sapi) # timeBeginPeriod (pacing.cpp)
@@ -385,7 +398,7 @@ add_custom_command(
   OUTPUT ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
   COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py
           ${CMAKE_BINARY_DIR}/generated/diaulos.o2r --c ${CMAKE_BINARY_DIR}/generated/diaulos_o2r.c
-  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py ${CMAKE_CURRENT_SOURCE_DIR}/translation/port.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/port_kana.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/kanji.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/launcher.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/en.csv ${CMAKE_CURRENT_SOURCE_DIR}/src/port/shader_warmup.txt
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/make_o2r.py ${CMAKE_CURRENT_SOURCE_DIR}/translation/port.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/port_kana.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/kanji.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/launcher.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/rules.csv ${CMAKE_CURRENT_SOURCE_DIR}/translation/en.csv ${CMAKE_CURRENT_SOURCE_DIR}/src/port/shader_warmup.txt
           ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/unifont_subset.hex
           ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/unifont_subset.otf
           ${CMAKE_CURRENT_SOURCE_DIR}/hippodrome-utils/assets/font/pop_subset.ttf

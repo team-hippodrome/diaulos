@@ -2,10 +2,12 @@
 // what Diaulos has so far.
 #include "enhancements.h"
 #include "uber_rentals.h"
+#include "easy_rentals.h"
 #include "DiaulosPort.h" // Port_StickClaim
 #include "mod_rentals.h"
 
 #include <hippodrome/analog_dpad.h>
+#include <hippodrome/combo_button.h>
 
 #include <libultraship/libultraship.h>
 
@@ -175,6 +177,14 @@ extern "C" void Port_Enh_SetDelibirdGameCubeEnabled(int on) {
     SetSetting("gEnhancements.DelibirdGameCube", on);
 }
 
+extern "C" int Port_Enh_RocketExecutiveMusicEnabled(void) {
+    return Setting("PORT_ROCKET_EXECUTIVE_MUSIC", "gEnhancements.RocketExecutiveMusic", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetRocketExecutiveMusicEnabled(int on) {
+    SetSetting("gEnhancements.RocketExecutiveMusic", on);
+}
+
 extern "C" int Port_Enh_MoreDelibirdPresentsEnabled(void) {
     return Setting("PORT_MORE_DELIBIRD_PRESENTS", "gEnhancements.MoreDelibirdPresents", 0); // off by default
 }
@@ -189,6 +199,14 @@ extern "C" int Port_Enh_UberRentalsEnabled(void) {
 
 extern "C" void Port_Enh_SetUberRentalsEnabled(int on) {
     SetSetting("gEnhancements.UberRentals", on);
+}
+
+extern "C" int Port_Enh_EasyRentalsEnabled(void) {
+    return Setting("PORT_EASY_RENTALS", "gEnhancements.EasyRentals", 0); // off by default
+}
+
+extern "C" void Port_Enh_SetEasyRentalsEnabled(int on) {
+    SetSetting("gEnhancements.EasyRentals", on);
 }
 
 extern "C" int Port_Enh_SeededCupEnabled(void) {
@@ -213,6 +231,33 @@ extern "C" int Port_Enh_AnalogToDigitalEnabled(void) {
 
 extern "C" void Port_Enh_SetAnalogToDigitalEnabled(int on) {
     SetSetting("gEnhancements.AnalogToDigital", on);
+}
+
+namespace {
+// A setting with more than two choices, 0 to count - 1; `byDefault` when it holds anything else.
+int ChoiceSetting(const char* env_name, const char* cvar, int count, int byDefault) {
+    const char* v = getenv(env_name);
+    const int choice = (v != nullptr && *v != '\0') ? atoi(v) : CVarGetInteger(cvar, byDefault);
+    return choice >= 0 && choice < count ? choice : byDefault;
+}
+} // namespace
+
+extern "C" int Port_Enh_ComboMode(void) {
+    return ChoiceSetting("PORT_COMBO_MODE", "gEnhancements.ComboMode", 3, HU_COMBO_OFF);
+}
+
+extern "C" void Port_Enh_SetComboMode(int mode) {
+    CVarSetInteger("gEnhancements.ComboMode", mode);
+    CVarSave();
+}
+
+extern "C" int Port_Enh_ComboGlyphs(void) {
+    return ChoiceSetting("PORT_COMBO_GLYPHS", "gEnhancements.ComboGlyphs", HU_GLYPH_STYLE_COUNT, HU_GLYPH_STYLE_XBOX);
+}
+
+extern "C" void Port_Enh_SetComboGlyphs(int style) {
+    CVarSetInteger("gEnhancements.ComboGlyphs", style);
+    CVarSave();
 }
 
 // The stick as the D-pad and LZ (DiaulosPort.h): the claims of the screens that read them themselves, kept by

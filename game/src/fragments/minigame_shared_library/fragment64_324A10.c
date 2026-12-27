@@ -86,12 +86,12 @@ void func_87F01E8C(s32 arg0, u8 *arg1) {
 }
 
 /* mkdraft:func_87F01F34 begin */
-extern void *func_8004DC6C(s32);
+extern void *UiScript_Load(s32);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
-// PORT: func_8004EB58 is declared in 4EE50.h
+// PORT: UiScript_Build is declared in 4EE50.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-extern void func_8004DCFC(u8 *, s32 *);
+extern void UiScript_LoadResources(u8 *, s32 *);
 extern void *func_87F0AB08(TreeNode_80050428 *arg0, s32 arg1, void (*arg2)(s32, u8 *), void *arg3);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32D260.c
 extern void func_87F0AA80(TreeNode_80050428 *, s32, void *); // PORT: as defined in fragment64_32D260.c
 
@@ -108,12 +108,12 @@ void func_87F01F34(void *arg0) { // PORT: typed (arg0 is the session, was s32; t
     D_87F11980->flags |= 0x10000000;
     D_87F11980->alpha = 0;
     func_87F0E390(&D_87F11980->input, (u8 *)arg0);
-    D_87F11980->archive = func_8004DC6C(0x75);
+    D_87F11980->archive = UiScript_Load(0x75);
     if (D_87F11980->archive != NULL) {
         state = MainPool_AllocState(main_pool_get_available(), 0);
-        D_87F11980->tree = func_8004EB58(state, D_87F11980->archive);
+        D_87F11980->tree = UiScript_Build(state, D_87F11980->archive);
         MainPool_FinalizeAllocation(state);
-        func_8004DCFC(D_87F11980->archive, &D_87F11980->status);
+        UiScript_LoadResources(D_87F11980->archive, &D_87F11980->status);
         func_87F0AB08((TreeNode_80050428 *)D_87F11980->tree, 0x504E4331, func_87F01DA0, 0);
         func_87F0AB08((TreeNode_80050428 *)D_87F11980->tree, 0x504E4332, func_87F01DA0, 1);
         func_87F0AB08((TreeNode_80050428 *)D_87F11980->tree, 0x504E4333, func_87F01DA0, 2);
@@ -138,7 +138,7 @@ s32 func_87F02104(void) {
     s32 i;
 
     result = 0;
-    input_flags = func_87F0E610(&D_87F11980->input, func_80001FF0() * 2);
+    input_flags = func_87F0E610(&D_87F11980->input, Display_GetRefreshRate() * 2);
     buttons = input_flags;
 
     if (D_87F11980->flags & 0x10000000) {
@@ -146,7 +146,7 @@ s32 func_87F02104(void) {
         p = (u8 *)D_800CE060;
         for (i = 0; i != 8; i += 2) {
             D_87F11980->controllerFlags[i / 2] = ((ControllerState *)p)->flags;
-            func_80006148((ControllerState *)p);
+            Cont_EnableStickAsDpad((ControllerState *)p);
             p += sizeof(ControllerState);
         }
         if (D_87F11980->input.session[0x2182] != 0) {
@@ -192,6 +192,6 @@ s32 func_87F02104(void) {
 }
 /* mkdraft:func_87F02104 end */
 
-extern void func_87F08FA0(u8); extern void func_800503A4(void *); void func_87F022F0(void) { func_87F08FA0(D_87F11980->alpha); func_800503A4(D_87F11980->tree); }
+extern void func_87F08FA0(u8); extern void UiTree_Draw(void *); void func_87F022F0(void) { func_87F08FA0(D_87F11980->alpha); UiTree_Draw(D_87F11980->tree); }
 
 void func_87F02328(void) { D_87F11980->alpha = 0; }

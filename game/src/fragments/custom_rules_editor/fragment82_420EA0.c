@@ -74,7 +74,7 @@ void MenuSelection_StepSkipping_fragment82(s8 *selection, u8 first, u8 last, u8 
             }
         }
         if (original != *selection) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     } else if (D_82D23D8A & 0x400) {
         (*selection)++;
@@ -88,7 +88,7 @@ void MenuSelection_StepSkipping_fragment82(s8 *selection, u8 first, u8 last, u8 
             }
         }
         if (original != *selection) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     }
 }
@@ -109,14 +109,14 @@ s32 func_82D002CC(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
         }
     }
     if (original != arg0) {
-        func_800226C0(0x13);
+        Audio_PlayCue(0x13);
     }
     return arg0;
 }
 
 extern s32 Deck_ReadEntries(u8 *, s32, u8 *);
-extern u8 * func_8006218C(s32, s32, s32, s32);
-extern void func_80062304(u8 *);
+extern u8 * Deck_Open(s32, s32, s32, s32);
+extern void Deck_Close(u8 *);
 void DeckMenu_LoadEntries_fragment82(void) {
     typedef struct Fragment82WordDeckArchive {
         u32 header;
@@ -125,24 +125,24 @@ void DeckMenu_LoadEntries_fragment82(void) {
     typedef char ArchiveSizeCheck[(sizeof(Fragment82WordDeckArchive) == 548) ? 1 : PORT_N64_LAYOUT_CHECK];
     s32 i;
     u8 *handle;
-    handle = func_8006218C(24, 0, 0, 0);
+    handle = Deck_Open(24, 0, 0, 0);
     D_82D23938 = Deck_ReadEntries(D_82D2393C, 8, handle);
     for (i = 0; i < D_82D23938; i++) {
         HAL_Strcpy(D_82D23838 + i * 20, (s8 *)&((Fragment82DeckEntry *)D_82D2393C)[i]);
     }
-    func_80062304(handle);
+    Deck_Close(handle);
     *(Fragment82WordDeckArchive *)D_82D23B60 = *(Fragment82WordDeckArchive *)&D_82D23938;
 }
 
-extern u8 *func_8006218C(s32, s32, s32, s32);
+extern u8 *Deck_Open(s32, s32, s32, s32);
 extern void Deck_WriteEntries(void *, s32, u8 *);
-extern void func_80062304(u8 *);
+extern void Deck_Close(u8 *);
 void func_82D00444(void) {
     u8 *sp1C;
 
-    sp1C = func_8006218C(0x18, 0, 0, 1);
+    sp1C = Deck_Open(0x18, 0, 0, 1);
     Deck_WriteEntries(D_82D2393C, D_82D23938, sp1C);
-    func_80062304(sp1C);
+    Deck_Close(sp1C);
 }
 void func_82D00444_padding(void) {}
 
@@ -179,14 +179,14 @@ void func_82D00590(u8 arg0) {
         case 1:
             i = 1;
             do {
-                sDeckMenuState[0x10 + i] = func_80063804(i);
+                sDeckMenuState[0x10 + i] = Pokemon_GetSpeciesByJohtoDexNumber(i);
                 i++;
             } while (i < 0xFC);
             break;
         case 2:
             i = 1;
             do {
-                sDeckMenuState[0x10 + i] = func_80073480(i);
+                sDeckMenuState[0x10 + i] = NameOrder_SpeciesAtRankWithoutEgg(i);
                 i++;
             } while (i < 0xFC);
             break;
@@ -227,7 +227,14 @@ void DeckEntry_InitDefaults_fragment82(Fragment82DeckEntry *entry) {
 s32 MenuName_HasNonspace_fragment82(char *text) {
     char *cursor = text;
     while (*cursor != 0) {
+#ifdef VERSION_JP
+        if (*cursor++ != 0xA1) {
+            return 1;
+        }
+        if (*cursor++ != 0xA1) {
+#else
         if (*cursor++ != ' ') {
+#endif
             return 1;
         }
     }
@@ -265,38 +272,38 @@ void func_82D0087C(void)
       func_82D06B34(8, 5, 0);
       D_82D23D84 = 3;
       ((Fragment82DeckMenuState *) (&D_82D23830))->kind = 5;
-      func_800226C0(0xA3);
+      Audio_PlayCue(0xA3);
       return;
 
     case 1:
       func_82D006B8();
       D_82D23D84 = 4;
       ((Fragment82DeckMenuState *) (&D_82D23830))->kind = 6;
-      func_800226C0(0xA3);
+      Audio_PlayCue(0xA3);
       return;
 
     case 2:
       D_82D23D84 = 5;
       ((Fragment82DeckMenuState *) (&D_82D23830))->kind = 7;
       ((Fragment82DeckMenuState *) (&D_82D23830))->digit = 2;
-      func_800226C0(0xA3);
+      Audio_PlayCue(0xA3);
       return;
 
     case 3:
       D_82D23D84 = 6;
       ((Fragment82DeckMenuState *) (&D_82D23830))->kind = 8;
       ((Fragment82DeckMenuState *) (&D_82D23830))->digit = 2;
-      func_800226C0(0xA3);
+      Audio_PlayCue(0xA3);
       return;
 
     case 4:
       ((Fragment82DeckMenuState *) (&D_82D23830))->settings.flag26 = (((Fragment82DeckMenuState *) (&D_82D23830))->settings.flag26 + 1) & 0x1;
-      func_800226C0(0x12);
+      Audio_PlayCue(0x12);
       return;
 
     case 5:
       ((Fragment82DeckMenuState *) (&D_82D23830))->settings.flag29 = (((Fragment82DeckMenuState *) (&D_82D23830))->settings.flag29 + 1) & 0x1;
-      func_800226C0(0x12);
+      Audio_PlayCue(0x12);
       return;
 
     case 6:
@@ -338,7 +345,7 @@ void func_82D0087C(void)
 
     }
 
-      func_800226C0(0x11);
+      Audio_PlayCue(0x11);
       return;
 
     default:
@@ -514,13 +521,18 @@ void func_82D0125C(void)
     if ((*((s8 *) (D_82D07428 + 0xD))) != 0)
     {
       --(*((s8 *) (D_82D07428 + 0xD)));
-      func_800226C0(1);
+      Audio_PlayCue(1);
     }
   }
   else
+#ifdef VERSION_JP
+    if ((mask & 0x400) && ((*((s8 *) (D_82D07428 + 0xD))) < 0x29) && (((*((s8 *) (D_82D07428 + 0xD))) != 0x28) || ((*((s8 *) (D_82D07428 + 0xC))) < 5)))
+#else
     if ((mask & 0x400) && ((*((s8 *) (D_82D07428 + 0xD))) < 0x29))
+#endif
   {
     ++(*((s8 *) (D_82D07428 + 0xD)));
+#ifndef VERSION_JP
     if ((*((s8 *) (D_82D07428 + 0xD))) == 0x29)
     {
       if ((*((s8 *) (D_82D07428 + 0xC))) == 5)
@@ -528,7 +540,8 @@ void func_82D0125C(void)
         --(*((s8 *) (D_82D07428 + 0xC)));
       }
     }
-    func_800226C0(1);
+#endif
+    Audio_PlayCue(1);
   }
   if (D_82D23D8A & 0x200)
   {
@@ -541,7 +554,7 @@ void func_82D0125C(void)
         --(*((s8 *) (D_82D07428 + 0xD)));
       }
     }
-    func_800226C0(1);
+    Audio_PlayCue(1);
   }
   else
     if (D_82D23D8A & 0x100)
@@ -559,20 +572,20 @@ void func_82D0125C(void)
     {
       *((s8 *) (D_82D07428 + 0xC)) = 0;
     }
-    func_800226C0(1);
+    Audio_PlayCue(1);
   }
   if (D_82D23D88 & 0x8000)
   {
     func_82D000A0(D_82D23904, ((u8 (*)[6]) D_82D07428)[(*((s8 *) (D_82D07428 + 0xD)))][(*((s8 *) (D_82D07428 + 0xC))) + 0x11]);
     D_82D238EC = func_82D00158(D_82D23904);
-    func_800226C0(0x12);
+    Audio_PlayCue(0x12);
   }
   else
     if (D_82D23D88 & 2)
   {
     SpeciesMask_Invert_fragment82(D_82D23904);
     D_82D238EC = func_82D00158(D_82D23904);
-    func_800226C0(0x12);
+    Audio_PlayCue(0x12);
   }
   else
     if (D_82D23D88 & 1)
@@ -583,7 +596,7 @@ void func_82D0125C(void)
       D_82D07428[0x10] = 0;
     }
     func_82D00590(D_82D07428[0x10]);
-    func_800226C0(0x12);
+    Audio_PlayCue(0x12);
   }
   else
     if (D_82D23D88 & 0x4000)
@@ -592,14 +605,14 @@ void func_82D0125C(void)
     {
       D_82D23D84 = 0xB;
       func_82D06B34(0xA, 1, 0);
-      func_800226C0(5);
+      Audio_PlayCue(5);
     }
     else
     {
       func_82D06B34(9, 2, 0);
       D_82D23D84 = 2;
       D_82D23830 = 4;
-      func_800226C0(0x92);
+      Audio_PlayCue(0x92);
     }
   }
   position = (*((s8 *) (D_82D07428 + 0xD))) * 0x3D;
@@ -639,10 +652,10 @@ void func_82D01590(void) {
     if (D_82D23D8A & 0x200) {
         ((Fragment82NameState *)&D_82D23830)->digit--;
         if (((Fragment82NameState *)&D_82D23830)->digit < 0) ((Fragment82NameState *)&D_82D23830)->digit = 5;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     } else if (D_82D23D8A & 0x100) {
         ((Fragment82NameState *)&D_82D23830)->digit++; if (((Fragment82NameState *)&D_82D23830)->digit >= 6) ((Fragment82NameState *)&D_82D23830)->digit = 0;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
     pd = (s8 *)&D_82D23830 + 2;
     d = *pd;
@@ -703,7 +716,7 @@ void func_82D01590(void) {
     if (D_82D23D88 & 0xC000) {
         D_82D23D84 = 2;
         ((Fragment82NameState *)&D_82D23830)->kind = 4;
-        func_800226C0(0x92);
+        Audio_PlayCue(0x92);
     }
 }
 
@@ -713,11 +726,11 @@ void DeckMenu_EditBoundedValue_fragment82(void) {
     if (D_82D23D8A & 0x200) {
         ((Fragment82NameState *)&D_82D23830)->digit--;
         if (((Fragment82NameState *)&D_82D23830)->digit < 0) ((Fragment82NameState *)&D_82D23830)->digit = 2;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     } else if (D_82D23D8A & 0x100) {
         ((Fragment82NameState *)&D_82D23830)->digit++;
         if (((Fragment82NameState *)&D_82D23830)->digit >= 3) ((Fragment82NameState *)&D_82D23830)->digit = 0;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
     lower = D_82D23926 * 3;
     upper = D_82D23927 * 3;
@@ -735,7 +748,7 @@ void DeckMenu_EditBoundedValue_fragment82(void) {
     if (D_82D23D88 & 0xC000) {
         D_82D23D84 = 2;
         ((Fragment82NameState *)&D_82D23830)->kind = 4;
-        func_800226C0(146);
+        Audio_PlayCue(146);
     }
 }
 
@@ -770,7 +783,7 @@ void func_82D019D8(void) {
 /* mkdraft:func_82D01AAC begin */
 extern s8 D_82D238F0[];
 s32 func_8004C594(s32, s32);
-void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
+void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
 
 
 void func_82D01AAC(void) {
@@ -787,11 +800,11 @@ void func_82D01AAC(void) {
             D_82D23D84 = 2;
             DeckEntry_InitDefaults_fragment82((Fragment82DeckEntry *) D_82D238F0);
             func_8004C594(1, ((Fragment82NameState *) &D_82D23830)->name_index + 1);
-            func_8004C8A0(((Fragment82NameState *) &D_82D23830)->names[((Fragment82NameState *) &D_82D23830)->name_index], 20, 67, 36);
+            Text_FormatString(((Fragment82NameState *) &D_82D23830)->names[((Fragment82NameState *) &D_82D23830)->name_index], 20, 67, 36);
             HAL_Strcpy(D_82D238F0, ((Fragment82NameState *) &D_82D23830)->names[((Fragment82NameState *) &D_82D23830)->name_index]);
             // 0xBC is the byte after Fragment82NameState names[9][20]; that field has no decoded name.
             ((u8 *) &D_82D23830)[0xBC] = func_82D00158(&D_82D23904);
-            func_800226C0(144);
+            Audio_PlayCue(144);
             return;
 
         case 1:
@@ -804,7 +817,7 @@ void func_82D01AAC(void) {
             D_82D23D84 = 2;
             *((Fragment82StoredDeck *) D_82D238F0) = ((Fragment82StoredDecks *) (&D_82D23938))->entries[((Fragment82NameState *) &D_82D23830)->name_index];
             ((u8 *) &D_82D23830)[0xBC] = func_82D00158(&D_82D23904);
-            func_800226C0(144);
+            Audio_PlayCue(144);
             return;
 
         case 2:
@@ -813,7 +826,7 @@ void func_82D01AAC(void) {
             ((u8 *) &D_82D23828)[0] = 1;
             ((u8 *) &D_82D23828)[1] = 1;
             ((u8 *) &D_82D23828)[3] = 30;
-            func_800226C0(144);
+            Audio_PlayCue(144);
             return;
 
         case 3:
@@ -824,7 +837,7 @@ void func_82D01AAC(void) {
             if (((Fragment82NameState *) &D_82D23830)->secondary_selection >= ((Fragment82NameState *) &D_82D23830)->name_count) {
                 ((Fragment82NameState *) &D_82D23830)->secondary_selection = 0;
             }
-            func_800226C0(2);
+            Audio_PlayCue(2);
             return;
     }
 }
@@ -857,7 +870,7 @@ void func_82D01D68(void) {
     if (var_v0 != 4) {
         func_82D06B34(6, 1, 0);
     }
-    func_800226C0(3);
+    Audio_PlayCue(3);
 }
 
 void func_82D01E4C(void) {
@@ -892,7 +905,7 @@ void func_82D01EB8(void) {
 void func_82D0201C(void) {
     if (D_82D23D8A & 0x300) {
         ((u8 *)&D_82D23828)[1] = (((u8 *)&D_82D23828)[1] + 1) & 1;
-        func_800226C0(1);
+        Audio_PlayCue(1);
     }
     if (D_82D23D88 & 0xC000) {
         if ((D_82D23D88 & 0x8000) && ((u8 *)&D_82D23828)[1] == 0) {
@@ -909,13 +922,13 @@ void func_82D0201C(void) {
                 func_82D01D68();
                 ((u8 *)&D_82D23828)[0] = 0;
             }
-            func_800226C0(0x43);
+            Audio_PlayCue(0x43);
         } else {
             ((u8 *)&D_82D23828)[2] = 0x1C;
             ((u8 *)&D_82D23828)[0] = 0;
             ((u8 *)&D_82D23830)[0] = 1;
             D_82D23D84 = 7;
-            func_800226C0(3);
+            Audio_PlayCue(3);
         }
     }
 }
@@ -939,9 +952,9 @@ void func_82D022D0(void) {
         if (D_82D23D88 & 0x8000) {
         DeckMenu_SwapEntries_fragment82();
             *(s8 *)((u8 *)&D_82D23830 + 1) = *(s8 *)((u8 *)&D_82D23830 + 3);
-            func_800226C0(0x44);
+            Audio_PlayCue(0x44);
         } else {
-            func_800226C0(3);
+            Audio_PlayCue(3);
         }
         D_82D23D84 = 7;
         ((u8 *)&D_82D23830)[0] = 1;
@@ -970,12 +983,12 @@ void func_82D023EC(void) {
                 state->unk_04[1] = D_82D23938;
                 state->selection = D_82D23938;
                 func_82D019D8();
-                func_800226C0(163);
+                Audio_PlayCue(163);
                 return;
             }
             D_82D2382A = 24;
             D_82D23D84 = 10;
-            func_800226C0(5);
+            Audio_PlayCue(5);
             return;
 
         case 1:
@@ -986,12 +999,12 @@ void func_82D023EC(void) {
                 state->selection = 0;
                 D_82D2382A = 25;
                 func_82D019D8();
-                func_800226C0(163);
+                Audio_PlayCue(163);
                 return;
             }
             D_82D2382A = 26;
             D_82D23D84 = 10;
-            func_800226C0(5);
+            Audio_PlayCue(5);
             return;
 
         case 2:
@@ -1002,12 +1015,12 @@ void func_82D023EC(void) {
                 state->selection = 0;
                 D_82D2382A = 28;
                 func_82D019D8();
-                func_800226C0(163);
+                Audio_PlayCue(163);
                 return;
             }
             D_82D2382A = 26;
             D_82D23D84 = 10;
-            func_800226C0(5);
+            Audio_PlayCue(5);
             return;
 
         case 3:
@@ -1018,12 +1031,12 @@ void func_82D023EC(void) {
                 state->selection = 0;
                 D_82D2382A = 29;
                 func_82D019D8();
-                func_800226C0(163);
+                Audio_PlayCue(163);
                 return;
             }
             D_82D2382A = 27;
             D_82D23D84 = 10;
-            func_800226C0(5);
+            Audio_PlayCue(5);
             return;
 
         case 4:
@@ -1036,7 +1049,7 @@ void func_82D023EC(void) {
             func_82D06B34(8, 2, 0);
             D_82D23D84 = 12;
             func_82D00444();
-            func_800226C0(17);
+            Audio_PlayCue(17);
             break;
     }
 }
@@ -1098,9 +1111,9 @@ void DeckMenu_DispatchState_fragment82(void) {
 }
 
 
-void func_80064D28(void);
+void Game_ReadInputs(void);
 void func_82D027D4(void) {
-    func_80064D28();
+    Game_ReadInputs();
     if (D_82D06F80 != 0) {
         D_82D23D86 = (*(u16 *)((u8 *)(D_80087200) + (6)));
         D_82D23D88 = (*(u16 *)((u8 *)(D_80087200) + (8)));
@@ -1119,7 +1132,7 @@ void func_82D0284C(void) {
         func_82D068A0();
         BgStage_DrawFrame();
         func_82D05C90();
-        func_80008648();
+        BgStage_AdvanceFrame();
     } while (D_82D23D84 != 0xD);
 }
 
@@ -1148,12 +1161,12 @@ void func_82D028B8(void) {
 
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
-extern void func_80008624(void);
+extern void StageLoader_EmitSegments(void);
 s32 fragment82_main(s32 arg0, s32 arg1) {
     main_pool_push_state(0x524C4544);
     func_82D028B8();
     func_82D06D50();
-    func_80008624();
+    StageLoader_EmitSegments();
     func_82D0284C();
     StageLoader_WaitForRetrace();
     main_pool_pop_state(0x524C4544);

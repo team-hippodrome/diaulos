@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include "rules/port_rules.h"
 #include "showdown_battle.h"
 #include "showdown_replay.h"
 
@@ -173,7 +174,7 @@ int Rules::FindItem(const std::string& name) const {
 }
 
 int TypeId(const std::string& name) {
-    return name == "Fairy" ? SHOWDOWN_TYPE_FAIRY : ShowdownReplay::TypeId(name);
+    return name == "Fairy" ? TYPE_FAIRY : ShowdownReplay::TypeId(name);
 }
 
 static Move ReadMove(const json& entry) {

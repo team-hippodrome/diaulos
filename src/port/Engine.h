@@ -95,5 +95,7 @@ bool WaitForRspTasks(std::chrono::milliseconds timeout); // true: a task is queu
 bool PumpFrame();
 void StopDevices();
 // Called with the latest pad state read on the window thread; game threads see it via osContGetReadData.
-void PublishPads(const void* pads);
+// `face`: the face buttons each player holds, by position (hippodrome-utils HU_FACE_*; MAXCONTROLLERS entries), for the
+// combo button. Both change at once: a face button never shows without what it is bound to.
+void PublishPads(const void* pads, const uint8_t* face);
 } // namespace Port

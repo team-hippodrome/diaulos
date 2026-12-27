@@ -147,8 +147,8 @@ typedef struct Golbat49Game {
     /* 0x06C0 */ void *geo6C0;
     /* 0x06C4 */ void *geo6C4;
     /* 0x06C8 */ void *geo6C8;
-    /* 0x06CC */ void *model6CC[4];            // func_8004DFEC(pool, 0x35, func_87F0AD50(session, 0, i))
-    /* 0x06DC */ void *widget6DC;              // WidgetTree_RunMessagePanelSilent
+    /* 0x06CC */ void *model6CC[4];            // ModelLibrary_BuildFirstTintedModel(pool, 0x35, func_87F0AD50(session, 0, i))
+    /* 0x06DC */ void *widget6DC;              // ModelLibrary_BuildFirstModel
     /* 0x06E0 */ Gfx *displayList6E0;
     /* 0x06E4 */ void *pokeIcon;               // PokeIcon_AllocLoadContext(1)
     /* 0x06E8 */ F2684State pool1;

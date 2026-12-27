@@ -23,7 +23,7 @@ void func_87F03BB0(MinigameFxPool *arg0, s32 arg1) {
     arg0->records = MainPool_AllocAligned(pool, arg1 * sizeof(MinigameFx), 4);
     arg0->geo = process_geo_layout(pool, D_87F0FAA8);
     MainPool_FinalizeAllocation(pool);
-    func_8004C8C0(159);
+    ResourceManager_LoadTextureFile(159);
     func_87F0252C(D_80126420, &arg0->pool, arg0->slots, arg1);
     for (i = 0; i < arg1; i++) {
         arg0->records[i].owner = arg0;
@@ -74,21 +74,21 @@ void func_87F03EDC(MinigameModelSlot *arg0, MinigameFx *arg1) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data); // PORT: as defined in src/3FBE0.c
 
-extern void func_80037E3C(S1_GraphNode* arg0, S1_func_D_86002F34_000_010 arg1, void* arg2); // PORT: as defined in src/38A00.c
+extern void GeoNode_SetCallback(S1_GraphNode* arg0, S1_func_D_86002F34_000_010 arg1, void* arg2); // PORT: as defined in src/38A00.c
 MinigameModelSlot *func_87F03F38(MinigameFxPool *arg0, s32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, s32 arg6) {
     MinigameModelSlot *obj;
     MinigameFx *sub;
 
     obj = func_87F025B8(&arg0->pool, NULL);
     if (obj != NULL) {
-        func_80037E3C((S1_GraphNode *)&obj->model, func_87F03D9C, obj);
-        func_8003F1DC(&obj->model);
-        func_8003F114((u8 *)&obj->model, 0, -1, arg0->geo);
+        GeoNode_SetCallback((S1_GraphNode *)&obj->model, func_87F03D9C, obj);
+        ModelRenderer_ClearDisplayObject(&obj->model);
+        Model_InitDisplayObject((u8 *)&obj->model, 0, -1, arg0->geo);
         sub = obj->data;
         obj->model.unk_000.unk_02 |= 0x10;
         obj->model.unk_024.x = arg2;
@@ -110,7 +110,7 @@ MinigameModelSlot *func_87F03F38(MinigameFxPool *arg0, s32 arg1, f32 arg2, f32 a
 /* mkdraft:func_87F04018 begin */
 
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern void GeoRender_ApplyMaterialState(void);
 
 
@@ -131,9 +131,9 @@ void func_87F04018(s32 arg0, s32 arg1) {
         if (scale > 1.0f) {
             scale = 1.0f;
         }
-        // High byte of the u16 at state+0x1C selects the byte D_87F0F670 passes to func_8004C990.
+        // High byte of the u16 at state+0x1C selects the byte D_87F0F670 passes to ResourceManager_GetTexture.
         index = (state->frame >> 8) % 8;
-        pixels = func_8004CA60((u8 *)func_8004C990(159, D_87F0F670[index]));
+        pixels = Texture_GetData((u8 *)ResourceManager_GetTexture(159, D_87F0F670[index]));
         gDPPipeSync(D_800D0510++);
         gDPSetEnvColor(D_800D0510++, state->environment.r, state->environment.g,
                        state->environment.b, (u32)((f32)state->environment.a * scale));

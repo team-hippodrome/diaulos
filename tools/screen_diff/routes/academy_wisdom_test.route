@@ -1,0 +1,58 @@
+# Earl's Pokemon Academy, Trainer Class Wisdom Test: nine right answers and one wrong (the last), so the results page
+# shows the O and X marks, the score 90 and the "You qualified!" fireworks. @rng fixes the questions and answer order.
+# Then R on the Skill Test, whose "Before starting" page has a pulsing A button.
+@rng 1234
+@window 14 30
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+A 250
+RIGHT 100
+A 300
+A 260
+250 shot:question1
+CD 130
+A 120 A 130
+250
+CU 130
+A 120 A 130
+250
+CL 130
+A 120 A 130
+250
+CL 130
+A 120 A 130
+250
+CL 130
+A 120 A 130
+250
+CL 130
+A 120 A 130
+250
+CU 130
+A 120 A 130
+250
+CL 130
+A 120 A 130
+250
+CL 130
+A 120 A 130
+250 shot:question10
+CR 130
+A 120 A 130
+60 shot:marks
+60 shot:score
+60 shot:qualified
+60 shot:fireworks
+480
+A 500 shot:board
+RIGHT 60 A 600
+R 100 shot:skill_rules0
+3 shot:skill_rules1
+3 shot:skill_rules2

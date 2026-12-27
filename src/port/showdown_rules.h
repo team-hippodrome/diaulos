@@ -76,7 +76,7 @@ struct Rules {
     int FindItem(const std::string& name) const;     // the game's item, 0 if it has none for it
 };
 
-// A type's number in the game, -1 if it is none. Fairy, which the game does not have, is SHOWDOWN_TYPE_FAIRY
+// A type's number in the game, -1 if it is none. Fairy, which the game does not have, is TYPE_FAIRY (rules/port_rules.h)
 int TypeId(const std::string& name);
 
 bool Load(const std::string& path, Rules& rules, std::string& error);

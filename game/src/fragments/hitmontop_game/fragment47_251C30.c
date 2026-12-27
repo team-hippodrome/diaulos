@@ -184,20 +184,20 @@ void func_8600BA50(void) {
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_8004DDF4 is declared in 4CC20.h
+// PORT: ModelLibrary_Load is declared in 4CC20.h
 #include "3A00.h"
 #include "4CC20.h"
 #include "3280.h"
-extern void *func_8004DFEC(void *, s32, ColorAdjustment);
+extern void *ModelLibrary_BuildFirstTintedModel(void *, s32, ColorAdjustment);
 extern ColorAdjustment func_87F0AD50(void *, s32, s32);
 void func_8600CD10(void **arg0, void *arg1) {
     u8 *pool;
     s32 i;
 
     for (i = 0; i < 4; i++) {
-        func_8004DDF4(0x73);
+        ModelLibrary_Load(0x73);
         pool = MainPool_AllocState(main_pool_get_available(), 0);
-        arg0[i] = func_8004DFEC(pool, 0x73, func_87F0AD50(arg1, 1, i));
+        arg0[i] = ModelLibrary_BuildFirstTintedModel(pool, 0x73, func_87F0AD50(arg1, 1, i));
         MainPool_FinalizeAllocation(pool);
     }
 }

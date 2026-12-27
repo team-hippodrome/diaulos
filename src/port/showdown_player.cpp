@@ -13,52 +13,52 @@ using nlohmann::json;
 namespace Names = ShowdownReplay; // (only for ids of the game's own: rules->FindMove knows the others too)
 
 extern "C" {
-extern uint8_t* D_841951F8[2]; // teams: 0x18 header, 12 party rows of 0x58, then the battle state
-extern uint8_t* D_84195200[2]; // active party rows
-extern uint8_t* D_84195208[2]; // battle states
-extern void* D_841951F0;       // the battle block
-extern uint8_t D_84195280[];   // 30 records of 0x280 for the battle screen; [0x4D81] is the one being written
-extern uint8_t D_841951BC, D_841951BD; // the move's user and target
-extern uint8_t D_841951BF;             // the move
+extern uint8_t* sBattleTeams[2]; // teams: 0x18 header, 12 party rows of 0x58, then the battle state
+extern uint8_t* sBattleActivePartyMons[2]; // active party rows
+extern uint8_t* sBattleActiveMons[2]; // battle states
+extern void* sBattleContext;       // the battle block
+extern uint8_t sBattleSnapshotQueue[];   // 30 records of 0x280 for the battle screen; [0x4D81] is the one being written
+extern uint8_t sBattleAttackerSide, sBattleDefenderSide; // the move's user and target
+extern uint8_t sBattleCurrentMoveId;             // the move
 
 int32_t func_8004C54C(int32_t slot, const void* text); // a text's argument
 int32_t func_8004C594(int32_t slot, int32_t number);
-void* func_8004B7A4(int32_t species); // its name
-int32_t* func_80062CE0(uint8_t move);
+void* Species_GetName(int32_t species); // its name
+int32_t* Move_GetName(uint8_t move);
 int32_t func_800630C0(uint8_t move); // whether it is physical
 void BattleMoveState_CopyPartyStatToRecord(uint8_t side, uint8_t row, uint8_t stat); // attack defence speed special x2
-int32_t* func_800635E0(uint8_t item);
+int32_t* Item_GetName(uint8_t item);
 void Battle_LoadMoveCommandStream(uint8_t move);
 void BattleMove_AnnounceUse(void); // "X used Y!"
 void Battle_InitializeActivePokemon(uint8_t side, uint8_t row);
 void Battle_QueueHpLossFeedback(uint8_t side);                                   // it goes back into its ball
 void Battle_QueueSwitchInHpMessage(uint8_t side, int32_t fainted, int32_t batonPass); // "Go! X!"
-void BattleRecord_AdvanceWriteSlot(void);
-void func_84124594(uint8_t side);               // the idle animation its status asks for
-void func_84124604(uint8_t side, uint8_t move); // hit by the move
-void func_841246AC(uint8_t side, uint8_t move); // not hit by it
-void func_84124BA0(uint8_t side);               // about to act
-void func_84125734(uint8_t side);               // the stats its status lowers
-void func_8412693C(uint8_t side);               // no stat changes
-void func_84126994(uint8_t side);               // no conditions
-void func_84126A64(void);                       // no love
-void func_84126FA0(uint8_t stat);               // a stat's name as the texts' argument
-int32_t func_841270D8(uint8_t side, uint8_t row); // notes who fainted
-void func_84134CBC(uint8_t side, uint8_t animation);
-void func_84134DD8(uint8_t move);
-void func_84134E00(uint8_t bits);
-void func_84134E30(int32_t reaction);
-void func_84134E7C(uint8_t slot, uint8_t reaction); // the same for a record kept with func_84136D40
-void func_84134F78(uint8_t side, uint8_t onSubstitute);
-void func_84135034(uint8_t hit, uint8_t last);
-void func_84135B00(uint16_t text);
-void func_841352DC(uint8_t side); // the record before: the side changes its shape
-void func_84136678(uint8_t side, int16_t);
-void func_84136A9C(uint8_t side, int16_t, int16_t delta, uint8_t kind);
-void func_84136B9C(uint8_t side, int16_t, uint16_t status);
-void func_84136D40(uint8_t slot);
-void func_84137DB8(void); // plays what is written
-int32_t func_800472E0(const char* text); // its lines
+void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleSnapshot_BuildUserActionFailHeader(uint8_t side);               // the idle animation its status asks for
+void BattleSnapshot_BuildTargetHitHeader(uint8_t side, uint8_t move); // hit by the move
+void BattleSnapshot_BuildTargetMissHeader(uint8_t side, uint8_t move); // not hit by it
+void BattleSnapshot_BuildTurnStartHeader(uint8_t side);               // about to act
+void BattleStats_RecalculateSideStats(uint8_t side);               // the stats its status lowers
+void BattleStats_ResetSideStages(uint8_t side);               // no stat changes
+void BattleMon_ClearVolatileState(uint8_t side);               // no conditions
+void BattleMon_ClearBothInfatuation(void);                       // no love
+void BattleText_BindStatName(uint8_t stat);               // a stat's name as the texts' argument
+int32_t BattleContext_RecordFaintOrder(uint8_t side, uint8_t row); // notes who fainted
+void BattleSnapshot_BuildCurrentHeader(uint8_t side, uint8_t animation);
+void BattleSnapshot_SetCurrentMoveId(uint8_t move);
+void BattleSnapshot_OrCurrentAnimFlags(uint8_t bits);
+void BattleSnapshot_SetCurrentHitResult(int32_t reaction);
+void BattleSnapshot_SetBookmarkedHitResult(uint8_t slot, uint8_t reaction); // the same for a record kept with BattleSnapshot_BookmarkWriteSlot
+void BattleSnapshot_SetCurrentSideFlags(uint8_t side, uint8_t onSubstitute);
+void BattleSnapshot_SetCurrentAnimParams(uint8_t hit, uint8_t last);
+void BattleSnapshot_AppendCurrentText(uint16_t text);
+void BattleSnapshot_SetPrevSideAppearance(uint8_t side); // the record before: the side changes its shape
+void BattleSnapshot_SetCurrentTextMeta(uint8_t side, int16_t);
+void BattleSnapshot_SetCurrentSideChange(uint8_t side, int16_t, int16_t delta, uint8_t kind);
+void BattleSnapshot_SetCurrentSideStatus(uint8_t side, int16_t, uint16_t status);
+void BattleSnapshot_BookmarkWriteSlot(uint8_t slot);
+void BattleSnapshot_FlushAndWait(void); // plays what is written
+int32_t Text_CountLines(const char* text); // its lines
 int Port_TextToUtf8(const char* text, char* out, int size);
 }
 
@@ -67,20 +67,20 @@ namespace {
 
 // text argument slots: the names of the acting Pokémon and of the other one, and what else the texts take
 enum { kSpecies = 0x19, kName = 0x1A, kOtherSpecies = 0x1B, kOtherName = 0x1C, kMove = 0x1D, kMove2 = 0x1E, kItem = 0x2A, kType = 0x2F };
-// how a hit lands (func_84134E30)
+// how a hit lands (BattleSnapshot_SetCurrentHitResult)
 enum { kNormal = 0, kMissed = 1, kResisted = 2, kSuperEffective = 3, kCritical = 4, kNoDamage = 5 };
 constexpr int kIdle = -1;
 constexpr int kRecordsAtOnce = 24; // of the 30 there is room for
 
 uint8_t* Battle0() {
-    return static_cast<uint8_t*>(D_841951F0);
+    return static_cast<uint8_t*>(sBattleContext);
 }
 uint8_t* RowOf(int side, int row) {
-    return D_841951F8[side] + 0x18 + row * 0x58;
+    return sBattleTeams[side] + 0x18 + row * 0x58;
 }
 uint16_t GetHp(int side) {
     uint16_t hp;
-    memcpy(&hp, D_84195200[side] + 0x26, 2);
+    memcpy(&hp, sBattleActivePartyMons[side] + 0x26, 2);
     return hp;
 }
 
@@ -191,14 +191,14 @@ class Player {
     // ---- records ----
 
     void Advance() {
-        Note(D_84195280[0x4D81]);
-        BattleRecord_AdvanceWriteSlot();
+        Note(sBattleSnapshotQueue[0x4D81]);
+        BattleSnapshot_AdvanceWriteSlot();
         mRecords++;
         mMarker = false;
     }
 
     void Note(int index) {
-        const uint8_t* record = D_84195280 + index * 0x280;
+        const uint8_t* record = sBattleSnapshotQueue + index * 0x280;
         std::string said;
         for (int i = 0; i < record[0x1EA]; i++) {
             char line[0x180];
@@ -211,31 +211,31 @@ class Player {
 
     void Show() {
         if (mMarker) Advance();
-        func_84137DB8();
+        BattleSnapshot_FlushAndWait();
         mRecords = 0;
     }
 
     void Subject(int side) {
-        for (int slot : { kSpecies, kOtherSpecies }) func_8004C54C(slot, func_8004B7A4(D_84195208[side][0]));
-        for (int slot : { kName, kOtherName }) func_8004C54C(slot, D_84195200[side] + 0x34);
+        for (int slot : { kSpecies, kOtherSpecies }) func_8004C54C(slot, Species_GetName(sBattleActiveMons[side][0]));
+        for (int slot : { kName, kOtherName }) func_8004C54C(slot, sBattleActivePartyMons[side] + 0x34);
     }
     void Subjects(int first, int second) {
         Subject(first);
-        func_8004C54C(kOtherSpecies, func_8004B7A4(D_84195208[second][0]));
-        func_8004C54C(kOtherName, D_84195200[second] + 0x34);
+        func_8004C54C(kOtherSpecies, Species_GetName(sBattleActiveMons[second][0]));
+        func_8004C54C(kOtherName, sBattleActivePartyMons[second] + 0x34);
     }
 
     // A line about side in the record being written
     void Say(int side, uint16_t text) {
-        func_84136678((uint8_t)side, -1);
-        func_84135B00(text);
+        BattleSnapshot_SetCurrentTextMeta((uint8_t)side, -1);
+        BattleSnapshot_AppendCurrentText(text);
     }
 
     // A line the game has no text for, laid out as BattleSnapshot_AppendText does
     void SayOwn(int side, const std::string& text) {
-        func_84136678((uint8_t)side, -1);
-        uint8_t* part = D_84195280 + D_84195280[0x4D81] * 0x280 + 0x68;
-        const int lines = func_800472E0(text.c_str());
+        BattleSnapshot_SetCurrentTextMeta((uint8_t)side, -1);
+        uint8_t* part = sBattleSnapshotQueue + sBattleSnapshotQueue[0x4D81] * 0x280 + 0x68;
+        const int lines = Text_CountLines(text.c_str());
         if (part[0x182] >= 3 || part[0x183] + lines >= 4) return;
         const uint16_t noVoice = 0;
         memcpy(part + 0x184 + part[0x182] * 2, &noVoice, 2);
@@ -245,7 +245,7 @@ class Player {
         const int16_t frames = (int16_t)(30 + 10 * part[0x183]);
         memcpy(part + 0x18C, &frames, 2);
     }
-    std::string NameOf(int side) const { return reinterpret_cast<const char*>(D_84195200[side] + 0x34); }
+    std::string NameOf(int side) const { return reinterpret_cast<const char*>(sBattleActivePartyMons[side] + 0x34); }
 
     // Starts a record about side. own: what the move does to its user, which its animation can show
     void Begin(int side, bool own = false) {
@@ -256,13 +256,13 @@ class Player {
     void End(int side, int animation = kIdle) {
         if (mAttached) {
             mAttached = mAttackPending = false;
-            func_84134CBC((uint8_t)side, 0);
-            func_84134DD8(Shown());
-            func_84136D40(0);
+            BattleSnapshot_BuildCurrentHeader((uint8_t)side, 0);
+            BattleSnapshot_SetCurrentMoveId(Shown());
+            BattleSnapshot_BookmarkWriteSlot(0);
         } else {
             if (mMarker) Advance();
-            if (animation == kIdle) func_84124594((uint8_t)side);
-            else func_84134CBC((uint8_t)side, (uint8_t)animation);
+            if (animation == kIdle) BattleSnapshot_BuildUserActionFailHeader((uint8_t)side);
+            else BattleSnapshot_BuildCurrentHeader((uint8_t)side, (uint8_t)animation);
         }
         Advance();
     }
@@ -274,10 +274,10 @@ class Player {
         }
         mTargetReacted = true;
         if (reaction == kMissed) {
-            func_841246AC((uint8_t)side, Shown());
+            BattleSnapshot_BuildTargetMissHeader((uint8_t)side, Shown());
         } else {
-            func_84124604((uint8_t)side, Shown());
-            func_84134E30(reaction);
+            BattleSnapshot_BuildTargetHitHeader((uint8_t)side, Shown());
+            BattleSnapshot_SetCurrentHitResult(reaction);
         }
         Advance();
     }
@@ -292,11 +292,11 @@ class Player {
         if (!mAttackPending) return;
         mAttackPending = false;
         if (mMarker) Advance();
-        if (missed) func_84134E30(kMissed);
-        func_84134CBC((uint8_t)mUser, 0);
-        func_84134DD8(Shown());
-        if (mHits > 1) func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
-        func_84136D40(0);
+        if (missed) BattleSnapshot_SetCurrentHitResult(kMissed);
+        BattleSnapshot_BuildCurrentHeader((uint8_t)mUser, 0);
+        BattleSnapshot_SetCurrentMoveId(Shown());
+        if (mHits > 1) BattleSnapshot_SetCurrentAnimParams((uint8_t)mHit, (uint8_t)(mHits - 1));
+        BattleSnapshot_BookmarkWriteSlot(0);
         Advance();
     }
 
@@ -305,8 +305,8 @@ class Player {
         const int delta = hp - GetHp(side);
         if (delta == 0) return false;
         const uint16_t value = (uint16_t)hp;
-        memcpy(D_84195200[side] + 0x26, &value, 2);
-        func_84136A9C((uint8_t)side, -1, (int16_t)delta, (uint8_t)kind);
+        memcpy(sBattleActivePartyMons[side] + 0x26, &value, 2);
+        BattleSnapshot_SetCurrentSideChange((uint8_t)side, -1, (int16_t)delta, (uint8_t)kind);
         return true;
     }
     static int HpOf(const json& e) {
@@ -330,9 +330,9 @@ class Player {
         FlushAttack();
         if (mMarker) Advance();
         if (mRecords > 0) Show();
-        if (mActors++ == 0) func_84134CBC((uint8_t)side, 91);
-        else func_84124BA0((uint8_t)side);
-        func_84136A9C((uint8_t)side, 5, 0, 6);
+        if (mActors++ == 0) BattleSnapshot_BuildCurrentHeader((uint8_t)side, 91);
+        else BattleSnapshot_BuildTurnStartHeader((uint8_t)side);
+        BattleSnapshot_SetCurrentSideChange((uint8_t)side, 5, 0, 6);
         mMarker = true;
         mUser = -1;
         mActing = side;
@@ -356,14 +356,14 @@ class Player {
     void SetUser(int side, int move) {
         mUser = side;
         mMove = move;
-        D_841951BC = (uint8_t)side;
-        D_841951BD = (uint8_t)(1 - side);
+        sBattleAttackerSide = (uint8_t)side;
+        sBattleDefenderSide = (uint8_t)(1 - side);
         Battle_LoadMoveCommandStream((uint8_t)move);
     }
 
     void Move(const json& e) {
         const int move = mBattle.rules->FindMove(Text(e, "move"));
-        uint8_t* state = D_84195208[mSide];
+        uint8_t* state = sBattleActiveMons[mSide];
         const bool called = mUser == mSide && mCalled;
         const bool again = !called && mActing == mSide && mUser == mSide;
         if (called) {
@@ -371,20 +371,20 @@ class Player {
         } else if (again || mActing != mSide) {
             StartAction(mSide);
         } else if (!mMarker) { // after "X is confused!" and the like
-            func_84124BA0((uint8_t)mSide);
+            BattleSnapshot_BuildTurnStartHeader((uint8_t)mSide);
             mMarker = true;
         }
         ResetMove();
         SetUser(mSide, move);
         Subjects(mSide, Other());
-        func_8004C54C(kMove, func_80062CE0((uint8_t)move));
+        func_8004C54C(kMove, Move_GetName((uint8_t)move));
         state[0x11] &= ~0x40;                 // Destiny Bond ends
         state[0x10] = (uint8_t)(move == 99 ? state[0x10] | 0x40 : state[0x10] & ~0x40); // Rage
         state[0x29] = called;                 // into the calling move's record
-        const uint8_t record = D_84195280[0x4D81];
+        const uint8_t record = sBattleSnapshotQueue[0x4D81];
         BattleMove_AnnounceUse();
         state[0x29] = 0;
-        if (D_84195280[0x4D81] != record) {
+        if (sBattleSnapshotQueue[0x4D81] != record) {
             mMarker = false;
             mRecords++;
             Note(record);
@@ -411,7 +411,7 @@ class Player {
 
     void Cannot(const json& e) {
         const std::string reason = Effect(Text(e, "reason"));
-        uint8_t* state = D_84195208[mSide];
+        uint8_t* state = sBattleActiveMons[mSide];
         Acts(mSide);
         state[0xF] &= ~0x70;
         if (IsAbility(Text(e, "reason"))) {
@@ -432,7 +432,7 @@ class Player {
             Line(mSide, 121, 6);
         } else if (reason == "disable") {
             Begin(mSide);
-            func_8004C54C(kMove, func_80062CE0((uint8_t)mBattle.rules->FindMove(Text(e, "move"))));
+            func_8004C54C(kMove, Move_GetName((uint8_t)mBattle.rules->FindMove(Text(e, "move"))));
             Say(mSide, 42);
             End(mSide);
         } else if (reason == "partiallytrapped") {
@@ -446,20 +446,20 @@ class Player {
 
     // The conditions that go with a Pokémon leaving
     void Leaves(int side) {
-        const uint8_t mist = mBattle.rules->gen > 2 ? D_84195208[side][0x10] & 2 : 0; // (it is the side's there)
-        func_84126994((uint8_t)side);
-        D_84195208[side][0x10] |= mist;
-        if (mBattle.rules->gen == 1) D_841951F8[side][0xB] &= ~0x18; // Light Screen, Reflect
+        const uint8_t mist = mBattle.rules->gen > 2 ? sBattleActiveMons[side][0x10] & 2 : 0; // (it is the side's there)
+        BattleMon_ClearVolatileState((uint8_t)side);
+        sBattleActiveMons[side][0x10] |= mist;
+        if (mBattle.rules->gen == 1) sBattleTeams[side][0xB] &= ~0x18; // Light Screen, Reflect
     }
 
     // The ability that heals a Pokémon as it goes back; the simulator does not tell it
     void Regenerate(int side) {
         for (const json& mon : mStart["sides"][side]["pokemon"]) {
-            if ((*mBattle.rows)[side][mon["index"].get<int>()] != D_841951F8[side][0xA] || mon.value("ability", "") != "regenerator") continue;
+            if ((*mBattle.rows)[side][mon["index"].get<int>()] != sBattleTeams[side][0xA] || mon.value("ability", "") != "regenerator") continue;
             uint16_t most;
-            memcpy(&most, D_84195200[side] + 0x28, 2);
+            memcpy(&most, sBattleActivePartyMons[side] + 0x28, 2);
             const uint16_t hp = (uint16_t)std::min(GetHp(side) + most / 3, (int)most);
-            memcpy(D_84195200[side] + 0x26, &hp, 2);
+            memcpy(sBattleActivePartyMons[side] + 0x26, &hp, 2);
         }
     }
 
@@ -467,14 +467,14 @@ class Player {
         const int row = RowIndex(mMon), side = mSide;
         const uint16_t hp = (uint16_t)HpOf(e);
         const bool batonPass = mFrom == "batonpass";
-        uint8_t* state = D_84195208[side];
+        uint8_t* state = sBattleActiveMons[side];
         if (mLeads) return;
         FlushAttack();
         if (mMarker) Advance();
         const bool fainted = GetHp(side) == 0;
-        D_841951F8[0][1] = D_841951F8[1][1] = 0; // (no Pursuit of the engine's own)
+        sBattleTeams[0][1] = sBattleTeams[1][1] = 0; // (no Pursuit of the engine's own)
         if (dragged) {
-            func_84124604((uint8_t)side, Shown());
+            BattleSnapshot_BuildTargetHitHeader((uint8_t)side, Shown());
             Advance();
         } else if (!fainted && !batonPass) {
             Battle_QueueHpLossFeedback((uint8_t)side);
@@ -491,11 +491,11 @@ class Player {
         memcpy(RowOf(side, row) + 0x26, &hp, 2);
         state[0x10] &= ~0x40;
         Battle_InitializeActivePokemon((uint8_t)side, (uint8_t)row);
-        const auto types = mBattle.rules->species.find(mBattle.rules->SpeciesId(D_84195200[side][0]));
+        const auto types = mBattle.rules->species.find(mBattle.rules->SpeciesId(sBattleActivePartyMons[side][0]));
         if (types != mBattle.rules->species.end()) SetTypes(side, types->second.types);
-        func_8412693C((uint8_t)side);
+        BattleStats_ResetSideStages((uint8_t)side);
         Leaves(side);
-        func_84126A64();
+        BattleMon_ClearBothInfatuation();
         state[0x26] = state[0x27] = 0;
         if (batonPass) {
             memcpy(state + 0x1E, stages.data(), 7);
@@ -507,9 +507,9 @@ class Player {
         }
         Subject(side);
         if (dragged) {
-            const int status = D_84195200[side][0x24];
+            const int status = sBattleActivePartyMons[side][0x24];
             Say(side, 0x45);
-            func_84134CBC((uint8_t)side, status & 7 ? 0x2F : status & 0x20 ? 0x2E : 0x2D);
+            BattleSnapshot_BuildCurrentHeader((uint8_t)side, status & 7 ? 0x2F : status & 0x20 ? 0x2E : 0x2D);
             Advance();
         } else {
             Battle_QueueSwitchInHpMessage((uint8_t)side, fainted, batonPass);
@@ -524,13 +524,13 @@ class Player {
         FlushAttack();
         if (mMarker) Advance();
         const uint16_t none = 0;
-        memcpy(D_84195200[side] + 0x26, &none, 2);
-        D_841951F8[0][1] = D_841951F8[1][1] = 0;
+        memcpy(sBattleActivePartyMons[side] + 0x26, &none, 2);
+        sBattleTeams[0][1] = sBattleTeams[1][1] = 0;
         Leaves(side);
-        func_841270D8((uint8_t)side, D_841951F8[side][0xA]);
+        BattleContext_RecordFaintOrder((uint8_t)side, sBattleTeams[side][0xA]);
         Subjects(side, other);
         Say(side, 111);
-        func_84134CBC((uint8_t)side, 28);
+        BattleSnapshot_BuildCurrentHeader((uint8_t)side, 28);
         Advance();
         Battle_QueueHpLossFeedback((uint8_t)side);
         mRecords += 2;
@@ -543,10 +543,10 @@ class Player {
     void Hit(int side, int hp, int substitute) {
         FlushAttack();
         if (mUser >= 0 && mHit > 0 && mHits > 1) { // the next blow
-            func_84134CBC((uint8_t)mUser, 0);
-            func_84134DD8(Shown());
-            func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
-            func_84136D40(0);
+            BattleSnapshot_BuildCurrentHeader((uint8_t)mUser, 0);
+            BattleSnapshot_SetCurrentMoveId(Shown());
+            BattleSnapshot_SetCurrentAnimParams((uint8_t)mHit, (uint8_t)(mHits - 1));
+            BattleSnapshot_BookmarkWriteSlot(0);
             Advance();
         }
         const bool last = mHit + 1 >= mHits;
@@ -562,16 +562,16 @@ class Player {
             Say(side, 0x9C);
         }
         const int reaction = mCrit || ohko ? kCritical : mEffectiveness;
-        func_84134E30(reaction);
-        func_84134E7C(0, (uint8_t)reaction);
-        if (mHits > 1) func_84135034((uint8_t)mHit, (uint8_t)(mHits - 1));
+        BattleSnapshot_SetCurrentHitResult(reaction);
+        BattleSnapshot_SetBookmarkedHitResult(0, (uint8_t)reaction);
+        if (mHits > 1) BattleSnapshot_SetCurrentAnimParams((uint8_t)mHit, (uint8_t)(mHits - 1));
         if (substitute == 0) {
             if (hp < GetHp(side)) Learn(side);
             SetHp(side, hp, 2);
         }
-        func_84124604((uint8_t)side, Shown());
-        if (substitute != 0) func_84134F78((uint8_t)side, 1);
-        func_84136D40(2);
+        BattleSnapshot_BuildTargetHitHeader((uint8_t)side, Shown());
+        if (substitute != 0) BattleSnapshot_SetCurrentSideFlags((uint8_t)side, 1);
+        BattleSnapshot_BookmarkWriteSlot(2);
         Advance();
         if (substitute == 2) BreakSubstitute(side);
         mTargetReacted = true;
@@ -579,23 +579,23 @@ class Player {
         mHit++;
     }
 
-    // A COM judges the other side by guessed stats until damage shows it the real ones (as func_84130EA8)
+    // A COM judges the other side by guessed stats until damage shows it the real ones (as BattleCommand_EmitStandardImpact)
     void Learn(int side) {
         if (mUser < 0) return;
         const bool physical = func_800630C0((uint8_t)mMove) != 0;
-        if (D_841951F8[mUser][0x49A] != 0)
-            BattleMoveState_CopyPartyStatToRecord((uint8_t)side, D_841951F8[side][0xA], physical ? 1 : 4);
-        if (D_841951F8[side][0x49A] != 0)
-            BattleMoveState_CopyPartyStatToRecord((uint8_t)mUser, D_841951F8[mUser][0xA], physical ? 0 : 3);
+        if (sBattleTeams[mUser][0x49A] != 0)
+            BattleMoveState_CopyPartyStatToRecord((uint8_t)side, sBattleTeams[side][0xA], physical ? 1 : 4);
+        if (sBattleTeams[side][0x49A] != 0)
+            BattleMoveState_CopyPartyStatToRecord((uint8_t)mUser, sBattleTeams[mUser][0xA], physical ? 0 : 3);
     }
 
     void BreakSubstitute(int side) {
-        D_84195208[side][0x10] &= ~0x10;
+        sBattleActiveMons[side][0x10] &= ~0x10;
         Subject(side);
         Say(side, 0x7B);
-        func_84134DD8(Shown());
-        func_84134CBC((uint8_t)side, 0x27);
-        func_84136D40(3);
+        BattleSnapshot_SetCurrentMoveId(Shown());
+        BattleSnapshot_BuildCurrentHeader((uint8_t)side, 0x27);
+        BattleSnapshot_BookmarkWriteSlot(3);
         Advance();
     }
 
@@ -634,14 +634,14 @@ class Player {
             Say(mSide, c.text);
             const json* next = Peek();
             if (cause == "leechseed" && Next("-heal", Other()) && HasTag(*next, "silent")) SetHp(Other(), HpOf(*next));
-            End(mSide, cause == "psn" && (D_84195208[mSide][0x11] & 1) ? 61 : c.animation);
+            End(mSide, cause == "psn" && (sBattleActiveMons[mSide][0x11] & 1) ? 61 : c.animation);
             return;
         }
         Begin(mSide);
         SetHp(mSide, hp);
         if (cause == "partiallytrapped") {
             const int move = mBattle.rules->FindMove(mFrom);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)move));
+            func_8004C54C(kMove2, Move_GetName((uint8_t)move));
             Say(mSide, 161);
             End(mSide, move == 250 ? 80 : move == 83 ? 76 : move == 128 ? 88 : 69);
         } else {
@@ -670,13 +670,13 @@ class Player {
             End(mSide, animation);
         } else if (mFrom == "leftovers") {
             Begin(mSide);
-            func_8004C54C(kItem, func_800635E0(D_84195200[mSide][1]));
+            func_8004C54C(kItem, Item_GetName(sBattleActivePartyMons[mSide][1]));
             SetHp(mSide, hp);
             Say(mSide, 0x40);
             End(mSide, 0x4A);
         } else if (mBattle.rules->FindItem(mFrom) != 0) {
             Begin(mSide);
-            func_8004C54C(kItem, func_800635E0((uint8_t)mBattle.rules->FindItem(mFrom)));
+            func_8004C54C(kItem, Item_GetName((uint8_t)mBattle.rules->FindItem(mFrom)));
             SetHp(mSide, hp);
             Say(mSide, 72);
             End(mSide, 74);
@@ -697,18 +697,18 @@ class Player {
         uint8_t* row = RowOf(mSide, RowIndex(mMon));
         const int bits = StatusBits(status);
         FromAbility(e);
-        if (row != D_84195200[mSide]) {
+        if (row != sBattleActivePartyMons[mSide]) {
             row[0x24] = (uint8_t)bits;
             return;
         }
-        uint8_t* state = D_84195208[mSide];
+        uint8_t* state = sBattleActiveMons[mSide];
         if (mFrom == "rest") {
             Begin(mSide, true);
             Say(mSide, row[0x24] != 0 ? 0x4F : 0x4E);
             row[0x24] = (uint8_t)bits;
             state[0x11] &= ~1;
             if (Next("-heal", mSide)) SetHp(mSide, HpOf(*Peek()));
-            func_84136B9C((uint8_t)mSide, -1, 7);
+            BattleSnapshot_SetCurrentSideStatus((uint8_t)mSide, -1, 7);
             Say(mSide, 0x50);
             End(mSide);
             return;
@@ -717,11 +717,11 @@ class Player {
         row[0x24] = (uint8_t)bits;
         state[0x11] = (uint8_t)(status == "tox" ? state[0x11] | 1 : state[0x11] & ~1);
         if (bits == 7 || bits == 0x20) state[0xF] &= ~0x13;
-        func_84136B9C((uint8_t)mSide, -1, (uint16_t)bits);
+        BattleSnapshot_SetCurrentSideStatus((uint8_t)mSide, -1, (uint16_t)bits);
         Say(mSide, bits == 7 ? 167 : status == "tox" ? 149 : bits == 8 ? 148 : bits == 0x10 ? 188 : bits == 0x20 ? 65 : 108);
         if (bits == 7) {
             if (mMarker) Advance();
-            func_84134DD8(Shown());
+            BattleSnapshot_SetCurrentMoveId(Shown());
             End(mSide, 12);
             mTargetReacted = true;
         } else if (mFromAbility) {
@@ -734,9 +734,9 @@ class Player {
     void Cure(const json& e) {
         uint8_t* row = RowOf(mSide, RowIndex(mMon));
         const std::string status = Text(e, "status");
-        if (row != D_84195200[mSide] || mSilent) {
+        if (row != sBattleActivePartyMons[mSide] || mSilent) {
             row[0x24] = 0;
-            if (row == D_84195200[mSide]) D_84195208[mSide][0x11] &= ~1;
+            if (row == sBattleActivePartyMons[mSide]) sBattleActiveMons[mSide][0x11] &= ~1;
             return;
         }
         // waking up and thawing come before the move
@@ -745,11 +745,11 @@ class Player {
         if (ownTurn) Acts(mSide);
         Begin(mSide);
         row[0x24] = 0;
-        D_84195208[mSide][0x11] &= ~1;
-        D_84195208[mSide][0xD] &= ~1; // the nightmare
-        func_84136B9C((uint8_t)mSide, -1, 0);
+        sBattleActiveMons[mSide][0x11] &= ~1;
+        sBattleActiveMons[mSide][0xD] &= ~1; // the nightmare
+        BattleSnapshot_SetCurrentSideStatus((uint8_t)mSide, -1, 0);
         if (mEaten[mSide] != 0) {
-            func_8004C54C(kItem, func_800635E0((uint8_t)mEaten[mSide]));
+            func_8004C54C(kItem, Item_GetName((uint8_t)mEaten[mSide]));
             Say(mSide, 72);
             End(mSide, 86);
         } else if (status == "slp") {
@@ -778,7 +778,7 @@ class Player {
         const bool ownMove = side == mUser;
         FromAbility(first);
         if (mFrom == "rage") {
-            D_84195208[side][0x1E] = (uint8_t)std::min(D_84195208[side][0x1E] + Amount(first), 13);
+            sBattleActiveMons[side][0x1E] = (uint8_t)std::min(sBattleActiveMons[side][0x1E] + Amount(first), 13);
             Line(side, 0x43, 0x41);
             return;
         }
@@ -788,10 +788,10 @@ class Player {
             const json& e = mEvents[mAt];
             const int stat = StatIndex(Text(e, "stat")), amount = Amount(e);
             if (stat < 7) {
-                uint8_t& stage = D_84195208[side][0x1E + stat];
+                uint8_t& stage = sBattleActiveMons[side][0x1E + stat];
                 stage = (uint8_t)std::clamp(stage + (up ? amount : -amount), 1, 13);
-                if (stat == 6 && up && mMove == 107 && ownMove) D_84195208[side][0x2A] = 1; // Minimize
-                func_84126FA0((uint8_t)stat);
+                if (stat == 6 && up && mMove == 107 && ownMove) sBattleActiveMons[side][0x2A] = 1; // Minimize
+                BattleText_BindStatName((uint8_t)stat);
                 if (amount == 0) Say(side, up ? 0x63 : 0x64);
                 else if (up) Say(side, amount > 1 ? 144 : 143);
                 else Say(side, amount > 1 ? 142 : 141);
@@ -807,23 +807,23 @@ class Player {
         } else if (mTargetReacted) {
             End(side, 0x42);
         } else {
-            func_84124604((uint8_t)side, Shown());
-            func_84134E00(8);
-            func_84134E30(kNoDamage);
+            BattleSnapshot_BuildTargetHitHeader((uint8_t)side, Shown());
+            BattleSnapshot_OrCurrentAnimFlags(8);
+            BattleSnapshot_SetCurrentHitResult(kNoDamage);
             mTargetReacted = true;
             Advance();
         }
     }
 
-    void NoStages(int side) { memset(D_84195208[side] + 0x1E, 7, 7); }
+    void NoStages(int side) { memset(sBattleActiveMons[side] + 0x1E, 7, 7); }
 
     // ---- conditions ----
 
     void Start(const json& e) {
         const std::string what = Effect(Text(e, "effect"));
         const std::string arg = e.contains("args") && !e["args"].empty() ? e["args"][0].get<std::string>() : "";
-        uint8_t* state = D_84195208[mSide];
-        uint8_t* team = D_841951F8[mSide];
+        uint8_t* state = sBattleActiveMons[mSide];
+        uint8_t* team = sBattleTeams[mSide];
         FromAbility(e);
         if (IsAbility(Text(e, "effect"))) {
             Ability(mSide, Text(e, "effect").substr(9));
@@ -856,7 +856,7 @@ class Player {
             if (what == "disable") {
                 state[0x25] = (uint8_t)mBattle.rules->FindMove(arg);
                 state[0x15] = 8;
-                func_8004C54C(kMove2, func_80062CE0(state[0x25]));
+                func_8004C54C(kMove2, Move_GetName(state[0x25]));
             } else {
                 state[0x11] |= 0x10;
             }
@@ -911,7 +911,7 @@ class Player {
             OwnLine(0x80);
         } else if (what == "mimic") {
             Begin(mSide, true);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(arg)));
+            func_8004C54C(kMove2, Move_GetName((uint8_t)mBattle.rules->FindMove(arg)));
             Say(mSide, 0x85);
             End(mSide);
         } else {
@@ -926,13 +926,13 @@ class Player {
 
     void Finish(const json& e) {
         const std::string what = Effect(Text(e, "effect"));
-        uint8_t* state = D_84195208[mSide];
-        uint8_t* team = D_841951F8[mSide];
+        uint8_t* state = sBattleActiveMons[mSide];
+        uint8_t* team = sBattleTeams[mSide];
         if (HasTag(e, "partiallytrapped") || Names::FindMove(what) == 20 || Names::FindMove(what) == 35 || Names::FindMove(what) == 83 ||
             Names::FindMove(what) == 128 || Names::FindMove(what) == 250) {
             if (mSilent) return;
             Begin(mSide);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(what)));
+            func_8004C54C(kMove2, Move_GetName((uint8_t)mBattle.rules->FindMove(what)));
             Say(mSide, 162);
             End(mSide);
         } else if (what == "confusion") {
@@ -940,7 +940,7 @@ class Player {
             if (mSilent) return;
             if (mEaten[mSide] != 0) {
                 Begin(mSide);
-                func_8004C54C(kItem, func_800635E0((uint8_t)mEaten[mSide]));
+                func_8004C54C(kItem, Item_GetName((uint8_t)mEaten[mSide]));
                 Say(mSide, 95);
                 End(mSide, 86);
                 mEaten[mSide] = 0;
@@ -1032,21 +1032,21 @@ class Player {
             Line(mSide, 0x62);
         } else if (what == "focusband" || what == "quickclaw") {
             Begin(mSide);
-            func_8004C54C(kItem, func_800635E0((uint8_t)mBattle.rules->FindItem(what)));
+            func_8004C54C(kItem, Item_GetName((uint8_t)mBattle.rules->FindItem(what)));
             Say(mSide, what == "focusband" ? 0x86 : 151);
             End(mSide);
         } else if (what == "leppaberry" || what == "mysteryberry") {
             Begin(mSide);
-            func_8004C54C(kItem, func_800635E0((uint8_t)mBattle.rules->FindItem(what)));
+            func_8004C54C(kItem, Item_GetName((uint8_t)mBattle.rules->FindItem(what)));
             Say(mSide, 153);
             End(mSide, 77);
-            D_84195200[mSide][1] = 0;
+            sBattleActivePartyMons[mSide][1] = 0;
         } else if (what == "destinybond") {
             Begin(mSide);
             Subjects(Other(), mSide);
             SetHp(Other(), 0);
             Say(mSide, 0x83);
-            func_84134DD8(0xC2);
+            BattleSnapshot_SetCurrentMoveId(0xC2);
             End(Other(), 0x55);
         } else if (what == "lockon" || what == "mindreader") {
             Line(mUser >= 0 ? mUser : mSide, 0x6A);
@@ -1055,11 +1055,11 @@ class Player {
             func_8004C594(1, atoi(arg.c_str()));
             Say(mSide, 0x6B);
             const int magnitude = atoi(arg.c_str());
-            func_84135034((uint8_t)magnitude, (uint8_t)magnitude);
+            BattleSnapshot_SetCurrentAnimParams((uint8_t)magnitude, (uint8_t)magnitude);
             End(mSide);
         } else if (what == "spite") {
             Begin(mSide);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(arg)));
+            func_8004C54C(kMove2, Move_GetName((uint8_t)mBattle.rules->FindMove(arg)));
             func_8004C594(1, args.size() > 1 ? atoi(args[1].get<std::string>().c_str()) : 0);
             Say(mSide, 0x98);
             EndReaction(mSide);
@@ -1069,7 +1069,7 @@ class Player {
             OwnLine(104);
         } else if (what == "sketch") {
             Begin(mSide, true);
-            func_8004C54C(kMove2, func_80062CE0((uint8_t)mBattle.rules->FindMove(arg)));
+            func_8004C54C(kMove2, Move_GetName((uint8_t)mBattle.rules->FindMove(arg)));
             Say(mSide, 46);
             End(mSide);
         } else if (what == "beatup") {
@@ -1086,7 +1086,7 @@ class Player {
     void SideCondition(const json& e, bool begins) {
         const int side = SideOf(e["side"]);
         const std::string what = Effect(Text(e, "condition"));
-        uint8_t* team = D_841951F8[side];
+        uint8_t* team = sBattleTeams[side];
         static const struct {
             const char* id;
             int bit, counter;
@@ -1106,7 +1106,7 @@ class Player {
             return;
         }
         if (what == "mist") {
-            uint8_t& flags = D_84195208[side][0x10];
+            uint8_t& flags = sBattleActiveMons[side][0x10];
             flags = (uint8_t)(begins ? flags | 2 : flags & ~2);
             Begin(side, begins);
             if (begins) Say(side, 0x2F);
@@ -1146,10 +1146,10 @@ class Player {
 
     void Transform(const json& e) {
         const int target = SideOf(e["target"]);
-        uint8_t *state = D_84195208[mSide], *from = D_84195208[target];
+        uint8_t *state = sBattleActiveMons[mSide], *from = sBattleActiveMons[target];
         FlushAttack();
         if (mMarker || mUser < 0) { // Imposter: there is no move
-            func_84124594((uint8_t)mSide);
+            BattleSnapshot_BuildUserActionFailHeader((uint8_t)mSide);
             Advance();
         }
         state[0x11] |= 8;
@@ -1160,9 +1160,9 @@ class Player {
         memcpy(state + 0x2C, from + 0x2C, 4);
         memcpy(state + 0x32, from + 0x32, 0x14);
         memcpy(state + 0x50, from + 0x50, 4);
-        func_841352DC((uint8_t)mSide);
+        BattleSnapshot_SetPrevSideAppearance((uint8_t)mSide);
         Subjects(mSide, target);
-        func_8004C54C(kOtherSpecies, func_8004B7A4(from[0]));
+        func_8004C54C(kOtherSpecies, Species_GetName(from[0]));
         Say(mSide, 0x3D);
         End(mSide);
     }
@@ -1197,7 +1197,7 @@ class Player {
             mResidual = true;
             Show();
         } else if (type == "upkeep") {
-            for (int side = 0; side < 2; side++) D_84195208[side][0xD] &= ~0x24; // Protect, Endure
+            for (int side = 0; side < 2; side++) sBattleActiveMons[side][0xD] &= ~0x24; // Protect, Endure
         } else if (type == "-damage") {
             Damage(e);
         } else if (type == "-heal") {
@@ -1241,7 +1241,7 @@ class Player {
         } else if (type == "-boost" || type == "-unboost") {
             Boost(e, type);
         } else if (type == "-setboost") {
-            D_84195208[mSide][0x1E + StatIndex(Text(e, "stat")) % 7] = (uint8_t)(7 + Amount(e));
+            sBattleActiveMons[mSide][0x1E + StatIndex(Text(e, "stat")) % 7] = (uint8_t)(7 + Amount(e));
             Line(mSide, mFrom == "bellydrum" ? 0x39 : 143, 0x41);
         } else if (type == "-clearallboost") {
             for (int side = 0; side < 2; side++) NoStages(side);
@@ -1249,7 +1249,7 @@ class Player {
             mSide = mUser >= 0 ? mUser : 0;
             OwnLine(104);
         } else if (type == "-copyboost") {
-            memcpy(D_84195208[mSide] + 0x1E, D_84195208[Other()] + 0x1E, 7);
+            memcpy(sBattleActiveMons[mSide] + 0x1E, sBattleActiveMons[Other()] + 0x1E, 7);
             Begin(mSide, true);
             Subjects(mSide, Other());
             Say(mSide, 0x49);
@@ -1267,10 +1267,10 @@ class Player {
         } else if (type == "-prepare") {
             Prepare(mBattle.rules->FindMove(Text(e, "move")));
         } else if (type == "-mustrecharge") {
-            D_84195208[mSide][0x10] |= 0x20;
+            sBattleActiveMons[mSide][0x10] |= 0x20;
         } else if (type == "-singleturn" || type == "-singlemove") {
             const std::string what = Effect(Text(e, "move"));
-            uint8_t* state = D_84195208[mSide];
+            uint8_t* state = sBattleActiveMons[mSide];
             if (what == "protect" || what == "detect") {
                 state[0xD] |= 4;
                 OwnLine(0x74);
@@ -1284,14 +1284,14 @@ class Player {
         } else if (type == "-item") {
             FromAbility(e);
             const int id = mBattle.rules->FindItem(item);
-            D_84195200[mSide][1] = (uint8_t)id;
+            sBattleActivePartyMons[mSide][1] = (uint8_t)id;
             Begin(mSide);
             Subjects(mSide, Other());
-            func_8004C54C(kItem, func_800635E0((uint8_t)id));
+            func_8004C54C(kItem, Item_GetName((uint8_t)id));
             Say(mSide, 0x2D);
             End(mSide);
         } else if (type == "-enditem") {
-            D_84195200[mSide][1] = 0;
+            sBattleActivePartyMons[mSide][1] = 0;
             mEaten[mSide] = HasTag(e, "eat") ? mBattle.rules->FindItem(item) : 0;
         } else if (type == "-ability") {
             Ability(mSide, Text(e, "ability"));
@@ -1302,7 +1302,7 @@ class Player {
             mSide = mUser >= 0 ? mUser : mSide;
             if (what == "perishsong") {
                 OwnLine(63);
-                func_84134CBC((uint8_t)mSide, 89);
+                BattleSnapshot_BuildCurrentHeader((uint8_t)mSide, 89);
                 Advance();
             } else if (what == "payday") {
                 OwnLine(0x88);
@@ -1310,7 +1310,7 @@ class Player {
                 mBattle.gap("something on the field the player has nothing for: " + e.dump());
             }
         } else if (type == "-anim") {
-            D_84195208[mSide][0xF] &= ~0x70;
+            sBattleActiveMons[mSide][0xF] &= ~0x70;
             SetUser(mSide, mBattle.rules->FindMove(Text(e, "move")));
             mAttackPending = true;
         } else if (type == "-message") {
@@ -1335,9 +1335,9 @@ class Player {
             if (charge.move != move) continue;
             Subject(mSide);
             Say(mSide, charge.text);
-            func_84134DD8((uint8_t)move);
-            func_84134CBC((uint8_t)mSide, (uint8_t)charge.animation);
-            D_84195208[mSide][0xF] |= 0x10 | charge.away;
+            BattleSnapshot_SetCurrentMoveId((uint8_t)move);
+            BattleSnapshot_BuildCurrentHeader((uint8_t)mSide, (uint8_t)charge.animation);
+            sBattleActiveMons[mSide][0xF] |= 0x10 | charge.away;
             Advance();
         }
     }
@@ -1348,8 +1348,8 @@ class Player {
 void SetTypes(int side, const std::vector<std::string>& types) {
     if (types.empty()) return;
     const int first = ShowdownRules::TypeId(types.front()), last = ShowdownRules::TypeId(types.back());
-    if (first >= 0) D_84195208[side][1] = (uint8_t)first;
-    if (last >= 0) D_84195208[side][2] = (uint8_t)last;
+    if (first >= 0) sBattleActiveMons[side][1] = (uint8_t)first;
+    if (last >= 0) sBattleActiveMons[side][2] = (uint8_t)last;
 }
 
 void Play(const Battle& battle, const json& log, bool leads) {

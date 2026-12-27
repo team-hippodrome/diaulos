@@ -11,12 +11,12 @@
 extern void _bzero(void *, s32);
 
 // PORT: Mystery Gift roll fix (an enhancement, gEnhancements.MysteryGiftRollFix, on by default). Every roll below
-// keeps one byte of the LCG func_8003570C (x * 0x19660D + 0x3C6EF35F). Retail keeps the LOW byte, and the low byte
+// keeps one byte of the LCG Math_NextLcg (x * 0x19660D + 0x3C6EF35F). Retail keeps the LOW byte, and the low byte
 // of a power-of-two LCG is a generator of its own with period 256: the seed's low byte decides the whole visit, so a
 // visit has only 256 outcomes and two decorations (indices 34 and 36 of D_81C008C4, the very rare roll's 4th draw
 // below 154) never come up. The fix keeps the TOP byte, whose period is 2^32: same draws, odds and tables.
 static u8 MysteryGift_Random8(void) {
-    u32 value = func_8003570C();
+    u32 value = Math_NextLcg();
     return Port_Enh_MysteryGiftRollFixEnabled() ? (u8)(value >> 24) : (u8)value;
 }
 
@@ -143,15 +143,15 @@ s32 MysteryGift_TryPrepareSelections_fragment88(u8 slot, u8 allow_special) {
 
     result = 0;
     // PORT: with @rng the seed comes from a seeded stream, as ares_ref's (src/port/xcheck.c): it picks the gifts.
-    func_80035700(Port_XcheckOsGetCount(7, "MysteryGift_TryPrepareSelections", osGetCount()));
+    Math_SeedLcg(Port_XcheckOsGetCount(7, "MysteryGift_TryPrepareSelections", osGetCount()));
     save_index = slot;
-    func_8005D9E0(save_index, metadata);
-    func_80060A84(id_bytes, *(u16 *)metadata);
-    count = func_8005E03C(save_index);
+    GbSave_GetTrainerIdAndName(save_index, metadata);
+    GbData_WriteU16BE(id_bytes, *(u16 *)metadata);
+    count = GbSave_GetMysteryGiftPartnerCount(save_index);
     if (count < 5) {
-        func_8005E0BC(save_index, count, *(u16 *)metadata);
+        GbSave_SetMysteryGiftPartnerId(save_index, count, *(u16 *)metadata);
         count++;
-        func_8005E07C(save_index, count);
+        GbSave_SetMysteryGiftPartnerCount(save_index, count);
         func_81C002E4(id_bytes, D_81C00972, allow_special);
         func_81C002E4(id_bytes, D_81C00976, allow_special);
         if (Port_Enh_Log()) { // PORT: the two picks (coin, item index, decoration index), for tests
@@ -179,10 +179,10 @@ u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
     if (D_81C00972[0]) {
         if (D_81C00972[2] < 37) {
             decoration = D_81C008C4[D_81C00972[2]];
-            if (func_8005F790(slot, decoration) == 0) {
+            if (GbSave_TestGiftDecorationFlag(slot, decoration) == 0) {
                 result = MG_DECORATION_REWARD(decoration);
-                func_8005F7B8(slot, decoration);
-                func_8005F9CC(slot, fragment88_main(decoration));
+                GbSave_MarkGiftDecorationReceived(slot, decoration);
+                GbSave_SetEventFlag(slot, fragment88_main(decoration));
             }
         } else if (D_81C00972[2] < 37 + JP_DECOR_COUNT) {
             // PORT: a Japanese poster: the Game Boy game gets its own version of it (PIPPI is its Clefairy poster), new or
@@ -190,10 +190,10 @@ u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
             s32 which = D_81C00972[2] - 37;
 
             decoration = Port_JpDecor_Get(which)->decoFlag;
-            if (!Port_JpDecor_Owned(slot, which) || func_8005F790(slot, decoration) == 0) {
+            if (!Port_JpDecor_Owned(slot, which) || GbSave_TestGiftDecorationFlag(slot, decoration) == 0) {
                 result = JP_DECOR_REWARD(which);
-                func_8005F7B8(slot, decoration);
-                func_8005F9CC(slot, fragment88_main(decoration));
+                GbSave_MarkGiftDecorationReceived(slot, decoration);
+                GbSave_SetEventFlag(slot, fragment88_main(decoration));
                 Port_JpDecor_SetOwned(slot, which);
             }
         }
@@ -201,7 +201,7 @@ u16 MysteryGift_ReceiveReward_fragment88(u8 slot) {
     if (result == 0) {
         if (D_81C00972[1] < 37) {
             result = D_81C0089C[D_81C00972[1]];
-            func_8005DFD4(slot, result);
+            GbSave_SetMysteryGiftItem(slot, result);
         }
     }
     if (result == 0) {
@@ -237,7 +237,7 @@ u16 MysteryGift_SelectReward_fragment88(u8 *decoration_flags_addr) { // PORT: a 
     return result;
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 extern u8 func_8005D92C(s32);
 extern Fragment88GiftPokemon D_81C00830[3][6];
 extern Fragment88GiftTeam D_81C00940;
@@ -246,8 +246,8 @@ void MysteryGift_BuildTeam_fragment88(u8 slot) {
     u8 template_index;
     s32 i;
 
-    _bzero(&D_81C00940, sizeof(D_81C00940));
-    func_80060EC8(&D_81C00940, func_8004C874(61, 62));
+    _bzero(&D_81C00940, 50);
+    GbText_EncodeName(&D_81C00940, Text_GetString(61, 62));
     switch (func_8005D92C(slot)) {
     case 5:
     case 7:
@@ -257,12 +257,12 @@ void MysteryGift_BuildTeam_fragment88(u8 slot) {
         D_81C00940.version = 2;
         break;
     }
-    template_index = func_8003570C() % 3;
+    template_index = Math_NextLcg() % 3;
     for (i = 0; i < 6; i++) {
         D_81C00940.pokemon[i] = D_81C00830[template_index][i];
     }
     D_81C00940.marker = 0xFF;
-    func_8005E1F0(slot, &D_81C00940);
+    GbSave_SetTrainerHouseEntry(slot, &D_81C00940);
 }
 
 void func_81C00740(u8 arg0, s16 *arg1, s16 *arg2, u8 *arg3, u8 arg4) { // PORT: arg3 a pointer (was s32)
@@ -285,7 +285,7 @@ void func_81C007A4(u8 arg0, u16 arg1) {
     u8 data[3];
     s32 result;
 
-    func_8005E278(arg0, data);
+    GbSave_GetMysteryGiftTimer(arg0, data);
     result = arg1 - data[1];
     if (result < 0) {
         result += 140;
@@ -293,9 +293,9 @@ void func_81C007A4(u8 arg0, u16 arg1) {
     result = data[0] - result;
     data[0] = 1;
     data[1] = arg1 & 0xFF; // FAKE: mask is a no-op on this u8 store; without it the diff scores 35
-    func_8005E2BC(arg0, data);
+    GbSave_SetMysteryGiftTimer(arg0, data);
     if (result <= 0) {
-        func_8005E07C(arg0, 0);
+        GbSave_SetMysteryGiftPartnerCount(arg0, 0);
     }
 }
 /* mkdraft:func_81C007A4 end */

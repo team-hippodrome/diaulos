@@ -281,7 +281,7 @@ extern "C" void* Port_ModDraw(float* scale) {
             gDPSetTile(g++, G_IM_FMT_RGBA, G_IM_SIZ_32b, line, 0, G_TX_RENDERTILE, 0, G_TX_WRAP, Log2(image->height), shiftT, G_TX_WRAP,
                        Log2(image->width), shiftS);
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (image->width - 1) << 2, (image->height - 1) << 2);
-            // texture x light; the alpha is the level the game fades a Pokémon by (func_8003CB3C)
+            // texture x light; the alpha is the level the game fades a Pokémon by (GeoRender_SetCombineModeFromTable)
             gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, 1, 0, PRIM_LOD_FRAC, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
         }
         for (const Mesh::Batch& batch : mesh.batches) {

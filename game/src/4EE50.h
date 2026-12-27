@@ -3,14 +3,14 @@
 
 #include "global.h"
 
-// The 2D UI layout system. A layout is a big-endian command stream stored in resource archive 6 (func_8004DC6C);
-// UiScript_Build (func_8004EB58) runs it and allocates a tree of UiNodes from a main-pool state. 4F800.c draws the
-// tree (func_800503A4) and finds nodes by their four-character id (func_8005049C), to which the screens attach
-// callbacks (func_8004E308).
+// The 2D UI layout system. A layout is a big-endian command stream stored in resource archive 6 (UiScript_Load);
+// UiScript_Build (UiScript_Build) runs it and allocates a tree of UiNodes from a main-pool state. 4F800.c draws the
+// tree (UiTree_Draw) and finds nodes by their four-character id (UiTree_FindNode), to which the screens attach
+// callbacks (UiNode_SetCallback).
 //
 // PORT: the nodes are host structs. The N64 node held 32-bit pointers at 0x10..0x20 (a 0x24-byte header); here
 // they are host pointers, so every field from 0x10 on moves. Code must reach nodes through these types, never through
-// raw N64 offsets. The offsets below are the N64 ones, taken from the decomp's accesses (func_8004E298..func_8004E610
+// raw N64 offsets. The offsets below are the N64 ones, taken from the decomp's accesses (UiTree_InitNode..func_8004E610
 // write every field; UiPanelNode_Draw, UiImageNode_* and UiTextNode_Draw read them).
 
 typedef enum UiNodeType {
@@ -26,7 +26,7 @@ typedef enum UiNodeType {
 #define UI_NODE_STATUS_VISIBLE (1 << 1) // the node's own graphic is drawn (children are traversed regardless)
 
 typedef struct UiNode UiNode;
-// Called with event 0 when attached (func_8004E308) and with event 1 before every draw.
+// Called with event 0 when attached (UiNode_SetCallback) and with event 1 before every draw.
 typedef s32 (*UiNodeCallback)(s32 event, UiNode *node);
 
 struct UiNode {
@@ -90,7 +90,7 @@ typedef struct UiImageNode {
     /* 0x2B */ u8 tilesHigh;
     /* 0x2C */ u8 primColor[4]; // RGBA
     /* 0x30 */ u8 envColor[4];
-    /* 0x34 */ u8 *animation;   // animation cursor (func_8005053C), or NULL
+    /* 0x34 */ u8 *animation;   // animation cursor (UiImageNode_SetAnimationCursor), or NULL
 } UiImageNode;
 
 // A string from an archive (type 4, 0x34 bytes on the N64).
@@ -209,22 +209,22 @@ typedef struct unk_D_80097154 {
 } unk_D_80097154;
 
 /* Function prototypes */
-void func_8004E250(UiNode *parent, UiNode *child);
-void func_8004E308(UiNode *node, UiNodeCallback callback, void *userData);
-void func_8004E7B8(void);
-void func_8004E7FC(void);
-void func_8004E828(void);
-void func_8004E868(void);
-void func_8004E8D0(void);
-void func_8004E9C8(void);
-void func_8004EA60(void);
+void UiTree_AppendChild(UiNode *parent, UiNode *child);
+void UiNode_SetCallback(UiNode *node, UiNodeCallback callback, void *userData);
+void UiScript_CmdOpenChildren(void);
+void UiScript_CmdCloseChildren(void);
+void UiScript_CmdRoot(void);
+void UiScript_CmdGroup(void);
+void UiScript_CmdPanel(void);
+void UiScript_CmdImage(void);
+void UiScript_CmdText(void);
 s32 func_8004EB1C(s32 value);
 u16 func_8004EB38(u16 *arg0);
 s32 func_8004EB40(u16 *arg0);
-UiNode *func_8004EB58(void *pool, void *script);
+UiNode *UiScript_Build(void *pool, void *script);
 
 
-void func_8004E748(UiNode *node); // PORT: typed node (was s32)
+void UiScript_AttachNode(UiNode *node); // PORT: typed node (was s32)
 s32 func_8004EB1C(s32 value);
 
 #endif // _4EE50_H_

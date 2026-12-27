@@ -671,6 +671,12 @@ int Port_GbCartPresent(int channel) {
     ApplyUnplug();
     return channel >= 0 && channel < 4 && gCarts[channel].present;
 }
+// Whether the cartridge is a Japanese or Korean one, which the game sees as a western one (the area map's Pokémon Blue).
+int Port_GbCartIsJapaneseOrKorean(int channel) {
+    std::lock_guard<std::mutex> g(gLock);
+    LoadCarts();
+    return channel >= 0 && channel < 4 && gCarts[channel].japaneseOrKorean;
+}
 uint8_t Port_GbCartRead(int channel, uint32_t address) {
     std::lock_guard<std::mutex> g(gLock);
     ApplyUnplug();

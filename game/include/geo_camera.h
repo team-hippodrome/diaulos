@@ -15,7 +15,7 @@ typedef struct S1_unk_D_86002F34_00C_060 S1_unk_D_86002F34_00C_060;
 typedef struct S1_unk_D_86002F34_00C_024 S1_unk_D_86002F34_00C_024;
 typedef struct S1_unk_D_86002F34_00C_018 S1_unk_D_86002F34_00C_018;
 typedef s32 (*S1_func_D_86002F34_000_010)(s32, struct S1_GraphNode*);
-// PORT: func_80003240 is declared in memmap.h
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
 struct S1_GraphNode {
     /* 0x00 */ u8 unk_00;
     /* 0x01 */ u8 unk_01;

@@ -1,0 +1,27 @@
+# Academy > Library > Items: the cursor in the item lists moves in all four directions and the list scrolls.
+# Gold/Silver > Check by effect > Other (a list longer than the window), then Red/Blue/Yellow > Check by name.
+# The lists also have to start with the A-E items (their id list used to be partly cleared).
+2050
+50 START
+350
+50 A
+300
+A 400
+RIGHT 60
+A 600
+600
+RIGHT 60 A 300
+LEFT 60 A 300
+RIGHT 100 A 300
+RIGHT 100 A 300
+DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 DOWN 60 shot:effect_other_menu
+A 400 shot:other
+DOWN 100 shot:other_down
+RIGHT 100 DOWN 100 shot:other_right_down
+UP 100 shot:other_up
+hold:DOWN:300 150 shot:other_end
+hold:UP:300 150 shot:other_top
+B 300 B 300 B 300 shot:games
+LEFT 100 A 300 A 300 A 400 shot:name
+DOWN 100 shot:name_down
+UP 100 shot:name_up

@@ -29,6 +29,7 @@ u16 func_87F0E39C(MinigameInput *arg0, s32 arg1, s32 arg2) {
     return var_v1;
 }
 
+#ifndef VERSION_JP
 // Every port players hold, or (none held) the idle press once arg1 frames pass; arg1 -1 never presses.
 s32 func_87F0E420(MinigameInput *arg0, s32 arg1, s32 arg2) {
     u16 result;
@@ -50,10 +51,13 @@ s32 func_87F0E420(MinigameInput *arg0, s32 arg1, s32 arg2) {
     }
     return result;
 }
+#endif
 
+#ifndef VERSION_JP
 void func_87F0E504(MinigameInput *arg0, s32 arg1) {
     func_87F0E420(arg0, arg1, 1);
 }
+#endif
 
 // As func_87F0E420, from the first port players hold only.
 s32 func_87F0E524(MinigameInput *arg0, s32 arg1, s32 arg2) {

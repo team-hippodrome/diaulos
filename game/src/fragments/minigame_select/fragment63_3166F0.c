@@ -75,14 +75,14 @@ void func_87E130F0(s32 arg0, s32 arg1) {
         temp_v0 = (MinigameSelectTracker *)context->unk_000.unk_14;
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF238);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(temp_v0->textures[temp_v0->variant]));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(temp_v0->textures[temp_v0->variant]));
         gSPDisplayList(D_800D0510++, temp_v0->displayLists[temp_v0->variant]);
         GeoRender_ApplyMaterialState();
     }
 }
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_87E131D8(MinigameSelectTracker *arg0) {
     MinigameModelSlot *temp_v0;
     u8 *temp_a0;
@@ -90,18 +90,18 @@ void func_87E131D8(MinigameSelectTracker *arg0) {
     temp_v0 = func_87F025B8(&arg0->pool, func_87E12D80);
     if (temp_v0 != NULL) {
         temp_a0 = (u8 *)&temp_v0->model;
-        func_8003F1DC(temp_a0);
-        func_8003F114(temp_a0, 0, -1, arg0->modelData);
+        ModelRenderer_ClearDisplayObject(temp_a0);
+        Model_InitDisplayObject(temp_a0, 0, -1, arg0->modelData);
         temp_v0->model.unk_000.unk_14 = (intptr_t)arg0;
         temp_v0->model.unk_000.unk_01 &= 0xFFFE;
     }
 }
 
 void func_87E13248(void) {
-    func_8004C8C0(361);
+    ResourceManager_LoadTextureFile(361);
 }
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 // PORT: func_87F0252C is declared in port_types.h
 
 void func_87E13268(MinigameSelectTracker *arg0) {
@@ -113,8 +113,8 @@ void func_87E13268(MinigameSelectTracker *arg0) {
     sp24 = temp_v0;
     arg0->modelData = process_geo_layout(temp_v0, &D_87E1ACA0);
     MainPool_FinalizeAllocation(sp24);
-    arg0->textures[0] = func_8004C990(0x169, 1);
-    arg0->textures[1] = func_8004C990(0x169, 2);
+    arg0->textures[0] = ResourceManager_GetTexture(0x169, 1);
+    arg0->textures[1] = ResourceManager_GetTexture(0x169, 2);
     arg0->displayLists[0] = func_87F08E3C(arg0->textures[0], 0x0F000000);
     arg0->displayLists[1] = func_87F08E3C(arg0->textures[1], 0x0F000000);
     func_87F0252C(&D_87E1EBC0, &arg0->pool, &arg0->slot, 1);

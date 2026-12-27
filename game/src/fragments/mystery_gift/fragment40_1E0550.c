@@ -28,8 +28,8 @@ u8 func_80055CCC(s32);
 u8 func_80055D44(s32);
 void func_80055DC4(s32, u8);
 void func_80055E54(s32, u8);
-u8* func_8006218C(s32, s32, s32, s32);
-s32 func_8006229C(u8*);
+u8* Deck_Open(s32, s32, s32, s32);
+s32 Deck_CloseAndInvalidate(u8*);
 
 
 
@@ -39,10 +39,10 @@ s32 func_88B04380(u8 arg0) {
 }
 
 void func_88B043B8(u8 arg0) {
-    func_800635E0(D_88B05BE3[arg0 * 4]);
+    Item_GetName(D_88B05BE3[arg0 * 4]);
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 void *func_88B043EC(u8 arg0) {
     // PORT: D_88B05CF8 names decorations 0x100-0x123 only. 0x124, the Unown Doll (rolled only by the Mystery Gift roll
     // fix, fragment88), is text 52 of the same table: My Room's own Unown Doll entry (fragment13, the item with
@@ -51,9 +51,9 @@ void *func_88B043EC(u8 arg0) {
         return (void *)Port_JpDecor_Name(arg0 - (JP_DECOR_REWARD(0) - 0x100));
     }
     if (arg0 >= 36) {
-        return func_8004C874(0x3C, 52);
+        return Text_GetString(0x3C, 52);
     }
-    return func_8004C874(0x3C, D_88B05CF8[arg0]);
+    return Text_GetString(0x3C, D_88B05CF8[arg0]);
 }
 
 void *func_88B04420(u16 arg0) {
@@ -63,7 +63,7 @@ void *func_88B04420(u16 arg0) {
     if (selector >= 0x100) {
         return func_88B043EC(value - 0x100);
     } else {
-        return func_800635E0(selector);
+        return Item_GetName(selector);
     }
 }
 
@@ -166,9 +166,9 @@ void func_88B04724(void) {
     _bzero(D_88B05F80, 2674);
 
     // D_88B05F80[0] counts the leading used 20-byte entries at D_88B05F82.
-    handle = func_8006218C(28, 0, 0, 0);
+    handle = Deck_Open(28, 0, 0, 0);
     Deck_ReadEntries(D_88B05F82, 50, handle);
-    func_8006229C(handle);
+    Deck_CloseAndInvalidate(handle);
     cursor = D_88B05F82;
     index = 0; // FAKE: clearing index before the count reorders the stores; diff score 60 without it.
     D_88B05F80[0] = 0;
@@ -180,9 +180,9 @@ void func_88B04724(void) {
     }
 
     // D_88B05F80[0x3EA] counts the leading used 16-byte entries at D_88B0636C.
-    handle = func_8006218C(29, 0, 0, 0);
+    handle = Deck_Open(29, 0, 0, 0);
     Deck_ReadEntries(D_88B0636C, 100, handle);
-    func_8006229C(handle);
+    Deck_CloseAndInvalidate(handle);
     // FAKE: one source line for both statements keeps retail's schedule; diff score 60 on two lines.
     D_88B05F80[0x3EA] = 0; cursor = D_88B0636C;
     for (index = 0; index < 100; index++, cursor += 16) {
@@ -204,14 +204,14 @@ void func_88B04724(void) {
 }
 
 
-extern s32 func_8005F9A4(s32, u16);
+extern s32 GbSave_TestEventFlag(s32, u16);
 s32 func_88B048C4(void)
 {
   s32 result;
   u16 *ptr;
   s32 i;
   result = 0;
- do { ptr = &D_88B05D1C; i = 0; do { if (func_8005F9A4(D_88006868, *ptr) != 0) { func_88B043EC(i); result = (result + 1) & 0xFF; } i += 1; ptr += 1; } while (i != 0x24); return result; } while (0);
+ do { ptr = &D_88B05D1C; i = 0; do { if (GbSave_TestEventFlag(D_88006868, *ptr) != 0) { func_88B043EC(i); result = (result + 1) & 0xFF; } i += 1; ptr += 1; } while (i != 0x24); return result; } while (0);
 }
 
 
@@ -420,9 +420,9 @@ void func_88B04FB0(u16 arg0) {
         D_88B05F80[0x3EA]++;
     }
     func_88B04F70((s8 *)entry, arg0);
-    handle = func_8006218C(0x1D, 0, 0, 1);
+    handle = Deck_Open(0x1D, 0, 0, 1);
     Deck_WriteEntries(D_88B0636C, D_88B05F80[0x3EA], handle);
-    func_8006229C(handle);
+    Deck_CloseAndInvalidate(handle);
 }
 
 // Old-style definition: func_88B052B0 passes its u16 argument through without converting
@@ -482,9 +482,9 @@ void func_88B052B0(u16 arg0) {
         *(u16 *)(ptr + 2) = 0;
     }
     func_88B05250((s8 *)ptr, arg0);
-    handle = func_8006218C(0x1C, 0, 0, 1);
+    handle = Deck_Open(0x1C, 0, 0, 1);
     Deck_WriteEntries(D_88B05F82, D_88B05F80[0], handle);
-    func_8006229C(handle);
+    Deck_CloseAndInvalidate(handle);
 }
 
 void func_88B05494(u16 arg0) {
@@ -512,9 +512,9 @@ void func_88B05494(u16 arg0) {
 extern u32 D_88B05F64;
 extern u16 D_88B05F6C;
 extern u16 D_88B05F6E;
-extern void func_80052ECC(s32 arg0);
-extern void func_80054E48(s32 arg0);
-extern s32 func_8005B120(s32 arg0);
+extern void Save_CommitBankRecords(s32 arg0);
+extern void Save_FlushBank(s32 arg0);
+extern s32 GbSave_CommitAll(s32 arg0);
 extern void GbSave_RequirePakPresent(s32 arg0);
 
 // Hands out Mystery Gift reward Pokemon and saves them to the deck lists.
@@ -522,9 +522,9 @@ extern void GbSave_RequirePakPresent(s32 arg0);
 // D_88B0636C, then sound command 3 is sent. Otherwise, when arg3 != 0, func_81C00740
 // writes the receive and select reward ids to D_88B05F6C/D_88B05F6E
 // (@{src/fragments/mystery_gift_support/fragment88_code.c}), func_88B04420 resolves both through the
-// id-to-pointer lookups (func_800635E0 / func_8004C874), func_88B05494 records the
+// id-to-pointer lookups (Item_GetName / Text_GetString), func_88B05494 records the
 // select id, and func_88B052B0 merges arg0 into the 20-byte entry list at D_88B05F82;
-// arg1 appends arg0 to D_88B0636C before that. A nonzero func_8005B120 result is the
+// arg1 appends arg0 to D_88B0636C before that. A nonzero GbSave_CommitAll result is the
 // return value and is recorded in D_88B05F68; arg3 == 0 calls GbSave_RequirePakPresent
 // first.
 
@@ -534,8 +534,8 @@ s32 func_88B0552C(u16 arg0, s32 arg1, s32 arg2, s32 arg3) {
 
     if (arg2 != 0) {
         func_88B04FB0(arg0);
-        func_80052ECC(3);
-        func_80054E48(3);
+        Save_CommitBankRecords(3);
+        Save_FlushBank(3);
     } else {
         if (arg3 != 0) {
             D_88B069F4 = 0;
@@ -547,10 +547,10 @@ s32 func_88B0552C(u16 arg0, s32 arg1, s32 arg2, s32 arg3) {
             func_88B04420(D_88B05F6C);
             func_88B04420(D_88B05F6E);
             func_88B05494(D_88B05F6E);
-            func_80052ECC(3);
-            func_80054E48(3);
+            Save_CommitBankRecords(3);
+            Save_FlushBank(3);
         }
-        result = func_8005B120((s8)*(u8 *)&D_88006868);
+        result = GbSave_CommitAll((s8)*(u8 *)&D_88006868);
         if (arg3 == 0) {
             GbSave_RequirePakPresent((s8)*(u8 *)&D_88006868);
         }

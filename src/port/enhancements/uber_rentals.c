@@ -6,12 +6,13 @@
 #include "moves.h"
 #include "../../game/src/71E10.h"
 
+#include "cheats.h"
 #include "enhancements/rental_table.h"
 #include "enhancements/uber_rentals.h"
 
 #define SPECIES_DRAGONITE 149
 
-// The battle family is the high byte of the mode (func_8006A600): 0 and 1 are the Stadium cups, 2 is Free Battle, 3 the
+// The battle family is the high byte of the mode (BattleSetup_GetRulesForRoom): 0 and 1 are the Stadium cups, 2 is Free Battle, 3 the
 // Gym Leader Castle and 6 vs Rival. The spec does not name the others.
 static s32 HasUberRentals(u16 mode) {
     s32 family = mode >> 8;
@@ -54,6 +55,11 @@ uint8_t* Port_UberRentals_Table(uint8_t* table, struct BattleRules* rules, uint1
 
     if (table == NULL || !Port_Enh_UberRentalsEnabled() || !HasUberRentals(mode)) {
         return table;
+    }
+    // The "Any Pokémon in the party" cheat: the five are in the list whatever the rules (the team entry screen still
+    // checks them for a player without the cheat).
+    if (Port_CheatPlayers(PORT_CHEAT_ANY_PARTY) != 0) {
+        rules = NULL;
     }
     // Level, happiness, Stat Exp. and DVs are rental Dragonite's (rental Tyranitar has the same). The Little Cup's
     // table has neither, and its rules none of the five.

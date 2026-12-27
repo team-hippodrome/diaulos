@@ -41,8 +41,8 @@ typedef struct F842029A8Record {
     u8 roster_count;
     u8 count;
     u8 unk09[0x43];
-    u8 mons[6][0x58];
-    u8 unk25C[0x284];
+    u8 mons[6][US_JP(0x58, 0x54)];
+    u8 unk25C[US_JP(0x284, 0x26C)];
 } F842029A8Record;
 
 typedef struct F80BattleParameters {
@@ -63,12 +63,12 @@ typedef struct Fragment80CandidateList {
 
 typedef char Fragment80CandidateListSizeCheck[sizeof(Fragment80CandidateList)==132 ? 1 : PORT_N64_LAYOUT_CHECK];
 
-typedef struct Fragment80MatchupRecord { u32 words[22]; } Fragment80MatchupRecord;
+typedef struct Fragment80MatchupRecord { u32 words[US_JP(22, 21)]; } Fragment80MatchupRecord;
 
 typedef struct Fragment80MatchupTeam {
     u8 unk00[0x18];
     Fragment80MatchupRecord members[6];
-    u8 unk228[0x2B8];
+    u8 unk228[US_JP(0x2B8, 0x2A0)];
 } Fragment80MatchupTeam;
 
 typedef char Fragment80MatchupTeamSize[sizeof(Fragment80MatchupTeam)==0x4E0 ? 1 : PORT_N64_LAYOUT_CHECK];
@@ -78,13 +78,13 @@ typedef char F80SelectionRecordSizes[(sizeof(F84202744Entry)==12 && sizeof(F8420
 typedef struct Fragment80BattleRecord {
     u8 species, item, moves[4], unk_06[22], unk_1C, level;
     u16 unk_1E;
-    u32 unk_20[14];
+    u32 unk_20[US_JP(14, 13)];
 } Fragment80BattleRecord;
 
 typedef struct Fragment80BattleTeam {
     u8 unk_00[7], roster_count, unk_08[16];
     Fragment80BattleRecord members[6];
-    u8 unk_228[696];
+    u8 unk_228[US_JP(696, 672)];
 } Fragment80BattleTeam;
 
 typedef char Fragment80BattleRecordSizes[(sizeof(Fragment80BattleRecord)==88 && sizeof(Fragment80BattleTeam)==1248) ? 1 : PORT_N64_LAYOUT_CHECK];

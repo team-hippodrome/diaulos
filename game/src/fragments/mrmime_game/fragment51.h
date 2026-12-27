@@ -246,10 +246,10 @@ typedef struct Fragment51Host {
     MinigamePlayerGlow glow;              // N64 0x10
     MinigameInstructions instructions;    // N64 0x44
     Fragment64PanelState panel;           // N64 0x7C
-    void *playerResources[4][2];          // N64 0xE0: func_8004DFEC(pool, 218 / 129, tint) per player
+    void *playerResources[4][2];          // N64 0xE0: ModelLibrary_BuildFirstTintedModel(pool, 218 / 129, tint) per player
     void *models100[5];                   // N64 0x100: archive 154 model 0, archive 120 models 3..6
     void *models114[3];                   // N64 0x114: archive 120 models 0..2
-    void *model120;                       // N64 0x120: message panel (func_8004DF38(pool, 141, 0))
+    void *model120;                       // N64 0x120: message panel (ModelLibrary_BuildModel(pool, 141, 0))
     void *graph124;                       // N64 0x124: process_geo_layout(D_86306F50)
     void *graph128;                       // N64 0x128: process_geo_layout(D_86306F84)
     F2684State players;                   // N64 0x12C: the four players' models (user_data = D_863072F8[i])
@@ -268,7 +268,7 @@ typedef struct Fragment51Host {
     MinigameModelSlot pool8298Slots[4];   // N64 0x82AC
     F2684State pool88DC;                  // N64 0x88DC
     MinigameModelSlot pool88DCSlots[4];   // N64 0x88F0
-    Gfx *auxDL;                           // N64 0x8F20: func_87F08E3C(func_8004C990(151, 0), 0x0F000000)
+    Gfx *auxDL;                           // N64 0x8F20: func_87F08E3C(ResourceManager_GetTexture(151, 0), 0x0F000000)
 } Fragment51Host;
 
 #define FRAGMENT51_N64_SIZE 0x8FE4

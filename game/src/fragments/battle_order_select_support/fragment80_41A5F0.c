@@ -3,6 +3,7 @@
 #include "638E0.h"
 #include "63CF0.h"
 #include "641E0.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
 
 
 /* Original debug text preceding this translation unit's jump table. */
@@ -28,7 +29,7 @@ typedef char Fragment80DamageContextSizeCheck[sizeof(Fragment80DamageContextFlat
 void MoveDamage_LoadStats_fragment80(void *arg0) {
     Fragment80DamageContextFlat *ctx = arg0;
     if (ctx->power != 0) {
-        if (ctx->type < 20) {
+        if (PortRule_MoveIsPhysical(ctx->type < 20, ctx->move)) { // PORT: rule: physical or special
             ctx->attack = *(u16 *)(ctx->attacker + 0x2A);
             ctx->defense = *(u16 *)(ctx->defender + 0x2C);
             if (ctx->attacker[1] == 118 && (ctx->attacker[0] == 104 || ctx->attacker[0] == 105)) {
@@ -48,15 +49,15 @@ void MoveDamage_LoadStats_fragment80(void *arg0) {
 void MoveDamage_ComputeBase_fragment80(void *arg0) {
     Fragment80DamageContextFlat *ctx = arg0;
     if (ctx->power != 0) {
-        if (ctx->effect == 7) {
+        if (ctx->effect == 7 && PortRule_ExplosionHalvesDefense()) { // PORT: rule: Explosion and Defense
             ctx->defense >>= 1;
         }
         if (ctx->defense == 0) {
             ctx->defense++;
         }
         ctx->damage = (((ctx->level * 2 / 5 + 2) * ctx->power * ctx->attack) / ctx->defense) / 50;
-        if (func_800636C0(ctx->attacker[1], ctx->type)) {
-            ctx->damage *= func_80063690(ctx->attacker[1]) + 100;
+        if (Item_BoostsType(ctx->attacker[1], ctx->type)) {
+            ctx->damage *= PortRule_ItemBoost(Item_GetEffectParam(ctx->attacker[1])) + 100; // PORT: rule: items that boost a type
             ctx->damage /= 100;
         }
         if (ctx->damage >= 999) {
@@ -72,9 +73,9 @@ void MoveDamage_ApplyTypeFactors_fragment80(void *arg0) {
     if (Species_HasType_fragment80(((Fragment80DamageContextFlat *)arg0)->attacker, ((Fragment80DamageContextFlat *)arg0)->type)) {
         ((Fragment80DamageContextFlat *)arg0)->damage += ((Fragment80DamageContextFlat *)arg0)->damage >> 1;
     }
-    first = func_8006397C(((Fragment80DamageContextFlat *)arg0)->defender[0]);
-    second = func_800639C0(((Fragment80DamageContextFlat *)arg0)->defender[0]);
-    func_800632CC(&((Fragment80DamageContextFlat *)arg0)->damage, ((Fragment80DamageContextFlat *)arg0)->type, first, second, 0);
+    first = Pokemon_GetType1(((Fragment80DamageContextFlat *)arg0)->defender[0]);
+    second = Pokemon_GetType2(((Fragment80DamageContextFlat *)arg0)->defender[0]);
+    Type_ApplyEffectiveness(&((Fragment80DamageContextFlat *)arg0)->damage, ((Fragment80DamageContextFlat *)arg0)->type, first, second, 0);
 }
 
 void MoveDamage_ApplyPowerEffect_fragment80(void *arg0) {
@@ -148,17 +149,17 @@ void func_84201620(unk_func_84201620* arg0) {
     }
 }
 
-void func_8420168C(void *arg0) { MoveDamage_ApplyPowerEffect_fragment80(arg0); MoveDamage_ApplyEffect_fragment80(arg0); func_84201620(arg0); }
+void func_8420168C(void *arg0) { Fragment80DamageContext *context = arg0; context->move.power = PortRule_PowerAgainst(context->move.power, context->move.move_id, context->defender[0]); /* PORT: rule: Low Kick goes by weight */ MoveDamage_ApplyPowerEffect_fragment80(arg0); MoveDamage_ApplyEffect_fragment80(arg0); func_84201620(arg0); }
 
 // unk_func_842016BC (the move record) is in fragment80.h.
 
 
 void func_842016BC(u8 arg0, unk_func_842016BC* arg1) {
     arg1->move_id = arg0;
-    arg1->effect = func_80062D20(arg0);
-    arg1->power = func_80062D5C(arg0);
-    arg1->type = func_80062D98(arg0);
-    arg1->accuracy = func_80062DD4(arg0);
+    arg1->effect = Move_GetEffect(arg0);
+    arg1->power = Move_GetPower(arg0);
+    arg1->type = Move_GetType(arg0);
+    arg1->accuracy = Move_GetAccuracy(arg0);
     arg1->score = 0;
     arg1->damage = 0;
 }
