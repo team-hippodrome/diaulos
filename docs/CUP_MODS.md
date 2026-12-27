@@ -14,7 +14,7 @@ Put the cup's folder, and those of the mods it needs, in `mods` inside Diaulos's
 (separated by `;`). On the main menu, C-Left opens Custom Cups. (The switch between Stadium rounds is above the Slowking doll.)
 
 The battles are [decided by Showdown](SHOWDOWN_BATTLES.md), so Node, the built simulator and the rules files
-(`tools/showdown_rules`, or a `showdown_rules` folder in the data folder) have to be there. On Android
+(`tools/showdown_rules`, or a `showdown_rules` folder in the data folder) have to be there. The game offers to download the first two. On Android
 they cannot be played yet. A cup that cannot be played is gray in the list, with the reason below it.
 
 You pick six of the cup's rentals and meet its trainers one after another. Continues work as in the Stadium. Which cups you

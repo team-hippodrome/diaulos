@@ -43,6 +43,7 @@
 #include "mod_rentals.h"
 #include "enhancements/easy_rentals.h"
 #include "rules/rules.h"
+#include "simulator_setup.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
 #include "save_editor/save_editor_ui.h"
@@ -2945,6 +2946,7 @@ class LauncherWindow : public Ship::GuiWindow {
                      "rental screen. Battles with them follow their cup's rules and need what custom cups need. Off by default."));
                 if (c >= 0) Port_Enh_SetModRentalsMode(c);
                 ry += std::max(step, hintH + 14);
+                if (Port_Enh_ModRentalsMode() != 0 && SimulatorRow(lx, ry, cx, right)) ry += step;
             }
             c = row(Tr("Harder vs Rival"), "rival",
                     Tr("The Rival brings six Pokémon instead of three: Gengar, Celebi and Magneton join him in round 1, "
@@ -3773,6 +3775,27 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 
     // Making the lines before the game starts: the game's, and those of mods
+    // The download of Showdown's simulator, as long as it is missing (simulator_setup.h). Whether there was a row to draw
+    bool SimulatorRow(float x, float y, float cx, float right) {
+        SimulatorSetupStatus status;
+        Port_SimulatorSetup_Status(&status);
+        if (status.state != SIMULATOR_SETUP_RUNNING && !Port_SimulatorSetup_Needed()) return false;
+        Fit(x, y + 5, cx - x - 8, Tr("Showdown's simulator"), gFonts.body);
+        std::string text;
+        if (status.state == SIMULATOR_SETUP_RUNNING) {
+            if (Button((std::string(Tr("Cancel")) + "##simulator").c_str(), cx, y, 120, 26)) Port_SimulatorSetup_Cancel();
+            text = TrF("Setting it up: step {0} of {1}...", status.step + 1, (int)SIMULATOR_STEPS) + " " + Tr("You can start playing meanwhile.");
+        } else {
+            if (Button((std::string(Tr("Download")) + "##simulator").c_str(), cx, y, 120, 26)) Port_SimulatorSetup_Begin();
+            text = status.state == SIMULATOR_SETUP_FAILED
+                       ? TrF("It could not be set up: {0}", status.error)
+                       : TrF("Decides these battles and is not here yet. About {0} MB, from github.com/bike-noonwood and nodejs.org.",
+                             Port_SimulatorSetup_DownloadMegabytes());
+        }
+        Hint(cx + 134, y + 1, right - cx - 134, 34, text, status.state == SIMULATOR_SETUP_FAILED ? Theme::red : Theme::dim);
+        return true;
+    }
+
     void AnnouncerGenerate(float x, float y, float cx, float right, int engine, bool ready, Port::AnnouncerRecordingsState recordings,
                            const std::string& warning) {
         const Port::AnnouncerProgress progress = Port::AnnouncerLinesProgress();

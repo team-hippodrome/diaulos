@@ -6,6 +6,18 @@ menu's Battle Debug screen.
 
 ## Setting it up
 
+When the simulator or Node is missing, the game offers to download both: in Custom Cups, in Battle Debug when Showdown decides,
+and on the launcher's Gameplay page while "Custom cup Pokémon as rentals" is on. It asks first. No git, Node or npm is needed,
+only `curl` and `tar`, which Windows 10 and later, macOS and most Linux systems have. `diaulos --setup-simulator` does the same
+without the game.
+
+The download (about 50 to 70 MB) is a fixed version of Node.js from nodejs.org, the simulator's source from GitHub at the submodule's
+commit, and the packages in its `package-lock.json` from npm. It is built in `showdown-simulator` in the data folder, about 300 MB,
+which can be deleted at any time. After an update of Diaulos that needs a newer simulator, the game offers it again. What went
+wrong is in `showdown-setup.log`. A simulator of your own, set up as below, comes first and is never changed.
+
+To set it up yourself:
+
 1. Install Node 22 or newer.
 2. Build the simulator, the submodule
    [pokemon-showdown-stateful](https://github.com/bike-noonwood/pokemon-showdown-stateful). In the diaulos checkout:
@@ -20,8 +32,9 @@ menu's Battle Debug screen.
    Run `npm ci` and `node build` again whenever the submodule moves to a newer commit. A game built in the checkout
    (`build/`, `build-win-llvm/`) finds it there. A game elsewhere looks for a `pokemon-showdown-stateful` folder beside
    it or in its data folder. `PORT_SHOWDOWN_DIR` names another folder, `PORT_SHOWDOWN_NODE` another Node.
-3. In Battle Debug, press Z until the bottom line says "Showdown decides", then start a battle. `PORT_SHOWDOWN_BATTLES=1`
-   starts with it on.
+
+In Battle Debug, press Z until the bottom line says "Showdown decides", then start a battle. `PORT_SHOWDOWN_BATTLES=1`
+starts with it on.
 
 ## How it works
 

@@ -15,6 +15,7 @@ on:
       - tools/check_build_paths.py
       - tools/check_macho_aliases.py
       - src/port/diaulos.rc.in
+      - src/port/simulator_setup.cpp
   workflow_dispatch:
     inputs:
       version:
@@ -116,6 +117,10 @@ jobs:
         run: |
           python3 -I tools/check_macho_aliases.py src/port/generated/lift_aliases.ld build/diaulos
           build/diaulos --help
+      - name: Simulator download
+        # the download the game offers for custom cups (src/port/simulator_setup.cpp), with this system's curl and tar
+        if: github.event_name == 'pull_request' # (a release does not wait for other people's servers)
+        run: SHIP_HOME="$RUNNER_TEMP/simulator download" build/diaulos --setup-simulator
       - name: App bundle
         # "Diaulos.app" with the Homebrew libraries inside (tools/make_macos_bundle.py); ditto keeps the bundle's
         # permissions and signature in the zip
@@ -181,3 +186,20 @@ jobs:
           path: |
             build/diaulos.exe
             build/mods/diaulos-tech-demo.exe
+
+  windows-simulator-download:
+    # The download the game offers for custom cups (src/port/simulator_setup.cpp) on a real Windows, with its own curl and tar
+    if: github.event_name == 'pull_request'
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: diaulos-windows-x64
+      - shell: pwsh
+        run: |
+          $env:SHIP_HOME = "$env:RUNNER_TEMP\simulator download é"
+          New-Item -ItemType Directory $env:SHIP_HOME | Out-Null
+          $run = Start-Process .\diaulos.exe -ArgumentList --setup-simulator -Wait -PassThru -RedirectStandardOutput out.txt -RedirectStandardError err.txt
+          Get-Content out.txt, err.txt, "$env:SHIP_HOME\showdown-setup.log"
+          exit $run.ExitCode

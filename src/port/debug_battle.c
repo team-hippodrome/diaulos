@@ -41,6 +41,7 @@
 #include "DiaulosPort.h"
 #include "mod_cups.h"
 #include "showdown_battle.h"
+#include "simulator_setup.h"
 
 #define ROW_SIZE 0x98
 #define TEXT_CLASSES 0x29      // trainer classes (row byte 0 - 1)
@@ -426,6 +427,11 @@ static s32 Update(s32 state, s32* picked) {
         if (((pad->buttonsPressed & A_BUTTON) && sEntryCount > 0) ||
             ((pad->buttonsPressed & START_BUTTON) && sHasSuspended)) {
             *picked = pad->buttonsPressed & A_BUTTON ? 1 : 2;
+            if ((*picked == 2 || Port_ShowdownBattle_Enabled()) && Port_SimulatorSetup_Needed()) {
+                Audio_PlayCue(2);
+                Port_SimulatorSetup_Ask(); // the battle takes another press
+                break;
+            }
             leaving = 1;
             Audio_PlayCue(2);
             Audio_FadeOutAllForStage(15); // the music fades out with the screen, as the main menu's does (fragment17): the
