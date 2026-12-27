@@ -21,6 +21,8 @@ void Port_ModCups_Run(void); // the menu, and the cups played from it
 void Port_ModCups_Request(void);
 int Port_ModCups_Take(void);
 
+const char* Port_GameTextWrapped(const char* utf8, int width); // as game text, in lines; until the next call
+
 int Port_ModCup_Begin(int cup); // 0: it cannot be played
 void Port_ModCup_End(void);
 int Port_ModCup_Active(void);

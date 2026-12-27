@@ -71,6 +71,7 @@ struct Cup {
 
 std::vector<Cup> gCups;
 bool gLoaded = false;
+std::string gMissing; // why no cup could be played when they were read
 Cup* gPlaying = nullptr;
 int gBattle = 0;
 std::set<std::string> gCleared;
@@ -326,13 +327,14 @@ fs::path ClearedFile() {
 }
 
 void LoadAll() {
-    if (gLoaded) return;
+    if (gLoaded && (gMissing.empty() || !ShowdownCup::Missing().empty())) return; // (once more when the simulator has come)
     gLoaded = true;
+    gCups.clear();
     std::ifstream in(ClearedFile(), std::ios::binary);
     if (const json cleared = json::parse(in, nullptr, false); cleared.is_array())
         for (const json& id : cleared)
             if (id.is_string()) gCleared.insert(id.get<std::string>());
-    const std::string missing = ShowdownCup::Missing();
+    gMissing = ShowdownCup::Missing();
     for (const std::string& name : Mods::Folders()) {
         std::error_code error;
         const fs::path folder = fs::u8path(name);
@@ -343,7 +345,7 @@ void LoadAll() {
         cup.name = std::string(file.begin(), file.end());
         try {
             ReadCup(cup);
-            if (!missing.empty()) Fail(missing);
+            if (!gMissing.empty()) Fail(gMissing);
             Hold(cup);
             fprintf(stderr, "[cups] %s: %zu rentals, %zu trainers\n", cup.id.c_str(), cup.rentals.size(), cup.trainers.size());
         } catch (const std::exception& e) {
@@ -442,6 +444,12 @@ const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
 }
 
 extern "C" {
+
+const char* Port_GameTextWrapped(const char* utf8, int width) {
+    static std::string text;
+    text = Port::GameText(Wrap(utf8, (size_t)width));
+    return text.c_str();
+}
 
 int Port_ModCups_Count(void) {
     LoadAll();

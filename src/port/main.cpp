@@ -8,6 +8,7 @@
 #include "launcher.h"
 #include "launcher_reliability.h"
 #include "launcher_files.h"
+#include "simulator_setup.h"
 #ifdef ENABLE_VULKAN
 #include <fast/backends/gfx_vulkan.h>
 #endif
@@ -223,8 +224,12 @@ static int RunGame(int argc, char** argv) {
         printf("diaulos [path to Pokemon Stadium 2 (USA or Europe) .z64]\n"
                "Without a ROM the launcher shows (ROM, save, Transfer Pak cartridges, graphics, sound, controls).\n"
                "--launcher: show the launcher even when Auto-play is on\n"
-               "--safe-mode: the launcher, with the safest renderer selected\n");
+               "--safe-mode: the launcher, with the safest renderer selected\n"
+               "--setup-simulator: download Pokemon Showdown's simulator for custom cups (docs/SHOWDOWN_BATTLES.md) and end\n");
         return 0;
+    }
+    if (argc > 1 && strcmp(argv[1], "--setup-simulator") == 0) {
+        return SimulatorSetup::RunInConsole();
     }
     // --launcher: the launcher even with Auto-play on (as holding Shift); --safe-mode: that, and the safest renderer
     // (OpenGL, Metal on macOS; Engine.cpp PORT_SAFE_MODE) for a game window that stays black or crashes
