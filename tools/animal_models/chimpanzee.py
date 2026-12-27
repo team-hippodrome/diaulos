@@ -32,7 +32,7 @@ SKIN, FACE, HAND = 1, 2, 3
 
 
 def coat(c):
-    """Black hair with a brown shine and a greyer back; bare skin on the face, ears, hands and feet."""
+    """Black hair with a brown shine and a grayer back; bare skin on the face, ears, hands and feet."""
     down = unit(c.flow * 0.8 + v3(0, -0.7, -0.15))
     side = unit(np.cross(down, c.n) + 1e-6)
     lane = (c.p * side).sum(1)
@@ -44,8 +44,8 @@ def coat(c):
     clump = fbm(np.stack([lane * 34, along * 9, c.n[:, 0] * 2], 1), 1.0, 3, 9)
     hair = mix(v3(0.050, 0.043, 0.041), v3(0.360, 0.300, 0.255), np.clip((strand - 0.33) * 1.9, 0, 1) ** 1.5)
     hair = hair * (0.6 + 0.8 * clump)[:, None]
-    grey = smooth(-0.02, -0.10, c.p[:, 2]) * smooth(0.78, 0.55, c.p[:, 1]) * smooth(0.40, 0.50, c.p[:, 1])
-    hair = mix(hair, hair * 1.5 + v3(0.05, 0.045, 0.04), grey * 0.7)
+    gray = smooth(-0.02, -0.10, c.p[:, 2]) * smooth(0.78, 0.55, c.p[:, 1]) * smooth(0.40, 0.50, c.p[:, 1])
+    hair = mix(hair, hair * 1.5 + v3(0.05, 0.045, 0.04), gray * 0.7)
     # bare skin
     pores, crease = cells(c.p, 210, 3)[1], fbm(c.p, 38, 4, 5)
     skin = mix(v3(0.300, 0.205, 0.160), v3(0.490, 0.355, 0.280), crease)
@@ -71,10 +71,10 @@ def coat(c):
     bare = smooth(1.10, 0.92, d) * smooth(0.055, 0.075, z + ragged) * (y > 0.80)
     bare = np.maximum(bare, smooth(0.45, 0.75, hands + ragged * 14) * (c.tag == HAND))
     beard = smooth(0.853, 0.840, y) * smooth(0.10, 0.13, z) * smooth(0.45, 0.62, strand)
-    colour = mix(hair, skin, bare)
-    colour = mix(colour, v3(0.62, 0.58, 0.54), beard * 0.55 * c.near(FACE, 0.02))
+    color = mix(hair, skin, bare)
+    color = mix(color, v3(0.62, 0.58, 0.54), beard * 0.55 * c.near(FACE, 0.02))
     height = (1 - bare) * (0.0065 * strand + 0.005 * clump) + bare * (0.0006 * smooth(0, 0.2, pores) - 0.0012 * joint - 0.0025 * mouth)
-    return colour, height
+    return color, height
 
 
 def fluff(p): # uneven outline where the hair is long

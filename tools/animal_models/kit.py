@@ -125,7 +125,7 @@ def fbm(p, scale=1.0, octaves=4, seed=0):
 
 
 def cells(p, scale=1.0, seed=0):
-    """Cell pattern: (distance to the nearest centre, distance to the cell's edge, a random number for the cell)."""
+    """Cell pattern: (distance to the nearest center, distance to the cell's edge, a random number for the cell)."""
     q = np.asarray(p, float) * scale
     i = np.floor(q).astype(np.int64)
     best = np.full((len(q), 2), 9.0)
@@ -301,7 +301,7 @@ def turned(rig, pose, bone, q):
 # ---- parts ----
 
 class Part:
-    """verts, faces (triangles), normals, weights (n x bones), paint(ctx) -> colour and height"""
+    """verts, faces (triangles), normals, weights (n x bones), paint(ctx) -> color and height"""
 
     def __init__(self, name, verts, faces, weights, paint, normals=None, uv=None, mesh="Body", density=1.0):
         self.name, self.verts, self.faces, self.weights = name, np.asarray(verts, float), np.asarray(faces, int), weights
@@ -606,7 +606,7 @@ def unwrap(parts, margin=0.004):
 
 
 def bake(parts, corner, size, occluders, light=(0.3, 0.8, 0.5), ao=0.5, ao_reach=0.12):
-    """Paints the texture: each part's colours, its height as shading, and the darkness of folds and corners."""
+    """Paints the texture: each part's colors, its height as shading, and the darkness of folds and corners."""
     tri_v, tri_n, tri_uv, tri_part = [], [], [], []
     for i, p in enumerate(parts):
         tri_v.append(p.verts[p.faces])
@@ -651,8 +651,8 @@ def bake(parts, corner, size, occluders, light=(0.3, 0.8, 0.5), ao=0.5, ao_reach
         ctx = Ctx()
         ctx.p, ctx.n, ctx.u, ctx.v, ctx.inside = pos[m], nrm[m], sur[m][:, 0], sur[m][:, 1], sur[m][:, 2]
         out = p.paint(ctx)
-        colour, h = out if isinstance(out, tuple) else (out, None)
-        rgb[m] = colour
+        color, h = out if isinstance(out, tuple) else (out, None)
+        rgb[m] = color
         if h is not None:
             height[m] = h
     # the height's slope on the surface turns the normal, and that changes how much light arrives
@@ -740,7 +740,7 @@ def write_glb(path, rig, parts, corner, image, clips, extras=None, quality=92):
         top[tw == 0] = 0
         whole = np.concatenate([v, n, t, tw, top], 1).round(5)
         _, first, index = np.unique(whole, axis=0, return_index=True, return_inverse=True)
-        order = np.argsort(first) # in drawing order, which keeps neighbours together
+        order = np.argsort(first) # in drawing order, which keeps neighbors together
         rank = np.empty_like(order)
         rank[order] = np.arange(len(order))
         first, index = first[order], rank[index.ravel()]

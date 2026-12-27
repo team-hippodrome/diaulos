@@ -26,7 +26,7 @@ int32_t func_8004C594(int32_t slot, int32_t number);
 void* Species_GetName(int32_t species); // its name
 int32_t* Move_GetName(uint8_t move);
 int32_t func_800630C0(uint8_t move); // whether it is physical
-void BattleMoveState_CopyPartyStatToRecord(uint8_t side, uint8_t row, uint8_t stat); // attack defence speed special x2
+void BattleMoveState_CopyPartyStatToRecord(uint8_t side, uint8_t row, uint8_t stat); // attack defense speed special x2
 int32_t* Item_GetName(uint8_t item);
 void Battle_LoadMoveCommandStream(uint8_t move);
 void BattleMove_AnnounceUse(void); // "X used Y!"

@@ -147,12 +147,12 @@ std::string Sha256File(const fs::path& path) {
 
 std::atomic<int> gState = SIMULATOR_SETUP_IDLE, gStep = 0;
 std::atomic<bool> gCancel = false;
-bool gAgain = false;    // the player said yes again while the cancelled one was still ending (gMutex)
+bool gAgain = false;    // the player said yes again while the canceled one was still ending (gMutex)
 std::mutex gMutex;
 std::string gError;     // (gMutex)
 fs::path gDownload;     // the file being downloaded (gMutex)
 
-struct Cancelled {};
+struct Canceled {};
 
 class Setup {
   public:
@@ -194,7 +194,7 @@ class Setup {
         for (const char* name : { "npm-cache", "node/include", "node/share", "node/lib", "node/node_modules" }) Remove(mPart / name);
         for (const std::string& name : { archive, std::string("simulator.tar.gz") }) Remove(mPart / name);
         std::ofstream(mPart / "commit.txt", std::ios::binary) << PORT_SIMULATOR_COMMIT;
-        if (gCancel) throw Cancelled();
+        if (gCancel) throw Canceled();
         Remove(mData / "showdown-simulator");
         for (int attempt = 0;; attempt++) { // (on Windows a virus scanner can still be reading the new files)
             fs::rename(mPart, mData / "showdown-simulator", error);
@@ -281,7 +281,7 @@ class Setup {
                 SDL_KillProcess(process, true);
                 SDL_WaitProcess(process, true, nullptr);
                 SDL_DestroyProcess(process);
-                throw Cancelled();
+                throw Canceled();
             }
             if (n > 0) continue;
             if (SDL_GetIOStatus(out) != SDL_IO_STATUS_NOT_READY) break;
@@ -303,8 +303,8 @@ int WorkOnce(const fs::path& data) {
         setup.Run();
         setup.Note("done");
         return SIMULATOR_SETUP_DONE;
-    } catch (const Cancelled&) {
-        setup.Note("cancelled");
+    } catch (const Canceled&) {
+        setup.Note("canceled");
         setup.CleanUp();
         return SIMULATOR_SETUP_IDLE;
     } catch (const std::exception& e) {

@@ -26,8 +26,8 @@ Only `format`, `id` and `model` are required.
 | `model.file`, `model.scale` | the `.glb`, inside the mod's folder, and the game's units per unit of the model |
 | `sky.node` | the model's node that holds the sky (below) |
 | `water` | a water surface without an end (below) |
-| `lights.key`, `.fill`, `.ambient` | the colours that light the Pokémon, each `[red, green, blue]` from 0 to 255. The light's direction follows the camera, as in the game's own stages |
-| `backdrop` | the colour behind everything; black if left out |
+| `lights.key`, `.fill`, `.ambient` | the colors that light the Pokémon, each `[red, green, blue]` from 0 to 255. The light's direction follows the camera, as in the game's own stages |
+| `backdrop` | the color behind everything; black if left out |
 | `positions.singles.near`, `.far` | where 1P's Pokémon and its opponent stand, `[[x, y, z]]`. The game's own places are -150 and 150 on x. The largest Pokémon stand farther apart, by as much as in the game |
 | `cameras.fixed` | the arena's fixed camera: `eye`, `at` and `fov` (degrees). The other cameras are shared by all arenas |
 | `cameras.skipIntros` | which of the six camera flights (0 to 5) at the start of a battle do not suit the arena |
@@ -39,7 +39,7 @@ units tall, and nothing farther than 6400 units from the camera is drawn.
 
 ### The model
 
-The arena's meshes are drawn in their own colours, texture times vertex colour, without the battle's lights: bake light and
+The arena's meshes are drawn in their own colors, texture times vertex color, without the battle's lights: bake light and
 shadow into them. Textures are up to 1024 x 1024, with sides that are powers of two. Animation is not played.
 
 ### The sky
@@ -53,7 +53,7 @@ and textures of that size are read the fastest.
 | Key | Meaning |
 | --- | --- |
 | `height` | the surface's y. A little above 0, and the Pokémon wade in it |
-| `color` | the water's own colour |
+| `color` | the water's own color |
 | `reflection` | 0 to 1: how much of the mirror image shows looking straight down. Toward the horizon it is always all of it |
 | `ripples` | 0 to 1: how strong the ripples are |
 

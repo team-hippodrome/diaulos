@@ -7,7 +7,7 @@
 
 extern unk_D_841833E0 sBattleStageBaseLights[];
 
-// PORT: the stage's row of sBattleStageBaseLights, or an arena mod's colours (src/port/arena.h) where it gives any
+// PORT: the stage's row of sBattleStageBaseLights, or an arena mod's colors (src/port/arena.h) where it gives any
 static unk_D_841833E0 Port_StageLights(void) {
     unk_D_841833E0 row = sBattleStageBaseLights[sBattleStageIndex];
     u8 ambient[3];

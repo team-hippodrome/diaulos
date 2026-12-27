@@ -1,7 +1,7 @@
 # Battles decided by Pokémon Showdown
 
 In this mode Showdown's simulator decides everything in a battle and Stadium 2 only shows it. It is the first step
-towards battles whose rules do not come from the game. For now it is desktop only and covers the battles of the debug
+toward battles whose rules do not come from the game. For now it is desktop only and covers the battles of the debug
 menu's Battle Debug screen.
 
 ## Setting it up
@@ -112,7 +112,7 @@ A battle with a rules file does not run the game's engine and steer it, because 
 when every roll is given to it: of 20 random battles steered that way, all 20 had gaps. Instead
 `src/port/showdown_player.cpp` shows each event of the Log with the game's own animations, texts and HP bars.
 The comparison above still runs after every step. The type chart, the types of moves and Pokémon, the most PP a move can
-have, and the stats that the menus and the COM read all come from the rules. The Fairy label and its colour are the port's
+have, and the stats that the menus and the COM read all come from the rules. The Fairy label and its color are the port's
 (`src/port/fairy_type.c`).
 
 ### Pokémon and moves that Stadium 2 does not have

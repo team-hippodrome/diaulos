@@ -42,7 +42,7 @@ struct Arena {
     struct {
         bool on = false;
         float height = 0, reflection = 0.5f, ripples = 0.2f;
-        std::array<unsigned char, 3> colour = { 20, 70, 95 };
+        std::array<unsigned char, 3> color = { 20, 70, 95 };
     } water;
 };
 std::shared_ptr<const Arena> CurrentArena(); // null: none

@@ -292,7 +292,7 @@ ColorAdjustment Model_ComputeNicknameColorVariant(unk_func_8003F5AC_arg1 *arg1) 
     sp3A = SpeciesTable_GetNicknameHueLimit(arg1->species, 0);
     sp38 = SpeciesTable_GetNicknameHueLimit(arg1->species, 1);
     sp3C.raw = 0;
-    if (Port_ShowdownBattle_NoModel(arg1->species)) return sp3C; // PORT: the Substitute's doll keeps its colour
+    if (Port_ShowdownBattle_NoModel(arg1->species)) return sp3C; // PORT: the Substitute's doll keeps its color
     Text_CopySpeciesName((char *)sp50, arg1->species);
     func_80060F68(sp40, (char *)arg1->unk_34);
     if (arg1->species != 0xEB && HAL_Strcmp((const s8 *)sp40, (const s8 *)sp50) != 0) {

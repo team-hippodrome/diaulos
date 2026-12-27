@@ -16,7 +16,7 @@ const cos = a => Math.cos((a & 0xFFF0) * Math.PI / 32768);
 // ---------------------------------------------------------------- ROM and packed files
 
 // Any byte order of a Nintendo 64 ROM file, returned as .z64 bytes.
-function normaliseRom(buffer) {
+function normalizeRom(buffer) {
   const bytes = new Uint8Array(buffer);
   if (bytes.length < 0x1000) throw new Error('This file is too small to be a Nintendo 64 ROM.');
   const swap = { 0x80: null, 0x37: [1, 0, 3, 2], 0x40: [3, 2, 1, 0] }[bytes[0]];
@@ -82,7 +82,7 @@ class Memory {
 // The ROM's moves, scripts and effect files.
 class Library {
   constructor(buffer) {
-    this.rom = normaliseRom(buffer);
+    this.rom = normalizeRom(buffer);
     this.code = new Memory(this.rom, null, 'code');
     this.files = new Map(); this.emitters = new Map();
     const view = this.code.romView;
@@ -192,7 +192,7 @@ class Library {
     const keys = q => q ? i => m.bytes(q + 4 * i, 4) : null;
     return { table: table(m.u32(p)), prim: keys(m.u32(p + 4)), env: keys(m.u32(p + 8)) };
   }
-  cue(kind, a) { // the colour cues: kinds 2, 4 and 8 one track, 5 a tint, 6 three lights
+  cue(kind, a) { // the color cues: kinds 2, 4 and 8 one track, 5 a tint, 6 three lights
     const m = this.code, key = kind + ':' + a; if (this.emitters.has(key)) return this.emitters.get(key);
     const table = p => p ? { step: m.u8(p), loops: m.u8(p + 1) === 0, cycle: m.u8(p + 2), count: m.u8(p + 3), times: m.u32(p + 4) ? [...Array(m.u8(p + 3))].map((_, i) => m.s16(m.u32(p + 4) + 2 * i)) : [] } : null;
     const one = p => { if (!p) return null; const q = m.u32(p + 4); return { table: table(m.u32(p)), prim: q ? i => m.bytes(q + 4 * i, 4) : null }; };
@@ -290,10 +290,10 @@ class Curve {
 
 const newTile = () => ({ fmt: 0, siz: 0, line: 0, tmem: 0, cms: 0, cmt: 0, masks: 0, maskt: 0, shifts: 0, shiftt: 0, uls: 0, ult: 0, lrs: 0, lrt: 0, pal: 0 });
 
-// Black, the colour, white: how bright and how grey each drawn colour is stays.
+// Black, the color, white: how bright and how gray each drawn color is stays.
 function tinted(r, g, b, t) {
-  const top = Math.max(r, g, b), grey = top > 0 ? Math.min(r, g, b) / top : 0, y = (0.7 * top + 0.3 * (0.299 * r + 0.587 * g + 0.114 * b)) / 255;
-  return t.map(c => (c + (255 - c) * grey) * y);
+  const top = Math.max(r, g, b), gray = top > 0 ? Math.min(r, g, b) / top : 0, y = (0.7 * top + 0.3 * (0.299 * r + 0.587 * g + 0.114 * b)) / 255;
+  return t.map(c => (c + (255 - c) * gray) * y);
 }
 
 class Painter {
@@ -305,9 +305,9 @@ class Painter {
     this.batch = null;
   }
   begin(view) { this.draws = []; this.batch = null; this.view = view; this.lights = { ambient: [90, 90, 90], sun: [235, 235, 235], direction: [0.35, 0.8, 0.5] }; }
-  colour(c) { return this.tint ? [...tinted(c[0], c[1], c[2], this.tint), c[3]] : c; }
-  setPrim(c, lod) { this.prim = this.colour(c); this.lod = lod; this.batch = null; }
-  setEnv(c) { this.env = this.colour(c); this.batch = null; }
+  color(c) { return this.tint ? [...tinted(c[0], c[1], c[2], this.tint), c[3]] : c; }
+  setPrim(c, lod) { this.prim = this.color(c); this.lod = lod; this.batch = null; }
+  setEnv(c) { this.env = this.color(c); this.batch = null; }
   setCombine(c) { this.combine = c.map((v, i) => [15, 15, 31, 7, 7, 7, 7, 7][i & 7] & v); this.batch = null; }
   setRenderMode(m) { this.modeL = this.modeL & 7 | m; this.batch = null; }
   setGeometry(clear, set) { this.geometry = this.geometry & ~clear | set; this.batch = null; }
@@ -395,12 +395,12 @@ class Painter {
     const p = pal && pal.memory.region(pal.address, 512);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const o = 4 * (y * w + x), at = y * stride + (x * bits >> 3); let r = 0, g = 0, b = 0, a = 0;
-      const colour16 = v => { r = five(v >> 11 & 31); g = five(v >> 6 & 31); b = five(v >> 1 & 31); a = v & 1 ? 255 : 0; };
+      const color16 = v => { r = five(v >> 11 & 31); g = five(v >> 6 & 31); b = five(v >> 1 & 31); a = v & 1 ? 255 : 0; };
       if (bits === 32) [r, g, b, a] = [d[at], d[at + 1], d[at + 2], d[at + 3]];
-      else if (bits === 16) { if (tile.fmt === 3) { r = g = b = d[at]; a = d[at + 1]; } else colour16(d[at] << 8 | d[at + 1]); }
+      else if (bits === 16) { if (tile.fmt === 3) { r = g = b = d[at]; a = d[at + 1]; } else color16(d[at] << 8 | d[at + 1]); }
       else {
         const v = bits === 8 ? d[at] : x & 1 ? d[at] & 15 : d[at] >> 4;
-        if (tile.fmt === 2) { if (p) { const k = 2 * (bits === 4 ? tile.pal * 16 + v : v); colour16(p[k] << 8 | p[k + 1]); } }
+        if (tile.fmt === 2) { if (p) { const k = 2 * (bits === 4 ? tile.pal * 16 + v : v); color16(p[k] << 8 | p[k + 1]); } }
         else if (tile.fmt === 3) { if (bits === 8) { r = g = b = (v >> 4) * 17; a = (v & 15) * 17; } else { const i = v >> 1; r = g = b = i << 5 | i << 2 | i >> 1; a = v & 1 ? 255 : 0; } }
         else r = g = b = a = bits === 8 ? v : v * 17;
       }
@@ -414,7 +414,7 @@ class Painter {
 
 const has = (o, bits) => (o.flags & bits) !== 0;
 function between(t0, t1, v0, v1, t) { return t === t0 ? v0 : (v1 - v0) / (t1 - t0) * (t - t0) + v0; }
-function trackColour(memory, track, base, size, frame) {
+function trackColor(memory, track, base, size, frame) {
   const type = memory.s16(track), keys = memory.s16(track + 4), times = memory.u32(track + 8), time = i => memory.s16(times + 2 * i), value = (i, k) => memory.u8(base + size * i + k), out = [];
   if (type === 0) return memory.bytes(base + size * frame, size);
   if (type === 1) {
@@ -466,8 +466,8 @@ function applyLayers(painter, memory, a, particle, curveFrame, clock) { // func_
       frame = frameOf(first);
       if (track) {
         const count = memory.s16(track + 2) || 1, i = memory.s16(an + 2) === 1 && frame >= count ? count - 1 : frame % count;
-        if (at(track, 12)) setPrim(trackColour(memory, track, at(track, 12), 5, i));
-        if (at(track, 16)) setEnv(trackColour(memory, track, at(track, 16), 4, i));
+        if (at(track, 12)) setPrim(trackColor(memory, track, at(track, 12), 5, i));
+        if (at(track, 16)) setEnv(trackColor(memory, track, at(track, 16), 4, i));
       }
     }
     if (at(at(first, 0), 0) && !geometry) painter.scale = [1, 1];
@@ -554,7 +554,7 @@ function sample(track, frame, phase = frame) {
   const t = track.table, i = keyOf(t, frame); if (i + 1 >= t.count) return track.values(i);
   return Math.trunc(between(t.times[i], t.times[i + 1], track.values(i), track.values(i + 1), phase));
 }
-function sampleColour(table, keys, frame) {
+function sampleColor(table, keys, frame) {
   if (!table) return keys(0);
   if (table.step === 0) return keys(frame);
   const i = keyOf(table, frame); if (i + 1 >= table.count) return keys(i);
@@ -752,13 +752,13 @@ class Player {
     }
     if (w && w.size) { const t = w.size.table; p.size = sample(w.size, f, t.loops ? f % t.cycle : f) * (p.sizeScale & 0xFFFF) * 1e-6; p.scale = p.size * size; }
     if (e.flags & 0x10000) { const c = this.camera; p.rotation[1] = s16(Math.round(Math.atan2(c.eye[0] - c.at[0], c.eye[2] - c.at[2]) * 32768 / Math.PI)); }
-    if (e.look) this.colours(p, e, f);
+    if (e.look) this.colors(p, e, f);
     p.position = [0, 1, 2].map(i => p.anchor[i] + p.origin[i] + p.offset[i] + p.travel[i]);
   }
-  colours(p, e, f) {
+  colors(p, e, f) {
     const k = e.look, thin = !(e.flags & 0x200) || e.flags & 0x800;
     if (k.end && k.end === f) { if (e.flags & 2) p.flags |= 0x80; else p.alive = false; }
-    if (k.colors && k.colors.table) { const c = k.colors, n = Math.min(f, c.table.cycle - 1); if (c.prim) p.prim = sampleColour(c.table, c.prim, n).slice(); if (c.env) p.env = sampleColour(c.table, c.env, n).slice(); }
+    if (k.colors && k.colors.table) { const c = k.colors, n = Math.min(f, c.table.cycle - 1); if (c.prim) p.prim = sampleColor(c.table, c.prim, n).slice(); if (c.env) p.env = sampleColor(c.table, c.env, n).slice(); }
     if (!k.fade) return;
     const fadeTo = (target, step) => { if (thin) p.flags |= 0x10; p.prim[3] = approach(p.prim[3], target, step); if (e.flags & 0x1000) { p.flags |= 0x20; p.env[3] = p.prim[3]; } };
     let done = false;
@@ -801,18 +801,18 @@ class Player {
     if (p.back ? p.curveFrame === 0 : p.curveFrame >= p.curve.end - 1) p.alive = false;
   }
 
-  // --- colour cues: the arena's light, the flash over the picture, the Pokémon's tint
+  // --- color cues: the arena's light, the flash over the picture, the Pokémon's tint
   cueParticle(s) { const p = this.newParticle(s); return p; }
   cueUpdate(p) {
     const c = p.source, f = p.frame, mix = v => p.effect.color ? [...tinted(v[0], v[1], v[2], p.effect.color), v[3]] : v;
     if (p.kind === 6) {
       let ended = true; this.lamps = this.lamps || [];
-      c.lights.forEach((l, i) => { if (!l || !l.prim) return; if (f < l.table.cycle) ended = false; this.lamps[i] = mix(sampleColour(l.table, l.prim, Math.min(f, l.table.cycle - 1))); });
+      c.lights.forEach((l, i) => { if (!l || !l.prim) return; if (f < l.table.cycle) ended = false; this.lamps[i] = mix(sampleColor(l.table, l.prim, Math.min(f, l.table.cycle - 1))); });
       if (ended) p.alive = false; return;
     }
     const t = p.kind === 5 ? c.colors && c.colors.table : c.track && c.track.table; if (!t || f >= t.cycle) { p.alive = false; return; }
-    if (p.kind === 5) { const n = c.colors; if (n.prim) this.tints[p.owner === this.user ? 0 : 1] = mix(sampleColour(t, n.prim, f)); if (n.env) this.fades[p.owner === this.user ? 0 : 1] = sampleColour(t, n.env, f)[3]; return; }
-    if (!c.track.prim) return; const v = mix(sampleColour(t, c.track.prim, f));
+    if (p.kind === 5) { const n = c.colors; if (n.prim) this.tints[p.owner === this.user ? 0 : 1] = mix(sampleColor(t, n.prim, f)); if (n.env) this.fades[p.owner === this.user ? 0 : 1] = sampleColor(t, n.env, f)[3]; return; }
+    if (!c.track.prim) return; const v = mix(sampleColor(t, c.track.prim, f));
     if (p.kind === 2) this.backdrop = v; else if (p.kind === 4) this.veil = v; else this.flash = v;
   }
 
@@ -930,14 +930,14 @@ class Player {
 
 // ---------------------------------------------------------------- what moves have in common
 
-// For each move, the drawn things it shares with others: the same asset, or a copy in other colours.
+// For each move, the drawn things it shares with others: the same asset, or a copy in other colors.
 class Overlap {
   constructor(library) {
     this.library = library; this.users = new Map(); this.copies = new Map();
     library.moves.forEach(m => m && PHASES.forEach(phase => m[phase].forEach(l => (l.assets || []).slice(0, 1).forEach(id => {
       if (!this.users.has(id)) this.users.set(id, new Set()); this.users.get(id).add(m.number);
     }))));
-    // Files of the same length that differ in a few bytes are one design in several colours.
+    // Files of the same length that differ in a few bytes are one design in several colors.
     const files = [...library.files].filter(([, m]) => m).map(([i, m]) => [i, m.file]);
     for (const [i, a] of files) for (const [j, b] of files) {
       if (j <= i || a.length !== b.length) continue; let n = 0; const most = a.length * 0.02; for (let k = 0; k < a.length && n <= most; k++) if (a[k] !== b[k]) n++;
@@ -963,7 +963,7 @@ class Overlap {
     return [...out].sort((x, y) => x - y);
   }
   sharing(id, move) { return [...(this.users.get(id) || [])].filter(m => m !== move); }
-  recoloured(id, move) {
+  recolored(id, move) {
     const asset = this.library.asset(id, move); if (!asset) return []; const files = this.copies.get(asset.file) || new Set(), out = new Set();
     const order = RESOURCE + 0x20, spot = [...Array(40).keys()].find(i => asset.memory.s16(order + 8 * i + 2) === id);
     for (const f of files) { const other = this.library.fileOf(f).s16(order + 8 * spot + 2); if (other !== id) this.sharing(other, move).forEach(m => out.add(m)); }

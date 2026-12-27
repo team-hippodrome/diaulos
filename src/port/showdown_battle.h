@@ -54,7 +54,7 @@ int Port_ShowdownBattle_MoveType(int move, int own);
 enum { SHOWDOWN_MOVE_EFFECT, SHOWDOWN_MOVE_POWER, SHOWDOWN_MOVE_ACCURACY, SHOWDOWN_MOVE_PP, SHOWDOWN_MOVE_CHANCE };
 int Port_ShowdownBattle_MoveData(int what, int move, int own);
 int Port_ShowdownBattle_MaxPp(int move, int ppUps, int own);
-// For the COM's judgement of a move. IsPhysical: since Gen 4 not by its type. SecondEffect: the game has one effect for a
+// For the COM's judgment of a move. IsPhysical: since Gen 4 not by its type. SecondEffect: the game has one effect for a
 // move, the rules can have two; -1 if there is no second. FailsOn: its status does nothing to a Pokémon of these types.
 // PowerAgainst: Low Kick's goes by the target's weight. SelfdestructHalves: the target's Defense, until Gen 4
 int Port_ShowdownBattle_IsPhysical(int move, int own);

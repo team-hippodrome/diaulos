@@ -77,19 +77,19 @@ def box():
 
 
 tiles = []
-centre = None
+center = None
 for s in shots:
     parts = s.split(":")
     pose(parts[0], parts[1])
     yaw, pitch = (float(parts[2]) if len(parts) > 2 else 35), (float(parts[3]) if len(parts) > 3 else 15)
     zoom = float(parts[4]) if len(parts) > 4 else 1
     lo, hi = box()
-    if centre is None or zoom != 1:
-        centre, radius = (lo + hi) / 2, np.linalg.norm(hi - lo) / 2
+    if center is None or zoom != 1:
+        center, radius = (lo + hi) / 2, np.linalg.norm(hi - lo) / 2
     print(s, "box (glTF x, y, z):", lo[0].round(3), lo[2].round(3), (-hi[1]).round(3), "to", hi[0].round(3), hi[2].round(3), (-lo[1]).round(3))
-    c = Vector(centre)
+    c = Vector(center)
     if zoom != 1: # look at the head: the front (+Z in glTF is -Y here)
-        c = Vector((centre[0], lo[1] + (hi[1] - lo[1]) * 0.15, lo[2] + (hi[2] - lo[2]) * 0.6))
+        c = Vector((center[0], lo[1] + (hi[1] - lo[1]) * 0.15, lo[2] + (hi[2] - lo[2]) * 0.6))
     y, p = np.radians(yaw), np.radians(pitch)
     d = Vector((np.sin(y) * np.cos(p), -np.cos(y) * np.cos(p), np.sin(p)))
     cam.location = c + d * radius * 4.2 / zoom
