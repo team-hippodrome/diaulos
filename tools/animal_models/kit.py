@@ -21,7 +21,7 @@ FPS = 30
 UP = np.array([0.0, 1.0, 0.0])
 
 
-# ---- small maths ----
+# ---- small math ----
 
 def v3(*a):
     return np.array(a, dtype=float)
