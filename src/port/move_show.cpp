@@ -10,6 +10,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <vector>
 #include <ultra64.h>
@@ -35,12 +36,14 @@ struct Show { bool on = false; int host = 0, camera[3] = {}, sound[3] = {}, moti
 // a mod's own model, playing
 struct Playing { const Layer* layer; int age; float place[3]; int yaw; }; std::vector<Playing> gPlaying;
 std::map<int, Show> gShows; const Show* gShow = nullptr; bool gRead = false; std::vector<const Layer*> gLayers; const Layer* gLayer = nullptr; int gOrdinal = 0;
-int Move(const json& v) { const int n = ShowdownReplay::FindMove(v.get<std::string>()); if (!n) { fprintf(stderr, "[move-show] no move %s\n", v.dump().c_str()); exit(1); } return n; }
+int Move(const json& v) { const int n = ShowdownReplay::FindMove(v.get<std::string>()); if (!n) throw std::runtime_error("Stadium 2 has no move " + v.dump()); return n; }
 void Read(const std::string& s) {
     const size_t a = s.find(';'), b = s.rfind(';');
-    std::ifstream in(s.substr(0, a)); const json file = json::parse(in);
+    if (a == std::string::npos || a == b) throw std::runtime_error("it must be <mod.json>;<move id>;<number>");
+    std::ifstream in(s.substr(0, a)); if (!in) throw std::runtime_error("there is no file " + s.substr(0, a));
+    const json file = json::parse(in);
     const json& an = file.at("moves").at(s.substr(a + 1, b - a - 1)).at("animation");
-    Show& show = gShows[atoi(s.c_str() + b + 1)]; show.host = atoi(s.c_str() + b + 1); show.on = true;
+    Show show; show.host = atoi(s.c_str() + b + 1); show.on = true;
     const int from = Move(an.at("from"));
     show.motion = an.contains("motion") ? Move(an["motion"]) : from;
     const char* phases[3] = { "startup", "impact", "charge" }; unsigned short scripts[16];
@@ -55,10 +58,10 @@ void Read(const std::string& s) {
         for (const json& e : effects) {
             Layer l; l.phase = p; l.delay = e.value("delay", 0); l.scale = e.value("scale", 1.0f);
             if (e.contains("phase")) l.phase = (int)(std::find(phases, phases + 3, e["phase"].get<std::string>()) - phases);
-            if (l.phase > 2) { fprintf(stderr, "[move-show] no phase %s\n", e["phase"].dump().c_str()); exit(1); }
+            if (l.phase > 2) throw std::runtime_error("there is no phase " + e["phase"].dump());
             if (e.contains("model")) {
-                std::string error; const std::string path = s.substr(0, s.rfind('/', a) + 1) + e["model"].get<std::string>(); l.model = Mods::LoadGlb(path, error);
-                if (!l.model) { fprintf(stderr, "[move-show] %s %s\n", path.c_str(), error.c_str()); exit(1); }
+                std::string error; const std::string path = s.substr(0, s.find_last_of("/\\", a) + 1) + e["model"].get<std::string>(); l.model = Mods::LoadGlb(path, error);
+                if (!l.model) throw std::runtime_error(path + " " + error);
                 show.layers[p].push_back(l); continue;
             }
             l.from = Move(e.at("from"));
@@ -71,13 +74,16 @@ void Read(const std::string& s) {
         }
     }
     fprintf(stderr, "[move-show] on for move %d\n", show.host);
-    for (auto& p : show.layers) for (Layer& l : p) { l.show = &show; gLayers.push_back(&l); }
+    Show& kept = gShows[show.host] = std::move(show);
+    for (auto& p : kept.layers) for (Layer& l : p) { l.show = &kept; gLayers.push_back(&l); }
 }
 // the mod's move played over this move number, or null
 const Show* Of(int move) {
     if (!gRead) {
         gRead = true; const char* env = getenv("PORT_MOVE_SHOW"); std::string all = env ? env : "";
-        for (size_t i = 0, n; i < all.size(); i = n + 1) { n = std::min(all.find('|', i), all.size()); Read(all.substr(i, n - i)); }
+        for (size_t i = 0, n; i < all.size(); i = n + 1) { n = std::min(all.find('|', i), all.size()); try { Read(all.substr(i, n - i)); } catch (const std::exception& e) { // the game's own move plays
+            fprintf(stderr, "[move-show] LEFT OUT: %s: %s\n", all.substr(i, n - i).c_str(), e.what());
+        } }
     }
     auto i = gShows.find(move); return i == gShows.end() ? nullptr : &i->second;
 }
@@ -156,6 +162,8 @@ Gfx* Port_MoveShow_Models(float* scale) {
     for (const Playing& p : gPlaying) if (p.age >= 0) if (Gfx* own = (Gfx*)Mods::DrawEffect(p.layer, *p.layer->model, p.age, p.place, p.yaw * 6.2831853f / 65536, p.layer->scale, list, scale)) list = own;
     return list;
 }
+// Reads the mods now, so that a mistake in one shows before a battle
+void Port_MoveShow_Check(void) { Of(0); }
 int Port_MoveShow_Plays(int move, int) { gPlaying.clear(); const Show* s = Of(move); if (s) gShow = s; return s != nullptr; }
 void Port_MoveShow_Play(int phase) {
     if (getenv("PORT_MOVE_SHOW_LOG")) fprintf(stderr, "[move-show] phase %d at %llu\n", phase, Port_AudioTick());

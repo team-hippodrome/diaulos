@@ -239,6 +239,8 @@ static s32 Pick(void) {
 }
 
 void Port_MoveDebug_Run(void) {
+    extern void Port_MoveShow_Check(void);
+    Port_MoveShow_Check();
     while (Pick()) {
         Port_BattleDebug_PlayMoveDebug();
     }
