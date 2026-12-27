@@ -60,7 +60,7 @@ constexpr Word kWords[] = {
     // the headers of fragments 11 and 45: relocation table offset, size in the ROM, size in RAM
     { 0xD7BB4, 0xC300 },    { 0xD7BB8, 0xD770 },    { 0xD7BBC, 0xC300 },
     { 0x225194, 0x11D00 },  { 0x225198, 0x17160 },  { 0x22519C, 0x17460 },
-    // four of the five audio set-ups (10BB0.c D_80094658): 28,800 Hz with a sound task every other frame, for 60 Hz video.
+    // four of the five audio set-ups (libaudio/heap.c gAudioSpecs): 28,800 Hz with a sound task every other frame, for 60 Hz video.
     // The European ones are 30,000 Hz with a task every frame, for 50 Hz.
     { 0x95258, 28800 },     { 0x95268, 0x06000200 }, { 0x952C8, 28800 },    { 0x952D8, 0x06000200 },
     { 0x95300, 28800 },     { 0x95310, 0x06000200 }, { 0x95338, 28800 },    { 0x95348, 0x06000200 },

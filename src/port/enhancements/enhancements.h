@@ -63,8 +63,8 @@ void Port_Enh_SetFocusBandFutureSightFixEnabled(int on);
 // Sleep Clause ignores Rest (SLEEP_CLAUSE_IGNORES_REST): gEnhancements.SleepClauseIgnoresRest, ON by
 // default (PORT_SLEEP_CLAUSE_IGNORES_REST=0/1 overrides it). A Pokémon asleep from its own Rest no longer counts for
 // the Sleep Clause, for the sleep moves and for the COM's move scoring, as in Showdown's Sleep Clause Mod.
-// sleep_clause.c: the game's hooks (BattleEffect_ApplySleep, the Rest effect func_8412AFE0, BattlePlan_ScoreSleep and
-// the battle start in fragment79_3A4030.c).
+// sleep_clause.c: the game's hooks (BattleEffect_ApplySleep, the Rest effect BattleEffect_ApplyRecoveryOrRest, BattlePlan_ScoreSleep and
+// the battle start in fragment79_3A4250.c).
 int Port_Enh_SleepClauseIgnoresRestEnabled(void);
 void Port_Enh_SetSleepClauseIgnoresRestEnabled(int on);
 void Port_SleepClause_BattleStart(void);
@@ -99,6 +99,13 @@ void Port_Enh_SetDelibirdGbaEnabled(int on);
 int Port_Enh_DelibirdGameCubeEnabled(void);
 void Port_Enh_SetDelibirdGameCubeEnabled(int on);
 
+// Team Rocket's battle music for the male Executive in the Gym Leader Castle (rocket_executive_music.c):
+// gEnhancements.RocketExecutiveMusic, OFF by default (PORT_ROCKET_EXECUTIVE_MUSIC=0/1 overrides it).
+int Port_Enh_RocketExecutiveMusicEnabled(void);
+void Port_Enh_SetRocketExecutiveMusicEnabled(int on);
+// The battle song for a music category and request: `song`, or Team Rocket's where the option changes it.
+int32_t Port_RocketExecutive_Song(int32_t category, int32_t request, int32_t song);
+
 // More Delibird presents (game_specific/2/MORE_DELIBIRD_DELIVERY_ITEMS): gEnhancements.MoreDelibirdPresents, OFF by default
 // (PORT_MORE_DELIBIRD_PRESENTS=0/1 overrides it). Delibird's Delivery drops 14 presents by fragment60's sMoreItemTable; the
 // two options above then change nothing. Read when the mini-game starts.
@@ -121,7 +128,7 @@ typedef struct PortEnhSeedView {
 } PortEnhSeedView;
 void Port_Enh_PublishSeedEntry(const PortEnhSeedView* view);
 int Port_Enh_LatestSeedEntry(PortEnhSeedView* out); // 0 when the window is not up
-// The game's hooks (seeded_cup.c): fragment19's division screen (func_82303308, entry func_82303B94) and fragment81's
+// The game's hooks (seeded_cup.c): fragment19's division screen (CupSelect_HandleDivisionInput, entry CupSelect_Main) and fragment81's
 // team roll (func_84302148).
 int Port_Enh_SeedCupDivisionInput(int challenge, unsigned short pressed, unsigned short repeat);
 void Port_Enh_SeedCupDivisionChosen(int challenge);
@@ -135,6 +142,15 @@ void Port_Enh_SeedCupRolled(const unsigned char* team);
 // Port_StickDpadAxes).
 int Port_Enh_AnalogToDigitalEnabled(void);
 void Port_Enh_SetAnalogToDigitalEnabled(int on);
+
+// Combo button (COMBO_BUTTON): gEnhancements.ComboMode (hu_combo_mode: 0 Off, the default, 1 Map, 2 Guard;
+// PORT_COMBO_MODE overrides it) and the glyphs the battle's menus show while Map's combo is on,
+// gEnhancements.ComboGlyphs (hu_glyph_style: 0 C-button, 1 Nintendo, 2 Xbox, the default, 3 PlayStation;
+// PORT_COMBO_GLYPHS). The input side is in os_devices.cpp (osContGetReadData), the battle's in combo_button.c.
+int Port_Enh_ComboMode(void);
+void Port_Enh_SetComboMode(int mode);
+int Port_Enh_ComboGlyphs(void);
+void Port_Enh_SetComboGlyphs(int style);
 
 // Better rental navigation (BETTER_RENTAL_NAVIGATION): gEnhancements.RentalNavigation, ON by default
 // (PORT_RENTAL_NAVIGATION=0/1 overrides it). On the rental list (fragment14) Z moves the party panel's cursor, A
@@ -248,13 +264,13 @@ int Port_Enh_GlcCupState(int round2);
 void Port_Enh_SetGlcCupState(int round2, int state);
 int32_t Port_GlcCup_Active(void);
 int32_t Port_GlcCup_TableId(uint16_t code, int32_t gym, int32_t round2);  // -1: not a cup
-void* Port_GlcCup_LoadTable(void* archive, int32_t file);                 // func_80004B4C for the game's own
+void* Port_GlcCup_LoadTable(void* archive, int32_t file);                 // BinArchive_GetFile for the game's own
 int32_t Port_GlcCup_EntryNode(int32_t node);
 int32_t Port_GlcCup_SameCup(int32_t gymA, int32_t gymB); // two castle gyms of one cup (the map hovers a cup)
 int32_t Port_GlcCup_Stage(int32_t stage, int32_t gym, int32_t battle);
 int32_t Port_GlcCup_Music(int32_t gym, int32_t battle, int32_t* bank, int32_t* track);
 // Around each castle battle (67F00.c); Port_GlcCup_WinLine: the announcer's line for the player's win in a Cup-format
-// fight (func_8002B2FC, 290C0.c), else -1 (no cup fight)
+// fight (Announcer_CommentOnBattleEnd, 290C0.c), else -1 (no cup fight)
 void Port_GlcCup_BattleBegins(int32_t gym, int32_t battle);
 void Port_GlcCup_BattleEnds(void);
 int32_t Port_GlcCup_WinLine(void);
@@ -292,13 +308,13 @@ int32_t Port_GlcCupCards_Fold(void* context);
 
 // Extra Gym Leader Castle trainers (glc_extra_trainers.c): CAL and EARL, for the Cup format of Continues in the Gym
 // Leader Castle. Port_GlcExtra_WriteRow fills a 0x98-byte battle-prep row (round2: 0 or 1); Port_GlcExtra_Stage is
-// the trainer's stage (func_8006AD10's numbering). The text and picture hooks answer only for EARL's new numbers.
+// the trainer's stage (BattleSetup_GetStageForRoom's numbering). The text and picture hooks answer only for EARL's new numbers.
 // Test aid PORT_GLC_EXTRA_TRAINER=cal|earl: the trainer replaces Bird Keeper Matt (Violet Gym, first battle).
 enum { GLC_EXTRA_CAL, GLC_EXTRA_EARL, GLC_EXTRA_COUNT };
 void Port_GlcExtra_WriteRow(int32_t trainer, int32_t round2, uint8_t* row);
 int32_t Port_GlcExtra_Stage(int32_t trainer);
 // Before each castle / Battle Debug battle: CAL's fight (FREE BATTLE stage) gets his own announcer opening;
-// func_8002B1CC takes it once (1 = play it)
+// Announcer_PlayBattleOpening takes it once (1 = play it)
 void Port_GlcExtra_AnnouncerRules(int32_t stage);
 int32_t Port_GlcExtra_TakeCalOpening(void);
 void Port_GlcExtra_TestPatchTable(uint8_t* table, int32_t file);

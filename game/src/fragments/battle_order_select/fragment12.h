@@ -71,7 +71,7 @@ typedef struct Fragment12Selection {
     /* 0x0020 */ s32 unk_20;             // set by controller button 0x1000 when unk_1C: ends the screen
     /* 0x0024 */ Fragment12ChoicePanel panel;
     /* 0x003C */ struct Fragment12Side *side;
-    /* 0x0040 */ u8 icons[6][0xC80];     // 40x40 RGBA16 icons (func_8004D878)
+    /* 0x0040 */ u8 icons[6][0xC80];     // 40x40 RGBA16 icons (Icon_LoadForPokemon)
     /* 0x4B40 */ Fragment12SelectionEntry entries[6];
     /* 0x4D50 */ char name[0xC];
     /* 0x4D5C */ u8 *trainerImage;       // a 0x2008-byte texture in Fragment12State.trainerImages, or NULL
@@ -97,7 +97,7 @@ typedef struct Fragment12State {
     /* 0x01990 */ Fragment12Selection selections[4];
     /* 0x14F30 */ unk_D_8009DF70_28 *setup;
     /* 0x14F34 */ u8 pad14F34[4];
-    /* 0x14F38 */ u8 trainerImages[2][0x2008]; // func_8004E0F0
+    /* 0x14F38 */ u8 trainerImages[2][0x2008]; // ResourceManager_LoadTrainerImage
     /* 0x18F48 */ s32 active[4];
     /* 0x18F58 */ s32 finished;
     /* 0x18F5C */ s32 activated;

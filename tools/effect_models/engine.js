@@ -214,7 +214,7 @@ function multiply(a, b) {
   return o;
 }
 function scaleRows(m, s) { const o = m.slice(); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[4 * r + c] *= s[r]; return o; }
-// MtxF_SetRotationTranslationF, also func_84103A3C with a scale
+// MtxF_SetRotationTranslationF, also ParticleGfx_BuildTransformMatrix with a scale
 function yawPitchRoll(p, r, s = 1) {
   const sx = sin(r[0]), cx = cos(r[0]), sy = sin(r[1]), cy = cos(r[1]), sz = sin(r[2]), cz = cos(r[2]);
   return [(cy * cz + sx * sy * sz) * s, cx * sz * s, (-sy * cz + sx * cy * sz) * s, 0, (-cy * sz + sx * sy * cz) * s, cx * cz * s, (sy * sz + sx * cy * cz) * s, 0,
@@ -226,7 +226,7 @@ function partMatrix(p, r, s) {
   return [cy * cz * s[0], cy * sz * s[0], -sy * s[0], 0, (sx * sy * cz - cx * sz) * s[1], (sx * sy * sz + cx * cz) * s[1], sx * cy * s[1], 0,
     (cx * sy * cz + sx * sz) * s[2], (cx * sy * sz - sx * cz) * s[2], cx * cy * s[2], 0, p[0], p[1], p[2], 1];
 }
-// func_80036714: faces the camera, keeps the size of the matrix it stands in
+// MtxF_BuildBillboard: faces the camera, keeps the size of the matrix it stands in
 function billboard(view, at, p, s = 1) {
   const len = r => Math.hypot(at[4 * r], at[4 * r + 1], at[4 * r + 2]) * s, l = [len(0), len(1), len(2)], o = identity();
   for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) o[4 * r + c] = view[4 * c + r] * l[r];
@@ -629,7 +629,7 @@ class Player {
   }
   get idle() { return !this.pending.length && !this.spawns.length && !this.trails.length && !this.particles.some(p => !has(p, 1) || p.kind > 1); }
 
-  // --- spawning (func_841072BC and what it calls)
+  // --- spawning (ParticleEmitter_SpawnWorldBurst and what it calls)
   emit(s) {
     const e = s.source;
     if (e.flags2 & 1) s.owner.parts.forEach((_, i) => this.burst(s, false, i)); else this.burst(s, false, -1);
@@ -716,7 +716,7 @@ class Player {
     }
   }
   onRay(d) { const c = this.camera, v = [0, 1, 2].map(i => c.at[i] - c.eye[i]), l = Math.hypot(...v) || 1; return v.map((x, i) => c.eye[i] + x / l * d); }
-  findAnchor(p) { // func_84104A00
+  findAnchor(p) { // BattleAnim_UpdateParticleAnchor
     const e = p.source, f = e.flags, o = p.owner, a = e.spawn && e.spawn.anchor;
     if (a && a.kind === 1) p.anchor = (this.shared['anchor' + a.index] || o.middle).slice();
     else if (f & 0x1000000) p.anchor = [0, 0, 0];
@@ -728,7 +728,7 @@ class Player {
     if (e.flags2 & 0x20 && this.shared.place) { p.origin = [0, 0, 0]; p.anchor = this.shared.place.slice(); }
   }
 
-  // --- every frame (func_84101D54)
+  // --- every frame (Particle_UpdateStandard)
   update(p) {
     const e = p.source, f = p.frame, own = p.owner.size, size = e.flags & 0xC0 || has(p, 0x2000) ? 1 : own;
     if (e.flags & 0x20000) this.findAnchor(p);

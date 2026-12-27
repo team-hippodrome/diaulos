@@ -1,5 +1,5 @@
 // Host replacement for the game's audio microcode: the N64 sound driver's later ABI (the one Majora's Mask also
-// uses; opcode names from its include/PR/abi.h). The synthesis code (game/src/CE80.c) builds a command list per audio
+// uses; opcode names from its include/PR/abi.h). The synthesis code (game/src/libaudio/synthesis.c) builds a command list per audio
 // update; this runs it.
 //
 // Opcodes: 0x01 ADPCM, 0x02 CLEARBUFF, 0x04 ADDMIXER, 0x05 RESAMPLE, 0x06 RESAMPLE_ZOH, 0x07 FILTER, 0x08 SETBUFF,

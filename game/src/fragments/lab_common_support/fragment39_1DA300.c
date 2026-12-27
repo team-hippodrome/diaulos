@@ -5,8 +5,8 @@
 #include "global.h"
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 GbSave_GetRecordCapacity(s32);
-s32 func_800532C4(s32);
-s32 func_8005CB38(s32, s32);
+s32 Save_GetRecordListCount(s32);
+s32 GbSave_GetRecordListCount(s32, s32);
 // PORT: mem_pool_alloc is declared in main_pool.h
 #include "4C2E0.h"
 #include "517E0.h"
@@ -39,7 +39,7 @@ u16 func_88A00020(BoxGroup *groups, Box *boxes, BoxEntry58 *records, u8 n) {
     rec = records;
     for (; i < n; i++, p++) {
         for (j = 0; j < p->count; j++, q++) {
-            handle = func_8006218C(p->type, p->port, j, 0);
+            handle = Deck_Open(p->type, p->port, j, 0);
             if (handle != NULL) {
                 entries = q->entries;
                 q->count = 0;
@@ -50,7 +50,7 @@ u16 func_88A00020(BoxGroup *groups, Box *boxes, BoxEntry58 *records, u8 n) {
                     }
                     k = 0;
                     if (rec->data[0x1F]) {
-                        if (i != 2 || rec->data[0x1F] <= 0 || func_80053230(0x17) < rec->data[0x1F] ||
+                        if (i != 2 || rec->data[0x1F] <= 0 || Save_GetRecordCapacity(0x17) < rec->data[0x1F] ||
                             D_88A01C40[rec->data[0x1F] - 1] != 0) {
                             rec->data[0x1F] = 0;
                         } else {
@@ -63,7 +63,7 @@ u16 func_88A00020(BoxGroup *groups, Box *boxes, BoxEntry58 *records, u8 n) {
                             break;
                         }
                         if (*mp == 0xA5 || *mp >= 0xFC) {
-                            func_8004B7A4(rec->data[0]);
+                            Species_GetName(rec->data[0]);
                             *mp = 0xFC;
                         }
                     }
@@ -74,7 +74,7 @@ u16 func_88A00020(BoxGroup *groups, Box *boxes, BoxEntry58 *records, u8 n) {
                     count++;
                     rec++;
                 } while (1);
-                func_8006229C(handle);
+                Deck_CloseAndInvalidate(handle);
             }
         }
     }
@@ -98,10 +98,10 @@ u16 func_88A00248(void *pool, BoxGroup **arg1, Box **arg2, BoxEntry58 **arg3, u8
 
     for (i = 0; i < n; i++) {
         if (i == 2) {
-            counts[i] = func_800532C4(D_88A01B70[i]);
-            caps[i] = func_80053230(D_88A01B70[i]);
+            counts[i] = Save_GetRecordListCount(D_88A01B70[i]);
+            caps[i] = Save_GetRecordCapacity(D_88A01B70[i]);
         } else {
-            counts[i] = func_8005CB38(arg5, D_88A01B70[i]);
+            counts[i] = GbSave_GetRecordListCount(arg5, D_88A01B70[i]);
             caps[i] = GbSave_GetRecordCapacity(D_88A01B70[i]);
         }
     }
@@ -173,7 +173,7 @@ void func_88A0057C(void) {
         table = record->boxes;
         for (j = 0; j < record->count; j++) {
             if (table[0]->changed != 0) {
-                handle = func_8006218C(record->type, record->port, j, 1);
+                handle = Deck_Open(record->type, record->port, j, 1);
                 if (handle != NULL) {
                     subtable = table[0]->entries;
                     for (k = 0; k < table[0]->count; k++) {
@@ -185,7 +185,7 @@ void func_88A0057C(void) {
                         }
                         subtable++;
                     }
-                    func_8006229C(handle);
+                    Deck_CloseAndInvalidate(handle);
                 }
                 table[0]->changed = 0;
             }

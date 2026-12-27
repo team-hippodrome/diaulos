@@ -16,13 +16,13 @@ extern void _bzero(s16 *, s32);
 u8 StageContext_GetFadeMode(void);
 s32 StageFade_StartFromOpaque(s32);
 void StageLoader_WaitForRetrace(void);
-void func_80008624(void);
-void func_800086A4(s32);
-void func_80035424(s32);
-// PORT: func_8004C09C is declared in port_types.h
+void StageLoader_EmitSegments(void);
+void StageLoader_RunFrames(s32);
+void Audio_FadeOutAllForStage(s32);
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
 s32 func_8004C4B0(s32);
-void func_80064D28(void);
+void Game_ReadInputs(void);
 
 
 
@@ -31,45 +31,45 @@ void func_80064D28(void);
 Fragment21Context D_82508FF0;
 Fragment21SelectionState *D_825087F0;
 
-// PORT: func_8004D690 is declared in port_types.h
+// PORT: ResourceManager_LoadImage is declared in port_types.h
 
 void func_82504810(void) {
-    D_825087F0->image = func_8004D690(0xD);
+    D_825087F0->image = ResourceManager_LoadImage(0xD);
 }
 
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 void func_8250483C(void) {
     Fragment21SelectionState *temp_s4;
     s32 var_s0;
 
     temp_s4 = D_825087F0;
-    func_800498C4();
-    func_800496A4(8, 0);
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_ResetDrawState();
+    Font_SetActive(8, 0);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     var_s0 = 0;
     do {
         if (var_s0 != temp_s4->cursor_index) {
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         } else {
-            func_8004972C(0xFF, 0xFF, 0, 0xFF);
+            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
         }
-        func_800495BC(((var_s0 / 11) * 0xA0) + 0x64, ((var_s0 % 11) * 0x14) + 0x64, func_8004C874(0x31, var_s0 + 0x10));
+        Font_Printf(((var_s0 / 11) * 0xA0) + 0x64, ((var_s0 % 11) * 0x14) + 0x64, Text_GetString(0x31, var_s0 + 0x10));
         var_s0++;
     } while (var_s0 != 0x14);
-    func_800499EC();
+    Font_EndDraw();
 }
 
-extern void func_800468A0(u8 *);
-// PORT: func_800503A4 is declared in 4F800.h
+extern void Gfx_DrawScreenBackground(u8 *);
+// PORT: UiTree_Draw is declared in 4F800.h
 void func_8250498C(void) {
     Fragment21SelectionState *sp1C;
 
     sp1C = D_825087F0;
     BgStage_DrawFrame();
-    func_800468A0(sp1C->image);
-    func_800503A4(sp1C->uiTree);
+    Gfx_DrawScreenBackground(sp1C->image);
+    UiTree_Draw(sp1C->uiTree);
     func_8250483C();
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 s32 Fragment21_UpdateSelectionInput(void) {
@@ -138,7 +138,7 @@ s32 func_82504B04(s32 arg0) {
         if (Fragment21_UpdateSelectionInput() != 0) {
             var_s0 = 3;
             StageFade_StartFromTransparent(5);
-            func_80035424(0xF);
+            Audio_FadeOutAllForStage(0xF);
         }
         break;
     case 3:
@@ -157,16 +157,16 @@ s32 func_82504BA0(Fragment21SelectionState *arg0, s32 arg1) {
 
     D_825087F0 = arg0;
     var_s1 = 0;
-    func_8004C09C(0x107);
+    ResourceManager_Init(0x107);
     func_8004C4B0(0x31);
     func_82504810();
-    func_80008624();
+    StageLoader_EmitSegments();
     if (StageContext_GetFadeMode() != 0) {
-        func_800086A4(2);
+        StageLoader_RunFrames(2);
         StageFade_StartFromOpaque(5);
     }
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_8250498C();
         temp_v0 = func_82504B04(var_s1);
         var_s1 = temp_v0;
@@ -203,11 +203,11 @@ void func_82504CC8(Fragment21PoolNode *arg0, s32 arg1) {
         arg0->start_width = arg0->width;
         arg0->timer = 0;
         if (arg0->start_width < arg0->target_width) {
-            func_800226C0(4);
+            Audio_PlayCue(4);
             return;
         }
         if (arg0->target_width < arg0->start_width) {
-            func_800226C0(6);
+            Audio_PlayCue(6);
         }
     }
 }
@@ -294,11 +294,11 @@ void func_82504FB4(void *arg0, Fragment21PoolNode *arg1) {
     arg1->timer = 0;
     arg1->width = arg1->target_width;
     if (arg1->start_width < arg1->target_width) {
-        func_800226C0(0x110);
+        Audio_PlayCue(0x110);
         return;
     }
     if (arg1->target_width < arg1->start_width) {
-        func_800226C0(0x113);
+        Audio_PlayCue(0x113);
     }
 }
 
@@ -383,19 +383,19 @@ void func_82505420(Fragment21PoolNode *node)
   }
 }
 
-// Texture-header prefix; func_8004D1FC consumes the following format metadata.
+// Texture-header prefix; Texture_LoadBlock consumes the following format metadata.
 //@src/4CC20.c
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void Fragment21_DrawTexturedBorder(s32 x, s32 y, s32 width, s32 height) {
     Fragment21TextureHeader *texture;
     s32 tile_width;
     s32 tile_height;
 
-    texture = (Fragment21TextureHeader *)func_8004C990(75, 0);
+    texture = (Fragment21TextureHeader *)ResourceManager_GetTexture(75, 0);
     if (texture != NULL && height > 0) {
         tile_width = (s32)texture->width / 4;
         tile_height = texture->height;
-        func_8004D1FC((u8 *)texture);
+        Texture_LoadBlock((u8 *)texture);
         GfxRect_DrawTextured(x, y, tile_width, tile_height, 0, 0, 1024, 1024, 0);
         GfxRect_DrawTextured(x + tile_width, y, width - tile_width * 2, tile_height, tile_width << 5, 0, 0, 1024, 0);
         GfxRect_DrawTextured(x + width - tile_width, y, tile_width, tile_height, tile_width << 5, 0, 1024, 1024, 0);
@@ -421,7 +421,7 @@ void func_82505A64(Fragment21PoolNode *arg0, s32 arg1, s32 arg2)
   f32 scale_x;
   f32 scale_y;
   Fragment21TextureHeader *texture;
-  texture = (Fragment21TextureHeader *) func_8004C990(0x85, 0);
+  texture = (Fragment21TextureHeader *) ResourceManager_GetTexture(0x85, 0);
   scale_x = ((f32) arg1) / ((f32) ((u32) texture->width));
   scale_y = ((f32) arg2) / ((f32) ((u32) texture->height));
   x = arg0->x + arg0->offset_x;
@@ -433,7 +433,7 @@ void func_82505A64(Fragment21PoolNode *arg0, s32 arg1, s32 arg2)
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetRenderMode(D_800D0510++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
     gDPSetEnvColor(D_800D0510++, arg0->color[0], arg0->color[1], arg0->color[2], arg0->color[3]);
-    func_8004D1FC((u8 *) texture);
+    Texture_LoadBlock((u8 *) texture);
     gSPScisTextureRectangle(D_800D0510++, xs << 2, ys << 2, (xs + arg1 - 1) << 2, (ys + arg2 - 1) << 2, 0, 0, 0, (s32) ROUND_MAX(1024.0f / scale_x), (s32) ROUND_MAX(1024.0f / scale_y));
     gDPPipeSync(D_800D0510++);
     gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, 0xFF);
@@ -443,9 +443,9 @@ void func_82505A64(Fragment21PoolNode *arg0, s32 arg1, s32 arg2)
 /* mkdraft:func_82505A64 end */
 
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // Reading the offsets through a pointer local keeps D_8250900C an uncoloured
 // symbol+offset access, so each field is loaded once per use site like retail.
 void func_8250610C(Fragment21PoolNode *arg0) {
@@ -470,44 +470,44 @@ void func_8250610C(Fragment21PoolNode *arg0) {
         gDPSetRenderMode(D_800D0510++, G_RM_OPA_SURF, G_RM_OPA_SURF2);
     }
     gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, alpha);
-    func_8004D19C(x + D_82508FF0.imageOffset.x, y + D_82508FF0.imageOffset.y, arg0->image, 0, 0);
+    Texture_Draw(x + D_82508FF0.imageOffset.x, y + D_82508FF0.imageOffset.y, arg0->image, 0, 0);
     rem = 0xFF - alpha;
     if (rem > 0) {
         gDPPipeSync(D_800D0510++);
         gDPSetRenderMode(D_800D0510++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, rem);
-        func_8004D19C(x + D_82508FF0.imageOffset.x, y + D_82508FF0.imageOffset.y, arg0->next_image, 0, 0);
+        Texture_Draw(x + D_82508FF0.imageOffset.x, y + D_82508FF0.imageOffset.y, arg0->next_image, 0, 0);
     }
     if (arg0->unk_30 != -1) {
-        func_8004C54C(0x23, func_8004C874(0x31, arg0->unk_30));
+        func_8004C54C(0x23, Text_GetString(0x31, arg0->unk_30));
     }
-    func_800498C4();
-    func_800496A4(8, 0);
+    Font_ResetDrawState();
+    Font_SetActive(8, 0);
     alpha = arg0->opacity;
     if (arg0->unk_2C == arg0->unk_5A) {
         alpha = 0xFF;
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, alpha);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, alpha);
     tx = x + p->x0 + (arg0->width - p->x0) / 2;
-    func_800495F8(tx, y + p->y0, 1, func_8004C8A0(buf, 0x80, arg0->unk_2A, arg0->unk_2C));
+    Font_PrintfAligned(tx, y + p->y0, 1, Text_FormatString(buf, 0x80, arg0->unk_2A, arg0->unk_2C));
     rem = 0xFF - alpha;
     if (rem > 0) {
-        func_8004972C(0xFF, 0xFF, 0xFF, rem);
-        func_800495F8(tx, y + p->y0, 1, func_8004C8A0(buf, 0x80, arg0->unk_58, arg0->unk_5A));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, rem);
+        Font_PrintfAligned(tx, y + p->y0, 1, Text_FormatString(buf, 0x80, arg0->unk_58, arg0->unk_5A));
     }
     alpha = arg0->opacity;
     if (arg0->unk_2E == arg0->unk_5C) {
         alpha = 0xFF;
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, alpha);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, alpha);
     tx = x + p->x1 + (arg0->width - p->x1) / 2;
-    func_800495F8(tx, y + p->y1, 1, func_8004C874(0x2A, arg0->unk_2E));
+    Font_PrintfAligned(tx, y + p->y1, 1, Text_GetString(0x2A, arg0->unk_2E));
     rem = 0xFF - alpha;
     if (rem > 0) {
-        func_8004972C(0xFF, 0xFF, 0xFF, rem);
-        func_800495F8(tx, y + p->y1, 1, func_8004C874(0x2A, arg0->unk_5C));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, rem);
+        Font_PrintfAligned(tx, y + p->y1, 1, Text_GetString(0x2A, arg0->unk_5C));
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
 void func_825064A4(Fragment21PoolNode *arg0) {
@@ -534,50 +534,50 @@ void func_825064A4(Fragment21PoolNode *arg0) {
     }
     gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, alpha);
     for (i = 0; i < 4; i++) {
-        func_8004D19C(D_82508FF0.image_positions[i][0] + x, D_82508FF0.image_positions[i][1] + y, arg0->images[i], 0, 0);
+        Texture_Draw(D_82508FF0.image_positions[i][0] + x, D_82508FF0.image_positions[i][1] + y, arg0->images[i], 0, 0);
     }
     rem = 0xFF - alpha;
     if (rem > 0) {
         gDPPipeSync(D_800D0510++);
         gDPSetRenderMode(D_800D0510++, G_RM_XLU_SURF, G_RM_XLU_SURF2);
         gDPSetEnvColor(D_800D0510++, 0xFF, 0xFF, 0xFF, rem);
-        func_8004D19C(x + D_82508FF0.imageOffset.x, y + D_82508FF0.imageOffset.y, arg0->next_image, 0, 0);
+        Texture_Draw(x + D_82508FF0.imageOffset.x, y + D_82508FF0.imageOffset.y, arg0->next_image, 0, 0);
     }
     if (arg0->unk_30 != -1) {
-        func_8004C54C(0x23, func_8004C874(0x31, arg0->unk_30));
+        func_8004C54C(0x23, Text_GetString(0x31, arg0->unk_30));
     }
-    func_800498C4();
-    func_800496A4(8, 0);
+    Font_ResetDrawState();
+    Font_SetActive(8, 0);
     alpha = arg0->opacity;
     if (arg0->unk_2C == arg0->unk_5A) {
         alpha = 0xFF;
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, alpha);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, alpha);
     tx = x + arg0->width / 2;
-    func_800495F8(tx, y + D_82508FF0.textPos.y, 1, func_8004C8A0(buf, 0x80, arg0->unk_2A, arg0->unk_2C));
+    Font_PrintfAligned(tx, y + D_82508FF0.textPos.y, 1, Text_FormatString(buf, 0x80, arg0->unk_2A, arg0->unk_2C));
     rem = 0xFF - alpha;
     if (rem > 0) {
-        func_8004972C(0xFF, 0xFF, 0xFF, rem);
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, rem);
         tx = x + p->x0 + (arg0->width - p->x0) / 2;
-        func_800495F8(tx, y + p->y0, 1, func_8004C8A0(buf, 0x80, arg0->unk_58, arg0->unk_5A));
+        Font_PrintfAligned(tx, y + p->y0, 1, Text_FormatString(buf, 0x80, arg0->unk_58, arg0->unk_5A));
     }
     alpha = arg0->opacity;
     if (arg0->unk_2E == arg0->unk_5C) {
         alpha = 0xFF;
     }
-    func_8004972C(0xFF, 0xFF, 0xFF, alpha);
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, alpha);
     rem = 0xFF - alpha;
     tx = x + p->x1 + (arg0->width - p->x1) / 2;
     if (rem > 0) {
-        func_8004972C(0xFF, 0xFF, 0xFF, rem);
-        func_800495F8(tx, y + p->y1, 1, func_8004C874(0x2A, arg0->unk_5C));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, rem);
+        Font_PrintfAligned(tx, y + p->y1, 1, Text_GetString(0x2A, arg0->unk_5C));
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
 void func_8250684C(void) {
-    func_8004C8C0(0x4B);
-    func_8004C8C0(0x85);
+    ResourceManager_LoadTextureFile(0x4B);
+    ResourceManager_LoadTextureFile(0x85);
     memset(&D_82508FF0, 0, sizeof(D_82508FF0));
     D_82508FF0.header.state = 0;
 }
@@ -874,7 +874,7 @@ void Fragment21_UpdateLayoutTransition(Fragment21Context *context) {
             h->unk_04 = 0;
             h->flags = (u16)(h->flags & 0xFFF7);
             if (h->secondary_record_count > 0) {
-                func_800226C0(273);
+                Audio_PlayCue(273);
             }
         }
         break;
@@ -915,7 +915,7 @@ void func_82507250(Fragment21Context *arg0) {
             }
             h->unk_02 = 2;
             if (h->secondary_record_count > 0) {
-                func_800226C0(0x112);
+                Audio_PlayCue(0x112);
             }
         }
         break;

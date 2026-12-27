@@ -41,6 +41,8 @@
 #include "enhancements/gags.h"
 #include "enhancements/uber_rentals.h"
 #include "mod_rentals.h"
+#include "enhancements/easy_rentals.h"
+#include "rules/rules.h"
 #include "simulator_setup.h"
 #include "cheats.h"
 #include "save_editor/stadium2_progress.h"
@@ -2785,10 +2787,10 @@ class LauncherWindow : public Ship::GuiWindow {
         }
         if (getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE") != nullptr && !mEnhancementsPageTestSet) { // test hook
             mEnhancementsPageTestSet = true;
-            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 4);
+            mEnhancementsPage = std::clamp(atoi(getenv("PORT_LAUNCHER_ENHANCEMENTS_PAGE")), 0, 5);
         }
         {
-            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics"), Tr("Gags") }, mEnhancementsPage, lx, y + 56, 110);
+            const int p = Choice("enh-page", { Tr("Quality of Life"), Tr("Gameplay"), Tr("Stat Exp"), Tr("Aesthetics"), Tr("Gags"), Tr("Battle rules") }, mEnhancementsPage, lx, y + 56, 110);
             if (p >= 0) mEnhancementsPage = p;
         }
         // the page's rows scroll under the page tabs once they outgrow the panel
@@ -2808,6 +2810,7 @@ class LauncherWindow : public Ship::GuiWindow {
             return c;
         };
         int c;
+        if (mEnhancementsPage == 5) return BattleRuleRows(lx, ry, cx, right);
         if (mEnhancementsPage == 4) { // Gags (GAGS.md's text): all off by default
             ry += Hint(lx, ry + 1, right - lx, 40, Tr("Joke \"enhancements\" that lighten up the mood."), Theme::text, gFonts.body) + 18;
             c = row(Tr("Baldtres"), "baldtres", Tr("Gives Moltres a clean shave. \"Oh god, why am I so bald\""),
@@ -2868,6 +2871,16 @@ class LauncherWindow : public Ship::GuiWindow {
                 CVarSave();
             }
             {
+                // four choices (hu_glyph_style; COMBO_BUTTON.md)
+                Fit(lx, ry + 5, cx - lx - 8, Tr("Combo button glyphs"), gFonts.body);
+                c = Choice("combo-glyphs", { Tr("C-button"), "Nintendo", "Xbox", "PlayStation" }, Port_Enh_ComboGlyphs(), cx, ry, 84);
+                const float hx = cx + 4 * 84 + 24;
+                const float hintH = Hint(hx, ry + 1, right - hx, 88,
+                     Tr("The buttons the battle menus show while LZ is held, with Combo button on Map (Quality of Life)."));
+                if (c >= 0) Port_Enh_SetComboGlyphs(c);
+                ry += std::max(step, hintH + 14);
+            }
+            {
                 // which console models (gEnhancements.MyRoomConsoleJapanese; japanese_decor.c)
                 Fit(lx, ry + 5, cx - lx - 8, Tr("My Room console"), gFonts.body);
                 c = Choice("my-room-console", { Tr("NES"), Tr("Famicom") }, Port_Enh_MyRoomConsoleJapanese() ? 1 : 0, cx, ry, 72);
@@ -2893,6 +2906,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "points and less weight to carry. It was only ever unlocked by Japan's Mobile Stadium. Off by default."),
                     Port_Enh_DelibirdGameCubeEnabled() != 0);
             if (c >= 0) Port_Enh_SetDelibirdGameCubeEnabled(c == 0);
+            c = row(Tr("Rocket Executive's\nbattle music"), "rocket-executive-music",
+                    Tr("In the Gym Leader Castle, the male Team Rocket Executive's battle plays Team Rocket's battle music, "
+                    "like the other Rockets' battles, instead of the Johto Gym Leaders'. Off by default."),
+                    Port_Enh_RocketExecutiveMusicEnabled() != 0);
+            if (c >= 0) Port_Enh_SetRocketExecutiveMusicEnabled(c == 0);
             return ry;
         }
         if (mEnhancementsPage == 1) {
@@ -2941,6 +2959,11 @@ class LauncherWindow : public Ship::GuiWindow {
                     "Prime Cup round 2. Off by default."),
                     Port_Enh_UberRentalsEnabled() != 0);
             if (c >= 0) Port_Enh_SetUberRentalsEnabled(c == 0);
+            c = row(Tr("Easy rentals"), "easy-rentals",
+                    Tr("Every rental Pokémon knows good moves, the uber rentals too. Only their moves change. Off by "
+                    "default: the original's rentals have odd moves on purpose, and winning with them is the challenge."),
+                    Port_Enh_EasyRentalsEnabled() != 0);
+            if (c >= 0) Port_Enh_SetEasyRentalsEnabled(c == 0);
             c = row(Tr("Seeded Challenge Cup"), "seeded-cup",
                     Tr("Press Z on the Challenge Cup's division screen to type a seed: the same seed gives the same "
                     "teams, yours and every trainer's. Without one, a division gets a random seed. Off by default."),
@@ -3016,6 +3039,126 @@ class LauncherWindow : public Ship::GuiWindow {
                 "itself (mini-games, My Room's cursor) and on the hue choice card."),
                 Port_Enh_AnalogToDigitalEnabled() != 0);
         if (c >= 0) Port_Enh_SetAnalogToDigitalEnabled(c == 0);
+        {
+            // three choices (hu_combo_mode; COMBO_BUTTON.md)
+            Fit(lx, ry + 5, cx - lx - 8, Tr("Combo button"), gFonts.body);
+            c = Choice("combo-button", { Tr("Off"), Tr("Map"), Tr("Guard") }, Port_Enh_ComboMode(), cx, ry, 54);
+            const float hintH = Hint(tx, ry + 1, right - tx, 100,
+                 Tr("Map: in a battle's move and Pokémon menus, hold LZ to use the face buttons as the C buttons "
+                 "and Z as R (Z still cancels a queued order). With more than three Pokémon, L is B, R is A and Start is L.\n"
+                 "Guard: in a battle, the C buttons only work while LZ is held.\n"
+                 "With either, LZ is not a second Z in a battle. Off by default."));
+            if (c >= 0) Port_Enh_SetComboMode(c);
+            ry += std::max(step, hintH + 14);
+        }
+        return ry;
+    }
+
+    static constexpr float kRuleNameWidth = 236; // the first column, with its gap
+
+    // a battle rule's name and, below it, the question it answers; returns their height
+    float RuleName(const Port::Rule& info, float x, float y, float w) {
+        const float nameH = Hint(x, y + 4, w, 44, TrC("rule", info.title), Theme::text, gFonts.body);
+        return 4 + nameH + 2 + Hint(x, y + nameH + 6, w, 58, TrC("rule", info.question));
+    }
+
+    // Battle rules > Custom, laid out as Stadion's: every rule with its answers one below the other, the rule sets that
+    // have each beside it, and at the bottom what the chosen one means.
+    float CustomRuleRows(float lx, float ry, float cx, float right) {
+        auto rule = [](const char* text) { return TrC("rule", text); };
+        std::vector<std::string> sets;
+        for (const Port::RuleSet& set : Port::RuleSets()) sets.push_back(rule(set.name));
+        Fit(lx, ry + 5, cx - lx - 8, Tr("Set all rules to"), gFonts.body);
+        if (const int c = Choice("rule-all", sets, -1, cx, ry, 120); c >= 0) Port::SetAllRules(c);
+        ry += 42;
+        const float ox = lx + kRuleNameWidth, sx = right - 212;
+        std::string category;
+        for (int r = 0; r < (int)Port::Rules().size(); r++) {
+            const Port::Rule& info = Port::Rules()[r];
+            if (category != info.category) {
+                category = info.category;
+                ImGui::GetWindowDrawList()->AddRectFilled(P(lx, ry), P(right, ry + 1), Hex(Theme::cardBorder));
+                Text(lx, ry + 9, rule(info.category), gFonts.body, Theme::dim);
+                ry += 36;
+            }
+            const float nameH = RuleName(info, lx, ry, kRuleNameWidth - 16);
+            const int chosen = Port::ChosenOption(r);
+            const auto options = Port::RuleOptions(r);
+            float oy = ry;
+            ImGui::PushID(info.id);
+            for (int o = 0; o < (int)options.size(); o++) {
+                ImGui::PushID(o);
+                if (ColorButton(rule(options[o].label), ox, oy, sx - 10 - ox, 26, o == chosen ? 0x23406B : Theme::button,
+                                o == chosen ? 0x23406B : Theme::buttonHover)) {
+                    Port::ChooseOption(r, o);
+                }
+                ImGui::PopID();
+                std::string from;
+                for (int s = 0; s < (int)sets.size(); s++) {
+                    if (options[o].In(s)) from += (from.empty() ? "" : ", ") + sets[s];
+                }
+                const std::string lines = Wrap(gFonts.small, right - sx, from);
+                Hint(sx, oy + (lines.find('\n') == std::string::npos ? 7 : 1), right - sx, 26, from);
+                oy += 30;
+            }
+            ImGui::PopID();
+            oy += 1 + Hint(ox, oy + 1, right - ox, 44, rule(options[chosen].detail));
+            ry = std::max(ry + nameH, oy) + 18;
+        }
+        return ry;
+    }
+
+    // Enhancements > Battle rules (rules/rules.h): the rule sets, and what the chosen one changes. Its texts are
+    // rules.json's, translated in translation/rules.csv.
+    float BattleRuleRows(float lx, float ry, float cx, float right) {
+        auto rule = [](const char* text) { return TrC("rule", text); };
+        const int chosen = Port::ChosenRuleSet();
+        ry += Hint(lx, ry + 1, right - lx, 60,
+                   Tr("The games disagree on many small battle rules: pick whose rules your battles follow. The computer "
+                      "keeps its usual strategies. The Pokémon Academy, Mobile Stadium and replays always keep "
+                      "Stadium 2's.")) + 14;
+        Fit(lx, ry + 5, cx - lx - 8, Tr("Rules of"), gFonts.body);
+        std::vector<std::string> names;
+        for (const Port::RuleSet& set : Port::RuleSets()) names.push_back(rule(set.name));
+        const int sets = (int)names.size();
+        names.push_back(Tr("Custom"));
+        if (const int c = Choice("rule-set", names, chosen >= 0 ? chosen : sets, cx, ry, 120); c >= 0) {
+            if (c < sets) Port::ChooseRuleSet(c);
+            else Port::ChooseCustomRules();
+        }
+        ry += 36;
+        ry += Hint(cx, ry, right - cx, 40, chosen >= 0 ? rule(Port::RuleSets()[chosen].about) : Tr("Your own mix. Pick an answer for every rule below.")) + 16;
+        if (chosen < 0) return CustomRuleRows(lx, ry, cx, right);
+        // the Fairy type, for any rule set
+        std::vector<std::string> fairies = { Tr("As the rules") };
+        for (const Port::RuleOption& o : Port::RuleOptions(Port::FairyRule())) fairies.push_back(rule(o.label));
+        Fit(lx, ry + 5, cx - lx - 8, rule(Port::Rules()[Port::FairyRule()].title), gFonts.body);
+        if (const int c = Choice("rule-fairy", fairies, Port::ChosenFairy() + 1, cx, ry, 120); c >= 0) Port::ChooseFairy(c - 1);
+        ry += 36;
+        const int fairy = Port::ChosenFairy() >= 0 ? Port::ChosenFairy() : Port::RuleOptionOf(Port::FairyRule(), chosen);
+        std::string about = rule(Port::RuleOptions(Port::FairyRule())[fairy].detail);
+        if (fairy != 0) { // (its first option: none)
+            const int chart = Port::FairyChartRule();
+            about += " " + std::string(rule(Port::RuleOptions(chart)[Port::RuleOptionOf(chart, chosen)].detail));
+        }
+        ry += Hint(cx, ry, right - cx, 70, about) + 16;
+        bool headed = false;
+        for (int r = 0; r < (int)Port::Rules().size(); r++) {
+            const int option = chosen >= 0 ? Port::RuleOptionOf(r, chosen) : 0;
+            if (option == Port::RuleOptionOf(r, 0) || r == Port::FairyRule() || r == Port::FairyChartRule()) continue;
+            if (!headed) {
+                ImGui::GetWindowDrawList()->AddRectFilled(P(lx, ry), P(right, ry + 1), Hex(Theme::cardBorder));
+                Text(lx, ry + 10, Tr("What changes from Stadium 2"), gFonts.body, Theme::text);
+                ry += 40;
+                headed = true;
+            }
+            const Port::RuleOption& o = Port::RuleOptions(r)[option];
+            const float ox = lx + kRuleNameWidth, dx = ox + 180;
+            const float nameH = RuleName(Port::Rules()[r], lx, ry - 4, kRuleNameWidth - 16);
+            const float labelH = Hint(ox, ry + 2, dx - ox - 12, 40, rule(o.label), Theme::text);
+            const float detailH = Hint(dx, ry + 2, right - dx, 60, rule(o.detail));
+            ry += std::max({ nameH, labelH, detailH }) + 14;
+        }
         return ry;
     }
 
@@ -3269,7 +3412,7 @@ class LauncherWindow : public Ship::GuiWindow {
         for (int c = 0; c < 4; c++) {
             const float cx = x + (c % 2) * (w / 2), cy = ry + (c / 2) * 30;
             Fit(cx, cy + 5, 78, Tr(cups[c].label), gFonts.small);
-            // Little Cup and Prime Cup have one division: the game checks only bit 0 (func_800560F0)
+            // Little Cup and Prime Cup have one division: the game checks only bit 0 (Save_IsRivalUnlocked)
             const int divisions = (cups[c].value == &r.littleCup || cups[c].value == &r.primeCup) ? 1 : 4;
             for (int b = 0; b < divisions; b++) {
                 bool on = (*cups[c].value >> b) & 1;
@@ -3437,7 +3580,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 }
                 if (ImGui::IsItemHovered()) Tip(TrF("{0} for player {1}", Tr(info.label), p + 1));
             }
-            ry += 30;
+            ry += 28;
         }
         Fit(lx, ry + 6, 480, Tr("Players by controller port. The COM never gets them."), gFonts.small, Theme::dim);
 
@@ -3706,6 +3849,55 @@ class LauncherWindow : public Ship::GuiWindow {
     }
 #endif
 
+    // < label >: steps through n choices, round at the ends; returns the new choice (`cur` when none was picked)
+    int Stepper(const char* id, const std::string& label, int n, int cur, float x, float y, float w, float h, ImFont* font,
+                float textH, uint32_t color = Theme::text) {
+        int pick = cur;
+        if (Button((std::string("<##") + id).c_str(), x, y, h, h, font)) pick = (cur + n - 1) % n;
+        if (Button((std::string(">##") + id).c_str(), x + w - h, y, h, h, font)) pick = (cur + 1) % n;
+        ImGui::GetWindowDrawList()->AddRectFilled(P(x + h + 6, y), P(x + w - h - 6, y + h), Hex(Theme::button), 5 * mScale);
+        const float room = w - 2 * h - 24, tw = std::min(room, TextWidth(font, label));
+        Fit(x + (w - tw) / 2, y + (h - textH) / 2, room, label, font, color);
+        return pick;
+    }
+
+    // The announcer's language, apart from the text's (gPort.Announcer, which the game's Options > VOICE changes too):
+    // "" follows the language ROM, else one of the languages whose ROM the game will find
+    void AnnouncerLanguage(float lx, float sx, float y, float sw) {
+        const State& s = *mState;
+        const std::string languageCode = LanguageRomCode(s.languageRom);
+        const std::string languageRom = languageCode.empty() ? "" : s.languageRom; // (the game leaves an unknown one out)
+        const int frame = ImGui::GetFrameCount();
+        if (frame > mAnnouncerFrame + 1 || mAnnouncerRoms != std::make_pair(s.rom, languageRom)) {
+            mAnnouncerRoms = { s.rom, languageRom }; // (looked for when the panel opens, not every frame)
+            mAnnouncerCodes = Port::AnnouncerLanguages(s.rom, languageRom);
+        }
+        mAnnouncerFrame = frame;
+        std::vector<std::string> codes = { "" };
+        codes.insert(codes.end(), mAnnouncerCodes.begin(), mAnnouncerCodes.end());
+        const std::string chosen = CVarGetString("gPort.Announcer", "");
+        auto at = std::find(codes.begin(), codes.end(), chosen);
+        const bool missing = at == codes.end(); // its ROM was moved away: the game speaks English
+        if (missing) at = codes.insert(codes.end(), chosen);
+        const int cur = (int)(at - codes.begin());
+        const std::string name = NativeLanguageName(!chosen.empty() ? chosen : languageCode.empty() ? "en" : languageCode);
+        Fit(lx, y + 4, sx - lx - 8, Tr("Announcer language"), gFonts.body);
+        const int pick = Stepper("announcer-language", chosen.empty() ? TrF("Automatic ({0})", name) : name, (int)codes.size(),
+                                 cur, sx, y, sw, 26, gFonts.body, 16, missing ? Theme::red : Theme::text);
+        if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && ImGui::IsMouseHoveringRect(P(lx, y), P(sx + sw, y + 26))) {
+            Tip(missing ? Tr("The ROM with this announcer was not found: the game's announcer speaks English.")
+                        : Tr("Automatic: the language ROM's announcer, else English. The other languages come from the Stadium 2 "
+                             "ROMs next to the US ROM or the language ROM. The game's Options > VOICE changes it too."));
+        }
+        if (pick != cur) {
+            CVarSetString("gPort.Announcer", codes[pick].c_str());
+            CVarSave();
+        }
+    }
+    std::vector<std::string> mAnnouncerCodes;                // the announcers found (Port::AnnouncerLanguages)
+    std::pair<std::string, std::string> mAnnouncerRoms;      // for this US ROM and language ROM
+    int mAnnouncerFrame = -2;                                // the last frame the row was drawn
+
     void SoundPanel(float x, float y, float w, float h) {
 #if !defined(__ANDROID__)
         if (mAnnouncer) return AnnouncerPanel(x, y, w, h);
@@ -3740,7 +3932,7 @@ class LauncherWindow : public Ship::GuiWindow {
                 d->AddRectFilled(P(sx + 40, ry), P(sx + sw - 40, ry + 26), Hex(Theme::button), 5 * mScale);
                 d->AddRectFilled(P(sx + 40, ry), P(sx + 40 + (sw - 80) * v / 100.0f, ry + 26), Hex(0x2C4C80), 5 * mScale);
                 Text(sx + sw / 2 - 14, ry + 5, v == 0 ? Tr("off") : (std::to_string(v) + "%").c_str(), gFonts.body);
-                ry += 41;
+                ry += 34;
                 return;
             }
             if (ImGui::SliderInt(id.c_str(), &v, 0, 100, v == 0 ? Tr("off") : "%d%%", ImGuiSliderFlags_AlwaysClamp)) {
@@ -3749,13 +3941,15 @@ class LauncherWindow : public Ship::GuiWindow {
             }
             ImGui::PopStyleColor(2);
             if (ImGui::IsItemHovered() && hint != nullptr) Tip(hint);
-            ry += 41;
+            ry += 34;
         };
         volume(Tr("Master"), "gSound.Master", Tr("All sound, the Game Boy included"));
         volume(Tr("Music"), "gSound.Music", Tr("The game's songs"));
         volume(Tr("Sound effects"), "gSound.Effects", Tr("Menus, moves and the other effects"));
         volume(Tr("Voices"), "gSound.Voices", Tr("Pokémon cries and the announcer"));
         volume(Tr("Game Boy"), "gSound.GameBoy", Tr("The Game Boy games in the GB Tower"));
+        AnnouncerLanguage(lx, sx, ry, sw);
+        ry += 34;
 
 #if !defined(__ANDROID__)
         Fit(lx, ry + 4, sx - lx - 8, Tr("Announcer voice"), gFonts.body);
@@ -3822,6 +4016,7 @@ class LauncherWindow : public Ship::GuiWindow {
             CVarSetInteger("gSound.Delay", 0);
             CVarSetInteger("gAnnouncer.ReplaceAll", 0);
             CVarSetInteger("gAnnouncer.Engine", Port::kAnnouncerSystem);
+            CVarSetString("gPort.Announcer", "");
             changed = true;
         }
         Fit(lx + 104, by + 7, w - 132, Tr("Stereo or mono: the game's own Options menu."), gFonts.small, Theme::dim);
@@ -3856,8 +4051,7 @@ class LauncherWindow : public Ship::GuiWindow {
                          "German, Italian or Japanese Stadium 2 dump (.z64).")
                     : Tr("ROM: the official text, signs and announcer from that country's Stadium 2 ROM (the game still runs "
                          "from the US ROM; the menu lists those next to the US ROM). AI: an AI translation of the US text. "
-                         "The game's Options > VOICE picks the announcer among the Stadium 2 ROMs next to the US ROM or this "
-                         "one."));
+                         "Sound > Announcer language picks the announcer apart from the text."));
         }
         if (!s.languageRom.empty() && code.empty()) {
             ImGui::GetWindowDrawList()->AddCircleFilled(P(x + 52, y + 13), 3 * mScale, Hex(Theme::red));
@@ -3946,14 +4140,9 @@ class LauncherWindow : public Ship::GuiWindow {
         for (int i = 0; i < n; i++) {
             if (codes[i] == s.launcherLanguage) cur = i;
         }
-        int pick = cur;
-        if (Button("<##launcher-language", x, y, h, h, gFonts.game)) pick = (cur + n - 1) % n;
-        if (Button(">##launcher-language", x + w - h, y, h, h, gFonts.game)) pick = (cur + 1) % n;
         const std::string name = NativeLanguageName(Port::LauncherLanguage());
-        const std::string label = cur == 0 ? TrF("System ({0})", name) : name;
-        ImGui::GetWindowDrawList()->AddRectFilled(P(x + h + 6, y), P(x + w - h - 6, y + h), Hex(Theme::button), 5 * mScale);
-        const float room = w - 2 * h - 24, tw = std::min(room, TextWidth(gFonts.game, label));
-        Fit(x + (w - tw) / 2, y + (h - 16) / 2, room, label, gFonts.game);
+        const int pick = Stepper("launcher-language", cur == 0 ? TrF("System ({0})", name) : name, n, cur, x, y, w, h,
+                                 gFonts.game, 16);
         if (pick != cur) {
             s.launcherLanguage = codes[pick];
             ApplyLauncherLanguage(s);
@@ -4127,7 +4316,7 @@ class LauncherWindow : public Ship::GuiWindow {
             mGraphics = mControls = mTools = mEnhancements = false;
         }
         if (ImGui::IsItemHovered()) {
-            Tip(Tr("Volume of music, sound effects, voices and the Game Boy; mute in the background"));
+            Tip(Tr("Volume of music, sound effects, voices and the Game Boy; the announcer's language; mute in the background"));
         }
         if (Button(mGraphics ? Tr("Players") : Tr("Graphics"), x + 340, y + 86, 100, 26)) {
             mGraphics = !mGraphics;

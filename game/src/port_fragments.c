@@ -213,7 +213,7 @@ void* Port_ResolveCode(uintptr_t addr) {
         return gPortFuncTable[lo].fn;
     }
     if (depth < 4) {
-        const u8* p = (const u8*)func_80003240(orig);
+        const u8* p = (const u8*)Util_ConvertAddrToVirtAddr(orig);
         if (p != NULL && (uintptr_t)p > 0xFFFFFFFFu) {
             u32 insn = Port_ReadBE32(p);
             if ((insn >> 26) == 2) { // j target

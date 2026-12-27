@@ -7,17 +7,17 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 s32 Deck_FindFirstFreeTeamSlot(void);
-void func_800226C0(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
+void Audio_PlayCue(u32 arg0); // PORT: as defined in src/audio_cue_dispatch.c
 void func_80051830(void*, void*);
 void func_80051864(void *, void *);
-void func_80051D64(s32, s32);
-s32 func_800533A4(s32, s32);
-s32 func_80053440(s32, s32, u8*);
-s32 func_800535D4(s32, s32, void*, u8*, u16);
-s32 func_80055028(void);
-s32 func_80055A74(s32);
-s32 func_80055A9C(void*, s32);
-s32 func_80055B14(void*, s32);
+void Save_CommitTypedRecord(s32, s32);
+s32 Save_GetEntryTrainerId(s32, s32);
+s32 Save_GetEntryTrainerName(s32, s32, u8*);
+s32 Save_SetEntryTrainerInfo(s32, s32, void*, u8*, u16);
+s32 Save_FlushDirtyBanks(void);
+s32 Save_SelectTeamGroup(s32);
+s32 Save_ReadTeam(void*, s32);
+s32 Save_WriteTeam(void*, s32);
 
 
 
@@ -58,7 +58,7 @@ void func_8160A384(PartyPanel *arg0, s32 arg1, s32 arg2, s32 arg3) { // PORT: ty
     u8 *dst;
     u8 *end;
 
-    func_80055A74(arg1);
+    Save_SelectTeamGroup(arg1);
     _bzero(buffer, 0x180);
     src = arg0->entries;
     dst = buffer + 0x10;
@@ -69,13 +69,13 @@ void func_8160A384(PartyPanel *arg0, s32 arg1, s32 arg2, s32 arg3) { // PORT: ty
         src++;
     }
     buffer[0x178] = (u8)arg3;
-    func_80055B14(buffer, arg2);
-    func_800535D4(0x10, arg2, arg0->name, (u8 *)arg0->name, arg0->trainerId);
-    func_80051D64(0x10, arg2);
+    Save_WriteTeam(buffer, arg2);
+    Save_SetEntryTrainerInfo(0x10, arg2, arg0->name, (u8 *)arg0->name, arg0->trainerId);
+    Save_CommitTypedRecord(0x10, arg2);
 }
 
 /* mkdraft:func_8160A438 begin */
-extern u8* func_8004D878(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
+extern u8* Icon_LoadForPokemon(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
 
 
 s32 func_8160A438(PartyPanel *arg0, s32 arg1, s32 arg2) { // PORT: typed
@@ -85,16 +85,16 @@ s32 func_8160A438(PartyPanel *arg0, s32 arg1, s32 arg2) { // PORT: typed
     u8 *dst;
 
     _bzero(buffer, 0x180);
-    func_80055A74(arg1);
-    func_80055A9C(buffer, arg2);
-    arg0->trainerId = func_800533A4(0x10, arg2);
-    func_80053440(0x10, arg2, (u8 *)arg0->name);
+    Save_SelectTeamGroup(arg1);
+    Save_ReadTeam(buffer, arg2);
+    arg0->trainerId = Save_GetEntryTrainerId(0x10, arg2);
+    Save_GetEntryTrainerName(0x10, arg2, (u8 *)arg0->name);
     entry = arg0->entries;
     dst = buffer + 0x10;
     while (dst != buffer + 0x178) {
         func_80051830(entry, dst);
         if (entry->species > 0) {
-            func_8004D878(entry->icon, 0, (u8 *)entry);
+            Icon_LoadForPokemon(entry->icon, 0, (u8 *)entry);
         }
         dst += 0x3C;
         PARTY_PANEL_ENTRY_ID(entry) = 0;
@@ -144,19 +144,19 @@ void func_8160A6AC(PartyPanel *arg0) { // PORT: typed
     }
 }
 
-extern u8* func_8004D878(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
+extern u8* Icon_LoadForPokemon(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
 void func_8160A6D0(PartyPanel *arg0, s32 arg1) { // PORT: typed
     if (arg0->entries[arg1].species != 0) {
-        func_8004D878(arg0->entries[arg1].icon, 0x84, 0);
+        Icon_LoadForPokemon(arg0->entries[arg1].icon, 0x84, 0);
     }
 }
 
-extern u8* func_8004D878(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
+extern u8* Icon_LoadForPokemon(u8* destination, s32 id, u8* mon);// PORT: as defined in game/src/4CC20.c
 void func_8160A72C(PartyPanel *arg0) { // PORT: typed
     s32 i;
 
     for (i = 0; i < 6; i++) {
-        func_8004D878(arg0->entries[i].icon, 0x84, 0);
+        Icon_LoadForPokemon(arg0->entries[i].icon, 0x84, 0);
     }
 }
 
@@ -168,18 +168,18 @@ s32 func_8160A780(s32 arg0, s32 slot) {
 
     removed = 0;
     count = Deck_FindFirstFreeTeamSlot();
-    func_80055A74(arg0);
+    Save_SelectTeamGroup(arg0);
     for (i = slot; i < count; i++) {
         removed = 1;
         _bzero(buffer, sizeof(buffer));
         if (i + 1 < count) {
-            func_80055A9C(buffer, i + 1);
+            Save_ReadTeam(buffer, i + 1);
         }
-        func_80055B14(buffer, i);
-        func_80051D64(0x10, i);
+        Save_WriteTeam(buffer, i);
+        Save_CommitTypedRecord(0x10, i);
     }
     if (removed) {
-        func_80055028();
+        Save_FlushDirtyBanks();
     }
     return removed;
 }
@@ -191,9 +191,9 @@ s32 func_8160A844(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) { // PORT: arg1 (the n
     u8 *dst;
     u8 *zero_dst;
 
-    func_80055A74(arg2);
-    func_80055A9C(buffer, arg3);
-    func_80053440(0x10, arg3, arg1);
+    Save_SelectTeamGroup(arg2);
+    Save_ReadTeam(buffer, arg3);
+    Save_GetEntryTrainerName(0x10, arg3, arg1);
     src = arg0;
     zero_dst = arg0;
     arg0 = buffer + 0x178;
@@ -201,8 +201,8 @@ s32 func_8160A844(u8 *arg0, u8 *arg1, s32 arg2, s32 arg3) { // PORT: arg1 (the n
     while (dst != arg0) {
         func_80051830(src, dst);
         dst += 0x3C;
-        src += 0x60;
-        zero_dst += 0x60;
+        src += US_JP(0x60, 0x5C);
+        zero_dst += US_JP(0x60, 0x5C);
         *(s32 *)(zero_dst - 8) = 0;
     }
     return buffer[0x178];
@@ -280,9 +280,9 @@ s32 func_8160A9F0(PartyPanel *arg0) { // PORT: typed
 extern void func_81607360(s16 *arg0); // PORT: as defined in src/fragments/menu_widget_library/fragment11_D9DE0.c
 extern void func_81607408();
 extern void func_81600F0C(u8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4);// PORT: as defined in game/src/fragments/menu_widget_library/fragment11_D7BC0.c
-extern void func_8004D998(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4);// PORT: as defined in game/src/4CC20.c
+extern void Icon_Draw(s32 arg0, s32 arg1, u8 *arg2, s32 arg3, s32 arg4);// PORT: as defined in game/src/4CC20.c
 extern void func_816099E0(s32, s32, s32, f32);
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 // PORT: arg4 (the frame color), arg5 (the title bar's widget id), arg7 (the clip rect) and arg8 (the icon drawn
 // for empty entries) are pointers (were s32s).
@@ -317,7 +317,7 @@ void func_8160ABF0(s32 arg0, s32 arg1, PartyPanelEntry *arg2, u8 *arg3, u8 *arg4
         }
         if (p != 0) {
             x = func_8160A2E8(i);
-            func_8004D998(x + arg0, func_8160A31C(i) + arg1, p, 0, 1);
+            Icon_Draw(x + arg0, func_8160A31C(i) + arg1, p, 0, 1);
         }
     }
     if (i) {} // FAKE
@@ -341,30 +341,30 @@ void func_8160ABF0(s32 arg0, s32 arg1, PartyPanelEntry *arg2, u8 *arg3, u8 *arg4
         }
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
-    func_800498C4();
-    func_8004972C(0xFF, 0xFF, 0xFF, (s32)a);
+    Font_ResetDrawState();
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, (s32)a);
     for (i = 0; i < 6; i++) {
         u8 *rec = (u8 *)&arg2[i];
         if (*rec != 0) {
             s4 = D_8160C2E4;
-            func_80049148(4, 1, (char *)rec + 0x34);
+            Font_MeasureTextExtent(4, 1, (char *)rec + 0x34);
             if (rec[1] != 0) {
-                s4 = func_8004C874(8, rec[1] - 1);
+                s4 = Text_GetString(8, rec[1] - 1);
             }
-            func_800496A4(4, -1);
+            Font_SetActive(4, -1);
             y = func_8160A2E8(i);
             x = func_8160A31C(i);
-            func_800495BC(y + arg0 + 0x29, x + arg1 + 0x16, D_8160C2E8, func_8004C874(0xD, 0x15), rec[0x1D]);
-            func_800496A4(4, 1);
+            Font_Printf(y + arg0 + 0x29, x + arg1 + 0x16, D_8160C2E8, Text_GetString(0xD, 0x15), rec[0x1D]);
+            Font_SetActive(4, 1);
             x = func_8160A2E8(i);
-            func_800495BC(x + arg0 + 0x14, func_8160A31C(i) + arg1 + 0x29, s4);
-            func_800496A4(4, 1);
+            Font_Printf(x + arg0 + 0x14, func_8160A31C(i) + arg1 + 0x29, s4);
+            Font_SetActive(4, 1);
             y = func_8160A2E8(i);
             x = func_8160A31C(i);
-            func_800495BC(y + arg0 + 0x29, x + arg1 + 2, D_8160C2F0, (char *)rec + 0x34, func_816087C8(rec));
+            Font_Printf(y + arg0 + 0x29, x + arg1 + 2, D_8160C2F0, (char *)rec + 0x34, func_816087C8(rec));
         }
     }
-    func_800499EC();
+    Font_EndDraw();
     func_81608A38(arg0, arg1, 7, arg6);
     if (arg7 != 0) {
         func_81607408();
@@ -377,12 +377,12 @@ extern void func_81607408();
 extern void func_81605D24(s32, s32, s32, s32, u8 *);
 extern void func_8160615C(s32, s32, s32, f32);
 extern void func_81605F94(s32, s32, s32, u8 *, f32);
-extern void func_800498C4(void);
-extern void func_800496A4(s32, s32);
-extern void func_8004972C(s32, s32, s32, s32);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+extern void Font_ResetDrawState(void);
+extern void Font_SetActive(s32, s32);
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 
 
 void func_8160B128(s32 x, s32 y, s32 arg2, s32 arg3, s32 arg4, s8 *arg5, u16 arg6, s32 arg7, f32 scale, s16 *rect) { // PORT: rect is a pointer
@@ -403,30 +403,30 @@ void func_8160B128(s32 x, s32 y, s32 arg2, s32 arg3, s32 arg4, s8 *arg5, u16 arg
     if (cond) {
         gSPDisplayList(D_800D0510++, D_80094E38);
         gDPSetEnvColor(D_800D0510++, 0xFF, 0x6E, 0x3C, 0xFF);
-        func_8004D19C(x + 0x12E, y - 0x11, func_8004C990(0x30, 0), 0, 0);
+        Texture_Draw(x + 0x12E, y - 0x11, ResourceManager_GetTexture(0x30, 0), 0, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
     }
-    func_800498C4();
-    func_8004972C(0xFF, 0xFF, 0xFF, (s32)(255.0f * scale));
+    Font_ResetDrawState();
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, (s32)(255.0f * scale));
     if (arg5[0] != 0) {
-        func_800496A4(8, 1);
-        func_800495BC(x + 0x34, y - 0x11, (char *)arg5);
-        func_800496A4(4, 0);
-        func_800495BC(x + 0x9F, y - 0xD, D_8160C2F8, func_8004C874(0xD, 9), arg6);
+        Font_SetActive(8, 1);
+        Font_Printf(x + 0x34, y - 0x11, (char *)arg5);
+        Font_SetActive(4, 0);
+        Font_Printf(x + 0x9F, y - 0xD, D_8160C2F8, Text_GetString(0xD, 9), arg6);
     }
     if (cond) {
-        func_800496A4(4, 0);
-        func_800495BC(x + 0x142, y - 0xF, func_8004C874(0xF, arg7 + 0x3A));
+        Font_SetActive(4, 0);
+        Font_Printf(x + 0x142, y - 0xF, Text_GetString(0xF, arg7 + 0x3A));
     }
-    func_800499EC();
+    Font_EndDraw();
     if (rect != 0) {
         func_81607408();
     }
 }
 /* mkdraft:func_8160B128 end */
 
-extern void func_8004B2CC(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u8 arg5, u8 arg6, s32 arg7); // PORT: as defined in src/4AC10.c
-extern void func_8004B314(s32 arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4AC10.c
+extern void Ui_DrawSelectionCorners(s32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4, u8 arg5, u8 arg6, s32 arg7); // PORT: as defined in src/4AC10.c
+extern void Ui_DrawGoldCorners(s32 arg0, s32 arg1, s32 arg2, s32 arg3); // PORT: as defined in src/4AC10.c
 // PORT: arg7 (the title bar's widget id), arg8 (the clip rect) and arg13 (the icon for empty entries) are pointers.
 void func_8160B3E0(PartyPanel *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32 arg5, f32 arg6, void *arg7,
                    s16 *arg8, s32 arg9, s32 arg10, s32 arg11, s32 arg12, u8 *arg13) {
@@ -445,15 +445,15 @@ void func_8160B3E0(PartyPanel *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4, s32
         func_8160B5BC(arg0, rect);
         if (arg11 == 2) {
             // PORT: another cursor on the screen moves the corners this frame. They share one phase, which every
-            // func_8004B314 steps, so a second one would run both at twice the speed (better rental navigation)
-            func_8004B09C(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3], (u16 *)D_80095114, 0xF0, 0xD4, 0x68, 0);
+            // Ui_DrawGoldCorners steps, so a second one would run both at twice the speed (better rental navigation)
+            Ui_DrawPulsingCorners(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3], (u16 *)D_80095114, 0xF0, 0xD4, 0x68, 0);
             return;
         }
         if (arg11 != 0) {
-            func_8004B314(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3]);
+            Ui_DrawGoldCorners(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3]);
             return;
         }
-        func_8004B2CC(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3], 0x96, 0x96, 0x5A, 0);
+        Ui_DrawSelectionCorners(rect[0] + arg1, rect[1] + arg2, rect[2], rect[3], 0x96, 0x96, 0x5A, 0);
     }
 }
 
@@ -500,22 +500,22 @@ s32 func_8160B6E4(PartyPanel *arg0) { // PORT: typed
         entry = &D_800CE060[arg0->controller];
         a2 = entry->buttonsRepeat;
         if ((a2 & 0x800) && (v1 >= 3)) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
             a3 = arg0->previousCursor;
             arg0->cursor -= 3;
             v1 = arg0->cursor;
         } else if ((a2 & 0x400) && (v1 < 3)) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
             a3 = arg0->previousCursor;
             arg0->cursor += 3;
             v1 = arg0->cursor;
         } else if ((a2 & 0x100) && (v1 % 3 != 2)) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
             a3 = arg0->previousCursor;
             arg0->cursor += 1;
             v1 = arg0->cursor;
         } else if ((a2 & 0x200) && (v1 % 3 != 0)) {
-            func_800226C0(1);
+            Audio_PlayCue(1);
             a3 = arg0->previousCursor;
             arg0->cursor -= 1;
             v1 = arg0->cursor;
@@ -556,7 +556,7 @@ s32 func_8160B8E0(PartyPanel *arg0, PartyPanelEntry *arg1, s32 arg2, s32 arg3) {
         *entry = *arg1;
         arg0->flash[arg2] = 1;
         if (arg3 != 0) {
-            func_800226C0(0x98);
+            Audio_PlayCue(0x98);
         }
         return 1;
     }
@@ -570,7 +570,7 @@ s32 func_8160B9A0(PartyPanel *arg0, s32 arg1, s32 arg2) { // PORT: typed
         PARTY_PANEL_ENTRY_ID(entry) = 0;
         arg0->flash[arg1] = 1;
         if (arg2 != 0) {
-            func_800226C0(0x98);
+            Audio_PlayCue(0x98);
         }
         return 1;
     }

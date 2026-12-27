@@ -1,0 +1,25 @@
+# The Pokédex area map with a western Blue cart: Raticate, then Vulpix. The original shows the Japanese Blue's wild Pokémon
+# (Raticate in Cerulean Cave, no Vulpix anywhere); the port shows the western Blue's, so it differs from ares here on purpose.
+# GB_ROM_BLUE = the USA Blue ROM, GB_SAV_BLUE_DEX = lab_trade2.route's blue_lab.sav with all 151 Pokémon seen and owned
+# (bytes 0x25A3-0x25C8, checksum 0x3523).
+@gb blue dex
+2050
+50 START
+350
+50 A
+300
+A 400 shot:white_city
+RIGHT 60 UP 60 LEFT 60 LEFT 60 DOWN 60
+A 600
+A 400
+LEFT 60
+A 600 shot:list
+DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 60 shot:raticate_row
+A 400 shot:raticate_info
+LEFT 60 A 700 shot:raticate_map
+A 200 shot:raticate_area
+B 200 B 500 shot:back
+B 300
+DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 DOWN 12 60 shot:vulpix_row
+A 400 LEFT 60 A 700 shot:vulpix_map
+A 200 shot:vulpix_area

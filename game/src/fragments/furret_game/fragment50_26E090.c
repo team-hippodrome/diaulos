@@ -15,14 +15,14 @@ typedef struct { f32 x, y, z; } AuxPosition3;
 struct S1_GraphNode;
 struct S1_MemoryBlock;
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern u32 D_862091F0[];
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *);
 extern void GeoRender_ApplyMaterialState(void);
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *, s16, s16, void *);
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
@@ -57,22 +57,22 @@ void SceneAux_RenderModel(s32 event, void *node) {
         gDPPipeSync(D_800D0510++);
         gDPSetCombineLERP(D_800D0510++, 0, 0, 0, TEXEL0, ENVIRONMENT, 0, TEXEL0, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
         gDPSetEnvColor(D_800D0510++, 0, 0, 0, 150);
-        gSPSegment(D_800D0510++, 15, func_8004CA60((u8 *)func_8004C990(434, (*(AuxTextureIds *)FURRET_ADDR(474296))[((u32)current->unk_000.unk_14)])));
+        gSPSegment(D_800D0510++, 15, Texture_GetData((u8 *)ResourceManager_GetTexture(434, (*(AuxTextureIds *)FURRET_ADDR(474296))[((u32)current->unk_000.unk_14)])));
         gSPDisplayList(D_800D0510++, FURRET_HOST->auxShadowDL);
         GeoRender_ApplyMaterialState();
     }
 }
 
-extern void func_80037E3C(struct S1_GraphNode *, AuxGraphCallback, void *); // PORT: called undeclared by the decomp (IDO declares it implicitly)
+extern void GeoNode_SetCallback(struct S1_GraphNode *, AuxGraphCallback, void *); // PORT: called undeclared by the decomp (IDO declares it implicitly)
 void SceneAux_CreateModels(void) {
     s32 index;
     MinigameModelSlot *item;
     for (index = 0; index < 4; index++) {
         item = func_87F025B8(&FURRET_HOST->auxPool, 0);
         if (item != 0) {
-            func_80037E3C((struct S1_GraphNode *)&item->model, (AuxGraphCallback)SceneAux_UpdatePosition, item);
-            func_8003F1DC(&item->model);
-            func_8003F114(&item->model, 0, -1, FURRET_HOST->auxGeo);
+            GeoNode_SetCallback((struct S1_GraphNode *)&item->model, (AuxGraphCallback)SceneAux_UpdatePosition, item);
+            ModelRenderer_ClearDisplayObject(&item->model);
+            Model_InitDisplayObject(&item->model, 0, -1, FURRET_HOST->auxGeo);
             item->model.unk_000.unk_14 = index;
             item->model.unk_030.x = 9.0f;
             item->model.unk_030.y = 9.0f;
@@ -93,7 +93,7 @@ void SceneAux_LoadResources(void) {
     state = MainPool_AllocState(main_pool_get_available(), 0);
     FURRET_HOST->auxGeo = process_geo_layout((struct S1_MemoryBlock *)state, D_862091F0);
     MainPool_FinalizeAllocation((struct S1_MemoryBlock *)state);
-    FURRET_HOST->auxShadowDL = func_87F08DF8((void *)func_8004C990(434, 6), 0.0f, -12.0f, 0x0F000000);
+    FURRET_HOST->auxShadowDL = func_87F08DF8((void *)ResourceManager_GetTexture(434, 6), 0.0f, -12.0f, 0x0F000000);
     func_87F024F4(&FURRET_HOST->auxPool, FURRET_HOST->auxSlots, 4);
     SceneAux_CreateModels();
 }

@@ -3,7 +3,7 @@
 // The simulator is the stateful fork (bike-noonwood/pokemon-showdown-stateful, sim/STATEFUL-LOG.md), run as a program
 // of its own (`node pokemon-showdown simulate-battle`) and spoken to over its standard input and output. Each time it
 // waits for the players it sends a Log: the whole battle state before and after, and the events in between. The game's
-// engine asks for commands at the same moments (func_841383B4), so one Log is what the engine plays between two asks:
+// engine asks for commands at the same moments (BattleThread_RequestTurnChoices), so one Log is what the engine plays between two asks:
 //   Chosen   both sides' commands go to the simulator; its next Log becomes the steering (replay_steer.c, live) that
 //            makes the engine's rolls and damage come out as the events say. The end of the turn is played from the
 //            events directly (showdown_residual.c).
@@ -41,6 +41,7 @@
 #include <vector>
 
 #include "replay_steer.h"
+#include "rules/port_rules.h"
 #include "simulator_setup.h"
 #include "showdown_player.h"
 #include "showdown_replay.h"
@@ -53,29 +54,29 @@ namespace fs = std::filesystem;
 namespace Names = ShowdownReplay;
 
 extern "C" {
-extern uint8_t* D_841951F8[2]; // teams: 0x18 header, 12 party rows of 0x58, then the battle state
-extern uint8_t* D_84195200[2]; // active party rows
-extern uint8_t* D_84195208[2]; // battle states
-extern void* D_841951F0;       // the battle block
+extern uint8_t* sBattleTeams[2]; // teams: 0x18 header, 12 party rows of 0x58, then the battle state
+extern uint8_t* sBattleActivePartyMons[2]; // active party rows
+extern uint8_t* sBattleActiveMons[2]; // battle states
+extern void* sBattleContext;       // the battle block
 int Port_BattleDebug_Active(void);
 int Port_MoveDebug_Active(void);
 int Port_TextToUtf8(const char* text, char* out, int size);
-void func_84138530(uint8_t side, uint8_t* row); // the HUD's copy of a party row
-void func_800619E8(uint8_t* row);               // a party row's stats from its species, level, DVs and Stat Exp
-char* func_800647C8(uint8_t species);
-uint8_t func_80062E10(uint8_t move); // its PP
-void func_84156510(void);            // what a COM believes of the other side, anew
-void func_84125650(uint8_t* state, uint8_t status); // a battle state's stats with their stages and what status does
-uint8_t func_80062EB0(uint8_t move, uint8_t pp); // the most it can have with the PP Ups in pp's upper bits
-extern int32_t D_841951DC;           // the battle is over
-extern uint16_t D_841951C8;
-void func_841362C8(uint8_t side);
-uint8_t func_84134098(uint8_t side); // readies a side for a command: 1 it picks, 12 its move is set
-void func_841383B4(uint8_t first, uint8_t second, uint8_t midTurn); // asks for the commands
-void func_84134CBC(uint8_t side, uint8_t animation);
-void BattleRecord_AdvanceWriteSlot(void);
-void func_84137DB8(void); // plays what is written
-void func_8413D2E4(uint8_t winner);
+void BattleHud_InitSideDisplayState(uint8_t side, uint8_t* row); // the HUD's copy of a party row
+void Pokemon_RecalcStats(uint8_t* row);               // a party row's stats from its species, level, DVs and Stat Exp
+char* Pokemon_GetSpeciesName(uint8_t species);
+uint8_t Move_GetBasePp(uint8_t move); // its PP
+void BattleCom_InitAllTrackedMemory(void);            // what a COM believes of the other side, anew
+void BattleStats_RecalculateAllModified(uint8_t* state, uint8_t status); // a battle state's stats with their stages and what status does
+uint8_t Move_GetMaxPp(uint8_t move, uint8_t pp); // the most it can have with the PP Ups in pp's upper bits
+extern int32_t sBattleThreadStopRequested;           // the battle is over
+extern uint16_t sBattleCurrentDamage;
+void BattleDialogue_ClearArmedEvents(uint8_t side);
+uint8_t Battle_GetTurnChoicePromptMode(uint8_t side); // readies a side for a command: 1 it picks, 12 its move is set
+void BattleThread_RequestTurnChoices(uint8_t first, uint8_t second, uint8_t midTurn); // asks for the commands
+void BattleSnapshot_BuildCurrentHeader(uint8_t side, uint8_t animation);
+void BattleSnapshot_AdvanceWriteSlot(void);
+void BattleSnapshot_FlushAndWait(void); // plays what is written
+void Battle_SignalBattleEnd(uint8_t winner);
 }
 
 namespace {
@@ -97,10 +98,10 @@ uint16_t U16(const uint8_t* p, int at) {
     return Get<uint16_t>(p, at);
 }
 uint8_t* RowOf(int side, int row) {
-    return D_841951F8[side] + 0x18 + row * 0x58;
+    return sBattleTeams[side] + 0x18 + row * 0x58;
 }
 uint8_t* Battle() {
-    return static_cast<uint8_t*>(D_841951F0);
+    return static_cast<uint8_t*>(sBattleContext);
 }
 
 std::string Utf8(const fs::path& path) {
@@ -417,14 +418,14 @@ std::string AbilityOf(int side, int row) {
 void SetSpecies(uint8_t* row, int species) {
     row[0] = (uint8_t)species;
     memset(row + 0x34, 0, 11);
-    strncpy(reinterpret_cast<char*>(row + 0x34), sRules.speciesStandIns.count(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : func_800647C8(species), 10);
-    func_800619E8(row);
+    strncpy(reinterpret_cast<char*>(row + 0x34), sRules.speciesStandIns.count(species) ? sRules.species[sRules.SpeciesId(species)].name.c_str() : Pokemon_GetSpeciesName(species), 10);
+    Pokemon_RecalcStats(row);
     Put(row, 0x26, U16(row, 0x28));
 }
 
 void SetMove(uint8_t* row, int slot, int move) {
     row[2 + slot] = (uint8_t)move;
-    row[0x18 + slot] = move != 0 ? func_80062E10((uint8_t)move) : 0;
+    row[0x18 + slot] = move != 0 ? Move_GetBasePp((uint8_t)move) : 0;
 }
 
 // Test aid (PORT_SHOWDOWN_TEAMS=<file>): { "1P": [ { "species", "moves", "item", "ability" }, ... ], "2P": [ ... ] } in
@@ -440,7 +441,7 @@ void LoadTeams(const char* path) {
             }
         }
         for (int side = 0; side < 2; side++) {
-            uint8_t* team = D_841951F8[side];
+            uint8_t* team = sBattleTeams[side];
             int i = 0;
             for (const json& mon : file.value(kPlayer[side], json::array())) {
                 if (i == 6) break;
@@ -464,7 +465,7 @@ void LoadTeams(const char* path) {
 // Shared rules: whether one of the stand-ins is on a team
 bool StandInPlays() {
     for (int side = 0; side < 2; side++)
-        for (int i = 0; i < D_841951F8[side][8]; i++)
+        for (int i = 0; i < sBattleTeams[side][8]; i++)
             if (sHeld.species.count(RowOf(side, i)[0])) return true;
     return false;
 }
@@ -507,8 +508,17 @@ void RestoreHeld() {
 
 // A rules file's battle: what the teams have that does not exist there is left out, and abilities are given
 void ApplyRules() {
+    const auto isFull = [](const uint8_t* row, int m) {
+        const uint8_t pp = row[0x18 + m];
+        return (pp & 0x3F) >= (Move_GetMaxPp(row[2 + m], pp) & 0x3F);
+    };
+    std::array<std::array<std::array<bool, 4>, 12>, 2> full{}; // (by the player's battle rules, which the menus had)
+    for (int side = 0; side < 2; side++)
+        for (int i = 0; i < sBattleTeams[side][8]; i++)
+            for (int m = 0; m < 4; m++) full[side][i][m] = isFull(RowOf(side, i), m);
+    Port_Rules_KeepOwn(1);
     for (int side = 0; side < 2; side++) {
-        for (int i = 0; i < D_841951F8[side][8]; i++) {
+        for (int i = 0; i < sBattleTeams[side][8]; i++) {
             uint8_t* row = RowOf(side, i);
             const auto mon = sRules.species.find(sRules.SpeciesId(row[0]));
             if (mon == sRules.species.end())
@@ -519,9 +529,8 @@ void ApplyRules() {
                 row[2 + kept] = row[2 + m];
                 // full stays full; the simulator would keep fewer PP than its rules give
                 const uint8_t pp = row[0x18 + m];
-                const int move = row[2 + m], full = sRules.MaxPp(move, func_80062E10((uint8_t)move), pp >> 6);
-                const bool isFull = (pp & 0x3F) >= (func_80062EB0((uint8_t)move, pp) & 0x3F);
-                row[0x18 + kept++] = (uint8_t)((isFull ? full : std::min(pp & 0x3F, full)) | (pp & 0xC0));
+                const int move = row[2 + m], most = sRules.MaxPp(move, Move_GetBasePp((uint8_t)move), pp >> 6);
+                row[0x18 + kept++] = (uint8_t)((full[side][i][m] ? most : std::min(pp & 0x3F, most)) | (pp & 0xC0));
             }
             for (; kept < 4; kept++) row[2 + kept] = row[0x18 + kept] = 0;
             if (sRules.ItemName(row[1]).empty()) row[1] = 0;
@@ -545,7 +554,7 @@ std::string NameOf(int side, const uint8_t* row, const std::vector<std::string>&
 }
 
 json TeamOf(int side) {
-    const uint8_t* team = D_841951F8[side];
+    const uint8_t* team = sBattleTeams[side];
     const int brought = team[8], lead = team[10];
     json out = json::array();
 
@@ -620,7 +629,7 @@ void Fuzz(uint32_t seed) {
                 break;
             }
     for (int side = 0; side < 2; side++) {
-        for (int i = 0; i < D_841951F8[side][8]; i++) {
+        for (int i = 0; i < sBattleTeams[side][8]; i++) {
             uint8_t* row = RowOf(side, i);
             if (!species.empty()) {
                 SetSpecies(row, species[next((int)species.size())]);
@@ -1016,14 +1025,14 @@ class Sync {
 
     void Side(int side) {
         const json& data = mState["sides"][side];
-        uint8_t* team = D_841951F8[side];
+        uint8_t* team = sBattleTeams[side];
         const json& active = data["active"][0];
         const int activeRow = active.is_number() ? s.rows[side][active.get<int>()] : team[10];
         if (activeRow != team[10]) {
             Differ(std::string(kPlayer[side]) + "'s active Pokemon", std::to_string(team[10]), std::to_string(activeRow), true);
             if (mWrite) {
                 team[10] = (uint8_t)activeRow;
-                D_84195200[side] = RowOf(side, activeRow);
+                sBattleActivePartyMons[side] = RowOf(side, activeRow);
             }
         }
         for (const json& mon : data["pokemon"]) Mon(side, mon, activeRow);
@@ -1047,7 +1056,7 @@ class Sync {
     void Mon(int side, const json& mon, int activeRow) {
         const int row = s.rows[side][mon["index"].get<int>()];
         uint8_t* data = RowOf(side, row);
-        uint8_t* state = row == activeRow ? D_84195208[side] : nullptr;
+        uint8_t* state = row == activeRow ? sBattleActiveMons[side] : nullptr;
         const std::string who = std::string(kPlayer[side]) + "'s " + mon.value("name", "");
 
         const bool native = sRules.native; // (the events of other rules do not tell stats and PP: taken over)
@@ -1144,8 +1153,8 @@ class Sync {
             if (!(rampageEnds && f.bit == 0x80 && f.at == 0xF)) Bit(state[f.at], f.bit, volatiles.contains(f.id), who + " has " + f.what);
         for (const Flag& f : kHiddenFlags) Bit(state[f.at], f.bit, volatiles.contains(f.id), who + " has " + f.what, false);
         // (the game has Lock-On on the target and Mean Look on the user, the simulator the other way round)
-        if (sRules.native) Bit(D_84195208[1 - side][0x11], 0x80, volatiles.contains("trapped"), who + " has no way to escape", false);
-        Bit(D_84195208[1 - side][0x11], 0x20, volatiles.contains("lockon"), who + " has taken aim", false);
+        if (sRules.native) Bit(sBattleActiveMons[1 - side][0x11], 0x80, volatiles.contains("trapped"), who + " has no way to escape", false);
+        Bit(sBattleActiveMons[1 - side][0x11], 0x20, volatiles.contains("lockon"), who + " has taken aim", false);
         // (under other rules the request says who may switch: AskPhases)
         const bool trapped = sRules.native && Trapped(volatiles), disabled = volatiles.contains("disable");
         if (trapped != (state[0x1B] > 0)) Differ(who + " is wrapped", trapped ? "no" : "yes", trapped ? "yes" : "no", true);
@@ -1165,7 +1174,7 @@ class Sync {
         if (!sRules.native) { // the stats the COM reckons with, their stages and status in them
             static const char* const kStats[5] = { "atk", "def", "spe", "spa", "spd" };
             for (int k = 0; k < 5; k++) Put(state, 0x32 + k * 2, (uint16_t)mon["stats"][kStats[k]].get<int>());
-            func_84125650(state, D_84195200[side][0x24]);
+            BattleStats_RecalculateAllModified(state, sBattleActivePartyMons[side][0x24]);
         }
         if (trapped) { // (a resumed battle has no move there yet)
             const json& wrap = volatiles["partiallytrapped"];
@@ -1193,7 +1202,7 @@ class Sync {
 bool WriteState(const json& state) {
     Sync write(state, true);
     write.Run();
-    for (int side = 0; side < 2; side++) func_84138530((uint8_t)side, D_84195200[side]);
+    for (int side = 0; side < 2; side++) BattleHud_InitSideDisplayState((uint8_t)side, sBattleActivePartyMons[side]);
     return write.unlocked;
 }
 
@@ -1223,12 +1232,12 @@ const json& RequestOf(int side) {
 void HideDisabledPp() {
     for (int side = 0; side < 2; side++) {
         s.struggles[side].row = nullptr;
-        uint8_t* state = D_84195208[side];
+        uint8_t* state = sBattleActiveMons[side];
         uint8_t* pp = state + 9;
         bool usable = false;
         for (int m = 0; m < 4; m++) usable |= (pp[m] & 0x3F) != 0 && state[5 + m] != state[0x25];
         if (usable) continue;
-        s.struggles[side].row = D_84195200[side];
+        s.struggles[side].row = sBattleActivePartyMons[side];
         memcpy(s.struggles[side].pp, pp, 4);
         for (int m = 0; m < 4; m++) pp[m] &= 0xC0;
     }
@@ -1236,8 +1245,8 @@ void HideDisabledPp() {
 
 void ShowDisabledPp() {
     for (int side = 0; side < 2; side++)
-        if (s.struggles[side].row != nullptr && s.struggles[side].row == D_84195200[side])
-            memcpy(D_84195208[side] + 9, s.struggles[side].pp, 4);
+        if (s.struggles[side].row != nullptr && s.struggles[side].row == sBattleActivePartyMons[side])
+            memcpy(sBattleActiveMons[side] + 9, s.struggles[side].pp, 4);
 }
 
 std::string Join(const std::vector<std::string>& parts) {
@@ -1269,7 +1278,7 @@ json StandIns(const std::map<int, std::string>& numbers) {
 // The command the simulator takes for what the side picked; empty: it does not ask this side
 std::string CommandOf(int side) {
     const json& request = RequestOf(side);
-    const uint8_t* team = D_841951F8[side];
+    const uint8_t* team = sBattleTeams[side];
     const int pick = team[0];
     if (!request.is_object() || request.value("wait", false)) return "";
     if (pick >= 4 && pick < 0x10) {
@@ -1294,11 +1303,11 @@ std::string CommandOf(int side) {
         Gap(std::string("the game has ") + kPlayer[side] + " locked into its move, Showdown lets it choose");
         return "default";
     }
-    if ((D_84195208[side][9 + pick] & 0x3F) == 0 && !(D_84195208[side][0x11] & 0x10)) {
+    if ((sBattleActiveMons[side][9 + pick] & 0x3F) == 0 && !(sBattleActiveMons[side][0x11] & 0x10)) {
         Gap(std::string(kPlayer[side]) + "'s move is out of PP in the game, not in Showdown");
         return "default";
     }
-    const uint8_t* state = D_84195208[side];
+    const uint8_t* state = sBattleActiveMons[side];
     // (under Encore the game plays the move it was used on, whichever is picked: BattleMove_ResolveSelectedMoves)
     const std::string id = sRules.MoveId(state[0x11] & 0x10 ? state[0x27] : state[5 + pick]);
     int at = 0;
@@ -1355,6 +1364,11 @@ int Port_ShowdownBattle_Active(void) {
     return s.active;
 }
 
+int Port_ShowdownBattle_Decides(void) {
+    return s.active || (!sHeld.rulesFile.empty() && !sHeld.shared) ||
+           (Port_BattleDebug_Active() && !Port_MoveDebug_Active() && (Port_ShowdownBattle_Enabled() || sResume.is_object()));
+}
+
 void Port_ShowdownBattle_SetSetup(const ShowdownBattleSetup* setup) {
     s.setup = *setup;
 }
@@ -1388,7 +1402,7 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.active = false;
     Port_ReplaySteer_Live(nullptr);
     if ((Port_BattleDebug_Active() || !sHeld.rulesFile.empty()) && !Port_MoveDebug_Active() && EnvOn("PORT_SHOWDOWN_AUTO")) {
-        memcpy(D_841951F8[0] + 0x49A, D_841951F8[1] + 0x49A, 0x40); // the COM's level and profile
+        memcpy(sBattleTeams[0] + 0x49A, sBattleTeams[1] + 0x49A, 0x40); // the COM's level and profile
     }
     if (sHeld.shared && (Battle()[0x9C2] == 2 || !StandInPlays())) { // the game's own: no number is borrowed in it
         sAside = std::move(sRules);
@@ -1435,9 +1449,9 @@ void Port_ShowdownBattle_LoadRows(void) {
         }
         if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); !cup && teams != nullptr && *teams) LoadTeams(teams);
         for (int side = 0; side < 2; side++)
-            for (int i = 0; i < D_841951F8[side][8]; i++)
+            for (int i = 0; i < sBattleTeams[side][8]; i++)
                 if (sRules.SpeciesId(RowOf(side, i)[0]).empty()) // the rental Missingno. (enhancements/gags.h)
-                    Crash("the simulator does not have " + std::string(func_800647C8(RowOf(side, i)[0])), false);
+                    Crash("the simulator does not have " + std::string(Pokemon_GetSpeciesName(RowOf(side, i)[0])), false);
         if (sHeld.shared) RenumberMoves();
         if (!sRules.native) ApplyRules();
     }
@@ -1451,6 +1465,7 @@ void Port_ShowdownBattle_LoadRows(void) {
     std::string error;
     if (!s.sim.Start(error)) Crash(error, false);
     s.active = true;
+    Port_Rules_KeepOwn(1); // (a battle with a mod's rental: the player's battle rules held until here)
     if (!s.resuming) return;
     TeamOf(0); // the rows and names, as when the battle began
     TeamOf(1);
@@ -1460,9 +1475,9 @@ void Port_ShowdownBattle_LoadRows(void) {
     // the rows the battle state is made from; the rest follows in the first Settle
     const json& state = s.log["endState"];
     for (int side = 0; side < 2; side++) {
-        uint8_t* team = D_841951F8[side];
+        uint8_t* team = sBattleTeams[side];
         team[10] = (uint8_t)s.rows[side][state["sides"][side]["active"][0].get<int>()];
-        D_84195200[side] = RowOf(side, team[10]);
+        sBattleActivePartyMons[side] = RowOf(side, team[10]);
         for (const json& mon : state["sides"][side]["pokemon"]) {
             uint8_t* row = RowOf(side, s.rows[side][mon["index"].get<int>()]);
             Put(row, 0x26, (uint16_t)mon["hp"].get<int>());
@@ -1495,11 +1510,11 @@ void Port_ShowdownBattle_Start(unsigned seed) {
             Put(row, 0x28, (uint16_t)mon["maxhp"].get<int>());
             for (int k = 0; k < 5; k++) Put(row, 0x2A + k * 2, (uint16_t)mon["stats"][kStats[k]].get<int>());
         }
-        func_84138530((uint8_t)side, D_84195200[side]);
+        BattleHud_InitSideDisplayState((uint8_t)side, sBattleActivePartyMons[side]);
         for (const json& mon : s.log["endState"]["sides"][side]["pokemon"])
             if (mon["index"] == 0) ShowdownPlayer::SetTypes(side, mon["types"].get<std::vector<std::string>>());
     }
-    func_84156510(); // what the COM believes of the other side, made from the stats before
+    BattleCom_InitAllTrackedMemory(); // what the COM believes of the other side, made from the stats before
 }
 
 int Port_ShowdownBattle_Settle(void) {
@@ -1515,9 +1530,9 @@ int Port_ShowdownBattle_Settle(void) {
     if (!s.resuming) Compare("after the step");
     if (s.resuming) { // the moves used last, for Mirror Move, Spite and the like
         for (const json& e : s.log["events"]) {
-            if (Text(e, "type") == "switch") D_84195208[SideOf(e["pokemon"])][0x26] = 0;
+            if (Text(e, "type") == "switch") sBattleActiveMons[SideOf(e["pokemon"])][0x26] = 0;
             if (Text(e, "type") != "move") continue;
-            uint8_t* state = D_84195208[SideOf(e["pokemon"])];
+            uint8_t* state = sBattleActiveMons[SideOf(e["pokemon"])];
             state[0x26] = state[0x27] = (uint8_t)sRules.FindMove(Text(e, "move"));
         }
     }
@@ -1559,14 +1574,14 @@ void Port_ShowdownBattle_Chosen(void) {
     }
 }
 
-// What func_841383B4 asks a side for: 1 a command, 5 a replacement, 12 nothing (it waits, or its move is set)
+// What BattleThread_RequestTurnChoices asks a side for: 1 a command, 5 a replacement, 12 nothing (it waits, or its move is set)
 static uint8_t AskPhase(int side) {
     const json& request = RequestOf(side);
     if (!request.is_object() || request.value("wait", false)) return 12;
     if (request.contains("forceSwitch")) return request["forceSwitch"][0].get<bool>() ? 5 : 12;
     const json& active = request["active"][0];
     const bool trapped = active.value("trapped", false) || active.value("maybeTrapped", false);
-    uint8_t& flags = D_84195208[1 - side][0x11]; // (the game has it on the other Pokémon)
+    uint8_t& flags = sBattleActiveMons[1 - side][0x11]; // (the game has it on the other Pokémon)
     flags = (uint8_t)(trapped ? flags | 0x80 : flags & ~0x80);
     return active.value("trapped", false) && active["moves"].size() == 1 && active["moves"][0].value("id", "") != "struggle" ? 12 : 1;
 }
@@ -1611,7 +1626,7 @@ int Port_ShowdownBattle_MoveData(int what, int move, int own) {
 }
 
 int Port_ShowdownBattle_MaxPp(int move, int ppUps, int own) {
-    return RuleOf(move) != nullptr ? sRules.MaxPp(move, func_80062E10((uint8_t)move), ppUps) : own;
+    return RuleOf(move) != nullptr ? sRules.MaxPp(move, Move_GetBasePp((uint8_t)move), ppUps) : own;
 }
 
 int Port_ShowdownBattle_IsPhysical(int move, int own) {
@@ -1690,29 +1705,29 @@ void Port_ShowdownBattle_Run(void) {
     const ShowdownPlayer::Battle battle{ &sRules, &s.rows, [](const std::string& what) { Gap(what); },
                                           [](const std::string& text) { s.shown << "turn " << Turn() << ": " << text << "\n" << std::flush; } };
     if (!s.resuming) ShowdownPlayer::Play(battle, s.log, true);
-    while (s.active && D_841951DC == 0) {
+    while (s.active && sBattleThreadStopRequested == 0) {
         const json& state = s.log["endState"];
         if (state.value("ended", false)) {
             const std::string winner = state.value("winner", "");
-            func_8413D2E4(winner == kPlayer[0] ? 0 : winner == kPlayer[1] ? 1 : 2); // (does not come back)
+            Battle_SignalBattleEnd(winner == kPlayer[0] ? 0 : winner == kPlayer[1] ? 1 : 2); // (does not come back)
             return;
         }
-        // as func_841347A0 readies a turn
+        // as BattleThread_MainLoop readies a turn
         const bool turn = Text(s.log, "requestState") == "move";
         for (int side = 0; side < 2; side++) {
-            if (turn) D_84195208[side][0x28] = 0;
-            D_841951F8[side][0x10] = 0;
-            if (turn) func_841362C8((uint8_t)side);
-            func_84134098((uint8_t)side);
+            if (turn) sBattleActiveMons[side][0x28] = 0;
+            sBattleTeams[side][0x10] = 0;
+            if (turn) BattleDialogue_ClearArmedEvents((uint8_t)side);
+            Battle_GetTurnChoicePromptMode((uint8_t)side);
         }
-        D_841951C8 = 0;
+        sBattleCurrentDamage = 0;
         const uint8_t phases[2] = { AskPhase(0), AskPhase(1) };
         bool batonPass = false;
-        for (int side = 0; side < 2; side++) batonPass |= phases[side] == 5 && U16(D_84195200[side], 0x26) > 0;
-        func_841383B4(phases[0], phases[1], batonPass);
+        for (int side = 0; side < 2; side++) batonPass |= phases[side] == 5 && U16(sBattleActivePartyMons[side], 0x26) > 0;
+        BattleThread_RequestTurnChoices(phases[0], phases[1], batonPass);
         if (turn) {
-            func_84134CBC(0, 0x5A);
-            BattleRecord_AdvanceWriteSlot();
+            BattleSnapshot_BuildCurrentHeader(0, 0x5A);
+            BattleSnapshot_AdvanceWriteSlot();
         }
         ShowdownPlayer::Play(battle, s.log, false);
     }

@@ -111,38 +111,38 @@ u32 D_8690EBC0[70] = {
 extern void GeoCamera_SetPerspective(void *, f32, f32, f32);
 extern f32 __sinf(f32);
 extern f32 __cosf(f32);
-extern void func_80038E14(void *, f32, f32, f32, f32, f32, f32, u16);
+extern void GeoCamera_SetEyeAtUp(void *, f32, f32, f32, f32, f32, f32, u16);
 
 s32 GeoCallback_InitCamera(s32 arg0, void *arg1) {
     s16 pad;
     GeoCamera_SetPerspective(arg1, D_8690EB48, 100.0f, 12800.0f);
-    func_80038E14(arg1, 0, (__sinf(D_8690EB40) * D_8690EB3C) + 400.0f + D_8690EB44, __cosf(D_8690EB40) * D_8690EB3C, 0.0f, D_8690EB44, 0.0f, 0);
+    GeoCamera_SetEyeAtUp(arg1, 0, (__sinf(D_8690EB40) * D_8690EB3C) + 400.0f + D_8690EB44, __cosf(D_8690EB40) * D_8690EB3C, 0.0f, D_8690EB44, 0.0f, 0);
     return 1;
 }
 /* mkdraft:GeoCallback_InitCamera end */
 
-extern void func_80037120(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
+extern void Vec3f_CalculateDistanceAngles(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
 s32 func_869000D0(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad;
     s32 x;
     s16 y;
     s16 z;
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &x, &y, &z);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &x, &y, &z);
         arg1->pitch = (s16)(y + DEG_TO_BINANG(45));
         arg1->yaw = (s16)(z - DEG_TO_BINANG(45));
     }
     return 0;
 }
 
-extern void func_80037120(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
+extern void Vec3f_CalculateDistanceAngles(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
 s32 func_86900138(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad;
     s32 x;
     s16 y;
     s16 z;
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &x, &y, &z);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &x, &y, &z);
         arg1->pitch = (s16)(-DEG_TO_BINANG(45) - y);
         arg1->yaw = (s16)(z + DEG_TO_BINANG(135));
     }
@@ -213,10 +213,10 @@ extern void ModelAnim_SetAnimation(void *, s32);
 extern void ModelAnim_SetFrame(u8 *, s16);
 extern void StageContext_SetClearColor(s32);
 extern s32 StageFade_StartFromTransparent(s32);
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern void Audio_PlayDefaultSound(s32);
 extern void func_869015F0(s32);
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 void func_869003C8(void) {
     s32 i;
     s32 temp_v0;
@@ -232,13 +232,13 @@ void func_869003C8(void) {
         StageContext_SetClearColor(0xFFFF);
         StageFade_StartFromTransparent(0x14);
         D_8691AD58->state = 2;
-        func_800225C4(0x28);
+        Audio_FadeOutMusic(0x28);
         Audio_PlayDefaultSound(0xCF0B);
         D_8690E11C = 0;
         return;
     case 2:
         func_869015F0(0);
-        func_800226C0(3);
+        Audio_PlayCue(3);
         D_8690E11C = 1;
         return;
     }
@@ -318,19 +318,19 @@ s32 func_86900698(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
 #include "color_adjustment.h"
 #include "3FBE0.h"
 #include "44E70.h"
-extern s32 func_80001FF0(void);
+extern s32 Display_GetRefreshRate(void);
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as defined in game/src/40600.c
-extern void *WidgetTree_RunMessagePanelSilent(void *, s32);
+extern void *ModelLibrary_BuildFirstModel(void *, s32);
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 extern s32 func_87F0AD98(void *, s32, s32); // PORT: void * where the definition takes a pointer
-extern void func_8004DDF4(s32);
+extern void ModelLibrary_Load(s32);
 extern ColorAdjustment func_87F0AD50(void *, s32, s32);
-extern void *func_8004DFEC(void *, s32, ColorAdjustment);
+extern void *ModelLibrary_BuildFirstTintedModel(void *, s32, ColorAdjustment);
 extern s32 PokeIcon_InitResourceArchives();
 extern void *PokeIcon_AllocLoadContext(s32); // PORT: void * where the definition takes a pointer
-extern u8 *func_8004BA70(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern u8 *PokeIcon_LoadPoseTable(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 extern void func_87F024CC(void);
 extern void func_87F01870(void *arg0);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_3235A0.c
 extern void func_87F01F34(void *); // PORT: the session (was s32)
@@ -338,28 +338,28 @@ extern void func_87F00030(void);
 extern void GeoNode_CreateContainer(void *, void *); // PORT: void * where the definition takes a pointer
 // PORT: func_87F0252C is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-extern s32 func_8004C8C0(s32);
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+extern s32 ResourceManager_LoadTextureFile(s32);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern Gfx *func_87F08E3C(void *arg0, s32 arg1);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
 extern Gfx *func_87F08DF8(void *arg0, f32 arg1, f32 arg2, s32 arg3);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32AEF0.c
-// PORT: func_8003F018 is declared in port_types.h
-extern void func_80037E3C(u8 *, void *, void *); // PORT: void * where the definition takes a pointer
+// PORT: ModelRenderer_AttachDisplayObject is declared in port_types.h
+extern void GeoNode_SetCallback(u8 *, void *, void *); // PORT: void * where the definition takes a pointer
 // PORT: ModelAnim_SetEventTrack is declared in port_types.h
 extern void ModelAnim_SetEventFrame(u8 *, s16);
 extern void func_8003EF60(u8 *);
 extern void func_8690CF8C(s32);
 // PORT: func_87F024F4 is declared in port_types.h
 extern void func_81900154(void);
-// PORT: func_8003F03C is declared in port_types.h
+// PORT: ModelRenderer_AttachDisplayObjectTo is declared in port_types.h
 extern void ModelAnim_SetAnimation(void *, s32);
 extern int guRandom(void);
 extern void ModelAnim_SetFrame(u8 *, s16);
 extern void StageFade_StartFromOpaque(s32);
 extern void fragment64_main(s32);
 extern void func_87F00688(void);
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern s32 func_869004AC(s32, S1_unk_D_86002F58_004_000 *);
 extern s32 func_86900698(s32 arg0, S1_unk_D_86002F58_004_000 *arg1);
 extern u32 D_8690E124[];
@@ -391,7 +391,7 @@ void func_8690073C(void) {
     f32 y;
     f32 z;
 
-    if (func_80001FF0() == 0x3C) {
+    if (Display_GetRefreshRate() == 0x3C) {
         D_8690F998 = 1;
     } else {
         D_8690F998 = 0;
@@ -403,18 +403,18 @@ void func_8690073C(void) {
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     D_8691AD58->geo = process_geo_layout(pool, D_8690EBC0);
     for (i = 0; i < 4; i++) {
-        D_8690FAB0[i] = func_8004EB58(pool, D_8690FAD0[i]);
+        D_8690FAB0[i] = UiScript_Build(pool, D_8690FAD0[i]);
     }
     for (i = 0; i < 4; i++) {
-        D_8690FAC0[i] = func_8004EB58(pool, D_8690FAE0[i]);
+        D_8690FAC0[i] = UiScript_Build(pool, D_8690FAE0[i]);
     }
-    D_8690FC94 = WidgetTree_RunMessagePanelSilent(pool, 0x75);
-    D_8690FE3C = WidgetTree_RunMessagePanelSilent(pool, 0x74);
-    D_8690FFE4 = WidgetTree_RunMessagePanelSilent(pool, 0x76);
-    D_86919CF0[0] = WidgetTree_RunMessagePanelSilent(pool, 0x50);
-    D_86919CF0[1] = WidgetTree_RunMessagePanelSilent(pool, 0x64);
-    D_86919CF0[2] = WidgetTree_RunMessagePanelSilent(pool, 0x65);
-    D_86919CF0[3] = WidgetTree_RunMessagePanelSilent(pool, 0x66);
+    D_8690FC94 = ModelLibrary_BuildFirstModel(pool, 0x75);
+    D_8690FE3C = ModelLibrary_BuildFirstModel(pool, 0x74);
+    D_8690FFE4 = ModelLibrary_BuildFirstModel(pool, 0x76);
+    D_86919CF0[0] = ModelLibrary_BuildFirstModel(pool, 0x50);
+    D_86919CF0[1] = ModelLibrary_BuildFirstModel(pool, 0x64);
+    D_86919CF0[2] = ModelLibrary_BuildFirstModel(pool, 0x65);
+    D_86919CF0[3] = ModelLibrary_BuildFirstModel(pool, 0x66);
     D_86911290 = process_geo_layout(pool, D_8690E124);
     D_8691143C = process_geo_layout(pool, D_8690E19C);
     D_86919020 = process_geo_layout(pool, D_8690E1D0);
@@ -427,40 +427,40 @@ void func_8690073C(void) {
             D_8691A438[i] = 1;
             s3 = &D_86919030[i];
             if (func_87F0AD98(D_8691AD58->session, 7, i) != 0) {
-                func_8004DDF4(0xBA);
+                ModelLibrary_Load(0xBA);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
                 tmp = func_87F0AD50(D_8691AD58->session, 7, i);
-                *s3 = func_8004DFEC(pool, 0xBA, tmp);
+                *s3 = ModelLibrary_BuildFirstTintedModel(pool, 0xBA, tmp);
                 MainPool_FinalizeAllocation(pool);
             } else {
-                func_8004DDF4(0x72);
+                ModelLibrary_Load(0x72);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
                 tmp = func_87F0AD50(D_8691AD58->session, 7, i);
-                *s3 = func_8004DFEC(pool, 0x72, tmp);
+                *s3 = ModelLibrary_BuildFirstTintedModel(pool, 0x72, tmp);
                 MainPool_FinalizeAllocation(pool);
             }
         } else if (type == 0xAE) {
             D_8691A438[i] = 0;
             s3 = &D_86919030[i];
             if (func_87F0AD98(D_8691AD58->session, 7, i) != 0) {
-                func_8004DDF4(0xCD);
+                ModelLibrary_Load(0xCD);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
                 tmp = func_87F0AD50(D_8691AD58->session, 7, i);
-                *s3 = func_8004DFEC(pool, 0xCD, tmp);
+                *s3 = ModelLibrary_BuildFirstTintedModel(pool, 0xCD, tmp);
                 MainPool_FinalizeAllocation(pool);
             } else {
-                func_8004DDF4(0x77);
+                ModelLibrary_Load(0x77);
                 pool = MainPool_AllocState(main_pool_get_available(), 0);
                 tmp = func_87F0AD50(D_8691AD58->session, 7, i);
-                *s3 = func_8004DFEC(pool, 0x77, tmp);
+                *s3 = ModelLibrary_BuildFirstTintedModel(pool, 0x77, tmp);
                 MainPool_FinalizeAllocation(pool);
             }
         }
     }
 
     PokeIcon_InitResourceArchives();
-    D_8690F9E0 = func_800437B4(PokeIcon_AllocLoadContext(1), 3, 0x28, 0x28);
-    D_8690F9E4 = func_8004BA70(1);
+    D_8690F9E0 = PokeIcon_CreateRenderList(PokeIcon_AllocLoadContext(1), 3, 0x28, 0x28);
+    D_8690F9E4 = PokeIcon_LoadPoseTable(1);
     ModelRenderer_InitDisplayRoots();
     func_87F024CC();
     func_87F01870(D_8691AD58->session);
@@ -481,8 +481,8 @@ void func_8690073C(void) {
     obj->model.unk_024.x = 0.0f;
     obj->model.unk_024.y = 0.0f;
     obj->model.unk_024.z = 0.0f;
-    func_8003F1DC(&obj->model);
-    func_8003F114((u8 *)&D_8691ADB8->model, 0, -1, D_8690FC94);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject((u8 *)&D_8691ADB8->model, 0, -1, D_8690FC94);
 
     obj = func_87F025B8(&D_8690FC98, 0);
     D_8691ADB8 = obj;
@@ -492,8 +492,8 @@ void func_8690073C(void) {
     obj->model.unk_030.x = 0.1f;
     obj->model.unk_030.y = 0.1f;
     obj->model.unk_030.z = 0.1f;
-    func_8003F1DC(&obj->model);
-    func_8003F114((u8 *)&D_8691ADB8->model, 0, -1, D_8690FE3C);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject((u8 *)&D_8691ADB8->model, 0, -1, D_8690FE3C);
 
     obj = func_87F025B8(&D_8690FE40, 0);
     D_8691ADB8 = obj;
@@ -503,32 +503,32 @@ void func_8690073C(void) {
     obj->model.unk_030.x = 0.1f;
     obj->model.unk_030.y = 0.1f;
     obj->model.unk_030.z = 0.1f;
-    func_8003F1DC(&obj->model);
-    func_8003F114((u8 *)&D_8691ADB8->model, 0, -1, D_8690FFE4);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject((u8 *)&D_8691ADB8->model, 0, -1, D_8690FFE4);
 
     for (i = 0; i < 17; i++) {
-        func_8004C8C0(D_8690E438[i].id);
-        D_8690E438[i].dlist = func_87F08E3C(func_8004C990(D_8690E438[i].id, *D_8690E438[i].frames), 0x0F000000);
+        ResourceManager_LoadTextureFile(D_8690E438[i].id);
+        D_8690E438[i].dlist = func_87F08E3C(ResourceManager_GetTexture(D_8690E438[i].id, *D_8690E438[i].frames), 0x0F000000);
     }
-    func_8004C8C0(D_8690E438[17].id);
-    D_8690E438[17].dlist = func_87F08DF8(func_8004C990(D_8690E438[17].id, *D_8690E438[17].frames), 0.0f, 0.0f, 0x0F000000);
-    func_8004C8C0(0x19D);
-    func_8004C8C0(0x19F);
-    func_8004C8C0(0x1A0);
+    ResourceManager_LoadTextureFile(D_8690E438[17].id);
+    D_8690E438[17].dlist = func_87F08DF8(ResourceManager_GetTexture(D_8690E438[17].id, *D_8690E438[17].frames), 0.0f, 0.0f, 0x0F000000);
+    ResourceManager_LoadTextureFile(0x19D);
+    ResourceManager_LoadTextureFile(0x19F);
+    ResourceManager_LoadTextureFile(0x1A0);
     GeoNode_CreateContainer(0, D_8690F980);
     func_87F0252C(D_8690F980, &D_86911448, D_86911460, 0x50);
 
     for (i = 0; i < 4; i++) {
         S1_unk_D_86002F58_004_000 *mdl = &D_86919D00[i];
-        func_8003F018(mdl);
-        func_80037E3C((S1_GraphNode *)mdl, func_869004AC, (void *)(intptr_t)i);
+        ModelRenderer_AttachDisplayObject(mdl);
+        GeoNode_SetCallback((S1_GraphNode *)mdl, func_869004AC, (void *)(intptr_t)i);
         mdl->unk_024.x = 0.0f;
         mdl->unk_024.y = 0.0f;
         mdl->unk_024.z = 0.0f;
         mdl->unk_030.x = 0.1f;
         mdl->unk_030.y = 0.1f;
         mdl->unk_030.z = 0.1f;
-        func_8003F114((u8 *)mdl, 0, -1, D_86919CF0[i]);
+        Model_InitDisplayObject((u8 *)mdl, 0, -1, D_86919CF0[i]);
         ModelAnim_SetEventTrack(mdl, 0);
         ModelAnim_SetEventFrame((u8 *)mdl, D_8690EBA0[i].frame_a);
         func_8003EF60((u8 *)mdl);
@@ -546,14 +546,14 @@ void func_8690073C(void) {
     D_86919D00[3].unk_024.y = 10.0f;
     D_86919D00[3].unk_024.z = 0.0f;
 
-    func_8004C8C0(0x19F);
-    D_86911294 = func_87F08DF8(func_8004C990(0x19F, 0), 0.0f, 0.0f, 0x0F000000);
+    ResourceManager_LoadTextureFile(0x19F);
+    D_86911294 = func_87F08DF8(ResourceManager_GetTexture(0x19F, 0), 0.0f, 0.0f, 0x0F000000);
     func_87F024F4(&D_8690FFE8, D_86910000, 0xC);
     for (i = 0; i < 12; i++) {
         func_8690CF8C(i);
     }
-    func_8004C8C0(0x1A0);
-    D_86911440 = (Gfx *)func_87F08DF8(func_8004C990(0x1A0, 0x13), 0.0f, 0.0f, 0x0F000000);
+    ResourceManager_LoadTextureFile(0x1A0);
+    D_86911440 = (Gfx *)func_87F08DF8(ResourceManager_GetTexture(0x1A0, 0x13), 0.0f, 0.0f, 0x0F000000);
     GeoNode_CreateContainer(0, D_8690F920);
     func_87F0252C(D_8690F920, &D_86911298, D_869112B0, 1);
     func_8690DF18();
@@ -561,19 +561,19 @@ void func_8690073C(void) {
     func_81900020((void *)(intptr_t)D_8691A424);
 
     for (i = 0; i < 4; i++) {
-        func_8003F03C(&D_86919040[i], D_87F15B70);
+        ModelRenderer_AttachDisplayObjectTo(&D_86919040[i], D_87F15B70);
         func_87F06430(&D_86919040[i].unk_024.x, i);
         D_86919040[i].unk_024.y = 50.0f;
         D_86919040[i].unk_030.z = 0.06666667f;
         D_86919040[i].unk_030.y = 0.06666667f;
         D_86919040[i].unk_030.x = 0.06666667f;
-        func_8003F114(&D_86919040[i], 0, -1, D_86919030[i]);
+        Model_InitDisplayObject(&D_86919040[i], 0, -1, D_86919030[i]);
         ModelAnim_SetAnimation(&D_86919040[i], 0);
         ModelAnim_SetFrame(&D_86919040[i], (s16)(guRandom() % 20));
     }
     for (i = 0; i < 4; i++) {
-        func_8003F018(&D_869195E0[i]);
-        func_80037E3C((u8 *)&D_869195E0[i], func_86900698, (void *)(intptr_t)i);
+        ModelRenderer_AttachDisplayObject(&D_869195E0[i]);
+        GeoNode_SetCallback((u8 *)&D_869195E0[i], func_86900698, (void *)(intptr_t)i);
         D_869195E0[i].unk_030.x = 0.075f;
         D_869195E0[i].unk_030.y = 0.075f;
         D_869195E0[i].unk_030.z = 0.075f;
@@ -604,8 +604,8 @@ void func_8690073C(void) {
 
     if (D_8691AD58->session->unk_2180 == 4) {
         for (i = 0; i < 4; i++) {
-            func_8003F1DC(&D_86919040[i]);
-            func_8003F114(&D_869195E0[i], 0, -1, D_86919030[i]);
+            ModelRenderer_ClearDisplayObject(&D_86919040[i]);
+            Model_InitDisplayObject(&D_869195E0[i], 0, -1, D_86919030[i]);
             ModelAnim_SetAnimation(&D_869195E0[i], 0);
             ModelAnim_SetFrame(&D_869195E0[i], (s16)(guRandom() % 20));
             ModelAnim_SetEventTrack(&D_869195E0[i], 0);
@@ -616,7 +616,7 @@ void func_8690073C(void) {
         func_87F00688();
         D_8691AD58->state = 4;
         func_87F00688();
-        func_800225C4(0x28);
+        Audio_FadeOutMusic(0x28);
     }
 }
 
@@ -629,9 +629,9 @@ extern void GeoRender_AdvanceFrameCounter(void);
 extern void Geo_RenderRootNode(u8 *);
 extern void func_87F022F0(void);
 extern void func_87F01D44(void);
-extern void func_80008648(void);
+extern void BgStage_AdvanceFrame(void);
 void func_86901414(void) {
-    func_80043E70(D_8690F9E0, 1);
+    PokeIcon_UpdateListLoads(D_8690F9E0, 1);
     BgStage_DrawFrame();
     if (D_8691AD58->state == 8 || D_8691AD58->state == 9 || D_8691AD58->state == 10) {
         GfxImage_FillCurrent(&D_800D0510, 1);
@@ -683,7 +683,7 @@ void func_86901414(void) {
         func_87F01D44();
     }
     func_87F0C88C(&D_8691AD58->fade);
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
 extern void StageContext_SetClearColor(s32);
@@ -696,7 +696,7 @@ void func_869015F0(s32 arg0) {
     StageFade_StartFromTransparent(0xA);
 }
 
-extern void func_80027A28(s32, u8);
+extern void Audio_PlayObjectSound(s32, u8);
 extern void Audio_PlayDefaultSound(s32);
 // PORT: func_87F0277C is declared in port_types.h
 extern s16 MathUtil_Atan2s(f32 y, f32 x);
@@ -738,7 +738,7 @@ void func_86901640(void) {
             ((s32 *)D_8691A2A0)[i] = 0;
             ((s32 *)(D_8691A2A0 + 0x10))[i]++;
             D_869195E0[i].unk_024.y -= 1.5;
-            func_80027A28(0x3F02, i);
+            Audio_PlayObjectSound(0x3F02, i);
         }
     }
     for (i = 0; i < 4; i++) {
@@ -812,7 +812,7 @@ void func_86901640(void) {
 // PORT: func_87F0277C is declared in port_types.h
 extern s32 func_87F01A40(void);
 extern s32 func_87F02104(void);
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 extern u8 StageContext_GetFadeMode(void);
 #define SA ((SA_t *)D_8691A2A0)
 void func_86901AA8(void) {
@@ -827,7 +827,7 @@ void func_86901AA8(void) {
     }
     if (D_8691AD58->state == 4 && SA->f48 == 0 && SA->f18C != 0) {
         if (SA->f188++ == 0x7D) {
-            func_80021ED8(0x1E);
+            Audio_PlayMusic(0x1E);
             SA->f190 = 1;
         }
     }
@@ -851,7 +851,7 @@ void func_86901AA8(void) {
     switch (D_8691AD58->state) {
     case 0:
         for (i = 0; i < 4; i++) {
-            func_8003F1DC(&D_869195E0[i]);
+            ModelRenderer_ClearDisplayObject(&D_869195E0[i]);
         }
         if (StageContext_GetFadeMode() == 0) {
             D_8691AD58->state = 1;
@@ -970,7 +970,7 @@ void func_86901AA8(void) {
             D_8691AD58->nextState = 0;
             StageFade_StartFromTransparent(0xA);
             for (i = 0; i < 4; i++) {
-                func_8003F114((u8 *)&D_86919040[i], 0, -1, D_86919030[i]);
+                Model_InitDisplayObject((u8 *)&D_86919040[i], 0, -1, D_86919030[i]);
                 ModelAnim_SetAnimation(&D_86919040[i], 0);
                 ModelAnim_SetFrame((u8 *)&D_86919040[i], (s16)(guRandom() % 20));
             }
@@ -1000,14 +1000,14 @@ void func_86901AA8(void) {
     }
 }
 
-extern void func_800086A4(s32);
+extern void StageLoader_RunFrames(s32);
 extern void StageFade_StartFromOpaque(s32);
-extern void func_80064D28(void);
+extern void Game_ReadInputs(void);
 void func_869020CC(void) {
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(0xA);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_86901AA8();
         func_86901414();
     } while (D_8691AD58->state != 0xC);
@@ -1021,18 +1021,18 @@ extern u8 D_447D00[];
 
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
-extern void func_80027EE0(s32);
+extern void Audio_HandleEngineCommand(s32);
 extern void Gfx_InitDisplayListBuffers(s32, s32);
 // PORT: StageContext_Allocate is declared in port_types.h
-// PORT: func_8004C09C is declared in port_types.h
-extern void func_8004DDF4(s32);
-extern void *func_8004DC6C(s32);
-extern void func_8004DCFC(u8* cursor, s32* errors);// PORT: as defined in game/src/4CC20.c
-extern void func_80047588(s32, s32);
+// PORT: ResourceManager_Init is declared in port_types.h
+extern void ModelLibrary_Load(s32);
+extern void *UiScript_Load(s32);
+extern void UiScript_LoadResources(u8* cursor, s32* errors);// PORT: as defined in game/src/4CC20.c
+extern void Font_Init(s32, s32);
 extern void Asset_LoadToSegment(s32, void *, void *, s32);
-// PORT: func_80008514 is declared in port_types.h
-extern void func_80008574(void);
-extern void func_80006158(void);
+// PORT: StageContext_Activate is declared in port_types.h
+extern void StageContext_Deactivate(void);
+extern void Cont_ResetInputModes(void);
 extern void func_80047610(void);
 extern void func_8004C398(void);
 extern void Gfx_FreeDisplayListBuffers(void);
@@ -1052,78 +1052,78 @@ s32 func_86902134(s32 arg0, MinigameSession *arg1) {
     D_8691AD58 = &D_8691AD60;
     D_8691AD58->session = arg1;
     if (D_8691AD58->session->unk_2180 == 4) {
-        func_80027EE0(0xFFF);
+        Audio_HandleEngineCommand(0xFFF);
     }
     Gfx_InitDisplayListBuffers(0x20000, 0);
     stage = StageContext_Allocate(0, 0, 2, 1, 2, 1);
-    func_8004C09C(303);
+    ResourceManager_Init(303);
     func_87F06EAC(103, &D_8690F9E8, D_8691AD58->session);
     func_87F09EBC(&D_8690FA20, D_8691AD58->session);
-    func_8004DDF4(117);
-    func_8004DDF4(116);
-    func_8004DDF4(118);
-    func_8004DDF4(80);
-    func_8004DDF4(100);
-    func_8004DDF4(101);
-    func_8004DDF4(102);
-    temp_v0 = func_8004DC6C(126);
+    ModelLibrary_Load(117);
+    ModelLibrary_Load(116);
+    ModelLibrary_Load(118);
+    ModelLibrary_Load(80);
+    ModelLibrary_Load(100);
+    ModelLibrary_Load(101);
+    ModelLibrary_Load(102);
+    temp_v0 = UiScript_Load(126);
     D_8690FAE0[0] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAE0[0], &flags);
+        UiScript_LoadResources(D_8690FAE0[0], &flags);
     }
-    temp_v0 = func_8004DC6C(129);
+    temp_v0 = UiScript_Load(129);
     D_8690FAE0[1] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAE0[1], &flags);
+        UiScript_LoadResources(D_8690FAE0[1], &flags);
     }
-    temp_v0 = func_8004DC6C(127);
+    temp_v0 = UiScript_Load(127);
     D_8690FAE0[2] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAE0[2], &flags);
+        UiScript_LoadResources(D_8690FAE0[2], &flags);
     }
-    temp_v0 = func_8004DC6C(128);
+    temp_v0 = UiScript_Load(128);
     D_8690FAE0[3] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAE0[3], &flags);
+        UiScript_LoadResources(D_8690FAE0[3], &flags);
     }
-    temp_v0 = func_8004DC6C(130);
+    temp_v0 = UiScript_Load(130);
     D_8690FAD0[0] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAD0[0], &flags);
+        UiScript_LoadResources(D_8690FAD0[0], &flags);
     }
-    temp_v0 = func_8004DC6C(131);
+    temp_v0 = UiScript_Load(131);
     D_8690FAD0[1] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAD0[1], &flags);
+        UiScript_LoadResources(D_8690FAD0[1], &flags);
     }
-    temp_v0 = func_8004DC6C(125);
+    temp_v0 = UiScript_Load(125);
     D_8690FAD0[2] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAD0[2], &flags);
+        UiScript_LoadResources(D_8690FAD0[2], &flags);
     }
-    temp_v0 = func_8004DC6C(133);
+    temp_v0 = UiScript_Load(133);
     D_8690FAD0[3] = temp_v0;
     if (temp_v0 != 0) {
-        func_8004DCFC(D_8690FAD0[3], &flags);
+        UiScript_LoadResources(D_8690FAD0[3], &flags);
     }
-    func_80047588(D_8690F9E8.status | 0x29 | D_8690FA20.status | flags, 0);
+    Font_Init(D_8690F9E8.status | 0x29 | D_8690FA20.status | flags, 0);
     Asset_LoadToSegment(1, D_446E30, D_447D00, 0); // PORT: segment of D_1000000 (0x01000000)
     var_s0 = (u8 *)D_800CE060; // PORT: host ControllerState stride, stop at the array end (D_800CE100 is not adjacent on the host)
     do {
-        func_80006148((ControllerState *)var_s0);
+        Cont_EnableStickAsDpad((ControllerState *)var_s0);
         var_s0 += sizeof(ControllerState);
     } while (var_s0 != (u8 *)&D_800CE060[4]);
     func_8690073C();
-    func_80008514(stage);
+    StageContext_Activate(stage);
     func_869020CC();
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4B414D45);
     func_87F0F480(D_8691AD58->session);
-    func_80027EE0(0xFFE);
+    Audio_HandleEngineCommand(0xFFE);
     return D_8691AD58->result;
 }
 /* mkdraft:func_86902134 end */
@@ -2193,8 +2193,8 @@ s32 func_869053B4(s32 arg0) {
 void func_869054CC(void) {
 }
 
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_869054D4(void) {
     s32 i;
     s16 frame;
@@ -2207,8 +2207,8 @@ void func_869054D4(void) {
 
     if (StageContext_GetFadeMode() == 1) {
         for (i = 0; i < 4; i++) {
-            func_8003F1DC(&D_86919040[i]);
-            func_8003F114(&D_869195E0[i], 0, -1, D_86919030[i]);
+            ModelRenderer_ClearDisplayObject(&D_86919040[i]);
+            Model_InitDisplayObject(&D_869195E0[i], 0, -1, D_86919030[i]);
             ModelAnim_SetAnimation(&D_869195E0[i], 0);
             frame = guRandom() % 20;
             ModelAnim_SetFrame(&D_869195E0[i], frame);
@@ -2223,7 +2223,7 @@ void func_869054D4(void) {
 
 /* mkdraft:func_86905630 begin */
 extern f32 D_80088E50[];
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 
 
 void func_86905630(void) {
@@ -2244,7 +2244,7 @@ void func_86905630(void) {
     fadeIn = (1.0 - D_80088E50[(step & 0xFFFF) >> 4]) * 0.5;
     fadeOut = 1.0 - fadeIn;
     if (frame == 0x19) {
-        func_80021ED8(0x1D);
+        Audio_PlayMusic(0x1D);
         *(s32 *)(D_8691A2A0 + 0x18C) = 1;
     }
     D_8690EB3C = (D_8690EB4C[4] * fadeIn) + (D_8690EB4C[0] * fadeOut);
@@ -2272,7 +2272,7 @@ void func_8690580C(void) {
     // incremented value.
     counter = (*(s32 *)(D_8691A2A0 + 0x4C))++;
     if ((*(s32 *)(D_8691A2A0 + 0x48) == 0) && (counter == 0) && (*(s32 *)(D_8691A2A0 + 0x190) == 0)) {
-        func_80021ED8(0x1E);
+        Audio_PlayMusic(0x1E);
     }
     if (counter == 0) {
         if (*(s32 *)(D_8691A2A0 + 0x48) != 4) {
@@ -2293,108 +2293,108 @@ void func_8690580C(void) {
             case 0:
                 switch (D_8691A448.unk_32C) {
                 case 0:
-                    func_80043A0C(D_8690F9E0, 0, 0xAC);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                     break;
                 case 1:
-                    func_80043A0C(D_8690F9E0, 0, 0xAF);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     break;
                 case 2:
-                    func_80043A0C(D_8690F9E0, 0, 0x19);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                     break;
                 case 3:
-                    func_80043A0C(D_8690F9E0, 0, 0x8A);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x8A);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x8A);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x8A);
                     break;
                 case 4:
-                    func_80043A0C(D_8690F9E0, 0, 0x19);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                     break;
                 case 5:
-                    func_80043A0C(D_8690F9E0, 0, 0x36);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
                     break;
                 case 6:
-                    func_80043A0C(D_8690F9E0, 0, 0xDB);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDB);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDB);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDB);
                     break;
                 case 7:
-                    func_80043A0C(D_8690F9E0, 0, 0x51);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
                     break;
                 case 8:
-                    func_80043A0C(D_8690F9E0, 0, 0xAF);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     break;
                 case 9:
-                    func_80043A0C(D_8690F9E0, 0, 0xDA);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
                     break;
                 }
                 break;
             case 1:
                 switch (D_8691A448.unk_32C) {
                 case 0:
-                    func_80043A0C(D_8690F9E0, 0, 0xAC);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                     break;
                 case 1:
-                    func_80043A0C(D_8690F9E0, 0, 0xAF);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     break;
                 case 2:
-                    func_80043A0C(D_8690F9E0, 0, 0x64);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
                     break;
                 case 3:
-                    func_80043A0C(D_8690F9E0, 0, 0x52);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x52);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x52);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x52);
                     break;
                 case 4:
-                    func_80043A0C(D_8690F9E0, 0, 0x19);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                     break;
                 case 5:
-                    func_80043A0C(D_8690F9E0, 0, 0x8A);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x8A);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x8A);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x8A);
                     break;
                 case 6:
-                    func_80043A0C(D_8690F9E0, 0, 0x19);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                     break;
                 case 7:
-                    func_80043A0C(D_8690F9E0, 0, 0x65);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x65);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x65);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x65);
                     break;
                 case 8:
-                    func_80043A0C(D_8690F9E0, 0, 0x55);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x55);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x55);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x55);
                     break;
                 case 9:
-                    func_80043A0C(D_8690F9E0, 0, 0x36);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
                     break;
                 case 10:
-                    func_80043A0C(D_8690F9E0, 0, 0xDB);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDB);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDB);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDB);
                     break;
                 case 11:
-                    func_80043A0C(D_8690F9E0, 0, 0x51);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
                     break;
                 case 12:
-                    func_80043A0C(D_8690F9E0, 0, 0xAF);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     break;
                 case 13:
-                    func_80043A0C(D_8690F9E0, 0, 0x54);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
                     break;
                 case 14:
-                    func_80043A0C(D_8690F9E0, 0, 0xDA);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
                     break;
                 }
                 break;
@@ -2403,54 +2403,54 @@ void func_8690580C(void) {
                 case 0:
                     switch (D_8691A448.unk_330) {   /* switch 5; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0xAC);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0xAF);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0xAC);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
-                        func_80043A0C(D_8690F9E0, 1, 0xAF);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0xAF);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0xAF);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0xAF);
                         break;
                     }
                     break;
                 case 1:
                     switch (D_8691A448.unk_330) {   /* switch 6; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x64);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x52);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x52);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x52);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x52);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x64);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
-                        func_80043A0C(D_8690F9E0, 1, 0x52);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x52);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x52);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x52);
                         break;
                     }
                     break;
                 case 2:
                     switch (D_8691A448.unk_330) {   /* switch 7; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x19);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x8A);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x8A);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x8A);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x8A);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x19);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
-                        func_80043A0C(D_8690F9E0, 1, 0x8A);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x8A);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x8A);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x8A);
                         break;
                     }
                     break;
@@ -2461,72 +2461,72 @@ void func_8690580C(void) {
                 case 0:
                     switch (D_8691A448.unk_330) {   /* switch 9; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x19);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x65);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x65);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x65);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x65);
                         break;
                     case 3:
-                        func_80043A0C(D_8690F9E0, 0, 0x55);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x55);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x55);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x55);
                         break;
                     case 6:
-                        func_80043A0C(D_8690F9E0, 0, 0x19);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
-                        func_80043A0C(D_8690F9E0, 1, 0x65);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x65);
-                        func_80043A0C(D_8690F9E0, 2, 0x55);
-                        func_8004418C(D_8690F9E0, 2, D_8690F9E4, 0x55);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x65);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x65);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 2, 0x55);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 2, D_8690F9E4, 0x55);
                         break;
                     }
                     break;
                 case 1:
                     switch (D_8691A448.unk_330) {   /* switch 10; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x36);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0xDB);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDB);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDB);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDB);
                         break;
                     case 3:
-                        func_80043A0C(D_8690F9E0, 0, 0x51);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
                         break;
                     case 6:
-                        func_80043A0C(D_8690F9E0, 0, 0x36);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
-                        func_80043A0C(D_8690F9E0, 1, 0xDB);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0xDB);
-                        func_80043A0C(D_8690F9E0, 2, 0x51);
-                        func_8004418C(D_8690F9E0, 2, D_8690F9E4, 0x51);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0xDB);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0xDB);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 2, 0x51);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 2, D_8690F9E4, 0x51);
                         break;
                     }
                     break;
                 case 2:
                     switch (D_8691A448.unk_330) {   /* switch 11; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0xAF);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x54);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
                         break;
                     case 3:
-                        func_80043A0C(D_8690F9E0, 0, 0xDA);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
                         break;
                     case 6:
-                        func_80043A0C(D_8690F9E0, 0, 0xAF);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
-                        func_80043A0C(D_8690F9E0, 1, 0x54);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x54);
-                        func_80043A0C(D_8690F9E0, 2, 0xDA);
-                        func_8004418C(D_8690F9E0, 2, D_8690F9E4, 0xDA);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x54);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x54);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 2, 0xDA);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 2, D_8690F9E4, 0xDA);
                         break;
                     }
                     break;
@@ -2540,100 +2540,100 @@ void func_8690580C(void) {
             case 0:
                 switch (D_8690E8CC[D_8691A448.unk_32C]) {
                 case 0:
-                    func_80043A0C(D_8690F9E0, 0, 0x19);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                     break;
                 case 1:
-                    func_80043A0C(D_8690F9E0, 0, 0xAC);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                     break;
                 case 2:
-                    func_80043A0C(D_8690F9E0, 0, 0x36);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
                     break;
                 case 10:
-                    func_80043A0C(D_8690F9E0, 0, 0xDA);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
                     break;
                 case 11:
-                    func_80043A0C(D_8690F9E0, 0, 0xDB);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDB);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDB);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDB);
                     break;
                 case 12:
-                    func_80043A0C(D_8690F9E0, 0, 0x8A);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x8A);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x8A);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x8A);
                     break;
                 case 13:
-                    func_80043A0C(D_8690F9E0, 0, 0xAF);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     break;
                 case 15:
-                    func_80043A0C(D_8690F9E0, 0, 0x51);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
                     break;
                 }
                 break;
             case 1:
                 switch (D_8690E8EC[D_8691A448.unk_32C]) {
                 case 0:
-                    func_80043A0C(D_8690F9E0, 0, 0x19);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                     break;
                 case 1:
-                    func_80043A0C(D_8690F9E0, 0, 0xAC);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                     break;
                 case 2:
-                    func_80043A0C(D_8690F9E0, 0, 0x36);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
                     break;
                 case 3:
-                    func_80043A0C(D_8690F9E0, 0, 0x32);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x32);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x32);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x32);
                     break;
                 case 4:
-                    func_80043A0C(D_8690F9E0, 0, 0x33);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x33);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x33);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x33);
                     break;
                 case 5:
-                    func_80043A0C(D_8690F9E0, 0, 0x64);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
                     break;
                 case 6:
-                    func_80043A0C(D_8690F9E0, 0, 0x65);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x65);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x65);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x65);
                     break;
                 case 8:
-                    func_80043A0C(D_8690F9E0, 0, 0x54);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
                     break;
                 case 9:
-                    func_80043A0C(D_8690F9E0, 0, 0x55);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x55);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x55);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x55);
                     break;
                 case 10:
-                    func_80043A0C(D_8690F9E0, 0, 0xDA);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
                     break;
                 case 11:
-                    func_80043A0C(D_8690F9E0, 0, 0xDB);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDB);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDB);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDB);
                     break;
                 case 12:
-                    func_80043A0C(D_8690F9E0, 0, 0x8A);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x8A);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x8A);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x8A);
                     break;
                 case 13:
-                    func_80043A0C(D_8690F9E0, 0, 0xAF);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     break;
                 case 15:
-                    func_80043A0C(D_8690F9E0, 0, 0x51);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
                     break;
                 case 16:
-                    func_80043A0C(D_8690F9E0, 0, 0x52);
-                    func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x52);
+                    PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x52);
+                    PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x52);
                     break;
                 }
                 break;
@@ -2642,114 +2642,114 @@ void func_8690580C(void) {
                 case 0:
                     switch (D_8691A448.unk_330) {   /* switch 16; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x19);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0xAC);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0xAC);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
-                        func_80043A0C(D_8690F9E0, 1, 0x19);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x19);
                         break;
                     }
                     break;
                 case 3:
                     switch (D_8691A448.unk_330) {   /* switch 17; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x32);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x32);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x32);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x32);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x33);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x33);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x33);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x33);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x32);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x32);
-                        func_80043A0C(D_8690F9E0, 1, 0x33);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x33);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x32);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x32);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x33);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x33);
                         break;
                     }
                     break;
                 case 5:
                     switch (D_8691A448.unk_330) {   /* switch 18; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x64);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x65);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x65);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x65);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x65);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x64);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
-                        func_80043A0C(D_8690F9E0, 1, 0x65);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x65);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x65);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x65);
                         break;
                     }
                     break;
                 case 8:
                     switch (D_8691A448.unk_330) {   /* switch 19; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x54);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x55);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x55);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x55);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x55);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x54);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
-                        func_80043A0C(D_8690F9E0, 1, 0x55);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x55);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x55);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x55);
                         break;
                     }
                     break;
                 case 10:
                     switch (D_8691A448.unk_330) {   /* switch 20; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0xDA);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0xDB);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDB);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDB);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDB);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0xDA);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xDA);
-                        func_80043A0C(D_8690F9E0, 1, 0xDB);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0xDB);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xDA);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xDA);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0xDB);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0xDB);
                         break;
                     }
                     break;
                 case 13:
                     if (D_8691A448.unk_330 == 0) {
-                        func_80043A0C(D_8690F9E0, 0, 0xAF);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAF);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAF);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAF);
                     }
                     break;
                 case 15:
                     switch (D_8691A448.unk_330) {   /* switch 21; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x51);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x52);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x52);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x52);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x52);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x51);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x51);
-                        func_80043A0C(D_8690F9E0, 1, 0x52);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x52);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x51);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x51);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x52);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x52);
                         break;
                     }
                     break;
@@ -2760,78 +2760,78 @@ void func_8690580C(void) {
                 case 0:
                     switch (D_8691A448.unk_330) {   /* switch 23; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x19);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x19);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0xAC);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
                         break;
                     case 3:
-                        func_80043A0C(D_8690F9E0, 0, 0x36);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x36);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x36);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x36);
                         break;
                     case 6:
-                        func_80043A0C(D_8690F9E0, 0, 0xAC);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0xAC);
-                        func_80043A0C(D_8690F9E0, 1, 0x19);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x19);
-                        func_80043A0C(D_8690F9E0, 2, 0x36);
-                        func_8004418C(D_8690F9E0, 2, D_8690F9E4, 0x36);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0xAC);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0xAC);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x19);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x19);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 2, 0x36);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 2, D_8690F9E4, 0x36);
                         break;
                     }
                     break;
                 case 3:
                     switch (D_8691A448.unk_330) {   /* switch 24; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x32);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x32);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x32);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x32);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x33);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x33);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x33);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x33);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x32);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x32);
-                        func_80043A0C(D_8690F9E0, 1, 0x33);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x33);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x32);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x32);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x33);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x33);
                         break;
                     }
                     break;
                 case 5:
                     switch (D_8691A448.unk_330) {   /* switch 25; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x64);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x65);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x65);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x65);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x65);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x64);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x64);
-                        func_80043A0C(D_8690F9E0, 1, 0x65);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x65);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x64);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x64);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x65);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x65);
                         break;
                     }
                     break;
                 case 8:
                     switch (D_8691A448.unk_330) {   /* switch 26; irregular */
                     case 0:
-                        func_80043A0C(D_8690F9E0, 0, 0x54);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
                         break;
                     case 1:
-                        func_80043A0C(D_8690F9E0, 0, 0x55);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x55);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x55);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x55);
                         break;
                     case 2:
-                        func_80043A0C(D_8690F9E0, 0, 0x54);
-                        func_8004418C(D_8690F9E0, 0, D_8690F9E4, 0x54);
-                        func_80043A0C(D_8690F9E0, 1, 0x55);
-                        func_8004418C(D_8690F9E0, 1, D_8690F9E4, 0x55);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 0, 0x54);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 0, D_8690F9E4, 0x54);
+                        PokeIcon_SetSlotSpecies(D_8690F9E0, 1, 0x55);
+                        PokeIcon_SetSlotPose(D_8690F9E0, 1, D_8690F9E4, 0x55);
                         break;
                     }
                     break;
@@ -2850,11 +2850,11 @@ void func_8690580C(void) {
 
 extern void func_8690C7F0(s32);
 
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // PORT: D_80094E78 is declared in a header
 
-extern void func_800503A4(u8 *arg0);// PORT: as defined in game/src/4F800.c
+extern void UiTree_Draw(u8 *arg0);// PORT: as defined in game/src/4F800.c
 
 
 extern void func_87F0A6C8(void *, s32, s32 *, s32 *); // PORT: void * where the definition takes a pointer
@@ -2863,7 +2863,7 @@ extern void func_87F0A6C8(void *, s32, s32 *, s32 *); // PORT: void * where the 
 
 extern s32 func_87F0A688(void *, s32, s32); // PORT: void * where the definition takes a pointer
 
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 void func_86907614(void) {
     s32 timer = *(s32 *)(D_8691A2A0 + 76);
@@ -2873,7 +2873,7 @@ void func_86907614(void) {
     s32 env;
     s32 color_pad[2]; // FAKE: preserve color word stack offsets.
     f64 fraction;
-    if (func_80044144(D_8690F9E0) != 0 && timer != 0) {
+    if (PokeIcon_IsListIdle(D_8690F9E0) != 0 && timer != 0) {
         index = func_8690C46C();
         switch ((*(s32 *)(D_8691A2A0+72))) {
 case 0:
@@ -3373,11 +3373,11 @@ case 0:
 case 1:
 case 2:
 case 3:
-    func_800503A4(D_8690FAC0[index]);
+    UiTree_Draw(D_8690FAC0[index]);
     func_8690C7F0(index);
     break;
 case 4:
-    func_800503A4(D_8690FAC0[index]);
+    UiTree_Draw(D_8690FAC0[index]);
     break;
 }
 if (timer < 84 && timer >= 12) {
@@ -3386,21 +3386,21 @@ gSPDisplayList(D_800D0510++, D_80094E78);
 gDPSetPrimColor(D_800D0510++, 0, 0, 230, 240, 255, 255);
 gDPSetEnvColor(D_800D0510++, 0, 0, 80, 255);
 { Gfx *dl = D_800D0510++; dl->words.w0 = 0xFC30FE61; dl->words.w1 = 0x55FEF379; }
-func_8004D19C((s32)(((timer - 12.0) / 24.0) * 73.0 + 644.0 * (1.0 - ((timer - 12.0) / 24.0))), 76, func_8004C990(416, 18), 0, 0);
+Texture_Draw((s32)(((timer - 12.0) / 24.0) * 73.0 + 644.0 * (1.0 - ((timer - 12.0) / 24.0))), 76, ResourceManager_GetTexture(416, 18), 0, 0);
 gSPDisplayList(D_800D0510++, D_80094F50);
 } else if(timer<60) {
 gSPDisplayList(D_800D0510++, D_80094E78);
 gDPSetPrimColor(D_800D0510++, 0, 0, 230, 240, 255, 255);
 gDPSetEnvColor(D_800D0510++, 0, 0, 80, 255);
 { Gfx *dl = D_800D0510++; dl->words.w0 = 0xFC30FE61; dl->words.w1 = 0x55FEF379; }
-func_8004D19C(73, 76, func_8004C990(416, 18), 0, 0);
+Texture_Draw(73, 76, ResourceManager_GetTexture(416, 18), 0, 0);
 gSPDisplayList(D_800D0510++, D_80094F50);
 } else {
 gSPDisplayList(D_800D0510++, D_80094E78);
 gDPSetPrimColor(D_800D0510++, 0, 0, 230, 240, 255, 255);
 gDPSetEnvColor(D_800D0510++, 0, 0, 80, 255);
 { Gfx *dl = D_800D0510++; dl->words.w0 = 0xFC30FE61; dl->words.w1 = 0x55FEF379; }
-func_8004D19C((s32)(((timer - 60.0) / 24.0) * -500.0 + 73.0 * (1.0 - ((timer - 60.0) / 24.0))), 76, func_8004C990(416, 18), 0, 0);
+Texture_Draw((s32)(((timer - 60.0) / 24.0) * -500.0 + 73.0 * (1.0 - ((timer - 60.0) / 24.0))), 76, ResourceManager_GetTexture(416, 18), 0, 0);
 gSPDisplayList(D_800D0510++, D_80094F50);
 }
 }
@@ -3631,7 +3631,7 @@ void func_8690941C(void) {
 }
 
 extern void func_87F0A6C8(void *, s32, s32 *, s32 *); // PORT: void * where the definition takes a pointer
-extern void func_800503A4(u8 *arg0);// PORT: as defined in game/src/4F800.c
+extern void UiTree_Draw(u8 *arg0);// PORT: as defined in game/src/4F800.c
 void func_86909EAC(void) {
     s32 var_v0;
     s32 color1;
@@ -3647,13 +3647,13 @@ void func_86909EAC(void) {
         color1 = 0xFFB400FF;
         color2 = 0x000096FF;
         func_87F0A6C8(D_8690FAB0[3], 0x50503643, &color1, &color2);
-        func_800503A4(D_8690FAB0[3]);
+        UiTree_Draw(D_8690FAB0[3]);
     } else if (var_v0 < 90) {
         *(s32 *)(D_8691A2A0 + 0x70) = 1;
         color1 = 0xFFB400FF;
         color2 = 0x000096FF;
         func_87F0A6C8(D_8690FAB0[3], 0x50503643, &color1, &color2);
-        func_800503A4(D_8690FAB0[3]);
+        UiTree_Draw(D_8690FAB0[3]);
         func_8690CA50();
     } else {
         *(s32 *)(D_8691A2A0 + 0x70) = 0;
@@ -3717,7 +3717,7 @@ void func_86909FAC(void) {
         D_8690EB44 = D_8690EB4C[10] * fa + D_8690EB4C[6] * (f32)(1.0 - fa);
         D_8690EB48 = D_8690EB4C[11] * fa + D_8690EB4C[7] * (f32)(1.0 - fa);
         if (frame == 0) {
-            func_80021ED8(0x1F);
+            Audio_PlayMusic(0x1F);
         }
         if (frame == 0) {
             for (i = 0; i < 4; i++) {
@@ -3752,7 +3752,7 @@ void func_86909FAC(void) {
     } else if (frame < 0xB4) {
     } else if (frame < 0xD2) {
         if (frame == 0xB4) {
-            func_80021ED8(0x20);
+            Audio_PlayMusic(0x20);
         }
     } else if (frame < 0x122) {
         if (frame == 0xD2) {
@@ -3891,17 +3891,17 @@ void func_8690AA64(void) {
         color1 = 0xFFB400FF;
         color2 = 0x000096FF;
         func_87F0A6C8(D_8690FAB0[2], 0x50503543, &color1, &color2);
-        func_800503A4(D_8690FAB0[2]);
+        UiTree_Draw(D_8690FAB0[2]);
         func_87F0A6C8(D_8690FAB0[3], 0x50503643, &color1, &color2);
-        func_800503A4(D_8690FAB0[3]);
+        UiTree_Draw(D_8690FAB0[3]);
     } else if (state < 210) {
         *(s32 *)(D_8691A2A0 + 0x70) = 1;
         color1 = 0xFFB400FF;
         color2 = 0x000096FF;
         func_87F0A6C8(D_8690FAB0[2], 0x50503543, &color1, &color2);
-        func_800503A4(D_8690FAB0[2]);
+        UiTree_Draw(D_8690FAB0[2]);
         func_87F0A6C8(D_8690FAB0[3], 0x50503643, &color1, &color2);
-        func_800503A4(D_8690FAB0[3]);
+        UiTree_Draw(D_8690FAB0[3]);
         func_8690CA50();
     } else if (state < 290) {
         *(s32 *)(D_8691A2A0 + 0x70) = 0;
@@ -4072,8 +4072,8 @@ void func_8690AD3C(s32 arg0)
     obj->model.unk_030.y = D_8690E7BC[D_8691A448.entries[arg0].unk_0C].unk_00;
     obj->model.unk_030.z = D_8690E7BC[D_8691A448.entries[arg0].unk_0C].unk_00;
     obj->model.unk_000.unk_14 = timer + 0xD48;
-    func_8003F1DC(&obj->model);
-    func_8003F114(((u8 *)&obj->model), 0, -1, D_86919020);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject(((u8 *)&obj->model), 0, -1, D_86919020);
   }
   obj = func_87F025B8(&D_86911448, func_8690ABCC);
   if (obj != NULL)
@@ -4102,15 +4102,15 @@ void func_8690AD3C(s32 arg0)
     obj->model.unk_030.z = D_8690E558[D_8691A448.entries[arg0].unk_0C].unk_00;
     obj->model.unk_000.unk_14 = (D_8691A448.entries[arg0].unk_0C * 0xC8) + timer;
     obj->dataIndex = D_8691A448.unk_324;
-    func_8003F1DC(&obj->model);
-    func_8003F114(((u8 *)&obj->model), 0, -1, D_86919020);
+    ModelRenderer_ClearDisplayObject(&obj->model);
+    Model_InitDisplayObject(((u8 *)&obj->model), 0, -1, D_86919020);
   }
 }
 
 /* mkdraft:func_8690B2A8 begin */
 extern Gfx *D_800D0510;
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *arg0);// PORT: as defined in game/src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *arg0);// PORT: as defined in game/src/4CC20.c
 extern void GeoRender_ApplyMaterialState(void);
 
 
@@ -4141,7 +4141,7 @@ void func_8690B2A8(s32 arg0, s32 arg1) {
                     frame = D_8690E2DC[D_8691A2C4 - rem];
                 }
             }
-            handle = func_8004C990(D_8690E438[index].id, D_8690E438[index].frames[frame]);
+            handle = ResourceManager_GetTexture(D_8690E438[index].id, D_8690E438[index].frames[frame]);
         } else {
             switch (index) {
             case 5:
@@ -4150,15 +4150,15 @@ void func_8690B2A8(s32 arg0, s32 arg1) {
             case 15:
             case 16:
                 if (rem % 2) {
-                    handle = func_8004C990(D_8690E438[index].id,
+                    handle = ResourceManager_GetTexture(D_8690E438[index].id,
                         D_8690E438[index].frames[D_8690E438[index].count - (D_8691A2C4 + rem) / 2 % D_8690E438[index].count]);
                 } else {
-                    handle = func_8004C990(D_8690E438[index].id,
+                    handle = ResourceManager_GetTexture(D_8690E438[index].id,
                         D_8690E438[index].frames[(D_8691A2C4 + rem) / 2 % D_8690E438[index].count]);
                 }
                 break;
             default:
-                handle = func_8004C990(D_8690E438[index].id,
+                handle = ResourceManager_GetTexture(D_8690E438[index].id,
                     D_8690E438[index].frames[(D_8691A2C4 + rem) / 2 % D_8690E438[index].count]);
                 break;
             }
@@ -4167,14 +4167,14 @@ void func_8690B2A8(s32 arg0, s32 arg1) {
             gDPPipeSync(D_800D0510++);
             gDPSetEnvColor(D_800D0510++, 0xC0, 0xC0, 0xC0, 0x80);
             gDPSetCombine(D_800D0510++, 0x50FFFF, 0xFFFFF238);
-            gSPSegment(D_800D0510++, 0xF, func_8004CA60(handle)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
+            gSPSegment(D_800D0510++, 0xF, Texture_GetData(handle)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
             gSPDisplayList(D_800D0510++, D_8690E438[index].dlist);
             GeoRender_ApplyMaterialState();
             return;
         }
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF238);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(handle)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(handle)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
         gSPDisplayList(D_800D0510++, D_8690E438[index].dlist);
         GeoRender_ApplyMaterialState();
     }
@@ -4589,20 +4589,20 @@ void func_8690C7F0(s32 arg0) {
     switch (arg0) {
     case 0:
         gSPDisplayList(D_800D0510++, D_80094E38);
-        Gfx_DrawTextureRgba16(140, 111, 40, 40, (u8 *)func_8004410C(D_8690F9E0, 0), 40, 0);
+        Gfx_DrawTextureRgba16(140, 111, 40, 40, (u8 *)PokeIcon_GetImage(D_8690F9E0, 0), 40, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
         break;
     case 1:
         gSPDisplayList(D_800D0510++, D_80094E38);
-        Gfx_DrawTextureRgba16(101, 111, 40, 40, (u8 *)func_8004410C(D_8690F9E0, 0), 40, 0);
-        Gfx_DrawTextureRgba16(179, 111, 40, 40, (u8 *)func_8004410C(D_8690F9E0, 1), 40, 0);
+        Gfx_DrawTextureRgba16(101, 111, 40, 40, (u8 *)PokeIcon_GetImage(D_8690F9E0, 0), 40, 0);
+        Gfx_DrawTextureRgba16(179, 111, 40, 40, (u8 *)PokeIcon_GetImage(D_8690F9E0, 1), 40, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
         break;
     case 2:
         gSPDisplayList(D_800D0510++, D_80094E38);
-        Gfx_DrawTextureRgba16(62, 111, 40, 40, (u8 *)func_8004410C(D_8690F9E0, 0), 40, 0);
-        Gfx_DrawTextureRgba16(140, 111, 40, 40, (u8 *)func_8004410C(D_8690F9E0, 1), 40, 0);
-        Gfx_DrawTextureRgba16(218, 111, 40, 40, (u8 *)func_8004410C(D_8690F9E0, 2), 40, 0);
+        Gfx_DrawTextureRgba16(62, 111, 40, 40, (u8 *)PokeIcon_GetImage(D_8690F9E0, 0), 40, 0);
+        Gfx_DrawTextureRgba16(140, 111, 40, 40, (u8 *)PokeIcon_GetImage(D_8690F9E0, 1), 40, 0);
+        Gfx_DrawTextureRgba16(218, 111, 40, 40, (u8 *)PokeIcon_GetImage(D_8690F9E0, 2), 40, 0);
         gSPDisplayList(D_800D0510++, D_80094F50);
         break;
     case 3:
@@ -4617,7 +4617,7 @@ extern s32 func_87F0A688(void *, s32, s32); // PORT: void * where the definition
 // is under 10, a tens/ones pair of fields (PA1M/PA2M) on D_8690FAB0 + 4
 // otherwise. Both layouts color their fields through func_87F0A6C8 with
 // color words 0xFFB400FF and 0x96FF, store the digits with func_87F0A688,
-// and finish with func_800503A4. PB7M receives 3 when the displayed digit is
+// and finish with UiTree_Draw. PB7M receives 3 when the displayed digit is
 // 0, 1, 6 or 8, 0 for 3, and 1 otherwise. The (u8 *)&D_8690FAB0 casts keep
 // one cached base register for both word loads.
 void func_8690CA50(void) {
@@ -4647,7 +4647,7 @@ void func_8690CA50(void) {
             func_87F0A688(D_8690FAB0[0], 0x5042374D, 1);
             break;
         }
-        func_800503A4(D_8690FAB0[0]);
+        UiTree_Draw(D_8690FAB0[0]);
         return;
     }
     func_87F0A6C8(D_8690FAB0[1], 0x50503743, &color1, &color2);
@@ -4671,7 +4671,7 @@ void func_8690CA50(void) {
         func_87F0A688(D_8690FAB0[1], 0x5042374D, 1);
         break;
     }
-    func_800503A4(D_8690FAB0[1]);
+    UiTree_Draw(D_8690FAB0[1]);
 }
 
 extern void *D_87F119DC;
@@ -4701,8 +4701,8 @@ void func_8690CCB8(void) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_8690CF8C(s32 arg0) {
     MinigameModelSlot *v1 = func_87F025B8(&D_8690FFE8, func_8690CCB8);
     if (v1 != NULL) {
@@ -4711,8 +4711,8 @@ void func_8690CF8C(s32 arg0) {
         v1->model.unk_024.x = 0.0f;
         v1->model.unk_024.y = 0.0f;
         v1->model.unk_024.z = 0.0f;
-        func_8003F1DC(&v1->model);
-        func_8003F114((u8 *)&v1->model, 0, -1, D_86911290);
+        ModelRenderer_ClearDisplayObject(&v1->model);
+        Model_InitDisplayObject((u8 *)&v1->model, 0, -1, D_86911290);
     }
 }
 
@@ -4735,124 +4735,124 @@ void func_8690D000(s32 arg0, s32 arg1) {
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 1:
                     value = *(s32 *)(D_8691A2A0 + 0x28);
                     if (value / 100 == 0 && value / 10 % 10 == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value / 10 % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value / 10 % 10]);
                     break;
                 case 2:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x28) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x28) % 10]);
                     break;
                 case 3:
                     value = *(s32 *)(D_8691A2A0 + 0x2C) / 100;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 4:
                     value = *(s32 *)(D_8691A2A0 + 0x2C);
                     if (value / 100 == 0 && value / 10 % 10 == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value / 10 % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value / 10 % 10]);
                     break;
                 case 5:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x2C) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x2C) % 10]);
                     break;
                 case 6:
                     value = *(s32 *)(D_8691A2A0 + 0x30) / 100;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 7:
                     value = *(s32 *)(D_8691A2A0 + 0x30);
                     if (value / 100 == 0 && value / 10 % 10 == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value / 10 % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value / 10 % 10]);
                     break;
                 case 8:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x30) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x30) % 10]);
                     break;
                 case 9:
                     value = *(s32 *)(D_8691A2A0 + 0x34) / 100;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 10:
                     value = *(s32 *)(D_8691A2A0 + 0x34);
                     if (value / 100 == 0 && value / 10 % 10 == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value / 10 % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value / 10 % 10]);
                     break;
                 case 11:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x34) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x34) % 10]);
                     break;
             }
             break;
         case 1:
             switch (index) {
                 case 0:
-                    tex = func_8004C990(415, 10);
+                    tex = ResourceManager_GetTexture(415, 10);
                     break;
                 case 1:
                     value = *(s32 *)(D_8691A2A0 + 0x10) / 10 % 10;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 2:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x10) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x10) % 10]);
                     break;
                 case 3:
-                    tex = func_8004C990(415, 10);
+                    tex = ResourceManager_GetTexture(415, 10);
                     break;
                 case 4:
                     value = *(s32 *)(D_8691A2A0 + 0x14) / 10 % 10;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 5:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x14) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x14) % 10]);
                     break;
                 case 6:
-                    tex = func_8004C990(415, 10);
+                    tex = ResourceManager_GetTexture(415, 10);
                     break;
                 case 7:
                     value = *(s32 *)(D_8691A2A0 + 0x18) / 10 % 10;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 8:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x18) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x18) % 10]);
                     break;
                 case 9:
-                    tex = func_8004C990(415, 10);
+                    tex = ResourceManager_GetTexture(415, 10);
                     break;
                 case 10:
                     value = *(s32 *)(D_8691A2A0 + 0x1C) / 10 % 10;
                     if (value == 0) {
                         goto end;
                     }
-                    tex = func_8004C990(415, D_8690EF94[value]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[value]);
                     break;
                 case 11:
-                    tex = func_8004C990(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x1C) % 10]);
+                    tex = ResourceManager_GetTexture(415, D_8690EF94[*(s32 *)(D_8691A2A0 + 0x1C) % 10]);
                     break;
             }
             break;
@@ -4872,7 +4872,7 @@ void func_8690D000(s32 arg0, s32 arg1) {
             gDPSetCombine(D_800D0510++, 0x30FFFF, 0xFFFFF238);
             break;
     }
-    gSPSegment(D_800D0510++, 0xF, func_8004CA60(tex)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
+    gSPSegment(D_800D0510++, 0xF, Texture_GetData(tex)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
     gSPDisplayList(D_800D0510++, D_86911294);
 end:
     GeoRender_ApplyMaterialState();
@@ -4940,8 +4940,8 @@ void func_8690DC88(void) {
 /* mkdraft:func_8690DC88 end */
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 void func_8690DF18(void) {
     MinigameModelSlot *v1 = func_87F025B8(&D_86911298, func_8690DC88);
     if (v1 != NULL) {
@@ -4951,15 +4951,15 @@ void func_8690DF18(void) {
         *(f32 *)&v1->model.unk_030.y = 0.0f;
         *(f32 *)&v1->model.unk_030.z = 0.0f;
         *(f32 *)&v1->model.unk_024.z = 50.0f;
-        func_8003F1DC(((u8 *)&v1->model));
-        func_8003F114(((u8 *)&v1->model), 0, -1, D_8691143C);
+        ModelRenderer_ClearDisplayObject(((u8 *)&v1->model));
+        Model_InitDisplayObject(((u8 *)&v1->model), 0, -1, D_8691143C);
     }
 }
 
 /* mkdraft:func_8690DF90 begin */
 extern Gfx* D_800D0510;
-// PORT: func_8004C990 is declared in port_types.h
-extern u8 *func_8004CA60(u8 *arg0);// PORT: as defined in game/src/4CC20.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern u8 *Texture_GetData(u8 *arg0);// PORT: as defined in game/src/4CC20.c
 extern void GeoRender_ApplyMaterialState(void);
 
 
@@ -4972,8 +4972,8 @@ void func_8690DF90(s32 arg0, s32 arg1) {
         gDPSetPrimColor(D_800D0510++, 0, 0, 0xFF, 0xBE, 0xF0, 0xFF);
         gDPSetEnvColor(D_800D0510++, 0x46, 0x00, 0x28, 0xFF);
         gDPSetCombineLERP(D_800D0510++, PRIMITIVE, ENVIRONMENT, TEXEL0, ENVIRONMENT, 0, 0, 0, TEXEL0, K5, K5, 0, COMBINED, 0, 0, 0, COMBINED);
-        texture = func_8004C990(0x1A0, 0x13);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60(texture)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
+        texture = ResourceManager_GetTexture(0x1A0, 0x13);
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData(texture)); /* PORT: was a hand-built segment word storing a (u32) host pointer */
         gSPDisplayList(D_800D0510++, D_86911440);
         GeoRender_ApplyMaterialState();
     }

@@ -33,8 +33,8 @@
 #define SOUND_FOLD 0x112
 #define ELITE_FOUR_GYM 14
 
-extern void func_800226C0(s32);
-extern void* func_8004DC6C(s32);
+extern void Audio_PlayCue(s32);
+extern void* UiScript_Load(s32);
 extern s32 func_8004EB40(u16*);
 
 // ---- each gym's colour, from the three map menus' layouts (the 'wi_0'... text node of its entry) ----
@@ -47,7 +47,7 @@ static void ScanMenuColors(CastleMenuConfig* menu, s32 script) {
     u8* cmd;
     s32 i, guard;
     main_pool_push_state(0x67636363); // 'gccc'
-    res = func_8004DC6C(script);
+    res = UiScript_Load(script);
     for (cmd = res, guard = 0; cmd != NULL && UI_CMD_U16(cmd, 0) != 0 && guard < 4096; guard++) {
         u16 kind = UI_CMD_U16(cmd, 0);
         if (kind == 0x13) {
@@ -518,7 +518,7 @@ s32 Port_GlcCupCards_Unfold(void* context) {
                 h->state = 4;
                 h->unk_04 = 0;
                 h->flags &= 0xFFF7;
-                func_800226C0(SOUND_UNFOLD);
+                Audio_PlayCue(SOUND_UNFOLD);
             }
             break;
     }
@@ -558,7 +558,7 @@ s32 Port_GlcCupCards_Fold(void* context) {
                 func_82504C50(primary, 0); // the hover card comes back
             }
             func_82507B18();
-            func_800226C0(SOUND_FOLD);
+            Audio_PlayCue(SOUND_FOLD);
             h->unk_02 = 1;
             break;
         case 1:

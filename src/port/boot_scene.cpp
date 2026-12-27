@@ -6,10 +6,10 @@
 // the game's own scene switch:
 //   state:<n>             Game_SetState(n): the top-level state machine (Game_Thread, 65820.c) runs state n's handler
 //   scene:<case>[:<arg>]  the title screen's command word 2 | case << 8 | arg << 16, which the command loop
-//                         (func_80065A18) hands to func_80065220(case, arg), the dispatcher that starts a scene
+//                         (Game_State01_TitleLoop) hands to Title_RunSceneCommand(case, arg), the dispatcher that starts a scene
 //   debug:<n>             the debug menu's choice n (1-16; 17 on: the port's rows, debug_menu_extras.c), run by its driver (Game_State11_DebugMenu, 65820.c)
-//   minigame:<id>         the Mini-Game Select's choice id (0-11), run by func_800727D4 instead of the select screen
-//   credits               the ending: func_800697B8, which the cup states (func_80069900) run when a cup is won: the
+//   minigame:<id>         the Mini-Game Select's choice id (0-11), run by Game_State10_MiniGames instead of the select screen
+//   credits               the ending: Game_RunEnding, which the cup states (Game_State15_Run) run when a cup is won: the
 //                         demo scene (fragment 67, mode 2) that loads the resources the credits (fragment 66) read,
 //                         then the credits. (scene:13 starts the credits alone; see docs/BOOT_SCENE.md)
 // Nothing is entered by calling a fragment's entry point directly, and when the scene returns the game goes on as it
@@ -28,7 +28,7 @@
 extern "C" {
 // (the game's, game/src/65820.c; only the names are needed, so no game header)
 int Game_SetState(int value);
-int func_800697B8(void); // the ending (69F70.c)
+int Game_RunEnding(void); // the ending (69F70.c)
 }
 
 namespace {
@@ -154,23 +154,23 @@ void Port_BootSceneApply(void) {
             break;
         case Kind::Minigame:
             gMinigamePending = true;
-            Game_SetState(10); // func_800727D4: Mini-Game Select
+            Game_SetState(10); // Game_State10_MiniGames: Mini-Game Select
             break;
         case Kind::Credits:
-            func_800697B8(); // (then the title screen, as after the cup states)
+            Game_RunEnding(); // (then the title screen, as after the cup states)
             break;
         case Kind::None:
             break;
     }
 }
 
-// func_800657B0 (the title screen): the command word to return instead of running the title, once.
+// Game_RunTitleScreen (the title screen): the command word to return instead of running the title, once.
 int Port_BootSceneCommand(unsigned* command) {
     if (!gCommandPending) return 0;
     gCommandPending = false;
     const Spec& s = Requested();
     *command = 2u | ((unsigned)s.a << 8) | ((unsigned)s.arg << 16);
-    fprintf(stderr, "[boot-scene] frame %llu: title command 0x%06x = func_80065220(%d, %d)\n", (unsigned long long)Port_ViTick(), *command,
+    fprintf(stderr, "[boot-scene] frame %llu: title command 0x%06x = Title_RunSceneCommand(%d, %d)\n", (unsigned long long)Port_ViTick(), *command,
             s.a, s.arg);
     return 1;
 }
@@ -188,7 +188,7 @@ int Port_BootSceneDebugChoice(void) {
     return Requested().a;
 }
 
-// func_800727D4: the state to start the mini-game loop in instead of the select screen (-1).
+// Game_State10_MiniGames: the state to start the mini-game loop in instead of the select screen (-1).
 int Port_BootSceneMinigame(int selectState) {
     if (!gMinigamePending) return selectState;
     gMinigamePending = false;

@@ -8,249 +8,265 @@
 // is a word whose top byte is its number, followed by argument words. These read the words of the command being run.
 void *Lift_Resolve(u32 addr);     // PORT: src/port/data_lift.c
 void *Lift_ResolveCode(u32 addr); // PORT: src/port/data_lift.c
+
 static u32 Port_ScriptWord(s32 offset) {
-    const u8 *p = D_84190170 + offset;
+    const u8 *p = sBattleAnimScriptCursor + offset;
     return ((u32)p[0] << 24) | ((u32)p[1] << 16) | ((u32)p[2] << 8) | p[3];
 }
 
-// One entry per script command: handler and command length in bytes.
-
-void func_84107CE0(void) {
-    D_84190170 = NULL;
+/* Script opcode 0 handler: clears the bytecode cursor sBattleAnimScriptCursor to NULL to end script execution. */
+void BattleAnimScript_CmdEnd(void) {
+    sBattleAnimScriptCursor = NULL;
 }
 
-void func_84107CEC(void) {
-    D_84190178 = 0;
-    D_84190170 += 4;
+/* Script opcode 1 handler: clears single-anchor mode flag sBattleAnimSingleAnchorMode to 0 and advances the script cursor by 4 bytes. */
+void BattleAnimScript_CmdClearAnchorMode(void) {
+    sBattleAnimSingleAnchorMode = 0;
+    sBattleAnimScriptCursor += 4;
 }
 
-void func_84107D0C(void) {
-    D_84190170 += 4;
+/* Script opcode 2 handler: no-operation command that advances the script cursor by 4 bytes. */
+void BattleAnimScript_CmdNop(void) {
+    sBattleAnimScriptCursor += 4;
 }
 
-void func_84107D24(void) {
-    D_84190174 = NULL;
-    D_84190178 = 0;
-    D_84190170 += 4;
+/* Script opcode 3 handler: clears the active emitter pointer sBattleAnimScriptEmitter and anchor flag sBattleAnimSingleAnchorMode and serves as branch-block terminator. */
+void BattleAnimScript_CmdEndBlock(void) {
+    sBattleAnimScriptEmitter = NULL;
+    sBattleAnimSingleAnchorMode = 0;
+    sBattleAnimScriptCursor += 4;
 }
 
-void func_84107D4C(void) {
+/* Script opcode 12 handler: invokes the 2-argument callback pointer embedded at offset 4 with arguments at offsets 8 and 12, advancing cursor by 16. */
+void BattleAnimScript_CmdCallFunc(void) {
     // PORT: the function and its arguments are N64 words of the script (was a call through the script's word)
     ((void (*)(s32, s32))Lift_ResolveCode(Port_ScriptWord(4)))(Port_ScriptWord(8), Port_ScriptWord(0xC));
-    D_84190170 += 0x10;
+    sBattleAnimScriptCursor += 0x10;
 }
 
-// Script command handler: steps the script pointer D_84190170 past this command, then
-// skips whole commands (length from the command's D_8416A218 entry) until it reaches
-// command 3 or the command 10 whose zero-based occurrence number equals D_8416A210.
-void func_84107D90(void) {
+// Script command handler: steps the script pointer sBattleAnimScriptCursor past this command, then
+// skips whole commands (length from the command's sBattleAnimScriptCmdTable entry) until it reaches
+// command 3 or the command 10 whose zero-based occurrence number equals sBattleAnimScriptBranchIndex.
+void BattleAnimScript_CmdSwitchBranch(void) {
     s32 index;
     u8 cmd;
 
     index = 0;
-    D_84190170 += 4;
+    sBattleAnimScriptCursor += 4;
     while (TRUE) {
-        cmd = *D_84190170;
+        cmd = *sBattleAnimScriptCursor;
         if (cmd == 10) {
-            if (index == D_8416A210) {
+            if (index == sBattleAnimScriptBranchIndex) {
                 break;
             }
             index++;
         } else if (cmd == 3) {
             break;
         }
-        D_84190170 += D_8416A218[cmd].size; // PORT: typed (was the word at cmd * 8 + 4)
+        sBattleAnimScriptCursor += sBattleAnimScriptCmdTable[cmd].size; // PORT: typed (was the word at cmd * 8 + 4)
     }
 }
 
-void func_84107E08(void) {
-    D_84190170 += 4;
+/* Script opcode 10 handler: branch-case marker that advances the script cursor by 4 bytes. */
+void BattleAnimScript_CmdBranchCase(void) {
+    sBattleAnimScriptCursor += 4;
 }
 
-
-void func_84107E20(void) {
+/* Script opcode 11 handler: skips forward past remaining branch commands until opcode 3 (end block) or opcode 0 (end script). */
+void BattleAnimScript_CmdBreakBranch(void) {
     u8 cmd;
 
-    D_84190170 += 4;
+    sBattleAnimScriptCursor += 4;
     while (TRUE) {
-        cmd = *D_84190170;
+        cmd = *sBattleAnimScriptCursor;
         if (cmd == 3) {
             break;
         }
         if (cmd == 0) {
             break;
         }
-        D_84190170 += D_8416A218[cmd].size; // PORT: typed (was the word at cmd * 8 + 4)
+        sBattleAnimScriptCursor += sBattleAnimScriptCmdTable[cmd].size; // PORT: typed (was the word at cmd * 8 + 4)
     }
 }
-extern s16 D_8416A214;
-extern ScriptCommand D_8416A218[];
-extern u8 *D_84193DD0;
-extern s32 func_8411E1F8(ActivePokemon *);
-extern s32 func_8006456C(s32);
-// PORT: func_80003240 is declared in memmap.h
-extern BattleEffectSpawn *func_84105DD0(void); // PORT: game/src/fragments/battle_engine/fragment79_375530.c
-void func_84107E70(void) {
+
+extern s16 sBattleAnimScriptMoveId;
+extern s32 Pokemon_IsShinyDvs(s32);
+// PORT: Util_ConvertAddrToVirtAddr is declared in memmap.h
+
+/* Script opcode 4 handler: creates a mode-0 particle emitter for 3D model particles from the segmented descriptor at offset 4. */
+void BattleAnimScript_CmdSpawnModel(void) {
+    unk_D_84190170 *ptr;
     BattleEffectEmitter *source;
 
-    // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectEmitter);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = source->period;
-        D_84190174->repeat = source->repeat;
-        D_84190174->kind = 0;
-        D_84190174->moveId = D_8416A214;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = source->period;
+        sBattleAnimScriptEmitter->repeat = source->repeat;
+        sBattleAnimScriptEmitter->kind = 0;
+        sBattleAnimScriptEmitter->moveId = sBattleAnimScriptMoveId;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_84107F18(void) {
+/* Script opcode 8 handler: creates a mode-1 particle emitter for billboard or mesh particles from the segmented descriptor at offset 4. */
+void BattleAnimScript_CmdSpawnBillboard(void) {
+    unk_D_84190170 *ptr;
     BattleEffectEmitter *source;
 
-    // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectEmitter);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = source->period;
-        D_84190174->repeat = source->repeat;
-        D_84190174->kind = 1;
-        D_84190174->moveId = D_8416A214;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = source->period;
+        sBattleAnimScriptEmitter->repeat = source->repeat;
+        sBattleAnimScriptEmitter->kind = 1;
+        sBattleAnimScriptEmitter->moveId = sBattleAnimScriptMoveId;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_84107FC4(void) {
+/* Script opcode 14 handler: creates a mode-7 particle emitter for 2D orthographic particles from the segmented descriptor at offset 4. */
+void BattleAnimScript_CmdSpawnOrtho(void) {
+    unk_D_84190170 *ptr;
     BattleEffectEmitter *source;
 
-    // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectEmitter (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectEmitter);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = source->period;
-        D_84190174->repeat = source->repeat;
-        D_84190174->kind = 7;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = source->period;
+        sBattleAnimScriptEmitter->repeat = source->repeat;
+        sBattleAnimScriptEmitter->kind = 7;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_84108060(void) {
+/* Script opcode 5 handler: creates a single-shot mode-2 emitter to animate the stage backdrop RGBA blend color D_80128C5C. */
+void BattleAnimScript_CmdSpawnBackdropBlend(void) {
     BattleEffectColorCue *source;
 
-    // PORT: the descriptor lifted as BattleEffectColorCue (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectColorCue (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectColorCue);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = 0;
-        D_84190174->repeat = 1;
-        D_84190174->kind = 2;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = 0;
+        sBattleAnimScriptEmitter->repeat = 1;
+        sBattleAnimScriptEmitter->kind = 2;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_841080F8(void) {
+/* Script opcode 6 handler: creates a single-shot mode-4 emitter to spawn and tint the camera-ray 3D overlay model. */
+void BattleAnimScript_CmdSpawnCameraOverlay(void) {
     BattleEffectColorCue *source;
 
-    // PORT: the descriptor lifted as BattleEffectColorCue (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectColorCue (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectColorCue);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = 0;
-        D_84190174->repeat = 1;
-        D_84190174->kind = 4;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = 0;
+        sBattleAnimScriptEmitter->repeat = 1;
+        sBattleAnimScriptEmitter->kind = 4;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_84108190(void) {
+/* Script opcode 15 handler: creates a single-shot mode-8 emitter to draw and tint the 2D full-screen color quad. */
+void BattleAnimScript_CmdSpawnScreenQuad(void) {
     BattleEffectColorCue *source;
 
-    // PORT: the descriptor lifted as BattleEffectColorCue (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectColorCue (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectColorCue);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = 0;
-        D_84190174->repeat = 1;
-        D_84190174->kind = 8;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = 0;
+        sBattleAnimScriptEmitter->repeat = 1;
+        sBattleAnimScriptEmitter->kind = 8;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_84108228(void) {
+/* Script opcode 7 handler: creates a single-shot mode-5 emitter to animate the active owner Pokemon's fog blend color and material alpha. */
+void BattleAnimScript_CmdSpawnModelTint(void) {
     BattleEffectTint *source;
 
-    // PORT: the descriptor lifted as BattleEffectTint (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectTint (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectTint);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = 0;
-        D_84190174->repeat = 1;
-        D_84190174->kind = 5;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = 0;
+        sBattleAnimScriptEmitter->repeat = 1;
+        sBattleAnimScriptEmitter->kind = 5;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_841082C0(void) {
+/* Script opcode 13 handler: creates a single-shot mode-6 emitter to animate the 3-layer stage lighting tints in sBattleStageLightTints. */
+void BattleAnimScript_CmdSpawnStageLightTint(void) {
     BattleEffectLayerCue *source;
 
-    // PORT: the descriptor lifted as BattleEffectLayerCue (was the N64 word resolved by func_80003240 and read raw)
+    // PORT: the descriptor lifted as BattleEffectLayerCue (was the N64 word resolved by Util_ConvertAddrToVirtAddr and read raw)
     source = PORT_LIFT_AS(Port_ScriptWord(4), BattleEffectLayerCue);
-    D_84190174 = func_84105DD0();
-    if (D_84190174 == NULL) {
-        D_84190170 = NULL;
+    sBattleAnimScriptEmitter = ParticleEmitter_Create();
+    if (sBattleAnimScriptEmitter == NULL) {
+        sBattleAnimScriptCursor = NULL;
     } else {
-        D_84190174->source = source;
-        D_84190174->delay = source->delay;
-        D_84190174->period = 0;
-        D_84190174->repeat = 1;
-        D_84190174->kind = 6;
+        sBattleAnimScriptEmitter->source = source;
+        sBattleAnimScriptEmitter->delay = source->delay;
+        sBattleAnimScriptEmitter->period = 0;
+        sBattleAnimScriptEmitter->repeat = 1;
+        sBattleAnimScriptEmitter->kind = 6;
     }
-    D_84190170 += 8;
+    sBattleAnimScriptCursor += 8;
 }
 
-void func_84108358(void) {
+/* Sets branch selector sBattleAnimScriptBranchIndex to 1 if the active owner Pokemon has shiny DVs, or 0 otherwise. */
+void BattleAnimScript_SelectShinyBranch(void) {
     s32 index;
 
-    index = func_8411E1F8(D_84190194);
-    if (Port_BattleShiny(index, func_8006456C(*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x14))) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
-        D_8416A210 = 1;
+    index = BattleActor_GetSideIndex(sBattleAnimCurrentOwner);
+    if (Port_BattleShiny(index, Pokemon_IsShinyDvs(*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x14))) == 1) { // PORT: LZ's shiny choice (hue_choice.c)
+        sBattleAnimScriptBranchIndex = 1;
     } else {
-        D_8416A210 = 0;
+        sBattleAnimScriptBranchIndex = 0;
     }
 }
 
-void func_841083B0(void) {
+/* Script opcode 16 handler: sets branch selector sBattleAnimScriptBranchIndex for move/species animation variants (slash/claw species list, Present heal, Thief steal, Snore sleep/hit, or shiny sparkle). */
+void BattleAnimScript_CmdSelectVariant(void) {
     s32 index;
 
-    switch (D_8416A214) {
+    switch (sBattleAnimScriptMoveId) {
         case 10:
         case 15:
         case 22:
@@ -261,8 +277,8 @@ void func_841083B0(void) {
         case 211:
         case 231:
         case 232:
-            D_8416A210 = 0;
-            switch (D_84190194->displayObject.modelId) {
+            sBattleAnimScriptBranchIndex = 0;
+            switch (sBattleAnimCurrentOwner->displayObject.modelId) {
                 case 0x23:
                 case 0x34:
                 case 0x42:
@@ -279,24 +295,24 @@ void func_841083B0(void) {
                 case 0xD9:
                 case 0xF8:
                 case 0xFA:
-                    D_8416A210 = 1;
+                    sBattleAnimScriptBranchIndex = 1;
                     break;
             }
             break;
         case 217:
-            if (D_84193DD0[9] & 0x40) { D_8416A210 = 1; } else { D_8416A210 = 0; }
+            if (sActiveSnapshotPtr->animFlags & 0x40) { sBattleAnimScriptBranchIndex = 1; } else { sBattleAnimScriptBranchIndex = 0; }
             break;
         case 168:
-            if (D_84193DD0[9] & 0x20) { D_8416A210 = 1; } else { D_8416A210 = 0; }
+            if (sActiveSnapshotPtr->animFlags & 0x20) { sBattleAnimScriptBranchIndex = 1; } else { sBattleAnimScriptBranchIndex = 0; }
             break;
         case 173:
-            index = func_8411E1F8(D_84190198);
-            if ((*(u16 *)((u8 *)D_84193DD0 + (index << 4) + 0x10) & 7) == 0) {
-                D_8416A210 = 0;
-            } else if ((D_84193DD0[9] & 7) == 1) {
-                D_8416A210 = 1;
+            index = BattleActor_GetSideIndex(sBattleAnimSecondaryOwner);
+            if ((*(u16 *)((u8 *)sActiveSnapshotPtr + (index << 4) + 0x10) & 7) == 0) {
+                sBattleAnimScriptBranchIndex = 0;
+            } else if ((sActiveSnapshotPtr->animFlags & 7) == 1) {
+                sBattleAnimScriptBranchIndex = 1;
             } else {
-                D_8416A210 = 2;
+                sBattleAnimScriptBranchIndex = 2;
             }
             break;
         case 274:
@@ -304,53 +320,56 @@ void func_841083B0(void) {
         case 292:
         case 298:
         case 299:
-            func_84108358();
+            BattleAnimScript_SelectShinyBranch();
             break;
     }
-    D_84190170 += 4;
+    sBattleAnimScriptCursor += 4;
 }
 
-void func_84108630(void) {
-    D_84190178 = 1;
-    D_84190170 += 4;
+/* Script opcode 17 handler: sets single-anchor mode flag sBattleAnimSingleAnchorMode to 1 and advances the script cursor by 4 bytes. */
+void BattleAnimScript_CmdSetSingleAnchorMode(void) {
+    sBattleAnimSingleAnchorMode = 1;
+    sBattleAnimScriptCursor += 4;
 }
 
-void func_84108654(u16 arg0, u16 arg1) {
+/* Executes bytecode move animation script sBattleAnimScriptTable[arg0] for move/event ID arg1 until a command sets the script cursor to NULL. */
+void BattleAnimScript_Run(u16 arg0, u16 arg1) {
     u8 *script;
 
     // PORT: the script table holds N64 addresses; the script is read in its raw form (see Port_ScriptWord)
-    D_84190170 = D_84182154[arg0] != 0 ? (u8 *)Lift_Resolve(D_84182154[arg0]) : NULL;
-    D_8416A214 = arg1;
-    script = D_84190170;
+    sBattleAnimScriptCursor = sBattleAnimScriptTable[arg0] != 0 ? (u8 *)Lift_Resolve(sBattleAnimScriptTable[arg0]) : NULL;
+    sBattleAnimScriptMoveId = arg1;
+    script = sBattleAnimScriptCursor;
     if (script != NULL) {
         do {
-            D_8416A218[*script].callback();
-            script = D_84190170;
+            sBattleAnimScriptCmdTable[*script].callback();
+            script = sBattleAnimScriptCursor;
         } while (script != NULL);
     }
 }
-s32 D_8416A210 = 0;
-s16 D_8416A214 = 0;
-// Defining the table in this file also makes as1 treat func_841083B0's entry as an
+
+s32 sBattleAnimScriptBranchIndex = 0;
+s16 sBattleAnimScriptMoveId = 0;
+// Defining the table in this file also makes as1 treat BattleAnimScript_CmdSelectVariant's entry as an
 // address-taken label, which retail's delay-slot fill in its outer switch needs.
-ScriptCommand D_8416A218[] = {
-    { func_84107CE0, 4 },
-    { func_84107CEC, 4 },
-    { func_84107D0C, 4 },
-    { func_84107D24, 4 },
-    { func_84107E70, 8 },
-    { func_84108060, 8 },
-    { func_841080F8, 8 },
-    { func_84108228, 8 },
-    { func_84107F18, 8 },
-    { func_84107D90, 4 },
-    { func_84107E08, 4 },
-    { func_84107E20, 4 },
-    { func_84107D4C, 16 },
-    { func_841082C0, 8 },
-    { func_84107FC4, 8 },
-    { func_84108190, 8 },
-    { func_841083B0, 4 },
-    { func_84108630, 4 },
+ScriptCommand sBattleAnimScriptCmdTable[] = {
+    { BattleAnimScript_CmdEnd, 4 },
+    { BattleAnimScript_CmdClearAnchorMode, 4 },
+    { BattleAnimScript_CmdNop, 4 },
+    { BattleAnimScript_CmdEndBlock, 4 },
+    { BattleAnimScript_CmdSpawnModel, 8 },
+    { BattleAnimScript_CmdSpawnBackdropBlend, 8 },
+    { BattleAnimScript_CmdSpawnCameraOverlay, 8 },
+    { BattleAnimScript_CmdSpawnModelTint, 8 },
+    { BattleAnimScript_CmdSpawnBillboard, 8 },
+    { BattleAnimScript_CmdSwitchBranch, 4 },
+    { BattleAnimScript_CmdBranchCase, 4 },
+    { BattleAnimScript_CmdBreakBranch, 4 },
+    { BattleAnimScript_CmdCallFunc, 16 },
+    { BattleAnimScript_CmdSpawnStageLightTint, 8 },
+    { BattleAnimScript_CmdSpawnOrtho, 8 },
+    { BattleAnimScript_CmdSpawnScreenQuad, 8 },
+    { BattleAnimScript_CmdSelectVariant, 4 },
+    { BattleAnimScript_CmdSetSingleAnchorMode, 4 },
     { NULL, 0 },
 };

@@ -66,8 +66,8 @@ def targets(src):
 
 
 def table_files():
-    """Every translation/*.csv but launcher.csv, which is keyed by its English text (check_launcher_text.py)."""
-    return sorted(p for p in glob.glob(os.path.join(TABLE_DIR, "*.csv")) if os.path.basename(p) != "launcher.csv")
+    """Every translation/*.csv but launcher.csv and rules.csv, keyed by their English text (check_launcher_text.py)."""
+    return sorted(p for p in glob.glob(os.path.join(TABLE_DIR, "*.csv")) if os.path.basename(p) not in ("launcher.csv", "rules.csv"))
 
 
 def header(name):

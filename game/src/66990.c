@@ -2,7 +2,10 @@
 #include "66990.h"
 
 
-void func_80065D90(s32 arg0) {
+/* Stores arg0 in D_8009DEC0, the value Game_State03_StadiumSelect passes to the Stadium select menu (fragment 25) and
+ * then replaces with the menu's result. Game_State08_Stadium (result 1) and Game_State09_GymLeaderCastle (result 4) store
+ * their own result before returning to state 3, and Game_State02_Run stores 1 when it enters state 3. */
+void StadiumSelect_SetLastDestination(s32 arg0) {
     D_8009DEC0 = arg0;
 }
 
@@ -15,19 +18,21 @@ extern u8 fragment4_ROM_START[];
 extern u8 fragment5_ROM_START[];
 extern u8 fragment26_ROM_START[];
 
-extern void func_80057944(u8);
+extern void GbPak_DisablePullShutdown(u8);
 // PORT: main_pool_push_state is declared in main_pool.h
 // PORT: main_pool_pop_state is declared in main_pool.h
 extern void Fragment_Load(s32, void *, void *);
 // PORT: Fragment_LoadAndCall is declared in port_types.h
 extern void Game_SetState(s32);
 
-void func_80065D9C(void) {
+/* Game state 3: runs the Stadium select screen (fragment 25) in its own 'psld'
+ * pool state and switches to the game state for the chosen entry. */
+void Game_State03_StadiumSelect(void) {
     s32 i;
     s32 ret;
 
     for (i = 0; i < 4; i++) {
-        func_80057944(i);
+        GbPak_DisablePullShutdown(i);
     }
 
     main_pool_push_state(0x70736C64);

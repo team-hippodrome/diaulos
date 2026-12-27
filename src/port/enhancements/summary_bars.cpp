@@ -27,10 +27,10 @@
 #include <memory>
 #include <string>
 
-// The game's HP bar colour rule (641E0.c), the one the battle HUD's bars use (func_8413F988): 0 green, 1 yellow, 2 red,
+// The game's HP bar colour rule (641E0.c), the one the battle HUD's bars use (BattleUi_SetHpBarPrimColor): 0 green, 1 yellow, 2 red,
 // 3 for 0 HP. Its thresholds (fill of 48 >= 24 green, >= 10 yellow) differ from the Game Boy's that hippodrome-utils'
 // hu_hp_band_of follows (>= 27), so near half HP the cards would show yellow over a green HUD bar.
-extern "C" int32_t func_80064590(uint16_t hp, uint16_t maxHp);
+extern "C" int32_t HpBar_GetColorClass(uint16_t hp, uint16_t maxHp);
 
 namespace Port {
 std::shared_ptr<Fast::Fast3dWindow> GetWindow(); // Engine.cpp
@@ -175,7 +175,7 @@ void DrawCard(ImDrawList* dl, ImFont* f, const PortEnhBattleView& v, int s, int 
         if (fill > 0) {
             static const ImU32 bands[3] = { IM_COL32(0x48, 0xD8, 0x60, 0xFF), IM_COL32(0xF8, 0xD0, 0x30, 0xFF),
                                             IM_COL32(0xF0, 0x48, 0x38, 0xFF) };
-            const int32_t band = std::clamp<int32_t>(func_80064590(c.hp, c.max_hp), 0, 2);
+            const int32_t band = std::clamp<int32_t>(HpBar_GetColorClass(c.hp, c.max_hp), 0, 2);
             dl->AddRectFilled(b0, ImVec2(b0.x + bw * fill / 480.0f, b1.y), bands[band], bh / 2);
         }
         if (c.status != HU_STATUS_NONE) { // the status colour as a dot after the bar

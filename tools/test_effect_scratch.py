@@ -21,9 +21,9 @@ class EffectScratch(unittest.TestCase):
         defines = ['AVOID_UB', 'F3DEX_GBI_2', 'LANGUAGE_C', 'NON_MATCHING', 'N_MICRO',
                    'PORT_STATIC_FRAGMENTS', 'VERSION_US=1', '_FINALROM', '_LANGUAGE_C']
         generator = runpy.run_path(str(ROOT / 'tools/lift/gen_lift.py'))
-        capacity = generator['storage_capacity']('D_8419F070', 6976)
+        capacity = generator['storage_capacity']('sBattleVfxSharedArena', 6976)
         generated = (ROOT / 'src/port/generated/lift_data.c').read_text()
-        self.assertIn('LIFT_STORAGE(D_8419F070, %d);' % capacity, generated)
+        self.assertIn('LIFT_STORAGE(sBattleVfxSharedArena, %d);' % capacity, generated)
         with tempfile.TemporaryDirectory() as tmp:
             exe = Path(tmp) / 'scratch'
             command = [compiler, '-O2', '-std=gnu11', '-ffunction-sections', '-fdata-sections',

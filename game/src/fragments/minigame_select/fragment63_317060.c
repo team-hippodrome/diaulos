@@ -23,11 +23,11 @@ s32 ModelAnim_SetSpeed(u8 *arg0, s32 arg1); // PORT: as defined in src/3EA20.c
 // The winners' podium (MinigamePodium, main menu N64 +0x644): the winning player's Pokémon on a ball, confetti,
 // streamers and the effects that circle it.
 // PORT: typed with host structs (were N64 offsets); the N64 offsets are given in fragment63.h.
-extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
-extern u8 *func_8004CA60(u8 *);
+extern void GeoCamera_SetEyeAtUp(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
+extern u8 *Texture_GetData(u8 *);
 extern void GeoRender_ApplyMaterialState(void);
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-extern ColorAdjustment func_8003F5AC(u8 *);
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+extern ColorAdjustment Model_ComputeNicknameColorVariant(u8 *);
 extern s32 ModelAnim_SetAnimation(S1_unk_D_86002F58_004_000 *object, s32 animation); // PORT: as defined in src/3FBE0.c
 extern void func_87F0C358(void *, s32, f32, f32, f32, f32, f32, f32);
 extern void func_87F0C3EC(void *);
@@ -45,7 +45,7 @@ extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
 
 // PORT: the camera's first three words are floats passed in integer registers (read as words by the decomp)
 s32 func_87E136F0(s32 arg0, void *arg1) {
-    func_80038E14(arg1, CAMERA[0], CAMERA[1], CAMERA[2], CAMERA[3], CAMERA[4], CAMERA[5], 0);
+    GeoCamera_SetEyeAtUp(arg1, CAMERA[0], CAMERA[1], CAMERA[2], CAMERA[3], CAMERA[4], CAMERA[5], 0);
     return 1;
 }
 
@@ -82,7 +82,7 @@ void func_87E13848(s32 arg0, s32 arg1) {
         record = (MinigamePodiumRecord *)D_8009491C->unk_000.unk_14; // PORT: typed
         gDPPipeSync(D_800D0510++);
         gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF238);
-        gSPSegment(D_800D0510++, 0xF, func_8004CA60((u8 *)func_8004C990(0x166, 0)));
+        gSPSegment(D_800D0510++, 0xF, Texture_GetData((u8 *)ResourceManager_GetTexture(0x166, 0)));
         gSPDisplayList(D_800D0510++, record->data);
         GeoRender_ApplyMaterialState();
     }
@@ -129,8 +129,8 @@ MinigameModelSlot *func_87E13C94(MinigamePodium *arg0) {
 
     obj = func_87F025B8(&arg0->confetti, func_87E1374C);
     if (obj != NULL) {
-        func_8003F1DC(&obj->model);
-        func_8003F114(&obj->model, 0, -1, arg0->confettiGeo);
+        ModelRenderer_ClearDisplayObject(&obj->model);
+        Model_InitDisplayObject(&obj->model, 0, -1, arg0->confettiGeo);
         obj->model.unk_000.unk_01 &= 0xFFFE;
         RECORD(obj)->state = 0;
         RECORD(obj)->data = arg0->displayList;
@@ -156,8 +156,8 @@ void func_87E13E04(void) {
     if (!(SLOT->flags & 0x10000000)) {
         func_87E13924(SLOT, SLOT->data);
     }
-    SLOT->model.unk_01E.x += func_8003570C() & 0xFFF;
-    SLOT->model.unk_01E.y += func_8003570C() & 0xFFF;
+    SLOT->model.unk_01E.x += Math_NextLcg() & 0xFFF;
+    SLOT->model.unk_01E.y += Math_NextLcg() & 0xFFF;
     SLOT->model.unk_024.x += SLOT->unk_10.x + SLOT->unk_10.z * D_80087E50[(u16)(((SLOT->frames % 360U) * 0x2FF)) >> 4];
     SLOT->model.unk_024.y += SLOT->unk_10.y;
     if (SLOT->model.unk_024.y < -200.0f) {
@@ -180,20 +180,20 @@ void func_87E13F84(MinigamePodium *arg0, s32 arg1) {
     for (i = 0; i < 0x20; i++) {
         item = func_87F025B8(&arg0->confetti, func_87E13E04);
         if (item != NULL) {
-            func_8003F1DC(&item->model);
-            func_8003F114(&item->model, 0, -1, arg0->streamerGeo);
+            ModelRenderer_ClearDisplayObject(&item->model);
+            Model_InitDisplayObject(&item->model, 0, -1, arg0->streamerGeo);
             item->flags |= arg1;
-            item->frames = func_8003570C() & 0xFFFF;
+            item->frames = Math_NextLcg() & 0xFFFF;
             item->model.unk_03C.rgba = D_87E1ADA8[i % 6];
-            item->model.unk_024.x = Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f * 320.0f - 160.0f;
-            item->model.unk_024.y = Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f * 240.0f + 200.0f;
-            r = Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f * 0.05f + 0.15f;
+            item->model.unk_024.x = Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f * 320.0f - 160.0f;
+            item->model.unk_024.y = Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f * 240.0f + 200.0f;
+            r = Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f * 0.05f + 0.15f;
             item->model.unk_030.z = r;
             item->model.unk_030.y = r;
             item->model.unk_030.x = r;
-            item->unk_10.x = (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f - 0.5f) * 2.0f;
-            item->unk_10.z = (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f - 0.5f) * 5.0f;
-            item->unk_10.y = -1.0f - Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f;
+            item->unk_10.x = (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f - 0.5f) * 2.0f;
+            item->unk_10.z = (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f - 0.5f) * 5.0f;
+            item->unk_10.y = -1.0f - Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f;
             item->data = arg0;
             RECORD(item)->state = 0;
             RECORD(item)->data = arg0->colors;
@@ -260,10 +260,10 @@ void func_87E14480(SceneLoadContext *resource, MinigamePodiumMon *slot, u8 *mode
         func_80041FA0(resource, Pokemon_GetDisplaySpecies(mon), (Func80041FA0State){ .word = slot->adjustment.raw }); // PORT: the same word
     } else {
         species = Pokemon_GetDisplaySpecies(mon);
-        func_80041FD0(resource, species, (Func80041FA0State){ .word = func_8003F5AC(mon).raw }, Port_MonShiny((const u8 *)mon)); // PORT: the same word; LZ's shiny choice
+        SceneLoader_RequestModelLoad(resource, species, (Func80041FA0State){ .word = Model_ComputeNicknameColorVariant(mon).raw }, Port_MonShiny((const u8 *)mon)); // PORT: the same word; LZ's shiny choice
     }
-    func_800428F8(resource);
-    func_8003F114(model, 0, 0, PokeIcon_GetLoadedGeometry(resource)); // PORT: was loadedModel->geometry[0] at N64 offsets
+    SceneLoader_WaitModelLoad(resource);
+    Model_InitDisplayObject(model, 0, 0, PokeIcon_GetLoadedGeometry(resource)); // PORT: was loadedModel->geometry[0] at N64 offsets
     ModelAnim_SetResourceAnimation(resource, model, arg3);
     ModelAnim_SetEventTrack(model, arg4);
     model[0x1D] = 0;
@@ -334,7 +334,7 @@ s32 func_87E146DC(MinigameModelSlot *arg0, MinigamePodiumPokemon *arg1, s32 arg2
     f32 scale;
 
     if (func_87E14578(arg1, &out0, &out1) != 0 || arg2 != 0) {
-        func_8003F1DC(&arg0->model);
+        ModelRenderer_ClearDisplayObject(&arg0->model);
         func_87E14480(arg1->resource, &arg1->owner->mons[arg1->index], (u8 *)&arg0->model, out0, out1);
         scale = Podium_PoseFloat(arg1->pose, 7);
         arg0->model.unk_030.x = arg0->model.unk_030.y = arg0->model.unk_030.z = scale;
@@ -345,8 +345,8 @@ s32 func_87E146DC(MinigameModelSlot *arg0, MinigamePodiumPokemon *arg1, s32 arg2
         arg0->model.unk_024.y = Podium_PoseFloat(arg1->pose, 11);
         arg0->model.unk_024.z = Podium_PoseFloat(arg1->pose, 12);
         func_87F0C358(D_87E1EC10, 0xAA, CAMERA[3], CAMERA[4], CAMERA[5], D_87E1B168[arg1->index],
-                      ((Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) * 20.0f) * -1.0f - 5.0f,
-                      ((Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) * 60.0f) - 30.0f);
+                      ((Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) * 20.0f) * -1.0f - 5.0f,
+                      ((Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) * 60.0f) - 30.0f);
         result = 1;
     }
     return result;
@@ -389,7 +389,7 @@ void func_87E14984(MinigamePodiumPokemon *arg0) {
     }
     if (ModelAnim_IsEventTrackDone(model) != 0) {
         if (sp1C != 0) {
-            if ((func_8003570C() % 31U) < 2U) {
+            if ((Math_NextLcg() % 31U) < 2U) {
                 ModelAnim_SetEventTrack(model, -1);
                 ModelAnim_SetEventTrack(model, sp18);
             }
@@ -587,25 +587,25 @@ void func_87E14FF4(MinigamePodium *arg0, u8 *session) {
         arg0->mons[i].flags &= 0x7F;
     }
     PokeIcon_InitResourceArchives();
-    func_8004DDF4(0xDC);
-    func_8004DDF4(0xDD);
+    ModelLibrary_Load(0xDC);
+    ModelLibrary_Load(0xDD);
     func_87E11E48(&D_87E1EBE0, &arg0->effects, 9);
     arg0->ringCount = 0;
     arg0->ringAngle = 0.0f;
-    func_8004C8C0(0x166);
+    ResourceManager_LoadTextureFile(0x166);
     pool = MainPool_AllocState(main_pool_get_available(), 0);
     a = MainPool_AllocAligned(pool, 0x21 * sizeof(MinigameModelSlot), 4); // PORT: host sizes
     b = MainPool_AllocAligned(pool, 1 * sizeof(MinigameModelSlot), 4);
     c = MainPool_AllocAligned(pool, 2 * sizeof(MinigameModelSlot), 4);
     arg0->confettiGeo = process_geo_layout(pool, D_87E1ACE0);
     arg0->streamerGeo = process_geo_layout(pool, D_87E1AD14);
-    arg0->ballGeo = WidgetTree_RunMessagePanelSilent(pool, 0xDC); // PORT: pool and result are pointers
-    arg0->shadowGeo = WidgetTree_RunMessagePanelSilent(pool, 0xDD);
+    arg0->ballGeo = ModelLibrary_BuildFirstModel(pool, 0xDC); // PORT: pool and result are pointers
+    arg0->shadowGeo = ModelLibrary_BuildFirstModel(pool, 0xDD);
     records = MainPool_AllocAligned(pool, 0x21 * sizeof(MinigamePodiumRecord), 4);
     pokemon = MainPool_AllocAligned(pool, 1 * sizeof(MinigamePodiumPokemon), 4);
     owners = MainPool_AllocAligned(pool, 2 * sizeof(MinigamePodium *), 4);
     MainPool_FinalizeAllocation(pool);
-    arg0->displayList = func_87F08E3C(func_8004C990(0x166, 0), 0x0F000000);
+    arg0->displayList = func_87F08E3C(ResourceManager_GetTexture(0x166, 0), 0x0F000000);
     arg0->colors = D_87E1AD88;
     func_87F0252C(&D_87E1EBF8, &arg0->confetti, a, 0x21);
     func_87F0252C(&D_87E1EBE0, &arg0->pokemon, b, 1);
@@ -636,8 +636,8 @@ void func_87E15334(MinigamePodium *arg0) {
 
     child = func_87F025B8(&arg0->extras, func_87E14D24);
     if (child != NULL) {
-        func_8003F1DC(&child->model);
-        func_8003F114(&child->model, 0, -1, arg0->shadowGeo);
+        ModelRenderer_ClearDisplayObject(&child->model);
+        Model_InitDisplayObject(&child->model, 0, -1, arg0->shadowGeo);
         scale = 0.15f;
         child->model.unk_030.x = scale;
         child->model.unk_030.y = scale;
@@ -647,8 +647,8 @@ void func_87E15334(MinigamePodium *arg0) {
     }
     child = func_87F025B8(&arg0->extras, func_87E14BA8);
     if (child != NULL) {
-        func_8003F1DC(&child->model);
-        func_8003F114(&child->model, 0, -1, arg0->ballGeo);
+        ModelRenderer_ClearDisplayObject(&child->model);
+        Model_InitDisplayObject(&child->model, 0, -1, arg0->ballGeo);
         ModelAnim_SetAnimation(&child->model, 0);
         scale = 0.32f;
         child->model.unk_030.z = scale;

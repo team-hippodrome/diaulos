@@ -24,7 +24,7 @@ s32 func_8AF1F130(s32 arg0, UiNode *arg1) {
             var_v1 = 1;
         }
         if (var_v1 != 0) {
-            func_800504BC(scratch.angles);
+            UiTree_GetDrawOrigin(scratch.angles);
             {
                 s16 x;
                 s16 y;
@@ -53,7 +53,7 @@ s32 func_8AF1F1F0(s32 arg0, UiNode *arg1) {
     s16 w;
     ptr = arg1->userData;
     if ((arg0 != 0) && (arg0 == 1)) {
-        func_800504BC(scratch.angles);
+        UiTree_GetDrawOrigin(scratch.angles);
         x = arg1->x + scratch.angles[0];
         y = arg1->y + scratch.angles[1];
         z = arg1->width;
@@ -87,7 +87,7 @@ s32 func_8AF1F294(s32 arg0, UiNode *arg1) {
         return 0;
     }
     if ((arg0 != 0) && (arg0 == 1)) {
-        func_800504BC(angles);
+        UiTree_GetDrawOrigin(angles);
         {
             s16 x;
             s16 y;
@@ -97,7 +97,7 @@ s32 func_8AF1F294(s32 arg0, UiNode *arg1) {
             y = angles[1] + arg1->y;
             z = arg1->width;
             w = arg1->height;
-            func_8004B314(x - 5, y - 5, z + 10, w + 10);
+            Ui_DrawGoldCorners(x - 5, y - 5, z + 10, w + 10);
         }
     }
     return 0;
@@ -202,7 +202,7 @@ s32 func_8AF1F590(s16 arg0) {
     return var_v1;
 }
 
-extern u8 func_80063804(u8);
+extern u8 Pokemon_GetSpeciesByJohtoDexNumber(u8);
 // PORT: func_8AC00FAC is declared in fragment43.h
 
 void func_8AF1F5F0(void) {
@@ -217,7 +217,7 @@ void func_8AF1F5F0(void) {
  func_8AF01718(D_8AF2BA90[0], D_8AF3779A);
  var_s2 = D_8AF39230;
  for (var_s8 = 1; var_s8 != 252; var_s8++) {
-    var_v0 = func_80063804(var_s8);
+    var_v0 = Pokemon_GetSpeciesByJohtoDexNumber(var_s8);
     var_s1 = var_v0;
     var_s4 = func_8AF01654(var_v0 & 0xFF);
     if (func_8AF1F590(D_8AF2D302)) {
@@ -264,7 +264,7 @@ void func_8AF1F5F0(void) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-u8 func_80063804(u8);                               /* extern */
+u8 Pokemon_GetSpeciesByJohtoDexNumber(u8);                               /* extern */
 /* PORT: func_8AC00FAC is declared in fragment43.h */                               /* extern */
 
 void func_8AF1F7B8(void) {
@@ -278,7 +278,7 @@ void func_8AF1F7B8(void) {
     func_8AF01718(D_8AF2BA90[0], D_8AF3779A);
     var_s4 = &D_8AF39230;
     for (var_s0 = 1; var_s0 != 0xFC; var_s0++) {
-        r = func_80063804(var_s0);
+        r = Pokemon_GetSpeciesByJohtoDexNumber(var_s0);
         temp_v0 = r;
         temp_s2 = func_8AF01654(r & 0xFF);
         temp_s3 = func_8AC00FAC((u8)D_8AF2D302 /* PORT: low byte */) & 0xFF;
@@ -308,7 +308,7 @@ void func_8AF1F7B8(void) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-u8 func_80063804(u8);                               /* extern */
+u8 Pokemon_GetSpeciesByJohtoDexNumber(u8);                               /* extern */
 /* PORT: func_8AC00FAC is declared in fragment43.h */                               /* extern */
 
 void func_8AF1F898(void) {
@@ -322,7 +322,7 @@ void func_8AF1F898(void) {
     func_8AF01718(D_8AF2BA90[0], D_8AF3779A);
     var_s4 = &D_8AF27974;
     for (var_s0 = 1; var_s0 != 0xFC; var_s0++) {
-        r = func_80063804(var_s0);
+        r = Pokemon_GetSpeciesByJohtoDexNumber(var_s0);
         temp_v0 = r;
         temp_s2 = func_8AF01654(r & 0xFF);
         temp_s3 = func_8AC00FAC((u8)D_8AF2D302 /* PORT: low byte */) & 0xFF;
@@ -434,10 +434,10 @@ void func_8AF1FC80(void) {
 // PORT: func_8AF003A8 is declared in fragment44.h
 // PORT: func_8AC06E98 is declared in fragment43.h
 // PORT: func_8AC06D8C is declared in fragment43.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 // PORT: func_8AC05ED4 is declared in fragment43.h
-extern void *func_8004B7A4(s32 arg0);// PORT: as defined in game/src/4C2E0.c
+extern void *Species_GetName(s32 arg0);// PORT: as defined in game/src/4C2E0.c
 // PORT: func_8004C54C is declared in port_types.h
 void func_8AF1FCA4(void) {
     UiNode *root;
@@ -460,27 +460,27 @@ void func_8AF1FCA4(void) {
     root = func_8AF003A8(0x8D);
     func_8AC06E98(root);
     D_8AF3946C = func_8AC06D8C(root, 0x77695F33);
-    func_8004E308(D_8AF3946C, func_8AF1F1F0, D_8AF27970);
+    UiNode_SetCallback(D_8AF3946C, func_8AF1F1F0, D_8AF27970);
     D_8AF39464 = func_8AC06D8C(root, 0x77695F31);
-    func_8004E308(D_8AF39464, func_8AF1F1F0, &D_8AF27970[1]);
+    UiNode_SetCallback(D_8AF39464, func_8AF1F1F0, &D_8AF27970[1]);
     D_8AF39468 = func_8AC06D8C(root, 0x77695F32);
-    func_8004E308(D_8AF39468, func_8AF1F1F0, &D_8AF27970[2]);
+    UiNode_SetCallback(D_8AF39468, func_8AF1F1F0, &D_8AF27970[2]);
     D_8AF39470 = func_8AC06D8C(root, 0x77695F34);
-    func_8004E308(D_8AF39470, func_8AF1F1F0, &D_8AF27970[3]);
+    UiNode_SetCallback(D_8AF39470, func_8AF1F1F0, &D_8AF27970[3]);
     D_8AF39474 = func_8AC06D8C(root, 0x77695F35);
-    func_8004E308(D_8AF39474, func_8AF1F1F0, &D_8AF27970[1]);
+    UiNode_SetCallback(D_8AF39474, func_8AF1F1F0, &D_8AF27970[1]);
     D_8AF39478 = func_8AC06D8C(root, 0x77616B31);
     D_8AF3947C = func_8AC06D8C(root, 0x77616B32);
     D_8AF39480 = func_8AC06D8C(root, 0x77616B34);
     D_8AF39484 = func_8AC06D8C(root, 0x77616B35);
-    func_8004E308(D_8AF39478, func_8AF1F294, 0);
-    func_8004E308(D_8AF3947C, func_8AF1F294, 0);
+    UiNode_SetCallback(D_8AF39478, func_8AF1F294, 0);
+    UiNode_SetCallback(D_8AF3947C, func_8AF1F294, 0);
     osu = func_8AC06D8C(root, 0x6F73755F);
     mesu = func_8AC06D8C(root, 0x6D657375);
     D_8AF39490 = func_8AC06D8C(root, 0x6B726F31);
     D_8AF39494 = func_8AC06D8C(root, 0x6B726F32);
-    func_8004E308(D_8AF39490, func_8AF1F130, 0);
-    func_8004E308(D_8AF39494, func_8AF1F130, 0);
+    UiNode_SetCallback(D_8AF39490, func_8AF1F130, 0);
+    UiNode_SetCallback(D_8AF39494, func_8AF1F130, 0);
     D_8AF39488 = func_8AC06D8C(root, 0x706C7331);
     D_8AF3948C = func_8AC06D8C(root, 0x706C7332);
     slif = func_8AC06D8C(root, 0x736C6966);
@@ -583,7 +583,7 @@ void func_8AF1FCA4(void) {
         D_8AF39474->status |= 1;
         break;
     }
-    func_8004C54C(0x19, func_8004B7A4(D_8AF2D302));
+    func_8004C54C(0x19, Species_GetName(D_8AF2D302));
     if (D_8AF39430 != 2) {
         UiNode *obj;
 

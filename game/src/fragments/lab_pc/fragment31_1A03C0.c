@@ -118,7 +118,7 @@ void LabPC_ApplyBytePairSortOrder(u8 mode) {
             if (mode == 0) {
                 SORT_DIALOG->control.rank = alternate ? LabPC_FindAlternateByteOrderIndex : LabPC_FindPrimaryByteOrderIndex;
             } else {
-                SORT_DIALOG->control.rank = alternate ? func_80073600 : func_800735A0;
+                SORT_DIALOG->control.rank = alternate ? Item_GetAlternateRank : Item_GetNameRank;
             }
             for (j = 0, cursor = work; j < count; j++, cursor++) {
                 *cursor = (LabPCBytePair *)first;
@@ -162,11 +162,11 @@ void LabPC_UpdateSortDialogInput(void) {
     pressed = D_80087200->buttonsPressed;
     view = &SORT_DIALOG->content.text;
     if (pressed & B_BUTTON) {
-        func_800226C0(72);
+        Audio_PlayCue(72);
         func_88004990(SORT_DIALOG->window->id, 0);
         D_880068B8 = 1;
     } else if (pressed & A_BUTTON) {
-        func_800226C0(68);
+        Audio_PlayCue(68);
         LabPC_ApplyBytePairSortOrder((u8)view->selected);
         func_88004990(SORT_DIALOG->window->id, 0);
         D_880068B8 = 1;
@@ -181,7 +181,7 @@ void func_8822D874(void) {
 }
 
 // PORT: Util_Malloc is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 // PORT: func_88002AA8 is declared in fragment30_globals.h
 
@@ -197,26 +197,26 @@ void LabPC_CreateSortDialog(s32 collection, void *selection, void *label_overrid
     SORT_DIALOG->control.collection = collection;
     SORT_DIALOG->control.selection = selection;
     for (i = 0; i < 2; i++) {
-        SORT_DIALOG->labels[i] = func_8004C874(33, i + 28);
+        SORT_DIALOG->labels[i] = Text_GetString(33, i + 28);
     }
     func_88002AA8(&SORT_DIALOG->content.text, 0, SORT_DIALOG->labels, 2, 8, 1, 6, 0, 0, 0, 0, 0, 0, D_88006020);
     switch (collection) {
     case 0:
         message = func_8800005C() ? 17 : 18;
-        label = func_8004C874(33, message);
+        label = Text_GetString(33, message);
         break;
     case 1:
         label = label_override;
         break;
     case 2:
-        label = func_8004C874(33, 20);
+        label = Text_GetString(33, 20);
         break;
     case 3:
-        label = func_8004C874(33, 21);
+        label = Text_GetString(33, 21);
         break;
     }
     func_8004C54C(74, label);
-    SORT_DIALOG->content.heading[0] = func_8004C8A0(SORT_DIALOG->buffer, 128, 33, 27);
+    SORT_DIALOG->content.heading[0] = Text_FormatString(SORT_DIALOG->buffer, 128, 33, 27);
     SORT_DIALOG->content.align = 0;
     SORT_DIALOG->content.font = 4;
     SORT_DIALOG->content.spacingX = 1;
@@ -277,10 +277,10 @@ void LabPC_UpdateListChoiceDialogInput(void) {
     }
     if (CHOICE->unk_0C) {
         if (D_80087200->buttonsPressed & B_BUTTON) {
-            func_800226C0(72);
+            Audio_PlayCue(72);
             func_8822DC34();
         } else if (D_80087200->buttonsPressed & A_BUTTON) {
-            func_800226C0(71);
+            Audio_PlayCue(71);
             if (CHOICE->unk_10 == 0) {
                 func_88208010(CHOICE->unk_00, 0, 0);
                 func_8822DC34();
@@ -292,10 +292,10 @@ void LabPC_UpdateListChoiceDialogInput(void) {
         }
     } else {
         if (D_80087200->buttonsPressed & B_BUTTON) {
-            func_800226C0(72);
+            Audio_PlayCue(72);
             CHOICE->unk_0C = 1;
         } else if (D_80087200->buttonsPressed & A_BUTTON) {
-            func_800226C0(71);
+            Audio_PlayCue(71);
             func_88208010(CHOICE->unk_00, (u8)CHOICE->unk_10, (u8)list->selection);
             func_8822DC34();
         } else if (mode == 1 || mode == 2) {
@@ -337,9 +337,9 @@ void LabPC_DrawListChoiceDialog(void) {
     }
     gSPDisplayList(D_800D0510++, D_80094E38);
     func_88002BA0(255, 255, 255);
-    func_8004D334(239, 0);
-    func_8004D40C(2);
-    func_8004D5B8(CHOICE->unk_2E, *(s16 *)(CHOICE->unk_04 + 14) + 19,
+    TextureFont_Begin(239, 0);
+    TextureFont_SetSpacing(2);
+    TextureFont_Printf(CHOICE->unk_2E, *(s16 *)(CHOICE->unk_04 + 14) + 19,
         0, D_88234540, D_88A01C34[0].count, D_88A01C34[0].capacity);
     if (CHOICE->unk_10 == 1 || CHOICE->unk_10 == 2) {
         x = CHOICE->pair.width + *(s16 *)(CHOICE->unk_08 + 12) + 30;
@@ -351,8 +351,8 @@ void LabPC_DrawListChoiceDialog(void) {
         }
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
-    func_800498C4();
-    func_800496A4(4, 1);
+    Font_ResetDrawState();
+    Font_SetActive(4, 1);
     if (CHOICE->unk_10 == 1 || CHOICE->unk_10 == 2) {
         func_88002820(*(s16 *)(CHOICE->unk_08 + 12) + 24,
             *(s16 *)(CHOICE->unk_08 + 14) + 11, 0,
@@ -360,22 +360,22 @@ void LabPC_DrawListChoiceDialog(void) {
     }
     x = *(s16 *)(CHOICE->unk_04 + 12) + 15;
     y = *(s16 *)(CHOICE->unk_04 + 14) + 13;
-    func_800496A4(8, 1);
+    Font_SetActive(8, 1);
     func_88002820(x, y, 0, CHOICE->labels, 3, 6, &CHOICE->mask);
-    func_800499EC();
+    Font_EndDraw();
     cursor_y = y;
     func_880009A8(CHOICE->unk_0C, x, (cursor_y += 26 * CHOICE->unk_10),
         CHOICE->unk_2C, 20, 5, 5);
     if (CHOICE->unk_0C == 0) {
         row = (CHOICE->unk_10 == 1) ? CHOICE->pair.lists[0].selection : CHOICE->pair.lists[1].selection;
-        func_8004B314(*(s16 *)(CHOICE->unk_08 + 12) + 19,
+        Ui_DrawGoldCorners(*(s16 *)(CHOICE->unk_08 + 12) + 19,
             20 * row + *(s16 *)(CHOICE->unk_08 + 14) + 6,
             CHOICE->pair.totalWidth + 10, 26);
     }
 }
 
 
-extern s32 func_80049290(s32, s32, const char *);
+extern s32 Font_MeasureString(s32, s32, const char *);
 void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
     u32 i;
     u8 mode;
@@ -400,13 +400,13 @@ void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
         Color_SetRGB((Color_RGBA8 *)rgb, 220, 220, 180);
     } else Color_SetRGB((Color_RGBA8 *)rgb, 150, 150, 130);
     for (i = 0; i < 3; i++) {
-        CHOICE->labels[i] = func_8004C874(32, i + 16);
+        CHOICE->labels[i] = Text_GetString(32, i + 16);
     }
-    label_width = func_80049290(8, 1, CHOICE->labels[0]);
+    label_width = Font_MeasureString(8, 1, CHOICE->labels[0]);
     CHOICE->unk_2C = label_width + 34;
     for (i = 0; i < 2; i++) {
-        CHOICE->unk_2C = func_80049290(8, 1, CHOICE->labels[i + 1]) < CHOICE->unk_2C ?
-            CHOICE->unk_2C : func_80049290(8, 1, CHOICE->labels[i + 1]);
+        CHOICE->unk_2C = Font_MeasureString(8, 1, CHOICE->labels[i + 1]) < CHOICE->unk_2C ?
+            CHOICE->unk_2C : Font_MeasureString(8, 1, CHOICE->labels[i + 1]);
     }
     CHOICE->unk_04 = (u8 *)&D_8800ED50[func_88004804(0, 3, 0, 0, 0, 1, 220, 220, 180,
         (s32 *)LabPC_UpdateListChoiceDialogInput, (s32 *)LabPC_DrawListChoiceDialog, (s32 *)func_8822DB00, (s32 *)LabPC_DestroyOwnedLists, 0, 0)]; // PORT: was D_8800ED50 + slot * 76 (N64 byte stride)
@@ -436,20 +436,20 @@ void func_8822E290(u8 arg0, LabPCBytePair *arg1, LabPCBytePair *arg2) {
     for (mode = 1; mode < 3; mode++) {
         if (mode == 1) {
             list = &CHOICE->pair.lists[0];
-            list->count = func_8005CB38(D_88006868, 33);
+            list->count = GbSave_GetRecordListCount(D_88006868, 33);
             CHOICE->names1 = Util_Malloc(list->count * sizeof(u8 *));
             for (i = 0; i < list->count; i++) {
                 CHOICE->names1[i] = Util_Malloc(9);
-                func_8005EE88(D_88006868, i, CHOICE->names1[i]);
+                GbSave_GetBoxName(D_88006868, i, CHOICE->names1[i]);
             }
             list->strings = CHOICE->names1;
         } else if (mode == 2) {
             list = &CHOICE->pair.lists[1];
-            list->count = func_800532C4(17);
+            list->count = Save_GetRecordListCount(17);
             CHOICE->names2 = Util_Malloc(list->count * sizeof(u8 *));
             for (i = 0; i < list->count; i++) {
                 CHOICE->names2[i] = Util_Malloc(18);
-                func_80053524(i, CHOICE->names2[i]);
+                Save_GetBoxName(i, CHOICE->names2[i]);
             }
             list->strings = CHOICE->names2;
         }

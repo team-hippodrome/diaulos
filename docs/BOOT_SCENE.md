@@ -16,7 +16,7 @@ Every jump logs on stderr, with the frame (VI retrace) it happened at:
 
 ```
 [boot-scene] frame 1500: entering scene:1:0
-[boot-scene] frame 1526: title command 0x000102 = func_80065220(1, 0)
+[boot-scene] frame 1526: title command 0x000102 = Title_RunSceneCommand(1, 0)
 ```
 
 `PORT_TRACE_FRAGMENTS=1` lists the fragments the scene loads. A bad spec stops the run at start.
@@ -26,10 +26,10 @@ Every jump logs on stderr, with the frame (VI retrace) it happened at:
 | Spec | What it does | Game code it goes through |
 |---|---|---|
 | `state:<n>` | Sets top-level state `n` (1-19 except 12 and 17) | `Game_SetState(n)`, then `Game_Thread` (`65820.c`) runs the state's handler |
-| `scene:<case>[:<arg>]` | The command the title screen returns: `2 \| case << 8 \| arg << 16`, taken by the command loop | `func_80065A18` -> `func_80065220(case, arg)` (`65E20.c`) |
+| `scene:<case>[:<arg>]` | The command the title screen returns: `2 \| case << 8 \| arg << 16`, taken by the command loop | `Game_State01_TitleLoop` -> `Title_RunSceneCommand(case, arg)` (`65E20.c`) |
 | `debug:<n>` | The debug menu's choice `n` (1-16, 17 on: the port's own rows) | `Game_State11_DebugMenu` (`65820.c`), the driver that runs the chosen tool |
-| `minigame:<id>` | Mini-Game `id` (0-11) instead of the Mini-Game select screen | `func_800727D4(0)` (`72C30.c`) |
-| `credits` | The ending: the cup states' `func_800697B8` (demo scene, then the credits) | `func_800697B8` (`69F70.c`) |
+| `minigame:<id>` | Mini-Game `id` (0-11) instead of the Mini-Game select screen | `Game_State10_MiniGames(0)` (`72C30.c`) |
+| `credits` | The ending: the cup states' `Game_RunEnding` (demo scene, then the credits) | `Game_RunEnding` (`69F70.c`) |
 
 The hooks are marked `// PORT:` in `65820.c`, `65E20.c` and `72C30.c`; the rest is `src/port/boot_scene.cpp`.
 `state:1` is the default (the title screen).
@@ -157,7 +157,7 @@ screen as usual. Players and mode are the select screen's defaults.
 
 ### `credits`
 
-Runs `func_800697B8` as the cup states do: demo scene mode 2, then the credits (fragment 66). Verified: the credits
+Runs `Game_RunEnding` as the cup states do: demo scene mode 2, then the credits (fragment 66). Verified: the credits
 start at frame 22235 and run to the Nintendo logo.
 
 ## Crashes and hangs under a made-up state
@@ -167,14 +167,14 @@ they were not investigated further, and some are probably the missing state rath
 
 | Target | What happens |
 |---|---|
-| `scene:17` | `func_80041FD0` from `func_83301C60` (fragment 57, reads an unset Pokemon record) |
+| `scene:17` | `SceneLoader_RequestModelLoad` from `func_83301C60` (fragment 57, reads an unset Pokemon record) |
 | `minigame:3` Furret | null in `SceneModels_CreatePairs` from `func_86202AC4` |
 | `scene:0` | state 12 never leaves: hang |
-| `scene:10` | the scene works, but when it returns the game thread blocks in `Audio_SetModeBlocking(1, 0, 0)` at the top of the command loop (`func_800657B0`); the picture stays black |
+| `scene:10` | the scene works, but when it returns the game thread blocks in `Audio_SetModeBlocking(1, 0, 0)` at the top of the command loop (`Game_RunTitleScreen`); the picture stays black |
 
 ## Which cases real play and the debug menu use
 
-- Real play never reaches `func_80065220`. The command loop's only source is the title screen (fragment 16), which in the
+- Real play never reaches `Title_RunSceneCommand`. The command loop's only source is the title screen (fragment 16), which in the
   retail game returns 0, 1 or -1 (start the main menu, or demo battles). The title screen has a 19-entry scene list
   (entries are cases 0-18; only case 1 asks for the stage), but nothing in the decomp sets the flag that shows it
   (`D_82001EC4`), so it is a development leftover. The cases that exist as real scenes are reached by the states
@@ -184,5 +184,5 @@ they were not investigated further, and some are probably the missing state rath
   and 15-18 run a fragment without the setup a cup or menu does.
 - The debug menu (jrra's driver, `Game_State11_DebugMenu`) does not use the dispatcher at all: it maps its choice
   to a tool fragment itself (`sDebugMenuChoices`), which is what `debug:<n>` calls.
-- `func_800697B8` (`credits`) and `func_80069868` (prize award) are real play's route to the ending and the award; they
+- `Game_RunEnding` (`credits`) and `Game_RunPrizeAward` (prize award) are real play's route to the ending and the award; they
   run inside the cup states (`state:15`).

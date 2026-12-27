@@ -11,17 +11,17 @@
 #include "simulator_setup.h"
 
 extern void BgStage_DrawFrame(void);
-extern void func_80008648(void);
-extern void func_80064D28(void);
-extern void func_800226C0(u32 sound);
+extern void BgStage_AdvanceFrame(void);
+extern void Game_ReadInputs(void);
+extern void Audio_PlayCue(u32 sound);
 extern void Font_EnableTwoCycleTexturing(void);
 extern void Font_DisableTwoCycleTexturing(void);
-extern void func_80049064(s32 x, s32 y, s32 mode, const char* text);
-extern void func_800496A4(s32 a0, s32 a1);
-extern void func_8004972C(s32 r, s32 g, s32 b, s32 a);
-extern void func_800497E4(s32 r, s32 g, s32 b, s32 a);
-extern void func_800498C4(void);
-extern void func_800499EC(void);
+extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char* text);
+extern void Font_SetActive(s32 a0, s32 a1);
+extern void Font_SetEnvColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_SetPrimColor(s32 r, s32 g, s32 b, s32 a);
+extern void Font_ResetDrawState(void);
+extern void Font_EndDraw(void);
 
 static void FillRect(s32 x, s32 y, s32 w, s32 h, u16 rgba5551) {
     gDPPipeSync(D_800D0510++);
@@ -45,54 +45,54 @@ static void Draw(const SimulatorSetupStatus* status) {
     FillRect(0, 0, 640, 480, RGBA5551(16, 24, 64));
     FillRect(24, 80, 592, 336, RGBA5551(32, 48, 104));
 
-    func_800498C4();
-    func_800496A4(16, 0);
+    Font_ResetDrawState();
+    Font_SetActive(16, 0);
     Font_EnableTwoCycleTexturing();
-    func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-    func_800497E4(0, 0, 0xFF, 0xFF);
-    func_80049064(320, 34, 1, Port_GameTextString("PORT_SIMULATOR_TITLE"));
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    Font_SetPrimColor(0, 0, 0xFF, 0xFF);
+    Font_DrawAlignedText(320, 34, 1, Port_GameTextString("PORT_SIMULATOR_TITLE"));
     Font_DisableTwoCycleTexturing();
 
     switch (status->state) {
     case SIMULATOR_SETUP_IDLE:
         snprintf(text, sizeof text, Port_GameTextString("PORT_SIMULATOR_ASK"), Port_SimulatorSetup_DownloadMegabytes(),
                  Port_SimulatorSetup_DiskMegabytes());
-        func_80049064(40, 90, 0, text);
+        Font_DrawAlignedText(40, 90, 0, text);
         break;
     case SIMULATOR_SETUP_RUNNING:
         keys = "PORT_SIMULATOR_KEYS_RUNNING";
         for (i = 0; i < SIMULATOR_STEPS; i++) {
             const s32 y = 104 + i * 36;
             if (i < status->step) {
-                func_8004972C(0x90, 0xFF, 0x90, 0xFF);
+                Font_SetEnvColor(0x90, 0xFF, 0x90, 0xFF);
             } else if (i == status->step) {
-                func_8004972C(0xFF, 0xFF, 0, 0xFF);
+                Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
             } else {
-                func_8004972C(0x90, 0x90, 0x90, 0xFF);
+                Font_SetEnvColor(0x90, 0x90, 0x90, 0xFF);
             }
-            func_80049064(40, y, 0, Port_GameTextString(kSteps[i]));
+            Font_DrawAlignedText(40, y, 0, Port_GameTextString(kSteps[i]));
             if (i == status->step && status->megabytes > 0) {
                 snprintf(text, sizeof text, "%d MB", status->megabytes);
-                func_80049064(600, y, 2, text);
+                Font_DrawAlignedText(600, y, 2, text);
             }
         }
         break;
     case SIMULATOR_SETUP_DONE:
         keys = "PORT_SIMULATOR_KEYS_DONE";
-        func_80049064(40, 96, 0, Port_GameTextString("PORT_SIMULATOR_DONE"));
+        Font_DrawAlignedText(40, 96, 0, Port_GameTextString("PORT_SIMULATOR_DONE"));
         break;
     case SIMULATOR_SETUP_FAILED:
         keys = "PORT_SIMULATOR_KEYS_FAILED";
-        func_8004972C(0xFF, 0x90, 0x90, 0xFF);
-        func_80049064(40, 96, 0, Port_GameTextString("PORT_SIMULATOR_FAILED"));
-        func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-        func_80049064(40, 176, 0, Port_GameTextWrapped(status->error, 48));
+        Font_SetEnvColor(0xFF, 0x90, 0x90, 0xFF);
+        Font_DrawAlignedText(40, 96, 0, Port_GameTextString("PORT_SIMULATOR_FAILED"));
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_DrawAlignedText(40, 176, 0, Port_GameTextWrapped(status->error, 48));
         break;
     }
-    func_8004972C(0xC0, 0xC0, 0xC0, 0xFF);
-    func_80049064(320, 442, 1, Port_GameTextString(keys));
-    func_800499EC();
-    func_80008648();
+    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
+    Font_DrawAlignedText(320, 442, 1, Port_GameTextString(keys));
+    Font_EndDraw();
+    BgStage_AdvanceFrame();
 }
 
 int Port_SimulatorSetup_Ask(void) {
@@ -100,14 +100,14 @@ int Port_SimulatorSetup_Ask(void) {
     SimulatorSetupStatus status;
 
     for (;;) {
-        func_80064D28();
+        Game_ReadInputs();
         Port_SimulatorSetup_Status(&status);
         if (status.state == SIMULATOR_SETUP_DONE && Port_SimulatorSetup_Needed()) {
             status.state = SIMULATOR_SETUP_IDLE; // (it was removed since)
         }
         Draw(&status);
         if (pad->buttonsPressed & B_BUTTON) {
-            func_800226C0(3);
+            Audio_PlayCue(3);
             if (status.state == SIMULATOR_SETUP_RUNNING) {
                 Port_SimulatorSetup_Cancel();
             }
@@ -115,11 +115,11 @@ int Port_SimulatorSetup_Ask(void) {
         }
         if (pad->buttonsPressed & A_BUTTON) {
             if (status.state == SIMULATOR_SETUP_DONE) {
-                func_800226C0(2);
+                Audio_PlayCue(2);
                 return 1;
             }
             if (status.state != SIMULATOR_SETUP_RUNNING) {
-                func_800226C0(2);
+                Audio_PlayCue(2);
                 Port_SimulatorSetup_Begin();
             }
         }

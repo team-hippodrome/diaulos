@@ -9,8 +9,8 @@
 
 
 extern s32 func_80064474(u8, u16);
-extern s32 func_8006456C(s32), func_80063754(s32);
-extern s32 func_80071CD0(u8 *, s32); // PORT: the bit array is a pointer
+extern s32 Pokemon_IsShinyDvs(s32), Item_IsMail(s32);
+extern s32 BitArray_Test(u8 *, s32); // PORT: the bit array is a pointer
 extern s32 func_88000770(u8 *);
 extern u8 D_88234761;
 extern u16 D_88234758;
@@ -57,7 +57,7 @@ void StorageList_BuildPointers(s32 detect_marker) {
     for (index = 0, record = (u8 *)D_88A01C38, destination = (u8 **)D_88234750; index < (u16)D_882345F0; index++, record += sizeof(BoxEntry58)) {
         if (detect_marker != 0 && D_882347C0 == 0) {
             eligible = mode != 0 ? func_880007B0(record + 8) : 1;
-            if (eligible != 0 && func_8006461C(record[40]) != 0) {
+            if (eligible != 0 && Pokemon_GetPokerusState(record[40]) != 0) {
                 D_882347C0 = 1;
             }
         }
@@ -75,10 +75,10 @@ struct MemPool3A00;
 // PORT: mem_pool_alloc is declared in main_pool.h
 extern u8 *D_882345F4;
 extern u32 D_882347B4;
-// PORT: func_800718B8 is declared in port_types.h
-extern u8 *func_8006218C(s32, s32, s32, s32);
+// PORT: BattleRules_GetPreset is declared in port_types.h
+extern u8 *Deck_Open(s32, s32, s32, s32);
 extern s32 Deck_ReadEntries(u8 *, s32, u8 *);
-extern s32 func_80062304(u8 *);
+extern s32 Deck_Close(u8 *);
 
 extern u8 D_882347B8[];
 extern void StorageList_BuildPointers(s32 arg0);
@@ -96,12 +96,12 @@ void StorageList_Initialize(struct MemPool3A00 *pool) {
     D_882347B8[1] = 2;
     D_882347B8[2] = 0;
     D_882347C4 = mem_pool_alloc(pool, sizeof(LabRulesCache));
-    D_882347C4->builtin[0] = func_800718B8(0);
-    D_882347C4->builtin[1] = func_800718B8(7);
-    D_882347C4->builtin[2] = func_800718B8(12);
-    handle = func_8006218C(24, 0, 0, 0);
+    D_882347C4->builtin[0] = BattleRules_GetPreset(0);
+    D_882347C4->builtin[1] = BattleRules_GetPreset(7);
+    D_882347C4->builtin[2] = BattleRules_GetPreset(12);
+    handle = Deck_Open(24, 0, 0, 0);
     D_882347C4->count = Deck_ReadEntries((u8 *)D_882347C4->custom, 8, handle);
-    func_80062304(handle);
+    Deck_Close(handle);
 }
 
 extern s32 D_88234778; extern s32 D_8823477C; void func_8821B700(s32 arg0, s32 arg1) { D_88234778 = arg0; D_8823477C = arg1; }
@@ -202,8 +202,8 @@ s32 func_8821BA34(u16 arg0, void *arg1) {
         break;
     case 4:
         if (!(((u8 *)arg1)[30] & 1) && ((u8 *)arg1)[0] != 252) {
-            types[0] = func_8006397C(((u8 *)arg1)[0]);
-            types[1] = func_800639C0(((u8 *)arg1)[0]);
+            types[0] = Pokemon_GetType1(((u8 *)arg1)[0]);
+            types[1] = Pokemon_GetType2(((u8 *)arg1)[0]);
             state = (u8 *)&D_88234758;
             for (i = 0; i < 2; i++) if (((unk_D_88234758 *)state)->unk_07[i] == -1) break;
             count = i;
@@ -220,8 +220,8 @@ s32 func_8821BA34(u16 arg0, void *arg1) {
             state = (u8 *)&D_88234758;
             selected_types[0] = ((s8 *)state)[5];
             selected_types[1] = ((s8 *)state)[6];
-            types[0] = func_8006397C(((u8 *)arg1)[0]);
-            types[1] = func_800639C0(((u8 *)arg1)[0]);
+            types[0] = Pokemon_GetType1(((u8 *)arg1)[0]);
+            types[1] = Pokemon_GetType2(((u8 *)arg1)[0]);
             result = (selected_types[0] == types[0] && selected_types[1] == types[1]) ||
                      (selected_types[0] == types[1] && selected_types[1] == types[0]);
         }
@@ -246,7 +246,7 @@ s32 func_8821BA34(u16 arg0, void *arg1) {
                     state = (u8 *)&D_882347C4->custom[*(s32 *)((u8 *)&D_88234758 + 24) - 3];
                     break;
                 }
-                result = func_80071CD0(((BattleRules *)state)->allowed, match - 1);
+                result = BitArray_Test(((BattleRules *)state)->allowed, match - 1);
             }
         }
         break;
@@ -261,13 +261,13 @@ s32 func_8821BA34(u16 arg0, void *arg1) {
         }
         break;
     case 128:
-        if (!(((u8 *)arg1)[30] & 1)) result = func_8006456C(*(u16 *)((u8 *)arg1 + 22));
+        if (!(((u8 *)arg1)[30] & 1)) result = Pokemon_IsShinyDvs(*(u16 *)((u8 *)arg1 + 22));
         break;
     case 256:
         if (!(((u8 *)arg1)[30] & 1)) {
             switch (*(s32 *)((u8 *)&D_88234758 + 16)) {
-            case 1: result = func_8006461C(((u8 *)arg1)[32]) == 1; break;
-            case 2: result = func_8006461C(((u8 *)arg1)[32]) == 2; break;
+            case 1: result = Pokemon_GetPokerusState(((u8 *)arg1)[32]) == 1; break;
+            case 2: result = Pokemon_GetPokerusState(((u8 *)arg1)[32]) == 2; break;
             }
         }
         break;
@@ -286,7 +286,7 @@ s32 func_8821BA34(u16 arg0, void *arg1) {
         }
         break;
     case 1024:
-        if (!(((u8 *)arg1)[30] & 1)) result = func_80063754(((u8 *)arg1)[1]);
+        if (!(((u8 *)arg1)[30] & 1)) result = Item_IsMail(((u8 *)arg1)[1]);
         break;
     }
     return result;

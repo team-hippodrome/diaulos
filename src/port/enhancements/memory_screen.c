@@ -37,20 +37,20 @@
 #define MS_BTN_CLEFT 0x0002
 #define MS_BTN_CANY 0x000F
 
-// func_800226C0's sounds: 1 the cursor moving and 3 backing out (as the dialog plays them, func_8131058C), 2 the
+// Audio_PlayCue's sounds: 1 the cursor moving and 3 backing out (as the dialog plays them, func_8131058C), 2 the
 // confirm the menus play on A (fragment10, fragment68). (5, the sound the dialog plays when it comes up, sounds like
 // an error beep when the screen opens.)
 #define SFX_SCROLL 1
 #define SFX_OPEN 2
 #define SFX_BACK 3
 
-#define TEXT_SPECIES_NAMES 0 // func_8004C874 table: entry species - 1
+#define TEXT_SPECIES_NAMES 0 // Text_GetString table: entry species - 1
 #define TEXT_MOVE_NAMES 6    // entry move - 1
 #define SPECIES_MAX 251
 #define MOVE_MAX 251
 #define ITEM_MAX 255
 
-// The trainer sets (func_8006A73C's numbers) are files of ROM archive 0xB: a count byte, then the trainers' 0x98-byte
+// The trainer sets (BattleSetup_GetTrainerSetForRoom's numbers) are files of ROM archive 0xB: a count byte, then the trainers' 0x98-byte
 // records from +4, in the order they are met (D_8009DF70 unk_12). A record's byte 3 is its text group: text table
 // 0x4C + group holds its lines, the first of them its picture (as the castle's trainer list reads it, fragment21).
 // Each set is read once.
@@ -71,7 +71,7 @@ static const TrainerSet* ReadSet(s32 set) {
     if (set < 0 || set >= TRAINER_SETS) return NULL;
     if (sSets[set].count == 0) {
         sSets[set].count = -1;
-        archive = BinArchive_Open((void*)(uintptr_t)func_800356CC(0xB), 0, 1, 0);
+        archive = BinArchive_Open((void*)(uintptr_t)RomTable_GetArchiveAddress(0xB), 0, 1, 0);
         if (archive != NULL) {
             // (Port_GlcCup_LoadTable builds the Cup format's tables, numbers 72-81, and reads every other one)
             table = Port_GlcCup_LoadTable(archive, set);
@@ -90,15 +90,15 @@ static const TrainerSet* ReadSet(s32 set) {
     return sSets[set].count > 0 ? &sSets[set] : NULL;
 }
 
-// The trainer's picture: its first line names it (picture file, index; func_80049C70 reads the pair), which
-// func_8004E0F0 loads from the pictures archive as an 8-byte header and RGBA16 pixels. Handed to the overlay as RGBA8
+// The trainer's picture: its first line names it (picture file, index; Text_GetFaceTagArgs reads the pair), which
+// ResourceManager_LoadTrainerImage loads from the pictures archive as an 8-byte header and RGBA16 pixels. Handed to the overlay as RGBA8
 // under (file << 8 | index); -1 none.
 #define PICTURE_HEADER 8
 extern s32 func_8004C4B0(s32 table);
-extern u8* func_8004E0F0(u8* destination, s32 id, s32 index);
+extern u8* ResourceManager_LoadTrainerImage(u8* destination, s32 id, s32 index);
 
-// func_8004E0F0 reads the pictures from the resource manager's slot 9 (ROM archive 0xF), which the screens that show
-// them open (func_8004C09C flag 0x40); the entry dialog's manager doesn't have it: open it for the load. (The manager
+// ResourceManager_LoadTrainerImage reads the pictures from the resource manager's slot 9 (ROM archive 0xF), which the screens that show
+// them open (ResourceManager_Init flag 0x40); the entry dialog's manager doesn't have it: open it for the load. (The manager
 // as 4CC20.c's ResourceManager has it.)
 typedef struct PortEnhResourceManager {
     u16 flags;
@@ -116,11 +116,11 @@ static s32 LoadPicture(s32 file, s32 index, u8* out) {
     u8* img;
     if (rm == NULL) return 0;
     if (rm->archives[RM_SLOT_PICTURES] == NULL) {
-        own = BinArchive_Open((void*)(uintptr_t)func_800356CC(ROM_ARCHIVE_PICTURES), 0, 1, 0);
+        own = BinArchive_Open((void*)(uintptr_t)RomTable_GetArchiveAddress(ROM_ARCHIVE_PICTURES), 0, 1, 0);
         if (own == NULL) return 0;
         rm->archives[RM_SLOT_PICTURES] = own;
     }
-    img = func_8004E0F0(NULL, file, index);
+    img = ResourceManager_LoadTrainerImage(NULL, file, index);
     if (img != NULL) {
         memcpy(out, img, PICTURE_BYTES);
         main_pool_try_free(img);
@@ -149,14 +149,14 @@ static void ToRgba8(const u8* src, s32 w, s32 h, s32 swapped, u8* out) {
     }
 }
 
-// The Pokémon icons (the party panels' and the order screen's, func_8004D720): 40 x 40 RGBA5551 from ROM archives 4,
+// The Pokémon icons (the party panels' and the order screen's, Icon_LoadImage): 40 x 40 RGBA5551 from ROM archives 4,
 // 0x11 and 0x12 (normal, alternate, Unown's), the resource manager's slots 3 to 5. Opened for the load where the
 // manager doesn't have them. Handed to the overlay under PORT_ENH_ICON_ID(species); -1 none.
 #define ICON_W 40
 #define ICON_BYTES (ICON_W * ICON_W * 2)
 #define RM_SLOT_ICONS 3
 static const s32 sIconArchives[3] = { 4, 0x11, 0x12 };
-extern u8* func_8004D720(u8* destination, s32 id, s32 alternate, s32 variant);
+extern u8* Icon_LoadImage(u8* destination, s32 id, s32 alternate, s32 variant);
 
 static s32 LoadIcon(u8 species) {
     static u8 icon[ICON_BYTES];
@@ -169,12 +169,12 @@ static s32 LoadIcon(u8 species) {
     if (Port_Enh_HasPortrait(id)) return id;
     for (i = 0; i < 3; i++) {
         if (rm->archives[RM_SLOT_ICONS + i] == NULL) {
-            own[i] = BinArchive_Open((void*)(uintptr_t)func_800356CC(sIconArchives[i]), 0, 1, 0);
+            own[i] = BinArchive_Open((void*)(uintptr_t)RomTable_GetArchiveAddress(sIconArchives[i]), 0, 1, 0);
             if (own[i] == NULL) ok = 0;
             rm->archives[RM_SLOT_ICONS + i] = own[i];
         }
     }
-    loaded = ok && func_8004D720(icon, species, 0, 0) != NULL;
+    loaded = ok && Icon_LoadImage(icon, species, 0, 0) != NULL;
     for (i = 2; i >= 0; i--) { // (freed in the reverse order: the pool's high end is a stack)
         if (own[i] != NULL) {
             rm->archives[RM_SLOT_ICONS + i] = NULL;
@@ -194,8 +194,8 @@ static s32 LoadPortrait(u8 textGroup) {
     u8* text;
     main_pool_push_state(0x746D7367); // 'tmsg', as the castle does: the table goes with the state
     if (func_8004C4B0(TEXT_TRAINER_LINES + textGroup)) {
-        text = func_8004C874(TEXT_TRAINER_LINES + textGroup, 0);
-        if (text != NULL) func_80049C70(&file, &index, text);
+        text = Text_GetString(TEXT_TRAINER_LINES + textGroup, 0);
+        if (text != NULL) Text_GetFaceTagArgs(&file, &index, text);
     }
     main_pool_pop_state(0x746D7367);
     if (Port_Enh_Log()) fprintf(stderr, "[enh] trainer text group %u: picture %d / %d\n", textGroup, (int)file, (int)index);
@@ -233,7 +233,7 @@ static void Enter(void) {
     sRows = 0;
     hu_window_anim_init(&sAnim, 8, 6);
     if (ctx != NULL && PortEnh_TmKey(&key, 0)) {
-        set = ReadSet(func_8006A73C(ctx->unk_00, ctx->unk_02, ctx->unk_04 & 1));
+        set = ReadSet(BattleSetup_GetTrainerSetForRoom(ctx->unk_00, ctx->unk_02, ctx->unk_04 & 1));
         for (i = 0; set != NULL && i < set->count; i++) {
             const hu_tm_trainer* t;
             sKeys[i] = key;
@@ -293,7 +293,7 @@ static void Publish(s32 hint) {
         out->species = sp;
         out->icon = Port_Enh_HasPortrait(PORT_ENH_ICON_ID(sp)) ? PORT_ENH_ICON_ID(sp) : -1;
         if (sp >= 1 && sp <= SPECIES_MAX) {
-            Utf8(func_8004C874(TEXT_SPECIES_NAMES, sp - 1), out->name, sizeof out->name);
+            Utf8(Text_GetString(TEXT_SPECIES_NAMES, sp - 1), out->name, sizeof out->name);
         }
         out->level = m->level;
         // (the opponents' stat experience is not known: the whole range the settings hold it in)
@@ -304,14 +304,14 @@ static void Publish(s32 hint) {
         }
         // the held item, once a battle message named it (TRAINER_MEMORY.md; battle_cards.c records it)
         if (m->item >= 1 && m->item <= ITEM_MAX) {
-            Utf8(func_800635E0((u8)m->item), out->item, sizeof out->item);
+            Utf8(Item_GetName((u8)m->item), out->item, sizeof out->item);
         }
         for (k = 0; k < HU_TM_MOVES; k++) {
             const u16 move = m->moves[k];
             out->moveTypes[k] = HU_TYPE_UNKNOWN;
             if (move >= 1 && move <= MOVE_MAX && (m->seen & (1 << k))) {
-                Utf8(func_8004C874(TEXT_MOVE_NAMES, move - 1), out->moves[k], PORT_ENH_TEXT);
-                out->moveTypes[k] = PortEnh_HuType(func_80062D98((u8)move));
+                Utf8(Text_GetString(TEXT_MOVE_NAMES, move - 1), out->moves[k], PORT_ENH_TEXT);
+                out->moveTypes[k] = PortEnh_HuType(Move_GetType((u8)move));
             } else if (move != 0) {
                 strcpy(out->moves[k], "-"); // not seen yet (an empty slot of the known moveset shows nothing)
             }
@@ -352,20 +352,20 @@ static s32 MemoryFrame(s32 pad, u16 openButtons, s32 hint) {
     repeat = c->buttonsRepeat;
     if (!hu_window_anim_visible(&sAnim)) {
         if (pressed & openButtons) {
-            func_800226C0(SFX_OPEN);
+            Audio_PlayCue(SFX_OPEN);
             hu_window_anim_set(&sAnim, true);
             took = 1;
         }
     } else {
         if (hu_window_anim_is_open(&sAnim)) {
             if (pressed & (MS_BTN_B | (MS_BTN_CANY & ~(MS_BTN_CUP | MS_BTN_CDOWN)))) {
-                func_800226C0(SFX_BACK);
+                Audio_PlayCue(SFX_BACK);
                 hu_window_anim_set(&sAnim, false);
             } else if (repeat & (MS_BTN_DUP | MS_BTN_CUP)) {
-                func_800226C0(SFX_SCROLL);
+                Audio_PlayCue(SFX_SCROLL);
                 sCursor = (sCursor + sRows - 1) % sRows;
             } else if (repeat & (MS_BTN_DDOWN | MS_BTN_CDOWN)) {
-                func_800226C0(SFX_SCROLL);
+                Audio_PlayCue(SFX_SCROLL);
                 sCursor = (sCursor + 1) % sRows;
             }
         }

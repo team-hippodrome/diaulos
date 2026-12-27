@@ -5,9 +5,10 @@
 #include "controller.h"
 #include "enhancements/enhancements.h" // PORT: better rental navigation (an enhancement)
 #include "hippodrome/rental_nav.h" // PORT
+#include "cheats.h" // PORT
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_800226C0(u32);
+void Audio_PlayCue(u32);
 
 
 // The record the owner's entry pointer at 0x940 leads to; bit 31 of its word at 0x40 is a flag.
@@ -85,6 +86,11 @@ s32 func_81302BB0(Fragment14PartyPanel *arg0) {
 // PORT: better rental navigation (gEnhancements.RentalNavigation, hippodrome-utils BETTER_RENTAL_NAVIGATION.md). While
 // the rental list takes input (states 12 and 13) the panel's cursor can also be on a picked Pokemon (Z moves it): A in
 // the list replaces it, B takes it out and LZ edits its held item. Retail keeps the cursor on the next empty slot.
+
+// The "Any Pokémon in the party" cheat (cheats.h) is on for the player choosing this party.
+s32 Fragment14_PortAnyParty(Fragment14PartyPanel *arg0) {
+    return Port_CheatOnForPort(PORT_CHEAT_ANY_PARTY, arg0->base.controller);
+}
 
 // The slot under the cursor when it holds a Pokemon the list would replace, else -1.
 s32 Fragment14_PortHoveredEntry(Fragment14PartyPanel *arg0) {
@@ -285,7 +291,7 @@ void func_81302E58(Fragment14PartyPanel *arg0, s32 arg1) {
 
 /* mkdraft:func_81302EE4 begin */
 extern s8 *HAL_Strcpy(s8 *arg0, s8 *arg1);
-extern u8 *func_8004D878(u8 *arg0, s32 arg1, u8 *arg2);
+extern u8 *Icon_LoadForPokemon(u8 *arg0, s32 arg1, u8 *arg2);
 
 
 void func_81302EE4(Fragment14PartyPanel *arg0, struct Fragment14State *arg1, const char *arg2, s32 arg3,
@@ -298,7 +304,7 @@ void func_81302EE4(Fragment14PartyPanel *arg0, struct Fragment14State *arg1, con
     HAL_Strcpy((s8 *)arg0->base.name, (s8 *)arg2);
     arg0->base.trainerId = arg3;
     if (arg4 != NULL) {
-        // Each entry takes the 0x58-byte party record, the id word after it, and the icon func_8004D878 draws.
+        // Each entry takes the 0x58-byte party record, the id word after it, and the icon Icon_LoadForPokemon draws.
         for (i = 0; i < 6; i++) {
             PartyPanelEntry *entry = &arg0->base.entries[i];
 
@@ -306,7 +312,7 @@ void func_81302EE4(Fragment14PartyPanel *arg0, struct Fragment14State *arg1, con
                 memcpy(entry, &arg4[i].unk_00, sizeof(arg4[i].unk_00));
                 memcpy(entry->id, arg4[i].unk_58, sizeof(entry->id));
                 Port_ModRentals_Show(entry->flags & MOD_RENTAL_FLAG); // PORT
-                func_8004D878(entry->icon, 0, (u8 *)entry);
+                Icon_LoadForPokemon(entry->icon, 0, (u8 *)entry);
                 Port_ModRentals_Show(0);
             } else {
                 entry->species = 0;
@@ -575,7 +581,7 @@ void func_813038D0(Fragment14PartyPanel *arg0) {
         if (order >= 0) {
             arg0->base.entries[index].item = order;
         }
-        func_800226C0(order >= 0 ? 2 : 3);
+        Audio_PlayCue(order >= 0 ? 2 : 3);
         func_8130F5AC(&arg0->owner->detail);
         Fragment14_BeginGridClose((u8 *)&arg0->owner->grid);
         func_8160A928(&arg0->base, arg0->portItemReturn);
@@ -585,7 +591,7 @@ void func_813038D0(Fragment14PartyPanel *arg0) {
     }
     if (order >= 0) {
         arg0->base.entries[index].item = order;
-        func_800226C0(2);
+        Audio_PlayCue(2);
         index++;
         if (index >= 6 || arg0->base.entries[index].species == 0) {
             arg0->state = 4;
@@ -595,7 +601,7 @@ void func_813038D0(Fragment14PartyPanel *arg0) {
         }
     } else {
         arg0->base.entries[index].item = 0;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         index--;
         if (index < 0) {
             arg0->state = 4;
@@ -614,7 +620,7 @@ s32 func_81303A38(Fragment14PartyPanel *arg0) {
     void *entry;
 
     entry = arg0->owner->data->unk_940;
-    if (entry == NULL) {
+    if (entry == NULL || Fragment14_PortAnyParty(arg0)) { // PORT: the cheat: no level-sum limit
         return 0;
     }
     return arg0->owner->data->unk_940->levelSumLimit < func_8160A9F0(&arg0->base); // PORT: the draft dropped the argument
@@ -634,7 +640,7 @@ void func_81303A88(Fragment14PartyPanel *arg0) {
         if (arg0->base.entries[func_8160A920(&arg0->base)].species == 0) {
             return;
         }
-        func_800226C0(2);
+        Audio_PlayCue(2);
         func_81311C18(&arg0->owner->menu);
         arg0->state = 9;
     } else if (held & 0x4000) {
@@ -644,11 +650,11 @@ void func_81303A88(Fragment14PartyPanel *arg0) {
                 last = 0;
             }
             arg0->base.cursor = last;
-            func_800226C0(3);
+            Audio_PlayCue(3);
             arg0->state = 12;
             func_81311C18(&arg0->owner->menu);
         } else {
-            func_800226C0(3);
+            Audio_PlayCue(3);
             arg0->state = 4;
             func_81311C18(&arg0->owner->menu);
         }
@@ -959,6 +965,12 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     if (arg1->species == 0) {
         return 0;
     }
+    if (Fragment14_PortAnyParty(arg0)) { // PORT: the cheat: any species and level, and the same Pokemon again
+        Port_ModRentals_Show(arg1->flags & MOD_RENTAL_FLAG);
+        i = func_8007126C(NULL, arg1->species - 1, arg1->level);
+        Port_ModRentals_Show(0);
+        return i != 0 && !(arg0->owner->active == 4 && (arg1->flags & MOD_RENTAL_FLAG)); // (as below: not on a team to register)
+    }
     Port_ModRentals_Show(arg1->flags & MOD_RENTAL_FLAG); // PORT
     i = func_8007126C(arg0->owner->data->unk_940, arg1->species - 1, arg1->level);
     Port_ModRentals_Show(0);
@@ -971,7 +983,7 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     for (i = 0; i < 6; i++) {
         entry = &arg0->base.entries[i];
         if (entry->species != 0) {
-            if (i == hovered || func_80071210(arg0->owner->data->unk_940) != 0) { // PORT: hovered
+            if (i == hovered || Rules_AllowsDuplicateSpecies(arg0->owner->data->unk_940) != 0) { // PORT: hovered
                 if (PARTY_PANEL_ENTRY_ID(arg1) == PARTY_PANEL_ENTRY_ID(entry)) {
                     return 0;
                 }
@@ -988,7 +1000,7 @@ s32 func_8130456C(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
 s32 func_81304678(Fragment14PartyPanel *arg0, PartyPanelEntry *arg1) {
     s32 i;
 
-    if (arg1->species == 0) {
+    if (arg1->species == 0 || Fragment14_PortAnyParty(arg0)) { // PORT: the cheat: a picked Pokemon stays in the list
         return 0;
     }
     for (i = 0; i < 6; i++) {
@@ -1005,7 +1017,7 @@ void func_81304788(Fragment14PartyPanel *arg0, s32 *arg1, s32 arg2) {
     PartyPanelEntry *record;
 
     func_81601A38(arg1, 0);
-    if (func_80071230(arg0->owner->data->unk_940) != 0) {
+    if (Rules_AllowsDuplicateItems(arg0->owner->data->unk_940) != 0) {
         return;
     }
     if (arg2 >= 0 && arg2 < 6) {
@@ -1025,7 +1037,7 @@ void func_81304788(Fragment14PartyPanel *arg0, s32 *arg1, s32 arg2) {
 s32 func_81304884(Fragment14PartyPanel *arg0, s32 arg1) {
     s32 i;
 
-    if (func_80071230(arg0->owner->data->unk_940) != 0) {
+    if (Rules_AllowsDuplicateItems(arg0->owner->data->unk_940) != 0) {
         return 0;
     }
     for (i = 0; i < 6; i++) {

@@ -34,7 +34,7 @@ typedef struct Fragment6State {
     /* 0x2F0 */ s32 unk_2F0;            // set once the setup record is filled: the screen closes
     // PORT: host-only
     FreeBattleSetup *setup;
-    void *unk_5C;                       // func_8004D690(0x16)
+    void *unk_5C;                       // ResourceManager_LoadImage(0x16)
 } Fragment6State;
 
 #define FRAGMENT6_N64_OFFSET(field) (__builtin_offsetof(Fragment6State, field) - sizeof(Fragment4StateView) + 0x38)

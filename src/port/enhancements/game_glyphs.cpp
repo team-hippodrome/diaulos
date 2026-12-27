@@ -4,9 +4,9 @@
 //
 // The fonts (47580.c): a header at ROM 0x437670 (the decomp's D_437670: u8 mode, u8 extra count, u16 bitmap offset,
 // three big-endian table offsets) and an archive of six PERS-SZP (Yay0) files at ROM 0x437750 (D_437750, opened by
-// func_80047524), one per font size (func_80047104: font 1, 2, 4, 8, 0x10, 0x20 -> files 0-5). The US header's mode is
-// 1, so a character's glyph is func_80047058's: its second table at index code - 0x90 for codes 0x90-0xFF. A file is
-// the glyphs' advance widths (one byte per glyph) and from the bitmap offset the glyphs, w x h IA8 each (func_80048830
+// Font_OpenArchive), one per font size (Font_IdToSlot: font 1, 2, 4, 8, 0x10, 0x20 -> files 0-5). The US header's mode is
+// 1, so a character's glyph is Font_GetAnkGlyphIndex's: its second table at index code - 0x90 for codes 0x90-0xFF. A file is
+// the glyphs' advance widths (one byte per glyph) and from the bitmap offset the glyphs, w x h IA8 each (Font_DrawGlyph
 // loads them as G_IM_FMT_IA 8b). 0xA9 = ♂ and 0xBE = ♀ (text table 13 entries 29 and 30, which the order screen draws
 // after a Pokémon; Nidoran's species names end with them).
 #include "overlay_draw.h"
@@ -35,7 +35,7 @@ namespace {
 
 constexpr uint32_t kFontHeader = 0x437670;
 constexpr uint32_t kFontArchive = 0x437750;
-// the largest font, font 0x10 (24 x 24, file 4; func_80047444 loads it as 0x18 x 0x18): the sharpest when scaled
+// the largest font, font 0x10 (24 x 24, file 4; Font_LoadSizes loads it as 0x18 x 0x18): the sharpest when scaled
 constexpr int kFontFile = 4, kCellW = 24, kCellH = 24;
 
 uint32_t Be32(const uint8_t* p) {

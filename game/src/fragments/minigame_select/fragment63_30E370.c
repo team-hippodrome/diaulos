@@ -54,7 +54,7 @@ void func_87E0AAE4(s32 arg0, s32 arg1) {
 }
 
 void func_87E0AB9C(void) {
-    func_8004C8C0(425);
+    ResourceManager_LoadTextureFile(425);
 }
 
 // PORT: main_pool_get_available is declared in main_pool.h
@@ -83,7 +83,7 @@ void func_87E0AC6C(MinigameCountPicker *arg0) {
 }
 
 /* mkdraft:func_87E0AC8C begin */
-// PORT: func_8003F1DC is declared in port_types.h
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 extern void func_87E0168C(s32 arg0, u8 arg1, s32 arg2);
 extern void func_87E13490(void);
 extern void func_87E134C0(void);
@@ -107,8 +107,8 @@ void func_87E0AC8C(MinigameCountPicker *arg0) {
     parent = arg0->motion;
     obj = func_87F0AEC0(&arg0->panel, func_87E0AA8C, 0x0F000000, 0xD0, 0x56, func_87E0B2CC, parent);
     if (obj != NULL) {
-        func_8003F1DC(&obj->model);
-        func_8003F114(&obj->model, 0, -1, arg0->geo);
+        ModelRenderer_ClearDisplayObject(&obj->model);
+        Model_InitDisplayObject(&obj->model, 0, -1, arg0->geo);
         obj->model.unk_024.x = D_87E1A234[0];
         obj->model.unk_024.y = D_87E1A234[1];
         obj->model.unk_01E.x = -0x4000;
@@ -170,7 +170,7 @@ void func_87E0AE64(MinigameCountPicker *arg0) {
 // (the object at node + 0x38's offset 0xC) to func_87F0B1A4 with the node's
 // position floats at offsets 0x48..0x50 (the second offset shifted by
 // -360.0f), then randomizes the node's rotation through func_87F0B2F4:
-// three draws from the LCG at func_8003570C, each scaled from [0,1) over
+// three draws from the LCG at Math_NextLcg, each scaled from [0,1) over
 // 4294967296.0f to -45..45 degrees for the first two and -180..180 degrees
 // for the third. func_87E0AE64 above is the same loop with fixed angles.
 void func_87E0AF44(MinigameCountPicker *arg0) {
@@ -186,9 +186,9 @@ void func_87E0AF44(MinigameCountPicker *arg0) {
         temp_s1 = ((MinigamePickerMotion *)((MinigameRenderData *)var_s0->model.unk_000.unk_14)->data)->motion;
         func_87F0B1A4(temp_s1, &var_s0->model.unk_024.x, var_s0->model.unk_024.x, var_s0->model.unk_024.y + -360.0f,
                       var_s0->model.unk_024.z, 0xF, 0x2000);
-        temp_s2 = func_8003570C();
-        temp_s3 = func_8003570C();
-        temp_v0 = func_8003570C();
+        temp_s2 = Math_NextLcg();
+        temp_s3 = Math_NextLcg();
+        temp_v0 = Math_NextLcg();
         var_ft5 = (f32)(u32)temp_s3;
         var_ft4 = (f32)(u32)temp_v0;
         func_87F0B2F4(temp_s1, &var_s0->model.unk_01E.x, ((Port_IdoU32ToF32(temp_s2) / 4294967296.0f) * 90.0f) - 45.0f,
@@ -237,7 +237,7 @@ s32 func_87E0B0EC(MinigameCountPicker *arg0) {
         } else if (flags & 0x4000) {
             func_87E0AF44(arg0);
             arg0->phase = 3;
-            func_800226C0(3);
+            Audio_PlayCue(3);
             func_87E0168C(3, 0x8C, 0xE);
         }
         func_87E11C38(*arg0->value);
@@ -260,8 +260,8 @@ s32 func_87E0B0EC(MinigameCountPicker *arg0) {
 
 /* mkdraft:func_87E0B2CC begin */
 extern void GfxImage_FillRectangle(Gfx **, s32, s32, s32, s32, u16);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 extern void func_87F061F0(void);
 extern void func_87F06240(s32, s32, f32, f32, s32);
 
@@ -290,7 +290,7 @@ void func_87E0B2CC(MinigameRenderData *arg0) {
     gDPSetTextureFilter(D_800D0510++, G_TF_POINT);
     gDPSetRenderMode(D_800D0510++, 0, 0x0F0A7008);
     gDPSetCombine(D_800D0510++, 0xFFFFFF, 0xFFFCF279);
-    func_8004D19C(0, 0, func_8004C990(425, 0), 0, 0);
+    Texture_Draw(0, 0, ResourceManager_GetTexture(425, 0), 0, 0);
     var_v1 = *temp_s2->value;
     if (var_v1 < temp_s2->max) {
         if (temp_fs0 >= 0.0f) {
@@ -298,7 +298,7 @@ void func_87E0B2CC(MinigameRenderData *arg0) {
         } else {
             var_s0 = (s32)(temp_fs0 - 0.5f);
         }
-        func_8004D19C(96, var_s0 + 6, func_8004C990(425, 2), 0, 0);
+        Texture_Draw(96, var_s0 + 6, ResourceManager_GetTexture(425, 2), 0, 0);
         var_v1 = *temp_s2->value;
     }
     if (temp_s2->min < var_v1) {
@@ -308,7 +308,7 @@ void func_87E0B2CC(MinigameRenderData *arg0) {
         } else {
             var_s0_2 = (s32)(fv0 - 0.5f);
         }
-        func_8004D19C(96, var_s0_2 + 51, func_8004C990(425, 1), 0, 0);
+        Texture_Draw(96, var_s0_2 + 51, ResourceManager_GetTexture(425, 1), 0, 0);
     }
     gSPDisplayList(D_800D0510++, D_80094F50);
     fv0 = temp_s2->scroll;

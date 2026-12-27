@@ -19,7 +19,7 @@ s32 func_8AF08980(s32 mode, UiNode *record) {
         ((UiNode *)preserved)->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = ((UiNode *)preserved)->x + values[0];
         y = ((UiNode *)preserved)->y + values[1];
         func_8AC015B0(x, y, (D_8AF265A8), D_8AF265A0, D_8AF2C9E0);
@@ -43,7 +43,7 @@ s32 func_8AF08A1C(s32 mode, UiNode *record) {
         ((UiNode *)preserved)->status &= 0xFFFD;
         break;
     case 1:
-        func_800504BC(values);
+        UiTree_GetDrawOrigin(values);
         x = ((UiNode *)preserved)->x + values[0];
         y = ((UiNode *)preserved)->y + values[1];
         func_8AC015B0(x, y, (D_8AF266E8), D_8AF265A4, D_8AF2C9E2);
@@ -129,7 +129,7 @@ void func_8AF08C90(void) {
 // PORT: func_8AC06E98 is declared in fragment43.h
 /* PORT: func_8AC05E40 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 // PORT: func_8AC01354 is declared in fragment43.h
 
@@ -163,8 +163,8 @@ void func_8AF08CB4(void) {
     D_8AF2CB54 = (void *)func_8AC06D8C(page, 0x745F745F);
     D_8AF2CB50->status &= 0xFFFE;
     D_8AF2CB50->status &= 0xFFFD;
-    func_8004E308(D_8AF2CB4C, (s32 *)func_8AF08980, NULL);
-    func_8004E308(D_8AF2CB54, (s32 *)func_8AF08A1C, NULL);
+    UiNode_SetCallback(D_8AF2CB4C, (s32 *)func_8AF08980, NULL);
+    UiNode_SetCallback(D_8AF2CB54, (s32 *)func_8AF08A1C, NULL);
     page = func_8AF003A8(0x35);
     func_8AC02C80(page, 0x74697431, 0x74697432, D_8AF2CAF0);
     D_8AF2CB58 = (void *)func_8AC06D8C(page, 0x7469746C);
@@ -434,6 +434,6 @@ s16 func_8AF09130(void) {
 }
 
 void func_8AF09B2C(void) {
-    func_800498C4();
-    func_800499EC();
+    Font_ResetDrawState();
+    Font_EndDraw();
 }

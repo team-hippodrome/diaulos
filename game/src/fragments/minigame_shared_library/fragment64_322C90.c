@@ -15,7 +15,7 @@ void fragment64_main(s32 value) {
 // PORT: main_pool_get_available is declared in main_pool.h
 // PORT: MainPool_AllocState is declared in main_pool.h
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern Gfx *func_87F08E3C(void *, s32);
 extern void *GeoNode_CreateContainer(void *, void *);
 // PORT: func_87F0252C is declared in port_types.h
@@ -31,9 +31,9 @@ void func_87F00030(void) {
     var_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     D_87F11768->geo = process_geo_layout(var_v0, D_87F0F5B8);
     MainPool_FinalizeAllocation(var_v0);
-    func_8004C8C0(360);
-    D_87F11768->countDL = func_87F08E3C((void *)func_8004C990(360, 0), 0x0F000000);
-    D_87F11768->finalDL = func_87F08E3C((void *)func_8004C990(360, 3), 0x0F000000);
+    ResourceManager_LoadTextureFile(360);
+    D_87F11768->countDL = func_87F08E3C((void *)ResourceManager_GetTexture(360, 0), 0x0F000000);
+    D_87F11768->finalDL = func_87F08E3C((void *)ResourceManager_GetTexture(360, 3), 0x0F000000);
     GeoNode_CreateContainer(NULL, D_87F11750);
     func_87F0252C(D_87F11750, &D_87F11768->pool, D_87F11768->slots, 1);
 }
@@ -116,12 +116,12 @@ void func_87F003F8(s32 arg0, s32 arg1) {
             } else {
                 display_list = state->countDL;
             }
-            handle = func_8004C990(360, D_87F0F5EC[state->count]);
+            handle = ResourceManager_GetTexture(360, D_87F0F5EC[state->count]);
             gDPPipeSync(D_800D0510++);
             gDPSetPrimColor(D_800D0510++, 0, 0, 255, 150, 240, 255);
             gDPSetEnvColor(D_800D0510++, 30, 0, 25, 255);
             gDPSetCombine(D_800D0510++, 0x30FFFF, 0x5FFEF238);
-            gSPSegment(D_800D0510++, 15, func_8004CA60((u8 *)handle));
+            gSPSegment(D_800D0510++, 15, Texture_GetData((u8 *)handle));
             gSPDisplayList(D_800D0510++, display_list);
             GeoRender_ApplyMaterialState();
         }
@@ -131,18 +131,18 @@ void func_87F003F8(s32 arg0, s32 arg1) {
 
 // PORT: func_87F026E8 is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *, s16, s16, void *);
-extern void func_80037E3C(void *, void *, void *); // PORT: called undeclared by the decomp (IDO declares it implicitly)
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *, s16, s16, void *);
+extern void GeoNode_SetCallback(void *, void *, void *); // PORT: called undeclared by the decomp (IDO declares it implicitly)
 void func_87F00534(f32 arg0, f32 arg1) {
     MinigameModelSlot *obj; // PORT: typed (was u8 *; the N64 offsets 0x24.. are the model's)
 
     func_87F026E8(&D_87F11768->pool, D_87F11768->slots);
     obj = func_87F025B8(&D_87F11768->pool, func_87F00138);
     if (obj != NULL) {
-        func_80037E3C(&obj->model, NULL, obj);
-        func_8003F1DC(&obj->model);
-        func_8003F114((u8 *)&obj->model, 0, -1, D_87F11768->geo);
+        GeoNode_SetCallback(&obj->model, NULL, obj);
+        ModelRenderer_ClearDisplayObject(&obj->model);
+        Model_InitDisplayObject((u8 *)&obj->model, 0, -1, D_87F11768->geo);
         obj->model.unk_024.x = arg0;
         obj->model.unk_024.y = arg1;
         obj->model.unk_030.x = 0.0f;
@@ -212,10 +212,10 @@ s32 func_87F006BC(void) {
 #define M2C_STRUCT_COPY(dst, src) ((dst) = (src))
 #endif
 
-extern void func_800495BC(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
-M2C_UNK func_800496A4(M2C_UNK, M2C_UNK);            /* extern */
-M2C_UNK func_8004972C(M2C_UNK, M2C_UNK, M2C_UNK, s32); /* extern */
-M2C_UNK func_800498C4();                            /* extern */
+extern void Font_Printf(s32 arg0, s32 arg1, const char *arg2, ...); // PORT: variadic as defined (Apple arm64 passes variadic arguments on the stack)
+M2C_UNK Font_SetActive(M2C_UNK, M2C_UNK);            /* extern */
+M2C_UNK Font_SetEnvColor(M2C_UNK, M2C_UNK, M2C_UNK, s32); /* extern */
+M2C_UNK Font_ResetDrawState();                            /* extern */
 extern M2C_UNK D_87F11430;
 extern M2C_UNK D_87F11434;
 
@@ -223,14 +223,14 @@ void func_87F0085C(void) {
     s32 temp_a3;
 
     if (!(D_87F11768->flags & 1) && (D_87F11768->count < 4)) {
-        func_800498C4();
-        func_800496A4(8, 0);
-        func_8004972C(0xFF, 0xFF, 0, (s32) (D_87F11768->fraction * 255.0f));
+        Font_ResetDrawState();
+        Font_SetActive(8, 0);
+        Font_SetEnvColor(0xFF, 0xFF, 0, (s32) (D_87F11768->fraction * 255.0f));
         temp_a3 = D_87F11768->count;
         if (temp_a3 == 0) {
-            func_800495BC(0x80, 0x6E, &D_87F11430, temp_a3);
+            Font_Printf(0x80, 0x6E, &D_87F11430, temp_a3);
             return;
         }
-        func_800495BC(0x90, 0x6E, &D_87F11434, temp_a3);
+        Font_Printf(0x90, 0x6E, &D_87F11434, temp_a3);
     }
 }

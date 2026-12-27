@@ -7,9 +7,9 @@
 extern void _bzero(void *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-// PORT: func_8004C8C0 is declared in 4CC20.h
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004E308 is declared in 4EE50.h
+// PORT: ResourceManager_LoadTextureFile is declared in 4CC20.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: UiNode_SetCallback is declared in 4EE50.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
@@ -22,15 +22,17 @@ extern void _bzero(void *, s32);
 /* mkdraft:func_8AF14E40 begin */
 
 
-// arg4 is a packed RGBA color word (red in the high byte); func_8AF15AD8 passes
-// constants such as 0xFF000040, and the body reads the bytes through a Color_RGBA8 alias.
-void func_8AF14E40(s16 arg0, s16 arg1, s16 arg2, s16 arg3, u32 arg4) {
-    Color_RGBA8 *color = (Color_RGBA8 *)&arg4; // FAKE: the alias makes the draw-list cursor spill at four packet sites instead of two; diff score 1466 without it.
+// Fills a rectangle with a flat translucent color: the cursor's row and column on the type matchup grid.
+// color is a packed RGBA word (red in the high byte), such as 0xFF000040.
+// PORT: the decomp reads the word through a Color_RGBA8 pointer. On a little-endian host that swaps red with alpha,
+// which drew the cursor row as an opaque near-black bar and lost the cursor column.
+void func_8AF14E40(s16 x, s16 y, s16 width, s16 height, u32 color) {
     gSPDisplayList(D_800D0510++, D_80094E38);
-    gDPSetEnvColor(D_800D0510++, color->r, color->g, color->b, color->a);
+    gDPSetEnvColor(D_800D0510++, Port_WordByte(color, 0), Port_WordByte(color, 1), Port_WordByte(color, 2),
+                   Port_WordByte(color, 3));
     gDPLoadTextureBlock(D_800D0510++, D_8AF27140, G_IM_FMT_IA, G_IM_SIZ_16b, 4, 2, 0, G_TX_CLAMP, G_TX_CLAMP, 0, 0, 0, 0);
-    gSPTextureRectangle(D_800D0510++, arg0 * 4, arg1 * 4,
-        (arg0 + arg2) * 4, (arg1 + arg3) * 4, G_TX_RENDERTILE, 0, 0, 0x400, 0x400);
+    gSPTextureRectangle(D_800D0510++, x * 4, y * 4,
+        (x + width) * 4, (y + height) * 4, G_TX_RENDERTILE, 0, 0, 0x400, 0x400);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 /* mkdraft:func_8AF14E40 end */
@@ -86,8 +88,8 @@ void func_8AF152A8(void) {
 
     _bzero(D_8AF33A30, sizeof(D_8AF33A30));
     for (i = 1; i < 252; i++) {
-        a = func_8AF01530(func_8006397C(i));
-        b = func_8AF01530(func_800639C0(i));
+        a = func_8AF01530(Pokemon_GetType1(i));
+        b = func_8AF01530(Pokemon_GetType2(i));
         D_8AF33A30[a][b]++;
         D_8AF33A30[b][a]++;
     }
@@ -101,18 +103,18 @@ void func_8AF15384(u8 arg0) {
         case 2:
             gDPSetPrimColor(D_800D0510++, 0, 0, 0, 200, 200, 255);
             gDPSetEnvColor(D_800D0510++, 0, 200, 200, 255);
-            func_8004D1FC((u8 *)D_8AF33DAC);
+            Texture_LoadBlock((u8 *)D_8AF33DAC);
             break;
         case 5:
             gDPSetPrimColor(D_800D0510++, 0, 0, 200, 200, 0, 255);
             gDPSetEnvColor(D_800D0510++, 200, 200, 0, 255);
-            func_8004D1FC((u8 *)D_8AF33DB4);
+            Texture_LoadBlock((u8 *)D_8AF33DB4);
             break;
         case 20:
         case 40:
             gDPSetPrimColor(D_800D0510++, 0, 0, 200, 0, 0, 255);
             gDPSetEnvColor(D_800D0510++, 200, 0, 0, 255);
-            func_8004D1FC((u8 *)D_8AF33DB0);
+            Texture_LoadBlock((u8 *)D_8AF33DB0);
             break;
     }
 }
@@ -322,10 +324,10 @@ void func_8AF15EF0(void) {
 void func_8AF15F28(void) {
     UiNode *temp_v0;
 
-    func_8004C8C0(179);
-    D_8AF33DAC = func_8004C990(179, 1);
-    D_8AF33DB0 = func_8004C990(179, 3);
-    D_8AF33DB4 = func_8004C990(179, 5);
+    ResourceManager_LoadTextureFile(179);
+    D_8AF33DAC = ResourceManager_GetTexture(179, 1);
+    D_8AF33DB0 = ResourceManager_GetTexture(179, 3);
+    D_8AF33DB4 = ResourceManager_GetTexture(179, 5);
     func_8AF0A340();
     func_8AF00504(113);
     temp_v0 = func_8AF003A8(113);
@@ -333,7 +335,7 @@ void func_8AF15F28(void) {
     // The hex arguments below are four-character ASCII tags: "po_w", "ya_l", "ya_r",
     // "onof", "r_l_" and "r_r_".
     D_8AF337E0 = func_8AC06D8C(temp_v0, 0x706F5F77);
-    func_8004E308(D_8AF337E0, (s32 *)func_8AF15E80, 0);
+    UiNode_SetCallback(D_8AF337E0, (s32 *)func_8AF15E80, 0);
     func_8AC05ED4(temp_v0, 0x79615F6C, D_8AF33CB8);
     func_8AC05ED4(temp_v0, 0x79615F72, D_8AF33D30);
     D_8AF337E4 = func_8AC06D8C(temp_v0, 0x6F6E6F66);
@@ -386,7 +388,7 @@ s16 func_8AF16064(void) {
     func_8AC06328(D_8AF33D30, D_8AF2BDC6);
 
     // Holding A or B suppresses the C-button picks below. func_8AF00130 asks
-    // func_800226C0 for the sound effects: 1 = cursor move and 3 = cancel, the codes
+    // Audio_PlayCue for the sound effects: 1 = cursor move and 3 = cancel, the codes
     // func_8AF133C0 also uses, with 0xC2 and 0xC3 for the C-button picks.
     if (!(D_8AF263C0->held & (A_BUTTON | B_BUTTON))) {
         // C-up or C-right picks a cell: mode 0 always takes the first pair, mode 3 the

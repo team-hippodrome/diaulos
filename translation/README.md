@@ -56,6 +56,10 @@ Stadium 1 and is not a source at all.
 in the code, run `python3 tools/text/check_launcher_text.py --update` for its row, fill the cells, and run it again
 without `--update`. A label too wide for its button is drawn smaller; `PORT_LAUNCHER_FIT_LOG=1` logs those under 80%.
 
+`rules.csv` is the same for the texts of Enhancements > Battle rules, whose English is in `src/port/rules/rules.json`
+instead of the code. `tools/gen_rules.py`, run after a change to that file, updates its rows and keeps the cells of
+every text that stayed; then fill the empty cells. `check_launcher_text.py` checks this table too.
+
 The launcher starts in the system's language (`src/port/system_language.cpp`): the first entry of the system's ordered
 preferred languages that is one of the eight, region left aside; else the first that Unicode CLDR's language matching
 data (UTS #35) pairs with one of them, such as Catalan with Spanish; else English. The launcher's language menu
@@ -165,7 +169,7 @@ python3 tools/text/check_tables.py                         # format
 python3 tools/text/check_tables.py --rom <rom.z64> ...     # also md5, address and tokens against those ROMs
 python3 tools/text/check_parity.py                         # every cell's markup matches its English source
 python3 tools/text/check_glyphs.py                         # every character is one the ROMs print
-python3 tools/text/check_launcher_text.py                 # launcher.csv: missing, unused and empty rows, characters
+python3 tools/text/check_launcher_text.py                 # launcher.csv, rules.csv: missing, unused and empty rows, characters
 python3 tools/text/report_drift.py <lang>                  # one English line, several translations
 python3 tools/text/audit_rom_match.py                      # cells that read like the same language's ROM
 python3 tools/text/audit_name_drift.py                     # cells that name a move or item another way

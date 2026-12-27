@@ -36,7 +36,7 @@ void func_87F0A66C(u8 *arg0, u32 *arg1, u32 *arg2) {
 }
 
 void func_87F0A688(TreeNode_80050428 *arg0, s32 arg1, s32 arg2) {
-    u8 *entry = func_8005049C(arg0, arg1);
+    u8 *entry = UiTree_FindNode(arg0, arg1);
     if (entry == NULL) {
         func_87F0A5F0(arg1);
     } else {
@@ -45,7 +45,7 @@ void func_87F0A688(TreeNode_80050428 *arg0, s32 arg1, s32 arg2) {
 }
 
 void func_87F0A6C8(TreeNode_80050428 *arg0, s32 arg1, u32 *arg2, u32 *arg3) {
-    u8 *entry = func_8005049C(arg0, arg1);
+    u8 *entry = UiTree_FindNode(arg0, arg1);
     if (entry == NULL) {
         func_87F0A5F0(arg1);
     } else {
@@ -53,8 +53,8 @@ void func_87F0A6C8(TreeNode_80050428 *arg0, s32 arg1, u32 *arg2, u32 *arg3) {
     }
 }
 
-// PORT: func_8004C990 is declared in port_types.h
-extern void func_800504BC(s16 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern void UiTree_GetDrawOrigin(s16 *);
 void func_87F0A714(s32 arg0, UiImageNode *arg1) { // PORT: the image node (was an N64-layout mirror)
     struct { s16 position[2]; u32 unused; } scratch;
     Fragment64BarLayout *layout;
@@ -63,7 +63,7 @@ void func_87F0A714(s32 arg0, UiImageNode *arg1) { // PORT: the image node (was a
     switch (arg0) {
         case 0:
             layout = arg1->node.userData;
-            func_800504BC(scratch.position);
+            UiTree_GetDrawOrigin(scratch.position);
             layout->x = arg1->node.x + scratch.position[0];
             layout->y = arg1->node.y + scratch.position[1];
             arg1->node.status &= 0xFFFD;
@@ -75,8 +75,8 @@ void func_87F0A714(s32 arg0, UiImageNode *arg1) { // PORT: the image node (was a
                               ENVIRONMENT, TEXEL0, ENVIRONMENT, 0, 0, 0, TEXEL0);
             gDPSetPrimColor(D_800D0510++, 0, 0, arg1->primColor[0], arg1->primColor[1], arg1->primColor[2], arg1->primColor[3]);
             gDPSetEnvColor(D_800D0510++, arg1->envColor[0], arg1->envColor[1], arg1->envColor[2], arg1->envColor[3]);
-            texture = (s16 *)func_8004C990(arg1->archive, arg1->entry);
-            func_8004D1FC((u8 *)texture);
+            texture = (s16 *)ResourceManager_GetTexture(arg1->archive, arg1->entry);
+            Texture_LoadBlock((u8 *)texture);
             switch (layout->orientation) {
                 case 0:
                     GfxRect_DrawTextured(layout->x, layout->y, layout->bounds[2] - layout->x, texture[1], 0, 0, 0x400,
@@ -91,7 +91,7 @@ void func_87F0A714(s32 arg0, UiImageNode *arg1) { // PORT: the image node (was a
     }
 }
 
-extern void func_800504BC(s16 *);
+extern void UiTree_GetDrawOrigin(s16 *);
 
 void func_87F0A91C(s32 arg0, u8 *arg1) {
     struct { s16 position[2]; u32 unused; } scratch;
@@ -100,7 +100,7 @@ void func_87F0A91C(s32 arg0, u8 *arg1) {
     switch (arg0) {
         case 0:
             layout = ((UiNode *)arg1)->userData; // PORT: fields (were N64 offsets)
-            func_800504BC(scratch.position);
+            UiTree_GetDrawOrigin(scratch.position);
             layout->x = ((UiNode *)arg1)->x + scratch.position[0];
             layout->y = ((UiNode *)arg1)->y + scratch.position[1];
             break;
@@ -115,20 +115,20 @@ void func_87F0A988(TreeNode_80050428 *arg0, s32 arg1, s32 arg2, s32 arg3, u32 *a
     u8 *first;
     u8 *second;
 
-    first = func_8005049C(arg0, arg2);
+    first = UiTree_FindNode(arg0, arg2);
     if (first == NULL) {
         func_87F0A5F0(arg2);
         return;
     }
-    second = func_8005049C(arg0, arg3);
+    second = UiTree_FindNode(arg0, arg3);
     if (second == NULL) {
         func_87F0A5F0(arg3);
         return;
     }
     func_87F0A66C(first, arg4, arg5);
     func_87F0A66C(second, arg4, arg5);
-    func_8004E308((struct TargetGraphNode *)first, (s32 (*)(s32, struct TargetGraphNode *))func_87F0A714, (void *)func_87F0A61C());
-    func_8004E308((struct TargetGraphNode *)second, (s32 (*)(s32, struct TargetGraphNode *))func_87F0A91C, (void *)func_87F0A61C());
+    UiNode_SetCallback((struct TargetGraphNode *)first, (s32 (*)(s32, struct TargetGraphNode *))func_87F0A714, (void *)func_87F0A61C());
+    UiNode_SetCallback((struct TargetGraphNode *)second, (s32 (*)(s32, struct TargetGraphNode *))func_87F0A91C, (void *)func_87F0A61C());
     // PORT: the layouts by field (were N64 offsets); bounds points at the second layout, whose x/y are bounds[2]/[3]
     ((Fragment64BarLayout *)((UiNode *)first)->userData)->orientation = arg1;
     ((Fragment64BarLayout *)((UiNode *)second)->userData)->orientation = arg1;
@@ -159,7 +159,7 @@ void func_87F0AA80(TreeNode_80050428 *arg0, s32 arg1, void *arg2) { // PORT: poi
     void *sp1C;
     void *temp_v0;
 
-    sp24 = func_8005049C(arg0, arg1);
+    sp24 = UiTree_FindNode(arg0, arg1);
     temp_v0 = MainPool_AllocState(main_pool_get_available(), 0);
     sp1C = temp_v0;
     sp20 = MainPool_AllocAligned(temp_v0, sizeof(unk_func_80050528), 4); // PORT: host size (0xC on the N64)
@@ -168,17 +168,17 @@ void func_87F0AA80(TreeNode_80050428 *arg0, s32 arg1, void *arg2) { // PORT: poi
         func_87F0A5F0(arg1);
         return;
     }
-    func_8005053C(sp24, sp20);
-    func_80050578(sp24, arg2);
+    UiImageNode_SetAnimationCursor(sp24, sp20);
+    UiImageNode_PlayAnimation(sp24, arg2);
 }
 /* Warning: struct TreeNode_80050428 is not defined (only forward-declared) */
 void *func_87F0AB08(TreeNode_80050428 *arg0, s32 arg1, void (*arg2)(s32, u8 *), void *arg3) {
-    void *entry = func_8005049C(arg0, arg1);
+    void *entry = UiTree_FindNode(arg0, arg1);
 
     if (entry == NULL) {
         func_87F0A5F0(arg1);
     } else {
-        func_8004E308(entry, (TargetGraphCallback)arg2, arg3);
+        UiNode_SetCallback(entry, (TargetGraphCallback)arg2, arg3);
     }
     return entry;
 }

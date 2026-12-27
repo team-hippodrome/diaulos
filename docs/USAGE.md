@@ -39,7 +39,8 @@ announcer:
 
 Put the ROM in the same folder as the ROM the game runs from, then pick it from **Language** in the launcher. The same
 menu offers AI translations of the US text (Spanish, Japanese, Portuguese, German, Korean, French and Italian) when no language
-ROM is chosen. The game's own Options menu can switch the text language and the announcer in game.
+ROM is chosen. **Sound > Announcer language** picks the announcer apart from the text, from any of these ROMs in that folder.
+The game's own Options menu can switch the text language and the announcer in game.
 
 The launcher itself is in your system's language when it is one of the eight (English, Spanish, Japanese, Portuguese,
 German, Korean, French and Italian): it takes the first of your preferred languages that it has, then a close one
@@ -135,6 +136,8 @@ anti-aliasing and Smooth motion off, VSync and Keep full speed on).
 - **Master**, **Music**, **Sound effects**, **Voices** (Pokémon cries and the announcer) and **Game Boy** (the GB
   Tower) volumes.
 - **Sound**: on or off. **In the background**: keep playing or mute while another window is in front.
+- **Announcer language**: the language ROM's announcer (**Automatic**), English, or the announcer of any other language
+  ROM next to the ROM the game runs from.
 - **Sound delay**: long helps when the sound crackles on a slow PC; it applies when the game starts.
 - **Original announcer**: **Replace** has the announcer voice say every line, in the text's language. It applies when the
   game starts.
@@ -229,6 +232,10 @@ button stays visible, in amber, while any cheat is set, and turning Debug off cl
 - **Stadium battles**: Infinite HP, Infinite PP, Status always good, Your moves never miss, Opponent never hits,
   Always your turn first, Perfect stats and Opponent minimum stats. Each is ticked per player (1P to 4P, by controller
   port) and never applies to the COM. They change the running battle only, never the N64 save.
+- **Any Pokémon in the party** (also per player) works on the team entry screen of the cups, the castle and the other
+  modes that use it: the rules' banned Pokémon and level limits are ignored, and the same Pokémon, or the same rental,
+  can be picked again. Banned Pokémon come from a Game Boy cartridge or, for the five legendaries, from the **Uber
+  rentals** setting. Event Battle and Mobile Stadium keep their rules. A team registered this way is saved as usual.
 - **Game Boy**: GameShark codes (`01VVLLHH`, work RAM `C000`-`DFFF`) for the cartridge in each Transfer Pak, written
   every Game Boy frame while the GB Tower runs it. If you save in the Game Boy game, what the codes changed is kept in
   its save.

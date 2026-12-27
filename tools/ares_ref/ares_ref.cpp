@@ -243,7 +243,7 @@ uint32_t parseButtons(const std::string& s) {
 // ARES_REF_XCHECK_RNG=<seed>: the battle's random numbers seeded alike on both sides. Its only entropy is the
 //   osGetCount() that Battle_InitState stores as the seed of the battle's random byte buffer; with a seed that call
 //   returns a splitmix64 value instead. The presentation draws from guRandom (particles) and from the resident LCG
-//   func_8003570C (D_80124D50: camera presets); both restart at each battle's start and at each move's presentation,
+//   Math_NextLcg (D_80124D50: camera presets); both restart at each battle's start and at each move's presentation,
 //   so the effects draw the same numbers although the two games' timing differs. ARES_REF_XCHECK=<file> writes the
 //   seeds ("R <function> <call> 0 <value> frame=<n>") and battle starts ("B frame=<n>").
 // ARES_REF_MOVES1 / ARES_REF_MOVES2=<m1>,<m2>,<m3>,<m4>: every Pokémon of side 1 (1P) / side 2 gets these moves
@@ -251,13 +251,13 @@ uint32_t parseButtons(const std::string& s) {
 //   into the battle state: the move-animation tests (tools/move_anim) put the move under test on 1P and Splash on the COM.
 // ARES_REF_SPECIES1 / ARES_REF_SPECIES2=<s1>,...,<s6>: side 1's / 2's party rows (in team order) become these species
 //   (0 = unchanged; stats, moves and nickname stay), as the port's PORT_XCHECK_SPECIES1/2.
-// ARES_REF_HIT=1: every move hits: the accuracy roll of the hit check (func_84125080's result in func_841284A4) counts
+// ARES_REF_HIT=1: every move hits: the accuracy roll of the hit check (BattleRng_NextByte's result in BattleMove_CheckHitAccuracy) counts
 //   as 0, the lowest roll (it is still drawn), as the port's PORT_XCHECK_HIT.
-// ARES_REF_EFFECT=1: every move's side effect happens: the effect chance roll (func_84125080's result in
-//   BattleAnim_Table_84186004_050) counts as 0, as the port's PORT_XCHECK_EFFECT.
-// Sync events (script "sync <frame> <event>"): "cmd": the engine asks for 1P's action (func_84134098(0), about 100
+// ARES_REF_EFFECT=1: every move's side effect happens: the effect chance roll (BattleRng_NextByte's result in
+//   BattleCommand_RollEffectChance) counts as 0, as the port's PORT_XCHECK_EFFECT.
+// Sync events (script "sync <frame> <event>"): "cmd": the engine asks for 1P's action (Battle_GetTurnChoicePromptMode(0), about 100
 //   frames before the command menu takes input); "move": a move's presentation starts ("<user> used <move>!",
-//   func_841125F4(actor, 2); its animation follows); "anim1": the same, when the user is 1P's Pokémon.
+//   BattleAnim_SetActorCallbackSet(actor, 2); its animation follows); "anim1": the same, when the user is 1P's Pokémon.
 namespace xcheck {
 constexpr u32 kFragmentTable = 0x800CC630;   // gFragments[240] {vaddr, size}
 constexpr u32 kBattleId = 0x31, kLinkBase = 0x84100000;
@@ -269,11 +269,11 @@ constexpr u32 kSetFragmentMap = 0x80002470;  // Memmap_SetFragmentMap(id, vaddr,
 constexpr u32 kOsGetCount = 0x800799C0;      // osGetCount: main code
 constexpr u32 kGuRandomSeed = 0x800A1430;    // guRandom's xseed (lui 0x800A / lw 0x1430 in guRandom)
 constexpr u32 kGuRandomStart = 174823885;    // its initial value (ROM), as Port_GuRandomSeed
-constexpr u32 kLcgState = 0x80124D50;        // func_8003570C's state (seeded by func_80035700)
+constexpr u32 kLcgState = 0x80124D50;        // Math_NextLcg's state (seeded by Math_SeedLcg)
 constexpr u32 kInitState = 0x8413DE28;       // Battle_InitState(arg0, state): a battle starts
 constexpr u32 kInitStateEnd = 0x8413E2EC;
-constexpr u32 kCopyActiveRow = 0x8413D6D4;   // func_8413D6D4(battle mon, party row): its first call in Battle_InitState
-constexpr u32 kTeams = 0x841951F8;           // D_841951F8[2]: each side's team (header 24 bytes, rows of 88 bytes)
+constexpr u32 kCopyActiveRow = 0x8413D6D4;   // Battle_InitActiveMonFromParty(battle mon, party row): its first call in Battle_InitState
+constexpr u32 kTeams = 0x841951F8;           // sBattleTeams[2]: each side's team (header 24 bytes, rows of 88 bytes)
 constexpr u32 kMoveCommand = 0x841252D0;
 constexpr u32 kAnimationRecord = 0x841146D4;
 constexpr u32 kActiveRows = 0x84195200;
@@ -283,16 +283,16 @@ constexpr u32 kPresentationPacket = 0x84193DD0;
 constexpr u32 kCameraProjection = 0x841114A8;
 constexpr u32 kRenderCamera = 0x8003A4CC;
 constexpr u32 kPerspectiveNode = 0x8003AA58;
-constexpr u32 kSetCallbacks = 0x841125F4;   // func_841125F4(actor, set): an actor's presentation callbacks for a
+constexpr u32 kSetCallbacks = 0x841125F4;   // BattleAnim_SetActorCallbackSet(actor, set): an actor's presentation callbacks for a
                                              // record; set 2 = "<user> used <move>!" on the user's actor, the move's
                                              // animation (set 4 attack, 9 stat change, ...) follows
-constexpr u32 kSide1Actor = 0x84191208;      // D_84191208: 1P's battle actor (D_8419120C: 2P's)
-constexpr u32 kChooseAction = 0x84134098;    // func_84134098(side): the engine asks for a side's action (side 0:
+constexpr u32 kSide1Actor = 0x84191208;      // sSide0BattleActor: 1P's battle actor (sSide1BattleActor: 2P's)
+constexpr u32 kChooseAction = 0x84134098;    // Battle_GetTurnChoicePromptMode(side): the engine asks for a side's action (side 0:
                                              // the turn's presentation is over, the command menu comes up)
-constexpr u32 kAccuracyRolled = 0x84128634;  // in func_841284A4 (the hit check), just after jal func_84125080 (the
+constexpr u32 kAccuracyRolled = 0x84128634;  // in BattleMove_CheckHitAccuracy (the hit check), just after jal BattleRng_NextByte (the
                                              // accuracy roll, in v0) and before it is compared with the accuracy
-constexpr u32 kEffectRolled = 0x841300A8;    // in BattleAnim_Table_84186004_050 (the effect chance), just after jal
-                                             // func_84125080 (the roll, in v0) and before it is compared with the chance
+constexpr u32 kEffectRolled = 0x841300A8;    // in BattleCommand_RollEffectChance (the effect chance), just after jal
+                                             // BattleRng_NextByte (the roll, in v0) and before it is compared with the chance
 // [from, to) link addresses of osGetCount's callers to replace, in any fragment (fragment id = link address bits 20-27
 // minus 0x10, as the game's Fragment_Load calls). The index is the stream key, as the port's Port_XcheckOsGetCount fn.
 // The COM's pre-battle reseeds of the resident LCG: its team pick (fragment81 func_84302148) and its order and lead
@@ -303,11 +303,11 @@ const Caller kCallers[] = { { kInitState, kInitStateEnd, "Battle_InitState" },
                             { 0x84302148, 0x84302280, "func_84302148" },
                             { 0x8AB04210, 0x8AB04AE4, "func_8AB04210" } }; // Pokémon Quiz's setup (fragment45): its
                                                                              // question order's LCG seed
-// Mini-games: callers that seed the resident LCG (func_80035700) from osGetTime(); with a seed, func_80035700 gets a
+// Mini-games: callers that seed the resident LCG (Math_SeedLcg) from osGetTime(); with a seed, Math_SeedLcg gets a
 // splitmix64 value instead (stream index 4 on, as the port's Port_XcheckOsGetCount fn). And both generators restart
 // when a mini-game's own fragment (ids 0x50-0x5B, link 0x86000000-0x86BFFFFF) is mapped, as the port's
 // Port_XcheckFragmentMapped.
-constexpr u32 kLcgSeed = 0x80035700; // func_80035700(seed): main code
+constexpr u32 kLcgSeed = 0x80035700; // Math_SeedLcg(seed): main code
 const Caller kSeedCallers[] = { { 0x87E01424, 0x87E015C0, "func_87E01424" },   // the Mini-Game Park select screen
                                 { 0x86202AC4, 0x86202C14, "func_86202AC4" },   // Furret's Frolic
                                 { 0x86405CB4, 0x86405E08, "func_86405CB4" },   // Rampage Rolling
@@ -772,7 +772,7 @@ bool hook(u32 address) {
             const u32 phase = (u16)strtoul(value, nullptr, 0);
             wr16(0x80094904, (u16)phase);
             invalidateActorAnimationStamps((u16)phase);
-            // func_8006D2C0's complete, RNG-free frame derivative set.
+            // FrameCounter_Update's complete, RNG-free frame derivative set.
             const u32 cache[] = { phase, phase & 63, phase & 31, phase & 15, phase & 7, phase & 3,
                 phase % 3, phase & 1, phase >> 6, phase >> 5, phase >> 4, phase >> 3, phase >> 2,
                 phase / 3, phase >> 1, (phase >> 6) & 1, (phase >> 5) & 1, (phase >> 4) & 1,

@@ -24,24 +24,24 @@ void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
     if (channel == 1) {
         Port_Subtitles_OnLine(sound); // PORT: an announcer line starts (enhancements/subtitles.c)
         if (Port_AnnouncerVoice_Play(sound, parameter)) { // PORT: a speech engine says it: only stop the one playing
-            func_8001874C(0x06040103, 1);
+            AudioThread_QueueCmdS8(0x06040103, 1);
             D_800D1A70[1] = -1;
             return;
         }
         mode = ((sound & 0xF000) == 0x3000) ? 2 : 1;
         sound &= 0xFFF;
     }
-    func_8001874C((0x06040000 | ((u8)channel << 8)) | 3, 1);
+    AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)) | 3, 1);
     //!bug Zero delay becomes two before the immediate-play branch tests for zero.
     if (delay == 0) {
         delay = 2;
     }
     if (delay == 0) {
-        func_8001874C((0x06040000 | ((u8)channel << 8)), sound % 64);
-        func_8001874C((0x06040000 | ((u8)channel << 8)) | 1, sound / 64);
-        func_8001874C((0x06040000 | ((u8)channel << 8)) | 2, parameter);
+        AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)), sound % 64);
+        AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)) | 1, sound / 64);
+        AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)) | 2, parameter);
         if (channel == 1) {
-            func_8001874C((0x06040000 | ((u8)channel << 8)) | 4, mode);
+            AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)) | 4, mode);
         }
     } else {
         D_800D1A70[channel] = sound;
@@ -51,9 +51,12 @@ void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
     }
 }
 
-void func_80028300(void) {
-    func_8001874C(0x06040003, 1);
-    func_8001874C(0x06040103, 1);
+/* Writes 1 to IO port 3 of channels 0 (cries) and 1 (announcer) on sequence player 4, the port that
+ * Audio_QueueDeferredSound sets before starting each new sound there, and clears both pending deferred sounds
+ * (func_80028140). Operation fully determined by the body. No static caller. */
+void Audio_CancelDeferredSounds(void) {
+    AudioThread_QueueCmdS8(0x06040003, 1);
+    AudioThread_QueueCmdS8(0x06040103, 1);
     Port_AnnouncerVoice_Stop(); // PORT
     func_80028140();
 }
@@ -65,15 +68,15 @@ void Audio_UpdateDeferredSounds(void) {
     for (channel = 0; channel < 2; channel++) {
         if (D_800D1A70[channel] != -1) {
             if (D_800D1A78[channel] == 1) {
-                func_8001874C((0x06040000 | ((u8)channel << 8)) | 3, 1);
+                AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)) | 3, 1);
             }
             if (D_800D1A78[channel] == 0) {
                 command = 0x06040000 | ((u8)channel << 8);
-                func_8001874C(command, D_800D1A70[channel] % 64);
-                func_8001874C(command | 1, D_800D1A70[channel] / 64);
-                func_8001874C(command | 2, D_800D1A80[channel]);
+                AudioThread_QueueCmdS8(command, D_800D1A70[channel] % 64);
+                AudioThread_QueueCmdS8(command | 1, D_800D1A70[channel] / 64);
+                AudioThread_QueueCmdS8(command | 2, D_800D1A80[channel]);
                 if (channel == 1) {
-                    func_8001874C(command | 4, D_800D1A82[channel]);
+                    AudioThread_QueueCmdS8(command | 4, D_800D1A82[channel]);
                 }
                 D_800D1A70[channel] = -1;
                 D_800D1A78[channel] = -1;

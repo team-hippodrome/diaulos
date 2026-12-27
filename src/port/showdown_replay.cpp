@@ -2,7 +2,7 @@
 //
 // Convert() turns a Showdown battle log into a Battle Data team record, the game's own battle playback: the two teams,
 // the seed of the battle's random numbers and one command byte per command phase (fragment 79 playback,
-// D_841951F0[0x9C2] == 2; high nibble 1P, low nibble 2P: 0-3 a move slot, 4 + row a switch, F nothing asked). The game
+// sBattleContext[0x9C2] == 2; high nibble 1P, low nibble 2P: 0-3 a move slot, 4 + row a switch, F nothing asked). The game
 // replays the commands; Showdown's random rolls are not the game's, so it also writes a steering file that tells
 // replay_steer.c what each roll has to give. The record holds 103 command phases; the steering file repeats every
 // phase's commands (C lines) so battles run up to the game's phase counter limit of 255. A record brings the Pokémon
@@ -38,7 +38,7 @@ namespace ShowdownReplay {
 namespace {
 
 constexpr int kCommandSlots = 103; // the record's command bytes (+4 .. +0x6A); +0x6B holds how many were played
-constexpr int kMaxPhases = 255;    // D_8419527C stops at 255 (Battle_UpdatePhase)
+constexpr int kMaxPhases = 255;    // sBattleSelectionCount stops at 255 (Battle_UpdatePhase)
 constexpr int kNone = 0xF;         // command nibble of a side the game does not ask (locked into a move, no replacement)
 
 // Hidden Power type n = (Attack DV & 3) << 2 | (Defense DV & 3), in this order (pret/pokecrystal HiddenPowerDamage)
@@ -93,7 +93,7 @@ struct Data {
     std::map<std::pair<std::string, std::string>, double> chart;
 };
 
-// a trainer picture of ROM archive 0xF (func_8004E0F0): file 64 expression 1, the male player picture the game shows
+// a trainer picture of ROM archive 0xF (ResourceManager_LoadTrainerImage): file 64 expression 1, the male player picture the game shows
 // for a rental team, unless the replay's Showdown avatar has a Stadium 2 counterpart
 struct Portrait {
     int file = 64, expression = 1;

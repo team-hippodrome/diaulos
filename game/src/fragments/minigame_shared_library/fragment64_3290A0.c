@@ -11,8 +11,8 @@
 #include "4EE50.h"
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-s32 func_80001FF0(void);
-// PORT: func_8004C874 is declared in port_types.h
+s32 Display_GetRefreshRate(void);
+// PORT: Text_GetString is declared in port_types.h
 
 
 
@@ -143,7 +143,7 @@ void func_87F06734(s32 a0, MinigameInstructions *out, MinigameSession *session) 
         u8 *entry = MG_SESSION_MON(session, i, func_87F064EC(a0));
 
         if (*(s8 *)entry == 0) {
-            out->names[i] = func_8004C874(0x44, func_87F065B4(a0, i, entry + 4));
+            out->names[i] = Text_GetString(0x44, func_87F065B4(a0, i, entry + 4));
             out->fromGameBoy[i] = 0;
         } else {
             out->names[i] = (const char *)(entry + 0x38);
@@ -156,9 +156,9 @@ void func_87F06734(s32 a0, MinigameInstructions *out, MinigameSession *session) 
 // FAKE: this aggregate preserves the packed color's stack home in
 // func_87F06D24; a plain u32 keeps that caller's color in a register.
 
-extern void func_800504BC(s16 *);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+extern void UiTree_GetDrawOrigin(s16 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // Draws an image node in environment colour `color` (0xRRGGBBAA). PORT: typed (UiImageNode; the colour by value, its
 // bytes were read in big-endian order).
@@ -168,14 +168,14 @@ void func_87F06804(u8 *node, struct unk_func_87F06804 color) {
     s32 y;
     void *texture; // PORT: a pointer (was 32-bit)
 
-    func_800504BC(origin);
+    UiTree_GetDrawOrigin(origin);
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetCombine(D_800D0510++, 0x50D2A1, 0xFFA7FFFF);
     gDPSetColor(D_800D0510++, G_SETENVCOLOR, color.unk_0);
-    texture = func_8004C990(((UiImageNode *)node)->archive, ((UiImageNode *)node)->entry);
+    texture = ResourceManager_GetTexture(((UiImageNode *)node)->archive, ((UiImageNode *)node)->entry);
     x = ((UiNode *)node)->x + origin[0];
     y = ((UiNode *)node)->y + origin[1];
-    func_8004D19C(x, y, texture, 0, 0);
+    Texture_Draw(x, y, texture, 0, 0);
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 
@@ -319,14 +319,14 @@ void func_87F06D24(s32 kind, u8 *node) {
 
 
 
-extern void func_80055948(s32);
+extern void Save_EnsureBankLoaded(s32);
 
 extern void func_8005493C(u16 *);
 
 
 extern void func_8004C4B0(s32);
 
-extern void *func_8004DC6C(s32);
+extern void *UiScript_Load(s32);
 
 // PORT: main_pool_get_available is declared in main_pool.h
 
@@ -336,11 +336,11 @@ extern void *process_geo_layout(S1_MemoryBlock *pool, void *script);// PORT: as 
 
 extern void GeoNode_CreateContainer(void *, void *); // PORT: void * where the definition takes a pointer
 
-// PORT: func_8004EB58 is declared in 4EE50.h
+// PORT: UiScript_Build is declared in 4EE50.h
 
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
 
-extern void func_8004DCFC(u8* cursor, s32* errors);// PORT: as defined in game/src/4CC20.c
+extern void UiScript_LoadResources(u8* cursor, s32* errors);// PORT: as defined in game/src/4CC20.c
 
 
 extern void func_87F0A6C8(TreeNode_80050428 *arg0, s32 arg1, u32 *arg2, u32 *arg3);// PORT: as defined in game/src/fragments/minigame_shared_library/fragment64_32D260.c
@@ -362,22 +362,22 @@ u32 color1;
 u32 color2;
 u32 *colors2;
 u32 *colors3;
-func_80055948(3);
+Save_EnsureBankLoaded(3);
 func_8005493C(sp48);
 D_87F15B88 = arg1;
 arg1->frames = 0;
 func_87F0E390(&arg1->input, (u8 *)arg2);
 func_8004C4B0(68);
-arg1->archive = func_8004DC6C(arg0);
+arg1->archive = UiScript_Load(arg0);
 if (arg1->archive != NULL) {
 state = MainPool_AllocState(main_pool_get_available(), 0);
 arg1->geo = process_geo_layout(state, D_87F10D00);
 GeoNode_CreateContainer(0, D_87F15B70);
-arg1->tree = func_8004EB58(state, arg1->archive);
+arg1->tree = UiScript_Build(state, arg1->archive);
 MainPool_FinalizeAllocation(state);
-func_8004DCFC(arg1->archive, (s32 *)&arg1->status);
-func_8004C8C0(427);
-func_8004C8C0(428);
+UiScript_LoadResources(arg1->archive, (s32 *)&arg1->status);
+ResourceManager_LoadTextureFile(427);
+ResourceManager_LoadTextureFile(428);
 arg1->status |= 3;
 switch (arg0) {
 case 97: colors2 = D_87F10D6C; break;
@@ -512,8 +512,8 @@ arg1->humanPorts = arg2->unk_2182;
 func_87F06734(arg0, arg1, arg2);
 }
 }
-// PORT: func_8004C990 is declared in port_types.h
-extern void func_800495F8(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+extern void Font_PrintfAligned(s32 x, s32 y, s32 mode, const char *format, ...);// PORT: as defined in game/src/47580.c
 
 
 // Draws the player rows: the colour bars, the badges (1P-4P or COM, texture 0x1AB) and the names.
@@ -537,7 +537,7 @@ void func_87F0785C(MinigameInstructions *arg0) {
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetCombine(D_800D0510++, 0xFC30FE61, 0x55FEF379);
     gDPSetEnvColor(D_800D0510++, 0, 0, 0, 0xFF);
-    func_8004D1FC((void *) func_8004C990(0x1AB, 0));
+    Texture_LoadBlock((void *) ResourceManager_GetTexture(0x1AB, 0));
     gDPSetPrimColor(D_800D0510++, 0, 0, 0x2F, 0x2F, 0xC3, 0xFF);
     GfxRect_DrawTextured(0xBB, 0x27, 0x62, 0xC, 0, 0, 0x400, 0x400, 0);
     GfxRect_DrawTextured(0x11D, 0x27, 8, 0xC, 0xE0, 0, -0x400, 0x400, 0);
@@ -561,8 +561,8 @@ void func_87F0785C(MinigameInstructions *arg0) {
         alpha = 255.0f;
     }
     gDPSetEnvColor(D_800D0510++, 0, 0, 0, (u32) alpha);
-    tex = (s16 *) func_8004C990(0x1AC, 0);
-    func_8004D1FC(tex);
+    tex = (s16 *) ResourceManager_GetTexture(0x1AC, 0);
+    Texture_LoadBlock(tex);
     for (i = 0; i < 4; i++) {
         if (arg0->fromGameBoy[i] != 0) {
             GfxRect_DrawTextured(0xC0, (s16) (i * 0xE + 0x28), tex[0], tex[1], 0, 0, 0x400, 0x400, 0);
@@ -585,32 +585,32 @@ void func_87F0785C(MinigameInstructions *arg0) {
             gDPSetEnvColor(D_800D0510++, 0, 0, 0, 0xFF);
         }
         if (arg0->humanPorts & (1 << i)) {
-            tex = (s16 *) func_8004C990(0x1AB, i + 2);
+            tex = (s16 *) ResourceManager_GetTexture(0x1AB, i + 2);
         } else {
-            tex = (s16 *) func_8004C990(0x1AB, 1);
+            tex = (s16 *) ResourceManager_GetTexture(0x1AB, 1);
         }
-        func_8004D1FC(tex);
+        Texture_LoadBlock(tex);
         GfxRect_DrawTextured(0xBD, (s16) y, tex[0], tex[1], 0, 0, 0x400, 0x400, 0);
         y += 0xE;
     }
 
-    func_800498C4();
-    func_800496A4(1, 0);
+    Font_ResetDrawState();
+    Font_SetActive(1, 0);
     for (i = 0; i < 4; i++) {
         if (arg0->names[i] != NULL) {
             y = i * 0xE + 0x28;
-            func_8004972C(0, 0, 0, 0xAA);
-            func_800495F8(0xF9, y, 1, arg0->names[i]);
-            func_8004972C(0xFF, 0xFF, 0xFF, 0xFF);
-            func_800495F8(0xF8, y, 1, arg0->names[i]);
+            Font_SetEnvColor(0, 0, 0, 0xAA);
+            Font_PrintfAligned(0xF9, y, 1, arg0->names[i]);
+            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+            Font_PrintfAligned(0xF8, y, 1, arg0->names[i]);
         }
     }
-    func_800499EC();
+    Font_EndDraw();
 }
 
 /* mkdraft:func_87F07FE8 begin */
 extern void GfxImage_ClearDepthRectangle(void **, s32, s32, s32, s32);
-extern void func_800503A4(u8 *arg0);// PORT: as defined in game/src/4F800.c
+extern void UiTree_Draw(u8 *arg0);// PORT: as defined in game/src/4F800.c
 extern void Geo_RenderRootNode(u8 *node);// PORT: as defined in game/src/39C70.c
 
 
@@ -618,7 +618,7 @@ void func_87F07FE8(MinigameInstructions *arg0) { // PORT: typed (were N64 offset
     D_87F15B88 = arg0;
     D_87F15B88->frames++;
     GfxImage_ClearDepthRectangle((void **)&D_800D0510, 0, 0, 0x140, 0xF0);
-    func_800503A4(arg0->tree);
+    UiTree_Draw(arg0->tree);
     gSPDisplayList(D_800D0510++, D_80094DE0);
     gDPPipeSync(D_800D0510++);
     gDPSetFillColor(D_800D0510++, 0x00010001);
@@ -644,7 +644,7 @@ s32 func_87F08208(MinigameInstructions *arg0) { // PORT: typed (were N64 offsets
     s32 result = 0;
     u32 flags;
 
-    flags = func_87F0E610(&arg0->input, func_80001FF0() * 2);
+    flags = func_87F0E610(&arg0->input, Display_GetRefreshRate() * 2);
     if (flags & 0x1000) {
         result = 1;
     } else if ((arg0->input.session[0x2180] == 0) &&

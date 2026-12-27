@@ -22,6 +22,6 @@ typedef struct {
 
 
 /* Function prototypes */
-void func_80065F50(void);
+void Game_State04_GbTower(void);
 
 #endif // _66B50_H_

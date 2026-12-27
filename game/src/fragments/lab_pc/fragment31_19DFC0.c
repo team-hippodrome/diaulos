@@ -10,7 +10,7 @@
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
 // PORT: Util_Malloc is declared in port_types.h
-/* PORT: func_8004C874 is declared in port_types.h */ // the declaration this file uses below
+/* PORT: Text_GetString is declared in port_types.h */ // the declaration this file uses below
 
 
 
@@ -41,7 +41,7 @@ void Input_SetRepeatController(s32 value);
 
 void func_8822AD4C(void) {
     if (D_88234660 != 0) {
-        func_88220AD0(0x17C, 0x11F);
+        func_88220AD0(US_JP(0x17C, 0x178), 0x11F);
     } else {
         Input_SetRepeatController(D_80087200);
         func_88001900();
@@ -67,9 +67,9 @@ char *func_8822AE2C(char *arg0, u8 arg1, u8 arg2) {
     Color_RGB8 *color = &D_88233700[arg1];
 
     if (arg1 == 0) {
-        sprintf(arg0, "<COL1,PUSH,%d,%d,%d,255>%s<COL1,POP>", color->r, color->g, color->b, func_8004C874(37, 9));
+        sprintf(arg0, "<COL1,PUSH,%d,%d,%d,255>%s<COL1,POP>", color->r, color->g, color->b, Text_GetString(37, 9));
     } else {
-        sprintf(arg0, "<COL1,PUSH,%d,%d,%d,255>%s %d<COL1,POP>", color->r, color->g, color->b, func_8004C874(37, arg1 + 9), arg2 + 1);
+        sprintf(arg0, "<COL1,PUSH,%d,%d,%d,255>%s %d<COL1,POP>", color->r, color->g, color->b, Text_GetString(37, arg1 + 9), arg2 + 1);
     }
     return arg0;
 }
@@ -82,7 +82,7 @@ char *func_8822AE2C(char *arg0, u8 arg1, u8 arg2) {
 extern s32 func_8004C594(s32 index, s32 value);
 // PORT: func_88002AA8 is declared in fragment30_globals.h
 // PORT: func_8004C54C is declared in port_types.h
-void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
+void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
 
 
 void func_8822AF00(const void *arg0) { // PORT: a pointer (was s32, truncated)
@@ -115,8 +115,8 @@ void func_8822AF00(const void *arg0) { // PORT: a pointer (was s32, truncated)
             result = 0x79;
             break;
         case 0x10:
-            func_8004C54C(0x1B, func_8004B7A4(((u8 *)D_882345F4)[8]));
-            func_8004C54C(0x1C, func_8004B7A4(D_8823475C));
+            func_8004C54C(0x1B, Species_GetName(((u8 *)D_882345F4)[8]));
+            func_8004C54C(0x1C, Species_GetName(D_8823475C));
             result = 0x7A;
             break;
         case 0x20:
@@ -142,7 +142,7 @@ void func_8822AF00(const void *arg0) { // PORT: a pointer (was s32, truncated)
             result = 0x81;
             break;
         }
-        TIP_DLG->line = func_8004C8A0(TIP_DLG->text, 0x200, 0x25, result);
+        TIP_DLG->line = Text_FormatString(TIP_DLG->text, 0x200, 0x25, result);
         func_88002AA8(&TIP_DLG->list, 0, &TIP_DLG->line, 1, 8, 1, 6, 0xF, 0x12, 0xD, 0x10, 0, 0, &D_88006020);
         TIP_DLG->window = (u8 *)&D_8800ED50[func_88004804(&TIP_DLG->list, 0, 0x17C, 0x11F, 4, 1, 0xFF, 0xAA, 0x8C, &func_8822ADB0, &func_8822AE04, &func_8822AD40, &func_8822AD4C, 0, 0)];
         D_880068B4 = 0;
@@ -171,14 +171,14 @@ void func_8822B284(void) {
 /* mkdraft:func_8822B2D8 begin */
 
 // FAKE: int return, not the callee's real void *. func_8822AE2C calls
-// func_8004C874 before any declaration, creating an implicit int() prototype in
+// Text_GetString before any declaration, creating an implicit int() prototype in
 // this file; a pointer-returning declaration here conflicts with it. Only the
-// value is forwarded to func_80048E30, so the return type does not affect
+// value is forwarded to Font_DrawString, so the return type does not affect
 // codegen. Without this line the build fails on "conflicting types".
-// PORT: func_8004C874 is declared in port_types.h
-extern s32 func_80048E30(u8 *state, s32 x, s32 y, const char *text, s32 draw); // PORT: as defined in src/47580.c
-extern void func_80049668(s32);
-extern void func_80049064(s32 x, s32 y, s32 mode, const char *text);// PORT: as defined in game/src/47580.c
+// PORT: Text_GetString is declared in port_types.h
+extern s32 Font_DrawString(u8 *state, s32 x, s32 y, const char *text, s32 draw); // PORT: as defined in src/47580.c
+extern void Font_SetLetterSpacing(s32);
+extern void Font_DrawAlignedText(s32 x, s32 y, s32 mode, const char *text);// PORT: as defined in game/src/47580.c
 extern void func_80047650(s32);
 
 // Storage entry at D_88234900+4: byte 0x66 is the entry's name, halfword 0x72 its
@@ -188,29 +188,29 @@ extern void func_80047650(s32);
 
 void func_8822B2D8(void) {
     gSPDisplayList(D_800D0510++, D_80094DE0);
-    func_880008B0(210, 257, 332);
-    func_800498C4();
-    func_800496A4(4, 1);
-    func_80048E30(D_8800687C, 210, 235, ENTRY_DLG->title, 1);
+    func_880008B0(US_JP(210, 206), 257, 332);
+    Font_ResetDrawState();
+    Font_SetActive(4, 1);
+    Font_DrawString(D_8800687C, 210, 235, ENTRY_DLG->title, 1);
     if (*(s8 *)(ENTRY_DLG->entry + 0x66) != 0) {
-        func_80048E30(D_8800687C, 280, 321,
+        Font_DrawString(D_8800687C, 280, 321,
                       (const char *)(ENTRY_DLG->entry + 0x66), 1);
-        func_80048E30(D_8800687C, 365, 321, (const char *)func_8004C874(13, 9), 1);
-        func_80049668(0);
-        func_800495F8(400, 321, 0, D_882344F0,
+        Font_DrawString(D_8800687C, 365, 321, (const char *)Text_GetString(13, 9), 1);
+        Font_SetLetterSpacing(0);
+        Font_PrintfAligned(400, 321, 0, D_882344F0,
                       *(u16 *)(ENTRY_DLG->entry + 0x72));
-        func_800496A4(8, 1);
-        func_8004989C(26);
-        func_80047634(1);
-        func_80049064(376, 267, 1, (const char *)ENTRY_DLG->entry);
+        Font_SetActive(8, 1);
+        Font_SetLineHeight(26);
+        Font_SetFlags(1);
+        Font_DrawAlignedText(376, 267, 1, (const char *)ENTRY_DLG->entry);
         func_80047650(1);
     }
 }
 /* mkdraft:func_8822B2D8 end */
 
 // PORT: func_8004C54C is declared in port_types.h
-void *func_8004C8A0(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
-s32 *func_800635E0(u8 arg0);// PORT: as defined in game/src/641E0.c
+void *Text_FormatString(void *arg0, s32 arg1, s32 arg2, s32 arg3);// PORT: as defined in game/src/4CC20.c
+s32 *Item_GetName(u8 arg0);// PORT: as defined in game/src/641E0.c
 void *func_8820137C(void *arg0);// PORT: as defined in game/src/fragments/lab_pc/fragment31_174460.c
 void *func_8820137C(void *arg0); // PORT: as defined in src/fragments/lab_pc/fragment31_174460.c
 
@@ -220,8 +220,8 @@ void func_8822B43C(u8 arg0)
 {
   D_88234900 = Util_Malloc(sizeof(LabPCEntryDialog));
   ENTRY_DLG->entry = func_8820137C(D_882345F4);
-  func_8004C54C(0x18, func_800635E0(arg0));
-  func_8004C8A0(ENTRY_DLG->title, 0x40, 0x25, 0x75);
+  func_8004C54C(0x18, Item_GetName(arg0));
+  Text_FormatString(ENTRY_DLG->title, 0x40, 0x25, 0x75);
   ENTRY_DLG->window = (u8 *)&D_8800ED50[func_88004804(0, 3, 0xC7, 0xE0, 0, 1, 0xDC, 0xDC, 0xB4, &func_8822B284, &func_8822B2D8, &func_8822B240, &func_8822B24C, 2, 0)];
   *(s16 *)(ENTRY_DLG->window + 0x10) = 0x165;
   *(s16 *)(ENTRY_DLG->window + 0x12) = 0x81;

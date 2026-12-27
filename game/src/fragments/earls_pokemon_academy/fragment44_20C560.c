@@ -22,8 +22,8 @@ s32 func_8AF1E2F0(u8 arg0, u8 arg1) {
 }
 
 extern s32 func_80064474(u8, u16);
-// Writes to arg0, terminated by -1, each species from func_80063804(1) through
-// func_80063804(251) whose nibble-packed group byte (func_8AF01654) has arg1
+// Writes to arg0, terminated by -1, each species from Pokemon_GetSpeciesByJohtoDexNumber(1) through
+// Pokemon_GetSpeciesByJohtoDexNumber(251) whose nibble-packed group byte (func_8AF01654) has arg1
 // in either nibble (func_8AF1E2F0). Other than for groups 13 and 15, the
 // species must also pass func_80064474(species, 128), which returns 0 only for
 // genderless species. Group 16, also used when arg1 is 0, selects species whose
@@ -39,7 +39,7 @@ void func_8AF1E32C(s16 *arg0, u8 arg1) {
         arg1 = 16;
     }
     for (i = 0; i < 251; i++) {
-        species = func_80063804(i + 1);
+        species = Pokemon_GetSpeciesByJohtoDexNumber(i + 1);
         groups = func_8AF01654(species);
         switch (arg1) {
             case 13:
@@ -96,11 +96,11 @@ void func_8AF1E4B8(F44ListObject *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4,
 // PORT: func_8AF003A8 is declared in fragment44.h
 // PORT: func_8AC06E98 is declared in fragment43.h
 /* PORT: func_8AC06D8C is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
-/* PORT: func_8004E308 is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
+/* PORT: UiNode_SetCallback is declared in 4EE50.h */ // PORT: void * where the definition takes a pointer
 // PORT: func_8AC03C28 is declared in fragment43.h
 // PORT: func_8AC02C80 is declared in fragment43.h
 /* PORT: func_8AC05ED4 is declared in fragment43.h */// PORT: as defined in game/src/fragments/academy_shared_library/fragment43_1E5A10.c
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 // PORT: func_8004C54C is declared in port_types.h
 // Returns 1 on success. The return type also decides the register of the last
 // reload: declaring it void selects v0 instead of v1. //@{src/4CC20.c}
@@ -130,7 +130,7 @@ void func_8AF1E54C(void) {
     pic0 = func_8AC06D8C(page, 0x70696330);
     pic1 = func_8AC06D8C(page, 0x70696363);
     pic0->status |= 1;
-    func_8004E308(pic0, (s32 *)func_8AC03C28, (s32 *)pic1);
+    UiNode_SetCallback(pic0, (s32 *)func_8AC03C28, (s32 *)pic1);
     w1 = func_8AC06D8C(page, 0x77695F31);
     title = func_8AC06D8C(page, 0x7469746C);
     UI_TEXT(title)->archive = 0x3B;
@@ -165,7 +165,7 @@ void func_8AF1E54C(void) {
         func_8AF1E45C();
     }
     idx = D_8AF27944[D_8AF3779C];
-    func_8004C54C(0x45, func_8004C874(0x3B, idx + 0xEB));
+    func_8004C54C(0x45, Text_GetString(0x3B, idx + 0xEB));
     UI_TEXT(title)->entry = 0xFD;
     func_8AF1E32C((s16 *)D_8AF38008, idx);
     func_8AF02DA4(D_8AF27940, D_8AF38008);

@@ -5,8 +5,8 @@
 #include "3FBE0.h"
 
 
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 extern s32 ModelAnim_SetAnimation(S1_unk_D_86002F58_004_000 *object, s32 animation); // PORT: as defined in src/3FBE0.c
 #include "fragment64_shared.h"
 extern s32 func_8003F210(void *, s32);
@@ -15,10 +15,10 @@ void func_86304620(void) {
         ModelAnim_SetSpeed(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0x20000);
         // FAKE: the comma expression only reorders the loads to match.
         if (((MinigameModelSlot *)D_87F119DC)->model.unk_040.unk_00 == (0, D_8630745D)) {
-            if (func_8003570C() % 6 == 0) {
-                func_8003570C();
-                func_8003F1DC((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
-                func_8003F114(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1,
+            if (Math_NextLcg() % 6 == 0) {
+                Math_NextLcg();
+                ModelRenderer_ClearDisplayObject((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00);
+                Model_InitDisplayObject(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), 0, -1,
                               MM_HOST->playerResources[((MinigameModelSlot *)D_87F119DC)->dataIndex][D_8630745E]);
                 ModelAnim_SetAnimation(((u8 *)&((MinigameModelSlot *)D_87F119DC)->model.unk_000.unk_00), D_8630745F);
             }
@@ -28,8 +28,8 @@ void func_86304620(void) {
 
 /* mkdraft:func_8630470C begin */
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 extern s32 ModelAnim_SetAnimation(S1_unk_D_86002F58_004_000 *object, s32 animation); // PORT: as defined in src/3FBE0.c
 extern s32 func_87F06430(void *, s32);
 
@@ -46,10 +46,10 @@ void func_8630470C(void) {
     for (slot = 0; slot != 4; slot++) {
         node = func_87F025B8(&MM_HOST->pool88DC, func_86304620);
         anim = &node->model;
-        func_8003F1DC(anim);
-        func_8003F114((u8 *)anim, 0, -1, MM_HOST->playerResources[slot][*D_8630745C_ptr]);
+        ModelRenderer_ClearDisplayObject(anim);
+        Model_InitDisplayObject((u8 *)anim, 0, -1, MM_HOST->playerResources[slot][*D_8630745C_ptr]);
         ModelAnim_SetAnimation(anim, *D_8630745D_ptr);
-        ModelAnim_SetFrame((u8 *)anim, (s16) (func_8003570C() % 41));
+        ModelAnim_SetFrame((u8 *)anim, (s16) (Math_NextLcg() % 41));
         ModelAnim_SetSpeed((u8 *)anim, 0x17FFE);
         func_87F06430(&node->model.unk_024, slot);
         node->dataIndex = slot;

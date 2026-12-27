@@ -38,7 +38,7 @@ void func_88230708(void) {
 }
 
 // PORT: func_8004C54C is declared in port_types.h
-// PORT: func_8004C874 is declared in port_types.h
+// PORT: Text_GetString is declared in port_types.h
 extern void func_88A017B4(u8, s32);
 void func_88230770(void) {
     LabPCTextList *list;
@@ -47,17 +47,17 @@ void func_88230770(void) {
     pressed = D_80087200->buttonsPressed;
     list = &D_882349A0->menu.content.text;
     if (pressed & B_BUTTON) {
-        func_800226C0(72);
+        Audio_PlayCue(72);
         D_882349A0->cancelled = 1;
         func_88004990(D_882349A0->window->id, 0);
         D_880068B8 = 1;
         return;
     }
     if (pressed & A_BUTTON) {
-        func_800226C0(93);
+        Audio_PlayCue(93);
         func_88A017B4(D_882349A0->menu.item, list->selected);
-        if (func_80063754(D_882349A0->menu.item) != 0) {
-            func_8004C54C(26, func_8004C874(35, list->selected + 18));
+        if (Item_IsMail(D_882349A0->menu.item) != 0) {
+            func_8004C54C(26, Text_GetString(35, list->selected + 18));
         }
         func_88004990(D_882349A0->window->id, 0);
         D_880068B8 = 1;
@@ -138,7 +138,7 @@ void func_88230A88(void) {
     u32 buttons = D_80087200->buttonsPressed;
 
     if (buttons & 0x4000) {
-        func_800226C0(0x48);
+        Audio_PlayCue(0x48);
         D_882349B0->cancelled = 1;
         func_88230A38();
     } else if (buttons & 0x8000) {
@@ -168,8 +168,8 @@ void func_88230B64(void) {
         Util_Free(D_882349B0);
         return;
     }
-    func_8004C54C(24, func_800635E0(*D_88234620));
-    D_882349B0->strings[0] = func_8004C8A0(D_882349B0->text, 256, 35, 23);
+    func_8004C54C(24, Item_GetName(*D_88234620));
+    D_882349B0->strings[0] = Text_FormatString(D_882349B0->text, 256, 35, 23);
     func_88002AA8(&D_882349B0->question, 0, D_882349B0->strings, 1, 8, 1, 6, 15, 18, 13, 16, 0, 0,
                   D_88006020);
     func_880048D4(&D_882349B0->question, 0, 112, 208, 0, 1, 220, 220, 180, func_88230A88, func_88230B2C,

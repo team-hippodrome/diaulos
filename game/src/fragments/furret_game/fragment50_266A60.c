@@ -23,17 +23,17 @@ u8* Asset_LoadToSegment(s32, u8*, u8*, s32);
 void Gfx_FreeDisplayListBuffers(void);
 void Gfx_InitDisplayListBuffers(s32, s32);
 u8 StageContext_GetFadeMode(void);
-void func_80006158(void);
-// PORT: func_80008514 is declared in port_types.h
-void func_80008574(void);
-void func_800086A4(s32);
-void func_80027EE0(u16);
-u8* func_80047588(s32, s32);
+void Cont_ResetInputModes(void);
+// PORT: StageContext_Activate is declared in port_types.h
+void StageContext_Deactivate(void);
+void StageLoader_RunFrames(s32);
+void Audio_HandleEngineCommand(u16);
+u8* Font_Init(s32, s32);
 void func_80047610(void);
-// PORT: func_8004C09C is declared in port_types.h
+// PORT: ResourceManager_Init is declared in port_types.h
 void func_8004C398(void);
-// PORT: func_8004C8C0 is declared in 4CC20.h
-void func_80064D28(void);
+// PORT: ResourceManager_LoadTextureFile is declared in 4CC20.h
+void Game_ReadInputs(void);
 void func_87F061D0(void);
 // PORT: main_pool_pop_state is declared in main_pool.h
 // PORT: main_pool_push_state is declared in main_pool.h
@@ -123,8 +123,8 @@ void func_86200344(s32 arg0, s32 arg1) {
 /* mkdraft:func_86200344 end */
 
 // PORT: func_87F0277C is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
-// PORT: func_8003F1DC is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
 // PORT: func_87F025B8 is declared in port_types.h
 // PORT: D_8620E198 is declared in a header
 void SceneMotion_CreateThreeModels(void) {
@@ -135,13 +135,13 @@ void SceneMotion_CreateThreeModels(void) {
         result = func_87F025B8(&FURRET_HOST->pool2, 0);
         if (result != 0) {
             model = (u8 *)&((MinigameModelSlot *)result)->model; // PORT: the slot's model (was N64 offset 0x24)
-            func_8003F1DC(model);
-            func_8003F114(model, 0, -1, FURRET_HOST->models155[i]);
+            ModelRenderer_ClearDisplayObject(model);
+            Model_InitDisplayObject(model, 0, -1, FURRET_HOST->models155[i]);
         }
     }
 }
 
-extern void func_80035A10(f32 *);
+extern void Vec3f_Normalize(f32 *);
 
 void func_862005B4(Vec3f *points, FurretTriangle *triangle, s32 count) {
     f32 cross[3];
@@ -150,7 +150,7 @@ void func_862005B4(Vec3f *points, FurretTriangle *triangle, s32 count) {
     for (i = 0; i < count; i++, triangle++) {
         Vec3f_CrossProductFromPoints(cross, (f32 *)&points[triangle->indices[0]], (f32 *)&points[triangle->indices[1]],
                                      (f32 *)&points[triangle->indices[2]]);
-        func_80035A10(cross);
+        Vec3f_Normalize(cross);
         triangle->x = cross[0];
         triangle->y = cross[1];
         triangle->z = cross[2];
@@ -167,14 +167,14 @@ void func_862006C8(void) {
     }
 }
 
-extern void func_80038E14(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
+extern void GeoCamera_SetEyeAtUp(void *arg0, f32 arg1, f32 arg2, f32 arg3, f32 arg4, f32 arg5, f32 arg6, u16 arg7);// PORT: as defined in game/src/38A00.c
 // PORT: D_8620E198 is declared in a header
 s32 func_86200738(s32 arg0, S1_GraphNode *arg1) {
-    func_80038E14(arg1, *(f32 *)FURRET_ADDR(0x70), *(f32 *)FURRET_ADDR(0x74), *(f32 *)FURRET_ADDR(0x78),
+    GeoCamera_SetEyeAtUp(arg1, *(f32 *)FURRET_ADDR(0x70), *(f32 *)FURRET_ADDR(0x74), *(f32 *)FURRET_ADDR(0x78),
                   *(f32 *)FURRET_ADDR(0x7C), *(f32 *)FURRET_ADDR(0x80), *(f32 *)FURRET_ADDR(0x84), 0);
     return 1;
 }
-extern void func_80037120(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
+extern void Vec3f_CalculateDistanceAngles(void *, void *, s32 *, s16 *, s16 *); // PORT: void * where the definition takes a pointer
 s32 func_86200794(s32 a, SceneDirectionalLight *p) {
     s16 pad;
     s32 x;
@@ -182,7 +182,7 @@ s32 func_86200794(s32 a, SceneDirectionalLight *p) {
     s16 z;
 
     if (a == 2) {
-        func_80037120(
+        Vec3f_CalculateDistanceAngles(
             &D_80094908->unk_60.at,
             &D_80094908->unk_60.eye,
             &x,
@@ -195,14 +195,14 @@ s32 func_86200794(s32 a, SceneDirectionalLight *p) {
     return 0;
 }
 
-extern void func_80037120(void *, void *, s32 *, s16 *, s16 *);
+extern void Vec3f_CalculateDistanceAngles(void *, void *, s32 *, s16 *, s16 *);
 s32 func_862007FC(s32 arg0, SceneDirectionalLight *arg1) {
     s16 pad;
     s32 sp28;
     s16 sp26;
     s16 sp24;
     if (arg0 == 2) {
-        func_80037120(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
+        Vec3f_CalculateDistanceAngles(&D_80094908->unk_60.at, &D_80094908->unk_60.eye, &sp28, &sp26, &sp24);
         arg1->pitch = (s16)(-DEG_TO_BINANG(45) - sp26);
         arg1->yaw = (s16)(sp24 + DEG_TO_BINANG(135));
     }
@@ -270,7 +270,7 @@ s32 SceneCollision_TestBoundedPlaneHit(MinigameModelSlot *node, f32 *plane, f32 
     }
     return result;
 }
-extern void func_800277F0(u32, void *);
+extern void Audio_PlaySoundWithPan(u32, void *);
 // PORT: D_8620E198 is declared in a header
 void func_86200AD4(MinigameModelSlot *arg0, FurretBall *arg1, Vec3f *arg2, Vec3f *arg3, f32 arg4) {
     f32 temp_fv0;
@@ -285,7 +285,7 @@ void func_86200AD4(MinigameModelSlot *arg0, FurretBall *arg1, Vec3f *arg2, Vec3f
     arg2->y = arg2->y + arg3->y * temp_fv1;
     arg2->z = arg2->z + arg3->z * temp_fv1;
     if (*(f32 *)FURRET_ADDR(0x64) * 0.75f * 100.0f * arg1->scale * 0.04f < arg4 && arg1->unk_48 > 55.0f) {
-        func_800277F0(0xBF03U, arg1->screen);
+        Audio_PlaySoundWithPan(0xBF03U, arg1->screen);
     }
 }
 extern s32 Geometry_TestSphereContact(f32 *, f32, f32 *, f32 *, f32 *);
@@ -320,7 +320,7 @@ void func_86200C30(Vec3f *points, MinigameModelSlot *objv, FurretTriangle *triv,
         d[1] = -tf[1];
         d[2] = -tf[2];
     } else {
-        func_80035A10(d);
+        Vec3f_Normalize(d);
     }
     p[0] = node[0] - KA * d[0];
     p[1] = node[1] - KA * d[1];
@@ -418,12 +418,12 @@ void func_8620148C(void) {
 }
 
 extern Gfx *D_800D0510;
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 void func_862014B8(s32 arg0, s32 arg1) {
     if (arg0 == 5) {
         gDPPipeSync(D_800D0510++);
         gSPSegment(D_800D0510++, 0xF,
-                   func_8004CA60((u8 *)func_8004C990(0x133, 0)));
+                   Texture_GetData((u8 *)ResourceManager_GetTexture(0x133, 0)));
         gDPSetEnvColor(D_800D0510++, 0, 0, 0, 0x80);
         gSPDisplayList(D_800D0510++, D_86209350);
         GeoRender_ApplyMaterialState();
@@ -431,16 +431,16 @@ void func_862014B8(s32 arg0, s32 arg1) {
 }
 
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 // PORT: D_8620E198 is declared in a header
 MinigameModelSlot *func_8620157C(FurretBall *ball) {
     MinigameModelSlot *result;
     f32 scale;
     result = func_87F025B8(&FURRET_HOST->pool1, func_8620148C);
     if (result != NULL) {
-        func_8003F1DC((u8 *)&result->model);
-        func_8003F114((u8 *)&result->model, 0, -1, FURRET_HOST->shadowGeo);
+        ModelRenderer_ClearDisplayObject((u8 *)&result->model);
+        Model_InitDisplayObject((u8 *)&result->model, 0, -1, FURRET_HOST->shadowGeo);
         scale = ball->scale * (*(f32 *)FURRET_ADDR(0x64) * 0.75f);
         result->model.unk_030.z = scale;
         result->model.unk_030.y = scale;
@@ -480,11 +480,11 @@ void func_8620169C(void) {
     for (i = 0; i < 4; i++) {
         ((unk_func_8620169C *)D_8620E198)->order[i] = i;
     }
-    count = func_8003570C() % 11;
+    count = Math_NextLcg() % 11;
     for (i = 0; i < count; i++) {
-        func_8003570C(); // Draw discarded.
-        first = func_8003570C() & 3;
-        second = func_8003570C() & 3;
+        Math_NextLcg(); // Draw discarded.
+        first = Math_NextLcg() & 3;
+        second = Math_NextLcg() & 3;
         value = ((unk_func_8620169C *)D_8620E198)->order[first];
         ((unk_func_8620169C *)D_8620E198)->order[first] = ((unk_func_8620169C *)D_8620E198)->order[second];
         ((unk_func_8620169C *)D_8620E198)->order[second] = value;
@@ -545,7 +545,7 @@ void func_862017F8(FurretBall *arg0) {
             for (i = 0; i != 4; i++) {
                 if (index == *(u8 *)((u8 *)D_8620E198 + i * 0x18 + 0x73BD2)) {
                     entry = (u8 *)D_8620E198 + i * 0x18 + 0x73BC0;
-                    func_80027A28(0xBF02, (u8)i);
+                    Audio_PlayObjectSound(0xBF02, (u8)i);
                 }
             }
             ((MinigameModelSlot *)D_87F119DC)->flags |= 0x10000000;
@@ -653,8 +653,8 @@ void func_86201DE4(s32 arg0, s32 arg1) {
 
 /* mkdraft:func_86201E70 begin */
 // PORT: func_87F025B8 is declared in port_types.h
-// PORT: func_8003F1DC is declared in port_types.h
-extern void func_8003F114(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
+// PORT: ModelRenderer_ClearDisplayObject is declared in port_types.h
+extern void Model_InitDisplayObject(u8 *node, s16 animation, s16 model, void *data);// PORT: as defined in game/src/3FBE0.c
 // PORT: D_8620E198 is declared in a header
 
 void func_86201E70(s32 arg0) {
@@ -733,8 +733,8 @@ void func_86201E70(s32 arg0) {
             child->size = arg0;
             child->unk_48 = 0.0f;
             child->unk_3C = data->model.unk_024;
-            func_8003F1DC((u8 *)&data->model);
-            func_8003F114((u8 *)&data->model, 0, -1, value);
+            ModelRenderer_ClearDisplayObject((u8 *)&data->model);
+            Model_InitDisplayObject((u8 *)&data->model, 0, -1, value);
             data->model.unk_000.unk_02 |= 0x10;
         }
     }
@@ -769,9 +769,9 @@ void func_8620218C(MinigameModelSlot *arg0, MinigameModelSlot *arg1) {
                     p.y = arg1->unk_10.y - arg0->unk_10.y;
                     p.z = arg1->unk_10.z - arg0->unk_10.z;
                     if (dist == 0.0f) {
-                        n.x = 2.0f * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) - 1.0f;
-                        n.y = 2.0f * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) - 1.0f;
-                        n.z = 2.0f * (Port_IdoU32ToF32(func_8003570C()) / 4294967296.0f) - 1.0f;
+                        n.x = 2.0f * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) - 1.0f;
+                        n.y = 2.0f * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) - 1.0f;
+                        n.z = 2.0f * (Port_IdoU32ToF32(Math_NextLcg()) / 4294967296.0f) - 1.0f;
                         if (n.x == 0.0f && n.y == 0.0f && n.z == 0.0f) {
                             n.x = 1.0f;
                         }
@@ -780,7 +780,7 @@ void func_8620218C(MinigameModelSlot *arg0, MinigameModelSlot *arg1) {
                         n.y = dy;
                         n.z = dz;
                     }
-                    func_80035A10((f32 *)&n);
+                    Vec3f_Normalize((f32 *)&n);
                     k = (p.x * n.x + p.y * n.y + p.z * n.z) * 0.1f;
                     a->velDelta.x += n.x * k;
                     a->velDelta.y += n.y * k;
@@ -848,7 +848,7 @@ void func_862025E0(void) {
 // at +0x2182 of the object at FURRET_HOST->session, and 0x20000000 otherwise; this function
 // counts the four 24-byte records at D_8620E198 + 0x73BBC that carry 0x20000000, selects a
 // 16-byte table from D_862090A8..D_862090B4 by the byte at +0x2181 of the same object,
-// shuffles the table with 256 exchanges indexed by func_8003570C() % count, and then writes
+// shuffles the table with 256 exchanges indexed by Math_NextLcg() % count, and then writes
 // table[count++] to word +0xC of each counted record in slot order.
 //!bug: the switch has no default. A selector outside 0..3 leaves src uninitialized, so the
 // 16-byte copy below reads whatever that frame slot holds.
@@ -895,8 +895,8 @@ void func_862026C8(void) {
 
     if (count > 0) {
         for (i = 0; i != 0x100; i++) {
-            a = func_8003570C() % count;
-            b = func_8003570C() % count;
+            a = Math_NextLcg() % count;
+            b = Math_NextLcg() % count;
             t = table[a];
             table[a] = table[b];
             table[b] = t;
@@ -922,7 +922,7 @@ void func_862026C8(void) {
 // carry the 0x20000000 bit. The signed halfword at slot +0x10 is copied from
 // D_86208F28 + 0x3C, and the byte at slot +0x16 starts as the slot's own index; the first
 // and last of those bytes are then exchanged, and when the byte at +0x60 is nonzero they
-// are exchanged up to 40 more times in pairs picked by func_8003570C.
+// are exchanged up to 40 more times in pairs picked by Math_NextLcg.
 
 void func_862028F0(void) {
     s32 slot;
@@ -946,11 +946,11 @@ void func_862028F0(void) {
     *((u8 *)(((u8 *)D_8620E198) + 0x73BD2)) = 3;
     *((u8 *)(((u8 *)D_8620E198) + 0x73C1A)) = 0;
     if ((*((u8 *)(((u8 *)D_8620E198) + 0x60))) != 0) {
-        swap_count = func_8003570C() % 41;
+        swap_count = Math_NextLcg() % 41;
         for (slot = 0; slot < swap_count; slot++) {
-            func_8003570C();
-            first_slot = func_8003570C() & 3;
-            second_slot = func_8003570C() & 3;
+            Math_NextLcg();
+            first_slot = Math_NextLcg() & 3;
+            second_slot = Math_NextLcg() & 3;
             first_record = ((u8 *)D_8620E198) + (first_slot * 24) + 0x73BBC;
             second_record = ((u8 *)D_8620E198) + (second_slot * 24) + 0x73BBC;
             swap_value = first_record[0x16];
@@ -977,7 +977,7 @@ extern void func_87F0C094(void *, f32, f32, f32, f32, s16, s16);
 void func_86202AC4(void) {
     s32 i;
 
-    func_80035700(Port_XcheckOsGetCount(5, "func_86202AC4", (u32)osGetTime())); // PORT: mini-game cross-check (xcheck.c)
+    Math_SeedLcg(Port_XcheckOsGetCount(5, "func_86202AC4", (u32)osGetTime())); // PORT: mini-game cross-check (xcheck.c)
     for (i = 0; i < 0x80; i++) {
         func_87F026E8(&FURRET_HOST->ballPool, &FURRET_HOST->ballSlots[i]);
     }
@@ -990,33 +990,33 @@ void func_86202AC4(void) {
     *(s32 *)((u8 *)D_8620E198 + 0x48) = 1;
     *(s32 *)((u8 *)D_8620E198 + 0x73BB0) = 0;
     func_8620169C();
-    ((unk_func_86202AC4 *)D_8620E198)->unk73BAC = (func_80001FF0() >> 1) * 60;
+    ((unk_func_86202AC4 *)D_8620E198)->unk73BAC = (Display_GetRefreshRate() >> 1) * 60;
     func_862028F0();
     func_87F0C094((u8 *)D_8620E198 + 0x70, 56.0f, 47.0f, 56.0f, 2708.0f, -0x23E1, 0x2000);
 }
 
 // PORT: D_8620E198 is declared in a header
 // Initializes the scene parameters at the start of D_8620E198: clears bit 0x80 of the byte at
-// 0xE4, then stores constants. Values divided by func_80001FF0 (refresh rate, 50 PAL / 60
+// 0xE4, then stores constants. Values divided by Display_GetRefreshRate (refresh rate, 50 PAL / 60
 // NTSC; //@src/dp_intro.c) are per-second amounts converted to per-frame. The float at 0x30
 // is 0.97 at 60 Hz and 0.963 otherwise.
 // FAKE: the float fields set to zero are assigned integer 0; with 0.0f IDO keeps the zero in
 // a saved float register and adds a stack frame; diff score 1562 without it.
 void func_86202C14(void) {
     *(u8 *)((u8 *)D_8620E198 + 0xE4) &= ~0x80;
-    *(f32 *)((u8 *)D_8620E198 + 0x0) = -120.0f / func_80001FF0();
-    *(f32 *)((u8 *)D_8620E198 + 0x8) = 0.0f / func_80001FF0();
-    *(f32 *)((u8 *)D_8620E198 + 0x4) = -6000.0f / func_80001FF0();
+    *(f32 *)((u8 *)D_8620E198 + 0x0) = -120.0f / Display_GetRefreshRate();
+    *(f32 *)((u8 *)D_8620E198 + 0x8) = 0.0f / Display_GetRefreshRate();
+    *(f32 *)((u8 *)D_8620E198 + 0x4) = -6000.0f / Display_GetRefreshRate();
     *(f32 *)((u8 *)D_8620E198 + 0xC) = 0.6f;
     *(f32 *)((u8 *)D_8620E198 + 0x14) = 1.0f;
     *(f32 *)((u8 *)D_8620E198 + 0x10) = 0;
-    *(f32 *)((u8 *)D_8620E198 + 0x18) = 660.0f / func_80001FF0();
+    *(f32 *)((u8 *)D_8620E198 + 0x18) = 660.0f / Display_GetRefreshRate();
     *(f32 *)((u8 *)D_8620E198 + 0x20) = 9999.99f;
     *(f32 *)((u8 *)D_8620E198 + 0x1C) = 0;
     *(s32 *)((u8 *)D_8620E198 + 0x48) = 1;
     *(s32 *)((u8 *)D_8620E198 + 0x50) = 128;
     *(s32 *)((u8 *)D_8620E198 + 0x4C) = 0;
-    if (func_80001FF0() == 60) {
+    if (Display_GetRefreshRate() == 60) {
         *(f32 *)((u8 *)D_8620E198 + 0x30) = 0.97f;
     } else {
         *(f32 *)((u8 *)D_8620E198 + 0x30) = 0.963f;
@@ -1026,7 +1026,7 @@ void func_86202C14(void) {
     *(s32 *)((u8 *)D_8620E198 + 0x3C) = 3;
     *(s32 *)((u8 *)D_8620E198 + 0x44) = 10;
     *(s32 *)((u8 *)D_8620E198 + 0x40) = 1;
-    *(f32 *)((u8 *)D_8620E198 + 0x24) = 2700.0f / func_80001FF0();
+    *(f32 *)((u8 *)D_8620E198 + 0x24) = 2700.0f / Display_GetRefreshRate();
     *(f32 *)((u8 *)D_8620E198 + 0x2C) = 1000.0f;
     *(f32 *)((u8 *)D_8620E198 + 0x28) = 0;
     *(s32 *)((u8 *)D_8620E198 + 0x54) = 2;
@@ -1098,19 +1098,19 @@ func_87F01F34(FURRET_HOST->session);
 func_87F00030();
 func_87F0455C();
 func_86202C14();
-func_8004DDF4(155);
-func_8004DDF4(153);
+ModelLibrary_Load(155);
+ModelLibrary_Load(153);
 func_87F0C094(((u8 *)D_8620E198)+112,56.0f,47.0f,56.0f,2708.0f,-9185,8192);
 pool=MainPool_AllocState(main_pool_get_available(),0);
 FURRET_HOST->stageGeo=process_geo_layout(pool,D_86208038);
-FURRET_HOST->ballModels[0]=func_8004DF38(pool,153,0);
-FURRET_HOST->ballModels[1]=func_8004DF38(pool,153,1);
-FURRET_HOST->ballModels[2]=func_8004DF38(pool,153,2);
-FURRET_HOST->ballModels[3]=func_8004DF38(pool,153,3);
+FURRET_HOST->ballModels[0]=ModelLibrary_BuildModel(pool,153,0);
+FURRET_HOST->ballModels[1]=ModelLibrary_BuildModel(pool,153,1);
+FURRET_HOST->ballModels[2]=ModelLibrary_BuildModel(pool,153,2);
+FURRET_HOST->ballModels[3]=ModelLibrary_BuildModel(pool,153,3);
 FURRET_HOST->shadowGeo=process_geo_layout(pool,D_862093B8);
-FURRET_HOST->models155[0]=func_8004DF38(pool,155,0);
-FURRET_HOST->models155[1]=func_8004DF38(pool,155,1);
-FURRET_HOST->models155[2]=func_8004DF38(pool,155,2);
+FURRET_HOST->models155[0]=ModelLibrary_BuildModel(pool,155,0);
+FURRET_HOST->models155[1]=ModelLibrary_BuildModel(pool,155,1);
+FURRET_HOST->models155[2]=ModelLibrary_BuildModel(pool,155,2);
 for(i=0;i<4;i++) FURRET_HOST->triangleVertices[i]=MainPool_AllocAligned(pool,D_8620DF60[i].count*48,8);
 MainPool_FinalizeAllocation(pool);
 ModelRenderer_InitDisplayRoots();
@@ -1168,7 +1168,7 @@ func_87F00688();
 
 // PORT: D_8620E198 is declared in a header
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 
 // Entry in the array at D+0x728BC; the flag word sits at +0xC and consecutive
 // entries are 0x18C apart.
@@ -1200,7 +1200,7 @@ s32 func_8620392C(void) {
             *(s32 *)record &= ~0x40000000;
         }
     }
-    func_800225C4(0x28);
+    Audio_FadeOutMusic(0x28);
     func_87F0C358((u8 *)D_8620E198 + 0x70, 0x3C, -282.8427124f, 0.0f, -282.8427124f,
                   1400.0f, -45.0f,
                   *(s16 *)((u8 *)D_8620E198 + 0x8E) * 0.005493247882f);
@@ -1332,7 +1332,7 @@ extern void GfxRect_DrawTextured(s32, s32, s16, s16, s32, s32, s32, s32, s32);
 extern void func_87F061F0(void);
 extern Gfx D_80094E38[];
 extern Gfx D_80094F50[];
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 extern Gfx * D_800D0510;
 // PORT: D_8620E198 is declared in a header
 void func_862040AC(void) {
@@ -1345,8 +1345,8 @@ void func_862040AC(void) {
     Gfx *g;
     if (*(u8 *)((u8 *)FURRET_HOST->session + 0x2180) != 4) {
     gSPDisplayList(D_800D0510++, D_80094E38);
-        p = (u16 *)func_8004C990(0x1B2, *((u8 *)D_8620E198 + 0x73CB8));
-        func_8004D1FC(p);
+        p = (u16 *)ResourceManager_GetTexture(0x1B2, *((u8 *)D_8620E198 + 0x73CB8));
+        Texture_LoadBlock(p);
         scale = 0.8f;
         xa = (f32)p[0] * scale;
         if (xa > 0.0f) { bx = 0.5f; } else { bx = -0.5f; }
@@ -1354,8 +1354,8 @@ void func_862040AC(void) {
         if (ya > 0.0f) { by = 0.5f; } else { by = -0.5f; }
 
         GfxRect_DrawTextured(0x1C, 0x10, (s16)(s32)(bx + xa), (s16)(s32)(by + ya), 0, 0, 0x500, 0x500, 0);
-        p = (u16 *)func_8004C990(0x1B2, *((u8 *)D_8620E198 + 0x73CB9));
-        func_8004D1FC(p);
+        p = (u16 *)ResourceManager_GetTexture(0x1B2, *((u8 *)D_8620E198 + 0x73CB9));
+        Texture_LoadBlock(p);
 
         xa = (f32)p[0] * scale;
         if (xa > 0.0f) { bx = 0.5f; } else { bx = -0.5f; }
@@ -1363,8 +1363,8 @@ void func_862040AC(void) {
         if (ya > 0.0f) { by = 0.5f; } else { by = -0.5f; }
 
         GfxRect_DrawTextured(0x61, 0x10, (s16)(s32)(bx + xa), (s16)(s32)(by + ya), 0, 0, 0x500, 0x500, 0);
-        p = (u16 *)func_8004C990(0x1B2, *((u8 *)D_8620E198 + 0x73CBA));
-        func_8004D1FC(p);
+        p = (u16 *)ResourceManager_GetTexture(0x1B2, *((u8 *)D_8620E198 + 0x73CBA));
+        Texture_LoadBlock(p);
 
         xa = (f32)p[0] * scale;
         if (xa > 0.0f) { bx = 0.5f; } else { bx = -0.5f; }
@@ -1372,8 +1372,8 @@ void func_862040AC(void) {
         if (ya > 0.0f) { by = 0.5f; } else { by = -0.5f; }
 
         GfxRect_DrawTextured(0xA6, 0x10, (s16)(s32)(bx + xa), (s16)(s32)(by + ya), 0, 0, 0x500, 0x500, 0);
-        p = (u16 *)func_8004C990(0x1B2, *((u8 *)D_8620E198 + 0x73CBB));
-        func_8004D1FC(p);
+        p = (u16 *)ResourceManager_GetTexture(0x1B2, *((u8 *)D_8620E198 + 0x73CBB));
+        Texture_LoadBlock(p);
 
         xa = (f32)p[0] * scale;
         if (xa > 0.0f) { bx = 0.5f; } else { bx = -0.5f; }
@@ -1391,8 +1391,8 @@ void func_862040AC(void) {
     func_86203F50(*(s32 *)((u8 *)D_8620E198 + 0x73BD8), 0x61, 0x10, 0x0, 0x64, 0x0, 0xC8, 0xFF, 0x9B);
     func_86203F50(*(s32 *)((u8 *)D_8620E198 + 0x73BF0), 0xA6, 0x10, 0x78, 0x0, 0x0, 0xFF, 0xA0, 0xBE);
     func_86203F50(*(s32 *)((u8 *)D_8620E198 + 0x73C08), 0xEB, 0x10, 0xD2, 0x5A, 0x0, 0xFF, 0xFF, 0x8C);
-    first = func_80001FF0();
-    second = func_80001FF0();
+    first = Display_GetRefreshRate();
+    second = Display_GetRefreshRate();
     amount = (*(s32 *)((u8 *)D_8620E198 + 0x73BAC) + (first >> 1) - 1) / (second >> 1);
     gDPSetPrimColor(D_800D0510++, 0, 0, 0xC8, 0xFF, 0x73, 0xFF);
     gDPSetEnvColor(D_800D0510++, 0, 0x46, 0, 0xFF);
@@ -1437,10 +1437,10 @@ void func_862048B0(void) {
         func_87F01D44();
     }
     func_87F0C88C((u8 *)D_8620E198 + 0x120);
-    func_80008648();
+    BgStage_AdvanceFrame();
 }
 
-extern void func_800225C4(s32);
+extern void Audio_FadeOutMusic(s32);
 extern void Audio_PlayDefaultSound(s32);
 void func_86204A00(void) {
     s32 temp_v0;
@@ -1451,12 +1451,12 @@ void func_86204A00(void) {
         StageContext_SetClearColor(0xFFFF);
         StageFade_StartFromTransparent(0x14);
         *(s32 *)((u8 *)D_8620E198 + 0xE8) = 2;
-        func_800225C4(0x28);
+        Audio_FadeOutMusic(0x28);
         Audio_PlayDefaultSound(0xCF0B);
         break;
     case 2:
         func_86200020(0);
-        func_800226C0(3);
+        Audio_PlayCue(3);
         break;
     }
 }
@@ -1465,7 +1465,7 @@ void func_86204A00(void) {
 // PORT: D_8620E198 is declared in a header
 extern void func_86201E70(s32);
 extern void func_862070B0(void);
-extern void func_80028118(s32);
+extern void Audio_RequestTempoRamp(s32);
 extern void Audio_PlayDefaultSound(s32);
 
 void func_86204A9C(void) {
@@ -1478,7 +1478,7 @@ void func_86204A9C(void) {
         ((unk_func_86204A9C *)D_8620E198)->unk73BB0 = 0;
         if (FURRET_HOST->ballPool.used < *(s32 *)((u8 *)D_8620E198 + 0x48) &&
             ((unk_func_86204A9C *)D_8620E198)->unk73BAC > 0) {
-            value = *(s32 *)((u8 *)D_8620E198 + 0x48) * (func_8003570C() % 34);
+            value = *(s32 *)((u8 *)D_8620E198 + 0x48) * (Math_NextLcg() % 34);
             if (value >= 81) {
                 func_86201E70(5);
             } else if (value >= 61) {
@@ -1491,8 +1491,8 @@ void func_86204A9C(void) {
         }
     }
     if (*(s32 *)((u8 *)D_8620E198 + 0x54) != 3) {
-        first = func_80001FF0();
-        if ((s32)(*(u32 *)((u8 *)D_8620E198 + 0x48) * ((func_80001FF0() >> 1) * 60 / 3)) < (first >> 1) * 60 - ((unk_func_86204A9C *)D_8620E198)->unk73BAC) {
+        first = Display_GetRefreshRate();
+        if ((s32)(*(u32 *)((u8 *)D_8620E198 + 0x48) * ((Display_GetRefreshRate() >> 1) * 60 / 3)) < (first >> 1) * 60 - ((unk_func_86204A9C *)D_8620E198)->unk73BAC) {
             *(u32 *)((u8 *)D_8620E198 + 0x48) = *(u32 *)((u8 *)D_8620E198 + 0x48) + 1;
         }
     }
@@ -1520,12 +1520,12 @@ void func_86204A9C(void) {
             }
         }
     }
-    if (((unk_func_86204A9C *)D_8620E198)->unk73BAC < (func_80001FF0() >> 1) * 30) {
-        func_80028118(11);
+    if (((unk_func_86204A9C *)D_8620E198)->unk73BAC < (Display_GetRefreshRate() >> 1) * 30) {
+        Audio_RequestTempoRamp(11);
     }
-    first = func_80001FF0();
-    amount = (((unk_func_86204A9C *)D_8620E198)->unk73BAC + (first >> 1) - 1) / (func_80001FF0() >> 1);
-    if (((unk_func_86204A9C *)D_8620E198)->unk73BAC % (func_80001FF0() >> 1) == 0 && amount < 4) {
+    first = Display_GetRefreshRate();
+    amount = (((unk_func_86204A9C *)D_8620E198)->unk73BAC + (first >> 1) - 1) / (Display_GetRefreshRate() >> 1);
+    if (((unk_func_86204A9C *)D_8620E198)->unk73BAC % (Display_GetRefreshRate() >> 1) == 0 && amount < 4) {
         if (amount == 0) {
             Audio_PlayDefaultSound(0xCF06);
         } else {
@@ -1551,7 +1551,7 @@ void func_86204EB8(void) {
 extern s32 func_87F01A40(void);
 extern u32 func_87F006AC(void);
 extern void Audio_PlayDefaultSound(s32);
-extern void func_80021ED8(s32);
+extern void Audio_PlayMusic(s32);
 void func_86204F20(void) {
     s32 state;
 
@@ -1569,7 +1569,7 @@ void func_86204F20(void) {
         if (func_87F006AC() == 2) {
             *(s32 *)((u8 *)D_8620E198 + 0xE8) = 4;
             Audio_PlayDefaultSound(0x2F01);
-            func_80021ED8(0x2F);
+            Audio_PlayMusic(0x2F);
             return;
         }
         return;
@@ -1663,10 +1663,10 @@ void func_86204FEC(void) {
 extern void func_862048B0();
 extern void func_86204FEC();
 void func_862052A0(void) {
-    func_800086A4(2);
+    StageLoader_RunFrames(2);
     StageFade_StartFromOpaque(0xA);
     do {
-        func_80064D28();
+        Game_ReadInputs();
         func_86204FEC();
         func_862048B0();
     } while ((*(s32 *)((u8 *)(D_8620E198) + (0xE8))) != 8);
@@ -1685,35 +1685,35 @@ s32 func_86205308(uintptr_t arg0, uintptr_t arg1) {
     D_8620E198 = &D_8620E1A0;
     FURRET_HOST->session = (u8 *)arg1;
     if (*(u8 *)((u8 *)FURRET_HOST->session + 0x2180) == 4) {
-        func_80027EE0(4095);
+        Audio_HandleEngineCommand(4095);
     }
     Gfx_InitDisplayListBuffers(0x20000, 0);
     var_v0 = StageContext_Allocate(0, 0, 2, 1, 2, 1);
-    func_8004C09C(295);
+    ResourceManager_Init(295);
     func_87F09EBC(&FURRET_HOST->panel, FURRET_HOST->session);
-    func_8004C8C0(307);
-    func_8004C8C0(260);
-    func_8004C8C0(434);
+    ResourceManager_LoadTextureFile(307);
+    ResourceManager_LoadTextureFile(260);
+    ResourceManager_LoadTextureFile(434);
     func_87F06EAC(154, &FURRET_HOST->instructions, FURRET_HOST->session);
-    func_80047588(*(s32 *)((u8 *)D_8620E198 + 0x73C24) | 0x28, 0);
+    Font_Init(*(s32 *)((u8 *)D_8620E198 + 0x73C24) | 0x28, 0);
     Asset_LoadToSegment(1 /* PORT: segment of D_1000000 (absolute symbol at 0x01000000) */, D_446E30, D_447D00, 0);
     // FAKE: both assignments must share one source line; split over two lines diff score 30
     ptr = (u8 *)D_800CE060, end = (u8 *)&D_800CE060[4]; // PORT: host ControllerState stride, stop at the array end (D_800CE100 is not adjacent on the host)
     do {
-        func_80006148((ControllerState *)ptr);
+        Cont_EnableStickAsDpad((ControllerState *)ptr);
         ptr += sizeof(ControllerState);
     } while (ptr != end);
     func_87F061D0();
     func_86202E94();
-    func_80008514(var_v0);
+    StageContext_Activate(var_v0);
     func_862052A0();
-    func_80008574();
-    func_80006158();
+    StageContext_Deactivate();
+    Cont_ResetInputModes();
     func_80047610();
     func_8004C398();
     Gfx_FreeDisplayListBuffers();
     main_pool_pop_state(0x4D59524D); // 'MYRM'
     func_87F0F480(FURRET_HOST->session);
-    func_80027EE0(4094);
+    Audio_HandleEngineCommand(4094);
     return *(s32 *)((u8 *)D_8620E198 + 0x73CC0);
 }

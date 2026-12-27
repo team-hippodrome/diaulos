@@ -3,21 +3,18 @@
 #include "638E0.h"
 #include "36300.h"
 #include "4420.h"
+
 extern void _bzero(void *, s32);
 
 // Prototypes of functions defined in other files (from their definitions; tools/add_prototypes.py)
-void func_8414FB24(u8*);
 
-
-
-extern u8 func_84154B24(void);
-// PORT: func_80003F74 is declared by the port (merge)
+// PORT: Dma_ReadRomChunks is declared by the port (merge)
 extern u8 D_15833A0[];
 
 // Copies the 0x44-byte record arg1 (1-based) of D_15833A0 into this side's
 // block at +0x49C, after clearing it.  arg1 == 0xFF leaves the block alone,
 // arg1 == 0 only clears it.
-void func_8414A2F0(u8 arg0, volatile u8 arg1) {
+void BattleCom_LoadTrainerProfile(u8 arg0, volatile u8 arg1) {
     u8 *buf;
     u8 *end;
 
@@ -30,91 +27,96 @@ void func_8414A2F0(u8 arg0, volatile u8 arg1) {
         if (1) {
             buf = (u8 *)((uintptr_t)scratch & ~(uintptr_t)7); // PORT: no truncation
             if (idx != 0xFF) {
-                _bzero(D_841951F8[arg0] + 0x49C, 0x44);
+                _bzero(&sBattleTeams[arg0]->unk_49C, 0x44);
                 if (idx != 0) {
-                    func_80003F74(buf, (end = D_15833A0 + arg1 * 0x44) - 0x44, end, 0);
-                    _bcopy(buf, D_841951F8[arg0] + 0x49C, 0x44);
+                    Dma_ReadRomChunks(buf, (end = D_15833A0 + arg1 * 0x44) - 0x44, end, 0);
+                    _bcopy(buf, &sBattleTeams[arg0]->unk_49C, 0x44);
                 }
             }
         }
     }
 }
 
-u8 *func_8414A3A0(u8 arg0) {
-    return D_841951F8[arg0] + 0x49C;
+/* Returns pointer to side arg0's 0x44-byte COM trainer profile block. */
+unk_BattleTeam_49C *BattleCom_GetTrainerProfile(u8 arg0) {
+    return &sBattleTeams[arg0]->unk_49C;
 }
 
-s32 func_8414A3C0(u8 arg0, u32 arg1) {
-    return (*(u32 *)(D_841951F8[arg0] + 0x49C) & arg1) != 0;
+/* mkdraft:BattleCom_SimulateAllCandidates begin */
+s32 BattleCom_HasTrainerProfileFlag(u8 arg0, u32 arg1) {
+    return (sBattleTeams[arg0]->unk_49C.unk_00 & arg1) != 0;
 }
 
-void func_8414A3E8(void) {
+/* Loads COM trainer profiles for both battle sides using each team's comProfileId. */
+void BattleCom_LoadBothTrainerProfiles(void) {
     s32 i;
-    u8 **p;
-    p = D_841951F8;
+    BattleTeam **p;
+    p = sBattleTeams;
     i = 0;
     do {
-        func_8414A2F0(i, (*p)[0x49A]);
+        BattleCom_LoadTrainerProfile(i, (*p)->comProfileId);
         i++;
         p++;
     } while (i != 2);
 }
 
-void func_8414A440(u8 *arg0, u8 arg1, u8 arg2) {
+/* Resets a candidate plan record's score fields and two branch slots for a stay-in move. */
+void BattleCom_ResetStayPlanRecord(unk_D_8419D7C0 *arg0, u8 arg1, u8 arg2) {
     s32 i;
-    u8 *var_s0;
-    u8 *temp_s2;
+    Frag79Entry *var_s0;
+    Frag79Entry *temp_s2;
 
-    *(s32 *)(arg0 + 0x10) = 0;
-    *(s32 *)(arg0 + 0x14) = 0;
-    *(s32 *)(arg0 + 0x18) = 0;
-    *(s32 *)(arg0 + 0x0C) = 0;
-    *(s32 *)(arg0 + 0x1C) = 0;
-    *(s32 *)(arg0 + 0x20) = 0;
-    *(s32 *)(arg0 + 0x24) = 0x80000000;
-    var_s0 = arg0 + 0x28;
+    arg0->unk_10 = 0;
+    arg0->unk_14 = 0;
+    arg0->unk_18 = 0;
+    arg0->unk_0C = 0;
+    arg0->unk_1C = 0;
+    arg0->unk_20 = 0;
+    arg0->unk_24 = 0x80000000;
+    var_s0 = arg0->unk_28;
     i = 0;
     do {
         temp_s2 = var_s0;
-        _bzero(var_s0, 0x40);
+        _bzero(var_s0, sizeof(Frag79Entry));
         i += 0x40;
-        var_s0 += 0x40;
-        temp_s2[arg1 + 6] = arg2;
+        var_s0++;
+        temp_s2->eval.moves[arg1] = arg2;
     } while (i != 0x80);
 }
 
-void func_8414A4E4(u8 *arg0, u8 arg1, u8 arg2, u8 arg3) {
+/* Resets a candidate plan record's score fields and two branch slots for a switch-in plus follow-up move. */
+void BattleCom_ResetSwitchPlanRecord(unk_D_8419D7C0 *arg0, u8 arg1, u8 arg2, u8 arg3) {
     s32 i;
-    u8 *var_s0;
-    u8 *temp_s2;
+    Frag79Entry *var_s0;
+    Frag79Entry *temp_s2;
 
-    *(s32 *)(arg0 + 0x10) = 0;
-    *(s32 *)(arg0 + 0x14) = 0;
-    *(s32 *)(arg0 + 0x18) = 0;
-    *(s32 *)(arg0 + 0x0C) = 0;
-    *(s32 *)(arg0 + 0x1C) = 0;
-    *(s32 *)(arg0 + 0x20) = 0;
-    *(s32 *)(arg0 + 0x24) = 0x80000000;
-    var_s0 = arg0 + 0x28;
+    arg0->unk_10 = 0;
+    arg0->unk_14 = 0;
+    arg0->unk_18 = 0;
+    arg0->unk_0C = 0;
+    arg0->unk_1C = 0;
+    arg0->unk_20 = 0;
+    arg0->unk_24 = 0x80000000;
+    var_s0 = arg0->unk_28;
     i = 0;
     do {
         temp_s2 = var_s0;
-        _bzero(var_s0, 0x40);
+        _bzero(var_s0, sizeof(Frag79Entry));
         i += 0x40;
-        var_s0 += 0x40;
-        temp_s2[arg1 + 2] = arg2;
-        temp_s2[arg1 + 6] = arg3;
+        var_s0++;
+        temp_s2->unk02[arg1] = arg2;
+        temp_s2->eval.moves[arg1] = arg3;
     } while (i != 0x80);
 }
 
-extern u8 func_80062D20(u8);
-extern u8 *func_8414A3A0(u8);
-#define rec ((A59CRec *)recp)
-void func_8414A59C(u8 *recp, u8 side) {
-    u8 *fp;
+extern u8 Move_GetEffect(u8);
+
+/* Aggregates simulated turn branch outcomes into KO odds, expected damages, and weighted damage/effect scores. */
+void BattleCom_AggregatePlanBranches(unk_D_8419D7C0 *rec, u8 side) {
+    unk_BattleTeam_49C *fp;
     s32 i;
-    A59CEnt *ent;
-    A59CSub *sub;
+    Frag79Entry *ent;
+    Frag79Eval *sub;
     u8 other;
     s32 v;
     s32 v0, v1;
@@ -138,77 +140,77 @@ void func_8414A59C(u8 *recp, u8 side) {
     f32 B[2];
     s32 pad2[3];
 
-    fp = func_8414A3A0(side);
-    rec->w10 = 0;
-    rec->w14 = 0;
-    rec->u2 = 0;
-    rec->u4 = 0;
+    fp = BattleCom_GetTrainerProfile(side);
+    rec->unk_10 = 0;
+    rec->unk_14 = 0;
+    rec->unk_02[0] = 0;
+    rec->unk_02[1] = 0;
     sum160 = 0;
     sum15C = 0;
     flag = 0;
-    adj = (fp[5] - 0x80) * 0.6;
+    adj = (fp->unk_05 - 0x80) * 0.6;
     other = 1 - side;
-    for (i = 0; i < rec->count; i++) {
-        ent = &rec->ent[i];
-        sub = &ent->sub;
-        hp[side] = ((A59CMon *)D_841951F8[side])[ent->idx[side]].hp;
-        hp[other] = ((A59CMon *)D_841951F8[other])[ent->idx[other]].hp;
-        hq[side] = ((A59CMon *)D_841951F8[side])[ent->idx[side]].hq;
-        hq[other] = ((A59CMon *)D_841951F8[other])[ent->idx[other]].hq;
-        hr[side] = ((unk_D_84195208 *)D_84195208[side])->unk_46;
-        hr[other] = ((unk_D_84195208 *)D_84195208[other])->unk_46;
+    for (i = 0; i < rec->unk_01; i++) {
+        ent = &rec->unk_28[i];
+        sub = &ent->eval;
+        hp[side] = sBattleTeams[side]->party[ent->unk02[side]].hp;
+        hp[other] = sBattleTeams[other]->party[ent->unk02[other]].hp;
+        hq[side] = sBattleTeams[side]->party[ent->unk02[side]].maxHp;
+        hq[other] = sBattleTeams[other]->party[ent->unk02[other]].maxHp;
+        hr[side] = sBattleActiveMons[side]->substituteHp;
+        hr[other] = sBattleActiveMons[other]->substituteHp;
 
-        hs[side] = ((hp[other] < rec->ent[i].sub.hA[side]) ? hp[other] : sub->hA[side]) + ((hr[other] < sub->h16[side]) ? hr[other] : sub->h16[side]);
-        hs[other] = ((hp[side] < sub->hA[other]) ? hp[side] : sub->hA[other]) + ((hr[side] < sub->h16[other]) ? hr[side] : sub->h16[other]);
+        hs[side] = ((hp[other] < rec->unk_28[i].eval.unk0A[side]) ? hp[other] : sub->unk0A[side]) + ((hr[other] < sub->unk16[side]) ? hr[other] : sub->unk16[side]);
+        hs[other] = ((hp[side] < sub->unk0A[other]) ? hp[side] : sub->unk0A[other]) + ((hr[side] < sub->unk16[other]) ? hr[side] : sub->unk16[other]);
 
-        func_841485A4(&a144[side], hs[side], hp[other]);
-        func_841485A4(&a144[other], hs[other], hq[side]);
-        func_841485A4(&a140[side], sub->h12[side], hq[side]);
-        func_841485A4(&a140[other], sub->h12[other], hq[other]);
-        func_841485A4(&a13C[side], sub->h1A[side], hp[side]);
-        func_841485A4(&a13C[other], sub->h1A[other], hp[other]);
-        func_841485A4(&a138[side], sub->h1E[side], hp[side]);
-        func_841485A4(&a138[other], sub->h1E[other], hp[other]);
-        func_841485A4(&a134[side], sub->h22[side], hp[side]);
-        func_841485A4(&a134[other], sub->h22[other], hp[other]);
+        BattleCom_CalcScaledRatioByte(&a144[side], hs[side], hp[other]);
+        BattleCom_CalcScaledRatioByte(&a144[other], hs[other], hq[side]);
+        BattleCom_CalcScaledRatioByte(&a140[side], sub->unk12[side], hq[side]);
+        BattleCom_CalcScaledRatioByte(&a140[other], sub->unk12[other], hq[other]);
+        BattleCom_CalcScaledRatioByte(&a13C[side], sub->unk1A[side], hp[side]);
+        BattleCom_CalcScaledRatioByte(&a13C[other], sub->unk1A[other], hp[other]);
+        BattleCom_CalcScaledRatioByte(&a138[side], sub->unk1E[side], hp[side]);
+        BattleCom_CalcScaledRatioByte(&a138[other], sub->unk1E[other], hp[other]);
+        BattleCom_CalcScaledRatioByte(&a134[side], sub->unk22[side], hp[side]);
+        BattleCom_CalcScaledRatioByte(&a134[other], sub->unk22[other], hp[other]);
 
-        if (sub->c6[side] + adj > 255) {
-            sub->c6[side] = 255;
+        if (sub->unk06[side] + adj > 255) {
+            sub->unk06[side] = 255;
         }
-        if (sub->c6[side] + adj < 0) {
-            sub->c6[side] = 0;
+        if (sub->unk06[side] + adj < 0) {
+            sub->unk06[side] = 0;
         }
-        if (sub->c6[other] - adj > 255) {
-            sub->c6[other] = 255;
+        if (sub->unk06[other] - adj > 255) {
+            sub->unk06[other] = 255;
         }
-        if (sub->c6[other] - adj < 0) {
-            sub->c6[other] = 0;
-        }
-
-        f = ent->b0 / 255.0f;
-        A[0] = sub->c4[0] / 255.0f;
-        A[1] = sub->c4[1] / 255.0f;
-        B[0] = sub->c6[0] / 255.0f;
-        B[1] = sub->c6[1] / 255.0f;
-
-        if (sub->hA[0] >= hp[1]) {
-            rec->u2 = A[0] * sub->c6[0] * f;
-        }
-        if (sub->hA[1] >= hp[0]) {
-            rec->u4 = A[1] * sub->c6[1] * f;
-        }
-        if (func_80062D20(sub->b2[0]) == 7) {
-            rec->u4 = 0xFF;
-        }
-        if (func_80062D20(sub->b2[1]) == 7) {
-            rec->u2 = 0xFF;
+        if (sub->unk06[other] - adj < 0) {
+            sub->unk06[other] = 0;
         }
 
-        if (!(ent->flags & 4) && sub->c4[side] > 0) {
-            if (sub->hA[side] > 0) {
+        f = ent->unk00 / 255.0f;
+        A[0] = sub->unk04[0] / 255.0f;
+        A[1] = sub->unk04[1] / 255.0f;
+        B[0] = sub->unk06[0] / 255.0f;
+        B[1] = sub->unk06[1] / 255.0f;
+
+        if (sub->unk0A[0] >= hp[1]) {
+            rec->unk_02[0] = A[0] * sub->unk06[0] * f;
+        }
+        if (sub->unk0A[1] >= hp[0]) {
+            rec->unk_02[1] = A[1] * sub->unk06[1] * f;
+        }
+        if (Move_GetEffect(sub->moves[0]) == 7) {
+            rec->unk_02[1] = 0xFF;
+        }
+        if (Move_GetEffect(sub->moves[1]) == 7) {
+            rec->unk_02[0] = 0xFF;
+        }
+
+        if (!(ent->unk01 & 4) && sub->unk04[side] > 0) {
+            if (sub->unk0A[side] > 0) {
                 flag = 1;
             }
-            if (sub->h16[side] > 0) {
+            if (sub->unk16[side] > 0) {
                 flag = 1;
             }
             if (sub->flags & 2) {
@@ -216,8 +218,8 @@ void func_8414A59C(u8 *recp, u8 side) {
             }
         }
 
-        v0 = ((sub->hA[side] + sub->h16[side]) * A[side]) * sub->c6[side];
-        v1 = ((sub->hA[other] + sub->h16[other]) * A[other]) * sub->c6[other];
+        v0 = ((sub->unk0A[side] + sub->unk16[side]) * A[side]) * sub->unk06[side];
+        v1 = ((sub->unk0A[other] + sub->unk16[other]) * A[other]) * sub->unk06[other];
         sum160 += v0 * f;
         sum15C += v1 * f;
 
@@ -236,179 +238,180 @@ void func_8414A59C(u8 *recp, u8 side) {
         r2 += v0 * A[other];
         r3 += v1 * A[other];
 
-        r0 *= func_8414A240();
-        r1 *= func_8414A24C();
-        r2 *= func_8414A240();
-        r3 *= func_8414A24C();
-        if (ent->flags & 1) {
+        r0 *= BattleCom_GetOffenseScoreWeight();
+        r1 *= BattleCom_GetDefenseScoreWeight();
+        r2 *= BattleCom_GetOffenseScoreWeight();
+        r3 *= BattleCom_GetDefenseScoreWeight();
+        if (ent->unk01 & 1) {
             r1 <<= 2;
         }
-        if (func_84154B64(other)[0x19] & 0x40) {
+        if (BattleCom_GetSimActiveMon(other)->subStatus5 & SUBSTATUS5_DESTINY_BOND) {
             r0 >>= 2;
         }
-        if ((rec->flags & 2) && !(rec->flags & 4)) {
-            r0 = r0 * ((unk_D_84195200 *)D_84195200[side])->unk_26 / ((unk_D_84195200 *)D_84195200[side])->unk_28;
-            r2 = r2 * ((unk_D_84195200 *)D_84195200[side])->unk_26 / ((unk_D_84195200 *)D_84195200[side])->unk_28;
+        if ((rec->unk_00 & 2) && !(rec->unk_00 & 4)) {
+            r0 = r0 * sBattleActivePartyMons[side]->hp / sBattleActivePartyMons[side]->maxHp;
+            r2 = r2 * sBattleActivePartyMons[side]->hp / sBattleActivePartyMons[side]->maxHp;
         }
-        sub->w2C[side] = r0;
-        sub->w2C[other] = r1;
-        rec->w10 += r0 * f * fp[8] + sub->hA[side] + sub->h16[side];
-        rec->w10 -= r1 * f * fp[9];
-        rec->w1C += r2 * f * fp[8] + sub->hA[side] + sub->h16[side];
-        rec->w1C -= r3 * f * fp[9];
+        sub->unk2C[side] = r0;
+        sub->unk2C[other] = r1;
+        rec->unk_10 += r0 * f * fp->unk_08 + sub->unk0A[side] + sub->unk16[side];
+        rec->unk_10 -= r1 * f * fp->unk_09;
+        rec->unk_1C += r2 * f * fp->unk_08 + sub->unk0A[side] + sub->unk16[side];
+        rec->unk_1C -= r3 * f * fp->unk_09;
 
-        v1 = sub->w34[side] * f;
-        if (rec->flags & 2) {
-            v1 = fp[7] * v1 / 0x9F6;
+        v1 = sub->unk34[side] * f;
+        if (rec->unk_00 & 2) {
+            v1 = fp->unk_07 * v1 / 0x9F6;
         }
         v0 = v1;
         v1 = (v1 * A[side]) * B[side];
         v0 = B[side] * v0;
-        rec->w14 += v1 * fp[10];
-        rec->w20 += v0 * fp[10];
+        rec->unk_14 += v1 * fp->unk_0A;
+        rec->unk_20 += v0 * fp->unk_0A;
     }
-    rec->u6 = sum160 / 255;
-    rec->u8_ = sum15C / 255;
+    rec->unk_06 = sum160 / 255;
+    rec->unk_08 = sum15C / 255;
     if (flag == 0) {
-        rec->flags |= 0x10;
+        rec->unk_00 |= 0x10;
     }
 }
-#undef rec
 
-/* mkdraft:func_8414B574 begin */
-extern u8 func_84154B24(void);
-extern void func_84149294(u8);
-extern void func_8414A440(u8 *, u8, u8);
-extern void func_8414A4E4(u8 *, u8, u8, u8);
-extern void func_8414A59C(u8 *, u8);
-extern s32 func_8414A3C0(u8, u32);
+/* mkdraft:BattleCom_SimulateAllCandidates begin */
+
+extern s32 BattleCom_HasTrainerProfileFlag(u8, u32);
 
 // 0x58-byte record stride: the target indexes the same base with a
 // /4 quotient (record) and a %4 remainder (byte within the record).
 
-
-void func_8414B574(void)
+/* Predicts opponent switching and simulates all valid stay-in and switch candidates in sComCandidatePlans[0..23]. */
+void BattleCom_SimulateAllCandidates(void)
 {
   s32 temp_v0;
   s32 var_s2;
-  u8 *var_s0;
-  u8 *temp_t0;
+  unk_D_8419D7C0 *var_s0;
+  TeamRecord *temp_t0;
   u8 **slot;
-  temp_v0 = func_84154B24();
-  if (func_8414A3C0((u8) temp_v0, 4) == 0)
+  temp_v0 = BattleCom_GetDecidingSide();
+  if (BattleCom_HasTrainerProfileFlag((u8) temp_v0, 4) == 0)
   {
-    func_84149294(1 - temp_v0);
+    BattleCom_PredictOpponentSwitch(1 - temp_v0);
   }
   // The side's record pointer is re-read on every pass; the calls below can replace it.
-  slot = &D_841951F8[temp_v0];
+  slot = &sBattleTeams[temp_v0];
   // Comma init/incr keeps both walkers in one for-clause; this is what lets the
-  // loop-invariant &D_841951F8 / &D_84195208 bases materialize before the
+  // loop-invariant &sBattleTeams / &sBattleActiveMons bases materialize before the
   // var_s0 / var_s2 initializations in the target's prologue.
-  for (var_s0 = D_8419D7C0, var_s2 = 0; var_s2 != 0x18; var_s2++, var_s0 += 0xA8)
+  for (var_s0 = sComCandidatePlans, var_s2 = 0; var_s2 != 0x18; var_s2++, var_s0++)
   {
-    if ((*var_s0) & 1)
+    if (var_s0->unk_00 & 1)
     {
       temp_t0 = *slot;
-      if ((var_s2 / 4) == temp_t0[0xA])
+      if ((var_s2 / 4) == temp_t0->unk00[10])
       {
-        if (((&D_84195208[temp_v0][var_s2 % 4])[9] & 0x3F) > 0)
+        if ((sBattleActiveMons[temp_v0]->pp[var_s2 % 4] & 0x3F) > 0)
         {
-          func_8414A440(var_s0, temp_v0, (&D_84195208[temp_v0][var_s2 % 4])[5]);
+          BattleCom_ResetStayPlanRecord(var_s0, temp_v0, sBattleActiveMons[temp_v0]->moves[var_s2 % 4]);
         }
         else
         {
-          func_8414A440(var_s0, temp_v0, 0xA5);
+          BattleCom_ResetStayPlanRecord(var_s0, temp_v0, 0xA5);
         }
-        func_8414EFD0(var_s0);
-        func_8414A59C(var_s0, temp_v0);
+        BattleCom_SimulateStayCandidate(var_s0);
+        BattleCom_AggregatePlanBranches(var_s0, temp_v0);
       }
       else
       {
-        func_8414A4E4(var_s0, temp_v0, var_s2 / 4, ((TeamRecord *) temp_t0)[var_s2 / 4].unk00[(var_s2 % 4) + 0x1A]);
-        if ((func_8414A3C0(temp_v0, 2) == 0) || (func_8414C924(var_s2, 4) != 0))
+        BattleCom_ResetSwitchPlanRecord(var_s0, temp_v0, var_s2 / 4, temp_t0[var_s2 / 4].unk00[var_s2 % 4 + 26]);
+        if ((BattleCom_HasTrainerProfileFlag(temp_v0, 2) == 0) || (BattleCom_HasCandidateFlag(var_s2, 4) != 0))
         {
-          func_8414EFF0(var_s0);
-          func_8414A59C(var_s0, temp_v0);
+          BattleCom_SimulateSwitchCandidate(var_s0);
+          BattleCom_AggregatePlanBranches(var_s0, temp_v0);
         }
       }
     }
   }
 }
-/* mkdraft:func_8414B574 end */
 
-// D_8419D7C0 holds 24 0xA8-byte records; func_8414BEE8 clears all 0xFC0 bytes.
-void func_8414B73C(void) {
+/* mkdraft:BattleCom_SimulateAllCandidates end */
+
+// sComCandidatePlans holds 24 0xA8-byte records; BattleCom_ClearCandidatePlans clears all 0xFC0 bytes.
+void BattleCom_ApplyAllEffectAdjustments(void) {
     s32 var_s1;
     s32 i;
-    u8 *entry;
+    unk_D_8419D7C0 *entry;
 
-    var_s1 = func_84154B24();
+    var_s1 = BattleCom_GetDecidingSide();
     for (i = 0; i < 24; i++) {
-        entry = &D_8419D7C0[i * 0xA8];
-        if (entry[0] & 1) {
-            if (!(entry[0] & 2) || func_8414A3C0(var_s1, 2) == 0) {
-                func_8414FB24(entry);
+        entry = &sComCandidatePlans[i];
+        if (entry->unk_00 & 1) {
+            if (!(entry->unk_00 & 2) || BattleCom_HasTrainerProfileFlag(var_s1, 2) == 0) {
+                BattleCom_AdjustCandidateByEffect(entry);
             }
         }
     }
 }
 
-extern u16 func_8414A258(void);
-s32 func_8414B7BC(u8 side) {
+extern u16 BattleCom_GetSwitchBaseWeight(void);
+
+/* Computes a stay-in score bias for the active Pokemon's Freeze, Sleep, or Toxic counter status. */
+s32 BattleCom_CalcStatusStayBias(u8 side) {
     s32 result;
 
     result = 0;
-    if (D_84195200[side][0x24] & 0x20) {
-        result = func_8414A258() * 255;
-    } else if (D_84195200[side][0x24] & 7) {
-        result = func_8414A258() * 128;
-    } else if (D_84195200[side][0x24] & 8) {
-        if (D_84195208[side][0x11] & 1) {
-            result = -(D_84195208[side][0x14] * func_8414A258() * 32);
+    if (sBattleActivePartyMons[side]->statusCondition & STATUS_FREEZE) {
+        result = BattleCom_GetSwitchBaseWeight() * 255;
+    } else if (sBattleActivePartyMons[side]->statusCondition & STATUS_SLEEP_MASK) {
+        result = BattleCom_GetSwitchBaseWeight() * 128;
+    } else if (sBattleActivePartyMons[side]->statusCondition & STATUS_POISON) {
+        if (sBattleActiveMons[side]->subStatus5 & SUBSTATUS5_TOXIC) {
+            result = -(sBattleActiveMons[side]->unk_13[1] * BattleCom_GetSwitchBaseWeight() * 32);
         }
     }
     return result;
 }
 
-extern u16 func_8414A258(void);
-s32 func_8414B878(u8 side) {
+extern u16 BattleCom_GetSwitchBaseWeight(void);
+
+/* Computes a stay-in score adjustment based on Perish Song countdown and Mean Look trapping. */
+s32 BattleCom_CalcPerishSongStayBias(u8 side) {
     u8 other;
     s32 result = 0;
 
-    if (D_84195208[side][0xD] & 0x10) {
-        if ((D_84195208[side][0x11] & 0x80) && (D_84195208[other = 1 - side][0xD] & 0x10)) {
-            if (D_84195208[side][0x17] == 1) {
-                result = -(func_8414A258() << 9);
+    if (sBattleActiveMons[side]->subStatus1 & SUBSTATUS1_PERISH_SONG) {
+        if ((sBattleActiveMons[side]->subStatus5 & SUBSTATUS5_CANT_ESCAPE) && (sBattleActiveMons[other = 1 - side]->subStatus1 & SUBSTATUS1_PERISH_SONG)) {
+            if (sBattleActiveMons[side]->unk_13[4] == 1) {
+                result = -(BattleCom_GetSwitchBaseWeight() << 9);
             } else {
-                result = func_8414A258() << 9;
+                result = BattleCom_GetSwitchBaseWeight() << 9;
             }
         } else {
-            result = -((4 - D_84195208[side][0x17]) * (func_8414A258() << 7));
+            result = -((4 - sBattleActiveMons[side]->unk_13[4]) * (BattleCom_GetSwitchBaseWeight() << 7));
         }
     }
     return result;
 }
 
-/* mkdraft:func_8414B958 begin */
-extern u16 func_8414A258(void);
+/* mkdraft:BattleCom_CalcEvasionStayBonus begin */
+extern u16 BattleCom_GetSwitchBaseWeight(void);
 
-s32 func_8414B958(u8 arg0) {
+/* Computes a stay-in bonus proportional to positive evasion boosts so COM keeps evasion setups. */
+s32 BattleCom_CalcEvasionStayBonus(u8 arg0) {
     u32 factor;
     s32 ret;
 
     ret = 0;
-    if (D_84195208[arg0][0x24] >= 8) {
-        factor = func_8414A258();
-        ret = ((D_84195208[arg0][0x24] << 6) - 0x1C0) * factor;
+    if (sBattleActiveMons[arg0]->statStages[6] >= 8) {
+        factor = BattleCom_GetSwitchBaseWeight();
+        ret = ((sBattleActiveMons[arg0]->statStages[6] << 6) - 0x1C0) * factor;
     }
     return ret;
 }
-/* mkdraft:func_8414B958 end */
 
-void func_8414B9D0(void) {
+/* Adds KO-finish, switch-safety, and active-status/Perish/evasion stay-in adjustments to unk_0C of all candidates. */
+void BattleCom_ScoreSwitchAndStayBiases(void) {
     s32 side;
-    u8 *party;
-    u8 *e;
+    BattleTeam *party;
+    unk_D_8419D7C0 *e;
     s32 i;
     s32 val;
     u8 dmg;
@@ -416,67 +419,68 @@ void func_8414B9D0(void) {
     u8 inv;
     u8 hp;
     s32 lo;
-    u8 *mon;
+    BattleMon *mon;
     s32 a;
     u8 b;
 
-    side = func_84154B24();
+    side = BattleCom_GetDecidingSide();
     best = 0xFF;
-    inv = 0xFF - func_8414A3A0(side)[6];
-    party = D_841951F8[side];
-    lo = party[0xA] * 4;
+    inv = 0xFF - BattleCom_GetTrainerProfile(side)->unk_06;
+    party = sBattleTeams[side];
+    lo = party->activePartyIndex * 4;
     for (i = lo; i < lo + 4; i++) {
-        e = &D_8419D7C0[i * 0xA8];
-        if (e[0] & 1) {
-            func_841485A4(&dmg, *(u16 *)(e + 8), ((unk_D_84195200 *)D_84195200[side])->unk_28);
+        e = &sComCandidatePlans[i];
+        if (e->unk_00 & 1) {
+            BattleCom_CalcScaledRatioByte(&dmg, e->unk_08, sBattleActivePartyMons[side]->maxHp);
             if (dmg < best) {
                 best = dmg;
             }
-            *(s32 *)(e + 0xC) += (inv * *(u16 *)(e + side * 2 + 2) * (s32)func_8414A258()) / 0xFF;
+            e->unk_0C += (inv * e->unk_02[side] * (s32)BattleCom_GetSwitchBaseWeight()) / 0xFF;
         }
     }
-    party = D_841951F8[side];
-    hp = (((unk_D_84195200 *)D_84195200[side])->unk_26 * 0xFF) / ((unk_D_84195200 *)D_84195200[side])->unk_28;
-    for (i = 0; i < party[8] * 4; i++) {
-        e = &D_8419D7C0[i * 0xA8];
+    party = sBattleTeams[side];
+    hp = (sBattleActivePartyMons[side]->hp * 0xFF) / sBattleActivePartyMons[side]->maxHp;
+    for (i = 0; i < party->pickedCount * 4; i++) {
+        e = &sComCandidatePlans[i];
         if ((i & 3) == 0) {
             val = 0x80000000;
         }
-        if (e[0] & 1) {
+        if (e->unk_00 & 1) {
             if (val == 0x80000000) {
-                val = (i / 4) * 0x58;
-                if (e[0] & 2) {
-                    mon = party + val; mon += 0x18;
-                    party = D_841951F8[side];
-                    func_841485A4(&dmg, *(u16 *)(e + 8), *(u16 *)(mon + 0x28));
+                val = (i / 4) * sizeof(BattleMon);
+                if (e->unk_00 & 2) {
+                    mon = (BattleMon *)((u8 *)party + val); mon = (BattleMon *)((u8 *)mon + 0x18);
+                    party = sBattleTeams[side];
+                    BattleCom_CalcScaledRatioByte(&dmg, e->unk_08, mon->maxHp);
                     do {
-                        b = (*(u16 *)(mon + 0x26) * 0xFF) / *(u16 *)(mon + 0x28);
-                        val = func_8414A258();
+                        b = (mon->hp * 0xFF) / mon->maxHp;
+                        val = BattleCom_GetSwitchBaseWeight();
                     } while (0);
                     val = (best - dmg - inv - 0x7F) * val;
 
                     val = ((0xFF - hp) / 128) * val * ((0xFF - b) / 64);
-                    party = D_841951F8[side];
+                    party = sBattleTeams[side];
                 } else {
-                    val = func_8414B7BC(side);
-                    val += func_8414B878(side);
-                    val += func_8414B958(side);
-                    party = D_841951F8[side];
+                    val = BattleCom_CalcStatusStayBias(side);
+                    val += BattleCom_CalcPerishSongStayBias(side);
+                    val += BattleCom_CalcEvasionStayBonus(side);
+                    party = sBattleTeams[side];
                 }
 
             }
-            *(s32 *)(e + 0xC) += val;
+            e->unk_0C += val;
         }
     }
 }
 
-void func_8414BDA0(void) {
+/* Sums all four component scores (unk_10 + unk_14 + unk_0C + unk_18) into final score unk_24 for valid candidates. */
+void BattleCom_FinalizeCandidateScores(void) {
     s32 i;
     u8 *entry;
 
-    func_8414A3A0(func_84154B24());
+    BattleCom_GetTrainerProfile(BattleCom_GetDecidingSide());
     for (i = 0; i < 24; i++) {
-        entry = D_8419D7C0 + i * 168;
+        entry = ((u8 *)sComCandidatePlans) + i * 168;
         if (entry[0] & 1) {
             *(u32 *)(entry + 36) = *(u32 *)(entry + 20) + *(u32 *)(entry + 12) +
                                    *(u32 *)(entry + 24) + *(u32 *)(entry + 16);
@@ -484,22 +488,25 @@ void func_8414BDA0(void) {
     }
 }
 
-void func_8414BEB0(void) {
-    func_8414B574();
-    func_8414B73C();
-    func_8414B9D0();
-    func_8414BDA0();
+/* Runs all four COM candidate evaluation stages in sequence. */
+void BattleCom_EvaluateAllCandidates(void) {
+    BattleCom_SimulateAllCandidates();
+    BattleCom_ApplyAllEffectAdjustments();
+    BattleCom_ScoreSwitchAndStayBiases();
+    BattleCom_FinalizeCandidateScores();
 }
 
-void func_8414BEE8(void) {
-    _bzero(D_8419D7C0, 0xFC0);
+/* Zeroes all 24 candidate action plan records in sComCandidatePlans. */
+void BattleCom_ClearCandidatePlans(void) {
+    _bzero(sComCandidatePlans, 24 * sizeof(unk_D_8419D7C0));
 }
 
-s32 func_8414BF10(u8 arg0, u8 arg1) {
+/* Checks whether a move is permitted when the side has only one remaining Pokemon (blocks self-sacrifice moves). */
+s32 BattleCom_IsMoveAllowedOnLastMon(u8 arg0, u8 arg1) {
     u8 temp_v0;
 
-    temp_v0 = func_80062D20(arg1);
-    if (D_841951F8[arg0][9] < 2) {
+    temp_v0 = Move_GetEffect(arg1);
+    if (sBattleTeams[arg0]->unk_009 < 2) {
         if (temp_v0 == 7) return 0;
         if (temp_v0 == 0x62) return 0;
         if (temp_v0 == 0x72) return 0;
@@ -507,16 +514,17 @@ s32 func_8414BF10(u8 arg0, u8 arg1) {
     return 1;
 }
 
-s32 func_8414BF94(u8 side, u8 slot) {
+/* Checks whether active move slot 0..3 can legally be chosen this turn. */
+s32 BattleCom_IsActiveMoveSelectable(u8 side, u8 slot) {
     s32 status;
     u8 *mon;
     u8 *move;
 
-    status = func_8413888C(side);
-    if (D_84195248[side].kind == 5) {
+    status = Battle_HasMoveWithPp(side);
+    if (sSideSelectionStates[side].rootMenuKind == 5) {
         return 0;
     }
-    mon = D_84195208[side];
+    mon = sBattleActiveMons[side];
     move = mon + slot; // PORT: was (u32) math
     if (move[5] == 0) {
         return 0;
@@ -530,18 +538,18 @@ s32 func_8414BF94(u8 side, u8 slot) {
     return 1;
 }
 
-/* mkdraft:func_8414C048 begin */
+/* mkdraft:BattleCom_IsSwitchCandidateSelectable begin */
 
 // Selectability test for one party slot of side arg0. Returns 0 when the side is
 // in state 2, when arg1 is outside the party (bound test against party[8]), when
 // the slot's u16 at 0x3E is zero, or when byte 0x1A + arg2 of its 0x58-byte
 // record is zero. Unless the side is in state 5, the choice is also rejected by
-// slot 1 of the D_8419520C record table carrying flag 0x80 in byte 0x11, by
-// D_84195208[arg0][27] being nonzero, and by func_8414A3C0(arg0, 2) being
+// slot 1 of the sBattleActiveMon1 record table carrying flag 0x80 in byte 0x11, by
+// sBattleActiveMons[arg0][27] being nonzero, and by BattleCom_HasTrainerProfileFlag(arg0, 2) being
 // nonzero.
 
-
-s32 func_8414C048(u8 arg0, u8 arg1, u8 arg2) {
+/* Checks whether switching to party slot arg1 with follow-up move arg2 is legal for side arg0. */
+s32 BattleCom_IsSwitchCandidateSelectable(u8 arg0, u8 arg1, u8 arg2) {
     // FAKE: u32 copy of arg1 that only steers codegen. The bound test below is
     // signed (slt), and the two record-stride products keep separate types
     // (mulu through slot, mul through arg1), so uopt emits retail's two shift
@@ -551,42 +559,36 @@ s32 func_8414C048(u8 arg0, u8 arg1, u8 arg2) {
     // bound test, scores 2 (sltu for slt).
     u32 slot = arg1;
 
-    if (D_84195248[arg0].kind == 2) {
+    if (sSideSelectionStates[arg0].rootMenuKind == 2) {
         return 0;
     }
-    if ((s32)slot >= ((u8 *)D_841951F8[arg0])[8]) {
+    if ((s32)slot >= sBattleTeams[arg0]->pickedCount) {
         return 0;
     }
-    if (*(u16 *)(((u8 *)D_841951F8[arg0]) + slot * 88 + 62) == 0) {
+    if (*(u16 *)(((u8 *)sBattleTeams[arg0]) + slot * 88 + 62) == 0) {
         return 0;
     }
-    if (((u8 *)D_841951F8[arg0])[arg1 * 88 + 26 + arg2] == 0) {
+    if (((u8 *)sBattleTeams[arg0])[arg1 * 88 + 26 + arg2] == 0) {
         return 0;
     }
-    if (D_84195248[arg0].kind != 5) {
-        /* D_8419520C names slot 1 of the two-pointer record table. */
-        if (D_84195208[1 - arg0][17] & 0x80 /* PORT: the other side */) {
+    if (sSideSelectionStates[arg0].rootMenuKind != 5) {
+        if (sBattleActiveMons[1 - arg0]->subStatus5 & 0x80 /* PORT: the other side */) {
             return 0;
         }
-        if (D_84195208[arg0][27] > 0) {
+        if (sBattleActiveMons[arg0]->unk_1B > 0) {
             return 0;
         }
-        if (func_8414A3C0(arg0, 2) != 0) {
+        if (BattleCom_HasTrainerProfileFlag(arg0, 2) != 0) {
             return 0;
         }
     }
     return 1;
 }
-/* mkdraft:func_8414C048 end */
 
-extern u8 func_84154B24(void);
-extern s32 func_8414BF94(u8, u8);
-extern s32 func_8414BF10(u8, u8);
-extern s32 func_8414C048(u8, u8, u8);
-extern struct unk_D_84195248 D_84195248[2]; // PORT: typed (N64 stride 0x18)
+/* mkdraft:BattleCom_IsSwitchCandidateSelectable end */
 
-
-void func_8414C18C(void)
+/* Populates validity and switch/forced-switch flags across all 24 candidate slots in sComCandidatePlans. */
+void BattleCom_MarkValidCandidates(void)
 {
     unsigned char pad2;  // FAKE: unused
     unsigned char pad1;  // FAKE: unused
@@ -601,77 +603,76 @@ void func_8414C18C(void)
   s32 i;
   s32 flag;
   s32 idx;
-  u8 *p;
-  sp48 = func_84154B24();
+  unk_D_8419D7C0 *p;
+  sp48 = BattleCom_GetDecidingSide();
   sp44 = 1 - sp48;
   flag = 1;
   for (i = 0; i < 0x18; i++) {
-    p = D_8419D7C0 + i * 0xA8;
-    *p = 0;
+    p = &sComCandidatePlans[i];
+    p->unk_00 = 0;
     idx = i / 4;
-    if (idx == D_841951F8[sp48][0xA])
+    if (idx == sBattleTeams[sp48]->activePartyIndex)
     {
-      if (func_8414BF94(sp48, i % 4) && func_8414BF10(sp48, i % 4))
+      if (BattleCom_IsActiveMoveSelectable(sp48, i % 4) && BattleCom_IsMoveAllowedOnLastMon(sp48, i % 4))
       {
         flag = 0;
-        *p |= 1;
+        p->unk_00 |= 1;
       }
     }
     else
-      if (func_8414C048(sp48, idx, i % 4))
+      if (BattleCom_IsSwitchCandidateSelectable(sp48, idx, i % 4))
     {
       flag = 0;
-      *p |= 3;
-      if (D_84195248[sp48].kind == 5)
+      p->unk_00 |= 3;
+      if (sSideSelectionStates[sp48].rootMenuKind == 5)
       {
-        *p |= 4;
-        if (D_84195248[sp44].kind == 5)
+        p->unk_00 |= 4;
+        if (sSideSelectionStates[sp44].rootMenuKind == 5)
         {
-          *p |= 8;
+          p->unk_00 |= 8;
         }
       }
     }
   }
 
-  // FAKE: dead load of D_84195248[0]. It is not in the target body, but it changes
+  // FAKE: dead load of sSideSelectionStates[0]. It is not in the target body, but it changes
   // the register pressure the uopt allocator sees for the second loop: without it
   // the constants 5 and 0x18 swap registers (s5 <-> s4).
-  if (D_84195248[0].inputs[0] == NULL) {} // PORT: was a byte load of the first input pointer
+  if (sSideSelectionStates[0].inputs[0] == NULL) {} // PORT: was a byte load of the first input pointer
   if (flag != 0)
   {
     for (i = 0; i != 0x18; i++)
     {
       idx = i / 4;
-      if ((idx == D_841951F8[sp48][0xA]) && func_8414BF94(sp48, i % 4))
+      if ((idx == sBattleTeams[sp48]->activePartyIndex) && BattleCom_IsActiveMoveSelectable(sp48, i % 4))
       {
-        p = D_8419D7C0 + i * 0xA8;
-        *p |= 1;
+        p = &sComCandidatePlans[i];
+        p->unk_00 |= 1;
       }
     }
   }
 }
 
-/* mkdraft:func_8414C3BC begin */
-
-u8 func_8414C3BC(void) {
+/* Selects a random valid non-switch active move candidate, preferring non-deprioritized (flag 0x10 clear) moves. */
+u8 BattleCom_PickRandomActiveMove(void) {
     s32 i;
     s32 best;
     u32 bestVal;
-    u8 *entry;
+    unk_D_8419D7C0 *entry;
 
     best = -1;
     bestVal = 0;
-    entry = D_8419D7C0;
-    for (i = 0; i != 24; i++, entry += 0xA8) {
-        u8 flag = *entry;
+    entry = sComCandidatePlans;
+    for (i = 0; i != 24; i++, entry++) {
+        u8 flag = entry->unk_00;
         if ((flag & 1) != 0 && (flag & 2) == 0) {
             if ((flag & 0x10) == 0) {
-                u32 val = func_8003570C();
+                u32 val = Math_NextLcg();
                 if (bestVal < val) {
                     bestVal = val;
                     best = i;
                 } else if (bestVal == val) {
-                    if (best == -1 || (func_8003570C() & 1) != 0) {
+                    if (best == -1 || (Math_NextLcg() & 1) != 0) {
                         best = i;
                     }
                 }
@@ -687,25 +688,27 @@ u8 func_8414C3BC(void) {
     }
     return best;
 }
-/* mkdraft:func_8414C3BC end */
 
-/* mkdraft:func_8414C4AC begin */
-extern struct unk_D_84195248 D_84195248[2]; // PORT: typed (N64 stride 0x18)
-extern s32 *func_80062CE0(u8);
-extern void func_84156730(u8, u8);
-extern s32 func_84156774(u8, u8);
-extern s32 func_84156800(void *, s32); // PORT: debug hook, takes a pointer
+/* mkdraft:BattleCom_PickRandomActiveMove end */
 
-// Chooses this side's command for the turn and stores it in D_84195248[side].
-// Two scans over the 24 D_8419D7C0 records keep the highest priority entry
+/* mkdraft:BattleCom_CommitBestCommand begin */
+
+extern s32 *Move_GetName(u8);
+extern s32 BattleCom_PassDebugNameStub(void *, s32); // PORT: debug hook, takes a pointer
+
+// Chooses this side's command for the turn and stores it in sSideSelectionStates[side].
+// Two scans over the 24 sComCandidatePlans records keep the highest priority entry
 // (record word 0x24) among records with and without flag bit 0x10; the
 // non-0x10 pick is preferred, with the 0x10 pick used when none qualified.
 
-
-void func_8414C4AC(void) {
-    s32 pad[5]; // FAKE: fixes the 0x50 frame, which makes side spill to 0x38(sp); score 30 without it.
+/* Selects the winning move or switch candidate from sComCandidatePlans and writes COM menu commands to sSideSelectionStates. */
+void BattleCom_CommitBestCommand(void) {
+    s32 num_entries;
+    s32 entry_size;
+    s32 no_index;
+    s32 lowest_score;
+    s32 moves_per_slot;
     s32 side;
-    s32 side_offset;
     s32 party_slot;
     s32 move_slot;
     s32 base_index;
@@ -714,56 +717,60 @@ void func_8414C4AC(void) {
     s32 best_value_flag10;
     s32 best_index_flag10;
     s32 best_index;
-    u8 **record_ptr;
-    u8 *record;
-    u8 *entry;
+    BattleTeam **record_ptr;
+    BattleTeam *record;
+    unk_D_8419D7C0 *entry;
     u8 flag;
-    struct unk_D_84195248 *command; // PORT: typed
     s32 roll;
-    best_value = 0x80000000;
-    best_value_flag10 = 0x80000000;
-    best_index = -1;
-    best_index_flag10 = -1;
-    side = func_84154B24();
-    entry = D_8419D7C0;
+    num_entries = 24;
+    entry_size = 0xA8;
+    no_index = -1;
+    lowest_score = 0x80000000;
+    moves_per_slot = 4;
+    best_value = lowest_score;
+    best_value_flag10 = lowest_score;
+    best_index = no_index;
+    best_index_flag10 = no_index;
+    side = BattleCom_GetDecidingSide();
+    entry = sComCandidatePlans;
     i = 0;
     for (;;) {
-        flag = *((u8 *) (((u8 *) entry) + 0));
+        flag = entry->unk_00;
         if (flag & 1) {
             if (flag & 0x10) {
-                if (best_value_flag10 < (*((s32 *) (((u8 *) entry) + 0x24)))) {
+                if (best_value_flag10 < entry->unk_24) {
                     goto accept_entry_flag10;
                 }
-                if (best_value_flag10 != (*((s32 *) (((u8 *) entry) + 0x24)))) {
+                if (best_value_flag10 != entry->unk_24) {
                     goto skip_entry_flag10;
                 }
-                if (best_index_flag10 == (-1)) {
+                if (best_index_flag10 == no_index) {
                     goto accept_entry_flag10;
                 }
-                if (!(func_8003570C() & 1)) {
+                if (!(Math_NextLcg() & 1)) {
                     goto skip_entry_flag10;
                 }
                 accept_entry_flag10:
-                best_value_flag10 = *((s32 *) (((u8 *) entry) + 0x24));
+                best_value_flag10 = entry->unk_24;
 
                 best_index_flag10 = i;
                 skip_entry_flag10:
                 ;
             } else {
-                if (best_value < (*((s32 *) (((u8 *) entry) + 0x24)))) {
+                if (best_value < entry->unk_24) {
                     goto accept_entry;
                 }
-                if (best_value != (*((s32 *) (((u8 *) entry) + 0x24)))) {
+                if (best_value != entry->unk_24) {
                     goto skip_entry;
                 }
-                if (best_index == (-1)) {
+                if (best_index == no_index) {
                     goto accept_entry;
                 }
-                if (!(func_8003570C() & 1)) {
+                if (!(Math_NextLcg() & 1)) {
                     goto skip_entry;
                 }
                 accept_entry:
-                best_value = *((s32 *) (((u8 *) entry) + 0x24));
+                best_value = entry->unk_24;
 
                 best_index = i;
                 skip_entry:
@@ -771,51 +778,48 @@ void func_8414C4AC(void) {
             }
         }
         i += 1;
-        entry += 0xA8;
-        if (i < 24) { continue; }
+        entry++;
+        if (i < num_entries) { continue; }
         break;
     }
-    if ((best_index == (-1)) && (best_index_flag10 != (-1))) {
+    if ((best_index == no_index) && (best_index_flag10 != no_index)) {
         best_index = best_index_flag10;
     }
-    side_offset = side * 4;
-    record_ptr = &D_841951F8[side]; // PORT: pointer array (side_offset is the N64 stride)
+    record_ptr = &sBattleTeams[side]; // PORT: pointer array (the decomp steps it by the N64 stride)
     record = *record_ptr;
-    party_slot = best_index / 4;
-    if (party_slot == (*((u8 *) (((u8 *) record) + 0xA)))) {
-        if (func_8414A3C0(side, 0x400U) != 0) {
-            base_index = (*((u8 *) (((u8 *) (*record_ptr)) + 0xA))) * 4;
-            if (((*((u8 *) (((u8 *) D_8419D7C0) + (base_index * 0xA8)))) & 1) && (func_84156774(side, 1) == 0)) {
+    party_slot = best_index / moves_per_slot;
+    if (party_slot == record->activePartyIndex) {
+        if (BattleCom_HasTrainerProfileFlag(side, 0x400U) != 0) {
+            base_index = (*record_ptr)->activePartyIndex * moves_per_slot;
+            if ((sComCandidatePlans[base_index].unk_00 & 1) && (BattleCom_HasSideTrackedFlag(side, 1) == 0)) {
                 best_index = base_index;
-                func_84156730(side, 1);
+                BattleCom_SetSideTrackedFlag(side, 1);
             }
-        } else if (func_8414A3C0(side, 0x200U) != 0) {
+        } else if (BattleCom_HasTrainerProfileFlag(side, 0x200U) != 0) {
             // FAKE: empty if; keeps best_index_flag10 live across the 0x200
             // check so IDO assigns it $s5 and the -1 constant to $s4 (score 68
             // without it).
             if (best_index_flag10) {
             }
-            best_index = func_8414C3BC();
+            best_index = BattleCom_PickRandomActiveMove();
         }
-        move_slot = best_index % 4;
-        func_84156800(func_80062CE0(D_84195208[side][move_slot + 5]), 0); // PORT: pointer array
-        roll = func_8003570C();
-        command = &D_84195248[side]; // PORT: typed
-        command->cpuCommand = (s8) ((roll & 7) | 0x20);
-        command->cpuChoice = (s8) ((func_8003570C() & 7) | (move_slot * 0x10));
+        move_slot = best_index % moves_per_slot;
+        BattleCom_PassDebugNameStub(Move_GetName(sBattleActiveMons[side]->moves[move_slot]), 0); // PORT: pointer array
+        roll = Math_NextLcg();
+        sSideSelectionStates[side].comStep1Cmd = (s8) ((roll & 7) | 0x20);
+        sSideSelectionStates[side].comStep2Cmd = (s8) ((Math_NextLcg() & 7) | (move_slot * 0x10));
         return;
     }
-    func_84156800(&((u8 (*)[0x58]) record)[party_slot][0x4C], 0);
-    func_84156800(func_80062CE0(((u8 *) (&((u8 (*)[0x58]) (*record_ptr))[party_slot][(best_index % 4) + 0x1A]))[0]), 0);
-    roll = func_8003570C();
-    command = &D_84195248[side]; // PORT: typed
-    command->cpuCommand = (s8) ((roll & 7) | 0x50);
-    command->cpuChoice = (s8) ((func_8003570C() & 7) | (party_slot * 0x10));
+    BattleCom_PassDebugNameStub(record->party[party_slot].nickname, 0);
+    BattleCom_PassDebugNameStub(Move_GetName((*record_ptr)->party[party_slot].moves[best_index % moves_per_slot]), 0);
+    roll = Math_NextLcg();
+    sSideSelectionStates[side].comStep1Cmd = (s8) ((roll & 7) | 0x50);
+    sSideSelectionStates[side].comStep2Cmd = (s8) ((Math_NextLcg() & 7) | (party_slot * 0x10));
 }
-/* mkdraft:func_8414C4AC end */
 
-s32 func_8414C7D4(u8 arg0) {
-    switch (func_80062D20(arg0)) {
+/* Returns a move's priority bracket (0..3) for simulated turn-order comparison. */
+s32 BattleCom_GetMovePriorityTier(u8 arg0) {
+    switch (Move_GetEffect(arg0)) {
         case 111:
         case 116:
             return 3;
@@ -833,55 +837,55 @@ s32 func_8414C7D4(u8 arg0) {
     }
 }
 
+// 0xCC-byte records at the base returned by BattleCom_GetSimBattleState.
 
-// 0xCC-byte records at the base returned by func_84154B0C.
-
-// Comparator over the two record indices stored at bytes 0x19A/0x19B of func_84154B0C's base:
-// ranks each by func_8414C7D4(arg0[6 + index]) and returns 1 when the second ranks below the first,
-// 0 when it ranks above; on a tie, returns whether the second record's unk_42 is below the first's.
-s32 func_8414C858(u8 *arg0) {
-    u8 *records = func_84154B0C();
-    u8 first_index = records[0x19A];
-    u8 second_index = records[0x19B];
+// Comparator over the two record indices stored at bytes 0x19A/0x19B of BattleCom_GetSimBattleState's base:
+// ranks each by BattleCom_GetMovePriorityTier(arg0[6 + index]) and returns 1 when the second ranks below the first,
+// 0 when it ranks above; on a tie, returns whether the second record's speed is below the first's.
+s32 BattleCom_DoesComActFirst(u8 *arg0) {
+    unk_func_84154B0C *records = BattleCom_GetSimBattleState();
+    u8 first_index = records->unk_19A;
+    u8 second_index = records->unk_19B;
     u8 first;
     s32 second; // FAKE: s32 and narrowed only for the second comparison; diff score 120 without it.
 
-    first = func_8414C7D4((arg0 + 6)[first_index]);
-    second = func_8414C7D4((arg0 + 6)[second_index]);
+    first = BattleCom_GetMovePriorityTier((arg0 + 6)[first_index]);
+    second = BattleCom_GetMovePriorityTier((arg0 + 6)[second_index]);
     if (second < first) {
         return 1;
     }
     if (first < (u8)second) {
         return 0;
     }
-    if (((unk_func_84154B0C *)records)[second_index].unk_42 < ((unk_func_84154B0C *)records)[first_index].unk_42) {
+    if (records->sides[second_index].mon.modifiedSpeed < records->sides[first_index].mon.modifiedSpeed) {
         return 1;
     }
     return 0;
 }
 
-s32 func_8414C924(u8 arg0, u8 arg1) {
-    return (D_8419D7C0[arg0 * 0xA8] & arg1) != 0;
+/* Tests whether bitmask arg1 is set in candidate plan sComCandidatePlans[arg0].unk_00. */
+s32 BattleCom_HasCandidateFlag(u8 arg0, u8 arg1) {
+    return (sComCandidatePlans[arg0].unk_00 & arg1) != 0;
 }
 
-u8 *func_8414C960(u8 arg0) {
-    return D_8419D7C0 + arg0 * 0xA8;
+/* Returns pointer to candidate action plan record sComCandidatePlans[arg0]. */
+unk_D_8419D7C0 *BattleCom_GetCandidatePlan(u8 arg0) {
+    return &sComCandidatePlans[arg0];
 }
 
 // Returns the next free 0x40-byte slot of the array at +0x28 in a 0xA8-byte
-// D_8419D7C0 record and increments the record's slot count at +1.
-u8 *func_8414C98C(u8 *record) {
-    u8 *slot = record;
+// sComCandidatePlans record and increments the record's slot count at +1.
+u8 *BattleCom_AllocPlanBranch(unk_D_8419D7C0 *record) {
+    u8 *slot = (u8 *)&record->unk_28[record->unk_01];
 
-    slot += record[1] * 0x40;
-    slot += 0x28;
-    record[1]++;
+    record->unk_01++;
     if (0) {} // FAKE: diff score 200 without it.
     return slot;
 }
 
-void func_8414C9AC(u8 *arg0, u8 arg1) {
+/* Stores a simulation branch's probability weight and both sides' current party indices. */
+void BattleCom_InitPlanBranchHeader(u8 *arg0, u8 arg1) {
     arg0[0] = arg1;
-    arg0[2] = func_84154B30(0)[1];
-    arg0[3] = func_84154B30(1)[1];
+    arg0[2] = BattleCom_GetSimSideState(0)->unk_01;
+    arg0[3] = BattleCom_GetSimSideState(1)->unk_01;
 }

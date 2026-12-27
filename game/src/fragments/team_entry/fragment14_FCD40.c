@@ -104,7 +104,7 @@ s32 func_81304E24(Fragment14ConfirmPanel *arg0) {
     return 1;
 }
 
-extern void func_800226C0(s32);
+extern void Audio_PlayCue(s32);
 s32 Fragment14_UpdatePanelInput(Fragment14ConfirmPanel *arg0) {
     u16 pressed;
     ControllerState *controller;
@@ -116,37 +116,37 @@ s32 Fragment14_UpdatePanelInput(Fragment14ConfirmPanel *arg0) {
         switch (arg0->cursor) {
         case 0:
             if (func_81302290(arg0->owner) >= 10) {
-                func_800226C0(5);
+                Audio_PlayCue(5);
                 arg0->state = 3;
                 break;
             }
             /* fall through */
         case 1:
         case 2:
-            func_800226C0(0xA3);
+            Audio_PlayCue(0xA3);
             arg0->state = 4;
             func_81304BB0(arg0, 0);
             break;
         case 3:
-            func_800226C0(3);
+            Audio_PlayCue(3);
             arg0->state = 4;
             func_81304BB0(arg0, 0);
             break;
         }
     } else if (pressed & 0x4000) {
         arg0->cursor = 3;
-        func_800226C0(3);
+        Audio_PlayCue(3);
         arg0->state = 4;
         func_81304BB0(arg0, 0);
     } else if (pressed & 0x400) {
         if (arg0->cursor < 3) {
             arg0->cursor++;
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     } else if (pressed & 0x800) {
         if (arg0->cursor > 0) {
             arg0->cursor--;
-            func_800226C0(1);
+            Audio_PlayCue(1);
         }
     }
     return 1;
@@ -209,14 +209,14 @@ void Fragment14_UpdatePanelState(Fragment14ConfirmPanel *arg0, void *arg1) {
 extern Gfx *D_800D0510;
 // PORT: D_80094D90 is declared in a header
 extern void Gfx_FillRectRgb(s16, s16, s16, s16, u8, u8, u8);
-extern void func_800498C4(void);
-extern void func_800496A4(s32, s32);
-extern void func_8004989C(s32);
-extern void func_8004972C(s32, s32, s32, s32);
-// PORT: func_8004C874 is declared in port_types.h
-extern void func_800495BC(s32, s32, const char *, ...);
-extern void func_800495F8(s32, s32, s32, const char *, ...);
-extern void func_800499EC(void);
+extern void Font_ResetDrawState(void);
+extern void Font_SetActive(s32, s32);
+extern void Font_SetLineHeight(s32);
+extern void Font_SetEnvColor(s32, s32, s32, s32);
+// PORT: Text_GetString is declared in port_types.h
+extern void Font_Printf(s32, s32, const char *, ...);
+extern void Font_PrintfAligned(s32, s32, s32, const char *, ...);
+extern void Font_EndDraw(void);
 extern void func_81607408(void);
 void Fragment14_DrawPanelContents(Fragment14PanelRect *rectangle, f32 arg1, s32 arg2, f32 *arg3, void *arg4) {
     s32 lower_height;
@@ -235,21 +235,21 @@ void Fragment14_DrawPanelContents(Fragment14PanelRect *rectangle, f32 arg1, s32 
     gSPDisplayList(D_800D0510++, D_80094D90);
     Gfx_FillRectRgb(rectangle->x + 7, lower_y, rectangle->width - 17, lower_height, 120, 160, 255);
     func_81603598(106, 185, 9, -1, arg1);
-    func_800498C4();
-    func_800496A4(8, 1);
-    func_8004989C(28);
-    func_8004972C(255, 255, 255, (s32)(255.0f * arg1));
+    Font_ResetDrawState();
+    Font_SetActive(8, 1);
+    Font_SetLineHeight(28);
+    Font_SetEnvColor(255, 255, 255, (s32)(255.0f * arg1));
     if (header_height >= 4) {
-        func_800495BC(rectangle->x + 20, (s32)(rectangle->y + 14 - ((1.0f - arg1) * 34.0f)), func_8004C874(15, 0x4B));
-        func_800495F8(rectangle->x + rectangle->width - 24, (s32)(rectangle->y + 14 - ((1.0f - arg1) * 34.0f)), 2,
-            func_8004C874(15, *(s16 *)((u8 *)arg4 + 0x3E)));
-        func_800495BC(rectangle->x + 53, lower_y + 12, func_8004C874(15, 0x4A));
+        Font_Printf(rectangle->x + 20, (s32)(rectangle->y + 14 - ((1.0f - arg1) * 34.0f)), Text_GetString(15, 0x4B));
+        Font_PrintfAligned(rectangle->x + rectangle->width - 24, (s32)(rectangle->y + 14 - ((1.0f - arg1) * 34.0f)), 2,
+            Text_GetString(15, *(s16 *)((u8 *)arg4 + 0x3E)));
+        Font_Printf(rectangle->x + 53, lower_y + 12, Text_GetString(15, 0x4A));
     }
-    func_800496A4(16, 1);
+    Font_SetActive(16, 1);
     for (index = 0; index < 4; index++) {
-        func_800495BC(text_x, rectangle->y + index * 32 + 53, func_8004C874(15, index + 0x46));
+        Font_Printf(text_x, rectangle->y + index * 32 + 53, Text_GetString(15, index + 0x46));
     }
-    func_800499EC();
+    Font_EndDraw();
     if (arg1 > 0.99f && arg2 >= 0 && arg2 < 4) {
         func_81608918(text_x - 40, rectangle->y + arg2 * 32 + 53, arg3);
     }

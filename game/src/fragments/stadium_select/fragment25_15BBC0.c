@@ -220,8 +220,8 @@ f32 D_82103DB0 = 0.0f;
 f32 D_82103DB4 = 2.094395161f;
 
 extern u8 *D_82103DC8[3];
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 // Draws a sparkle's trail, oldest point first, the newest one white.
 void func_82102444(WhiteCitySparkle *arg0, s32 arg1) {
     static s32 D_82103DB8 = 150;
@@ -236,7 +236,7 @@ void func_82102444(WhiteCitySparkle *arg0, s32 arg1) {
 
     if (D_82103DC8[0] == NULL) {
         for (i = 0; i < 3; i++) {
-            D_82103DC8[i] = func_8004C990(0x46, D_82104110[i]);
+            D_82103DC8[i] = ResourceManager_GetTexture(0x46, D_82104110[i]);
         }
     }
     gSPDisplayList(D_800D0510++, D_80094E38);
@@ -271,7 +271,7 @@ void func_82102444(WhiteCitySparkle *arg0, s32 arg1) {
                 break;
             }
         }
-        func_8004D19C((s32)*(f32 *)(p + 4), (s32)(*(f32 *)(p + 8) - (f32)(*(u16 *)(D_82103DC8[0] + 2) / 2)),
+        Texture_Draw((s32)*(f32 *)(p + 4), (s32)(*(f32 *)(p + 8) - (f32)(*(u16 *)(D_82103DC8[0] + 2) / 2)),
                       D_82103DC8[j % 3], 1, 0);
     }
     gSPDisplayList(D_800D0510++, D_80094F50);

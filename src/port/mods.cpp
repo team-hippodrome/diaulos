@@ -27,12 +27,12 @@ namespace fs = std::filesystem;
 using json = nlohmann::json;
 
 extern "C" { // the game's own numbers for a move (638E0.c)
-unsigned char func_80062D20(unsigned char move); // effect
-unsigned char func_80062D5C(unsigned char move); // power
-unsigned char func_80062D98(unsigned char move); // type
-unsigned char func_80062DD4(unsigned char move); // accuracy, of 255
-unsigned char func_80062E10(unsigned char move); // PP
-unsigned char func_80062F2C(unsigned char move); // chance of its second effect, of 255
+unsigned char Move_GetEffect(unsigned char move); // effect
+unsigned char Move_GetPower(unsigned char move); // power
+unsigned char Move_GetType(unsigned char move); // type
+unsigned char Move_GetAccuracy(unsigned char move); // accuracy, of 255
+unsigned char Move_GetBasePp(unsigned char move); // PP
+unsigned char Move_GetEffectChance(unsigned char move); // chance of its second effect, of 255
 }
 
 namespace Mods {
@@ -347,11 +347,11 @@ ShowdownRules::Move RulesOf(const std::string& id, const json& entry, const Show
     if (known == rules.moves.end()) Fail("the move \"" + id + "\" has a base that does not exist: \"" + base + "\"");
     ShowdownRules::Move move = known->second;
     if (const uint8_t n = (uint8_t)ShowdownReplay::FindMove(base); n != 0) { // what the rules leave to the game
-        if (move.power < 0) move.power = func_80062D5C(n);
-        if (move.accuracy < 0) move.accuracy = func_80062DD4(n);
-        if (move.pp < 0) move.pp = func_80062E10(n);
-        if (move.chance < 0) move.chance = func_80062F2C(n);
-        if (move.effects.empty()) move.effects = { func_80062D20(n) };
+        if (move.power < 0) move.power = Move_GetPower(n);
+        if (move.accuracy < 0) move.accuracy = Move_GetAccuracy(n);
+        if (move.pp < 0) move.pp = Move_GetBasePp(n);
+        if (move.chance < 0) move.chance = Move_GetEffectChance(n);
+        if (move.effects.empty()) move.effects = { Move_GetEffect(n) };
     }
     move.name = entry.at("name");
     if (entry.contains("type")) {
@@ -654,7 +654,7 @@ extern "C" void Port_ModRecords(int species, unsigned char* records) {
             const uint8_t move = (uint8_t)(row + 1);
             const auto own = mon->moveAnimations.find(move);
             const int kind = gRules != nullptr && gRules->moveData[move] != nullptr ? gRules->moveData[move]->physical : -1;
-            a = own != mon->moveAnimations.end() ? &own->second : func_80062D5C(move) == 0 ? &status : (kind >= 0 ? kind != 0 : func_80062D98(move) < 20) ? &physical : &special;
+            a = own != mon->moveAnimations.end() ? &own->second : Move_GetPower(move) == 0 ? &status : (kind >= 0 ? kind != 0 : Move_GetType(move) < 20) ? &physical : &special;
         } else if (row == 252) {
             a = &sendOut;
         } else if (row == 253 || row == 263) {

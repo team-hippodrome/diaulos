@@ -2,6 +2,8 @@
 #include "showdown_battle.h" // PORT: a rules file's types
 #include "63CF0.h"
 #include "4CC20.h"
+#include "rules/port_rules.h" // PORT: the battle rules (src/port/rules)
+#include "language_rom.h" // PORT: Port_GameTextString
 
 
 const u32 D_800A5090[1] = { 0 };
@@ -88,14 +90,14 @@ s32 Type_ChartIndexToId(s32 arg0) {
     }
     return 0;
 }
-// PORT: func_8004C874 is declared in port_types.h
-char *func_80063270(u8 arg0) {
+/* Returns the name of type `arg0` from text bank 12, or a placeholder for an
+ * invalid type. */
+// PORT: Text_GetString is declared in port_types.h
+char *Type_GetName(u8 arg0) {
     void *result; // PORT: a pointer (was 32-bit)
-    if (arg0 == SHOWDOWN_TYPE_FAIRY) { // PORT: only a rules file has it (src/port/showdown_rules.cpp)
-        return "FAIRY";
-    }
+    if (arg0 == TYPE_FAIRY) return (char *)Port_GameTextString("PORT_TYPE_FAIRY"); // PORT: only under battle rules that have it
     if (arg0 < 0x1C) {
-        result = func_8004C874(0xC, D_80097FD8[Type_IdToChartIndex(arg0)]);
+        result = Text_GetString(0xC, D_80097FD8[Type_IdToChartIndex(arg0)]);
         if (result != 0) {
             return result;
         }
@@ -104,9 +106,13 @@ char *func_80063270(u8 arg0) {
 }
 
 
-u8 func_800632CC(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
+/* Multiplies the damage at `arg0` by the type chart entries for attacking type
+ * `arg1` against defending types `arg2` and `arg3` (in tenths), and returns the
+ * combined multiplier x10. Normal and Fighting do nothing to Ghost unless
+ * `arg4` (Foresight) is set. */
+u8 Type_ApplyEffectiveness(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
     u16 result = 10;
-    u8 *entry = (u8 *)Port_ShowdownBattle_TypeChart(D_80097E90); // PORT: a rules file's chart (src/port/showdown_rules.cpp)
+    u8 *entry = (u8 *)Port_ShowdownBattle_TypeChart(PortRule_TypeChart(D_80097E90)); // PORT: a rules file's chart; rule: type chart
     s32 hasDamage = 1;
 
     if (*arg0 == 0) {
@@ -143,9 +149,12 @@ u8 func_800632CC(s32 *arg0, u8 arg1, u8 arg2, u8 arg3, s32 arg4) {
     return result;
 }
 
-u8 func_80063454(u8 arg0, u8 arg1, u8 arg2, s32 arg3) {
+/* Returns the type chart multiplier x10 of attacking type `arg0` against
+ * defending types `arg1` and `arg2`; 0 for Normal or Fighting against Ghost
+ * unless `arg3` (Foresight) is set. */
+u8 Type_GetEffectiveness(u8 arg0, u8 arg1, u8 arg2, s32 arg3) {
     u16 result = 10;
-    u8 *entry = (u8 *)Port_ShowdownBattle_TypeChart(D_80097E90); // PORT: a rules file's chart (src/port/showdown_rules.cpp)
+    u8 *entry = (u8 *)Port_ShowdownBattle_TypeChart(PortRule_TypeChart(D_80097E90)); // PORT: a rules file's chart; rule: type chart
     if (((arg3 == 0) && ((arg0 == 0) || (arg0 == 1))) && ((arg1 == 8) || (arg2 == 8))) {
         if (!arg0) {
         }
@@ -162,6 +171,11 @@ u8 func_80063454(u8 arg0, u8 arg1, u8 arg2, s32 arg3) {
     return result;
 }
 
+/*
+ * Scans the 3-byte records at D_80097E90 (terminated by 0xFF) for a record whose first two bytes equal
+ * arg0 and arg1, and returns its third byte. Returns 0 for arg0 0 or 1 with arg1 8, and 0 when no record matches.
+ * Called by func_8AF15080 (//@src/fragments/earls_pokemon_academy/fragment44_2030B0.c).
+ * pj64 (Dec 20 hunt on a382167): hit in scene "academy lib type matchups", called from func_8AF15080+0x58. */
 u8 func_80063550(u8 arg0, u8 arg1) {
     u8 *entry;
     entry = (u8 *)Port_ShowdownBattle_TypeChart(D_80097E90); // PORT

@@ -1,6 +1,6 @@
 // The original announcer's lines from a Stadium 2 ROM (announcer_recordings.h). They are GSM 06.10 speech in a container of the
 // game's: "MORT", the number of 160-sample frames and the rate, then a bit stream of runs of silent and spoken frames
-// (game/src/20C50.c func_800205C0). The frames go through the game's own decoder.
+// (game/src/libgsm/decode.c Gsm_Decode_Stream). The frames go through the game's own decoder.
 #include "announcer_recordings.h"
 
 #include <algorithm>
@@ -9,8 +9,8 @@
 
 #include "language_rom.h"
 
-// game/src/20C50.c: one spoken frame. `state` is the decoder's (0x190 bytes); the rest are GSM 06.10's parameters.
-extern "C" void Anim_BuildTransformCurves(void* state, int16_t* larc, int16_t* nc, int16_t* bc, int16_t* mc, int16_t* xmaxc, void* xmc, void* out);
+// game/src/libgsm/decode.c: one spoken frame. `state` is the decoder's (0x190 bytes); the rest are GSM 06.10's parameters.
+extern "C" void Gsm_Decoder(void* state, int16_t* larc, int16_t* nc, int16_t* bc, int16_t* mc, int16_t* x_max_cr, void* xmc, void* out);
 
 namespace {
 
@@ -58,17 +58,17 @@ std::vector<int16_t> Decode(const std::vector<uint8_t>& data) {
             continue;
         }
         spoken--;
-        int16_t larc[8], nc[4], bc[4], mc[4], xmaxc[4], xmc[4][13];
+        int16_t larc[8], nc[4], bc[4], mc[4], x_max_cr[4], xmc[4][13];
         constexpr int kLarBits[8] = { 6, 6, 5, 5, 4, 4, 3, 3 };
         for (int i = 0; i < 8; i++) larc[i] = (int16_t)bits.Take(kLarBits[i]);
         for (int i = 0; i < 4; i++) {
             nc[i] = (int16_t)bits.Take(7);
             bc[i] = (int16_t)bits.Take(2);
             mc[i] = (int16_t)bits.Take(2);
-            xmaxc[i] = (int16_t)bits.Take(6);
+            x_max_cr[i] = (int16_t)bits.Take(6);
             for (int16_t& x : xmc[i]) x = (int16_t)bits.Take(3);
         }
-        Anim_BuildTransformCurves(state, larc, nc, bc, mc, xmaxc, xmc, out.data() + (size_t)f * kFrame);
+        Gsm_Decoder(state, larc, nc, bc, mc, x_max_cr, xmc, out.data() + (size_t)f * kFrame);
     }
     return out;
 }

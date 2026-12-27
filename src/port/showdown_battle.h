@@ -34,18 +34,21 @@ int Port_ShowdownBattle_Enabled(void);
 void Port_ShowdownBattle_Toggle(void);
 // Whether the simulator decides the battle being fought
 int Port_ShowdownBattle_Active(void);
+// Whether it decides those of the mode on the screen: Stadium 2's rules or a rules file's hold in them, not the player's
+// battle rules (rules/battle.c)
+int Port_ShowdownBattle_Decides(void);
 // Battle_InitState with both teams loaded, before the leads are set up: a resumed battle's rows and active Pokémon
 void Port_ShowdownBattle_LoadRows(void);
 // Battle_InitState's end: a new battle starts in the simulator (seed: the battle's own)
 void Port_ShowdownBattle_Start(unsigned seed);
-// The engine is about to ask for commands (func_841383B4): what it played is compared with the simulator's state,
+// The engine is about to ask for commands (BattleThread_RequestTurnChoices): what it played is compared with the simulator's state,
 // which then replaces it. 1 if that ended a move a side was locked into
 int Port_ShowdownBattle_Settle(void);
 // The commands are in: they go to the simulator, and its next Log steers what the engine plays next
 void Port_ShowdownBattle_Chosen(void);
 // What a rules file changes in the game's own tables while such a battle runs: the types the menus show and the COM
-// thinks with. own: the game's value. Fairy has a number of its own, which nothing in the game uses
-#define SHOWDOWN_TYPE_FAIRY 10
+// thinks with. own: the game's value, or that of the
+// battle rules (rules/port_rules.h), whose TYPE_FAIRY is the number for Fairy here too
 int Port_ShowdownBattle_MoveType(int move, int own);
 // The same for what else the game's move table (D_8009782A) has
 enum { SHOWDOWN_MOVE_EFFECT, SHOWDOWN_MOVE_POWER, SHOWDOWN_MOVE_ACCURACY, SHOWDOWN_MOVE_PP, SHOWDOWN_MOVE_CHANCE };
@@ -72,9 +75,6 @@ int Port_ShowdownBattle_SendOutLine(int species);
 int Port_ShowdownBattle_MoveLine(int shown);
 int Port_ShowdownBattle_HasModLine(int shown); // whether that is a line of a mod's
 const unsigned char* Port_ShowdownBattle_TypeChart(const unsigned char* own); // attacker, defender, times 10; ends with 0xFF
-// Fairy in the battle's menus (showdown_fairy.c): its colour on a move's button, and its label
-void Port_ShowdownBattle_FairyColor(unsigned char alpha);
-void Port_ShowdownBattle_DrawFairyLabel(short x, short y);
 // The battle has other rules than the game's (PORT_SHOWDOWN_RULES): Run plays it from the simulator's events alone
 // (showdown_player.cpp), in place of the engine's turn loop
 int Port_ShowdownBattle_PlaysEvents(void);

@@ -29,9 +29,9 @@ using json = nlohmann::json;
 
 extern "C" {
 void* main_pool_alloc(uint32_t size, int32_t side);
-const char* func_800647C8(uint8_t species); // its name
-uint8_t* func_8004E0F0(uint8_t* destination, int32_t id, int32_t index); // a trainer's picture
-uint8_t func_80073450(uint8_t species); // its place in the A to Z order
+const char* Pokemon_GetSpeciesName(uint8_t species); // its name
+uint8_t* ResourceManager_LoadTrainerImage(uint8_t* destination, int32_t id, int32_t index); // a trainer's picture
+uint8_t Species_GetNameRank(uint8_t species); // its place in the A to Z order
 uint8_t Pokemon_GetBaseStat(uint8_t species, uint8_t stat);
 }
 
@@ -398,7 +398,7 @@ void Share() {
     gMenuNumbers = { rules->speciesStandIns, rules->moveStandIns };
     ShowdownCup::Keep();
     ShowdownCup::Share();
-    std::stable_sort(gShared.begin(), gShared.end(), [](const Mon& a, const Mon& b) { return strcmp(func_800647C8(a.row[1]), func_800647C8(b.row[1])) < 0; });
+    std::stable_sort(gShared.begin(), gShared.end(), [](const Mon& a, const Mon& b) { return strcmp(Pokemon_GetSpeciesName(a.row[1]), Pokemon_GetSpeciesName(b.row[1])) < 0; });
     fprintf(stderr, "[cups] %zu new Pokémon among the rentals\n", gShared.size());
 }
 
@@ -554,10 +554,10 @@ uint8_t* Port_ModCup_RentalTable(uint8_t* own) {
 }
 
 uint8_t Port_ModCup_NameRank(uint8_t species) {
-    const std::string own = func_800647C8(species);
+    const std::string own = Pokemon_GetSpeciesName(species);
     int rank = 1;
     if (gPlaying != nullptr)
-        for (const Mon& mon : gPlaying->rentals) rank += func_800647C8(mon.row[1]) < own;
+        for (const Mon& mon : gPlaying->rentals) rank += Pokemon_GetSpeciesName(mon.row[1]) < own;
     return (uint8_t)std::min(rank, 255);
 }
 
@@ -666,11 +666,11 @@ int Port_ModRentals_Is(int species) {
 
 uint8_t Port_ModRentals_NameRank(uint8_t species) {
     Port_ModRentals_Show(1);
-    const std::string own = func_800647C8(species);
+    const std::string own = Pokemon_GetSpeciesName(species);
     Port_ModRentals_Show(0);
     int rank = 0; // that of the name before its own; the list's sort keeps it after that one
     for (int other = 1; other < 252; other++)
-        if (func_800647C8((uint8_t)other) < own) rank = std::max<int>(rank, func_80073450((uint8_t)other));
+        if (Pokemon_GetSpeciesName((uint8_t)other) < own) rank = std::max<int>(rank, Species_GetNameRank((uint8_t)other));
     return (uint8_t)rank;
 }
 
@@ -718,7 +718,7 @@ uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int* handled) {
     const Trainer* trainer = TrainerOf(id - kFirstPicture);
     *handled = trainer != nullptr && !trainer->pictureFile.empty();
     if (!*handled) return nullptr;
-    destination = func_8004E0F0(destination, kFrame, 0);
+    destination = ResourceManager_LoadTrainerImage(destination, kFrame, 0);
     int w = 0, h = 0, channels = 0;
     std::ifstream in(fs::u8path(trainer->pictureFile), std::ios::binary);
     const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());

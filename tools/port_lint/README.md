@@ -91,7 +91,7 @@ definition in a game TU) are judged by their definition instead; ROM/segment/abs
   An address exactly one past the end is not an access.
 * `member_past_end`: `((T *)&X)->field` / `X.field` whose end is past the storage.
 * `buffer_arg`: `&X` or the array passed to a function: a constant size argument larger than the storage of a buffer-like
-  callee (`memcpy`, `_bzero`, `Dma_*`, `func_80003F74`, ...) is `high`; without a size argument, the N64 gap to the next
+  callee (`memcpy`, `_bzero`, `Dma_*`, `Dma_ReadRomChunks`, ...) is `high`; without a size argument, the N64 gap to the next
   symbol is the evidence (`high` for a scalar-declared symbol passed to a buffer-like callee (#138), `medium` for other
   scalars, `low` for arrays: the gap may hold unnamed data).
 

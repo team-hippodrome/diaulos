@@ -12,7 +12,7 @@ void GfxRect_DrawTextured(s16, s16, s16, s16, s16, s16, s16, s16, s32);
 
 // The free-slot scan advances by 2068 bytes; update wraps the point index at 256.
 typedef char RecordTrailSize[sizeof(RecordTrail) == 2068 ? 1 : PORT_N64_LAYOUT_CHECK];
-// PORT: func_8004C990 is declared in port_types.h
+// PORT: ResourceManager_GetTexture is declared in port_types.h
 
 // PORT: the battle prep screens (640x480) in a widescreen picture: the star field and the panels run on past the 4:3
 // frame's sides to the picture's edges instead of being cut there (7A50.c gPortWide2DMargin, gDPPortNoCut). Nothing
@@ -164,12 +164,12 @@ extern RecordTrail D_826163E8[8];
 s32 TrailEffect_Initialize(void) {
     s32 index;
 
-    func_800226C0(100);
+    Audio_PlayCue(100);
     // PORT: retail clears 0x40A8 bytes from D_826163E0 through the eight trails at D_826163E8; on the host
     // they are separate objects.
     _bzero(D_826163E0, 8);
     _bzero(D_826163E8, sizeof(RecordTrail) * 8);
-    if (func_8004C8C0(307) != 0) {
+    if (ResourceManager_LoadTextureFile(307) != 0) {
         ((u16 *)D_826163E0)[0] |= 1;
         ((u16 *)D_826163E0)[1] = 32;
         for (index = 0; index < 8; index++) {
@@ -232,8 +232,8 @@ s32 TrailEffect_DrawAll(void) {
     s32 index;
 
     if ((((u16 *)D_826163E0)[0] & 1) != 0) {
-        texture = (u16 *)func_8004C990(307, 2);
-        if (func_8004D1FC((u8 *)texture) != 0) {
+        texture = (u16 *)ResourceManager_GetTexture(307, 2);
+        if (Texture_LoadBlock((u8 *)texture) != 0) {
             gSPDisplayList(D_800D0510++, D_80094E78);
             BattlePrep_BeginWide2D(); // PORT: the stars run on to a widescreen picture's edges
             for (index = 0; index < 8; index++) {

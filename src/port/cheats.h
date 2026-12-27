@@ -5,6 +5,8 @@
 // Battle cheats work on Stadium 2's battles and are set per player (1P-4P, by controller port): each one acts on the
 // Pokémon of the sides whose controllers are ticked, or, for "Opponent ...", on what their opponents do. They change
 // the running battle only (enhancements/cheats_battle.c): nothing is written to the N64 save or to a Game Boy cartridge.
+// "Any Pokémon in the party" works before the battle instead, on the player's team entry screen (fragment14) and the
+// choice of the Pokémon for a battle (fragment12). A team registered with it on is saved like any other.
 //
 // Game Boy cheats are GameShark codes (01VVLLHH: write VV to Game Boy address HHLL) for the cartridge in each Transfer
 // Pak, applied at the end of every Game Boy frame while the GB Tower runs it (gb_tower_emulator_core.c; D000-DFFF goes
@@ -27,6 +29,7 @@ enum PortCheat {
     PORT_CHEAT_MOVE_FIRST,      // you act first every turn
     PORT_CHEAT_PERFECT_STATS,   // your Pokémon battle with perfect DVs and stat experience (all stats but HP)
     PORT_CHEAT_FOE_MIN_STATS,   // your opponents' Pokémon battle with zero DVs and stat experience
+    PORT_CHEAT_ANY_PARTY,       // your party may hold Pokémon and levels the rules ban, and the same Pokémon again
     PORT_CHEAT_COUNT
 };
 
@@ -34,6 +37,8 @@ enum PortCheat {
 
 // Players (bit 0 = 1P ... bit 3 = 4P) a battle cheat is on for.
 int Port_CheatPlayers(int cheat);
+// The cheat is on for the player at this controller port (0-3; 0 for any other, such as the COM's -1).
+int Port_CheatOnForPort(int cheat, int port);
 // Applies the GameShark codes set for the Transfer Pak / controller port (0-3) to the Game Boy memory block (the Game
 // Boy's work RAM through write(address, value)). Does nothing when no code is set.
 void Port_GbCheatsApply(void (*write)(uint16_t address, uint8_t value), int port);

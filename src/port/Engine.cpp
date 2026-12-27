@@ -1025,7 +1025,9 @@ bool PumpFrame() {
             if (pads[0].button != last) fprintf(stderr, "[pad] button 0x%04x\n", pads[0].button);
             last = pads[0].button;
         }
-        PublishPads(pads);
+        uint8_t face[MAXCONTROLLERS];
+        for (int i = 0; i < MAXCONTROLLERS; i++) face[i] = Port::PadFaceButtons(i);
+        PublishPads(pads, face);
     }
     return true;
 }

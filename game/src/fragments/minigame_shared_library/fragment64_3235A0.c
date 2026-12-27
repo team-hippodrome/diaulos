@@ -30,9 +30,9 @@ u32 func_87F00930(void) {
 
 // Declared with a return value so $v0 counts as live after the call, which
 // gives retail's temp registers.
-extern s32 func_800504BC(s16 *);
-// PORT: func_8004C990 is declared in port_types.h
-// PORT: func_8004D19C is declared in port_types.h
+extern s32 UiTree_GetDrawOrigin(s16 *);
+// PORT: ResourceManager_GetTexture is declared in port_types.h
+// PORT: Texture_Draw is declared in port_types.h
 
 // One channel of the prim/env pulse: from[i] * (1 - w) + to[i] * w.
 #define PULSE_CHANNEL(from, to, i) ((u32)((f32)(from)[i] * iw + (f32)(to)[i] * w) & 0xFF)
@@ -49,7 +49,7 @@ void func_87F00944(UiImageNode *arg0, unk_func_87F01110_color arg1, unk_func_87F
     f32 w;
     f32 iw;
 
-    func_800504BC(pos);
+    UiTree_GetDrawOrigin(pos);
     gSPDisplayList(D_800D0510++, D_80094E38);
     gDPSetCombine(D_800D0510++, 0x30FE61, 0x55FEF379);
     if (arg3 != 0) {
@@ -85,8 +85,8 @@ void func_87F00944(UiImageNode *arg0, unk_func_87F01110_color arg1, unk_func_87F
                            ((arg2.rgba[0] & 0xFF) << 24);
         }
     }
-    func_8004D19C(arg0->node.x + pos[0], arg0->node.y + pos[1],
-                  func_8004C990(arg0->archive, arg0->entry), 0, 0); // PORT: N64 +0x8, +0xA, +0x24, +0x26
+    Texture_Draw(arg0->node.x + pos[0], arg0->node.y + pos[1],
+                  ResourceManager_GetTexture(arg0->archive, arg0->entry), 0, 0); // PORT: N64 +0x8, +0xA, +0x24, +0x26
     gSPDisplayList(D_800D0510++, D_80094F50);
 }
 
@@ -270,14 +270,14 @@ void func_87F012BC(s32 arg0, void *arg1) {
 // D_87F0F610 + arg0 * 4: resource at +0x14, player node at +0x20); arg1 is the
 // bank id. func_87F01870 calls it with (0, 118) for the one-player mode and
 // (1, 194), (2, 121) for the two-player mode.
-extern void *func_8004DC6C(s32 id);
-// PORT: func_8004EB58 is declared in 4EE50.h
+extern void *UiScript_Load(s32 id);
+// PORT: UiScript_Build is declared in 4EE50.h
 extern void func_87F0AA80(void *node, s32 id, void *data);
 extern void *func_87F0AB08(void *node, s32 id, void (*callback)(s32, void *), void *arg);
 // FAKE: the callee returns void (//@src/4CC20.c) but is declared with an s32
 // result, because the discarded result keeps v0 reserved in uopt's temp
 // coloring. A void declaration scores 20 (the slot pointer lands in $v1).
-extern s32 func_8004DCFC(u8 *cursor, s32 *errors);
+extern s32 UiScript_LoadResources(u8 *cursor, s32 *errors);
 // Not declared by the included headers; the prototype is required because an
 // implicit int result also keeps v0 reserved after the call (score 15).
 // PORT: MainPool_FinalizeAllocation is declared in main_pool.h
@@ -289,13 +289,13 @@ void func_87F014C4(s32 arg0, s32 arg1) {
     s32 pad[8]; // FAKE: named-local area; without it the callback pointer spills to 0x24 instead of 0x20 (score 202)
     void *resource;
 
-    resource = func_8004DC6C(arg1);
+    resource = UiScript_Load(arg1);
     D_87F0F610->resource[arg0] = resource;
     if (resource != NULL) {
         pool_block = MainPool_AllocState(main_pool_get_available(), 0);
-        D_87F0F610->node[arg0] = func_8004EB58(pool_block, D_87F0F610->resource[arg0]);
+        D_87F0F610->node[arg0] = UiScript_Build(pool_block, D_87F0F610->resource[arg0]);
         MainPool_FinalizeAllocation(pool_block);
-        func_8004DCFC(D_87F0F610->resource[arg0], &D_87F0F610->errors);
+        UiScript_LoadResources(D_87F0F610->resource[arg0], &D_87F0F610->errors);
         // 'PNC1'..'PNC3' channel ids and 'PKM1'..'PKM4' sequence ids.
         // func_87F01110 and func_87F012BC are the per-sequence callbacks;
         // func_87F012BC sets or clears bit 1 of the node's flags word.
@@ -358,7 +358,7 @@ void func_87F01934(void) {
 
     for (offset = 0; offset < 8; offset += 2) {
         D_87F0F610->controllerFlags[offset / 2] = entry->flags;
-        func_80006148(entry);
+        Cont_EnableStickAsDpad(entry);
         entry++;
     }
 }
@@ -376,9 +376,9 @@ void func_87F019A4(void) {
 /* mkdraft:func_87F019A4 end */
 
 extern void Audio_PlayDefaultSound(s32);
-extern void func_8002809C();
+extern void Audio_UnmuteMusic();
 void func_87F019F0(void) {
-    func_8002809C();
+    Audio_UnmuteMusic();
     if (D_87F0F610->selected == 2) {
         Audio_PlayDefaultSound(0xCF08);
         return;
@@ -388,7 +388,7 @@ void func_87F019F0(void) {
 
 /* mkdraft:func_87F01A40 begin */
 extern void Audio_PlayDefaultSound(s32);
-extern void func_80028014(void);
+extern void Audio_PauseSfxAndMuteMusic(void);
 
 // FAKE: two no-op spellings that shift uopt's colour walk, both semantically
 // identical to the plain forms beside them. `>> 7` is the same test as
@@ -425,7 +425,7 @@ s32 func_87F01A40(void) {
                 D_87F0F610->mode = 1;
                 break;
             }
-            func_80028014();
+            Audio_PauseSfxAndMuteMusic();
             goto end;
         }
         result = 0;
@@ -466,7 +466,7 @@ s32 func_87F01A40(void) {
             if (D_87F0F610->selected == 4) {
                 D_87F0F610->mode = 2;
                 D_87F0F610->selected = 2;
-                func_80028014();
+                Audio_PauseSfxAndMuteMusic();
                 goto end;
             }
             func_87F019A4();
@@ -493,10 +493,10 @@ end:
 }
 /* mkdraft:func_87F01A40 end */
 
-extern void func_800503A4(struct UiNode *arg0);// PORT: as defined in game/src/4F800.c
+extern void UiTree_Draw(struct UiNode *arg0);// PORT: as defined in game/src/4F800.c
 void func_87F01D44(void) {
     if ((u32)D_87F0F610->flags >> 7) {
         func_87F08FA0(D_87F0F610->alpha);
-        func_800503A4(D_87F0F610->node[D_87F0F610->mode]);
+        UiTree_Draw(D_87F0F610->node[D_87F0F610->mode]);
     }
 }

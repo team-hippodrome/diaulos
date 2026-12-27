@@ -14,7 +14,7 @@ s32 ModelAnim_SetSpeed(u8*, s32);
 // PORT: the animation player (ActorAnimPlayer, fragment48.h) was a record read at N64 offsets with the node, the
 // sequence and the table held as 32-bit words. A model's animation bank is the host SceneAnimationBank
 // (Port_ModelAnimationBank): its track lists hold N64 addresses of big-endian track headers, resolved by
-// func_80003240.
+// Util_ConvertAddrToVirtAddr.
 
 SceneAnimationBank *func_87C01730(S1_unk_D_86002F58_004_000 *node) {
     return (SceneAnimationBank *)Port_ModelAnimationBank(node->unk_000.unk_0C, 0);
@@ -46,7 +46,7 @@ u8 *func_87C017D0(S1_unk_D_86002F58_004_000 *node, s32 index) {
     if (index < 0 || bank == NULL || index >= bank->transformCount) {
         return NULL;
     }
-    return func_80003240((u32)(uintptr_t)bank->transformTracks[index]);
+    return Util_ConvertAddrToVirtAddr((u32)(uintptr_t)bank->transformTracks[index]);
 }
 
 u8 *func_87C0182C(S1_unk_D_86002F58_004_000 *node, s32 index) {
@@ -55,7 +55,7 @@ u8 *func_87C0182C(S1_unk_D_86002F58_004_000 *node, s32 index) {
     if (index < 0 || bank == NULL || index >= bank->eventCount) {
         return NULL;
     }
-    return func_80003240((u32)(uintptr_t)bank->eventTracks[index]);
+    return Util_ConvertAddrToVirtAddr((u32)(uintptr_t)bank->eventTracks[index]);
 }
 
 void func_87C01888(ActorAnimPlayer *arg0, S1_unk_D_86002F58_004_000 *node, const unk_func_87C01910 *table) {
@@ -72,14 +72,14 @@ void func_87C01888(ActorAnimPlayer *arg0, S1_unk_D_86002F58_004_000 *node, const
     arg0->speed = 1.0f;
 }
 
-s32 func_80001FF0();
+s32 Display_GetRefreshRate();
 s32 func_80008970();
 
 f32 func_87C018C8(void) {
     s32 sp1C;
 
     sp1C = func_80008970();
-    return ((f32) sp1C * 60.0f) / (f32) func_80001FF0();
+    return ((f32) sp1C * 60.0f) / (f32) Display_GetRefreshRate();
 }
 
 void func_87C01910(ActorAnimPlayer *arg0) {

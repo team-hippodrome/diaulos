@@ -82,8 +82,8 @@ typedef struct WhiteCityState {
     /* 0x00 */ WhiteCitySparkles *sparkles;
     /* 0x04 */ s32 result; // D_82104174: fragment25_main's return value
     /* 0x08 */ f32 zoom;
-    /* 0x0C */ u8 *background;  // func_8004D690
-    /* 0x10 */ void *layout;    // the UI script (func_8004DC6C)
+    /* 0x0C */ u8 *background;  // ResourceManager_LoadImage
+    /* 0x10 */ void *layout;    // the UI script (UiScript_Load)
     /* 0x14 */ UiNode *root;
     /* 0x18 */ UiTextNode *info; // D_82104188: the 'wi_c' window
     /* 0x1C */ WhiteCityMenu *menu; // D_8210418C
