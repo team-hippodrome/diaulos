@@ -497,6 +497,7 @@ class Player {
         Leaves(side);
         BattleMon_ClearBothInfatuation();
         state[0x26] = state[0x27] = 0;
+        if (e.contains("hpStatus") && e["hpStatus"].is_object() && e["hpStatus"].value("status", "") == "tox") state[0x11] |= 1; // (since Gen 3)
         if (batonPass) {
             memcpy(state + 0x1E, stages.data(), 7);
             state[0xD] = conditions[0] & 0x1B; // Perish Song, Foresight, a curse, a nightmare
