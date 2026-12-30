@@ -30,7 +30,7 @@ about how those behave in battle.
 
 ## mod.json
 
-`format` (1), `id`, `name`, `version`, `rules` (the rules it is made for: `gen7`), `species` and `moves`.
+`format` (1), `id`, `name`, `version`, `rules` (the rules it is made for, `gen1` to `gen9`), `species` and `moves`.
 
 ### species
 
