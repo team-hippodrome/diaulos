@@ -5,6 +5,7 @@
 #include "language_rom.h"
 #include "save_file.h"
 #include "saved_mons.h"
+#include "showdown_battle.h"
 #include "showdown_replay.h"
 #include "showdown_rules.h"
 
@@ -37,6 +38,7 @@ namespace {
 
 constexpr uintmax_t kLargestSave = 32 << 20;
 constexpr size_t kLabel = 34, kLine = 52; // letters a line has room for
+constexpr const char* kStats[6] = { "hp", "atk", "def", "spa", "spd", "spe" };
 constexpr const char* kNatures[25] = { "Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish",
                                        "Lax", "Timid", "Hasty", "Serious", "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful",
                                        "Rash", "Calm", "Gentle", "Sassy", "Careful", "Quirky" };
@@ -47,7 +49,7 @@ struct Candidate {
 };
 
 struct Listed {
-    std::string game, file;
+    std::string game, file, data; // data: the simulator's for the game
     std::vector<SavedMons::Mon> mons;
     std::vector<Candidate> candidates; // made when the save is looked into
 };
@@ -140,7 +142,18 @@ std::string MoveName(const std::string& name) {
     return Named(move != 0 ? reinterpret_cast<const char*>(Move_GetName((uint8_t)move)) : "", name);
 }
 
-Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, int level) {
+// Two to a line
+void AddPairs(std::vector<std::string>& lines, const std::vector<std::string>& names) {
+    for (size_t i = 0; i < names.size(); i += 2) lines.push_back(Joined({ names[i], i + 1 < names.size() ? names[i + 1] : "" }, ", "));
+}
+
+std::string Numbered(const char* text, int first, int second) {
+    char line[256];
+    snprintf(line, sizeof line, Port_GameTextString(text), first, second);
+    return line;
+}
+
+Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, int cupLevel, const ModCups::Limits& limits, bool strict, const std::vector<std::string>& illegal) {
     Candidate out;
     const int number = ShowdownReplay::FindSpecies(Id(mon.species));
     const std::string called = Named(number != 0 ? Pokemon_GetSpeciesName((uint8_t)number) : "", mon.species);
@@ -151,12 +164,13 @@ Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, 
     out.place = mon.box < 0 ? Port_GameTextString("PORT_SAVES_PARTY") : place;
 
     const std::string species = SpeciesIn(rules, mon);
-    std::vector<std::string> moves, kept, left;
+    std::vector<std::string> moves, kept, left, refused;
     std::vector<int> ppUps;
     for (size_t i = 0; i < mon.moves.size() && i < 4; i++) {
         const bool known = rules.moves.count(Id(mon.moves[i])) != 0;
         (known ? kept : left).push_back(MoveName(mon.moves[i]));
         if (!known) continue;
+        if (limits.moves && limits.moves->count(Id(mon.moves[i])) == 0) refused.push_back(kept.back());
         moves.push_back(Id(mon.moves[i]));
         ppUps.push_back(mon.ppUps[i]);
     }
@@ -171,8 +185,12 @@ Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, 
     const std::string nature = mon.nature >= 0 && mon.nature < 25 && rules.gen >= 3 ? kNatures[mon.nature] : "";
 
     if (item.empty() && !itemName.empty()) left.insert(left.begin(), itemName);
-    std::vector<std::string> lines = { Joined({ ability, nature, item.empty() ? "" : itemName }, ", ") };
-    for (size_t i = 0; i < kept.size(); i += 2) lines.push_back(Joined({ kept[i], i + 1 < kept.size() ? kept[i + 1] : "" }, ", "));
+    // With level limits it battles at its own level, or at the nearest they allow if the cup adjusts it
+    const bool ownLevel = limits.maxLevel != 0;
+    const int level = ownLevel ? std::clamp(mon.level, limits.minLevel, limits.maxLevel) : cupLevel;
+    const std::string adjusted = ownLevel && level != mon.level ? Numbered("PORT_SAVES_LEVEL", level, 0) : "";
+    std::vector<std::string> lines = { Joined({ adjusted, ability, nature, item.empty() ? "" : itemName }, ", ") };
+    AddPairs(lines, kept);
     if (!left.empty()) {
         lines.push_back(Port_GameTextString("PORT_SAVES_LEFT"));
         if (const size_t at = lines.back().find("%s"); at != std::string::npos) lines.back().replace(at, 2, Joined(left, ", "));
@@ -181,13 +199,32 @@ Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, 
     out.details = Joined(lines, "\n");
 
     if (species.empty()) out.problem = Port_GameTextString("PORT_SAVES_NO_SPECIES");
+    else if (limits.pokemon && limits.pokemon->count(species) == 0) out.problem = Port_GameTextString("PORT_SAVES_NOT_ALLOWED");
+    else if (!adjusted.empty() && !limits.adjustLevels) out.problem = Numbered("PORT_SAVES_WRONG_LEVEL", limits.minLevel, limits.maxLevel);
     else if (moves.empty()) out.problem = Port_GameTextString("PORT_SAVES_NO_MOVES");
+    else if (!refused.empty()) {
+        std::vector<std::string> problem = { Port_GameTextString("PORT_SAVES_WRONG_MOVES") };
+        AddPairs(problem, refused);
+        out.problem = Joined(problem, "\n");
+    } else if (!illegal.empty() && strict) {
+        // Showdown's words, which are English. (One that ends with a colon goes on in the next)
+        std::string said = illegal[0] + (illegal[0].back() == ':' && illegal.size() > 1 ? " " + illegal[1] : "");
+        if (size_t end = 3 * kLine - 23; said.size() > end + 3) {
+            while ((said[end] & 0xC0) == 0x80) end--; // (not in the middle of a letter)
+            said = said.substr(0, end) + "...";
+        }
+        out.problem = std::string(Port_GameTextString("PORT_SAVES_NOT_LEGAL")) + "\n" + Port_GameTextWrapped(said.c_str(), kLine);
+    } else if (!illegal.empty()) {
+        std::vector<std::string> problem = { Port_GameTextString("PORT_SAVES_CANNOT_LEARN") }, names;
+        for (const std::string& move : illegal) names.push_back(MoveName(move));
+        AddPairs(problem, names);
+        out.problem = Joined(problem, "\n");
+    }
     if (!out.problem.empty()) return out;
-    const char* const stats[6] = { "hp", "atk", "def", "spa", "spd", "spe" };
     json ivs, evs;
     for (int i = 0; i < 6; i++) {
-        ivs[stats[i]] = std::clamp(mon.ivs[i], 0, 31);
-        evs[stats[i]] = std::clamp(mon.evs[i], 0, 255);
+        ivs[kStats[i]] = std::clamp(mon.ivs[i], 0, 31);
+        evs[kStats[i]] = std::clamp(mon.evs[i], 0, 255);
     }
     json text = { { "species", species }, { "moves", moves }, { "ppUps", ppUps }, { "level", level }, { "ivs", ivs }, { "evs", evs }, { "nickname", mon.nickname }, { "shiny", mon.shiny } };
     if (!item.empty()) text["item"] = item;
@@ -198,15 +235,45 @@ Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, 
     return out;
 }
 
+// What is not legal about each Pokémon, checked as it is in the save, by the data of the save's game
+std::vector<std::vector<std::string>> CheckLegality(const Listed& listed) {
+    const ModCups::Legality legality = ModCups::LegalityOf(gCup);
+    if (legality == ModCups::Legality::Off) return std::vector<std::vector<std::string>>(listed.mons.size());
+    json sets = json::array();
+    for (const SavedMons::Mon& mon : listed.mons) {
+        json ivs, evs;
+        for (int i = 0; i < 6; i++) {
+            ivs[kStats[i]] = mon.ivs[i];
+            evs[kStats[i]] = mon.evs[i];
+        }
+        sets.push_back({ { "mod", listed.data }, { "species", mon.species }, { "moves", mon.moves }, { "item", mon.item }, { "ability", mon.ability }, { "level", mon.level }, { "ivs", ivs }, { "evs", evs },
+                         { "nature", mon.nature >= 0 && mon.nature < 25 ? kNatures[mon.nature] : "" }, { "gender", mon.gender != 0 ? std::string(1, mon.gender) : "" }, { "shiny", mon.shiny } });
+    }
+    auto problems = ShowdownCup::Check(sets.dump(-1, ' ', false, json::error_handler_t::replace), legality == ModCups::Legality::Strict);
+    problems.resize(listed.mons.size());
+    return problems;
+}
+
+// The simulator's data for a game: the generation's, but for the games whose Pokémon learn other moves
+std::string DataOf(const SavedMons::Game& game) {
+    static const std::map<std::string, std::string> kOwn = { { "lgpe", "gen7letsgo" }, { "bdsp", "gen8bdsp" }, { "pla", "gen8legends" }, { "za", "gen9legends" } };
+    const auto own = kOwn.find(game.id);
+    return own != kOwn.end() ? own->second : "gen" + std::to_string(game.generation);
+}
+
 Listed& LookInto(int save) {
     Listed& listed = gSaves.at(save);
     if (!listed.candidates.empty()) return listed;
-    const int level = ModCups::LevelOf(gCup);
     const std::string error = ModCups::WithRules(gCup, [&](const ShowdownRules::Rules& rules) {
-        for (const auto& mon : listed.mons) listed.candidates.push_back(Convert(rules, mon, level));
+        const auto illegal = CheckLegality(listed);
+        const bool strict = ModCups::LegalityOf(gCup) == ModCups::Legality::Strict;
+        for (size_t i = 0; i < listed.mons.size(); i++)
+            listed.candidates.push_back(Convert(rules, listed.mons[i], ModCups::LevelOf(gCup), ModCups::LimitsOf(gCup), strict, illegal[i]));
     });
     if (!error.empty()) fprintf(stderr, "[cups] the save %s cannot be used: %s\n", listed.file.c_str(), error.c_str());
     listed.candidates.resize(listed.mons.size());
+    if (!error.empty())
+        for (Candidate& candidate : listed.candidates) candidate = { "", "", "", Port_GameTextWrapped(error.c_str(), kLine), "" };
     return listed;
 }
 
@@ -254,7 +321,7 @@ int Port_CupSaves_Open(int cup) {
         SavedMons::Save save;
         if (!ReadFile(path, data) || !SavedMons::Read(std::move(data), save) || save.mons.empty()) continue;
         if (!Takes(allowed, *save.game)) continue;
-        gSaves.push_back({ Port::GameText(save.game->name), Port::GameText(Shortened(label)), std::move(save.mons), {} });
+        gSaves.push_back({ Port::GameText(save.game->name), Port::GameText(Shortened(label)), DataOf(*save.game), std::move(save.mons), {} });
     }
     return (int)gSaves.size();
 }
@@ -292,8 +359,13 @@ int Port_CupSaves_Chosen(void) {
     return (int)gChosen.size();
 }
 
-int Port_CupSaves_Level(void) {
-    return ModCups::LevelOf(gCup);
+const char* Port_CupSaves_Help(void) {
+    static std::string text;
+    const ModCups::Limits& limits = ModCups::LimitsOf(gCup);
+    text = Numbered("PORT_SAVES_HELP", CUP_SAVES_MOST, 0) + "\n";
+    if (limits.maxLevel == 0) text += Numbered("PORT_SAVES_HELP_LEVEL", ModCups::LevelOf(gCup), 0);
+    else text += Numbered(limits.adjustLevels ? "PORT_SAVES_HELP_ADJUST" : "PORT_SAVES_WRONG_LEVEL", limits.minLevel, limits.maxLevel);
+    return text.c_str();
 }
 
 void Port_CupSaves_Bring(int cup) {

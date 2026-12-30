@@ -73,6 +73,8 @@ struct Cup {
     int level = 50;
     bool anySave = true;
     std::vector<std::string> saves; // the games the player's own Pokémon can come from
+    ModCups::Limits limits;         // and what they have to be
+    ModCups::Legality legality = ModCups::Legality::Off;
     std::vector<std::string> bring; // theirs, as text (mod_cups.h, Bring)
     std::vector<Mon> own;           // the same while the cup is played
 };
@@ -244,8 +246,29 @@ Trainer ReadTrainer(const fs::path& folder, const json& entry, int level, int in
     return trainer;
 }
 
+ModCups::Limits ReadLimits(const json& file) {
+    static const std::set<std::string> kKeys = { "pokemon", "moves", "minLevel", "maxLevel", "adjustLevels" };
+    ModCups::Limits limits;
+    Known(file, kKeys, "\"limits\"");
+    const auto list = [&](const char* key, std::optional<std::set<std::string>>& to) {
+        if (!file.contains(key)) return;
+        to.emplace();
+        for (const json& name : file[key]) to->insert(Id(name));
+        if (to->empty()) Fail(std::string("\"limits\" has nothing in \"") + key + "\"");
+    };
+    list("pokemon", limits.pokemon);
+    list("moves", limits.moves);
+    if (file.contains("minLevel") || file.contains("maxLevel")) {
+        limits.minLevel = InRange(file.value("minLevel", json(1)), 1, 100, "\"minLevel\"");
+        limits.maxLevel = InRange(file.value("maxLevel", json(100)), 1, 100, "\"maxLevel\"");
+        if (limits.minLevel > limits.maxLevel) Fail("\"minLevel\" is above \"maxLevel\"");
+    }
+    limits.adjustLevels = file.value("adjustLevels", false);
+    return limits;
+}
+
 void ReadCup(Cup& cup) {
-    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "arena", "level", "rentals", "trainers", "saves" };
+    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "arena", "level", "rentals", "trainers", "saves", "limits", "enforceLegality" };
     std::ifstream in(cup.folder / "cup.json", std::ios::binary);
     if (!in) Fail("cup.json cannot be read");
     const json file = json::parse(in);
@@ -267,6 +290,11 @@ void ReadCup(Cup& cup) {
         if (std::none_of(games.begin(), games.end(), [&](const auto& game) { return save == game.id || save == "gen" + std::to_string(game.generation); }))
             Fail("\"saves\" has \"" + save + "\", which is not a game or a generation");
     }
+    static const std::map<std::string, ModCups::Legality> kLegality = { { "off", ModCups::Legality::Off }, { "on", ModCups::Legality::On }, { "strict", ModCups::Legality::Strict } };
+    const auto legality = kLegality.find(file.value("enforceLegality", "off"));
+    if (legality == kLegality.end()) Fail("\"enforceLegality\" has to be \"off\", \"on\" or \"strict\"");
+    cup.legality = legality->second;
+    if (file.contains("limits")) cup.limits = ReadLimits(file["limits"]);
     for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental"));
     if (cup.rentals.size() < 6 || cup.rentals.size() > kMaxRentals) Fail("a cup has to have 6 to 254 rentals");
     for (const json& trainer : Must(file, "trainers", "the cup")) cup.trainers.push_back(ReadTrainer(cup.folder, trainer, level, (int)cup.trainers.size()));
@@ -348,6 +376,10 @@ void Hold(Cup& cup) {
             rules->movesUsed[ShowdownReplay::FindMove(move)] = true;
         }
     });
+    for (const std::string& species : cup.limits.pokemon.value_or(std::set<std::string>()))
+        if (rules->species.count(species) == 0) Fail(species + ", in \"limits\", does not exist in " + rules->name + " or a loaded mod");
+    for (const std::string& move : cup.limits.moves.value_or(std::set<std::string>()))
+        if (rules->moves.count(move) == 0) Fail("the move " + move + ", in \"limits\", does not exist in " + rules->name + " or a loaded mod");
     EachMon(cup, [&](Mon& mon) { FillRow(*rules, mon); });
     EachMon(cup, [&](const Mon& mon) {
         const bool known = mon.extra.ability.empty() || std::any_of(rules->species.begin(), rules->species.end(), [&](const auto& entry) {
@@ -357,6 +389,41 @@ void Hold(Cup& cup) {
         if (!known) Fail("the ability " + mon.extra.ability + " does not exist in " + rules->name);
     });
     ShowdownCup::Keep();
+}
+
+// Fails if one of the cup's own Pokémon is not as legal as it asks for
+void CheckLegality(const Cup& cup) {
+    if (cup.legality == ModCups::Legality::Off) return;
+    std::vector<std::pair<std::string, const Mon*>> mons;
+    for (const Mon& mon : cup.rentals) mons.emplace_back("the rental " + mon.species, &mon);
+    for (size_t i = 0; i < cup.trainers.size(); i++)
+        for (const Mon& mon : cup.trainers[i].team) mons.emplace_back("trainer " + std::to_string(i + 1) + "'s " + mon.species, &mon);
+    json sets = json::array();
+    for (const auto& [whose, mon] : mons) {
+        json ivs, evs;
+        for (int i = 0; i < 6; i++) {
+            ivs[kStats[i]] = mon->extra.ivs[i];
+            evs[kStats[i]] = mon->extra.evs[i];
+        }
+        sets.push_back({ { "species", mon->species }, { "moves", mon->moves }, { "item", mon->item }, { "ability", mon->extra.ability }, { "level", mon->level }, { "ivs", ivs }, { "evs", evs } });
+    }
+    const bool strict = cup.legality == ModCups::Legality::Strict;
+    const auto problems = ShowdownCup::Check(sets.dump(), strict);
+    std::string first;
+    for (size_t i = 0; i < problems.size() && i < mons.size(); i++) {
+        if (problems[i].empty()) continue;
+        std::string what;
+        for (const std::string& problem : problems[i]) what += (what.empty() ? "" : strict ? " " : ", ") + problem;
+        what = mons[i].first + (strict ? " is not legal: " : " cannot learn ") + what;
+        fprintf(stderr, "[cups] %s: %s\n", cup.id.c_str(), what.c_str()); // all of them, for the cup's maker
+        if (first.empty()) first = what;
+    }
+    if (first.empty()) return;
+    if (size_t end = 177; first.size() > end + 3) {
+        while ((first[end] & 0xC0) == 0x80) end--; // (not in the middle of a letter)
+        first = first.substr(0, end) + "...";
+    }
+    Fail(first);
 }
 
 fs::path ClearedFile() {
@@ -384,6 +451,7 @@ void LoadAll() {
             ReadCup(cup);
             if (!gMissing.empty()) Fail(gMissing);
             Hold(cup);
+            CheckLegality(cup);
             fprintf(stderr, "[cups] %s: %zu rentals, %zu trainers\n", cup.id.c_str(), cup.rentals.size(), cup.trainers.size());
         } catch (const std::exception& e) {
             fprintf(stderr, "[cups] %s cannot be played: %s\n", name.c_str(), e.what());
@@ -508,6 +576,14 @@ const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
 
 int ModCups::LevelOf(int cup) {
     return gCups.at(cup).level;
+}
+
+const ModCups::Limits& ModCups::LimitsOf(int cup) {
+    return gCups.at(cup).limits;
+}
+
+ModCups::Legality ModCups::LegalityOf(int cup) {
+    return gCups.at(cup).legality;
 }
 
 const std::vector<std::string>* ModCups::SavesOf(int cup) {

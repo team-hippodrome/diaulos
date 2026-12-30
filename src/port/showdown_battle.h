@@ -105,6 +105,7 @@ int Port_ShowdownBattle_Resume(ShowdownBattleSetup* setup, unsigned char* block,
 }
 
 #include <string>
+#include <vector>
 
 namespace ShowdownRules {
 struct Rules;
@@ -117,6 +118,9 @@ std::string Missing(); // why no cup can be played here; empty: nothing
 // notes them: they stay the same until Release
 ShowdownRules::Rules* Hold(const std::string& rulesFile, std::string& error);
 void Keep();
+// Between Hold and Release: what is not legal about each of the Pokémon ("sets" of showdown_legality.h, as JSON); nothing:
+// it is legal. Throws std::runtime_error when they cannot be checked
+std::vector<std::vector<std::string>> Check(const std::string& sets, bool strict);
 // After Keep: the rules are there for the stand-ins only, among the game's own Pokémon, and a battle without one of them is
 // the game's (mod_rentals.h)
 void Share();
