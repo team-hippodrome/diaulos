@@ -48,7 +48,7 @@ int Port_ModCup_Level(void);
 const char* Port_ModCup_Text(int file, int entry);     // null: not the cup's
 int Port_ModCup_TextCount(int file);                   // 0: not the cup's
 int Port_ModCup_Silent(int group, int entry);          // the trainer has nothing to say at this moment of the battle
-uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int* handled);
+uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int index, int* handled);
 
 #ifdef __cplusplus
 }
