@@ -95,14 +95,18 @@ Pokémon and moves from outside the game: [MODS.md](MODS.md). Cups made of them,
 Showdown: [CUP_MODS.md](CUP_MODS.md).
 
 `PORT_SHOWDOWN_RULES=<file>` fights the battle with the rules in a rules file instead of Stadium 2's. This is a test of
-what a mod could define, so it is not in the launcher. Two files are in `tools/showdown_rules/`:
+what a mod could define, so it is not in the launcher. Custom cups name one of the files. They are in `tools/showdown_rules/`:
 
-- `gen7.json`: Gen 7's Pokémon and moves (all but Metronome), those that Stadium 2 lacks too, and the items of Stadium 2
-  that still exist, with abilities, the Fairy type and Gen 7's type chart. Gen 2's berries go by their later names in
-  the simulator (Gold Berry is Sitrus Berry) and keep their Stadium 2 names on screen.
-- `gen1.json`: the first 151 Pokémon and Gen 1's moves, without items.
+- `gen1.json` to `gen9.json`: each generation's Pokémon and moves, those that Stadium 2 lacks too, the items of Stadium 2
+  that exist there, and its type chart. From Gen 3 on they have abilities and leave out Metronome, which could call moves
+  the game cannot show. Gen 2's berries then go by their later names in the simulator (Gold Berry is Sitrus Berry) and keep
+  their Stadium 2 names on screen. Gen 8 and 9 have only what is in Sword and Shield or Scarlet and Violet. No Mega
+  Evolution, Z-Moves, Dynamax or Terastallization. They have no clauses.
+- `stadium2.json`: Stadium 2's own rules, with its Sleep and Freeze Clauses. Without a file the game's engine plays them;
+  with this one they are shown the way the other files' are.
 
-`node tools/showdown_rules/make_rules.mjs gen7 gen1` writes them again from the built simulator. A file holds the
+`node tools/showdown_rules/make_rules.mjs` writes them again from the built simulator (with names, such as `gen7 gen1`, only
+those). `kRules` in it is the list: rules for another of the simulator's mods need a line there. A file holds the
 simulator's format, the type chart and, for everything Stadium 2 has that exists there, its types, abilities and all
 that is not as in Stadium 2. What Stadium 2 does not have is there in full, with a `name` for the screen. At the start
 of a battle, moves and items that do not exist are taken away, a Pokémon that does not exist stops the battle, and each

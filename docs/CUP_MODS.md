@@ -64,7 +64,7 @@ other battle stays the game's own.
 
 | Key | Meaning |
 |---|---|
-| `rules` | the rules file its battles are fought with: `gen7` or `gen1` (`tools/showdown_rules`). A mod works only in a cup with the mod's rules |
+| `rules` | the rules file its battles are fought with, by its name in `tools/showdown_rules`: `stadium2`, or `gen1` to `gen9` ([what they are](SHOWDOWN_BATTLES.md#other-rules)). A mod works only in a cup with the mod's rules; one for `gen2` works with `stadium2` too |
 | `mods` | the `id`s of the mods it needs |
 | `arena` | the `id` of the [arena mod](ARENA_MODS.md) its battles are in. Left out, or when that mod is not there, the game's own stage |
 | `level` | of every Pokémon that has none of its own (50) |

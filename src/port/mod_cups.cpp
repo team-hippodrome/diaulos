@@ -240,7 +240,7 @@ void ReadCup(Cup& cup) {
     cup.description = Port::GameText(Wrap(file.value("description", ""), 48));
     Known(file, kKeys, "the cup");
     cup.rules = Must(file, "rules", "the cup");
-    if (cup.rules != "gen7" && cup.rules != "gen1") Fail("the rules \"" + cup.rules + "\" are not known");
+    if (cup.rules.empty() || cup.rules != Id(cup.rules)) Fail("\"rules\" has to be the name of a rules file");
     cup.mods = file.value("mods", std::vector<std::string>());
     cup.arena = file.value("arena", "");
     const int level = InRange(file.value("level", json(50)), 1, 100, "the level");

@@ -1,5 +1,5 @@
 // Writes a rules file for battles decided by Showdown (docs/SHOWDOWN_BATTLES.md, "Other rules"):
-//   node tools/showdown_rules/make_rules.mjs gen7 gen1
+//   node tools/showdown_rules/make_rules.mjs [gen7 gen1...]      (without names: all of them)
 // It asks the built simulator (pokemon-showdown-stateful) what exists under those rules: the Pokémon with their types,
 // abilities and other base stats, the moves with their types and all that is not as in Stadium 2 (docs, "Moves"), the
 // type chart, and what each item of Stadium 2 is called there. Pokémon and moves that Stadium 2 does not have come after
@@ -13,9 +13,18 @@ const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(join(here, '../../pokemon-showdown-stateful/package.json'));
 const { Dex } = require('./dist/sim');
 
+// (Stadium 2's own rules as a file are for custom cups: the game shows them as it shows the others, and mods can add to them)
 const kRules = {
-	gen7: { name: 'Gen 7', format: 'gen7customgame@@@!Team Preview' },
+	stadium2: { name: 'Stadium 2', mod: 'gen2stadium2', format: 'gen2stadiumou@@@!Team Preview' },
 	gen1: { name: 'Gen 1', format: 'gen1customgame' },
+	gen2: { name: 'Gen 2', format: 'gen2customgame' },
+	gen3: { name: 'Gen 3', format: 'gen3customgame' },
+	gen4: { name: 'Gen 4', format: 'gen4customgame' },
+	gen5: { name: 'Gen 5', format: 'gen5customgame@@@!Team Preview' },
+	gen6: { name: 'Gen 6', format: 'gen6customgame@@@!Team Preview' },
+	gen7: { name: 'Gen 7', format: 'gen7customgame@@@!Team Preview' },
+	gen8: { name: 'Gen 8', format: 'gen8customgame@@@!Team Preview' },
+	gen9: { name: 'Gen 9', format: 'gen9customgame@@@!Team Preview' },
 };
 // Gen 2's berries by what they cure, as Gen 3 renamed them
 const kBerries = {
@@ -23,8 +32,8 @@ const kBerries = {
 	mintberry: 'chestoberry', burntberry: 'aspearberry', iceberry: 'rawstberry', bitterberry: 'persimberry',
 	miracleberry: 'lumberry', mysteryberry: 'leppaberry',
 };
-// Metronome would call moves with conditions the game cannot show
-const kBanned = { gen7: ['metronome'], gen1: [] };
+// From Gen 3 on Metronome would call moves with conditions the game cannot show
+const bannedIn = dex => dex.gen >= 3 ? ['metronome'] : [];
 
 // The numbers of the game's move effects (pret/pokecrystal's move_effect_constants.asm), for the stats in this order
 const kStats = ['atk', 'def', 'spe', 'spa', 'spd', 'accuracy', 'evasion'];
@@ -151,8 +160,8 @@ const names = kind => rows.filter(row => row[0] === kind)
 	.map(row => idOf(row[2]));
 const kEffectNames = Object.fromEntries(rows.filter(row => row[0] === 'move').map(row => [idOf(row[2]), row[6]]));
 
-for (const mod of process.argv.slice(2)) {
-	const dex = Dex.mod(mod);
+for (const file of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(kRules)) {
+	const dex = Dex.mod(kRules[file].mod ?? file);
 	const has = thing => thing.exists && thing.gen <= dex.gen && !thing.isNonstandard;
 	const list = object => Object.entries(object).map(([key, value]) => `  ${JSON.stringify(key)}: ${JSON.stringify(value)}`).join(',\n');
 	const species = {}, moves = {}, items = {};
@@ -169,20 +178,20 @@ for (const mod of process.argv.slice(2)) {
 	}
 	for (const name of names('move')) {
 		const move = dex.moves.get(name);
-		if (has(move) && !kBanned[mod].includes(move.id)) moves[move.id] = ruleOf(dex, move);
+		if (has(move) && !bannedIn(dex).includes(move.id)) moves[move.id] = ruleOf(dex, move);
 	}
 	for (const mon of dex.species.all()) {
 		if (!has(mon) || species[mon.id] || !isOwn(dex, mon)) continue;
 		species[mon.id] = { name: nameOf(mon), types: mon.types, baseStats: stats(mon.baseStats), abilities: abilitiesOf(mon), weight: mon.weightkg };
 	}
 	for (const move of dex.moves.all()) {
-		if (has(move) && !moves[move.id] && !move.isZ && !move.isMax && !kBanned[mod].includes(move.id) && move.id !== 'struggle')
+		if (has(move) && !moves[move.id] && !move.isZ && !move.isMax && !bannedIn(dex).includes(move.id) && move.id !== 'struggle')
 			moves[move.id] = newRuleOf(dex, move);
 	}
 	if (dex.gen >= 2) {
 		for (const name of names('item')) {
 			const old = Dex.mod('gen2').items.get(name);
-			const item = dex.items.get(kBerries[old.id] || old.id);
+			const item = dex.items.get(dex.gen >= 3 && kBerries[old.id] || old.id);
 			if (old.exists && !old.isNonstandard && has(item)) items[old.id] = item.id;
 		}
 	}
@@ -196,8 +205,8 @@ for (const mod of process.argv.slice(2)) {
 			if (times !== 1) chart[attacker][defender] = times;
 		}
 	}
-	const { name, format } = kRules[mod];
-	writeFileSync(join(here, mod + '.json'), `{
+	const { name, format } = kRules[file];
+	writeFileSync(join(here, file + '.json'), `{
  "name": ${JSON.stringify(name)},
  "format": ${JSON.stringify(format)},
  "gen": ${dex.gen},
@@ -207,5 +216,5 @@ for (const mod of process.argv.slice(2)) {
  "items": {\n${list(items)}\n }
 }
 `);
-	console.log(`${mod}.json: ${Object.keys(species).length} Pokémon, ${Object.keys(moves).length} moves, ${Object.keys(items).length} items`);
+	console.log(`${file}.json: ${Object.keys(species).length} Pokémon, ${Object.keys(moves).length} moves, ${Object.keys(items).length} items`);
 }

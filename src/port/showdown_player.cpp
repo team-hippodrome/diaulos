@@ -497,6 +497,7 @@ class Player {
         Leaves(side);
         BattleMon_ClearBothInfatuation();
         state[0x26] = state[0x27] = 0;
+        if (e.contains("hpStatus") && e["hpStatus"].is_object() && e["hpStatus"].value("status", "") == "tox") state[0x11] |= 1; // (since Gen 3)
         if (batonPass) {
             memcpy(state + 0x1E, stages.data(), 7);
             state[0xD] = conditions[0] & 0x1B; // Perish Song, Foresight, a curse, a nightmare
@@ -729,6 +730,23 @@ class Player {
         } else {
             EndReaction(mSide);
         }
+    }
+
+    // Heal Bell and Aromatherapy up to Gen 4: one event for the whole team
+    void CureTeam() {
+        FlushAttack();
+        Begin(mSide, true);
+        for (int i = 0; i < sBattleTeams[mSide][8]; i++) RowOf(mSide, i)[0x24] = 0;
+        sBattleActivePartyMons[mSide][0x24] = 0;
+        sBattleActiveMons[mSide][0x11] &= ~1;
+        sBattleActiveMons[mSide][0xD] &= ~1; // the nightmare
+        BattleSnapshot_SetCurrentSideStatus((uint8_t)mSide, -1, 0);
+        SayBell(mFrom);
+        End(mSide);
+    }
+    void SayBell(const std::string& move) {
+        if (move == "aromatherapy") SayOwn(mSide, "A soothing aroma\nfilled the area!");
+        else Say(mSide, 180);
     }
 
     void Cure(const json& e) {
@@ -1063,15 +1081,18 @@ class Player {
             func_8004C594(1, args.size() > 1 ? atoi(args[1].get<std::string>().c_str()) : 0);
             Say(mSide, 0x98);
             EndReaction(mSide);
-        } else if (what == "healbell") {
-            OwnLine(180);
+        } else if (what == "healbell" || what == "aromatherapy") {
+            Begin(mSide, true);
+            SayBell(what);
+            End(mSide);
         } else if (what == "haze") {
             OwnLine(104);
-        } else if (what == "sketch") {
+        } else if (what == "sketch" || what == "mimic") { // (Mimic: up to Gen 4)
             Begin(mSide, true);
             func_8004C54C(kMove2, Move_GetName((uint8_t)mBattle.rules->FindMove(arg)));
-            Say(mSide, 46);
+            Say(mSide, what == "sketch" ? 46 : 0x85);
             End(mSide);
+        } else if (what == "pursuit") { // (the move is next)
         } else if (what == "beatup") {
             Begin(mUser >= 0 ? mUser : mSide);
             Say(mUser >= 0 ? mUser : mSide, 52);
@@ -1238,6 +1259,8 @@ class Player {
             Status(e);
         } else if (type == "-curestatus") {
             Cure(e);
+        } else if (type == "-cureteam") {
+            CureTeam();
         } else if (type == "-boost" || type == "-unboost") {
             Boost(e, type);
         } else if (type == "-setboost") {
