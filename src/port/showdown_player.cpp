@@ -946,7 +946,12 @@ class Player {
         const std::string what = Effect(Text(e, "effect"));
         uint8_t* state = sBattleActiveMons[mSide];
         uint8_t* team = sBattleTeams[mSide];
-        if (HasTag(e, "partiallytrapped") || Names::FindMove(what) == 20 || Names::FindMove(what) == 35 || Names::FindMove(what) == 83 ||
+        if (IsAbility(Text(e, "effect"))) { // Neutralizing Gas, or a silent one (Flash Fire)
+            if (mSilent) return;
+            Begin(mSide);
+            SayOwn(mSide, Upper(Text(e, "effect").substr(9)) + "\nwore off!");
+            End(mSide);
+        } else if (HasTag(e, "partiallytrapped") || Names::FindMove(what) == 20 || Names::FindMove(what) == 35 || Names::FindMove(what) == 83 ||
             Names::FindMove(what) == 128 || Names::FindMove(what) == 250) {
             if (mSilent) return;
             Begin(mSide);
