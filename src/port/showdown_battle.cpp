@@ -506,6 +506,18 @@ void RestoreHeld() {
     for (auto& entry : sHeld.moves) sRules.StandInMove(entry.first, entry.second, entry.second);
 }
 
+// A cup's nicknames anew: a character past the game's own font has another number in each run (Port::GameName)
+void NameAgain() {
+    if (sHeld.rulesFile.empty()) return;
+    for (int i = 0; i < sBattleTeams[0][8]; i++) {
+        uint8_t* row = RowOf(0, i);
+        const auto* extra = ModCups::ExtraOf(0, row);
+        if (extra == nullptr || extra->nickname.empty()) continue;
+        memset(row + 0x34, 0, 11);
+        memcpy(row + 0x34, extra->nickname.data(), std::min<size_t>(extra->nickname.size(), 10));
+    }
+}
+
 // A rules file's battle: what the teams have that does not exist there is left out, and abilities are given
 void ApplyRules() {
     const auto isFull = [](const uint8_t* row, int m) {
@@ -576,6 +588,7 @@ json TeamOf(int side) {
             while (root < 255 && root * root < exp) root++;
             return root;
         };
+        std::string nature, gender = sRules.speciesStandIns.count(row[0]) ? "" : std::string(1, Names::Gender(row[0], atk));
         json evs = { { "hp", ev(0) }, { "atk", ev(1) }, { "def", ev(2) }, { "spa", ev(4) }, { "spd", ev(4) }, { "spe", ev(3) } };
         json ivs = { { "hp", hp * 2 }, { "atk", atk * 2 }, { "def", def * 2 }, { "spa", spc * 2 }, { "spd", spc * 2 }, { "spe", spe * 2 } };
         if (const auto* extra = sHeld.rulesFile.empty() ? nullptr : ModCups::ExtraOf(side, row)) {
@@ -584,6 +597,8 @@ json TeamOf(int side) {
                 evs[kStats[k]] = extra->evs[k];
                 ivs[kStats[k]] = extra->ivs[k];
             }
+            if (sRules.gen >= 3) nature = extra->nature;
+            if (extra->gender == 'M' || extra->gender == 'F' || extra->gender == 'N') gender = extra->gender;
         }
         json moves = json::array(), pp = json::array(), ppUps = json::array();
         for (int m = 0; m < 4; m++) {
@@ -602,8 +617,8 @@ json TeamOf(int side) {
                         { "moves", moves },
                         { "pp", pp },
                         { "ppUps", ppUps },
-                        { "nature", "" },
-                        { "gender", sRules.speciesStandIns.count(row[0]) ? "" : std::string(1, Names::Gender(row[0], atk)) },
+                        { "nature", nature },
+                        { "gender", gender },
                         { "level", row[0x1D] },
                         { "shiny", shiny },
                         { "happiness", row[0x1C] },
@@ -1463,6 +1478,7 @@ void Port_ShowdownBattle_LoadRows(void) {
         for (auto& entry : species.items()) sRules.StandInSpecies(atoi(entry.key().c_str()), entry.value());
         for (auto& entry : moves.items()) sRules.StandInMove(atoi(entry.key().c_str()), entry.value(), entry.value());
     }
+    NameAgain();
     s.startBlock = s.resuming ? sResume["block"].get<std::string>() : Hex(Battle(), 2 * kTeamBytes);
     std::string error;
     if (!s.sim.Start(error)) Crash(error, false);

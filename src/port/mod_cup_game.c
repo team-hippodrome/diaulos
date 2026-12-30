@@ -25,6 +25,7 @@
 #include "simulator_setup.h"
 
 #define VISIBLE_ROWS 8
+#define MONS_IN_A_JUMP VISIBLE_ROWS // Left and Right in a list of Pokémon
 #define RENTALS_ONLY 6      // team entry's answer to "Choose from which entry?"
 #define PRIME_CUP_RULES 12  // the game's rule set the cups' begins as
 #define CUP_STAGE 26        // the Prime Cup's
@@ -77,6 +78,8 @@ extern void Audio_ResetModeSelector(void);
 static s32 sRequested;
 static s32 sCursor, sTop, sSuspended;
 static s32 sOffered; // the simulator's download, once by itself
+// The player's saves for the cup, and the Pokémon in one of them (cup_saves.cpp)
+static s32 sSaveCount, sSaveCursor, sSaveTop, sMonCursor, sMonTop;
 
 void Port_ModCups_Request(void) {
     sRequested = 1;
@@ -101,17 +104,15 @@ static void FillRect(s32 x, s32 y, s32 w, s32 h, u16 rgba5551) {
 
 #define RGBA5551(r, g, b) (u16)((((r) >> 3) << 11) | (((g) >> 3) << 6) | (((b) >> 3) << 1) | 1)
 
-static void Draw(void) {
-    const s32 count = Port_ModCups_Count();
-    char text[256];
-    ModCupInfo info;
-    s32 i;
+#define ROW_Y(row) (90 + (row) * 27)
 
+// The background, the title and the bar behind the chosen row (-1: none)
+static void DrawFrame(const char* title, s32 row) {
     BgStage_DrawFrame();
     FillRect(0, 0, 640, 480, RGBA5551(16, 24, 64));
     FillRect(24, 312, 592, 112, RGBA5551(32, 48, 104));
-    if (count > 0) {
-        FillRect(24, 89 + (sCursor - sTop) * 27, 592, 26, RGBA5551(48, 72, 144));
+    if (row >= 0) {
+        FillRect(24, ROW_Y(row) - 1, 592, 26, RGBA5551(48, 72, 144));
     }
 
     Font_ResetDrawState();
@@ -119,23 +120,53 @@ static void Draw(void) {
     Font_EnableTwoCycleTexturing();
     Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
     Font_SetPrimColor(0, 0, 0xFF, 0xFF);
-    Font_DrawAlignedText(320, 34, 1, Port_GameTextString("PORT_CUPS_TITLE"));
+    Font_DrawAlignedText(320, 34, 1, title);
     Font_DisableTwoCycleTexturing();
+}
 
+// A text's lines in the panel below the list, closer than the font has them
+static void DrawPanel(s32 row, const char* text) {
+    char line[256];
+    while (*text != '\0') {
+        size_t length = strcspn(text, "\n");
+        snprintf(line, sizeof line, "%.*s", (int)length, text);
+        Font_DrawAlignedText(40, 320 + row++ * 26, 0, line);
+        text += length + (text[length] == '\n');
+    }
+}
+
+static void EndFrame(const char* keys) {
+    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
+    Font_DrawAlignedText(320, 442, 1, Port_GameTextString(keys));
+    Font_EndDraw();
+    BgStage_AdvanceFrame();
+}
+
+static void SetRowColor(s32 usable, s32 chosen) {
+    if (!usable) {
+        Font_SetEnvColor(0x90, 0x90, 0x90, 0xFF);
+    } else if (chosen) {
+        Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
+    } else {
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    }
+}
+
+static void Draw(void) {
+    const s32 count = Port_ModCups_Count();
+    char text[256];
+    ModCupInfo info;
+    s32 i;
+
+    DrawFrame(Port_GameTextString("PORT_CUPS_TITLE"), count > 0 ? sCursor - sTop : -1);
     if (count == 0) {
         Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         Font_DrawAlignedText(320, 180, 1, Port_GameTextString("PORT_CUPS_NONE"));
     }
     for (i = sTop; i < count && i < sTop + VISIBLE_ROWS; i++) {
-        const s32 y = 90 + (i - sTop) * 27;
+        const s32 y = ROW_Y(i - sTop);
         Port_ModCups_Info(i, &info);
-        if (info.problem[0] != '\0') {
-            Font_SetEnvColor(0x90, 0x90, 0x90, 0xFF);
-        } else if (i == sCursor) {
-            Font_SetEnvColor(0xFF, 0xFF, 0, 0xFF);
-        } else {
-            Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
-        }
+        SetRowColor(info.problem[0] == '\0', i == sCursor);
         Font_DrawAlignedText(40, y, 0, info.name);
         if (info.cleared) {
             Font_DrawAlignedText(600, y, 2, Port_GameTextString("PORT_CUPS_CLEARED"));
@@ -153,13 +184,85 @@ static void Draw(void) {
             Font_DrawAlignedText(40, 350, 0, info.description);
         }
     }
-    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
-    Font_DrawAlignedText(320, 442, 1, Port_GameTextString(sSuspended >= 0 ? "PORT_CUPS_KEYS_RESUME" : "PORT_CUPS_KEYS"));
-    Font_EndDraw();
-    BgStage_AdvanceFrame();
+    EndFrame(sSuspended >= 0 ? "PORT_CUPS_KEYS_RESUME" : "PORT_CUPS_KEYS");
 }
 
-enum { FADING_IN, PICKING, FADING_OUT, DONE };
+// How many Pokémon of all saves come along
+static void DrawChosen(void) {
+    char text[64];
+    snprintf(text, sizeof text, Port_GameTextString("PORT_SAVES_CHOSEN"), Port_CupSaves_Chosen(), CUP_SAVES_MOST);
+    Font_SetEnvColor(0xC0, 0xC0, 0xC0, 0xFF);
+    Font_DrawAlignedText(600, 62, 2, text);
+}
+
+// The saves; the first row is for the cup's rentals alone
+static void DrawSaves(void) {
+    char text[256];
+    CupSaveInfo save;
+    s32 i;
+
+    DrawFrame(Port_GameTextString("PORT_SAVES_TITLE"), sSaveCursor - sSaveTop);
+    for (i = sSaveTop; i <= sSaveCount && i < sSaveTop + VISIBLE_ROWS; i++) {
+        const s32 y = ROW_Y(i - sSaveTop);
+        SetRowColor(1, i == sSaveCursor);
+        if (i == 0) {
+            Font_DrawAlignedText(40, y, 0, Port_GameTextString("PORT_SAVES_RENTALS"));
+            continue;
+        }
+        Port_CupSaves_Save(i - 1, &save);
+        if (save.chosen > 0) {
+            snprintf(text, sizeof text, "%s  (%d)", save.game, save.chosen);
+            Font_DrawAlignedText(40, y, 0, text);
+        } else {
+            Font_DrawAlignedText(40, y, 0, save.game);
+        }
+        snprintf(text, sizeof text, Port_GameTextString("PORT_SAVES_COUNT"), save.mons);
+        Font_DrawAlignedText(600, y, 2, text);
+    }
+    DrawChosen();
+    Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+    if (sSaveCursor > 0) {
+        Port_CupSaves_Save(sSaveCursor - 1, &save);
+        DrawPanel(0, save.file);
+    }
+    snprintf(text, sizeof text, Port_GameTextString("PORT_SAVES_HELP"), CUP_SAVES_MOST, Port_CupSaves_Level());
+    DrawPanel(1, text);
+    EndFrame(Port_CupSaves_Chosen() > 0 ? "PORT_SAVES_KEYS_START" : "PORT_SAVES_KEYS");
+}
+
+static void DrawMons(void) {
+    char text[64];
+    CupSaveInfo save;
+    CupSaveMonInfo mon;
+    s32 i;
+
+    Port_CupSaves_Save(sSaveCursor - 1, &save);
+    DrawFrame(save.game, sMonCursor - sMonTop);
+    for (i = sMonTop; i < save.mons && i < sMonTop + VISIBLE_ROWS; i++) {
+        const s32 y = ROW_Y(i - sMonTop);
+        Port_CupSaves_Mon(sSaveCursor - 1, i, &mon);
+        SetRowColor(mon.problem[0] == '\0', i == sMonCursor);
+        Font_DrawAlignedText(40, y, 0, mon.place);
+        if (mon.chosen) {
+            Font_SetEnvColor(0x80, 0xFF, 0x80, 0xFF);
+        }
+        Font_DrawAlignedText(170, y, 0, mon.name);
+        snprintf(text, sizeof text, Port_GameTextString("PORT_SAVES_LEVEL"), mon.level);
+        Font_DrawAlignedText(600, y, 2, text);
+    }
+    DrawChosen();
+    Port_CupSaves_Mon(sSaveCursor - 1, sMonCursor, &mon);
+    if (mon.problem[0] != '\0') {
+        Font_SetEnvColor(0xFF, 0x90, 0x90, 0xFF);
+        DrawPanel(0, mon.problem);
+    } else {
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+        DrawPanel(0, mon.details);
+    }
+    EndFrame(Port_CupSaves_Chosen() > 0 ? "PORT_SAVES_KEYS_MONS_START" : "PORT_SAVES_KEYS_MONS");
+}
+
+enum { FADING_IN, PICKING, PICKING_SAVE, PICKING_MONS, FADING_OUT, DONE };
 enum { PICKED_BACK, PICKED_CUP, PICKED_RESUME };
 
 static s32 OfferSimulator(void) {
@@ -171,10 +274,66 @@ static s32 OfferSimulator(void) {
     return ready;
 }
 
+// Up and Down in a list of count rows, Left and Right by jump rows (0: they do nothing). Answers whether it moved
+static s32 MoveCursor(s32* cursor, s32* top, s32 count, s32 jump) {
+    const u16 pressed = D_80087200->buttonsRepeat;
+    const s32 previous = *cursor;
+
+    if (pressed & U_JPAD) {
+        *cursor = *cursor > 0 ? *cursor - 1 : count - 1;
+    }
+    if (pressed & D_JPAD) {
+        *cursor = *cursor + 1 < count ? *cursor + 1 : 0;
+    }
+    if (pressed & L_JPAD) {
+        *cursor = *cursor > jump ? *cursor - jump : jump > 0 ? 0 : *cursor;
+    }
+    if (pressed & R_JPAD) {
+        *cursor = *cursor + jump < count ? *cursor + jump : count - 1;
+    }
+    if (*cursor < *top) {
+        *top = *cursor;
+    } else if (*cursor >= *top + VISIBLE_ROWS) {
+        *top = *cursor - VISIBLE_ROWS + 1;
+    }
+    if (previous != *cursor) {
+        Audio_PlayCue(1);
+    }
+    return previous != *cursor;
+}
+
+// The first Pokémon of another box, C-Left and C-Right
+static void MoveBox(s32 count, s32 step) {
+    CupSaveMonInfo mon;
+    s32 box, i = sMonCursor;
+
+    Port_CupSaves_Mon(sSaveCursor - 1, i, &mon);
+    box = mon.box;
+    while (i + step >= 0 && i + step < count && mon.box == box) {
+        i += step;
+        Port_CupSaves_Mon(sSaveCursor - 1, i, &mon);
+    }
+    if (mon.box == box) {
+        return;
+    }
+    box = mon.box;
+    while (i > 0) { // back to the box's first
+        Port_CupSaves_Mon(sSaveCursor - 1, i - 1, &mon);
+        if (mon.box != box) {
+            break;
+        }
+        i--;
+    }
+    sMonCursor = sMonTop = i;
+    Audio_PlayCue(1);
+}
+
 static s32 Update(s32 state, s32* picked) {
     ControllerState* pad = D_80087200;
-    const s32 count = Port_ModCups_Count(), previous = sCursor;
+    const s32 count = Port_ModCups_Count();
     ModCupInfo info;
+    CupSaveInfo save;
+    const s32 before = state;
 
     switch (state) {
     case FADING_IN:
@@ -187,15 +346,7 @@ static s32 Update(s32 state, s32* picked) {
         break;
     case PICKING:
         if (count > 0) {
-            if (pad->buttonsRepeat & U_JPAD) {
-                sCursor = sCursor > 0 ? sCursor - 1 : count - 1;
-            }
-            if (pad->buttonsRepeat & D_JPAD) {
-                sCursor = sCursor + 1 < count ? sCursor + 1 : 0;
-            }
-        }
-        if (previous != sCursor) {
-            Audio_PlayCue(1);
+            MoveCursor(&sCursor, &sTop, count, 0);
         }
         if (pad->buttonsPressed & B_BUTTON) {
             *picked = PICKED_BACK;
@@ -212,15 +363,47 @@ static s32 Update(s32 state, s32* picked) {
                 OfferSimulator();
             } else if (info.problem[0] == '\0') {
                 *picked = PICKED_CUP;
-                state = FADING_OUT;
+                sSaveCount = Port_CupSaves_Open(sCursor);
+                sSaveCursor = sSaveTop = 0;
+                state = sSaveCount > 0 ? PICKING_SAVE : FADING_OUT;
                 Audio_PlayCue(2);
             } else {
                 Audio_PlayCue(4);
             }
         }
-        if (state == FADING_OUT) {
-            Audio_FadeOutAllForStage(15); // (team entry's Audio_SetModeBlocking waits for the music's end)
-            StageFade_StartFromTransparent(5);
+        break;
+    case PICKING_SAVE:
+        MoveCursor(&sSaveCursor, &sSaveTop, sSaveCount + 1, 0);
+        if (pad->buttonsPressed & B_BUTTON) {
+            Port_CupSaves_Close();
+            state = PICKING;
+            Audio_PlayCue(3);
+        } else if ((pad->buttonsPressed & A_BUTTON) && sSaveCursor > 0) {
+            sMonCursor = sMonTop = 0;
+            state = PICKING_MONS;
+            Audio_PlayCue(2);
+        } else if ((pad->buttonsPressed & A_BUTTON) || ((pad->buttonsPressed & START_BUTTON) && Port_CupSaves_Chosen() > 0)) {
+            if (pad->buttonsPressed & A_BUTTON) {
+                Port_CupSaves_Close(); // rentals only
+            }
+            state = FADING_OUT;
+            Audio_PlayCue(2);
+        }
+        break;
+    case PICKING_MONS:
+        Port_CupSaves_Save(sSaveCursor - 1, &save);
+        MoveCursor(&sMonCursor, &sMonTop, save.mons, MONS_IN_A_JUMP);
+        if (pad->buttonsPressed & (L_CBUTTONS | R_CBUTTONS)) {
+            MoveBox(save.mons, (pad->buttonsPressed & L_CBUTTONS) ? -1 : 1);
+        }
+        if (pad->buttonsPressed & B_BUTTON) {
+            state = PICKING_SAVE;
+            Audio_PlayCue(3);
+        } else if (pad->buttonsPressed & A_BUTTON) {
+            Audio_PlayCue(Port_CupSaves_Toggle(sSaveCursor - 1, sMonCursor) ? 2 : 4);
+        } else if ((pad->buttonsPressed & START_BUTTON) && Port_CupSaves_Chosen() > 0) {
+            state = FADING_OUT;
+            Audio_PlayCue(2);
         }
         break;
     case FADING_OUT:
@@ -229,10 +412,9 @@ static s32 Update(s32 state, s32* picked) {
         }
         break;
     }
-    if (sCursor < sTop) {
-        sTop = sCursor;
-    } else if (sCursor >= sTop + VISIBLE_ROWS) {
-        sTop = sCursor - VISIBLE_ROWS + 1;
+    if (state == FADING_OUT && before != FADING_OUT) {
+        Audio_FadeOutAllForStage(15); // (team entry's Audio_SetModeBlocking waits for the music's end)
+        StageFade_StartFromTransparent(5);
     }
     return state;
 }
@@ -255,7 +437,13 @@ static s32 Pick(void) {
     StageFade_StartFromOpaque(5);
     do {
         Game_ReadInputs();
-        Draw();
+        if (state == PICKING_SAVE || (state >= FADING_OUT && Port_CupSaves_Chosen() > 0)) {
+            DrawSaves();
+        } else if (state == PICKING_MONS) {
+            DrawMons();
+        } else {
+            Draw();
+        }
         state = Update(state, &picked);
     } while (state != DONE);
     StageContext_Deactivate();
@@ -453,8 +641,11 @@ void Port_ModCups_Run(void) {
     while ((picked = Pick()) != PICKED_BACK) {
         if (picked == PICKED_RESUME) {
             sCursor = sSuspended;
+        } else {
+            Port_CupSaves_Bring(sCursor);
         }
-        if (Port_ModCup_Begin(sCursor)) {
+        Port_CupSaves_Close();
+        if (Port_ModCup_Begin(sCursor, picked == PICKED_RESUME)) {
             if (picked == PICKED_CUP) {
                 Play(0);
             } else if (Port_ModCup_Standing((u8*)&sStanding, sizeof sStanding)) {

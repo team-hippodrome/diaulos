@@ -17,7 +17,7 @@ The battles are [decided by Showdown](SHOWDOWN_BATTLES.md), so Node, the built s
 (`tools/showdown_rules`, or a `showdown_rules` folder in the data folder) have to be there. The game offers to download the first two. On Android
 they cannot be played yet. A cup that cannot be played is gray in the list, with the reason below it.
 
-You pick six of the cup's rentals and meet its trainers one after another. Continues work as in the Stadium. Which cups you
+You pick six of the cup's rentals, or of [your own Pokémon out of save files](POKEMON_SAVES.md), and meet its trainers one after another. Continues work as in the Stadium. Which cups you
 have won is kept in `cups_cleared.json` in the data folder; nothing goes to the game's save. If the simulator does something
 the game cannot show, Diaulos stops, and START in the list resumes the battle from that turn.
 
@@ -69,6 +69,7 @@ other battle stays the game's own.
 | `arena` | the `id` of the [arena mod](ARENA_MODS.md) its battles are in. Left out, or when that mod is not there, the game's own stage |
 | `level` | of every Pokémon that has none of its own (50) |
 | `rentals` | 6 to 254 Pokémon |
+| `saves` | the games whose save files a player can [bring Pokémon from](POKEMON_SAVES.md), such as `["gen3", "hgss"]`. Left out, all of them; `[]`, none |
 | `trainers` | 1 to 8, in the order they are met |
 
 ### A Pokémon

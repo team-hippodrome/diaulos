@@ -30,6 +30,7 @@
 #include "sound_settings.h"
 #include "showdown_replay.h"
 #include <ship/window/FileDrop.h>
+#include "mod_cups.h"
 
 #include <algorithm>
 #include <sstream>
@@ -419,7 +420,8 @@ bool Init() {
     sContext->GetChildren().Add(crashHandler);
     CrashHandlerSetComponent(crashHandler);
 
-    // files dropped onto the window (the SDL and DXGI backends hand them to the context's FileDrop): Showdown replays
+    // files dropped onto the window (the SDL and DXGI backends hand them to the context's FileDrop): Showdown replays,
+    // Pokémon saves
     sContext->GetChildren().Add(std::make_shared<Ship::FileDrop>(sWindow));
     sContext->GetChildren().Add(sWindow);
     WindowSetWindowComponent(sWindow);
@@ -429,6 +431,7 @@ bool Init() {
     // window's close button and the crash dialog stay easy to click
     sWindow->SetForceCursorVisibility(true);
     Port_ShowdownReplays_Init();
+    Port_CupSaves_Init();
     ApplyAspect(); // again: the renderer's Init read the scale from gInternalResolution (PORT_RESOLUTION=window:n)
     // PORT_WINDOW_ON_TOP=1: the window stays above other windows without taking the keyboard focus (measuring the
     // frame pacing with PORT_TRACE_PACING while working in another app: macOS stops presenting a covered window)

@@ -5,6 +5,7 @@
 #include "language_rom.h"
 #include "mod_rentals.h"
 #include "mods.h"
+#include "saved_mons.h"
 #include "showdown_battle.h"
 #include "showdown_replay.h"
 #include "showdown_rules.h"
@@ -32,6 +33,7 @@ void* main_pool_alloc(uint32_t size, int32_t side);
 const char* Pokemon_GetSpeciesName(uint8_t species); // its name
 uint8_t* ResourceManager_LoadTrainerImage(uint8_t* destination, int32_t id, int32_t index); // a trainer's picture
 uint8_t Species_GetNameRank(uint8_t species); // its place in the A to Z order
+uint8_t Move_GetMaxPp(uint8_t move, uint8_t pp); // the most it can have with the PP Ups in pp's upper bits
 uint8_t Pokemon_GetBaseStat(uint8_t species, uint8_t stat);
 }
 
@@ -51,6 +53,7 @@ struct Mon {
     std::vector<std::string> moves;
     int level = 0;
     ModCups::Extra extra;
+    bool shiny = false; // (of one out of a save file)
     uint8_t row[kRentalRow] = {}; // the game's, with the numbers the cup gives them
 };
 
@@ -67,6 +70,11 @@ struct Cup {
     std::vector<std::string> mods;
     std::vector<Mon> rentals;
     std::vector<Trainer> trainers;
+    int level = 50;
+    bool anySave = true;
+    std::vector<std::string> saves; // the games the player's own Pokémon can come from
+    std::vector<std::string> bring; // theirs, as text (mod_cups.h, Bring)
+    std::vector<Mon> own;           // the same while the cup is played
 };
 
 std::vector<Cup> gCups;
@@ -153,12 +161,13 @@ int StatOf(const std::string& name) {
     return (int)(std::find(std::begin(kStats), std::end(kStats), name) - std::begin(kStats));
 }
 
-Mon ReadMon(const json& entry, int level, const std::string& whose) {
+Mon ReadMon(const json& entry, int level, const std::string& whose, bool own = false) {
     static const std::set<std::string> kKeys = { "species", "moves", "item", "ability", "level", "ivs", "evs", "dvs", "statExp" };
+    static const std::set<std::string> kOwnKeys = { "species", "moves", "item", "ability", "level", "ivs", "evs", "nature", "nickname", "gender", "shiny", "ppUps" };
     Mon mon;
     mon.species = Id(Must(entry, "species", whose + "'s Pokémon"));
     const std::string where = whose + " (" + mon.species + ")";
-    Known(entry, kKeys, where);
+    Known(entry, own ? kOwnKeys : kKeys, where);
     for (const json& move : Must(entry, "moves", where)) mon.moves.push_back(Id(move));
     if (mon.moves.empty() || mon.moves.size() > 4) Fail(where + " has to have one to four moves");
     mon.item = Id(entry.value("item", ""));
@@ -186,6 +195,13 @@ Mon ReadMon(const json& entry, int level, const std::string& whose) {
             while (root < 255 && root * root < n) root++;
             both(mon.extra.evs, s, root);
         });
+    }
+    if (own) {
+        mon.extra.nature = entry.value("nature", "");
+        mon.extra.nickname = Port::GameName(entry.value("nickname", ""));
+        mon.extra.gender = entry.value("gender", " ")[0];
+        mon.extra.ppUps = entry.value("ppUps", std::array<int, 4>{});
+        mon.shiny = entry.value("shiny", false);
     }
     return mon;
 }
@@ -229,7 +245,7 @@ Trainer ReadTrainer(const fs::path& folder, const json& entry, int level, int in
 }
 
 void ReadCup(Cup& cup) {
-    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "arena", "level", "rentals", "trainers" };
+    static const std::set<std::string> kKeys = { "format", "type", "id", "name", "version", "description", "rules", "mods", "arena", "level", "rentals", "trainers", "saves" };
     std::ifstream in(cup.folder / "cup.json", std::ios::binary);
     if (!in) Fail("cup.json cannot be read");
     const json file = json::parse(in);
@@ -243,7 +259,14 @@ void ReadCup(Cup& cup) {
     if (cup.rules.empty() || cup.rules != Id(cup.rules)) Fail("\"rules\" has to be the name of a rules file");
     cup.mods = file.value("mods", std::vector<std::string>());
     cup.arena = file.value("arena", "");
-    const int level = InRange(file.value("level", json(50)), 1, 100, "the level");
+    const int level = cup.level = InRange(file.value("level", json(50)), 1, 100, "the level");
+    cup.anySave = !file.contains("saves");
+    if (!cup.anySave) cup.saves = file["saves"].get<std::vector<std::string>>();
+    for (const std::string& save : cup.saves) {
+        const auto& games = SavedMons::Games();
+        if (std::none_of(games.begin(), games.end(), [&](const auto& game) { return save == game.id || save == "gen" + std::to_string(game.generation); }))
+            Fail("\"saves\" has \"" + save + "\", which is not a game or a generation");
+    }
     for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental"));
     if (cup.rentals.size() < 6 || cup.rentals.size() > kMaxRentals) Fail("a cup has to have 6 to 254 rentals");
     for (const json& trainer : Must(file, "trainers", "the cup")) cup.trainers.push_back(ReadTrainer(cup.folder, trainer, level, (int)cup.trainers.size()));
@@ -266,6 +289,7 @@ std::string RulesFile(const std::string& name) {
 }
 
 template <class F> void EachMon(Cup& cup, F&& visit) {
+    for (Mon& mon : cup.own) visit(mon);
     for (Mon& mon : cup.rentals) visit(mon);
     for (Trainer& trainer : cup.trainers)
         for (Mon& mon : trainer.team) visit(mon);
@@ -293,7 +317,20 @@ void FillRow(ShowdownRules::Rules& rules, Mon& mon) {
     const auto &iv = mon.extra.ivs, &ev = mon.extra.evs;
     const int order[5] = { 0, 1, 2, 5, 3 }; // the game's: hp atk def spe special
     for (int i = 0; i < 5; i++) PutBE16(row + 0xA + i * 2, ev[order[i]] * ev[order[i]]);
-    PutBE16(row + 0x14, iv[1] / 2 << 12 | iv[2] / 2 << 8 | iv[5] / 2 << 4 | iv[3] / 2);
+    int atk = iv[1] / 2, def = iv[2] / 2, spe = iv[5] / 2, spc = iv[3] / 2;
+    if (mon.extra.gender != 0) { // out of a save file: the game reads gender and color from the DVs. (The battle has the real IVs)
+        const auto fits = [&](int dv) {
+            const char gender = ShowdownReplay::Gender(row[1], dv);
+            return (!mon.shiny || (dv & 2) != 0) && (gender == mon.extra.gender || (mon.extra.gender != 'M' && mon.extra.gender != 'F') || gender == 'N' || rules.speciesStandIns.count(row[1]) != 0);
+        };
+        if (mon.shiny) def = spe = spc = 10;
+        for (int off = 0; off < 16; off++) {
+            if (const int dv = atk - off; dv >= 0 && fits(dv)) { atk = dv; break; }
+            if (const int dv = atk + off; dv < 16 && fits(dv)) { atk = dv; break; }
+        }
+        if (!mon.shiny && def == 10 && spe == 10 && spc == 10 && (atk & 2) != 0) spc++;
+    }
+    PutBE16(row + 0x14, atk << 12 | def << 8 | spe << 4 | spc);
 }
 
 // Loads the cup's rules and gives everything in it a number of the game's
@@ -423,6 +460,29 @@ int NumberIn(const std::map<int, std::string>& numbers, const std::string& id) {
     Fail("no number for " + id);
 }
 
+int U16BE(const uint8_t* p) {
+    return p[0] << 8 | p[1];
+}
+
+// Whether a party row (its numbers in host order) was made of the player's Pokémon
+bool IsOwn(const Mon& mon, const uint8_t* row) {
+    if (mon.row[1] != row[0] || memcmp(mon.row + 4, row + 2, 4) != 0 || mon.row[0] != row[0x1D]) return false;
+    for (int i = 0; i < 6; i++) { // Stat Exp and DVs
+        uint16_t value;
+        memcpy(&value, row + 0xC + i * 2, 2);
+        if (value != U16BE(mon.row + 0xA + i * 2)) return false;
+    }
+    return true;
+}
+
+std::vector<const Mon*> RentalsOf(const Cup& cup) { // the player's own first
+    std::vector<const Mon*> mons;
+    for (const auto* list : { &cup.own, &cup.rentals })
+        for (const Mon& mon : *list)
+            if ((int)mons.size() < kMaxRentals) mons.push_back(&mon);
+    return mons;
+}
+
 uint8_t* Pixel(uint8_t* pixels, int x, int y) { // odd rows have their words swapped in pairs, as the ROM's
     return pixels + (y * 64 + ((y & 1) ? (x ^ 2) : x)) * 2;
 }
@@ -434,6 +494,9 @@ const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
         for (const Mon& mon : gShared)
             if (mon.species == shared->second) return &mon.extra;
     if (gPlaying == nullptr || gBattle >= (int)gPlaying->trainers.size()) return nullptr;
+    if (side == 0) // the player's own, which can differ from a rental in no more than these
+        for (const Mon& mon : gPlaying->own)
+            if (IsOwn(mon, row)) return &mon.extra;
     const Extra* found = nullptr; // (a rental can have another item by now)
     for (const Mon& mon : side == 0 ? gPlaying->rentals : gPlaying->trainers[gBattle].team) {
         if (mon.row[1] != row[0] || memcmp(mon.row + 4, row + 2, 4) != 0 || mon.row[0] != row[0x1D]) continue;
@@ -441,6 +504,30 @@ const ModCups::Extra* ModCups::ExtraOf(int side, const uint8_t* row) {
         if (found == nullptr) found = &mon.extra;
     }
     return found;
+}
+
+int ModCups::LevelOf(int cup) {
+    return gCups.at(cup).level;
+}
+
+const std::vector<std::string>* ModCups::SavesOf(int cup) {
+    return gCups.at(cup).anySave ? nullptr : &gCups.at(cup).saves;
+}
+
+std::string ModCups::WithRules(int cup, const std::function<void(const ShowdownRules::Rules&)>& use) {
+    std::string error;
+    try {
+        ShowdownRules::Rules* rules = ShowdownCup::Hold(RulesFile(gCups.at(cup).rules), error);
+        if (rules != nullptr) use(*rules);
+    } catch (const std::exception& e) {
+        error = e.what();
+    }
+    ShowdownCup::Release();
+    return error;
+}
+
+void ModCups::Bring(int cup, const std::vector<std::string>& mons) {
+    gCups.at(cup).bring = mons;
 }
 
 extern "C" {
@@ -462,14 +549,26 @@ void Port_ModCups_Info(int index, ModCupInfo* info) {
               (int)cup.trainers.size(), (int)cup.rentals.size(), gCleared.count(cup.id) != 0 };
 }
 
-int Port_ModCup_Begin(int index) {
+int Port_ModCup_Begin(int index, int resume) {
     Cup& cup = gCups.at(index);
     if (!cup.problem.empty()) return 0;
     try {
+        if (resume) {
+            const json record = json::parse(ShowdownCup::Suspended(), nullptr, false);
+            cup.bring = record.is_object() ? record.value("own", std::vector<std::string>()) : std::vector<std::string>();
+        }
+        cup.own.clear();
+        for (const std::string& mon : cup.bring) cup.own.push_back(ReadMon(json::parse(mon), cup.level, "your Pokémon", true));
         Hold(cup);
     } catch (const std::exception& e) {
-        cup.problem = Port::GameText(Wrap(e.what(), 48));
         ShowdownCup::Release();
+        if (!cup.own.empty()) { // (the cup itself is fine: it was read without them)
+            fprintf(stderr, "[cups] the Pokémon from the saves cannot come along: %s\n", e.what());
+            cup.own.clear();
+            cup.bring.clear();
+            return 0;
+        }
+        cup.problem = Port::GameText(Wrap(e.what(), 48));
         return 0;
     }
     gPlaying = &cup;
@@ -478,6 +577,10 @@ int Port_ModCup_Begin(int index) {
 }
 
 void Port_ModCup_End(void) {
+    if (gPlaying != nullptr) {
+        gPlaying->own.clear();
+        gPlaying->bring.clear();
+    }
     gPlaying = nullptr;
     ShowdownCup::Release();
 }
@@ -505,7 +608,7 @@ void Port_ModCup_Cleared(void) {
 
 void Port_ModCup_Note(int battle, const uint8_t* standing, int size) {
     if (gPlaying == nullptr) return;
-    ShowdownCup::SetRecord(json{ { "id", gPlaying->id }, { "version", gPlaying->version }, { "battle", battle }, { "standing", std::vector<uint8_t>(standing, standing + size) } }.dump());
+    ShowdownCup::SetRecord(json{ { "id", gPlaying->id }, { "version", gPlaying->version }, { "battle", battle }, { "own", gPlaying->bring }, { "standing", std::vector<uint8_t>(standing, standing + size) } }.dump());
 }
 
 int Port_ModCups_Suspended(void) {
@@ -548,16 +651,33 @@ uint8_t* Port_ModCup_RentalTable(uint8_t* own) {
     static uint8_t table[4 + kMaxRentals * kRentalRow];
     if (gPlaying == nullptr) return own;
     memset(table, 0, sizeof table);
-    table[0] = (uint8_t)gPlaying->rentals.size();
-    for (size_t i = 0; i < gPlaying->rentals.size(); i++) memcpy(table + 4 + i * kRentalRow, gPlaying->rentals[i].row, kRentalRow);
+    for (const Mon* mon : RentalsOf(*gPlaying)) memcpy(table + 4 + table[0]++ * kRentalRow, mon->row, kRentalRow);
     return table;
+}
+
+void Port_ModCup_FinishRental(uint8_t* mon, const uint8_t* row) {
+    if (gPlaying == nullptr) return;
+    for (const Mon& own : gPlaying->own) {
+        if (memcmp(own.row, row, kRentalRow) != 0) continue;
+        if (!own.extra.nickname.empty()) {
+            memset(mon + 0x34, 0, 11);
+            memcpy(mon + 0x34, own.extra.nickname.data(), std::min<size_t>(own.extra.nickname.size(), 10));
+        }
+        for (int i = 0; i < 4; i++)
+            if (mon[2 + i] != 0) mon[0x18 + i] = Move_GetMaxPp(mon[2 + i], (uint8_t)(own.extra.ppUps[i] << 6));
+        return;
+    }
 }
 
 uint8_t Port_ModCup_NameRank(uint8_t species) {
     const std::string own = Pokemon_GetSpeciesName(species);
     int rank = 1;
+    const auto isOwn = [](uint8_t species) { // the player's own come first
+        return std::any_of(gPlaying->own.begin(), gPlaying->own.end(), [&](const Mon& mon) { return mon.row[1] == species; });
+    };
     if (gPlaying != nullptr)
-        for (const Mon& mon : gPlaying->rentals) rank += Pokemon_GetSpeciesName(mon.row[1]) < own;
+        for (const Mon* mon : RentalsOf(*gPlaying))
+            rank += isOwn(mon->row[1]) != isOwn(species) ? isOwn(mon->row[1]) : Pokemon_GetSpeciesName(mon->row[1]) < own;
     return (uint8_t)std::min(rank, 255);
 }
 

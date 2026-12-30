@@ -7188,6 +7188,29 @@ PORT_CUPS_CLEARED,CLEARED,GANADA,クリア,VENCIDA,GEWONNEN,클리어,GAGNÉE,VI
 PORT_CUPS_NONE,There are no cups in the mods folder.,No hay copas en la carpeta mods.,modsフォルダに カップが ありません,Não há copas na pasta mods.,Im Ordner mods sind keine Cups.,mods 폴더에 컵이 없습니다.,Il n'y a pas de coupe dans le dossier mods.,Non ci sono coppe nella cartella mods.,mods is the name of a folder
 PORT_CUPS_KEYS,A: Play    B: Back,A: Jugar    B: Volver,A: あそぶ    B: もどる,A: Jogar    B: Voltar,A: Spielen    B: Zurück,A: 시작    B: 돌아가기,A : Jouer    B : Retour,A: Gioca    B: Indietro,
 PORT_CUPS_KEYS_RESUME,A: Play    B: Back    START: Resume the last battle,A: Jugar    B: Volver    START: Seguir el último combate,A: あそぶ    B: もどる    START: さいごの たいせんの つづき,A: Jogar    B: Voltar    START: Retomar a última batalha,A: Spielen    B: Zurück    START: Letzten Kampf fortsetzen,A: 시작    B: 돌아가기    START: 마지막 배틀 이어하기,A : Jouer    B : Retour    START : Reprendre le combat,A: Gioca    B: Indietro    START: Riprendi la lotta,After a battle that had to stop
+PORT_SAVES_TITLE,YOUR POKÉMON,TUS POKÉMON,じぶんの ポケモン,SEUS POKÉMON,DEINE POKÉMON,내 포켓몬,VOS POKÉMON,I TUOI POKÉMON,"Custom cups: the player's own Pokémon, out of save files"
+PORT_SAVES_RENTALS,Rentals only,Solo alquiler,レンタルポケモンだけ,Só os de aluguel,Nur Leih-Pokémon,대여 포켓몬만,Pokémon de location,Solo a noleggio,No Pokémon of the player
+PORT_SAVES_COUNT,%d Pokémon,%d Pokémon,ポケモン %dひき,%d Pokémon,%d Pokémon,포켓몬 %d마리,%d Pokémon,%d Pokémon,How many are in a save file
+PORT_SAVES_CHOSEN,%d of %d chosen,%d de %d elegidos,%d / %dひき,%d de %d escolhidos,%d von %d gewählt,%d / %d마리,%d sur %d,%d di %d scelti,
+PORT_SAVES_HELP,"Bring up to %d Pokémon from your save files.
+They battle at level %d.","Lleva hasta %d Pokémon de tus partidas.
+Combaten al nivel %d.","セーブデータから %dひきまで つれていけます
+レベル%dで たたかいます","Leve até %d Pokémon dos seus saves.
+Eles lutam no nível %d.","Nimm bis zu %d Pokémon aus Spielständen mit.
+Sie kämpfen auf Level %d.","세이브 파일에서 %d마리까지 데려올 수 있습니다.
+레벨 %d(으)로 싸웁니다.","Amenez jusqu'à %d Pokémon de vos sauvegardes.
+Ils combattent au niveau %d.","Porta fino a %d Pokémon dai tuoi salvataggi.
+Lottano al livello %d.",
+PORT_SAVES_KEYS,A: Choose    B: Back,A: Elegir    B: Volver,A: えらぶ    B: もどる,A: Escolher    B: Voltar,A: Wählen    B: Zurück,A: 선택    B: 돌아가기,A : Choisir    B : Retour,A: Scegli    B: Indietro,
+PORT_SAVES_KEYS_START,A: Choose    B: Back    START: Play,A: Elegir    B: Volver    START: Jugar,A: えらぶ    B: もどる    START: あそぶ,A: Escolher    B: Voltar    START: Jogar,A: Wählen    B: Zurück    START: Spielen,A: 선택    B: 돌아가기    START: 시작,A : Choisir    B : Retour    START : Jouer,A: Scegli    B: Indietro    START: Gioca,
+PORT_SAVES_KEYS_MONS,A: Choose    C: Box    B: Back,A: Elegir    C: Caja    B: Volver,A: えらぶ    C: ボックス    B: もどる,A: Escolher    C: Caixa    B: Voltar,A: Wählen    C: Box    B: Zurück,A: 선택    C: 박스    B: 돌아가기,A : Choisir    C : Boîte    B : Retour,A: Scegli    C: Box    B: Indietro,
+PORT_SAVES_KEYS_MONS_START,A: Choose    C: Box    B: Back    START: Play,A: Elegir    C: Caja    B: Volver    START: Jugar,A: えらぶ    C: ボックス    B: もどる    START: あそぶ,A: Escolher    C: Caixa    B: Voltar    START: Jogar,A: Wählen    C: Box    B: Zurück    START: Spielen,A: 선택    C: 박스    B: 돌아가기    START: 시작,A : Choisir    C : Boîte    B : Retour    START : Jouer,A: Scegli    C: Box    B: Indietro    START: Gioca,
+PORT_SAVES_PARTY,Party,Equipo,てもち,Equipe,Team,파티,Équipe,Squadra,Where a Pokémon is in its save
+PORT_SAVES_BOX,Box %d,Caja %d,ボックス%d,Caixa %d,Box %d,박스 %d,Boîte %d,Box %d,
+PORT_SAVES_LEVEL,Lv. %d,Nv. %d,Lv. %d,Nv. %d,Lv. %d,Lv. %d,N. %d,Lv. %d,Its level in the save
+PORT_SAVES_LEFT,Stays behind: %s,Se queda: %s,つかえない: %s,Fica para trás: %s,Bleibt zurück: %s,사용 불가: %s,Reste derrière : %s,Resta indietro: %s,Its item and moves that the cup's rules or the game do not have
+PORT_SAVES_NO_SPECIES,This Pokémon is not in the cup's rules.,Este Pokémon no está en las reglas de la copa.,この カップの ルールには いない ポケモンです,Este Pokémon não está nas regras da copa.,Dieses Pokémon gibt es in den Regeln des Cups nicht.,이 컵의 규칙에 없는 포켓몬입니다.,Ce Pokémon n'est pas dans les règles de la coupe.,Questo Pokémon non è nelle regole della coppa.,
+PORT_SAVES_NO_MOVES,None of its moves are in the cup's rules.,Ninguno de sus movimientos está en las reglas de la copa.,この カップの ルールに ある わざを おぼえていません,Nenhum dos seus golpes está nas regras da copa.,Keine seiner Attacken gibt es in den Regeln des Cups.,이 컵의 규칙에 있는 기술이 없습니다.,Aucune de ses capacités n'est dans les règles de la coupe.,Nessuna delle sue mosse è nelle regole della coppa.,
 PORT_TYPE_FAIRY,FAIRY,HADA,フェアリー,FADA,FEE,페어리,FÉE,FOLLETTO,"The Fairy type, as the game writes the others (FIRE); only under battle rules that have it"
 PORT_SIMULATOR_TITLE,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,POKÉMON SHOWDOWN,The offer to download the battle simulator (docs/SHOWDOWN_BATTLES.md). Lines of 48 letters at most
 PORT_SIMULATOR_ASK,"These battles are decided by Pokémon Showdown,
