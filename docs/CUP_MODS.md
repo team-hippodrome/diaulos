@@ -93,8 +93,8 @@ simulator gets a DV as the IV twice as large plus one, and stat exp as the EV th
 | Key | Meaning |
 |---|---|
 | `class`, `name` | as shown in the game |
-| `picture` | one of the game's trainer pictures, 0 to 66, or a picture file in the cup's folder (.png or .jpg, square; the game shows 58x58 pixels) |
-| `lines` | `before`, `win` and `lose` (the trainer's own win and loss), `sendOut`, `draw`, `gaveUp`. A text, or a list the game picks one of: up to 3 (`sendOut` 5, `draw` and `gaveUp` 1). Lines are broken to fit |
+| `picture` | one of the game's trainer pictures, 0 to 66, or a picture file in the cup's folder (.png or .jpg, square; the game shows 58x58 pixels). Shown with its normal face |
+| `lines` | `before`, `win` and `lose` (the trainer's own win and loss), `sendOut`, `draw`, `gaveUp`. A text, or a list the game picks one of: up to 3 (`sendOut` 5, `draw` and `gaveUp` 1). Lines are broken to fit. Instead of a text, `{ "text": "Back to the zoo.", "face": "upset" }` also gives the face the trainer makes: `normal` (without `face`), `happy`, `upset`, or a picture file in the cup's folder. Some of the game's pictures have only one or two faces, and an own `picture` has one; the closest one is shown then |
 | `team` | 3 to 6 Pokémon |
 
 A Pokémon or move the game does not have takes the number of one that is not in the cup, so a cup can use about 240 different

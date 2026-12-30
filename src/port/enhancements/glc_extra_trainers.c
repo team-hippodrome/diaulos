@@ -594,7 +594,7 @@ static s32 BuildPicture(void) {
 u8* Port_GlcExtra_Picture(u8* destination, s32 id, s32 index, s32* handled) {
     *handled = 0;
     if (id != EARL_PICTURE) {
-        return Port_ModCup_Picture(destination, id, handled);
+        return Port_ModCup_Picture(destination, id, index, handled);
     }
     *handled = 1;
     (void)index; // one expression for now

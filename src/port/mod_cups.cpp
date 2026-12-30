@@ -43,7 +43,10 @@ constexpr int kMaxLines = 5;
 constexpr int kClasses = 41, kPanelClasses = 72, kNames = 42, kLines = 0x4C;
 constexpr int kFirstEntry = 200, kFirstGroup = 0xE0, kLineCount = 40, kFaceLine = 39;
 constexpr int kNeutralAi = 2, kHappiness = 128;
-constexpr int kPictures = 67, kFirstPicture = 100; // the game's trainer pictures; the cup's own files
+constexpr int kPictures = 67, kOwnPicture = 100, kMaxOwnFaces = 128; // the game's trainer pictures; the cup's own files
+// How many faces each of the game's has. In this order: upset, happy, normal. With two: upset, normal
+constexpr char kFaces[] = "3333312233333113333131312321313333331233323112133133123333333311213";
+static_assert(sizeof(kFaces) == kPictures + 1);
 constexpr const char* kStats[6] = { "hp", "atk", "def", "spa", "spd", "spe" };
 
 struct Mon {
@@ -54,17 +57,26 @@ struct Mon {
     uint8_t row[kRentalRow] = {}; // the game's, with the numbers the cup gives them
 };
 
+struct Face {
+    int picture = 0, index = 0; // the game's numbers, or kOwnPicture and one of Cup::faces
+};
+
+struct Line {
+    std::string text;
+    Face face;
+};
+
 struct Trainer {
-    std::string klass, name, pictureFile;
-    int picture = 0;
-    std::map<int, std::string> lines; // by the game's place for them
+    std::string klass, name;
+    Face face;
+    std::map<int, Line> lines; // by the game's place for them
     std::vector<Mon> team;
 };
 
 struct Cup {
     fs::path folder;
     std::string id, version, name, description, rules, arena, problem;
-    std::vector<std::string> mods;
+    std::vector<std::string> mods, faces; // faces: the picture files its trainers use
     std::vector<Mon> rentals;
     std::vector<Trainer> trainers;
 };
@@ -190,38 +202,60 @@ Mon ReadMon(const json& entry, int level, const std::string& whose) {
     return mon;
 }
 
-void ReadLines(const json& lines, Trainer& trainer) {
+// A picture file of the cup's
+Face OwnFace(Cup& cup, const std::string& name) {
+    const fs::path file = fs::u8path(name);
+    if (name.empty() || file.is_absolute() || file.has_root_name() || std::find(file.begin(), file.end(), "..") != file.end()) Fail("the file \"" + name + "\" is not in the mod's folder");
+    const auto path = (cup.folder / file).u8string();
+    const std::string full(path.begin(), path.end());
+    const auto at = std::find(cup.faces.begin(), cup.faces.end(), full);
+    const int index = (int)(at - cup.faces.begin());
+    if (at == cup.faces.end()) cup.faces.push_back(full);
+    if (cup.faces.size() > kMaxOwnFaces) Fail("a cup can have 128 pictures of its own at most");
+    return { kOwnPicture, index };
+}
+
+// The face of a line: one the trainer's picture has, or a picture file
+Face ReadFace(Cup& cup, const Trainer& trainer, const std::string& name) {
+    const bool happy = name == "happy";
+    if (!happy && name != "normal" && name != "upset") return OwnFace(cup, name);
+    if (trainer.face.picture == kOwnPicture) return trainer.face; // (it has one)
+    const int faces = kFaces[trainer.face.picture] - '0';
+    return { trainer.face.picture, name == "upset" ? 0 : happy ? std::min(1, faces - 1) : faces - 1 };
+}
+
+void ReadLines(Cup& cup, const json& lines, Trainer& trainer) {
     static const std::map<std::string, std::array<int, 2>> kPlaces = { { "before", { 0, 3 } }, { "sendOut", { 3, 5 } }, { "win", { 25, 3 } }, { "lose", { 28, 3 } }, { "draw", { 31, 1 } }, { "gaveUp", { 32, 1 } } };
     for (auto& entry : lines.items()) {
         const auto place = kPlaces.find(entry.key());
         if (place == kPlaces.end()) Fail(trainer.name + "'s lines have the key \"" + entry.key() + "\", which is not known");
-        const std::vector<std::string> texts = entry.value().is_array() ? entry.value().get<std::vector<std::string>>() : std::vector<std::string>{ entry.value() };
+        const json texts = entry.value().is_array() ? entry.value() : json::array({ entry.value() });
         if (texts.empty() || (int)texts.size() > place->second[1]) Fail(trainer.name + " has too many or no lines for \"" + entry.key() + "\"");
         // the game picks one of its places by itself
         for (int i = 0; i < place->second[1]; i++) {
-            const std::string& text = texts[i % texts.size()];
+            const json& line = texts[i % texts.size()];
+            const std::string whose = trainer.name + "'s line for \"" + entry.key() + "\"";
+            if (line.is_object()) Known(line, { "text", "face" }, whose);
+            const std::string text = line.is_object() ? Must(line, "text", whose) : line;
             if (text.find('<') != std::string::npos || text.find('#') != std::string::npos) Fail(trainer.name + "'s lines cannot have < or #");
-            trainer.lines[place->second[0] + i] = Port::GameText(Wrap(text, 34));
+            trainer.lines[place->second[0] + i] = { Port::GameText(Wrap(text, 34)), ReadFace(cup, trainer, line.is_object() ? line.value("face", "normal") : "normal") };
         }
     }
 }
 
-Trainer ReadTrainer(const fs::path& folder, const json& entry, int level, int index) {
+Trainer ReadTrainer(Cup& cup, const json& entry, int level, int index) {
     static const std::set<std::string> kKeys = { "class", "name", "picture", "lines", "team" };
     Trainer trainer;
     trainer.name = Must(entry, "name", "trainer " + std::to_string(index + 1)).get<std::string>();
     Known(entry, kKeys, trainer.name);
     trainer.klass = Port::GameText(entry.value("class", ""));
     if (const json picture = entry.value("picture", json(20)); picture.is_string()) {
-        const fs::path file = fs::u8path(picture.get<std::string>());
-        if (file.is_absolute() || file.has_root_name() || std::find(file.begin(), file.end(), "..") != file.end()) Fail("the file \"" + picture.get<std::string>() + "\" is not in the mod's folder");
-        const auto path = (folder / file).u8string();
-        trainer.pictureFile = std::string(path.begin(), path.end());
-        trainer.picture = kFirstPicture + index;
+        trainer.face = OwnFace(cup, picture);
     } else {
-        trainer.picture = InRange(picture, 0, kPictures - 1, trainer.name + "'s picture");
+        trainer.face.picture = InRange(picture, 0, kPictures - 1, trainer.name + "'s picture");
+        trainer.face = ReadFace(cup, trainer, "normal");
     }
-    ReadLines(entry.value("lines", json::object()), trainer);
+    ReadLines(cup, entry.value("lines", json::object()), trainer);
     for (const json& mon : Must(entry, "team", trainer.name)) trainer.team.push_back(ReadMon(mon, level, trainer.name));
     if (trainer.team.size() < 3 || trainer.team.size() > 6) Fail(trainer.name + " has to have three to six Pokémon");
     trainer.name = Port::GameText(trainer.name);
@@ -246,7 +280,7 @@ void ReadCup(Cup& cup) {
     const int level = InRange(file.value("level", json(50)), 1, 100, "the level");
     for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental"));
     if (cup.rentals.size() < 6 || cup.rentals.size() > kMaxRentals) Fail("a cup has to have 6 to 254 rentals");
-    for (const json& trainer : Must(file, "trainers", "the cup")) cup.trainers.push_back(ReadTrainer(cup.folder, trainer, level, (int)cup.trainers.size()));
+    for (const json& trainer : Must(file, "trainers", "the cup")) cup.trainers.push_back(ReadTrainer(cup, trainer, level, (int)cup.trainers.size()));
     if (cup.trainers.empty() || cup.trainers.size() > MOD_CUP_MAX_TRAINERS) Fail("a cup has to have one to eight trainers");
 }
 
@@ -700,9 +734,10 @@ const char* Port_ModCup_Text(int file, int entry) {
     const Trainer* trainer = TrainerOf(index);
     if (trainer == nullptr || entry < 0 || entry >= kLineCount) return nullptr;
     std::string& text = texts[index][entry];
-    text = "<FACE," + std::to_string(trainer->picture) + ",0>";
     const auto line = trainer->lines.find(entry);
-    if (line != trainer->lines.end()) text += line->second;
+    const Face& face = line != trainer->lines.end() ? line->second.face : trainer->face;
+    text = "<FACE," + std::to_string(face.picture) + "," + std::to_string(face.index) + ">";
+    if (line != trainer->lines.end()) text += line->second.text;
     else if (entry < 3 || (entry >= 25 && entry < 33)) text += "........."; // (a panel shows these always)
     else if (entry != kFaceLine) text.clear();
     return text.c_str();
@@ -713,17 +748,17 @@ int Port_ModCup_Silent(int group, int entry) {
     return trainer != nullptr && trainer->lines.count(entry) == 0;
 }
 
-uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int* handled) {
+uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int index, int* handled) {
     constexpr int kFrame = 49, kInset = 3, kInside = 64 - 2 * kInset; // a picture of the game's gives its frame
-    const Trainer* trainer = TrainerOf(id - kFirstPicture);
-    *handled = trainer != nullptr && !trainer->pictureFile.empty();
+    *handled = gPlaying != nullptr && id == kOwnPicture && index >= 0 && index < (int)gPlaying->faces.size();
     if (!*handled) return nullptr;
+    const std::string& file = gPlaying->faces[index];
     destination = ResourceManager_LoadTrainerImage(destination, kFrame, 0);
     int w = 0, h = 0, channels = 0;
-    std::ifstream in(fs::u8path(trainer->pictureFile), std::ios::binary);
+    std::ifstream in(fs::u8path(file), std::ios::binary);
     const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     stbi_uc* image = stbi_load_from_memory((const stbi_uc*)bytes.data(), (int)bytes.size(), &w, &h, &channels, 4);
-    if (image == nullptr) fprintf(stderr, "[cups] %s is not a picture\n", trainer->pictureFile.c_str());
+    if (image == nullptr) fprintf(stderr, "[cups] %s is not a picture\n", file.c_str());
     for (int y = 0; image != nullptr && destination != nullptr && y < kInside; y++) {
         for (int x = 0; x < kInside; x++) { // the mean of what the pixel covers
             const int x0 = x * w / kInside, x1 = std::max(x0 + 1, (x + 1) * w / kInside), y0 = y * h / kInside, y1 = std::max(y0 + 1, (y + 1) * h / kInside);
