@@ -70,7 +70,7 @@ void Port_CupSaves_Save(int save, CupSaveInfo* info);
 void Port_CupSaves_Mon(int save, int mon, CupSaveMonInfo* info);
 int Port_CupSaves_Toggle(int save, int mon); // 0: it cannot come along
 int Port_CupSaves_Chosen(void);
-int Port_CupSaves_Level(void);
+const char* Port_CupSaves_Help(void); // how many can come, and at what level they battle
 void Port_CupSaves_Bring(int cup); // the next Port_ModCup_Begin of this cup has those chosen
 
 #ifdef __cplusplus
@@ -78,6 +78,8 @@ void Port_CupSaves_Bring(int cup); // the next Port_ModCup_Begin of this cup has
 
 #include <array>
 #include <functional>
+#include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -97,10 +99,26 @@ struct Extra {
 };
 const Extra* ExtraOf(int side, const uint8_t* row); // null: not one of the cup's
 
-// For cup_saves.cpp: a cup's level and the saves it takes ("saves"; null: all), its rules while use runs ("" when done, else
+// What a Pokémon out of a save file has to be to enter the cup ("limits"), by the simulator's ids
+struct Limits {
+    std::optional<std::set<std::string>> pokemon, moves; // none: all that the cup's rules have
+    int minLevel = 0, maxLevel = 0;                      // 0: no level limits, it battles at the cup's level
+    bool adjustLevels = false;                           // one outside them battles at the nearest level that is allowed
+};
+
+// "enforceLegality": what Showdown has to say yes to, for every Pokémon in the cup
+enum class Legality {
+    Off,
+    On,    // it can learn its moves, in any game
+    Strict // Showdown's team validator: moves, IVs, EVs, gender, color and the rest go together
+};
+
+// For cup_saves.cpp: a cup's level and limits, the saves it takes ("saves"; null: all), its rules while use runs ("" when done, else
 // why not), and the Pokémon to bring, each written as a rental of cup.json with "nature", "nickname", "gender", "shiny"
 // and "ppUps" beside
 int LevelOf(int cup);
+const Limits& LimitsOf(int cup);
+Legality LegalityOf(int cup);
 const std::vector<std::string>* SavesOf(int cup);
 std::string WithRules(int cup, const std::function<void(const ShowdownRules::Rules&)>& use);
 void Bring(int cup, const std::vector<std::string>& mons);

@@ -35,10 +35,11 @@ whole GameCube memory card is not read. What a file is called does not matter.
 
 ## What comes along
 
-- A Pokémon battles at the cup's level, whatever its own.
+- A Pokémon battles at the cup's level, whatever its own, unless the cup has level limits.
 - Its species, form, nickname, gender, color, nature, ability, IVs, EVs, moves and PP Ups count, as far as the
   [cup's rules](SHOWDOWN_BATTLES.md#other-rules) have them. A Pokémon the rules do not have, or none of whose moves they have,
-  is gray in the list. Let's Go's and Legends: Arceus' own kinds of training have no counterpart and are left out.
+  is gray in the list, and so is one that the cup's [limits](CUP_MODS.md#limits) or [legality check](CUP_MODS.md#legality) keep out, with
+  the reason below. Let's Go's and Legends: Arceus' own kinds of training have no counterpart and are left out.
 - Items and moves that stay behind are named below the list. An item has to be one Stadium 2 has.
 - The rental screen's rules hold for them too: a species once, and an item once (a second one is swapped for another).
 - DVs count as IVs twice as large plus one, stat exp as the EV that adds the same. Rules older than Generation 3 have no natures.

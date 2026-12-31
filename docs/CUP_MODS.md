@@ -70,6 +70,8 @@ other battle stays the game's own.
 | `level` | of every Pokémon that has none of its own (50) |
 | `rentals` | 6 to 254 Pokémon |
 | `saves` | the games whose save files a player can [bring Pokémon from](POKEMON_SAVES.md), such as `["gen3", "hgss"]`. Left out, all of them; `[]`, none |
+| `limits` | what a Pokémon from a save has to be to enter ([below](#limits)) |
+| `enforceLegality` | `"off"` (also if left out), `"on"` or `"strict"` ([below](#legality)) |
 | `trainers` | 1 to 8, in the order they are met |
 
 ### A Pokémon
@@ -100,6 +102,38 @@ simulator gets a DV as the IV twice as large plus one, and stat exp as the EV th
 
 A Pokémon or move the game does not have takes the number of one that is not in the cup, so a cup can use about 240 different
 Pokémon, and about 70 different moves that are not the game's.
+
+### Limits
+
+`limits` says which of a player's own Pokémon can enter. The cup's rentals and trainers are not held to it.
+
+```json
+"limits": {
+  "pokemon": ["ivysaur", "haunter"], "moves": ["surf", "gigadrain"],
+  "minLevel": 50, "maxLevel": 55, "adjustLevels": true
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `pokemon` | the only Pokémon that can enter. A form that battles differently is one of its own (`raichualola`) |
+| `moves` | the only moves they can have. A Pokémon with any other cannot enter |
+| `minLevel`, `maxLevel` | 1 to 100. With either, a Pokémon battles at its own level, which has to be from `minLevel` to `maxLevel`. With neither, all battle at the cup's `level` |
+| `adjustLevels` | `true`: a level outside those is raised or lowered to the nearest one allowed, for this cup only. Otherwise the Pokémon cannot enter |
+
+Each can be left out. A move the cup's rules do not have stays behind and does not count.
+
+### Legality
+
+`enforceLegality` is for every Pokémon: rentals, trainers' teams and those from saves.
+
+- `"on"`: it has to be able to learn its moves in some way, in any game. Nothing else is checked.
+- `"strict"`: Showdown's team validator has to accept its moves, level, IVs, EVs (DVs, stat exp), gender, color, nature and ability
+  together. The cup's own Pokémon are checked as ones of the generation of its rules, those from a save as ones of
+  the save's game, at the level they have there. The item is not checked.
+
+A mod's Pokémon can learn what its `learnset` lists. A cup with a Pokémon of its own that is not legal cannot be played: the menu
+shows the first, the log (`[cups]`) all of them.
 
 ## Not there yet
 

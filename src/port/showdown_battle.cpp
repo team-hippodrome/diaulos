@@ -25,6 +25,7 @@
 // PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy only ones of these types; PORT_SHOWDOWN_TEAMS=<file> sets both teams.
 #include "announcer_voice.h"
 #include "showdown_battle.h"
+#include "showdown_legality.h"
 
 #include <SDL3/SDL.h>
 #include <nlohmann/json.hpp>
@@ -1836,6 +1837,33 @@ ShowdownRules::Rules* Hold(const std::string& rulesFile, std::string& error) {
     Mods::Apply(sRules);
     sHeld.rulesFile = rulesFile;
     return &sRules;
+}
+
+std::vector<std::vector<std::string>> Check(const std::string& sets, bool strict) {
+    const std::string mods = Mods::SimulatorScript(Utf8(Folder())), check = Utf8(Folder() / "legality.js");
+    const std::string node = Simulator::NodeProgram(), script = Utf8(Simulator::FindFolder() / "pokemon-showdown");
+    {
+        std::ofstream out(fs::u8path(check), std::ios::binary | std::ios::trunc);
+        out << "'use strict';\nconst asked = { format: " << json(sRules.format).dump() << ", strict: " << (strict ? "true" : "false") << ", sets: " << sets << " };\n" << kLegalityScript;
+        if (!out.flush()) throw std::runtime_error(check + " cannot be written");
+    }
+    std::vector<const char*> args = { node.c_str() };
+    if (!mods.empty()) args.insert(args.end(), { "--require", mods.c_str() });
+    args.insert(args.end(), { "--require", check.c_str(), script.c_str(), nullptr });
+    SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetPointerProperty(props, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args.data());
+    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_APP);
+    SDL_SetNumberProperty(props, SDL_PROP_PROCESS_CREATE_STDERR_NUMBER, SDL_PROCESS_STDIO_INHERITED);
+    SDL_Process* process = SDL_CreateProcessWithProperties(props);
+    SDL_DestroyProperties(props);
+    if (process == nullptr) throw std::runtime_error("Node could not be started to check which Pokémon are legal");
+    size_t size = 0;
+    char* said = (char*)SDL_ReadProcess(process, &size, nullptr);
+    const json answer = said != nullptr ? json::parse(said, said + size, nullptr, false) : json();
+    SDL_free(said);
+    SDL_DestroyProcess(process);
+    if (!answer.is_array()) throw std::runtime_error("the simulator could not check which Pokémon are legal");
+    return answer.get<std::vector<std::vector<std::string>>>();
 }
 
 void Keep() {

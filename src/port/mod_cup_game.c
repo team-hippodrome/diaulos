@@ -225,8 +225,7 @@ static void DrawSaves(void) {
         Port_CupSaves_Save(sSaveCursor - 1, &save);
         DrawPanel(0, save.file);
     }
-    snprintf(text, sizeof text, Port_GameTextString("PORT_SAVES_HELP"), CUP_SAVES_MOST, Port_CupSaves_Level());
-    DrawPanel(1, text);
+    DrawPanel(1, Port_CupSaves_Help());
     EndFrame(Port_CupSaves_Chosen() > 0 ? "PORT_SAVES_KEYS_START" : "PORT_SAVES_KEYS");
 }
 
