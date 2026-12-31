@@ -23,7 +23,7 @@ int Port_ModCups_Take(void);
 
 const char* Port_GameTextWrapped(const char* utf8, int width); // as game text, in lines; until the next call
 
-int Port_ModCup_Begin(int cup); // 0: it cannot be played
+int Port_ModCup_Begin(int cup, int resume); // 0: it cannot be played. resume: with the player's Pokémon of the suspend record
 void Port_ModCup_End(void);
 int Port_ModCup_Active(void);
 const char* Port_ModCup_Arena(void); // the id of the arena mod its battles are in. null: the game's own stage
@@ -45,24 +45,65 @@ uint8_t* Port_ModCup_RentalTable(uint8_t* own);        // own unless a cup is pl
 uint8_t Port_ModCup_NameRank(uint8_t species);          // the place of a rental's name in the rental screen's A to Z
 const char* Port_ModCup_Name(void);                    // null unless a cup is played
 int Port_ModCup_Level(void);
+// A Pokémon made of a row of the rental table: gives one out of a save file its nickname and PP Ups
+void Port_ModCup_FinishRental(uint8_t* mon, const uint8_t* row);
 const char* Port_ModCup_Text(int file, int entry);     // null: not the cup's
 int Port_ModCup_TextCount(int file);                   // 0: not the cup's
 int Port_ModCup_Silent(int group, int entry);          // the trainer has nothing to say at this moment of the battle
 uint8_t* Port_ModCup_Picture(uint8_t* destination, int id, int index, int* handled);
 
+// The player's own Pokémon for a cup, out of save files (cup_saves.cpp, docs/POKEMON_SAVES.md). Texts are the game's, and
+// stay until the next call. Open: finds the saves the cup takes, and answers how many; Close forgets them
+typedef struct CupSaveInfo {
+    const char *game, *file;
+    int mons, chosen;
+} CupSaveInfo;
+typedef struct CupSaveMonInfo {
+    const char *name, *place, *details, *problem; // problem: empty when it can come along
+    int box, level, chosen;
+} CupSaveMonInfo;
+#define CUP_SAVES_MOST 6 // Pokémon that can be brought
+void Port_CupSaves_Init(void); // a save file can be dropped onto the window
+int Port_CupSaves_Open(int cup);
+void Port_CupSaves_Close(void);
+void Port_CupSaves_Save(int save, CupSaveInfo* info);
+void Port_CupSaves_Mon(int save, int mon, CupSaveMonInfo* info);
+int Port_CupSaves_Toggle(int save, int mon); // 0: it cannot come along
+int Port_CupSaves_Chosen(void);
+int Port_CupSaves_Level(void);
+void Port_CupSaves_Bring(int cup); // the next Port_ModCup_Begin of this cup has those chosen
+
 #ifdef __cplusplus
 }
 
 #include <array>
+#include <functional>
 #include <string>
+#include <vector>
+
+namespace ShowdownRules {
+struct Rules;
+}
 
 namespace ModCups {
 // What a Pokémon of the cup has that the game's rows do not hold
 struct Extra {
     std::string ability;
     std::array<int, 6> ivs, evs; // hp atk def spa spd spe
+    // Of one out of a save file
+    std::string nature, nickname; // the simulator's name; in the game's text
+    char gender = 0;              // 'M', 'F', 'N'; 0: its Attack DV tells
+    std::array<int, 4> ppUps{};
 };
 const Extra* ExtraOf(int side, const uint8_t* row); // null: not one of the cup's
+
+// For cup_saves.cpp: a cup's level and the saves it takes ("saves"; null: all), its rules while use runs ("" when done, else
+// why not), and the Pokémon to bring, each written as a rental of cup.json with "nature", "nickname", "gender", "shiny"
+// and "ppUps" beside
+int LevelOf(int cup);
+const std::vector<std::string>* SavesOf(int cup);
+std::string WithRules(int cup, const std::function<void(const ShowdownRules::Rules&)>& use);
+void Bring(int cup, const std::vector<std::string>& mons);
 } // namespace ModCups
 #endif
 #endif

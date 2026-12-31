@@ -4,6 +4,7 @@
 // (language_rom.cpp Port_SubtitleText).
 #include "app_file.h"
 #include "enhancements/enhancements.h"
+#include "language_rom.h"
 
 #include <cstdio>
 #include <cstdint>
@@ -149,7 +150,10 @@ extern "C" int Port_TextToUtf8(const char* text, char* out, int size) {
     int n = 0;
     for (const unsigned char* p = (const unsigned char*)(text != nullptr ? text : ""); *p != 0; p++) {
         uint32_t cp = *p;
-        if (cp == PORT_TEXT_MALE) {
+        if (const uint32_t wide = Port_TextWideCodepoint(p[0], p[1])) {
+            cp = wide;
+            p++;
+        } else if (cp == PORT_TEXT_MALE) {
             cp = 0x2642;
         } else if (cp == PORT_TEXT_FEMALE) {
             cp = 0x2640;

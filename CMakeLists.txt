@@ -84,6 +84,8 @@ set(PORT_MAIN_SOURCES
   src/port/mod_texture.cpp
   # and cups made of them (docs/CUP_MODS.md)
   src/port/mod_cups.cpp
+  src/port/cup_saves.cpp
+  src/port/saved_mons.cpp
   # and battle stages (docs/ARENA_MODS.md)
   src/port/arena.cpp
   src/port/port_platform.c

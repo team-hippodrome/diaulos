@@ -289,6 +289,7 @@ s32 func_8130785C(Fragment14RentalList *arg0, Fragment14RentalPage *arg1, s32 ar
                 buf[count] = rec2->items[idx][i];
                 if (buf[count] < arg0->table[0]) {
                     Pokemon_FromPresetRecord((u8 *)&arg1->entries[count], arg0->table + buf[count] * 0x18 + 4);
+                    Port_ModCup_FinishRental((u8 *)&arg1->entries[count], arg0->table + buf[count] * 0x18 + 4); // PORT: one out of a save file
                 } else { // PORT: a custom cup's Pokémon (mod_rentals.h)
                     Port_ModRentals_Show(1);
                     Pokemon_FromPresetRecord((u8 *)&arg1->entries[count], Port_ModRentals_Row(buf[count] - arg0->table[0]));

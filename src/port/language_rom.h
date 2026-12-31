@@ -57,6 +57,9 @@ std::string LoadHowToPlayPictures(const std::string& usRom);
 std::string LoadJapaneseDecorations(const std::string& usRom);
 // UTF-8 as the game's text bytes in the language in use, for texts from outside (a mod's)
 std::string GameText(const std::string& utf8);
+// A nickname out of another game as the ten bytes the game keeps for one, with characters its texts do not use. "" when
+// there is no glyph for one of them
+std::string GameName(const std::string& utf8);
 } // namespace Port
 
 extern "C" {

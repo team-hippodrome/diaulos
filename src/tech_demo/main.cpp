@@ -228,6 +228,7 @@ int ShowdownRules::TypeId(const std::string&) {
 }
 
 extern "C" {
+uint32_t Port_TextWideCodepoint(uint8_t, uint8_t) { return 0; } // (language_rom.cpp's: the demo has no game text)
 unsigned char Move_GetEffect(unsigned char) { return 0; }
 unsigned char Move_GetPower(unsigned char) { return 0; }
 unsigned char Move_GetType(unsigned char) { return 0; }

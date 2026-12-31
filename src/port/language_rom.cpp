@@ -1,5 +1,6 @@
 // The language ROM (language_rom.h): a European ROM whose text, worded pictures and announcer replace the US ones.
 #include "language_rom.h"
+#include "text_glyphs.h"
 #include "announcer_voice.h"
 #include "data_lift.h"
 #include "european_rom.h"
@@ -1131,6 +1132,22 @@ std::string GameCaps(const std::string& utf8) {
 
 std::string Port::GameText(const std::string& utf8) {
     return EncodeCell(utf8, gLang == nullptr && IsGlyphLanguage(CurrentTextLanguage()));
+}
+
+std::string Port::GameName(const std::string& utf8) {
+    std::string name;
+    for (size_t i = 0; i < utf8.size();) {
+        uint32_t cp = NextCodepoint(utf8, i);
+        if (cp < 0x20 || cp == 0x7F) continue;
+        if (strchr("%#<>\\|,", (int)std::min<uint32_t>(cp, 0x7F)) != nullptr) cp += 0xFF00 - 0x20; // full-width: these mean something to the texts
+        int texture, width, advance;
+        if (cp > 0xFF && gWideIndex.count(cp) == 0 && Port_Font_Glyph(cp, 16, &texture, &width, &advance) != nullptr) AddWide(Utf8(cp));
+        const std::string character = EncodeCell(Utf8(cp), gLang == nullptr && IsGlyphLanguage(CurrentTextLanguage()));
+        if (character == "?" && cp != '?') return "";
+        if (name.size() + character.size() > 10) break;
+        name += character;
+    }
+    return name;
 }
 
 extern "C" int Port_TextLanguageCount(void) {
