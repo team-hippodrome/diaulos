@@ -334,19 +334,22 @@ void Battle_SeedRandomByteBuffer(u32 seed) {
     }
 
     osSetIntMask(0x3FFF01);
+    PortRule_SeedsRandom(seed); // PORT: rule: random number generator
 }
 
 /* Returns the next byte from the 10-byte battle RNG buffer sBattleRngBuffer, advancing every entry via x = x*5 + 1 when sBattleRngBufferIndex reaches 10. */
 u8 BattleRng_NextByte(void) {
     s32 i;
+    u8 roll;
 
+    if (PortRule_Rolls(&roll)) return Port_XcheckRoll(roll); // PORT: rule: random number generator
     if (sBattleRngBufferIndex >= 10) {
         for (i = 0; i < 10; i++) {
             sBattleRngBuffer[i] = sBattleRngBuffer[i] * 5 + 1;
         }
         sBattleRngBufferIndex = 0;
     }
-    return sBattleRngBuffer[sBattleRngBufferIndex++];
+    return Port_XcheckRoll(sBattleRngBuffer[sBattleRngBufferIndex++]); // PORT: battle cross-check (xcheck.c)
 }
 
 extern u8 sBattleRngBuffer[];

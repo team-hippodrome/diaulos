@@ -114,6 +114,10 @@ const RuleOption kRuleOptions[] = { // id, rule sets (bits), label, detail
     { "exploder_loses", 0x1, "Whoever exploded loses", "Self-Destruct and Explosion lose the battle for their user. Anything else is a draw." },
     { "draw", 0xE, "A draw", "Always a draw, after Explosion too. Against the game, a draw counts as a loss." },
     { "last_one_wins", 0x10, "The last to faint wins", "After recoil, that is the attacker. Whoever exploded loses." },
+    { "ten_bytes", 0x1, "Ten bytes, each stepping by 5n + 1", "Ten bytes from 0 to 254 are made from a seed and used in turn; after ten calls each becomes 5n + 1 mod 256. Each roll is therefore related to the one ten rolls before." },
+    { "timer_mix", 0x6, "Game Boy timer mix, or a shared list in link battles", "Against the computer, each roll takes the Game Boy's fast timer away from the roll before. Between two players, nine bytes are used in turn, then each becomes 5n + 1 mod 256." },
+    { "one_number", 0x8, "One 32-bit number", "Each roll multiplies a number by 1103515245, adds 24691 and uses the upper half of it." },
+    { "high_quality", 0x10, "Modern high quality generator", "Every roll is evenly spread, and has nothing to do with the ones before it." },
 };
 const Rule kRules[] = { // id, category, title, question, options (first, count)
     { "sleep.length", "Status", "Length of sleep", "How many turns does a Pokémon put to sleep lose?", 0, 5 },
@@ -158,4 +162,5 @@ const Rule kRules[] = { // id, category, title, question, options (first, count)
     { "pokemon.fairy", "Pokémon", "Fairy types", "Are there Fairy types?", 98, 4 },
     { "pokemon.base_stats", "Pokémon", "Base stats", "Whose base stats do Pokémon have?", 102, 2 },
     { "end.both_last_faint", "End of the battle", "Both last Pokémon faint", "Who wins when the last Pokémon of both sides faint together?", 104, 3 },
+    { "random.generator", "Random numbers", "Random number generator", "Which random number generator does the battle use?", 107, 4 },
 };

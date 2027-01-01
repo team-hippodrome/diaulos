@@ -276,6 +276,7 @@ void Port_XcheckCamera(unsigned int side, const float* fovy, const float* eye, c
 void Port_XcheckCommandStart(void);                                 // Battle_GetTurnChoicePromptMode(0): 1P's action is asked for
 unsigned int Port_XcheckCriticalRoll(unsigned int roll);           // PORT_XCHECK_CRITICAL_ROLL
 unsigned int Port_XcheckProtectRoll(unsigned int roll);            // PORT_XCHECK_PROTECT_ROLL
+unsigned int Port_XcheckRoll(unsigned int roll);                   // PORT_XCHECK_ROLLS
 unsigned int Port_XcheckAccuracyRoll(unsigned int roll);           // the hit check's accuracy roll (PORT_XCHECK_HIT)
 unsigned int Port_XcheckEffectRoll(unsigned int roll);             // the effect chance roll (PORT_XCHECK_EFFECT)
 void Port_SyncEvent(const char* name); // tools/screen_diff sync points (os_devices.cpp, PORT_SYNC)

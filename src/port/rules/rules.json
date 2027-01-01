@@ -556,6 +556,22 @@
         { "id": "last_one_wins", "label": "The last to faint wins", "sets": ["modern"],
           "detail": "After recoil, that is the attacker. Whoever exploded loses." }
       ]
+    },
+    {
+      "id": "random.generator",
+      "category": "Random numbers",
+      "title": "Random number generator",
+      "question": "Which random number generator does the battle use?",
+      "options": [
+        { "id": "ten_bytes", "label": "Ten bytes, each stepping by 5n + 1", "sets": ["stadium2"],
+          "detail": "Ten bytes from 0 to 254 are made from a seed and used in turn; after ten calls each becomes 5n + 1 mod 256. Each roll is therefore related to the one ten rolls before." },
+        { "id": "timer_mix", "label": "Game Boy timer mix, or a shared list in link battles", "sets": ["crystal", "space_world_97"],
+          "detail": "Against the computer, each roll takes the Game Boy's fast timer away from the roll before. Between two players, nine bytes are used in turn, then each becomes 5n + 1 mod 256." },
+        { "id": "one_number", "label": "One 32-bit number", "sets": ["heartgold"],
+          "detail": "Each roll multiplies a number by 1103515245, adds 24691 and uses the upper half of it." },
+        { "id": "high_quality", "label": "Modern high quality generator", "sets": ["modern"],
+          "detail": "Every roll is evenly spread, and has nothing to do with the ones before it." }
+      ]
     }
   ]
 }
