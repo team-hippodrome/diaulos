@@ -7,6 +7,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "language_rom.h"
+#include "showdown_lines.h"
 #include "showdown_replay.h"
 
 using nlohmann::json;
@@ -103,6 +105,11 @@ std::string Effect(const std::string& text) {
     const size_t colon = text.find(": ");
     return Id(colon != std::string::npos ? text.substr(colon + 2) : text);
 }
+// "move: Salt Cure" -> "Salt Cure"
+std::string Bare(const std::string& text) {
+    const size_t colon = text.find(": ");
+    return colon != std::string::npos ? text.substr(colon + 2) : text;
+}
 // -boost and -setboost
 int Amount(const json& event) {
     return atoi(Text(event, "amount").c_str());
@@ -120,7 +127,10 @@ std::string Upper(std::string text) {
 
 class Player {
   public:
-    Player(const Battle& battle, const json& log, bool leads) : mBattle(battle), mEvents(log.at("events")), mStart(log.at("startState")), mLeads(leads) {}
+    Player(const Battle& battle, const json& log, bool leads) : mBattle(battle), mEvents(log.at("events")), mStart(log.at("startState")), mEnd(log.at("endState")), mLeads(leads) {
+        const json& weather = mStart["field"]["weather"];
+        mWeather = weather.is_object() ? weather.value("id", "") : "";
+    }
 
     void Run() {
         for (mAt = 0; mAt < mEvents.size(); mAt++) {
@@ -143,6 +153,8 @@ class Player {
     const Battle& mBattle;
     const json& mEvents;
     const json& mStart; // the state before them
+    const json& mEnd;   // and after them
+    std::string mWeather;
     const bool mLeads;
     size_t mAt = 0;
     int mRecords = 0;    // written since the screen last played them
@@ -247,6 +259,59 @@ class Player {
     }
     std::string NameOf(int side) const { return reinterpret_cast<const char*>(sBattleActivePartyMons[side] + 0x34); }
 
+    // ---- lines of the simulator's own, for what the game has no text for ----
+
+    std::string Utf8NameOf(int side) const {
+        char name[64] = "";
+        Port_TextToUtf8(reinterpret_cast<const char*>(sBattleActivePartyMons[side] + 0x34), name, sizeof name);
+        return name;
+    }
+    // The game's name for an item, else the simulator's
+    std::string ItemNamed(const std::string& name) const {
+        const int item = mBattle.rules->FindItem(Effect(name));
+        if (item == 0) return Upper(name.rfind("item: ", 0) == 0 ? name.substr(6) : name);
+        char text[64] = "";
+        Port_TextToUtf8(reinterpret_cast<const char*>(Item_GetName((uint8_t)item)), text, sizeof text);
+        return text;
+    }
+    // What happens to effect, said about side; words: what it takes besides the names. Empty: there is no line
+    std::string LineFor(int side, const std::string& effect, const char* key, ShowdownLines::Words words = {}) const {
+        const std::string line = ShowdownLines::Find(effect, key);
+        if (line.empty()) return "";
+        const std::string other = Utf8NameOf(1 - side), team = side == 0 ? "1P's team" : "2P's team";
+        words.insert({ { "POKEMON", Utf8NameOf(side) }, { "NICKNAME", Utf8NameOf(side) }, { "TARGET", other }, { "SOURCE", other }, { "TEAM", team },
+                       { "PARTY", team }, { "TRAINER", side == 0 ? "1P" : "2P" } });
+        return Port::GameText(ShowdownLines::Fill(line, words));
+    }
+    // The words of an event's first argument and of the move it is about
+    ShowdownLines::Words WordsOf(const json& e) const {
+        const json args = e.value("args", json::array());
+        std::string first = !args.empty() && args[0].is_string() ? args[0].get<std::string>() : Text(e, "move");
+        ShowdownLines::Words words = { { "MOVE", Upper(first) }, { "TYPE", Upper(first) }, { "NUMBER", first }, { "ABILITY", Upper(first) }, { "ITEM", ItemNamed(first) } };
+        if (args.size() > 1 && args[1].is_string()) words["NUMBER"] = args[1];
+        return words;
+    }
+    // A record with such a line; false: there is none for it
+    bool Tell(int side, const std::string& effect, const char* key, const ShowdownLines::Words& words = {}, int animation = kIdle) {
+        const std::string line = LineFor(side, effect, key, words);
+        if (line.empty()) return false;
+        Begin(side);
+        SayOwn(side, line);
+        End(side, animation);
+        return true;
+    }
+    // The same for what the move did: to its user with its animation, to the other one as the hit
+    bool TellReaction(int side, const std::string& effect, const char* key, const ShowdownLines::Words& words = {}, int reaction = kNoDamage) {
+        const std::string line = LineFor(side, effect, key, words);
+        if (line.empty()) return false;
+        if (reaction == kMissed) FlushAttack(true);
+        Begin(side, reaction != kMissed);
+        SayOwn(side, line);
+        if (mAttached) End(side);
+        else EndReaction(side, reaction);
+        return true;
+    }
+
     // Starts a record about side. own: what the move does to its user, which its animation can show
     void Begin(int side, bool own = false) {
         mAttached = own && mAttackPending && side == mUser;
@@ -321,7 +386,9 @@ class Player {
     // The ability an event comes from; its Pokémon is the one it is [of], if that is said
     void FromAbility(const json& e) {
         if (!mFromAbility) return;
-        Ability(OfSide(e), Text(e["kwargs"], "from").substr(9));
+        const std::string type = Text(e, "type");
+        const bool own = type == "-heal" || (type == "-item" && mFrom != "frisk"); // (Volt Absorb, Magician: [of] is who gave it)
+        Ability(own ? mSide : OfSide(e), Text(e["kwargs"], "from").substr(9));
     }
 
     // ---- actions ----
@@ -406,6 +473,7 @@ class Player {
                     ? std::max(mHitsSaid, 1)
                     : 1;
         mAttackPending = !HasTag(e, "still") && !prepares;
+        if (id == "naturalgift" && mAttackPending && !HasTag(e, "notarget")) sBattleActivePartyMons[mSide][1] = 0; // (no event says so)
         if (HasTag(e, "miss") || HasTag(e, "notarget")) FlushAttack(true);
     }
 
@@ -416,7 +484,7 @@ class Player {
         state[0xF] &= ~0x70;
         if (IsAbility(Text(e, "reason"))) {
             Ability(OfSide(e), Text(e, "reason").substr(9));
-            Line(mSide, 0xB5);
+            if (!Tell(mSide, reason, "cant", WordsOf(e)) && !Tell(mSide, reason, "block", WordsOf(e))) Line(mSide, 0xB5);
         } else if (reason == "slp") {
             Line(mSide, 168, 4);
         } else if (reason == "par") {
@@ -439,7 +507,7 @@ class Player {
             Line(mSide, 183);
         } else if (reason == "nopp") {
             Line(mSide, 146);
-        } else {
+        } else if (!Tell(mSide, reason, "cant", WordsOf(e))) {
             mBattle.gap("a reason not to move the player has nothing for: " + e.dump());
         }
     }
@@ -466,7 +534,7 @@ class Player {
     void SendOut(const json& e, bool dragged) {
         const int row = RowIndex(mMon), side = mSide;
         const uint16_t hp = (uint16_t)HpOf(e);
-        const bool batonPass = mFrom == "batonpass";
+        const bool batonPass = mFrom == "batonpass" || mFrom == "shedtail"; // (Shed Tail leaves only its Substitute)
         uint8_t* state = sBattleActiveMons[side];
         if (mLeads) return;
         FlushAttack();
@@ -498,7 +566,10 @@ class Player {
         BattleMon_ClearBothInfatuation();
         state[0x26] = state[0x27] = 0;
         if (e.contains("hpStatus") && e["hpStatus"].is_object() && e["hpStatus"].value("status", "") == "tox") state[0x11] |= 1; // (since Gen 3)
-        if (batonPass) {
+        if (mFrom == "shedtail") {
+            state[0x10] = conditions[3] & 0x10;
+            memcpy(state + 0x46, &substitute, 2);
+        } else if (batonPass) {
             memcpy(state + 0x1E, stages.data(), 7);
             state[0xD] = conditions[0] & 0x1B; // Perish Song, Foresight, a curse, a nightmare
             state[0xF] = conditions[2] & 0x80; // confusion
@@ -638,16 +709,22 @@ class Player {
             End(mSide, cause == "psn" && (sBattleActiveMons[mSide][0x11] & 1) ? 61 : c.animation);
             return;
         }
+        if (cause != "partiallytrapped") {
+            std::string line = LineFor(mSide, cause, "damage");
+            if (line.empty() && !mFromAbility) line = LineFor(mSide, "default", "damage");
+            Begin(mSide);
+            SetHp(mSide, hp);
+            if (!line.empty()) SayOwn(mSide, line);
+            End(mSide, cause == "stealthrock" || cause == "gmaxsteelsurge" ? 0x46 : 20);
+            return;
+        }
         Begin(mSide);
         SetHp(mSide, hp);
-        if (cause == "partiallytrapped") {
+        {
             const int move = mBattle.rules->FindMove(mFrom);
             func_8004C54C(kMove2, Move_GetName((uint8_t)move));
             Say(mSide, 161);
             End(mSide, move == 250 ? 80 : move == 83 ? 76 : move == 128 ? 88 : 69);
-        } else {
-            if (!mFromAbility) mBattle.gap("damage the player has no line for: " + e.dump());
-            End(mSide, 20);
         }
     }
 
@@ -683,9 +760,13 @@ class Player {
             End(mSide, 74);
         } else {
             const bool byMove = mFrom.empty() && mUser >= 0;
+            ShowdownLines::Words words;
+            if (HasTag(e, "wisher")) words["NICKNAME"] = Upper(Text(e["kwargs"], "wisher"));
+            const std::string line = LineFor(mSide, mFrom, "heal", words);
             Begin(mSide, byMove);
             SetHp(mSide, hp);
-            Say(mSide, 0x50);
+            if (!line.empty()) SayOwn(mSide, line);
+            else Say(mSide, 0x50);
             if (byMove && mSide != mUser) EndReaction(mSide);
             else End(mSide, 0x4A);
         }
@@ -864,7 +945,10 @@ class Player {
                 types.push_back(arg.substr(at, slash - at));
                 at = slash + 1;
             }
-            SetTypes(mSide, types);
+            if (arg.empty()) TakeForm(mSide); // (Reflect Type names none)
+            else SetTypes(mSide, types);
+            if (mSilent) return;
+            if (TellReaction(mSide, mFrom, "typeChange", WordsOf(e))) return;
             Begin(mSide, true);
             func_8004C54C(kType, Upper(arg).c_str());
             Say(mSide, 0x3C);
@@ -933,8 +1017,32 @@ class Player {
             Say(mSide, 0x85);
             End(mSide);
         } else {
-            mBattle.gap("a condition the player has nothing for: " + e.dump());
+            StartOther(e, what);
         }
+    }
+    // A condition that only the simulator has: its line
+    void StartOther(const json& e, std::string what) {
+        ShowdownLines::Words words = WordsOf(e);
+        if (mSilent) return;
+        if (what == "typeadd") {
+            TakeForm(mSide); // (the game has room for two types)
+            TellReaction(mSide, "default", "typeAdd", words);
+            return;
+        }
+        for (const char* paradox : { "protosynthesis", "quarkdrive" }) { // and the stat it raises
+            if (what.rfind(paradox, 0) != 0) continue;
+            words["STAT"] = StatName(what.substr(strlen(paradox)));
+            what = paradox;
+        }
+        if (isdigit((unsigned char)what.back())) { // Stockpile
+            words["NUMBER"] = what.back();
+            what.pop_back();
+        }
+        if (!TellReaction(mSide, what, HasTag(e, "upkeep") ? "upkeep" : "start", words)) mBattle.gap("a condition the player has nothing for: " + e.dump());
+    }
+    static std::string StatName(const std::string& stat) {
+        static const char* const kNames[] = { "ATTACK", "DEFENSE", "SPEED", "SPCL. ATK", "SPCL. DEF", "ACCURACY", "EVASIVENESS", "STATS" };
+        return kNames[StatIndex(stat)];
     }
     void OwnLine(uint16_t text) {
         Begin(mSide, true);
@@ -1008,7 +1116,16 @@ class Player {
             SetUser(Other(), 248);
             Line(mSide, 0x81);
             mAttackPending = true;
-        } else if (what != "toxiccounter") {
+        } else if (what == "typechange") {
+            TakeForm(mSide);
+        } else if (what == "doomdesire") {
+            FlushAttack();
+            ResetMove();
+            Tell(Other(), what, "activate", WordsOf(e));
+            SetUser(Other(), mBattle.rules->FindMove(what));
+            mAttackPending = true;
+        } else if (!mSilent && what != "toxiccounter" && !Tell(mSide, what, "end", WordsOf(e)) &&
+                   !Tell(mSide, "default", "end", { { "EFFECT", Upper(Bare(Text(e, "effect"))) } })) {
             mBattle.gap("the end of a condition the player has nothing for: " + e.dump());
         }
     }
@@ -1020,6 +1137,8 @@ class Player {
         const bool wraps = what == "bind" || what == "wrap" || what == "firespin" || what == "clamp" || what == "whirlpool";
         if (IsAbility(text)) {
             Ability(mSide, text.substr(9));
+            for (const char* key : { "activate", "activateNoTarget", "block" })
+                if (Tell(mSide, what, key, WordsOf(e))) break;
         } else if (what == "confusion") {
             Acts(mSide);
             Line(mSide, 91, 38);
@@ -1102,7 +1221,8 @@ class Player {
             Begin(mUser >= 0 ? mUser : mSide);
             Say(mUser >= 0 ? mUser : mSide, 52);
             End(mUser >= 0 ? mUser : mSide);
-        } else {
+        } else if (!TellReaction(mSide, what, "block", WordsOf(e), kMissed) && !TellReaction(mSide, what, "activate", WordsOf(e)) &&
+                   !TellReaction(mSide, what, "start", WordsOf(e))) { // (Infestation and other traps)
             mBattle.gap("something the player has nothing for: " + e.dump());
         }
     }
@@ -1138,9 +1258,55 @@ class Player {
             if (begins) Say(side, 0x2F);
             else SayOwn(side, "The MIST around\n" + NameOf(side) + " cleared!");
             End(side);
-        } else {
+        } else if (!TellReaction(side, what, begins ? "start" : "end")) {
             mBattle.gap("a side condition the player has nothing for: " + e.dump());
         }
+    }
+
+    // Court Change: what the game keeps of each side's conditions changes places
+    void SwapSides() {
+        for (int at : { 0xB, 0xC, 0xD, 0xE }) std::swap(sBattleTeams[0][at], sBattleTeams[1][at]);
+        uint8_t &one = sBattleActiveMons[0][0x10], &two = sBattleActiveMons[1][0x10]; // Mist
+        const uint8_t differs = (one ^ two) & 2;
+        one ^= differs;
+        two ^= differs;
+    }
+
+    // Terrains, rooms and the like
+    void Field(const json& e, bool begins) {
+        const std::string what = Effect(Text(e, "condition"));
+        mSide = HasTag(e, "of") ? OfSide(e) : mUser >= 0 ? mUser : 0;
+        FromAbility(e);
+        if (!TellReaction(mSide, what, begins ? "start" : "end")) mBattle.gap("something on the field the player has nothing for: " + e.dump());
+    }
+
+    // A Pokémon's other form: its types and its most HP. (Its model stays: the game has none for the form)
+    void TakeForm(int side) {
+        const json& data = mEnd["sides"][side];
+        for (const json& mon : data["pokemon"]) {
+            if ((*mBattle.rows)[side][mon["index"].get<int>()] != sBattleTeams[side][0xA]) continue;
+            SetTypes(side, mon["types"].get<std::vector<std::string>>());
+            const uint16_t most = (uint16_t)mon["maxhp"].get<int>();
+            memcpy(sBattleActivePartyMons[side] + 0x28, &most, 2);
+        }
+    }
+    void Form(const json& e) {
+        FromAbility(e);
+        TakeForm(mSide);
+        if (mSilent) return;
+        if (!Tell(mSide, Id(Text(e, "species")), "transform") && !Tell(mSide, mFrom, "transform")) Tell(mSide, "default", "transform");
+    }
+
+    // A weather the game does not have. The heavy rain and harsh sunlight look like its own rain and sun
+    void OtherWeather(const json& e, const std::string& id, int weather) {
+        static const int kAnimation[3][2] = { { kIdle, kIdle }, { 0x32, 0x35 }, { 0x31, 0x34 } };
+        const bool ends = Text(e, "weather") == "none", upkeep = HasTag(e, "upkeep");
+        mSide = HasTag(e, "of") ? OfSide(e) : upkeep || ends || mUser < 0 ? 0 : mUser;
+        FromAbility(e);
+        const int looks = WeatherId(id);
+        if (!Tell(mSide, id, ends ? "end" : upkeep ? "upkeep" : "start", {}, kAnimation[looks][ends]) && !upkeep)
+            mBattle.gap("a weather the game does not have: " + e.dump());
+        Battle0()[0x9C4] = (uint8_t)weather;
     }
 
     void Weather(const json& e) {
@@ -1148,12 +1314,15 @@ class Player {
         static const int kAnimation[4][2] = { { 0, 0 }, { 0x32, 0x35 }, { 0x31, 0x34 }, { 0x30, 0x33 } };
         const std::string id = Id(Text(e, "weather"));
         uint8_t* battle = Battle0();
-        const int weather = id == "raindance" ? 1 : id == "sunnyday" ? 2 : id == "sandstorm" ? 3 : 0;
-        const int shown = weather != 0 ? weather : battle[0x9C4] & 3;
-        if (shown == 0) {
-            if (id != "none") mBattle.gap("a weather the game does not have: " + e.dump());
+        const int weather = WeatherId(id);
+        const std::string before = mWeather;
+        mWeather = id == "none" ? "" : id;
+        if (const std::string own = id == "none" ? before : id; own != "raindance" && own != "sunnyday" && own != "sandstorm" && !own.empty()) {
+            OtherWeather(e, own, weather);
             return;
         }
+        const int shown = weather != 0 ? weather : battle[0x9C4] & 3;
+        if (shown == 0) return;
         if (mFromAbility) {
             mSide = OfSide(e);
             FromAbility(e);
@@ -1201,10 +1370,39 @@ class Player {
         const uint16_t text = bits == 7 ? 32 : bits == 8 ? 150 : bits == 0x40 ? 110
                               : what == "substitute" ? (HasTag(e, "weak") ? 0x7F : 0x7E)
                               : what == "heal" ? 0x76 : 0xB5;
+        if (text == 0xB5 && !what.empty() && TellReaction(mSide, what, "fail", WordsOf(e), kMissed)) return;
         FlushAttack(true);
         Begin(mSide);
         Say(mSide, text);
         EndReaction(mSide, kMissed);
+    }
+
+    // The item a Pokémon loses, if not by eating it
+    void LoseItem(const json& e) {
+        if (mSilent || HasTag(e, "eat")) return;
+        const ShowdownLines::Words words = { { "ITEM", ItemNamed(Text(e, "item")) } };
+        if (!TellReaction(mSide, mFrom, "removeItem", words)) TellReaction(mSide, "default", "removeItem", words);
+    }
+
+    void Swap(const json& e) {
+        const std::string stats = Text(e, "stats");
+        const int side = SideOf(e["source"]);
+        for (int k = 0; k < 7; k++) {
+            static const char* const kStats[7] = { "atk", "def", "spe", "spa", "spd", "accuracy", "evasion" };
+            if (stats.empty() || stats.find(kStats[k]) != std::string::npos) std::swap(sBattleActiveMons[0][0x1E + k], sBattleActiveMons[1][0x1E + k]);
+        }
+        TellReaction(side, "default", stats.empty() ? "swapBoost" : stats.find("atk") != std::string::npos ? "swapOffensiveBoost" : "swapDefensiveBoost");
+    }
+
+    // -clearboost, -clearnegativeboost, -clearpositiveboost, -invertboost
+    void ChangeStages(const json& e, const std::string& type) {
+        if (type == "-clearpositiveboost") mSide = SideOf(e["target"]); // (Spectral Thief)
+        uint8_t* stages = sBattleActiveMons[mSide] + 0x1E;
+        for (int k = 0; k < 7; k++) {
+            if (type == "-invertboost") stages[k] = (uint8_t)(14 - stages[k]);
+            else if (type == "-clearboost" || (type == "-clearpositiveboost") == (stages[k] > 7)) stages[k] = 7;
+        }
+        if (!mSilent) TellReaction(mSide, "default", type == "-invertboost" ? "invertBoost" : "clearBoost");
     }
 
     void Event(const json& e, const std::string& type) {
@@ -1308,11 +1506,21 @@ class Player {
             } else if (what == "destinybond") {
                 state[0x11] |= 0x40;
                 OwnLine(0x82);
+            } else if (!mSilent && what != "rage" && !TellReaction(mSide, what, "start", WordsOf(e)) && !TellReaction(mSide, what, "activate", WordsOf(e))) {
+                mBattle.gap("something for a turn the player has nothing for: " + e.dump());
             }
         } else if (type == "-item") {
             FromAbility(e);
             const int id = mBattle.rules->FindItem(item);
             sBattleActivePartyMons[mSide][1] = (uint8_t)id;
+            const ShowdownLines::Words words = { { "ITEM", ItemNamed(Text(e, "item")) } };
+            if (mFrom == "frisk" && Tell(OfSide(e), mFrom, "activate", words)) return;
+            static const char* const kTaking[] = { "thief", "covet", "magician", "pickpocket" };
+            if (std::none_of(std::begin(kTaking), std::end(kTaking), [&](const char* by) { return mFrom == by; })) {
+                if (!Tell(mSide, mFrom, "addItem", words)) Tell(mSide, "default", "addItem", words);
+                return;
+            }
+            sBattleActivePartyMons[Other()][1] = 0; // (Magician's and Pickpocket's victim has no event of its own)
             Begin(mSide);
             Subjects(mSide, Other());
             func_8004C54C(kItem, Item_GetName((uint8_t)id));
@@ -1321,8 +1529,29 @@ class Player {
         } else if (type == "-enditem") {
             sBattleActivePartyMons[mSide][1] = 0;
             mEaten[mSide] = HasTag(e, "eat") ? mBattle.rules->FindItem(item) : 0;
+            LoseItem(e);
         } else if (type == "-ability") {
-            Ability(mSide, Text(e, "ability"));
+            const std::string ability = Text(e, "ability");
+            Ability(mSide, mFromAbility ? Text(e["kwargs"], "from").substr(9) : ability);
+            if (!mFrom.empty() && Tell(mSide, mFrom, "changeAbility", { { "ABILITY", Upper(ability) } })) return;
+            if (!mFrom.empty()) Tell(mSide, "default", "changeAbility", { { "ABILITY", Upper(ability) } });
+            else if (!Tell(mSide, Id(ability), "start")) Tell(mSide, Id(ability), "activate");
+        } else if (type == "-endability") {
+            if (!Tell(mSide, mFrom.empty() ? "gastroacid" : mFrom, "start")) mBattle.gap("the end of an ability the player has nothing for: " + e.dump());
+        } else if (type == "-formechange" || type == "detailschange" || type == "replace") {
+            Form(e);
+        } else if (type == "-clearboost" || type == "-clearnegativeboost" || type == "-clearpositiveboost" || type == "-invertboost") {
+            ChangeStages(e, type);
+        } else if (type == "-swapboost") {
+            Swap(e);
+        } else if (type == "-swapsideconditions") {
+            SwapSides();
+        } else if (type == "-block") {
+            const std::string what = Effect(Text(e, "effect"));
+            if (IsAbility(Text(e, "effect"))) Ability(OfSide(e), Text(e, "effect").substr(9));
+            if (!TellReaction(mSide, what, "block", WordsOf(e), kMissed)) Fail(e);
+        } else if (type == "-fieldstart" || type == "-fieldend") {
+            Field(e, type == "-fieldstart");
         } else if (type == "-transform") {
             Transform(e);
         } else if (type == "-fieldactivate") {
@@ -1334,7 +1563,7 @@ class Player {
                 Advance();
             } else if (what == "payday") {
                 OwnLine(0x88);
-            } else {
+            } else if (!TellReaction(mSide, what, "activate", WordsOf(e))) {
                 mBattle.gap("something on the field the player has nothing for: " + e.dump());
             }
         } else if (type == "-anim") {
@@ -1345,7 +1574,8 @@ class Player {
             FlushAttack(true);
         } else {
             static const char* const kFrame[] = { "", "player", "teamsize", "gametype", "gen", "tier", "rule", "rated", "start", "clearpoke",
-                                                  "poke", "turn", "win", "tie", "-hitcount", "-ohko" };
+                                                  "poke", "turn", "win", "tie", "-hitcount", "-ohko",
+                                                  "-hint", "-combine", "-center", "message", "debug" };
             if (std::none_of(std::begin(kFrame), std::end(kFrame), [&](const char* known) { return type == known; }))
                 mBattle.gap("an event the player has nothing for: " + e.dump());
         }
@@ -1367,15 +1597,21 @@ class Player {
             BattleSnapshot_BuildCurrentHeader((uint8_t)mSide, (uint8_t)charge.animation);
             sBattleActiveMons[mSide][0xF] |= 0x10 | charge.away;
             Advance();
+            return;
         }
+        Tell(mSide, mBattle.rules->MoveId(move), "prepare");
     }
 };
 
 } // namespace
 
+int WeatherId(const std::string& id) {
+    return id == "raindance" || id == "primordialsea" ? 1 : id == "sunnyday" || id == "desolateland" ? 2 : id == "sandstorm" ? 3 : 0;
+}
+
 void SetTypes(int side, const std::vector<std::string>& types) {
     if (types.empty()) return;
-    const int first = ShowdownRules::TypeId(types.front()), last = ShowdownRules::TypeId(types.back());
+    const int first = ShowdownRules::TypeId(types.front()), last = ShowdownRules::TypeId(types[types.size() > 1]);
     if (first >= 0) sBattleActiveMons[side][1] = (uint8_t)first;
     if (last >= 0) sBattleActiveMons[side][2] = (uint8_t)last;
 }

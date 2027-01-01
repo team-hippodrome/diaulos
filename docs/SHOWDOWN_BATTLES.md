@@ -133,6 +133,18 @@ neither team uses (`Rules::FindSpecies` and `FindMove` in `src/port/showdown_rul
 which number. The game has them back when the results screen closes. `tools/showdown_rules/teams/fallbacks.json` has two
 teams to see all this with.
 
+### What Stadium 2 has no text for
+
+Terrains, rooms, hail, Stealth Rock, Taunt, most abilities and the like are told with the simulator's own lines
+(`src/port/showdown_lines.inc`, written by `node tools/showdown_rules/make_lines.mjs`), with the game's nearest animation:
+
+- What a move does to its user goes with the move's animation, what it does to the other Pokémon with the hit.
+- An ability is announced by name, then by its line if it has one.
+- Hail and snow have no picture. Heavy rain and extremely harsh sunlight look like the game's rain and sunlight.
+- A Pokémon that changes its form (Castform, Aegislash, Zygarde) gets the form's types and HP, and keeps its model.
+
+An event without a line there is still a gap.
+
 ### Moves
 
 A move in a rules file says only what is not as in Stadium 2, besides its type:
@@ -162,10 +174,8 @@ an error at a move whose change these keys cannot tell.
 - The start of the battle, and the level, DVs and Stat Exp that the stats are worked out from.
 - The game has room for 63 PP, so a move with 64 (40 and three PP Ups, since Gen 3) shows 63.
 - Special Attack and Special Defense are both on screen in Gen 1, with the same value.
-- The Fairy label is only in English. So are the lines for abilities, which the game has no text for.
+- The Fairy label is only in English. So are the lines that come from the simulator.
 - Only items that Stadium 2 has can be used.
-- A new move can do things that the player has nothing for, such as Focus Punch losing its focus, Doom Desire or a
-  terrain. That is a gap, as above.
 
 ## Testing
 
