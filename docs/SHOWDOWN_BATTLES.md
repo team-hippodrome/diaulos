@@ -184,3 +184,19 @@ SCREEN_DIFF_PORT_WINDOW=320x240 SCREEN_DIFF_PORT_RESOLUTION=1x python3 -I tools/
   --port-env PORT_SHOWDOWN_SEED=1,1,1,1 --port-env PORT_SHOWDOWN_ON_GAP=continue
 cat out/port_home/showdown/mismatches.log
 ```
+
+### Every move and ability
+
+`tools/showdown_rules/sweep.mjs` uses each move and ability that the rules files have in battles of the game's own and lists what
+was a gap. It fights each battle with the simulator first, to choose commands that bring out what it tests. The game then
+plays that script (`PORT_SHOWDOWN_SCRIPT=<file>`, which also ends the program with the battle).
+
+```
+export ROM=<the US ROM> DISPLAY=:99
+node tools/showdown_rules/sweep.mjs plan out            # --only taunt,moxie for some of them
+node tools/showdown_rules/sweep.mjs run out             # or name battles; SWEEP_JOBS=8 at once
+node tools/showdown_rules/sweep.mjs report out          # out/report.tsv
+node tools/showdown_rules/sweep.mjs show gen9 taunt     # the events of its own battle
+```
+
+Not reached: abilities that need a partner or Terastallization.
