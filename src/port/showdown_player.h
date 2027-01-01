@@ -27,5 +27,8 @@ void Play(const Battle& battle, const nlohmann::json& log, bool leads);
 // The types the simulator gives a Pokémon, in the battle state's two bytes
 void SetTypes(int side, const std::vector<std::string>& types);
 
+// The game's weather that stands for one of the simulator's: 1 rain, 2 sun, 3 sandstorm, 0 none
+int WeatherId(const std::string& id);
+
 } // namespace ShowdownPlayer
 #endif

@@ -1007,7 +1007,7 @@ std::string StatusOf(const uint8_t* row, const uint8_t* state) {
 int Weather(const json& state) {
     const json& weather = state["field"]["weather"];
     const std::string id = weather.is_object() ? weather.value("id", "") : "";
-    return id == "raindance" ? 1 : id == "sunnyday" ? 2 : id == "sandstorm" ? 3 : 0;
+    return ShowdownPlayer::WeatherId(id);
 }
 
 int Number(const json& object, const char* key, int none) {
@@ -1169,10 +1169,11 @@ class Sync {
         for (int k = 0; k < 7; k++)
             Value(state[0x1E + k], 7 + mon["boosts"][kStages[k]].get<int>(), who + "'s " + kStages[k] + " stage", true);
         const int type1 = ShowdownRules::TypeId(mon["types"][0].get<std::string>());
-        const int type2 = ShowdownRules::TypeId(mon["types"].back().get<std::string>());
+        const int type2 = ShowdownRules::TypeId(mon["types"][mon["types"].size() > 1].get<std::string>()); // (Forest's Curse adds a third)
         if (type1 >= 0) Value(state[1], type1, who + "'s first type", true);
         if (type2 >= 0) Value(state[2], type2, who + "'s second type", true);
-        Value(state[0], sRules.FindSpecies(mon.value("species", "")), who + "'s species", true);
+        // (a form that only battles have keeps the number of the Pokémon that changed)
+        if (const int species = sRules.FindSpecies(mon.value("species", "")); species != 0) Value(state[0], species, who + "'s species", true);
         // A rampage that a faint interrupts: the game confuses its user at once, the simulator at the end of the turn
         const bool rampageEnds = volatiles.contains("lockedmove") && !volatiles.contains("confusion") &&
                                  Number(volatiles["lockedmove"], "duration", 0) == 1 && (state[0xF] & 0x82) == 0x80;

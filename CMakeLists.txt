@@ -78,6 +78,7 @@ set(PORT_MAIN_SOURCES
   src/port/simulator_setup.cpp
   src/port/showdown_rules.cpp
   src/port/showdown_player.cpp
+  src/port/showdown_lines.cpp
   # Pokémon and moves from outside the game (docs/MODS.md)
   src/port/mods.cpp
   src/port/mod_glb.cpp
