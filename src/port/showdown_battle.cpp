@@ -1110,6 +1110,7 @@ class Sync {
         const std::string game = StatusOf(data, state);
         std::string api = mon.value("status", "");
         if (api == "tox" && state == nullptr) api = "psn"; // (since Gen 3 it stays a bad poison there; the game keeps that for the active one only)
+        if (mon["hp"] == 0) api = "fnt"; // (U-turn: the simulator asks for the next Pokémon before it says so)
         Value16(data, 0x26, mon["hp"].get<int>(), who + "'s HP", true);
         if (game != api) Differ(who + "'s status", game.empty() ? "none" : game, api.empty() ? "none" : api, true);
         if (api == "fnt" || mOver) return; // the game leaves everything else of a fainted Pokémon as it was

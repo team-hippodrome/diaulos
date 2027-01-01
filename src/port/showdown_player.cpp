@@ -563,6 +563,13 @@ class Player {
         Battle_InitializeActivePokemon((uint8_t)side, (uint8_t)row);
         const auto types = mBattle.rules->species.find(mBattle.rules->SpeciesId(sBattleActivePartyMons[side][0]));
         if (types != mBattle.rules->species.end()) SetTypes(side, types->second.types);
+        const json details = e.value("details", json::object());
+        if (const std::string tera = Text(details, "tera"); !tera.empty()) {
+            SetTypes(side, { tera });
+        } else if (const std::string now = Id(Text(details, "species")); now.find("mega") != std::string::npos || now.find("primal") != std::string::npos || now == "necrozmaultra") {
+            for (const json& mon : mEnd["sides"][side]["pokemon"]) // (it stays one, and the rules do not have it)
+                if (mon["index"] == mMon["index"]) SetTypes(side, mon["types"].get<std::vector<std::string>>());
+        }
         BattleStats_ResetSideStages((uint8_t)side);
         Leaves(side);
         BattleMon_ClearBothInfatuation();
@@ -1550,7 +1557,7 @@ class Player {
         } else if (type == "-item") {
             FromAbility(e);
             const int id = mBattle.rules->FindItem(item);
-            sBattleActivePartyMons[mSide][1] = (uint8_t)id;
+            if (mMon.is_object()) sBattleActivePartyMons[mSide][1] = (uint8_t)id; // (Frisk of Gen 4 and 5 does not say whose it is)
             const ShowdownLines::Words words = { { "ITEM", ItemNamed(Text(e, "item")) } };
             if (mFrom == "frisk" && Tell(OfSide(e), mFrom, "activate", words)) return;
             static const char* const kTaking[] = { "thief", "covet", "magician", "pickpocket" };
