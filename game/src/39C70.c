@@ -2,6 +2,7 @@
 #include "39C70.h"
 #include "interp_hooks.h"
 #include "mods.h" // PORT: Pokémon from outside the game
+extern f32 Port_BattleActorSize(const void *node); // PORT: fragment79_381170.c
 
 
 // PORT: the transform pool is defined here (229E0.h) and typed (the decomp reaches top, flags[0] and stack[0] at N64
@@ -882,7 +883,11 @@ void Geo_NodeModelPart(void *root) {
             MtxF_SetRotationTranslationF(matrix.mf, (Vec3f *)&node->unk_024, (Vec3s *)&node->unk_01E);
             MtxF_Multiply(&matrix, &matrix, &D_80124F68.matrices[D_80124F68.top]);
         }
-        MtxF_ScaleRows(&D_80124F68.matrices[D_80124F68.top + 1], &matrix, &node->unk_030);
+        { // PORT: was &node->unk_030; a Pokémon that Dynamaxed is bigger
+            f32 size = Port_BattleActorSize(node);
+            Vec3f scale = { node->unk_030.x * size, node->unk_030.y * size, node->unk_030.z * size };
+            MtxF_ScaleRows(&D_80124F68.matrices[D_80124F68.top + 1], &matrix, &scale);
+        }
         if (!(node->unk_000.unk_02 & 4)) {
             D_80124F68.top++;
             GeoRender_CommitMatrix(NULL);

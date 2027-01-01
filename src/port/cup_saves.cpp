@@ -175,7 +175,7 @@ Candidate Convert(const ShowdownRules::Rules& rules, const SavedMons::Mon& mon, 
         ppUps.push_back(mon.ppUps[i]);
     }
     ppUps.resize(4);
-    const std::string item = mon.item2 != 0 ? rules.ItemName(mon.item2) : rules.FindItem(Id(mon.item)) != 0 ? Id(mon.item) : "";
+    const std::string item = mon.item2 != 0 ? rules.ItemName(mon.item2) : rules.HasItem(Id(mon.item)) ? Id(mon.item) : "";
     const int ownItem = mon.item2 != 0 ? mon.item2 : ShowdownReplay::FindItem(Id(mon.item));
     const std::string itemName = Named(ownItem != 0 ? reinterpret_cast<const char*>(Item_GetName((uint8_t)ownItem)) : "", mon.item);
     std::string ability;

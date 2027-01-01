@@ -226,6 +226,14 @@ function ruleOf(dex, move) {
 	return rule;
 }
 
+// Z-Moves and Max Moves: Stadium 2's strongest move of the type lends its animation
+const kLooksLike = {
+	Normal: 'hyperbeam', Fire: 'fireblast', Water: 'hydropump', Electric: 'thunder', Grass: 'petaldance', Ice: 'blizzard', Fighting: 'dynamicpunch',
+	Poison: 'sludgebomb', Ground: 'earthquake', Flying: 'aeroblast', Psychic: 'psychic', Bug: 'megahorn', Rock: 'rockslide', Ghost: 'shadowball',
+	Dragon: 'outrage', Dark: 'crunch', Steel: 'irontail', Fairy: 'swift',
+};
+const kStatusLooksLike = { maxguard: 'protect', extremeevoboost: 'bellydrum' };
+
 const rows = readFileSync(join(here, '../showdown_replay/gen2.tsv'), 'utf8').split('\n').map(line => line.split('\t'));
 const idOf = name => name.toLowerCase().replace(/[^a-z0-9]/g, '').replace('blackbelti', 'blackbelt').replace('psychicm', 'psychic');
 const names = kind => rows.filter(row => row[0] === kind)
@@ -267,6 +275,14 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
 			if (old.exists && !old.isNonstandard && has(item)) items[old.id] = item.id;
 		}
 	}
+	// what only the generation's gimmicks need: Mega Stones, Z-Crystals and the orbs, and the moves they turn others into
+	const gimmickItems = {}, gimmickMoves = {};
+	for (const item of dex.items.all()) {
+		if (has(item) && (item.megaStone || item.zMove || ['redorb', 'blueorb', 'ultranecroziumz'].includes(item.id))) gimmickItems[item.id] = nameOf(item);
+	}
+	for (const move of dex.moves.all()) {
+		if (has(move) && (move.isZ || move.isMax)) gimmickMoves[move.id] = { name: nameOf(move), type: move.type, looks: kStatusLooksLike[move.id] || kLooksLike[move.type] };
+	}
 	// only what is not neutral, as the game's own table; 0 stands for no effect
 	const chart = {};
 	const types = dex.types.all().filter(type => has(type) && type.name !== 'Stellar' && type.name !== '???').map(type => type.name);
@@ -277,6 +293,7 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
 			if (times !== 1) chart[attacker][defender] = times;
 		}
 	}
+	const section = (key, entries) => Object.keys(entries).length ? `,\n ${JSON.stringify(key)}: {\n${list(entries)}\n }` : '';
 	const { name, format } = kRules[file];
 	writeFileSync(join(here, file + '.json'), `{
  "name": ${JSON.stringify(name)},
@@ -285,7 +302,7 @@ for (const file of process.argv.length > 2 ? process.argv.slice(2) : Object.keys
  "species": {\n${list(species)}\n },
  "typeChart": {\n${list(chart)}\n },
  "moves": {\n${list(moves)}\n },
- "items": {\n${list(items)}\n }
+ "items": {\n${list(items)}\n }${section('gimmickItems', gimmickItems)}${section('gimmickMoves', gimmickMoves)}
 }
 `);
 	console.log(`${file}.json: ${Object.keys(species).length} Pokémon, ${Object.keys(moves).length} moves, ${Object.keys(items).length} items`);

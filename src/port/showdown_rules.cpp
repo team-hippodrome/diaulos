@@ -89,6 +89,13 @@ int Rules::FindMove(const std::string& name) {
         StandInMove(number, id, name);
         return number;
     }
+    for (auto& entry : moveStandIns) { // no number is left: a Max Move's or Z-Move's from before, which no Pokémon knows
+        const int number = entry.first;
+        if (moves.count(entry.second) != 0) continue;
+        moveStandIns.erase(number);
+        StandInMove(number, id, name);
+        return number;
+    }
     return kPound; // more than two teams can have
 }
 
@@ -138,9 +145,9 @@ int Rules::ShownMove(int move) {
     const auto it = moveStandIns.find(move);
     if (it == moveStandIns.end()) return move;
     const int own = ShowdownReplay::FindMove(it->second);
-    if (own == 0) borrowedAnimation = kPound;
     borrowingMove = move;
-    return own != 0 ? own : kPound;
+    if (own != 0) return own;
+    return borrowedAnimation = moveData[move] != nullptr && moveData[move]->looks != 0 ? moveData[move]->looks : kPound;
 }
 
 bool Rules::HasMove(int move) const {
@@ -160,16 +167,29 @@ int Rules::WeightPower(int id) const {
 }
 
 std::string Rules::ItemName(int item) const {
+    if (const auto it = itemStandIns.find(item); it != itemStandIns.end()) return it->second;
     const std::string id = ShowdownReplay::ItemId(item);
     if (native) return id;
     auto it = items.find(id);
     return it != items.end() ? it->second : "";
 }
 
-int Rules::FindItem(const std::string& name) const {
+bool Rules::HasItem(const std::string& name) const {
+    if (native) return ShowdownReplay::FindItem(name) != 0;
+    return gimmickItems.count(name) != 0 || std::any_of(items.begin(), items.end(), [&](const auto& item) { return item.second == name; });
+}
+
+int Rules::FindItem(const std::string& name) {
     if (native) return ShowdownReplay::FindItem(name);
     for (auto& item : items)
         if (item.second == name) return ShowdownReplay::FindItem(item.first);
+    if (const int number = NumberOf(itemStandIns, name)) return number;
+    if (gimmickItems.count(name) == 0) return 0;
+    for (int number = 250; number > 0; number--) { // (an item that these rules do not have)
+        if (!ItemName(number).empty()) continue;
+        itemStandIns[number] = name;
+        return number;
+    }
     return 0;
 }
 
@@ -189,6 +209,7 @@ static Move ReadMove(const json& entry) {
     if (entry.contains("category")) move.physical = entry["category"] == "Physical";
     move.powerByWeight = entry.value("powerByWeight", false);
     move.effects = entry.value("effects", std::vector<int>());
+    if (entry.contains("looks")) move.looks = ShowdownReplay::FindMove(entry["looks"]);
     move.weights = entry.value("weights", std::vector<std::string>());
     for (const json& type : entry.value("failsOn", json::array())) move.failsOn.push_back(TypeId(type));
     return move;
@@ -211,6 +232,9 @@ bool Load(const std::string& path, Rules& rules, std::string& error) {
             rules.species[mon.key()] = { mon.value().value("name", ""), mon.value().at("types"), mon.value().value("abilities", std::vector<std::string>()),
                                          mon.value().value("weight", 0.0), mon.value().value("baseStats", std::vector<int>()) };
         rules.items = file.at("items").get<std::map<std::string, std::string>>();
+        rules.gimmickItems = file.value("gimmickItems", std::map<std::string, std::string>());
+        const json gimmickMoves = file.value("gimmickMoves", json::object());
+        for (auto& entry : gimmickMoves.items()) rules.calledMoves[entry.key()] = ReadMove(entry.value());
         for (auto& mon : rules.species) {
             const int id = ShowdownReplay::FindSpecies(mon.first); // (0: a stand-in gets them when it comes into a battle)
             if (id != 0) rules.speciesTypes[id] = { (uint8_t)TypeId(mon.second.types.front()), (uint8_t)TypeId(mon.second.types.back()) };

@@ -70,6 +70,10 @@ int Port_ShowdownBattle_BaseStat(int species, int stat); // -1: the game's own
 const char* Port_ShowdownBattle_SpeciesName(int species);
 const char* Port_ShowdownBattle_MoveName(int move);
 int Port_ShowdownBattle_NoModel(int species);
+const char* Port_ShowdownBattle_ItemName(int item); // (a Mega Stone or Z-Crystal)
+// A move that Taunt, a Choice item or the like forbids now, and the PP that the menu shows (HideDisabledPp)
+int Port_ShowdownBattle_MoveBarred(int side, int slot);
+int Port_ShowdownBattle_ShownPp(int side, int slot, int pp);
 // The announcer's lines for a Pokemon sent out and for the move played now, which has the animation of `shown`. 0: none
 int Port_ShowdownBattle_SendOutLine(int species);
 int Port_ShowdownBattle_MoveLine(int shown);

@@ -1,4 +1,5 @@
 #include "replay_steer.h" // PORT: Showdown replays in Mobile Stadium
+#include "showdown_gimmicks.h" // PORT: Dynamax, Mega Evolution and so on
 #include "showdown_battle.h" // PORT: battles Showdown's simulator decides
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/enhancements.h" // PORT: Earl's battle remarks (glc_extra_trainers.c)
@@ -103,6 +104,7 @@ void BattleSnapshot_BuildHeader(BattleSnapshot *data, u8 originating_side, u8 co
             snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_SUBSTITUTE;
         if ((*display)->minimized)
             snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_MINIMIZED;
+        if (Port_Gimmick_IsGrown(side)) snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_GROWN; // PORT
         if (((u8 *)sBattleContext)[2500] == 1)
             snapshot->sides[side].flags |= BATTLE_SNAPSHOT_SIDE_FLAG_RAIN;
         else if (((u8 *)sBattleContext)[2500] == 2)
@@ -1735,6 +1737,8 @@ void BattleSelection_HandleMoveChoice(u8 arg0, u8 arg1) {
     if (Battle_HasUsableMove(arg0) != 0) {
         if (sBattleActiveMons[arg0]->moves[arg1] == 0) {
             Audio_PlayCue(5);
+        } else if (Port_ShowdownBattle_MoveBarred(arg0, arg1)) { // PORT: another rules file's Taunt and so on
+            BattleSelection_ShowChoiceError(arg0, 1);
         } else if ((sBattleActiveMons[arg0]->pp[arg1] & 0x3F) == 0) {
             BattleSelection_ShowChoiceError(arg0, 0);
         } else if (sBattleActiveMons[arg0]->moves[arg1] == sBattleActiveMons[arg0]->disabledMove) {
@@ -1996,6 +2000,7 @@ void BattleSelection_HandleMoveInput(u8 arg0) {
     else if (data->buttonsHeld & 0x200) BattleSelection_ShowMoveDetail(arg0, 3);
     else if (data->buttonsHeld & 0x10) BattleSelection_ShowMoveOverlay(arg0);
     else BattleSelection_CloseMoveInspect(arg0);
+    if ((data->buttonsPressed & 0x2000) && Port_Gimmick_Press(arg0)) Audio_PlayCue(8); // PORT: Z: Dynamax and so on
     if (data->buttonsPressed & 0x20) {
         if (sSideSelectionStates[arg0].rootMenuKind < 2) BattleSelection_ReturnToMainMenu(arg0, 1);
     } else if (data->buttonsPressed & 8) BattleSelection_HandleMoveChoice(arg0, 0);

@@ -23,6 +23,7 @@ s32 *Item_GetName(u8 arg0) {
     s32 *temp_v0;
     s32 *var_v1;
 
+    if (Port_ShowdownBattle_ItemName(arg0) != NULL) return (s32 *)Port_ShowdownBattle_ItemName(arg0); // PORT: a rules file's Mega Stone
     temp_v0 = (s32 *)Text_GetString(8, arg0 - 1);
     if (temp_v0 != NULL) {
         var_v1 = temp_v0;

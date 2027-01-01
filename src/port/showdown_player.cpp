@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "language_rom.h"
+#include "showdown_gimmicks.h"
 #include "showdown_lines.h"
 #include "showdown_replay.h"
 
@@ -161,7 +162,7 @@ class Player {
     // the event
     json mMon;
     int mSide = 0;
-    std::string mFrom;
+    std::string mFrom, mForm; // (mForm: the species that Mega Evolution makes of it)
     bool mFromAbility = false, mSilent = false;
     // the move being played
     int mUser = -1, mMove = 0;
@@ -541,6 +542,7 @@ class Player {
         if (mMarker) Advance();
         const bool fainted = GetHp(side) == 0;
         sBattleTeams[0][1] = sBattleTeams[1][1] = 0; // (no Pursuit of the engine's own)
+        if (Port_Gimmick_IsGrown(side)) ShowdownGimmicks::SetGrown(side, false, 0); // (it fainted)
         if (dragged) {
             BattleSnapshot_BuildTargetHitHeader((uint8_t)side, Shown());
             Advance();
@@ -561,6 +563,13 @@ class Player {
         Battle_InitializeActivePokemon((uint8_t)side, (uint8_t)row);
         const auto types = mBattle.rules->species.find(mBattle.rules->SpeciesId(sBattleActivePartyMons[side][0]));
         if (types != mBattle.rules->species.end()) SetTypes(side, types->second.types);
+        const json details = e.value("details", json::object());
+        if (const std::string tera = Text(details, "tera"); !tera.empty()) {
+            SetTypes(side, { tera });
+        } else if (const std::string now = Id(Text(details, "species")); now.find("mega") != std::string::npos || now.find("primal") != std::string::npos || now == "necrozmaultra") {
+            for (const json& mon : mEnd["sides"][side]["pokemon"]) // (it stays one, and the rules do not have it)
+                if (mon["index"] == mMon["index"]) SetTypes(side, mon["types"].get<std::vector<std::string>>());
+        }
         BattleStats_ResetSideStages((uint8_t)side);
         Leaves(side);
         BattleMon_ClearBothInfatuation();
@@ -803,9 +812,16 @@ class Player {
         Say(mSide, bits == 7 ? 167 : status == "tox" ? 149 : bits == 8 ? 148 : bits == 0x10 ? 188 : bits == 0x20 ? 65 : 108);
         if (bits == 7) {
             if (mMarker) Advance();
-            BattleSnapshot_SetCurrentMoveId(Shown());
-            End(mSide, 12);
-            mTargetReacted = true;
+            if (mUser < 0 || mSide == mUser || mMove == 0 || mTargetReacted || mFromAbility) {
+                // Yawn at the end of the turn, Effect Spore...: record 12 would play the last move's effect again, and its
+                // models may be gone by now. Record 4 with a parameter is falling asleep alone (fragment79_381170.c)
+                BattleSnapshot_SetCurrentAnimParams(1, 0);
+                End(mSide, 4);
+            } else {
+                BattleSnapshot_SetCurrentMoveId(Shown());
+                End(mSide, 12);
+                mTargetReacted = true;
+            }
         } else if (mFromAbility) {
             End(mSide);
         } else {
@@ -926,6 +942,8 @@ class Player {
         FromAbility(e);
         if (IsAbility(Text(e, "effect"))) {
             Ability(mSide, Text(e, "effect").substr(9));
+        } else if (what == "dynamax") {
+            Dynamax(true);
         } else if (what == "confusion") {
             state[0xF] |= 0x80;
             if (mSilent) return;
@@ -1059,6 +1077,8 @@ class Player {
             Begin(mSide);
             SayOwn(mSide, Upper(Text(e, "effect").substr(9)) + "\nwore off!");
             End(mSide);
+        } else if (what == "dynamax") {
+            Dynamax(false);
         } else if (HasTag(e, "partiallytrapped") || Names::FindMove(what) == 20 || Names::FindMove(what) == 35 || Names::FindMove(what) == 83 ||
             Names::FindMove(what) == 128 || Names::FindMove(what) == 250) {
             if (mSilent) return;
@@ -1293,8 +1313,40 @@ class Player {
     void Form(const json& e) {
         FromAbility(e);
         TakeForm(mSide);
+        if (Next("-mega", mSide) || Next("-primal", mSide) || Next("-burst", mSide)) { // (it has the line)
+            mForm = e.contains("details") ? Text(e["details"], "species") : "";
+            return;
+        }
         if (mSilent) return;
         if (!Tell(mSide, Id(Text(e, "species")), "transform") && !Tell(mSide, mFrom, "transform")) Tell(mSide, "default", "transform");
+    }
+
+    // Mega Evolution, Primal Reversion and Ultra Burst: the model stays
+    void Evolve(const json& e, const std::string& type) {
+        if (type == "-mega") {
+            Tell(mSide, "default", "mega", { { "ITEM", ItemNamed(Text(e, "megastone")) } });
+            std::string name = Upper(mForm); // "CHARIZARD-MEGA-X"
+            if (const size_t at = name.find("-MEGA"); at != std::string::npos) name.erase(at, 5);
+            std::replace(name.begin(), name.end(), '-', ' ');
+            Tell(mSide, "default", "transformMega", { { "SPECIES", name } });
+        } else {
+            Tell(mSide, "default", type == "-primal" ? "primal" : "transform");
+        }
+    }
+
+    // Dynamax begins or ends: the silent -heal after it has the HP and how many it can have
+    void Dynamax(bool begins) {
+        uint16_t most;
+        memcpy(&most, sBattleActivePartyMons[mSide] + 0x28, 2);
+        ShowdownGimmicks::SetGrown(mSide, !begins, most);
+        const json* next = Next("-heal", mSide) ? Peek() : nullptr;
+        if (next != nullptr) most = (uint16_t)(*next)["hpStatus"].value("maxhp", (int)most);
+        ShowdownGimmicks::SetGrown(mSide, begins, most);
+        memcpy(sBattleActivePartyMons[mSide] + 0x28, &most, 2);
+        Begin(mSide);
+        if (next != nullptr) SetHp(mSide, HpOf(*next));
+        SayOwn(mSide, LineFor(mSide, "dynamax", begins ? "start" : "end"));
+        End(mSide);
     }
 
     // A weather the game does not have. The heavy rain and harsh sunlight look like its own rain and sun
@@ -1355,6 +1407,8 @@ class Player {
         memcpy(state + 0x2C, from + 0x2C, 4);
         memcpy(state + 0x32, from + 0x32, 0x14);
         memcpy(state + 0x50, from + 0x50, 4);
+        for (const json& mon : mEnd["sides"][mSide]["pokemon"]) // a Terastallized Pokémon keeps its type
+            if (mon["index"] == mMon["index"] && !Text(mon, "terastallized").empty()) SetTypes(mSide, { Text(mon, "terastallized") });
         BattleSnapshot_SetPrevSideAppearance((uint8_t)mSide);
         Subjects(mSide, target);
         func_8004C54C(kOtherSpecies, Species_GetName(from[0]));
@@ -1512,7 +1566,7 @@ class Player {
         } else if (type == "-item") {
             FromAbility(e);
             const int id = mBattle.rules->FindItem(item);
-            sBattleActivePartyMons[mSide][1] = (uint8_t)id;
+            if (mMon.is_object()) sBattleActivePartyMons[mSide][1] = (uint8_t)id; // (Frisk of Gen 4 and 5 does not say whose it is)
             const ShowdownLines::Words words = { { "ITEM", ItemNamed(Text(e, "item")) } };
             if (mFrom == "frisk" && Tell(OfSide(e), mFrom, "activate", words)) return;
             static const char* const kTaking[] = { "thief", "covet", "magician", "pickpocket" };
@@ -1540,6 +1594,15 @@ class Player {
             if (!Tell(mSide, mFrom.empty() ? "gastroacid" : mFrom, "start")) mBattle.gap("the end of an ability the player has nothing for: " + e.dump());
         } else if (type == "-formechange" || type == "detailschange" || type == "replace") {
             Form(e);
+        } else if (type == "-mega" || type == "-primal" || type == "-burst") {
+            Evolve(e, type);
+        } else if (type == "-zpower") {
+            Tell(mSide, "default", "zPower");
+        } else if (type == "-zbroken") {
+            TellReaction(mSide, "default", "zBroken");
+        } else if (type == "Stellar" || ShowdownRules::TypeId(type) >= 0) { // ("-terastallize", whose "type" is the Tera Type)
+            SetTypes(mSide, { type });
+            Tell(mSide, "default", "terastallize", { { "TYPE", Upper(type) } });
         } else if (type == "-clearboost" || type == "-clearnegativeboost" || type == "-clearpositiveboost" || type == "-invertboost") {
             ChangeStages(e, type);
         } else if (type == "-swapboost") {
@@ -1575,7 +1638,7 @@ class Player {
         } else {
             static const char* const kFrame[] = { "", "player", "teamsize", "gametype", "gen", "tier", "rule", "rated", "start", "clearpoke",
                                                   "poke", "turn", "win", "tie", "-hitcount", "-ohko",
-                                                  "-hint", "-combine", "-center", "message", "debug" };
+                                                  "-hint", "-combine", "-candynamax", "-center", "message", "debug" };
             if (std::none_of(std::begin(kFrame), std::end(kFrame), [&](const char* known) { return type == known; }))
                 mBattle.gap("an event the player has nothing for: " + e.dump());
         }

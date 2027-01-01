@@ -80,7 +80,7 @@ other battle stays the game's own.
 
 | Key | Meaning |
 |---|---|
-| `item` | a held item that Stadium 2 has |
+| `item` | a held item that Stadium 2 has, or a Mega Stone, Z-Crystal or orb of Gen 6 and 7 |
 | `ability` | the species's first one if left out |
 | `level` | 1 to 100 |
 | `ivs` | 0 to 31, for `hp`, `atk`, `def`, `spa`, `spd`, `spe` (31) |
