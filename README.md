@@ -1,7 +1,7 @@
 
 # diaulos
 
-> diaulos (Δίαυλος, meaning "double pipe") - a **double-[stadion](https://github.com/team-hippodrome/stadion)** footrace of approximately 400 meters (1,300 feet) in the ancient Olympic Games.
+> diaulos (Δίαυλος, meaning "double pipe", plural diauloi) - a **double-[stadion](https://github.com/team-hippodrome/stadion)** footrace of approximately 400 meters (1,300 feet) in the ancient Olympic Games.
 
 Diaulos is a native PC and Android port of the sequel to an N64 game, built on a fork of [libultraship](https://github.com/team-hippodrome/libultraship) and our decomp [pokestadiumgs](https://github.com/team-hippodrome/pokestadiumgs). The game is now available to be played on:
 - Windows (x64 and ARM64)
