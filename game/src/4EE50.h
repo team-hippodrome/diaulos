@@ -103,6 +103,7 @@ typedef struct UiTextNode {
     /* 0x2C */ u8 color2[4]; // second color; two-cycle shading when it differs from color
     /* 0x30 */ u16 archive;
     /* 0x32 */ u16 entry;
+    const char *portText; // PORT: a text of the port drawn instead of the archive's, or NULL
 } UiTextNode;
 
 // The RGBA colors of the nodes are byte arrays (R, G, B, A). The N64 code stores them as one 32-bit word 0xRRGGBBAA;

@@ -543,7 +543,8 @@ void UiTextNode_Draw(UiNode *base, s32 x, s32 y) {
     two_colors = 0;
     draw_x = x;
     if (node->node.status & UI_NODE_STATUS_VISIBLE) {
-        text = Text_FormatString(buffer, 512, archive_key[0], node->entry);
+        text = (node->portText != NULL) ? node->portText // PORT
+                                        : Text_FormatString(buffer, 512, archive_key[0], node->entry);
         font_id = node->font;
         if (font_id != 0 && text != NULL) {
             text_width = Font_MeasureTextExtent(font_id, 0, text);

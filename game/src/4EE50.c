@@ -177,6 +177,7 @@ UiTextNode *func_8004E610(void *pool, UiTextNode *text, s32 id, s16 x, s16 y, s1
     }
 
     if (text != NULL) {
+        text->portText = NULL; // PORT
         text->font = font;
         switch (font) {
         case 1:

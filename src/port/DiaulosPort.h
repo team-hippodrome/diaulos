@@ -146,6 +146,15 @@ void Port_BeginSramWrite(void); // brackets one chunked SRAM transfer: the save 
 void Port_EndSramWrite(void);
 // The flash save's path (UTF-8): enhancements keep their side files beside it (<save>.hue).
 const char* Port_FlashFilePath(void);
+// Whether another program changed the save of the Game Boy game on controller `port` (0-3) since the game started
+// (src/port/transfer_pak.cpp): its cartridge reports errors until the next start.
+int Port_GbSaveDisturbed(int port);
+// The cup or castle run that is suspended when that stops the game (enhancements/suspend_on_changed_save.c).
+// RunState: the cup's or castle's driver enters this state (0: it ends). BattleResult: its result screen comes up, with
+// this battle prep block. ForChangedSave: the Transfer Pak error for `port` comes up (does nothing for a real one).
+void Port_SuspendRunState(int state);
+void Port_SuspendBattleResult(const unsigned char* prep);
+void Port_SuspendForChangedSave(int port);
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Graphics and data translation (src/port/gfx_translate.cpp, interp.cpp, gb_core.c, libultraship fork)

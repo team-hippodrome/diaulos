@@ -4097,3 +4097,7 @@ PORT_DECOR_FAMICOM,ファミコン,
 PORT_DECOR_SUPER_FAMICOM,スーファミ,
 PORT_DECOR_PIPPI_POSTER,PIPPIの ポスター,
 PORT_DECOR_PURIN_POSTER,PURINの ポスター,
+PORT_GB_SAVE_CHANGED,"ゲームボーイの セーブデータが
+ほかの プログラムで かわったため、
+つづけられません。
+Diaulosを さいきどうしてください。",
