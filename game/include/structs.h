@@ -228,9 +228,9 @@ struct S1_unk_D_86002F58_004_000_054 {
     /* 0x0A */ u16 unk_0A;
 };
 struct S1_unk_D_86002F58_004_000_0A8 {
-    /* 0x00 */ u16 unk_00;
+    /* 0x00 */ u16 id; // GeoRender_FindAnchorPosition searches by it
     /* 0x02 */ u8 unk_02;
-    /* 0x04 */ Vec3f unk_04;
+    /* 0x04 */ Vec3f position;
 };
 struct S1_unk_D_86002F58_004_000 {
     /* 0x000 */ S1_unk_D_86002F58_004_000_000 unk_000;

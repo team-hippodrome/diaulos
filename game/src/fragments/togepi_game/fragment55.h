@@ -46,9 +46,9 @@ static inline f32 *Stage55Obj_F32(Row86706A30 *o, s32 off) {
     case 0x30: return &o->unk_030.x;
     case 0x34: return &o->unk_030.y;
     case 0x38: return &o->unk_030.z;
-    case 0xAC: return &o->anchors[0].unk_04.x;
-    case 0xB0: return &o->anchors[0].unk_04.y;
-    case 0xB4: return &o->anchors[0].unk_04.z;
+    case 0xAC: return &o->anchors[0].position.x;
+    case 0xB0: return &o->anchors[0].position.y;
+    case 0xB4: return &o->anchors[0].position.z;
     }
     Stage55_BadObjectOffset(off, "f32");
     return &o->unk_024.x;

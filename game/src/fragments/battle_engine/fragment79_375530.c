@@ -838,7 +838,7 @@ s32 ParticleEmitter_EmitAtOwnerAnchors(BattleEffectSpawn *arg0) {
         if (count > 0) {
             do {
                 // PORT: typed (was 0xA8 + i * 0x10); anchors is declared [1], the entries after it lie in unk0B8 on both
-                id = sBattleAnimCurrentOwner->displayObject.anchors[i].unk_00;
+                id = sBattleAnimCurrentOwner->displayObject.anchors[i].id;
                 if ((id != 0xFF) && (id != 0x64)) {
                     ParticleEmitter_SpawnWorldBurst(arg0, id, 0);
                 }

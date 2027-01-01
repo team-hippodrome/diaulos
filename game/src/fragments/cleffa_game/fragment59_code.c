@@ -4694,9 +4694,9 @@ void func_8690CCB8(void) {
     }
     src = &D_86919D00[n / 3];
     anchor = &src->anchors[0] + n % 3; // PORT: N64 0xAC + 0x10 * (n % 3); anchors[] is declared one long
-    slot->model.unk_024.x = anchor->unk_04.x;
-    slot->model.unk_024.y = anchor->unk_04.y;
-    slot->model.unk_024.z = anchor->unk_04.z;
+    slot->model.unk_024.x = anchor->position.x;
+    slot->model.unk_024.y = anchor->position.y;
+    slot->model.unk_024.z = anchor->position.z;
     slot->model.unk_01E.y = src->unk_01E.y;
 }
 

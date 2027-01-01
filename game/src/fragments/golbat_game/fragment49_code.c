@@ -2522,7 +2522,7 @@ void func_86107150(void *arg0) {
     u32 rand = Math_NextLcg();
     u32 rem = rand % 0xA000;
     s16 angle = (s16)(rem - 0x1FFF);
-    Vec3f *base = &((MinigameModelSlot *)D_87F119DC)->model.anchors[0].unk_04;
+    Vec3f *base = &((MinigameModelSlot *)D_87F119DC)->model.anchors[0].position;
     if (D_8610AD20->state == 5) {
         u32 idx = (u16)angle >> 4;
         func_86107098((s32)0x80000000, arg0, base->x, base->y,
@@ -3314,7 +3314,7 @@ void func_86109AE0(s32 arg0, S1_unk_D_86002F58_004_000 *arg1) {
         }
         q = p->owner;
         dist = sqrtf(q->unk_10.y * q->unk_10.y + q->unk_10.x * q->unk_10.x) / sqrtf(450.0f);
-        arg1->unk_024 = q->model.anchors[0].unk_04;
+        arg1->unk_024 = q->model.anchors[0].position;
         arg1->unk_024.z = arg1->unk_024.z - 20.0f;
         arg1->unk_030.x = arg1->unk_030.y = arg1->unk_030.z = (0.1f * sinv + 2.25f) + (2.25f * dist * 0.5f);
     }
