@@ -1,8 +1,8 @@
-# World Tour: a select screen with nine cups
+# World Tour: a select screen with nine places
 
 > **Make sure you have the rights to use all assets in mods you intend to distribute.**
 
-A mock-up of what [select screens](../../docs/CUP_SELECT_SCREENS.md) can do. Each region's cup is at the place it is based on:
+A mock-up of what [select screens](../../docs/CUP_SELECT_SCREENS.md) can do. The cups of each region are at the place it is based on:
 
 | Region | Place |
 |---|---|
@@ -18,6 +18,9 @@ A mock-up of what [select screens](../../docs/CUP_SELECT_SCREENS.md) can do. Eac
 
 Japan is enlarged in a box, as its three places would otherwise be on top of each other.
 
+Kanto has two divisions, which A opens in a window: Poké Ball, and Great Ball with the evolved Pokémon. The other regions have one cup each.
+A banner with the region's name shows while the cursor is on it.
+
 Each cup has one trainer, with the region's first starter, an early bug and bird, and its electric rodent. The rentals are the same and the other
 two starters. Battles go by the rules of the region's generation. Pokémon that Stadium 2 does not have are shown as the Substitute doll
 ([why](../../docs/SHOWDOWN_BATTLES.md#pokémon-and-moves-that-stadium-2-does-not-have)).
@@ -27,4 +30,4 @@ To play, copy the `world-tour` folder into the
 [Showdown's simulator](../../docs/SHOWDOWN_BATTLES.md), which the game offers to download.
 
 `tools/cup_select/make_world_map.py` draws the map from the coasts of [Natural Earth](https://www.naturalearthdata.com), which are
-in the public domain.
+in the public domain. `tools/cup_select/make_banners.py` draws the banners.

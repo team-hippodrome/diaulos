@@ -26,10 +26,16 @@ void Port_CupSelect_Screen(int select, int screen, CupSelectScreen* info);
 
 typedef struct CupSelectPlace {
     float x, y;       // on the picture, 0 to 1
-    int cup, screen;  // what A opens: one of them is -1
-    const char *name, *text; // of its own, else empty
+    int cup, screen;  // what A opens: a cup, a screen (else -1),
+    int divisions;    // or a window with this many cups
+    const char *name, *description; // of its own, else empty
 } CupSelectPlace;
 void Port_CupSelect_Place(int select, int screen, int place, CupSelectPlace* info);
+typedef struct CupSelectDivision {
+    int cup;
+    const char *name, *description; // of its own, else empty
+} CupSelectDivision;
+void Port_CupSelect_Division(int select, int screen, int place, int division, CupSelectDivision* info);
 // Where up, down, left, right (0 to 3) lead from a place: changes both, and answers 0 if nowhere
 int Port_CupSelect_Move(int select, int* screen, int* place, int direction);
 
@@ -48,6 +54,13 @@ typedef struct CupSelectPicture {
 } CupSelectPicture;
 int Port_CupSelect_Picture(int select, int screen, CupSelectPicture* picture);
 void Port_CupSelect_Tile(int tile, CupSelectTile* info); // of the last picture asked for
+// What shows while the cursor is on a place. The texture has a clear texel around it. 0: there is none
+typedef struct CupSelectBanner {
+    const void* texture;
+    int width, height; // the texture's
+    float x, y, w, h;  // its middle and size on the picture, 0 to 1
+} CupSelectBanner;
+int Port_CupSelect_Banner(int select, int screen, int place, CupSelectBanner* banner);
 const void* Port_CupSelect_Marker(int* size);            // white inside a black ring, for the places
 
 // cup_select_game.c: the screens, while the Custom Cups menu runs
