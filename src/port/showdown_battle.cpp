@@ -23,6 +23,8 @@
 // PORT_SHOWDOWN_RULES=<file> fights with other rules (showdown_rules.cpp). The game's engine then plays nothing:
 // showdown_player.cpp shows each Log from its events. With it, PORT_SHOWDOWN_FUZZ picks Pokémon and abilities too, and
 // PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy only ones of these types; PORT_SHOWDOWN_TEAMS=<file> sets both teams.
+// PORT_SHOWDOWN_SCRIPT=<file> plays a battle written down before (tools/showdown_rules/sweep.mjs): its rules, teams and every
+// command. What is picked in the game does not count, and the program ends with the battle.
 #include "announcer_voice.h"
 #include "showdown_battle.h"
 #include "showdown_legality.h"
@@ -337,6 +339,8 @@ struct Session {
 Session s;
 bool sToggled = false;
 json sResume; // a suspend record about to be resumed
+json sScript; // PORT_SHOWDOWN_SCRIPT: { "rules", "1P", "2P" (as LoadTeams reads them), "start": [lines], "steps": [[lines]] }
+size_t sScriptStep = 0;
 
 int Step() {
     return s.log.is_object() ? s.log.value("step", -1) : -1;
@@ -455,6 +459,10 @@ void LoadTeams(const char* path) {
                 for (int m = 0; m < 4; m++)
                     SetMove(row, m, m < (int)mon.at("moves").size() ? sRules.FindMove(mon["moves"][m]) : 0);
                 row[1] = (uint8_t)sRules.FindItem(mon.value("item", ""));
+                if (mon.contains("level")) {
+                    row[0x1D] = (uint8_t)mon["level"].get<int>();
+                    Pokemon_RecalcStats(row);
+                }
                 s.abilities[side][i++] = mon.value("ability", "");
             }
             if (i > 0) team[7] = team[8] = (uint8_t)i;
@@ -628,6 +636,14 @@ json TeamOf(int side) {
                         { "ivs", ivs } });
     }
     return out;
+}
+
+// Test aid (PORT_SHOWDOWN_SCRIPT)
+void LoadScript(const char* path) {
+    std::ifstream in(fs::u8path(path), std::ios::binary);
+    sScript = json::parse(in, nullptr, false);
+    sScriptStep = 0;
+    if (!sScript.is_object() || !sScript.contains("steps")) Crash(std::string("the script is not usable: ") + path, false);
 }
 
 // Test aid: moves and items at random, to meet more of what the simulator can do than the game's trainers show
@@ -1448,6 +1464,14 @@ void Port_ShowdownBattle_LoadRows(void) {
     s.resuming = sResume.is_object();
     s.shown = std::ofstream(Folder() / "shown.log", std::ios::binary | std::ios::trunc);
     const char* rulesFile = getenv("PORT_SHOWDOWN_RULES");
+    const char* teams = getenv("PORT_SHOWDOWN_TEAMS");
+    std::string scriptRules;
+    if (const char* script = getenv("PORT_SHOWDOWN_SCRIPT"); !cup && !s.resuming && script != nullptr && *script) {
+        LoadScript(script);
+        scriptRules = sScript.at("rules");
+        rulesFile = scriptRules.c_str();
+        teams = script;
+    }
     s.rulesFile = cup ? sHeld.rulesFile : s.resuming ? sResume.value("rules", "") : rulesFile != nullptr ? rulesFile : "";
     if (!cup) {
         sRules = {};
@@ -1466,7 +1490,8 @@ void Port_ShowdownBattle_LoadRows(void) {
                     if (row[2 + m] < 252) sRules.movesUsed[row[2 + m]] = true;
             }
         }
-        if (const char* teams = getenv("PORT_SHOWDOWN_TEAMS"); !cup && teams != nullptr && *teams) LoadTeams(teams);
+        if (!cup && teams != nullptr && *teams) LoadTeams(teams);
+        if (sScript.is_object()) sBattleTeams[0][10] = sBattleTeams[1][10] = 0; // (it sends the first ones out)
         for (int side = 0; side < 2; side++)
             for (int i = 0; i < sBattleTeams[side][8]; i++)
                 if (sRules.SpeciesId(RowOf(side, i)[0]).empty()) // the rental Missingno. (enhancements/gags.h)
@@ -1513,9 +1538,13 @@ void Port_ShowdownBattle_Start(unsigned seed) {
     snprintf(numbers, sizeof numbers, "%u,%u,%u,%u", seed & 0xFFFF, seed >> 16, (seed * 2654435761u) >> 16, seed % 65521u);
     const std::string start = json{ { "formatid", sRules.format }, { "seed", chosen != nullptr && *chosen ? chosen : numbers } }.dump();
     WriteNote("---- a new battle: " + start);
-    Send(">start " + start);
     const json teams[2] = { TeamOf(0), TeamOf(1) };
-    for (int side = 0; side < 2; side++) {
+    if (sScript.is_object()) {
+        for (const json& line : sScript["start"]) Send(line);
+    } else {
+        Send(">start " + start);
+    }
+    for (int side = 0; side < 2 && !sScript.is_object(); side++) {
         Send(std::string(">player ") + kSide[side] + " " + json{ { "name", kPlayer[side] }, { "team", teams[side] } }.dump(-1, ' ', false, json::error_handler_t::replace));
     }
     if (sRules.native) return;
@@ -1584,7 +1613,11 @@ int Port_ShowdownBattle_Settle(void) {
 void Port_ShowdownBattle_Chosen(void) {
     if (!s.active) return;
     std::array<std::string, 2> commands;
-    for (int side = 0; side < 2; side++) commands[side] = CommandOf(side);
+    if (sScript.is_object()) {
+        if (sScriptStep >= sScript["steps"].size()) Crash("the script is over, the battle is not", false);
+        for (const json& line : sScript["steps"][sScriptStep++]) Send(line);
+    }
+    for (int side = 0; side < 2 && !sScript.is_object(); side++) commands[side] = CommandOf(side);
     for (int side = 0; side < 2; side++)
         if (!commands[side].empty()) Send(std::string(">") + kSide[side] + " " + commands[side]);
     NextLog();
@@ -1814,6 +1847,10 @@ void Port_ShowdownBattle_Won(int winner) {
     WriteNote("---- the battle ended: " + std::string(winner < 2 ? kPlayer[winner] : "nobody") + " won, " + std::to_string(Step() + 1) +
               " steps, " + std::to_string(s.gaps) + " gaps, " + std::to_string(s.notes) + " hidden counters taken over");
     RemoveSuspend();
+    if (sScript.is_object()) {
+        s.sim.Stop();
+        _Exit(0);
+    }
 }
 
 void Port_ShowdownBattle_End(void) {
