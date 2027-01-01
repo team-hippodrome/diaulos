@@ -201,6 +201,7 @@ void func_84201F2C(u8 arg0) {
         } else {
             D_84203A88[i].score = TeamMember_SumMatchupValues_fragment80(arg0, 1 - arg0, (u8)i);
         }
+        Port_ComWeights_LogEntry(arg0, i, (u8 *)&((Fragment80BattleTeam *)D_84203B54)[arg0].members[i], D_84203A88[i].score); // PORT
     }
 }
 
@@ -246,6 +247,42 @@ void func_84202294(void *arg0, u8 arg1, u8 arg2, u8 arg3, u8 arg4) {
 }
 
 typedef char Fragment80BattleRecordSizes[(sizeof(Fragment80BattleRecord)==88 && sizeof(Fragment80BattleTeam)==1248) ? 1 : PORT_N64_LAYOUT_CHECK];
+// PORT: a custom cup's trainer has an ace, which always comes, and a weight for how gladly it brings each Pokémon
+static u8 *MemberOf(u8 team, u8 place) {
+    return (u8 *)&((Fragment80BattleTeam *)D_84203B54)[team].members[place];
+}
+
+// PORT: whether all aces of the team are among the three
+static s32 HasAces(F84202744State *state) {
+    s32 i;
+    for (i = 0; i < D_84203B54[state->unk01].roster_count; i++) {
+        if (i != state->indices[0] && i != state->indices[1] && i != state->indices[2] && Port_ComWeights_IsAce(state->unk01, MemberOf(state->unk01, i))) return 0;
+    }
+    return 1;
+}
+
+// PORT: whether it is the one of the two strongest that stays out this time. An ace does not
+static s32 StaysOut(F84202744State *state, s32 place) {
+    u8 member = state->indices[place];
+    return D_84203A88[member].rank == D_84203B5C && !Port_ComWeights_IsAce(state->unk01, MemberOf(state->unk01, member));
+}
+
+// PORT: what the weights add to the score of the three. 255 is worth about twice what the team's best has over its worst
+static s32 BringValue(F84202744State *state) {
+    s32 i;
+    s32 least = 2147483647, most = -2147483647 - 1, weights = 0;
+    s64 value;
+    for (i = 0; i < D_84203B54[state->unk01].roster_count; i++) {
+        if (D_84203A88[i].score < least) least = D_84203A88[i].score;
+        if (D_84203A88[i].score > most) most = D_84203A88[i].score;
+    }
+    for (i = 0; i < 3; i++) {
+        weights += Port_ComWeights_Bring(state->unk01, MemberOf(state->unk01, state->indices[i])) - COM_NORMAL_WEIGHT;
+    }
+    value = ((s64)most - least + 1) * weights / 64;
+    return value > 1000000000 ? 1000000000 : value < -1000000000 ? -1000000000 : (s32)value;
+}
+
 s32 TeamCandidate_PassesRules_fragment80(F84202744State *state) {
     Fragment80BattleRecord *first;
     Fragment80BattleRecord *second;
@@ -256,14 +293,13 @@ s32 TeamCandidate_PassesRules_fragment80(F84202744State *state) {
     second = &((Fragment80BattleTeam *)D_84203B54)[state->unk01].members[state->indices[1]];
     third = &((Fragment80BattleTeam *)D_84203B54)[state->unk01].members[state->indices[2]];
     if (*(u16 *)((u8 *)D_84203B58 + 0x38) < first->level + second->level + third->level) return 0;
+    if (!HasAces(state)) return 0; // PORT
     if (D_84203A40.flags & 0x2000) {
         s32 last = D_84203B54[state->unk01].roster_count - 1;
         if (last != state->indices[2]) return 0;
     }
     if (D_84203A40.flags & 0x1000) {
-        if (D_84203A88[state->indices[0]].rank == D_84203B5C) return 0;
-        if (D_84203A88[state->indices[1]].rank == D_84203B5C) return 0;
-        if (D_84203A88[state->indices[2]].rank == D_84203B5C) return 0;
+        if (StaysOut(state, 0) || StaysOut(state, 1) || StaysOut(state, 2)) return 0; // PORT: not an ace
     }
     if (D_84203A40.flags & 0x4000) {
         mask = 0;
@@ -355,33 +391,41 @@ void func_84202A20(u8 arg0) {
     u8 limit;
     u8 first, second;
     F84202744State state;
+    s32 count = D_84203B54[arg0].roster_count; // PORT: a cup's trainer can have four or five (was 6)
 
     D_84203B5C = (Math_NextLcg() & 1) + 1;
+again: // PORT
     if (D_84203A40.flags & 0x80) {
         limit = 1;
     } else {
-        limit = 4;
+        limit = count - 2;
     }
     for (i = 0; i < limit; i++) {
-        for (j = i + 1; j < 5; j++) {
+        for (j = i + 1; j < count - 1; j++) {
             first = i;
             second = j;
-            for (k = j + 1; k < 6; k++) {
+            for (k = j + 1; k < count; k++) {
                 func_84202294(&state, arg0, first, second, k);
                 if (TeamCandidate_PassesRules_fragment80(&state)) {
                     func_84202744(&state);
                     TeamCandidate_ApplySharedWeakness_fragment80(&state);
+                    state.total += BringValue(&state); // PORT: a cup's weights (else 0)
                     TeamCandidates_InsertRanked_fragment80(&state);
                 }
             }
         }
+    }
+    // PORT: a cup's aces come, even when its other choices would then leave no three
+    if (((Fragment80CandidateList *)&D_84203AD0)->count == 0 && Port_ComWeights_HasAi(arg0) && (D_84203A40.flags & 0x5000)) {
+        D_84203A40.flags &= ~0x5000;
+        goto again;
     }
 }
 
 void func_84202B58(u8 arg0) {
     u8 *record = (u8 *)D_84203B54 + arg0 * US_JP(0x4E0, 0x4B0);
 
-    if (record[7] == 6) {
+    if (record[7] == 6 || (record[7] > 3 && Port_ComWeights_HasAi(arg0))) { // PORT: a cup's trainer can have four or five
         if (record[8] == 3) {
             goto special;
         }
@@ -542,6 +586,7 @@ void func_842032AC(void) {
         }
         index = Math_NextLcg() % (limit + 1);
         TeamCandidate_PromoteChoice_fragment80((u8 *)&D_84203AD0 + (index * 0x10 + 4));
+        Port_ComWeights_LogChosen(((u8 *)&D_84203AD0)[index * 0x10 + 5], (u8 *)&D_84203AD0 + (index * 0x10 + 7)); // PORT
         TeamRoster_ApplyCandidateOrder_fragment80((u8 *)&D_84203AD0 + (index * 0x10 + 4));
     }
 }

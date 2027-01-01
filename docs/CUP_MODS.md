@@ -148,8 +148,8 @@ much against it.
 | `switchOut` | it never switches by itself |
 | `predictSwitches` | it does not expect the foe to switch |
 | `sureHits` | it does not see that some moves cannot miss |
-| `aceLeads` | its strongest Pokémon does not go first |
-| `avoidSharedWeakness` | it may take Pokémon with the same weakness |
+| `strongestLeads` | its strongest Pokémon goes first less often, not more |
+| `avoidSharedResistances` | it does not mind Pokémon that resist the same types |
 
 And these `false`:
 
@@ -161,12 +161,31 @@ And these `false`:
 | `randomEntry` | it takes three of its team at random |
 | `wideEntry` | it takes one of its eight best threes, not of its four best |
 | `typeTriangle` | it takes one each of its first and fourth, second and fifth, third and sixth |
-| `leaveOutAce` | it leaves out one of its two strongest |
-| `firstEnters`, `lastEnters` | the first or last of its team always comes |
+| `leaveOutStrongest` | it leaves out one of its two strongest |
 | `firstLeads` | the Pokémon come in the order of its team |
 | `randomLead` | it sends any of the three first |
 
-With `PORT_COM_SCORES=1` the log has the score of everything the COM considered (`[com]`).
+#### Which three it brings
+
+Stadium 2's COM scores each Pokémon of its team by how its moves do against each of the player's six, adds the scores up for
+every three, takes some off for types that two of them resist, and brings one of the four best threes, at random. Of those the
+strongest and the fastest are likely to go first, and the more so one with Baton Pass. The choices above change that, and two
+keys of a Pokémon in `team`:
+
+```json
+"team": [
+  { "species": "dragonite", "moves": ["outrage"], "ace": true },
+  { "species": "gyarados", "moves": ["surf"], "bring": 200 }
+]
+```
+
+- `ace`: it always comes. Up to three can be. (About a quarter of the game's own AI records have this for the first or the
+  last of the team.) It comes before `typeTriangle` and `leaveOutStrongest`.
+- `bring`: how gladly it is brought, from 0 over 128 (normal) to 255. At 255 it nearly always comes, at 0 hardly ever.
+
+A trainer with four or five Pokémon picks in the same way; one with three brings them all.
+
+With `PORT_COM_SCORES=1` the log has the score of everything the COM considered, also for picking its three (`[com]`).
 
 ### Limits
 

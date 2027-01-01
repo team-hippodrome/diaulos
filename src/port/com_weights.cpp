@@ -36,12 +36,12 @@ const struct {
     const char* name;
     uint32_t bit;
     bool normal; // the value when the bit is not set
-} kChoices[] = {
+} kChoices[] = { // (not 0x80 and 0x2000, by which the first and the last of its team always come: "ace" does that for any)
     { "typeMatchups", 0x1, true },       { "switchOut", 0x2, true },           { "predictSwitches", 0x4, true },
-    { "randomEntry", 0x8, false },       { "randomLead", 0x10, false },        { "aceLeads", 0x20, true },
-    { "wideEntry", 0x40, false },        { "firstEnters", 0x80, false },       { "firstLeads", 0x100, false },
-    { "randomAttack", 0x200, false },    { "firstMoveFirst", 0x400, false },   { "avoidSharedWeakness", 0x800, true },
-    { "leaveOutAce", 0x1000, false },    { "lastEnters", 0x2000, false },      { "typeTriangle", 0x4000, false },
+    { "randomEntry", 0x8, false },       { "randomLead", 0x10, false },        { "strongestLeads", 0x20, true },
+    { "wideEntry", 0x40, false },        { "firstLeads", 0x100, false },
+    { "randomAttack", 0x200, false },    { "firstMoveFirst", 0x400, false },   { "avoidSharedResistances", 0x800, true },
+    { "leaveOutStrongest", 0x1000, false },    { "typeTriangle", 0x4000, false },
     { "readFoeMoves", 0x8000, false },   { "sureHits", 0x10000, true },
 };
 
