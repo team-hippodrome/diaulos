@@ -83,6 +83,7 @@ set(PORT_MAIN_SOURCES
   src/port/mod_glb.cpp
   src/port/mod_texture.cpp
   # and cups made of them (docs/CUP_MODS.md)
+  src/port/com_weights.cpp
   src/port/mod_cups.cpp
   src/port/cup_saves.cpp
   src/port/saved_mons.cpp

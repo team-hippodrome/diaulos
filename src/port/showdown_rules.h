@@ -26,6 +26,7 @@ struct Move {
     int physical = -1;              // -1: its type decides
     bool powerByWeight = false;     // the target's
     std::vector<int> effects;       // the game's effect numbers; empty: its own
+    std::vector<std::string> weights; // what else the COM weighs about it (com_weights.h)
     std::vector<int> failsOn;       // types its status does nothing to
 };
 

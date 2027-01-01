@@ -189,6 +189,7 @@ static Move ReadMove(const json& entry) {
     if (entry.contains("category")) move.physical = entry["category"] == "Physical";
     move.powerByWeight = entry.value("powerByWeight", false);
     move.effects = entry.value("effects", std::vector<int>());
+    move.weights = entry.value("weights", std::vector<std::string>());
     for (const json& type : entry.value("failsOn", json::array())) move.failsOn.push_back(TypeId(type));
     return move;
 }

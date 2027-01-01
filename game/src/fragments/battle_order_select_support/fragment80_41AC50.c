@@ -1,4 +1,5 @@
 #include "global.h"
+#include "com_weights.h" // PORT: a cup's trainers
 #include "fragment80.h"
 #include "638E0.h"
 #include "63CF0.h"
@@ -45,6 +46,7 @@ void TeamParameters_Load_fragment80(u8 arg0) {
     Dma_ReadRomChunks(buffer, start, end, 0);
     // PORT: the ROM record is big-endian; flags is its only multi-byte field.
     ((F80BattleParameters *)buffer)->flags = PORT_BE32(((F80BattleParameters *)buffer)->flags);
+    Port_ComWeights_Record(arg0, buffer); // PORT: a custom cup's trainer
     if (start != D_1587718) {
         _bcopy(buffer, (u8 *)((F842029A8Record *)D_84203B54) + offset + 0x49C, 0x44);
     }

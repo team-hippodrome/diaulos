@@ -145,6 +145,7 @@ A move in a rules file says only what is not as in Stadium 2, besides its type:
 | `effects` | Up to two of the game's effect numbers (pokecrystal's `move_effect_constants.asm`); 0 is none |
 | `chance` | The effects' chance, in % |
 | `powerByWeight` | Low Kick: the power follows the target's `weight`, in kg, in the species' entry |
+| `weights` | What else the COM weighs about it, for what Stadium 2 has nothing like, by [the weight's name](CUP_MODS.md#how-a-trainer-thinks) (`src/port/com_weights.cpp` says when it is worth something) |
 | `failsOn` | Types that a status or a powder does nothing to, other than by the type chart |
 
 A species whose base stats changed has `baseStats` (HP, Attack, Defense, Speed, Special Attack, Special Defense).
@@ -170,7 +171,7 @@ an error at a move whose change these keys cannot tell.
 
 `PORT_SHOWDOWN_AUTO=1` lets the COM play both sides, `PORT_SHOWDOWN_FUZZ=<seed>` gives every Pokémon random moves and items,
 `PORT_SHOWDOWN_SEED=a,b,c,d` fixes the simulator's seed, `PORT_SHOWDOWN_ON_GAP=continue` notes gaps and goes on, and
-`PORT_SHOWDOWN_GAP_AT=<turn>` makes one. Under a rules file, the random battles also have random Pokémon and abilities;
+`PORT_SHOWDOWN_GAP_AT=<turn>` makes one. `PORT_COM_SCORES=1` logs how the COM scored everything it could do. Under a rules file, the random battles also have random Pokémon and abilities;
 `PORT_SHOWDOWN_FUZZ_TYPES=Steel,Fairy` keeps to Pokémon of those types. `PORT_SHOWDOWN_TEAMS=<file>` sets both teams
 instead (`tools/showdown_rules/teams/`). The lines a battle showed are then in `showdown/shown.log`. A battle without pictures takes well under a minute:
 
