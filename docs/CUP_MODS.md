@@ -183,7 +183,7 @@ keys of a Pokémon in `team`:
   last of the team.) It comes before `typeTriangle` and `leaveOutStrongest`.
 - `bring`: how gladly it is brought, from 0 over 128 (normal) to 255. At 255 it nearly always comes, at 0 hardly ever.
 
-A trainer with four or five Pokémon picks in the same way; one with three brings them all, in their order.
+A trainer with four or five Pokémon picks in the same way; one with three brings them all.
 
 With `PORT_COM_SCORES=1` the log has the score of everything the COM considered, also for picking its three (`[com]`).
 
