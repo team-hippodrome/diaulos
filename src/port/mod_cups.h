@@ -99,6 +99,9 @@ struct Extra {
     std::string nature, nickname; // the simulator's name; in the game's text
     char gender = 0;              // 'M', 'F', 'N'; 0: its Attack DV tells
     std::array<int, 4> ppUps{};
+    // Of a trainer's: whether it always comes, and how gladly it is brought (com_weights.h)
+    bool ace = false;
+    int bring = 128;
 };
 const Extra* ExtraOf(int side, const uint8_t* row); // null: not one of the cup's
 

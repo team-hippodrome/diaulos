@@ -15,6 +15,13 @@ void Port_ComWeights_Record(int side, unsigned char* record);
 int Port_ComWeights_NewEffects(int side, int own, int foe, int move);
 // The trainer's weight for one move
 int Port_ComWeights_Move(int side, int move);
+// How it picks the three it brings (fragment80). row: a Pokémon's record in the side's team. Whether the side is a cup's
+// trainer, whether the Pokémon always comes ("ace"), and how gladly it is brought ("bring")
+int Port_ComWeights_HasAi(int side);
+int Port_ComWeights_IsAce(int side, const unsigned char* row);
+int Port_ComWeights_Bring(int side, const unsigned char* row);
+void Port_ComWeights_LogEntry(int side, int place, const unsigned char* row, int score);
+void Port_ComWeights_LogChosen(int side, const unsigned char* places);
 // PORT_COM_SCORES=1: the score of each thing the COM could do, on stderr. place: of the Pokémon in the party
 void Port_ComWeights_Log(int side, int place, int move, int damage, int effects, int switching, int other, int total, int useless);
 #ifdef __cplusplus

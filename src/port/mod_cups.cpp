@@ -177,13 +177,17 @@ int StatOf(const std::string& name) {
     return (int)(std::find(std::begin(kStats), std::end(kStats), name) - std::begin(kStats));
 }
 
-Mon ReadMon(const json& entry, int level, const std::string& whose, bool own = false) {
+enum class Whose { Rental, Trainer, Own };
+
+Mon ReadMon(const json& entry, int level, const std::string& whose, Whose of) {
     static const std::set<std::string> kKeys = { "species", "moves", "item", "ability", "level", "ivs", "evs", "dvs", "statExp" };
     static const std::set<std::string> kOwnKeys = { "species", "moves", "item", "ability", "level", "ivs", "evs", "nature", "nickname", "gender", "shiny", "ppUps" };
+    static const std::set<std::string> kTrainerKeys = { "species", "moves", "item", "ability", "level", "ivs", "evs", "dvs", "statExp", "ace", "bring" };
+    const bool own = of == Whose::Own;
     Mon mon;
     mon.species = Id(Must(entry, "species", whose + "'s Pokémon"));
     const std::string where = whose + " (" + mon.species + ")";
-    Known(entry, own ? kOwnKeys : kKeys, where);
+    Known(entry, own ? kOwnKeys : of == Whose::Trainer ? kTrainerKeys : kKeys, where);
     for (const json& move : Must(entry, "moves", where)) mon.moves.push_back(Id(move));
     if (mon.moves.empty() || mon.moves.size() > 4) Fail(where + " has to have one to four moves");
     mon.item = Id(entry.value("item", ""));
@@ -212,6 +216,8 @@ Mon ReadMon(const json& entry, int level, const std::string& whose, bool own = f
             both(mon.extra.evs, s, root);
         });
     }
+    mon.extra.ace = entry.value("ace", false);
+    if (entry.contains("bring")) mon.extra.bring = InRange(entry["bring"], 0, 255, where + "'s \"bring\"");
     if (own) {
         mon.extra.nature = entry.value("nature", "");
         mon.extra.nickname = Port::GameName(entry.value("nickname", ""));
@@ -276,8 +282,9 @@ Trainer ReadTrainer(Cup& cup, const json& entry, int level, int index) {
         trainer.face = ReadFace(cup, trainer, "normal");
     }
     ReadLines(cup, entry.value("lines", json::object()), trainer);
-    for (const json& mon : Must(entry, "team", trainer.name)) trainer.team.push_back(ReadMon(mon, level, trainer.name));
+    for (const json& mon : Must(entry, "team", trainer.name)) trainer.team.push_back(ReadMon(mon, level, trainer.name, Whose::Trainer));
     if (trainer.team.size() < 3 || trainer.team.size() > 6) Fail(trainer.name + " has to have three to six Pokémon");
+    if (std::count_if(trainer.team.begin(), trainer.team.end(), [](const Mon& mon) { return mon.extra.ace; }) > 3) Fail(trainer.name + " has more than three aces");
     if (entry.contains("ai")) trainer.ai = ComWeights::Read(entry["ai"], trainer.name);
     trainer.name = Port::GameText(trainer.name);
     return trainer;
@@ -332,7 +339,7 @@ void ReadCup(Cup& cup) {
     if (legality == kLegality.end()) Fail("\"enforceLegality\" has to be \"off\", \"on\" or \"strict\"");
     cup.legality = legality->second;
     if (file.contains("limits")) cup.limits = ReadLimits(file["limits"]);
-    for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental"));
+    for (const json& mon : Must(file, "rentals", "the cup")) cup.rentals.push_back(ReadMon(mon, level, "a rental", Whose::Rental));
     if (cup.rentals.size() < 6 || cup.rentals.size() > kMaxRentals) Fail("a cup has to have 6 to 254 rentals");
     for (const json& trainer : Must(file, "trainers", "the cup")) cup.trainers.push_back(ReadTrainer(cup, trainer, level, (int)cup.trainers.size()));
     if (cup.trainers.empty() || cup.trainers.size() > MOD_CUP_MAX_TRAINERS) Fail("a cup has to have one to eight trainers");
@@ -623,6 +630,30 @@ void Port_ComWeights_Record(int side, unsigned char* record) {
     if (const ComWeights::Settings* settings = ModCups::AiOf(side)) memcpy(record, settings->record.data(), COM_RECORD_SIZE);
 }
 
+int Port_ComWeights_HasAi(int side) {
+    return ModCups::AiOf(side) != nullptr;
+}
+
+int Port_ComWeights_IsAce(int side, const unsigned char* row) {
+    const ModCups::Extra* extra = ModCups::AiOf(side) != nullptr ? ModCups::ExtraOf(side, row) : nullptr;
+    return extra != nullptr && extra->ace;
+}
+
+int Port_ComWeights_Bring(int side, const unsigned char* row) {
+    const ModCups::Extra* extra = ModCups::AiOf(side) != nullptr ? ModCups::ExtraOf(side, row) : nullptr;
+    return extra != nullptr ? extra->bring : COM_NORMAL_WEIGHT;
+}
+
+void Port_ComWeights_LogEntry(int side, int place, const unsigned char* row, int score) {
+    static const bool log = getenv("PORT_COM_SCORES") != nullptr;
+    if (log) fprintf(stderr, "[com] side %d team %d %s: score %d bring %d%s\n", side, place + 1, Pokemon_GetSpeciesName(row[0]), score, Port_ComWeights_Bring(side, row), Port_ComWeights_IsAce(side, row) ? " ace" : "");
+}
+
+void Port_ComWeights_LogChosen(int side, const unsigned char* places) {
+    static const bool log = getenv("PORT_COM_SCORES") != nullptr;
+    if (log) fprintf(stderr, "[com] side %d brings %d %d %d\n", side, places[0] + 1, places[1] + 1, places[2] + 1);
+}
+
 int ModCups::LevelOf(int cup) {
     return gCups.at(cup).level;
 }
@@ -683,7 +714,7 @@ int Port_ModCup_Begin(int index, int resume) {
             cup.bring = record.is_object() ? record.value("own", std::vector<std::string>()) : std::vector<std::string>();
         }
         cup.own.clear();
-        for (const std::string& mon : cup.bring) cup.own.push_back(ReadMon(json::parse(mon), cup.level, "your Pokémon", true));
+        for (const std::string& mon : cup.bring) cup.own.push_back(ReadMon(json::parse(mon), cup.level, "your Pokémon", Whose::Own));
         Hold(cup);
     } catch (const std::exception& e) {
         ShowdownCup::Release();
