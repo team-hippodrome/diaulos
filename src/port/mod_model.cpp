@@ -233,18 +233,32 @@ extern "C" int Port_ModAnchor(int index, int* id, float* position) {
     return 1;
 }
 
+// The caller's render mode, but blended by alpha and with nothing drawn where that is none. Bit by bit, because the first
+// cycle is the caller's fog. Without FORCE_BL, which rounds alpha to the console's 32 levels
+static Gfx* SeeThrough(Gfx* g) {
+    const uint32_t mode = (Z_CMP | Z_UPD | IM_RD | CVG_DST_WRAP | CVG_X_ALPHA | ZMODE_OPA | GBL_c2(G_BL_CLR_IN, G_BL_A_IN, G_BL_CLR_MEM, G_BL_1MA));
+    gDPPipeSync(g++);
+    gSPSetOtherMode(g++, G_SETOTHERMODE_L, G_MDSFT_RENDERMODE, 13, mode & 0xFFF8);
+    for (int bit = 16; bit < 32; bit += 4) gSPSetOtherMode(g++, G_SETOTHERMODE_L, bit, 2, mode & (3u << bit)); // the second cycle's
+    return g;
+}
+
+// Solid meshes come first: what shines through the others has to be there already. The render mode is another one afterwards
 extern "C" void* Port_ModDraw(float* scale) {
     const Shown* s = Current();
     if (s == nullptr) return nullptr;
     const Model& model = *s->model;
-    size_t commands = 2;
-    for (const Mesh& mesh : model.meshes) commands += 16 + mesh.batches.size() * 2;
+    size_t commands = 10;
+    for (const Mesh& mesh : model.meshes) commands += 18 + mesh.batches.size() * 2;
     Gfx* const list = (Gfx*)Allocate(commands * sizeof(Gfx));
     Gfx* g = list;
     static std::vector<std::array<float, 6>> skin; // (the game's thread only)
-    for (size_t m = 0; m < model.meshes.size() && list != nullptr; m++) {
+    bool blending = false;
+    for (size_t n = 0; n < model.meshes.size() * 2 && list != nullptr; n++) {
+        const size_t m = n % model.meshes.size();
         const Mesh& mesh = model.meshes[m];
-        if (!Seen(mesh, s->clip, s->frame)) continue;
+        const bool seeThrough = mesh.seeThrough && mesh.image >= 0;
+        if (seeThrough != (n >= model.meshes.size()) || !Seen(mesh, s->clip, s->frame)) continue;
         Vtx* const vertices = (Vtx*)Allocate(mesh.drawn.size() * sizeof(Vtx));
         if (vertices == nullptr) continue;
         Skin(model, mesh, s->worlds, skin);
@@ -252,6 +266,7 @@ extern "C" void* Port_ModDraw(float* scale) {
         // a coordinate counts 32 steps a texel in 16 bits: at 1024 texels it counts 16, and the tile doubles it
         const int shiftS = image != nullptr && image->width > 512 ? 15 : 0, shiftT = image != nullptr && image->height > 512 ? 15 : 0;
         const float perS = image != nullptr ? image->width * (shiftS ? 16.0f : 32.0f) : 0, perT = image != nullptr ? image->height * (shiftT ? 16.0f : 32.0f) : 0;
+        const float halfS = shiftS ? 8 : 16, halfT = shiftT ? 8 : 16; // (0 is the middle of the first texel here, and its edge in the file)
         for (size_t i = 0; i < mesh.drawn.size(); i++) {
             const auto& v = skin[mesh.drawn[i]];
             const Vertex& own = mesh.vertices[mesh.drawn[i]];
@@ -261,12 +276,14 @@ extern "C" void* Port_ModDraw(float* scale) {
                 to.n.n[k] = (signed char)std::lround(v[3 + k] * 127.0f);
             }
             to.n.flag = 0;
-            to.n.tc[0] = (short)std::clamp(own.uv[0] * perS, -32767.0f, 32767.0f);
-            to.n.tc[1] = (short)std::clamp(own.uv[1] * perT, -32767.0f, 32767.0f);
+            to.n.tc[0] = (short)std::lround(std::clamp(own.uv[0] * perS - halfS, -32767.0f, 32767.0f));
+            to.n.tc[1] = (short)std::lround(std::clamp(own.uv[1] * perT - halfT, -32767.0f, 32767.0f));
             to.n.a = 0xFF;
         }
         Port_InterpMorph(gObject, (unsigned)m, vertices, (int)mesh.drawn.size());
+        if (seeThrough && !blending) g = SeeThrough(g), blending = true;
         gDPPipeSync(g++);
+        if (mesh.doubleSided) gSPClearGeometryMode(g++, G_CULL_BACK);
         if (image == nullptr) {
             gDPSetCombineMode(g++, G_CC_SHADE, G_CC_PASS2);
         } else {
@@ -282,12 +299,17 @@ extern "C" void* Port_ModDraw(float* scale) {
                        Log2(image->width), shiftS);
             gDPSetTileSize(g++, G_TX_RENDERTILE, 0, 0, (image->width - 1) << 2, (image->height - 1) << 2);
             // texture x light; the alpha is the level the game fades a Pokémon by (GeoRender_SetCombineModeFromTable)
-            gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, 1, 0, PRIM_LOD_FRAC, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
+            if (seeThrough) {
+                gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, TEXEL0, 0, PRIM_LOD_FRAC, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
+            } else {
+                gDPSetCombineLERP(g++, TEXEL0, 0, SHADE, 0, 1, 0, PRIM_LOD_FRAC, 0, 0, 0, 0, COMBINED, 0, 0, 0, COMBINED);
+            }
         }
         for (const Mesh::Batch& batch : mesh.batches) {
             __gSPVertex(g++, vertices + batch.first, batch.count, 0);
             __gSPDisplayList(g++, (Gfx*)&mesh.lists[batch.commands]);
         }
+        if (mesh.doubleSided) gSPSetGeometryMode(g++, G_CULL_BACK);
     }
     if (list == nullptr) return nullptr;
     gDPPipeSync(g++);
