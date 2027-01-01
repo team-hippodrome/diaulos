@@ -1,5 +1,6 @@
 // Uses every move and ability that the rules files have in battles of the game's own, and lists what it could not show:
 //   node tools/showdown_rules/sweep.mjs plan <folder> [--only taunt,moxie]     writes the battles (<folder>/*.json)
+//   node tools/showdown_rules/sweep.mjs random <folder> [count] [first]        or battles with everything at random
 //   node tools/showdown_rules/sweep.mjs run <folder> [battle...]               fights them in the game, a few at a time
 //   node tools/showdown_rules/sweep.mjs report <folder>                        what came of each: <folder>/report.tsv
 //   node tools/showdown_rules/sweep.mjs show <rules> <move or ability>         the events of its own battle
@@ -27,7 +28,7 @@ const kOwner = { zenmode: 'darmanitan', schooling: 'wishiwashi', shieldsdown: 'm
 const kAbilityMoves = {
 	stancechange: ['kingsshield', 'shadowball'], baddreams: ['spore'], battlebond: ['surf', 'watergun'], asonespectrier: ['tackle', 'watergun'], gulpmissile: ['surf'], disguise: ['shadowclaw'], unburden: ['acrobatics'], contrary: ['leafstorm'],
 	dancer: ['rest'], hungerswitch: ['protect'], liquidooze: ['rest'], corrosion: ['toxic'], poisonpuppeteer: ['toxic'],
-	electromorphosis: ['thunderbolt'], windpower: ['thunderbolt'], flashfire: ['flamethrower'], truant: ['bodyslam', 'bodyslam'],
+	electromorphosis: ['thunderbolt'], flashfire: ['flamethrower'], truant: ['bodyslam', 'bodyslam'],
 	magician: ['bodyslam'], scrappy: ['bodyslam'], stench: ['bodyslam'], poisontouch: ['bodyslam'],
 };
 const kFoeMoves = ['falseswipe', 'watergun', 'growl', 'recover'];
@@ -41,7 +42,7 @@ const kFaced = ['falseswipe', 'falseswipe', 'growl', 'attract', 'thunderwave', '
 const kFacedBy = {
 	aftermath: Array(5).fill('crunch'), innardsout: Array(9).fill('crunch'), angerpoint: ['stormthrow', 'frostbreath', 'falseswipe'], anticipation: ['fissure'], sturdy: ['fissure', 'closecombat'],
 	armortail: ['quickattack'], dazzling: ['quickattack'], queenlymajesty: ['quickattack'], leafguard: ['sunnyday', 'thunderwave', 'yawn'],
-	bigpecks: ['leer'], keeneye: ['sandattack'], illuminate: ['sandattack'], mindseye: ['sandattack'], flowerveil: ['growl', 'thunderwave', 'yawn'],
+	bigpecks: ['leer'], keeneye: ['sandattack'], illuminate: ['sandattack'], mindseye: ['sandattack'],
 	sweetveil: ['spore', 'yawn'], damp: ['explosion'], opportunist: ['swordsdance', 'dragondance'], steadfast: ['fakeout', 'fakeout', 'ironhead', 'ironhead', 'ironhead'],
 	windrider: ['icywind', 'tailwind'], mimicry: ['electricterrain', 'falseswipe', 'falseswipe', 'falseswipe', 'falseswipe', 'falseswipe'], stickyhold: ['knockoff'],
 	hydration: ['raindance', 'thunderwave', 'falseswipe'], limber: ['thunderwave', 'thunderwave'], poisonheal: ['toxic', 'falseswipe', 'falseswipe'],
@@ -50,10 +51,11 @@ const kFacedBy = {
 	schooling: Array(5).fill('closecombat'), stancechange: Array(4).fill('falseswipe'), baddreams: Array(4).fill('falseswipe'), pickup: Array(3).fill('fling'), moxie: Array(6).fill('tailwhip'),
 	chillingneigh: Array(6).fill('tailwhip'), asoneglastrier: Array(6).fill('tailwhip'), asonespectrier: Array(6).fill('tailwhip'), battlebond: Array(6).fill('tailwhip'),
 	grimneigh: Array(6).fill('tailwhip'), soulheart: Array(6).fill('tailwhip'), beastboost: Array(6).fill('tailwhip'), supremeoverlord: Array(12).fill('closecombat'),
+	dancer: ['swordsdance', 'dragondance', 'featherdance'], windpower: ['icywind', 'tailwind', 'icywind'], flowerveil: ['forestscurse', 'growl', 'thunderwave', 'yawn'],
 	cheekpouch: Array(4).fill('closecombat'), justified: ['crunch', 'falseswipe'], waterveil: ['willowisp', 'willowisp'], waterbubble: ['willowisp', 'willowisp'],
 	icebody: ['hail', ...Array(4).fill('closecombat')], screencleaner: ['reflect', 'falseswipe', 'roar', 'falseswipe'],
 };
-const kFoeAbility = { innerfocus: 'Intimidate', scrappy: 'Intimidate', trace: 'Intimidate', guarddog: 'Intimidate' };
+const kFoeAbility = { innerfocus: 'Intimidate', scrappy: 'Intimidate', trace: 'Intimidate', guarddog: 'Intimidate', magicguard: 'Rough Skin' };
 // They do something only beside a partner, or after Terastallizing
 const kOutOfReach = ['battery', 'commander', 'costar', 'curiousmedicine', 'friendguard', 'healer', 'hospitality', 'minus', 'plus', 'powerofalchemy', 'powerspot',
 	'receiver', 'symbiosis', 'telepathy', 'teraformzero', 'embodyaspectcornerstone', 'embodyaspecthearthflame', 'embodyaspectteal', 'embodyaspectwellspring'];
@@ -78,12 +80,13 @@ function team(world, mons) {
 		const stats = (bulk, force) => ({ hp: bulk, atk: force, def: bulk, spa: force, spd: bulk, spe: bulk });
 		const strong = mon.strong;
 		return { name, species: mon.species, item: mon.item || '', ability: mon.ability || 'No Ability', moves: mon.moves,
-			nature: '', gender: mon.gender || '', level: mon.level || 100, happiness: 255, evs: stats(strong ? 0 : 252, strong ? 252 : 0), ivs: stats(30, strong ? 30 : 0) };
+			nature: '', gender: mon.gender || '', level: mon.level || 100, happiness: 255, teraType: mon.teraType, evs: stats(strong ? 0 : 252, strong ? 252 : 0), ivs: stats(30, strong ? 30 : 0) };
 	});
 }
 
 // Fights it to the end of both plans. pick(side, request, battle): the command, null to end the battle
-function fight(world, mons, pick, most, seed = '1,2,3,4') {
+// hidden: a refused command gives way to another one
+function fight(world, mons, pick, most, seed = '1,2,3,4', hidden = false) {
 	const { Battle } = require('./dist/sim');
 	const teams = mons.map(side => team(world, side));
 	const options = { formatid: world.rules.format, seed };
@@ -110,8 +113,13 @@ function fight(world, mons, pick, most, seed = '1,2,3,4') {
 		}
 		if (!lines.length) break;
 		const count = battle.stateLogs.length;
-		for (const line of lines) {
-			if (!battle.choose(line.slice(1, 3), line.slice(4))) throw new Error(`refused: ${line} (${JSON.stringify(log.requests)})`);
+		for (const line of [...lines]) {
+			if (battle.choose(line.slice(1, 3), line.slice(4))) continue;
+			// (Imprison and trapping abilities are not in the request: another command then)
+			const others = (log.requests[line.slice(1, 3)].active?.[0].moves || []).map((move, i) => `move ${i + 1}`).concat('default');
+			const other = others.find(command => battle.choose(line.slice(1, 3), command));
+			if (!hidden || !other) throw new Error(`refused: ${line} (${JSON.stringify(log.requests)})`);
+			lines[lines.indexOf(line)] = `>${line.slice(1, 3)} ${other}`;
 		}
 		if (battle.stateLogs.length === count) throw new Error(`no answer to ${lines}`);
 		steps.push(lines);
@@ -167,6 +175,36 @@ function moveBattle(world, rows, seed) {
 		uses[options[0].move.id] = (uses[options[0].move.id] || 0) + 1;
 		return `move ${options[0].at}`;
 	}, 180, seed);
+}
+
+// Two teams of anything that the rules have, and any commands
+function randomBattle(world, number) {
+	let state = number * 2654435761 >>> 0;
+	const next = n => { state = Math.imul(state, 1664525) + 1013904223 >>> 0; return (state >>> 16) % n; };
+	const any = list => list[next(list.length)];
+	const species = Object.keys(world.rules.species), moves = Object.keys(world.rules.moves).filter(move => move !== 'struggle'), items = Object.values(world.rules.items);
+	// Mega Stones and Z-Crystals for about half of them, if the rules have any
+	const gimmicks = Object.keys(world.rules.gimmickItems || {}), types = Object.keys(world.rules.typeChart);
+	const mons = [0, 1].map(() => Array.from({ length: 6 }, () => {
+		const held = gimmicks.length && next(2) ? world.dex.items.get(any(gimmicks)) : null, users = held?.itemUser?.map(idOf).filter(user => world.rules.species[user]) || [];
+		const mon = users.length ? any(users) : any(species), four = new Set(held?.zMoveFrom && world.has(idOf(held.zMoveFrom)) ? [idOf(held.zMoveFrom)] : []);
+		while (four.size < 4) four.add(any(moves));
+		return { species: mon, ability: any(world.rules.species[mon].abilities || ['']), moves: [...four], item: held ? held.id : next(4) ? any(items) : '', strong: next(2), teraType: any(types) };
+	}));
+	return fight(world, mons, (side, request) => {
+		if (request.forceSwitch) return replace(request, () => next(100));
+		if (living(request).length && canSwitch(request) && next(8) === 0) return `switch ${any(living(request)).at}`;
+		const active = request.active[0], { at } = any(usable(request));
+		const ways = ['terastallize', 'dynamax', 'mega', 'ultra', 'zmove'].filter((way, i) => [active.canTerastallize, active.canDynamax, active.canMegaEvo, active.canUltraBurst, active.canZMove?.[at - 1]][i]);
+		return `move ${at}${ways.length && next(3) === 0 ? ' ' + any(ways) : ''}`;
+	}, 200, [1, 2, 3, 4].map(k => number * k % 65521).join(), true);
+}
+function random(folder, count, first) {
+	mkdirSync(folder, { recursive: true });
+	for (let number = first; number < first + count; number++) {
+		const gen = kGens[number % kGens.length], { script } = randomBattle(load(gen), number);
+		writeFileSync(join(folder, `random-${gen}-${number}.json`), JSON.stringify(script));
+	}
 }
 
 function ownerOf(world, ability) {
@@ -379,8 +417,10 @@ const folder = where && resolve(where);
 if (command === 'plan' && where) {
 	const at = rest.indexOf('--only');
 	plan(folder, at >= 0 ? rest[at + 1].split(',') : null);
+} else if (command === 'random' && where) {
+	random(folder, Number(rest[0] || 70), Number(rest[1] || 1));
 } else if (command === 'run' && where) {
-	await run(folder, rest.length ? rest : readdirSync(folder).filter(file => /^(moves|abilities)-.*json$/.test(file)).map(file => file.slice(0, -5)));
+	await run(folder, rest.length ? rest : readdirSync(folder).filter(file => /^(moves|abilities|random)-.*json$/.test(file)).map(file => file.slice(0, -5)));
 } else if (command === 'report' && where) {
 	report(folder);
 } else if (command === 'show' && rest.length) {
@@ -389,5 +429,5 @@ if (command === 'plan' && where) {
 	const { formatProtocolLine } = require('./dist/sim/battle-events');
 	for (const log of logs) for (const event of log.events) console.log(log.turn, formatProtocolLine(event));
 } else {
-	console.log('plan, run or report and a folder, or show: see the top of this file');
+	console.log('plan, random, run or report and a folder, or show: see the top of this file');
 }

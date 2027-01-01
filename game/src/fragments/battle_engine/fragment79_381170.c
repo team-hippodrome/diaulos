@@ -1,3 +1,4 @@
+#include "showdown_gimmicks.h" // PORT: Dynamax
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
 #include "mods.h" // PORT: Pokémon from outside the game
@@ -406,6 +407,38 @@ void BattleAnim_ResetOpponentToIdle(ActivePokemon *arg0) {
     BattleAnim_PlayActorCueRecord(BattleActor_GetOpponent(arg0), 0xFB);
 }
 
+extern f32 powf(f32, f32); // PORT
+// PORT: Dynamax (showdown_gimmicks.h): the actor's measures, which its camera and its effects go by, times `by`
+static void Port_ResizeActorMetrics(ActivePokemon *arg0, f32 by) {
+    arg0->unk_634 *= by;
+    arg0->unk_638 *= by;
+    arg0->unk_63C *= by;
+    arg0->unk_640 *= by;
+    arg0->unk_644 *= by;
+    arg0->unk_648 *= by;
+    arg0->unk_64C *= powf(by, 0.65f); // (the camera's distance: with all of it the Pokémon would look as big as before)
+    arg0->unk_654 *= by;
+}
+
+// And in each frame of the battle screen: it grows or shrinks toward the size that the record shown has it at
+static void Port_ResizeActor(ActivePokemon *arg0) {
+    s32 side = BattleActor_GetSideIndex(arg0), mostHp;
+    f32 before = Port_Gimmick_Size(side);
+    f32 size = Port_Gimmick_Grow(side, sActiveSnapshotPtr->sides[side].flags & BATTLE_SNAPSHOT_SIDE_FLAG_GROWN, arg0->unk_658, &mostHp);
+    if (size != before) Port_ResizeActorMetrics(arg0, size / before);
+    if (mostHp != 0) BattleHud_GetSideDisplayState(side)->maxHp = mostHp;
+}
+
+// How much bigger than its model a node is drawn (Geo_NodeModelPart): a battling Pokémon's, and its afterimages
+f32 Port_BattleActorSize(const void *node) {
+    s32 side;
+    for (side = 0; side < 2; side++) {
+        ActivePokemon *actor = side ? sSide1BattleActor : sSide0BattleActor;
+        if (actor != NULL && (const u8 *)node >= (const u8 *)actor && (const u8 *)node < (const u8 *)(actor + 1)) return Port_Gimmick_Size(side);
+    }
+    return 1.0f;
+}
+
 /* Copies species camera/bounding dimensions and resting height from the loaded species metrics record arg0->unk_664 onto actor fields. */
 void BattleAnim_CopySpeciesMetrics(ActivePokemon *arg0) {
     unk_D_84193E38 *temp_v0;
@@ -421,6 +454,7 @@ void BattleAnim_CopySpeciesMetrics(ActivePokemon *arg0) {
     (arg0->unk_638) = temp_v0->unk_14;
     (arg0->unk_63C) = temp_v0->unk_18;
     (arg0->unk_648) = temp_v0->unk_14;
+    Port_ResizeActorMetrics(arg0, Port_Gimmick_Size(BattleActor_GetSideIndex(arg0))); // PORT: Dynamax
 }
 
 extern void Dma_ReadRomChunks(u8 *, u8 *, u8 *, s32);
@@ -4797,6 +4831,8 @@ void BattleAnim_UpdateActorsNormal(void) {
     sSide0BattleActor->unk_7EC &= ~1;
     sSide1BattleActor->unk_7EC &= ~1;
     BattleDispatch_ProcessSnapshotCommand();
+    Port_ResizeActor(sSide0BattleActor); // PORT: Dynamax
+    Port_ResizeActor(sSide1BattleActor);
     BattleAnim_StepActorCallbacks(sSide0BattleActor);
     BattleAnim_StepActorCallbacks(sSide1BattleActor);
     func_841120A4(sSide0BattleActor);

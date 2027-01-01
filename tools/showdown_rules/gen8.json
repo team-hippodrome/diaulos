@@ -1446,5 +1446,26 @@
   "upgrade": "upgrade",
   "berry": "oranberry",
   "goldberry": "sitrusberry"
+ },
+ "gimmickMoves": {
+  "maxairstream": {"name":"MAX AIRSTREAM","type":"Flying","looks":"aeroblast"},
+  "maxdarkness": {"name":"MAX DARKNESS","type":"Dark","looks":"crunch"},
+  "maxflare": {"name":"MAX FLARE","type":"Fire","looks":"fireblast"},
+  "maxflutterby": {"name":"MAX FLUTTERBY","type":"Bug","looks":"megahorn"},
+  "maxgeyser": {"name":"MAX GEYSER","type":"Water","looks":"hydropump"},
+  "maxguard": {"name":"MAX GUARD","type":"Normal","looks":"protect"},
+  "maxhailstorm": {"name":"MAX HAILSTORM","type":"Ice","looks":"blizzard"},
+  "maxknuckle": {"name":"MAX KNUCKLE","type":"Fighting","looks":"dynamicpunch"},
+  "maxlightning": {"name":"MAX LIGHTNING","type":"Electric","looks":"thunder"},
+  "maxmindstorm": {"name":"MAX MINDSTORM","type":"Psychic","looks":"psychic"},
+  "maxooze": {"name":"MAX OOZE","type":"Poison","looks":"sludgebomb"},
+  "maxovergrowth": {"name":"MAX OVERGROWTH","type":"Grass","looks":"petaldance"},
+  "maxphantasm": {"name":"MAX PHANTASM","type":"Ghost","looks":"shadowball"},
+  "maxquake": {"name":"MAX QUAKE","type":"Ground","looks":"earthquake"},
+  "maxrockfall": {"name":"MAX ROCKFALL","type":"Rock","looks":"rockslide"},
+  "maxstarfall": {"name":"MAX STARFALL","type":"Fairy","looks":"swift"},
+  "maxsteelspike": {"name":"MAX STEELSPIKE","type":"Steel","looks":"irontail"},
+  "maxstrike": {"name":"MAX STRIKE","type":"Normal","looks":"hyperbeam"},
+  "maxwyrmwind": {"name":"MAX WYRMWIND","type":"Dragon","looks":"outrage"}
  }
 }

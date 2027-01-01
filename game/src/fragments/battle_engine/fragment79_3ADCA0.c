@@ -1,4 +1,5 @@
 #include "global.h"
+#include "showdown_gimmicks.h" // PORT: Dynamax, Mega Evolution and so on
 #include "showdown_battle.h" // PORT: a rules file's Fairy type
 #include "fragment79.h"
 #include "enhancements/order_queue.h" // PORT: order queueing hooks
@@ -989,9 +990,49 @@ void BattleUi_DrawFaintedStaticWidget(BattlePanel *arg0) {
     }
 }
 
+#define GIMMICK_WIDTH 92
+#define GIMMICK_HEIGHT 16
+#define GIMMICK_KEY (PORT_GIMMICK_KEY / 2)
+enum { GIMMICK_BACKGROUND, GIMMICK_BORDER, GIMMICK_BUTTON, GIMMICK_TEXT };
+// PORT: what the Z button does in a battle with another rules file (showdown_gimmicks.h: Mega Evolution, Dynamax and so on):
+// a panel of its own at the move menu's CHECK, or at the "+ MOVE" of its list of moves. Pink: the next move uses it. After
+// a design of the Hippodrome community's for Stadion
+static void BattleUi_DrawGimmick(BattlePanel *arg0, s32 pass) {
+    s32 side = arg0->unk_01, armed, x, y;
+    s32 phase = sSideSelectionStates[side].menuPhase;
+    const char *label;
+    if ((arg0->flags & 1) || arg0->kind != (phase == 2 ? 8 : phase == 3 ? 19 : -1)) return;
+    label = Port_Gimmick_Label(side, &armed);
+    if (label == NULL) return;
+    x = side == 0 ? arg0->x + (phase == 2 ? 0 : arg0->width + 4) : arg0->x - (phase == 2 ? GIMMICK_WIDTH - 64 : GIMMICK_WIDTH + 4);
+    y = phase == 3 ? arg0->y - (side == 0 ? 0 : 10) : side == 0 ? arg0->y + 17 : arg0->y - GIMMICK_HEIGHT - 3;
+    switch (pass) {
+    case GIMMICK_BACKGROUND:
+        if (armed) BattleUi_SetPrimColor(0xFF, 0x38, 0xA0, 0xFF);
+        else BattleUi_SetPrimColor(0x78, 0x20, 0xD8, 0xFF);
+        BattleUi_DrawPanelBackground(x, y, GIMMICK_WIDTH, GIMMICK_HEIGHT);
+        break;
+    case GIMMICK_BORDER:
+        BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
+        BattleUi_DrawTexturedBorder(x, y, GIMMICK_WIDTH, GIMMICK_HEIGHT);
+        break;
+    case GIMMICK_BUTTON:
+        BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
+        gDPLoadTextureBlock(D_800D0510++, Port_Gimmick_Key(), G_IM_FMT_RGBA, G_IM_SIZ_32b, PORT_GIMMICK_KEY, PORT_GIMMICK_KEY, 0, G_TX_NOMIRROR | G_TX_CLAMP,
+                            G_TX_NOMIRROR | G_TX_CLAMP, G_TX_NOMASK, G_TX_NOMASK, G_TX_NOLOD, G_TX_NOLOD);
+        GfxRect_DrawTextured(x + 3, y + 2, GIMMICK_KEY, GIMMICK_KEY, 0, 0, 0x800, 0x800, 0);
+        break;
+    case GIMMICK_TEXT:
+        Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
+        Font_Printf(x + GIMMICK_KEY + 7, y + 2, armed ? "%s!" : "%s", label);
+        break;
+    }
+}
+
 /* Draws the tinted background fill for all windowed HUD panel widgets (0, 1, 10-17, 19-22, 28) when visible and not static-masked. */
 void BattleUi_DrawPanelBgWidget(BattlePanel *arg0) {
     u8 flags = arg0->flags;
+    BattleUi_DrawGimmick(arg0, GIMMICK_BACKGROUND); // PORT
     if (!(flags & 1) && !(flags & 0x10)) {
         switch (arg0->kind) {
         case 0:
@@ -1036,6 +1077,7 @@ void BattleUi_DrawPanelBgWidget(BattlePanel *arg0) {
 /* Draws the textured frame border for all bordered HUD widgets (0-2, 10-17, 19-22, 28) when visible. */
 void BattleUi_DrawBorderWidget(BattlePanel *arg0) {
     BattlePanel *p = arg0;
+    BattleUi_DrawGimmick(p, GIMMICK_BORDER); // PORT
     if (!(p->flags & 1)) {
         switch (p->kind) {
         case 0:
@@ -1244,6 +1286,7 @@ void BattleUi_DrawButtonIconsWidget(void *arg0) {
     if (flags & 1) {
         return;
     }
+    BattleUi_DrawGimmick(p, GIMMICK_BUTTON); // PORT
     Port_ComboIconPanel(p); // PORT: combo button (src/port/enhancements/combo_button.c)
     switch (p->kind) {
     case 4:
@@ -1740,7 +1783,7 @@ void BattleUi_DrawMoveMenuPpNumbers(BattlePanel *arg0) {
         x3 = &D_84186C74[i];
         BattleUi_SetPrimColor(sMovePpNumberRgb[0], sMovePpNumberRgb[1], sMovePpNumberRgb[2], 0xFF);
         sy = y;
-        BattleUi_DrawNumberRightAligned((s16)(arg0->x + *x1), sy, 0, (*table)[i + 9] & 0x3F);
+        BattleUi_DrawNumberRightAligned((s16)(arg0->x + *x1), sy, 0, Port_ShowdownBattle_ShownPp(index, i, (*table)[i + 9]) & 0x3F); // PORT: was the PP itself
         BattleUi_DrawDigitGlyph((s16)(arg0->x + *x2), sy, 0xA);
         BattleUi_DrawNumberLeftAligned((s16)(arg0->x + *x3), sy, 0, Move_GetMaxPp(color, (*table)[i + 9]) & 0x3F);
         BattleUi_SetPrimColor(0xFF, 0xFF, 0xFF, 0xFF);
@@ -1763,7 +1806,7 @@ void BattleUi_DrawMoveDetailNumbers(Unk8414327C *arg0) {
     u8 index;
     index = arg0->index;
     move = sBattleActiveMons[index]->moves[arg0->unk4];
-    pp = sBattleActiveMons[index]->pp[arg0->unk4];
+    pp = Port_ShowdownBattle_ShownPp(index, arg0->unk4, sBattleActiveMons[index]->pp[arg0->unk4]); // PORT: was the PP itself
 
     y = arg0->unkC + D_84186CA0;
     BattleUi_SetPrimColor(sMovePpNumberRgb[0], sMovePpNumberRgb[1], sMovePpNumberRgb[2], 0xFF);
@@ -2063,7 +2106,7 @@ void BattleUi_DrawMoveMenuNamesText(BattlePanel *arg0) {
         } else {
             Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
         }
-        Font_PrintfAligned(arg0->x + D_84186C7C[i], arg0->y + D_84186C84[i], 1, Move_GetName(move_id));
+        Font_PrintfAligned(arg0->x + D_84186C7C[i], arg0->y + D_84186C84[i], 1, Port_Gimmick_MoveName(index, i) ? Port_Gimmick_MoveName(index, i) : (const char*)Move_GetName(move_id)); // PORT: a Max Move's name
     }
     Font_SetEnvColor(0xFF, 0xFF, 0xFF, 0xFF);
 }
@@ -2318,6 +2361,7 @@ void BattleUi_DrawTextWidget(BattlePanel *arg0) {
     u8 flags;
 
     flags = arg0->flags;
+    BattleUi_DrawGimmick(arg0, GIMMICK_TEXT); // PORT
     if ((flags & 1) == 0 && (flags & 2) == 0 && (flags & 0x10) == 0) {
         switch (arg0->kind) {
         case 0:

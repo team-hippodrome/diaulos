@@ -13,7 +13,7 @@ const text = file => Object.values(require('./dist/data/text/' + file))[0];
 const sources = [text('items'), text('abilities'), text('moves'), text('default')]; // (the last one that has a line gives it)
 const kKeys = ['start', 'end', 'activate', 'activateNoTarget', 'cant', 'damage', 'heal', 'block', 'prepare', 'removeItem', 'addItem', 'takeItem',
 	'changeAbility', 'transform', 'transformEnd', 'typeChange', 'typeAdd', 'fail', 'upkeep', 'clearBoost', 'invertBoost', 'copyBoost', 'swapBoost',
-	'swapOffensiveBoost', 'swapDefensiveBoost'];
+	'swapOffensiveBoost', 'swapDefensiveBoost', 'mega', 'transformMega', 'primal', 'zPower', 'zBroken', 'terastallize'];
 
 const lines = new Map();
 for (const source of sources) {

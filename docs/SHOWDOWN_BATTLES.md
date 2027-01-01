@@ -100,8 +100,8 @@ what a mod could define, so it is not in the launcher. Custom cups name one of t
 - `gen1.json` to `gen9.json`: each generation's Pokémon and moves, those that Stadium 2 lacks too, the items of Stadium 2
   that exist there, and its type chart. From Gen 3 on they have abilities and leave out Metronome, which could call moves
   the game cannot show. Gen 2's berries then go by their later names in the simulator (Gold Berry is Sitrus Berry) and keep
-  their Stadium 2 names on screen. Gen 8 and 9 have only what is in Sword and Shield or Scarlet and Violet. No Mega
-  Evolution, Z-Moves, Dynamax or Terastallization. They have no clauses.
+  their Stadium 2 names on screen. Gen 8 and 9 have only what is in Sword and Shield or Scarlet and Violet. They
+  have no clauses. Gen 6 to 9 have their [gimmicks](#mega-evolution-z-moves-dynamax-and-terastallization).
 - `stadium2.json`: Stadium 2's own rules, with its Sleep and Freeze Clauses. Without a file the game's engine plays them;
   with this one they are shown the way the other files' are.
 
@@ -132,6 +132,26 @@ The game keeps a Pokémon and a move in one byte, so in a battle such a Pokémon
 neither team uses (`Rules::FindSpecies` and `FindMove` in `src/port/showdown_rules.cpp`). `suspend.json` keeps who has
 which number. The game has them back when the results screen closes. `tools/showdown_rules/teams/fallbacks.json` has two
 teams to see all this with.
+
+### Mega Evolution, Z-Moves, Dynamax and Terastallization
+
+In a battle with the rules of the generation that has it, the move menu shows a panel for the Z button when the Pokémon can use
+one (after a design of the Hippodrome community's for Stadion). Z chooses it for the next move, and the panel turns pink; Z
+again takes it back. The simulator's request says what a Pokémon can use (`src/port/showdown_gimmicks.cpp`); of a rules file
+with more than one, the menu offers the first. The COM uses Mega Evolution and Ultra Burst at once. The others it uses with a
+move that does damage, in about one of four such turns and always with its last Pokémon.
+
+- Mega Evolution, Primal Reversion, Ultra Burst: the types, stats and ability change, the model stays. The Mega Stones,
+  Z-Crystals and orbs are in the file's `gimmickItems`. Like a Pokémon that Stadium 2 lacks, one borrows the number of an item,
+  one that does not exist under the rules.
+- Z-Moves and Max Moves are in `gimmickMoves`. Their `looks` is the game's move that plays for them, by their type. With one
+  chosen, the R button's list shows their names.
+- Dynamax: the Pokémon grows to 2.2 times its size and has its new HP for three turns. The camera moves back less than
+  that, so it fills more of the screen. There is no Gigantamax.
+- Terastallization: the type changes. The Tera Type is the Pokémon's first type, or `teraType` in a teams file
+  (`PORT_SHOWDOWN_TEAMS`).
+
+A battle cannot be resumed from a turn in which a Pokémon is Dynamaxed, but from the last one before.
 
 ### What Stadium 2 has no text for
 
@@ -175,7 +195,7 @@ an error at a move whose change these keys cannot tell.
 - The game has room for 63 PP, so a move with 64 (40 and three PP Ups, since Gen 3) shows 63.
 - Special Attack and Special Defense are both on screen in Gen 1, with the same value.
 - The Fairy label is only in English. So are the lines that come from the simulator.
-- Only items that Stadium 2 has can be used.
+- Only items that Stadium 2 has can be used, and Mega Stones, Z-Crystals and the like.
 
 ## Testing
 
@@ -210,3 +230,7 @@ node tools/showdown_rules/sweep.mjs show gen9 taunt     # the events of its own 
 ```
 
 Not reached: abilities that need a partner or Terastallization.
+
+`sweep.mjs random out 140` writes battles of two random teams instead, with random commands and the gimmicks among them, for what only
+goes wrong in combination; `run` and `report` are the same. `random out 10 141` goes on with ten others. In both kinds the script
+gives the commands. For the menu's and the COM's own, play such a file as `PORT_SHOWDOWN_TEAMS` with `PORT_SHOWDOWN_AUTO=1`.

@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "language_rom.h"
+#include "showdown_gimmicks.h"
 #include "showdown_lines.h"
 #include "showdown_replay.h"
 
@@ -161,7 +162,7 @@ class Player {
     // the event
     json mMon;
     int mSide = 0;
-    std::string mFrom;
+    std::string mFrom, mForm; // (mForm: the species that Mega Evolution makes of it)
     bool mFromAbility = false, mSilent = false;
     // the move being played
     int mUser = -1, mMove = 0;
@@ -541,6 +542,7 @@ class Player {
         if (mMarker) Advance();
         const bool fainted = GetHp(side) == 0;
         sBattleTeams[0][1] = sBattleTeams[1][1] = 0; // (no Pursuit of the engine's own)
+        if (Port_Gimmick_IsGrown(side)) ShowdownGimmicks::SetGrown(side, false, 0); // (it fainted)
         if (dragged) {
             BattleSnapshot_BuildTargetHitHeader((uint8_t)side, Shown());
             Advance();
@@ -926,6 +928,8 @@ class Player {
         FromAbility(e);
         if (IsAbility(Text(e, "effect"))) {
             Ability(mSide, Text(e, "effect").substr(9));
+        } else if (what == "dynamax") {
+            Dynamax(true);
         } else if (what == "confusion") {
             state[0xF] |= 0x80;
             if (mSilent) return;
@@ -1059,6 +1063,8 @@ class Player {
             Begin(mSide);
             SayOwn(mSide, Upper(Text(e, "effect").substr(9)) + "\nwore off!");
             End(mSide);
+        } else if (what == "dynamax") {
+            Dynamax(false);
         } else if (HasTag(e, "partiallytrapped") || Names::FindMove(what) == 20 || Names::FindMove(what) == 35 || Names::FindMove(what) == 83 ||
             Names::FindMove(what) == 128 || Names::FindMove(what) == 250) {
             if (mSilent) return;
@@ -1293,8 +1299,40 @@ class Player {
     void Form(const json& e) {
         FromAbility(e);
         TakeForm(mSide);
+        if (Next("-mega", mSide) || Next("-primal", mSide) || Next("-burst", mSide)) { // (it has the line)
+            mForm = e.contains("details") ? Text(e["details"], "species") : "";
+            return;
+        }
         if (mSilent) return;
         if (!Tell(mSide, Id(Text(e, "species")), "transform") && !Tell(mSide, mFrom, "transform")) Tell(mSide, "default", "transform");
+    }
+
+    // Mega Evolution, Primal Reversion and Ultra Burst: the model stays
+    void Evolve(const json& e, const std::string& type) {
+        if (type == "-mega") {
+            Tell(mSide, "default", "mega", { { "ITEM", ItemNamed(Text(e, "megastone")) } });
+            std::string name = Upper(mForm); // "CHARIZARD-MEGA-X"
+            if (const size_t at = name.find("-MEGA"); at != std::string::npos) name.erase(at, 5);
+            std::replace(name.begin(), name.end(), '-', ' ');
+            Tell(mSide, "default", "transformMega", { { "SPECIES", name } });
+        } else {
+            Tell(mSide, "default", type == "-primal" ? "primal" : "transform");
+        }
+    }
+
+    // Dynamax begins or ends: the silent -heal after it has the HP and how many it can have
+    void Dynamax(bool begins) {
+        uint16_t most;
+        memcpy(&most, sBattleActivePartyMons[mSide] + 0x28, 2);
+        ShowdownGimmicks::SetGrown(mSide, !begins, most);
+        const json* next = Next("-heal", mSide) ? Peek() : nullptr;
+        if (next != nullptr) most = (uint16_t)(*next)["hpStatus"].value("maxhp", (int)most);
+        ShowdownGimmicks::SetGrown(mSide, begins, most);
+        memcpy(sBattleActivePartyMons[mSide] + 0x28, &most, 2);
+        Begin(mSide);
+        if (next != nullptr) SetHp(mSide, HpOf(*next));
+        SayOwn(mSide, LineFor(mSide, "dynamax", begins ? "start" : "end"));
+        End(mSide);
     }
 
     // A weather the game does not have. The heavy rain and harsh sunlight look like its own rain and sun
@@ -1540,6 +1578,15 @@ class Player {
             if (!Tell(mSide, mFrom.empty() ? "gastroacid" : mFrom, "start")) mBattle.gap("the end of an ability the player has nothing for: " + e.dump());
         } else if (type == "-formechange" || type == "detailschange" || type == "replace") {
             Form(e);
+        } else if (type == "-mega" || type == "-primal" || type == "-burst") {
+            Evolve(e, type);
+        } else if (type == "-zpower") {
+            Tell(mSide, "default", "zPower");
+        } else if (type == "-zbroken") {
+            TellReaction(mSide, "default", "zBroken");
+        } else if (type == "Stellar" || ShowdownRules::TypeId(type) >= 0) { // ("-terastallize", whose "type" is the Tera Type)
+            SetTypes(mSide, { type });
+            Tell(mSide, "default", "terastallize", { { "TYPE", Upper(type) } });
         } else if (type == "-clearboost" || type == "-clearnegativeboost" || type == "-clearpositiveboost" || type == "-invertboost") {
             ChangeStages(e, type);
         } else if (type == "-swapboost") {
@@ -1575,7 +1622,7 @@ class Player {
         } else {
             static const char* const kFrame[] = { "", "player", "teamsize", "gametype", "gen", "tier", "rule", "rated", "start", "clearpoke",
                                                   "poke", "turn", "win", "tie", "-hitcount", "-ohko",
-                                                  "-hint", "-combine", "-center", "message", "debug" };
+                                                  "-hint", "-combine", "-candynamax", "-center", "message", "debug" };
             if (std::none_of(std::begin(kFrame), std::end(kFrame), [&](const char* known) { return type == known; }))
                 mBattle.gap("an event the player has nothing for: " + e.dump());
         }

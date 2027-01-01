@@ -1403,7 +1403,8 @@ typedef enum BattleSnapshotSideFlags {
     BATTLE_SNAPSHOT_SIDE_FLAG_MINIMIZED   = 0x08, // Shrunk from Minimize (BattleMonRuntime.minimized != 0)
     BATTLE_SNAPSHOT_SIDE_FLAG_RAIN        = 0x10, // Weather == 1 (Rain Dance)
     BATTLE_SNAPSHOT_SIDE_FLAG_SUN         = 0x20, // Weather == 2 (Sunny Day)
-    BATTLE_SNAPSHOT_SIDE_FLAG_SANDSTORM   = 0x40  // Weather == 3 (Sandstorm)
+    BATTLE_SNAPSHOT_SIDE_FLAG_SANDSTORM   = 0x40, // Weather == 3 (Sandstorm)
+    BATTLE_SNAPSHOT_SIDE_FLAG_GROWN       = 0x80  // PORT: Dynamax (showdown_gimmicks.h)
 } BattleSnapshotSideFlags;
 
 typedef struct BattleTrainerDialogueState {
