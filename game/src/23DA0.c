@@ -13,6 +13,7 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
     s32 key;
     s32 vol;
     s32 sel;
+    u32 species = arg1; // PORT: with a cry of its own, perhaps
 
     arg0 = Port_ModBasis(arg0); // PORT: a mod's Pokémon has its basis's cry (src/port/mods.h)
     arg1 = Port_ModBasis(arg1);
@@ -93,7 +94,7 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
                 case 0x2D:
                 case 0x2E:
                     if (arg1 != 0x12C) {
-                        Audio_PlayCry(arg1, 0);
+                        Audio_PlayCry(species, 0);
                     }
                     v = vol + 1;
                     sel = 0;
@@ -204,7 +205,7 @@ void Audio_PlayMoveSound(u32 arg0, u32 arg1, u32 arg2) {
                 case 0x2D:
                 case 0x2E:
                     if (arg1 != 0x12C) {
-                        Audio_PlayCry(arg1, 0);
+                        Audio_PlayCry(species, 0);
                     }
                     v = vol + 1;
                     sel = 0;

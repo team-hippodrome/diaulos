@@ -41,22 +41,44 @@ The key is the name in lower case with only letters and digits (`KING COBRA` is 
 | Key | Meaning |
 |---|---|
 | `name` | at most 10 letters |
-| `basis` | a Stadium 2 Pokémon that lends its cry, shadow, cameras and effect timing |
+| `basis` | a Stadium 2 Pokémon that lends its shadow, its cry (without a `cry` of its own), cameras and effect timing |
 | `types`, `abilities`, `baseStats`, `weight`, `learnset` | as in Showdown; the simulator uses them |
 | `model` | `file` (.glb), `scale` (game units for one unit of the model, 1 if left out; the animals are 60 to 85), `hover` (game units) |
 | `animations` | `idle`, `hit`, `faint`, `physical` are required. Left out, `sleep` and `sendOut` are `idle`, `special` is `physical`, and `status` is `special` |
 | `moveAnimations` | a clip for one move, by the move's id |
 | `attachPoints` | the bones where effects start and land: `center` and `head` are required; `mouth`, `rightHand`, `leftHand`, `feet` (a list), `tail`, `body`, `headTop` |
+| `cry`, `sounds` | see [Cry and sounds](#cry-and-sounds) |
 | `modelEffects` | `showDuring` / `hideDuring`: a `mesh`, a `clip` and optional `frames` |
 | `cameraDistance` | 1 is as far away as for the basis (0.2 to 2.5). The cameras aim at the middle of the model by themselves |
 | `portrait` | the small picture: `zoom`, `shift` (x, y, z, in the model's units), `turn` (degrees) |
 | `stances`, `stance` | other ways to hold itself, by name, and the one to use. A stance can replace `animations`, `moveAnimations`, `hover`, `cameraDistance` and `portrait` |
 
 An animation is `{ "clip": "Swing", "impactFrame": 27 }`. On `impactFrame` the attack lands. `faint` has a `thudFrame`
-instead, when the body meets the ground. Frames are counted 30 to a second.
+instead, when the body meets the ground. `sendOut` and `faint` can have a `cryFrame`, when the cry starts; left out, it comes
+after as long as the basis's. Frames are counted 30 to a second.
 
 `PORT_MOD_STANCE=<name>` picks a stance for every mod that has it. The octopus and the king cobra have `float`, the hawk
 has `perch`.
+
+### Cry and sounds
+
+```json
+"cry": { "file": "sounds/cry.wav", "faint": "sounds/cry_faint.wav", "volume": 1 },
+"sounds": [
+  { "clip": "Gallop", "frame": 4, "file": "sounds/hooves.wav", "volume": 0.8 }
+]
+```
+
+`cry` is heard when the Pokémon is sent out, when it uses Growl or Roar, and, a little quieter, when it faints. `faint` is
+another recording for that last one. Without a `cry`, the Pokémon has its basis's.
+
+Each entry of `sounds` belongs to a clip: whenever a battle plays that clip, the sound starts at `frame` (0 if left out) and plays
+to its end, also when the clip is over by then. A clip can have several. In a clip that repeats, such as `idle`, it comes again each
+time around.
+
+The files are `.wav`, in the mod's folder, at most 20 seconds long. Stereo is mixed to mono. `volume` is from 0 to 4; at 1 the file
+is played as loud as it is. The Voices slider on the launcher's Sound page changes them, as it does the game's cries. A file that
+is missing or cannot be read is left out, with a line in the log; the Pokémon still works.
 
 ### moves
 

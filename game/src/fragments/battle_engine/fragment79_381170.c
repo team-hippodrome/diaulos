@@ -1,6 +1,7 @@
 #include "enhancements/battle_cards.h" // PORT: summary cards, speed estimates, trainer memory
 #include "enhancements/hue_choice.h" // PORT: LZ's shiny choice in battle
 #include "mods.h" // PORT: Pokémon from outside the game
+#include "mod_sounds.h"
 #include "global.h"
 #include "fragment79.h"
 #include "arena.h" // PORT: arena mods
@@ -161,6 +162,7 @@ extern void Audio_PlayVoiceCue(s32, s16, s16, s32, s32);
 
 /* Triggers the species voice cue for grounded or airborne pose and sets the actor animation frame to arg1. */
 void BattleAnim_SetActorFrameWithVoice(ActivePokemon *arg0, s32 arg1) {
+    Port_ModSounds_Start(BattleActor_GetSideIndex(arg0), arg0->displayObject.modelId, arg0->displayObject.unk_040.unk_00, arg1); // PORT: a mod's (src/port/mod_sounds.h)
     if ((arg0->displayObject.unk_024.y) == 0.0f) {
         Audio_PlayVoiceCue(BattleActor_GetSideIndex(arg0) & 0xFF, (arg0->displayObject.modelId), (arg0->displayObject.unk_040.unk_00), 0, arg1);
     } else {
@@ -398,6 +400,7 @@ void BattleAnim_RunObjectCallbacks(ActivePokemon *arg0) {
         arg0->callbacks[sActiveActorCallbackSlot](arg0);
     }
     (arg0->unk_7E8)++;
+    Port_ModSounds_Step(BattleActor_GetSideIndex(arg0), arg0->displayObject.modelId, arg0->displayObject.unk_040.unk_00, arg0->displayObject.unk_040.unk_08 >> 16); // PORT: the sounds of a mod's clips
 }
 
 /* Clears the opposing actor's callbacks and resets it to its idle animation cue (record 251). */
