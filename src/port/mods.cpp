@@ -5,6 +5,7 @@
 #include "mods.h"
 #include "announcer_voice.h"
 #include "mod_model.h"
+#include "mod_sounds.h"
 #include "showdown_replay.h"
 #include "showdown_rules.h"
 
@@ -53,6 +54,7 @@ struct Animation {
     int clip = -1;
     int impact = -1; // the frame a move lands in
     int thud = -1;   // the frame a fainting Pokémon hits the ground in
+    int cry = -1;    // the frame its cry starts in (sendOut, faint)
 };
 
 struct Mon {
@@ -64,6 +66,7 @@ struct Mon {
     std::shared_ptr<Model> model;
     std::vector<Curve> curves;
     std::map<std::string, Animation> animations;
+    Sounds sounds;
     std::map<int, Animation> moveAnimations; // by the game's move whose animation is shown
     float cameraDistance = 1, portraitScale = 1, portraitShift[3] = { 0, 0, 0 }, portraitTurn = 35;
 };
@@ -139,8 +142,9 @@ Animation ReadAnimation(const Model& model, const json& entry) {
     a.clip = ClipOf(model, entry.at("clip"));
     a.impact = entry.value("impactFrame", -1);
     a.thud = entry.value("thudFrame", -1);
+    a.cry = entry.value("cryFrame", -1);
     const int frames = model.clips[a.clip].frames;
-    if (a.impact >= std::min(frames, 255) || a.thud >= std::min(frames, 255)) Fail("the clip \"" + model.clips[a.clip].name + "\" ends before its impact or thud frame");
+    if (a.impact >= std::min(frames, 255) || a.thud >= std::min(frames, 255) || a.cry >= frames) Fail("the clip \"" + model.clips[a.clip].name + "\" ends before its impact, thud or cry frame");
     return a;
 }
 
@@ -246,6 +250,49 @@ void ReadModel(const fs::path& folder, const Mod* mod, const json& entry, Mon& m
     std::copy(shift.begin(), shift.end(), mon.portraitShift);
 }
 
+float Volume(const json& entry, const std::string& where) {
+    const float volume = entry.value("volume", 1.0f);
+    if (!(volume >= 0 && volume <= 4)) Fail(where + " has a volume that is not from 0 to 4");
+    return volume;
+}
+
+// "cry" and "sounds". A recording that is missing or broken is only left out: the Pokémon is playable without it
+void ReadSounds(const fs::path& folder, const json& entry, Mon& mon) {
+    std::map<std::string, std::shared_ptr<const Sound>> files;
+    const auto load = [&](const json& name) {
+        const std::string path = Inside(folder, name);
+        const auto known = files.find(path);
+        if (known != files.end()) return known->second;
+        std::string error;
+        const std::shared_ptr<const Sound> sound = LoadSound(path, error);
+        if (sound == nullptr) fprintf(stderr, "[mods] %s: a sound is left out: %s\n", mon.id.c_str(), error.c_str());
+        return files[path] = sound;
+    };
+    if (entry.contains("cry")) {
+        const json& cry = entry["cry"];
+        static const std::set<std::string> kKeys = { "file", "faint", "volume" };
+        for (auto& key : cry.items())
+            if (kKeys.count(key.key()) == 0) Fail(mon.id + "'s cry has the key \"" + key.key() + "\", which is not known");
+        mon.sounds.cry = load(Must(cry, "file", mon.id + "'s cry"));
+        if (cry.contains("faint")) mon.sounds.faint = load(cry["faint"]);
+        mon.sounds.volume = Volume(cry, mon.id + "'s cry");
+    }
+    const auto sendOut = mon.animations.find("sendOut");
+    if (sendOut != mon.animations.end()) mon.sounds.sendOutFrame = sendOut->second.cry;
+    mon.sounds.faintFrame = mon.animations.at("faint").cry;
+    for (const json& sound : entry.value("sounds", json::array())) {
+        const std::string where = mon.id + "'s sound";
+        ClipSound s;
+        const std::string clip = Must(sound, "clip", where);
+        s.clip = ClipOf(*mon.model, clip);
+        s.frame = sound.value("frame", 0);
+        if (s.frame < 0 || s.frame >= mon.model->clips[s.clip].frames) Fail("the clip \"" + clip + "\" has no frame " + std::to_string(s.frame) + " for a sound");
+        s.volume = Volume(sound, where);
+        s.sound = load(Must(sound, "file", where));
+        if (s.sound != nullptr) mon.sounds.clips.push_back(s);
+    }
+}
+
 Mon ReadSpecies(const fs::path& folder, const Mod& mod, const std::string& id, const json& entry) {
     Mon mon;
     mon.id = id;
@@ -278,6 +325,7 @@ Mon ReadSpecies(const fs::path& folder, const Mod& mod, const std::string& id, c
         if (announcer.size() != 1) Fail(id + "'s announcer has more than \"sendOut\"");
     }
     ReadModel(folder, &mod, entry, mon);
+    ReadSounds(folder, entry, mon);
     return mon;
 }
 
@@ -453,6 +501,16 @@ const Model* ModelOf(int species) {
     return mon != nullptr ? mon->model.get() : nullptr;
 }
 
+const Sounds* SoundsOf(int species) {
+    const Mon* mon = MonOf(species);
+    return mon != nullptr ? &mon->sounds : nullptr;
+}
+
+bool Loops(int species, int clip) {
+    const Model* model = ModelOf(species);
+    return model != nullptr && clip >= 0 && clip < (int)model->loops.size() && model->loops[clip];
+}
+
 void Apply(ShowdownRules::Rules& rules) {
     Unbind();
     gRules = nullptr;
@@ -603,6 +661,7 @@ void Hide(bool hidden) {
 }
 
 void Unbind() {
+    StopSounds();
     gBound.clear();
     Port::ClearAnnouncerModLines();
 }

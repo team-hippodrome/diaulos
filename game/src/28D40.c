@@ -16,6 +16,14 @@ void func_80028140(void) {
 void Port_Subtitles_OnLine(s32 sound); // PORT: src/port/enhancements/subtitles.c
 s32 Port_AnnouncerVoice_Play(s32 sound, s32 volume); // PORT: src/port/announcer_voice.h
 void Port_AnnouncerVoice_Stop(void);
+#include "mod_sounds.h" // PORT: the cries of Pokémon from outside the game
+
+// PORT: silences the game's cry for one of a mod's
+void Audio_StopQueuedCry(void) {
+    AudioThread_QueueCmdS8(0x06040003, 1);
+    D_800D1A70[0] = -1;
+}
+
 void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
     u16 channel;
     u8 mode = 0;
@@ -30,6 +38,8 @@ void Audio_QueueDeferredSound(s32 sound, s32 delay, u8 parameter) {
         }
         mode = ((sound & 0xF000) == 0x3000) ? 2 : 1;
         sound &= 0xFFF;
+    } else {
+        Port_ModSounds_StopCry(); // PORT: one cry at a time
     }
     AudioThread_QueueCmdS8((0x06040000 | ((u8)channel << 8)) | 3, 1);
     //!bug Zero delay becomes two before the immediate-play branch tests for zero.
@@ -58,6 +68,7 @@ void Audio_CancelDeferredSounds(void) {
     AudioThread_QueueCmdS8(0x06040003, 1);
     AudioThread_QueueCmdS8(0x06040103, 1);
     Port_AnnouncerVoice_Stop(); // PORT
+    Port_ModSounds_StopCry();
     func_80028140();
 }
 
@@ -65,6 +76,7 @@ void Audio_UpdateDeferredSounds(void) {
     u32 channel;
     s32 command;
 
+    Port_ModSounds_Tick(); // PORT
     for (channel = 0; channel < 2; channel++) {
         if (D_800D1A70[channel] != -1) {
             if (D_800D1A78[channel] == 1) {

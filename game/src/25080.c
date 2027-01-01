@@ -1,5 +1,7 @@
 #include "229E0.h"
 #include "25080.h"
+#include "mods.h" // PORT: Pokémon from outside the game
+#include "mod_sounds.h"
 
 
 extern u16 D_80091B10;
@@ -12,7 +14,9 @@ void Audio_PlayCry(s32 channel, s32 kind) {
     s32 flag;
     u8 sv;
     s32 delay;
+    s32 species = channel; // PORT
 
+    channel = Port_ModBasis(channel); // PORT: a mod's Pokémon without a cry has its basis's (src/port/mods.h)
     delay = 0;
     flag = 0;
     if (kind != 10) {
@@ -172,6 +176,10 @@ void Audio_PlayCry(s32 channel, s32 kind) {
         }
         sv = 112;
         break;
+    }
+    if (Port_ModSounds_Cry(species, kind == 1, kind, delay, sv)) { // PORT: or its own (src/port/mod_sounds.h)
+        Audio_StopQueuedCry();
+        return;
     }
     sv = sv * US_JP(0.81f, 0.9f);
     Audio_QueueDeferredSound(--channel, delay, sv);

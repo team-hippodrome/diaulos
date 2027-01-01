@@ -12,7 +12,7 @@ add_custom_command(
   COMMENT "Packing diaulos-tech-demo.o2r")
 
 # the files that see the game's SDK headers are compiled as port_os is
-add_library(tech_demo_os STATIC src/tech_demo/scene.cpp src/port/mod_model.cpp src/port/arena_draw.cpp src/port/sound_settings.cpp
+add_library(tech_demo_os STATIC src/tech_demo/scene.cpp src/port/mod_model.cpp src/port/arena_draw.cpp src/port/sound_settings.cpp src/port/mod_sounds.cpp
   src/port/announcer_voice.cpp src/port/announcer_system_voice.cpp src/port/announcer_tts.cpp)
 foreach(property INCLUDE_DIRECTORIES COMPILE_DEFINITIONS COMPILE_OPTIONS)
   get_target_property(value port_os ${property})
