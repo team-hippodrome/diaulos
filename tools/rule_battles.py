@@ -70,9 +70,14 @@ class Battle:
 class Played:
     def __init__(self, trace):
         self.states, self.winner = [], None
+        self.seed, self.rolls = 0, []  # the battle's seed, and its rolls with rolls=1
         for line in trace.splitlines():
             if line.startswith("W "):
                 self.winner = int(line[2:])
+            elif line.startswith("R Battle_InitState "):
+                self.seed = int(line.split()[-1])
+            elif line.startswith("N "):
+                self.rolls.append(int(line[2:]))
             elif line.startswith("S "):
                 self.states.append(dict(re.findall(r"(\w+)=(\S+)", line)))
             elif line.startswith("Q "):
@@ -168,6 +173,29 @@ def normal_tackle(dragonair, gastly, marill, barrier, counter):
 def fairy_tackle(dragonair, gastly, marill, barrier, counter):
     return (damage(dragonair) > damage(gastly) * 1.8 > 0 == damage(marill) and damage(barrier, 2) > damage(dragonair) * .8
             and lost_hp(counter) == 0)
+
+
+def follows(rolls, distance):
+    """whether each roll is 5n + 1 of the one that many rolls before"""
+    return len(rolls) > 30 and all(b == (a * 5 + 1) % 256 for a, b in zip(rolls, rolls[distance:]))
+
+
+def one_number(seed, count):
+    rolls = []
+    for _ in range(count):
+        seed = (seed * 1103515245 + 24691) % 2 ** 32
+        rolls.append(seed >> 16 & 0xFF)
+    return rolls
+
+
+def high_quality(seed, count):
+    rolls = []
+    for _ in range(count):
+        z = seed = (seed + 0x9E3779B9) % 2 ** 32
+        z = (z ^ z >> 16) * 0x85EBCA6B % 2 ** 32
+        z = (z ^ z >> 13) * 0xC2B2AE35 % 2 ** 32
+        rolls.append((z ^ z >> 16) >> 24)
+    return rolls
 
 
 # rule id -> (battles, {option: what must be true of them})
@@ -394,6 +422,13 @@ CASES = {
     "pokemon.base_stats": ([Battle([SPLASH], [SPLASH], [FIRST])], {
         "final": lambda p: raw(p.orders()[0], 1, ATTACK) == 234,
         "latest": lambda p: raw(p.orders()[0], 1, ATTACK) > 234}),
+    # (the timer's rolls follow no rule; the shared list is for two players, which these battles don't have)
+    "random.generator": ([Battle([TACKLE], [TACKLE], [FIRST] * 4, rolls=1)], {
+        "ten_bytes": lambda p: follows(p.rolls, 10),
+        "timer_mix": lambda p: len(set(p.rolls)) > 20 and not any(follows(p.rolls, n) for n in (9, 10))
+        and p.rolls not in (one_number(p.seed, len(p.rolls)), high_quality(p.seed, len(p.rolls))),
+        "one_number": lambda p: len(p.rolls) > 30 and p.rolls == one_number(p.seed, len(p.rolls)),
+        "high_quality": lambda p: len(p.rolls) > 30 and p.rolls == high_quality(p.seed, len(p.rolls))}),
 }
 
 

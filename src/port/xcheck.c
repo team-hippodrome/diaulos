@@ -27,6 +27,7 @@
 //   reason (Dream Eater on an awake target, a one-hit KO against a higher level) still fail.
 // PORT_XCHECK_ACCURACY_ROLL / PORT_XCHECK_CRITICAL_ROLL / PORT_XCHECK_PROTECT_ROLL=<0..255>: what that roll counts as (it is still drawn): a move
 //   hits, or hits critically, when it is below the chance (tools/rule_battles.py).
+// PORT_XCHECK_ROLLS=1: PORT_XCHECK's "N <roll>" is each byte the battle's generator gives (tools/rule_battles.py).
 // PORT_XCHECK_EFFECT=1: every move's side effect happens: the effect chance roll (BattleCommand_RollEffectChance) counts
 //   as 0, still drawn, as PORT_XCHECK_HIT's (a 0% chance still fails).
 // PORT_RETRACES=<file> (ares_ref's ARES_REF_RETRACES; run.py sets both for @rng routes): the console's timing in
@@ -55,7 +56,7 @@ extern unsigned int D_80124D50; // Math_NextLcg's state (game/src/36300.c)
 extern void Port_XcheckInvalidateActorAnimationStamps(unsigned clock);
 
 static struct {
-    int init, force, hit, effect, camera, mesh, load, visual, readyClockArmed, moveActive, partyLogged;
+    int init, force, hit, effect, rolls, camera, mesh, load, visual, readyClockArmed, moveActive, partyLogged;
     uint32_t seed;
     FILE* out;
     uint32_t calls[16];
@@ -99,6 +100,7 @@ static void Init(void) {
     g.criticalRoll = (v = getenv("PORT_XCHECK_CRITICAL_ROLL")) != NULL ? atoi(v) : -1;
     g.protectRoll = (v = getenv("PORT_XCHECK_PROTECT_ROLL")) != NULL ? atoi(v) : -1;
     g.effect = (v = getenv("PORT_XCHECK_EFFECT")) != NULL && *v && *v != '0';
+    g.rolls = (v = getenv("PORT_XCHECK_ROLLS")) != NULL && *v && *v != '0';
     g.camera = (v = getenv("PORT_XCHECK_CAMERA")) != NULL && *v && *v != '0';
     g.mesh = (v = getenv("PORT_XCHECK_MESH")) != NULL && *v && *v != '0';
     g.load = (v = getenv("PORT_XCHECK_LOAD")) != NULL && *v && *v != '0';
@@ -216,6 +218,13 @@ unsigned int Port_XcheckCriticalRoll(unsigned int roll) {
 unsigned int Port_XcheckProtectRoll(unsigned int roll) {
     Init();
     return g.protectRoll > 0 ? (unsigned int)g.protectRoll : roll;
+}
+
+// every byte of the battle's generator (BattleRng_NextByte)
+unsigned int Port_XcheckRoll(unsigned int roll) {
+    Init();
+    if (g.rolls && g.out) fprintf(g.out, "N %u\n", roll), fflush(g.out);
+    return roll;
 }
 
 // the effect chance roll (BattleCommand_RollEffectChance): 0 when every side effect must happen (PORT_XCHECK_EFFECT)

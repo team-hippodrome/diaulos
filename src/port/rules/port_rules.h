@@ -62,6 +62,10 @@ int32_t PortRule_SandGuards(int32_t defense, int32_t weather, uint8_t type1, uin
 int32_t PortRule_AccuracyAt(int32_t own, int32_t accuracy, int32_t index); // index: 0 for a stage of -6, 12 for +6
 int32_t PortRule_SureMovesMiss(void);
 
+// random.c
+void PortRule_SeedsRandom(uint32_t seed); // the battle's seed, at its start
+int32_t PortRule_Rolls(uint8_t* roll); // 0: this game's own generator makes the roll
+
 // types.c
 #define TYPE_FAIRY 10 // (a number that the games leave unused; the pictures of the others are not made for it: fairy_type.c)
 uint8_t* PortRule_TypeChart(uint8_t* own); // attacker, defender, times ten; ends with 0xFF
