@@ -386,7 +386,9 @@ class Player {
     // The ability an event comes from; its Pokémon is the one it is [of], if that is said
     void FromAbility(const json& e) {
         if (!mFromAbility) return;
-        Ability(OfSide(e), Text(e["kwargs"], "from").substr(9));
+        const std::string type = Text(e, "type");
+        const bool own = type == "-heal" || (type == "-item" && mFrom != "frisk"); // (Volt Absorb, Magician: [of] is who gave it)
+        Ability(own ? mSide : OfSide(e), Text(e["kwargs"], "from").substr(9));
     }
 
     // ---- actions ----
