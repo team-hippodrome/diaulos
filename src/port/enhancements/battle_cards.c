@@ -5,7 +5,8 @@
 // Stadium 2 runs its battle engine on a thread of its own (BattleThread_MainLoop), which works out a whole turn before the
 // presentation (the UI loop, Battle_MainLoop) shows it. The cards change as the screen shows the change, so they follow
 // the presentation: the HP and status of the Pokémon out are the HUD's (sSideDisplayStates, the shown values), a send-out is
-// the HUD's (a BattleSnapshot side change of kind 4), a move is revealed when "<user> used <move>!" comes up. What
+// the HUD's (a BattleSnapshot side change of kind 4), a move is revealed when "<user> used <move>!" comes up, a
+// picked Pokémon not sent out yet when it strikes in BEAT UP. What
 // the engine decides (who moved first, from Speed) is kept until the turn's first move comes up on screen.
 //
 // Block layouts (team sBattleTeams, party rows, battle state sBattleActiveMons): project memory diaulos-battle-state-layout.
@@ -637,11 +638,34 @@ static void RevealMove(int side, s32 c, int move, const char* why) {
 #define RECORD_COUNT 30
 static u8 sRecordMove[RECORD_COUNT];
 static u8 sRecordSide[RECORD_COUNT];
+// BEAT UP's strike in each record: 1 + the striking party row, 0 for none, and its side.
+static u8 sRecordStriker[RECORD_COUNT];
+static u8 sRecordStrikerSide[RECORD_COUNT];
 
 void Port_EnhMoveAnnounced(int record, int side, int move) {
     if (record < 0 || record >= RECORD_COUNT) return;
+    if (move == 0) sRecordStriker[record] = 0; // (a fresh record)
     sRecordMove[record] = (u8)move;
     sRecordSide[record] = (u8)side;
+}
+
+void Port_EnhBeatUpStrike(int record, int side, int row) {
+    if (record < 0 || record >= RECORD_COUNT || row < 0 || row >= 6) return;
+    sRecordStriker[record] = (u8)(row + 1);
+    sRecordStrikerSide[record] = (u8)side;
+}
+
+// BEAT UP shows each Pokémon of the user's picked team that strikes ("<Pokémon>'s attack!", with its model): it is now
+// known to be picked, without having been sent out. Those it leaves out have fainted or have a status condition, so
+// they have been out before: a whole BEAT UP reveals the team, and the cards still Unknown become Not Picked.
+static void RevealStriker(int record) {
+    const s32 side = sRecordStrikerSide[record];
+    s32 c;
+    if (sRecordStriker[record] == 0 || side > 1) return;
+    c = CardOfRow(side, sRecordStriker[record] - 1);
+    if (c < 0 || (sSides[side].cards[c].flags & HU_CARD_F_PICK_KNOWN)) return;
+    hu_side_pick(&sSides[side], c);
+    EnhLog("picked: side %d card %d (species %u) strikes in BEAT UP", (int)side, (int)c, sSides[side].cards[c].species);
 }
 
 // "<user> used <move>!" comes up in the message box: the move is revealed. Not every move then goes through the "used"
@@ -650,7 +674,9 @@ void Port_EnhMoveAnnounced(int record, int side, int move) {
 // only knows the called move.
 void Port_EnhRecordPresented(int record) {
     s32 side, c;
-    if (!sReady || record < 0 || record >= RECORD_COUNT || sRecordMove[record] == 0) return;
+    if (!sReady || record < 0 || record >= RECORD_COUNT) return;
+    RevealStriker(record);
+    if (sRecordMove[record] == 0) return;
     side = sRecordSide[record];
     if (side > 1) return;
     ApplySpeedSeen(); // (the turn has started on screen)

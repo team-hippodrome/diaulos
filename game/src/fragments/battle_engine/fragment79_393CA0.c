@@ -4543,6 +4543,7 @@ void BattleCommand_BeatUp(void) {
     }
     BattleSnapshot_SetCurrentMoveId(sBattleCurrentMoveId);
     BattleSnapshot_SetCurrentPartyMember(sBattleAttackerSide, slot);
+    Port_EnhBeatUpStrike(sBattleSnapshotQueue.writeIndex, sBattleAttackerSide, slot); // PORT: summary cards: the strike shows a picked Pokémon
     BattleSnapshot_AdvanceWriteSlot();
 }
 

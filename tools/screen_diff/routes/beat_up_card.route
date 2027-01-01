@@ -1,0 +1,41 @@
+# Summary cards: the COM (EARL, 3 of 6) uses BEAT UP; each picked Pokémon that strikes becomes Picked on its card, and
+# the ones left over Not Picked once all three are known. Port only: run with --port-only
+# --port-env PORT_BOOT_SCENE=debug:17 --port-env PORT_BOOT_SCENE_CHECK=0 --port-env PORT_SUMMARY_BARS=1
+# --port-env PORT_ENH_LOG=1 and SCREEN_DIFF_PORT_WINDOW=1720x720 _ASPECT=16:9 _RESOLUTION=window (room for the cards);
+# the log says "picked: ... strikes in BEAT UP". With @hp1 1 the first strike ends the move and reveals nobody else.
+@rng 1234
+@moves2 251,251,251,251
+@moves1 150,150,150,150
+@hit
+1800
+CD 40 DOWN 60
+A 400
+RIGHT 60 RIGHT 60
+A 400
+A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+RIGHT 20 A 100 A 100
+DOWN 20 A 100 A 100
+RIGHT 20 A 100 A 100
+A 1100
+A 60 CL 60 CU 400
+A 1700
+sync:cmd 160 shot:cmd1
+A 40 CU 30 shot:picked
+60 shot:p1
+60 shot:p2
+60 shot:p3
+60 shot:p4
+60 shot:p5
+60 shot:p6
+60 shot:p7
+60 shot:p8
+60 shot:p9
+60 shot:p10
+60 shot:p11
+60 shot:p12
+60 shot:p13
+60 shot:p14
+60 shot:p15
+60 shot:p16
