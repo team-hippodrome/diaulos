@@ -3172,6 +3172,12 @@ void BattleAnim_InitializeCategorySequence(ActivePokemon *arg0) {
         BattleAnim_ResetActorToIdlePose(arg0);
         break;
     case 4:
+        if (sActiveSnapshotPtr->animParam0 == 1) { // PORT: falls asleep without a move (showdown_player.cpp), as command 12 shows it
+            BattleAnim_PlayActorCueRecord(arg0, 0x105);
+            BattleAnim_QueueEventAnim(0x100, arg0);
+            Audio_PlayBattleSfx(0xC, arg0->displayObject.modelId, 0);
+            break;
+        }
         BattleAnim_ApplySleepPose(arg0);
         break;
     case 7:

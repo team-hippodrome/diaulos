@@ -812,9 +812,16 @@ class Player {
         Say(mSide, bits == 7 ? 167 : status == "tox" ? 149 : bits == 8 ? 148 : bits == 0x10 ? 188 : bits == 0x20 ? 65 : 108);
         if (bits == 7) {
             if (mMarker) Advance();
-            BattleSnapshot_SetCurrentMoveId(Shown());
-            End(mSide, 12);
-            mTargetReacted = true;
+            if (mUser < 0 || mSide == mUser || mMove == 0 || mTargetReacted || mFromAbility) {
+                // Yawn at the end of the turn, Effect Spore...: record 12 would play the last move's effect again, and its
+                // models may be gone by now. Record 4 with a parameter is falling asleep alone (fragment79_381170.c)
+                BattleSnapshot_SetCurrentAnimParams(1, 0);
+                End(mSide, 4);
+            } else {
+                BattleSnapshot_SetCurrentMoveId(Shown());
+                End(mSide, 12);
+                mTargetReacted = true;
+            }
         } else if (mFromAbility) {
             End(mSide);
         } else {
@@ -1400,6 +1407,8 @@ class Player {
         memcpy(state + 0x2C, from + 0x2C, 4);
         memcpy(state + 0x32, from + 0x32, 0x14);
         memcpy(state + 0x50, from + 0x50, 4);
+        for (const json& mon : mEnd["sides"][mSide]["pokemon"]) // a Terastallized Pokémon keeps its type
+            if (mon["index"] == mMon["index"] && !Text(mon, "terastallized").empty()) SetTypes(mSide, { Text(mon, "terastallized") });
         BattleSnapshot_SetPrevSideAppearance((uint8_t)mSide);
         Subjects(mSide, target);
         func_8004C54C(kOtherSpecies, Species_GetName(from[0]));
