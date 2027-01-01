@@ -141,12 +141,13 @@ void* Port::DemoSceneList(const DemoScene& scene) {
         gDPPipeSync(Next());
         gDPSetCycleType(Next(), G_CYC_2CYCLE);
         gDPSetTextureFilter(Next(), G_TF_BILERP);
-        gDPSetRenderMode(Next(), G_RM_PASS, G_RM_AA_ZB_OPA_SURF2);
         gDPSetPrimColor(Next(), 0, 255, 255, 255, 255, 255); // (255: solid)
         gSPClearGeometryMode(Next(), G_CULL_BOTH | G_FOG | G_TEXTURE_GEN | G_TEXTURE_GEN_LINEAR);
         gSPSetGeometryMode(Next(), G_ZBUFFER | G_SHADE | G_SHADING_SMOOTH | G_LIGHTING | G_CULL_BACK);
         for (const Drawn& d : drawn) {
             if (d.list == nullptr) continue;
+            gDPPipeSync(Next());
+            gDPSetRenderMode(Next(), G_RM_PASS, G_RM_AA_ZB_OPA_SURF2); // (Port_ModDraw can leave another)
             gSPMatrix(Next(), d.matrix, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
             gSPDisplayList(Next(), (Gfx*)d.list);
         }

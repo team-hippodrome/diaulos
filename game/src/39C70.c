@@ -841,6 +841,7 @@ static void Port_DrawModModel(S1_unk_D_86002F58_004_000 *node) {
             GeoRender_PushScaledMatrix(&scale, NULL);
             GeoRender_SubmitMaterial(1, D_80124F68.stack[D_80124F68.top]);
             gSPDisplayList(D_800D0510++, list);
+            GeoRender_SetRenderMode(); // (its see-through meshes have another)
             GeoRender_ApplyMaterialState();
             ((SceneMaterialState *)D_801263A8)->unknown20 = NULL;
             D_80124F68.top--;
